@@ -194,7 +194,8 @@ theorem ribbonCell_mem (t : Fin n) :
 
 variable {c}
 
-/-- The position of a cell of the ribbon: the cell `(r, j)` is at position `j + (ℓ(c) - 1 - r)`. -/
+/-- For a cell `(r, j)` of the ribbon, `j + (ℓ(c) - 1 - r)` is less than `n`, so it is a position
+in `Fin n`. -/
 theorem lt_of_mem_ribbon {x : ℕ × ℕ} (hx : x ∈ c.ribbonOuter.cells \ c.ribbonInner.cells) :
     x.2 + (c.length - 1 - x.1) < n := by
   have := (c.mem_ribbon_iff.mp hx).2.2

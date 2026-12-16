@@ -62,8 +62,9 @@ A block and the number of blocks of a composition of `n` together exceed `n` by 
 
 ## Inner boundaries and descent compositions
 
-Mathlib's `compositionAsSetEquiv` encodes a composition of `n` by the subset of `{0, …, n - 2}`
-of the `i` for which `i + 1` is an inner boundary
+Mathlib's `compositionEquiv` sends a composition to its set of boundaries
+(`Composition.compositionEquiv_apply`), and its `compositionAsSetEquiv` encodes a composition of
+`n` by the subset of `{0, …, n - 2}` of the `i` for which `i + 1` is an inner boundary
 (`CompositionAsSet.mem_compositionAsSetEquiv_iff`). These subsets are ordered by inclusion as the
 boundaries are (`CompositionAsSet.compositionAsSetEquiv_subset_iff`), the subset of a composition
 with `k` blocks has `k - 1` elements (`CompositionAsSet.card_compositionAsSetEquiv`), and `i` lies
@@ -765,6 +766,12 @@ end CompositionAsSet
 namespace Composition
 
 variable {n : ℕ}
+
+/-- Mathlib's equivalence `compositionEquiv` sends a composition to the same composition seen as
+its set of boundaries. -/
+@[simp]
+theorem compositionEquiv_apply (c : Composition n) : compositionEquiv n c = c.toCompositionAsSet :=
+  rfl
 
 /-- Two adjacent positions `i` and `i + 1` lie in different blocks of a composition exactly when `i`
 belongs to the subset of `{0, …, n - 2}` attached to the composition by `compositionAsSetEquiv`,

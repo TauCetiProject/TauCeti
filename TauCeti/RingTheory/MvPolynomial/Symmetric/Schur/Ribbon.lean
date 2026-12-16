@@ -200,7 +200,6 @@ theorem ribbonSchurPoly_eq_sum_neg_one_pow_mul_prod_hsymm (α : Composition n) :
       ∑ β : Composition n with β.boundaries ⊆ α.boundaries,
         (-1) ^ (α.length - β.length) * ∏ i, hsymm (Fin N) R (β.blocksFun i) := by
   set s := compositionAsSetEquiv n α.toCompositionAsSet
-  have hce (β : Composition n) : compositionEquiv n β = β.toCompositionAsSet := rfl
   -- Index the compositions `β` that `α` refines by the subsets `B` of the boundaries of `α`.
   have hR : ∑ β : Composition n with β.boundaries ⊆ α.boundaries,
       (-1) ^ (α.length - β.length) * ∏ i, hsymm (Fin N) R (β.blocksFun i) =
@@ -209,9 +208,11 @@ theorem ribbonSchurPoly_eq_sum_neg_one_pow_mul_prod_hsymm (α : Composition n) :
     refine Finset.sum_equiv ((compositionEquiv n).trans (compositionAsSetEquiv n))
       (fun β => ?_) fun β _ => ?_
     · simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_powerset,
-        Equiv.trans_apply, s, hce, CompositionAsSet.compositionAsSetEquiv_subset_iff,
+        Equiv.trans_apply, s, Composition.compositionEquiv_apply,
+        CompositionAsSet.compositionAsSetEquiv_subset_iff,
         Composition.toCompositionAsSet_boundaries]
-    · simp only [Equiv.trans_apply, hce, s, CompositionAsSet.card_compositionAsSetEquiv,
+    · simp only [Equiv.trans_apply, Composition.compositionEquiv_apply, s,
+        CompositionAsSet.card_compositionAsSetEquiv,
         Composition.toCompositionAsSet_length, prod_hsymm_eq_sum_prod_X,
         β.forall_index_eq_imp_le_iff_compositionAsSetEquiv]
       congr 2
