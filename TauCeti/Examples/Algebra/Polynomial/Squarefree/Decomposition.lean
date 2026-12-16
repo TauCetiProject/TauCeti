@@ -68,8 +68,8 @@ private theorem squarefreeFactor_example {i : ℕ} (hi : 1 ≤ i) :
     norm_num [factor]
     ring
 
-/-- The squarefree factors of `3 (X - 1)³ (X + 2)² (X² + 1)` over `ℚ` are `X² + 1`, `X + 2`,
-`X - 1`, and then `1`. -/
+/-- The squarefree factors of index `1`, `2`, `3` and `4` of `3 (X - 1)³ (X + 2)² (X² + 1)` over
+`ℚ` are `X² + 1`, `X + 2`, `X - 1` and `1`. -/
 theorem squarefreeFactor_C_three_mul_X_sub_one_pow_three :
     squarefreeFactor (C 3 * (X - 1) ^ 3 * (X + 2) ^ 2 * (X ^ 2 + 1) : ℚ[X]) 1 = X ^ 2 + 1 ∧
       squarefreeFactor (C 3 * (X - 1) ^ 3 * (X + 2) ^ 2 * (X ^ 2 + 1) : ℚ[X]) 2 = X + 2 ∧
