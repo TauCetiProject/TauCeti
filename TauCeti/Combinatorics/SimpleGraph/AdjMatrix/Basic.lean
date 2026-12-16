@@ -71,8 +71,6 @@ The disjoint-union matrix identities are adapted from B. Braams, `lean-ASGT`
   `A J = J A = d J`, where `J` is the all-ones matrix; equivalently `(A - d I) J = 0`
   (`SimpleGraph.IsRegularOfDegree.adjMatrix_sub_smul_one_mul_of_one`), and every row of `A` sums
   to `d` (`SimpleGraph.IsRegularOfDegree.sum_adjMatrix_apply`).
-* `Matrix.of_one_mul_of_one`: the product of two all-ones matrices is `n J`, where `n` is the
-  inner dimension.
 * `SimpleGraph.submatrix_adjMatrix_induce`: a principal submatrix of the adjacency matrix is the
   adjacency matrix of the induced graph.
 * `SimpleGraph.det_submatrix_adjMatrix_fin_two`, `SimpleGraph.det_submatrix_adjMatrix_fin_three`:
@@ -310,14 +308,6 @@ theorem IsRegularOfDegree.adjMatrix_sub_smul_one_mul_of_one [Fintype V] [Decidab
     {d : ℕ} (hd : G.IsRegularOfDegree d) :
     (G.adjMatrix R - (d : R) • 1) * Matrix.of (fun _ _ ↦ (1 : R)) = 0 := by
   simp [sub_mul, hd.adjMatrix_mul_of_one]
-
-/-- The product of two all-ones matrices is the all-ones matrix scaled by the inner dimension:
-`J J = n J`. -/
-theorem _root_.Matrix.of_one_mul_of_one {l m n : Type*} [Fintype m] [NonAssocSemiring R] :
-    Matrix.of (fun (_ : l) (_ : m) ↦ (1 : R)) * Matrix.of (fun (_ : m) (_ : n) ↦ (1 : R)) =
-      (Fintype.card m : R) • Matrix.of (fun _ _ ↦ (1 : R)) := by
-  ext
-  simp [Matrix.mul_apply]
 
 /-! ### Small minors -/
 

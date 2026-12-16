@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.SimpleGraph.Spectrum
 
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
+import TauCeti.LinearAlgebra.Matrix.AllOnes
 import TauCeti.LinearAlgebra.Projectivization.Projector
 import TauCeti.LinearAlgebra.Trace.Idempotent
 
