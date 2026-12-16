@@ -172,6 +172,7 @@ theorem tilted_smul_measure {α : Type*} [MeasurableSpace α] (μ : Measure α) 
 
 /-- Tilting is insensitive to adding a constant to the potential: the normalization absorbs the
 factor `exp c`. No integrability is needed, since without it both tilts are zero. -/
+@[simp]
 theorem tilted_add_const {α : Type*} [MeasurableSpace α] (μ : Measure α) (f : α → ℝ) (c : ℝ) :
     μ.tilted (fun x ↦ f x + c) = μ.tilted f := by
   simp only [Measure.tilted, exp_add, integral_mul_const, mul_div_mul_right _ _ (exp_pos c).ne']

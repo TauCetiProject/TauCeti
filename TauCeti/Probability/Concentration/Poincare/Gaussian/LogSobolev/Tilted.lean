@@ -21,9 +21,12 @@ import TauCeti.Probability.Distributions.Gaussian.Isotropic
 /-!
 # A Gaussian law tilted by a function with Lipschitz gradient
 
-Let `ν` be the isotropic Gaussian law `N(a, v I)`, `v > 0`, tilted by `exp f`, where `f` is
-differentiable with an `L`-Lipschitz gradient and `exp ∘ f` is integrable under `N(a, v I)`. Then
-`ν` is close to the isotropic Gaussian law with its own mean `b` and the same covariance:
+Let `ν` be the isotropic Gaussian law `N(a, v I)`, `v > 0`, exponentially tilted by `f` (so `ν`
+has density proportional to `exp f` with respect to `N(a, v I)`), where `f` is differentiable with
+an `L`-Lipschitz gradient and `exp ∘ f` is integrable under `N(a, v I)`. Let `b = ∫ y dν` be the
+Bochner integral of the identity, which is the mean of `ν` when `ν` has a first moment (and is `0`
+otherwise). Then `ν` is close to the isotropic Gaussian law centred at `b` with the same
+covariance:
 
 `KL(ν ‖ N(b, v I)) ≤ (v L² / 2) ∫ ‖y - b‖² dν`.
 
@@ -38,11 +41,11 @@ tilted by `F = f - ⟪g, ·⟫`, whose gradient `∇f - g` vanishes at `b`. The 
 Sobolev inequality for `N(c, v I)` with constant `v`
 (`TauCeti.Probability.logSobolevInequality_multivariateGaussian_smul_one`), in its form for tilts
 (`MeasureTheory.Measure.LogSobolevInequality.klDiv_tilted_le`), gives
-`KL(ν ‖ N(c, v I)) ≤ (v / 2) ∫ ‖∇f(y) - ∇f(b)‖² dν ≤ (v L² / 2) ∫ ‖y - b‖² dν`. Finally, moving the
-centre of the reference from `c` to the mean `b` of `ν` only lowers the divergence
-(`TauCeti.klDiv_multivariateGaussian_eq_add`). When `ν` has no first moment, the right side is
-infinite unless `L = 0`, and for `L = 0` the divergence from `N(c, v I)` vanishes, so `ν` is that
-Gaussian law after all.
+`KL(ν ‖ N(c, v I)) ≤ (v / 2) ∫ ‖∇f(y) - ∇f(b)‖² dν ≤ (v L² / 2) ∫ ‖y - b‖² dν`. Finally,
+when `ν` has a first moment, moving the centre of the reference from `c` to the mean `b` of `ν`
+only lowers the divergence (`TauCeti.klDiv_multivariateGaussian_eq_add`). When `ν` has no first
+moment, the right side is infinite unless `L = 0`, and for `L = 0` the divergence from
+`N(c, v I)` vanishes, so `ν` is that Gaussian law after all.
 
 ## Main results
 
@@ -68,8 +71,9 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- **Comparison with a Gaussian centred by the gradient at a point.** Let `v > 0`, let `f` be
 differentiable with `L`-Lipschitz gradient, and let `exp ∘ f` be integrable under `N(a, v I)`.
-For every point `p`, the tilt `ν` of `N(a, v I)` by `exp f` satisfies
-`KL(ν ‖ N(a + v ∇f(p), v I)) ≤ (v L² / 2) ∫ ‖y - p‖² dν`. No moment of `ν` is assumed. -/
+For every point `p`, the tilt `ν` of `N(a, v I)` by `f`, with density proportional to `exp f`,
+satisfies `KL(ν ‖ N(a + v ∇f(p), v I)) ≤ (v L² / 2) ∫ ‖y - p‖² dν`. No moment of `ν` is
+assumed. -/
 theorem klDiv_tilted_multivariateGaussian_add_smul_gradient_le {v : ℝ} (hv : 0 < v)
     (a : EuclideanSpace ℝ ι) {f : EuclideanSpace ℝ ι → ℝ} (hf : Differentiable ℝ f) {L : ℝ≥0}
     (hL : LipschitzWith L (∇ f))
@@ -115,8 +119,10 @@ theorem klDiv_tilted_multivariateGaussian_add_smul_gradient_le {v : ℝ} (hv : 0
 
 /-- **A Gaussian law tilted by a function with Lipschitz gradient.** Let `v > 0`, let `f` be
 differentiable with `L`-Lipschitz gradient, and let `exp ∘ f` be integrable under `N(a, v I)`.
-The tilt `ν` of `N(a, v I)` by `exp f` satisfies `KL(ν ‖ N(b, v I)) ≤ (v L² / 2) ∫ ‖y - b‖² dν`,
-where `b = ∫ y dν` is the mean of `ν`. -/
+The tilt `ν` of `N(a, v I)` by `f`, with density proportional to `exp f`, satisfies
+`KL(ν ‖ N(b, v I)) ≤ (v L² / 2) ∫ ‖y - b‖² dν`, where `b = ∫ y dν` is the Bochner integral of the
+identity. When `ν` has a first moment, `b` is its mean; otherwise the integral defaults to `0` and
+the right side is infinite unless `L = 0`. -/
 theorem klDiv_tilted_multivariateGaussian_le {v : ℝ} (hv : 0 < v) (a : EuclideanSpace ℝ ι)
     {f : EuclideanSpace ℝ ι → ℝ} (hf : Differentiable ℝ f) {L : ℝ≥0} (hL : LipschitzWith L (∇ f))
     (hexp : Integrable (fun y ↦ exp (f y)) (multivariateGaussian a (v • 1))) :
@@ -130,7 +136,8 @@ theorem klDiv_tilted_multivariateGaussian_le {v : ℝ} (hv : 0 < v) (a : Euclide
   have : IsProbabilityMeasure ν := isProbabilityMeasure_tilted hexp
   have hc := klDiv_tilted_multivariateGaussian_add_smul_gradient_le hv a hf hL hexp b
   by_cases hint : Integrable id ν
-  · -- Moving the centre of the reference to the mean `b` of `ν` lowers the divergence.
+  · -- With a first moment, `b` is the mean of `ν`, and moving the centre of the reference there
+    -- lowers the divergence.
     rw [klDiv_multivariateGaussian_eq_add ν hint _ hv] at hc
     exact le_self_add.trans hc
   -- Without a first moment, `∫ ‖y - b‖² dν` is infinite, and `L ≠ 0`, since for `L = 0` the
