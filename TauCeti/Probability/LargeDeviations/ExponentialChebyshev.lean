@@ -174,16 +174,8 @@ theorem limsup_log_measure_le_of_lintegral_exp {μ : ℕ → Measure X} {a : ℕ
     {K : Set X} (hK : IsCompact K) :
     limsup (fun n ↦ ((a n)⁻¹ : ℝ) * ENNReal.log (μ n K)) atTop ≤
       -(⨅ x ∈ K, ⨆ j, ((F j x : EReal) - Λ j)) := by
-  -- Pass to the inverse speed `ε n = (a n)⁻¹`, which agrees with it once `a n > 0`.
-  have hapos : ∀ᶠ n in atTop, 0 < a n := ha.eventually_gt_atTop 0
-  set ε : ℕ → ℝ≥0 := fun n ↦ ((a n)⁻¹).toNNReal
-  have hεa : ∀ᶠ n in atTop, ((ε n : ℝ)) = (a n)⁻¹ :=
-    hapos.mono fun n hn ↦ Real.coe_toNNReal _ (inv_nonneg.2 hn.le)
-  have hε : Tendsto ε atTop (𝓝 0) := by
-    have h := (continuous_real_toNNReal.tendsto 0).comp (tendsto_inv_atTop_zero.comp ha)
-    rwa [Real.toNNReal_zero] at h
-  have hpos : ∀ᶠ n in atTop, 0 < ε n :=
-    hapos.mono fun n hn ↦ Real.toNNReal_pos.2 (inv_pos.2 hn)
+  -- Pass to an inverse speed `ε n`, which agrees with `(a n)⁻¹` eventually.
+  obtain ⟨ε, hε, hpos, hεa⟩ := exists_inverseSpeed_of_tendsto_atTop ha
   have hlim (A : Set X) : limsup (fun n ↦ ((a n)⁻¹ : ℝ) * ENNReal.log (μ n A)) atTop =
       limsup (fun n ↦ ((ε n : ℝ) : EReal) * ENNReal.log (μ n A)) atTop :=
     limsup_congr (hεa.mono fun n hn ↦ by rw [hn])

@@ -8,7 +8,13 @@ module
 public import Mathlib.Probability.Moments.ComplexMGF
 public import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.Probability.Independence.Basic
+import Mathlib.Probability.Independence.Integration
+import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import Mathlib.Analysis.Analytic.IsolatedZeros
+import TauCeti.Analysis.Complex.GrowthOrder.Exponential
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Probability.Moments.IntegrableExpMul
 
 /-!
 # Analytic continuation of a moment-generating function
@@ -40,6 +46,13 @@ chi-squared variables with weights `lam j`.  On the imaginary axis the answer mu
 an exponential of a *sum* of principal logarithms rather than as a single complex power of the
 product: multiplying the factors before taking the logarithm can cross the branch cut.
 
+Three general facts complete the file. The complex moment-generating function of a sum of
+independent random variables factors, at every point and with no integrability assumption. A
+random variable whose complex moment-generating function is nonzero at a point off the imaginary
+axis is a.e.-measurable, so such a nonvanishing hypothesis supplies measurability for free. And
+under a square-exponential moment the complex moment-generating function is entire of order at
+most two, so when it has no zeros it is the exponential of a polynomial of degree at most two.
+
 ## Main results
 
 * `TauCeti.eqOn_complexMGF_of_eqOn_mgf`: an analytic function agreeing with `mgf X μ` on an open
@@ -52,6 +65,14 @@ product: multiplying the factors before taking the logarithm can cross the branc
 * `MeasureTheory.charFun_eq_complexMGF_inner`: for a real-valued pairing `⟪·, ·⟫`, the
   characteristic function at `t` is the value at `Complex.I` of the complex moment-generating
   function of the statistic `x ↦ ⟪x, t⟫`.
+* `TauCeti.aemeasurable_of_complexMGF_ne_zero`: a random variable whose complex
+  moment-generating function does not vanish at a point off the imaginary axis is
+  a.e.-measurable.
+* `ProbabilityTheory.IndepFun.complexMGF_add`: the complex moment-generating function of a sum of
+  independent random variables is the product of theirs.
+* `TauCeti.exists_complexMGF_eq_cexp_eval_of_integrable_exp_mul_sq`: if `exp (a X²)` is
+  integrable for some `a > 0` and `complexMGF X μ` has no zeros, then it is `exp ∘ p` for a
+  complex polynomial `p` of degree at most two.
 
 ## References
 
@@ -82,6 +103,15 @@ theorem continuousOn_complexMGF_of_nonneg {Ω : Type*} [MeasurableSpace Ω] {μ 
   simpa [Complex.norm_exp] using mul_nonpos_of_nonpos_of_nonneg hz hω
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} {X : Ω → ℝ}
+
+/-- A real random variable whose complex moment-generating function does not vanish at a point
+off the imaginary axis is a.e.-measurable: there `exp (Re z * X)` is the norm of an integrable
+function, and `X` is recovered from it. -/
+theorem aemeasurable_of_complexMGF_ne_zero {z : ℂ} (hz : z.re ≠ 0) (h : complexMGF X μ z ≠ 0) :
+    AEMeasurable X μ := by
+  have hint : Integrable (fun ω ↦ cexp (z * X ω)) μ := Integrable.of_integral_ne_zero h
+  refine Real.aemeasurable_of_aemeasurable_exp_mul hz ?_
+  simpa [Complex.norm_exp] using hint.aestronglyMeasurable.norm.aemeasurable
 
 /-! ### Continuation from a real interval to a vertical strip -/
 
@@ -195,3 +225,55 @@ theorem charFun_eq_complexMGF_inner {E : Type*} [Inner ℝ E] [MeasurableSpace E
   simp only [charFun_apply, complexMGF, mul_comm]
 
 end MeasureTheory
+
+namespace ProbabilityTheory.IndepFun
+
+variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} {X Y : Ω → ℝ}
+
+/-- The complex moment-generating function of a sum of independent real random variables is the
+product of their complex moment-generating functions, at every point and with no integrability
+assumption: where one factor is not integrable its value is `0` on both sides. -/
+theorem complexMGF_add (h : X ⟂ᵢ[μ] Y) (hX : AEMeasurable X μ) (hY : AEMeasurable Y μ)
+    (z : ℂ) : complexMGF (X + Y) μ z = complexMGF X μ z * complexMGF Y μ z := by
+  simp only [complexMGF, Pi.add_apply, ofReal_add, mul_add, Complex.exp_add]
+  exact (h.comp (φ := fun x : ℝ ↦ cexp (z * x)) (ψ := fun x : ℝ ↦ cexp (z * x)) (by fun_prop)
+    (by fun_prop)).integral_fun_mul_eq_mul_integral (by fun_prop) (by fun_prop)
+
+end ProbabilityTheory.IndepFun
+
+/-! ### Zero-free complex moment-generating functions -/
+
+namespace TauCeti
+
+variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} {X : Ω → ℝ}
+
+/-- **An entire complex moment-generating function without zeros, under a square-exponential
+moment, is the exponential of a quadratic polynomial.** If `exp (a X²)` is integrable for some
+`a > 0` and `complexMGF X μ` has no zeros, then `complexMGF X μ = exp ∘ p` for a complex
+polynomial `p` of degree at most two: `complexMGF X μ` is entire of order at most two, since
+`‖complexMGF X μ z‖ ≤ exp (‖z‖² / (4 a)) ∫ exp (a X²)`. -/
+theorem exists_complexMGF_eq_cexp_eval_of_integrable_exp_mul_sq {a : ℝ} (ha : 0 < a)
+    (hint : Integrable (fun ω ↦ Real.exp (a * X ω ^ 2)) μ) (hne : ∀ z, complexMGF X μ z ≠ 0) :
+    ∃ p : Polynomial ℂ, p.natDegree ≤ 2 ∧ ∀ z, complexMGF X μ z = cexp (p.eval z) := by
+  have hX : AEMeasurable X μ := aemeasurable_of_complexMGF_ne_zero (z := 1) one_ne_zero (hne 1)
+  have hdiff : Differentiable ℂ (complexMGF X μ) := by
+    have := differentiableOn_complexMGF (X := X) (μ := μ)
+    rw [integrableExpSet_eq_univ_of_integrable_exp_mul_sq ha hX hint] at this
+    exact differentiableOn_univ.1 (by simpa using this)
+  -- `‖complexMGF X μ z‖ ≤ K exp (‖z‖² / (4 a))`, with `K = ∫ exp (a X²)`: order at most two.
+  set K := ∫ ω, Real.exp (a * X ω ^ 2) ∂μ
+  have hbound (z : ℂ) : ‖complexMGF X μ z‖ ≤ K * ‖Real.exp (1 / (4 * a) * ‖z‖ ^ (2 : ℝ))‖ := by
+    refine norm_complexMGF_le_mgf.trans
+      ((mgf_le_exp_mul_integral_exp_mul_sq ha hint z.re).trans ?_)
+    rw [mul_comm, Real.norm_of_nonneg (Real.exp_pos _).le]
+    refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_)
+      (integral_nonneg fun _ ↦ (Real.exp_pos _).le)
+    rw [Real.rpow_two, one_div_mul_eq_div]
+    gcongr ?_ / _
+    exact sq_le_sq.2 ((abs_re_le_norm z).trans (le_abs_self _))
+  have horder : OrderLE (complexMGF X μ) 2 := orderLE_def.2 fun _ hA' ↦
+    (Asymptotics.IsBigO.of_bound K (.of_forall hbound)).trans (isBigO_exp_mul_norm_rpow _ hA')
+  obtain ⟨p, hp, hpX⟩ := horder.exists_eq_cexp_polynomial_eval_of_forall_ne_zero hdiff hne
+  exact ⟨p, by simpa using hp, hpX⟩
+
+end TauCeti
