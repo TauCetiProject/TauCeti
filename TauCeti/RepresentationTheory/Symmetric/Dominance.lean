@@ -16,7 +16,7 @@ A `μ`-tabloid is a coset of the Young subgroup `youngSubgroup μ`, so it record
 labels into rows and nothing more.  This file compares such a tabloid with a tableau `t` of a
 Young diagram `lam`, and proves **James's dominance lemma**: if the column antisymmetrizer `b_t`
 does not annihilate the `μ`-tabloid `q` inside the Young permutation module `M^μ`, then the shape
-of `t` dominates `μ` (`TauCeti.dominates_of_asAlgebraHom_columnAntisymmetrizer_ne_zero`).
+of `t` dominates `μ` (`TauCeti.dominates_of_asAlgebraHom_columnAntisymmetrizer_single_ne_zero`).
 
 The argument runs in three steps.  The tabloid `q = gH` has rows the fibers of
 `youngBlock μ ∘ g⁻¹`, and its stabilizer is exactly the group of permutations preserving those
@@ -42,13 +42,12 @@ same argument to the inverse isomorphism gives equality of the shapes.
 * `TauCeti.dominates_of_forall_swap_smul_ne`: dominance from the absence of a column
   transposition fixing the tabloid.
 * `TauCeti.asAlgebraHom_columnAntisymmetrizer_single_eq_zero` and
-  `TauCeti.dominates_of_asAlgebraHom_columnAntisymmetrizer_ne_zero`: the sign cancellation, and
-  James's dominance lemma itself.
+  `TauCeti.dominates_of_asAlgebraHom_columnAntisymmetrizer_single_ne_zero`: sign cancellation
+  and James's dominance lemma for a tabloid.
 * `TauCeti.YoungTableau.asAlgebraHom_columnAntisymmetrizer_eq_zero_of_not_dominates`: the zero
   operator on `M^μ` when the shape of `t` fails to dominate `μ`.
-* `TauCeti.YoungTableau.asAlgebraHom_columnAntisymmetrizer_apply_eq_zero_of_not_dominates` and
-  `TauCeti.YoungTableau.dominates_of_asAlgebraHom_columnAntisymmetrizer_apply_ne_zero`:
-  vanishing and dominance for an arbitrary vector of `M^μ`.
+* `TauCeti.YoungTableau.dominates_of_asAlgebraHom_columnAntisymmetrizer_apply_ne_zero`:
+  James's dominance lemma for an arbitrary vector of `M^μ`.
 
 ## References
 
@@ -137,7 +136,7 @@ annihilate the `μ`-tabloid `q`, then the shape of `t` dominates `μ`.
 This is the basis case of dominance for an arbitrary vector of `M^μ`: if dominance fails,
 `b_t` kills every tabloid and hence the whole module.  See the module overview for the
 application to Specht modules. -/
-theorem dominates_of_asAlgebraHom_columnAntisymmetrizer_ne_zero {lam : YoungDiagram}
+theorem dominates_of_asAlgebraHom_columnAntisymmetrizer_single_ne_zero {lam : YoungDiagram}
     (t : YoungTableau lam) (μ : lam.card.Partition)
     (q : Equiv.Perm (Fin lam.card) ⧸ youngSubgroup μ)
     (h : (permutationModule (R := R) μ).ρ.asAlgebraHom (columnAntisymmetrizer (R := R) t)
@@ -158,14 +157,7 @@ theorem asAlgebraHom_columnAntisymmetrizer_eq_zero_of_not_dominates {lam : Young
   refine (permutationModuleBasis (R := R) μ).ext fun q => ?_
   rw [MonoidAlgebra.basis_apply, LinearMap.zero_apply]
   by_contra hne
-  exact h (dominates_of_asAlgebraHom_columnAntisymmetrizer_ne_zero t μ q hne)
-
-/-- The column antisymmetrizer of a non-dominating shape annihilates each vector of `M^μ`. -/
-theorem asAlgebraHom_columnAntisymmetrizer_apply_eq_zero_of_not_dominates {lam : YoungDiagram}
-    (t : YoungTableau lam) (μ : lam.card.Partition) (h : ¬(shapePartition lam).Dominates μ)
-    (x : (permutationModule (R := R) μ).V) :
-    (permutationModule (R := R) μ).ρ.asAlgebraHom (columnAntisymmetrizer (R := R) t) x = 0 := by
-  rw [asAlgebraHom_columnAntisymmetrizer_eq_zero_of_not_dominates t μ h, LinearMap.zero_apply]
+  exact h (dominates_of_asAlgebraHom_columnAntisymmetrizer_single_ne_zero t μ q hne)
 
 /-- **James's dominance lemma for an arbitrary vector.**  If the column antisymmetrizer of a
 `lam`-tableau does not annihilate some vector of `M^μ`, then the shape of `lam` dominates `μ`. -/
@@ -174,7 +166,8 @@ theorem dominates_of_asAlgebraHom_columnAntisymmetrizer_apply_ne_zero {lam : You
     (hx : (permutationModule (R := R) μ).ρ.asAlgebraHom (columnAntisymmetrizer (R := R) t) x ≠ 0) :
     (shapePartition lam).Dominates μ := by
   by_contra h
-  exact hx (asAlgebraHom_columnAntisymmetrizer_apply_eq_zero_of_not_dominates t μ h x)
+  refine hx ?_
+  rw [asAlgebraHom_columnAntisymmetrizer_eq_zero_of_not_dominates t μ h, LinearMap.zero_apply]
 
 end YoungTableau
 
