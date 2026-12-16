@@ -34,9 +34,10 @@ decomposes, after removing cycles, into a packing with as many members as its va
 members through each vertex `v` other than `s` and `t` being at most the value on the split arrow
 of `v`.
 
-Together these maps carry a maximum flow and a minimum cut of the split network to a maximum
-packing and a minimum vertex separator of equal size, which is the vertex-capacitated form of
-Menger's theorem (`TauCeti.exists_paths_vertexSeparator_sum_eq`).
+These correspondences are the ingredients of the reduction of the vertex-capacitated form of
+Menger's theorem to max-flow min-cut. The theorem itself,
+`TauCeti.exists_paths_vertexSeparator_sum_eq`, is proved in
+`TauCeti.Combinatorics.Network.Menger.Vertex`.
 
 ## Main definitions
 
@@ -155,8 +156,9 @@ theorem vertexMengerCapacity_nonneg : 0 ≤ vertexMengerCapacity (Q := Q) c s t 
   exact ⟨fun _ _ _ ↦ vertexMengerBound_pos.le, vertexMengerSplitCapacity_nonneg⟩
 
 variable (Q c s t) in
-/-- The integer network used by the vertex-splitting reduction of vertex Menger. The body is
-exposed because the dependent arrow family occurs in the types of the projection lemmas below. -/
+/-- The integer network used by the vertex-splitting reduction of vertex Menger. -/
+-- The body is exposed because the dependent arrow family occurs in the types of the projection
+-- lemmas below.
 @[expose]
 def vertexMengerNetwork : Network ℤ (V × Bool) :=
   SplitHom.network (fun _ _ _ ↦ vertexMengerBound c : Assignment Q ℤ)
@@ -415,10 +417,10 @@ theorem val_vertexMengerFlowOfPaths (hst : s ≠ t) (hadj : IsEmpty (Q s t))
   rw [BoundedFlow.val_def]
   exact (excessAt_pathSplitAssignment hst hP).2
 
-/-- **Flows give packings.** For distinct terminals, every `s⁺`–`t⁻` flow `g` of the vertex-Menger
-network yields a family of `g.val` directed `s`–`t` paths in which the number of members visiting
-a vertex `v` other than `s` and `t` is at most the value of `g` on the split arrow of `v`, and hence
-at most `c v`. -/
+/-- **Flows give packings.** Every `s⁺`–`t⁻` flow `g` of the vertex-Menger network yields a family
+of `g.val` directed `s`–`t` paths in which the number of members visiting a vertex `v` other than
+`s` and `t` is at most the value of `g` on the split arrow of `v`, and hence at most `c v`. This
+also holds for `s = t`, where the members are paths of length zero. -/
 theorem Flow.exists_paths_card_eq_val_vertexMenger
     (g : Flow (vertexMengerCapacity (Q := Q) c s t) (s, true) (t, false)) :
     ∃ (k : ℕ) (P : Fin k → ArrowWalk Q s t), (k : ℤ) = g.val ∧ (∀ i, (P i).IsPath) ∧
