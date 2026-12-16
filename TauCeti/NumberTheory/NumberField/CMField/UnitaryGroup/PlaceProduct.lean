@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdeleMatrix
 public import TauCeti.Topology.Algebra.Group.Subgroup
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
+import TauCeti.Data.Matrix.Basic
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.Diagonal.Sign
 
@@ -121,7 +122,7 @@ private theorem ext_projAlong (ψ : InfinitePlace E → InfiniteAdeleRing E →+
     (e : InfiniteAdeleRing E ≃ₜ (InfinitePlace E → ℂ)) (he : ∀ w a, ψ w a = e a w)
     {g h : infiniteAdelicUnitaryGroup E s}
     (hgh : ∀ w, projAlong s (ψ w) (hψ w) g = projAlong s (ψ w) (hψ w) h) : g = h :=
-  unitaryGroupOf.ext <| Matrix.ext_map_infiniteAdele_of_injective (fun w ↦ ψ w)
+  unitaryGroupOf.ext <| Matrix.ext_of_map_injective_family (fun w ↦ ψ w)
     (fun _ _ hab ↦ e.injective <| funext fun w ↦ by simpa only [← he] using congr_fun hab w)
     fun w ↦ by rw [← coe_projAlong (ψ w) (hψ w), ← coe_projAlong (ψ w) (hψ w), hgh]
 
@@ -134,7 +135,7 @@ private def ofPlacesAlong (ψ : InfinitePlace E → InfiniteAdeleRing E →+* �
     infiniteAdelicUnitaryGroup E s :=
   unitaryGroupOf.ofMatrix (isUnit_diagonal_intCast_units s)
     (Matrix.of fun i j ↦ e.symm fun w ↦ ((p w : GL ι ℂ) : Matrix ι ι ℂ) i j)
-    (Matrix.ext_map_infiniteAdele_of_injective (fun w ↦ ψ w)
+    (Matrix.ext_of_map_injective_family (fun w ↦ ψ w)
       (fun _ _ hab ↦ e.injective <| funext fun w ↦ by simpa only [← he] using congr_fun hab w)
       fun w ↦ by
         have hmap : (Matrix.of fun i j ↦ e.symm fun v ↦

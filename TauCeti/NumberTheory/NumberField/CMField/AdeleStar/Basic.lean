@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.ConjCompletion
 public import TauCeti.NumberTheory.NumberField.CMField.FractionalIdeal
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.GaloisAction
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocalUnits
+import TauCeti.Data.Matrix.Basic
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FractionalIdeal
 
 /-!
@@ -789,7 +790,7 @@ theorem ext_map_infiniteAdeleToComplex {m n : Type*}
     {M N : Matrix m n (InfiniteAdeleRing E)}
     (h : ∀ w, M.map (Φ.infiniteAdeleToComplex w) = N.map (Φ.infiniteAdeleToComplex w)) :
     M = N :=
-  Matrix.ext_map_infiniteAdele_of_injective (fun w ↦ Φ.infiniteAdeleToComplex w)
+  Matrix.ext_of_map_injective_family (fun w ↦ Φ.infiniteAdeleToComplex w)
     (fun _ _ hab ↦ Φ.infiniteAdeleHomeomorphPi.injective <| funext fun w ↦ by
       simpa only [infiniteAdeleHomeomorphPi_apply] using congr_fun hab w) h
 
