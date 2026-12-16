@@ -30,7 +30,8 @@ variable {S : Type*} [Fintype S] [DecidableEq S] [MeasurableSpace S] [Measurable
 permutation of the state space. -/
 theorem abs_det_transitionMatrix_eq_one_iff (κ : Kernel S S) [IsMarkovKernel κ] :
     |κ.transitionMatrix.det| = 1 ↔ ∃ σ : Equiv.Perm S, ∀ x, κ x {σ x} = 1 := by
-  rw [Matrix.abs_det_eq_one_iff_exists_permMatrix κ.transitionMatrix_mem_rowStochastic]
+  rw [Matrix.abs_det_eq_one_iff_exists_permMatrix_of_mem_rowStochastic
+    κ.transitionMatrix_mem_rowStochastic]
   refine ⟨fun ⟨σ, hσ⟩ ↦ ⟨σ, fun x ↦ ?_⟩,
     fun ⟨σ, hσ⟩ ↦ ⟨σ, transitionMatrix_eq_permMatrix_of_forall_apply_singleton_eq_one κ hσ⟩⟩
   have hP1 : κ.transitionMatrix x (σ x) = 1 := by

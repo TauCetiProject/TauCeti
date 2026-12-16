@@ -15,7 +15,7 @@ import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.CollatzWielandt
 
 /-!
-# The Neumann series of a discounted row-stochastic matrix
+# Operator norm, Neumann series, and complex spectrum of real row-stochastic matrices
 
 The rows of a real row-stochastic matrix `P` are probability vectors, so `P` has norm at most `1`
 for the `L∞` operator norm, the largest absolute row sum
@@ -26,6 +26,12 @@ below `1`, and its Neumann series
 converges to the inverse of `1 - c • P`: `∑ₖ (c • P) ^ k = Ring.inverse (1 - c • P)`
 (`Matrix.hasSum_pow_smul_of_mem_rowStochastic`), in the entrywise topology of matrices, which
 the operator norm induces.
+
+Every complex eigenvalue (`Matrix.norm_le_one_of_mem_spectrum_of_mem_rowStochastic`) and every
+complex root of `P.charpoly` (`Matrix.norm_le_one_of_mem_roots_charpoly_of_mem_rowStochastic`) of
+a real row-stochastic matrix has modulus at most `1`. Consequently, `|P.det| = 1` holds if and only
+if every complex characteristic root of `P` has modulus `1`
+(`Matrix.abs_det_eq_one_iff_forall_mem_roots_charpoly_norm_eq_one_of_mem_rowStochastic`).
 
 ## References
 
@@ -97,8 +103,8 @@ theorem norm_le_one_of_mem_roots_charpoly_of_mem_rowStochastic {P : Matrix n n �
 
 /-- For a real row-stochastic matrix `P`, `|P.det| = 1` if and only if every complex root of
 `P.charpoly` has modulus `1`. -/
-theorem abs_det_eq_one_iff_forall_norm_eq_one {P : Matrix n n ℝ}
-    (hP : P ∈ rowStochastic ℝ n) :
+theorem abs_det_eq_one_iff_forall_mem_roots_charpoly_norm_eq_one_of_mem_rowStochastic
+    {P : Matrix n n ℝ} (hP : P ∈ rowStochastic ℝ n) :
     |P.det| = 1 ↔ ∀ z ∈ (P.charpoly.map (algebraMap ℝ ℂ)).roots, ‖z‖ = 1 := by
   set R := (P.charpoly.map (algebraMap ℝ ℂ)).roots
   have hnorm_le (z : ℂ) (hz : z ∈ R) : ‖z‖ ≤ 1 :=

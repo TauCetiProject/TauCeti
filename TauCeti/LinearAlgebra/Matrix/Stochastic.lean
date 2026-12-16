@@ -51,11 +51,10 @@ solution of `x = b + c • P *ᵥ x` with `b ≥ 0` is nonnegative, because at a
   divisors, a row-stochastic matrix fixes the constant vectors
   (`Matrix.map_mulVec_const_of_mem_rowStochastic`), so a nonzero constant eigenvector has
   eigenvalue `1`.
-* `Matrix.abs_det_le_permanent`, `Matrix.permanent_le_one_of_mem_rowStochastic`, and
-  `Matrix.abs_det_eq_one_iff_exists_permMatrix`: the determinant of a nonnegative matrix is bounded
-  in absolute value by its permanent, a row-stochastic matrix has permanent at most `1`, and a
-  row-stochastic matrix over a linearly ordered commutative ring has `|P.det| = 1` if and only if
-  it is a permutation matrix.
+* `Matrix.permanent_le_one_of_mem_rowStochastic` and
+  `Matrix.abs_det_eq_one_iff_exists_permMatrix_of_mem_rowStochastic`: a row-stochastic matrix has
+  permanent at most `1`, and a row-stochastic matrix over a linearly ordered commutative ring has
+  `|P.det| = 1` if and only if it is a permutation matrix.
 -/
 
 public section
@@ -326,8 +325,9 @@ theorem eq_permMatrix_of_mem_rowStochastic {R : Type*} [CommSemiring R] [Partial
 
 /-- A row-stochastic matrix over a linearly ordered commutative ring has `|P.det| = 1` if and only
 if it is a permutation matrix. -/
-theorem abs_det_eq_one_iff_exists_permMatrix {R : Type*} [CommRing R] [LinearOrder R]
-    [IsStrictOrderedRing R] {P : Matrix S S R} (hP : P ∈ Matrix.rowStochastic R S) :
+theorem abs_det_eq_one_iff_exists_permMatrix_of_mem_rowStochastic {R : Type*} [CommRing R]
+    [LinearOrder R] [IsStrictOrderedRing R] {P : Matrix S S R}
+    (hP : P ∈ Matrix.rowStochastic R S) :
     |P.det| = 1 ↔ ∃ σ : Equiv.Perm S, P = σ.permMatrix R := by
   refine ⟨fun hdet ↦ ?_, fun ⟨σ, hσ⟩ ↦ by rw [hσ, Matrix.det_permutation]; exact abs_unit_intCast _⟩
   have hnn (i j : S) : 0 ≤ P i j := Matrix.nonneg_of_mem_rowStochastic hP

@@ -177,7 +177,8 @@ theorem card_sub_one_div_two_le_trace (κ : Kernel S S) [IsMarkovKernel κ]
     ring
   refine ⟨by rw [hcard_cast, htrace_re]; exact Multiset.sum_map_le_sum_map _ _ (hre · · |>.1), ?_⟩
   rw [hcard_cast, htrace_re, ← abs_det_transitionMatrix_eq_one_iff,
-    Matrix.abs_det_eq_one_iff_forall_norm_eq_one κ.transitionMatrix_mem_rowStochastic,
+    Matrix.abs_det_eq_one_iff_forall_mem_roots_charpoly_norm_eq_one_of_mem_rowStochastic
+      κ.transitionMatrix_mem_rowStochastic,
     Multiset.sum_map_eq_iff_of_le (fun z hz ↦ (hre z hz).1)]
   refine ⟨fun heq z hz ↦ ?_, fun hall z hz ↦
     (hre z hz).2.mpr (hall z (Multiset.mem_of_mem_erase hz))⟩

@@ -23,6 +23,11 @@ the permutations preserving those sets.
 The column expansion adapts Mathlib's `Matrix.det_succ_column_zero`, `Matrix.det_succ_row`,
 and `Matrix.det_succ_column` in `Mathlib/LinearAlgebra/Matrix/Determinant/Basic.lean`,
 with the alternating signs omitted.
+
+For an entrywise nonnegative matrix over a linearly ordered commutative ring,
+`|P.det| ≤ P.permanent` (`Matrix.abs_det_le_permanent`). Over any commutative semiring,
+`∑ f : S → S, ∏ x, P x (f x)` splits into `P.permanent` plus the sum over non-bijective
+functions (`Matrix.sum_fun_prod_eq_permanent_add`).
 -/
 
 public section
