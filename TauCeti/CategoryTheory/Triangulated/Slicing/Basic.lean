@@ -176,7 +176,8 @@ lemma single_n : (single hA hA').n = 1 :=
 `j : Fin ((single hA hA').n + 1)` is the entry of `![0, A]` at `j`, with `j` carried to `Fin 2`
 along `HNFiltration.single_n`. -/
 -- `low`, so that `simp` rewrites the steps at `j.castSucc`, `1` and `⊤` by `single_obj_castSucc`,
--- `single_obj_one` and `single_obj_top`, whose indices the `Fin.cast` would hide
+-- `single_obj_one` and `single_obj_top`, whose indices the `Fin.cast` would hide, and the step at
+-- `j.succ` by `single_obj_succ`
 @[simp low]
 lemma single_obj (j : Fin ((single hA hA').n + 1)) :
     (single hA hA').obj j = ![0, A] (j.cast (congrArg (· + 1) (single_n hA hA'))) :=
@@ -217,17 +218,22 @@ lemma single_obj_castSucc (j : Fin (single hA hA').n) : (single hA hA').obj j.ca
   obtain rfl : j = 0 := Fin.ext (by simpa using j.isLt)
   simp
 
+/-- The step of `single hA hA'` after its factor is `A`. -/
+@[simp]
+lemma single_obj_succ (j : Fin (single hA hA').n) : (single hA hA').obj j.succ = A := by
+  rw [single_obj, Fin.cast_succ_eq]
+  simp
+
 /-- The step `E₁` of `single hA hA'`, after its factor, is `A`. -/
 @[simp]
-lemma single_obj_one : (single hA hA').obj 1 = A :=
-  -- `1` is the last step `Fin.last 1` of `![0, A]`, by definition of `single`, with `n := 1`
-  (rfl)
+lemma single_obj_one : (single hA hA').obj 1 = A := by
+  simpa using single_obj_succ hA hA' 0
 
 /-- The top step of `single hA hA'`, at the index `⊤`, is `A`. -/
 @[simp]
 lemma single_obj_top : (single hA hA').obj ⊤ = A := by
-  rw [Fin.top_eq_last]
-  simp
+  rw [← Fin.succ_top]
+  exact single_obj_succ hA hA' ⊤
 
 end single
 
