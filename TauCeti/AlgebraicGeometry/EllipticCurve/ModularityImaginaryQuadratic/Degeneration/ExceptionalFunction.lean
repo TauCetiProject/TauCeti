@@ -8,7 +8,10 @@ module
 public import Mathlib.FieldTheory.RatFunc.Valuation
 public import TauCeti.FieldTheory.RatFunc.NumDenom
 import Mathlib.Tactic.ComputeDegree
+import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Basic
 import TauCeti.FieldTheory.RatFunc.Basic
+import TauCeti.FieldTheory.RatFunc.LeadingCoeff
+import TauCeti.FieldTheory.RatFunc.Mobius
 
 /-!
 # The exceptional function of the compact-type degeneration
@@ -83,8 +86,8 @@ theorem exceptionalFunction_eq_div (n : ℕ) :
     exceptionalFunction K n =
       algebraMap K[X] (RatFunc K) ((X - C (n : K)) * (X + 1) ^ n) /
         algebraMap K[X] (RatFunc K) ((X + C (n : K)) * (X - 1) ^ n) := by
-  have h₁ : RatFunc.X + (n : RatFunc K) ≠ 0 := by simpa using RatFunc.X_sub_C_ne_zero (-n : K)
-  have h₂ : (RatFunc.X : RatFunc K) - 1 ≠ 0 := by simpa using RatFunc.X_sub_C_ne_zero (1 : K)
+  have h₁ := RatFunc.X_add_natCast_ne_zero (K := K) n
+  have h₂ := RatFunc.X_sub_one_ne_zero (K := K)
   simp only [exceptionalFunction_def, map_mul, map_pow, map_sub, map_add, map_one,
     RatFunc.algebraMap_X, map_natCast, div_pow]
   field_simp
@@ -124,8 +127,10 @@ theorem exceptionalFunction_zero : exceptionalFunction K 0 = 1 := by
 /-- For `n = 1` the exceptional function cancels to `1`. -/
 @[simp]
 theorem exceptionalFunction_one : exceptionalFunction K 1 = 1 := by
-  rw [exceptionalFunction_eq_div, Nat.cast_one, pow_one, pow_one, ← C_1, mul_comm,
-    div_self (RatFunc.algebraMap_ne_zero (mul_ne_zero (X_add_C_ne_zero 1) (X_sub_C_ne_zero 1)))]
+  have h₁ := RatFunc.X_add_one_ne_zero (K := K)
+  have h₂ := RatFunc.X_sub_one_ne_zero (K := K)
+  rw [exceptionalFunction_def, Nat.cast_one]
+  field_simp
 
 /-- Away from `v = -n` and `v = 1`, the exceptional function evaluates by its displayed formula:
 `f(a) = ((a - n) / (a + n)) ((a + 1) / (a - 1)) ^ n`. -/
@@ -155,34 +160,25 @@ theorem inftyValuation_exceptionalFunction_sub_one_lt_one [DecidableEq (RatFunc 
     RatFunc.inftyValuation K (exceptionalFunction K n - 1) < 1 := by
   have hp := monic_numerator (K := K) n
   have hq := monic_denominator (K := K) n
-  have hdeg := (natDegree_numerator (K := K) n).trans (natDegree_denominator (K := K) n).symm
-  rw [exceptionalFunction_eq_div]
-  generalize (X - C (n : K)) * (X + 1) ^ n = p at hp hdeg
-  generalize (X + C (n : K)) * (X - 1) ^ n = q at hq hdeg
-  -- `p / q - 1 = (p - q) / q`, where `p - q` has smaller degree than `q`.
-  rw [div_sub_one (RatFunc.algebraMap_ne_zero hq.ne_zero), ← map_sub]
-  rcases eq_or_ne (p - q) 0 with hpq | hpq
-  · rw [hpq, map_zero, zero_div, map_zero]
-    exact zero_lt_one
-  have hlt : (p - q).natDegree < q.natDegree := by
-    have h := degree_sub_lt_left (p := p) (q := q) (by rw [degree_eq_natDegree hp.ne_zero,
-      degree_eq_natDegree hq.ne_zero, hdeg]) hp.ne_zero (by rw [hp.leadingCoeff, hq.leadingCoeff])
-    rw [degree_eq_natDegree hp.ne_zero, hdeg] at h
-    exact (natDegree_lt_iff_degree_lt hpq).2 h
-  rw [map_div₀, RatFunc.inftyValuation_apply, RatFunc.inftyValuation_apply,
-    RatFunc.inftyValuation.polynomial K hpq, RatFunc.inftyValuation.polynomial K hq.ne_zero,
-    ← WithZero.exp_sub, ← WithZero.exp_zero, WithZero.exp_lt_exp]
-  omega
+  have hdeg : (exceptionalFunction K n).intDegree = 0 := by
+    rw [exceptionalFunction_eq_div, RatFunc.intDegree_div (RatFunc.algebraMap_ne_zero hp.ne_zero)
+      (RatFunc.algebraMap_ne_zero hq.ne_zero), RatFunc.intDegree_polynomial,
+      RatFunc.intDegree_polynomial, natDegree_numerator, natDegree_denominator, sub_self]
+  have hlc : (exceptionalFunction K n).num.leadingCoeff /
+      (exceptionalFunction K n).denom.leadingCoeff = 1 := by
+    rw [(RatFunc.monic_denom _).leadingCoeff, div_one, ← RatFunc.leadingCoeffHom_apply,
+      exceptionalFunction_eq_div, RatFunc.leadingCoeffHom_div_algebraMap, hp.leadingCoeff,
+      hq.leadingCoeff, div_one]
+  have h := Place.valuation_infty_sub_leadingCoeff_div_lt_one hdeg
+  rwa [Place.valuation_infty, hlc, map_one] at h
 
 /-- Multiplying the exceptional function by `((v - 1) / (v + 1)) ^ n` cancels its second factor
 and leaves `(v - n) / (v + n)`. -/
 theorem exceptionalFunction_mul_pow (n : ℕ) :
     exceptionalFunction K n * (((RatFunc.X : RatFunc K) - 1) / (RatFunc.X + 1)) ^ n =
       (RatFunc.X - (n : RatFunc K)) / (RatFunc.X + (n : RatFunc K)) := by
-  have h₁ : (RatFunc.X : RatFunc K) + 1 ≠ 0 := by simpa using RatFunc.X_sub_C_ne_zero (-1 : K)
-  have h₂ : (RatFunc.X : RatFunc K) - 1 ≠ 0 := by simpa using RatFunc.X_sub_C_ne_zero (1 : K)
-  rw [exceptionalFunction_def, mul_assoc, ← mul_pow, div_mul_div_cancel₀ h₂, div_self h₁, one_pow,
-    mul_one]
+  rw [exceptionalFunction_def, mul_assoc, ← mul_pow, div_mul_div_cancel₀ RatFunc.X_sub_one_ne_zero,
+    div_self RatFunc.X_add_one_ne_zero, one_pow, mul_one]
 
 /-- For `m ∣ n`, the substitution `Y' = Y ((v - 1) / (v + 1)) ^ (n / m)` turns the Kummer equation
 `Y ^ m = f` of the exceptional function into `Y' ^ m = (v - n) / (v + n)`. -/
@@ -203,18 +199,12 @@ theorem algebraMap_X_eq_of_pow_eq_X_sub_div_X_add {L : Type*} [Field L] [Algebra
     (hY : Y ^ m = algebraMap (RatFunc K) L
       ((RatFunc.X - (n : RatFunc K)) / (RatFunc.X + (n : RatFunc K)))) :
     algebraMap (RatFunc K) L RatFunc.X = n * (1 + Y ^ m) / (1 - Y ^ m) := by
-  have hx : RatFunc.X + (n : RatFunc K) ≠ 0 := by simpa using RatFunc.X_sub_C_ne_zero (-n : K)
-  replace hx := (map_ne_zero (algebraMap (RatFunc K) L)).2 hx
-  have h2n := (map_ne_zero ((algebraMap (RatFunc K) L).comp (algebraMap K (RatFunc K)))).2 hn
-  rw [map_add, map_natCast] at hx
-  rw [map_mul, map_ofNat, map_natCast] at h2n
-  rw [map_div₀, map_sub, map_add, map_natCast] at hY
-  generalize algebraMap (RatFunc K) L RatFunc.X = x at hx hY ⊢
-  have hZ : 1 - Y ^ m ≠ 0 := by
-    rw [hY, one_sub_div hx, add_sub_sub_cancel, ← two_mul]
-    exact div_ne_zero h2n hx
-  rw [eq_div_iff hZ, hY]
-  field_simp
+  have hmob : RatFunc.mobiusOf (1 : K) (-n) 1 n =
+      (RatFunc.X - (n : RatFunc K)) / (RatFunc.X + (n : RatFunc K)) := by
+    simp [RatFunc.mobiusOf_def, sub_eq_add_neg]
+  have hdet : (1 : K) * n - -n * 1 ≠ 0 := by rwa [mul_one, one_mul, sub_neg_eq_add, ← two_mul]
+  rw [RatFunc.X_eq_div_mobiusOf hdet, hmob, map_div₀, map_sub, map_sub, map_mul, map_mul, ← hY]
+  simp only [map_neg, map_one, map_natCast, sub_neg_eq_add, one_mul]
   ring
 
 end TauCeti
