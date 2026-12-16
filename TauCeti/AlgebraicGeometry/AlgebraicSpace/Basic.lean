@@ -38,10 +38,14 @@ an algebraic space, with no separatedness hypothesis.
 
 * `TauCeti.AlgebraicGeometry.Spaces.representableDiagonal_iff`: the diagonal of `F` is
   representable if and only if every morphism from a scheme to `F` is.
+* `TauCeti.AlgebraicGeometry.Spaces.RepresentableDiagonal.of_mono`: a presheaf with a monomorphism
+  to a presheaf with representable diagonal has representable diagonal.
 * `TauCeti.AlgebraicGeometry.Spaces.RepresentableDiagonal.monomorphisms_diag`: a representable
   diagonal is representable by monomorphisms of schemes.
 * `TauCeti.AlgebraicGeometry.Spaces.etaleAtlas_yoneda_map_iff`: for a morphism of schemes `f`,
   `h_f` is an étale atlas if and only if `f` is étale and surjective.
+* `TauCeti.AlgebraicGeometry.Spaces.EtaleAtlas.comp`: composing an étale atlas with a morphism
+  whose base changes are étale and surjective gives an étale atlas.
 * `TauCeti.AlgebraicGeometry.Spaces.EtaleAtlas.yoneda_map_comp`: precomposing an étale atlas with
   an étale surjective morphism of schemes gives an étale atlas.
 * `TauCeti.AlgebraicGeometry.Spaces.IsAlgebraicSpace.yoneda_obj` and
@@ -109,6 +113,16 @@ theorem RepresentableDiagonal.of_iso {F G : SchemePresheaf.{u}} (e : F ≅ G)
     simpa using MorphismProperty.comp_mem _ _ e.hom (hF.relativelyRepresentable (g ≫ e.inv))
       (Functor.relativelyRepresentable.of_isIso _ e.hom)
 
+/-- A presheaf `G` with a monomorphism to a presheaf `F` with representable diagonal has
+representable diagonal: a pullback of `h_U ⟶ G` and `h_V ⟶ G` is one of their composites with the
+monomorphism `G ⟶ F`. -/
+theorem RepresentableDiagonal.of_mono {F G : SchemePresheaf.{u}} (hF : RepresentableDiagonal F)
+    (ι : G ⟶ F) [Mono ι] : RepresentableDiagonal G := by
+  refine representableDiagonal_iff.2 fun U g V h ↦ ?_
+  obtain ⟨W, snd, fst', hW⟩ := hF.relativelyRepresentable (g ≫ ι) (h ≫ ι)
+  exact ⟨W, snd, fst', IsPullback.of_isLimit (PullbackCone.isLimitOfFactors (g ≫ ι) (h ≫ ι) ι g h
+    rfl rfl _ hW.isLimit)⟩
+
 /-- A representable diagonal is representable by monomorphisms of schemes. -/
 theorem RepresentableDiagonal.monomorphisms_diag {F : SchemePresheaf.{u}}
     (hF : RepresentableDiagonal F) :
@@ -160,6 +174,25 @@ theorem comp_iso (ha : EtaleAtlas a) {G : SchemePresheaf.{u}} (e : F ≅ G) :
   ⟨(MorphismProperty.relative_respectsIso _).postcomp _ e.hom _ ha.etale,
     (MorphismProperty.relative_respectsIso _).postcomp _ e.hom _ ha.surjective⟩
 
+/-- Composing an étale atlas `a : h_U ⟶ F` with a morphism `g : F ⟶ G` whose base changes along
+morphisms from schemes are étale and surjective gives an étale atlas. -/
+theorem comp (ha : EtaleAtlas a) {G : SchemePresheaf.{u}} {g : F ⟶ G}
+    (he : MorphismProperty.presheaf @Etale g) (hs : MorphismProperty.presheaf @Surjective g) :
+    EtaleAtlas (a ≫ g) := by
+  -- Instance search does not recover the parents `IsStableUnderComposition` of the
+  -- `IsMultiplicative` instances of étale and surjective morphisms, nor see through
+  -- `MorphismProperty.presheaf`, so provide the relative instances locally.
+  have : MorphismProperty.IsStableUnderComposition @Etale.{u} :=
+    MorphismProperty.IsMultiplicative.toIsStableUnderComposition
+  have : MorphismProperty.IsStableUnderComposition @Surjective.{u} :=
+    MorphismProperty.IsMultiplicative.toIsStableUnderComposition
+  have : (MorphismProperty.presheaf @Etale.{u}).IsStableUnderComposition :=
+    MorphismProperty.relative_isStableUnderComposition (F := yoneda) (P := @Etale.{u})
+  have : (MorphismProperty.presheaf @Surjective.{u}).IsStableUnderComposition :=
+    MorphismProperty.relative_isStableUnderComposition (F := yoneda) (P := @Surjective.{u})
+  exact ⟨MorphismProperty.comp_mem _ _ _ ha.etale he,
+    MorphismProperty.comp_mem _ _ _ ha.surjective hs⟩
+
 end EtaleAtlas
 
 /-- For a morphism of schemes `f : U ⟶ X`, the induced morphism of functors of points
@@ -181,21 +214,8 @@ theorem EtaleAtlas.of_isIso {F : SchemePresheaf.{u}} {U : Scheme.{u}} (a : yoned
 atlas. -/
 theorem EtaleAtlas.yoneda_map_comp {F : SchemePresheaf.{u}} {U V : Scheme.{u}}
     {a : yoneda.obj U ⟶ F} (ha : EtaleAtlas a) (f : V ⟶ U) [Etale f] [Surjective f] :
-    EtaleAtlas (yoneda.map f ≫ a) := by
-  -- Instance search does not recover the parents `IsStableUnderComposition` of the
-  -- `IsMultiplicative` instances of étale and surjective morphisms, nor see through
-  -- `MorphismProperty.presheaf`, so provide the relative instances locally.
-  have : MorphismProperty.IsStableUnderComposition @Etale.{u} :=
-    MorphismProperty.IsMultiplicative.toIsStableUnderComposition
-  have : MorphismProperty.IsStableUnderComposition @Surjective.{u} :=
-    MorphismProperty.IsMultiplicative.toIsStableUnderComposition
-  have : (MorphismProperty.presheaf @Etale.{u}).IsStableUnderComposition :=
-    MorphismProperty.relative_isStableUnderComposition (F := yoneda) (P := @Etale.{u})
-  have : (MorphismProperty.presheaf @Surjective.{u}).IsStableUnderComposition :=
-    MorphismProperty.relative_isStableUnderComposition (F := yoneda) (P := @Surjective.{u})
-  have hf := (etaleAtlas_yoneda_map_iff f).2 ⟨‹_›, ‹_›⟩
-  exact ⟨MorphismProperty.comp_mem _ _ _ hf.etale ha.etale,
-    MorphismProperty.comp_mem _ _ _ hf.surjective ha.surjective⟩
+    EtaleAtlas (yoneda.map f ≫ a) :=
+  ((etaleAtlas_yoneda_map_iff f).2 ⟨‹_›, ‹_›⟩).comp ha.etale ha.surjective
 
 /-- A presheaf on schemes is an *algebraic space* if it is a sheaf for the fppf topology, its
 diagonal is representable by schemes, and it admits an étale atlas (Stacks, Definition 65.6.1

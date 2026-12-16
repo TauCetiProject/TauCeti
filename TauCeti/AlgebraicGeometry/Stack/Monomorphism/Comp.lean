@@ -49,8 +49,8 @@ public section
 
 open CategoryTheory Bicategory Limits Opposite
 open scoped Pseudofunctor.StrongTrans
-open Pseudofunctor.StrongTrans (essImage essImage_comp essImage_eq_of_iso essImage_ofPresheafMap
-  essImage_twoFiberProduct_fst toEssImage toEssImageCompι)
+open Pseudofunctor.StrongTrans (essImage essImage_comp_of_essSurj essImage_eq_of_iso
+  essImage_ofPresheafMap essImage_twoFiberProduct_fst toEssImage toEssImageCompι)
 
 namespace TauCeti.AlgebraicGeometry.StackInGroupoids.Hom.IsMonomorphism
 
@@ -79,7 +79,7 @@ theorem isSheaf_essImage_fst (hf : f.IsMonomorphism) {F : Sheaf Scheme.fppfTopol
     (representableProperty_iff_forall_exists f).1
       ((isMonomorphism_iff_representableProperty f).1 hf) (ofSheafMap s' ≫ w)
   have : Mono α.hom := hmono
-  have (S : LocallyDiscrete Scheme.{u}ᵒᵖ) : (φ.app S).toFunctor.EssSurj := (hφ S).essSurj
+  have hφS (S : LocallyDiscrete Scheme.{u}ᵒᵖ) : (φ.app S).toFunctor.EssSurj := (hφ S).essSurj
   -- The pullbacks of `s` lying in `G` are the morphisms to `T` through `α`.
   have hrange : G.preimage s'.hom = Subfunctor.range α.hom :=
     calc G.preimage s'.hom
@@ -92,8 +92,7 @@ theorem isSheaf_essImage_fst (hf : f.IsMonomorphism) {F : Sheaf Scheme.fppfTopol
         essImage_eq_of_iso (Stack.twoFiberProduct.liftCompFst _ _ _ _ _).symm
       _ = essImage
             (φ ≫ Stack.twoFiberProduct.fst.{u + 1, u} (ofSheafMap s' ≫ w) f) :=
-        (essImage_comp _ _).trans
-          (@Pseudofunctor.StrongTrans.essImage_comp _ _ _ _ _ φ this _).symm
+        (essImage_comp_of_essSurj _ _).trans (essImage_comp_of_essSurj φ _).symm
       _ = essImage (ofSheafMap α) := congrArg _ hα
       _ = Subfunctor.range α.hom := by
         rw [ofSheafMap_def]
@@ -148,6 +147,8 @@ private lemma isRepresentableBySpace_twoFiberProduct_ofSheaf (hf : f.IsMonomorph
     (isPullback_iff_isEquivalence_lift_ofSheafMap_app e).1 hp S.as.unop
   rw [isRepresentableBySpace_iff_of_isEquivalence (Stack.twoFiberProduct.lift.{u + 1, u} _ _ _ _ e),
     ← isRepresentableBySpace_iff_of_isEquivalence (Stack.twoFiberProduct.mapRight (ofSheafMap a') ψ
+      -- `ofSheafMap ι` unfolds to `ofPresheafMap ι.hom`, and `ι.hom` is `(essImage q).ι` by
+      -- the definition of `ι`.
       ((toEssImageCompι q).symm ≪≫ eqToIso (by rw [ofSheafMap_def]; rfl))),
     isRepresentableBySpace_iff_of_isEquivalence
       (Stack.twoFiberProduct.pullbackRightPullbackFst.{u + 1, u} w f (ofSheafMap a'))]

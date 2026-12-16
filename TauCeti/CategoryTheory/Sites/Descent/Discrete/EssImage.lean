@@ -74,6 +74,13 @@ lemma mem_essImage_iff (q : X ⟶ ofPresheaf.{w'} E) {U : Cᵒᵖ} (e : E.obj U)
       ∃ x : X.obj (.mk U), ofPresheaf.objEquiv U ((q.app (.mk U)).toFunctor.obj x) = e :=
   Iff.rfl
 
+/-- The element underlying `q x` lies in the essential image of `q`. -/
+@[simp]
+lemma objEquiv_app_obj_mem_essImage (q : X ⟶ ofPresheaf.{w'} E) {U : Cᵒᵖ}
+    (x : X.obj (.mk U)) :
+    ofPresheaf.objEquiv U ((q.app (.mk U)).toFunctor.obj x) ∈ (essImage q).obj U :=
+  ⟨x, rfl⟩
+
 /-- Isomorphic strong transformations have the same essential image. -/
 lemma essImage_eq_of_iso {q q' : X ⟶ ofPresheaf.{w'} E} (e : q ≅ q') :
     essImage q = essImage q' := by
@@ -87,7 +94,8 @@ lemma essImage_eq_of_iso {q q' : X ⟶ ofPresheaf.{w'} E} (e : q ≅ q') :
 
 /-- Precomposition with a strong transformation whose components are essentially surjective does
 not change the essential image. -/
-lemma essImage_comp (φ : X' ⟶ X) [∀ U, (φ.app U).toFunctor.EssSurj]
+@[simp]
+lemma essImage_comp_of_essSurj (φ : X' ⟶ X) [∀ U, (φ.app U).toFunctor.EssSurj]
     (q : X ⟶ ofPresheaf.{w'} E) : essImage (φ ≫ q) = essImage q := by
   ext U e
   refine ⟨fun ⟨x, hx⟩ ↦ ⟨(φ.app (.mk U)).toFunctor.obj x, hx⟩, fun ⟨x, hx⟩ ↦ ?_⟩
@@ -166,6 +174,7 @@ instance isEquivalence_toEssImage_app (q : X ⟶ ofPresheaf.{w'} E) (a : Locally
 /-- **Essential image of a base change.** For a morphism of presheaves `β : E' ⟶ E`, the essential
 image of the first projection `E' ×_E X ⟶ E'` of the 2-fibre product of `ofPresheafMap β` and
 `q : X ⟶ ofPresheaf E` is the preimage under `β` of the essential image of `q`. -/
+@[simp]
 lemma essImage_twoFiberProduct_fst {E' : Cᵒᵖ ⥤ Type w} (β : E' ⟶ E)
     (q : X ⟶ ofPresheaf.{w'} E) :
     essImage (twoFiberProduct.fst (ofPresheafMap.{w'} β) q) = (essImage q).preimage β := by
