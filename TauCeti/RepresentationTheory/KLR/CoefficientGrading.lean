@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.GradedAlgebra.RingHom
 public import TauCeti.Algebra.DirectSum.Laurent
 public import TauCeti.RepresentationTheory.KLR.BaseChange
 public import TauCeti.RepresentationTheory.KLR.Grading
@@ -257,6 +258,55 @@ theorem y_pow_mul_e_mem_totalGradedPiece (r : Fin n) (i : Fin n → I) (m : ℕ)
         (l := List.replicate (m + 1) (.dot r, i)) rfl
 
 end Pieces
+
+/-! ### Graded coefficient change -/
+
+section CoefficientChange
+
+variable {C τ : Type*} [CommRing C] [SetLike τ C] {P' : Parameters A C} {𝒞 : ℤ → τ}
+
+/-- Coefficient change fixes coloured generators. -/
+@[simp]
+theorem map_coloredGenerator (f : B →+* C) (hP : P.map f = P')
+    (s : Generator I n × (Fin n → I)) :
+    map f hP (coloredGenerator P s) = coloredGenerator P' s := by
+  rcases s with ⟨g, i⟩
+  cases g <;> simp only [coloredGenerator_idempotent, coloredGenerator_dot,
+    coloredGenerator_crossing, map_mul, map_e, map_y, map_psi]
+
+/-- A degree-preserving coefficient change preserves the total degrees of quiver Hecke
+algebra elements. Neither parameter homogeneity nor a decomposition is needed for this bound. -/
+theorem map_mem_totalGradedPiece (f : B →+* C) (hP : P.map f = P')
+    (hf : ∀ a, ∀ b ∈ 𝓑 a, f b ∈ 𝒞 a) {d : ℤ} {x : QuiverHeckeAlgebra P n}
+    (hx : x ∈ totalGradedPiece P 𝓑 n d) :
+    map f hP x ∈ totalGradedPiece P' 𝒞 n d := by
+  induction hx using AddSubgroup.closure_induction with
+  | mem x hx =>
+    obtain ⟨a, b, hb, l, hl, rfl⟩ := hx
+    simpa only [map_smul, _root_.map_list_prod, List.map_map, Function.comp_def,
+      map_coloredGenerator] using smul_prod_mem_totalGradedPiece (P := P') (hf a b hb) hl
+  | zero => simp
+  | add x y _ _ hx hy => simpa only [map_add] using add_mem hx hy
+  | neg x _ hx => simpa only [map_neg] using neg_mem hx
+
+/-- Graded coefficient change on the total gradings of quiver Hecke algebras. -/
+def mapTotalGradedRingHom (f : B →+* C) (hP : P.map f = P')
+    (hf : ∀ a, ∀ b ∈ 𝓑 a, f b ∈ 𝒞 a) :
+    totalGradedPiece P 𝓑 n →+*ᵍ totalGradedPiece P' 𝒞 n where
+  __ := map f hP
+  map_mem := map_mem_totalGradedPiece f hP hf
+
+@[simp]
+theorem mapTotalGradedRingHom_toRingHom (f : B →+* C) (hP : P.map f = P')
+    (hf : ∀ a, ∀ b ∈ 𝓑 a, f b ∈ 𝒞 a) :
+    (mapTotalGradedRingHom (n := n) f hP hf).toRingHom = map f hP := (rfl)
+
+@[simp]
+theorem mapTotalGradedRingHom_apply (f : B →+* C) (hP : P.map f = P')
+    (hf : ∀ a, ∀ b ∈ 𝓑 a, f b ∈ 𝒞 a) (x : QuiverHeckeAlgebra P n) :
+    mapTotalGradedRingHom f hP hf x = map f hP x := (rfl)
+
+end CoefficientChange
 
 /-! ### The degree coaction -/
 
