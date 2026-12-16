@@ -5,13 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.CartanMatrix
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Base
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Staircase
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector.BaseChange
 public import TauCeti.LinearAlgebra.RootSystem.LongestElement
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.TypeA.Presentation
 public import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.GroupTheory.Perm.Sign
+import TauCeti.GroupTheory.Perm.LongestElement
+import TauCeti.LinearAlgebra.RootSystem.Coxeter.Combinatorics
 
 /-!
 # The Weyl group of `GL_(n+1)` on rational weights
@@ -43,6 +45,8 @@ coordinates, acting by `(w x)_a = x_(w⁻¹ a)`.
   `(w x)_a = x_(w⁻¹ a)`.
 * `TauCeti.GeneralLinear.integralWeight_mem_dominantChamber_iff`: the dominant integral weights are
   the decreasing ones.
+* `TauCeti.GeneralLinear.integralWeight_fin_two_mem_dominantChamber_iff`: for `GL₂`, `(a, b)` is
+  dominant exactly when `b ≤ a`.
 * `TauCeti.GeneralLinear.weylVector_rationalRootBase`: `ρ = ½ (n, n - 2, …, -n)`.
 * `TauCeti.GeneralLinear.smul_weylVector_add_weylVector`: `w ρ + ρ` is integral, with
   coordinates `n - w⁻¹ a - a`.
@@ -106,21 +110,32 @@ variable {n}
 /-- The integral weight `x ∈ ℤ^(n+1)` of the diagonal torus of `GL_(n+1)`, as the rational weight
 `1 ⊗ x`. -/
 noncomputable def integralWeight :
-    (Fin (n + 1) → ℤ) →ₗ[ℤ] ℚ ⊗[ℤ] (ULift.{u} (Fin (n + 1)) →₀ ℤ) :=
-  TensorProduct.mk ℤ ℚ _ 1 ∘ₗ (Finsupp.linearEquivFunOnFinite ℤ ℤ _).symm.toLinearMap ∘ₗ
-    (LinearEquiv.funCongrLeft ℤ ℤ Equiv.ulift).toLinearMap
+    (Fin (n + 1) → ℤ) →ₗ[ℤ] ℚ ⊗[ℤ] (ULift.{u} (Fin (n + 1)) →₀ ℤ) where
+  toFun x := 1 ⊗ₜ Finsupp.equivFunOnFinite.symm fun a ↦ x a.down
+  map_add' x y := by
+    rw [← TensorProduct.tmul_add]
+    congr 1
+    ext a
+    simp
+  map_smul' c x := by
+    rw [RingHom.id_apply, ← TensorProduct.tmul_smul]
+    congr 1
+    ext a
+    simp
 
 /-- The integral weight `x` is `1 ⊗ x`. -/
 theorem integralWeight_apply (x : Fin (n + 1) → ℤ) :
     integralWeight.{u} x = 1 ⊗ₜ Finsupp.equivFunOnFinite.symm fun a ↦ x a.down := by
-  rw [integralWeight]
-  rfl
+  rw [integralWeight, LinearMap.coe_mk, AddHom.coe_mk]
 
 /-- Distinct integral weights are distinct rational weights. -/
-theorem integralWeight_injective : Function.Injective (integralWeight.{u} (n := n)) :=
-  (tensorProduct_mk_injective (diagonalRootDatum.{u} (n + 1)) ℚ).comp
-    ((Finsupp.linearEquivFunOnFinite ℤ ℤ _).symm.injective.comp
-      (LinearEquiv.funCongrLeft ℤ ℤ Equiv.ulift).injective)
+theorem integralWeight_injective : Function.Injective (integralWeight.{u} (n := n)) := by
+  intro x y h
+  rw [integralWeight_apply, integralWeight_apply] at h
+  have h' := Finsupp.equivFunOnFinite.symm.injective
+    (tensorProduct_mk_injective (diagonalRootDatum.{u} (n + 1)) ℚ h)
+  funext a
+  exact congr_fun h' ⟨a⟩
 
 /-- The coroot of `e_a - e_b` takes the integral weight `x` to `x_a - x_b`. -/
 theorem coroot'_integralWeight (p : DiagonalRootIndex.{u} (n + 1)) (x : Fin (n + 1) → ℤ) :
@@ -145,6 +160,13 @@ theorem integralWeight_mem_dominantChamber_iff (x : Fin (n + 1) → ℤ) :
     Fin.antitone_iff_succ_le]
   refine forall_congr' fun k ↦ ?_
   rw [coroot'_rationalSupportEquiv_symm_integralWeight, sub_nonneg, Int.cast_le]
+
+/-- **The dominant integral weights of `GL₂`** are the `(a, b)` with `b ≤ a`. -/
+theorem integralWeight_fin_two_mem_dominantChamber_iff {a b : ℤ} :
+    integralWeight.{u} ![a, b] ∈
+        dominantChamber (rationalRootPairing.{u} 1) (rationalRootBase 1) ↔ b ≤ a := by
+  rw [integralWeight_mem_dominantChamber_iff, Fin.antitone_iff_succ_le, Fin.forall_fin_one]
+  simp only [Fin.succ_zero_eq_one, Fin.castSucc_zero, Matrix.cons_val_one, Matrix.cons_val_zero]
 
 variable (n) in
 /-- The sum `2ρ` of the positive roots of `GL_(n+1)` is `(n, n - 2, …, -n)`. -/
@@ -176,12 +198,29 @@ noncomputable def rationalWeylGroupEquiv :
   (rationalRootPairing.{u} n).typeAWeylGroupEquiv (rationalRootBase n) (rationalSupportEquiv n)
     (cartanMatrix_rationalRootBase n)
 
+variable (n) in
+/-- `rationalWeylGroupEquiv` is the marked isomorphism `RootPairing.typeAWeylGroupEquiv` for the
+labelling `rationalSupportEquiv`. -/
+theorem rationalWeylGroupEquiv_def :
+    rationalWeylGroupEquiv.{u} n = (rationalRootPairing.{u} n).typeAWeylGroupEquiv
+      (rationalRootBase n) (rationalSupportEquiv n) (cartanMatrix_rationalRootBase n) :=
+  (rfl)
+
 /-- The reflection in the simple root `e_k - e_(k+1)` is the transposition of `k` and `k + 1`. -/
 @[simp]
 theorem rationalWeylGroupEquiv_symm_swap (k : Fin n) :
     (rationalWeylGroupEquiv.{u} n).symm (Equiv.swap k.castSucc k.succ) =
       weylGroup.ofIdx (rationalRootPairing.{u} n) (diagonalSimpleRootIndex n k) := by
   rw [rationalWeylGroupEquiv, typeAWeylGroupEquiv_symm_swap, coe_rationalSupportEquiv_symm]
+
+/-- The permutation of the reflection in the simple root `e_k - e_(k+1)` is the transposition of
+`k` and `k + 1`. -/
+@[simp]
+theorem rationalWeylGroupEquiv_ofIdx (k : Fin n) :
+    rationalWeylGroupEquiv.{u} n
+        (weylGroup.ofIdx (rationalRootPairing.{u} n) (diagonalSimpleRootIndex n k)) =
+      Equiv.swap k.castSucc k.succ := by
+  rw [← rationalWeylGroupEquiv_symm_swap, MulEquiv.apply_symm_apply]
 
 /-- **The Weyl group of `GL_(n+1)` permutes the coordinates**: the element of a permutation `σ`
 sends `q ⊗ x` to `q ⊗ y` with `y_a = x_(σ⁻¹ a)`. -/
@@ -201,8 +240,7 @@ theorem rationalWeylGroupEquiv_symm_smul_tmul (σ : Equiv.Perm (Fin (n + 1))) (q
     ext ⟨a⟩
     simp only [diagonalRootDatum_reflection_apply, diagonalSimpleRootIndex_fst,
       diagonalSimpleRootIndex_snd, Finsupp.coe_equivFunOnFinite_symm, Equiv.symm_swap,
-      Equiv.swap_apply_def]
-    split_ifs <;> simp_all
+      ULift.up_injective.swap_apply]
   | one =>
     rw [map_one, one_smul]
     congr 1
@@ -210,7 +248,7 @@ theorem rationalWeylGroupEquiv_symm_smul_tmul (σ : Equiv.Perm (Fin (n + 1))) (q
     simp [← Equiv.Perm.inv_def]
   | mul τ ρ _ _ hτ hρ =>
     rw [map_mul, mul_smul, hρ, hτ]
-    rfl
+    simp only [Finsupp.coe_equivFunOnFinite_symm, Equiv.Perm.mul_def, Equiv.symm_trans_apply]
 
 /-- **A Weyl group element of `GL_(n+1)` permutes the coordinates**: `w` sends `q ⊗ x` to `q ⊗ y`
 with `y_a = x_(σ⁻¹ a)`, for `σ` the permutation of `w`. -/
@@ -251,17 +289,10 @@ theorem length_rationalWeylGroup (w : (rationalRootPairing.{u} n).weylGroup) :
 theorem rationalWeylGroupEquiv_longestElement :
     rationalWeylGroupEquiv n
       (longestElement (rationalRootPairing.{u} n) (rationalRootBase n)) = Fin.revPerm := by
-  rw [← MulEquiv.eq_symm_apply]
-  refine (eq_longestElement_of_inversions_eq_posRoots
-    (inversions_eq_posRoots_of_support_subset fun i hi ↦ ?_)).symm
-  rw [Finset.mem_coe, Base.support_baseChange, mem_diagonalRootBase_support] at hi
-  obtain ⟨k, rfl⟩ := hi
-  rw [mem_inversions, isPos_weylGroupToPerm_diagonalSimpleRootIndex_iff,
-    MulEquiv.apply_symm_apply, Fin.revPerm_apply, Fin.revPerm_apply, Fin.rev_castSucc,
-    Fin.rev_succ]
-  refine ⟨Base.isPos_of_mem_support ?_, not_lt.mpr Fin.castSucc_lt_succ.le⟩
-  rw [Base.support_baseChange, mem_diagonalRootBase_support]
-  exact ⟨k, rfl⟩
+  refine CoxeterSystem.BruhatLE.antisymm (permCoxeterSystem_bruhatLE_revPerm _) ?_
+  rw [← MulEquiv.apply_symm_apply (rationalWeylGroupEquiv n) Fin.revPerm,
+    rationalWeylGroupEquiv_def, bruhatLE_typeAWeylGroupEquiv_iff]
+  exact (isLongest_longestElement _ _).bruhatLE _
 
 /-- **The longest element reverses the coordinates of an integral weight**: `(w₀ x)_a = x_(n-a)`.
 -/

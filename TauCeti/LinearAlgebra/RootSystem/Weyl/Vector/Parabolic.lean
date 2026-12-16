@@ -146,6 +146,18 @@ theorem smul_weylVector_eq_twoParabolicWeylVector_sub [Invertible (2 : R)] :
 
 end Weyl
 
+end TauCeti
+
+namespace RootPairing
+
+open TauCeti
+
+universe u v w x
+
+variable {ι : Type u} {R : Type v} {M : Type w} {N : Type x}
+  [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+  (P : RootPairing ι R M N)
+
 section LongestElement
 
 variable [Finite ι] [CharZero R] [IsDomain R] [P.IsCrystallographic] [P.IsReduced]
@@ -154,6 +166,7 @@ variable [Finite ι] [CharZero R] [IsDomain R] [P.IsCrystallographic] [P.IsReduc
 /-- **The longest element negates the Weyl vector**: `w₀ ρ = -ρ`. This is
 `TauCeti.smul_weylVector_eq_twoParabolicWeylVector_sub` for the whole Weyl group, whose unipotent
 radical has no roots. -/
+@[simp]
 theorem longestElement_smul_weylVector :
     longestElement P b • weylVector P b = -weylVector P b := by
   have h := smul_weylVector_eq_twoParabolicWeylVector_sub (J := Set.univ)
@@ -165,4 +178,4 @@ theorem longestElement_smul_weylVector :
 
 end LongestElement
 
-end TauCeti
+end RootPairing

@@ -21,9 +21,9 @@ datum over `ℤ`. Over `S = ℚ` it is `ρ = ½ ⊗ 2ρ`, computed from the inte
 
 ## Main results
 
-* `TauCeti.posRootsFinset_baseChange`: the extended base has the same positive roots.
-* `TauCeti.twoWeylVector_baseChange` and `TauCeti.weylVector_baseChange`: `2ρ = 1 ⊗ 2ρ` and
-  `ρ = ½ ⊗ 2ρ`.
+* `RootPairing.posRootsFinset_baseChange`: the extended base has the same positive roots.
+* `RootPairing.twoWeylVector_baseChange` and `RootPairing.weylVector_baseChange`: `2ρ = 1 ⊗ 2ρ`
+  and `ρ = ½ ⊗ 2ρ`.
 
 ## References
 
@@ -34,9 +34,9 @@ public section
 
 open TensorProduct
 
-namespace TauCeti
+namespace RootPairing
 
-open RootPairing
+open TauCeti
 
 variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N]
   [Module R N] (P : RootPairing ι R M N) (S : Type*) [CommRing S] [Algebra R S]
@@ -62,4 +62,4 @@ theorem weylVector_baseChange [Invertible (2 : S)] :
     weylVector (P.baseChange S) (b.baseChange S) = ⅟(2 : S) ⊗ₜ twoWeylVector P b := by
   rw [weylVector_def, twoWeylVector_baseChange, smul_tmul', smul_eq_mul, mul_one]
 
-end TauCeti
+end RootPairing

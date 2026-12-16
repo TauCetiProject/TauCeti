@@ -24,16 +24,16 @@ three properties of these weights that the cohomological weight dictionary relie
   to the negative of a positive root of `M`, which `w⁻¹` keeps positive, so `⟨κ_w(ν) + ρ, αⱼ^∨⟩`
   is the pairing of `ν + ρ` with a positive coroot, at least `1`.
 * **`w` is the only stratum compatible with `κ_w(ν)`** for the `+` supports, `C_{κ_w(ν)}⁺ = {w}`,
-  when `ν + ρ` is strictly dominant. So the bundle of weight `κ_w(ν)` contributes in the degree
-  `ℓ(w)` of the stratum.
+  when `ν + ρ` is strictly dominant.
 * **Serre duality** is `κ_w(ν)^∨ = w (ν + ρ) - ρ = κ_{w₀,M w w₀}(-w₀ ν)`, the dot action of `w`
   on `ν`, where `w₀` is the longest element of `W`.
 
 ## Main results
 
 * `TauCeti.coroot'_stratumBundleWeight_nonneg`: `κ_w(ν)` is dominant for the Levi subgroup.
+* `TauCeti.plusCompatibleStrata_eq_singleton`: `C_κ⁺ = {w}` when `ν_w(κ) + ρ` is strictly
+  dominant.
 * `TauCeti.plusCompatibleStrata_stratumBundleWeight`: `C_{κ_w(ν)}⁺ = {w}`.
-* `TauCeti.plusCompatibleStrata_eq_singleton`: the same, read off the torus weight `ν_w(κ)`.
 * `TauCeti.serreDualWeight_stratumBundleWeight`: `κ_w(ν)^∨ = w (ν + ρ) - ρ`.
 * `TauCeti.stratumBundleWeight_mul_mul_longestElement`: `κ_{w₀,M w w₀}(-w₀ ν) = w (ν + ρ) - ρ`.
 
@@ -150,31 +150,29 @@ section Compatible
 variable [LinearOrder R] [IsStrictOrderedRing R] [P.IsCrystallographic] [P.IsReduced]
   {w : P.weylGroup}
 
+/-- **The compatible stratum, read off the torus weight**: for a Kostant representative `w` with
+`ν_w(κ) + ρ` strictly dominant, `C_κ⁺ = {w}`. -/
+theorem plusCompatibleStrata_eq_singleton
+    (hw : (weylCoxeterSystem P b).IsMinimalCosetRep J w⁻¹) {κ : M}
+    (hκ : stratumTorusWeight P b w₀ w κ + weylVector P b ∈ openDominantChamber P b) :
+    plusCompatibleStrata P b J w₀ κ = {w} := by
+  have := P.flip_isReduced
+  have hmem : w ∈ plusCompatibleStrata P b J w₀ κ :=
+    mem_plusCompatibleStrata_iff_stratumTorusWeight.mpr
+      ⟨hw, openDominantChamber_subset_dominantChamber P b hκ⟩
+  have hreg : IsRegularWeight P (κ + weylVector P b) := by
+    have h := isRegularWeight_of_mem_openDominantChamber P b hκ
+    rwa [stratumTorusWeight_add_weylVector, isRegularWeight_neg, isRegularWeight_smul] at h
+  exact Set.eq_singleton_iff_unique_mem.mpr
+    ⟨hmem, fun _ hw' ↦ plusCompatibleStrata_subsingleton hreg hw' hmem⟩
+
 /-- **The stratum `w` is the only one compatible with `κ_w(ν)`**: for an involution `w₀,M`, a
 Kostant representative `w` and a strictly dominant `ν + ρ`, `C_{κ_w(ν)}⁺ = {w}`. -/
 theorem plusCompatibleStrata_stratumBundleWeight (h₀ : w₀ * w₀ = 1)
     (hw : (weylCoxeterSystem P b).IsMinimalCosetRep J w⁻¹) {ν : M}
     (hν : ν + weylVector P b ∈ openDominantChamber P b) :
-    plusCompatibleStrata P b J w₀ (stratumBundleWeight P b w₀ w ν) = {w} := by
-  have := P.flip_isReduced
-  have hmem : w ∈ plusCompatibleStrata P b J w₀ (stratumBundleWeight P b w₀ w ν) := by
-    refine mem_plusCompatibleStrata_iff_stratumTorusWeight.mpr ⟨hw, ?_⟩
-    rw [stratumTorusWeight_stratumBundleWeight h₀]
-    exact openDominantChamber_subset_dominantChamber P b hν
-  have hreg : IsRegularWeight P (stratumBundleWeight P b w₀ w ν + weylVector P b) := by
-    rw [stratumBundleWeight_add_weylVector, isRegularWeight_neg, isRegularWeight_smul]
-    exact isRegularWeight_of_mem_openDominantChamber P b hν
-  exact Set.eq_singleton_iff_unique_mem.mpr
-    ⟨hmem, fun _ hw' ↦ plusCompatibleStrata_subsingleton hreg hw' hmem⟩
-
-/-- **The compatible stratum, read off the torus weight**: for an involution `w₀,M` and a Kostant
-representative `w` with `ν_w(κ) + ρ` strictly dominant, `C_κ⁺ = {w}`. -/
-theorem plusCompatibleStrata_eq_singleton (h₀ : w₀ * w₀ = 1)
-    (hw : (weylCoxeterSystem P b).IsMinimalCosetRep J w⁻¹) {κ : M}
-    (hκ : stratumTorusWeight P b w₀ w κ + weylVector P b ∈ openDominantChamber P b) :
-    plusCompatibleStrata P b J w₀ κ = {w} := by
-  have h := plusCompatibleStrata_stratumBundleWeight h₀ hw hκ
-  rwa [stratumBundleWeight_stratumTorusWeight h₀] at h
+    plusCompatibleStrata P b J w₀ (stratumBundleWeight P b w₀ w ν) = {w} :=
+  plusCompatibleStrata_eq_singleton hw (by rwa [stratumTorusWeight_stratumBundleWeight h₀])
 
 end Compatible
 
