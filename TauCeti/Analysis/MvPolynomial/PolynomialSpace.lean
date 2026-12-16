@@ -14,8 +14,6 @@ public import Mathlib.MeasureTheory.Measure.OpenPos
 public import TauCeti.Algebra.MvPolynomial.BoundedDegree.Basic
 import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Calculus.ContDiff.Operations
-import Mathlib.FieldTheory.Finite.Polynomial
-import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.Analysis.MvPolynomial.Jacobian
 
@@ -23,7 +21,8 @@ import TauCeti.Analysis.MvPolynomial.Jacobian
 # Bounded-degree polynomial functions on Euclidean space
 
 `TauCeti.polynomialsDegLE ι m` is the subspace of real functions on `EuclideanSpace ℝ ι`
-represented by multivariate polynomials of total degree at most `m`. Evaluation is injective,
+represented by multivariate polynomials of total degree at most `m`. It is the special case of
+`TauCeti.polynomialsDegLEOn` with the standard Euclidean coordinates. Evaluation is injective,
 so this space is linearly equivalent to the corresponding formal polynomial space and has
 dimension `(m + Fintype.card ι).choose (Fintype.card ι)`.
 
@@ -177,9 +176,8 @@ theorem polynomialEvalₗ_X (i : ι) :
 /-- Every constant function belongs to every nonnegative degree bound. -/
 @[simp]
 theorem const_mem_polynomialsDegLE (m : ℕ) (c : ℝ) :
-    (fun _ : EuclideanSpace ℝ ι ↦ c) ∈ polynomialsDegLE ι m := by
-  exact isPolynomialDegLE_iff_mem.mp
-    ((IsPolynomialDegLE.const (c := EuclideanSpace.equiv ι ℝ) c).mono (Nat.zero_le m))
+    (fun _ : EuclideanSpace ℝ ι ↦ c) ∈ polynomialsDegLE ι m :=
+  const_mem_polynomialsDegLEOn (c := EuclideanSpace.equiv ι ℝ) c
 
 /-- A coordinate function belongs exactly when the degree bound is positive. -/
 @[simp]
@@ -250,19 +248,15 @@ variable {ι}
 /-- The product of two polynomial functions has degree at most the sum of their degree bounds. -/
 theorem mul_mem_polynomialsDegLE {m k : ℕ} {f g : EuclideanSpace ℝ ι → ℝ}
     (hf : f ∈ polynomialsDegLE ι m) (hg : g ∈ polynomialsDegLE ι k) :
-    f * g ∈ polynomialsDegLE ι (m + k) := by
-  exact isPolynomialDegLE_iff_mem.mp
-    (IsPolynomialDegLE.mul (c := EuclideanSpace.equiv ι ℝ) (f := f) (h := g) (d := m) (e := k)
-      (isPolynomialDegLE_iff_mem.mpr hf) (isPolynomialDegLE_iff_mem.mpr hg))
+    f * g ∈ polynomialsDegLE ι (m + k) :=
+  mul_mem_polynomialsDegLEOn (c := EuclideanSpace.equiv ι ℝ) hf hg
 
 /-- A finite product of polynomial functions has degree at most the sum of their degree bounds. -/
 theorem finset_prod_mem_polynomialsDegLE {α : Type*} (s : Finset α)
     {d : α → ℕ} {f : α → EuclideanSpace ℝ ι → ℝ}
     (hf : ∀ a ∈ s, f a ∈ polynomialsDegLE ι (d a)) :
-    (∏ a ∈ s, f a) ∈ polynomialsDegLE ι (∑ a ∈ s, d a) := by
-  exact isPolynomialDegLE_iff_mem.mp
-    (IsPolynomialDegLE.prod (c := EuclideanSpace.equiv ι ℝ) (a := f) (b := d) s
-      (fun i hi ↦ isPolynomialDegLE_iff_mem.mpr (hf i hi)))
+    (∏ a ∈ s, f a) ∈ polynomialsDegLE ι (∑ a ∈ s, d a) :=
+  prod_mem_polynomialsDegLEOn (c := EuclideanSpace.equiv ι ℝ) s hf
 
 /-- A finite product of coordinate projections indexed by `S : Finset α` has total degree at most
 `S.card`. -/
@@ -275,10 +269,8 @@ theorem prod_coord_mem_polynomialsDegLE {α : Type*} (S : Finset α) (I : α →
 
 /-- The `n`-th power of a polynomial function of degree at most `m` has degree at most `n * m`. -/
 theorem pow_mem_polynomialsDegLE {m : ℕ} {f : EuclideanSpace ℝ ι → ℝ}
-    (hf : f ∈ polynomialsDegLE ι m) (n : ℕ) : f ^ n ∈ polynomialsDegLE ι (n * m) := by
-  exact isPolynomialDegLE_iff_mem.mp
-    (IsPolynomialDegLE.pow (c := EuclideanSpace.equiv ι ℝ) (f := f) (d := m)
-      (isPolynomialDegLE_iff_mem.mpr hf) n)
+    (hf : f ∈ polynomialsDegLE ι m) (n : ℕ) : f ^ n ∈ polynomialsDegLE ι (n * m) :=
+  pow_mem_polynomialsDegLEOn (c := EuclideanSpace.equiv ι ℝ) hf n
 
 end Operations
 
@@ -321,11 +313,9 @@ polynomial function of total degree at most `m * d`. -/
 theorem comp_mem_polynomialsDegLE {m d : ℕ} {q : EuclideanSpace ℝ κ → ℝ}
     (hq : q ∈ polynomialsDegLE κ m) {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ κ}
     (hF : ∀ j, (fun x ↦ F x j) ∈ polynomialsDegLE ι d) :
-    q ∘ F ∈ polynomialsDegLE ι (m * d) := by
-  exact isPolynomialDegLE_iff_mem.mp
-    (IsPolynomialDegLE.comp (c := EuclideanSpace.equiv κ ℝ) (b := EuclideanSpace.equiv ι ℝ)
-      (f := q) (d := m) (e := d) (isPolynomialDegLE_iff_mem.mpr hq) F
-      (fun j ↦ isPolynomialDegLE_iff_mem.mpr (hF j)))
+    q ∘ F ∈ polynomialsDegLE ι (m * d) :=
+  comp_mem_polynomialsDegLEOn (c := EuclideanSpace.equiv κ ℝ)
+    (b := EuclideanSpace.equiv ι ℝ) hq F hF
 
 /-- Each coordinate of an affine map between Euclidean spaces is a polynomial function of total
 degree at most `1`. -/
