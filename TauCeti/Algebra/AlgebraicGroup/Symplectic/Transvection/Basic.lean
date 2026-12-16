@@ -115,6 +115,13 @@ theorem pointsMulEquiv_mapDomain_transvectionCoordinateMap {A : Type*} [CommRing
   rw [he]
   exact pointsMulEquiv_mapPointsFunctor_transvectionCoordinateMap_app v (CommAlgCat.of R A) q
 
+private theorem transvection_entry {A : Type*} [CommRing A] [Algebra R A]
+    (c : A) (i j : Fin (m + m)) :
+    ((symplecticTransvection (algebraMap R A ∘ v) c).val.val i j) =
+      (if i = j then 1 else 0) + c * algebraMap R A (v i * (v ᵥ* JFin m R) j) := by
+  rw [map_mul, RingHom.map_vecMul, JFin_map]
+  simp [coe_symplecticTransvection, Matrix.one_apply, vecMulVec_apply]
+
 /-- Pulling a matrix entry back along the transvection subgroup gives a linear
 polynomial in the universal additive parameter. -/
 @[simp↓]
@@ -137,8 +144,8 @@ theorem transvectionCoordinateMap_apply_X (i j : Fin (m + m)) :
         (BialgHom.mapDomain (transvectionCoordinateMap v).hom q).ofConv x :=
     ((BialgHom.mapDomain_apply_apply (transvectionCoordinateMap v).hom q x).trans (heval _)).symm
   rw [he, ← pointsMulEquiv_apply_entry, pointsMulEquiv_mapDomain_transvectionCoordinateMap,
-    hq, coe_symplecticTransvection, Matrix.add_apply, Matrix.one_apply, Matrix.smul_apply,
-    smul_eq_mul, vecMulVec_apply, Function.comp_apply, map_mul, RingHom.map_vecMul, JFin_map]
+    hq]
+  exact transvection_entry v _ i j
 
 private theorem smul_ι_mem_range (i j : Fin (m + m)) :
     (v i * (v ᵥ* JFin m R) j) • SymmetricAlgebra.ι R R 1 ∈

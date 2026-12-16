@@ -151,6 +151,7 @@ theorem symplecticTransvectionHom_apply (v : M) (r : Multiplicative R) :
   (rfl)
 
 /-- An integral power multiplies the parameter by the exponent. -/
+@[simp]
 theorem symplecticTransvection_zpow (v : M) (r : R) (n : ℤ) :
     hω.symplecticTransvection v r ^ n = hω.symplecticTransvection v ((n : R) * r) := by
   have h := map_zpow (hω.symplecticTransvectionHom v) (Multiplicative.ofAdd r) n

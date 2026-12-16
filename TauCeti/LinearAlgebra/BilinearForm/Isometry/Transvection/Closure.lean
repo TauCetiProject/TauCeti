@@ -124,10 +124,8 @@ theorem exists_dual_symplecticTransvectionAffineMap {v : V} (hv : ω v ≠ 0) :
       (hω.symplecticTransvectionAffineMap v) := by
   obtain ⟨u, hu⟩ := LinearMap.range_eq_top.mp (Module.Dual.range_eq_top_of_ne_zero hv) 1
   refine ⟨-((ω u).comp (LinearMap.applyₗ u)), fun r ↦ ?_⟩
-  rw [LinearMap.neg_apply, LinearMap.comp_apply, LinearMap.applyₗ_apply_apply,
-    symplecticTransvectionAffineMap_apply, LinearEquiv.coe_toLinearMap]
-  rw [symplecticTransvection_apply, hu, mul_one, map_add, hω.self_eq_zero, zero_add,
-    map_smul, ← hω.neg_eq v u, hu, smul_eq_mul, mul_neg_one, neg_neg]
+  simp [symplecticTransvectionAffineMap_apply, symplecticTransvection_apply, hu,
+    hω.self_eq_zero, ← hω.neg_eq v u]
 
 /-- Transvections along a vector outside the radical form a Zariski closed embedded
 affine line in the endomorphism space. -/
@@ -162,15 +160,22 @@ theorem closure_zpowers_symplecticTransvection [CharZero K] (v : V) {r : K} (hr 
   let t := fun n : ℤ ↦ (n : K) * r
   have hi : (Set.range t).Infinite := Set.infinite_range_intCast_mul hr
   let F := fun g : ω.isometryGroup ↦ (g : V ≃ₗ[K] V).toLinearMap
+  have hf (s : K) : hω.symplecticTransvectionAffineMap v s = F (hω.symplecticTransvection v s) :=
+    hω.symplecticTransvectionAffineMap_apply v s
   have hinj : Function.Injective F := fun _ _ h ↦
     Subtype.ext (LinearEquiv.ext fun x ↦ LinearMap.congr_fun h x)
   have he : F '' (Subgroup.zpowers (hω.symplecticTransvection v r) : Set ω.isometryGroup) =
       hω.symplecticTransvectionAffineMap v '' Set.range t := by
     rw [Subgroup.coe_zpowers, ← Set.range_comp, ← Set.range_comp]
-    exact congrArg Set.range (funext fun n ↦ congrArg F (hω.symplecticTransvection_zpow v r n))
+    refine congrArg Set.range (funext fun n ↦ ?_)
+    rw [Function.comp_apply, Function.comp_apply, hf, hω.symplecticTransvection_zpow]
   let := modulePolynomialTopology K (Module.End K V)
   ext g
   rw [closure_induced, he, AffineMap.closure_image_modulePolynomialTopology_of_infinite _ hi]
-  exact ⟨fun ⟨s, hs⟩ ↦ ⟨s, hinj hs⟩, fun ⟨s, hs⟩ ↦ ⟨s, congrArg F hs⟩⟩
+  constructor
+  · rintro ⟨s, hs⟩
+    exact ⟨s, hinj ((hf s).symm.trans hs)⟩
+  · rintro ⟨s, hs⟩
+    exact ⟨s, (hf s).trans (congrArg F hs)⟩
 
 end LinearMap.BilinForm.IsAlt
