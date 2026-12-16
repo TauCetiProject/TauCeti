@@ -14,13 +14,23 @@ public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.Grading
 Over a graded coefficient ring, the fixed-content cyclotomic algebra inherits the total grading
 of the all-sequence algebra. Its pieces are additive subgroups rather than submodules over the
 whole coefficient ring: multiplying by a coefficient of degree `a` raises degree by `a`.
-Compression to a content block preserves degrees and is surjective in each degree, and homogeneous
-components in the block are the ambient homogeneous components.
+Compression to a content block preserves degrees and is surjective in each degree. When the
+parameters are homogeneous over the coefficient grading (`P.IsHomogeneousOver 𝓑`), these pieces
+form a grading of the block, whose homogeneous components are the ambient homogeneous components.
 
 This applies in particular to universal filtered parameters, with their coefficients graded by
 missing degree. It supplies the grading on individual cyclotomic blocks needed to compare them
-with their homogeneous coefficient fibres. Over coefficients concentrated in degree zero, it
-recovers the usual grading of the fixed-content cyclotomic algebra.
+with their homogeneous coefficient fibres. Over coefficients concentrated in degree zero, its
+pieces are the usual pieces of the fixed-content cyclotomic algebra, viewed as additive subgroups;
+for homogeneous parameters this recovers the usual grading.
+
+## Implementation notes
+
+The construction adapts the corner grading `IsIdempotentElem.grading` of
+`TauCeti.RingTheory.Idempotents.Corner.Grading` from submodule pieces to additive-subgroup pieces,
+since the total pieces here are not submodules over the coefficient ring. The compression,
+degreewise surjectivity and internal decomposition arguments follow that file, and the
+decomposition reuses its `IsIdempotentElem.decompose_mem_corner`.
 
 ## References
 
@@ -48,6 +58,14 @@ def contentTotalGradedPiece (ν : I →₀ ℕ) (d : ℤ) :
     (NonUnitalSubsemiringClass.subtype
       (NonUnitalSubsemiring.corner (mkAlgHom (contentIdempotent ν)))).toAddMonoidHom
 
+/-- The total-degree pieces of a content block are the preimages of the ambient pieces. -/
+theorem contentTotalGradedPiece_def (ν : I →₀ ℕ) (d : ℤ) :
+    contentTotalGradedPiece P 𝓑 Λ (n := n) ν d =
+      (totalGradedPiece P 𝓑 n Λ d).comap
+        (NonUnitalSubsemiringClass.subtype
+          (NonUnitalSubsemiring.corner (mkAlgHom (contentIdempotent ν)))).toAddMonoidHom :=
+  (rfl)
+
 /-- Total homogeneity in a content block is total homogeneity of its ambient value. -/
 @[simp]
 theorem mem_contentTotalGradedPiece_iff (ν : I →₀ ℕ) (d : ℤ)
@@ -63,15 +81,15 @@ instance [SetLike.GradedMul 𝓑] (ν : I →₀ ℕ) :
     rw [mem_contentTotalGradedPiece_iff, IsIdempotentElem.Corner.val_smul]
     exact SetLike.GradedSMul.smul_mem (A := 𝓑) (B := totalGradedPiece P 𝓑 n Λ) hb hx
 
-section Multiplication
-
-variable [SetLike.GradedMonoid 𝓑]
-
 /-- The content projection has total degree zero over a graded coefficient ring. -/
-theorem mkAlgHom_contentIdempotent_mem_totalGradedPiece (ν : I →₀ ℕ) :
+theorem mkAlgHom_contentIdempotent_mem_totalGradedPiece [SetLike.GradedOne 𝓑] (ν : I →₀ ℕ) :
     mkAlgHom (Λ := Λ) (contentIdempotent (P := P) (n := n) ν) ∈ totalGradedPiece P 𝓑 n Λ 0 := by
   rw [contentIdempotent_def, map_sum]
   exact sum_mem fun i _ => mkAlgHom_e_mem_totalGradedPiece i
+
+section Multiplication
+
+variable [SetLike.GradedMonoid 𝓑]
 
 /-- Products of homogeneous elements in a content block add total degrees. -/
 instance (ν : I →₀ ℕ) :
@@ -98,26 +116,38 @@ def contentTotalProjection (ν : I →₀ ℕ) :
       IsIdempotentElem.compressAlgHom_apply] using
       compress_mem_contentTotalGradedPiece P 𝓑 Λ ν hx
 
+/-- The underlying ring map of total-graded projection is the usual central compression. -/
+@[simp]
+theorem contentTotalProjection_toRingHom (ν : I →₀ ℕ) :
+    (contentTotalProjection P 𝓑 Λ (n := n) ν).toRingHom =
+      ((isIdempotentElem_mkAlgHom_contentIdempotent ν).compressAlgHom B
+        (isMulCentral_mkAlgHom_contentIdempotent ν)).toRingHom :=
+  (rfl)
+
 /-- The total-graded projection is the usual central compression. -/
 @[simp]
 theorem contentTotalProjection_apply (ν : I →₀ ℕ) (x : CyclotomicQuiverHeckeAlgebra P n Λ) :
     contentTotalProjection P 𝓑 Λ ν x =
-      (isIdempotentElem_mkAlgHom_contentIdempotent ν).compress x :=
-  IsIdempotentElem.compressAlgHom_apply _ _ _ _
+      (isIdempotentElem_mkAlgHom_contentIdempotent ν).compressAlgHom B
+        (isMulCentral_mkAlgHom_contentIdempotent ν) x :=
+  (rfl)
 
 /-- The ambient value of total-graded projection is multiplication by the content idempotent.
-Not a simp lemma: the projection and compression rules already simplify its left-hand side. -/
+Not a simp lemma: the projection rule and `IsIdempotentElem.val_compressAlgHom` already simplify
+its left-hand side. -/
 theorem val_contentTotalProjection (ν : I →₀ ℕ) (x : CyclotomicQuiverHeckeAlgebra P n Λ) :
     (contentTotalProjection P 𝓑 Λ ν x).val = mkAlgHom (contentIdempotent ν) * x :=
   IsIdempotentElem.val_compressAlgHom _ _ _ _
 
 /-- Every homogeneous element of a content block lifts to an ambient element of the same degree. -/
-theorem surjective_contentTotalProjection_on_piece (ν : I →₀ ℕ) (d : ℤ)
+theorem contentTotalProjection_surjective_on_piece (ν : I →₀ ℕ) (d : ℤ)
     (x : (isIdempotentElem_mkAlgHom_contentIdempotent
       (P := P) (n := n) (Λ := Λ) ν).Corner)
     (hx : x ∈ contentTotalGradedPiece P 𝓑 Λ ν d) :
     ∃ y ∈ totalGradedPiece P 𝓑 n Λ d, contentTotalProjection P 𝓑 Λ ν y = x :=
-  ⟨x.val, hx, by rw [contentTotalProjection_apply, IsIdempotentElem.compress_val]⟩
+  ⟨x.val, hx, by
+    rw [contentTotalProjection_apply, IsIdempotentElem.compressAlgHom_apply,
+      IsIdempotentElem.compress_val]⟩
 
 /-- A homogeneous block element has an ordinary quiver Hecke representative of the same total
 degree, followed by the cyclotomic quotient and content compression. -/
@@ -131,7 +161,9 @@ theorem mem_contentTotalGradedPiece_iff_exists (ν : I →₀ ℕ) (d : ℤ)
   · intro hx
     obtain ⟨a, ha, hax⟩ := mem_totalGradedPiece_iff.mp
       ((mem_contentTotalGradedPiece_iff P 𝓑 Λ ν d x).mp hx)
-    exact ⟨a, ha, by rw [hax, contentTotalProjection_apply, IsIdempotentElem.compress_val]⟩
+    exact ⟨a, ha, by
+      rw [hax, contentTotalProjection_apply, IsIdempotentElem.compressAlgHom_apply,
+        IsIdempotentElem.compress_val]⟩
   · rintro ⟨a, ha, rfl⟩
     exact (contentTotalProjection P 𝓑 Λ ν).map_mem (mkAlgHom_mem_totalGradedPiece ha)
 
@@ -144,26 +176,13 @@ variable [AddSubmonoidClass σ B] [GradedRing 𝓑] [Fact (P.IsHomogeneousOver �
 /-- The total-degree pieces give an internal direct sum on each cyclotomic content block. -/
 theorem isInternal_contentTotalGradedPiece (ν : I →₀ ℕ) :
     DirectSum.IsInternal (contentTotalGradedPiece P 𝓑 Λ (n := n) ν) := by
-  let he := isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n) (Λ := Λ) ν
-  apply TauCeti.DirectSum.isInternal_comap (totalGradedPiece P 𝓑 n Λ) _
+  have he₀ := mkAlgHom_contentIdempotent_mem_totalGradedPiece P 𝓑 Λ (n := n) ν
+  exact TauCeti.DirectSum.isInternal_comap (totalGradedPiece P 𝓑 n Λ) _
     (NonUnitalSubsemiringClass.subtype
       (NonUnitalSubsemiring.corner (mkAlgHom (contentIdempotent ν)))) Subtype.val_injective
-    (fun _ _ => Iff.rfl)
-  intro d x
-  have hx := (Subsemigroup.mem_corner_iff he).mp x.property
-  have hmem : (DirectSum.decompose (totalGradedPiece P 𝓑 n Λ) x.val d :
-      CyclotomicQuiverHeckeAlgebra P n Λ) ∈
-        Subsemigroup.corner (mkAlgHom (contentIdempotent ν)) := by
-    apply (Subsemigroup.mem_corner_iff he).mpr
-    have he₀ := mkAlgHom_contentIdempotent_mem_totalGradedPiece P 𝓑 Λ (n := n) ν
-    constructor
-    · simpa only [hx.1] using
-        (DirectSum.coe_decompose_mul_of_left_mem_zero (totalGradedPiece P 𝓑 n Λ)
-          he₀ (b := x.val) (j := d)).symm
-    · simpa only [hx.2] using
-        (DirectSum.coe_decompose_mul_of_right_mem_zero (totalGradedPiece P 𝓑 n Λ)
-          he₀ (a := x.val) (i := d)).symm
-  exact ⟨⟨_, hmem⟩, rfl⟩
+    (fun _ _ => Iff.rfl) fun d x =>
+      ⟨⟨_, (isIdempotentElem_mkAlgHom_contentIdempotent ν).decompose_mem_corner
+        (totalGradedPiece P 𝓑 n Λ) he₀ d x⟩, rfl⟩
 
 /-- A cyclotomic content block is graded by total degree for parameters homogeneous over the
 coefficient grading. -/
@@ -190,16 +209,15 @@ theorem exists_forall_lt_contentTotalGradedPiece_eq_bot (ν : I →₀ ℕ)
     (h𝓑 : ∀ a < 0, ∀ b ∈ 𝓑 a, b = 0) :
     ∃ d₀ : ℤ, ∀ d < d₀, contentTotalGradedPiece P 𝓑 Λ (n := n) ν d = ⊥ := by
   obtain ⟨d₀, hd₀⟩ := exists_forall_lt_totalGradedPiece_eq_bot (P := P) (n := n) (Λ := Λ) h𝓑
-  refine ⟨d₀, fun d hd => (AddSubgroup.eq_bot_iff_forall _).mpr fun x hx => ?_⟩
-  apply Subtype.ext
-  rw [IsIdempotentElem.Corner.val_zero]
-  have hx' := (mem_contentTotalGradedPiece_iff P 𝓑 Λ ν d x).mp hx
-  simpa only [hd₀ d hd, AddSubgroup.mem_bot] using hx'
+  refine ⟨d₀, fun d hd => ?_⟩
+  rw [contentTotalGradedPiece_def, hd₀ d hd]
+  exact (AddMonoidHom.comap_bot _).trans
+    ((AddMonoidHom.ker_eq_bot_iff _).mpr Subtype.val_injective)
 
 end Decomposition
 
-/-- Over coefficients concentrated in degree zero, the total block grading is the usual block
-grading, viewed as additive subgroups. -/
+/-- Over coefficients concentrated in degree zero, each total block piece is the usual block
+piece, viewed as an additive subgroup. -/
 theorem toAddSubgroup_contentGradedPiece
     (h𝓑 : ∀ a (b : B), b ∈ 𝓑 a ↔ a = 0 ∨ b = 0) (ν : I →₀ ℕ) (d : ℤ) :
     (contentGradedPiece P Λ (n := n) ν d).toAddSubgroup =
