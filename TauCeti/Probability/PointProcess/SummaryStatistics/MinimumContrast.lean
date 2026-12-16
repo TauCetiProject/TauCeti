@@ -6,12 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.Topology.UniformSpace.UniformConvergence
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
+import Mathlib.MeasureTheory.Function.L2Space
+import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Topology.ContinuousMap.Compact
 import Mathlib.Topology.UniformSpace.HeineCantor
 import Mathlib.Topology.UnitInterval
+import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.Statistics.Estimation.MinContrast
 
 /-!
@@ -28,11 +33,9 @@ functions and a power `c`, the contrast on `[t₀, t₁]` is
 
 ## Main results
 
-* `TauCeti.intervalIntegral.abs_integral_sq_sub_integral_sq_le`: for `|f|, |g| ≤ M` and
-  `|f - g| ≤ δ` on `[a, b]`, `|∫_a^b f² - ∫_a^b g²| ≤ 2 M δ (b - a)`.
 * `TauCeti.Probability.SummaryStatistics.continuous_contrast`: for `t₀ ≤ t₁`, `0 ≤ c`, a family
-  `S` jointly continuous on `Θ × [t₀, t₁]` and an almost everywhere strongly measurable estimate
-  bounded on `[t₀, t₁]`, the contrast is continuous in `θ`.
+  `S` jointly continuous on `Θ × [t₀, t₁]` and an estimate `Shat` with `Shat ^ c` square
+  integrable on `[t₀, t₁]`, the contrast is continuous in `θ`.
 * `TauCeti.Probability.SummaryStatistics.exists_isMinOn_contrast`: on a nonempty compact
   parameter space the contrast attains its minimum.
 * `TauCeti.Probability.SummaryStatistics.tendstoUniformly_contrast`: on a compact parameter space,
@@ -43,8 +46,8 @@ functions and a power `c`, the contrast on `[t₀, t₁]` is
   both are continuous and nonnegative there.
 * `TauCeti.Probability.SummaryStatistics.tendsto_minimumContrast`: on a compact pseudometric
   parameter space, for an identifiable nonnegative jointly continuous family, `t₀ < t₁` and
-  `0 < c`, every sequence of minimisers of the contrasts of estimates that converge uniformly on
-  `[t₀, t₁]` to `S(θ₀, ·)` converges to `θ₀`.
+  `0 < c`, along every filter the minimisers of the contrasts of estimates that converge
+  uniformly on `[t₀, t₁]` to `S(θ₀, ·)` converge to `θ₀`.
 
 ## References
 
@@ -59,33 +62,6 @@ open MeasureTheory Filter Set Topology Function
 
 namespace TauCeti
 
-namespace intervalIntegral
-
-/-- For functions `f` and `g` that are bounded by `M` in absolute value on `[a, b]` and
-`δ`-close there, `|∫_a^b f² - ∫_a^b g²| ≤ 2 M δ (b - a)`. -/
-theorem abs_integral_sq_sub_integral_sq_le {f g : ℝ → ℝ} {a b M δ : ℝ} (hab : a ≤ b)
-    (hf : AEStronglyMeasurable f (volume.restrict (Icc a b)))
-    (hg : AEStronglyMeasurable g (volume.restrict (Icc a b)))
-    (hfM : ∀ x ∈ Icc a b, |f x| ≤ M) (hgM : ∀ x ∈ Icc a b, |g x| ≤ M)
-    (hfg : ∀ x ∈ Icc a b, |f x - g x| ≤ δ) :
-    |(∫ x in a..b, f x ^ 2) - ∫ x in a..b, g x ^ 2| ≤ 2 * M * δ * (b - a) := by
-  have hint : ∀ h : ℝ → ℝ, AEStronglyMeasurable h (volume.restrict (Icc a b)) →
-      (∀ x ∈ Icc a b, |h x| ≤ M) → IntervalIntegrable (fun x ↦ h x ^ 2) volume a b :=
-    fun h hm hM ↦ (intervalIntegrable_iff_integrableOn_Icc_of_le hab).2 <|
-      IntegrableOn.of_bound measure_Icc_lt_top (hm.pow 2) (M ^ 2) <|
-        (ae_restrict_mem measurableSet_Icc).mono fun x hx ↦ by
-          rw [Real.norm_eq_abs, abs_pow]
-          exact pow_le_pow_left₀ (abs_nonneg _) (hM x hx) 2
-  rw [← intervalIntegral.integral_sub (hint f hf hfM) (hint g hg hgM), ← Real.norm_eq_abs]
-  refine (intervalIntegral.norm_integral_le_of_norm_le_const fun x hx ↦ ?_).trans_eq
-    (by rw [abs_of_nonneg (sub_nonneg.2 hab)])
-  have hx' : x ∈ Icc a b := Ioc_subset_Icc_self (by rwa [uIoc_of_le hab] at hx)
-  rw [Real.norm_eq_abs, sq_sub_sq, abs_mul]
-  exact mul_le_mul ((abs_add_le _ _).trans (by linarith [hfM x hx', hgM x hx'])) (hfg x hx')
-    (abs_nonneg _) (by linarith [abs_nonneg (f x), hfM x hx'])
-
-end intervalIntegral
-
 namespace Probability.SummaryStatistics
 
 variable {Θ : Type*}
@@ -95,70 +71,72 @@ estimate `Shat` and a parametric family `S`. -/
 noncomputable def contrast (Shat : ℝ → ℝ) (S : Θ → ℝ → ℝ) (c t₀ t₁ : ℝ) (θ : Θ) : ℝ :=
   ∫ r in t₀..t₁, (Shat r ^ c - S θ r ^ c) ^ 2
 
+/-- The defining equation of `contrast`. -/
+theorem contrast_def (Shat : ℝ → ℝ) (S : Θ → ℝ → ℝ) (c t₀ t₁ : ℝ) (θ : Θ) :
+    contrast Shat S c t₀ t₁ θ = ∫ r in t₀..t₁, (Shat r ^ c - S θ r ^ c) ^ 2 := (rfl)
+
 /-- The contrast of `S(θ, ·)` vanishes at `θ`. -/
 @[simp]
 theorem contrast_self (S : Θ → ℝ → ℝ) (c t₀ t₁ : ℝ) (θ : Θ) :
     contrast (S θ) S c t₀ t₁ θ = 0 := by
   simp [contrast]
 
-/-- The integrand of the contrast is almost everywhere strongly measurable on `[t₀, t₁]`. -/
-private lemma aestronglyMeasurable_rpow_sub_rpow {Shat g : ℝ → ℝ} {c t₀ t₁ : ℝ} (hc : 0 ≤ c)
-    (hShatm : AEStronglyMeasurable Shat (volume.restrict (Icc t₀ t₁)))
-    (hg : ContinuousOn g (Icc t₀ t₁)) :
-    AEStronglyMeasurable (fun r ↦ Shat r ^ c - g r ^ c) (volume.restrict (Icc t₀ t₁)) :=
-  ((Real.continuous_rpow_const hc).comp_aestronglyMeasurable hShatm).sub
-    (((Real.continuous_rpow_const hc).comp_continuousOn hg).aestronglyMeasurable
-      measurableSet_Icc)
-
-/-- For `t₀ ≤ t₁`, `0 ≤ c`, a family jointly continuous on `Θ × [t₀, t₁]` and an almost
-everywhere strongly measurable estimate bounded on `[t₀, t₁]`, the contrast is continuous. -/
+/-- For `t₀ ≤ t₁`, `0 ≤ c`, a family jointly continuous on `Θ × [t₀, t₁]` and an estimate `Shat`
+with `Shat ^ c` square integrable on `[t₀, t₁]`, the contrast is continuous. -/
 theorem continuous_contrast [TopologicalSpace Θ] {S : Θ → ℝ → ℝ} {c t₀ t₁ : ℝ} (ht : t₀ ≤ t₁)
     (hc : 0 ≤ c) (hS : ContinuousOn (uncurry S) (univ ×ˢ Icc t₀ t₁)) {Shat : ℝ → ℝ}
-    (hShatm : AEStronglyMeasurable Shat (volume.restrict (Icc t₀ t₁)))
-    (hShatb : ∃ B, ∀ r ∈ Icc t₀ t₁, |Shat r| ≤ B) :
+    (hShat : MemLp (fun r ↦ Shat r ^ c) 2 (volume.restrict (Icc t₀ t₁))) :
     Continuous (contrast Shat S c t₀ t₁) := by
-  obtain ⟨B, hB⟩ := hShatb
-  have hShatc : ∀ r ∈ Icc t₀ t₁, |Shat r ^ c| ≤ B ^ c := fun r hr ↦
-    (Real.abs_rpow_le_abs_rpow _ _).trans (Real.rpow_le_rpow (abs_nonneg _) (hB r hr) hc)
-  -- the powers `S θ r ^ c` as a continuous map from `Θ` to `C([t₀, t₁], ℝ)`
+  -- the powers `S θ r ^ c` as a continuous map `G` from `Θ` to `C([t₀, t₁], ℝ)`
   let F : C(Θ × Icc t₀ t₁, ℝ) := ⟨fun p ↦ S p.1 p.2 ^ c,
     ((Real.continuous_rpow_const hc).comp_continuousOn hS).comp_continuous
       (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd))
       fun p ↦ ⟨mem_univ _, p.2.property⟩⟩
   let G := F.curry
   have hG : ∀ θ r (hr : r ∈ Icc t₀ t₁), G θ ⟨r, hr⟩ = S θ r ^ c := fun _ _ _ ↦ rfl
-  refine continuous_iff_continuousAt.2 fun θ₁ ↦ ?_
-  have hh : Continuous fun θ ↦
-      2 * (B ^ c + (‖G θ‖ + ‖G θ₁‖)) * dist (G θ) (G θ₁) * (t₁ - t₀) :=
-    ((continuous_const.mul (continuous_const.add ((continuous_norm.comp G.continuous).add
-      continuous_const))).mul (G.continuous.dist continuous_const)).mul continuous_const
-  refine tendsto_iff_dist_tendsto_zero.2 (squeeze_zero (fun _ ↦ dist_nonneg) (fun θ ↦ ?_)
-    (by simpa using hh.tendsto θ₁))
-  have hGθ : ∀ θ, ∀ r ∈ Icc t₀ t₁, |S θ r ^ c| ≤ ‖G θ‖ := fun θ r hr ↦ by
-    rw [← hG θ r hr, ← Real.norm_eq_abs]
-    exact (G θ).norm_coe_le_norm _
-  rw [Real.dist_eq]
-  refine intervalIntegral.abs_integral_sq_sub_integral_sq_le ht
-    (aestronglyMeasurable_rpow_sub_rpow hc hShatm (hS.uncurry_left θ (mem_univ _)))
-    (aestronglyMeasurable_rpow_sub_rpow hc hShatm (hS.uncurry_left θ₁ (mem_univ _)))
-    (fun r hr ↦ (abs_sub _ _).trans (add_le_add (hShatc r hr) ?_))
-    (fun r hr ↦ (abs_sub _ _).trans (add_le_add (hShatc r hr) ?_)) fun r hr ↦ ?_
-  · linarith [hGθ θ r hr, norm_nonneg (G θ₁)]
-  · linarith [hGθ θ₁ r hr, norm_nonneg (G θ)]
-  · rw [sub_sub_sub_cancel_left, ← hG θ₁ r hr, ← hG θ r hr, ← Real.dist_eq, dist_comm]
-    exact ContinuousMap.dist_apply_le_dist _
+  -- the contrast is `Φ ∘ G` for `Φ g = ∫ r in t₀..t₁, (Shat r ^ c - g r) ^ 2`
+  have hD : contrast Shat S c t₀ t₁ = (fun g : C(Icc t₀ t₁, ℝ) ↦
+      ∫ r in t₀..t₁, (Shat r ^ c - g (projIcc t₀ t₁ ht r)) ^ 2) ∘ G := by
+    funext θ
+    refine (contrast_def Shat S c t₀ t₁ θ).trans (intervalIntegral.integral_congr fun r hr ↦ ?_)
+    rw [uIcc_of_le ht] at hr
+    rw [projIcc_of_mem (h := ht) hr, hG θ r hr]
+  rw [hD]
+  refine Continuous.comp (continuous_iff_continuousAt.2 fun g₁ ↦ ?_) G.continuous
+  have hle : volume.restrict (uIoc t₀ t₁) ≤ volume.restrict (Icc t₀ t₁) := by
+    rw [uIoc_of_le ht]
+    exact Measure.restrict_mono Ioc_subset_Icc_self le_rfl
+  -- dominated convergence, with the bound `2 (Shat r ^ c)² + 2 (‖g₁‖ + 1)²` near `g₁`
+  refine intervalIntegral.continuousAt_of_dominated_interval
+    (F := fun (g : C(Icc t₀ t₁, ℝ)) r ↦ (Shat r ^ c - g (projIcc t₀ t₁ ht r)) ^ 2)
+    (bound := fun r ↦ 2 * (Shat r ^ c) ^ 2 + 2 * (‖g₁‖ + 1) ^ 2)
+    (Eventually.of_forall fun g ↦ ((hShat.aestronglyMeasurable.sub
+      (g.continuous.comp (continuous_projIcc (h := ht))).aestronglyMeasurable).pow
+        2).mono_measure hle) ?_
+    ((intervalIntegrable_iff_integrableOn_Icc_of_le ht).2
+      ((hShat.integrable_sq.const_mul 2).fun_add (integrable_const (2 * (‖g₁‖ + 1) ^ 2))))
+    (ae_of_all _ fun r _ ↦
+      ((continuous_const.sub (continuous_eval_const (projIcc t₀ t₁ ht r))).pow 2).continuousAt)
+  filter_upwards [(continuous_norm.tendsto g₁).eventually (gt_mem_nhds (lt_add_one ‖g₁‖))]
+    with g hg
+  refine ae_of_all _ fun r _ ↦ ?_
+  have h1 : |g (projIcc t₀ t₁ ht r)| ≤ ‖g₁‖ + 1 :=
+    ((Real.norm_eq_abs _).symm.trans_le (g.norm_coe_le_norm _)).trans hg.le
+  have h2 : g (projIcc t₀ t₁ ht r) ^ 2 ≤ (‖g₁‖ + 1) ^ 2 :=
+    sq_le_sq' (abs_le.1 h1).1 (abs_le.1 h1).2
+  rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
+  nlinarith [sq_nonneg (Shat r ^ c + g (projIcc t₀ t₁ ht r))]
 
 /-- **Existence of a minimum contrast estimate** on a nonempty compact parameter space, for
-`t₀ ≤ t₁`, a power `0 ≤ c`, a family jointly continuous on `Θ × [t₀, t₁]` and an almost
-everywhere strongly measurable estimate bounded on `[t₀, t₁]`. -/
+`t₀ ≤ t₁`, a power `0 ≤ c`, a family jointly continuous on `Θ × [t₀, t₁]` and an estimate `Shat`
+with `Shat ^ c` square integrable on `[t₀, t₁]`. -/
 theorem exists_isMinOn_contrast [TopologicalSpace Θ] [CompactSpace Θ] [Nonempty Θ]
     {S : Θ → ℝ → ℝ} {c t₀ t₁ : ℝ} (ht : t₀ ≤ t₁) (hc : 0 ≤ c)
     (hS : ContinuousOn (uncurry S) (univ ×ˢ Icc t₀ t₁)) {Shat : ℝ → ℝ}
-    (hShatm : AEStronglyMeasurable Shat (volume.restrict (Icc t₀ t₁)))
-    (hShatb : ∃ B, ∀ r ∈ Icc t₀ t₁, |Shat r| ≤ B) :
+    (hShat : MemLp (fun r ↦ Shat r ^ c) 2 (volume.restrict (Icc t₀ t₁))) :
     ∃ θ, IsMinOn (contrast Shat S c t₀ t₁) univ θ := by
   obtain ⟨θ, -, hθ⟩ := isCompact_univ.exists_isMinOn univ_nonempty
-    (continuous_contrast ht hc hS hShatm hShatb).continuousOn
+    (continuous_contrast ht hc hS hShat).continuousOn
   exact ⟨θ, hθ⟩
 
 /-- On a compact parameter space, for `t₀ ≤ t₁`, `0 ≤ c` and a family jointly continuous on
@@ -201,8 +179,9 @@ theorem tendstoUniformly_contrast [TopologicalSpace Θ] [CompactSpace Θ] {ι : 
     fun x y hx hy ↦ (abs_sub _ _).trans (by linarith [hpowM x hx, hpowM y hy])
   rw [Real.dist_eq, abs_sub_comm]
   refine (intervalIntegral.abs_integral_sq_sub_integral_sq_le (δ := ε / (L + 1)) ht
-    (aestronglyMeasurable_rpow_sub_rpow hc (hShatm n) (hS.uncurry_left θ (mem_univ _)))
-    (aestronglyMeasurable_rpow_sub_rpow hc
+    (aestronglyMeasurable_rpow_sub_rpow hc measurableSet_Icc (hShatm n)
+      (hS.uncurry_left θ (mem_univ _)))
+    (aestronglyMeasurable_rpow_sub_rpow hc measurableSet_Icc
       ((hS.uncurry_left θ₀ (mem_univ _)).aestronglyMeasurable measurableSet_Icc)
       (hS.uncurry_left θ (mem_univ _)))
     (fun r hr ↦ hbound _ _ (abs_le.2 (hn r hr)) (abs_le.2 (hS1 θ r hr)))
@@ -233,28 +212,30 @@ theorem contrast_pos {S : Θ → ℝ → ℝ} {c t₀ t₁ : ℝ} (ht : t₀ < t
 
 /-- **Consistency of minimum contrast estimates**: on a compact pseudometric parameter space,
 for `t₀ < t₁`, `0 < c` and a family that is jointly continuous and nonnegative on
-`Θ × [t₀, t₁]` and identifiable on `[t₀, t₁]`, every sequence of minimisers of the contrasts of
-almost everywhere strongly measurable estimates converging uniformly on `[t₀, t₁]` to `S(θ₀, ·)`
-converges to `θ₀`. -/
-theorem tendsto_minimumContrast [PseudoMetricSpace Θ] [CompactSpace Θ] {S : Θ → ℝ → ℝ}
-    {c t₀ t₁ : ℝ} (ht : t₀ < t₁) (hc : 0 < c)
+`Θ × [t₀, t₁]` and identifiable on `[t₀, t₁]`, along every filter the minimisers of the contrasts
+of almost everywhere strongly measurable estimates converging uniformly on `[t₀, t₁]` to
+`S(θ₀, ·)` converge to `θ₀`. -/
+theorem tendsto_minimumContrast [PseudoMetricSpace Θ] [CompactSpace Θ] {ι : Type*}
+    {l : Filter ι} {S : Θ → ℝ → ℝ} {c t₀ t₁ : ℝ} (ht : t₀ < t₁) (hc : 0 < c)
     (hS : ContinuousOn (uncurry S) (univ ×ˢ Icc t₀ t₁)) (hS0 : ∀ θ, ∀ r ∈ Icc t₀ t₁, 0 ≤ S θ r)
-    {θ₀ : Θ} (hident : ∀ θ, (∀ r ∈ Icc t₀ t₁, S θ r = S θ₀ r) → θ = θ₀) {Shat : ℕ → ℝ → ℝ}
+    {θ₀ : Θ} (hident : ∀ θ, (∀ r ∈ Icc t₀ t₁, S θ r = S θ₀ r) → θ = θ₀) {Shat : ι → ℝ → ℝ}
     (hShatm : ∀ n, AEStronglyMeasurable (Shat n) (volume.restrict (Icc t₀ t₁)))
-    (hunif : TendstoUniformlyOn Shat (S θ₀) atTop (Icc t₀ t₁)) {θhat : ℕ → Θ}
+    (hunif : TendstoUniformlyOn Shat (S θ₀) l (Icc t₀ t₁)) {θhat : ι → Θ}
     (hmin : ∀ n θ, contrast (Shat n) S c t₀ t₁ (θhat n) ≤ contrast (Shat n) S c t₀ t₁ θ) :
-    Tendsto θhat atTop (𝓝 θ₀) := by
+    Tendsto θhat l (𝓝 θ₀) := by
   set K := contrast (S θ₀) S c t₀ t₁
   have hθ₀ := hS.uncurry_left θ₀ (mem_univ _)
   have hU := tendstoUniformly_contrast ht.le hc.le hS hShatm hunif
-  obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn hθ₀
+  have hθ₀c := (Real.continuous_rpow_const hc.le).comp_continuousOn hθ₀
+  obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn hθ₀c
   have hKc : UniformContinuous K := CompactSpace.uniformContinuous_of_continuous <|
-    continuous_contrast ht.le hc.le hS (hθ₀.aestronglyMeasurable measurableSet_Icc)
-      ⟨C, fun r hr ↦ Real.norm_eq_abs (S θ₀ r) ▸ hC r hr⟩
+    continuous_contrast ht.le hc.le hS <| MemLp.of_bound
+      (hθ₀c.aestronglyMeasurable measurableSet_Icc) C
+      ((ae_restrict_mem measurableSet_Icc).mono hC)
   -- the conditions of `tendstoInMeasure_of_isMinContrast` for the Dirac law at `()`
   have hsub : ∀ α ∈ (univ : Set Θ), α ≠ θ₀ → ∀ ε > 0, Tendsto (fun n ↦ Measure.dirac ()
       {_ω : Unit | contrast (Shat n) S c t₀ t₁ α - contrast (Shat n) S c t₀ t₁ θ₀ ≤ K α - ε})
-      atTop (𝓝 0) := by
+      l (𝓝 0) := by
     intro α _ _ ε hε
     have hlim := (hU.tendsto_at α).sub (hU.tendsto_at θ₀)
     rw [contrast_self, sub_zero] at hlim
@@ -263,7 +244,7 @@ theorem tendsto_minimumContrast [PseudoMetricSpace Θ] [CompactSpace Θ] {S : Θ
     exact (measure_mono_null (t := ∅) (fun _ hω ↦ (hn.not_ge hω).elim) measure_empty).symm
   have hmod : ∀ δ > 0, ∃ ρ > 0, Tendsto (fun n ↦ Measure.dirac () {_ω : Unit | ∃ α ∈ univ,
       ∃ α' ∈ univ, dist α α' < ρ ∧
-        δ ≤ |contrast (Shat n) S c t₀ t₁ α - contrast (Shat n) S c t₀ t₁ α'|}) atTop (𝓝 0) := by
+        δ ≤ |contrast (Shat n) S c t₀ t₁ α - contrast (Shat n) S c t₀ t₁ α'|}) l (𝓝 0) := by
     intro δ hδ
     obtain ⟨ρ, hρ, hKρ⟩ := Metric.uniformContinuous_iff.1 hKc (δ / 3) (by positivity)
     refine ⟨ρ, hρ, tendsto_const_nhds.congr' ?_⟩
@@ -292,8 +273,7 @@ estimate exists. -/
 example : ∃ θ : unitInterval,
     IsMinOn (contrast (fun _ ↦ 1) (fun (θ : unitInterval) _ ↦ (θ : ℝ)) 1 0 1) univ θ :=
   exists_isMinOn_contrast zero_le_one zero_le_one
-    (by exact (continuous_subtypeVal.comp continuous_fst).continuousOn) aestronglyMeasurable_const
-    ⟨1, fun _ _ ↦ abs_one.le⟩
+    (by exact (continuous_subtypeVal.comp continuous_fst).continuousOn) (memLp_const _)
 
 end Probability.SummaryStatistics
 

@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurable
 public import Mathlib.MeasureTheory.Group.Defs
 public import Mathlib.MeasureTheory.Measure.Prod
+import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Group.Measure
@@ -78,6 +81,9 @@ of translations, and star-scalar-product lemmas show that replacing a scalar mul
 - `TauCeti.not_aestronglyMeasurable_restrict_of_pairwise_le_dist`: under a null-singleton measure, a
   map sending a set of nonzero measure to pairwise `ε`-separated points (`ε > 0`) is not a.e.
   strongly measurable on that set.
+- `TauCeti.aestronglyMeasurable_rpow_sub_rpow`: for `0 ≤ c`, the difference `f ^ c - g ^ c` of
+  real powers of an a.e. strongly measurable `f` and a continuous `g` on a measurable set `s` of
+  `ℝ` is a.e. strongly measurable on `s`.
 
 The antitone σ-algebra results hold for a codomain in any second-countable conditionally complete
 linear order with the order topology (`ℝ` qualifies); no σ-algebra on the codomain is needed, since
@@ -578,5 +584,15 @@ theorem aestronglyMeasurable_sum_smul_prod
     (hv : ∀ i, AEStronglyMeasurable (v i) ν) :
     AEStronglyMeasurable (fun z : α × β ↦ ∑ i, k i z.1 • v i z.2) (μ.prod ν) := by
   exact Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦ (hk i).comp_fst.smul (hv i).comp_snd
+
+/-- For `0 ≤ c`, a function `f` that is a.e. strongly measurable on a measurable set `s` of `ℝ`
+and a function `g` that is continuous on `s`, the difference `f ^ c - g ^ c` of real powers is
+a.e. strongly measurable on `s`. -/
+theorem aestronglyMeasurable_rpow_sub_rpow {μ : Measure ℝ} {s : Set ℝ} {f g : ℝ → ℝ} {c : ℝ}
+    (hc : 0 ≤ c) (hs : MeasurableSet s) (hf : AEStronglyMeasurable f (μ.restrict s))
+    (hg : ContinuousOn g s) :
+    AEStronglyMeasurable (fun r ↦ f r ^ c - g r ^ c) (μ.restrict s) :=
+  ((Real.continuous_rpow_const hc).comp_aestronglyMeasurable hf).sub
+    (((Real.continuous_rpow_const hc).comp_continuousOn hg).aestronglyMeasurable hs)
 
 end TauCeti
