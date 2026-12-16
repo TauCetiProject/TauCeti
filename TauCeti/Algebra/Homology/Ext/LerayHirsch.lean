@@ -35,12 +35,15 @@ this file studies it degree by degree.
 
 * `CategoryTheory.Abelian.TotalExt.lerayHirschDeg`: the degree-`n` part of the Leray–Hirsch map,
   from the summands `Extᵐ(S, L)` of the `i`-th copy with `m + dᵢ = n` (indexed by
-  `TauCeti.LerayHirschIndex`) to `Extⁿ(Φ S, F)`; `lerayHirsch_apply` recovers the Leray–Hirsch map
-  from these parts, and `lerayHirschDeg_lerayHirschDegPrecomp` and
+  `TauCeti.LerayHirschIndex`) to `Extⁿ(Φ S, F)`;
+  `lerayHirsch_apply_eq_lerayHirschDeg_lerayHirschRegroup` recovers the Leray–Hirsch map from
+  these parts, and `lerayHirschDeg_lerayHirschDegPrecomp` and
   `lerayHirschDeg_lerayHirschDegConnecting` are their compatibilities with pull-backs and with the
   connecting maps of short exact sequences. The pull-backs `lerayHirschDegPrecomp` act summand by
   summand, so their kernels and ranges are computed summand by summand
-  (`lerayHirschDegPrecomp_eq_zero_iff`, `mem_range_lerayHirschDegPrecomp_iff`).
+  (`lerayHirschDegPrecomp_eq_zero_iff`, `mem_range_lerayHirschDegPrecomp_iff`), and the summands
+  of the connecting maps `lerayHirschDegConnecting` are given by
+  `lerayHirschDegConnecting_apply_shift` and `lerayHirschDegConnecting_apply_zero`.
 * `CategoryTheory.Abelian.TotalExt.isLerayHirschBasis_iff_forall_bijective_lerayHirschDeg`: the
   `θᵢ` form a Leray–Hirsch basis at `S` exactly when every degree-`n` part is bijective.
 * `CategoryTheory.Abelian.TotalExt.lerayHirschDeg_injective_X₃` and
@@ -98,6 +101,16 @@ private lemma shift_injective (n : ℕ) : Function.Injective (shift (d := d) (n 
   obtain ⟨rfl, rfl⟩ := h
   rfl
 
+/-- For finitely many indices `i`, there are finitely many summands `(i, m)` of total degree `n`:
+the index `i` determines `m = n - dᵢ`. -/
+instance [Finite I] {n : ℕ} : Finite (LerayHirschIndex d n) :=
+  Finite.of_injective (fun p : LerayHirschIndex d n ↦ p.val.fst) fun p p' h ↦ by
+    obtain ⟨⟨i, m⟩, hp⟩ := p
+    obtain ⟨⟨i', m'⟩, hp'⟩ := p'
+    obtain rfl : i = i' := h
+    obtain rfl : m = m' := by simp only at hp hp'; lia
+    rfl
+
 end LerayHirschIndex
 
 end TauCeti
@@ -128,7 +141,7 @@ lemma isLerayHirschBasis_iff (S : C) :
 
 /-- The finite Leray–Hirsch property at `S` is a Leray–Hirsch basis at `S` together with finiteness
 of `H*(S, L)`. -/
-lemma isFiniteLerayHirsch_iff_isLerayHirschBasis (S : C) :
+lemma isFiniteLerayHirsch_iff_isLerayHirschBasis_and_finite (S : C) :
     IsFiniteLerayHirsch Φ θ S ↔ IsLerayHirschBasis Φ θ S ∧ Finite (TotalExt.{w} S L) :=
   isFiniteLerayHirsch_iff Φ θ S
 
@@ -243,7 +256,10 @@ lemma lerayHirschDegConnecting_of {S : ShortComplex C} (hS : S.ShortExact) (n : 
       of _ (LerayHirschIndex.shift p) (hS.extClass.comp x (add_comm 1 p.val.snd)) := by
   simp [lerayHirschDegConnecting, Ext.bilinearComp_apply_apply]
 
-private lemma degConnecting_apply_shift {S : ShortComplex C} (hS : S.ShortExact) (n : ℕ)
+/-- The summand `(i, m + 1)` of the connecting map applied to `a` is the product of the extension
+class of the short exact sequence with the summand `(i, m)` of `a`. -/
+@[simp]
+lemma lerayHirschDegConnecting_apply_shift {S : ShortComplex C} (hS : S.ShortExact) (n : ℕ)
     (a : ⨁ p : LerayHirschIndex d n, Ext.{w} S.X₁ L p.val.snd) (p : LerayHirschIndex d n) :
     lerayHirschDegConnecting hS d n a (LerayHirschIndex.shift p) =
       hS.extClass.comp (a p) (add_comm 1 p.val.snd) := by
@@ -258,7 +274,10 @@ private lemma degConnecting_apply_shift {S : ShortComplex C} (hS : S.ShortExact)
     · rw [of_eq_of_ne _ _ _ ((LerayHirschIndex.shift_injective n).ne (Ne.symm h)),
         of_eq_of_ne _ _ _ (Ne.symm h), Ext.comp_zero]
 
-private lemma degConnecting_apply_zero {S : ShortComplex C} (hS : S.ShortExact) (n : ℕ)
+/-- The summands `(i, 0)` of total degree `n + 1` of the connecting map applied to `a` vanish: the
+connecting maps raise the degree `m` of `Extᵐ(-, L)`. -/
+@[simp]
+lemma lerayHirschDegConnecting_apply_zero {S : ShortComplex C} (hS : S.ShortExact) (n : ℕ)
     (a : ⨁ p : LerayHirschIndex d n, Ext.{w} S.X₁ L p.val.snd) (i : I) (h : 0 + d i = n + 1) :
     lerayHirschDegConnecting hS d n a ⟨⟨i, 0⟩, h⟩ = 0 := by
   induction a using DirectSum.induction_on with
@@ -305,12 +324,12 @@ private lemma exact_degPrecomp_degConnecting {S : ShortComplex C} (hS : S.ShortE
   simp only [DirectSum.zero_apply]
   refine ⟨fun hy p ↦ ?_, fun h p' ↦ ?_⟩
   · have := hy (LerayHirschIndex.shift p)
-    rw [degConnecting_apply_shift] at this
+    rw [lerayHirschDegConnecting_apply_shift] at this
     exact Ext.contravariant_sequence_exact₁ hS L (y p) _ this
   · obtain ⟨⟨i, _ | m⟩, hp⟩ := p'
-    · exact degConnecting_apply_zero hS n y i hp
+    · exact lerayHirschDegConnecting_apply_zero hS n y i hp
     · obtain ⟨x, hx⟩ := h ⟨⟨i, m⟩, by simp only at hp; lia⟩
-      exact (degConnecting_apply_shift hS n y ⟨⟨i, m⟩, _⟩).trans
+      exact (lerayHirschDegConnecting_apply_shift hS n y ⟨⟨i, m⟩, _⟩).trans
         (by rw [← hx, hS.extClass_comp_assoc])
 
 /-- Exactness of the long exact sequence at `Ext(S.X₃, -)`, on the summands of total degree
@@ -332,16 +351,16 @@ private lemma exact_degConnecting_degPrecomp {S : ShortComplex C} (hS : S.ShortE
         Ext.contravariant_sequence_exact₃ hS L _ (hy (LerayHirschIndex.shift p)) (add_comm 1 _)
     refine ⟨x, ?_⟩
     ext ⟨⟨i, _ | m⟩, hp⟩
-    · rw [degConnecting_apply_zero]
+    · rw [lerayHirschDegConnecting_apply_zero]
       exact (Ext.precomp_mk₀_injective_of_epi L S.g
         ((hy ⟨⟨i, 0⟩, hp⟩).trans (Ext.comp_zero (Ext.mk₀ S.g) L 0 0 (zero_add 0)).symm)).symm
     · have := DFunLike.congr_fun hx ⟨⟨i, m⟩, by simp only at hp; lia⟩
       rw [DirectSum.map_apply, DFinsupp.comapDomain_apply, Ext.bilinearComp_apply_apply] at this
-      exact (degConnecting_apply_shift hS n x _).trans this
+      exact (lerayHirschDegConnecting_apply_shift hS n x _).trans this
   · rintro ⟨x, rfl⟩ ⟨⟨i, _ | m⟩, hp⟩
-    · rw [degConnecting_apply_zero]
+    · rw [lerayHirschDegConnecting_apply_zero]
       exact Ext.comp_zero _ _ _ _ (zero_add 0)
-    · rw [degConnecting_apply_shift hS n x ⟨⟨i, m⟩, by simp only at hp; lia⟩,
+    · rw [lerayHirschDegConnecting_apply_shift hS n x ⟨⟨i, m⟩, by simp only at hp; lia⟩,
         hS.comp_extClass_assoc]
 
 omit [DecidableEq I] in
@@ -463,7 +482,8 @@ lemma lerayHirsch_eq_map_lerayHirschDeg (S : C) :
 
 /-- The degree-`n` component of the Leray–Hirsch map on `y` is its degree-`n` part on the summands
 of `y` of total degree `n`. -/
-lemma lerayHirsch_apply (S : C) (y : ⨁ _ : I, TotalExt.{w} S L) (n : ℕ) :
+lemma lerayHirsch_apply_eq_lerayHirschDeg_lerayHirschRegroup (S : C)
+    (y : ⨁ _ : I, TotalExt.{w} S L) (n : ℕ) :
     lerayHirsch Φ (fun i ↦ of _ (d i) (θ i)) S y n =
       lerayHirschDeg Φ θ S n (lerayHirschRegroup d S y n) := by
   rw [lerayHirsch_eq_map_lerayHirschDeg]
@@ -538,13 +558,6 @@ theorem isLerayHirschBasis_of_isColimit [Finite I] [EnoughInjectives C] [EnoughI
         ← Ext.coproductAddEquiv_apply hc,
         ← Ext.coproductAddEquiv_apply hc] at this
     · -- The finiteness of `I` makes the direct sum over the summands of degree `n` a product.
-      have : Finite (LerayHirschIndex d n) :=
-        Finite.of_injective (fun p : LerayHirschIndex d n ↦ p.val.fst) fun p p' h ↦ by
-        obtain ⟨⟨i, m⟩, hp⟩ := p
-        obtain ⟨⟨i', m'⟩, hp'⟩ := p'
-        obtain rfl : i = i' := h
-        obtain rfl : m = m' := by simp only at hp hp'; lia
-        rfl
       have := Fintype.ofFinite (LerayHirschIndex d n)
       refine ⟨(addEquivProd fun p : LerayHirschIndex d n ↦ Ext.{w} c.pt L p.val.snd).symm
         fun p ↦ (Ext.coproductAddEquiv hc L _).symm fun j ↦ b j p, funext fun j ↦ ?_⟩
