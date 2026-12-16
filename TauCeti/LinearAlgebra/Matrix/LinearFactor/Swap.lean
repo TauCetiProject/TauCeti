@@ -52,10 +52,9 @@ variable {R n : Type*} [CommRing R] [DecidableEq n]
 def sylvesterOpMatrix (Y X : Matrix n n R) : Matrix (n × n) (n × n) R :=
   Y ⊗ₖ 1 - 1 ⊗ₖ Xᵀ
 
-/-- Mapping entries by a ring homomorphism commutes with forming `sylvesterOpMatrix`. -/
-@[simp] theorem sylvesterOpMatrix_map {S : Type*} [CommRing S] (f : R →+* S) (Y X : Matrix n n R) :
-    (sylvesterOpMatrix Y X).map f = sylvesterOpMatrix (Y.map f) (X.map f) := by
-  ext ⟨i, j⟩ ⟨k, l⟩; simp [sylvesterOpMatrix, Matrix.one_apply, apply_ite f]
+/-- The Sylvester operator matrix is a difference of Kronecker products. -/
+theorem sylvesterOpMatrix_def (Y X : Matrix n n R) :
+    sylvesterOpMatrix Y X = Y ⊗ₖ 1 - 1 ⊗ₖ Xᵀ := (rfl)
 
 variable [Fintype n]
 
@@ -69,22 +68,59 @@ theorem sylvesterOpMatrix_mulVec (Y X A : Matrix n n R) :
 /-- The determinant of the Sylvester operator `A ↦ Y * A - A * X`. -/
 def sylvesterDet (Y X : Matrix n n R) : R := (sylvesterOpMatrix Y X).det
 
+/-- The Sylvester determinant is the determinant of `sylvesterOpMatrix`. -/
+theorem sylvesterDet_def (Y X : Matrix n n R) :
+    sylvesterDet Y X = (sylvesterOpMatrix Y X).det := (rfl)
+
 /-- The adjugate solution to `Y * Λ - Λ * X = sylvesterDet Y X • 1`. -/
 def sylvesterAdj (Y X : Matrix n n R) : Matrix n n R :=
   of (Function.curry (cramer (sylvesterOpMatrix Y X) (Function.uncurry (1 : Matrix n n R))))
 
+/-- The Sylvester adjugate solution is the matrix obtained by applying Cramer's rule to the
+vectorized identity, before dividing by the determinant. -/
+theorem sylvesterAdj_def (Y X : Matrix n n R) :
+    sylvesterAdj Y X =
+      of (Function.curry (cramer (sylvesterOpMatrix Y X) (Function.uncurry (1 : Matrix n n R)))) :=
+  (rfl)
+
+end CommRing
+
+end Matrix
+
+namespace RingHom
+
+open Matrix
+
+variable {R S n : Type*} [CommRing R] [CommRing S] [DecidableEq n]
+
+/-- Mapping entries by a ring homomorphism commutes with forming `sylvesterOpMatrix`. -/
+@[simp] theorem map_sylvesterOpMatrix (f : R →+* S) (Y X : Matrix n n R) :
+    (sylvesterOpMatrix Y X).map f = sylvesterOpMatrix (Y.map f) (X.map f) := by
+  ext ⟨i, j⟩ ⟨k, l⟩; simp [sylvesterOpMatrix_def, Matrix.one_apply, apply_ite f]
+
+variable [Fintype n]
+
 /-- Ring homomorphisms commute with `sylvesterDet`. -/
-@[simp] theorem map_sylvesterDet {S : Type*} [CommRing S] (f : R →+* S) (Y X : Matrix n n R) :
+@[simp] theorem map_sylvesterDet (f : R →+* S) (Y X : Matrix n n R) :
     f (sylvesterDet Y X) = sylvesterDet (Y.map f) (X.map f) := by
-  simp only [sylvesterDet, RingHom.map_det, RingHom.mapMatrix_apply, sylvesterOpMatrix_map]
+  simp only [sylvesterDet_def, map_det, mapMatrix_apply, map_sylvesterOpMatrix]
 
 /-- Ring homomorphisms commute with `sylvesterAdj`. -/
-@[simp] theorem sylvesterAdj_map {S : Type*} [CommRing S] (f : R →+* S) (Y X : Matrix n n R) :
+@[simp] theorem map_sylvesterAdj (f : R →+* S) (Y X : Matrix n n R) :
     (sylvesterAdj Y X).map f = sylvesterAdj (Y.map f) (X.map f) := by
   ext i j
-  simp only [sylvesterAdj, map_apply, of_apply, Function.curry_apply, cramer_apply,
-    RingHom.map_det, RingHom.mapMatrix_apply, map_updateCol, sylvesterOpMatrix_map]
+  simp only [sylvesterAdj_def, Matrix.map_apply, of_apply, Function.curry_apply, cramer_apply,
+    map_det, mapMatrix_apply, map_updateCol, map_sylvesterOpMatrix]
   congr 2; ext ⟨a, b⟩; simp [Function.uncurry, Matrix.one_apply, apply_ite f]
+
+end RingHom
+
+namespace Matrix
+
+open scoped Kronecker
+
+section CommRing
+variable {R n : Type*} [CommRing R] [DecidableEq n] [Fintype n]
 
 /-- `Y * sylvesterAdj Y X - sylvesterAdj Y X * X = sylvesterDet Y X • 1`. -/
 theorem mul_sylvesterAdj_sub_sylvesterAdj_mul (Y X : Matrix n n R) :
@@ -351,7 +387,9 @@ theorem factorSwap_conj (G : (Matrix n n K)ˣ) {X Y : Matrix n n K} (h : sylvest
 section Blocks
 variable {m : Type*} [Fintype m] [DecidableEq m]
 
-private theorem sylvesterDet_ne_zero_of_fromBlocks {X₁ Y₁ : Matrix n n K} {X₂ Y₂ : Matrix m m K}
+/-- If the Sylvester determinant of two block-diagonal matrices is nonzero, the Sylvester
+determinants of both diagonal block pairs are nonzero. -/
+theorem sylvesterDet_ne_zero_of_fromBlocks {X₁ Y₁ : Matrix n n K} {X₂ Y₂ : Matrix m m K}
     (h : sylvesterDet (fromBlocks Y₁ 0 0 Y₂) (fromBlocks X₁ 0 0 X₂) ≠ 0) :
     sylvesterDet Y₁ X₁ ≠ 0 ∧ sylvesterDet Y₂ X₂ ≠ 0 := by
   have hker := (LinearMap.isUnit_iff_ker_eq_bot _).1

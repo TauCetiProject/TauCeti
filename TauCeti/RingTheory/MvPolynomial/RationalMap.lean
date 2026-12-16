@@ -84,13 +84,20 @@ end Field
 noncomputable def id (σ R : Type*) [CommSemiring R] : RationalMapPresentation σ σ R where
   denom := 1; num := MvPolynomial.X
 
+/-- The identity presentation has denominator `1`. -/
+@[simp] theorem id_denom (σ R : Type*) [CommSemiring R] : (id σ R).denom = 1 := (rfl)
+
+/-- Each numerator of the identity presentation is the corresponding coordinate variable. -/
+@[simp] theorem id_num {σ R : Type*} [CommSemiring R] (s : σ) :
+    (id σ R).num s = MvPolynomial.X s := (rfl)
+
 /-- The domain of the identity presentation is `Set.univ`. -/
 @[simp] theorem dom_id {σ K : Type*} [Field K] : (id σ K).dom = Set.univ := by
-  ext x; simp [mem_dom_iff, id]
+  ext x; simp [mem_dom_iff]
 
 /-- Evaluating the identity presentation at `x` returns `x`. -/
 @[simp] theorem eval_id {σ K : Type*} [Field K] (x : σ → K) : (id σ K).eval x = x := by
-  ext t; simp [id]
+  ext t; simp
 
 /-- Composition of rational map presentations by homogenized substitution into `g` with
 denominator `f.denom`, scaled by `f.denom`. Over a field,
@@ -108,18 +115,38 @@ noncomputable def comp {σ τ υ R : Type*} [CommSemiring R] [Fintype υ]
         ((Finset.le_sup (f := fun v ↦ (g.num v).totalDegree) (Finset.mem_univ u)).trans
           (le_max_right _ _))⟩ : MvPolynomial (Option τ) R)) }
 
+/-- The composite denominator is the homogenized substitution into `g.denom`,
+multiplied by `f.denom`. -/
+theorem comp_denom {σ τ υ R : Type*} [CommSemiring R] [Fintype υ]
+    (g : RationalMapPresentation τ υ R) (f : RationalMapPresentation σ τ R) :
+    let N := max g.denom.totalDegree (Finset.univ.sup fun u ↦ (g.num u).totalDegree)
+    (g.comp f).denom = f.denom * MvPolynomial.aeval (Option.elim' f.denom f.num)
+      (MvPolynomial.homogenizeEquiv τ R N
+        ⟨g.denom, (MvPolynomial.mem_restrictTotalDegree τ N g.denom).2 (le_max_left _ _)⟩ :
+          MvPolynomial (Option τ) R) := (rfl)
+
+/-- Each composite numerator is the homogenized substitution into the corresponding
+numerator of `g`, multiplied by `f.denom`. -/
+theorem comp_num {σ τ υ R : Type*} [CommSemiring R] [Fintype υ]
+    (g : RationalMapPresentation τ υ R) (f : RationalMapPresentation σ τ R) (u : υ) :
+    let N := max g.denom.totalDegree (Finset.univ.sup fun v ↦ (g.num v).totalDegree)
+    (g.comp f).num u = f.denom * MvPolynomial.aeval (Option.elim' f.denom f.num)
+      (MvPolynomial.homogenizeEquiv τ R N
+        ⟨g.num u, (MvPolynomial.mem_restrictTotalDegree τ N (g.num u)).2
+          ((Finset.le_sup (f := fun v ↦ (g.num v).totalDegree) (Finset.mem_univ u)).trans
+            (le_max_right _ _))⟩ : MvPolynomial (Option τ) R) := (rfl)
+
 /-- Composing on the right with the identity preserves the polynomial presentation. -/
 @[simp] theorem comp_id {σ τ R : Type*} [CommSemiring R] [Fintype τ]
     (g : RationalMapPresentation σ τ R) : g.comp (id σ R) = g := by
-  ext <;> simp [comp, id]
+  ext <;> simp [comp_denom, comp_num, id]
 
 /-- The domain of the composite `g.comp f` is `f.dom ∩ f.eval ⁻¹' g.dom`. -/
 @[simp] theorem mem_dom_comp_iff {σ τ υ K : Type*} [Field K] [Fintype υ]
     (g : RationalMapPresentation τ υ K) (f : RationalMapPresentation σ τ K) (x : σ → K) :
     x ∈ (g.comp f).dom ↔ x ∈ f.dom ∧ f.eval x ∈ g.dom := by
   rw [mem_dom_iff, mem_dom_iff f x, mem_dom_iff g (f.eval x)]
-  dsimp only [comp]
-  rw [map_mul, mul_ne_zero_iff]
+  rw [comp_denom, map_mul, mul_ne_zero_iff]
   refine and_congr_right fun hx ↦ ?_
   have hfun : (fun t ↦ MvPolynomial.eval x (f.num t) / MvPolynomial.eval x f.denom) = f.eval x :=
     funext fun t ↦ (f.eval_apply x t).symm
@@ -132,8 +159,9 @@ theorem eval_comp {σ τ υ K : Type*} [Field K] [Fintype υ]
     (hx : x ∈ (g.comp f).dom) : (g.comp f).eval x = g.eval (f.eval x) := by
   obtain ⟨hxf, hxg⟩ := (mem_dom_comp_iff g f x).1 hx
   rw [mem_dom_iff] at hxf hxg
-  ext u; dsimp [comp, eval]
-  rw [map_mul, map_mul, eval_aeval_homogenizeEquiv _ _ _ hxf,
+  ext u
+  rw [eval_apply, eval_apply, comp_num, comp_denom, map_mul, map_mul,
+    eval_aeval_homogenizeEquiv _ _ _ hxf,
     eval_aeval_homogenizeEquiv _ _ _ hxf]
   simp_rw [← f.eval_apply]
   have hpow := pow_ne_zero
