@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.RootSystem.Chamber
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Combinatorics
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Length
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
@@ -40,8 +39,6 @@ The main points are:
   (`TauCeti.length_add_ncard_unipotentRoots`). Hence the Kostant involution `w ↦ w₀,J w w₀` of the
   minimal representatives of the cosets `W_J w` sends `ℓ(w)` to `dim G / P_J - ℓ(w)`
   (`TauCeti.length_mul_mul_longestElement_add_length`).
-* If every simple coroot of `J` is positive on a weight `x` and `u x` is dominant, then `u` is the
-  minimal representative of `u W_J` (`TauCeti.isMinimalCosetRep_of_smul_mem_dominantChamber`).
 
 ## Main definitions
 
@@ -283,27 +280,5 @@ theorem length_mul_mul_longestElement_add_length {w : P.weylGroup}
   omega
 
 end Weyl
-
-/-! ### Strictly `J`-dominant weights -/
-
-section Dominant
-
-variable [Finite ι] [CharZero R] [IsDomain R] [P.IsCrystallographic] [P.IsReduced]
-  [P.flip.IsReduced] [Preorder R] [IsOrderedAddMonoid R] {b : P.Base} {J : Set b.support}
-
-variable {P} in
-/-- **An element moving a strictly `J`-dominant weight into the dominant chamber is a minimal coset
-representative.** If every simple coroot of `J` is positive on `x` and `u x` is dominant, then `u`
-sends each simple root of `J` to a root pairing positively with `u x`, hence to a positive root, so
-`u` is the minimal representative of `u W_J`. -/
-theorem isMinimalCosetRep_of_smul_mem_dominantChamber {x : M} (hx : ∀ j ∈ J, 0 < P.coroot' j x)
-    {u : P.weylGroup} (hu : u • x ∈ dominantChamber P b) :
-    (weylCoxeterSystem P b).IsMinimalCosetRep J u := by
-  refine (weylCoxeterSystem P b).isMinimalCosetRep_iff.mpr fun j hj hdesc ↦ (hx j hj).not_ge ?_
-  rw [← RootPairing.coroot'_weylGroupToPerm_smul P u j x]
-  exact coroot'_nonpos_of_mem_negRoots P b hu
-    ((mem_negRoots P b _).mpr ((isRightDescent_weylCoxeterSystem_iff P b u j).mp hdesc))
-
-end Dominant
 
 end TauCeti

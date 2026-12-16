@@ -8,7 +8,7 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector.Parabolic
 import TauCeti.GroupTheory.Coxeter.LongestElement
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Chamber
-import TauCeti.LinearAlgebra.RootSystem.Weyl.Levi
+import TauCeti.LinearAlgebra.RootSystem.Weyl.ParabolicQuotient
 
 /-!
 # The cohomological weight dictionary of higher Coleman theory
@@ -284,15 +284,13 @@ theorem mul_mul_longestElement_mem_plusCompatibleStrata_iff :
       w ∈ minusCompatibleStrata P b J κ := by
   have hlong := isLongest_longestElement P b
   have hinv : (w₀ * w * longestElement P b)⁻¹ * w₀ = longestElement P b * w⁻¹ := by
-    rw [mul_inv_rev, mul_inv_rev, longestElement_inv, mul_assoc, mul_assoc,
-      (weylCoxeterSystem P b).inv_eq_of_forall_length_le hw₀ hmax,
+    rw [hlong.mul_mul_inv hw₀ hmax, mul_assoc,
       (weylCoxeterSystem P b).mul_self_of_forall_length_le hw₀ hmax, mul_one]
   rw [mem_plusCompatibleStrata, mem_minusCompatibleStrata, hinv, mul_smul]
   refine and_congr ⟨fun h ↦ ?_, hlong.isMinimalCosetRep_inv_mul_mul hw₀ hmax⟩
     ⟨fun h ↦ ?_, neg_smul_mem_dominantChamber_longestElement⟩
   · have := hlong.isMinimalCosetRep_inv_mul_mul hw₀ hmax h
-    rwa [mul_assoc w₀ w, (weylCoxeterSystem P b).mul_mul_cancel_left_of_forall_length_le hw₀ hmax,
-      hlong.mul_mul_cancel_right] at this
+    rwa [hlong.mul_mul_mul_mul_cancel hw₀ hmax] at this
   · simpa [smul_smul_longestElement] using neg_smul_mem_dominantChamber_longestElement h
 
 include hw₀ hmax in
@@ -302,9 +300,8 @@ supports, where `w₀` is the longest element of `W`. -/
 theorem mul_mul_longestElement_mem_minusCompatibleStrata_iff :
     w₀ * w * longestElement P b ∈ minusCompatibleStrata P b J κ ↔
       w ∈ plusCompatibleStrata P b J w₀ κ := by
-  rw [← mul_mul_longestElement_mem_plusCompatibleStrata_iff hw₀ hmax, mul_assoc w₀ w,
-    (weylCoxeterSystem P b).mul_mul_cancel_left_of_forall_length_le hw₀ hmax,
-    (isLongest_longestElement P b).mul_mul_cancel_right]
+  rw [← mul_mul_longestElement_mem_plusCompatibleStrata_iff hw₀ hmax,
+    (isLongest_longestElement P b).mul_mul_mul_mul_cancel hw₀ hmax]
 
 include hw₀ hmax in
 /-- **The strata compatible with a regular weight for the two theories have complementary
@@ -341,8 +338,8 @@ theorem mem_plusCompatibleStrata_iff_of_forall_coroot'_pos
   refine ⟨And.right, fun h ↦ ⟨?_, h⟩⟩
   -- The Kostant image `w₀,M w w₀` moves `κ + ρ` to `-w₀ (-w⁻¹ w₀,M (κ + ρ))`, which is dominant.
   have hmem : w₀ * w * longestElement P b ∈ minusCompatibleStrata P b J κ := by
-    rw [mem_minusCompatibleStrata_iff_of_forall_coroot'_pos hκ, mul_inv_rev, mul_inv_rev,
-      longestElement_inv, (weylCoxeterSystem P b).inv_eq_of_forall_length_le hw₀ hmax, mul_smul]
+    rw [mem_minusCompatibleStrata_iff_of_forall_coroot'_pos hκ,
+      (isLongest_longestElement P b).mul_mul_inv hw₀ hmax, mul_assoc, mul_smul]
     simpa using neg_smul_mem_dominantChamber_longestElement h
   exact ((mul_mul_longestElement_mem_minusCompatibleStrata_iff hw₀ hmax).mp hmem).1
 
