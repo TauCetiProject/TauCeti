@@ -177,7 +177,7 @@ private theorem exists_inverse [NeZero n]
   have hA1 (w) : A.negPow hA h 1 (ContMDiffSection.toLp 2 μ (P w)) =
       ContMDiffSection.toLp 2 μ w := by
     simpa only [pow_one, Nat.cast_one] using
-      negPow_natCast_toLpSection_pow_apply hP hm.le hA h hpos hker 1 w
+      negPow_natCast_contMDiffSectionToLp_pow_apply hP hm.le hA h hpos hker 1 w
   have hGP : G ∘ₗ P = LinearMap.id :=
     LinearMap.ext fun w ↦ ContMDiffSection.toLp_injective 2 μ <| by
       rw [LinearMap.comp_apply, ← hG, hA1, LinearMap.id_apply]
@@ -190,11 +190,10 @@ private theorem comp_comp_eq_of_posPow_eq_toLp {σ : ℝ≥0}
     {G T : Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
     (hG : ∀ u, (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
         hm.le).negPow hA h 1 (ContMDiffSection.toLp 2 μ u) = ContMDiffSection.toLp 2 μ (G u))
-    (hdom : ∀ u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯, ContMDiffSection.toLp 2 μ u ∈
-      ((sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
-        hm.le).posPow hA h σ).domain)
     (hT : ∀ u, (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
-        hm.le).posPow hA h σ ⟨_, hdom u⟩ = ContMDiffSection.toLp 2 μ (T u)) :
+        hm.le).posPow hA h σ
+          ⟨_, hA.toLp_mem_domain_posPow_sectionChartSobolevRealization h hpos hP hker σ u⟩ =
+        ContMDiffSection.toLp 2 μ (T u)) :
     P ∘ₗ T ∘ₗ G = T := by
   set A := sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P hm.le
   -- `A^{-σ}` inverts `A^σ`: `u = A^{-σ} (T u)`.
@@ -207,7 +206,7 @@ private theorem comp_comp_eq_of_posPow_eq_toLp {σ : ℝ≥0}
       rw [← hσ, ← hG, hσ u, (LinearPMap.commute_negPow_negPow hpos 1 σ).apply_apply]
   refine LinearMap.ext fun u ↦ ?_
   simpa only [LinearMap.comp_apply, pow_one] using
-    pow_apply_eq_of_toLpSection_eq_negPow_natCast hP hm.le hA h hpos hker 1
+    pow_apply_eq_of_contMDiffSectionToLp_eq_negPow_natCast hP hm.le hA h hpos hker 1
       (w := T (G u)) (u := T u) (by simpa only [Nat.cast_one] using hTG u)
 
 /-- **Positive powers agreeing with classical operators modulo smoothing remainders are
@@ -242,7 +241,7 @@ theorem exists_mem_sectionClassicalPseudodifferentialOperators_posPow_of_eq_sub 
             hm.le).posPow hA h σ ⟨_, hu⟩ = ContMDiffSection.toLp 2 μ (T u) := by
   obtain ⟨G, hGmem, hG⟩ := exists_inverse hm hA h hpos hker hP hPe
   obtain ⟨hdom, T, hT⟩ := exists_linearMap_posPow_eq_toLp hm hA h hpos hker hP hPe σ
-  have hPTG := comp_comp_eq_of_posPow_eq_toLp hm hA h hpos hker hP hG hdom hT
+  have hPTG := comp_comp_eq_of_posPow_eq_toLp hm hA h hpos hker hP hG hT
   -- The remainder `T - Q` maps `H⁰(M; E)` into every `H^s(M; E)`.
   obtain ⟨C₀, hC₀⟩ := exists_norm_toLp_le_norm_sectionChartReading_zero he ψ t ρ hρ b hμ hψ hρψ
   have hTQ := sub_mem_sectionSmoothingPseudodifferentialOperators_of_comp_comp_eq (t := t)

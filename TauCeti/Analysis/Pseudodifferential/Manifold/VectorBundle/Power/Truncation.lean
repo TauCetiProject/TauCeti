@@ -11,7 +11,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Power
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.Cutoff
 
 /-!
-# Spectral truncation of an elliptic operator on a vector bundle
+# Spectral truncation of a classical operator on a vector bundle
 
 Let `M` be a compact manifold modelled on `ℝⁿ`, `μ` a finite measure on `M` with a smooth positive
 density, `E` a smooth complex vector bundle over `M` with finite-dimensional model fibre whose
@@ -45,14 +45,15 @@ approximates the identity from `H^{s m}(M; E)` to `L²(E, μ)` at the rate `Λ^{
 
   `‖x - Π_Λ x‖_{L²} ≤ C Λ^{-s} ‖x‖_{H^{s m}}` for all `Λ > 0` and `x ∈ H^{s m}(M; E)`
 
-  (`TauCeti.IsSectionClassicalElliptic.exists_norm_sub_projection_apply_le`). It combines the
+  (`IsSelfAdjoint.exists_norm_sub_projection_apply_le`). It combines the
   abstract estimate `‖u - Π_Λ u‖ ≤ Λ^{-s} ‖A^s u‖` (`LinearPMap.norm_sub_projection_apply_le`)
-  with the equivalence of `‖A^s ·‖` and the norm of `H^{s m}(M; E)`
-  (`TauCeti.IsSectionClassicalElliptic.exists_norm_le_mul_norm_posPow`).
+  with the one-sided bound `‖A^s x‖ ≤ C ‖x‖_{H^{s m}}`
+  (`IsSelfAdjoint.exists_norm_posPow_sectionChartSobolevToLpSection_le`). Neither estimate
+  requires ellipticity.
 * **Finite-rank approximation of bounded operators.** Hence every bounded operator `T` on
   `L²(E, μ)` is approximated by the finite-rank operators `T Π_Λ`:
   `‖T - T Π_Λ‖_{H^{s m} → L²} ≤ C ‖T‖ Λ^{-s}`
-  (`TauCeti.IsSectionClassicalElliptic.exists_norm_comp_sub_comp_projection_comp_le`).
+  (`IsSelfAdjoint.exists_norm_comp_sub_comp_projection_comp_le`).
 
 For `L = 1 + ∇*∇`, `s = 1/2` and `Λ = R²` the last estimate reads
 `‖T - T Π_{R²}‖_{H¹ → L²} ≤ C ‖T‖ / R`. This is the bundle form of
@@ -66,9 +67,9 @@ functions.
 * `TauCeti.exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_comp_projection`,
   `TauCeti.exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_projection`: `T Π_Λ` and
   `Π_Λ` are given on smooth sections by operators of order `-∞`.
-* `TauCeti.IsSectionClassicalElliptic.exists_norm_sub_projection_apply_le`: the tail estimate
+* `IsSelfAdjoint.exists_norm_sub_projection_apply_le`: the tail estimate
   from `H^{s m}(M; E)` to `L²(E, μ)`.
-* `TauCeti.IsSectionClassicalElliptic.exists_norm_comp_sub_comp_projection_comp_le`: the
+* `IsSelfAdjoint.exists_norm_comp_sub_comp_projection_comp_le`: the
   approximation of bounded operators by finite-rank operators in the operator norm of
   `H^{s m}(M; E) → F`.
 
@@ -87,7 +88,7 @@ noncomputable section
 open Bundle MeasureTheory
 open scoped NNReal ContDiff Manifold Distributions InnerProductSpace
 
-namespace TauCeti
+open TauCeti
 
 variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
   [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
@@ -118,6 +119,8 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   {ν : Type*} {B : HilbertBasis ν ℂ (LpSection ℂ V E 2 μ)}
   {u : ν → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯} {lam : ν → ℝ}
   (hB : ∀ k, B k = ContMDiffSection.toLp 2 μ (u k) ∧ P (u k) = (lam k : ℂ) • u k)
+
+namespace TauCeti
 
 include hB in
 /-- The vectors of a Hilbert basis of smooth eigensections of `P` are eigenvectors of its
@@ -213,14 +216,16 @@ theorem exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_projectio
 
 end SmoothKernel
 
+end TauCeti
+
+namespace IsSelfAdjoint
+
 variable (hker : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
     hm).ker = ⊥)
 include hA h hpos hker hB
 
-namespace IsSectionClassicalElliptic
-
 /-- **The tail estimate for the spectral truncation.** On a compact manifold, let
-`P : Γ(E) → Γ(E)` be an elliptic classical pseudodifferential operator of order `m ≥ 0` whose
+`P : Γ(E) → Γ(E)` be a classical pseudodifferential operator of order `m ≥ 0` whose
 realization `A` in `L²(E, μ)` is self-adjoint with compact resolvent and strictly positive, and let
 `B` be a Hilbert basis of `L²(E, μ)` of smooth eigensections `uₖ`, `P uₖ = λₖ uₖ`. For every real
 `s ≥ 0` there is a constant `C` such that for all `Λ > 0` and `x ∈ H^{s m}(M; E)`,
@@ -229,7 +234,7 @@ realization `A` in `L²(E, μ)` is self-adjoint with compact resolvent and stric
 
 the left side computed in `L²(E, μ)`, where `Π_Λ = B.projection {k | λₖ ≤ Λ}`. -/
 theorem exists_norm_sub_projection_apply_le
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
     (s : ℝ≥0) :
     ∃ C, 0 ≤ C ∧ ∀ Λ : ℝ, 0 < Λ → ∀ x : sectionChartSobolevSpace he ψ t ρ hρ b (s * m),
       ‖sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ (mul_nonneg s.coe_nonneg hm) x -
@@ -237,21 +242,19 @@ theorem exists_norm_sub_projection_apply_le
             (sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ
               (mul_nonneg s.coe_nonneg hm) x)‖ ≤
         C * Λ ^ (-(s : ℝ)) * ‖x‖ := by
-  obtain ⟨C, hC⟩ := hPe.exists_norm_le_mul_norm_posPow hA h hpos hP hker s
-  refine ⟨max C 0, le_max_right C 0, fun Λ hΛ x ↦ ?_⟩
+  obtain ⟨C, hC0, hC⟩ := hA.exists_norm_posPow_sectionChartSobolevToLpSection_le h hpos hP hker s
+  refine ⟨C, hC0, fun Λ hΛ x ↦ ?_⟩
   have hx := hA.sectionChartSobolevToLpSection_mem_domain_posPow h hpos hP hker x
   have hΛs : 0 ≤ Λ ^ (-(s : ℝ)) := (Real.rpow_pos_of_pos hΛ _).le
   calc _ ≤ Λ ^ (-(s : ℝ)) * ‖(sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ
           b hψ hρψ P hm).posPow hA h s ⟨_, hx⟩‖ :=
         LinearPMap.norm_sub_projection_apply_le hpos hker B
           (exists_mem_domain_sectionChartSobolevRealization_eq_smul hB hP) hΛ s ⟨_, hx⟩
-    _ ≤ Λ ^ (-(s : ℝ)) * (max C 0 * ‖x‖) :=
-        mul_le_mul_of_nonneg_left ((hC x).2.trans
-          (mul_le_mul_of_nonneg_right (le_max_left C 0) (norm_nonneg x))) hΛs
-    _ = max C 0 * Λ ^ (-(s : ℝ)) * ‖x‖ := by ring
+    _ ≤ Λ ^ (-(s : ℝ)) * (C * ‖x‖) := mul_le_mul_of_nonneg_left (hC x) hΛs
+    _ = C * Λ ^ (-(s : ℝ)) * ‖x‖ := by ring
 
 /-- **Approximation of bounded operators by finite-rank operators.** On a compact manifold, let
-`P : Γ(E) → Γ(E)` be an elliptic classical pseudodifferential operator of order `m ≥ 0` whose
+`P : Γ(E) → Γ(E)` be a classical pseudodifferential operator of order `m ≥ 0` whose
 realization `A` in `L²(E, μ)` is self-adjoint with compact resolvent and strictly positive, and let
 `B` be a Hilbert basis of `L²(E, μ)` of smooth eigensections `uₖ`, `P uₖ = λₖ uₖ`. For every real
 `s ≥ 0` there is a constant `C` such that every bounded operator `T` on `L²(E, μ)` satisfies,
@@ -261,7 +264,7 @@ for all `Λ > 0`,
 
 where `ι : H^{s m}(M; E) → L²(E, μ)` is the inclusion and `Π_Λ = B.projection {k | λₖ ≤ Λ}`. -/
 theorem exists_norm_comp_sub_comp_projection_comp_le
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
     (s : ℝ≥0) {F : Type*} [SeminormedAddCommGroup F] [NormedSpace ℂ F] :
     ∃ C, ∀ (T : LpSection ℂ V E 2 μ →L[ℂ] F) (Λ : ℝ), 0 < Λ →
       ‖T ∘L sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ (mul_nonneg s.coe_nonneg hm) -
@@ -269,7 +272,7 @@ theorem exists_norm_comp_sub_comp_projection_comp_le
             sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ
               (mul_nonneg s.coe_nonneg hm)‖ ≤
         C * ‖T‖ * Λ ^ (-(s : ℝ)) := by
-  obtain ⟨C, hC0, hC⟩ := hPe.exists_norm_sub_projection_apply_le hA h hpos hB hker hP s
+  obtain ⟨C, hC0, hC⟩ := hA.exists_norm_sub_projection_apply_le h hpos hB hker hP s
   refine ⟨C, fun T Λ hΛ ↦ ContinuousLinearMap.opNorm_le_bound _
     (by have := (Real.rpow_pos_of_pos hΛ (-(s : ℝ))).le; positivity) fun x ↦ ?_⟩
   rw [_root_.sub_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
@@ -278,6 +281,4 @@ theorem exists_norm_comp_sub_comp_projection_comp_le
         (T.le_opNorm _).trans (mul_le_mul_of_nonneg_left (hC Λ hΛ x) (norm_nonneg T))
     _ = C * ‖T‖ * Λ ^ (-(s : ℝ)) * ‖x‖ := by ring
 
-end IsSectionClassicalElliptic
-
-end TauCeti
+end IsSelfAdjoint
