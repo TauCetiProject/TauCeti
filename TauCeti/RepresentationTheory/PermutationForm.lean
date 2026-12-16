@@ -98,7 +98,7 @@ variable (k : Type*) [CommSemiring k] (X : Type*)
 is orthonormal.  On a pair of elements it is the sum of the products of matching coefficients. -/
 noncomputable def permutationForm : BilinForm k (MonoidAlgebra k X) :=
   Finsupp.lsum k (fun x : X => LinearMap.toSpanSingleton k (MonoidAlgebra k X →ₗ[k] k)
-      (Finsupp.lapply x ∘ₗ (MonoidAlgebra.coeffLinearEquiv k).toLinearMap)) ∘ₗ
+      (FunLike.evalLinearMap k (X →₀ k) x ∘ₗ (MonoidAlgebra.coeffLinearEquiv k).toLinearMap)) ∘ₗ
     (MonoidAlgebra.coeffLinearEquiv k).toLinearMap
 
 variable {k X}
@@ -142,7 +142,8 @@ theorem permutationForm_isRefl : (permutationForm k X).IsRefl :=
 theorem permutationForm_single_single (x y : X) [Decidable (x = y)] (a b : k) :
     permutationForm k X (MonoidAlgebra.single x a) (MonoidAlgebra.single y b) =
       if x = y then a * b else 0 := by
-  simp [Finsupp.single_apply]
+  classical
+  simp [Finsupp.single_apply, eq_comm]
 
 /-- An element pairing to zero with everything on the right is zero: it is enough to pair it with
 the standard basis vectors. -/
