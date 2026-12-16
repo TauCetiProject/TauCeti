@@ -31,6 +31,8 @@ derivative. The two expansions differ by a sign in every odd degree. At order on
 A coefficient of `ι(x)` of weight `m (k + 1) ≤ N` depends only on the class of `x` modulo the
 factorial polynomial `P_N`, since `Φ_m ^ (k + 1)` divides `P_N`. It is the coefficient of `ι(g)`
 for any polynomial `g` representing `x` modulo `P_N`. The map is natural in the coefficient ring.
+Every coefficient is locally constant, so `ι` is continuous for the product topology on the
+coefficients, whatever the topologies on the `A_m(R)`.
 
 ## Main definitions
 
@@ -49,6 +51,8 @@ for any polynomial `g` representing `x` modulo `P_N`. The map is natural in the 
 * `TauCeti.CycloCompletion.coeff_iota_of_proj_factorialIndex_eq_mk`: compatibility with the
   factorial projections.
 * `TauCeti.CycloCompletion.iota_map`: naturality in the coefficient ring.
+* `TauCeti.CycloCompletion.continuous_iota`: continuity for the product topology on the
+  coefficients.
 
 ## References
 
@@ -153,5 +157,16 @@ theorem iota_map {R' : Type*} [CommRing R'] (φ : R →+* R') (x : CycloCompleti
     coeff_iota_of_proj_eq_mk (by exact dvd_rfl) hg', coeff_iota_of_proj_eq_mk (by exact dvd_rfl)
       hg.symm]
   simp [hasseDeriv_map]
+
+open scoped PowerSeries.WithPiTopology in
+/-- The joint Taylor map is continuous for the product topology on the coefficients, whatever the
+topologies on the `A_m(R)`. -/
+@[fun_prop, continuity]
+theorem continuous_iota [∀ m : ℕ+, TopologicalSpace (AdjoinRoot (cyclotomic (m : ℕ) R))] :
+    Continuous (iota R) := by
+  refine continuous_pi fun m ↦ continuous_iff_continuousAt.2 fun x ↦
+    (PowerSeries.WithPiTopology.tendsto_iff_coeff_tendsto _ _ _ _).2 fun k ↦ ?_
+  simp only [iota_apply, PowerSeries.coeff_rescale]
+  exact ((isLocallyConstant_coeff_taylorAt _ _ _ k).comp _).continuous.tendsto x
 
 end TauCeti.CycloCompletion
