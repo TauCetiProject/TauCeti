@@ -48,8 +48,8 @@ such a family.
   `TauCeti.Pinning.rescale_rootVector`.
 * `TauCeti.Pinning.rescale_one` and `TauCeti.Pinning.rescale_rescale`: rescaling is a group
   action.
-* `TauCeti.Pinning.rescale_eq_rescale_iff` and `TauCeti.Pinning.rescale_eq_self_iff`: rescaling
-  depends exactly on the units at the simple roots.
+* `TauCeti.Pinning.rescale_eq_rescale_iff`: rescaling depends exactly on the units at the simple
+  roots.
 * `TauCeti.Pinning.exists_rescale_eq`: two pinnings with the same torus and Borel subgroup differ
   by a rescaling.
 * `TauCeti.Pinning.exists_rootVector_eq_smul_iff`: multiples of the root vectors are the root
@@ -88,7 +88,7 @@ noncomputable def rescale (P : Pinning R H r) (c : (ULift.{u} (Fin r) →₀ ℤ
   borel := P.borel
   isBorel := P.isBorel
   borel_le_torus := P.borel_le_torus
-  rootSpaceEquiv α := (LinearEquiv.smulOfUnit (c α.val)).trans (P.rootSpaceEquiv α)
+  rootSpaceEquiv α := c α.val • P.rootSpaceEquiv α
 
 /-- Rescaling does not change the torus of a pinning. -/
 @[simp]
@@ -114,11 +114,11 @@ theorem rescale_rootVector (P : Pinning R H r) (c : (ULift.{u} (Fin r) →₀ �
     (α : {α // (P.rescale c).torus.IsSimpleRoot (P.rescale c).borel α}) :
     (P.rescale c).rootVector α =
       c α.val • P.rootVector ⟨α.val, (P.isSimpleRoot_rescale_iff c _).mp α.property⟩ := by
-  rw [Units.smul_def, ← coe_rootSpaceEquiv_apply, rootVector_def]
-  -- The trivialization of `P.rescale c` is multiplication by `c α` followed by the trivialization
-  -- of `P`, and `c α • 1 = c α` in `R`. Its codomain is stated for `(P.rescale c).torus`, which is
-  -- not syntactically `P.torus`, so `LinearEquiv.trans_apply` does not rewrite it.
-  exact congrArg (fun x : R ↦ (P.rootSpaceEquiv ⟨α.val, _⟩ x).val) (mul_one (c α.val : R))
+  rw [rootVector_def, rootVector_def, Units.smul_def, ← Submodule.coe_smul]
+  -- The trivialization of `P.rescale c` at `α` is, by definition, `c α • P.rootSpaceEquiv α`. Its
+  -- codomain is stated for `(P.rescale c).torus`, which is not syntactically `P.torus`, so
+  -- `LinearEquiv.smul_apply` is applied as a term and not by rewriting.
+  exact congrArg Subtype.val (LinearEquiv.smul_apply (c α.val) (P.rootSpaceEquiv ⟨α.val, _⟩) 1)
 
 /-- The trivializations of a rescaled pinning are those of the original pinning, at the same
 simple roots, precomposed with multiplication by the given units. -/
@@ -159,12 +159,6 @@ theorem rescale_eq_rescale_iff (P : Pinning R H r) (c d : (ULift.{u} (Fin r) →
   · refine ext_rootVector (by rw [rescale_torus, rescale_torus])
       (by rw [rescale_borel, rescale_borel]) fun α hc _ ↦ ?_
     rw [rescale_rootVector, rescale_rootVector, h α ((P.isSimpleRoot_rescale_iff c α).mp hc)]
-
-/-- A family of units rescales a pinning to itself if and only if it is trivial at every simple
-root. -/
-theorem rescale_eq_self_iff (P : Pinning R H r) (c : (ULift.{u} (Fin r) →₀ ℤ) → Rˣ) :
-    P.rescale c = P ↔ ∀ α, P.torus.IsSimpleRoot P.borel α → c α = 1 := by
-  simpa using P.rescale_eq_rescale_iff c 1
 
 /-- **Two pinnings with the same torus and the same Borel subgroup differ by a rescaling.** By
 `TauCeti.Pinning.rescale_eq_rescale_iff` the units of the rescaling are determined at the simple
