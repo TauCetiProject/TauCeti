@@ -21,8 +21,9 @@ pieces into **Clifford multiplication on the spinor bundle** `W = W⁺ ⊕ W⁻ 
 
 `c(v) (ψ⁺, ψ⁻) = (c(v) ψ⁻, c(v) ψ⁺)`
 
-(`TauCeti.SpinCStructure.spinorCliffordMul`), a continuous real-bilinear map on each fibre, and
-proves the algebraic laws that make `W` a bundle of Clifford modules over `E`:
+(`TauCeti.SpinCStructure.spinorCliffordMul`), a continuous real-bilinear map on each fibre that is
+complex linear in the spinor (`TauCeti.SpinCStructure.spinorCliffordMul_smul`), and proves the
+algebraic laws that make `W` a bundle of Clifford modules over `E`:
 
 * **the Clifford relation** `c(v) c(v) = -⟪v, v⟫`
   (`TauCeti.SpinCStructure.spinorCliffordMul_spinorCliffordMul`), the form in which the Dirac
@@ -39,13 +40,13 @@ connection of a Riemannian four-manifold with `E = TX`, and a connection form `A
 determinant circle bundle give the `Spinᶜ` connection form `ω` on the principal bundle of `s`
 (`TauCeti.SpinCStructure.connectionForm`). It induces a covariant derivative `∇^ω` on each
 half-spinor bundle (`TauCeti.AssociatedBundle.covariantDerivative`), and their direct sum
-`∇^ω ⊕ ∇^ω` (`CovariantDerivative.prod`) is the `Spinᶜ` connection on `W`. It is **Clifford
-compatible** with `c` and `∇`:
+`∇^ω ⊕ ∇^ω` is the `Spinᶜ` connection on `W` (`TauCeti.SpinCStructure.spinorCovariantDerivative`).
+It is **Clifford compatible** with `c` and `∇`:
 
 `∇^ω_X (c(Y) ψ) = c(∇_X Y) ψ + c(Y) ∇^ω_X ψ`
 
 for all sections `Y` of `E` and `ψ` of `W` differentiable at the base point
-(`TauCeti.SpinCStructure.isCliffordCompatible_prod_covariantDerivative_connectionForm`). For
+(`TauCeti.SpinCStructure.isCliffordCompatible_spinorCovariantDerivative`). For
 `E = TX` with its Levi-Civita connection, `(W, c, ∇^ω)` is thus the input of the Dirac operator
 `CovariantDerivative.diracOperator`, `D ψ = ∑ᵢ c(eᵢ) ∇^ω_{eᵢ} ψ`, of a Clifford module with a
 Clifford compatible connection. The direct-sum connection preserves the summands, so it commutes
@@ -56,14 +57,15 @@ the Hermitian metric of its half-spinor bundle (`TauCeti.AssociatedBundle.mvfder
 
 * `TauCeti.SpinCStructure.spinorCliffordMul`: Clifford multiplication
   `E x → End_ℝ (W⁺_x × W⁻_x)` on the spinor bundle, exchanging the half-spinor bundles.
+* `TauCeti.SpinCStructure.spinorCovariantDerivative`: the `Spinᶜ` connection `∇^ω ⊕ ∇^ω` on `W`.
 
 ## Main results
 
 * `TauCeti.SpinCStructure.spinorCliffordMul_spinorCliffordMul`: the Clifford relation.
 * `TauCeti.SpinCStructure.inner_fst_add_inner_snd_spinorCliffordMul_left`: skew-adjointness.
 * `TauCeti.SpinCStructure.spinorCliffordMul_apply_neg_snd`: anticommutation with the chirality.
-* `TauCeti.SpinCStructure.isCliffordCompatible_prod_covariantDerivative_connectionForm`: the
-  `Spinᶜ` connection on `W` is Clifford compatible.
+* `TauCeti.SpinCStructure.isCliffordCompatible_spinorCovariantDerivative`: the `Spinᶜ`
+  connection on `W` is Clifford compatible.
 
 ## References
 
@@ -133,21 +135,31 @@ theorem spinorCliffordMul_apply (s : SpinCStructure F E 4) {x : X} (v : E x)
     s.spinorCliffordMul o hQ b ρ hρ x v ψ =
       (s.cliffordMul o hQ b ρ hρ (neg_neg (1 : ℂ)).symm x v ψ.2,
         s.cliffordMul o hQ b ρ hρ rfl x v ψ.1) := by
-  -- Unfolded, the components are the descended bundle maps at the class of `v`.
-  exact Prod.ext (cliffordMulVectorBundle_vectorEquiv s _ v ψ.2)
-    (cliffordMulVectorBundle_vectorEquiv s _ v ψ.1)
+  -- `delta` rather than the equation lemma, whose generation is slow for this term.
+  obtain ⟨ψ₁, ψ₂⟩ := ψ
+  delta spinorCliffordMul
+  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.flip_apply,
+    ContinuousLinearMap.compL_apply, ContinuousLinearMap.prodMapL_apply,
+    ContinuousLinearMap.prod_apply, ContinuousLinearMap.coe_prodMap', ContinuousLinearEquiv.coe_coe,
+    ContinuousLinearEquiv.prodComm_apply, Prod.swap_prod_mk, Prod.map_apply,
+    LinearIsometryEquiv.coe_toContinuousLinearEquiv, cliffordMulVectorBundle_vectorEquiv]
 
 /-- **The Clifford relation on `W`**: `c(v) c(v) = -⟪v, v⟫` for every vector `v ∈ E x`. -/
 theorem spinorCliffordMul_spinorCliffordMul (s : SpinCStructure F E 4) {x : X} (v : E x)
     (ψ : s.halfSpinorBundle o hQ b ρ hρ 1 x × s.halfSpinorBundle o hQ b ρ hρ (-(1 : ℂ)) x) :
     s.spinorCliffordMul o hQ b ρ hρ x v (s.spinorCliffordMul o hQ b ρ hρ x v ψ) =
       -⟪v, v⟫_ℝ • ψ := by
-  -- `Complex.coe_smul` produces the real action restricted from `ℂ` (`Module.complexToReal`),
-  -- which is the real action on the half-spinor fibres only after unfolding instances.
   refine Prod.ext ?_ ?_ <;>
-    simp only [spinorCliffordMul_apply, cliffordMul_cliffordMul, Complex.coe_smul,
-      real_inner_self_eq_norm_sq, Prod.smul_fst, Prod.smul_snd] <;>
-    rfl
+    simp only [spinorCliffordMul_apply, cliffordMul_cliffordMul, real_inner_self_eq_norm_sq,
+      Prod.smul_fst, Prod.smul_snd, RCLike.real_smul_eq_coe_smul (K := ℂ),
+      RCLike.ofReal_eq_complex_ofReal]
+
+/-- **Clifford multiplication on `W` is complex linear**: `c(v) (z • ψ) = z • c(v) ψ` for
+`z : ℂ`. -/
+theorem spinorCliffordMul_smul (s : SpinCStructure F E 4) {x : X} (v : E x) (z : ℂ)
+    (ψ : s.halfSpinorBundle o hQ b ρ hρ 1 x × s.halfSpinorBundle o hQ b ρ hρ (-(1 : ℂ)) x) :
+    s.spinorCliffordMul o hQ b ρ hρ x v (z • ψ) = z • s.spinorCliffordMul o hQ b ρ hρ x v ψ := by
+  simp only [spinorCliffordMul_apply, Prod.smul_fst, Prod.smul_snd, _root_.map_smul, Prod.smul_mk]
 
 /-- **Clifford multiplication on `W` is skew-adjoint** for the orthogonal sum
 `⟪ψ, φ⟫ = ⟪ψ⁺, φ⁺⟫ + ⟪ψ⁻, φ⁻⟫` of the Hermitian metrics of the half-spinor bundles:
@@ -208,23 +220,48 @@ variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [FiniteDimens
     (ManifoldTotalSpace Circle (spinCDetCircleBundle 4 hpos s.P)) (EuclideanSpace ℝ (Fin 1)) 1)
   (cov : CovariantDerivative IB F E) [CovariantDerivative.ContMDiffCovariantDerivative cov ∞]
 
+variable (o hQ b ρ hρ) in
+/-- The **`Spinᶜ` connection** `∇^ω` on the spinor bundle `W = W⁺ ⊕ W⁻` of `s`, for a metric
+connection `∇` on `E` and a connection form `A'` on the determinant circle bundle: the direct sum
+`∇^ω ⊕ ∇^ω` of the covariant derivatives (`TauCeti.AssociatedBundle.covariantDerivative`) that the
+`Spinᶜ` connection form `ω` (`TauCeti.SpinCStructure.connectionForm`) induces on the half-spinor
+bundles `W⁺ = W^1` and `W⁻ = W^{-1}`. -/
+def spinorCovariantDerivative (hcov : cov.IsMetricCompatible) :
+    CovariantDerivative IB (o.HalfSpinModel hQ b ρ hρ 1 × o.HalfSpinModel hQ b ρ hρ (-(1 : ℂ)))
+      (s.halfSpinorBundle o hQ b ρ hρ 1 ×ᵇ s.halfSpinorBundle o hQ b ρ hρ (-(1 : ℂ))) :=
+  (AssociatedBundle.covariantDerivative (F := o.HalfSpinModel hQ b ρ hρ 1)
+      (s.connectionForm hs (cov.orthonormalFrameConnectionForm (EuclideanSpace ℝ (Fin 4)) hcov)
+        A')).prod
+    (AssociatedBundle.covariantDerivative (F := o.HalfSpinModel hQ b ρ hρ (-(1 : ℂ)))
+      (s.connectionForm hs (cov.orthonormalFrameConnectionForm (EuclideanSpace ℝ (Fin 4)) hcov)
+        A'))
+
+/-- The `Spinᶜ` connection on `W = W⁺ ⊕ W⁻` is `∇^ω (ψ⁺, ψ⁻) = (∇^ω ψ⁺, ∇^ω ψ⁻)`. -/
+@[simp]
+theorem spinorCovariantDerivative_apply (hcov : cov.IsMetricCompatible)
+    (ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y × s.halfSpinorBundle o hQ b ρ hρ (-(1 : ℂ)) y)
+    (x : B) (v : TangentSpace IB x) :
+    s.spinorCovariantDerivative o hQ b ρ hρ hs A' cov hcov ψ x v =
+      (AssociatedBundle.covariantDerivative (F := o.HalfSpinModel hQ b ρ hρ 1)
+          (s.connectionForm hs (cov.orthonormalFrameConnectionForm (EuclideanSpace ℝ (Fin 4)) hcov)
+            A') (fun y ↦ (ψ y).1) x v,
+        AssociatedBundle.covariantDerivative (F := o.HalfSpinModel hQ b ρ hρ (-(1 : ℂ)))
+          (s.connectionForm hs (cov.orthonormalFrameConnectionForm (EuclideanSpace ℝ (Fin 4)) hcov)
+            A') (fun y ↦ (ψ y).2) x v) :=
+  CovariantDerivative.prod_apply _ _ ψ x v
+
 /-- **The `Spinᶜ` connection on `W = W⁺ ⊕ W⁻` is Clifford compatible.** Let `∇` be a metric
 connection on the rank-four Riemannian bundle `E`, such as the Levi-Civita connection of a
-Riemannian four-manifold, and `A'` a connection form on the determinant circle bundle, with
-`Spinᶜ` connection form `ω` on the principal bundle of `s`. The direct sum `∇^ω ⊕ ∇^ω` of the
-covariant derivatives induced by `ω` on the half-spinor bundles is Clifford compatible with
-Clifford multiplication `c` on `W` and with `∇`: for sections `Y` of `E` and `ψ` of `W`
-differentiable at the base point,
+Riemannian four-manifold, and `A'` a connection form on the determinant circle bundle. The
+`Spinᶜ` connection `∇^ω` on `W` (`TauCeti.SpinCStructure.spinorCovariantDerivative`) is Clifford
+compatible with Clifford multiplication `c` on `W` and with `∇`: for sections `Y` of `E` and `ψ`
+of `W` differentiable at the base point,
 
 `∇^ω_X (c(Y) ψ) = c(∇_X Y) ψ + c(Y) ∇^ω_X ψ`. -/
-theorem isCliffordCompatible_prod_covariantDerivative_connectionForm
+theorem isCliffordCompatible_spinorCovariantDerivative
     (hcov : cov.IsMetricCompatible) (hA' : IsConnectionForm A') :
-    ((AssociatedBundle.covariantDerivative (F := o.HalfSpinModel hQ b ρ hρ 1)
-        (s.connectionForm hs (cov.orthonormalFrameConnectionForm (EuclideanSpace ℝ (Fin 4)) hcov)
-          A')).prod
-      (AssociatedBundle.covariantDerivative (F := o.HalfSpinModel hQ b ρ hρ (-(1 : ℂ)))
-        (s.connectionForm hs (cov.orthonormalFrameConnectionForm (EuclideanSpace ℝ (Fin 4)) hcov)
-          A'))).IsCliffordCompatible cov (s.spinorCliffordMul o hQ b ρ hρ) := by
+    (s.spinorCovariantDerivative o hQ b ρ hρ hs A' cov hcov).IsCliffordCompatible cov
+      (s.spinorCliffordMul o hQ b ρ hρ) := by
   -- The two pieces of `c`, as continuous bilinear maps: `c(v) : W⁻ → W⁺` and `c(v) : W⁺ → W⁻`.
   have hc₁ : ∀ y (w : E y) (ψ : s.halfSpinorBundle o hQ b ρ hρ (-(1 : ℂ)) y),
       ((s.cliffordMulVectorBundle o hQ b ρ hρ (neg_neg (1 : ℂ)).symm y).comp
@@ -236,6 +273,7 @@ theorem isCliffordCompatible_prod_covariantDerivative_connectionForm
         (s.vectorEquiv hQ b y).toContinuousLinearEquiv.toContinuousLinearMap) w ψ =
         s.cliffordMul o hQ b ρ hρ rfl y w ψ := fun y w ψ ↦
     cliffordMulVectorBundle_vectorEquiv s _ w ψ
+  rw [spinorCovariantDerivative]
   refine CovariantDerivative.isCliffordCompatible_prod
     (fun y w ψ ↦ by rw [spinorCliffordMul_apply, hc₁, hc₂]) ?_ ?_
   · intro Y ψ x hY hψ X
