@@ -179,7 +179,8 @@ theorem exponentCommutator_toNativeFields (Y : StateCoefficients R V V)
     exponentCommutator (toNativeFields Y h a) (toNativeFields Y h b) =
       stateCommutator Y a b := by
   funext m n
-  simp only [exponentCommutator, stateCommutator, ncoeff_toNativeFields,
+  simp only [exponentCommutator, reindex, VertexOperator.commutatorDistribution_apply,
+    stateCommutator, ncoeff_toNativeFields,
     show -(-m - 1) - 1 = m by omega, show -(-n - 1) - 1 = n by omega]
 
 /-- Source locality of any order is equivalent to native locality of the same order. -/
