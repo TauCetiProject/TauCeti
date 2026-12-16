@@ -93,9 +93,7 @@ theorem isZero_of_forall_shift_hom_eq_zero (f : Fin r → A)
     have hS : S ∈ distTriang _ := Triangle.shift_distinguished T hT n
     have hz (b : (koszulDerived (Fin.init f))⟦n⟧ ⟶ E) (hb : x • b = 0) : b = 0 := by
       have hSb : S.mor₁ ≫ b = 0 := by
-        simp only [S, T, Triangle.shiftFunctor_obj, Triangle.mk_obj₁, Triangle.mk_obj₂,
-          Triangle.mk_mor₁, Functor.map_smul, CategoryTheory.Functor.map_id,
-          Linear.units_smul_comp, Linear.smul_comp, Category.id_comp, hb, smul_zero]
+        simp [S, T, hb]
       obtain ⟨c, rfl⟩ := S.yoneda_exact₂ hS b hSb
       rw [h n c, comp_zero]
     obtain ⟨k, hk⟩ := (Submodule.isTorsion'_powers_iff x).1
