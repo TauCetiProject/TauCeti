@@ -45,8 +45,8 @@ longer windows linearly in their length, and so makes the measure locally finite
   positive mass, then `t ↦ μ [a, t)` is continuous on `[a, b]`.
 * `MeasureTheory.Measure.tendsto_measureReal_Icc_neg_mul_atTop`: the real mass of symmetric
   intervals with endpoints `±δx` tends to the total mass of a finite real measure when `δ > 0`.
-* `MeasureTheory.Measure.tendsto_measureReal_Ioi_neg_natCast`: the real mass of the rays
-  `(-n, ∞)` tends to the total mass of a finite real measure.
+* `MeasureTheory.tendsto_measureReal_Ioi_atBot`: the real mass of the ray `(x, ∞)` tends to
+  the total mass of a finite measure as `x → -∞`.
 * `MeasureTheory.Measure.tendsto_measureReal_Ioi_atTop`,
   `MeasureTheory.Measure.tendsto_rpow_mul_measureReal_Ioi_of_nonpos`: the real mass
   `μ.real (Ioi x)` of the open right tail of a measure tends to `0` (infinite right tails have
@@ -192,6 +192,15 @@ theorem tendsto_measure_Icc_atBot (μ : Measure α) (a : α) :
     Tendsto (fun x => μ (Icc x a)) atBot (𝓝 (μ (Iic a))) := by
   rw [← iUnion_Icc_left]
   exact tendsto_measure_iUnion_atBot (monotone_id.Icc antitone_const)
+
+/-- For a finite measure, the real mass of `(x, ∞)` tends to the total real mass as `x → -∞`. -/
+theorem tendsto_measureReal_Ioi_atBot [NoMinOrder α] (μ : Measure α) [IsFiniteMeasure μ] :
+    Tendsto (fun x => μ.real (Ioi x)) atBot (𝓝 (μ.real univ)) := by
+  have h := tendsto_measure_iUnion_atBot (μ := μ) (s := fun x : α ↦ Ioi x)
+    fun _ _ ↦ Ioi_subset_Ioi
+  rw [iUnion_Ioi] at h
+  simp only [measureReal_def]
+  exact (ENNReal.tendsto_toReal (measure_ne_top μ univ)).comp h
 
 end Preorder
 
@@ -349,20 +358,6 @@ theorem Measure.tendsto_measureReal_Icc_neg_mul_atTop (μ : Measure ℝ) [IsFini
   rw [hcover] at hm
   exact ((ENNReal.tendsto_toReal (measure_ne_top μ univ)).comp hm).comp
     (tendsto_id.const_mul_atTop hδ)
-
-/-- The real masses of the rays `(-n, ∞)` tend to the total real mass of a finite measure on
-`ℝ`. -/
-theorem Measure.tendsto_measureReal_Ioi_neg_natCast (μ : Measure ℝ) [IsFiniteMeasure μ] :
-    Tendsto (fun n : ℕ ↦ μ.real (Ioi (-(n : ℝ)))) atTop (𝓝 (μ.real univ)) := by
-  have hm : Monotone fun n : ℕ ↦ Ioi (-(n : ℝ)) := fun m n hmn ↦
-    Ioi_subset_Ioi (neg_le_neg (by exact_mod_cast hmn))
-  have hU : ⋃ n : ℕ, Ioi (-(n : ℝ)) = univ := by
-    refine eq_univ_of_forall fun y ↦ mem_iUnion.2 ?_
-    obtain ⟨n, hn⟩ := exists_nat_gt (-y)
-    exact ⟨n, by simp only [mem_Ioi]; linarith⟩
-  have := tendsto_measure_iUnion_atTop (μ := μ) hm
-  rw [hU] at this
-  exact (ENNReal.tendsto_toReal (measure_ne_top μ _)).comp this
 
 /-- The real mass of the open right tail `(x, ∞)` of a measure tends to `0` at `+∞`. If every
 right tail has infinite mass, the real mass is `0` by convention. -/

@@ -106,15 +106,12 @@ theorem HazardRateLE.measureReal_mul_le_of_isUpperSet (h : HazardRateLE μ ν) {
     · subst hVu
       exact le_rfl
     obtain ⟨w, hw⟩ := (ne_univ_iff_exists_notMem V).1 hVu
-    refine le_of_tendsto_of_tendsto (ν.tendsto_measureReal_Ioi_neg_natCast.const_mul _)
-      (μ.tendsto_measureReal_Ioi_neg_natCast.mul_const _) ?_
-    obtain ⟨n, hn⟩ := exists_nat_gt (-w)
-    filter_upwards [eventually_ge_atTop n] with m hm
+    refine le_of_tendsto_of_tendsto ((tendsto_measureReal_Ioi_atBot ν).const_mul _)
+      ((tendsto_measureReal_Ioi_atBot μ).mul_const _) ?_
+    filter_upwards [eventually_lt_atBot w] with m hm
     refine h.measureReal_mul_le_of_subset_Ioi hV fun z hz ↦ ?_
     have hwz : w < z := lt_of_not_ge fun hzw ↦ hw (hV hzw hz)
-    have : (n : ℝ) ≤ m := by exact_mod_cast hm
-    simp only [mem_Ioi]
-    linarith
+    exact mem_Ioi.2 (hm.trans hwz)
   · exact h.measureReal_mul_le_of_subset_Ioi hV hVU
   · refine le_of_tendsto_of_tendsto ((tendsto_measureReal_Ioi_nhdsLT (μ := ν) a).const_mul _)
       ((tendsto_measureReal_Ioi_nhdsLT (μ := μ) a).mul_const _) ?_
