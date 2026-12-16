@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.Matroid.IndepAxioms
-public import Mathlib.Combinatorics.Matroid.Loop
 public import TauCeti.Combinatorics.Matroid.MaxWeightBase
 
 /-!

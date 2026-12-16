@@ -11,30 +11,34 @@ import TauCeti.Algebra.Order.BigOperators.Sum.Indicator
 /-!
 # Initial matroids of flags
 
-For a chain `𝓕` of subsets of the ground set of a matroid `M` (for instance a flag of flats) and
-positive coefficients `c`, the bases of maximum weight `w = ∑_{F ∈ 𝓕} c_F 1_F` are exactly the
-bases `B` of `M` such that `B ∩ F` is a basis of `F` for every `F ∈ 𝓕`
-(`Matroid.isMaxWeightBase_sum_indicator_iff`). So the initial matroid `M_w` depends only on the
-chain and not on the positive coefficients (`Matroid.initial_sum_indicator`), and we call it
-`Matroid.flagInitial`. As for every initial matroid, its ground set is that of `M`, loops
-included. The coefficients may lie in any linearly ordered cancellative additive monoid. For
-real-valued weights, the weights `∑_{F ∈ 𝓕} c_F 1_F` with positive coefficients form the relative
-interior of the cone spanned by the indicators of the members of `𝓕`.
+For a chain `𝓕` of subsets of the ground set of a matroid `M` of finite rank (for instance a flag
+of flats) and positive coefficients `c`, the bases of maximum weight `w = ∑_{F ∈ 𝓕} c_F 1_F` are
+exactly the bases `B` of `M` such that `B ∩ F` is a basis of `F` for every `F ∈ 𝓕`
+(`Matroid.isMaxWeightBase_sum_indicator_iff`). The coefficients may lie in any partially ordered
+cancellative additive monoid.
+
+The initial matroid `M_w` is defined when the ground set of `M` is finite and the weights are
+linearly ordered. By the above it depends only on the chain and not on the positive coefficients
+(`Matroid.initial_sum_indicator`), and we call it `Matroid.flagInitial`. As for every initial
+matroid, its ground set is that of `M`, loops included. For real-valued weights, the weights
+`∑_{F ∈ 𝓕} c_F 1_F` with positive coefficients form the relative interior of the cone spanned by
+the indicators of the members of `𝓕`.
 
 The members of `𝓕` need not lie in the ground set if "a basis of `F`" is replaced by "a maximal
 independent subset of `F`", Mathlib's `Matroid.IsBasis'`.
 
 ## Main definitions
 
-* `Matroid.flagInitial M 𝓕`: the initial matroid of the weight `∑_{F ∈ 𝓕} 1_F`.
+* `Matroid.flagInitial M 𝓕`: for `M` with finite ground set, the initial matroid of the weight
+  `∑_{F ∈ 𝓕} 1_F`.
 
 ## Main results
 
-* `Matroid.isMaxWeightBase_sum_indicator_iff`: the maximum-weight bases of `∑_{F ∈ 𝓕} c_F 1_F`
-  are the bases adapted to the chain `𝓕`;
+* `Matroid.isMaxWeightBase_sum_indicator_iff`: in finite rank, the maximum-weight bases of
+  `∑_{F ∈ 𝓕} c_F 1_F` are the bases adapted to the chain `𝓕`;
   `Matroid.isMaxWeightBase_sum_indicator_iff_isBasis'` is the form for a chain of arbitrary sets.
-* `Matroid.initial_sum_indicator`: `M_w = M.flagInitial 𝓕` for every such weight with positive
-  coefficients.
+* `Matroid.initial_sum_indicator`: if the ground set is finite, `M_w = M.flagInitial 𝓕` for every
+  such weight with positive coefficients.
 
 ## References
 
@@ -55,12 +59,12 @@ variable {α R : Type*} {M : Matroid α} {B : Set α} {𝓕 : Finset (Set α)}
 
 section Weight
 
-variable [AddCommMonoid R] [LinearOrder R] [IsOrderedCancelAddMonoid R] {c : Set α → R}
+variable [AddCommMonoid R] [PartialOrder R] [IsOrderedCancelAddMonoid R] {c : Set α → R}
 
-/-- **Maximum-weight bases of a chain weight.** For a chain `𝓕` of sets and positive coefficients
-`c`, the bases of maximum weight `∑_{F ∈ 𝓕} c_F 1_F` are the bases `B` of `M` such that `B ∩ F` is
-a maximal independent subset of `F` for every `F ∈ 𝓕`. The members of `𝓕` need not lie in the
-ground set. -/
+/-- **Maximum-weight bases of a chain weight.** Let `M` have finite rank. For a chain `𝓕` of sets
+and positive coefficients `c`, the bases of maximum weight `∑_{F ∈ 𝓕} c_F 1_F` are the bases `B` of
+`M` such that `B ∩ F` is a maximal independent subset of `F` for every `F ∈ 𝓕`. The members of `𝓕`
+need not lie in the ground set. -/
 theorem isMaxWeightBase_sum_indicator_iff_isBasis' [M.RankFinite]
     (h𝓕 : IsChain (· ⊆ ·) (𝓕 : Set (Set α))) (hc : ∀ F ∈ 𝓕, 0 < c F) :
     M.IsMaxWeightBase (∑ F ∈ 𝓕, F.indicator fun _ ↦ c F) B ↔
@@ -80,9 +84,9 @@ theorem isMaxWeightBase_sum_indicator_iff_isBasis' [M.RankFinite]
     refine (hBF G hG).insert_not_indep ⟨heG, fun h ↦ he h.1⟩ (hB'.indep.subset ?_)
     exact insert_subset_insert fun x hx ↦ ⟨hx.1, fun h ↦ hfG (h ▸ hx.2)⟩
 
-/-- **Maximum-weight bases of a flag weight.** For a chain `𝓕` of subsets of the ground set and
-positive coefficients `c`, the bases of maximum weight `∑_{F ∈ 𝓕} c_F 1_F` are the bases `B` of
-`M` such that `B ∩ F` is a basis of `F` for every `F ∈ 𝓕`. -/
+/-- **Maximum-weight bases of a flag weight.** Let `M` have finite rank. For a chain `𝓕` of subsets
+of the ground set and positive coefficients `c`, the bases of maximum weight `∑_{F ∈ 𝓕} c_F 1_F` are
+the bases `B` of `M` such that `B ∩ F` is a basis of `F` for every `F ∈ 𝓕`. -/
 theorem isMaxWeightBase_sum_indicator_iff [M.RankFinite] (h𝓕 : IsChain (· ⊆ ·) (𝓕 : Set (Set α)))
     (hE : ∀ F ∈ 𝓕, F ⊆ M.E) (hc : ∀ F ∈ 𝓕, 0 < c F) :
     M.IsMaxWeightBase (∑ F ∈ 𝓕, F.indicator fun _ ↦ c F) B ↔
@@ -90,10 +94,14 @@ theorem isMaxWeightBase_sum_indicator_iff [M.RankFinite] (h𝓕 : IsChain (· �
   rw [isMaxWeightBase_sum_indicator_iff_isBasis' h𝓕 hc]
   exact and_congr_right fun _ ↦ forall₂_congr fun F hF ↦ isBasis'_iff_isBasis (hE F hF)
 
-/-- The flag initial matroid `M_𝓕`: the initial matroid of the weight `∑_{F ∈ 𝓕} 1_F`. For a chain
-`𝓕` of sets, it is the initial matroid of every weight `∑_{F ∈ 𝓕} c_F 1_F` with positive
-coefficients (`Matroid.initial_sum_indicator`). It retains every element of the ground set, loops
-included. -/
+end Weight
+
+section FlagInitial
+
+/-- The flag initial matroid `M_𝓕` of a matroid `M` with finite ground set: the initial matroid of
+the weight `∑_{F ∈ 𝓕} 1_F`. For a chain `𝓕` of sets, it is the initial matroid of every weight
+`∑_{F ∈ 𝓕} c_F 1_F` with positive coefficients (`Matroid.initial_sum_indicator`). It retains every
+element of the ground set, loops included. -/
 noncomputable def flagInitial (M : Matroid α) [M.Finite] (𝓕 : Finset (Set α)) : Matroid α :=
   M.initial (∑ F ∈ 𝓕, F.indicator 1 : α → ℕ)
 
@@ -124,10 +132,22 @@ theorem flagInitial_isBase_iff (h𝓕 : IsChain (· ⊆ ·) (𝓕 : Set (Set α)
   rw [flagInitial_def, initial_isBase_iff]
   exact isMaxWeightBase_sum_indicator_iff h𝓕 hE fun _ _ ↦ Nat.one_pos
 
-/-- **The initial matroid of a flag weight depends only on the flag.** For a chain `𝓕` of sets,
-every weight `∑_{F ∈ 𝓕} c_F 1_F` with positive coefficients has the initial matroid
-`M.flagInitial 𝓕`. For real-valued weights, these are the weights in the relative interior of the
-cone spanned by the indicators of the members of `𝓕`. -/
+/-- The flag initial matroid of the empty flag is `M`. -/
+@[simp] theorem flagInitial_empty : M.flagInitial ∅ = M := by
+  rw [flagInitial_def, Finset.sum_empty]
+  exact initial_const M 0
+
+end FlagInitial
+
+section LinearOrder
+
+variable [AddCommMonoid R] [LinearOrder R] [IsOrderedCancelAddMonoid R] {c : Set α → R}
+  [M.Finite]
+
+/-- **The initial matroid of a flag weight depends only on the flag.** Let `M` have finite ground
+set. For a chain `𝓕` of sets, every weight `∑_{F ∈ 𝓕} c_F 1_F` with positive coefficients has the
+initial matroid `M.flagInitial 𝓕`. For real-valued weights, these are the weights in the relative
+interior of the cone spanned by the indicators of the members of `𝓕`. -/
 theorem initial_sum_indicator (h𝓕 : IsChain (· ⊆ ·) (𝓕 : Set (Set α)))
     (hc : ∀ F ∈ 𝓕, 0 < c F) :
     M.initial (∑ F ∈ 𝓕, F.indicator fun _ ↦ c F) = M.flagInitial 𝓕 := by
@@ -135,11 +155,6 @@ theorem initial_sum_indicator (h𝓕 : IsChain (· ⊆ ·) (𝓕 : Set (Set α))
   rw [initial_isBase_iff, isMaxWeightBase_sum_indicator_iff_isBasis' h𝓕 hc,
     flagInitial_isBase_iff_isBasis' h𝓕]
 
-/-- The flag initial matroid of the empty flag is `M`. -/
-@[simp] theorem flagInitial_empty : M.flagInitial ∅ = M := by
-  rw [flagInitial_def, Finset.sum_empty]
-  exact initial_const M 0
-
-end Weight
+end LinearOrder
 
 end Matroid
