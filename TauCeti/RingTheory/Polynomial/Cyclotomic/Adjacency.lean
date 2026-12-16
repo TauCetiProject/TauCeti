@@ -99,6 +99,15 @@ def cycloAdjIndex (m n : ℕ) : ℕ :=
   else if n ∣ m ∧ IsPrimePow (m / n) then (m / n).minFac
   else 1
 
+/-- The adjacency index as its case split, for instance to compute it with `decide`. -/
+theorem cycloAdjIndex_def (m n : ℕ) :
+    cycloAdjIndex m n =
+      if m = n then 0
+      else if m ∣ n ∧ IsPrimePow (n / m) then (n / m).minFac
+      else if n ∣ m ∧ IsPrimePow (m / n) then (m / n).minFac
+      else 1 := by
+  rw [cycloAdjIndex]
+
 /-- The three cases of the adjacency index. -/
 private theorem cycloAdjIndex_cases (m n : ℕ) :
     (m = n ∧ cycloAdjIndex m n = 0) ∨

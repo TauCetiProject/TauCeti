@@ -85,6 +85,8 @@ twisting chain system of the trajectory spaces is fixed and represents its own c
   represents `ν`.
 * `TauCeti.isRepresentingCycle_of_eq_sum`: a sum of chains supported in pieces `Fᵢ`, each
   representing the image of `ν` at every point of `Uᵢ`, represents `ν`.
+* `TauCeti.isRepresentingCycle_map_sum`: the same for a sum of chains whose push-forward to the
+  ambient space is a cycle there.
 * `TauCeti.TwistingChainSystem.exists_isRepresenting_of_faces`: a twisting chain system
   representing classes `μ` of spaces whose boundaries are compact manifolds glued from faces exists
   when, at each point of the interior of each face, the image of `∂ μ x y` is the signed cross
@@ -201,9 +203,11 @@ theorem isRepresentingCycle_of_eq_sum [T2Space A] [CompactSpace A] [ChartedSpace
   exact NormalizedCubicalChain.supportedIn_mono k
     (Set.subset_compl_iff_disjoint_right.2 (hFU i j (Finset.ne_of_mem_erase hj))) m (hcF j)
 
-/-- The form of `isRepresentingCycle_of_eq_sum` used by chain systems: a sum of face chains of `A`
-whose push-forward to `X` is a cycle there represents the class it represents face by face. -/
-private theorem isRepresentingCycle_map_sum [T2Space A] [CompactSpace A] [ChartedSpace E A]
+/-- **A sum of face chains that is a cycle of the ambient space represents the class it represents
+face by face.** This is the form of `TauCeti.isRepresentingCycle_of_eq_sum` used by chain systems
+and by fundamental chains of manifolds with corners: the sum of the face chains of `A`, pushed
+forward to `X`, is only known to be a cycle of `X`, and is then a cycle of `A`. -/
+theorem isRepresentingCycle_map_sum [T2Space A] [CompactSpace A] [ChartedSpace E A]
     [FiniteDimensional ℝ E] {m : ℕ} (hm : finrank ℝ E = m)
     {ν : ((normalizedCubicalChainComplex k).obj (TopPair.ofSubset A).snd).homology m}
     {ι : Type*} [Fintype ι] (c : ι → NormalizedCubicalChain (TopPair.ofSubset A).snd k m)

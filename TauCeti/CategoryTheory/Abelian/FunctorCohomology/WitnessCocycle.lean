@@ -10,11 +10,14 @@ public import Mathlib.AlgebraicTopology.AlternatingFaceMapComplex
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.FunctorCategory
 public import Mathlib.CategoryTheory.Monoidal.Types.Basic
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Basic
+public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
+public import TauCeti.CategoryTheory.Subfunctor.Basic
 
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
 import Mathlib.CategoryTheory.Limits.Shapes.Kernels
 import TauCeti.Algebra.Category.Grp.Preadditive
+import Mathlib.CategoryTheory.Limits.Types.Pullbacks
 import TauCeti.AlgebraicTopology.ExtraDegeneracy
 
 /-!
@@ -37,6 +40,15 @@ gives a universal class `CategoryTheory.Witnessed.universalClass` in
 witnessed chains commuting with reindexing, and a map `α` compatible with `fromRelative`,
 `CategoryTheory.Witnessed.map_cocycleClass` identifies the transported class with the cocycle class
 of the induced morphism on `coker(∂'_n)`.
+
+For graph relations `CategoryTheory.Subfunctor.graph q`, this file also provides:
+
+* the base-point projection `CategoryTheory.Witnessed.fst`, the identification of one-witness
+  points with `L` (`CategoryTheory.Witnessed.functorOneGraphIso`), and the degree-0 isomorphism
+  `CategoryTheory.Witnessed.isIso_boundaryFromCoker_zero`; and
+* the comparison map `CategoryTheory.Functor.witnessedComparison` between witnessed functors along
+  relation-preserving maps, together with its pullback property for graph relations
+  (`CategoryTheory.Functor.isPullback_witnessedComparison_graph`).
 
 ## References
 
@@ -124,6 +136,49 @@ lemma functorZeroIso_hom_app (A : C) (t : (functor R 0).obj A) :
 @[simp]
 lemma functorZeroIso_inv_app_fst (A : C) (x : V.obj A) :
     ((functorZeroIso R).inv.app A x).val.fst = x :=
+  (rfl)
+
+/-- The projection `functor R m ⟶ V` forgetting the `m` witnesses and keeping the base point. -/
+def fst (m : ℕ) : functor R m ⟶ V where
+  app _ := TypeCat.ofHom fun t ↦ t.val.fst
+
+/-- Evaluating `Witnessed.fst R m` at `t` returns the underlying point `t.val.fst`. -/
+@[simp]
+lemma fst_app (m : ℕ) (A : C) (t : (functor R m).obj A) :
+    (fst R m).app A t = t.val.fst :=
+  (rfl)
+
+/-- For the graph relation `Subfunctor.graph q` of `q : L ⟶ V`, points with one witness are
+naturally isomorphic to `L`. -/
+def functorOneGraphIso {V L : C ⥤ Type w} (q : L ⟶ V) :
+    functor (Subfunctor.graph q) 1 ≅ L :=
+  NatIso.ofComponents (fun A ↦ Equiv.toIso
+    { toFun := fun s ↦ s.val.snd 0
+      invFun := fun l ↦ ⟨(q.app A l, fun _ ↦ l), fun _ ↦ (Subfunctor.mem_graph_obj q _).mpr rfl⟩
+      left_inv := fun s ↦ Subtype.ext (Prod.ext ((Subfunctor.mem_graph_obj q _).mp (s.property 0))
+        (funext fun i ↦ by fin_cases i; rfl))
+      right_inv := fun _ ↦ rfl }) fun _ ↦ by
+    ext s
+    rfl
+
+/-- The forward map of `functorOneGraphIso q` extracts the unique witness. -/
+@[simp]
+lemma functorOneGraphIso_hom_app {V L : C ⥤ Type w} (q : L ⟶ V) (A : C)
+    (s : (functor (Subfunctor.graph q) 1).obj A) :
+    (functorOneGraphIso q).hom.app A s = s.val.snd 0 :=
+  (rfl)
+
+/-- The inverse map of `functorOneGraphIso q` has base point `q.app A l`. -/
+@[simp]
+lemma functorOneGraphIso_inv_app_val_fst {V L : C ⥤ Type w} (q : L ⟶ V) (A : C) (l : L.obj A) :
+    ((functorOneGraphIso q).inv.app A l).val.fst = q.app A l :=
+  (rfl)
+
+/-- The inverse map of `functorOneGraphIso q` puts `l` in every witness slot. -/
+@[simp]
+lemma functorOneGraphIso_inv_app_val_snd {V L : C ⥤ Type w} (q : L ⟶ V) (A : C) (l : L.obj A)
+    (i : Fin 1) :
+    ((functorOneGraphIso q).inv.app A l).val.snd i = l :=
   (rfl)
 
 /-- The augmented simplicial object of witnessed points `⦋k⦌ ↦ functor R (k + 1)` augmented over
@@ -567,6 +622,16 @@ section CocycleClass
 
 variable {U : Subfunctor V}
 
+/-- When every point of `V` admits a witness in `R`, `boundaryFromCoker R 0` is an isomorphism. -/
+lemma isIso_boundaryFromCoker_zero (R : Subfunctor (V ⊗ L))
+    (hR : ∀ (A : C) (v : V.obj A), ∃ l : L.obj A, (v, l) ∈ R.obj A) :
+    IsIso (boundaryFromCoker R 0) :=
+  (shortExact_boundaryFromCoker (R := R) 0).isIso_f_iff.mpr
+    (IsZero.of_epi_eq_zero (cokernel.π (boundary R 0)) (by
+      ext A : 2; apply AddCommGrpCat.hom_ext; refine FreeAddCommGroup.lift_ext _ _ fun t ↦ ?_
+      simp only [NatTrans.app_zero, AddCommGrpCat.hom_zero]
+      exact cokernel_π_boundary_zero_of_exists (R := R) (hR A t.val.fst)))
+
 /-- The canonical map `ℤ[V] / ℤ[U] ⟶ coker(∂_0)` when every point of `U` admits a witness. -/
 noncomputable def fromRelative
     (hU : ∀ A : C, ∀ x ∈ U.obj A, ∃ l : L.obj A, (x, l) ∈ R.obj A) :
@@ -754,3 +819,82 @@ lemma map_cocycleClass {C' : Type u'} [Category.{v'} C'] [HasExt.{t'} (C' ⥤ Ad
 end CocycleClass
 
 end CategoryTheory.Witnessed
+
+namespace CategoryTheory.Functor
+
+
+variable {C : Type u} [Category.{v} C] {C' : Type u'} [Category.{v'} C']
+
+/-- The map on `m`-witnessed points induced by `(v, v₁)` preserving the witness relations
+`R' ⊆ E' ⊗ L'` and `R ⊆ E ⊗ L`. -/
+def witnessedComparison (φ : C' ⥤ C) {E L : C ⥤ Type w} {E' L' : C' ⥤ Type w}
+    (R : Subfunctor (E ⊗ L)) (R' : Subfunctor (E' ⊗ L'))
+    (v : E' ⟶ φ ⋙ E) (v₁ : L' ⟶ φ ⋙ L)
+    (hrel : ∀ (D : C') (e' : E'.obj D) (l' : L'.obj D),
+      (e', l') ∈ R'.obj D → (v.app D e', v₁.app D l') ∈ R.obj (φ.obj D)) (m : ℕ) :
+    Witnessed.functor R' m ⟶ φ ⋙ Witnessed.functor R m where
+  app D := TypeCat.ofHom fun t ↦
+    ⟨(v.app D t.val.fst, fun i ↦ v₁.app D (t.val.snd i)),
+      fun i ↦ hrel D t.val.fst (t.val.snd i) (t.property i)⟩
+  naturality D₁ D₂ g := by
+    ext t
+    refine Subtype.ext (Prod.ext ?_ (funext fun i ↦ ?_))
+    · exact NatTrans.naturality_apply v g t.val.fst
+    · exact NatTrans.naturality_apply v₁ g (t.val.snd i)
+
+/-- Evaluating `witnessedComparison` on a witnessed point maps the base point by `v`. -/
+lemma witnessedComparison_app_val_fst (φ : C' ⥤ C) {E L : C ⥤ Type w} {E' L' : C' ⥤ Type w}
+    (R : Subfunctor (E ⊗ L)) (R' : Subfunctor (E' ⊗ L'))
+    (v : E' ⟶ φ ⋙ E) (v₁ : L' ⟶ φ ⋙ L)
+    (hrel : ∀ (D : C') (e' : E'.obj D) (l' : L'.obj D),
+      (e', l') ∈ R'.obj D → (v.app D e', v₁.app D l') ∈ R.obj (φ.obj D))
+    (m : ℕ) (D : C') (s : (Witnessed.functor R' m).obj D) :
+    ((witnessedComparison φ R R' v v₁ hrel m).app D s).val.fst = v.app D s.val.fst :=
+  (rfl)
+
+/-- Evaluating `witnessedComparison` on a witnessed point maps the `i`-th witness by `v₁`. -/
+lemma witnessedComparison_app_val_snd (φ : C' ⥤ C) {E L : C ⥤ Type w} {E' L' : C' ⥤ Type w}
+    (R : Subfunctor (E ⊗ L)) (R' : Subfunctor (E' ⊗ L'))
+    (v : E' ⟶ φ ⋙ E) (v₁ : L' ⟶ φ ⋙ L)
+    (hrel : ∀ (D : C') (e' : E'.obj D) (l' : L'.obj D),
+      (e', l') ∈ R'.obj D → (v.app D e', v₁.app D l') ∈ R.obj (φ.obj D))
+    (m : ℕ) (D : C') (s : (Witnessed.functor R' m).obj D) (i : Fin m) :
+    ((witnessedComparison φ R R' v v₁ hrel m).app D s).val.snd i = v₁.app D (s.val.snd i) :=
+  (rfl)
+
+/-- If `v₁ : L' ⟶ φ ⋙ L` is the pullback of `v : E' ⟶ φ ⋙ E` along `q : L ⟶ E` with
+projection `q' : L' ⟶ E'`, then for every `m` the comparison on `m`-witnessed points for
+`Subfunctor.graph q` and `Subfunctor.graph q'` is the pullback of `v` along the base-point
+projections `Witnessed.fst`. -/
+lemma isPullback_witnessedComparison_graph (φ : C' ⥤ C)
+    {E L : C ⥤ Type w} {E' L' : C' ⥤ Type w} {v : E' ⟶ φ ⋙ E}
+    {q : L ⟶ E} {q' : L' ⟶ E'} {v₁ : L' ⟶ φ ⋙ L}
+    (hpbL : IsPullback v₁ q' (φ.whiskerLeft q) v) (m : ℕ) :
+    IsPullback (witnessedComparison φ (Subfunctor.graph q) (Subfunctor.graph q') v v₁
+        (Subfunctor.mem_graph_of_comm φ hpbL.w) m)
+      (Witnessed.fst (Subfunctor.graph q') m)
+      (φ.whiskerLeft (Witnessed.fst (Subfunctor.graph q) m)) v := by
+  refine IsPullback.of_forall_isPullback_app fun D ↦ (Types.isPullback_iff _ _ _ _).mpr ?_
+  refine ⟨ConcreteCategory.hom_ext _ _ fun s ↦ by
+      simp only [types_comp_apply, Functor.whiskerLeft_app]
+      rw [Witnessed.fst_app, Witnessed.fst_app, witnessedComparison_app_val_fst],
+    fun s₁ s₂ ⟨h₁, h₂⟩ ↦ ?_, fun s e' hse' ↦ ?_⟩
+  · simp only [Witnessed.fst_app] at h₂
+    refine Subtype.ext (Prod.ext h₂ (funext fun i ↦ ?_))
+    have hi : v₁.app D (s₁.val.snd i) = v₁.app D (s₂.val.snd i) := by
+      have := congrArg (fun x : (Witnessed.functor (Subfunctor.graph q) m).obj
+        (φ.obj D) ↦ x.val.snd i) h₁
+      simpa only [witnessedComparison_app_val_snd] using this
+    exact Types.ext_of_isPullback (hpbL.app D) hi
+      (((Subfunctor.mem_graph_obj q' _).mp (s₁.property i)).trans
+        (h₂.trans ((Subfunctor.mem_graph_obj q' _).mp (s₂.property i)).symm))
+  · have hse : s.val.fst = v.app D e' :=
+      (Witnessed.fst_app (Subfunctor.graph q) m (φ.obj D) s).symm.trans hse'
+    choose l' hl'1 hl'2 using fun i : Fin m ↦
+      Types.exists_of_isPullback (hpbL.app D) (s.val.snd i) e'
+        (((Subfunctor.mem_graph_obj q _).mp (s.property i)).trans hse)
+    refine ⟨⟨(e', l'), fun i ↦ (Subfunctor.mem_graph_obj q' _).mpr (hl'2 i)⟩, ?_,
+      Witnessed.fst_app _ _ _ _⟩
+    exact Subtype.ext (Prod.ext hse.symm (funext hl'1))
+
+end CategoryTheory.Functor

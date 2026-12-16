@@ -7,7 +7,7 @@ module
 
 public import Mathlib.NumberTheory.ModularForms.LevelOne.Basic
 public import TauCeti.Algebra.Module.ZLattice.OrthSum
-public import TauCeti.NumberTheory.ModularForms.LevelOne.E4Discriminant
+public import TauCeti.NumberTheory.ModularForms.LevelOne.E4.Discriminant
 public import TauCeti.NumberTheory.ModularForms.ThetaSeries.Cusp
 public import TauCeti.NumberTheory.ModularForms.ThetaSeries.Functoriality
 public import TauCeti.NumberTheory.ModularForms.ThetaSeries.Inversion
