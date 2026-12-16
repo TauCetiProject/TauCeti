@@ -86,10 +86,9 @@ private theorem homEquivWeil_comp {T T' : Type*} [CommRing T] [Algebra R T] [Com
   apply (tensorHomEquiv R _ A T').injective
   ext a
   rw [tensorHomEquiv_comp, AlgHom.comp_apply, tensorHomEquiv_homEquivWeil,
-    tensorHomEquiv_homEquivWeil, AlgEquiv.symm_apply_eq]
-  refine Eq.trans ?_ (DFunLike.congr_fun (AdjoinRoot.tensorXPowAlgEquiv'_comp_map h) _).symm
-  rw [AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, AlgEquiv.apply_symm_apply, homEquiv_comp_apply,
-    AdjoinRoot.coe_mapAlgHom]
+    tensorHomEquiv_homEquivWeil, AlgEquiv.symm_apply_eq, homEquiv_comp_apply]
+  simpa using congr($(AdjoinRoot.tensorXPowAlgEquiv'_comp_map h)
+    ((AdjoinRoot.tensorXPowAlgEquiv' R T (m + 1)).symm (homEquiv R A m T g a))).symm
 
 variable (R A m)
 
@@ -123,9 +122,8 @@ theorem homEquiv_comp_weilRestrictionAlgEquiv {T : Type*} [CommRing T] [Algebra 
   have h : homEquivWeil R A m T (g.comp (weilRestrictionAlgEquiv R A m).toAlgHom) = g := by
     rw [weilRestrictionAlgEquiv, AlgEquiv.toAlgHom_ofAlgHom, homEquivWeil_comp,
       Equiv.apply_symm_apply, AlgHom.comp_id]
-  rw [← AlgEquiv.apply_symm_apply (AdjoinRoot.tensorXPowAlgEquiv' R T (m + 1))
-      (homEquiv R A m T _ a),
-    ← tensorHomEquiv_homEquivWeil, h, tensorHomEquiv_apply, AdjoinRoot.tensorXPowAlgEquiv'_comm]
+  rw [← AdjoinRoot.tensorXPowAlgEquiv'_comm, ← AlgEquiv.symm_apply_eq,
+    ← tensorHomEquiv_homEquivWeil, h, tensorHomEquiv_apply]
 
 /-- The isomorphism `TauCeti.JetAlgebra.weilRestrictionAlgEquiv` sends the jet coordinate `a⁽ᵏ⁾`
 to the coefficient of `uᵏ` of the universal point at `1 ⊗ a`, extracted by the functional
@@ -139,10 +137,11 @@ theorem weilRestrictionAlgEquiv_jetCoord (a : A) (k : ℕ) :
   -- `W[u]/(u^{m+1})`; its coefficients are the universal coefficients
   have h := homEquiv_comp_weilRestrictionAlgEquiv (m := m) (AlgHom.id R _) a
   rw [AlgHom.id_comp] at h
-  rw [← AlgEquiv.toAlgHom_apply,
-    ← (homEquiv R A m _).symm_apply_apply (weilRestrictionAlgEquiv R A m).toAlgHom,
-    homEquiv_symm_apply_jetCoord, h, AdjoinRoot.coeff_modByMonicHom_tensorXPowAlgEquiv,
-    ← map_universalCoefficient (AlgHom.id R _), AlgHom.id_apply]
+  have hW := homEquiv_symm_apply_jetCoord
+    (homEquiv R A m _ (weilRestrictionAlgEquiv R A m).toAlgHom) a k
+  rw [Equiv.symm_apply_apply, h, AdjoinRoot.coeff_modByMonicHom_tensorXPowAlgEquiv] at hW
+  rw [← AlgEquiv.toAlgHom_apply, hW]
+  exact (map_universalCoefficient (AlgHom.id R _) _ _).symm
 
 /-- The inverse of `TauCeti.JetAlgebra.weilRestrictionAlgEquiv` sends the coefficient of `uᵏ` of
 the universal point at `1 ⊗ a` to the jet coordinate `a⁽ᵏ⁾`. -/

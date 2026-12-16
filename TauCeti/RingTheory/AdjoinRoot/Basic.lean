@@ -840,12 +840,11 @@ in `R[X]`. -/
 theorem tensorXPowAlgEquiv_mk_tmul (p : k[X]) (r : R) :
     tensorXPowAlgEquiv k R N (mk (Polynomial.X ^ N : k[X]) p ⊗ₜ r) =
       mk (Polynomial.X ^ N : R[X]) (Polynomial.C r * p.map (algebraMap k R)) := by
-  have hp : mk (Polynomial.X ^ N : k[X]) p ⊗ₜ[k] (1 : R) =
-      Polynomial.aeval (root (Polynomial.X ^ N : k[X]) ⊗ₜ[k] (1 : R)) p := by
-    rw [← aeval_eq, ← Algebra.TensorProduct.includeLeft_apply (S := k),
-      ← Polynomial.aeval_algHom_apply, Algebra.TensorProduct.includeLeft_apply]
-  rw [← mul_one (mk _ p), ← one_mul r, ← Algebra.TensorProduct.tmul_mul_tmul, map_mul, one_mul,
-    hp, ← Polynomial.aeval_algHom_apply]
+  -- split the pure tensor, then evaluate `p` at the root through `aeval`
+  have h : mk (Polynomial.X ^ N : k[X]) p ⊗ₜ[k] r =
+      Algebra.TensorProduct.includeLeft (S := k) (mk _ p) * (1 ⊗ₜ r) := by
+    simp
+  rw [h, map_mul, ← aeval_eq, ← Polynomial.aeval_algHom_apply, ← Polynomial.aeval_algHom_apply]
   simp [aeval_eq_of_algebra, mul_comm]
 
 /-- The coefficient of `Xⁱ` of the image of `x : k[X]/(X ^ N) ⊗[k] R` in `R[X]/(X ^ N)` is the
@@ -861,13 +860,10 @@ theorem coeff_modByMonicHom_tensorXPowAlgEquiv (x : AdjoinRoot (Polynomial.X ^ N
   | tmul b r =>
     induction b using AdjoinRoot.induction_on with
     | ih p =>
-      rw [tensorXPowAlgEquiv_mk_tmul, TensorProduct.comm_tmul, LinearMap.tensorComponent_tmul,
-        LinearMap.comp_apply, modByMonicHom_mk, modByMonicHom_mk, Polynomial.lcoeff_apply]
+      rw [tensorXPowAlgEquiv_mk_tmul, modByMonicHom_mk]
       rcases lt_or_ge i N with hi | hi
-      · rw [Polynomial.coeff_modByMonic_X_pow _ hi, Polynomial.coeff_modByMonic_X_pow _ hi,
-          Polynomial.coeff_C_mul, Polynomial.coeff_map, Algebra.smul_def, mul_comm]
-      · rw [Polynomial.coeff_modByMonic_X_pow_of_le _ hi,
-          Polynomial.coeff_modByMonic_X_pow_of_le _ hi, zero_smul]
+      · simp [Polynomial.coeff_modByMonic_X_pow _ hi, Algebra.smul_def, mul_comm]
+      · simp [Polynomial.coeff_modByMonic_X_pow_of_le _ hi]
 
 end TensorProduct
 
