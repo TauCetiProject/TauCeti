@@ -66,7 +66,7 @@ theorem natCard_pow_natDegree_le_natCard_residueField (W : ValuationSubring L)
   have : Module.Finite (ResidueField V) (ResidueField W) := .of_finite
   have hroot : aeval (residue W ⟨x, hxW⟩) (g.map (residue V)) = 0 := by
     have hcomp : W.subtype.comp φ = (algebraMap K L).comp (algebraMap V K) :=
-      RingHom.ext fun a ↦ RingHom.coe_restrict_apply _ _ _ hVW a
+      RingHom.comp_restrict (algebraMap K L) V W hVW
     have hφ : eval₂ φ ⟨x, hxW⟩ g = 0 := W.subtype_injective <| by
       rw [map_zero, hom_eval₂, hcomp, ← eval₂_map, ← hx, aeval_def, coe_subtype]
     rw [aeval_def, eval₂_map, RingHom.algebraMap_toAlgebra, ResidueField.map_comp_residue,

@@ -11,8 +11,9 @@ import Mathlib.Algebra.Polynomial.Eval.Irreducible
 import Mathlib.RingTheory.Polynomial.GaussLemma
 import Mathlib.RingTheory.Valuation.LocalSubring
 import TauCeti.FieldTheory.Finite.Irreducible
+import TauCeti.FieldTheory.Kummer.Extension
 import TauCeti.NumberTheory.Padics.ValuationSubring
-import TauCeti.RingTheory.Polynomial.Eisenstein.DiscreteValuationRing
+import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.RingTheory.Valuation.Henselian
 import TauCeti.RingTheory.Valuation.Integral.ResidueDegree
 import TauCeti.RingTheory.Valuation.PValuation.Henselian
@@ -127,11 +128,10 @@ open Polynomial IsLocalRing
 
 variable (p)
 
--- `X ^ 2 - p` is irreducible over `ℚ_[p]`, being Eisenstein at `p` over `ℤ_[p]`.
+-- `X ^ 2 - p` is irreducible over `ℚ_[p]`, as `p` is a uniformizer of `ℤ_[p]`.
 example : Irreducible (X ^ 2 - C (p : ℚ_[p])) := by
-  simpa [Polynomial.map_sub, map_natCast] using
-    (isEisensteinAt_X_pow_sub_C_of_irreducible PadicInt.irreducible_p two_pos
-      ).irreducible_map_of_isFractionRing (K := ℚ_[p]) (by rw [natDegree_X_pow_sub_C]; omega)
+  simpa [map_natCast] using
+    X_pow_sub_C_irreducible_of_irreducible (K := ℚ_[p]) PadicInt.irreducible_p two_ne_zero
 
 -- The check for `ℚ_p(√p)`: `d = 2`, `e = 2` and `f = 1`.
 example [Fact (Irreducible (X ^ 2 - C (p : ℚ_[p])))]
@@ -139,14 +139,12 @@ example [Fact (Irreducible (X ^ 2 - C (p : ℚ_[p])))]
     (hW : W.comap (algebraMap ℚ_[p] _) = (mulValuation (p := p)).valuationSubring) :
     IsPValuation p 2 W ∧ (Set.Ico (W.valuation p) 1).ncard = 2 ∧
       Nat.card (ResidueField W) = p := by
-  have hf : X ^ 2 - C (p : ℚ_[p]) ≠ 0 := X_pow_sub_C_ne_zero two_pos _
-  have := (AdjoinRoot.powerBasis hf).finite
+  have hdim : Module.finrank ℚ_[p] (AdjoinRoot (X ^ 2 - C (p : ℚ_[p]))) = 2 :=
+    finrank_quotient_span_eq_natDegree.trans (natDegree_X_pow_sub_C _)
   have h := isPValuation_of_comap_eq hW
-  rw [(AdjoinRoot.powerBasis hf).finrank, AdjoinRoot.powerBasis_dim, natDegree_X_pow_sub_C] at h
-  have hroot := AdjoinRoot.eval₂_root (X ^ 2 - C (p : ℚ_[p]))
-  rw [eval₂_sub, eval₂_X_pow, eval₂_C, sub_eq_zero] at hroot
+  rw [hdim] at h
   have hx : W.valuation (AdjoinRoot.root _) ^ 2 = W.valuation p := by
-    rw [← map_pow, hroot, map_natCast (AdjoinRoot.of (X ^ 2 - C (p : ℚ_[p])))]
+    rw [← map_pow, root_X_pow_sub_C_pow, map_natCast (AdjoinRoot.of (X ^ 2 - C (p : ℚ_[p])))]
   exact ⟨h, h.ncard_Ico_eq_of_valuation_pow_eq hx, h.natCard_residueField_eq_of_valuation_pow_eq hx⟩
 
 -- There is a monic quadratic polynomial over `ℤ_p` with irreducible reduction modulo `p`, and it
@@ -169,13 +167,14 @@ example {g : (mulValuation (p := p)).valuationSubring[X]} (hg : g.Monic) (hdeg :
     (hW : W.comap (algebraMap ℚ_[p] _) = (mulValuation (p := p)).valuationSubring) :
     IsPValuation p 2 W ∧ (Set.Ico (W.valuation p) 1).ncard = 1 ∧
       Nat.card (ResidueField W) = p ^ 2 := by
-  have hf : g.map (algebraMap _ ℚ_[p]) ≠ 0 := (hg.map _).ne_zero
-  have := (AdjoinRoot.powerBasis hf).finite
+  have hdim : Module.finrank ℚ_[p] (AdjoinRoot (g.map (algebraMap _ ℚ_[p]))) = 2 :=
+    finrank_quotient_span_eq_natDegree.trans (hg.natDegree_map _ |>.trans hdeg)
   have h := isPValuation_of_comap_eq hW
-  rw [(AdjoinRoot.powerBasis hf).finrank, AdjoinRoot.powerBasis_dim, hg.natDegree_map, hdeg] at h
+  rw [hdim] at h
   have := h.finite_residueField
   have hk := W.natCard_pow_natDegree_le_natCard_residueField hW hg hirr
-    (AdjoinRoot.eval₂_root (g.map (algebraMap _ ℚ_[p])))
+    (x := AdjoinRoot.root (g.map (algebraMap _ ℚ_[p])))
+    (by rw [AdjoinRoot.aeval_eq, AdjoinRoot.mk_self])
   rw [(isPValuation_mulValuation_valuationSubring p).natCard_residueField_eq, hdeg] at hk
   exact ⟨h, h.ncard_Ico_eq_one_of_pow_le hk, h.natCard_residueField_eq_of_pow_le hk⟩
 

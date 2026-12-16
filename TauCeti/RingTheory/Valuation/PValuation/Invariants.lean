@@ -47,8 +47,7 @@ No discreteness is assumed: the value group of a p-valuation may have higher ran
   residue field has `p ^ f` elements.
 * `TauCeti.IsPValuation.ncard_Ico_eq_one`, `TauCeti.IsPValuation.natCard_residueField_eq`: a
   p-valuation of p-rank `1` has `e = 1` and a residue field with `p` elements.
-* `TauCeti.IsPValuation.le_ncard_Ico_of_valuation_pow_eq`: if `|x| ^ n = |p|` with `n ≠ 0`, then
-  `n ≤ e`.
+* `TauCeti.IsPValuation.le_ncard_Ico_of_valuation_pow_eq`: if `|x| ^ n = |p|`, then `n ≤ e`.
 * `TauCeti.IsPValuation.ncard_Ico_eq_of_valuation_pow_eq`,
   `TauCeti.IsPValuation.natCard_residueField_eq_of_valuation_pow_eq`: if `|x| ^ d = |p|` for a
   p-valuation of p-rank `d`, then `e = d` and the residue field has `p` elements.
@@ -113,19 +112,17 @@ theorem natCard_residueField_eq (h : IsPValuation p 1 V) : Nat.card (ResidueFiel
   rw [hf, Nat.eq_one_of_mul_eq_one_left (h.ncard_Ico_mul_eq hf), pow_one]
 
 /-- **A root of `|p|` bounds the ramification index from below.** If `V` is a p-valuation and
-`|x| ^ n = |p|` for some `x : K` and `n ≠ 0`, then `V` has at least `n` values in `[|p|, 1)`,
-among them the values `|x| ^ i` for `1 ≤ i ≤ n`. -/
-theorem le_ncard_Ico_of_valuation_pow_eq (h : IsPValuation p d V) {x : K} {n : ℕ} (hn : n ≠ 0)
+`|x| ^ n = |p|` for some `x : K`, then `V` has at least `n` values in `[|p|, 1)`, among them the
+values `|x| ^ i` for `1 ≤ i ≤ n`. -/
+theorem le_ncard_Ico_of_valuation_pow_eq (h : IsPValuation p d V) {x : K} {n : ℕ}
     (hx : V.valuation x ^ n = V.valuation p) : n ≤ (Set.Ico (V.valuation p) 1).ncard := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · exact Nat.zero_le _
   have := h.charZero
   have hp1 := h.valuation_natCast_lt_one
-  have hx1 : V.valuation x < 1 := by
-    by_contra! hx1
-    exact (one_le_pow₀ hx1).not_gt (hx ▸ hp1)
-  have hx0 : V.valuation x ≠ 0 := by
-    rintro hx0
-    rw [hx0, zero_pow hn, eq_comm, map_eq_zero] at hx
-    exact Nat.cast_ne_zero.mpr h.prime.ne_zero hx
+  have hx1 : V.valuation x < 1 := (pow_lt_one_iff hn).mp (hx.trans_lt hp1)
+  have hx0 : V.valuation x ≠ 0 := (pow_ne_zero_iff hn).mp
+    (hx.trans_ne (V.valuation.ne_zero_iff.mpr (Nat.cast_ne_zero.mpr h.prime.ne_zero)))
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
   have hlt : V.valuation p < V.valuation x ^ m :=
     hx ▸ pow_right_strictAnti₀ (pos_iff_ne_zero.mpr hx0) hx1 m.lt_succ_self
@@ -139,11 +136,11 @@ theorem natCard_residueField_eq_of_valuation_pow_eq (h : IsPValuation p d V) {x 
     (hx : V.valuation x ^ d = V.valuation p) : Nat.card (ResidueField V) = p := by
   obtain ⟨f, hf0, -, hf⟩ := h.exists_card_residueField_eq_pow
   have hd := h.ncard_Ico_mul_eq hf
-  have he := h.le_ncard_Ico_of_valuation_pow_eq h.rank_pos.ne' hx
+  have he := h.le_ncard_Ico_of_valuation_pow_eq hx
   -- `d ≤ e` and `e * f = d` force `f = 1`.
   have hf1 : f ≤ 1 :=
     Nat.le_of_mul_le_mul_left (by omega) (h.rank_pos.trans_le he)
-  rw [hf, show f = 1 by omega, pow_one]
+  rw [hf, le_antisymm hf1 hf0, pow_one]
 
 /-- **Totally ramified p-valuations, ramification index.** If `V` is a p-valuation of p-rank `d`
 and `|x| ^ d = |p|` for some `x : K`, then `V` has exactly `d` values in `[|p|, 1)`. -/
