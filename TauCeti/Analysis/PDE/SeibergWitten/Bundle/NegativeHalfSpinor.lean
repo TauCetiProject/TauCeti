@@ -10,6 +10,7 @@ public import TauCeti.Analysis.PDE.SeibergWitten.Canonical.Line
 public import TauCeti.Geometry.Symplectic.Complex.ZeroOneCovector
 public import TauCeti.Topology.VectorBundle.Complex.Structure
 import TauCeti.Geometry.Symplectic.Complex.AntilinearPart
+import TauCeti.Topology.VectorBundle.Complex.Hermitian
 
 /-!
 # The negative half-spinors of the canonical `Spinᶜ` structure
@@ -78,19 +79,7 @@ local notation "SpinC" => spinCGroup (realCliffordForm 4 0)
   (QuadraticMap.Nondegenerate.ne_zero (nondegenerate_realCliffordForm 4 0))
 
 variable {X : Type*} [TopologicalSpace X] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-
-private theorem inner_almostComplexStructureAt_apply {E : X → Type*}
-    [∀ x, SeminormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℝ (E x)]
-    [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle ℝ F E]
-    {Jc : Bundle.ContinuousComplexStructure F E} {x : X} {A : Type*}
-    [FunLike A (E x) (E x)] [LinearIsometryClass A ℝ (E x) (E x)] {T : A}
-    (hJc : ∀ v, Jc x v = T v) (v w : E x) :
-    ⟪Jc.almostComplexStructureAt x v, Jc.almostComplexStructureAt x w⟫ = ⟪v, w⟫ :=
-  AlmostComplexStructure.inner_apply_apply_of_norm_apply (fun u ↦ by
-    rw [Bundle.ContinuousComplexStructure.almostComplexStructureAt_apply, hJc,
-      SemilinearIsometryClass.norm_map]) v w
-
-variable {E : X → Type} [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℝ (E x)]
+  {E : X → Type} [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℝ (E x)]
   [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle ℝ F E]
   {J : ∀ x, E x ≃ₗᵢ[ℝ] E x} [ContinuousFiberNorm F E]
   {J₀ : unitary (EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))}
@@ -359,7 +348,7 @@ def canonicalNegativeHalfSpinorZeroOneEquiv :
   have := FiniteDimensional.completeSpace ℝ (E x)
   (canonicalNegativeHalfSpinorEquiv hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hrank hu₀ x
     hJc).symm.trans (AlmostComplexStructure.zeroOneFlatEquiv (V := E x)
-      (inner_almostComplexStructureAt_apply hJc))
+      (Jc.inner_almostComplexStructureAt_apply hJc))
 
 variable {x} in
 /-- The isomorphism `W⁻_x ≃ Λ^(0,1)_x` sends `c(v) u₀(x)` to `v♭ = ⟪v, ·⟫ - i ⟪J v, ·⟫`. -/
@@ -376,7 +365,7 @@ theorem coe_canonicalNegativeHalfSpinorZeroOneEquiv_cliffordMul (v : E x) :
   have := (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).finiteDimensional_fiber x
   have := FiniteDimensional.completeSpace ℝ (E x)
   refine (AlmostComplexStructure.coe_zeroOneFlatEquiv_apply
-    (inner_almostComplexStructureAt_apply hJc) _).trans ?_
+    (Jc.inner_almostComplexStructureAt_apply hJc) _).trans ?_
   exact congrArg (Jc.almostComplexStructureAt x).zeroOneFlat
     (h.trans (Jc.fiberEquiv_symm_apply x v))
 
@@ -395,7 +384,7 @@ theorem coe_canonicalNegativeHalfSpinorZeroOneEquiv_sum_smul_cliffordMul_apply {
   simp_rw [map_sum, Submodule.coe_sum, LinearEquiv.map_smul, Submodule.coe_smul,
     coe_canonicalNegativeHalfSpinorZeroOneEquiv_cliffordMul]
   rw [AlmostComplexStructure.sum_smul_zeroOneFlat_apply
-      (inner_almostComplexStructureAt_apply hJc),
+      (Jc.inner_almostComplexStructureAt_apply hJc),
     Bundle.ContinuousComplexStructure.almostComplexStructureAt_apply, hJc]
 
 end Equivalences
@@ -496,17 +485,21 @@ theorem sum_smul_cliffordMul_canonicalSpinor_eq_zero_iff (hu₀ : u ≠ 0) {x : 
         (ε' := -1) rfl x (f i)
         (canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ u x) = 0 ↔
       ∀ w, L (J x w) = Complex.I * L w := by
-  let D := (2 : ℂ)⁻¹ • (L + Complex.I • L.comp (J x).toContinuousLinearEquiv.toContinuousLinearMap)
-  have hD (v : E x) : D v = (L v + Complex.I * L (J x v)) / 2 := by
-    simp [D, div_eq_inv_mul, mul_add]
+  let K := AlmostComplexStructure.ofLinearIsometry (J x) (hJ₂ x)
+  have hK (v : E x) : ‖K v‖ = ‖v‖ := by simp [K]
+  let := K.complexInnerProductSpace hK
+  let := K.complexInnerProductSpace_isScalarTower hK
+  have hI (v : E x) : Complex.I • v = J x v := by
+    rw [K.complexInnerProductSpace_smul_def hK]
+    simp [K]
+  have hD (v : E x) : ContinuousLinearMap.complexAntilinearPartL L v =
+      (L v + Complex.I * L (J x v)) / 2 := by
+    rw [ContinuousLinearMap.complexAntilinearPartL_apply_apply, hI, Complex.real_smul,
+      Complex.ofReal_inv, Complex.ofReal_ofNat, smul_eq_mul, div_eq_inv_mul]
   rw [← norm_eq_zero, norm_sum_smul_cliffordMul_canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ
     hJV hu f L hD]
   simp only [mul_eq_zero, norm_eq_zero, two_ne_zero, hu₀, false_or, or_false,
-    ContinuousLinearMap.ext_iff]
-  refine forall_congr' fun w ↦ ?_
-  rw [hD, zero_apply, div_eq_zero_iff, or_iff_left two_ne_zero]
-  exact add_apply_eq_zero_iff_eq_apply (K := DistribSMul.toLinearMap ℝ ℂ Complex.I)
-    Complex.I_smul_I_smul (L w) (L (J x w))
+    ContinuousLinearMap.complexAntilinearPartL_eq_zero_iff, hI, smul_eq_mul]
 
 end DiracSymbol
 
