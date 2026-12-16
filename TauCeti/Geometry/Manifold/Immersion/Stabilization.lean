@@ -9,7 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 public import Mathlib.Geometry.Manifold.Algebra.LieGroup
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 public import Mathlib.Probability.Distributions.Fernique
-import TauCeti.Analysis.Normed.Operator.Rotation
+import TauCeti.Analysis.Normed.Operator.Rotation.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
@@ -87,7 +87,7 @@ theorem fst_eq_or_snd_eq_of_stabilizationMap_apply_eq {θ : ℝ} {p q : V × V}
   -- Undo the rotation: what remains is `(cos θ • u, sin θ • v)`.
   have h' := congrArg (ContinuousLinearMap.rotation (-θ)) h
   simp only [stabilizationMap_def, ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.rotation_neg_apply_rotation_apply] at h'
+    ContinuousLinearMap.rotation_neg_rotation_cancel_apply] at h'
   replace h' : cos θ • p.1 = cos θ • q.1 ∧ sin θ • p.2 = sin θ • q.2 := Prod.ext_iff.1 h'
   by_cases hc : cos θ = 0
   · have hs : sin θ ≠ 0 := fun hs ↦ by simpa [hs, hc] using sin_sq_add_cos_sq θ

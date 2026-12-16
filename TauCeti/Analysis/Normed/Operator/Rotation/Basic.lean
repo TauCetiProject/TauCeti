@@ -16,10 +16,10 @@ angles, the rotation by `0` is the identity, and the rotation by `-θ` undoes th
 
 ## Main results
 
-* `ContinuousLinearMap.rotation_apply_rotation_apply`: `rotation α (rotation β p) =
-  rotation (α + β) p`.
+* `ContinuousLinearMap.rotation_comp_rotation`: `(rotation α).comp (rotation β) =
+  rotation (α + β)`.
 * `ContinuousLinearMap.rotation_zero`: the rotation by `0` is the identity.
-* `ContinuousLinearMap.rotation_neg_apply_rotation_apply`: the rotation by `-θ` undoes the
+* `ContinuousLinearMap.rotation_neg_rotation_cancel_apply`: the rotation by `-θ` undoes the
   rotation by `θ`.
 -/
 
@@ -32,9 +32,10 @@ namespace ContinuousLinearMap
 variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- Rotations compose by adding angles. -/
-theorem rotation_apply_rotation_apply (α β : ℝ) (p : E × E) :
-    rotation α (rotation β p) = rotation (α + β) p := by
-  ext <;> simp only [rotation_apply, cos_add, sin_add] <;> module
+@[simp]
+theorem rotation_comp_rotation (α β : ℝ) :
+    (rotation α).comp (rotation β) = (rotation (α + β) : E × E →L[ℝ] E × E) := by
+  ext p <;> simp only [comp_apply, rotation_apply, cos_add, sin_add] <;> module
 
 /-- The rotation by `0` is the identity. -/
 @[simp]
@@ -43,8 +44,8 @@ theorem rotation_zero : rotation (0 : ℝ) = ContinuousLinearMap.id ℝ (E × E)
 
 /-- The rotation by `-θ` undoes the rotation by `θ`. -/
 @[simp]
-theorem rotation_neg_apply_rotation_apply (θ : ℝ) (p : E × E) :
+theorem rotation_neg_rotation_cancel_apply (θ : ℝ) (p : E × E) :
     rotation (-θ) (rotation θ p) = p := by
-  rw [rotation_apply_rotation_apply, neg_add_cancel, rotation_zero, id_apply]
+  rw [← comp_apply, rotation_comp_rotation, neg_add_cancel, rotation_zero, id_apply]
 
 end ContinuousLinearMap
