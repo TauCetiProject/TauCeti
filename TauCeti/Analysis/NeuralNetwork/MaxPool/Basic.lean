@@ -16,16 +16,19 @@ import TauCeti.Data.Real.Supremum
 # Max pooling and its Lipschitz constants
 
 A max pooling layer of a neural network replaces each window of an array by the largest entry in
-that window. Here the windows are an arbitrary finite family `S : κ → Finset ι` of sets of
+that window. Here the windows are an arbitrary family `S : κ → Finset ι` of finite sets of
 positions, so the definition covers two-dimensional pooling over `kh × kw` windows with stride
 `s` on each channel (`ι = Fin C × Fin H × Fin W`, `κ = Fin C × Fin H' × Fin W'`), as well as
 overlapping, padded or irregular windows. An empty window outputs `0`.
 
-Max pooling is `1`-Lipschitz for the sup norms: each output moves by at most the largest change
-of an entry in its window. For the sums of squares (the `ℓ²` norms) the least Lipschitz constant
-is `√q`, where `q` is the largest number of windows containing one position. Overlapping windows
-thus enlarge the `ℓ²` Lipschitz constant, which matters when bounding the Lipschitz constant of a
-whole convolutional network layer by layer.
+For finitely many input and output positions (`ι` and `κ` finite), max pooling is `1`-Lipschitz
+for the sup norms: each output moves by at most the largest change of an entry in its window. For
+the sums of squares, the least nonnegative `L` with
+`∑ k, (maxPool S x k - maxPool S y k) ^ 2 ≤ L * ∑ i, (x i - y i) ^ 2` for all `x, y` is `q`, the
+largest number of windows containing one position; hence the least Lipschitz constant of max
+pooling for the `ℓ²` norms is `√q`. Overlapping windows thus enlarge the `ℓ²` Lipschitz
+constant, which matters when bounding the Lipschitz constant of a whole convolutional network
+layer by layer.
 
 ## Main definitions
 
@@ -41,7 +44,7 @@ whole convolutional network layer by layer.
 * `TauCeti.sum_sq_maxPool_sub_maxPool_le`:
   `∑ k, (maxPool S x k - maxPool S y k) ^ 2 ≤ q * ∑ i, (x i - y i) ^ 2`, with `q` the largest
   number of windows containing one position.
-* `TauCeti.isLeast_sum_sq_lipschitz_maxPool`: `q` is the least such constant.
+* `TauCeti.isLeast_sum_sq_lipschitz_maxPool`: `q` is the least nonnegative such constant.
 
 ## Prior formalizations
 
@@ -100,8 +103,8 @@ theorem maxPool_eq_of_forall_le {i : ι} (hi : i ∈ S k) (h : ∀ j ∈ S k, x 
 theorem maxPool_zero (S : κ → Finset ι) : maxPool S 0 = 0 := by
   ext k
   by_cases hk : (S k).Nonempty
-  · obtain ⟨i, hi⟩ := hk
-    exact maxPool_eq_of_forall_le hi fun _ _ => le_rfl
+  · rw [maxPool_of_nonempty hk]
+    exact sup'_const hk (0 : ℝ)
   · simp [maxPool, hk]
 
 /-- If `x i` is the pooled value of the window `S k` containing `i`, the pool at `x` exceeds the
@@ -140,11 +143,8 @@ theorem maxPool_single [DecidableEq ι] (S : κ → Finset ι) (i₀ : ι) (k : 
     rw [Pi.single_eq_same, Pi.single_apply]
     split_ifs <;> norm_num
   by_cases hk : (S k).Nonempty
-  · obtain ⟨i, hi⟩ := hk
-    have hne : ∀ j ∈ S k, j ≠ i₀ := fun j hj hji => h (hji ▸ hj)
-    have hzero : ∀ j ∈ S k, (Pi.single i₀ 1 : ι → ℝ) j = 0 := fun j hj =>
-      Pi.single_eq_of_ne (hne j hj) _
-    rw [maxPool_eq_of_forall_le hi fun j hj => by rw [hzero j hj, hzero i hi], hzero i hi]
+  · rw [maxPool_of_nonempty hk]
+    exact sup'_eq_of_forall hk _ fun j hj => Pi.single_eq_of_ne (fun hji : j = i₀ => h (hji ▸ hj)) _
   · simp [maxPool, hk]
 
 /-- Max pooling is `1`-Lipschitz for the sup norms on `ι → ℝ` and `κ → ℝ`. -/
