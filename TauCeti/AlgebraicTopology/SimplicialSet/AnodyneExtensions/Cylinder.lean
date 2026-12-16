@@ -31,6 +31,9 @@ against the pushout-product of `i` with `Λ[1, k] ⟶ Δ[1]`, the inclusion of
 in Tau Ceti), following the proof by Joël Riou and Jack McKoen in Mathlib that it is anodyne
 (`SSet.anodyneExtensions_pushoutObjObjι`).
 
+The last vertex of a standard simplex is right anodyne
+(`SSet.stdSimplex.rightAnodyneExtensions_const_last`).
+
 ## References
 
 * P. Gabriel and M. Zisman, *Calculus of fractions and homotopy theory*, Ergebnisse der
@@ -157,6 +160,43 @@ private lemma exists_lift_cylinderEnd {A B X Y : SSet.{u}} (k : Fin 2) (i : A �
   · have e : i ▷ Δ[1] = P.inr ≫ P.ι := P.inr_ι.symm
     rw [e, Category.assoc, sq.fac_left]
     simp [φ]
+
+namespace stdSimplex
+
+/-- The inclusion of the last vertex `Δ[0] ⟶ Δ[n]` is a right anodyne extension: `contractionLast`
+exhibits it as a retract of the pushout-product of `const (last n)` with `Λ[1, 1] ⟶ Δ[1]`. -/
+lemma rightAnodyneExtensions_const_last (n : ℕ) :
+    rightAnodyneExtensions
+      (SSet.const (obj₀Equiv.symm (Fin.last n)) : Δ[0] ⟶ (Δ[n] : SSet.{u})) := by
+  let i : (Δ[0] : SSet.{u}) ⟶ Δ[n] := SSet.const (obj₀Equiv.symm (Fin.last n))
+  have : Mono i := mono_of_mono_fac (stdSimplex.isTerminalObj₀.hom_ext
+    (i ≫ stdSimplex.isTerminalObj₀.from Δ[n]) (𝟙 Δ[0]))
+  let sq := Functor.PushoutObjObj.ofHasPushout (curriedTensor SSet.{u}) i Λ[1, 1].ι
+  have hsq : rightAnodyneExtensions sq.ι :=
+    rightAnodyneExtensions_pushoutObjObjι sq (.horn_ι (by decide))
+  refine rightAnodyneExtensions.of_retract ?_ hsq
+  let s : Δ[0] ⟶ sq.pt := ι₀ ≫ sq.inr
+  let r : sq.pt ⟶ Δ[0] := stdSimplex.isTerminalObj₀.from sq.pt
+  refine { i := Arrow.homMk s ι₀ ?_, r := Arrow.homMk r (contractionLast n).h ?_, retract := ?_ }
+  · dsimp [s]
+    rw [Category.assoc, sq.inr_ι, curriedTensor_map_app]
+    ext : 1 <;> simp [i, ι₀, comp_const]
+  · refine sq.hom_ext ?_ ?_
+    · dsimp [r]
+      rw [sq.inl_ι_assoc, curriedTensor_obj_map, whiskerLeft_horn_one_ι, Category.assoc]
+      have h1 : lift (𝟙 Δ[n]) (SSet.const (obj₀Equiv.symm 1)) ≫ (contractionLast n).h =
+          SSet.const (obj₀Equiv.symm (Fin.last n)) := (contractionLast n).h₁
+      rw [h1, comp_const]
+    · dsimp [r]
+      rw [sq.inr_ι_assoc, curriedTensor_map_app]
+      have h : i ▷ Δ[1] = lift (SSet.const (obj₀Equiv.symm (Fin.last n))) (snd Δ[0] Δ[1]) := by
+        ext : 1 <;> simp [i, comp_const]
+      rw [h, lift_const_last_contractionLast_h]
+  · apply Arrow.hom_ext
+    · exact stdSimplex.isTerminalObj₀.hom_ext _ _
+    · exact (contractionLast n).h₀
+
+end stdSimplex
 
 /-- The covering homotopy extension property of a left fibration `p : X ⟶ Y` with respect to a
 monomorphism `i : A ⟶ B`: a homotopy `H : B ⊗ Δ[1] ⟶ Y` lifts along `p`, extending a lift `g` of

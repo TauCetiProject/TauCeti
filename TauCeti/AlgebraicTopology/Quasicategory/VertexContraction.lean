@@ -92,4 +92,45 @@ theorem isInitialVertex_cosliceModelVertex [S.Quasicategory] (s : S _⦋0⦌) :
     (ι₀_cosliceModelContraction s) (ι₁_cosliceModelContraction s)
     (lift_const_cosliceModelVertex_cosliceModelContraction s _)
 
+namespace coslice
+
+variable {C : SSet.{u}}
+
+/-- The degenerate edge at a vertex `y` of `C`, viewed as a vertex of the coslice `C_{y/}`. -/
+noncomputable def idVertex (y : C _⦋0⦌) : (coslice (const y : Δ[0] ⟶ C)) _⦋0⦌ :=
+  objEquiv.symm ⟨const y, comp_const _ _⟩
+
+@[simp↓]
+lemma π_idVertex (y : C _⦋0⦌) : (π (const y : Δ[0] ⟶ C)).app _ (idVertex y) = y := by
+  rw [π_app, idVertex, Equiv.apply_symm_apply, comp_const, yonedaEquiv_const]
+
+/-- Postcomposition takes the identity edge to the identity of the image vertex. -/
+@[simp]
+lemma map_idVertex {D : SSet.{u}} (F : C ⟶ D) (y : C _⦋0⦌)
+    (h : 𝟙 Δ[0] ≫ const y ≫ F = const (F.app _ y)) :
+    (map (𝟙 Δ[0]) F h).app _ (idVertex y) = idVertex (F.app _ y) := by
+  apply objEquiv.injective
+  ext1
+  rw [objEquiv_map_app_coe, idVertex, idVertex, Equiv.apply_symm_apply, Equiv.apply_symm_apply,
+    join.map_id, Category.id_comp, const_comp]
+
+/-- The identity edge is initial in the coslice under its source (HTT 1.2.12.5). -/
+lemma isInitialVertex_idVertex [C.Quasicategory] (y : C _⦋0⦌) :
+    (coslice (const y : Δ[0] ⟶ C)).IsInitialVertex (idVertex y) := by
+  have h : 𝟙 Δ[0] ≫ const y ≫ 𝟙 C = yonedaEquiv.symm y := by
+    rw [Category.comp_id, Category.id_comp, yonedaEquiv_symm_zero]
+  let e := asIso (coslice.map (𝟙 Δ[0]) (𝟙 C) h) ≪≫ cosliceModelIso y
+  have he : e.hom.app _ (idVertex y) = cosliceModelVertex y := by
+    apply Subtype.ext
+    dsimp only [e, Iso.trans_hom, asIso_hom, NatTrans.comp_app, types_comp_apply]
+    rw [cosliceModelIso_hom_app_val, objEquiv_map_app_coe, idVertex,
+      Equiv.apply_symm_apply, Category.comp_id, comp_const, comp_const,
+      ← σ_zero_eq_yonedaEquiv_const, cosliceModelVertex_val]
+    exact congrArg (fun f : ⦋1⦌ ⟶ ⦋0⦌ ↦ C.map f.op y)
+      (Subsingleton.elim (SimplexCategory.σ 0) (SimplexCategory.const _ _ 0))
+  rw [← isInitialVertex_iff_of_iso e, he]
+  exact isInitialVertex_cosliceModelVertex y
+
+end coslice
+
 end SSet
