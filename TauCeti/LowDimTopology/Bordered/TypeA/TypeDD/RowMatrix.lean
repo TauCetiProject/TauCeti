@@ -173,14 +173,6 @@ private theorem toBoxRow_boxRowMatrix_row (p : N.boxGenerators σ) :
   rw [boxRowMatrix_row,
     toBoxRow_ofBoxRow hB hbM (hΦ' _ (single_mem_typeABoxTensor hB hidemB hbM p))]
 
-omit [CharP R 2] in
-/-- The continuation map of a matrix over `B` on functions to `B` is the product of row vectors
-with the matrix. -/
-private theorem continuationMap_self_eq_vecMul {P Q : Type*} [Fintype P] (G : Matrix P Q B)
-    (φ : P → B) : continuationMap R B G φ = Matrix.vecMul φ G :=
-  funext fun q => (continuationMap_apply G φ q).trans <| by
-    simp only [op_smul_eq_mul, Matrix.vecMul, dotProduct]
-
 omit [CharP R 2] [DecidableEq Y] in
 /-- A function on the generators of `M ⊠ N` fixed by right multiplication by their
 `B`-idempotents is the combination of the idempotent coordinate vectors with its values. -/
