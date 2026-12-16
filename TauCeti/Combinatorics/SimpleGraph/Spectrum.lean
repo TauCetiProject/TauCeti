@@ -53,6 +53,7 @@ adjacency spectrum with multiplicities.
 ## Main results
 
 * `SimpleGraph.mem_adjSpectrum_iff`: membership is membership in the real spectrum.
+* `SimpleGraph.adjSpectrum_bot`: the empty graph has adjacency spectrum `0ⁿ`.
 * `SimpleGraph.charpoly_adjMatrix_eq_prod`: `χ_A = ∏_{θ ∈ adjSpectrum} (X - θ)`.
 * `SimpleGraph.adjSpectrum_eq_roots`: the adjacency spectrum is the root multiset of the integer
   characteristic polynomial.
@@ -69,6 +70,8 @@ adjacency spectrum with multiplicities.
   orthogonal idempotents `E`, the adjacency spectrum is `∑ i, replicate (rank (E i)) (θ i)`.
 * `SimpleGraph.count_adjSpectrum_eq_rank`: for distinct `θ i`, the multiplicity of `θ i` is
   `rank (E i)`.
+* `SimpleGraph.IsRegularOfDegree.algebraicConnectivity_eq`: for a `k`-regular graph on a
+  nonempty vertex type, the algebraic connectivity is `k - θ₂`.
 * `SimpleGraph.largestEigenvalue_eq_of_adjSpectrum_eq`: `θ₁` is determined by the adjacency
   spectrum.
 * `SimpleGraph.Iso.adjSpectrum_eq`: isomorphic graphs have the same adjacency spectrum.
@@ -119,6 +122,13 @@ theorem adjSpectrum_eq_roots_charpoly : G.adjSpectrum = (G.adjMatrix ℝ).charpo
 theorem mem_adjSpectrum_iff {θ : ℝ} : θ ∈ G.adjSpectrum ↔ θ ∈ spectrum ℝ (G.adjMatrix ℝ) := by
   rw [adjSpectrum_eq_roots_charpoly, mem_roots (charpoly_monic _).ne_zero,
     mem_spectrum_iff_isRoot_charpoly]
+
+/-- The empty graph on `n` vertices has adjacency spectrum `0` with multiplicity `n`. -/
+@[simp]
+theorem adjSpectrum_bot :
+    (⊥ : SimpleGraph V).adjSpectrum = Multiset.replicate (Fintype.card V) 0 := by
+  rw [adjSpectrum_eq_roots_charpoly, adjMatrix_bot, charpoly_zero, roots_X_pow,
+    Multiset.nsmul_singleton]
 
 /-- **The characteristic polynomial factors over the spectrum**: `χ_A = ∏_{θ} (X - θ)`, over
 the adjacency spectrum with multiplicity. -/
@@ -214,6 +224,26 @@ theorem eval_charpoly_adjMatrix_pos [Nonempty V] {x : ℝ} (hx : G.largestEigenv
   refine Multiset.prod_pos fun y hy ↦ ?_
   obtain ⟨θ, hθ, rfl⟩ := Multiset.mem_map.1 hy
   simpa using (G.le_largestEigenvalue_of_mem_adjSpectrum hθ).trans_lt hx
+
+/-! ### The algebraic connectivity of a regular graph -/
+
+variable {G} in
+/-- For a `k`-regular graph on a nonempty vertex type, the algebraic connectivity is `k - θ₂`.
+(On one vertex, `k = 0` and both sides are `0`.) -/
+theorem IsRegularOfDegree.algebraicConnectivity_eq [Nonempty V] {k : ℕ}
+    (hG : G.IsRegularOfDegree k) : G.algebraicConnectivity = k - G.secondAdjEigenvalue := by
+  rcases lt_or_ge (Fintype.card V) 2 with hV | hV
+  · obtain ⟨v⟩ := ‹Nonempty V›
+    have hk : k = 0 := by
+      have := hG.degree_eq v ▸ G.degree_lt_card_verts v
+      omega
+    rw [G.algebraicConnectivity_of_lt_two hV, G.secondAdjEigenvalue_of_card_lt_two hV, hk,
+      Nat.cast_zero, sub_zero]
+  · -- The index `n - 2` of `ν_{n-1}` is reversed to the index `1` of `θ₂`.
+    have hrev : (⟨Fintype.card V - 2, by omega⟩ : Fin (Fintype.card V)).rev = ⟨1, hV⟩ :=
+      Fin.ext (by simp only [Fin.val_rev]; omega)
+    rw [G.algebraicConnectivity_of_two_le hV, (hG.lapEigenvalues_eq G _).1, hrev,
+      G.secondAdjEigenvalue_eq hV]
 
 /-! ### Spectra from idempotent decompositions -/
 

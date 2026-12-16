@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.ModularForms.SiegelFunction.Bounds
 public import TauCeti.NumberTheory.ModularForms.SiegelFunction.JInvariant
 import TauCeti.Analysis.SpecialFunctions.Exp.NegPiMulSqrt
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
-import TauCeti.Analysis.Complex.Periodic
+import TauCeti.Analysis.Complex.Periodic.Basic
 
 /-!
 # Recovering the discriminant from the six singular values of `j`

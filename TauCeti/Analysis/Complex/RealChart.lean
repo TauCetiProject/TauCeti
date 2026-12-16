@@ -15,6 +15,7 @@ import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Normed.Field.Lemmas
 import Mathlib.RingTheory.Complex
 import Mathlib.RingTheory.Norm.Transitivity
+import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.Normed.Operator.Prod
 
@@ -38,7 +39,9 @@ is `C^n` over `ℝ` in real coordinates (`TauCeti.Complex.contDiff_realChart`), 
 point (`TauCeti.Complex.contDiffAt_realChart`); a map `C^n` over `ℝ` at a point is `C^n` in
 real coordinates there (`TauCeti.Complex.contDiffAt_realChart_of_real`). The inversion `w ↦ w⁻¹`
 in real coordinates is an involution (`TauCeti.Complex.realChart_inv_involutive`) that inverts the
-Euclidean norm (`TauCeti.Complex.norm_equivRealProdCLM_symm_realChart_inv`), so it carries the
+Euclidean norm (`TauCeti.Complex.norm_equivRealProdCLM_symm_realChart_inv`), and sends the
+punctured disc `0 < |w| < r⁻¹ / 2` outside the closed sup-norm disc of radius `r`
+(`TauCeti.Complex.realChart_inv_notMem_closedBall`), so it carries the
 neighbourhoods of infinity to the punctured neighbourhoods of `0` and back
 (`TauCeti.Complex.tendsto_realChart_inv_cocompact`,
 `TauCeti.Complex.tendsto_realChart_inv_nhdsNE_zero`); away from `0` it is smooth
@@ -265,6 +268,20 @@ theorem tendsto_realChart_inv_nhdsNE_zero :
 theorem norm_equivRealProdCLM_symm_realChart_inv (w : ℝ × ℝ) :
     ‖Complex.equivRealProdCLM.symm (realChart (·⁻¹) w)‖ = ‖Complex.equivRealProdCLM.symm w‖⁻¹ := by
   rw [equivRealProdCLM_symm_realChart, norm_inv]
+
+/-- The inversion sends a point `y ≠ 0` with `|y| < r⁻¹ / 2` outside the closed sup-norm disc
+of radius `r`. -/
+theorem realChart_inv_notMem_closedBall {r : ℝ} {y : ℝ × ℝ} (hy₀ : y ≠ 0)
+    (hy : ‖Complex.equivRealProdCLM.symm y‖ < r⁻¹ / 2) :
+    realChart (·⁻¹) y ∉ Metric.closedBall (0 : ℝ × ℝ) r := by
+  have hpos : 0 < ‖Complex.equivRealProdCLM.symm y‖ := norm_pos_iff.2 (by simpa using hy₀)
+  have hr : 0 < r := inv_pos.1 (by linarith)
+  have h2 := norm_equivRealProdCLM_symm_le_two_mul (realChart (·⁻¹) y)
+  rw [norm_equivRealProdCLM_symm_realChart_inv] at h2
+  have h2y : 2 * r < ‖Complex.equivRealProdCLM.symm y‖⁻¹ :=
+    (lt_inv_comm₀ (by positivity) hpos).2 (by rwa [mul_inv_rev, ← div_eq_mul_inv])
+  rw [mem_closedBall_zero_iff, not_le]
+  linarith
 
 /-- Away from `0`, the Jacobian determinant of the inversion at `w` is `|w|⁻⁴ = |w⁻¹|⁴`. -/
 theorem det_fderiv_realChart_inv {w : ℝ × ℝ} (hw : Complex.equivRealProdCLM.symm w ≠ 0) :

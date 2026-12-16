@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Finsupp.Basic
+public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 public import Mathlib.Data.Nat.Factorial.Basic
 
 /-!
@@ -14,6 +15,7 @@ public import Mathlib.Data.Nat.Factorial.Basic
 Incrementing one coordinate of a finitely supported exponent vector changes only
 the factorial at that coordinate. The product of these factorials is nonzero in characteristic
 zero.
+It is positive in a nontrivial ordered semiring.
 -/
 
 public section
@@ -43,5 +45,12 @@ theorem prod_factorial_ne_zero {σ R : Type*} [CommSemiring R] [CharZero R] (d :
     (d.prod fun _ n ↦ (n.factorial : R)) ≠ 0 := by
   rw [Finsupp.prod, ← Nat.cast_prod, Nat.cast_ne_zero]
   exact Finset.prod_ne_zero_iff.mpr fun _ _ ↦ Nat.factorial_ne_zero _
+
+/-- The product of the coordinate factorials is positive in a nontrivial ordered semiring. -/
+theorem prod_factorial_pos {σ R : Type*} [CommSemiring R] [PartialOrder R]
+    [IsOrderedRing R] [Nontrivial R] (d : σ →₀ ℕ) :
+    0 < d.prod fun _ n ↦ (n.factorial : R) := by
+  rw [Finsupp.prod, ← Nat.cast_prod]
+  exact Nat.cast_pos.2 (Finset.prod_pos fun _ _ ↦ Nat.factorial_pos _)
 
 end Finsupp

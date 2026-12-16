@@ -64,7 +64,8 @@ bounded derivatives `Δu(t, ·)` is the Cauchy potential of `Δg`. If `g` is mor
 * `TauCeti.heatCauchyPotential`: the Cauchy potential `∫ K_1(y) g(x - √t • y) dy`.
 * `TauCeti.heatCauchyPotential_of_nonpos`, `TauCeti.heatCauchyPotential_zero`: the initial datum.
 * `TauCeti.heatCauchyPotential_eq_convolution`, `TauCeti.heatCauchyPotential_eq_convolution_fun`:
-  agreement with `K_t ⋆ g` for `t > 0`, pointwise and as functions.
+  agreement with `K_t ⋆ g` for `t > 0`, pointwise and as functions, and
+  `TauCeti.heatCauchyPotential_eq_integral`: the same as `∫ K_t(x - y) g(y) dy`.
 * `TauCeti.heatCauchyPotential_cos_inner`: the heat flow of a cosine plane wave,
   `exp (-t ‖ξ‖²) cos ⟪ξ, ·⟫`.
 * `TauCeti.norm_heatCauchyPotential_le`: the maximum principle `‖u‖ ≤ sup ‖g‖`.
@@ -170,6 +171,13 @@ theorem heatCauchyPotential_eq_convolution (g : E → F) {t : ℝ} (ht : 0 < t) 
 theorem heatCauchyPotential_eq_convolution_fun (g : E → F) {t : ℝ} (ht : 0 < t) :
     heatCauchyPotential g t = heatKernel t ⋆ g :=
   funext <| heatCauchyPotential_eq_convolution g ht
+
+/-- For `t > 0` the Cauchy heat potential is the Gauss–Weierstrass integral
+`∫ K_t(x - y) g(y) dy`. -/
+theorem heatCauchyPotential_eq_integral (g : E → F) {t : ℝ} (ht : 0 < t) (x : E) :
+    heatCauchyPotential g t x = ∫ y, heatKernel t (x - y) • g y := by
+  rw [heatCauchyPotential_eq_convolution g ht, convolution_eq_swap]
+  simp only [ContinuousLinearMap.lsmul_apply]
 
 /-- **The heat flow of a cosine plane wave.** For `t ≥ 0`, the Cauchy heat potential of
 `cos ⟪ξ, ·⟫` is `exp (-t ‖ξ‖²) cos ⟪ξ, ·⟫`. -/

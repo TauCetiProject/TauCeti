@@ -9,7 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.Bessel.ComplexI
 public import TauCeti.Analysis.SpecialFunctions.Struve.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 import TauCeti.Algebra.CharZero.IntCast
-import TauCeti.Analysis.SpecialFunctions.Bessel.J
+import TauCeti.Analysis.SpecialFunctions.Bessel.J.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!

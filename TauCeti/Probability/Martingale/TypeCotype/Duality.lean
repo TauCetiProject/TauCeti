@@ -55,8 +55,10 @@ and in `Lʳ` bounds it by the jump norms of the two martingales
 
 ## Main results
 
-* `TauCeti.MartingaleTypeBound.eLpNorm_condExp_add_sum_condExp_sub_le`: a type bound controls the
-  synthesis of conditional differences in `Lʳ(ℓᵗ)`, `1 ≤ t ≤ r`.
+* `TauCeti.MartingaleTypeBound.eLpNorm_condExp_add_sum_condExp_sub_le`,
+  `TauCeti.MartingaleTypeBound.eLpNorm_condExp_add_sum_condExp_sub_le_of_le_exponent`: a type bound
+  controls the synthesis of conditional differences in `Lʳ(ℓᵗ)`, for `1 ≤ t ≤ r` and for
+  `1 < r ≤ t`.
 * `TauCeti.martingaleTypeBound_of_martingaleCotypeBound_strongDual`: cotype `t'` of
   `StrongDual 𝕜 X` with outer exponent `r'` gives type `t` of `X` with outer exponent `r` and the
   same constant.
@@ -80,6 +82,35 @@ namespace TauCeti
 
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
 
+/-- A type bound controls the synthesis of conditional differences, given a bound `K` for the
+conditional differences on `Lʳ(ℓᵗ)`. -/
+private theorem MartingaleTypeBound.eLpNorm_condExp_add_sum_condExp_sub_le_of_projection
+    [CompleteSpace X] {t r : ℝ} {C : ℝ≥0} (h : MartingaleTypeBound X t r C) (ht : 0 ≤ t)
+    {S : Type} [Finite S] [a : MeasurableSpace S] {ν : Measure S} [IsProbabilityMeasure ν]
+    {F : Filtration ℕ a} {v : ℕ → S → X} (hv : ∀ j, AEStronglyMeasurable (v j) ν) {K : ℝ≥0∞}
+    (hK : ∀ {h k : ℕ → S → X}, (∀ j, IsRelativeCondExp (F.le j) ν (v j) (h j)) →
+      (∀ j, IsRelativeCondExp (F.le j) ν (v (j + 1)) (k j)) →
+      eLpNorm (fun ω ↦ (‖h 0 ω‖ₑ ^ t + ∑' j, ‖h (j + 1) ω - k j ω‖ₑ ^ t) ^ (1 / t))
+        (.ofReal r) ν ≤ K * eLpNorm (fun ω ↦ (∑' j, ‖v j ω‖ₑ ^ t) ^ (1 / t)) (.ofReal r) ν)
+    (n : ℕ) :
+    eLpNorm (fun ω ↦ ν[v 0 | F 0] ω +
+        ∑ s ∈ range n, (ν[v (s + 1) | F (s + 1)] ω - ν[v (s + 1) | F s] ω)) (.ofReal r) ν ≤
+      C * K * eLpNorm (fun ω ↦ (∑' j, ‖v j ω‖ₑ ^ t) ^ (1 / t)) (.ofReal r) ν := by
+  have hvi (j : ℕ) : Integrable (v j) ν := ⟨hv j, .of_finite⟩
+  refine (h.eLpNorm_le (MeasureTheory.martingale_condExp_add_sum_condExp_sub v) n).trans ?_
+  rw [mul_assoc]
+  gcongr
+  refine le_trans (eLpNorm_mono_eNorm ?_ fun ω ↦ ?_)
+    (hK (fun j ↦ (hvi j).isRelativeCondExp_condExp (hm := F.le j))
+      (fun j ↦ (hvi (j + 1)).isRelativeCondExp_condExp (hm := F.le j)))
+  · exact (aemeasurable_jumpNorm (fun k _ ↦
+      (((MeasureTheory.martingale_condExp_add_sum_condExp_sub v).stronglyMeasurable k).mono
+        (F.le k)).aestronglyMeasurable) t).aestronglyMeasurable
+  · simp only [eNorm_eq_self, jumpNorm_def, range_zero, sum_empty, add_zero, sum_range_succ,
+      ← add_assoc, add_sub_cancel_left]
+    gcongr
+    exact sum_le_tsum _
+
 /-- **Type bounds control the synthesis of conditional differences.** If `X` has martingale type
 `t` with outer exponent `r ≥ t ≥ 1` and constant `C`, then on every finite probability space
 
@@ -95,23 +126,32 @@ theorem MartingaleTypeBound.eLpNorm_condExp_add_sum_condExp_sub_le [CompleteSpac
     eLpNorm (fun ω ↦ ν[v 0 | F 0] ω +
         ∑ s ∈ range n, (ν[v (s + 1) | F (s + 1)] ω - ν[v (s + 1) | F s] ω)) (.ofReal r) ν ≤
       C * (2 * (ENNReal.ofReal r / ENNReal.ofReal t) ^ (1 / t)) *
-        eLpNorm (fun ω ↦ (∑' j, ‖v j ω‖ₑ ^ t) ^ (1 / t)) (.ofReal r) ν := by
-  have hvi (j : ℕ) : Integrable (v j) ν := ⟨hv j, .of_finite⟩
-  refine (h.eLpNorm_le (MeasureTheory.martingale_condExp_add_sum_condExp_sub v) n).trans ?_
-  rw [mul_assoc]
-  gcongr
-  refine le_trans (eLpNorm_mono_eNorm ?_ fun ω ↦ ?_)
-    (eLpNorm_rpow_add_tsum_rpow_sub_le_of_isRelativeCondExp hv
-      (fun j ↦ (hvi j).isRelativeCondExp_condExp (hm := F.le j))
-      (fun j ↦ (hvi (j + 1)).isRelativeCondExp_condExp (hm := F.le j))
-      ht (ENNReal.ofReal_le_ofReal htr))
-  · exact (aemeasurable_jumpNorm (fun k _ ↦
-      (((MeasureTheory.martingale_condExp_add_sum_condExp_sub v).stronglyMeasurable k).mono
-        (F.le k)).aestronglyMeasurable) t).aestronglyMeasurable
-  · simp only [eNorm_eq_self, jumpNorm_def, range_zero, sum_empty, add_zero, sum_range_succ,
-      ← add_assoc, add_sub_cancel_left]
-    gcongr
-    exact sum_le_tsum _
+        eLpNorm (fun ω ↦ (∑' j, ‖v j ω‖ₑ ^ t) ^ (1 / t)) (.ofReal r) ν :=
+  h.eLpNorm_condExp_add_sum_condExp_sub_le_of_projection (by linarith) hv
+    (fun hh hk ↦ eLpNorm_rpow_add_tsum_rpow_sub_le_of_isRelativeCondExp hv hh hk ht
+      (ENNReal.ofReal_le_ofReal htr)) n
+
+/-- **Type bounds control the synthesis of conditional differences below the diagonal.** If `X`
+has martingale type `t` with outer exponent `r` and constant `C`, where `(r, r')` and `(t, t')`
+are Hölder conjugate pairs with `r ≤ t`, then on every finite probability space
+
+`‖E₀ v₀ + ∑_{s < n} (E_{s + 1} - E_s) v_{s + 1}‖_r ≤ 2 C (r' / t') ^ (1 / t') ‖‖v‖_{ℓᵗ}‖_r`,
+
+where `‖v‖_{ℓᵗ} = (∑ⱼ ‖vⱼ‖ ^ t) ^ (1 / t)`, with the series summed in `ℝ≥0∞`. The factor
+`2 (r' / t') ^ (1 / t')` is the bound of the conditional difference projection on `Lʳ(ℓᵗ)` below
+the diagonal. -/
+theorem MartingaleTypeBound.eLpNorm_condExp_add_sum_condExp_sub_le_of_le_exponent
+    [CompleteSpace X] {t r t' r' : ℝ} {C : ℝ≥0} (h : MartingaleTypeBound X t r C)
+    (hr : r.HolderConjugate r') (ht : t.HolderConjugate t') (hrt : r ≤ t) {S : Type} [Finite S]
+    [a : MeasurableSpace S] {ν : Measure S} [IsProbabilityMeasure ν] {F : Filtration ℕ a}
+    {v : ℕ → S → X} (hv : ∀ j, AEStronglyMeasurable (v j) ν) (n : ℕ) :
+    eLpNorm (fun ω ↦ ν[v 0 | F 0] ω +
+        ∑ s ∈ range n, (ν[v (s + 1) | F (s + 1)] ω - ν[v (s + 1) | F s] ω)) (.ofReal r) ν ≤
+      C * (2 * (ENNReal.ofReal r' / ENNReal.ofReal t') ^ (1 / t')) *
+        eLpNorm (fun ω ↦ (∑' j, ‖v j ω‖ₑ ^ t) ^ (1 / t)) (.ofReal r) ν :=
+  h.eLpNorm_condExp_add_sum_condExp_sub_le_of_projection ht.nonneg hv
+    (fun hh hk ↦ eLpNorm_rpow_add_tsum_rpow_sub_le_of_isRelativeCondExp_of_le_exponent hv hh hk hr
+      ht hrt) n
 
 /-- Let `v` be a sequence of functions with `‖v₀‖ ≤ ‖G₀‖ ^ (t' - 1)`,
 `‖v_{j + 1}‖ ≤ ‖G_{j + 1} - G_j‖ ^ (t' - 1)` for `j < n` and `v_{j + 1} = 0` for `j ≥ n`. Then the

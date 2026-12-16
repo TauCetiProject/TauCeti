@@ -60,6 +60,8 @@ The filtration is the `ℝⁿ` counterpart of the dyadic filtration of the unit 
   cube of level `k` is measurable at time `n` exactly when `-n ≤ k`.
 * `TauCeti.sigmaFiniteFiltration_shiftedDyadicFiltration`: a measure finite on compact sets is
   σ-finite on every level.
+* `MeasureTheory.LocallyIntegrable.sigmaIntegrable_shiftedDyadicFiltration`: a locally integrable
+  function is σ-integrable at every level.
 * `TauCeti.condLExp_shiftedDyadicFiltration_ae_eq`,
   `TauCeti.condExp_shiftedDyadicFiltration_ae_eq`,
   `TauCeti.isRelativeCondExp_shiftedDyadicFiltration`: conditional expectations are cube
@@ -249,6 +251,16 @@ instance sigmaFiniteFiltration_shiftedDyadicFiltration (a : ι → Fin 3) :
   -- The level `n` is `comap (shiftedDyadicIndex a (-n)) ⊤` by definition
   -- (`shiftedDyadicFiltration_eq_comap`), which the trimmed measure depends on.
   ⟨fun n => (sigmaFinite_trim_comap_iff (comap_shiftedDyadicIndex_le a (-n))).2 fun m => by simp⟩
+
+omit [IsFiniteMeasureOnCompacts μ] in
+/-- A locally integrable function is σ-integrable at every level of a shifted dyadic filtration: it
+is integrable on each of the countably many cubes of that level, which cover the space. -/
+theorem _root_.MeasureTheory.LocallyIntegrable.sigmaIntegrable_shiftedDyadicFiltration
+    {E : Type*} [NormedAddCommGroup E] {f : (ι → ℝ) → E} (hf : LocallyIntegrable f μ)
+    (a : ι → Fin 3) (n : ℤ) : SigmaIntegrable (shiftedDyadicFiltration a n) f μ := by
+  rw [shiftedDyadicFiltration_eq_comap]
+  exact sigmaIntegrable_comap_iff.2 fun m => by
+    simpa using hf.integrableOn_shiftedDyadicCube a (-n) m
 
 /-! ### Conditional expectations are cube averages -/
 

@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
+import Mathlib.LinearAlgebra.Matrix.Nondegenerate
 
 /-!
 # The Wronskian of a scalar second-order linear equation
@@ -32,6 +33,8 @@ scalars `P`, `Q`, `R` are the coefficients evaluated at `t` and `P ≠ 0`, this 
 
 ## Main results
 
+* `DifferentiableAt.eq_and_eq_of_wronskian_ne_zero`: coefficient uniqueness for constant
+  linear combinations agreeing near a point with nonzero Wronskian.
 * `TauCeti.wronskian_eq_of_hasDerivAt`: the Wronskian of two solutions of `f'' = q f` on a
   preconnected open set is constant.
 * `TauCeti.wronskian_eq_of_iteratedDeriv_eq_mul`: the same for `C²` solutions, with the equation
@@ -57,9 +60,30 @@ scalars `P`, `Q`, `R` are the coefficients evaluated at `t` and `P ≠ 0`, this 
 
 public section
 
-open Set
+open Set Topology
 
 namespace TauCeti
+
+/-- Two constant linear combinations of functions differentiable at a point with nonzero
+Wronskian have the same coefficients if they agree near that point. -/
+theorem _root_.DifferentiableAt.eq_and_eq_of_wronskian_ne_zero
+    {𝕜 : Type*} [NontriviallyNormedField 𝕜] {u v : 𝕜 → 𝕜} {z a b c d : 𝕜}
+    (hu : DifferentiableAt 𝕜 u z) (hv : DifferentiableAt 𝕜 v z)
+    (hW : u z * deriv v z - deriv u z * v z ≠ 0)
+    (h : (fun x ↦ a * u x + b * v x) =ᶠ[𝓝 z] fun x ↦ c * u x + d * v x) :
+    a = c ∧ b = d := by
+  have hd : a * deriv u z + b * deriv v z = c * deriv u z + d * deriv v z :=
+    ((hu.hasDerivAt.const_mul a).add (hv.hasDerivAt.const_mul b)).unique
+      (((hu.hasDerivAt.const_mul c).add (hv.hasDerivAt.const_mul d)).congr_of_eventuallyEq h)
+  have hdet : Matrix.det !![u z, v z; deriv u z, deriv v z] ≠ 0 := by
+    simpa only [Matrix.det_fin_two_of, mul_comm (v z)] using hW
+  have heq : (![a, b] : Fin 2 → 𝕜) = ![c, d] :=
+    Matrix.mulVec_injective_of_det_ne_zero hdet (by
+      ext i
+      fin_cases i
+      · simpa [Matrix.mulVec, Fin.sum_univ_two, mul_comm] using h.eq_of_nhds
+      · simpa [Matrix.mulVec, Fin.sum_univ_two, mul_comm] using hd)
+  exact ⟨congrFun heq 0, congrFun heq 1⟩
 
 variable {𝕜 : Type*}
 

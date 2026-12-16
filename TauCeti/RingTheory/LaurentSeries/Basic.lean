@@ -176,7 +176,7 @@ each coefficient by that constant. -/
 @[simp]
 theorem coeff_algebraMap_mul (c : R) (f : R⸨X⸩) (n : ℤ) :
     (algebraMap R R⸨X⸩ c * f).coeff n = c * f.coeff n := by
-  rw [algebraMap_eq_C_comp, RingHom.comp_apply, Algebra.algebraMap_self_apply,
+  simp only [algebraMap_eq_C_comp, RingHom.comp_apply, Algebra.algebraMap_self_apply,
     HahnSeries.C_mul_eq_smul, HahnSeries.coeff_smul, smul_eq_mul]
 
 /-- A Laurent series is the image of a power series exactly when its coefficients at negative
@@ -265,6 +265,22 @@ theorem map_single_of_subst_X_pow_mul {S : Type*} [Semiring S]
     _ = _ := by rw [hunit, hc.mul_zpow, ← zpow_mul, Units.val_mul, val_unitX_zpow]
 
 end UnitX
+
+/-- Order as a homomorphism on Laurent-series units. In particular, it sends integer powers
+of units to integer multiples of their orders, even for non-field coefficients. -/
+noncomputable def unitOrderHom (R : Type*) [Semiring R] [NoZeroDivisors R] :
+    R⸨X⸩ˣ →* Multiplicative ℤ where
+  toFun u := Multiplicative.ofAdd (u : R⸨X⸩).order
+  map_one' := congrArg Multiplicative.ofAdd HahnSeries.order_one
+  map_mul' u v := by
+    rcases subsingleton_or_nontrivial R with h | h
+    · simp [Subsingleton.elim u 1, Subsingleton.elim v 1]
+    exact congrArg Multiplicative.ofAdd (HahnSeries.order_mul u.ne_zero v.ne_zero)
+
+/-- Evaluating the order homomorphism on a Laurent-series unit. -/
+@[simp] theorem unitOrderHom_apply {R : Type*} [Semiring R] [NoZeroDivisors R] (u : R⸨X⸩ˣ) :
+    unitOrderHom R u = Multiplicative.ofAdd (u : R⸨X⸩).order :=
+  (rfl)
 
 /-- The unit `X` of `R⸨X⸩`, the localization of `R⟦X⟧` at the powers of `X`, is `unitX`. -/
 -- Rewrite before simp normalizes the algebra-map expression indexing `IsUnit.unit`.

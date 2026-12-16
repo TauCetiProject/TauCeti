@@ -135,25 +135,6 @@ universe u v
 
 variable {n : Type*} [DecidableEq n] {A : Type u} {i j k l : n}
 
-section Products
-
-variable [Fintype n]
-
-variable [CommRing A]
-
-/-- Conjugating a transvection by a diagonal matrix rescales its parameter by the two
-corresponding diagonal entries. The hypothesis says that the two diagonals are inverse to one
-another. -/
-theorem diagonal_mul_transvection_mul_diagonal {v w : n → A} (hvw : ∀ a, v a * w a = 1) (c : A) :
-    diagonal v * transvection i j c * diagonal w = transvection i j (v i * c * w j) := by
-  have hd : diagonal v * diagonal w = (1 : Matrix n n A) := by
-    rw [Matrix.diagonal_mul_diagonal]
-    exact Matrix.diagonal_eq_one.2 (by ext a; exact hvw a)
-  simp only [transvection, Matrix.mul_add, Matrix.mul_one, Matrix.add_mul, hd,
-    diagonal_mul_single_mul_diagonal]
-
-end Products
-
 /-! ## Transvections as invertible matrices -/
 
 section Ring

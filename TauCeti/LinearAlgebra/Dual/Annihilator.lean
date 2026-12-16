@@ -23,6 +23,12 @@ vanishes on a basis of it (`Submodule.mem_dualAnnihilator_iff_forall_basis`).
 For complementary submodules `p` and `q`, over any commutative ring, restriction to `p`
 identifies the annihilator of `q` with the dual of `p`
 (`Submodule.dualAnnihilatorEquivOfIsCompl`); the inverse extends a functional by zero on `q`.
+A functional `φ` is `φ ∘ π_p + φ ∘ π_q` for the projections `π_p` and `π_q`
+(`Submodule.comp_projection_add_comp_projection`), and `φ ∘ π_p` annihilates `q`
+(`Submodule.comp_projection_mem_dualAnnihilator`), so the annihilators of `p` and `q` are
+complementary in the dual
+(`Submodule.isCompl_dualAnnihilator`), as Mathlib's `Subspace.isCompl_dualAnnihilator` says for
+vector spaces.
 
 The dual map `f^* : N^* → M^*` of a linear map `f : M → N` exchanges kernel and cokernel up to
 duality. Over any commutative ring, `ker f^*` is the space of functionals vanishing on `range f`,
@@ -88,6 +94,29 @@ theorem coe_dualAnnihilatorEquivOfIsCompl_symm_apply (h : IsCompl p q) (ψ : Mod
     fun x ↦
       ((mem_dualAnnihilator _).1 ((dualAnnihilatorEquivOfIsCompl p q h).symm ψ).property x
           x.property).symm).symm
+
+/-- A linear map is the sum of its composites with the projections onto complementary
+submodules `p` and `q`. -/
+theorem comp_projection_add_comp_projection {W : Type*} [AddCommGroup W] [Module R W]
+    (h : IsCompl p q) (f : V →ₗ[R] W) :
+    f ∘ₗ p.projection q h + f ∘ₗ q.projection p h.symm = f := by
+  rw [← LinearMap.comp_add, projection_add_projection_eq_id, LinearMap.comp_id]
+
+/-- A functional composed with the projection onto `p` along `q` annihilates `q`. -/
+theorem comp_projection_mem_dualAnnihilator (h : IsCompl p q) (φ : Module.Dual R V) :
+    φ ∘ₗ p.projection q h ∈ q.dualAnnihilator :=
+  (mem_dualAnnihilator _).2 fun x hx ↦ by simp [projection_apply_of_mem_right h hx]
+
+/-- Over any commutative ring, the dual annihilators `p^⊥` and `q^⊥` of complementary submodules
+`p` and `q` are complementary in the dual. Mathlib's `Subspace.isCompl_dualAnnihilator` is the case
+of vector spaces. -/
+theorem isCompl_dualAnnihilator (h : IsCompl p q) :
+    IsCompl p.dualAnnihilator q.dualAnnihilator := by
+  refine ⟨disjoint_iff.2 ?_, codisjoint_iff.2 (eq_top_iff.2 fun φ _ ↦ ?_)⟩
+  · rw [← dualAnnihilator_sup_eq, h.sup_eq_top, dualAnnihilator_top]
+  · rw [← comp_projection_add_comp_projection q p h.symm φ]
+    exact add_mem_sup (comp_projection_mem_dualAnnihilator q p h.symm φ)
+      (comp_projection_mem_dualAnnihilator p q h φ)
 
 end IsCompl
 

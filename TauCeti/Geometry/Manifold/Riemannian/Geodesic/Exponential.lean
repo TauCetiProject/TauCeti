@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen
+Authors: The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen, Riccardo Brasca
 -/
 module
 
@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Trajectory
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Flow.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
+import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 import TauCeti.Topology.Order.Interval.Basic
@@ -58,6 +59,8 @@ defined for all time.
 * `TauCeti.Manifold.isOpen_setOfPred_mem_expDomain` and
   `TauCeti.Manifold.contMDiffOn_riemannianExp_tangentBundle`: on the tangent bundle, the domain of
   the exponential map is open and the exponential map is smooth there.
+* `IsCompact.isCompact_riemannianExp_image_tangentDisc`: closed tangent discs of uniform
+  radius over a compact base have compact exponential image when they lie in the domain.
 * `TauCeti.Manifold.isOpen_expDomain`: the natural domain is open.
 * `TauCeti.Manifold.contMDiffOn_riemannianExp`: the exponential map is smooth on its domain.
 * `TauCeti.Manifold.curveVelocity_riemannianExp_add_smul` and
@@ -322,6 +325,19 @@ theorem continuousOn_riemannianExp_tangentBundle [T2Space M] :
     ContinuousOn (fun z : TangentBundle I M ↦ riemannianExp I M z.proj z.snd)
       {z | z.snd ∈ expDomain I M z.proj} :=
   contMDiffOn_riemannianExp_tangentBundle.continuousOn
+
+/-- The exponential image of a closed tangent disc over a compact base set is compact whenever
+the disc lies in the domain of the exponential map. -/
+theorem _root_.IsCompact.isCompact_riemannianExp_image_tangentDisc [T2Space M] {K : Set M}
+    (hK : IsCompact K) {r : ℝ}
+    (hdom : ∀ p ∈ K, ∀ v : TangentSpace I p, ‖v‖ ≤ r → v ∈ expDomain I M p) :
+    IsCompact ((fun z : TangentBundle I M ↦ riemannianExp I M z.proj z.snd) ''
+      {z : TangentBundle I M | z.proj ∈ K ∧ ‖z.snd‖ ≤ r}) := by
+  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
+    (F := E) (V := fun p : M ↦ TangentSpace I p)
+  exact (hK.norm_le_bundle (F := E) (E := (TangentSpace I : M → Type _)) r).image_of_continuousOn
+    ((continuousOn_riemannianExp_tangentBundle (I := I) (M := M)).mono fun z hz ↦
+      hdom z.proj hz.1 z.snd hz.2)
 
 /-- The natural domain of the Riemannian exponential map is open. -/
 theorem isOpen_expDomain [T2Space M] (p : M) :
@@ -657,19 +673,82 @@ theorem contDiffOn_inner_angular_riemannianExp [T2Space M] (p : M) (w : TangentS
   (contMDiffOn_riemannianExp p).contDiffOn_inner_mfderiv (by simp)
     (isOpen_expDomain p) w w
 
-/-! ### Reversing a radial geodesic -/
+/-! ### Restarting and reversing a radial geodesic -/
 
-/-- At time `1`, the velocity of the maximal geodesic from `p` with initial velocity `v ∈ expDomain`
-is the radial differential `d(exp_p)_v v`. -/
-private theorem curveVelocityWithin_maximalGeodesic_one [T2Space M] {p : M}
-    {v : TangentSpace I p} (hv : v ∈ expDomain I M p) :
-    curveVelocityWithin I (maximalGeodesic I M p v) (geodesicInterval I M p v) 1 =
-      mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) v v := by
-  have h1 : (1 : ℝ) ∈ geodesicInterval I M p v := mem_expDomain_iff.1 hv
-  have h := curveVelocity_riemannianExp_smul (I := I) (M := M) (v := v) (t := 1)
-    (by simpa only [one_smul] using hv)
-  rw [one_smul, funext (riemannianExp_smul p v)] at h
-  exact (curveVelocityWithin_of_mem_nhds (isOpen_geodesicInterval.mem_nhds h1)).trans h
+/-- The velocity of a maximal geodesic at a time in its interval is the radial differential
+of the exponential map. -/
+theorem curveVelocityWithin_maximalGeodesic_eq_mfderiv_riemannianExp_radial [T2Space M]
+    {p : M} {v : TangentSpace I p} {t : ℝ} (ht : t ∈ geodesicInterval I M p v) :
+    curveVelocityWithin I (maximalGeodesic I M p v) (geodesicInterval I M p v) t =
+      mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) (t • v) v := by
+  have h := curveVelocity_riemannianExp_smul (I := I) (M := M)
+    (mem_geodesicInterval_iff_smul_mem_expDomain.mp ht)
+  rw [funext (riemannianExp_smul p v)] at h
+  exact (curveVelocityWithin_of_mem_nhds (isOpen_geodesicInterval.mem_nhds ht)).trans h
+
+/-- The natural domain of the exponential map along a restarted radial geodesic is given
+by adding the restart time to the new time. -/
+theorem smul_mfderiv_riemannianExp_radial_mem_expDomain_iff [T2Space M]
+    {p : M} {v : TangentSpace I p} {t : ℝ} (ht : t • v ∈ expDomain I M p) (s : ℝ) :
+    s • mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) (t • v) v ∈
+        expDomain I M (riemannianExp I M p (t • v)) ↔
+      (t + s) • v ∈ expDomain I M p := by
+  have ht' := mem_geodesicInterval_iff_smul_mem_expDomain.mpr ht
+  let V := mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) (t • v) v
+  let U := curveVelocityWithin I (maximalGeodesic I M p v) (geodesicInterval I M p v) t
+  have hcast :
+      tangentSpaceCast I (riemannianExp I M p (t • v)) (maximalGeodesic I M p v t) V = U :=
+    (eq_of_heq (TauCeti.heq_tangentSpaceCast (I := I) (riemannianExp_smul p v t) V)).trans
+      (curveVelocityWithin_maximalGeodesic_eq_mfderiv_riemannianExp_radial ht').symm
+  have htransport :
+      (s • V ∈ expDomain I M (riemannianExp I M p (t • v))) =
+        (s • U ∈ expDomain I M (maximalGeodesic I M p v t)) :=
+    TauCeti.apply_eq_of_tangentSpaceCast
+      (fun q u ↦ s • u ∈ expDomain I M q) (riemannianExp_smul p v t) hcast
+  exact (Iff.of_eq htransport).trans <|
+    mem_geodesicInterval_iff_smul_mem_expDomain.symm.trans <|
+      (mem_geodesicInterval_maximalGeodesic_iff ht').trans
+        mem_geodesicInterval_iff_smul_mem_expDomain
+
+/-- Exponentiating a multiple of the velocity at a restart point agrees with the original
+exponential at the combined time whenever that time belongs to the original domain. -/
+theorem riemannianExp_smul_mfderiv_riemannianExp_radial [T2Space M]
+    {p : M} {v : TangentSpace I p} {t s : ℝ} (ht : t • v ∈ expDomain I M p)
+    (hts : (t + s) • v ∈ expDomain I M p) :
+    riemannianExp I M (riemannianExp I M p (t • v))
+      (s • mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) (t • v) v) =
+      riemannianExp I M p ((t + s) • v) := by
+  have ht' := mem_geodesicInterval_iff_smul_mem_expDomain.mpr ht
+  have hts' := mem_geodesicInterval_iff_smul_mem_expDomain.mpr hts
+  let V := curveVelocityWithin I (maximalGeodesic I M p v) (geodesicInterval I M p v) t
+  calc
+    _ = riemannianExp I M (maximalGeodesic I M p v t) (s • V) :=
+      riemannianExp_congr (riemannianExp_smul p v t)
+        (congrArg (fun z : E ↦ s • z)
+          (curveVelocityWithin_maximalGeodesic_eq_mfderiv_riemannianExp_radial ht').symm)
+    _ = _ := by
+      rw [riemannianExp_smul, riemannianExp_smul p v, maximalGeodesic_add ht' hts']
+
+private theorem smul_mfderiv_riemannianExp_radial_mem_expDomain_iff_one [T2Space M]
+    {p : M} {v : TangentSpace I p} (hv : v ∈ expDomain I M p) (s : ℝ) :
+    s • mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) v v ∈
+        expDomain I M (riemannianExp I M p v) ↔
+      (1 + s) • v ∈ expDomain I M p := by
+  have h := smul_mfderiv_riemannianExp_radial_mem_expDomain_iff (t := 1)
+    (by simpa only [one_smul] using hv) s
+  rw [one_smul ℝ v] at h
+  exact h
+
+private theorem riemannianExp_smul_mfderiv_riemannianExp_radial_one [T2Space M]
+    {p : M} {v : TangentSpace I p} {s : ℝ} (hv : v ∈ expDomain I M p)
+    (hvs : (1 + s) • v ∈ expDomain I M p) :
+    riemannianExp I M (riemannianExp I M p v)
+      (s • mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) v v) =
+      riemannianExp I M p ((1 + s) • v) := by
+  have h := riemannianExp_smul_mfderiv_riemannianExp_radial (t := 1)
+    (by simpa only [one_smul] using hv) hvs
+  rw [one_smul ℝ v] at h
+  exact h
 
 /-- **Reversing a radial geodesic stays in the exponential domain.** For `v` in the natural domain
 of `exp_p`, the negated arrival velocity `-d(exp_p)_v v` lies in the natural domain of
@@ -678,14 +757,9 @@ theorem neg_mfderiv_riemannianExp_radial_mem_expDomain [T2Space M] {p : M}
     {v : TangentSpace I p} (hv : v ∈ expDomain I M p) :
     -mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) v v ∈
       expDomain I M (riemannianExp I M p v) := by
-  have h1 : (1 : ℝ) ∈ geodesicInterval I M p v := mem_expDomain_iff.1 hv
-  have hmem : (-1 : ℝ) ∈ geodesicInterval I M (maximalGeodesic I M p v 1)
-      (curveVelocityWithin I (maximalGeodesic I M p v) (geodesicInterval I M p v) 1) :=
-    (mem_geodesicInterval_maximalGeodesic_iff h1).2
-      (by rw [add_neg_cancel]; exact zero_mem_geodesicInterval)
-  rw [curveVelocityWithin_maximalGeodesic_one hv, ← riemannianExp_def,
-    mem_geodesicInterval_iff_smul_mem_expDomain, neg_one_smul] at hmem
-  exact hmem
+  have hmem := (smul_mfderiv_riemannianExp_radial_mem_expDomain_iff_one hv (-1)).mpr
+    (by rw [add_neg_cancel, zero_smul]; exact zero_mem_expDomain p)
+  simpa only [neg_one_smul] using hmem
 
 /-- **Reversing a radial geodesic returns to the base point.** For `v` in the natural domain of
 `exp_p`, exponentiating the negated arrival velocity `-d(exp_p)_v v` at `exp_p v` recovers `p`. -/
@@ -693,14 +767,42 @@ theorem neg_mfderiv_riemannianExp_radial_mem_expDomain [T2Space M] {p : M}
     {v : TangentSpace I p} (hv : v ∈ expDomain I M p) :
     riemannianExp I M (riemannianExp I M p v)
       (-mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) v v) = p := by
-  have h1 : (1 : ℝ) ∈ geodesicInterval I M p v := mem_expDomain_iff.1 hv
-  have h0 : (1 : ℝ) + (-1 : ℝ) ∈ geodesicInterval I M p v := by
-    rw [add_neg_cancel]
-    exact zero_mem_geodesicInterval
-  have hadd := maximalGeodesic_add (I := I) (M := M) h1 h0
-  rw [add_neg_cancel, maximalGeodesic_zero, curveVelocityWithin_maximalGeodesic_one hv,
-    ← riemannianExp_def, ← riemannianExp_smul, neg_one_smul] at hadd
-  exact hadd.symm
+  have h0 : ((1 : ℝ) + -1) • v ∈ expDomain I M p := by
+    rw [add_neg_cancel, zero_smul]
+    exact zero_mem_expDomain p
+  simpa only [neg_one_smul, add_neg_cancel, zero_smul, riemannianExp_zero] using
+    riemannianExp_smul_mfderiv_riemannianExp_radial_one hv h0
+
+/-- At a collision with opposite arrival velocities, the radial geodesic in the first
+direction continues to time `2` and returns to the base point. This is the continuation
+in Klingenberg's geodesic-loop construction (Cheeger and Ebin, *Comparison Theorems
+in Riemannian Geometry*, Lemma 5.6). -/
+theorem two_smul_mem_expDomain_and_riemannianExp_eq_of_opposite_radial_velocities
+    [T2Space M] {p : M} {v w : TangentSpace I p}
+    (hv : v ∈ expDomain I M p) (hw : w ∈ expDomain I M p)
+    (heq : riemannianExp I M p v = riemannianExp I M p w)
+    (hvel : (mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) v v : E) =
+      -(mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) w w : E)) :
+    (2 : ℝ) • v ∈ expDomain I M p ∧ riemannianExp I M p ((2 : ℝ) • v) = p := by
+  have hcast : tangentSpaceCast I (riemannianExp I M p v) (riemannianExp I M p w)
+      (mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) v v) =
+      -mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) w w :=
+    (eq_of_heq (TauCeti.heq_tangentSpaceCast (I := I) heq _)).trans hvel
+  have hback :
+      mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) v v ∈
+          expDomain I M (riemannianExp I M p v) ∧
+        riemannianExp I M (riemannianExp I M p v)
+          (mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) v v) = p :=
+    (TauCeti.apply_eq_of_tangentSpaceCast
+      (fun q u ↦ u ∈ expDomain I M q ∧ riemannianExp I M q u = p) heq hcast).mpr
+      ⟨neg_mfderiv_riemannianExp_radial_mem_expDomain hw,
+        riemannianExp_neg_mfderiv_riemannianExp_radial hw⟩
+  have h2 := (smul_mfderiv_riemannianExp_radial_mem_expDomain_iff_one hv 1).mp
+    (by simpa only [one_smul] using hback.1)
+  have hret := riemannianExp_smul_mfderiv_riemannianExp_radial_one hv h2
+  simp only [one_smul, one_add_one_eq_two] at hret
+  exact ⟨by simpa only [one_add_one_eq_two] using h2,
+    hret.symm.trans hback.2⟩
 
 end Boundaryless
 
