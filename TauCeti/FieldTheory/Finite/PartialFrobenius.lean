@@ -83,14 +83,16 @@ theorem map_frobeniusAlgHom_eq_self_iff_of_isDomain [IsDomain R] (x : S ⊗[K] R
   map_frobeniusAlgHom_eq_self_iff (fun r ↦ (pow_card_eq_self_iff_mem_range_algebraMap r).1) x
 
 /-- **Connectedness of the partial Frobenius quotient.** If the only solutions of `r ^ q = r` in
-the nonzero ring `R` come from `K` and `S` has no idempotents other than `0` and `1`, then every
+`R` come from `K` and `S` has no idempotents other than `0` and `1`, then every
 idempotent of `S ⊗[K] R` fixed by `id ⊗ Frob_R` is `0` or `1`. -/
-theorem eq_zero_or_eq_one_of_map_frobeniusAlgHom_eq_self [Nontrivial R]
+theorem eq_zero_or_eq_one_of_map_frobeniusAlgHom_eq_self
     (hR : ∀ r : R, r ^ Fintype.card K = r → r ∈ Set.range (algebraMap K R))
     (hS : ∀ e : S, IsIdempotentElem e → e = 0 ∨ e = 1) {e : S ⊗[K] R}
     (he : IsIdempotentElem e)
     (hfix : Algebra.TensorProduct.map (AlgHom.id K S) (FiniteField.frobeniusAlgHom K R) e = e) :
     e = 0 ∨ e = 1 := by
+  cases subsingleton_or_nontrivial R
+  · exact Or.inl (Subsingleton.elim _ _)
   obtain ⟨s, rfl⟩ := (map_frobeniusAlgHom_eq_self_iff hR e).1 hfix
   have hinj : Function.Injective fun s : S ↦ s ⊗ₜ[K] (1 : R) :=
     Algebra.TensorProduct.includeLeft_injective (S := K) (algebraMap K R).injective
