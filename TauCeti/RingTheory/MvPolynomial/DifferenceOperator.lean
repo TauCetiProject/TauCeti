@@ -243,14 +243,6 @@ theorem smul_mem_reflectionDenominators {g : (σ → K) ≃ᵃ[K] (σ → K)} (h
 
 variable [NeZero (2 : K)]
 
-omit [IsDomain K] in
-/-- When `2 ≠ 0`, an affine functional `ℓ` with `ℓ.linear v = 2` is not the zero functional. -/
-private theorem ne_const_zero_of_linear_eq_two {V : Type*} [AddCommGroup V] [Module K V]
-    {ℓ : V →ᵃ[K] K} {v : V} (hv : ℓ.linear v = 2) : ℓ ≠ AffineMap.const K V 0 := by
-  rintro rfl
-  rw [AffineMap.const_linear, LinearMap.zero_apply] at hv
-  exact two_ne_zero hv.symm
-
 variable (G) in
 /-- When `2 ≠ 0`, the equation of an affine reflection is a nonzero polynomial, so the allowed
 denominators are nonzero divisors. -/
@@ -260,7 +252,7 @@ theorem reflectionDenominators_le_nonZeroDivisors :
   intro h
   have hℓ : ℓ = AffineMap.const K (σ → K) 0 := AffineMap.ext fun x ↦ by
     rw [← AffineMap.eval_toMvPolynomial, h, map_zero, AffineMap.const_apply]
-  exact ne_const_zero_of_linear_eq_two hv hℓ
+  exact AffineMap.ne_const_zero_of_linear_eq_two hv hℓ
 
 variable (G) in
 /-- The rational functions whose denominators are products of equations of affine reflections in
@@ -486,7 +478,7 @@ example : single 1 (algebraMap (MvPolynomial Unit ℚ) (FractionRing (MvPolynomi
       have hx := hsx x
       rw [AffineEquiv.coe_one, id_eq, eq_comm, sub_eq_self, smul_eq_zero] at hx
       exact hx.resolve_right hv0
-    exact (ne_const_zero_of_linear_eq_two hv hℓ).elim
+    exact (AffineMap.ne_const_zero_of_linear_eq_two hv hℓ).elim
   rw [mem_reflectionOperators_iff_exists_mul_coeff_mem]
   rintro ⟨-, d, hd, h⟩
   obtain ⟨q, hq⟩ := h 1

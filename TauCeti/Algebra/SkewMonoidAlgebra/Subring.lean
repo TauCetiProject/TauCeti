@@ -11,7 +11,7 @@ public import Mathlib.Algebra.SkewMonoidAlgebra.Basic
 /-!
 # Skew subrings of a skew monoid algebra
 
-Let a monoid `G` act on a ring `k` by ring automorphisms, let `H` be a submonoid of `G` and `A`
+Let a monoid `G` act on a ring `k` by ring endomorphisms, let `H` be a submonoid of `G` and `A`
 a subring of `k` stable under `H`. The elements of `SkewMonoidAlgebra k G` supported in `H`
 with all coefficients in `A` form a subring `SkewMonoidAlgebra.skewSubring A H hA`, the copy of
 `A ⋊ H` inside `k ⋊ G`: the twisted product `single g a * single h b = single (g * h) (a * g • b)`
