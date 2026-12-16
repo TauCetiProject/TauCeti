@@ -31,6 +31,10 @@ range of `G` has a countable norming set `{vₙ}` in the unit ball
 the sign of `x s` and scaling it by `‖H s‖ ^ (p - 1)` gives a strongly measurable `w` with
 `‖w s‖ ≤ ‖H s‖ ^ (p - 1)` and `c ‖H s‖ ^ p ≤ H s (w s)`
 (`MeasureTheory.StronglyMeasurable.exists_stronglyMeasurable_almost_norming_rpow`).
+The same countable norming set turns orbitwise essential bounds `‖G s x‖ ≤ C ‖x‖`, with null sets
+depending on `x`, into the essential operator-norm bound `‖G s‖ ≤ C` for an almost everywhere
+strongly measurable field
+(`MeasureTheory.AEStronglyMeasurable.ae_norm_le_of_forall_norm_apply_le`).
 
 For composition of operator fields, apply the evaluation lemma as
 `(hB x).clm_apply_of_forall hA` for each fixed vector `x`.
@@ -181,6 +185,21 @@ theorem AEStronglyMeasurable.exists_stronglyMeasurable_almost_norming {G : S →
   obtain ⟨x, hx, hxc, hx1, hxG⟩ :=
     hG.stronglyMeasurable_mk.exists_stronglyMeasurable_almost_norming hc
   exact ⟨x, hx, hxc, hx1, hG.ae_eq_mk.mono fun s hs ↦ by rw [hs]; exact hxG s⟩
+
+/-- **Essential operator-norm bounds from orbitwise bounds.** If an almost everywhere strongly
+measurable operator field `G : S → E →L[𝕜] F` satisfies `‖G s x‖ ≤ C ‖x‖` almost everywhere for
+each fixed `x`, with an exceptional set that may depend on `x`, then `‖G s‖ ≤ C` almost
+everywhere. Almost all values of `G` lie in a separable set, which a countable set of vectors
+norms (`TopologicalSpace.IsSeparable.exists_countable_norming`). -/
+theorem AEStronglyMeasurable.ae_norm_le_of_forall_norm_apply_le {G : S → E →L[𝕜] F}
+    (hG : AEStronglyMeasurable G μ) {C : ℝ} (hC : 0 ≤ C)
+    (h : ∀ x, ∀ᵐ s ∂μ, ‖G s x‖ ≤ C * ‖x‖) : ∀ᵐ s ∂μ, ‖G s‖ ≤ C := by
+  obtain ⟨T, hT, hGT⟩ := hG.isSeparable_ae_range
+  obtain ⟨t, htc, htne, ht1, hnorm⟩ := hT.exists_countable_norming
+  filter_upwards [(ae_ball_iff htc).2 fun x _ ↦ h x, hGT] with s hs hsT
+  rw [hnorm _ hsT]
+  exact csSup_le (htne.image _) fun _ ⟨x, hx, hxs⟩ ↦
+    hxs ▸ (hs x hx).trans (mul_le_of_le_one_right hC (ht1 x hx))
 
 end Norming
 
