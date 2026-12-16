@@ -56,9 +56,9 @@ theorem TensorAlgebra.baseChangeEquiv_endOfPoint (g : H →ₐ[R] A)
       TensorAlgebra.lift A
         (TensorAlgebra.ι A ∘ₗ Comodule.endOfPoint M g)
         (TensorAlgebra.baseChangeEquiv R M A x) := by
-  rw [← Comodule.tensorAlgebraEndOfPoint_apply]
+  rw [← (Comodule.isRightComoduleAlgebra_tensorAlgebra R H M).endOfPointAlgHom_apply]
   suffices h : (TensorAlgebra.baseChangeEquiv R M A).toAlgHom.comp
-      (Comodule.tensorAlgebraEndOfPoint g) =
+      ((Comodule.isRightComoduleAlgebra_tensorAlgebra R H M).endOfPointAlgHom g) =
         (TensorAlgebra.lift A
           (TensorAlgebra.ι A ∘ₗ Comodule.endOfPoint M g)).comp
           (TensorAlgebra.baseChangeEquiv R M A).toAlgHom from
@@ -69,27 +69,18 @@ theorem TensorAlgebra.baseChangeEquiv_endOfPoint (g : H →ₐ[R] A)
     (Comodule.baseChange_comp_endOfPoint (Comodule.Hom.tensorAlgebraι R H M) g) (1 ⊗ₜ[R] m)
   simp only [LinearMap.comp_apply, Comodule.Hom.tensorAlgebraι_toLinearMap,
     LinearMap.baseChange_tmul] at hι
-  simp only [AlgHom.comp_toLinearMap, AlgHom.toLinearMap_restrictScalars,
-    AlgEquiv.toAlgHom_toLinearMap, LinearMap.restrictScalars_comp,
-    Algebra.TensorProduct.toLinearMap_includeRight, TensorProduct.AlgebraTensorModule.mk_apply,
-    LinearMap.coe_comp, LinearMap.coe_restrictScalars, LinearEquiv.coe_toLinearMap,
-    AlgEquiv.coe_toLinearEquiv, AlgHom.coe_toLinearMap, LinearMap.coe_mk, AddHom.coe_mk,
-    Function.comp_apply, Comodule.tensorAlgebraEndOfPoint_apply, ← hι, Comodule.endOfPoint_tmul,
-    one_smul, TensorAlgebra.baseChangeEquiv_tmul_ι, TensorAlgebra.lift_ι_apply]
-  rw [← TensorAlgebra.baseChangeEquiv_symm_ι, AlgEquiv.apply_symm_apply]
+  simp [← hι, ← TensorAlgebra.baseChangeEquiv_symm_ι]
 
 /-- A point fixes the scalar extension `1 ⊗ t` of a tensor `t` over `R` in the tensor-algebra
 comodule exactly when the tensor-algebra map of its action on `A ⊗[R] M` fixes the image of `t`
-in `TensorAlgebra A (A ⊗[R] M)` under the map induced by `m ↦ 1 ⊗ m`. -/
+in `TensorAlgebra A (A ⊗[R] M)` under `TensorAlgebra.baseChange`, the map induced by
+`m ↦ 1 ⊗ m`. -/
 theorem Comodule.endOfPoint_tensorAlgebra_one_tmul_eq_iff (g : H →ₐ[R] A)
     (t : TensorAlgebra R M) :
     endOfPoint (TensorAlgebra R M) g (1 ⊗ₜ[R] t) = 1 ⊗ₜ[R] t ↔
       TensorAlgebra.lift A (TensorAlgebra.ι A ∘ₗ endOfPoint M g)
-          (TensorAlgebra.lift R
-            (((TensorAlgebra.ι A).restrictScalars R).comp
-              (TensorProduct.mk R A M 1)) t) =
-        TensorAlgebra.lift R
-          (((TensorAlgebra.ι A).restrictScalars R).comp (TensorProduct.mk R A M 1)) t := by
+          (TensorAlgebra.baseChange R M A t) =
+        TensorAlgebra.baseChange R M A t := by
   rw [← (TensorAlgebra.baseChangeEquiv R M A).injective.eq_iff,
     TensorAlgebra.baseChangeEquiv_endOfPoint, TensorAlgebra.baseChangeEquiv_one_tmul]
 

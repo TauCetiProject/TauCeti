@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.TensorAlgebra.Grading
-public import TauCeti.Algebra.Coalgebra.Comodule.PointsAction
+public import TauCeti.Algebra.Coalgebra.Comodule.Algebra.PointsAction
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Basic
 public import TauCeti.RingTheory.GradedAlgebra.DecomposeTensor
 public import TauCeti.RingTheory.TensorProduct.Maps
@@ -46,8 +46,9 @@ Following `Comodule.tensor`, `Comodule.tensorAlgebra` is not a global instance.
 * `TauCeti.Comodule.tensorAlgebraCoact_mem_decomposeTensor`: the coaction preserves degrees.
 * `TauCeti.Comodule.tensorPowerSubcomodule`: the degree-`n` piece of the tensor algebra as a
   subcomodule.
-* `TauCeti.Comodule.tensorAlgebraEndOfPoint`: the action of a point on the scalar extension of the
-  tensor algebra, as an algebra homomorphism.
+* `TauCeti.Comodule.isRightComoduleAlgebra_tensorAlgebra`: the coaction is an algebra
+  homomorphism, so points act on the scalar extension of the tensor algebra by
+  `IsRightComoduleAlgebra.endOfPointAlgHom`.
 
 ## References
 
@@ -315,51 +316,13 @@ end TensorPower
 
 section Points
 
-variable {A : Type*} [CommSemiring A] [Algebra R A]
-
-/-- The action of an `A`-point `g` of `H` on the scalar extension `A ⊗[R] TensorAlgebra R M`, as
-an `A`-algebra homomorphism. Its underlying linear map is `endOfPoint`
-(`tensorAlgebraEndOfPoint_toLinearMap`), so points act on the tensor algebra multiplicatively. -/
-noncomputable def tensorAlgebraEndOfPoint (g : H →ₐ[R] A) :
-    A ⊗[R] TensorAlgebra R M →ₐ[A] A ⊗[R] TensorAlgebra R M :=
-  Algebra.TensorProduct.lift (Algebra.ofId A _)
-    ((Algebra.TensorProduct.comm R (TensorAlgebra R M) A).toAlgHom.comp
-      ((Algebra.TensorProduct.map (AlgHom.id R (TensorAlgebra R M)) g).comp
-        (tensorAlgebraCoact R H M)))
-    fun a _ ↦ by rw [Algebra.ofId_apply]; exact Algebra.commute_algebraMap_left a _
-
-/-- The algebra homomorphism `tensorAlgebraEndOfPoint g` is the action `endOfPoint` of the point
-`g` on the tensor-algebra comodule. -/
-theorem tensorAlgebraEndOfPoint_toLinearMap (g : H →ₐ[R] A) :
-    (tensorAlgebraEndOfPoint (M := M) g).toLinearMap = endOfPoint (TensorAlgebra R M) g := by
-  apply LinearMap.restrictScalars_injective R
-  refine TensorProduct.ext' fun a x ↦ ?_
-  have hcomm (z : TensorAlgebra R M ⊗[R] H) :
-      Algebra.TensorProduct.comm R (TensorAlgebra R M) A
-          (Algebra.TensorProduct.map (AlgHom.id R (TensorAlgebra R M)) g z) =
-        TensorProduct.comm R (TensorAlgebra R M) A (g.toLinearMap.lTensor _ z) := by
-    induction z using TensorProduct.inductionOn with
-    | tmul y h => simp
-    | add z w hz hw => simp only [map_add, hz, hw]
-  simp only [LinearMap.restrictScalars_apply, AlgHom.toLinearMap_apply, tensorAlgebraEndOfPoint,
-    Algebra.TensorProduct.lift_tmul, endOfPoint_tmul, tensorAlgebra_coact, Algebra.ofId_apply,
-    ← Algebra.smul_def, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, hcomm]
-
-@[simp]
-theorem tensorAlgebraEndOfPoint_apply (g : H →ₐ[R] A) (x : A ⊗[R] TensorAlgebra R M) :
-    tensorAlgebraEndOfPoint g x = endOfPoint (TensorAlgebra R M) g x := by
-  rw [← AlgHom.toLinearMap_apply, tensorAlgebraEndOfPoint_toLinearMap]
-
-/-- Points fix the unit of the scalar extension of the tensor algebra. -/
-theorem endOfPoint_tensorAlgebra_one (g : H →ₐ[R] A) :
-    endOfPoint (TensorAlgebra R M) g 1 = 1 := by
-  rw [← tensorAlgebraEndOfPoint_apply, map_one]
-
-/-- Points act on the scalar extension of the tensor algebra multiplicatively. -/
-theorem endOfPoint_tensorAlgebra_mul (g : H →ₐ[R] A) (x y : A ⊗[R] TensorAlgebra R M) :
-    endOfPoint (TensorAlgebra R M) g (x * y) =
-      endOfPoint (TensorAlgebra R M) g x * endOfPoint (TensorAlgebra R M) g y := by
-  simp only [← tensorAlgebraEndOfPoint_apply, map_mul]
+variable (R H M) in
+/-- The coaction of the tensor-algebra comodule is unital and multiplicative, so the points of `H`
+act on the scalar extension of the tensor algebra by algebra homomorphisms
+(`IsRightComoduleAlgebra.endOfPointAlgHom`). -/
+theorem isRightComoduleAlgebra_tensorAlgebra :
+    IsRightComoduleAlgebra (tensorAlgebra R H M) :=
+  .of_toLinearMap_eq_coact rfl
 
 end Points
 
