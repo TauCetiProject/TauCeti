@@ -7,12 +7,12 @@ module
 
 public import TauCeti.Analysis.Optimization.LineSearch
 public import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
-import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
-import Mathlib.Analysis.Calculus.MeanValue
+import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
 import TauCeti.Analysis.Calculus.Gradient
+import TauCeti.Analysis.Calculus.Gradient.SecondOrder
 import TauCeti.Analysis.InnerProductSpace.Coercive
-import TauCeti.Analysis.InnerProductSpace.QuadraticForm.Bounds
+import TauCeti.Topology.Algebra.Module.BilinearForm
 
 /-!
 # The unit step near a nondegenerate minimizer
@@ -26,21 +26,16 @@ eventually `1` the convergence is superlinear
 (`TauCeti.eventually_isWolfeStep_one_and_superlinear`).
 
 The proof compares everything with the fixed Hessian `H`. Since `∇ f` is `C¹`, it is strictly
-differentiable at `x⋆`: `‖∇ f y - ∇ f z - H (y - z)‖ ≤ ε ‖y - z‖` for `y`, `z` near `x⋆`, and
-integrating along a segment gives the second-order bound
-`f y ≤ f z + ⟪∇ f z, y - z⟫ + ⟪H (y - z), y - z⟫ / 2 + ε ‖y - z‖²`. Positive definiteness of `H`
+differentiable at `x⋆`: for every `ε > 0`, `‖∇ f y - ∇ f z - H (y - z)‖ ≤ ε ‖y - z‖` for `y`, `z`
+near `x⋆`, and integrating along a segment gives the second-order bound
+`f y ≤ f z + ⟪∇ f z, y - z⟫ + ⟪H (y - z), y - z⟫ / 2 + ε / 2 * ‖y - z‖²`
+(`ApproximatesLinearOn.le_add_inner_gradient_add_inner_div_two`). Positive definiteness of `H`
 gives `m ‖v‖² ≤ ⟪H v, v⟫` with `m > 0` (finite dimension), so `‖p k‖ ≤ (2 / m) ‖∇ f (x k)‖ → 0`,
 and with `s k = ∇ f (x k) + H (p k) = o(‖p k‖)` the decrease and curvature conditions reduce to
 inequalities between `⟪∇ f (x k), p k⟫ ≈ -⟪H (p k), p k⟫` and `‖p k‖²`.
 
 ## Main results
 
-* `ContinuousLinearMap.exists_pos_mul_norm_sq_le_inner_of_pos`: in finite dimension, an operator
-  with a positive quadratic form is coercive.
-* `TauCeti.le_add_inner_add_inner_div_two_of_norm_gradient_sub_le`: a second-order upper bound
-  for `f` from a first-order estimate of its gradient on a convex set.
-* `TauCeti.exists_pos_forall_norm_gradient_sub_le`: the gradient of a `C²` function is strictly
-  differentiable, uniformly near any point.
 * `TauCeti.eventually_isWolfeStep_one_and_superlinear`: the unit step and the superlinear rate
   (Nocedal–Wright, Theorem 3.6, with `c₁ < 1/2`).
 
@@ -53,93 +48,11 @@ inequalities between `⟪∇ f (x k), p k⟫ ≈ -⟪H (p k), p k⟫` and `‖p 
 public section
 
 open Filter Topology Metric
-open scoped Gradient InnerProductSpace
-
-/-- **Coercivity in finite dimension.** On a finite-dimensional real inner product space, an
-operator with `0 < ⟪T v, v⟫` for every `v ≠ 0` satisfies `m ‖v‖² ≤ ⟪T v, v⟫` for some `m > 0`:
-the quadratic form attains a positive minimum on the unit sphere. -/
-theorem ContinuousLinearMap.exists_pos_mul_norm_sq_le_inner_of_pos {E : Type*}
-    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] {T : E →L[ℝ] E}
-    (hT : ∀ v, v ≠ 0 → 0 < ⟪T v, v⟫_ℝ) : ∃ m > 0, ∀ v, m * ‖v‖ ^ 2 ≤ ⟪T v, v⟫_ℝ := by
-  rcases subsingleton_or_nontrivial E with hE | hE
-  · exact ⟨1, one_pos, fun v ↦ by simp [Subsingleton.elim v 0]⟩
-  obtain ⟨u, hu, hmin⟩ := (isCompact_sphere (0 : E) 1).exists_isMinOn
-    (NormedSpace.sphere_nonempty.2 zero_le_one)
-    (by fun_prop : Continuous fun v : E ↦ ⟪T v, v⟫_ℝ).continuousOn
-  have hu1 : ‖u‖ = 1 := by simpa using hu
-  exact ⟨⟪T u, u⟫_ℝ, hT u (norm_ne_zero_iff.1 (by rw [hu1]; exact one_ne_zero)), fun v ↦ by
-    simpa using
-      T.mul_norm_sq_le_re_inner_of_forall_mem_sphere (fun w hw ↦ by simpa using hmin hw) v⟩
+open scoped Gradient InnerProductSpace NNReal
 
 namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
-
-/-- **Second-order upper bound from a gradient estimate.** If on a convex set `s` the gradient of
-a differentiable `f` satisfies `‖∇ f y - ∇ f z - H (y - z)‖ ≤ ε ‖y - z‖`, then
-`f y ≤ f z + ⟪∇ f z, y - z⟫ + ⟪H (y - z), y - z⟫ / 2 + ε ‖y - z‖²` on `s`. -/
-theorem le_add_inner_add_inner_div_two_of_norm_gradient_sub_le {f : E → ℝ} {H : E →L[ℝ] E}
-    {s : Set E} {ε : ℝ} (hf : Differentiable ℝ f) (hs : Convex ℝ s)
-    (hH : ∀ y ∈ s, ∀ z ∈ s, ‖∇ f y - ∇ f z - H (y - z)‖ ≤ ε * ‖y - z‖) {y z : E} (hy : y ∈ s)
-    (hz : z ∈ s) :
-    f y ≤ f z + ⟪∇ f z, y - z⟫_ℝ + ⟪H (y - z), y - z⟫_ℝ / 2 + ε * ‖y - z‖ ^ 2 := by
-  set d := y - z
-  rcases eq_or_ne d 0 with hd | hd
-  · rw [hd, inner_zero_right, map_zero, inner_zero_left, norm_zero, sub_eq_zero.1 hd]
-    simp
-  have hε : 0 ≤ ε := by
-    have h := (norm_nonneg _).trans (hH y hy z hz)
-    exact le_of_mul_le_mul_right (by simpa using h) (norm_pos_iff.2 hd)
-  -- `φ t = f (z + t d) - t ⟪∇ f z, d⟫ - (t² / 2) ⟪H d, d⟫` has derivative
-  -- `⟪∇ f (z + t d) - ∇ f z - H (t d), d⟫`, of size at most `ε ‖d‖²` for `t ∈ [0, 1]`
-  let φ : ℝ → ℝ := fun t ↦ f (z + t • d) - t * ⟪∇ f z, d⟫_ℝ - t ^ 2 / 2 * ⟪H d, d⟫_ℝ
-  have hseg (t : ℝ) (ht : t ∈ Set.Icc (0 : ℝ) 1) : z + t • d ∈ s := by
-    have := hs.add_smul_sub_mem hz hy ht
-    simpa [d] using this
-  have hderiv (t : ℝ) : HasDerivAt φ
-      (⟪∇ f (z + t • d) - ∇ f z - H ((z + t • d) - z), d⟫_ℝ) t := by
-    have hline : HasDerivAt (fun t : ℝ ↦ z + t • d) d t :=
-      ((hasDerivAt_id t).smul_const d).const_add z |>.congr_deriv (one_smul ℝ d)
-    have hcomp := ((hf (z + t • d)).hasGradientAt.hasFDerivAt).comp_hasDerivAt t hline
-    have hsq : HasDerivAt (fun t : ℝ ↦ t ^ 2 / 2 * ⟪H d, d⟫_ℝ) (t * ⟪H d, d⟫_ℝ) t := by
-      convert ((hasDerivAt_pow 2 t).div_const 2).mul_const ⟪H d, d⟫_ℝ using 1
-      simp only [Nat.cast_ofNat]
-      ring
-    convert (hcomp.sub ((hasDerivAt_id t).mul_const ⟪∇ f z, d⟫_ℝ)).sub hsq using 1
-    · rfl
-    rw [add_sub_cancel_left, map_smul, inner_sub_left, inner_sub_left, inner_smul_left,
-      InnerProductSpace.toDual_apply_apply, RCLike.conj_to_real, one_mul]
-  have hbound (t : ℝ) (ht : t ∈ Set.Ico (0 : ℝ) 1) :
-      ‖⟪∇ f (z + t • d) - ∇ f z - H ((z + t • d) - z), d⟫_ℝ‖ ≤ ε * ‖d‖ ^ 2 := by
-    have hts := hseg t (Set.Ico_subset_Icc_self ht)
-    calc _ ≤ ‖∇ f (z + t • d) - ∇ f z - H ((z + t • d) - z)‖ * ‖d‖ := norm_inner_le_norm _ _
-      _ ≤ ε * ‖(z + t • d) - z‖ * ‖d‖ := by gcongr; exact hH _ hts z hz
-      _ ≤ ε * ‖d‖ * ‖d‖ := by
-          gcongr
-          rw [add_sub_cancel_left, norm_smul, Real.norm_of_nonneg ht.1]
-          exact mul_le_of_le_one_left (norm_nonneg d) ht.2.le
-      _ = ε * ‖d‖ ^ 2 := by ring
-  have hmvt := norm_image_sub_le_of_norm_deriv_le_segment'
-    (fun t _ ↦ (hderiv t).hasDerivWithinAt) hbound 1 (Set.right_mem_Icc.2 zero_le_one)
-  have h1 : φ 1 = f y - ⟪∇ f z, d⟫_ℝ - ⟪H d, d⟫_ℝ / 2 := by simp [φ, d]; ring
-  have h0 : φ 0 = f z := by simp [φ]
-  rw [h1, h0, Real.norm_eq_abs, sub_zero, mul_one] at hmvt
-  linarith [le_abs_self (f y - ⟪∇ f z, d⟫_ℝ - ⟪H d, d⟫_ℝ / 2 - f z)]
-
-/-- **Strict differentiability of the gradient.** For a `C²` function, near any point `x⋆` the
-gradient is approximated by the Hessian `H = D(∇ f)(x⋆)` uniformly in both arguments:
-`‖∇ f y - ∇ f z - H (y - z)‖ ≤ ε ‖y - z‖` on a ball around `x⋆`. -/
-theorem exists_pos_forall_norm_gradient_sub_le {f : E → ℝ} (hf : ContDiff ℝ 2 f) (xs : E) {ε : ℝ}
-    (hε : 0 < ε) : ∃ δ > 0, ∀ y ∈ ball xs δ, ∀ z ∈ ball xs δ,
-      ‖∇ f y - ∇ f z - fderiv ℝ (∇ f) xs (y - z)‖ ≤ ε * ‖y - z‖ := by
-  have hC : ContDiff ℝ 1 (∇ f) := hf.gradient_right (by norm_num)
-  have hCa : ContDiffAt ℝ 1 (∇ f) xs := hC.contDiffAt
-  have hstrict : HasStrictFDerivAt (∇ f) (fderiv ℝ (∇ f) xs) xs :=
-    hCa.hasStrictFDerivAt (hC.differentiable one_ne_zero xs).hasFDerivAt one_ne_zero
-  obtain ⟨δ, hδ, h⟩ := Metric.eventually_nhds_iff.1 (hstrict.isLittleO.def hε)
-  refine ⟨δ, hδ, fun y hy z hz ↦ h (y := (y, z)) ?_⟩
-  rw [Prod.dist_eq]
-  exact max_lt hy hz
 
 /-- Along iterates `x k → x⋆` of a `C²` function, the condition
 `‖∇ f (x k) + D(∇ f)(x k) (p k)‖ / ‖p k‖ → 0` holds with the Hessian at `x⋆` in place of the
@@ -150,8 +63,7 @@ private theorem eventually_norm_gradient_add_le {f : E → ℝ} (hf : ContDiff �
     {η : ℝ} (hη : 0 < η) :
     ∀ᶠ k in atTop, ‖∇ f (x k) + fderiv ℝ (∇ f) xs (p k)‖ ≤ η * ‖p k‖ := by
   have hHc : Tendsto (fun k ↦ fderiv ℝ (∇ f) (x k)) atTop (𝓝 (fderiv ℝ (∇ f) xs)) :=
-    (((hf.gradient_right (m := 1) (by norm_num)).continuous_fderiv one_ne_zero).tendsto
-      xs).comp hlim
+    (hf.contDiffAt.continuousAt_fderiv_gradient le_rfl).tendsto.comp hlim
   filter_upwards [hdir.eventually (gt_mem_nhds (half_pos hη)),
     hHc.eventually (closedBall_mem_nhds _ (half_pos hη))] with k h1 h2
   have hpk : 0 < ‖p k‖ := norm_pos_iff.2 (hp k)
@@ -185,117 +97,95 @@ private theorem tendsto_direction_zero {f : E → ℝ} (hf : ContDiff ℝ 2 f) {
   rw [div_mul_eq_mul_div, le_div_iff₀ hm]
   linarith
 
-/-- The sufficient decrease condition for the unit step from `y` along `q`, from the second-order
-bound of `f` around `H` on a ball, the coercivity of `H`, and `‖∇ f y + H q‖ ≤ t ‖q‖` with `t`
-small. -/
-private theorem decrease_of_estimates {f : E → ℝ} {H : E →L[ℝ] E} {c₁ m t δ : ℝ} {xs y q : E}
-    (hc₁ : c₁ < 1 / 2) (hf : Differentiable ℝ f) (hcoer : ∀ v, m * ‖v‖ ^ 2 ≤ ⟪H v, v⟫_ℝ)
-    (hm : 0 < m) (ht : (2 * (1 / 2 - c₁) + 3) * t ≤ (1 / 2 - c₁) * m)
-    (hest : ∀ y ∈ ball xs δ, ∀ z ∈ ball xs δ, ‖∇ f y - ∇ f z - H (y - z)‖ ≤ t * ‖y - z‖)
-    (hy : y ∈ ball xs δ) (hyq : y + q ∈ ball xs δ) (hs : ‖∇ f y + H q‖ ≤ t * ‖q‖) :
+/-- The sufficient decrease condition for the unit step from `y` along `q`, from the linear
+approximation of `∇ f` by `H` on a convex set, the coercivity of `H`, and
+`|⟪∇ f y, q⟫ + ⟪H q, q⟫| ≤ t ‖q‖²` with `t` small. -/
+private theorem decrease_of_estimates {f : E → ℝ} {H : E →L[ℝ] E} {c₁ m : ℝ} {t : ℝ≥0}
+    {s : Set E} {y q : E} (hc₁ : c₁ < 1 / 2) (hf : Differentiable ℝ f)
+    (hcoer : ∀ v, m * ‖v‖ ^ 2 ≤ ⟪H v, v⟫_ℝ) (ht : (3 / 2 - c₁) * t ≤ (1 / 2 - c₁) * m)
+    (hest : ApproximatesLinearOn (∇ f) H s t) (hs : Convex ℝ s) (hy : y ∈ s) (hyq : y + q ∈ s)
+    (hres : |⟪∇ f y, q⟫_ℝ + ⟪H q, q⟫_ℝ| ≤ t * ‖q‖ ^ 2) :
     f (y + q) ≤ f y + c₁ * ⟪∇ f y, q⟫_ℝ := by
-  have hF := le_add_inner_add_inner_div_two_of_norm_gradient_sub_le hf (convex_ball xs δ) hest
-    hyq hy
+  have hF := hest.le_add_inner_gradient_add_inner_div_two hs (fun x _ ↦ hf x) hyq hy
   rw [add_sub_cancel_left] at hF
-  have hS : |⟪∇ f y + H q, q⟫_ℝ| ≤ t * ‖q‖ ^ 2 := (abs_real_inner_le_norm _ _).trans (by
-    rw [sq, ← mul_assoc]; gcongr)
-  have hG : ⟪∇ f y, q⟫_ℝ = ⟪∇ f y + H q, q⟫_ℝ - ⟪H q, q⟫_ℝ := by rw [inner_add_left]; ring
-  rw [hG] at hF ⊢
-  have h1 : (1 - c₁) * ⟪∇ f y + H q, q⟫_ℝ ≤ (1 - c₁) * (t * ‖q‖ ^ 2) :=
-    mul_le_mul_of_nonneg_left ((le_abs_self _).trans hS) (by linarith)
-  have h2 : (1 / 2 - c₁) * (m * ‖q‖ ^ 2) ≤ (1 / 2 - c₁) * ⟪H q, q⟫_ℝ :=
-    mul_le_mul_of_nonneg_left (hcoer q) (by linarith)
-  have ham : 0 ≤ (1 / 2 - c₁) * m := mul_nonneg (by linarith) hm.le
-  have h3 : 0 ≤ ((1 / 2 - c₁) * m - (2 * (1 / 2 - c₁) + 3) / 2 * t) * ‖q‖ ^ 2 :=
-    mul_nonneg (by linarith) (sq_nonneg _)
-  nlinarith
+  have h1 := mul_le_mul_of_nonneg_left (abs_le.1 hres).2 (by linarith : 0 ≤ 1 - c₁)
+  have h2 := mul_le_mul_of_nonneg_left (hcoer q) (by linarith : 0 ≤ 1 / 2 - c₁)
+  have h3 := mul_le_mul_of_nonneg_right ht (sq_nonneg ‖q‖)
+  linarith
 
-/-- The curvature condition for the unit step from `y` along `q`, from the gradient estimate
-around `H` on a ball, the coercivity of `H`, and `‖∇ f y + H q‖ ≤ t ‖q‖` with `t` small. -/
-private theorem curvature_of_estimates {f : E → ℝ} {H : E →L[ℝ] E} {c₂ m t δ : ℝ} {xs y q : E}
-    (hc₂ : 0 < c₂) (hcoer : ∀ v, m * ‖v‖ ^ 2 ≤ ⟪H v, v⟫_ℝ) (ht1 : t ≤ m / 2)
-    (ht3 : 4 * t ≤ c₂ * m)
-    (hest : ∀ y ∈ ball xs δ, ∀ z ∈ ball xs δ, ‖∇ f y - ∇ f z - H (y - z)‖ ≤ t * ‖y - z‖)
-    (hy : y ∈ ball xs δ) (hyq : y + q ∈ ball xs δ) (hs : ‖∇ f y + H q‖ ≤ t * ‖q‖) :
+/-- The curvature condition for the unit step from `y` along `q`, from the linear approximation of
+`∇ f` by `H` on a set, the coercivity of `H`, and `|⟪∇ f y, q⟫ + ⟪H q, q⟫| ≤ t ‖q‖²` with `t`
+small. -/
+private theorem curvature_of_estimates {f : E → ℝ} {H : E →L[ℝ] E} {c₂ m : ℝ} {t : ℝ≥0}
+    {s : Set E} {y q : E} (hc₂ : 0 ≤ c₂) (hcoer : ∀ v, m * ‖v‖ ^ 2 ≤ ⟪H v, v⟫_ℝ)
+    (ht : (2 + c₂) * t ≤ c₂ * m) (hest : ApproximatesLinearOn (∇ f) H s t) (hy : y ∈ s)
+    (hyq : y + q ∈ s) (hres : |⟪∇ f y, q⟫_ℝ + ⟪H q, q⟫_ℝ| ≤ t * ‖q‖ ^ 2) :
     c₂ * ⟪∇ f y, q⟫_ℝ ≤ ⟪∇ f (y + q), q⟫_ℝ := by
-  have he := hest _ hyq _ hy
-  rw [add_sub_cancel_left] at he
-  have hS : |⟪∇ f y + H q, q⟫_ℝ| ≤ t * ‖q‖ ^ 2 := (abs_real_inner_le_norm _ _).trans (by
-    rw [sq, ← mul_assoc]; gcongr)
-  -- `∇ f (y + q) = (∇ f y + H q) + e` with `‖e‖ ≤ t ‖q‖`
-  have hR : ⟪∇ f y + H q, q⟫_ℝ - t * ‖q‖ ^ 2 ≤ ⟪∇ f (y + q), q⟫_ℝ := by
-    have h := (abs_real_inner_le_norm (∇ f (y + q) - ∇ f y - H q) q).trans
-      (mul_le_mul_of_nonneg_right he (norm_nonneg q))
-    have hsplit : ⟪∇ f (y + q), q⟫_ℝ =
-        ⟪∇ f y + H q, q⟫_ℝ + ⟪∇ f (y + q) - ∇ f y - H q, q⟫_ℝ := by
-      simp only [inner_sub_left, inner_add_left]
-      ring
-    rw [hsplit]
-    have := neg_abs_le ⟪∇ f (y + q) - ∇ f y - H q, q⟫_ℝ
-    nlinarith
-  have hG : ⟪∇ f y, q⟫_ℝ = ⟪∇ f y + H q, q⟫_ℝ - ⟪H q, q⟫_ℝ := by rw [inner_add_left]; ring
-  rw [hG]
-  have h1 : c₂ * ⟪∇ f y + H q, q⟫_ℝ ≤ c₂ * (t * ‖q‖ ^ 2) :=
-    mul_le_mul_of_nonneg_left ((le_abs_self _).trans hS) hc₂.le
-  have h2 : c₂ * (m * ‖q‖ ^ 2) ≤ c₂ * ⟪H q, q⟫_ℝ := mul_le_mul_of_nonneg_left (hcoer q) hc₂.le
-  have h3 : 0 ≤ (c₂ * m - 4 * t) * ‖q‖ ^ 2 := mul_nonneg (by linarith) (sq_nonneg _)
-  have h4 : 0 ≤ c₂ * ((m / 2 - t) * ‖q‖ ^ 2) :=
-    mul_nonneg hc₂.le (mul_nonneg (by linarith) (sq_nonneg _))
-  have h5 : -(t * ‖q‖ ^ 2) ≤ ⟪∇ f y + H q, q⟫_ℝ := (neg_le_neg hS).trans (neg_abs_le _)
-  nlinarith
+  have hdiff : |⟪∇ f (y + q), q⟫_ℝ - ⟪∇ f y, q⟫_ℝ - ⟪H q, q⟫_ℝ| ≤ t * ‖q‖ ^ 2 := by
+    have he := hest _ hyq _ hy
+    rw [add_sub_cancel_left] at he
+    rw [← inner_sub_left, ← inner_sub_left]
+    calc _ ≤ ‖∇ f (y + q) - ∇ f y - H q‖ * ‖q‖ := abs_real_inner_le_norm _ _
+      _ ≤ t * ‖q‖ * ‖q‖ := by gcongr
+      _ = t * ‖q‖ ^ 2 := by ring
+  have h1 := mul_le_mul_of_nonneg_left (abs_le.1 hres).2 hc₂
+  have h2 := mul_le_mul_of_nonneg_left (hcoer q) hc₂
+  have h3 := mul_le_mul_of_nonneg_right ht (sq_nonneg ‖q‖)
+  linarith [(abs_le.1 hres).1, (abs_le.1 hdiff).1]
 
 /-- Part (i) of `eventually_isWolfeStep_one_and_superlinear`, from the estimates on `s k`, the
-coercivity of the Hessian `H` at `x⋆` and the convergence of `x k` and `x k + p k` to `x⋆`. -/
-private theorem eventually_isWolfeStep_one {f : E → ℝ} {c₁ c₂ m : ℝ} {x p : ℕ → E} {xs : E}
-    (hc₁ : c₁ < 1 / 2) (hc₂ : 0 < c₂) (hf : ContDiff ℝ 2 f) (hm : 0 < m)
-    (hcoer : ∀ v, m * ‖v‖ ^ 2 ≤ ⟪fderiv ℝ (∇ f) xs v, v⟫_ℝ)
-    (hs : ∀ η > 0, ∀ᶠ k in atTop, ‖∇ f (x k) + fderiv ℝ (∇ f) xs (p k)‖ ≤ η * ‖p k‖)
-    (hball : ∀ δ > 0, ∀ᶠ k in atTop, x k ∈ ball xs δ ∧ x k + p k ∈ ball xs δ) :
+coercivity of the Hessian `H` at `x⋆`, the strict differentiability of `∇ f` at `x⋆` and the
+convergence of `x k` and `x k + p k` to `x⋆`. -/
+private theorem eventually_isWolfeStep_one {f : E → ℝ} {H : E →L[ℝ] E} {c₁ c₂ m : ℝ}
+    {x p : ℕ → E} {xs : E} (hc₁ : c₁ < 1 / 2) (hc₂ : 0 < c₂) (hf : Differentiable ℝ f)
+    (hstrict : HasStrictFDerivAt (∇ f) H xs) (hm : 0 < m)
+    (hcoer : ∀ v, m * ‖v‖ ^ 2 ≤ ⟪H v, v⟫_ℝ)
+    (hs : ∀ η > 0, ∀ᶠ k in atTop, ‖∇ f (x k) + H (p k)‖ ≤ η * ‖p k‖)
+    (hnear : ∀ s ∈ 𝓝 xs, ∀ᶠ k in atTop, x k ∈ s ∧ x k + p k ∈ s) :
     ∀ᶠ k in atTop, IsWolfeStep f c₁ c₂ (x k) (p k) 1 := by
-  set t := min (m / 2) (min ((1 / 2 - c₁) * m / (2 * (1 / 2 - c₁) + 3)) (c₂ * m / 4))
-    with ht_def
-  have ht : 0 < t := lt_min (half_pos hm) (lt_min (by positivity) (by positivity))
-  have ht2 : (2 * (1 / 2 - c₁) + 3) * t ≤ (1 / 2 - c₁) * m := by
-    have := (min_le_right _ _).trans (min_le_left _ _) |>.trans_eq' ht_def.symm
-    rw [le_div_iff₀ (by positivity)] at this
-    linarith
-  have ht3 : 4 * t ≤ c₂ * m := by
-    have := (min_le_right _ _).trans (min_le_right _ _) |>.trans_eq' ht_def.symm
-    linarith
-  obtain ⟨δ, hδ, hest⟩ := exists_pos_forall_norm_gradient_sub_le hf xs ht
-  filter_upwards [hs t ht, hball δ hδ] with k hsk ⟨hxk, hxpk⟩
+  have : 0 < 1 / 2 - c₁ := by linarith
+  have hb : 0 < 3 / 2 - c₁ := by linarith
+  obtain ⟨t, ht, ht1, ht2⟩ : ∃ t : ℝ≥0, 0 < t ∧ (3 / 2 - c₁) * t ≤ (1 / 2 - c₁) * m ∧
+      (2 + c₂) * t ≤ c₂ * m := by
+    have h : 0 < min ((1 / 2 - c₁) * m / (3 / 2 - c₁)) (c₂ * m / (2 + c₂)) := by positivity
+    exact ⟨⟨_, h.le⟩, h, (le_div_iff₀' hb).1 (min_le_left _ _),
+      (le_div_iff₀' (by positivity)).1 (min_le_right _ _)⟩
+  obtain ⟨s, hsxs, hest⟩ := hstrict.approximates_deriv_on_nhds (Or.inr ht)
+  obtain ⟨δ, hδ, hball⟩ := Metric.mem_nhds_iff.1 hsxs
+  filter_upwards [hs t ht, hnear _ (ball_mem_nhds xs hδ)] with k hsk ⟨hxk, hxpk⟩
+  have hres : |⟪∇ f (x k), p k⟫_ℝ + ⟪H (p k), p k⟫_ℝ| ≤ t * ‖p k‖ ^ 2 := by
+    rw [← inner_add_left]
+    calc _ ≤ ‖∇ f (x k) + H (p k)‖ * ‖p k‖ := abs_real_inner_le_norm _ _
+      _ ≤ t * ‖p k‖ * ‖p k‖ := by gcongr
+      _ = t * ‖p k‖ ^ 2 := by ring
+  have hest' := hest.mono_set hball
   refine isWolfeStep_iff.2 ⟨one_pos, ?_, ?_⟩
   · rw [one_smul, mul_one]
-    exact decrease_of_estimates hc₁ (hf.differentiable (by norm_num)) hcoer hm ht2 hest hxk hxpk
-      hsk
+    exact decrease_of_estimates hc₁ hf hcoer ht1 hest' (convex_ball xs δ) hxk hxpk hres
   · rw [one_smul]
-    exact curvature_of_estimates hc₂ hcoer (min_le_left _ _) ht3 hest hxk hxpk hsk
+    exact curvature_of_estimates hc₂.le hcoer ht2 hest' hxk hxpk hres
 
 /-- Part (ii) of `eventually_isWolfeStep_one_and_superlinear`: with unit steps, `H` applied to the
 new error `x k + p k - x⋆` is `(H (x k - x⋆) - ∇ f (x k)) + s k`, of size `o(‖x k - x⋆‖)`. -/
-private theorem tendsto_superlinear {f : E → ℝ} {m : ℝ} {x p : ℕ → E} {α : ℕ → ℝ} {xs : E}
-    (hf : ContDiff ℝ 2 f) (hx : ∀ k, x (k + 1) = x k + α k • p k) (hg : ∇ f xs = 0)
-    (hm : 0 < m) (hH : ∀ v, m * ‖v‖ ≤ ‖fderiv ℝ (∇ f) xs v‖)
-    (hs : ∀ η > 0, ∀ᶠ k in atTop, ‖∇ f (x k) + fderiv ℝ (∇ f) xs (p k)‖ ≤ η * ‖p k‖)
-    (hball : ∀ δ > 0, ∀ᶠ k in atTop, x k ∈ ball xs δ ∧ x k + p k ∈ ball xs δ)
+private theorem tendsto_superlinear {f : E → ℝ} {H : E →L[ℝ] E} {m : ℝ} {x p : ℕ → E}
+    {α : ℕ → ℝ} {xs : E} (hstrict : HasStrictFDerivAt (∇ f) H xs)
+    (hx : ∀ k, x (k + 1) = x k + α k • p k) (hg : ∇ f xs = 0)
+    (hm : 0 < m) (hH : ∀ v, m * ‖v‖ ≤ ‖H v‖)
+    (hs : ∀ η > 0, ∀ᶠ k in atTop, ‖∇ f (x k) + H (p k)‖ ≤ η * ‖p k‖)
+    (hnear : ∀ s ∈ 𝓝 xs, ∀ᶠ k in atTop, x k ∈ s ∧ x k + p k ∈ s)
     (hα : ∀ᶠ k in atTop, α k = 1) :
     Tendsto (fun k => ‖x (k + 1) - xs‖ / ‖x k - xs‖) atTop (𝓝 0) := by
-  set H := fderiv ℝ (∇ f) xs
   refine tendsto_order.2 ⟨fun a ha ↦ Eventually.of_forall fun k ↦ ha.trans_le (by positivity),
     fun b hb ↦ ?_⟩
-  set t := min (m / 2) (b * m / 8) with ht_def
-  have ht : 0 < t := lt_min (half_pos hm) (by positivity)
-  have ht1 : t ≤ m / 2 := min_le_left _ _
-  have ht2 : 8 * t ≤ b * m := by
-    have := (min_le_right _ _).trans_eq' ht_def.symm
-    linarith
-  obtain ⟨δ, hδ, hest⟩ := exists_pos_forall_norm_gradient_sub_le hf xs ht
-  filter_upwards [hs t ht, hball δ hδ, hα] with k hsk hb hαk
-  have hxk := hb.1
+  obtain ⟨t, ht, ht1, ht2⟩ : ∃ t : ℝ≥0, 0 < t ∧ (t : ℝ) ≤ m / 2 ∧ (t : ℝ) ≤ b * m / 8 := by
+    have h : 0 < min (m / 2) (b * m / 8) := by positivity
+    exact ⟨⟨_, h.le⟩, h, min_le_left _ _, min_le_right _ _⟩
+  obtain ⟨s, hsxs, hest⟩ := hstrict.approximates_deriv_on_nhds (Or.inr ht)
+  filter_upwards [hs t ht, hnear s hsxs, hα] with k hsk hxk hαk
   rw [hx k, hαk, one_smul]
   set e := x k - xs
   set e' := x k + p k - xs
-  have hgrad := hest _ hxk _ (mem_ball_self hδ)
+  have hgrad := hest _ hxk.1 _ (mem_of_mem_nhds hsxs)
   rw [hg, sub_zero] at hgrad
   have hHe' : H e' = (H e - ∇ f (x k)) + (∇ f (x k) + H (p k)) := by
     simp only [e, e', map_sub, map_add]
@@ -306,14 +196,11 @@ private theorem tendsto_superlinear {f : E → ℝ} {m : ℝ} {x p : ℕ → E} 
   have h2 : ‖H e'‖ ≤ t * ‖e‖ + t * ‖p k‖ := by
     rw [hHe']
     refine (norm_add_le _ _).trans (add_le_add ?_ hsk)
-    rw [norm_sub_rev]
-    exact hgrad
-  have h3 : t * ‖p k‖ ≤ t * (‖e'‖ + ‖e‖) := mul_le_mul_of_nonneg_left hpe ht.le
-  have h4 : 0 ≤ (m / 2 - t) * ‖e'‖ := mul_nonneg (by linarith) (norm_nonneg _)
-  have h5 : 0 ≤ (b * m - 8 * t) * ‖e‖ := mul_nonneg (by linarith) (norm_nonneg _)
-  have hfin : ‖e'‖ ≤ b / 2 * ‖e‖ := by
-    have : m * ‖e'‖ ≤ m * (b / 2 * ‖e‖) := by nlinarith
-    exact le_of_mul_le_mul_left this hm
+    rwa [norm_sub_rev]
+  have h3 := mul_le_mul_of_nonneg_left hpe t.coe_nonneg
+  have h4 := mul_le_mul_of_nonneg_right ht1 (norm_nonneg e')
+  have h5 := mul_le_mul_of_nonneg_right ht2 (norm_nonneg e)
+  have hfin : ‖e'‖ ≤ b / 2 * ‖e‖ := le_of_mul_le_mul_left (by linarith) hm
   exact (div_le_of_le_mul₀ (norm_nonneg _) (by positivity) hfin).trans_lt (by linarith)
 
 /-- **The unit step near a nondegenerate minimizer** (Nocedal–Wright, Theorem 3.6, with
@@ -331,14 +218,18 @@ theorem eventually_isWolfeStep_one_and_superlinear [FiniteDimensional ℝ E] {f 
       ((∀ᶠ k in atTop, α k = 1) →
         Tendsto (fun k => ‖x (k + 1) - xs‖ / ‖x k - xs‖) atTop (𝓝 0)) := by
   set H := fderiv ℝ (∇ f) xs
-  obtain ⟨m, hm, hcoer⟩ := H.exists_pos_mul_norm_sq_le_inner_of_pos hpd
+  have hC : ContDiff ℝ 1 (∇ f) := hf.gradient_right (by norm_num)
+  have hstrict : HasStrictFDerivAt (∇ f) H xs := hC.hasStrictFDerivAt one_ne_zero
+  obtain ⟨m, hm, hcoer⟩ := (isCompact_singleton (x := ())).exists_pos_forall_mul_norm_sq_le
+    (b := fun _ ↦ (innerSL ℝ).comp H) continuousOn_const (fun _ _ v hv ↦ by simpa using hpd v hv)
+  replace hcoer : ∀ v, m * ‖v‖ ^ 2 ≤ ⟪H v, v⟫_ℝ := by simpa using hcoer
   have hHv := H.mul_norm_le_norm_apply_of_coercive fun v ↦ by simpa using hcoer v
   have hs (η : ℝ) (hη : 0 < η) := eventually_norm_gradient_add_le hf hp hlim hdir hη
   have hpt := tendsto_direction_zero hf hm hlim hg hHv (hs _ (half_pos hm))
-  have hball (δ : ℝ) (hδ : 0 < δ) : ∀ᶠ k in atTop, x k ∈ ball xs δ ∧ x k + p k ∈ ball xs δ :=
-    (hlim.eventually (ball_mem_nhds xs hδ)).and
-      ((add_zero xs ▸ hlim.add hpt).eventually (ball_mem_nhds xs hδ))
-  exact ⟨eventually_isWolfeStep_one hc₁ hc₂ hf hm hcoer hs hball,
-    tendsto_superlinear hf hx hg hm hHv hs hball⟩
+  have hnear (s : Set E) (hs : s ∈ 𝓝 xs) : ∀ᶠ k in atTop, x k ∈ s ∧ x k + p k ∈ s :=
+    (hlim.eventually_mem hs).and ((add_zero xs ▸ hlim.add hpt).eventually_mem hs)
+  exact ⟨eventually_isWolfeStep_one hc₁ hc₂ (hf.differentiable (by norm_num)) hstrict hm hcoer
+      hs hnear,
+    tendsto_superlinear hstrict hx hg hm hHv hs hnear⟩
 
 end TauCeti
