@@ -418,6 +418,32 @@ def torusAlgHom : AddMonoidAlgebra K Y →ₐ[K] WithoutSerre D q :=
     torusAlgHom D q (AddMonoidAlgebra.single y c) = c • k D q y := by
   simp [torusAlgHom]
 
+/-- At `q = 0`, sending `Eᵢ` and `Fᵢ` to zero and `K_y` to the basis element `e_y` satisfies
+the relations of `U'`. -/
+def torusZeroTuple : GeneratorTuple D (0 : K) (AddMonoidAlgebra K Y) where
+  e := 0
+  f := 0
+  k y := AddMonoidAlgebra.single y 1
+  k_zero := rfl
+  k_mul_k y z := by simp [AddMonoidAlgebra.single_mul_single]
+  conjugate_e _ _ := by simp
+  conjugate_f _ _ := by simp
+  commutator_self i := by simp [zero_pow (D.symmetrizer_pos i).ne']
+  commutator_ne _ := by simp
+
+@[simp] theorem torusZeroTuple_e : (torusZeroTuple (K := K) D).e = 0 := (rfl)
+@[simp] theorem torusZeroTuple_f : (torusZeroTuple (K := K) D).f = 0 := (rfl)
+@[simp] theorem torusZeroTuple_k (y : Y) :
+    (torusZeroTuple D).k y = AddMonoidAlgebra.single y (1 : K) := (rfl)
+
+/-- The lift of `torusZeroTuple` retracts the torus map at `q = 0`. -/
+theorem lift_torusZeroTuple_leftInverse :
+    Function.LeftInverse (lift (torusZeroTuple D)) (torusAlgHom D (0 : K)) := by
+  have h : (lift (torusZeroTuple D)).comp (torusAlgHom D (0 : K)) =
+      AlgHom.id K (AddMonoidAlgebra K Y) :=
+    AddMonoidAlgebra.algHom_ext (fun y => by simp) (Subsingleton.elim _ _)
+  exact DFunLike.congr_fun h
+
 /-- The triangular map `T ⊗ K[Y] ⊗ T → U'`, `x ⊗ a ⊗ z ↦ x(F) a(K) z(E)`: multiplication of the
 negative part, the torus and the positive part. -/
 def triangularMap :

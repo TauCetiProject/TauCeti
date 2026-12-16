@@ -8,8 +8,6 @@ module
 public import TauCeti.QuantumGroups.HalfAlgebra.Braiding
 public import TauCeti.QuantumGroups.HalfAlgebra.Coproduct
 
-import TauCeti.QuantumGroups.HalfAlgebra.Grading
-
 /-!
 # The coideal property for the Cartan bicharacter
 
@@ -35,9 +33,8 @@ theorem lift_add_eq_zero_of_mem_halfRadical_cartanBraiding (hq : q ≠ 0) {A : T
     FreeAlgebra.lift K (a + b) x = 0 := by
   have hχ : (fun i j => cartanBicharacter D q hq (Finsupp.single i 1) (Finsupp.single j 1)) =
       cartanBraiding D q := by ext; simp
-  refine lift_add_eq_zero_of_mem_halfRadical
-    (GradedAlgebra.wordSpan K (FreeAlgebra.ι K) fun i => Finsupp.single i 1)
-    (GradedAlgebra.mem_wordSpan_self _ _) (cartanBicharacter D q hq)
+  refine lift_add_eq_zero_of_mem_halfRadical (deg := fun i => Finsupp.single i 1)
+    (cartanBicharacter D q hq)
     (fun _ _ => cartanBicharacter_comm D q hq _ _) (fun i j => by simp [hab]) ?_ ?_ ?_ <;>
   rwa [hχ]
 

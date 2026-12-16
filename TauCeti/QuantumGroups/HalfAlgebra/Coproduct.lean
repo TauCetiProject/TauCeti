@@ -266,16 +266,14 @@ end Radical
 section Families
 
 variable {K B : Type*} [CommRing K] [DecidableEq I] [Semiring B] [Algebra K B]
-  (𝒰 : G → Submodule K (FreeAlgebra K I)) [GradedAlgebra 𝒰]
-  (hgen : ∀ i, ι K i ∈ 𝒰 (deg i)) (ψ : AddChar G (AddChar G K))
 
-include hgen in
+omit [DecidableEq G] in
 /-- **The sum of two braided commuting families.** If `a` and `b` satisfy the relations of
 Lusztig's radical for the bicharacter `ψ`, symmetric on generator degrees, the half algebra
 is projective over the base ring, and `bⱼ aᵢ = ψ(αⱼ, αᵢ) aᵢ bⱼ`, then the family `aᵢ + bᵢ`
 satisfies the relations of Lusztig's radical, as the radical is a coideal for the braided
 coproduct. -/
-theorem lift_add_eq_zero_of_mem_halfRadical
+theorem lift_add_eq_zero_of_mem_halfRadical (ψ : AddChar G (AddChar G K))
     (hψ : ∀ i j, ψ (deg i) (deg j) = ψ (deg j) (deg i))
     [Module.Projective K (Half (fun i j => ψ (deg i) (deg j)) hψ)] {a b : I → B}
     (hab : ∀ i j, b j * a i = ψ (deg j) (deg i) • (a i * b j))
@@ -283,6 +281,9 @@ theorem lift_add_eq_zero_of_mem_halfRadical
     (hb : ∀ x ∈ halfRadical (fun i j => ψ (deg i) (deg j)), FreeAlgebra.lift K b x = 0)
     {x : FreeAlgebra K I} (hx : x ∈ halfRadical (fun i j => ψ (deg i) (deg j))) :
     FreeAlgebra.lift K (a + b) x = 0 := by
+  classical
+  let 𝒰 := GradedAlgebra.wordSpan K (ι K) deg
+  have hgen : ∀ i, ι K i ∈ 𝒰 (deg i) := GradedAlgebra.mem_wordSpan_self (ι K) deg
   let Φ := BraidedTensorProduct.lift 𝒰 𝒰 ψ (FreeAlgebra.lift K a) (FreeAlgebra.lift K b)
     fun _ _ _ hx _ hy => FreeAlgebra.lift_mul_lift_of_mem_grade 𝒰 hgen ψ hab hx hy
   have hΦ : FreeAlgebra.lift K (a + b) = Φ.comp (freeBraidedComul 𝒰 hgen ψ).toAlgHom :=

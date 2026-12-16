@@ -162,27 +162,20 @@ theorem positiveHalf_injective (hq : q ≠ 0) : Function.Injective (positiveHalf
 
 variable (D q)
 
-/-- At `q = 0` the assignment `Eᵢ, Fᵢ ↦ 0`, `K_y ↦ e_y` defines an algebra map `U → K[Y]`. -/
-private def torusZeroTuple : GeneratorTuple D (0 : K) (AddMonoidAlgebra K Y) where
-  e := 0
-  f := 0
-  k y := AddMonoidAlgebra.single y 1
-  k_zero := rfl
-  k_mul_k y z := by simp [AddMonoidAlgebra.single_mul_single]
-  conjugate_e _ _ := by simp
-  conjugate_f _ _ := by simp
-  commutator_self i := by simp [zero_pow (D.symmetrizer_pos i).ne']
-  commutator_ne _ := by simp
-  radical_e _ := lift_zero_eq_zero_of_mem_halfRadical
-  radical_f _ := lift_zero_eq_zero_of_mem_halfRadical
-
 /-- `K[Y] → U` is injective: the toral generators span a copy of the group algebra `K[Y]`. -/
 theorem torusAlgHom_injective : Function.Injective (torusAlgHom D q) := by
   rcases eq_or_ne q 0 with rfl | hq
-  · have h : (lift (torusZeroTuple D)).comp (torusAlgHom D (0 : K)) =
-        AlgHom.id K (AddMonoidAlgebra K Y) :=
-      AddMonoidAlgebra.algHom_ext (fun y => by simp [torusZeroTuple]) (Subsingleton.elim _ _)
-    exact Function.LeftInverse.injective (DFunLike.congr_fun h)
+  · let T : GeneratorTuple D (0 : K) (AddMonoidAlgebra K Y) :=
+      { WithoutSerre.torusZeroTuple D with
+        radical_e := fun _ hx => by
+          rw [WithoutSerre.torusZeroTuple_e]
+          exact lift_zero_eq_zero_of_mem_halfRadical hx
+        radical_f := fun _ hx => by
+          rw [WithoutSerre.torusZeroTuple_f]
+          exact lift_zero_eq_zero_of_mem_halfRadical hx }
+    refine Function.LeftInverse.injective (g := lift T) fun a => ?_
+    rw [← ofWithoutSerre_torusAlgHom, ← AlgHom.comp_apply, lift_comp_ofWithoutSerre]
+    exact WithoutSerre.lift_torusZeroTuple_leftInverse D a
   · exact (injective_factors_of_injective_tensor_mul
       (triangularMap_bijective (D := D) hq).1 (triangularMap_tmul D q)).2.1
 
