@@ -13,10 +13,10 @@ import Mathlib.LinearAlgebra.Projectivization.Cardinality
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 import TauCeti.LinearAlgebra.Matrix.Eigenvectors
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonzeroVectors
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.PrescribedRowColumn
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SubspaceOrbit
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
-import TauCeti.LinearAlgebra.Matrix.OneSubVecMulVec
 import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
@@ -203,32 +203,17 @@ theorem single_vecMul_eq_of_mem_hyperplaneStabilizer {g : GL n K} {i : n}
   · rw [mem_hyperplaneStabilizer_iff.mp hg b hb, Pi.single_eq_of_ne hb, mul_zero]
 
 /-- For `ξ` with `ξᵢᵢ ≠ 0` there is `p'` stabilizing the hyperplane `{v | v i = 0}` with `p'⁻¹ ξ`
-stabilizing the line `K ∙ eᵢ`: `p'` is the rank-one update `1 - (eᵢ - w) eᵢᵀ`
-(`TauCeti.oneSubVecMulVecGL`), the identity off the `i`th column, which is the `i`th column `w` of
-`ξ` scaled to have `i`th entry `1`. -/
+stabilizing the line `K ∙ eᵢ`: split `ξ⁻¹ = α β` with column `i` of `α` and row `i` of `β`
+vanishing off the diagonal (`Matrix.GeneralLinearGroup.exists_eq_mul_of_isUnit_inv_apply`) and take
+`p' = β⁻¹`, so that `p'⁻¹ ξ = α⁻¹`. -/
 theorem exists_mem_hyperplaneStabilizer_inv_mul_mem {ξ : GL n K} {i : n}
     (hξ : (ξ : Matrix n n K) i i ≠ 0) :
     ∃ p' ∈ hyperplaneStabilizer K i, p'⁻¹ * ξ ∈ lineStabilizer K i := by
-  set d := (ξ : Matrix n n K) i i
-  set w : n → K := d⁻¹ • (ξ : Matrix n n K) *ᵥ Pi.single i 1
-  have hw : w i = 1 := by simp [w, d, hξ]
-  -- `p' = 1 - (eᵢ - w) eᵢᵀ` agrees with the identity off the `i`th column, which is `w`
-  set p' := oneSubVecMulVecGL (-1) (Pi.single i 1 - w) (Pi.single i 1) (by simp [hw])
-  have hp' : (p' : Matrix n n K) = 1 - vecMulVec (Pi.single i 1 - w) (Pi.single i 1) :=
-    coe_oneSubVecMulVecGL _ _ _ _
-  have hp'e : (p' : Matrix n n K) *ᵥ Pi.single i 1 = w := by
-    ext a
-    simp [hp', vecMulVec_apply, Matrix.one_apply, Pi.single_apply]
-  refine ⟨p', mem_hyperplaneStabilizer_iff.mpr fun b hb ↦ ?_,
-    mem_lineStabilizer_iff.mpr fun a ha ↦ ?_⟩
-  · simp [hp', vecMulVec_apply, one_apply_ne (Ne.symm hb), Pi.single_eq_of_ne hb]
-  · -- `p'⁻¹ ξ eᵢ = d p'⁻¹ w = d eᵢ`
-    have hcol : ((p'⁻¹ * ξ : GL n K) : Matrix n n K) *ᵥ Pi.single i 1 = d • Pi.single i 1 := by
-      have hξe : (ξ : Matrix n n K) *ᵥ Pi.single i 1 = d • w := by
-        simp [w, smul_smul, mul_inv_cancel₀ hξ]
-      rw [Units.val_mul, ← mulVec_mulVec, hξe, mulVec_smul, ← hp'e, mulVec_mulVec,
-        ← Units.val_mul, inv_mul_cancel, Units.val_one, one_mulVec]
-    simpa [mulVec_single_one, Pi.single_eq_of_ne ha] using congrFun hcol a
+  obtain ⟨α, β, h, hα, hβ⟩ := GeneralLinearGroup.exists_eq_mul_of_isUnit_inv_apply ξ⁻¹
+    (by rwa [inv_inv, isUnit_iff_ne_zero])
+  refine ⟨β⁻¹, inv_mem (mem_hyperplaneStabilizer_iff.mpr hβ), ?_⟩
+  rw [inv_inv, ← inv_inv ξ, h, _root_.mul_inv_rev, mul_inv_cancel_left]
+  exact inv_mem (mem_lineStabilizer_iff.mpr hα)
 
 /-- **Inverse transpose exchanges the two stabilizers**: the automorphism `g ↦ (g⁻¹)ᵀ` of
 `GL n K` carries the stabilizer of the line `K ∙ eᵢ` onto the stabilizer of the hyperplane
