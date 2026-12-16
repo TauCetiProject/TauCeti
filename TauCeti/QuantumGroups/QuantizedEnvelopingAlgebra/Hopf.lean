@@ -61,25 +61,22 @@ variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [Decidab
   (D : CartanDatum ι X Y) (q : K)
 
 private noncomputable def counitTuple : GeneratorTuple D q K where
-  e _ := 0
-  f _ := 0
-  k _ := 1
-  k_zero := rfl
-  k_mul_k _ _ := mul_one 1
-  conjugate_e _ _ := by simp
-  conjugate_f _ _ := by simp
-  commutator_self _ := by simp
-  commutator_ne _ := by simp
-  radical_e _ := lift_zero_eq_zero_of_mem_halfRadical
-  radical_f _ := lift_zero_eq_zero_of_mem_halfRadical
+  toGeneratorTuple := WithoutSerre.counitTuple
+  radical_e x hx := by
+    simpa only [WithoutSerre.counitTuple_e] using lift_zero_eq_zero_of_mem_halfRadical hx
+  radical_f x hx := by
+    simpa only [WithoutSerre.counitTuple_f] using lift_zero_eq_zero_of_mem_halfRadical hx
 
 /-- The counit `ε : U_q(D) →ₐ[K] K`, sending `Eᵢ` and `Fᵢ` to `0` and `K_y` to `1`. -/
 noncomputable def counitAlgHom : QuantizedEnvelopingAlgebra D q →ₐ[K] K :=
   lift (counitTuple D q)
 
-@[simp] theorem counitAlgHom_e (i : ι) : counitAlgHom D q (e D q i) = 0 := lift_e _ i
-@[simp] theorem counitAlgHom_f (i : ι) : counitAlgHom D q (f D q i) = 0 := lift_f _ i
-@[simp] theorem counitAlgHom_k (y : Y) : counitAlgHom D q (k D q y) = 1 := lift_k _ y
+@[simp] theorem counitAlgHom_e (i : ι) : counitAlgHom D q (e D q i) = 0 := by
+  simp [counitAlgHom, counitTuple]
+@[simp] theorem counitAlgHom_f (i : ι) : counitAlgHom D q (f D q i) = 0 := by
+  simp [counitAlgHom, counitTuple]
+@[simp] theorem counitAlgHom_k (y : Y) : counitAlgHom D q (k D q y) = 1 := by
+  simp [counitAlgHom, counitTuple]
 @[simp] theorem counitAlgHom_simpleK (i : ι) : counitAlgHom D q (simpleK D q i) = 1 := by
   simp [simpleK_def]
 @[simp] theorem counitAlgHom_simpleKInv (i : ι) : counitAlgHom D q (simpleKInv D q i) = 1 := by
@@ -205,27 +202,13 @@ private theorem comul_radical_e {x : FreeAlgebra K ι}
 private theorem comul_radical_f {x : FreeAlgebra K ι}
     (hx : x ∈ halfRadical (cartanBraiding D q)) :
     FreeAlgebra.lift K (comulElemF D q) x = 0 := by
-  rcases eq_or_ne q 0 with rfl | hq
-  · have h : comulElemF D (0 : K) = 0 := by ext i; simp [comulElemF]
-    rw [h, lift_zero_eq_zero_of_mem_halfRadical hx]
   let U := QuantizedEnvelopingAlgebra D q
-  have h : comulElemF D q = (fun i => (1 : U) ⊗ₜ[K] f D q i) +
-      fun i => f D q i ⊗ₜ[K] simpleKInv D q i := by ext i; simp [comulElemF, add_comm]
-  rw [h]
-  refine lift_add_eq_zero_of_mem_halfRadical_cartanBraiding hq (fun i j => ?_)
-    (fun x hx => ?_) (fun x hx => ?_) hx
-  · simp [simpleKInv_mul_f]
-  · simpa [FreeAlgebra.hom_map_lift, Function.comp_def] using
-      congrArg (Algebra.TensorProduct.includeRight : U →ₐ[K] U ⊗[K] U)
-        (freeAlgebraLift_f_eq_zero_of_mem_halfRadical hx)
-  · simpa using lift_mul_eq_zero_of_mem_halfRadical (χ := cartanBraiding D q)
-      (κ := fun i => (1 : U) ⊗ₜ[K] simpleKInv D q i) (a := fun i => f D q i ⊗ₜ[K] (1 : U))
-      (c := 1) (fun _ _ => rfl)
-      (fun i j => by simp [commute_iff_eq, (commute_simpleKInv_simpleKInv D q i j).eq])
-      (fun i j => by simp) (fun x hx => by
-        simpa [FreeAlgebra.hom_map_lift, Function.comp_def] using
-          congrArg (Algebra.TensorProduct.includeLeft : U →ₐ[K] U ⊗[K] U)
-            (freeAlgebraLift_f_eq_zero_of_mem_halfRadical hx)) hx
+  let ω := (chevalleyInvolution D q).toAlgHom
+  let g := (Algebra.TensorProduct.map ω ω).comp (Algebra.TensorProduct.comm K U U).toAlgHom
+  have hg : g ∘ comulElemE D q = comulElemF D q := by
+    funext i
+    simp [g, ω, comulElemE, comulElemF, simpleK_def, simpleKInv_def, add_comm]
+  rw [← hg, ← FreeAlgebra.hom_map_lift, comul_radical_e D q hx, map_zero]
 
 private noncomputable def comulTuple :
     GeneratorTuple D q (QuantizedEnvelopingAlgebra D q ⊗[K] QuantizedEnvelopingAlgebra D q) where

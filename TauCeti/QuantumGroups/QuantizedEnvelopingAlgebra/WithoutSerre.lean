@@ -213,6 +213,22 @@ structure GeneratorTuple (A : Type*) [Ring A] [Algebra K A] where
 
 variable {D q} {A : Type*} [Ring A] [Algebra K A]
 
+/-- The counit generator assignment sends `Eᵢ` and `Fᵢ` to `0` and `K_y` to `1`. -/
+def counitTuple : GeneratorTuple D q K where
+  e _ := 0
+  f _ := 0
+  k _ := 1
+  k_zero := rfl
+  k_mul_k _ _ := mul_one 1
+  conjugate_e _ _ := by simp
+  conjugate_f _ _ := by simp
+  commutator_self _ := by simp
+  commutator_ne _ := by simp
+
+@[simp] theorem counitTuple_e : (counitTuple (D := D) (q := q)).e = (0 : ι → K) := (rfl)
+@[simp] theorem counitTuple_f : (counitTuple (D := D) (q := q)).f = (0 : ι → K) := (rfl)
+@[simp] theorem counitTuple_k (y : Y) : (counitTuple (D := D) (q := q)).k y = 1 := (rfl)
+
 /-- The function `Generator ι Y → A` underlying a `GeneratorTuple`. -/
 def GeneratorTuple.toFun (T : GeneratorTuple D q A) : Generator ι Y → A
   | .e i => T.e i

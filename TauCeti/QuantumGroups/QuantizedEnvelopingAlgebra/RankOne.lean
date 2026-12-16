@@ -9,6 +9,7 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Hopf
 public import TauCeti.QuantumGroups.UqSl2.Hopf
 
 import Mathlib.RingTheory.Flat.Domain
+import TauCeti.Algebra.HopfAlgebra.Basic
 import TauCeti.QuantumGroups.HalfAlgebra.RankOne
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Decomposition
 import TauCeti.QuantumGroups.UqSl2.PBW
@@ -283,9 +284,7 @@ theorem antipodeLinearEquiv_rankOneAlgHom (i : ι) [Fact (q ^ D.symmetrizer i �
     (x : UqSl2 (q ^ D.symmetrizer i)) :
     antipodeLinearEquiv D q (rankOneAlgHom D q i x) =
       rankOneAlgHom D q i (HopfAlgebra.antipode ℂ x) := by
-  have h : (antipodeOp D q).comp (rankOneAlgHom D q i) =
-      (AlgHom.op (rankOneAlgHom D q i)).comp (UqSl2.antipodeOp (q ^ D.symmetrizer i)) := by
-    ext <;> simp
-  simpa [antipodeLinearEquiv_apply] using congrArg MulOpposite.unop (AlgHom.congr_fun h x)
+  simpa only [rankOneBialgHom_apply, hopfAlgebra_antipode, LinearEquiv.coe_toLinearMap] using
+    (BialgHomClass.map_antipode (rankOneBialgHom D q i) x).symm
 
 end TauCeti.QuantizedEnvelopingAlgebra

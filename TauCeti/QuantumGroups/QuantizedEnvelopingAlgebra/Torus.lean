@@ -10,6 +10,8 @@ public import TauCeti.Algebra.HopfAlgebra.Subalgebra
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Hopf
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Decomposition
 
+import TauCeti.Algebra.HopfAlgebra.Basic
+
 /-!
 # The full torus of the quantized enveloping algebra
 
@@ -122,10 +124,7 @@ theorem coe_torusPartBialgEquiv_apply (a : AddMonoidAlgebra K Y) :
 /-- `K[Y] → U` intertwines the antipodes: `S(K_y) = K_(-y)`. -/
 theorem antipode_torusAlgHom (a : AddMonoidAlgebra K Y) :
     HopfAlgebra.antipode K (torusAlgHom D q a) = torusAlgHom D q (HopfAlgebra.antipode K a) := by
-  induction a using AddMonoidAlgebra.induction_linear with
-  | zero => simp
-  | add a b ha hb => simp only [map_add, ha, hb]
-  | single y c => simp [AddMonoidAlgebra.antipode_single]
+  simpa only [torusBialgHom_apply] using (BialgHomClass.map_antipode (torusBialgHom D q) a).symm
 
 end QuantizedEnvelopingAlgebra
 

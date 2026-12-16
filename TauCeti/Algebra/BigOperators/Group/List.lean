@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.BigOperators.Group.List.Basic
+public import Mathlib.Algebra.Group.Action.Defs
 public import Mathlib.Data.Fin.Tuple.Basic
 import Mathlib.Data.List.OfFn
 import TauCeti.Data.Fin.Basic
@@ -489,6 +490,41 @@ theorem Perm.pairProd_eq {N : Type*} [CommMonoid N] {c : α → α → N} {xs ys
   | cons x h ih => rw [pairProd_cons, pairProd_cons, ih, (h.map (c x)).prod_eq]
   | swap x y xs => simp only [pairProd_cons, List.map_cons, List.prod_cons, hc y x]; ac_rfl
   | trans _ _ ih ih' => exact ih.trans ih'
+
+/-- Expresses the pair product as a product over all increasing pairs of indices. -/
+theorem pairProd_eq_prod_prod_Ioi {N : Type*} [CommMonoid N] (c : α → α → N) (w : List α) :
+    w.pairProd c = ∏ i : Fin w.length, ∏ j ∈ Finset.Ioi i, c w[i] w[j] := by
+  induction w with
+  | nil => simp
+  | cons x w ih =>
+    rw [pairProd_cons, ih]
+    simp only [length_cons]
+    rw [Fin.prod_univ_succ, Fin.prod_Ioi_zero]
+    simp only [Fin.prod_Ioi_succ]
+    exact congrArg (· * _) (Fin.prod_univ_fun_getElem w (c x)).symm
+
+/-- Reordering a product of the factors `κ i * a i` moves the `κ` factors before the `a` factors.
+If crossing `a i` past `κ j` contributes the scalar `c i j`, the total scalar is the
+pair product. -/
+theorem prod_map_mul_of_mul_eq_smul_mul {R A : Type*} [CommMonoid R] [Monoid A]
+    [MulAction R A] [IsScalarTower R A A] [SMulCommClass R A A]
+    {a κ : α → A} {c : α → α → R}
+    (haκ : ∀ i j, a i * κ j = c i j • (κ j * a i)) (w : List α) :
+    (w.map fun i => κ i * a i).prod = w.pairProd c • ((w.map κ).prod * (w.map a).prod) := by
+  have move (i : α) (v : List α) :
+      a i * (v.map κ).prod = (v.map (c i)).prod • ((v.map κ).prod * a i) := by
+    induction v with
+    | nil => simp
+    | cons j v ih =>
+      simp only [List.map_cons, List.prod_cons, ← mul_assoc, haκ i j, smul_mul_assoc]
+      rw [mul_assoc (κ j), ih, mul_smul_comm, smul_smul, ← mul_assoc]
+  induction w with
+  | nil => simp
+  | cons i w ih =>
+    simp only [List.map_cons, List.prod_cons, ih, pairProd_cons]
+    rw [mul_smul_comm, mul_assoc (κ i), ← mul_assoc (a i), move, smul_mul_assoc, mul_smul_comm,
+      smul_smul, mul_comm (w.pairProd c)]
+    simp only [mul_assoc]
 
 end PairProd
 

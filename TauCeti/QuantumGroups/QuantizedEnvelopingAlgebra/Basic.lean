@@ -617,7 +617,8 @@ noncomputable def lift (T : GeneratorTuple D q A) : QuantizedEnvelopingAlgebra D
 /-- Two `K`-algebra homomorphisms out of `QuantizedEnvelopingAlgebra D q` agreeing on `e`, `f`, and
 `k` are equal. -/
 @[ext high]
-theorem hom_ext {φ ψ : QuantizedEnvelopingAlgebra D q →ₐ[K] A}
+theorem hom_ext {B : Type*} [Semiring B] [Algebra K B]
+    {φ ψ : QuantizedEnvelopingAlgebra D q →ₐ[K] B}
     (he : ∀ i, φ (e D q i) = ψ (e D q i)) (hf : ∀ i, φ (f D q i) = ψ (f D q i))
     (hk : ∀ y, φ (k D q y) = ψ (k D q y)) : φ = ψ :=
   PresentationRelation.hom_ext

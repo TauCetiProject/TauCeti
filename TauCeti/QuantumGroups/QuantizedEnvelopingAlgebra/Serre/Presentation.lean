@@ -13,6 +13,7 @@ import TauCeti.Algebra.FreeAlgebra
 import TauCeti.Algebra.TensorProduct.Mul
 import TauCeti.QuantumGroups.HalfAlgebra.Serre.Comparison
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Serre.Basic
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Decomposition
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Quotient
 
 /-!
@@ -186,7 +187,8 @@ variable (T : WithoutSerre.GeneratorTuple D q A)
 
 /-- Algebra maps out of the Serre presentation agreeing on `e`, `f` and `k` are equal. -/
 @[ext high]
-theorem hom_ext {φ ψ : SerrePresentation D q →ₐ[K] A} (he : ∀ i, φ (e D q i) = ψ (e D q i))
+theorem hom_ext {B : Type*} [Semiring B] [Algebra K B] {φ ψ : SerrePresentation D q →ₐ[K] B}
+    (he : ∀ i, φ (e D q i) = ψ (e D q i))
     (hf : ∀ i, φ (f D q i) = ψ (f D q i)) (hk : ∀ y, φ (k D q y) = ψ (k D q y)) : φ = ψ :=
   PresentationRelation.hom_ext he hf hk
 
@@ -338,50 +340,28 @@ theorem positiveHalf_injective : Function.Injective (positiveHalf D q) :=
 
 end Triangular
 
-section
-
-variable {D q}
-
-/-- For nonzero Serre quantum factorials, `K[Y] → SerrePresentation D q` is injective. -/
-theorem torusAlgHom_injective
-    (hfac : ∀ i j, i ≠ j → quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0) :
-    Function.Injective (torusAlgHom D q) := by
-  rcases eq_or_ne q 0 with rfl | hq
-  · let T : WithoutSerre.GeneratorTuple D (0 : K) (AddMonoidAlgebra K Y) :=
-      { e := 0, f := 0, k := fun y => AddMonoidAlgebra.single y 1
-        k_zero := rfl
-        k_mul_k := fun y z => by simp [AddMonoidAlgebra.single_mul_single]
-        conjugate_e := fun _ _ => by simp
-        conjugate_f := fun _ _ => by simp
-        commutator_self := fun i => by simp [zero_pow (D.symmetrizer_pos i).ne']
-        commutator_ne := fun _ => by simp }
-    have hserre : ∀ i j, i ≠ j → serreSum D (0 : K) (0 : ι → AddMonoidAlgebra K Y) i j = 0 :=
-      fun _ _ _ => by simp [serreSum_def]
-    have h : (lift T hserre hserre).comp (torusAlgHom D (0 : K)) =
-        AlgHom.id K (AddMonoidAlgebra K Y) :=
-      AddMonoidAlgebra.algHom_ext (fun y => by simp [T]) (Subsingleton.elim _ _)
-    exact Function.LeftInverse.injective (DFunLike.congr_fun h)
-  · exact (injective_factors_of_injective_tensor_mul
-      (triangularMap_bijective (D := D) hfac hq).1 (triangularMap_tmul D q)).2.1
-
-end
-
 /-! ### The map to the quantized enveloping algebra -/
 
 section ToQuantizedEnvelopingAlgebra
 
 variable [DecidableEq ι] {D q}
-  (hfac : ∀ i j, i ≠ j → quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0)
+  (hfac : q ≠ 0 → ∀ i j, i ≠ j → quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0)
 
-/-- For nonzero Serre quantum factorials, the algebra map from the Serre presentation to the
-quantized enveloping algebra sending each generator to its namesake. -/
+/-- The map from the Serre presentation to the quantized enveloping algebra sending each
+generator to its namesake. For nonzero parameters it requires nonzero Serre quantum factorials. -/
 def toQuantizedEnvelopingAlgebra :
     SerrePresentation D q →ₐ[K] QuantizedEnvelopingAlgebra D q :=
   lift (WithoutSerre.liftEquiv (QuantizedEnvelopingAlgebra.ofWithoutSerre D q))
-    (fun i j hij => (serreSum_congr D q (by simp) (by simp)).trans
-      (QuantizedEnvelopingAlgebra.serreE_eq_zero D q hij (hfac i j hij)))
-    (fun i j hij => (serreSum_congr D q (by simp) (by simp)).trans
-      (QuantizedEnvelopingAlgebra.serreF_eq_zero D q hij (hfac i j hij)))
+    (fun i j hij => (serreSum_congr D q (y := QuantizedEnvelopingAlgebra.e D q)
+      (by simp) (by simp)).trans (by
+      rcases eq_or_ne q 0 with rfl | hq
+      · simp [serreSum_def]
+      · exact QuantizedEnvelopingAlgebra.serreE_eq_zero D q hij (hfac hq i j hij)))
+    (fun i j hij => (serreSum_congr D q (y := QuantizedEnvelopingAlgebra.f D q)
+      (by simp) (by simp)).trans (by
+      rcases eq_or_ne q 0 with rfl | hq
+      · simp [serreSum_def]
+      · exact QuantizedEnvelopingAlgebra.serreF_eq_zero D q hij (hfac hq i j hij)))
 
 @[simp] theorem toQuantizedEnvelopingAlgebra_e (i : ι) :
     toQuantizedEnvelopingAlgebra hfac (e D q i) = QuantizedEnvelopingAlgebra.e D q i := by
@@ -407,6 +387,19 @@ theorem toQuantizedEnvelopingAlgebra_surjective :
   exact QuantizedEnvelopingAlgebra.ofWithoutSerre_surjective D q
 
 end ToQuantizedEnvelopingAlgebra
+
+/-- The torus embeds in the Serre presentation. For nonzero parameters this requires
+nonzero Serre quantum factorials. -/
+theorem torusAlgHom_injective {D : CartanDatum ι X Y} {q : K}
+    (hfac : q ≠ 0 → ∀ i j, i ≠ j → quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0) :
+    Function.Injective (torusAlgHom D q) := by
+  classical
+  have h : (toQuantizedEnvelopingAlgebra hfac).comp (torusAlgHom D q) =
+      QuantizedEnvelopingAlgebra.torusAlgHom D q :=
+    AddMonoidAlgebra.algHom_ext (fun y => by simp) (Subsingleton.elim _ _)
+  refine Function.Injective.of_comp (f := toQuantizedEnvelopingAlgebra hfac) ?_
+  rw [← AlgHom.coe_comp, h]
+  exact QuantizedEnvelopingAlgebra.torusAlgHom_injective D q
 
 end SerrePresentation
 
@@ -440,7 +433,7 @@ algebra presented by the quantum Serre relations is isomorphic to the quantized 
 algebra, generator for generator. -/
 def serrePresentationEquiv : SerrePresentation D q ≃ₐ[K] QuantizedEnvelopingAlgebra D q :=
   AlgEquiv.ofAlgHom
-    (SerrePresentation.toQuantizedEnvelopingAlgebra fun i j _ =>
+    (SerrePresentation.toQuantizedEnvelopingAlgebra fun _ i j _ =>
       quantumFactorial_ne_zero (hgen i) (D.serreLength i j))
     (lift (.ofSerre hgen (WithoutSerre.liftEquiv (SerrePresentation.ofWithoutSerre D q))
       (fun _ _ hij => (serreSum_congr D q (by simp) (by simp)).trans
@@ -453,7 +446,7 @@ def serrePresentationEquiv : SerrePresentation D q ≃ₐ[K] QuantizedEnveloping
 theorem serrePresentationEquiv_apply (x : SerrePresentation D q) :
     serrePresentationEquiv hgen x =
       SerrePresentation.toQuantizedEnvelopingAlgebra
-        (fun i j _ => quantumFactorial_ne_zero (hgen i) (D.serreLength i j)) x :=
+        (fun _ i j _ => quantumFactorial_ne_zero (hgen i) (D.serreLength i j)) x :=
   (rfl)
 
 @[simp] theorem serrePresentationEquiv_e (i : ι) :

@@ -67,33 +67,6 @@ public section
 
 namespace List
 
-variable {R A I : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
-
-/-- Reordering a product of the factors `κ i * a i` moves the `κ` factors before the `a` factors.
-If crossing `a i` past `κ j` contributes the scalar `c i j`, the total scalar is the
-pair product. -/
-theorem prod_map_mul_of_mul_eq_smul_mul {a κ : I → A} {c : I → I → R}
-    (haκ : ∀ i j, a i * κ j = c i j • (κ j * a i)) (w : List I) :
-    (w.map fun i => κ i * a i).prod = w.pairProd c • ((w.map κ).prod * (w.map a).prod) := by
-  have move (i : I) (v : List I) :
-      a i * (v.map κ).prod = (v.map (c i)).prod • ((v.map κ).prod * a i) := by
-    induction v with
-    | nil => simp
-    | cons j v ih =>
-      simp only [List.map_cons, List.prod_cons, ← mul_assoc, haκ i j, smul_mul_assoc]
-      rw [mul_assoc (κ j), ih, mul_smul_comm, smul_smul, ← mul_assoc]
-  induction w with
-  | nil => simp
-  | cons i w ih =>
-    simp only [List.map_cons, List.prod_cons, ih, pairProd_cons]
-    rw [mul_smul_comm, mul_assoc (κ i), ← mul_assoc (a i), move, smul_mul_assoc, mul_smul_comm,
-      smul_smul, mul_comm (w.pairProd c)]
-    simp only [mul_assoc]
-
-end List
-
-namespace List
-
 section Algebra
 
 variable {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A]

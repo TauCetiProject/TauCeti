@@ -7,8 +7,9 @@ module
 
 public import TauCeti.QuantumGroups.HalfAlgebra.Grading
 
-import TauCeti.Algebra.BigOperators.Ring.List
+import TauCeti.Algebra.BigOperators.Group.List
 import TauCeti.Data.Finsupp.Multiset
+import TauCeti.LinearAlgebra.LinearIndependent.NonnegCombination
 
 /-!
 # Families satisfying the relations of Lusztig's radical
@@ -51,26 +52,24 @@ theorem lift_mul_eq_zero_of_mem_halfRadical {a κ : I → A} {c : I → I → R}
       (fun i => Finsupp.single i 1) ν, lift R (fun i => κ i * a i) y = r • (z * lift R a y) by
     obtain ⟨r, z, h⟩ := h
     rw [h x hν, ha x hx, mul_zero, smul_zero]
-  by_cases hw : ∃ w : List I, (w.map fun i => Finsupp.single i (1 : ℕ)).sum = ν
-  · obtain ⟨w, rfl⟩ := hw
-    refine ⟨w.pairProd c, (w.map κ).prod, fun y hy => ?_⟩
-    induction hy using wordSpan_induction with
-    | word u hu =>
-      have hperm : u.Perm w := List.perm_iff_count.2 fun i => by
-        simpa [List.sum_map_single_one_apply] using DFunLike.congr_fun hu i
-      have hprod : (u.map κ).prod = (w.map κ).prod :=
-        (hperm.map κ).prod_eq' (List.pairwise_map.2 (List.pairwise_of_forall hκ))
-      simp only [map_list_prod, List.map_map, Function.comp_def, lift_ι_apply]
-      rw [List.prod_map_mul_of_mul_eq_smul_mul haκ, hperm.pairProd_eq hc, hprod]
-    | zero => simp
-    | add y y' _ _ hy hy' => simp [hy, hy', mul_add]
-    | smul s y _ hy => simp [hy, smul_comm s]
-  · refine ⟨0, 0, fun y hy => ?_⟩
-    induction hy using wordSpan_induction with
-    | word u hu => exact absurd ⟨u, hu⟩ hw
-    | zero => simp
-    | add y y' _ _ hy hy' => simp [hy, hy']
-    | smul s y _ hy => simp [hy]
+  let w := ν.toMultiset.toList
+  have hw : (w.map fun i => Finsupp.single i (1 : ℕ)).sum = ν := by
+    ext i
+    rw [List.sum_map_single_one_apply, ← Multiset.coe_count, Multiset.coe_toList,
+      Finsupp.count_toMultiset]
+    rfl
+  refine ⟨w.pairProd c, (w.map κ).prod, fun y hy => ?_⟩
+  induction hy using wordSpan_induction with
+  | word u hu =>
+    have hperm : u.Perm w :=
+      (Finsupp.linearIndependent_single_one ℕ I).sum_map_eq_sum_map_iff.mp (hu.trans hw.symm)
+    have hprod : (u.map κ).prod = (w.map κ).prod :=
+      (hperm.map κ).prod_eq' (List.pairwise_map.2 (List.pairwise_of_forall hκ))
+    simp only [map_list_prod, List.map_map, Function.comp_def, lift_ι_apply]
+    rw [List.prod_map_mul_of_mul_eq_smul_mul haκ, hperm.pairProd_eq hc, hprod]
+  | zero => simp
+  | add y y' _ _ hy hy' => simp [hy, hy', mul_add]
+  | smul s y _ hy => simp [hy, smul_comm s]
 
 end Families
 

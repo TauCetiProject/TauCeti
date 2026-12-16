@@ -449,10 +449,6 @@ private theorem finite_range_half_inf_gradedPiece
   by_cases hc : ∃ ν, degree ν = c
   · obtain ⟨ν, rfl⟩ := hc
     rw [range_half_inf_gradedPiece_eq_map φ hinj hφ]
-    have : Module.Finite K (halfGradedPiece (cartanBraiding D q) (cartanBraiding_symm D q) ν) := by
-      rw [halfGradedPiece_eq_wordSpan]
-      exact TauCeti.GradedAlgebra.finite_wordSpan_single K
-        (halfGenerator (cartanBraiding D q) (cartanBraiding_symm D q)) ν
     infer_instance
   · have hbot : φ.range.toSubmodule ⊓ gradedPiece D q c = ⊥ := by
       rw [eq_bot_iff]
