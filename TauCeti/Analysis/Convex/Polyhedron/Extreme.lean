@@ -38,7 +38,11 @@ functionals span the dual space.
 For each set `s` of constraints, the points of `P` where every constraint in `s` is active form
 an extreme subset of `P` (`TauCeti.isExtreme_polyhedron_inter_setOf_subset_activeSet`), the face
 cut out by `s`. The extreme points of a face are therefore vertices of `P` at which every
-constraint in `s` is active.
+constraint in `s` is active. Within the affine subspace where the constraints in `s` are active,
+a nonempty face is cut out by the constraints `m ∉ s` active somewhere on it
+(`TauCeti.polyhedron_inter_setOf_subset_activeSet_eq_of_nonempty`): if a point of that subspace
+violated some constraint, the first constraint to become active along the segment from a point of
+the face to it would be one of these.
 
 ## Main definitions
 
@@ -51,6 +55,9 @@ constraint in `s` is active.
 * `TauCeti.activeSet_comp`: relabelling the constraints pulls back the active constraints.
 * `TauCeti.isExtreme_polyhedron_inter_setOf_subset_activeSet`: the face where a set of
   constraints is active is an extreme subset.
+* `TauCeti.polyhedron_inter_setOf_subset_activeSet_eq_of_nonempty`: within the affine subspace
+  where the constraints in `s` are active, a nonempty face is cut out by the constraints outside
+  `s` that are active somewhere on it.
 * `TauCeti.exists_pos_forall_add_smul_mem_polyhedron`: the inactive constraints leave room to move
   a little from a point in any direction that does not decrease the active ones.
 * `TauCeti.mem_span_image_activeSet_of_isMinOn`: a linear functional minimized over the
@@ -226,5 +233,62 @@ theorem injOn_activeSet_extremePoints_polyhedron [Finite ι] :
 /-- A polyhedron cut out by finitely many half-spaces has finitely many vertices. -/
 theorem finite_extremePoints_polyhedron [Finite ι] : (extremePoints 𝕜 (polyhedron f c)).Finite :=
   Set.Finite.of_finite_image (Set.toFinite _) injOn_activeSet_extremePoints_polyhedron
+
+
+/-- If a point `x` makes every constraint in `s` active but violates some constraint, and the face
+cut out by `s` is nonempty, then `x` violates a constraint `m ∉ s` that is active somewhere on that
+face: following the segment from a point of the face towards `x`, the first constraint to become
+active is one. -/
+private theorem exists_notMem_lt_of_lt [Finite ι] {s : Set ι}
+    (hs : (polyhedron f c ∩ {x | s ⊆ activeSet f c x}).Nonempty)
+    (hxs : ∀ j ∈ s, f j x = c j) {k : ι} (hk : f k x < c k) :
+    ∃ m ∉ s, (polyhedron f c ∩ {x | insert m s ⊆ activeSet f c x}).Nonempty ∧ f m x < c m := by
+  classical
+  obtain ⟨z, hzP, hzs⟩ := hs
+  -- A violated constraint active at `z` will do.
+  by_cases hzB : ∃ m, f m x < c m ∧ f m z = c m
+  · obtain ⟨m, hmx, hmz⟩ := hzB
+    exact ⟨m, fun hm ↦ hmx.ne (hxs m hm), ⟨z, hzP, insert_subset hmz hzs⟩, hmx⟩
+  push Not at hzB
+  -- Otherwise every violated constraint has slack at `z`; stop at the first one hit from `z`.
+  have := Fintype.ofFinite ι
+  set B := Finset.univ.filter fun m ↦ f m x < c m
+  set t : ι → 𝕜 := fun m ↦ (f m z - c m) / (f m z - f m x)
+  obtain ⟨m, hmB, hmin⟩ := B.exists_min_image t ⟨k, by simpa [B] using hk⟩
+  have hmx : f m x < c m := (Finset.mem_filter.1 hmB).2
+  have hmz : c m < f m z := (hzP m).lt_of_ne fun h ↦ hzB m hmx h.symm
+  have ht₀ : 0 ≤ t m := div_nonneg (by linarith) (by linarith)
+  have ht₁ : t m ≤ 1 := (div_le_one (by linarith)).2 (by linarith)
+  set w := z + t m • (x - z)
+  have hw (k : ι) : f k w = f k z + t m * (f k x - f k z) := by simp [w]
+  refine ⟨m, fun hm ↦ hmx.ne (hxs m hm),
+    ⟨w, fun k ↦ ?_, insert_subset (mem_activeSet.2 ?_) fun j hj ↦ mem_activeSet.2 ?_⟩, hmx⟩
+  · rw [hw]
+    by_cases hkB : f k x < c k
+    · -- `t m ≤ t k`: the constraint `k` is not crossed before time `t k`.
+      have hk := (le_div_iff₀ (by linarith [hzP k])).1 (hmin k (by simpa [B] using hkB))
+      linarith
+    · linarith [mul_nonneg ht₀ (sub_nonneg.2 (not_lt.1 hkB)),
+        mul_nonneg (sub_nonneg.2 ht₁) (sub_nonneg.2 (hzP k))]
+  · have key : t m * (f m z - f m x) = f m z - c m := div_mul_cancel₀ _ (by linarith)
+    rw [hw]
+    linear_combination -key
+  · rw [hw, mem_activeSet.1 (hzs hj), hxs j hj, sub_self, mul_zero, add_zero]
+
+/-- **Faces are cut out by the constraints meeting them.** Within the affine subspace where the
+constraints in `s` are active, a nonempty face of a polyhedron cut out by finitely many
+half-spaces is cut out by the constraints `m ∉ s` that are active somewhere on the face; the other
+constraints are redundant there. -/
+theorem polyhedron_inter_setOf_subset_activeSet_eq_of_nonempty [Finite ι] {s : Set ι}
+    (hs : (polyhedron f c ∩ {x | s ⊆ activeSet f c x}).Nonempty) :
+    polyhedron f c ∩ {x | s ⊆ activeSet f c x} =
+      {x | (∀ j ∈ s, f j x = c j) ∧ ∀ m ∉ s,
+        (polyhedron f c ∩ {x | insert m s ⊆ activeSet f c x}).Nonempty → c m ≤ f m x} := by
+  refine Subset.antisymm (fun x hx ↦ ⟨fun j hj ↦ hx.2 hj, fun m _ _ ↦ hx.1 m⟩) ?_
+  rintro x ⟨hxs, hxF⟩
+  refine ⟨fun k ↦ ?_, fun j hj ↦ hxs j hj⟩
+  by_contra! hk
+  obtain ⟨m, hms, hm, hmx⟩ := exists_notMem_lt_of_lt hs hxs hk
+  exact (hxF m hms hm).not_gt hmx
 
 end TauCeti
