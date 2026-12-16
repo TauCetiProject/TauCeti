@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Data.Nat.BitField
 public import TauCeti.GroupTheory.GroupAction.Stabilizer.Sift
 public import TauCeti.GroupTheory.SpecificGroups.CFSG.Sporadic.Mathieu.TwentyFour.PermutationModel
 
@@ -47,14 +48,14 @@ namespace TauCeti.Sporadic
 namespace M24
 
 /-- The image of `i` under the permutation of `Fin 24` whose table of images is encoded by `N`,
-five bits per point: the image of `i` is bits `5 i` to `5 i + 4` of `N`, reduced modulo `24`.
-It is written with `Nat.shiftRight`, `Nat.land` and `Nat.mod`, which the kernel evaluates on
-literals directly. -/
+five bits per point: the image of `i` is the field `Nat.readField 5 N i` of `N`, reduced modulo
+`24`. It is written with `Nat.readField` and `Nat.mod`, which the kernel evaluates on literals
+directly. -/
 @[expose] def codeApply (N : ℕ) (i : Fin 24) : Fin 24 :=
-  ⟨Nat.mod (Nat.land (Nat.shiftRight N (Nat.mul 5 i.val)) 31) 24, Nat.mod_lt _ (by decide)⟩
+  ⟨Nat.mod (Nat.readField 5 N i.val) 24, Nat.mod_lt _ (by decide)⟩
 
 /-- The encoding read by `codeApply` of a table of images: the `k`-th entry of the list occupies
-bits `5 k` to `5 k + 4`. -/
+field `k` of width `5`, bits `5 k` to `5 k + 4`. -/
 @[expose] def tableCode : List ℕ → ℕ
   | [] => 0
   | x :: l => x + 32 * tableCode l
