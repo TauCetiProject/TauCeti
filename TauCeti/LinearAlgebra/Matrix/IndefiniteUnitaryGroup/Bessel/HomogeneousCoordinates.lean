@@ -55,6 +55,9 @@ frame.
   Eichler matrices are invertible.
 * `Matrix.besselEichler_mul_besselDualCols`: `E(ω, μ)` sends the tuple `e* + e a + x c`
   (`Matrix.besselDualCols a c`) to `e* + e (a + ωᴴ c - μ) + x (c - ω)`.
+* `Matrix.besselEichler_apply_eStar`: the `e*`-columns of `E(ω, μ)` are `besselDualCols (-μ) (-ω)`.
+* `Matrix.conjTranspose_besselDualCols_mul_splitGram_mul_besselDualCols`: the split-form Gram
+  matrix of `besselDualCols a c` is `a + aᴴ + cᴴ * c`.
 * `TauCeti.star_besselEichler_mul_splitGram_mul_besselEichler`: for `μ + μᴴ = ωᴴ ω` the Eichler
   matrix is an isometry of the split form of `diag(1_κ, -N)`, for every `N`; it is block
   unitriangular for the levels and fixes the frame, so it lies in `U⁰`.
@@ -330,6 +333,12 @@ theorem besselEichler_apply_besselFrame (ω : Matrix κ (Fin ϱ) R) (μ : Matrix
   induction b using Fin.lastCases <;> rcases i with a | (i | ⟨⟩) | a <;>
     simp [besselEichler_def, Matrix.one_apply]
 
+/-- The `e*`-columns of the Eichler matrix `besselEichler ω μ` are `besselDualCols (-μ) (-ω)`. -/
+theorem besselEichler_apply_eStar (ω : Matrix κ (Fin ϱ) R) (μ : Matrix (Fin ϱ) (Fin ϱ) R)
+    (i : BesselIndex ϱ κ) (b : Fin ϱ) :
+    besselEichler ω μ i (.inr (.inr b)) = besselDualCols (-μ) (-ω) i b := by
+  rcases i with a | (x | ⟨⟩) | a <;> simp [besselEichler_def, besselDualCols_def]
+
 variable [Fintype κ]
 
 /-- **The composition law of Eichler matrices**:
@@ -362,6 +371,23 @@ theorem besselEichler_mul_besselDualCols (ω c : Matrix κ (Fin ϱ) R)
       Matrix.one_apply] <;> abel
 
 end Ring
+
+/-- The split-form Gram matrix of `besselDualCols a c` is `a + aᴴ + cᴴ * c`. -/
+theorem conjTranspose_besselDualCols_mul_splitGram_mul_besselDualCols [Ring R] [StarRing R]
+    [Fintype κ] (N : R) (a : Matrix (Fin ϱ) (Fin ϱ) R) (c : Matrix κ (Fin ϱ) R) :
+    (besselDualCols a c)ᴴ * splitGram ϱ (middleGram (κ := κ) N) * besselDualCols a c =
+      a + aᴴ + cᴴ * c := by
+  have hm : middleGram (κ := κ) N * fromRows c (0 : Matrix Unit (Fin ϱ) R) = fromRows c 0 := by
+    ext (i | ⟨⟩) b <;> simp [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
+  have hJD : splitGram ϱ (middleGram (κ := κ) N) * besselDualCols a c =
+      fromRows 1 (fromRows (fromRows c 0) a) := by
+    rw [besselDualCols_def, splitGram_eq_fromBlocks]
+    simp [fromBlocks_mul_fromRows, fromCols_mul_fromRows, hm]
+  rw [Matrix.mul_assoc, hJD, besselDualCols_def]
+  simp only [conjTranspose_fromRows_eq_fromCols_conjTranspose, fromCols_mul_fromRows,
+    conjTranspose_one, conjTranspose_zero, Matrix.mul_one, Matrix.one_mul, Matrix.zero_mul,
+    add_zero]
+  abel
 
 /-- The inverse of the Eichler matrix of `(ω, μ)` is the Eichler matrix of `(-ω, ωᴴ ω - μ)`. -/
 @[simp] theorem inv_besselEichler [CommRing R] [StarAddMonoid R] [Fintype κ]
