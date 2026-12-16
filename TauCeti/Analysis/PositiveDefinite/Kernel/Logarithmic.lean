@@ -17,7 +17,6 @@ import TauCeti.Analysis.SpecialFunctions.Log.PosLog
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.MeasureTheory.Group.Convolution.LIntegral
 import TauCeti.MeasureTheory.Group.Convolution.NullSingletonClass
-import TauCeti.MeasureTheory.Integral.Prod.Swap
 import TauCeti.MeasureTheory.Measure.Prod.Diagonal
 import TauCeti.Probability.Distributions.Gaussian.OrthogonalSplitting
 

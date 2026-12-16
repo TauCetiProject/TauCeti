@@ -33,8 +33,8 @@ The proof writes the kernel as a superposition of Gaussian kernels. For `t ≥ 0
 `∫ ‖φ_μ(√(2c) • ξ) - φ_ν(√(2c) • ξ)‖² dγ(ξ) ≥ 0` for the characteristic functions `φ_μ`, `φ_ν`
 and the standard Gaussian `γ` (`TauCeti.integral_norm_charFun_sub_sq_stdGaussian`). The constant
 terms cancel because the masses agree, and Fubini's theorem applies to each of the three energies
-separately, since `‖x - y‖ ^ α` is dominated by `2 ^ α (‖x‖ ^ α + ‖y‖ ^ α)`. The resulting
-identity expresses the energy defect `2 I(μ, ν) - I(μ, μ) - I(ν, ν)` as `C_α⁻¹` times a
+separately, since `‖x - y‖ ^ α` is dominated by `2 ^ (max α 1 - 1) (‖x‖ ^ α + ‖y‖ ^ α)`. The
+resulting identity expresses the energy defect `2 I(μ, ν) - I(μ, μ) - I(ν, ν)` as `C_α⁻¹` times a
 superposition, with positive weights, of these Gaussian energies. It vanishes only if the
 characteristic functions agree, which forces `μ = ν`.
 
@@ -79,12 +79,12 @@ variable [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E] {μ ν :
 theorem integrable_norm_sub_rpow_prod [IsFiniteMeasure μ] [IsFiniteMeasure ν] (hα : 0 ≤ α)
     (hμ : Integrable (fun x ↦ ‖x‖ ^ α) μ) (hν : Integrable (fun x ↦ ‖x‖ ^ α) ν) :
     Integrable (fun z : E × E ↦ ‖z.1 - z.2‖ ^ α) (μ.prod ν) := by
-  refine (((hμ.comp_fst ν).add (hν.comp_snd μ)).const_mul (2 ^ α)).mono'
+  refine (((hμ.comp_fst ν).add (hν.comp_snd μ)).const_mul (2 ^ (max α 1 - 1))).mono'
     ((continuous_fst.sub continuous_snd).norm.rpow_const fun _ ↦ Or.inr hα).aestronglyMeasurable
     (Eventually.of_forall fun z ↦ ?_)
   rw [Real.norm_eq_abs, abs_of_nonneg (rpow_nonneg (norm_nonneg _) α)]
   exact (rpow_le_rpow (norm_nonneg _) (norm_sub_le z.1 z.2) hα).trans
-    (rpow_add_le_two_rpow_mul_rpow_add_rpow (norm_nonneg _) (norm_nonneg _) hα)
+    (rpow_add_le_two_rpow_max_sub_one_mul_rpow_add_rpow (norm_nonneg _) (norm_nonneg _) hα)
 
 end Moment
 
