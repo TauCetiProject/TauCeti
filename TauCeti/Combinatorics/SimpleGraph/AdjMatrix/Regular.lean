@@ -16,7 +16,8 @@ import TauCeti.LinearAlgebra.Lagrange
 # Regularity and the all-ones matrix: Hoffman's polynomial
 
 A finite graph is regular exactly when its adjacency matrix `A` commutes with the all-ones
-matrix `J`, since `(AJ)_{xy} = d(x)` and `(JA)_{xy} = d(y)`. For a connected graph more is true:
+matrix `J` (`SimpleGraph.exists_isRegularOfDegree_iff_commute_adjMatrix`, in
+`TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic`). For a connected graph more is true:
 it is regular exactly when `J` is a polynomial in `A` (Hoffman). If `G` is connected and
 `k`-regular, the eigenspace of `A` at `k` is spanned by the all-ones vector `𝟙`, so the
 Lagrange basis polynomial at `k` over the distinct eigenvalues of `A` maps `A` to the orthogonal
@@ -31,8 +32,6 @@ satisfies `h(A) = J`. It takes the value `n` at `k` and vanishes at the other ei
 
 ## Main results
 
-* `SimpleGraph.exists_isRegularOfDegree_iff_commute_adjMatrix`: over a semiring of characteristic
-  zero, `G` is regular if and only if `A` commutes with `J`.
 * `SimpleGraph.Connected.ones_eq_aeval_hoffmanPolynomial`: for a connected `k`-regular graph,
   `J = h(A)`.
 * `SimpleGraph.Connected.isRegular_iff_exists_aeval_eq_of_one`: **Hoffman's criterion**, a
@@ -54,19 +53,6 @@ open Finset Matrix Polynomial
 namespace SimpleGraph
 
 variable {V : Type*} [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj]
-
-/-- Over a semiring of characteristic zero, a graph is regular if and only if its adjacency
-matrix commutes with the all-ones matrix. -/
-theorem exists_isRegularOfDegree_iff_commute_adjMatrix (R : Type*) [NonAssocSemiring R]
-    [CharZero R] :
-    (∃ k, G.IsRegularOfDegree k) ↔ Commute (G.adjMatrix R) (of fun _ _ ↦ (1 : R)) := by
-  refine ⟨fun ⟨k, hk⟩ ↦ hk.adjMatrix_mul_of_one.trans hk.of_one_mul_adjMatrix.symm,
-    fun h ↦ ?_⟩
-  have hdeg (v w : V) : G.degree v = G.degree w := by
-    simpa [adjMatrix_mul_apply, mul_adjMatrix_apply] using congrFun (congrFun h v) w
-  rcases isEmpty_or_nonempty V with _ | ⟨⟨v⟩⟩
-  · exact ⟨0, fun v ↦ isEmptyElim v⟩
-  · exact ⟨G.degree v, fun w ↦ hdeg w v⟩
 
 variable [DecidableEq V]
 
