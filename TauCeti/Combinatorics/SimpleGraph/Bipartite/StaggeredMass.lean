@@ -42,36 +42,14 @@ namespace SimpleGraph
 
 variable {V : Type*} [DecidableEq V] [Fintype V]
 
-private theorem coloringSign_mulVec_dotProduct_self {G : SimpleGraph V}
-    (c : G.Coloring Bool) (v : V → ℝ) :
-    (coloringSign ℝ c *ᵥ v) ⬝ᵥ (coloringSign ℝ c *ᵥ v) = v ⬝ᵥ v := by
-  have hS := coloringSign_isSymm ℝ c
-  rw [hS.dotProduct_mulVec_comm, mulVec_mulVec, coloringSign_mul_self, one_mulVec]
-
-private theorem coloringSign_mulVec_dotProduct_adjMatrix_mulVec {G : SimpleGraph V}
-    [DecidableRel G.Adj] (c : G.Coloring Bool) (v : V → ℝ) :
-    (coloringSign ℝ c *ᵥ v) ⬝ᵥ (G.adjMatrix ℝ *ᵥ v) = 0 := by
-  have hS := coloringSign_isSymm ℝ c
-  have hA : (G.adjMatrix ℝ).IsSymm := transpose_adjMatrix _
-  have h : (coloringSign ℝ c *ᵥ v) ⬝ᵥ (G.adjMatrix ℝ *ᵥ v) =
-      -((coloringSign ℝ c *ᵥ v) ⬝ᵥ (G.adjMatrix ℝ *ᵥ v)) := by
-    calc (coloringSign ℝ c *ᵥ v) ⬝ᵥ (G.adjMatrix ℝ *ᵥ v)
-        = v ⬝ᵥ ((coloringSign ℝ c * G.adjMatrix ℝ) *ᵥ v) := by
-          rw [← mulVec_mulVec, hS.dotProduct_mulVec_comm, dotProduct_comm]
-      _ = -(v ⬝ᵥ (G.adjMatrix ℝ *ᵥ (coloringSign ℝ c *ᵥ v))) := by
-          rw [coloringSign_mul_adjMatrix, neg_mulVec, mulVec_mulVec, dotProduct_neg]
-      _ = -((coloringSign ℝ c *ᵥ v) ⬝ᵥ (G.adjMatrix ℝ *ᵥ v)) := by
-          rw [hA.dotProduct_mulVec_comm]
-  linarith
-
 /-- Norm-squared identity `‖(m S - t A) v‖² = m² ‖v‖² + t² ‖A v‖²`. -/
 theorem coloringSign_sub_adjMatrix_mulVec_dotProduct_self {G : SimpleGraph V}
     [DecidableRel G.Adj] (c : G.Coloring Bool) (t m : ℝ) (v : V → ℝ) :
     ((m • coloringSign ℝ c - t • G.adjMatrix ℝ) *ᵥ v) ⬝ᵥ
         ((m • coloringSign ℝ c - t • G.adjMatrix ℝ) *ᵥ v) =
       m ^ 2 * (v ⬝ᵥ v) + t ^ 2 * ((G.adjMatrix ℝ *ᵥ v) ⬝ᵥ (G.adjMatrix ℝ *ᵥ v)) := by
-  have h0 := coloringSign_mulVec_dotProduct_adjMatrix_mulVec c v
-  have h1 := coloringSign_mulVec_dotProduct_self c v
+  have h0 := coloringSign_mulVec_dotProduct_adjMatrix_mulVec ℝ c v
+  have h1 := coloringSign_mulVec_dotProduct_self ℝ c v
   rw [dotProduct_comm] at h0
   simp only [sub_mulVec, smul_mulVec, sub_dotProduct, dotProduct_sub, smul_dotProduct,
     dotProduct_smul, smul_eq_mul]

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
 public import Mathlib.Combinatorics.SimpleGraph.AdjMatrix
+import Mathlib.LinearAlgebra.Matrix.DotProduct
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 
 /-!
@@ -68,5 +69,30 @@ theorem coloringSign_mul_adjMatrix (R : Type*) [NonAssocRing R] {G : SimpleGraph
   G.diagonal_mul_adjMatrix_eq_neg_adjMatrix_mul_diagonal fun _ _ h => by
     have hc := c.valid h
     cases hu : c _ <;> cases hv : c _ <;> simp_all
+
+/-- The colouring sign matrix is an isometry for the dot product: `‖S v‖² = ‖v‖²`. -/
+theorem coloringSign_mulVec_dotProduct_self (R : Type*) [CommRing R] {G : SimpleGraph V}
+    (c : G.Coloring Bool) (v : V → R) :
+    (coloringSign R c *ᵥ v) ⬝ᵥ (coloringSign R c *ᵥ v) = v ⬝ᵥ v := by
+  have hS := coloringSign_isSymm R c
+  rw [hS.dotProduct_mulVec_comm, mulVec_mulVec, coloringSign_mul_self, one_mulVec]
+
+/-- For a proper two-colouring, `S v` is orthogonal to `A v`: `⟨S v, A v⟩ = 0`. -/
+theorem coloringSign_mulVec_dotProduct_adjMatrix_mulVec (R : Type*) [CommRing R]
+    [NoZeroDivisors R] [CharZero R] {G : SimpleGraph V} [DecidableRel G.Adj]
+    (c : G.Coloring Bool) (v : V → R) :
+    (coloringSign R c *ᵥ v) ⬝ᵥ (G.adjMatrix R *ᵥ v) = 0 := by
+  have hS := coloringSign_isSymm R c
+  have hA : (G.adjMatrix R).IsSymm := transpose_adjMatrix _
+  have h : (coloringSign R c *ᵥ v) ⬝ᵥ (G.adjMatrix R *ᵥ v) =
+      -((coloringSign R c *ᵥ v) ⬝ᵥ (G.adjMatrix R *ᵥ v)) := by
+    calc (coloringSign R c *ᵥ v) ⬝ᵥ (G.adjMatrix R *ᵥ v)
+        = v ⬝ᵥ ((coloringSign R c * G.adjMatrix R) *ᵥ v) := by
+          rw [← mulVec_mulVec, hS.dotProduct_mulVec_comm, dotProduct_comm]
+      _ = -(v ⬝ᵥ (G.adjMatrix R *ᵥ (coloringSign R c *ᵥ v))) := by
+          rw [coloringSign_mul_adjMatrix, neg_mulVec, mulVec_mulVec, dotProduct_neg]
+      _ = -((coloringSign R c *ᵥ v) ⬝ᵥ (G.adjMatrix R *ᵥ v)) := by
+          rw [hA.dotProduct_mulVec_comm]
+  exact self_eq_neg.mp h
 
 end SimpleGraph
