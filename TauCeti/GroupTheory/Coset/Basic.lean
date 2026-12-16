@@ -42,6 +42,9 @@ isomorphism of groups, and under translation:
 
 * `Subgroup.mk_out_mul_out_bijective`: for `K ≤ H`, the products `p.out * k.out` of chosen
   representatives of `G ⧸ H` and of `H ⧸ K.subgroupOf H` form a transversal of `K` in `G`;
+* `Subgroup.mk_out_mul_map_out_bijective`: for an injective `c : G →* G'`, the products
+  `r.out * c s.out` of chosen representatives of `G' ⧸ c.range` and of `G ⧸ H` form a transversal
+  of `H.map c`;
 * `Subgroup.mk_mulEquiv_out_bijective`: an isomorphism `e : G ≃* G'` carrying `H` onto `H'` carries
   the chosen representatives of `G ⧸ H` to a transversal of `H'` in `G'`;
 * `QuotientGroup.apply_out_mk`: a function invariant under right multiplication by `H` takes the
@@ -493,6 +496,31 @@ theorem mk_mulEquiv_out_bijective {G G' : Type*} [Group G] [Group G'] {H : Subgr
     simp [QuotientGroup.eq, ← he]
   exact ⟨fun q q' h ↦ by simpa using (hmk _ _).1 h,
     fun q' ↦ ⟨e.symm q'.out, by simpa using (hmk _ (e.symm q'.out)).2 (QuotientGroup.out_eq' _)⟩⟩
+
+/-- **Transversals multiply along an injective homomorphism.** For an injective homomorphism
+`c : G →* G'` and a subgroup `H ≤ G`, the products `r.out * c s.out` of the chosen
+representatives of the cosets `r ∈ G' ⧸ c.range` and the images of those of `s ∈ G ⧸ H` represent
+each coset of `H.map c` in `G'` exactly once. -/
+@[to_additive]
+theorem mk_out_mul_map_out_bijective {G G' : Type*} [Group G] [Group G'] {c : G →* G'}
+    (hc : Function.Injective c) (H : Subgroup G) :
+    Function.Bijective
+      fun i : (G' ⧸ c.range) × (G ⧸ H) ↦ ((i.1.out * c i.2.out : G') : G' ⧸ H.map c) := by
+  refine ⟨fun ⟨r, s⟩ ⟨r', s'⟩ h ↦ ?_, fun q ↦ ?_⟩
+  · obtain ⟨z, hz, hcz⟩ := Subgroup.mem_map.1 (QuotientGroup.eq.1 h)
+    -- The two products lie in the same coset of `c.range`, so `r = r'`.
+    obtain rfl : r = r' := by
+      rw [← QuotientGroup.out_eq' r, ← QuotientGroup.out_eq' r', QuotientGroup.eq]
+      exact ⟨s.out * z * s'.out⁻¹, by simp [hcz, mul_assoc]⟩
+    -- Cancelling `r.out`, the element `z ∈ H` is `s.out⁻¹ * s'.out`, so `s = s'`.
+    obtain rfl : z = s.out⁻¹ * s'.out := hc (by simp [hcz, mul_assoc])
+    rw [← QuotientGroup.out_eq' s, ← QuotientGroup.out_eq' s']
+    exact Prod.ext rfl (QuotientGroup.eq.2 hz)
+  · obtain ⟨y, hy⟩ := QuotientGroup.eq.1 (QuotientGroup.out_eq' (q.out : G' ⧸ c.range))
+    refine ⟨((q.out : G' ⧸ c.range), (y : G ⧸ H)), ?_⟩
+    rw [← QuotientGroup.out_eq' q, QuotientGroup.eq]
+    exact ⟨_, QuotientGroup.eq.1 (QuotientGroup.out_eq' (y : G ⧸ H)),
+      by simp [hy, mul_assoc]⟩
 
 section FiniteImage
 
