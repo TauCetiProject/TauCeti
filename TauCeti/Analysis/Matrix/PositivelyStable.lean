@@ -46,7 +46,8 @@ approximation.
 
 ## Main results
 
-* `Matrix.isHurwitz_iff_isPositivelyStable_neg`: `A` is Hurwitz iff `-A` is positively stable.
+* `Matrix.isHurwitz_iff_isPositivelyStable_neg`, `Matrix.isHurwitz_neg_iff`: `A` is Hurwitz iff
+  `-A` is positively stable, and `-A` is Hurwitz iff `A` is positively stable.
 * `Matrix.IsPositivelyStable.det_ne_zero`, `Matrix.IsPositivelyStable.isUnit`: invertibility.
 * `Matrix.isPositivelyStable_of_posDef_add_transpose`, `Matrix.PosDef.isPositivelyStable`:
   positive definite symmetric part, or positive definiteness, implies positive stability.
@@ -98,6 +99,14 @@ theorem isHurwitz_iff_isPositivelyStable_neg :
     A.IsHurwitz ↔ (-A).IsPositivelyStable := by
   rw [isHurwitz_iff, isPositivelyStable_iff, Matrix.map_neg _ (map_neg _), ← spectrum.neg_eq]
   simp [Set.mem_neg]
+
+/-- `-A` is Hurwitz exactly when `A` is positively stable. -/
+theorem isHurwitz_neg_iff : (-A).IsHurwitz ↔ A.IsPositivelyStable := by
+  rw [isHurwitz_iff_isPositivelyStable_neg, neg_neg]
+
+/-- With no states every matrix is Hurwitz: its complex spectrum is empty. -/
+theorem IsHurwitz.of_isEmpty [IsEmpty n] (A : Matrix n n ℝ) : A.IsHurwitz := by
+  simp [isHurwitz_iff, spectrum.of_subsingleton]
 
 /-- Every complex eigenvalue of a positively stable matrix has positive real part. -/
 theorem IsPositivelyStable.re_pos (hA : A.IsPositivelyStable) {μ : ℂ}

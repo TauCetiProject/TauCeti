@@ -25,6 +25,8 @@ about these partial sums.
 * `TauCeti.Probability.partialSum_apply`, `TauCeti.Probability.partialSum_zero`,
   `TauCeti.Probability.partialSum_succ`: its value as a `Finset.range` sum, at `0`, and the
   recursion adding the next term.
+* `TauCeti.Probability.partialSum_add_eq_add_partialSum`: a partial sum over a longer time
+  splits at an intermediate time, the second part being a partial sum of the shifted sequence.
 * `TauCeti.Probability.partialSum_add`, `TauCeti.Probability.partialSum_neg`,
   `TauCeti.Probability.partialSum_sub`: partial sums are additive in the sequence.
 * `TauCeti.Probability.partialSum_sub_partialSum`: the increment between two partial sums as a
@@ -73,6 +75,12 @@ theorem partialSum_zero (X : ℕ → Ω → β) : partialSum X 0 = 0 := by
 theorem partialSum_succ (X : ℕ → Ω → β) (n : ℕ) (ω : Ω) :
     partialSum X (n + 1) ω = partialSum X n ω + X n ω := by
   simp [partialSum_apply, sum_range_succ]
+
+/-- The partial sum up to time `a + j` is the partial sum up to time `a` plus the partial sum up
+to time `j` of the sequence shifted by `a`. -/
+theorem partialSum_add_eq_add_partialSum (X : ℕ → Ω → β) (a j : ℕ) (ω : Ω) :
+    partialSum X (a + j) ω = partialSum X a ω + partialSum (fun i ↦ X (a + i)) j ω := by
+  simp only [partialSum_apply, sum_range_add]
 
 /-- The partial sums of a termwise sum are the sums of the partial sums. -/
 theorem partialSum_add (X Y : ℕ → Ω → β) : partialSum (X + Y) = partialSum X + partialSum Y := by
