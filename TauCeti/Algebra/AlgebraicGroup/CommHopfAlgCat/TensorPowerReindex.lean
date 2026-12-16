@@ -129,7 +129,7 @@ private theorem finPower_ext (B : CommHopfAlgCat.{u} R) :
           congrArg (fun x : finPower H (n + 1) => g x) ht
 
 /-- The tensor power indexed by `I`, using a chosen enumeration of `I`. -/
-noncomputable def tensorPower (I : Type*) [Finite I] : CommHopfAlgCat.{u} R :=
+noncomputable def tensorPower (I : Type*) : CommHopfAlgCat.{u} R :=
   finPower H (Nat.card I)
 
 variable {I J K : Type*} [Finite I] [Finite J] [Finite K]
