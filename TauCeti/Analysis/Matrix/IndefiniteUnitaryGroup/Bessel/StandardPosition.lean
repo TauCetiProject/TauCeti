@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Frame.Norm
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.StandardPosition
 import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Dimension.Submodule
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
@@ -65,13 +66,11 @@ private theorem exists_finrank_neg_splitGram :
         ∀ u ∈ W, u ≠ 0 →
           RCLike.re (star u ⬝ᵥ splitGram ϱ (middleGram (κ := κ) (1 : 𝕜)) *ᵥ u) < 0 := by
   let f : (Fin ϱ ⊕ Unit → 𝕜) →ₗ[𝕜] (BesselIndex ϱ κ → 𝕜) :=
-    { toFun d
-        | .inl a => d (.inl a)
-        | .inr (.inl (.inl _)) => 0
-        | .inr (.inl (.inr ())) => d (.inr ())
-        | .inr (.inr a) => -d (.inl a)
-      map_add' _ _ := by ext (_ | ((_ | _) | _)) <;> simp [add_comm]
-      map_smul' _ _ := by ext (_ | ((_ | _) | _)) <;> simp }
+    LinearMap.pi fun
+      | .inl a => LinearMap.proj (.inl a)
+      | .inr (.inl (.inl _)) => 0
+      | .inr (.inl (.inr ())) => LinearMap.proj (.inr ())
+      | .inr (.inr a) => -LinearMap.proj (.inl a)
   have hf_inj : Function.Injective f := fun d d' h ↦ by
     ext (a | _)
     · exact congrFun h (.inl a)
@@ -150,10 +149,10 @@ theorem besselLength_splitGramGrading_le_of_mul_eq_besselFrameMatrix
       ⟪V a, (gradedGram κ (2 * ϱ + 1) (1 : 𝕜)).toEuclideanLin (V b)⟫_𝕜 =
         ⟪w a, (splitGram ϱ (middleGram (κ := κ) (1 : 𝕜))).toEuclideanLin (w b)⟫_𝕜 := by
     simp only [V, e, Matrix.toLpLin_apply, EuclideanSpace.inner_eq_star_dotProduct,
-      gradedGram_eq_submatrix_splitGram, Matrix.submatrix_mulVec_equiv, Function.comp_assoc,
-      Equiv.self_comp_symm, Function.comp_id]
-    exact comp_equiv_dotProduct_comp_equiv
-      (splitGram ϱ (middleGram (κ := κ) (1 : 𝕜)) *ᵥ (w b).ofLp) (star (w a).ofLp) e
+      gradedGram_eq_submatrix_splitGram]
+    rw [dotProduct_comm, dotProduct_comm _ (star (w a).ofLp)]
+    exact Matrix.comp_equiv_symm_dotProduct_reindex_mulVec e.symm e.symm
+      (splitGram ϱ (middleGram (κ := κ) (1 : 𝕜))) (star (w a).ofLp) (w b).ofLp
   have hV (i : Fin ((2 * ϱ + 1 + 1) / 2)) :
       gradedBesselFrameVector ((splitGramGrading κ ϱ (1 : 𝕜)).unitaryGroupEquiv x) i = V i := by
     have hinv : ((x⁻¹ : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : 𝕜)))) :

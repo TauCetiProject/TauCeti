@@ -8,8 +8,10 @@ module
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.FramePerp
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Inclusion
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Position.Witt
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.Existence
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Position.Group
+import TauCeti.LinearAlgebra.Matrix.RowCol
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
@@ -127,7 +129,11 @@ theorem IsUnitaryPosition.exists_mul_eq_besselFrameMatrix_of_invertible_two [Inv
   have hιι : ιᴴ * J₁ * ι = T := by
     rw [hJ₁.conjTranspose_fromCols_mul_mul_fromCols, hP.isometry]
     have h0 : i₀ᴴ * J₁ * u = 0 := Matrix.ext fun i _ ↦ congrFun₂ hP.orthogonal i (Fin.last ϱ)
-    have h1 : uᴴ * J₁ * u = -1 := Matrix.ext fun _ _ ↦ h
+    have h1 : uᴴ * J₁ * u = -1 := by
+      ext _ _
+      rw [Matrix.conjTranspose_replicateCol_mul_mul_replicateCol]
+      rw [Matrix.conjTranspose_mul_mul_apply] at h
+      simpa using h
     rw [h0, h1, conjTranspose_zero]; ext (i | _) (j | _) <;> simp [T]
   have hkι : kᴴ * J₁ * ι = 0 := by
     rw [Matrix.mul_fromCols]
