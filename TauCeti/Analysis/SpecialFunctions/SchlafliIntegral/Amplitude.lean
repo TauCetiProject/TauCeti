@@ -66,7 +66,7 @@ of `hankelCoeff p k`.
   `TauCeti.Gamma_add_half_mul_schlafliAmplitudeCoeff`: the Maclaurin expansion of
   `schlafliAmplitude p` on `Metric.ball 0 2` and its Gamma–Pochhammer relation to `hankelCoeff`.
 * `Complex.hankelCoeff_eq_ascPochhammer`, `Complex.hankelCoeff_conj`, and
-  `Complex.ringChoose_sub_half_mul_Gamma_add_half_add`: Hankel's coefficients through Pochhammer
+  `TauCeti.ringChoose_sub_half_mul_Gamma_add_half_add`: Hankel's coefficients through Pochhammer
   symbols, at the conjugate order, and through binomial coefficients and Gamma values.
 
 ## References
@@ -791,6 +791,10 @@ theorem hankelCoeff_conj (p : ℂ) (k : ℕ) :
     hankelCoeff (starRingEnd ℂ p) k = starRingEnd ℂ (hankelCoeff p k) := by
   simp [hankelCoeff_def, map_prod, map_ofNat]
 
+end Complex
+
+namespace TauCeti
+
 /-- The Gamma–binomial form of Hankel's coefficients, for `Re ν > -1/2`:
 `(ν - 1/2 choose k) Γ(ν + 1/2 + k) = 2^k a_k(ν) Γ(ν + 1/2)`. -/
 theorem ringChoose_sub_half_mul_Gamma_add_half_add {ν : ℂ} (hν : -(1 / 2) < ν.re) (k : ℕ) :
@@ -804,10 +808,6 @@ theorem ringChoose_sub_half_mul_Gamma_add_half_add {ν : ℂ} (hν : -(1 / 2) < 
     hankelCoeff_eq_ascPochhammer, ← hchoose, add_comm ν,
     show (-2 : ℂ) = -1 * 2 by norm_num, mul_pow]
   field_simp
-
-end Complex
-
-namespace TauCeti
 
 /-- At positive half-integer orders `m + 2⁻¹`, Hankel's coefficients `hankelCoeff (m + 2⁻¹) k`
 vanish for all `k > m`, reflecting the finite termination of Hankel's expansion for half-integer

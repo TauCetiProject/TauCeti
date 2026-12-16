@@ -51,8 +51,9 @@ of `1 / 2` is a square root of `1 + y` for `‖y‖ < 1`, in any Banach algebra 
   `(1 + u) ^ r` after `K` terms is `O(|u| ^ K)` as `u → 0`.
 * `TauCeti.isBigO_one_add_cpow_sub_sum` — the remainder of the complex binomial series of
   `(1 + z) ^ c` after `K` terms is `O(z ^ K)` as `z → 0`.
-* `Complex.exists_norm_one_add_cpow_sub_sum_le_of_abs_arg_le` — the same remainder for every `u`
-  in a sector `|arg u| ≤ π - δ`, also beyond the disc of convergence.
+* `Complex.exists_norm_one_add_cpow_sub_sum_le_of_abs_arg_le` — the remainder of the series of
+  `(1 + u) ^ c` after `N` terms is at most `C * (‖u‖ ^ N * (1 + ‖u‖) ^ max 0 c.re)`, with one
+  constant `C` for all `u` in a sector `|arg u| ≤ π - δ`, also beyond the disc of convergence.
 * `TauCeti.isBigO_one_add_pow_sub_one_add_mul` — the linear approximation to a natural power
   has quadratic remainder near zero.
 * `TauCeti.exists_pos_eventually_cobounded_abs_re_one_sub_one_sub_inv_pow_le` — the

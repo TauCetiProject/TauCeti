@@ -26,9 +26,11 @@ expansion as `w → 0`,
 
 `F(w) = ∑_{k < N} (c choose k) Γ(a + k) w^k + O(|w|^N)`,
 
-uniformly in the sector. Watson's lemma would give this only in sectors `|arg w| ≤ π / 2 - δ`; here
-the kernel has polynomial growth in the larger sector, because `1 + w t` stays away from `0` there.
-The series itself diverges for `w ≠ 0` unless `c` is a natural number.
+uniformly in the sector. The sector form of Watson's lemma proved in
+`TauCeti.Analysis.LaplaceTransform.Watson.Basic` covers only `|arg w| ≤ π / 2 - δ`; for the present
+kernel the larger sector is reached without rotating the path of integration, because `1 + w t`
+stays away from `0` there and the kernel has polynomial growth. The series itself diverges for
+`w ≠ 0` unless `c` is a natural number.
 
 The binomial series of `(1 + u)^c` converges for `|u| < 1`, but in general not throughout the
 sector, so the termwise integration rests on a bound of its remainder for all `u` in the sector,
