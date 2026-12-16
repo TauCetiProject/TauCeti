@@ -17,14 +17,14 @@ Let `M i` be metric spaces and `𝒰` an ultrafilter on the index type. Two fami
 relation `TauCeti.TendstoDistZero`, imported from `TauCeti.Topology.MetricSpace.TendstoDistZero`.
 The construction identifies admissible families of points under this asymptotic equivalence.
 
-A *bi-Lipschitz chart on a ball* of radius `ρ` and constant `C` in a metric space is a map `σ`
-from a normed group which is bi-Lipschitz with constant `C` on the ball `B_ρ(0)` and whose image
-contains the ball of radius `δ` about `σ y` whenever `‖y‖ + C δ ≤ ρ`. An `UltralimitAtlas` is a set of
-admissible families of points, each of which is, for `𝒰`-almost every index, the centre of a
-bi-Lipschitz chart with radius and constant not depending on the index. The classes of the admissible
-families then form a Hausdorff charted space modelled on `V`: the parametrization `chartMap x`
-sends a parameter `y` to the class of the family `i ↦ σ i y`, and the chart about `x` is its
-inverse on the ball. The limit along `𝒰` of the parameters of a family of points exists by
+A *bi-Lipschitz chart on a ball* of radius `ρ` and constant `C` in a metric space is a map `σ` from
+a normed group which is bi-Lipschitz with constant `C` on the ball `B_ρ(0)` and whose image
+contains the ball of radius `δ` about `σ y` whenever `‖y‖ + C δ ≤ ρ`. An `UltralimitAtlas` is a set
+of admissible families of points, each of which is, for `𝒰`-almost every index, the centre of a
+bi-Lipschitz chart with radius and constant not depending on the index. The classes of the
+admissible families then form a Hausdorff charted space modelled on `V`: the parametrization
+`chartMap x` sends a parameter `y` to the class of the family `i ↦ σ i y`, and the chart about `x`
+is its inverse on the ball. The limit along `𝒰` of the parameters of a family of points exists by
 compactness, so no subsequence is chosen.
 
 ## Main definitions
@@ -187,7 +187,8 @@ def ofParam : UltralimitAtlas 𝒰 M V where
 theorem param_ofParam (x : carrier) (i : ι) {y : V} (hy : y ∈ ball (0 : V) (radius x)) :
     (ofParam carrier radius radius_pos const const_pos σ eventually_zero eventually_chart
       mem).param x i y = σ x i y :=
-  param_apply _ x i ⟨y, hy⟩
+  param_apply (ofParam carrier radius radius_pos const const_pos σ eventually_zero eventually_chart
+    mem) x i ⟨y, hy⟩
 
 end ofParam
 
