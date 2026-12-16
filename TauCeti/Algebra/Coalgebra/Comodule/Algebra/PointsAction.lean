@@ -18,7 +18,7 @@ by `endOfPoint B g`, which pushes the coaction coefficients through `g`. Since t
 algebra homomorphism, so is this action: it is the `A`-linear extension (`AlgHom.liftEquiv`) of
 the composite of `coactAlgHom`, of `g` on the second factor, and of the swap of factors. For a
 comodule algebra over the coordinate ring of an affine monoid scheme, this says that the points
-act on the algebra by algebra automorphisms.
+act on the algebra by algebra endomorphisms.
 
 ## Main declarations
 
