@@ -111,8 +111,9 @@ theorem exists_isPValuationOfType_iff [CharZero K] (hp : p.Prime) (hf : 0 < f) :
   · -- `p` is a unit of no subring of `V`, since `|p| < 1`.
     rintro ⟨V, hp1, hpole, hle⟩
     refine ⟨hpole, fun hu ↦ ?_⟩
-    exact hp1.ne (Valuation.Integers.one_of_isUnit' (v := V.valuation) hu
-      fun b ↦ (V.valuation_le_one_iff _).mpr (hle b.property))
+    apply hp1.ne
+    simpa only [map_natCast] using Valuation.Integers.one_of_isUnit' (v := V.valuation) hu
+      fun b ↦ (V.valuation_le_one_iff _).mpr (hle b.property)
   · -- Chevalley: a valuation subring containing `ℤ[γK]` has `p` among its nonunits.
     rintro ⟨hpole, hu⟩
     obtain ⟨V, hle, hV⟩ := Ideal.image_subset_nonunits_valuationSubring _
