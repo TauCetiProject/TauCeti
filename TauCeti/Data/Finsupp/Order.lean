@@ -16,9 +16,10 @@ public import Mathlib.Data.Finsupp.SMul
 A nonnegative finitely supported function into an ordered additive monoid has total sum zero
 exactly when it vanishes (`Finsupp.sum_eq_zero_iff_of_nonneg`). If the monoid is moreover
 cancellative, its total sum equals its value at a single index exactly when all off-index values
-vanish (`Finsupp.sum_eq_apply_iff_of_nonneg`). A sum of single-coordinate functions at distinct
-indices is bounded by a nonnegative finitely supported function exactly when each summand fits
-at its own coordinate (`Finsupp.sum_single_le_iff_of_injective`).
+vanish (`Finsupp.sum_eq_apply_iff_of_nonneg`). Reindexing along a bijection of indices preserves
+and reflects nonnegativity (`Finsupp.equivMapDomain_nonneg_iff`). A sum of single-coordinate
+functions at distinct indices is bounded by a nonnegative finitely supported function exactly when
+each summand fits at its own coordinate (`Finsupp.sum_single_le_iff_of_injective`).
 
 On a linearly ordered index type, a finitely supported function splits into its coordinates below a
 chosen index, its value at that index, and its coordinates above it. A natural-valued finitely
@@ -86,6 +87,14 @@ theorem mapRange_lt_mapRange_iff {ι α β : Type*} [Zero α] [Zero β] [LinearO
     {f : α → β} (hf : StrictMono f) (hf₀ : f 0 = 0) {g₁ g₂ : ι →₀ α} :
     g₁.mapRange f hf₀ < g₂.mapRange f hf₀ ↔ g₁ < g₂ := by
   simp [lt_iff_le_not_ge, mapRange_le_mapRange_iff hf hf₀]
+
+/-- Reindexing a finitely supported function along a bijection of indices preserves and reflects
+nonnegativity. -/
+@[simp]
+theorem equivMapDomain_nonneg_iff {ι κ M : Type*} [Zero M] [LE M] (e : ι ≃ κ) {f : ι →₀ M} :
+    0 ≤ equivMapDomain e f ↔ 0 ≤ f := by
+  simp only [le_def, coe_zero, Pi.zero_apply, equivMapDomain_apply]
+  exact (e.forall_congr_left (p := fun i ↦ 0 ≤ f i)).symm
 
 /-- A nonnegative finitely supported function has total mass zero if and only if it vanishes. -/
 theorem sum_eq_zero_iff_of_nonneg {ι M : Type*} [AddCommMonoid M] [PartialOrder M]
