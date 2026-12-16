@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting
-public import Mathlib.LinearAlgebra.Matrix.Kronecker
-import Mathlib.LinearAlgebra.Matrix.Vec
+public import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
+public import TauCeti.LinearAlgebra.Matrix.Vec
 
 /-!
 # The splitting of a space of maps induced by its target
@@ -19,9 +19,6 @@ Index a matrix `X` of such a map by its row and column. The form on maps has Gra
 frame `Z ↦ D.l * Z` is the identity.
 
 * `TauCeti.IsotropicSplitting.kroneckerTarget` constructs the splitting over `A₀ ⊗ₖ B⁻¹ᵀ`.
-* `kroneckerTarget_kCoord_mulVec`, `kroneckerTarget_lCoord_mulVec` and
-  `kroneckerTarget_ιCoord_mulVec` identify the three coordinates on matrices.
-  The coordinate along the opposite frame, which indexes the slices, is `D.lCoord * X`.
 * `kroneckerTarget_coords_eq_iff` reconstructs a map from all three matrix coordinates.
 * `kronecker_mul_kroneckerTarget_k` and `kroneckerTarget_ιCoord_mul_kronecker_mul_ι`
   compute the frame action and the core block for use in the parabolic law.
@@ -39,13 +36,6 @@ open Matrix
 open scoped Kronecker
 
 namespace TauCeti.IsotropicSplitting
-
--- The four vanishing Gram blocks only use orthogonality in the target.
-private theorem kronecker_gram_eq_zero {R n i j m : Type*} [CommSemiring R] [StarMul R]
-    [Fintype n] [Fintype m] {A : Matrix n n R} {U : Matrix n i R} {V : Matrix n j R}
-    {B X Y : Matrix m m R} (h : Uᴴ * A * V = 0) :
-    (U ⊗ₖ X)ᴴ * (A ⊗ₖ B) * (V ⊗ₖ Y) = 0 := by
-  rw [conjTranspose_kronecker, ← mul_kronecker_mul, ← mul_kronecker_mul, h, zero_kronecker]
 
 variable {R n n₀ p m : Type*} [CommRing R] [StarRing R]
   [Fintype n] [Fintype n₀] [DecidableEq n₀] [Fintype p] [DecidableEq p]
@@ -110,49 +100,6 @@ variable (hB : B.IsHermitian) (uB : IsUnit B)
     nonsing_inv_mul _ ((isUnit_iff_isUnit_det _).mp
       ((isUnit_transpose _).mpr (isUnit_nonsing_inv_iff.mpr uB))), ιCoord_def]
 
-/-- The first frame lifts `Z` to the matrix `D.k * Z * B`. -/
-theorem kroneckerTarget_k_mulVec (Z : Matrix p m R) :
-    (D.kroneckerTarget hB uB).k *ᵥ Function.uncurry Z = Function.uncurry (D.k * Z * B) := by
-  rw [kroneckerTarget_k]
-  simpa only [← transpose_mul, Matrix.mul_assoc] using! kronecker_mulVec_vec Bᵀ Zᵀ D.k
-
-/-- The opposite frame lifts a matrix slice index `Z` to `D.l * Z`. -/
-theorem kroneckerTarget_l_mulVec (Z : Matrix p m R) :
-    (D.kroneckerTarget hB uB).l *ᵥ Function.uncurry Z = Function.uncurry (D.l * Z) := by
-  rw [kroneckerTarget_l]
-  simpa only [Matrix.one_mul, ← transpose_mul] using!
-    kronecker_mulVec_vec (1 : Matrix m m R) Zᵀ D.l
-
-/-- The induced core embedding composes a map into the original core with `D.ι`. -/
-theorem kroneckerTarget_ι_mulVec (Y : Matrix n₀ m R) :
-    (D.kroneckerTarget hB uB).ι *ᵥ Function.uncurry Y = Function.uncurry (D.ι * Y) := by
-  rw [kroneckerTarget_ι]
-  simpa only [Matrix.one_mul, ← transpose_mul] using!
-    kronecker_mulVec_vec (1 : Matrix m m R) Yᵀ D.ι
-
-/-- In row-column order the first coordinate of `X` is `D.kCoord * X * B⁻¹`. -/
-theorem kroneckerTarget_kCoord_mulVec (X : Matrix n m R) :
-    (D.kroneckerTarget hB uB).kCoord *ᵥ Function.uncurry X =
-      Function.uncurry (D.kCoord * X * B⁻¹) := by
-  rw [kroneckerTarget_kCoord]
-  simpa only [← transpose_mul, Matrix.mul_assoc] using! kronecker_mulVec_vec B⁻¹ᵀ Xᵀ D.kCoord
-
-/-- The slice index of `X` is the matrix of opposite coordinates of its columns. -/
-theorem kroneckerTarget_lCoord_mulVec (X : Matrix n m R) :
-    (D.kroneckerTarget hB uB).lCoord *ᵥ Function.uncurry X =
-      Function.uncurry (D.lCoord * X) := by
-  rw [kroneckerTarget_lCoord]
-  simpa only [Matrix.one_mul, ← transpose_mul] using!
-    kronecker_mulVec_vec (1 : Matrix m m R) Xᵀ D.lCoord
-
-/-- The core coordinate of `X` is obtained by projecting each column onto the core. -/
-theorem kroneckerTarget_ιCoord_mulVec (X : Matrix n m R) :
-    (D.kroneckerTarget hB uB).ιCoord *ᵥ Function.uncurry X =
-      Function.uncurry (D.ιCoord * X) := by
-  rw [kroneckerTarget_ιCoord]
-  simpa only [Matrix.one_mul, ← transpose_mul] using!
-    kronecker_mulVec_vec (1 : Matrix m m R) Xᵀ D.ιCoord
-
 /-- A map has the three prescribed matrix coordinates `K`, `Y`, `Z` exactly when it is the
 sum of their lifts. In particular, at fixed `K` and `Y`, varying the slice index `Z` translates
 the map by the opposite frame of the target. -/
@@ -163,8 +110,8 @@ theorem kroneckerTarget_coords_eq_iff (X : Matrix n m R) (K : Matrix p m R)
       H.ιCoord *ᵥ Function.uncurry X = Function.uncurry Y ∧
       H.lCoord *ᵥ Function.uncurry X = Function.uncurry Z ↔
       X = D.k * (K * B) + D.ι * Y + D.l * Z := by
-  simp only [kroneckerTarget_kCoord_mulVec, kroneckerTarget_ιCoord_mulVec,
-    kroneckerTarget_lCoord_mulVec]
+  simp only [kroneckerTarget_kCoord, kroneckerTarget_ιCoord, kroneckerTarget_lCoord,
+    kronecker_mulVec_uncurry, transpose_transpose, transpose_one, Matrix.mul_one]
   have hu := (isUnit_iff_isUnit_det _).mp uB
   constructor
   · rintro ⟨hk, hι, hl⟩

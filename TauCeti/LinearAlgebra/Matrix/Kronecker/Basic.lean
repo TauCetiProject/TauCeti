@@ -54,6 +54,13 @@ open scoped Kronecker
 
 namespace Matrix
 
+/-- Orthogonality in the first factor implies orthogonality for the tensor product form. -/
+theorem kronecker_gram_eq_zero {R n i j m : Type*} [CommSemiring R] [StarMul R]
+    [Fintype n] [Fintype m] {A : Matrix n n R} {U : Matrix n i R} {V : Matrix n j R}
+    {a b : Type*} {B : Matrix m m R} {X : Matrix m a R} {Y : Matrix m b R} (h : Uᴴ * A * V = 0) :
+    (U ⊗ₖ X)ᴴ * (A ⊗ₖ B) * (V ⊗ₖ Y) = 0 := by
+  rw [conjTranspose_kronecker, ← mul_kronecker_mul, ← mul_kronecker_mul, h, zero_kronecker]
+
 /-- Left distributivity of `⊗ₖₜ[R]` over `+` when the two factors have different entry types.
 Mathlib's `Matrix.add_kroneckerTMul` asks for both factors to have the same entry type. -/
 theorem add_kroneckerTMul' {R α β l m n p : Type*} [CommSemiring R] [AddCommMonoid α]
