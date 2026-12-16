@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import TauCeti.Algebra.Quandle
 public import TauCeti.GroupTheory.GroupExtension.UniversalCentralExtension
 import TauCeti.Algebra.Group.Conj
+import TauCeti.LinearAlgebra.Finsupp.IntLinearMap
 
 /-!
 # Marked central extensions and the universal marked extension
@@ -637,14 +638,12 @@ degree vector in the abelianization. -/
 theorem parityMap_mapRange_intCast (m : classSet c →₀ ℤ) :
     parityMap c (m.mapRange (Int.cast : ℤ → ZMod 2) Int.cast_zero) =
       degreeToAbelianization c m := by
-  induction m using Finsupp.induction_linear with
-  | zero => simp
-  | add m m' hm hm' => rw [Finsupp.mapRange_add (fun _ _ ↦ Int.cast_add _ _), map_add, hm, hm',
-      map_add]
-  | single d n =>
-    obtain ⟨x, rfl⟩ := toClassSet_surjective d
-    rw [Finsupp.mapRange_single, parityMap_single, degreeToAbelianization_single,
-      Int.cast_smul_eq_zsmul]
+  -- The parity map is the extension of `degreeToAbelianization c` to `𝔽₂`-coefficients.
+  have ha : parityMap c = Finsupp.intLinearMapEquiv _ (ZMod 2) _ (degreeToAbelianization c) := by
+    ext d
+    simp [parityMap]
+  rw [ha]
+  exact Finsupp.intLinearMapEquiv_apply_mapRange _ m
 
 /-- When `c` generates `G`, the parity map is surjective. -/
 theorem parityMap_surjective (hgen : closure c = ⊤) : Function.Surjective (parityMap c) := by

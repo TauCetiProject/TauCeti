@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.GroupExtension.Basic
 public import TauCeti.Algebra.Group.ElementaryTwoQuotient.Basic
 public import TauCeti.GroupTheory.GroupExtension.Marking
 import TauCeti.GroupTheory.GroupExtension.Basic
+import TauCeti.LinearAlgebra.Finsupp.IntLinearMap
 
 /-!
 # Squares of lifts of involutions in a central extension
@@ -108,15 +109,16 @@ theorem isSquare_div_of_isConj (hS : S.inl.range ≤ Subgroup.center E) {X Y : E
   -- `Y` and the conjugate `e X e⁻¹` lie over the same element, so they differ by some `k ∈ A`.
   obtain ⟨k, hk⟩ : ∃ k, Y = S.inl k * (e * X * e⁻¹) := by
     obtain ⟨k, hk⟩ : Y * (e * X * e⁻¹)⁻¹ ∈ S.inl.range := by
-      rw [S.range_inl_eq_ker_rightHom, MonoidHom.mem_ker, map_mul, map_inv, map_mul, map_mul,
-        map_inv, hg, mul_inv_cancel]
+      rw [S.range_inl_eq_ker_rightHom, MonoidHom.mem_ker]
+      simp [← hg, mul_assoc]
     exact ⟨k, by rw [hk, inv_mul_cancel_right]⟩
   have hcomm : Commute (S.inl k) (e * X * e⁻¹) :=
     (Subgroup.mem_center_iff.1 (hS ⟨k, rfl⟩) _).symm
   -- Hence `Y² = k² (e X² e⁻¹) = k² a`, since `k` and `a` are central.
-  refine ⟨k, S.inl_injective ?_⟩
-  rw [map_div, hb, hk, hcomm.mul_pow, conj_pow, ← ha, conj_inl_of_le_center hS, ← map_pow,
-    ← map_mul, ← map_div, mul_div_cancel_right, pow_two]
+  have hba : S.inl b = S.inl (k * k * a) := by
+    rw [hb, hk, hcomm.mul_pow, conj_pow, ← ha, conj_inl_of_le_center hS]
+    simp [sq]
+  exact ⟨k, by simp [S.inl_injective hba]⟩
 
 /-- In a central extension, if `X` and `Y` lie over conjugate elements of `G` and `X² = a`,
 `Y² = b` in the kernel, then `a` and `b` have the same class in `A / A²`. -/
@@ -194,16 +196,15 @@ theorem liftSquareMap_mapRange_intCast (hS : S.inl.range ≤ Subgroup.center E)
     (ha : ∀ d, S.inl (a d) = X d ^ 2) (m : classSet c →₀ ℤ) :
     S.liftSquareMap c hc (m.mapRange (Int.cast : ℤ → ZMod 2) Int.cast_zero) =
       elementaryTwoQuotientMk (m.prod fun d n ↦ a d ^ n) := by
-  induction m using Finsupp.induction_linear with
-  | zero => simp
-  | add m m' hm hm' =>
-    rw [Finsupp.mapRange_add (fun _ _ ↦ Int.cast_add _ _), map_add, hm, hm',
-      Finsupp.prod_add_index' (fun _ ↦ zpow_zero _) (fun _ _ _ ↦ zpow_add _ _ _),
-      elementaryTwoQuotientMk_mul]
-  | single d n =>
-    rw [Finsupp.mapRange_single, S.liftSquareMap_single hS hc d (hX d) (ha d),
-      Finsupp.prod_single_index (zpow_zero _), elementaryTwoQuotientMk_zpow,
-      Int.cast_smul_eq_zsmul]
+  -- The lift-square map is the extension to `𝔽₂`-coefficients of the additive map `ℤ^D → A / A²`
+  -- sending the basis vector of `d` to the class of `a d`.
+  have hs : S.liftSquareMap c hc = Finsupp.intLinearMapEquiv _ (ZMod 2) _
+      (Finsupp.linearCombination ℤ fun d ↦ elementaryTwoQuotientMk (a d)) := by
+    ext d
+    simp [S.liftSquareMap_single hS hc d (hX d) (ha d)]
+  rw [hs]
+  refine (Finsupp.intLinearMapEquiv_apply_mapRange _ m).trans ?_
+  simp [Finsupp.linearCombination_apply, Finsupp.prod, Finsupp.sum, elementaryTwoQuotientMk_prod]
 
 end CommGroup
 
