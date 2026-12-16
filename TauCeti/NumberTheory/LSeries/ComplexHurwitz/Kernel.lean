@@ -125,8 +125,8 @@ theorem hurwitzKernel_mul_exp_sub_one (c : ℂ) {t : ℂ} (ht : ‖t‖ < 2 * Re
   rw [hc]
   linear_combination (exp t * exp (-(c * t))) * hsd + exp (-(c * t)) * he
 
-/-- The Taylor coefficients of the Hurwitz kernel at `t = 0` are the values of the Bernoulli
-polynomials at `1 - c`: `∂ₜⁿ F_c(0) = B_n(1 - c)`. -/
+/-- The `n`-th derivative of the Hurwitz kernel at `t = 0` is the value of the Bernoulli
+polynomial at `1 - c`: `∂ₜⁿ F_c(0) = B_n(1 - c)`. -/
 private theorem iteratedDeriv_hurwitzKernel_zero_eq_aeval_one_sub (c : ℂ) (n : ℕ) :
     iteratedDeriv n (hurwitzKernel c) 0 = aeval (1 - c) (bernoulli n) := by
   have hF : AnalyticAt ℂ (hurwitzKernel c) 0 :=
@@ -158,8 +158,9 @@ private theorem iteratedDeriv_hurwitzKernel_zero_eq_aeval_one_sub (c : ℂ) (n :
   push_cast
   field_simp
 
-/-- The Taylor coefficients of the Hurwitz kernel at `t = 0`: `∂ₜⁿ F_c(0) = (-1) ^ n B_n(c)`,
-where `B_n` is the Bernoulli polynomial with `B₁(c) = c - 1 / 2`. -/
+/-- The derivatives of the Hurwitz kernel at `t = 0`: `∂ₜⁿ F_c(0) = (-1) ^ n B_n(c)`,
+where `B_n` is the Bernoulli polynomial with `B₁(c) = c - 1 / 2`, so its Taylor coefficients
+are `(-1) ^ n B_n(c) / n!`. -/
 @[simp]
 theorem iteratedDeriv_hurwitzKernel_zero (c : ℂ) (n : ℕ) :
     iteratedDeriv n (hurwitzKernel c) 0 = (-1) ^ n * aeval c (bernoulli n) := by
@@ -167,7 +168,7 @@ theorem iteratedDeriv_hurwitzKernel_zero (c : ℂ) (n : ℕ) :
   rw [iteratedDeriv_hurwitzKernel_zero_eq_aeval_one_sub, h, ← aeval_comp, bernoulli_comp_one_sub_X]
   simp
 
-/-- The first Taylor coefficient of the Hurwitz kernel: `∂ₜ F_c(0) = 1 / 2 - c`. -/
+/-- The first derivative of the Hurwitz kernel at `t = 0`: `∂ₜ F_c(0) = 1 / 2 - c`. -/
 theorem deriv_hurwitzKernel_zero (c : ℂ) : deriv (hurwitzKernel c) 0 = 1 / 2 - c := by
   rw [← iteratedDeriv_one, iteratedDeriv_hurwitzKernel_zero, Polynomial.bernoulli_one]
   simp
