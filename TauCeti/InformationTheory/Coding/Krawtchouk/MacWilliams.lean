@@ -5,15 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Polynomial.Binomial
+public import TauCeti.InformationTheory.Coding.Krawtchouk.Basic
 public import TauCeti.InformationTheory.Coding.MacWilliams.Basic
 
 /-!
 # The Krawtchouk form of the MacWilliams identity
 
-The integer `krawtchouk q n w j` is the q-ary Krawtchouk value `K_w(j)` for
-words of length `n`. For `j ≤ n`, its generating function is
-`(1 + (q - 1) Z)^(n-j) (1 - Z)^j`. Taking coefficients in the MacWilliams identity gives
+Taking coefficients in the MacWilliams identity for a linear code over a finite field gives
 
 `#C * A_w(C⊥) = ∑ j, A_j(C) * krawtchouk q n w j`.
 
@@ -33,51 +31,6 @@ public section
 namespace TauCeti
 
 open Finset Polynomial
-
-/-- The q-ary Krawtchouk value `K_w(j)` for length `n`, as an integer binomial sum.
-The coding-theoretic range is `2 ≤ q` and `j ≤ n`; the sum is defined for all indices. -/
-def krawtchouk (q n w j : ℕ) : ℤ :=
-  ∑ a ∈ range (w + 1),
-    (-1 : ℤ) ^ a * (q - 1 : ℤ) ^ (w - a) * (j.choose a : ℤ) *
-      ((n - j).choose (w - a) : ℤ)
-
-theorem krawtchouk_def (q n w j : ℕ) :
-    krawtchouk q n w j = ∑ a ∈ range (w + 1),
-      (-1 : ℤ) ^ a * (q - 1 : ℤ) ^ (w - a) * (j.choose a : ℤ) *
-        ((n - j).choose (w - a) : ℤ) := (rfl)
-
-/-- The degree-zero Krawtchouk value is one. -/
-@[simp]
-theorem krawtchouk_zero (q n j : ℕ) : krawtchouk q n 0 j = 1 := by
-  simp [krawtchouk_def]
-
-/-- The generating-function characterization of the Krawtchouk values. -/
-@[simp]
-theorem coeff_krawtchouk_generating (q n w j : ℕ) :
-    (((1 + (q - 1 : Polynomial ℤ) * X) ^ (n - j) * (1 - X) ^ j : Polynomial ℤ).coeff w) =
-      krawtchouk q n w j := by
-  rw [mul_comm, coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk,
-    krawtchouk_def]
-  refine sum_congr rfl fun a _ ↦ ?_
-  have hneg : (1 - X : Polynomial ℤ) = C 1 + C (-1) * X := by simp [sub_eq_add_neg]
-  rw [hneg, coeff_C_add_C_mul_X_pow]
-  have hpos : (1 + (q - 1 : Polynomial ℤ) * X) = C 1 + C (q - 1 : ℤ) * X := by
-    simp
-  rw [hpos, coeff_C_add_C_mul_X_pow]
-  simp only [one_pow, mul_one]
-  ring
-
-/-- Krawtchouk values above the length vanish on the range of word weights. -/
-@[simp]
-theorem krawtchouk_eq_zero_of_lt (q n w j : ℕ) (hj : j ≤ n) (hw : n < w) :
-    krawtchouk q n w j = 0 := by
-  rw [krawtchouk_def]
-  apply sum_eq_zero
-  intro a _
-  by_cases hja : j < a
-  · simp [Nat.choose_eq_zero_of_lt hja]
-  · have hnj : n - j < w - a := by omega
-    simp [Nat.choose_eq_zero_of_lt hnj]
 
 variable {ι F : Type*} [Fintype ι] [Field F] [Finite F] [DecidableEq F]
 
