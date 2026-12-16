@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.Vortex.Cluster.Kernel
+public import TauCeti.Analysis.PDE.Vortex.Cluster.Kernel.Basic
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
+import TauCeti.Analysis.InnerProductSpace.Projection.Perturbed
 import TauCeti.Analysis.PDE.Vortex.Divisor.Basic
 import TauCeti.Analysis.PDE.Vortex.Kernel.Decay
 import TauCeti.Analysis.PDE.Vortex.Kernel.Dimension
 import TauCeti.Analysis.PDE.Vortex.ScalarEquation
+import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.Topology.MetricSpace.HausdorffDistance
 
 /-!
 # The kernel of a split plane vortex is spanned by the kernels of its clusters
@@ -109,31 +112,6 @@ theorem coeFn_mulVariationToLp (hy : Continuous y) (hy₁ : ∀ z, 4 * (y z 2 ^ 
 
 /-! ### Kernel elements of separated clusters are almost orthogonal -/
 
-/-- A point is at total distance at least `δ` from two nonempty families of points that are
-`δ`-separated. -/
-private theorem le_infDist_add_infDist {D₁ D₂ : Multiset ℂ} (hD₁ : D₁ ≠ 0) (hD₂ : D₂ ≠ 0)
-    {δ : ℝ} (hsep : ∀ a ∈ D₁, ∀ a' ∈ D₂, δ ≤ ‖a - a'‖) (z : ℂ) :
-    δ ≤ infDist z (D₁.toFinset : Set ℂ) + infDist z (D₂.toFinset : Set ℂ) := by
-  have hne {D : Multiset ℂ} (hD : D ≠ 0) : (D.toFinset : Set ℂ).Nonempty := by
-    simpa [Finset.coe_nonempty, Multiset.toFinset_nonempty] using hD
-  obtain ⟨a, ha, h₁⟩ := D₁.toFinset.finite_toSet.isCompact.exists_infDist_eq_dist (hne hD₁) z
-  obtain ⟨a', ha', h₂⟩ := D₂.toFinset.finite_toSet.isCompact.exists_infDist_eq_dist (hne hD₂) z
-  rw [h₁, h₂]
-  calc δ ≤ ‖a - a'‖ := hsep a (Multiset.mem_toFinset.1 ha) a' (Multiset.mem_toFinset.1 ha')
-    _ = dist a a' := (dist_eq_norm a a').symm
-    _ ≤ dist z a + dist z a' := dist_triangle_left a a' z
-
-/-- At a framed vortex without zeros, the kernel of `L_x` is trivial. -/
-private theorem eq_zero_of_mem_gaugeFixedKernel_of_isZeroMultiplicity_zero {m : ℕ}
-    (hx : ContDiff ℝ ∞ x) (hxsol : ∀ z, equation x z = 0)
-    (hxframe : Tendsto (fun z ↦ sectionValue x z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1))
-    (hD : IsZeroMultiplicity (sectionValue x) fun z ↦ (0 : Multiset ℂ).count z)
-    (hk : k ∈ gaugeFixedKernel x) : k = 0 := by
-  have hbot := gaugeFixedKernel_eq_bot_of_forall_sectionValue_ne_zero (hx.of_le (by simp))
-    (fun w ↦ by simp [hxsol w]) (tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hxframe)
-    fun z h ↦ by simpa using (hD.pos_iff (z := z)).2 h
-  rwa [hbot, Submodule.mem_bot] at hk
-
 /-- **Kernel elements of separated clusters are almost orthogonal.** For degrees `m₁`, `m₂` and a
 rate `0 ≤ c < 1 / 2` there is `K` with the following property. Let `x` and `y` be smooth plane
 vortices with the degree-`m₁` and degree-`m₂` end framings and zero divisors `D₁` and `D₂`, with
@@ -163,9 +141,13 @@ theorem exists_eLpNorm_norm_mul_norm_le (m₁ m₂ : ℕ) {c : ℝ} (hc₀ : 0 �
     ?_⟩
   -- Without zeros, the kernel is trivial.
   rcases eq_or_ne D₁ 0 with rfl | hD₁0
-  · simp [eq_zero_of_mem_gaugeFixedKernel_of_isZeroMultiplicity_zero hx hxsol hxframe hD₁ hk]
+  · simp [(Submodule.eq_bot_iff _).1 (gaugeFixedKernel_eq_bot_of_isZeroMultiplicity_zero
+      (hx.of_le (by simp)) (fun w ↦ by simp [hxsol w])
+      (tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hxframe) hD₁) k hk]
   rcases eq_or_ne D₂ 0 with rfl | hD₂0
-  · simp [eq_zero_of_mem_gaugeFixedKernel_of_isZeroMultiplicity_zero hy hysol hyframe hD₂ hk']
+  · simp [(Submodule.eq_bot_iff _).1 (gaugeFixedKernel_eq_bot_of_isZeroMultiplicity_zero
+      (hy.of_le (by simp)) (fun w ↦ by simp [hysol w])
+      (tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hyframe) hD₂) k' hk']
   set d₁ : ℂ → ℝ := fun z ↦ infDist z (D₁.toFinset : Set ℂ)
   set d₂ : ℂ → ℝ := fun z ↦ infDist z (D₂.toFinset : Set ℂ)
   have hkc : Continuous k := (mem_gaugeFixedKernel.1 hk).1.continuous
@@ -177,14 +159,14 @@ theorem exists_eLpNorm_norm_mul_norm_le (m₁ m₂ : ℕ) {c : ℝ} (hc₀ : 0 �
   -- Pointwise, `|k| |k'| ≤ exp (-(c δ)) |exp (c d₁) k| |exp (c d₂) k'|`, as `d₁ + d₂ ≥ δ`.
   have hpt (z : ℂ) : ‖‖k z‖ * ‖k' z‖‖ ≤
       Real.exp (-(c * δ)) * ‖‖Real.exp (c * d₁ z) • k z‖ * ‖Real.exp (c * d₂ z) • k' z‖‖ := by
-    have hδ := le_infDist_add_infDist hD₁0 hD₂0 hsep z
+    have hδ : δ ≤ d₁ z + d₂ z := le_infDist_add_infDist (by simpa using hD₁0)
+      (by simpa using hD₂0) fun a ha a' ha' ↦ by
+        simpa [dist_eq_norm] using hsep a (by simpa using ha) a' (by simpa using ha')
     have he : 1 ≤ Real.exp (-(c * δ)) * (Real.exp (c * d₁ z) * Real.exp (c * d₂ z)) := by
       rw [← Real.exp_add, ← Real.exp_add]
       exact Real.one_le_exp (by nlinarith)
     simp only [norm_mul, norm_norm, norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le]
-    calc ‖k z‖ * ‖k' z‖ ≤ (Real.exp (-(c * δ)) * (Real.exp (c * d₁ z) * Real.exp (c * d₂ z))) *
-          (‖k z‖ * ‖k' z‖) := le_mul_of_one_le_left (by positivity) he
-      _ = _ := by ring
+    linarith [le_mul_of_one_le_left (by positivity : 0 ≤ ‖k z‖ * ‖k' z‖) he]
   calc eLpNorm (fun z ↦ ‖k z‖ * ‖k' z‖) 1
       ≤ ENNReal.ofReal (Real.exp (-(c * δ))) * eLpNorm (fun z ↦
           ‖Real.exp (c * d₁ z) • k z‖ * ‖Real.exp (c * d₂ z) • k' z‖) 1 :=
@@ -201,51 +183,9 @@ theorem exists_eLpNorm_norm_mul_norm_le (m₁ m₂ : ℕ) {c : ℝ} (hc₀ : 0 �
         · exact hK₁ x D₁ hx hxsol hxframe hD₁ k hk
         · exact hK₂ y D₂ hy hysol hyframe hD₂ k' hk'
     _ = ((K₁ * K₂ : ℝ≥0) : ℝ≥0∞) * ENNReal.ofReal (Real.exp (-(c * δ))) * eLpNorm k 2 *
-          eLpNorm k' 2 := by
-        push_cast
-        ring
+          eLpNorm k' 2 := by push_cast; ring
 
 /-! ### The transported kernels stay independent at a nearby vortex -/
-
-/-- The real inequality behind the lower bound: if `a ≤ v₁ + η a`, `b ≤ v₂ + η b`,
-`v₁² + v₂² - 2 ζ a b ≤ N²` and `N ≤ P + θ (a + b)`, then `(1 - (2η + ζ) - 2θ) (a + b) ≤ 2P`. -/
-private theorem mul_add_le_two_mul_of_le {a b v₁ v₂ N P η ζ θ : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b)
-    (hv₁ : 0 ≤ v₁) (hv₂ : 0 ≤ v₂) (hN : 0 ≤ N) (hη : 0 ≤ η) (hζ : 0 ≤ ζ)
-    (h₁ : a ≤ v₁ + η * a) (h₂ : b ≤ v₂ + η * b) (hN2 : v₁ ^ 2 + v₂ ^ 2 - 2 * (ζ * a * b) ≤ N ^ 2)
-    (hP : N ≤ P + θ * (a + b)) :
-    (1 - (2 * η + ζ) - 2 * θ) * (a + b) ≤ 2 * P := by
-  have hsq (v a : ℝ) (hv : 0 ≤ v) (ha : 0 ≤ a) (h : a ≤ v + η * a) :
-      (1 - 2 * η) * a ^ 2 ≤ v ^ 2 := by
-    rcases le_total 0 (1 - η) with h' | h'
-    · have h'' : (1 - η) * a ≤ v := by linarith
-      nlinarith [mul_le_mul h'' h'' (mul_nonneg h' ha) hv, sq_nonneg (η * a)]
-    · nlinarith [sq_nonneg a, sq_nonneg v]
-  set t := 1 - (2 * η + ζ)
-  have hN2' : t * (a ^ 2 + b ^ 2) ≤ N ^ 2 := by
-    nlinarith [hsq v₁ a hv₁ ha h₁, hsq v₂ b hv₂ hb h₂, mul_nonneg hζ (sq_nonneg (a - b))]
-  have htN : t * (a + b) ≤ 2 * N := by
-    rcases le_total t 0 with ht | ht
-    · nlinarith [mul_nonpos_of_nonpos_of_nonneg ht (add_nonneg ha hb)]
-    · have ht1 : t ≤ 1 := by linarith
-      refine (pow_le_pow_iff_left₀ (by positivity) (by positivity) two_ne_zero).1 ?_
-      nlinarith [mul_nonneg (sq_nonneg t) (sq_nonneg (a - b)),
-        mul_nonneg (mul_nonneg ht (sub_nonneg.2 ht1)) (add_nonneg (sq_nonneg a) (sq_nonneg b)),
-        sq_nonneg N]
-  linarith
-
-/-- The `L²` inner product of two classes is at most the `L¹` norm of a pointwise bound for the
-product of the norms of their representatives. -/
-private theorem ofReal_abs_inner_le_eLpNorm
-    {u₁ u₂ : Lp (EuclideanSpace ℝ (Fin 4)) 2 (volume : Measure ℂ)}
-    {f₁ f₂ : ℂ → EuclideanSpace ℝ (Fin 4)} {g : ℂ → ℝ} (h₁ : u₁ =ᵐ[volume] f₁)
-    (h₂ : u₂ =ᵐ[volume] f₂) (hgm : AEStronglyMeasurable g volume)
-    (hg : ∀ z, ‖f₁ z‖ * ‖f₂ z‖ ≤ g z) :
-    ENNReal.ofReal |⟪u₁, u₂⟫_ℝ| ≤ eLpNorm g 1 := by
-  rw [L2.inner_def, eLpNorm_one_eq_lintegral_eNorm hgm, ← Real.eNorm_eq_ofReal_abs]
-  refine (eNorm_integral_le_lintegral_eNorm _).trans (lintegral_mono_ae ?_)
-  filter_upwards [h₁, h₂] with z hz₁ hz₂
-  rw [hz₁, hz₂, eNorm_le_iff_norm_le]
-  exact (norm_inner_le_norm _ _).trans ((hg z).trans (le_abs_self _))
 
 /-- The real form of the lower bound `‖k‖₂ ≤ ‖V‖₂ + K e ‖k‖₂` for a transported variation `V`. -/
 private theorem toReal_eLpNorm_le_norm_toLp_add {V w : ℂ → EuclideanSpace ℝ (Fin 4)}
@@ -256,8 +196,9 @@ private theorem toReal_eLpNorm_le_norm_toLp_add {V w : ℂ → EuclideanSpace �
   have hk2 := hk.eLpNorm_ne_top
   have hV2 := hV.eLpNorm_ne_top
   have h := ENNReal.toReal_mono (by finiteness) (h₁.trans (add_le_add le_rfl h₂))
-  rwa [ENNReal.toReal_add hV2 (by finiteness), ENNReal.toReal_mul, ENNReal.toReal_mul,
-    ENNReal.toReal_ofReal he, ENNReal.coe_toReal, ← Lp.norm_toLp V hV] at h
+  rw [ENNReal.toReal_add hV2 (by finiteness)] at h
+  simpa only [ENNReal.toReal_mul, ENNReal.toReal_ofReal he, ENNReal.coe_toReal,
+    ← Lp.norm_toLp V hV] using h
 
 /-- The `L²` inner product of the transports `mulVariation k y` and `mulVariation k' x` is at most
 `K e ‖k‖₂ ‖k'‖₂` when `∫ |k| |k'| ≤ K e ‖k‖₂ ‖k'‖₂` and `|α_x|, |α_y| ≤ 1`. -/
@@ -269,45 +210,15 @@ private theorem abs_inner_toLp_mulVariation_le {k' : ℂ → EuclideanSpace ℝ 
     (h : eLpNorm (fun z ↦ ‖k z‖ * ‖k' z‖) 1 ≤
       K * ENNReal.ofReal e * eLpNorm k 2 * eLpNorm k' 2) :
     |⟪hV₁.toLp _, hV₂.toLp _⟫_ℝ| ≤ K * e * (eLpNorm k 2).toReal * (eLpNorm k' 2).toReal := by
-  have h' := (ofReal_abs_inner_le_eLpNorm hV₁.coeFn_toLp hV₂.coeFn_toLp
-    (by fun_prop : Continuous fun z ↦ ‖k z‖ * ‖k' z‖).aestronglyMeasurable fun z ↦
+  have h' := (L2.enorm_inner_le_eLpNorm_of_ae_le (𝕜 := ℝ) hV₁.coeFn_toLp hV₂.coeFn_toLp
+    (by fun_prop : Continuous fun z ↦ ‖k z‖ * ‖k' z‖).aestronglyMeasurable (.of_forall fun z ↦
       mul_le_mul (norm_mulVariation_le (hy₁ z)) (norm_mulVariation_le (hx₁ z)) (norm_nonneg _)
-        (norm_nonneg _)).trans h
+        (norm_nonneg _))).trans h
   have hk2 := hk₂.eLpNorm_ne_top
   have hk2' := hk₂'.eLpNorm_ne_top
-  rw [← ENNReal.toReal_le_toReal ENNReal.ofReal_ne_top (by finiteness),
+  rw [Real.eNorm_eq_ofReal_abs, ← ENNReal.toReal_le_toReal ENNReal.ofReal_ne_top (by finiteness),
     ENNReal.toReal_ofReal (abs_nonneg _)] at h'
   simpa [ENNReal.toReal_mul, ENNReal.toReal_ofReal he] using h'
-
-/-- The Hilbert space estimate behind the lower bound. Let `u = u₁ + u₂` with `a ≤ ‖u₁‖ + η a`,
-`b ≤ ‖u₂‖ + η b`, `|⟪u₁, u₂⟫| ≤ ζ a b`, and `u₁`, `u₂` within `θ a` and `θ b` of a closed subspace
-`W`. Then the orthogonal projection `P u` of `u` to `W` satisfies
-`(1 - (2η + ζ) - 2θ) (a + b) ≤ 2 ‖P u‖`. -/
-private theorem mul_add_le_two_mul_norm_starProjection_of_le
-    {W : Submodule ℝ (Lp (EuclideanSpace ℝ (Fin 4)) 2 (volume : Measure ℂ))}
-    [W.HasOrthogonalProjection] {u u₁ u₂ : Lp (EuclideanSpace ℝ (Fin 4)) 2 (volume : Measure ℂ)}
-    {a b η ζ θ : ℝ} (hu : u = u₁ + u₂) (ha₀ : 0 ≤ a) (hb₀ : 0 ≤ b) (hη : 0 ≤ η) (hζ : 0 ≤ ζ)
-    (ha : a ≤ ‖u₁‖ + η * a) (hb : b ≤ ‖u₂‖ + η * b) (hinner : |⟪u₁, u₂⟫_ℝ| ≤ ζ * a * b)
-    (h₁ : ‖u₁ - W.starProjection u₁‖ ≤ θ * a) (h₂ : ‖u₂ - W.starProjection u₂‖ ≤ θ * b) :
-    (1 - (2 * η + ζ) - 2 * θ) * (a + b) ≤ 2 * ‖W.starProjection u‖ := by
-  have hN2 : ‖u₁‖ ^ 2 + ‖u₂‖ ^ 2 - 2 * (ζ * a * b) ≤ ‖u‖ ^ 2 := by
-    rw [hu, norm_add_sq_real]
-    linarith [neg_abs_le ⟪u₁, u₂⟫_ℝ]
-  have hproj : ‖u - W.starProjection u‖ ≤ θ * (a + b) := by
-    rw [hu, map_add, add_sub_add_comm, mul_add]
-    exact (norm_add_le _ _).trans (add_le_add h₁ h₂)
-  exact mul_add_le_two_mul_of_le ha₀ hb₀ (norm_nonneg u₁) (norm_nonneg u₂) (norm_nonneg u) hη hζ
-    ha hb hN2 ((norm_le_norm_add_norm_sub' u (W.starProjection u)).trans (add_le_add le_rfl hproj))
-
-/-- The zero multiplicities of a smooth framed plane vortex are the counts of a divisor. -/
-private theorem exists_multiset_isZeroMultiplicity_of_contDiff {m : ℕ} (hx : ContDiff ℝ ∞ x)
-    (hxsol : ∀ z, equation x z = 0)
-    (hxframe : Tendsto (fun z ↦ sectionValue x z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1)) :
-    ∃ D : Multiset ℂ, IsZeroMultiplicity (sectionValue x) fun z ↦ D.count z := by
-  have hxi (i : Fin 4) : ContDiff ℝ ∞ fun w ↦ x w i := contDiff_euclidean.1 hx i
-  exact exists_multiset_isZeroMultiplicity_sectionValue_of_tendsto ((hxi 0).of_le (by simp))
-    ((hxi 1).of_le (by simp)) ((hxi 2).differentiable (by simp)) ((hxi 3).differentiable (by simp))
-    (fun w ↦ by simp [hxsol w]) (tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hxframe)
 
 /-- **The transported kernels stay independent at a nearby vortex.** For degrees `m₁`, `m₂`, `m`
 and a rate `0 ≤ c < 1 / 2` there are constants `A` and `B` with the following property. Let `x`
@@ -351,7 +262,9 @@ theorem exists_mul_add_le_two_mul_norm_starProjection (m₁ m₂ m : ℕ) {c : �
   set e := Real.exp (-(c * δ))
   have he : 0 ≤ e := (Real.exp_pos _).le
   have hε₀ : 0 ≤ ε := (norm_nonneg _).trans (hε 0)
-  obtain ⟨D, hD⟩ := exists_multiset_isZeroMultiplicity_of_contDiff hX hXsol hXframe
+  obtain ⟨D, hD⟩ := exists_multiset_isZeroMultiplicity_sectionValue_of_contDiff
+    (hX.of_le (by simp)) (fun w ↦ by simp [hXsol w])
+    (tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hXframe)
   have hx₁ := normSq_le_one_of_tendsto_sectionValue_mul_inv_pow (hx.of_le (by simp)) hxsol hxframe
   have hy₁ := normSq_le_one_of_tendsto_sectionValue_mul_inv_pow (hy.of_le (by simp)) hysol hyframe
   have hk₂ := memLp_of_mem_gaugeFixedKernel hk
@@ -382,23 +295,15 @@ theorem exists_mul_add_le_two_mul_norm_starProjection (m₁ m₂ m : ℕ) {c : �
   have h₂ := hAB₂ y x X D₂ D₁ D hy hx hX hysol hxsol hXsol hyframe hxframe hXframe hD₂ hD₁ hD ε δ
     (mulField_comm x y ▸ hε) (fun a ha a' ha' ↦ norm_sub_rev a' a ▸ hsep a' ha' a ha) k' hk' u₂
     hV₂.coeFn_toLp
-  have h := mul_add_le_two_mul_norm_starProjection_of_le (η := (K₁ + K₂) * e) (ζ := K₃ * e)
-    (θ := max A₁ A₂ * e + max B₁ B₂ * ε) hu₁₂ ENNReal.toReal_nonneg
+  have h := (weakGaugeFixedKernel X).mul_add_le_two_mul_norm_starProjection_add
+    (η := (K₁ + K₂) * e) (ζ := K₃ * e) (θ := max A₁ A₂ * e + max B₁ B₂ * ε) ENNReal.toReal_nonneg
     ENNReal.toReal_nonneg (mul_nonneg (by positivity) he) (mul_nonneg (NNReal.coe_nonneg K₃) he)
     (ha.trans (by gcongr; simp)) (hb.trans (by gcongr; simp)) hinner
     (h₁.trans (by gcongr <;> simp)) (h₂.trans (by gcongr <;> simp))
+  rw [hu₁₂]
   linarith
 
 /-! ### The transported kernels span the kernel at a nearby vortex -/
-
-/-- A kernel element of `L_x` with zero `L²` norm vanishes. -/
-private theorem eq_zero_of_toReal_eLpNorm_eq_zero (hk : k ∈ gaugeFixedKernel x)
-    (h : (eLpNorm k 2).toReal = 0) : k = 0 := by
-  have hkc := (mem_gaugeFixedKernel.1 hk).1.continuous
-  have h0 := ((ENNReal.toReal_eq_zero_iff _).1 h).resolve_right
-    (memLp_of_mem_gaugeFixedKernel hk).eLpNorm_ne_top
-  exact (hkc.ae_eq_iff_eq volume continuous_zero).1
-    ((eLpNorm_eq_zero_iff two_ne_zero).1 h0)
 
 /-- For `δ ≥ 4 log (2 (|A| + 1))` and `0 ≤ ε ≤ 1 / (2 (|B| + 1))`, the factor
 `1 - A exp (-(δ / 4)) - B ε` is positive. -/
@@ -489,8 +394,12 @@ theorem exists_bijective_orthogonalProjectionOnto_comp_coprod_mulVariationToLp (
     have hk₀ : 0 ≤ (eLpNorm (k : ℂ → EuclideanSpace ℝ (Fin 4)) 2).toReal := ENNReal.toReal_nonneg
     have hk₀' : 0 ≤ (eLpNorm (k' : ℂ → EuclideanSpace ℝ (Fin 4)) 2).toReal :=
       ENNReal.toReal_nonneg
-    exact Prod.ext (Subtype.ext (eq_zero_of_toReal_eLpNorm_eq_zero k.property (by linarith)))
-      (Subtype.ext (eq_zero_of_toReal_eLpNorm_eq_zero k'.property (by linarith)))
+    -- A kernel element with zero `L²` norm has zero `L²` class, so it vanishes.
+    have h0 {v : ℂ → EuclideanSpace ℝ (Fin 4)} (w : gaugeFixedKernel v)
+        (hw : (eLpNorm (w : ℂ → EuclideanSpace ℝ (Fin 4)) 2).toReal = 0) : w = 0 :=
+      (map_eq_zero_iff _ (gaugeFixedKernelToLp_injective v)).1 (by
+        rw [← norm_eq_zero, gaugeFixedKernelToLp_apply, Lp.norm_toLp, hw])
+    exact Prod.ext (h0 k (by linarith)) (h0 k' (by linarith))
   refine ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank ?_).1 hinj⟩
   rw [Module.finrank_prod, finrank_gaugeFixedKernel_eq_two_mul hx (hhol x hxsol) hxframe,
     finrank_gaugeFixedKernel_eq_two_mul hy (hhol y hysol) hyframe,
