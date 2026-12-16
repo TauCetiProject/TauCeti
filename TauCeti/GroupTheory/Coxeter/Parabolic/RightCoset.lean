@@ -25,10 +25,8 @@ With `CoxeterSystem.existsUnique_mem_parabolic_mul` and
 `CoxeterSystem.length_mul_of_forall_not_isLeftDescent`, every element factors uniquely as `u v`
 with `u ∈ W_J` and `v` minimal in `W_J v`, and then `ℓ (u v) = ℓ u + ℓ v`.
 
-The two extreme cases are recorded for every Coxeter system: for `J = ∅` the subgroup `W_J` is
-trivial and every element is minimal (`CoxeterSystem.isMinimalCosetRep_empty`); for `J` the set of
-all generators `W_J = W` and only `1` is minimal (`CoxeterSystem.isMinimalCosetRep_univ_iff`). For a
-Weyl group these are the parabolic subgroups `P = B`, with Levi subgroup the torus, and `P = G`.
+Below the length of a minimal element of a coset `W_J w`, every length is that of another one
+(`CoxeterSystem.exists_isMinimalCosetRep_inv_length_eq_of_le`).
 
 ## Main results
 
@@ -36,8 +34,8 @@ Weyl group these are the parabolic subgroups `P = B`, with Levi subgroup the tor
   `ℓ w ≤ ℓ (u * w)` for every `u ∈ W_J`.
 * `CoxeterSystem.isMinimalCosetRep_inv_iff_forall_not_isLeftDescent`: exactly when no simple
   reflection of `J` is a left descent of `w`.
-* `CoxeterSystem.isMinimalCosetRep_empty` and `CoxeterSystem.isMinimalCosetRep_univ_iff`: the cases
-  `J = ∅` and `J = univ`.
+* `CoxeterSystem.exists_isMinimalCosetRep_inv_length_eq_of_le`: the lengths of the minimal
+  elements of the cosets `W_J w` have no gaps.
 
 ## References
 
@@ -69,18 +67,6 @@ theorem isMinimalCosetRep_inv_iff {w : W} :
   · have := h _ (cs.simple_mem_parabolic hj)
     have := cs.isLeftDescent_iff.mp hdesc
     omega
-
-/-- **No generators**: the standard parabolic subgroup of `∅` is trivial, so every element is the
-minimal representative of its coset. -/
-theorem isMinimalCosetRep_empty (w : W) : cs.IsMinimalCosetRep ∅ w :=
-  cs.isMinimalCosetRep_iff.mpr fun _ h ↦ (Set.notMem_empty _ h).elim
-
-/-- **All generators**: the standard parabolic subgroup of `Set.univ` is `W`, so the identity is
-the only minimal coset representative. -/
-theorem isMinimalCosetRep_univ_iff {w : W} : cs.IsMinimalCosetRep Set.univ w ↔ w = 1 := by
-  refine ⟨fun h ↦ by_contra fun hw ↦ ?_, fun h ↦ h ▸ cs.isMinimalCosetRep_one _⟩
-  obtain ⟨i, hi⟩ := cs.exists_rightDescent_of_ne_one hw
-  exact cs.isMinimalCosetRep_iff.mp h i (Set.mem_univ i) hi
 
 /-- **The lengths of the minimal elements of the cosets `W_J w` have no gaps.** Below the length
 of any such minimal element, every length is the length of another one, obtained by deleting

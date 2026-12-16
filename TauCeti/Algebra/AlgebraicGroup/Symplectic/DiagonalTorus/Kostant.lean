@@ -32,6 +32,8 @@ and they cover exactly the half-space `a ≥ b`.
 ## References
 
 * G. Boxer and V. Pilloni, *Higher Hida theory for Siegel modular forms*, §1.3.3.
+* F. Calegari and D. Geraghty, *Minimal modularity lifting for nonregular symplectic
+  representations*, proof of Theorem 5.5, pp. 28–29: the four chambers `C₀`, `C₁`, `C₂`, `C₃`.
 -/
 
 public section
@@ -58,22 +60,6 @@ private theorem coroot'_one (x : ULift.{u} (Fin 2) →₀ ℤ) :
   simp [diagonalSimpleRootIndex_of_not_lt (1 : Fin 2) (by decide),
     diagonalRootDatum_coroot_positiveLong, SplitTorus.dotPairing_apply, Finsupp.sum_fintype,
     Pi.single_apply]
-
-/-- `s₁` exchanges the coordinates of `a e₀ + b e₁`. -/
-private theorem ofIdx_zero_smul_apply (x : ULift.{u} (Fin 2) →₀ ℤ) :
-    (weylGroup.ofIdx (diagonalRootDatum.{u} 2) (diagonalSimpleRootIndex 2 0) • x) (ULift.up 0) =
-        x (ULift.up 1) ∧
-      (weylGroup.ofIdx (diagonalRootDatum.{u} 2) (diagonalSimpleRootIndex 2 0) • x)
-        (ULift.up 1) = x (ULift.up 0) := by
-  simp [weylGroup.ofIdx_smul, diagonalSimpleRootIndex_of_lt (0 : Fin 2) (by decide)]
-
-/-- `s₂` negates the coordinate `b` of `a e₀ + b e₁`. -/
-private theorem ofIdx_one_smul_apply (x : ULift.{u} (Fin 2) →₀ ℤ) :
-    (weylGroup.ofIdx (diagonalRootDatum.{u} 2) (diagonalSimpleRootIndex 2 1) • x) (ULift.up 0) =
-        x (ULift.up 0) ∧
-      (weylGroup.ofIdx (diagonalRootDatum.{u} 2) (diagonalSimpleRootIndex 2 1) • x)
-        (ULift.up 1) = -x (ULift.up 1) := by
-  simp [weylGroup.ofIdx_smul, diagonalSimpleRootIndex_of_not_lt (1 : Fin 2) (by decide)]
 
 /-- The dominant chamber of `Sp₄` is `a ≥ b ≥ 0`. -/
 private theorem mem_dominantChamber_iff (x : ULift.{u} (Fin 2) →₀ ℤ) :
@@ -109,8 +95,12 @@ theorem weylChamber_diagonalRootBase_two :
         {x | -x (ULift.up 0) ≤ -x (ULift.up 1) ∧ 0 ≤ -x (ULift.up 0)} := by
   refine ⟨?_, ?_, ?_, ?_⟩ <;> ext x <;>
     simp only [mem_weylChamber, Set.mem_ofPred_eq, inv_one, one_smul, mul_inv_rev,
-      weylGroup.ofIdx_inv_eq, mul_smul, mem_dominantChamber_iff, ofIdx_zero_smul_apply,
-      ofIdx_one_smul_apply]
+      weylGroup.ofIdx_inv_eq, mul_smul, mem_dominantChamber_iff, weylGroup.ofIdx_smul,
+      Equiv.reflection_smul, diagonalSimpleRootIndex_of_lt (0 : Fin 2) (by decide),
+      diagonalSimpleRootIndex_of_not_lt (1 : Fin 2) (by decide),
+      diagonalRootDatum_reflection_difference_apply,
+      diagonalRootDatum_reflection_positiveLong_apply] <;>
+    simp
 
 /-- **The Levi dominant cone of the Siegel parabolic of `Sp₄`**, whose Levi subgroup `GL₂` has the
 simple root `α₁ = e₀ - e₁`, is the half-space `a ≥ b`. -/
