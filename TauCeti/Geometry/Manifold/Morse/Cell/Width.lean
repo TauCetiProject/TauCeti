@@ -280,7 +280,18 @@ private theorem stageParam_one_right {d : ℝ} (hd : d ≠ 1) (t : I) :
 private theorem stageParam_one_left (d : ℝ) (s : I) : stageParam d (1, s) = 1 := by
   simp [stageParam]
 
-variable (d : I) (hd₀ : 0 < (d : ℝ))
+variable (d : I)
+
+/-- The initial parameter in terms of the radius, before selecting a branch of the maximum. -/
+private theorem stageParam_zero_annulusParam {m : ℕ} {w : TopCat.disk.{u} m}
+    (hw : (d : ℝ) / 2 ≤ ‖w.down.val‖) :
+    stageParam d (0, TopCat.annulusParam ((d : ℝ) / 2) w) =
+      projIcc 0 1 zero_le_one
+        (max (2 - 2 * ‖w.down.val‖ / d) ((‖w.down.val‖ - d) / (1 - d))) := by
+  have hρ := TopCat.add_one_sub_mul_annulusParam ((half_le_self d.property.1).trans d.property.2) hw
+  simp only [stageParam, ContinuousMap.coe_mk, Icc.coe_zero, sub_zero, one_mul, add_zero, hρ]
+
+variable (hd₀ : 0 < (d : ℝ))
 
 include hd₀
 
@@ -290,14 +301,12 @@ private theorem coe_stageParam_zero_of_le {m : ℕ} {w : TopCat.disk.{u} m}
     (hw : (d : ℝ) / 2 ≤ ‖w.down.val‖) (hw' : ‖w.down.val‖ ≤ d) :
     (stageParam d (0, TopCat.annulusParam ((d : ℝ) / 2) w) : ℝ) =
       2 - 2 * ‖w.down.val‖ / d := by
-  have hρ := TopCat.add_one_sub_mul_annulusParam ((half_le_self hd₀.le).trans d.property.2) hw
   have h₀ : 0 ≤ 2 - 2 * ‖w.down.val‖ / d := by
     rw [sub_nonneg, div_le_iff₀ hd₀]
     linarith
   have h₁ : (‖w.down.val‖ - d) / (1 - d) ≤ 0 :=
     div_nonpos_of_nonpos_of_nonneg (sub_nonpos.mpr hw') (sub_nonneg.mpr d.property.2)
-  rw [stageParam, ContinuousMap.coe_mk, Icc.coe_zero, sub_zero, one_mul, add_zero, hρ,
-    max_eq_left (h₁.trans h₀), projIcc_of_mem]
+  rw [stageParam_zero_annulusParam d hw, max_eq_left (h₁.trans h₀), projIcc_of_mem]
   refine ⟨h₀, ?_⟩
   rw [sub_le_iff_le_add, ← sub_le_iff_le_add', le_div_iff₀ hd₀]
   linarith
@@ -307,12 +316,10 @@ private theorem stageParam_radius_of_ge {m : ℕ} {w : TopCat.disk.{u} m}
     (hw : (d : ℝ) ≤ ‖w.down.val‖) :
     (d : ℝ) + (1 - d) * stageParam d (0, TopCat.annulusParam ((d : ℝ) / 2) w) =
       ‖w.down.val‖ := by
-  have hρ := TopCat.add_one_sub_mul_annulusParam ((half_le_self hd₀.le).trans d.property.2)
-    ((half_le_self hd₀.le).trans hw)
   have h₀ : 2 - 2 * ‖w.down.val‖ / d ≤ 0 := by
     rw [sub_nonpos, le_div_iff₀ hd₀]
     linarith
-  rw [stageParam, ContinuousMap.coe_mk, Icc.coe_zero, sub_zero, one_mul, add_zero, hρ,
+  rw [stageParam_zero_annulusParam d ((half_le_self hd₀.le).trans hw),
     max_eq_right (h₀.trans (div_nonneg (sub_nonneg.mpr hw) (sub_nonneg.mpr d.property.2)))]
   simpa only [TopCat.annulusParam_def] using TopCat.add_one_sub_mul_annulusParam d.property.2 hw
 
@@ -664,7 +671,7 @@ private theorem stageOneMap_zero (i : ι) (w : TopCat.disk.{u} (k i)) :
           (morseCellAttachmentCell φ k hk hε hdisc hf i w)) := by
   rcases le_total ‖w.down.val‖ ((d : ℝ) / 2) with hw | hw
   · -- On the inner ball both maps scale `w` onto the cell, by `(d/2)⁻¹` and by `2 d⁻¹`.
-    have hwd : ‖w.down.val‖ ≤ d := hw.trans (by linarith)
+    have hwd : ‖w.down.val‖ ≤ d := hw.trans (half_le_self hd₀.le)
     have hy : ‖(TopCat.ballScale (k i) hd₀ ⟨w.down.val, mem_closedBall_zero_iff.2 hwd⟩).down.val‖ ≤
         2⁻¹ := by
       rw [TopCat.norm_ballScale_down, div_le_iff₀ hd₀]
@@ -673,9 +680,8 @@ private theorem stageOneMap_zero (i : ι) (w : TopCat.disk.{u} (k i)) :
       widthChangeInverse_morseCellAttachmentCell_of_norm_le (hR := hR) (hd := hd₀) (hg := hg)
         (hw := hwd), widthChangeCellMap_of_norm_le (hx := hy)]
     refine congrArg _ (ULift.ext (Subtype.ext ?_))
-    rw [TopCat.coe_ballScale_down, TopCat.coe_ballScale_down, TopCat.coe_ballScale_down, smul_smul]
-    congr 1
-    ring
+    simp only [TopCat.coe_ballScale_down, smul_smul, inv_div, inv_inv]
+    rw [div_eq_mul_inv]
   rw [stageOneMap_of_le_norm (hw := hw)]
   rcases le_total ‖w.down.val‖ d with hwd | hwd
   · -- On the annulus `d/2 ≤ ‖w‖ ≤ d` both maps go to the retraction of the annulus point of radius
@@ -687,18 +693,15 @@ private theorem stageOneMap_zero (i : ι) (w : TopCat.disk.{u} (k i)) :
       linarith
     rw [widthChangeInverse_morseCellAttachmentCell_of_norm_le (hR := hR) (hd := hd₀) (hg := hg)
         (hw := hwd), widthChangeCellMap_of_le_norm (hx := hy)]
-    congr 2
-    refine Subtype.ext ?_
-    have hhalf : (2⁻¹ : ℝ) ≤ 1 := by norm_num
-    have hs := TopCat.add_one_sub_mul_annulusParam hhalf hy
-    rw [coe_morseAnnulusMap_eq, coe_morseAnnulusMap_eq, TopCat.coe_annulusDir,
-      TopCat.coe_annulusDir, coe_stageParam_zero_of_le d hd₀ hw hwd, coe_symm_eq, hyn,
-      TopCat.coe_ballScale_down, smul_smul, smul_smul, smul_smul]
-    congr 2
-    -- The annulus parameter `s` of `y` satisfies `1/2 + s/2 = ‖w‖/d`, so `1 - s = 2 - 2‖w‖/d`.
-    have hs' : 1 - (TopCat.annulusParam 2⁻¹ y : ℝ) = 2 - 2 * ‖w.down.val‖ / d := by
-      linear_combination -2 * hs - 2 * hyn
-    rw [hs', mul_assoc _ _ (d : ℝ)⁻¹, ← mul_inv, div_mul_cancel₀ _ hd₀.ne']
+    have hparam : stageParam d (0, TopCat.annulusParam ((d : ℝ) / 2) w) =
+        σ (TopCat.annulusParam 2⁻¹ y) := by
+      apply Subtype.ext
+      rw [coe_stageParam_zero_of_le d hd₀ hw hwd, coe_symm_eq]
+      have hhalf : (2⁻¹ : ℝ) ≤ 1 := by norm_num
+      have hs := TopCat.add_one_sub_mul_annulusParam hhalf hy
+      linear_combination 2 * hs + 2 * hyn
+    rw [hparam, TopCat.annulusDir_ballScale hd₀ (half_pos hd₀)
+      (by norm_num : (0 : ℝ) < 2⁻¹) hwd hw hy]
   · -- On the annulus `d ≤ ‖w‖` the first stage reaches the radius `‖w‖`, so both maps go to the
     -- retraction of the point `w` of the cell.
     rw [widthChangeInverse_morseCellAttachmentCell_of_le_norm (hR := hR) (hg := hg) (hw := hwd)]
