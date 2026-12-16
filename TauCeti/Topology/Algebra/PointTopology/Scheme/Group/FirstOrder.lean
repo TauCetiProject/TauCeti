@@ -35,6 +35,9 @@ smoothness or commutativity assumption on `A`.
 
 * `TauCeti.SchemePointTopology.tangentTestBaseChangePointsMulEquiv_apply_val`: evaluating
   `tangentTestBaseChangePointsMulEquiv` projects along the first pullback projection.
+* `TauCeti.SchemePointTopology.mapAlgHom_fstHom_tangentTestBaseChangePointsMulEquiv`: reducing a
+  `tangentTest R M`-point of the base change along `tangentTestReduction R M` matches reducing its
+  image along `fstHom k R M`.
 * `TauCeti.SchemePointTopology.eq_one_of_mapAlgHom_fstHom_eq_one_of_zpow_eq_one`: a first-order
   point at the identity of a group scheme over `Spec k` with trivial `n`-th integer power is `1`
   when `IsUnit (n : R)`.
@@ -91,6 +94,32 @@ theorem tangentTestBaseChangePointsMulEquiv_apply_val (A : Over (Spec (.of k))) 
     overHomEquiv_apply_val, baseChangePointMulEquivOfIso_apply_left]
   simp [tangentTestOverIso]
 
+/-- Reducing a `tangentTest R M`-point of the base change of `A` along `tangentTestReduction R M`
+corresponds, under `baseChangeSectionMulEquiv` and `overHomMulEquiv`, to reducing the corresponding
+`(TrivSqZeroExt R M)`-point of `A` along `fstHom k R M`. -/
+theorem mapAlgHom_fstHom_tangentTestBaseChangePointsMulEquiv (A : Over (Spec (.of k))) [GrpObj A]
+    (y : tangentTest R M ⟶ ((Over.pullback (Spec.algebraMap k R)).mapGrp.obj (Grp.mk A)).X) :
+    mapAlgHom (fstHom k R M) (tangentTestBaseChangePointsMulEquiv R M A y) =
+      overHomMulEquiv R A (baseChangeSectionMulEquiv (Spec.algebraMap k R) (Grp.mk A)
+        (tangentTestReduction R M ≫ y)) := by
+  let s : Spec (.of R) ⟶ Spec (.of k) := Spec.algebraMap k R
+  have hfst : (fstHom R R M).toRingHom = (fstHom k R M).toRingHom := by
+    ext x
+    simp
+  have hL : (mapAlgHom (fstHom k R M) (tangentTestBaseChangePointsMulEquiv R M A y)).val =
+      (tangentTestReduction R M).left ≫
+        (baseChangePointMulEquiv s (Grp.mk A) (tangentTest R M) y).left := by
+    rw [mapAlgHom_val, tangentTestBaseChangePointsMulEquiv_apply_val,
+      ← baseChangePointMulEquiv_apply_left, tangentTestReduction_left, hfst]
+  have hR : (overHomMulEquiv R A (baseChangeSectionMulEquiv s (Grp.mk A)
+        (tangentTestReduction R M ≫ y))).val =
+      (baseChangePointMulEquiv s (Grp.mk A) (Over.mk (𝟙 (Spec (.of R))))
+        (tangentTestReduction R M ≫ y)).left := by
+    rw [coe_overHomMulEquiv, overHomEquiv_apply_val, baseChangeSectionMulEquiv_apply_left,
+      baseChangePointMulEquiv_apply_left]
+  apply Subtype.ext
+  rw [hL, hR, baseChangePointMulEquiv_naturality_left, Over.comp_left, Over.map_map_left]
+
 /-- **First-order power cancellation for points of a group scheme.** Let `A` be a group scheme over
 `Spec k`, `R` a commutative `k`-algebra and `M` an `R`-module. Any `(TrivSqZeroExt R M)`-point `x`
 of `A` that reduces to `1` along `fstHom k R M` and satisfies `x ^ n = 1` is itself `1`, whenever
@@ -103,20 +132,9 @@ theorem eq_one_of_mapAlgHom_fstHom_eq_one_of_zpow_eq_one
   let Φ := tangentTestBaseChangePointsMulEquiv R M A
   set y : tangentTest R M ⟶ ((Over.pullback s).mapGrp.obj (Grp.mk A)).X := Φ.symm x
   have hred : tangentTestReduction R M ≫ y = 1 := by
-    apply (baseChangePointMulEquiv s (Grp.mk A) (Over.mk (𝟙 (Spec (.of R))))).injective
-    rw [map_one]
-    apply Over.OverMorphism.ext
-    have hfst := congrArg Subtype.val ((Φ.apply_symm_apply x).symm ▸ hx)
-    rw [mapAlgHom_val, one_val] at hfst
-    have h1 : (baseChangePointMulEquiv s (Grp.mk A) (Over.mk (𝟙 (Spec (.of R))))
-        (tangentTestReduction R M ≫ y)).left =
-        (tangentTestReduction R M).left ≫ (Φ y).val := by
-      rw [baseChangePointMulEquiv_apply_left, Over.comp_left]
-      simp only [Φ, s, tangentTestBaseChangePointsMulEquiv_apply_val]
-      exact Category.assoc (tangentTestReduction R M).left y.left (pullback.fst A.hom s)
-    have hfstHom : (fstHom R R M).toRingHom = (fstHom k R M).toRingHom := RingHom.ext fun _ ↦ rfl
-    rw [h1, tangentTestReduction_left, hfstHom, hfst]
-    simp [Hom.one_def, s, Over.map_obj_hom]
+    apply ((baseChangeSectionMulEquiv s (Grp.mk A)).trans (overHomMulEquiv R A)).injective
+    rw [MulEquiv.trans_apply, ← mapAlgHom_fstHom_tangentTestBaseChangePointsMulEquiv,
+      Φ.apply_symm_apply, hx, map_one]
   have hyn : y ^ n = 1 := Φ.injective (by rw [map_zpow, Φ.apply_symm_apply, hxn, map_one])
   have hy1 : y = 1 :=
     eq_one_of_zpow_eq_one_of_tangentTestReduction_comp_eq_one y hred hn hyn
