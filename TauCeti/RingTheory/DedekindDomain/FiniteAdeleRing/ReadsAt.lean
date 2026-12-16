@@ -197,8 +197,8 @@ theorem isSchwartzBruhatAbove_comp {ι : Type*} {Φ : (ι → F) → ℂ} (hΦ :
 
 include h in
 /-- `F` is second countable: the section `σ` embeds it into the second countable `𝔸_f`. -/
-theorem secondCountableTopology [Countable (HeightOneSpectrum R)]
-    [∀ v : HeightOneSpectrum R, Finite (R ⧸ v.asIdeal)] : SecondCountableTopology F :=
+theorem secondCountableTopology [SecondCountableTopology (FiniteAdeleRing R K)] :
+    SecondCountableTopology F :=
   (Function.LeftInverse.isEmbedding h.apply_lift h.continuous h.continuous_lift)
     |>.isInducing.secondCountableTopology
 
@@ -213,9 +213,9 @@ open MeasureTheory in
 include h in
 /-- A left invariant measure `μ` on `F` with `μ O` finite is σ-finite: it is locally finite, the
 translates of the open set `O` having finite mass, and `F` is second countable. -/
-theorem sigmaFinite [Countable (HeightOneSpectrum R)]
-    [∀ v : HeightOneSpectrum R, Finite (R ⧸ v.asIdeal)] [MeasurableSpace F] [BorelSpace F]
-    (μ : Measure F) [μ.IsAddLeftInvariant] (hμ : μ O ≠ ⊤) : SigmaFinite μ := by
+theorem sigmaFinite [SecondCountableTopology (FiniteAdeleRing R K)] [MeasurableSpace F]
+    [MeasurableConstVAdd F F] (μ : Measure F) [μ.IsAddLeftInvariant] (hμ : μ O ≠ ⊤) :
+    SigmaFinite μ := by
   have := h.secondCountableTopology
   have := h.isTopologicalAddGroup
   have : IsLocallyFiniteMeasure μ := isLocallyFiniteMeasure_of_vaddInvariant F h.isOpen
