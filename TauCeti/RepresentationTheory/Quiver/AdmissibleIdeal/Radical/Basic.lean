@@ -69,13 +69,20 @@ theorem jacobson_eq_map_arrowIdeal (h : IsAdmissibleIdeal I) (hk : Ring.jacobson
     (quotientTrivialCoeff_surjective h.le_arrowIdeal)⟩
   simpa [ev, hk] using Ring.le_comap_jacobson (f := ev) hx
 
-/-- An element of the path algebra maps into the radical precisely when its trivial
-coordinates vanish. -/
-@[simp]
-theorem mk_mem_jacobson_iff (h : IsAdmissibleIdeal I) (hk : Ring.jacobson k = ⊥)
-    (a : pathAlgebra k Q) :
+/-- Over a base with zero Jacobson radical, a representative maps into the radical
+precisely when its trivial coordinates vanish. -/
+theorem mk_mem_jacobson_iff_of_jacobson_eq_bot (h : IsAdmissibleIdeal I)
+    (hk : Ring.jacobson k = ⊥) (a : pathAlgebra k Q) :
     Ideal.Quotient.mk I a ∈ Ring.jacobson (pathAlgebra k Q ⧸ I) ↔ a ∈ arrowIdeal k Q := by
   rw [h.jacobson_eq_map_arrowIdeal hk, Ideal.mem_quotient_iff_mem h.le_arrowIdeal]
+
+/-- Over a semisimple base, including a field, `simp` can test radical membership
+without a separate proof that the base has zero Jacobson radical. -/
+@[simp]
+theorem mk_mem_jacobson_iff [IsSemisimpleRing k] (h : IsAdmissibleIdeal I)
+    (a : pathAlgebra k Q) :
+    Ideal.Quotient.mk I a ∈ Ring.jacobson (pathAlgebra k Q ⧸ I) ↔ a ∈ arrowIdeal k Q :=
+  h.mk_mem_jacobson_iff_of_jacobson_eq_bot (IsSemisimpleRing.jacobson_eq_bot k) a
 
 end CommRing
 

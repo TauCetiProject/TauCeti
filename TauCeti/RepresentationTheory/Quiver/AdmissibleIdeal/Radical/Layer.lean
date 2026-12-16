@@ -130,7 +130,7 @@ private theorem radicalLayerMap_bijective (h : IsAdmissibleIdeal I) :
     have hpos : f ∈ pathSpan k Q 1 := by
       apply mem_pathSpan_iff.2
       apply mem_arrowIdeal_iff.1
-      rw [← h.mk_mem_jacobson_iff (IsSemisimpleRing.jacobson_eq_bot k), hf]
+      rw [← h.mk_mem_jacobson_iff, hf]
       exact (Submodule.restrictScalars_mem k _ _).1 y.property
     rw [pathSpan_eq_grade_sup_pathSpan_succ k Q 1] at hpos
     obtain ⟨g, hg, z, hz, hgz⟩ := Submodule.mem_sup.1 hpos
