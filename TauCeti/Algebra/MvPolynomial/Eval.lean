@@ -12,7 +12,6 @@ public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.RingTheory.Ideal.Defs
 
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
-import Mathlib.RingTheory.Ideal.Span
 import Mathlib.Tactic.Ring
 
 /-!

@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.MvPolynomial.StronglyDvd
 
 import Mathlib.FieldTheory.Finite.Polynomial
-import TauCeti.Algebra.MvPolynomial.Eval
 
 /-!
 # Multivariate polynomials that are squares modulo four
