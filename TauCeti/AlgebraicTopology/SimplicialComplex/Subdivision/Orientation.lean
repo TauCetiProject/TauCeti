@@ -349,21 +349,6 @@ private theorem det_orderedBarycentricSubdivisionRealizationHomeomorph_ne_zero {
     (strictMono_subdivisionFace d)
     (subdivisionFace_last_eq c d hd)
 
-/-- A linear combination of vectors indexed by the vertices of `L`, with weights supported on the
-vertices of an `n`-cell `e`, evaluated at `v`, is the sum over the increasing enumeration of
-`e`. -/
-private theorem linearCombination_apply_eq_sum_vertexEmbedding {β : Type*}
-    {e : RealizationCell L n} {f : ι →₀ ℝ} (hf : f.support ⊆ e.val.val) (B : ι → β →₀ ℝ)
-    (v : β) :
-    Finsupp.linearCombination ℝ B f v =
-      ∑ k, f (e.vertexEmbedding k) * B (e.vertexEmbedding k) v := by
-  classical
-  rw [Finsupp.linearCombination_apply,
-    Finsupp.sum_of_support_subset f hf (fun q a ↦ a • B q) (fun _ _ ↦ zero_smul ℝ _),
-    ← e.image_vertexEmbedding, Finset.sum_image fun _ _ _ _ h ↦ e.vertexEmbedding.injective h,
-    Finsupp.finsetSum_apply]
-  simp
-
 /-- If all the vertices of a cell `d` of the barycentric subdivision are faces of a cell `e`,
 the matrix of linear combinations `B` read at the images of the vertices of `d` in `|K|` is the
 product of the coordinate matrix of these images with respect to `e` and the matrix
@@ -387,7 +372,8 @@ private theorem of_linearCombination_eq_mul {γ : Type*} {n : ℕ} (B : α → �
     · exact hsub i (by rw [subdivisionFace_def]; exact h)
     · exact absurd rfl hv
   ext i j
-  simp only [Matrix.mul_apply, of_apply, linearCombination_apply_eq_sum_vertexEmbedding (hsupp i)]
+  simp only [Matrix.mul_apply, of_apply,
+    RealizationCell.linearCombination_apply_eq_sum_vertexEmbedding (hsupp i)]
 
 /-- The inductive step for iterated subdivisions: if the coefficient in a chain `z` of a cell `e`
 of `K` is the sign of the determinant of the matrix `(B eᵢ wⱼ)ᵢⱼ`, then every cell `d` of the
