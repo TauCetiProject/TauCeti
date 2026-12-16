@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Algebra.Tower
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.BaseChange
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.HomogeneousFibre
 
@@ -59,9 +60,11 @@ private local instance homogeneousCornerTower :
     IsScalarTower (HomogeneousCoefficients A) (FilteredCoefficients A)
       (isIdempotentElem_mkAlgHom_contentIdempotent
         (P := Parameters.universalHomogeneous A) (n := n) (Λ := Λ) ν).Corner :=
-  IsScalarTower.of_algebraMap_smul fun a x => by
-    simp [MulAction.compHom_smul_def, HomogeneousCoefficients.algebraMap_eq_embed,
-      HomogeneousCoefficients.project_embed]
+  IsScalarTower.of_algebraMap_rightInverse (R := FilteredCoefficients A)
+    (S := HomogeneousCoefficients A) (M := (isIdempotentElem_mkAlgHom_contentIdempotent
+      (P := Parameters.universalHomogeneous A) (n := n) (Λ := Λ) ν).Corner) fun b => by
+      rw [HomogeneousCoefficients.algebraMap_eq_embed, RingHom.algebraMap_toAlgebra,
+        HomogeneousCoefficients.project_embed]
 
 /-- The homogeneous fibre of the universal cyclotomic block of content `ν`, as a module
 over homogeneous coefficients. The quotient uses the positive ideal times this block. -/
