@@ -82,7 +82,7 @@ case and proves integrability first.
 
 public section
 
-open MeasureTheory ProbabilityTheory Matrix
+open MeasureTheory ProbabilityTheory Matrix Finset
 open scoped ENNReal
 
 namespace TauCeti
@@ -204,20 +204,23 @@ theorem integral_prod_mul_prod_wignerMatrix_apply_of_disjoint {ι₁ ι₂ : Typ
       ((Matrix.measurable_apply (i := u₂ t) (j := v₂ t)).comp_aemeasurable hW).aestronglyMeasurable)
 
 private theorem integral_prod_wignerMatrix_apply_eq_zero_of_integral_eq_zero
-    {ι : Type*} [Fintype ι] {n : ℕ}
-    (hξm : ∀ ij : StrictUpper, ij.val.2 < n → AEMeasurable (ξ ij) P)
-    (hηm : ∀ i < n, AEMeasurable (η i) P)
+    {ι κ : Type*} [Fintype ι] {n : ℕ}
+    {ξ : κ → StrictUpper → Ω → ℂ} {η : κ → ℕ → Ω → ℝ}
+    (hξm : ∀ a, ∀ ij : StrictUpper, ij.val.2 < n → AEMeasurable (ξ a ij) P)
+    (hηm : ∀ a, ∀ i < n, AEMeasurable (η a i) P)
     (hindep : iIndepFun
-      (fun r : {ij : StrictUpper // ij.val.2 < n} ⊕ {i : ℕ // i < n} ↦
-        Sum.elim (fun ij ↦ ξ ij.val) (fun i ω ↦ (η i.val ω : ℂ)) r) P)
-    (u v : ι → Fin n) {t : ι} (ht : ∀ s, s(u s, v s) = s(u t, v t) → s = t)
-    (hzero : ∫ ω, wignerMatrix ξ η n ω (u t) (v t) ∂P = 0) :
-    ∫ ω, ∏ s, wignerMatrix ξ η n ω (u s) (v s) ∂P = 0 := by
-  have h := hindep.integral_fun_prod_comp_eq_zero (aemeasurable_cornerEntry hξm hηm)
-    (e := fun s ↦ entryIndex (u s) (v s))
+      (fun r : κ × ({ij : StrictUpper // ij.val.2 < n} ⊕ {i : ℕ // i < n}) ↦
+        Sum.elim (fun ij ↦ ξ r.1 ij.val) (fun i ω ↦ (η r.1 i.val ω : ℂ)) r.2) P)
+    (c : ι → κ) (u v : ι → Fin n) {t : ι} (ht : ∀ s, c s = c t → s(u s, v s) = s(u t, v t) → s = t)
+    (hzero : ∫ ω, wignerMatrix (ξ (c t)) (η (c t)) n ω (u t) (v t) ∂P = 0) :
+    ∫ ω, ∏ s, wignerMatrix (ξ (c s)) (η (c s)) n ω (u s) (v s) ∂P = 0 := by
+  have h := hindep.integral_fun_prod_comp_eq_zero
+    (fun r ↦ aemeasurable_cornerEntry (hξm r.1) (hηm r.1) r.2)
+    (e := fun s ↦ (c s, entryIndex (u s) (v s)))
     (g := fun s z ↦ (Real.sqrt n : ℂ)⁻¹ * orientEntry (u s) (v s) z)
     (fun _ ↦ measurable_const.mul (measurable_orientEntry _ _)) (t := t)
-    (fun s hs ↦ ht s (entryIndex_eq_entryIndex_iff.mp hs))
+    (fun s hs ↦ ht s (Prod.ext_iff.mp hs).1
+      (entryIndex_eq_entryIndex_iff.mp (Prod.ext_iff.mp hs).2))
     (by simpa only [wignerMatrix_apply_eq_orientEntry] using hzero)
   simpa only [wignerMatrix_apply_eq_orientEntry] using h
 
@@ -235,7 +238,10 @@ theorem integral_prod_wignerMatrix_apply_eq_zero_of_ne {ι : Type*} [Fintype ι]
     (hξ : ∀ ij : StrictUpper, ij.val.2 < n → ∫ ω, ξ ij ω ∂P = 0) (u v : ι → Fin n)
     {t : ι} (hne : u t ≠ v t) (ht : ∀ s, s(u s, v s) = s(u t, v t) → s = t) :
     ∫ ω, ∏ s, wignerMatrix ξ η n ω (u s) (v s) ∂P = 0 :=
-  integral_prod_wignerMatrix_apply_eq_zero_of_integral_eq_zero hξm hηm hindep u v ht
+  integral_prod_wignerMatrix_apply_eq_zero_of_integral_eq_zero
+    (ξ := fun _ : Unit ↦ ξ) (η := fun _ ↦ η) (fun _ ↦ hξm) (fun _ ↦ hηm)
+    (hindep.precomp (fun _ _ h ↦ Prod.ext (Subsingleton.elim _ _) h))
+    (fun _ ↦ ()) u v (fun s _ ↦ ht s)
     (integral_wignerMatrix_apply_eq_zero_of_ne hξ hne)
 
 /-- **Singleton edges vanish.** Let the entries in the `n × n` corner be independent and centred.
@@ -252,8 +258,116 @@ theorem integral_prod_wignerMatrix_apply_eq_zero {ι : Type*} [Fintype ι] {n : 
     (hη : ∀ i < n, ∫ ω, η i ω ∂P = 0) (u v : ι → Fin n)
     {t : ι} (ht : ∀ s, s(u s, v s) = s(u t, v t) → s = t) :
     ∫ ω, ∏ s, wignerMatrix ξ η n ω (u s) (v s) ∂P = 0 :=
-  integral_prod_wignerMatrix_apply_eq_zero_of_integral_eq_zero hξm hηm hindep u v ht
+  integral_prod_wignerMatrix_apply_eq_zero_of_integral_eq_zero
+    (ξ := fun _ : Unit ↦ ξ) (η := fun _ ↦ η) (fun _ ↦ hξm) (fun _ ↦ hηm)
+    (hindep.precomp (fun _ _ h ↦ Prod.ext (Subsingleton.elim _ _) h))
+    (fun _ ↦ ()) u v (fun s _ ↦ ht s)
     (integral_wignerMatrix_apply_eq_zero hξ hη (u t) (v t))
+
+end SingleEdge
+
+end TauCeti
+
+namespace TauCeti
+
+variable {Ω κ : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+  {ξ : κ → StrictUpper → Ω → ℂ} {η : κ → ℕ → Ω → ℝ}
+
+section Family
+
+/-! ### Words in a family of Wigner matrices
+
+The matrices `wignerMatrix (ξ a) (η a) n` indexed by `a : κ` are built from the arrays `ξ a` and
+`η a`. A word in them reads, at each factor, an entry of the matrix of a given index. When all the
+corner entries of all the arrays are jointly independent, a factor reads the coordinate indexed
+by its matrix index and its unordered position, so the vanishing of singleton edges and the
+factorization of expected products of the single-matrix case hold with these pairs in place of
+unordered positions. -/
+
+/-- **Singleton edges of a family vanish.** Let the corner entries of size `n` of a family of
+Wigner arrays be jointly independent, with centred strictly upper coordinates. In a finite
+product of entries of the matrices of the family, the factor `t` reading the entry at
+`(u t, v t)` of the matrix of index `c t`, if the off-diagonal position `s(u t, v t)` of that
+matrix is read by no other factor, then the product has expectation zero. Diagonal coordinates
+need not be centred. -/
+theorem integral_prod_wignerMatrix_family_apply_eq_zero_of_ne {ι : Type*} [Fintype ι] {n : ℕ}
+    (hξm : ∀ a, ∀ ij : StrictUpper, ij.val.2 < n → AEMeasurable (ξ a ij) P)
+    (hηm : ∀ a, ∀ i < n, AEMeasurable (η a i) P)
+    (hindep : iIndepFun
+      (fun r : κ × ({ij : StrictUpper // ij.val.2 < n} ⊕ {i : ℕ // i < n}) ↦
+        Sum.elim (fun ij ↦ ξ r.1 ij.val) (fun i ω ↦ (η r.1 i.val ω : ℂ)) r.2) P)
+    (hξ : ∀ a, ∀ ij : StrictUpper, ij.val.2 < n → ∫ ω, ξ a ij ω ∂P = 0)
+    (c : ι → κ) (u v : ι → Fin n) {t : ι} (hne : u t ≠ v t)
+    (ht : ∀ s, c s = c t → s(u s, v s) = s(u t, v t) → s = t) :
+    ∫ ω, ∏ s, wignerMatrix (ξ (c s)) (η (c s)) n ω (u s) (v s) ∂P = 0 :=
+  integral_prod_wignerMatrix_apply_eq_zero_of_integral_eq_zero hξm hηm hindep c u v ht
+    (integral_wignerMatrix_apply_eq_zero_of_ne (hξ (c t)) hne)
+
+/-- **Factorization of words in a family over blocks.** Let the corner entries of size `n` of a
+family of Wigner arrays be jointly independent. Group the factors of a finite product of entries
+of the matrices of the family into the blocks of a partition `Q`, so that two factors reading the
+same position of the same matrix lie in the same block. Then the expected product is the
+product, over the blocks, of the expected products of the factors in each block. No integrability
+or centering is assumed. -/
+theorem integral_prod_wignerMatrix_family_apply_eq_prod_parts {ι : Type*} [Fintype ι]
+    [DecidableEq ι] {n : ℕ}
+    (hξm : ∀ a, ∀ ij : StrictUpper, ij.val.2 < n → AEMeasurable (ξ a ij) P)
+    (hηm : ∀ a, ∀ i < n, AEMeasurable (η a i) P)
+    (hindep : iIndepFun
+      (fun r : κ × ({ij : StrictUpper // ij.val.2 < n} ⊕ {i : ℕ // i < n}) ↦
+        Sum.elim (fun ij ↦ ξ r.1 ij.val) (fun i ω ↦ (η r.1 i.val ω : ℂ)) r.2) P)
+    (c : ι → κ) (u v : ι → Fin n) (Q : Finpartition (univ : Finset ι))
+    (hQ : ∀ s t, c s = c t → s(u s, v s) = s(u t, v t) → t ∈ Q.part s) :
+    ∫ ω, ∏ s, wignerMatrix (ξ (c s)) (η (c s)) n ω (u s) (v s) ∂P =
+      ∏ B ∈ Q.parts, ∫ ω, ∏ s ∈ B, wignerMatrix (ξ (c s)) (η (c s)) n ω (u s) (v s) ∂P := by
+  have h := hindep.integral_fun_prod_comp_eq_prod_parts
+    (e := fun s ↦ (c s, entryIndex (u s) (v s)))
+    (fun s ↦ aemeasurable_cornerEntry (hξm (c s)) (hηm (c s)) (entryIndex (u s) (v s)))
+    (φ := fun s z ↦ (Real.sqrt n : ℂ)⁻¹ * orientEntry (u s) (v s) z)
+    (fun _ ↦ (measurable_const.mul (measurable_orientEntry _ _)).aestronglyMeasurable) Q
+    (fun s t hst ↦ hQ s t (Prod.ext_iff.mp hst).1
+      (entryIndex_eq_entryIndex_iff.mp (Prod.ext_iff.mp hst).2))
+  simpa only [wignerMatrix_apply_eq_orientEntry] using h
+
+/-- **Trace-word expansion of words in a family.** Let the corner entries of size `n` of a
+family of Wigner arrays be jointly independent and in `Lᵏ` (`k ≠ 0`), with centred strictly
+upper coordinates. Then the expected trace of the product of the matrices of indices
+`c 0, …, c (k - 1)` is the sum, over the closed walks `w : Fin k → Fin n` in which every nonloop
+step shares its matrix index and its unordered edge with another step, of the expected product of
+the entries read along the walk. -/
+theorem integral_trace_list_ofFn_wignerMatrix_eq_sum [DecidableEq κ] {k n : ℕ} [NeZero k]
+    (hindep : iIndepFun
+      (fun r : κ × ({ij : StrictUpper // ij.val.2 < n} ⊕ {i : ℕ // i < n}) ↦
+        Sum.elim (fun ij ↦ ξ r.1 ij.val) (fun i ω ↦ (η r.1 i.val ω : ℂ)) r.2) P)
+    (hξ : ∀ a, ∀ ij : StrictUpper, ij.val.2 < n → ∫ ω, ξ a ij ω ∂P = 0)
+    (hξk : ∀ a, ∀ ij : StrictUpper, ij.val.2 < n → MemLp (ξ a ij) k P)
+    (hηk : ∀ a, ∀ i < n, MemLp (η a i) k P) (c : Fin k → κ) :
+    ∫ ω, (List.ofFn fun t ↦ wignerMatrix (ξ (c t)) (η (c t)) n ω).prod.trace ∂P =
+      ∑ w : Fin k → Fin n with
+        ∀ t, w t ≠ w (finRotate k t) → ∃ s ≠ t, c s = c t ∧
+          s(w s, w (finRotate k s)) = s(w t, w (finRotate k t)),
+        ∫ ω, ∏ t, wignerMatrix (ξ (c t)) (η (c t)) n ω (w t) (w (finRotate k t)) ∂P := by
+  have : IsProbabilityMeasure P := hindep.isProbabilityMeasure
+  simp_rw [trace_list_ofFn_prod]
+  rw [integral_finsetSum _ fun w _ ↦ integrable_fun_prod_of_memLp_card fun t _ ↦ by
+    simpa using memLp_wignerMatrix_apply (hξk (c t)) (hηk (c t)) (w t) (w (finRotate k t))]
+  refine (Finset.sum_filter_of_ne fun w _ hw t hne ↦ ?_).symm
+  by_contra! h
+  exact hw (integral_prod_wignerMatrix_family_apply_eq_zero_of_ne
+    (fun a ij hij ↦ (hξk a ij hij).aestronglyMeasurable.aemeasurable)
+    (fun a i hi ↦ (hηk a i hi).aestronglyMeasurable.aemeasurable) hindep hξ c _ _ hne
+    fun s hc hs ↦ by_contra fun hst ↦ h s hst hc hs)
+
+end Family
+
+end TauCeti
+
+namespace TauCeti
+
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {ξ : StrictUpper → Ω → ℂ}
+  {η : ℕ → Ω → ℝ}
+
+section SingleEdge
 
 /-- **Trace-word expansion of Wigner moments without diagonal centering.** Let the entries in the
 `n × n` corner be independent and in `Lᵏ` (`k ≠ 0`), with centred strictly upper coordinates. Then
@@ -271,16 +385,11 @@ theorem integral_trace_pow_wignerMatrix_eq_sum_no_singleton_nonloop_edge {k n : 
         ∀ t, w t ≠ w (finRotate k t) →
           ∃ s ≠ t, s(w s, w (finRotate k s)) = s(w t, w (finRotate k t)),
         ∫ ω, ∏ t, wignerMatrix ξ η n ω (w t) (w (finRotate k t)) ∂P := by
-  have : IsProbabilityMeasure P := hindep.isProbabilityMeasure
-  simp_rw [trace_pow_eq_sum_prod _ hk]
-  rw [integral_finsetSum _ fun w _ ↦ integrable_prod_wignerMatrix_apply
-    (fun ij hij ↦ by simpa using hξk ij hij) (fun i hi ↦ by simpa using hηk i hi) _ _]
-  refine (Finset.sum_filter_of_ne fun w _ hw t hne ↦ ?_).symm
-  by_contra! h
-  exact hw (integral_prod_wignerMatrix_apply_eq_zero_of_ne
-    (fun ij hij ↦ (hξk ij hij).aestronglyMeasurable.aemeasurable)
-    (fun i hi ↦ (hηk i hi).aestronglyMeasurable.aemeasurable) hindep hξ _ _ hne
-    fun s hs ↦ by_contra fun hst ↦ h s hst hs)
+  have : NeZero k := ⟨hk⟩
+  simpa only [List.ofFn_const, List.prod_replicate, true_and, exists_and_left, and_true] using
+    integral_trace_list_ofFn_wignerMatrix_eq_sum (ξ := fun _ : Unit ↦ ξ) (η := fun _ ↦ η)
+      (hindep.precomp (fun _ _ h ↦ Prod.ext (Subsingleton.elim _ _) h))
+      (fun _ ↦ hξ) (fun _ ↦ hξk) (fun _ ↦ hηk) (fun _ ↦ ())
 
 /-- **Trace-word expansion of Wigner moments.** Let the entries in the `n × n` corner be
 independent, centred and in `Lᵏ`, `k ≠ 0`. Then the expected trace of `Hₙᵏ` is the sum, over the
@@ -616,124 +725,5 @@ theorem integral_prod_wignerMatrix_apply_leading_of_integral_norm_sq_eq_one
   simpa using integral_prod_wignerMatrix_apply_leading_of_integral_norm_sq_eq (η := η)
     (fun ij hij ↦ (integrable_of_integral_eq_one (hsecond ij hij)).aestronglyMeasurable)
     hindep hsecond w h hv
-
-end TauCeti
-
-namespace TauCeti
-
-variable {Ω κ : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-  {ξ : κ → StrictUpper → Ω → ℂ} {η : κ → ℕ → Ω → ℝ}
-
-section Family
-
-/-! ### Words in a family of Wigner matrices
-
-The matrices `wignerMatrix (ξ a) (η a) n` indexed by `a : κ` are built from the arrays `ξ a` and
-`η a`. A word in them reads, at each factor, an entry of the matrix of a given index. When all the
-corner entries of all the arrays are jointly independent, a factor reads the coordinate indexed
-by its matrix index and its unordered position, so the vanishing of singleton edges and the
-factorization of expected products of the single-matrix case hold with these pairs in place of
-unordered positions. -/
-
-/-- The corner coordinates of a family of Wigner arrays are almost everywhere measurable. -/
-private theorem aemeasurable_familyEntry {n : ℕ}
-    (hξm : ∀ a, ∀ ij : StrictUpper, ij.val.2 < n → AEMeasurable (ξ a ij) P)
-    (hηm : ∀ a, ∀ i < n, AEMeasurable (η a i) P)
-    (r : κ × ({ij : StrictUpper // ij.val.2 < n} ⊕ {i : ℕ // i < n})) :
-    AEMeasurable (Sum.elim (fun ij ↦ ξ r.1 ij.val) (fun i ω ↦ (η r.1 i.val ω : ℂ)) r.2) P :=
-  aemeasurable_cornerEntry (hξm r.1) (hηm r.1) r.2
-
-omit [MeasurableSpace Ω] in
-/-- The `(i, j)` entry of the matrix of index `a` as a function of the coordinate it reads. -/
-private theorem wignerMatrix_apply_eq_orientEntry_familyEntry {n : ℕ} (a : κ) (ω : Ω)
-    (i j : Fin n) :
-    wignerMatrix (ξ a) (η a) n ω i j = (Real.sqrt n : ℂ)⁻¹ *
-      orientEntry i j
-        ((fun r : κ × ({ij : StrictUpper // ij.val.2 < n} ⊕ {i : ℕ // i < n}) ↦
-          Sum.elim (fun ij ↦ ξ r.1 ij.val) (fun i ω ↦ (η r.1 i.val ω : ℂ)) r.2)
-          (a, entryIndex i j) ω) :=
-  wignerMatrix_apply_eq_orientEntry ω i j
-
-/-- **Singleton edges of a family vanish.** Let the corner entries of size `n` of a family of
-Wigner arrays be jointly independent, with centred strictly upper coordinates. In a finite
-product of entries of the matrices of the family, the factor `t` reading the entry at
-`(u t, v t)` of the matrix of index `c t`, if the off-diagonal position `s(u t, v t)` of that
-matrix is read by no other factor, then the product has expectation zero. Diagonal coordinates
-need not be centred. -/
-theorem integral_prod_wignerMatrix_family_apply_eq_zero_of_ne {ι : Type*} [Fintype ι] {n : ℕ}
-    (hξm : ∀ a, ∀ ij : StrictUpper, ij.val.2 < n → AEMeasurable (ξ a ij) P)
-    (hηm : ∀ a, ∀ i < n, AEMeasurable (η a i) P)
-    (hindep : iIndepFun
-      (fun r : κ × ({ij : StrictUpper // ij.val.2 < n} ⊕ {i : ℕ // i < n}) ↦
-        Sum.elim (fun ij ↦ ξ r.1 ij.val) (fun i ω ↦ (η r.1 i.val ω : ℂ)) r.2) P)
-    (hξ : ∀ a, ∀ ij : StrictUpper, ij.val.2 < n → ∫ ω, ξ a ij ω ∂P = 0)
-    (c : ι → κ) (u v : ι → Fin n) {t : ι} (hne : u t ≠ v t)
-    (ht : ∀ s, c s = c t → s(u s, v s) = s(u t, v t) → s = t) :
-    ∫ ω, ∏ s, wignerMatrix (ξ (c s)) (η (c s)) n ω (u s) (v s) ∂P = 0 := by
-  have h := hindep.integral_fun_prod_comp_eq_zero (aemeasurable_familyEntry hξm hηm)
-    (e := fun s ↦ (c s, entryIndex (u s) (v s)))
-    (g := fun s z ↦ (Real.sqrt n : ℂ)⁻¹ * orientEntry (u s) (v s) z)
-    (fun _ ↦ measurable_const.mul (measurable_orientEntry _ _)) (t := t)
-    (fun s hs ↦ ht s (Prod.ext_iff.mp hs).1
-      (entryIndex_eq_entryIndex_iff.mp (Prod.ext_iff.mp hs).2))
-    (by simpa only [wignerMatrix_apply_eq_orientEntry_familyEntry] using
-      integral_wignerMatrix_apply_eq_zero_of_ne (hξ (c t)) (η := η (c t)) hne)
-  simpa only [wignerMatrix_apply_eq_orientEntry_familyEntry] using h
-
-/-- **Factorization of words in a family over blocks.** Let the corner entries of size `n` of a
-family of Wigner arrays be jointly independent. Group the factors of a finite product of entries
-of the matrices of the family into the blocks of a partition `Q`, so that two factors reading the
-same position of the same matrix lie in the same block. Then the expected product is the
-product, over the blocks, of the expected products of the factors in each block. No integrability
-or centering is assumed. -/
-theorem integral_prod_wignerMatrix_family_apply_eq_prod_parts {ι : Type*} [Fintype ι]
-    [DecidableEq ι] {n : ℕ}
-    (hξm : ∀ a, ∀ ij : StrictUpper, ij.val.2 < n → AEMeasurable (ξ a ij) P)
-    (hηm : ∀ a, ∀ i < n, AEMeasurable (η a i) P)
-    (hindep : iIndepFun
-      (fun r : κ × ({ij : StrictUpper // ij.val.2 < n} ⊕ {i : ℕ // i < n}) ↦
-        Sum.elim (fun ij ↦ ξ r.1 ij.val) (fun i ω ↦ (η r.1 i.val ω : ℂ)) r.2) P)
-    (c : ι → κ) (u v : ι → Fin n) (Q : Finpartition (univ : Finset ι))
-    (hQ : ∀ s t, c s = c t → s(u s, v s) = s(u t, v t) → t ∈ Q.part s) :
-    ∫ ω, ∏ s, wignerMatrix (ξ (c s)) (η (c s)) n ω (u s) (v s) ∂P =
-      ∏ B ∈ Q.parts, ∫ ω, ∏ s ∈ B, wignerMatrix (ξ (c s)) (η (c s)) n ω (u s) (v s) ∂P := by
-  have h := hindep.integral_fun_prod_comp_eq_prod_parts
-    (fun s ↦ aemeasurable_familyEntry hξm hηm (c s, entryIndex (u s) (v s)))
-    (φ := fun s z ↦ (Real.sqrt n : ℂ)⁻¹ * orientEntry (u s) (v s) z)
-    (fun _ ↦ (measurable_const.mul (measurable_orientEntry _ _)).aestronglyMeasurable) Q
-    (fun s t hst ↦ hQ s t (Prod.ext_iff.mp hst).1
-      (entryIndex_eq_entryIndex_iff.mp (Prod.ext_iff.mp hst).2))
-  simpa only [wignerMatrix_apply_eq_orientEntry_familyEntry] using h
-
-/-- **Trace-word expansion of words in a family.** Let the corner entries of size `n` of a
-family of Wigner arrays be jointly independent and in `Lᵏ` (`k ≠ 0`), with centred strictly
-upper coordinates. Then the expected trace of the product of the matrices of indices
-`c 0, …, c (k - 1)` is the sum, over the closed walks `w : Fin k → Fin n` in which every nonloop
-step shares its matrix index and its unordered edge with another step, of the expected product of
-the entries read along the walk. -/
-theorem integral_trace_list_ofFn_wignerMatrix_eq_sum [DecidableEq κ] {k n : ℕ} [NeZero k]
-    (hindep : iIndepFun
-      (fun r : κ × ({ij : StrictUpper // ij.val.2 < n} ⊕ {i : ℕ // i < n}) ↦
-        Sum.elim (fun ij ↦ ξ r.1 ij.val) (fun i ω ↦ (η r.1 i.val ω : ℂ)) r.2) P)
-    (hξ : ∀ a, ∀ ij : StrictUpper, ij.val.2 < n → ∫ ω, ξ a ij ω ∂P = 0)
-    (hξk : ∀ a, ∀ ij : StrictUpper, ij.val.2 < n → MemLp (ξ a ij) k P)
-    (hηk : ∀ a, ∀ i < n, MemLp (η a i) k P) (c : Fin k → κ) :
-    ∫ ω, (List.ofFn fun t ↦ wignerMatrix (ξ (c t)) (η (c t)) n ω).prod.trace ∂P =
-      ∑ w : Fin k → Fin n with
-        ∀ t, w t ≠ w (finRotate k t) → ∃ s ≠ t, c s = c t ∧
-          s(w s, w (finRotate k s)) = s(w t, w (finRotate k t)),
-        ∫ ω, ∏ t, wignerMatrix (ξ (c t)) (η (c t)) n ω (w t) (w (finRotate k t)) ∂P := by
-  have : IsProbabilityMeasure P := hindep.isProbabilityMeasure
-  simp_rw [trace_list_ofFn_prod]
-  rw [integral_finsetSum _ fun w _ ↦ integrable_fun_prod_of_memLp_card fun t _ ↦ by
-    simpa using memLp_wignerMatrix_apply (hξk (c t)) (hηk (c t)) (w t) (w (finRotate k t))]
-  refine (Finset.sum_filter_of_ne fun w _ hw t hne ↦ ?_).symm
-  by_contra! h
-  exact hw (integral_prod_wignerMatrix_family_apply_eq_zero_of_ne
-    (fun a ij hij ↦ (hξk a ij hij).aestronglyMeasurable.aemeasurable)
-    (fun a i hi ↦ (hηk a i hi).aestronglyMeasurable.aemeasurable) hindep hξ c _ _ hne
-    fun s hc hs ↦ by_contra fun hst ↦ h s hst hc hs)
-
-end Family
 
 end TauCeti

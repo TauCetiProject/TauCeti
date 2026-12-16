@@ -298,13 +298,11 @@ variable {α : Type*} [DecidableEq α] {m : ℕ}
 pairing of its canonical tree walk. -/
 private theorem mem_part_toNoncrossingPairing_canonicalWalk (v : Fin (2 * m + 1) → α)
     (hv : IsTreeWalk m (canonicalWalk v)) (a b : Fin (2 * m)) :
-    b ∈ (ClosedTreeWalk.toNoncrossingPairing
-        (⟨canonicalWalk v, hv, fun _ hi ↦ canonicalWalk_eq_zero v hi⟩ :
-          ClosedTreeWalk m)).val.val.part a ↔
+    b ∈ (canonicalTreeWalk ⟨v, hv⟩).toNoncrossingPairing.val.val.part a ↔
       s(v b.castSucc, v b.succ) = s(v a.castSucc, v a.succ) := by
   rw [ClosedTreeWalk.mem_part_toNoncrossingPairing, ← Fin.val_succ, ← Fin.val_succ,
     ← Fin.val_castSucc b, ← Fin.val_castSucc a]
-  simp only [Sym2.eq_iff, canonicalWalk_eq_iff]
+  simp only [Sym2.eq_iff, canonicalTreeWalk_val, canonicalWalk_eq_iff]
 
 /-- **Sums over leading cyclic words by step pairings.** In a leading cyclic word `w` of length
 `2 * m` (`m ≠ 0`) on a finite vertex type `α`, the steps traversing each unordered edge form the
@@ -331,29 +329,18 @@ theorem sum_leading_cyclic_word_eq_descFactorial_smul_sum [Fintype α] [NeZero m
   -- The step pairing of a closed path whose canonical walk is a tree walk.
   let pairing (v : {v : Fin (2 * m + 1) → α // IsTreeWalk m (canonicalWalk v)}) :
       {P : NoncrossingPartition (univ : Finset (Fin (2 * m))) // P.val.IsPairing} :=
-    ClosedTreeWalk.toNoncrossingPairing
-      (⟨canonicalWalk v.val, v.property, fun _ hi ↦ canonicalWalk_eq_zero v.val hi⟩ :
-        ClosedTreeWalk m)
+    ClosedTreeWalk.toNoncrossingPairing (canonicalTreeWalk v)
   -- Each pairing arises from the realizations of one canonical tree walk.
   have hcard (P : {P : NoncrossingPartition (univ : Finset (Fin (2 * m))) // P.val.IsPairing}) :
       Fintype.card {v // pairing v = P} = (Fintype.card α).descFactorial (m + 1) := by
     set c := (ClosedTreeWalk.noncrossingPairingEquiv m).symm P
     have hP : P = c.toNoncrossingPairing := by simp [c]
-    let e : {v // pairing v = P} ≃
-        {u : Fin (2 * m + 1) → α // canonicalWalk u = canonicalWalk (fun i ↦ c.val i)} :=
-      { toFun := fun v ↦ ⟨v.val.val, by
-          rw [canonicalWalk_closedTreeWalk]
-          exact congrArg Subtype.val
-            (ClosedTreeWalk.toNoncrossingPairing_injective (v.property.trans hP))⟩
-        invFun := fun u ↦ ⟨⟨u.val, by rw [u.property, canonicalWalk_closedTreeWalk]; exact
-            c.property.1⟩, by
-          rw [hP]
-          exact congrArg ClosedTreeWalk.toNoncrossingPairing
-            (Subtype.ext (u.property.trans (canonicalWalk_closedTreeWalk c)))⟩
-        left_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl)
-        right_inv := fun _ ↦ Subtype.ext rfl }
-    rw [Fintype.card_congr e, ← Nat.card_eq_fintype_card, card_canonicalWalk_eq,
-      card_image_closedTreeWalk, Nat.card_eq_fintype_card]
+    let e : {v // pairing v = P} ≃ {v // canonicalTreeWalk v = c} :=
+      Equiv.subtypeEquivRight fun v ↦ by
+        change (canonicalTreeWalk v).toNoncrossingPairing = P ↔ _
+        rw [hP, ClosedTreeWalk.toNoncrossingPairing_inj]
+    rw [Fintype.card_congr e, ← Nat.card_eq_fintype_card, card_fiber_canonicalTreeWalk,
+      Nat.card_eq_fintype_card]
   rw [Finset.sum_subtype _ (p := fun w : Fin (2 * m) → α ↦
       (∀ t, ∃ s ≠ t, s(w s, w (finRotate (2 * m) s)) = s(w t, w (finRotate (2 * m) t))) ∧
         #(univ.image w) = m + 1) (fun w ↦ by simp only [mem_filter, mem_univ, true_and]) F,
@@ -364,6 +351,7 @@ theorem sum_leading_cyclic_word_eq_descFactorial_smul_sum [Fintype α] [NeZero m
       rw [← leadingCyclicWordEquiv_apply_coe, Equiv.apply_symm_apply]
     obtain ⟨h, hv⟩ := (leadingCyclicWordEquiv.symm v).property
     refine hFg _ h hv _ fun a b ↦ ?_
+    change b ∈ (canonicalTreeWalk ⟨v.val, v.property⟩).toNoncrossingPairing.val.val.part a ↔ _
     rw [mem_part_toNoncrossingPairing_canonicalWalk v.val v.property, ← hcyc]
     simp only [cyclicPath_castSucc, cyclicPath_succ]
   rw [Fintype.sum_congr _ _ hF, ← Fintype.sum_fiberwise' pairing g, ← Finset.sum_nsmul]

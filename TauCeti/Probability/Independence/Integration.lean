@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.MeasureTheory.Function.L2Space
-public import Mathlib.Order.Partition.Finpartition
+public import TauCeti.Order.Partition.Finpartition
 public import Mathlib.Probability.Independence.Integration
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.Data.Finset.Card
@@ -488,34 +488,27 @@ theorem integral_fun_prod_comp_eq_prod_parts {Ω κ ι β 𝕜 : Type*} [Measura
     (Q : Finpartition (univ : Finset ι)) (hQ : ∀ i j, e i = e j → j ∈ Q.part i) :
     ∫ ω, ∏ i, φ i (Y (e i) ω) ∂P = ∏ B ∈ Q.parts, ∫ ω, ∏ i ∈ B, φ i (Y (e i) ω) ∂P := by
   classical
-  have mYt (B : Finset ι) : ∀ j ∈ B.image e, AEMeasurable (Y j) P := fun j hj ↦
+  have hle : (⊥ : Finpartition (univ.image e)).comap e ≤ Q := by
+    refine Finpartition.le_iff_forall_part_subset.2 fun i j hj ↦ ?_
+    rw [Finpartition.part_comap_bot (mem_univ i)] at hj
+    exact hQ i j (mem_filter.mp hj).2.symm
+  let R := Q.pushforward e hle
+  have mYt : ∀ j ∈ univ.image e, AEMeasurable (Y j) P := fun j hj ↦
     (mem_image.mp hj).elim fun i hi ↦ hi.2 ▸ mY i
-  -- Within a block, the factors reading a member are all the factors reading it.
-  have hfib {B : Finset ι} (hB : B ∈ Q.parts) {j : κ} (hj : j ∈ B.image e) :
-      ({i ∈ B | e i = j} : Finset ι) = ({i | e i = j} : Finset ι) := by
-    obtain ⟨i₀, hi₀, rfl⟩ := mem_image.mp hj
+  rw [hY.integral_fun_prod_comp_fiberwise_of_maps_to (s := univ) (t := univ.image e)
+    (fun i _ ↦ mem_image_of_mem _ (mem_univ i)) mYt (fun i _ ↦ hφ i),
+    ← Finpartition.comap_pushforward hle, Finpartition.prod_parts_comap,
+    ← R.prod_prod_parts]
+  refine prod_congr rfl fun B hB ↦ ?_
+  rw [hY.integral_fun_prod_comp_fiberwise_of_maps_to
+    (fun i hi ↦ (mem_filter.mp hi).2) (fun j hj ↦ mYt j (R.le hB hj)) (fun i _ ↦ hφ i)]
+  refine prod_congr rfl fun j hj ↦ ?_
+  have hfib : (univ.filter fun i ↦ e i ∈ B).filter (fun i ↦ e i = j) =
+      univ.filter (fun i ↦ e i = j) := by
     ext i
     simp only [mem_filter, mem_univ, true_and, and_iff_right_iff_imp]
-    intro hi
-    rw [← Q.part_eq_of_mem hB hi₀]
-    exact hQ i₀ i hi.symm
-  rw [hY.integral_fun_prod_comp_fiberwise_of_maps_to (s := univ) (t := univ.image e)
-    (fun i _ ↦ mem_image_of_mem _ (mem_univ i)) (mYt univ) (fun i _ ↦ hφ i)]
-  have hblock (B : Finset ι) (hB : B ∈ Q.parts) :
-      ∫ ω, ∏ i ∈ B, φ i (Y (e i) ω) ∂P =
-        ∏ j ∈ B.image e, ∫ ω, ∏ i with e i = j, φ i (Y j ω) ∂P := by
-    rw [hY.integral_fun_prod_comp_fiberwise_of_maps_to (s := B) (t := B.image e)
-      (fun i hi ↦ mem_image_of_mem _ hi) (mYt B) (fun i _ ↦ hφ i)]
-    exact prod_congr rfl fun j hj ↦ by rw [hfib hB hj]
-  rw [prod_congr rfl hblock, ← prod_biUnion]
-  · congr 1
-    conv_lhs => rw [← Q.biUnion_parts, biUnion_image]
-    rfl
-  · intro B hB B' hB' hne
-    simp only [Function.onFun, disjoint_left, mem_image]
-    rintro _ ⟨i, hi, rfl⟩ ⟨i', hi', he⟩
-    exact hne (Q.eq_of_mem_parts hB hB' hi
-      ((Q.part_eq_of_mem hB' hi') ▸ hQ i' i he))
+    exact fun hi ↦ hi ▸ hj
+  rw [hfib]
 
 open Finset in
 /-- **Expected products reading each member at least twice.** Let `Y` be an independent family,

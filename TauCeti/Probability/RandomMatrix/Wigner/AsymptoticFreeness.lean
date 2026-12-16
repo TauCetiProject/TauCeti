@@ -183,90 +183,6 @@ theorem sum_integral_prod_wignerMatrix_family_leading [DecidableEq κ] {m n : �
     omega
   rw [prod_mul_distrib, prod_const, hcard]
 
-/-- A word of length `2 * m` in which every nonloop step shares its matrix index and its unordered
-edge with another step visits at most `m + 1` vertices, and when it visits `m + 1` vertices every
-step shares its unordered edge with another step. -/
-private theorem card_image_le_and_leading_of_no_singleton_nonloop_edge {m n : ℕ}
-    {c : Fin (2 * m) → κ} {w : Fin (2 * m) → Fin n}
-    (hw : ∀ t, w t ≠ w (finRotate (2 * m) t) →
-      ∃ r ≠ t, c r = c t ∧ s(w r, w (finRotate (2 * m) r)) = s(w t, w (finRotate (2 * m) t))) :
-    #(univ.image w) ≤ m + 1 ∧ (#(univ.image w) = m + 1 →
-      ∀ t, ∃ r ≠ t, s(w r, w (finRotate (2 * m) r)) = s(w t, w (finRotate (2 * m) t))) := by
-  have hnl : ∀ t, w t ≠ w (finRotate (2 * m) t) →
-      ∃ r ≠ t, s(w r, w (finRotate (2 * m) r)) = s(w t, w (finRotate (2 * m) t)) :=
-    fun t ht ↦ (hw t ht).imp fun _ ⟨hr, _, he⟩ ↦ ⟨hr, he⟩
-  have hle := card_image_le_div_two_add_one_of_no_singleton_nonloop_edge w hnl
-  exact ⟨by omega, fun hv ↦
-    (ne_and_no_singleton_edge_of_no_singleton_nonloop_edge_of_card_image_eq w hnl hv).2⟩
-
-/-- **Even words of a family, up to the leading words.** Let the corner entries of size `n` of a
-family of Wigner arrays be jointly independent and in `L^(2m)`, with centred strictly upper
-coordinates and `2m`th absolute moments at most `B`. For a word `c` of length `2 * m`, `m ≠ 0`,
-subtracting the sum over the leading cyclic words from the expected trace of the product of the
-matrices of indices `c 0, …, c (2m - 1)` and normalizing by `n⁻¹` leaves a remainder of norm at
-most `m^(2m) B / n`. Diagonal entries need not be centred. -/
-theorem norm_inv_mul_integral_trace_list_ofFn_wignerMatrix_sub_sum_le {m n : ℕ} [NeZero m]
-    {B : ℝ}
-    (hindep : iIndepFun
-      (fun r : κ × ({ij : StrictUpper // ij.val.2 < n} ⊕ {i : ℕ // i < n}) ↦
-        Sum.elim (fun ij ↦ ξ r.1 ij.val) (fun i ω ↦ (η r.1 i.val ω : ℂ)) r.2) P)
-    (hξzero : ∀ a, ∀ ij : StrictUpper, ij.val.2 < n → ∫ ω, ξ a ij ω ∂P = 0)
-    (hξp : ∀ a, ∀ ij : StrictUpper, ij.val.2 < n → MemLp (ξ a ij) (2 * m : ℕ) P)
-    (hηp : ∀ a, ∀ i < n, MemLp (η a i) (2 * m : ℕ) P)
-    (hξ : ∀ a, ∀ ij : StrictUpper, ij.val.2 < n → ∫ ω, ‖ξ a ij ω‖ ^ (2 * m) ∂P ≤ B)
-    (hη : ∀ a, ∀ i < n, ∫ ω, ‖η a i ω‖ ^ (2 * m) ∂P ≤ B) (c : Fin (2 * m) → κ) :
-    ‖(n : ℂ)⁻¹ *
-      ((∫ ω, (List.ofFn fun t ↦ wignerMatrix (ξ (c t)) (η (c t)) n ω).prod.trace ∂P) -
-        ∑ w : Fin (2 * m) → Fin n with
-          (∀ t, ∃ r ≠ t, s(w r, w (finRotate (2 * m) r)) = s(w t, w (finRotate (2 * m) t))) ∧
-            #(univ.image w) = m + 1,
-          ∫ ω, ∏ t, wignerMatrix (ξ (c t)) (η (c t)) n ω (w t) (w (finRotate (2 * m) t)) ∂P)‖ ≤
-      (m : ℝ) ^ (2 * m) * B / n := by
-  rcases eq_or_ne n 0 with rfl | hn
-  · simp
-  classical
-  let S : Finset (Fin (2 * m) → Fin n) := {w | ∀ t, w t ≠ w (finRotate (2 * m) t) →
-    ∃ r ≠ t, c r = c t ∧ s(w r, w (finRotate (2 * m) r)) = s(w t, w (finRotate (2 * m) t))}
-  let L : Finset (Fin (2 * m) → Fin n) := {w |
-    (∀ t, ∃ r ≠ t, s(w r, w (finRotate (2 * m) r)) = s(w t, w (finRotate (2 * m) t))) ∧
-      #(univ.image w) = m + 1}
-  let F (w : Fin (2 * m) → Fin n) :=
-    ∫ ω, ∏ t, wignerMatrix (ξ (c t)) (η (c t)) n ω (w t) (w (finRotate (2 * m) t)) ∂P
-  have hSv (w : Fin (2 * m) → Fin n) (hw : w ∈ S) :=
-    card_image_le_and_leading_of_no_singleton_nonloop_edge (mem_filter.mp hw).2
-  -- Leading words outside `S` read a pair of a matrix index and an edge only once.
-  have hlead : ∑ w ∈ S with #(univ.image w) = m + 1, F w = ∑ w ∈ L, F w := by
-    refine sum_subset (fun w hw ↦ mem_filter.mpr ⟨mem_univ _,
-      (hSv w (mem_filter.mp hw).1).2 (mem_filter.mp hw).2, (mem_filter.mp hw).2⟩)
-      fun w hwL hwS ↦ ?_
-    simp only [S, mem_filter, mem_univ, true_and] at hwS
-    by_contra hF
-    refine hwS ⟨fun t hne ↦ ?_, (mem_filter.mp hwL).2.2⟩
-    by_contra ht
-    simp only [not_exists, not_and] at ht
-    exact hF <| integral_prod_wignerMatrix_family_apply_eq_zero_of_ne
-      (fun a ij hij ↦ (hξp a ij hij).aestronglyMeasurable.aemeasurable)
-      (fun a i hi ↦ (hηp a i hi).aestronglyMeasurable.aemeasurable) hindep hξzero c _ _ hne
-      fun r hc he ↦ by_contra fun hrt ↦ ht r hrt hc he
-  have hsplit : (∫ ω, (List.ofFn fun t ↦ wignerMatrix (ξ (c t)) (η (c t)) n ω).prod.trace ∂P) -
-      ∑ w ∈ L, F w = ∑ w ∈ S with #(univ.image w) ≠ m + 1, F w := by
-    rw [integral_trace_list_ofFn_wignerMatrix_eq_sum hindep hξzero hξp hηp c, ← hlead]
-    exact sub_eq_iff_eq_add'.mpr (sum_filter_add_sum_filter_not S _ F).symm
-  have hbound := norm_sum_integral_prod_wignerMatrix_family_le (r := m) (NeZero.ne _) hξp hηp hξ
-    hη c (S.filter fun w ↦ #(univ.image w) ≠ m + 1) fun w hw ↦ by
-      have := (hSv w (mem_filter.mp hw).1).1
-      have := (mem_filter.mp hw).2
-      omega
-  have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hn
-  have hs : (Real.sqrt n) ^ (2 * m) = (n : ℝ) ^ m := by
-    rw [pow_mul, Real.sq_sqrt (Nat.cast_nonneg _)]
-  simp only [F, L] at hsplit
-  rw [hsplit, norm_mul, norm_inv, Complex.norm_natCast]
-  calc
-    _ ≤ (n : ℝ)⁻¹ * ((m : ℝ) ^ (2 * m) * (n : ℝ) ^ m * (Real.sqrt n)⁻¹ ^ (2 * m) * B) :=
-      mul_le_mul_of_nonneg_left hbound (by positivity)
-    _ = _ := by rw [inv_pow, hs]; field_simp
-
 /-- **Even words of a family.** Let the corner entries of size `n ≠ 0` of a family of Wigner
 arrays be jointly independent and in `L^(2m)`, with centred strictly upper coordinates of second
 absolute moments `s a` and `2m`th absolute moments at most `B`. For every word `c` of length
@@ -297,45 +213,6 @@ theorem norm_inv_mul_integral_trace_list_ofFn_wignerMatrix_sub_le [DecidableEq �
     hξ hη c
   rw [sum_integral_prod_wignerMatrix_family_leading hξm hηm hindep hξzero hξsq c, mul_sub] at h
   simpa only [mul_assoc] using h
-
-/-- **Odd words of a family.** Let the corner entries of size `n` of a family of Wigner arrays be
-jointly independent and in `L^(2m+1)`, with centred strictly upper coordinates and `(2m+1)`st
-absolute moments at most `B`. For every word `c` of length `2 * m + 1`, the expected normalized
-trace of the product of the matrices of indices `c 0, …, c (2m)` has norm at most
-`(m + 1)^(2m+1) B / √n`. -/
-theorem norm_inv_mul_integral_trace_list_ofFn_wignerMatrix_le_of_odd {m n : ℕ} {B : ℝ}
-    (hindep : iIndepFun
-      (fun r : κ × ({ij : StrictUpper // ij.val.2 < n} ⊕ {i : ℕ // i < n}) ↦
-        Sum.elim (fun ij ↦ ξ r.1 ij.val) (fun i ω ↦ (η r.1 i.val ω : ℂ)) r.2) P)
-    (hξzero : ∀ a, ∀ ij : StrictUpper, ij.val.2 < n → ∫ ω, ξ a ij ω ∂P = 0)
-    (hξp : ∀ a, ∀ ij : StrictUpper, ij.val.2 < n → MemLp (ξ a ij) (2 * m + 1 : ℕ) P)
-    (hηp : ∀ a, ∀ i < n, MemLp (η a i) (2 * m + 1 : ℕ) P)
-    (hξ : ∀ a, ∀ ij : StrictUpper, ij.val.2 < n → ∫ ω, ‖ξ a ij ω‖ ^ (2 * m + 1) ∂P ≤ B)
-    (hη : ∀ a, ∀ i < n, ∫ ω, ‖η a i ω‖ ^ (2 * m + 1) ∂P ≤ B) (c : Fin (2 * m + 1) → κ) :
-    ‖(n : ℂ)⁻¹ *
-        ∫ ω, (List.ofFn fun t ↦ wignerMatrix (ξ (c t)) (η (c t)) n ω).prod.trace ∂P‖ ≤
-      (m + 1 : ℝ) ^ (2 * m + 1) * B / Real.sqrt n := by
-  rcases eq_or_ne n 0 with rfl | hn
-  · simp
-  classical
-  let S : Finset (Fin (2 * m + 1) → Fin n) := {w | ∀ t, w t ≠ w (finRotate (2 * m + 1) t) →
-    ∃ r ≠ t, c r = c t ∧
-      s(w r, w (finRotate (2 * m + 1) r)) = s(w t, w (finRotate (2 * m + 1) t))}
-  have hbound := norm_sum_integral_prod_wignerMatrix_family_le (r := m + 1) (by omega) hξp hηp hξ
-    hη c S fun w hw ↦ by
-      have := card_image_le_div_two_add_one_of_no_singleton_nonloop_edge w fun t ht ↦
-        ((mem_filter.mp hw).2 t ht).imp fun _ ⟨hr, _, he⟩ ↦ ⟨hr, he⟩
-      omega
-  have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hn
-  have hs : (Real.sqrt n) ^ (2 * m + 1) = (n : ℝ) ^ m * Real.sqrt n := by
-    rw [pow_succ, pow_mul, Real.sq_sqrt (Nat.cast_nonneg _)]
-  rw [integral_trace_list_ofFn_wignerMatrix_eq_sum hindep hξzero hξp hηp c, norm_mul, norm_inv,
-    Complex.norm_natCast]
-  calc
-    _ ≤ (n : ℝ)⁻¹ * (((m + 1 : ℕ) : ℝ) ^ (2 * m + 1) * (n : ℝ) ^ (m + 1) *
-        (Real.sqrt n)⁻¹ ^ (2 * m + 1) * B) :=
-      mul_le_mul_of_nonneg_left hbound (by positivity)
-    _ = _ := by rw [inv_pow, hs]; push_cast; field_simp; ring
 
 /-- The normalization of the leading words: `n⁻¹ n.descFactorial (m + 1) n⁻ᵐ → 1`. -/
 private theorem tendsto_inv_mul_descFactorial_mul_inv_pow (m : ℕ) :
