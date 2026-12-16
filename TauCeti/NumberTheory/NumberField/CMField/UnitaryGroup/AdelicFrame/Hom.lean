@@ -412,18 +412,23 @@ theorem rationalEmbedding_hom {k : unitaryGroupOf (S.hom T).gram} {γ : unitaryG
       GeneralLinearGroup.kroneckerHom ((γ' : GL n' E), GeneralLinearGroup.inverseTranspose γ)) :
     (S.hom T).rationalEmbedding k =
       adelicUnitaryGroup.onHom E s s' (S.rationalEmbedding γ, T.rationalEmbedding γ') := by
-  -- Entrywise maps commute with inverse transposes; `GeneralLinearGroup.map f` is
-  -- `Units.map f.mapMatrix`, the form of `GeneralLinearGroup.map_inverseTranspose`. Both adele
-  -- rings lie in the universe of `E`; `type_of% E` fixes that universe, so `simp` can use `h_map`.
+  -- Entrywise maps commute with inverse transposes and Kronecker products;
+  -- `GeneralLinearGroup.map f` is `Units.map f.mapMatrix`, the form of
+  -- `GeneralLinearGroup.map_inverseTranspose` and `RingHom.map_kroneckerHom`. Both adele rings lie
+  -- in the universe of `E`; `type_of% E` fixes that universe, so `simp` can use these.
   have h_map {B : type_of% E} [CommRing B] (f : E →+* B) (g : GL n E) :
       GeneralLinearGroup.map f (GeneralLinearGroup.inverseTranspose g) =
         GeneralLinearGroup.inverseTranspose (GeneralLinearGroup.map f g) :=
     GeneralLinearGroup.map_inverseTranspose f g
+  have h_kron {B : type_of% E} [CommRing B] (f : E →+* B) (p : GL n' E × GL n E) :
+      GeneralLinearGroup.map f (GeneralLinearGroup.kroneckerHom p) =
+        GeneralLinearGroup.kroneckerHom
+          (GeneralLinearGroup.map f p.1, GeneralLinearGroup.map f p.2) :=
+    f.map_kroneckerHom p
   -- Both sides are values of the homomorphism `(a, b) ↦ a ⊗ (b⁻¹)ᵀ`.
   refine Subtype.ext (Prod.ext ?_ ?_) <;>
   simp only [coe_rationalEmbedding, frame_hom, hk, adelicUnitaryGroup.coe_onHom,
-    GeneralLinearGroup.map_kroneckerHom, h_map, ← map_inv, ← map_mul, Prod.inv_mk,
-    Prod.mk_mul_mk]
+    h_kron, h_map, ← map_inv, ← map_mul, Prod.inv_mk, Prod.mk_mul_mk]
 
 /-- The action `x ↦ h x g⁻¹` of rational points `g ∈ Γ_S` and `h ∈ Γ_T` is a rational point of
 `Hom(S, T)`. -/
@@ -433,10 +438,9 @@ theorem onHom_mem_rationalPoints_hom {g : adelicUnitaryGroup E s} {h : adelicUni
   rw [rationalPoints_def] at hg hh ⊢
   obtain ⟨γ, rfl⟩ := MonoidHom.mem_range.1 hg
   obtain ⟨γ', rfl⟩ := MonoidHom.mem_range.1 hh
-  have hk := kroneckerHom_mem_unitaryGroupOf γ'.property
-    (inverseTranspose_mem_unitaryGroupOf
-      (S.gram.mul_nonsing_inv ((Matrix.isUnit_iff_isUnit_det _).1 S.isUnit_gram)) γ.property)
-  exact ⟨⟨_, hk⟩, rationalEmbedding_hom S T rfl⟩
+  have hSK := S.gram.mul_nonsing_inv ((Matrix.isUnit_iff_isUnit_det _).1 S.isUnit_gram)
+  exact ⟨unitaryGroupOf.dualPairHom hSK (γ, γ'),
+    rationalEmbedding_hom S T (unitaryGroupOf.coe_dualPairHom hSK (γ, γ'))⟩
 
 end FramedHermitianSpace
 

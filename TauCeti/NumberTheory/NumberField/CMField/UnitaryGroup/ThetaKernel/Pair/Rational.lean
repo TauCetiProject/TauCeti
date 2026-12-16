@@ -7,8 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.RationalInvariance
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Basic
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Determinant.Rational
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Pair.Rational
 
 /-!
 # Rational points and the theta kernel of a pair
@@ -20,9 +19,9 @@ primitive seventh root of unity, `S`, `T` hermitian spaces with adelic frames of
 bounded form on the space of data invariant under the rational vectors of `Hom(S, T)`, for
 instance a theta functional of `Hom(S, T)`.
 
-For rational points `γ ∈ Γ_S` and `γ′ ∈ Γ_T`, the character `a(det γ′) b(det γ)⁻¹` of the pair is
-trivial, as determinants of rational points are principal, and `x ↦ γ′ x γ⁻¹` is a rational point
-of `Hom(S, T)`. As `θ` is invariant under the rational points of `Hom(S, T)`
+For rational points `γ ∈ Γ_S` and `γ′ ∈ Γ_T`, `ω_{a,b}(γ, γ′)` is the Weil operator of
+`x ↦ γ′ x γ⁻¹` (`TauCeti.WeilData.pairWeilRep_of_mem_rationalPoints`), and `x ↦ γ′ x γ⁻¹` is a
+rational point of `Hom(S, T)`. As `θ` is invariant under the rational points of `Hom(S, T)`
 (`TauCeti.ReproducingModel.IsLatticeInvariant.apply_dataWeilRep_of_mem_rationalPoints`), this
 gives
 
@@ -37,10 +36,6 @@ gives
 
 ## Main results
 
-* `TauCeti.WeilData.pairCharacter_eq_one_of_mem_rationalPoints`: the character of the pair is
-  trivial on rational points.
-* `TauCeti.WeilData.pairWeilRep_mul_of_mem_rationalPoints`: `ω_{a,b}(γ g, γ′ h)` is the Weil
-  operator of `x ↦ γ′ x γ⁻¹` after `ω_{a,b}(g, h)`.
 * `TauCeti.WeilData.apply_pairWeilRep_mul_of_mem_rationalPoints`:
   `θ(ω_{a,b}(γ g, γ′ h) f) = θ(ω_{a,b}(g, h) f)`.
 * `TauCeti.WeilData.apply_dataHeisenbergRep_pairWeilRep_of_mem_rationalPoints`:
@@ -50,7 +45,7 @@ gives
 
 ## Attribution
 
-Ported from `New.pairWeil_of_mem_Gamma` and `New.pairThetaKer` in
+Ported from `New.pairThetaKer` in
 `src/Lib/Weil/DualPair/WeilAction.lean` of the community Riemann Hypothesis repository
 (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
 descends from https://github.com/lsernau/grh-lean). There `θ` is the theta functional of
@@ -74,30 +69,6 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W :
   {s : n → ℤˣ} {s' : n' → ℤˣ} {S : FramedHermitianSpace E s} {T : FramedHermitianSpace E s'}
   (a b : normOneAutomorphicCharacters E) {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
   (h₇ : IsPrimitiveRoot ζ₇ 7)
-
-/-- The **character of the pair is trivial on rational points**: `a(det γ′) b(det γ)⁻¹ = 1` for
-`γ ∈ Γ_S` and `γ′ ∈ Γ_T`, as their determinants are principal ideles. -/
-theorem pairCharacter_eq_one_of_mem_rationalPoints {γ : adelicUnitaryGroup E s}
-    {γ' : adelicUnitaryGroup E s'} (hγ : γ ∈ S.rationalPoints) (hγ' : γ' ∈ T.rationalPoints) :
-    pairCharacter s s' a b (γ, γ') = 1 := by
-  rw [pairCharacter_apply,
-    mem_normOneAutomorphicCharacters_iff.1 a.property _
-      (adelicUnitaryGroup.det_mem_principalSubgroup_of_mem_rationalPoints hγ'),
-    mem_normOneAutomorphicCharacters_iff.1 b.property _
-      (adelicUnitaryGroup.det_mem_principalSubgroup_of_mem_rationalPoints hγ), inv_one, mul_one]
-
-/-- For rational points `γ ∈ Γ_S` and `γ′ ∈ Γ_T`, `ω_{a,b}(γ g, γ′ h)` is the Weil operator of
-`x ↦ γ′ x γ⁻¹` after `ω_{a,b}(g, h)`. -/
-theorem pairWeilRep_mul_of_mem_rationalPoints {γ : adelicUnitaryGroup E s}
-    {γ' : adelicUnitaryGroup E s'} (hγ : γ ∈ S.rationalPoints) (hγ' : γ' ∈ T.rationalPoints)
-    (g : adelicUnitaryGroup E s) (h : adelicUnitaryGroup E s')
-    (f : W.spaceOfData (pairSigns s' s)) :
-    W.pairWeilRep s s' a b h₄ h₇ (γ * g, γ' * h) f =
-      W.dataWeilRep (pairSigns s' s) h₄ h₇ (adelicUnitaryGroup.onHom E s s' (γ, γ'))
-        (W.pairWeilRep s s' a b h₄ h₇ (g, h) f) := by
-  rw [← Prod.mk_mul_mk, pairWeilRep_apply, pairWeilRep_apply, map_mul,
-    pairCharacter_eq_one_of_mem_rationalPoints a b hγ hγ', one_mul, map_mul, map_mul,
-    ContinuousLinearMap.mul_def, ContinuousLinearMap.comp_apply, map_smul]
 
 variable {a b h₄ h₇} {θ : W.spaceOfData (pairSigns s' s) →L[ℂ] ℂ}
   (hθ : IsLatticeInvariant (S.hom T).rationalVectors θ)
@@ -127,8 +98,8 @@ theorem apply_dataHeisenbergRep_pairWeilRep_of_mem_rationalPoints {γ : adelicUn
     θ (W.dataHeisenbergRep (pairSigns s' s) x (W.pairWeilRep s s' a b h₄ h₇ (γ, γ') f)) =
       θ (W.dataHeisenbergRep (pairSigns s' s)
         ((adelicUnitaryGroup.onHom E s s' (γ, γ'))⁻¹ • x) f) := by
-  rw [pairWeilRep_apply, pairCharacter_eq_one_of_mem_rationalPoints a b hγ hγ', Units.val_one,
-    one_smul, hθ.apply_dataHeisenbergRep_dataWeilRep_of_mem_rationalPoints W h₄ h₇
+  rw [pairWeilRep_of_mem_rationalPoints W a b h₄ h₇ hγ hγ',
+    hθ.apply_dataHeisenbergRep_dataWeilRep_of_mem_rationalPoints W h₄ h₇
       (FramedHermitianSpace.onHom_mem_rationalPoints_hom S T hγ hγ')]
 
 variable (a b h₄ h₇)

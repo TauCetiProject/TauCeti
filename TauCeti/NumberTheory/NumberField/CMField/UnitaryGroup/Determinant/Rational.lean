@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Determinant
-import TauCeti.NumberTheory.NumberField.Global.Ideles.Basic
 
 /-!
 # The determinant of rational points
@@ -40,6 +39,7 @@ variable [IsCMField E] {s : n → ℤˣ} (V : FramedHermitianSpace E s)
 
 /-- The determinant of the rational embedding `x⁻¹ γ x` of `γ ∈ U(J)(E⁺)` is the principal idele
 of `det γ`. -/
+@[simp]
 theorem coe_det_rationalEmbedding (γ : unitaryGroupOf V.gram) :
     (det E s (V.rationalEmbedding γ) : IdeleGroup (𝓞 E) E) =
       IdeleGroup.unitEmbedding (𝓞 E) E (GeneralLinearGroup.det (γ : GL n E)) := by
