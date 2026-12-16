@@ -11,6 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
 import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Analysis.Fourier.Uniqueness
 import TauCeti.Analysis.Fourier.AddCircle
+import TauCeti.Analysis.Fourier.HausdorffYoung.AddCircle
 import TauCeti.Analysis.Fourier.SineCosineSeries
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.MeasureTheory.Integral.Circle.Haar
@@ -291,6 +292,31 @@ theorem exists_Lp_fourierCoeff_eq_fourierCoeffOn [Fact (0 < b - a)] (hab : a < b
     exact hgL2'.memLp_liftIoc.haarAddCircle
   exact ⟨hG₀.toLp, fun n => by
     simp [AddCircle.fourierCoeff_congr_ae hG₀.coeFn_toLp, AddCircle.fourierCoeff_liftIoc_eq]⟩
+
+/-- Riesz–Fischer on a bounded interval, with a representative defined by zero off the
+interval. The requested sequence uses the `fourierCoeffOn` normalization. -/
+theorem exists_memLp_fourierCoeffOn (hab : a < b) {d : ℤ → ℂ} (hd : Memℓp d 2) :
+    ∃ G : ℝ → ℂ, MemLp G 2 ∧ (∀ x ∉ Icc a b, G x = 0) ∧
+      AddCircle.fourierCoeffOn hab G = d := by
+  let : Fact (0 < b - a) := ⟨sub_pos.mpr hab⟩
+  obtain ⟨F, hF2, hF, -⟩ :=
+    hd.exists_memLp_and_fourierCoeff_eq_and_eLpNorm_le (T := b - a) one_le_two le_rfl
+  let g : ℝ → ℂ := fun x => F (x : AddCircle (b - a))
+  have hg : MemLp g 2 (volume.restrict (Ioc a b)) := by
+    have h := hF2.of_haarAddCircle.comp_measurePreserving
+      (AddCircle.measurePreserving_mk (b - a) a)
+    rw [add_sub_cancel] at h
+    exact h
+  refine ⟨(Ioc a b).indicator g,
+    (memLp_indicator_iff_restrict measurableSet_Ioc.nullMeasurableSet).2 hg,
+    fun x hx => indicator_of_notMem (fun h => hx (Ioc_subset_Icc_self h)) _, ?_⟩
+  have hae : (Ioc a b).indicator g =ᵐ[volume.restrict (Ioc a b)] g := by
+    filter_upwards [ae_restrict_mem measurableSet_Ioc] with x hx
+    exact indicator_of_mem hx _
+  rw [AddCircle.fourierCoeffOn_congr_ae hab hae]
+  funext n
+  rw [← congrFun hF n, AddCircle.fourierCoeffOn_eq_integral,
+    AddCircle.fourierCoeff_eq_intervalIntegral _ _ a, add_sub_cancel]
 
 /-- Each derivative of a `C^k` function of period `T` multiplies its Fourier coefficients on a
 period interval by `2πin / T`. At frequency `0` this says that the derivatives have mean zero. -/
