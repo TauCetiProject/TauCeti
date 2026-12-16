@@ -43,6 +43,8 @@ are compatible with restriction of automorphisms and reduction `ℤ / pᵐ ℤ �
 Every proper intermediate field is finite over `K` and is a unique layer. Its degree
 determines its layer index, and `[Kₘ : Kₙ] = p^(m - n)` for `n ≤ m`. The ambient extension
 and every layer are abelian Galois over `K`. The prime `p` is determined by the extension.
+A subextension lies in `Kₙ` exactly when `σ ^ (pⁿ)` fixes it for every `σ ∈ Γ`, i.e. when its
+Galois group is killed by `pⁿ`, and then it is one of `K₀, …, Kₙ`.
 
 A finite extension `M` of `K` inside `L` is again the base of a `ℤ_p`-extension `L / M`
 (`TauCeti.ZpExtension.towerTopOfFinite`): its coordinate is the coordinate of the restriction of
@@ -77,6 +79,9 @@ the layers of `L / M`, viewed over `K`, are the original layers shifted by `n`
 * `TauCeti.ZpExtension.relfinrank_layer`: the relative degrees between layers.
 * `TauCeti.ZpExtension.prime_eq`: the prime of a `ℤ_p`-extension is unique.
 * `TauCeti.ZpExtension.mem_layer_iff_apply_eq`: `Kₙ` is the field fixed by `γ ^ (pⁿ)`.
+* `TauCeti.ZpExtension.le_layer_iff`, `TauCeti.ZpExtension.le_layer_iff_exists_eq`: a
+  subextension lies in `Kₙ` exactly when its Galois group is killed by `pⁿ`, and the
+  subextensions of `Kₙ` are `K₀, …, Kₙ`.
 * `TauCeti.ZpExtension.layerGaloisEquiv_restrictNormal`,
   `TauCeti.ZpExtension.castHom_layerGaloisEquiv_restrictNormal`: the identification of
   `Gal(Kₙ/K)` with `ℤ / pⁿ ℤ` on restrictions, and its compatibility between layers.
@@ -404,6 +409,26 @@ theorem mem_layer_iff_apply_eq {n : ℕ} {x : L} :
   have hmem : E.galEquiv σ ∈ U :=
     hσ ▸ U.mul_mem (U.pow_mem (hU.mpr hx) _) (hm ((mem_padicIntLevel_iff p m).mpr (by simp)))
   simpa using hU.mp hmem
+
+/-! ### The subextensions of the layers -/
+
+/-- **A subextension lies in the `n`-th layer exactly when it is fixed by all `pⁿ`-th powers**,
+that is, when its Galois group is killed by `pⁿ`. -/
+theorem le_layer_iff {M : IntermediateField K L} {n : ℕ} :
+    M ≤ E.layer n ↔ ∀ σ : Gal(L/K), σ ^ p ^ n ∈ M.fixingSubgroup := by
+  rw [layer, le_fixedField_iff_le_fixingSubgroup]
+  refine ⟨fun h σ ↦ h (E.mem_layerSubgroup_iff_exists_pow_eq.mpr ⟨σ, rfl⟩), fun h σ hσ ↦ ?_⟩
+  obtain ⟨τ, rfl⟩ := E.mem_layerSubgroup_iff_exists_pow_eq.mp hσ
+  exact h τ
+
+/-- **The subextensions of the `n`-th layer are the layers `Kₘ` for `m ≤ n`.** -/
+theorem le_layer_iff_exists_eq {M : IntermediateField K L} {n : ℕ} :
+    M ≤ E.layer n ↔ ∃ m ≤ n, M = E.layer m := by
+  refine ⟨fun h ↦ ?_, fun ⟨m, hmn, hM⟩ ↦ hM ▸ E.layer_mono hmn⟩
+  -- `M` is proper because the layer containing it is, so `M` is itself a layer.
+  obtain ⟨m, rfl⟩ := E.exists_layer_eq_of_ne_top M
+    (ne_top_of_le_ne_top ((E.finiteDimensional_iff_ne_top _).mp inferInstance) h)
+  exact ⟨m, E.layer_le_layer_iff.mp h, rfl⟩
 
 /-! ### The Galois groups of the layers -/
 
