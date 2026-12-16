@@ -371,10 +371,9 @@ theorem mem_dominantChamber_of_forall_toLinearMap_smul_apply_le {x : M} {c : N}
     (hx : ∀ w : P.weylGroup, P.toLinearMap (w • x) c ≤ P.toLinearMap x c) :
     x ∈ dominantChamber P b := (mem_dominantChamber P b x).mpr fun i hi ↦ by
   have h := hx (weylGroup.ofIdx P i)
-  rw [weylGroup.ofIdx_smul, Equiv.reflection_smul, reflection_apply, map_sub, map_smul,
-    LinearMap.sub_apply, LinearMap.smul_apply, smul_eq_mul, sub_le_self_iff,
-    ← zero_mul (P.root' i c)] at h
-  exact le_of_mul_le_mul_right h (hc i hi)
+  simp only [weylGroup.ofIdx_smul, Equiv.reflection_smul, reflection_apply, map_sub,
+    LinearMap.sub_apply, LinearMap.map_smul₂, smul_eq_mul, sub_le_self_iff] at h
+  exact le_of_mul_le_mul_right (by simpa using h) (hc i hi)
 
 end Reflections
 
