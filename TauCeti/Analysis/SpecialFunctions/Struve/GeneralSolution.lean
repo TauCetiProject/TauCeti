@@ -11,6 +11,8 @@ public import TauCeti.Analysis.SpecialFunctions.Struve.KM
 import TauCeti.Analysis.SpecialFunctions.Bessel.Basic
 import TauCeti.Analysis.SpecialFunctions.Bessel.Inhomogeneous
 import TauCeti.Analysis.SpecialFunctions.Bessel.K.Equation
+import TauCeti.Analysis.SpecialFunctions.Bessel.K.SolutionSpace
+import TauCeti.Analysis.SpecialFunctions.Bessel.SolutionSpace
 
 /-!
 # General solutions of Struve's equations (DLMF 11.2.11–11.2.17)

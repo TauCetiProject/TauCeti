@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Bessel.K.Basic
 import TauCeti.Analysis.ODE.Complex.Wronskian
 import TauCeti.Analysis.SpecialFunctions.Bessel.K.Equation
+import TauCeti.Analysis.SpecialFunctions.Bessel.SolutionSpace
 
 /-!
 # The fundamental pair of modified Bessel solutions
@@ -25,6 +26,8 @@ pair `J_ν`, `Y_ν` in `TauCeti.Analysis.SpecialFunctions.Bessel.SolutionSpace`.
 * `IsOpen.exists_eq_mul_besselK_add_mul_besselI_of_modified_bessel_ode`: every holomorphic
   solution of the modified Bessel equation on a preconnected open subset of the slit plane is
   `a K_ν + b I_ν` there.
+* `IsOpen.exists_eq_mul_besselK_add_mul_besselI_of_normalized_modified_bessel_ode`: the same for
+  the equation in the normalized form `w′′ + w′/z + (−1 − ν²/z²) w = 0`.
 
 ## References
 
@@ -68,3 +71,17 @@ theorem IsOpen.exists_eq_mul_besselK_add_mul_besselI_of_modified_bessel_ode {U :
     (by
       rw [Complex.besselK_mul_deriv_besselI_sub ν (hUs hz₀)]
       exact one_div_ne_zero (Complex.slitPlane_ne_zero (hUs hz₀)))
+
+/-- `K_ν`, `I_ν` span the solutions of `w′′ + w′/z + (−1 − ν²/z²) w = 0` on any preconnected
+open subset of the slit plane. -/
+theorem IsOpen.exists_eq_mul_besselK_add_mul_besselI_of_normalized_modified_bessel_ode {U : Set ℂ}
+    (hU : IsOpen U) (hUc : IsPreconnected U) (hUs : U ⊆ Complex.slitPlane)
+    (ν : ℂ) (u : ℂ → ℂ) (hu : DifferentiableOn ℂ u U)
+    (h : ∀ z ∈ U, deriv^[2] u z + deriv u z / z + (-1 - ν ^ 2 / z ^ 2) * u z = 0) :
+    ∃ A B : ℂ, ∀ z ∈ U, u z = A * Complex.besselK ν z + B * Complex.besselI ν z :=
+  hU.exists_eq_mul_besselK_add_mul_besselI_of_modified_bessel_ode
+    hUc hUs ν hu fun z hz ↦ by
+      have hz₀ := Complex.slitPlane_ne_zero (hUs hz)
+      have h' := hz₀.add_div_add_sub_div_sq_mul_eq_zero_iff.mp (h z hz)
+      rw [Function.iterate_succ_apply', Function.iterate_one] at h'
+      linear_combination h'

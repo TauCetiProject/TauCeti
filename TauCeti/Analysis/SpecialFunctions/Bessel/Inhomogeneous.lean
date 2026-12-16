@@ -5,10 +5,11 @@ Authors: Bastiaan J Braams
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.Bessel.K.Basic
-public import TauCeti.Analysis.SpecialFunctions.Bessel.Y
-import TauCeti.Analysis.SpecialFunctions.Bessel.K.SolutionSpace
-import TauCeti.Analysis.SpecialFunctions.Bessel.SolutionSpace
+public import Mathlib.Analysis.Analytic.Basic
+public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.Analysis.Complex.Basic
+import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
+import Mathlib.Analysis.Complex.CauchyIntegral
 
 /-!
 # Inhomogeneous Bessel equations
@@ -20,7 +21,9 @@ solution, a holomorphic `w` solves it exactly when `w − w₀` solves the homog
 
 `IsOpen.bessel_general_solution_of_span` combines a particular solution with a spanning
 pair for the homogeneous equation on any open set. On preconnected open subsets of the slit
-plane the normalized equations have spanning pairs `J_ν`, `Y_ν` and `K_ν`, `I_ν`, respectively.
+plane, `TauCeti.Analysis.SpecialFunctions.Bessel.SolutionSpace` provides the spanning pair `J_ν`,
+`Y_ν` for `σ = 1` and `TauCeti.Analysis.SpecialFunctions.Bessel.K.SolutionSpace` the spanning pair
+`K_ν`, `I_ν` for `σ = −1`.
 
 ## References
 
@@ -71,17 +74,6 @@ theorem AnalyticAt.iterate_deriv_add_deriv_div_add_mul_const_mul_add_const_mul
     deriv_const_mul_field, deriv_const_mul_field]
   ring
 
-/-- Multiplying the Bessel-type equation `a + b/z + (σ − ν²/z²) c = 0` by `z²`. -/
-theorem Ne.add_div_add_sub_div_sq_mul_eq_zero_iff {σ ν z a b c : ℂ} (hz : z ≠ 0) :
-    a + b / z + (σ - ν ^ 2 / z ^ 2) * c = 0 ↔ z ^ 2 * a + z * b + (σ * z ^ 2 - ν ^ 2) * c = 0 := by
-  constructor <;> intro h
-  · field_simp at h
-    linear_combination h
-  · field_simp
-    linear_combination h
-
-open Complex
-
 /-- The general solution of the inhomogeneous equation `w′′ + w′/z + (σ − ν²/z²) w = g` on an
 open set `U` from a particular solution `p` and a spanning pair `f₁`, `f₂` of the homogeneous
 equation. -/
@@ -118,29 +110,3 @@ theorem IsOpen.bessel_general_solution_of_span {U : Set ℂ} (hU : IsOpen U)
       (hf₁.analyticOnNhd hU z hz).iterate_deriv_add_deriv_div_add_mul_const_mul_add_const_mul
         (hf₂.analyticOnNhd hU z hz), hf₁' z hz, hf₂' z hz]
     ring
-
-/-- `J_ν`, `Y_ν` span the solutions of `w′′ + w′/z + (1 − ν²/z²) w = 0` on any preconnected
-open subset of the slit plane. -/
-theorem IsOpen.exists_eq_mul_besselJ_add_mul_besselY_of_normalized_bessel_ode {U : Set ℂ}
-    (hU : IsOpen U) (hUc : IsPreconnected U) (hUs : U ⊆ slitPlane)
-    (ν : ℂ) (u : ℂ → ℂ) (hu : DifferentiableOn ℂ u U)
-    (h : ∀ z ∈ U, deriv^[2] u z + deriv u z / z + (1 - ν ^ 2 / z ^ 2) * u z = 0) :
-    ∃ A B : ℂ, ∀ z ∈ U, u z = A * besselJ ν z + B * besselY ν z :=
-  hU.exists_eq_mul_besselJ_add_mul_besselY_of_bessel_ode
-    hUc hUs ν hu fun z hz ↦ by
-      have h' := (slitPlane_ne_zero (hUs hz)).add_div_add_sub_div_sq_mul_eq_zero_iff.mp (h z hz)
-      rw [Function.iterate_succ_apply', Function.iterate_one] at h'
-      linear_combination h'
-
-/-- `K_ν`, `I_ν` span the solutions of `w′′ + w′/z + (−1 − ν²/z²) w = 0` on any preconnected
-open subset of the slit plane. -/
-theorem IsOpen.exists_eq_mul_besselK_add_mul_besselI_of_normalized_modified_bessel_ode {U : Set ℂ}
-    (hU : IsOpen U) (hUc : IsPreconnected U) (hUs : U ⊆ slitPlane)
-    (ν : ℂ) (u : ℂ → ℂ) (hu : DifferentiableOn ℂ u U)
-    (h : ∀ z ∈ U, deriv^[2] u z + deriv u z / z + (-1 - ν ^ 2 / z ^ 2) * u z = 0) :
-    ∃ A B : ℂ, ∀ z ∈ U, u z = A * besselK ν z + B * besselI ν z :=
-  hU.exists_eq_mul_besselK_add_mul_besselI_of_modified_bessel_ode
-    hUc hUs ν hu fun z hz ↦ by
-      have h' := (slitPlane_ne_zero (hUs hz)).add_div_add_sub_div_sq_mul_eq_zero_iff.mp (h z hz)
-      rw [Function.iterate_succ_apply', Function.iterate_one] at h'
-      linear_combination h'
