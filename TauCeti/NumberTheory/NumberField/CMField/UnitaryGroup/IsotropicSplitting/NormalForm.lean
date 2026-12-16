@@ -119,30 +119,6 @@ private theorem rationalEmbedding_parabolic_mul_eq {j : Eˣ} (hj : star (j : E) 
         rw [hconj, ← mul_assoc, hadd, mul_assoc (D.adelicUnipotent hj 0 ν),
           ← map_mul, Prod.mk_mul_mk, one_mul]
 
-omit [IsCMField E] in
-/-- Product identity in `GL_p(E_∞) × GL_p(𝔸ᶠ)` connecting the `GL_p(𝔸)` reduction witness
-`m = aA⁻¹ · y · diag(2_∞ ^ x)⁻¹` with `a_x · y⁻¹ · a`. -/
-private theorem prodEquiv_diag_mul_map_inv_mul_eq_inv
-    (aA : GL p 𝔸[E]) (x : p → ℤ) (y : GL p E) :
-    GeneralLinearGroup.prodEquiv p (InfiniteAdeleRing E) 𝔸ᶠ[E]
-        (GeneralLinearGroup.diagonal fun i ↦ GlobalNumberFields.twoInf E ^ x i) *
-      ((GeneralLinearGroup.map (algebraMap E (InfiniteAdeleRing E)) y⁻¹,
-        GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) y⁻¹) *
-        GeneralLinearGroup.prodEquiv p (InfiniteAdeleRing E) 𝔸ᶠ[E] aA) =
-      (TauCeti.prodEquivGL p (InfiniteAdeleRing E) 𝔸ᶠ[E]
-        (aA⁻¹ * GeneralLinearGroup.map (algebraMap E 𝔸[E]) y *
-          (GeneralLinearGroup.diagonal fun i ↦ GlobalNumberFields.twoInf E ^ x i)⁻¹))⁻¹ := by
-  have hy : GeneralLinearGroup.prodEquiv p (InfiniteAdeleRing E) 𝔸ᶠ[E]
-      (GeneralLinearGroup.map (algebraMap E 𝔸[E]) y) =
-      (GeneralLinearGroup.map (algebraMap E (InfiniteAdeleRing E)) y,
-        GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) y) := by
-    rw [GeneralLinearGroup.prodEquiv_apply]
-    refine Prod.ext (Units.ext (Matrix.ext fun i j ↦ ?_)) (Units.ext (Matrix.ext fun i j ↦ ?_))
-    · simp [AdeleRing.algebraMap_fst_def]
-    · simp [AdeleRing.algebraMap_snd_def]
-  rw [GeneralLinearGroup.prodEquivGL_eq_prodEquiv]
-  simp only [map_mul, map_inv, hy, _root_.mul_inv_rev, inv_inv, Prod.inv_mk, mul_assoc]
-
 /-- **Parabolic normal form for a complete isotropic splitting.** Let `E` contain a primitive fourth
 and a primitive seventh root of unity, let `D` be a complete rational isotropic splitting of `V`
 along `p` (empty core `n₀`), and let `j` be a unit of `E` with `star j = -j`. There is a compact
@@ -197,7 +173,8 @@ theorem exists_isCompact_parabolic_normal_form [IsEmpty n₀] {ζ₄ ζ₇ : E}
     have hlevi : D.adelicLevi (d, 1) * D.adelicLevi ((yInf, yFin) * a, 1) = (leviM m)⁻¹ := by
       rw [← map_mul, Prod.mk_mul_mk, one_mul,
         ← (GeneralLinearGroup.prodEquiv p (InfiniteAdeleRing E) 𝔸ᶠ[E]).apply_symm_apply a,
-        prodEquiv_diag_mul_map_inv_mul_eq_inv aA x y]
+        GeneralLinearGroup.prodEquiv_diag_mul_map_inv_mul_eq_inv aA x y,
+        ← GeneralLinearGroup.prodEquivGL_eq_prodEquiv]
       simp only [leviM, m, ← map_inv, Prod.inv_mk, inv_one]
     refine Set.mem_inv.mpr ⟨κ, hκ, leviM m, Set.mem_image_of_mem leviM hm, ?_⟩
     dsimp only

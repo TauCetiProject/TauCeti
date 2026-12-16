@@ -337,4 +337,21 @@ theorem det_prodEquiv_symm_diagGL (δ : ι → IdeleGroup (𝓞 K) K)
     rw [MonoidHom.coe_fst]
   · simp [Units.coe_prod, Prod.snd_prod, hδ, GeneralLinearGroup.val_det_apply]
 
+/-- Product identity in `GL_ι(K_∞) × GL_ι(𝔸ᶠ)` connecting the adelic reduction witness
+`m = aA⁻¹ · y · diag(2_∞ ^ x)⁻¹` with `diag(2_∞ ^ x) · y⁻¹ · aA`. -/
+theorem prodEquiv_diag_mul_map_inv_mul_eq_inv (aA : GL ι 𝔸[K]) (x : ι → ℤ) (y : GL ι K) :
+    prodEquiv ι (InfiniteAdeleRing K) 𝔸ᶠ[K] (GeneralLinearGroup.diagonal fun i ↦ twoInf K ^ x i) *
+      ((map (algebraMap K (InfiniteAdeleRing K)) y⁻¹, map (algebraMap K 𝔸ᶠ[K]) y⁻¹) *
+        prodEquiv ι (InfiniteAdeleRing K) 𝔸ᶠ[K] aA) =
+      (prodEquiv ι (InfiniteAdeleRing K) 𝔸ᶠ[K]
+        (aA⁻¹ * map (algebraMap K 𝔸[K]) y *
+          (GeneralLinearGroup.diagonal fun i ↦ twoInf K ^ x i)⁻¹))⁻¹ := by
+  have hy : prodEquiv ι (InfiniteAdeleRing K) 𝔸ᶠ[K] (map (algebraMap K 𝔸[K]) y) =
+      (map (algebraMap K (InfiniteAdeleRing K)) y, map (algebraMap K 𝔸ᶠ[K]) y) := by
+    rw [prodEquiv_apply]
+    refine Prod.ext (Units.ext (Matrix.ext fun i j ↦ ?_)) (Units.ext (Matrix.ext fun i j ↦ ?_))
+    · simp [AdeleRing.algebraMap_fst_def]
+    · simp [AdeleRing.algebraMap_snd_def]
+  simp only [map_mul, map_inv, hy, _root_.mul_inv_rev, inv_inv, Prod.inv_mk, mul_assoc]
+
 end Matrix.GeneralLinearGroup
