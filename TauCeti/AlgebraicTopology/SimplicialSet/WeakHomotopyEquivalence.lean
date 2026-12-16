@@ -184,22 +184,30 @@ lemma nonempty [IsWeakHomotopyEquivalence f] [Y.Nonempty] : X.Nonempty := by
 
 end IsWeakHomotopyEquivalence
 
-/-- The fibre map is a weak homotopy equivalence exactly when the pullback of the
-map over the base along the corresponding vertex is a weak homotopy equivalence. -/
-theorem isWeakHomotopyEquivalence_fiber_map_iff_overPullbackMap
-    {S : SSet.{u}} {p : X ⟶ S} {q : Y ⟶ S} {f : X ⟶ Y} (hf : f ≫ q = p) (s : S _⦋0⦌) :
-    IsWeakHomotopyEquivalence (fiber.map f hf s) ↔
-      IsWeakHomotopyEquivalence ((Over.pullback (const s : Δ[0] ⟶ S)).map
-        (Over.homMk f hf : Over.mk p ⟶ Over.mk q)).left := by
-  let P : MorphismProperty SSet.{u} := fun _ _ g ↦ IsWeakHomotopyEquivalence g
-  have : P.RespectsIso := MorphismProperty.RespectsIso.mk _
+/-- The morphism property detected by mapping into Kan complexes. -/
+def weakHomotopyEquivalences : MorphismProperty SSet.{u} :=
+  fun _ _ g ↦ IsWeakHomotopyEquivalence g
+
+lemma weakHomotopyEquivalences_iff (g : X ⟶ Y) :
+    weakHomotopyEquivalences g ↔ IsWeakHomotopyEquivalence g := Iff.rfl
+
+instance : weakHomotopyEquivalences.{u}.RespectsIso :=
+  MorphismProperty.RespectsIso.mk _
     (fun i g hg ↦ by
       have : IsWeakHomotopyEquivalence g := hg
       exact IsWeakHomotopyEquivalence.comp i.hom g)
     (fun i g hg ↦ by
       have : IsWeakHomotopyEquivalence g := hg
       exact IsWeakHomotopyEquivalence.comp g i.hom)
-  exact fiber.map_iff_overPullbackMap P hf s
+
+/-- The fibre map is a weak homotopy equivalence exactly when the pullback of the
+map over the base along the corresponding vertex is a weak homotopy equivalence. -/
+theorem isWeakHomotopyEquivalence_fiber_map_iff_overPullbackMap
+    {S : SSet.{u}} {p : X ⟶ S} {q : Y ⟶ S} {f : X ⟶ Y} (hf : f ≫ q = p) (s : S _⦋0⦌) :
+    IsWeakHomotopyEquivalence (fiber.map f hf s) ↔
+      IsWeakHomotopyEquivalence ((Over.pullback (const s : Δ[0] ⟶ S)).map
+        (Over.homMk f hf : Over.mk p ⟶ Over.mk q)).left :=
+  fiber.map_iff_overPullbackMap weakHomotopyEquivalences hf s
 
 /-- A section of a weak homotopy equivalence can be cancelled when testing whether a
 composite with an arbitrary target map is a weak homotopy equivalence. -/

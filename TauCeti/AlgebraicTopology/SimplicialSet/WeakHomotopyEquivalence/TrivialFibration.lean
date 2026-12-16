@@ -166,4 +166,25 @@ theorem isWeakHomotopyEquivalence_overPullbackMap_of_rlp_monomorphisms
   simpa only [F, Functor.comp_map, Over.forget_map] using
     IsWeakHomotopyEquivalence.of_precomp (F.map a) (F.map f)
 
+/-- Compare a commuting square of simplicial maps using trivial fibrations from its
+two upper corners to a common object. The comparison survives arbitrary base change. -/
+theorem isWeakHomotopyEquivalence_overPullbackMap_of_comparison
+    {S A B D K : SSet.{u}} {p : X ⟶ S} {q : Y ⟶ S} {f : X ⟶ Y} (hf : f ≫ q = p)
+    (a : A ⟶ X) (b : B ⟶ Y) (d : D ⟶ S) (g : A ⟶ B) (k : B ⟶ D)
+    (hg : g ≫ b = a ≫ f) (hk : k ≫ d = b ≫ q)
+    (ha : (monomorphisms SSet.{u}).rlp a) (hb : (monomorphisms SSet.{u}).rlp b)
+    (h₁ : (monomorphisms SSet.{u}).rlp k) (h₂ : (monomorphisms SSet.{u}).rlp (g ≫ k))
+    (u : K ⟶ S) : IsWeakHomotopyEquivalence ((Over.pullback u).map
+      (Over.homMk f hf : Over.mk p ⟶ Over.mk q)).left := by
+  exact isWeakHomotopyEquivalence_overPullbackMap_of_rlp_monomorphisms
+    (Over.homMk f hf : Over.mk p ⟶ Over.mk q)
+    (Over.homMk a rfl : Over.mk (a ≫ p) ⟶ Over.mk p)
+    (Over.homMk b rfl : Over.mk (b ≫ q) ⟶ Over.mk q)
+    (Over.homMk g (by
+      dsimp only [CategoryTheory.Over.mk_hom]
+      rw [← Category.assoc, hg, Category.assoc, hf]))
+    (Over.homMk k hk : Over.mk (b ≫ q) ⟶ Over.mk d)
+    (Over.OverMorphism.ext (by simpa only [Over.comp_left, Over.homMk_left] using hg))
+    ha hb h₁ h₂ u
+
 end SSet

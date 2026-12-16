@@ -274,14 +274,20 @@ lemma fiber.isPullback (q : X ⟶ Y) (y : Y _⦋0⦌) :
     (fun s m hm _ ↦ (cancel_mono (fiber q y).ι).1 (by
       simpa only [fiber.lift_ι] using hm)))
 
+/-- The fibre is the underlying simplicial set of base change along its vertex. -/
+noncomputable def fiber.isoOverPullback (p : X ⟶ Y) (y : Y _⦋0⦌) :
+    (fiber p y : SSet) ≅ ((Over.pullback (const y : Δ[0] ⟶ Y)).obj (Over.mk p)).left :=
+  (fiber.isPullback p y).isoPullback ≪≫
+    eqToIso (Over.pullback_obj_left (const y : Δ[0] ⟶ Y) (Over.mk p)).symm
+
 /-- The pullback description of fibres is natural in maps over the base. -/
 @[reassoc]
-lemma fiber.map_isoPullback_hom {S : SSet.{u}} {p : X ⟶ S} {q : Y ⟶ S} {f : X ⟶ Y}
+lemma fiber.map_isoOverPullback_hom {S : SSet.{u}} {p : X ⟶ S} {q : Y ⟶ S} {f : X ⟶ Y}
     (hf : f ≫ q = p) (s : S _⦋0⦌) :
-    fiber.map f hf s ≫ (fiber.isPullback q s).isoPullback.hom =
-      (fiber.isPullback p s).isoPullback.hom ≫ ((Over.pullback (const s : Δ[0] ⟶ S)).map
+    fiber.map f hf s ≫ (fiber.isoOverPullback q s).hom =
+      (fiber.isoOverPullback p s).hom ≫ ((Over.pullback (const s : Δ[0] ⟶ S)).map
         (Over.homMk f hf : Over.mk p ⟶ Over.mk q)).left := by
-  apply pullback.hom_ext <;> simp
+  apply pullback.hom_ext <;> simp [fiber.isoOverPullback]
 
 /-- Iso-invariant properties of the map on fibres can be checked by base change. -/
 theorem fiber.map_iff_overPullbackMap (P : MorphismProperty SSet.{u}) [P.RespectsIso]
@@ -289,8 +295,8 @@ theorem fiber.map_iff_overPullbackMap (P : MorphismProperty SSet.{u}) [P.Respect
     P (fiber.map f hf s) ↔
       P ((Over.pullback (const s : Δ[0] ⟶ S)).map
         (Over.homMk f hf : Over.mk p ⟶ Over.mk q)).left := by
-  rw [← P.cancel_right_of_respectsIso (fiber.map f hf s) (fiber.isPullback q s).isoPullback.hom,
-    fiber.map_isoPullback_hom, P.cancel_left_of_respectsIso]
+  rw [← P.cancel_right_of_respectsIso (fiber.map f hf s) (fiber.isoOverPullback q s).hom,
+    fiber.map_isoOverPullback_hom, P.cancel_left_of_respectsIso]
 
 /-- Restricting a map over `Y` to the fibres over a vertex is a base change. -/
 lemma fiber.isPullback_map {X' : SSet.{u}} {q : X ⟶ Y} {q' : X' ⟶ Y}

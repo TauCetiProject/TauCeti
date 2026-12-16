@@ -33,24 +33,6 @@ namespace SSet
 
 variable {X Y S : SSet.{u}} {p : X ⟶ S} {q : Y ⟶ S} {f : X ⟶ Y}
 
-private lemma compare_projections {A B D K : SSet.{u}} (hf : f ≫ q = p)
-    (a : A ⟶ X) (b : B ⟶ Y) (d : D ⟶ S) (g : A ⟶ B) (k : B ⟶ D)
-    (hg : g ≫ b = a ≫ f) (hk : k ≫ d = b ≫ q)
-    (ha : (monomorphisms SSet.{u}).rlp a) (hb : (monomorphisms SSet.{u}).rlp b)
-    (h₁ : (monomorphisms SSet.{u}).rlp k) (h₂ : (monomorphisms SSet.{u}).rlp (g ≫ k))
-    (u : K ⟶ S) : IsWeakHomotopyEquivalence ((Over.pullback u).map
-      (Over.homMk f hf : Over.mk p ⟶ Over.mk q)).left := by
-  exact isWeakHomotopyEquivalence_overPullbackMap_of_rlp_monomorphisms
-    (Over.homMk f hf : Over.mk p ⟶ Over.mk q)
-    (Over.homMk a rfl : Over.mk (a ≫ p) ⟶ Over.mk p)
-    (Over.homMk b rfl : Over.mk (b ≫ q) ⟶ Over.mk q)
-    (Over.homMk g (by
-      dsimp only [CategoryTheory.Over.mk_hom]
-      rw [← Category.assoc, hg, Category.assoc, hf]))
-    (Over.homMk k hk : Over.mk (b ≫ q) ⟶ Over.mk d)
-    (Over.OverMorphism.ext (by simpa only [Over.comp_left, Over.homMk_left] using hg))
-    ha hb h₁ h₂ u
-
 /-- A map of right fibrations preserving a terminal vertex is a weak homotopy
 equivalence after arbitrary base change. -/
 theorem RightFibration.isWeakHomotopyEquivalence_overPullbackMap_of_isTerminalVertex
@@ -67,7 +49,7 @@ theorem RightFibration.isWeakHomotopyEquivalence_overPullbackMap_of_isTerminalVe
   let k := slice.map _ _ h'
   have hg := slice.map_π _ _ h
   have hk := slice.map_π _ _ h'
-  refine compare_projections hf _ _ _ g k hg hk
+  refine isWeakHomotopyEquivalence_overPullbackMap_of_comparison hf _ _ _ g k hg hk
     ((isTerminalVertex_iff_rlp_monomorphisms_π x).1 hx)
     ((isTerminalVertex_iff_rlp_monomorphisms_π _).1 hy)
     (slice.rlp_map_of_rightFibration q _ h') ?_ u
@@ -99,7 +81,7 @@ theorem LeftFibration.isWeakHomotopyEquivalence_overPullbackMap_of_isInitialVert
   let k := coslice.map _ _ h'
   have hg := coslice.map_π _ _ h
   have hk := coslice.map_π _ _ h'
-  refine compare_projections hf _ _ _ g k hg hk
+  refine isWeakHomotopyEquivalence_overPullbackMap_of_comparison hf _ _ _ g k hg hk
     ((isInitialVertex_iff_rlp_monomorphisms_π x).1 hx)
     ((isInitialVertex_iff_rlp_monomorphisms_π _).1 hy)
     (coslice.rlp_map_of_leftFibration q _ h') ?_ u
