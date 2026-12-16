@@ -102,15 +102,18 @@ namespace IsAdaptedPseudoGradient
 
 /-! ### Restriction to critical points -/
 
-open scoped Classical in
 /-- Reading a cochain of `f` as a chain of `-f` commutes with projection onto the coordinates
-satisfying any predicate on `M`. In particular this preserves the critical values of `-f`. -/
+satisfying any predicate on `M`. The two projections may decide the predicate independently
+on their respective sets of critical points. -/
 theorem twistedMorseCochainToNegChainEquiv_restrictProj {S : Type u} [Ring S]
     {L : LocalCoefficientSystem.{u, uM, w} S (TopCat.of M)}
     {N : LocalCoefficientSystem.{u, uM, w'} S (TopCat.of M)}
     (e : ∀ q : criticalPoints 𝓘(ℝ, E) (-f),
       N.obj (FundamentalGroupoid.mk (q : M)) ≃ₗ[S] L.obj (FundamentalGroupoid.mk (q : M)))
-    (P : M → Prop) (a : (p : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (p : M))) :
+    (P : M → Prop)
+    [DecidablePred (fun p : criticalPoints 𝓘(ℝ, E) f ↦ P p)]
+    [DecidablePred (fun q : criticalPoints 𝓘(ℝ, E) (-f) ↦ P q)]
+    (a : (p : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (p : M))) :
     twistedMorseCochainToNegChainEquiv e
         (restrictProj S (fun p : criticalPoints 𝓘(ℝ, E) f ↦ P p) a) =
       restrictProj S (fun q : criticalPoints 𝓘(ℝ, E) (-f) ↦ P q)
