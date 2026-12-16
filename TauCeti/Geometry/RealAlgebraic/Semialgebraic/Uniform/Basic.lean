@@ -147,18 +147,15 @@ theorem apply_comp_ringHom_iff (hS : IsUniformlySemialgebraic S)
     (f : R →+* R') (x : σ → R) :
     S R' (f ∘ x) ↔ S R x := by
   obtain ⟨m, p, Φ, h⟩ := hS
-  have key (q : MvPolynomial σ ℤ) : sign (aeval (f ∘ x) q) = sign (aeval x q) := by
-    have hq : f (aeval x q) = aeval (f ∘ x) q :=
-      MvPolynomial.comp_aeval_apply x f.toIntAlgHom q
-    rw [← hq, f.strictMono_of_isRealClosed.sign_comp]
-  simp only [h, key]
+  simp only [h, MvPolynomial.aeval_ringHom_comp, f.strictMono_of_isRealClosed.sign_comp]
 
 end IsUniformlySemialgebraic
 
 /-! ## Specializing polynomial families -/
 
 /-- Vanishing of the coefficients with indices in any set is a uniform condition. -/
-theorem isUniformlySemialgebraic_forall_coeff_eq_zero (P : (MvPolynomial σ ℤ)[X]) (s : Set ℕ) :
+theorem _root_.Polynomial.isUniformlySemialgebraic_forall_coeff_eq_zero
+    (P : (MvPolynomial σ ℤ)[X]) (s : Set ℕ) :
     IsUniformlySemialgebraic.{u} fun _ _ _ _ _ x => ∀ n ∈ s, aeval x (P.coeff n) = 0 := by
   refine (isUniformlySemialgebraic_sign (ι := P.support) (fun n => P.coeff n)
     fun ε => ∀ n : P.support, n.val ∈ s → ε n = 0).congr fun R _ _ _ _ x => ?_
@@ -170,12 +167,13 @@ theorem isUniformlySemialgebraic_forall_coeff_eq_zero (P : (MvPolynomial σ ℤ)
 
 /-- Having a prescribed degree after specialization is uniform. The zero polynomial has
 natural degree zero. -/
-theorem isUniformlySemialgebraic_natDegree_map_eq (P : (MvPolynomial σ ℤ)[X]) (d : ℕ) :
+theorem _root_.Polynomial.isUniformlySemialgebraic_natDegree_map_eq
+    (P : (MvPolynomial σ ℤ)[X]) (d : ℕ) :
     IsUniformlySemialgebraic.{u} fun _ _ _ _ _ x =>
       (P.map (aeval x).toRingHom).natDegree = d := by
   have hle (e : ℕ) : IsUniformlySemialgebraic.{u} (σ := σ) fun _ _ _ _ _ x =>
       (P.map (aeval x).toRingHom).natDegree ≤ e :=
-    (isUniformlySemialgebraic_forall_coeff_eq_zero P (Set.Ioi e)).congr fun R _ _ _ _ x => by
+    (P.isUniformlySemialgebraic_forall_coeff_eq_zero (Set.Ioi e)).congr fun R _ _ _ _ x => by
       simp [natDegree_le_iff_coeff_eq_zero]
   cases d with
   | zero => exact (hle 0).congr fun R _ _ _ _ x => by simp
@@ -187,14 +185,14 @@ theorem isUniformlySemialgebraic_natDegree_map_eq (P : (MvPolynomial σ ℤ)[X])
 
 /-- To describe a property uniformly, one may work separately at each possible degree of a
 specialization of `P`. -/
-theorem IsUniformlySemialgebraic.of_natDegree_map {S : RealClosedPred.{u} σ}
-    (P : (MvPolynomial σ ℤ)[X])
+theorem _root_.Polynomial.isUniformlySemialgebraic_of_natDegree_map
+    {S : RealClosedPred.{u} σ} (P : (MvPolynomial σ ℤ)[X])
     (h : ∀ d ≤ P.natDegree, ∃ T : RealClosedPred.{u} σ, IsUniformlySemialgebraic T ∧
       ∀ (R : Type u) [Field R] [LinearOrder R] [IsStrictOrderedRing R] [IsRealClosed R]
         (x : σ → R), (P.map (aeval x).toRingHom).natDegree = d → (T R x ↔ S R x)) :
     IsUniformlySemialgebraic S := by
   refine .of_finite_cover
-    (fun d : Fin (P.natDegree + 1) => isUniformlySemialgebraic_natDegree_map_eq P d)
+    (fun d : Fin (P.natDegree + 1) => P.isUniformlySemialgebraic_natDegree_map_eq d)
     (fun R _ _ _ _ x => ⟨⟨_, Nat.lt_succ_of_le natDegree_map_le⟩, rfl⟩) ?_
   exact fun d => h d (Nat.le_of_lt_succ d.isLt)
 
@@ -204,22 +202,22 @@ private theorem isUniformlySemialgebraic_sign_leadingCoeff_mul_pow_map
     IsUniformlySemialgebraic.{u} fun R _ _ _ _ x =>
       sign ((P.map (aeval x).toRingHom).leadingCoeff *
         (a : R) ^ (P.map (aeval x).toRingHom).natDegree) = ε := by
-  refine .of_natDegree_map P fun d _ => ⟨_, isUniformlySemialgebraic_sign
+  refine P.isUniformlySemialgebraic_of_natDegree_map fun d _ => ⟨_, isUniformlySemialgebraic_sign
     (fun _ : Unit => P.coeff d * (a : MvPolynomial σ ℤ) ^ d) (fun s => s () = ε),
     fun R _ _ _ _ x hd => ?_⟩
   rw [← coeff_natDegree, hd, coeff_map]
   simp
 
 /-- Prescribing the sign at positive infinity is uniform, even when the degree drops. -/
-theorem isUniformlySemialgebraic_sign_leadingCoeff_map (P : (MvPolynomial σ ℤ)[X])
-    (ε : SignType) :
+theorem _root_.Polynomial.isUniformlySemialgebraic_sign_leadingCoeff_map
+    (P : (MvPolynomial σ ℤ)[X]) (ε : SignType) :
     IsUniformlySemialgebraic.{u} fun _ _ _ _ _ x =>
       sign (P.map (aeval x).toRingHom).leadingCoeff = ε := by
   simpa using isUniformlySemialgebraic_sign_leadingCoeff_mul_pow_map.{u} P 1 ε
 
 /-- Prescribing the sign at negative infinity takes the parity of the specialized degree
 into account. -/
-theorem isUniformlySemialgebraic_sign_leadingCoeff_mul_neg_one_pow_map
+theorem _root_.Polynomial.isUniformlySemialgebraic_sign_leadingCoeff_mul_neg_one_pow_map
     (P : (MvPolynomial σ ℤ)[X]) (ε : SignType) :
     IsUniformlySemialgebraic.{u} fun _ _ _ _ _ x =>
       sign ((P.map (aeval x).toRingHom).leadingCoeff *
@@ -228,8 +226,8 @@ theorem isUniformlySemialgebraic_sign_leadingCoeff_mul_neg_one_pow_map
 
 /-- The permanences minus variations of a list of specialized values are determined
 uniformly by their signs. -/
-theorem isUniformlySemialgebraic_permanencesMinusVariations (l : List (MvPolynomial σ ℤ))
-    (c : ℤ) :
+theorem _root_.List.isUniformlySemialgebraic_permanencesMinusVariations
+    (l : List (MvPolynomial σ ℤ)) (c : ℤ) :
     IsUniformlySemialgebraic.{u} fun _ _ _ _ _ x =>
       (l.map (aeval x).toRingHom).permanencesMinusVariations = c := by
   refine (isUniformlySemialgebraic_sign (fun i : Fin l.length => l[i])

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.RealAlgebraic.Semialgebraic.Uniform.Basic
 public import TauCeti.RingTheory.Polynomial.Subresultant.TarskiQuery
+import TauCeti.Geometry.RealAlgebraic.SignDetermination.Specialization
 
 /-!
 # Uniform sign descriptions of Tarski queries
@@ -16,7 +17,8 @@ polynomial. For integer-polynomial families, a single sign description of each q
 fiber works in every ordered real closed field. This allows sign determination at roots
 without naming or ordering the roots.
 
-We use the two specialization identities in
+We use the specialization identities in
+`TauCeti.Geometry.RealAlgebraic.SignDetermination.Specialization` and
 `TauCeti.RingTheory.Polynomial.Subresultant.TarskiQuery`. The argument parallels the
 fixed-field theorem `TauCeti.isSemialgebraic_setOf_tarskiQuery_map_eval` for Thom encodings.
 See also B. Braams, `lean-POLY` (ee86ee8), `POLY/Semialgebraic/UniformTarskiQuery.lean`.
@@ -38,17 +40,18 @@ private theorem isUniformlySemialgebraic_tarskiQuery_map_eq_of_monic
     IsUniformlySemialgebraic.{u} fun _ _ _ _ _ x =>
       tarskiQuery (P.map (aeval x).toRingHom) (Q.map (aeval x).toRingHom) = c := by
   let H := (derivative P * Q) %ₘ P
-  refine .of_natDegree_map H fun e _ => ?_
+  refine H.isUniformlySemialgebraic_of_natDegree_map fun e _ => ?_
   let l := (List.range (P.natDegree + 1)).reverse.map (signedPsc P H P.natDegree e)
-  refine ⟨_, isUniformlySemialgebraic_permanencesMinusVariations l c, fun R _ _ _ _ x he => ?_⟩
+  refine ⟨_, l.isUniformlySemialgebraic_permanencesMinusVariations c, fun R _ _ _ _ x he => ?_⟩
   rw [tarskiQuery_map_eq_of_monic Q (aeval x).toRingHom hP he]
 
 /-- A prescribed Tarski query of two specialized polynomial families is a uniform
 semialgebraic condition. Both the degree and the number of distinct roots may vary. -/
-theorem isUniformlySemialgebraic_tarskiQuery_map_eq (P Q : (MvPolynomial σ ℤ)[X]) (c : ℤ) :
+theorem _root_.Polynomial.isUniformlySemialgebraic_tarskiQuery_map_eq
+    (P Q : (MvPolynomial σ ℤ)[X]) (c : ℤ) :
     IsUniformlySemialgebraic.{u} fun _ _ _ _ _ x =>
       tarskiQuery (P.map (aeval x).toRingHom) (Q.map (aeval x).toRingHom) = c := by
-  refine .of_natDegree_map P fun d _ => ?_
+  refine P.isUniformlySemialgebraic_of_natDegree_map fun d _ => ?_
   let T := P.reductum (d + 1)
   let U := C (T.leadingCoeff ^ Q.natDegree) * Q.scaleRoots T.leadingCoeff
   have h : IsUniformlySemialgebraic.{u} (σ := σ) fun _ _ _ _ _ x =>
@@ -63,13 +66,13 @@ theorem isUniformlySemialgebraic_tarskiQuery_map_eq (P Q : (MvPolynomial σ ℤ)
 
 /-- Any condition on finitely many Tarski queries at the roots of the same specialized
 polynomial is uniformly semialgebraic. -/
-theorem isUniformlySemialgebraic_tarskiQuery_map {ι : Type*} [Finite ι]
+theorem _root_.Polynomial.isUniformlySemialgebraic_tarskiQuery_map {ι : Type*} [Finite ι]
     (P : (MvPolynomial σ ℤ)[X]) (Q : ι → (MvPolynomial σ ℤ)[X]) (Φ : (ι → ℤ) → Prop) :
     IsUniformlySemialgebraic.{u} fun _ _ _ _ _ x =>
       Φ fun i => tarskiQuery (P.map (aeval x).toRingHom) ((Q i).map (aeval x).toRingHom) := by
   let K := Set.Icc (-(P.natDegree : ℤ)) P.natDegree
   refine (IsUniformlySemialgebraic.combine
-    (fun k : ι × K => isUniformlySemialgebraic_tarskiQuery_map_eq P (Q k.1) k.2)
+    (fun k : ι × K => P.isUniformlySemialgebraic_tarskiQuery_map_eq (Q k.1) k.2)
     (fun t => ∃ v : ι → K, (∀ i, t (i, v i)) ∧ Φ fun i => v i)).congr fun R _ _ _ _ x => ?_
   let f := (aeval (R := ℤ) x).toRingHom
   constructor

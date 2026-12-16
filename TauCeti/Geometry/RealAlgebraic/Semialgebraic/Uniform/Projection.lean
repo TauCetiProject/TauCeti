@@ -54,7 +54,7 @@ theorem isUniformlySemialgebraic_exists_sign_eval_map_eq [Finite ι]
   let := Fintype.ofFinite ι
   have hzero (i : ι) : IsUniformlySemialgebraic.{u} (σ := σ) fun _ _ _ _ _ x =>
       (Q i).map (aeval x).toRingHom = 0 :=
-    (isUniformlySemialgebraic_forall_coeff_eq_zero (Q i) Set.univ).congr fun R _ _ _ _ x => by
+    ((Q i).isUniformlySemialgebraic_forall_coeff_eq_zero Set.univ).congr fun R _ _ _ _ x => by
       simp [AddMonoidAlgebra.ext_iff, Finsupp.ext_iff]
   -- On this cover the product can be taken before specialization.
   refine .of_finite_cover (fun s : Finset ι =>
@@ -65,12 +65,12 @@ theorem isUniformlySemialgebraic_exists_sign_eval_map_eq [Finite ι]
   intro s
   let P := ∏ i ∈ s, Q i
   let M := fun e : ι → Fin 3 => ∏ i, Q i ^ (e i).val
-  have hr := isUniformlySemialgebraic_tarskiQuery_map.{u} (P * derivative P) M
+  have hr := (P * derivative P).isUniformlySemialgebraic_tarskiQuery_map.{u} M
     fun v => 0 < (fullInverse ι *ᵥ fun e => (v e : ℚ)) τ
   have hp := IsUniformlySemialgebraic.combine
-    (fun i => isUniformlySemialgebraic_sign_leadingCoeff_map.{u} (Q i) (τ i)) (fun t => ∀ i, t i)
+    (fun i => (Q i).isUniformlySemialgebraic_sign_leadingCoeff_map.{u} (τ i)) (fun t => ∀ i, t i)
   have hn := IsUniformlySemialgebraic.combine
-    (fun i => isUniformlySemialgebraic_sign_leadingCoeff_mul_neg_one_pow_map.{u} (Q i) (τ i))
+    (fun i => (Q i).isUniformlySemialgebraic_sign_leadingCoeff_mul_neg_one_pow_map.{u} (τ i))
     (fun t => ∀ i, t i)
   refine ⟨_, hr.or (hp.or hn), fun R _ _ _ _ x hs => ?_⟩
   have hP : sampleProduct (fun i => (Q i).map (aeval x).toRingHom) =

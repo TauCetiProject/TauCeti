@@ -10,6 +10,7 @@ public import TauCeti.Geometry.RealAlgebraic.Semialgebraic.RootCount
 public import TauCeti.Geometry.RealAlgebraic.SignDetermination.Thom
 import TauCeti.Algebra.MvPolynomial.Rename
 import TauCeti.FieldTheory.RealClosure.AbstractRolle
+import TauCeti.Geometry.RealAlgebraic.SignDetermination.Specialization
 import TauCeti.RingTheory.Polynomial.Subresultant.TarskiQuery
 
 /-!
@@ -96,6 +97,28 @@ theorem isSemialgebraic_setOf_mem_roots_derivative_signs_eq_and_eval_eq
   · rintro ⟨hp, hr, hτ⟩
     exact ⟨MvPolynomial.eval x T, (Polynomial.mem_roots hp).mpr hr, hτ, rfl⟩
 
+-- In both reductions, the specialized degree of H selects a formula for the query.
+private theorem isSemialgebraic_setOf_tarskiQuery_map_eval_eq_of_natDegree_map
+    {P Q : (MvPolynomial σ R)[X]} {c : ℤ} (H : (MvPolynomial σ R)[X])
+    (F : ℕ → (σ → R) → ℤ) (hF : ∀ d ≤ H.natDegree, IsSemialgebraic {x | F d x = c})
+    (h : ∀ x, tarskiQuery (P.map (MvPolynomial.eval x)) (Q.map (MvPolynomial.eval x)) =
+      F (H.map (MvPolynomial.eval x)).natDegree x) :
+    IsSemialgebraic {x : σ → R |
+      tarskiQuery (P.map (MvPolynomial.eval x)) (Q.map (MvPolynomial.eval x)) = c} := by
+  simp only [h]
+  have hset : {x | F (H.map (MvPolynomial.eval x)).natDegree x = c} =
+      ⋃ d ∈ Iic H.natDegree,
+        {x | (H.map (MvPolynomial.eval x)).natDegree = d} ∩ {x | F d x = c} := by
+    ext x
+    simp only [mem_iUnion, mem_inter_iff, mem_ofPred_eq, mem_Iic, exists_prop]
+    constructor
+    · exact fun hx => ⟨_, natDegree_map_le, rfl, hx⟩
+    · rintro ⟨d, -, rfl, hx⟩
+      exact hx
+  rw [hset]
+  exact .biUnion (finite_Iic _) fun d hd =>
+    (isSemialgebraic_setOf_natDegree_map_eval_eq H d).inter (hF d hd)
+
 end Domain
 
 variable {σ R : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R] [IsRealClosed R]
@@ -108,20 +131,11 @@ private theorem isSemialgebraic_setOf_tarskiQuery_map_eval_eq_of_monic
       tarskiQuery (P.map (MvPolynomial.eval x)) (Q.map (MvPolynomial.eval x)) = c} := by
   let H : (MvPolynomial σ R)[X] := (P.derivative * Q) %ₘ P
   let s := signedPsc P H P.natDegree
-  have hset : {x : σ → R |
-        tarskiQuery (P.map (MvPolynomial.eval x)) (Q.map (MvPolynomial.eval x)) = c} =
-      ⋃ e ∈ Iic H.natDegree,
-        {x | (H.map (MvPolynomial.eval x)).natDegree = e} ∩
-          {x | (((List.range (P.natDegree + 1)).reverse.map (s e)).map
-            (MvPolynomial.eval x)).permanencesMinusVariations = c} := by
-    ext x
-    simp only [mem_ofPred_eq, mem_iUnion, mem_inter_iff, mem_Iic, exists_prop,
-      @and_left_comm (_ ≤ _) (_ = _) _, exists_eq_left', natDegree_map_le, true_and]
-    rw [tarskiQuery_map_eq_of_monic Q (MvPolynomial.eval x) hP rfl]
-  rw [hset]
-  exact .biUnion (finite_Iic _) fun e _ =>
-    (isSemialgebraic_setOf_natDegree_map_eval_eq H e).inter
-      (isSemialgebraic_setOf_permanencesMinusVariations_eval _ _)
+  exact isSemialgebraic_setOf_tarskiQuery_map_eval_eq_of_natDegree_map H
+    (fun e x => (((List.range (P.natDegree + 1)).reverse.map (s e)).map
+      (MvPolynomial.eval x)).permanencesMinusVariations)
+    (fun _ _ => isSemialgebraic_setOf_permanencesMinusVariations_eval _ _)
+    (fun x => tarskiQuery_map_eq_of_monic Q (MvPolynomial.eval x) hP rfl)
 
 /-- The parameters at which a Tarski query of two specializations of polynomial families has a
 prescribed value form a semialgebraic set. The root family need not be monic: its specialized
@@ -131,19 +145,11 @@ theorem isSemialgebraic_setOf_tarskiQuery_map_eval_eq (P Q : (MvPolynomial σ R)
       tarskiQuery (P.map (MvPolynomial.eval x)) (Q.map (MvPolynomial.eval x)) = c} := by
   let T := fun d : ℕ => P.reductum (d + 1)
   let U := fun d => C ((T d).leadingCoeff ^ Q.natDegree) * Q.scaleRoots (T d).leadingCoeff
-  have hset : {x : σ → R |
-        tarskiQuery (P.map (MvPolynomial.eval x)) (Q.map (MvPolynomial.eval x)) = c} =
-      ⋃ d ∈ Iic P.natDegree,
-        {x | (P.map (MvPolynomial.eval x)).natDegree = d} ∩
-          {x | tarskiQuery ((T d).integralNormalization.map (MvPolynomial.eval x))
-            ((U d).map (MvPolynomial.eval x)) = c} := by
-    ext x
-    simp only [mem_ofPred_eq, mem_iUnion, mem_inter_iff, mem_Iic, exists_prop,
-      @and_left_comm (_ ≤ _) (_ = _) _, exists_eq_left', natDegree_map_le, true_and]
-    rw [tarskiQuery_map_eq_integralNormalization Q (MvPolynomial.eval x) rfl]
-  rw [hset]
-  refine .biUnion (finite_Iic _) fun d _ =>
-    (isSemialgebraic_setOf_natDegree_map_eval_eq P d).inter ?_
+  refine isSemialgebraic_setOf_tarskiQuery_map_eval_eq_of_natDegree_map P
+    (fun d x => tarskiQuery ((T d).integralNormalization.map (MvPolynomial.eval x))
+      ((U d).map (MvPolynomial.eval x))) ?_
+    (fun x => tarskiQuery_map_eq_integralNormalization Q (MvPolynomial.eval x) rfl)
+  intro d _
   by_cases hT : T d = 0
   · by_cases hc : 0 = c <;> simp [hT, hc]
   · exact isSemialgebraic_setOf_tarskiQuery_map_eval_eq_of_monic _ _
