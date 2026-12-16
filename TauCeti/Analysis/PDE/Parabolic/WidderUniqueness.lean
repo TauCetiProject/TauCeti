@@ -36,7 +36,7 @@ it takes negative values in every strip `(0, T) × ℝ`.
 ## The argument
 
 A nonnegative supersolution dominates the heat flow of its initial values
-(`TauCeti.PDE.integrable_and_heatCauchyPotential_le_of_neg_le_mul_exp`). This gives the
+(`TauCeti.PDE.integrable_and_heatCauchyPotential_le_of_nonneg`). This gives the
 integrability, and shows that the difference `h` of `u` and the heat flow of `u(0, ·)` is a
 nonnegative solution with zero initial values. To see that `h = 0`, consider its time primitive
 `U(t, x) = ∫₀ᵗ h(r, x) dr`.
@@ -102,17 +102,16 @@ theorem integrable_exp_neg_mul_sq_mul_of_nonneg
   have ht : 0 < t := (by positivity : 0 < 1 / (4 * c)).trans hct
   have hu₀ : Continuous (u 0) :=
     continuousOn_univ.mp (hcont.uncurry_left 0 (left_mem_Ico.mpr hT))
-  have hK := (integrable_and_heatCauchyPotential_le_of_neg_le_mul_exp (a := 0) (C := 0) hcont hcd
-    hdiff hsup (fun _ hr y ↦ by simpa using hnn hr y) le_rfl ht htT (by simp) 0).1
+  have hK := (integrable_and_heatCauchyPotential_le_of_nonneg hcont hcd hdiff hsup hnn le_rfl ht
+    htT 0).1
   refine (hK.const_mul ((4 * π * t) ^ ((1 : ℝ) / 2))).mono
     ((by fun_prop : Continuous fun y : ℝ ↦ exp (-c * y ^ 2)).mul hu₀).aestronglyMeasurable
     (ae_of_all _ fun y ↦ ?_)
   rw [sub_zero, zero_sub, heatKernel_neg, ← mul_assoc, norm_mul, norm_mul _ (u 0 y)]
   gcongr
   rw [norm_of_nonneg (exp_pos _).le]
-  have hK := exp_neg_mul_sq_le_mul_heatKernel ht ((div_lt_iff₀' hc₀).mp hct).le y
-  simp only [Real.norm_eq_abs, sq_abs, Module.finrank_self, Nat.cast_one] at hK
-  exact hK.trans (le_abs_self _)
+  exact (exp_neg_mul_sq_le_mul_heatKernel_real ht ((div_lt_iff₀' hc₀).mp hct).le y).trans
+    (le_abs_self _)
 
 section TimePrimitive
 
@@ -236,9 +235,9 @@ private theorem integral_slice_le {r : ℝ} (hr : r ∈ Ioc 0 s) (hst : s < t) (
   have htr : 0 < t - r := sub_pos.mpr hrt
   have ht₀ : 0 < t := hr.1.trans hrt
   have hrT : r ∈ Ioo 0 T := ⟨hr.1, hrt.trans ht⟩
-  obtain ⟨hi, hle⟩ := integrable_and_heatCauchyPotential_le_of_neg_le_mul_exp (a := 0) (C := 0)
-    hcont hcd (fun _ hq y ↦ (hheat hq y).differentiableAt) (fun _ hq y ↦ (hheat hq y).deriv.ge)
-    (fun _ hq y ↦ by simpa using hnn hq y) hr.1.le hrt ht (by simp) 0
+  obtain ⟨hi, hle⟩ := integrable_and_heatCauchyPotential_le_of_nonneg hcont hcd
+    (fun _ hq y ↦ (hheat hq y).differentiableAt) (fun _ hq y ↦ (hheat hq y).deriv.ge) hnn hr.1.le
+    hrt ht 0
   rw [heatCauchyPotential_eq_integral _ htr] at hle
   set M := (4 * π * t) ^ ((1 : ℝ) / 2) * exp (b * (2 * x ^ 2 + 2))
   have hM : 0 ≤ M := by positivity
@@ -254,9 +253,8 @@ private theorem integral_slice_le {r : ℝ} (hr : r ∈ Ioc 0 s) (hst : s < t) (
         rw [← mul_assoc]
         refine le_mul_of_one_le_left (hnn hrT y) ?_
         have hy2 : y ^ 2 ≤ 2 * x ^ 2 + 2 := by nlinarith [hy.1, hy.2, sq_nonneg (2 * x - y)]
-        have hK := exp_neg_mul_sq_le_mul_heatKernel (c := b) htr
+        have hK := exp_neg_mul_sq_le_mul_heatKernel_real (c := b) htr
           (by simp only [b]; field_simp; linarith [hr.2]) y
-        simp only [Real.norm_eq_abs, sq_abs, Module.finrank_self, Nat.cast_one] at hK
         rw [zero_sub, heatKernel_neg]
         calc (1 : ℝ) ≤ exp (b * (2 * x ^ 2 + 2)) * exp (-b * y ^ 2) := by
               rw [← exp_add, one_le_exp_iff]
@@ -439,8 +437,8 @@ theorem eq_heatCauchyPotential_of_nonneg
   · rw [hit hr y]
     exact (hheat (hsub hr) y).sub
       (hasDerivAt_heatCauchyPotential_of_integrable_exp_mul hg hr.1 (htime hr.2) y)
-  · have h := (integrable_and_heatCauchyPotential_le_of_neg_le_mul_exp (a := 0) (C := 0) hcont hcd
-      hdiff hsup (fun _ hq z ↦ by simpa using hnn hq z) le_rfl hr.1 (hsub hr).2 (by simp) y).2
+  · have h := (integrable_and_heatCauchyPotential_le_of_nonneg hcont hcd hdiff hsup hnn le_rfl hr.1
+      (hsub hr).2 y).2
     rw [sub_zero] at h
     exact sub_nonneg.mpr h
 
