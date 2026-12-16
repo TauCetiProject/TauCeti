@@ -5,16 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Measure.Prod
 public import TauCeti.Analysis.Fourier.Pairing.SelfDual
 public import TauCeti.LinearAlgebra.BilinearForm.Prod
 
-import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
-import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
 import TauCeti.Analysis.Distribution.SchwartzSpace.PartialFourier
-import TauCeti.Analysis.Distribution.SchwartzSpace.Slice
+import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.MeasureTheory.Integral.Prod.Basic
 
@@ -31,9 +28,10 @@ self-dual measures `B₁.selfDualMeasure`, `B₂.selfDualMeasure`, the partial F
 `B₁.partialFourierFst f (ξ, y) = ∫ 𝐞 (-B₁ x ξ) f (x, y) dx`.
 
 For functions, the untouched factor may be any type. A degenerate form gives the zero measure
-and hence the zero transform. If `B₂` is nondegenerate and `B₂ (τ x) y = B₂ y x`, applying the
-second transform twice at `(x, η)` gives `f (x, -τ η)` whenever the fibre and its transform are
-integrable and the fibre is continuous at `-τ η`. For alternating `B₂` this gives back `f (x, η)`.
+and hence the zero transform. All inversion results require a complete target `F`. Suppose that
+`B₂` is nondegenerate and `B₂ (τ x) y = B₂ y x`. Applying the second transform twice at `(x, η)`
+gives `f (x, -τ η)` whenever the fibre and its transform are integrable and the fibre is continuous
+at `-τ η`. For alternating `B₂` this gives back `f (x, η)`.
 
 The self-dual measure of `B₁.prod B₂` is the product of the self-dual measures
 (`LinearMap.BilinForm.selfDualMeasure_prod`), so by Fubini's theorem the Fourier transform for
@@ -57,22 +55,25 @@ preservation of `𝓢(V₁ × V₂, F)` and continuity from the Euclidean case
 ## Main results
 
 * `LinearMap.BilinForm.fourierIntegral_prod_smul` gives the product formula for
-  `(x, y) ↦ f₁ x • f₂ y` over an arbitrary commutative ring with a circle-valued character.
+  `(x, y) ↦ f₁ x • f₂ y` over any commutative ring with a circle-valued additive character.
+  Only the second measure needs to be s-finite.
 * `LinearMap.BilinForm.selfDualMeasure_prod`: the self-dual measure of `B₁.prod B₂` is the product
   of the self-dual measures.
 * `LinearMap.BilinForm.partialFourierSnd_prod_smul`, `partialFourierFst_prod_smul`: a partial
-  transform sends `f₁ ⊗ f₂` to the tensor product with the transformed factor.
+  transform sends `f₁ ⊗ f₂` to the tensor product with the transformed factor. The first-variable
+  formula requires complete `F`.
 * `LinearMap.BilinForm.fourierIntegral_eq_partialFourierFst_partialFourierSnd`,
   `fourierIntegral_eq_partialFourierSnd_partialFourierFst`,
   `partialFourierFst_partialFourierSnd_comm`: Fubini for integrable functions.
-* `LinearMap.BilinForm.partialFourierSnd_partialFourierSnd`: `f ↦ f (x, -τ y)` for the square, for
-  nondegenerate `B₂`, with the alternating case `partialFourierSnd_partialFourierSnd_of_isAlt`,
-  and the same in the first variable.
+* For complete `F` and nondegenerate `B₂`, `LinearMap.BilinForm.partialFourierSnd_partialFourierSnd`
+  computes the square at `(x, y)` as `f (x, -τ y)` under the fibre hypotheses above. See
+  `partialFourierSnd_partialFourierSnd_of_isAlt` for the alternating case and the analogous
+  statements in the first variable.
 * `LinearMap.BilinForm.schwartzPartialFourierSnd_schwartzPartialFourierSnd`,
   `schwartzPartialFourierSnd_bijective`,
   `fourierTransformCLM_prod_eq_schwartzPartialFourierFst_schwartzPartialFourierSnd`,
   `schwartzPartialFourierFst_schwartzPartialFourierSnd_comm` and their analogues in the first
-  variable: the Schwartz-space statements.
+  variable give the Schwartz-space statements. Inversion and bijectivity require complete `F`.
 
 ## References
 
@@ -132,18 +133,14 @@ theorem partialFourierSnd_add [OpensMeasurableSpace V] (B : BilinForm ℝ V)
     (hf : Integrable (fun y ↦ f (p.1, y)) B.selfDualMeasure)
     (hg : Integrable (fun y ↦ g (p.1, y)) B.selfDualMeasure) :
     B.partialFourierSnd (f + g) p = B.partialFourierSnd f p + B.partialFourierSnd g p := by
-  have h (u : V → F) (hu : Integrable u B.selfDualMeasure) :
-      Integrable (fun y ↦ 𝐞 (-B y p.2) • u y) B.selfDualMeasure := by
-    have hc : Continuous fun y ↦ 𝐞 (-B y p.2) :=
-      continuous_fourierChar.comp (B.flip p.2).continuous_of_finiteDimensional.neg
-    exact hu.mono (hc.aestronglyMeasurable.fun_smul hu.1)
-      (ae_of_all _ fun y ↦ (Circle.norm_smul _ _).le)
+  have hphase : AEMeasurable (fun y ↦ -B y p.2) B.selfDualMeasure :=
+    (B.flip p.2).continuous_of_finiteDimensional.neg.aemeasurable
   simp only [partialFourierSnd_apply, VectorFourier.fourierIntegral, Pi.add_apply, smul_add]
-  exact integral_add (h _ hf) (h _ hg)
+  exact integral_add (hf.fourierChar_smul hphase) (hg.fourierChar_smul hphase)
 
 variable [BorelSpace V] [CompleteSpace F]
 
-/-- **Inversion for the partial transform in the second variable**: if `B` is nondegenerate,
+/-- **Inversion in the second variable for complete `F`.** If `B` is nondegenerate,
 `B (τ x) y = B y x`, the fibre `f (x, ·)` through `p = (x, η)` and its transform are integrable
 and the fibre is continuous at `-τ η`, then applying the partial transform twice gives
 `f (x, -τ η)`. -/
@@ -157,9 +154,9 @@ theorem partialFourierSnd_partialFourierSnd {B : BilinForm ℝ V} (hB : B.Nondeg
   simp only [partialFourierSnd_apply]
   exact fourierIntegral_fourierIntegral_selfDualMeasure_of_transpose hB hτ hf hf' hc
 
-/-- For a nondegenerate alternating `B`, applying the partial transform in the second variable
-twice is the identity at points where the fibre and its transform are integrable and the fibre is
-continuous. -/
+/-- For complete `F` and nondegenerate alternating `B`, applying the partial transform in the
+second variable twice recovers the value at any point where the fibre and its transform are
+integrable and the fibre is continuous. -/
 theorem partialFourierSnd_partialFourierSnd_of_isAlt {B : BilinForm ℝ V} (hB : B.Nondegenerate)
     (halt : B.IsAlt) {f : X × V → F} {p : X × V}
     (hf : Integrable (fun y ↦ f (p.1, y)) B.selfDualMeasure)
@@ -202,7 +199,7 @@ theorem partialFourierFst_const_smul (B : BilinForm ℝ V) (c : ℂ) (f : V × Y
     B.partialFourierFst (c • f) = c • B.partialFourierFst f := by
   exact congrArg (fun g ↦ g ∘ Prod.swap) (B.partialFourierSnd_const_smul c (f ∘ Prod.swap))
 
-/-- The partial transform in the first variable of `(x, y) ↦ f₁ x • f₂ y` is
+/-- For complete `F`, the partial transform in the first variable of `(x, y) ↦ f₁ x • f₂ y` is
 `(ξ, y) ↦ f̂₁ ξ • f₂ y`. -/
 theorem partialFourierFst_prod_smul [CompleteSpace F] (B : BilinForm ℝ V) (f₁ : V → ℂ)
     (f₂ : Y → F) (p : V × Y) :
@@ -222,7 +219,7 @@ theorem partialFourierFst_add [OpensMeasurableSpace V] (B : BilinForm ℝ V)
 
 variable [BorelSpace V] [CompleteSpace F]
 
-/-- **Inversion for the partial transform in the first variable**: if `B` is nondegenerate,
+/-- **Inversion in the first variable for complete `F`.** If `B` is nondegenerate,
 `B (τ x) y = B y x`, the fibre `f (·, y)` through `p = (ξ, y)` and its transform are integrable
 and the fibre is continuous at `-τ ξ`, then applying the partial transform twice gives
 `f (-τ ξ, y)`. -/
@@ -235,9 +232,9 @@ theorem partialFourierFst_partialFourierFst {B : BilinForm ℝ V} (hB : B.Nondeg
     B.partialFourierFst (B.partialFourierFst f) p = f (-τ p.1, p.2) := by
   exact partialFourierSnd_partialFourierSnd hB hτ (f := f ∘ Prod.swap) (p := p.swap) hf hf' hc
 
-/-- For a nondegenerate alternating `B`, applying the partial transform in the first variable
-twice is the identity at points where the fibre and its transform are integrable and the fibre is
-continuous. -/
+/-- For complete `F` and nondegenerate alternating `B`, applying the partial transform in the
+first variable twice recovers the value at any point where the fibre and its transform are
+integrable and the fibre is continuous. -/
 theorem partialFourierFst_partialFourierFst_of_isAlt {B : BilinForm ℝ V} (hB : B.Nondegenerate)
     (halt : B.IsAlt) {f : V × Y → F} {p : V × Y}
     (hf : Integrable (fun x ↦ f (x, p.2)) B.selfDualMeasure)
@@ -275,23 +272,10 @@ theorem fourierIntegral_prod_smul (μ₁ : Measure V₁) (μ₂ : Measure V₂) 
       VectorFourier.fourierIntegral e μ₁ B₁ f₁ ξ.1 •
         VectorFourier.fourierIntegral e μ₂ B₂ f₂ ξ.2 := by
   simp only [VectorFourier.fourierIntegral, Circle.smul_def]
-  let g₁ := fun x ↦ (e (-B₁ x ξ.1) : ℂ) • f₁ x
-  let g₂ := fun y ↦ (e (-B₂ y ξ.2) : ℂ) • f₂ y
-  have h (q : V₁ × V₂) :
-      (e (-B₁.prod B₂ q ξ) : ℂ) • f₁ q.1 • f₂ q.2 = g₁ q.1 • g₂ q.2 := by
-    rw [fourierIntegrand_prod, smul_comm _ (f₁ q.1), ← smul_assoc]
-  simp_rw [h]
-  change _ = (∫ x, g₁ x ∂μ₁) • ∫ y, g₂ y ∂μ₂
-  by_cases hF : CompleteSpace F
-  · by_cases hi : Integrable (fun q ↦ g₁ q.1 • g₂ q.2) (μ₁.prod μ₂)
-    · rw [← TauCeti.integral_integral_eq_integral_prod hi]
-      simp_rw [integral_smul, integral_smul_const]
-    have h' : ¬Integrable g₁ μ₁ ∨ ¬Integrable g₂ μ₂ :=
-      not_and_or.mp fun h ↦ hi (h.1.smul_prod h.2)
-    rcases h' with h₁ | h₂
-    · rw [integral_undef hi, integral_undef h₁, zero_smul]
-    · rw [integral_undef hi, integral_undef h₂, smul_zero]
-  simp [integral_of_not_completeSpace hF]
+  rw [← TauCeti.integral_prod_smul_of_sFinite_right]
+  congr 1
+  funext q
+  rw [fourierIntegrand_prod, smul_comm _ (f₁ q.1), ← smul_assoc]
 
 end ProductMeasure
 
@@ -448,19 +432,18 @@ theorem coe_schwartzPartialFourierSnd (B₂ : BilinForm ℝ V₂) (f : 𝓢(V₁
 
 variable [CompleteSpace F]
 
-/-- **Inversion for the partial transform in the second variable on Schwartz space**: if `B₂` is
-nondegenerate and `B₂ (τ x) y = B₂ y x`, applying it twice is `f ↦ ((x, y) ↦ f (x, -τ y))`. -/
+/-- **Schwartz inversion in the second variable for complete `F`.** If `B₂` is nondegenerate and
+`B₂ (τ x) y = B₂ y x`, applying the transform twice is `f ↦ ((x, y) ↦ f (x, -τ y))`. -/
 theorem schwartzPartialFourierSnd_schwartzPartialFourierSnd {B₂ : BilinForm ℝ V₂}
     (hB₂ : B₂.Nondegenerate) {τ : V₂ → V₂} (hτ : ∀ x y, B₂ (τ x) y = B₂ y x)
     (f : 𝓢(V₁ × V₂, F)) (p : V₁ × V₂) :
     B₂.schwartzPartialFourierSnd (B₂.schwartzPartialFourierSnd f) p = f (p.1, -τ p.2) := by
-  have h := fourierTransformCLM_fourierTransformCLM hB₂ hτ
-    (SchwartzMap.sliceRightCLM ℂ p.1 f) p.2
-  rw [coe_fourierTransformCLM, coe_fourierTransformCLM, SchwartzMap.coe_sliceRightCLM] at h
-  exact h
+  simpa only [coe_schwartzPartialFourierSnd, partialFourierSnd_apply, coe_fourierTransformCLM,
+    SchwartzMap.coe_sliceRightCLM] using
+    fourierTransformCLM_fourierTransformCLM hB₂ hτ (SchwartzMap.sliceRightCLM ℂ p.1 f) p.2
 
-/-- For a nondegenerate alternating `B₂`, applying the partial transform in the second variable
-twice is the identity on Schwartz space. -/
+/-- For complete `F` and nondegenerate alternating `B₂`, applying the partial transform in the
+second variable twice is the identity on Schwartz space. -/
 theorem schwartzPartialFourierSnd_schwartzPartialFourierSnd_of_isAlt {B₂ : BilinForm ℝ V₂}
     (hB₂ : B₂.Nondegenerate) (halt : B₂.IsAlt) (f : 𝓢(V₁ × V₂, F)) :
     B₂.schwartzPartialFourierSnd (B₂.schwartzPartialFourierSnd f) = f := by
@@ -494,7 +477,7 @@ theorem schwartzPartialFourierSnd_bijective {B₂ : BilinForm ℝ V₂} (hB₂ :
   rw [← coe_schwartzPartialFourierSndCLE hB₂]
   exact ContinuousLinearEquiv.bijective _
 
-/-- The inverse of `schwartzPartialFourierSndCLE`: if `B₂ (τ x) y = B₂ y x`, then
+/-- For complete `F` and nondegenerate `B₂` with `B₂ (τ x) y = B₂ y x`,
 `(schwartzPartialFourierSndCLE hB₂).symm f` at `(p.1, -τ p.2)` is the partial transform of `f` in
 the second variable at `p`. -/
 theorem schwartzPartialFourierSndCLE_symm_apply {B₂ : BilinForm ℝ V₂}
@@ -527,23 +510,30 @@ def schwartzPartialFourierFst (B₁ : BilinForm ℝ V₁) :
 /-- `B₁.schwartzPartialFourierFst f` is the partial transform of `f` in the first variable. -/
 @[simp]
 theorem coe_schwartzPartialFourierFst (B₁ : BilinForm ℝ V₁) (f : 𝓢(V₁ × V₂, F)) :
-    ⇑(B₁.schwartzPartialFourierFst f) = B₁.partialFourierFst ⇑f :=
-  (rfl)
+    ⇑(B₁.schwartzPartialFourierFst f) = B₁.partialFourierFst ⇑f := by
+  simp only [schwartzPartialFourierFst, ContinuousLinearMap.comp_apply,
+    SchwartzMap.compCLMOfContinuousLinearEquiv_apply, coe_schwartzPartialFourierSnd,
+    partialFourierFst_eq_partialFourierSnd_comp_swap, Function.comp_def,
+    ContinuousLinearEquiv.prodComm_apply]
 
 variable [CompleteSpace F]
 
-/-- **Inversion for the partial transform in the first variable on Schwartz space**: if `B₁` is
-nondegenerate and `B₁ (τ x) y = B₁ y x`, applying it twice is `f ↦ ((x, y) ↦ f (-τ x, y))`. -/
+/-- **Schwartz inversion in the first variable for complete `F`.** If `B₁` is nondegenerate and
+`B₁ (τ x) y = B₁ y x`, applying the transform twice is `f ↦ ((x, y) ↦ f (-τ x, y))`. -/
 theorem schwartzPartialFourierFst_schwartzPartialFourierFst {B₁ : BilinForm ℝ V₁}
     (hB₁ : B₁.Nondegenerate) {τ : V₁ → V₁} (hτ : ∀ x y, B₁ (τ x) y = B₁ y x)
     (f : 𝓢(V₁ × V₂, F)) (p : V₁ × V₂) :
     B₁.schwartzPartialFourierFst (B₁.schwartzPartialFourierFst f) p = f (-τ p.1, p.2) := by
-  exact schwartzPartialFourierSnd_schwartzPartialFourierSnd hB₁ hτ
-    (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ (ContinuousLinearEquiv.prodComm ℝ V₂ V₁) f)
-    p.swap
+  simpa only [coe_schwartzPartialFourierFst, partialFourierFst_eq_partialFourierSnd_comp_swap,
+    coe_schwartzPartialFourierSnd, SchwartzMap.compCLMOfContinuousLinearEquiv_apply,
+    Function.comp_def, ContinuousLinearEquiv.prodComm_apply, Prod.swap_swap, Prod.swap_prod_mk,
+    Prod.snd_swap, Prod.fst_swap]
+    using schwartzPartialFourierSnd_schwartzPartialFourierSnd hB₁ hτ
+      (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ (ContinuousLinearEquiv.prodComm ℝ V₂ V₁) f)
+      p.swap
 
-/-- For a nondegenerate alternating `B₁`, applying the partial transform in the first variable
-twice is the identity on Schwartz space. -/
+/-- For complete `F` and nondegenerate alternating `B₁`, applying the partial transform in the
+first variable twice is the identity on Schwartz space. -/
 theorem schwartzPartialFourierFst_schwartzPartialFourierFst_of_isAlt {B₁ : BilinForm ℝ V₁}
     (hB₁ : B₁.Nondegenerate) (halt : B₁.IsAlt) (f : 𝓢(V₁ × V₂, F)) :
     B₁.schwartzPartialFourierFst (B₁.schwartzPartialFourierFst f) = f := by
@@ -577,7 +567,7 @@ theorem schwartzPartialFourierFst_bijective {B₁ : BilinForm ℝ V₁} (hB₁ :
   rw [← coe_schwartzPartialFourierFstCLE hB₁]
   exact ContinuousLinearEquiv.bijective _
 
-/-- The inverse of `schwartzPartialFourierFstCLE`: if `B₁ (τ x) y = B₁ y x`, then
+/-- For complete `F` and nondegenerate `B₁` with `B₁ (τ x) y = B₁ y x`,
 `(schwartzPartialFourierFstCLE hB₁).symm f` at `(-τ p.1, p.2)` is the partial transform of `f` in
 the first variable at `p`. -/
 theorem schwartzPartialFourierFstCLE_symm_apply {B₁ : BilinForm ℝ V₁}
