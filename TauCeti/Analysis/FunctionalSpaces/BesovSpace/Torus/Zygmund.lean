@@ -7,8 +7,7 @@ module
 
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Torus.Lacunary
 import TauCeti.Analysis.Fourier.Monomial
-import TauCeti.Analysis.Fourier.Torus.Decay
-import TauCeti.Analysis.Fourier.Torus.FourierCoeff
+import TauCeti.Analysis.Fourier.Torus.Translate
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Torus.Continuous
 import TauCeti.Analysis.InnerProductSpace.Euclidean.IntegerPoints
 
@@ -39,14 +38,11 @@ on the torus by `τ` multiplies its `n`-th Fourier coefficient by `e_n(τ)`, so
 lift and the translation `τ = 2^{-J} eᵢ` the right side is at most `K² 4^{-J}`. For `W`, the
 frequencies `2^j eᵢ` with `j < J` each contribute at least `16 · 4^{-J}` on the left, since
 `|e^{iθ} - 1| = 2 |sin (θ / 2)| ≥ 2θ / π` for `0 ≤ θ ≤ π`
-(`TauCeti.four_mul_le_norm_exp_two_pi_I_mul_sub_one`). Hence `16 J ≤ K²` for every `J`, which is
-impossible.
+(`TauCeti.four_mul_abs_le_norm_exp_two_pi_I_mul_sub_one`). Hence `16 J ≤ K²` for every `J`, which
+is impossible.
 
 ## Main results
 
-* `TauCeti.UnitAddTorus.sum_sq_norm_mFourier_sub_one_mul_mFourierCoeff_le`: the Fourier
-  coefficients of the difference `g(· + τ) - g` of a continuous function are controlled by its
-  supremum.
 * `TauCeti.UnitAddTorus.not_lipschitzWith_of_inv_two_pow_le_norm_mFourierCoeff`: a continuous
   function on the torus whose coefficients at the frequencies `2^j eᵢ` have norm at least `2^{-j}`
   has no Lipschitz lift.
@@ -74,35 +70,6 @@ namespace TauCeti.UnitAddTorus
 open _root_.UnitAddTorus
 
 variable {d : Type*} [Fintype d]
-
-/-! ### Translates and Parseval's identity -/
-
-/-- **Fourier coefficients of a difference of translates.** If a continuous function `g` on the
-torus moves by at most `M` under the translation by `τ`, then the coefficients
-`(e_n(τ) - 1) ĝ(n)` of `g(· + τ) - g` have square sum at most `M²`. -/
-theorem sum_sq_norm_mFourier_sub_one_mul_mFourierCoeff_le {g : C(UnitAddTorus d, ℂ)}
-    {τ : UnitAddTorus d} {M : ℝ} (hg : ∀ z, ‖g (z + τ) - g z‖ ≤ M) (s : Finset (d → ℤ)) :
-    ∑ n ∈ s, ‖(mFourier n τ - 1) * mFourierCoeff g n‖ ^ 2 ≤ M ^ 2 := by
-  let G : C(UnitAddTorus d, ℂ) := g.comp (ContinuousMap.addRight τ) - g
-  have hG (z : UnitAddTorus d) : G z = g (z + τ) - g z := rfl
-  have hcoeff (n : d → ℤ) :
-      mFourierCoeff G n = (mFourier n τ - 1) * mFourierCoeff g n := by
-    have hint : Integrable (fun z ↦ g (z + τ)) :=
-      (g.comp (ContinuousMap.addRight τ)).continuous.integrable_of_hasCompactSupport
-        (HasCompactSupport.of_compactSpace _)
-    rw [show (G : UnitAddTorus d → ℂ) = (fun z ↦ g (z + τ)) - g from funext hG,
-      mFourierCoeff_sub hint (g.continuous.integrable_of_hasCompactSupport
-        (HasCompactSupport.of_compactSpace _)), mFourierCoeff_comp_add, smul_eq_mul, sub_mul,
-      one_mul]
-  have hpars := hasSum_sq_mFourierCoeff_of_memLp
-    (MemLp.of_bound G.continuous.aestronglyMeasurable ‖G‖ (.of_forall G.norm_coe_le_norm))
-  simp only [hcoeff] at hpars
-  refine (sum_le_hasSum s (fun _ _ ↦ by positivity) hpars).trans ?_
-  calc ∫ z, ‖G z‖ ^ 2 ≤ ∫ _ : UnitAddTorus d, M ^ 2 := by
-        refine integral_mono_of_nonneg (Filter.Eventually.of_forall fun _ ↦ by positivity)
-          (integrable_const _) (Filter.Eventually.of_forall fun z ↦ ?_)
-        exact pow_le_pow_left₀ (norm_nonneg _) (hG z ▸ hg z) 2
-    _ = M ^ 2 := by simp
 
 /-! ### A lacunary series without Lipschitz representative -/
 
@@ -152,7 +119,8 @@ theorem not_lipschitzWith_of_inv_two_pow_le_norm_mFourierCoeff [DecidableEq d]
       rw [mFourier_coe_apply, Finset.sum_eq_single i (fun k _ hk ↦ by simp [hk]) (by simp)]
       push_cast
       simp
-    have hlow := four_mul_le_norm_exp_two_pi_I_mul_sub_one hx0 hx1
+    have hlow := abs_of_nonneg hx0 ▸ four_mul_abs_le_norm_exp_two_pi_I_mul_sub_one
+      (abs_of_nonneg hx0 ▸ hx1)
     rw [hmF, norm_mul]
     calc 16 * h ^ 2 = (4 * ((2 : ℝ) ^ j * h) * ((2 : ℝ) ^ j)⁻¹) ^ 2 := by
           field_simp

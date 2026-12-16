@@ -10,11 +10,11 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import TauCeti.Topology.Algebra.Module.Matrix
 
 import Mathlib.Analysis.Calculus.MeanValue
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Analysis.Normed.Group.AddCircle
 import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
+import TauCeti.Topology.Circle.Metric
 import TauCeti.Topology.Instances.AddCircle.UnitAddTorus
 
 /-!
@@ -47,7 +47,8 @@ integrates term by term against an `L¹` function.
 * `TauCeti.norm_fourier_sub_one_le`: `‖e_n h - 1‖ ≤ ‖2πin/T‖ ‖h‖` on the circle, where `‖h‖` is
   the distance from `h` to `0`.
 * `TauCeti.one_le_norm_fourier_sub_one`: `1 ≤ ‖e_n x - 1‖` for `T / (6 |n|) ≤ x ≤ T / (3 |n|)`.
-* `TauCeti.four_mul_le_norm_exp_two_pi_I_mul_sub_one`: `4 x ≤ |e^{2πix} - 1|` for `0 ≤ x ≤ 1 / 2`.
+* `TauCeti.four_mul_abs_le_norm_exp_two_pi_I_mul_sub_one`: `4 |x| ≤ |e^{2πix} - 1|` for
+  `|x| ≤ 1 / 2`.
 * `TauCeti.integral_fourier_mul_deriv_fourier_comp`: for a `C¹` lift `F` with
   `F (x + T) = F x + T`, `∫₀ᵀ e_{-n} (e_m ∘ F)' = (2πin/T) ∫₀ᵀ e_{-n} (e_m ∘ F)`.
 * `TauCeti.continuous_inv_one_sub_mul_fourier`,
@@ -243,19 +244,19 @@ theorem one_le_norm_fourier_sub_one (hT : 0 < T) {n : ℤ} (hn : n ≠ 0) {x : �
       exact neg_le_abs _
   linarith
 
-/-- **Jordan's inequality for the chord to `1`.** `4 x ≤ |e^{2πix} - 1|` for `0 ≤ x ≤ 1 / 2`: the
-chord is `2 sin (πx)`, and `sin y ≥ 2y / π` on `[0, π / 2]`. -/
-theorem four_mul_le_norm_exp_two_pi_I_mul_sub_one {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x ≤ 1 / 2) :
-    4 * x ≤ ‖cexp (2 * π * I * x) - 1‖ := by
-  have hexp : (2 * π * I * x : ℂ) = I * ((2 * π * x : ℝ) : ℂ) := by
-    push_cast
-    ring
-  rw [hexp, Complex.norm_exp_I_mul_ofReal_sub_one, norm_mul, Real.norm_two, Real.norm_eq_abs]
-  have hsin := Real.mul_le_sin (x := 2 * π * x / 2) (by positivity) (by nlinarith [pi_pos])
-  have hpi : 2 / π * (2 * π * x / 2) = 2 * x := by
-    field_simp
-  rw [hpi] at hsin
-  nlinarith [le_abs_self (Real.sin (2 * π * x / 2))]
+/-- **Jordan's inequality for the chord to `1`.** `4 |x| ≤ |e^{2πix} - 1|` for `|x| ≤ 1 / 2`: this
+is Jordan's chord bound `TauCeti.abs_mul_abs_sub_le_pi_div_two_mul_dist_circleMap` for the unit
+circle, between the angles `2πx` and `0`. -/
+theorem four_mul_abs_le_norm_exp_two_pi_I_mul_sub_one {x : ℝ} (hx : |x| ≤ 1 / 2) :
+    4 * |x| ≤ ‖cexp (2 * π * I * x) - 1‖ := by
+  have hθ : |2 * π * x - 0| = 2 * π * |x| := by
+    rw [sub_zero, abs_mul, abs_of_pos two_pi_pos]
+  have hj := abs_mul_abs_sub_le_pi_div_two_mul_dist_circleMap 0 1 (θ := 2 * π * x) (θ' := 0)
+    (by rw [hθ]; nlinarith [pi_pos])
+  rw [hθ, abs_one, one_mul, dist_eq_norm, circleMap_zero, circleMap_zero, ofReal_one, one_mul,
+    one_mul, ofReal_zero, zero_mul, Complex.exp_zero] at hj
+  rw [show (2 * π * I * x : ℂ) = ((2 * π * x : ℝ) : ℂ) * I by push_cast; ring]
+  nlinarith [pi_pos]
 
 /-- **Integration by parts against a reparametrized monomial.** For a `C¹` lift `F` with
 `F (x + T) = F x + T`,
