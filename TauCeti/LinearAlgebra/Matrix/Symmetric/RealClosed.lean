@@ -157,16 +157,21 @@ private theorem IsSymm.exists_mem_orthogonalGroup_eq_of_submatrix_succ {N : ℕ}
   rw [Matrix.mul_apply]
   simp only [mul_diagonal, transpose_apply]
   rw [Fin.sum_univ_succ]
-  refine Fin.cases ?_ (fun i ↦ ?_) i <;> refine Fin.cases ?_ (fun j ↦ ?_) j <;>
-    simp only [B, UnitaryGroup.prodBlockSucc_apply_zero_zero,
-      UnitaryGroup.prodBlockSucc_apply_zero_succ, UnitaryGroup.prodBlockSucc_apply_succ_zero,
-      UnitaryGroup.prodBlockSucc_apply_succ_succ, OneMemClass.coe_one, hMcol, hMrow,
-      mul_zero, zero_mul, mul_one, Finset.sum_const_zero, add_zero, zero_add,
-      Fin.cons_zero, Fin.cons_succ, Pi.single_eq_same,
-      Pi.single_eq_of_ne (Fin.succ_ne_zero _), one_mul]
-  have := congrFun (congrFun hd' i) j
-  rw [submatrix_apply, Matrix.mul_apply] at this
-  simpa only [mul_diagonal, transpose_apply] using this
+  -- The border entries come from `hMcol`/`hMrow`; only the lower right block uses `hd'`.
+  induction i using Fin.cases with
+  | zero =>
+    induction j using Fin.cases with
+    | zero => simp [B, hMcol]
+    | succ j => simp [B, hMrow]
+  | succ i =>
+    induction j using Fin.cases with
+    | zero => simp [B, hMcol]
+    | succ j =>
+      simp only [B, UnitaryGroup.prodBlockSucc_apply_succ_zero,
+        UnitaryGroup.prodBlockSucc_apply_succ_succ, mul_zero, zero_mul, zero_add, Fin.cons_succ]
+      have := congrFun (congrFun hd' i) j
+      rw [submatrix_apply, Matrix.mul_apply] at this
+      simpa only [mul_diagonal, transpose_apply] using this
 
 /-- The orthogonal diagonalization over `Fin N`, by induction on `N`. -/
 private theorem IsSymm.exists_mem_orthogonalGroup_fin :
