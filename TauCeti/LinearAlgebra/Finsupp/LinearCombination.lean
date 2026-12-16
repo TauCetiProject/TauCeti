@@ -43,6 +43,8 @@ coefficients in `R` is the combination over an `R`-algebra `A` with the coeffici
   linearly independent family is equivalent to having unique finitely supported coordinates.
 * `Finsupp.linearCombination_congr`: a linear combination depends only on the vectors indexed by
   the support of its coefficients.
+* `Finsupp.linearCombination_filter_ne_zero`: the filter that removes the indices `i` with
+  `v i = 0` does not change a linear combination of `v`.
 * `Finsupp.linearCombination_single_one_eq_mapDomain`: substituting `single (f i) 1` for each
   basis vector `single i 1` is the relabelling `Finsupp.mapDomain f`.
 * `Submodule.linearCombination_mem`: an `S`-submodule contains every `R`-linear combination of
@@ -125,6 +127,22 @@ theorem Finsupp.linearCombination_congr {v v' : ι → M} {l : ι →₀ R}
     Finsupp.linearCombination R v l = Finsupp.linearCombination R v' l := by
   simp only [Finsupp.linearCombination_apply]
   exact Finsupp.sum_congr fun i hi ↦ by rw [h i hi]
+
+/-- The entries of `l` at the indices `i` with `v i = 0` add `l i • 0 = 0` to the linear
+combination, so the filter that removes them does not change it. -/
+theorem Finsupp.linearCombination_filter_ne_zero {v : ι → M} [DecidablePred fun i ↦ v i ≠ 0]
+    (l : ι →₀ R) :
+    Finsupp.linearCombination R v (l.filter fun i ↦ v i ≠ 0) =
+      Finsupp.linearCombination R v l := by
+  have h : l.filter (fun i ↦ v i ≠ 0) ∈ Finsupp.supported R R (l.support : Set ι) := by
+    rw [Finsupp.mem_supported, Finsupp.support_filter]
+    exact Finset.coe_subset.2 (Finset.filter_subset _ _)
+  rw [Finsupp.linearCombination_apply_of_mem_supported R h,
+    Finsupp.linearCombination_apply_of_mem_supported R (Finsupp.mem_supported_support R l)]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  by_cases hi : v i = 0
+  · rw [hi, smul_zero, smul_zero]
+  · rw [Finsupp.filter_apply_pos (fun i ↦ v i ≠ 0) l hi]
 
 /-- Substituting the basis vector of `f i` for the basis vector of each `i` relabels a vector of
 coefficients along `f`. -/
