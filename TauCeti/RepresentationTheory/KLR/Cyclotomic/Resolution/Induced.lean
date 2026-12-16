@@ -40,8 +40,10 @@ variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
   {A : SymmetrizableDatum I} (P : Parameters A k) (Λ : I → ℕ)
   (a n m : ℕ) (h : a + n ≤ m)
 
-/-- The regular cyclotomic module with scalars restricted along the quotient map. -/
-local instance : Module (QuiverHeckeAlgebra P n) (CyclotomicQuiverHeckeAlgebra P n Λ) :=
+/-- The regular cyclotomic module with scalars restricted along the quotient map.
+Activate with `open scoped TauCeti.KLR.BlockCyclotomicModule`. -/
+scoped instance instModuleCyclotomicQuiverHeckeAlgebra :
+    Module (QuiverHeckeAlgebra P n) (CyclotomicQuiverHeckeAlgebra P n Λ) :=
   Module.compHom _ (CyclotomicQuiverHeckeAlgebra.mkAlgHom (P := P) (n := n) (Λ := Λ)).toRingHom
 
 private theorem quotientRelations_eq :
@@ -93,8 +95,16 @@ theorem inducedEquiv_tmul_mkAlgHom (x : QuiverHeckeAlgebra P m)
   erw [BalancedExtension.quotientEquiv_tmul]
   -- The tensor quotient uses the ring-hom view of blockMap; the partial quotient
   -- uses its algebra-hom view. Unfolding these coercions aligns the regular module actions.
-  erw [Submodule.mkQ_apply]
-  simp only [Equiv.refl_apply, mk_def, Submodule.mkQ_apply, RingHom.coe_coe]
+  simp only [Submodule.mkQ_apply, Submodule.quotEquivOfEq_mk, mk_def, RingHom.coe_coe]
+
+/-- The induced-module identification sends a tensor with right factor one to its class. -/
+@[simp]
+theorem inducedEquiv_tmul_one (x : QuiverHeckeAlgebra P m) :
+    inducedEquiv P Λ a n m h
+      (BalancedExtension.tmul _ x (1 : CyclotomicQuiverHeckeAlgebra P n Λ)) =
+        mk P Λ a n m h x := by
+  rw [← map_one CyclotomicQuiverHeckeAlgebra.mkAlgHom,
+    inducedEquiv_tmul_mkAlgHom, map_one, mul_one]
 
 /-- Every partial quotient representative corresponds to a tensor with right factor one. -/
 @[simp]

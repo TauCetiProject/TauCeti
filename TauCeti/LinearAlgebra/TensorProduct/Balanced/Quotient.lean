@@ -35,8 +35,8 @@ private theorem quotientForward_tmul (s : S) (r : R) :
       (Ideal.map f N).mkQ (s * f r) := by
   rw [quotientForward, lift_tmul]
   erw [Submodule.mapQ_apply]
-  rw [RingHom.coe_toSemilinearMap, ← Submodule.Quotient.mk_smul, smul_eq_mul]
-  rfl
+  rw [RingHom.coe_toSemilinearMap, ← Submodule.Quotient.mk_smul, smul_eq_mul,
+    Submodule.mkQ_apply]
 
 private def quotientBackward : S ⧸ Ideal.map f N →ₗ[S] BalancedExtension f (R ⧸ N) :=
   (Ideal.map f N).liftQ
