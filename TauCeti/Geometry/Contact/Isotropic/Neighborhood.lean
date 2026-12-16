@@ -654,6 +654,17 @@ private theorem twoFormL_isotropicExtension {q : Q} {v w : TangentSpace I (i q)}
   ring
 
 include hi hj hα hβ hCL hCω in
+/-- **The ambient extension carries `dβ` to `c dα` on the contact hyperplane**, in the form of the
+neighbourhood theorems with prescribed first-order data. -/
+private theorem mextDeriv_isotropicExtension {q : Q} {v w : TangentSpace I (i q)}
+    (hv : v ∈ RoughForm.ker α.val (i q)) (hw : w ∈ RoughForm.ker α.val (i q)) :
+    mextDeriv β.val (j q) ![isotropicExtension gM gN i j α β c C q v,
+        isotropicExtension gM gN i j α β c C q w] = c q * mextDeriv α.val (i q) ![v, w] := by
+  rw [RoughForm.mem_ker] at hv hw
+  rw [← twoFormL_apply, ← twoFormL_apply]
+  exact twoFormL_isotropicExtension hi hj hα hβ hCL hCω hv hw
+
+include hi hj hα hβ hCL hCω in
 /-- **The ambient extension is injective**: a vector it kills is in the kernel of `α` by the
 first identity, and `dα`-orthogonal to the contact hyperplane by the second. -/
 private theorem injective_isotropicExtension (hc : ∀ q, 0 < c q) (q : Q) :
@@ -835,15 +846,32 @@ private theorem contMDiff_isotropicExtension (hc : ContMDiff J 𝓘(ℝ) ∞ c)
     (contMDiff_transverseExtension_transverseCoeff hα hβ hc)).congr fun p ↦
     congrArg (TotalSpace.mk (j p.proj)) (isotropicExtension_apply' gM gN i j α β c C p.proj _)
 
+include hα hβ in
+/-- **The ambient extension is smooth in tangent coordinates** along `Q`, when `c` is smooth and
+`C` is smooth on the pulled-back ambient tangent bundle. -/
+private theorem contMDiffAt_inTangentCoordinates_isotropicExtension
+    (hc : ContMDiff J 𝓘(ℝ) ∞ c)
+    (hC : ContMDiff (J.prod 𝓘(ℝ, E)) (K.prod 𝓘(ℝ, F)) ∞
+      (fun p : TotalSpace E ((i : Q → M) *ᵖ (TangentSpace I)) ↦
+        (⟨j p.proj, C p.proj p.snd⟩ : TangentBundle K N))) (q : Q) :
+    ContMDiffAt J 𝓘(ℝ, E →L[ℝ] F) ∞
+      (inTangentCoordinates I K i j (isotropicExtension gM gN i j α β c C) q) q :=
+  Bundle.Pullback.contMDiffAt_inCoordinates_of_contMDiffAt i
+    (⟨j, j.contMDiff.continuous⟩ : C(Q, N)) (j.contMDiff q) _
+    fun _ ↦ contMDiff_isotropicExtension hα hβ hc hC _
+
 omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] in
 include hi in
-/-- On the Levi orthogonal of the tangent image, the ambient extension is the Levi extension. -/
+/-- On the Levi orthogonal of the tangent image, the ambient extension is the Levi extension
+`C s + dj_q (P l - P' (C s))`, where `s = l - di_q (P l)` is the `gM`-normal part of `l`. -/
 private theorem isotropicExtension_apply_of_mem {q : Q} {v : TangentSpace I (i q)}
     (hv : α.val (i q) ![v] = 0) (hv' : ∀ t, mextDeriv α.val (i q) ![mfderiv J I i q t, v] = 0) :
-    isotropicExtension gM gN i j α β c C q v = leviExtension gM gN i j C q v := by
+    isotropicExtension gM gN i j α β c C q v = C q (i.normalPart gM q v) +
+      mfderiv J K j q (i.tangentialPart gM q v) -
+        mfderiv J K j q (j.tangentialPart gN q (C q (i.normalPart gM q v))) := by
   have ht : transverseCoeff gM i α q v = 0 := (transverseCoeff_eq_zero_iff hi q v).2 fun t ↦ by
     rw [twoFormL_swap, twoFormL_apply, hv', neg_zero]
-  rw [isotropicExtension_apply, leviPart_apply']
+  rw [← leviExtension_apply, isotropicExtension_apply, leviPart_apply']
   simp [hv, ht]
 
 variable (gM gN) in
@@ -876,13 +904,11 @@ theorem exists_ambientExtension_of_isHorizontalMap
           mfderiv J K j q (j.tangentialPart gN q (C q (i.normalPart gM q v))) := by
   refine ⟨isotropicExtension gM gN i j α β c C, fun q ↦ ?_,
     fun q ↦ ContinuousLinearMap.ext (isotropicExtension_mfderiv hi q),
-    apply_isotropicExtension hi hj hα hβ hCL, fun q v w hv hw ↦ ?_, fun q v hv hv' ↦ ?_⟩
-  · exact Bundle.Pullback.contMDiffAt_inCoordinates_of_contMDiffAt i
-      (⟨j, j.contMDiff.continuous⟩ : C(Q, N)) (j.contMDiff q) _
-      fun _ ↦ contMDiff_isotropicExtension hα hβ hc hC _
-  · rw [← twoFormL_apply, ← twoFormL_apply]
-    exact twoFormL_isotropicExtension hi hj hα hβ hCL hCω hv hw
-  · rw [isotropicExtension_apply_of_mem hi hv hv', leviExtension_apply]
+    apply_isotropicExtension hi hj hα hβ hCL, fun q v w hv hw ↦ ?_,
+    fun q v hv hv' ↦ isotropicExtension_apply_of_mem hi hv hv'⟩
+  · exact contMDiffAt_inTangentCoordinates_isotropicExtension hα hβ hc hC q
+  · exact mextDeriv_isotropicExtension hi hj hα hβ hCL hCω (RoughForm.mem_ker.2 hv)
+      (RoughForm.mem_ker.2 hw)
 
 end Extension
 
@@ -926,12 +952,9 @@ private theorem exists_contMDiffAt_isInvertible_isotropicExtension
     (E := fun x : M ↦ TangentSpace I x)
   obtain ⟨gN⟩ := nonempty_contMDiffRiemannianMetric (IB := K) (n := ⊤) (F := F)
     (E := fun y : N ↦ TangentSpace K y)
-  refine ⟨gM, gN, fun q ↦ ?_, fun q ↦ ?_⟩
-  · exact Bundle.Pullback.contMDiffAt_inCoordinates_of_contMDiffAt i
-      (⟨j, j.contMDiff.continuous⟩ : C(Q, N)) (j.contMDiff q) _
-      fun _ ↦ contMDiff_isotropicExtension hα hβ hc hC _
-  · exact (ContinuousLinearMap.isInvertible_iff_injective_of_finrank_eq hdim).2
-      (injective_isotropicExtension hi hj hα hβ hCL hCω hc₀ q)
+  exact ⟨gM, gN, contMDiffAt_inTangentCoordinates_isotropicExtension hα hβ hc hC,
+    fun q ↦ (ContinuousLinearMap.isInvertible_iff_injective_of_finrank_eq hdim).2
+      (injective_isotropicExtension hi hj hα hβ hCL hCω hc₀ q)⟩
 
 /-- **Contact neighbourhood germs of isotropic submanifolds.** Let `i : Q → M` and `j : Q → N` be
 smooth embeddings of a nonempty manifold which are isotropic, `i^* α = 0` and `j^* β = 0`, with
@@ -969,10 +992,8 @@ theorem exists_partialDiffeomorph_comp_eq_mpullback_eq_smul_of_isHorizontalMap
     exists_contMDiffAt_isInvertible_isotropicExtension i j hi hj hα hβ hdim hc hc₀ hC hCL hCω
   refine i.exists_partialDiffeomorph_comp_eq_mpullback_eq_smul j.contMDiff j.isEmbedding.isInducing
     hA hAinv (fun q ↦ ContinuousLinearMap.ext (isotropicExtension_mfderiv hi q)) hα hc₀
-    (apply_isotropicExtension hi hj hα hβ hCL) fun q v hv w hw ↦ ?_
-  rw [RoughForm.mem_ker] at hv hw
-  rw [← twoFormL_apply, ← twoFormL_apply]
-  exact twoFormL_isotropicExtension hi hj hα hβ hCL hCω hv hw
+    (apply_isotropicExtension hi hj hα hβ hCL) fun _ _ hv _ hw ↦
+      mextDeriv_isotropicExtension hi hj hα hβ hCL hCω hv hw
 
 /-- **Contact neighbourhood germs of closed isotropic submanifolds realizing a conformal
 symplectic normal map.** Let `i : Q → M` and `j : Q → N` be smooth embeddings of a nonempty
@@ -1020,16 +1041,14 @@ theorem exists_partialDiffeomorph_comp_eq_mpullback_eq_smul_mfderiv_apply_eq_add
     i.exists_partialDiffeomorph_comp_eq_mpullback_eq_smul_mfderiv_apply_eq hic
       (SmoothForm.apply_mfderiv_of_isHorizontalMap hi) j.contMDiff j.isEmbedding.isInducing hA
       hAinv (fun q ↦ ContinuousLinearMap.ext (isotropicExtension_mfderiv hi q)) hα hc₀
-      (apply_isotropicExtension hi hj hα hβ hCL) fun q v hv w hw ↦ by
-        rw [RoughForm.mem_ker] at hv hw
-        rw [← twoFormL_apply, ← twoFormL_apply]
-        exact twoFormL_isotropicExtension hi hj hα hβ hCL hCω hv hw
+      (apply_isotropicExtension hi hj hα hβ hCL) fun _ _ hv _ hw ↦
+        mextDeriv_isotropicExtension hi hj hα hβ hCL hCω hv hw
   refine ⟨φ, hsrc, hφi, hφ, hφc, fun q v hv hv' ↦ ?_⟩
   -- On the Levi orthogonal, the ambient extension is `C` up to the tangent image of `j`.
   obtain ⟨t, ht⟩ := hCi q (i.tangentialPart gM q v)
   refine ⟨i.tangentialPart gM q v - j.tangentialPart gN q (C q (i.normalPart gM q v)) - t, ?_⟩
   rw [hφd q v (RoughForm.mem_ker.2 hv), isotropicExtension_apply_of_mem hi hv hv',
-    leviExtension_apply, SmoothEmbedding.normalPart_apply, map_sub (C q), ht]
+    SmoothEmbedding.normalPart_apply, map_sub (C q), ht]
   simp only [map_sub]
   abel
 
