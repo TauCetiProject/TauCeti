@@ -26,7 +26,7 @@ unit, so its zeros count negatively. This is what an element `η` of the kernel 
 adjoint `D*` of a real Cauchy–Riemann operator `D` on a complex line bundle looks like: in a chart,
 the values `r = η(1)` of the `(0,1)`-form `η` satisfy `‖∂r‖ ≤ C ‖r‖`
 (`TauCeti.FiniteBundleAtlas.`
-`norm_complexLinearPartL_fderiv_coord_apply_one_le_of_mem_kerFormalAdjoint`).
+`norm_complexLinearPartL_fderiv_coord_apply_one_le_of_formalAdjoint_eq_zero`).
 For a metric connection these elements represent the cokernel of `D`, so bounding their zeros is
 the zero-count input to the cokernel half of the vanishing theorem for real Cauchy–Riemann
 operators on line bundles (McDuff–Salamon, Theorem C.1.10 (iii)). That half also needs the

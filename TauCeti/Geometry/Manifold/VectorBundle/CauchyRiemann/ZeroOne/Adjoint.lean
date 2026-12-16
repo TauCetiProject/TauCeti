@@ -10,11 +10,13 @@ public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.Hom
 public import TauCeti.Analysis.Complex.OperatorNorm
 public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.ZeroOne.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
 import TauCeti.Topology.VectorBundle.Section
-import Mathlib.Geometry.Manifold.BumpFunction
+import TauCeti.Topology.VectorBundle.Hom
+import TauCeti.Topology.VectorBundle.Trivialization
 
 /-!
 # The formal adjoint of a real Cauchy–Riemann operator in a chart
@@ -40,7 +42,9 @@ tangent vector read as `1`) and `Kᵢ` is the zeroth-order term
 trivialization of one-forms is defined (`TauCeti.FiniteBundleAtlas.contDiffOn_chartConformalFactor`,
 `TauCeti.FiniteBundleAtlas.contDiffOn_chartZeroOneZeroOrder`), a neighbourhood of the closure of
 the chart image, and `λᵢ` is positive there. This is the chart form McDuff–Salamon use to put `D*`
-in the form of a Cauchy–Riemann operator of `∂`-type. More generally, `Kᵢ` is `C^n` if `D` is `C^n`.
+in the form of a Cauchy–Riemann operator of `∂`-type. More generally, `Kᵢ` is `C^n` if `D` and the
+fibre metric are `C^n`. The factor `λᵢ` is positive for any tangent metric on a real `C¹` surface
+modeled on `ℂ` and is `C^n` for a `C^n` metric on a real `C^(n+1)` surface.
 
 The proof writes `η` near the point as `∑ₖ rₖ eₖ` in the chart frame (`rₖ` the coordinates of `r`)
 and applies the Leibniz rule `D* (f e) = f D* e - e (grad f)`
@@ -126,7 +130,7 @@ theorem differentiableAt_coord_apply_one [ContMDiffVectorBundle 1 F V 𝓘(ℝ, 
 
 end RealBundle
 
-variable {M : Type*} [TopologicalSpace M] [ChartedSpace ℂ M] [IsManifold 𝓘(ℂ) ∞ M]
+variable {M : Type*} [TopologicalSpace M] [ChartedSpace ℂ M]
 
 /-! ### The tangent metric in complex coordinates -/
 
@@ -135,6 +139,10 @@ section ConformalFactor
 variable {F : Type*} [TopologicalSpace F] {V : M → Type*}
   [TopologicalSpace (TotalSpace F V)] [∀ x, TopologicalSpace (V x)] [FiberBundle F V]
   (A : FiniteBundleAtlas ℂ M F V) (i : Fin A.n)
+
+section RealSurface
+
+variable [IsManifold 𝓘(ℝ, ℂ) 1 M]
 
 /-- The points read from the chart target lie in the base set of the tangent trivialization at the
 centre. -/
@@ -161,12 +169,38 @@ theorem chartConformalFactor_def (z : ℂ) :
 /-- The conformal factor is positive on the target of chart `i`. -/
 theorem chartConformalFactor_pos {z : ℂ} (hz : z ∈ (A.chart i).target) :
     0 < A.chartConformalFactor i z := by
+  have hb := A.symm_mem_tangent_baseSet i hz
+  rw [chartConformalFactor_def, Trivialization.symmL_apply _ hb]
+  exact pow_pos (norm_pos_iff.2 ((Trivialization.symm_apply_ne_zero_iff ℝ _ hb).2 one_ne_zero)) 2
+
+end RealSurface
+
+variable [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, ℂ) x)]
+
+/-- On a real `C^(n+1)` surface with a `C^n` tangent metric, the conformal factor is `C^n`
+on the target of chart `i`. -/
+theorem contDiffOn_chartConformalFactor {n : ℕ∞ω} [IsManifold 𝓘(ℝ, ℂ) (n + 1) M] :
+    haveI : IsManifold 𝓘(ℝ, ℂ) 1 M := .of_le (n := n + 1) le_add_self
+    ∀ [IsContMDiffRiemannianBundle 𝓘(ℝ, ℂ) n ℂ (fun x : M ↦ TangentSpace 𝓘(ℝ, ℂ) x)],
+      ContDiffOn ℝ n (A.chartConformalFactor i) (A.chart i).target := by
+  have : IsManifold 𝓘(ℝ, ℂ) 1 M := .of_le (n := n + 1) le_add_self
+  intro hmetric
+  have : IsManifold 𝓘(ℝ, ℂ) n M := .of_le (n := n + 1) le_self_add
+  have : ContMDiffVectorBundle n ℂ (TangentSpace 𝓘(ℝ, ℂ) : M → Type _) 𝓘(ℝ, ℂ) :=
+    TangentBundle.contMDiffVectorBundle
   set e := trivializationAt ℂ (TangentSpace 𝓘(ℝ, ℂ) : M → Type _) (A.center i)
-  have hb : (A.chart i).symm z ∈ e.baseSet := A.symm_mem_tangent_baseSet i hz
-  refine pow_pos (norm_pos_iff.2 fun h ↦ (one_ne_zero : (1 : ℂ) ≠ 0) ?_) 2
-  have h1 := e.continuousLinearMapAt_symmL (R := ℝ) hb (1 : ℂ)
-  rw [h, map_zero] at h1
-  exact h1.symm
+  have hφ : ContMDiffOn 𝓘(ℝ, ℂ) 𝓘(ℝ) n (fun x ↦ ⟪e.symm x (1 : ℂ), e.symm x (1 : ℂ)⟫)
+      e.baseSet := fun x hx ↦
+    have hs := (e.contMDiffOn_section_symm (n := n) subset_rfl
+      (u := fun _ ↦ (1 : ℂ)) contMDiffOn_const).contMDiffAt (e.open_baseSet.mem_nhds hx)
+    (hs.inner_bundle hs).contMDiffWithinAt
+  rw [← contMDiffOn_iff_contDiffOn]
+  refine (hφ.comp contMDiffOn_chart_symm fun z hz ↦ A.symm_mem_tangent_baseSet i hz).congr
+    fun z hz ↦ ?_
+  simp only [chartConformalFactor_def, Function.comp_apply, real_inner_self_eq_norm_sq]
+  rw [Trivialization.symmL_apply _ (A.symm_mem_tangent_baseSet i hz)]
+
+variable [IsManifold 𝓘(ℂ) ∞ M]
 
 /-- **The metric is conformal in a chart.** If the almost complex structure is orthogonal at the
 point read at `z` in the chart target, the metric there is `λᵢ z` times the flat metric of the
@@ -204,25 +238,9 @@ theorem inner_eq_chartConformalFactor_mul {z : ℂ} (hz : z ∈ (A.chart i).targ
     hperp, real_inner_comm a ja, Complex.mul_re, Complex.conj_re, Complex.conj_im]
   ring
 
-variable [IsContMDiffRiemannianBundle 𝓘(ℝ, ℂ) ∞ ℂ (fun x : M ↦ TangentSpace 𝓘(ℝ, ℂ) x)]
-
-/-- The conformal factor is smooth on the target of chart `i`. -/
-theorem contDiffOn_chartConformalFactor :
-    ContDiffOn ℝ ∞ (A.chartConformalFactor i) (A.chart i).target := by
-  have : IsManifold 𝓘(ℝ, ℂ) ∞ M := IsManifold.restrictScalars ℝ ‹_›
-  set e := trivializationAt ℂ (TangentSpace 𝓘(ℝ, ℂ) : M → Type _) (A.center i)
-  have hφ : ContMDiffOn 𝓘(ℝ, ℂ) 𝓘(ℝ) ∞ (fun x ↦ ⟪e.symm x (1 : ℂ), e.symm x (1 : ℂ)⟫)
-      e.baseSet := fun x hx ↦
-    have hs := (e.contMDiffOn_section_symm (n := ∞) subset_rfl
-      (u := fun _ ↦ (1 : ℂ)) contMDiffOn_const).contMDiffAt (e.open_baseSet.mem_nhds hx)
-    (hs.inner_bundle hs).contMDiffWithinAt
-  rw [← contMDiffOn_iff_contDiffOn]
-  refine (hφ.comp contMDiffOn_chart_symm fun z hz ↦ A.symm_mem_tangent_baseSet i hz).congr
-    fun z hz ↦ ?_
-  simp only [chartConformalFactor_def, Function.comp_apply, real_inner_self_eq_norm_sq]
-  rw [Trivialization.symmL_apply _ (A.symm_mem_tangent_baseSet i hz)]
-
 end ConformalFactor
+
+variable [IsManifold 𝓘(ℂ) ∞ M]
 
 /-! ### Reading antilinear forms at one -/
 
@@ -328,14 +346,11 @@ theorem contMDiffOn_zeroOneFrame {n : ℕ∞ω} [ENat.LEInfty n]
 one-forms. -/
 @[simp] theorem zeroOneFrame_ne_zero (k : Fin (finrank ℝ F)) {x : M}
     (hx : x ∈ (A.chart i).source ∧ x ∈ (A.triv i).baseSet) : A.zeroOneFrame i k x ≠ 0 := by
-  intro h
-  have h1 := congrArg (· 1)
-    ((A.tangentHom.triv i).continuousLinearMapAt_symmL (R := ℝ)
-      (A.mem_tangentHom_triv_baseSet_iff.2 hx)
-      (antilinearOfOneL F (finBasis ℝ F k)))
-  rw [← A.zeroOneFrame_def i k x, h, map_zero] at h1
-  simp only [zero_apply, ContinuousLinearMap.antilinearOfOneL_apply_apply_one] at h1
-  exact (finBasis ℝ F).ne_zero k h1.symm
+  have hb := A.mem_tangentHom_triv_baseSet_iff.2 hx
+  rw [zeroOneFrame_def, Trivialization.symmL_apply _ hb,
+    Trivialization.symm_apply_ne_zero_iff ℝ _ hb]
+  exact (map_ne_zero_iff _ ContinuousLinearMap.antilinearOfOneL_injective).2
+    ((finBasis ℝ F).ne_zero k)
 
 /-- **A chart frame form spans the `(0,1)`-forms of a line bundle.** If `V` has complex rank one,
 any single chart frame form `zeroOneFrame A i k` is a local frame, on the base set of the
@@ -452,13 +467,12 @@ theorem continuousLinearMapAt_zeroOneFrame_mgradient {y : ℂ}
     apply Complex.ext
     · simpa [Complex.inner, Complex.real_smul] using hd 1
     · simpa [Complex.inner, Complex.real_smul] using hd Complex.I
-  have hx' := A.mem_tangentHom_triv_baseSet_iff.1 hy.2
-  have hframe := DFunLike.congr_fun (A.coord_zeroOneFrame i k hx') t
-  rw [coord_tangentHom, ContinuousLinearMap.inCoordinates_eq hxT hx'.2,
-    Trivialization.coe_continuousLinearEquivAt_eq', Trivialization.symm_continuousLinearEquivAt_eq',
-    ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
-    Tt.symmL_continuousLinearMapAt hxT] at hframe
-  refine hframe.trans ?_
+  have hxV := (A.mem_tangentHom_triv_baseSet_iff.1 hy.2).2
+  simp only [zeroOneFrame_def, triv, hom_trivializationAt,
+    Trivialization.continuousLinearMap_symmL, ContinuousLinearMap.comp_apply]
+  -- The one-form atlas retains the centres of the original atlas by definition.
+  have hc : A.tangentHom.center i = A.center i := rfl
+  rw [hc, (A.triv i).continuousLinearMapAt_symmL hxV]
   rw [eq_inv_smul_iff₀ (A.chartConformalFactor_pos i hy.1).ne']
   rw [← map_smul, ht, map_add, map_smul, map_smul,
     ContinuousLinearMap.antilinearOfOneL_apply_apply_one]
@@ -579,16 +593,14 @@ theorem contDiffOn_chartZeroOneZeroOrder
   have : ContMDiffVectorBundle n F V 𝓘(ℝ, ℂ) := .of_le ENat.LEInfty.out
   refine ContDiffOn.sum fun k _ ↦ contDiffOn_const.smulRight ?_
   intro y₀ hy₀
-  -- Applying `D*` to a smooth cutoff of the frame form gives a `C^n` section agreeing
-  -- with `D*` of the original frame form near the point.
-  obtain ⟨ρ, -, hρ⟩ := (SmoothBumpFunction.nhds_basis_tsupport (I := 𝓘(ℝ, ℂ))
-    ((A.chart i).symm y₀)).mem_iff.mp ((A.tangentHom.triv i).open_baseSet.mem_nhds hy₀.2)
-  set η₀ := (ρ : M → ℝ) • A.zeroOneFrame i k
-  have hη₀ : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ →L[ℝ] F)) ∞ fun x ↦
-      TotalSpace.mk' (ℂ →L[ℝ] F) (E := fun y ↦ TangentSpace 𝓘(ℝ, ℂ) y →L[ℝ] V y) x (η₀ x) :=
-    ρ.contMDiff.contMDiffOn.smul_section_of_tsupport (A.tangentHom.triv i).open_baseSet hρ
+  -- Extend the frame near the point so the global regularity theorem applies.
+  obtain ⟨η₀, hη₀, -⟩ :=
+    ContMDiffSection.exists_eventuallyEq_isCompact_tsupport_subset isCompact_singleton
+      (by rw [nhdsSet_singleton]; exact (A.tangentHom.triv i).open_baseSet.mem_nhds hy₀.2)
       (A.contMDiffOn_zeroOneFrame (n := ∞) i k)
-  have hc := A.contDiffOn_coord (hD.contMDiff_formalAdjoint_of_complex_vectorBundle cov hDs hη₀) i
+  rw [nhdsSet_singleton] at hη₀
+  have hc := A.contDiffOn_coord
+    (hD.contMDiff_formalAdjoint_of_complex_vectorBundle cov hDs η₀.contMDiff) i
   have hb : (A.chart i).symm y₀ ∈ (A.triv i).baseSet :=
     (A.mem_tangentHom_triv_baseSet_iff.1 hy₀.2).2
   have hU : (A.chart i).target ∩ (A.chart i).symm ⁻¹' (A.triv i).baseSet ∈ 𝓝 y₀ :=
@@ -596,9 +608,8 @@ theorem contDiffOn_chartZeroOneZeroOrder
   have hsymm := ((A.chart i).continuousAt_symm hy₀.1).tendsto
   have hev : A.coord i (hD.formalAdjoint cov η₀) =ᶠ[𝓝 y₀]
       A.coord i (hD.formalAdjoint cov (A.zeroOneFrame i k)) := by
-    filter_upwards [hsymm.eventually ρ.eventuallyEq_one.eventually_nhds] with z hz1
-    have h := hD.formalAdjoint_congr_of_eventuallyEq cov (η := η₀) (η' := A.zeroOneFrame i k)
-      (hz1.mono fun x hx ↦ by simp [η₀, hx])
+    filter_upwards [hsymm.eventually hη₀.eventually_nhds] with z hz
+    have h := hD.formalAdjoint_congr_of_eventuallyEq cov (η := η₀) (η' := A.zeroOneFrame i k) hz
     rw [coord_def, coord_def, h]
   exact ((hc.contDiffAt hU).congr_of_eventuallyEq hev.symm).contDiffWithinAt
 
