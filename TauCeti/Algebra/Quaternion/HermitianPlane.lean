@@ -221,8 +221,9 @@ theorem isSymm_hermitianForm : (hermitianForm a b c).IsSymm := by
 theorem hermitianForm_mul_mul (β x y : ℍ[R,a,b,c]) :
     hermitianForm a b c (ofU (β * x)) (ofU (β * y)) =
       normForm a b c β • hermitianForm a b c (ofU x) (ofU y) := by
-  simp only [hermitianForm, LinearMap.mk₂'ₛₗ_apply, LinearEquiv.symm_apply_apply, star_mul]
-  rw [mul_assoc, ← mul_assoc (star β), star_mul_self, ← mul_assoc, ← coe_commutes, mul_assoc,
+  have h : star x * star β * (β * y) = (normForm a b c β : ℍ[R,a,b,c]) * (star x * y) := by
+    rw [mul_assoc, ← mul_assoc (star β), star_mul_self, (coe_commute _ _).symm.left_comm]
+  simp only [hermitianForm, LinearMap.mk₂'ₛₗ_apply, LinearEquiv.symm_apply_apply, star_mul, h,
     component_coe_mul, Algebra.smul_def]
 
 /-- Right multiplication by `z` and `w` in `R[ω]` multiplies the Hermitian form by `σ(z) w`. -/
@@ -326,18 +327,6 @@ theorem similitudeMultiplier_planeSimilitude (g : ℍ[R,a,b,c]ˣ × Eˣ) :
     := by
   simp
 
-/-- A scalar of `R[ω]` fixed by the conjugation is central in `ℍ[R,a,b,c]`. -/
-private theorem ofQuadraticAlgebra_mul_comm_of_star_eq {z : E} (hz : star z = z)
-    (x : ℍ[R,a,b,c]) : ofQuadraticAlgebra c z * x = x * ofQuadraticAlgebra c z := by
-  have h1 := congrArg QuadraticAlgebra.re hz
-  have h2 := congrArg QuadraticAlgebra.im hz
-  simp only [QuadraticAlgebra.re_star, QuadraticAlgebra.im_star] at h1 h2
-  ext <;> simp
-  · ring
-  · ring
-  · linear_combination (-x.imJ) * h1 - a * x.imK * h2
-  · linear_combination x.imK * h1 - x.imJ * h2
-
 /-- **The kernel of the action.** The pair `(β, α)` acts trivially exactly when `β` is the image
 of `α` and `α` is fixed by the conjugation of `R[ω]`. -/
 theorem planeAction_eq_one_iff (g : ℍ[R,a,b,c]ˣ × Eˣ) :
@@ -350,8 +339,7 @@ theorem planeAction_eq_one_iff (g : ℍ[R,a,b,c]ˣ × Eˣ) :
     simp only [planeAction_apply_of, LinearEquiv.symm_apply_apply, one_apply_eq_self,
       mul_one] at h1 hj
     have hβ : (g.1 : ℍ[R,a,b,c]) = ofQuadraticAlgebra c g.2 := by
-      rw [← mul_one (g.1 : ℍ[R,a,b,c]), ← map_one (ofQuadraticAlgebra c), ← Units.inv_mul g.2,
-        map_mul, ← mul_assoc, h1, one_mul]
+      simpa [mul_assoc] using congrArg (· * ofQuadraticAlgebra c (g.2 : E)) h1
     refine ⟨hβ, ?_⟩
     rw [hβ] at hj
     have hcomm : ofQuadraticAlgebra c (g.2 : E) * ⟨0, 0, 1, 0⟩ =
@@ -359,7 +347,7 @@ theorem planeAction_eq_one_iff (g : ℍ[R,a,b,c]ˣ × Eˣ) :
       calc ofQuadraticAlgebra c (g.2 : E) * ⟨0, 0, 1, 0⟩
           = ofQuadraticAlgebra c (g.2 : E) * ⟨0, 0, 1, 0⟩ * ofQuadraticAlgebra c ↑g.2⁻¹ *
               ofQuadraticAlgebra c (g.2 : E) := by
-            rw [mul_assoc _ (ofQuadraticAlgebra c _), ← map_mul, Units.inv_mul, map_one, mul_one]
+            simp [mul_assoc]
         _ = ⟨0, 0, 1, 0⟩ * ofQuadraticAlgebra c (g.2 : E) := by rw [hj]
         _ = ofQuadraticAlgebra c (star (g.2 : E)) * ⟨0, 0, 1, 0⟩ := j_mul_ofQuadraticAlgebra c _
     have hJ := congrArg imJ hcomm
@@ -371,8 +359,7 @@ theorem planeAction_eq_one_iff (g : ℍ[R,a,b,c]ˣ × Eˣ) :
   · rintro ⟨hβ, hα⟩
     ext x
     obtain ⟨x, rfl⟩ := (ofU).surjective x
-    rw [planeAction_apply_of, hβ, ofQuadraticAlgebra_mul_comm_of_star_eq c hα, mul_assoc,
-      ← map_mul, Units.mul_inv, map_one, mul_one, one_apply_eq_self]
+    simp [hβ, ofQuadraticAlgebra_mul_comm_of_star_eq c hα, mul_assoc]
 
 /-- A pair acts trivially as a similitude exactly when it acts trivially on the plane: the
 multiplier `Nrd(β) N(α)⁻¹` of a trivially acting pair is automatically `1`. -/
@@ -474,7 +461,7 @@ private theorem exists_eq_planeAction_of_isometry [Fact (∀ r : K, r ^ 2 ≠ a 
     have hw : ((Units.map (ofQuadraticAlgebra c).toMonoidHom δ : ℍ[K,a,b,c]ˣ) : ℍ[K,a,b,c]) =
         ofQuadraticAlgebra c (δ : L) := by
       simp
-    rw [hw, hδj, mul_assoc, ← map_mul, hδ, mul_assoc, Units.mul_inv, mul_one]
+    rw [hw, hδj, mul_assoc, ← map_mul, hδ, Units.mul_inv_cancel_right]
 
 /-- **Every similitude of the plane comes from a pair `(β, α)`.** If `L = K(ω)` is a field and
 `c ≠ 0`, every similitude of the Hermitian form on `ℍ[K,a,b,c]` is `x ↦ β x α⁻¹` for some

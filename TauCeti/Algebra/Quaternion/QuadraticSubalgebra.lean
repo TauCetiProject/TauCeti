@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.QuadraticAlgebra.Basic
 public import TauCeti.Algebra.Quaternion.NormForm
 
+import Mathlib.Tactic.LinearCombination
+
 /-!
 # The quadratic subalgebra of a quaternion algebra
 
@@ -27,6 +29,8 @@ conjugations, carries the norm of `E` to the reduced norm of `B`, and satisfies 
 * `TauCeti.QuaternionAlgebra.normForm_ofQuadraticAlgebra`: the reduced norm restricts to the norm
   of `E`.
 * `TauCeti.QuaternionAlgebra.j_mul_ofQuadraticAlgebra`: `j α = σ(α) j`.
+* `TauCeti.QuaternionAlgebra.ofQuadraticAlgebra_mul_comm_of_star_eq`: an element of `E` fixed by
+  `σ` is central in `B`.
 
 ## References
 
@@ -101,6 +105,30 @@ theorem j_mul_ofQuadraticAlgebra (z : QuadraticAlgebra R a b) :
     (⟨0, 0, 1, 0⟩ : ℍ[R,a,b,c]) * ofQuadraticAlgebra c z =
       ofQuadraticAlgebra c (star z) * ⟨0, 0, 1, 0⟩ := by
   ext <;> simp
+
+/-- An element of `R[ω]` fixed by the conjugation is central in `ℍ[R,a,b,c]`. -/
+theorem ofQuadraticAlgebra_mul_comm_of_star_eq {z : QuadraticAlgebra R a b} (hz : star z = z)
+    (x : ℍ[R,a,b,c]) : ofQuadraticAlgebra c z * x = x * ofQuadraticAlgebra c z := by
+  have h1 := congrArg QuadraticAlgebra.re hz
+  have h2 := congrArg QuadraticAlgebra.im hz
+  simp only [QuadraticAlgebra.re_star, QuadraticAlgebra.im_star] at h1 h2
+  ext
+  · simp; ring
+  · simp; ring
+  · simp; linear_combination (-x.imJ) * h1 - a * x.imK * h2
+  · simp; linear_combination x.imK * h1 - x.imJ * h2
+
+/-- The images of a unit of `R[ω]` and of its inverse cancel in `ℍ[R,a,b,c]`. -/
+@[simp]
+theorem ofQuadraticAlgebra_units_mul_inv (u : (QuadraticAlgebra R a b)ˣ) :
+    ofQuadraticAlgebra c (u : QuadraticAlgebra R a b) * ofQuadraticAlgebra c ↑u⁻¹ = 1 := by
+  rw [← map_mul, Units.mul_inv, map_one]
+
+/-- The images of the inverse of a unit of `R[ω]` and of the unit cancel in `ℍ[R,a,b,c]`. -/
+@[simp]
+theorem ofQuadraticAlgebra_units_inv_mul (u : (QuadraticAlgebra R a b)ˣ) :
+    ofQuadraticAlgebra c ↑u⁻¹ * ofQuadraticAlgebra c (u : QuadraticAlgebra R a b) = 1 := by
+  rw [← map_mul, Units.inv_mul, map_one]
 
 end QuaternionAlgebra
 
