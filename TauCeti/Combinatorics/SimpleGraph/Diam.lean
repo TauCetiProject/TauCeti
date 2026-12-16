@@ -38,21 +38,6 @@ namespace SimpleGraph
 
 variable {V : Type*} {G : SimpleGraph V}
 
-/-- Every distance up to the diameter occurs: for `i ≤ G.diam` there are two vertices at distance
-`i`. -/
-theorem exists_dist_eq_of_le_diam [Nonempty V] {i : ℕ} (hi : i ≤ G.diam) :
-    ∃ u v, G.dist u v = i := by
-  obtain ⟨u, v, huv⟩ := G.exists_dist_eq_diam
-  obtain hd | hd := eq_or_ne G.diam 0
-  · exact ⟨u, u, by rw [dist_self]; omega⟩
-  obtain ⟨p, hp⟩ := (Reachable.of_dist_ne_zero (huv ▸ hd)).exists_walk_length_eq_dist
-  refine ⟨u, p.getVert i, le_antisymm ?_ ?_⟩
-  · exact (G.dist_le (p.take i)).trans (Walk.take_length p i ▸ inf_le_left)
-  · have hdrop := G.dist_le (p.drop i)
-    have htri := (p.take i).reachable.dist_triangle_left v
-    rw [Walk.drop_length] at hdrop
-    omega
-
 /-- If `r * m ≤ G.diam` in a graph on a nonempty type, there is an indexed family of `m + 1`
 vertices `c i` with `G.dist (c i) (c j) = r * Nat.dist i j` for all `i` and `j`. The formula holds
 also when `r = 0` or `m = 0`. -/
@@ -69,6 +54,13 @@ theorem exists_dist_eq_mul_of_mul_le_diam [Nonempty V] {r m : ℕ} (h : r * m �
   rw [p.dist_getVert_eq hshort, Nat.dist_mul_left]
   · exact (Nat.mul_le_mul_left r (by omega : i.val ≤ m)).trans (h.trans_eq hp.symm)
   · exact (Nat.mul_le_mul_left r (by omega : j.val ≤ m)).trans (h.trans_eq hp.symm)
+
+/-- Every distance up to the diameter occurs: for `i ≤ G.diam` there are two vertices at distance
+`i`. -/
+theorem exists_dist_eq_of_le_diam [Nonempty V] {i : ℕ} (hi : i ≤ G.diam) :
+    ∃ u v, G.dist u v = i := by
+  obtain ⟨c, hc⟩ := exists_dist_eq_mul_of_mul_le_diam (G := G) (r := i) (m := 1) (by simpa using hi)
+  exact ⟨c 0, c 1, by simp [hc, Nat.dist]⟩
 
 /-- In a graph of diameter `2`, two distinct nonadjacent vertices are at distance `2`. -/
 theorem dist_eq_two_of_diam_eq_two (hd : G.diam = 2) {x y : V} (hne : x ≠ y)
