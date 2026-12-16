@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Dynamics.PeriodicPts.Lemmas
 public import Mathlib.GroupTheory.Perm.Cycle.Basic
-import Mathlib.Data.Fintype.Quotient
 
 /-!
 # The periodic orbit of a point under a permutation of a finite type
