@@ -180,7 +180,7 @@ private lemma tailCount_sub_eq_single (v : ℕ → ℕ) (k m : ℕ) :
   by_cases hk : k = (Nat.unpair m).1
   · subst hk
     simp
-  · simp [hk, Ne.symm hk]
+  · simp [Ne.symm hk]
 
 private lemma tailCount_zero (k v : ℕ) : tailCount R k 0 v = v := by
   simp [tailCount]

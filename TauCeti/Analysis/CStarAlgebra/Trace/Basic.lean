@@ -173,7 +173,7 @@ theorem add_mem_finitePart (hτ : IsTrace τ) {x y : B} (hx : x ∈ finitePart �
 /-- `𝔪_τ⁺` is closed under multiplication by nonnegative reals. -/
 theorem smul_mem_finitePart (hτ : IsTrace τ) (c : ℝ≥0) {x : B} (hx : x ∈ finitePart τ) :
     (c : ℝ) • x ∈ finitePart τ :=
-  ⟨smul_nonneg c.property hx.1, by
+  ⟨smul_nonneg c.val_nonneg hx.1, by
     rw [hτ.map_nnreal_smul_of_nonneg c hx.1]
     exact ENNReal.mul_lt_top ENNReal.coe_lt_top hx.2⟩
 

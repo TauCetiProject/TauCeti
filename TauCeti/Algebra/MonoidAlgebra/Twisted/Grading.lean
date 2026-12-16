@@ -130,7 +130,7 @@ theorem repr_decompose_gradeBy {ι : Type*} [DecidableEq ι] (w : G → ι)
       split_ifs with hg
       · rfl
       · exact Finsupp.notMem_support_iff.mp fun hmem ↦ hg (hy g hmem)
-    · rw [decompose_of_mem_ne _ y.property hji, map_zero, Finsupp.zero_apply]
+    · rw [decompose_of_mem_ne _ y.property hji, map_zero, _root_.zero_apply]
       split_ifs with hg
       · symm
         exact Finsupp.notMem_support_iff.mp fun hmem ↦ hji ((hy g hmem).symm.trans hg)
@@ -142,7 +142,7 @@ theorem coe_decompose_gradeBy_ne_zero_iff {ι : Type*} [DecidableEq ι] (w : G �
     (decompose (gradeBy k G α w) x i : twistedMonoidAlgebra k G α) ≠ 0 ↔
       ∃ g ∈ ((basis k G α).repr x).support, w g = i := by
   rw [← (basis k G α).repr.map_ne_zero_iff, Finsupp.ne_iff]
-  simp only [Finsupp.zero_apply, repr_decompose_gradeBy, ne_eq, ite_eq_right_iff, not_forall,
+  simp only [_root_.zero_apply, repr_decompose_gradeBy, ne_eq, ite_eq_right_iff, not_forall,
     exists_prop, Finsupp.mem_support_iff, and_comm]
 
 end GradeBy

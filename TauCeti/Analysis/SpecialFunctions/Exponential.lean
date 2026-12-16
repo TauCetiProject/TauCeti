@@ -17,6 +17,9 @@ import TauCeti.Analysis.Normed.Algebra.PowerSeries
 /-!
 # Duhamel formulas for the Banach-algebra exponential
 
+Along an exponential ray, the right translate of the variation is an integral of conjugates.
+Its time derivative is the conjugate at the current time.
+
 This file expresses a finite increment of the exponential in a possibly noncommutative real
 Banach algebra as an integral. Unlike a first-order derivative formula, the identity is exact for
 every increment. It also derives the corresponding integral formula for the Fréchet derivative,
@@ -33,6 +36,10 @@ of the conjugation formula in a complex Banach algebra.
   exponential is the associative commutator.
 * `TauCeti.expFDeriv_apply_eq_integral`: the Fréchet derivative is the corresponding Duhamel
   integral linear in the increment.
+* `TauCeti.fderiv_exp_smul_mul_exp_neg_eq_integral` expresses the right translate of the
+  variation along an exponential ray as an integral from zero to time `t`.
+* `TauCeti.hasDerivAt_fderiv_exp_smul_mul_exp_neg` gives its time derivative
+  `exp (t • x) * y * exp (-(t • x))`.
 * `TauCeti.differentiable_exp_smul_mul_mul_exp_neg_smul`: `z ↦ exp (izh) a exp (-izh)` is entire
   in the complex time `z`.
 
@@ -373,6 +380,8 @@ of the conjugates of the initial variation. This also holds for negative time. -
 theorem fderiv_exp_smul_mul_exp_neg_eq_integral (x y : A) (t : ℝ) :
     fderiv 𝕂 exp (t • x) (t • y) * exp (-(t • x)) =
       ∫ s in (0 : ℝ)..t, exp (s • x) * y * exp (-(s • x)) := by
+  -- The formula for fderiv_exp needs continuous rational scalar multiplication on 𝕂.
+  -- Derive it from the real action here to keep the instances local to this proof.
   let _ : CharZero 𝕂 := Algebra.charZero_of_charZero ℝ 𝕂
   let _ : IsScalarTower ℚ ℝ 𝕂 := IsScalarTower.of_algebraMap_eq fun q ↦ by simp [map_ratCast]
   let _ : ContinuousSMul ℚ 𝕂 := IsScalarTower.continuousSMul ℝ
@@ -389,8 +398,11 @@ theorem fderiv_exp_smul_mul_exp_neg_eq_integral (x y : A) (t : ℝ) :
   intro u _
   simp only [L, F, ContinuousLinearMap.flip_apply, ContinuousLinearMap.mul_apply',
     smul_smul, sub_mul, one_mul]
-  rw [mul_assoc _ (exp _) (exp _), ← neg_smul, ← exp_add_smul x (u * t) (-t),
-    mul_comm u t, ← sub_eq_add_neg, ← neg_sub, neg_smul, neg_neg]
+  have he : (u * t + -t) • x = -((t - t * u) • x) := by
+    rw [← neg_smul]
+    congr 1
+    ring
+  rw [mul_assoc _ (exp _) (exp _), ← neg_smul, ← exp_add_smul x (u * t) (-t), he, mul_comm u t]
 
 /-- The time derivative of the right translate of the exponential variation
 is the conjugate of the perturbation at the current time. -/

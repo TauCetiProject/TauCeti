@@ -189,7 +189,7 @@ theorem BrownModel.exists_mem_rowFiniteIndexFiltration_and_fibrationComparison_a
     rw [mapRange.linearMap_apply, mapRange_apply, comapDomain_apply,
       ← M.cocycle.coefficientDifferential_apply_of_forall_m_eq_zero hM fun y hy ↦ hin y j
         (le_of_not_gt fun h ↦ hy ((mem_rowFiniteIndexFiltration_iff _).1 hu y h)),
-      Finsupp.coe_zero, Pi.zero_apply]
+      FunLike.coe_zero, Pi.zero_apply]
     exact (mem_rowFiniteIndexFiltration_iff _).1 hDu (ι j) (by rw [(hφ _).2 ⟨j, rfl⟩]; omega)
   -- On coefficients on the cells of dimension `n`, the coefficient differential is the
   -- differential of the coefficients, modulo the generators of index at most `n - 1`.

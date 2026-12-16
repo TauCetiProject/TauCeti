@@ -67,7 +67,7 @@ theorem isCompact_asymptoticConeClosedAnnulus [CompactSpace (basedMinimizingRays
     IsCompact (asymptoticConeClosedAnnulus hcomparison a b) := by
   apply (isCompact_asymptoticConeRadius_sublevel hcomparison b.toNNReal).of_isClosed_subset
   · exact isClosed_Icc.preimage
-      (continuous_subtypeVal.comp (lipschitzWith_asymptoticConeRadius hcomparison).continuous)
+      (NNReal.continuous_coe.comp (lipschitzWith_asymptoticConeRadius hcomparison).continuous)
   · intro z hz
     exact NNReal.coe_le_coe.mp
       (((mem_asymptoticConeClosedAnnulus hcomparison).mp hz).2.trans (Real.le_coe_toNNReal b))
