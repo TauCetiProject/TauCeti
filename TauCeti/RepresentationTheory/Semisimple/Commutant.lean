@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Irreducible
 public import Mathlib.RepresentationTheory.Semisimple
+import TauCeti.LinearAlgebra.LinearMap.EqOn
 import TauCeti.RepresentationTheory.FDRep.Basic
 import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
@@ -73,10 +74,9 @@ theorem isMulCommutative_intertwiningMap_of_rank_le_one
     (h : ∀ S : Subrepresentation ρ, IsAtom S →
       Module.rank k (IntertwiningMap S.toRepresentation ρ) ≤ 1) :
     IsMulCommutative (IntertwiningMap ρ ρ) := by
-  refine isMulCommutative_iff.mpr fun a b ↦ IntertwiningMap.ext ?_
-  rw [← LinearMap.eqLocus_eq_top, eq_top_iff,
-    ← isSemisimpleRepresentation_iff_iSup_atoms_eq_top.mp ‹ρ.IsSemisimpleRepresentation›]
-  refine iSup_le fun ⟨S, hS⟩ ↦ ?_
+  refine isMulCommutative_iff.mpr fun a b ↦ LinearMap.ext_of_iSup_eq_top
+    (isSemisimpleRepresentation_iff_iSup_atoms_eq_top.mp ‹ρ.IsSemisimpleRepresentation›)
+    fun ⟨S, hS⟩ v hv ↦ ?_
   -- Every endomorphism acts by a scalar on the inclusion of this summand.
   have hi : S.subtype ≠ 0 := mt S.subtype_eq_zero_iff.mp hS.ne_bot
   have hdim := (h S hS).antisymm
@@ -87,10 +87,7 @@ theorem isMulCommutative_intertwiningMap_of_rank_le_one
     exact ⟨c, fun x ↦ by simpa using DFunLike.congr_fun hc.symm x⟩
   obtain ⟨c, hc⟩ := scalar a
   obtain ⟨d, hd⟩ := scalar b
-  intro v hv
-  rw [LinearMap.mem_eqLocus]
-  simp only [IntertwiningMap.coe_toLinearMap, IntertwiningMap.mul_apply,
-    hc ⟨v, hv⟩, hd ⟨v, hv⟩, map_smul, smul_comm d c]
+  simp only [IntertwiningMap.mul_apply, hc ⟨v, hv⟩, hd ⟨v, hv⟩, map_smul, smul_comm d c]
 
 variable [FiniteDimensional k V]
 
