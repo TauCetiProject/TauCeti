@@ -63,54 +63,28 @@ theorem isIntegrable_iff : IsIntegrable R M ↔
 
 variable {lam : Module.Dual K H} {v : M}
 
-/-- A raising generator other than `eᵢ` kills the entire `fᵢ`-string of a vector it kills. -/
-theorem lie_positiveGenerator_pow_negativeGenerator_of_ne
-    {i j : I} (hpos : ⁅positiveGenerator R j, v⁆ = 0) (hji : j ≠ i) (n : ℕ) :
-    ⁅positiveGenerator R j,
-      (toEnd K (PresentedLieAlgebra R) M (negativeGenerator R i) ^ n) v⁆ = 0 := by
-  induction n with
-  | zero => simpa using hpos
-  | succ n ih =>
-    rw [pow_succ', mul_apply_eq_comp, toEnd_apply_apply, leibniz_lie,
-      lie_positiveGenerator_negativeGenerator_of_ne R hji, zero_lie, ih, lie_zero, add_zero]
-
 section HighestWeight
 
-variable [CharZero K] (hdiag : ∀ i, A i i = 2)
-  (hinj : Function.Injective (cartanElement R))
+variable [CharZero K] {i : I} (hdiag : A i i = 2)
+  (hi : cartanElement R (R.coroot i) ≠ 0)
   (hv0 : v ≠ 0) (hv : v ∈ weightSpace R M lam)
-  (hpos : ∀ i, ⁅positiveGenerator R i, v⁆ = 0)
-include hdiag hinj hv0 hv hpos
-
-omit [CharZero K] in
-/-- The integrability relation is singular: when `λ(hᵢ) = n`, every raising generator
-annihilates `fᵢ^(n+1) v`. -/
-theorem lie_positiveGenerator_pow_negativeGenerator {i : I} {n : ℕ}
-    (hn : lam (R.coroot i) = (n : K)) (j : I) :
-    ⁅positiveGenerator R j,
-      (toEnd K (PresentedLieAlgebra R) M (negativeGenerator R i) ^ (n + 1)) v⁆ = 0 := by
-  by_cases hji : j = i
-  · subst j
-    have P : (isSl2Triple_generators hdiag hinj i).HasPrimitiveVectorWith v (n : K) :=
-      ⟨hv0, hn ▸ mem_weightSpace_iff.mp hv (R.coroot i), hpos i⟩
-    rw [P.lie_e_pow_succ_toEnd_f]
-    simp
-  · exact lie_positiveGenerator_pow_negativeGenerator_of_ne (hpos j) hji _
+include hdiag hi hv0 hv
 
 /-- In a simple highest-weight module of weight `λ` with `λ(hᵢ) = n`, the relation
 `fᵢ^(n+1) v = 0` holds. Simplicity is over the full Kac–Moody algebra. -/
 theorem pow_negativeGenerator_eq_zero_of_isIrreducible
-    [LieModule.IsIrreducible K (PresentedLieAlgebra R) M] {i : I} {n : ℕ}
+    [LieModule.IsIrreducible K (PresentedLieAlgebra R) M]
+    (hpos : ∀ j, ⁅positiveGenerator R j, v⁆ = 0) {n : ℕ}
     (hn : lam (R.coroot i) = (n : K)) :
     (toEnd K (PresentedLieAlgebra R) M (negativeGenerator R i) ^ (n + 1)) v = 0 := by
   by_contra hw
   have hvgen := lieSpan_singleton_eq_top_of_ne_zero (R := K) (L := PresentedLieAlgebra R) hv0
   have hwgen := lieSpan_singleton_eq_top_of_ne_zero (R := K) (L := PresentedLieAlgebra R) hw
   have hwmem := pow_negativeGenerator_mem_weightSpace hv i (n + 1)
-  have hwpos := lie_positiveGenerator_pow_negativeGenerator hdiag hinj hv0 hv hpos hn
-  have hvbot : weightSpace R M lam ≠ ⊥ := fun hb => hv0 (by simpa [hb] using hv)
+  have hwpos := fun j => lie_positiveGenerator_pow_negativeGenerator hdiag hi hv0 hv hn j (hpos j)
+  have hvbot : weightSpace R M lam ≠ ⊥ := (Submodule.ne_bot_iff _).mpr ⟨v, hv, hv0⟩
   have hwbot : weightSpace R M (lam - (n + 1) • R.root i) ≠ ⊥ :=
-    fun hb => hw (by simpa [hb] using hwmem)
+    (Submodule.ne_bot_iff _).mpr ⟨_, hwmem, hw⟩
   have hle := rootLE_of_weightSpace_ne_bot hwmem hwpos hwgen hvbot
   have hle' := rootLE_of_weightSpace_ne_bot hv hpos hvgen hwbot
   have heq := hle.antisymm hle'
@@ -119,32 +93,29 @@ theorem pow_negativeGenerator_eq_zero_of_isIrreducible
   exact R.root_linearIndependent.ne_zero i
     ((nsmul_eq_zero_iff_right (Nat.succ_ne_zero n)).mp hroot)
 
-/-- Local nilpotence of `fᵢ` at a nonzero highest-weight vector forces the highest weight
+/-- A finite `fᵢ`-string from a nonzero weight vector killed by `eᵢ` forces its weight
 on `hᵢ` to be a nonnegative integer. -/
-theorem exists_nat_apply_coroot_of_pow_negativeGenerator_eq_zero {i : I} {k : ℕ}
+theorem exists_nat_apply_coroot_of_pow_negativeGenerator_eq_zero
+    (hpos : ⁅positiveGenerator R i, v⁆ = 0) {k : ℕ}
     (hk : (toEnd K (PresentedLieAlgebra R) M (negativeGenerator R i) ^ k) v = 0) :
     ∃ n : ℕ, lam (R.coroot i) = (n : K) := by
-  have P : (isSl2Triple_generators hdiag hinj i).HasPrimitiveVectorWith v
-      (lam (R.coroot i)) := ⟨hv0, mem_weightSpace_iff.mp hv _, hpos i⟩
+  have P : (isSl2Triple_generators hdiag hi).HasPrimitiveVectorWith v
+      (lam (R.coroot i)) := ⟨hv0, mem_weightSpace_iff.mp hv _, hpos⟩
   exact P.exists_nat_of_pow_toEnd_f_eq_zero hk
 
 end HighestWeight
 
 section LocalNilpotence
 
-variable (hpos : ∀ i, ⁅positiveGenerator R i, v⁆ = 0)
-  (hgen : LieSubmodule.lieSpan K (PresentedLieAlgebra R) {v} = ⊤)
+variable (hgen : LieSubmodule.lieSpan K (PresentedLieAlgebra R) {v} = ⊤)
 
-include hpos hgen in
-/-- Every raising generator acts locally nilpotently on any cyclic highest-weight module,
-including Verma modules. -/
-theorem locallyNilpotent_positiveGenerator_of_highestWeight (i : I) (m : M) :
+include hgen in
+/-- A raising generator that kills a cyclic vector acts locally nilpotently on the module. -/
+theorem locallyNilpotent_positiveGenerator_of_highestWeight {i : I}
+    (hpos : ⁅positiveGenerator R i, v⁆ = 0) (m : M) :
     ∃ n : ℕ, (toEnd K (PresentedLieAlgebra R) M (positiveGenerator R i) ^ n) m = 0 := by
-  have htop : TauCeti.locallyNilpotentSubmodule K M (positiveGenerator R i)
-      (locallyNilpotent_positiveGenerator R i) = ⊤ := by
-    apply eq_top_of_mem_of_lieSpan_singleton_eq_top _ hgen
-    exact TauCeti.mem_locallyNilpotentSubmodule.mpr ⟨1, by simpa using hpos i⟩
-  exact TauCeti.mem_locallyNilpotentSubmodule.mp (htop ▸ LieSubmodule.mem_top m)
+  exact TauCeti.exists_pow_toEnd_eq_zero_of_lieSpan_singleton_eq_top
+    (locallyNilpotent_positiveGenerator R i) hgen (k₀ := 1) (by simpa using hpos) m
 
 include hgen in
 /-- A simple lowering generator acts locally nilpotently throughout a cyclic module as soon
@@ -152,11 +123,8 @@ as it annihilates the cyclic vector after finitely many steps. -/
 theorem locallyNilpotent_negativeGenerator_of_pow_eq_zero {i : I} {k : ℕ}
     (hk : (toEnd K (PresentedLieAlgebra R) M (negativeGenerator R i) ^ k) v = 0) (m : M) :
     ∃ n : ℕ, (toEnd K (PresentedLieAlgebra R) M (negativeGenerator R i) ^ n) m = 0 := by
-  have htop : TauCeti.locallyNilpotentSubmodule K M (negativeGenerator R i)
-      (locallyNilpotent_negativeGenerator R i) = ⊤ := by
-    apply eq_top_of_mem_of_lieSpan_singleton_eq_top _ hgen
-    exact TauCeti.mem_locallyNilpotentSubmodule.mpr ⟨k, hk⟩
-  exact TauCeti.mem_locallyNilpotentSubmodule.mp (htop ▸ LieSubmodule.mem_top m)
+  exact TauCeti.exists_pow_toEnd_eq_zero_of_lieSpan_singleton_eq_top
+    (locallyNilpotent_negativeGenerator R i) hgen hk m
 
 end LocalNilpotence
 
@@ -164,19 +132,20 @@ end LocalNilpotence
 nonnegative integral values on all simple coroots. -/
 theorem isIntegrable_iff_of_isIrreducible [CharZero K]
     [LieModule.IsIrreducible K (PresentedLieAlgebra R) M]
-    (hdiag : ∀ i, A i i = 2) (hinj : Function.Injective (cartanElement R))
+    (hdiag : ∀ i, A i i = 2) (hne : ∀ i, cartanElement R (R.coroot i) ≠ 0)
     (hv0 : v ≠ 0) (hv : v ∈ weightSpace R M lam)
     (hpos : ∀ i, ⁅positiveGenerator R i, v⁆ = 0) :
     IsIntegrable R M ↔ ∀ i, ∃ n : ℕ, lam (R.coroot i) = (n : K) := by
   have hgen := lieSpan_singleton_eq_top_of_ne_zero (R := K) (L := PresentedLieAlgebra R) hv0
   refine ⟨fun h i => ?_, fun h => ?_⟩
   · obtain ⟨k, hk⟩ := h.2.2 i v
-    exact exists_nat_apply_coroot_of_pow_negativeGenerator_eq_zero hdiag hinj hv0 hv hpos hk
+    exact exists_nat_apply_coroot_of_pow_negativeGenerator_eq_zero
+      (hdiag i) (hne i) hv0 hv (hpos i) hk
   · refine ⟨iSup_weightSpace_eq_top hv hgen,
-      locallyNilpotent_positiveGenerator_of_highestWeight hpos hgen, fun i m => ?_⟩
+      fun i => locallyNilpotent_positiveGenerator_of_highestWeight hgen (hpos i), fun i m => ?_⟩
     obtain ⟨n, hn⟩ := h i
     exact locallyNilpotent_negativeGenerator_of_pow_eq_zero hgen
-      (pow_negativeGenerator_eq_zero_of_isIrreducible hdiag hinj hv0 hv hpos hn) m
+      (pow_negativeGenerator_eq_zero_of_isIrreducible (hdiag i) (hne i) hv0 hv hpos hn) m
 
 /-- **Integrability of `L(λ)`.** For a generalized Cartan matrix, the simple highest-weight
 module is integrable exactly for dominant integral highest weights. -/
@@ -185,7 +154,7 @@ theorem isIntegrable_irreducibleModule_iff [CharZero K] (lam : Module.Dual K H)
     (hzero : ∀ i j, A i j = 0 → A j i = 0) :
     IsIntegrable R (IrreducibleModule R lam) ↔ ∀ i, ∃ n : ℕ, lam (R.coroot i) = (n : K) := by
   let := isIrreducible_irreducibleModule (R := R) lam hdiag hneg hzero
-  exact isIntegrable_iff_of_isIrreducible hdiag (cartanElement_injective hdiag hneg hzero)
+  exact isIntegrable_iff_of_isIrreducible hdiag (cartanElement_coroot_ne_zero hdiag hneg hzero)
     (irreducibleGenerator_ne_zero lam hdiag hneg hzero)
     (irreducibleGenerator_mem_weightSpace R lam) (lie_positiveGenerator_irreducibleGenerator R lam)
 
