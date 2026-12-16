@@ -27,8 +27,9 @@ The bound for finite `p` interpolates, by
 * `TauCeti.eLpNorm_uncenteredMaximalFunction_le_of_isDoubling`: the strong type bound with the
   explicit constant `D ^ (2 / p) p / (p - 1)`, for `1 < p < ∞`.
 * `TauCeti.exists_eLpNorm_uncenteredMaximalFunction_le`: for `1 < p ≤ ∞` and every `D`, a constant
-  `C(D, p)` bounding `M_u` on `Lᵖ` uniformly over all doubling measures with constant `D` on all
-  metric spaces.
+  `C(D, p)` bounding `M_u` on `Lᵖ` uniformly over all locally finite, open-positive doubling
+  measures with constant `D` on metric Borel spaces (in a fixed universe). For finite `p` the
+  previous theorem gives the same constant without local finiteness and open positivity.
 
 ## References
 
@@ -69,9 +70,12 @@ theorem eLpNorm_uncenteredMaximalFunction_le_of_isDoubling (hD : IsDoubling μ D
       mul_one_div]
   · simpa using mul_meas_lt_uncenteredMaximalFunction_le hD g c
 
-/-- **The strong type bound** for `1 < p ≤ ∞`: for every `D` there is a constant `C(D, p)` with
-`‖M_u f‖_p ≤ C(D, p) ‖f‖_p` for every doubling measure with constant `D` on every metric space
-and every `f ∈ Lᵖ`; for `p = ∞` the constant is `1`. -/
+/-- **The strong type bound with a uniform constant**, for `1 < p ≤ ∞`: for every `D` there is a
+constant `C(D, p)` with `‖M_u f‖_p ≤ C(D, p) ‖f‖_p` for every locally finite, open-positive doubling
+measure with constant `D` on a metric Borel space (in a fixed universe) and every complex-valued
+`f ∈ Lᵖ`. For `p < ∞` see `TauCeti.eLpNorm_uncenteredMaximalFunction_le_of_isDoubling`, which gives
+an explicit constant and needs neither local finiteness nor open positivity. For `p = ∞` the bound
+holds with constant `1`, by `TauCeti.eLpNorm_top_uncenteredMaximalFunction_le`. -/
 theorem exists_eLpNorm_uncenteredMaximalFunction_le (D : ℝ≥0) {p : ℝ≥0∞} (hp : 1 < p) :
     ∃ C : ℝ≥0, ∀ {X : Type u} [MetricSpace X] [MeasurableSpace X] [BorelSpace X]
       {μ : Measure X} [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure],

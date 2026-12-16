@@ -12,15 +12,30 @@ import Mathlib.MeasureTheory.Covering.Vitali
 import TauCeti.MeasureTheory.Integral.Average
 
 /-!
-# The weak type `(1, 1)` bound of the maximal function for doubling measures
+# The maximal function for doubling measures: pointwise comparison and weak type `(1, 1)`
 
-For a doubling measure `μ` with constant `D` on a pseudometric space (`TauCeti.IsDoubling`), the
-uncentred maximal function `M_u f` (`TauCeti.uncenteredMaximalFunction`) satisfies
+Let `μ` be a doubling measure with constant `D` on a pseudometric space (`TauCeti.IsDoubling`). The
+uncentred maximal function `M_u f` (`TauCeti.uncenteredMaximalFunction`) and the centred one `M_c f`
+(`TauCeti.maximalFunction`) are comparable at every point,
+
+`M_c f ≤ M_u f ≤ D² M_c f`,
+
+where the first inequality holds for every measure
+(`TauCeti.maximalFunction_le_uncenteredMaximalFunction`). For `D = 0` every ball is null and
+`M_u f = 0`. Moreover `M_u` is of weak type `(1, 1)`:
 
 `t μ({M_u f > t}) ≤ D² ‖f‖₁`
 
-for every `t` and every `f` (`TauCeti.mul_meas_lt_uncenteredMaximalFunction_le`). No finiteness,
-positivity or separability of `μ` is assumed, and `f` need not be measurable.
+for every `t` and every `f`. No finiteness, positivity or separability of `μ` is assumed, and `f`
+need not be measurable.
+
+## Main results
+
+* `TauCeti.uncenteredMaximalFunction_le_mul_maximalFunction`: the comparison `M_u f ≤ D² M_c f`.
+* `TauCeti.uncenteredMaximalFunction_eq_zero_of_isDoubling_zero`: `M_u f = 0` if `D = 0`.
+* `TauCeti.mul_meas_lt_uncenteredMaximalFunction_le`: the weak type `(1, 1)` bound.
+
+## Proof of the weak type bound
 
 The proof follows the covering argument for spaces of homogeneous type. A ball `B` on which the
 average of `‖f‖ₑ` exceeds `t` has `0 < μ(B) < ∞` and `t μ(B) ≤ ∫_B ‖f‖ₑ`. Among those of radius at
