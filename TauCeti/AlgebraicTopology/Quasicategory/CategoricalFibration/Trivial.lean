@@ -64,7 +64,7 @@ theorem hasLiftingProperty_boundary_succ_of_forall_isWeakHomotopyEquivalence_map
     (p : X ⟶ Y) [InnerFibration p]
     (h : ∀ x y : X _⦋0⦌, IsWeakHomotopyEquivalence (rightMappingSpace.map x y p))
     (n : ℕ) : HasLiftingProperty ∂Δ[n + 1].ι p := by
-  rw [hasLiftingProperty_boundary_succ_iff]
+  rw [slice.hasLiftingProperty_boundary_succ_iff_restrictionMap]
   intro σ
   obtain ⟨y, rfl⟩ := yonedaEquiv.symm.surjective σ
   exact slice.rlp_restrictionMap_boundary_zero p y (fun x ↦ h x y)

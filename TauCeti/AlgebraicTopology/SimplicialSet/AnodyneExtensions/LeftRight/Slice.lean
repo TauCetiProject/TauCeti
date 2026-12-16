@@ -99,7 +99,7 @@ end coslice
 
 /-- The `(n + 1)`-boundary lifting problem is equivalently the `n`-boundary
 lifting problem for every relative cone restriction over the empty diagram. -/
-theorem hasLiftingProperty_boundary_succ_iff (p : X ⟶ S) (n : ℕ) :
+theorem slice.hasLiftingProperty_boundary_succ_iff_restrictionMap (p : X ⟶ S) (n : ℕ) :
     HasLiftingProperty ∂Δ[n + 1].ι p ↔
       ∀ σ : Δ[0] ⟶ X, HasLiftingProperty ∂Δ[n].ι (slice.restrictionMap ∂Δ[0].ι p σ) := by
   rw [slice.forall_hasLiftingProperty_restrictionMap_iff_of_isPushout ∂Δ[n].ι ∂Δ[0].ι p
