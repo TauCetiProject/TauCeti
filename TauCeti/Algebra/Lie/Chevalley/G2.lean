@@ -12,8 +12,17 @@ import TauCeti.LinearAlgebra.RootSystem.Finite.G2.RootString
 /-!
 # Chevalley structure constants in local G₂ configurations
 
-For a table of integer Chevalley structure constants, this file gives the absolute values of the
-constants occurring in two G₂ configurations of roots `α` and `β`:
+This file studies integer structure constants in local G₂ configurations of roots `α` and `β`.
+
+* `RootPairing.g2_short_long_coefficients_isUnit` assumes that `α + β`, `2α + β` and `3α + β`
+  are roots of a finite crystallographic root pairing over a domain of characteristic zero,
+  for any integer table `N` with `|N i j| = p i j + 1` whenever `αᵢ + αⱼ` is a root,
+  where `p i j` is `RootPairing.chainBotCoeff`. It shows that the four coefficients
+  `c = N α β`, `d = c (N α (α + β) / 2)`, `a = d (N α (2α + β) / 3)` and
+  `b = d c (N (2α + β) (α + β) / 3)` of the short–long collection formula are units of `ℤ`.
+
+For a table of integer Chevalley structure constants, it gives the absolute values of the
+constants occurring in two such configurations:
 
 * `RootPairing.ChevalleyConstants.natAbs_structConst_of_triple_chain` assumes that `α + β`,
   `2α + β` and `3α + β` are roots. It derives that `3α + 2β` is a root from
@@ -31,6 +40,41 @@ No other root sums are assumed, and the root pairing may have further components
 -/
 
 public section
+
+namespace RootPairing
+
+variable {ι R X Y : Type*} [Finite ι] [CommRing R] [CharZero R] [IsDomain R]
+  [AddCommGroup X] [Module R X] [AddCommGroup Y] [Module R Y]
+  {P : RootPairing ι R X Y} [P.IsCrystallographic] {α β γ δ ε : ι}
+
+/-- Let `N` be an integer table with `|N i j| = p i j + 1` whenever `αᵢ + αⱼ` is a root, where
+`p i j` is `RootPairing.chainBotCoeff`. If `α + β`, `2α + β` and `3α + β` are roots, the four
+coefficients `c`, `d`, `a` and `b` of the short–long collection formula are units of `ℤ`, that
+is, each is `1` or `-1`. The divisions are taken in `ℤ`. Every table
+`c : P.ChevalleyConstants` satisfies the hypothesis on `N` by
+`RootPairing.ChevalleyConstants.natAbs_structConst`. -/
+theorem g2_short_long_coefficients_isUnit {N : ι → ι → ℤ}
+    (hN : ∀ {i j k : ι}, P.root k = P.root i + P.root j →
+      (N i j).natAbs = P.chainBotCoeff i j + 1)
+    (hγ : P.root γ = P.root α + P.root β) (hδ : P.root δ = P.root α + P.root γ)
+    (hε : P.root ε = P.root α + P.root δ) :
+    let c := N α β
+    let d := c * (N α γ / 2)
+    let a := d * (N α δ / 3)
+    let b := d * c * (N δ γ / 3)
+    IsUnit c ∧ IsUnit d ∧ IsUnit a ∧ IsUnit b := by
+  have h := P.three_le_chainTopCoeff_of_root_eq_add hγ hδ hε
+  obtain ⟨h₁, h₂, h₃, h₄⟩ := chainBotCoeff_of_three_le_chainTopCoeff h hγ hδ
+  obtain ⟨ζ, hζ⟩ := root_add_root_mem_range_root_of_three_le_chainTopCoeff h hγ hδ
+  have hc := Int.natAbs_eq_iff.mp (hN hγ)
+  have hd := Int.natAbs_eq_iff.mp (hN hδ)
+  have ha := Int.natAbs_eq_iff.mp (hN hε)
+  have hb := Int.natAbs_eq_iff.mp (hN hζ)
+  simp only [h₁, h₂, h₃, h₄, Nat.reduceAdd, Nat.cast_ofNat] at hc hd ha hb
+  rcases hc with hc | hc <;> rcases hd with hd | hd <;>
+    rcases ha with ha | ha <;> rcases hb with hb | hb <;> norm_num [hc, hd, ha, hb]
+
+end RootPairing
 
 namespace RootPairing.ChevalleyConstants
 

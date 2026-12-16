@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LieAlgebra.Root.StructureConstant
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LieAlgebra.Root.Subgroup
+import TauCeti.Algebra.Lie.Chevalley.G2
 import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootSubgroup.Commutator.G2.Basic
 import TauCeti.LinearAlgebra.RootSystem.Finite.G2.RootString
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Reduced
@@ -83,7 +84,8 @@ private theorem three_step_divisions {α β γ δ ε : Fin t.numRoots}
   exact ⟨Int.mul_ediv_cancel' h₂, Int.mul_ediv_cancel' h₃, Int.mul_ediv_cancel' h₃'⟩
 
 /-- The four integer coefficients in the short–long collection formula are units
-(that is, each is `1` or `-1`). The divisions are taken in `ℤ`, before any base change. -/
+(that is, each is `1` or `-1`). The divisions are taken in `ℤ`, before any base change.
+This is `RootPairing.g2_short_long_coefficients_isUnit` for the pinned structure constants. -/
 theorem g2_short_long_coefficients_isUnit {α β γ δ ε : Fin t.numRoots}
     (hγ : (t.simplyConnectedRootDatum ht).root γ =
       (t.simplyConnectedRootDatum ht).root α + (t.simplyConnectedRootDatum ht).root β)
@@ -96,17 +98,9 @@ theorem g2_short_long_coefficients_isUnit {α β γ δ ε : Fin t.numRoots}
     let d := c * (N α γ / 2)
     let a := d * (N α δ / 3)
     let b := d * c * (N δ γ / 3)
-    IsUnit c ∧ IsUnit d ∧ IsUnit a ∧ IsUnit b := by
-  have h := RootPairing.three_le_chainTopCoeff_of_root_eq_add _ hγ hδ hε
-  obtain ⟨hαβ, hαγ, hαδ, hδγ⟩ := RootPairing.chainBotCoeff_of_three_le_chainTopCoeff h hγ hδ
-  have hc := structureConstant_eq_natCast_or_eq_neg_natCast ⟨γ, hγ⟩
-  have hd := structureConstant_eq_natCast_or_eq_neg_natCast ⟨δ, hδ⟩
-  have ha := structureConstant_eq_natCast_or_eq_neg_natCast ⟨ε, hε⟩
-  have hb := structureConstant_eq_natCast_or_eq_neg_natCast
-    (RootPairing.root_add_root_mem_range_root_of_three_le_chainTopCoeff h hγ hδ)
-  simp only [hαβ, hαγ, hαδ, hδγ, Nat.reduceAdd, Nat.cast_ofNat] at hc hd ha hb
-  rcases hc with hc | hc <;> rcases hd with hd | hd <;>
-    rcases ha with ha | ha <;> rcases hb with hb | hb <;> norm_num [hc, hd, ha, hb]
+    IsUnit c ∧ IsUnit d ∧ IsUnit a ∧ IsUnit b :=
+  RootPairing.g2_short_long_coefficients_isUnit (fun hk ↦ Int.natAbs_eq_iff.mpr
+    (structureConstant_eq_natCast_or_eq_neg_natCast ⟨_, hk⟩)) hγ hδ hε
 
 /-- The successive divided brackets in a three-step root string, with their integral
 coefficients. These identities retain the factors two and three before scalar extension. -/
