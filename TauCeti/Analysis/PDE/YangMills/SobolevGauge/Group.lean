@@ -78,20 +78,6 @@ variable {n 𝕜 E : Type*} [Fintype n] [DecidableEq n] [RCLike 𝕜] [NormedAdd
 
 /-! ### Inverses -/
 
-/-- The inverse of a matrix in `G` is in `G`. -/
-private theorem inv_mem_image {A : Matrix n n 𝕜}
-    (hA : A ∈ ((↑) : Matrix.unitaryGroup n 𝕜 → Matrix n n 𝕜) '' G) :
-    A⁻¹ ∈ ((↑) : Matrix.unitaryGroup n 𝕜 → Matrix n n 𝕜) '' G := by
-  obtain ⟨g, hg, rfl⟩ := hA
-  refine ⟨g⁻¹, G.inv_mem hg, ?_⟩
-  rw [Matrix.UnitaryGroup.inv_val, Matrix.UnitaryGroup.coe_nonsing_inv]
-
-/-- A matrix in `G` is invertible. -/
-private theorem isUnit_det_of_mem_image {A : Matrix n n 𝕜}
-    (hA : A ∈ ((↑) : Matrix.unitaryGroup n 𝕜 → Matrix n n 𝕜) '' G) : IsUnit A.det := by
-  obtain ⟨g, -, rfl⟩ := hA
-  exact Matrix.UnitaryGroup.det_isUnit g
-
 omit [NormedAddCommGroup E] [NormedSpace ℝ E] in
 /-- The product of two maps with values in `G` almost everywhere has values in `G` almost
 everywhere. -/
@@ -99,9 +85,7 @@ private theorem ae_mul_mem_image {ν : Measure E}
     (h₁ : ∀ᵐ x ∂ν, O₁ x ∈ ((↑) : Matrix.unitaryGroup n 𝕜 → Matrix n n 𝕜) '' G)
     (h₂ : ∀ᵐ x ∂ν, O₂ x ∈ ((↑) : Matrix.unitaryGroup n 𝕜 → Matrix n n 𝕜) '' G) :
     ∀ᵐ x ∂ν, (O₁ * O₂) x ∈ ((↑) : Matrix.unitaryGroup n 𝕜 → Matrix n n 𝕜) '' G := by
-  filter_upwards [h₁, h₂] with x ⟨g₁, hg₁, hx₁⟩ ⟨g₂, hg₂, hx₂⟩
-  refine ⟨g₁ * g₂, G.mul_mem hg₁ hg₂, ?_⟩
-  rw [Pi.mul_apply, ← hx₁, ← hx₂, Matrix.UnitaryGroup.mul_val]
+  filter_upwards [h₁, h₂] with x using mul_mem_image_coe_matrix
 
 /-- The inverse of an element of `G^{k,p}_loc(Ω)` agrees almost everywhere on `Ω` with its
 conjugate transpose. -/
@@ -119,12 +103,12 @@ theorem MemWkp.inv (h : G.MemWkp k p Ω O μ) : G.MemWkp k p Ω O⁻¹ μ :=
   memWkp_iff.2 ⟨(h.memWkp.clm_comp
       (starL' ℝ : Matrix n n 𝕜 ≃L[ℝ] Matrix n n 𝕜).toContinuousLinearMap).congr_ae
       h.memWkpLoc.inv_ae_eq_star,
-    h.ae_mem.mono fun _ => inv_mem_image⟩
+    h.ae_mem.mono fun _ => inv_mem_image_coe_matrix⟩
 
 /-- **Inverses in `G^{k,p}_loc`.** If `O ∈ G^{k,p}_loc(Ω)`, then `O⁻¹ ∈ G^{k,p}_loc(Ω)`. -/
 theorem MemWkpLoc.inv (h : G.MemWkpLoc k p Ω O μ) : G.MemWkpLoc k p Ω O⁻¹ μ :=
   memWkpLoc_iff.2 ⟨fun _ hW hWΩ => (h.memWkp_of_isCompact_closure hW hWΩ).inv.memWkp,
-    h.ae_mem.mono fun _ => inv_mem_image⟩
+    h.ae_mem.mono fun _ => inv_mem_image_coe_matrix⟩
 
 end Inv
 
@@ -166,7 +150,7 @@ theorem MemWkpLoc.hasWeakFDerivOn_inv (h : G.MemWkpLoc 1 p Ω O μ) (hp : 1 < p)
   obtain ⟨D', hD', -⟩ := (h.inv.memW1pLoc le_rfl).exists_hasWeakFDerivOn
   have h1 : TauCeti.HasWeakFDerivOn μ Ω (O * O⁻¹) fun _ => 0 :=
     (TauCeti.hasWeakFDerivOn_const (1 : Matrix n n 𝕜)).congr_ae <| h.ae_mem.mono fun x hx =>
-      (Matrix.mul_nonsing_inv _ (isUnit_det_of_mem_image hx)).symm
+      (Matrix.mul_nonsing_inv _ (isUnit_det_of_mem_image_coe_matrix hx)).symm
   refine hD'.congr_ae_deriv ?_
   filter_upwards [(h.hasWeakFDerivOn_mul h.inv hp hD hD').ae_eq h1, h.ae_mem] with x hx hOx
   ext1 v
@@ -174,8 +158,9 @@ theorem MemWkpLoc.hasWeakFDerivOn_inv (h : G.MemWkpLoc 1 p Ω O μ) (hp : 1 < p)
   simp only [Pi.inv_apply, add_apply, precompL_apply, precompR_apply, compL_apply, comp_apply,
     mul_apply', zero_apply] at hv
   -- From `(D v) O⁻¹ + O (D' v) = 0`, multiply on the left by `O⁻¹`.
-  rw [← Matrix.one_mul (D' x v), ← Matrix.nonsing_inv_mul _ (isUnit_det_of_mem_image hOx),
-    Matrix.mul_assoc, eq_neg_of_add_eq_zero_right hv]
+  rw [← Matrix.one_mul (D' x v),
+    ← Matrix.nonsing_inv_mul _ (isUnit_det_of_mem_image_coe_matrix hOx), Matrix.mul_assoc,
+    eq_neg_of_add_eq_zero_right hv]
   simp only [neg_apply, comp_apply, mulLeftRight_apply, Matrix.mul_neg, Matrix.mul_assoc]
 
 /-- **The Maurer–Cartan form of a product, almost everywhere.** For `p > 1`, let
@@ -193,7 +178,7 @@ theorem MemWkpLoc.ae_rightMaurerCartan_mul (h₁ : G.MemWkpLoc 1 p Ω O₁ μ)
   rw [hx]
   simp only [add_apply, precompL_apply, precompR_apply, compL_apply, comp_apply, mul_apply',
     Matrix.mul_inv_rev, Matrix.add_mul, Matrix.mul_assoc,
-    Matrix.mul_nonsing_inv_cancel_left _ _ (isUnit_det_of_mem_image hO₂)]
+    Matrix.mul_nonsing_inv_cancel_left _ _ (isUnit_det_of_mem_image_coe_matrix hO₂)]
 
 /-- **The Maurer–Cartan form of the inverse, almost everywhere.** For `p > 1`, let
 `O ∈ G^{1,p}_loc(Ω)` have weak derivative `D`, and let `D'` be a weak derivative of `O⁻¹`. Then the
@@ -203,7 +188,7 @@ theorem MemWkpLoc.ae_rightMaurerCartan_inv (h : G.MemWkpLoc 1 p Ω O μ) (hp : 1
     {D D'} (hD : TauCeti.HasWeakFDerivOn μ Ω O D) (hD' : TauCeti.HasWeakFDerivOn μ Ω O⁻¹ D') :
     ∀ᵐ x ∂μ.restrict Ω, ∀ v, D' x v * ((O x)⁻¹)⁻¹ = -((O x)⁻¹ * (D x v * (O x)⁻¹) * O x) := by
   filter_upwards [hD'.ae_eq (h.hasWeakFDerivOn_inv hp hD), h.ae_mem] with x hx hOx v
-  rw [hx, Matrix.nonsing_inv_nonsing_inv _ (isUnit_det_of_mem_image hOx)]
+  rw [hx, Matrix.nonsing_inv_nonsing_inv _ (isUnit_det_of_mem_image_coe_matrix hOx)]
   simp only [neg_apply, comp_apply, mulLeftRight_apply, Matrix.neg_mul, Matrix.mul_assoc]
 
 end WeakDeriv
