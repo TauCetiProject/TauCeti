@@ -24,8 +24,9 @@ the centring constant `∫ h dγ` matters.
 * `h(x) = |x|`: `∫ h dγ = √(2/π)`, and `f_h(0) = 0` because `h` is even.
 * `h ≡ 1` has `f_h ≡ 0`. Leaving out the centring constant, the function
   `g(w) = e^{w²/2} ∫_{t ≤ w} e^{-t²/2} dt` solves `g′(w) - w g(w) = 1` at every point but is
-  unbounded, since `g(w) ≥ √(π/2) e^{w²/2}` for `w ≥ 0`. The Stein solution is the solution of
-  its equation that the centring keeps bounded.
+  unbounded, since `g(w) ≥ √(π/2) e^{w²/2}` for `w ≥ 0`. For bounded `h`, the centring is what
+  makes the Stein solution the bounded solution of its equation; an unbounded `h` such as `x²`
+  can have an unbounded Stein solution.
 -/
 
 open MeasureTheory ProbabilityTheory Real Set Filter TauCeti.Probability
