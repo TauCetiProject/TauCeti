@@ -38,7 +38,8 @@ the base change `K ⊗[k] A` that restrict to the norm of `K`:
   continuously, so do the values of their extensions at each `t : K ⊗[k] A`, and conversely for
   restrictions.
 * `MulRingSeminorm.residueFieldBaseChangeEquiv`: the case `K = ℋ(p)` of a multiplicative seminorm
-  `p` on `k`, for the seminorms `y` on `A` with `y (algebraMap k A c) = p c`.
+  `p` on `k`, for the seminorms `y` on `A` with `y (algebraMap k A c) = p c`. Its statement uses the
+  `k`-algebra structure on `ℋ(p)` scoped to `MulRingSeminorm` (`open scoped MulRingSeminorm`).
 
 For an affine chart `U = Spec A` over `k`, whose analytification has the multiplicative seminorms
 on `A` as points, this says that the points lying over a point `v` of `M(k)` are the points of
@@ -332,16 +333,12 @@ section ResidueField
 
 variable (p : MulRingSeminorm k)
 
-private theorem denseRange_algebraMap_residueField_div :
-    DenseRange fun c : k × k ↦
-      algebraMap k p.ResidueField c.1 / algebraMap k p.ResidueField c.2 := by
-  simpa using p.denseRange_residueMap_div
-
 /-- **The fibre over a point of the base.** For a multiplicative seminorm `p` on `k`, the
 multiplicative seminorms on `A` lying over `p` correspond bijectively to the multiplicative
 seminorms on `p.ResidueField ⊗[k] A` restricting to the norm of the completed residue field
-`ℋ(p)`. This is `MulRingSeminorm.baseChangeEquiv` for `K = ℋ(p)`, whose density hypothesis is
-`MulRingSeminorm.denseRange_residueMap_div`. -/
+`ℋ(p)`, a `k`-algebra through the scoped instance of `MulRingSeminorm`. This is
+`MulRingSeminorm.baseChangeEquiv` for `K = ℋ(p)`, whose density hypothesis is
+`MulRingSeminorm.denseRange_algebraMap_residueField_div`. -/
 noncomputable def residueFieldBaseChangeEquiv :
     {y : MulRingSeminorm A // ∀ c, y (algebraMap k A c) = p c} ≃
       {z : MulRingSeminorm (p.ResidueField ⊗[k] A) // ∀ h, z (h ⊗ₜ 1) = ‖h‖} :=

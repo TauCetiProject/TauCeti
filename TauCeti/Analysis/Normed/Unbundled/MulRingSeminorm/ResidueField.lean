@@ -36,11 +36,13 @@ usual absolute value on `ℤ`, for instance, the completed residue field is the 
 
 * `MulRingSeminorm.ResidueField`, `MulRingSeminorm.residueMap`: the completed residue field and
   the map into it, with `MulRingSeminorm.norm_residueMap` and
-  `MulRingSeminorm.ker_residueMap`. The residue map makes `p.ResidueField` an `R`-algebra.
+  `MulRingSeminorm.ker_residueMap`. The residue map makes `p.ResidueField` an `R`-algebra, through
+  an instance scoped to `MulRingSeminorm`.
 * `MulRingSeminorm.isUltrametricDist_residueField`: the residue field of a nonarchimedean
   seminorm is ultrametric.
 * `MulRingSeminorm.denseRange_residueMap_div`: the quotients `p.residueMap a / p.residueMap b`,
-  that is the fraction field of `R ⧸ p.ker`, are dense.
+  that is the fraction field of `R ⧸ p.ker`, are dense; in `algebraMap` form this is
+  `MulRingSeminorm.denseRange_algebraMap_residueField_div`.
 * `MulRingSeminorm.residueFieldLift`: universal property. A ring homomorphism `φ` from `R` to a
   complete normed field with `‖φ a‖ = p a` extends, through `AbsoluteValue.Completion.lift`, to an
   isometric embedding of the residue field (`MulRingSeminorm.norm_residueFieldLift`), uniquely
@@ -105,15 +107,16 @@ private theorem residueMap_apply (a : R) :
       (algebraMap (R ⧸ p.ker) (FractionRing (R ⧸ p.ker)) (Ideal.Quotient.mk p.ker a)) :=
   rfl
 
-/-- The completed residue field is an `R`-algebra through `p.residueMap`. For `R = ℤ` this is
-propositionally, not definitionally, equal to the canonical `ℤ`-algebra structure. -/
-noncomputable instance : Algebra R p.ResidueField :=
+/-- The completed residue field is an `R`-algebra through `p.residueMap`. This is a scoped
+instance, available after `open scoped MulRingSeminorm`: for `R = ℤ` it is propositionally, not
+definitionally, equal to the canonical `ℤ`-algebra structure, so it is not registered globally. -/
+noncomputable scoped instance : Algebra R p.ResidueField :=
   p.residueMap.toAlgebra
 
 @[simp]
 theorem algebraMap_residueField_apply (a : R) :
     algebraMap R p.ResidueField a = p.residueMap a :=
-  rfl
+  (rfl)
 
 /-- The residue map realizes the seminorm: `p` is the norm of the image in the residue field. -/
 @[simp]
@@ -140,6 +143,13 @@ theorem denseRange_residueMap_div :
   refine ⟨(a, b), ?_⟩
   simp only [residueMap_apply]
   exact (map_div₀ _ _ _).symm
+
+/-- `MulRingSeminorm.denseRange_residueMap_div` stated with the `algebraMap` of the scoped
+`R`-algebra structure on `p.ResidueField`. -/
+theorem denseRange_algebraMap_residueField_div :
+    DenseRange fun c : R × R ↦
+      algebraMap R p.ResidueField c.1 / algebraMap R p.ResidueField c.2 := by
+  simpa using p.denseRange_residueMap_div
 
 /-- Two continuous ring homomorphisms out of the completed residue field into a Hausdorff
 topological semiring agree as soon as they agree on the image of `R`. -/
