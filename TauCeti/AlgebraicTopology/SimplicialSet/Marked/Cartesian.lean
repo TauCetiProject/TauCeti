@@ -65,7 +65,7 @@ theorem hasLiftingProperty_lastEdgeHornι_succ_iff (p : X ⟶ Y) :
     intro n σ₀ τ hσ₀ hτ
     let a : lastEdgeHorn (n + 1) ⟶ X := ofEdgesHom σ₀ (by
       intro z hz
-      obtain rfl : z = lastEdgeHornEdge n := Subtype.ext hz
+      obtain rfl : z = lastEdgeHornEdge n := (lastEdgeHorn_ι_app_eq_iff n z).mp hz
       exact hσ₀.symm ▸ he)
     let b : lastEdgeSimplex (n + 1) ⟶ Y := ofEdgesHom τ (by
       rintro _ rfl
@@ -103,7 +103,6 @@ private lemma lastEdgeSimplex_zero_iff (a : Δ[1] ⟶ X.toSSet) :
       (Fin.le_last _))} : Set (Δ[1] _⦋1⦌)), a.app _ z ∈ X.marked) ↔
       SSet.yonedaEquiv a ∈ X.marked := by
   rw [Set.forall_mem_singleton]
-  change a.app _ (SSet.stdSimplex.edge 1 0 1 (by decide)) ∈ X.marked ↔ _
   rw [SSet.stdSimplex.edge_zero_one_eq_yonedaEquiv_id,
     ← SSet.yonedaEquiv_comp, Category.id_comp]
 

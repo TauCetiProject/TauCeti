@@ -167,8 +167,8 @@ lemma mem_marked_of_faces (a : Δ[2] ⟶ X.toSSet)
   · rw [h₁]; exact h 1
   · rw [h₂]; exact h 2
   · have hconst : ⦋1⦌.const ⦋2⦌ k = SimplexCategory.σ 0 ≫ ⦋0⦌.const ⦋2⦌ k := by
-      ext i
-      rfl
+      rw [SimplexCategory.const_fac_thru_zero ⦋1⦌ ⦋2⦌ k,
+        Subsingleton.elim (⦋1⦌.const ⦋0⦌ 0) (SimplexCategory.σ 0)]
     rw [hk, hconst, op_comp, Functor.map_comp]
     exact X.σ_mem_marked _
 

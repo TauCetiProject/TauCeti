@@ -101,6 +101,13 @@ abbrev lastEdgeHornEdge (n : ℕ) : (lastEdgeHorn.{u} (n + 1)).toSSet _⦋1⦌ :
   SSet.horn.edge (n + 2) (Fin.last (n + 2)) (Fin.last (n + 1)).castSucc
     (Fin.last (n + 2)) (Fin.le_last _) (by simp)
 
+/-- The distinguished horn edge is the unique edge over the last edge of the simplex. -/
+lemma lastEdgeHorn_ι_app_eq_iff (n : ℕ) (z : (lastEdgeHorn.{u} (n + 1)).toSSet _⦋1⦌) :
+    Λ[n + 2, Fin.last (n + 2)].ι.app _ z =
+      SSet.stdSimplex.edge (n + 2) (Fin.last (n + 1)).castSucc (Fin.last (n + 2))
+        (Fin.le_last _) ↔ z = lastEdgeHornEdge n :=
+  ⟨fun h ↦ Subtype.ext h, by rintro rfl; rfl⟩
+
 lemma lastEdgeHornEdge_mem_marked (n : ℕ) :
     lastEdgeHornEdge.{u} n ∈ (lastEdgeHorn (n + 1)).marked :=
   Or.inr rfl

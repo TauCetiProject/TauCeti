@@ -99,7 +99,8 @@ namespace SSet.stdSimplex
 
 /-- The nondegenerate edge of the interval represents its identity map. -/
 lemma edge_zero_one_eq_yonedaEquiv_id :
-    edge.{u} 1 0 1 (by decide) = yonedaEquiv (𝟙 Δ[1]) := by
+    edge.{u} 1 (Fin.last 0).castSucc (Fin.last 1) (Fin.le_last _) =
+      yonedaEquiv (𝟙 Δ[1]) := by
   ext i
   fin_cases i <;> rfl
 
