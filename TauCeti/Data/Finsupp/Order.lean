@@ -93,7 +93,7 @@ nonnegativity. -/
 @[simp]
 theorem equivMapDomain_nonneg_iff {ι κ M : Type*} [Zero M] [LE M] (e : ι ≃ κ) {f : ι →₀ M} :
     0 ≤ equivMapDomain e f ↔ 0 ≤ f := by
-  simp only [le_def, coe_zero, Pi.zero_apply, equivMapDomain_apply]
+  simp only [le_def, FunLike.coe_zero, Pi.zero_apply, equivMapDomain_apply]
   exact (e.forall_congr_left (p := fun i ↦ 0 ≤ f i)).symm
 
 /-- A nonnegative finitely supported function has total mass zero if and only if it vanishes. -/

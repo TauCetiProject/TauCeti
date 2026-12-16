@@ -61,7 +61,7 @@ theorem coeff_list_prod_map_convMul_apply [Coalgebra R C]
     ((l.map f).prod c).coeff t =
       if t.support ⊆ l.toFinset then (l.map fun i => u i (t i)).prod c else 0 := by
   induction l generalizing t c with
-  | nil => simp [coeff_C, eq_comm]
+  | nil => simp [coeff_C]
   | cons i l ih =>
     obtain ⟨hil, hl⟩ := List.nodup_cons.mp hl
     rw [List.map_cons, List.prod_cons, coeff_convMul_apply]
