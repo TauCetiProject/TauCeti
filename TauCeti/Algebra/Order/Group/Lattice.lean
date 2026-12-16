@@ -42,7 +42,7 @@ namespace TauCeti
 variable {E : Type*} [AddCommGroup E] [Lattice E] [IsOrderedAddMonoid E]
 
 /-- An absolute-value bound is equivalent to two bounds on the vector. -/
-theorem abs_le_iff_neg_le_and_le {v w : E} : |v| ≤ w ↔ -w ≤ v ∧ v ≤ w := by
+protected theorem abs_le {v w : E} : |v| ≤ w ↔ -w ≤ v ∧ v ≤ w := by
   rw [abs_le', and_comm, neg_le]
 
 /-- The absolute value of a supremum is bounded by the sum of the absolute values. -/

@@ -46,10 +46,10 @@ private theorem mem_orderIdeal_closure_singleton_iff {v : E} :
   rw [OrderIdeal.mem_closure_singleton hu.out]
   constructor
   · rintro ⟨n, hn⟩
-    exact ⟨n, by simpa only [Nat.cast_smul_eq_nsmul] using abs_le_iff_neg_le_and_le.2 hn⟩
+    exact ⟨n, by simpa only [Nat.cast_smul_eq_nsmul] using TauCeti.abs_le.2 hn⟩
   · rintro ⟨r, hr⟩
     obtain ⟨n, hn⟩ := exists_nat_ge r
-    refine ⟨n, abs_le_iff_neg_le_and_le.1 ?_⟩
+    refine ⟨n, TauCeti.abs_le.1 ?_⟩
     rw [← Nat.cast_smul_eq_nsmul ℝ]
     exact hr.trans (smul_le_smul_of_nonneg_right hn hu.out)
 
@@ -174,7 +174,7 @@ def unit : PrincipalOrderIdeal u :=
     (PrincipalOrderIdeal.unit : PrincipalOrderIdeal u).val = u := (rfl)
 
 /-- The generator is an order unit of its principal order ideal. -/
-theorem isOrderUnit :
+theorem isOrderUnit_unit :
     IsOrderUnit (PrincipalOrderIdeal.unit : PrincipalOrderIdeal u) where
   exists_neg_smul_le_le_smul v := by
     obtain ⟨r, hr⟩ := (mem_principalOrderIdealSubmodule u).1 v.val_mem
@@ -183,9 +183,9 @@ theorem isOrderUnit :
     refine ⟨max r 1, zero_lt_one.trans_le (le_max_right _ _), ?_, ?_⟩
     · simpa only [← PrincipalOrderIdeal.val_le_val, PrincipalOrderIdeal.val_neg,
         PrincipalOrderIdeal.val_smul, PrincipalOrderIdeal.val_unit] using
-        (abs_le_iff_neg_le_and_le.1 hle).1
+        (TauCeti.abs_le.1 hle).1
     · simpa only [← PrincipalOrderIdeal.val_le_val, PrincipalOrderIdeal.val_smul,
-        PrincipalOrderIdeal.val_unit] using (abs_le_iff_neg_le_and_le.1 hle).2
+        PrincipalOrderIdeal.val_unit] using (TauCeti.abs_le.1 hle).2
 
 end PrincipalOrderIdeal
 end Ordered
@@ -197,9 +197,9 @@ variable {E : Type*} [NormedAddCommGroup E] [Lattice E] [IsOrderedAddMonoid E] [
   [NormedSpace ℝ E] [PosSMulMono ℝ E] {u : E} [Fact (0 ≤ u)]
 
 /-- The order on the principal ideal is Archimedean for its generator. -/
-theorem isArchimedeanOrderUnit :
+theorem isArchimedeanOrderUnit_unit :
     IsArchimedeanOrderUnit (PrincipalOrderIdeal.unit : PrincipalOrderIdeal u) where
-  toIsOrderUnit := PrincipalOrderIdeal.isOrderUnit
+  toIsOrderUnit := PrincipalOrderIdeal.isOrderUnit_unit
   le_zero_of_forall_le_smul := by
     intro v hv
     have hlim : Tendsto (fun r : ℝ ↦ r • u) (𝓝[Set.Ioi 0] (0 : ℝ)) (𝓝 (0 : E)) := by
@@ -214,20 +214,20 @@ theorem isArchimedeanOrderUnit :
 
 /-- The order-unit norm determined by `PrincipalOrderIdeal.unit`. -/
 noncomputable instance : NormedAddCommGroup (PrincipalOrderIdeal u) :=
-  PrincipalOrderIdeal.isArchimedeanOrderUnit.normedAddCommGroup
+  PrincipalOrderIdeal.isArchimedeanOrderUnit_unit.normedAddCommGroup
 
 /-- Scalar multiplication is compatible with the order-unit norm. -/
 noncomputable instance : NormedSpace ℝ (PrincipalOrderIdeal u) :=
-  PrincipalOrderIdeal.isArchimedeanOrderUnit.normedSpace
+  PrincipalOrderIdeal.isArchimedeanOrderUnit_unit.normedSpace
 
 /-- The closed ball in the principal ideal is cut out by the generator in the ambient order. -/
 theorem norm_le_iff (v : PrincipalOrderIdeal u) {r : ℝ} (hr : 0 ≤ r) :
     ‖v‖ ≤ r ↔ |v.val| ≤ r • u := by
-  let h := PrincipalOrderIdeal.isArchimedeanOrderUnit (u := u)
+  let h := PrincipalOrderIdeal.isArchimedeanOrderUnit_unit (u := u)
   rw [h.norm_eq_orderUnitSeminorm, h.orderUnitSeminorm_le_iff hr]
   simp only [← PrincipalOrderIdeal.val_le_val, PrincipalOrderIdeal.val_neg,
     PrincipalOrderIdeal.val_smul, PrincipalOrderIdeal.val_unit]
-  exact abs_le_iff_neg_le_and_le.symm
+  exact TauCeti.abs_le.symm
 
 /-- The order-unit norm bounds the absolute value of the ambient vector. -/
 theorem abs_val_le_norm_smul (v : PrincipalOrderIdeal u) : |v.val| ≤ ‖v‖ • u :=
@@ -239,7 +239,7 @@ instance : HasSolidNorm (PrincipalOrderIdeal u) where
       simpa only [PrincipalOrderIdeal.val_abs] using PrincipalOrderIdeal.val_le_val.2 h
     exact (v.norm_le_iff (norm_nonneg w)).2 (h'.trans w.abs_val_le_norm_smul)
 
-/-- The inclusion's norm is bounded by the ambient norm of the generator. -/
+/-- The ambient norm of an element is at most its order-unit norm times the generator's norm. -/
 theorem norm_val_le (v : PrincipalOrderIdeal u) : ‖v.val‖ ≤ ‖v‖ * ‖u‖ := by
   have h := v.abs_val_le_norm_smul
   calc ‖v.val‖ = ‖|v.val|‖ := (norm_abs_eq_norm _).symm
@@ -299,13 +299,14 @@ theorem image_inclusion_Icc (v : PrincipalOrderIdeal u) :
     · exact val_nonneg.1 (by simpa only [val_mk] using hx.1)
     · exact val_le_val.1 (by simpa only [val_mk] using hx.2)
 
-/-- A nonzero generator is an order unit for the principal ideal's norm. -/
-theorem isOrderUnitNorm (hu : u ≠ 0) : IsOrderUnitNorm (unit : PrincipalOrderIdeal u) :=
-  isArchimedeanOrderUnit.isOrderUnitNorm (fun h ↦ hu (by
+/-- For a nonzero generator, the principal ideal carries the order-unit norm of `unit`. The
+unit has norm one and closed balls about zero are the symmetric order intervals. -/
+theorem isOrderUnitNorm_unit (hu : u ≠ 0) : IsOrderUnitNorm (unit : PrincipalOrderIdeal u) :=
+  isArchimedeanOrderUnit_unit.isOrderUnitNorm (fun h ↦ hu (by
     simpa only [val_unit, val_zero] using congrArg val h))
 
 @[simp] theorem norm_unit (hu : u ≠ 0) : ‖(unit : PrincipalOrderIdeal u)‖ = 1 :=
-  (isOrderUnitNorm hu).norm_eq_one
+  (isOrderUnitNorm_unit hu).norm_eq_one
 
 /-- The principal ideal of a positive element of a complete normed lattice is complete for
 the order-unit norm. -/
