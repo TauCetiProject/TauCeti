@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.SubspaceCorrection.Symmetrized
 import TauCeti.Algebra.BigOperators.Finset.Pairs
+import TauCeti.Analysis.InnerProductSpace.Projection.Inner
 
 /-!
 # Successive subspace correction and the Xu–Zikatanov identity
@@ -206,16 +207,6 @@ private theorem one_sub_partialSweep_apply (P : Fin n → V →L[𝕜] V) (i : F
   simpa only [sub_apply, one_apply_eq_self, sum_apply, mul_apply_eq_comp] using
     congrArg (fun T : V →L[𝕜] V => T x) (one_sub_partialSweep P i)
 
-/-- Testing against a vector of `K`, the orthogonal projection onto `K` may be dropped. -/
-private theorem inner_starProjection_right_of_mem {K : Submodule 𝕜 V} [K.HasOrthogonalProjection]
-    {a : V} (ha : a ∈ K) (y : V) : ⟪a, K.starProjection y⟫_𝕜 = ⟪a, y⟫_𝕜 := by
-  rw [← K.inner_starProjection_left_eq_right, K.starProjection_eq_self_iff.mpr ha]
-
-/-- Tested against a vector of `K`, the orthogonal projection onto `K` may be dropped. -/
-private theorem inner_starProjection_left_of_mem {K : Submodule 𝕜 V} [K.HasOrthogonalProjection]
-    {a : V} (ha : a ∈ K) (y : V) : ⟪K.starProjection y, a⟫_𝕜 = ⟪y, a⟫_𝕜 := by
-  rw [K.inner_starProjection_left_eq_right, K.starProjection_eq_self_iff.mpr ha]
-
 variable (W : Fin n → Submodule 𝕜 V) [∀ i, (W i).HasOrthogonalProjection]
 
 /-- Testing a decomposition `v = ∑ i, w i` against `x` through the partial sweeps. -/
@@ -228,12 +219,12 @@ private theorem inner_sum_eq_sum_inner (w : ∀ i, W i) (x : V) :
   have h1 (i : Fin n) : ⟪(w i : V), x⟫_𝕜 = ⟪(w i : V), (W i).starProjection (E i x)⟫_𝕜 +
       ∑ j ∈ Iio i, ⟪(w i : V), (W j).starProjection (E j x)⟫_𝕜 := by
     conv_lhs => rw [hx i]
-    rw [inner_add_right, inner_sum, inner_starProjection_right_of_mem (w i).property]
+    rw [inner_add_right, inner_sum, Submodule.inner_starProjection_right_of_mem (w i).property]
   have h2 : ∑ i, ∑ j ∈ Iio i, ⟪(w i : V), (W j).starProjection (E j x)⟫_𝕜 =
       ∑ j, ⟪(W j).starProjection (∑ i ∈ Ioi j, (w i : V)), (W j).starProjection (E j x)⟫_𝕜 := by
     rw [sum_sum_Iio_eq_sum_sum_Ioi]
     refine sum_congr rfl fun j _ => ?_
-    rw [← sum_inner, inner_starProjection_left_of_mem ((W j).starProjection_apply_mem _)]
+    rw [← sum_inner, Submodule.inner_starProjection_left_of_mem ((W j).starProjection_apply_mem _)]
   rw [sum_inner, sum_congr rfl fun i _ => h1 i, sum_add_distrib, h2, ← sum_add_distrib]
   simp only [inner_add_left]
 
@@ -267,7 +258,7 @@ private theorem sum_norm_add_starProjection_sq (w : ∀ i, W i) :
   have hterm (i : Fin n) : ‖(w i : V) + (W i).starProjection (∑ j ∈ Ioi i, (w j : V))‖ ^ 2 =
       ‖(w i : V)‖ ^ 2 + 2 * re ⟪(w i : V), ∑ j ∈ Ioi i, (w j : V)⟫_𝕜 +
         ‖(W i).starProjection (∑ j ∈ Ioi i, (w j : V))‖ ^ 2 := by
-    rw [norm_add_sq (𝕜 := 𝕜), inner_starProjection_right_of_mem (w i).property]
+    rw [norm_add_sq (𝕜 := 𝕜), Submodule.inner_starProjection_right_of_mem (w i).property]
   rw [sum_congr rfl fun i _ => hterm i, sum_add_distrib, sum_add_distrib, hnorm, ← mul_sum]
 
 /-- Every family of targets `z i ∈ W i` is attained as `w i + P i (∑ j > i, w j)` by some
@@ -302,7 +293,7 @@ private theorem inner_symmetrized_one_sub_sweep (x y : V) :
     sum_inner]
   refine sum_congr rfl fun i _ => ?_
   rw [mul_apply_eq_comp, mul_apply_eq_comp, star_eq_adjoint, adjoint_inner_left,
-    inner_starProjection_right_of_mem ((W i).starProjection_apply_mem _)]
+    Submodule.inner_starProjection_right_of_mem ((W i).starProjection_apply_mem _)]
 
 /-- The quadratic form of the symmetrized sweep is a sum of squares. -/
 private theorem re_inner_symmetrized_one_sub_sweep (x : V) :
