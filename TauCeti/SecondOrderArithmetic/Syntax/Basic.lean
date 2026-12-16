@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.ModelTheory.Syntax
-import TauCeti.ModelTheory.Syntax
-import TauCeti.ModelTheory.Term.Substitution
+public import TauCeti.ModelTheory.Term.Substitution
+import TauCeti.Data.Fin.Tuple.Basic
 
 /-!
 # Monadic second-order syntax over first-order languages
@@ -260,13 +259,11 @@ variable (f : α → α') (g : β → β')
 
 @[simp] theorem relabel_id {n s : ℕ} (φ : BoundedFormula L α β n s) :
     φ.relabel id id = φ := by
-  have hmap : ∀ k, Sum.map (id : α → α) (id : Fin k → Fin k) = id := fun k => by
-    ext x; cases x <;> rfl
   induction φ with
   | falsum => rfl
-  | equal => simp [hmap]
-  | rel => simp [hmap]
-  | mem => simp [hmap]
+  | equal => simp [Sum.map_id_id]
+  | rel => simp [Sum.map_id_id]
+  | mem => simp [Sum.map_id_id]
   | imp _ _ ih₁ ih₂ => simp [ih₁, ih₂]
   | allN _ ih => simp [ih]
   | allS _ ih => simp [ih]
@@ -359,18 +356,17 @@ variable (σ : α → L.Term α')
 @[simp] theorem subst_exS {n s : ℕ} (φ : BoundedFormula L α β n (s + 1)) :
     (∃ˢ φ).subst σ = ∃ˢ (φ.subst σ) := (rfl)
 
-private theorem sumElim_relabel_var {n : ℕ} :
-    Sum.elim (Term.relabel Sum.inl ∘ (Term.var : α → L.Term α)) (Term.var ∘ Sum.inr) =
-      (Term.var : α ⊕ Fin n → L.Term (α ⊕ Fin n)) := by
-  ext (a | i) <;> rfl
-
 @[simp] theorem subst_var {n s : ℕ} (φ : BoundedFormula L α β n s) :
     φ.subst Term.var = φ := by
+  have hvar {m : ℕ} :
+      Sum.elim (Term.relabel Sum.inl ∘ (Term.var : α → L.Term α)) (Term.var ∘ Sum.inr) =
+        (Term.var : α ⊕ Fin m → L.Term (α ⊕ Fin m)) :=
+    Sum.elim_comp_inl_inr Term.var
   induction φ with
   | falsum => rfl
-  | equal => simp [sumElim_relabel_var]
-  | rel => simp [sumElim_relabel_var]
-  | mem => simp [sumElim_relabel_var]
+  | equal => simp [hvar]
+  | rel => simp [hvar]
+  | mem => simp [hvar]
   | imp _ _ ih₁ ih₂ => simp [ih₁, ih₂]
   | allN _ ih => simp [ih]
   | allS _ ih => simp [ih]
@@ -386,9 +382,7 @@ def substBoundN {m n s : ℕ} (σ : Fin m → L.Term (α ⊕ Fin n)) :
   | .rel R ts => .rel R fun i => (ts i).subst (Sum.elim (.var ∘ .inl) σ)
   | .mem t X => .mem (t.subst (Sum.elim (.var ∘ .inl) σ)) X
   | .imp φ ψ => .imp (φ.substBoundN σ) (ψ.substBoundN σ)
-  | .allN φ =>
-    .allN (φ.substBoundN
-      (Fin.snoc (fun i => (σ i).relabel (Sum.map id Fin.castSucc)) (&(Fin.last n))))
+  | .allN φ => .allN (φ.substBoundN (Term.liftSubst σ))
   | .allS φ => .allS (φ.substBoundN σ)
 
 section SubstBoundNSimp
@@ -425,9 +419,7 @@ section SubstBoundNSimp
 
 @[simp] theorem substBoundN_allN {m n s : ℕ} (σ : Fin m → L.Term (α ⊕ Fin n))
     (φ : BoundedFormula L α β (m + 1) s) :
-    (∀ⁿ φ).substBoundN σ =
-      ∀ⁿ (φ.substBoundN
-        (Fin.snoc (fun i => (σ i).relabel (Sum.map id Fin.castSucc)) (&(Fin.last n)))) := (rfl)
+    (∀ⁿ φ).substBoundN σ = ∀ⁿ (φ.substBoundN (Term.liftSubst σ)) := (rfl)
 
 @[simp] theorem substBoundN_allS {m n s : ℕ} (σ : Fin m → L.Term (α ⊕ Fin n))
     (φ : BoundedFormula L α β m (s + 1)) :
@@ -454,9 +446,7 @@ section SubstBoundNSimp
 
 @[simp] theorem substBoundN_exN {m n s : ℕ} (σ : Fin m → L.Term (α ⊕ Fin n))
     (φ : BoundedFormula L α β (m + 1) s) :
-    (∃ⁿ φ).substBoundN σ =
-      ∃ⁿ (φ.substBoundN
-        (Fin.snoc (fun i => (σ i).relabel (Sum.map id Fin.castSucc)) (&(Fin.last n)))) := (rfl)
+    (∃ⁿ φ).substBoundN σ = ∃ⁿ (φ.substBoundN (Term.liftSubst σ)) := (rfl)
 
 @[simp] theorem substBoundN_exS {m n s : ℕ} (σ : Fin m → L.Term (α ⊕ Fin n))
     (φ : BoundedFormula L α β m (s + 1)) :
@@ -464,28 +454,17 @@ section SubstBoundNSimp
 
 @[simp] theorem substBoundN_var {n s : ℕ} (φ : BoundedFormula L α β n s) :
     φ.substBoundN (fun i : Fin n => Term.var (Sum.inr i)) = φ := by
-  have hfun : ∀ m, Sum.elim (Term.var ∘ Sum.inl)
-      (fun i : Fin m => (Term.var (Sum.inr i) : L.Term (α ⊕ Fin m))) = Term.var := fun m => by
-    ext (a | i) <;> rfl
+  have hvar {m : ℕ} :
+      Sum.elim (Term.var ∘ Sum.inl)
+          (fun i : Fin m => (Term.var (Sum.inr i) : L.Term (α ⊕ Fin m))) = Term.var :=
+    Sum.elim_comp_inl_inr Term.var
   induction φ with
   | falsum => rfl
-  | @equal m s t₁ t₂ =>
-    simp only [substBoundN_equal]
-    rw [hfun m, Term.subst_var, Term.subst_var]
-  | @rel m s l R ts =>
-    simp only [substBoundN_rel]
-    simp [hfun m]
-  | @mem m s t X =>
-    simp only [substBoundN_mem]
-    rw [hfun m, Term.subst_var]
+  | equal => simp [hvar]
+  | rel => simp [hvar]
+  | mem => simp [hvar]
   | imp _ _ ih₁ ih₂ => rw [substBoundN_imp, ih₁, ih₂]
-  | @allN m s φ ih =>
-    have hsnoc : Fin.snoc (fun i : Fin m => (Term.var (Sum.inr i) : L.Term (α ⊕ Fin m)).relabel
-        (Sum.map id Fin.castSucc)) (&(Fin.last m)) =
-        (fun i : Fin (m + 1) => Term.var (Sum.inr i)) := by
-      ext i
-      refine Fin.lastCases ?_ ?_ i <;> simp
-    rw [substBoundN_allN, hsnoc, ih]
+  | allN _ ih => rw [substBoundN_allN, Term.liftSubst_var, ih]
   | allS _ ih => rw [substBoundN_allS, ih]
 
 end SubstBoundNSimp
@@ -501,7 +480,8 @@ def substLastShift {n s : ℕ} (t : L.Term (α ⊕ Fin (n + 1)))
     (φ : BoundedFormula L α β (n + 1) s) : BoundedFormula L α β (n + 1) s :=
   φ.substBoundN (Fin.snoc (fun i => &(i.castSucc)) t)
 
-/-- Shift bound number variables up so the outer binder (`Fin.last n`) is left unused. -/
+/-- Weaken a formula by appending an unused final bound number variable (`Fin.last n`) while
+preserving all existing bound variable indices (`Fin.castSucc`). -/
 def liftN {n s : ℕ} (φ : BoundedFormula L α β n s) : BoundedFormula L α β (n + 1) s :=
   φ.substBoundN (fun i => &(i.castSucc))
 
@@ -602,12 +582,11 @@ section RenameSSimp
   | mem t X => cases X <;> rfl
   | imp _ _ ih₁ ih₂ => simp [ih₁, ih₂]
   | allN _ ih => simp [ih]
-  | @allS _ s _ ih =>
+  | @allS _ s φ ih =>
+    simp only [renameS_allS, id_eq]
     have hsnoc : Fin.snoc (fun i : Fin s => i.castSucc) (Fin.last s) = id := by
-      ext i
-      refine Fin.lastCases ?_ ?_ i <;> simp
-    rw [renameS_allS]
-    simpa [hsnoc] using ih
+      simpa [Fin.init_def] using Fin.snoc_init_self (id : Fin (s + 1) → Fin (s + 1))
+    rw [hsnoc, ih]
 
 theorem renameS_comp {n s s' s'' : ℕ} (τ : Fin s → Fin s') (τ' : Fin s' → Fin s'')
     (φ : BoundedFormula L α β n s) :
@@ -622,12 +601,12 @@ theorem renameS_comp {n s s' s'' : ℕ} (τ : Fin s → Fin s') (τ' : Fin s' �
   | @allS _ s _ ih =>
     simp only [renameS_allS, ih]
     congr 2
-    ext i
-    refine Fin.lastCases ?_ ?_ i <;> simp
+    exact Fin.snoc_comp_snoc_castSucc_comp (Fin.castSucc ∘ τ') (Fin.last _) τ
 
 end RenameSSimp
 
-/-- Shift bound set variables up so the outer binder (`Fin.last s`) is left unused. -/
+/-- Weaken a formula by appending an unused final bound set variable (`Fin.last s`) while
+preserving all existing bound variable indices (`Fin.castSucc`). -/
 def liftS {n s : ℕ} (φ : BoundedFormula L α β n s) : BoundedFormula L α β n (s + 1) :=
   φ.renameS Fin.castSucc
 
@@ -756,18 +735,59 @@ variable {L : Language.{u, v}} {α : Type u'} {β : Type v'} {s : ℕ}
     φ.ex.toSecondOrder (β := β) (s := s) = ∃ⁿ φ.toSecondOrder := (rfl)
 
 @[simp] theorem toSecondOrder_alls {n : ℕ} (φ : L.BoundedFormula α n) :
-    φ.alls.toSecondOrder (β := β) =
-      TauCeti.SecondOrder.BoundedFormula.allsN (φ.toSecondOrder (β := β) (s := 0)) := by
+    φ.alls.toSecondOrder (β := β) (s := s) =
+      TauCeti.SecondOrder.BoundedFormula.allsN (φ.toSecondOrder (β := β) (s := s)) := by
   induction n with
   | zero => rfl
   | succ n ih => simp [BoundedFormula.alls, ih]
 
 @[simp] theorem toSecondOrder_exs {n : ℕ} (φ : L.BoundedFormula α n) :
-    φ.exs.toSecondOrder (β := β) =
-      TauCeti.SecondOrder.BoundedFormula.exsN (φ.toSecondOrder (β := β) (s := 0)) := by
+    φ.exs.toSecondOrder (β := β) (s := s) =
+      TauCeti.SecondOrder.BoundedFormula.exsN (φ.toSecondOrder (β := β) (s := s)) := by
   induction n with
   | zero => rfl
   | succ n ih => simp [BoundedFormula.exs, ih]
+
+/-- `toSecondOrder` is injective on first-order bounded formulas. -/
+theorem toSecondOrder_injective {n : ℕ} :
+    Function.Injective (toSecondOrder (L := L) (α := α) (β := β) (s := s) (n := n)) := by
+  intro φ ψ h
+  induction φ with
+  | falsum =>
+    cases ψ with
+    | falsum => rfl
+    | _ => simp at h
+  | equal t₁ t₂ =>
+    cases ψ with
+    | equal t₁' t₂' =>
+      simp only [toSecondOrder_equal, TauCeti.SecondOrder.BoundedFormula.equal.injEq] at h
+      simp [h]
+    | _ => simp at h
+  | rel R ts =>
+    cases ψ with
+    | rel R' ts' =>
+      simp only [toSecondOrder_rel, TauCeti.SecondOrder.BoundedFormula.rel.injEq] at h
+      obtain ⟨rfl, hR, hts⟩ := h
+      cases hR
+      rw [eq_of_heq hts]
+    | _ => simp at h
+  | imp φ₁ φ₂ ih₁ ih₂ =>
+    cases ψ with
+    | imp ψ₁ ψ₂ =>
+      simp only [toSecondOrder_imp, TauCeti.SecondOrder.BoundedFormula.imp.injEq] at h
+      rw [ih₁ h.1, ih₂ h.2]
+    | _ => simp at h
+  | all φ ih =>
+    cases ψ with
+    | all ψ' =>
+      simp only [toSecondOrder_all, TauCeti.SecondOrder.BoundedFormula.allN.injEq] at h
+      rw [ih h]
+    | _ => simp at h
+
+/-- Cancellation law for `BoundedFormula.toSecondOrder`. -/
+@[simp] theorem toSecondOrder_inj {n : ℕ} {φ ψ : L.BoundedFormula α n} :
+    φ.toSecondOrder (β := β) (s := s) = ψ.toSecondOrder (β := β) (s := s) ↔ φ = ψ :=
+  toSecondOrder_injective.eq_iff
 
 end ToSecondOrderSimp
 
@@ -778,6 +798,22 @@ namespace Theory
 /-- Embed a first-order theory into monadic second-order theories over `L`. -/
 def toSecondOrder {L : Language.{u, v}} (T : L.Theory) : TauCeti.SecondOrder.Theory L :=
   (fun φ : L.Sentence => φ.toSecondOrder) '' T
+
+/-- `Theory.toSecondOrder` is injective on first-order theories. -/
+theorem toSecondOrder_injective {L : Language.{u, v}} :
+    Function.Injective (toSecondOrder (L := L)) :=
+  Set.image_injective.mpr BoundedFormula.toSecondOrder_injective
+
+/-- Cancellation law for `Theory.toSecondOrder`. -/
+@[simp] theorem toSecondOrder_inj {L : Language.{u, v}} {T₁ T₂ : L.Theory} :
+    T₁.toSecondOrder = T₂.toSecondOrder ↔ T₁ = T₂ :=
+  toSecondOrder_injective.eq_iff
+
+/-- An embedded first-order sentence belongs to an embedded first-order theory iff the sentence
+belongs to the original theory. -/
+@[simp high] theorem toSecondOrder_mem_toSecondOrder {L : Language.{u, v}} {T : L.Theory}
+    {φ : L.Sentence} : φ.toSecondOrder ∈ T.toSecondOrder ↔ φ ∈ T :=
+  BoundedFormula.toSecondOrder_injective.mem_set_image
 
 @[simp] theorem mem_toSecondOrder {L : Language.{u, v}} {T : L.Theory}
     {φ : TauCeti.SecondOrder.Sentence L} :

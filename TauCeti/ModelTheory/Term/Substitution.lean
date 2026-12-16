@@ -40,6 +40,9 @@ constants, commutes with substituting for and relabelling the bound-variable slo
   relabelling after and before a substitution.
 * `FirstOrder.Language.Term.relabel_sumMap_subst`: relabelling the right summand of the
   variables commutes with substituting for the left summand.
+* `FirstOrder.Language.Term.liftSubst`, `FirstOrder.Language.Term.liftSubst_castSucc`,
+  `FirstOrder.Language.Term.liftSubst_last`, `FirstOrder.Language.Term.liftSubst_var`:
+  lifting a bound-variable substitution past a binder.
 * `FirstOrder.Language.Term.subst_sumElim_var_eq_relabel`: substituting variables for the left
   summand of the variables is relabelling it.
 * `FirstOrder.Language.Term.relabel_injective`: relabelling along an injective map is injective.
@@ -330,6 +333,34 @@ theorem exists_trans_eq_orderEmbOfFin {ts : Fin n → L.Term J} {k : ℕ} {u : F
   exact ⟨a, ha⟩
 
 end Presentation
+
+/-- Lift a substitution for bound positions past a quantifier: each substituted term has its
+bound positions shifted by `Fin.castSucc`, and the newly quantified position goes to the new last
+position. -/
+def liftSubst {m k : ℕ} (σ : Fin m → L.Term (α ⊕ Fin k)) :
+    Fin (m + 1) → L.Term (α ⊕ Fin (k + 1)) :=
+  Fin.snoc (fun i => (σ i).relabel (Sum.map id Fin.castSucc)) (var (Sum.inr (Fin.last k)))
+
+/-- A lifted substitution shifts the bound positions of each old substituted term. -/
+@[simp]
+theorem liftSubst_castSucc {m k : ℕ} (σ : Fin m → L.Term (α ⊕ Fin k)) (i : Fin m) :
+    liftSubst σ i.castSucc = (σ i).relabel (Sum.map id Fin.castSucc) := by
+  simp [liftSubst]
+
+/-- A lifted substitution sends the newly quantified position to the new last position. -/
+@[simp]
+theorem liftSubst_last {m k : ℕ} (σ : Fin m → L.Term (α ⊕ Fin k)) :
+    liftSubst σ (Fin.last m) = var (Sum.inr (Fin.last k)) := by
+  simp [liftSubst]
+
+/-- Lifting the identity bound-variable substitution gives the identity substitution at the next
+binder level. -/
+@[simp]
+theorem liftSubst_var {m : ℕ} :
+    liftSubst (fun i : Fin m => (var (Sum.inr i) : L.Term (α ⊕ Fin m))) =
+      fun i => var (Sum.inr i) := by
+  simpa [liftSubst, Fin.init_def] using
+    Fin.snoc_init_self (fun i : Fin (m + 1) => (var (Sum.inr i) : L.Term (α ⊕ Fin (m + 1))))
 
 end Term
 

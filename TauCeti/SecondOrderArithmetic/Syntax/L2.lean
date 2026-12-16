@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.SecondOrderArithmetic.Syntax.Semantics
-public import Mathlib.Data.Fintype.Sum
 import TauCeti.ModelTheory.Semantics
 import Mathlib.Tactic.FinCases
 
@@ -40,7 +39,7 @@ standard model `stdModel`.
 
 public section
 
-universe u' v' w
+universe u' u'' v' w
 
 namespace TauCeti.SecondOrderArithmetic
 
@@ -87,6 +86,8 @@ open scoped FirstOrder TauCeti.SecondOrder
 
 /-- `L2` has finitely many symbols, namely 5 (`0`, `1`, `+`, `·`, `<`). -/
 theorem card_symbols : Fintype.card L2.Symbols = 5 := by
+  -- Expose `(Σ n, L2Func n) ⊕ (Σ n, L2Rel n)` with its sum `Fintype` instance so
+  -- `Fintype.card_sum` matches directly.
   change Fintype.card ((Σ n, L2Func n) ⊕ (Σ n, L2Rel n)) = 5
   rw [Fintype.card_sum]
   decide
@@ -186,6 +187,99 @@ theorem bExN_def {α : Type u'} {β : Type v'} {n s : ℕ} (t : L2.Term (α ⊕ 
     (φ : SecondOrder.BoundedFormula L2 α β (n + 1) s) :
     bExN t φ = ∼(bAllN t (∼φ)) :=
   (rfl)
+
+/-- Free number-variable substitution commutes with `ltFormula`. -/
+@[simp] theorem subst_ltFormula {α : Type u'} {α' : Type u''} {β : Type v'} {n s : ℕ}
+    (σ : α → L2.Term α') (t₁ t₂ : L2.Term (α ⊕ Fin n)) :
+    (ltFormula t₁ t₂ : SecondOrder.BoundedFormula L2 α β n s).subst σ =
+      ltFormula (t₁.subst (Sum.elim (Term.relabel Sum.inl ∘ σ) (Term.var ∘ Sum.inr)))
+        (t₂.subst (Sum.elim (Term.relabel Sum.inl ∘ σ) (Term.var ∘ Sum.inr))) := by
+  simp only [ltFormula_def, SecondOrder.BoundedFormula.subst_rel]
+  congr 1
+  ext i
+  fin_cases i <;> rfl
+
+/-- Bound number-variable substitution commutes with `ltFormula`. -/
+@[simp] theorem substBoundN_ltFormula {α : Type u'} {β : Type v'} {m n s : ℕ}
+    (σ : Fin m → L2.Term (α ⊕ Fin n)) (t₁ t₂ : L2.Term (α ⊕ Fin m)) :
+    (ltFormula t₁ t₂ : SecondOrder.BoundedFormula L2 α β m s).substBoundN σ =
+      ltFormula (t₁.subst (Sum.elim (Term.var ∘ Sum.inl) σ))
+        (t₂.subst (Sum.elim (Term.var ∘ Sum.inl) σ)) := by
+  simp only [ltFormula_def, SecondOrder.BoundedFormula.substBoundN_rel]
+  congr 1
+  ext i
+  fin_cases i <;> rfl
+
+/-- Free number-variable substitution commutes with `leFormula`. -/
+@[simp] theorem subst_leFormula {α : Type u'} {α' : Type u''} {β : Type v'} {n s : ℕ}
+    (σ : α → L2.Term α') (t₁ t₂ : L2.Term (α ⊕ Fin n)) :
+    (leFormula t₁ t₂ : SecondOrder.BoundedFormula L2 α β n s).subst σ =
+      leFormula (t₁.subst (Sum.elim (Term.relabel Sum.inl ∘ σ) (Term.var ∘ Sum.inr)))
+        (t₂.subst (Sum.elim (Term.relabel Sum.inl ∘ σ) (Term.var ∘ Sum.inr))) := by
+  simp [leFormula_def]
+
+/-- Bound number-variable substitution commutes with `leFormula`. -/
+@[simp] theorem substBoundN_leFormula {α : Type u'} {β : Type v'} {m n s : ℕ}
+    (σ : Fin m → L2.Term (α ⊕ Fin n)) (t₁ t₂ : L2.Term (α ⊕ Fin m)) :
+    (leFormula t₁ t₂ : SecondOrder.BoundedFormula L2 α β m s).substBoundN σ =
+      leFormula (t₁.subst (Sum.elim (Term.var ∘ Sum.inl) σ))
+        (t₂.subst (Sum.elim (Term.var ∘ Sum.inl) σ)) := by
+  simp [leFormula_def]
+
+/-- Free number-variable substitution commutes with the bounded universal quantifier `bAllN`,
+substituting into the bound term and into the body. -/
+@[simp] theorem subst_bAllN {α : Type u'} {α' : Type u''} {β : Type v'} {n s : ℕ}
+    (σ : α → L2.Term α') (t : L2.Term (α ⊕ Fin n))
+    (φ : SecondOrder.BoundedFormula L2 α β (n + 1) s) :
+    (bAllN t φ).subst σ =
+      bAllN (t.subst (Sum.elim (Term.relabel Sum.inl ∘ σ) (Term.var ∘ Sum.inr)))
+        (φ.subst σ) := by
+  simp only [bAllN_def, SecondOrder.BoundedFormula.subst_allN,
+    SecondOrder.BoundedFormula.subst_imp, subst_ltFormula]
+  congr 3
+  rw [Term.liftAt, Term.liftAt, Term.subst_relabel, Term.relabel_subst]
+  congr 1
+  ext (a | i)
+  · simp [Term.relabel_relabel, Function.comp_def]
+  · simp
+
+/-- Bound number-variable substitution commutes with the bounded universal quantifier `bAllN`,
+lifting `σ` via `Term.liftSubst` into the body and substituting `σ` into the bound term. -/
+@[simp] theorem substBoundN_bAllN {α : Type u'} {β : Type v'} {m n s : ℕ}
+    (σ : Fin m → L2.Term (α ⊕ Fin n)) (t : L2.Term (α ⊕ Fin m))
+    (φ : SecondOrder.BoundedFormula L2 α β (m + 1) s) :
+    (bAllN t φ).substBoundN σ =
+      bAllN (t.subst (Sum.elim (Term.var ∘ Sum.inl) σ))
+        (φ.substBoundN (Term.liftSubst σ)) := by
+  simp only [bAllN_def, SecondOrder.BoundedFormula.substBoundN_allN,
+    SecondOrder.BoundedFormula.substBoundN_imp, substBoundN_ltFormula]
+  congr 3
+  · simp
+  · rw [Term.liftAt, Term.liftAt, Term.subst_relabel, Term.relabel_subst]
+    congr 1
+    ext (a | i)
+    · simp
+    · simpa [Fin.castSucc] using Term.liftSubst_castSucc σ i
+
+/-- Free number-variable substitution commutes with the bounded existential quantifier `bExN`,
+substituting into the bound term and into the body. -/
+@[simp] theorem subst_bExN {α : Type u'} {α' : Type u''} {β : Type v'} {n s : ℕ}
+    (σ : α → L2.Term α') (t : L2.Term (α ⊕ Fin n))
+    (φ : SecondOrder.BoundedFormula L2 α β (n + 1) s) :
+    (bExN t φ).subst σ =
+      bExN (t.subst (Sum.elim (Term.relabel Sum.inl ∘ σ) (Term.var ∘ Sum.inr)))
+        (φ.subst σ) := by
+  simp [bExN_def]
+
+/-- Bound number-variable substitution commutes with the bounded existential quantifier `bExN`,
+lifting `σ` via `Term.liftSubst` into the body and substituting `σ` into the bound term. -/
+@[simp] theorem substBoundN_bExN {α : Type u'} {β : Type v'} {m n s : ℕ}
+    (σ : Fin m → L2.Term (α ⊕ Fin n)) (t : L2.Term (α ⊕ Fin m))
+    (φ : SecondOrder.BoundedFormula L2 α β (m + 1) s) :
+    (bExN t φ).substBoundN σ =
+      bExN (t.subst (Sum.elim (Term.var ∘ Sum.inl) σ))
+        (φ.substBoundN (Term.liftSubst σ)) := by
+  simp [bExN_def]
 
 /-- Zero element `0` interpreted by an `L2.Structure`. -/
 def zero {N : Type w} [L2.Structure N] : N :=
@@ -325,13 +419,11 @@ section RealizeSimp
 
 @[simp] theorem realize_zero {M : Type w} [L2.Structure M] {α : Type*} (v : α → M) :
     Term.realize (L := L2) v (0 : L2.Term α) = zero := by
-  rw [term_zero_def, Term.realize_constants]
-  exact congrArg (Structure.funMap (L := L2) zeroFunc) (Subsingleton.elim _ _)
+  rw [term_zero_def, Term.realize_constants, zero_def, funMap_eq_coe_constants]
 
 @[simp] theorem realize_one {M : Type w} [L2.Structure M] {α : Type*} (v : α → M) :
     Term.realize (L := L2) v (1 : L2.Term α) = one := by
-  rw [term_one_def, Term.realize_constants]
-  exact congrArg (Structure.funMap (L := L2) oneFunc) (Subsingleton.elim _ _)
+  rw [term_one_def, Term.realize_constants, one_def, funMap_eq_coe_constants]
 
 @[simp] theorem realize_add {M : Type w} [L2.Structure M] {α : Type*} (v : α → M)
     (t₁ t₂ : L2.Term α) :
@@ -380,7 +472,7 @@ section RealizeSimp
     (bAllN t φ).Realize M v xs V Xs ↔
       ∀ x : N, lt x (t.realize (Sum.elim v xs)) → φ.Realize M v (Fin.snoc xs x) V Xs := by
   rw [bAllN_def, SecondOrder.BoundedFormula.realize_allN]
-  simp [FirstOrder.Language.Term.realize_liftAt_one_snoc]
+  simp
 
 @[simp] theorem realize_bExN {α : Type u'} {β : Type v'} {N : Type w} [L2.Structure N]
     {M : SecondOrder.Model N} {n s : ℕ} {v : α → N} {xs : Fin n → N}
@@ -399,7 +491,9 @@ section OmegaModels
 
 open scoped L2
 
-/-- The ω-model `(ℕ, S)` for any nonempty collection `S : Set (Set ℕ)`. -/
+/-- The ω-model `(ℕ, S)` for any nonempty collection `S : Set (Set ℕ)`. This determines only the
+second-order domain; interpreting `L2`-sentences with standard arithmetic on `ℕ` requires the
+scoped `L2.instCompatibleArithNat` instance (`open scoped L2`). -/
 def omegaModel (S : Set (Set ℕ)) (hS : S.Nonempty) : SecondOrder.Model ℕ where
   sets := S
   nonempty_sets := hS
@@ -412,7 +506,9 @@ theorem mem_sets_omegaModel (S : Set (Set ℕ)) (hS : S.Nonempty) {X : Set ℕ} 
     X ∈ (omegaModel S hS).sets ↔ X ∈ S :=
   (Iff.rfl)
 
-/-- The intended standard model `(ℕ, P(ℕ))`. -/
+/-- The intended standard model `(ℕ, P(ℕ))`. This determines only the second-order domain;
+interpreting `L2`-sentences with standard arithmetic on `ℕ` requires the scoped
+`L2.instCompatibleArithNat` instance (`open scoped L2`). -/
 def stdModel : SecondOrder.Model ℕ :=
   omegaModel Set.univ ⟨∅, Set.mem_univ _⟩
 
@@ -431,7 +527,7 @@ open scoped FirstOrder SecondOrder
 
 /-- Witness exercising `stdModel`, `L2`, `bAllN`, and `Theory.IsSatisfiable`: every number less
 than `2` in `stdModel` equals `0` or `1`. -/
-theorem stdModel_models_lt_two_eq :
+private theorem stdModel_models_forall_lt_two_eq_zero_or_eq_one :
     stdModel ⊨
       (L2.bAllN (L2.numTerm 2)
         (((&0 =' (0 : L2.Term (Empty ⊕ Fin 1))) ⊔
@@ -444,8 +540,8 @@ theorem stdModel_models_lt_two_eq :
     Fin.snoc_zero]
   omega
 
-/-- The sentence asserting that every element less than `2` is `0` or `1` is satisfiable. -/
-theorem isSatisfiable_lt_two_eq :
+-- The sentence asserting that every element less than `2` is `0` or `1` is satisfiable.
+example :
     SecondOrder.Theory.IsSatisfiable
       ({(L2.bAllN (L2.numTerm 2)
         (((&0 =' (0 : L2.Term (Empty ⊕ Fin 1))) ⊔
@@ -454,7 +550,7 @@ theorem isSatisfiable_lt_two_eq :
         SecondOrder.Theory L2) :=
   SecondOrder.Theory.isSatisfiable_iff.mpr
     ⟨ℕ, inferInstance, stdModel, (SecondOrder.Theory.model_singleton_iff _ _).mpr
-      stdModel_models_lt_two_eq⟩
+      stdModel_models_forall_lt_two_eq_zero_or_eq_one⟩
 
 end Witness
 
