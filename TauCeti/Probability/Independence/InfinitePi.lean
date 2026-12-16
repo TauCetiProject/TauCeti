@@ -68,6 +68,20 @@ theorem iIndepFun.map_fun_comp_eq_map_fun {Ω ι β : Type*} [MeasurableSpace Ω
       ((measurable_pi_iff.mpr fun i => measurable_pi_apply (g i)).comp_aemeasurable hX)).map_eq,
     (h.hasLaw_infinitePi hlaw hX).map_eq]
 
+/-- The probability that independent random variables with a common law `μ` lie jointly in a set
+`A` is the measure of `A` under the product of copies of `μ`, for a set `A` that is null
+measurable for that product. -/
+theorem iIndepFun.measure_preimage_eq_infinitePi {Ω ι β : Type*} [Countable ι]
+    [MeasurableSpace Ω] [MeasurableSpace β] {P : Measure Ω} {X : ι → Ω → β} {μ : Measure β}
+    (h : iIndepFun X P) (hlaw : ∀ i, HasLaw (X i) μ P) {A : Set (ι → β)}
+    (hA : NullMeasurableSet A (Measure.infinitePi fun _ : ι => μ)) :
+    P ((fun ω i => X i ω) ⁻¹' A) = Measure.infinitePi (fun _ : ι => μ) A := by
+  have := h.isProbabilityMeasure
+  have hX : AEMeasurable (fun ω i => X i ω) P :=
+    aemeasurable_pi_iff.mpr fun i => (hlaw i).aemeasurable
+  have hlawX := h.hasLaw_infinitePi hlaw hX
+  rw [← hlawX.map_eq, Measure.map_apply₀ hX (by rwa [hlawX.map_eq])]
+
 end ProbabilityTheory
 
 namespace MeasureTheory.Measure
