@@ -27,14 +27,14 @@ This is the relative transversality theorem with an abstract retraction.
 * `TauCeti.sup_range_mfderiv_retractFamily_eq_top`: the family is transverse at a point `(q, s)`
   where `r` is a submersion, provided that, if `β q = 0`, also `dβ_q = 0` and `h` is transverse
   at `q`.
-* `TauCeti.isNullSet_setOf_exists_not_transverse_retractFamily`,
-  `TauCeti.dense_setOf_forall_transverse_retractFamily`: for a source without boundary, the
+* `ContMDiff.isNullSet_setOf_exists_not_transverse_retractFamily`,
+  `ContMDiff.dense_setOf_forall_transverse_retractFamily`: for a source without boundary, the
   parameters giving a non-transverse member form a null set; the transverse ones are dense.
-* `TauCeti.isNullSet_setOf_exists_not_transverse_retractFamily_halfSpace`,
-  `TauCeti.dense_setOf_forall_transverse_retractFamily_halfSpace`: the same for a source modelled
+* `ContMDiff.isNullSet_setOf_exists_not_transverse_retractFamily_halfSpace`,
+  `ContMDiff.dense_setOf_forall_transverse_retractFamily_halfSpace`: the same for a source modelled
   on a half-space, stratum by stratum.
-* `TauCeti.isNullSet_setOf_exists_not_transverse_retractFamily_quadrant`,
-  `TauCeti.dense_setOf_forall_transverse_retractFamily_quadrant`: the same for a source modelled
+* `ContMDiff.isNullSet_setOf_exists_not_transverse_retractFamily_quadrant`,
+  `ContMDiff.dense_setOf_forall_transverse_retractFamily_quadrant`: the same for a source modelled
   on a quadrant, depth stratum by depth stratum.
 
 ## References
@@ -193,12 +193,11 @@ retracting a `C^n` map `e : P → V`, let `h : Q → P` be `C^n`, and let `β : 
 nonnegative. If `h` is transverse to `g` at the zeros of `β`, and `e (h q) + β q • s ∈ W` for every
 `q` and every `s` in an open set `U ⊆ V`, then the `s ∈ U` for which `q ↦ r (e (h q) + β q • s)`
 fails to be transverse to `g` form a null set. Here `n > dim Q + dim Z - dim P`, `n ≥ 1`. -/
-theorem isNullSet_setOf_exists_not_transverse_retractFamily [MeasurableSpace V] [BorelSpace V]
-    (hW : IsOpen W) (hr : ContMDiffOn 𝓘(ℝ, V) IP n r W)
+theorem _root_.ContMDiff.isNullSet_setOf_exists_not_transverse_retractFamily [MeasurableSpace V]
+    [BorelSpace V] (hh : ContMDiff IQ IP n h) (hW : IsOpen W) (hr : ContMDiffOn 𝓘(ℝ, V) IP n r W)
     (hrs : ∀ v ∈ W, Surjective (mfderiv 𝓘(ℝ, V) IP r v)) (hre : ∀ y, r (e y) = y)
-    (he : ContMDiff IP 𝓘(ℝ, V) n e) (hh : ContMDiff IQ IP n h) (hβ : ContMDiff IQ 𝓘(ℝ) n β)
-    (hβ0 : ∀ q, 0 ≤ β q) (hUW : ∀ q, ∀ s ∈ U, e (h q) + β q • s ∈ W)
-    (hg : ContMDiff IZ IP n g) (hgi : IsEmbedding g)
+    (he : ContMDiff IP 𝓘(ℝ, V) n e) (hβ : ContMDiff IQ 𝓘(ℝ) n β) (hβ0 : ∀ q, 0 ≤ β q)
+    (hUW : ∀ q, ∀ s ∈ U, e (h q) + β q • s ∈ W) (hg : ContMDiff IZ IP n g) (hgi : IsEmbedding g)
     (hk : ((finrank ℝ EQ + finrank ℝ EZ - finrank ℝ EP + 1 : ℕ) : ℕ∞ω) ≤ n)
     (htr : ∀ q z, β q = 0 → h q = g z →
       (mfderiv IQ IP h q).range ⊔
@@ -230,13 +229,13 @@ theorem isNullSet_setOf_exists_not_transverse_retractFamily [MeasurableSpace V] 
   simpa [hq, hre] using hqz
 
 /-- **Retracted relative perturbations are generically transverse**, as a density statement: under
-the hypotheses of `TauCeti.isNullSet_setOf_exists_not_transverse_retractFamily`, the `s ∈ U` for
+the hypotheses of `ContMDiff.isNullSet_setOf_exists_not_transverse_retractFamily`, the `s ∈ U` for
 which `q ↦ r (e (h q) + β q • s)` is transverse to `g` are dense in `U`. -/
-theorem dense_setOf_forall_transverse_retractFamily (hW : IsOpen W)
-    (hr : ContMDiffOn 𝓘(ℝ, V) IP n r W) (hrs : ∀ v ∈ W, Surjective (mfderiv 𝓘(ℝ, V) IP r v))
-    (hre : ∀ y, r (e y) = y) (he : ContMDiff IP 𝓘(ℝ, V) n e) (hh : ContMDiff IQ IP n h)
-    (hβ : ContMDiff IQ 𝓘(ℝ) n β) (hβ0 : ∀ q, 0 ≤ β q) (hUW : ∀ q, ∀ s ∈ U, e (h q) + β q • s ∈ W)
-    (hg : ContMDiff IZ IP n g) (hgi : IsEmbedding g)
+theorem _root_.ContMDiff.dense_setOf_forall_transverse_retractFamily (hh : ContMDiff IQ IP n h)
+    (hW : IsOpen W) (hr : ContMDiffOn 𝓘(ℝ, V) IP n r W)
+    (hrs : ∀ v ∈ W, Surjective (mfderiv 𝓘(ℝ, V) IP r v)) (hre : ∀ y, r (e y) = y)
+    (he : ContMDiff IP 𝓘(ℝ, V) n e) (hβ : ContMDiff IQ 𝓘(ℝ) n β) (hβ0 : ∀ q, 0 ≤ β q)
+    (hUW : ∀ q, ∀ s ∈ U, e (h q) + β q • s ∈ W) (hg : ContMDiff IZ IP n g) (hgi : IsEmbedding g)
     (hk : ((finrank ℝ EQ + finrank ℝ EZ - finrank ℝ EP + 1 : ℕ) : ℕ∞ω) ≤ n)
     (htr : ∀ q z, β q = 0 → h q = g z →
       (mfderiv IQ IP h q).range ⊔
@@ -248,7 +247,7 @@ theorem dense_setOf_forall_transverse_retractFamily (hW : IsOpen W)
           (r (e (h p.1) + β p.1 • (s : V)))).toContinuousLinearMap).comp
             (mfderiv IZ IP g p.2)).range = ⊤} := by
   borelize V
-  convert (isNullSet_setOf_exists_not_transverse_retractFamily hW hr hrs hre he hh hβ hβ0 hUW hg
+  convert (hh.isNullSet_setOf_exists_not_transverse_retractFamily hW hr hrs hre he hβ hβ0 hUW hg
     hgi hk htr).dense_compl using 1
   ext s
   simp only [mem_ofPred_eq, mem_compl_iff, not_exists, not_and, not_not]
@@ -264,17 +263,17 @@ variable [IP.Boundaryless] [IZ.Boundaryless] [FiniteDimensional ℝ EP] [FiniteD
   {e : P → V} {r : V → P} {W : Set V} {h : M → P} {β : M → ℝ} {U : Opens V} {g : Z → P}
 
 /-- **Retracted relative perturbations of a map on a manifold with boundary are generically
-transverse.** The analogue of `TauCeti.isNullSet_setOf_exists_not_transverse_retractFamily` for a
+transverse.** The analogue of `ContMDiff.isNullSet_setOf_exists_not_transverse_retractFamily` for a
 Lindelöf source `M` modelled on the half-space `𝓡∂ (d + 1)`: if the restrictions of `h` to the
 interior and to the boundary of `M` are transverse to `g` at the zeros of `β`, then the `s ∈ U`
 for which the restriction of `x ↦ r (e (h x) + β x • s)` to the interior or to the boundary of `M`
 fails to be transverse to `g` form a null set. -/
-theorem isNullSet_setOf_exists_not_transverse_retractFamily_halfSpace [MeasurableSpace V]
-    [BorelSpace V] (hW : IsOpen W) (hr : ContMDiffOn 𝓘(ℝ, V) IP n r W)
-    (hrs : ∀ v ∈ W, Surjective (mfderiv 𝓘(ℝ, V) IP r v)) (hre : ∀ y, r (e y) = y)
-    (he : ContMDiff IP 𝓘(ℝ, V) n e) (hh : ContMDiff (𝓡∂ (d + 1)) IP n h)
-    (hβ : ContMDiff (𝓡∂ (d + 1)) 𝓘(ℝ) n β) (hβ0 : ∀ x, 0 ≤ β x)
-    (hUW : ∀ x, ∀ s ∈ U, e (h x) + β x • s ∈ W) (hg : ContMDiff IZ IP n g) (hgi : IsEmbedding g)
+theorem _root_.ContMDiff.isNullSet_setOf_exists_not_transverse_retractFamily_halfSpace
+    [MeasurableSpace V] [BorelSpace V] (hh : ContMDiff (𝓡∂ (d + 1)) IP n h) (hW : IsOpen W)
+    (hr : ContMDiffOn 𝓘(ℝ, V) IP n r W) (hrs : ∀ v ∈ W, Surjective (mfderiv 𝓘(ℝ, V) IP r v))
+    (hre : ∀ y, r (e y) = y) (he : ContMDiff IP 𝓘(ℝ, V) n e) (hβ : ContMDiff (𝓡∂ (d + 1)) 𝓘(ℝ) n β)
+    (hβ0 : ∀ x, 0 ≤ β x) (hUW : ∀ x, ∀ s ∈ U, e (h x) + β x • s ∈ W) (hg : ContMDiff IZ IP n g)
+    (hgi : IsEmbedding g)
     (hk : ((d + 1 + finrank ℝ EZ - finrank ℝ EP + 1 : ℕ) : ℕ∞ω) ≤ n)
     (hint : ∀ (x : (𝓡∂ (d + 1)).interior M) z, β x = 0 → h x = g z →
       (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin (d + 1))) IP (fun x : (𝓡∂ (d + 1)).interior M ↦ h x)
@@ -304,9 +303,9 @@ theorem isNullSet_setOf_exists_not_transverse_retractFamily_halfSpace [Measurabl
   have := isManifold_boundary (n := d) (k := n) M
   have hι := (𝓡∂ (d + 1)).contMDiff_subtypeVal_interior (M := M) (n := n)
   have hκ := (isSmoothEmbedding_subtypeVal_boundary (n := d) (k := n) M).contMDiff
-  refine (isNullSet_setOf_exists_not_transverse_retractFamily hW hr hrs hre he (hh.comp hι)
+  refine ((hh.comp hι).isNullSet_setOf_exists_not_transverse_retractFamily hW hr hrs hre he
     (hβ.comp hι) (fun x ↦ hβ0 x) (fun x ↦ hUW x) hg hgi (le_trans ?_ hk) hint).union
-    (isNullSet_setOf_exists_not_transverse_retractFamily hW hr hrs hre he (hh.comp hκ)
+    ((hh.comp hκ).isNullSet_setOf_exists_not_transverse_retractFamily hW hr hrs hre he
       (hβ.comp hκ) (fun x ↦ hβ0 x) (fun x ↦ hUW x) hg hgi (le_trans ?_ hk) hbd)
   · rw [finrank_euclideanSpace_fin]
   · rw [finrank_euclideanSpace_fin]
@@ -315,15 +314,14 @@ theorem isNullSet_setOf_exists_not_transverse_retractFamily_halfSpace [Measurabl
 
 /-- **Retracted relative perturbations of a map on a manifold with boundary are generically
 transverse**, as a density statement: under the hypotheses of
-`TauCeti.isNullSet_setOf_exists_not_transverse_retractFamily_halfSpace`, the `s ∈ U` for which the
+`ContMDiff.isNullSet_setOf_exists_not_transverse_retractFamily_halfSpace`, the `s ∈ U` for which the
 restrictions of `x ↦ r (e (h x) + β x • s)` to the interior and to the boundary of `M` are both
 transverse to `g` are dense in `U`. -/
-theorem dense_setOf_forall_transverse_retractFamily_halfSpace (hW : IsOpen W)
-    (hr : ContMDiffOn 𝓘(ℝ, V) IP n r W) (hrs : ∀ v ∈ W, Surjective (mfderiv 𝓘(ℝ, V) IP r v))
-    (hre : ∀ y, r (e y) = y) (he : ContMDiff IP 𝓘(ℝ, V) n e)
-    (hh : ContMDiff (𝓡∂ (d + 1)) IP n h) (hβ : ContMDiff (𝓡∂ (d + 1)) 𝓘(ℝ) n β)
-    (hβ0 : ∀ x, 0 ≤ β x) (hUW : ∀ x, ∀ s ∈ U, e (h x) + β x • s ∈ W)
-    (hg : ContMDiff IZ IP n g) (hgi : IsEmbedding g)
+theorem _root_.ContMDiff.dense_setOf_forall_transverse_retractFamily_halfSpace
+    (hh : ContMDiff (𝓡∂ (d + 1)) IP n h) (hW : IsOpen W) (hr : ContMDiffOn 𝓘(ℝ, V) IP n r W)
+    (hrs : ∀ v ∈ W, Surjective (mfderiv 𝓘(ℝ, V) IP r v)) (hre : ∀ y, r (e y) = y)
+    (he : ContMDiff IP 𝓘(ℝ, V) n e) (hβ : ContMDiff (𝓡∂ (d + 1)) 𝓘(ℝ) n β) (hβ0 : ∀ x, 0 ≤ β x)
+    (hUW : ∀ x, ∀ s ∈ U, e (h x) + β x • s ∈ W) (hg : ContMDiff IZ IP n g) (hgi : IsEmbedding g)
     (hk : ((d + 1 + finrank ℝ EZ - finrank ℝ EP + 1 : ℕ) : ℕ∞ω) ≤ n)
     (hint : ∀ (x : (𝓡∂ (d + 1)).interior M) z, β x = 0 → h x = g z →
       (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin (d + 1))) IP (fun x : (𝓡∂ (d + 1)).interior M ↦ h x)
@@ -349,7 +347,7 @@ theorem dense_setOf_forall_transverse_retractFamily_halfSpace (hW : IsOpen W)
             (r (e (h p.1) + β p.1 • (s : V)))).toContinuousLinearMap).comp
               (mfderiv IZ IP g p.2)).range = ⊤} := by
   borelize V
-  convert (isNullSet_setOf_exists_not_transverse_retractFamily_halfSpace hW hr hrs hre he hh hβ
+  convert (hh.isNullSet_setOf_exists_not_transverse_retractFamily_halfSpace hW hr hrs hre he hβ
     hβ0 hUW hg hgi hk hint hbd).dense_compl using 1
   ext s
   simp only [mem_ofPred_eq, mem_compl_iff, mem_union, not_or, not_exists, not_and, not_not]
@@ -365,17 +363,17 @@ variable [IP.Boundaryless] [IZ.Boundaryless] [FiniteDimensional ℝ EP] [FiniteD
   {e : P → V} {r : V → P} {W : Set V} {h : M → P} {β : M → ℝ} {U : Opens V} {g : Z → P}
 
 /-- **Retracted relative perturbations of a map on a manifold with corners are generically
-transverse.** The analogue of `TauCeti.isNullSet_setOf_exists_not_transverse_retractFamily` for a
+transverse.** The analogue of `ContMDiff.isNullSet_setOf_exists_not_transverse_retractFamily` for a
 Lindelöf source `M` modelled on the quadrant `𝓡c d`: if for every `k` the restriction of `h` to the
 depth stratum `(𝓡c d).depthStratum M k` is transverse to `g` at the zeros of `β`, then the `s ∈ U`
 for which the restriction of `x ↦ r (e (h x) + β x • s)` to some depth stratum fails to be
 transverse to `g` form a null set. -/
-theorem isNullSet_setOf_exists_not_transverse_retractFamily_quadrant [MeasurableSpace V]
-    [BorelSpace V] (hW : IsOpen W) (hr : ContMDiffOn 𝓘(ℝ, V) IP n r W)
-    (hrs : ∀ v ∈ W, Surjective (mfderiv 𝓘(ℝ, V) IP r v)) (hre : ∀ y, r (e y) = y)
-    (he : ContMDiff IP 𝓘(ℝ, V) n e) (hh : ContMDiff (𝓡c d) IP n h)
-    (hβ : ContMDiff (𝓡c d) 𝓘(ℝ) n β) (hβ0 : ∀ x, 0 ≤ β x)
-    (hUW : ∀ x, ∀ s ∈ U, e (h x) + β x • s ∈ W) (hg : ContMDiff IZ IP n g) (hgi : IsEmbedding g)
+theorem _root_.ContMDiff.isNullSet_setOf_exists_not_transverse_retractFamily_quadrant
+    [MeasurableSpace V] [BorelSpace V] (hh : ContMDiff (𝓡c d) IP n h) (hW : IsOpen W)
+    (hr : ContMDiffOn 𝓘(ℝ, V) IP n r W) (hrs : ∀ v ∈ W, Surjective (mfderiv 𝓘(ℝ, V) IP r v))
+    (hre : ∀ y, r (e y) = y) (he : ContMDiff IP 𝓘(ℝ, V) n e) (hβ : ContMDiff (𝓡c d) 𝓘(ℝ) n β)
+    (hβ0 : ∀ x, 0 ≤ β x) (hUW : ∀ x, ∀ s ∈ U, e (h x) + β x • s ∈ W) (hg : ContMDiff IZ IP n g)
+    (hgi : IsEmbedding g)
     (hk : ((d + finrank ℝ EZ - finrank ℝ EP + 1 : ℕ) : ℕ∞ω) ≤ n)
     (htr : ∀ k, ∀ (x : (𝓡c d).depthStratum M k) z, β x = 0 → h x = g z →
       (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin (d - k))) IP
@@ -395,7 +393,7 @@ theorem isNullSet_setOf_exists_not_transverse_retractFamily_quadrant [Measurable
   refine IsNullSet.iUnion fun k ↦ ?_
   have hι :=
     (isSmoothEmbedding_subtypeVal_depthStratum (M := M) (n := d) (k := k) (r := n)).contMDiff
-  refine isNullSet_setOf_exists_not_transverse_retractFamily hW hr hrs hre he (hh.comp hι)
+  refine (hh.comp hι).isNullSet_setOf_exists_not_transverse_retractFamily hW hr hrs hre he
     (hβ.comp hι) (fun x ↦ hβ0 x) (fun x ↦ hUW x) hg hgi (le_trans ?_ hk) (htr k)
   rw [finrank_euclideanSpace_fin]
   gcongr
@@ -403,13 +401,13 @@ theorem isNullSet_setOf_exists_not_transverse_retractFamily_quadrant [Measurable
 
 /-- **Retracted relative perturbations of a map on a manifold with corners are generically
 transverse**, as a density statement: under the hypotheses of
-`TauCeti.isNullSet_setOf_exists_not_transverse_retractFamily_quadrant`, the `s ∈ U` for which the
+`ContMDiff.isNullSet_setOf_exists_not_transverse_retractFamily_quadrant`, the `s ∈ U` for which the
 restriction of `x ↦ r (e (h x) + β x • s)` to every depth stratum of `M` is transverse to `g` are
 dense in `U`. -/
-theorem dense_setOf_forall_transverse_retractFamily_quadrant (hW : IsOpen W)
-    (hr : ContMDiffOn 𝓘(ℝ, V) IP n r W) (hrs : ∀ v ∈ W, Surjective (mfderiv 𝓘(ℝ, V) IP r v))
-    (hre : ∀ y, r (e y) = y) (he : ContMDiff IP 𝓘(ℝ, V) n e) (hh : ContMDiff (𝓡c d) IP n h)
-    (hβ : ContMDiff (𝓡c d) 𝓘(ℝ) n β) (hβ0 : ∀ x, 0 ≤ β x)
+theorem _root_.ContMDiff.dense_setOf_forall_transverse_retractFamily_quadrant
+    (hh : ContMDiff (𝓡c d) IP n h) (hW : IsOpen W) (hr : ContMDiffOn 𝓘(ℝ, V) IP n r W)
+    (hrs : ∀ v ∈ W, Surjective (mfderiv 𝓘(ℝ, V) IP r v)) (hre : ∀ y, r (e y) = y)
+    (he : ContMDiff IP 𝓘(ℝ, V) n e) (hβ : ContMDiff (𝓡c d) 𝓘(ℝ) n β) (hβ0 : ∀ x, 0 ≤ β x)
     (hUW : ∀ x, ∀ s ∈ U, e (h x) + β x • s ∈ W) (hg : ContMDiff IZ IP n g) (hgi : IsEmbedding g)
     (hk : ((d + finrank ℝ EZ - finrank ℝ EP + 1 : ℕ) : ℕ∞ω) ≤ n)
     (htr : ∀ k, ∀ (x : (𝓡c d).depthStratum M k) z, β x = 0 → h x = g z →
@@ -425,7 +423,7 @@ theorem dense_setOf_forall_transverse_retractFamily_quadrant (hW : IsOpen W)
             (r (e (h p.1) + β p.1 • (s : V)))).toContinuousLinearMap).comp
               (mfderiv IZ IP g p.2)).range = ⊤} := by
   borelize V
-  convert (isNullSet_setOf_exists_not_transverse_retractFamily_quadrant hW hr hrs hre he hh hβ
+  convert (hh.isNullSet_setOf_exists_not_transverse_retractFamily_quadrant hW hr hrs hre he hβ
     hβ0 hUW hg hgi hk htr).dense_compl using 1
   ext s
   simp only [mem_ofPred_eq, mem_compl_iff, not_exists, not_and, not_not]
