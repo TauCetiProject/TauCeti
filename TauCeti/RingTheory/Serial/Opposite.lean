@@ -30,17 +30,21 @@ theorem IsLeftSerial.of_ringEquiv {S : Type v} [Ring S] (hR : IsLeftSerial R)
     (e : R ≃+* S) : IsLeftSerial S := by
   refine (isLeftSerial_iff S).mpr ?_
   intro P _ _ _ _ hP
-  let := Module.compHom P (e : R →+* S)
-  have := RingHomInvPair.of_ringEquiv e
-  have := RingHomInvPair.of_ringEquiv e.symm
+  -- Restrict scalars along e. The inverse pairs let us use f and its semilinear inverse.
+  let moduleR := Module.compHom P (e : R →+* S)
+  have hInv := RingHomInvPair.of_ringEquiv e
+  have hInvSymm := RingHomInvPair.of_ringEquiv e.symm
   let f : P ≃ₛₗ[(e : R →+* S)] P :=
     e.restrictScalarsSemilinearEquiv (ModuleCat.of S P)
-  have := Module.Finite.of_surjective f.symm.toLinearMap f.symm.surjective
-  have := Module.Projective.of_equiv f.symm
-  have := Module.Finite.small.{u} R P
+  -- Seriality tests finite projectives in the universe of R. Transport both properties
+  -- along f.symm, then use finite generation to shrink P into that universe.
+  have hFinite := Module.Finite.of_surjective f.symm.toLinearMap f.symm.surjective
+  have hProjective := Module.Projective.of_equiv f.symm
+  have hSmall := Module.Finite.small.{u} R P
   let g := (Shrink.linearEquiv R P).symm
-  have := hR.total ((hP.of_linearEquiv f.symm).of_linearEquiv g)
-  have := g.symm.toLinearMap.submodule_le_total_of_surjective g.symm.surjective
+  -- Pull uniseriality back from the small copy to P over R, then to P over S.
+  have hShrink := hR.total ((hP.of_linearEquiv f.symm).of_linearEquiv g)
+  have hTotalR := g.symm.toLinearMap.submodule_le_total_of_surjective g.symm.surjective
   exact f.toLinearMap.submodule_le_total_of_surjective f.surjective
 
 /-- A Nakayama ring is Nakayama on passage to the opposite ring. -/

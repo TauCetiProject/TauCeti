@@ -47,7 +47,7 @@ theorem exists_isCompl_iSup_of_length_eq (hR : IsNakayama R)
     {ι : Type*} {U : ι → Submodule R M} (hi : iSupIndep U)
     [∀ i, Std.Total (α := Submodule R (U i)) (· ≤ ·)] (hl : ∀ i, Module.length R (U i) = n) :
     ∃ K, IsCompl (⨆ i, U i) K := by
-  have := hR.isLeftSerial.isArtinianRing
+  have hArtinian := hR.isLeftSerial.isArtinianRing
   obtain ⟨K, -, hK⟩ := (disjoint_bot_right (a := ⨆ i, U i)).exists_le_maximal_disjoint
   exact ⟨K, hi.isCompl_iSup_of_maximal_disjoint
     (fun i _ ↦ hR.isCompl_of_maximal_disjoint_of_length_eq hn (hl i)) hK⟩
@@ -134,7 +134,7 @@ theorem exists_uniserial_internalSum (hR : IsNakayama R) (M : Type v)
       · refine ⟨(Module.length_pos_iff (R := R)).mp ?_, (hu i).2⟩
         rw [Sum.elim_inl, (hu i).1]
         exact_mod_cast Nat.succ_pos n
-      obtain ⟨_, _⟩ := hv j
+      obtain ⟨hVne, hVtotal⟩ := hv j
       let e := (V j).equivMapOfInjective K.subtype K.subtype_injective
       exact ⟨e.symm.toEquiv.nontrivial,
         e.toLinearMap.submodule_le_total_of_surjective e.surjective⟩
@@ -157,7 +157,7 @@ theorem submodule_le_total_of_isIndecomposableModule (hR : IsNakayama R)
   obtain ⟨ι, _, U, hu, hU⟩ := hR.exists_uniserial_internalSum M
   let e := LinearEquiv.ofBijective (DirectSum.coeLinearMap U) hU
   obtain ⟨i, ⟨f⟩⟩ := hM.exists_nonempty_linearEquiv_of_directSum e.symm
-  have := (hu i).2.2
+  have hTotal := (hu i).2.2
   exact f.toLinearMap.submodule_le_total_of_injective f.injective
 
 end TauCeti.IsNakayama

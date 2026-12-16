@@ -47,14 +47,19 @@ theorem submodule_le_total_of_isEssential (hR : IsNakayama R) {U : Submodule R M
   have hxW : x ∈ W := mem_sup_left (mem_span_singleton_self x)
   have hyW : y ∈ W := mem_sup_right (mem_span_singleton_self y)
   have hx0 : x ≠ 0 := fun he ↦ hxy (he.symm ▸ Y.zero_mem)
-  have : Nontrivial W := nontrivial_iff_ne_bot.mpr (W.ne_bot_iff.mpr ⟨x, hxW, hx0⟩)
-  have : Module.Finite R W := by infer_instance
+  have hWne : Nontrivial W := nontrivial_iff_ne_bot.mpr (W.ne_bot_iff.mpr ⟨x, hxW, hx0⟩)
+  have hWfin : Module.Finite R W := by infer_instance
+  -- The trace of U on W embeds in U, so it is uniserial and makes W indecomposable.
   let f := W.subtype.submoduleComap U
-  have := f.submodule_le_total_of_injective ((LinearMap.injective_restrict_iff _).mpr (by simp))
+  have hf : Function.Injective f := by
+    rw [← ker_eq_bot]
+    simp [f, ker_submoduleComap, submoduleOf]
+  have hTrace := f.submodule_le_total_of_injective hf
   have hw := (h.comap W.subtype).isIndecomposableModule_of_total
-  obtain ⟨P, _, _, N, _, _, hi, ⟨e⟩⟩ := hR.exists_indecomposable_projective_quotient W hw
-  have := hR.isLeftSerial.total hi
-  have := e.toLinearMap.submodule_le_total_of_injective e.injective
+  obtain ⟨P, _, _, N, hPfin, hPproj, hi, ⟨e⟩⟩ :=
+    hR.exists_indecomposable_projective_quotient W hw
+  have hPtotal := hR.isLeftSerial.total hi
+  have hWtotal := e.toLinearMap.submodule_le_total_of_injective e.injective
   rcases total_of (· ≤ ·) (X.comap W.subtype) (Y.comap W.subtype) with hl | hl
   · exact (hxy (hl (x := ⟨x, hxW⟩) hx)).elim
   · exact hl (x := ⟨y, hyW⟩) hy
@@ -66,11 +71,12 @@ theorem isCompl_of_maximal_disjoint_of_length_eq (hR : IsNakayama R) {U K : Subm
     (hn : (Ring.jacobson R) ^ n • (⊤ : Submodule R M) = ⊥)
     (hu : Module.length R U = n) (hk : Maximal (Disjoint U) K) : IsCompl U K := by
   let f := K.mkQ ∘ₗ U.subtype
-  have hf : Function.Injective f :=
-    (injective_domRestrict_iff (f := K.mkQ) (S := U)).mpr (by rw [ker_mkQ]; exact hk.prop)
+  have hf : Function.Injective f := by
+    rw [← ker_eq_bot, ker_comp, ker_mkQ]
+    exact disjoint_iff_comap_eq_bot.mp hk.prop
   let e := LinearEquiv.ofInjective f hf
-  have := e.toLinearMap.submodule_le_total_of_surjective e.surjective
-  have := hR.submodule_le_total_of_isEssential (isEssential_range_mkQ_comp_subtype hk)
+  have hRange := e.toLinearMap.submodule_le_total_of_surjective e.surjective
+  have hQuot := hR.submodule_le_total_of_isEssential (isEssential_range_mkQ_comp_subtype hk)
   have hlen : Module.length R (M ⧸ K) ≤ n := by
     rw [← radicalPower_eq_bot_iff, radicalPower_eq_jacobson_pow_smul_top]
     simpa only [map_smul'', Submodule.map_top, range_mkQ, Submodule.map_bot] using
