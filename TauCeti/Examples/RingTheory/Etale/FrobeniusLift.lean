@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.Etale.FrobeniusLift
 import Mathlib.Algebra.Divisibility.Prod
 import Mathlib.NumberTheory.Zsqrtd.GaussianInt
 import Mathlib.RingTheory.RootsOfUnity.Complex
+import TauCeti.RingTheory.DeltaRing.Completion
 import TauCeti.RingTheory.Etale.Idempotent
 import TauCeti.RingTheory.Ideal.Maps
 

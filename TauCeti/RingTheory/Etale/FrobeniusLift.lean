@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.DeltaRing.Basic
 public import Mathlib.RingTheory.Etale.Basic
 
 import TauCeti.Algebra.CharP.Frobenius.PowRingHom
+import TauCeti.RingTheory.DeltaRing.Completion
 import TauCeti.RingTheory.DeltaRing.RankOne
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Smooth.AdicCompletion
@@ -43,8 +44,6 @@ ring with a Frobenius lift intertwines the two Frobenius maps as soon as it does
 
 ## Main results
 
-* `TauCeti.DeltaRing.isFrobeniusLift_adicCompletion_iff`: being a Frobenius lift of the `p`-adic
-  completion of a ring can be checked on the ring.
 * `TauCeti.DeltaRing.IsFrobeniusLift.exists_adicCompletion`: a Frobenius lift of `A` extends to a
   Frobenius lift of the `p`-adic completion of a formally smooth `A`-algebra.
 * `TauCeti.DeltaRing.IsFrobeniusLift.semiconj_of_formallyUnramified`: naturality of Frobenius lifts
@@ -79,23 +78,6 @@ open Function Ideal
 namespace TauCeti.DeltaRing
 
 variable {p : ℕ} {A R S : Type*} [CommRing A] [CommRing R] [Algebra A R] [CommRing S] {ψ : A →+* A}
-
-/-- A ring endomorphism of the `p`-adic completion of `R` is a Frobenius lift if it lifts the `p`-th
-power map modulo `p` on the image of `R`. -/
-theorem isFrobeniusLift_adicCompletion_iff
-    {φ : AdicCompletion (span {(p : R)}) R →+* AdicCompletion (span {(p : R)}) R} :
-    IsFrobeniusLift p φ ↔ ∀ x : R, (p : AdicCompletion (span {(p : R)}) R) ∣
-      φ (algebraMap R _ x) - algebraMap R _ x ^ p := by
-  refine ⟨fun h x ↦ h.dvd_sub_pow _, fun h ↦ ⟨fun x ↦ ?_⟩⟩
-  -- `x` is congruent modulo `p` to the image of some `r : R`.
-  obtain ⟨r, hr⟩ :=
-    AdicCompletion.exists_sub_algebraMap_mem_map_pow (Submodule.fg_span_singleton _) 1 x
-  rw [pow_one, map_span_natCast, mem_span_singleton] at hr
-  have h₁ : (p : AdicCompletion (span {(p : R)}) R) ∣ φ x - φ (algebraMap R _ r) := by
-    simpa using map_dvd φ hr
-  have h₂ := hr.trans (sub_dvd_pow_sub_pow x (algebraMap R _ r) p)
-  convert dvd_sub (dvd_add h₁ (h r)) h₂ using 1
-  ring
 
 namespace IsFrobeniusLift
 
