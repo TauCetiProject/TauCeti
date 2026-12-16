@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.Bessel.J
+public import TauCeti.Analysis.SpecialFunctions.Bessel.J.Basic
 public import TauCeti.Geometry.Euclidean.Circle
 public import Mathlib.Analysis.Fourier.AddCircle
 import TauCeti.Analysis.Fourier.Monomial

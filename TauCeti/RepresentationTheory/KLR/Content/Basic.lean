@@ -70,20 +70,6 @@ theorem content_const (c : I) : content (fun _ : Fin n => c) = Finsupp.single c 
     simp [content_apply]
   · simp [content_apply, h, Ne.symm h]
 
-/-- A sequence has content `nα_c` exactly when all its entries are `c`, including when
-there are no strands. -/
-@[simp]
-theorem content_eq_single_iff (i : Fin n → I) (c : I) :
-    content i = Finsupp.single c n ↔ i = fun _ => c := by
-  constructor
-  · intro h
-    have hc := congrArg (fun ν : I →₀ ℕ => ν c) h
-    rw [content_apply, Finsupp.single_eq_same] at hc
-    funext r
-    exact Finset.card_filter_eq_iff.mp (by simpa using hc) r (Finset.mem_univ r)
-  · rintro rfl
-    exact content_const c
-
 /-- The colours occurring in a sequence form the support of its content. -/
 @[simp]
 theorem support_content (i : Fin n → I) : (content i).support = Finset.univ.image i := by
@@ -91,6 +77,31 @@ theorem support_content (i : Fin n → I) : (content i).support = Finset.univ.im
   rw [Finsupp.mem_support_iff, content_apply, ← Nat.pos_iff_ne_zero, Finset.card_pos,
     Finset.filter_nonempty_iff]
   simp
+
+/-- A sequence whose content is a multiple of `α_c` has all its entries equal to `c`. -/
+theorem apply_eq_of_content_eq_single {i : Fin n → I} {c : I} {m : ℕ}
+    (h : content i = Finsupp.single c m) (r : Fin n) : i r = c := by
+  have hr : i r ∈ (content i).support := by simp
+  rw [h] at hr
+  exact Finset.mem_singleton.1 (Finsupp.support_single_subset hr)
+
+/-- A sequence has content `nα_c` exactly when all its entries are `c`, including when
+there are no strands. -/
+@[simp]
+theorem content_eq_single_iff (i : Fin n → I) (c : I) :
+    content i = Finsupp.single c n ↔ i = fun _ => c := by
+  refine ⟨fun h ↦ funext (apply_eq_of_content_eq_single h), ?_⟩
+  rintro rfl
+  exact content_const c
+
+/-- Every sequence of content `mα_c + pα_c` starts with one of content `mα_c`. -/
+theorem content_castAdd_eq_single (c : I) (m p : ℕ)
+    (j : Fin ((Finsupp.single c m).degree + (Finsupp.single c p).degree) → I)
+    (hj : content j = Finsupp.single c m + Finsupp.single c p) :
+    content (fun r : Fin (Finsupp.single c m).degree ↦ j (Fin.castAdd _ r)) =
+      Finsupp.single c m := by
+  rw [← Finsupp.single_add] at hj
+  simp only [apply_eq_of_content_eq_single hj, content_const, Finsupp.degree_single]
 
 /-- The content of a sequence of length `n` has height `n`. -/
 @[simp]
@@ -123,6 +134,45 @@ theorem content_append {I : Type*} [DecidableEq I] {n m : ℕ}
   simp only [content_apply, Finsupp.add_apply, Finset.card_eq_sum_ones, Finset.sum_filter]
   rw [Fin.sum_univ_add]
   simp
+
+/-- The content of a block of `p + q` consecutive positions is the sum of the contents of its
+first `p` and last `q` positions. -/
+theorem content_block_add {N : ℕ} (l : Fin N → I) (a p q : ℕ) (h : a + (p + q) ≤ N) :
+    content (fun r : Fin (p + q) ↦ l ⟨a + r, by omega⟩) =
+      content (fun r : Fin p ↦ l ⟨a + r, by omega⟩) +
+        content (fun r : Fin q ↦ l ⟨a + p + r, by omega⟩) := by
+  rw [← content_append]
+  congr 1
+  rw [← Fin.append_castAdd_natAdd (f := fun r : Fin (p + q) ↦ l ⟨a + r, by omega⟩)]
+  simp [Nat.add_assoc]
+
+/-- The block conditions behind the transitivity of restriction: a sequence has contents `β`, `ν`
+on its first two blocks and `β + ν`, `μ` on the first `n₁ + n₂` and last `n₃` positions exactly
+when it has contents `β`, `ν + μ`, provided every sequence of content `ν + μ` starts with one of
+content `ν`. -/
+theorem content_blocks_iff {n₁ n₂ n₃ : ℕ} (β ν μ : I →₀ ℕ)
+    (hνμ : ∀ j : Fin (n₂ + n₃) → I, content j = ν + μ →
+      content (fun r : Fin n₂ ↦ j (Fin.castAdd n₃ r)) = ν) (l : Fin (n₁ + n₂ + n₃) → I) :
+    ((content (fun r : Fin n₁ ↦ l ⟨r, by omega⟩) = β ∧
+        content (fun r : Fin n₂ ↦ l ⟨n₁ + r, by omega⟩) = ν) ∧
+      (content (fun r : Fin (n₁ + n₂) ↦ l ⟨r, by omega⟩) = β + ν ∧
+        content (fun r : Fin n₃ ↦ l ⟨n₁ + n₂ + r, by omega⟩) = μ)) ↔
+      content (fun r : Fin n₁ ↦ l ⟨r, by omega⟩) = β ∧
+        content (fun r : Fin (n₂ + n₃) ↦ l ⟨n₁ + r, by omega⟩) = ν + μ := by
+  have h12 := content_block_add l 0 n₁ n₂ (by omega)
+  have h23 := content_block_add l n₁ n₂ n₃ (by omega)
+  simp only [Nat.zero_add] at h12
+  rw [h12, h23]
+  constructor
+  · rintro ⟨⟨hβ, hν⟩, -, hμ⟩
+    exact ⟨hβ, by rw [hν, hμ]⟩
+  · rintro ⟨hβ, hνμ'⟩
+    have hν : content (fun r : Fin n₂ ↦ l ⟨n₁ + r, by omega⟩) = ν := by
+      have := hνμ _ (h23 ▸ hνμ')
+      simpa using this
+    refine ⟨⟨hβ, hν⟩, by rw [hβ, hν], ?_⟩
+    rw [hν] at hνμ'
+    exact add_left_cancel hνμ'
 
 /-- Permuting the positions of a sequence does not change its content. -/
 @[simp]

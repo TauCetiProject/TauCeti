@@ -70,13 +70,9 @@ variable {W X Y Z : Scheme.{u}} {i : W ⟶ X} {j : W ⟶ Y} {f : X ⟶ Z} {g : Y
     (j.appLE (g ⁻¹ᵁ U) (i ⁻¹ᵁ f ⁻¹ᵁ U) (h.preimage_preimage_eq U).le))
   {T : Scheme.{u}} {a : X ⟶ T} {b : Y ⟶ T} (hab : i ≫ a = j ≫ b)
 
-include hab in
-private theorem base_comp_eq : i.base ≫ a.base = j.base ≫ b.base := by
-  rw [← Scheme.Hom.comp_base, hab, Scheme.Hom.comp_base]
-
 /-- The continuous map `Z → T` induced by the topological pushout. -/
 private abbrev descBase : Z.carrier ⟶ T.carrier :=
-  hbase.desc a.base b.base (base_comp_eq hab)
+  hbase.desc a.base b.base (Scheme.Hom.base_comp_base_eq_base_comp_base hab)
 
 /-- If `φ.base ≫ e = c.base`, then the inverse image along `φ` of the inverse image along `e` of
 an open is its inverse image along `c`. -/
