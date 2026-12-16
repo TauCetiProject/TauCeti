@@ -85,10 +85,14 @@ theorem discreteSeriesGKModule_ρ_apply_coe (k : ℕ) (μ : ℂ) (g : Matrix.ort
 /-- **`D_k(μ)` is an irreducible `(𝔤𝔩₂(ℂ), O(2))`-module** for `k ≥ 1`: its only
 `(𝔤𝔩₂(ℂ), O(2))`-submodules are `⊥` and `⊤`. -/
 theorem isIrreducible_discreteSeriesGKModule {k : ℕ} (hk : 1 ≤ k) (μ : ℂ) :
-    (discreteSeriesGKModule k μ).IsIrreducible :=
-  haveI : Nontrivial (discreteSeriesGKSubmodule k μ).toLieSubmodule := nontrivial_discreteSeries k μ
-  CompactWeightModule.isIrreducible_submodule_of_reflection fun _ hN hrefl ↦
-    eq_bot_or_eq_discreteSeries hk hN hrefl
+    (discreteSeriesGKModule k μ).IsIrreducible := by
+  rw [discreteSeriesGKModule]
+  have : Nontrivial (discreteSeriesGKSubmodule k μ).toLieSubmodule := by
+    rw [toLieSubmodule_discreteSeriesGKSubmodule]
+    exact nontrivial_discreteSeries k μ
+  refine CompactWeightModule.isIrreducible_submodule_of_reflection fun _ hN hrefl ↦ ?_
+  rw [toLieSubmodule_discreteSeriesGKSubmodule] at hN ⊢
+  exact eq_bot_or_eq_discreteSeries hk hN hrefl
 
 /-- **`D_k(μ)` is finitely generated over `𝔤𝔩₂(ℂ)`** for `k ≥ 1`, since it is an irreducible
 `(𝔤𝔩₂(ℂ), O(2))`-module. -/

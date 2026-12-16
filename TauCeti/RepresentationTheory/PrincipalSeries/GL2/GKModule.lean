@@ -151,11 +151,13 @@ theorem hasFiniteMultiplicities_principalSeriesGKModule (ε δ : ZMod 2) (k μ :
 irreducible: a `(𝔤𝔩₂(ℂ), O(2))`-submodule is a Lie submodule stable under the reflection
 `A = diag(1, -1)`, so `TauCeti.eq_bot_or_eq_principalSeries_of_reflection` applies. -/
 private theorem isIrreducible_untwisted (hk : ∀ m : ℤ, (m : ZMod 2) = ε → k = m → m = 1) :
-    (untwisted ε k μ).IsIrreducible :=
-  haveI : Nontrivial (principalSeriesGKSubmodule ε k μ).toLieSubmodule :=
-    nontrivial_principalSeries ε k μ
-  isIrreducible_submodule_of_reflection fun _ hN hrefl ↦
-    eq_bot_or_eq_principalSeries_of_reflection hk hN hrefl
+    (untwisted ε k μ).IsIrreducible := by
+  have : Nontrivial (principalSeriesGKSubmodule ε k μ).toLieSubmodule := by
+    rw [toLieSubmodule_principalSeriesGKSubmodule]
+    exact nontrivial_principalSeries ε k μ
+  refine isIrreducible_submodule_of_reflection fun _ hN hrefl ↦ ?_
+  rw [toLieSubmodule_principalSeriesGKSubmodule] at hN ⊢
+  exact eq_bot_or_eq_principalSeries_of_reflection hk hN hrefl
 
 /-- A Lie submodule `L` of the vectors supported on a symmetric set `S` of weights, containing a
 weight `a` and missing a weight `b` of parity `ε`, cuts out a proper nonzero
