@@ -26,7 +26,8 @@ Giving elements of a permutation model as lists of letters follows the module
 * `TauCeti.Sporadic.Fi23.prod_map_letter_mem`: the product of the letters of a word lies in the
   model.
 * `TauCeti.Sporadic.Fi23.wordImage`: the image function of a word on the numbers of the points,
-  in the form the kernel evaluates.
+  in the form the kernel evaluates, with its equations `TauCeti.Sporadic.Fi23.wordImage_nil` and
+  `TauCeti.Sporadic.Fi23.wordImage_cons` on the empty word and on a word with a first letter.
 * `TauCeti.Sporadic.Fi23.prod_map_letter_apply_val`: the number of the image of a point under the
   product of the letters of a word is read by `Fi23.wordImage`.
 -/
@@ -49,6 +50,7 @@ theorem letter_true : letter true = b :=
   (rfl)
 
 /-- Both letters lie in the model. -/
+@[simp]
 theorem letter_mem (c : Bool) : letter c ∈ Fi23 := by
   cases c
   · rw [letter_false]
@@ -57,6 +59,7 @@ theorem letter_mem (c : Bool) : letter c ∈ Fi23 := by
     exact b_mem
 
 /-- The product of the letters of a word lies in the model. -/
+@[simp]
 theorem prod_map_letter_mem (w : List Bool) : (w.map letter).prod ∈ Fi23 :=
   Subgroup.list_prod_mem _ fun _ hg ↦ by
     obtain ⟨c, _, rfl⟩ := List.mem_map.mp hg
@@ -77,19 +80,28 @@ about `11` GB. -/
   (w.foldr (β := ULift.{0, 0} (ℕ → ℕ))
     (fun c f ↦ bif c then ⟨fun m ↦ bImage (f.down m)⟩ else ⟨fun m ↦ aImage (f.down m)⟩) ⟨id⟩).down
 
+/-- The image function of the empty word fixes every number. -/
+@[simp]
+theorem wordImage_nil (m : ℕ) : wordImage [] m = m :=
+  (rfl)
+
+/-- The image function of the word `c :: w` applies the image function of `w`, and then `bImage`
+if `c` is `true` and `aImage` if `c` is `false`. -/
+@[simp]
+theorem wordImage_cons (c : Bool) (w : List Bool) (m : ℕ) :
+    wordImage (c :: w) m = bif c then bImage (wordImage w m) else aImage (wordImage w m) := by
+  cases c <;> rfl
+
 /-- The number of the image of a point under the product of the letters of a word is read by
 `wordImage`. -/
 theorem prod_map_letter_apply_val (w : List Bool) (x : Fin 31671) :
     ((w.map letter).prod x : ℕ) = wordImage w x := by
   induction w with
-  | nil =>
-    rw [List.map_nil, List.prod_nil, Equiv.Perm.one_apply, wordImage, List.foldr_nil,
-      ULift.down_up, id_eq]
+  | nil => rw [List.map_nil, List.prod_nil, Equiv.Perm.one_apply, wordImage_nil]
   | cons c w ih =>
-    rw [List.map_cons, List.prod_cons, Equiv.Perm.mul_apply, wordImage, List.foldr_cons,
-      ← wordImage]
+    rw [List.map_cons, List.prod_cons, Equiv.Perm.mul_apply, wordImage_cons]
     cases c
-    · rw [letter_false, Bool.cond_false, ULift.down_up, a_apply_val, ih]
-    · rw [letter_true, Bool.cond_true, ULift.down_up, b_apply_val, ih]
+    · rw [letter_false, Bool.cond_false, a_apply_val, ih]
+    · rw [letter_true, Bool.cond_true, b_apply_val, ih]
 
 end TauCeti.Sporadic.Fi23
