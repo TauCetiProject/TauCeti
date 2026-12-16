@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Current.Boundary
 public import TauCeti.Geometry.Manifold.Density.TopForm
+public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Regularity
 public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection
 import TauCeti.Analysis.Normed.Module.Alternating.Wedge.ContinuousLinearMap
@@ -104,7 +105,7 @@ theorem integrableTopForm_wedge_formEquiv (hdim : finrank ℝ E = j + l)
   have hF' : IsSmoothForm I 0 F := (isSmoothForm_def 0 _).2 (contMDiff_zero_iff.2 hF)
   have hs : IsSmoothForm I 0 ⇑(TestForm.formEquiv s) :=
     (isSmoothForm_def 0 _).2 ((TestForm.formEquiv s).contMDiff.of_le bot_le)
-  refine (hF'.wedge hs).integrableTopForm ?_ (finBasisOfFinrankEq ℝ E hdim)
+  refine hF'.integrableTopForm_wedge hs ?_ (finBasisOfFinrankEq ℝ E hdim)
   refine (TestForm.formEquiv s).isCompact_tsupport.of_isClosed_subset (isClosed_tsupport _) ?_
   rw [RoughForm.wedge_def]
   exact RoughForm.tsupport_wedgeWith_subset_right _ _ _

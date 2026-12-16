@@ -137,7 +137,7 @@ theorem LocallyIntegrableSection.locallyIntegrableOn {u : (x : M) → W x}
 /-- A locally integrable section has a locally integrable reading on the target of any
 restriction of the preferred chart to the domain of its trivialization. -/
 theorem LocallyIntegrableSection.locallyIntegrableOn_target {α : M}
-    (c : OpenPartialHomeomorph M E)
+    (c : PartialEquiv M E)
     (hs : c.source ⊆ (chartAt H α).source ∩ (trivializationAt G W α).baseSet)
     (hcα : ∀ x ∈ c.source, c x = extChartAt I α x)
     {u : (x : M) → W x} (hu : LocallyIntegrableSection I G u) :

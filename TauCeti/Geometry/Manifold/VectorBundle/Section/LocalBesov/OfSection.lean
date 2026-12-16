@@ -100,13 +100,14 @@ theorem isLocallyMemBesovAt_ofSection_iff_contDiffOn {k : ℕ} {α' : ℝ≥0} (
     IsLocallyMemBesovAt φ (k + α') ∞ ∞ (ofSection I G u) x ↔
       ∃ N ∈ 𝓝 (c x), ContDiffOn ℝ k (FirstJetBundle.localRep I G u α) N ∧
         ∃ L : ℝ≥0, HolderOnWith L α' (iteratedFDeriv ℝ k (FirstJetBundle.localRep I G u α)) N := by
-  have hs := source_subset_of_subset_baseSet c hct
+  have ht := target_subset_inter_preimage_baseSet c.toPartialEquiv
+    (source_subset_of_subset_baseSet hct) hcα
   rw [isLocallyMemBesovAt_ofSection_iff hc hcs hct hcα (hu.locallyIntegrableSection I) hx]
   simp only [Distribution.isLocallyMemBesovAt_iff_isLocallyCkHolderAt φ hα0 hα1]
   exact Distribution.forall_isLocallyCkHolderAt_ofFun_iff
-    (((hu.locallyIntegrableSection I).locallyIntegrableOn_target c hs hcα).of_isAddHaarMeasure
+    ((((hu.locallyIntegrableSection I).locallyIntegrableOn α).mono_set ht).of_isAddHaarMeasure
       volume) (c.open_target.mem_nhds (c.map_source hx))
-    ((hu.continuousOn_localRep I α).mono (target_subset_inter_preimage_baseSet c hs hcα))
+    ((hu.continuousOn_localRep I α).mono ht)
     (c.map_source hx) hα1.le
 
 include hc hcs hct hcα in
@@ -139,12 +140,13 @@ theorem isLocallyMemLittleBesovAt_ofSection_iff_contDiffOn {k : ℕ} {α' : ℝ�
       ∃ N ∈ 𝓝 (c x), ContDiffOn ℝ k (FirstJetBundle.localRep I G u α) N ∧
         MemLittleHolder α'
           (N.domRestrict (iteratedFDeriv ℝ k (FirstJetBundle.localRep I G u α))) := by
-  have hs := source_subset_of_subset_baseSet c hct
+  have ht := target_subset_inter_preimage_baseSet c.toPartialEquiv
+    (source_subset_of_subset_baseSet hct) hcα
   rw [isLocallyMemLittleBesovAt_ofSection_iff hc hcs hct hcα (hu.locallyIntegrableSection I) hx]
   exact Distribution.forall_isLocallyMemLittleBesovAt_ofFun_iff φ hα0 hα1
-    (((hu.locallyIntegrableSection I).locallyIntegrableOn_target c hs hcα).of_isAddHaarMeasure
+    ((((hu.locallyIntegrableSection I).locallyIntegrableOn α).mono_set ht).of_isAddHaarMeasure
       volume) (c.open_target.mem_nhds (c.map_source hx))
-    ((hu.continuousOn_localRep I α).mono (target_subset_inter_preimage_baseSet c hs hcα))
+    ((hu.continuousOn_localRep I α).mono ht)
     (c.map_source hx)
 
 end TauCeti.BundleDistribution

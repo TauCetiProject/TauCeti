@@ -92,6 +92,24 @@ namespace TauCeti.BundleDistribution
 
 open BundleTest
 
+/-- Reading a section built from local coordinates recovers the coordinates wherever the
+cutoff equals one. This uses only the restricted chart and the original trivialization. -/
+private theorem localRep_smul_symm_eq {E H M G : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+    [TopologicalSpace M] [ChartedSpace H M] [TopologicalSpace G] {W : M → Type*}
+    [∀ y, Zero (W y)] [∀ y, MulAction ℝ (W y)] [∀ y, TopologicalSpace (W y)]
+    [TopologicalSpace (TotalSpace G W)] [FiberBundle G W]
+    {x : M} {ρ : M → ℝ} {k : E → G} {z : E} (c : PartialEquiv M E)
+    (hs : c.source ⊆ (chartAt H x).source ∩ (trivializationAt G W x).baseSet)
+    (hc : ∀ y ∈ c.source, c y = extChartAt I x y) (hz : z ∈ c.target) (hρ : ρ (c.symm z) = 1) :
+    FirstJetBundle.localRep I G (fun y ↦ ρ y • (trivializationAt G W x).symm y (k (c y))) x z =
+      k z := by
+  have he := symm_eq_extChartAt_symm c (by
+    rw [extChartAt_source]
+    exact hs.trans inter_subset_left) hc hz
+  rw [FirstJetBundle.localRep_apply, ← he, hρ, one_smul,
+    (trivializationAt G W x).apply_mk_symm (hs (c.map_target hz)).2, c.right_inv hz]
+
 variable {E H M : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
@@ -110,16 +128,6 @@ private theorem exists_pos_integral_finBasis_addHaar_eq :
     NNReal.coe_pos.2 (Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure _ _), fun f ↦ ?_⟩
   conv_lhs => rw [Measure.isAddLeftInvariant_eq_smul (Module.finBasis ℝ E).addHaar volume]
   rw [integral_smul_nnreal_measure, NNReal.smul_def, smul_eq_mul]
-
-omit [MeasurableSpace E] [BorelSpace E] [T2Space M] [SigmaCompactSpace M] [FiniteDimensional ℝ G]
-  [ContMDiffVectorBundle ∞ G W I] in
-/-- A point of the preferred chart at `x`, restricted to the base set of the preferred frame of
-the dual-density bundle, lies in the first-jet chart domain of `W` at `x`. -/
-private theorem mem_firstJetBundle_baseSet {x y : M}
-    (hy : y ∈ (baseSetChart (G →L[ℝ] ℝ) I (fun x ↦ W x →L[ℝ] DensityBundle I M x) x).source) :
-    y ∈ FirstJetBundle.baseSet (H := H) G W x := by
-  have h := source_subset_of_subset_baseSet _ (baseSetChart_source_subset _ x) hy
-  exact (FirstJetBundle.mem_baseSet_iff G W).2 ⟨h.2, h.1⟩
 
 /-- **A section smooth near a point is smooth there as a distributional section.** If a locally
 integrable section `u` of `W` is smooth on a neighbourhood `U` of `x`, then `x` lies outside the
@@ -141,9 +149,9 @@ theorem notMem_singularSupport_ofSection {u : (x : M) → W x} (hu : LocallyInte
       ⟨c.map_source hxc, by rwa [mem_preimage, c.left_inv hxc]⟩,
       fun z ↦ ((r * v (FirstJetBundle.localRep I G u x z) : ℝ) : ℂ), fun z hz ↦ ?_, fun φ _ ↦ ?_⟩
   · -- The reading of `u` is smooth at the chart images of the points of `U`.
-    have hy := c.map_target hz.1
+    have hy := source_subset_of_subset_baseSet (baseSetChart_source_subset V x) (c.map_target hz.1)
     have h := FirstJetBundle.contDiffAt_localRep I G (hus.contMDiffAt (hU.mem_nhds hz.2))
-      (mem_firstJetBundle_baseSet hy)
+      ((FirstJetBundle.mem_baseSet_iff G W).2 ⟨hy.2, hy.1⟩)
     rw [extChartAt_baseSetChart_symm V x hz.1] at h
     exact (Complex.ofRealCLM.contDiff.comp_contDiffAt _
       (contDiffAt_const.mul (v.contDiff.contDiffAt.comp _ h))).contDiffWithinAt
@@ -211,27 +219,6 @@ private theorem exists_contDiffOn_chartDistributionCLM_eq_integral
     Module.Basis.coord_apply, smul_eq_mul, Finset.mul_sum]
   exact Finset.sum_congr rfl fun i _ ↦ by ring
 
-omit [MeasurableSpace E] [BorelSpace E] [T2Space M] [SigmaCompactSpace M] [FiniteDimensional ℝ G]
-  [ContMDiffVectorBundle ∞ G W I] in
-/-- Read in the preferred chart `c` at `x`, restricted to the base set of the preferred frame of
-the dual-density bundle, the section `y ↦ ρ y • τ⁻¹ (k (c y))` is `k` wherever `ρ` is `1`, for the
-preferred trivialization `τ` of `W` at `x`. -/
-private theorem localRep_smul_symm_eq {x : M} {ρ : M → ℝ} {k : E → G} {z : E}
-    (hz : z ∈ (baseSetChart (G →L[ℝ] ℝ) I (fun x ↦ W x →L[ℝ] DensityBundle I M x) x).target)
-    (hρ : ρ ((baseSetChart (G →L[ℝ] ℝ) I (fun x ↦ W x →L[ℝ] DensityBundle I M x) x).symm z) = 1) :
-    FirstJetBundle.localRep I G (fun y ↦ ρ y • (trivializationAt G W x).symm y
-      (k (baseSetChart (G →L[ℝ] ℝ) I (fun x ↦ W x →L[ℝ] DensityBundle I M x) x y))) x z =
-      k z := by
-  set c := baseSetChart (G →L[ℝ] ℝ) I (fun x ↦ W x →L[ℝ] DensityBundle I M x) x
-  have hy := c.map_target hz
-  have hy' := (FirstJetBundle.mem_baseSet_iff G W).1 (mem_firstJetBundle_baseSet hy)
-  have hs : c.source ⊆ (extChartAt I x).source := by
-    rw [baseSetChart_source, extChartAt_source]
-    exact inter_subset_left
-  rw [FirstJetBundle.localRep_apply,
-    ← symm_eq_extChartAt_symm c hs (eqOn_baseSetChart_extChartAt _ x) hz, hρ, one_smul,
-    (trivializationAt G W x).apply_mk_symm hy'.1, c.right_inv hz]
-
 /-- The reading of a distributional section near a point outside its singular support, divided by
 the factor between the two Haar measures, is the reading of a smooth section cut off away from the
 point. So `T` agrees near such a point with the distributional section of a smooth section. -/
@@ -260,8 +247,8 @@ private theorem exists_contMDiff_notMem_dsupport_sub_ofSection {T : BundleDistri
     I hU₀ (singleton_subset_iff.2 ⟨hxc, hxB⟩)
   obtain ⟨N, hN1, hN, hxN⟩ := eventually_nhds_iff.1 (by simpa [nhdsSet_singleton] using hρ1)
   set τ := trivializationAt G W x
-  have hτ {y : M} (hy : y ∈ c.source) : y ∈ τ.baseSet :=
-    ((FirstJetBundle.mem_baseSet_iff G W).1 (mem_firstJetBundle_baseSet hy)).1
+  have hs := source_subset_of_subset_baseSet hct
+  have hτ {y : M} (hy : y ∈ c.source) : y ∈ τ.baseSet := (hs hy).2
   have hu : ContMDiff I (I.prod 𝓘(ℝ, G)) ∞
       fun y ↦ TotalSpace.mk' G y (ρ y • τ.symm y (k (c y))) := by
     refine ContMDiffOn.smul_section_of_tsupport hρ.contMDiffOn hU₀ hρU
@@ -284,8 +271,9 @@ private theorem exists_contMDiff_notMem_dsupport_sub_ofSection {T : BundleDistri
   · simp [hz]
   obtain ⟨⟨hzc, hzN⟩, -⟩ := hφ (subset_tsupport _ hz)
   dsimp only
-  rw [localRep_smul_symm_eq hzc (hN1 _ hzN), map_smul, apply_inclusionInDoubleDualEquiv_symm,
-    smul_eq_mul]
+  have hk' : FirstJetBundle.localRep I G (fun y ↦ ρ y • τ.symm y (k (c y))) x z = k z :=
+    localRep_smul_symm_eq (k := k) c.toPartialEquiv hs hcα hzc (hN1 _ hzN)
+  rw [hk', map_smul, apply_inclusionInDoubleDualEquiv_symm, smul_eq_mul]
   field_simp
 
 /-- **The singular support of a distributional section.** On a manifold without boundary, a point

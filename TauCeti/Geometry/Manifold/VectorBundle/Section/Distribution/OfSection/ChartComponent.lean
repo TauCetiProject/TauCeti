@@ -66,7 +66,7 @@ theorem chartComponent_ofSection (hcα : ∀ x ∈ c.source, c x = extChartAt I 
   have hloc : LocallyIntegrableOn (fun y ↦ (v (FirstJetBundle.localRep I G u α y) : ℂ)) c.target
       (Module.finBasis ℝ E).addHaar :=
     ((Complex.ofRealCLM.comp v).locallyIntegrableOn_comp
-      (hu.locallyIntegrableOn_target c (source_subset_of_subset_baseSet c hct) hcα))
+      (hu.locallyIntegrableOn_target c.toPartialEquiv (source_subset_of_subset_baseSet hct) hcα))
   ext φ
   rw [Bundle.Trivialization.chartComponent_apply,
     ← Bundle.Trivialization.chartDistributionCLM_apply_apply,
@@ -104,10 +104,12 @@ theorem BundleDistribution.localRep_ae_eq_of_ofSection_eq {v : (x : M) → W x}
     have heq := congrArg (fun T ↦ (trivializationAt (G →L[ℝ] ℝ) V α).chartComponent
       d hd hdt T a) h
     rw [chartComponent_ofSection d hd hdt hdα hu, chartComponent_ofSection d hd hdt hdα hv] at heq
-    have hs := source_subset_of_subset_baseSet d hdt
+    have hs := source_subset_of_subset_baseSet hdt
     exact Distribution.ofFun_injective
-      ((Complex.ofRealCLM.comp a).locallyIntegrableOn_comp (hu.locallyIntegrableOn_target d hs hdα))
-      ((Complex.ofRealCLM.comp a).locallyIntegrableOn_comp (hv.locallyIntegrableOn_target d hs hdα))
+      ((Complex.ofRealCLM.comp a).locallyIntegrableOn_comp
+        (hu.locallyIntegrableOn_target d.toPartialEquiv hs hdα))
+      ((Complex.ofRealCLM.comp a).locallyIntegrableOn_comp
+        (hv.locallyIntegrableOn_target d.toPartialEquiv hs hdα))
       heq
   filter_upwards [ae_restrict_of_ae_restrict_of_subset ht.ge (ae_all_iff.2 hcoord)] with y hy
   exact b.ext_elem fun j ↦ Complex.ofReal_injective (hy j)

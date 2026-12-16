@@ -18,7 +18,7 @@ homeomorphisms (embeddings, transport of measures and function classes) applies 
 manifolds with or without boundary. Its underlying map, inverse, source and target are those of
 the extended chart, by the lemmas below.
 
-For a restriction of the extended chart, the inverse agrees on the smaller target
+Even for a restriction to an arbitrary set, the inverse agrees on the smaller target
 (`TauCeti.symm_eq_extChartAt_symm`). A bound on the source gives a bound on that target
 (`TauCeti.target_subset_inter_preimage_baseSet`).
 -/
@@ -67,7 +67,7 @@ theorem extChartAtPartialHomeomorph_target (x : M) :
     (extChartAtPartialHomeomorph I x).target = (extChartAt I x).target :=
   (rfl)
 
-variable {I} {α : M} (c : OpenPartialHomeomorph M E)
+variable {I} {α : M} (c : PartialEquiv M E)
 
 /-- A restriction of the extended chart at `α` has the same inverse on its target. -/
 theorem symm_eq_extChartAt_symm (hs : c.source ⊆ (extChartAt I α).source)

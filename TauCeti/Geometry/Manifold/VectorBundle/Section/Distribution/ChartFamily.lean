@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSect
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Gluing
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.CoordChange
 
 /-!
 # Scalar distributions on a manifold as compatible families of chart distributions
@@ -106,16 +107,47 @@ namespace TauCeti
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
 
-variable [IsManifold I ∞ M]
-
 /-! ### The change of chart for test densities -/
 
 section Transition
 
-variable [I.Boundaryless] [T2Space M]
-
 variable {α β : M} {c c' : OpenPartialHomeomorph M E}
-  (hct : c.source ⊆ (trivializationAt (ℝ →L[ℝ] ℝ)
+
+variable [IsManifold I 1 M] in
+/-- On the source of the chart transition `κ = c ∘ c'⁻¹`, the change from the frame of the scalar
+dual densities at `β` to the frame at `α` is multiplication by `|det Dκ|⁻¹`. -/
+private theorem abs_det_smul_coordChangeL_scalarDensity {y : E}
+    (hs : c.source ⊆ (extChartAt I α).source) (hcα : ∀ x ∈ c.source, c x = extChartAt I α x)
+    (hs' : c'.source ⊆ (extChartAt I β).source) (hcβ : ∀ x ∈ c'.source, c' x = extChartAt I β x)
+    (hy : y ∈ (c'.symm.trans c).source) :
+    |(fderiv ℝ (c'.symm.trans c) y).det| • (trivializationAt (ℝ →L[ℝ] ℝ)
+        (fun x ↦ Trivial M ℝ x →L[ℝ] DensityBundle I M x) β).coordChangeL ℝ
+        (trivializationAt (ℝ →L[ℝ] ℝ) (fun x ↦ Trivial M ℝ x →L[ℝ] DensityBundle I M x) α)
+        (c'.symm y) (.id ℝ ℝ) = .id ℝ ℝ := by
+  obtain ⟨hyt, hyc⟩ : y ∈ c'.target ∧ c'.symm y ∈ c.source := by simpa using hy
+  have hxβ := hs' (c'.map_target hyt)
+  -- The open target of the restriction lies inside the model range, even for a model
+  -- with boundary. Thus the within-derivative agrees with the ordinary derivative here.
+  have hr : range I ∈ 𝓝 y := by
+    refine mem_of_superset (c'.open_target.mem_nhds hyt) fun z hz ↦ ?_
+    have hz' := (extChartAt I β).map_source (hs' (c'.map_target hz))
+    rw [← hcβ _ (c'.map_target hz), c'.right_inv hz] at hz'
+    exact extChartAt_target_subset_range β hz'
+  have hD : fderiv ℝ (c'.symm.trans c) y = tangentCoordChange I β α (c'.symm y) := by
+    rw [tangentCoordChange_def, ← hcβ _ (c'.map_target hyt), c'.right_inv hyt,
+      fderivWithin_of_mem_nhds hr]
+    refine (eventuallyEq_of_mem ((c'.symm.trans c).open_source.mem_nhds hy)
+      fun z hz ↦ ?_).fderiv_eq
+    obtain ⟨hzt, hzc⟩ : z ∈ c'.target ∧ c'.symm z ∈ c.source := by simpa using hz
+    have he : c'.symm z = (extChartAt I β).symm z :=
+      symm_eq_extChartAt_symm c'.toPartialEquiv hs' hcβ hzt
+    rw [c'.symm.trans_apply c, hcα _ hzc, he, Function.comp_apply]
+  rw [coordChangeL_scalarDensity_apply (hs hyc) hxβ, hD, ← tangentCoordChange_def, smul_smul,
+    ← abs_mul, det_tangentCoordChange_mul_det_tangentCoordChange ⟨hxβ, hs hyc⟩, abs_one, one_smul]
+
+variable [IsManifold I ∞ M] [T2Space M]
+
+variable (hct : c.source ⊆ (trivializationAt (ℝ →L[ℝ] ℝ)
     (fun x ↦ Trivial M ℝ x →L[ℝ] DensityBundle I M x) α).baseSet)
   (hcα : ∀ x ∈ c.source, c x = extChartAt I α x)
   (hct' : c'.source ⊆ (trivializationAt (ℝ →L[ℝ] ℝ)
@@ -123,42 +155,6 @@ variable {α β : M} {c c' : OpenPartialHomeomorph M E}
   (hcβ : ∀ x ∈ c'.source, c' x = extChartAt I β x)
   (he : ContDiffOn ℝ (⊤ : ℕ∞) (c'.symm.trans c) (c'.symm.trans c).source)
   (he' : ContDiffOn ℝ (⊤ : ℕ∞) (c'.symm.trans c).symm (c'.symm.trans c).target)
-
-omit [T2Space M] in
-include hct hcα hct' hcβ he he' in
-/-- On the source of the chart transition `κ = c ∘ c'⁻¹`, the change from the frame of the scalar
-dual densities at `β` to the frame at `α` is multiplication by `|det Dκ|⁻¹`. -/
-private theorem abs_det_smul_coordChangeL_scalarDensity {y : E}
-    (hy : y ∈ (c'.symm.trans c).source) :
-    |(fderiv ℝ (c'.symm.trans c) y).det| • (trivializationAt (ℝ →L[ℝ] ℝ)
-        (fun x ↦ Trivial M ℝ x →L[ℝ] DensityBundle I M x) β).coordChangeL ℝ
-        (trivializationAt (ℝ →L[ℝ] ℝ) (fun x ↦ Trivial M ℝ x →L[ℝ] DensityBundle I M x) α)
-        (c'.symm y) (.id ℝ ℝ) = .id ℝ ℝ := by
-  obtain ⟨hyt, hyc⟩ : y ∈ c'.target ∧ c'.symm y ∈ c.source := by simpa using hy
-  have hκy : (c'.symm.trans c) y = c (c'.symm y) := c'.symm.trans_apply c
-  have hs : c.source ⊆ (extChartAt I α).source := by
-    rw [extChartAt_source]
-    exact (source_subset_of_subset_baseSet (G := ℝ) (W := Trivial M ℝ) c hct).trans
-      inter_subset_left
-  have hxβ : c'.symm y ∈ (extChartAt I β).source := by
-    rw [extChartAt_source]
-    exact (source_subset_of_subset_baseSet (G := ℝ) (W := Trivial M ℝ) c' hct'
-      (c'.map_target hyt)).1
-  -- Near `κ y`, the transition `ext_β ∘ ext_α⁻¹` is the inverse of `κ`.
-  have hD : fderivWithin ℝ (extChartAt I β ∘ (extChartAt I α).symm) (range I)
-      (extChartAt I α (c'.symm y)) = fderiv ℝ (c'.symm.trans c).symm ((c'.symm.trans c) y) := by
-    rw [I.range_eq_univ, fderivWithin_univ, hκy, hcα _ hyc]
-    refine (eventuallyEq_of_mem ((c'.symm.trans c).open_target.mem_nhds
-      (by rw [← hcα _ hyc, ← hκy]; exact (c'.symm.trans c).map_source hy))
-      fun z hz ↦ ?_).fderiv_eq
-    rw [OpenPartialHomeomorph.trans_target, mem_inter_iff, mem_preimage] at hz
-    simp only [OpenPartialHomeomorph.coe_trans_symm, OpenPartialHomeomorph.symm_symm,
-      Function.comp_apply]
-    rw [hcβ _ hz.2, symm_eq_extChartAt_symm c hs hcα hz.1]
-  have hne := (c'.symm.trans c).det_fderiv_ne_zero_of_contDiffOn he he' (by simp) hy
-  rw [coordChangeL_scalarDensity_apply (hs hyc) hxβ, hD,
-    (c'.symm.trans c).det_fderiv_symm_apply_of_contDiffOn he he' (by simp) hy, abs_inv]
-  exact smul_inv_smul₀ (abs_ne_zero.2 hne) _
 
 include hcα hcβ in
 /-- **The change of chart for test densities.** Let `c` and `c'` be smooth charts agreeing with the
@@ -178,9 +174,15 @@ theorem chartTestCLM_monoCLM_eq_chartTestCLM_pushforwardCLM
         (fun x ↦ Trivial M ℝ x →L[ℝ] DensityBundle I M x) α).chartTestCLM
         c hc hct (TestFunction.postcompCLM (toSpanSingleton ℝ (.id ℝ ℝ))
           (TestFunction.pushforwardCLM (c'.symm.trans c) he he' hB hBc φ)) := by
+  have hs : c.source ⊆ (extChartAt I α).source := by
+    rw [extChartAt_source]
+    exact (source_subset_of_subset_baseSet (G := ℝ) (W := Trivial M ℝ) hct).trans inter_subset_left
+  have hs' : c'.source ⊆ (extChartAt I β).source := by
+    rw [extChartAt_source]
+    exact (source_subset_of_subset_baseSet (G := ℝ) (W := Trivial M ℝ) hct').trans inter_subset_left
   rw [Trivialization.chartTestCLM_eq_sum_chartTestCLM (hc := hc) (hct := hct) (.id ℝ ℝ)
     (fun _ : Unit ↦ .id ℝ ℝ) he he' hB hBc (g := fun _ _ ↦ 1) (fun _ ↦ contDiff_const)
-    (fun y hy ↦ (abs_det_smul_coordChangeL_scalarDensity hct hcα hct' hcβ he he' (hB hy)).trans
+    (fun y hy ↦ (abs_det_smul_coordChangeL_scalarDensity hs hcα hs' hcβ (hB hy)).trans
       (by simp)) φ, Fintype.sum_unique]
   congr 3
   ext y
@@ -548,7 +550,10 @@ theorem chartReading_ofSection [MeasurableSpace E] [BorelSpace E] [SigmaCompactS
   have hs : (scalarDensityChart I α).source ⊆ (extChartAt I α).source := by
     rw [scalarDensityChart, baseSetChart_source, extChartAt_source]
     exact inter_subset_left
-  rw [symm_eq_extChartAt_symm _ hs (eqOn_baseSetChart_extChartAt _ α) hy]
+  have he : (scalarDensityChart I α).symm y = (extChartAt I α).symm y :=
+    symm_eq_extChartAt_symm (scalarDensityChart I α).toPartialEquiv hs
+      (eqOn_baseSetChart_extChartAt _ α) hy
+  rw [he]
   simp [FirstJetBundle.localRep_apply]
 
 /-! ### Gluing compatible chart distributions -/
