@@ -41,9 +41,9 @@ the henselian p-valued fields with divisible coarse value group.
 
 ## Main results
 
-* `TauCeti.IsPValuation.of_comap_eq_of_pow_eq`: adjoining an element whose value is an `ℓ`-th
-  root of the value of an element whose image in the coarse value group is not an `ℓ`-th power
-  keeps the p-rank.
+* `TauCeti.IsPValuation.of_comap_eq_of_pow_eq`: for a prime `ℓ` and an extension of degree at
+  most `ℓ`, adjoining an element whose value is an `ℓ`-th root of the value of an element whose
+  image in the coarse value group is not an `ℓ`-th power keeps the p-rank.
 * `TauCeti.IsPadicallyClosed.surjective_pow_valueGroup_away`: for a p-adically closed `V`, every
   element of the coarse value group is an `n`-th power, for every `n ≠ 0`.
 
@@ -168,11 +168,8 @@ theorem IsPadicallyClosed.surjective_pow_valueGroup_away (h : IsPadicallyClosed 
     simp only [not_exists] at hne
     have hx (c : K) : (V.away p).valuation c ^ ℓ ≠ (V.away p).valuation y := by
       intro hc
-      have hc0 : (V.away p).valuation c ≠ 0 := by
-        rintro h0
-        rw [h0, zero_pow hℓ.ne_zero, hy] at hc
-        exact γ.ne_zero hc.symm
-      exact hne (Units.mk0 _ hc0) (Units.ext (by simp [hc, hy]))
+      obtain ⟨u, hu⟩ := (exists_unit_eq_pow_iff (a := γ) (n := ℓ)).mpr ⟨_, (hc.trans hy).symm⟩
+      exact hne u hu.symm
     have hroot (b : K) : b ^ ℓ ≠ y := fun hb ↦ hx b (by rw [← map_pow, hb])
     have hirr := irreducible_X_pow_sub_C_of_prime hℓ hroot
     have : Fact (Irreducible (X ^ ℓ - C y)) := ⟨hirr⟩
