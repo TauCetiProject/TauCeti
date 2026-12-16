@@ -51,8 +51,9 @@ variable {𝕜 E F H M : Type*} [RCLike 𝕜]
   [TopologicalSpace M] [ChartedSpace H M]
   {n : ℕ∞ω} {f : M → F}
 
-/-- A topological embedding from a zero-dimensional manifold into a finite-dimensional
-normed space is a smooth embedding, for every positive differentiability order. -/
+/-- A topological embedding from a charted space with subsingleton model (any model with corners,
+no manifold assumption) into a finite-dimensional normed space is a smooth embedding, for every
+positive differentiability order. -/
 theorem Topology.IsEmbedding.isSmoothEmbedding_of_subsingleton (hf : IsEmbedding f)
     (hn : 1 ≤ n) : IsSmoothEmbedding I 𝓘(𝕜, F) n f := by
   let : DiscreteTopology M := I.discreteTopology M
@@ -77,10 +78,11 @@ variable {𝕜 E H M : Type*} [RCLike 𝕜]
   [TopologicalSpace M] [ChartedSpace H M] [SecondCountableTopology M]
   {n : ℕ∞ω}
 
-/-- A second-countable zero-dimensional real or complex manifold admits a proper smooth
-embedding into its scalar field, at every positive differentiability order. In particular,
-`𝕜 = ℂ` and `n = ∞` give a proper holomorphic embedding, while `𝕜 = ℝ` and `n = ω`
-give a proper real-analytic embedding. The empty manifold is included. -/
+/-- A second-countable real or complex charted space with subsingleton model (any model with
+corners, no manifold assumption) admits a proper smooth embedding into its scalar field, at every
+positive differentiability order. In particular, `𝕜 = ℂ` and `n = ∞` give a proper holomorphic
+embedding, while `𝕜 = ℝ` and `n = ω` give a proper real-analytic embedding. The empty space is
+included. -/
 theorem exists_isProperMap_isSmoothEmbedding_of_subsingleton (hn : 1 ≤ n) :
     ∃ f : M → 𝕜, IsProperMap f ∧ IsSmoothEmbedding I 𝓘(𝕜) n f ∧
       IsClosed (range f) := by

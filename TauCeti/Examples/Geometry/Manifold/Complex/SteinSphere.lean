@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Complex.Stein.ProperEmbedding
+public import TauCeti.Geometry.Manifold.Complex.Stein.Basic
 public import TauCeti.Geometry.Manifold.Instances.OnePoint.Basic
 
 /-!
@@ -17,7 +17,7 @@ This specializes the compact positive-dimensional obstruction to `OnePoint ℂ`.
 public section
 
 open Function
-open scoped ContDiff Manifold
+open scoped Manifold
 
 namespace TauCeti
 
@@ -29,8 +29,6 @@ variable {F H' Y : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
 into any Stein manifold `Y` (and in particular no proper holomorphic embedding into `Fin N → ℂ`). -/
 theorem not_forall_injective_mfderiv_onePoint (f : OnePoint ℂ → Y) :
     ¬ ∀ x, Injective (mfderiv 𝓘(ℂ) J f x) :=
-  let : IsManifold 𝓘(ℂ) 1 (OnePoint ℂ) :=
-    IsManifold.of_ne_zero 1 (m := ω) (by simp) inferInstance
   not_forall_injective_mfderiv_of_compactSpace (I := 𝓘(ℂ)) f
 
 end TauCeti

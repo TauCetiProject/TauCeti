@@ -11,7 +11,7 @@ import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Graph
 
 /-!
-# Proper holomorphic embeddings, closed complex submanifolds, and universal factoring
+# Proper holomorphic embeddings and closed complex submanifolds
 
 Let `f : X → Y` be an injective proper map between boundaryless `C¹` complex manifolds with
 finite-dimensional target model whose complex differential `mfderiv I J f x` is injective at every
@@ -26,12 +26,14 @@ topological embedding. Consequently:
   analytic submanifold of `Y`
   (`TauCeti.isMAnalyticSubmanifold_range_of_isEmbedding_of_injective_mfderiv`,
   `TauCeti.isMAnalyticSubmanifold_range_of_isProperMap_of_injective_mfderiv`);
-* the image is closed in the proper case, by `IsProperMap.isClosed_range`;
-* the general `Manifold.IsSmoothEmbedding.contMDiff_iff_comp`,
-  `Manifold.IsSmoothEmbedding.mdifferentiable_iff_comp`, and
-  `Manifold.IsSmoothEmbedding.existsUnique_contMDiff_comp_eq` /
-  `Manifold.IsSmoothEmbedding.existsUnique_mdifferentiable_comp_eq` express the universal
-  smooth and holomorphic factoring properties of these embeddings.
+* the image is closed in the proper case, by `IsProperMap.isClosed_range`.
+
+The universal smooth and holomorphic factoring properties of these embeddings are the general
+results of `TauCeti.Geometry.Manifold.SmoothEmbedding.Basic`:
+`Manifold.IsSmoothEmbedding.contMDiff_iff_comp`,
+`Manifold.IsSmoothEmbedding.mdifferentiable_iff_comp`,
+`Manifold.IsSmoothEmbedding.existsUnique_contMDiff_comp_eq`, and
+`Manifold.IsSmoothEmbedding.existsUnique_mdifferentiable_comp_eq`.
 
 We also record holomorphic graphs:
 
@@ -89,7 +91,8 @@ theorem isSmoothEmbedding_of_isProperMap_of_injective_mfderiv {f : X → Y}
 
 omit [FiniteDimensional ℂ F] in
 /-- Let `f : X → Y` be a topological embedding between boundaryless `C¹` complex manifolds, with
-`X` nonempty, whose complex differential is injective at every point. Then `Set.range f` is a
+`X` nonempty and finite-dimensional target model (as witnessed by the coordinates `e_F`), whose
+complex differential is injective at every point. Then `Set.range f` is a
 `(Module.finrank ℂ E)`-dimensional complex analytic submanifold of `Y`. -/
 theorem isMAnalyticSubmanifold_range_of_isEmbedding_of_injective_mfderiv [Nonempty X]
     {N : ℕ} (e_F : F ≃L[ℂ] Fin N → ℂ) {f : X → Y}
@@ -108,7 +111,8 @@ theorem isMAnalyticSubmanifold_range_of_isEmbedding_of_injective_mfderiv [Nonemp
 
 omit [FiniteDimensional ℂ F] in
 /-- **The image of a proper injective holomorphic immersion is a complex analytic submanifold.**
-Combined with `IsProperMap.isClosed_range`, the image `Set.range f` of a nonempty `X` is a closed
+The target model is finite-dimensional, as witnessed by the coordinates `e_F`. Combined with
+`IsProperMap.isClosed_range`, the image `Set.range f` of a nonempty `X` is a closed
 `(Module.finrank ℂ E)`-dimensional complex analytic submanifold of `Y`. -/
 theorem isMAnalyticSubmanifold_range_of_isProperMap_of_injective_mfderiv [Nonempty X]
     {N : ℕ} (e_F : F ≃L[ℂ] Fin N → ℂ) {f : X → Y}
@@ -145,7 +149,8 @@ theorem _root_.MDifferentiable.isSmoothEmbedding_graph [FiniteDimensional ℂ E]
   exact (hg.contMDiff (n := n)).isSmoothEmbedding_graph
 
 /-- The graph `Set.range (fun x ↦ (x, g x))` of a holomorphic map `g : X → Y` on a nonempty
-boundaryless `C¹` complex manifold `X` into a boundaryless `C¹` complex manifold `Y` is a
+boundaryless `C¹` complex manifold `X` into a boundaryless `C¹` complex manifold `Y`, both with
+finite-dimensional models (as witnessed by the coordinates `e_prod` on `E × F`), is a
 `(Module.finrank ℂ E)`-dimensional complex analytic submanifold of `X × Y`. -/
 theorem _root_.MDifferentiable.isMAnalyticSubmanifold_range_graph [Nonempty X]
     {N : ℕ} (e_prod : (E × F) ≃L[ℂ] Fin N → ℂ) {g : X → Y} (hg : MDifferentiable I J g) :

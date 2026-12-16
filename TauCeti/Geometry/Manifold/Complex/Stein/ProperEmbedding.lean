@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Complex.ProperEmbedding
 public import TauCeti.Geometry.Manifold.Complex.Stein.Biholomorph
-import Mathlib.Analysis.LocallyConvex.HahnBanach
+import TauCeti.Analysis.Normed.Module.ContinuousInverse
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Diffeomorph
@@ -30,16 +30,10 @@ source model is finite-dimensional, `X` inherits the Stein property
 
 Neither `IsManifold` nor boundarylessness is needed for this inheritance. Together with the
 induced analytic manifold structure on closed complex analytic submanifolds
-(`TauCeti.IsMAnalyticSubmanifold.exists_isSteinManifold_of_isClosed`), this yields:
-
-* **Steinness of holomorphic graphs** (`MDifferentiable.exists_isSteinManifold_range_graph`) for
-  any holomorphic map from a nonempty boundaryless `C¹` Stein manifold `X` into a boundaryless `C¹`
-  complex manifold `Y` (closed in `X × Y` when `Y` is Hausdorff);
-* **No holomorphic immersions from compact positive-dimensional complex manifolds into Stein
-  manifolds** (`TauCeti.not_forall_injective_mfderiv_of_compactSpace`): on a nonempty compact
-  boundaryless `C¹` complex manifold with nontrivial model space, every global
-  holomorphic map into a normed space is locally constant, obstructing everywhere-injective
-  differentials into any Stein target even without assuming properness or injectivity of the map.
+(`TauCeti.IsMAnalyticSubmanifold.exists_isSteinManifold_of_isClosed`), this yields **Steinness of
+holomorphic graphs** (`MDifferentiable.exists_isSteinManifold_range_graph`) for any holomorphic map
+from a nonempty boundaryless `C¹` Stein manifold `X` into a boundaryless `C¹` complex manifold `Y`,
+both with finite-dimensional models (the graph is closed in `X × Y` when `Y` is Hausdorff).
 
 ## References
 
@@ -100,25 +94,14 @@ theorem IsSteinManifold.of_isProperMap_of_injective_mfderiv [FiniteDimensional �
       IsSteinManifold.exists_mdifferentiable_injective_mfderiv (I := J) (f x)
     have hcomp_inj : Injective (mvfderiv I (G ∘ f) x) :=
       injective_mvfderiv_iff.2 (injective_mfderiv_comp hG_inj (hdf x))
-    let D := (mvfderiv I (G ∘ f) x).comp
-      (tangentSpaceCastModel I x).symm.toContinuousLinearMap
-    let e : E ≃L[ℂ] D.range :=
-      (LinearEquiv.ofInjective D.toLinearMap
-        (hcomp_inj.comp (tangentSpaceCastModel I x).symm.injective)).toContinuousLinearEquiv
-    have he (u : E) : (e u : F) = D u :=
-      LinearEquiv.ofInjective_apply D.toLinearMap
-        (h := hcomp_inj.comp (tangentSpaceCastModel I x).symm.injective) u
-    obtain ⟨P, hP⟩ := e.symm.toContinuousLinearMap.exist_extension_of_finiteDimensional_range
-    have hPD (u : E) : P (D u) = u := by
-      have h := DFunLike.congr_fun hP (e u)
-      simpa only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_coe,
-        ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.symm_apply_apply,
-        Submodule.subtypeL_apply, he] using h.symm
+    obtain ⟨P, hP⟩ :=
+      ContinuousLinearMap.HasLeftInverse.of_injective_of_finiteDimensional_domain
+        (f := mvfderiv I (G ∘ f) x ∘L (tangentSpaceCastModel I x).symm.toContinuousLinearMap)
+        (hcomp_inj.comp (tangentSpaceCastModel I x).symm.injective)
     refine ⟨P ∘ G ∘ f, P.mdifferentiable.comp (hG.comp hf), injective_mvfderiv_iff.1 ?_⟩
     have hderiv (u) : mvfderiv I (P ∘ G ∘ f) x u = tangentSpaceCastModel I x u := by
       rw [P.mvfderiv_comp_apply (hG.comp hf x)]
-      simpa only [D, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
-        ContinuousLinearEquiv.symm_apply_apply] using hPD (tangentSpaceCastModel I x u)
+      simpa using hP (tangentSpaceCastModel I x u)
     intro u v huv
     exact (tangentSpaceCastModel I x).injective (by rw [← hderiv u, ← hderiv v, huv])
 
@@ -140,11 +123,11 @@ theorem IsMAnalyticSubmanifold.exists_isSteinManifold_of_isClosed [J.Boundaryles
     Subtype.val_injective hcl.isProperMap_subtypeVal (hemb.isImmersion.mfderiv_injective (by simp))⟩
 
 /-- The graph `Set.range (fun x ↦ (x, g x))` of a holomorphic map `g : X → Y` from a nonempty
-boundaryless `C¹` Stein manifold `X` into any boundaryless `C¹` complex manifold `Y` admits an
-induced `C^ω` complex manifold structure modelled on `Fin (Module.finrank ℂ E) → ℂ` for which the
+boundaryless `C¹` Stein manifold `X` into a boundaryless `C¹` complex manifold `Y`, both with
+finite-dimensional models (as witnessed by the coordinates `e_prod` on `E × F`), admits an induced
+`C^ω` complex manifold structure modelled on `Fin (Module.finrank ℂ E) → ℂ` for which the
 inclusion into `X × Y` is a `C^ω` smooth embedding and the graph is a Stein manifold. When `Y` is
-Hausdorff, the graph is also closed in `X × Y` by `Continuous.isClosed_graph`.
--/
+Hausdorff, the graph is also closed in `X × Y` by `Continuous.isClosed_graph`. -/
 theorem _root_.MDifferentiable.exists_isSteinManifold_range_graph [Nonempty X]
     [I.Boundaryless] [J.Boundaryless] [IsManifold I 1 X] [IsManifold J 1 Y]
     [IsSteinManifold I X]
@@ -170,38 +153,5 @@ theorem _root_.MDifferentiable.exists_isSteinManifold_range_graph [Nonempty X]
   exact ⟨C, hM, hemb, Φ.isSteinManifold (by simp)⟩
 
 end Inheritance
-
-/-! ### Non-existence of holomorphic immersions from compact positive-dimensional manifolds -/
-
-section CompactObstruction
-
-variable {E F H H' X Y : Type*}
-  [NormedAddCommGroup E] [NormedSpace ℂ E] [Nontrivial E]
-  [NormedAddCommGroup F] [NormedSpace ℂ F]
-  [TopologicalSpace H] {I : ModelWithCorners ℂ E H} [I.Boundaryless]
-  [TopologicalSpace H'] {J : ModelWithCorners ℂ F H'}
-  [TopologicalSpace X] [ChartedSpace H X] [IsManifold I 1 X] [CompactSpace X] [Nonempty X]
-  [TopologicalSpace Y] [ChartedSpace H' Y] [IsSteinManifold J Y]
-
-/-- **No compact positive-dimensional complex manifold immerses holomorphically into a Stein
-manifold.** Let `X` be a nonempty compact boundaryless `C¹` complex manifold modelled on a
-nontrivial complex normed space `E`, and let `Y` be a Stein manifold. Then no map `f : X → Y` has
-everywhere injective complex differential, even without assuming properness or injectivity of `f`.
-In particular, `X` admits no proper holomorphic embedding into any Stein manifold such as
-`Fin N → ℂ`. -/
-theorem not_forall_injective_mfderiv_of_compactSpace (f : X → Y) :
-    ¬ ∀ x, Injective (mfderiv I J f x) := by
-  intro hdf
-  obtain ⟨x₀⟩ := ‹Nonempty X›
-  have hf : MDifferentiable I J f := mdifferentiable_of_forall_injective_mfderiv hdf
-  obtain ⟨G, hG, hG_inj⟩ :=
-    IsSteinManifold.exists_mdifferentiable_injective_mfderiv (I := J) (f x₀)
-  have hconst : G ∘ f =ᶠ[𝓝 x₀] fun _ ↦ G (f x₀) :=
-    (IsLocallyConstant.iff_eventually_eq _).1 (hG.comp hf).isLocallyConstant x₀
-  have hzero : mfderiv I 𝓘(ℂ, F) (G ∘ f) x₀ = 0 :=
-    hconst.mfderiv_eq.trans mfderiv_const
-  exact mfderiv_ne_zero_of_injective (injective_mfderiv_comp hG_inj (hdf x₀)) hzero
-
-end CompactObstruction
 
 end TauCeti
