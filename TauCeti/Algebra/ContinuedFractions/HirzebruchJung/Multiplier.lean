@@ -359,8 +359,8 @@ theorem IsReduced.exists_zpow_hjMultiplier_eq (h : IsReduced v₁ v₂ w)
   set P : ℕ → F := fun n ↦ ∏ j ∈ Finset.range n, hjStream v₁ w (j + 1) with hP
   have hε := h.isReduced_hjMultiplier hper
   -- Step 1: normalise `u` to `u' = εᵏ u`, with slope `v₂ u' / v₁ u'` in `[1, v₁ ε / v₂ ε)`.
-  obtain ⟨k, hslope₀, hslope₁⟩ := exists_zpow_mul_map_le_map_and_map_lt_map hε.pos_left
-    hε.pos_right ((isReduced_iff.1 hε).2.2.trans (isReduced_iff.1 hε).1) hu₁ hu₂
+  obtain ⟨k, hslope₀, hslope₁⟩ := exists_zpow_mul_map_le_map_and_map_lt_map hε.pos_right
+    ((isReduced_iff.1 hε).2.2.trans (isReduced_iff.1 hε).1) hu₁ hu₂
   set u' := ε ^ k * u with hu'
   have hu'₁ : 0 < v₁ u' := by
     rw [hu', map_mul, map_zpow₀]; exact mul_pos (zpow_pos hε.pos_left k) hu₁
@@ -372,12 +372,16 @@ theorem IsReduced.exists_zpow_hjMultiplier_eq (h : IsReduced v₁ v₂ w)
       (fun x ↦ (hjMultiplier_mul_mem_span_iff h.notMem_range_ratCast).symm) k _)
   -- Step 2: as `P d = ε`, some first partial product `P (i + 1)` moves the slope below `1`.
   classical
-  have hd : v₂ (P (minimalPeriod (hjStep v₁) w) * u') < v₁ (P (minimalPeriod (hjStep v₁) w) * u') :=
-    hslope₁
+  have hd :
+      v₂ (P (minimalPeriod (hjStep v₁) w) * u') < v₁ (P (minimalPeriod (hjStep v₁) w) * u') := by
+    simpa only [hP, ← hjMultiplier_def] using hslope₁
   have hex : ∃ j, v₂ (P j * u') < v₁ (P j * u') := ⟨_, hd⟩
   have hj₀d : Nat.find hex ≤ minimalPeriod (hjStep v₁) w := Nat.find_min' hex hd
   obtain ⟨i, hi⟩ : ∃ i, Nat.find hex = i + 1 := Nat.exists_eq_succ_of_ne_zero fun h₀ ↦ by
-    have := Nat.find_spec hex; rw [h₀] at this; simp [hP] at this; linarith
+    have := Nat.find_spec hex
+    rw [h₀] at this
+    simp only [hP, Finset.range_zero, Finset.prod_empty, one_mul] at this
+    linarith
   have hj₀ := Nat.find_spec hex
   rw [hi] at hj₀
   have hi' : v₁ (P i * u') ≤ v₂ (P i * u') := not_lt.1 (Nat.find_min hex (by omega))

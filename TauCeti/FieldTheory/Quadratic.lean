@@ -27,13 +27,14 @@ extension `E/F` (`TauCeti.exists_mul_self_eq_of_finite`). A root already in `F` 
 Otherwise the quadratic is irreducible, so `AdjoinRoot` is a degree-two extension and embeds
 into `E` by `FiniteField.nonempty_algHom_of_finrank_dvd`.
 
-Conversely, in a field `K` of degree at most two over `ℚ`, every element is a root of a quadratic
-polynomial with integer coefficients and nonzero leading coefficient
-(`TauCeti.exists_int_quadratic_eq_zero`): the three elements `1, x, x²` are linearly dependent.
-
 These roots supply the elliptic conjugacy normal forms of `GL₂(F)`. Their trace and norm are
 computed in `TauCeti.RingTheory.Norm.Quadratic`, where the formulas apply to arbitrary quadratic
 algebras over a field.
+
+In a field `K` of degree at most two over `ℚ`, every element is a root of a quadratic polynomial
+with integer coefficients and nonzero leading coefficient (`TauCeti.exists_int_quadratic_eq_zero`):
+the three elements `1, x, x²` are linearly dependent. This makes the Hirzebruch–Jung streams of
+reduced elements of degree-two fields purely periodic.
 
 ## References
 
@@ -102,7 +103,7 @@ theorem exists_int_quadratic_eq_zero {K : Type*} [Field K] [CharZero K] [FiniteD
       intro h₁
       fin_cases i <;> simp_all
     refine ⟨g 1, g 0, 0, h₁, ?_⟩
-    simp [h₂] at hg
+    simp only [h₂, Int.cast_zero, zero_mul, add_zero] at hg
     linear_combination x * hg
   · exact ⟨g 2, g 1, g 0, h₂, by linear_combination hg⟩
 

@@ -63,8 +63,8 @@ lines, and that the inverse of a positive twist lift twists negatively.
   partition `(0, 1)`.
 * `TauCeti.iUnion_Ioc_div_pow_succ_div_pow`: for `s > 1` the intervals
   `(t / s ^ (k + 1), t / s ^ k]` cover `(0, t]`.
-* `TauCeti.exists_zpow_mul_map_le_map_and_map_lt_map`: for multiplicative maps `v₁ v₂` and `ε`,
-  `u` positive under both with `v₂ ε < v₁ ε`, some `εᵏ u` has slope `v₂ / v₁` in
+* `TauCeti.exists_zpow_mul_map_le_map_and_map_lt_map`: for multiplicative maps `v₁ v₂`, `u`
+  positive under both and `0 < v₂ ε < v₁ ε`, some `εᵏ u` has slope `v₂ / v₁` in
   `[1, v₁ ε / v₂ ε)`.
 * `TauCeti.mul_eq_mul_of_forall_intCast_mul_le_iff`: if `p * a ≤ q * b ↔ p * c ≤ q * d` for all
   integers `p` and `q`, then `c * b = d * a`.
@@ -218,13 +218,14 @@ theorem iUnion_Ioc_div_pow_succ_div_pow {s : L} (hs : 1 < s) (t : L) :
     · rwa [le_div_iff₀ (pow_pos hs₀ _), ← le_div_iff₀' hu]
 
 /-- **Normalising a slope by powers.** Let `v₁ v₂` be multiplicative maps from a group with zero
-to `L`, and let `ε` and `u` be positive under both, with `v₂ ε < v₁ ε`. Then an integer power of
+to `L`, let `u` be positive under both, and let `0 < v₂ ε < v₁ ε`. Then an integer power of
 `ε` moves the slope `v₂ u / v₁ u` into `[1, v₁ ε / v₂ ε)`: there is `k : ℤ` with
 `v₁ (εᵏ u) ≤ v₂ (εᵏ u)` and `v₂ (ε εᵏ u) < v₁ (ε εᵏ u)`. -/
 theorem exists_zpow_mul_map_le_map_and_map_lt_map {G₀ H : Type*} [GroupWithZero G₀]
-    [FunLike H G₀ L] [MonoidWithZeroHomClass H G₀ L] {v₁ v₂ : H} {ε u : G₀} (hε₁ : 0 < v₁ ε)
-    (hε₂ : 0 < v₂ ε) (hε : v₂ ε < v₁ ε) (hu₁ : 0 < v₁ u) (hu₂ : 0 < v₂ u) :
+    [FunLike H G₀ L] [MonoidWithZeroHomClass H G₀ L] {v₁ v₂ : H} {ε u : G₀} (hε₂ : 0 < v₂ ε)
+    (hε : v₂ ε < v₁ ε) (hu₁ : 0 < v₁ u) (hu₂ : 0 < v₂ u) :
     ∃ k : ℤ, v₁ (ε ^ k * u) ≤ v₂ (ε ^ k * u) ∧ v₂ (ε * (ε ^ k * u)) < v₁ (ε * (ε ^ k * u)) := by
+  have hε₁ : 0 < v₁ ε := hε₂.trans hε
   have hε₀ : ε ≠ 0 := fun h₀ ↦ by simp [h₀] at hε₁
   set σ : G₀ → L := fun x ↦ v₂ x / v₁ x with hσ
   have hσmul : ∀ x y, σ (x * y) = σ x * σ y := fun x y ↦ by
