@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Quasicategory.Core
 public import TauCeti.AlgebraicTopology.Quasicategory.InitialVertex
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Coslice
+import TauCeti.AlgebraicTopology.Quasicategory.Slice
 
 /-!
 # Limits and colimits in simplicial sets
@@ -182,6 +183,15 @@ lemma isEquivalence (hc : IsColimit p c) (hc' : IsColimit p c') (e : (coslice p)
     e.IsEquivalence :=
   let ⟨I⟩ := IsInitialVertex.nonempty_invStruct hc hc' e
   I.isEquivalence
+
+/-- A cocone receiving a comparison from a colimit is itself a colimit if and only if the
+map on cone points is an equivalence. -/
+lemma isColimit_iff_isEquivalence_map_π [Quasicategory C]
+    (hc : IsColimit p c) (e : Edge c c') :
+    IsColimit p c' ↔ (e.map (π p)).IsEquivalence := by
+  rw [Edge.isEquivalence_map_iff_of_leftFibration]
+  exact ⟨fun hd ↦ hc.isEquivalence hd e,
+    fun he ↦ (isColimit_iff _).2 (he.isInitialVertex_iff.1 ((isColimit_iff _).1 hc))⟩
 
 end IsColimit
 

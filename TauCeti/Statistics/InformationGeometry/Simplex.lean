@@ -9,10 +9,12 @@ public import Mathlib.Basic.Real.Basic
 public import Mathlib.Analysis.Calculus.FDeriv.Linear
 public import Mathlib.LinearAlgebra.Pi
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
+public import TauCeti.Algebra.BigOperators.Fin
 public import TauCeti.Analysis.Convex.StdSimplex.Boundary
 public import TauCeti.InformationTheory.Coding.Elementary.Basic
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Ring
 
 /-!
@@ -49,6 +51,8 @@ and every congruent self-embedding arises in this way (`CongruentEmbedding.exist
   simplices and their linear maps; `TauCeti.CongruentEmbedding.mk'` builds one without the
   surjectivity field, which follows from the weight condition; `TauCeti.CongruentEmbedding.ofPerm`
   is the embedding of a permutation.
+* `TauCeti.CongruentEmbedding.split`: the embedding that splits block `i` into `k i` parts of
+  equal weight.
 
 ## Main results
 
@@ -65,6 +69,8 @@ and every congruent self-embedding arises in this way (`CongruentEmbedding.exist
 * `TauCeti.CongruentEmbedding.injective_toLinearMap`: the map of a congruent embedding is
   injective.
 * `TauCeti.CongruentEmbedding.ext`: a congruent embedding is determined by its linear map.
+* `TauCeti.CongruentEmbedding.toLinearMap_split_div_sum`: the splitting embedding maps
+  `(k i / N)ᵢ`, where `N = ∑ j, k j`, to the centre of the simplex on `Fin N`.
 * `TauCeti.CongruentEmbedding.toLinearMap_mem_openStdSimplex_iff`,
   `TauCeti.CongruentEmbedding.toLinearMap_mem_singleParityCheckCode_iff`: congruent embeddings
   preserve and reflect the open simplex and its tangent space;
@@ -449,6 +455,40 @@ theorem toLinearMap_ofPerm_apply (σ : Equiv.Perm (Fin m)) (p : Fin m → ℝ) :
     (ofPerm σ).toLinearMap p = p ∘ σ := by
   ext j
   simp [ofPerm_q]
+
+/-- The congruent embedding of `S_m` into `S_N`, `N = ∑ i, k i`, that splits block `i` into
+`k i` parts of equal weight `1 / k i`, for positive integers `k i`. -/
+def split (k : Fin m → ℕ) (hk : ∀ i, 0 < k i) : CongruentEmbedding m (∑ i, k i) :=
+  mk' (multiIndexWord k) (fun j ↦ ((k (multiIndexWord k j) : ℕ) : ℝ)⁻¹)
+    (fun j ↦ inv_pos.2 (Nat.cast_pos.2 (hk _))) fun i ↦ by
+      calc
+        _ = ∑ _j ∈ univ.filter (fun j ↦ multiIndexWord k j = i), (k i : ℝ)⁻¹ :=
+          sum_congr rfl fun j hj ↦ by rw [(mem_filter.mp hj).2]
+        _ = 1 := by
+          rw [sum_const, card_filter_multiIndexWord_eq, nsmul_eq_mul,
+            mul_inv_cancel₀ (Nat.cast_ne_zero.2 (hk i).ne')]
+
+/-- The blocks of the splitting embedding. -/
+@[simp]
+theorem split_block (k : Fin m → ℕ) (hk : ∀ i, 0 < k i) :
+    (split k hk).block = multiIndexWord k :=
+  mk'_block ..
+
+/-- The weights of the splitting embedding. -/
+@[simp]
+theorem split_q (k : Fin m → ℕ) (hk : ∀ i, 0 < k i) (j : Fin (∑ i, k i)) :
+    (split k hk).q j = ((k (multiIndexWord k j) : ℕ) : ℝ)⁻¹ :=
+  congrFun (mk'_q ..) j
+
+/-- The splitting embedding maps the point `(k i / N)ᵢ` of `S_m`, `N = ∑ j, k j`, to the centre
+`(1 / N, …, 1 / N)` of `S_N`. -/
+theorem toLinearMap_split_div_sum (k : Fin m → ℕ) (hk : ∀ i, 0 < k i) :
+    (split k hk).toLinearMap (fun i ↦ (k i : ℝ) / (∑ j, k j : ℕ)) =
+      fun _ ↦ ((∑ j, k j : ℕ) : ℝ)⁻¹ := by
+  ext j
+  have hkj : (k (multiIndexWord k j) : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (hk _).ne'
+  rw [toLinearMap_apply, split_block, split_q]
+  field_simp
 
 /-- The block map of a congruent self-embedding is a surjection of `Fin m` onto itself, hence
 injective. -/

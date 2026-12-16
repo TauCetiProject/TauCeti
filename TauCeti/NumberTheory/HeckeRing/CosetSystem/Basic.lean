@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.HeckeRing.Basic
 
 import Mathlib.Algebra.FiniteSupport.Basic
 import Mathlib.Tactic.Group
+import TauCeti.GroupTheory.DoubleCoset.Inv
 import TauCeti.GroupTheory.DoubleCoset.Map
 
 /-!
@@ -76,6 +77,10 @@ left-invariant measure (`TauCeti.NumberTheory.HeckeRing.CosetSystem.Volume`).
 * `Subgroup.isCosetSystem_out_mul`, `Subgroup.isCosetSystem_mul_of_section`: coset systems
   indexed by `H ⧸ (H ∩ gKg⁻¹)`, using the canonical or an arbitrary choice of representatives.
 * `Subgroup.IsCosetSystem.natCard_eq_relIndex`: a coset system has `[H : H ∩ gKg⁻¹]` members.
+* `Subgroup.IsCosetSystem.natCard_setOf_mem`: the members of a coset system lying in a union `S`
+  of left cosets of `K` are counted by the left cosets of `K` in `HgK ∩ S`.
+* `Subgroup.isCosetSystem_inv_of_rightCosets`: inverting representatives of a decomposition of
+  `HgK` into right cosets of `H` gives a coset system for `K g⁻¹ H`.
 * `Subgroup.exists_isCosetSystem_fin_of_finite`, `HeckeCoset.exists_isCosetSystem_fin_degree`:
   existence of finite coset systems, in particular for a Hecke triple, where
   `Subgroup.IsCosetSystem.natCard_eq_degree` counts the members by the degree.
@@ -240,6 +245,23 @@ theorem isCosetSystem_mul_of_section {s : DecompQuotient H K g → H}
   simpa only [_root_.mul_inv_rev, mul_assoc] using
     conj_mem_of_mk_eq g ((hs _).trans (QuotientGroup.out_eq' _).symm)
 
+/-- **A right-coset decomposition inverts to a coset system.** If the right cosets `H aᵢ` are
+pairwise distinct and cover `HgK`, then the inverses `aᵢ⁻¹` form a coset system for
+`(HgK)⁻¹ = K g⁻¹ H`: inversion carries the right coset `H aᵢ` to the left coset `aᵢ⁻¹ H`. -/
+theorem isCosetSystem_inv_of_rightCosets {a : ι → G}
+    (hcover : doubleCoset g H K = ⋃ i, MulOpposite.op (a i) • (H : Set G))
+    (hinj : Function.Injective fun i ↦ MulOpposite.op (a i) • (H : Set G)) :
+    IsCosetSystem K H g⁻¹ fun i ↦ (a i)⁻¹ where
+  mem_doubleCoset i := inv_mem_doubleCoset_inv_iff.mpr
+    (hcover ▸ Set.mem_iUnion_of_mem i (mem_own_rightCoset H.toSubmonoid (a i)))
+  doubleCoset_subset_iUnion x hx := by
+    obtain ⟨i, hi⟩ := Set.mem_iUnion.mp
+      (hcover ▸ inv_mem_doubleCoset_inv_iff.mp ((inv_inv x).symm ▸ hx))
+    refine Set.mem_iUnion.mpr ⟨i, (mem_leftCoset_iff _).mpr ?_⟩
+    simpa using H.inv_mem ((mem_rightCoset_iff _).mp hi)
+  injective i j hij := hinj <| (rightCoset_eq_iff H).mpr <| by
+    simpa using H.inv_mem (QuotientGroup.eq.mp hij)
+
 namespace IsCosetSystem
 
 /-- The index type of a coset system is in bijection with the set of left cosets of `K` contained
@@ -290,6 +312,23 @@ theorem finite_support_indicator [Finite ι] (h : IsCosetSystem H K g reps)
     h.finite_iff.mp inferInstance
   exact hfinite.subset fun q hq ↦
     ⟨q.out, Set.mem_of_indicator_ne_zero hq, QuotientGroup.out_eq' q⟩
+
+/-- **Counting the members of a coset system that lie in a union of cosets.** If `S` is a union
+of left cosets of `K`, the members of a coset system of `HgK` lying in `S` are as many as the left
+cosets of `K` in `HgK ∩ S`. -/
+theorem natCard_setOf_mem (h : IsCosetSystem H K g reps) {S : Set G}
+    (hS : ∀ x ∈ S, ∀ k ∈ K, x * k ∈ S) :
+    Nat.card {i | reps i ∈ S} =
+      Nat.card (QuotientGroup.mk '' (doubleCoset g H K ∩ S) : Set (G ⧸ K)) := by
+  refine Nat.card_congr (Equiv.ofBijective
+    (fun i ↦ ⟨(reps i : G ⧸ K), reps i, ⟨h.mem_doubleCoset i, i.property⟩, rfl⟩) ⟨?_, ?_⟩)
+  · exact fun i j hij ↦ Subtype.ext (h.injective (congrArg Subtype.val hij))
+  · rintro ⟨_, x, ⟨hx, hxS⟩, rfl⟩
+    obtain ⟨i, hi⟩ := Set.mem_iUnion.mp (h.doubleCoset_subset_iUnion hx)
+    rw [mem_leftCoset_iff] at hi
+    -- `reps i = x * ((reps i)⁻¹ * x)⁻¹` is `x` moved within its left coset of `K`
+    refine ⟨⟨i, by simpa using hS x hxS _ (K.inv_mem hi)⟩, Subtype.ext ?_⟩
+    exact QuotientGroup.eq.mpr hi
 
 end IsCosetSystem
 

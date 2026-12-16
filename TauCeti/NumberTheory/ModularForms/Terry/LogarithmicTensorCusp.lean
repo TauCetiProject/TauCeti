@@ -224,7 +224,7 @@ private theorem sum_antidiagonal_range_eq_sum_product
             omega
           · trivial
         · exact ⟨Finset.mem_range.mp hp'.1, Finset.mem_range.mp hp'.2⟩
-      · intro q hq
+      · intro q _hq
         rfl
     _ = ∑ i ∈ Finset.range a, ∑ j ∈ Finset.range b, f i j := by
       simpa [t] using Finset.sum_product' (Finset.range a) (Finset.range b) f

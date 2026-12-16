@@ -55,9 +55,11 @@ Applying `T ^ (a + b)` is applying `T ^ b` and then `T ^ a` (`Module.End.pow_add
 Iterates of endomorphisms intertwined by a semilinear map are intertwined
 (`Module.End.pow_apply_of_comp_eq`), and a linear map intertwining `T` and `T'` intertwines
 `T - c` and `T' - c` for every scalar `c`
-(`Module.End.sub_algebraMap_comp_eq_comp_sub_algebraMap`). An endomorphism commuting with `f`
-preserves the kernel of every power of `f` (`Module.End.apply_mem_ker_pow_of_commute`), one
-commuting with `f` and `g` preserves `ker (f ^ k) ⊓ ker (g ^ m)`
+(`Module.End.sub_algebraMap_comp_eq_comp_sub_algebraMap`). An additive map intertwining `u` and
+`u'` intertwines the powers of `u - 1` and `u' - 1` (`Module.End.map_pow_sub_one_apply`). An
+endomorphism commuting with `f` preserves the kernel of every power of `f`
+(`Module.End.apply_mem_ker_pow_of_commute`), one commuting with `f` and `g` preserves
+`ker (f ^ k) ⊓ ker (g ^ m)`
 (`Module.End.apply_mem_ker_pow_inf_ker_pow_of_commute`), and the restriction of `f` to an
 `f`-stable submodule killed by `f ^ k` has `k`-th power zero
 (`Module.End.restrict_pow_eq_zero_of_le_ker`). Every linear map intertwines multiplication by a
@@ -229,6 +231,17 @@ theorem sub_algebraMap_comp_eq_comp_sub_algebraMap {R M N : Type*} [CommSemiring
   congr 1
   ext x
   simp
+
+/-- An additive map `g` with `g ∘ u = u' ∘ g` intertwines the powers of `u - 1` and `u' - 1`. The
+two endomorphisms may be linear over different semirings. -/
+theorem map_pow_sub_one_apply {R S M N F : Type*} [Semiring R] [AddCommGroup M] [Module R M]
+    [Semiring S] [AddCommGroup N] [Module S N] [FunLike F M N] [AddMonoidHomClass F M N]
+    {u : Module.End R M} {u' : Module.End S N} (g : F) (hg : Function.Semiconj g u u') (i : ℕ)
+    (x : M) : g (((u - 1) ^ i) x) = ((u' - 1) ^ i) (g x) := by
+  have hg' : Function.Semiconj g (u - 1 : Module.End R M) (u' - 1 : Module.End S N) := fun y ↦ by
+    simp [map_sub, hg.eq y]
+  rw [_root_.pow_apply_eq_iterate, _root_.pow_apply_eq_iterate]
+  exact hg'.iterate_right i x
 
 /-- Applying `T ^ (a + b)` is applying `T ^ b` and then `T ^ a`. -/
 theorem pow_add_apply {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]

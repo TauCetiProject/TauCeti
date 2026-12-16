@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.MonoidAlgebra.ScalarExtension
 public import TauCeti.Combinatorics.Enumerative.Partition.Conjugate
 public import TauCeti.GroupTheory.QuotientGroup.Basic
 public import TauCeti.RepresentationTheory.Symmetric.PermutationModule.Form
@@ -63,8 +64,12 @@ here do not require characteristic zero.
 * `TauCeti.YoungTableau.tabloid_eq_iff_rowIndex_eq`: two tableaux have the same tabloid exactly when
   they put every label in the same row.
 * `TauCeti.YoungTableau.polytabloid_relabel`: relabeling translates the polytabloid.
+* `TauCeti.YoungTableau.monoidAlgebraScalarMap_polytabloid`: mapping the tabloid coefficients
+  preserves the polytabloid of each tableau.
 * `TauCeti.YoungTableau.polytabloid_eq_single_of_colSubgroup_eq_bot`: with nothing to
   antisymmetrize over, the polytabloid is the bare tabloid.
+* `TauCeti.YoungTableau.toSpanSingleton_polytabloid_injective`: distinct scalars give distinct
+  multiples of any polytabloid.
 * `TauCeti.YoungTableau.polytabloid_coeff_eq_zero_of_forall_ne`: only the tabloids reachable from
   `{t}` by a column permutation occur in `e_t`.
 * `TauCeti.YoungTableau.polytabloid_ne_zero` and
@@ -211,6 +216,15 @@ theorem polytabloid_eq_sum (t : YoungTableau μ) :
   rw [polytabloid, columnAntisymmetrizer_def]
   simp [MonoidAlgebra.of_apply, Representation.asAlgebraHom_single]
 
+/-- Mapping the coefficients of a polytabloid sends it to the polytabloid of the same tableau:
+the signs in its tabloid expansion are integers. -/
+@[simp]
+theorem monoidAlgebraScalarMap_polytabloid {S : Type*} [CommRing S] [Algebra R S]
+    (t : YoungTableau μ) :
+    monoidAlgebraScalarMap R S _ (polytabloid (R := R) t) = polytabloid (R := S) t := by
+  simp only [polytabloid_eq_sum, Int.cast_smul_eq_zsmul, map_sum, map_zsmul,
+    monoidAlgebraScalarMap_single, map_one]
+
 /-- Relabeling a tableau translates its polytabloid: `e_{σt} = σ · e_t`. -/
 @[simp]
 theorem polytabloid_relabel (σ : Equiv.Perm (Fin μ.card)) (t : YoungTableau μ) :
@@ -238,6 +252,14 @@ theorem polytabloid_relabel_of_mem_colSubgroup {t : YoungTableau μ}
   rw [polytabloid_relabel, polytabloid_def, ← Representation.asAlgebraHom_single_one,
     ← mul_apply_eq_comp, ← map_mul, hmul, map_smul, LinearMap.smul_apply]
 
+/-- The signed term of a column permutation is the original polytabloid: the permutation's
+sign cancels its action on `e_t`. -/
+theorem sign_smul_polytabloid_relabel_of_mem_colSubgroup {t : YoungTableau μ}
+    {q : Equiv.Perm (Fin μ.card)} (hq : q ∈ colSubgroup t) :
+    ((Equiv.Perm.sign q : ℤ) : R) • polytabloid (R := R) (relabel q t) = polytabloid t := by
+  rw [polytabloid_relabel_of_mem_colSubgroup hq, smul_smul, ← Int.cast_mul,
+    Int.units_coe_mul_self, Int.cast_one, one_smul]
+
 /-- The coefficient, in the polytabloid `e_t`, of the tabloid obtained from `{t}` by a column
 permutation `q` of `t` is the sign of `q`. -/
 @[simp]
@@ -263,6 +285,15 @@ theorem polytabloid_coeff_tabloid (t : YoungTableau μ) :
     (polytabloid (R := R) t).coeff (tabloid t) = 1 := by
   have h := polytabloid_coeff_smul_tabloid (R := R) t 1
   simpa using h
+
+/-- The map `r ↦ r • e_t` is injective over any commutative ring: the coefficient of `{t}`
+recovers `r`. -/
+theorem toSpanSingleton_polytabloid_injective (t : YoungTableau μ) :
+    Function.Injective (LinearMap.toSpanSingleton R _ (polytabloid (R := R) t)) := by
+  refine Function.LeftInverse.injective (g := fun v => MonoidAlgebra.coeff v (tabloid t))
+    fun r => ?_
+  simp only [LinearMap.toSpanSingleton_apply, MonoidAlgebra.coeff_smul, Finsupp.smul_apply,
+    polytabloid_coeff_tabloid, smul_eq_mul, mul_one]
 
 /-- Only the tabloids reachable from `{t}` by a column permutation occur in the polytabloid
 `e_t`. -/

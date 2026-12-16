@@ -38,6 +38,8 @@ theorem.  It holds in every pseudometric space; the Riemannian structure plays n
   (`CompactExhaustion.find_closedBall`).
 * `TauCeti.isBounded_iff_isCompact_closure`: in a proper pseudometric space, a set is bounded
   exactly when its closure is compact.
+* `IsClosed.exists_le_dist_of_not_isCompact`: a closed noncompact set in a proper
+  pseudometric space has points arbitrarily far from any fixed point.
 * `Homeomorph.isBounded_image_iff`: a homeomorphism between proper pseudometric spaces preserves
   and reflects boundedness of subsets.
 * `ContinuousOn.exists_closedBall_subset_and_le_dist`: inside a neighbourhood of an isolated point
@@ -57,6 +59,15 @@ open Filter Metric Set Topology
 namespace TauCeti
 
 variable {α : Type*} [PseudoMetricSpace α]
+
+/-- A closed noncompact set in a proper pseudometric space has a point at distance at least
+`R` from any given point `p`. -/
+theorem _root_.IsClosed.exists_le_dist_of_not_isCompact [ProperSpace α]
+    {K : Set α} (hK : IsClosed K) (hnc : ¬ IsCompact K) (p : α) (R : ℝ) :
+    ∃ q ∈ K, R ≤ dist p q := by
+  by_contra! h
+  exact hnc ((isCompact_closedBall p R).of_isClosed_subset hK
+    (fun q hq ↦ mem_closedBall'.2 (h q hq).le))
 
 /-- If the distance from `p` tends to infinity along every sequence `q` with `q n ∉ K n`, then every
 bounded set is contained in some `K n`. -/

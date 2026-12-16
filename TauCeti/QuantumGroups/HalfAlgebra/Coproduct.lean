@@ -27,7 +27,9 @@ Contraction against a simple generator in the first factor recovers the left ske
 for the transposed generator braiding. Contraction in the second factor recovers the right skew
 derivative for the original braiding. For symmetric generator braiding the coproduct is adjoint
 to multiplication for Lusztig's form, so the radical is a coideal when the half algebra is
-projective over the base ring.
+projective over the base ring. The adjunction holds more generally for every bilinear map into a
+commutative algebra that obeys Lusztig's recursion with arbitrary generator norms, such as forms
+whose norms `(1 - qᵢ²)⁻¹` only exist after completing the base ring.
 
 ## References
 
@@ -172,19 +174,29 @@ theorem freeBraidedComul_freeRemoveRight (i : I) (x : A) :
   rw [hc] at h
   exact DFunLike.congr_fun h x
 
-/-- In Lusztig's form, multiplication is adjoint to the free braided coproduct against the
-tensor product form. -/
-theorem freePairing_mul_left_eq_tmul_freeBraidedComul
-    (hχ : ∀ i j, χ (deg i) (deg j) = χ (deg j) (deg i)) (x y z : A) :
-    B (x * y) z = BB (x ⊗ₜ[R] y) ((C z).toTensorProduct) := by
+/-- **Multiplication is adjoint to the free braided coproduct** for every bilinear map `D` into a
+commutative `R`-algebra that obeys Lusztig's recursion with generator norms `c i`:
+if `D(1, z)` is the constant term of `z` and `D(θᵢ x, z) = c i · D(x, Lᵢ z)`, then
+`D(x y, z) = D(x, z₍₁₎) D(y, z₍₂₎)`, where `z₍₁₎ ⊗ z₍₂₎` is the coproduct of `z`. -/
+theorem mul_left_eq_tmul_freeBraidedComul_of_freeRemove
+    (hχ : ∀ i j, χ (deg i) (deg j) = χ (deg j) (deg i)) {S : Type*} [CommSemiring S]
+    [Algebra R S] (c : I → S) {D : A →ₗ[R] A →ₗ[R] S}
+    (hone : ∀ z, D 1 z = algebraMap R S (algebraMapInv z))
+    (hmul : ∀ i x z, D (ι R i * x) z = c i * D x (freeRemove β i z)) (x y z : A) :
+    D (x * y) z = (LinearMap.BilinMap.tmul D D).compr₂ (LinearMap.mul' R S) (x ⊗ₜ[R] y)
+      (C z).toTensorProduct := by
+  set DD := (LinearMap.BilinMap.tmul D D).compr₂ (LinearMap.mul' R S)
   simp only [← freeBraidedComulLinear_apply 𝒯 hι χ]
   induction x using FreeAlgebra.induction_ι_mul generalizing z with
   | one =>
-    have h : BB (1 ⊗ₜ[R] y) = B y ∘ₗ (TensorProduct.lid R A).toLinearMap ∘ₗ
+    have h : DD (1 ⊗ₜ[R] y) = D y ∘ₗ (TensorProduct.lid R A).toLinearMap ∘ₗ
         (ε).toLinearMap.rTensor A := by
       apply TensorProduct.ext'
       intro a b
-      simp [smul_eq_mul, mul_comm]
+      simp only [DD, LinearMap.compr₂_apply, LinearMap.BilinMap.tensorDistrib_tmul,
+        LinearMap.mul'_apply, hone, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+        LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply, TensorProduct.lid_tmul]
+      rw [map_smul, Algebra.smul_def]
     rw [one_mul, h, ← LinearMap.comp_apply, LinearMap.comp_assoc, LinearMap.comp_assoc,
       lid_rTensor_algebraMapInv_comp_freeBraidedComulLinear, LinearMap.comp_id]
   | smul a x hx => simp only [smul_mul_assoc, map_smul, LinearMap.smul_apply,
@@ -199,14 +211,29 @@ theorem freePairing_mul_left_eq_tmul_freeBraidedComul
       have h := freeBraidedComul_freeRemove 𝒯 hι χ i z
       rw [← SigmaDerivation.coe_toLinearMap, hβ, SigmaDerivation.coe_toLinearMap] at h
       exact h
-    have h : BB ((ι R i * x) ⊗ₜ[R] y) =
-        BB (x ⊗ₜ[R] y) ∘ₗ (freeRemove β i).toLinearMap.rTensor A := by
+    have h : DD ((ι R i * x) ⊗ₜ[R] y) = LinearMap.mulLeft R (c i) ∘ₗ
+        DD (x ⊗ₜ[R] y) ∘ₗ (freeRemove β i).toLinearMap.rTensor A := by
       apply TensorProduct.ext'
       intro a b
-      simp
-    rw [mul_assoc, freePairing_ι_mul_left, hx, freeBraidedComulLinear_apply 𝒯 hι χ, hRemove]
-    simpa only [LinearMap.comp_apply, freeBraidedComulLinear_apply 𝒯 hι χ] using
-      (DFunLike.congr_fun h (δ z)).symm
+      simp [DD, hmul, mul_assoc]
+    rw [mul_assoc, hmul, hx, freeBraidedComulLinear_apply 𝒯 hι χ, hRemove]
+    simpa only [LinearMap.comp_apply, LinearMap.mulLeft_apply,
+      freeBraidedComulLinear_apply 𝒯 hι χ] using (DFunLike.congr_fun h (δ z)).symm
+
+/-- In Lusztig's form, multiplication is adjoint to the free braided coproduct against the
+tensor product form. -/
+theorem freePairing_mul_left_eq_tmul_freeBraidedComul
+    (hχ : ∀ i j, χ (deg i) (deg j) = χ (deg j) (deg i)) (x y z : A) :
+    B (x * y) z = BB (x ⊗ₜ[R] y) ((C z).toTensorProduct) := by
+  have hBB : BB = (LinearMap.BilinMap.tmul B B).compr₂ (LinearMap.mul' R R) := by
+    apply TensorProduct.ext'
+    intro a b
+    apply TensorProduct.ext'
+    intro a' b'
+    simp [mul_comm]
+  rw [hBB]
+  exact mul_left_eq_tmul_freeBraidedComul_of_freeRemove 𝒯 hι χ hχ (1 : I → R)
+    (freePairing_one_left β) (by simp) x y z
 
 end Pairing
 

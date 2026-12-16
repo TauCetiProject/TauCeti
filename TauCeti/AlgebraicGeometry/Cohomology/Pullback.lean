@@ -44,6 +44,8 @@ pullback of global sections in degree zero. For the base change `Y = X ×_R R'` 
   short exact sequence, and `AlgebraicGeometry.Scheme.Hom.cohomologyPullback_cohomologyδ`, its
   case of a short exact pullback;
 * `AlgebraicGeometry.Scheme.Hom.cohomologyZeroEquiv_cohomologyPullback`: the degree-zero case;
+* `AlgebraicGeometry.Scheme.Hom.cohomologyZeroBaseLinearEquiv_cohomologyPullback`: its formula
+  using the section identifications over the respective base rings;
 * `AlgebraicGeometry.Scheme.Hom.cohomologyPullback_smul`: semilinearity over global functions.
 
 For an open subset `U` the analogous map is `Scheme.Hom.cohomologyOnPullback`, from
@@ -188,6 +190,17 @@ theorem cohomologyZeroEquiv_cohomologyPullback (M : X.Modules) (x : Cohomology M
     (CategoryTheory.Sheaf.H.equiv₀_pullback_sheafPullback (Opens.map g.base) isTerminalTop
       isTerminalTop ((toSheaf X).obj M) x)).trans ?_
   exact g.toSheafPullbackComparison_unit_apply M ⊤ _
+
+/-- The base-linear identification of zeroth cohomology with global sections commutes with
+pullback along any scheme morphism. -/
+theorem cohomologyZeroBaseLinearEquiv_cohomologyPullback
+    {R R' : Type u} [CommRing R] [CommRing R'] [X.Over (Spec (.of R))] [Y.Over (Spec (.of R'))]
+    (M : X.Modules) (x : Cohomology M 0) :
+    cohomologyZeroBaseLinearEquiv R' Y ((Scheme.Modules.pullback g).obj M)
+        (g.cohomologyPullback M 0 x) =
+      g.pullbackSections M ⊤ (cohomologyZeroBaseLinearEquiv R X M x) := by
+  rw [cohomologyZeroBaseLinearEquiv_apply, cohomologyZeroBaseLinearEquiv_apply,
+    g.cohomologyZeroEquiv_cohomologyPullback]
 
 /-- The pullback map on cohomology is semilinear for the action of global functions along
 `g^♯ : Γ(X, 𝒪_X) ⟶ Γ(Y, 𝒪_Y)`. -/

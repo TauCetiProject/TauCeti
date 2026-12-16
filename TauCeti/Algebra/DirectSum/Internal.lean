@@ -10,6 +10,7 @@ public import Mathlib.Algebra.GradedMulAction
 public import Mathlib.LinearAlgebra.Basis.Basic
 public import Mathlib.LinearAlgebra.Pi
 public import Mathlib.Order.SupIndep
+import TauCeti.Data.DFinsupp.ExtendDomain
 import TauCeti.LinearAlgebra.Submodule.Independent
 
 /-!
@@ -95,8 +96,9 @@ one fiber form a basis of their span (`Module.Basis.spanImageFiber`).
 
 For an internal direct sum `hV : DirectSum.IsInternal V` of submodules,
 `DirectSum.IsInternal.ofBijective_coeLinearMap_symm_eq_lof` evaluates the inverse equivalence on a
-summand `V i`, and `DirectSum.IsInternal.induction` provides induction from summands, zero, and
-addition.
+summand `V i`, `DirectSum.IsInternal.induction` provides induction from summands, zero, and
+addition, and `DirectSum.isInternal_ne_bot_iff'` restricts an internal direct sum to its nonzero
+summands over any semiring and additive commutative monoid.
 -/
 
 public section
@@ -1038,3 +1040,33 @@ theorem DirectSum.IsInternal.induction {R M ι : Type*} [Semiring R] [AddCommMon
     (add : ∀ x y, motive x → motive y → motive (x + y)) (x : M) : motive x :=
   Submodule.iSup_induction V (motive := motive) (hV.submodule_iSup_eq_top ▸ Submodule.mem_top)
     mem zero add
+
+/-- A family of submodules over a semiring forms an internal direct sum if and only if the
+subfamily of its nonzero submodules does. This generalizes Mathlib's
+`DirectSum.isInternal_ne_bot_iff` from rings and additive commutative groups to semirings and
+additive commutative monoids. -/
+@[simp]
+theorem DirectSum.isInternal_ne_bot_iff' {R ι M : Type*} [Semiring R] [AddCommMonoid M]
+    [Module R M] [DecidableEq ι] {A : ι → Submodule R M} :
+    (DirectSum.IsInternal fun i : {i // A i ≠ ⊥} ↦ A i) ↔ DirectSum.IsInternal A := by
+  classical
+  let f := DFinsupp.extendDomainLinearMap R (fun i ↦ ↥(A i)) (fun i ↦ A i ≠ ⊥)
+  have hf : Function.Bijective f := by
+    refine Function.bijective_iff_has_inverse.mpr
+      ⟨DFinsupp.subtypeDomainLinearMap R (fun i ↦ ↥(A i)) (fun i ↦ A i ≠ ⊥), ?_, ?_⟩
+    · intro x
+      simp [f]
+    · intro x
+      simp only [f, DFinsupp.extendDomainLinearMap_apply, DFinsupp.subtypeDomainLinearMap_apply]
+      exact DFinsupp.extendDomain_subtypeDomain fun i hi ↦
+        Subtype.ext (by simpa [not_not.mp hi] using (x i).property)
+  have hcomp : DirectSum.coeLinearMap (fun i : {i // A i ≠ ⊥} ↦ A i) =
+      DirectSum.coeLinearMap A ∘ₗ f := by
+    refine DirectSum.linearMap_ext R fun i ↦ LinearMap.ext fun x ↦ ?_
+    simp only [LinearMap.comp_apply]
+    rw [DirectSum.coeLinearMap_lof, ← DirectSum.single_eq_lof,
+      DFinsupp.extendDomainLinearMap_apply, DFinsupp.extendDomain_single,
+      DirectSum.single_eq_lof R, DirectSum.coeLinearMap_lof]
+  rw [TauCeti.DirectSum.isInternal_iff_bijective_coeLinearMap,
+    TauCeti.DirectSum.isInternal_iff_bijective_coeLinearMap, hcomp]
+  exact Function.Bijective.of_comp_iff (DirectSum.coeLinearMap A) hf

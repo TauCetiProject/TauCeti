@@ -42,9 +42,7 @@ transposition of the only two points of a type forming one cycle on each fibre o
 subsingleton, a permutation transported along an injection, the combination of two
 permutations transported along injections with disjoint ranges, a fiber-preserving permutation
 carrying one finite family to another with the same equality pattern
-(`TauCeti.exists_perm_apply_eq_of_eq_iff`), a map whose image of the range of an embedding of a
-finite type contains that range permutes it
-(`Function.Embedding.exists_perm_of_range_subset_image`), the fact that a permutation
+(`TauCeti.exists_perm_apply_eq_of_eq_iff`), the fact that a permutation
 is a single cycle on each of its own orbits, the transport of its cycles along an equivalence of
 types, the fact that a permutation agreeing on a set with a single cycle on it is itself a single
 cycle there (`Equiv.Perm.IsCycleOn.congr`), transport of cycle quotients along conjugating
@@ -54,8 +52,10 @@ permutation is a single cycle, also stated for the difference `x ↦ c (σ⁻¹ 
 permutation commuting with it. The set of points on the
 cycle through `x` has `Function.minimalPeriod σ x` elements, counted by `Set.ncard`
 (`Equiv.Perm.ncard_setOf_sameCycle`, and `Equiv.Perm.minimalPeriod_eq_natCard_of_forall_sameCycle`
-for a single cycle through every point). Points over distinct classes of the cycle quotient are
-distinct (`Equiv.Perm.ne_of_sameCycle_out`), the representatives `Quotient.out` of the
+for a single cycle through every point), so an equivalence that sends each cycle of one
+permutation onto a cycle of another preserves minimal periods
+(`Equiv.Perm.minimalPeriod_eq_of_forall_sameCycle_iff`). Points over distinct classes of the cycle
+quotient are distinct (`Equiv.Perm.ne_of_sameCycle_out`), the representatives `Quotient.out` of the
 `⟨σ⟩`-orbits pick exactly one point on every cycle
 (`Equiv.Perm.existsUnique_sameCycle_orbitRel_out`), every such class is nonempty
 (`Equiv.Perm.card_sameCycle_out_pos`), and precomposing with `σ` does not change a sum over a
@@ -269,6 +269,21 @@ theorem minimalPeriod_eq_natCard_of_forall_sameCycle {x : α}
     (hx : ∀ y, σ.SameCycle x y) (y : α) : Function.minimalPeriod σ y = Nat.card α := by
   rw [← ncard_setOf_sameCycle, Set.eq_univ_of_forall (s := {z | σ.SameCycle y z})
     fun z => (hx y).symm.trans (hx z), Set.ncard_univ]
+
+variable {σ} in
+/-- An equivalence `f` that sends the cycle of `σ` through `x` onto the cycle of `τ` through `f x`
+preserves the minimal period: both periods count the points of these cycles. If the cycles are
+infinite, then both sides are `0`. -/
+theorem minimalPeriod_eq_of_forall_sameCycle_iff {β : Type*} {τ : Equiv.Perm β} (f : α ≃ β)
+    {x : α} (h : ∀ y, σ.SameCycle x y ↔ τ.SameCycle (f x) (f y)) :
+    Function.minimalPeriod σ x = Function.minimalPeriod τ (f x) := by
+  rw [← ncard_setOf_sameCycle, ← ncard_setOf_sameCycle,
+    ← Set.ncard_image_of_injective _ f.injective]
+  congr 1
+  ext z
+  obtain ⟨y, rfl⟩ := f.surjective z
+  simp only [f.injective.mem_set_image, Set.mem_ofPred_eq]
+  exact h y
 
 /-- A permutation is a single cycle on each fibre of the quotient map onto its orbits. This is the
 form in which the cyclic order around a vertex of a ribbon graph is read off a permutation. -/
@@ -901,27 +916,6 @@ theorem sum_sign_smul_comp_eq_sum_insertNth_removeNth {α M : Type*} [AddCommGro
   simp
 
 end TauCeti
-
-namespace Function.Embedding
-
-/-- If the image under `g` of the range of an embedding `p` of a finite type contains that range,
-then `g` permutes it: `g (p a) = p (π a)` for a permutation `π`. -/
-theorem exists_perm_of_range_subset_image {α ι : Type*} [Finite α] (p : α ↪ ι) (g : ι → ι)
-    (h : Set.range p ⊆ g '' Set.range p) :
-    ∃ π : Equiv.Perm α, ∀ a, g (p a) = p (π a) := by
-  have hτ (a : α) : ∃ b, g (p b) = p a := by
-    obtain ⟨_, ⟨b, rfl⟩, hb⟩ := h ⟨a, rfl⟩
-    exact ⟨b, hb⟩
-  choose τ hτ using hτ
-  have hinj : Function.Injective τ := fun a a' haa' ↦
-    p.injective (by rw [← hτ a, ← hτ a', haa'])
-  set e := Equiv.ofBijective τ (Finite.injective_iff_bijective.1 hinj)
-  refine ⟨e.symm, fun b ↦ ?_⟩
-  obtain ⟨a, rfl⟩ := e.surjective b
-  rw [Equiv.symm_apply_apply]
-  exact hτ a
-
-end Function.Embedding
 
 /-! ### Removing a transposition from an involution -/
 

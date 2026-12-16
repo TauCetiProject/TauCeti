@@ -36,6 +36,12 @@ laws related by homomorphisms and by changes of coordinate, and linearises multi
 * `TauCeti.FormalGroupHom.subst_exp_toPowerSeries`: `f(exp_F(X)) = exp_G(f'(0) · X)`.
 * `TauCeti.FormalGroupHom.coeffOneEquiv`: homomorphisms `F → G` correspond to their linear
   coefficients.
+* `TauCeti.FormalGroupHom.ofCoeffOne_comp_ofCoeffOne`: the linear coefficients multiply under
+  composition.
+* `TauCeti.FormalGroupHom.toPowerSeries_ofCoeffOne_add`: the homomorphism with linear coefficient
+  `c + c'` is the sum along `G` of those with linear coefficients `c` and `c'`.
+* `TauCeti.FormalGroupHom.toPowerSeries_ofCoeffOne_intCast`: the endomorphism with linear
+  coefficient `n : ℤ` is `[n]_F`.
 * `TauCeti.FormalGroupIso.trans_logIso`: for a strict isomorphism `f : F ≅ G`,
   `log_G ∘ f = log_F` as strict isomorphisms to the additive formal group law.
 * `FormalGroup.log_smul` and `FormalGroup.exp_smul`: the logarithm and exponential after a change
@@ -127,6 +133,35 @@ theorem coeffOneEquiv_apply (f : FormalGroupHom F G) :
 @[simp]
 theorem coeffOneEquiv_symm_apply (c : R) : (coeffOneEquiv F G).symm c = ofCoeffOne F G c := (rfl)
 
+/-- Homomorphisms of formal group laws with linear coefficients `c` and `c'` compose to the one
+with linear coefficient `c' * c`. -/
+@[simp]
+theorem ofCoeffOne_comp_ofCoeffOne {H : FormalGroup R} (c c' : R) :
+    (ofCoeffOne G H c').comp (ofCoeffOne F G c) = ofCoeffOne F H (c' * c) :=
+  coeff_one_injective <| by
+    dsimp only
+    rw [coeff_one_comp, coeff_one_ofCoeffOne, coeff_one_ofCoeffOne, coeff_one_ofCoeffOne]
+
+/-- The endomorphism of a formal group law with linear coefficient `1` is the identity. -/
+@[simp]
+theorem ofCoeffOne_one : ofCoeffOne F F (1 : R) = id F :=
+  coeff_one_injective <| by
+    dsimp only
+    rw [coeff_one_ofCoeffOne, id_toPowerSeries, PowerSeries.coeff_one_X]
+
+/-- **Additivity in the linear coefficient**: the homomorphism with linear coefficient `c + c'` is
+the sum along `G` of those with linear coefficients `c` and `c'`,
+`exp_G((c + c') log_F) = G(exp_G(c log_F), exp_G(c' log_F))`. -/
+theorem toPowerSeries_ofCoeffOne_add (c c' : R) :
+    (ofCoeffOne F G (c + c')).toPowerSeries =
+      MvPowerSeries.subst
+        ![(ofCoeffOne F G c).toPowerSeries, (ofCoeffOne F G c').toPowerSeries] G.toPowerSeries := by
+  have h₀ := (ofCoeffOne F G c).hasSubst
+  have h₁ := (ofCoeffOne F G c').hasSubst
+  rw [ofCoeffOne_toPowerSeries, ← G.subst_subst_log_exp (G.hasSubst_subst_pair h₀ h₁),
+    G.subst_subst_toPowerSeries_log h₀ h₁, subst_log, subst_log, coeff_one_ofCoeffOne,
+    coeff_one_ofCoeffOne, add_smul]
+
 end TauCeti.FormalGroupHom
 
 namespace TauCeti.FormalGroupIso
@@ -205,3 +240,21 @@ theorem nsmulSeries_eq_subst_exp (n : ℕ) :
   simpa using F.zsmulSeries_eq_subst_exp n
 
 end FormalGroup
+
+namespace TauCeti.FormalGroupHom
+
+variable {R : Type*} [CommRing R] [Algebra ℚ R] {F : FormalGroup R}
+
+/-- The endomorphism of a formal group law with linear coefficient `n : ℤ` is multiplication by
+`n`. -/
+theorem toPowerSeries_ofCoeffOne_intCast (n : ℤ) :
+    (ofCoeffOne F F (n : R)).toPowerSeries = F.zsmulSeries n := by
+  rw [ofCoeffOne_toPowerSeries, FormalGroup.zsmulSeries_eq_subst_exp, Int.cast_smul_eq_zsmul]
+
+/-- The endomorphism of a formal group law with linear coefficient `n : ℕ` is multiplication by
+`n`. -/
+theorem toPowerSeries_ofCoeffOne_natCast (n : ℕ) :
+    (ofCoeffOne F F (n : R)).toPowerSeries = F.nsmulSeries n := by
+  rw [ofCoeffOne_toPowerSeries, FormalGroup.nsmulSeries_eq_subst_exp, Nat.cast_smul_eq_nsmul]
+
+end TauCeti.FormalGroupHom

@@ -142,10 +142,10 @@ open RigidifiedLineBundle
 lemma mk_tensorProduct_eq_mk_tensorProduct {P P' Q Q' : RigidifiedLineBundle s}
     (hP : mk P = mk P') (hQ : mk Q = mk Q') :
     mk (tensorProduct P Q) = mk (tensorProduct P' Q') := by
-  obtain ⟨e, he⟩ := mk_eq_mk_iff.mp hP
-  obtain ⟨e', he'⟩ := mk_eq_mk_iff.mp hQ
-  refine mk_eq_mk_iff.mpr ⟨InvertibleSheaf.tensorProductObjIso _ _ ≪≫ (e ⊗ᵢ e') ≪≫
-    (InvertibleSheaf.tensorProductObjIso _ _).symm, ?_⟩
+  obtain ⟨⟨e, he⟩⟩ := mk_eq_mk_iff.mp hP
+  obtain ⟨⟨e', he'⟩⟩ := mk_eq_mk_iff.mp hQ
+  refine mk_eq_mk_iff.mpr ⟨⟨InvertibleSheaf.tensorProductObjIso _ _ ≪≫ (e ⊗ᵢ e') ≪≫
+    (InvertibleSheaf.tensorProductObjIso _ _).symm, ?_⟩⟩
   simp only [Iso.trans_hom, Iso.symm_hom, tensorIso_hom, Functor.mapIso_hom, asIso_hom,
     Functor.map_comp, Category.assoc, Iso.inv_hom_id_map_assoc]
   rw [← δ_natural_assoc, tensorHom_comp_tensorHom_assoc, he, he']
@@ -153,8 +153,8 @@ lemma mk_tensorProduct_eq_mk_tensorProduct {P P' Q Q' : RigidifiedLineBundle s}
 /-- Tensor product of rigidified line bundles is commutative up to isomorphism. -/
 lemma mk_tensorProduct_comm (P Q : RigidifiedLineBundle s) :
     mk (tensorProduct P Q) = mk (tensorProduct Q P) := by
-  refine mk_eq_mk_iff.mpr ⟨InvertibleSheaf.tensorProductObjIso _ _ ≪≫ β_ _ _ ≪≫
-    (InvertibleSheaf.tensorProductObjIso _ _).symm, ?_⟩
+  refine mk_eq_mk_iff.mpr ⟨⟨InvertibleSheaf.tensorProductObjIso _ _ ≪≫ β_ _ _ ≪≫
+    (InvertibleSheaf.tensorProductObjIso _ _).symm, ?_⟩⟩
   simp only [Iso.trans_hom, Iso.symm_hom, tensorIso_hom, Functor.mapIso_hom, asIso_hom,
     Functor.map_comp, Category.assoc, Iso.inv_hom_id_map_assoc]
   rw [Scheme.Modules.pullback_map_braiding_hom_comp_δ_assoc,
@@ -164,10 +164,10 @@ lemma mk_tensorProduct_comm (P Q : RigidifiedLineBundle s) :
 /-- Tensor product of rigidified line bundles is associative up to isomorphism. -/
 lemma mk_tensorProduct_assoc (P Q R : RigidifiedLineBundle s) :
     mk (tensorProduct (tensorProduct P Q) R) = mk (tensorProduct P (tensorProduct Q R)) := by
-  refine mk_eq_mk_iff.mpr ⟨InvertibleSheaf.tensorProductObjIso _ _ ≪≫
+  refine mk_eq_mk_iff.mpr ⟨⟨InvertibleSheaf.tensorProductObjIso _ _ ≪≫
     whiskerRightIso (InvertibleSheaf.tensorProductObjIso _ _) _ ≪≫ α_ _ _ _ ≪≫
     whiskerLeftIso _ (InvertibleSheaf.tensorProductObjIso _ _).symm ≪≫
-    (InvertibleSheaf.tensorProductObjIso _ _).symm, ?_⟩
+    (InvertibleSheaf.tensorProductObjIso _ _).symm, ?_⟩⟩
   simp only [Iso.trans_hom, Iso.symm_hom, tensorIso_hom, Functor.mapIso_hom, asIso_hom,
     Functor.map_comp, Category.assoc, Iso.inv_hom_id_map_assoc, whiskerRightIso_hom,
     whiskerLeftIso_hom]
@@ -191,7 +191,7 @@ line bundles, up to isomorphism. -/
 lemma mk_tensorProduct_trivial_left (P : RigidifiedLineBundle s) :
     mk (tensorProduct (RigidifiedLineBundle.trivial s) P) = mk P := by
   rw [trivial_eq, mk_eq_mk_iff]
-  refine ⟨InvertibleSheaf.tensorProductObjIso _ _ ≪≫ λ_ P.lineBundle.obj, ?_⟩
+  refine ⟨⟨InvertibleSheaf.tensorProductObjIso _ _ ≪≫ λ_ P.lineBundle.obj, ?_⟩⟩
   simp only [Iso.trans_hom, tensorIso_hom, Functor.mapIso_hom, asIso_hom, Functor.map_comp,
     Category.assoc, ← Scheme.Modules.pullback_η]
   rw [δ_comp_η_tensorHom_comp_leftUnitor_hom]
@@ -201,8 +201,8 @@ rigidified trivial line bundle. -/
 lemma mk_tensorProduct_dual (P : RigidifiedLineBundle s) :
     mk (tensorProduct P (dual P)) = mk (RigidifiedLineBundle.trivial s) := by
   rw [trivial_eq, mk_eq_mk_iff]
-  refine ⟨InvertibleSheaf.tensorDualIsoSheaf P.lineBundle ≪≫ InvertibleSheaf.trivialObjIsoUnit Y,
-    ?_⟩
+  refine ⟨⟨InvertibleSheaf.tensorDualIsoSheaf P.lineBundle ≪≫ InvertibleSheaf.trivialObjIsoUnit Y,
+    ?_⟩⟩
   simp only [Iso.trans_hom, Iso.symm_hom, Functor.mapIso_hom, asIso_hom, asIso_inv,
     whiskerRightIso_hom, tensorIso_hom, Category.assoc, tensorHom_def]
   rw [leftUnitor_naturality]
@@ -339,8 +339,8 @@ lemma mk_pullback_tensorProduct (w : s' ≫ h = g ≫ s) (P Q : RigidifiedLineBu
     mk (RigidifiedLineBundle.pullback w (tensorProduct P Q)) =
       mk (tensorProduct (RigidifiedLineBundle.pullback w P)
         (RigidifiedLineBundle.pullback w Q)) := by
-  refine mk_eq_mk_iff.mpr ⟨(SheafOfModules.isInvertible Y').ι.mapIso
-    (InvertibleSheaf.pullbackTensorProductIso h P.lineBundle Q.lineBundle), ?_⟩
+  refine mk_eq_mk_iff.mpr ⟨⟨(SheafOfModules.isInvertible Y').ι.mapIso
+    (InvertibleSheaf.pullbackTensorProductIso h P.lineBundle Q.lineBundle), ?_⟩⟩
   rw [RigidifiedLineBundle.pullback_rigidification, pullbackRigidification_tensorProduct]
   -- The line bundles of the pulled-back rigidified line bundles are the pulled-back line bundles
   -- only after unfolding `RigidifiedLineBundle.pullback`, which `simp` does not do. So the
