@@ -43,7 +43,7 @@ prime factors, which is how `TauCeti.IsBrunAdmissible` states them.
   `isBrunAdmissible_empty` and this lemma characterize the predicate.
 * `TauCeti.isBrunAdmissible_iff_lt_rpow`: the conditions in the form
   `p_m < (y / (p₁ ⋯ p_m)) ^ (1 / β)`, for `0 ≤ y`, `0 < β` and positive elements.
-* `TauCeti.brunCoeff_one`, `TauCeti.abs_brunCoeff_le_one`, `TauCeti.brunCoeff_eq_moebius_iff`:
+* `TauCeti.brunCoeff_apply_one`, `TauCeti.abs_brunCoeff_le_one`, `TauCeti.brunCoeff_eq_moebius_iff`:
   the coefficients are `1` at `1`, bounded by one, and equal to `μ` exactly on kept divisors.
 * `TauCeti.lt_of_brunCoeff_ne_zero`: for `1 < y`, `1 ≤ β` and every prime of `P` below `y`, the
   coefficients are supported on `d < y`.
@@ -204,7 +204,7 @@ theorem brunCoeff_eq_zero_of_not_isBrunAdmissible
 
 /-- Brun's coefficients are `1` at `1`. -/
 @[simp]
-theorem brunCoeff_one (hP : P ≠ 0) : brunCoeff P y β ε 1 = 1 := by
+theorem brunCoeff_apply_one (hP : P ≠ 0) : brunCoeff P y β ε 1 = 1 := by
   rw [brunCoeff_eq_moebius (Nat.one_mem_divisors.2 hP) (by simp), moebius_apply_one, Int.cast_one]
 
 /-- Brun's coefficients have modulus at most one. -/
