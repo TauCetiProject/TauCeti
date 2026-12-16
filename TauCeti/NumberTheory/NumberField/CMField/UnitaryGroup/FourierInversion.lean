@@ -387,8 +387,8 @@ theorem exists_fin_bijective_quotient_idealLattice {δ : E} {N : ℕ}
     ((star δ • W.idealLattice n).toAddSubgroup.addSubgroupOf (W.idealLattice n).toAddSubgroup)
     (W.relIndex_star_smul_idealLattice hδ hN)
   exact ⟨Quotient.out ∘ eY.symm, Quotient.out ∘ eΓ.symm,
-    by simpa only [Function.comp_def, Quotient.out_eq] using eY.symm.bijective,
-    by simpa only [Function.comp_def, Quotient.out_eq] using eΓ.symm.bijective⟩
+    by simpa only [Function.comp_def, QuotientAddGroup.out_eq'] using eY.symm.bijective,
+    by simpa only [Function.comp_def, QuotientAddGroup.out_eq'] using eΓ.symm.bijective⟩
 
 /-- For `δ ∈ E` integral at every finite place with `δ * star δ = N`, the product of the
 indices `[𝔞₀ⁿ : star δ • 𝔞₀ⁿ]` and `[δ⁻¹ • 𝔞₀ⁿ : 𝔞₀ⁿ]` is `N ^ (2 * #(InfinitePlace E × n))`. -/
