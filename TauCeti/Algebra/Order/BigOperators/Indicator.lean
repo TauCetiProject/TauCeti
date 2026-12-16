@@ -56,7 +56,8 @@ theorem sum_range_succ_mul_indicator_preimage_Ici {β : Type*} (g : β → ℝ) 
   rw [Finset.sum_range_succ']
   congr 1
   · refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [show a + (((j + 1 : ℕ) : ℝ) + 1) * h = a + h + (j + 1) * h by push_cast; ring]
+    have hlevel : a + (((j + 1 : ℕ) : ℝ) + 1) * h = a + h + (j + 1) * h := by push_cast; ring
+    rw [hlevel]
   · simp
 
 /-- Upper layer-cake bound: below `a + (k + 1) h`, a value `g x` lies strictly below the step
