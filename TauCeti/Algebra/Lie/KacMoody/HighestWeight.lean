@@ -172,11 +172,12 @@ theorem lie_positiveGenerator_pow_negativeGenerator_of_ne
     (a := (0 : K)) (c := (0 : K)) (by simpa using hpos)
     (by simpa using lie_positiveGenerator_negativeGenerator_of_ne R hji) n
 
-/-- When `λ(hᵢ) = n`, a raising generator that kills `v` also kills `fᵢ^(n+1) v`. -/
-theorem lie_positiveGenerator_pow_negativeGenerator {lam : Module.Dual K H} {v : M}
+/-- For an `hᵢ`-eigenvector of eigenvalue `n`, a raising generator that kills `v` also kills
+`fᵢ^(n+1) v`. -/
+theorem lie_positiveGenerator_pow_negativeGenerator {v : M}
     {i : I} {n : ℕ} (hdiag : A i i = 2)
-    (hv0 : v ≠ 0) (hv : v ∈ weightSpace R M lam)
-    (hn : lam (R.coroot i) = (n : K)) (j : I) (hpos : ⁅positiveGenerator R j, v⁆ = 0) :
+    (hv0 : v ≠ 0) (hv : ⁅cartanElement R (R.coroot i), v⁆ = (n : K) • v)
+    (j : I) (hpos : ⁅positiveGenerator R j, v⁆ = 0) :
     ⁅positiveGenerator R j,
       (toEnd K (PresentedLieAlgebra R) M (negativeGenerator R i) ^ (n + 1)) v⁆ = 0 := by
   by_cases hji : j = i
@@ -187,7 +188,7 @@ theorem lie_positiveGenerator_pow_negativeGenerator {lam : Module.Dual K H} {v :
         (a := (0 : K)) (c := (0 : K)) (by simpa using hpos)
         (by simp [lie_positiveGenerator_negativeGenerator_self, hi]) (n + 1)
     · have P : (isSl2Triple_generators hdiag hi).HasPrimitiveVectorWith v (n : K) :=
-        ⟨hv0, hn ▸ mem_weightSpace_iff.mp hv (R.coroot i), hpos⟩
+        ⟨hv0, hv, hpos⟩
       rw [P.lie_e_pow_succ_toEnd_f]
       simp
   · exact lie_positiveGenerator_pow_negativeGenerator_of_ne hpos hji _

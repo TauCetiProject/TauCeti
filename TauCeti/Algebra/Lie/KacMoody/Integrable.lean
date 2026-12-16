@@ -80,7 +80,8 @@ theorem pow_negativeGenerator_eq_zero_of_isIrreducible
   have hvgen := lieSpan_singleton_eq_top_of_ne_zero (R := K) (L := PresentedLieAlgebra R) hv0
   have hwgen := lieSpan_singleton_eq_top_of_ne_zero (R := K) (L := PresentedLieAlgebra R) hw
   have hwmem := pow_negativeGenerator_mem_weightSpace hv i (n + 1)
-  have hwpos := fun j => lie_positiveGenerator_pow_negativeGenerator hdiag hv0 hv hn j (hpos j)
+  have hwpos := fun j => lie_positiveGenerator_pow_negativeGenerator hdiag hv0
+    (hn ▸ mem_weightSpace_iff.mp hv (R.coroot i)) j (hpos j)
   have hvbot : weightSpace R M lam ≠ ⊥ := (Submodule.ne_bot_iff _).mpr ⟨v, hv, hv0⟩
   have hwbot : weightSpace R M (lam - (n + 1) • R.root i) ≠ ⊥ :=
     (Submodule.ne_bot_iff _).mpr ⟨_, hwmem, hw⟩
@@ -92,19 +93,20 @@ theorem pow_negativeGenerator_eq_zero_of_isIrreducible
   exact R.root_linearIndependent.ne_zero i
     ((nsmul_eq_zero_iff_right (Nat.succ_ne_zero n)).mp hroot)
 
-/-- A finite `fᵢ`-string from a nonzero weight vector killed by `eᵢ` forces its weight
-on `hᵢ` to be a nonnegative integer. -/
-theorem exists_nat_apply_coroot_of_pow_negativeGenerator_eq_zero
+omit hv in
+/-- A finite `fᵢ`-string from a nonzero `hᵢ`-eigenvector killed by `eᵢ` forces its eigenvalue
+to be a nonnegative integer. -/
+theorem exists_nat_of_pow_negativeGenerator_eq_zero {μ : K}
+    (hv : ⁅cartanElement R (R.coroot i), v⁆ = μ • v)
     (hpos : ⁅positiveGenerator R i, v⁆ = 0) {k : ℕ}
     (hk : (toEnd K (PresentedLieAlgebra R) M (negativeGenerator R i) ^ k) v = 0) :
-    ∃ n : ℕ, lam (R.coroot i) = (n : K) := by
+    ∃ n : ℕ, μ = (n : K) := by
   by_cases hi : cartanElement R (R.coroot i) = 0
   · refine ⟨0, ?_⟩
-    have hw := mem_weightSpace_iff.mp hv (R.coroot i)
     simpa only [Nat.cast_zero] using
-      (smul_eq_zero.mp (by simpa [hi] using hw.symm)).resolve_right hv0
+      (smul_eq_zero.mp (by simpa [hi] using hv.symm)).resolve_right hv0
   · have P : (isSl2Triple_generators hdiag hi).HasPrimitiveVectorWith v
-        (lam (R.coroot i)) := ⟨hv0, mem_weightSpace_iff.mp hv _, hpos⟩
+        μ := ⟨hv0, hv, hpos⟩
     exact P.exists_nat_of_pow_toEnd_f_eq_zero hk
 
 end HighestWeight
@@ -143,8 +145,8 @@ theorem isIntegrable_iff_of_isIrreducible [CharZero K]
   have hgen := lieSpan_singleton_eq_top_of_ne_zero (R := K) (L := PresentedLieAlgebra R) hv0
   refine ⟨fun h i => ?_, fun h => ?_⟩
   · obtain ⟨k, hk⟩ := h.2.2 i v
-    exact exists_nat_apply_coroot_of_pow_negativeGenerator_eq_zero
-      (hdiag i) hv0 hv (hpos i) hk
+    exact exists_nat_of_pow_negativeGenerator_eq_zero
+      (hdiag i) hv0 (mem_weightSpace_iff.mp hv (R.coroot i)) (hpos i) hk
   · refine ⟨iSup_weightSpace_eq_top hv hgen,
       fun i => locallyNilpotent_positiveGenerator_of_highestWeight hgen (hpos i), fun i m => ?_⟩
     obtain ⟨n, hn⟩ := h i
