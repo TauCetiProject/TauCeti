@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Polynomial.RootsFactor
 public import TauCeti.Analysis.PDE.EllipticBoundary.PolyDerivOp
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Complex.Polynomial.Basic
@@ -87,24 +88,27 @@ theorem plusFactor_def (p : ℂ[X]) :
     plusFactor p = ((p.roots.filter fun z ↦ 0 < z.im).map fun z ↦ X - C z).prod :=
   (rfl)
 
+/-- `M⁺` is the factor `Polynomial.rootsFactor` of `p` for the roots in the upper half-plane. -/
+theorem plusFactor_eq_rootsFactor (p : ℂ[X]) : plusFactor p = rootsFactor (0 < ·.im) p := by
+  rw [plusFactor_def, rootsFactor_def]
+
 theorem monic_plusFactor (p : ℂ[X]) : (plusFactor p).Monic :=
-  monic_multiset_prod_of_monic _ _ fun z _ ↦ monic_X_sub_C z
+  plusFactor_eq_rootsFactor p ▸ monic_rootsFactor _ p
 
 theorem plusFactor_ne_zero (p : ℂ[X]) : plusFactor p ≠ 0 :=
-  (monic_plusFactor p).ne_zero
+  plusFactor_eq_rootsFactor p ▸ rootsFactor_ne_zero _ p
 
 @[simp]
 theorem roots_plusFactor (p : ℂ[X]) :
     (plusFactor p).roots = p.roots.filter fun z ↦ 0 < z.im :=
-  roots_multiset_prod_X_sub_C _
+  plusFactor_eq_rootsFactor p ▸ roots_rootsFactor _ p
 
 theorem natDegree_plusFactor (p : ℂ[X]) :
     (plusFactor p).natDegree = Multiset.card (p.roots.filter fun z ↦ 0 < z.im) :=
-  natDegree_multiset_prod_X_sub_C_eq_card _
+  plusFactor_eq_rootsFactor p ▸ natDegree_rootsFactor _ p
 
 theorem plusFactor_dvd (p : ℂ[X]) : plusFactor p ∣ p :=
-  (Multiset.prod_dvd_prod_of_le (Multiset.map_le_map (Multiset.filter_le _ _))).trans
-    (prod_multiset_X_sub_C_dvd p)
+  plusFactor_eq_rootsFactor p ▸ rootsFactor_dvd _ p
 
 /-! ### The factor `M⁻` -/
 
@@ -117,24 +121,27 @@ theorem minusFactor_def (p : ℂ[X]) :
     minusFactor p = ((p.roots.filter fun z ↦ z.im < 0).map fun z ↦ X - C z).prod :=
   (rfl)
 
+/-- `M⁻` is the factor `Polynomial.rootsFactor` of `p` for the roots in the lower half-plane. -/
+theorem minusFactor_eq_rootsFactor (p : ℂ[X]) : minusFactor p = rootsFactor (·.im < 0) p := by
+  rw [minusFactor_def, rootsFactor_def]
+
 theorem monic_minusFactor (p : ℂ[X]) : (minusFactor p).Monic :=
-  monic_multiset_prod_of_monic _ _ fun z _ ↦ monic_X_sub_C z
+  minusFactor_eq_rootsFactor p ▸ monic_rootsFactor _ p
 
 theorem minusFactor_ne_zero (p : ℂ[X]) : minusFactor p ≠ 0 :=
-  (monic_minusFactor p).ne_zero
+  minusFactor_eq_rootsFactor p ▸ rootsFactor_ne_zero _ p
 
 @[simp]
 theorem roots_minusFactor (p : ℂ[X]) :
     (minusFactor p).roots = p.roots.filter fun z ↦ z.im < 0 :=
-  roots_multiset_prod_X_sub_C _
+  minusFactor_eq_rootsFactor p ▸ roots_rootsFactor _ p
 
 theorem natDegree_minusFactor (p : ℂ[X]) :
     (minusFactor p).natDegree = Multiset.card (p.roots.filter fun z ↦ z.im < 0) :=
-  natDegree_multiset_prod_X_sub_C_eq_card _
+  minusFactor_eq_rootsFactor p ▸ natDegree_rootsFactor _ p
 
 theorem minusFactor_dvd (p : ℂ[X]) : minusFactor p ∣ p :=
-  (Multiset.prod_dvd_prod_of_le (Multiset.map_le_map (Multiset.filter_le _ _))).trans
-    (prod_multiset_X_sub_C_dvd p)
+  minusFactor_eq_rootsFactor p ▸ rootsFactor_dvd _ p
 
 /-- **The factorization `p = c M⁻ M⁺`.** If `p` has no real root, it is its leading coefficient
 times the product of its lower and upper half-plane factors. -/
