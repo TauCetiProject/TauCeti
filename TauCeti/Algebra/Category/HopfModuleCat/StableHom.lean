@@ -11,6 +11,7 @@ public import TauCeti.Algebra.HopfAlgebra.Module.Hom
 public import TauCeti.CategoryTheory.Exact.Abelian
 public import TauCeti.CategoryTheory.Exact.Projective
 public import TauCeti.CategoryTheory.Exact.Stable.Basic
+public import TauCeti.CategoryTheory.Preadditive.MorphismIdeal.Linear
 
 /-!
 # Morphisms of the stable module category of a Hopf algebra
@@ -29,7 +30,8 @@ on all `H`-modules. Hence
 
   `Hom_{H-StMod}(M, N) ≅ Hom_k(M, N)^H / Λ • Hom_k(M, N)`
 
-(`TauCeti.HopfModuleCat.stableHomEquiv`), for all modules `M` and `N`, finite-dimensional or not.
+(`TauCeti.HopfModuleCat.homQuotientEquivStableHom`), for all modules `M` and `N`,
+finite-dimensional or not.
 
 Both directions are elementary. A morphism `Λ • g` lifts along any surjection `p : P ⟶ N` from a
 projective module: lift `g` to a `k`-linear `g'` with `p ∘ g' = g`, then `Λ • g' : M ⟶ P` lifts
@@ -50,8 +52,8 @@ is a left cointegral with `φ Λ = 1`, by the Frobenius dual-basis identity `∑
 * `TauCeti.HopfModuleCat.factorsThrough_isProjective_iff` and
   `TauCeti.HopfModuleCat.projectiveStableFunctor_map_eq_zero_iff`: a morphism factors through a
   projective module, equivalently vanishes in `H-StMod`, exactly when it is some `Λ • g`.
-* `TauCeti.HopfModuleCat.stableHomEquiv`: `Hom_{H-StMod}(M, N)` is the quotient of the `H`-linear
-  maps by the `Λ • g`.
+* `TauCeti.HopfModuleCat.homQuotientEquivStableHom`: `Hom_{H-StMod}(M, N)` is the quotient of the
+  `H`-linear maps by the `Λ • g`.
 
 ## References
 
@@ -261,36 +263,36 @@ theorem projectiveStableFunctor_map_eq_zero_iff (hΛ : Λ ∈ leftIntegral k H) 
     exact ExactStructure.abelian_isProjective_iff X
   rw [h]
 
-/-- The kernel of the quotient map onto the morphisms of `H-StMod` is the image of
-`g ↦ Λ • g`. -/
-theorem ker_mapLinearMap_projectiveStableFunctor (hΛ : Λ ∈ leftIntegral k H) (hΛ0 : Λ ≠ 0)
+/-- The morphisms `M ⟶ N` in the ideal of `H-StMod` are the images of `g ↦ Λ • g`. -/
+theorem homSubmodule_projectiveStableIdeal (hΛ : Λ ∈ leftIntegral k H) (hΛ0 : Λ ≠ 0)
     (M N : HopfModuleCat k H) :
-    LinearMap.ker ((ExactStructure.abelian (HopfModuleCat k H)).projectiveStableFunctor.mapLinearMap
-      k (X := M) (Y := N)) = LinearMap.range (integralSmul hS M N hΛ) := by
+    (ExactStructure.abelian (HopfModuleCat k H)).projectiveStableIdeal.homSubmodule k M N =
+      LinearMap.range (integralSmul hS M N hΛ) := by
   ext f
-  rw [LinearMap.mem_ker, Functor.coe_mapLinearMap,
-    projectiveStableFunctor_map_eq_zero_iff hS hΛ hΛ0, LinearMap.mem_range]
+  rw [MorphismIdeal.mem_homSubmodule, ExactStructure.mem_projectiveStableIdeal_iff,
+    LinearMap.mem_range, ← projectiveStableFunctor_map_eq_zero_iff hS hΛ hΛ0,
+    ExactStructure.projectiveStableFunctor_map_eq_zero_iff]
 
 variable (M N : HopfModuleCat k H)
 
 /-- **Morphisms of the stable module category** (Qi, Corollary 5.5). For a nonzero left integral
 `Λ` of a finite-dimensional Hopf algebra, the morphisms `M ⟶ N` of `H-StMod` are the `H`-linear
 maps modulo the integral multiples `Λ • g` of `k`-linear maps `g : M → N`. -/
-def stableHomEquiv (hΛ : Λ ∈ leftIntegral k H) (hΛ0 : Λ ≠ 0) :
+def homQuotientEquivStableHom (hΛ : Λ ∈ leftIntegral k H) (hΛ0 : Λ ≠ 0) :
     ((M ⟶ N) ⧸ LinearMap.range (integralSmul hS M N hΛ)) ≃ₗ[k]
       ((ExactStructure.abelian (HopfModuleCat k H)).projectiveStableFunctor.obj M ⟶
         (ExactStructure.abelian (HopfModuleCat k H)).projectiveStableFunctor.obj N) :=
-  (Submodule.quotEquivOfEq _ _ (ker_mapLinearMap_projectiveStableFunctor hS hΛ hΛ0 M N).symm).trans
-    (LinearMap.quotKerEquivOfSurjective _ (Functor.map_surjective _))
+  Submodule.quotEquivOfEq _ _ (homSubmodule_projectiveStableIdeal hS hΛ hΛ0 M N).symm ≪≫ₗ
+    (ExactStructure.abelian (HopfModuleCat k H)).projectiveStableIdeal.homLinearEquiv k M N
 
 variable {M N}
 
-/-- `stableHomEquiv` sends the class of a morphism to its image in `H-StMod`. -/
+/-- `homQuotientEquivStableHom` sends the class of a morphism to its image in `H-StMod`. -/
 @[simp]
-theorem stableHomEquiv_mk (hΛ : Λ ∈ leftIntegral k H) (hΛ0 : Λ ≠ 0) (f : M ⟶ N) :
-    stableHomEquiv hS M N hΛ hΛ0 (Submodule.Quotient.mk f) =
-      (ExactStructure.abelian (HopfModuleCat k H)).projectiveStableFunctor.map f :=
-  (rfl)
+theorem homQuotientEquivStableHom_mk (hΛ : Λ ∈ leftIntegral k H) (hΛ0 : Λ ≠ 0) (f : M ⟶ N) :
+    homQuotientEquivStableHom hS M N hΛ hΛ0 (Submodule.Quotient.mk f) =
+      (ExactStructure.abelian (HopfModuleCat k H)).projectiveStableFunctor.map f := by
+  simp [homQuotientEquivStableHom]
 
 end Stable
 
