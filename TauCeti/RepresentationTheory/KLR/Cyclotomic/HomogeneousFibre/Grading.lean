@@ -44,22 +44,9 @@ def homogeneousReductionGradedRingHom :
       n Λ →+*ᵍ gradedPiece (Parameters.universalHomogeneous A) n Λ where
   __ := map (HomogeneousCoefficients.project A) (Parameters.map_universalFiltered_project A)
   map_mem {d x} hx := by
-    have hf (a : ℤ) (b : FilteredCoefficients A)
-        (hb : b ∈ FilteredCoefficients.integerGradedPiece A a) :
-        HomogeneousCoefficients.project A b ∈
-          trivialGrading (HomogeneousCoefficients A) (HomogeneousCoefficients A) a := by
-      rw [mem_trivialGrading_iff, or_iff_not_imp_left]
-      intro ha
-      by_cases hneg : a < 0
-      · have hb0 : b = 0 := by
-          simpa [FilteredCoefficients.integerGradedPiece,
-            Graded.extendByZero_of_neg _ hneg] using hb
-        simp [hb0]
-      · lift a to ℕ using (by omega : 0 ≤ a)
-        exact FilteredCoefficients.project_eq_zero_of_mem_gradedPiece A
-          (by exact_mod_cast ha) (by simpa using hb)
     have h := (mapTotalGradedRingHom (n := n) (Λ := Λ) (HomogeneousCoefficients.project A)
-      (Parameters.map_universalFiltered_project A) hf).map_mem hx
+      (Parameters.map_universalFiltered_project A)
+      (fun _ _ ↦ FilteredCoefficients.project_mem_trivialGrading A)).map_mem hx
     rw [← toAddSubgroup_gradedPiece (Parameters.universalHomogeneous A) _ n Λ
       (fun _ _ => mem_trivialGrading_iff _ _)] at h
     simpa using h
