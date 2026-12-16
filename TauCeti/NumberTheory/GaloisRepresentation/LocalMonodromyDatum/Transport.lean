@@ -55,6 +55,25 @@ namespace LocalMonodromyDatum
 
 universe u v
 
+section Helpers
+
+variable {H H' E V : Type*} [Group H] [TopologicalSpace H] [Group H'] [TopologicalSpace H']
+  [CommSemiring E] [AddCommMonoid V] [Module E V]
+
+/-- Precomposing a representation with `α` and then with `α⁻¹` gives back the representation; the
+converse directions of the transport theorems rewrite with this. -/
+private theorem comp_comp_symm (α : H ≃ₜ* H') (ρ' : Representation E H' V) :
+    (ρ'.comp (α : H →* H')).comp (α.symm : H' →* H) = ρ' :=
+  MonoidHom.ext fun _ ↦ by simp
+
+/-- Precomposing a representation with the identity isomorphism gives back the representation;
+the `*_smul_iff` corollaries rewrite with this. -/
+private theorem comp_refl (ρ : Representation E H V) :
+    ρ.comp ((ContinuousMulEquiv.refl H : H ≃ₜ* H) : H →* H) = ρ :=
+  MonoidHom.ext fun _ ↦ by simp
+
+end Helpers
+
 variable {ℓ : ℕ} [Fact ℓ.Prime]
   {H : Type u} [Group H] [TopologicalSpace H] [IsTopologicalGroup H] [CompactSpace H] [T2Space H]
   [TotallyDisconnectedSpace H]
@@ -93,8 +112,7 @@ theorem isMonodromyOperator_comp_iff (hα : IsIso D D' α c) {ρ' : Representati
   have hc : algebraMap ℚ_[ℓ] E c ≠ 0 := (map_ne_zero _).2 c.ne_zero
   -- Transport back along the inverse isomorphism, which has constant `c⁻¹`.
   have h' := hα.symm.isMonodromyOperator_comp h
-  have hρ' : (ρ'.comp (α : H →* H')).comp (α.symm : H' →* H) = ρ' := MonoidHom.ext fun _ ↦ by simp
-  rwa [hρ', Units.val_inv_eq_inv_val, map_inv₀, inv_smul_smul₀ hc] at h'
+  rwa [comp_comp_symm, Units.val_inv_eq_inv_val, map_inv₀, inv_smul_smul₀ hc] at h'
 
 variable [CharZero E] [FiniteDimensional E V] {w : ℤ}
 
@@ -118,8 +136,7 @@ theorem isWeightMonodromyPure_comp_iff (hα : IsIso D D' α c) {ρ' : Representa
   refine ⟨fun h ↦ ?_, hα.isWeightMonodromyPure_comp⟩
   -- Transport back along the inverse isomorphism.
   have h' := hα.symm.isWeightMonodromyPure_comp h
-  have hρ' : (ρ'.comp (α : H →* H')).comp (α.symm : H' →* H) = ρ' := MonoidHom.ext fun _ ↦ by simp
-  rwa [hρ'] at h'
+  rwa [comp_comp_symm] at h'
 
 end IsIso
 
@@ -129,9 +146,7 @@ monodromy operator `N` for `c • D`. This is `IsIso.isMonodromyOperator_comp_if
 theorem isMonodromyOperator_smul_iff {ρ : Representation E H V} {N : End E V} (c : ℚ_[ℓ]ˣ) :
     (c • D).IsMonodromyOperator ρ N ↔ D.IsMonodromyOperator ρ (algebraMap ℚ_[ℓ] E c • N) := by
   have h := (isIso_refl_smul c D).isMonodromyOperator_comp_iff (ρ' := ρ) (N' := N)
-  have hρ : ρ.comp ((ContinuousMulEquiv.refl H : H ≃ₜ* H) : H →* H) = ρ :=
-    MonoidHom.ext fun _ ↦ rfl
-  rw [hρ] at h
+  rw [comp_refl] at h
   exact h.symm
 
 /-- **Purity does not depend on the normalization of the tame character**: purity relative to
@@ -143,9 +158,7 @@ theorem isWeightMonodromyPure_smul_iff [CharZero E] [FiniteDimensional E V] {w :
     {ρ : Representation E H V} (c : ℚ_[ℓ]ˣ) :
     (c • D).IsWeightMonodromyPure ρ w ↔ D.IsWeightMonodromyPure ρ w := by
   have h := (isIso_refl_smul c D).isWeightMonodromyPure_comp_iff (ρ' := ρ) (w := w)
-  have hρ : ρ.comp ((ContinuousMulEquiv.refl H : H ≃ₜ* H) : H →* H) = ρ :=
-    MonoidHom.ext fun _ ↦ rfl
-  rw [hρ] at h
+  rw [comp_refl] at h
   exact h.symm
 
 end LocalMonodromyDatum
