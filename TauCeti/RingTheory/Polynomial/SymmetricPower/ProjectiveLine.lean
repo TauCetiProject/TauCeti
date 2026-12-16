@@ -40,11 +40,19 @@ The finite points `[t : 1]` of `ℙ¹` form the affine line `K`, embedded by Mat
 `1` the map is the elementary symmetric chart `Sym.coeffEquiv` of the symmetric product
 (`Sym.binaryForm_map_eq_affineChart_symm_coeffEquiv`).
 
+Möbius transformations of `ℙ¹` act on binary forms by linear substitutions. For the transformation
+`[v₀ : v₁] ↦ [v₁ : v₀ - a v₁]`, that is `z ↦ 1 / (z - a)`, the substitution is
+`F(X, Y) ↦ F(a X + Y, X)` (`TauCeti.binaryFormSubst`, `TauCeti.binaryFormCoeff_invSub`), an
+injective linear map of the coefficient vectors over a domain (`TauCeti.binaryFormSubst_injective`).
+It carries the affine-chart description above to the tuples containing the point at infinity.
+
 ## Main declarations
 
 * `TauCeti.binaryFormCoeff`: the coefficients of the binary form `∏ᵢ (vᵢ₁ X - vᵢ₀ Y)` of a tuple
   of vectors, nonzero when every vector is (`TauCeti.binaryFormCoeff_ne_zero`), and multiplied by
   `∏ᵢ cᵢ` when each `vᵢ` is multiplied by `cᵢ` (`TauCeti.binaryFormCoeff_smul`).
+* `TauCeti.binaryFormSubst`, `TauCeti.binaryFormCoeff_invSub`: the substitution
+  `F(X, Y) ↦ F(a X + Y, X)` and the action of `z ↦ 1 / (z - a)` on binary forms.
 * `Sym.binaryForm`: the point of `ℙⁿ` of the binary form of an unordered `n`-tuple of points of
   `ℙ¹`, computed from any homogeneous coordinates of the points by `Sym.binaryForm_ofFn_mk`.
 * `Sym.binaryForm_injective`: over any field, an unordered tuple is determined by its binary form.
@@ -110,15 +118,125 @@ private theorem natDegree_C_mul_X_sub_C_le (v : Fin 2 → R) :
   rw [sub_eq_add_neg, ← C_neg]
   exact natDegree_linear_le
 
+/-- A product of `#s` linear forms `vᵢ₁ X - vᵢ₀` has degree at most `#s`. -/
+private theorem natDegree_prod_C_mul_X_sub_C_le {ι : Type*} (v : ι → Fin 2 → R) (s : Finset ι) :
+    (∏ i ∈ s, (C (v i 1) * X - C (v i 0))).natDegree ≤ s.card :=
+  (natDegree_prod_le _ _).trans (by
+    simpa using Finset.sum_le_sum fun i (_ : i ∈ s) => natDegree_C_mul_X_sub_C_le (v i))
+
 /-- The binary form of a tuple of nonzero vectors over a domain is nonzero. -/
 theorem binaryFormCoeff_ne_zero [IsDomain R] {v : Fin n → Fin 2 → R} (hv : ∀ i, v i ≠ 0) :
     binaryFormCoeff v ≠ 0 := by
   refine coeff_fin_ne_zero (Finset.prod_ne_zero_iff.2 fun i _ => C_mul_X_sub_C_ne_zero (hv i))
     ?_
-  refine (natDegree_prod_le _ _).trans ?_
-  simpa using Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) => natDegree_C_mul_X_sub_C_le (v i)
+  simpa using natDegree_prod_C_mul_X_sub_C_le v Finset.univ
 
 end BinaryFormCoeff
+
+/-! ### The substitution of a Möbius transformation in binary forms -/
+
+section BinaryFormSubst
+
+variable {R : Type*} [CommRing R] {n : ℕ}
+
+/-- The substitution `F(X, Y) ↦ F(a X + Y, X)` in binary forms of degree `n`, on their coefficient
+vectors. In the dehomogenization `p(X) = F(X, 1)`, whose coefficient of `X ^ k` is the `k`-th
+entry, it sends `p` to the reflection in degree `n` of `p(X + a)`. It is the action on binary forms
+of the Möbius transformation `[v₀ : v₁] ↦ [v₁ : v₀ - a v₁]`, that is `z ↦ 1 / (z - a)`
+(`TauCeti.binaryFormCoeff_invSub`). -/
+noncomputable def binaryFormSubst (a : R) : (Fin (n + 1) → R) →ₗ[R] Fin (n + 1) → R where
+  toFun c k := (reflect n ((∑ j : Fin (n + 1), C (c j) * X ^ (j : ℕ)).comp (X + C a))).coeff k
+  map_add' c d := by
+    funext k
+    simp only [Pi.add_apply, C_add, add_mul, Finset.sum_add_distrib, add_comp, reflect_add,
+      coeff_add]
+  map_smul' r c := by
+    funext k
+    simp only [Pi.smul_apply, smul_eq_mul, C_mul, mul_assoc, ← Finset.mul_sum, mul_comp, C_comp,
+      reflect_C_mul, coeff_C_mul, RingHom.id_apply]
+
+theorem binaryFormSubst_apply (a : R) (c : Fin (n + 1) → R) (k : Fin (n + 1)) :
+    binaryFormSubst a c k =
+      (reflect n ((∑ j : Fin (n + 1), C (c j) * X ^ (j : ℕ)).comp (X + C a))).coeff k :=
+  (rfl)
+
+/-- The substitution `F(X, Y) ↦ F(a X + Y, X)` in binary forms of degree `n` is injective, over a
+domain. -/
+theorem binaryFormSubst_injective [IsDomain R] (a : R) :
+    Function.Injective (binaryFormSubst (n := n) a) := by
+  refine (injective_iff_map_eq_zero _).2 fun c hc => ?_
+  set p := ∑ j : Fin (n + 1), C (c j) * X ^ (j : ℕ) with hp_def
+  have hp : p.natDegree ≤ n :=
+    natDegree_sum_le_of_forall_le _ _ fun j _ =>
+      (natDegree_C_mul_X_pow_le _ _).trans (Nat.lt_succ_iff.1 j.isLt)
+  have hq : (p.comp (X + C a)).natDegree ≤ n :=
+    natDegree_comp_le.trans (by rwa [natDegree_X_add_C, mul_one])
+  have hq0 : p.comp (X + C a) = 0 := by
+    ext i
+    rw [coeff_zero]
+    by_cases hi : i ≤ n
+    · have h := congrFun hc ⟨n - i, by omega⟩
+      rwa [binaryFormSubst_apply, Pi.zero_apply, coeff_reflect, revAt_le (by simp),
+        Nat.sub_sub_self hi] at h
+    · exact coeff_eq_zero_of_natDegree_lt (by omega)
+  have hp0 : p = 0 := by
+    rcases comp_eq_zero_iff.1 hq0 with h | ⟨-, h⟩
+    · exact h
+    · simpa using congrArg natDegree h
+  funext j
+  simpa [hp_def, finsetSum_coeff, coeff_C_mul_X_pow, Fin.val_inj] using congrArg (·.coeff j) hp0
+
+/-- A polynomial of degree at most `n` is the sum of its first `n + 1` monomials. -/
+private theorem sum_fin_C_coeff_mul_X_pow {p : R[X]} (hp : p.natDegree ≤ n) :
+    ∑ j : Fin (n + 1), C (p.coeff j) * X ^ (j : ℕ) = p := by
+  rw [Fin.sum_univ_eq_sum_range (fun j => C (p.coeff j) * X ^ j),
+    ← as_sum_range_C_mul_X_pow' p (Nat.lt_succ_of_le hp)]
+
+/-- The linear form of `[v₁ : v₀ - a v₁]` is minus the reflection in degree one of the linear form
+of `[v₀ : v₁]` evaluated at `X + a`. -/
+private theorem invSub_linear_form (a : R) (v : Fin 2 → R) :
+    C (v 0 - a * v 1) * X - C (v 1) =
+      -reflect 1 ((C (v 1) * X - C (v 0)).comp (X + C a)) := by
+  have h : (C (v 1) * X - C (v 0)).comp (X + C a) = C (v 1) * X ^ 1 + C (v 1 * a - v 0) := by
+    simp only [sub_comp, mul_comp, C_comp, X_comp, pow_one, C_sub, C_mul]
+    ring
+  rw [h, reflect_add, reflect_C_mul_X_pow, reflect_C, revAt_le le_rfl]
+  simp only [C_sub, C_mul, Nat.sub_self, pow_zero, pow_one]
+  ring
+
+/-- Substituting `[v₁ : v₀ - a v₁]` for every point `[v₀ : v₁]` of a finite family. -/
+private theorem prod_invSub_linear_form (a : R) {ι : Type*} (v : ι → Fin 2 → R) (s : Finset ι) :
+    ∏ i ∈ s, (C (v i 0 - a * v i 1) * X - C (v i 1)) =
+      C ((-1) ^ s.card) *
+        reflect s.card ((∏ i ∈ s, (C (v i 1) * X - C (v i 0))).comp (X + C a)) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert j s hj ih =>
+    have hcomp {f : R[X]} {N : ℕ} (hf : f.natDegree ≤ N) : (f.comp (X + C a)).natDegree ≤ N :=
+      natDegree_comp_le.trans
+        ((Nat.mul_le_mul hf (natDegree_add_C.trans_le natDegree_X_le)).trans_eq (mul_one N))
+    rw [Finset.prod_insert hj, Finset.prod_insert hj, ih, mul_comp,
+      Finset.card_insert_of_notMem hj, add_comm s.card 1,
+      reflect_mul _ _ (hcomp (natDegree_C_mul_X_sub_C_le (v j)))
+        (hcomp (natDegree_prod_C_mul_X_sub_C_le v s)),
+      invSub_linear_form, pow_add, pow_one, C_mul, map_neg, map_one]
+    ring
+
+/-- **The Möbius transformation `z ↦ 1 / (z - a)` acts on binary forms by a substitution.**
+Replacing each vector `vᵢ = (vᵢ₀, vᵢ₁)` by `(vᵢ₁, vᵢ₀ - a vᵢ₁)` turns the binary form
+`∏ᵢ (vᵢ₁ X - vᵢ₀ Y)` into `(-1) ^ n` times its substitution `F(X, Y) ↦ F(a X + Y, X)`. -/
+theorem binaryFormCoeff_invSub (a : R) (v : Fin n → Fin 2 → R) :
+    binaryFormCoeff (fun i => ![v i 1, v i 0 - a * v i 1]) =
+      ((-1) ^ n : R) • binaryFormSubst a (binaryFormCoeff v) := by
+  funext k
+  have hdeg : (∏ i, (C (v i 1) * X - C (v i 0))).natDegree ≤ n := by
+    simpa using natDegree_prod_C_mul_X_sub_C_le v Finset.univ
+  simp only [binaryFormCoeff_apply, binaryFormSubst_apply, sum_fin_C_coeff_mul_X_pow hdeg,
+    Matrix.cons_val_zero, Matrix.cons_val_one, Pi.smul_apply, smul_eq_mul]
+  rw [prod_invSub_linear_form, Finset.card_univ, Fintype.card_fin, coeff_C_mul]
+
+end BinaryFormSubst
 
 end TauCeti
 
