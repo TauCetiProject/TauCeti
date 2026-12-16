@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.AEZeroOff
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Annihilator
 import TauCeti.Analysis.Complex.CauchyRiemann.RoughCoefficients.Annihilator.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Module
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.SmoothRange
@@ -62,6 +64,8 @@ planar theory.
   exponents `p, p' > 1` are linearly equivalent, so they have the same dimension.
 * `TauCeti.IsRealCauchyRiemannOperator.exists_contDiffOn_ae_eq_of_forall_integral_eq_zero`:
   a weak solution of the adjoint equation of `D` in a chart is smooth.
+* `TauCeti.IsRealCauchyRiemannOperator.exists_contDiffOn_forall_eq_setIntegral_of_annihilator`:
+  a smooth covector field represents each annihilator locally for every `1 ≤ p < ∞`.
 
 ## References
 
@@ -262,6 +266,35 @@ theorem exists_contDiffOn_ae_eq_of_forall_integral_eq_zero {i : Fin A.n} {Ω : O
     contDiffOn_const ((contDiffOn_const.clm_comp hZ).const_smul _)
     (fun _ _ ↦ lsmul_I_mul_lsmul_I) hq hη fun φ ↦
       integral_apply_cauchyRiemann_eq_zero_of_integral_eq_zero (h φ)
+
+/-- **Smooth chart representatives of annihilators.** For `1 ≤ p < ∞`, let `Λ` vanish on the range
+of the Sobolev realization of `D`. On any open set `Q` with closure in the image of chart `i`, a
+smooth covector field `g` represents `Λ` by integration against the value at `1` of the chart
+reading of each form supported there up to a null set. -/
+theorem exists_contDiffOn_forall_eq_setIntegral_of_annihilator (hp_top : p ≠ ⊤)
+    (Λ : zeroOneSobolevSections A volume p 0 →L[ℝ] ℝ)
+    (hΛ : ∀ w, Λ (hD.sobolevL A hDs volume p w) = 0) {i : Fin A.n} {Q : Opens ℂ}
+    (hQi : closure (Q : Set ℂ) ⊆ A.image i) :
+    ∃ g : ℂ → F →L[ℝ] ℝ, ContDiffOn ℝ ∞ g Q ∧
+      ∀ w : zeroOneSobolevSections A volume p 0,
+        (w : SobolevSection A.tangentHom volume p 0) ∈
+            SobolevSection.aeZeroOff A.tangentHom volume p 0 ((A.chart i).symm '' Q) →
+          Λ w = ∫ z in Q, g z (A.tangentHom.sectionChartData.chartValueL volume p 0 i
+            ((w : SobolevSection A.tangentHom volume p 0) :
+              A.tangentHom.sectionChartData.SobolevData volume p 0) z 1) := by
+  -- At `p = 1` the conjugate exponent is `∞`, still in the range of local regularity.
+  have hpq : p.HolderConjugate p.conjExponent := .conjExponent (Fact.out : 1 ≤ p)
+  have : Fact (1 ≤ p.conjExponent) := ⟨ENNReal.HolderConjugate.one_le _ p⟩
+  have hq : 1 < p.conjExponent :=
+    (ENNReal.HolderConjugate.lt_top_iff_one_lt (p := p) (q := p.conjExponent)).1 hp_top.lt_top
+  obtain ⟨θ, hθ, hrep, hweak⟩ :=
+    exists_memLp_forall_integral_eq_zero_of_annihilator (q := p.conjExponent) A hD hDs hp_top Λ hΛ
+      i hQi
+  obtain ⟨g, hg, hθg⟩ := exists_contDiffOn_ae_eq_of_forall_integral_eq_zero A hD hDs
+    (subset_closure.trans hQi) hq hθ.memLpLoc hweak
+  refine ⟨g, hg, fun w hw ↦ (hrep w hw).trans (integral_congr_ae ?_)⟩
+  filter_upwards [hθg] with z hz
+  rw [hz]
 
 end IsRealCauchyRiemannOperator
 

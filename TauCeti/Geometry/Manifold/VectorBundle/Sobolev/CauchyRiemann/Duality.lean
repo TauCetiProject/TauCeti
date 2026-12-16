@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Green
-public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Annihilator
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Adjoint.Difference
 import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.PartitionOfUnity
@@ -59,16 +58,15 @@ smooth metric connection.
 The annihilator calculation covers `p = 1` because local regularity allows conjugate exponent
 `q = ∞`. Only the passage to the closed range and the finite-dimensional cokernel needs `1 < p`.
 
-Take a smooth partition of unity `χᵢ` subordinate to the charts and open sets `Q₀ ⋐ Q₁` of the
-chart images with the support of `χᵢ` read in chart `i` inside `Q₀`
-(`TauCeti.FiniteBundleAtlas.exists_nested_chart_sets`). Over `Q₁`, `Λ` is integration
-`w ↦ ∫ θ (wᵢ(1)) dz` against a covector field `θ` that solves the adjoint equation weakly
-(`TauCeti.exists_memLp_forall_integral_eq_zero_of_annihilator`), so `θ` is smooth
-(`TauCeti.IsRealCauchyRiemannOperator.exists_contDiffOn_ae_eq_of_forall_integral_eq_zero`). In
+Take a smooth partition of unity `χᵢ` subordinate to the charts. In each chart, choose an open
+set `Q` containing the chart reading of the support of `χᵢ`, with closure in the chart image
+(`TauCeti.FiniteBundleAtlas.exists_nested_chart_sets`). Over `Q`, `Λ` is integration
+`w ↦ ∫ g (wᵢ(1)) dz` against a smooth covector field `g`
+(`TauCeti.IsRealCauchyRiemannOperator.exists_contDiffOn_forall_eq_setIntegral_of_annihilator`). In
 chart `i` the Riemannian volume is `ρ dz` for the smooth positive chart density `ρ`
 (`TauCeti.chartHaarDensity`), and inverting the chart Gram form of the metrics
 (`TauCeti.FiniteBundleAtlas.exists_contDiffOn_hilbertSchmidtInner_eq`) gives a smooth
-`(0,1)`-form `ηᵢ` over `Q₁` with `ρ ⟪ηᵢ, w⟫ = θ (wᵢ(1))`. Then `η = ∑ χᵢ ηᵢ` is smooth and
+`(0,1)`-form `ηᵢ` over `Q` with `ρ ⟪ηᵢ, w⟫ = g (wᵢ(1))`. Then `η = ∑ χᵢ ηᵢ` is smooth and
 represents `Λ = ∑ Λ (χᵢ ·)`. Finally `∫ ⟪D* η, ξ⟫ dV = ∫ ⟪η, D ξ⟫ dV = Λ (D ξ) = 0` for every
 smooth section `ξ`, so `D* η = 0`
 (`TauCeti.IsRealCauchyRiemannOperator.eq_formalAdjoint_of_forall_integral_inner_eq`).
@@ -175,19 +173,19 @@ section Representation
 variable [IsContMDiffRiemannianBundle 𝓘(ℝ, ℂ) ∞ F V]
   [MeasurableSpace M] [BorelSpace M] [LindelofSpace M]
 
-/-- If `Λ` is represented on the chart subset `Q` by a field `θ` with smooth representative `g`,
+/-- If `Λ` is represented on the chart subset `Q` by a smooth field `g`,
 a cutoff `χ` supported there gives a smooth `(0,1)`-form `ζ` representing `w ↦ Λ (χ w)` globally. -/
 private theorem exists_zeroOneForm_chart {i : Fin A.n} {Q : Opens ℂ}
     (hQ : (Q : Set ℂ) ⊆ A.image i)
     {χ : M → ℝ} (hχs : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ) ∞ χ) (hχ : tsupport χ ⊆ (A.chart i).symm '' Q)
-    {Λ : zeroOneSobolevSections A volume p 0 →L[ℝ] ℝ} {θ : ℂ → F →L[ℝ] ℝ}
+    {Λ : zeroOneSobolevSections A volume p 0 →L[ℝ] ℝ} {g : ℂ → F →L[ℝ] ℝ}
+    (hg : ContDiffOn ℝ ∞ g Q)
     (hrep : ∀ w : zeroOneSobolevSections A volume p 0,
       (w : SobolevSection A.tangentHom volume p 0) ∈
           SobolevSection.aeZeroOff A.tangentHom volume p 0 ((A.chart i).symm '' Q) →
-        Λ w = ∫ z in Q, θ z (A.tangentHom.sectionChartData.chartValueL volume p 0 i
+        Λ w = ∫ z in Q, g z (A.tangentHom.sectionChartData.chartValueL volume p 0 i
           ((w : SobolevSection A.tangentHom volume p 0) :
-            A.tangentHom.sectionChartData.SobolevData volume p 0) z 1))
-    {g : ℂ → F →L[ℝ] ℝ} (hg : ContDiffOn ℝ ∞ g Q) (hθg : θ =ᵐ[volume.restrict Q] g) :
+            A.tangentHom.sectionChartData.SobolevData volume p 0) z 1)) :
     ∃ ζ : Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x,
       ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ →L[ℝ] F)) ∞ (fun x ↦
         TotalSpace.mk' (ℂ →L[ℝ] F) (E := fun y ↦ TangentSpace 𝓘(ℝ, ℂ) y →L[ℝ] V y) x (ζ x)) ∧
@@ -218,7 +216,7 @@ private theorem exists_zeroOneForm_chart {i : Fin A.n} {Q : Opens ℂ}
       simpa [(A.chart i).right_inv (himage (hQ hz)).1] using hz⟩
   · exact A.isZeroOneForm_smul_chartSection
       (fun _ _ ↦ ContinuousLinearMap.antilinearOfOneL_apply_I_smul _) (χ x) x
-  · -- The projected cutoff section vanishes off the chart subset where `θ` represents `Λ`.
+  · -- The projected cutoff section vanishes off the chart subset where `g` represents `Λ`.
     have hmem := SobolevSection.aeZeroOff_mono hχ
       (zeroOnePartSobolevL_mem_aeZeroOff (SobolevSection.contMDiffSMulL_mem_aeZeroOff hχs
         (w : SobolevSection A.tangentHom volume p 0)))
@@ -230,18 +228,14 @@ private theorem exists_zeroOneForm_chart {i : Fin A.n} {Q : Opens ℂ}
       rw [image_eq_zero_of_notMem_tsupport fun h ↦ hx (hχ h), zero_smul,
         ContinuousLinearMap.hilbertSchmidtInner_zero_left]]
     refine integral_congr_ae ?_
-    filter_upwards [hθg, ae_restrict_of_ae_restrict_of_subset hQs
-        (chartValueL_zeroOnePartSobolevL_ae
-          (SobolevSection.contMDiffSMulL A.tangentHom volume p 0 hχs
-            (w : SobolevSection A.tangentHom volume p 0)) i),
-      ae_restrict_of_ae_restrict_of_subset hQs ((ae_image_tangentHom_iff A volume i).2
-        ((A.image_tangentHom i).symm ▸ SobolevSection.chartValueL_contMDiffSMulL_ae hχs
-          (w : SobolevSection A.tangentHom volume p 0) i)),
+    filter_upwards [ae_restrict_of_ae_restrict_of_subset hQs
+        (chartValueL_zeroOnePartSobolevL_contMDiffSMulL_ae hχs
+          (w : SobolevSection A.tangentHom volume p 0) i),
       ae_restrict_of_ae_restrict_of_subset hQ hs,
       ae_restrict_of_ae_restrict_of_subset hQs (mem_zeroOneSobolevSections_iff.1 w.prop i),
-      ae_restrict_mem Q.isOpen.measurableSet] with z hθz h₁ h₂ h₃ hw hz
-    simp only [chart_tangentHom, h₃] at h₂ hw
-    rw [hθz, h₁, h₂, map_smul, ContinuousLinearMap.complexAntilinearPartL_eq_self_iff.2 hw,
+      ae_restrict_mem Q.isOpen.measurableSet] with z h₁ h₂ hw hz
+    rw [h₂] at hw
+    rw [h₁, h₂, map_smul, ContinuousLinearMap.complexAntilinearPartL_eq_self_iff.2 hw,
       smul_apply, map_smul,
       ← chartHaarDensity_mul_hilbertSchmidtInner_chartSection A (hQ hz) (hRg z hz) s hw]
     simp only [smul_eq_mul, ContinuousLinearMap.hilbertSchmidtInner_smul_left]
@@ -259,23 +253,13 @@ private theorem exists_eq_zeroOneHilbertSchmidtL (hp_top : p ≠ ⊤)
       (∀ x, (ofComplexManifold ℂ M).IsZeroOneForm (η x)) ∧
         zeroOneHilbertSchmidtL A volume p 0 isPositiveDensityMeasure_riemannianVolume η
           hη.continuous = Λ := by
-  -- At `p = 1` the conjugate exponent is `∞`, still in the range of local regularity.
-  have hpq : p.HolderConjugate p.conjExponent := .conjExponent (Fact.out : 1 ≤ p)
-  have : Fact (1 ≤ p.conjExponent) := ⟨ENNReal.HolderConjugate.one_le _ p⟩
-  have hq : 1 < p.conjExponent :=
-    (ENNReal.HolderConjugate.lt_top_iff_one_lt (p := p) (q := p.conjExponent)).1 hp_top.lt_top
-  obtain ⟨χ, Q₀, Q₁, Q₂, Q₃, hχ, hQ₀, hQ₁, hQ₂, hQ₃, -⟩ := A.exists_nested_chart_sets
-  have hQ₁i (i : Fin A.n) : closure (Q₁ i : Set ℂ) ⊆ A.image i :=
-    (hQ₁ i).2.trans (subset_closure.trans ((hQ₂ i).trans (subset_closure.trans (hQ₃ i))))
-  -- In every chart, `Λ` is represented over `Q₁` by a smooth field, giving one piece `ζᵢ`.
-  choose θ hθ hrep hweak using fun i ↦
-    exists_memLp_forall_integral_eq_zero_of_annihilator (q := p.conjExponent) A hD hDs hp_top Λ hΛ
-      i (hQ₁i i)
-  choose g hg hθg using fun i ↦ exists_contDiffOn_ae_eq_of_forall_integral_eq_zero A hD hDs
-    (subset_closure.trans (hQ₁i i)) hq (hθ i).memLpLoc (hweak i)
+  obtain ⟨χ, Q, _, _, _, hχ, -, -, -, hQ₃, hQ₀₃⟩ := A.exists_nested_chart_sets
+  have hQi (i : Fin A.n) : closure (Q i : Set ℂ) ⊆ A.image i :=
+    (closure_mono (SetLike.coe_subset_coe.2 (hQ₀₃ i))).trans (hQ₃ i)
+  choose g hg hrep using fun i ↦
+    exists_contDiffOn_forall_eq_setIntegral_of_annihilator A hD hDs hp_top Λ hΛ (hQi i)
   choose ζ hζs hζ01 hζΛ using fun i ↦ exists_zeroOneForm_chart A
-    (subset_closure.trans (hQ₁i i)) (χ i).contMDiff
-    ((hχ i).trans (image_mono (subset_closure.trans (hQ₀ i).2))) (hrep i) (hg i) (hθg i)
+    (subset_closure.trans (hQi i)) (χ i).contMDiff (hχ i) (hg i) (hrep i)
   have hη : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ →L[ℝ] F)) ∞ fun x ↦
       TotalSpace.mk' (ℂ →L[ℝ] F) (E := fun y ↦ TangentSpace 𝓘(ℝ, ℂ) y →L[ℝ] V y) x
         (∑ i, ζ i x) :=
@@ -370,12 +354,12 @@ private theorem eq_zero_of_zeroOneHilbertSchmidtL_kerFormalAdjointToZeroOne
   have : IsManifold 𝓘(ℝ, ℂ) (0 + 1) M := IsManifold.of_le (n := ∞) (by simp)
   have hf : Continuous f := (hη.hilbertSchmidtInner_bundle hη).continuous
   have hf0 : 0 ≤ f := fun x ↦ ContinuousLinearMap.hilbertSchmidtInner_self_nonneg _
-  have hae := (integral_eq_zero_iff_of_nonneg hf0
-    (hf.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace f))).1 h
-  have hf_eq : f = 0 := (hf.ae_eq_iff_eq _ continuous_const).1 hae
   refine Subtype.ext (funext fun x ↦ ?_)
   rw [ZeroMemClass.coe_zero, Pi.zero_apply]
-  exact (ContinuousLinearMap.hilbertSchmidtInner_self_eq_zero_iff _).1 (congrFun hf_eq x)
+  by_contra hx
+  have hfx : f x ≠ 0 := (ContinuousLinearMap.hilbertSchmidtInner_self_eq_zero_iff _).not.2 hx
+  exact (hf.integral_pos_of_hasCompactSupport_nonneg_ne_zero
+    (HasCompactSupport.of_compactSpace f) hf0 hfx).ne' h
 
 variable (p) in
 /-- The pairing of a smooth solution of `D* η = 0` with `Lᵖ` `(0,1)`-forms, as a linear map into the
@@ -463,7 +447,7 @@ theorem annihilator_iff_exists_zeroOneHilbertSchmidtL_eq
     ?_⟩
   rintro ⟨η, hη, hη01, hDη, rfl⟩ w
   exact LinearMap.mem_ker.1 (range_sobolevL_le_ker_zeroOneHilbertSchmidtL hD hDs cov hp_top
-    hcov hJ hV hη hη01 hDη ⟨w, rfl⟩)
+    hcov hJ hV hη hη01 hDη (LinearMap.mem_range_self _ w))
 
 /-! ### The kernel of the transpose -/
 
@@ -602,7 +586,7 @@ theorem mem_range_sobolevL_iff
     Submodule.mem_topologicalClosure_iff_forall_dual_eq_zero]
   intro Λ hΛ
   obtain ⟨η, hη, hη01, hDη, rfl⟩ := exists_zeroOneHilbertSchmidtL_eq_of_annihilator A hD hDs cov
-    hp_top hcov hJ hV Λ fun w ↦ hΛ _ ⟨w, rfl⟩
+    hp_top hcov hJ hV Λ fun w ↦ hΛ _ (LinearMap.mem_range_self _ w)
   exact h η hη hη01 hDη
 
 /-- **`dim coker D = dim ker D*`** (McDuff–Salamon, (C.1.3), on a closed surface). For compatible
