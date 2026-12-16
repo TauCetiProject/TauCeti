@@ -123,13 +123,8 @@ theorem homogeneousFiberEquiv_mem_gradedPiece_iff (d : ℤ)
     homogeneousFiberEquiv A n Λ z ∈ gradedPiece (Parameters.universalHomogeneous A) n Λ d ↔
       ∃ x ∈ totalGradedPiece (Parameters.universalFiltered A)
         (FilteredCoefficients.integerGradedPiece A) n Λ d, Submodule.Quotient.mk x = z := by
-  constructor
-  · intro hz
-    obtain ⟨x, hx, h⟩ := exists_mem_totalGradedPiece_map_project_eq A n Λ hz
-    exact ⟨x, hx, (homogeneousFiberEquiv A n Λ).injective
-      ((homogeneousFiberEquiv_mk A n Λ x).trans h)⟩
-  · rintro ⟨x, hx, rfl⟩
-    rw [homogeneousFiberEquiv_mk]
-    exact (homogeneousReductionGradedRingHom A n Λ).map_mem hx
+  rw [← Submodule.mem_toAddSubgroup, ← map_project_totalGradedPiece, AddSubgroup.mem_map]
+  simp only [AddMonoidHom.coe_ofClass, ← LinearEquiv.symm_apply_eq,
+    homogeneousFiberEquiv_symm_map]
 
 end TauCeti.KLR.CyclotomicQuiverHeckeAlgebra

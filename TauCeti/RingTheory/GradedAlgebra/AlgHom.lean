@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.GradedAlgebra.AlgHom
+public import TauCeti.Algebra.DirectSum.Internal
 public import TauCeti.Algebra.Module.GradedModule.Internal
 
 /-!
@@ -44,19 +45,7 @@ theorem exists_mem_eq_of_surjective (f : F) (hf : Function.Surjective f) {p : ι
   obtain ⟨a, rfl⟩ := hf b
   refine ⟨(DirectSum.decompose 𝒜 a p : A), (DirectSum.decompose 𝒜 a p).property, ?_⟩
   rw [← DirectSum.decompose_of_mem_same ℬ hb]
-  clear hb
-  induction a using DirectSum.Decomposition.inductionOn 𝒜 with
-  | zero => simp
-  | @homogeneous i m =>
-    have hm := map_mem f m.property
-    by_cases h : i = p
-    · subst h
-      rw [DirectSum.decompose_of_mem_same 𝒜 m.property, DirectSum.decompose_of_mem_same ℬ hm]
-    · rw [DirectSum.decompose_of_mem_ne 𝒜 m.property h, DirectSum.decompose_of_mem_ne ℬ hm h,
-        map_zero]
-  | add x y hx hy =>
-    simp only [DirectSum.decompose_add, DirectSum.add_apply, AddMemClass.coe_add, map_add]
-    rw [hx, hy]
+  exact TauCeti.DirectSum.map_decompose_restrict ℬ 𝒜 f (fun _ _ ↦ map_mem f) p a
 
 end GradedFunLike
 
