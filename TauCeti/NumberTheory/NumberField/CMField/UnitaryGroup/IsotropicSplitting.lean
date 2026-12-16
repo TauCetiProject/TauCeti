@@ -39,6 +39,9 @@ Here `GL_p(𝔸)` and the adelic matrices are written by their archimedean and f
 
 ## Main results
 
+* `TauCeti.IsotropicSplitting.infiniteSplitting_kCoord` and its five companions: the coordinates
+  of the adelic frames are the rational coordinates read through the frames, `kCoord x`,
+  `lCoord x` and `x₀⁻¹ ιCoord x`.
 * `TauCeti.IsotropicSplitting.adelicLevi_eq_rationalEmbedding`: for rational `a` and a rational
   point `g₀ = x₀⁻¹ γ x₀`, the adelic Levi element is the rational point `x⁻¹ m(a, γ) x`, so it lies
   in `Γ_V` (`TauCeti.IsotropicSplitting.adelicLevi_mem_rationalPoints`).
@@ -141,6 +144,45 @@ theorem finiteSplitting_ι :
     D.finiteSplitting.ι = (V.frame.2 : Matrix n n 𝔸ᶠ[E])⁻¹ *
       (D.ι.map (algebraMap E _) * (V₀.frame.2 : Matrix n₀ n₀ 𝔸ᶠ[E])) := by
   rw [finiteSplitting, pullback_ι, map_ι]
+
+/-! The coordinates of the adelic frames are the rational coordinates read through the frames.
+They are not `@[simp]`: the frame coordinates are the normal form of the adelic coordinate
+vectors (`TauCeti.IsotropicSplitting.kCoordVec`), whose lemmas rest on the duality of the frames
+with their own coordinates. -/
+
+/-- The coordinate along `k` of the archimedean adelic frames is `kCoord x_∞`. -/
+theorem infiniteSplitting_kCoord :
+    D.infiniteSplitting.kCoord =
+      D.kCoord.map (algebraMap E _) * (V.frame.1 : Matrix n n (InfiniteAdeleRing E)) := by
+  rw [infiniteSplitting, pullback_kCoord, map_kCoord]
+
+/-- The coordinate along `l` of the archimedean adelic frames is `lCoord x_∞`. -/
+theorem infiniteSplitting_lCoord :
+    D.infiniteSplitting.lCoord =
+      D.lCoord.map (algebraMap E _) * (V.frame.1 : Matrix n n (InfiniteAdeleRing E)) := by
+  rw [infiniteSplitting, pullback_lCoord, map_lCoord]
+
+/-- The coordinate along the core of the archimedean adelic frames is `x₀_∞⁻¹ ιCoord x_∞`. -/
+theorem infiniteSplitting_ιCoord :
+    D.infiniteSplitting.ιCoord = (V₀.frame.1 : Matrix n₀ n₀ (InfiniteAdeleRing E))⁻¹ *
+      D.ιCoord.map (algebraMap E _) * (V.frame.1 : Matrix n n (InfiniteAdeleRing E)) := by
+  rw [infiniteSplitting, pullback_ιCoord, map_ιCoord]
+
+/-- The coordinate along `k` of the finite adelic frames is `kCoord x_f`. -/
+theorem finiteSplitting_kCoord :
+    D.finiteSplitting.kCoord = D.kCoord.map (algebraMap E _) * (V.frame.2 : Matrix n n 𝔸ᶠ[E]) := by
+  rw [finiteSplitting, pullback_kCoord, map_kCoord]
+
+/-- The coordinate along `l` of the finite adelic frames is `lCoord x_f`. -/
+theorem finiteSplitting_lCoord :
+    D.finiteSplitting.lCoord = D.lCoord.map (algebraMap E _) * (V.frame.2 : Matrix n n 𝔸ᶠ[E]) := by
+  rw [finiteSplitting, pullback_lCoord, map_lCoord]
+
+/-- The coordinate along the core of the finite adelic frames is `x₀_f⁻¹ ιCoord x_f`. -/
+theorem finiteSplitting_ιCoord :
+    D.finiteSplitting.ιCoord = (V₀.frame.2 : Matrix n₀ n₀ 𝔸ᶠ[E])⁻¹ *
+      D.ιCoord.map (algebraMap E _) * (V.frame.2 : Matrix n n 𝔸ᶠ[E]) := by
+  rw [finiteSplitting, pullback_ιCoord, map_ιCoord]
 
 /-! ### Adelic Levi elements -/
 

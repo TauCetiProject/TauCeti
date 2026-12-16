@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.Kronecker
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdaptedPoint
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.Hom
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.AdelicVectors
+import TauCeti.LinearAlgebra.Matrix.Diagonal
+import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Matrix.OrthoIntegral
 
 /-!
 # The induced splitting of a space of maps
@@ -23,6 +26,8 @@ components, in the frame coordinates of `Hom(V, T)` (`TauCeti.adelicUncurry`).
 ## Main definitions
 
 * `TauCeti.IsotropicSplitting.homSource`: the induced splitting of `Hom(V, T)` over `Hom(V₀, T)`.
+* `TauCeti.FramedHermitianSpace.homScaling`: the point `t = (x_T⁻¹)* ⊗ 1` of `GL(Hom(V₀, T))`
+  (that is, of `GL_{n′ × p}`), with archimedean and finite components.
 
 ## Main results
 
@@ -32,12 +37,19 @@ components, in the frame coordinates of `Hom(V, T)` (`TauCeti.adelicUncurry`).
 * `TauCeti.FramedHermitianSpace.adelicHeisenbergDatum_adelicUncurry_frame_mul`: read through the
   frame of `T`, the Heisenberg datum of the standard signs on `𝔸^{n′ × p}` is the datum of the
   signs `(i, c) ↦ s′_i`.
+* `TauCeti.IsotropicSplitting.adelicFramesAt_homSource_one_homScaling`: the adelic frames of the
+  induced splitting at the point `1` scaled by `t` are the Kronecker products of the identity with
+  the transposed coordinates of the adelic frames of `D`.
+* `TauCeti.IsotropicSplitting.isAdapted_homSource`: if `D` is base-adapted, the induced splitting
+  is adapted at the point `1` to `t = (x_T⁻¹)* ⊗ 1`.
 
 ## References
 
 Ported from `New.Space.Splitting.homSource`, `New.Space.Splitting.homSource_kAdelic`,
 `New.Space.Splitting.homSource_lAdelic` and `New.Space.Splitting.homSource_iAdelic` in
-`src/Lib/Weil/DualPair/MixedModel.lean` of the community Riemann Hypothesis repository
+`src/Lib/Weil/DualPair/MixedModel.lean`, and from `New.Exchange.adaptedHomBasis`,
+`New.Exchange.frameAt_homSource` and `New.Exchange.isAdapted_homSource` in
+`src/Lib/Weil/MixedModel/AdaptedSplitting.lean`, of the community Riemann Hypothesis repository
 (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
 descends from https://github.com/lsernau/grh-lean).
 -/
@@ -78,6 +90,46 @@ theorem adelicHeisenbergDatum_adelicUncurry_frame_mul (t : E) (ht : t ∈ skewAd
       conjTranspose_one, Matrix.one_mul, conjTranspose_mul,
       ← conjTranspose_map _ (fun r ↦ algebraMap_star_comm r), T.isHermitian_gram.eq]
     rw [← star_eq_conjTranspose, T.star_mul_gram_mul_snd, one_kronecker_one]
+
+variable (p) in
+/-- The **scaling of the space of maps** `t = (x_T*)⁻¹ ⊗ 1` in `GL_{n′ × p}(𝔸)`, by archimedean and
+finite components. -/
+def homScaling : GL (n' × p) (InfiniteAdeleRing E) × GL (n' × p) 𝔸ᶠ[E] :=
+  (GeneralLinearGroup.kroneckerHom ((star T.frame.1)⁻¹, 1),
+    GeneralLinearGroup.kroneckerHom ((star T.frame.2)⁻¹, 1))
+
+/-- The archimedean component of the inverse of the scaling `t = (x_T*)⁻¹ ⊗ 1` is
+`x_{T,∞}* ⊗ 1`. -/
+theorem coe_inv_homScaling_fst :
+    (((T.homScaling p).1⁻¹ : GL (n' × p) (InfiniteAdeleRing E)) :
+        Matrix (n' × p) (n' × p) (InfiniteAdeleRing E)) =
+      star (T.frame.1 : Matrix n' n' (InfiniteAdeleRing E)) ⊗ₖ (1 : Matrix p p _) := by
+  rw [homScaling, ← map_inv, Prod.inv_mk, inv_inv, inv_one, GeneralLinearGroup.coe_kroneckerHom,
+    Units.coe_star, Units.val_one]
+
+/-- The finite component of the inverse of the scaling `t = (x_T*)⁻¹ ⊗ 1` is `x_{T,f}* ⊗ 1`. -/
+theorem coe_inv_homScaling_snd :
+    (((T.homScaling p).2⁻¹ : GL (n' × p) 𝔸ᶠ[E]) : Matrix (n' × p) (n' × p) 𝔸ᶠ[E]) =
+      star (T.frame.2 : Matrix n' n' 𝔸ᶠ[E]) ⊗ₖ (1 : Matrix p p _) := by
+  rw [homScaling, ← map_inv, Prod.inv_mk, inv_inv, inv_one, GeneralLinearGroup.coe_kroneckerHom,
+    Units.coe_star, Units.val_one]
+
+/-- The archimedean component of the scaling `t = (x_T*)⁻¹ ⊗ 1`. -/
+@[simp]
+theorem coe_homScaling_fst :
+    (((T.homScaling p).1 : GL (n' × p) (InfiniteAdeleRing E)) :
+        Matrix (n' × p) (n' × p) (InfiniteAdeleRing E)) =
+      (star (T.frame.1 : Matrix n' n' (InfiniteAdeleRing E)))⁻¹ ⊗ₖ (1 : Matrix p p _) := by
+  rw [homScaling, GeneralLinearGroup.coe_kroneckerHom, coe_units_inv, Units.coe_star,
+    Units.val_one]
+
+/-- The finite component of the scaling `t = (x_T*)⁻¹ ⊗ 1`. -/
+@[simp]
+theorem coe_homScaling_snd :
+    (((T.homScaling p).2 : GL (n' × p) 𝔸ᶠ[E]) : Matrix (n' × p) (n' × p) 𝔸ᶠ[E]) =
+      (star (T.frame.2 : Matrix n' n' 𝔸ᶠ[E]))⁻¹ ⊗ₖ (1 : Matrix p p _) := by
+  rw [homScaling, GeneralLinearGroup.coe_kroneckerHom, coe_units_inv, Units.coe_star,
+    Units.val_one]
 
 end FramedHermitianSpace
 
@@ -172,6 +224,104 @@ theorem homSource_coreVec (Y : Matrix n' n₀ (InfiniteAdeleRing E) × Matrix n'
     Matrix.one_mul]
   rw [mulVec_inv_frame_hom_mul_kronecker]
   simp only [← coe_units_inv, ← Matrix.mul_assoc, Units.inv_mul, Matrix.one_mul]
+
+/-! ### The induced splitting of a base-adapted splitting -/
+
+/-! ### The induced splitting of a base-adapted splitting -/
+
+/-- **The frames of the induced splitting seen from `1` and scaled by `t = (x_T*)⁻¹ ⊗ 1`** are the
+transposed coordinates of the adelic frames of `D`: `1 ⊗ kCoord_∞ᵀ`, `diag(s′) ⊗ lCoord_∞ᵀ` and
+`1 ⊗ ιCoord_∞ᵀ` at the infinite places, and `1 ⊗ kCoord_fᵀ`, `1 ⊗ lCoord_fᵀ` and
+`1 ⊗ ιCoord_fᵀ` at the finite places. -/
+theorem adelicFramesAt_homSource_one_homScaling :
+    (D.homSource T).adelicFramesAt 1 (T.homScaling p) =
+      (fromCols (fromCols ((1 : Matrix n' n' (InfiniteAdeleRing E)) ⊗ₖ D.infiniteSplitting.kCoordᵀ)
+          ((diagonal fun i ↦ ((s' i : ℤ) : InfiniteAdeleRing E)) ⊗ₖ
+            D.infiniteSplitting.lCoordᵀ))
+          ((1 : Matrix n' n' (InfiniteAdeleRing E)) ⊗ₖ D.infiniteSplitting.ιCoordᵀ),
+        fromCols (fromCols ((1 : Matrix n' n' 𝔸ᶠ[E]) ⊗ₖ D.finiteSplitting.kCoordᵀ)
+          ((1 : Matrix n' n' 𝔸ᶠ[E]) ⊗ₖ D.finiteSplitting.lCoordᵀ))
+          ((1 : Matrix n' n' 𝔸ᶠ[E]) ⊗ₖ D.finiteSplitting.ιCoordᵀ)) := by
+  refine Prod.ext ?_ ?_
+  · -- `x_T⁻¹ J_T⁻¹ (x_T*)⁻¹ = diag(s′)`, in the form `simp` reaches.
+    have hC := T.inv_frame_fst_mul_inv_gram_map_mul_inv_star
+    rw [Matrix.mul_assoc, star_eq_conjTranspose] at hC
+    rw [adelicFramesAt_fst, adelicFrames_fst, frameScaling_def, coe_inv_homScaling_fst,
+      coe_homScaling_fst, coe_inv_frame_fst_hom, coe_frame_fst_hom, homSource_l, homSource_k,
+      homSource_ι, infiniteSplitting_kCoord, infiniteSplitting_lCoord, infiniteSplitting_ιCoord]
+    simp only [inv_one, OneMemClass.coe_one, Prod.fst_one, Units.val_one, Matrix.one_mul,
+      fromCols_mul_fromBlocks, Matrix.mul_zero, add_zero, zero_add, Matrix.mul_one,
+      map_kronecker, transpose_map, Matrix.map_one _ (map_zero _) (map_one _),
+      conjTranspose_kronecker, star_eq_conjTranspose, conjTranspose_conjTranspose,
+      conjTranspose_one, ← mul_kronecker_mul, ← transpose_mul, coe_units_inv, Matrix.mul_assoc,
+      nonsing_inv_mul _ (isUnits_det_units T.frame.1), hC]
+  · -- `x_T⁻¹ J_T⁻¹ (x_T*)⁻¹ = 1`, in the form `simp` reaches.
+    have hC := T.inv_frame_snd_mul_inv_gram_map_mul_inv_star
+    rw [Matrix.mul_assoc, star_eq_conjTranspose] at hC
+    rw [adelicFramesAt_snd, adelicFrames_snd, frameScaling_def, coe_inv_homScaling_snd,
+      coe_homScaling_snd, coe_inv_frame_snd_hom, coe_frame_snd_hom, homSource_l, homSource_k,
+      homSource_ι, finiteSplitting_kCoord, finiteSplitting_lCoord, finiteSplitting_ιCoord]
+    simp only [inv_one, OneMemClass.coe_one, Prod.snd_one, Units.val_one, Matrix.one_mul,
+      fromCols_mul_fromBlocks, Matrix.mul_zero, add_zero, zero_add, Matrix.mul_one,
+      map_kronecker, transpose_map, Matrix.map_one _ (map_zero _) (map_one _),
+      conjTranspose_kronecker, star_eq_conjTranspose, conjTranspose_conjTranspose,
+      conjTranspose_one, ← mul_kronecker_mul, ← transpose_mul, coe_units_inv, Matrix.mul_assoc,
+      nonsing_inv_mul _ (isUnits_det_units T.frame.2), hC]
+
+/-- **The induced splitting of a base-adapted splitting is adapted**: if `D` is base-adapted, the
+point `1` is adapted to the scaling `t = (x_T*)⁻¹ ⊗ 1` for the induced splitting of `Hom(V, T)`
+over `Hom(V₀, T)`. -/
+theorem isAdapted_homSource (hD : IsBaseAdapted V V₀ D) :
+    (D.homSource T).IsAdapted 1 (T.homScaling p) := by
+  rw [isBaseAdapted_iff, ← Prod.mk.eta (p := adelicFrames V V₀ D),
+    adelicFrames_fst_eq_fromCols_infiniteSplitting,
+    adelicFrames_snd_eq_fromCols_finiteSplitting] at hD
+  -- The transposed coordinates `(kCoordᵀ, lCoordᵀ, ιCoordᵀ)` of the adelic frames are their
+  -- entrywise conjugates `(l, k, ι)` read through `diag(s)`, times `diag(1, diag(s₀))`, at the
+  -- infinite places, and the conjugates themselves at the finite places.
+  have h_coords : IsOrthoIntegral
+      (fromCols (fromCols D.infiniteSplitting.kCoordᵀ D.infiniteSplitting.lCoordᵀ)
+          D.infiniteSplitting.ιCoordᵀ,
+        fromCols (fromCols D.finiteSplitting.kCoordᵀ D.finiteSplitting.lCoordᵀ)
+          D.finiteSplitting.ιCoordᵀ) := by
+    have h := ((isOrthoIntegral_diagonal_intCast (E := E) s).mul hD.map_star).mul
+      ((IsOrthoIntegral.one (E := E) (n := p ⊕ p)).fromBlocks
+        (isOrthoIntegral_diagonal_intCast (E := E) s₀))
+    dsimp only at h
+    convert h using 2
+    · simp only [kCoord_def, lCoord_def, ιCoord_def, transpose_mul, conjTranspose,
+        transpose_transpose, transpose_map, diagonal_transpose,
+        inv_eq_left_inv (diagonal_intCast_units_mul_self (R := InfiniteAdeleRing E) s₀),
+        fromCols_map, mul_fromCols, fromCols_mul_fromBlocks, Matrix.mul_one, Matrix.mul_zero,
+        add_zero, zero_add, Matrix.mul_assoc]
+    · simp only [kCoord_def, lCoord_def, ιCoord_def, conjTranspose, transpose_transpose,
+        transpose_map, inv_one, fromCols_map, fromCols_mul_fromBlocks, Matrix.mul_one,
+        Matrix.one_mul, Matrix.mul_zero, add_zero, zero_add]
+  -- So are the Kronecker products `1 ⊗ kCoordᵀ`, `1 ⊗ lCoordᵀ` and `1 ⊗ ιCoordᵀ` side by side:
+  -- reorder the columns `n′ × ((p ⊕ p) ⊕ n₀)` of `1 ⊗ (kCoordᵀ, lCoordᵀ, ιCoordᵀ)`.
+  let e : ((n' × p) ⊕ (n' × p)) ⊕ (n' × n₀) ≃ n' × ((p ⊕ p) ⊕ n₀) :=
+    ((Equiv.prodSumDistrib n' p p).symm.sumCongr (Equiv.refl _)).trans
+      (Equiv.prodSumDistrib n' (p ⊕ p) n₀).symm
+  have h_kron : IsOrthoIntegral
+      (fromCols (fromCols ((1 : Matrix n' n' _) ⊗ₖ D.infiniteSplitting.kCoordᵀ)
+          ((1 : Matrix n' n' _) ⊗ₖ D.infiniteSplitting.lCoordᵀ))
+          ((1 : Matrix n' n' _) ⊗ₖ D.infiniteSplitting.ιCoordᵀ),
+        fromCols (fromCols ((1 : Matrix n' n' _) ⊗ₖ D.finiteSplitting.kCoordᵀ)
+          ((1 : Matrix n' n' _) ⊗ₖ D.finiteSplitting.lCoordᵀ))
+          ((1 : Matrix n' n' _) ⊗ₖ D.finiteSplitting.ιCoordᵀ)) := by
+    convert ((IsOrthoIntegral.one (E := E) (n := n')).kronecker h_coords).submatrix
+      (Equiv.refl _) e.injective using 2 <;>
+      ext ⟨i, j⟩ ((⟨k, x⟩ | ⟨k, x⟩) | ⟨k, x⟩) <;> simp [e]
+  -- The frames are these products times `diag(1, diag(s′) ⊗ 1, 1)`.
+  have h_signs := ((IsOrthoIntegral.one (E := E) (n := n' × p)).fromBlocks
+    ((isOrthoIntegral_diagonal_intCast s').kronecker (IsOrthoIntegral.one (n := p)))).fromBlocks
+      (IsOrthoIntegral.one (n := n' × n₀))
+  have h := h_kron.mul h_signs
+  dsimp only at h
+  rw [isAdapted_iff, adelicFramesAt_homSource_one_homScaling]
+  convert h using 2 <;>
+    simp only [fromCols_mul_fromBlocks, Matrix.mul_one, Matrix.mul_zero, add_zero, zero_add,
+      ← mul_kronecker_mul, Matrix.one_mul, one_kronecker_one]
 
 end IsotropicSplitting
 

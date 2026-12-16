@@ -48,6 +48,9 @@ the coordinates of `n′ × n` is the Kronecker product `h ⊗ (g⁻¹)ᵀ`; it 
 * `TauCeti.FramedHermitianSpace.mulVec_inv_frame_hom_mul_kronecker`,
   `TauCeti.FramedHermitianSpace.mulVec_inv_frame_hom_mul_map_kronecker`: read through this inverse
   frame, `P ⊗ Qᵀ` acts on adelic `n′ × n` matrices as `X ↦ x_T⁻¹ P X Q x_S`.
+* `TauCeti.FramedHermitianSpace.inv_frame_fst_mul_inv_gram_map_mul_inv_star`,
+  `TauCeti.FramedHermitianSpace.inv_frame_snd_mul_inv_gram_map_mul_inv_star`: the inverse frame
+  equations `x⁻¹ J⁻¹ (x*)⁻¹ = diag(s)` and `x⁻¹ J⁻¹ (x*)⁻¹ = 1` of a single space.
 * `TauCeti.FramedHermitianSpace.smul_onHom_hom`: moving `Hom(S, T)` by `x ↦ h x g⁻¹` gives
   `Hom(S · g, T · h)`.
 * `TauCeti.adelicUnitaryGroup.continuous_onHom`: the action is continuous.
@@ -106,6 +109,43 @@ theorem mul_inv_gram_map_mul_gram_map {R : Type*} [CommRing R] (φ : E →+* R)
   rw [Matrix.mul_assoc, ← Matrix.map_mul,
     nonsing_inv_mul _ ((isUnit_iff_isUnit_det _).mp S.isUnit_gram),
     Matrix.map_one _ (map_zero φ) (map_one φ), Matrix.mul_one]
+
+/-- At the infinite places, `x⁻¹ J⁻¹ (x*)⁻¹ = diag(s)`: the inverse of the frame equation
+`x* J x = diag(s)`. -/
+theorem inv_frame_fst_mul_inv_gram_map_mul_inv_star (S : FramedHermitianSpace E s) :
+    (S.frame.1 : Matrix n n (InfiniteAdeleRing E))⁻¹ * S.gram⁻¹.map (algebraMap E _) *
+        (star (S.frame.1 : Matrix n n (InfiniteAdeleRing E)))⁻¹ =
+      diagonal fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E) := by
+  have h_star : IsUnit (star (S.frame.1 : Matrix n n (InfiniteAdeleRing E))).det := by
+    simpa only [Units.coe_star] using isUnits_det_units (star S.frame.1)
+  -- The left side times `x* J x = diag(s)` is `1`, and `diag(s)² = 1`.
+  have h : (S.frame.1 : Matrix n n (InfiniteAdeleRing E))⁻¹ * S.gram⁻¹.map (algebraMap E _) *
+      (star (S.frame.1 : Matrix n n (InfiniteAdeleRing E)))⁻¹ *
+        (star (S.frame.1 : Matrix n n (InfiniteAdeleRing E)) * S.gram.map (algebraMap E _) *
+          (S.frame.1 : Matrix n n (InfiniteAdeleRing E))) = 1 := by
+    simp only [Matrix.mul_assoc, nonsing_inv_mul_cancel_left _ _ h_star]
+    simp only [← Matrix.mul_assoc, mul_inv_gram_map_mul_gram_map,
+      nonsing_inv_mul _ (isUnits_det_units S.frame.1)]
+  rw [S.star_mul_gram_mul_fst] at h
+  rw [← Matrix.mul_one (_ * _ * _), ← diagonal_intCast_units_mul_self s, ← Matrix.mul_assoc, h,
+    Matrix.one_mul]
+
+/-- At the finite places, `x⁻¹ J⁻¹ (x*)⁻¹ = 1`: the inverse of the frame equation
+`x* J x = 1`. -/
+theorem inv_frame_snd_mul_inv_gram_map_mul_inv_star (S : FramedHermitianSpace E s) :
+    (S.frame.2 : Matrix n n 𝔸ᶠ[E])⁻¹ * S.gram⁻¹.map (algebraMap E _) *
+        (star (S.frame.2 : Matrix n n 𝔸ᶠ[E]))⁻¹ = 1 := by
+  have h_star : IsUnit (star (S.frame.2 : Matrix n n 𝔸ᶠ[E])).det := by
+    simpa only [Units.coe_star] using isUnits_det_units (star S.frame.2)
+  -- The left side times `x* J x = 1` is `1`.
+  have h : (S.frame.2 : Matrix n n 𝔸ᶠ[E])⁻¹ * S.gram⁻¹.map (algebraMap E _) *
+      (star (S.frame.2 : Matrix n n 𝔸ᶠ[E]))⁻¹ *
+        (star (S.frame.2 : Matrix n n 𝔸ᶠ[E]) * S.gram.map (algebraMap E _) *
+          (S.frame.2 : Matrix n n 𝔸ᶠ[E])) = 1 := by
+    simp only [Matrix.mul_assoc, nonsing_inv_mul_cancel_left _ _ h_star]
+    simp only [← Matrix.mul_assoc, mul_inv_gram_map_mul_gram_map,
+      nonsing_inv_mul _ (isUnits_det_units S.frame.2)]
+  rwa [S.star_mul_gram_mul_snd, Matrix.mul_one] at h
 
 /-- The **space of maps** `Hom(S, T)` from a space `S` of signs `s` on `n` to a space `T` of signs
 `s′` on `n′`: the `n′ × n` matrices, indexed by the pairs `(i, j)`, with Gram matrix
