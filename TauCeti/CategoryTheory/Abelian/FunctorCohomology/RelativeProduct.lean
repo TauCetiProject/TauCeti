@@ -48,11 +48,6 @@ variable {C : Type u} [Category.{v} C]
 
 local notation "T" => objectwiseTensor C
 
-/-- The zero morphism of abelian groups, applied to an element. -/
-private lemma addCommGrp_zero_apply {A B : AddCommGrpCat.{w}} (x : A) :
-    (0 : A ⟶ B) x = 0 := by
-  simp
-
 namespace Subfunctor
 
 private lemma freeProdToTensor_comp_cokernel_π_app_of {V X : C ⥤ Type w}
@@ -97,7 +92,7 @@ noncomputable def relFreeProdToTensor {V X : C ⥤ Type w} (U : Subfunctor V) (W
         (U.preimage (prod.fst : V ⨯ X ⟶ V) ⊔ W.preimage (prod.snd : V ⨯ X ⟶ X)).ι c ⟨p, hp⟩
     rw [hm, freeProdToTensor_comp_cokernel_π_app_of, NatTrans.app_zero]
     -- `FreeAddCommGroup (V.obj c)` vs `↑((V ⋙ AddCommGrpCat.free).obj c)` blocks `rw`/`simp`.
-    refine Eq.trans ?_ (addCommGrp_zero_apply _).symm
+    refine Eq.trans ?_ (AddCommGrpCat.zero_apply _ _ _).symm
     rcases hp with hU | hW
     · rw [← AddCommGrpCat.freeMk_eq_of ((prod.fst : V ⨯ X ⟶ V).app c p),
         U.cokernel_π_free_app_freeMk_of_mem hU]

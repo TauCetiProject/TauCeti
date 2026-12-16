@@ -38,32 +38,31 @@ namespace TauCeti
 
 variable {N V R L : Type*} [AddCommGroup N] [DecidableEq N]
   [NormedAddCommGroup V] [NormedSpace ℝ V]
-  [CommRing R] [Algebra ℚ R] [LieRing L] [LieAlgebra R L]
+  [CommRing R] [SMul ℚ R] [LieRing L] [LieAlgebra R L]
   [LieAlgebra ℚ L] [IsScalarTower ℚ R L]
   {i : (N →+ ℤ) →+ V} {h : Toric.IsIntegralLattice i}
   (s : KSSpace h) (d : PositiveDegrees N) (ℒ : N → Submodule R L)
   [GradedLieAlgebra ℒ] [IsPositiveGrading d ℒ] {k l : ℕ}
 
-local notation "ℒℚ" => (fun n => Submodule.restrictScalars ℚ (ℒ n))
-local notation "G" => BCHGroup (d.truncatedLie ℒℚ k)
+local notation "G" => BCHGroup (d.truncatedLie ℒ k)
 
 namespace KSSpace
 
 /-- A point of a KS space extracts three factors of a truncated group element
 using the signs of its evaluation character. -/
 def signFactor (g : G) (x : V) (t : SignType) : G :=
-  (d.signFactorizationEquiv ℒℚ (s.evaluation x) k).symm g t
+  (d.signFactorizationEquiv ℒ (s.evaluation x) k).symm g t
 
 /-- The factor at a point is computed by sign factorization for its evaluation character. -/
 theorem signFactor_def (g : G) (x : V) (t : SignType) :
-    s.signFactor d ℒ g x t = ((d.signFactorizationEquiv ℒℚ (s.evaluation x) k).symm g t : G) :=
+    s.signFactor d ℒ g x t = ((d.signFactorizationEquiv ℒ (s.evaluation x) k).symm g t : G) :=
   (rfl)
 
 /-- The factor at a point belongs to the subgroup for its sign and evaluation character. -/
 theorem signFactor_mem (g : G) (x : V) (t : SignType) :
-    s.signFactor d ℒ g x t ∈ d.truncatedSignSubgroup ℒℚ (s.evaluation x) k t := by
+    s.signFactor d ℒ g x t ∈ d.truncatedSignSubgroup ℒ (s.evaluation x) k t := by
   rw [signFactor_def]
-  exact ((d.signFactorizationEquiv ℒℚ (s.evaluation x) k).symm g t).property
+  exact ((d.signFactorizationEquiv ℒ (s.evaluation x) k).symm g t).property
 
 /-- Multiplying the positive, zero and negative factors in that order recovers the element. -/
 @[simp]
@@ -71,7 +70,7 @@ theorem signFactor_pos_mul_zero_mul_neg (g : G) (x : V) :
     s.signFactor d ℒ g x 1 * s.signFactor d ℒ g x 0 * s.signFactor d ℒ g x (-1) = g := by
   simpa only [signFactor_def, d.signFactorizationEquiv_apply, pos_eq_one, zero_eq_zero,
     neg_eq_neg_one] using
-    (d.signFactorizationEquiv ℒℚ (s.evaluation x) k).apply_symm_apply g
+    (d.signFactorizationEquiv ℒ (s.evaluation x) k).apply_symm_apply g
 
 /-- Extracting a factor of the identity gives the identity. -/
 @[simp]
@@ -80,17 +79,17 @@ theorem signFactor_one (x : V) (t : SignType) : s.signFactor d ℒ (1 : G) x t =
 
 /-- Lowering the degree cutoff commutes with taking a factor at a fixed point. -/
 @[simp]
-theorem truncationMap_signFactor (hkl : k ≤ l) (g : BCHGroup (d.truncatedLie ℒℚ l))
+theorem truncationMap_signFactor (hkl : k ≤ l) (g : BCHGroup (d.truncatedLie ℒ l))
     (x : V) (t : SignType) :
-    BCHGroup.truncationMap d ℒℚ hkl (s.signFactor d ℒ g x t) =
-      s.signFactor d ℒ (BCHGroup.truncationMap d ℒℚ hkl g) x t := by
+    BCHGroup.truncationMap d ℒ hkl (s.signFactor d ℒ g x t) =
+      s.signFactor d ℒ (BCHGroup.truncationMap d ℒ hkl g) x t := by
   simp [signFactor_def]
 
 /-- The three factors at a point depend only on the signs of the retained degrees. -/
 theorem signFactor_eq_of_sign_eq (g : G) {x y : V}
     (hxy : ∀ n ∈ d.cutoff k \ {0}, sign (s.evaluation x n) = sign (s.evaluation y n))
     (t : SignType) : s.signFactor d ℒ g x t = s.signFactor d ℒ g y t :=
-  d.signFactorizationEquiv_symm_eq_of_sign_eq ℒℚ g hxy t
+  d.signFactorizationEquiv_symm_eq_of_sign_eq ℒ g hxy t
 
 /-- A cell's relative-interior points all give the same three factors. -/
 theorem signFactor_eq_of_mem_intrinsicInterior {P : Set V}
@@ -110,11 +109,11 @@ theorem signFactor_zero_mem_labelSubgroup {P : Set V}
     s.signFactor d ℒ g x .zero ∈ s.labelSubgroup d ℒ P k := by
   apply (s.mem_labelSubgroup_iff d ℒ).mpr
   intro y hy n hny
-  by_cases hn : d.truncatedGrading ℒℚ k n = ⊥
-  · have hc := (DirectSum.decompose (d.truncatedGrading ℒℚ k)
+  by_cases hn : d.truncatedGrading ℒ k n = ⊥
+  · have hc := (DirectSum.decompose (d.truncatedGrading ℒ k)
       (BCHGroup.log (s.signFactor d ℒ g x .zero)) n).property
-    exact (Submodule.mem_bot ℚ).mp (le_of_eq hn hc)
-  have hn' := d.mem_cutoff_sdiff_zero_of_truncatedGrading_ne_bot ℒℚ hn
+    exact (Submodule.mem_bot R).mp (le_of_eq hn hc)
+  have hn' := d.mem_cutoff_sdiff_zero_of_truncatedGrading_ne_bot ℒ hn
   have hxzero : s.evaluation x n ≠ 0 := by
     intro hz
     have hsub := (d.realCharacter_eq_zero_iff_subset_ker_of_mem_intrinsicInterior_arrangementComplex
@@ -132,9 +131,9 @@ theorem signFactor_of_forall_sign_eq (g : G) {x : V} {t : SignType}
     s.signFactor d ℒ g x u = if u = t then g else 1 := by
   rw [KSSpace.signFactor_def]
   apply d.signFactorizationEquiv_symm_of_mem
-  apply (d.mem_truncatedSignSubgroup ℒℚ (s.evaluation x)).mpr
+  apply (d.mem_truncatedSignSubgroup ℒ (s.evaluation x)).mpr
   rw [signSubalgebra_eq_top_of_sign_eq _ _ _
-    (fun n hn => hx n (d.mem_cutoff_sdiff_zero_of_truncatedGrading_ne_bot ℒℚ hn))]
+    (fun n hn => hx n (d.mem_cutoff_sdiff_zero_of_truncatedGrading_ne_bot ℒ hn))]
   exact LieSubalgebra.mem_top _
 
 end KSSpace
@@ -201,12 +200,12 @@ theorem reconstructFinite_label_one (P : (d.arrangementComplex h k).walls) :
 
 /-- Projection preserves the labels of reconstructed walls whose relative interiors meet. -/
 theorem truncationMap_reconstructFinite_label (hkl : k ≤ l)
-    (g : BCHGroup (d.truncatedLie ℒℚ l))
+    (g : BCHGroup (d.truncatedLie ℒ l))
     (P : (d.arrangementComplex h k).walls) (Q : (d.arrangementComplex h l).walls)
     {x : V} (hxP : x ∈ intrinsicInterior ℝ (P : Set V))
     (hxQ : x ∈ intrinsicInterior ℝ (Q : Set V)) :
-    BCHGroup.truncationMap d ℒℚ hkl ((d.reconstructFinite s ℒ g).label Q) =
-      (d.reconstructFinite s ℒ (BCHGroup.truncationMap d ℒℚ hkl g)).label P := by
+    BCHGroup.truncationMap d ℒ hkl ((d.reconstructFinite s ℒ g).label Q) =
+      (d.reconstructFinite s ℒ (BCHGroup.truncationMap d ℒ hkl g)).label P := by
   simp [d.reconstructFinite_label s ℒ _ Q hxQ, d.reconstructFinite_label s ℒ _ P hxP]
 
 end PositiveDegrees

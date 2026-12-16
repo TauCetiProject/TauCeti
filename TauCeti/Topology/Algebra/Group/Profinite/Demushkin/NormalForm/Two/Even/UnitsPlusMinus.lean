@@ -344,12 +344,12 @@ private theorem exponentSumKer_eq_ker_pow_two (hn3 : 3 < n) {g : ℕ} (hg : 2 �
     (hmem : ∀ k, χ (freeProPGen 2 n 3) ∈ unitsPrincipal 2 k ↔ k ≤ g) :
     exponentSumKer 2 (Fin n) ⟨3, hn3⟩ = (χ ^ 2).toMonoidHom.ker := by
   refine (χ ^ 2).exponentSumKer_eq_ker (fun j hj ↦ ?_) ?_
-  · rw [ContinuousMonoidHom.pow_apply, ← freeProPGen_val]
+  · rw [pow_apply, ← freeProPGen_val]
     by_cases hj₁ : (j : ℕ) = 1
     · rw [hj₁, h₁]
       norm_num
     · rw [hv j hj₁ fun h ↦ hj (Fin.ext h), one_pow]
-  · rw [ContinuousMonoidHom.pow_apply, ← freeProPGen_val]
+  · rw [pow_apply, ← freeProPGen_val]
     have hmem₁ : χ (freeProPGen 2 n 3) ^ 2 ∈ unitsPrincipal 2 (g + 1) := by
       simpa using pow_pow_mem_unitsPrincipal (by omega) ((hmem g).2 le_rfl) 1
     have hnmem : χ (freeProPGen 2 n 3) ^ 2 ∉ unitsPrincipal 2 (g + 1 + 1) := by
@@ -531,7 +531,7 @@ private theorem exists_continuousMulEquiv_apply_eq_demushkinWordTwoEven_of_isCro
   have hr₂X : (symplecticTransvection hn3 d).symm r ∈ exponentSumKer 2 (Fin n) ⟨3, hn3⟩ := by
     rw [exponentSumKer_eq_ker_pow_two hn3 hf χ₂ hχ₂₁ hχ₂ne (by simpa only [hχ₂₃] using hmem₃),
       MonoidHom.mem_ker, ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass,
-      ContinuousMonoidHom.pow_apply, hχ₂, (symplecticTransvection hn3 d).apply_symm_apply, hχr,
+      pow_apply, hχ₂, (symplecticTransvection hn3 d).apply_symm_apply, hχr,
       one_pow]
   -- Step 5: the constrained successive approximation inside the exponent-sum kernel.
   obtain ⟨e₃, -, he₃⟩ :=

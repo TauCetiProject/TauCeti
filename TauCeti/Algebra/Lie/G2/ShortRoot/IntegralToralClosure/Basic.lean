@@ -557,7 +557,7 @@ theorem coe_weightTorusPoints_eq_diagonal (A : Type v) [CommRing A] (s : Fin 2 â
         Matrix (Fin 7) (Fin 7) A) =
       Matrix.diagonal fun a => (torusCharacter s (weight a) : A) := by
   rw [coe_weightTorusPoints, TauCeti.UniversalEnvelopingAlgebra.kostantTorusMatrix_apply,
-    diagGL_coe]
+    Matrix.GeneralLinearGroup.coe_diagonal_apply]
 
 /-! ## Closed subgroups and the pinning equation -/
 

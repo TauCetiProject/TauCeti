@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Group.ForwardDiff
 public import Mathlib.Algebra.Polynomial.Monic
 public import Mathlib.Algebra.Polynomial.Smeval
 public import Mathlib.Data.Int.Interval
+public import Mathlib.Order.Filter.AtTopBot.Defs
 public import Mathlib.Combinatorics.Enumerative.Stirling
 public import TauCeti.Combinatorics.Enumerative.Lah
 public import Mathlib.RingTheory.Polynomial.Pochhammer
@@ -82,6 +83,7 @@ and, with alternating signs, the descending ones in the ascending ones, over eve
   `TauCeti.ascPochhammer_succ_eval_left`: `(x)ₙ₊₁ = x (x + 1)ₙ`.
 * `TauCeti.ascPochhammer_eval_eq_prod_range`: `(x)ₙ = x (x + 1) ⋯ (x + n - 1)` as a product over
   `Finset.range n`.
+* `TauCeti.descPochhammer_eval_neg`: `(−r)^(n↓) = (−1)ⁿ r^(n↑)`.
 * `TauCeti.ascPochhammer_eval_neg_natCast`: `(−n)ₖ = (−1)ᵏ k! C(n, k)`, and
   `TauCeti.ascPochhammer_eval_neg_natCast_ne_zero`: in characteristic zero, it does not vanish
   for `k ≤ n`.
@@ -105,6 +107,9 @@ and, with alternating signs, the descending ones in the ascending ones, over eve
   `TauCeti.ascPochhammer_eval_one_sub_ne_zero`: `(1 − x)ₖ` does not vanish when `x ∉ {1, …, k}`.
 * `TauCeti.descPochhammer_eval_ne_zero`: over a domain, the falling factorial does not vanish at
   a point that is not a natural number.
+* `TauCeti.exists_forall_descPochhammer_mul_of_eventually`: a relation `P(k) f(k) = Q(k) g(k)`
+  holding for large `k : ℕ` holds for every `k` after multiplying `P` and `Q` by a falling
+  factorial polynomial.
 * `TauCeti.sum_choose_mul_descPochhammer_eval`: the Chu–Vandermonde identity
   `∑_{j ≤ n} C(n, j) u^{(j)} v^{(n - j)} = (u + v)^{(n)}` for falling factorials of commuting
   `u` and `v`.
@@ -452,6 +457,20 @@ theorem descPochhammer_eval_ne_zero {R : Type*} [Ring R] [IsDomain R] {c : R}
   rw [ascPochhammer_eval_neg_eq_descPochhammer] at h
   exact right_ne_zero_of_mul h
 
+/-- A relation `P(k) f(k) = Q(k) g(k)` that holds for large `k : ℕ` holds for every `k` once `P`
+and `Q` are multiplied by the descending Pochhammer polynomial `X (X - 1) ⋯ (X - N + 1)`, which
+vanishes at `0, …, N - 1`. -/
+theorem exists_forall_descPochhammer_mul_of_eventually {R : Type*} [CommRing R] {f g : ℕ → R}
+    {P Q : R[X]} (h : ∀ᶠ k : ℕ in Filter.atTop, P.eval (k : R) * f k = Q.eval (k : R) * g k) :
+    ∃ N : ℕ, ∀ k : ℕ, (descPochhammer R N * P).eval (k : R) * f k =
+      (descPochhammer R N * Q).eval (k : R) * g k := by
+  obtain ⟨N, hN⟩ := Filter.eventually_atTop.1 h
+  refine ⟨N, fun k ↦ ?_⟩
+  simp only [eval_mul, descPochhammer_eval_eq_descFactorial, mul_assoc]
+  rcases lt_or_ge k N with hk | hk
+  · simp [Nat.descFactorial_eq_zero_iff_lt.2 hk]
+  · rw [hN k hk]
+
 /-- **The Chu–Vandermonde identity** for falling factorials of commuting elements of a ring:
 `∑_{j ≤ n} C(n, j) u^{(j)} v^{(n - j)} = (u + v)^{(n)}`, where `u^{(j)}` is the falling factorial
 `(descPochhammer R j).eval u`. It is Mathlib's `Ring.descPochhammer_smeval_add`, written with
@@ -544,6 +563,15 @@ theorem ascPochhammer_eval_two_mul {K : Type*} [Semifield K] (x : K) (k : ℕ) :
     mul_comm k 2, eq_div_iff (pow_ne_zero _ h2)] at h
   rw [← h, pow_mul, show (2 : K) ^ 2 = 4 by norm_num]
   ring
+
+/-- The falling factorial at `-r` is the signed rising factorial at `r`:
+`(-r)^(n↓) = (-1)ⁿ r^(n↑)`, the companion of Mathlib's
+`ascPochhammer_eval_neg_eq_descPochhammer`. -/
+theorem descPochhammer_eval_neg [Ring R] (r : R) (n : ℕ) :
+    (descPochhammer R n).eval (-r) = (-1) ^ n * (ascPochhammer R n).eval r := by
+  have h := ascPochhammer_eval_neg_eq_descPochhammer (R := R) (-r) n
+  rw [neg_neg] at h
+  rw [h, ← mul_assoc, ← pow_add, Even.neg_one_pow ⟨n, rfl⟩, one_mul]
 
 /-- `(−n)ₖ = (−1)ᵏ k! C(n, k)`. -/
 theorem ascPochhammer_eval_neg_natCast [Ring R] (n k : ℕ) :

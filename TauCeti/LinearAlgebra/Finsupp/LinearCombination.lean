@@ -33,7 +33,7 @@ contains every linear combination of its members, over any scalars acting throug
 linear combination of functions is evaluated pointwise, so that a submodule of functions containing
 the families `x ↦ F x (v x i)` contains those of their linear combinations. A combination with
 coefficients in `R` is the combination over an `R`-algebra `A` with the coefficients moved along
-`algebraMap R A`.
+`algebraMap R A`, so every element of the `R`-span of a family is such a combination.
 
 ## Main statements
 
@@ -80,6 +80,8 @@ coefficients in `R` is the combination over an `R`-algebra `A` with the coeffici
 * `Finsupp.apply_linearCombinationₛₗ`: a `σ`-semilinear map `f` sends `∑ᵢ lᵢ • vᵢ` to
   `∑ᵢ σ lᵢ • f vᵢ`.
 * `Finsupp.linearCombination_mapRange_algebraMap`: `∑ᵢ algebraMap R A θᵢ • vᵢ = ∑ᵢ θᵢ • vᵢ`.
+* `Finsupp.exists_linearCombination_mapRange_algebraMap_eq`: an element of the `R`-span of `v`
+  is `∑ᵢ algebraMap R A θᵢ • vᵢ` for some finitely supported `θ`.
 -/
 
 public section
@@ -148,20 +150,27 @@ theorem _root_.Finsupp.linearCombination_eq_sum_coe_of_support_subset {v : ι �
   exact Finsupp.linearCombination_apply_of_mem_supported R
     ((Finsupp.mem_supported R a).2 (Finset.coe_subset.2 h))
 
+/-- A submodule over `S` contains every `R`-linear combination of vectors lying in it on the
+support of the coefficients, for scalars `R` acting on `M` through `S`. -/
+theorem _root_.Submodule.linearCombination_mem_of_forall_mem_support {S : Type*} [Semiring S]
+    [Module S M] [SMul R S] [IsScalarTower R S M] (p : Submodule S M) {v : ι → M} {l : ι →₀ R}
+    (hv : ∀ i ∈ l.support, v i ∈ p) : Finsupp.linearCombination R v l ∈ p :=
+  p.finsuppSum_mem _ _ _ fun i hi ↦ p.smul_of_tower_mem _ (hv i (Finsupp.mem_support_iff.2 hi))
+
 /-- A submodule over `S` contains every `R`-linear combination of its members, for scalars `R`
 acting on `M` through `S`. -/
 theorem _root_.Submodule.linearCombination_mem {S : Type*} [Semiring S] [Module S M] [SMul R S]
     [IsScalarTower R S M] (p : Submodule S M) {v : ι → M} (hv : ∀ i, v i ∈ p) (l : ι →₀ R) :
     Finsupp.linearCombination R v l ∈ p :=
-  p.finsuppSum_mem _ _ _ fun i _ ↦ p.smul_of_tower_mem _ (hv i)
+  p.linearCombination_mem_of_forall_mem_support fun i _ ↦ hv i
 
-/-- A linear combination of functions, evaluated at a point, is the linear combination of their
-values at that point. -/
+/-- A linear combination of functions, evaluated at a point `y`, is the linear combination of
+their values at `y`; the functions may be dependent, with values at `y` in a module `N y`. -/
 @[simp]
-theorem _root_.Finsupp.linearCombination_pi_apply {Y : Type*} (v : ι → Y → M) (l : ι →₀ R)
-    (y : Y) :
+theorem _root_.Finsupp.linearCombination_pi_apply {Y : Type*} {N : Y → Type*}
+    [∀ y, AddCommMonoid (N y)] [∀ y, Module R (N y)] (v : ι → ∀ y, N y) (l : ι →₀ R) (y : Y) :
     Finsupp.linearCombination R v l y = Finsupp.linearCombination R (fun i ↦ v i y) l :=
-  Finsupp.apply_linearCombination R (LinearMap.proj (φ := fun _ : Y ↦ M) y) v l
+  Finsupp.apply_linearCombination R (LinearMap.proj (φ := N) y) v l
 
 /-- A submodule of functions `Y → N` that contains the families `x ↦ F x (v x i)`, for linear maps
 `F x : M → N`, contains the family `x ↦ F x (∑ᵢ lᵢ • v x i)` of every `R`-linear combination. -/
@@ -369,3 +378,12 @@ theorem Finsupp.linearCombination_mapRange_algebraMap {α R A M : Type*} [CommSe
     (v : α → M) (θ : α →₀ R) :
     linearCombination A v (θ.mapRange (algebraMap R A) (map_zero _)) = linearCombination R v θ := by
   simp only [linearCombination_apply, sum_mapRange_index, zero_smul, implies_true, algebraMap_smul]
+
+/-- An element of the `R`-span of a family is a linear combination of the family over an
+`R`-algebra `A`, with coefficients moved along `algebraMap R A`. -/
+theorem Finsupp.exists_linearCombination_mapRange_algebraMap_eq {α R A M : Type*}
+    [CommSemiring R] [Semiring A] [Algebra R A] [AddCommMonoid M] [Module A M] [Module R M]
+    [IsScalarTower R A M] {v : α → M} {x : M} (hx : x ∈ Submodule.span R (Set.range v)) :
+    ∃ θ : α →₀ R, linearCombination A v (θ.mapRange (algebraMap R A) (map_zero _)) = x := by
+  obtain ⟨θ, rfl⟩ := mem_span_range_iff_exists_finsupp.mp hx
+  exact ⟨θ, by rw [linearCombination_mapRange_algebraMap, linearCombination_apply]⟩

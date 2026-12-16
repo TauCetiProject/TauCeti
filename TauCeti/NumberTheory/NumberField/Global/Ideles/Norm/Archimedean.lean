@@ -145,7 +145,7 @@ theorem normOneWeightCharacter_apply (e : InfinitePlace E → ℤ) (x : U) :
     normOneWeightCharacter (e + f) = normOneWeightCharacter e * normOneWeightCharacter f := by
   apply ContinuousMonoidHom.ext
   intro x
-  rw [ContinuousMonoidHom.mul_apply, normOneWeightCharacter_apply (e + f) x,
+  rw [mul_apply, normOneWeightCharacter_apply (e + f) x,
     normOneWeightCharacter_apply e x, normOneWeightCharacter_apply f x, ← Finset.prod_mul_distrib]
   exact Finset.prod_congr rfl fun w _ ↦ zpow_add _ _ _
 

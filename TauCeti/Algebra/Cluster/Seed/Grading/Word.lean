@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Algebra.Subalgebra.Lattice
-public import TauCeti.Algebra.Cluster.Seed.CommonLaurent
+public import TauCeti.Algebra.Cluster.Seed.Laurent.Common
 public import TauCeti.Algebra.Cluster.Seed.Grading.Basic
 public import TauCeti.Algebra.Cluster.Seed.Grading.ChartAlgebra
 

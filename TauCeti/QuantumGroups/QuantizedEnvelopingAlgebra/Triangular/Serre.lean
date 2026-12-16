@@ -174,7 +174,7 @@ theorem triangularEquiv_apply (hq : q ≠ 0)
       obtain ⟨z, rfl⟩ := halfSerreMk_surjective D q z
       rw [triangularMap_tmul, negativeHalfSerre_halfSerreMk, positiveHalfSerre_halfSerreMk]
       simp only [LinearEquiv.coe_toLinearMap, triangularEquiv,
-        WithoutSerre.coe_triangularQuotientEquiv, halfSerreMk, Ideal.Quotient.mkₐ_eq_mk,
+        WithoutSerre.coe_triangularQuotientEquiv, halfSerreMk, SerrePresentation.mk_apply,
         WithoutSerre.triangularQuotientMap_tmul_mk, WithoutSerre.triangularMap_tmul, map_mul,
         ofWithoutSerre_torusAlgHom]
   simpa only [LinearEquiv.coe_toLinearMap] using LinearMap.congr_fun hmap v

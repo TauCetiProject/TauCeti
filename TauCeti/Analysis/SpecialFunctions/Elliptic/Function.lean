@@ -13,8 +13,9 @@ import TauCeti.Analysis.Calculus.PeriodicDeriv
 # Elliptic functions
 
 `PeriodPair.IsEllipticFunction` expresses meromorphy on `ℂ` and periodicity under every vector
-of a period lattice. `PeriodPair.IsEllipticFunction.deriv` shows that differentiation preserves
-ellipticity, using `Meromorphic.deriv` and `Function.Periodic.deriv`.
+of a period lattice; periodicity is invariance under the action of the lattice on `ℂ` by
+translation (`PeriodPair.map_vadd_of_periodic`). `PeriodPair.IsEllipticFunction.deriv` shows that
+differentiation preserves ellipticity, using `Meromorphic.deriv` and `Function.Periodic.deriv`.
 
 The elliptic functions for `L` form the `ℂ`-subalgebra `PeriodPair.ellipticSubalgebra L` of the
 functions `ℂ → ℂ`, with constants, sums and products taken pointwise (Lang, *Elliptic Functions*,
@@ -39,6 +40,13 @@ structure IsEllipticFunction (L : PeriodPair) (f : ℂ → ℂ) : Prop where
   meromorphic : Meromorphic f
   /-- Every vector in the lattice is a period of the function. -/
   periodic : ∀ l ∈ L.lattice, Function.Periodic f l
+
+/-- A function with every vector of `L.lattice` as a period is invariant under the action of the
+lattice on `ℂ` by translation. -/
+theorem map_vadd_of_periodic {L : PeriodPair} {f : ℂ → ℂ}
+    (hf : ∀ l ∈ L.lattice, Function.Periodic f l) (l : L.lattice) (z : ℂ) : f (l +ᵥ z) = f z := by
+  rw [Submodule.vadd_def, vadd_eq_add, add_comm]
+  exact hf l l.property z
 
 /-- The Weierstrass function `℘` of `L` is elliptic for `L`. -/
 theorem isEllipticFunction_weierstrassP (L : PeriodPair) : L.IsEllipticFunction L.weierstrassP :=
@@ -110,6 +118,20 @@ protected theorem comp_add_const (hf : L.IsEllipticFunction f) (a : ℂ) :
     L.IsEllipticFunction fun z ↦ f (z + a) :=
   ⟨Meromorphic.meromorphic_fun_comp_add_const_iff_meromorphic.2 hf.meromorphic,
     fun l hl ↦ (hf.periodic l hl).add_const a⟩
+
+/-- If `f` is elliptic for `L'` and `a Λ ⊆ Λ'`, then `z ↦ f (a z + b)` is elliptic for `L`. -/
+protected theorem comp_mul_add {L' : PeriodPair} (hf : L'.IsEllipticFunction f) (a b : ℂ)
+    (h : ∀ z ∈ L.lattice, a * z ∈ L'.lattice) :
+    L.IsEllipticFunction fun z ↦ f (a * z + b) :=
+  ⟨fun z ↦ (hf.meromorphic _).comp_analyticAt (g := fun z ↦ a * z + b) (by fun_prop),
+    fun l hl z ↦ by
+      rw [mul_add, add_right_comm]
+      exact hf.periodic _ (h l hl) _⟩
+
+/-- If `f` is elliptic for `L'` and `a Λ ⊆ Λ'`, then `z ↦ f (a z)` is elliptic for `L`. -/
+protected theorem comp_mul {L' : PeriodPair} (hf : L'.IsEllipticFunction f) (a : ℂ)
+    (h : ∀ z ∈ L.lattice, a * z ∈ L'.lattice) : L.IsEllipticFunction fun z ↦ f (a * z) := by
+  simpa using hf.comp_mul_add a 0 h
 
 /-- The reflection `z ↦ f (-z)` of an elliptic function for `L` is elliptic. -/
 protected theorem comp_neg (hf : L.IsEllipticFunction f) : L.IsEllipticFunction fun z ↦ f (-z) :=

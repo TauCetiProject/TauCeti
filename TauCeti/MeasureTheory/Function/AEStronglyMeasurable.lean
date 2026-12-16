@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasur
 public import Mathlib.MeasureTheory.Group.Defs
 public import Mathlib.MeasureTheory.Measure.Prod
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
+import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Group.Measure
 import Mathlib.Order.Filter.IndicatorFunction
 import Mathlib.Topology.Algebra.Module.Basic
@@ -565,5 +566,17 @@ theorem not_aestronglyMeasurable_restrict_of_pairwise_le_dist {α β : Type*} [M
         (Measure.measure_inter_eq_zero_of_restrict (mem_ae_iff.1 ht_ae)))
     exact (em (x ∈ u ⁻¹' t)).imp (fun h => ⟨hx, h⟩) (fun h => ⟨h, hx⟩)
   exact hμs hnull
+
+/-- A finite sum of scalar products from the two factors is a.e. strongly measurable on
+the product when each factor is a.e. strongly measurable, for arbitrary measures. -/
+theorem aestronglyMeasurable_sum_smul_prod
+    {α β ι 𝕜 X : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    {μ : Measure α} {ν : Measure β}
+    [Fintype ι] [TopologicalSpace 𝕜] [TopologicalSpace X] [AddCommMonoid X] [ContinuousAdd X]
+    [SMul 𝕜 X] [ContinuousSMul 𝕜 X] (k : ι → α → 𝕜) (v : ι → β → X)
+    (hk : ∀ i, AEStronglyMeasurable (k i) μ)
+    (hv : ∀ i, AEStronglyMeasurable (v i) ν) :
+    AEStronglyMeasurable (fun z : α × β ↦ ∑ i, k i z.1 • v i z.2) (μ.prod ν) := by
+  exact Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦ (hk i).comp_fst.smul (hv i).comp_snd
 
 end TauCeti

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Fin.Tuple.NatAntidiagonal
 public import Mathlib.Data.Finsupp.Weight
+import TauCeti.Logic.Function.Update
 
 /-!
 # Antidiagonal tuples as degree-bounded exponent vectors
@@ -27,11 +28,13 @@ and shows that every tuple with sum at least `k` dominates one with sum exactly 
   tuple with sum `k`.
 * `Finset.Nat.card_antidiagonalTuple_le`: there are at most `(k + 1) ^ (s - 1)` tuples of length
   `s` summing to `k`.
+* `Finset.Nat.update_update_sub_one_add_one_mem_antidiagonalTuple`: moving one unit between two
+  entries of an antidiagonal tuple gives an antidiagonal tuple with the same sum.
 -/
 
 public section
 
-open Finset
+open Finset Function
 
 namespace Finset.Nat
 
@@ -111,5 +114,15 @@ theorem card_antidiagonalTuple_le (s k : ℕ) : #(antidiagonalTuple s k) ≤ (k 
     · refine congrArg Subtype.val <| (antidiagonalTupleEquivDegreeLE s k).injective
         (a₁ := ⟨e, he⟩) (a₂ := ⟨e', he'⟩) <| Subtype.ext <| Finsupp.ext fun j ↦ ?_
       simpa [Fin.tail_def] using congrFun hee' j
+
+/-- Moving one unit from a positive entry `a` of a tuple in `antidiagonalTuple d k` to another
+entry `b ≠ a` gives a tuple in `antidiagonalTuple d k`. -/
+theorem update_update_sub_one_add_one_mem_antidiagonalTuple {d k : ℕ} {x : Fin d → ℕ}
+    (hx : x ∈ antidiagonalTuple d k) {a b : Fin d} (hab : a ≠ b) (ha : 0 < x a) :
+    update (update x a (x a - 1)) b (x b + 1) ∈ antidiagonalTuple d k := by
+  rw [mem_antidiagonalTuple] at hx ⊢
+  have := congrArg (fun f : Fin d → ℕ ↦ ∑ i, f i) (update_update_sub_one_add_one_add_single hab ha)
+  simp only [Pi.add_apply, sum_add_distrib, sum_pi_single', mem_univ, ite_true] at this
+  omega
 
 end Finset.Nat

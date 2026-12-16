@@ -332,11 +332,11 @@ points. -/
 theorem _root_.Equiv.Perm.mul_orbitCount_of_pow_prime_eq_one {p : ℕ} [Fact p.Prime]
     {σ : Equiv.Perm α} (hσ : σ ^ p = 1) :
     p * orbitCount σ = Fintype.card α + (p - 1) * #{x | σ x = x} := by
-  have hfix : #{x | σ x = x} = Fintype.card α - #σ.support := by
+  have hfix : #{x | σ x = x} = Fintype.card α - #σ.supportFinset := by
     rw [← count_one_fullCycleType_eq_card_filter, count_one_fullCycleType]
   have hsum := σ.sum_cycleType
   rw [cycleType_of_pow_prime_eq_one hσ, Multiset.sum_replicate, smul_eq_mul] at hsum
-  obtain ⟨F, hF⟩ := Nat.exists_eq_add_of_le (Finset.card_le_univ σ.support)
+  obtain ⟨F, hF⟩ := Nat.exists_eq_add_of_le (Finset.card_le_univ σ.supportFinset)
   obtain ⟨q, rfl⟩ := Nat.exists_eq_add_of_lt (Fact.out : p.Prime).pos
   rw [orbitCount_eq_card_parts_partition, card_parts_partition, hfix, hF, ← hsum]
   simp only [zero_add, Nat.add_sub_cancel_left, Nat.add_sub_cancel]

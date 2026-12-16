@@ -30,9 +30,9 @@ Pushing the charts forward along it gives the connected sum a charted-space stru
 These charts form a `C^n` manifold (`TauCeti.ConnectedSum.isManifold`): two points of the punctured
 summands with the same image are glued by the inversion `v ↦ v / ‖v‖²` of `E`, read through the
 balls, and near such a point this transition `e₂ ∘ inversion 0 1 ∘ e₁⁻¹` is a composite of `C^n`
-maps, since the inversion is smooth away from the centre. This is the local deck-transformation
-criterion `IsLocalHomeomorph.isManifold_chartedSpaceOfRightInverse`. The quotient map is then a
-`C^n` local diffeomorphism (`TauCeti.ConnectedSum.isLocalDiffeomorph_mk`).
+maps, since the inversion is smooth away from the centre. This is Mathlib's condition
+`ContMDiffTransitions` of `IsLocalHomeomorph.isManifold_of_rightInverse`. The quotient map is then
+a `C^n` local diffeomorphism (`TauCeti.ConnectedSum.isLocalDiffeomorph_mk`).
 
 The charts are not instances, as they depend on the hypotheses on the balls; consumers use them with
 `letI`, as for other spaces glued from charts.
@@ -159,20 +159,19 @@ private theorem exists_transition {X Y : Type*} [TopologicalSpace X] [T1Space X]
 /-- The local deck transformations of the quotient map of the connected sum are `C^n`: two points
 with the same image are exchanged near the first by a `C^n` map commuting with the quotient
 map. -/
-private theorem exists_contMDiffAt_deck (h₁ : IsOpenEmbedding e₁) (h₂ : IsOpenEmbedding e₂)
-    (d₁ : IsLocalDiffeomorph 𝓘(ℝ, E) I n e₁) (d₂ : IsLocalDiffeomorph 𝓘(ℝ, E) I n e₂)
-    (z w : puncture e₁ ⊕ puncture e₂) (hzw : mk e₁ e₂ z = mk e₁ e₂ w) :
-    ∃ φ : puncture e₁ ⊕ puncture e₂ → puncture e₁ ⊕ puncture e₂,
-      ContMDiffAt I I n φ z ∧ φ z = w ∧ mk e₁ e₂ ∘ φ =ᶠ[𝓝 z] mk e₁ e₂ := by
+private theorem contMDiffTransitions_mk (h₁ : IsOpenEmbedding e₁) (h₂ : IsOpenEmbedding e₂)
+    (d₁ : IsLocalDiffeomorph 𝓘(ℝ, E) I n e₁) (d₂ : IsLocalDiffeomorph 𝓘(ℝ, E) I n e₂) :
+    ContMDiffTransitions I n (mk e₁ e₂) := by
+  intro z w hzw
   obtain rfl | h | h := (mk_eq_mk_iff h₁.injective h₂.injective).1 hzw
-  · exact ⟨id, contMDiffAt_id, rfl, .rfl⟩
+  · exact ⟨id, rfl, contMDiffAt_id, .rfl⟩
   · -- `z = e₁ v` is glued to `w = e₂ (inversion 0 1 v)`.
     rcases z with x | x <;> rcases w with y | y <;>
       simp only [rel_inl_inr, not_rel_inl_inl, not_rel_inr_inl, not_rel_inr_inr] at h
     obtain ⟨v, hv, hx, hy⟩ := h
     obtain ⟨τ, hτ, hτx, hev⟩ := exists_transition d₁ d₂ hv hx hy
-    refine ⟨Sum.inr ∘ τ ∘ Sum.elim id fun _ ↦ x, ContMDiff.inr.contMDiffAt.comp _
-      (hτ.comp _ (contMDiff_id.sumElim contMDiff_const).contMDiffAt), by simp [hτx], ?_⟩
+    refine ⟨Sum.inr ∘ τ ∘ Sum.elim id fun _ ↦ x, by simp [hτx], ContMDiff.inr.contMDiffAt.comp _
+      (hτ.comp _ (contMDiff_id.sumElim contMDiff_const).contMDiffAt), ?_⟩
     rw [← IsOpenEmbedding.inl.map_nhds_eq, EventuallyEq, eventually_map]
     filter_upwards [hev] with x' ⟨v', hv', hx', hy'⟩
     simp only [comp_apply, Sum.elim_inl, id_eq, mk_inl, mk_inr]
@@ -185,8 +184,8 @@ private theorem exists_contMDiffAt_deck (h₁ : IsOpenEmbedding e₁) (h₂ : Is
       simpa [inversion_eq_center one_ne_zero] using hv
     obtain ⟨τ, hτ, hτx, hev⟩ := exists_transition d₂ d₁ hv' hx
       (by rw [inversion_inversion (0 : E) one_ne_zero, hy])
-    refine ⟨Sum.inl ∘ τ ∘ Sum.elim (fun _ ↦ x) id, ContMDiff.inl.contMDiffAt.comp _
-      (hτ.comp _ (contMDiff_const.sumElim contMDiff_id).contMDiffAt), by simp [hτx], ?_⟩
+    refine ⟨Sum.inl ∘ τ ∘ Sum.elim (fun _ ↦ x) id, by simp [hτx], ContMDiff.inl.contMDiffAt.comp _
+      (hτ.comp _ (contMDiff_const.sumElim contMDiff_id).contMDiffAt), ?_⟩
     rw [← IsOpenEmbedding.inr.map_nhds_eq, EventuallyEq, eventually_map]
     filter_upwards [hev] with x' ⟨v', hv', hx', hy'⟩
     simp only [comp_apply, Sum.elim_inr, id_eq, mk_inl, mk_inr]
@@ -202,9 +201,9 @@ theorem isManifold (h₁ : IsOpenEmbedding e₁) (h₂ : IsOpenEmbedding e₂)
     (d₁ : IsLocalDiffeomorph 𝓘(ℝ, E) I n e₁) (d₂ : IsLocalDiffeomorph 𝓘(ℝ, E) I n e₂) :
     letI := chartedSpace (H := H) h₁ h₂
     IsManifold I n (ConnectedSum e₁ e₂) :=
-  (isLocalHomeomorph_mk h₁ h₂).isManifold_chartedSpaceOfRightInverse
+  (isLocalHomeomorph_mk h₁ h₂).isManifold_of_rightInverse
     (mk_surjective e₁ e₂).hasRightInverse.choose_spec
-    (exists_contMDiffAt_deck h₁ h₂ d₁ d₂)
+    (contMDiffTransitions_mk h₁ h₂ d₁ d₂)
 
 /-- The quotient map from the disjoint union of the punctured summands onto the connected sum is a
 `C^n` local diffeomorphism. -/
@@ -214,7 +213,7 @@ theorem isLocalDiffeomorph_mk (h₁ : IsOpenEmbedding e₁) (h₂ : IsOpenEmbedd
     IsLocalDiffeomorph I I n (mk e₁ e₂) :=
   (isLocalHomeomorph_mk h₁ h₂).isLocalDiffeomorph_chartedSpaceOfRightInverse
     (mk_surjective e₁ e₂).hasRightInverse.choose_spec
-    (exists_contMDiffAt_deck h₁ h₂ d₁ d₂)
+    (contMDiffTransitions_mk h₁ h₂ d₁ d₂)
 
 /-- The first punctured summand is a `C^n` local diffeomorphism into the connected sum. -/
 theorem isLocalDiffeomorph_inl (h₁ : IsOpenEmbedding e₁) (h₂ : IsOpenEmbedding e₂)

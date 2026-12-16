@@ -363,18 +363,20 @@ theorem IsInner.baseChange (hA : IsAffinoidAlgebra K A) {A' : Type*} [NormedComm
     {π : IsRestricted.subring (R := A) (fun _ : Fin n ↦ 1) →ₐ[K] A'} (hπ : Function.Surjective π)
     {U : AffinoidSubdomain K (IsRestricted.subring (R := A) (fun _ : Fin m ↦ 1) ⧸ I)}
     (hU : U.IsInner (IsScalarTower.toAlgHom K A _))
-    {W : AffinoidSubdomain K (AffinoidPushout I (RingHom.ker π))}
+    {W : AffinoidSubdomain K (AffinoidPushout I (RingHom.ker (RingHomClass.toRingHom π)))}
     (hWU : Set.MapsTo ((AffinoidPushout.isAffinoidAlgebra I _ hA).maximalSpectrumComap
-      ((AffinoidPushout.inl I (RingHom.ker π)).restrictScalars K)) W U) :
-    W.IsInner (((AffinoidPushout.inr I (RingHom.ker π)).restrictScalars K).comp
-      (Ideal.quotientKerAlgEquivOfSurjective hπ).symm.toAlgHom) := by
-  have hP := AffinoidPushout.isAffinoidAlgebra I (RingHom.ker π) hA
+      ((AffinoidPushout.inl I (RingHom.ker (RingHomClass.toRingHom π))).restrictScalars K)) W U) :
+    W.IsInner
+      (((AffinoidPushout.inr I (RingHom.ker (RingHomClass.toRingHom π))).restrictScalars K).comp
+        (Ideal.quotientKerAlgEquivOfSurjective hπ).symm.toAlgHom) := by
+  have hP := AffinoidPushout.isAffinoidAlgebra I (RingHom.ker (RingHomClass.toRingHom π)) hA
   have hA' := (hA.isRestricted_subring (τ := Fin n)).of_surjective π hπ
   obtain ⟨k, ψ, hψ, hψA, hψX⟩ :=
     (isInner_iff_forall_pointNorm_lt ((hA.isRestricted_subring (τ := Fin m)).quotient I)).mp hU
   -- Present the pushout by `A⟨X', Y⟩`, sending `X'ᵢ` to `inl (ψ X'ᵢ)` and `Yⱼ` to `inr Yⱼ`.
   obtain ⟨Θ, hΘ, hΘA, hΘl, hΘr⟩ := AffinoidPushout.exists_surjective_algHom_of_surjective hA
-    hψ hψA (Ideal.Quotient.mkₐ_surjective K (RingHom.ker π)) fun a ↦ by simp
+    hψ hψA (Ideal.Quotient.mkₐ_surjective K (RingHom.ker (RingHomClass.toRingHom π)))
+    fun a ↦ by simp
   -- The variables `Yⱼ` come from `A'`, and the variables `X'ᵢ` are small on `W`.
   refine isInner_of_surjective_append hA hA' hΘ (θ := π.comp (IsScalarTower.toAlgHom K A _))
     (fun a ↦ ?_) (c := fun j ↦ π ⟨X j, isRestricted_X _ j⟩) (fun j ↦ ?_) (fun j ↦ ?_) fun i ↦ ?_

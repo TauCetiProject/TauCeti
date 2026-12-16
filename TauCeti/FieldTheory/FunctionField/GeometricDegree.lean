@@ -565,7 +565,7 @@ theorem geometricDegree_eq_relfinrank_adjoin (hex' : IsIntegrallyClosedIn k' F')
     have h := linearDisjoint_fieldRange_of_isIntegrallyClosedIn (k' := K) (E := Ω) hex'
     have hKr : (IsScalarTower.toAlgHom k' K Ω).fieldRange = K := by
       ext x
-      simp [AlgHom.mem_fieldRange]
+      simp
     rw [hKr] at h
     rw [linearDisjoint_iff] at h
     rw [linearDisjoint_iff', AlgHom.fieldRange_toSubalgebra]

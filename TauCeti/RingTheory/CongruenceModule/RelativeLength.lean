@@ -118,7 +118,7 @@ theorem mem_relCongruenceIdeal {Z : Set X} {x : X} {a : O} :
     a ∈ A.relCongruenceIdeal Z x ↔ ∃ f ∈ A.supportedIdeal Z, (f : X → O) x = a := by
   rw [relCongruenceIdeal_def]
   refine Ideal.mem_map_iff_of_surjective _ fun a ↦ ⟨algebraMap O A a, ?_⟩
-  rw [AlgHom.commutes, Algebra.algebraMap_self, RingHom.id_apply]
+  rw [RingHom.coe_coe, AlgHom.commutes, Algebra.algebraMap_self, RingHom.id_apply]
 
 theorem relCongruenceIdeal_mono {Z Z' : Set X} (h : Z ⊆ Z') (x : X) :
     A.relCongruenceIdeal Z x ≤ A.relCongruenceIdeal Z' x := by
@@ -295,8 +295,10 @@ theorem relCongruenceSubmodule_singleton_eq_ker_congruenceModuleMk
     A.relCongruenceSubmodule M {x} =
       LinearMap.ker (((Pi.evalAlgHom O (fun _ : X ↦ O) x).comp A.val).congruenceModuleMk M) := by
   let φ := (Pi.evalAlgHom O (fun _ : X ↦ O) x).comp A.val
-  have hker : A.supportedIdeal {x}ᶜ = RingHom.ker φ := supportedIdeal_compl_singleton_eq_ker x
-  have hle : (RingHom.ker φ • ⊤ : Submodule A M) ≤ torsionBySet A M (A.supportedIdeal {x}) := by
+  have hker : A.supportedIdeal {x}ᶜ = RingHom.ker (φ : A →+* O) :=
+    supportedIdeal_compl_singleton_eq_ker x
+  have hle : (RingHom.ker (φ : A →+* O) • ⊤ : Submodule A M) ≤
+      torsionBySet A M (A.supportedIdeal {x}) := by
     rw [← hker]
     exact Submodule.smul_le.mpr fun g hg m _ ↦ by
       simpa only [compl_compl] using smul_mem_torsionBySet_supportedIdeal_compl hg m
@@ -307,7 +309,7 @@ theorem relCongruenceSubmodule_singleton_eq_ker_congruenceModuleMk
     obtain ⟨a, ha, ha0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot h
     obtain ⟨g, hg, hgx⟩ := mem_relCongruenceIdeal.mp ha
     let c := algebraMap O A a - g
-    have hc : c ∈ RingHom.ker φ := by simp [RingHom.mem_ker, c, φ, hgx]
+    have hc : c ∈ RingHom.ker (φ : A →+* O) := by simp [RingHom.mem_ker, c, φ, hgx]
     have hgz : g • z = 0 := (mem_torsionBySet_iff _ _).mp hz ⟨g, hg⟩
     have hcz : c • z = a • z := by simp [c, sub_smul, algebraMap_smul, hgz]
     refine ⟨n, hn, a, mem_nonZeroDivisors_of_ne_zero ha0, ?_⟩

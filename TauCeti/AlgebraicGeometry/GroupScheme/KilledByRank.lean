@@ -25,7 +25,7 @@ an `n`-torsion point, and the kernel of an isogeny of degree `n` a subgroup kill
 The affine case is `TauCeti.AlgHom.convPow_eq_one_of_rankAtStalk`, stated for a commutative and
 cocommutative Hopf algebra which is finite flat of constant stalk rank. Over `Spec R`, the
 group scheme `G` is the Hopf spectrum of its coordinate Hopf algebra
-(`TauCeti.FiniteLocallyFreeCommAffineGroupSchemeCat.hopfSpecCoordinateHopfAlgebraIso`), whose
+(`TauCeti.FiniteLocallyFreeCommAffineGroupSchemeCat.hopfSpecCoordinateHopfAlgebraGrpIso`), whose
 local rank is the rank of `G` (`finrank_eq_rankAtStalk_coordinateHopfAlgebra`), and Mathlib's
 `AlgebraicGeometry.Spec.mapMulEquiv` identifies the points of a Hopf spectrum with the
 convolution group, so every point of the Hopf spectrum is killed by `n`. Over a general base, it
@@ -93,9 +93,7 @@ private theorem pow_id_eq_one_of_isAffine {R : CommRingCat.{u}}
   let H := FiniteLocallyFreeCommAffineGroupSchemeCat.coordinateHopfAlgebra R G'
   -- `A` is the Hopf spectrum of its coordinate Hopf algebra `H`.
   let e : (hopfSpec (CommRingCat.of R)).obj (op H.obj) ≅ A :=
-    ((commHopfAlgCatOpEquivAffineGroupSchemeCat.functorCompιIso _).app (op H.obj)).symm ≪≫
-      (affineGroupSchemeProperty _).ι.mapIso
-        (FiniteLocallyFreeCommAffineGroupSchemeCat.hopfSpecCoordinateHopfAlgebraIso R G')
+    FiniteLocallyFreeCommAffineGroupSchemeCat.hopfSpecCoordinateHopfAlgebraGrpIso R G'
   have hH : ∀ p, Module.rankAtStalk (R := R) H p = n := fun p => by
     rw [← FiniteLocallyFreeCommAffineGroupSchemeCat.finrank_eq_rankAtStalk_coordinateHopfAlgebra
       R G' p]

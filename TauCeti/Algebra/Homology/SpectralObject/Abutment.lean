@@ -155,6 +155,14 @@ lemma nonempty_subquotientPresentation_page_two_X_cokernel_abutmentFiltrationMap
       (pq.1 + pq.2 + 1)).homologyPresentation.mapIso
       (X.EInftyIsoCokernel pq.2 (pq.1 + pq.2)))⟩
 
+/-- The limit object `E_∞^{p,q}` vanishes when the object at `pq = (p, q)` on the first page
+does, being a subquotient of it. -/
+lemma isZero_EInfty_of_isZero_page_two (pq : ℤ × ℤ) (n : ℤ) (hn : n = pq.1 + pq.2)
+    (h : IsZero (((X.spectralSequence coreE₂Cohomological).page 2).X pq)) :
+    IsZero (X.EInfty pq.2 n) :=
+  X.isZero_E_of_isZero_H _ _ _ _ _ _ (h.of_iso (X.spectralSequenceFirstPageXIso
+    coreE₂Cohomological pq pq.2 ((pq.2 + 1 : ℤ) : EInt) rfl rfl n hn).symm)
+
 /-- The `q`th filtration piece vanishes when `H^n(⊥ ≤ q)` does: the filtration is bounded below
 in degree `n` when these vanish for small `q`. -/
 lemma isZero_abutmentFiltration {q n : ℤ}

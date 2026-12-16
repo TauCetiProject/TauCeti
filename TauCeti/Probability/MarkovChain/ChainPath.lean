@@ -19,7 +19,8 @@ The coordinate laws are the recursively defined `chainMarginal μ P t`. Restrict
 to a shorter horizon preserves its law, and the law of consecutive coordinates is the
 composition-product of the current marginal and the next transition kernel. These identities
 provide the forward joint laws needed for Bayes reversal. Constant transition families agree
-with the finite restrictions of `markovChainLaw`.
+with the finite restrictions of `markovChainLaw`. The measurable involution `reverseIndex T`
+reverses the order of time on paths through time `T`.
 -/
 
 public section
@@ -36,6 +37,36 @@ noncomputable def chainPath (μ : Measure E) (P : ℕ → Kernel E E) (T : ℕ) 
     Measure (Iic T → E) :=
   Kernel.partialTraj (X := fun _ ↦ E) (chainStep P) 0 T ∘ₘ
     μ.map (fun x (_ : Iic 0) ↦ x)
+
+/-- Reversal of time on paths indexed by `Finset.Iic T`: the reversed path is at time `i` where the
+original path is at time `T - i`. It is an involution (`reverseIndex_symm`). -/
+def reverseIndex (T : ℕ) : (Iic T → E) ≃ᵐ (Iic T → E) where
+  toFun x i := x ⟨T - i, mem_Iic.2 (Nat.sub_le T i)⟩
+  invFun x i := x ⟨T - i, mem_Iic.2 (Nat.sub_le T i)⟩
+  left_inv x := funext fun i ↦ congrArg x (Subtype.ext (Nat.sub_sub_self (mem_Iic.1 i.property)))
+  right_inv x := funext fun i ↦ congrArg x (Subtype.ext (Nat.sub_sub_self (mem_Iic.1 i.property)))
+  measurable_toFun := .of_eval fun _ ↦ measurable_pi_apply _
+  measurable_invFun := .of_eval fun _ ↦ measurable_pi_apply _
+
+/-- The reversed path at time `i` is the original path at time `T - i`. -/
+@[simp]
+theorem reverseIndex_apply (T : ℕ) (x : Iic T → E) (i : Iic T) :
+    reverseIndex T x i = x ⟨T - i, mem_Iic.2 (Nat.sub_le T i)⟩ := (rfl)
+
+/-- Reversing time twice gives back the path: `reverseIndex T` is its own inverse. -/
+@[simp]
+theorem reverseIndex_symm (T : ℕ) : (reverseIndex (E := E) T).symm = reverseIndex T := (rfl)
+
+/-- Reversing time twice gives back the path, in applied form. -/
+@[simp]
+theorem reverseIndex_reverseIndex (T : ℕ) (x : Iic T → E) :
+    reverseIndex T (reverseIndex T x) = x := by
+  simpa only [reverseIndex_symm] using (reverseIndex T).symm_apply_apply x
+
+/-- Evaluating the reversed path at time `t` evaluates the original path at time `T - t`. -/
+theorem pathEval_reverseIndex {T t : ℕ} (ht : t ≤ T) (x : Iic T → E) :
+    pathEval t ht (reverseIndex T x) = pathEval (T - t) (Nat.sub_le T t) x := by
+  simp only [pathEval_apply, reverseIndex_apply]
 
 /-- The finite path law is the partial trajectory kernel integrated against the initial law. -/
 theorem chainPath_def (μ : Measure E) (P : ℕ → Kernel E E) (T : ℕ) :
@@ -61,6 +92,13 @@ theorem chainMarginal_succ (μ : Measure E) (P : ℕ → Kernel E E) (t : ℕ) :
 theorem chainPath_zero (μ : Measure E) (P : ℕ → Kernel E E) :
     chainPath μ P 0 = μ.map (fun x (_ : Iic 0) ↦ x) := by
   rw [chainPath_def, Kernel.partialTraj_self, Measure.id_comp]
+
+/-- At horizon zero the path law is the initial law read through `MeasurableEquiv.piUnique`, the
+identification of a path through time `0` with its initial state. -/
+theorem chainPath_zero_eq_map_piUnique_symm (μ : Measure E) (P : ℕ → Kernel E E) :
+    chainPath μ P 0 = μ.map (MeasurableEquiv.piUnique (fun _ : Iic 0 ↦ E)).symm := by
+  rw [chainPath_zero, MeasurableEquiv.piUnique_symm_apply]
+  exact congrArg μ.map (funext fun x ↦ funext fun i ↦ (uniqueElim_const x i).symm)
 
 variable (μ : Measure E) (P : ℕ → Kernel E E)
 
@@ -111,13 +149,9 @@ theorem chainPath_eq_map_trajMeasure (T : ℕ) :
     chainPath μ P T =
       (Kernel.trajMeasure (X := fun _ ↦ E) μ (chainStep P)).map
         (Preorder.frestrictLe (π := fun _ ↦ E) T) := by
-  have hconst : ⇑(MeasurableEquiv.piUnique (fun _ : Iic 0 ↦ E)).symm =
-      fun x _ ↦ x := by
-    funext x
-    apply (MeasurableEquiv.piUnique _).injective
-    simp only [MeasurableEquiv.apply_symm_apply, MeasurableEquiv.piUnique_apply]
   rw [Kernel.trajMeasure, Measure.map_comp _ _ (Preorder.measurable_frestrictLe T),
-    Kernel.traj_map_frestrictLe, hconst, chainPath_def]
+    Kernel.traj_map_frestrictLe, ← chainPath_zero_eq_map_piUnique_symm μ P, chainPath_zero,
+    chainPath_def]
 
 /-- Restricting a chain to a shorter horizon gives the path law at that horizon. -/
 @[simp]
