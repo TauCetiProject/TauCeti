@@ -280,24 +280,26 @@ theorem exists_contDiff_returnDerivative_add_smul_eq_exp_smul
   -- Dilate across the middle third of a short axis segment in the flow box.
   obtain ⟨σ, hball, hσ, hσT⟩ :=
     ((eventually_nhdsGT_forall_Icc_smul_mem (ball_mem_nhds 0 hr) u).and (Ioo_mem_nhdsGT hT₀)).exists
+  set s₀ := σ / 3
+  set s₁ := 2 * σ / 3
+  have hs₀ : 0 < s₀ := by positivity
+  have hs₀₁ : s₀ < s₁ := by simp only [s₀, s₁]; linarith
+  have hs₁ : s₁ < σ := by simp only [s₁]; linarith
   obtain ⟨Ψ, hΨ, hΨ₀, hΨ₁, -, Z, hZ, hZout, hZaxis, hZa⟩ :=
-    exists_contDiff_hasFDerivAt_flowOf_add_smul (E := E) hℓ (s₀ := σ / 3) (s₁ := 2 * σ / 3)
-      (by linarith)
+    exists_contDiff_hasFDerivAt_flowOf_add_smul (E := E) hℓ hs₀₁
   have hTDF (a : ℝ) (z : E) : transverseDilationField u ℓ (fun s ↦ a * Ψ s) z = u + a • Z z :=
     (congrFun (hZa a).1 z).symm
   have hσσ : σ ∈ Icc 0 σ := ⟨hσ.le, le_rfl⟩
   -- Zero amplitude gives the unperturbed trajectory and its identity derivative.
-  obtain ⟨-, hv_axis, hv_deriv⟩ := axis_add_smul_cutoff hℓ hΨ (by positivity) (by linarith)
+  obtain ⟨-, hv_axis, hv_deriv⟩ := axis_add_smul_cutoff hℓ hΨ hs₀.le hs₁.le
     hσ.le hΨ₀ hΨ₁ hZ hZout hTDF (χ := fun _ ↦ 1) contDiff_const (by simp) hball hv
     (fun z hz ↦ (hrv z hz).1) 0
   simp only [zero_smul, add_zero, Real.exp_zero, sub_self] at hv_axis hv_deriv
   -- The cut-off `χ` is `1` near the segment `[s₀, s₁] • u` carrying the dilation, and supported
   -- away from the rest of the orbit, since the orbit has least period `T₀`.
-  obtain ⟨χ, hχ, hχc, hχB, hχR, hχ1⟩ := exists_contDiff_cutoff_axis hv hmin (σ := σ)
-    (s₀ := σ / 3) (s₁ := 2 * σ / 3)
-    (fun t ht ↦ hball t ⟨by linarith [ht.1], by linarith [ht.2]⟩)
-    (fun t ht ↦ (hv_axis t ⟨by linarith [ht.1], by linarith [ht.2]⟩).2)
-    (by positivity) (by linarith)
+  obtain ⟨χ, hχ, hχc, hχB, hχR, hχ1⟩ := exists_contDiff_cutoff_axis hv hmin
+    (fun t ht ↦ hball t ⟨hs₀.le.trans ht.1, ht.2.trans hs₁.le⟩)
+    (fun t ht ↦ (hv_axis t ⟨hs₀.le.trans ht.1, ht.2.trans hs₁.le⟩).2) hs₀ hs₁
   set W : E → E := fun z ↦ χ z • Z z
   have htsW : tsupport W ⊆ tsupport χ := tsupport_smul_subset_left χ Z
   have hWaxis (s : ℝ) : W (s • u) = 0 := by simp [W, hZaxis]
@@ -307,8 +309,8 @@ theorem exists_contDiff_returnDerivative_add_smul_eq_exp_smul
     · rw [(hv_axis t ⟨ht.1, h⟩).2]
       exact hWaxis t
     · exact image_eq_zero_of_notMem_tsupport fun hW ↦ hχR t ⟨h.le, ht.2⟩ (htsW hW)
-  obtain ⟨hw, hw_axis, hw_deriv⟩ := axis_add_smul_cutoff hℓ hΨ (by positivity) (by linarith)
-    hσ.le hΨ₀ hΨ₁ hZ hZout hTDF hχ hχ1 hball hv (fun z hz ↦ (hrv z hz).1) a
+  obtain ⟨hw, hw_axis, hw_deriv⟩ := axis_add_smul_cutoff hℓ hΨ hs₀.le hs₁.le hσ.le hΨ₀ hΨ₁ hZ
+    hZout hTDF hχ hχ1 hball hv (fun z hz ↦ (hrv z hz).1) a
   have hv0 : v 0 = u := (hrv 0 (mem_ball_self hr)).1
   simpa only [add_sub_cancel] using returnDerivative_eq_smul_of_eqOn_compl hv hP hp
     (hv_axis σ hσσ).1 hw (hw_axis σ hσσ).1

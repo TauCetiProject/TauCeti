@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Flow.ReturnDerivative
-public import TauCeti.Geometry.Manifold.MFDeriv.FixedPoint
+public import TauCeti.Geometry.Manifold.Flow.ReturnFixedPoint
 import TauCeti.Dynamics.Flow.PeriodBound
 import TauCeti.Geometry.Manifold.Flow.LeastPeriod
+import TauCeti.Geometry.Manifold.Flow.Persistence
 import TauCeti.Geometry.Manifold.Flow.RestPoint
 
 /-!
@@ -33,7 +33,9 @@ whose unknown and target both have the dimension of the section. Nondegeneracy s
 `v p` and maps into `ker dg_p`, so `DP_p - 1` is injective on all of `T_pM` as soon as its
 restriction to `ker dg_p` is.
 
-The fixed-point criterion works for arbitrary level functions, even in the constant-time case.
+The fixed-point criterion in `Flow.ReturnFixedPoint` works for arbitrary level functions,
+even in the constant-time case. For closed-orbit isolation we specialize
+`TauCeti.eventually_fst_eq_and_exists_flowOf_eq_snd_param` to the constant family over `ℝ`.
 The isolation and finiteness results assume finite dimension. In this setting nondegenerate
 fixed points are isolated, so `p` is the only fixed point of `P` near `p`
 (`TauCeti.eventually_eq_of_isFixedPt_flowTransition`). For a transverse section, flowing a nearby
@@ -81,10 +83,8 @@ compact window one at a time.
 
 ## Main results
 
-* `TauCeti.isNondegenerateFixedPt_flowTransition_iff`: the return branch has a nondegenerate fixed
-  point at `p` exactly when the linearized return map has no eigenvalue `1`.
-* `TauCeti.eventually_eq_of_isFixedPt_flowTransition`: then `p` is the only fixed point of the
-  return branch near `p`.
+* `TauCeti.eventually_eq_of_isFixedPt_flowTransition`: a nondegenerate fixed point of the
+  return branch is isolated.
 * `TauCeti.eventually_fst_eq_and_exists_flowOf_eq_snd`: a nondegenerate closed orbit is isolated,
   and its period is locally unique.
 * `TauCeti.eventually_fst_eq_natCast_mul_and_exists_flowOf_eq_snd`: the same for an iterate.
@@ -128,44 +128,6 @@ section Local
 variable (hP : (T₀, p) ∈ flowDomain v) (hp : flowOf v T₀ p = p)
 include hP hp
 
-/-- **Nondegenerate return branches.** If `p` returns to itself at time `T₀`, the transition for
-any level function has a nondegenerate fixed point at `p` exactly when `1` is not an eigenvalue
-of its derivative. -/
-theorem isNondegenerateFixedPt_flowTransition_iff [CompleteSpace E] :
-    IsNondegenerateFixedPt I (flowTransition v g T₀ p) p ↔
-      ¬(returnDerivative v g T₀ p).HasEigenvalue 1 := by
-  have hfix : IsFixedPt (flowTransition v g T₀ p) p := by
-    rw [IsFixedPt, flowTransition_self, hp]
-  have hdiff : MDifferentiableAt I I (flowTransition v g T₀ p) p :=
-    mdifferentiableAt_flowTransition hv hP
-  rw [isNondegenerateFixedPt_iff]
-  constructor
-  · rintro ⟨-, -, h⟩ h1
-    obtain ⟨w, hw⟩ := h1.exists_hasEigenvector
-    have hw1 := hw.apply_eq_smul
-    rw [one_smul, returnDerivative_apply] at hw1
-    exact hw.2 (h w hw1)
-  · refine fun h1 ↦ ⟨hfix, hdiff, fun w hw ↦ by_contra fun hw0 ↦ h1 ?_⟩
-    refine Module.End.hasEigenvalue_of_hasEigenvector ⟨Module.End.mem_eigenspace_iff.2 ?_, hw0⟩
-    rw [one_smul, returnDerivative_apply]
-    exact hw
-
-/-- At a nonstationary return, absence of the eigenvalue one forces a transverse hit.
-In the constant-time case the return derivative fixes the nonzero velocity. -/
-theorem transverse_of_not_hasEigenvalue_returnDerivative [CompleteSpace E] (hvp : v p ≠ 0)
-    (hnd : ¬(returnDerivative v g T₀ p).HasEigenvalue 1) :
-    ContMDiffAt I 𝓘(ℝ) 1 g p ∧ mvfderiv I g p (v p) ≠ 0 := by
-  rcases flowHittingTime_eq_const_or_transverse (v := v) (g := g) (T := T₀) (p := p) with
-    ht | ⟨-, -, hg⟩
-  · have he : flowTransition v g T₀ p = flowOf v T₀ := by
-      ext z
-      rw [flowTransition_apply, ht]
-    refine False.elim (hnd (Module.End.hasEigenvalue_of_hasEigenvector (x := v p)
-      ⟨Module.End.mem_eigenspace_iff.2 ?_, hvp⟩))
-    rw [returnDerivative_apply, he, one_smul]
-    exact (mfderiv_flowOf_apply_self hv hP).trans (congrArg v hp)
-  rwa [hp] at hg
-
 variable [FiniteDimensional ℝ E]
 
 /-- **The fixed point of a nondegenerate return branch is isolated.** If `1` is not an eigenvalue
@@ -191,42 +153,12 @@ theorem eventually_fst_eq_and_exists_flowOf_eq_snd
     (hnd : ¬(returnDerivative v g T₀ p).HasEigenvalue 1) :
     ∀ᶠ x in 𝓝 (T₀, p), flowOf v x.1 x.2 = x.2 →
       x.1 = T₀ ∧ ∃ s, (s, p) ∈ flowDomain v ∧ flowOf v s p = x.2 := by
-  obtain ⟨hg, hgv⟩ := transverse_of_not_hasEigenvalue_returnDerivative hv hP hp hvp hnd
-  have h0 : ((0 : ℝ), p) ∈ flowDomain v := mem_flowDomain_zero (hv p)
-  have hp0 : flowOf v 0 p = p := flowOf_zero v p
-  have hg0 : ContMDiffAt I 𝓘(ℝ) 1 g (flowOf v 0 p) := by rwa [hp0]
-  have hgv0 : mvfderiv I g (flowOf v 0 p) (v (flowOf v 0 p)) ≠ 0 := by rwa [hp0]
-  have hgP : ContMDiffAt I 𝓘(ℝ) 1 g (flowOf v T₀ p) := by rwa [hp]
-  have hgvP : mvfderiv I g (flowOf v T₀ p) (v (flowOf v T₀ p)) ≠ 0 := by rwa [hp]
-  -- The time-`0` transition `π` flows each point near `p` for a short time into the section
-  -- `{g = g p}`; it fixes `p`.
-  set π := flowTransition v g 0 p
-  have hπ : Tendsto π (𝓝 p) (𝓝 p) := by
-    have h := (continuousAt_flowTransition (g := g) hv h0).tendsto
-    rwa [flowTransition_self, hp0] at h
-  have hsnd : Tendsto Prod.snd (𝓝 (T₀, p)) (𝓝 p) := continuousAt_snd.tendsto
-  have hlift : Tendsto (fun x : ℝ × M ↦ (x.1, π x.2)) (𝓝 (T₀, p)) (𝓝 (T₀, p)) :=
-    continuousAt_fst.tendsto.prodMk_nhds (hπ.comp hsnd)
-  filter_upwards [hsnd.eventually (eventually_flowHittingTime hv h0 hg0 hgv0),
-    hlift.eventually (eventually_eq_flowHittingTime_iff hv hP hgP hgvP),
-    (hπ.comp hsnd).eventually (eventually_eq_of_isFixedPt_flowTransition hv hP hp hnd),
-    (isOpen_flowDomain hv).mem_nhds hP]
-    with ⟨t, z⟩ ⟨hτ, hτg⟩ hiff hfix hx hper
-  dsimp only [comp_apply] at hτ hτg hiff hfix hx hper ⊢
-  -- The point `π z` of the section returns to itself at time `t`, so `t` is its hitting time of
-  -- the section and `π z` is a fixed point of the return branch, hence `π z = p`.
-  have hπz : π z = flowOf v (flowHittingTime v g 0 p z) z := flowTransition_apply v g 0 p z
-  obtain ⟨-, hπper⟩ := flowOf_flowOf_of_flowOf_eq hv hx hper
-  rw [← hπz] at hπper
-  have hlevel : g (flowOf v t (π z)) = g (flowOf v T₀ p) := by
-    rw [hπper, hπz, hτg, hp0, hp]
-  have ht := hiff.1 hlevel
-  have hπp : π z = p := hfix (by rw [IsFixedPt, flowTransition_apply, ← ht, hπper])
-  refine ⟨by rw [ht, hπp, flowHittingTime_self], -flowHittingTime v g 0 p z, ?_, ?_⟩
-  · have h := neg_mem_flowDomain_flowOf hv hτ
-    rwa [← hπz, hπp] at h
-  · have h := flowOf_neg_flowOf hv hτ
-    rwa [← hπz, hπp] at h
+  -- Restrict uniform isolation for the constant family to the parameter zero.
+  have h := eventually_fst_eq_and_exists_flowOf_eq_snd_param (J := 𝓘(ℝ))
+    (v := fun _ : ℝ ↦ v) (a₀ := 0) (hv.comp contMDiff_snd) hP hp hvp hnd
+  have hs : Tendsto (fun y : ℝ × M ↦ ((0 : ℝ), y)) (𝓝 (T₀, p)) (𝓝 (0, T₀, p)) :=
+    tendsto_const_nhds.prodMk_nhds tendsto_id
+  exact (hs.eventually h).mono fun _ hy ↦ hy hp
 
 /-- **Nondegenerate iterates of closed orbits are isolated.** Let `p` be a nonstationary return
 at time `T₀` and suppose the `k`-th power of the linearized return map has no eigenvalue `1`.

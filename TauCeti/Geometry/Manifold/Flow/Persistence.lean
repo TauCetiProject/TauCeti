@@ -148,32 +148,18 @@ theorem exists_eventually_flowOf_mem_level_and_tendsto [CompleteSpace E] {G : N 
 
 variable {S : Set (ℝ × M)}
 
-/-- If `x` does not return to itself at time `t` under the flow of `v a₀`, then by continuity of
-the flow, nearby points do not return to themselves at nearby times under nearby fields. -/
-private theorem eventually_flowOf_ne [CompleteSpace E] {t : ℝ} {x : M}
-    (hper : flowOf (v a₀) t x ≠ x) :
-    ∀ᶠ z : N × (ℝ × M) in 𝓝 (a₀, (t, x)), flowOf (v z.1) z.2.1 z.2.2 ≠ z.2.2 := by
-  have hD : (t, x) ∈ flowDomain (v a₀) := by
-    by_contra h
-    exact hper (flowOf_of_notMem h)
-  have hcont : ContinuousAt (fun z : N × (ℝ × M) ↦ (flowOf (v z.1) z.2.1 z.2.2, z.2.2))
-      (a₀, (t, x)) :=
-    (contMDiffAt_flowOf_param le_rfl hv hD).continuousAt.prodMk continuous_snd.snd.continuousAt
-  filter_upwards [hcont.eventually ((isClosed_diagonal (X := M)).isOpen_compl.mem_nhds
-    (mt mem_diagonal_iff.1 hper))] with z hz
-  exact fun h ↦ hz (mem_diagonal_iff.2 h)
-
-section Nondegeneracy
-
-variable [FiniteDimensional ℝ E]
-
 omit hv in
 /-- The pair `y = (t, x)` lies in the flow domain of `w`, and if `x` returns to itself at time `t`
 under the flow of `w`, then the closed orbit through `x` is nondegenerate at return time `t` for
 some transverse section. This is the window predicate of the persistence statements below. -/
-private abbrev ReturnsNondegenerately (w : (x : M) → TangentSpace I x) (y : ℝ × M) : Prop :=
+private abbrev ReturnsNondegenerately [CompleteSpace E] (w : (x : M) → TangentSpace I x)
+    (y : ℝ × M) : Prop :=
   y ∈ flowDomain w ∧ (flowOf w y.1 y.2 = y.2 → ∃ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g y.2 ∧
     mvfderiv I g y.2 (w y.2) ≠ 0 ∧ ¬(returnDerivative w g y.1 y.2).HasEigenvalue 1)
+
+section Local
+
+variable [FiniteDimensional ℝ E]
 
 /-- **Closed orbits near a nondegenerate closed orbit are nondegenerate.** Let `v` be a jointly
 `C¹` family of vector fields, and let `p` return to itself at time `T₀` under the flow of `v a₀`.
@@ -263,6 +249,27 @@ theorem eventually_fst_eq_and_exists_flowOf_eq_snd_param {g : M → ℝ} {T₀ :
   · have h := flowOf_neg_flowOf (hv.apply_param a) hσdom
     rwa [hx'p] at h
 
+end Local
+
+/-- If `x` does not return to itself at time `t` under the flow of `v a₀`, then by continuity of
+the flow, nearby points do not return to themselves at nearby times under nearby fields. -/
+private theorem eventually_flowOf_ne [CompleteSpace E] {t : ℝ} {x : M}
+    (hper : flowOf (v a₀) t x ≠ x) :
+    ∀ᶠ z : N × (ℝ × M) in 𝓝 (a₀, (t, x)), flowOf (v z.1) z.2.1 z.2.2 ≠ z.2.2 := by
+  have hD : (t, x) ∈ flowDomain (v a₀) := by
+    by_contra h
+    exact hper (flowOf_of_notMem h)
+  have hcont : ContinuousAt (fun z : N × (ℝ × M) ↦ (flowOf (v z.1) z.2.1 z.2.2, z.2.2))
+      (a₀, (t, x)) :=
+    (contMDiffAt_flowOf_param le_rfl hv hD).continuousAt.prodMk continuous_snd.snd.continuousAt
+  filter_upwards [hcont.eventually ((isClosed_diagonal (X := M)).isOpen_compl.mem_nhds
+    (mt mem_diagonal_iff.1 hper))] with z hz
+  exact fun h ↦ hz (mem_diagonal_iff.2 h)
+
+section CompactWindow
+
+variable [FiniteDimensional ℝ E]
+
 /-- **The per-point step of the persistence statements.** Let the pair `y = (t, x)` lie in the
 flow domain of `v a₀`, and suppose that, if `x` returns to itself at time `t` under the flow of
 `v a₀`, the closed orbit through `x` is nondegenerate at return time `t` for some transverse
@@ -321,7 +328,7 @@ theorem isOpen_setOf_subset_flowDomain_and_forall_not_hasEigenvalue_returnDeriva
   isOpen_iff_mem_nhds.2 fun _ ha ↦
     eventually_subset_flowDomain_and_forall_not_hasEigenvalue_returnDerivative hv hS ha.1 ha.2
 
-end Nondegeneracy
+end CompactWindow
 
 variable {L : Set (TangentBundle I M)}
 
