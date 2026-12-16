@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.LinearAlgebra.Matrix.Block
-public import TauCeti.Analysis.Matrix.DiagonalScaling
 public import TauCeti.NumericalAnalysis.BackwardError.Residual
 import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
 
@@ -35,7 +35,6 @@ quotient `rᵢᵢ rᵢⱼ (1 + η) = aᵢⱼ - ∑_{p<i} rₚᵢ rₚⱼ (1 + θ
 * `TauCeti.IsRoundedCholeskyUpTo rnd u A R k`: the entries of `R` on and above the diagonal in the
   columns `j < k`, and strictly above the diagonal in column `k`, are computed Cholesky entries.
 * `TauCeti.IsRoundedCholesky rnd u A R`: `R` is a computed Cholesky factor of `A`.
-* `Matrix.unitDiagonalScaling A`: for nonnegative diagonal, `D⁻¹ A D⁻¹` with `D = diag(A)^{1/2}`.
 
 ## Main results
 
