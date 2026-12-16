@@ -81,7 +81,8 @@ orbits of bounded period in a compact window is an open condition on the vector 
   `C^n` family is defined on an open set of parameters, times and points, and is `C^n` there.
 * `TauCeti.hasFDerivAt_extChartAt_flowOf_param` computes the joint parameter and time derivative
   in the chart at the endpoint.
-* `TauCeti.eventually_flowOf_ne`: non-return persists as the parameter, time and point vary.
+* `TauCeti.eventually_flowOf_ne`: inequality of the totalized flow and the initial point
+  persists as the parameter, time and point vary. It implies flow-domain membership.
 * `TauCeti.exists_eventually_flowOf_mem_level_and_tendsto`: nearby points flow into a transverse
   section, uniformly in the parameter.
 * `TauCeti.eventually_flowOf_ne_self_of_ne_zero`: near a point of nonzero velocity there are no
@@ -443,7 +444,9 @@ theorem hasFDerivAt_extChartAt_flowOf_param {Λ : Type*} [NormedAddCommGroup Λ]
   exact hΨ.hasFDerivAt
 
 /-- If `x` does not return to itself at time `t` under the flow of `v a₀`, then by continuity of
-the flow, nearby points do not return to themselves at nearby times under nearby fields. -/
+the flow, nearby points do not return to themselves at nearby times under nearby fields.
+Here non-return means inequality for the totalized flow, which implies domain membership
+since outside the domain the totalized flow fixes the initial point. -/
 theorem eventually_flowOf_ne
     (hv : ContMDiff (J.prod I) I.tangent 1
       (fun z : N × M ↦ (⟨z.2, v z.1 z.2⟩ : TangentBundle I M)))
@@ -452,12 +455,8 @@ theorem eventually_flowOf_ne
   have hD : (t, x) ∈ flowDomain (v a₀) := by
     by_contra h
     exact hper (flowOf_of_notMem h)
-  have hcont : ContinuousAt (fun z : N × (ℝ × M) ↦ (flowOf (v z.1) z.2.1 z.2.2, z.2.2))
-      (a₀, (t, x)) :=
-    (contMDiffAt_flowOf_param le_rfl hv hD).continuousAt.prodMk continuous_snd.snd.continuousAt
-  filter_upwards [hcont.eventually ((isClosed_diagonal (X := M)).isOpen_compl.mem_nhds
-    (mt mem_diagonal_iff.1 hper))] with z hz
-  exact fun h ↦ hz (mem_diagonal_iff.2 h)
+  exact ((contMDiffAt_flowOf_param le_rfl hv hD).continuousAt.ne_iff_eventually_ne
+    continuous_snd.snd.continuousAt).mp hper
 
 /-- **No short returns near a point of nonzero velocity.** Let `v` be a jointly `C¹` family of
 vector fields with `v a₀ x ≠ 0`. For `(a, t, x')` close to `(a₀, 0, x)` with `t ≠ 0`,

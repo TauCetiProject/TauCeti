@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Eigenspace.Range
 public import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Slice
 import TauCeti.LinearAlgebra.Charpoly.Comp
 import TauCeti.LinearAlgebra.Eigenspace.Transport
 
@@ -50,12 +51,16 @@ section through `q` therefore intertwines the linearized return maps,
 `Dh ∘ DP_p = DP_q ∘ Dh` (`TauCeti.returnDerivative_comp_mfderiv_flowTransition`). The derivative
 `Dh` is not invertible, as it kills `v p`, so this does not by itself conjugate `DP_p` to `DP_q`.
 Splitting the return at times `T₀ + T` and `-T` writes the two derivatives as composites
-in opposite orders. In finite dimension they have the same characteristic polynomial
-(`TauCeti.charpoly_returnDerivative_eq`) by `LinearMap.charpoly_comp_comm`. This is the linear
-counterpart of the ambient factorization `TauCeti.flowTransition_eventuallyEq_comp`.
-Since the `k`-fold iterate for `k ≠ 0` agrees with the return germ at time
-`k * T₀`, the linearized return map at time `k * T₀` is the `k`-th power of the one at time `T₀`
-(`TauCeti.returnDerivative_natCast_mul`), so the same holds for every power
+in opposite orders. In finite dimension they therefore have the same
+characteristic polynomial (`TauCeti.charpoly_returnDerivative_eq`), by
+`LinearMap.charpoly_comp_comm`. This is the linear content of the conjugacy
+on transverse sections in `TauCeti.flowTransition_eventuallyEq_comp`. The eigenvalues of the return
+derivative `DP_p`, and in particular whether `1` is an eigenvalue of `DP_p`
+(`TauCeti.hasEigenvalue_returnDerivative_iff`), depend neither on the section nor on the
+base point on the orbit. For `k ≠ 0` the `k`-fold iterate of a return branch agrees with the germ at
+`k * T₀`. Thus the return derivative at time `k * T₀` is the `k`-th power of the one at time `T₀`
+(`TauCeti.returnDerivative_natCast_mul`). The characteristic polynomial comparison extends to
+all powers in finite dimension
 (`TauCeti.charpoly_returnDerivative_pow_eq`). Likewise the normal derivative of the time-`0`
 transition is the identity (`TauCeti.normalReturnDerivative_zero`), and that of the return branch
 at time `k * T₀` is the `k`-th power of the normal return derivative
@@ -102,11 +107,6 @@ return branch need not be the first return to the section.
 * `TauCeti.mvfderiv_comp_mfderiv_flowTransition`: the derivative of a transition lands in the
   tangent space of the target section; `TauCeti.range_returnDerivative_le_ker` is the same for the
   linearized return map.
-* `TauCeti.mfderiv_flowTransition_apply`: the derivative of a transition in terms of the hitting
-  time and the flow.
-* `TauCeti.ker_mfderiv_flowTransition_le_span`: for any target level the derivative can kill
-  only multiples of the field. Thus `TauCeti.mfderiv_flowTransition_injOn` needs only a
-  nonvanishing directional derivative of the source level.
 * `TauCeti.mfderiv_flowTransition_comp`: derivatives of transitions compose.
 * `TauCeti.mfderiv_flowTransition_zero_apply` gives the projection onto the tangent space of a
   transverse section along the field, and the identity when the denominator vanishes.
@@ -239,8 +239,7 @@ include hT hg hgv
 
 /-- **The derivative of a transition kills the field.** The transition to a section through
 `flowOf v T p` is constant along the trajectory through `p` for small times from `p`, so its
-derivative at `p` vanishes on
-the field `v p`. -/
+derivative at `p` vanishes on the field `v p`. -/
 theorem mfderiv_flowTransition_apply_eq_zero :
     mfderiv I I (flowTransition v g T p) p (v p) = 0 := by
   have hconst : flowTransition v g T p ∘ (fun s ↦ flowOf v s p) =ᶠ[𝓝 0]
@@ -249,13 +248,11 @@ theorem mfderiv_flowTransition_apply_eq_zero :
   -- The velocity of the trajectory at time `0` is `v p`.
   have hvel : mfderiv 𝓘(ℝ) I (fun s ↦ flowOf v s p) 0 (1 : ℝ) = v p :=
     (mfderiv_flowOf_trajectory_zero_apply hv p 1).trans (one_smul ℝ (v p))
-  have hzero : mfderiv 𝓘(ℝ) I (flowTransition v g T p ∘ fun s ↦ flowOf v s p) 0 (1 : ℝ) = 0 := by
-    rw [hconst.mfderiv_eq, mfderiv_const, ContinuousLinearMap.comp_zero]
-    exact zero_apply _
+  have h := mfderiv_mfderiv_apply_eq_zero_of_comp_eventuallyEq_const
+    (J := 𝓘(ℝ)) (I := I) (K := I) hconst (1 : ℝ)
+  rw [flowOf_zero] at h
   rw [← hvel]
-  exact (mfderiv_comp_apply_of_eq (0 : ℝ) (mdifferentiableAt_flowTransition (g := g) hv hT)
-    (mdifferentiableAt_flowOf hv (mem_flowDomain_zero (hv p))) (flowOf_zero v p) (1 : ℝ)).symm.trans
-    hzero
+  exact h
 
 /-- **The derivative of a transition lands in the tangent space of the section.** The transition
 carries a neighbourhood of `p` into the level of `g` through `flowOf v T p`, so the derivative of
@@ -267,26 +264,12 @@ theorem mvfderiv_comp_mfderiv_flowTransition :
     rw [comp_apply, flowTransition_apply]
     exact hz.2
   ext w
-  have hzero : mvfderiv I (g ∘ flowTransition v g T p) p w = 0 := by
-    simp [mvfderiv, hconst.mfderiv_eq]
-  exact (mvfderiv_comp_apply_of_eq p (hg.mdifferentiableAt one_ne_zero)
-    (mdifferentiableAt_flowTransition (g := g) hv hT) (flowTransition_self ..) w).symm.trans hzero
+  have h := mfderiv_mfderiv_apply_eq_zero_of_comp_eventuallyEq_const
+    (J := I) (I := I) (K := 𝓘(ℝ)) hconst w
+  rw [flowTransition_self] at h
+  exact h
 
 end Transition
-
-/-- **The derivative of a transition.** For any level function, including the constant-time
-case, the transition `z ↦ flowOf v (τ z) z` has derivative
-`w ↦ dτ_p w • v (flowOf v T p) + DΦ_T w` at `p`, where `Φ_T = flowOf v T`. -/
-theorem mfderiv_flowTransition_apply (hT : (T, p) ∈ flowDomain v) (w : TangentSpace I p) :
-    mfderiv I I (flowTransition v g T p) p w =
-      mvfderiv I (flowHittingTime v g T p) p w • v (flowOf v T p) +
-        mfderiv I I (flowOf v T) p w := by
-  have h := mfderiv_flowOf_comp_prodMk_apply hv
-    (mdifferentiableAt_flowHittingTime (v := v) (g := g) (T := T) (p := p))
-    mdifferentiableAt_id (by simpa using hT) w
-  rw [mfderiv_id, ContinuousLinearMap.id_apply, id_eq, flowHittingTime_self] at h
-  rw [flowTransition_def]
-  exact h
 
 /-- The derivative of a transition to a section through `q` takes values in the tangent space
 `ker dg_q` of the section. This is `TauCeti.mvfderiv_comp_mfderiv_flowTransition` with the target
@@ -377,28 +360,6 @@ theorem mfderiv_flowTransition_neg_apply_mfderiv_flowTransition {w : TangentSpac
     (add_neg_cancel T) hw
 
 end Inverse
-
-/-- The kernel of a transition derivative is contained in the velocity line, for an
-arbitrary target level. The fixed-time flow has injective differential and carries the
-initial velocity to the final one. -/
-theorem ker_mfderiv_flowTransition_le_span (hT : (T, p) ∈ flowDomain v) :
-    LinearMap.ker (mfderiv I I (flowTransition v g T p) p).toLinearMap ≤ ℝ ∙ v p := by
-  intro w hw
-  have h := (mfderiv_flowTransition_apply (g := g) hv hT w).symm.trans (LinearMap.mem_ker.mp hw)
-  refine Submodule.mem_span_singleton.2 ⟨-mvfderiv I (flowHittingTime v g T p) p w,
-    (bijective_mfderiv_flowOf hv hT).1 ?_⟩
-  rw [map_smul, mfderiv_flowOf_apply_self hv hT, neg_smul]
-  exact (eq_neg_of_add_eq_zero_right h).symm
-
-/-- **The derivative of a transition is injective on the kernel of a transverse differential.**
-Only the nonvanishing of `dg_p(v p)` matters for the source level function. The target
-level function is arbitrary. -/
-theorem mfderiv_flowTransition_injOn (hT : (T, p) ∈ flowDomain v)
-    (hgv : mvfderiv I g p (v p) ≠ 0) :
-    InjOn (mfderiv I I (flowTransition v g' T p) p) {w | mvfderiv I g p w = 0} :=
-  LinearMap.disjoint_ker_iff_injOn.mp
-    ((isCompl_ker_mvfderiv_span_singleton hgv).disjoint.mono_right
-      (ker_mfderiv_flowTransition_le_span (g := g') hv hT))
 
 /-- If `p` returns to itself at time `T₀`, the linearized return map of a transverse section
 through `p` takes values in the tangent space `ker dg_p` of the section. -/
@@ -510,12 +471,9 @@ theorem mvfderiv_eq_zero_or_transverse_of_range_returnDerivative_le_ker
     (h : LinearMap.range (returnDerivative v g T₀ p) ≤
       LinearMap.ker (mvfderiv I g p : TangentSpace I p →ₗ[ℝ] ℝ)) :
     mvfderiv I g p = 0 ∨ ContMDiffAt I 𝓘(ℝ) 1 g p ∧ mvfderiv I g p (v p) ≠ 0 := by
-  rcases flowHittingTime_eq_const_or_transverse (v := v) (g := g) (T := T₀) (p := p) with
-    ht | ⟨-, -, hg⟩
-  · have he : flowTransition v g T₀ p = flowOf v T₀ := by
-      ext z
-      rw [flowTransition_apply, ht]
-    left
+  rcases flowTransition_eq_flowOf_or_transverse (v := v) (g := g) (T := T₀) (p := p) with
+    he | ⟨-, -, hg⟩
+  · left
     ext u
     obtain ⟨w, hw⟩ := (bijective_mfderiv_flowOf hv hP).2 u
     refine LinearMap.mem_ker.mp (h ⟨w, ?_⟩)

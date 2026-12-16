@@ -78,10 +78,11 @@ point. In `TauCeti.TransverseSection`, the vertical field supplies the `hittingT
   with that of the individual field.
 * `TauCeti.TransverseSection.contMDiffAt_hittingTime` and
   `TauCeti.TransverseSection.contMDiffAt_returnMap` give joint `C^n` regularity in the parameter
-  and initial point for `1 ≤ n ≤ ∞`, including the constant-time case.
+  and initial point for `1 ≤ n ≤ ∞`, including the constant-time case. Both use regularity
+  of the field and level. The return map also needs the base time in the flow domain.
 * `TauCeti.TransverseSection.contDiffAt_equation_zero` gives `C^n` regularity at the origin
-  when the base endpoint lies in the chart. `TauCeti.TransverseSection.equation_zero` gives
-  vanishing there for a closed return.
+  when the base trajectory is defined at `T₀` and its endpoint lies in the chart.
+  `TauCeti.TransverseSection.equation_zero` gives vanishing there for a closed return.
 * `TauCeti.TransverseSection.eventually_equation_eq_zero_iff_flowOf_eq` identifies nearby
   zeros with returns at the hitting time.
 * `TauCeti.TransverseSection.fderiv_equation_zero_inr_apply` computes the parameter derivative.
@@ -127,9 +128,22 @@ namespace TransverseSection
 def levelFun (p : M) (ℓ : E →L[ℝ] ℝ) : M → ℝ :=
   fun x ↦ ℓ (extChartAt I p x)
 
+/-- The level function is the linear form composed with the preferred chart. -/
+theorem levelFun_def {p : M} :
+    levelFun (I := I) p ℓ = ℓ ∘ extChartAt I p := by
+  funext x
+  rw [levelFun, comp_apply]
+
 /-- Read the defining function of the section in the extended chart at `p`. -/
 theorem levelFun_apply {p x : M} : levelFun (I := I) p ℓ x = ℓ (extChartAt I p x) := by
-  rw [levelFun]
+  rw [levelFun_def, comp_apply]
+
+/-- Two points on the same level have chart coordinates differing by a vector in the kernel. -/
+theorem extChartAt_sub_mem_ker_of_levelFun_eq {p x y : M}
+    (h : levelFun (I := I) p ℓ x = levelFun (I := I) p ℓ y) :
+    extChartAt I p x - extChartAt I p y ∈ LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ) := by
+  rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, map_sub, sub_eq_zero]
+  rwa [levelFun_apply, levelFun_apply] at h
 
 /-- Displacements in the kernel of the form stay on the base level inside the chart. -/
 theorem levelFun_extChartAtSymmAdd {p : M} {y : E}
@@ -171,11 +185,12 @@ theorem mvfderiv_levelFun_apply {x : M} (hx : x ∈ (extChartAt I p).source)
     mvfderiv I (levelFun (I := I) p ℓ) x u = ℓ (mfderiv I 𝓘(ℝ, E) (extChartAt I p) x u) :=
   ℓ.mvfderiv_comp_apply (g := extChartAt I p) (mdifferentiableAt_extChartAt (by simpa using hx)) u
 
-/-- The section is transverse to any vector on which the defining form is nonzero. -/
-private theorem mvfderiv_levelFun_self_ne_zero {v : TangentSpace I p} (hℓ : ℓ v ≠ 0) :
-    mvfderiv I (levelFun (I := I) p ℓ) p v ≠ 0 := by
+/-- At the chart center the differential of the level function is the defining form. -/
+@[simp]
+theorem mvfderiv_levelFun_self_apply (v : TangentSpace I p) :
+    mvfderiv I (levelFun (I := I) p ℓ) p v = ℓ v := by
   rw [mvfderiv_levelFun_apply (mem_extChartAt_source p), mfderiv_extChartAt_self]
-  exact hℓ
+  exact congrArg ℓ (ContinuousLinearMap.id_apply v)
 
 /-- A continuous family transverse to the level at the base point is transverse to
 each nearby point's own level in the chart. -/
@@ -188,7 +203,7 @@ theorem eventually_mem_source_and_mvfderiv_levelFun_ne_zero {Λ : Type*}
   have hx := (isOpen_extChartAt_source (I := I) p).mem_nhds (mem_extChartAt_source p)
   filter_upwards [continuousAt_snd.preimage_mem_nhds hx,
     eventually_contMDiffAt_and_mvfderiv_apply_ne_zero hV
-      (contMDiffAt_levelFun (mem_extChartAt_source p)) (mvfderiv_levelFun_self_ne_zero hℓ)]
+      (contMDiffAt_levelFun (mem_extChartAt_source p)) (by simpa using hℓ)]
     with q hq ⟨_, hgv⟩
   exact ⟨hq, hgv⟩
 
@@ -197,7 +212,7 @@ private theorem levelFun_at_return {v : (x : M) → TangentSpace I x} {T₀ : �
     ContMDiffAt I 𝓘(ℝ) 1 (levelFun (I := I) p ℓ) (flowOf v T₀ p) ∧
       mvfderiv I (levelFun (I := I) p ℓ) (flowOf v T₀ p) (v (flowOf v T₀ p)) ≠ 0 := by
   rw [hp]
-  exact ⟨contMDiffAt_levelFun (mem_extChartAt_source p), mvfderiv_levelFun_self_ne_zero hℓ⟩
+  exact ⟨contMDiffAt_levelFun (mem_extChartAt_source p), by simpa using hℓ⟩
 
 /-! ### The vertical field and its return branches -/
 
@@ -264,13 +279,21 @@ def equation (V : Λ → (x : M) → TangentSpace I x) (p : M) (T₀ : ℝ)
   fun z ↦ π (extChartAt I p (returnMap V p T₀ ℓ (z.2, I.extChartAtSymmAdd p z.1)).2 -
     extChartAt I p p - z.1)
 
+/-- The section equation is the projected chart displacement as a function of both inputs. -/
+theorem equation_def {π : E →L[ℝ] LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ)} :
+    equation V p T₀ ℓ π = fun z ↦
+      π (extChartAt I p (returnMap V p T₀ ℓ (z.2, I.extChartAtSymmAdd p z.1)).2 -
+        extChartAt I p p - z.1) := by
+  funext z
+  rw [equation]
+
 /-- The equation evaluates the projected displacement of the return map in the chart. -/
 theorem equation_apply {π : E →L[ℝ] LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ)}
     (z : LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ) × Λ) :
     equation V p T₀ ℓ π z =
       π (extChartAt I p (returnMap V p T₀ ℓ (z.2, I.extChartAtSymmAdd p z.1)).2 -
         extChartAt I p p - z.1) := by
-  rw [equation]
+  rw [equation_def]
 
 /-- The return map fixes the parameter and follows the field for the chosen time. -/
 theorem returnMap_apply {w : Λ}
@@ -280,16 +303,20 @@ theorem returnMap_apply {w : Λ}
 
 section Base
 
-include hV₀ hp
+-- Use the simp normal form of `flowOf (V 0) T₀ p = p` for both base-point rules.
+variable (hret : maximalIntegralCurve (V 0) p T₀ = p)
+include hV₀ hret
 
 /-- The return map fixes the base point when the unperturbed trajectory returns there. -/
+@[simp]
 theorem returnMap_base : returnMap V p T₀ ℓ (0, p) = (0, p) := by
-  rw [returnMap_apply hV₀, hittingTime_base, hp]
+  rw [returnMap_apply hV₀, hittingTime_base, flowOf_apply, hret]
 
 /-- The equation vanishes at zero for every choice of the linear map `π`. -/
+@[simp]
 theorem equation_zero (π : E →L[ℝ] LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ)) :
     equation V p T₀ ℓ π 0 = 0 := by
-  simp [equation_apply, extChartAtSymmAdd_zero, returnMap_base hV₀ hp]
+  simp [equation_apply, extChartAtSymmAdd_zero, returnMap_base hV₀ hret]
 
 end Base
 
@@ -317,8 +344,8 @@ theorem contMDiffAt_returnMap
     ContMDiffAt (𝓘(ℝ, Λ).prod I) (𝓘(ℝ, Λ).prod I) n (returnMap V p T₀ ℓ) (0, p) :=
   contMDiffAt_flowTransition_verticalField hn hVn hP (hg.comp ((0 : Λ), _) contMDiffAt_snd)
 
-/-- For a jointly `C^n` family the section equation is `C^n` at the origin whenever the base
-endpoint lies in the chart. -/
+/-- For a jointly `C^n` family the section equation is `C^n` at the origin if the base
+trajectory is defined at `T₀` and its endpoint lies in the chart. -/
 theorem contDiffAt_equation_zero (hsrc : flowOf (V 0) T₀ p ∈ (extChartAt I p).source)
     (π : E →L[ℝ] LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ)) :
     ContDiffAt ℝ n (equation V p T₀ ℓ π) 0 := by
@@ -421,8 +448,7 @@ private theorem fderiv_equation_projKerAlong_zero_inr_apply (hℓ : ℓ (V 0 p) 
   -- The hitting time `σ` of the points `(w, p)`.
   set σ : Λ → ℝ := fun w ↦ hittingTime V p T₀ ℓ (w, p)
   have hσ : DifferentiableAt ℝ σ 0 := by
-    have hτ : ContMDiffAt (𝓘(ℝ, Λ).prod I) 𝓘(ℝ) 1 (hittingTime V p T₀ ℓ) (0, p) :=
-      contMDiffAt_one_flowHittingTime
+    have hτ := contMDiffAt_hittingTime le_rfl hV (contMDiffAt_levelFun (ℓ := ℓ) hsrc)
     have h := hτ.comp (0 : Λ)
       (contMDiffAt_id.prodMk contMDiffAt_const :
         ContMDiffAt 𝓘(ℝ, Λ) (𝓘(ℝ, Λ).prod I) 1 (fun w : Λ ↦ (w, p)) 0)
@@ -467,9 +493,7 @@ theorem fderiv_equation_zero_inr_apply (hℓ : ℓ (V 0 p) ≠ 0)
       L, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply]
     apply congrArg π
     refine (congrArg Subtype.val (ℓ.projKerAlong_apply_idem _ hℓ ⟨_, ?_⟩)).symm
-    rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, map_sub, map_sub,
-      show ℓ y = 0 from y.property, sub_zero, sub_eq_zero]
-    exact hy
+    exact Submodule.sub_mem _ (extChartAt_sub_mem_ker_of_levelFun_eq hy) y.property
   have hd := (contDiffAt_equation_zero le_rfl hV hP
     (by rw [hp]; exact mem_extChartAt_source p) ρ).differentiableAt one_ne_zero
   rw [heq.fderiv_eq, fderiv_comp _ L.differentiableAt hd, L.fderiv,
@@ -531,10 +555,7 @@ private theorem flowOf_eq_of_equation_eq_zero
     simpa only [equation_apply, returnMap_apply hw] using hS0
   -- The displacement lies in `ker ℓ`, where `π` is injective.
   have hΔ : φ (flowOf (V w) τ x) - φ p - (y : E) ∈ LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ) := by
-    have hlev := hlevel.trans (levelFun_extChartAtSymmAdd htgt (ℓ := ℓ) y.property).symm
-    rw [levelFun_apply, levelFun_apply] at hlev
-    rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, sub_sub, ← hφx, map_sub, sub_eq_zero]
-    exact hlev
+    exact Submodule.sub_mem _ (extChartAt_sub_mem_ker_of_levelFun_eq hlevel) y.property
   have h1 : (⟨_, hΔ⟩ : LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ)) = 0 := hπ (h0.trans (map_zero π).symm)
   have h2 : φ (flowOf (V w) τ x) = φ x := by
     rw [hφx]
@@ -737,7 +758,7 @@ theorem eventually_exists_equation_eq_zero (hℓ : ℓ (V 0 p) ≠ 0)
   obtain ⟨σ, hentry, hπ⟩ := exists_eventually_flowOf_mem_level_and_tendsto
     (G := levelFun (I := I) p ℓ ∘ Prod.snd) hV
     ((contMDiffAt_levelFun (mem_extChartAt_source p)).comp (0, p) contMDiffAt_snd)
-    (mvfderiv_levelFun_self_ne_zero hℓ)
+    ((mvfderiv_levelFun_self_apply (ℓ := ℓ) (V 0 p)).trans_ne hℓ)
   set φ := extChartAt I p
   set ρ := ℓ.projKerAlong (V 0 p) hℓ
   -- Read the entry point in projected chart coordinates, retaining the parameter.
@@ -770,10 +791,8 @@ theorem eventually_exists_equation_eq_zero (hℓ : ℓ (V 0 p) ≠ 0)
     refine huniq.1 ?_
     rw [hftx, hp]
     exact hlev
-  simp only [comp_apply, levelFun_apply] at hlev
-  have hyker : φ x - φ p ∈ LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ) := by
-    rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, map_sub, sub_eq_zero]
-    exact hlev
+  have hyker : φ x - φ p ∈ LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ) :=
+    extChartAt_sub_mem_ker_of_levelFun_eq (p := p) (ℓ := ℓ) hlev
   have hy : I.extChartAtSymmAdd p (φ x - φ p) = x := extChartAtSymmAdd_extChartAt_sub hxsrc
   rw [ℓ.projKerAlong_apply_idem _ hℓ ⟨_, hyker⟩] at hNw
   refine ⟨⟨_, hyker⟩, _, hNw, hdomz, hy.symm, by rw [hy, ht], ?_, by rwa [hy], by rwa [hy]⟩
@@ -846,7 +865,7 @@ theorem exists_ae_not_hasEigenvalue_returnDerivative_flowOf_of_range_sup_span_eq
         rw [Prod.mk_zero_zero]
         exact contDiffAt_equation_zero le_rfl hV hP (by rw [hp]; exact mem_extChartAt_source p) _)
       (by rwa [Prod.mk_zero_zero])
-      (by rw [Prod.mk_zero_zero]; exact equation_zero (hV.apply_param 0) hp _)
+      (by rw [Prod.mk_zero_zero]; exact equation_zero (hV.apply_param 0) (by simpa using hp) _)
       (by simp)
   rw [Prod.mk_zero_zero] at hQ
   -- Every nearby closed orbit gives a zero in `Q` where surjectivity of the derivative in

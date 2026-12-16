@@ -67,10 +67,16 @@ variable (I) in
 noncomputable def _root_.ModelWithCorners.extChartAtSymmAdd (p : M) (y : E) : M :=
   (extChartAt I p).symm (extChartAt I p p + y)
 
+/-- The displacement map is translation by the base coordinates followed by the inverse chart. -/
+theorem extChartAtSymmAdd_def :
+    I.extChartAtSymmAdd p = fun y ↦ (extChartAt I p).symm (extChartAt I p p + y) := by
+  funext y
+  rw [ModelWithCorners.extChartAtSymmAdd]
+
 /-- Evaluate the displacement map in the preferred extended chart. -/
 theorem extChartAtSymmAdd_apply :
     I.extChartAtSymmAdd p y = (extChartAt I p).symm (extChartAt I p p + y) := by
-  rw [ModelWithCorners.extChartAtSymmAdd]
+  rw [extChartAtSymmAdd_def]
 
 /-- Parametrize displacements in the chart by an arbitrary function `f`. -/
 theorem extChartAtSymmAdd_comp {α : Type*} {f : α → E} :

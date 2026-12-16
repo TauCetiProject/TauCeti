@@ -64,6 +64,8 @@ their flows agree near `(T, p)`.
 * `TauCeti.eventually_flowHittingTime`: the flow at the hitting time lands in the level.
 * `TauCeti.eventually_eq_flowHittingTime_iff`: local uniqueness of the hitting time.
 * `TauCeti.eventuallyEq_flowHittingTime`: uniqueness of the germ of continuous hitting times.
+* `TauCeti.flowTransition_eq_flowOf_or_transverse` reduces the transition to the fixed-time
+  flow when the transverse hitting hypotheses fail.
 * `TauCeti.contMDiffAt_flowTransition` gives `C^n` regularity of the transition.
   `TauCeti.contMDiffAt_one_flowTransition` allows arbitrary level functions.
 * `TauCeti.flowHittingTime_eventuallyEq_of_eqOn`, `TauCeti.flowTransition_eventuallyEq_of_eqOn`:
@@ -210,6 +212,16 @@ theorem flowTransition_apply (v : (x : M) → TangentSpace I x) (g : M → ℝ) 
 theorem flowTransition_self (v : (x : M) → TangentSpace I x) (g : M → ℝ) (T : ℝ) (p : M) :
     flowTransition v g T p p = flowOf v T p := by
   rw [flowTransition_apply, flowHittingTime_self]
+
+/-- A transition agrees with the fixed-time flow unless the endpoint is a transverse hit. -/
+theorem flowTransition_eq_flowOf_or_transverse :
+    flowTransition v g T p = flowOf v T ∨
+      CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)) ∧ (T, p) ∈ flowDomain v ∧
+        ContMDiffAt I 𝓘(ℝ) 1 g (flowOf v T p) ∧
+          mvfderiv I g (flowOf v T p) (v (flowOf v T p)) ≠ 0 := by
+  refine (flowHittingTime_eq_const_or_transverse (v := v) (g := g) (T := T)
+    (p := p)).imp_left fun ht ↦ ?_
+  rw [flowTransition_def, ht]
 
 section Hypotheses
 

@@ -89,8 +89,9 @@ of closed orbits in the window.
 * `TauCeti.eventually_forall_velocity_mem_not_hasEigenvalue_returnDerivative`: the closed orbits
   in a compact window with positive return time and velocity in a closed set stay nondegenerate
   under small changes of the parameter, also when the field has rest points.
-* `TauCeti.eventually_forall_velocity_mem_flowOf_ne`: the absence of such closed orbits persists
-  as well, without any flow-domain assumption.
+* `TauCeti.eventually_forall_velocity_mem_flowOf_ne`: inequality of the totalized flow and
+  the initial point persists in the velocity window. Such inequality implies membership
+  in the flow domain.
 * `TauCeti.eventually_forall_mapsTo_velocity_mem_imp`: a local property of nearby returns
   holds uniformly for returns contained in a compact set and meeting the velocity condition.
 * `TauCeti.eventually_forall_mapsTo_velocity_mem_not_hasEigenvalue_returnDerivative`: the closed
@@ -386,12 +387,13 @@ theorem eventually_forall_velocity_mem_not_hasEigenvalue_returnDerivative [Finit
         (eventually_mem_flowDomain_and_not_hasEigenvalue_returnDerivative hv (hSD y hy ht hyL)
           fun hper ↦ hnd y hy ht hper hyL).mono fun _ hz ↦ hz.2
 
-/-- **No closed orbits with velocity in a closed set is an open condition.** Let `v` be a jointly
+/-- **Non-return in a velocity window is an open condition.** Let `v` be a jointly
 `C¹` family of vector fields, `S` a compact set of pairs `(t, x)` and `L` a closed set of tangent
-vectors. Suppose that no point `x` returns to itself under the flow of
+vectors. Suppose that no point `x` returns to itself under the totalized flow of
 `v a₀` at a positive time `t` with `(t, x) ∈ S` and velocity `v a₀ x ∈ L`, and that no pair
 `(0, x) ∈ S` has a zero velocity lying in `L`. Then the same holds for every parameter `a` near
-`a₀`. -/
+`a₀`. Non-return at a relevant positive time implies that the flow is defined there, since
+the totalized flow fixes its initial point outside the domain. -/
 theorem eventually_forall_velocity_mem_flowOf_ne [CompleteSpace E]
     (hS : IsCompact S) (hL : IsClosed L)
     (h0 : ∀ x ∈ S, x.1 = 0 → (⟨x.2, v a₀ x.2⟩ : TangentBundle I M) ∈ L → v a₀ x.2 ≠ 0)

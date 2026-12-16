@@ -15,29 +15,36 @@ section through a point `q` is a level of a function `g`, `C¹` at `q`, with `dg
 flow carries `p` to `q` at time `T`, the transition `TauCeti.flowTransition v g T p` flows each
 point near `p` for its hitting time `TauCeti.flowHittingTime v g T p` into the section through `q`.
 
-When a trajectory runs from `p` to `q` and then to a transverse section at `r`, chosen times
-add and transitions compose (`TauCeti.flowHittingTime_add_flowHittingTime_eventuallyEq`,
-`TauCeti.flowTransition_comp_eventuallyEq`). The intermediate level at `q` is arbitrary. If
-the second leg returns to `q` and both transitions use the same level function, even the
-final transversality assumption can be dropped
-(`TauCeti.flowTransition_comp_eventuallyEq_of_flowOf_eq`). For a closed return at time `T₀`,
-each positive iterate of its transition germ is the transition germ at the corresponding
-multiple of `T₀` (`TauCeti.flowTransition_iterate_eventuallyEq`).
+This file proves that these germs compose as the flow does. Hitting times add along a trajectory
+(`TauCeti.flowHittingTime_add_flowHittingTime_eventuallyEq`): flowing from near `p` to the section
+through `q` and then on to a section through `r = flowOf v T' q` is the transition from `p` to the
+section through `r` at time `T + T'` (`TauCeti.flowTransition_comp_eventuallyEq`). The time-`0`
+transition to the section through `p` fixes nearby points in that section
+(`TauCeti.eventually_flowTransition_zero`), so the transition from the section through `p` to the
+section through `q` is invertible on these sections, with inverse the reverse transition at time
+`-T` (`TauCeti.eventually_flowTransition_neg_flowTransition`,
+`TauCeti.eventually_flowTransition_flowTransition_neg`). A transition is also constant along the
+base trajectory for sufficiently small times from the base point
+(`TauCeti.eventually_flowTransition_flowOf`). All these identities are local, on germs at the
+indicated points.
 
-At time zero, the transition fixes nearby points in its base level
-(`TauCeti.eventually_flowTransition_zero`). Between two transverse sections, the reverse
-transition therefore gives a local inverse on the sections
-(`TauCeti.eventually_flowTransition_neg_flowTransition`,
-`TauCeti.eventually_flowTransition_flowTransition_neg`). A transition to a transverse section
-is constant along the base trajectory for sufficiently small times from the base point
-(`TauCeti.eventually_flowTransition_flowOf`).
+If moreover `p` returns to itself at time `T₀`, then `flowTransition v g T₀ p` is a local return
+branch of the section through `p`, and likewise at `q`. The transition `h` from the section through
+`p` to that through `q` conjugates these return germs: `h ∘ P_p = P_q ∘ h` near `p`
+(`TauCeti.flowTransition_semiconj_eventuallyEq`), so `P_q = h ∘ P_p ∘ h⁻¹` on the section through
+`q` (`TauCeti.flowTransition_eventuallyEq_comp`). For `k ≠ 0` the `k`-fold iterate of the branch at
+time `T₀` is the return branch at time `k * T₀` (`TauCeti.flowTransition_iterate_eventuallyEq`), and
+`h` conjugates every iterate (`TauCeti.flowTransition_comp_iterate_eventuallyEq`). Hence
+the return germs of a periodic orbit at different sections and base points are locally conjugate,
+so their derivatives on the tangent spaces of the sections are conjugate.
 
-If `p` returns to itself at time `T₀`, the transition `h` to a transverse section at `q` satisfies
-`h ∘ P_p = P_q ∘ h` near `p`, where `P_p` and `P_q` are the corresponding time-`T₀` transitions
-(`TauCeti.flowTransition_semiconj_eventuallyEq`). This also holds for all iterates
-(`TauCeti.flowTransition_comp_iterate_eventuallyEq`). The reverse transition `k` gives the
-ambient factorization `P_q = h ∘ P_p ∘ k` near `q` (`TauCeti.flowTransition_eventuallyEq_comp`).
-If `P_p` and `k` use the same transverse level at `p`, this is a conjugacy on the sections.
+The composition law also covers arbitrary intermediate levels. In general, only the
+final section must be transverse. If the second leg returns to the intermediate point and
+both legs use the same level function, even this assumption drops
+(`TauCeti.flowTransition_comp_eventuallyEq_of_flowOf_eq`). In particular the positive-iterate
+law holds for arbitrary levels. For a transverse final section at `q`, the reverse transition
+`k` gives the factorization `P_q = h ∘ P_p ∘ k` on a neighbourhood of `q` even when `k` and
+`P_p` use different level functions at `p`.
 
 None of these statements assumes that `T₀` is the least period or that the return branch is the
 first return to the section.
@@ -58,14 +65,20 @@ the Kupka–Smale theorem.
 
 * `TauCeti.flowHittingTime_add_flowHittingTime_eventuallyEq`: hitting times add.
 * `TauCeti.flowTransition_comp_eventuallyEq`: transitions compose.
-* `TauCeti.eventually_flowTransition_flowOf`: a transition to a transverse section is constant
-  along the trajectory through its base point for sufficiently small flow times.
+* `TauCeti.eventually_flowTransition_flowOf`: a transition is constant along the trajectory
+  through its base point for sufficiently small flow times if the target level is transverse.
+* `TauCeti.mfderiv_flowTransition_apply`: the derivative of a transition in terms of the hitting
+  time and the flow.
+* `TauCeti.ker_mfderiv_flowTransition_le_span`: for any target level the derivative can kill
+  only multiples of the field. Thus `TauCeti.mfderiv_flowTransition_injOn` needs only a
+  nonvanishing directional derivative of the source level.
 * `TauCeti.eventually_flowTransition_neg_flowTransition`,
   `TauCeti.eventually_flowTransition_flowTransition_neg`: the reverse transition is the inverse of
   the transition between two sections.
 * `TauCeti.flowTransition_semiconj_eventuallyEq`, `TauCeti.flowTransition_eventuallyEq_comp`:
   transitions intertwine return germs and give a conjugacy between transverse sections.
-* `TauCeti.flowTransition_iterate_eventuallyEq`, `TauCeti.eventually_flowTransition_iterate_eq`,
+* `TauCeti.flowTransition_iterate_eventuallyEq`,
+  `TauCeti.eventually_flowTransition_iterate_eq`,
   `TauCeti.flowTransition_comp_iterate_eventuallyEq`: iterates of return germs.
 * `TauCeti.flowTransition_eventuallyEq_comp_of_eqOn`,
   `TauCeti.mfderiv_flowTransition_eq_comp_of_eqOn`: a transition of `w` whose last leg runs
@@ -150,11 +163,11 @@ theorem flowTransition_zero_eq_id_or_transverse :
     flowTransition v g 0 p = id ∨
       CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)) ∧
         ContMDiffAt I 𝓘(ℝ) 1 g p ∧ mvfderiv I g p (v p) ≠ 0 := by
-  rcases flowHittingTime_eq_const_or_transverse (v := v) (g := g) (T := 0) (p := p) with
+  rcases flowTransition_eq_flowOf_or_transverse (v := v) (g := g) (T := 0) (p := p) with
     h | ⟨hv, _, hg, hgv⟩
   · left
     funext z
-    rw [flowTransition_apply, h, flowOf_zero, id_eq]
+    rw [h, flowOf_zero, id_eq]
   · rw [flowOf_zero] at hg hgv
     exact .inr ⟨hv, hg, hgv⟩
 
@@ -185,9 +198,9 @@ theorem flowTransition_comp_eventuallyEq_of_flowOf_eq (hT : (T, p) ∈ flowDomai
   · exact flowTransition_comp_eventuallyEq hv hT hq hT' hr h.1 h.2
   have hconst {t : ℝ} {x : M} (hx : flowOf v t x = q) :
       flowTransition v g t x = flowOf v t := by
-    have hc := (flowHittingTime_eq_const_or_transverse (v := v) (g := g) (T := t) (p := x))
+    have hc := (flowTransition_eq_flowOf_or_transverse (v := v) (g := g) (T := t) (p := x))
     rw [hx] at hc
-    rw [flowTransition_def, hc.resolve_right (fun hd ↦ h hd.2.2)]
+    exact hc.resolve_right fun hd ↦ h hd.2.2
   have hsum : flowOf v (T + T') p = q := by
     subst hq
     exact (flowOf_add hv hT hT').2.symm.trans hr
@@ -394,5 +407,43 @@ theorem mfderiv_flowTransition_eq_comp_of_eqOn :
     (mfderiv_comp_apply_of_eq p hh' hh (by rw [flowTransition_self, hq]) u)
 
 end Locality
+
+/-! ### Differentials of transitions -/
+
+/-- **The derivative of a transition.** For any level function, including the constant-time
+case, the transition `z ↦ flowOf v (τ z) z` has derivative
+`w ↦ dτ_p w • v (flowOf v T p) + DΦ_T w` at `p`, where `Φ_T = flowOf v T`. -/
+theorem mfderiv_flowTransition_apply (hT : (T, p) ∈ flowDomain v) (w : TangentSpace I p) :
+    mfderiv I I (flowTransition v g T p) p w =
+      mvfderiv I (flowHittingTime v g T p) p w • v (flowOf v T p) +
+        mfderiv I I (flowOf v T) p w := by
+  have h := mfderiv_flowOf_comp_prodMk_apply hv
+    (mdifferentiableAt_flowHittingTime (v := v) (g := g) (T := T) (p := p))
+    mdifferentiableAt_id (by simpa using hT) w
+  rw [mfderiv_id, ContinuousLinearMap.id_apply, id_eq, flowHittingTime_self] at h
+  rw [flowTransition_def]
+  exact h
+
+/-- The kernel of a transition derivative is contained in the velocity line, for an
+arbitrary target level. The fixed-time flow has injective differential and carries the
+initial velocity to the final one. -/
+theorem ker_mfderiv_flowTransition_le_span (hT : (T, p) ∈ flowDomain v) :
+    LinearMap.ker (mfderiv I I (flowTransition v g T p) p).toLinearMap ≤ ℝ ∙ v p := by
+  intro w hw
+  have h := (mfderiv_flowTransition_apply (g := g) hv hT w).symm.trans (LinearMap.mem_ker.mp hw)
+  refine Submodule.mem_span_singleton.2 ⟨-mvfderiv I (flowHittingTime v g T p) p w,
+    (bijective_mfderiv_flowOf hv hT).1 ?_⟩
+  rw [map_smul, mfderiv_flowOf_apply_self hv hT, neg_smul]
+  exact (eq_neg_of_add_eq_zero_right h).symm
+
+/-- **The derivative of a transition is injective on the kernel of a transverse differential.**
+Only the nonvanishing of `dg_p(v p)` matters for the source level function. The target
+level function is arbitrary. -/
+theorem mfderiv_flowTransition_injOn (hT : (T, p) ∈ flowDomain v)
+    (hgv : mvfderiv I g p (v p) ≠ 0) :
+    InjOn (mfderiv I I (flowTransition v g' T p) p) {w | mvfderiv I g p w = 0} :=
+  LinearMap.disjoint_ker_iff_injOn.mp
+    ((isCompl_ker_mvfderiv_span_singleton hgv).disjoint.mono_right
+      (ker_mfderiv_flowTransition_le_span (g := g') hv hT))
 
 end TauCeti

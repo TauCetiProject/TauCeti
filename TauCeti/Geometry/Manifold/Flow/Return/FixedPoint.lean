@@ -56,12 +56,9 @@ In the constant-time case the return derivative fixes the nonzero velocity. -/
 theorem transverse_of_not_hasEigenvalue_returnDerivative [CompleteSpace E] (hvp : v p ≠ 0)
     (hnd : ¬(returnDerivative v g T₀ p).HasEigenvalue 1) :
     ContMDiffAt I 𝓘(ℝ) 1 g p ∧ mvfderiv I g p (v p) ≠ 0 := by
-  rcases flowHittingTime_eq_const_or_transverse (v := v) (g := g) (T := T₀) (p := p) with
-    ht | ⟨-, -, hg⟩
-  · have he : flowTransition v g T₀ p = flowOf v T₀ := by
-      ext z
-      rw [flowTransition_apply, ht]
-    refine False.elim (hnd (Module.End.hasEigenvalue_of_hasEigenvector (x := v p)
+  rcases flowTransition_eq_flowOf_or_transverse (v := v) (g := g) (T := T₀) (p := p) with
+    he | ⟨-, -, hg⟩
+  · refine False.elim (hnd (Module.End.hasEigenvalue_of_hasEigenvector (x := v p)
       ⟨Module.End.mem_eigenspace_iff.2 ?_, hvp⟩))
     rw [returnDerivative_apply, he, one_smul]
     exact (mfderiv_flowOf_apply_self hv hP).trans (congrArg v hp)

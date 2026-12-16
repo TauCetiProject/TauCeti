@@ -16,7 +16,7 @@ import TauCeti.Geometry.Manifold.Flow.RestPoint
 
 Let `v` be a `C¹` vector field on a boundaryless Banach manifold `M`, and let `p` be a
 point returning to itself at time `T₀`. Choose a `C¹` function `g` with `dg_p (v p) ≠ 0`, so the
-level `{g = g p}` is transverse to `v`, and let `P = flowTransition v g T₀ p` be
+level `{g = g p}` is a local section transverse to `v`, and let `P = flowTransition v g T₀ p` be
 the return branch of this section. The closed orbit through `p` is *nondegenerate* (at return time
 `T₀`) when `1` is not an eigenvalue of the linearized return map
 `TauCeti.returnDerivative v g T₀ p`. By `TauCeti.hasEigenvalue_returnDerivative_iff` this does
@@ -36,10 +36,11 @@ restriction to `ker dg_p` is.
 The fixed-point criterion in `Flow.Return.FixedPoint` works for arbitrary level functions,
 even in the constant-time case. For closed-orbit isolation we specialize
 `TauCeti.eventually_fst_eq_and_exists_flowOf_eq_snd_param` to the constant family over `ℝ`.
-The isolation and finiteness results assume finite dimension. In this setting nondegenerate
-fixed points are isolated, so `p` is the only fixed point of `P` near `p`
-(`TauCeti.eventually_eq_of_isFixedPt_flowTransition`). For a transverse section, flowing a nearby
-closed orbit into the section shows that nondegenerate closed orbits are isolated
+For the isolation and finiteness results below, assume finite dimension.
+
+Nondegenerate fixed points are isolated, so `p` is the only fixed point of `P` near `p`
+(`TauCeti.eventually_eq_of_isFixedPt_flowTransition`). Flowing a nearby closed orbit for a short
+time into the section, this becomes the statement that nondegenerate closed orbits are isolated
 together with their periods (`TauCeti.eventually_fst_eq_and_exists_flowOf_eq_snd`): if `z` is
 close to `p`, `t` is close to `T₀` and `Φ_t(z) = z`, then `t = T₀` and `z` lies on the trajectory
 of `p`. The same holds near `k T₀` when the `k`-th power of the linearized return map has no
@@ -327,8 +328,7 @@ theorem eventually_forall_mem_Ioc_flowOf_eq_and_exists_flowOf_eq :
       exact ⟨hx₁ ▸ hret, hx₂⟩
     · -- Near a time at which `p` does not return, nearby points do not return either.
       have hflow := (mdifferentiableAt_flowOf_prod hv (hdom t₀ ht₀)).continuousAt
-      filter_upwards [(hflow.prodMk continuousAt_snd).preimage_mem_nhds
-        ((isOpen_ne_fun continuous_fst continuous_snd).mem_nhds hret)] with x hx _ hxx
+      filter_upwards [(hflow.ne_iff_eventually_ne continuousAt_snd).mp hret] with x hx _ hxx
       exact absurd hxx hx
   filter_upwards [isCompact_Icc.eventually_forall_of_forall_eventually (x₀ := p)
     (P := fun z t ↦ t ∈ Ioc 0 B → flowOf v t z = z →
