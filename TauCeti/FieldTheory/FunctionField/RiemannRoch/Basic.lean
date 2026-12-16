@@ -541,12 +541,17 @@ theorem Divisor.dim_lt_dim_of_riemannRochSpace_lt (hF : IsFunctionField k F) {D 
   rw [Divisor.dim_def, Divisor.dim_def]
   exact Submodule.finrank_lt_finrank_of_lt h
 
+/-- For nested Riemann–Roch spaces, a strict increase of `ℓ` forces a strict inclusion. -/
+theorem Divisor.riemannRochSpace_lt_of_dim_lt {D E : Divisor k F}
+    (h : riemannRochSpace D ≤ riemannRochSpace E) (hlt : Divisor.dim D < Divisor.dim E) :
+    riemannRochSpace D < riemannRochSpace E :=
+  h.lt_of_ne fun heq ↦ hlt.ne (by rw [Divisor.dim_def, Divisor.dim_def, heq])
+
 /-- For nested Riemann–Roch spaces, `ℓ` drops strictly exactly when the inclusion is strict. -/
 theorem Divisor.dim_lt_dim_iff_riemannRochSpace_lt (hF : IsFunctionField k F)
     {D E : Divisor k F} (h : riemannRochSpace D ≤ riemannRochSpace E) :
     Divisor.dim D < Divisor.dim E ↔ riemannRochSpace D < riemannRochSpace E :=
-  ⟨fun hlt ↦ h.lt_of_ne fun heq ↦ hlt.ne (by rw [Divisor.dim_def, Divisor.dim_def, heq]),
-    Divisor.dim_lt_dim_of_riemannRochSpace_lt hF⟩
+  ⟨Divisor.riemannRochSpace_lt_of_dim_lt h, Divisor.dim_lt_dim_of_riemannRochSpace_lt hF⟩
 
 /-- **Stichtenoth, Lemma 1.4.8**: enlarging a divisor raises `ℓ` by at most the increase in
 degree.  Stichtenoth states this as `dim (L(E)/L(D)) ≤ deg E - deg D`; the two forms agree
@@ -720,11 +725,8 @@ theorem exists_ord_eq_neg_and_forall_ne_ord_nonneg_of_dim_lt
         hnsub]
       omega
     · simp [E, D, WeilDivisor.coeff_ofPoint_of_ne hQP]
-  have hfinranklt : Module.finrank k (riemannRochSpace E) <
-      Module.finrank k (riemannRochSpace D) := by
-    simpa only [← Divisor.dim_def, E, D] using hdimlt
   have hlt : riemannRochSpace E < riemannRochSpace D :=
-    Submodule.lt_of_le_of_finrank_lt_finrank (riemannRochSpace_mono hED) hfinranklt
+    Divisor.riemannRochSpace_lt_of_dim_lt (riemannRochSpace_mono hED) hdimlt
   obtain ⟨x, hxD, hxE⟩ := exists_mem_notMem_of_lt hlt
   have hx0 : x ≠ 0 := fun hx ↦ hxE (hx ▸ Submodule.zero_mem _)
   have hEeq : E = D - WeilDivisor.ofPoint P := by
