@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.Positive
 public import Mathlib.Geometry.Convex.Cone.Pointed
+public import TauCeti.Geometry.Convex.Cone.Face.Simplicial
 
 /-!
 # Integral root dominance
@@ -334,16 +335,11 @@ theorem sub_mem_rootSpan_of_rootConeLE {x y : M} (h : P.rootConeLE b x y) :
 /-- Linear independence of the simple roots makes cone dominance antisymmetric. -/
 theorem rootConeLE_antisymm {x y : M} (hxy : P.rootConeLE b x y) (hyx : P.rootConeLE b y x) :
     x = y := by
-  obtain ⟨c, hc, hcxy⟩ := (P.rootConeLE_iff_exists_nonneg b).mp hxy
-  obtain ⟨d, hd, hdyx⟩ := (P.rootConeLE_iff_exists_nonneg b).mp hyx
-  have hsum : ∑ i ∈ b.support, (c i + d i) • P.root i = 0 := by
-    simp only [add_smul, Finset.sum_add_distrib, ← hcxy, ← hdyx, sub_add_sub_cancel, sub_self]
-  have hzero := linearIndepOn_finset_iff.mp b.linearIndepOn_root _ hsum
-  rw [← sub_eq_zero, ← neg_sub, hcxy, neg_eq_zero]
-  refine Finset.sum_eq_zero fun i hi ↦ ?_
-  have hci : c i = 0 :=
-    le_antisymm ((le_add_of_nonneg_right (hd i hi)).trans_eq (hzero i hi)) (hc i hi)
-  rw [hci, zero_smul]
+  rw [rootConeLE, Set.image_eq_range] at hxy hyx
+  by_contra hne
+  refine PointedCone.salient_hull_range (v := fun i : b.support ↦ P.root i) b.linearIndepOn_root
+    (y - x) hxy (sub_ne_zero.mpr (Ne.symm hne)) ?_
+  rwa [neg_sub]
 
 /-- Cone dominance in both directions is equality. -/
 @[simp]
