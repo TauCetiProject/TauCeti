@@ -9,8 +9,9 @@ public import Mathlib.FieldTheory.NormalizedTrace
 public import TauCeti.NumberTheory.LocalField.Discriminant.LowerBound
 public import TauCeti.NumberTheory.LocalField.FiniteExtension.PadicNorm
 public import TauCeti.Topology.Algebra.ValuativeRel.ContinuousRingHom
-import TauCeti.NumberTheory.LocalField.Different.FractionalTrace
 import Mathlib.Tactic.Ring
+import TauCeti.NumberTheory.LocalField.Different.FractionalTrace
+import TauCeti.NumberTheory.Padics.Basic
 
 /-!
 # Bounds for normalized traces of local fields
@@ -147,21 +148,18 @@ theorem norm_normalizedTrace_le_of_discriminantExponent (B : ℕ) :
   have := FinitePadicExtension.charZero K p
   have := ValuativeExtension.of_continuous_algebraMap (continuous_algebraMap K E)
   let : Algebra ℚ_[p] E := hE.toAlgebra
-  have := (inferInstance : Field ℚ_[p]).toNontrivial
   have := ValuativeExtension.of_continuous_algebraMap (continuous_algebraMap ℚ_[p] E)
   have : Module.Finite ℚ_[p] E := finite_of_valuativeExtension ℚ_[p] E
   have : Algebra.IsAlgebraic ℚ_[p] E := Algebra.IsAlgebraic.of_finite ℚ_[p] E
   refine fun hdisc x ↦ ?_
   have hval := valuation_normalizedTrace_le_of_discriminantExponent p K E B hdisc x
-  have hp : ‖(p : E)‖ = (p : ℝ)⁻¹ := by
-    rw [← map_natCast (algebraMap ℚ_[p] E), norm_algebraMap' E (p : ℚ_[p]), Padic.norm_p]
   have hnorm (y : E) : ‖y‖ = @norm E (padicNormedField E p).toNorm y := by
     rw [padicNormedField_norm_def]
     exact norm_eq_algebraicExtensionNormedField_norm_padic (p := p) y
   have hh := (padicNormedField_norm_le_norm_iff p _ _).mpr hval
-  rw [← hnorm, ← hnorm, norm_mul, norm_pow, hp, inv_pow, norm_algebraMap'] at hh
-  have hpos : (0 : ℝ) < p := Nat.cast_pos.mpr (Fact.out : p.Prime).pos
-  exact (inv_mul_le_iff₀ (pow_pos hpos _)).mp hh
+  rw [← hnorm, ← hnorm, norm_mul, norm_pow, norm_natCast_p (p := p) (K := E), inv_pow,
+    norm_algebraMap'] at hh
+  exact (inv_mul_le_iff₀ (pow_pos (natCast_p_pos (p := p)) _)).mp hh
 
 /-- Suppose the upper group at `e * j` has size at least `p^(N-j)` for `0 < j < N`,
 where `e = ord_K(p)`, and `vₚ([E:K]) ≤ N + C`. The normalized trace then has norm at
