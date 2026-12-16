@@ -80,10 +80,12 @@ theorem frechetLower_def (u : ι → ℝ) :
   (rfl)
 
 /-- The Fréchet–Hoeffding lower bound is nonnegative. -/
+@[simp]
 theorem frechetLower_nonneg (u : ι → ℝ) : 0 ≤ frechetLower u :=
   le_max_right _ _
 
 /-- In two coordinates the Fréchet–Hoeffding lower bound is `max (u 0 + u 1 - 1) 0`. -/
+@[simp]
 theorem frechetLower_fin_two (u : Fin 2 → ℝ) : frechetLower u = max (u 0 + u 1 - 1) 0 := by
   rw [frechetLower_def, Fin.sum_univ_two, Fintype.card_fin]
   norm_num
