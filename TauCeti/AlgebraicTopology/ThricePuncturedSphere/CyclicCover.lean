@@ -14,7 +14,7 @@ public import TauCeti.Combinatorics.PermutationTriple.Examples
 public import TauCeti.Topology.Covering.Pullback
 
 import Mathlib.RingTheory.RootsOfUnity.Complex
-import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.Rotate
 import TauCeti.Data.Set.Prod
 
 /-!

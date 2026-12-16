@@ -9,7 +9,7 @@ public import TauCeti.Combinatorics.Enumerative.PerfectMatching
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Logic.Equiv.Fin.Rotate
 import Mathlib.Tactic.FinCases
-import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.Rotate
 
 /-!
 # PD-codes

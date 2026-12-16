@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import TauCeti.Data.List.OneDegenerateOrder
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Coxeter.Basic
-import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.Rotate
 import TauCeti.Data.Matrix.Mul
 import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.GroupTheory.Perm.Coxeter

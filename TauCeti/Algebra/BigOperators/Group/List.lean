@@ -8,8 +8,9 @@ module
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.BigOperators.Group.List.Basic
 public import Mathlib.Data.Fin.Tuple.Basic
+import Mathlib.Algebra.Group.Units.Equiv
 import Mathlib.Data.List.OfFn
-import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.PartialProd
 import TauCeti.Data.List.TakeDrop
 
 /-!

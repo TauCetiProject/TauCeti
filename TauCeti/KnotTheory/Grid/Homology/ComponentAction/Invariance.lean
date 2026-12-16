@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Data.Fin.Basic
+public import TauCeti.Data.Fin.SuccAbove
 public import TauCeti.KnotTheory.Grid.Homology.Commutation.Invariance
 public import TauCeti.KnotTheory.Grid.Homology.ComponentAction.Naturality
 public import TauCeti.KnotTheory.Grid.Homology.Transpose

@@ -8,7 +8,7 @@ module
 public import Mathlib.Data.Sym.Sym2
 public import TauCeti.Combinatorics.Enumerative.PerfectMatching
 public import TauCeti.GroupTheory.Perm.SumCongr
-import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.Rotate
 import TauCeti.GroupTheory.Perm.OrbitCount.FinRotate
 
 /-!

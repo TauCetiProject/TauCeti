@@ -12,7 +12,7 @@ public import Mathlib.GroupTheory.Perm.Cycle.Basic
 public import Mathlib.Logic.Equiv.Fin.Rotate
 public import Mathlib.Algebra.Group.Subgroup.ZPowers.Basic
 import TauCeti.GroupTheory.Perm.Basic
-import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.Rotate
 
 /-!
 # Enumerating a finite set along the cycles of a permutation

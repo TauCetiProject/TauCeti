@@ -10,7 +10,7 @@ import all TauCeti.Combinatorics.PlanarMatching.Glue
 import all TauCeti.Combinatorics.PlanarMatching.Associativity
 import all TauCeti.Combinatorics.PlanarMatching.Tensor
 import all TauCeti.Combinatorics.PlanarMatching.Rigid
-import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.Rotate
 
 /-!
 # Corner-dragging is composition with a cup

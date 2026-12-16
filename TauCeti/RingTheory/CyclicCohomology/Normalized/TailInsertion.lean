@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.CyclicCohomology.Normalized.Chains
-import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.Rotate
+import TauCeti.Data.Fin.SuccAbove
 import TauCeti.Data.Fin.Sum
 import TauCeti.RingTheory.CyclicCohomology.Cochain
 

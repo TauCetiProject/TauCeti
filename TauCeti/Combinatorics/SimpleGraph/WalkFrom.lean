@@ -10,7 +10,7 @@ public import Mathlib.Data.Fin.Tuple.Take
 public import Mathlib.Logic.Equiv.Fin.Rotate
 import Mathlib.Combinatorics.SimpleGraph.Walk.Operations
 import Mathlib.Data.List.ChainOfFn
-import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.Rotate
 
 /-!
 # Walks recorded as vertex sequences

@@ -9,6 +9,7 @@ public import TauCeti.GroupTheory.Perm.Coxeter
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Symmetrizable
 
 import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.Rotate
 
 /-!
 # Degrees of coloured crossing words

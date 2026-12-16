@@ -15,7 +15,7 @@ public import Mathlib.GroupTheory.Perm.List
 public import Mathlib.Logic.Equiv.Fin.Basic
 import Mathlib.Tactic
 import Mathlib.Data.Fintype.Fin
-import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.Rotate
 -- Non-public: a cycle and an adjacent transposition generate the permutation group.
 import Mathlib.GroupTheory.Perm.Closure
 

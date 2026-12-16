@@ -8,7 +8,7 @@ module
 public import TauCeti.RingTheory.CyclicCohomology.Cochain
 import Mathlib.Algebra.BigOperators.Intervals
 import TauCeti.Algebra.BigOperators.AlternatingSum
-import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.Rotate
 
 /-!
 # The cyclic operator, the bar coboundary and Connes' operator `B`

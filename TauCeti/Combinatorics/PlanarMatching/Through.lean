@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Combinatorics.PlanarMatching.HalfDiagram
 public import TauCeti.Combinatorics.PlanarMatching.TLDiagram
-import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.Rotate
 
 /-!
 # Cutting diagrams into half-diagrams

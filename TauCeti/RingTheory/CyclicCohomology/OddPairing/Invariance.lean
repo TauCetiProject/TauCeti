@@ -11,7 +11,7 @@ public import TauCeti.RingTheory.CyclicCohomology.OddPairing.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 
 import TauCeti.Algebra.BigOperators.Fin
-import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.Rotate
 import TauCeti.Data.Fin.Tuple.Basic
 
 /-!

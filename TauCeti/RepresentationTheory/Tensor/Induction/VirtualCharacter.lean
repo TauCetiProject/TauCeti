@@ -16,7 +16,7 @@ public import TauCeti.RepresentationTheory.Tensor.Induction.Trace
 
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.LinearAlgebra.PiTensorProduct.Finite
-import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.Rotate
 import TauCeti.GroupTheory.GroupAction.Orbit.Basic
 import TauCeti.GroupTheory.GroupAction.Orbit.Card
 import TauCeti.GroupTheory.GroupAction.Orbit.Finset

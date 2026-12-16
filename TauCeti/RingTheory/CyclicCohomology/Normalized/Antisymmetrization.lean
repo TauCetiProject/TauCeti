@@ -10,7 +10,7 @@ public import TauCeti.RingTheory.CyclicCohomology.Normalized.Chains
 public import TauCeti.RingTheory.CyclicCohomology.Normalized.CoefficientAction
 import Mathlib.GroupTheory.Perm.Fin
 import TauCeti.Algebra.Homology.ModuleCat.Basic
-import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.Rotate
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.GroupTheory.Perm.Basic
 import TauCeti.GroupTheory.Perm.Fin

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.KnotTheory.Grid.Rectangle.Squares
 public import TauCeti.KnotTheory.Grid.Rotation
-import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.Rotate
 import TauCeti.KnotTheory.Grid.CyclicInterval.Rotate
 
 /-!

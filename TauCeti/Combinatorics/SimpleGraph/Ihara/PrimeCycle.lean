@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.Hashimoto
 import TauCeti.Combinatorics.SimpleGraph.WalkFrom
-import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.Rotate
 import TauCeti.Dynamics.PeriodicPts.MinimalPeriodCard
 import TauCeti.Dynamics.SymbolicDynamics.Shift
 
