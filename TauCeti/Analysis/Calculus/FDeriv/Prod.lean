@@ -161,6 +161,11 @@ In the same algebra setting, the map `(y, w) ↦ (y, f y * w)`, which rescales t
   also supports the derivative in the scalar first variable.
 * `TauCeti.fderiv_apply_mk_one_zero`: the derivative of a function in a scalar first variable,
   applied to `(1, 0)`, is the derivative of its first-variable slice.
+* `TauCeti.fderiv_apply_one_zero_of_forall_apply_mk_eq`,
+  `TauCeti.fderiv_apply_zero_one_of_forall_apply_mk_eq`: a map fixing a horizontal line or a
+  vertical segment pointwise has derivative fixing its direction along it.
+* `TauCeti.fderiv_eq_id_of_forall_apply_mk_eq`: a map of the plane fixing a horizontal line and
+  a vertical segment through a point is tangent to the identity there.
 * `HasFDerivAt.comp_graph`, `TauCeti.fderiv_comp_graph_apply`: the chain rule along a graph
   `x ↦ f (x, u x)`.
 * `HasFDerivAt.superposition`: the chain rule for a superposition `x ↦ A x (u x)` in terms of the
@@ -637,6 +642,37 @@ theorem hasDerivAt_slice_right {u : E × 𝕜 → G} {a : E} {t : 𝕜}
     (hu : DifferentiableAt 𝕜 u (a, t)) :
     HasDerivAt (fun t ↦ u (a, t)) (fderiv 𝕜 u (a, t) (0, 1)) t :=
   hu.hasFDerivAt.comp_hasDerivAt t (hasDerivAt_prodMk_right a t)
+
+/-- A map fixing the horizontal line `𝕜 × {b}` pointwise has derivative fixing the direction
+`(1, 0)` of the line at its points where it is differentiable. -/
+theorem fderiv_apply_one_zero_of_forall_apply_mk_eq {u : 𝕜 × F → 𝕜 × F} {x : 𝕜} {b : F}
+    (hu : DifferentiableAt 𝕜 u (x, b)) (hline : ∀ s : 𝕜, u (s, b) = (s, b)) :
+    fderiv 𝕜 u (x, b) (1, 0) = (1, 0) := by
+  rw [fderiv_apply_mk_one_zero hu]
+  simpa only [hline] using (hasDerivAt_prodMk_left x b).deriv
+
+/-- A map fixing a vertical segment `{a} × [c, d]`, `c < d`, pointwise has derivative fixing the
+direction `(0, 1)` of the segment at its points where it is differentiable. The derivative along
+the segment is one-sided at its ends. -/
+theorem fderiv_apply_zero_one_of_forall_apply_mk_eq {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {u : E × ℝ → E × ℝ} {a : E} {c d t : ℝ} (hcd : c < d)
+    (hu : DifferentiableAt ℝ u (a, t)) (hseg : ∀ y ∈ Set.Icc c d, u (a, y) = (a, y))
+    (ht : t ∈ Set.Icc c d) : fderiv ℝ u (a, t) (0, 1) = (0, 1) :=
+  (uniqueDiffOn_Icc hcd t ht).eq_deriv _ (hasDerivAt_slice_right hu).hasDerivWithinAt
+    ((hasDerivAt_prodMk_right a t).hasDerivWithinAt.congr (fun y hy ↦ hseg y hy) (hseg t ht))
+
+/-- A map of the plane fixing pointwise the horizontal line `ℝ × {b}` and a vertical segment
+`{a} × [c, d]`, `c < d`, through `(a, b)` is tangent to the identity at `(a, b)` when it is
+differentiable there. -/
+theorem fderiv_eq_id_of_forall_apply_mk_eq {u : ℝ × ℝ → ℝ × ℝ} {a b c d : ℝ} (hcd : c < d)
+    (hu : DifferentiableAt ℝ u (a, b)) (hline : ∀ s : ℝ, u (s, b) = (s, b))
+    (hseg : ∀ y ∈ Set.Icc c d, u (a, y) = (a, y)) (hb : b ∈ Set.Icc c d) :
+    fderiv ℝ u (a, b) = ContinuousLinearMap.id ℝ (ℝ × ℝ) := by
+  refine ContinuousLinearMap.ext fun v ↦ ?_
+  rw [← Prod.mk.eta (p := v), ContinuousLinearMap.apply_mk_eq_smul_add_smul,
+    fderiv_apply_one_zero_of_forall_apply_mk_eq hu hline,
+    fderiv_apply_zero_one_of_forall_apply_mk_eq hcd hu hseg hb]
+  simp
 
 /-- Near `a`, the partial derivative `(f s)'(t)` in the scalar second variable of a family `f`
 whose uncurried form is `C¹` at `(a, t)` is the derivative of `uncurry f` at `(s, t)` applied to
