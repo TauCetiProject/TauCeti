@@ -118,7 +118,7 @@ private theorem continuousOn_chartFrameReading
       chartFrameReading t t' c (H q.1) q.2) (Icc 0 1 ×ˢ (tsupport θ ×ˢ {u | u ≠ 0})) := by
   -- A cutoff `ρ` on `M`, equal to `1` over the support of `θ`, supported in the base sets.
   obtain ⟨ρ, hρ, hρθ⟩ := c.exists_tsupport_subset_eq_one hc θ
-    (t.open_baseSet.inter t'.open_baseSet) hθT
+    ((t.open_baseSet.inter t'.open_baseSet).mem_nhdsSet.2 hθT)
   set S := Icc (0 : ℝ) 1 ×ˢ (tsupport θ ×ˢ {u : CoordinateSpace n | u ≠ 0})
   have hS : S ⊆ Icc 0 1 ×ˢ (c.target ×ˢ {η | η ≠ 0}) :=
     prod_mono subset_rfl (prod_mono θ.tsupport_subset subset_rfl)

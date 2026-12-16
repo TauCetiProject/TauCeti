@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Fourier.AddCircle
+public import TauCeti.Analysis.Fourier.Multiplier.Periodic
 public import TauCeti.Analysis.Normed.Module.ProjectionFamily.Basic
 import TauCeti.Analysis.LocallyConvex.StrongOperatorTopology.Basic
 import Mathlib.Order.Filter.AtTopBot.Interval
@@ -85,11 +85,7 @@ theorem coeFn_fourierSumCLM (s : Finset ℤ) (f : Lp E p (haarAddCircle (T := T)
     (fourierSumCLM p s f : AddCircle T → E) =ᵐ[haarAddCircle]
       fun t ↦ ∑ n ∈ s, AddCircle.fourier n t • AddCircle.fourierCoeff f n := by
   rw [fourierSumCLM_apply]
-  filter_upwards [Lp.coeFn_finsetSum s
-    (fun n ↦ fourierModeLp p n (AddCircle.fourierCoeff f n)),
-    ae_all_iff.mpr (fun n ↦ coeFn_fourierModeLp (p := p) n (AddCircle.fourierCoeff f n))]
-    with t ht hm
-  simpa only [Finset.sum_apply, hm] using ht
+  exact coeFn_sum_fourierModeLp s _
 
 @[simp]
 theorem fourierSumCLM_empty :
@@ -242,6 +238,26 @@ theorem norm_fourierPartialSumCLM_le_iff (hp : p ≠ ∞) (N : ℕ) (C : ℝ≥0
         ‖fourierPartialSumCLM (T := T) p N (∑ n ∈ s, fourierModeLp p n (c n))‖ ≤
           C * ‖∑ n ∈ s, fourierModeLp (T := T) p n (c n)‖ :=
   (fourierPartialSumCLM (T := T) (E := E) p N).norm_le_iff_fourierModeLp hp C
+
+/-- Function-seminorm tests on finite trigonometric polynomials characterize the norm
+of a symmetric Fourier partial sum, with the same constant. -/
+theorem norm_fourierPartialSumCLM_le_iff_eLpNorm (hp : p ≠ ∞) (N : ℕ) (C : ℝ≥0) :
+    ‖fourierPartialSumCLM (T := T) (E := E) p N‖ ≤ C ↔
+      ∀ (s : Finset ℤ) (c : ℤ → E),
+        eLpNorm (fun t : AddCircle T ↦
+          ∑ n ∈ s.filter (fun n ↦ -(N : ℤ) ≤ n ∧ n ≤ N), AddCircle.fourier n t • c n)
+            p haarAddCircle ≤
+          C * eLpNorm (fun t : AddCircle T ↦ ∑ n ∈ s, AddCircle.fourier n t • c n)
+            p haarAddCircle := by
+  let m : ℤ → E →L[ℂ] E := fun n ↦
+    (if -(N : ℤ) ≤ n ∧ n ≤ N then (1 : ℂ) else 0) • ContinuousLinearMap.id ℂ E
+  have hm (n : ℤ) (x : E) : m n x = if -(N : ℤ) ≤ n ∧ n ≤ N then x else 0 := by
+    by_cases hn : -(N : ℤ) ≤ n ∧ n ≤ N <;> simp [m, hn]
+  have hS (f : Lp E p (haarAddCircle (T := T))) (n : ℤ) :
+      AddCircle.fourierCoeff (fourierPartialSumCLM p N f) n = m n (AddCircle.fourierCoeff f n) := by
+    simp only [fourierCoeff_fourierPartialSumCLM, hm]
+  simpa only [hm, Finset.sum_filter, smul_ite, smul_zero] using
+    (fourierPartialSumCLM (T := T) (E := E) p N).norm_le_iff_periodicMultiplier hp hS C
 
 /-- For `1 ≤ p < ∞`, a common operator bound makes symmetric Fourier partial sums converge
 to every input. -/

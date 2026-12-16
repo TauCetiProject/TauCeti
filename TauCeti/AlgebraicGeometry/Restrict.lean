@@ -156,6 +156,13 @@ theorem IsZariskiLocalAtTarget.restrict_iSup (P : MorphismProperty Scheme.{u})
   obtain ⟨i, hi⟩ := TopologicalSpace.Opens.mem_iSup.mp x.property
   exact ⟨_, hi, (P.arrow_mk_iso_iff (morphismRestrictRestrictOfLE f (le_iSup U i))).mpr (h i)⟩
 
+/-- A property local on the source passes from an open to any smaller open. -/
+theorem IsZariskiLocalAtSource.ι_comp_of_le {P : MorphismProperty Scheme.{u}}
+    [IsZariskiLocalAtSource P] {f : X ⟶ Y} {U V : X.Opens} (h : P (U.ι ≫ f)) (hVU : V ≤ U) :
+    P (V.ι ≫ f) := by
+  rw [← X.homOfLE_ι hVU, Category.assoc]
+  exact IsZariskiLocalAtSource.comp h _
+
 /-- A property local on the source holds for a morphism if every point of its source has an
 open neighbourhood on which it holds. -/
 theorem IsZariskiLocalAtSource.of_forall_exists_ι_comp {P : MorphismProperty Scheme.{u}}

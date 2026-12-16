@@ -77,6 +77,22 @@ namespace TauCeti
 variable {α E F G : Type*} [MeasurableSpace α] {μ : Measure α} [NormedAddCommGroup E]
   [NormedAddCommGroup F] [NormedAddCommGroup G] {p : ℝ≥0∞}
 
+/-- Transfer a seminorm estimate between two pairs of approximating functions. Errors `δ`
+in the input and `η` in the output enlarge the bound by `C * δ + η`, for `1 ≤ p`. -/
+theorem eLpNorm_le_mul_add_of_approx (hp : 1 ≤ p) {f g : α → E} {u v : α → F}
+    {C δ η : ℝ≥0∞} (huv : eLpNorm (u - v) p μ ≤ δ)
+    (hfg : eLpNorm (f - g) p μ ≤ η) (hg : eLpNorm g p μ ≤ C * eLpNorm v p μ) :
+    eLpNorm f p μ ≤ C * eLpNorm u p μ + C * δ + η := by
+  have hv := eLpNorm_sub_le (f := u) (g := u - v) (μ := μ) hp
+  rw [sub_sub_cancel] at hv
+  have hf := eLpNorm_add_le (f := f - g) (g := g) (μ := μ) hp
+  rw [sub_add_cancel] at hf
+  calc
+    _ ≤ η + C * eLpNorm v p μ := hf.trans (add_le_add hfg hg)
+    _ ≤ η + C * (eLpNorm u p μ + δ) :=
+      add_le_add le_rfl (mul_le_mul' le_rfl (hv.trans (add_le_add le_rfl huv)))
+    _ = _ := by ring
+
 /-- If `‖f‖ ≤ A ‖g‖ + B ‖h‖` almost everywhere, then for `1 ≤ p`,
 `‖f‖_{Lᵖ} ≤ A ‖g‖_{Lᵖ} + B ‖h‖_{Lᵖ}`. -/
 theorem eLpNorm_le_mul_add_mul_of_ae_norm_le (hp : 1 ≤ p) {f : α → E} {g : α → F} {h : α → G}

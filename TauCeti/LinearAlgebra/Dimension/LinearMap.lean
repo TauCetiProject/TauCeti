@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Dimension.LinearMap
+public import Mathlib.LinearAlgebra.BilinearMap
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import Mathlib.LinearAlgebra.Dimension.Localization
 import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 
@@ -18,6 +21,8 @@ import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
   `f : M →ₗ[R] N` into a finite-rank module `N` (`Module.rank R N < Cardinal.aleph0`) whose range
   has full rank (`Module.rank R (LinearMap.range f) = Module.rank R N`) has torsion cokernel, i.e.,
   every `n : N` has a nonzero `R`-multiple in `LinearMap.range f`.
+* `LinearMap.finrank_range_lcomp`: if `f` has finite-dimensional range, the range of
+  precomposition `lcomp K U f` has dimension `finrank K (range f) * finrank K U`.
 -/
 
 public section
@@ -51,5 +56,21 @@ theorem exists_smul_mem_range_of_rank_eq {R M N : Type*} [CommRing R] [IsDomain 
   obtain ⟨t, ht, hmem⟩ := rank_eq_zero_iff.mp h_quot ((LinearMap.range f).mkQ n)
   rw [← map_smul, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero] at hmem
   exact ⟨t, ht, hmem⟩
+
+/-- The rank of precomposition by `f` is the rank of `f` times the target dimension.
+Only the range of `f` needs to be finite-dimensional. -/
+theorem finrank_range_lcomp {K V W : Type*} [Field K] [AddCommGroup V] [Module K V]
+    [AddCommGroup W] [Module K W] (f : V →ₗ[K] W) (U : Type*) [AddCommGroup U] [Module K U]
+    [FiniteDimensional K (range f)] :
+    Module.finrank K (range (lcomp K U f)) =
+      Module.finrank K (range f) * Module.finrank K U := by
+  have h : lcomp K U f = lcomp K U f.rangeRestrict ∘ₗ lcomp K U (range f).subtype := by
+    ext g x
+    simp [lcomp_apply]
+  have hs : Function.Surjective (lcomp K U (range f).subtype) := fun g ↦ g.exists_extend
+  rw [h, range_comp_of_range_eq_top _ (range_eq_top.2 hs),
+    finrank_range_of_inj (lcomp_injective_of_surjective (S := K) (N := U) _
+      f.surjective_rangeRestrict),
+    Module.finrank_linearMap]
 
 end LinearMap

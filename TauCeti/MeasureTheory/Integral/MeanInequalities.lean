@@ -68,6 +68,8 @@ expected products without any independence assumption.
 * `TauCeti.lintegral_rpow_le_rpow_mul_rpow`: log-convexity of moments,
   `∫⁻ f ^ ((1 - t) r + t s) ≤ (∫⁻ f ^ r) ^ (1 - t) (∫⁻ f ^ s) ^ t` for `r, s ≥ 0` and
   `0 ≤ t ≤ 1`.
+* `TauCeti.lintegral_rpow_mul_rpow_rpow_le`: Hölder's inequality for a geometric mean in `Lʳ`,
+  `‖Ψ ^ (1 / q) Φ ^ (1 - 1 / q)‖ᵣ ≤ ‖Ψ‖ᵣ ^ (1 / q) ‖Φ‖ᵣ ^ (1 - 1 / q)` for `1 ≤ q` and `0 < r`.
 * `TauCeti.lintegral_ofReal_rpow_mul_eNorm_le`: Hölder's inequality for `w ^ (γ - 1) ‖g‖ₑ`.
 * `TauCeti.lintegral_mul_sq_le_weighted`: Cauchy–Schwarz with reciprocal weights.
 * `TauCeti.integral_mul_inner_le`: the weighted Young inequality for a pairing.
@@ -266,6 +268,26 @@ theorem lintegral_rpow_le_rpow_mul_rpow {f : β → ℝ≥0∞} (hf : AEMeasurab
           (mul_nonneg hr ht₁') (mul_nonneg hs ht₀), mul_comm r, mul_comm s]
     _ ≤ _ := ENNReal.lintegral_mul_norm_pow_le (hf.pow_const r) (hf.pow_const s) ht₁' ht₀
           (sub_add_cancel 1 t)
+
+/-- **Hölder's inequality for a geometric mean in `Lʳ`.** For `1 ≤ q` and `0 < r`, the geometric
+mean `Ψ ^ (1 / q) Φ ^ (1 - 1 / q)` of two a.e. measurable functions satisfies
+`‖Ψ ^ (1 / q) Φ ^ (1 - 1 / q)‖ᵣ ≤ ‖Ψ‖ᵣ ^ (1 / q) ‖Φ‖ᵣ ^ (1 - 1 / q)`, written with integrals.
+This is `ENNReal.lintegral_mul_norm_pow_le` for `Ψ ^ r` and `Φ ^ r` with the weights `1 / q` and
+`1 - 1 / q`. -/
+theorem lintegral_rpow_mul_rpow_rpow_le {Ψ Φ : β → ℝ≥0∞} (hΨ : AEMeasurable Ψ ν)
+    (hΦ : AEMeasurable Φ ν) {q r : ℝ} (hq : 1 ≤ q) (hr : 0 < r) :
+    (∫⁻ x, (Ψ x ^ q⁻¹ * Φ x ^ ((q - 1) / q)) ^ r ∂ν) ^ r⁻¹ ≤
+      (∫⁻ x, Ψ x ^ r ∂ν) ^ (q * r)⁻¹ * (∫⁻ x, Φ x ^ r ∂ν) ^ ((q - 1) / (q * r)) := by
+  have hq0 : 0 < q := zero_lt_one.trans_le hq
+  calc _ ≤ ((∫⁻ x, Ψ x ^ r ∂ν) ^ q⁻¹ * (∫⁻ x, Φ x ^ r ∂ν) ^ ((q - 1) / q)) ^ r⁻¹ := by
+        gcongr
+        refine le_of_eq_of_le (lintegral_congr fun x ↦ ?_)
+          (ENNReal.lintegral_mul_norm_pow_le (hΨ.pow_const r) (hΦ.pow_const r)
+            (inv_nonneg.2 hq0.le) (div_nonneg (by linarith) hq0.le) (by field_simp; ring))
+        simp only [ENNReal.mul_rpow_of_nonneg _ _ hr.le, ← ENNReal.rpow_mul, mul_comm r]
+    _ = _ := by
+        simp only [ENNReal.mul_rpow_of_nonneg _ _ (inv_nonneg.2 hr.le), ← ENNReal.rpow_mul]
+        congr 2 <;> field_simp
 
 /-- **Hölder's inequality for a power times a norm.** If `p'` and `p` are conjugate exponents and
 `(γ - 1) p' = q`, then `∫⁻ w ^ (γ - 1) ‖g‖ₑ ≤ (∫⁻ w ^ q) ^ (1/p') ‖g‖_{Lᵖ}`. -/

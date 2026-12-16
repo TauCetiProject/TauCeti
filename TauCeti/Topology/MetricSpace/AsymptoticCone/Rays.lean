@@ -108,12 +108,18 @@ theorem dist_rayExtension_base (γ : basedMinimizingRays p) {t : ℝ} (ht : 0 �
   rw [dist_comm, rayExtension_def, dist_apply_of_mem_basedMinimizingRays γ.property,
     Real.coe_toNNReal t ht]
 
+/-- At radius `r` on a ray rescaled by `L`, the distance from the basepoint divided by `L`
+equals `r`. -/
+theorem dist_rayExtension_base_mul_div (γ : basedMinimizingRays p)
+    (r : ℝ≥0) {L : ℝ} (hL : 0 < L) :
+    dist p (rayExtension γ (r * L)) / L = r := by
+  rw [dist_rayExtension_base γ (mul_nonneg r.coe_nonneg hL.le), mul_div_cancel_right₀ _ hL.ne']
+
 /-- The normalized distance from the basepoint to a point on a rescaled ray is its radius. -/
 theorem dist_rayExtension_zero_mul_div (γ η : basedMinimizingRays p)
     (s : ℝ≥0) {L : ℝ} (hL : 0 < L) :
     dist (rayExtension γ ((0 : ℝ≥0) * L)) (rayExtension η (s * L)) / L = s := by
-  rw [NNReal.coe_zero, zero_mul, rayExtension_zero,
-    dist_rayExtension_base η (mul_nonneg s.coe_nonneg hL.le), mul_div_cancel_right₀ _ hL.ne']
+  rw [NNReal.coe_zero, zero_mul, rayExtension_zero, dist_rayExtension_base_mul_div η s hL]
 
 /-- The normalized distance from a point on a rescaled ray to the basepoint is its radius. -/
 theorem dist_rayExtension_mul_zero_div (γ η : basedMinimizingRays p)

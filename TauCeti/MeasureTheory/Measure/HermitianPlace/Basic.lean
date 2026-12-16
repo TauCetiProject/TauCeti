@@ -1,0 +1,210 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Complex.Circle
+public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+public import Mathlib.MeasureTheory.Constructions.Pi
+public import Mathlib.MeasureTheory.Function.LocallyIntegrable
+public import Mathlib.MeasureTheory.Group.Measure
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.MeasureTheory.Measure.Haar.DistribChar
+public import Mathlib.MeasureTheory.Measure.Prod
+import Mathlib.Topology.Instances.Matrix
+
+/-!
+# Places for hermitian analysis
+
+A *place* is the local ring over which hermitian forms are analysed: a locally compact commutative
+topological ring `A` with an involution `star` and a Haar measure `volume`, together with the data
+that measure theory on quadrics of a hermitian form and Fourier analysis on `A^ι` need. The data are
+
+* an element `τ` with `τ + star τ = 1`, and a unit `δ` with `star δ = -δ`; for a skew element
+  `β` the element `δ⁻¹β` is self-adjoint, so `δ⁻¹` identifies skew elements with values of hermitian
+  forms;
+* a Haar measure `ν` on the additive group `A⁻` of skew elements, normalised so that
+  `(a, b) ↦ τδ⁻¹a + b` carries `ν × ν` to `volume`;
+* the law that every matrix `M` with unit determinant scales Haar measure of `A^n` by
+  `mod (det M)⁻¹`, where the *modulus* `mod u` of a unit `u` is the factor
+  `MeasureTheory.distribHaarChar A u` by which multiplication by `u` scales Haar measure of `A`; it
+  is invariant under the involution and under negation (`MeasureTheory.distribHaarChar_star`,
+  `MeasureTheory.distribHaarChar_neg`);
+* a continuous additive character `ψ : A → 𝕊¹`, and a *Plancherel constant* `c ∈ [0, ∞]` bounding
+  the `L¹` norm of the transform `w ↦ ∫ G(v) ψ(star v * w) dv` of some continuous integrable damping
+  kernel `G ≥ 0` with `G(0) = 1`;
+
+and almost every element of `A` is a unit, with `mod(u)⁻¹ ≤ |g(u)|²` on units for a locally
+integrable `g`. The complex numbers with complex conjugation are a place
+(`TauCeti.HermitianPlace.complex`), but nothing in the definition is specific to `ℂ`: the same
+data make sense at non-archimedean places.
+
+The structure only records the data and their laws. It is stated over a locally compact
+topological ring, on which the modulus is defined; the remaining topological hypotheses on `A`
+(second countability, a continuous involution, and `volume` an additive Haar measure) are
+typeclass assumptions of the results that use them.
+
+## Main definitions
+
+* `TauCeti.HermitianPlace A`: a place structure on `A`.
+
+## Main results
+
+* `TauCeti.HermitianPlace.map_mulVec_volume`: a matrix with unit determinant, on `A^ι` for any
+  finite type `ι`, scales Haar measure by the inverse modulus of its determinant.
+* `TauCeti.HermitianPlace.exists_seq_units_tendsto_zero`: there is a sequence of units tending
+  to `0`.
+
+## References
+
+* A. Weil, *Basic Number Theory*, 3rd ed., Springer (1974), Chapters I and II: Haar
+  measure on locally compact rings and the modulus of an automorphism.
+* J. Tate, *Fourier analysis in number fields and Hecke's zeta-functions*, thesis (1950), in
+  Cassels–Fröhlich, *Algebraic Number Theory* (1967): additive characters and self-dual measures
+  at a place.
+
+The structure follows the definition of a place in the Lean project grh-lean
+(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), declaration
+`New.Floors.Place` in `src/Lib/General/Measure/QuadricDisintegration.lean`.
+-/
+
+public section
+
+open MeasureTheory Matrix Filter Topology ComplexConjugate
+open scoped ENNReal NNReal
+
+namespace TauCeti
+
+/-- A **place**: a locally compact commutative topological ring `A` with involution `star` and a
+measure `volume` (an additive Haar measure in every application), with the data of hermitian
+analysis over `A`.
+
+* `τ` satisfies `τ + star τ = 1`, and the unit `δ` satisfies `star δ = -δ`.
+* `ν` is a Haar measure on the skew elements such that `(a, b) ↦ τδ⁻¹a + b` carries `ν × ν`
+  to `volume`.
+* For every `n` and every `n × n` matrix `M` whose determinant is a unit `u`, `x ↦ Mx` carries
+  Haar measure of `A^n` to `(distribHaarChar A u)⁻¹` times itself, where the modulus
+  `distribHaarChar A u` is the factor by which multiplication by `u` scales Haar measure of `A`.
+* `ψ` is a continuous additive character with values in the unit circle.
+* `plancherelConst` bounds `∫ |∫ G(v) ψ(star v * w) dv| dw` for some continuous integrable
+  `G ≥ 0` with `G(0) = 1`.
+* Almost every element of `A` is a unit, and `(distribHaarChar A u)⁻¹ ≤ |g(u)|²` on units `u`
+  for some locally integrable `g`. -/
+structure HermitianPlace (A : Type*) [CommRing A] [StarRing A] [TopologicalSpace A]
+    [IsTopologicalRing A] [LocallyCompactSpace A] [MeasureSpace A] where
+  /-- An element with `τ + star τ = 1`. -/
+  τ : A
+  τ_add_star : τ + star τ = 1
+  /-- A unit with `star δ = -δ`. -/
+  δ : Aˣ
+  star_δ : star (δ : A) = -δ
+  /-- The Haar measure on the additive group of skew elements. -/
+  ν : Measure (skewAdjoint A)
+  [isAddHaarMeasure_ν : ν.IsAddHaarMeasure]
+  map_prod_ν : (ν.prod ν).map (fun p ↦ τ * ↑δ⁻¹ * ↑p.1 + ↑p.2) = volume
+  /-- A matrix whose determinant is a unit `u` scales Haar measure by the inverse modulus of `u`. -/
+  map_mulVec_fin (n : ℕ) (M : Matrix (Fin n) (Fin n) A) (u : Aˣ) (hM : M.det = u) :
+    (volume : Measure (Fin n → A)).map M.mulVec = (distribHaarChar A u)⁻¹ • volume
+  /-- The additive character. -/
+  ψ : AddChar A Circle
+  continuous_ψ : Continuous ψ
+  /-- The Plancherel constant `c_A`. -/
+  plancherelConst : ℝ≥0∞
+  exists_damping_kernel : ∃ G : A → ℝ, Continuous G ∧ Integrable G ∧ (∀ x, 0 ≤ G x) ∧ G 0 = 1 ∧
+    ∫⁻ w, ‖∫ v, (G v : ℂ) * ψ (star v * w)‖ₑ ≤ plancherelConst
+  ae_isUnit : ∀ᵐ x ∂(volume : Measure A), IsUnit x
+  exists_locallyIntegrable :
+    ∃ g : A → ℝ, LocallyIntegrable g ∧ ∀ u : Aˣ, (distribHaarChar A u)⁻¹ ≤ ‖g u‖₊ ^ 2
+
+attribute [simp] HermitianPlace.star_δ
+
+namespace HermitianPlace
+
+variable {A : Type*} [CommRing A] [StarRing A] [TopologicalSpace A] [IsTopologicalRing A]
+  [LocallyCompactSpace A] [MeasureSpace A] (P : HermitianPlace A)
+
+instance : P.ν.IsAddHaarMeasure := P.isAddHaarMeasure_ν
+
+/-- `star τ = 1 - τ`. -/
+theorem star_τ : star P.τ = 1 - P.τ := by
+  rw [← P.τ_add_star, add_sub_cancel_left]
+
+/-- `δ⁻¹` is skew, like `δ`. -/
+@[simp]
+theorem star_δ_inv : star (↑P.δ⁻¹ : A) = -↑P.δ⁻¹ := by
+  have h : (P.δ : A) * star (↑P.δ⁻¹ : A) = -1 := by
+    have := congrArg star (Units.inv_mul P.δ)
+    rwa [star_mul, P.star_δ, star_one, neg_mul, neg_eq_iff_eq_neg] at this
+  calc star (↑P.δ⁻¹ : A) = ↑P.δ⁻¹ * (↑P.δ * star (↑P.δ⁻¹ : A)) := by
+        rw [← mul_assoc, Units.inv_mul, one_mul]
+    _ = -↑P.δ⁻¹ := by rw [h, mul_neg_one]
+
+/-! ### The character and the hermitian pairing -/
+
+/-- `ψ(x) * conj (ψ(y)) = ψ(x - y)` along the hermitian pairing `v*w = ∑ i, star vᵢ * wᵢ` of
+`A^ι`. -/
+theorem ψ_mul_dotProduct_mul_conj {ι : Type*} [Fintype ι] (η : A) (v w w' : ι → A) :
+    (P.ψ (η * (star v ⬝ᵥ w)) : ℂ) * conj (P.ψ (η * (star v ⬝ᵥ w')) : ℂ) =
+      P.ψ (η * (star v ⬝ᵥ (w - w'))) := by
+  rw [← Circle.coe_inv_eq_conj, ← AddChar.map_neg_eq_inv, ← Circle.coe_mul,
+    ← AddChar.map_add_eq_mul, dotProduct_sub, mul_sub, sub_eq_add_neg]
+
+/-- `(v, w) ↦ ψ(η · v*w)` is continuous on `A^ι × A^ι`. -/
+theorem continuous_ψ_mul_dotProduct [ContinuousStar A] {ι : Type*} [Fintype ι] (η : A) :
+    Continuous fun p : (ι → A) × (ι → A) ↦ (P.ψ (η * (star p.1 ⬝ᵥ p.2)) : ℂ) :=
+  continuous_subtypeVal.comp <| P.continuous_ψ.comp <|
+    continuous_const.mul ((continuous_star.comp continuous_fst).dotProduct continuous_snd)
+
+/-! ### Matrices with unit determinant -/
+
+include P in
+/-- A square matrix whose determinant is a unit `u`, indexed by any finite type `ι`, carries Haar
+measure of `A^ι` to `(distribHaarChar A u)⁻¹` times itself. -/
+theorem map_mulVec_volume [SecondCountableTopology A] [BorelSpace A]
+    [SigmaFinite (volume : Measure A)] {ι : Type*} [Fintype ι] [DecidableEq ι] (M : Matrix ι ι A)
+    (u : Aˣ) (hM : M.det = u) :
+    (volume : Measure (ι → A)).map M.mulVec = (distribHaarChar A u)⁻¹ • volume := by
+  -- Transport the statement for `Fin (card ι)` along a reindexing of the coordinates.
+  let e := Fintype.equivFin ι
+  let Φ := MeasurableEquiv.piCongrLeft (fun _ : ι ↦ A) e.symm
+  have hΦ : MeasurePreserving Φ := measurePreserving_piCongrLeft (fun _ : ι ↦ volume) e.symm
+  have hΦy (y : Fin (Fintype.card ι) → A) : Φ y = y ∘ e := by
+    ext i
+    simp [Φ, MeasurableEquiv.piCongrLeft, Equiv.piCongrLeft_apply_eq_cast]
+  set M' := M.submatrix e.symm e.symm
+  have hcomm : M.mulVec ∘ Φ = Φ ∘ M'.mulVec := by
+    ext y i
+    simp [hΦy, M', submatrix_mulVec_equiv]
+  have hM' : M'.det = u := by rwa [det_submatrix_equiv_self]
+  have hM'meas : Measurable M'.mulVec :=
+    (continuous_const.matrix_mulVec continuous_id).measurable
+  have hMmeas : Measurable M.mulVec := (continuous_const.matrix_mulVec continuous_id).measurable
+  calc (volume : Measure (ι → A)).map M.mulVec
+      = ((volume : Measure (Fin (Fintype.card ι) → A)).map M'.mulVec).map Φ := by
+        rw [Measure.map_map Φ.measurable hM'meas, ← hcomm,
+          ← Measure.map_map hMmeas Φ.measurable, hΦ.map_eq]
+    _ = (distribHaarChar A u)⁻¹ • volume := by
+        rw [P.map_mulVec_fin _ M' u hM', Measure.map_smul _ Φ.measurable.aemeasurable, hΦ.map_eq]
+
+include P in
+/-- There is a sequence of units of `A` tending to `0`: every neighbourhood of `0` has positive
+Haar measure, and almost every element of `A` is a unit. -/
+theorem exists_seq_units_tendsto_zero [FirstCountableTopology A] [OpensMeasurableSpace A]
+    [(volume : Measure A).IsOpenPosMeasure] :
+    ∃ u : ℕ → Aˣ, Tendsto (fun n ↦ (u n : A)) atTop (𝓝 0) := by
+  have : (comap ((↑) : Aˣ → A) (𝓝 0)).NeBot := by
+    refine comap_neBot fun t ht ↦ ?_
+    obtain ⟨U, hUt, hUo, h0U⟩ := mem_nhds_iff.mp ht
+    have : (ae (volume.restrict U)).NeBot :=
+      ae_restrict_neBot.2 (hUo.measure_ne_zero volume ⟨0, h0U⟩)
+    obtain ⟨x, hxu, hxU⟩ :=
+      ((ae_restrict_of_ae P.ae_isUnit).and (ae_restrict_mem hUo.measurableSet)).exists
+    exact ⟨hxu.unit, hUt hxU⟩
+  obtain ⟨u, hu⟩ := exists_seq_tendsto (comap ((↑) : Aˣ → A) (𝓝 0))
+  exact ⟨u, tendsto_comap_iff.mp hu⟩
+
+end HermitianPlace
+
+end TauCeti

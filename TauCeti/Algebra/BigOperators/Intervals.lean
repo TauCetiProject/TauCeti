@@ -127,6 +127,9 @@ monoid.
 * `Finset.sum_Ioc_sub_sub_one`: the backward differences `x j - x (j - 1)` of `x : ℤ → G` over
   `a < j ≤ b` telescope to `x b - x a`, the integer-indexed counterpart of Mathlib's
   `Finset.sum_Ico_sub`.
+* `Finset.sum_Ioc_ite_forall_Ico_eq_sub`: summing the increments `x j - x (j - 1)` over `(k, n]`
+  for as long as a predicate has held since `k` telescopes to `x m - x k`, where `m` is the first
+  index at which it fails, or `n`.
 * `Finset.prod_Icc_neg_natCast_succ`, `Finset.prod_Icc_one_sub_natCast_succ`: enlarging `N` by one
   multiplies the product over `Icc (-(N : ℤ)) N`, resp. `Icc (1 - (N : ℤ)) N`, by the two new
   factors.
@@ -664,6 +667,26 @@ theorem sum_Ioc_sub_sub_one {G : Type*} [AddCommGroup G] (x : ℤ → G) {a b : 
   | succ b hab ih =>
     rw [← insert_Ioc_right_eq_Ioc_add_one hab, sum_insert (by simp), ih, add_sub_cancel_right,
       sub_add_sub_cancel]
+
+/-- Summing the increments of `x` over `(k, n]` for as long as `P` has held at every index from
+`k` on telescopes to `x m - x k`, where `m` is the first index from `k` on at which `P` fails, or
+`n` if there is none. -/
+theorem sum_Ioc_ite_forall_Ico_eq_sub {G : Type*} [AddCommGroup G] (x : ℤ → G) (P : ℤ → Prop)
+    [DecidablePred P] {k m n : ℤ} (hm : m ∈ Icc k n) (hP : ∀ i ∈ Ico k m, P i)
+    (hPm : m < n → ¬ P m) :
+    ∑ j ∈ Ioc k n, (if ∀ i ∈ Ico k j, P i then x j - x (j - 1) else 0) = x m - x k := by
+  rw [mem_Icc] at hm
+  -- Split `(k, n]` at `m`: on `(k, m]` the predicate has held throughout, so the sum telescopes;
+  -- on `(m, n]` it has failed at `m`, so every term vanishes.
+  rw [← Ioc_union_Ioc_eq_Ioc hm.1 hm.2, sum_union (Ioc_disjoint_Ioc_of_le le_rfl),
+    ← sum_Ioc_sub_sub_one x hm.1, ← add_zero (∑ j ∈ Ioc k m, (x j - x (j - 1)))]
+  congr 1
+  · refine sum_congr rfl fun j hj ↦ ite_eq_left fun i hi ↦ hP i ?_
+    simp only [mem_Ioc, mem_Ico] at hj hi ⊢
+    omega
+  · refine sum_eq_zero fun j hj ↦ ite_eq_right fun h ↦ ?_
+    rw [mem_Ioc] at hj
+    exact hPm (by omega) (h m (mem_Ico.2 ⟨hm.1, hj.1⟩))
 
 /-- The product over `Icc (-(N + 1)) (N + 1)` is the product over `Icc (-N) N` times the two new
 factors. This is `Finset.prod_Icc_succ_eq_mul_endpoints` for a commutative monoid. -/

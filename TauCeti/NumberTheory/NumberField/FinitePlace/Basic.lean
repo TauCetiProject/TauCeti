@@ -47,7 +47,8 @@ When `K` contains a primitive `n`-th root of unity, the algebra map to the compl
 roots of unity of `K` with those of the completion.
 
 Two finite places are equal exactly when their absolute values are equivalent,
-`NumberField.FinitePlace.eq_iff_isEquiv`, as Mathlib has for infinite places. For a prime `w` of a
+`NumberField.FinitePlace.eq_iff_isEquiv`, and the absolute value of a finite place is nontrivial,
+`NumberField.FinitePlace.isNontrivial`, as Mathlib has for infinite places. For a prime `w` of a
 finite extension over a prime `v`, Mathlib's
 `equivHeightOneSpectrum_symm_apply_algebraMap` shows that on the base, the finite place of `w` is
 the `e * f`-th power of that of `v`.
@@ -253,6 +254,16 @@ theorem eq_iff_isEquiv {w v : FinitePlace K} : w = v ↔ w.val.IsEquiv v.val := 
   rw [← norm_lt_one_iff_mem K, ← norm_lt_one_iff_mem K, ← mk_apply, ← mk_apply,
     mk_maximalIdeal, mk_maximalIdeal]
   exact h.lt_one_iff
+
+/-- The absolute value of a finite place of a number field is nontrivial: it is less than `1` at
+the nonzero elements of its prime. This is the finite counterpart of Mathlib's
+`InfinitePlace.isNontrivial`. -/
+theorem isNontrivial (w : FinitePlace K) : w.val.IsNontrivial := by
+  obtain ⟨a, ha, ha0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot (maximalIdeal w).ne_bot
+  refine ⟨(a : K), RingOfIntegers.coe_ne_zero_iff.2 ha0, fun h ↦ ?_⟩
+  have hlt := (mk_apply_coe_lt_one_iff (maximalIdeal w) a).2 ha
+  rw [mk_maximalIdeal] at hlt
+  exact hlt.ne h
 
 /-- Distinct height one primes of the ring of integers give distinct finite places. -/
 theorem mk_injective : Function.Injective (mk : HeightOneSpectrum (𝓞 K) → FinitePlace K) :=

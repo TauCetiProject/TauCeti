@@ -56,6 +56,16 @@ end LocallyConstant
 
 namespace IsLocallyConstant
 
+/-- If precomposition with an open map makes a function locally constant, then the function
+is constant on an open neighbourhood of every point in the image. -/
+theorem exists_open_of_comp_of_isOpenMap {A B C : Type*} [TopologicalSpace A]
+    [TopologicalSpace B] (g : A → B) (d : B → C) (hg : IsOpenMap g) (x : A)
+    (hd : IsLocallyConstant (d ∘ g)) :
+    ∃ s : Set B, IsOpen s ∧ g x ∈ s ∧ ∀ y ∈ s, d y = d (g x) := by
+  refine ⟨g '' {v | (d ∘ g) v = (d ∘ g) x}, hg _ (hd.isOpen_fiber _), ⟨x, rfl, rfl⟩, ?_⟩
+  rintro _ ⟨v, hv, rfl⟩
+  exact hv
+
 /-- A function that is constant on the fibers of a locally constant function is locally
 constant. -/
 theorem of_factorsThrough {X Y Z : Type*} [TopologicalSpace X] {f : X → Y} {g : X → Z}

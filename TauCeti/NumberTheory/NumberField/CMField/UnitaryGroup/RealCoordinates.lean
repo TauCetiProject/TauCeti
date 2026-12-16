@@ -209,6 +209,12 @@ theorem coordEquiv_symm_apply (x : (n → InfiniteAdeleRing E) × (n → 𝔸ᶠ
     W.coordEquiv.symm x = (W.realCoord.symm x.1, W.finCoord.symm x.2) :=
   (rfl)
 
+/-- The finite coordinate `z` is recovered from the finite part of `(κ y, α z)`:
+`α⁻¹ (α z) = z`. -/
+theorem inv_smul_coordEquiv_snd (y : InfinitePlace E × n → ℂ) (z : n → 𝔸ᶠ[E]) :
+    W.α⁻¹ • (W.coordEquiv (y, z)).2 = z := by
+  rw [coordEquiv_apply, finCoord_apply, inv_smul_smul]
+
 /-- The **real vector** `realVec(y) = (κ y, 0)` of `y ∈ ℂ^{Φ × n}`. -/
 def realVec (y : InfinitePlace E × n → ℂ) : (n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E]) :=
   W.coordEquiv (y, 0)
@@ -257,6 +263,11 @@ theorem finVec_zero : W.finVec (0 : n → 𝔸ᶠ[E]) = 0 := by
 theorem finVec_add (x y : n → 𝔸ᶠ[E]) :
     W.finVec (x + y) = W.finVec x + W.finVec y := by
   simp [finVec, Prod.mk_add_mk]
+
+/-- The finite coordinate insertion commutes with negation. -/
+@[simp]
+theorem finVec_neg (x : n → 𝔸ᶠ[E]) : W.finVec (-x) = -W.finVec x := by
+  simp [finVec]
 
 /-- The coordinate insertion is continuous. -/
 @[fun_prop]

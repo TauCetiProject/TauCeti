@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Rat
 public import Mathlib.LinearAlgebra.Matrix.DotProduct
+public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.Algebra.Star.Rat
 import Mathlib.LinearAlgebra.Matrix.Nonsingular
@@ -16,6 +17,7 @@ import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Group.Pi.Lemmas
 import TauCeti.Data.Int.SumSquares
 import TauCeti.Data.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 
 /-!
 # Dot products
@@ -73,6 +75,9 @@ the coordinate `u` makes the form negative.
   the standard form along `A` and `B`.
 * `Matrix.star_mulVec_dotProduct_mulVec_of_conjTranspose_mul_eq`: if `Sᴴ * G₁ = G₂ * T`, then
   `star (S *ᵥ ξ) ⬝ᵥ (G₁ *ᵥ η) = star ξ ⬝ᵥ (G₂ *ᵥ (T *ᵥ η))`.
+* `Matrix.IsHermitian.star_dotProduct_mulVec_eq_mul_conjTranspose_of_mul_eq_smul_one`: if `G₂` is
+  Hermitian, `G₂ * C = Tᴴ * G₁`, and `T * C = c • 1`, then
+  `star (C *ᵥ y) ⬝ᵥ G₂ *ᵥ (C *ᵥ y) = c * (star y ⬝ᵥ G₁ᴴ *ᵥ y)`.
 * `Matrix.star_dotProduct_mulVec_self_mem_skewAdjoint`: `x* S x` is skew-adjoint for a
   skew-hermitian `S`.
 * `Matrix.star_dotProduct_add_conjTranspose_mulVec`: the form of `A + Aᴴ` at `v` is
@@ -209,6 +214,19 @@ theorem Matrix.star_mulVec_dotProduct_mulVec_of_conjTranspose_mul_eq {k l m n α
     (h : Sᴴ * G₁ = G₂ * T) (ξ : k → α) (η : n → α) :
     star (S *ᵥ ξ) ⬝ᵥ (G₁ *ᵥ η) = star ξ ⬝ᵥ (G₂ *ᵥ (T *ᵥ η)) := by
   rw [star_mulVec, dotProduct_mulVec, vecMul_vecMul, h, mulVec_mulVec, dotProduct_mulVec]
+
+/-- **Pullback of a Hermitian form under an adjoint with `T * C = c • 1`.**
+If `G₂` is Hermitian over a commutative star semiring, `G₂ * C = Tᴴ * G₁`, and `T * C = c • 1`,
+then `star (C *ᵥ y) ⬝ᵥ G₂ *ᵥ (C *ᵥ y) = c * (star y ⬝ᵥ G₁ᴴ *ᵥ y)`. -/
+theorem Matrix.IsHermitian.star_dotProduct_mulVec_eq_mul_conjTranspose_of_mul_eq_smul_one
+    {m n R : Type*} [Fintype m] [Fintype n] [CommSemiring R] [StarRing R] [DecidableEq m]
+    {G₁ : Matrix m m R} {G₂ : Matrix n n R} (hG₂ : G₂.IsHermitian)
+    {T : Matrix m n R} {C : Matrix n m R} {c : R}
+    (hGC : G₂ * C = Tᴴ * G₁) (hTC : T * C = c • 1) (y : m → R) :
+    star (C *ᵥ y) ⬝ᵥ G₂ *ᵥ (C *ᵥ y) = c * (star y ⬝ᵥ G₁ᴴ *ᵥ y) := by
+  rw [← Matrix.star_dotProduct_conjTranspose_mul_mul_mulVec,
+    hG₂.conjTranspose_mul_mul_eq_smul_conjTranspose hGC hTC, smul_mulVec, dotProduct_smul,
+    smul_eq_mul]
 
 /-- The value `x* S x` of the sesquilinear form of a skew-hermitian matrix `S` on the diagonal
 is skew-adjoint. -/

@@ -111,6 +111,13 @@ public section
 
 namespace Fin
 
+/-- A sum over a closed initial interval in `Fin n` is a sum over a natural range. -/
+theorem sum_Iic_eq_sum_range {M : Type*} [AddCommMonoid M] {n : ℕ}
+    (f : ℕ → M) (k : Fin n) :
+    ∑ j ∈ Finset.Iic k, f j = ∑ j ∈ Finset.range (k + 1), f j := by
+  rw [Nat.range_succ_eq_Iic, ← Fin.map_valEmbedding_Iic, Finset.sum_map]
+  rfl
+
 /-- Split a finite power sum into its constant term and its tail multiplied by `x`. -/
 theorem sum_univ_mul_pow_succ {R : Type*} [Semiring R] {n : ℕ}
     (a : Fin (n + 1) → R) (x : R) :

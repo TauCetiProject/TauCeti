@@ -55,6 +55,12 @@ theorem eqToHom_subschemeι {X : Scheme.{u}} {I J : X.IdealSheafData} (h : I = J
 
 variable {X Y : Scheme.{u}} {I : X.IdealSheafData} {J : Y.IdealSheafData} {f : X ⟶ Y}
 
+/-- On points, the map of closed subschemes agrees with the ambient morphism. -/
+@[simp]
+theorem subschemeMap_apply_subschemeι (h : J ≤ I.map f) (y : I.subscheme) :
+    J.subschemeι (subschemeMap I J f h y) = f (I.subschemeι y) := by
+  rw [← Scheme.Hom.comp_apply, subschemeMap_subschemeι, Scheme.Hom.comp_apply]
+
 /-- The inverse image under `subschemeMap I J f H` of the part of `V(J)` over an open `U` of `Y`
 is the part of `V(I)` over `f⁻¹ U`. -/
 theorem preimage_subschemeMap (H : J ≤ I.map f) (U : Y.Opens) :
@@ -112,6 +118,19 @@ theorem isPullback_comap_subschemeι (I : Y.IdealSheafData) (f : X ⟶ Y) :
     IsPullback (I.comap f).subschemeι (subschemeMap (I.comap f) I f (I.le_map_comap f)) f
       I.subschemeι :=
   .of_iso_pullback ⟨(subschemeMap_subschemeι _ _ _ _).symm⟩ (I.comapIso f) (by simp) (by simp)
+
+/-- Restricting the pullback square of a pullback ideal sheaf to opens `W ≤ f ⁻¹ᵁ U` gives
+the corresponding pullback square of open parts of its closed subschemes. -/
+theorem isPullback_resLE_subschemeMap (I : Y.IdealSheafData) (f : X ⟶ Y)
+    (U : Y.Opens) (W : X.Opens) (hWU : W ≤ f ⁻¹ᵁ U)
+    (hZ : (I.comap f).subschemeι ⁻¹ᵁ W ≤
+      subschemeMap (I.comap f) I f (I.le_map_comap f) ⁻¹ᵁ (I.subschemeι ⁻¹ᵁ U)) :
+    IsPullback ((I.comap f).subschemeι.resLE W ((I.comap f).subschemeι ⁻¹ᵁ W) le_rfl)
+      ((subschemeMap (I.comap f) I f (I.le_map_comap f)).resLE
+        (I.subschemeι ⁻¹ᵁ U) ((I.comap f).subschemeι ⁻¹ᵁ W) hZ)
+      (f.resLE U W hWU) (I.subschemeι.resLE U (I.subschemeι ⁻¹ᵁ U) le_rfl) :=
+  Scheme.Hom.isPullback_resLE (I.isPullback_comap_subschemeι f)
+    (UX := W) (UT := I.subschemeι ⁻¹ᵁ U) le_rfl hWU (inf_eq_left.mpr hZ).symm
 
 /-- **The fibre of a fibre product over a section of the base.** Let `X = Y ×_S Z` with projections
 `f` and `g`. If the closed subscheme `V(I)` of `Y` maps isomorphically onto `S`, for instance a

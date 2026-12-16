@@ -399,7 +399,7 @@ theorem sobolevSingularSupport_eq_empty_iff_forall_memSobolev_cutoffTempered :
   refine ⟨fun h φ ↦ memSobolev_cutoffTempered_of_forall_isLocallySobolevAt fun x hx ↦
     h x (φ.tsupport_subset hx), fun h x hx ↦ ?_⟩
   obtain ⟨φ, -, hφx⟩ :=
-    exists_tsupport_subset_apply_eq (n := ⊤) (Ω.isOpen.mem_nhds hx) subset_rfl (1 : ℂ)
+    exists_tsupport_subset_apply_eq (n := ⊤) Filter.univ_mem hx (1 : ℂ)
   exact isLocallySobolevAt_iff_exists_memSobolev_cutoffTempered.2 ⟨φ, by simp [hφx], h φ⟩
 
 end Sobolev
@@ -460,7 +460,7 @@ theorem isMicrolocallySobolevAt_toDistribution_iff {ξ : E} :
 theorem MemSobolev.isLocallySobolevAt_toDistribution (hu : MemSobolev s 2 u) (hx : x ∈ Ω) :
     (toDistribution Ω u).IsLocallySobolevAt s x := by
   obtain ⟨φ, -, hφx⟩ :=
-    exists_tsupport_subset_apply_eq (n := ⊤) (Ω.isOpen.mem_nhds hx) subset_rfl (1 : ℂ)
+    exists_tsupport_subset_apply_eq (n := ⊤) Filter.univ_mem hx (1 : ℂ)
   refine isLocallySobolevAt_toDistribution_iff.2 ⟨φ, by simp [hφx], ?_⟩
   simpa using hu.smulLeftCLM (toSchwartzMapCLM ℝ φ)
 

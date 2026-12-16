@@ -1,0 +1,516 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RepresentationTheory.SU2.ClebschGordan.SixJ.Basic
+import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.BigOperators.Finset.SumComm
+import TauCeti.RepresentationTheory.SU2.ClebschGordan.Ladder
+import TauCeti.RepresentationTheory.SU2.ClebschGordan.Orthogonality
+import TauCeti.RepresentationTheory.SU2.ClebschGordan.Recursion
+import TauCeti.RepresentationTheory.SU2.ClebschGordan.Symmetry
+
+/-!
+# Three coupled spins
+
+The recoupling coefficient `((j₁ j₂) j₁₂, j₃; J M | j₁, (j₂ j₃) j₂₃; J M)`
+(`TauCeti.SU2.recouplingCoefficient`) is the inner product of two coupled vectors of three spins,
+written in the product basis `e_{m₁} ⊗ e_{m₂} ⊗ e_{m₃}` with Clebsch–Gordan coefficients. This file
+transports the raising and lowering recursions of the Clebsch–Gordan coefficients to these
+three-spin vectors and draws three consequences, without the representation theory of `SU(2)`:
+
+* `TauCeti.SU2.recouplingCoefficient_eq_of_le`: the recoupling coefficient does not depend on `M`
+  [Edmonds, §6.1];
+* `TauCeti.SU2.recouplingCoefficient_mul_clebschGordan_left_top`,
+  `TauCeti.SU2.recouplingCoefficient_mul_clebschGordan_right_top`: at `M = J` the coupled vectors
+  are killed by raising; this expresses the recoupling coefficient, times a top Clebsch–Gordan
+  coefficient, as the projection of a slice of either coupled vector;
+* `TauCeti.SU2.recouplingCoefficient_swap_rows`: the row symmetry
+  `((j₁ j₂) j₁₂, j₃; J M | j₁, (j₂ j₃) j₂₃; J M) = ((j₃ J) j₁₂, j₁; j₂ M' | j₃, (J j₁) j₂₃; j₂ M')`,
+  the counterpart of `TauCeti.SU2.sixJ_swap_rows`.
+
+## Main definitions
+
+* `TauCeti.SU2.coupledLeftCoeff`, `TauCeti.SU2.coupledRightCoeff`: the coefficients of the coupled
+  vectors `|(j₁ j₂) j₁₂, j₃; J M⟩` and `|j₁, (j₂ j₃) j₂₃; J M⟩` in the product basis.
+
+## Main results
+
+* `TauCeti.SU2.recouplingCoefficient_eq_sum`: the recoupling coefficient is the inner product of
+  the two coupled vectors.
+* `TauCeti.SU2.coupledRightCoeff_eq_coupledLeftCoeff`, `TauCeti.SU2.recouplingCoefficient_reverse`:
+  reversing the spins `(j₁, j₂, j₃)` exchanges the two coupled vectors, up to a sign, and leaves the
+  recoupling coefficient unchanged.
+* `TauCeti.SU2.coupledLeftCoeff_raising`, `TauCeti.SU2.coupledRightCoeff_raising`,
+  `TauCeti.SU2.coupledLeftCoeff_lowering`, `TauCeti.SU2.coupledRightCoeff_lowering`: raising and
+  lowering act on the coupled vectors as on the standard basis vector `e_M` of spin `J`.
+* `TauCeti.SU2.coupledLeftCoeff_eq_zero_of_not_isTriad`,
+  `TauCeti.SU2.coupledLeftCoeff_eq_zero_of_ne`, `TauCeti.SU2.coupledLeftCoeff_eq_zero_of_lt` and
+  their counterparts for `coupledRightCoeff`: the selection rules and the ranges of the
+  coefficients.
+
+## Implementation notes
+
+Raising and lowering are written with truncated indices, `√(p (d + 1 - p)) F(p - 1)` for raising,
+so that the factor `0` stands in front of an index that would leave the range; summation by parts
+on the box `[0, 2j₁] × [0, 2j₂] × [0, 2j₃]` (`TauCeti.SU2.sum_mul_lowering_eq_sum_raising_mul`)
+then needs no boundary cases.
+
+The independence of `M` is proved by descending from `M = J` with the lowering operator and its
+adjoint. Both extractions at `M = J` are instances of
+`TauCeti.SU2.sum_mul_clebschGordan_mul_eq_of_raising`, for a vector of two spins killed by raising;
+the projections of the right coupled vector are those of the left coupled vector of the
+reversed spins, read from the other end of the line of weight `J`. The row symmetry is proved by
+averaging over `M` with the weight `2J + 1`, reflecting the magnetic numbers, and applying the
+symmetries of the Clebsch–Gordan coefficients termwise.
+
+## Prior formalizations
+
+The statement of `TauCeti.SU2.recouplingCoefficient_eq_of_le` follows the prior formalization
+lean-SFVK of B. J. Braams (<https://github.com/bjbraams/lean-SFVK>, Apache-2.0), commit `2a512fe`,
+file `SFVK/ClebschGordan/Coupling.lean`, where it is stated, under admissibility, without proof.
+
+## References
+
+* [Edmonds] A. R. Edmonds, *Angular Momentum in Quantum Mechanics*, Princeton University Press,
+  1957, §§3.5, 6.1–6.2.
+-/
+
+public section
+
+namespace TauCeti.SU2
+
+open Finset
+
+/-! ### The coupled vectors of three spins -/
+
+/-- The coefficient of `e_p ⊗ e_q ⊗ e_r` in the coupled vector `|(j₁ j₂) j₁₂, j₃; J M⟩`, for the
+doubled spins `(a, b, c, e, D) = 2(j₁, j₂, j₃, j₁₂, J)` and `M = I - J`. -/
+noncomputable def coupledLeftCoeff (a b c e D I p q r : ℕ) : ℝ :=
+  ∑ k ∈ range (e + 1), clebschGordan a b e p q k * clebschGordan e c D k r I
+
+/-- The coefficient of `e_p ⊗ e_q ⊗ e_r` in the coupled vector `|j₁, (j₂ j₃) j₂₃; J M⟩`. -/
+noncomputable def coupledRightCoeff (a b c f D I p q r : ℕ) : ℝ :=
+  ∑ l ∈ range (f + 1), clebschGordan b c f q r l * clebschGordan a f D p l I
+
+/-- The coefficient of the left coupled vector, unfolded. -/
+theorem coupledLeftCoeff_def (a b c e D I p q r : ℕ) :
+    coupledLeftCoeff a b c e D I p q r =
+      ∑ k ∈ range (e + 1), clebschGordan a b e p q k * clebschGordan e c D k r I :=
+  (rfl)
+
+/-- The coefficient of the right coupled vector, unfolded. -/
+theorem coupledRightCoeff_def (a b c f D I p q r : ℕ) :
+    coupledRightCoeff a b c f D I p q r =
+      ∑ l ∈ range (f + 1), clebschGordan b c f q r l * clebschGordan a f D p l I :=
+  (rfl)
+
+/-- **Selection rule**: the coefficients of the left coupled vector vanish unless its two triples
+are admissible. -/
+theorem coupledLeftCoeff_eq_zero_of_not_isTriad {a b c e D I p q r : ℕ}
+    (h : ¬(IsTriad a b e ∧ IsTriad e c D)) : coupledLeftCoeff a b c e D I p q r = 0 := by
+  rcases not_and_or.1 h with h | h <;>
+    simp [coupledLeftCoeff_def, clebschGordan_eq_zero_of_not_isTriad h]
+
+/-- **Selection rule**: the coefficients of the right coupled vector vanish unless its two triples
+are admissible. -/
+theorem coupledRightCoeff_eq_zero_of_not_isTriad {a b c f D I p q r : ℕ}
+    (h : ¬(IsTriad b c f ∧ IsTriad a f D)) : coupledRightCoeff a b c f D I p q r = 0 := by
+  rcases not_and_or.1 h with h | h <;>
+    simp [coupledRightCoeff_def, clebschGordan_eq_zero_of_not_isTriad h]
+
+/-- **Selection rule**: the coefficients of the left coupled vector vanish unless
+`M = m₁ + m₂ + m₃`. -/
+theorem coupledLeftCoeff_eq_zero_of_ne {a b c e D I p q r : ℕ}
+    (h : 2 * I + a + b + c ≠ 2 * p + 2 * q + 2 * r + D) :
+    coupledLeftCoeff a b c e D I p q r = 0 := by
+  refine sum_eq_zero fun k _ ↦ ?_
+  by_cases hk : 2 * k + a + b = 2 * p + 2 * q + e
+  · rw [clebschGordan_eq_zero_of_ne (show 2 * I + e + c ≠ 2 * k + 2 * r + D by omega), mul_zero]
+  · rw [clebschGordan_eq_zero_of_ne hk, zero_mul]
+
+/-- **Selection rule**: the coefficients of the right coupled vector vanish unless
+`M = m₁ + m₂ + m₃`. -/
+theorem coupledRightCoeff_eq_zero_of_ne {a b c f D I p q r : ℕ}
+    (h : 2 * I + a + b + c ≠ 2 * p + 2 * q + 2 * r + D) :
+    coupledRightCoeff a b c f D I p q r = 0 := by
+  refine sum_eq_zero fun l _ ↦ ?_
+  by_cases hl : 2 * l + b + c = 2 * q + 2 * r + f
+  · rw [clebschGordan_eq_zero_of_ne (show 2 * I + a + f ≠ 2 * p + 2 * l + D by omega), mul_zero]
+  · rw [clebschGordan_eq_zero_of_ne hl, zero_mul]
+
+/-- The coefficients of the left coupled vector vanish outside the ranges of the magnetic
+indices. -/
+theorem coupledLeftCoeff_eq_zero_of_lt {a b c e D I p q r : ℕ} (h : a < p ∨ b < q ∨ c < r) :
+    coupledLeftCoeff a b c e D I p q r = 0 := by
+  refine sum_eq_zero fun k _ ↦ ?_
+  rcases h with h | h | h
+  · rw [clebschGordan_eq_zero_of_lt_left h, zero_mul]
+  · rw [clebschGordan_eq_zero_of_lt_right h, zero_mul]
+  · rw [clebschGordan_eq_zero_of_lt_right h, mul_zero]
+
+/-- The coefficients of the right coupled vector vanish outside the ranges of the magnetic
+indices. -/
+theorem coupledRightCoeff_eq_zero_of_lt {a b c f D I p q r : ℕ} (h : a < p ∨ b < q ∨ c < r) :
+    coupledRightCoeff a b c f D I p q r = 0 := by
+  refine sum_eq_zero fun l _ ↦ ?_
+  rcases h with h | h | h
+  · rw [clebschGordan_eq_zero_of_lt_left h, mul_zero]
+  · rw [clebschGordan_eq_zero_of_lt_left h, zero_mul]
+  · rw [clebschGordan_eq_zero_of_lt_right h, zero_mul]
+
+/-- The recoupling coefficient is the inner product of the two coupled vectors. -/
+theorem recouplingCoefficient_eq_sum (a b c e f D I : ℕ) :
+    recouplingCoefficient a b c e f D I =
+      ∑ p ∈ range (a + 1), ∑ q ∈ range (b + 1), ∑ r ∈ range (c + 1),
+        coupledLeftCoeff a b c e D I p q r * coupledRightCoeff a b c f D I p q r := by
+  rw [recouplingCoefficient_def]
+  refine sum_congr rfl fun p _ ↦ sum_congr rfl fun q _ ↦ sum_congr rfl fun r _ ↦ ?_
+  rw [coupledLeftCoeff, coupledRightCoeff, sum_mul_sum]
+  exact sum_congr rfl fun k _ ↦ sum_congr rfl fun l _ ↦ by ring
+
+/-- The right coupled vector is the left coupled vector of the reversed spins `(j₃, j₂, j₁)`, up to
+a sign. -/
+theorem coupledRightCoeff_eq_coupledLeftCoeff (a b c f D I p q r : ℕ) :
+    coupledRightCoeff a b c f D I p q r =
+      (-1) ^ ((b + c - f) / 2 + (a + f - D) / 2) * coupledLeftCoeff c b a f D I r q p := by
+  rw [coupledRightCoeff, coupledLeftCoeff, mul_sum]
+  refine sum_congr rfl fun l _ ↦ ?_
+  rw [clebschGordan_swap b c, clebschGordan_swap a f, pow_add]
+  ring
+
+/-- **Reversal of the three spins**:
+`((j₁ j₂) j₁₂, j₃; J M | j₁, (j₂ j₃) j₂₃; J M) = ((j₃ j₂) j₂₃, j₁; J M | j₃, (j₂ j₁) j₁₂; J M)`,
+the counterpart of the symmetry `{j₁ j₂ j₁₂; j₃ J j₂₃} = {j₃ j₂ j₂₃; j₁ J j₁₂}` of the 6-j symbol.
+-/
+theorem recouplingCoefficient_reverse (a b c e f D I : ℕ) :
+    recouplingCoefficient a b c e f D I = recouplingCoefficient c b a f e D I := by
+  by_cases h : IsTriad a b e ∧ IsTriad e c D ∧ IsTriad b c f ∧ IsTriad a f D
+  swap
+  · rw [recouplingCoefficient_eq_zero_of_not_isTriad h,
+      recouplingCoefficient_eq_zero_of_not_isTriad fun h' ↦ h
+        ⟨(isTriad_comm _ _ _).1 h'.2.2.1, (isTriad_comm _ _ _).1 h'.2.2.2,
+          (isTriad_comm _ _ _).1 h'.1, (isTriad_comm _ _ _).1 h'.2.1⟩]
+  have l₁ := isTriad_iff_mod_two.1 h.1
+  have l₂ := isTriad_iff_mod_two.1 h.2.1
+  have l₃ := isTriad_iff_mod_two.1 h.2.2.1
+  have l₄ := isTriad_iff_mod_two.1 h.2.2.2
+  -- The two coupled vectors carry the same sign under reversal.
+  have hs : (-1 : ℝ) ^ ((b + c - f) / 2 + (a + f - D) / 2) =
+      (-1) ^ ((b + a - e) / 2 + (c + e - D) / 2) :=
+    neg_one_pow_congr (by simp only [Nat.even_iff]; omega)
+  rw [recouplingCoefficient_eq_sum, recouplingCoefficient_eq_sum, sum_comm_cycle]
+  refine sum_congr rfl fun r _ ↦ ?_
+  rw [sum_comm]
+  refine sum_congr rfl fun q _ ↦ sum_congr rfl fun p _ ↦ ?_
+  rw [coupledRightCoeff_eq_coupledLeftCoeff a b c f, coupledRightCoeff_eq_coupledLeftCoeff c b a e,
+    hs]
+  ring
+
+/-- Raising the left coupled vector: `J₊ |(j₁ j₂) j₁₂, j₃; J M⟩` in coefficients. -/
+theorem coupledLeftCoeff_raising (a b c e D I p q r : ℕ) :
+    Real.sqrt ((p * (a + 1 - p) : ℕ) : ℝ) * coupledLeftCoeff a b c e D I (p - 1) q r +
+        Real.sqrt ((q * (b + 1 - q) : ℕ) : ℝ) * coupledLeftCoeff a b c e D I p (q - 1) r +
+        Real.sqrt ((r * (c + 1 - r) : ℕ) : ℝ) * coupledLeftCoeff a b c e D I p q (r - 1) =
+      Real.sqrt (((I + 1) * (D - I) : ℕ) : ℝ) * coupledLeftCoeff a b c e D (I + 1) p q r := by
+  simp only [coupledLeftCoeff, mul_sum]
+  have hk : ∀ k, clebschGordan a b e p q k *
+      (Real.sqrt (((I + 1) * (D - I) : ℕ) : ℝ) * clebschGordan e c D k r (I + 1)) =
+        Real.sqrt ((k * (e + 1 - k) : ℕ) : ℝ) * clebschGordan e c D (k - 1) r I *
+            clebschGordan a b e p q k +
+          Real.sqrt ((r * (c + 1 - r) : ℕ) : ℝ) *
+            (clebschGordan a b e p q k * clebschGordan e c D k (r - 1) I) := fun k ↦ by
+    rw [clebschGordan_raising_truncated]
+    ring
+  simp only [mul_left_comm (Real.sqrt (((I + 1) * (D - I) : ℕ) : ℝ)), hk, sum_add_distrib]
+  rw [← sum_mul_sqrt_mul_succ e (fun k ↦ clebschGordan e c D k r I)
+    (fun k ↦ clebschGordan a b e p q k)]
+  simp only [clebschGordan_raising_truncated, mul_add, sum_add_distrib]
+  rw [add_left_inj]
+  congr 1 <;> exact sum_congr rfl fun k _ ↦ by ring
+
+/-- Raising the right coupled vector: `J₊ |j₁, (j₂ j₃) j₂₃; J M⟩` in coefficients. -/
+theorem coupledRightCoeff_raising (a b c f D I p q r : ℕ) :
+    Real.sqrt ((p * (a + 1 - p) : ℕ) : ℝ) * coupledRightCoeff a b c f D I (p - 1) q r +
+        Real.sqrt ((q * (b + 1 - q) : ℕ) : ℝ) * coupledRightCoeff a b c f D I p (q - 1) r +
+        Real.sqrt ((r * (c + 1 - r) : ℕ) : ℝ) * coupledRightCoeff a b c f D I p q (r - 1) =
+      Real.sqrt (((I + 1) * (D - I) : ℕ) : ℝ) * coupledRightCoeff a b c f D (I + 1) p q r := by
+  simp only [coupledRightCoeff_eq_coupledLeftCoeff]
+  linear_combination (-1 : ℝ) ^ ((b + c - f) / 2 + (a + f - D) / 2) *
+    coupledLeftCoeff_raising c b a f D I r q p
+
+/-- Lowering the left coupled vector: `J₋ |(j₁ j₂) j₁₂, j₃; J M⟩` in coefficients. -/
+theorem coupledLeftCoeff_lowering (a b c e D I p q r : ℕ) :
+    Real.sqrt (((p + 1) * (a - p) : ℕ) : ℝ) * coupledLeftCoeff a b c e D (I + 1) (p + 1) q r +
+        Real.sqrt (((q + 1) * (b - q) : ℕ) : ℝ) * coupledLeftCoeff a b c e D (I + 1) p (q + 1) r +
+        Real.sqrt (((r + 1) * (c - r) : ℕ) : ℝ) * coupledLeftCoeff a b c e D (I + 1) p q (r + 1) =
+      Real.sqrt (((I + 1) * (D - I) : ℕ) : ℝ) * coupledLeftCoeff a b c e D I p q r := by
+  simp only [coupledLeftCoeff, mul_sum]
+  have hk : ∀ k, Real.sqrt (((I + 1) * (D - I) : ℕ) : ℝ) *
+      (clebschGordan a b e p q k * clebschGordan e c D k r I) =
+        clebschGordan a b e p q k * (Real.sqrt (((k + 1) * (e - k) : ℕ) : ℝ) *
+            clebschGordan e c D (k + 1) r (I + 1)) +
+          Real.sqrt (((r + 1) * (c - r) : ℕ) : ℝ) *
+            (clebschGordan a b e p q k * clebschGordan e c D k (r + 1) (I + 1)) := fun k ↦ by
+    rw [mul_left_comm, clebschGordan_lowering]
+    ring
+  simp only [hk, sum_add_distrib]
+  rw [sum_mul_sqrt_mul_succ e (fun k ↦ clebschGordan a b e p q k)
+    (fun k ↦ clebschGordan e c D k r (I + 1))]
+  simp only [clebschGordan_lowering_truncated, add_mul, sum_add_distrib]
+  rw [add_left_inj]
+  congr 1 <;> exact sum_congr rfl fun k _ ↦ by ring
+
+/-- Lowering the right coupled vector: `J₋ |j₁, (j₂ j₃) j₂₃; J M⟩` in coefficients. -/
+theorem coupledRightCoeff_lowering (a b c f D I p q r : ℕ) :
+    Real.sqrt (((p + 1) * (a - p) : ℕ) : ℝ) * coupledRightCoeff a b c f D (I + 1) (p + 1) q r +
+        Real.sqrt (((q + 1) * (b - q) : ℕ) : ℝ) * coupledRightCoeff a b c f D (I + 1) p (q + 1) r +
+        Real.sqrt (((r + 1) * (c - r) : ℕ) : ℝ) * coupledRightCoeff a b c f D (I + 1) p q (r + 1) =
+      Real.sqrt (((I + 1) * (D - I) : ℕ) : ℝ) * coupledRightCoeff a b c f D I p q r := by
+  simp only [coupledRightCoeff_eq_coupledLeftCoeff]
+  linear_combination (-1 : ℝ) ^ ((b + c - f) / 2 + (a + f - D) / 2) *
+    coupledLeftCoeff_lowering c b a f D I r q p
+
+/-- **Independence of `M`**, one step: the recoupling coefficient at `M + 1` equals the one at
+`M`. -/
+private theorem recouplingCoefficient_succ {a b c e f D I : ℕ} (hI : I < D) :
+    recouplingCoefficient a b c e f D (I + 1) = recouplingCoefficient a b c e f D I := by
+  refine mul_left_cancel₀ (sqrt_succ_mul_sub_pos hI).ne' ?_
+  rw [recouplingCoefficient_eq_sum, recouplingCoefficient_eq_sum]
+  simp only [mul_sum]
+  calc ∑ p ∈ range (a + 1), ∑ q ∈ range (b + 1), ∑ r ∈ range (c + 1),
+        Real.sqrt (((I + 1) * (D - I) : ℕ) : ℝ) *
+          (coupledLeftCoeff a b c e D (I + 1) p q r * coupledRightCoeff a b c f D (I + 1) p q r)
+      = ∑ p ∈ range (a + 1), ∑ q ∈ range (b + 1), ∑ r ∈ range (c + 1),
+        (Real.sqrt ((p * (a + 1 - p) : ℕ) : ℝ) * coupledRightCoeff a b c f D I (p - 1) q r +
+          Real.sqrt ((q * (b + 1 - q) : ℕ) : ℝ) * coupledRightCoeff a b c f D I p (q - 1) r +
+          Real.sqrt ((r * (c + 1 - r) : ℕ) : ℝ) * coupledRightCoeff a b c f D I p q (r - 1)) *
+          coupledLeftCoeff a b c e D (I + 1) p q r :=
+        sum_congr rfl fun p _ ↦ sum_congr rfl fun q _ ↦ sum_congr rfl fun r _ ↦ by
+          rw [coupledRightCoeff_raising]
+          ring
+    _ = ∑ p ∈ range (a + 1), ∑ q ∈ range (b + 1), ∑ r ∈ range (c + 1),
+        coupledRightCoeff a b c f D I p q r *
+          (Real.sqrt (((p + 1) * (a - p) : ℕ) : ℝ) *
+              coupledLeftCoeff a b c e D (I + 1) (p + 1) q r +
+            Real.sqrt (((q + 1) * (b - q) : ℕ) : ℝ) *
+              coupledLeftCoeff a b c e D (I + 1) p (q + 1) r +
+            Real.sqrt (((r + 1) * (c - r) : ℕ) : ℝ) *
+              coupledLeftCoeff a b c e D (I + 1) p q (r + 1)) :=
+        (sum_mul_lowering_eq_sum_raising_mul a b c _ _).symm
+    _ = _ := sum_congr rfl fun p _ ↦ sum_congr rfl fun q _ ↦ sum_congr rfl fun r _ ↦ by
+          rw [coupledLeftCoeff_lowering]
+          ring
+
+/-- **Independence of `M`**: the recoupling coefficient at any `M` equals the one at `M = J`. -/
+theorem recouplingCoefficient_eq_of_le (a b c e f D : ℕ) {I : ℕ} (hI : I ≤ D) :
+    recouplingCoefficient a b c e f D I = recouplingCoefficient a b c e f D D := by
+  induction hI using Nat.decreasingInduction with
+  | self => rfl
+  | of_succ k hk ih => rw [← recouplingCoefficient_succ hk, ih]
+
+/-! ### Projection of a highest-weight vector -/
+
+/-- The projections of the highest-weight left coupled vector onto the coupled spin `f` of the
+last two factors are killed by raising `J₁₊ + J₂₃₊`. -/
+private theorem coupledLeftCoeff_proj_raising (a b c e f D p l : ℕ) :
+    Real.sqrt ((p * (a + 1 - p) : ℕ) : ℝ) *
+        (∑ q ∈ range (b + 1), ∑ r ∈ range (c + 1),
+          clebschGordan b c f q r l * coupledLeftCoeff a b c e D D (p - 1) q r) +
+      Real.sqrt ((l * (f + 1 - l) : ℕ) : ℝ) *
+        ∑ q ∈ range (b + 1), ∑ r ∈ range (c + 1),
+          clebschGordan b c f q r (l - 1) * coupledLeftCoeff a b c e D D p q r = 0 := by
+  have hr := sum_clebschGordan_mul_raising b c f l fun q r ↦ coupledLeftCoeff a b c e D D p q r
+  rw [← hr, mul_sum, ← sum_add_distrib]
+  refine sum_eq_zero fun q _ ↦ ?_
+  rw [mul_sum, ← sum_add_distrib]
+  refine sum_eq_zero fun r _ ↦ ?_
+  have h := coupledLeftCoeff_raising a b c e D D p q r
+  simp only [Nat.sub_self, mul_zero, Nat.cast_zero, Real.sqrt_zero, zero_mul] at h
+  linear_combination clebschGordan b c f q r l * h
+
+/-- The projections of the highest-weight left coupled vector onto the coupled spin `f` vanish
+outside the box `[0, 2j₁] × [0, 2j₂₃]` and off the weight `J` of `j₁ ⊗ j₂₃ → J`. -/
+private theorem coupledLeftCoeff_proj_support {a b c e f D p l : ℕ}
+    (h : ∑ q ∈ range (b + 1), ∑ r ∈ range (c + 1),
+      clebschGordan b c f q r l * coupledLeftCoeff a b c e D D p q r ≠ 0) :
+    p ≤ a ∧ l ≤ f ∧ 2 * D + a + f = 2 * p + 2 * l + D := by
+  obtain ⟨q, -, h⟩ := exists_ne_zero_of_sum_ne_zero h
+  obtain ⟨r, -, h⟩ := exists_ne_zero_of_sum_ne_zero h
+  obtain ⟨h₁, h₂⟩ := mul_ne_zero_iff.1 h
+  have := weight_eq_of_clebschGordan_ne_zero h₁
+  refine ⟨not_lt.1 fun hp ↦ h₂ (coupledLeftCoeff_eq_zero_of_lt (Or.inl hp)),
+    not_lt.1 fun hl ↦ h₁ (clebschGordan_eq_zero_of_lt hl _ _), ?_⟩
+  by_contra hw
+  exact h₂ (coupledLeftCoeff_eq_zero_of_ne (by omega))
+
+/-- The projections of the right coupled vector onto the coupled spin `e` of the first two
+factors are, up to a sign, those of the left coupled vector of the reversed spins `(j₃, j₂, j₁)`
+onto `e`, with the two indices exchanged. -/
+private theorem sum_clebschGordan_mul_coupledRightCoeff (a b c e f D k r : ℕ) :
+    ∑ p ∈ range (a + 1), ∑ q ∈ range (b + 1),
+        clebschGordan a b e p q k * coupledRightCoeff a b c f D D p q r =
+      (-1) ^ ((a + b - e) / 2) * (-1) ^ ((b + c - f) / 2 + (a + f - D) / 2) *
+        ∑ q ∈ range (b + 1), ∑ p ∈ range (a + 1),
+          clebschGordan b a e q p k * coupledLeftCoeff c b a f D D r q p := by
+  rw [sum_comm, mul_sum]
+  refine sum_congr rfl fun q _ ↦ ?_
+  rw [mul_sum]
+  refine sum_congr rfl fun p _ ↦ ?_
+  rw [coupledRightCoeff_eq_coupledLeftCoeff, clebschGordan_swap a b e]
+  ring
+
+/-- **Extraction at `m₁ = j₁`, `M = J`**: the recoupling coefficient times the top coefficient
+`(j₁ j₁ j₂₃ (J - j₁) | J J)` is the projection of the left coupled vector at `m₁ = j₁` onto the
+coupled spin `j₂₃`. With an inadmissible triple `(j₁ j₂₃ J)` both sides are `0`. -/
+theorem recouplingCoefficient_mul_clebschGordan_left_top (a b c e f D : ℕ) :
+    recouplingCoefficient a b c e f D D * clebschGordan a f D a ((D + f - a) / 2) D =
+      ∑ q ∈ range (b + 1), ∑ r ∈ range (c + 1),
+        clebschGordan b c f q r ((D + f - a) / 2) * coupledLeftCoeff a b c e D D a q r := by
+  have hsum : recouplingCoefficient a b c e f D D =
+      ∑ p ∈ range (a + 1), ∑ l ∈ range (f + 1),
+        (∑ q ∈ range (b + 1), ∑ r ∈ range (c + 1),
+          clebschGordan b c f q r l * coupledLeftCoeff a b c e D D p q r) *
+          clebschGordan a f D p l D := by
+    rw [recouplingCoefficient_eq_sum]
+    refine sum_congr rfl fun p _ ↦ ?_
+    simp only [coupledRightCoeff, mul_sum, sum_mul]
+    rw [sum_comm_cycle]
+    exact sum_congr rfl fun l _ ↦ sum_congr rfl fun q _ ↦ sum_congr rfl fun r _ ↦ by ring
+  rw [hsum]
+  exact sum_mul_clebschGordan_mul_eq_of_raising (coupledLeftCoeff_proj_raising a b c e f D)
+    fun _ _ h ↦ (coupledLeftCoeff_proj_support h).2
+
+/-- **Extraction at `M = J`, top `m₁₂`**: the recoupling coefficient times the top coefficient
+`(j₁₂ j₁₂ j₃ (J - j₁₂) | J J)` is the projection of the right coupled vector at `m₁₂ = j₁₂`. With an
+inadmissible triple `(j₁₂ j₃ J)` both sides are `0`. -/
+theorem recouplingCoefficient_mul_clebschGordan_right_top (a b c e f D : ℕ) :
+    recouplingCoefficient a b c e f D D * clebschGordan e c D e ((D + c - e) / 2) D =
+      ∑ p ∈ range (a + 1), ∑ q ∈ range (b + 1),
+        clebschGordan a b e p q e * coupledRightCoeff a b c f D D p q ((D + c - e) / 2) := by
+  have hsum : recouplingCoefficient a b c e f D D =
+      ∑ k ∈ range (e + 1), ∑ r ∈ range (c + 1),
+        (∑ p ∈ range (a + 1), ∑ q ∈ range (b + 1),
+          clebschGordan a b e p q k * coupledRightCoeff a b c f D D p q r) *
+          clebschGordan e c D k r D := by
+    rw [recouplingCoefficient_eq_sum]
+    simp only [coupledLeftCoeff, sum_mul]
+    conv_rhs => rw [← sum_comm_pairs]
+    refine sum_congr rfl fun p _ ↦ sum_congr rfl fun q _ ↦ ?_
+    conv_lhs => rw [sum_comm]
+    exact sum_congr rfl fun r _ ↦ sum_congr rfl fun k _ ↦ by ring
+  rw [hsum]
+  -- By reversal of the spins, the projections are those of the left coupled vector, read from the
+  -- other end of the line of weight `J`.
+  refine sum_mul_clebschGordan_mul_eq_of_raising (fun k r ↦ ?_) fun k r h ↦ ?_
+  · rw [sum_clebschGordan_mul_coupledRightCoeff, sum_clebschGordan_mul_coupledRightCoeff]
+    linear_combination (-1 : ℝ) ^ ((a + b - e) / 2) * (-1) ^ ((b + c - f) / 2 + (a + f - D) / 2) *
+      coupledLeftCoeff_proj_raising c b a f e D r k
+  · rw [sum_clebschGordan_mul_coupledRightCoeff] at h
+    have := coupledLeftCoeff_proj_support (right_ne_zero_of_mul h)
+    omega
+
+/-- The sum over `M` of the recoupling coefficients is `2J + 1` times the one at `M = J`. -/
+private theorem sum_recouplingCoefficient (a b c e f D : ℕ) :
+    ∑ I ∈ range (D + 1), recouplingCoefficient a b c e f D I =
+      ((D : ℝ) + 1) * recouplingCoefficient a b c e f D D := by
+  rw [sum_congr rfl fun I hI ↦ recouplingCoefficient_eq_of_le a b c e f D
+    (Nat.lt_succ_iff.1 (mem_range.1 hI)), sum_const, card_range, nsmul_eq_mul]
+  push_cast
+  ring
+
+/-- One term of the sum over all magnetic numbers in `recouplingCoefficient_swap_rows`: each
+coefficient is a rotated and swapped coefficient of the other side. -/
+private theorem clebschGordan_mul_swap_rows {a b c e f D : ℕ} (h₁ : IsTriad a b e)
+    (h₂ : IsTriad e c D) (h₃ : IsTriad b c f) (h₄ : IsTriad a f D) :
+    ∀ I ∈ range (D + 1), ∀ i₁ ∈ range (a + 1), ∀ i₂ ∈ range (b + 1),
+      ∀ i₃ ∈ range (c + 1), ∀ i₁₂ ∈ range (e + 1), ∀ i₂₃ ∈ range (f + 1),
+      clebschGordan a b e i₁ i₂ i₁₂ * clebschGordan e c D i₁₂ i₃ I *
+          clebschGordan b c f i₂ i₃ i₂₃ * clebschGordan a f D i₁ i₂₃ I =
+        ((D : ℝ) + 1) / ((b : ℝ) + 1) *
+          (clebschGordan c D e i₃ (D - I) (e - i₁₂) * clebschGordan e a b (e - i₁₂) i₁ (b - i₂) *
+            clebschGordan D a f (D - I) i₁ (f - i₂₃) *
+            clebschGordan c f b i₃ (f - i₂₃) (b - i₂)) := by
+  have l₁ := isTriad_iff_mod_two.1 h₁
+  have l₂ := isTriad_iff_mod_two.1 h₂
+  have l₃ := isTriad_iff_mod_two.1 h₃
+  have l₄ := isTriad_iff_mod_two.1 h₄
+  have hsign : ∀ i₁ i₃ : ℕ, (-1 : ℝ) ^ (a - i₁) * (-1) ^ ((a + e - b) / 2) *
+      ((-1) ^ ((e + c - D) / 2) * (-1) ^ (c - i₃)) * ((-1) ^ ((b + c - f) / 2) * (-1) ^ (c - i₃)) *
+      ((-1) ^ (a - i₁) * (-1) ^ ((a + D - f) / 2)) = 1 := fun i₁ i₃ ↦ by
+    simp only [← pow_add]
+    exact (Nat.even_iff.2 (by omega)).neg_one_pow
+  have hsqrt : Real.sqrt (((e : ℝ) + 1) / ((b : ℝ) + 1)) *
+      Real.sqrt (((D : ℝ) + 1) / ((e : ℝ) + 1)) * Real.sqrt (((f : ℝ) + 1) / ((b : ℝ) + 1)) *
+      Real.sqrt (((D : ℝ) + 1) / ((f : ℝ) + 1)) = ((D : ℝ) + 1) / ((b : ℝ) + 1) := by
+    rw [← Real.sqrt_mul (by positivity), ← Real.sqrt_mul (by positivity),
+      ← Real.sqrt_mul (by positivity), ← Real.sqrt_sq (by positivity : (0 : ℝ) ≤ (D + 1) / (b + 1))]
+    congr 1
+    field_simp
+  intro I hI i₁ _ i₂ hi₂ i₃ _ i₁₂ hi₁₂ i₂₃ hi₂₃
+  simp only [mem_range, Nat.lt_succ_iff] at hI hi₂ hi₁₂ hi₂₃
+  rw [clebschGordan_rotate hi₂ hi₁₂, clebschGordan_swap a e b,
+    clebschGordan_swap e c D, clebschGordan_rotate hi₁₂ hI,
+    clebschGordan_swap b c f, clebschGordan_rotate hi₂ hi₂₃,
+    clebschGordan_rotate hi₂₃ hI, clebschGordan_swap a D f]
+  rw [← hsqrt]
+  linear_combination (clebschGordan c D e i₃ (D - I) (e - i₁₂) *
+    clebschGordan e a b (e - i₁₂) i₁ (b - i₂) * clebschGordan D a f (D - I) i₁ (f - i₂₃) *
+    clebschGordan c f b i₃ (f - i₂₃) (b - i₂) *
+    (Real.sqrt (((e : ℝ) + 1) / ((b : ℝ) + 1)) * Real.sqrt (((D : ℝ) + 1) / ((e : ℝ) + 1)) *
+      Real.sqrt (((f : ℝ) + 1) / ((b : ℝ) + 1)) *
+      Real.sqrt (((D : ℝ) + 1) / ((f : ℝ) + 1)))) * hsign i₁ i₃
+
+/-- The row symmetry for admissible triples. -/
+private theorem recouplingCoefficient_swap_rows_of_isTriad {a b c e f D : ℕ} (h₁ : IsTriad a b e)
+    (h₂ : IsTriad e c D) (h₃ : IsTriad b c f) (h₄ : IsTriad a f D) :
+    recouplingCoefficient a b c e f D D = recouplingCoefficient c D a e f b b := by
+  have key := clebschGordan_mul_swap_rows h₁ h₂ h₃ h₄
+  have hsum : ∑ I ∈ range (D + 1), recouplingCoefficient a b c e f D I =
+      ((D : ℝ) + 1) / ((b : ℝ) + 1) *
+        ∑ I ∈ range (b + 1), recouplingCoefficient c D a e f b I := by
+    simp only [recouplingCoefficient_def]
+    rw [sum_comm_pairs, mul_sum]
+    conv_rhs => rw [← sum_flip (n := b) _]
+    refine sum_congr rfl fun i₂ hi₂ ↦ ?_
+    rw [mul_sum]
+    refine sum_congr rfl fun i₃ hi₃ ↦ ?_
+    rw [mul_sum, ← sum_flip (n := D) _]
+    refine sum_congr rfl fun I hI ↦ ?_
+    rw [mul_sum]
+    refine sum_congr rfl fun i₁ hi₁ ↦ ?_
+    rw [mul_sum, ← sum_flip (n := e) _]
+    refine sum_congr rfl fun i₁₂ hi₁₂ ↦ ?_
+    rw [mul_sum, ← sum_flip (n := f) _]
+    refine sum_congr rfl fun i₂₃ hi₂₃ ↦ ?_
+    simp only [mem_range, Nat.lt_succ_iff] at hI hi₂ hi₁₂ hi₂₃
+    rw [key (D - I) (mem_range.2 (by omega)) i₁ hi₁ i₂ (mem_range.2 (by omega)) i₃ hi₃
+      (e - i₁₂) (mem_range.2 (by omega)) (f - i₂₃) (mem_range.2 (by omega)),
+      Nat.sub_sub_self hI, Nat.sub_sub_self hi₁₂, Nat.sub_sub_self hi₂₃]
+  rw [sum_recouplingCoefficient, sum_recouplingCoefficient] at hsum
+  have hb : (b : ℝ) + 1 ≠ 0 := by positivity
+  have hD : (D : ℝ) + 1 ≠ 0 := by positivity
+  have h' : ((D : ℝ) + 1) / ((b : ℝ) + 1) * (((b : ℝ) + 1) * recouplingCoefficient c D a e f b b) =
+      ((D : ℝ) + 1) * recouplingCoefficient c D a e f b b := by
+    field_simp
+  exact mul_left_cancel₀ hD (hsum.trans h')
+
+/-- **The row symmetry of the recoupling coefficient**:
+`((j₁ j₂) j₁₂, j₃; J M | j₁, (j₂ j₃) j₂₃; J M) = ((j₃ J) j₁₂, j₁; j₂ M' | j₃, (J j₁) j₂₃; j₂ M')`
+for all magnetic numbers `M` and `M'`, the counterpart of `TauCeti.SU2.sixJ_swap_rows`. With an
+inadmissible triple both sides are `0`. -/
+theorem recouplingCoefficient_swap_rows (a b c e f D : ℕ) {I I' : ℕ} (hI : I ≤ D)
+    (hI' : I' ≤ b) :
+    recouplingCoefficient a b c e f D I = recouplingCoefficient c D a e f b I' := by
+  rw [recouplingCoefficient_eq_of_le _ _ _ _ _ _ hI, recouplingCoefficient_eq_of_le _ _ _ _ _ _ hI']
+  by_cases h : IsTriad a b e ∧ IsTriad e c D ∧ IsTriad b c f ∧ IsTriad a f D
+  · exact recouplingCoefficient_swap_rows_of_isTriad h.1 h.2.1 h.2.2.1 h.2.2.2
+  · rw [recouplingCoefficient_eq_zero_of_not_isTriad h,
+      recouplingCoefficient_eq_zero_of_not_isTriad fun h' ↦ h ⟨(isTriad_rotate _ _ _).1 h'.2.1,
+        (isTriad_rotate _ _ _).2 h'.1, (isTriad_rotate _ _ _).2 h'.2.2.2,
+        (isTriad_rotate _ _ _).1 h'.2.2.1⟩]
+
+end TauCeti.SU2

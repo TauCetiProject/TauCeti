@@ -64,9 +64,10 @@ example (h : aeval (1 : ZMod 2) (cyclotomic 4 (ZMod 2)) = 0) :
     rw [ZMod.natCast_self, Ideal.span_singleton_eq_bot.2 rfl]
     infer_instance) h
 
-/-- *test_int_pos_isDomain*: the full integral cyclotomic completion is a domain. -/
+/-- *test_int_pos_isDomain*: the full integral cyclotomic completion is a domain, found by
+instance search. -/
 example : IsDomain (CycloCompletion ℤ {n | 0 < n}) :=
-  isDomain_int_of_isCycloAdjConnected isCycloAdjConnected_int_pos (n := 1) Nat.one_pos Nat.one_pos
+  inferInstance
 
 /-- *test_divisors_twelve_isDomain*: the integral cyclotomic completion at the divisors of `12` is a
 domain. -/

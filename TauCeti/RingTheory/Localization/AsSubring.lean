@@ -15,10 +15,14 @@ Mathlib's `Localization.subalgebra.ofField K S hS` realizes the localization of 
 submonoid `S` of non-zero-divisors inside the fraction field `K` of `A`. This file records that
 its elements are exactly the quotients `a / s` with `s ∈ S`, and that the localization of a
 Dedekind domain, so realized, is again a Dedekind domain. For the localization at a prime `P`, the
-hypothesis `S ≤ A⁰` holds for any ring with a fraction field.
+hypothesis `S ≤ A⁰` holds for any ring with a fraction field. The underlying map
+`Localization.mapToFractionRing` from a localization of `A` at `S` to a total ring of fractions of
+`A` is injective, for any commutative ring `A`.
 
 ## Main results
 
+* `Localization.mapToFractionRing_injective`: the map from a localization at non-zero-divisors to
+  a total ring of fractions is injective.
 * `Ideal.primeCompl_le_nonZeroDivisors_of_isFractionRing`: the complement of a prime ideal of a
   ring with a fraction field consists of non-zero-divisors.
 * `Ideal.algebraMap_ne_zero_of_notMem`: an element outside an ideal has nonzero image in the
@@ -29,6 +33,24 @@ hypothesis `S ≤ A⁰` holds for any ring with a fraction field.
 -/
 
 public section
+
+namespace Localization
+
+open scoped nonZeroDivisors
+
+variable {A : Type*} (K : Type*) [CommRing A] [CommRing K] [Algebra A K] [IsFractionRing A K]
+  (S : Submonoid A) (B : Type*) [CommRing B] [Algebra A B] [IsLocalization S B]
+
+/-- The map from a localization of `A` at a submonoid `S` of non-zero-divisors to a total ring of
+fractions of `A` is injective: both `A → B` and `A → K` are injective, and every element of `B`
+is a fraction with denominator in `S`. This is the injectivity argument inside Mathlib's instance
+`Localization.isLocalization_range_mapToFractionRing`, stated separately. -/
+theorem mapToFractionRing_injective (hS : S ≤ A⁰) :
+    Function.Injective (mapToFractionRing K S B hS) :=
+  (IsLocalization.lift_injective_iff _).2 fun a b ↦ by
+    rw [(IsLocalization.injective B hS).eq_iff, (IsFractionRing.injective A K).eq_iff]
+
+end Localization
 
 namespace Localization.subalgebra
 

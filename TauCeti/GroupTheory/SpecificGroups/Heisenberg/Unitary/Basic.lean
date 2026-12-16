@@ -17,7 +17,9 @@ For an involution `σ` of a commutative ring, the equations `y = σ(x)` and
 `z + σ(z) = x σ(x)` define a subgroup of the Heisenberg group. Its matrices are exactly the
 upper unitriangular isometries of the signed reversal form
 `!![0, 0, 1; 0, -1, 0; 1, 0, 0]`. Over a quadratic finite-field extension this is the twisted
-root group in `SU₃`, including in characteristic two.
+root group in `SU₃`, including in characteristic two. For an arbitrary ring endomorphism `σ` the
+same isometry condition reads `y = σ(x)`, `x = σ(y)` and `z + σ(z) = x y`
+(`TauCeti.HeisenbergGroup.mem_unitarySubgroup_iff`).
 
 Multiplication and inversion are inherited from the Heisenberg group, so the parameters obey
 `(x,z)(x',z') = (x+x', z+z'+x σ(x'))`. The commutator has parameters
@@ -97,6 +99,28 @@ theorem z_add_map_z (a : unitarySubgroup σ) :
 
 end unitarySubgroup
 
+/-- A Heisenberg element preserves the signed reversal form exactly when `y = σ x`, `x = σ y`
+and `z + σ z = x * y`. -/
+theorem mem_unitarySubgroup_iff {a : HeisenbergGroup R} :
+    a ∈ unitarySubgroup σ ↔ a.y = σ a.x ∧ a.x = σ a.y ∧ a.z + σ a.z = a.x * a.y := by
+  constructor
+  · intro ha
+    have hy := unitarySubgroup.y_eq ⟨a, ha⟩
+    have hx := unitarySubgroup.map_map_x ⟨a, ha⟩
+    have hz := unitarySubgroup.z_add_map_z ⟨a, ha⟩
+    simp only at hy hx hz
+    exact ⟨hy, by rw [hy, hx], by rw [hz, hy]⟩
+  · rintro ⟨hy, hx, hz⟩
+    rw [mem_unitarySubgroup_iff_transpose_map_toMatrix_mul_mul_eq]
+    ext i j
+    by_cases hij : i = 2 ∧ j = 2
+    · obtain ⟨rfl, rfl⟩ := hij
+      -- The (2,2) entry is exactly the trace-norm equation.
+      simp [toMatrix_apply, Matrix.mul_apply, Fin.sum_univ_three, ← hx]
+      linear_combination hz
+    · fin_cases i <;> fin_cases j <;>
+        simp [toMatrix_apply, Matrix.mul_apply, Fin.sum_univ_three, ← hx, ← hy] at hij ⊢
+
 variable (hσ : Function.Involutive σ)
 
 /-- For an involution `σ`, a Heisenberg element preserves the signed reversal form exactly
@@ -104,19 +128,12 @@ when `y = σ x` and `z + σ z = x * σ x`. -/
 @[simp]
 theorem mem_unitarySubgroup (hσ : Function.Involutive σ) {a : HeisenbergGroup R} :
     a ∈ unitarySubgroup σ ↔ a.y = σ a.x ∧ a.z + σ a.z = a.x * σ a.x := by
+  rw [mem_unitarySubgroup_iff]
   constructor
-  · intro ha
-    exact ⟨unitarySubgroup.y_eq ⟨a, ha⟩, unitarySubgroup.z_add_map_z ⟨a, ha⟩⟩
+  · rintro ⟨hy, -, hz⟩
+    exact ⟨hy, by rw [hz, hy]⟩
   · rintro ⟨hy, hz⟩
-    rw [mem_unitarySubgroup_iff_transpose_map_toMatrix_mul_mul_eq]
-    ext i j
-    by_cases hij : i = 2 ∧ j = 2
-    · obtain ⟨rfl, rfl⟩ := hij
-      -- The (2,2) entry is exactly the trace-norm equation.
-      simp [toMatrix_apply, Matrix.mul_apply, Fin.sum_univ_three, hy, hσ a.x]
-      linear_combination hz
-    · fin_cases i <;> fin_cases j <;>
-        simp_all [toMatrix_apply, Matrix.mul_apply, Fin.sum_univ_three, hσ a.x]
+    exact ⟨hy, by rw [hy, hσ], by rw [hz, hy]⟩
 
 /-- Construct a unitary root element from parameters whose trace is the norm. -/
 def unitaryMk (σ : R →+* R) (hσ : Function.Involutive σ)

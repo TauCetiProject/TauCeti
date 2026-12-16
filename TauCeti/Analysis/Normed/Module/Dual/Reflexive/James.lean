@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.DoubleDual
+import TauCeti.Analysis.Normed.Module.DoubleDual
 import TauCeti.Analysis.Normed.Module.Annihilator
 import TauCeti.Analysis.Normed.Module.Dual.Helly
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
@@ -64,8 +65,9 @@ theorem exists_seq_dual_triangular_of_not_surjective_inclusionInDoubleDual [Comp
   obtain ⟨φ, hφ⟩ := not_forall.mp hE
   let J := inclusionInDoubleDual 𝕜 E
   let R := LinearMap.range J.toLinearMap
-  have hR : IsClosed (R : Set (StrongDual 𝕜 (StrongDual 𝕜 E))) :=
-    (inclusionInDoubleDualLi 𝕜 (E := E)).isometry.isUniformInducing.isComplete_range.isClosed
+  have hR : IsClosed (R : Set (StrongDual 𝕜 (StrongDual 𝕜 E))) := by
+    rw [LinearMap.coe_range]
+    exact isClosed_range_inclusionInDoubleDual 𝕜 E
   have hd : 0 < infDist φ (R : Set (StrongDual 𝕜 (StrongDual 𝕜 E))) :=
     (hR.notMem_iff_infDist_pos R.nonempty).1 hφ
   obtain ⟨Φ, hΦR, hΦnorm, hΦφ⟩ := Submodule.exists_dual_eq_infDist (𝕜 := 𝕜) R φ

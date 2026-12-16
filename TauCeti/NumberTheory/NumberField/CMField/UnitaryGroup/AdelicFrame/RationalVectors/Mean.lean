@@ -1,0 +1,162 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.RationalVectors
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.MulVec
+import TauCeti.MeasureTheory.Group.InvariantProbabilityMeasure
+import TauCeti.Topology.Algebra.Group.Quotient.Basic
+import TauCeti.Topology.Algebra.Group.Quotient.Periodic
+import Mathlib.MeasureTheory.Integral.Prod
+
+/-!
+# Means over the quotients by the standard rational vectors
+
+For a CM field `E` and a finite type `p`, the standard rational vectors `E^p` form a cocompact
+subgroup of `𝔸^p = (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])`. This file computes means of
+continuous periodic functions over `𝔸^p / E^p`, against invariant probability measures on the
+quotients, in two ways: in stages along `𝔸^{p ⊕ q} ≃ 𝔸^p × 𝔸^q`, and through a rational matrix with
+a right inverse.
+
+## Main results
+
+* `TauCeti.integral_out_adelicSplitEquiv`: the mean over `𝔸^{p ⊕ q} / E^{p ⊕ q}` is the mean over
+  `𝔸^q / E^q` of the mean over `𝔸^p / E^p`.
+* `TauCeti.integral_out_adelicMulVec`: the mean over `𝔸^p / E^p` can be computed over `𝔸^q / E^q`
+  through a rational matrix `C : E^q → E^p` with a right inverse.
+
+## References
+
+Adapted from the uses of `New.quotMean_quotMean` and `New.quotMean_comp`
+(`src/Lib/Adelic/QuotientMeasure/Basic.lean`) in `New.Space.Splitting.zeroTerm_comp` and
+`New.Space.Splitting.zeroTerm_congr` (`src/Lib/Weil/MixedModel/ZeroTerm.lean`) of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+descended from https://github.com/lsernau/grh-lean).
+-/
+
+public section
+noncomputable section
+
+open Matrix MeasureTheory NumberField
+open scoped NumberField.AdeleRing
+
+namespace TauCeti
+
+variable {E : Type} [Field E] [NumberField E] [IsCMField E] {p q : Type*} [Fintype p]
+  [DecidableEq p] [Fintype q] [DecidableEq q]
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+variable (μ : Measure (((p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) ⧸
+    (FramedHermitianSpace.standard E p).rationalVectors.range))
+  (μ' : Measure (((q → InfiniteAdeleRing E) × (q → 𝔸ᶠ[E])) ⧸
+    (FramedHermitianSpace.standard E q).rationalVectors.range))
+  [IsProbabilityMeasure μ] [μ.IsAddRightInvariant] [IsProbabilityMeasure μ']
+  [μ'.IsAddRightInvariant]
+
+/-- **Means in stages**: for a continuous function `G` on `𝔸^{p ⊕ q}` periodic under `E^{p ⊕ q}`,
+the mean of `G` over `𝔸^{p ⊕ q} / E^{p ⊕ q}` is the mean over `b' ∈ 𝔸^q / E^q` of the mean over
+`b ∈ 𝔸^p / E^p` of `G(b, b')`, for the invariant probability measures. -/
+theorem integral_out_adelicSplitEquiv
+    (μ'' : Measure (((p ⊕ q → InfiniteAdeleRing E) × (p ⊕ q → 𝔸ᶠ[E])) ⧸
+      (FramedHermitianSpace.standard E (p ⊕ q)).rationalVectors.range))
+    [IsProbabilityMeasure μ''] [μ''.IsAddRightInvariant]
+    {G : (p ⊕ q → InfiniteAdeleRing E) × (p ⊕ q → 𝔸ᶠ[E]) → F} (hG : Continuous G)
+    (hper : ∀ c, ∀ γ ∈ (FramedHermitianSpace.standard E (p ⊕ q)).rationalVectors.range,
+      G (c + γ) = G c) :
+    ∫ r, G (Quotient.out r) ∂μ'' =
+      ∫ r', ∫ r, G (adelicSplitEquiv E (Equiv.refl _) (Quotient.out r, Quotient.out r'))
+        ∂μ ∂μ' := by
+  set σ := adelicSplitEquiv E (Equiv.refl (p ⊕ q))
+  have h_rat (γ : p → E) (γ' : q → E) :
+      σ ((FramedHermitianSpace.standard E p).rationalVectors γ,
+        (FramedHermitianSpace.standard E q).rationalVectors γ') =
+        (FramedHermitianSpace.standard E (p ⊕ q)).rationalVectors (Sum.elim γ γ') := by
+    simp only [σ, adelicSplitEquiv_apply, FramedHermitianSpace.rationalVectors_standard,
+      Equiv.refl_symm, Equiv.coe_refl, Function.comp_id, ← Sum.comp_elim]
+  -- The map `(b, b') ↦ (b, b')` of the quotients, through the inclusions of the two blocks.
+  let ι₁ := QuotientAddGroup.map (FramedHermitianSpace.standard E p).rationalVectors.range
+    (FramedHermitianSpace.standard E (p ⊕ q)).rationalVectors.range
+    (σ.toAddMonoidHom.comp (AddMonoidHom.inl _ _)) (by
+      rintro _ ⟨γ, rfl⟩
+      exact ⟨Sum.elim γ 0, by simpa using (h_rat γ 0).symm⟩)
+  let ι₂ := QuotientAddGroup.map (FramedHermitianSpace.standard E q).rationalVectors.range
+    (FramedHermitianSpace.standard E (p ⊕ q)).rationalVectors.range
+    (σ.toAddMonoidHom.comp (AddMonoidHom.inr _ _)) (by
+      rintro _ ⟨γ', rfl⟩
+      exact ⟨Sum.elim 0 γ', by simpa using (h_rat 0 γ').symm⟩)
+  let π := ι₁.coprod ι₂
+  have hπ (a : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E]))
+      (b : (q → InfiniteAdeleRing E) × (q → 𝔸ᶠ[E])) :
+      π (QuotientAddGroup.mk a, QuotientAddGroup.mk b) = QuotientAddGroup.mk (σ (a, b)) := by
+    rw [AddMonoidHom.coprod_apply, QuotientAddGroup.map_mk, QuotientAddGroup.map_mk,
+      ← QuotientAddGroup.mk_add]
+    congr 1
+    simpa using (map_add σ (a, 0) (0, b)).symm
+  have hι₁ : Continuous ι₁ := QuotientAddGroup.continuous_map _ _ _
+    ((map_continuous σ).comp (continuous_id.prodMk continuous_const)) _
+  have hι₂ : Continuous ι₂ := QuotientAddGroup.continuous_map _ _ _
+    ((map_continuous σ).comp (continuous_const.prodMk continuous_id)) _
+  have hπ_cont : Continuous π := (hι₁.comp continuous_fst).add (hι₂.comp continuous_snd)
+  have hπ_surj : Function.Surjective π := by
+    intro r
+    obtain ⟨c, rfl⟩ := QuotientAddGroup.mk_surjective r
+    exact ⟨(QuotientAddGroup.mk (σ.symm c).1, QuotientAddGroup.mk (σ.symm c).2), by
+      rw [hπ, Prod.mk.eta, σ.apply_symm_apply]⟩
+  have hG_out := QuotientAddGroup.continuous_apply_out hG hper
+  rw [← Measure.integral_comp_eq_of_isAddRightInvariant (μ.prod μ') μ'' π hπ_cont.measurable hπ_surj
+      hG_out.aestronglyMeasurable,
+    integral_prod_symm (fun x ↦ G (Quotient.out (π x))) (integrableOn_univ.1
+      ((hG_out.comp hπ_cont).continuousOn.integrableOn_compact isCompact_univ))]
+  refine integral_congr_ae (.of_forall fun r' ↦ integral_congr_ae (.of_forall fun r ↦ ?_))
+  dsimp only
+  conv_lhs => rw [← QuotientAddGroup.out_eq' r, ← QuotientAddGroup.out_eq' r', hπ]
+  exact QuotientAddGroup.apply_out_mk hper _
+
+/-- **Means through a rational matrix**: let `C : E^q → E^p` have a right inverse. For a continuous
+function `G` on `𝔸^p` periodic under `E^p`, the mean of `G` over `𝔸^p / E^p` is the mean of
+`b ↦ G(C b)` over `𝔸^q / E^q`, for the invariant probability measures. -/
+theorem integral_out_adelicMulVec {C : Matrix p q E} {C' : Matrix q p E} (hC : C * C' = 1)
+    {G : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E]) → F} (hG : Continuous G)
+    (hper : ∀ c, ∀ γ ∈ (FramedHermitianSpace.standard E p).rationalVectors.range,
+      G (c + γ) = G c) :
+    ∫ r, G (Prod.adelicMulVec (C.map (algebraMap E _), C.map (algebraMap E _)) (Quotient.out r))
+        ∂μ' =
+      ∫ r, G (Quotient.out r) ∂μ := by
+  set M :=
+    Prod.adelicMulVec (C.map (algebraMap E (InfiniteAdeleRing E)), C.map (algebraMap E 𝔸ᶠ[E]))
+  have h_rat (γ : q → E) : M ((FramedHermitianSpace.standard E q).rationalVectors γ) =
+      (FramedHermitianSpace.standard E p).rationalVectors (C *ᵥ γ) := by
+    simp only [M, Prod.adelicMulVec_apply, FramedHermitianSpace.rationalVectors_standard]
+    refine Prod.ext (funext fun i ↦ ?_) (funext fun i ↦ ?_) <;>
+      exact (RingHom.map_mulVec _ C γ i).symm
+  have hM (c : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) :
+      M (Prod.adelicMulVec (C'.map (algebraMap E _), C'.map (algebraMap E _)) c) = c := by
+    simp only [M, Prod.adelicMulVec_apply, mulVec_mulVec, ← Matrix.map_mul, hC,
+      Matrix.map_one _ (map_zero _) (map_one _), one_mulVec]
+  let π := QuotientAddGroup.map (FramedHermitianSpace.standard E q).rationalVectors.range
+    (FramedHermitianSpace.standard E p).rationalVectors.range M.toAddMonoidHom (by
+      rintro _ ⟨γ, rfl⟩
+      exact ⟨C *ᵥ γ, (h_rat γ).symm⟩)
+  -- `π` is onto, as `M` has the right inverse given by `C'`.
+  have hπ_surj : Function.Surjective π := by
+    intro r
+    obtain ⟨c, rfl⟩ := QuotientAddGroup.mk_surjective r
+    refine ⟨QuotientAddGroup.mk
+      (Prod.adelicMulVec (C'.map (algebraMap E _), C'.map (algebraMap E _)) c), ?_⟩
+    rw [QuotientAddGroup.map_mk]
+    -- The coercion of `M.toAddMonoidHom` is that of `M`.
+    exact congrArg _ (hM c)
+  have hG_out := QuotientAddGroup.continuous_apply_out hG hper
+  rw [← Measure.integral_comp_eq_of_isAddRightInvariant μ' μ π
+    (QuotientAddGroup.continuous_map _ _ _ (map_continuous M) _).measurable hπ_surj
+    hG_out.aestronglyMeasurable]
+  refine integral_congr_ae (.of_forall fun r ↦ ?_)
+  dsimp only
+  conv_rhs => rw [← QuotientAddGroup.out_eq' r, QuotientAddGroup.map_mk]
+  exact (QuotientAddGroup.apply_out_mk hper _).symm
+
+end TauCeti
