@@ -155,6 +155,17 @@ theorem card_insert_erase {s : Finset ι} {a b : ι} (ha : a ∈ s) (hb : b ∉ 
     #(insert b (s.erase a)) = #s := by
   rw [card_insert_of_notMem fun h ↦ hb (mem_of_mem_erase h), card_erase_add_one ha]
 
+/-- Exchanging a member for a nonmember preserves the filtered count if both satisfy
+`p` or neither does. -/
+theorem card_filter_insert_erase (s : Finset ι) {a b : ι} (p : ι → Prop) [DecidablePred p]
+    (ha : a ∈ s) (hb : b ∉ s) (h : p a ↔ p b) :
+    #((insert b (s.erase a)).filter p) = #(s.filter p) := by
+  rw [filter_insert, filter_erase]
+  by_cases hp : p b
+  · rw [ite_eq_left hp]
+    exact card_insert_erase (mem_filter.mpr ⟨ha, h.mpr hp⟩) fun hx ↦ hb (mem_filter.mp hx).1
+  · rw [ite_eq_right hp, erase_eq_of_notMem fun hx ↦ hp (h.mp (mem_filter.mp hx).2)]
+
 /-- Exchanging an element `a ∈ t` for an element `b ∉ t` changes the size of the intersection with
 a set `s` by `+1` if `b ∈ s` and by `-1` if `a ∈ s`. -/
 theorem card_inter_insert_erase (s : Finset ι) {t : Finset ι} {a b : ι} (ha : a ∈ t)
