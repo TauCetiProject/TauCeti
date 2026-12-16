@@ -257,7 +257,7 @@ private theorem ratFuncPlaceTransfer_degreeMap_algEquiv_of_splits
     exists_natDegree_eq_pow_of_maximal_isPExtension_of_isAlgClosure hK hg
   have hi₁ := irreducible_map_of_isPExtension_compl_singleton hp hK.prop hpow π₁.property.2 rfl
   have hi₂ := irreducible_map_of_isPExtension_compl_singleton hp hK.prop hpow π₂.property.2 hdeg₂
-  obtain ⟨σ', hσ'⟩ := exists_algEquiv_comp_quotientMap hi₁ hi₂ σ
+  obtain ⟨σ', hσ'⟩ := exists_algEquiv_comp_quotientMap hi₁ σ
   refine eq_zero_of_pow_nsmul_eq_zero_of_degreeMap_algebraMap_eq_zero hp
     (Set.notMem_compl_iff.2 rfl) hK.prop hpz ?_
   rw [map_sub, degreeMap_algebraMap_ratFuncPlaceTransfer_of_irreducible π₂ hi₂,

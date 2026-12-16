@@ -145,13 +145,13 @@ and adjoining a root of a nonzero polynomial preserves integrality over a base r
   `Ideal.Quotient.factor`.
 * `Polynomial.natDegree_eq_of_algEquiv_quotient`: over a field, polynomials with isomorphic
   quotients have the same degree.
-* `Polynomial.bijective_quotientSpan_algHom_of_irreducible_of_natDegree_eq`: over a field, an
-  algebra map between the residue fields `F[X]/(π₁)` and `F[X]/(π₂)` of irreducible polynomials of
-  the same degree is bijective. Mathlib's `Algebra.IsAlgebraic.algHom_bijective` is the case of an
-  endomorphism.
+* `Polynomial.quotientSpan_algHom_bijective_of_irreducible_of_natDegree_eq`: over a field, an
+  algebra map from the residue field `F[X]/(π₁)` of an irreducible polynomial to `F[X]/(π₂)` for a
+  polynomial `π₂` of the same degree is bijective. Mathlib's `Algebra.IsAlgebraic.algHom_bijective`
+  is the case of an endomorphism.
 * `Polynomial.exists_algEquiv_comp_quotientMap`: an `F`-isomorphism `F[X]/(π₁) ≃ F[X]/(π₂)`
-  extends to `F'[X]/(π₁) ≃ F'[X]/(π₂)` over a field extension `F' / F` over which both polynomials
-  stay irreducible, compatibly with the maps `F[X]/(πᵢ) → F'[X]/(πᵢ)`.
+  extends to `F'[X]/(π₁) ≃ F'[X]/(π₂)` over a field extension `F' / F` over which `π₁` stays
+  irreducible, compatibly with the maps `F[X]/(πᵢ) → F'[X]/(πᵢ)`.
 
 The filtered count `AdjoinRoot.natCard_algHom_eq_card_filter` identifies algebra maps satisfying
 a predicate on a polynomial class with the corresponding distinct-root count, over integral domains.
@@ -987,21 +987,20 @@ theorem natDegree_eq_of_algEquiv_quotient {π₁ π₂ : F[X]}
   rw [← finrank_quotient_span_eq_natDegree, ← finrank_quotient_span_eq_natDegree]
   exact σ.toLinearEquiv.finrank_eq
 
-/-- An `F`-algebra map between the residue fields `F[X]/(π₁)` and `F[X]/(π₂)` of two irreducible
-polynomials of the same degree is bijective. -/
-theorem bijective_quotientSpan_algHom_of_irreducible_of_natDegree_eq {π₁ π₂ : F[X]}
-    (h₁ : Irreducible π₁) (h₂ : Irreducible π₂) (hdeg : π₁.natDegree = π₂.natDegree)
+/-- An `F`-algebra map from the residue field `F[X]/(π₁)` of an irreducible polynomial to
+`F[X]/(π₂)` for a polynomial `π₂` of the same degree is bijective. -/
+theorem quotientSpan_algHom_bijective_of_irreducible_of_natDegree_eq {π₁ π₂ : F[X]}
+    (h₁ : Irreducible π₁) (hdeg : π₁.natDegree = π₂.natDegree)
     (φ : (F[X] ⧸ Ideal.span {π₁}) →ₐ[F] (F[X] ⧸ Ideal.span {π₂})) : Function.Bijective φ := by
   have : (Ideal.span {π₁}).IsMaximal := PrincipalIdealRing.isMaximal_of_irreducible h₁
-  have : (Ideal.span {π₂}).IsMaximal := PrincipalIdealRing.isMaximal_of_irreducible h₂
   let := Ideal.Quotient.field (Ideal.span {π₁})
-  let := Ideal.Quotient.field (Ideal.span {π₂})
+  have hpos : 0 < Module.finrank F (F[X] ⧸ Ideal.span {π₂}) := by
+    rw [finrank_quotient_span_eq_natDegree, ← hdeg]; exact h₁.natDegree_pos
+  have : Nontrivial (F[X] ⧸ Ideal.span {π₂}) := Module.nontrivial_of_finrank_pos hpos
   have : FiniteDimensional F (F[X] ⧸ Ideal.span {π₁}) :=
     Module.finite_of_finrank_pos (by
       rw [finrank_quotient_span_eq_natDegree]; exact h₁.natDegree_pos)
-  have : FiniteDimensional F (F[X] ⧸ Ideal.span {π₂}) :=
-    Module.finite_of_finrank_pos (by
-      rw [finrank_quotient_span_eq_natDegree]; exact h₂.natDegree_pos)
+  have : FiniteDimensional F (F[X] ⧸ Ideal.span {π₂}) := Module.finite_of_finrank_pos hpos
   have hφ : Function.Injective φ :=
     (φ : (F[X] ⧸ Ideal.span {π₁}) →+* (F[X] ⧸ Ideal.span {π₂})).injective
   refine ⟨hφ, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank ?_
@@ -1009,11 +1008,10 @@ theorem bijective_quotientSpan_algHom_of_irreducible_of_natDegree_eq {π₁ π�
   rw [finrank_quotient_span_eq_natDegree, finrank_quotient_span_eq_natDegree, hdeg]
 
 /-- An `F`-isomorphism `σ : F[X]/(π₁) ≃ F[X]/(π₂)` extends to an `F'`-isomorphism
-`F'[X]/(π₁) ≃ F'[X]/(π₂)` over a field extension `F' / F` over which both polynomials stay
-irreducible, compatibly with the maps `F[X]/(πᵢ) → F'[X]/(πᵢ)`. -/
+`F'[X]/(π₁) ≃ F'[X]/(π₂)` over a field extension `F' / F` over which `π₁` stays irreducible,
+compatibly with the maps `F[X]/(πᵢ) → F'[X]/(πᵢ)`. -/
 theorem exists_algEquiv_comp_quotientMap {F' : Type*} [Field F'] [Algebra F F']
     {π₁ π₂ : F[X]} (h₁ : Irreducible (π₁.map (algebraMap F F')))
-    (h₂ : Irreducible (π₂.map (algebraMap F F')))
     (σ : (F[X] ⧸ Ideal.span {π₁}) ≃ₐ[F] (F[X] ⧸ Ideal.span {π₂})) :
     ∃ σ' : (F'[X] ⧸ Ideal.span {π₁.map (algebraMap F F')}) ≃ₐ[F']
         (F'[X] ⧸ Ideal.span {π₂.map (algebraMap F F')}),
@@ -1042,7 +1040,7 @@ theorem exists_algEquiv_comp_quotientMap {F' : Type*} [Field F'] [Algebra F F']
       (F'[X] ⧸ Ideal.span {π₂.map (algebraMap F F')}) :=
     (quotientSpanAlgHomEquiv _ _).symm ⟨s, hs⟩
   have hbij : Function.Bijective φ :=
-    bijective_quotientSpan_algHom_of_irreducible_of_natDegree_eq h₁ h₂
+    quotientSpan_algHom_bijective_of_irreducible_of_natDegree_eq h₁
       (by rw [natDegree_map, natDegree_map, natDegree_eq_of_algEquiv_quotient σ]) φ
   -- Both ring maps `F[X]/(π₁) → F'[X]/(π₂)` are `F`-linear and send `X` to `s`.
   exact ⟨AlgEquiv.ofBijective φ hbij, quotientSpanAlgHomEquiv_symm_comp_quotientMap dvd_rfl
