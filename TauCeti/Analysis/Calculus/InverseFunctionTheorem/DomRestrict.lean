@@ -13,6 +13,8 @@ public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem
+import Mathlib.Analysis.Calculus.FDeriv.OfCompLeft
+import TauCeti.Logic.Equiv.PartialEquiv
 
 /-!
 # Maps with invertible derivative on an open set are open there
@@ -26,12 +28,15 @@ on `s`, this is what `OpenPartialHomeomorph.ofContinuousOpenRestrict` needs to m
 partial homeomorphism with source `s`. Over `ℝ` or `ℂ`, a map that is `C^n`, `n ≠ 0`, on an open
 set `s`, injective there and with invertible derivative at every point of `s` is therefore an open
 partial homeomorphism with source `s` and `C^n` inverse
-(`ContDiffOn.exists_openPartialHomeomorph_source_eq`).
+(`ContDiffOn.exists_openPartialHomeomorph_source_eq`). Its image `f '' s` is then open
+(`ContDiffOn.isOpen_image_of_isInvertible`), and the inverse `invFunOn f s` is `C^n` there
+(`ContDiffOn.contDiffOn_invFunOn`), with strict derivative `(fderiv 𝕂 f x)⁻¹` at `f x`
+(`ContDiffOn.hasStrictFDerivAt_invFunOn`).
 -/
 
 public section
 
-open Set Filter
+open Set Filter Function
 
 namespace TauCeti
 
@@ -70,5 +75,44 @@ theorem ContDiffOn.exists_openPartialHomeomorph_source_eq {n : WithTop ℕ∞} {
   let e := OpenPartialHomeomorph.ofContinuousOpenRestrict (hinj.toPartialEquiv f s)
     hf.continuousOn hopen hs
   exact ⟨e, rfl, rfl, e.contDiffOn_symm_of_isInvertible_fderiv hf hinv⟩
+
+/-- **A map with invertible derivative on an open set maps it onto an open set.** If `f` is `C^n`,
+`n ≠ 0`, on an open set `s`, with invertible derivative at every point of `s`, then `f '' s` is
+open. -/
+theorem ContDiffOn.isOpen_image_of_isInvertible {n : WithTop ℕ∞} {f : E → F} {s : Set E}
+    (hf : ContDiffOn 𝕂 n f s) (hn : n ≠ 0) (hs : IsOpen s)
+    (hinv : ∀ x ∈ s, (fderiv 𝕂 f x).IsInvertible) : IsOpen (f '' s) := by
+  rw [← range_domRestrict]
+  exact (TauCeti.isOpenMap_domRestrict_of_hasStrictFDerivAt_of_isInvertible hs
+    (fun x hx ↦ (hf.contDiffAt (hs.mem_nhds hx)).hasStrictFDerivAt_fderiv hn) hinv).isOpen_range
+
+/-- **The inverse of an injective map with invertible derivative is `C^n`.** If `f` is `C^n`,
+`n ≠ 0`, on an open set `s`, injective on `s` and with invertible derivative at every point of
+`s`, then its inverse `invFunOn f s` is `C^n` on `f '' s`. -/
+theorem ContDiffOn.contDiffOn_invFunOn {n : WithTop ℕ∞} {f : E → F} {s : Set E}
+    (hf : ContDiffOn 𝕂 n f s) (hn : n ≠ 0) (hs : IsOpen s) (hinj : InjOn f s)
+    (hinv : ∀ x ∈ s, (fderiv 𝕂 f x).IsInvertible) :
+    ContDiffOn 𝕂 n (invFunOn f s) (f '' s) := by
+  obtain ⟨e, rfl, rfl, hsymm⟩ := hf.exists_openPartialHomeomorph_source_eq hn hs hinj hinv
+  rw [e.image_source_eq_target]
+  exact hsymm.congr fun y hy ↦ (e.toPartialEquiv.eqOn_symm_invFunOn hy).symm
+
+/-- **The derivative of the inverse of an injective map with invertible derivative.** If `f` is
+`C^n`, `n ≠ 0`, on an open set `s`, injective on `s` and with invertible derivative at every point
+of `s`, then at `f x`, `x ∈ s`, its inverse `invFunOn f s` has strict derivative
+`(fderiv 𝕂 f x)⁻¹`. -/
+theorem ContDiffOn.hasStrictFDerivAt_invFunOn {n : WithTop ℕ∞} {f : E → F} {s : Set E}
+    (hf : ContDiffOn 𝕂 n f s) (hn : n ≠ 0) (hs : IsOpen s) (hinj : InjOn f s)
+    (hinv : ∀ x ∈ s, (fderiv 𝕂 f x).IsInvertible) {x : E} (hx : x ∈ s) :
+    HasStrictFDerivAt (invFunOn f s) (fderiv 𝕂 f x).inverse (f x) := by
+  obtain ⟨e, rfl, rfl, -⟩ := hf.exists_openPartialHomeomorph_source_eq hn hs hinj hinv
+  obtain ⟨L, hL⟩ := hinv x hx
+  have hy : e x ∈ e.target := e.map_source hx
+  have hd : HasStrictFDerivAt e (L : E →L[𝕂] F) (e.symm (e x)) := by
+    rw [e.left_inv hx, hL]
+    exact (hf.contDiffAt (hs.mem_nhds hx)).hasStrictFDerivAt_fderiv hn
+  rw [← hL, ContinuousLinearMap.inverse_equiv]
+  exact (e.hasStrictFDerivAt_symm hy hd).congr_of_eventuallyEq
+    (Filter.eventually_of_mem (e.open_target.mem_nhds hy) e.toPartialEquiv.eqOn_symm_invFunOn)
 
 end RCLike
