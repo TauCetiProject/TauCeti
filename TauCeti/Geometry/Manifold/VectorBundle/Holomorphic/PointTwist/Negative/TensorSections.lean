@@ -22,11 +22,13 @@ point twists in preferred charts. Each additional point contributes the same sca
 the two transition functions.
 
 If the original section space is finite-dimensional and `D` meets every component, all
-sufficiently high negative tensor twists have zero holomorphic section space. This applies
-to every finite-rank holomorphic bundle on a compact Hausdorff curve by the instance in
-`TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.FiniteDimensional`. In particular one
-can take the original bundle to be the canonical bundle tensored with the dual bundle
-in the Serre duality argument.
+sufficiently high negative tensor twists have zero holomorphic section space. On a compact
+Hausdorff curve this applies to finite-rank holomorphic bundles with one fixed model
+fibre across all components, by the instance in
+`TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.FiniteDimensional`. If the rank varies,
+one must apply the result on each component and assemble the componentwise conclusions.
+In the Serre duality argument the bundle is the canonical bundle tensored with the dual
+of the original bundle.
 
 ## References
 
