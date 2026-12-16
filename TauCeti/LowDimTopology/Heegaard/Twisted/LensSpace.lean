@@ -7,8 +7,13 @@ module
 
 public import TauCeti.LowDimTopology.Heegaard.LensSpace.Diagram
 public import TauCeti.LowDimTopology.Heegaard.Twisted.AddBasepoint.CoefficientChange
+public import TauCeti.Algebra.Homology.SquareZero.Cone
+public import TauCeti.LowDimTopology.Heegaard.StableInvariant
 import Mathlib.Algebra.Field.ZMod
+import Mathlib.LinearAlgebra.DirectSum.Finsupp
+import Mathlib.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.Algebra.MonoidAlgebra.Basic
+import TauCeti.Algebra.MonoidAlgebra.Exactness
 
 /-!
 # The twisted hat complex of a lens space with an added basepoint
@@ -25,18 +30,25 @@ the chains vanishing on the generators `(x, 0)`, since `1 + t` is not a zero div
 
 For `L(1, 1) = S³` this is the twice-pointed diagram of `S³`: the raw complex has two generators and
 zero differential, while the twisted one is the injective multiplication by `1 + t` on the group
-ring `𝔽₂[t, t⁻¹]` of the single new periodic domain. Its cokernel `𝔽₂[t, t⁻¹] ⧸ (1 + t)` is `𝔽₂`,
-as for `S¹ × S²` in `TauCeti.HeegaardRegionSystem.circleTimesSphereQuotientEquiv`; that quotient is
-not computed again here.
+ring `R = 𝔽₂[t, t⁻¹]` of the single new periodic domain.
+
+The twisted hat complex of the twice-pointed diagram is the mapping cone of multiplication by
+`1 + t` on the twisted chains of the genus-one diagram
+(`TauCeti.HeegaardRegionSystem.addBasepointChainProdEquiv_comp_twistedHatDifferential_lensSpace`),
+so its homology is a sum of copies of `R ⧸ (1 + t)`, one for each intersection point
+(`TauCeti.HeegaardRegionSystem.addBasepointLensSpaceTwistedHomologyEquiv`). Since `1 + t` generates
+the augmentation ideal, `R ⧸ (1 + t)` is `𝔽₂`, so the twisted homology has `𝔽₂`-rank `p`.
 
 The lens space has no periodic domains, so the derived change of coefficients of
 `TauCeti.LowDimTopology.Heegaard.Twisted.AddBasepoint.CoefficientChange` applies: the reduction
 `t ↦ 1` is injective on the twisted homology of the twice-pointed diagram
 (`TauCeti.HeegaardRegionSystem.homologyMap_augmentationChainMap_addBasepoint_lensSpace_injective`),
 and the Bockstein map onto it is surjective
-(`TauCeti.HeegaardRegionSystem.twistedHatBockstein_addBasepoint_lensSpace_surjective`). For `S³`
-one expects the hat homology `𝔽₂²` to be the reduced twisted homology `𝔽₂` together with the `Tor₁`
-term `𝔽₂`; these dimensions are not computed here.
+(`TauCeti.HeegaardRegionSystem.twistedHatBockstein_addBasepoint_lensSpace_surjective`). The ranks
+of this short exact sequence are `p`, `2 p` and `p`: the twisted homology has rank `p`, the hat
+homology has rank `2 p`, and the `Tor₁` term, which accounts for the classes that the underived
+substitution `t = 1` misses, is again a sum of `p` copies of `R ⧸ (1 + t)`. For `S³` these are the
+ranks `1`, `2` and `1` of `R ⧸ (1 + t)`, of `HF̂ ⊗ W` and of `Tor₁^R(R ⧸ (1 + t), R ⧸ (1 + t))`.
 
 ## Main results
 
@@ -48,6 +60,12 @@ term `𝔽₂`; these dimensions are not computed here.
 * `TauCeti.HeegaardRegionSystem.twistedHatBockstein_addBasepoint_lensSpace_surjective` and
   `TauCeti.HeegaardRegionSystem.homologyMap_augmentationChainMap_addBasepoint_lensSpace_injective`:
   the Bockstein triangle of the twice-pointed diagram is a short exact sequence.
+* `TauCeti.HeegaardRegionSystem.addBasepointLensSpaceTwistedHomologyEquiv`: the twisted homology of
+  the twice-pointed diagram is a sum of copies of `R ⧸ (1 + t)`.
+* `TauCeti.HeegaardRegionSystem.finrank_homology_twistedHatDifferential_addBasepoint_lensSpace`,
+  `TauCeti.HeegaardRegionSystem.finrank_hatHomology_addBasepoint_lensSpace` and
+  `TauCeti.HeegaardRegionSystem.addBasepointLensSpaceTorOneEquiv`: the ranks `p`, `2 p` and `p` of
+  the twisted homology, of the hat homology and of the `Tor₁` term.
 
 ## References
 
@@ -168,6 +186,166 @@ theorem homologyMap_augmentationChainMap_addBasepoint_lensSpace_injective :
   homologyMap_augmentationChainMap_addBasepoint_injective mem_range_basepoint_lensSpace
     (eq_zero_of_isDomainBetween_of_maslovIndex_eq_zero_lensSpace 1)
     (twistedHatDifferential_lensSpace_comp_self_eq_zero r) periodicDomains_lensSpace
+
+/-! ### The twisted homology of the twice-pointed diagram, and its `𝔽₂`-ranks -/
+
+section Ranks
+
+/-- **The twisted hat complex of a lens space with an added basepoint is a mapping cone.** Under the
+splitting of a chain into its components at the generators `(x, 0)` and at the generators `(x, 1)`
+(`TauCeti.HeegaardRegionSystem.addBasepointChainProdEquiv`), the twisted hat differential is the
+cone `(m, n) ↦ (0, (1 + t) • m)` of multiplication by `1 + t` on the twisted chains of the
+genus-one diagram, with zero differentials on both sides. -/
+theorem addBasepointChainProdEquiv_comp_twistedHatDifferential_lensSpace :
+    ((lensSpace p q s).addBasepointChainProdEquiv s).toLinearMap ∘ₗ
+        ((lensSpace p q s).addBasepoint s).twistedHatDifferential
+          (r.addBasepoint mem_range_basepoint_lensSpace) (addBasepointEuler 1 s) =
+      LinearMap.mappingCone 0 0
+          (DistribSMul.toLinearMap _ _ (1 + single (Multiplicative.ofAdd
+            ((lensSpace p q s).addBasepointPeriodicDomainsEquiv s (0, 1))) 1 :
+              MonoidAlgebra (ZMod 2)
+                (Multiplicative ((lensSpace p q s).addBasepoint s).periodicDomains))) ∘ₗ
+        ((lensSpace p q s).addBasepointChainProdEquiv s).toLinearMap := by
+  refine LinearMap.ext fun c => Prod.ext (Finsupp.ext fun y => ?_) (Finsupp.ext fun y => ?_)
+  · simp [twistedHatDifferential_addBasepoint_lensSpace_apply]
+  · simpa [twistedHatDifferential_addBasepoint_lensSpace_apply] using mul_comm _ _
+
+/-- **The twisted homology of a lens space with an added basepoint.** After adding a basepoint to
+the genus-one diagram of `L(p, q)` in its basepoint region, the twisted hat homology over the group
+ring `R = 𝔽₂[t, t⁻¹]` of the new periodic domain is the direct sum, over the generators of the
+genus-one diagram, of copies of `R ⧸ (1 + t)`: multiplication by `1 + t` is injective, so the
+complex has no homology at the generators `(x, 0)`, and its cokernel is `R ⧸ (1 + t)` at each
+generator `(x, 1)`. For `S³ = L(1, 1)` this is the single copy `R ⧸ (1 + t)`. -/
+noncomputable def addBasepointLensSpaceTwistedHomologyEquiv :
+    (((lensSpace p q s).addBasepoint s).twistedHatDifferential
+        (r.addBasepoint mem_range_basepoint_lensSpace) (addBasepointEuler 1 s)).homology
+        (twistedHatDifferential_addBasepoint_lensSpace_comp_self_eq_zero r) ≃ₗ[
+      MonoidAlgebra (ZMod 2) (Multiplicative ((lensSpace p q s).addBasepoint s).periodicDomains)]
+      ((lensSpace p q s).Generator →₀
+        MonoidAlgebra (ZMod 2) (Multiplicative ((lensSpace p q s).addBasepoint s).periodicDomains) ⧸
+          Ideal.span {1 + single (Multiplicative.ofAdd
+            ((lensSpace p q s).addBasepointPeriodicDomainsEquiv s (0, 1))) (1 : ZMod 2)}) :=
+  ((lensSpace p q s).addBasepointChainProdEquiv s).homologyEquiv _
+      (LinearMap.mappingCone_zero_zero_comp_self _)
+      (addBasepointChainProdEquiv_comp_twistedHatDifferential_lensSpace r) ≪≫ₗ
+    LinearMap.mappingConeZeroZeroHomologyEquiv _ ≪≫ₗ
+    LinearEquiv.prodCongr
+      (LinearEquiv.ofEq _ ⊥ (LinearMap.ker_eq_bot.mpr fun _ _ h =>
+        (isSMulRegular_one_add_single (ofAdd_eq_one.not.mpr
+          ((lensSpace p q s).addBasepointPeriodicDomainsEquiv_zero_one_ne_zero s)) 1).finsupp h))
+      (Submodule.quotEquivOfEq _ _ (by
+          rw [Submodule.ideal_span_singleton_smul, Submodule.pointwise_smul_def,
+            LinearMap.range_eq_map]) ≪≫ₗ
+        (TensorProduct.tensorQuotEquivQuotSMul _ _).symm ≪≫ₗ
+        TensorProduct.finsuppScalarLeft _ _ _) ≪≫ₗ
+    LinearEquiv.uniqueProd
+
+/-- The class of a twisted cycle `c` goes to the classes modulo `1 + t` of its coefficients at the
+generators `(x, 1)`. -/
+@[simp]
+theorem addBasepointLensSpaceTwistedHomologyEquiv_mk
+    (c : LinearMap.ker (((lensSpace p q s).addBasepoint s).twistedHatDifferential
+      (r.addBasepoint mem_range_basepoint_lensSpace) (addBasepointEuler 1 s)))
+    (x : (lensSpace p q s).Generator) :
+    addBasepointLensSpaceTwistedHomologyEquiv r (Submodule.Quotient.mk c) x =
+      Ideal.Quotient.mk _
+        ((c : ((lensSpace p q s).addBasepoint s).Generator →₀ MonoidAlgebra (ZMod 2)
+          (Multiplicative ((lensSpace p q s).addBasepoint s).periodicDomains))
+            ((lensSpace p q s).addBasepointGenerator s x 1)) := by
+  simp only [addBasepointLensSpaceTwistedHomologyEquiv, LinearEquiv.trans_apply,
+    LinearEquiv.homologyEquiv_mk, LinearMap.mappingConeZeroZeroHomologyEquiv_mk,
+    LinearEquiv.prodCongr_apply, Submodule.quotEquivOfEq_mk,
+    TensorProduct.tensorQuotEquivQuotSMul_symm_mk, LinearEquiv.uniqueProd_apply,
+    TensorProduct.finsuppScalarLeft_apply_tmul_apply, addBasepointChainProdEquiv_apply_snd]
+  rw [← map_one (Ideal.Quotient.mk _), ← Ideal.Quotient.mk_eq_mk, ← Submodule.Quotient.mk_smul,
+    smul_eq_mul, mul_one, Ideal.Quotient.mk_eq_mk]
+
+/-- **The `𝔽₂`-rank of `R ⧸ (1 + t)` is one.** The periodic domains of a lens space diagram with an
+added basepoint are the multiples of the sphere class `t`, so `1 + t` generates the augmentation
+ideal of their group ring and the quotient is `𝔽₂`. -/
+theorem finrank_quotient_span_one_add_single_addBasepoint_lensSpace :
+    Module.finrank (ZMod 2)
+      (MonoidAlgebra (ZMod 2) (Multiplicative ((lensSpace p q s).addBasepoint s).periodicDomains) ⧸
+        Ideal.span {1 + single (Multiplicative.ofAdd
+          ((lensSpace p q s).addBasepointPeriodicDomainsEquiv s (0, 1))) (1 : ZMod 2)}) = 1 := by
+  -- The monomial `t` generates the group of periodic domains, written multiplicatively.
+  have hgen : Subgroup.zpowers (Multiplicative.ofAdd
+      ((lensSpace p q s).addBasepointPeriodicDomainsEquiv s (0, 1))) = ⊤ :=
+    SetLike.coe_injective <| by
+      rw [← ofAdd_image_zmultiples_eq_zpowers_ofAdd,
+        zmultiples_addBasepointPeriodicDomainsEquiv_zero_one_eq_top_iff.mpr
+          periodicDomains_lensSpace, AddSubgroup.coe_top,
+        Set.image_univ_of_surjective Multiplicative.ofAdd.surjective, Subgroup.coe_top]
+  rw [← TauCeti.MonoidAlgebra.ker_augmentation_eq_span_one_add_single (ZMod 2) hgen]
+  exact _root_.MonoidAlgebra.finrank_quotient_ker_augmentation _ _
+
+/-- **The `𝔽₂`-rank of the twisted homology of a lens space with an added basepoint** is `p`, the
+number of generators of the genus-one diagram of `L(p, q)`: the twisted homology is a sum of `p`
+copies of `R ⧸ (1 + t) = 𝔽₂` (`addBasepointLensSpaceTwistedHomologyEquiv`). For `S³ = L(1, 1)` with
+two basepoints it is `1`, half the rank `2` of the hat homology
+(`TauCeti.HeegaardRegionSystem.finrank_hatHomology_addBasepoint_lensSpace`). -/
+theorem finrank_homology_twistedHatDifferential_addBasepoint_lensSpace :
+    Module.finrank (ZMod 2)
+      ((((lensSpace p q s).addBasepoint s).twistedHatDifferential
+        (r.addBasepoint mem_range_basepoint_lensSpace) (addBasepointEuler 1 s)).homology
+        (twistedHatDifferential_addBasepoint_lensSpace_comp_self_eq_zero r)) = p := by
+  rw [((addBasepointLensSpaceTwistedHomologyEquiv r).restrictScalars (ZMod 2)).finrank_eq,
+    Module.finrank_finsupp, finrank_quotient_span_one_add_single_addBasepoint_lensSpace, mul_one,
+    ← Fintype.card_of_bijective (lensSpaceGenerator_bijective (p := p) (q := q) (r := s)),
+    ZMod.card]
+
+variable (p q s) in
+/-- **The hat homology of a lens space with an added basepoint** has `𝔽₂`-rank `2 p`: adding a
+basepoint tensors `HF̂(L(p, q)) = 𝔽₂ᵖ` with the two-dimensional space `W`. For `S³ = L(1, 1)` with
+two basepoints the rank is `2 = 1 · dim W`, although `HF̂(S³)` has rank one. -/
+theorem finrank_hatHomology_addBasepoint_lensSpace :
+    Module.finrank (ZMod 2) (((lensSpace p q s).addBasepoint s).hatHomology (addBasepointEuler 1 s)
+      ((lensSpace p q s).hatDifferential_addBasepoint_comp_self_eq_zero
+        mem_range_basepoint_lensSpace (hatDifferential_lensSpace_comp_self_eq_zero p q s))) =
+      2 * p := by
+  rw [finrank_hatHomology_addBasepoint mem_range_basepoint_lensSpace
+    (hatDifferential_lensSpace_comp_self_eq_zero p q s), finrank_hatHomology_lensSpace]
+
+/-- **`Tor₁` of the twisted homology of a lens space with an added basepoint.** The `Tor₁` term
+`Tor₁^R(HF_tw, R ⧸ (1 + t))` of the derived change of coefficients `t ↦ 1`
+(`TauCeti.HeegaardRegionSystem.addBasepointTwistedTorOneIso`) is again a sum of copies of
+`R ⧸ (1 + t)`, one for each generator of the genus-one diagram of `L(p, q)`. Each copy is `𝔽₂`
+(`finrank_quotient_span_one_add_single_addBasepoint_lensSpace`), so these `p` dimensions are the
+half of the hat homology, of rank `2 p` (`finrank_hatHomology_addBasepoint_lensSpace`), which the
+reduction of the twisted homology misses. For `S³` this is
+`Tor₁^R(R ⧸ (1 + t), R ⧸ (1 + t)) = 𝔽₂`. -/
+noncomputable def addBasepointLensSpaceTorOneEquiv :
+    ((CategoryTheory.Tor (ModuleCat.{0} (MonoidAlgebra (ZMod 2)
+        (Multiplicative ((lensSpace p q s).addBasepoint s).periodicDomains))) 1).obj
+        (ModuleCat.of _ ((((lensSpace p q s).addBasepoint s).twistedHatDifferential
+          (r.addBasepoint mem_range_basepoint_lensSpace) (addBasepointEuler 1 s)).homology
+          (twistedHatDifferential_addBasepoint_lensSpace_comp_self_eq_zero r)))).obj
+        (ModuleCat.of _
+          (MonoidAlgebra (ZMod 2)
+              (Multiplicative ((lensSpace p q s).addBasepoint s).periodicDomains) ⧸
+            Ideal.span {1 + single (Multiplicative.ofAdd
+              ((lensSpace p q s).addBasepointPeriodicDomainsEquiv s (0, 1))) (1 : ZMod 2)})) ≃ₗ[
+      MonoidAlgebra (ZMod 2) (Multiplicative ((lensSpace p q s).addBasepoint s).periodicDomains)]
+      ((lensSpace p q s).Generator →₀
+        MonoidAlgebra (ZMod 2) (Multiplicative ((lensSpace p q s).addBasepoint s).periodicDomains) ⧸
+          Ideal.span {1 + single (Multiplicative.ofAdd
+            ((lensSpace p q s).addBasepointPeriodicDomainsEquiv s (0, 1))) (1 : ZMod 2)}) :=
+  (addBasepointTwistedTorOneIso mem_range_basepoint_lensSpace
+      (eq_zero_of_isDomainBetween_of_maslovIndex_eq_zero_lensSpace 1)
+      (twistedHatDifferential_lensSpace_comp_self_eq_zero r)).toLinearEquiv ≪≫ₗ
+    addBasepointLensSpaceTwistedHomologyEquiv r
+
+/-- The identification of `Tor₁` is `TauCeti.HeegaardRegionSystem.addBasepointTwistedTorOneIso`
+followed by `TauCeti.HeegaardRegionSystem.addBasepointLensSpaceTwistedHomologyEquiv`. -/
+theorem addBasepointLensSpaceTorOneEquiv_apply (x) :
+    addBasepointLensSpaceTorOneEquiv r x =
+      addBasepointLensSpaceTwistedHomologyEquiv r
+        ((addBasepointTwistedTorOneIso mem_range_basepoint_lensSpace
+          (eq_zero_of_isDomainBetween_of_maslovIndex_eq_zero_lensSpace 1)
+          (twistedHatDifferential_lensSpace_comp_self_eq_zero r)).hom x) :=
+  (rfl)
+
+end Ranks
 
 end HeegaardRegionSystem
 
