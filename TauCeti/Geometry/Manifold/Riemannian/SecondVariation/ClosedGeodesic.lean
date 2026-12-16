@@ -109,21 +109,16 @@ theorem exponentialVariation_apply_eq_of_endpoint {γ : ℝ → M} {V : ∀ t, T
 `unitToCircle t` is sent to `γ t`. -/
 def loopOfClosedCurve (γ : ℝ → M) (hcont : ContinuousOn γ (Icc (0 : ℝ) 1))
     (hclosed : γ 0 = γ 1) : C(Circle, M) :=
-  TauCeti.circleMapHomeomorphClosedUnitPath.symm
-    ⟨⟨fun t : unitInterval => γ (t : ℝ),
-        hcont.comp_continuous continuous_subtypeVal (fun t => t.property)⟩,
-      by simpa using hclosed⟩
+  (Path.ofLine hcont rfl hclosed.symm).toCircle
 
 omit [T2Space M] in
 /-- The loop `loopOfClosedCurve γ hcont hclosed` sends `unitToCircle t` to `γ t`. -/
 @[simp] theorem loopOfClosedCurve_unitToCircle (γ : ℝ → M)
     (hcont : ContinuousOn γ (Icc (0 : ℝ) 1)) (hclosed : γ 0 = γ 1) (t : unitInterval) :
     loopOfClosedCurve γ hcont hclosed (TauCeti.unitToCircle t) = γ (t : ℝ) := by
-  simpa only [loopOfClosedCurve, ContinuousMap.coe_mk] using
-    TauCeti.circleMapHomeomorphClosedUnitPath_symm_unitToCircle
-      (⟨⟨fun r : unitInterval => γ (r : ℝ),
-          hcont.comp_continuous continuous_subtypeVal (fun r => r.property)⟩,
-        by simpa using hclosed⟩ : TauCeti.ClosedUnitPath M) t
+  change (Path.ofLine hcont rfl hclosed.symm).toCircle (TauCeti.unitToCircle t) = γ (t : ℝ)
+  rw [Path.toCircle_unitToCircle]
+  rfl
 
 omit [T2Space M] in
 /-- A free loop whose values on `unitToCircle` agree with `γ` is the loop of `γ`. -/
@@ -135,45 +130,20 @@ theorem eq_loopOfClosedCurve_of_eqOn_unitToCircle {γ : ℝ → M}
   intro t
   rw [h t, loopOfClosedCurve_unitToCircle]
 
-/-- **Uniform domain control near `s = 0`.**  If the lift of `V` is `C³`, then for all sufficiently
-small `s` and all `u ∈ [0, 1]` and `t ∈ [0, 1]`, the vector `(u * s) • V t` lies in the domain of
-the exponential map at `γ t`.  This is a consequence of compactness of `[0, 1]` and openness of
-`expDomain`. -/
-theorem eventually_forall_smul_mem_expDomain {γ : ℝ → M} {V : ∀ t, TangentSpace I (γ t)}
+/-- Uniform domain control near `s = 0` for rescaling by a factor `u ∈ [0, 1]`. -/
+theorem eventually_forall_unitInterval_smul_mem_expDomain
+    {γ : ℝ → M} {V : ∀ t, TangentSpace I (γ t)}
     (hVsmooth : ContMDiff 𝓘(ℝ, ℝ) I.tangent 3
       (fun t ↦ TotalSpace.mk' E (γ t) (V t))) :
     ∀ᶠ s in 𝓝 (0 : ℝ), ∀ u ∈ Icc (0 : ℝ) 1, ∀ t ∈ Icc (0 : ℝ) 1,
       (u * s) • V t ∈ TauCeti.Manifold.expDomain I M (γ t) := by
-  let W : Set (ℝ × ℝ) := {z | z.1 • V z.2 ∈ TauCeti.Manifold.expDomain I M (γ z.2)}
-  have hWopen : IsOpen W := by
-    simpa [W] using TauCeti.Manifold.isOpen_setOfPred_smul_mem_expDomain γ V isOpen_univ
-      hVsmooth.continuous.continuousOn
-  have hW : ({0} : Set ℝ) ×ˢ (Icc (0 : ℝ) 1) ⊆ W := by
-    rintro ⟨r, t⟩ ⟨hr, ht⟩
-    rw [mem_singleton_iff] at hr
-    subst hr
-    change (0 : ℝ) • V t ∈ TauCeti.Manifold.expDomain I M (γ t)
-    rw [zero_smul]
-    exact TauCeti.Manifold.zero_mem_expDomain (I := I) (M := M) (p := γ t)
-  obtain ⟨U, Vset, hUo, _, h0U, hIccV, hUV⟩ :=
-    generalized_tube_lemma isCompact_singleton isCompact_Icc hWopen hW
-  have h0U' : (0 : ℝ) ∈ U := h0U rfl
-  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp hUo 0 h0U'
-  filter_upwards [Metric.ball_mem_nhds (0 : ℝ) hε] with s hs u hu t ht
-  have hsmem : s ∈ Metric.ball (0 : ℝ) ε := hs
-  have hmemU : u * s ∈ U := by
-    apply hball
-    rw [Metric.mem_ball, Real.dist_eq] at hsmem ⊢
-    have huabs : |u| ≤ 1 := by
-      rw [abs_of_nonneg hu.1]
-      exact hu.2
-    rw [sub_zero, abs_mul]
-    calc |u| * |s| ≤ 1 * |s| := mul_le_mul_of_nonneg_right huabs (abs_nonneg s)
-      _ = |s| := one_mul _
-      _ < ε := by simpa [sub_zero] using hsmem
-  have hmemV : t ∈ Vset := hIccV ht
-  have hprod : (u * s, t) ∈ U ×ˢ Vset := ⟨hmemU, hmemV⟩
-  exact hUV hprod
+  have hsmall : ∀ᶠ s in 𝓝 (0 : ℝ), ∀ t ∈ Icc (0 : ℝ) 1,
+      s • V t ∈ TauCeti.Manifold.expDomain I M (γ t) :=
+    TauCeti.Manifold.eventually_forall_smul_mem_expDomain (γ := γ) (V := V) (a := (0 : ℝ)) (b := 1)
+      (hVsmooth.continuous.continuousOn.mono (by intro t _; exact mem_univ t))
+  filter_upwards [hsmall] with s hs u hu t ht
+  rw [← smul_smul]
+  exact (starConvex_expDomain (I := I) (γ t)).smul_mem (hs t ht) hu.1 hu.2
 
 /-- **Smoothness of a fixed slice of the exponential variation.**  If `s • V t` lies in the
 exponential domain at every `t ∈ [0, 1]`, then `t ↦ exp_{γ t}(s • V t)` is `C³` on `[0, 1]`. -/
@@ -184,19 +154,11 @@ theorem contMDiffOn_exponentialVariation_of_mem_expDomain
     {s : ℝ} (hs : ∀ t ∈ Icc (0 : ℝ) 1, s • V t ∈ TauCeti.Manifold.expDomain I M (γ t)) :
     ContMDiffOn 𝓘(ℝ) I 3 (fun t ↦ TauCeti.Manifold.exponentialVariation I γ V s t)
       (Icc (0 : ℝ) 1) := by
-  let W : Set (ℝ × ℝ) :=
-    {z | z.2 ∈ (univ : Set ℝ) ∧ z.1 • V z.2 ∈ TauCeti.Manifold.expDomain I M (γ z.2)}
-  have hWopen : IsOpen W :=
-    TauCeti.Manifold.isOpen_setOfPred_smul_mem_expDomain γ V isOpen_univ
-      hVsmooth.continuous.continuousOn
-  have hdiff : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3
-      (fun z : ℝ × ℝ ↦ TauCeti.Manifold.exponentialVariation I γ V z.1 z.2) W :=
-    TauCeti.Manifold.contMDiffOn_exponentialVariation (γ := γ) (V := V) (n := 3)
-      hVsmooth.contMDiffOn
   intro t ht
   have hAt : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 3
       (fun z : ℝ × ℝ ↦ TauCeti.Manifold.exponentialVariation I γ V z.1 z.2) (s, t) :=
-    hdiff.contMDiffAt (hWopen.mem_nhds ⟨mem_univ _, hs t ht⟩)
+    TauCeti.Manifold.contMDiffAt_exponentialVariation (γ := γ) (V := V) (s := s) (t := t)
+      (hVsmooth t) (hs t ht)
   have hφ : ContMDiffAt 𝓘(ℝ) 𝓘(ℝ, ℝ × ℝ) 3 (fun r : ℝ ↦ (s, r)) t :=
     (contDiffAt_const.prodMk contDiffAt_id).contMDiffAt
   exact (hAt.comp t hφ).contMDiffWithinAt
@@ -212,22 +174,6 @@ theorem continuousOn_exponentialVariation_of_mem_expDomain
     ContinuousOn (fun t ↦ TauCeti.Manifold.exponentialVariation I γ V s t) (Icc (0 : ℝ) 1) :=
   (contMDiffOn_exponentialVariation_of_mem_expDomain hVsmooth hs).continuousOn
 
-/-- The unit-interval representative of a curve `γ` as a continuous map. -/
-private def curveLoop (γ : ℝ → M) (hγcont : ContinuousOn γ (Icc (0 : ℝ) 1)) :
-    C(unitInterval, M) :=
-  ⟨fun t : unitInterval => γ (t : ℝ),
-    hγcont.comp_continuous continuous_subtypeVal (fun t => t.property)⟩
-
-/-- The unit-interval representative of the exponential variation `F s` as a continuous map. -/
-private def exponentialVariationLoop {γ : ℝ → M} {V : ∀ t, TangentSpace I (γ t)}
-    (hVsmooth : ContMDiff 𝓘(ℝ, ℝ) I.tangent 3
-      (fun t ↦ TotalSpace.mk' E (γ t) (V t)))
-    {s : ℝ} (hs : ∀ t ∈ Icc (0 : ℝ) 1, s • V t ∈ TauCeti.Manifold.expDomain I M (γ t)) :
-    C(unitInterval, M) :=
-  ⟨fun t : unitInterval => TauCeti.Manifold.exponentialVariation I γ V s (t : ℝ),
-    (continuousOn_exponentialVariation_of_mem_expDomain hVsmooth hs).comp_continuous
-      continuous_subtypeVal (fun t => t.property)⟩
-
 /-- Continuity of the homotopy `(u, t) ↦ F (u * s) t` on `[0, 1] × [0, 1]`. -/
 private lemma continuousOn_exponentialVariation_mul
     {γ : ℝ → M} {V : ∀ t, TangentSpace I (γ t)}
@@ -238,22 +184,16 @@ private lemma continuousOn_exponentialVariation_mul
     ContinuousOn (fun p : ℝ × ℝ ↦
       TauCeti.Manifold.exponentialVariation I γ V (p.1 * s) p.2)
       (Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1) := by
-  let W : Set (ℝ × ℝ) :=
-    {z | z.2 ∈ (univ : Set ℝ) ∧ z.1 • V z.2 ∈ TauCeti.Manifold.expDomain I M (γ z.2)}
-  have hWopen : IsOpen W :=
-    TauCeti.Manifold.isOpen_setOfPred_smul_mem_expDomain γ V isOpen_univ
-      hVsmooth.continuous.continuousOn
-  have hdiff : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3
-      (fun z : ℝ × ℝ ↦ TauCeti.Manifold.exponentialVariation I γ V z.1 z.2) W :=
-    TauCeti.Manifold.contMDiffOn_exponentialVariation (γ := γ) (V := V) (n := 3)
-      hVsmooth.contMDiffOn
   intro p hp
-  have hAt : ContinuousAt
-      (fun z : ℝ × ℝ ↦ TauCeti.Manifold.exponentialVariation I γ V z.1 z.2) (p.1 * s, p.2) :=
-    hdiff.continuousOn.continuousAt (hWopen.mem_nhds ⟨mem_univ _, hs' p.1 hp.1 p.2 hp.2⟩)
+  have hAt : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 3
+      (fun z : ℝ × ℝ ↦ TauCeti.Manifold.exponentialVariation I γ V z.1 z.2)
+      (p.1 * s, p.2) :=
+    TauCeti.Manifold.contMDiffAt_exponentialVariation (γ := γ) (V := V)
+      (s := p.1 * s) (t := p.2) (hVsmooth p.2) (hs' p.1 hp.1 p.2 hp.2)
   have hφ : ContinuousAt (fun p : ℝ × ℝ ↦ (p.1 * s, p.2)) p :=
     ((continuous_fst.mul continuous_const).prodMk continuous_snd).continuousAt
-  exact (hAt.comp' (f := fun p : ℝ × ℝ ↦ (p.1 * s, p.2)) hφ).continuousWithinAt
+  exact (ContinuousAt.comp (f := fun p : ℝ × ℝ ↦ (p.1 * s, p.2))
+    hAt.continuousAt hφ).continuousWithinAt
 
 /-- Continuity of the exponential-variation homotopy on the unit square. -/
 private lemma continuous_exponentialVariation_mul
@@ -284,7 +224,11 @@ private lemma homotopicWith_loopOfClosedCurve_exponentialVariation
     {s : ℝ} (hs : ∀ t ∈ Icc (0 : ℝ) 1, s • V t ∈ TauCeti.Manifold.expDomain I M (γ t))
     (hs' : ∀ u ∈ Icc (0 : ℝ) 1, ∀ t ∈ Icc (0 : ℝ) 1,
       (u * s) • V t ∈ TauCeti.Manifold.expDomain I M (γ t)) :
-    (curveLoop γ hγcont).HomotopicWith (exponentialVariationLoop hVsmooth hs)
+    (Path.ofLine hγcont (rfl : γ 0 = γ 0) hγ1).toContinuousMap.HomotopicWith
+      (Path.ofLine (continuousOn_exponentialVariation_of_mem_expDomain hVsmooth hs)
+        (rfl : TauCeti.Manifold.exponentialVariation I γ V s 0 =
+          TauCeti.Manifold.exponentialVariation I γ V s 0)
+        (exponentialVariation_apply_eq_of_endpoint hγ1 hVend s).symm).toContinuousMap
       (fun p => p 0 = p 1) := by
   let H : C(unitInterval × unitInterval, M) :=
     ⟨fun p : unitInterval × unitInterval =>
@@ -333,20 +277,16 @@ theorem joined_loopOfClosedCurve_exponentialVariation
       (loopOfClosedCurve (fun t ↦ TauCeti.Manifold.exponentialVariation I γ V s t)
         (continuousOn_exponentialVariation_of_mem_expDomain hVsmooth hs)
         (exponentialVariation_apply_eq_of_endpoint hγ1 hVend s)) := by
-  let f₀ : C(unitInterval, M) := curveLoop γ hγcont
-  let f₁ : C(unitInterval, M) := exponentialVariationLoop hVsmooth hs
-  have hf₀ : f₀ 0 = f₀ 1 := by simpa [f₀, curveLoop] using hγ1.symm
-  have hf₁ : f₁ 0 = f₁ 1 := by
-    simpa [f₁, exponentialVariationLoop] using
-      exponentialVariation_apply_eq_of_endpoint hγ1 hVend s
-  have hHom : f₀.HomotopicWith f₁ (fun p => p 0 = p 1) := by
-    simpa only [f₀, f₁] using
-      homotopicWith_loopOfClosedCurve_exponentialVariation hγcont hγ1 hVend hVsmooth hs hs'
-  have hJoined : Joined (TauCeti.circleMapHomeomorphClosedUnitPath.symm ⟨f₀, hf₀⟩)
-      (TauCeti.circleMapHomeomorphClosedUnitPath.symm ⟨f₁, hf₁⟩) := by
-    have h := (ContinuousMap.homotopicWith_iff_joined (f := f₀) (g := f₁) hf₀ hf₁).mp hHom
-    exact h.map (TauCeti.circleMapHomeomorphClosedUnitPath (Q := M)).symm.continuous
-  simpa only [loopOfClosedCurve, f₀, f₁, curveLoop, exponentialVariationLoop] using hJoined
+  let p₀ : Path (γ 0) (γ 0) := Path.ofLine hγcont rfl hγ1
+  let p₁ : Path (TauCeti.Manifold.exponentialVariation I γ V s 0)
+      (TauCeti.Manifold.exponentialVariation I γ V s 0) :=
+    Path.ofLine (continuousOn_exponentialVariation_of_mem_expDomain hVsmooth hs) rfl
+      (exponentialVariation_apply_eq_of_endpoint hγ1 hVend s).symm
+  have hHom : p₀.toContinuousMap.HomotopicWith p₁.toContinuousMap (fun p => p 0 = p 1) :=
+    homotopicWith_loopOfClosedCurve_exponentialVariation hγcont hγ1 hVend hVsmooth hs hs'
+  have hJoined : Joined p₀.toCircle p₁.toCircle :=
+    (Path.joined_toCircle_iff_homotopicWith p₀ p₁).mpr hHom
+  simpa only [loopOfClosedCurve, p₀, p₁] using hJoined
 
 /-- **Eventual free homotopy through closed loops.**  If `γ` is closed and `V` is
 endpoint-periodic with a `C³` lift along `γ`, then for all `s` near `0` the loop
@@ -366,7 +306,8 @@ theorem eventually_joined_exponentialVariation
         (∀ t : unitInterval, ℓ (TauCeti.unitToCircle t) =
           TauCeti.Manifold.exponentialVariation I γ V s (t : ℝ)) ∧
         Joined (loopOfClosedCurve γ hγcont hγ1.symm) ℓ := by
-  filter_upwards [eventually_forall_smul_mem_expDomain (γ := γ) (V := V) hVsmooth] with s hs
+  filter_upwards [eventually_forall_unitInterval_smul_mem_expDomain (γ := γ) (V := V)
+    hVsmooth] with s hs
   have hsmul : ∀ t ∈ Icc (0 : ℝ) 1, s • V t ∈ TauCeti.Manifold.expDomain I M (γ t) :=
     fun t ht => by simpa using hs 1 (by norm_num) t ht
   refine ⟨loopOfClosedCurve (fun t ↦ TauCeti.Manifold.exponentialVariation I γ V s t)
@@ -633,7 +574,7 @@ theorem false_of_freeLoop_length_min
     hVpar hVnormal hVne hVend hK ?_
   filter_upwards [eventually_pathELength_le_eVariationOn_exponentialVariation hγcont hγ1
       hVend hVsmooth hmin,
-    eventually_forall_smul_mem_expDomain (γ := γ) (V := V) hVsmooth] with s hle hs
+    eventually_forall_unitInterval_smul_mem_expDomain (γ := γ) (V := V) hVsmooth] with s hle hs
   have hsmul : ∀ t ∈ Icc (0 : ℝ) 1, s • V t ∈ TauCeti.Manifold.expDomain I M (γ t) :=
     fun t ht => by simpa using hs 1 (by norm_num) t ht
   rwa [eVariationOn_exponentialVariation_eq_pathELength hVsmooth hsmul] at hle

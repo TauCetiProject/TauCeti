@@ -33,9 +33,9 @@ nonzero parallel normal field with matching endpoint values.
   hypothesis of the closed second-variation theorem.
 * `TauCeti.Manifold.tangentSpace_cast_eq_of_heq`,
   `TauCeti.Manifold.tangentSpace_cast_eq_of_val_eq`,
-  `TauCeti.Manifold.tangentSpace_cast_smul` and
   `TauCeti.Manifold.totalSpace_mk'_eq_of_eq`: transport lemmas for tangent vectors and
-  tangent-bundle points along equalities of base points.
+  tangent-bundle points along equalities of base points. The shared cast-equality and
+  scalar-transport lemmas live in `Geodesic/Holonomy.lean`.
 * `TauCeti.Manifold.holonomy_exists_parallel_field`: the parallel-transport universal property of
   the holonomy isometry.
 * `TauCeti.Manifold.exists_parallel_normal_field_even_of_orientable` and
@@ -90,36 +90,6 @@ private theorem differentiableAt_sectionCoord_of_contMDiffAt {W : ∀ t, Tangent
     DifferentiableAt ℝ (TauCeti.Manifold.sectionCoord ℝ (F := E) γ W (γ t)) t :=
   TauCeti.Manifold.differentiableAt_sectionCoord γ W ((hW t).mdifferentiableAt (by simp))
     (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (γ t))
-
-omit [I.Boundaryless] [T2Space M] in
-/-- The velocity lift of an all-time geodesic is smooth. -/
-theorem contMDiffAt_curveVelocityLift (hγ : IsGeodesicCurve I γ) (t : ℝ) :
-    ContMDiffAt 𝓘(ℝ) I.tangent ∞
-      (fun t ↦ TotalSpace.mk' E (γ t) (curveVelocity I γ t)) t := by
-  have h := TauCeti.Manifold.IsGeodesicCurveOn.contMDiffOn_curveVelocityLiftWithin_infty
-    (TauCeti.Manifold.isGeodesicCurveOn_univ.mpr hγ)
-  have ht := h t (mem_univ t)
-  have hfun : curveVelocityLiftWithin I γ univ =
-      fun t ↦ TotalSpace.mk' E (γ t) (curveVelocity I γ t) := by
-    funext s
-    rw [TauCeti.Manifold.curveVelocityLiftWithin_apply (I := I),
-      TauCeti.Manifold.curveVelocityWithin_univ]
-  rwa [hfun] at ht
-
-omit [I.Boundaryless] [T2Space M] in
-/-- The velocity field of a geodesic is parallel along it. -/
-theorem alongCurve_curveVelocity (hγ : IsGeodesicCurve I γ) (t : ℝ) :
-    alongCurve (leviCivitaConnection I M) γ (curveVelocity I γ) t = 0 := by
-  rw [← acceleration_def]
-  exact hγ.acceleration_eq_zero t
-
-omit [I.Boundaryless] [T2Space M] in
-/-- The velocity field of an all-time geodesic is smooth and parallel along it. -/
-theorem curveVelocity_smooth_parallel (hγ : IsGeodesicCurve I γ) :
-    ∀ t, ContMDiffAt 𝓘(ℝ) I.tangent ∞
-        (fun t ↦ TotalSpace.mk' E (γ t) (curveVelocity I γ t)) t ∧
-      alongCurve (leviCivitaConnection I M) γ (curveVelocity I γ) t = 0 :=
-  fun t ↦ ⟨contMDiffAt_curveVelocityLift hγ t, alongCurve_curveVelocity hγ t⟩
 
 omit [I.Boundaryless] [T2Space M] in
 /-- The inner product of two smooth parallel fields along `γ` is constant in the parameter. -/
@@ -195,8 +165,8 @@ theorem exists_parallel_normal_field_of_holonomy
   have hnormal : ∀ t, inner ℝ (V t) (curveVelocity I γ t) = 0 := by
     intro t
     rw [inner_eq_of_parallel_fields (P := V) (Q := curveVelocity I γ) hγ
-      (fun u ↦ (hVpar u).1) (contMDiffAt_curveVelocityLift hγ) (fun u ↦ (hVpar u).2)
-      (alongCurve_curveVelocity hγ) t, hV0, hvorth]
+      (fun u ↦ (hVpar u).1) (fun u ↦ (curveVelocity_smooth_parallel hγ u).1)
+      (fun u ↦ (hVpar u).2) (fun u ↦ (curveVelocity_smooth_parallel hγ u).2) t, hV0, hvorth]
   have hV1 : V 0 ≠ 0 := by rw [hV0]; exact hv0
   exact ⟨V, hV1, hVne, fun t ↦ (hVpar t).1, fun t ↦ (hVpar t).2, hnormal,
     by rw [hHV.symm, hHv, hV0]⟩
@@ -271,28 +241,12 @@ theorem tangentSpace_cast_eq_of_heq {x y : M} (h : x = y) {u : TangentSpace I x}
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [IsManifold I ∞ M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
-/-- Transporting a tangent vector along an equality of base points does not change the vector. -/
-theorem tangentSpace_cast_eq_of_eq {x y : M} (h : x = y) {u : TangentSpace I x}
-    {v : TangentSpace I y} (huv : u = v) : (h ▸ u : TangentSpace I y) = v :=
-  tangentSpace_cast_eq_of_heq h (heq_of_eq huv)
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [IsManifold I ∞ M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
 /-- Transporting a tangent vector along an equality of base points does not change its
 model-space value. -/
 theorem tangentSpace_cast_eq_of_val_eq {x y : M} (h : x = y) {u : TangentSpace I x}
     {v : TangentSpace I y} (huv : (u : E) = (v : E)) : (h ▸ u : TangentSpace I y) = v := by
   cases h
   exact huv
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [IsManifold I ∞ M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
-/-- Transporting a scalar multiple of a tangent vector along an equality of base points. -/
-theorem tangentSpace_cast_smul {x y : M} (h : x = y) (c : ℝ) (v : TangentSpace I x) :
-    h ▸ (c • v) = c • (h ▸ v) := by
-  cases h; rfl
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [IsManifold I ∞ M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]

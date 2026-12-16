@@ -412,7 +412,7 @@ theorem exists_contMDiffAt_variationField_pair_eq (W : ∀ t, TangentSpace I (γ
 
 /-- Compactness gives a common variation interval on which all scaled field values lie in
 the domain of the exponential map. -/
-private theorem eventually_forall_smul_mem_expDomain {a b : ℝ}
+theorem eventually_forall_smul_mem_expDomain {a b : ℝ}
     (hV : ContinuousOn (fun t ↦ TotalSpace.mk' E (γ t) (V t)) (Icc a b)) :
     ∀ᶠ s in 𝓝 (0 : ℝ), ∀ t ∈ Icc a b, s • V t ∈ expDomain I M (γ t) := by
   have hscale : Continuous (fun z : ℝ × TangentBundle I M ↦

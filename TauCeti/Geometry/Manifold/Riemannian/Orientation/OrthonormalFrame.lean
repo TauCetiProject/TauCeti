@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeForm
 public import TauCeti.Geometry.Manifold.DifferentialForm.Continuity
+public import TauCeti.Analysis.Normed.Operator.LinearIsometryEquiv.Determinant
 
 /-!
 # Orientation of a continuous orthonormal frame
@@ -76,14 +77,8 @@ theorem det_pos_of_orthonormalBasis_orientation_eq
     (h : b1.toBasis.orientation = b0.toBasis.orientation) :
     0 < LinearMap.det
       (((b0.equiv b1 (Equiv.refl ι)).toLinearEquiv : V →ₗ[ℝ] V)) := by
-  let H : V ≃ₗᵢ[ℝ] V := b0.equiv b1 (Equiv.refl ι)
-  have hmap : b0.toBasis.map H.toLinearEquiv = b1.toBasis := by
-    ext i
-    simp [H]
-  have horient : (b0.toBasis.map H.toLinearEquiv).orientation = b0.toBasis.orientation := by
-    rw [hmap]
-    exact h
-  exact (Module.Basis.orientation_comp_linearEquiv_eq_iff_det_pos b0.toBasis H.toLinearEquiv).mp
-    horient
+  change 0 < LinearMap.det (b0.equiv b1 (Equiv.refl ι)).toLinearIsometry.toLinearMap
+  rw [OrthonormalBasis.det_equiv_refl]
+  exact (Module.Basis.orientation_eq_iff_det_pos b0.toBasis b1.toBasis).mp h.symm
 
 end TauCeti.Manifold
