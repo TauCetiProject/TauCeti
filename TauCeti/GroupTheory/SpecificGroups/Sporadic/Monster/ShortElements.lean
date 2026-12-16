@@ -45,9 +45,11 @@ standard automorphisms of the Parker loop belong to it as well
 The elements of `Q_x` commuting with an element `r` act on `98280_x` by signs, and for every
 short element `x` other than `r` and `x_{-1} r` one of them negates `X_x`. So, when
 multiplication by `2` is injective on the ring of coefficients, the vectors of `98280_x` fixed by
-a set of automorphisms that fix `r` and include the conjugations by the elements commuting with
-`r` are the vectors `c X_r`, the functions `TauCeti.oddSingle` at `r` with value `c`
-(`TauCeti.BinaryGolay.forall_shortRep_apply_eq_iff_exists_oddSingle`). This is the part in
+a set of automorphisms that fix a short element `r` and include the conjugations by the elements
+commuting with `r` are the vectors `c X_r`, the functions `TauCeti.oddSingle` at `r` with value
+`c` (`TauCeti.BinaryGolay.forall_shortRep_apply_eq_iff_exists_oddSingle`). The theorem is stated
+for every element `r` of `Q_x`; when `r` is not short, a function `TauCeti.oddSingle` at `r`
+belongs to `98280_x` only if it is zero, so zero is the only fixed vector. This is the part in
 `98280_x` of Lemma 2.1 of Höhn and Seysen, which describes the vectors fixed by the centralizer
 of `x_r` in `G_x0` for a short element `r`.
 
@@ -68,8 +70,9 @@ of `x_r` in `G_x0` for a short element `r`.
 * `TauCeti.BinaryGolay.shortRep_conj_apply`: the group `Q_x` acts on `98280_x` by the signs
   `(-1) ^ ⟨v, w⟩`.
 * `TauCeti.BinaryGolay.forall_shortRep_apply_eq_iff_exists_oddSingle`: the vectors of `98280_x`
-  fixed by the centralizer of an element `r` of `Q_x` are the vectors `c X_r`, when
-  multiplication by `2` is injective on the ring of coefficients.
+  fixed by the centralizer of a short element `r` of `Q_x` are the vectors `c X_r`, when
+  multiplication by `2` is injective on the ring of coefficients; when `r` is not short, zero is
+  the only one.
 
 ## References
 
@@ -306,10 +309,11 @@ functions `TauCeti.oddSingle` at `r` with value `c`; when `r` is not short, only
 function among them lies in `98280_x`. For a short element `r` this is the part in `98280_x` of
 the description of the vectors fixed by the centralizer of `x_r` in Conway's group
 `2^{1+24}.Co₁` (Höhn–Seysen, Lemma 2.1). -/
-theorem forall_shortRep_apply_eq_iff_exists_oddSingle (h2 : IsLeftRegular (2 : R))
+theorem forall_shortRep_apply_eq_iff_exists_oddSingle
     {r : DiagonalExtension θ} {T : Set (shortAut θ)}
     (hT : ∀ y, Commute y r → (⟨MulAut.conj y, conj_mem_shortAut θ y⟩ : shortAut θ) ∈ T)
-    (hfix : ∀ α ∈ T, (α : MulAut (DiagonalExtension θ)) r = r) (f : shortModule R θ) :
+    (hfix : ∀ α ∈ T, (α : MulAut (DiagonalExtension θ)) r = r) (h2 : IsLeftRegular (2 : R))
+    (f : shortModule R θ) :
     (∀ α ∈ T, shortRep R θ α f = f) ↔
       ∃ c : R, (f : DiagonalExtension θ → R) =
         oddSingle (DiagonalExtension.ofLoop (-1) * ·) r c := by
