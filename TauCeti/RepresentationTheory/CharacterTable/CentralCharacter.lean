@@ -233,14 +233,13 @@ open TauCeti TauCeti.Representation
 variable {k G V : Type*} [Field k] [Group G] [AddCommGroup V] [Module k V]
   (ρ : Representation k G V) [IsAlgClosed k] [FiniteDimensional k V] [ρ.IsIrreducible]
 
-/-- **A central element `∑_g f(g) g` acts by the scalar `∑_g f(g) χ(g) / χ(1)`**, in trace form and
-without division: for a class function `f` and every `x`,
+/-- **Trace form of the scalar action of a central element `∑_g f(g) g`**, without division: for
+a class function `f`, the character `χ` of an irreducible representation and every `x`,
 `(∑_g f(g) χ(x g)) · χ(1) = (∑_g f(g) χ(g)) · χ(x)`.
 
-Both sides are `ωᵪ(z) χ(x) χ(1)` for the central element `z = ∑_g f(g) g`, since the left factor
-`∑_g f(g) χ(x g)` is the trace of `ρ(x) ρ(z) = ωᵪ(z) ρ(x)`. Over a field of characteristic zero
-this says that `∑_h f(h) χ(h g)` is `f̂(χ) χ(g) / χ(1)` with `f̂(χ) = ∑_g f(g) χ(g)`, the identity
-that turns convolution of class functions into multiplication of these coefficients. -/
+Over a field of characteristic zero, where `χ(1) ≠ 0`, this says that `∑_h f(h) χ(h g)` is
+`f̂(χ) χ(g) / χ(1)` with `f̂(χ) = ∑_g f(g) χ(g)`, the identity that turns convolution of class
+functions into multiplication of these coefficients. -/
 theorem sum_mul_character_mul_mul_character_one [Fintype G] (f : ClassFunction k G) (x : G) :
     (∑ g, f.val g * ρ.character (x * g)) * ρ.character 1 =
       (∑ g, f.val g * ρ.character g) * ρ.character x := by
