@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.MorphismProperty.LiftingProperty
 public import TauCeti.AlgebraicTopology.SimplicialSet.Join.Basic
 
 /-!
@@ -53,6 +54,10 @@ to standard simplices.
   against `p`.
 * `SSet.slice.forall_hasLiftingProperty_map_id_iff`: the map `j` lifts against `X_{/σ} ⟶ S_{/σ ≫ p}`
   for every `σ : K ⟶ X` exactly when `j ⋆ K` lifts against `p`.
+* `SSet.slice.rlp_restrictionMap_iff`: the extension criterion for the relative restriction
+  map of a fixed diagram to be a trivial fibration.
+* `SSet.slice.rlp_restrictionMap_comp_left`: this condition is stable under composition of
+  maps of indexing simplicial sets.
 
 ## Implementation notes
 
@@ -591,9 +596,7 @@ theorem forall_hasLiftingProperty_restrictionMap_iff_of_isPushout (j : A ⟶ B) 
     refine ⟨⟨⟨homEquiv.symm ⟨sq'.lift, ?_⟩, hom_ext (by simp [hl₁]), pullback.hom_ext
       (hom_ext (by simp only [Category.assoc, homEquiv_comp_restrictionMap_fst_coe]; simp [hl₂]))
       (hom_ext (by simp only [Category.assoc, homEquiv_comp_restrictionMap_snd_coe]; simp))⟩⟩⟩
-    calc join.inr B K ≫ sq'.lift = join.inr A K ≫ join.map j (𝟙 K) ≫ sq'.lift := by
-          rw [join.inr_map_assoc, Category.id_comp]
-      _ = σ := by rw [hl₁, (homEquiv a).property]
+    exact (join.inr_comp_eq_of_map_id_comp_eq hl₁).trans (homEquiv a).property
 
 /-- **Lifting problems for maps of slices are lifting problems along a join.** A map `j : A ⟶ B`
 lifts against `X_{/σ} ⟶ S_{/σ ≫ p}` for every diagram `σ : K ⟶ X` exactly when
@@ -616,9 +619,75 @@ theorem forall_hasLiftingProperty_map_id_iff (j : A ⟶ B) (p : X ⟶ S) :
   · have sq' : CommSq (homEquiv a).val (join.map j (𝟙 K)) p (homEquiv b).val :=
       ⟨by simpa using congrArg (fun F ↦ (homEquiv F).val) sq.w⟩
     refine ⟨⟨⟨homEquiv.symm ⟨sq'.lift, ?_⟩, hom_ext (by simp), hom_ext (by simp)⟩⟩⟩
-    calc join.inr B K ≫ sq'.lift = join.inr A K ≫ join.map j (𝟙 K) ≫ sq'.lift := by
-          rw [join.inr_map_assoc, Category.id_comp]
-      _ = σ := by rw [sq'.fac_left, (homEquiv a).property]
+    exact (join.inr_comp_eq_of_map_id_comp_eq sq'.fac_left).trans (homEquiv a).property
+
+open MorphismProperty
+
+variable {p : X ⟶ S} {σ : K ⟶ X}
+
+/-- For a fixed diagram, a trivial fibration on relative slices amounts to extension of
+families of cones with prescribed restriction and prescribed image in the base. -/
+theorem rlp_restrictionMap_iff {i : L ⟶ K} :
+    (monomorphisms SSet.{u}).rlp (restrictionMap i p σ) ↔
+      ∀ ⦃A B : SSet.{u}⦄ (j : A ⟶ B) [Mono j] (a : join A K ⟶ X)
+        (b : join B L ⟶ X) (c : join B K ⟶ S),
+        join.inr A K ≫ a = σ →
+        join.map (𝟙 A) i ≫ a = join.map j (𝟙 L) ≫ b →
+        a ≫ p = join.map j (𝟙 K) ≫ c →
+        b ≫ p = join.map (𝟙 B) i ≫ c →
+          ∃ l : join B K ⟶ X, join.map j (𝟙 K) ≫ l = a ∧
+            join.map (𝟙 B) i ≫ l = b ∧ l ≫ p = c := by
+  constructor
+  · intro H A B j hj a b c ha hab hac hbc
+    have hb : join.inr B L ≫ b = i ≫ σ := by
+      rw [join.inr_comp_eq_of_map_id_comp_eq hab.symm, join.inr_map_assoc, ha]
+    have hc : join.inr B K ≫ c = σ ≫ p := by
+      rw [join.inr_comp_eq_of_map_id_comp_eq hac.symm, ← Category.assoc, ha]
+    have sq : CommSq (homEquiv.symm ⟨a, ha⟩) j (restrictionMap i p σ)
+        (pullback.lift (homEquiv.symm ⟨b, hb⟩) (homEquiv.symm ⟨c, hc⟩)
+          (hom_ext (by simp [hbc]))) :=
+      ⟨pullback.hom_ext (hom_ext (by simp [hab])) (hom_ext (by simp [hac]))⟩
+    have := H j hj
+    refine ⟨(homEquiv sq.lift).val, ?_, ?_, ?_⟩
+    · rw [← homEquiv_comp_coe, sq.fac_left, Equiv.apply_symm_apply]
+    · rw [← homEquiv_comp_restrictionMap_fst_coe, ← Category.assoc, sq.fac_right,
+        pullback.lift_fst, Equiv.apply_symm_apply]
+    · rw [← homEquiv_comp_restrictionMap_snd_coe, ← Category.assoc, sq.fac_right,
+        pullback.lift_snd, Equiv.apply_symm_apply]
+  · intro H A B j hj
+    have : Mono j := hj
+    refine ⟨fun {a b} sq ↦ ?_⟩
+    have h₁ := congrArg (fun F ↦ (homEquiv F).val) (sq.w =≫ pullback.fst _ _)
+    have h₂ := congrArg (fun F ↦ (homEquiv F).val) (sq.w =≫ pullback.snd _ _)
+    have h₃ := congrArg (fun F ↦ (homEquiv F).val) (b ≫= pullback.condition)
+    rw [Category.assoc, homEquiv_comp_restrictionMap_fst_coe, Category.assoc,
+      homEquiv_comp_coe] at h₁
+    rw [Category.assoc, homEquiv_comp_restrictionMap_snd_coe, Category.assoc,
+      homEquiv_comp_coe] at h₂
+    simp only [← Category.assoc, homEquiv_comp_map_coe, join.map_id, Category.id_comp,
+      Category.comp_id] at h₃
+    obtain ⟨l, hl₁, hl₂, hl₃⟩ := H j _ _ _ (homEquiv a).property h₁ h₂ h₃
+    have hl : join.inr B K ≫ l = σ :=
+      (join.inr_comp_eq_of_map_id_comp_eq hl₁).trans (homEquiv a).property
+    exact ⟨⟨⟨homEquiv.symm ⟨l, hl⟩, hom_ext (by simp [hl₁]),
+      pullback.hom_ext (hom_ext (by simp [hl₂])) (hom_ext (by simp [hl₃]))⟩⟩⟩
+
+/-- If the relative restrictions of cones along `k` and then `i` are trivial fibrations,
+so is the relative restriction along `i ≫ k`. -/
+theorem rlp_restrictionMap_comp_left {M : SSet.{u}} {i : M ⟶ L} {k : L ⟶ K}
+    (hi : (monomorphisms SSet.{u}).rlp (restrictionMap i p (k ≫ σ)))
+    (hk : (monomorphisms SSet.{u}).rlp (restrictionMap k p σ)) :
+    (monomorphisms SSet.{u}).rlp (restrictionMap (i ≫ k) p σ) := by
+  refine rlp_restrictionMap_iff.mpr fun {A B} j _ a b c ha hab hac hbc ↦ ?_
+  obtain ⟨d, hd₁, hd₂, hd₃⟩ := rlp_restrictionMap_iff.mp hi j
+    (join.map (𝟙 A) k ≫ a) b (join.map (𝟙 B) k ≫ c)
+    (by rw [join.inr_map_assoc, ha])
+    (by rw [← join.map_comp_assoc, Category.id_comp, hab])
+    (by rw [Category.assoc, hac, join.map_id_comp_id_map_assoc])
+    (by rw [← join.map_comp_assoc, Category.id_comp, hbc])
+  obtain ⟨l, hl₁, hl₂, hl₃⟩ := rlp_restrictionMap_iff.mp hk j a d c ha hd₁.symm hac hd₃
+  refine ⟨l, hl₁, ?_, hl₃⟩
+  rw [← Category.id_comp (𝟙 B), join.map_comp_assoc, hl₂, hd₂]
 
 end lifting
 

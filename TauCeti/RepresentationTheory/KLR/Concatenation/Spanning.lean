@@ -87,6 +87,12 @@ theorem e_mem_range_concat (i : Fin (n + m) → I) : e (P := P) i ∈ (concat P 
   (AlgHom.mem_range _).mpr ⟨e (fun r ↦ i (Fin.castAdd m r)) ⊗ₜ e (fun r ↦ i (Fin.natAdd n r)), by
     rw [concat_e_tmul_e, Fin.append_castAdd_natAdd]⟩
 
+/-- Every diagonal element lies in the image of concatenation. -/
+theorem diagonal_mem_range_concat (f : (Fin (n + m) → I) → k) :
+    diagonal (P := P) f ∈ (concat P n m).range := by
+  rw [diagonal_def]
+  exact sum_mem fun i _ ↦ Subalgebra.smul_mem _ (e_mem_range_concat i) _
+
 /-- **Shuffle crossings span over the concatenation.** For any choice of reduced expressions `ω u`
 of the `(n, m)`-shuffles `u`, the minimal left coset representatives of `Sₙ × Sₘ` in `Sₙ₊ₘ`, the
 elements `ψ_(ω u) ι(x)`, `x ∈ Rₙ ⊗ Rₘ`, span `Rₙ₊ₘ` over the coefficient ring. -/

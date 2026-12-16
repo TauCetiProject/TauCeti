@@ -114,3 +114,56 @@ theorem mem_range_mulDiscriminant_iff (hΓ : Γ ≤ 𝒮ℒ) {g : ModularForm Γ
     exact div_mul_cancel₀ (g τ) (discriminant_ne_zero τ)
 
 end ModularForm
+
+public noncomputable section
+open scoped BigOperators Topology
+namespace TauCeti.DiscriminantGaugeConjugacy
+
+/-- The unit in the native product expansion `Δ(q)=q·u(q)`. -/
+def discriminantCuspUnit (q : ℂ) : ℂ :=
+  ∏' i : ℕ, (1 - q ^ (i + 1)) ^ 24
+
+@[simp] theorem discriminantCuspUnit_def (q : ℂ) :
+    discriminantCuspUnit q = ∏' i : ℕ, (1 - q ^ (i + 1)) ^ 24 := by rfl
+
+/-- On the unit disc the discriminant cusp function is `q` times its normalized unit. -/
+theorem discriminant_cuspFunction_eq_q_mul_unit :
+    Set.EqOn (UpperHalfPlane.cuspFunction 1 ModularForm.discriminant)
+      (fun q => q * discriminantCuspUnit q) (Metric.ball 0 1) := by
+  simpa only [discriminantCuspUnit] using ModularForm.discriminant_cuspFunction_eqOn
+
+/-- The discriminant product unit is holomorphic on the open unit disc. -/
+theorem discriminantCuspUnit_differentiableOn :
+    DifferentiableOn ℂ discriminantCuspUnit (Metric.ball 0 1) := by
+  intro q hq
+  exact differentiableOn_tprod_one_sub_pow_pow 24 q hq
+
+theorem discriminantCuspUnit_zero : discriminantCuspUnit 0 = 1 := by
+  simp [discriminantCuspUnit]
+
+/-- The discriminant cusp unit is differentiable at the origin. -/
+theorem discriminantCuspUnit_differentiableAt_zero :
+    DifferentiableAt ℂ discriminantCuspUnit 0 :=
+  (discriminantCuspUnit_differentiableOn 0 (Metric.mem_ball_self one_pos)).differentiableAt
+    (Metric.isOpen_ball.mem_nhds (Metric.mem_ball_self one_pos))
+
+/-- The discriminant cusp unit is analytic at the origin. -/
+theorem discriminantCuspUnit_analyticAt_zero :
+    AnalyticAt ℂ discriminantCuspUnit 0 :=
+  DifferentiableOn.analyticAt discriminantCuspUnit_differentiableOn
+    (Metric.ball_mem_nhds (0 : ℂ) zero_lt_one)
+
+/-- Every integral power of the discriminant cusp unit is differentiable at zero. -/
+theorem discriminantCuspUnit_zpow_differentiableAt_zero (m : ℤ) :
+    DifferentiableAt ℂ (fun q => discriminantCuspUnit q ^ m) 0 := by
+  exact discriminantCuspUnit_differentiableAt_zero.zpow (Or.inl (by simp))
+
+/-- The native product formula identifies the actual discriminant with `q` times its cusp unit. -/
+theorem discriminant_eq_qParam_mul_unit (τ : ℍ) :
+    ModularForm.discriminant τ = Function.Periodic.qParam 1 τ *
+      discriminantCuspUnit (Function.Periodic.qParam 1 τ) := by
+  simpa [discriminantCuspUnit, ModularForm.eta_q] using
+    ModularForm.discriminant_eq_q_prod τ
+
+end TauCeti.DiscriminantGaugeConjugacy
+end

@@ -26,13 +26,12 @@ namespace TauCeti.SerreDerivative
   change normalizedDerivOfComplex (fun _ => (1 : ℂ)) = 0
   exact normalizedDerivOfComplex_const 1
 
-/-- The Serre derivative at weight zero annihilates one. The existing simp rule
-`serreDerivative_eq` and `normalizedDerivOfComplex_one` simplify this identity without a
-redundant non-normal-form simp lemma. -/
+/-- The Serre derivative at weight zero annihilates the constant one. -/
 theorem serreDerivative_one : serreDerivative 0 (1 : ℍ → ℂ) = 0 := by
   ext τ
   simp
 
+/-- A nonvanishing holomorphic Serre-flat function has a Serre-flat inverse at opposite weight. -/
 theorem serreDerivative_inv_zero (w : ℂ) {F : ℍ → ℂ}
     (hF : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) F) (hnz : ∀ τ, F τ ≠ 0)
     (hserre : serreDerivative w F = 0) :
