@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Colimit.Module.Iterate
 public import TauCeti.LinearAlgebra.End.Fitting.Basic
 import TauCeti.LinearAlgebra.End.RangePow
 import TauCeti.LinearAlgebra.LinearMap.Comp
+import TauCeti.LinearAlgebra.Pi
 import TauCeti.LinearAlgebra.Pi.Map
 
 /-!
