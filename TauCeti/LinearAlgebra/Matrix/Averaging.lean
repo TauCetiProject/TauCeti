@@ -55,31 +55,43 @@ theorem averaging_apply (i j : ι) : averaging K ι i j = (Fintype.card ι : K)�
 theorem isIdempotentElem_averaging : IsIdempotentElem (averaging K ι) :=
   isIdempotentElem_rankOneProjector 1
 
-variable [CharZero K] [Nonempty ι]
+variable [CharZero K]
+
+/-- The all-ones matrix is `n` times the averaging matrix. -/
+theorem of_one_eq_smul_averaging :
+    (of fun _ _ ↦ (1 : K) : Matrix ι ι K) = (Fintype.card ι : K) • averaging K ι := by
+  ext i
+  have : Nonempty ι := ⟨i⟩
+  simp
+
+section Nonempty
+
+variable [Nonempty ι]
 
 private theorem one_dotProduct_one_ne_zero : (1 : ι → K) ⬝ᵥ 1 ≠ 0 := by
   rw [one_dotProduct_one]
   exact Nat.cast_ne_zero.2 Fintype.card_ne_zero
 
 /-- The averaging matrix has trace `1`. -/
+@[simp]
 theorem trace_averaging : (averaging K ι).trace = 1 :=
   trace_rankOneProjector (one_dotProduct_one_ne_zero K ι)
 
 /-- The averaging matrix has rank `1`. -/
+@[simp]
 theorem rank_averaging : (averaging K ι).rank = 1 :=
   rank_rankOneProjector (one_dotProduct_one_ne_zero K ι)
 
+end Nonempty
+
 /-- On a type with `n` elements, the complement `1 - J / n` of the averaging matrix has rank
 `n - 1`. -/
+@[simp]
 theorem rank_one_sub_averaging [DecidableEq ι] :
-    (1 - averaging K ι).rank = Fintype.card ι - 1 :=
-  (isIdempotentElem_averaging K ι).one_sub.rank_eq_of_trace_eq <| by
+    (1 - averaging K ι).rank = Fintype.card ι - 1 := by
+  cases isEmpty_or_nonempty ι
+  · simp [Subsingleton.elim (1 - averaging K ι) 0]
+  exact (isIdempotentElem_averaging K ι).one_sub.rank_eq_of_trace_eq <| by
     rw [trace_sub, trace_one, trace_averaging, Nat.cast_sub Fintype.card_pos, Nat.cast_one]
-
-/-- The all-ones matrix is `n` times the averaging matrix. -/
-theorem of_one_eq_smul_averaging :
-    (of fun _ _ ↦ (1 : K) : Matrix ι ι K) = (Fintype.card ι : K) • averaging K ι := by
-  ext
-  simp
 
 end TauCeti.Matrix
