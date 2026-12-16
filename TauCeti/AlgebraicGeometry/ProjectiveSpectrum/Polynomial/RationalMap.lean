@@ -96,6 +96,27 @@ theorem dense_formsDomain [IsDomain R] (hF : F ≠ 0) : Dense (formsDomain F : S
   exact (dense_basicOpen_of_isDomain 𝒜 fun h ↦ hi (Subtype.ext h)).mono
     (basicOpen_le_formsDomain F i)
 
+/-- Multiplying the forms by a common form `h` cuts `D₊(F)` down to `D₊(h) ∩ D₊(F)`. -/
+theorem formsDomain_mul {b : ℕ} (h : MvPolynomial.homogeneousSubmodule J R b) :
+    formsDomain (fun i ↦ (⟨h * F i, SetLike.mul_mem_graded h.property (F i).property⟩ :
+      MvPolynomial.homogeneousSubmodule J R (b + a))) =
+      basicOpen 𝒜 (h : MvPolynomial J R) ⊓ formsDomain F := by
+  simp only [formsDomain_def, basicOpen_mul, inf_iSup_eq]
+
+/-- The coordinates `Xᵢ` do not vanish simultaneously: their domain is all of `ℙ^I_R`. -/
+@[simp]
+theorem formsDomain_X :
+    formsDomain (fun i : I ↦ (⟨MvPolynomial.X i, MvPolynomial.X_mem_homogeneousSubmodule i⟩ :
+      MvPolynomial.homogeneousSubmodule I R 1)) = ⊤ :=
+  iSup_basicOpen_X_eq_top R I
+
+/-- The domain of the coordinates `Xᵢ` is dense. -/
+theorem dense_formsDomain_X :
+    Dense (formsDomain (fun i : I ↦ (⟨MvPolynomial.X i,
+      MvPolynomial.X_mem_homogeneousSubmodule i⟩ : MvPolynomial.homogeneousSubmodule I R 1)) :
+        Set (Proj ℬ)) := by
+  simp only [formsDomain_X, TopologicalSpace.Opens.coe_top, dense_univ]
+
 /-- The opens `D₊(Fᵢ)` cover `D₊(F)`. -/
 theorem iSup_formsDomain_ι_preimage_basicOpen_eq_top :
     ⨆ i, (formsDomain F).ι ⁻¹ᵁ basicOpen 𝒜 (F i : MvPolynomial J R) = ⊤ := by
@@ -320,6 +341,7 @@ theorem rationalMapOfForms_mul (h : MvPolynomial.homogeneousSubmodule J R b)
 end Comparison
 
 /-- **The coordinates define the identity**: `[x_0 : ⋯ : x_d] = id`. -/
+@[simp]
 theorem rationalMapOfForms_X
     (h : Dense (formsDomain (fun i : I ↦ (⟨MvPolynomial.X i,
       MvPolynomial.X_mem_homogeneousSubmodule i⟩ : MvPolynomial.homogeneousSubmodule I R 1)) :
@@ -327,9 +349,7 @@ theorem rationalMapOfForms_X
     rationalMapOfForms _ h = Scheme.RationalMap.id (Proj ℬ) := by
   refine Scheme.PartialMap.toRationalMap_eq_iff.mpr
     ((Scheme.PartialMap.equiv_id_iff _).mpr ⟨_, h, le_rfl, ?_⟩)
-  simp only [Scheme.PartialMap.restrict_hom, homOfForms_X, Scheme.homOfLE_ι]
-  -- The two inclusions of `D₊(X)` agree up to unfolding the restricted partial map's domain.
-  rfl
+  exact (Scheme.PartialMap.restrict_id_hom _).trans (homOfForms_X (R := R) (I := I))
 
 end RationalMap
 
