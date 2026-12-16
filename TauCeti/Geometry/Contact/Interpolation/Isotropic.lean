@@ -518,7 +518,7 @@ private theorem exists_partialDiffeomorph_mpullback_eq_smul_mfderiv_apply_eq_of_
   · obtain ⟨y, -, hy, hΦy, -⟩ := hΦ _ (hsrcΦ (mem_range_self q))
     obtain rfl : y = iW q := Subtype.ext hy
     exact (hΦy α₁.val).trans (hφi q)
-  · obtain ⟨y, -, hy, -, hΦd⟩ := hΦ _ (hsrcΦ (mem_range_self q))
+  · obtain ⟨y, -, hy, -, hΦd, -⟩ := hΦ _ (hsrcΦ (mem_range_self q))
     obtain rfl : y = iW q := Subtype.ext hy
     exact (hΦd v).trans (hφd q v (RoughForm.mem_ker.2 ((congrArg (fun T ↦ T ![v])
       (coe_mpullback_subtype_val_apply α₀ (iW q))).trans (RoughForm.mem_ker.1 hv))))

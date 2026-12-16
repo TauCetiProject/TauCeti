@@ -105,9 +105,9 @@ private theorem exists_partialDiffeomorph_opens_source_mfderiv_apply_eq
         (⟨Ψ.source, Ψ.open_source⟩ : Opens M) ∞,
       Subtype.val ⁻¹' range i ⊆ Θ.source ∧ (∀ y ∈ Subtype.val ⁻¹' range i, Θ y = y) ∧
       (∀ y ∈ Θ.source, ∃ h : ℝ, 0 < h ∧ TauCeti.mpullback I I Θ
-        (TauCeti.mpullback I I Subtype.val (TauCeti.mpullback I K Ψ β.val)) y = h • α.val y) ∧
+        (TauCeti.mpullback I K (Ψ ∘ Subtype.val) β.val) y = h • α.val y) ∧
       ∀ q (y : (⟨Ψ.source, Ψ.open_source⟩ : Opens M)), (y : M) = i q → TauCeti.mpullback I I Θ
-        (TauCeti.mpullback I I Subtype.val (TauCeti.mpullback I K Ψ β.val)) y = c q • α.val y ∧
+        (TauCeti.mpullback I K (Ψ ∘ Subtype.val) β.val) y = c q • α.val y ∧
           ∀ v ∈ RoughForm.ker α.val y, mfderiv I I Θ y v = v := by
   -- Compare the restriction `α₀` of `α` with `α₁ = Ψ^* β`, along the corestriction `iU` of `i`.
   set U : Opens M := ⟨Ψ.source, Ψ.open_source⟩
@@ -116,10 +116,8 @@ private theorem exists_partialDiffeomorph_opens_source_mfderiv_apply_eq
   set α₀ := SmoothForm.mpullback (Subtype.val : U → M) contMDiff_subtypeVal α
   set α₁ := SmoothForm.mpullback _ hΨU β
   have hα₀ (y : U) : α₀.val y = α.val y := SmoothForm.coe_mpullback_subtype_val_apply α y
-  -- As rough forms on `U`, `α₁` is the restriction of the rough form `Ψ^* β` on `M`.
-  have hα₁ : α₁.val = mpullback I I (Subtype.val : U → M) (mpullback I K Ψ β.val) :=
-    funext fun z ↦ (SmoothForm.coe_mpullback_comp_subtypeVal_apply hΨU β z).trans
-      (mpullback_subtype_val_apply _ z).symm
+  have hα₁ : α₁.val = TauCeti.mpullback I K (Ψ ∘ Subtype.val) β.val :=
+    SmoothForm.coe_mpullback _ hΨU β
   set iU := i.codRestrict U hsrc
   have hiU (q : Q) : (iU q : M) = i q := i.val_codRestrict_apply U _ q
   have hα₀i (q : Q) : α₀.val (iU q) = α.val (i q) := (hα₀ _).trans (by rw [hiU])
@@ -134,19 +132,9 @@ private theorem exists_partialDiffeomorph_opens_source_mfderiv_apply_eq
       (α₀ := α₀) (α₁ := α₁) iU (hpre ▸ hi.preimage continuous_subtypeVal)
       (fun q t ↦ by rw [hα₀i, hdi]; exact hiso q t)
       (fun q ↦ (SmoothForm.isContactFormAt_mpullback_subtype_val_iff α _).2 (hiU q ▸ hα q)) hc
-      (fun q ↦ by
-        rw [hα₁, mpullback_subtype_val_apply, hα₀i, hiU]
-        ext u
-        have hu : u = ![u 0] := funext fun j ↦ by rw [Subsingleton.elim j 0]; rfl
-        rw [hu, mpullback_apply_one]
-        exact hβ q (u 0))
-      fun q v hv w hw ↦ by
-        rw [RoughForm.mem_ker, hα₀i] at hv hw
-        rw [SmoothForm.mextDeriv_mpullback_comp_subtypeVal_apply_two,
-          SmoothForm.mextDeriv_mpullback_apply_two]
-        simp only [Manifold.mfderiv_subtype_val_apply]
-        rw [hiU]
-        exact hdβ q v (RoughForm.mem_ker.2 hv) w (RoughForm.mem_ker.2 hw)
+      (fun q ↦ SmoothForm.coe_mpullback_comp_subtypeVal_apply_eq_smul hΨU (hiU q ▸ hβ q))
+      fun q _ hv _ hw ↦
+        SmoothForm.mextDeriv_mpullback_comp_subtypeVal_apply_two_eq_mul hΨU (hiU q ▸ hdβ q) hv hw
   refine ⟨Θ, hpre ▸ hΘs, by rw [hpre]; rintro _ ⟨q, rfl⟩; exact hΘfix q, fun y hy ↦ ?_,
     fun q y hy ↦ ?_⟩
   · obtain ⟨h, hh, hΘy⟩ := hΘ y hy
@@ -182,35 +170,16 @@ theorem exists_eqOn_mpullback_eq_smul_mfderiv_apply_eq (Ψ : PartialDiffeomorph 
       ∀ q, ∀ v ∈ RoughForm.ker α.val (i q), mfderiv I K φ (i q) v = mfderiv I K Ψ (i q) v := by
   obtain ⟨Θ, hΘs, hΘfix, hΘ, hΘi⟩ :=
     exists_partialDiffeomorph_opens_source_mfderiv_apply_eq Ψ i hi hiso hsrc hα hc hβ hdβ
-  -- Read `Θ` in `M` as `Φ`, and correct `Ψ` to `φ = Ψ ∘ Φ`.
-  obtain ⟨Φ, hΦs, -, hΦfix, hΦ⟩ := exists_partialDiffeomorph_mpullback_apply_eq_of_opens
+  -- Read `Θ` in `M`, and correct `Ψ` to `φ = Ψ ∘ Θ`.
+  obtain ⟨φ, hφs, hφΨ, hφ⟩ := Ψ.exists_eqOn_mpullback_apply_eq_of_opens (by simp)
     (K := range i) (by rintro _ ⟨q, rfl⟩; exact hsrc q) Θ hΘs hΘfix
-  have hΦi (q : Q) : Φ (i q) = i q := hΦfix _ (mem_range_self q)
-  -- At a point `x` of the source of `φ`, read at the point `y` of the source of `Ψ`, `φ` pulls
-  -- forms back and differentiates as `Ψ ∘ Θ`.
-  have hread {x : M} (hx : x ∈ (Φ.trans Ψ).source) : ∃ y ∈ Θ.source, (y : M) = x ∧
-      TauCeti.mpullback I K (Φ.trans Ψ) β.val x = TauCeti.mpullback I I Θ
-        (TauCeti.mpullback I I Subtype.val (TauCeti.mpullback I K Ψ β.val)) y ∧
-      ∀ v, mfderiv I K (Φ.trans Ψ) x v = mfderiv I K Ψ (Φ x) (mfderiv I I Θ y v) := by
-    rw [PartialDiffeomorph.trans_source] at hx
-    obtain ⟨y, hy, rfl, hΦy, hΦd⟩ := hΦ _ hx.1
-    have hΦx := Φ.mdifferentiableAt (by simp) hx.1
-    have hΨx := Ψ.mdifferentiableAt (by simp) hx.2
-    refine ⟨y, hy, rfl, ?_, fun v ↦ ?_⟩
-    · rw [PartialDiffeomorph.coe_trans, mpullback_comp_at hΦx hΨx, hΦy]
-    · rw [PartialDiffeomorph.coe_trans, mfderiv_comp _ hΨx hΦx, ContinuousLinearMap.comp_apply,
-        hΦd]
-  have hsrcφ : range i ⊆ (Φ.trans Ψ).source := by
-    rintro _ ⟨q, rfl⟩
-    rw [PartialDiffeomorph.trans_source]
-    exact ⟨hΦs (mem_range_self q), by rw [mem_preimage, hΦi]; exact hsrc q⟩
-  refine ⟨Φ.trans Ψ, hsrcφ, fun q ↦ by simp [hΦi], fun x hx ↦ ?_, fun q ↦ ?_, fun q v hv ↦ ?_⟩
-  · obtain ⟨y, hy, rfl, hφy, -⟩ := hread hx
-    exact (hΘ y hy).imp fun _ ↦ And.imp_right hφy.trans
-  · obtain ⟨y, -, hy, hφy, -⟩ := hread (hsrcφ (mem_range_self q))
-    exact hφy.trans (hy ▸ (hΘi q y hy).1)
-  · obtain ⟨y, -, hy, -, hφd⟩ := hread (hsrcφ (mem_range_self q))
-    rw [hφd, (hΘi q y hy).2 v (hy ▸ hv), hΦi]
+  refine ⟨φ, hφs, fun q ↦ hφΨ (mem_range_self q), fun x hx ↦ ?_, fun q ↦ ?_, fun q v hv ↦ ?_⟩
+  · obtain ⟨y, hy, rfl, hφy, -⟩ := hφ x hx
+    exact (hΘ y hy).imp fun _ ↦ And.imp_right (hφy β.val).trans
+  · obtain ⟨y, -, hy, hφy, -⟩ := hφ _ (hφs (mem_range_self q))
+    exact (hφy β.val).trans (hy ▸ (hΘi q y hy).1)
+  · obtain ⟨y, -, hy, -, hφd⟩ := hφ _ (hφs (mem_range_self q))
+    rw [hφd, (hΘi q y hy).2 v (hy ▸ hv), hΘfix y ⟨q, hy.symm⟩, hy]
 
 end PartialDiffeomorph
 
