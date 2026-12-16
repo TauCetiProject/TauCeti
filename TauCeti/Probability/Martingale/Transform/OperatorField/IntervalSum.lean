@@ -209,8 +209,10 @@ most `4 K sup_j ‖f j‖_p`. For an initial operator field
 `z : Ω → E →L[𝕜] Y`, the hypothesis holds when the maximal truncations
 `z (g a) + ∑_{a < k ≤ j} v k (g k - g (k - 1))` of the transform are of weak type `(p, p)` with
 constant `K` on all finite tests, since the initial term `z (g a)` vanishes on these tests, where
-`g a = 0`. At `p = 1` and `𝕜 = ℝ` such bounds on the maximal truncations are given by
-`TauCeti.MartingaleOnCover.eLorentzNorm_iSup_transform_le_of_weak_one`. -/
+`g a = 0`. At `p = 1` and `𝕜 = ℝ`, for adapted coefficients and a filtration with σ-finite
+levels, `TauCeti.MartingaleOnCover.eLorentzNorm_iSup_transform_le_of_weak_one` derives such
+bounds on the maximal truncations, with constant `48 K`, from a weak `(1, 1)` bound with
+constant `K` on the terminal transforms. -/
 theorem eLorentzNorm_iSup_sum_Ioc_le (hf : MartingaleOnCover f ℱ μ) (hp : 0 < p) (hp' : p ≠ ∞)
     (hfp : ∀ a b, MemLp (f b - f a) p μ)
     (hK : ∀ ⦃a b : ℤ⦄, a ≤ b → ∀ ⦃g : ℤ → Ω → E⦄, MartingaleOnCover g ℱ μ → (∀ k ≤ a, g k = 0) →
@@ -329,11 +331,10 @@ theorem ae_exists_tendsto_sum_Ioc_of_approx [CompleteSpace Y] (hf : MartingaleOn
   obtain ⟨T, hT, hTc⟩ := hc (ε / 3) (div_pos hε three_pos)
   have hclose (t : ℤ × ℤ) : dist (S f t) (S (g (i l)) t) < ε / 3 := by
     have h : ‖S f t - S (g (i l)) t‖ₑ < ENNReal.ofReal (1 / ((n : ℝ) + 1)) := by
-      have hsub := congrFun (martingaleTransform_sub 0 v t.1 f (g (i l)) t.2) ω
-      rw [Pi.sub_apply] at hsub
-      simp only [martingaleTransform_apply, Pi.zero_apply, zero_apply,
-        zero_add] at hsub
-      rw [show S f t - S (g (i l)) t = S (f - g (i l)) t from hsub.symm]
+      -- The interval sums are additive in the process.
+      have hsub : S f t - S (g (i l)) t = S (f - g (i l)) t := by
+        simp only [S, ← Finset.sum_sub_distrib, ← map_sub, Pi.sub_apply, sub_sub_sub_comm]
+      rw [hsub]
       exact (le_iSup₂_of_le (f := fun a b ↦ ‖S (f - g (i l)) (a, b)‖ₑ) t.1 t.2 le_rfl).trans_lt hl
     rw [← ofReal_norm, ENNReal.ofReal_lt_ofReal_iff Nat.one_div_pos_of_nat] at h
     rw [dist_eq_norm]
