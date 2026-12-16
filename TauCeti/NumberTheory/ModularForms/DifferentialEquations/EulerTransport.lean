@@ -57,20 +57,19 @@ private lemma comp_eventuallyEq_of_eqOn_log {U : Set ℂ} (hU : IsOpen U)
   rw [← show (τ z : ℂ) = Complex.log z / (2 * Real.pi * Complex.I) from hτ hz]
   simp
 
-/-- On the chosen principal-log branch, the normalized derivative on the upper half-plane is
-the Euler derivative in the width-one cusp coordinate. -/
+/-- At a differentiable point of the lifted principal-log chart, the normalized derivative on
+the upper half-plane is the Euler derivative in the width-one cusp coordinate. -/
 theorem eulerDeriv_comp_eq_D_of_eqOn_log {U : Set ℂ} (hU : IsOpen U) {q : ℂ} (hq : q ∈ U)
     (hqslit : q ∈ Complex.slitPlane) {τ : ℂ → ℍ}
     (hτ : Set.EqOn (fun z => (τ z : ℂ))
       (fun z => Complex.log z / (2 * Real.pi * Complex.I)) U)
-    {F : ℍ → ℂ} (hF : DifferentiableOn ℂ (F ∘ UpperHalfPlane.ofComplex) {z | 0 < z.im}) :
+    {F : ℍ → ℂ} (hF : DifferentiableAt ℂ (F ∘ UpperHalfPlane.ofComplex) (τ q : ℂ)) :
     eulerDeriv (F ∘ τ) q = D F (τ q) := by
   let c : ℂ := 2 * Real.pi * Complex.I
   have hc : c ≠ 0 := Complex.two_pi_I_ne_zero
   have hq0 : q ≠ 0 := Complex.slitPlane_ne_zero hqslit
   obtain ⟨hτq, hlocal⟩ := comp_eventuallyEq_of_eqOn_log hU hq hτ F
-  have houter := (hF.differentiableAt
-    (UpperHalfPlane.isOpen_upperHalfPlaneSet.mem_nhds (τ q).im_pos)).hasDerivAt
+  have houter := hF.hasDerivAt
   have houter' : HasDerivAt (F ∘ UpperHalfPlane.ofComplex)
       (deriv (F ∘ UpperHalfPlane.ofComplex) (τ q : ℂ)) (Complex.log q / c) := by
     simpa [c, hτq] using houter
@@ -84,25 +83,57 @@ theorem eulerDeriv_comp_eq_D_of_eqOn_log {U : Set ℂ} (hU : IsOpen U) {q : ℂ}
   simp only [Derivative.normalizedDerivOfComplex, c]
   field_simp [hq0, hc]
 
-/-- Holomorphic functions on the upper half-plane remain analytic after composition with the
-chosen principal-log cusp chart. -/
+/-- Analyticity at the lifted point is preserved by the chosen principal-log cusp chart. -/
 theorem analyticAt_comp_of_eqOn_log {U : Set ℂ} (hU : IsOpen U) {q : ℂ} (hq : q ∈ U)
     (hqslit : q ∈ Complex.slitPlane) {τ : ℂ → ℍ}
     (hτ : Set.EqOn (fun z => (τ z : ℂ))
       (fun z => Complex.log z / (2 * Real.pi * Complex.I)) U)
-    {F : ℍ → ℂ} (hF : DifferentiableOn ℂ (F ∘ UpperHalfPlane.ofComplex) {z | 0 < z.im}) :
+    {F : ℍ → ℂ} (hF : AnalyticAt ℂ (F ∘ UpperHalfPlane.ofComplex) (τ q : ℂ)) :
     AnalyticAt ℂ (F ∘ τ) q := by
   let c : ℂ := 2 * Real.pi * Complex.I
   obtain ⟨hτq, hlocal⟩ := comp_eventuallyEq_of_eqOn_log hU hq hτ F
-  have houter : AnalyticAt ℂ (F ∘ UpperHalfPlane.ofComplex) (τ q : ℂ) :=
-    hF.analyticAt
-      (UpperHalfPlane.isOpen_upperHalfPlaneSet.mem_nhds (τ q).im_pos)
+  have houter : AnalyticAt ℂ (F ∘ UpperHalfPlane.ofComplex) (τ q : ℂ) := hF
   have hlogDiff : DifferentiableOn ℂ Complex.log Complex.slitPlane := fun z hz =>
     (Complex.differentiableAt_log hz).differentiableWithinAt
   have hlog : AnalyticAt ℂ Complex.log q :=
     hlogDiff.analyticAt (Complex.isOpen_slitPlane.mem_nhds hqslit)
   have hinner : AnalyticAt ℂ (fun z => Complex.log z / c) q := hlog.div_const
   exact (houter.comp_of_eq hinner (by simpa [c] using hτq.symm)).congr hlocal.symm
+
+private theorem serreJets_comp_eqOn_eulerSerreIter_of_eqOn_log_le
+    {U : Set ℂ} (hU : IsOpen U) (hslit : U ⊆ Complex.slitPlane) {τ : ℂ → ℍ}
+    (hτ : Set.EqOn (fun z => (τ z : ℂ))
+      (fun z => Complex.log z / (2 * Real.pi * Complex.I)) U)
+    (k : ℤ) (f : ℍ → ℂ) (J : ℕ → ℍ → ℂ) (s : ℕ)
+    (hJ : ∀ j < s, ∀ q ∈ U,
+      DifferentiableAt ℂ (J j ∘ UpperHalfPlane.ofComplex) (τ q : ℂ))
+    (hJ0 : J 0 = f) (hJstep : ∀ j < s,
+      J (j + 1) = serreDerivative (k + 2 * (j : ℤ)) (J j)) :
+    ∀ j ≤ s, Set.EqOn (J j ∘ τ)
+      (eulerSerreIter k e2CuspExtension j (f ∘ τ)) U := by
+  have he2 := e2CuspExtension_eqOn_of_eqOn_log hτ
+  intro j
+  induction j with
+  | zero =>
+      intro _ q _
+      simp [hJ0]
+  | succ j ih =>
+      intro hjs q hq
+      have hj : j < s := Nat.lt_of_succ_le hjs
+      have ihj := ih (Nat.le_of_lt hj)
+      rw [hJstep j hj]
+      simp only [Function.comp_apply, serreDerivative_apply, eulerSerreIter_succ]
+      rw [← eulerDeriv_comp_eq_D_of_eqOn_log hU hq (hslit hq) hτ (hJ j hj q hq)]
+      have hev := Filter.eventuallyEq_of_mem (hU.mem_nhds hq) ihj
+      simp only [eulerDeriv_apply]
+      rw [hev.deriv_eq]
+      have hiq : J j (τ q) = eulerSerreIter k e2CuspExtension j (f ∘ τ) q := by
+        simpa only [Function.comp_apply] using ihj hq
+      have he2q : E2 (τ q) = e2CuspExtension q := by
+        simpa only [Function.comp_apply] using (he2 hq).symm
+      rw [hiq, he2q]
+      push_cast
+      ring
 
 /-- Actual changing-weight Serre jets transport to the corresponding Euler--Serre iterates on
 the chosen principal-log cusp chart. -/
@@ -116,27 +147,11 @@ theorem serreJets_comp_eqOn_eulerSerreIter_of_eqOn_log {U : Set ℂ} (hU : IsOpe
       J (j + 1) = serreDerivative (k + 2 * (j : ℤ)) (J j)) :
     ∀ j, Set.EqOn (J j ∘ τ)
       (eulerSerreIter k e2CuspExtension j (f ∘ τ)) U := by
-  have he2 := e2CuspExtension_eqOn_of_eqOn_log hτ
   intro j
-  induction j with
-  | zero =>
-      intro q _
-      simp [hJ0]
-  | succ j ih =>
-      intro q hq
-      rw [hJstep j]
-      simp only [Function.comp_apply, serreDerivative_apply, eulerSerreIter_succ]
-      rw [← eulerDeriv_comp_eq_D_of_eqOn_log hU hq (hslit hq) hτ (hJ j)]
-      have hev := Filter.eventuallyEq_of_mem (hU.mem_nhds hq) ih
-      simp only [eulerDeriv_apply]
-      rw [hev.deriv_eq]
-      have hiq : J j (τ q) = eulerSerreIter k e2CuspExtension j (f ∘ τ) q := by
-        simpa only [Function.comp_apply] using ih hq
-      have he2q : E2 (τ q) = e2CuspExtension q := by
-        simpa only [Function.comp_apply] using (he2 hq).symm
-      rw [hiq, he2q]
-      push_cast
-      ring
+  exact serreJets_comp_eqOn_eulerSerreIter_of_eqOn_log_le hU hslit hτ k f J j
+    (fun l _ q _ => (hJ l).differentiableAt
+      (UpperHalfPlane.isOpen_upperHalfPlaneSet.mem_nhds (τ q).im_pos))
+    hJ0 (fun l _ => hJstep l) j le_rfl
 
 /-- Coefficients of the triangular expansion of a cusp-coordinate Serre iterate in Euler
 derivatives. -/
@@ -519,39 +534,47 @@ theorem eqOn_zero_sum_eulerEquationCoeff_of_eqOn_zero {U : Set ℂ} (hU : IsOpen
   rw [← eulerEquation_eq_sum_on hU k b he hy s hq]
   exact hEq hq
 
-/-- A monic equation for changing-weight Serre jets transports through the chosen
-principal-log lift to its monic Euler equation. -/
+/-- A fixed-order monic equation for changing-weight Serre jets transports through the
+principal-log lift. Only jets through the equation order and preceding steps are required. -/
 theorem eqOn_zero_sum_eulerEquationCoeff_of_eqOn_log {U : Set ℂ} (hU : IsOpen U)
     (hslit : U ⊆ Complex.slitPlane) {τ : ℂ → ℍ}
     (hτ : Set.EqOn (fun z => (τ z : ℂ))
       (fun z => Complex.log z / (2 * Real.pi * Complex.I)) U)
-    (k : ℤ) (f : ℍ → ℂ) (J : ℕ → ℍ → ℂ)
-    (hJ : ∀ j, DifferentiableOn ℂ (J j ∘ UpperHalfPlane.ofComplex) {z | 0 < z.im})
-    (hJ0 : J 0 = f) (hJstep : ∀ j,
+    (k : ℤ) (f : ℍ → ℂ) (J : ℕ → ℍ → ℂ) (s : ℕ)
+    (hJ : ∀ j ≤ s, ∀ q ∈ U,
+      AnalyticAt ℂ (J j ∘ UpperHalfPlane.ofComplex) (τ q : ℂ))
+    (hJ0 : J 0 = f) (hJstep : ∀ j < s,
       J (j + 1) = serreDerivative (k + 2 * (j : ℤ)) (J j))
-    (b : ℕ → ℂ → ℂ) (s : ℕ)
+    (b : ℕ → ℂ → ℂ)
     (hEq : Set.EqOn (fun q => J s (τ q) +
       ∑ j ∈ Finset.range s, b j q * J j (τ q)) 0 U) :
     Set.EqOn (fun q => ∑ l ∈ Finset.range (s + 1),
       eulerEquationCoeff k e2CuspExtension b s l q *
         (eulerDeriv^[l]) (f ∘ τ) q) 0 U := by
-  have hjets := serreJets_comp_eqOn_eulerSerreIter_of_eqOn_log hU hslit hτ k f J hJ hJ0 hJstep
+  have hjets := serreJets_comp_eqOn_eulerSerreIter_of_eqOn_log_le hU hslit hτ k f J s
+    (fun j hj q hq => (hJ j (Nat.le_of_lt hj) q hq).differentiableAt) hJ0 hJstep
   have he2 := e2CuspExtension_eqOn_of_eqOn_log hτ
   have he : ∀ q ∈ U, AnalyticAt ℂ e2CuspExtension q := fun q hq =>
     (analyticAt_comp_of_eqOn_log hU hq (hslit hq) hτ
-      (UpperHalfPlane.mdifferentiable_iff.mp E2_mdifferentiable)).congr
-        (Filter.eventuallyEq_of_mem (hU.mem_nhds hq) he2).symm
-  have hf : DifferentiableOn ℂ (f ∘ UpperHalfPlane.ofComplex) {z | 0 < z.im} := by
-    simpa [hJ0] using hJ 0
-  have hy : ∀ q ∈ U, AnalyticAt ℂ (f ∘ τ) q := fun q hq =>
-    analyticAt_comp_of_eqOn_log hU hq (hslit hq) hτ hf
+      ((UpperHalfPlane.mdifferentiable_iff.mp E2_mdifferentiable).analyticAt
+        (UpperHalfPlane.isOpen_upperHalfPlaneSet.mem_nhds (τ q).im_pos))).congr
+          (Filter.eventuallyEq_of_mem (hU.mem_nhds hq) he2).symm
+  have hy : ∀ q ∈ U, AnalyticAt ℂ (f ∘ τ) q := by
+    intro q hq
+    apply analyticAt_comp_of_eqOn_log hU hq (hslit hq) hτ
+    simpa [hJ0] using hJ 0 (Nat.zero_le s) q hq
   apply eqOn_zero_sum_eulerEquationCoeff_of_eqOn_zero hU k b he hy s
   intro q hq
-  -- Fold the local function composition; both lambda bodies have identical values.
   change eulerSerreIter k e2CuspExtension s (f ∘ τ) q +
     ∑ j ∈ Finset.range s, b j q * eulerSerreIter k e2CuspExtension j (f ∘ τ) q = 0
-  rw [← hjets s hq]
-  simp_rw [← hjets _ hq]
+  rw [← hjets s le_rfl hq]
+  have hsum : (∑ j ∈ Finset.range s, b j q * eulerSerreIter k e2CuspExtension j (f ∘ τ) q) =
+      ∑ j ∈ Finset.range s, b j q * J j (τ q) := by
+    apply Finset.sum_congr rfl
+    intro j hj
+    rw [← hjets j (Nat.le_of_lt (Finset.mem_range.mp hj)) hq]
+    simp only [Function.comp_apply]
+  rw [hsum]
   exact hEq hq
 
 /-- Algebraic identity for the Euler-form indicial polynomial of an abstract normalized
