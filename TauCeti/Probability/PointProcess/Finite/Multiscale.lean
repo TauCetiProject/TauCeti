@@ -321,10 +321,13 @@ number of points of such configurations. -/
 theorem exists_card_le_of_multiscaleDensity_ne_zero {W : Set S}
     (hW : TotallyBounded W) (hγ0 : γ 0 = 0) (hR0 : R 0 ≤ 0) (hR1 : 0 < R 1) :
     ∃ n₀ : ℕ, ∀ x : Finset S, (x : Set S) ⊆ W → multiscaleDensity β γ R x ≠ 0 → #x ≤ n₀ := by
-  let ε : ℝ≥0 := ⟨R 1 / 2, by positivity⟩
-  have hε : 0 < ε := show 0 < R 1 / 2 by positivity
+  obtain ⟨ε, hεR⟩ : ∃ ε : ℝ≥0, (ε : ℝ) = R 1 / 2 :=
+    ⟨(R 1 / 2).toNNReal, Real.coe_toNNReal _ (by positivity)⟩
+  have hε : 0 < ε := by
+    rw [← NNReal.coe_pos, hεR]
+    positivity
   obtain ⟨t, -, ht, hcover⟩ := Metric.exists_finite_isCover_of_totallyBounded
-    (ε := ε) (by positivity) hW
+    (ε := ε) hε.ne' hW
   refine ⟨#ht.toFinset, fun x hxW hx ↦ ?_⟩
   have h0 : pairsIn (R 0) (R 1) x = 0 := by
     simpa [hγ0] using (multiscaleDensity_ne_zero_iff.1 hx).2 0
@@ -333,8 +336,8 @@ theorem exists_card_le_of_multiscaleDensity_ne_zero {W : Set S}
     have h := pairsIn_eq_zero_iff.1 h0 hu hv huv
     have hd : R 1 < dist u v := lt_of_not_ge fun hle ↦ h ⟨hR0.trans_lt (dist_pos.2 huv), hle⟩
     rw [eDist_nnDist, ENNReal.coe_lt_coe, ← NNReal.coe_lt_coe]
-    rw [two_mul, NNReal.coe_add, coe_nnDist]
-    exact (add_halves (R 1)).trans_lt hd
+    rw [two_mul, NNReal.coe_add, coe_nnDist, hεR, add_halves]
+    exact hd
   have bound := (hsep.encard_le_packingNumber hxW).trans
     ((Metric.packingNumber_two_mul_le_externalCoveringNumber ε W).trans
       hcover.externalCoveringNumber_le_encard)
