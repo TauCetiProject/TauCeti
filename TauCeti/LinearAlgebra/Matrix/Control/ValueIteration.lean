@@ -9,6 +9,8 @@ public import TauCeti.LinearAlgebra.Matrix.Control.Riccati
 public import Mathlib.Topology.Algebra.Star.Real
 public import Mathlib.Topology.Instances.Matrix
 import Mathlib.Analysis.Normed.Field.Lemmas
+import TauCeti.LinearAlgebra.Matrix.PosSemidef
+import TauCeti.Topology.Algebra.Matrix.Symmetric
 
 /-!
 # Value iteration for the discrete Riccati map
@@ -35,6 +37,10 @@ positive semidefinite `P` when `R` is positive definite.
 * `Matrix.riccatiMap_iterate_sub_posSemidef`: the iterates of the Riccati map are monotone in the
   Loewner order.
 * `Matrix.riccatiMap_iterate_zero_succ_sub_posSemidef`: the iterates from `0` are nondecreasing.
+* `Matrix.sub_riccatiMap_iterate_zero_posSemidef_of_fixed`: every positive semidefinite
+  fixed point bounds the iterates from `0` above.
+* `Matrix.exists_tendsto_riccatiMap_iterate_zero_of_fixed`: such a fixed point ensures
+  convergence from `0`.
 * `Matrix.posSemidef_and_riccatiMap_eq_of_tendsto_iterate`: a limit from any positive
   semidefinite start is a positive semidefinite fixed point.
 * `Matrix.dare_of_tendsto`: the limit of the iterates from `0`, when it exists, is the least
@@ -113,6 +119,28 @@ theorem riccatiMap_iterate_zero_succ_sub_posSemidef (hQ : Q.PosSemidef) (hR : R.
   rw [Function.iterate_succ_apply, riccatiMap_zero_right]
   exact riccatiMap_iterate_sub_posSemidef hQ hR PosSemidef.zero (by simpa using hQ) j
 
+/-- Every positive semidefinite fixed point bounds all Riccati iterates from zero
+in the Loewner order. -/
+theorem sub_riccatiMap_iterate_zero_posSemidef_of_fixed (hQ : Q.PosSemidef) (hR : R.PosDef)
+    (hP : P.PosSemidef) (hp : riccatiMap A C Q R P = P) (j : ℕ) :
+    (P - (riccatiMap A C Q R)^[j] 0).PosSemidef := by
+  have hj := riccatiMap_iterate_sub_posSemidef (A := A) (C := C) hQ hR PosSemidef.zero
+    (P' := P) (by simpa using hP) j
+  rwa [Function.iterate_fixed hp] at hj
+
+/-- If the Riccati map has a positive semidefinite fixed point, the iterates from zero
+converge. Their limit need not be the given fixed point. -/
+theorem exists_tendsto_riccatiMap_iterate_zero_of_fixed (hQ : Q.PosSemidef) (hR : R.PosDef)
+    (hP : P.PosSemidef) (hp : riccatiMap A C Q R P = P) :
+    ∃ D, Tendsto (fun j => (riccatiMap A C Q R)^[j] 0) atTop (𝓝 D) := by
+  refine exists_tendsto_of_posSemidef_succ_sub
+    (V := fun j => (riccatiMap A C Q R)^[j] 0)
+    (riccatiMap_iterate_zero_succ_sub_posSemidef hQ hR) fun x => ?_
+  refine ⟨x ⬝ᵥ P *ᵥ x, ?_⟩
+  rintro _ ⟨j, rfl⟩
+  have hj := sub_riccatiMap_iterate_zero_posSemidef_of_fixed hQ hR hP hp j
+  simpa only [star_trivial] using hj.dotProduct_mulVec_le_of_sub x
+
 /-- If Riccati iteration from a positive semidefinite start converges, its limit is a
 positive semidefinite solution of the discrete algebraic Riccati equation. -/
 theorem posSemidef_and_riccatiMap_eq_of_tendsto_iterate {S : Matrix ι ι ℝ}
@@ -139,11 +167,8 @@ theorem dare_of_tendsto (hQ : Q.PosSemidef) (hR : R.PosDef)
   obtain ⟨hP, he⟩ := posSemidef_and_riccatiMap_eq_of_tendsto_iterate hQ hR PosSemidef.zero h
   refine ⟨hP, he, fun P' hP' hfix => ?_⟩
   -- Every iterate lies below the fixed point `P'`, and the set below `P'` is closed.
-  have hle : ∀ j, (P' - (riccatiMap A C Q R)^[j] 0).PosSemidef := fun j => by
-    have := riccatiMap_iterate_sub_posSemidef (A := A) (C := C) hQ hR PosSemidef.zero
-      (by simpa using hP') j
-    rwa [Function.iterate_fixed hfix] at this
   exact (isClosed_setOfPred_posSemidef.preimage
-    (continuous_const.sub continuous_id)).mem_of_tendsto h (Eventually.of_forall hle)
+    (continuous_const.sub continuous_id)).mem_of_tendsto h
+      (Eventually.of_forall (sub_riccatiMap_iterate_zero_posSemidef_of_fixed hQ hR hP' hfix))
 
 end Matrix

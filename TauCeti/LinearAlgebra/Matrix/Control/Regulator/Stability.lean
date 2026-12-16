@@ -153,7 +153,8 @@ theorem eq_of_posSemidef_riccatiMap (hP : P.PosSemidef) (hS : S.PosSemidef) (hR 
     (hp : riccatiMap Aᵀ Bᵀ (Cᵀ * C) R P = P)
     (hs : riccatiMap Aᵀ Bᵀ (Cᵀ * C) R S = S) : P = S :=
   eq_of_stabilizing_riccatiMap hS.isHermitian.isSymm hR.isHermitian.isSymm
-    (hP.isUnit_add_transpose_mul_mul hR B) (hS.isUnit_add_transpose_mul_mul hR B) hp hs
+    (hP.posDef_add_transpose_mul_mul hR B).isUnit
+    (hS.posDef_add_transpose_mul_mul hR B).isUnit hp hs
     (isTopologicallyNilpotent_add_mul_lqrGain hP hR hd hp)
     (isTopologicallyNilpotent_add_mul_lqrGain hS hR hd hs)
 
@@ -191,20 +192,6 @@ theorem dotProduct_mulVec_riccatiMap_iterate_sub_le (hQ : Q.PosSemidef) (hR : R.
     simp only [Function.iterate_succ_apply', pow_succ, ← mulVec_mulVec]
     exact (policy_bound (hS.riccatiMap_iterate hQ hR.posSemidef Aᵀ Bᵀ j) hR hp x).trans
       (ih _)
-
-omit [DecidableEq n] in
-private theorem zero_limit_of_fixed (hQ : Q.PosSemidef) (hR : R.PosDef)
-    (hP : P.PosSemidef) (hp : riccatiMap Aᵀ Bᵀ Q R P = P) :
-    ∃ D, Tendsto (fun j => (riccatiMap Aᵀ Bᵀ Q R)^[j] 0) atTop (𝓝 D) := by
-  refine exists_tendsto_of_posSemidef_succ_sub
-    (V := fun j => (riccatiMap Aᵀ Bᵀ Q R)^[j] 0)
-    (riccatiMap_iterate_zero_succ_sub_posSemidef hQ hR) fun x => ?_
-  refine ⟨x ⬝ᵥ P *ᵥ x, ?_⟩
-  rintro _ ⟨j, rfl⟩
-  have hj := riccatiMap_iterate_sub_posSemidef (A := Aᵀ) (C := Bᵀ) hQ hR PosSemidef.zero
-    (P' := P) (by simpa using hP) j
-  rw [Function.iterate_fixed hp] at hj
-  simpa only [star_trivial] using hj.dotProduct_mulVec_le_of_sub x
 
 private theorem squeeze_quadratic (hQ : Q.PosSemidef) (hR : R.PosDef)
     (hS : S.PosSemidef)
@@ -245,7 +232,7 @@ theorem tendsto_riccatiMap_iterate_of_detectable (hP : P.PosSemidef) (hS : S.Pos
     Tendsto (fun j => (riccatiMap Aᵀ Bᵀ (Cᵀ * C) R)^[j] S) atTop (𝓝 P) := by
   have hQ : (Cᵀ * C).PosSemidef := by
     simpa only [conjTranspose_eq_transpose_of_trivial] using posSemidef_conjTranspose_mul_self C
-  obtain ⟨D, hd₀⟩ := zero_limit_of_fixed hQ hR hP hp
+  obtain ⟨D, hd₀⟩ := exists_tendsto_riccatiMap_iterate_zero_of_fixed hQ hR hP hp
   obtain ⟨hD, hfix, _⟩ := dare_of_tendsto hQ hR hd₀
   obtain rfl := eq_of_posSemidef_riccatiMap hD hP hR hd hfix hp
   have hl := isTopologicallyNilpotent_add_mul_lqrGain hP hR hd hp

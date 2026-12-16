@@ -125,12 +125,6 @@ theorem PosSemidef.posDef_add_transpose_mul_mul (hP : P.PosSemidef) (hR : R.PosD
     (B : Matrix n m ℝ) : (R + Bᵀ * P * B).PosDef := by
   simpa [innovationCov_def, add_comm] using hP.posDef_innovationCov hR Bᵀ
 
-/-- The denominator of the regulator gain is invertible for positive definite input
-weight and positive semidefinite state weight. -/
-theorem PosSemidef.isUnit_add_transpose_mul_mul (hP : P.PosSemidef) (hR : R.PosDef)
-    (B : Matrix n m ℝ) : IsUnit (R + Bᵀ * P * B) :=
-  (hP.posDef_add_transpose_mul_mul hR B).isUnit
-
 /-- A mixed closed-loop expression: the left gain `F` can be chosen independently.
 Setting it to the optimal gain gives the usual discrete Lyapunov identity. -/
 theorem riccatiMap_eq_mixed_closedLoop (hM : IsUnit (R + Bᵀ * P * B)) (F : Matrix m n ℝ) :
