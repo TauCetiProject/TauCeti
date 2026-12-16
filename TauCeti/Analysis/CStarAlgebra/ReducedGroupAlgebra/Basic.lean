@@ -10,6 +10,7 @@ public import TauCeti.Analysis.CStarAlgebra.Generated
 public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Projection
 public import TauCeti.Analysis.InnerProductSpace.Operator.VectorFunctional
 public import TauCeti.Analysis.Normed.Lp.LeftTranslation
+public import TauCeti.Analysis.Normed.Lp.OperatorScalar
 
 /-!
 # The left-regular unitaries of a discrete group
@@ -161,12 +162,6 @@ theorem canonicalTrace_mul_comm {x y : ℓ²(Γ, 𝕜) →L[𝕜] ℓ²(Γ, 𝕜
     canonicalTrace 𝕜 Γ (x * y) = canonicalTrace 𝕜 Γ (y * x) := by
   set V := Submodule.span 𝕜
     (Set.range fun g ↦ (leftRegular 𝕜 Γ g : ℓ²(Γ, 𝕜) →L[𝕜] ℓ²(Γ, 𝕜)))
-  -- Scalars are moved through products by `comp_smul`/`smul_comp`: the generic `mul_smul_comm`
-  -- does not see the scalar action on `ℓ²(Γ, 𝕜) →L[𝕜] ℓ²(Γ, 𝕜)`.
-  have hmul_smul (a b : ℓ²(Γ, 𝕜) →L[𝕜] ℓ²(Γ, 𝕜)) (c : 𝕜) : a * c • b = c • (a * b) :=
-    a.comp_smul c b
-  have hsmul_mul (a b : ℓ²(Γ, 𝕜) →L[𝕜] ℓ²(Γ, 𝕜)) (c : 𝕜) : c • a * b = c • (a * b) :=
-    ContinuousLinearMap.smul_comp c a b
   have hspan {a b} (ha : a ∈ V) (hb : b ∈ V) :
       canonicalTrace 𝕜 Γ (a * b) = canonicalTrace 𝕜 Γ (b * a) := by
     induction ha using Submodule.span_induction with
@@ -181,10 +176,10 @@ theorem canonicalTrace_mul_comm {x y : ℓ²(Γ, 𝕜) →L[𝕜] ℓ²(Γ, 𝕜
         exact if_congr mul_eq_one_comm rfl rfl
       | zero => rw [mul_zero, zero_mul]
       | add b c _ _ hb hc => rw [mul_add, add_mul, map_add, map_add, hb, hc]
-      | smul c b _ hb => rw [hmul_smul, hsmul_mul, map_smul, map_smul, hb]
+      | smul c b _ hb => rw [mul_smul_comm, smul_mul_assoc, map_smul, map_smul, hb]
     | zero => rw [mul_zero, zero_mul]
     | add a c _ _ ha hc => rw [mul_add, add_mul, map_add, map_add, ha, hc]
-    | smul c a _ ha => rw [hmul_smul, hsmul_mul, map_smul, map_smul, ha]
+    | smul c a _ ha => rw [mul_smul_comm, smul_mul_assoc, map_smul, map_smul, ha]
   -- Both sides are continuous in `(x, y)`, and the reduced algebra is the closure of the span.
   rw [← SetLike.mem_coe, TauCeti.coe_generatedCStarAlgebra_unitary] at hx hy
   have hclosed : IsClosed {p : (ℓ²(Γ, 𝕜) →L[𝕜] ℓ²(Γ, 𝕜)) × (ℓ²(Γ, 𝕜) →L[𝕜] ℓ²(Γ, 𝕜)) |

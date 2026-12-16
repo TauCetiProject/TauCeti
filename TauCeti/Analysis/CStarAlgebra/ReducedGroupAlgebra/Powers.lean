@@ -42,8 +42,6 @@ is in `TauCeti.Analysis.CStarAlgebra.ReducedGroupAlgebra.FreeGroup`.
   with `P_{Dᶜ} x P_{Dᶜ} = 0` and pairwise disjoint translates `γ_j D`.
 * `lp.projection_mul_mul_projection_eq_zero_of_mem_span`: `P_{Dᶜ} x P_{Dᶜ} = 0` for a combination
   `x` of `λ_f` with `f Dᶜ ∩ Dᶜ = ∅`.
-* `lp.norm_average_leftRegular_conj_sub_canonicalTrace_smul_one_le`: the approximation step,
-  comparing the averages of `x` and of the centered operator `y - τ(y) 1`.
 * `TauCeti.IsPowersGroup.exists_norm_average_leftRegular_conj_le`: in a Powers group the averaging
   estimate holds for every combination of `λ_f`, `f ≠ 1`.
 * `TauCeti.IsPowersGroup.exists_norm_average_leftRegular_conj_sub_canonicalTrace_smul_one_lt`:
@@ -129,8 +127,8 @@ theorem projection_mul_mul_projection_eq_zero_of_mem_span {D F : Set Γ}
 unitaries `λ_{γ_i}`, the average of the conjugates of `x` lies within `2 ‖x - y‖` plus the norm of
 the average of the conjugates of the centered operator `y - τ(y) 1` from `τ(x) 1`, where `τ` is
 the canonical trace. -/
-theorem norm_average_leftRegular_conj_sub_canonicalTrace_smul_one_le [DecidableEq Γ] {ι : Type*}
-    {s : Finset ι} (hs : s.Nonempty) (γ : ι → Γ) (x y : ℓ²(Γ, 𝕜) →L[𝕜] ℓ²(Γ, 𝕜)) :
+private theorem norm_average_leftRegular_conj_sub_canonicalTrace_smul_one_le [DecidableEq Γ]
+    {ι : Type*} {s : Finset ι} (hs : s.Nonempty) (γ : ι → Γ) (x y : ℓ²(Γ, 𝕜) →L[𝕜] ℓ²(Γ, 𝕜)) :
     ‖(s.card : 𝕜)⁻¹ • ∑ i ∈ s, (leftRegular 𝕜 Γ (γ i) : ℓ²(Γ, 𝕜) →L[𝕜] ℓ²(Γ, 𝕜)) * x *
           star (leftRegular 𝕜 Γ (γ i) : ℓ²(Γ, 𝕜) →L[𝕜] ℓ²(Γ, 𝕜)) -
         canonicalTrace 𝕜 Γ x • 1‖ ≤
@@ -145,12 +143,9 @@ theorem norm_average_leftRegular_conj_sub_canonicalTrace_smul_one_le [DecidableE
   have hAsub (z w) : A (z - w) = A z - A w := by
     simp only [hA, mul_sub, sub_mul, Finset.sum_sub_distrib, smul_sub]
   have hA1 (c : 𝕜) : A (c • 1) = c • 1 := by
-    -- Multiplication is composition; the generic `mul_smul_comm` does not see the scalar action
-    -- on `ℓ²(Γ, 𝕜) →L[𝕜] ℓ²(Γ, 𝕜)`, so the scalar is moved through `comp_smul`/`smul_comp`.
     have hconj (i : ι) : L i * (c • 1) * star (L i) = c • 1 := by
-      rw [ContinuousLinearMap.mul_def, ContinuousLinearMap.mul_def, ContinuousLinearMap.comp_smul,
-        ContinuousLinearMap.smul_comp, ← ContinuousLinearMap.mul_def, ← ContinuousLinearMap.mul_def,
-        mul_one, Unitary.mul_star_self_of_mem (leftRegular 𝕜 Γ (γ i)).prop]
+      rw [mul_smul_comm, smul_mul_assoc, mul_one,
+        Unitary.mul_star_self_of_mem (leftRegular 𝕜 Γ (γ i)).prop]
     simp only [hA, hconj, Finset.sum_const, ← Nat.cast_smul_eq_nsmul 𝕜, smul_smul]
     rw [← mul_assoc, inv_mul_cancel₀ (Nat.cast_ne_zero.2 hs.card_pos.ne'), one_mul]
   have hcontr (z) : ‖A z‖ ≤ ‖z‖ :=
