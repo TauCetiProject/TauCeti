@@ -5,29 +5,31 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import TauCeti.RingTheory.MvPolynomial.Finrank
-import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
+import Mathlib.Order.Filter.AtTopBot.Ring
+import TauCeti.LinearAlgebra.FiniteDimensional.Kernel
 
 /-!
 # Low-degree polynomials vanishing on a finite set
 
-Evaluation at the points of a finite set `S ⊆ Kⁿ` is a linear map from any space of polynomials
-to `K^S`, of dimension `#S`. When the space of polynomials has larger dimension, this map has a
-nonzero kernel: some nonzero polynomial of the space vanishes at every point of `S`. This is the
-first step of the polynomial method in combinatorics: a small configuration lies on the zero set
-of a polynomial of low degree. Applied to the polynomials of total degree at most `b`, of
-dimension `(b + n choose n)`, and to the homogeneous ones of degree `b`, of dimension
-`(b + n - 1 choose n - 1)`, it gives the two forms used in Dvir's bounds for Kakeya sets over
-finite fields and in the proof of the joints theorem.
+Over a nontrivial commutative ring `K`, evaluation at the points of a finite set `S ⊆ Kⁿ`
+is a linear map from a submodule of polynomials to `K^S`, of rank `#S`. When the submodule
+has larger finite rank, some nonzero polynomial in it vanishes on `S`. This gives the first
+step of the polynomial method in combinatorics. The polynomials of total degree at most
+`b` have rank `(b + n choose n)`. For `n ≥ 1`, the homogeneous ones of degree `b` have rank
+`(b + n - 1 choose n - 1)`. These counts give the bounds used in the proofs of Dvir's theorem
+on Kakeya sets over finite fields and the joints theorem.
 
 ## Main results
 
-* `Submodule.exists_ne_zero_mem_eval_eq_zero`: a space of polynomials of finite dimension larger
+* `Submodule.exists_ne_zero_mem_eval_eq_zero`: a submodule of polynomials of finite rank larger
   than `#S` contains a nonzero polynomial vanishing on `S`.
 * `Finset.exists_ne_zero_totalDegree_le_eval_eq_zero`: if `#S < (b + n choose n)`, a nonzero
   polynomial of total degree at most `b` vanishes on `S`.
-* `TauCeti.exists_isHomogeneous_ne_zero_eval_eq_zero`: if `n ≥ 1` and
+* `Finset.exists_ne_zero_totalDegree_pow_le_eval_eq_zero`: for `n ≥ 1`, one can take the
+  total degree `b` to satisfy `b ^ n ≤ n! * #S`.
+* `TauCeti.exists_isHomogeneous_ne_zero_eval_eq_zero`: over a field, if `n ≥ 1` and
   `#S < (b + n - 1 choose n - 1)`, a nonzero homogeneous polynomial of degree `b` vanishes on `S`.
 
 ## References
@@ -42,24 +44,25 @@ public section
 
 open MvPolynomial Finset
 
-variable {σ K : Type*} [Field K]
+variable {σ K : Type*}
+
+section CommRing
+
+variable [CommRing K] [Nontrivial K]
 
 namespace Submodule
 
-/-- A space `V` of polynomials whose dimension exceeds the size of a finite set
+/-- A submodule `V` of polynomials whose finite rank exceeds the size of a finite set
 `S` of points contains a nonzero polynomial vanishing at every point of `S`. -/
 theorem exists_ne_zero_mem_eval_eq_zero (V : Submodule K (MvPolynomial σ K))
     (S : Finset (σ → K)) (hS : #S < Module.finrank K V) :
     ∃ P ∈ V, P ≠ 0 ∧ ∀ x ∈ S, eval x P = 0 := by
-  have : FiniteDimensional K V := Module.finite_of_finrank_pos (by omega)
-  let f : V →ₗ[K] S → K :=
-    LinearMap.pi fun x ↦ (aeval (x : σ → K)).toLinearMap ∘ₗ V.subtype
-  have hker : LinearMap.ker f ≠ ⊥ :=
-    LinearMap.ker_ne_bot_of_finrank_lt (by rwa [Module.finrank_fintype_fun_eq_card,
-      Fintype.card_coe])
-  obtain ⟨⟨P, hPV⟩, hP, hP0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hker
-  refine ⟨P, hPV, fun h ↦ hP0 (Subtype.ext h), fun x hx ↦ ?_⟩
-  simpa [f, aeval_eq_eval] using congrFun (LinearMap.mem_ker.mp hP) ⟨x, hx⟩
+  obtain ⟨⟨P, hPV⟩, hP, hzero⟩ :=
+    TauCeti.exists_ne_zero_forall_apply_eq_zero_of_card_lt_finrank
+      (fun x : S ↦ (aeval (x : σ → K)).toLinearMap ∘ₗ V.subtype)
+      (by simpa [Nat.card_eq_fintype_card] using hS)
+  refine ⟨P, hPV, fun h ↦ hP (Subtype.ext h), fun x hx ↦ ?_⟩
+  simpa [aeval_eq_eval] using hzero ⟨x, hx⟩
 
 end Submodule
 
@@ -76,7 +79,28 @@ theorem exists_ne_zero_totalDegree_le_eval_eq_zero (S : Finset (σ → K)) (b : 
     (by rwa [TauCeti.finrank_restrictTotalDegree])
   exact ⟨P, hP0, (mem_restrictTotalDegree σ b P).mp hPV, hPS⟩
 
+/-- For `n ≥ 1`, a finite set `S` in `Kⁿ` lies in the zero set of a nonzero polynomial
+whose total degree to the power `n` is at most `n! * #S`. -/
+theorem exists_ne_zero_totalDegree_pow_le_eval_eq_zero [Nonempty σ] (S : Finset (σ → K)) :
+    ∃ P : MvPolynomial σ K, P ≠ 0 ∧
+      P.totalDegree ^ Fintype.card σ ≤ (Fintype.card σ).factorial * #S ∧
+      ∀ x ∈ S, eval x P = 0 := by
+  let n := Fintype.card σ
+  have hn : n ≠ 0 := Fintype.card_ne_zero
+  obtain ⟨b, -, hb, hnext⟩ := (Filter.tendsto_pow_atTop hn).exists_le_lt_succ
+    (a := 0) (x := n.factorial * #S) (by simp [hn])
+  have hS : #S < (b + n).choose n := by
+    apply Nat.lt_of_mul_lt_mul_left (a := n.factorial)
+    rw [← Nat.ascFactorial_eq_factorial_mul_choose]
+    exact hnext.trans_le (Nat.pow_succ_le_ascFactorial _ _)
+  obtain ⟨P, hp, hdeg, hzero⟩ := S.exists_ne_zero_totalDegree_le_eval_eq_zero b hS
+  exact ⟨P, hp, (Nat.pow_le_pow_left hdeg n).trans hb, hzero⟩
+
 end Finset
+
+end CommRing
+
+variable [Field K] [Fintype σ]
 
 namespace TauCeti
 

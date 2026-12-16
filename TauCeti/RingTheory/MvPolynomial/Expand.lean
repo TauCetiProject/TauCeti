@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.Expand
+public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import Mathlib.FieldTheory.Finite.Polynomial
 public import Mathlib.RingTheory.FinitePresentation
 public import Mathlib.RingTheory.Finiteness.Basic
@@ -15,6 +16,7 @@ public import Mathlib.RingTheory.MvPolynomial.Expand
 public import Mathlib.RingTheory.RingHom.Flat
 public import TauCeti.Data.Finsupp.DivMod
 public import TauCeti.RingTheory.RingHom.Basis
+import TauCeti.Data.Finsupp.Pointwise
 
 /-!
 # Finiteness and freeness of `MvPolynomial.expand`
@@ -86,6 +88,33 @@ theorem MvPolynomial.natCast_dvd_expand_sub_pow {σ : Type*} (p : ℕ) [Fact p.P
       (fun a ↦ by simp only [Int.coe_castRingHom, ZMod.intCast_zmod_eq_zero_iff_dvd])]
   simp only [map_sub, map_expand, map_pow, ← MvPolynomial.frobenius_zmod, frobenius_def,
     sub_self]
+
+namespace MvPolynomial
+
+/-- Over a commutative semiring of characteristic `p` without zero divisors, a polynomial
+whose partial derivatives vanish is a polynomial in the `X i ^ p`. In characteristic zero,
+the image of expansion consists of constants. See Carbery and Iliopoulou, *Counting joints
+in vector spaces over arbitrary fields*, Lemma 2.4. -/
+theorem mem_range_expand_of_forall_pderiv_eq_zero {σ R : Type*} [CommSemiring R]
+    [NoZeroDivisors R] (f : MvPolynomial σ R) (p : ℕ) [CharP R p]
+    (hf : ∀ i, pderiv i f = 0) : f ∈ (expand p).range := by
+  rw [f.as_sum]
+  refine sum_mem fun m hm ↦ ?_
+  have hdvd (i : σ) : p ∣ m i := by
+    by_cases hi : m i = 0
+    · simp [hi]
+    -- Read the coefficient one degree lower in variable i.
+    obtain ⟨a, rfl⟩ := exists_add_of_le (Finsupp.single_le_iff.mpr (Nat.one_le_iff_ne_zero.mpr hi))
+    have h := coeff_pderiv (i := i) f a
+    simp only [hf, AddMonoidAlgebra.coeff_zero, zero_apply, add_comm a] at h
+    have hz := (mul_eq_zero.mp h.symm).resolve_left (mem_support_iff.mp hm)
+    simpa [← CharP.cast_eq_zero_iff R p, add_comm] using hz
+  obtain ⟨a, ha⟩ := Finsupp.exists_pointwise_smul_eq_of_forall_dvd (s := fun _ ↦ p) hdvd
+  rw [Finsupp.const_pointwise_smul] at ha
+  rw [AlgHom.mem_range]
+  exact ⟨monomial a (f.coeff m), by rw [expand_monomial, ha]⟩
+
+end MvPolynomial
 
 namespace TauCeti
 
