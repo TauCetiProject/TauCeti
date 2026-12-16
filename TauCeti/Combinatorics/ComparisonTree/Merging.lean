@@ -246,17 +246,20 @@ private theorem pairwise_ofFn_natAdd {σ : Equiv.Perm (Fin (m + k))}
     (hσ : σ ∈ mergeInputs m k) : (List.ofFn (Fin.natAdd m)).Pairwise fun i j => σ i ≤ σ j :=
   List.pairwise_ofFn.2 fun _ _ h => ((mem_mergeInputs.1 hσ).2 h).le
 
+/-- The first `m` items followed by the last `k` items list all items of `Fin (m + k)` in order. -/
+private theorem ofFn_castAdd_append_ofFn_natAdd :
+    List.ofFn (Fin.castAdd k) ++ List.ofFn (Fin.natAdd m) = List.finRange (m + k) := by
+  rw [← List.ofFn_id, List.ofFn_add]
+  rfl
+
 /-- **Merging with `m + k - 1` comparisons.** Some tree of depth at most `m + k - 1` outputs every
 admissible ranking of merging. -/
 theorem exists_merging_tree_depth_le (m k : ℕ) :
     ∃ t : CompTree (m + k) (Equiv.Perm (Fin (m + k))),
       t.Solves ↑(mergeInputs m k) (fun σ τ => τ = σ) ∧ t.depth ≤ m + k - 1 := by
-  have hall : List.ofFn (Fin.castAdd k) ++ List.ofFn (Fin.natAdd m) = List.finRange (m + k) := by
-    rw [List.finRange, List.ofFn_add]
-    simp [funext_iff, Fin.ext_iff]
   obtain ⟨t, ht, hdepth⟩ := exists_solves_depth_le_of_perm_of_pairwise
     (merge (List.ofFn (Fin.castAdd k)) (List.ofFn (Fin.natAdd m)))
-    (fun σ _ => hall ▸ eval_merge_perm _ _ _)
+    (fun σ _ => ofFn_castAdd_append_ofFn_natAdd ▸ eval_merge_perm _ _ _)
     fun σ hσ => eval_merge_pairwise _ _ _ (pairwise_ofFn_castAdd hσ) (pairwise_ofFn_natAdd hσ)
   refine ⟨t, ht, hdepth.trans ?_⟩
   simpa using depth_merge_le (List.ofFn (Fin.castAdd k)) (List.ofFn (Fin.natAdd m))
@@ -392,8 +395,7 @@ theorem isComparisonComplexity_merge_one (k : ℕ) :
       (fun σ τ => τ = σ) (Nat.clog 2 (k + 1)) := by
   refine ⟨?_, fun t ht => ?_⟩
   · have hall : Fin.castAdd k 0 :: List.ofFn (Fin.natAdd 1) = List.finRange (1 + k) := by
-      rw [List.finRange, List.ofFn_add]
-      simp [Fin.ext_iff]
+      simpa using CompTree.ofFn_castAdd_append_ofFn_natAdd (m := 1) (k := k)
     obtain ⟨t, ht, hdepth⟩ := CompTree.exists_solves_depth_le_of_perm_of_pairwise
       (CompTree.binaryInsert (Fin.castAdd k 0) (List.ofFn (Fin.natAdd 1)))
       (fun σ _ => hall ▸ CompTree.eval_binaryInsert_perm _ _ _)
