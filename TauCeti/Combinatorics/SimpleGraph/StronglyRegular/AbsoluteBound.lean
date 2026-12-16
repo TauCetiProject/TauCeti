@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Multiplicity
 public import TauCeti.Combinatorics.SimpleGraph.StronglyRegular.Spectrum
 public import TauCeti.LinearAlgebra.Matrix.Rank.Hadamard
+import TauCeti.LinearAlgebra.Eigenspace.Quadratic
 
 /-!
 # The absolute bound for strongly regular graphs
@@ -76,7 +77,7 @@ private lemma two_mul_card_le_of_mul_eq {θ θ' μ : ℝ} (hreg : G.IsRegularOfD
   -- `M = (θ - k)(A - θ' I) + μ J`.
   have hent (x z : V) :
       M x z = (θ - k) * (G.adjMatrix ℝ x z - θ' * (1 : Matrix V V ℝ) x z) + μ := by
-    rw [hM, adjMatrix_sub_smul_one_mul_eq_of_mul_eq_smul hθ]
+    rw [hM, sub_smul_one_mul_sub_smul_one_eq_smul_add _ θ, hθ]
     simp
   have hθk' : θ - k ≠ 0 := sub_ne_zero.2 hθk
   have hdiag (x : V) : M x x = μ - (θ - k) * θ' := by

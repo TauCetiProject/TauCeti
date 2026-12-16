@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Real.Sqrt
 public import TauCeti.Combinatorics.SimpleGraph.StronglyRegular.Basic
 
 import Mathlib.FieldTheory.IsAlgClosed.Spectrum
+import TauCeti.LinearAlgebra.Eigenspace.Quadratic
 
 /-!
 # The spectrum of a strongly regular graph
@@ -252,17 +253,6 @@ theorem IsSRGWith.adjMatrix_sub_mul_sub_mul_sub_eq_zero (h : G.IsSRGWith n k ℓ
   rw [h.adjMatrix_sub_srgEigenvalueR_mul_sub_srgEigenvalueS hΔ, mul_smul_comm,
     h.regular.adjMatrix_sub_smul_one_mul_of_one, smul_zero]
 
-/-- If `(A - c I)(A - d I) = m J`, where `A` is the adjacency matrix over a commutative ring and
-`J` the all-ones matrix, then `(A - t I)(A - d I) = (c - t)(A - d I) + m J` for every `t`. -/
-theorem adjMatrix_sub_smul_one_mul_eq_of_mul_eq_smul {R : Type*} [CommRing R] {c d m : R}
-    (hcd : (G.adjMatrix R - c • 1) * (G.adjMatrix R - d • 1) = m • Matrix.of (fun _ _ ↦ 1))
-    (t : R) :
-    (G.adjMatrix R - t • 1) * (G.adjMatrix R - d • 1) =
-      (c - t) • (G.adjMatrix R - d • 1) + m • Matrix.of (fun _ _ ↦ 1) := by
-  rw [← hcd]
-  simp only [sub_mul, smul_mul_assoc, one_mul]
-  module
-
 /-- If `G` is regular of degree `k` and `(A - c I)(A - d I) = m J`, where `A` is the adjacency
 matrix over a commutative ring and `J` the all-ones matrix, then
 `A (A - k I)(A - d I) = c (A - k I)(A - d I)`: the columns of `(A - k I)(A - d I)` lie in the
@@ -274,8 +264,9 @@ theorem IsRegularOfDegree.adjMatrix_mul_sub_smul_one_mul_eq_smul {R : Type*} [Co
       c • ((G.adjMatrix R - (k : R) • 1) * (G.adjMatrix R - d • 1)) := by
   have h : (G.adjMatrix R - c • 1) * ((G.adjMatrix R - (k : R) • 1) * (G.adjMatrix R - d • 1)) =
       0 := by
-    simp only [adjMatrix_sub_smul_one_mul_eq_of_mul_eq_smul hcd k, mul_add, mul_smul_comm, hcd,
-      sub_mul, smul_mul_assoc, one_mul, hreg.adjMatrix_mul_of_one]
+    rw [sub_smul_one_mul_sub_smul_one_eq_smul_add _ c d (k : R), hcd]
+    simp only [mul_add, mul_smul_comm, hcd, sub_mul, smul_mul_assoc, one_mul,
+      hreg.adjMatrix_mul_of_one]
     module
   rwa [sub_mul, smul_mul_assoc, one_mul, sub_eq_zero] at h
 
@@ -294,8 +285,8 @@ private theorem mem_spectrum_adjMatrix_of_mul_eq_smul (hreg : G.IsRegularOfDegre
     rw [← IsUnit.neg_iff, neg_sub, ← Algebra.algebraMap_eq_smul_one]
     exact spectrum.notMem_iff.1 hc
   -- `(A - k I)(A - d I) = (c - k)(A - d I) + m J`, and `A - c I` kills it.
-  have hQ : (A - (k : ℝ) • 1) * (A - d • 1) = (c - k) • (A - d • 1) + m • J :=
-    adjMatrix_sub_smul_one_mul_eq_of_mul_eq_smul hcd k
+  have hQ : (A - (k : ℝ) • 1) * (A - d • 1) = (c - k) • (A - d • 1) + m • J := by
+    rw [sub_smul_one_mul_sub_smul_one_eq_smul_add _ c, hcd]
   have hkill : (A - c • 1) * ((A - (k : ℝ) • 1) * (A - d • 1)) = 0 := by
     rw [sub_mul, smul_mul_assoc, one_mul, hreg.adjMatrix_mul_sub_smul_one_mul_eq_smul hcd,
       sub_self]
