@@ -52,6 +52,8 @@ conjugates `diag(1, 0)` to `diag(vv⋆, 1 - v⋆v)`
   `Matrix.specialUnitaryGroup.fromBlocksOne` for the trivial star.
 * `Matrix.UnitaryGroup.sum`: the block-diagonal sum `diag(U, V)` of two unitary matrices, as a
   group morphism `U(n) × U(m) →* U(n + m)`.
+* `Matrix.UnitaryGroup.blockDiagonal`: the block-diagonal embedding `diag(U k)` of a family of
+  unitary matrices, as a group morphism `U(m)^o →* U(m × o)`.
 * `Matrix.UnitaryGroup.prodBlockSucc`: the embedding `(c, B) ↦ diag(c, B)` of `U(1) × U(m)` in
   `U(m + 1)`.
 
@@ -430,6 +432,29 @@ theorem mem_range_sum_iff {U : unitaryGroup (n ⊕ m) α} :
     rw [← h₁₂, ← h₂₁, fromBlocks_toBlocks]
   obtain ⟨h₁, h₂⟩ := fromBlocks_zero_zero_mem_unitary_iff.1 (hU ▸ U.property)
   exact ⟨(⟨_, h₁⟩, ⟨_, h₂⟩), Subtype.ext hU.symm⟩
+
+variable {o : Type*} [Fintype o] [DecidableEq o]
+
+/-- The **block-diagonal embedding** `(U k)ₖ ↦ diag(U k)` of a family of unitary matrices, as a
+group morphism `U(m)^o →* U(m × o)`. -/
+def blockDiagonal : (o → unitaryGroup m α) →* unitaryGroup (m × o) α where
+  toFun U := ⟨Matrix.blockDiagonal fun k ↦ (U k : Matrix m m α),
+    blockDiagonal_mem_unitary_iff.2 fun k ↦ (U k).property⟩
+  map_one' := Subtype.ext blockDiagonal_one
+  map_mul' U V := Subtype.ext <| by simp [blockDiagonal_mul]
+
+/-- The value of the block-diagonal embedding is the block-diagonal matrix of the family. -/
+@[simp]
+theorem coe_blockDiagonal_apply (U : o → unitaryGroup m α) :
+    (blockDiagonal U : Matrix (m × o) (m × o) α) =
+      Matrix.blockDiagonal fun k ↦ (U k : Matrix m m α) :=
+  (rfl)
+
+/-- The block-diagonal embedding of unitary matrices is injective. -/
+theorem blockDiagonal_injective :
+    Function.Injective (blockDiagonal : (o → unitaryGroup m α) →* unitaryGroup (m × o) α) :=
+  fun U V h ↦ funext fun k ↦ Subtype.ext <| congrFun (blockDiagonal_inj.1 <| by
+    simpa only [coe_blockDiagonal_apply] using congrArg Subtype.val h) k
 
 end UnitaryGroup
 

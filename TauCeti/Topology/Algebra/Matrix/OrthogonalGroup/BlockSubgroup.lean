@@ -62,77 +62,27 @@ namespace TauCeti
 variable {ι κ n : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ] [Fintype n]
   [DecidableEq n]
 
-variable (ι) in
-/-- The diagonal embedding `O(1)^ι →ₜ* O(ι)` of a family of signs. -/
-private def signDiagonalHom : (ι → orthogonalGroup (Fin 1) ℝ) →ₜ* orthogonalGroup ι ℝ where
-  toFun u := ⟨diagonal fun j ↦ (u j : Matrix (Fin 1) (Fin 1) ℝ) 0 0,
-    diagonal_mem_unitary.2 <| Pi.mem_unitary_iff.2 fun j ↦ by
-      -- The entry of a `1 × 1` orthogonal matrix is a sign.
-      simpa using (unitaryUniqueContinuousMulEquiv (Fin 1) ℝ (u j)).property⟩
-  map_one' := Subtype.ext <| by simp
-  map_mul' u v := Subtype.ext <| by simp [diagonal_mul_diagonal, Matrix.mul_apply]
-  continuous_toFun := continuous_induced_rng.2 <| by
-    simp only [Function.comp_def]
-    exact Continuous.matrix_diagonal <| continuous_pi fun j ↦
-      Continuous.matrix_elem (by fun_prop) 0 0
-
-/-- The value of the sign embedding is the diagonal matrix of the signs. -/
-private theorem coe_signDiagonalHom_apply (u : ι → orthogonalGroup (Fin 1) ℝ) :
-    (signDiagonalHom ι u : Matrix ι ι ℝ) =
-      diagonal fun j ↦ (u j : Matrix (Fin 1) (Fin 1) ℝ) 0 0 :=
-  rfl
-
-/-- The sign embedding is injective. -/
-private theorem signDiagonalHom_injective : Function.Injective (signDiagonalHom ι) := by
-  intro u v h
-  have h' := congrArg Subtype.val h
-  simp only [coe_signDiagonalHom_apply, diagonal_eq_diagonal_iff] at h'
-  refine funext fun j ↦ Subtype.ext ?_
-  ext a b
-  simpa [Fin.fin_one_eq_zero a, Fin.fin_one_eq_zero b] using h' j
-
-variable (κ) in
-/-- The block-diagonal embedding `SO(2)^κ →ₜ* O(2κ)` of a family of rotations. -/
-private def rotationBlockDiagonalHom :
-    (κ → specialOrthogonalGroup (Fin 2) ℝ) →ₜ* orthogonalGroup (Fin 2 × κ) ℝ where
-  toFun R := ⟨blockDiagonal fun k ↦ (R k : Matrix (Fin 2) (Fin 2) ℝ),
-    blockDiagonal_mem_unitary_iff.2 fun k ↦ (R k).property.1⟩
-  map_one' := Subtype.ext blockDiagonal_one
-  map_mul' R S := Subtype.ext <| by simp [blockDiagonal_mul]
-  continuous_toFun := continuous_induced_rng.2 <| by
-    simp only [Function.comp_def]
-    exact Continuous.matrix_blockDiagonal <| continuous_pi fun k ↦ by fun_prop
-
-/-- The value of the rotation embedding is the block-diagonal matrix of the rotations. -/
-private theorem coe_rotationBlockDiagonalHom_apply (R : κ → specialOrthogonalGroup (Fin 2) ℝ) :
-    (rotationBlockDiagonalHom κ R : Matrix (Fin 2 × κ) (Fin 2 × κ) ℝ) =
-      blockDiagonal fun k ↦ (R k : Matrix (Fin 2) (Fin 2) ℝ) :=
-  rfl
-
-/-- The rotation embedding is injective. -/
-private theorem rotationBlockDiagonalHom_injective :
-    Function.Injective (rotationBlockDiagonalHom κ) := fun R S h ↦ by
-  have h' := congrArg Subtype.val h
-  rw [coe_rotationBlockDiagonalHom_apply, coe_rotationBlockDiagonalHom_apply,
-    blockDiagonal_inj] at h'
-  exact funext fun k ↦ Subtype.ext <| congrFun h' k
-
 variable (ι κ) in
-/-- The block-diagonal embedding `O(1)^ι × SO(2)^κ →ₜ* O(ι ⊕ 2κ)`, before reindexing: the
-block-diagonal sum of the sign and rotation embeddings. -/
+/-- The block-diagonal embedding `O(1)^ι × SO(2)^κ →ₜ* O(1 × ι ⊕ 2κ)`, before reindexing: the
+block-diagonal sum of the block-diagonal embeddings of the signs, as `1 × 1` blocks, and of the
+rotations. -/
 private def orthogonalBlockHomAux :
     (ι → orthogonalGroup (Fin 1) ℝ) × (κ → specialOrthogonalGroup (Fin 2) ℝ) →ₜ*
-      orthogonalGroup (ι ⊕ Fin 2 × κ) ℝ :=
-  ⟨UnitaryGroup.sum.comp ((signDiagonalHom ι).toMonoidHom.prodMap
-    (rotationBlockDiagonalHom κ).toMonoidHom),
-    UnitaryGroup.continuous_sum.comp <|
-      (signDiagonalHom ι).continuous.prodMap (rotationBlockDiagonalHom κ).continuous⟩
+      orthogonalGroup (Fin 1 × ι ⊕ Fin 2 × κ) ℝ :=
+  ⟨UnitaryGroup.sum.comp <| UnitaryGroup.blockDiagonal.prodMap <| UnitaryGroup.blockDiagonal.comp <|
+      (Submonoid.inclusion specialUnitaryGroup_le_unitaryGroup).compLeft κ,
+    UnitaryGroup.continuous_sum.comp <| UnitaryGroup.continuous_blockDiagonal.prodMap <|
+      UnitaryGroup.continuous_blockDiagonal.comp <| by
+        refine continuous_pi fun k ↦ ?_
+        exact (continuous_subtypeVal.comp (continuous_apply k)).subtype_mk _⟩
 
-/-- The unreindexed block embedding is the block-diagonal sum of its two factors. -/
+/-- The unreindexed block embedding is the block-diagonal sum of its two block-diagonal
+factors. -/
 private theorem orthogonalBlockHomAux_apply
     (p : (ι → orthogonalGroup (Fin 1) ℝ) × (κ → specialOrthogonalGroup (Fin 2) ℝ)) :
-    orthogonalBlockHomAux ι κ p =
-      UnitaryGroup.sum (signDiagonalHom ι p.1, rotationBlockDiagonalHom κ p.2) :=
+    orthogonalBlockHomAux ι κ p = UnitaryGroup.sum (UnitaryGroup.blockDiagonal p.1,
+      UnitaryGroup.blockDiagonal fun k ↦ Submonoid.inclusion specialUnitaryGroup_le_unitaryGroup
+        (p.2 k)) :=
   rfl
 
 /-- **The block embedding** `O(1)^ι × SO(2)^κ →ₜ* O(n)` along a reindexing
@@ -142,7 +92,9 @@ multiplies the coordinate `e (inl j)` by the sign `u j` and rotates the coordina
 noncomputable def orthogonalBlockHom (e : ι ⊕ Fin 2 × κ ≃ n) :
     (ι → orthogonalGroup (Fin 1) ℝ) × (κ → specialOrthogonalGroup (Fin 2) ℝ) →ₜ*
       orthogonalGroup n ℝ :=
-  (unitaryReindexContinuousMulEquiv ℝ e).toContinuousMonoidHom.comp (orthogonalBlockHomAux ι κ)
+  (unitaryReindexContinuousMulEquiv ℝ
+    (((Equiv.uniqueProd ι (Fin 1)).sumCongr (Equiv.refl _)).trans e)).toContinuousMonoidHom.comp
+      (orthogonalBlockHomAux ι κ)
 
 /-- The value of the block embedding is the reindexed block-diagonal matrix with the signs `u j`
 on the diagonal and the rotations `R k` as `2 × 2` blocks. -/
@@ -152,14 +104,18 @@ theorem coe_orthogonalBlockHom_apply (e : ι ⊕ Fin 2 × κ ≃ n)
     (orthogonalBlockHom e p : Matrix n n ℝ) =
       reindex e e (fromBlocks (diagonal fun j ↦ (p.1 j : Matrix (Fin 1) (Fin 1) ℝ) 0 0) 0 0
         (blockDiagonal fun k ↦ (p.2 k : Matrix (Fin 2) (Fin 2) ℝ))) := by
-  simp [orthogonalBlockHom, orthogonalBlockHomAux_apply, coe_signDiagonalHom_apply,
-    coe_rotationBlockDiagonalHom_apply]
+  ext i j
+  obtain ⟨a, rfl⟩ := e.surjective i
+  obtain ⟨b, rfl⟩ := e.surjective j
+  rcases a with a | a <;> rcases b with b | b <;>
+    simp [orthogonalBlockHom, orthogonalBlockHomAux_apply, blockDiagonal_apply, diagonal_apply]
 
 /-- The block embedding is injective, so `O(1)^ι × SO(2)^κ` is isomorphic to its image. -/
 theorem orthogonalBlockHom_injective (e : ι ⊕ Fin 2 × κ ≃ n) :
     Function.Injective (orthogonalBlockHom e) :=
-  (unitaryReindexContinuousMulEquiv ℝ e).injective.comp <| UnitaryGroup.sum_injective.comp <|
-    signDiagonalHom_injective.prodMap rotationBlockDiagonalHom_injective
+  (unitaryReindexContinuousMulEquiv ℝ _).injective.comp <| UnitaryGroup.sum_injective.comp <|
+    UnitaryGroup.blockDiagonal_injective.prodMap <| UnitaryGroup.blockDiagonal_injective.comp <|
+      (Submonoid.inclusion_injective specialUnitaryGroup_le_unitaryGroup).comp_left
 
 /-- The determinant of an element of a block subgroup is the product of its `O(1)` factors: the
 rotation blocks have determinant `1`. -/
