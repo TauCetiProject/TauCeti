@@ -186,8 +186,7 @@ private lemma isBigO_borelRittTerm_sub (a : ℕ → E) (s N : ℕ) :
     ((tendsto_inv₀_cobounded.pow (s + 1)).isBigO_one ℂ).congr_left fun z => inv_pow z _
   have he := hasAsymptoticExpansion_zero_iff.1 (hasAsymptoticExpansion_cexp_neg_mul_cpow
     (borelRittWeight_pos a (s + 1)) (by norm_num : (0 : ℝ) < 1 / 4) (by norm_num)) N
-  have h := ((hpow.mul he).neg_left).smul (isBigO_const_const (a (s + 1)) (one_ne_zero (α := ℂ))
-    (cobounded ℂ))
+  have h := (isBigO_smul_const_self _ (a (s + 1)) (norm_smul_le · _)).trans (hpow.mul he).neg_left
   refine h.congr (fun z => ?_) (fun z => by simp)
   simp only [borelRittTerm, ← sub_smul]
   congr 1
@@ -206,8 +205,7 @@ private lemma hasAsymptoticExpansion_borelRitt [CompleteSpace E] (a : ℕ → E)
     simp [borelRitt]
   · have hmain : (fun z : ℂ => (z ^ (M + 1))⁻¹ • a (M + 1)) =O[cobounded ℂ]
         fun z => (z ^ (M + 1))⁻¹ :=
-      ((isBigO_refl (fun z : ℂ => (z ^ (M + 1))⁻¹) _).smul
-        (isBigO_const_const (a (M + 1)) (one_ne_zero (α := ℂ)) _)).congr_right fun z => by simp
+      isBigO_smul_const_self (fun z : ℂ => (z ^ (M + 1))⁻¹) (a (M + 1)) (norm_smul_le · _)
     have h := ((IsBigO.fun_sum (s := range (M + 1)) fun k _ =>
       isBigO_borelRittTerm_sub a k (M + 1)).add hmain).add (isBigO_tsum_borelRittTerm a (M + 1))
     refine h.congr' ?_ EventuallyEq.rfl
@@ -261,7 +259,7 @@ theorem exists_ne_hasAsymptoticExpansion_cobounded [Nontrivial E] (a : ℕ → E
   have hev : HasAsymptoticExpansion (cobounded ℂ) (fun n z => (z ^ n)⁻¹) (0 : ℕ → E)
       fun z => cexp (-((1 : ℝ) * z ^ ((1 / 4 : ℝ) : ℂ))) • v :=
     hasAsymptoticExpansion_zero_iff.2 fun N =>
-      ((he N).smul (isBigO_const_const v (one_ne_zero (α := ℂ)) _)).congr_right fun z => by simp
+      (isBigO_smul_const_self _ v (norm_smul_le · v)).trans (he N)
   refine ⟨f, fun z => f z + cexp (-((1 : ℝ) * z ^ ((1 / 4 : ℝ) : ℂ))) • v, hfd,
     hfd.add fun z hz =>
       ((TauCeti.differentiableAt_cexp_neg_mul_cpow _ _ hz.2).smul_const v).differentiableWithinAt,
@@ -292,7 +290,6 @@ theorem exists_hasAsymptoticExpansion_atTop (a : ℕ → E) :
   have hpow : (fun x : ℝ => ((x : ℂ) ^ N)⁻¹) =O[atTop] fun x : ℝ => (x ^ N)⁻¹ :=
     isBigO_of_le _ fun x => by simp
   refine ((h.isBigO N).trans hpow).congr_left fun x => ?_
-  simp only [Function.comp_apply, RCLike.ofReal_eq_complex_ofReal, ← Complex.coe_smul,
-    Complex.ofReal_inv, Complex.ofReal_pow]
+  simp [← Complex.coe_smul]
 
 end Asymptotics
