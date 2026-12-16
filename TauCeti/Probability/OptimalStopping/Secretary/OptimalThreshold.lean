@@ -10,6 +10,7 @@ public import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.NumberTheory.Harmonic.Defs
+import TauCeti.NumberTheory.Harmonic.Basic
 import TauCeti.NumberTheory.Harmonic.Bounds
 
 /-!
@@ -74,13 +75,9 @@ private lemma sum_Icc_one_div_sub_one_le_of_le {s : ℕ} (hrs : r ≤ s) :
 /-- The tail sum is a harmonic difference: `∑_{k=a+2}^{b+1} 1/(k - 1) = H_b - H_a` for `a ≤ b`. -/
 private lemma sum_Icc_one_div_sub_one_eq {a b : ℕ} (hab : a ≤ b) :
     ∑ k ∈ Icc (a + 1 + 1) (b + 1), 1 / ((k : ℝ) - 1) = harmonic b - harmonic a := by
-  induction b, hab using Nat.le_induction with
-  | base => simp
-  | succ b hab ih =>
-    rw [Icc_add_one_left_eq_Ioc] at ih ⊢
-    rw [sum_Ioc_succ_top (by omega), ih, harmonic_succ]
-    push_cast
-    ring
+  rw [cast_harmonic_sub_harmonic_eq_sum_Ioc hab, Icc_add_one_left_eq_Ioc, ← map_add_right_Ioc,
+    sum_map]
+  simp
 
 /-- The threshold set is nonempty and its least element is a threshold: it is at least `1` and
 the tail sum from it is at most `1`. -/
@@ -130,8 +127,7 @@ theorem exp_neg_one_mul_le_secretaryThreshold (n : ℕ) :
   rw [Real.log_le_iff_le_exp (by positivity), div_le_iff₀ (by positivity)] at hlog
   rw [ha]
   push_cast
-  calc Real.exp (-1) * (b + 1) ≤ Real.exp (-1) * (Real.exp 1 * (a + 1)) := by gcongr
-    _ = a + 1 := by rw [← mul_assoc, ← Real.exp_add]; simp
+  rwa [Real.exp_neg, inv_mul_le_iff₀ (Real.exp_pos 1)]
 
 /-- The optimal threshold is less than `(n - 1) / e + 2`. -/
 theorem secretaryThreshold_lt_exp_neg_one_mul_add_two (n : ℕ) :
@@ -159,8 +155,8 @@ theorem secretaryThreshold_lt_exp_neg_one_mul_add_two (n : ℕ) :
   have hc : (0 : ℝ) < (c + 1 : ℕ) := Nat.cast_pos.2 c.succ_pos
   have hb : (0 : ℝ) < b := Nat.cast_pos.2 (by omega)
   rw [Real.lt_log_iff_exp_lt (div_pos hb hc), lt_div_iff₀ hc] at hlog
-  have hba : Real.exp (-1) * (Real.exp 1 * (c + 1 : ℕ)) < Real.exp (-1) * b := by gcongr
-  rw [← mul_assoc, ← Real.exp_add, neg_add_cancel, Real.exp_zero, one_mul] at hba
+  have hba : ((c + 1 : ℕ) : ℝ) < Real.exp (-1) * b := by
+    rwa [Real.exp_neg, lt_inv_mul_iff₀ (Real.exp_pos 1)]
   rw [ha]
   push_cast at hba ⊢
   linarith
