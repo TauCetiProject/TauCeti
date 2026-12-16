@@ -41,7 +41,8 @@ the forcing theorem over `M`.
 
 The ground axioms used are recorded in each statement:
 
-* Empty Set needs of `M` only transitivity and the Empty Set Axiom;
+* Empty Set needs of `M` only transitivity: `M` contains the code of the set of conditions, and a
+  nonempty transitive set contains `∅`;
 * Pairing needs of `M` only transitivity and closure under unordered pairs, which a transitive
   model of ZF has by `ZFSet.IsTransitive.insert_singleton_mem`;
 * Union needs of `M` only closure under unions and under domains, the sets of first entries of the
@@ -64,6 +65,9 @@ closure property of `G`.
 
 ## Main declarations
 
+* `TauCeti.Forcing.CodedPreorder.mk_val_decodeName_empty`,
+  `TauCeti.Forcing.CodedPreorder.mk_val_decodeName_pair`: the exact valuations of the codes `∅`
+  and `{⟨a, o⟩, ⟨b, o⟩}`.
 * `TauCeti.Forcing.CodedPreorder.empty_mem_extension`,
   `TauCeti.Forcing.CodedPreorder.insert_singleton_mem_extension`,
   `TauCeti.Forcing.CodedPreorder.exists_mem_extension_sUnion_subset`: the empty set, unordered
@@ -94,21 +98,51 @@ open FirstOrder Language ZFSet
 
 variable {M : ZFSet.{u}} {P : CodedPreorder M} {G : Set P.Cond}
 
-/-- **The empty set in the generic extension.** If the empty set belongs to `M`, then it is the
-valuation, at every set of conditions, of the ground name coded by `∅`. -/
-theorem empty_mem_extension (h : ∅ ∈ M) : ∅ ∈ PName.extension P.groundNames G := by
-  refine PName.mem_extension_iff.2 ⟨_, decodeName_mem_groundNames h isNameCode_empty, ?_⟩
+/-- **The valuation of the empty code.** At every set of conditions, the name coded by `∅` has
+empty valuation. -/
+@[simp]
+theorem mk_val_decodeName_empty : ZFSet.mk ((P.decodeName ∅).val G) = ∅ := by
   refine (eq_empty _).2 fun z hz ↦ ?_
   obtain ⟨σ, q, -, hσq, -⟩ := mem_mk_val_decodeName_iff.1 hz
   exact notMem_empty _ hσq
 
-/-- **Empty Set in the generic extension.** Over a transitive set `M` satisfying the Empty Set
-Axiom, the extension by every set of conditions satisfies the Empty Set Axiom. -/
-theorem realize_emptySet_extension (hM : M.IsTransitive) (h : M ⊨ set.emptySet) :
-    PName.extension P.groundNames G ⊨ set.emptySet :=
-  (realize_emptySet_iff_of_embedding _
+/-- **The valuation of a pair code.** At a set of conditions containing the condition `o`, the name
+coded by `{⟨a, o⟩, ⟨b, o⟩}` has as valuation the unordered pair of the valuations of the names
+coded by `a` and `b`. -/
+@[simp]
+theorem mk_val_decodeName_pair {o : P.Cond} (ho : o ∈ G) (a b : ZFSet.{u}) :
+    ZFSet.mk ((P.decodeName {pair a o.val, pair b o.val}).val G) =
+      {ZFSet.mk ((P.decodeName a).val G), ZFSet.mk ((P.decodeName b).val G)} := by
+  ext z
+  rw [mem_mk_val_decodeName_iff, mem_pair]
+  constructor
+  · rintro ⟨σ, q, -, hσq, rfl⟩
+    obtain he | he := mem_pair.1 hσq
+    · exact Or.inl (by rw [(pair_inj.1 he).1])
+    · exact Or.inr (by rw [(pair_inj.1 he).1])
+  · rintro (rfl | rfl)
+    exacts [⟨a, o, ho, mem_pair.2 (Or.inl rfl), rfl⟩, ⟨b, o, ho, mem_pair.2 (Or.inr rfl), rfl⟩]
+
+/-- **The empty set in the generic extension.** If the empty set belongs to `M`, then it is the
+valuation, at every set of conditions, of the ground name coded by `∅`. -/
+theorem empty_mem_extension (h : ∅ ∈ M) : ∅ ∈ PName.extension P.groundNames G :=
+  PName.mem_extension_iff.2
+    ⟨_, decodeName_mem_groundNames h isNameCode_empty, mk_val_decodeName_empty⟩
+
+/-- **Empty Set in the generic extension.** Over a transitive set `M`, the extension by every set
+of conditions satisfies the Empty Set Axiom. No ground axiom is needed: `M` contains the code of
+the set of conditions, so it is nonempty, and a nonempty transitive set contains `∅`. -/
+theorem realize_emptySet_extension (hM : M.IsTransitive) :
+    PName.extension P.groundNames G ⊨ set.emptySet := by
+  -- An `∈`-descending search from an element of `M` stays in `M` and ends at `∅`.
+  have h (x : ZFSet.{u}) (hx : x ∈ M) : ∅ ∈ M := by
+    induction x using ZFSet.inductionOn with
+    | h x ih =>
+      obtain rfl | ⟨y, hy⟩ := x.eq_empty_or_nonempty
+      exacts [hx, ih y hy (hM.mem_trans hy hx)]
+  exact (realize_emptySet_iff_of_embedding _
     (P.subnameClosed_groundNames hM).mem_range_subtype_extension).2
-      ⟨⟨∅, empty_mem_extension (hM.realize_emptySet_iff.1 h)⟩, rfl⟩
+      ⟨⟨∅, empty_mem_extension (h _ P.carrier.prop)⟩, rfl⟩
 
 /-- **Unordered pairs in the generic extension.** Over a transitive set `M` closed under unordered
 pairs, such as a transitive model of ZF, at a nonempty set `G` of conditions, the unordered pair of
@@ -131,16 +165,8 @@ theorem insert_singleton_mem_extension (hM : M.IsTransitive)
   have hc : P.IsNameCode {pair a o.val, pair b o.val} := isNameCode_iff.2 fun z hz ↦ by
     obtain rfl | rfl := mem_pair.1 hz
     exacts [⟨a, o.val, o.mem_carrier, rfl, ha⟩, ⟨b, o.val, o.mem_carrier, rfl, hb⟩]
-  refine PName.mem_extension_iff.2 ⟨_, decodeName_mem_groundNames
-    (hpair (hkp haM hoM) (hkp hbM hoM)) hc, ext fun z ↦ ?_⟩
-  rw [mem_mk_val_decodeName_iff, mem_pair]
-  constructor
-  · rintro ⟨σ, q, -, hσq, rfl⟩
-    obtain he | he := mem_pair.1 hσq
-    · exact Or.inl (by rw [(pair_inj.1 he).1])
-    · exact Or.inr (by rw [(pair_inj.1 he).1])
-  · rintro (rfl | rfl)
-    exacts [⟨a, o, ho, mem_pair.2 (Or.inl rfl), rfl⟩, ⟨b, o, ho, mem_pair.2 (Or.inr rfl), rfl⟩]
+  exact PName.mem_extension_iff.2 ⟨_, decodeName_mem_groundNames
+    (hpair (hkp haM hoM) (hkp hbM hoM)) hc, mk_val_decodeName_pair ho a b⟩
 
 /-- **Unions in the generic extension.** Over a set `M` closed under unions and under domains, such
 as a transitive model of ZF, at every set `G` of conditions, the elements of the elements of an
