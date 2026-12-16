@@ -51,8 +51,8 @@ avoiding the other orbits, which are compact. Their sum `W` vanishes along every
 the orbit of `p j` the field `v + a • W` is `v + a • W j`, so the linearized return maps of the two
 fields at `p j` agree (`TauCeti.returnDerivative_eq_of_eqOn`). The bad parameters of the sum are
 the countable union of those of the `W i`. The returns of a point `q` of the orbit of `p j` are
-returns of `p j`, with conjugate linearized return maps
-(`TauCeti.hasEigenvalue_returnDerivative_iff`), so the closed orbits of period at most `B` near
+returns of `p j`, so `TauCeti.exists_not_hasEigenvalue_returnDerivative_flowOf` transports
+nondegeneracy to `q`. Consequently the closed orbits of period at most `B` near
 every point of every orbit become nondegenerate
 (`TauCeti.exists_contMDiff_forall_eventually_not_hasEigenvalue_returnDerivative_add_smul`). The
 single-orbit statement is the case of one orbit.
@@ -131,11 +131,8 @@ private theorem eventually_not_hasEigenvalue_returnDerivative_of_eqOn [IsManifol
   refine eventually_forall_mem_Ioc_not_hasEigenvalue_returnDerivative hV
     (fun t _ ↦ (mem_flowDomain_flowOf_iff hV (hdom s)).2 (hdom _)) fun t ht hqt ↦ ?_
   have hpt := flowOf_eq_self_of_flowOf_flowOf_eq hV hP hp hT.ne' hqt
-  have hVq : V (flowOf V s p) ≠ 0 := apply_ne_zero_of_forall_flowOf_ne hV hT
-    fun r hr hr' ↦ hmin r hr (flowOf_eq_self_of_flowOf_flowOf_eq hV hP hp hT.ne' hr')
-  obtain ⟨g', hg', hg'v⟩ := exists_contMDiffAt_mvfderiv_ne_zero (I := I) hVq 1
-  refine ⟨g', hg', hg'v, ?_⟩
-  rw [← hasEigenvalue_returnDerivative_iff hV rfl (hdom t) hpt hg hgV hg' hg'v]
+  refine exists_not_hasEigenvalue_returnDerivative_flowOf hV (hdom t) hpt
+    ⟨g, hg, hgV, ?_⟩
   obtain ⟨k, hk, rfl⟩ := exists_natCast_mul_eq_of_flowOf_eq hV hT hP hp hmin ht.1 hpt
   rw [returnDerivative_natCast_mul hV hP hp hk, ← hret]
   exact hpow k hk

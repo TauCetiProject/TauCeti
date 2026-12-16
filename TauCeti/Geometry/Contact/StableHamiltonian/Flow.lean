@@ -570,11 +570,8 @@ theorem hasEigenvalue_returnDerivative_iff
     (returnDerivative (α.characteristicVectorField ω) g T p).HasEigenvalue μ ↔
       (h.linearizedReturn hT hp).HasEigenvalue μ := by
   have hK := range_returnDerivative_le_ker (contMDiff_one_characteristicVectorField h) hT hp hg hgv
-  rw [← h.hasEigenvalue_normalReturnDerivative_iff hT hp hgv (hK := hK) μ,
-    Module.End.hasEigenvalue_iff_isRoot_charpoly, Module.End.hasEigenvalue_iff_isRoot_charpoly,
-    charpoly_returnDerivative_eq_X_mul (h := hK) (fun h0 ↦ hgv (LinearMap.congr_fun h0 _)),
-    IsRoot.def, IsRoot.def, eval_mul, eval_X,
-    mul_eq_zero, or_iff_right hμ]
+  rw [← h.hasEigenvalue_normalReturnDerivative_iff hT hp hgv (hK := hK) μ]
+  exact (TauCeti.hasEigenvalue_normalReturnDerivative_iff (h := hK) hμ).symm
 
 /-- The linearized return map at a return time `T` has no eigenvalue `1` iff some local
 transverse section through `p` has a return derivative without eigenvalue `1` for the branch at

@@ -33,10 +33,14 @@ the return map of the section. The generalized eigenvectors of `DP_p` for a nonz
 in `ker dg_p` (`TauCeti.genEigenspace_returnDerivative_le_ker`), so the nonzero eigenvalues of the
 normal return derivative are those of `DP_p` (`TauCeti.hasEigenvalue_normalReturnDerivative_iff`).
 The derivative of the time-`0` transition to a section through `p` is the projection of `T_p M`
-onto `ker dg_p` along `v p` (`TauCeti.mfderiv_flowTransition_zero_apply`). For a zero denominator,
-the chosen time is zero, so the transition is the identity. More generally, for any level
-function, differentiating `z ↦ flowOf v (τ z) z` gives `Dh w = dτ_p w • v + DΦ_T w` for the
-time-`T` map `Φ_T` of the flow (`TauCeti.mfderiv_flowTransition_apply`).
+onto `ker dg_p` along `v p` (`TauCeti.mfderiv_flowTransition_zero_apply`). It comes from the
+derivative `w ↦ w + dτ_p(w) • v p` of `z ↦ flowOf v (τ z) z` for a time `τ` vanishing at `p`
+(`TauCeti.hasMFDerivAt_flowOf_comp_of_eq_zero` in `TauCeti.Geometry.Manifold.Flow.Basic`). For a
+general transition `h` at time `T`, differentiating `z ↦ flowOf v (τ z) z` with `τ` the hitting
+time gives `Dh w = dτ_p w • v + DΦ_T w` for the time-`T` map `Φ_T` of the flow
+(`TauCeti.mfderiv_flowTransition_apply`).
+Here the velocity in the first term is evaluated at `Φ_T p`. When `T = 0` and `dg_p (v p) = 0`,
+the chosen time is constant zero and the transition is the identity.
 
 Derivatives of transitions compose as the transitions do (`TauCeti.mfderiv_flowTransition_comp`).
 If the flow carries `p` to `q` at time `T`, the transition `h` from the section through `p` to a
@@ -47,9 +51,10 @@ Splitting the return at times `T₀ + T` and `-T` writes the two derivatives as 
 in opposite orders. In finite dimension they have the same characteristic polynomial
 (`TauCeti.charpoly_returnDerivative_eq`) by `LinearMap.charpoly_comp_comm`. This is the linear
 counterpart of the ambient factorization `TauCeti.flowTransition_eventuallyEq_comp`.
-For `k ≠ 0`, the `k`-fold iterate agrees with the return germ at time `k * T₀`, so its derivative
-is the `k`-th power of the one at time `T₀` (`TauCeti.returnDerivative_natCast_mul`).
-Likewise the normal derivative of the time-`0`
+Since the `k`-fold iterate for `k ≠ 0` agrees with the return germ at time
+`k * T₀`, the linearized return map at time `k * T₀` is the `k`-th power of the one at time `T₀`
+(`TauCeti.returnDerivative_natCast_mul`), so the same holds for every power
+(`TauCeti.charpoly_returnDerivative_pow_eq`). Likewise the normal derivative of the time-`0`
 transition is the identity (`TauCeti.normalReturnDerivative_zero`), and that of the return branch
 at time `k * T₀` is the `k`-th power of the normal return derivative
 (`TauCeti.normalReturnDerivative_natCast_mul`).
@@ -58,18 +63,20 @@ On the tangent space of the source section the derivative of the reverse transit
 inverse of `Dh` (`TauCeti.mfderiv_flowTransition_neg_apply_mfderiv_flowTransition`). So `Dh`
 restricts to an isomorphism between the tangent spaces `ker dg_p` and `ker dg'_q` of the sections,
 which conjugates the normal return derivatives
-(`TauCeti.exists_linearEquiv_comp_normalReturnDerivative`). Hence the eigenvalues of the normal
-and full return derivatives are independent of the section and the base point, including
-in infinite dimension (`TauCeti.hasEigenvalue_normalReturnDerivative_iff_of_flowOf`,
-`TauCeti.hasEigenvalue_returnDerivative_iff`). As the generalized eigenvectors of
+(`TauCeti.exists_linearEquiv_comp_normalReturnDerivative`). Hence the characteristic polynomial
+and the eigenvalues of the normal return derivative, in particular its eigenvalue-one test, do not
+depend on the section or the base point (`TauCeti.charpoly_normalReturnDerivative_eq`,
+`TauCeti.hasEigenvalue_normalReturnDerivative_iff_of_flowOf`). As the generalized eigenvectors of
 `DP_p` for nonzero eigenvalues lie in `ker dg_p`, `Dh` also restricts to an isomorphism between
 the generalized eigenspaces of `DP_p` and `DP_q` for every nonzero eigenvalue and every exponent
 (`TauCeti.exists_linearEquiv_genEigenspace_returnDerivative`). At zero every positive exponent
 gives the velocity line (`TauCeti.genEigenspace_returnDerivative_zero_eq_span`). Thus the
 finrank is independent of the section and the base point for all scalars and exponents
-(`TauCeti.finrank_genEigenspace_returnDerivative_eq`). These comparisons only use the endpoint
-of the transport. If the specified time is outside the flow domain, the endpoint is the starting
-point and time zero suffices (`TauCeti.exists_mem_flowDomain_of_flowOf_eq`).
+(`TauCeti.finrank_genEigenspace_returnDerivative_eq`). The eigenvalue comparisons, including
+`TauCeti.hasEigenvalue_returnDerivative_iff` for the full derivative, apply in infinite
+dimension as well. They only use the endpoint of the transport. If the specified time is outside
+the flow domain, the endpoint is the starting point and time zero suffices
+(`TauCeti.exists_mem_flowDomain_of_flowOf_eq`).
 
 The linearized and normal return maps depend only on the field near the orbit: if `w` agrees
 with `v` on an open set containing the trajectory of `p` up to time `T₀`, they are the same for
