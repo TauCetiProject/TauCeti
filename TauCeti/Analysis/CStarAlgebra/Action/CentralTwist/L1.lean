@@ -11,7 +11,6 @@ import TauCeti.Analysis.CStarAlgebra.Action.Convolution.Pointwise
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.Lp.LocallyCompact
 import TauCeti.MeasureTheory.Function.Lp.Norm
-import TauCeti.MeasureTheory.Integral.Bochner.Orbit
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
 
 /-!
@@ -365,92 +364,50 @@ open CentralCocycle.ConvolutionAlgebra
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
   (P : CentralCovariantPair H α ω)
 
-omit [MeasurableSpace G] [BorelSpace G] in
-private theorem norm_pi_unitaryMap_apply_le (a : A) (s : G) (v : H) :
-    ‖P.pi a ((P.unitaryMap s : H →L[ℂ] H) v)‖ ≤ ‖a‖ * ‖v‖ := by
-  simpa only [Unitary.norm_map] using
-    (P.pi a).le_of_opNorm_le (NonUnitalStarAlgHom.norm_apply_le P.pi a)
-      ((P.unitaryMap s : H →L[ℂ] H) v)
-
 section Integrability
 
 variable [R1Space G] [μ.InnerRegularCompactLTTop]
 
 /-- Integrable coefficients give integrable Hilbert-space orbits for a twisted covariant pair. -/
 theorem integrable_integrand_of_integrable {f : G → A} (hf : Integrable f μ) (v : H) :
-    Integrable (fun s => P.pi (f s) ((P.unitaryMap s : H →L[ℂ] H) v)) μ := by
-  refine (hf.norm.mul_const ‖v‖).mono' ?_
-    (.of_forall fun s => P.norm_pi_unitaryMap_apply_le _ s v)
-  exact hf.aefinStronglyMeasurable.aestronglyMeasurable_apply_continuous
-    (g := fun s a => P.pi a ((P.unitaryMap s : H →L[ℂ] H) v))
-    (fun a => (P.pi a).continuous.comp (P.strong_continuous v))
-    (.of_forall fun s => ((map_continuous P.pi).clm_apply continuous_const).continuousAt)
-    (.of_forall fun _ => by simp)
+    Integrable (fun s => P.pi (f s) ((P.unitaryMap s : H →L[ℂ] H) v)) μ :=
+  P.pi.integrable_integrand_of_integrable P.strong_continuous P.norm_unitaryMap_le_one hf v
 
 variable (μ) in
 /-- The integrated operator on Bochner L¹, defined by integrating each Hilbert-space orbit. -/
 def integratedOperatorBochnerL1 : Lp A 1 μ →L[ℂ] (H →L[ℂ] H) :=
-  LinearMap.mkContinuous
-    { toFun f := orbitIntegralCLM (fun s => P.pi (f s) ∘L (P.unitaryMap s : H →L[ℂ] H))
-        (by simpa only [ContinuousLinearMap.comp_apply] using
-          P.integrable_integrand_of_integrable (L1.integrable_coeFn f))
-      map_add' f g := by
-        ext v
-        simp only [orbitIntegralCLM_apply, ContinuousLinearMap.comp_apply, add_apply]
-        rw [← integral_add (P.integrable_integrand_of_integrable (L1.integrable_coeFn f) v)
-          (P.integrable_integrand_of_integrable (L1.integrable_coeFn g) v)]
-        refine integral_congr_ae ?_
-        filter_upwards [Lp.coeFn_add f g] with s hs
-        rw [hs, Pi.add_apply, map_add, add_apply]
-      map_smul' c f := by
-        ext v
-        simp only [orbitIntegralCLM_apply, ContinuousLinearMap.comp_apply, RingHom.id_apply,
-          smul_apply, ← integral_smul]
-        refine integral_congr_ae ?_
-        filter_upwards [Lp.coeFn_smul c f] with s hs
-        rw [hs, Pi.smul_apply, map_smul, smul_apply] }
-    1 fun f => by
-      rw [one_mul, L1.norm_eq_integral_norm]
-      exact norm_orbitIntegralCLM_le _ _ (L1.integrable_coeFn f).norm
-        (.of_forall fun _ => norm_nonneg _) fun v =>
-          .of_forall fun s => P.norm_pi_unitaryMap_apply_le _ s v
+  P.pi.integratedOperatorBochnerL1 (fun s => (P.unitaryMap s : H →L[ℂ] H))
+    P.strong_continuous P.norm_unitaryMap_le_one μ
 
 /-- The action of the integrated representation is given by a vector integral. -/
 theorem integratedOperatorBochnerL1_apply (f : Lp A 1 μ) (v : H) :
-    P.integratedOperatorBochnerL1 μ f v = ∫ s, P.pi (f s) ((P.unitaryMap s : H →L[ℂ] H) v) ∂μ := by
-  simp only [integratedOperatorBochnerL1, LinearMap.mkContinuous_apply, LinearMap.coe_mk,
-    AddHom.coe_mk, orbitIntegralCLM_apply, ContinuousLinearMap.comp_apply]
+    P.integratedOperatorBochnerL1 μ f v = ∫ s, P.pi (f s) ((P.unitaryMap s : H →L[ℂ] H) v) ∂μ :=
+  P.pi.integratedOperatorBochnerL1_apply P.strong_continuous P.norm_unitaryMap_le_one f v
 
 @[simp]
 theorem integratedOperatorBochnerL1_toLp [IsFiniteMeasureOnCompacts μ] (f : C_c(G, A)) :
     P.integratedOperatorBochnerL1 μ (CompactlySupportedContinuousMap.toLp 1 μ ℂ f) =
       P.integratedOperator μ f := by
   ext v
-  rw [integratedOperatorBochnerL1_apply, integratedOperator_apply]
-  refine integral_congr_ae ?_
-  filter_upwards [CompactlySupportedContinuousMap.coeFn_toLp (p := 1) (μ := μ) ℂ f] with s hs
-  rw [hs]
+  rw [integratedOperatorBochnerL1, NonUnitalStarAlgHom.integratedOperatorBochnerL1_toLp,
+    NonUnitalStarAlgHom.integratedOperator_apply, integratedOperator_apply]
 
 /-- The vector integral can be evaluated using any integrable representative. -/
 @[simp]
 theorem integratedOperatorBochnerL1_toL1_apply {f : G → A} (hf : Integrable f μ) (v : H) :
     P.integratedOperatorBochnerL1 μ (hf.toL1 f) v =
-      ∫ s, P.pi (f s) ((P.unitaryMap s : H →L[ℂ] H) v) ∂μ := by
-  rw [integratedOperatorBochnerL1_apply]
-  refine integral_congr_ae ?_
-  filter_upwards [hf.coeFn_toL1] with s hs
-  rw [hs]
+      ∫ s, P.pi (f s) ((P.unitaryMap s : H →L[ℂ] H) v) ∂μ :=
+  P.pi.integratedOperatorBochnerL1_toL1_apply P.strong_continuous P.norm_unitaryMap_le_one hf v
 
 variable (μ) in
 /-- The integrated representation has operator norm at most one. -/
 theorem norm_integratedOperatorBochnerL1_le : ‖P.integratedOperatorBochnerL1 μ‖ ≤ 1 :=
-  LinearMap.mkContinuous_norm_le _ zero_le_one _
+  P.pi.norm_integratedOperatorBochnerL1_le P.strong_continuous P.norm_unitaryMap_le_one μ
 
 /-- The integrated operator is contractive for the Bochner L¹ norm. -/
 theorem norm_integratedOperatorBochnerL1_apply_le (f : Lp A 1 μ) :
-    ‖P.integratedOperatorBochnerL1 μ f‖ ≤ ‖f‖ := by
-  simpa only [one_mul] using
-    (P.integratedOperatorBochnerL1 μ).le_of_opNorm_le (P.norm_integratedOperatorBochnerL1_le μ) f
+    ‖P.integratedOperatorBochnerL1 μ f‖ ≤ ‖f‖ :=
+  P.pi.norm_integratedOperatorBochnerL1_apply_le P.strong_continuous P.norm_unitaryMap_le_one f
 
 /-- At the trivial cocycle the ordinary and twisted L¹ representations coincide. -/
 @[simp]
