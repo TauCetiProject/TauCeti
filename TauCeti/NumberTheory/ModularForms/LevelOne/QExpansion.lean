@@ -365,10 +365,8 @@ positive integral period is the image of a power series over `K` under every rin
 theorem qExpansion_natCast_E_mem_range_map {K : Type*} [Field K] (φ : K →+* ℂ) {k : ℕ}
     (hk : 3 ≤ k) : qExpansion N (E hk) ∈ (PowerSeries.map φ).range := by
   have hperiod : qExpansion N (E hk) =
-      PowerSeries.expand N (NeZero.ne N) (qExpansion 1 (E hk)) := by
-    simpa using TauCeti.qExpansion_nat_mul one_ne_zero (NeZero.pos N)
-      (SlashInvariantFormClass.periodic_comp_ofComplex (E hk) one_mem_strictPeriods_SL)
-      (ModularFormClass.analyticAt_cuspFunction_zero (E hk) one_pos one_mem_strictPeriods_SL)
+      PowerSeries.expand N (NeZero.ne N) (qExpansion 1 (E hk)) :=
+    ModularFormClass.qExpansion_natCast_eq_expand (E hk) one_mem_strictPeriods_SL
   obtain ⟨P, hP⟩ := qExpansion_E_mem_range_map φ hk
   exact ⟨PowerSeries.expand N (NeZero.ne N) P, by rw [PowerSeries.map_expand, hP, hperiod]⟩
 
@@ -384,11 +382,8 @@ theorem qExpansion_natCast_E_coeff_mem {K : Subfield ℂ} {k : ℕ} (hk : 3 ≤ 
 theorem qExpansion_natCast_discriminant :
     qExpansion N discriminant =
       PowerSeries.expand N (NeZero.ne N) (qExpansion 1 discriminant) := by
-  simpa using TauCeti.qExpansion_nat_mul one_ne_zero (Nat.pos_of_ne_zero (NeZero.ne N))
-    (SlashInvariantFormClass.periodic_comp_ofComplex CuspForm.discriminant
-      one_mem_strictPeriods_SL)
-    (ModularFormClass.analyticAt_cuspFunction_zero CuspForm.discriminant one_pos
-      one_mem_strictPeriods_SL)
+  simpa only [CuspForm.coe_discriminant] using ModularFormClass.qExpansion_natCast_eq_expand
+    (m := N) CuspForm.discriminant one_mem_strictPeriods_SL
 
 omit [NeZero N] in
 /-- The coefficients of `Δ` at period `N` vanish below `N`. -/

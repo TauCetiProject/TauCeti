@@ -9,6 +9,7 @@ public import Mathlib.Analysis.MellinTransform
 public import TauCeti.Analysis.Meromorphic.ZeroFree
 import Mathlib.Analysis.Complex.Convex
 import TauCeti.Analysis.Complex.HalfPlaneIdentity
+import TauCeti.Analysis.Complex.VerticalStrip.Line.Basic
 import TauCeti.Analysis.MellinInversion
 import TauCeti.Analysis.Meromorphic.Identity
 import TauCeti.Analysis.Meromorphic.Order
@@ -92,7 +93,8 @@ theorem exists_analyticOnNhd_eqOn_of_mellinInv_isBigO {G : ℂ → ℂ} {φ : �
   -- On the line `re s = σ₁`, the Mellin transform of `h` is `G`.
   have hline (t : ℝ) : mellin h (σ₁ + t * I) = G (σ₁ + t * I) :=
     mellin_mellinInv_eq (by simp) (hvert ⟨le_rfl, hσ.le⟩)
-      (continuous_add_mul_I (hcont ⟨le_rfl, hσ.le⟩)).continuousAt
+      (continuous_comp_ofReal_add_mul_I fun _ =>
+        hcont ⟨le_rfl, hσ.le⟩ _ (by simp)).continuousAt
       (mellinConvergent_of_isBigO_rpow hloc htop (by simpa using hσ) hO (by simpa using hθ))
   -- The identity theorem on the strip `max α θ < re s < σ₂` through the point `σ₁`.
   set V : Set ℂ := {s | max α θ < s.re} ∩ {s | s.re < σ₂}

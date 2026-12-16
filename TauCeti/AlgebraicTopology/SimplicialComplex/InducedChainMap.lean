@@ -9,7 +9,6 @@ public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import TauCeti.AlgebraicTopology.SimplicialComplex.ChainComplex
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Category.Basic
 import TauCeti.Algebra.Category.ModuleCat.Basic
-import TauCeti.GroupTheory.Perm.Basic
 
 /-!
 # Chain maps induced by simplicial maps
@@ -42,6 +41,8 @@ each degree in which the larger complex has no new face.
 
 * `TauCeti.OrderedSimplicialChain.tupleChain_comp_perm`: permuting a tuple multiplies its chain
   by the sign of the permutation.
+* `TauCeti.OrderedSimplicialChain.tupleChain_apply_eq_dite`: the coefficient of a cell in the
+  chain of a tuple is the sign of the permutation by which the tuple enumerates the cell, or `0`.
 * `TauCeti.OrderedSimplicialChain.boundary_tupleChain`: the boundary of the chain of a tuple is
   the alternating sum of the chains of its deleted-entry tuples.
 * `TauCeti.OrderedSimplicialChain.map_inclusion_eq_lmapDomain`: the inclusion of a subcomplex
@@ -198,19 +199,21 @@ theorem val_eq_image_of_mem_support_tupleChain {g : Fin (n + 1) → ι} {c : Rea
   rw [Finsupp.mem_support_iff, tupleChain_apply] at hc
   exact (image_eq_of_det_incidence_ne_zero fun h ↦ hc (by rw [h, Int.cast_zero])).symm
 
-/-- If a vertex map `g` does not permute the vertices of a cell `c`, the chain of the image
-`[g v₀, ..., g vₙ]` of its increasing enumeration has no component along `c`. -/
-theorem tupleChain_comp_vertexEmbedding_apply_self_eq_zero (g : ι → ι) (c : RealizationCell K n)
-    (hg : ¬∃ π : Equiv.Perm (Fin (n + 1)), ∀ j, g (c.vertexEmbedding j) = c.vertexEmbedding (π j)) :
-    tupleChain R (g ∘ c.vertexEmbedding) c = 0 := by
-  by_contra h
-  have himage := val_eq_image_of_mem_support_tupleChain (Finsupp.mem_support_iff.2 h)
-  refine hg (c.vertexEmbedding.exists_perm_of_range_subset_image g ?_)
-  rintro _ ⟨j, rfl⟩
-  have hj := c.vertexEmbedding_mem j
-  rw [himage] at hj
-  obtain ⟨k, -, hk⟩ := Finset.mem_image.1 hj
-  exact ⟨_, ⟨k, rfl⟩, hk⟩
+/-- **The coefficient of a cell in the chain of a vertex tuple.** It is `sign π` if the tuple `g`
+enumerates the vertices of the cell `c` as `g i = c (π i)` for a permutation `π`, and `0`
+otherwise. -/
+theorem tupleChain_apply_eq_dite (g : Fin (n + 1) → ι) (c : RealizationCell K n) :
+    tupleChain R g c =
+      if hπ : ∃ π : Equiv.Perm (Fin (n + 1)), ∀ i, g i = c.vertexEmbedding (π i) then
+        ((Equiv.Perm.sign hπ.choose : ℤ) : R) else 0 := by
+  split_ifs with hπ
+  · have hg : tupleChain (K := K) R g = tupleChain R (c.vertexEmbedding ∘ hπ.choose) :=
+      congrArg _ (funext hπ.choose_spec)
+    rw [hg, tupleChain_vertexEmbedding_comp, Finsupp.smul_apply, single_eq_same, Units.smul_def,
+      zsmul_one]
+  · by_contra hne
+    exact hπ (RealizationCell.exists_perm_of_image_eq
+      (val_eq_image_of_mem_support_tupleChain (Finsupp.mem_support_iff.2 hne)).symm)
 
 /-- The integer matrix obtained by adjoining a column of ones to the incidence matrix of a
 tuple of `n + 2` vertices against an `n`-cell. Its Laplace expansion along the column of ones

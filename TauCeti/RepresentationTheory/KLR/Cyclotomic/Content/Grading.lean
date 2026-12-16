@@ -141,6 +141,14 @@ theorem compressAlgHom_mkAlgHom_contentIdempotent_mem_contentGradedPiece (ν : I
   exact IsIdempotentElem.compress_mem_grading _ _ (mkAlgHom_contentIdempotent_mem_gradedPiece P Λ ν)
     ha
 
+/-- The idempotent `e(i)` of a sequence, compressed to `R^Λ(ν)`, has degree zero. -/
+theorem compress_mkAlgHom_e_mem_contentGradedPiece (ν : I →₀ ℕ) (i : Fin n → I) :
+    (isIdempotentElem_mkAlgHom_contentIdempotent (Λ := Λ) ν).compress (mkAlgHom (e (P := P) i)) ∈
+      contentGradedPiece P Λ ν 0 := by
+  simpa only [IsIdempotentElem.compressAlgHom_apply] using
+    compressAlgHom_mkAlgHom_contentIdempotent_mem_contentGradedPiece P Λ ν
+      (mkAlgHom_e_mem_gradedPiece i)
+
 /-- Projection onto a fixed-content cyclotomic block preserves degrees. -/
 def contentProjection [Fact P.IsHomogeneous] (ν : I →₀ ℕ) :
     gradedPiece P n Λ →ₐᵍ[k] contentGradedPiece P Λ (n := n) ν := by
@@ -270,5 +278,16 @@ theorem contentInductionMap_mem_grading (β ν : I →₀ ℕ) {d : ℤ}
   exact compressAlgHom_mkAlgHom_contentIdempotent_mem_contentGradedPiece P Λ (β + ν)
     ((mem_concatGradedPiece_iff P Λ β ν d _).1
       (contentInitialBlockMap_mem_concatGradedPiece P Λ β ν hx))
+
+/-- The transport of fixed-content algebras preserves and reflects degrees. -/
+@[simp high]
+theorem contentCastAlgEquiv_mem_contentGradedPiece_iff (h : n = m) {γ γ' : I →₀ ℕ}
+    (hγ : γ = γ') {d : ℤ}
+    (x : (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n) (Λ := Λ) γ).Corner) :
+    contentCastAlgEquiv P Λ h hγ x ∈ contentGradedPiece P Λ γ' d ↔
+      x ∈ contentGradedPiece P Λ γ d := by
+  subst h hγ
+  rw [mem_contentGradedPiece_iff, mem_contentGradedPiece_iff, val_contentCastAlgEquiv_apply,
+    initialBlockMap_self, AlgHom.id_apply]
 
 end TauCeti.KLR.CyclotomicQuiverHeckeAlgebra
