@@ -153,11 +153,8 @@ theorem range_map_of_surjective (f : 𝒜 →+*ᵍ ℬ) (hs : Function.Surjectiv
     refine (mem_zeroLocus 𝒜 (Proj.map f (irrelevant_le_map_of_surjective f hs) y) _).mpr ?_
     rw [asHomogeneousIdeal_map f _ y]
     intro p hp
-    rw [SetLike.mem_coe, ← HomogeneousIdeal.mem_iff, HomogeneousIdeal.toIdeal_comap,
-      Ideal.mem_comap]
-    change f.toRingHom p ∈ (y : ProjectiveSpectrum ℬ).asHomogeneousIdeal.toIdeal
-    rw [RingHom.mem_ker.mp hp]
-    exact Ideal.zero_mem _
+    rw [SetLike.mem_coe, ← HomogeneousIdeal.mem_iff, HomogeneousIdeal.toIdeal_comap]
+    exact Ideal.ker_le_comap f.toRingHom hp
   · intro hx
     -- The carrier of Proj is the projective spectrum. Give the point its
     -- spectrum type to use the prime and relevance projections.
