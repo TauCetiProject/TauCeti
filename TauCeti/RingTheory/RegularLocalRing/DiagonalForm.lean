@@ -10,7 +10,6 @@ public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import TauCeti.RingTheory.MvPolynomial.DiagonalForm
 import TauCeti.Data.Fin.VecNotation
 import TauCeti.RingTheory.Ideal.Cotangent.LinearIndependent
-import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 import TauCeti.RingTheory.RegularLocalRing.Basic
 
 /-!
@@ -33,8 +32,6 @@ and no separability of `k` over a ground field.
 
 ## Main declarations
 
-* `MvPolynomial.Anisotropic.map_residue_quotient`: anisotropy over the residue field of a local ring
-  `R` passes to the residue field of a local quotient `R ⧸ I`.
 * `MvPolynomial.IsHomogeneous.anisotropic_of_map_residue`: a form over a regular local ring that is
   anisotropic over the residue field is anisotropic.
 * `TauCeti.anisotropic_diagonalForm_mul_pfisterCoeff_of_residue`: the Pfister multiple of a diagonal
@@ -53,26 +50,6 @@ public section
 open IsLocalRing MvPolynomial
 
 universe u
-
-/-- The reduction of a polynomial to the residue field of `R ⧸ I` is anisotropic if its reduction to
-the residue field of `R` is: the two residue fields are isomorphic. -/
-theorem MvPolynomial.Anisotropic.map_residue_quotient {σ R : Type*} [CommRing R]
-    [IsLocalRing R] {I : Ideal R} [IsLocalRing (R ⧸ I)] {f : MvPolynomial σ R}
-    (h : (map (residue R) f).Anisotropic) :
-    (map (residue (R ⧸ I)) (map (Ideal.Quotient.mk I) f)).Anisotropic := by
-  let ψ := (IsScalarTower.toAlgHom R (R ⧸ I) (ResidueField (R ⧸ I))).comp (Ideal.Quotient.mkₐ R I)
-  have hψr (r : R) : ψ r = residue (R ⧸ I) (Ideal.Quotient.mk I r) := by
-    rw [AlgHom.comp_apply, IsScalarTower.toAlgHom_apply, ResidueField.algebraMap_eq,
-      Ideal.Quotient.mkₐ_eq_mk]
-  have hψ : Function.Surjective ψ := fun y ↦ by
-    obtain ⟨r, rfl⟩ := (residue_surjective.comp Ideal.Quotient.mk_surjective) y
-    exact ⟨r, hψr r⟩
-  let e := TauCeti.residueFieldAlgEquivOfSurjective hψ
-  have he : (e.symm.toRingEquiv.toRingHom.comp (residue (R ⧸ I))).comp (Ideal.Quotient.mk I) =
-      residue R := RingHom.ext fun r ↦ by
-    rw [RingHom.comp_apply, RingHom.comp_apply, ← hψr]
-    exact TauCeti.residueFieldAlgEquivOfSurjective_symm_apply hψ r
-  exact .of_map (φ := e.symm.toRingEquiv.toRingHom) e.symm.injective (by rwa [map_map, map_map, he])
 
 /-- A form over a regular local ring whose reduction to the residue field has no nontrivial zero has
 no nontrivial zero. -/

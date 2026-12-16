@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Anisotropic
 import Mathlib.RingTheory.Polynomial.Quotient
+import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 
 /-!
 # Diagonal forms of degree `n` and their Pfister multiples
@@ -228,17 +229,14 @@ theorem anisotropic_diagonalForm_mul_pow_of_residue {R : Type*} [CommRing R] [Is
     (h : (diagonalForm n fun i ↦ IsLocalRing.residue R (a i)).Anisotropic) :
     (diagonalForm n fun p : ι × Fin n ↦
       algebraMap R K (a p.1) * algebraMap R K π ^ (p.2 : ℕ)).Anisotropic := by
-  have hm : Ideal.span {π} = IsLocalRing.maximalIdeal R := hπ.maximalIdeal_eq.symm
-  have h' : (diagonalForm n fun i ↦ Ideal.Quotient.mk (Ideal.span {π}) (a i)).Anisotropic := by
-    refine .of_map (φ := (Ideal.quotEquivOfEq hm).toRingHom) (RingEquiv.injective _) ?_
-    -- Transporting along `R ⧸ (π) ≃ R ⧸ 𝔪` sends the class of `a i` to its residue.
-    have hres (i : ι) : (Ideal.quotEquivOfEq hm).toRingHom (Ideal.Quotient.mk _ (a i)) =
-        Ideal.Quotient.mk (IsLocalRing.maximalIdeal R) (a i) :=
-      Ideal.quotEquivOfEq_mk hm (a i)
-    rw [RingHom.map_diagonalForm, funext hres]
-    -- `ResidueField R` is `R ⧸ maximalIdeal R`, with quotient map `residue R`.
-    simp only [IsLocalRing.residue_def] at h
-    exact h
+  have hm : IsLocalRing.maximalIdeal R = Ideal.span {π} := hπ.maximalIdeal_eq
+  have hinj : Function.Injective (quotientToResidueField hm.ge) :=
+    (injective_iff_map_eq_zero _).mpr fun y hy ↦ by
+      obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective y
+      rwa [quotientToResidueField_mk, IsLocalRing.residue_eq_zero_iff, hm,
+        ← Ideal.Quotient.eq_zero_iff_mem] at hy
+  have h' : (diagonalForm n fun i ↦ Ideal.Quotient.mk (Ideal.span {π}) (a i)).Anisotropic :=
+    .of_map hinj (by simpa using h)
   simpa using ((isHomogeneous_diagonalForm n _).anisotropic_map_algebraMap_iff K).mpr
     (anisotropic_diagonalForm_mul_pow hπ.ne_zero hπ.not_isUnit h')
 
