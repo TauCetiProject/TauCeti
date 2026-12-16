@@ -94,7 +94,7 @@ private theorem exists_laurentK0_of_eq_add (M : (gradedFiniteModules 𝒜).FullS
     obtain ⟨x, hx⟩ := exists_ne (0 : M.obj)
     have hid : 𝟙 M.obj = 0 := hM.eq_of_src _ _
     exact hx (by simpa using LinearMap.congr_fun (congrArg GradedModuleCat.Hom.hom hid) x)
-  obtain ⟨Y, f, hf, hYfinite, hCfinite, _, hYdim, hCdim⟩ :=
+  obtain ⟨Y, f, hf, hYfinite, hCfinite, _, _, hYdim, hCdim⟩ :=
     M.obj.exists_mono_cokernel_finrank_lt hM hs
   have : Module.Finite k Y := hYfinite
   have : Module.Finite A Y := Module.Finite.of_restrictScalars_finite k A Y

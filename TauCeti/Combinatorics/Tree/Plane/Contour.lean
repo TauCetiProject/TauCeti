@@ -17,7 +17,8 @@ The contour records heights during the complete depth-first traversal, starting 
 root. Each child contributes its own contour raised by one, followed by a return to height zero. A
 forest contour concatenates its component contours; it does not add a root. Labels do not affect
 the traversal. The root-only tree has contour `[0]`, and a tree with `n` vertices has contour length
-`2 * n - 1`.
+`2 * n - 1`. The padded traversal `paddedForestContour` adds one zero after each tree,
+so each vertex accounts for two ticks.
 
 The main results give the defining equations, the two zero endpoints and unit steps, and identify
 the maximum contour height with `PlaneTree.height`. This file contains only the discrete sequence,
@@ -207,5 +208,44 @@ theorem contour_eq_flatMap (f : PlaneForest α) :
   simp only [contour_eq_flatMap, List.flatMap_append]
 
 end PlaneForest
+
+/-! ## The padded forest contour -/
+
+/-- Concatenate the contours of the trees, inserting one extra zero after each tree.
+A tree of size `n` occupies `2 * n` ticks, including the return and the extra zero. -/
+def paddedForestContour (f : PlaneForest α) : List ℕ :=
+  f.flatMap fun t ↦ t.contour ++ [0]
+
+theorem paddedForestContour_def (f : PlaneForest α) :
+    paddedForestContour f = f.flatMap fun t ↦ t.contour ++ [0] := (rfl)
+
+@[simp] theorem paddedForestContour_nil :
+    paddedForestContour ([] : PlaneForest α) = [] := by
+  simp [paddedForestContour_def]
+
+@[simp] theorem paddedForestContour_cons (t : PlaneTree α) (f : PlaneForest α) :
+    paddedForestContour (t :: f) = t.contour ++ 0 :: paddedForestContour f := by
+  simp [paddedForestContour_def]
+
+@[simp] theorem paddedForestContour_append (f g : PlaneForest α) :
+    paddedForestContour (f ++ g) = paddedForestContour f ++ paddedForestContour g := by
+  simp only [paddedForestContour_def, List.flatMap_append]
+
+@[simp] theorem length_paddedForestContour (f : PlaneForest α) :
+    (paddedForestContour f).length = 2 * f.size := by
+  induction f with
+  | nil => simp
+  | cons t f ih =>
+    simp only [paddedForestContour_cons, List.length_append, PlaneTree.length_contour,
+      List.length_cons, ih, PlaneForest.size_cons]
+    have := t.size_pos
+    omega
+
+-- The extra zero moves the first visit of the second root from tick three to tick four.
+example : paddedForestContour [.node () [.leaf ()], .leaf ()] = [0, 1, 0, 0, 0, 0] := by
+  simp
+
+example : PlaneForest.contour [.node () [.leaf ()], .leaf ()] = [0, 1, 0, 0] := by
+  simp
 
 end TauCeti
