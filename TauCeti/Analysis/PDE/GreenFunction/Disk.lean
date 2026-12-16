@@ -161,7 +161,7 @@ theorem differentiableAt_planarGreenKernelDisk {c a z : ℂ} {R : ℝ}
     (differentiableAt_planarGreenKernel hne hca).comp z hcoord
 
 /-- With its pole at the centre, the disk kernel is `G(c, z) = (2π)⁻¹ log (R / ‖z - c‖)`. -/
-theorem planarGreenKernelDisk_center_left (c : ℂ) (R : ℝ) (z : ℂ) :
+@[simp] theorem planarGreenKernelDisk_center_left (c : ℂ) (R : ℝ) (z : ℂ) :
     planarGreenKernelDisk c R c z = (2 * Real.pi)⁻¹ * Real.log (R / ‖z - c‖) := by
   rw [planarGreenKernelDisk_def, sub_self, smul_zero, planarGreenKernel_zero_left]
   rcases eq_or_ne R 0 with rfl | hR
@@ -175,7 +175,7 @@ theorem planarGreenKernelDisk_center_left (c : ℂ) (R : ℝ) (z : ℂ) :
 
 /-- Evaluated at the centre, the disk kernel with pole `a` is
 `G(a, c) = (2π)⁻¹ log (R / ‖a - c‖)`. -/
-theorem planarGreenKernelDisk_center_right (c : ℂ) (R : ℝ) (a : ℂ) :
+@[simp] theorem planarGreenKernelDisk_center_right (c : ℂ) (R : ℝ) (a : ℂ) :
     planarGreenKernelDisk c R a c = (2 * Real.pi)⁻¹ * Real.log (R / ‖a - c‖) := by
   rw [planarGreenKernelDisk_comm, planarGreenKernelDisk_center_left]
 
