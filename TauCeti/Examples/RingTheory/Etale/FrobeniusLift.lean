@@ -89,19 +89,17 @@ example (h : IsUnit (p : R)) : Subsingleton (AdicCompletion (span {(p : R)}) R) 
 example (φ : AdicCompletion (span {((2 : ℕ) : GaussianInt)}) GaussianInt →+*
     AdicCompletion (span {((2 : ℕ) : GaussianInt)}) GaussianInt) : ¬ IsFrobeniusLift 2 φ := by
   intro hφ
-  -- The image of `i` is `-1 + 2 y` for some `y`, and it squares to `-1`, so `2 = 4 (y - y ^ 2)`.
-  have hi : (⟨0, 1⟩ : GaussianInt) ^ 2 = -1 := by decide
+  have hi : algebraMap GaussianInt (AdicCompletion (span {((2 : ℕ) : GaussianInt)}) GaussianInt)
+      ⟨0, 1⟩ ^ 2 = -1 := by
+    rw [← map_pow, show (⟨0, 1⟩ : GaussianInt) ^ 2 = -1 by decide, map_neg, map_one]
+  -- The image of `i` is `2 y - 1` for some `y`, and it squares to `-1`, so `2 = 4 (y - y ^ 2)`.
   obtain ⟨y, hy⟩ := hφ.dvd_sub_pow (algebraMap GaussianInt _ ⟨0, 1⟩)
-  have hsq : φ (algebraMap GaussianInt _ ⟨0, 1⟩) ^ 2 = -1 := by
-    rw [← map_pow, ← map_pow, hi, map_neg, map_one, map_neg, map_one]
-  rw [← map_pow, hi, map_neg, map_one, sub_neg_eq_add, ← eq_sub_iff_add_eq] at hy
-  rw [hy] at hsq
+  have hy' : φ (algebraMap GaussianInt _ ⟨0, 1⟩) = 2 * y - 1 := by linear_combination hy + hi
+  have hsq : (2 * y - 1) ^ 2 = -1 := by rw [← hy', ← map_pow, hi, map_neg, map_one]
   -- Hence `4` divides `2` in `ℤ[i]`, which is impossible as `16` does not divide the norm `4`.
-  have h2 : ((2 : ℕ) : GaussianInt) ∈ span {((2 : ℕ) : GaussianInt)} ^ 2 := by
-    rw [← AdicCompletion.algebraMap_mem_map_pow_iff, Ideal.map_pow, map_span_natCast,
-      span_singleton_pow, mem_span_singleton, map_natCast]
-    exact ⟨y - y ^ 2, by push_cast at hsq ⊢; linear_combination hsq⟩
-  rw [span_singleton_pow, mem_span_singleton] at h2
+  have h2 : ((2 : ℕ) : GaussianInt) ^ 2 ∣ 2 :=
+    AdicCompletion.natCast_pow_dvd_algebraMap_iff.mp
+      ⟨y - y ^ 2, by rw [map_ofNat]; linear_combination hsq⟩
   have h := map_dvd (Zsqrtd.normMonoidHom (d := -1)) h2
   revert h
   decide
@@ -130,10 +128,8 @@ example : ∃ φ φ' : AdicCompletion (span {(p : ℤ[X])}) ℤ[X] →+*
   -- If they were equal, then `p` would be zero in the completion, so `p ^ 2` would divide `p`.
   have hp0 : (p : AdicCompletion (span {(p : ℤ[X])}) ℤ[X]) = 0 := by
     simpa using congr($h (algebraMap ℤ[X] _ X))
-  have hdvd : (p : ℤ[X]) ^ 2 ∣ (p : ℤ[X]) ^ 1 := by
-    rw [pow_one, ← mem_span_singleton, ← span_singleton_pow,
-      ← AdicCompletion.algebraMap_mem_map_pow_iff, map_natCast, hp0]
-    exact zero_mem _
+  have hdvd : (p : ℤ[X]) ^ 2 ∣ (p : ℤ[X]) ^ 1 :=
+    AdicCompletion.natCast_pow_dvd_algebraMap_iff.mp (by simp [hp0])
   have hprime : Prime (p : ℤ[X]) := by
     simpa using prime_C_iff.mpr (Nat.prime_iff_prime_int.mp hp.out)
   exact absurd ((pow_dvd_pow_iff hprime.ne_zero hprime.not_isUnit).mp hdvd) (by decide)
@@ -174,11 +170,9 @@ example (σ : R →+* R) :
 example [Algebra.FormallyEtale ℤ[X] R] : (isFrobeniusLift_expand p).completedEtaleFrobenius R
     (algebraMap R _ (IsLocalization.Away.invSelf (1 - X : ℤ[X]))) *
       algebraMap ℤ[X] _ (1 - X ^ p) = 1 := by
-  have h : algebraMap ℤ[X] _ (1 - X ^ p) =
-      (isFrobeniusLift_expand p).completedEtaleFrobenius R (algebraMap ℤ[X] _ (1 - X)) := by
-    simp
-  rw [h, IsScalarTower.algebraMap_apply ℤ[X] R, ← map_mul, ← map_mul, mul_comm,
-    IsLocalization.Away.mul_invSelf, map_one, map_one]
+  have h := congr((isFrobeniusLift_expand p).completedEtaleFrobenius R
+    (algebraMap R _ $(IsLocalization.Away.mul_invSelf (S := R) (1 - X : ℤ[X]))))
+  simpa [mul_comm, ← IsScalarTower.algebraMap_apply] using h
 
 end Away
 
