@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.Suspension.Cross.Class
+import TauCeti.Geometry.Symplectic.Manifold.AreaHom
 import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Area
 
 /-!
@@ -132,29 +133,20 @@ theorem eq_range_orbitTorus_of_mem_embeddedCurveConfigurations (hσc : σ.IsClos
   obtain ⟨himg, -, -⟩ := mem_embeddedCurveConfigurations.1 hl
   -- Minus the vertical period is additive, and on the class of a component it is the vertical
   -- area, which is nonnegative.
-  let f : secondHomology (UnitAddCircle × SmoothMappingTorus φ) →+ ℝ :=
-    -(closedFormHomologyPeriod (verticalForm hσ hσc)).comp
-      (LinearMap.toAddMonoidHom
-        (uliftIntHomologyIso (TopCat.of (UnitAddCircle × SmoothMappingTorus φ)) 2).hom.hom)
-  -- The codomain of `uliftIntHomologyIso` is `((singularChains ℤ).obj X).homology 2` only up to
-  -- unfolding, so `AddMonoidHom.comp_apply` does not fire; the value of `f` is unfolded here, once.
-  have hf (B : secondHomology (UnitAddCircle × SmoothMappingTorus φ)) : f B =
-      -closedFormHomologyPeriod (verticalForm hσ hσc)
-        ((uliftIntHomologyIso (TopCat.of (UnitAddCircle × SmoothMappingTorus φ)) 2).hom.hom B) :=
-    rfl
+  let f := areaHom (verticalForm hσ hσc)
   have hfC (C : EmbeddedPseudoholomorphicCurve J) : f (embeddedCurveClass J (range C.toFun)) =
       integralTopForm ((complexManifoldOrientation ℂ C.carrier).reindex
         (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex)))
         (mpullback 𝓘(ℝ, ℂ) (𝓘(ℝ).prod (𝓘(ℝ).prod I)) C.toFun (verticalForm hσ hσc).val.val) := by
-    rw [hf, embeddedCurveClass_range, closedFormHomologyPeriod_homologyClass_eq_neg_integralTopForm,
-      _root_.neg_neg]
+    rw [areaHom_apply, embeddedCurveClass_range,
+      closedFormHomologyPeriod_homologyClass_eq_neg_integralTopForm, _root_.neg_neg]
   have hnonneg : ∀ T ∈ {S | IsEmbeddedPseudoholomorphicImage J S},
       0 ≤ f (embeddedCurveClass J T) := fun T hT ↦ by
     obtain ⟨C, rfl⟩ := isEmbeddedPseudoholomorphicImage_iff.1 hT
     exact (hfC C).symm ▸ integralTopForm_verticalForm_nonneg hσc hJs hJV hJtame C
   -- These areas, weighted by the multiplicities, add up to minus the vertical period of `A`,
   -- which is zero, so each of them vanishes.
-  have hA' : f A = 0 := by rw [hf, hA, neg_zero]
+  have hA' : f A = 0 := by rw [areaHom_apply, hA, neg_zero]
   have hfS : f (embeddedCurveClass J S) = 0 :=
     le_antisymm ((area_le_of_mem_compatibleConfigurations hnonneg
       (embeddedCurveConfigurations_def (J := J) A ▸ hl) hS).trans_eq hA')
