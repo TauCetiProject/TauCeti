@@ -293,13 +293,12 @@ theorem IsSmoothForm.continuous_apply_mfderiv {φ : RoughForm I M F 2} (hφ : Is
     Continuous fun z ↦ φ (u z) ![mfderiv 𝓘(ℝ, E') I u z a, mfderiv 𝓘(ℝ, E') I u z b] :=
   (hφ.continuous_mpullback_apply hu ![a, b]).congr fun z ↦ mpullback_apply_pair u φ z a b
 
-/-- For a continuous two-form `φ` and a map `u` from a normed space which is `C¹` on an open set
-`U`, the form evaluated on the derivatives of `u` along two fixed vectors,
-`z ↦ φ (u z) (du_z a, du_z b)`, is continuous on `U`. -/
-theorem IsSmoothForm.continuousOn_apply_mfderiv {φ : RoughForm I M F 2}
+/-- The pullback of a continuous form along a map `u` from a normed space which is `C¹` on an open
+set `U`, evaluated on fixed vectors, is continuous on `U`. -/
+theorem IsSmoothForm.continuousOn_mpullback_apply {φ : RoughForm I M F k}
     (hφ : IsSmoothForm I 0 φ) {u : E' → M} {U : Set E'} (hU : IsOpen U)
-    (hu : ContMDiffOn 𝓘(ℝ, E') I 1 u U) (a b : E') :
-    ContinuousOn (fun z ↦ φ (u z) ![mfderiv 𝓘(ℝ, E') I u z a, mfderiv 𝓘(ℝ, E') I u z b]) U := by
+    (hu : ContMDiffOn 𝓘(ℝ, E') I 1 u U) (v : Fin k → E') :
+    ContinuousOn (fun z ↦ TauCeti.mpullback 𝓘(ℝ, E') I u φ z v) U := by
   -- The derivatives along fixed vectors are continuous tangent fields along `u` on `U`.
   have hv (e : E') : ContMDiffOn 𝓘(ℝ, E') I.tangent 0
       (fun w ↦ TotalSpace.mk' E (u w) (mfderiv 𝓘(ℝ, E') I u w e)) U :=
@@ -308,11 +307,20 @@ theorem IsSmoothForm.continuousOn_apply_mfderiv {φ : RoughForm I M F 2}
         ((tangentBundleModelSpaceHomeomorph 𝓘(ℝ, E')).symm.continuous.continuousAt.comp
           (continuous_id.prodMk continuous_const).continuousAt)).continuousWithinAt
   have h := ContMDiffOn.continuousAlternatingMap_bundle_apply
-    (v := fun i ↦ ![fun w ↦ mfderiv 𝓘(ℝ, E') I u w a, fun w ↦ mfderiv 𝓘(ℝ, E') I u w b] i)
-    (hφ.contMDiff.comp_contMDiffOn (hu.of_le zero_le_one)) (fun i ↦ by fin_cases i <;> exact hv _)
-  refine ((continuous_snd.comp (Trivial.homeomorphProd M F).continuous).comp_continuousOn
-    (contMDiffOn_zero_iff.1 h)).congr fun z _ ↦ congrArg (φ (u z)) (funext fun i ↦ ?_)
-  fin_cases i <;> rfl
+    (v := fun i w ↦ mfderiv 𝓘(ℝ, E') I u w (v i))
+    (hφ.contMDiff.comp_contMDiffOn (hu.of_le zero_le_one)) fun i ↦ hv (v i)
+  exact ((continuous_snd.comp (Trivial.homeomorphProd M F).continuous).comp_continuousOn
+    (contMDiffOn_zero_iff.1 h)).congr fun z _ ↦ mpullback_apply u φ z v
+
+/-- For a continuous two-form `φ` and a map `u` from a normed space which is `C¹` on an open set
+`U`, the form evaluated on the derivatives of `u` along two fixed vectors,
+`z ↦ φ (u z) (du_z a, du_z b)`, is continuous on `U`. -/
+theorem IsSmoothForm.continuousOn_apply_mfderiv {φ : RoughForm I M F 2}
+    (hφ : IsSmoothForm I 0 φ) {u : E' → M} {U : Set E'} (hU : IsOpen U)
+    (hu : ContMDiffOn 𝓘(ℝ, E') I 1 u U) (a b : E') :
+    ContinuousOn (fun z ↦ φ (u z) ![mfderiv 𝓘(ℝ, E') I u z a, mfderiv 𝓘(ℝ, E') I u z b]) U :=
+  (hφ.continuousOn_mpullback_apply hU hu ![a, b]).congr fun z _ ↦
+    (mpullback_apply_pair u φ z a b).symm
 
 omit [IsManifold I 1 M] [IsManifold I' 1 M'] in
 /-- Pulling a form back along a diffeomorphism and then along its inverse returns the form. -/

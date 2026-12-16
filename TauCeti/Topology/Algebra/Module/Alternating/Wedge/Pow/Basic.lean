@@ -30,7 +30,22 @@ computes the top power of `ω` on a standard family: if vectors `qᵢ, pᵢ` sat
 `(q₀, p₀, q₁, p₁, …)` (`ContinuousAlternatingMap.wedgePow_apply_finProdFinEquiv`). Applied to a
 Darboux basis this is the classical normalization of the symplectic volume form `ωⁿ / n!`. More
 generally, if `ω(qᵢ, pⱼ) = cᵢ δᵢⱼ`, the value is `m! ∏ᵢ cᵢ`
-(`ContinuousAlternatingMap.wedgePow_apply_finProdFinEquiv_eq_mul_prod`).
+(`ContinuousAlternatingMap.wedgePow_apply_finProdFinEquiv_eq_mul_prod`). This is the case `r = 0`
+of the value on such pairs followed by vectors `k₁, …, k_{2r}` with `ω(qᵢ, kₗ) = 0`,
+
+`ω ^ (r + m) (q₀, p₀, …, k₁, …, k_{2r}) = ((r + m)! / r!) (∏ᵢ cᵢ) ω ^ r (k₁, …, k_{2r})`
+
+(`ContinuousAlternatingMap.wedgePow_add_apply_append_eq_mul_prod`), proved by induction on `m`,
+splitting off the first pair (`TauCeti.comp_finProdFinEquiv_symm_succ`) with
+`ContinuousAlternatingMap.wedgePow_succ_apply_vecCons_vecCons`. For standard pairs, `cᵢ = 1`, the
+factor is `(r + m)! / r!` (`ContinuousAlternatingMap.wedgePow_add_apply_append`), so the
+normalized powers `ω ^ (r + m) / (r + m)!` and `ω ^ r / r!` agree
+(`ContinuousAlternatingMap.inv_factorial_mul_wedgePow_add_apply_append`). Nothing is assumed about
+the pairings `ω(pᵢ, pⱼ)` and `ω(pᵢ, kₗ)`. This is the pointwise content of the symplectic volume
+in coordinates adapted to a Hamiltonian torus action: the orbit directions `qᵢ` are isotropic, pair
+with the directions `pᵢ` of a section of the moment map by `δᵢⱼ`, and vanish against the
+directions `kₗ` along a level, so the symplectic volume factors as the volume of the angle–action
+pairs times the reduced volume of the `kₗ`.
 
 ## Main definitions
 
@@ -53,6 +68,13 @@ generally, if `ω(qᵢ, pⱼ) = cᵢ δᵢⱼ`, the value is `m! ∏ᵢ cᵢ`
   of a two-form lies in the kernel of each of its positive powers.
 * `ContinuousAlternatingMap.pairedWedge_wedgePow_apply_vecCons_of_forall`: for a vector `v` in
   the kernel of a two-form `ω` and a covector `a`, `ι_v (a ∧ ωᵐ) = a(v) ωᵐ`.
+* `ContinuousAlternatingMap.wedgePow_add_apply_append_eq_mul_prod`: the `(r + m)`-th power of a
+  two-form on `m` pairs with `ω(qᵢ, pⱼ) = cᵢ δᵢⱼ` followed by `2r` vectors on which the `qᵢ`
+  vanish takes the value `((r + m)! / r!) (∏ᵢ cᵢ) ω ^ r (k)`.
+* `ContinuousAlternatingMap.wedgePow_add_apply_append`: the value of `ω ^ (r + m)` on `m`
+  standard pairs followed by `2r` vectors on which the `qᵢ` vanish.
+* `ContinuousAlternatingMap.inv_factorial_mul_wedgePow_add_apply_append`: the same for the
+  normalized powers.
 * `ContinuousAlternatingMap.wedgePow_apply_finProdFinEquiv_eq_mul_prod`: the `m`-th power of a
   two-form takes the value `m! ∏ᵢ cᵢ` on a family of `m` pairs with `ω(qᵢ, pⱼ) = cᵢ δᵢⱼ`.
 * `ContinuousAlternatingMap.wedgePow_apply_finProdFinEquiv`: the `m`-th power of a two-form takes
@@ -64,6 +86,8 @@ generally, if `ω(qᵢ, pⱼ) = cᵢ δᵢⱼ`, the value is `m! ∏ᵢ cᵢ`
   Springer, 2013, Chapter 14 (the wedge product and Lemma 14.13 on interior products).
 * D. McDuff and D. Salamon, *Introduction to Symplectic Topology*, 3rd ed., Oxford University
   Press, 2017, Chapter 3 (the volume form `ωⁿ / n!`).
+* A. Cannas da Silva, *Lectures on Symplectic Geometry*, Lecture Notes in Mathematics 1764,
+  Springer, 2001, Section 30 (the symplectic volume near a regular level of a torus moment map).
 -/
 
 public section
@@ -262,6 +286,100 @@ theorem apply_zero_comp_succ_eq_zero (φ : E [⋀^Fin 2]→L[ℝ] ℝ) {m : ℕ}
   · exact h₀₀ 0 j.succ
   · simpa [(Fin.succ_ne_zero j).symm] using h₀₁ 0 j.succ
 
+/-- **The power of a two-form on diagonal pairs followed by a block.** If vectors
+`qᵢ = b (i, 0)` and `pᵢ = b (i, 1)` satisfy `ω(qᵢ, qⱼ) = 0` and `ω(qᵢ, pⱼ) = cᵢ δᵢⱼ`, and
+`ω(qᵢ, kₗ) = 0` for vectors `k₁, …, k_{2r}`, then the `(r + m)`-th wedge power of `ω` takes the
+value `((r + m)! / r!) (∏ᵢ cᵢ) ω ^ r (k)` on `(q₀, p₀, …, q_{m-1}, p_{m-1}, k₁, …, k_{2r})`. -/
+theorem wedgePow_add_apply_append_eq_mul_prod (ω : E [⋀^Fin 2]→L[ℝ] ℝ) {m r : ℕ}
+    (b : Fin m × Fin 2 → E) (c : Fin m → ℝ) (k : Fin (2 * r) → E)
+    (h₀₀ : ∀ i j, ω ![b (i, 0), b (j, 0)] = 0)
+    (h₀₁ : ∀ i j, ω ![b (i, 0), b (j, 1)] = if i = j then c i else 0)
+    (hk : ∀ i l, ω ![b (i, 0), k l] = 0) :
+    wedgePow ω (r + m) (fun t ↦ Fin.append
+      (fun t' ↦ b (finProdFinEquiv.symm (Fin.cast (Nat.mul_comm 2 m) t'))) k
+      (Fin.cast (by omega) t)) = (r + m).descFactorial m * (∏ i, c i) * wedgePow ω r k := by
+  induction m with
+  | zero =>
+    -- With no pairs, the family is the block itself.
+    rw [show (fun t : Fin (2 * (r + 0)) ↦ Fin.append
+        (fun t' ↦ b (finProdFinEquiv.symm (Fin.cast (Nat.mul_comm 2 0) t'))) k
+        (Fin.cast (by omega) t)) = k from funext fun t ↦ by
+      rw [show Fin.cast _ t = Fin.natAdd (2 * 0) t from Fin.ext (by simp), Fin.append_right]]
+    simp
+  | succ m ih =>
+    have hm : 2 * (r + m) = 2 * m + 2 * r := by omega
+    -- Appending the block commutes with prepending the first pair.
+    have happ (x y : E) (P : Fin (2 * m) → E) :
+        (fun t ↦ Fin.append (Matrix.vecCons x (Matrix.vecCons y P) : Fin (2 * (m + 1)) → E) k
+          (Fin.cast (by omega : 2 * (r + (m + 1)) = 2 * (m + 1) + 2 * r) t)) =
+          Matrix.vecCons x (Matrix.vecCons y
+            (fun t ↦ Fin.append P k (Fin.cast (by omega : 2 * (r + m) = 2 * m + 2 * r) t))) := by
+      funext t
+      refine Fin.cases rfl (fun t ↦ Fin.cases rfl (fun t ↦ ?_) t) t
+      simp only [Matrix.cons_val_succ]
+      obtain ⟨u, rfl⟩ : ∃ u, Fin.cast hm.symm u = t := ⟨Fin.cast hm t, by simp⟩
+      rw [Fin.cast_cast, Fin.cast_eq_self]
+      refine Fin.addCases (fun i ↦ ?_) (fun i ↦ ?_) u
+      · rw [show Fin.cast _ (Fin.cast hm.symm (Fin.castAdd (2 * r) i)).succ.succ =
+          Fin.castAdd (2 * r) (i.succ.succ : Fin (2 * (m + 1))) from Fin.ext (by simp),
+          Fin.append_left, Fin.append_left]
+        -- Both sides are `P i`, read through `Matrix.vecCons` at the index `i + 2`.
+        rfl
+      · rw [show Fin.cast _ (Fin.cast hm.symm (Fin.natAdd (2 * m) i)).succ.succ =
+          Fin.natAdd (2 * (m + 1)) i from Fin.ext (by simp; omega), Fin.append_right]
+        exact Fin.append_right (m := 2 * (m + 1)) _ _ i
+    rw [comp_finProdFinEquiv_symm_succ, happ]
+    refine (wedgePow_succ_apply_vecCons_vecCons ω (r + m) _ fun t ↦ ?_).trans ?_
+    · -- The vector `q₀` pairs to zero with the later pairs and with the block.
+      generalize Fin.cast _ t = u
+      refine Fin.addCases (fun i ↦ ?_) (fun i ↦ ?_) u
+      · rw [Fin.append_left]
+        exact apply_zero_comp_succ_eq_zero ω b c h₀₀ h₀₁ _
+      · rw [Fin.append_right]
+        exact hk 0 i
+    · rw [ih (b ∘ Prod.map Fin.succ id) (c ∘ Fin.succ) (fun i j ↦ h₀₀ _ _)
+        (fun i j ↦ by simpa using h₀₁ i.succ j.succ) (fun i l ↦ hk _ _), h₀₁,
+        show (r + (m + 1)).descFactorial (m + 1) = (r + m + 1) * (r + m).descFactorial m from
+          Nat.succ_descFactorial_succ _ _, Fin.prod_univ_succ]
+      simp only [↓reduceIte, Function.comp_apply]
+      push_cast
+      ring
+
+/-- **The power of a two-form on standard pairs followed by a block.** If vectors
+`qᵢ = b (i, 0)` and `pᵢ = b (i, 1)` satisfy `ω(qᵢ, qⱼ) = 0` and `ω(qᵢ, pⱼ) = δᵢⱼ`, and
+`ω(qᵢ, kₗ) = 0` for vectors `k₁, …, k_{2r}`, then the `(r + m)`-th wedge power of `ω` takes the
+value `((r + m)! / r!) ω ^ r (k)` on `(q₀, p₀, …, q_{m-1}, p_{m-1}, k₁, …, k_{2r})`. -/
+theorem wedgePow_add_apply_append (ω : E [⋀^Fin 2]→L[ℝ] ℝ) {m r : ℕ}
+    (b : Fin m × Fin 2 → E) (k : Fin (2 * r) → E) (h₀₀ : ∀ i j, ω ![b (i, 0), b (j, 0)] = 0)
+    (h₀₁ : ∀ i j, ω ![b (i, 0), b (j, 1)] = if i = j then 1 else 0)
+    (hk : ∀ i l, ω ![b (i, 0), k l] = 0) :
+    wedgePow ω (r + m) (fun t ↦ Fin.append
+      (fun t' ↦ b (finProdFinEquiv.symm (Fin.cast (Nat.mul_comm 2 m) t'))) k
+      (Fin.cast (by omega) t)) = (r + m).descFactorial m * wedgePow ω r k := by
+  simpa using wedgePow_add_apply_append_eq_mul_prod ω b 1 k h₀₀ (by simpa using h₀₁) hk
+
+/-- **The normalized power of a two-form on standard pairs followed by a block.** Under the
+hypotheses of `ContinuousAlternatingMap.wedgePow_add_apply_append`, the normalized power
+`ω ^ (r + m) / (r + m)!` takes the value `ω ^ r (k) / r!` on
+`(q₀, p₀, …, q_{m-1}, p_{m-1}, k₁, …, k_{2r})`. -/
+theorem inv_factorial_mul_wedgePow_add_apply_append (ω : E [⋀^Fin 2]→L[ℝ] ℝ) {m r : ℕ}
+    (b : Fin m × Fin 2 → E) (k : Fin (2 * r) → E) (h₀₀ : ∀ i j, ω ![b (i, 0), b (j, 0)] = 0)
+    (h₀₁ : ∀ i j, ω ![b (i, 0), b (j, 1)] = if i = j then 1 else 0)
+    (hk : ∀ i l, ω ![b (i, 0), k l] = 0) :
+    ((r + m).factorial : ℝ)⁻¹ * wedgePow ω (r + m) (fun t ↦ Fin.append
+      (fun t' ↦ b (finProdFinEquiv.symm (Fin.cast (Nat.mul_comm 2 m) t'))) k
+      (Fin.cast (by omega) t)) = (r.factorial : ℝ)⁻¹ * wedgePow ω r k := by
+  rw [wedgePow_add_apply_append ω b k h₀₀ h₀₁ hk, ← mul_assoc]
+  congr 1
+  -- `(r + m)! = r! · (r + m)! / r!`, the descending factorial of `r + m` with `m` factors.
+  have hfac : ((r + m).factorial : ℝ) = r.factorial * (r + m).descFactorial m := by
+    have h := Nat.factorial_mul_descFactorial (Nat.le_add_left m r)
+    rw [Nat.add_sub_cancel] at h
+    exact_mod_cast h.symm
+  have hD : ((r + m).descFactorial m : ℝ) ≠ 0 :=
+    Nat.cast_ne_zero.2 fun h ↦ by simp [Nat.descFactorial_eq_zero_iff_lt] at h
+  rw [hfac, mul_inv, mul_assoc, inv_mul_cancel₀ hD, mul_one]
+
 /-- **The value of the top power on diagonal pairs.** If vectors `qᵢ = b (i, 0)` and
 `pᵢ = b (i, 1)` satisfy `ω(qᵢ, qⱼ) = 0` and `ω(qᵢ, pⱼ) = cᵢ δᵢⱼ`, then the `m`-th wedge power of
 `ω` takes the value `m! ∏ᵢ cᵢ` on `(q₀, p₀, q₁, p₁, …)`. -/
@@ -270,17 +388,19 @@ theorem wedgePow_apply_finProdFinEquiv_eq_mul_prod (ω : E [⋀^Fin 2]→L[ℝ] 
     (h₀₁ : ∀ i j, ω ![b (i, 0), b (j, 1)] = if i = j then c i else 0) :
     wedgePow ω m (fun r ↦ b (finProdFinEquiv.symm (Fin.cast (Nat.mul_comm 2 m) r))) =
       m.factorial * ∏ i, c i := by
-  induction m with
-  | zero => exact (wedgePow_zero_apply ω _).trans (by simp)
-  | succ m ih =>
-    rw [comp_finProdFinEquiv_symm_succ, wedgePow_succ_apply_vecCons,
-      pairedWedge_apply_vecCons_of_forall, curryLeftTopological_apply_apply,
-      ih _ (c ∘ Fin.succ) (fun i j ↦ h₀₀ _ _) (fun i j ↦ by simpa using h₀₁ i.succ j.succ)]
-    · simp [h₀₁, Nat.factorial_succ, Fin.prod_univ_succ]
-      ring
-    · intro r
-      rw [curryLeftTopological_apply_apply]
-      exact apply_zero_comp_succ_eq_zero ω b c h₀₀ h₀₁ _
+  -- This is the case of an empty block.
+  have h := wedgePow_add_apply_append_eq_mul_prod ω (r := 0) b c Fin.elim0 h₀₀ h₀₁
+    (fun _ l ↦ l.elim0)
+  rw [Fin.append_right_nil _ _ (Nat.mul_zero 2),
+    show (0 + m).descFactorial m = m.factorial by simp [Nat.descFactorial_self],
+    wedgePow_zero_apply, mul_one] at h
+  -- Both sides are the power of `ω` on the pairs, read along `0 + m = m`.
+  have hcast : ∀ {m'}, m' = m → ∀ (v : Fin (2 * m) → E) (hv : 2 * m' = 2 * m),
+      wedgePow ω m' (v ∘ Fin.cast hv) = wedgePow ω m v := by
+    rintro _ rfl v _
+    simp
+  rw [← h, ← hcast (Nat.zero_add m) _ (by omega)]
+  exact congrArg _ (funext fun t ↦ by simp)
 
 /-- **The value of the top power on standard pairs.** If vectors `qᵢ = b (i, 0)` and
 `pᵢ = b (i, 1)` satisfy `ω(qᵢ, qⱼ) = 0` and `ω(qᵢ, pⱼ) = δᵢⱼ`, then the `m`-th wedge
