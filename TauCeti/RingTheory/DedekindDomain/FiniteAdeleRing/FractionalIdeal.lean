@@ -49,7 +49,7 @@ def finiteAdelicIdeal (I : (FractionalIdeal R⁰ K)ˣ) :
   zero_mem' := by simp
   add_mem' hx hy t ht := by simpa only [mul_add] using add_mem (hx t ht) (hy t ht)
   smul_mem' a x hx t ht := by
-    change (↑t⁻¹ : 𝔸ᶠ[R, K]) * ((a : 𝔸ᶠ[R, K]) * x) ∈ integralAdeles R K -- subtype action
+    rw [Subalgebra.smul_def, smul_eq_mul]
     simpa only [mul_left_comm] using mul_mem a.property (hx t ht)
 
 /-- Any representing finite idele computes membership in the adelic extension. -/

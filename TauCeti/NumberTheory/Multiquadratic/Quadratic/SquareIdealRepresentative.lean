@@ -113,26 +113,23 @@ theorem exists_classGroup_mk_eq_and_prod_eq_one (hK : Module.finrank ℚ K = 2)
     (bijective_sq_classGroup_of_card_primeFactors_discr_eq_one hK hD)
 
 open scoped Pointwise Real in
-/-- Normalize a square ideal representative so that the scale alone determines the area,
-and its product with the ideal norm belongs to the lattice. -/
-theorem exists_normalized_square_of_isPrimeDiscriminant
+/-- Normalize the image of an ideal square by dividing by the norm of the ideal.
+The scale then determines the area and its product with the norm belongs to the lattice. -/
+theorem exists_normalized_square_of_image_sq
     [IsTotallyComplex K] (hK : Module.finrank ℚ K = 2)
-    (hD : TauCeti.Multiquadratic.IsPrimeDiscriminant (NumberField.discr K))
-    (φ : K →+* ℂ) (c : ℂˣ) (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) {L : Submodule ℤ ℂ}
-    (hL : (L : Set ℂ) = ((c : ℂ) * φ ·) '' ((I : FractionalIdeal (𝓞 K)⁰ K) : Set K)) :
+    (φ : K →+* ℂ) (w : ℂˣ) (J : (Ideal (𝓞 K))⁰) {L : Submodule ℤ ℂ}
+    (hL : (L : Set ℂ) = ((w : ℂ) * φ ·) '' (↑((J : FractionalIdeal (𝓞 K)⁰ K) ^ 2) : Set K)) :
     ∃ (Ω : ℂˣ) (𝔠 : (Ideal (𝓞 K))⁰),
       (∀ z : ℂ, z ∈ L ↔ ∃ a ∈ 𝔠.val ^ 2,
         (Ω : ℂ) * φ ((a : K) / 𝔠.val.absNorm) = z) ∧
       (Ω : ℂ) * 𝔠.val.absNorm ∈ L ∧
       ZLattice.covolume L = ‖(Ω : ℂ)‖ ^ 2 * √|(NumberField.discr K : ℝ)| / 2 := by
-  obtain ⟨w, J, hw⟩ :=
-    TauCeti.Multiquadratic.exists_image_mul_eq_image_mul_sq_of_isPrimeDiscriminant hK hD φ c I
   have hn : (J.val.absNorm : ℂ) ≠ 0 :=
     Nat.cast_ne_zero.mpr (Ideal.absNorm_ne_zero_of_nonZeroDivisors J)
   let Ω := w * Units.mk0 (J.val.absNorm : ℂ) hn
   have h (z : ℂ) : z ∈ L ↔
       ∃ y ∈ (J : FractionalIdeal (𝓞 K)⁰ K) ^ 2, (w : ℂ) * φ y = z :=
-    Set.ext_iff.mp (hL.trans hw) z
+    Set.ext_iff.mp hL z
   have h_lat (z : ℂ) : z ∈ L ↔ ∃ a ∈ J.val ^ 2,
       (Ω : ℂ) * φ ((a : K) / J.val.absNorm) = z := by
     rw [h, ← FractionalIdeal.coeIdeal_pow]
@@ -158,7 +155,7 @@ theorem exists_normalized_square_of_isPrimeDiscriminant
       simp only [A, Units.val_pow_eq_pow_val, FractionalIdeal.coe_mk0,
         Submodule.coe_restrictScalars, AddMonoidHom.coe_toIntLinearMap,
         RingHom.toAddMonoidHom_eq_coe, smul_eq_mul]
-      exact hL.trans hw
+      exact hL
     rw [hlat, mixedEmbedding.covolume_smul_map_fractionalIdeal hK]
     simp only [A, Ω, Units.val_pow_eq_pow_val, FractionalIdeal.coe_mk0, map_pow,
       FractionalIdeal.coeIdeal_absNorm, Rat.cast_pow, Rat.cast_natCast, Units.val_mul,

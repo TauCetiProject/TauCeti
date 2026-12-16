@@ -8,12 +8,13 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Ideal
 public import TauCeti.NumberTheory.Multiquadratic.Quadratic.SquareIdealRepresentative
 public import TauCeti.NumberTheory.QuadraticOrder.Maximal
+import TauCeti.NumberTheory.ComplexMultiplication.LatticeClass.Maximal
 
 /-!
 # Normalized square ideals for CM lattices
 
-Prime discriminant makes every ideal class a square. Scaling the resulting ideal square by
-its inverse norm leaves the same complex factor Ω in the area formula and the period Ω N(𝔠).
+Prime discriminant makes every ideal class a square. Scaling 𝔠² by 1/N(𝔠)
+leaves the same complex factor Ω in the area formula and the period Ω N(𝔠).
 
 ## Provenance
 
@@ -21,7 +22,7 @@ Adapted from [ShortProof], `New.CMLattice.complex_multiplication_theta` in
 `Lib/CM/ChowlaSelberg.lean` (lsernau/grh-lean, 72fead1, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
-@[expose] public section
+public section
 
 open NumberField QuadraticAlgebra TauCeti TauCeti.QuadraticOrder
 open scoped nonZeroDivisors Real
@@ -31,10 +32,11 @@ namespace PeriodPair
 local notation "Kcm(" d ")" => QuadraticAlgebra ℚ ((-d : ℤ) : ℚ) 0
 
 /-- The complex embedding used for the CM lattice of discriminant `-d`. -/
-noncomputable abbrev cmEmbedding (d : ℕ) : Kcm(d) →+* ℂ :=
+noncomputable def cmEmbedding (d : ℕ) : Kcm(d) →+* ℂ :=
   (complexEmbedding (Int.cast_nonpos.mpr (Int.neg_nonpos_of_nonneg (Nat.cast_nonneg d)))).toRingHom
 
-/-- Evaluation of the CM embedding agrees with the standard quadratic embedding. -/
+/-- Evaluation of the CM embedding agrees with the standard quadratic embedding.
+Use this explicitly since `Rat.intCast_neg` changes the domain in simp normal form. -/
 theorem cmEmbedding_apply (d : ℕ) (x : Kcm(d)) :
     cmEmbedding d x =
       complexEmbedding (Int.cast_nonpos.mpr (Int.neg_nonpos_of_nonneg (Nat.cast_nonneg d))) x :=
@@ -63,24 +65,27 @@ theorem exists_cm_square_of_cmOmega_mul_mem {d : ℕ} [NeZero d] (hp : Nat.Prime
   have hleft := leftOrder_eq_complexOrder_of_cmOmega_mul_mem hp.squarefree hmul hD
   have hdiscr : NumberField.discr K = (-d : ℤ) :=
     QuadraticAlgebra.discr_eq_iff_isFundamentalDiscr.mpr hfund
-  refine ⟨fun a ↦ ?_, ?_⟩
-  · rw [hleft]
+  have hstable (a : 𝓞 K) : φ (a : K) ∈ L.lattice.leftOrder := by
+    rw [hleft]
     simpa only [hdiscr] using apply_coe_mem_complexOrder
       (QuadraticAlgebra.finrank_eq_two _ _) (hdiscr.le.trans hD0) φ a
   have hprimeDiscr : TauCeti.Multiquadratic.IsPrimeDiscriminant (NumberField.discr K) :=
     hdiscr.symm ▸ hprimeDiscr_neg
-  obtain ⟨𝔞, c, -, hc⟩ :=
-    BinaryQuadraticForm.exists_lattice_eq_map_mulLeft_complexFractionalIdeal d hD hleft
-  let I := fractionalIdealUnitsEquivOfIsFundamentalDiscr hfund 𝔞
   have : IsTotallyComplex K := QuadraticAlgebra.isTotallyComplex_iff.mpr
     (by exact_mod_cast lt_of_le_of_ne hD0 hfund.ne_zero)
+  obtain ⟨I, c, hc⟩ := TauCeti.NumberField.exists_isIdealLattice
+    (IsTotallyComplex.complexEmbedding_not_isReal φ) (L := L)
+    (fun a ↦ Submodule.mem_leftOrder_iff.mp (hstable a))
+  have hK : Module.finrank ℚ K = 2 := QuadraticAlgebra.finrank_eq_two _ _
+  obtain ⟨w, J, hw⟩ :=
+    TauCeti.Multiquadratic.exists_image_mul_eq_image_mul_sq_of_isPrimeDiscriminant
+      hK hprimeDiscr φ c I
+  have himage : (L.lattice : Set ℂ) =
+      ((c : ℂ) * φ ·) '' ((I : FractionalIdeal (𝓞 K)⁰ K) : Set K) :=
+    Set.ext (TauCeti.NumberField.isIdealLattice_iff.mp hc)
+  refine ⟨hstable, ?_⟩
   simpa only [hdiscr, Int.cast_neg, Int.cast_natCast, abs_neg, Nat.abs_cast]
-    using TauCeti.Multiquadratic.exists_normalized_square_of_isPrimeDiscriminant
-      (L := L.lattice) (QuadraticAlgebra.finrank_eq_two _ _) hprimeDiscr φ c I (by
-        rw [hc, Submodule.map_coe, complexFractionalIdeal_def, Submodule.map_coe, Set.image_image]
-        -- Both images use y ↦ c * φ y. Only the coefficient rings of the ideals differ.
-        congr 1
-        ext y
-        exact (mem_fractionalIdealUnitsEquivOfIsFundamentalDiscr hfund).symm)
+    using TauCeti.Multiquadratic.exists_normalized_square_of_image_sq
+      hK φ w J (L := L.lattice) (himage.trans hw)
 
 end PeriodPair

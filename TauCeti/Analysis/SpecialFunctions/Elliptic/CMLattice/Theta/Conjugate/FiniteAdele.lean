@@ -25,6 +25,7 @@ providing the period and transport used to compare CM periods.
 
 ## Provenance
 
+Based on the g1 lane draft `thetacm53-link2-FiniteAdele.lean`.
 Adapted from [ShortProof], `New.CMLattice.exists_finAdele_taylorVia_twistedTranslate_theta` and
 `New.CMLattice.complex_multiplication_theta` in `grh/src/Lib/CM/ChowlaSelberg.lean` of grh-lean
 (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC).
@@ -40,7 +41,7 @@ namespace PeriodPair.IsCMLattice
 private theorem exists_nhds_twistedTranslate_eq
     {K : Type*} [Field K] [NumberField K] (φ : K →+* ℂ)
     {L : PeriodPair} {t : ℂ} (ht : 2 * t ∈ L.lattice)
-    (hφ : ∀ a : 𝓞 K, φ (a : K) ∈ L.lattice.leftOrder)
+    {f : ℕ} (hf : f ≠ 0) (hφ : ∀ a : 𝓞 K, (f : ℂ) * φ (a : K) ∈ L.lattice.leftOrder)
     {Ω : ℂ} {u : K} (hu : Ω * φ u = L.ω₁)
     (x : K) (z : FiniteAdeleRing (𝓞 K) K) :
     ∃ U ∈ nhds z, ∀ b x' : K, Ω * φ b ∈ L.lattice →
@@ -51,14 +52,14 @@ private theorem exists_nhds_twistedTranslate_eq
           (L.translatedTheta t) := by
   -- Clear the denominator of u⁻¹ to obtain an integral multiple of Ω in the lattice.
   have hu₀ : u ≠ 0 := fun h ↦ L.ω₁_ne_zero (by rw [← hu, h, map_zero, mul_zero])
-  obtain ⟨e, he, hr⟩ := RingOfIntegers.exists_nat_mul_mem_of_forall_mem φ hφ u⁻¹
+  obtain ⟨e, he, hr⟩ := RingOfIntegers.exists_nat_mul_mem_of_forall_mem hf φ hφ u⁻¹
   have hΩ : Ω * e ∈ L.lattice := by
     have h := Submodule.mem_leftOrder_iff.mp hr _ L.ω₁_mem_lattice
     rw [← hu, map_inv₀] at h
     convert h using 1
     field_simp [(map_ne_zero φ).mpr hu₀]
-  obtain ⟨m, hm, ha⟩ := RingOfIntegers.exists_nat_mul_mem_of_forall_mem φ hφ x
-  have hN : ((2 * m * e : ℕ) : K) ≠ 0 := Nat.cast_ne_zero.mpr (by positivity)
+  obtain ⟨m, hm, ha⟩ := RingOfIntegers.exists_nat_mul_mem_of_forall_mem hf φ hφ x
+  have hN : ((2 * m * f * e : ℕ) : K) ≠ 0 := Nat.cast_ne_zero.mpr (by positivity)
   obtain ⟨U, hU, hsub⟩ := exists_mem_nhds_sub_mem_fractionalIdeal z
     (toPrincipalIdeal (𝓞 K) K (Units.mk0 _ hN))
   rw [coe_toPrincipalIdeal, Units.val_mk0] at hsub
@@ -69,7 +70,8 @@ private theorem exists_nhds_twistedTranslate_eq
   have htor : (m : ℂ) * (φ (b * x) * Ω) ∈ L.lattice := by
     rw [hpt, ← mul_assoc]
     exact Submodule.mem_leftOrder_iff.mp ha _ hb
-  have hshift : φ x' * Ω - φ (b * x) * Ω = 2 * (m : ℂ) * (φ (r : K) * (Ω * e)) := by
+  have hshift : φ x' * Ω - φ (b * x) * Ω = 2 * (m : ℂ) *
+      ((f * φ (r : K)) * (Ω * e)) := by
     rw [← sub_mul, ← map_sub, ← hr, map_mul, map_natCast]
     push_cast
     ring
@@ -83,7 +85,7 @@ theorem exists_finAdele_taylorSeries_twistedTranslate_eq_map
     {L L' : PeriodPair} {d : ℕ} {t t' a₁ : ℂ}
     (hC : L.IsCMLattice d t a₁) (hd : d % 8 = 7) (σ : ℂ ≃+* ℂ)
     (hσ : σ (cmOmega d) = cmOmega d) (hC' : L'.IsNormalizedPointed t' (σ a₁))
-    (hφ : ∀ a : 𝓞 K, φ (a : K) ∈ L.lattice.leftOrder)
+    {f : ℕ} (hf : f ≠ 0) (hφ : ∀ a : 𝓞 K, (f : ℂ) * φ (a : K) ∈ L.lattice.leftOrder)
     {Ω₀ : ℂ} (hΩ₀ : Ω₀ ∈ L.lattice) {Ω : ℂ} {e : ℕ}
     (h_le : ∀ v ∈ L'.lattice, ∃ a : 𝓞 K, Ω * φ ((a : K) / e) = v) :
     ∃ β : FiniteAdeleRing (𝓞 K) K, ∀ x : K,
@@ -99,7 +101,7 @@ theorem exists_finAdele_taylorSeries_twistedTranslate_eq_map
   choose v hv htr using fun S : Finset K ↦
     hC.exists_taylorSeries_twistedTranslate_eq_map hd σ hσ hC' hΩ₀ (S.image φ) (fun s hs ↦ by
         obtain ⟨x, -, rfl⟩ := Finset.mem_image.mp hs
-        obtain ⟨m, hm, ha⟩ := RingOfIntegers.exists_nat_mul_mem_of_forall_mem φ hφ x
+        obtain ⟨m, hm, ha⟩ := RingOfIntegers.exists_nat_mul_mem_of_forall_mem hf φ hφ x
         exact ⟨m, Int.natCast_ne_zero.mpr hm, by rwa [Int.cast_natCast]⟩)
   choose a ha using fun S ↦ h_le _ (hv S)
   let b (S : Finset K) := (a S : K) / e
@@ -112,7 +114,7 @@ theorem exists_finAdele_taylorSeries_twistedTranslate_eq_map
     (l := (Filter.atTop : Filter (Finset K))) (.of_forall hb_cpt)
   refine ⟨β, fun x ↦ ?_⟩
   obtain ⟨u, hu⟩ := h_le _ L'.ω₁_mem_lattice
-  obtain ⟨U, hU, hmatch⟩ := exists_nhds_twistedTranslate_eq φ hC'.two_mul_mem
+  obtain ⟨U, hU, hmatch⟩ := exists_nhds_twistedTranslate_eq φ hC'.two_mul_mem hf
     (fun a ↦ (hC.leftOrder_eq_of_galConjugate hd σ hC').le (hφ a)) hu x (β * ι x)
   refine ⟨U, hU, fun x' hx' ↦ ?_⟩
   have hfreq : ∃ᶠ S : Finset K in Filter.atTop, ι (b S) * ι x ∈ U :=
@@ -150,8 +152,10 @@ theorem complex_multiplication_theta {d : ℕ} [NeZero d] (hp : Nat.Prime d) (hd
     exists_cm_square_of_cmOmega_mul_mem hp (L := L') fun _ hl ↦
       (hC.of_isNormalizedPointed_map hd σ hC').isCMPoint.cmOmega_mul_mem hl
   obtain ⟨β, hβ⟩ := hC.exists_finAdele_taylorSeries_twistedTranslate_eq_map
-    (cmEmbedding d) hd σ hσ hC'
-    (fun a ↦ (hC.leftOrder_eq_of_galConjugate hd σ hC').ge (hφ a)) h₀ (fun v hv ↦ by
+    (cmEmbedding d) hd σ hσ hC' (f := 1) one_ne_zero
+    (fun a ↦ by
+      rw [Nat.cast_one, one_mul]
+      exact (hC.leftOrder_eq_of_galConjugate hd σ hC').ge (hφ a)) h₀ (fun v hv ↦ by
       obtain ⟨a, -, rfl⟩ := (h_lat v).mp hv
       exact ⟨a, rfl⟩)
   exact ⟨Ω, 𝔠, β, nonZeroDivisors.ne_zero h𝔠, h_lat, h_area, h_mult, hβ⟩
