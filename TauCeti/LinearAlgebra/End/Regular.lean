@@ -100,15 +100,15 @@ theorem exists_basis_pow_apply_of_minpoly_eq_charpoly (h : minpoly K f = f.charp
   obtain ⟨v, rfl⟩ := (AEval'.of f).surjective x
   rw [← span_minpoly_eq_annihilator] at hx
   have hdeg : (minpoly K f).natDegree = finrank K V := by rw [h, f.charpoly_natDegree]
-  -- `K[X]` acts on `AEval' f` by evaluation at `f`
-  have hsmul (p : K[X]) : p • AEval'.of f v = AEval'.of f (aeval f p v) := rfl
   -- an element of `K[f]` vanishing at `v` vanishes
   have hker : ∀ a ∈ Algebra.adjoin K {f}, a v = 0 → a = 0 := by
     intro a ha hav
     rw [Algebra.adjoin_singleton_eq_range_aeval, AlgHom.mem_range] at ha
     obtain ⟨p, rfl⟩ := ha
+    -- `K[X]` acts on `AEval' f` by evaluation at `f`
     have hp : p ∈ Ideal.span {minpoly K f} := by
-      rw [← hx, LinearMap.mem_ker, LinearMap.toSpanSingleton_apply, hsmul, hav, map_zero]
+      rw [← hx, LinearMap.mem_ker, LinearMap.toSpanSingleton_apply, ← AEval.of_aeval_smul,
+        Module.End.smul_def, hav, map_zero]
     exact aeval_eq_zero_of_dvd_aeval_eq_zero (Ideal.mem_span_singleton.1 hp) (minpoly.aeval K f)
   -- the powers `f ^ i`, `i < n`, are linearly independent, and so are their values at `v`
   have hli : LinearIndependent K fun i : Fin (finrank K V) ↦ (f ^ (i : ℕ)) v := by
