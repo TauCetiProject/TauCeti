@@ -208,9 +208,9 @@ theorem decompositionRestrict_mk_eq_restrictNormalHom (j : L →ₐ[K] Algebraic
       Group.Abelianization.of (j.restrictNormalHom (AlgEquiv.restrictScalarsHom K τ)) :=
   decompositionRestrict_mk j τ _ (restrictAlong_commutes j τ)
 
-/-- Restricting the image of a local automorphism in the absolute Galois group
-of the base to a finite normal layer gives the same class as direct restriction
-from the extension field. -/
+/-- For `σ` in the absolute Galois group of the extension field `F`, restriction
+to a finite normal layer `L/K` gives the same class whether we restrict directly
+or first map `σ` to the absolute Galois group of `K`. -/
 theorem decompositionRestrict_mk_mapOfAlgebra
     [Algebra (AlgebraicClosure K) (AlgebraicClosure F)]
     [IsScalarTower K (AlgebraicClosure K) (AlgebraicClosure F)]

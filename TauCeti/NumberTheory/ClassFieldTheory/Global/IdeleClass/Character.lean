@@ -122,7 +122,8 @@ theorem ideleClassCharacter_ofFiniteIdele (a : (FiniteAdeleRing (𝓞 K) K)ˣ) :
       (TopologicalAbelianization.lift χ (finiteIdeleArtinMap K a))⁻¹ := by
   rw [ideleClassCharacter_apply, finiteIdeleArtinMap_apply, map_inv, inv_inv]
 
-/-- Every arithmetic idele class character kills the identity component. -/
+/-- The idele class character attached to the continuous Galois character `χ` is
+trivial on the identity component. -/
 theorem ideleClassCharacter_eq_one_of_mem_connectedComponent
     {c : IdeleClassGroup (𝓞 K) K} (hc : c ∈ connectedComponent 1) :
     χ.ideleClassCharacter c = 1 := by
@@ -163,7 +164,7 @@ theorem ideleClassCharacter_ofAdicCompletion (x : Fˣ) :
   intro σ hσ
   let τ : SeparableClosure K →ₐ[K] SeparableClosure F := IsSepClosed.lift
   have h := finiteIdeleArtinMap_unitsOfAdicCompletion_eq_of_mk_eq_geometricArtinMap
-    v (x := x) τ (σ := σ⁻¹) (by rw [geometricArtinMap_apply, ← hσ]; rfl)
+    v (x := x) τ (σ := σ⁻¹) (by rw [geometricArtinMap_apply, ← hσ, QuotientGroup.mk_inv])
   rw [finiteIdeleArtinMap_apply, ← v.ofAdicCompletion_eq_ofFiniteIdele] at h
   simp only [map_inv, QuotientGroup.mk_inv, inv_inj] at h
   rw [IdeleClassGroup.ofAdicCompletion_apply, h]
