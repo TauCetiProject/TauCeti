@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Spectrum.Basic
 public import TauCeti.Analysis.PDE.ClassicalSolution
 public import TauCeti.MeasureTheory.Measure.Haar.EuclideanSpace
-import TauCeti.Analysis.Calculus.SecondDerivative
+import TauCeti.Analysis.Calculus.FDeriv.Pi.SeparatedProduct
 import TauCeti.Analysis.Calculus.Deriv.Second
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
