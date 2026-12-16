@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Prod
-public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.LinearAlgebra.Dual.Defs
+public import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.LinearAlgebra.Dual.Lemmas
 
 /-!
@@ -25,14 +25,6 @@ public section
 open Module Submodule
 
 variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M] {b : M}
-
-namespace Submodule.Quotient
-
-/-- The generating vector has zero class modulo its span. -/
-@[simp] theorem mk_span_singleton_self : (mk b : M ⧸ R ∙ b) = 0 :=
-  (mk_eq_zero _).mpr (Submodule.mem_span_singleton_self b)
-
-end Submodule.Quotient
 
 namespace Module.Dual
 
