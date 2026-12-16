@@ -87,6 +87,8 @@ degree `d` it is the representation `TauCeti.polynomialRep` of the general linea
   substitution in two variables, the coefficient of `X₀ᵏ X₁ˡ` in its own image is `aᵏ dˡ`.
 * `MvPolynomial.IsHomogeneous.linearSubst`: the substitution preserves homogeneity.
 * `MvPolynomial.totalDegree_linearSubst_le`: linear substitution does not increase total degree.
+* `MvPolynomial.totalDegree_linearSubst`: an invertible linear substitution preserves total
+  degree.
 * `MvPolynomial.IsHomogeneous.linearSubst_smul`: rescaling the matrix by `c` rescales a form
   of degree `n` by `cⁿ`.
 * `MvPolynomial.homogeneousComponent_linearSubst`: the substitution commutes with taking
@@ -411,6 +413,17 @@ theorem totalDegree_linearSubst_le (M : Matrix σ σ R) (p : MvPolynomial σ R) 
   rw [linearSubst_eq_aeval]
   refine (totalDegree_aeval_le (D := 1) p fun i _ ↦ ?_).trans_eq (mul_one _)
   exact (IsHomogeneous.sum _ _ _ fun j _ ↦ isHomogeneous_C_mul_X (M i j) j).totalDegree_le
+
+/-- A linear change of variables by an invertible matrix preserves the total degree. -/
+@[simp]
+theorem totalDegree_linearSubst [DecidableEq σ] (M : GL σ R) (p : MvPolynomial σ R) :
+    (linearSubst M.val p).totalDegree = p.totalDegree := by
+  refine (totalDegree_linearSubst_le _ p).antisymm ?_
+  calc p.totalDegree = ((linearSubstAlgEquiv M).symm (linearSubstAlgEquiv M p)).totalDegree := by
+        rw [AlgEquiv.symm_apply_apply]
+    _ ≤ (linearSubst M.val p).totalDegree := by
+        rw [linearSubstAlgEquiv_symm, linearSubstAlgEquiv_apply, linearSubstAlgEquiv_apply]
+        exact totalDegree_linearSubst_le _ _
 
 /-- A linear change of variables whose determinant is a nonzerodivisor is injective over any
 commutative ring. -/
