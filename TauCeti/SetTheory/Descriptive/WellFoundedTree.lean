@@ -37,6 +37,9 @@ of the body of a tree on `Bool × ℕ`.
   strict extension is well-founded on its nodes.
 * `Descriptive.Tree.isClosed_body` and `Descriptive.Tree.body_initialSegmentTree`: bodies are
   closed, and the body of the tree of initial segments of a set is its closure.
+* `Descriptive.Tree.infinite_iff_forall_exists_length`,
+  `Descriptive.Tree.body_nonempty_of_infinite`, and `Descriptive.Tree.infinite_iInf_of_antitone`:
+  König's lemma and compactness for infinite trees on a finite alphabet.
 * `MeasureTheory.exists_tree_of_analyticSet_cantor`: the tree representation of analytic subsets
   of Cantor space.
 
@@ -194,6 +197,92 @@ theorem wellFounded_strictExt_iff (T : tree A) : WellFounded (StrictExt T) ↔ b
     strictExt_iff.2 ⟨initialSegment_prefix_initialSegment x n.le_succ, fun h => by
       simpa [c] using congrArg List.length h⟩
   exact (wellFounded_iff_isEmpty_descending_chain.mp hwf).false ⟨c, hstep⟩
+
+/-! ### Compactness and König's lemma on finite alphabets -/
+
+private lemma finite_length_eq [Finite A] (n : ℕ) : ({σ : List A | σ.length = n}).Finite := by
+  refine ((Set.finite_univ : (Set.univ : Set (Fin n → A)).Finite).image List.ofFn).subset ?_
+  rintro σ (rfl : σ.length = n)
+  exact ⟨fun i => σ[i.val], Set.mem_univ _, by simp⟩
+
+/-- Over a finite alphabet, a descriptive tree is infinite if and only if it contains nodes of
+every length. -/
+theorem infinite_iff_forall_exists_length [Finite A] :
+    (T : Set (List A)).Infinite ↔ ∀ n : ℕ, ∃ σ ∈ T, σ.length = n := by
+  constructor
+  · intro hT n
+    by_contra! hno
+    have hsub : (T : Set (List A)) ⊆ ⋃ m < n, {σ : List A | σ.length = m} := by
+      intro σ hσ
+      by_cases hlt : σ.length < n
+      · exact Set.mem_iUnion₂.2 ⟨σ.length, hlt, rfl⟩
+      · exact False.elim (hno (σ.take n) (mem_of_prefix (σ.take_prefix n) hσ)
+          (List.length_take_of_le (Nat.le_of_not_lt hlt)))
+    exact hT (((Set.finite_lt_nat n).biUnion fun m _ => finite_length_eq m).subset hsub)
+  · intro h
+    exact Set.infinite_of_injective_forall_mem
+      (fun m n hmn => by
+        simpa [(h m).choose_spec.2, (h n).choose_spec.2] using congrArg List.length hmn)
+      fun n => (h n).choose_spec.1
+
+/-- In a finite-alphabet tree, if `subAt T σ` is infinite then `subAt T (σ ++ [a])` is infinite for
+some `a : A`. -/
+theorem exists_infinite_subAt_concat [Finite A] {σ : List A}
+    (hσ : (subAt T σ : Set (List A)).Infinite) :
+    ∃ a : A, (subAt T (σ ++ [a]) : Set (List A)).Infinite := by
+  by_contra! hno
+  have hsub : (subAt T σ : Set (List A)) ⊆
+      {[]} ∪ ⋃ a : A, (a :: ·) '' (subAt T (σ ++ [a]) : Set (List A)) := by
+    rintro (_ | ⟨a, τ⟩) hτ
+    · exact Or.inl rfl
+    · refine Or.inr <| Set.mem_iUnion.2 ⟨a, τ, ?_, rfl⟩
+      simp only [SetLike.mem_coe, mem_subAt, List.append_assoc, List.singleton_append]
+      exact hτ
+  have hfin : (subAt T σ : Set (List A)).Finite :=
+    ((Set.finite_singleton []).union (Set.finite_iUnion fun a => (hno a).image _)).subset hsub
+  exact hσ hfin
+
+/-- **König's lemma** for finite-alphabet descriptive trees: every infinite tree over a finite
+alphabet has a nonempty body (an infinite branch). -/
+theorem body_nonempty_of_infinite [Finite A] (hT : (T : Set (List A)).Infinite) :
+    (body T).Nonempty := by
+  let step : {σ : List A // (subAt T σ : Set (List A)).Infinite} →
+      {σ : List A // (subAt T σ : Set (List A)).Infinite} :=
+    fun σ => ⟨σ.val ++ [(exists_infinite_subAt_concat σ.property).choose],
+      (exists_infinite_subAt_concat σ.property).choose_spec⟩
+  let p : ℕ → {σ : List A // (subAt T σ : Set (List A)).Infinite} :=
+    Nat.rec ⟨[], by simpa using hT⟩ fun _ => step
+  let f : ℕ → A := fun n => (exists_infinite_subAt_concat (p n).property).choose
+  have hp : ∀ n, (p n).val = initialSegment f n := by
+    intro n
+    induction n with
+    | zero => rfl
+    | succ n ih => simp only [p, step, ih, initialSegment_succ, f]
+  refine ⟨f, fun n => ?_⟩
+  obtain ⟨τ, hτ⟩ := (p n).property.nonempty
+  rw [← hp n]
+  exact mem_of_append hτ
+
+/-- Compactness for antitone sequences of infinite finite-alphabet trees: their intersection is
+still infinite. -/
+theorem infinite_iInf_of_antitone [Finite A] {T : ℕ → tree A} (hanti : Antitone T)
+    (hinf : ∀ k, (T k : Set (List A)).Infinite) :
+    ((⨅ k, T k : tree A) : Set (List A)).Infinite := by
+  classical
+  rw [infinite_iff_forall_exists_length]
+  intro n
+  by_contra! hno
+  let S : Finset (List A) := (finite_length_eq (A := A) n).toFinset
+  have hmem : ∀ σ ∈ S, ∃ k, σ ∉ T k := fun σ hσ =>
+    not_forall.1 fun hk => hno σ (CompleteSublattice.mem_iInf.2 hk)
+      ((finite_length_eq n).mem_toFinset.1 hσ)
+  choose k hk using hmem
+  let K : ℕ := S.sup (fun σ => if h : σ ∈ S then k σ h else 0)
+  obtain ⟨σ, hσK, hσlen⟩ := (infinite_iff_forall_exists_length.1 (hinf K)) n
+  have hσS : σ ∈ S := (finite_length_eq n).mem_toFinset.2 hσlen
+  have hle : k σ hσS ≤ K := by
+    simpa [dite_eq_left hσS] using Finset.le_sup (f := fun σ => if h : σ ∈ S then k σ h else 0) hσS
+  exact hk σ hσS (hanti hle hσK)
 
 end Descriptive.Tree
 
