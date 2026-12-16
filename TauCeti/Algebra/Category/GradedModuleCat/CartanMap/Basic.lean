@@ -545,6 +545,18 @@ theorem gradedFiniteProjectiveModules_in_finiteModules_prop_X₁
     ((gradedFiniteModulesExactStructure_conflation_iff _).1 hS) h₂
     (gradedFiniteProjectiveModules_iff.1 h₃).2
 
+/-- The objects with finite projective underlying module are stable under the shift of the exact
+category of finite graded modules. -/
+theorem gradedFiniteProjectiveModules_in_finiteModules_shift (𝒜 : ℤ → Submodule k A) :
+    ((gradedFiniteProjectiveModules 𝒜).inverseImage (gradedFiniteModules 𝒜).ι).inverseImage
+        (gradedFiniteModulesExactStructure 𝒜).shift.functor =
+      (gradedFiniteProjectiveModules 𝒜).inverseImage (gradedFiniteModules 𝒜).ι := by
+  ext M
+  simp only [ObjectProperty.prop_inverseImage_iff]
+  refine ((gradedFiniteProjectiveModules 𝒜).prop_iff_of_iso
+    ((gradedFiniteModulesExactStructureShiftFunctorCompιIso (𝒜 := 𝒜)).app M)).trans ?_
+  exact (congrArg (· M.obj) (gradedFiniteProjectiveModules_shift (𝒜 := 𝒜))).to_iff
+
 /-- The conflations of finite graded modules with projective underlying module are the short
 exact sequences of graded modules whose three terms are of this kind. -/
 @[simp]

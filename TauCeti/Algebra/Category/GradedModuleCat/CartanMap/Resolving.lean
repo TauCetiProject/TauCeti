@@ -36,8 +36,6 @@ inverse by finite resolutions.
 * `TauCeti.isResolving_gradedFiniteProjectiveModules_in_finiteModules`: the finite graded modules
   with projective underlying module are resolving among finite graded modules, once every finite
   graded module has a finite resolution by them.
-* `TauCeti.gradedFiniteProjectiveModules_in_finiteModules_shift`: that subcategory is stable under
-  the shift of finite graded modules.
 * `TauCeti.gradedCartanMap_bijective`: the graded Cartan map is bijective under the same
   resolution hypothesis, for arbitrary grading data.
 
@@ -101,18 +99,6 @@ theorem isResolving_gradedFiniteProjectiveModules_in_finiteModules
     (admitsFiniteResolution_gradedFiniteProjectiveModules_in_finiteModules_iff 𝒜 M).2
       (h M.obj M.property)
 
-/-- The objects with finite projective underlying module are stable under the shift of the exact
-category of finite graded modules. -/
-theorem gradedFiniteProjectiveModules_in_finiteModules_shift :
-    ((gradedFiniteProjectiveModules 𝒜).inverseImage (gradedFiniteModules 𝒜).ι).inverseImage
-        (gradedFiniteModulesExactStructure 𝒜).shift.functor =
-      (gradedFiniteProjectiveModules 𝒜).inverseImage (gradedFiniteModules 𝒜).ι := by
-  ext M
-  simp only [ObjectProperty.prop_inverseImage_iff]
-  refine ((gradedFiniteProjectiveModules 𝒜).prop_iff_of_iso
-    ((gradedFiniteModulesExactStructureShiftFunctorCompιIso (𝒜 := 𝒜)).app M)).trans ?_
-  exact (congrArg (· M.obj) (gradedFiniteProjectiveModules_shift (𝒜 := 𝒜))).to_iff
-
 private instance : Functor.Additive ((gradedFiniteProjectiveModules 𝒜).lift
     (((gradedFiniteProjectiveModules 𝒜).inverseImage (gradedFiniteModules 𝒜).ι).ι ⋙
       (gradedFiniteModules 𝒜).ι) (fun M => M.property)) :=
@@ -175,8 +161,7 @@ theorem gradedCartanMap_bijective
         M.property⟩, ⟨Iso.refl M⟩⟩⟩
     exact LaurentK0.map_surjective.{uA, uA} (resolvingToGradedFiniteProjectiveModules 𝒜)
   have hb : Function.Bijective (gradedCartanMap 𝒜 ∘ G) := by
-    change Function.Bijective ((gradedCartanMap 𝒜).comp G)
-    rw [hR]
+    rw [← LinearMap.coe_comp, hR, LinearEquiv.coe_toLinearMap]
     exact R.bijective
   exact ⟨hb.1.of_comp_right hG, hb.2.of_comp⟩
 
