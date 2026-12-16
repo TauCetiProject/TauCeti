@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.RegularValue.Scalar.Sublevel.Basic
 public import Mathlib.Topology.Compactness.SigmaCompact
 public import Mathlib.Geometry.Manifold.ContMDiffMap
+import TauCeti.Geometry.Manifold.RegularValue.Scalar.Boundary
 import TauCeti.Geometry.Manifold.Boundary.Invariance
 import Mathlib.Topology.Connected.LocallyConnected
 
@@ -67,34 +68,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [TopologicalSpace M] [ChartedSpace H M]
   {f : M → ℝ} {a : ℝ}
 
-/-- The manifold boundary of a regular sublevel of a `C^m` function, `m ≥ 1`, with its sublevel
-atlas, is homeomorphic to the regular level `f⁻¹(a)`. The homeomorphism is the identity on
-underlying points. -/
-noncomputable def scalarRegularSublevelBoundaryHomeomorph {n : ℕ} {m : ℕ∞ω}
-    [IsManifold I m M] (hm : 1 ≤ m)
-    (hreg : IsRegularValue I 𝓘(ℝ) f a) (hn : finrank ℝ E = n + 1)
-    (hf : ContMDiff I 𝓘(ℝ) m f) :
-    letI := scalarRegularSublevelChartedSpace (hf.of_le hm) hreg hn
-    ((𝓡∂ (n + 1)).boundary {x | f x ≤ a}) ≃ₜ {x : M // f x = a} := by
-  let := scalarRegularSublevelChartedSpace (hf.of_le hm) hreg hn
-  refine
-    { toFun := fun p => ⟨p.val.val, by
-        have hb := boundary_scalarRegularSublevel (m := m) hreg hn hm hf
-        have hp : (p.val : {x | f x ≤ a}) ∈
-            (𝓡∂ (n + 1)).boundary {x | f x ≤ a} := p.property
-        have hp' : (p.val : {x | f x ≤ a}) ∈ {x : {x | f x ≤ a} | f x = a} := by
-          rw [← hb]
-          exact hp
-        exact hp'⟩
-      invFun := fun q => ⟨⟨q.val, le_of_eq q.property⟩, by
-        have hb := boundary_scalarRegularSublevel (m := m) hreg hn hm hf
-        rw [hb]
-        exact q.property⟩
-      left_inv := fun _ => rfl
-      right_inv := fun _ => rfl
-      continuous_toFun := by fun_prop
-      continuous_invFun := by fun_prop }
-
 /-- **The boundary of a regular sublevel is a smooth manifold.** If `f` is `C^m`, `m ≥ 1`, `a` is
 a regular value and `n + 1 = dim E`, then the manifold boundary of `{f ≤ a}` with the sublevel
 atlas is a `C^m` `n`-manifold modelled on `EuclideanSpace ℝ (Fin n)`. -/
@@ -134,14 +107,16 @@ theorem finite_connectedComponents_level_scalarRegularSublevel {n : ℕ} {m : �
     (hreg : IsRegularValue I 𝓘(ℝ) f a) (hn : finrank ℝ E = n + 1)
     (hf : ContMDiff I 𝓘(ℝ) m f) (hcompact : IsCompact {x | f x ≤ a}) :
     Finite (ConnectedComponents {x : M // f x = a}) := by
-  let := scalarRegularSublevelChartedSpace (hf.of_le hm) hreg hn
+  have : IsManifold I 1 M := IsManifold.of_le hm
+  have hf1 : ContMDiff I 𝓘(ℝ) 1 f := hf.of_le hm
+  let := scalarRegularSublevelChartedSpace hf1 hreg hn
   have hcompact_level : IsCompact {x | f x = a} :=
     hcompact.of_isClosed_subset (isClosed_eq hf.continuous continuous_const)
       (fun x hx => le_of_eq hx)
   have : CompactSpace {x : M // f x = a} := isCompact_iff_compactSpace.mp hcompact_level
   have : LocallyConnectedSpace ((𝓡∂ (n + 1)).boundary {x | f x ≤ a}) :=
     ChartedSpace.locallyConnectedSpace (EuclideanSpace ℝ (Fin n)) _
-  let e := scalarRegularSublevelBoundaryHomeomorph (m := m) hm hreg hn hf
+  let e := scalarRegularSublevelBoundaryHomeomorph hf1 hreg hn
   have : LocallyConnectedSpace {x : M // f x = a} :=
     e.symm.isOpenEmbedding.locallyConnectedSpace
   infer_instance
