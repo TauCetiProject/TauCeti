@@ -42,11 +42,10 @@ theorem pi_div_four_mul_abs_chebyshevCoeff_le_bestApproxError {f : ℝ → ℝ}
   set M := ‖F - p.toContinuousMapOn (Icc (-1) 1)‖
   have hM (x : ℝ) (hx : x ∈ Icc (-1 : ℝ) 1) : |f x - p.eval x| ≤ M := by
     simpa [F] using ContinuousMap.norm_coe_le_norm (F - p.toContinuousMapOn (Icc (-1) 1)) ⟨x, hx⟩
-  have hcos (θ : ℝ) : cos θ ∈ Icc (-1 : ℝ) 1 := ⟨neg_one_le_cos θ, cos_le_one θ⟩
   have hint {g : ℝ → ℝ} (hg : ContinuousOn g (Icc (-1) 1)) :
       IntervalIntegrable (fun θ ↦ cos ((n + 1 : ℕ) * θ) • g (cos θ)) volume 0 π :=
     ((by fun_prop : Continuous fun θ ↦ cos ((n + 1 : ℕ) * θ)).continuousOn.smul
-      (hg.comp continuous_cos.continuousOn fun θ _ ↦ hcos θ)).intervalIntegrable
+      (hg.comp continuous_cos.continuousOn (mapsTo_cos _))).intervalIntegrable
   -- the coefficient `a_{n+1}` does not see `p`
   have hcoef : chebyshevCoeff f (n + 1) = chebyshevCoeff (f - fun x ↦ p.eval x) (n + 1) := by
     rw [chebyshevCoeff_sub _ (hint hf) (hint p.continuous.continuousOn),
