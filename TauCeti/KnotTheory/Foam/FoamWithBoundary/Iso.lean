@@ -96,6 +96,8 @@ structure Iso where
 
 namespace Iso
 
+attribute [simp] genus_facet
+
 variable {F G} {H : FoamIncidence W}
 
 /-! ### Letters and circular boundary components -/
@@ -333,7 +335,7 @@ theorem trans_assoc {K : FoamIncidence W} (φ : F.Iso G) (ψ : G.Iso H) (χ : H.
 /-! ### Boundary components and Euler characteristic -/
 
 /-- An isomorphism carries the cycles of the boundary words to cycles of the boundary words. -/
-theorem sameCycle_next_letter_iff (φ : F.Iso G) {l l' : F.Letter} :
+@[simp] theorem sameCycle_next_letter_iff (φ : F.Iso G) {l l' : F.Letter} :
     G.next.SameCycle (φ.letter l) (φ.letter l') ↔ F.next.SameCycle l l' := by
   rw [φ.next_eq_permCongr, Equiv.Perm.sameCycle_permCongr]
 
@@ -341,15 +343,34 @@ theorem sameCycle_next_letter_iff (φ : F.Iso G) {l l' : F.Letter} :
 words of the transported letters, and circular components to the transported circular
 components. -/
 def component (φ : F.Iso G) : F.Component ≃ G.Component :=
-  Equiv.sumCongr
-    (Quotient.congr φ.letter fun _ _ ↦ φ.sameCycle_next_letter_iff.symm)
-    φ.circleLetter
+  Equiv.sumCongr (Equiv.sameCycleQuotientCongr φ.letter φ.next_eq_permCongr) φ.circleLetter
 
 @[simp] theorem component_inl_mk (φ : F.Iso G) (l : F.Letter) :
-    φ.component (.inl (Quotient.mk _ l)) = .inl (Quotient.mk _ (φ.letter l)) := (rfl)
+    φ.component (.inl (Quotient.mk _ l)) = .inl (Quotient.mk _ (φ.letter l)) :=
+  congrArg Sum.inl (Equiv.sameCycleQuotientCongr_mk _ _ _)
 
 @[simp] theorem component_inr (φ : F.Iso G) (c : F.CircleLetter) :
     φ.component (.inr c) = .inr (φ.circleLetter c) := (rfl)
+
+@[simp] theorem refl_component (F : FoamIncidence W) : (refl F).component = Equiv.refl _ := by
+  ext (q | c)
+  · induction q using Quotient.inductionOn with
+    | h l => simp
+  · simp
+
+@[simp] theorem symm_component (φ : F.Iso G) : φ.symm.component = φ.component.symm := by
+  rw [Equiv.eq_symm_iff_trans_eq_refl]
+  ext (q | c)
+  · induction q using Quotient.inductionOn with
+    | h l => simp
+  · simp
+
+@[simp] theorem trans_component (φ : F.Iso G) (ψ : G.Iso H) :
+    (φ.trans ψ).component = φ.component.trans ψ.component := by
+  ext (q | c)
+  · induction q using Quotient.inductionOn with
+    | h l => simp
+  · simp
 
 /-- An isomorphism preserves the facet bounded by each boundary component. -/
 @[simp] theorem componentFacet_component (φ : F.Iso G) (c : F.Component) :
@@ -360,7 +381,7 @@ def component (φ : F.Iso G) : F.Component ≃ G.Component :=
   · simp
 
 /-- An isomorphism preserves the number of boundary components of each facet. -/
-theorem card_component_facet (φ : F.Iso G) (f : F.Facet) :
+@[simp] theorem card_component_facet (φ : F.Iso G) (f : F.Facet) :
     Nat.card {c : G.Component // G.componentFacet c = φ.facet f} =
       Nat.card {c : F.Component // F.componentFacet c = f} :=
   (Nat.card_congr <| φ.component.subtypeEquiv fun c ↦ by
@@ -422,7 +443,7 @@ noncomputable def linkIso (φ : F.Iso G) (v : F.Vertex) :
     (φ.linkIso v).edge = φ.corner v := (rfl)
 
 /-- An isomorphism preserves tetrahedral links of interior vertices. -/
-theorem isTetrahedral_link_iff (φ : F.Iso G) (v : F.Vertex) :
+@[simp] theorem isTetrahedral_link_iff (φ : F.Iso G) (v : F.Vertex) :
     (G.link (φ.vertex v)).IsTetrahedral ↔ (F.link v).IsTetrahedral :=
   (φ.linkIso v).isTetrahedral_iff.symm
 
