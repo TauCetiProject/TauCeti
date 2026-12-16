@@ -12,6 +12,8 @@ public import Mathlib.RingTheory.Noetherian.Basic
 public import Mathlib.RingTheory.Polynomial.Basic
 public import TauCeti.Algebra.Module.Submodule.Finite
 public import TauCeti.LinearAlgebra.End.Basic
+import Mathlib.Algebra.Polynomial.FieldDivision
+import TauCeti.LinearAlgebra.End.LocallyNilpotent
 
 /-!
 # Adically locally finite endomorphisms
@@ -52,9 +54,12 @@ submodules of a module killed by a power of `I`, and it is detected modulo `I`.
   endomorphism is locally finite.
 * `Module.End.isLocallyFinite_bot_iff`: over a noetherian ring, `T` is locally finite for the zero
   ideal exactly when every vector lies in a finitely generated `T`-stable submodule.
-* `Module.End.IsLocallyFinite.exists_fg_mem_invtSubmodule_of_commute`: two commuting
-  endomorphisms which are locally finite for the zero ideal have a common finitely generated
-  stable submodule around every finitely generated submodule.
+* `Module.End.IsLocallyFinite.exists_fg_mem_invtSubmodule_of_commute`: over a noetherian ring,
+  two commuting endomorphisms which are locally finite for the zero ideal have a common finitely
+  generated stable submodule around every finitely generated submodule.
+* `Module.End.isLocallyFinite_bot_of_forall_exists_aeval_apply_eq_zero`: an endomorphism of a
+  vector space is locally finite for the zero ideal when every vector is killed by a nonzero
+  polynomial in it.
 * `Polynomial.not_isLocallyFinite_mulLeft_X`: multiplication by `X` on `R[X]` is not locally
   finite for the zero ideal.
 * `Module.End.IsLocallyFinite.of_surjective`, `Module.End.IsLocallyFinite.of_exact`,
@@ -143,12 +148,10 @@ is spanned by its first `k` vectors. -/
 theorem isLocallyFinite_of_forall_exists_pow_apply_eq_zero (hT : ∀ v : M, ∃ k : ℕ, (T ^ k) v = 0) :
     T.IsLocallyFinite I := fun _ v ↦ by
   obtain ⟨k, hk⟩ := hT v
-  refine ⟨span R ((fun i ↦ (T ^ i) v) '' Set.Iio k), fg_span ((Set.finite_Iio k).image _),
-    fun i ↦ mem_sup_left ?_⟩
-  rcases lt_or_ge i k with hi | hi
-  · exact subset_span ⟨i, hi, rfl⟩
-  · rw [pow_map_zero_of_le hi hk]
-    exact zero_mem _
+  refine ⟨span R (Set.range fun i : ℕ ↦ (T ^ i) v), ?_,
+    fun i ↦ mem_sup_left (subset_span ⟨i, rfl⟩)⟩
+  rw [span_range_pow_apply_eq_span_range_fin T (pow_map_zero_of_le (Nat.le_succ k) hk)]
+  exact fg_span (Set.finite_range _)
 
 /-- An endomorphism whose range lies in `I • ⊤` is locally finite: `T ^ k` maps into
 `I ^ k • ⊤`, so modulo `I ^ n • ⊤` each orbit is spanned by its first `n` vectors. -/
@@ -470,6 +473,37 @@ theorem isLocallyFinite_mapQ_smul_top_iff [IsNoetherianRing R] :
   exact ⟨N, hN, fun k ↦ mem_sup_left (by simpa [hbot] using hw k)⟩
 
 end CommRing
+
+end Module.End
+
+namespace Module.End
+
+open Polynomial
+
+variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] {f : End K V}
+
+/-! ### A polynomial criterion over a field -/
+
+/-- An endomorphism of a vector space is locally finite as soon as every vector is killed by a
+nonzero polynomial in it: the orbit of a vector killed by `p(f)` is spanned by its first
+`natDegree p` vectors. -/
+theorem isLocallyFinite_bot_of_forall_exists_aeval_apply_eq_zero
+    (h : ∀ v : V, ∃ p : K[X], p ≠ 0 ∧ aeval f p v = 0) : f.IsLocallyFinite ⊥ := by
+  refine isLocallyFinite_iff.2 fun _ v ↦ ?_
+  obtain ⟨p, hp, hpv⟩ := h v
+  have hfg : (degreeLT K p.natDegree).FG := by
+    classical
+    rw [degreeLT_eq_span_X_pow]
+    exact Submodule.fg_span (Finset.finite_toSet _)
+  refine ⟨(degreeLT K p.natDegree).map (LinearMap.applyₗ v ∘ₗ (aeval f).toLinearMap),
+    hfg.map _, fun k ↦ Submodule.mem_sup_left ⟨X ^ k % p, ?_, ?_⟩⟩
+  · rw [SetLike.mem_coe, mem_degreeLT]
+    exact (degree_mod_lt _ hp).trans_le degree_le_natDegree
+  · have hk : aeval f (X ^ k : K[X]) v =
+        aeval f (X ^ k % p) v + aeval f (X ^ k / p) (aeval f p v) := by
+      rw [← mul_apply_eq_comp, ← map_mul, ← LinearMap.add_apply, ← map_add, mul_comm,
+        EuclideanDomain.mod_add_div]
+    simpa [hpv] using hk.symm
 
 end Module.End
 

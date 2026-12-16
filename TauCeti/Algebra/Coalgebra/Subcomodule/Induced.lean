@@ -154,6 +154,15 @@ theorem range_subtype_toLinearMap : LinearMap.range N.subtype.toLinearMap = N.to
   -- The underlying submodule has the same carrier and linear inclusion.
   exact Submodule.range_subtype N.toSubmodule
 
+/-- The range of the scalar extension of the subcomodule inclusion is the scalar extension of
+its underlying submodule. -/
+theorem range_baseChange_subtype_toLinearMap (A : Type*) [Semiring A] [Algebra R A] :
+    LinearMap.range (N.subtype.toLinearMap.baseChange A) = N.toSubmodule.baseChange A := by
+  rw [subtype_toLinearMap]
+  -- The underlying submodule has the same carrier and linear inclusion, and its scalar
+  -- extension is by definition the range of the scalar extension of that inclusion.
+  exact (rfl)
+
 end Subcomodule
 
 namespace Comodule.Hom

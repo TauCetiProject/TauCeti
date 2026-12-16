@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.JordanChevalley
 public import TauCeti.LinearAlgebra.End.AdicLocallyFinite
 public import TauCeti.LinearAlgebra.JordanChevalley.Multiplicative
+import all TauCeti.LinearAlgebra.JordanChevalley.Multiplicative
 import TauCeti.LinearAlgebra.End.Aeval
 import TauCeti.LinearAlgebra.End.LocallyNilpotent
 import TauCeti.LinearAlgebra.Semisimple
+import TauCeti.LinearAlgebra.Submodule.DirectedUnion
 
 /-!
 # Jordan–Chevalley decomposition of locally finite endomorphisms
@@ -28,7 +29,8 @@ killed by a power of `n`, and `u` is *locally unipotent* when `u - 1` is locally
 are written out as `∀ v, ∃ k, (n ^ k) v = 0`. Semisimplicity is Mathlib's
 `Module.End.IsSemisimple`, which makes sense in any dimension: a semisimple endomorphism of a
 vector space is automatically locally finite, and a locally finite endomorphism is semisimple
-exactly when it is semisimple on every finite-dimensional stable subspace.
+exactly when it is semisimple on every finite-dimensional stable subspace
+(`Module.End.isSemisimple_iff_isLocallyFinite_and_isFinitelySemisimple`).
 
 The two parts are built by gluing the finite-dimensional decompositions. On a finite-dimensional
 stable subspace `W` the semisimple part of `f` is a polynomial in `f`, and the polynomials attached
@@ -38,10 +40,6 @@ to the Jordan–Chevalley parts of the restriction of `f`.
 
 ## Main results
 
-* `Module.End.IsSemisimple.isLocallyFinite`,
-  `Module.End.isSemisimple_iff_isLocallyFinite_and_isFinitelySemisimple`: over a field, the
-  semisimple endomorphisms are the locally finite endomorphisms that are semisimple on every
-  finite-dimensional stable subspace.
 * `Module.End.IsLocallyFinite.exists_locallyNilpotent_isSemisimple`,
   `Module.End.locallyNilpotent_isSemisimple_unique`: existence and uniqueness of the additive
   decomposition of a locally finite endomorphism over a perfect field.
@@ -71,83 +69,6 @@ open Polynomial
 namespace Module.End
 
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] {f : End K V}
-
-/-! ### Semisimple endomorphisms are locally finite -/
-
-/-- An endomorphism of a vector space is locally finite as soon as every vector is killed by a
-nonzero polynomial in it: the orbit of a vector killed by `p(f)` is spanned by its first
-`natDegree p` vectors. -/
-theorem isLocallyFinite_bot_of_forall_exists_aeval_apply_eq_zero
-    (h : ∀ v : V, ∃ p : K[X], p ≠ 0 ∧ aeval f p v = 0) : f.IsLocallyFinite ⊥ := by
-  refine isLocallyFinite_iff.2 fun _ v ↦ ?_
-  obtain ⟨p, hp, hpv⟩ := h v
-  have hfg : (degreeLT K p.natDegree).FG := by
-    classical
-    rw [degreeLT_eq_span_X_pow]
-    exact Submodule.fg_span (Finset.finite_toSet _)
-  refine ⟨(degreeLT K p.natDegree).map (LinearMap.applyₗ v ∘ₗ (aeval f).toLinearMap),
-    hfg.map _, fun k ↦ Submodule.mem_sup_left ⟨X ^ k % p, ?_, ?_⟩⟩
-  · rw [SetLike.mem_coe, mem_degreeLT]
-    exact (degree_mod_lt _ hp).trans_le degree_le_natDegree
-  · have hk : aeval f (X ^ k : K[X]) v =
-        aeval f (X ^ k % p) v + aeval f (X ^ k / p) (aeval f p v) := by
-      rw [← mul_apply_eq_comp, ← map_mul, ← LinearMap.add_apply, ← map_add, mul_comm,
-        EuclideanDomain.mod_add_div]
-    simpa [hpv] using hk.symm
-
-/-- A semisimple endomorphism of a vector space is locally finite. -/
-theorem IsSemisimple.isLocallyFinite (hf : f.IsSemisimple) : f.IsLocallyFinite ⊥ := by
-  refine isLocallyFinite_bot_of_forall_exists_aeval_apply_eq_zero fun v ↦ ?_
-  let ψ : K[X] →ₗ[K] V := LinearMap.applyₗ v ∘ₗ (aeval f).toLinearMap
-  have hψ (q : K[X]) : ψ q = aeval f q v := rfl
-  have hψX (q : K[X]) : ψ (X * q) = f (ψ q) := by rw [hψ, hψ, map_mul, aeval_X, mul_apply_eq_comp]
-  -- The image under `f` of the span of the orbit of `v` is stable, so it has a stable
-  -- complement `C`; the component `c` of `v` in `C` is a polynomial in `f` applied to `v`, and
-  -- `f c` lies in both summands.
-  have hstable : (LinearMap.range ψ).map f ∈ f.invtSubmodule := by
-    rw [mem_invtSubmodule]
-    rintro _ ⟨_, ⟨q, rfl⟩, rfl⟩
-    exact ⟨ψ (X * q), ⟨_, rfl⟩, by rw [hψX]⟩
-  obtain ⟨C, hC, hcompl⟩ := isSemisimple_iff.1 hf _ hstable
-  obtain ⟨_, c, ⟨_, ⟨a, rfl⟩, rfl⟩, hc, hv⟩ :=
-    Submodule.codisjoint_iff_exists_add_eq.1 hcompl.codisjoint v
-  have hc' : c = ψ (1 - X * a) := by
-    rw [map_sub, hψX, hψ 1, map_one, one_apply_eq_self]
-    exact eq_sub_of_add_eq' hv
-  have hfc : f c = 0 := Submodule.disjoint_def.1 hcompl.disjoint _
-    ⟨c, ⟨_, hc'.symm⟩, rfl⟩ ((mem_invtSubmodule f).1 hC hc)
-  refine ⟨X * (1 - X * a), fun h0 ↦ ?_, ?_⟩
-  · have h1 : (1 - X * a : K[X]) = 0 := (mul_eq_zero.1 h0).resolve_left X_ne_zero
-    simpa using congrArg (eval 0) h1
-  · rw [← hψ, hψX, ← hc', hfc]
-
-end Module.End
-
-namespace Module.End
-
-variable {R M : Type*} [CommRing R] [IsNoetherianRing R] [AddCommGroup M] [Module R M]
-  {f : End R M}
-
-/-- Over a noetherian ring, a locally finite endomorphism which is semisimple on every finitely
-generated stable submodule is semisimple. -/
-theorem IsFinitelySemisimple.isSemisimple_of_isLocallyFinite (hf : f.IsFinitelySemisimple)
-    (hfin : f.IsLocallyFinite ⊥) : f.IsSemisimple :=
-  isSemisimple_of_forall_exists_isSemisimple_restrict fun v ↦ by
-    obtain ⟨W, hW, hWfg, hv⟩ := isLocallyFinite_bot_iff.1 hfin v
-    exact ⟨W, hW, hv, hf W hW (Module.Finite.iff_fg.2 hWfg)⟩
-
-end Module.End
-
-namespace Module.End
-
-variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] {f : End K V}
-
-/-- An endomorphism of a vector space is semisimple exactly when it is locally finite and
-semisimple on every finite-dimensional stable subspace. -/
-theorem isSemisimple_iff_isLocallyFinite_and_isFinitelySemisimple :
-    f.IsSemisimple ↔ f.IsLocallyFinite ⊥ ∧ f.IsFinitelySemisimple :=
-  ⟨fun hf ↦ ⟨hf.isLocallyFinite, hf.isFinitelySemisimple⟩,
-    fun h ↦ h.2.isSemisimple_of_isLocallyFinite h.1⟩
 
 /-! ### Polynomials computing the semisimple part on a stable subspace -/
 
@@ -217,8 +138,9 @@ private theorem IsJordanPolynomialOn.aeval_apply_eq [PerfectField K] {W W' : Sub
     {p p' : K[X]} (h : IsJordanPolynomialOn f W p) (h' : IsJordanPolynomialOn f W' p')
     (hW : ∀ x ∈ W, f x ∈ W) (hW' : ∀ x ∈ W', f x ∈ W') [FiniteDimensional K W]
     {v : V} (hv : v ∈ W) (hv' : v ∈ W') : aeval f p v = aeval f p' v := by
-  have hU : ∀ x ∈ W ⊓ W', f x ∈ W ⊓ W' := fun x hx ↦
-    Submodule.mem_inf.2 ⟨hW x (Submodule.mem_inf.1 hx).1, hW' x (Submodule.mem_inf.1 hx).2⟩
+  have hU := (mem_invtSubmodule_iff_forall_mem_of_mem f).1 (invtSubmodule.inf_mem
+    ((mem_invtSubmodule_iff_forall_mem_of_mem f).2 hW)
+    ((mem_invtSubmodule_iff_forall_mem_of_mem f).2 hW'))
   have : FiniteDimensional K ↥(W ⊓ W') := Submodule.finiteDimensional_of_le inf_le_left
   have h₁ := h.mono (inf_le_left : W ⊓ W' ≤ W)
   have h₂ := h'.mono (inf_le_right : W ⊓ W' ≤ W')
@@ -246,34 +168,34 @@ private def IsGluedSemisimplePart (f s : End K V) : Prop :=
   ∀ (W : Submodule K V) (p : K[X]), (∀ x ∈ W, f x ∈ W) → W.FG → IsJordanPolynomialOn f W p →
     ∀ w ∈ W, s w = aeval f p w
 
-/-- The Jordan polynomials of the finite-dimensional stable subspaces glue to an endomorphism. -/
+/-- The Jordan polynomials of the finite-dimensional stable subspaces glue to an endomorphism:
+these subspaces form a directed family covering the space, and the values of their Jordan
+polynomials agree on overlaps. -/
 private theorem IsLocallyFinite.exists_isGluedSemisimplePart [PerfectField K]
     (hf : f.IsLocallyFinite ⊥) : ∃ s : End K V, IsGluedSemisimplePart f s := by
-  choose W P hW hWfg hvW hP using
-    fun v : V ↦ hf.exists_isJordanPolynomialOn (Submodule.fg_span_singleton v)
-  have hmem (v : V) : v ∈ W v := hvW v (Submodule.mem_span_singleton_self v)
-  -- The value chosen at a vector agrees with every Jordan polynomial around that vector.
-  have key (U : Submodule K V) (p : K[X]) (hU : ∀ x ∈ U, f x ∈ U) (hUfg : U.FG)
-      (hp : IsJordanPolynomialOn f U p) (w : V) (hw : w ∈ U) :
-      aeval f (P w) w = aeval f p w :=
-    have : FiniteDimensional K U := Module.Finite.iff_fg.2 hUfg
-    (hp.aeval_apply_eq (hP w) hU (hW w) hw (hmem w)).symm
-  refine ⟨{ toFun := fun v ↦ aeval f (P v) v, map_add' := fun x y ↦ ?_,
-            map_smul' := fun c x ↦ ?_ }, fun U p hU hUfg hp w hw ↦ key U p hU hUfg hp w hw⟩
-  · -- Compare the three values on a common finite-dimensional stable subspace.
-    have hU : ∀ z ∈ W x ⊔ W y, f z ∈ W x ⊔ W y := fun z hz ↦ by
-      obtain ⟨a, ha, b, hb, rfl⟩ := Submodule.mem_sup.1 hz
-      rw [map_add]
-      exact add_mem (Submodule.mem_sup_left (hW x a ha)) (Submodule.mem_sup_right (hW y b hb))
-    have hUfg : (W x ⊔ W y).FG := (hWfg x).sup (hWfg y)
-    have : FiniteDimensional K ↥(W x ⊔ W y) := Module.Finite.iff_fg.2 hUfg
-    obtain ⟨p, hp⟩ := Module.End.exists_isJordanPolynomialOn hU
-    have hx : x ∈ W x ⊔ W y := Submodule.mem_sup_left (hmem x)
-    have hy : y ∈ W x ⊔ W y := Submodule.mem_sup_right (hmem y)
-    rw [key _ p hU hUfg hp x hx, key _ p hU hUfg hp y hy,
-      key _ p hU hUfg hp (x + y) (add_mem hx hy), map_add]
-  · rw [key _ (P x) (hW x) (hWfg x) (hP x) (c • x) ((W x).smul_mem c (hmem x)), map_smul,
-      RingHom.id_apply]
+  -- Index the finite-dimensional stable subspaces together with a Jordan polynomial.
+  let ι := {i : Submodule K V × K[X] //
+    (∀ x ∈ i.1, f x ∈ i.1) ∧ i.1.FG ∧ IsJordanPolynomialOn f i.1 i.2}
+  let W : ι → Submodule K V := fun i ↦ i.val.1
+  have dir : Directed (· ≤ ·) W := fun i j ↦ by
+    obtain ⟨U, p, hU, hUfg, hle, hp⟩ := hf.exists_isJordanPolynomialOn (i.property.2.1.sup
+      j.property.2.1)
+    exact ⟨⟨(U, p), hU, hUfg, hp⟩, le_sup_left.trans hle, le_sup_right.trans hle⟩
+  have hcompat (i j : ι) (h : W i ≤ W j) :
+      aeval f i.val.2 ∘ₗ (W i).subtype =
+        (aeval f j.val.2 ∘ₗ (W j).subtype) ∘ₗ Submodule.inclusion h :=
+    LinearMap.ext fun w ↦
+      have : FiniteDimensional K (W i) := Module.Finite.iff_fg.2 i.property.2.1
+      i.property.2.2.aeval_apply_eq j.property.2.2 i.property.1 j.property.1 w.property
+        (h w.property)
+  have htop : (⊤ : Submodule K V) ≤ iSup W := fun v _ ↦ by
+    obtain ⟨U, p, hU, hUfg, hle, hp⟩ :=
+      hf.exists_isJordanPolynomialOn (Submodule.fg_span_singleton v)
+    exact Submodule.mem_iSup_of_mem ⟨(U, p), hU, hUfg, hp⟩
+      (hle (Submodule.mem_span_singleton_self v))
+  refine ⟨Submodule.iSupLift W dir (fun i ↦ aeval f i.val.2 ∘ₗ (W i).subtype) hcompat ⊤ htop ∘ₗ
+    (Submodule.topEquiv (R := K) (M := V)).symm.toLinearMap, fun U p hU hUfg hp w hw ↦ ?_⟩
+  exact Submodule.iSupLift_of_mem (i := (⟨(U, p), hU, hUfg, hp⟩ : ι)) _ hw
 
 variable [PerfectField K] {s : End K V}
 
@@ -324,19 +246,16 @@ private theorem IsGluedSemisimplePart.exists_pow_sub_apply_eq_zero
     ∃ k : ℕ, ((f - s) ^ k) v = 0 := by
   obtain ⟨W, p, hW, hNW, hp, hsW⟩ := hs.exists_aeval_apply_eq hf (Submodule.fg_span_singleton v)
   have hv : v ∈ W := hNW (Submodule.mem_span_singleton_self v)
-  obtain ⟨k, hk⟩ := hp.2
-  -- On `W` the powers of `f - s` are the powers of the polynomial `X - p` in `f`.
-  have hpow (j : ℕ) : ∀ w ∈ W, ((f - s) ^ j) w = aeval f ((X - p) ^ j) w := by
-    induction j with
-    | zero => intro w _; simp
-    | succ j ih =>
-      intro w hw
-      have h1 : (f - s) w = aeval f (X - p) w := by
-        rw [map_sub, aeval_X, LinearMap.sub_apply, LinearMap.sub_apply, hsW w hw]
-      rw [pow_succ, mul_apply_eq_comp, h1,
-        ih _ (aeval_apply_smul_mem_of_le_comap hw _ f hW), ← mul_apply_eq_comp, ← map_mul,
-        ← pow_succ]
-  exact ⟨k, by rw [hpow k v hv, hk v hv]⟩
+  obtain ⟨k, hk⟩ := (hp.isNilpotent_restrict hW).exists_pow_apply_eq_zero ⟨v, hv⟩
+  -- The inclusion of `W` intertwines the nilpotent part of the restriction of `f` with `f - s`.
+  have hcomp : W.subtype ∘ₗ (f.restrict hW - aeval (f.restrict hW) p) = (f - s) ∘ₗ W.subtype :=
+    LinearMap.ext fun w ↦ by
+      rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.sub_apply, LinearMap.sub_apply,
+        Submodule.subtype_apply, Submodule.subtype_apply, Submodule.coe_sub,
+        LinearMap.coe_restrict_apply, coe_aeval_restrict_apply, hsW w w.property]
+  refine ⟨k, ?_⟩
+  have h := pow_apply_of_comp_eq hcomp k ⟨v, hv⟩
+  rwa [hk, map_zero] at h
 
 /-! ### The additive decomposition -/
 
@@ -359,9 +278,25 @@ theorem isLocallyFinite_add_of_locallyNilpotent_of_isSemisimple {n s : End K V}
     obtain ⟨P, hPn, hPs, hP, hv⟩ := IsLocallyFinite.exists_fg_mem_invtSubmodule_of_commute hc
       (isLocallyFinite_of_forall_exists_pow_apply_eq_zero hn) hs.isLocallyFinite
       (Submodule.fg_span_singleton v)
-    exact ⟨P, (mem_invtSubmodule _).2 fun x hx ↦
-      add_mem ((mem_invtSubmodule n).1 hPn hx) ((mem_invtSubmodule s).1 hPs hx), hP,
-      hv (Submodule.mem_span_singleton_self v)⟩
+    exact ⟨P, Module.End.add hPn hPs, hP, hv (Submodule.mem_span_singleton_self v)⟩
+
+/-- On a finite-dimensional subspace stable under a locally nilpotent endomorphism `n` and a
+semisimple endomorphism `s` which commute, the restriction of `s` is the semisimple part of any
+Jordan–Chevalley decomposition of the restriction of `n + s`. -/
+private theorem restrict_eq_of_add_eq_restrict {n s : End K V}
+    (hn : ∀ v, ∃ k : ℕ, (n ^ k) v = 0) (hs : s.IsSemisimple) (hc : Commute n s)
+    {W : Submodule K V} [FiniteDimensional K W] (hWn : ∀ x ∈ W, n x ∈ W)
+    (hWs : ∀ x ∈ W, s x ∈ W) (hW : ∀ x ∈ W, (n + s) x ∈ W) {n' s' : End K W}
+    (hn' : IsNilpotent n') (hs' : s'.IsSemisimple) (hc' : Commute n' s')
+    (h : n' + s' = (n + s).restrict hW) : s.restrict hWs = s' := by
+  have hadd : n.restrict hWn + s.restrict hWs = (n + s).restrict hW :=
+    LinearMap.ext fun x ↦ Subtype.ext <| by
+      rw [LinearMap.add_apply, Submodule.coe_add, LinearMap.coe_restrict_apply,
+        LinearMap.coe_restrict_apply, LinearMap.coe_restrict_apply, LinearMap.add_apply]
+  exact (isNilpotent_isSemisimple_unique
+    (isNilpotent_restrict_of_forall_exists_pow_apply_eq_zero hn hWn)
+    (hs.restrict ((mem_invtSubmodule_iff_forall_mem_of_mem s).2 hWs)) hn' hs'
+    (LinearMap.restrict_commute hc hWn hWs) hc' (hadd.trans h.symm)).2
 
 /-- The semisimple summand of any decomposition into commuting locally nilpotent and semisimple
 endomorphisms is computed by the Jordan polynomials of the sum. -/
@@ -374,15 +309,15 @@ private theorem isGluedSemisimplePart_of_add {n s : End K V}
     (isLocallyFinite_of_forall_exists_pow_apply_eq_zero hn) hs.isLocallyFinite hWfg
   have hUn' := (mem_invtSubmodule_iff_forall_mem_of_mem n).1 hUn
   have hUs' := (mem_invtSubmodule_iff_forall_mem_of_mem s).1 hUs
-  have hU : ∀ x ∈ U, (n + s) x ∈ U := fun x hx ↦ add_mem (hUn' x hx) (hUs' x hx)
+  have hU := (mem_invtSubmodule_iff_forall_mem_of_mem (n + s)).1 (Module.End.add hUn hUs)
   have : FiniteDimensional K U := Module.Finite.iff_fg.2 hUfg
   obtain ⟨p', hp'⟩ := Module.End.exists_isJordanPolynomialOn hU
   -- On `U` the restrictions of `n` and `s` are a finite-dimensional Jordan–Chevalley
   -- decomposition, so `s` is the Jordan polynomial `p'` there.
-  have hss : IsSemisimple (s.restrict hUs') := hs.restrict hUs
-  have key := hp'.eq_aeval_restrict hU
-    (isNilpotent_restrict_of_forall_exists_pow_apply_eq_zero hn hUn') hss
-    (LinearMap.ext fun x ↦ Subtype.ext (LinearMap.congr_fun hc.eq x)) (LinearMap.ext fun _ ↦ rfl)
+  have hXp := (Commute.all (X - p') p').map (aeval ((n + s).restrict hU))
+  rw [map_sub, aeval_X] at hXp
+  have key := restrict_eq_of_add_eq_restrict hn hs hc hUn' hUs' hU (hp'.isNilpotent_restrict hU)
+    (hp'.isSemisimple_restrict hU) hXp (sub_add_cancel _ _)
   have hsw : s w = aeval (n + s) p' w := by
     simpa using congrArg (fun g : End K U ↦ (g ⟨w, hWU hw⟩ : V)) key
   rw [hsw]
@@ -422,11 +357,10 @@ theorem IsSemisimple.mem_invtSubmodule_of_mem_add {n s : End K V} (hs : s.IsSemi
 endomorphism `s` which commute is stable under `n`. -/
 theorem mem_invtSubmodule_of_mem_add_isSemisimple {n s : End K V}
     (hn : ∀ v, ∃ k : ℕ, (n ^ k) v = 0) (hs : s.IsSemisimple) (hc : Commute n s)
-    {W : Submodule K V} (hW : W ∈ (n + s).invtSubmodule) : W ∈ n.invtSubmodule :=
-  (mem_invtSubmodule_iff_forall_mem_of_mem n).2 fun x hx ↦ by
-    have hsx := (mem_invtSubmodule_iff_forall_mem_of_mem s).1
-      (hs.mem_invtSubmodule_of_mem_add hn hc hW) x hx
-    simpa using sub_mem ((mem_invtSubmodule_iff_forall_mem_of_mem _).1 hW x hx) hsx
+    {W : Submodule K V} (hW : W ∈ (n + s).invtSubmodule) : W ∈ n.invtSubmodule := by
+  have h := invtSubmodule_inf_invtSubmodule_le_invtSubmodule_sub (n + s) s
+    ⟨hW, hs.mem_invtSubmodule_of_mem_add hn hc hW⟩
+  rwa [add_sub_cancel_right] at h
 
 end Module.End
 
@@ -438,18 +372,12 @@ variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
 
 /-! ### The multiplicative decomposition -/
 
-/-- For commuting automorphisms `s` and `u` with `u` locally unipotent, the product `s * u` is
-the sum of `s` and the locally nilpotent endomorphism `s * (u - 1)`, which commutes with `s`. -/
-private theorem additive_decomposition_of_mul {s u : GeneralLinearGroup K V}
-    (hu : ∀ v, ∃ k : ℕ, (((u : End K V) - 1) ^ k) v = 0) (hc : Commute s u) :
-    (∀ v, ∃ k : ℕ, (((s : End K V) * ((u : End K V) - 1)) ^ k) v = 0) ∧
-      Commute ((s : End K V) * ((u : End K V) - 1)) (s : End K V) ∧
-      (s : End K V) * ((u : End K V) - 1) + (s : End K V) = ((s * u : GeneralLinearGroup K V) :
-        End K V) := by
-  have hsu : Commute (s : End K V) ((u : End K V) - 1) :=
-    hc.units_val.sub_right (Commute.one_right _)
-  exact ⟨exists_pow_mul_apply_eq_zero_of_commute hsu hu, (Commute.refl _).mul_left hsu.symm,
-    by rw [mul_sub, mul_one, sub_add_cancel, Units.val_mul]⟩
+/-- For commuting automorphisms `s` and `u` with `u` locally unipotent, the additive nilpotent
+part `s * (u - 1)` of the product `s * u` is locally nilpotent. -/
+private theorem exists_pow_additiveNilpotentPart_apply_eq_zero {s u : GeneralLinearGroup K V}
+    (hu : ∀ v, ∃ k : ℕ, (((u : End K V) - 1) ^ k) v = 0) (hc : Commute s u) (v : V) :
+    ∃ k : ℕ, ((additiveNilpotentPart s u) ^ k) v = 0 :=
+  exists_pow_mul_apply_eq_zero_of_commute (hc.units_val.sub_right (Commute.one_right _)) hu v
 
 variable [PerfectField K]
 
@@ -488,11 +416,11 @@ theorem isSemisimple_locallyUnipotent_unique {s₁ u₁ s₂ u₂ : GeneralLinea
     (hc₁ : Commute s₁ u₁)
     (hs₂ : IsSemisimple s₂) (hu₂ : ∀ v, ∃ k : ℕ, (((u₂ : End K V) - 1) ^ k) v = 0)
     (hc₂ : Commute s₂ u₂) (h : s₁ * u₁ = s₂ * u₂) : s₁ = s₂ ∧ u₁ = u₂ := by
-  obtain ⟨hn₁, hcn₁, hadd₁⟩ := additive_decomposition_of_mul hu₁ hc₁
-  obtain ⟨hn₂, hcn₂, hadd₂⟩ := additive_decomposition_of_mul hu₂ hc₂
-  have hs : s₁ = s₂ := Units.ext (locallyNilpotent_isSemisimple_unique hn₁
-    ((isSemisimple_def s₁).1 hs₁) hn₂ ((isSemisimple_def s₂).1 hs₂) hcn₁ hcn₂
-    (by rw [hadd₁, hadd₂, h])).2
+  have hs : s₁ = s₂ := Units.ext (locallyNilpotent_isSemisimple_unique
+    (exists_pow_additiveNilpotentPart_apply_eq_zero hu₁ hc₁) ((isSemisimple_def s₁).1 hs₁)
+    (exists_pow_additiveNilpotentPart_apply_eq_zero hu₂ hc₂) ((isSemisimple_def s₂).1 hs₂)
+    (additiveNilpotentPart_commute hc₁) (additiveNilpotentPart_commute hc₂)
+    (by rw [additiveNilpotentPart_add, additiveNilpotentPart_add, h])).2
   subst hs
   exact ⟨rfl, mul_left_cancel h⟩
 
@@ -505,30 +433,28 @@ theorem coe_semisimplePart_apply_of_eq_mul {s u : GeneralLinearGroup K V} (hs : 
     {W : Submodule K V} [FiniteDimensional K W] (gW : GeneralLinearGroup K W)
     (hgW : ∀ w : W, ((gW : End K W) w : V) = ((s * u : GeneralLinearGroup K V) : End K V) w)
     (w : W) : ((semisimplePart gW : End K W) w : V) = (s : End K V) w := by
-  obtain ⟨hn, hcn, hadd⟩ := additive_decomposition_of_mul hu hc
+  have hn := exists_pow_additiveNilpotentPart_apply_eq_zero hu hc
+  have hcn := additiveNilpotentPart_commute hc
   have hs' : Module.End.IsSemisimple (s : End K V) := (isSemisimple_def s).1 hs
-  have hW : W ∈ Module.End.invtSubmodule ((s : End K V) * ((u : End K V) - 1) + (s : End K V)) :=
+  have hW : W ∈ Module.End.invtSubmodule (additiveNilpotentPart s u + (s : End K V)) :=
     (mem_invtSubmodule_iff_forall_mem_of_mem _).2 fun x hx ↦ by
-      rw [hadd, ← hgW ⟨x, hx⟩]
+      rw [additiveNilpotentPart_add, ← hgW ⟨x, hx⟩]
       exact Submodule.coe_mem _
   have hWs := (mem_invtSubmodule_iff_forall_mem_of_mem _).1
     (hs'.mem_invtSubmodule_of_mem_add hn hcn hW)
   have hWn := (mem_invtSubmodule_iff_forall_mem_of_mem _).1
     (mem_invtSubmodule_of_mem_add_isSemisimple hn hs' hcn hW)
-  have hss : Module.End.IsSemisimple ((s : End K V).restrict hWs) :=
-    hs'.restrict (hs'.mem_invtSubmodule_of_mem_add hn hcn hW)
   -- The restrictions of `s (u - 1)` and `s` to `W`, and the additive parts of the multiplicative
   -- decomposition of `gW`, are two finite-dimensional Jordan–Chevalley decompositions of `gW`.
-  obtain ⟨hn', hcn', hadd'⟩ := additive_decomposition_of_mul
-    (fun x ↦ ((isUnipotent_def _).1 (isUnipotent_unipotentPart gW)).exists_pow_apply_eq_zero x)
-    (commute_semisimplePart_unipotentPart gW)
-  have key := (isNilpotent_isSemisimple_unique
-    (isNilpotent_restrict_of_forall_exists_pow_apply_eq_zero hn hWn) hss
-    (isNilpotent_iff_of_finite.2 hn') ((isSemisimple_def _).1 (isSemisimple_semisimplePart gW))
-    (LinearMap.ext fun x ↦ Subtype.ext (LinearMap.congr_fun hcn.eq x)) hcn' <| by
-      rw [hadd', semisimplePart_mul_unipotentPart]
-      exact LinearMap.ext fun x ↦ Subtype.ext
-        ((LinearMap.congr_fun hadd x).trans (hgW x).symm)).2
+  have key := restrict_eq_of_add_eq_restrict hn hs' hcn hWn hWs
+    ((mem_invtSubmodule_iff_forall_mem_of_mem _).1 hW)
+    (additiveNilpotentPart_isNilpotent (isUnipotent_unipotentPart gW)
+      (commute_semisimplePart_unipotentPart gW))
+    ((isSemisimple_def _).1 (isSemisimple_semisimplePart gW))
+    (additiveNilpotentPart_commute (commute_semisimplePart_unipotentPart gW)) <| by
+      rw [additiveNilpotentPart_add, semisimplePart_mul_unipotentPart]
+      exact LinearMap.ext fun x ↦ Subtype.ext <| by
+        rw [LinearMap.coe_restrict_apply, additiveNilpotentPart_add, hgW]
   exact (congrArg (fun g : End K W ↦ (g w : V)) key).symm
 
 /-- **The Jordan–Chevalley decomposition is compatible with finite-dimensional stable

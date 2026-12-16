@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Basic
-public import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.Basic
-public import TauCeti.Algebra.Coalgebra.Subcomodule.PointsAction
 public import TauCeti.LinearAlgebra.JordanChevalley.LocallyFinite
-import Mathlib.LinearAlgebra.FreeModule.Basic
+import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.Basic
 import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
 
 /-!
@@ -21,19 +19,19 @@ let `g` be a `K`-valued point of the affine group represented by `H`. The Jordan
 describes their actions on an arbitrary comodule `M`, for instance on the regular comodule `H`,
 which is the regular representation of the group.
 
-The point `g` acts on `K ⊗[k] M` by a locally finite automorphism, because `M` is the union of
-its finite-dimensional subcomodules. Semisimple points act semisimply and unipotent points act
-locally unipotently on `K ⊗[k] M`. Hence the actions of `g_s` and `g_u` form the unique
+The point `g` acts on `K ⊗[k] M` by a locally finite automorphism
+(`TauCeti.Comodule.isLocallyFinite_endOfPoint`). Because `M` is the union of its
+finite-dimensional subcomodules, semisimple points act semisimply
+(`TauCeti.HopfAlgebra.IsSemisimplePoint.isSemisimple_endOfPoint`) and unipotent points act
+locally unipotently
+(`TauCeti.HopfAlgebra.IsUnipotentPoint.exists_pow_endOfPoint_sub_one_apply_eq_zero`) on
+`K ⊗[k] M`. Hence the actions of `g_s` and `g_u` form the unique
 commuting factorization of the action of `g` into a semisimple and a locally unipotent
 automorphism, that is, its multiplicative Jordan–Chevalley decomposition, and they induce the
 Jordan factors of the action of `g` on every finite-dimensional stable subspace of `K ⊗[k] M`.
 
 ## Main results
 
-* `TauCeti.HopfAlgebra.IsSemisimplePoint.isSemisimple_endOfPoint`: a semisimple point acts
-  semisimply on the scalar extension of every comodule.
-* `TauCeti.HopfAlgebra.IsUnipotentPoint.exists_pow_endOfPoint_sub_one_apply_eq_zero`: a unipotent
-  point acts locally unipotently on the scalar extension of every comodule.
 * `TauCeti.HopfAlgebra.Point.isSemisimple_ofLinearEquiv_pointsAction_semisimplePart`,
   `TauCeti.HopfAlgebra.Point.exists_pow_pointsAction_unipotentPart_sub_one_apply_eq_zero`,
   `TauCeti.HopfAlgebra.Point.commute_ofLinearEquiv_pointsAction_semisimplePart_unipotentPart` and
@@ -62,36 +60,7 @@ open scoped TensorProduct
 
 namespace TauCeti.HopfAlgebra
 
-universe u v x
-
-section Points
-
-variable {k : Type u} {H : Type v} {K : Type x} [Field k] [Ring H] [_root_.HopfAlgebra k H]
-  [Field K] [Algebra k K]
-
-/-- A semisimple point acts semisimply on the scalar extension of every comodule, not only of
-the finite-dimensional ones: the comodule is the union of its finite-dimensional
-subcomodules. -/
-theorem IsSemisimplePoint.isSemisimple_endOfPoint {g : WithConv (H →ₐ[k] K)}
-    (hg : IsSemisimplePoint g) (M : Type u) [AddCommGroup M] [Module k M] [Comodule k H M] :
-    Module.End.IsSemisimple (Comodule.endOfPoint M g.ofConv) :=
-  Comodule.isSemisimple_endOfPoint_of_forall_finite g.ofConv fun N _ ↦
-    have : Module.Finite k N := Module.Finite.equiv N.toSubmoduleEquiv.symm
-    (isSemisimplePoint_iff_forall_isSemisimple_endOfPoint g).1 hg
-      (FGComoduleCat.of (R := k) (C := H) N)
-
-/-- A unipotent point acts locally unipotently on the scalar extension of every comodule: the
-comodule is the union of its finite-dimensional subcomodules, on each of which the point acts
-unipotently. -/
-theorem IsUnipotentPoint.exists_pow_endOfPoint_sub_one_apply_eq_zero {g : WithConv (H →ₐ[k] K)}
-    (hg : IsUnipotentPoint g) (M : Type u) [AddCommGroup M] [Module k M] [Comodule k H M]
-    (z : K ⊗[k] M) : ∃ n : ℕ, ((Comodule.endOfPoint M g.ofConv - 1) ^ n) z = 0 :=
-  Comodule.exists_pow_endOfPoint_sub_one_apply_eq_zero_of_forall_finite g.ofConv (fun N _ ↦
-    have : Module.Finite k N := Module.Finite.equiv N.toSubmoduleEquiv.symm
-    (isUnipotentPoint_iff_forall_isNilpotent_endOfPoint_sub_one g).1 hg
-      (FGComoduleCat.of (R := k) (C := H) N)) z
-
-end Points
+universe u
 
 namespace Point
 
@@ -134,6 +103,7 @@ theorem commute_ofLinearEquiv_pointsAction_semisimplePart_unipotentPart :
 
 /-- The actions of the semisimple and unipotent parts of a point on the scalar extension of a
 comodule multiply to the action of the point. -/
+@[simp]
 theorem ofLinearEquiv_pointsAction_semisimplePart_mul_unipotentPart :
     LinearMap.GeneralLinearGroup.ofLinearEquiv
         (Comodule.pointsAction M (semisimplePart k H K g)) *

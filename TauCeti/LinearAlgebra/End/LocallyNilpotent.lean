@@ -40,11 +40,11 @@ a grading by `ℕ`, such as divided differences on a polynomial ring, form local
 * `IsNilpotent.exists_pow_apply_eq_zero`: a nilpotent endomorphism is locally nilpotent.
 * `Module.End.pow_mul_apply_eq_zero_of_commute`,
   `Module.End.exists_pow_mul_apply_eq_zero_of_commute`: multiplying an endomorphism by one that
-  commutes with it preserves its order of nilpotence at each vector, hence local nilpotence.
+  commutes with it preserves every exponent killing a given vector, hence local nilpotence.
 * `Module.End.isNilpotent_restrict_of_forall_exists_pow_apply_eq_zero`: a locally nilpotent
   endomorphism is nilpotent on every finitely generated stable submodule.
 * `Module.End.pow_smul_apply_eq_zero`, `Module.End.exists_pow_smul_apply_eq_zero`: scaling an
-  endomorphism preserves its order of nilpotence at each vector, hence local nilpotence.
+  endomorphism preserves every exponent killing a given vector, hence local nilpotence.
 * `Algebra.lsmul_smul_pow_apply_eq_zero`, `Algebra.exists_pow_lsmul_smul_apply_eq_zero`: if `t`
   acts locally nilpotently on a module over `K`, so does each multiple `y • t` by a scalar `y` of a
   `K`-algebra structure, through `Algebra.lsmul`.
@@ -87,7 +87,7 @@ theorem IsNilpotent.exists_pow_apply_eq_zero {R M : Type*} [Semiring R] [AddComm
   obtain ⟨n, hn⟩ := hf
   exact ⟨n, by rw [hn, LinearMap.zero_apply]⟩
 
-/-- Composing with a commuting endomorphism preserves the order of nilpotence at each vector: if
+/-- Composing with a commuting endomorphism preserves every exponent killing a given vector: if
 `f ^ n` kills `x`, so does `(g * f) ^ n` for every `g` commuting with `f`. -/
 theorem Module.End.pow_mul_apply_eq_zero_of_commute {R M : Type*} [Semiring R] [AddCommMonoid M]
     [Module R M] {f g : Module.End R M} (h : Commute g f) {x : M} {n : ℕ} (hn : (f ^ n) x = 0) :
@@ -110,7 +110,7 @@ theorem Module.End.isNilpotent_restrict_of_forall_exists_pow_apply_eq_zero {R M 
   Module.End.isNilpotent_iff_of_finite.2 fun x ↦ (hf x).imp fun n hn ↦ Subtype.ext <| by
     rw [Module.End.pow_restrict, LinearMap.coe_restrict_apply, hn, Submodule.coe_zero]
 
-/-- Scaling an endomorphism preserves its order of nilpotence at each vector: if `f ^ n` kills
+/-- Scaling an endomorphism preserves every exponent killing a given vector: if `f ^ n` kills
 `x`, so does `(t • f) ^ n`. The scalar `t` may come from any monoid whose action commutes with
 the linear maps, such as the natural numbers or a commutative coefficient semiring. -/
 theorem Module.End.pow_smul_apply_eq_zero {R S M : Type*} [Semiring R] [AddCommMonoid M]
