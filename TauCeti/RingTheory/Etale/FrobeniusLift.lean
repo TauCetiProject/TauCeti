@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.DeltaRing.Basic
 public import Mathlib.RingTheory.Etale.Basic
 
 import TauCeti.Algebra.CharP.Frobenius.PowRingHom
+import TauCeti.RingTheory.DeltaRing.RankOne
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Smooth.AdicCompletion
 import TauCeti.RingTheory.Unramified.AdicCompletion
@@ -59,6 +60,8 @@ ring with a Frobenius lift intertwines the two Frobenius maps as soon as it does
   unique endomorphism which extends `ψ ^ n` and lifts the `p ^ n`-th power map.
 * `TauCeti.DeltaRing.IsFrobeniusLift.completedEtaleFrobenius_algebraMap_of_isFrobeniusLift`: if `R`
   itself has a Frobenius lift extending that of `A`, the completed étale Frobenius extends it.
+* `TauCeti.DeltaRing.IsFrobeniusLift.completedEtaleFrobenius_algebraMap_of_pow_eq_one`: it sends
+  a root of unity `ζ` of `R` of order prime to `p` to `ζ ^ p`.
 
 ## References
 
@@ -186,7 +189,8 @@ theorem semiconj_completedEtaleFrobenius [IsHausdorff (span {(p : S)}) S] {σ : 
 /-- **Naturality of the completed étale Frobenius in pairs.** Let `f : A →+* A'` intertwine the
 Frobenius lifts `ψ` and `ψ'`, and let `R'` be a formally étale `A'`-algebra. Every ring homomorphism
 `g` between the `p`-adic completions of `R` and `R'` which restricts to `f` intertwines their
-completed étale Frobenius maps. -/
+completed étale Frobenius maps. This applies to the map induced by a ring homomorphism `R →+* R'`
+which restricts to `f`. -/
 theorem semiconj_completedEtaleFrobenius_of_semiconj {A' R' : Type*} [CommRing A'] [CommRing R']
     [Algebra A' R'] [Algebra.FormallyEtale A' R'] {ψ' : A' →+* A'} (hψ' : IsFrobeniusLift p ψ')
     {f : A →+* A'} (hf : Semiconj f ψ ψ')
@@ -242,6 +246,15 @@ theorem completedEtaleFrobenius_algebraMap_of_isFrobeniusLift {σ : R →+* R}
   rw [← IsScalarTower.algebraMap_apply, completedEtaleFrobenius_algebraMap,
     IsScalarTower.algebraMap_apply A R]
   exact congr(algebraMap R _ ($hσA a))
+
+/-- The completed étale Frobenius sends a root of unity `ζ` of `R` of order prime to `p` to
+`ζ ^ p`. -/
+theorem completedEtaleFrobenius_algebraMap_of_pow_eq_one {n : ℕ} (hn : n.Coprime p) {ζ : R}
+    (hζ : ζ ^ n = 1) :
+    hψ.completedEtaleFrobenius R (algebraMap R _ ζ) = algebraMap R _ (ζ ^ p) := by
+  rw [map_pow]
+  exact (hψ.isFrobeniusLift_completedEtaleFrobenius R).apply_eq_pow_of_pow_eq_one hn
+    (by rw [← map_pow, hζ, map_one])
 
 end IsFrobeniusLift
 

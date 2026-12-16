@@ -11,7 +11,6 @@ public import TauCeti.RingTheory.Etale.FrobeniusLift
 import Mathlib.Algebra.Divisibility.Prod
 import Mathlib.NumberTheory.Zsqrtd.GaussianInt
 import Mathlib.RingTheory.RootsOfUnity.Complex
-import TauCeti.RingTheory.DeltaRing.RankOne
 import TauCeti.RingTheory.Etale.Idempotent
 import TauCeti.RingTheory.Ideal.Maps
 
@@ -24,7 +23,7 @@ show that neither étaleness nor the completion can be dropped.
 * The `p`-adic completion of a formally étale `ℤ`-algebra `R` has exactly one Frobenius lift. For
   `R = ℤ × ℤ` it is the identity. If `i ∈ R` is a square root of `-1`, as in `R = ℤ[i, 1 / 2]`, then
   it sends `i` to `-i` at the prime `3`, which is inert in `ℤ[i]`, and fixes `i` at the prime `5`,
-  which splits.
+  which splits. If `p` is invertible in `R`, the completion is zero.
 * The ring `ℤ[i]` is ramified at `2`, and its `2`-adic completion has no Frobenius lift.
 * The smooth `ℤ`-algebra `ℤ[t]` is not étale, and its `p`-adic completion has two different
   Frobenius lifts, extending `t ↦ t ^ p` and `t ↦ t ^ p + p`.
@@ -63,29 +62,28 @@ example : isFrobeniusLift_id_int.completedEtaleFrobenius (p := p) (ℤ × ℤ) =
     ⟨isFrobeniusLift_id_int.dvd_sub_pow x.1, isFrobeniusLift_id_int.dvd_sub_pow x.2⟩
   simpa using map_dvd (algebraMap (ℤ × ℤ) (AdicCompletion (span {(p : ℤ × ℤ)}) (ℤ × ℤ))) h
 
-/-- At an odd prime `p`, the completed étale Frobenius sends a square root `i` of `-1` to
-`i ^ p`. -/
-theorem completedEtaleFrobenius_of_sq_eq_neg_one (hi : i ^ 2 = -1) (h2 : p ≠ 2) :
-    isFrobeniusLift_id_int.completedEtaleFrobenius (p := p) R (algebraMap R _ i) =
-      algebraMap R _ (i ^ p) := by
-  have h4 : Nat.Coprime 4 p := (Nat.coprime_two_left.mpr (hp.out.odd_of_ne_two h2)).pow_left 2
-  rw [map_pow]
-  refine (isFrobeniusLift_id_int.isFrobeniusLift_completedEtaleFrobenius R)
-    |>.apply_eq_pow_of_pow_eq_one h4 ?_
-  rw [← map_pow, pow_mul i 2 2, hi, neg_one_sq, map_one]
-
-/-- At the inert prime `3`, it sends `i` to `-i`. -/
+/-- At the inert prime `3`, the completed étale Frobenius sends a square root `i` of `-1` to
+`-i`. -/
 example (hi : i ^ 2 = -1) :
     isFrobeniusLift_id_int.completedEtaleFrobenius (p := 3) R (algebraMap R _ i) =
       algebraMap R _ (-i) := by
-  rw [completedEtaleFrobenius_of_sq_eq_neg_one 3 hi (by decide), pow_succ, hi, neg_one_mul]
+  rw [isFrobeniusLift_id_int.completedEtaleFrobenius_algebraMap_of_pow_eq_one (n := 4) (by decide)
+    (by rw [pow_mul i 2 2, hi, neg_one_sq]), pow_succ, hi, neg_one_mul]
 
 /-- At the split prime `5`, it fixes `i`. -/
 example [Fact (Nat.Prime 5)] (hi : i ^ 2 = -1) :
     isFrobeniusLift_id_int.completedEtaleFrobenius (p := 5) R (algebraMap R _ i) =
       algebraMap R _ i := by
-  rw [completedEtaleFrobenius_of_sq_eq_neg_one 5 hi (by decide), pow_succ, pow_mul i 2 2, hi,
-    neg_one_sq, one_mul]
+  have h4 : i ^ 4 = 1 := by rw [pow_mul i 2 2, hi, neg_one_sq]
+  rw [isFrobeniusLift_id_int.completedEtaleFrobenius_algebraMap_of_pow_eq_one (by decide) h4,
+    pow_succ, h4, one_mul]
+
+omit [Algebra.FormallyEtale ℤ R] hp in
+/-- At a prime `p` which is invertible in `R`, the `p`-adic completion is the zero ring, so its
+Frobenius is its only endomorphism. -/
+example (h : IsUnit (p : R)) : Subsingleton (AdicCompletion (span {(p : R)}) R) := by
+  rw [span_singleton_eq_top.mpr h]
+  exact IsHausdorff.subsingleton (R := R) inferInstance
 
 /-- The `2`-adic completion of `ℤ[i]` has no Frobenius lift. -/
 example (φ : AdicCompletion (span {((2 : ℕ) : GaussianInt)}) GaussianInt →+*

@@ -13,9 +13,7 @@ public import Mathlib.RingTheory.Localization.Away.Basic
 public import TauCeti.RingTheory.AdicCompletion.Algebra
 public import TauCeti.RingTheory.Ideal.Maps
 
-import Mathlib.RingTheory.AdicCompletion.Completeness
 import TauCeti.Algebra.Module.Projective.Vanishing
-import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Multiplicity
 import TauCeti.RingTheory.FiniteType.PointSeparation
 
