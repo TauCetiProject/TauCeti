@@ -22,7 +22,9 @@ idempotent (`TauCeti.isIdempotentElem_of_splitting_left`,
 `TauCeti.isIdempotentElem_of_splitting_middle` and `TauCeti.isIdempotentElem_of_splitting_right`),
 and `TauCeti.prodSpanSingletonLinearEquiv` identifies `Ae₀ × Ae₂` with `Ae₁`, by
 `(x, z) ↦ x a₀ + z b₁`, with inverse `w ↦ (w b₀, w a₁)`. Equivalently, `e₁` is the sum of the
-orthogonal idempotents `b₀ a₀` and `a₁ b₁`, which are equivalent to `e₀` and `e₂`.
+orthogonal idempotents `b₀ a₀` and `a₁ b₁`, which are equivalent to `e₀` and `e₂`. The four
+elements are then also absorbed on the left, so `a₀ ∈ e₀Ae₁`, `b₀ ∈ e₁Ae₀`, `a₁ ∈ e₁Ae₂` and
+`b₁ ∈ e₂Ae₁` (`TauCeti.mul_left_differential_of_splitting` and its three companions).
 
 This is the shape of the Serre decomposition of projective modules over quiver Hecke algebras
 (Khovanov–Lauda, Rouquier), where the elements are words in crossings and dots.
@@ -77,6 +79,34 @@ theorem isIdempotentElem_of_splitting_middle : IsIdempotentElem e₁ := by
     _ = b₀ * a₀ + a₁ * b₁ := by
         rw [h₀, h₂, ha, hb, hb₀, ha₁]
         simp
+
+include ha₀ h₀ h₁ ha in
+/-- In a split complex of principal left ideals the first differential satisfies
+`e₀ a₀ = a₀`, so `a₀ ∈ e₀Ae₁`. -/
+theorem mul_left_differential_of_splitting : e₀ * a₀ = a₀ := by
+  calc e₀ * a₀ = a₀ * (b₀ * a₀ + a₁ * b₁) := by
+        rw [mul_add, ← mul_assoc, ← mul_assoc, h₀, ha, zero_mul, add_zero]
+    _ = a₀ := by rw [h₁, ha₀]
+
+include hb₀ h₀ h₁ hb in
+/-- In a split complex of principal left ideals the first homotopy satisfies `e₁ b₀ = b₀`,
+so `b₀ ∈ e₁Ae₀`. -/
+theorem mul_left_homotopy_of_splitting : e₁ * b₀ = b₀ := by
+  rw [← h₁, add_mul, mul_assoc, mul_assoc, h₀, hb, mul_zero, add_zero, hb₀]
+
+include ha₁ h₂ h₁ ha in
+/-- In a split complex of principal left ideals the second differential satisfies
+`e₁ a₁ = a₁`, so `a₁ ∈ e₁Ae₂`. -/
+theorem mul_right_differential_of_splitting : e₁ * a₁ = a₁ := by
+  rw [← h₁, add_mul, mul_assoc, mul_assoc, ha, h₂, mul_zero, zero_add, ha₁]
+
+include hb₁ h₂ h₁ hb in
+/-- In a split complex of principal left ideals the second homotopy satisfies `e₂ b₁ = b₁`,
+so `b₁ ∈ e₂Ae₁`. -/
+theorem mul_right_homotopy_of_splitting : e₂ * b₁ = b₁ := by
+  calc e₂ * b₁ = b₁ * (b₀ * a₀ + a₁ * b₁) := by
+        rw [mul_add, ← mul_assoc, ← mul_assoc, hb, h₂, zero_mul, zero_add]
+    _ = b₁ := by rw [h₁, hb₁]
 
 /-- **Splitting `Ae₁` as `Ae₀ ⊕ Ae₂`.** Given `a₀ ∈ Ae₁`, `b₀ ∈ Ae₀`, `a₁ ∈ Ae₂` and `b₁ ∈ Ae₁`
 with `a₀ b₀ = e₀`, `b₁ a₁ = e₂`, `b₀ a₀ + a₁ b₁ = e₁`, `a₀ a₁ = 0` and `b₁ b₀ = 0`, the map
