@@ -114,6 +114,13 @@ theorem tensor_monodromy :
       SemilinearTensor.map L LinearMap.id M'.monodromy :=
   (rfl)
 
+/-- Restriction to a submonoid `H` of `G` is compatible with tensor products. -/
+@[simp]
+theorem restrictSubmonoid_tensor {S : Type*} [SetLike S G] [SubmonoidClass S G] (H : S) :
+    (M.tensor M').restrictSubmonoid H =
+      (M.restrictSubmonoid H).tensor (M'.restrictSubmonoid H) := by
+  ext <;> simp
+
 variable [SMulCommClass G F L] [Module F D] [IsScalarTower F L D] [Module F D']
   [IsScalarTower F L D'] [Module F D''] [IsScalarTower F L D'']
 
