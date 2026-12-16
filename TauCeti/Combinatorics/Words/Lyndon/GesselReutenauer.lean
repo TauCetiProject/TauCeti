@@ -5,26 +5,25 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.Perm.Cycle.Type
 public import TauCeti.Combinatorics.Words.Lyndon.CFLFactorization
-public import TauCeti.Data.Fin.Tuple.Sort
 public import TauCeti.Data.Fin.Tuple.Standardize
-public import TauCeti.GroupTheory.Perm.ComputedCycleType
 import TauCeti.Combinatorics.Words.CyclicFactor
-import TauCeti.Data.Multiset.Sort
-import TauCeti.GroupTheory.Perm.Cycle.Enumeration
-import TauCeti.GroupTheory.Perm.Cycle.PeriodicOrbit
+import TauCeti.Combinatorics.Words.Lyndon.SortReading
+import TauCeti.GroupTheory.Perm.FiberSubgroup
 import TauCeti.Order.Monotone.FiberCard
 
 /-!
 # The Gessel–Reutenauer bijection
 
-`TauCeti.exists_equiv_lyndonMultiset` matches words with multisets of Lyndon words.
-It preserves letter counts and takes the cycle lengths of the standardization, including
-fixed points, to the lengths of the Lyndon words.
+`TauCeti.exists_equiv_lyndonMultiset` proves the existence of an equivalence between
+words of length `n` and multisets of Lyndon words of total length `n`. It preserves letter
+counts and matches the cycle lengths of the standardization, including fixed points,
+with the lengths of the factors.
 
-We follow `Tuple.sort`, the inverse of `Tuple.standardize`, starting just after the least
-index of each cycle. Stability makes the result a Lyndon word
-(`Tuple.isLyndon_ofFn_sort_pow_of_isCycleMin`). The cyclic readings of any fixed length
+The proof constructs a witness by following `Tuple.sort`, the inverse of `Tuple.standardize`,
+starting just after the least index of each cycle. Stability makes each full cycle reading
+a Lyndon word (`Tuple.isLyndon_sortReading_of_isCycleMin`). The readings of any fixed length
 are in lexicographic order by starting rank (`Tuple.monotone_sortReading`). At a positive
 common multiple of the cycle lengths, their last letters recover the original word in order.
 
@@ -45,60 +44,42 @@ namespace Tuple
 
 variable {α : Type*} [LinearOrder α] {n : ℕ}
 
-/-- Reading a cycle of the stable sort just after its least index gives a Lyndon word. -/
-public theorem isLyndon_ofFn_sort_pow_of_isCycleMin (i : Fin n → α) {x : Fin n}
-    (hx : (sort i).IsCycleMin x) :
-    (List.ofFn fun j : Fin (minimalPeriod (sort i) x) ↦
-      i (sort i ((sort i ^ (j : ℕ)) x))).IsLyndon := by
-  let d := minimalPeriod (sort i) x
-  have hd : 0 < d := minimalPeriod_pos_of_mem_periodicPts ((sort i).injective.mem_periodicPts x)
-  refine List.isLyndon_iff.mpr ⟨mt List.ofFn_eq_nil_iff.mp hd.ne', ?_⟩
-  intro k hk hkd
-  rw [List.length_ofFn] at hkd
-  have hlt : x < (sort i ^ k) x :=
-    (hx _ (Perm.SameCycle.refl _ _).pow_right).lt_of_ne
-      (Perm.pow_apply_ne_self_of_pos_of_lt_minimalPeriod hk.ne' hkd).symm
-  rw [← sortReading_def, drop_sortReading]
-  refine (sortReading_lt_or_prefix i (d - k) d hlt).resolve_right fun ⟨_, h⟩ ↦ ?_
-  -- A tie would take the first rank strictly below the minimum when the second returns.
-  rw [← Perm.mul_apply, ← pow_add, Nat.sub_add_cancel hkd.le,
-    Perm.coe_pow _ (minimalPeriod (sort i) x), iterate_minimalPeriod] at h
-  exact (hx _ (Perm.SameCycle.refl _ _).pow_right).not_gt h
-
 private abbrev Factor (α : Type*) [LinearOrder α] :=
   Σ d, {w : Fin d → α // (List.ofFn w).IsLyndon}
 
 private def factor (i : Fin n → α) (x : Fin n) : Factor α :=
   let y := (sort i).cycleMin x
   ⟨minimalPeriod (sort i) y, fun j ↦ i (sort i ((sort i ^ (j : ℕ)) y)),
-    isLyndon_ofFn_sort_pow_of_isCycleMin i ((sort i).isCycleMin_cycleMin x)⟩
+    by
+      rw [← sortReading_def]
+      exact isLyndon_sortReading_of_isCycleMin i ((sort i).isCycleMin_cycleMin x)⟩
 
 private def necklaces (i : Fin n → α) : Multiset (Factor α) :=
   (univ.image (sort i).cycleMin).val.map (factor i)
 
 private theorem map_fst_necklaces (i : Fin n → α) :
     (necklaces i).map Sigma.fst = (standardize i).partition.parts := by
-  rw [necklaces, Multiset.map_map, Perm.image_cycleMin, standardize_def,
-    Perm.parts_partition_inv, ← Perm.fullCycleType_def, ← Perm.computedCycleType_eq_fullCycleType,
-    Perm.computedCycleType]
-  refine Multiset.map_congr rfl fun x _ ↦ ?_
-  rw [Perm.cycleLenOf_eq_minimalPeriod]
-  exact ((sort i).sameCycle_cycleMin x).minimalPeriod_eq.symm
+  calc
+    _ = (sort i).computedCycleType := by
+      rw [necklaces, Multiset.map_map, Perm.image_cycleMin, Perm.computedCycleType]
+      refine Multiset.map_congr rfl fun x _ ↦ ?_
+      rw [Perm.cycleLenOf_eq_minimalPeriod]
+      exact ((sort i).sameCycle_cycleMin x).minimalPeriod_eq.symm
+    _ = (standardize i).partition.parts := by
+      rw [Perm.computedCycleType_eq_fullCycleType, Perm.fullCycleType_def,
+        standardize_def, Perm.parts_partition_inv]
 
 -- Group weights on ranks by their cycle minimum. We use indicators of letters and of readings.
 private theorem sum_necklaces {M : Type*} [AddCommMonoid M] (i : Fin n → α) (f : Fin n → M)
     (g : (w : Factor α) → Fin w.fst → M)
     (hg : ∀ x j, g (factor i x) j = f ((sort i ^ (j : ℕ)) ((sort i).cycleMin x))) :
     ∑ x, f x = ((necklaces i).map fun w ↦ ∑ j, g w j).sum := by
-  rw [necklaces, Multiset.map_map, ← sum_eq_multiset_sum]
-  refine (sum_image' f fun x _ ↦ ?_).symm
-  simp only [comp_apply, hg, Perm.cycleMin_cycleMin]
-  rw [Fin.sum_univ_eq_sum_range (fun k ↦ f ((sort i ^ k) ((sort i).cycleMin x)))]
-  dsimp only [factor]
-  rw [Perm.cycleMin_cycleMin, Perm.sum_range_minimalPeriod]
-  congr 1
-  ext y
-  simp only [mem_filter, ← Perm.cycleMin_eq_cycleMin_iff, Perm.cycleMin_cycleMin, eq_comm]
+  rw [← (sort i).sum_image_cycleMin f, necklaces, Multiset.map_map, ← sum_eq_multiset_sum]
+  refine sum_congr rfl fun x hx ↦ ?_
+  rw [Perm.image_cycleMin] at hx
+  have hmin := Perm.cycleMin_eq_self_iff.mpr (mem_filter.mp hx).2
+  simp only [comp_apply, hg]
+  exact congrArg (fun y ↦ ∑ j : Fin (minimalPeriod (sort i) y), f ((sort i ^ (j : ℕ)) y)) hmin.symm
 
 private theorem card_filter_eq_sum_necklaces (i : Fin n → α) (a : α) :
     #{j | i j = a} = ((necklaces i).map fun w ↦ #{j | w.snd.val j = a}).sum := by
@@ -131,50 +112,54 @@ private theorem necklaces_injective : Injective (necklaces (α := α) (n := n)) 
   -- After a common multiple of the cycle lengths the last letter is the original letter.
   obtain ⟨k, hk⟩ := Nat.exists_eq_add_one_of_ne_zero (Fintype.card_pos (α := Perm (Fin n))).ne'
   funext x
-  have ht := congrFun (he (k + 1)) x
-  rw [sortReading_def, sortReading_def, List.ofFn_inj] at ht
-  have hl := congrFun ht (Fin.last k)
-  simpa only [Fin.val_last, ← Perm.mul_apply, ← pow_succ', ← hk, pow_card_eq_one,
-    Perm.one_apply] using hl
+  have hreturn (u : Fin n → α) : (sort u ^ (k + 1)) x = x := by
+    rw [← hk, pow_card_eq_one, Perm.one_apply]
+  rw [← getLast_sortReading_of_pow_apply_eq_self i (hreturn i),
+    ← getLast_sortReading_of_pow_apply_eq_self i' (hreturn i')]
+  exact List.getLast_congr _ _ (congrFun (he (k + 1)) x)
 
 private def encode (i : Fin n → α) : LyndonMultiset α n :=
   ⟨necklaces i, by
     rw [map_fst_necklaces, Nat.Partition.parts_sum, Fintype.card_fin]⟩
 
+private theorem val_encode (i : Fin n → α) : (encode i).val = necklaces i := rfl
+
 open LyndonMultiset
 
-private theorem perm_concatenate_encode (i : Fin n → α) :
-    (List.ofFn (concatenate (encode i))).Perm (List.ofFn i) := by
-  rw [ofFn_concatenate, List.perm_iff_count]
-  intro a
-  simp only [List.count_flatten, Multiset.sortLyndon_def, Multiset.sum_map_sort, Multiset.map_map,
-    comp_def, List.count_ofFn, encode, card_filter_eq_sum_necklaces i a]
+private theorem card_filter_concatenate_encode (i : Fin n → α) (a : α) :
+    #{j | (encode i).concatenate j = a} = #{j | i j = a} := by
+  rw [card_filter_concatenate, val_encode, card_filter_eq_sum_necklaces]
 
 private theorem encode_bijective : Bijective (encode (α := α) (n := n)) := by
-  have hi : Injective (encode (α := α) (n := n)) :=
-    fun _ _ h ↦ necklaces_injective (congrArg Subtype.val h)
+  have hi : Injective (encode (α := α) (n := n)) := by
+    intro i j h
+    apply necklaces_injective
+    rw [← val_encode, ← val_encode, h]
   have hc := concatenate_injective (α := α) (n := n)
   refine ⟨hi, fun s ↦ ?_⟩
-  -- The composite injects the finite set of rearrangements of the concatenation into itself.
-  let v := List.ofFn (concatenate s)
-  let S : Set (Fin n → α) := List.ofFn ⁻¹' {l | l ∈ v.permutations}
-  have hS : S.Finite := v.permutations.finite_toSet.preimage List.ofFn_injective.injOn
-  have hm : Set.MapsTo (concatenate ∘ encode) S S := by
-    intro i hi
-    exact List.mem_permutations.mpr ((perm_concatenate_encode i).trans
-      (List.mem_permutations.mp hi))
-  have hb := (hS.injOn_iff_bijOn_of_mapsTo hm).mp (hc.comp hi).injOn
-  obtain ⟨i, _, h⟩ := hb.surjOn (a := concatenate s) (List.mem_permutations.mpr (.refl v))
-  exact ⟨i, hc h⟩
+  -- Restrict the composite to the finite rearrangement class of the target concatenation.
+  let S := {i : Fin n → α // ∀ a, #{j | i j = a} = #{j | s.concatenate j = a}}
+  have : Finite S := by
+    -- The quotient equivalence uses classical decidable equality on letters.
+    unfold S
+    convert Finite.of_equiv _ (quotientFiberSubgroupEquiv s.concatenate) using 1
+    congr!
+  let F : S → S := fun i ↦ ⟨(encode i.val).concatenate,
+    fun a ↦ (card_filter_concatenate_encode i.val a).trans (i.property a)⟩
+  have hF : Injective F := fun _ _ h ↦ Subtype.ext (hi (hc (congrArg Subtype.val h)))
+  obtain ⟨i, h⟩ := Finite.surjective_of_injective hF ⟨s.concatenate, fun _ ↦ rfl⟩
+  exact ⟨i.val, hc (congrArg Subtype.val h)⟩
 
 end Tuple
 
-/-- **The Gessel–Reutenauer bijection.** Words of length `n` correspond to multisets of
-Lyndon words of total length `n`. Their lengths are the cycle lengths of the standardization,
-including fixed points, and the correspondence preserves the multiplicity of every letter. -/
+/-- **The Gessel–Reutenauer bijection.** There exists an equivalence between words of
+length `n` and multisets of Lyndon words of total length `n` preserving letter counts and
+matching factor lengths with the cycle lengths of the standardization, including fixed points.
+The proof constructs its witness by reading the cycles of the inverse standardization. -/
 public theorem TauCeti.exists_equiv_lyndonMultiset (α : Type*) [LinearOrder α] (n : ℕ) :
     ∃ e : (Fin n → α) ≃ LyndonMultiset α n,
       ∀ i, (e i).val.map Sigma.fst = (Tuple.standardize i).partition.parts ∧
-        ∀ a : α, #{j | i j = a} = ((e i).val.map fun x ↦ #{j | x.snd.val j = a}).sum :=
-  ⟨Equiv.ofBijective Tuple.encode Tuple.encode_bijective, fun i ↦
-    ⟨Tuple.map_fst_necklaces i, Tuple.card_filter_eq_sum_necklaces i⟩⟩
+        ∀ a : α, #{j | i j = a} = ((e i).val.map fun x ↦ #{j | x.snd.val j = a}).sum := by
+  refine ⟨Equiv.ofBijective Tuple.encode Tuple.encode_bijective, fun i ↦ ?_⟩
+  rw [Equiv.coe_ofBijective, Tuple.val_encode]
+  exact ⟨Tuple.map_fst_necklaces i, Tuple.card_filter_eq_sum_necklaces i⟩

@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Fin.Tuple.Sort
 public import Mathlib.GroupTheory.Perm.Sign
 import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Data.List.Iterate
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.Data.Finset.Sort
 import TauCeti.Data.Set.Finite
@@ -146,10 +147,24 @@ theorem sign_sort_comp_swap {b : Fin m → β} {i j : Fin m} (hij : (j : ℕ) = 
 /-- The next `k` entries of `i` obtained by iterating the stable sorting permutation
 from `x`, beginning at `sort i x`. -/
 def sortReading (i : Fin m → β) (k : ℕ) (x : Fin m) : List β :=
-  List.ofFn fun j : Fin k ↦ i (sort i ((sort i ^ (j : ℕ)) x))
+  (List.iterate (sort i) x k).map (i ∘ sort i)
 
+/-- A reading contains one entry per step, even when the permutation revisits a rank. -/
+@[simp] theorem length_sortReading (i : Fin m → β) (k : ℕ) (x : Fin m) :
+    (sortReading i k x).length = k := by
+  rw [sortReading, List.length_map, List.length_iterate]
+
+/-- Entry `j` is the letter visited on step `j + 1`. -/
+@[simp] theorem getElem_sortReading (i : Fin m → β) (k : ℕ) (x : Fin m) (j : ℕ)
+    (h : j < (sortReading i k x).length) :
+    (sortReading i k x)[j] = i (sort i ((sort i ^ j) x)) := by
+  simp only [sortReading, List.getElem_map, List.getElem_iterate, Function.comp_apply,
+    Equiv.Perm.coe_pow]
+
+/-- The reading as a list indexed by the steps of the permutation. -/
 theorem sortReading_def (i : Fin m → β) (k : ℕ) (x : Fin m) :
-    sortReading i k x = List.ofFn fun j : Fin k ↦ i (sort i ((sort i ^ (j : ℕ)) x)) := (rfl)
+    sortReading i k x = List.ofFn fun j : Fin k ↦ i (sort i ((sort i ^ (j : ℕ)) x)) := by
+  apply List.ext_getElem <;> simp
 
 /-- A reading contains exactly the entries visited in the first `k` steps. -/
 @[simp] theorem mem_sortReading_iff {i : Fin m → β} {k : ℕ} {x : Fin m} {a : β} :
@@ -158,17 +173,20 @@ theorem sortReading_def (i : Fin m → β) (k : ℕ) (x : Fin m) :
 
 /-- Reading for zero steps gives the empty list. -/
 @[simp] theorem sortReading_zero (i : Fin m → β) (x : Fin m) : sortReading i 0 x = [] := by
-  simp [sortReading_def]
-
-/-- A reading contains one entry per step, even when the permutation revisits a rank. -/
-@[simp] theorem length_sortReading (i : Fin m → β) (k : ℕ) (x : Fin m) :
-    (sortReading i k x).length = k := by
-  rw [sortReading_def, List.length_ofFn]
+  simp [sortReading, List.iterate]
 
 /-- After the first entry, reading continues from the next rank in the cycle. -/
 @[simp] theorem sortReading_succ (i : Fin m → β) (k : ℕ) (x : Fin m) :
     sortReading i (k + 1) x = i (sort i x) :: sortReading i k (sort i x) := by
-  simp [sortReading_def, List.ofFn_succ, pow_succ]
+  simp [sortReading, List.iterate]
+
+/-- If the last step returns to the starting rank, the last entry is its original letter. -/
+theorem getLast_sortReading_of_pow_apply_eq_self (i : Fin m → β) {k : ℕ} {x : Fin m}
+    (h : (sort i ^ (k + 1)) x = x) :
+    (sortReading i (k + 1) x).getLast (by simp) = i x := by
+  rw [pow_succ', Equiv.Perm.mul_apply] at h
+  rw [List.getLast_eq_getElem, getElem_sortReading]
+  simpa only [length_sortReading, Nat.add_sub_cancel] using congrArg i h
 
 /-- For two strictly ordered ranks, either the first reading is smaller or the second
 is a prefix of the first and the ranks are still strictly ordered at the end of the prefix. -/
