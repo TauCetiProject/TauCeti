@@ -12,10 +12,10 @@ public import TauCeti.LinearAlgebra.Basis.Semilinear
 
 Conjugating a linear endomorphism `A` of a module `M` over a commutative star ring by
 a linear isomorphism `M ≃ N` leaves its determinant unchanged (`LinearMap.det_conj`). Conjugating
-it instead by a conjugate-linear isomorphism `K : M ≃ N`, the composite `K ∘ A ∘ K⁻¹`
-is again linear, and its determinant is the conjugate `star (det A)` (`LinearMap.det_conjₛₗ`).
-Over `ℂ`, a complex vector space with a real structure, such as the complexification of a real
-vector space, is the leading example: there `K` is the conjugation fixing the real points.
+it instead by a conjugate-linear isomorphism `K : M ≃ N`, the composite `K ∘ A ∘ K⁻¹` is again
+linear, and its determinant is the conjugate `star (det A)` (`LinearMap.det_conjₛₗ`). Over `ℂ`, a
+complex vector space with a real structure, such as the complexification of a real vector space,
+is the leading example: there `K` is the conjugation fixing the real points.
 
 The proof writes `K` as the linear isomorphism `K ∘ K₀⁻¹`, whose conjugation is handled by
 `LinearMap.det_conj`, composed with the coordinatewise conjugation `K₀` of a basis of `M`.
@@ -39,8 +39,8 @@ namespace LinearMap
 variable {R M : Type*} [CommRing R] [StarRing R] [AddCommGroup M] [Module R M]
 
 /-- **Conjugation by a conjugate-linear isomorphism.** For a conjugate-linear isomorphism
-`K : M ≃ N`, the determinant of the linear map `K ∘ A ∘ K⁻¹` is the conjugate
-of the determinant of `A`. -/
+`K : M ≃ N`, the determinant of the linear map `K ∘ A ∘ K⁻¹` is the conjugate of the determinant
+of `A`. -/
 @[simp]
 theorem det_conjₛₗ {N : Type*} [AddCommGroup N] [Module R N] (A : M →ₗ[R] M)
     (K : M ≃ₗ⋆[R] N) :
@@ -80,13 +80,16 @@ theorem det_conjₛₗ {N : Type*} [AddCommGroup N] [Module R N] (A : M →ₗ[R
     rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         LinearEquiv.coe_toLinearMap, hb,
       hrepr]
-  rw [hsplit, LinearMap.det_conj, ← LinearMap.det_toMatrix b, hmat,
-    ← LinearMap.det_toMatrix b A, ← starRingEnd_apply]
+  rw [hsplit, LinearMap.det_conj, ← LinearMap.det_toMatrix b, hmat, ← LinearMap.det_toMatrix b A,
+    ← starRingEnd_apply]
   exact ((starRingEnd R).map_det _).symm
 
 /-- A conjugate-linear endomorphism squaring to minus the identity forces even finrank on a free
 module when no scalar times its conjugate equals minus one. The finrank is zero for a free module
-with no finite basis. -/
+with no finite basis.
+
+This generalizes the determinant argument in `Module.End.even_finrank_of_mul_self_eq_neg_one`
+from linear maps to conjugate-linear maps. -/
 theorem even_finrank_of_conjLinear_sq_eq_neg {K V : Type*} [CommRing K] [StarRing K]
     [AddCommGroup V] [Module K V] [Module.Free K V] (J : V →ₛₗ[starRingEnd K] V)
     (hJ : ∀ x, J (J x) = -x) (hK : ∀ z : K, z * star z ≠ -1) :
