@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.NumberTheory.Padics.PadicIntegers
 import Mathlib.Analysis.Normed.Algebra.Ultra
 import TauCeti.Analysis.Normed.Algebra.Basic
+import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.Analysis.Normed.Module.Finite.Dual
 import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
@@ -59,6 +60,11 @@ In such an algebra a natural number prime to `p` has norm `1`
 same holds for their integer powers when they are prime to `p`
 (`Nat.ModEq.norm_natCast_zpow_sub_natCast_zpow_le`).
 
+On the closed unit ball of an ultrametric seminormed `ℚ_[p]`-algebra, with no condition on
+`‖(1 : R)‖`, the `p ^ m`-th powers of commuting elements `x` and `y` satisfy
+`‖x ^ p ^ m - y ^ p ^ m‖ ≤ max (‖x - y‖ ^ 2) (p ^ (-m))`
+(`TauCeti.norm_pow_prime_pow_sub_pow_prime_pow_le`).
+
 In any seminormed `ℚ_p`-algebra, `‖p‖` is a lower bound for the norm of a positive natural number
 below `p²` (`TauCeti.norm_natCast_p_le_of_lt_sq`) and for the norm of a product of positive
 consecutive natural numbers both below `p²`
@@ -97,6 +103,30 @@ theorem tendsto_inv_natCast_p_pow (p : ℕ) [Fact (Nat.Prime p)] :
     Filter.Tendsto (fun m : ℕ ↦ ((p : ℝ)⁻¹) ^ m) Filter.atTop (nhds 0) :=
   tendsto_pow_atTop_nhds_zero_of_lt_one (inv_nonneg.mpr natCast_p_pos.le)
     (inv_lt_one_of_one_lt₀ one_lt_natCast_p)
+
+/-- On the closed unit ball of an ultrametric `ℚ_[p]`-algebra, the `p ^ m`-th powers of commuting
+elements `x` and `y` differ by at most the larger of `‖x - y‖ ^ 2` and `p ^ (-m)`. -/
+theorem norm_pow_prime_pow_sub_pow_prime_pow_le (p : ℕ) [hp : Fact p.Prime] {R : Type*}
+    [SeminormedRing R] [NormedAlgebra ℚ_[p] R] [IsUltrametricDist R] {x y : R} (hxy : Commute x y)
+    (hx : ‖x‖ ≤ 1) (hy : ‖y‖ ≤ 1) (m : ℕ) :
+    ‖x ^ p ^ m - y ^ p ^ m‖ ≤ max (‖x - y‖ ^ 2) (((p : ℝ)⁻¹) ^ m) := by
+  have hsub : ‖x - y‖ ≤ 1 := (IsUltrametricDist.norm_sub_le_max _ _).trans (max_le hx hy)
+  obtain rfl | hm := eq_or_ne m 0
+  · rw [pow_zero, pow_one, pow_one, pow_zero]
+    exact hsub.trans (le_max_right _ _)
+  have hq : 1 < p ^ m := Nat.one_lt_pow hm hp.out.one_lt
+  obtain ⟨n, hn⟩ : ∃ n, p ^ m = n + 1 + 1 := ⟨p ^ m - 2, by omega⟩
+  -- The first-order term is `p ^ m` times an element of the closed unit ball.
+  have hlin : ‖((n + 1 + 1 : ℕ) : R) * y ^ (n + 1) * (x - y)‖ ≤ ((p : ℝ)⁻¹) ^ m := by
+    rw [← hn, mul_assoc, Nat.cast_pow, ← map_natCast (algebraMap ℚ_[p] R), ← map_pow,
+      ← Algebra.smul_def, norm_smul, norm_pow, Padic.norm_p]
+    refine mul_le_of_le_one_right (by positivity) ((norm_mul_le _ _).trans ?_)
+    exact (mul_le_mul ((norm_pow_le' y n.succ_pos).trans (pow_le_one₀ (norm_nonneg _) hy)) hsub
+      (norm_nonneg _) zero_le_one).trans_eq (one_mul 1)
+  rw [hn, ← sub_add_cancel (x ^ (n + 1 + 1) - y ^ (n + 1 + 1))
+    (((n + 1 + 1 : ℕ) : R) * y ^ (n + 1) * (x - y))]
+  exact (IsUltrametricDist.norm_add_le_max _ _).trans
+    (max_le_max (norm_pow_sub_pow_sub_mul_le_sq hxy hx hy (n + 1)) (hn ▸ hlin))
 
 /-- The scalar action of `ℤ_[p]` on `ℚ_[p]` is multiplication by the inclusion, so it multiplies
 norms. This also provides the contractive action `IsBoundedSMul ℤ_[p] ℚ_[p]`. -/

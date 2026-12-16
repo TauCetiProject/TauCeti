@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.NumberTheory.Padics.PadicNumbers
 import Mathlib.Analysis.Normed.Algebra.Ultra
-import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.NumberTheory.Padics.Basic
 
@@ -22,16 +21,11 @@ coefficients, uniformly in `z` and `m`. For `d = 1` the region is the complement
 of `1`. These are the estimates behind the approximation of `p`-adic analytic functions by rational
 functions whose coefficients are periodic modulo `p ^ m`.
 
-The file also bounds the variation of `z ↦ z ^ p ^ m` on the closed unit ball.
-
 ## Main results
 
 * `TauCeti.norm_pow_le_norm_one_sub_pow_mul_prime_pow`: `‖z ^ b‖ ≤ ‖1 - z ^ (d * p ^ m)‖` for
   `b ≤ d * p ^ m`.
 * `TauCeti.norm_sum_div_one_sub_pow_mul_prime_pow_le`: the bound for quotients.
-* `TauCeti.norm_pow_prime_pow_sub_pow_prime_pow_le`:
-  `‖x ^ p ^ m - y ^ p ^ m‖ ≤ max (‖x - y‖ ^ 2) (p ^ (-m))` for commuting `x` and `y` of norm at most
-  one.
 -/
 
 public section
@@ -91,29 +85,5 @@ theorem norm_sum_div_one_sub_pow_mul_prime_pow_le (hz : 1 ≤ ‖z ^ d - 1‖) (
     (norm_pow_le_norm_one_sub_pow_mul_prime_pow p hz m (mem_range.mp hb).le) (norm_nonneg _) hC
 
 end Denominator
-
-/-- On the closed unit ball of an ultrametric `ℚ_[p]`-algebra, the `p ^ m`-th powers of commuting
-elements `x` and `y` differ by at most the larger of `‖x - y‖ ^ 2` and `p ^ (-m)`. -/
-theorem norm_pow_prime_pow_sub_pow_prime_pow_le {R : Type*} [SeminormedRing R]
-    [NormedAlgebra ℚ_[p] R] [IsUltrametricDist R] {x y : R} (hxy : Commute x y) (hx : ‖x‖ ≤ 1)
-    (hy : ‖y‖ ≤ 1) (m : ℕ) :
-    ‖x ^ p ^ m - y ^ p ^ m‖ ≤ max (‖x - y‖ ^ 2) (((p : ℝ)⁻¹) ^ m) := by
-  have hsub : ‖x - y‖ ≤ 1 := (IsUltrametricDist.norm_sub_le_max _ _).trans (max_le hx hy)
-  obtain rfl | hm := eq_or_ne m 0
-  · rw [pow_zero, pow_one, pow_one, pow_zero]
-    exact hsub.trans (le_max_right _ _)
-  have hq : 1 < p ^ m := Nat.one_lt_pow hm hp.out.one_lt
-  obtain ⟨n, hn⟩ : ∃ n, p ^ m = n + 1 + 1 := ⟨p ^ m - 2, by omega⟩
-  -- The first-order term is `p ^ m` times an element of the closed unit ball.
-  have hlin : ‖((n + 1 + 1 : ℕ) : R) * y ^ (n + 1) * (x - y)‖ ≤ ((p : ℝ)⁻¹) ^ m := by
-    rw [← hn, mul_assoc, Nat.cast_pow, ← map_natCast (algebraMap ℚ_[p] R), ← map_pow,
-      ← Algebra.smul_def, norm_smul, norm_pow, Padic.norm_p]
-    refine mul_le_of_le_one_right (by positivity) ((norm_mul_le _ _).trans ?_)
-    exact (mul_le_mul ((norm_pow_le' y n.succ_pos).trans (pow_le_one₀ (norm_nonneg _) hy)) hsub
-      (norm_nonneg _) zero_le_one).trans_eq (one_mul 1)
-  rw [hn, ← sub_add_cancel (x ^ (n + 1 + 1) - y ^ (n + 1 + 1))
-    (((n + 1 + 1 : ℕ) : R) * y ^ (n + 1) * (x - y))]
-  exact (IsUltrametricDist.norm_add_le_max _ _).trans
-    (max_le_max (norm_pow_sub_pow_sub_mul_le_sq hxy hx hy (n + 1)) (hn ▸ hlin))
 
 end TauCeti
