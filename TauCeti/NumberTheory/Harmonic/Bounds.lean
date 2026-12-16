@@ -7,9 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.NumberTheory.Harmonic.Defs
-public import Mathlib.NumberTheory.Harmonic.EulerMascheroni
 import Mathlib.NumberTheory.Harmonic.Bounds
-import TauCeti.NumberTheory.Harmonic.Remainder
 
 /-!
 # Upper bounds on harmonic-type sums
@@ -28,10 +26,6 @@ The same Mathlib bound controls any sum of reciprocals `∑_{i ∈ s} (d i)⁻¹
 denominators are distinct elements of `[1, m]`: those reciprocals form a subfamily of the harmonic
 sum `∑_{j=1}^m 1/j`.
 
-The explicit bound `harmonic n - log n - γ ≤ 1 / (2 n)` for the Euler–Mascheroni constant `γ`
-(`TauCeti.harmonic_sub_log_sub_eulerMascheroniConstant_le`) gives the weaker but simpler
-`harmonic n < log n + γ + 1 / n` for `n ≥ 1`.
-
 ## Main results
 
 * `Nat.sum_Icc_log_div_le_log_sq`: `∑ k ∈ Finset.Icc 1 n, Real.log k / k ≤ (Real.log n) ^ 2`
@@ -43,8 +37,6 @@ The explicit bound `harmonic n - log n - γ ≤ 1 / (2 n)` for the Euler–Masch
   injective on the points of `s` where it is positive, then `∑_{i ∈ s} (d i)⁻¹ ≤ 1 + log m`.
 * `Finset.sum_inv_tsub_add_tsub_le_two_mul_harmonic`: reciprocal distances from an interval
   contribute at most one harmonic sum on each side.
-* `Real.harmonic_lt_log_add_eulerMascheroniConstant_add_inv`: for `n ≥ 1`,
-  `harmonic n < log n + γ + 1 / n`.
 * `TauCeti.cast_tsub_add_tsub_le_abs_sub_of_mem_Icc`: the natural distance to an interval is a
   lower bound on the distance to any real point of that interval.
 -/
@@ -122,22 +114,6 @@ theorem sum_Icc_log_mul_rpow_neg_le_exp_mul_log_sq (n : ℕ) {c σ : ℝ} (hc : 
       mul_le_mul_of_nonneg_left (sum_Icc_log_div_le_log_sq n) (Real.exp_nonneg c)
 
 end Nat
-
-namespace Real
-
-/-- For `n ≥ 1`, `harmonic n < log n + γ + 1 / n`, where `γ` is the Euler–Mascheroni constant:
-a weakening of `harmonic n - log n - γ ≤ 1 / (2 n)`
-(`TauCeti.harmonic_sub_log_sub_eulerMascheroniConstant_le`). -/
-theorem harmonic_lt_log_add_eulerMascheroniConstant_add_inv {n : ℕ} (hn : 0 < n) :
-    (harmonic n : ℝ) < log n + eulerMascheroniConstant + (n : ℝ)⁻¹ := by
-  have hn₀ : (0 : ℝ) < n := mod_cast hn
-  have h := TauCeti.harmonic_sub_log_sub_eulerMascheroniConstant_le n
-  have h2 : 1 / (2 * (n : ℝ)) < (n : ℝ)⁻¹ := by
-    rw [one_div, inv_lt_inv₀ (by positivity) hn₀]
-    linarith
-  linarith
-
-end Real
 
 namespace TauCeti
 

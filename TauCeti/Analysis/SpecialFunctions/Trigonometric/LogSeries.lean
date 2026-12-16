@@ -12,11 +12,10 @@ public import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
-import Mathlib.NumberTheory.Harmonic.Bounds
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.UnitCircle
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.AbsSinSeries
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cosecant.Basic
-import TauCeti.NumberTheory.Harmonic.Bounds
+import TauCeti.NumberTheory.Harmonic.Remainder
 
 /-!
 # Finite bounds for the logarithmic trigonometric series
@@ -50,7 +49,7 @@ truncation bound `Real.abs_sub_sum_Icc_sin_mul_div_le` against the cosecant-sum 
 its Fourier series `2 / π - (4 / π) ∑_{m ≥ 1} cos (2 m j x) / (4 m² - 1)`
 (`Real.hasSum_cos_two_mul_div_four_mul_sq_sub_one`), Lemma 2 bounds every resulting cosine sum
 below, the weights `1 / (4 m² - 1)` sum to `1 / 2`, and `H_n < log n + γ + 1 / n`
-(`Real.harmonic_lt_log_add_eulerMascheroniConstant_add_inv`).
+(`TauCeti.harmonic_lt_log_add_eulerMascheroniConstant_add_inv`).
 
 ## References
 
@@ -226,14 +225,8 @@ Euler–Mascheroni constant. For `n = 0` the sum vanishes and the right side is
 theorem sum_Icc_abs_sin_mul_div_lt (x : ℝ) (n : ℕ) :
     ∑ j ∈ Icc 1 n, |sin (j * x)| / j <
       2 / π * log n + 2 / π * (eulerMascheroniConstant + log 2 + 3 / n) := by
-  rcases n.eq_zero_or_pos with rfl | hn
-  · have := one_half_lt_eulerMascheroniConstant
-    simp only [Nat.cast_zero, log_zero, mul_zero, div_zero, add_zero, zero_add]
-    have : 0 < log 2 := log_pos one_lt_two
-    have := pi_pos
-    positivity
   have hH : ∑ j ∈ Icc 1 n, (j : ℝ)⁻¹ < log n + eulerMascheroniConstant + 1 / n := by
-    have h := harmonic_lt_log_add_eulerMascheroniConstant_add_inv hn
+    have h := TauCeti.harmonic_lt_log_add_eulerMascheroniConstant_add_inv n
     rw [harmonic_eq_sum_Icc] at h
     push_cast at h
     rwa [one_div]
