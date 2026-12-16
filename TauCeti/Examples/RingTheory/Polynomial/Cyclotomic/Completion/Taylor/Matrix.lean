@@ -90,14 +90,6 @@ theorem colThree_two : colThree 2 = ⟨1, 1⟩ := by
 theorem colThree_bijective : Function.Bijective colThree := by
   decide
 
-/-- If `Φ_m = q - a`, the constant reduced coordinate of the coefficient of `u ^ k` in the order-`m`
-component of `ι(g)` is `(-a) ^ k (D_k g)(a)`. -/
-theorem coord_iota_fromPoly_of_cyclotomic_eq {R : Type*} [CommRing R] {m : ℕ+} {a : R}
-    (hm : cyclotomic (m : ℕ) R = X - C a) (g : R[X]) (k : ℕ) :
-    coord m k 0 (iota R (fromPoly R {n | 0 < n} g)) = (-a) ^ k * (hasseDeriv k g).eval a := by
-  rw [coord_iota_fromPoly, hm, modByMonic_X_sub_C_eq_C_eval, coeff_C_zero, eval_mul, eval_pow,
-    eval_neg, eval_X]
-
 /-- The jet vector at precision three of a polynomial `g` is `[g(1), g(-1), -g'(1)]`. -/
 theorem jet_three_iota_fromPoly {R : Type*} [CommRing R] (g : R[X]) :
     (fun i ↦ jet 3 (iota R (fromPoly R {n | 0 < n} g)) (rowThree i)) =
