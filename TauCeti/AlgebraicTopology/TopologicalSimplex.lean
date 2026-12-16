@@ -390,6 +390,12 @@ variable {X Y : TopCat.{u}} {m n : SimplexCategoryᵒᵖ}
 noncomputable def simplexMap (σ : (TopCat.toSSet.obj X).obj n) :
     C(SimplexCategory.toTop.{u}.obj n.unop, X) := σ.down.hom
 
+/-- Bundling a continuous map into a singular simplex preserves its underlying map. -/
+lemma simplexMap_up_ofHom {Z : Type u} [TopologicalSpace Z]
+    (f : C(SimplexCategory.toTop.{u}.obj n.unop, Z)) :
+    simplexMap (X := TopCat.of Z) (n := n) (ULift.up (TopCat.ofHom f)) = f :=
+  TopCat.hom_ofHom f
+
 /-- A singular simplex is determined by its underlying continuous map. -/
 lemma simplexMap_injective :
     Function.Injective (simplexMap : (TopCat.toSSet.obj X).obj n → _) := by

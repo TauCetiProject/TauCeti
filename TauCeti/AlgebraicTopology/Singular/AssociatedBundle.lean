@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Singular.FiberBundle
 public import TauCeti.AlgebraicTopology.Singular.PrincipalBundle
 public import TauCeti.Topology.FiberBundle.Associated.Map
+import TauCeti.Data.Bundle
 import Mathlib.CategoryTheory.Functor.RegularEpi
 import Mathlib.CategoryTheory.Limits.Types.Pullbacks
 import Mathlib.CategoryTheory.Types.Epimorphisms
@@ -55,6 +56,7 @@ def singularMk :
     TopCat.toSSet.map (TopCat.ofHom ⟨_, continuous_totalSpaceMk_mk G P F⟩)
 
 /-- The singular class of a pair of simplices is computed pointwise. -/
+@[simp↓]
 theorem simplexMap_singularMk_apply
     (x : (TopCat.toSSet.obj (TopCat.of (TotalSpace G P))).obj n)
     (v : (TopCat.toSSet.obj (TopCat.of F)).obj n)
@@ -100,19 +102,6 @@ end
 
 variable [ContinuousInv G]
 
-/-- In a frame on the pullback, the inverse trivialization recovers the fibre coordinate. -/
-private theorem mk_pullback_coordinate {X : Type u} [TopologicalSpace X] (f : C(X, B))
-    (s : ∀ t, ((⇑f) *ᵖ P) t) (hs : Continuous fun t ↦ TotalSpace.mk' G t (s t))
-    (t : X) (q : AssociatedBundle G P F (f t)) :
-    letI := nonempty_fiber_of_nonempty G P
-    mk G (P := P) (s t)
-      (((prodHomeomorphOfSection (F := F) s hs).trans
-        (pullbackHomeomorph f)).symm ⟨t, q⟩).2 = q := by
-  have := nonempty_fiber_of_nonempty G P
-  obtain ⟨v, rfl⟩ := (mk_bijective (G := G) (P := P) (F := F) (s t)).surjective q
-  -- A pullback fibre reduces to the original fibre at f t only at default transparency.
-  erw [Homeomorph.symm_trans_apply, pullbackHomeomorph_symm_mk, prodHomeomorphOfSection_symm_mk]
-
 /-- Every singular simplex of the associated bundle can be expressed in a prescribed
 frame over its projection. -/
 theorem exists_singularMk_eq_of_proj_eq
@@ -138,7 +127,8 @@ theorem exists_singularMk_eq_of_proj_eq
   obtain ⟨σ, hσ⟩ := simplexMap_surjective (X := TopCat.of F) (n := n) v
   refine ⟨σ, simplexMap_injective (ContinuousMap.ext fun t ↦ ?_)⟩
   rw [simplexMap_singularMk_apply, hσ, ← congrFun hq t]
-  exact congrArg (TotalSpace.mk' F (f t)) (mk_pullback_coordinate G P F f s hs t (q t))
+  exact congrArg (TotalSpace.mk' F (f t))
+    (mk_snd_prodHomeomorphOfSection_pullback (P := P) f s hs t (q t))
 
 /-- The singular class map is the pullback of the singular principal projection along
 the associated bundle projection. -/
@@ -188,6 +178,7 @@ theorem singularAction_fst :
   lift_fst _ _
 
 /-- The diagonal action is the given pointwise left action on its second factor. -/
+@[simp↓]
 theorem simplexMap_singularAction_snd_apply
     (g : (TopCat.toSSet.obj (TopCat.of G)).obj n)
     (x : (TopCat.toSSet.obj (TopCat.of (TotalSpace G P))).obj n)
@@ -353,9 +344,9 @@ theorem singularOrbitMap_id :
     singularOrbitMap G P (MulActionHom.id G : F →[G] F) continuous_id = 𝟙 _ := by
   apply coequalizer.hom_ext
   rw [π_singularOrbitMap, Category.comp_id]
-  -- Bundling the underlying identity of MulActionHom gives the TopCat identity.
-  change _ ◁ TopCat.toSSet.map (𝟙 (TopCat.of F)) ≫ _ = _
-  simp
+  have hid : (⟨MulActionHom.id G, continuous_id⟩ : C(F, F)) = ContinuousMap.id F :=
+    ContinuousMap.ext fun _ ↦ rfl
+  rw [hid, TopCat.ofHom_id, TopCat.toSSet.map_id, MonoidalCategory.whiskerLeft_id, Category.id_comp]
 
 /-- Composition of equivariant maps is respected by the diagonal quotient. -/
 @[reassoc]
@@ -365,9 +356,9 @@ theorem singularOrbitMap_comp {F'' : Type u} [TopologicalSpace F'']
       singularOrbitMap G P f hf ≫ singularOrbitMap G P g hg := by
   apply coequalizer.hom_ext
   rw [π_singularOrbitMap, π_singularOrbitMap_assoc, π_singularOrbitMap]
-  -- Bundling the equivariant composite agrees definitionally with composing in TopCat.
-  change _ ◁ TopCat.toSSet.map (TopCat.ofHom ⟨f, hf⟩ ≫ TopCat.ofHom ⟨g, hg⟩) ≫ _ = _
-  rw [Functor.map_comp, MonoidalCategory.whiskerLeft_comp, Category.assoc]
+  have hc : (⟨g.comp f, hg.comp hf⟩ : C(F, F'')) =
+      (⟨g, hg⟩ : C(F', F'')).comp ⟨f, hf⟩ := ContinuousMap.ext fun _ ↦ rfl
+  rw [hc, TopCat.ofHom_comp, Functor.map_comp, MonoidalCategory.whiskerLeft_comp, Category.assoc]
 
 end Naturality
 

@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Limits.Shapes.KernelPair
 public import TauCeti.AlgebraicTopology.Singular.FiberBundle
 public import TauCeti.Topology.FiberBundle.Principal.Basic
+import TauCeti.Data.Bundle
 import Mathlib.CategoryTheory.Functor.RegularEpi
 import Mathlib.CategoryTheory.Limits.Types.Pullbacks
 import TauCeti.CategoryTheory.Monoidal.Cartesian.FunctorCategory
@@ -50,6 +51,7 @@ def singularAction :
 variable {n : SimplexCategoryᵒᵖ}
 
 /-- At each point the action translates the frame on the right by the inverse group element. -/
+@[simp↓]
 theorem simplexMap_singularAction_apply
     (g : (TopCat.toSSet.obj (TopCat.of G)).obj n)
     (x : (TopCat.toSSet.obj (TopCat.of (TotalSpace G P))).obj n)
@@ -67,8 +69,7 @@ theorem one_singularAction
   apply simplexMap_injective
   ext t : 1
   refine (simplexMap_singularAction_apply G P _ x t).trans ?_
-  -- Evaluating the bundled constant-one map gives the unit of the group.
-  change op (1 : G)⁻¹ • simplexMap x t = _
+  rw [simplexMap_up_ofHom, one_apply]
   simp
 
 /-- Pointwise multiplication of group simplices acts by composition. -/
@@ -80,9 +81,7 @@ theorem mul_singularAction (g h : (TopCat.toSSet.obj (TopCat.of G)).obj n)
   ext t : 1
   refine (simplexMap_singularAction_apply G P _ x t).trans ?_
   rw [simplexMap_singularAction_apply, simplexMap_singularAction_apply]
-  -- The product of continuous maps evaluates to the pointwise product.
-  change op ((simplexMap g t : G) * simplexMap h t)⁻¹ • simplexMap x t = _
-  rw [mul_inv_rev, op_mul, mul_smul]
+  rw [simplexMap_up_ofHom, mul_apply, mul_inv_rev, op_mul, mul_smul]
 
 /-- Every pair of lifts of the same singular simplex differs by a singular group element. -/
 theorem exists_singularAction_eq_of_proj_eq
@@ -135,13 +134,18 @@ theorem isKernelPair_toSSet_map_proj :
       (fun t ↦ DFunLike.congr_fun (congrArg simplexMap he) t)
     exact ⟨(g, x), rfl, hg⟩
 
+/-- The singular projection coequalizes the action and the second projection. -/
+def isColimitToSSetMapProj :
+    IsColimit (Cofork.ofπ _ (isKernelPair_toSSet_map_proj G P).w) := by
+  have := FiberBundle.epi_toSSet_map_proj G P
+  exact (isKernelPair_toSSet_map_proj G P).toCoequalizer (regularEpiOfEpi _)
+
 /-- The singular complex of the base is the orbit simplicial set of the total space under
 the full singular group. -/
 def singularOrbitIso :
     coequalizer (snd _ _) (singularAction G P) ≅ TopCat.toSSet.obj (TopCat.of B) := by
-  have := FiberBundle.epi_toSSet_map_proj G P
   exact (coequalizerIsCoequalizer _ _).coconePointUniqueUpToIso
-    ((isKernelPair_toSSet_map_proj G P).toCoequalizer (regularEpiOfEpi _))
+    (isColimitToSSetMapProj G P)
 
 /-- The singular orbit comparison carries the quotient map to the original projection. -/
 @[reassoc (attr := simp)]
@@ -149,8 +153,7 @@ theorem π_singularOrbitIso_hom :
     coequalizer.π _ _ ≫ (singularOrbitIso G P).hom =
       TopCat.toSSet.map (TopCat.ofHom ⟨TotalSpace.proj, FiberBundle.continuous_proj G P⟩ :
         TopCat.of (TotalSpace G P) ⟶ TopCat.of B) := by
-  have := FiberBundle.epi_toSSet_map_proj G P
   exact IsColimit.comp_coconePointUniqueUpToIso_hom (coequalizerIsCoequalizer _ _)
-    ((isKernelPair_toSSet_map_proj G P).toCoequalizer (regularEpiOfEpi _)) WalkingParallelPair.one
+    (isColimitToSSetMapProj G P) WalkingParallelPair.one
 
 end TauCeti.PrincipalBundle
