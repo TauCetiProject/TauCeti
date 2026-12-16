@@ -58,7 +58,8 @@ namespace TauCeti
 
 /-- The iterated Serre derivative `∂_k^[j] f` with changing weights: `∂_k^[0] f = f` and
 `∂_k^[j + 1] f = ∂_(k + 2j) (∂_k^[j] f)`, where `∂_w = Derivative.serreDerivative w`. If `f`
-transforms with weight `k`, then `serreIter k j f` transforms with weight `k + 2j`. -/
+is holomorphic and transforms with weight `k`, then `serreIter k j f` transforms with weight
+`k + 2j` (`TauCeti.serreIter_slash`). -/
 def serreIter (k : ℤ) : ℕ → (ℍ → ℂ) → ℍ → ℂ
   | 0, f => f
   | j + 1, f => Derivative.serreDerivative ((k + 2 * j : ℤ) : ℂ) (serreIter k j f)
