@@ -73,31 +73,31 @@ private theorem rationalEmbedding_parabolic_mul_eq {j : Eˣ} (hj : star (j : E) 
     {a : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]}
     {z : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]}
     (h_iwa : (V.rationalEmbedding γ)⁻¹ * g * κ = D.adelicUnipotent hj 0 z * D.adelicLevi (a, 1))
-    (y : GL p E) (r : Matrix p p E) :
-    let yInf : GL p (InfiniteAdeleRing E) := GeneralLinearGroup.map (algebraMap E _) y⁻¹
-    let yFin : GL p 𝔸ᶠ[E] := GeneralLinearGroup.map (algebraMap E _) y⁻¹
-    let ν : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E] :=
-      ((yInf : Matrix p p _) * z.1 * (yInf : Matrix p p _)ᴴ + r.map (algebraMap E _),
-        (yFin : Matrix p p _) * z.2 * (yFin : Matrix p p _)ᴴ + r.map (algebraMap E _))
-    let δ₀ : unitaryGroupOf V.gram := D.unipotent hj 0 r * D.levi (y⁻¹, 1)
-    V.rationalEmbedding (γ * δ₀⁻¹)⁻¹ * g =
-      D.adelicUnipotent hj 0 ν * D.adelicLevi ((yInf, yFin) * a, 1) * κ⁻¹ := by
-  intro yInf yFin ν δ₀
+    {y : GL p E} {r : Matrix p p E}
+    (yA : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E])
+    (ν : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E])
+    (hyA : yA = (GeneralLinearGroup.map (algebraMap E _) y⁻¹,
+      GeneralLinearGroup.map (algebraMap E _) y⁻¹))
+    (hν : ν = ((yA.1 : Matrix p p _) * z.1 * (yA.1 : Matrix p p _)ᴴ + r.map (algebraMap E _),
+      (yA.2 : Matrix p p _) * z.2 * (yA.2 : Matrix p p _)ᴴ + r.map (algebraMap E _))) :
+    V.rationalEmbedding (γ * (D.unipotent hj 0 r * D.levi (y⁻¹, 1))⁻¹)⁻¹ * g =
+      D.adelicUnipotent hj 0 ν * D.adelicLevi (yA * a, 1) * κ⁻¹ := by
+  let δ₀ : unitaryGroupOf V.gram := D.unipotent hj 0 r * D.levi (y⁻¹, 1)
   let w : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E] :=
-    ((yInf : Matrix p p _) * z.1 * (yInf : Matrix p p _)ᴴ,
-      (yFin : Matrix p p _) * z.2 * (yFin : Matrix p p _)ᴴ)
+    ((yA.1 : Matrix p p _) * z.1 * (yA.1 : Matrix p p _)ᴴ,
+      (yA.2 : Matrix p p _) * z.2 * (yA.2 : Matrix p p _)ᴴ)
   have h_eq : (V.rationalEmbedding γ)⁻¹ * g =
       D.adelicUnipotent hj 0 z * D.adelicLevi (a, 1) * κ⁻¹ :=
     eq_mul_inv_of_mul_eq h_iwa
   have hδ₀ : V.rationalEmbedding δ₀ =
       D.adelicUnipotent hj 0 (r.map (algebraMap E _), r.map (algebraMap E _)) *
-        D.adelicLevi ((yInf, yFin), 1) := by
+        D.adelicLevi (yA, 1) := by
     have hu := D.adelicUnipotent_eq_rationalEmbedding hj (0 : Matrix n₀ p E) r
     simp only [Matrix.map_zero _ (map_zero _), Matrix.mul_zero, Prod.mk_zero_zero] at hu
-    rw [map_mul, ← hu, ← D.adelicLevi_eq_rationalEmbedding y⁻¹ 1, map_one]
-  have hconj : D.adelicLevi ((yInf, yFin), 1) * D.adelicUnipotent hj 0 z =
-      D.adelicUnipotent hj 0 w * D.adelicLevi ((yInf, yFin), 1) := by
-    have h := D.adelicLevi_mul_adelicUnipotent_mul_inv_adelicLevi hj ((yInf, yFin), 1) 0 z
+    rw [hyA, map_mul, ← hu, ← D.adelicLevi_eq_rationalEmbedding y⁻¹ 1, map_one]
+  have hconj : D.adelicLevi (yA, 1) * D.adelicUnipotent hj 0 z =
+      D.adelicUnipotent hj 0 w * D.adelicLevi (yA, 1) := by
+    have h := D.adelicLevi_mul_adelicUnipotent_mul_inv_adelicLevi hj (yA, 1) 0 z
     simp only [Prod.fst_zero, Prod.snd_zero, Matrix.mul_zero, Matrix.zero_mul,
       Prod.mk_zero_zero] at h
     exact mul_inv_eq_iff_eq_mul.mp h
@@ -106,15 +106,15 @@ private theorem rationalEmbedding_parabolic_mul_eq {j : Eˣ} (hj : star (j : E) 
     rw [D.adelicUnipotent_mul_adelicUnipotent]
     congr 1
     · exact add_zero 0
-    · refine Prod.ext ?_ ?_ <;> simp [ν, w, add_comm]
+    · refine Prod.ext ?_ ?_ <;> simp [hν, w, add_comm]
   calc V.rationalEmbedding (γ * δ₀⁻¹)⁻¹ * g
     _ = V.rationalEmbedding δ₀ * ((V.rationalEmbedding γ)⁻¹ * g) := by
         simp [_root_.mul_inv_rev, map_mul, map_inv, mul_assoc]
     _ = D.adelicUnipotent hj 0 (r.map (algebraMap E _), r.map (algebraMap E _)) *
-          (D.adelicLevi ((yInf, yFin), 1) * D.adelicUnipotent hj 0 z) *
+          (D.adelicLevi (yA, 1) * D.adelicUnipotent hj 0 z) *
           D.adelicLevi (a, 1) * κ⁻¹ := by
         rw [hδ₀, h_eq]; group
-    _ = D.adelicUnipotent hj 0 ν * D.adelicLevi ((yInf, yFin) * a, 1) * κ⁻¹ := by
+    _ = D.adelicUnipotent hj 0 ν * D.adelicLevi (yA * a, 1) * κ⁻¹ := by
         rw [hconj, ← mul_assoc, hadd, mul_assoc (D.adelicUnipotent hj 0 ν),
           ← map_mul, Prod.mk_mul_mk, one_mul]
 
@@ -160,10 +160,10 @@ theorem exists_isCompact_parabolic_normal_form [IsEmpty n₀] {ζ₄ ζ₇ : E}
   obtain rfl : g₀ = 1 := Subsingleton.elim g₀ 1
   let aA : GL p 𝔸[E] := e.symm a
   obtain ⟨x, y, hm, -⟩ := hM_red aA
-  let yInf : GL p (InfiniteAdeleRing E) := GeneralLinearGroup.map (algebraMap E _) y⁻¹
-  let yFin : GL p 𝔸ᶠ[E] := GeneralLinearGroup.map (algebraMap E _) y⁻¹
-  let w := ((yInf : Matrix p p _) * z.1 * (yInf : Matrix p p _)ᴴ,
-    (yFin : Matrix p p _) * z.2 * (yFin : Matrix p p _)ᴴ)
+  let yA : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E] :=
+    (GeneralLinearGroup.map (algebraMap E _) y⁻¹, GeneralLinearGroup.map (algebraMap E _) y⁻¹)
+  let w := ((yA.1 : Matrix p p _) * z.1 * (yA.1 : Matrix p p _)ᴴ,
+    (yA.2 : Matrix p p _) * z.2 * (yA.2 : Matrix p p _)ᴴ)
   obtain ⟨r, hr⟩ := hN_cover w
   let ν := (w.1 + r.map (algebraMap E _), w.2 + r.map (algebraMap E _))
   let δ₀ : unitaryGroupOf V.gram := D.unipotent hj 0 r * D.levi (y⁻¹, 1)
@@ -172,20 +172,19 @@ theorem exists_isCompact_parabolic_normal_form [IsEmpty n₀] {ζ₄ ζ₇ : E}
   · set d := e (GeneralLinearGroup.diagonal fun i ↦ GlobalNumberFields.twoInf E ^ x i)
     set m : GL p 𝔸[E] := aA⁻¹ * GeneralLinearGroup.map (algebraMap E 𝔸[E]) y *
       (GeneralLinearGroup.diagonal fun i ↦ GlobalNumberFields.twoInf E ^ x i)⁻¹
-    have hlevi : D.adelicLevi (d, 1) * D.adelicLevi ((yInf, yFin) * a, 1) = (leviM m)⁻¹ := by
+    have hlevi : D.adelicLevi (d, 1) * D.adelicLevi (yA * a, 1) = (leviM m)⁻¹ := by
       have hy : e (GeneralLinearGroup.map (algebraMap E 𝔸[E]) y) =
           (GeneralLinearGroup.map (algebraMap E _) y, GeneralLinearGroup.map (algebraMap E _) y) :=
         GeneralLinearGroup.prodEquiv_apply ..
       dsimp only [leviM]
       rw [← map_mul, Prod.mk_mul_mk, one_mul, ← map_inv, Prod.inv_mk, inv_one,
         ← e.apply_symm_apply a]
-      simp only [d, m, yInf, yFin, aA, e, map_mul, map_inv, hy, _root_.mul_inv_rev, inv_inv,
+      simp only [d, m, yA, aA, e, map_mul, map_inv, hy, _root_.mul_inv_rev, inv_inv,
         Prod.inv_mk, mul_assoc]
     refine Set.mem_inv.mpr ⟨κ, hκ, leviM m, Set.mem_image_of_mem leviM hm, ?_⟩
     refine (inv_eq_iff_eq_inv.mpr ?_).symm
     rw [_root_.mul_inv_rev κ, ← hlevi, mul_assoc _ _ g,
-      D.rationalEmbedding_parabolic_mul_eq hj h_iwa y r]
-    dsimp only [ν, w, yInf, yFin]
+      D.rationalEmbedding_parabolic_mul_eq hj h_iwa yA ν rfl rfl]
     group
   -- Lagrangian preservation: `(δ⁻¹ γ) k = δ₀ k = k y⁻¹`
   · rw [_root_.mul_inv_rev, inv_inv, inv_mul_cancel_right]
