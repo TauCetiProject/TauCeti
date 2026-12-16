@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.SU2.Euler.Basic
 public import TauCeti.RepresentationTheory.SU2.MatrixElement.Orthogonality
 import Mathlib.MeasureTheory.Measure.FiniteMeasureExt
 import TauCeti.Analysis.SpecialFunctions.Integrals.FourierCharacter
+import TauCeti.Topology.MetricSpace.Polish.Matrix
 
 /-!
 # The Haar measure of `SU(2)` in Euler angles
@@ -163,16 +164,11 @@ private theorem coordinateMonomial_torusExp_mul_mul_torusExp (a b c d : ℕ) (θ
         coordinateMonomial a b c d g := by
   have h₀ : ((torusExp θ * g * torusExp φ : SU2) : Matrix (Fin 2) (Fin 2) ℂ) 0 0 =
       exp (θ * I) * exp (φ * I) * (g : Matrix (Fin 2) (Fin 2) ℂ) 0 0 := by
-    simp only [Submonoid.coe_mul, coe_torusExp, Matrix.mul_apply, Fin.sum_univ_two,
-      Matrix.diagonal_apply_eq, Matrix.cons_val_zero, Matrix.diagonal_apply_ne, ne_eq,
-      zero_ne_one, one_ne_zero, not_false_eq_true, zero_mul, add_zero, mul_zero]
+    simp [coe_torusExp, Matrix.mul_apply, Fin.sum_univ_two]
     ring
   have h₁ : ((torusExp θ * g * torusExp φ : SU2) : Matrix (Fin 2) (Fin 2) ℂ) 0 1 =
       exp (θ * I) * exp (-(φ * I)) * (g : Matrix (Fin 2) (Fin 2) ℂ) 0 1 := by
-    simp only [Submonoid.coe_mul, coe_torusExp, Matrix.mul_apply, Fin.sum_univ_two,
-      Matrix.diagonal_apply_eq, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one,
-      Matrix.diagonal_apply_ne, ne_eq, zero_ne_one, not_false_eq_true, zero_mul, add_zero,
-      mul_zero, zero_add]
+    simp [coe_torusExp, Matrix.mul_apply, Fin.sum_univ_two]
     ring
   have hc (x : ℝ) : conj (exp (x * I)) = exp (-(x * I)) := by
     rw [← exp_conj, map_mul, conj_ofReal, conj_I, mul_neg]
@@ -200,9 +196,11 @@ private theorem coordinateMonomial_euler (a b c d : ℕ) (p : ℝ × ℝ × ℝ)
         ((Real.cos (p.2.1 / 2) : ℂ) ^ (a + b) * (Real.sin (p.2.1 / 2) : ℂ) ^ (c + d)) *
           exp (rightWeight a b c d * (p.2.2 / 2 : ℝ) * I) := by
   rw [euler_def, coordinateMonomial_torusExp_mul_mul_torusExp]
-  simp only [coordinateMonomial, coe_eulerMiddle, Matrix.of_apply, Matrix.cons_val',
-    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.empty_val', Matrix.cons_val_fin_one,
-    conj_ofReal, pow_add]
+  have h₀ : (eulerMiddle p.2.1 : Matrix (Fin 2) (Fin 2) ℂ) 0 0 = Real.cos (p.2.1 / 2) := by
+    simp [coe_eulerMiddle]
+  have h₁ : (eulerMiddle p.2.1 : Matrix (Fin 2) (Fin 2) ℂ) 0 1 = Real.sin (p.2.1 / 2) := by
+    simp [coe_eulerMiddle]
+  simp only [coordinateMonomial, h₀, h₁, conj_ofReal, pow_add]
   ring
 
 /-- The Euler-angle integral of an unbalanced coordinate monomial vanishes. -/
@@ -405,7 +403,6 @@ private theorem star_coordinateMonomials_subset :
 theorem haarProb_eq_map_eulerMeasure :
     haarProb SU2 = eulerMeasure.map fun p ↦ euler p.1 p.2.1 p.2.2 := by
   -- `SU(2)` is Polish, as a closed subset of the `2 × 2` complex matrices
-  have : PolishSpace (Matrix (Fin 2) (Fin 2) ℂ) := inferInstanceAs (PolishSpace (Fin 2 → Fin 2 → ℂ))
   have : PolishSpace SU2 := Matrix.isCompact_specialUnitaryGroup.isClosed.polishSpace
   let A := StarAlgebra.adjoin ℂ (coordinateMonomials : Set (SU2 →ᵇ ℂ))
   have hspan : A.toSubalgebra.toSubmodule =
