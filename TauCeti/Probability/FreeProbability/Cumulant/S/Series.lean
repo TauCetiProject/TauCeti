@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.PowerSeries.Coordinate.Basic
 import Mathlib.RingTheory.PowerSeries.WellKnown
 import TauCeti.Probability.FreeProbability.Cumulant.Realization
 import TauCeti.RingTheory.PowerSeries.Subst.Inv
+import TauCeti.RingTheory.PowerSeries.Subst.InvAddC
 import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
@@ -523,47 +524,9 @@ namespace TauCeti
 
 open PowerSeries
 
-/-- The coefficients of the explicit construction `substInvFun` do not depend on the constant
-coefficient of the input series. -/
-private theorem substInvFun_add_C {R : Type*} [CommRing R] (P : R⟦X⟧) (c : R)
-    [Invertible (coeff 1 P)] [Invertible (coeff 1 (P + C c))] (n : ℕ) :
-    substInvFun (P + C c) n = substInvFun P n := by
-  have hinv : ⅟(coeff 1 (P + C c)) = ⅟(coeff 1 P) :=
-    invOf_eq_right_inv (by simp)
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    match n, ih with
-    | 0, _ => simp [substInvFun]
-    | 1, _ => simp [substInvFun]
-    | m + 2, ih =>
-      have hS : HasSubst (∑ i : Fin (m + 2), C (substInvFun P i.val) * X ^ i.val) := by
-        refine .of_constantCoeff_zero' ?_
-        rw [map_sum]
-        refine Finset.sum_eq_zero fun i _ ↦ ?_
-        rcases i with ⟨_ | k, hk⟩
-        · simp [substInvFun]
-        · simp [map_pow]
-      have hSc : ∑ i : Fin (m + 2), C (substInvFun (P + C c) i.val) * X ^ i.val =
-          ∑ i : Fin (m + 2), C (substInvFun P i.val) * X ^ i.val :=
-        Finset.sum_congr rfl fun i _ ↦ by rw [ih i (by omega)]
-      rw [substInvFun, substInvFun, hinv, hSc, subst_add hS, subst_C, ← C_apply, map_add, coeff_C]
-      · simp
-      all_goals omega
-
-/-- The explicit construction `substInvOfIsUnit` ignores the constant coefficient of the input
-series. -/
-private theorem substInvOfIsUnit_add_C {R : Type*} [CommRing R] (P : R⟦X⟧) (c : R)
-    (h : IsUnit (coeff 1 (P + C c))) (hP : IsUnit (coeff 1 P)) :
-    (P + C c).substInvOfIsUnit h = P.substInvOfIsUnit hP := by
-  let := h.invertible
-  let := hP.invertible
-  ext n
-  simp only [substInvOfIsUnit, substInv, coeff_mk]
-  exact substInvFun_add_C P c n
-
 /-- The formal S-series `sSeries φ a ha` equals `(1 + X)` times the boxed S-series of
-`momentSeries φ a`, reflecting `C_a = M_a ⊠ μ` and `S_μ = 1 + X`. Both sides depend only on the
-positive-degree moments, so no normalisation `φ 1 = 1` is needed. -/
+`momentSeries φ a`. For `φ 1 = 1` this reflects `C_a = M_a ⊠ μ` and `S_μ = 1 + X`. Both sides
+depend only on the positive-degree moments, so the identity itself needs no normalisation. -/
 theorem sSeries_eq_one_add_X_mul_boxedSSeries_momentSeries {R A : Type*} [CommRing R] [Monoid A]
     {φ : A → R} (a : A) (ha : IsUnit (φ a)) :
     sSeries φ a ha = (1 + X) * (momentSeries φ a).boxedSSeries (by simpa using ha) := by

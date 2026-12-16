@@ -50,8 +50,8 @@ Marchenko–Pastur laws, `S_{MP_y}(z) = 1 / (1 + y z)`.
   `S_μ = (1 + X) · M_μ.boxedSSeries` for the moment series `M_μ = ∑ m_n(μ) Xⁿ`.
 * `MeasureTheory.Measure.eq_sSeries_iff`: `X S_μ` is the compositional inverse of the reduced free
   cumulant series `∑_{n ≥ 1} κ_n(μ) Xⁿ`.
-* `MeasureTheory.Measure.ext_of_sSeries_eq`: a probability measure with nonzero mean and the
-  same S-series as a moment-determinate probability measure `ν` is `ν`.
+* `MeasureTheory.Measure.ext_of_sSeries_eq`: a measure with nonzero mean, the same total mass
+  and the same S-series as a moment-determinate measure `ν` is `ν`.
 * `PositiveLinearMap.map_ofReal_sSeries_law`: the S-series of the law `μ_a` is that of `a`.
 * `TauCeti.IsFreelyIndependentElements.sSeries_mul_eq_map_sSeries_law_mul`: for `a` and `b` free
   for a state `φ` (`φ 1 = 1`), whose laws have nonzero means, `S_{ab} = S_{μ_a} S_{μ_b}`.
@@ -139,21 +139,22 @@ theorem eq_sSeries_iff (hμ : ∫ x, x ∂μ ≠ 0) {S : ℝ⟦X⟧} :
     exact (hφ _ (Finset.card_ne_zero.2 (π.val.nonempty_of_mem_parts hB))).trans (by simp)
   rw [hS, TauCeti.eq_sSeries_iff _ (by simp [φ]), hC]
 
-/-- **The S-series determines moment-determinate laws.** A probability measure on `ℝ` with nonzero
-mean and the same S-series as a moment-determinate probability measure `ν`, for instance a
-compactly supported one, is `ν`. Its moments are then those of `ν`, and in particular finite: a
-nonintegrable even power would have Bochner integral `0`, whereas the even moments of `ν` are
-positive. -/
-theorem ext_of_sSeries_eq {μ ν : Measure ℝ} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
-    (hν : ν.IsMomentDeterminate) (hμ₀ : ∫ x, x ∂μ ≠ 0) (hν₀ : ∫ x, x ∂ν ≠ 0)
+/-- **The S-series determines moment-determinate laws.** A measure on `ℝ` with nonzero mean, the
+same total mass as a moment-determinate measure `ν`, for instance a compactly supported probability
+measure, and the same S-series as `ν`, is `ν`. The S-series only sees the moments of positive
+degree, and the total mass supplies the moment of degree `0`. The moments are then those of `ν`,
+and in particular finite: a nonintegrable even power would have Bochner integral `0`, whereas the
+even moments of `ν` are positive. -/
+theorem ext_of_sSeries_eq {μ ν : Measure ℝ} (hν : ν.IsMomentDeterminate)
+    (hmass : μ Set.univ = ν Set.univ) (hμ₀ : ∫ x, x ∂μ ≠ 0) (hν₀ : ∫ x, x ∂ν ≠ 0)
     (h : μ.sSeries hμ₀ = ν.sSeries hν₀) : μ = ν := by
   rw [sSeries_eq_one_add_X_mul_boxedSSeries, sSeries_eq_one_add_X_mul_boxedSSeries] at h
   -- Cancel the unit `1 + X`, then compare the moment series coefficientwise.
-  have hM := eq_of_constantCoeff_eq_of_boxedSSeries_eq _ _ (by simp)
+  have hM := eq_of_constantCoeff_eq_of_boxedSSeries_eq _ _ (by simp [measureReal_def, hmass])
     ((PowerSeries.isUnit_iff_constantCoeff.2 (by simp)).mul_left_cancel h)
   have hmom (n : ℕ) : ∫ x, x ^ n ∂μ = ∫ x, x ^ n ∂ν := by simpa using congrArg (coeff n) hM
-  exact hν.eq_of_forall_integral_pow_eq
-    (TauCeti.integrable_pow_of_forall_integral_pow_eq hν.integrable_pow hν₀ hmom) hmom
+  exact hν.eq_of_forall_integral_pow_eq (TauCeti.integrable_pow_of_forall_integral_pow_eq
+    hν.integrable_pow (fun h0 => hν₀ (integral_eq_zero_of_ae h0)) hmom) hmom
 
 /-- **The S-series of a point mass.** For `c ≠ 0`, `S_{δ_c} = c⁻¹`. -/
 @[simp]
@@ -200,17 +201,13 @@ selfadjoint), the S-series of `μ_a`, with coefficients taken in `ℂ`, is the S
 theorem map_ofReal_sSeries_law (h : ∫ x, x ∂(law φ a) ≠ 0) :
     ((law φ a).sSeries h).map Complex.ofRealHom = TauCeti.sSeries φ.toLinearMap a
       (by simpa using isUnit_apply_of_integral_id_law_ne_zero φ h) := by
-  have hM : (TauCeti.momentSeries (fun p : ℝ[X] => ∫ x, p.eval x ∂(law φ a)) Polynomial.X - 1).map
-      Complex.ofRealHom = TauCeti.momentSeries φ.toLinearMap a - 1 := by
-    ext n
-    simp [Measure.momentSeries_eq_mk, TauCeti.coeff_momentSeries,
-      ofReal_integral_pow_law φ (isSelfAdjoint_of_integral_id_law_ne_zero φ h)]
-  rw [Measure.sSeries_def, TauCeti.sSeries_def, TauCeti.sSeries_def, map_mul]
+  rw [Measure.sSeries_eq_one_add_X_mul_boxedSSeries,
+    TauCeti.sSeries_eq_one_add_X_mul_boxedSSeries_momentSeries, map_mul, map_boxedSSeries]
   congr 1
   · simp
-  · ext n
-    rw [coeff_map, coeff_mk, coeff_mk, ← coeff_map, map_substInvOfIsUnit]
-    congr 2
+  · exact boxedSSeries_congr _ _ fun k _ => by
+      simp [TauCeti.coeff_momentSeries,
+        ofReal_integral_pow_law φ (isSelfAdjoint_of_integral_id_law_ne_zero φ h)]
 
 end PositiveLinearMap
 
@@ -295,6 +292,7 @@ theorem eq_marchenkoPastur_of_sSeries_eq {μ : Measure ℝ} [IsProbabilityMeasur
     (h : μ.sSeries hμ₀ = (1 + C (y : ℝ) * X)⁻¹) : μ = marchenkoPastur y :=
   Measure.ext_of_sSeries_eq
     (.of_isCompact_of_measure_compl_eq_zero (isCompact_support_marchenkoPastur y)
-      Measure.measure_compl_support) hμ₀ (by simp) (h.trans (sSeries_marchenkoPastur y).symm)
+      Measure.measure_compl_support) (by simp) hμ₀ (by simp)
+    (h.trans (sSeries_marchenkoPastur y).symm)
 
 end TauCeti.Probability
