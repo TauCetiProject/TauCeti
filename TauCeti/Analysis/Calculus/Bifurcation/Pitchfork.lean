@@ -59,6 +59,11 @@ neighbourhood `U` of `0` such that for `s` near `t`
 * if `κ (s - t) < 0`, then the zeros of `f s` in `U` are exactly `0`, `x₀` and `σ x₀` for some
   `x₀` with `σ x₀ ≠ x₀`.
 
+The zeros of `f s` in `U` converge to `0` as `s` tends to `t`, so the born orbit `{x₀, σ x₀}` lies
+in any prescribed neighbourhood of `0` for `s` near `t`. This is what lets the theorem be read in
+other coordinates, as for the period doubling of fixed points in
+`TauCeti.Dynamics.PeriodicPts.PeriodDoubling.Bifurcation`.
+
 **Orientations in Banach spaces.** In infinite dimensions the sign of a nondegenerate zero `x`
 of `f s` is read off an orientation of the Fredholm determinant line of `D(f s)_x`. Let `o` be a
 continuous orientation (`TauCeti.IsDetLineCoherentOn`) of the determinant lines of the
@@ -127,7 +132,8 @@ there is a fixed sign times the sign of `∂ₐ h`
 * `TauCeti.pitchfork_coefficients_of_reduction`: the derivatives of the reduced curve and of the
   reduced function at `(t, 0)`, which identify the pitchfork coefficients.
 * `TauCeti.exists_mem_nhds_setOf_apply_eq_zero_pitchfork_of_equivariant`: the zeros of an
-  equivariant family of maps between Banach spaces near a pitchfork point.
+  equivariant family of maps between Banach spaces near a pitchfork point, and their convergence
+  to the trivial zero.
 * `TauCeti.exists_mem_nhds_setOf_apply_eq_zero_pitchfork_of_isDetLineCoherentOn`: their
   orientations, for a continuous orientation of the determinant lines of the derivatives.
 * `TauCeti.exists_mem_nhds_setOf_apply_eq_zero_pitchfork`: the zeros of an odd family of maps of
@@ -485,14 +491,97 @@ private theorem exists_pos_forall_setOf_apply_eq_zero_eq_image {X : ℝ → ℝ 
           ((abs_lt.2 ha).trans (hδ.2.trans_le (min_le_right _ _)))))))
     exact ⟨⟨hXb', by simpa [hℓX] using abs_lt.2 ha⟩, by rw [hfX, ha0, zero_smul]⟩
 
+omit [NormedSpace ℝ E] in
+/-- **The zeros of the reduction shrink.** If the zeros in `(-δ, δ)` of the scalar family
+`a ↦ φ (f s (X s a))` are those of the one-dimensional pitchfork, `{0}` or `{-a₀, 0, a₀}` with
+`a₀ ∈ (0, δ)`, for all small radii `δ`, then for a radius `δ` at which they are, its zeros `a` in
+`(-δ, δ)` have `X s a` in any given neighbourhood `V` of `0` for `s` near `t`, when `X` is
+continuous at `(t, 0)` with `X t 0 = 0`: the nontrivial zero in `(-δ, δ)` is also the nontrivial
+zero in every smaller interval. -/
+private theorem eventually_forall_apply_mem_of_pitchfork {X : ℝ → ℝ → E} {φ : StrongDual ℝ F}
+    {β δ : ℝ} (hXc : ContinuousAt (uncurry X) (t, 0)) (hX0 : X t 0 = 0) (hδ : 0 < δ)
+    (hP : ∀ᶠ δ in 𝓝[>] 0, ∀ᶠ s in 𝓝 t,
+      (0 ≤ β * (s - t) → {a ∈ Ioo (-δ) δ | φ (f s (X s a)) = 0} = {0}) ∧
+      (β * (s - t) < 0 →
+        ∃ a₀ ∈ Ioo 0 δ, {a ∈ Ioo (-δ) δ | φ (f s (X s a)) = 0} = {-a₀, 0, a₀}))
+    (hδP : ∀ᶠ s in 𝓝 t,
+      (0 ≤ β * (s - t) → {a ∈ Ioo (-δ) δ | φ (f s (X s a)) = 0} = {0}) ∧
+      (β * (s - t) < 0 →
+        ∃ a₀ ∈ Ioo 0 δ, {a ∈ Ioo (-δ) δ | φ (f s (X s a)) = 0} = {-a₀, 0, a₀}))
+    {V : Set E} (hV : V ∈ 𝓝 0) :
+    ∀ᶠ s in 𝓝 t, ∀ a ∈ Ioo (-δ) δ, φ (f s (X s a)) = 0 → X s a ∈ V := by
+  -- `X` maps a box `|s - t| < ε`, `|a| < ε` into `V`.
+  have hXV : ∀ᶠ q in 𝓝 (t, (0 : ℝ)), X q.1 q.2 ∈ V := by
+    have h := hXc.tendsto
+    rw [uncurry_apply_pair, hX0] at h
+    simpa only [uncurry_def] using h.eventually_mem hV
+  obtain ⟨ε, hε, hεV⟩ := Metric.mem_nhds_iff.1 hXV
+  -- A smaller radius `δ'` for the one-dimensional pitchfork confines the nontrivial zero.
+  obtain ⟨δ', hδ'P, hδ'⟩ := (hP.and (Ioo_mem_nhdsGT (lt_min hδ hε))).exists
+  filter_upwards [hδP, hδ'P, Metric.ball_mem_nhds t hε] with s hQ hQ' hsε a ha ha0
+  have haδ' : |a| < δ' := by
+    rcases le_or_gt 0 (β * (s - t)) with hle | hlt
+    · have h : a ∈ ({0} : Set ℝ) := by
+        rw [← hQ.1 hle]
+        exact ⟨ha, ha0⟩
+      rw [mem_singleton_iff.1 h, abs_zero]
+      exact hδ'.1
+    · obtain ⟨a₀, ha₀, hset⟩ := hQ.2 hlt
+      obtain ⟨a₁, ha₁, hset'⟩ := hQ'.2 hlt
+      -- The nontrivial zero `a₁ ∈ (0, δ')` is a zero in `(-δ, δ)`, hence is `a₀`.
+      have h₁ : a₁ ∈ {a ∈ Ioo (-δ') δ' | φ (f s (X s a)) = 0} := by
+        rw [hset']
+        exact Or.inr (Or.inr rfl)
+      have hδ'δ : δ' < δ := lt_of_lt_of_le hδ'.2 (min_le_left _ _)
+      obtain ⟨⟨h₁l, h₁r⟩, h₁z⟩ := h₁
+      have h₁' : a₁ ∈ ({-a₀, 0, a₀} : Set ℝ) := by
+        rw [← hset]
+        exact ⟨⟨by linarith, by linarith⟩, h₁z⟩
+      have ha₁₀ : a₁ = a₀ := by
+        rcases h₁' with h | h | h
+        · linarith [ha₀.1, ha₁.1]
+        · linarith [ha₁.1]
+        · exact h
+      have h : a ∈ ({-a₀, 0, a₀} : Set ℝ) := by
+        rw [← hset]
+        exact ⟨ha, ha0⟩
+      rw [← ha₁₀] at h
+      rcases h with h | h | h
+      · rw [h, abs_neg, abs_of_pos ha₁.1]
+        exact ha₁.2
+      · rw [h, abs_zero]
+        exact hδ'.1
+      · rw [h, abs_of_pos ha₁.1]
+        exact ha₁.2
+  exact hεV ((ball_prod_same t (0 : ℝ) ε).subset (mk_mem_prod hsε (Metric.mem_ball.2
+    ((Real.dist_0_eq_abs a).trans_lt (haδ'.trans (lt_of_lt_of_le hδ'.2 (min_le_right _ _)))))))
+
+omit [NormedAddCommGroup E] [NormedSpace ℝ E] in
+/-- **The zeros of `f s` shrink.** If the zeros of `f s` in `U` are the points `X s a` with
+`a ∈ (-δ, δ)` and `φ (f s (X s a)) = 0` for `s` near `t`, and these points eventually lie in `V`
+(`eventually_forall_apply_mem_of_pitchfork`), then so do the zeros of `f s` in `U`. -/
+private theorem eventually_setOf_subset_of_forall_apply_mem {X : ℝ → ℝ → E}
+    {φ : StrongDual ℝ F} {δ η : ℝ} (hη : 0 < η) {U V : Set E}
+    (hUZ : ∀ s, dist s t < η →
+      {x ∈ U | f s x = 0} = X s '' {a ∈ Ioo (-δ) δ | φ (f s (X s a)) = 0})
+    (hV : ∀ᶠ s in 𝓝 t, ∀ a ∈ Ioo (-δ) δ, φ (f s (X s a)) = 0 → X s a ∈ V) :
+    ∀ᶠ s in 𝓝 t, {x ∈ U | f s x = 0} ⊆ V := by
+  filter_upwards [hV, Metric.ball_mem_nhds t hη] with s hsV hs
+  rw [hUZ s hs]
+  rintro _ ⟨a, ⟨ha, ha0⟩, rfl⟩
+  exact hsV a ha ha0
+
 /-- **Assembling the pitchfork.** If the scalar family `a ↦ φ (f s (X s a))` has the zeros and
 derivative signs of the one-dimensional pitchfork with coefficient `β`, and the zeros of `f s`
 near `0` are the points `X s a` with `φ (f s (X s a)) = 0`, then the zeros of `f s` near `0` are
 `0` alone if `β (s - t) ≥ 0`, and `0`, `X s a₀` and `X s (-a₀) = σ (X s a₀)` if `β (s - t) < 0`,
 with the derivative signs of the scalar family at the corresponding points. A property `Q` that
-holds near `(t, 0)` holds at the parameters of these zeros. -/
+holds near `(t, 0)` holds at the parameters of these zeros. When `X` is continuous at `(t, 0)`
+with `X t 0 = 0`, the zeros of `f s` in `U` converge to `0` as `s` tends to `t`
+(`eventually_forall_apply_mem_of_pitchfork`, `eventually_setOf_subset_of_forall_apply_mem`). -/
 private theorem exists_mem_nhds_of_reduction {X : ℝ → ℝ → E} {φ : StrongDual ℝ F}
     {ℓ : StrongDual ℝ E} {σ : E →L[ℝ] E} {β : ℝ} (hβ : β ≠ 0) {Q : ℝ × ℝ → Prop}
+    (hXc : ContinuousAt (uncurry X) (t, 0)) (hX0 : X t 0 = 0)
     (hev : ∀ᶠ p in 𝓝 (t, (0 : ℝ)), (ℓ (X p.1 p.2) = p.2 ∧ X p.1 (-p.2) = σ (X p.1 p.2)) ∧ Q p)
     (hXs : ∀ᶠ s in 𝓝 t, X s 0 = 0) (hh0 : deriv (fun a ↦ φ (f t (X t a))) 0 = 0)
     (hZ : ∃ η > 0, ∀ δ ∈ Ioo 0 η, ∃ U ∈ 𝓝 (0 : E), ∀ s, dist s t < η →
@@ -504,7 +593,8 @@ private theorem exists_mem_nhds_of_reduction {X : ℝ → ℝ → E} {φ : Stron
         {a ∈ Ioo (-δ) δ | φ (f s (X s a)) = 0} = {-a₀, 0, a₀} ∧
         0 < deriv (fun a ↦ φ (f s (X s a))) a₀ ∧
         deriv (fun a ↦ φ (f s (X s a))) (-a₀) = deriv (fun a ↦ φ (f s (X s a))) a₀)) :
-    ∃ U ∈ 𝓝 (0 : E), ∀ᶠ s in 𝓝 t, X s 0 = 0 ∧ Q (s, 0) ∧
+    ∃ U ∈ 𝓝 (0 : E), (∀ V ∈ 𝓝 (0 : E), ∀ᶠ s in 𝓝 t, {x ∈ U | f s x = 0} ⊆ V) ∧
+      ∀ᶠ s in 𝓝 t, X s 0 = 0 ∧ Q (s, 0) ∧
       SignType.sign (deriv (fun a ↦ φ (f s (X s a))) 0) = SignType.sign (β * (s - t)) ∧
       (0 ≤ β * (s - t) → {x ∈ U | f s x = 0} = {0}) ∧
       (β * (s - t) < 0 → ∃ a₀, σ (X s a₀) ≠ X s a₀ ∧
@@ -520,7 +610,13 @@ private theorem exists_mem_nhds_of_reduction {X : ℝ → ℝ → E} {φ : Stron
         (Metric.mem_ball.2 ((Real.dist_0_eq_abs a).trans_lt (ha.trans_le (min_le_right _ _))))))
   obtain ⟨δ, hδP, hδ⟩ := (hP.and (Ioo_mem_nhdsGT (lt_min hη₁ hη₂))).exists
   obtain ⟨U, hU, hUZ⟩ := hZ δ ⟨hδ.1, lt_of_lt_of_le hδ.2 (min_le_left _ _)⟩
-  refine ⟨U, hU, ?_⟩
+  -- Only the zero sets of the one-dimensional pitchfork are needed for the convergence.
+  refine ⟨U, hU, fun V hV ↦ eventually_setOf_subset_of_forall_apply_mem hη₁ hUZ
+    (eventually_forall_apply_mem_of_pitchfork hXc hX0 hδ.1
+      (hP.mono fun _ h ↦ h.mono fun _ hs ↦ ⟨hs.1, fun hlt ↦
+        let ⟨a₀, ha₀, hset, _⟩ := (hs.2.2 hlt).2; ⟨a₀, ha₀, hset⟩⟩)
+      (hδP.mono fun _ hs ↦ ⟨hs.1, fun hlt ↦
+        let ⟨a₀, ha₀, hset, _⟩ := (hs.2.2 hlt).2; ⟨a₀, ha₀, hset⟩⟩) hV), ?_⟩
   filter_upwards [hδP, Metric.ball_mem_nhds t (lt_min hη₁ hη₂), hXs] with s hQ hs hXs
   have hs' : dist s t < η := Metric.mem_ball.1 hs
   have hη0 : |(0 : ℝ)| < η := by rw [abs_zero]; exact lt_min hη₁ hη₂
@@ -575,7 +671,8 @@ private theorem exists_mem_nhds_of_reduction_of_pos (hf : ContDiffAt ℝ 3 (uncu
     {N : Set (ℝ × E)} (hN : N ∈ 𝓝 (t, (0 : E)))
     (hNX : ∀ z ∈ N, f z.1 z.2 = 0 → X z.1 (ℓ z.2) = z.2) {Q : ℝ × ℝ → Prop}
     (hQ : ∀ᶠ p in 𝓝 (t, (0 : ℝ)), Q p) :
-    ∃ U ∈ 𝓝 (0 : E), ∀ᶠ s in 𝓝 t, X s 0 = 0 ∧ Q (s, 0) ∧
+    ∃ U ∈ 𝓝 (0 : E), (∀ V ∈ 𝓝 (0 : E), ∀ᶠ s in 𝓝 t, {x ∈ U | f s x = 0} ⊆ V) ∧
+      ∀ᶠ s in 𝓝 t, X s 0 = 0 ∧ Q (s, 0) ∧
       SignType.sign (deriv (fun a ↦ φ (f s (X s a))) 0) =
         SignType.sign ((φ (fderiv ℝ (fderiv ℝ (fderiv ℝ (f t))) 0 v v v) -
           3 * φ (fderiv ℝ (fderiv ℝ (f t)) 0 w v)) *
@@ -595,13 +692,13 @@ private theorem exists_mem_nhds_of_reduction_of_pos (hf : ContDiffAt ℝ 3 (uncu
     3 * φ (fderiv ℝ (fderiv ℝ (f t)) 0 w v)
   have hev' : ∀ᶠ p in 𝓝 (t, (0 : ℝ)), f p.1 (X p.1 p.2) = φ (f p.1 (X p.1 p.2)) • c ∧
       ℓ (X p.1 p.2) = p.2 := hev.mono fun p hp ↦ ⟨hp.1, hp.2.1⟩
-  obtain ⟨U, hU, hUs⟩ := exists_mem_nhds_of_reduction hβ
+  obtain ⟨U, hU, hUV, hUs⟩ := exists_mem_nhds_of_reduction hβ hX.continuousAt hX0
     ((hev.and hQ).mono fun p hp ↦ ⟨⟨hp.1.2.1, hp.1.2.2⟩, hp.2⟩) hXs0
     (deriv_reduction hf hX hX0 hker hφ hℓ hev').2.deriv
     (exists_pos_forall_setOf_apply_eq_zero_eq_image hX.continuousAt hX0 hev' hN hNX)
     (eventually_pitchfork_reduction hf hfσ hker hφ hφτ hℓ hw hγ hβ hc hX hX0 hXs0 hev)
   -- Since `γ > 0`, `γ β (s - t)` has the sign of `β (s - t)`.
-  refine ⟨U, hU, hUs.mono fun s hs ↦ ?_⟩
+  refine ⟨U, hU, hUV, hUs.mono fun s hs ↦ ?_⟩
   simp only [mul_assoc γ]
   refine ⟨hs.1, hs.2.1, by rw [sign_mul, sign_pos hγ, one_mul]; exact hs.2.2.1,
     fun hle ↦ hs.2.2.2.1 ?_, fun hlt ↦ hs.2.2.2.2 ?_⟩
@@ -772,7 +869,8 @@ private theorem exists_mem_nhds_pitchfork_of_equivariant_of_pos
     (hγ : 0 < φ (fderiv ℝ (fderiv ℝ (fderiv ℝ (f t))) 0 v v v) -
       3 * φ (fderiv ℝ (fderiv ℝ (f t)) 0 w v))
     (hβ : φ (deriv (fun r ↦ fderiv ℝ (f r) 0 v) t) ≠ 0) :
-    ∃ U ∈ 𝓝 (0 : E), ∀ᶠ s in 𝓝 t,
+    ∃ U ∈ 𝓝 (0 : E), (∀ V ∈ 𝓝 (0 : E), ∀ᶠ s in 𝓝 t, {x ∈ U | f s x = 0} ⊆ V) ∧
+      ∀ᶠ s in 𝓝 t,
       (0 ≤ (φ (fderiv ℝ (fderiv ℝ (fderiv ℝ (f t))) 0 v v v) -
           3 * φ (fderiv ℝ (fderiv ℝ (f t)) 0 w v)) *
           φ (deriv (fun r ↦ fderiv ℝ (f r) 0 v) t) * (s - t) →
@@ -787,9 +885,9 @@ private theorem exists_mem_nhds_pitchfork_of_equivariant_of_pos
   obtain ⟨c, ℓ, hc, hℓ, X, hX, hX0, hXs0, hev, N, hN, hNX⟩ :=
     exists_reduction_of_equivariant hf h0 hσ hτ hfσ hker hσv hrange hφτ
       (by rintro rfl; simp at hγ) (fun h ↦ hβ (LinearMap.congr_fun h _))
-  obtain ⟨U, hU, hUs⟩ := exists_mem_nhds_of_reduction_of_pos hf hfσ hker hφ hφτ hℓ hw hγ hβ hc
-    hX hX0 hXs0 hev hN hNX (Q := fun _ ↦ True) (by simp)
-  exact ⟨U, hU, hUs.mono fun s hs ↦ ⟨hs.2.2.2.1, fun hlt ↦
+  obtain ⟨U, hU, hUV, hUs⟩ := exists_mem_nhds_of_reduction_of_pos hf hfσ hker hφ hφτ hℓ hw hγ hβ
+    hc hX hX0 hXs0 hev hN hNX (Q := fun _ ↦ True) (by simp)
+  exact ⟨U, hU, hUV, hUs.mono fun s hs ↦ ⟨hs.2.2.2.1, fun hlt ↦
     let ⟨a₀, hne, hset, _⟩ := hs.2.2.2.2 hlt; ⟨X s a₀, hne, hset⟩⟩⟩
 
 /-- **A pitchfork of zeros at the trivial zero of an equivariant family.** Let `f s : E → F` be a
@@ -807,7 +905,9 @@ Then there is a neighbourhood `U` of `0` such that for every `s` near `t`:
 * if `κ (s - t) < 0`, then the zeros of `f s` in `U` are exactly `0`, `x₀` and `σ x₀` for some
   `x₀` with `σ x₀ ≠ x₀`.
 
-So a single orbit `{x₀, σ x₀}` of the symmetry is born on one side of `t`. -/
+So a single orbit `{x₀, σ x₀}` of the symmetry is born on one side of `t`. Moreover the zeros of
+`f s` in `U` converge to `0` as `s` tends to `t`: they lie in any given neighbourhood `V` of `0` for
+`s` near `t`. -/
 theorem exists_mem_nhds_setOf_apply_eq_zero_pitchfork_of_equivariant
     (hf : ContDiffAt ℝ 3 (uncurry f) (t, 0)) (h0 : ∀ᶠ s in 𝓝 t, f s 0 = 0)
     {σ : E →L[ℝ] E} {τ : F →L[ℝ] F} (hσ : Involutive σ) (hτ : Involutive τ)
@@ -819,7 +919,8 @@ theorem exists_mem_nhds_setOf_apply_eq_zero_pitchfork_of_equivariant
     (hw : fderiv ℝ (f t) 0 w = fderiv ℝ (fderiv ℝ (f t)) 0 v v)
     (hκ : (φ (fderiv ℝ (fderiv ℝ (fderiv ℝ (f t))) 0 v v v) -
       3 * φ (fderiv ℝ (fderiv ℝ (f t)) 0 w v)) * φ (deriv (fun r ↦ fderiv ℝ (f r) 0 v) t) ≠ 0) :
-    ∃ U ∈ 𝓝 (0 : E), ∀ᶠ s in 𝓝 t,
+    ∃ U ∈ 𝓝 (0 : E), (∀ V ∈ 𝓝 (0 : E), ∀ᶠ s in 𝓝 t, {x ∈ U | f s x = 0} ⊆ V) ∧
+      ∀ᶠ s in 𝓝 t,
       (0 ≤ (φ (fderiv ℝ (fderiv ℝ (fderiv ℝ (f t))) 0 v v v) -
           3 * φ (fderiv ℝ (fderiv ℝ (f t)) 0 w v)) *
           φ (deriv (fun r ↦ fderiv ℝ (f r) 0 v) t) * (s - t) →
@@ -944,7 +1045,7 @@ private theorem exists_mem_nhds_pitchfork_of_isDetLineCoherentOn_of_pos
       (by rintro rfl; simp at hγ) (fun h ↦ hβ (LinearMap.congr_fun h _))
   obtain ⟨ε, hε, hQ⟩ := exists_eventually_sign_detLineEquivOfBijective_fderiv_eq hf hX hX0 hker
     hrange hℓ hc (hev.mono fun p hp ↦ ⟨hp.1, hp.2.1⟩) hW ho
-  obtain ⟨U, hU, hUs⟩ := exists_mem_nhds_of_reduction_of_pos hf hfσ hker hφ hφτ hℓ hw hγ hβ hc
+  obtain ⟨U, hU, -, hUs⟩ := exists_mem_nhds_of_reduction_of_pos hf hfσ hker hφ hφτ hℓ hw hγ hβ hc
     hX hX0 hXs0 hev hN hNX hQ
   refine ⟨ε, hε, U, hU, hUs.mono fun s hs ↦ ?_⟩
   obtain ⟨hs0, hQ0, hsign, hle, hlt⟩ := hs
@@ -1150,7 +1251,7 @@ private theorem exists_mem_nhds_pitchfork_of_pos (hf : ContDiffAt ℝ 3 (uncurry
   have hev' : ∀ᶠ p in 𝓝 (t, (0 : ℝ)), f p.1 (X p.1 p.2) = φ (f p.1 (X p.1 p.2)) • c ∧
       ℓ (X p.1 p.2) = p.2 := hev.mono fun p hp ↦ ⟨hp.1, hp.2.1⟩
   obtain ⟨ε, hε, hsgn⟩ := exists_eventually_sign_det_fderiv_eq hf hX hX0 hker hφ hℓ hc hev'
-  obtain ⟨U, hU, hUs⟩ := exists_mem_nhds_of_reduction_of_pos hf hfσ hker hφ (by simp) hℓ hw
+  obtain ⟨U, hU, -, hUs⟩ := exists_mem_nhds_of_reduction_of_pos hf hfσ hker hφ (by simp) hℓ hw
     (by simpa using hγ) hβ hc hX hX0 hXs0 hev hN hNX hsgn
   refine ⟨ε, hε, U, hU, hUs.mono fun s hs ↦ ?_⟩
   obtain ⟨hs0, hQ0, hsign, hle, hlt⟩ := hs

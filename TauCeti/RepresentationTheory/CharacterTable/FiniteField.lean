@@ -111,7 +111,7 @@ theorem pow_card_eq_self_of_mem_center (hexp : ∀ g : G, g ^ Fintype.card K = g
     obtain ⟨g, hg⟩ := exists_prime_orderOf_dvd_card' p
       ((CharP.cast_eq_zero_iff K p _).mp hG)
     have hdiv : p ∣ Fintype.card K :=
-      (CharP.cast_eq_zero_iff K p _).mp (FiniteField.cast_card_eq_zero K)
+      (CharP.cast_eq_zero_iff K p _).mp (Nat.cast_card_eq_zero K)
     have hpow : g ^ Fintype.card K = 1 := orderOf_dvd_iff_pow_eq_one.mp (hg ▸ hdiv)
     have hg1 : g = 1 := (hexp g).symm.trans hpow
     exact hprime.ne_one (hg.symm.trans (by simp [hg1]))

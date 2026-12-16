@@ -437,7 +437,8 @@ theorem MemLorentz.memLp_sub_radialRetraction {f : α → E}
   have hmeas : AEStronglyMeasurable (fun x => f x - radialRetraction l (f x)) μ :=
     hf.aestronglyMeasurable.sub ((lipschitzWith_radialRetraction hl.le).continuous
       |>.comp_aestronglyMeasurable hf.aestronglyMeasurable)
-  rw [memLp_iff, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top (ENNReal.ofReal_pos.2 hs).ne'
+  rw [memLp_iff_eLpNorm_of_ne_zero (ENNReal.ofReal_pos.2 hs).ne',
+    eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top (ENNReal.ofReal_pos.2 hs).ne'
     ENNReal.ofReal_ne_top hmeas, ENNReal.toReal_ofReal hs.le]
   exact (lintegral_enorm_sub_radialRetraction_rpow_le hs hsp hl f).trans_lt
     (ENNReal.mul_lt_top ENNReal.ofReal_lt_top
@@ -452,7 +453,8 @@ theorem MemLorentz.memLp_radialRetraction {f : α → E}
   have hmeas : AEStronglyMeasurable (fun x => radialRetraction l (f x)) μ :=
     (lipschitzWith_radialRetraction hl).continuous.comp_aestronglyMeasurable
       hf.aestronglyMeasurable
-  rw [memLp_iff, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top (ENNReal.ofReal_pos.2 hr).ne'
+  rw [memLp_iff_eLpNorm_of_ne_zero (ENNReal.ofReal_pos.2 hr).ne',
+    eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top (ENNReal.ofReal_pos.2 hr).ne'
     ENNReal.ofReal_ne_top hmeas, ENNReal.toReal_ofReal hr.le]
   exact (lintegral_enorm_radialRetraction_rpow_le hp hpr hl f).trans_lt
     (ENNReal.mul_lt_top ENNReal.ofReal_lt_top

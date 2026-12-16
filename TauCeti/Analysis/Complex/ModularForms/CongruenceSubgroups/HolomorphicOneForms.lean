@@ -83,7 +83,9 @@ private theorem pullbackCoeff_cuspFormEquivHolomorphicOneFormsOf
     pullbackCoeff (cuspFormEquivHolomorphicOneFormsOf hω hω₀ f :
       OneForm (H.map sl2zToPSL2R).CompactifiedQuotient) = f := by
   -- `f` is the lift `(s ∘ π) f_ω` of the global section `s = f / f_ω` of `𝒪(D_2 - C)`
-  have hf := (meromorphicLift_toMeromorphic_cuspFormEquivDivisorSections hω hω₀ 1 f).symm
+  have hf := coe_cuspFormEquivDivisorSections_symm_apply hω hω₀ 1
+    (cuspFormEquivDivisorSections hω hω₀ 1 f)
+  rw [LinearEquiv.symm_apply_apply] at hf
   have hη := eventually_smul_eq_cuspFormEquivHolomorphicOneFormsOf hω hω₀ f
   generalize cuspFormEquivDivisorSections hω hω₀ 1 f = s at hf hη
   generalize cuspFormEquivHolomorphicOneFormsOf hω hω₀ f = η at hη ⊢

@@ -571,10 +571,10 @@ theorem coe_ofLaurentPolynomial (p : LaurentPolynomial R) :
     (ofLaurentPolynomial (r := r) (s := s) p : ℤ → R) = p.coeff := by
   induction p using LaurentPolynomial.induction_on' with
   | add p q hp hq => simp only [map_add, coe_add, hp, hq, AddMonoidAlgebra.coeff_add,
-      Finsupp.coe_add]
+      FunLike.coe_add]
   | C_mul_T n c =>
     rw [map_mul, ← LaurentPolynomial.single_eq_C_mul_T, AddMonoidAlgebra.coeff_single]
-    simp [Finsupp.single_eq_pi_single]
+    simp [Finsupp.coe_single]
 
 /-- The inclusion of Laurent polynomials into the closed annulus is injective. -/
 theorem ofLaurentPolynomial_injective :

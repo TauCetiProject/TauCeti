@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.LittlewoodRichard
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.MurnaghanNakayama
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Pieri
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Skew.Basic
+public import TauCeti.Combinatorics.Young.StandardTableau.Corner.Skew
 
 /-!
 # Skew Schur functions
@@ -31,6 +32,11 @@ horizontal strip of `r` cells, and `e_r^⊥ s_λ` is the same sum over vertical 
 adjoint of the Murnaghan–Nakayama rule gives `p_r^⊥ s_λ = ∑ (-1)^(ht(λ/ν)) s_ν` over the `ν` such
 that `λ/ν` is a rim hook of `r` cells.
 
+Skewing by `h_1 = p_1` removes one corner of the outer diagram: `h_1^⊥ s_(λ/μ) = ∑_c s_((λ - c)/μ)`.
+The largest label of a standard tableau of shape `λ/μ` sits at a corner of `λ` as well, and
+deleting it is the corner recursion for standard skew tableaux. Comparing the two recursions,
+`⟨s_(λ/μ), h_1ⁿ⟩` with `n = |λ| - |μ|` is the number of standard tableaux of shape `λ/μ`.
+
 ## Main definitions
 
 * `TauCeti.SymmetricFunction.skewSchur R μ λ`: the skew Schur function `s_(λ/μ) = s_μ^⊥ s_λ`.
@@ -43,7 +49,13 @@ that `λ/ν` is a rim hook of `r` cells.
   `s_(λ/μ) = ∑_ν ⟨s_λ, s_μ s_ν⟩ s_ν = ∑_ν c^λ_(μν) s_ν` over the partitions `ν` of `n`.
 * `TauCeti.SymmetricFunction.skewSchur_apply_eq_zero`: `s_(λ/μ)` is homogeneous of degree
   `|λ| - |μ|`.
-* `TauCeti.SymmetricFunction.skewSchur_eq_zero_of_not_le`: `s_(λ/μ) = 0` unless `μ ≤ λ`.
+* `TauCeti.SymmetricFunction.of_skewSchur_apply`: `s_(λ/μ)` is its component in degree
+  `|λ| - |μ|`.
+* `TauCeti.SymmetricFunction.skewSchur_eq_zero_of_not_le`,
+  `TauCeti.SymmetricFunction.skewSchur_eq_zero_of_card_lt`: `s_(λ/μ) = 0` unless `μ ≤ λ`, and in
+  particular when `|λ| < |μ|`.
+* `TauCeti.SymmetricFunction.skew_comp_mulLeft_eq_sum`: the Leibniz rule
+  `s_λ^⊥ ∘ s_μ = ∑_τ s_(μ/τ) ∘ s_(λ/τ)^⊥`.
 * `TauCeti.SymmetricFunction.skewSchur_bot`, `TauCeti.SymmetricFunction.skewSchur_self`:
   `s_(λ/∅) = s_λ` and `s_(λ/λ) = 1`.
 * `TauCeti.SymmetricFunction.omega_skewSchur`: `ω s_(λ/μ) = s_(λᵗ/μᵗ)`.
@@ -53,6 +65,12 @@ that `λ/ν` is a rim hook of `r` cells.
   strips.
 * `TauCeti.SymmetricFunction.skew_of_stablePsum_apply_of_stableSchur`: **the adjoint
   Murnaghan–Nakayama rule** `p_r^⊥ s_λ = ∑ (-1)^(ht(λ/ν)) s_ν` over rim hooks.
+* `TauCeti.SymmetricFunction.skew_of_stableHsymm_one_apply_of_stableSchur`:
+  `h_1^⊥ s_λ = ∑_c s_(λ - c)` over the corners `c` of `λ`.
+* `TauCeti.SymmetricFunction.skew_of_stableHsymm_one_apply_skewSchur`:
+  `h_1^⊥ s_(λ/μ) = ∑_c s_((λ - c)/μ)` over the corners `c` of `λ`.
+* `TauCeti.SymmetricFunction.hallInner_skewSchur_of_stableHsymm_one_pow`: `⟨s_(λ/μ), h_1ⁿ⟩` is the
+  number of standard tableaux of shape `λ/μ`.
 
 ## References
 
@@ -152,6 +170,53 @@ theorem skewSchur_eq_zero_of_not_le {inner outer : YoungDiagram} (h : ¬inner �
     rw [Nat.card_of_isEmpty, zero_smul]
   · exact DirectSum.ext fun k => by rw [skewSchur_apply_eq_zero (by omega), DirectSum.zero_apply]
 
+/-- **A skew Schur function vanishes when the inner diagram is larger**: `s_(λ/μ) = 0` when
+`|λ| < |μ|`. -/
+@[simp]
+theorem skewSchur_eq_zero_of_card_lt {inner outer : YoungDiagram} (h : outer.card < inner.card) :
+    skewSchur R inner outer = 0 :=
+  skew_of_of_eq_zero_of_lt _ _ h
+
+/-- **A skew Schur function is its homogeneous component of degree `|λ| - |μ|`**: if
+`n + |μ| = |λ|`, then the component of `s_(λ/μ)` in degree `n`, placed back in `Λ_R`, is
+`s_(λ/μ)`. -/
+@[simp]
+theorem of_skewSchur_apply {inner outer : YoungDiagram} {n : ℕ} (h : n + inner.card = outer.card) :
+    of _ n (skewSchur R inner outer n) = skewSchur R inner outer := by
+  obtain rfl : n = outer.card - inner.card := by omega
+  exact of_skew_of_of_apply _ _
+
+/-- **The Leibniz rule for skewing a product by a Schur function, in skew Schur functions**:
+`s_λ^⊥ ∘ s_μ = ∑_τ s_(μ/τ) ∘ s_(λ/τ)^⊥`, the sum running over the partitions `τ` of the `j ≤ |λ|`,
+where `s_μ` and `s_(μ/τ)` stand for multiplication by them. It comes from the coproduct
+`Δ s_λ = ∑_τ s_τ ⊗ s_τ^⊥ s_λ`. -/
+theorem skew_comp_mulLeft_eq_sum {inner₁ inner₂ : YoungDiagram} :
+    skew R (of _ inner₁.card (stableSchur R (shapePartition inner₁))) ∘ₗ
+        LinearMap.mulLeft R (of _ inner₂.card (stableSchur R (shapePartition inner₂)) :
+          SymmetricFunction R) =
+      ∑ j ∈ Finset.range (inner₁.card + 1), ∑ τ : j.Partition,
+        LinearMap.mulLeft R (skewSchur R (ofPartition τ) inner₂) ∘ₗ
+          skew R (skewSchur R (ofPartition τ) inner₁) := by
+  have hskew (j : ℕ) (τ : j.Partition) (x : YoungDiagram) :
+      skew R (schurBasis R ⟨j, τ⟩) (of _ x.card (stableSchur R (shapePartition x))) =
+        skewSchur R (ofPartition τ) x := by
+    rw [schurBasis_apply, skewSchur_def, of_stableSchur_shapePartition_ofPartition]
+  -- Only the partitions `τ` with `|τ| ≤ |λ|` have `s_τ^⊥ s_λ ≠ 0`.
+  let S : Finset (Σ n : ℕ, n.Partition) := (Finset.range (inner₁.card + 1)).sigma fun _ =>
+    Finset.univ
+  have hS : ∀ τ ∉ S, skew R (schurBasis R τ)
+      (of _ inner₁.card (stableSchur R (shapePartition inner₁))) = 0 := fun ⟨j, τ⟩ hτ => by
+    rw [hskew, skewSchur_eq_zero_of_card_lt]
+    simp only [S, Finset.mem_sigma, Finset.mem_range, Finset.mem_univ, and_true, not_lt] at hτ
+    rw [card_ofPartition]
+    omega
+  rw [skew_comp_mulLeft
+    { index := S
+      left := schurBasis R
+      right := fun τ => skew R (schurBasis R τ) _
+      eq := (comul_eq_sum_tmul_skew _ hS).symm }, Finset.sum_sigma]
+  simp only [hskew]
+
 /-- **Skewing by the empty diagram**: `s_(λ/∅) = s_λ`. -/
 @[simp]
 theorem skewSchur_bot (outer : YoungDiagram) :
@@ -207,5 +272,69 @@ theorem skew_of_stablePsum_apply_of_stableSchur {n r : ℕ} (hr : r ≠ 0) (μ :
   simp_rw [skew_of_apply_of_eq_sum _ _ rfl, of_stablePsum_mul_of_stableSchur,
     hallInner_of_stableSchur_sum_smul, Finset.mem_filter, Finset.mem_univ, true_and, ite_smul,
     zero_smul, Finset.sum_filter]
+
+/-- **Skewing a Schur function by `h_1` removes a corner**: `h_1^⊥ s_λ = ∑_c s_(λ - c)`, the sum
+running over the corners `c` of `λ`, where `λ - c` is `λ` with the cell `c` erased. -/
+theorem skew_of_stableHsymm_one_apply_of_stableSchur (outer : YoungDiagram) :
+    skew R (of _ 1 (stableHsymm R 1)) (of _ outer.card (stableSchur R (shapePartition outer))) =
+      ∑ c ∈ outer.corners,
+        of _ (outer.erase c).card (stableSchur R (shapePartition (outer.erase c))) := by
+  by_cases h0 : outer.card = 0
+  · -- An empty diagram has no corners, and `h_1^⊥` kills the symmetric functions of degree `0`.
+    have hc : outer.corners = ∅ := Finset.eq_empty_of_forall_notMem fun c hc => by
+      have := (mem_corners.mp hc).card_pos
+      omega
+    rw [hc, Finset.sum_empty]
+    exact DirectSum.ext fun k => by
+      rw [skew_of_of_apply_eq_zero _ _ (by omega), DirectSum.zero_apply]
+  obtain ⟨n, hn⟩ : ∃ n, outer.card = n + 1 := Nat.exists_eq_add_one.mpr (by omega)
+  -- Since `h_1 = p_1`, this is the adjoint Murnaghan–Nakayama rule for rim hooks of one cell,
+  -- which are the corners, of height `0`.
+  rw [← of_stableSchur_toPartition outer hn, ← stablePsum_one,
+    skew_of_stablePsum_apply_of_stableSchur, ofPartition_toPartition]
+  refine (Finset.sum_congr rfl fun ν _ => ?_).trans
+    ((sum_isRimHook_ofPartition_eq_sum_corners hn fun D => (-1 : R) ^ outer.rimHookHeight D •
+      of _ D.card (stableSchur R (shapePartition D))).trans
+      (Finset.sum_congr rfl fun c hc => ?_))
+  · rw [of_stableSchur_shapePartition_ofPartition]
+  · rw [(mem_corners.mp hc).rimHookHeight_erase, pow_zero, one_smul]
+
+/-- **Skewing by `h_1` removes a corner**: `h_1^⊥ s_(λ/μ) = ∑_c s_((λ - c)/μ)`, the sum running
+over the corners `c` of the outer diagram `λ`, where `λ - c` is `λ` with the cell `c` erased. For
+`μ = ∅` it is `TauCeti.SymmetricFunction.skew_of_stableHsymm_one_apply_of_stableSchur`. -/
+theorem skew_of_stableHsymm_one_apply_skewSchur (inner outer : YoungDiagram) :
+    skew R (of _ 1 (stableHsymm R 1)) (skewSchur R inner outer) =
+      ∑ c ∈ outer.corners, skewSchur R inner (outer.erase c) := by
+  have hcomm := LinearMap.congr_fun ((commute_skew (of _ 1 (stableHsymm R 1))
+    (of _ inner.card (stableSchur R (shapePartition inner)))).eq)
+    (of _ outer.card (stableSchur R (shapePartition outer)))
+  simp only [Module.End.mul_eq_comp, LinearMap.comp_apply] at hcomm
+  simp only [skewSchur_def]
+  rw [hcomm, skew_of_stableHsymm_one_apply_of_stableSchur, map_sum]
+
+/-- **`⟨s_(λ/μ), h_1ⁿ⟩` counts the standard skew tableaux**: for `n = |λ| - |μ|` the pairing of the
+skew Schur function `s_(λ/μ)` with `h_1ⁿ` is the number of standard tableaux of shape `λ/μ`, both
+sides vanishing unless `μ ≤ λ`. -/
+theorem hallInner_skewSchur_of_stableHsymm_one_pow (inner outer : YoungDiagram) :
+    hallInner R (skewSchur R inner outer) (of _ 1 (stableHsymm R 1) ^ (outer.card - inner.card)) =
+      Fintype.card (SkewStandardYoungTableau inner outer) := by
+  induction hn : outer.card - inner.card generalizing outer with
+  | zero =>
+    by_cases hle : inner ≤ outer
+    · obtain rfl : inner = outer := YoungDiagram.ext (Finset.eq_of_subset_of_card_le
+        (YoungDiagram.cells_subset_iff.mpr hle) (by simp only [YoungDiagram.card] at hn; omega))
+      rw [skewSchur_self, pow_zero, hallInner_one_left, Bialgebra.counit_one, Fintype.card_unique,
+        Nat.cast_one]
+    · have : IsEmpty (SkewStandardYoungTableau inner outer) := ⟨fun T => hle T.le⟩
+      rw [skewSchur_eq_zero_of_not_le hle, map_zero, LinearMap.zero_apply, Fintype.card_eq_zero,
+        Nat.cast_zero]
+  | succ n ih =>
+    have hlt : inner.card < outer.card := by omega
+    rw [pow_succ', ← hallInner_skew, skew_of_stableHsymm_one_apply_skewSchur, map_sum,
+      LinearMap.sum_apply, SkewStandardYoungTableau.card_eq_sum_corners hlt,
+      Nat.cast_sum]
+    refine Finset.sum_congr rfl fun c hc => ih (outer.erase c) ?_
+    have := (YoungDiagram.mem_corners.mp hc).card_erase
+    omega
 
 end TauCeti.SymmetricFunction

@@ -274,7 +274,8 @@ theorem IsSmoothVertex.eventually_stanleyReisnerIdeal_cornerChop (k : Type*) [Co
     (hi : IsIntegralLattice i) (hv : IsSmoothVertex i u c v) (hvP : v ∈ facetPolyhedron i u c)
     (hs : (s : Set ι) = activeSet (facetPairing i u) c v) :
     ∀ᶠ ε in 𝓝[>] 0, stanleyReisnerIdeal i (cornerChopNormal u s) (cornerChopSupport c s ε) k =
-      Ideal.map (rename some) (stanleyReisnerIdeal i u c k) ⊔
+      Ideal.map (rename (R := k) (some : ι → Option ι) :
+          MvPolynomial ι k →+* MvPolynomial (Option ι) k) (stanleyReisnerIdeal i u c k) ⊔
         Ideal.span (insert (∏ j ∈ s, X (some j)) ((fun j ↦ X none * X (some j)) '' (↑s)ᶜ)) := by
   classical
   filter_upwards [hv.eventually_isNonface_cornerChop_map_some_iff hi hvP hs,
@@ -301,7 +302,9 @@ theorem IsSmoothVertex.eventually_stanleyReisnerIdeal_cornerChop (k : Type*) [Co
       rcases hT with hT | hT
       · refine Ideal.mem_sup_left ?_
         simpa [map_prod] using
-          Ideal.mem_map_of_mem (rename some) (hT.prod_mem_stanleyReisnerIdeal (k := k))
+          Ideal.mem_map_of_mem (rename (R := k) (some : ι → Option ι) :
+            MvPolynomial ι k →+* MvPolynomial (Option ι) k)
+            (hT.prod_mem_stanleyReisnerIdeal (k := k))
       · exact Ideal.mem_sup_right (Ideal.mem_of_dvd _ (Finset.prod_dvd_prod_of_subset _ _ _ hT)
           (Ideal.subset_span (mem_insert _ _)))
   · -- Each generator is the monomial of a nonface.
@@ -396,11 +399,11 @@ theorem IsSmoothVertex.eventually_facetIdeal_le_comap_cornerChopPullback
         add_zero, ← Finset.mul_prod_erase _ _ (Finset.mem_map_of_mem .some hj₁t),
         ← Finset.map_erase, Function.Embedding.some_apply]
       linear_combination X (some j₁) * hr
-    rw [Ideal.mem_comap, hprod]
+    rw [Ideal.mem_comap, RingHom.coe_coe, hprod]
     refine stanleyReisnerIdeal_le_facetIdeal _ _ _ k (add_mem ?_ (Ideal.mul_mem_left _ _ ?_))
     · exact ht.cornerChop_map_some.prod_mem_stanleyReisnerIdeal
     · exact hE j₁ hj₁s
-  · rw [Ideal.mem_comap, cornerChopPullback_linearRelation]
+  · rw [Ideal.mem_comap, RingHom.coe_coe, cornerChopPullback_linearRelation]
     exact linearRelationIdeal_le_facetIdeal _ _ _ k (linearRelation_mem_linearRelationIdeal _ k φ)
 
 /-- If the new facet meets no old facet `l` outside the corner facets `s`, the exceptional
@@ -431,6 +434,7 @@ private theorem mk_X_none_mul_cornerChopPullback_X_eq_zero {v : StrongDual ℝ V
       simp [ψ, Module.Basis.coord_apply]
     rw [this, Module.Basis.repr_self, Finsupp.single_apply]
     simp only [Subtype.mk.injEq, apply_ite (Int.cast : ℤ → k), Int.cast_one, Int.cast_zero]
+    exact if_congr eq_comm rfl rfl
   have hrel := sum_smul_mkₐ_X_mul_eq_zero i (cornerChopNormal u s) (cornerChopSupport c s ε) ψ
     (X none)
   rw [Fintype.sum_option, Finset.sum_eq_single j (fun l _ hlj ↦ ?_) (by simp)] at hrel

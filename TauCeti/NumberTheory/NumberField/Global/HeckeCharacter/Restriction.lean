@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.GeneralizedIndex
+public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.FiniteComponent
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.InfinityType
+import TauCeti.NumberTheory.NumberField.Global.Ideles.FiniteIdeal
 import TauCeti.NumberTheory.NumberField.Global.Ideles.WeakApproximation
 
 /-!
@@ -15,7 +17,9 @@ import TauCeti.NumberTheory.NumberField.Global.Ideles.WeakApproximation
 A continuous idele-class character is determined by its values on the finite ideles, by weak
 approximation at infinity. In particular a character with a nonzero complex angular frequency
 has infinite order even after restriction to the finite ideles. This detects nontriviality of
-powers of the character in finite Euler products.
+powers of the character in finite Euler products. At the finite idele concentrated at a finite
+place `v`, the finite restriction of `χ` is its component `χ_v` at `v`
+(`TauCeti.GlobalNumberFields.HeckeCharacter.finitePart_unitsOfAdicCompletion`).
 
 On finite ideles the norm character is read through the generalised index `[x] = |x|⁻¹`
 (`NumberField.FiniteAdeleRing.genIndex`): at the idele with finite part `x` and infinite part
@@ -54,6 +58,14 @@ def finitePart : HeckeCharacter K →* ((FiniteAdeleRing (𝓞 K) K)ˣ →ₜ* �
 @[simp] theorem finitePart_apply (χ : HeckeCharacter K) (a : (FiniteAdeleRing (𝓞 K) K)ˣ) :
     χ.finitePart a = χ (QuotientGroup.mk (IdeleGroup.ofFiniteIdele (𝓞 K) K a)) := by
   simp [finitePart]
+
+/-- At the finite idele concentrated at a finite place `v`, the finite restriction of `χ` is the
+component `χ_v` of `χ` at `v`. -/
+theorem finitePart_unitsOfAdicCompletion (χ : HeckeCharacter K) (v : HeightOneSpectrum (𝓞 K))
+    (u : (v.adicCompletion K)ˣ) :
+    χ.finitePart (FiniteAdeleRing.unitsOfAdicCompletion K v u) = χ.finiteComponent v u := by
+  rw [finitePart_apply, ← v.ofAdicCompletion_eq_ofFiniteIdele, finiteComponent_apply,
+    IdeleClassGroup.ofAdicCompletion_apply]
 
 /-- A Hecke character is determined by its finite restriction. -/
 theorem finitePart_injective : Function.Injective (finitePart (K := K)) := by
@@ -128,7 +140,7 @@ theorem finitePart_mul_normPow_of_mem_integralUnits (χ : HeckeCharacter K) (s :
 theorem finitePart_mul_normPow_neg_half_apply (υ : HeckeCharacter K) (x : 𝔸ᶠ[K]ˣ) :
     ((υ * normPow K (-(2⁻¹ : ℂ))).finitePart x : ℂ) =
       υ.finitePart x * ((genIndex K (x : 𝔸ᶠ[K]) : ℝ) ^ (2⁻¹ : ℝ) : ℝ) := by
-  rw [map_mul, ContinuousMonoidHom.mul_apply, Units.val_mul, finitePart_normPow_apply, neg_neg,
+  rw [map_mul, mul_apply, Units.val_mul, finitePart_normPow_apply, neg_neg,
     Complex.ofReal_cpow (by exact_mod_cast genIndex_nonneg _)]
   norm_num
 

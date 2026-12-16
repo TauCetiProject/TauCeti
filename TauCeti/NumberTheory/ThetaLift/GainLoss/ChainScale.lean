@@ -193,7 +193,7 @@ theorem eventually_sum_log_mul_thetaChainSmallMediumLoss_le {ε : ℝ} (hε : 0 
   refine hsum.trans ?_
   have hLX : log X = x ^ (ε / 3) := log_exp _
   rw [hLX]
-  have h₀ := mul_le_mul_of_nonneg_left hB C.prop
+  have h₀ := mul_le_mul_of_nonneg_left hB C.val_nonneg
   have h₁ := mul_le_mul log_four_le_two (add_le_add hsmall hd₁) (by positivity) zero_le_two
   have h₂ := mul_le_mul log_four_le_two hM (by positivity) zero_le_two
   have h₃ := mul_le_mul (mul_le_mul_of_nonneg_left log_four_le_two zero_le_two) hd₂
@@ -207,8 +207,8 @@ theorem eventually_sum_log_mul_thetaChainSmallMediumLoss_le {ε : ℝ} (hε : 0 
         C * (2 * log 4 * (log x * a / (k ^ 2 * Y))) + log 4 * (X * √b) := by ring
     _ ≤ C * (7 * b) + C * (2 * (b + b)) + C * (2 * (4 * b)) + C * (2 * 2 * b) + 2 * b := by
       exact add_le_add (add_le_add (add_le_add (add_le_add h₀
-        (mul_le_mul_of_nonneg_left h₁ C.prop)) (mul_le_mul_of_nonneg_left h₂ C.prop))
-        (mul_le_mul_of_nonneg_left h₃ C.prop)) h₄
+        (mul_le_mul_of_nonneg_left h₁ C.val_nonneg)) (mul_le_mul_of_nonneg_left h₂ C.val_nonneg))
+        (mul_le_mul_of_nonneg_left h₃ C.val_nonneg)) h₄
     _ = _ := by ring
 
 end TauCeti

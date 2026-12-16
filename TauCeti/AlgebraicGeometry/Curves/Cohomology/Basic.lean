@@ -12,7 +12,7 @@ public import TauCeti.AlgebraicGeometry.Curves.AffineCover
 public import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Kernels
 import TauCeti.AlgebraicGeometry.Curves.Smooth
-import TauCeti.FieldTheory.RatFunc.Transcendental
+import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine.FiniteCover
 
 /-!
 # Vanishing above degree one and finiteness of quasi-coherent cohomology on a curve
@@ -35,10 +35,9 @@ finite-dimensional `H¹` of the first term and finite-dimensional `H⁰` and `H�
 it makes the Euler characteristic `χ(X, M) = dim H⁰(X, M) - dim H¹(X, M)` additive.
 
 The cohomology of a quasi-coherent sheaf `M` of finite type on `X` is finite-dimensional over `k`
-in every degree. A rational function `x ∈ k(X)` transcendental over `k` identifies `X` with the
-two-chart model of `k(X)` built from `x` (`AlgebraicGeometry.Scheme.isoTwoChartModel`), which maps
-finitely to the projective line (`TauCeti.AlgebraicGeometry.twoChartModel.toProjectiveLine`). The
-cohomology of a coherent sheaf on a scheme finite over `ℙ¹_k` is finite-dimensional
+in every degree. A rational function `x ∈ k(X)` transcendental over `k` gives a finite morphism
+to the projective line (`AlgebraicGeometry.Scheme.homToProjectiveLine`). The cohomology of a
+coherent sheaf on a scheme finite over `ℙ¹_k` is finite-dimensional
 (`AlgebraicGeometry.Scheme.Modules.finite_cohomology_of_isFinite_to_projectiveLine`).
 
 Neither a rational point nor a perfect base field is assumed.
@@ -128,17 +127,8 @@ sheaf of modules of finite type is finite-dimensional over `k` in every degree. 
 theorem finiteDimensional_cohomology_of_isCurveOver (M : X.Modules) [M.IsQuasicoherent]
     [M.IsFiniteType] (n : ℕ) : FiniteDimensional k (Cohomology M n) := by
   have hF := IsCurveOver.isFunctionField (k := k) (X := X)
-  obtain ⟨x, hx⟩ := hF.exists_transcendental
-  -- `k(X)` is finite over the subfield `k(x)`, viewed as `k(X)`-algebra with `X` acting as `x`
-  let _ := ratFuncAlgebraOfTranscendental hx
-  have := isScalarTower_ratFuncAlgebraOfTranscendental hx
-  have := hF.finiteDimensional_adjoin hx
-  have := finiteDimensional_ratFuncAlgebraOfTranscendental hx
-  have hX := algebraMap_ratFuncAlgebraOfTranscendental_X hx
-  -- the two-chart model built from the image of `X` maps finitely to `ℙ¹_k`
-  let ν : X ⟶ projectiveLine k := (X.isoTwoChartModel (hX ▸ hx.ne_zero) (hX ▸ hx)).hom ≫
-    twoChartModel.toProjectiveLine hF (hX ▸ hx.ne_zero)
-  exact finite_cohomology_of_isFinite_to_projectiveLine k ν M n
+  obtain ⟨_, hx⟩ := hF.exists_transcendental
+  exact finite_cohomology_of_isFinite_to_projectiveLine k (Scheme.homToProjectiveLine hx) M n
 
 end IsCurveOver
 

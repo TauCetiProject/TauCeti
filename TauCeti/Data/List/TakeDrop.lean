@@ -33,6 +33,9 @@ those failing `p` (`List.drop_countP_eq_filter`).
 
 Reading the last `m` entries of `W` followed by `W` reads `W` cyclically from position
 `|W| - m` (`List.getElem?_drop_append_self`).
+
+The first `r` entries of `List.finRange n` are the letters below `r`, and the entries after them
+are at least `r` (`List.val_lt_of_mem_take_finRange`, `List.le_val_of_mem_drop_finRange`).
 -/
 
 public section
@@ -132,5 +135,19 @@ theorem getElem?_drop_append_self {W : List α} {m t : ℕ}
   · rw [getElem?_append_right (by simp only [length_drop]; omega),
       Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega), length_drop,
       show t - (W.length - (W.length - m)) = W.length - m + t - W.length by omega]
+
+/-- An entry among the first `r` entries of `List.finRange n` is less than `r`. -/
+theorem val_lt_of_mem_take_finRange {n r : ℕ} {j : Fin n} (hj : j ∈ (finRange n).take r) :
+    (j : ℕ) < r := by
+  obtain ⟨t, ht, rfl⟩ := mem_take_iff_getElem.mp hj
+  simp only [getElem_finRange, Fin.val_cast]
+  omega
+
+/-- An entry of `List.finRange n` after its first `r` entries is at least `r`. -/
+theorem le_val_of_mem_drop_finRange {n r : ℕ} {j : Fin n} (hj : j ∈ (finRange n).drop r) :
+    r ≤ (j : ℕ) := by
+  obtain ⟨t, ht, rfl⟩ := mem_drop_iff_getElem.mp hj
+  simp only [getElem_finRange, Fin.val_cast]
+  omega
 
 end List

@@ -188,6 +188,21 @@ theorem knotInfinityDifferential_knotInfinityIndexSwap (c : H.Generator × ℤ �
     simp only [Finsupp.mapRange_apply, knotDifferential_single_apply, one_mul,
       rename_swap_knotCoefficient]
 
+/-- **Exchanging the basepoints preserves `∂ ∘ ∂ = 0`.** The knot differential of the basepoints
+`(z, w)` squares to zero exactly when that of `(w, z)` does. -/
+theorem knotDifferential_comp_self_eq_zero_comm :
+    H.knotDifferential χ z w ∘ₗ H.knotDifferential χ z w = 0 ↔
+      H.knotDifferential χ w z ∘ₗ H.knotDifferential χ w z = 0 := by
+  suffices key : ∀ a b : Basepoint, H.knotDifferential χ a b ∘ₗ H.knotDifferential χ a b = 0 →
+      H.knotDifferential χ b a ∘ₗ H.knotDifferential χ b a = 0 from ⟨key z w, key w z⟩
+  intro a b h
+  rw [← knotInfinityDifferential_comp_self_eq_zero_iff] at h ⊢
+  -- Every chain is the exchange of a chain, and the exchange intertwines the two differentials.
+  refine LinearMap.ext fun c => ?_
+  obtain ⟨c, rfl⟩ := H.knotInfinityIndexSwap.surjective c
+  simpa [knotInfinityDifferential_knotInfinityIndexSwap] using
+    congr(H.knotInfinityIndexSwap ($h c))
+
 end Swap
 
 end HeegaardRegionSystem

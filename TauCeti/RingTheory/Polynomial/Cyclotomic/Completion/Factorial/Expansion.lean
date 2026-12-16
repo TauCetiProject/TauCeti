@@ -131,7 +131,7 @@ theorem tendsto_fromPoly_sum_factorialDigit (x : CycloCompletion R {n | 0 < n}) 
   rw [← tendsto_sub_nhds_zero_iff, (hasBasis_nhds_zero R _).tendsto_right_iff]
   intro f _
   filter_upwards [eventually_mk_sum_factorialDigit_eq_proj x f] with N hN
-  rw [SetLike.mem_coe, RingHom.mem_ker, map_sub, proj_fromPoly, hN, sub_self]
+  rw [SetLike.mem_coe, RingHom.mem_ker, map_sub, RingHom.coe_coe, proj_fromPoly, hN, sub_self]
 
 /-- **Uniqueness of factorial digits.** Polynomials `a_n` with `deg a_n ≤ n` whose partial sums
 `∑_{m < M} a_m P_m` eventually agree with `x` modulo each `P_N` are the factorial digits of `x`. -/

@@ -25,7 +25,9 @@ corresponding weight component.
 Consequently the dynamic parabolic has the full Lie algebra exactly when the cocharacter has no
 negative adjoint weights (`BialgHom.lieSubalgebra_parabolicDefiningHopfIdeal_eq_top_iff`), and
 the dynamic Levi subgroup has the full Lie algebra exactly when the cocharacter has no nontrivial
-adjoint weights (`BialgHom.lieSubalgebra_leviDefiningHopfIdeal_eq_top_iff`). The opposite
+adjoint weights (`BialgHom.lieSubalgebra_leviDefiningHopfIdeal_eq_top_iff`). Dually, the dynamic
+unipotent subgroup has zero Lie algebra exactly when the cocharacter has no positive adjoint weights
+(`BialgHom.lieSubalgebra_unipotentDefiningHopfIdeal_eq_bot_iff`). The opposite
 cocharacter has the opposite adjoint weights (`BialgHom.adjointWeightSpace_oppositeCocharacter`).
 
 These statements use the existing adjoint comodule and its internal weight decomposition.
@@ -312,6 +314,16 @@ theorem lieSubalgebra_leviDefiningHopfIdeal_eq_top_iff (l : H →ₐc[R] Laurent
   rw [← LieSubalgebra.toSubmodule_inj, lieSubalgebra_leviDefiningHopfIdeal_toSubmodule,
     LieSubalgebra.top_toSubmodule, Submodule.map_eq_top_iff, ofAdd_zero,
     Derivation.nontrivialAdjointWeights_eq_empty_iff]
+
+/-- **The dynamic unipotent subgroup has zero Lie algebra exactly when the cocharacter has no
+positive adjoint weights.** -/
+theorem lieSubalgebra_unipotentDefiningHopfIdeal_eq_bot_iff (l : H →ₐc[R] LaurentPolynomial R) :
+    l.unipotentDefiningHopfIdeal.lieSubalgebra (B := R) = ⊥ ↔
+      ∀ n : ℤ, 0 < n → Derivation.adjointWeightSpace
+        ((AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp l)
+        (Multiplicative.ofAdd n) = ⊥ := by
+  rw [← LieSubalgebra.toSubmodule_eq_bot, lieSubalgebra_unipotentDefiningHopfIdeal_toSubmodule,
+    Submodule.map_eq_bot_iff, iSup₂_eq_bot]
 
 /-- **The opposite cocharacter has the opposite adjoint weights.** -/
 @[simp]

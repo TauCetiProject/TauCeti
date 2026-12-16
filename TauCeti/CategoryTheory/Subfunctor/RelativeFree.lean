@@ -37,6 +37,8 @@ triple `(V, U, W)`: the case `u = U.ι` of `CategoryTheory.Subfunctor.shortExact
 * `CategoryTheory.Subfunctor.shortExact_relativeFreeMap`: for `u : V' ⟶ V` injective off `u⁻¹ U`
   (e.g. a monomorphism), the sequence
   `0 ⟶ ℤ[V'] / ℤ[u⁻¹ U] ⟶ ℤ[V] / ℤ[U] ⟶ ℤ[V] / ℤ[range u ⊔ U] ⟶ 0` is short exact.
+* `CategoryTheory.Subfunctor.isColimitCokernelCoforkHomOfLe`: for `U' ≤ A` with the same preimage
+  in `A` as `U`, `ℤ[A] / ℤ[U ∩ A]` is the cokernel of `ℤ[U'] ⟶ ℤ[A]`.
 
 ## References
 
@@ -129,6 +131,25 @@ theorem shortExact_relativeFreeMap {V' V : C ⥤ Type w} (U : Subfunctor V) (u :
     (TauCeti.cokernelCompSequence_shortExact a b)
   · exact coequalizer.hom_ext (by simp [a, b, ← Functor.whiskerRight_comp_assoc])
   · exact coequalizer.hom_ext (by simp [b])
+
+/-- If `U' ≤ A` has the same preimage in `A` as `U`, the map `ℤ[U'] ⟶ ℤ[A]` dies in
+`ℤ[A] / ℤ[U ∩ A]`. -/
+@[reassoc]
+lemma whiskerRight_homOfLe_comp_cokernel_π_eq_zero {V : C ⥤ Type w} {U A U' : Subfunctor V}
+    (h : U' ≤ A) (hU : U'.preimage A.ι = U.preimage A.ι) :
+    Functor.whiskerRight (homOfLe h) AddCommGrpCat.free ≫
+      cokernel.π (Functor.whiskerRight (U.preimage A.ι).ι AddCommGrpCat.free) = 0 := by
+  rw [← lift_ι (homOfLe h) ((range_homOfLe h).trans hU).le, Functor.whiskerRight_comp,
+    Category.assoc, cokernel.condition, comp_zero]
+
+/-- If `U' ≤ A` has the same preimage in `A` as `U`, then `ℤ[A] / ℤ[U ∩ A]` is a cokernel of
+`ℤ[U'] ⟶ ℤ[A]`. -/
+noncomputable def isColimitCokernelCoforkHomOfLe {V : C ⥤ Type w} {U A U' : Subfunctor V}
+    (h : U' ≤ A) (hU : U'.preimage A.ι = U.preimage A.ι) :
+    IsColimit (CokernelCofork.ofπ _ (whiskerRight_homOfLe_comp_cokernel_π_eq_zero h hU)) :=
+  isCokernelEpiComp (cokernelIsCokernel _)
+    (Functor.whiskerRight (isoOfRangeEq (homOfLe h) ((range_homOfLe h).trans hU)).hom
+      AddCommGrpCat.free) (by rw [← Functor.whiskerRight_comp, isoOfRangeEq_hom_ι])
 
 end Subfunctor
 

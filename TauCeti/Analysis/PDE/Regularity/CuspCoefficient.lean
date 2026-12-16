@@ -187,7 +187,7 @@ private theorem energyFormH1_cuspCoefficient_eq_zero (i : ι) {Ω : Opens (Eucli
         toDual_apply_apply, real_inner_comm]
   rw [energyFormH1_zero_zero_eq_setIntegral, hflux,
     φ.setIntegral_inner_gradient_eq_integral_inner_gradient _ φ.tsupport_subset]
-  simpa only [hpt] using TestFunction.integral_lineDeriv_eq_zero (μ := volume) φ e
+  simpa only [hpt] using TestFunction.integral_lineDeriv_eq_zero (μ := volume) φ le_top e
 
 /-! ### The gradient is `α`-Hölder and no better -/
 

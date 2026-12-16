@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.FinitePresentation
 public import Mathlib.RingTheory.TensorProduct.Quotient
 public import TauCeti.Algebra.TensorProduct.BaseChange
 import TauCeti.RingTheory.Ideal.ActionCongruence
+import TauCeti.RingTheory.Ideal.Maps
 
 /-!
 # Fixed-point ideals of monoid actions on commutative rings
@@ -90,10 +91,7 @@ theorem quotientMk_fixedPointIdeal_smul (γ : Γ) (a : A) :
 `fixedPointIdeal Γ A` if and only if it is `Γ`-invariant. -/
 theorem fixedPointIdeal_le_ker_iff {B : Type*} [Semiring B] (φ : A →+* B) :
     fixedPointIdeal Γ A ≤ RingHom.ker φ ↔ ∀ (γ : Γ) (a : A), φ (γ • a) = φ a := by
-  rw [fixedPointIdeal_le_iff]
-  refine forall₂_congr fun γ a ↦ ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · rw [RingHom.mem_ker] at h; rw [← sub_add_cancel (γ • a) a, map_add, h, zero_add]
-  · rw [RingHom.mem_ker, sub_eq_add_neg, map_add, h, ← map_add, add_neg_cancel, map_zero]
+  simp only [fixedPointIdeal_le_iff, RingHom.sub_mem_ker_iff_eq]
 
 /-- The fixed-point ideal vanishes if and only if `Γ` acts trivially on `A`. -/
 @[simp]
@@ -115,9 +113,9 @@ variable {R Γ A : Type*} [CommSemiring R] [CommRing A] [Algebra R A]
 /-- **Universal property for algebra homomorphisms.** An `R`-algebra map out of `A` kills
 `fixedPointIdeal Γ A` iff it is fixed under precomposition with every `γ : Γ`. -/
 theorem fixedPointIdeal_le_ker_algHom_iff {B : Type*} [Semiring B] [Algebra R B] (φ : A →ₐ[R] B) :
-    fixedPointIdeal Γ A ≤ RingHom.ker φ ↔
+    fixedPointIdeal Γ A ≤ RingHom.ker (φ : A →+* B) ↔
       ∀ γ : Γ, φ.comp (MulSemiringAction.toAlgHom R A γ) = φ := by
-  rw [← RingHom.ker_coe_toRingHom, fixedPointIdeal_le_ker_iff]
+  rw [fixedPointIdeal_le_ker_iff]
   exact forall_congr' fun _ ↦ ⟨fun h ↦ AlgHom.ext h, fun h a ↦ congr($h a)⟩
 
 variable (R Γ A) in
@@ -188,8 +186,9 @@ theorem fixedPointIdeal_rightTensor [CommSemiring R] [Algebra R S] [Algebra R A]
     [SMulCommClass Γ R A] :
     fixedPointIdeal Γ (S ⊗[R] A) =
       (fixedPointIdeal Γ A).map
-        (Algebra.TensorProduct.includeRight (R := R) (A := S) (B := A)) := by
-  let J := (fixedPointIdeal Γ A).map (Algebra.TensorProduct.includeRight (R := R) (A := S) (B := A))
+        (Algebra.TensorProduct.includeRight (R := R) (A := S) (B := A) : A →+* S ⊗[R] A) := by
+  let J := (fixedPointIdeal Γ A).map
+    (Algebra.TensorProduct.includeRight (R := R) (A := S) (B := A) : A →+* S ⊗[R] A)
   refine le_antisymm (fixedPointIdeal_le_iff.mpr fun γ z ↦ ?_) (Ideal.map_le_iff_le_comap.mpr ?_)
   · induction z using TensorProduct.inductionOn with
     | tmul s a =>

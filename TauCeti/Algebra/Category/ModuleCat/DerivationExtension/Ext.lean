@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.DerivationExtension.Inner
 public import TauCeti.Algebra.Category.ModuleCat.Smooth.Coinduction
+import TauCeti.Algebra.Homology.Ext.Realization
 
 /-!
 # Native extension classes of continuous derivations
@@ -14,9 +15,11 @@ public import TauCeti.Algebra.Category.ModuleCat.Smooth.Coinduction
 The short exact sequence constructed in `DerivationExtension.Basic` gives a class in native
 `CategoryTheory.Abelian.Ext` in the abelian category of discrete modules. Its existence follows
 from continuous coinduction and enough injectives, with module universe `max u w`. Naturality
-identifies pushforward along a module map with pullback, and an actual inner change of
-derivation leaves this class unchanged. Vanishing detects an actual linear section of the
-projection, so these classes record the obstruction to splitting the first-order deformation.
+identifies pushforward along a module map with pullback. Changing a derivation by an inner
+derivation preserves the class (`extClass_eq_of_inner`). Two continuous derivations whose values
+act identically on the module also give the same class (`extClass_eq_of_smul_eq`). Vanishing
+detects a linear section of the projection, so these classes record the obstruction to splitting
+the first-order deformation.
 
 The extension is in the ambient discrete module category. Even when the original module has
 a fixed central character, its self-extension need not have that same strict character.
@@ -27,8 +30,10 @@ a fixed central character, its self-extension need not have that same strict cha
   Mathematics 103, Cambridge University Press, 2007, for infinitesimal deformations of modules
   over the completed enveloping algebra at the critical level.
 * The construction of the underlying self-extension and its inner comparison is
-  `TauCeti.DerivationExtension` in `DerivationExtension.Basic`; extension classes and their
-  naturality use Mathlib's `ShortComplex.ShortExact.extClass`.
+  `TauCeti.DerivationExtension` in `DerivationExtension.Basic`.
+* Mathlib's `ShortComplex.ShortExact.extClass` and `ShortComplex.ShortExact.extClass_naturality`;
+  Tau Ceti's `ShortComplex.ShortExact.exists_hom_iff_extClass_eq` for comparisons fixing both
+  endpoints.
 -/
 
 public section
@@ -79,11 +84,21 @@ theorem extClass_eq_of_inner (hδ : Continuous (δ : Module.End R A))
     (h : δ' = δ + innerDerivation R b)
     (M : (discreteModules.{max u w} A).FullSubcategory) :
     extClass hδ M = extClass hδ' M := by
-  let φ := (discreteInnerIso hδ hδ' h M).hom
-  have hn := (shortExact_discreteShortComplex hδ M).extClass_naturality
-    (shortExact_discreteShortComplex hδ' M) φ
-  simpa only [φ, discreteInnerIso_hom_τ₁, discreteInnerIso_hom_τ₃, discreteShortComplex,
-    Ext.comp_mk₀_id, Ext.mk₀_id_comp, extClass] using! hn
+  exact ((shortExact_discreteShortComplex hδ M).exists_hom_iff_extClass_eq
+    (shortExact_discreteShortComplex hδ' M)).mp
+    ⟨(discreteInnerIso hδ hδ' h M).hom, discreteInnerIso_hom_τ₁ hδ hδ' h M,
+      discreteInnerIso_hom_τ₃ hδ hδ' h M⟩
+
+/-- Two continuous derivations acting identically on a discrete module give the same
+extension class in the category of all discrete modules. -/
+theorem extClass_eq_of_smul_eq (hδ : Continuous (δ : Module.End R A))
+    (hδ' : Continuous (δ' : Module.End R A)) (M : (discreteModules.{max u w} A).FullSubcategory)
+    (h : ∀ (a : A) (m : M.obj), (δ : Module.End R A) a • m = (δ' : Module.End R A) a • m) :
+    extClass hδ M = extClass hδ' M := by
+  exact ((shortExact_discreteShortComplex hδ M).exists_hom_iff_extClass_eq
+    (shortExact_discreteShortComplex hδ' M)).mp
+    ⟨(discreteCongrIso hδ hδ' M h).hom, discreteCongrIso_hom_τ₁ hδ hδ' M h,
+      discreteCongrIso_hom_τ₃ hδ hδ' M h⟩
 
 /-- The class vanishes exactly when the projection of the self-extension admits an
 `A`-linear section. This is a splitting in the discrete module category, whose morphisms

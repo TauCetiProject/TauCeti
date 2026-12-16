@@ -244,8 +244,8 @@ theorem sphereComplexNormInv_sq_mul :
   ext x
   have hpos : 0 ≤ 1 + ((x : EuclideanSpace ℝ (Fin 3)) 2) ^ 2 := by positivity
   have hne : 1 + ((x : EuclideanSpace ℝ (Fin 3)) 2) ^ 2 ≠ 0 := by positivity
-  simp only [ContinuousMap.mul_apply, ContinuousMap.pow_apply, ContinuousMap.add_apply,
-    ContinuousMap.one_apply, sphereComplexNormInv_apply, sphereCoord_apply,
+  simp only [mul_apply, pow_apply, add_apply,
+    one_apply, sphereComplexNormInv_apply, sphereCoord_apply,
     Algebra.algebraMap_self, RingHom.id_apply, inv_pow, Real.sq_sqrt hpos, inv_mul_cancel₀ hne]
 
 /-- The `ℂ`-valued normalizing factor `x ↦ ((√(1 + x₂²))⁻¹ : ℂ)` in `C(S², ℂ)`. -/

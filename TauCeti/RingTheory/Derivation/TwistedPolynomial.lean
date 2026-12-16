@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.OreExtension.CyclicModule
 public import TauCeti.Algebra.OreExtension.Derivation
+public import TauCeti.Algebra.OreExtension.Opposite
 public import TauCeti.LinearAlgebra.CyclicVector
 public import TauCeti.RingTheory.Derivation.CyclicVector
 
@@ -45,6 +46,12 @@ finite-dimensional differential module has a cyclic vector
 (`TauCeti.IsDifferentialModuleMap.exists_twistedQuotientEquiv`). A rank-one module with
 `D e = f • e` is `R{T} ⧸ R{T} (T - f)` (`TauCeti.IsCyclicVector.twistedRelation_eq_X_sub_C`).
 
+The opposite ring `R{T}ᵐᵒᵖ` is the twisted polynomial ring for the derivation `-∂`
+(`TauCeti.TwistedPolynomial.opRingEquiv`): the isomorphism fixes the coefficients and `T`, reverses
+products, and preserves degrees and leading coefficients. It is the formal adjoint of linear
+differential operators, and through it a left `R{T}ᵐᵒᵖ`-module, that is a right `R{T}`-module, is a
+left module over the twisted polynomials for `-∂`.
+
 ## Main definitions
 
 * `TauCeti.twistedDerivation R`: the derivation of `R` as a skew derivation for the identity twist.
@@ -55,6 +62,8 @@ finite-dimensional differential module has a cyclic vector
   cyclic vector `v`, where `Dⁿ v = ∑_{i < n} cᵢ Dⁱ v`.
 * `TauCeti.IsCyclicVector.twistedQuotientEquiv hv hD`: the cyclic presentation
   `R{T} ⧸ R{T} P ≃ V`, `Q ↦ Q • v`, as an isomorphism of left `R{T}`-modules.
+* `TauCeti.TwistedPolynomial.opRingEquiv`: the isomorphism of `R{T}ᵐᵒᵖ` with the twisted
+  polynomials for `-∂`.
 
 ## Main results
 
@@ -70,6 +79,11 @@ finite-dimensional differential module has a cyclic vector
 * `TauCeti.IsDifferentialModuleMap.exists_twistedQuotientEquiv`: over a differential field of
   characteristic zero with nonzero derivation, `V ≃ F{T} ⧸ F{T} P` with `P` monic of degree
   `dim V`.
+* `TauCeti.TwistedPolynomial.natDegree_opRingEquiv`,
+  `TauCeti.TwistedPolynomial.leadingCoeff_opRingEquiv`: the isomorphism of `R{T}ᵐᵒᵖ` with the
+  twisted polynomials for `-∂` preserves degrees and leading coefficients.
+* `TauCeti.TwistedPolynomial.opRingEquiv_op`: the isomorphism of `R{T}ᵐᵒᵖ` with the twisted
+  polynomials for `-∂` turns the left coefficients of `P` into right coefficients.
 
 ## References
 
@@ -80,7 +94,7 @@ finite-dimensional differential module has a cyclic vector
 
 public noncomputable section
 
-open Module
+open Module MulOpposite
 open scoped Differential
 
 namespace TauCeti
@@ -128,6 +142,72 @@ theorem isDifferentialModuleMap_X_smul :
     simp only [DistribSMul.toAddMonoidHom_apply]
     rw [← C_smul (σ := AlgHom.id ℤ R) (δ := twistedDerivation R) f v, ← mul_smul, X_mul_C]
     simp [add_smul, mul_smul, add_comm]
+
+/-- **The opposite ring of the twisted polynomials**: `R{T}ᵐᵒᵖ` is the twisted polynomial ring for
+the derivation `-∂`, by the isomorphism fixing the coefficients and the variable. It reverses
+products, so `op (a Tⁿ)` goes to `Tⁿ * a`, computed with `T * a = a * T - a′`: this is the formal
+adjoint of a linear differential operator, written with `T` in place of `-T`. -/
+def opRingEquiv :
+    (TwistedPolynomial R)ᵐᵒᵖ ≃+* OreExtension (AlgHom.id ℤ R) (-twistedDerivation R) :=
+  OreExtension.opRingEquiv (fun _ ↦ rfl) (fun _ ↦ rfl) fun _ ↦ by simp
+
+/-- The isomorphism with the opposite ring fixes the coefficients. -/
+@[simp]
+theorem opRingEquiv_op_C (a : R) : opRingEquiv (op (C a : TwistedPolynomial R)) = C a :=
+  OreExtension.opRingEquiv_op_C _ _ _ a
+
+/-- The isomorphism with the opposite ring fixes the variable. -/
+@[simp]
+theorem opRingEquiv_op_X : opRingEquiv (op (X : TwistedPolynomial R)) = X :=
+  OreExtension.opRingEquiv_op_X _ _ _
+
+@[simp]
+theorem opRingEquiv_symm_C (a : R) : opRingEquiv.symm (C a) = op (C a : TwistedPolynomial R) :=
+  OreExtension.opRingEquiv_symm_C _ _ _ a
+
+@[simp]
+theorem opRingEquiv_symm_X : opRingEquiv.symm X = op (X : TwistedPolynomial R) :=
+  OreExtension.opRingEquiv_symm_X _ _ _
+
+/-- The isomorphism with the opposite ring reverses products: it sends `op (a Tⁿ)` to
+`Tⁿ * a`. -/
+@[simp]
+theorem opRingEquiv_op_monomial (n : ℕ) (a : R) :
+    opRingEquiv (op (monomial n a : TwistedPolynomial R)) = X ^ n * C a :=
+  OreExtension.opRingEquiv_op_monomial _ _ _ n a
+
+/-- The inverse isomorphism sends `a Tⁿ` to `op (Tⁿ * a)`. -/
+@[simp]
+theorem opRingEquiv_symm_monomial (n : ℕ) (a : R) :
+    opRingEquiv.symm (monomial n a) = op (X ^ n * C a : TwistedPolynomial R) :=
+  OreExtension.opRingEquiv_symm_monomial _ _ _ n a
+
+/-- The isomorphism with the opposite ring sends `op (∑ aᵢ Tⁱ)` to `∑ Tⁱ * aᵢ`: the left
+coefficients of `P` become right coefficients. -/
+theorem opRingEquiv_op (P : TwistedPolynomial R) :
+    opRingEquiv (op P) = ofRightCoeff P.toFinsupp :=
+  OreExtension.opRingEquiv_op _ _ _ P
+
+/-- The right coefficients of the image of `op P` are the coefficients of `P`. -/
+@[simp]
+theorem rightCoeffLinearEquiv_opRingEquiv (hb : Function.Bijective (AlgHom.id ℤ R))
+    (P : TwistedPolynomial R) :
+    rightCoeffLinearEquiv hb (opRingEquiv (op P)) = P.toFinsupp :=
+  OreExtension.rightCoeffLinearEquiv_opRingEquiv _ _ _ hb P
+
+/-- The isomorphism with the opposite ring preserves the degree of a twisted polynomial. -/
+@[simp]
+theorem natDegree_opRingEquiv (P : TwistedPolynomial R) :
+    (opRingEquiv (op P)).natDegree = P.natDegree :=
+  OreExtension.natDegree_opRingEquiv _ _ _ P
+
+/-- The isomorphism with the opposite ring preserves the leading coefficient of a twisted
+polynomial; in particular it sends monic operators of degree `n` to monic operators of degree
+`n`. -/
+@[simp]
+theorem leadingCoeff_opRingEquiv (P : TwistedPolynomial R) :
+    (opRingEquiv (op P)).leadingCoeff = P.leadingCoeff :=
+  (OreExtension.leadingCoeff_opRingEquiv _ _ _ P).trans (by simp)
 
 end TwistedPolynomial
 

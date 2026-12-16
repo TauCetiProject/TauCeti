@@ -649,7 +649,8 @@ theorem graphAutomorphismPoints_weightTorusPoints (A : Type v) [CommRing A]
   apply Subtype.ext
   rw [coe_graphAutomorphismPoints, coe_weightTorusPoints, coe_weightTorusPoints,
     graphAutomorphismMatrix]
-  simpa only [kostantTorusMatrix_apply] using hconj.trans (congrArg diagGL (funext hpt))
+  simpa only [kostantTorusMatrix_apply] using hconj.trans (congrArg
+      Matrix.GeneralLinearGroup.diagonal (funext hpt))
 
 /-- **The automorphism on matrix-valued points is the map induced by the carrier
 automorphism.** After inclusion into `GL₅₄`, composing a scheme-valued point with

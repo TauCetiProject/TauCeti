@@ -72,7 +72,7 @@ theorem mem_adjoin_of_squareClass_mem_span {ι : Type*} {d : ι → Kˣ} {root :
   obtain ⟨S, hSs, u, hu⟩ := squareClass_mem_span_image_iff.1 hmem
   -- The product of the roots indexed by `S` lies in `F` and is nonzero.
   set y : L := ∏ j ∈ S, root j with hy
-  have hyF : y ∈ F := Subring.prod_mem _ fun j hj =>
+  have hyF : y ∈ F := prod_mem fun j hj =>
     IntermediateField.subset_adjoin _ _ ⟨⟨j, hSs hj⟩, rfl⟩
   have hy0 : y ≠ 0 := Finset.prod_ne_zero_iff.mpr fun j _ => root_ne_zero hroot j
   -- `root i * y` squares to the square of `algebraMap K L u`, so it is `± algebraMap K L u`.

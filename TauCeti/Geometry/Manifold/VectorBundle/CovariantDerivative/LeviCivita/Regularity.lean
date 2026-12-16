@@ -385,6 +385,13 @@ instance instContMDiffCovariantDerivativeLeviCivitaConnection [IsManifold I ∞ 
   contMDiff := contMDiffCovariantDerivativeOn_leviCivitaConnection (n := ∞) (m := ∞) (k := ∞)
     isOpen_univ le_rfl le_rfl
 
+/-- The Levi-Civita connection of a smooth metric on a smooth manifold is continuously
+differentiable. -/
+instance instContMDiffCovariantDerivativeOneLeviCivitaConnection [T2Space M] [IsManifold I ∞ M]
+    [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] :
+    ContMDiffCovariantDerivative (leviCivitaConnection I M) 1 :=
+  (instContMDiffCovariantDerivativeLeviCivitaConnection (I := I) (M := M)).one_of_contMDiff
+
 end CovariantDerivative
 
 namespace TauCeti.Manifold

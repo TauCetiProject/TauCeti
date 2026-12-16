@@ -59,7 +59,7 @@ exact square already induces the isomorphisms modulo powers of `f`.
   and only if the square is exact.
 * `TauCeti.GlueingPair.exists_isPrime_comap_eq`: for a glueing pair, every prime of `R` comes
   from a prime of `R'` or of `R_f`. This specializes
-  `TauCeti.exists_isPrime_comap_eq_of_bijective_quotientMap`.
+  `TauCeti.exists_isPrime_comap_eq_of_surjective_comp`.
 * `TauCeti.glueingPair_self`: the identity `R → R` is a glueing pair for every `f`.
 
 ## References
@@ -339,18 +339,22 @@ theorem glueingPair_iff_exactSquare [IsLocalization.Away f R₂]
         (injective_algebraMap_prod_iff_injOn_torsion' R' R₂).mp h.injective,
         surjOn_torsion'_of_exact h.exact⟩ }⟩
 
-omit [Algebra R L] [Algebra R' L] [Algebra R₂ L] [IsScalarTower R R' L] [IsScalarTower R R₂ L] in
+end ExactSquare
+
 /-- Every prime ideal of `R` is the contraction of a prime ideal of `R'` or of `R_f` for a glueing
 pair `(R → R', f)` (Stacks, Lemma 15.92.3). -/
-theorem GlueingPair.exists_isPrime_comap_eq (h : GlueingPair R' f) [IsLocalization.Away f R₂]
+theorem GlueingPair.exists_isPrime_comap_eq {R₂ : Type*} [CommSemiring R₂] [Algebra R R']
+    [Algebra R R₂] {f : R} (h : GlueingPair R' f) [IsLocalization.Away f R₂]
     (p : Ideal R) [p.IsPrime] :
     (∃ P : Ideal R', P.IsPrime ∧ P.comap (algebraMap R R') = p) ∨
       ∃ P : Ideal R₂, P.IsPrime ∧ P.comap (algebraMap R R₂) = p := by
-  have hi := h.quotient_injective 1
-  simp only [pow_one] at hi
-  exact exists_isPrime_comap_eq_of_bijective_quotientMap (H := hi.ge)
-    (by convert h.quotientMap_bijective 1 <;> simp [Ideal.map_span]) p
-
-end ExactSquare
+  have hsurj : Function.Surjective
+      ((Ideal.Quotient.mk ((Ideal.span {f ^ 1}).map (algebraMap R R'))).comp
+        (algebraMap R R')) := by
+    rw [← Ideal.quotientMap_comp_mk (H := Ideal.le_comap_map)]
+    exact (h.quotientMap_bijective 1).2.comp Ideal.Quotient.mk_surjective
+  refine exists_isPrime_comap_eq_of_surjective_comp f hsurj ?_ p
+  rw [← RingHom.comap_ker, Ideal.mk_ker]
+  simpa [Ideal.map_span] using (h.quotient_injective 1).le.trans Ideal.le_radical
 
 end TauCeti

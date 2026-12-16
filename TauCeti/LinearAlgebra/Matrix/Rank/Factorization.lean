@@ -6,7 +6,7 @@ Authors: Jon Crall, Claude Fable 5
 module
 
 public import TauCeti.LinearAlgebra.Matrix.Rank
-import TauCeti.LinearAlgebra.Matrix.Range
+import TauCeti.LinearAlgebra.Matrix.KernelExtension
 
 /-!
 # Exact-rank factorizations and rank-bounded fixing products
@@ -24,6 +24,8 @@ rank at most `r` is fixed by left multiplication by a product `U * W` of matrice
 
 * `Matrix.exists_unit_eq_mul_of_rank_factorization`: two exact-rank factorizations
   differ by a unit on the intermediate space.
+* `Matrix.exists_unit_eq_mul_of_rank_eq_card`: so do two factorizations of a square matrix of
+  full rank through any finite intermediate type.
 * `Matrix.exists_mul_mul_eq_self_of_rank_le`: a matrix `M` of rank at most `r` satisfies
   `U * W * M = M` for some `U` with `r` columns and `W` with `r` rows.
 
@@ -85,6 +87,61 @@ theorem exists_unit_eq_mul_of_rank_factorization {ι : Type*} [Fintype ι] [Deci
       _ = L * (G * R') := Matrix.mul_assoc L G R'
   rw [hR, ← Matrix.mul_assoc]
   simp [hG'G]
+
+/-- A factorization `M = L * R` through `ι` of a square matrix `M` of full rank completes to an
+invertible matrix `W` on `ι`: through a fixed `e : n ⊕ Fin k ≃ ι`, the columns of `W` are those
+of `R`, followed by a basis of the kernel of `L`. Then `R` is the first block of columns of `W`,
+and `L * W` is `M` followed by zero columns. -/
+private theorem exists_unit_of_rank_eq_card {n : Type*} [Fintype n] [DecidableEq n]
+    {ι : Type*}
+    [Fintype ι] [DecidableEq ι] {k : ℕ} (e : n ⊕ Fin k ≃ ι) {M : Matrix n n 𝕜}
+    (hM : M.rank = Fintype.card n) {L : Matrix n ι 𝕜} {R : Matrix ι n 𝕜} (h : M = L * R) :
+    ∃ W : (Matrix ι ι 𝕜)ˣ,
+      R = (W : Matrix ι ι 𝕜) * (fromRows (1 : Matrix n n 𝕜) 0).submatrix e.symm id ∧
+        L * (W : Matrix ι ι 𝕜) = (fromCols M 0).submatrix id e.symm := by
+  classical
+  -- The kernel of `L` has dimension `k`, since `L` has rank `card n`.
+  have hL : L.rank = Fintype.card n :=
+    le_antisymm L.rank_le_card_height (hM ▸ h ▸ rank_mul_le_left L R)
+  have hker : Module.finrank 𝕜 (LinearMap.ker L.mulVecLin) = k := by
+    rw [finrank_ker_mulVecLin, hL, ← Fintype.card_congr e, Fintype.card_sum, Fintype.card_fin]
+    omega
+  have hdet : (L * R).det ≠ 0 := by
+    rw [← h, ← isUnit_iff_ne_zero, ← isUnit_iff_isUnit_det, ← mulVec_injective_iff_isUnit]
+    exact (rank_eq_card_iff_mulVec_injective M).mp hM
+  obtain ⟨s, N, hN⟩ := exists_isKernelExtension hdet le_top
+  have hs : s = k := by rw [← hN.finrank_eq, top_inf_eq, hker]
+  subst s
+  obtain ⟨V, hV⟩ := hN.exists_mul_eq_one
+  have hW : IsUnit ((fromCols R N).submatrix id e.symm) := by
+    have hleft : V.submatrix e.symm id * (fromCols R N).submatrix id e.symm = 1 := by
+      rw [← submatrix_mul _ _ _ _ _ Function.bijective_id, hV, submatrix_one_equiv]
+    exact IsUnit.of_mul_eq_one_right _ hleft
+  refine ⟨hW.unit, ?_, ?_⟩
+  · rw [IsUnit.unit_spec, submatrix_mul_equiv, fromCols_mul_fromRows, Matrix.mul_one,
+      Matrix.mul_zero, add_zero, submatrix_id_id]
+  · have hsub := submatrix_mul_equiv L (fromCols R N) id (Equiv.refl ι) e.symm
+    rw [Equiv.coe_refl, submatrix_id_id] at hsub
+    rw [IsUnit.unit_spec, hsub, mul_fromCols, ← h, hN.mul_eq_zero]
+
+/-- Two factorizations through any finite type `ι` of a square matrix `M` of full rank differ by
+an invertible change of basis on `ι`. Unlike `Matrix.exists_unit_eq_mul_of_rank_factorization`,
+the rank of `M` is the size of `M`, which may be smaller than `Fintype.card ι`. -/
+theorem exists_unit_eq_mul_of_rank_eq_card {n : Type*} [Fintype n] {ι : Type*}
+    [Fintype ι] [DecidableEq ι] {M : Matrix n n 𝕜} (hM : M.rank = Fintype.card n)
+    {L L' : Matrix n ι 𝕜} {R R' : Matrix ι n 𝕜} (h : M = L * R) (h' : M = L' * R') :
+    ∃ g : (Matrix ι ι 𝕜)ˣ,
+      L' = L * (g : Matrix ι ι 𝕜) ∧ R' = ((g⁻¹ : (Matrix ι ι 𝕜)ˣ) : Matrix ι ι 𝕜) * R := by
+  classical
+  have hle : Fintype.card n ≤ Fintype.card ι := hM ▸ h ▸ (rank_mul_le_right L R).trans
+    R.rank_le_card_height
+  have e : n ⊕ Fin (Fintype.card ι - Fintype.card n) ≃ ι :=
+    Fintype.equivOfCardEq (by rw [Fintype.card_sum, Fintype.card_fin]; omega)
+  obtain ⟨W, hR, hL⟩ := exists_unit_of_rank_eq_card e hM h
+  obtain ⟨W', hR', hL'⟩ := exists_unit_of_rank_eq_card e hM h'
+  refine ⟨W * W'⁻¹, ?_, ?_⟩
+  · simp [Units.val_mul, ← Matrix.mul_assoc, hL, ← hL']
+  · simp [hR, Units.val_mul, ← Matrix.mul_assoc, ← hR']
 
 end Uniqueness
 

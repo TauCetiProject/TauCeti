@@ -35,7 +35,8 @@ functions on `K` built from the product of principal minors
   group (`TauCeti.Fock.isCompact_maxCompact`); every element of `K_ε` is `TauCeti.expU X` for
   some `X ∈ 𝔲(ε)` (`TauCeti.Fock.exists_expU_eq_maxCompact`).
 * `TauCeti.Fock.mem_maxCompact_iff_mem_blockDiagonalSubalgebra`: an element of `U(ε)` lies in
-  `K_ε` if and only if it is block diagonal, that is, commutes with `diag ε`.
+  `K_ε` if and only if it is block diagonal, that is, commutes with `diag ε`; in particular it
+  is then a unitary matrix (`TauCeti.Fock.mem_unitarySubgroup_of_signBlocks`).
 * `TauCeti.Fock.diagTorusK ε`: the diagonal torus of `K_ε`, `diag(t)` for `t : ι → Circle`,
   as a homomorphism `(ι → Circle) →* K_ε`.
 * `TauCeti.haarProb (TauCeti.Fock.maxCompact ε)`: the Haar probability measure on `K_ε`.
@@ -108,6 +109,14 @@ theorem mem_maxCompact_iff_mem_blockDiagonalSubalgebra {g : GL ι ℂ} (hg : g �
   rw [mem_maxCompact_iff, and_iff_right hg, mem_unitarySubgroup_GL_iff_mem_unitaryGroup,
     mem_blockDiagonalSubalgebra]
   exact Matrix.mem_unitary_iff_commute_of_mem_unitaryGroupOf isUnit_signMatrix hg
+
+variable {ε} in
+/-- An element of `U(ε)` that does not mix the signs of `ε` is a unitary matrix. -/
+theorem mem_unitarySubgroup_of_signBlocks (g : unitaryGroup ε)
+    (hg : ∀ i j, ε i ≠ ε j → ((g : GL ι ℂ) : Matrix ι ι ℂ) i j = 0) :
+    (g : GL ι ℂ) ∈ unitarySubgroup (GL ι ℂ) :=
+  ((mem_maxCompact_iff ε).1 ((mem_maxCompact_iff_mem_blockDiagonalSubalgebra ε g.property).2
+    (mem_blockDiagonalSubalgebra_iff_apply_eq_zero.2 hg))).2
 
 /-- **`K_ε` is compact**: it is a closed subset of the compact unitary group. -/
 theorem isCompact_maxCompact : IsCompact (maxCompact ε : Set (GL ι ℂ)) := by

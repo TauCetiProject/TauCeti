@@ -922,19 +922,50 @@ theorem isDomainBetween_fingerMove_iff {D : Region ⊕ Fin 2 → ℤ} :
     exact (H.isDomainBetween_fingerMove_fingerMoveDomain_iff).mpr h
 
 variable {hP} in
+/-- The `α`- and `β`-parts of the boundary of a transported domain are cycles in the new diagram
+exactly when those of the original domain are cycles in the old one. -/
+theorem arcBoundary_fingerMove_fingerMoveDomain_eq_zero_iff {Q : Region → ℤ} :
+    ((H.fingerMove hP).alphaArcBoundary
+          ((H.fingerMove hP).alphaBoundary (H.fingerMoveDomain P Q)) = 0 ∧
+        (H.fingerMove hP).betaArcBoundary
+          ((H.fingerMove hP).betaBoundary (H.fingerMoveDomain P Q)) = 0) ↔
+      H.alphaArcBoundary (H.alphaBoundary Q) = 0 ∧ H.betaArcBoundary (H.betaBoundary Q) = 0 := by
+  simp only [alphaBoundary_fingerMove_fingerMoveDomain, betaBoundary_fingerMove_fingerMoveDomain,
+    alphaArcBoundary_fingerMove_sumElim, betaArcBoundary_fingerMove_sumElim]
+  constructor
+  · rintro ⟨h₁, h₂⟩
+    exact ⟨funext fun q => by simpa using congrFun h₁ (Sum.inl q),
+      funext fun q => by simpa using congrFun h₂ (Sum.inl q)⟩
+  · rintro ⟨h₁, h₂⟩
+    exact ⟨by simp [h₁], by simp [h₂]⟩
+
+variable {hP} in
+/-- The `α`- and `β`-parts of the boundary of a domain of the new diagram are cycles exactly when
+the domain is the transport of its restriction to the old regions and the parts of that restriction
+are cycles in the old diagram. -/
+theorem arcBoundary_fingerMove_eq_zero_iff {Q : Region ⊕ Fin 2 → ℤ} :
+    ((H.fingerMove hP).alphaArcBoundary ((H.fingerMove hP).alphaBoundary Q) = 0 ∧
+        (H.fingerMove hP).betaArcBoundary ((H.fingerMove hP).betaBoundary Q) = 0) ↔
+      Q = H.fingerMoveDomain P (Q ∘ Sum.inl) ∧
+        H.alphaArcBoundary (H.alphaBoundary (Q ∘ Sum.inl)) = 0 ∧
+          H.betaArcBoundary (H.betaBoundary (Q ∘ Sum.inl)) = 0 := by
+  constructor
+  · intro h
+    have hQ := H.eq_fingerMoveDomain_of_arcBoundary hP (by rw [h.1]; rfl) (by rw [h.2]; rfl)
+    rw [hQ] at h
+    exact ⟨hQ, H.arcBoundary_fingerMove_fingerMoveDomain_eq_zero_iff.mp h⟩
+  · rintro ⟨hQ, h⟩
+    rw [hQ]
+    exact H.arcBoundary_fingerMove_fingerMoveDomain_eq_zero_iff.mpr h
+
+variable {hP} in
 /-- A transported domain is periodic in the new diagram exactly when it is periodic in the old
 one. -/
 theorem fingerMoveDomain_mem_periodicDomains_fingerMove_iff {Q : Region → ℤ} :
     H.fingerMoveDomain P Q ∈ (H.fingerMove hP).periodicDomains ↔ Q ∈ H.periodicDomains := by
-  simp only [mem_periodicDomains_iff, alphaBoundary_fingerMove_fingerMoveDomain,
-    betaBoundary_fingerMove_fingerMoveDomain, alphaArcBoundary_fingerMove_sumElim,
-    betaArcBoundary_fingerMove_sumElim, fingerMove_basepoint, comp_apply, fingerMoveDomain_inl]
-  constructor
-  · rintro ⟨h₀, h₁, h₂⟩
-    exact ⟨h₀, funext fun q => by simpa using congrFun h₁ (Sum.inl q),
-      funext fun q => by simpa using congrFun h₂ (Sum.inl q)⟩
-  · rintro ⟨h₀, h₁, h₂⟩
-    exact ⟨h₀, by simp [h₁], by simp [h₂]⟩
+  rw [mem_periodicDomains_iff, mem_periodicDomains_iff,
+    H.arcBoundary_fingerMove_fingerMoveDomain_eq_zero_iff]
+  simp only [fingerMove_basepoint, comp_apply, fingerMoveDomain_inl]
 
 variable {hP} in
 /-- A domain of the new diagram is periodic exactly when it is the transport of its restriction
@@ -942,16 +973,9 @@ to the old regions and that restriction is periodic. -/
 theorem mem_periodicDomains_fingerMove_iff {Q : Region ⊕ Fin 2 → ℤ} :
     Q ∈ (H.fingerMove hP).periodicDomains ↔
       Q = H.fingerMoveDomain P (Q ∘ Sum.inl) ∧ Q ∘ Sum.inl ∈ H.periodicDomains := by
-  constructor
-  · intro h
-    have hQ := H.eq_fingerMoveDomain_of_arcBoundary hP
-      (by rw [(mem_periodicDomains_iff.mp h).2.1]; rfl)
-      (by rw [(mem_periodicDomains_iff.mp h).2.2]; rfl)
-    rw [hQ] at h
-    exact ⟨hQ, (H.fingerMoveDomain_mem_periodicDomains_fingerMove_iff).mp h⟩
-  · rintro ⟨hQ, h⟩
-    rw [hQ]
-    exact (H.fingerMoveDomain_mem_periodicDomains_fingerMove_iff).mpr h
+  rw [mem_periodicDomains_iff, mem_periodicDomains_iff, H.arcBoundary_fingerMove_eq_zero_iff,
+    and_left_comm]
+  simp only [fingerMove_basepoint, comp_apply]
 
 /-- **The periodic domains are unchanged by a finger move**: transporting domains identifies the
 periodic domains of the original diagram with those of the new one. -/

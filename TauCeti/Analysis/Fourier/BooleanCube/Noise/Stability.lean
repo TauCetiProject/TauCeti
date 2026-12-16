@@ -13,6 +13,7 @@ public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.Analysis.Calculus.Deriv.Add
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.Calculus.Deriv.Pow
+import TauCeti.Algebra.BigOperators.Finset.Filter
 
 /-!
 # Noise stability on the Boolean cube
@@ -24,6 +25,13 @@ coordinates agree independently with probability `(1 + ρ) / 2`. Because the noi
 multiplies the Walsh coefficient at `S` by `ρ ^ #S`, the noise stability is the polynomial
 `∑ S, ρ ^ #S * walshCoeff f S ^ 2` in `ρ`. Its derivative at `ρ = 1` is the total influence and
 its derivative at `ρ = 0` is the weight of `f` on the singletons.
+
+The noise stability of the derivative `cubeDeriv i f` in direction `i` is the weight of `f` on the
+sets containing `i`, damped by `ρ ^ (#S - 1)`; summed over `i` it is the derivative of the noise
+stability in `ρ`. By Jensen's inequality, the part of the noise stability carried by the nonempty
+sets is at least `variance f * ρ ^ (totalInfluence f / variance f)` for `0 ≤ ρ`. These are the
+spectral identities through which bounds on the noise stability of the derivatives control the
+influences.
 
 Among the sign-valued functions of mean zero, the coordinate functions and their negatives are
 exactly the most stable ones for `0 < ρ < 1`: their stability is `ρ`, and every other such
@@ -41,6 +49,14 @@ function has stability less than `ρ`.
 * `TauCeti.hasDerivAt_noiseStability`, `TauCeti.hasDerivAt_noiseStability_one`,
   `TauCeti.hasDerivAt_noiseStability_zero`: the derivative in `ρ`; at `ρ = 1` it is
   `totalInfluence f`, and at `ρ = 0` it is `∑ i, walshCoeff f {i} ^ 2`.
+* `TauCeti.noiseStability_cubeDeriv`: `noiseStability ρ (cubeDeriv i f)` is
+  `∑ S with i ∈ S, ρ ^ (#S - 1) * walshCoeff f S ^ 2`.
+* `TauCeti.sum_noiseStability_cubeDeriv`: the sum of these over `i` is
+  `∑ S, #S * ρ ^ (#S - 1) * walshCoeff f S ^ 2`.
+* `TauCeti.noiseStability_eq_sq_expect_add_sum`: `noiseStability ρ f` is `(𝔼 x, f x) ^ 2` plus
+  the weight `∑ S with S.Nonempty, ρ ^ #S * walshCoeff f S ^ 2` of the nonempty sets.
+* `TauCeti.variance_mul_rpow_le_noiseStability_sub_sq`: for `0 ≤ ρ`,
+  `variance f * ρ ^ (totalInfluence f / variance f) ≤ noiseStability ρ f - (𝔼 x, f x) ^ 2`.
 * `TauCeti.noiseStability_eq_cubeNorm_sq`: `noiseStability ρ f = cubeNorm 2 (noise σ f) ^ 2`
   whenever `σ ^ 2 = ρ`.
 * `TauCeti.noiseStability_le_sq_expect_add_mul_variance`: for `0 ≤ ρ ≤ 1`,
@@ -53,7 +69,8 @@ function has stability less than `ρ`.
 ## References
 
 * R. O'Donnell, *Analysis of Boolean Functions*, Cambridge University Press, 2014
-  (arXiv:2105.10386), Chapter 2: Definition 2.48, Theorem 2.49 and Propositions 2.50 and 2.51.
+  (arXiv:2105.10386), Chapter 2: Definition 2.48, Theorem 2.49 and Propositions 2.50 and 2.51;
+  Chapter 9: the proofs of Corollary 9.25 and of the KKL Edge-Isoperimetric Theorem (§9.6).
 -/
 
 public section
@@ -166,11 +183,33 @@ theorem hasDerivAt_noiseStability_zero (f : (ι → ZMod 2) → ℝ) :
     · simp [Nat.lt_one_iff.1 h] at hS
     · simp [zero_pow (by omega : #S - 1 ≠ 0)] at hS
 
+/-! ### Noise stability of the coordinate derivatives -/
+
+/-- The noise stability of the derivative in direction `i` is the weight of `f` on the sets
+containing `i`, each damped by `ρ ^ (#S - 1)`. -/
+theorem noiseStability_cubeDeriv (ρ : ℝ) (i : ι) (f : (ι → ZMod 2) → ℝ) :
+    noiseStability ρ (cubeDeriv i f) = ∑ S with i ∈ S, ρ ^ (#S - 1) * walshCoeff f S ^ 2 := by
+  rw [noiseStability_eq_sum]
+  simp_rw [walshCoeff_cubeDeriv]
+  rw [← sum_filter_of_ne (p := fun T ↦ i ∉ T) fun T _ h hT ↦ h (by simp [hT])]
+  exact sum_nbij' (insert i ·) (·.erase i) (by simp) (by simp) (by simp_all) (by simp_all)
+    (by simp_all [card_insert_of_notMem])
+
+/-- Summed over the coordinates, the noise stabilities of the derivatives give
+`∑ S, #S * ρ ^ (#S - 1) * walshCoeff f S ^ 2`, the derivative of the noise stability in `ρ`. -/
+theorem sum_noiseStability_cubeDeriv (ρ : ℝ) (f : (ι → ZMod 2) → ℝ) :
+    ∑ i, noiseStability ρ (cubeDeriv i f) =
+      ∑ S, (#S : ℝ) * ρ ^ (#S - 1) * walshCoeff f S ^ 2 := by
+  simp_rw [noiseStability_cubeDeriv]
+  simpa only [filter_univ_mem, nsmul_eq_mul, mul_assoc] using
+    sum_sum_filter_eq_sum_card_nsmul univ univ
+      (fun S ↦ ρ ^ (#S - 1) * walshCoeff f S ^ 2) fun S i ↦ i ∈ S
+
 /-! ### Coordinate functions maximize stability -/
 
 /-- The noise stability splits into the square of the mean and the contribution of the nonempty
 sets. -/
-private lemma noiseStability_eq_sq_expect_add_sum (ρ : ℝ) (f : (ι → ZMod 2) → ℝ) :
+lemma noiseStability_eq_sq_expect_add_sum (ρ : ℝ) (f : (ι → ZMod 2) → ℝ) :
     noiseStability ρ f =
       (𝔼 x, f x) ^ 2 + ∑ S with S.Nonempty, ρ ^ #S * walshCoeff f S ^ 2 := by
   have h : ({S | S.Nonempty} : Finset (Finset ι)) = univ.erase ∅ := by
@@ -227,5 +266,32 @@ theorem noiseStability_eq_iff_of_expect_eq_zero {ρ : ℝ} (h₀ : 0 < ρ) (h₁
     obtain ⟨i, rfl⟩ := card_eq_one.1 (le_antisymm hT hne.card_pos)
     exact ⟨i, hfT⟩
   · rintro ⟨i, rfl | rfl⟩ <;> simp
+
+/-! ### A lower bound through the total influence -/
+
+/-- For `0 ≤ ρ`, the noise stability exceeds the square of the mean by at least
+`variance f * ρ ^ (totalInfluence f / variance f)`. Equivalently, the weight
+`∑ S with S.Nonempty, ρ ^ #S * walshCoeff f S ^ 2` of the nonempty sets is at least `ρ` raised to
+the ratio of total influence to variance, times the variance. -/
+theorem variance_mul_rpow_le_noiseStability_sub_sq {ρ : ℝ} (hρ : 0 ≤ ρ)
+    (f : (ι → ZMod 2) → ℝ) :
+    variance f * ρ ^ (totalInfluence f / variance f) ≤ noiseStability ρ f - (𝔼 x, f x) ^ 2 := by
+  rw [noiseStability_eq_sq_expect_add_sum, add_sub_cancel_left]
+  have hsum : 0 ≤ ∑ S with S.Nonempty, ρ ^ #S * walshCoeff f S ^ 2 := by positivity
+  rcases (variance_nonneg f).eq_or_lt with hV | hV
+  · rwa [← hV, zero_mul]
+  have hr : 0 < totalInfluence f / variance f :=
+    div_pos (hV.trans_le (variance_le_totalInfluence f)) hV
+  rcases hρ.eq_or_lt with rfl | hρ
+  · rwa [Real.zero_rpow hr.ne', mul_zero]
+  -- Jensen's inequality for the convex function `t ↦ ρ ^ t`, with the weights
+  -- `walshCoeff f S ^ 2` on the nonempty sets: their total is `variance f`, and the mean size is
+  -- `totalInfluence f / variance f`.
+  have hJ := (convexOn_rpow_left hρ).map_centerMass_le (t := {S | S.Nonempty})
+    (w := fun S ↦ walshCoeff f S ^ 2) (p := fun S ↦ (#S : ℝ)) (fun S _ ↦ by positivity)
+    (by rwa [← variance_eq_sum_sq_walshCoeff]) fun _ _ ↦ Set.mem_univ _
+  simp only [centerMass, ← variance_eq_sum_sq_walshCoeff, smul_eq_mul, Function.comp_apply,
+    Real.rpow_natCast, mul_comm (walshCoeff f _ ^ 2), ← totalInfluence_eq_sum_nonempty] at hJ
+  rwa [inv_mul_eq_div, le_inv_mul_iff₀ hV] at hJ
 
 end TauCeti

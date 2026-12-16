@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Subgroup.ZPowers.Basic
+public import Mathlib.Algebra.Module.LinearMap.Defs
 public import Mathlib.Algebra.Ring.Action.Submonoid
 public import Mathlib.GroupTheory.GroupAction.FixingSubgroup
 public import Mathlib.GroupTheory.GroupAction.Hom
@@ -58,6 +59,11 @@ developed in `TauCeti/Topology/Algebra/GroupAction/FixedPoints.lean`.
   coercion lemmas `TauCeti.coe_smul_fixedPoints_addSubgroup` and
   `TauCeti.coe_quotient_smul_fixedPoints_addSubgroup`; a trivial `G`-action on `M` gives a trivial
   `G ⧸ H`-action on `M ^ H` (`TauCeti.quotient_smul_fixedPoints_addSubgroup_eq_of_smul_eq`).
+* `TauCeti.moduleFixedPointsAddSubmonoid` and `TauCeti.moduleFixedPointsAddSubgroup`: the fixed
+  points `M ^ K` are an `R`-module when the action of `K` on the `R`-module `M` commutes with the
+  scalars, and for normal `H` the actions of `G` and `G ⧸ H` on `M ^ H` commute with the scalars
+  (`TauCeti.smulCommClassQuotientFixedPointsAddSubgroup`); the inclusion `M ^ K ↪ M` is then
+  `R`-linear (`TauCeti.fixedPointsLinearSubtype`).
 * `TauCeti.mulDistribMulActionFixedPointsSubgroup`: the ambient action by automorphisms on
   the fixed subgroup of a normal subgroup, with `TauCeti.coe_smul_fixedPoints_subgroup`.
 * `TauCeti.coe_quotient_smul_fixedPoints_subgroup`: the multiplicative counterpart of
@@ -81,6 +87,10 @@ developed in `TauCeti/Topology/Algebra/GroupAction/FixedPoints.lean`.
 * `FixedPoints.mem_subgroup_quotient_iff` and `FixedPoints.subgroup_quotient_map_subtype`:
   quotient fixed points on the normal subgroup's fixed subgroup are the points fixed by the
   original group, elementwise and as the original fixed subgroup inside the group acted on.
+* `FixedPoints.subgroupQuotientEquiv`: the same identification as an isomorphism of groups.
+* `FixedPoints.subgroup_bot` and `FixedPoints.subgroup_top`: the fixed subgroups of `⊥` and `⊤`.
+* `FixedPoints.subgroup_subgroupOf`: for `U ≤ T`, the fixed subgroup of `U` viewed as a subgroup
+  of `T` is the fixed subgroup of `U`.
 * `FixedPoints.coprime_natCard_quotient`: for any subgroup `H`, the fixed subgroup of `H` and the
   quotient `G ⧸ H` have coprime `Nat.card` when `α` and `G` do; when `H` is normal, these are
   the group acted on and the acting group of the induced quotient action.
@@ -155,6 +165,18 @@ theorem mem_fixedPoints_iff_of_coe_eq_image (hK : (K : Set G) = f '' S) {y : α}
   · rw [← SetLike.mem_coe, hK] at hg
     obtain ⟨a, ha, rfl⟩ := hg
     exact hy a ha
+
+variable {G α} {K : Subgroup G} in
+/-- An element normalizing the subgroup `K` carries the fixed set `α^K` into itself: `k • a • x`
+is `a • (a⁻¹ k a) • x`, and `a⁻¹ k a ∈ K` fixes `x`. This generalizes
+`smul_mem_fixedPoints_of_normal` from normal subgroups to the normalizer of any subgroup. -/
+theorem smul_mem_fixedPoints_of_mem_normalizer {a : G} (ha : a ∈ Subgroup.normalizer (K : Set G))
+    {x : α} (hx : x ∈ fixedPoints K α) : a • x ∈ fixedPoints K α := fun k ↦ by
+  have hk : a⁻¹ * k * a ∈ K := (Subgroup.mem_normalizer_iff''.1 ha k).1 k.property
+  -- `K` acts on `α` through the action of `G`.
+  have hfix : (a⁻¹ * k * a) • x = x := by simpa only [Subgroup.smul_def] using hx ⟨_, hk⟩
+  rw [Subgroup.smul_def, smul_smul, show (k : G) * a = a * (a⁻¹ * k * a) by
+    rw [mul_assoc, mul_inv_cancel_left], mul_smul, hfix]
 
 end FixedPoints
 
@@ -287,6 +309,101 @@ theorem quotient_smul_fixedPoints_addSubgroup_eq_of_smul_eq (h : ∀ (g : G) (m 
 
 end AddGroup
 
+section Module
+
+/-- Scalars commuting with the action of `K` preserve the points fixed by `K`. -/
+theorem smul_mem_fixedPoints_addSubmonoid {R K M : Type*} [Monoid K] [AddMonoid M]
+    [DistribMulAction K M] [SMul R M] [SMulCommClass K R M] (r : R) {m : M}
+    (hm : m ∈ FixedPoints.addSubmonoid K M) : r • m ∈ FixedPoints.addSubmonoid K M := fun k ↦ by
+  rw [smul_comm, hm k]
+
+variable {R : Type*} [Semiring R] {K : Type*} [Monoid K] {M : Type*} [AddCommMonoid M]
+  [Module R M] [DistribMulAction K M] [SMulCommClass K R M]
+
+-- Low priority, as for the other module structures obtained from scalars commuting with an
+-- action: at `R = ℕ` (and `R = ℤ` for the `AddSubgroup` form) the structure of the additive
+-- submonoid must keep being found first.
+/-- `M ^ K` is an `R`-module when the action of `K` on the `R`-module `M` commutes with the
+scalars. -/
+instance (priority := 100) moduleFixedPointsAddSubmonoid :
+    Module R (FixedPoints.addSubmonoid K M) :=
+  letI : SMul R (FixedPoints.addSubmonoid K M) :=
+    ⟨fun r m ↦ ⟨r • (m : M), smul_mem_fixedPoints_addSubmonoid r m.property⟩⟩
+  Subtype.val_injective.module R (FixedPoints.addSubmonoid K M).subtype fun _ _ ↦ rfl
+
+/-- The scalars act on `M ^ K` as on `M`. -/
+@[simp]
+theorem coe_smul_fixedPoints_addSubmonoid_of_smulCommClass (r : R)
+    (m : FixedPoints.addSubmonoid K M) :
+    ((r • m : FixedPoints.addSubmonoid K M) : M) = r • (m : M) :=
+  rfl
+
+variable {G : Type*} [Group G] [DistribMulAction G M] [SMulCommClass G R M] {H : Subgroup G}
+  [H.Normal]
+
+/-- The actions of `G` and of the scalars on `M ^ H` commute. -/
+instance smulCommClassFixedPointsAddSubmonoid :
+    SMulCommClass G R (FixedPoints.addSubmonoid H M) where
+  smul_comm g r m := Subtype.ext (smul_comm g r (m : M))
+
+/-- The actions of `G ⧸ H` and of the scalars on `M ^ H` commute. -/
+instance smulCommClassQuotientFixedPointsAddSubmonoid :
+    SMulCommClass (G ⧸ H) R (FixedPoints.addSubmonoid H M) where
+  smul_comm q r m := q.induction_on fun g ↦ Subtype.ext (smul_comm g r (m : M))
+
+end Module
+
+section ModuleAddGroup
+
+variable {R : Type*} [Semiring R] {K : Type*} [Monoid K] {M : Type*} [AddCommGroup M]
+  [Module R M] [DistribMulAction K M] [SMulCommClass K R M]
+
+/-- `M ^ K` is an `R`-module, on the `AddSubgroup` carrier. -/
+instance (priority := 100) moduleFixedPointsAddSubgroup :
+    Module R (FixedPoints.addSubgroup K M) :=
+  inferInstanceAs <| Module R (FixedPoints.addSubmonoid K M)
+
+/-- The scalars act on `M ^ K` as on `M`, on the `AddSubgroup` carrier. -/
+@[simp]
+theorem coe_smul_fixedPoints_addSubgroup_of_smulCommClass (r : R)
+    (m : FixedPoints.addSubgroup K M) :
+    ((r • m : FixedPoints.addSubgroup K M) : M) = r • (m : M) :=
+  rfl
+
+variable (R) in
+/-- The `R`-linear inclusion of `M ^ K` into `M`. -/
+def fixedPointsLinearSubtype : FixedPoints.addSubgroup K M →ₗ[R] M where
+  toAddHom := (FixedPoints.addSubgroup K M).subtype.toAddHom
+  map_smul' _ _ := rfl
+
+/-- The `R`-linear inclusion of `M ^ K` is the inclusion of the additive subgroup. -/
+@[simp]
+theorem toAddMonoidHom_fixedPointsLinearSubtype :
+    (fixedPointsLinearSubtype R : FixedPoints.addSubgroup K M →ₗ[R] M).toAddMonoidHom =
+      (FixedPoints.addSubgroup K M).subtype :=
+  (rfl)
+
+/-- The `R`-linear inclusion of `M ^ K` does not move an element of `M`. -/
+@[simp]
+theorem fixedPointsLinearSubtype_apply (m : FixedPoints.addSubgroup K M) :
+    fixedPointsLinearSubtype R m = (m : M) :=
+  (rfl)
+
+variable {G : Type*} [Group G] [DistribMulAction G M] [SMulCommClass G R M] {H : Subgroup G}
+  [H.Normal]
+
+/-- The actions of `G` and of the scalars on `M ^ H` commute, on the `AddSubgroup` carrier. -/
+instance smulCommClassFixedPointsAddSubgroup :
+    SMulCommClass G R (FixedPoints.addSubgroup H M) :=
+  inferInstanceAs <| SMulCommClass G R (FixedPoints.addSubmonoid H M)
+
+/-- The actions of `G ⧸ H` and of the scalars on `M ^ H` commute, on the `AddSubgroup` carrier. -/
+instance smulCommClassQuotientFixedPointsAddSubgroup :
+    SMulCommClass (G ⧸ H) R (FixedPoints.addSubgroup H M) :=
+  inferInstanceAs <| SMulCommClass (G ⧸ H) R (FixedPoints.addSubmonoid H M)
+
+end ModuleAddGroup
+
 section Group
 
 variable {G : Type*} [Group G] {α : Type*} [Group α] [MulDistribMulAction G α]
@@ -341,6 +458,21 @@ group's fixed points, as subgroups of the group acted on. -/
       ⟨x, (FixedPoints.mem_subgroup H α x).2 fun h ↦ (FixedPoints.mem_subgroup G α x).1 hx h.val⟩
     exact ⟨y, FixedPoints.mem_subgroup_quotient_iff.2 hx, rfl⟩
 
+/-- **The quotient fixed points are the original fixed points**: the points of the normal
+subgroup's fixed subgroup fixed by `G ⧸ H`, as a group, are the points of `α` fixed by `G`. The
+isomorphism does not move the underlying points of `α`
+(`FixedPoints.coe_subgroupQuotientEquiv`). -/
+noncomputable def _root_.FixedPoints.subgroupQuotientEquiv :
+    FixedPoints.subgroup (G ⧸ H) (FixedPoints.subgroup H α) ≃* FixedPoints.subgroup G α :=
+  (Subgroup.equivMapOfInjective _ _ (FixedPoints.subgroup H α).subtype_injective).trans
+    (MulEquiv.subgroupCongr FixedPoints.subgroup_quotient_map_subtype)
+
+@[simp]
+theorem _root_.FixedPoints.coe_subgroupQuotientEquiv
+    (t : FixedPoints.subgroup (G ⧸ H) (FixedPoints.subgroup H α)) :
+    (FixedPoints.subgroupQuotientEquiv t : α) = ((t : FixedPoints.subgroup H α) : α) :=
+  (rfl)
+
 omit [H.Normal] in
 /-- For any subgroup `H`, if `Nat.card α` and `Nat.card G` are coprime, then so are the `Nat.card`
 of the fixed subgroup of `H` and of the quotient `G ⧸ H`. No finiteness assumption is needed
@@ -370,6 +502,31 @@ fixes it. It is stated at high priority so that `simp` prefers it to Mathlib's
 theorem _root_.FixedPoints.mem_subgroup_zpowers_iff {g : G} {a : α} :
     a ∈ FixedPoints.subgroup (Subgroup.zpowers g) α ↔ g • a = a := by
   rw [FixedPoints.mem_subgroup, ← mem_fixedPoints, fixedPoints_zpowers, mem_fixedBy]
+
+variable (G α) in
+/-- The trivial subgroup fixes every point of `α`. -/
+@[simp]
+theorem _root_.FixedPoints.subgroup_bot : FixedPoints.subgroup (⊥ : Subgroup G) α = ⊤ := by
+  ext a
+  simp [FixedPoints.mem_subgroup]
+
+variable (G α) in
+/-- The points fixed by the subgroup `⊤` are the points fixed by `G`. -/
+@[simp]
+theorem _root_.FixedPoints.subgroup_top :
+    FixedPoints.subgroup (⊤ : Subgroup G) α = FixedPoints.subgroup G α := by
+  ext a
+  simp [FixedPoints.mem_subgroup, Subgroup.smul_def]
+
+/-- For subgroups `U ≤ T`, the fixed subgroup of `U`, viewed as a subgroup of `T` acting through
+`T`, is the fixed subgroup of `U`. This is the group on which `T ⧸ U` acts when `U` is normal
+in `T`. -/
+@[simp]
+theorem _root_.FixedPoints.subgroup_subgroupOf {U T : Subgroup G} (h : U ≤ T) :
+    FixedPoints.subgroup (U.subgroupOf T) α = FixedPoints.subgroup U α := by
+  ext a
+  simp only [FixedPoints.mem_subgroup, Subtype.forall, Subgroup.mk_smul, Subgroup.mem_subgroupOf]
+  exact ⟨fun ha u hu ↦ ha u (h hu) hu, fun ha u _ hu ↦ ha u hu⟩
 
 end Group
 

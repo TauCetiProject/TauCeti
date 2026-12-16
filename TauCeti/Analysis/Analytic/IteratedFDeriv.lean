@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.Calculus.ContDiff.FTaylorSeries
+public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.RCLike.Basic
 import Mathlib.Analysis.Analytic.IteratedFDeriv
 
@@ -28,6 +29,8 @@ This fails over non-Archimedean fields, where `‖(n ! : 𝕜)⁻¹‖` grows ex
 
 ## Main declarations
 
+* `HasFPowerSeriesAt.factorial_smul_coeff`: `n! • p.coeff n = iteratedDeriv n f a` for a
+  one-variable power series into a complete space over any nontrivially normed field.
 * `HasFPowerSeriesWithinOnBall.inv_factorial_smul_iteratedFDerivWithin`: passing from any formal
   multilinear series on `eball x r` within `s` to the canonical symmetric Taylor series
   `n ↦ (n ! : 𝕜)⁻¹ • iteratedFDerivWithin 𝕜 n f s x` without shrinking the radius.
@@ -38,6 +41,18 @@ This fails over non-Archimedean fields, where `‖(n ! : 𝕜)⁻¹‖` grows ex
 public section
 
 open scoped ENNReal Nat
+
+/-- The `n`-th coefficient of a power series at `a`, multiplied by `n!`, is the `n`-th
+iterated derivative of the function at `a`. -/
+theorem HasFPowerSeriesAt.factorial_smul_coeff
+    {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
+    {f : 𝕜 → E} {p : FormalMultilinearSeries 𝕜 𝕜 E} {a : 𝕜}
+    (hp : HasFPowerSeriesAt f p a) (n : ℕ) :
+    n.factorial • p.coeff n = iteratedDeriv n f a := by
+  obtain ⟨r, hr⟩ := hp
+  simpa only [FormalMultilinearSeries.coeff, Pi.one_def, iteratedDeriv_eq_iteratedFDeriv] using
+    hr.factorial_smul 1 n
 
 variable {𝕜 E F : Type*} [RCLike 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E]
