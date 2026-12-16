@@ -31,8 +31,8 @@ and inverses.
   (`ClosedSubgroup.MemWkpLoc.hasWeakFDerivOn_inv`).
 * Consequently the right Maurer–Cartan forms `O;v = (∂ᵥO)O⁻¹`, formed with weak derivatives,
   satisfy almost everywhere the identities `(O₁O₂);v = O₁;v + Ad(O₁)(O₂;v)`
-  (`ClosedSubgroup.MemWkpLoc.ae_maurerCartan_mul`) and `(O⁻¹);v = -Ad(O⁻¹)(O;v)`
-  (`ClosedSubgroup.MemWkpLoc.ae_maurerCartan_inv`), the Sobolev counterparts of
+  (`ClosedSubgroup.MemWkpLoc.ae_rightMaurerCartan_mul`) and `(O⁻¹);v = -Ad(O⁻¹)(O;v)`
+  (`ClosedSubgroup.MemWkpLoc.ae_rightMaurerCartan_inv`), the Sobolev counterparts of
   `TauCeti.rightMaurerCartan_mul` and `TauCeti.rightMaurerCartan_ringInverse` for smooth maps.
 
 The only property of the values used is that they are unitary, hence bounded, so that the
@@ -51,8 +51,9 @@ order one.
 * `ClosedSubgroup.MemWkp.mul`, `ClosedSubgroup.MemWkpLoc.mul`: products at order one.
 * `ClosedSubgroup.MemWkpLoc.hasWeakFDerivOn_mul`, `ClosedSubgroup.MemWkpLoc.hasWeakFDerivOn_inv`:
   the weak derivatives of products and inverses.
-* `ClosedSubgroup.MemWkpLoc.ae_maurerCartan_mul`, `ClosedSubgroup.MemWkpLoc.ae_maurerCartan_inv`:
-  the Maurer–Cartan identities almost everywhere.
+* `ClosedSubgroup.MemWkpLoc.ae_rightMaurerCartan_mul`,
+  `ClosedSubgroup.MemWkpLoc.ae_rightMaurerCartan_inv`: the right Maurer–Cartan identities almost
+  everywhere.
 
 ## References
 
@@ -83,14 +84,7 @@ private theorem inv_mem_image {A : Matrix n n 𝕜}
     A⁻¹ ∈ ((↑) : Matrix.unitaryGroup n 𝕜 → Matrix n n 𝕜) '' G := by
   obtain ⟨g, hg, rfl⟩ := hA
   refine ⟨g⁻¹, G.inv_mem hg, ?_⟩
-  rw [Matrix.UnitaryGroup.inv_val]
-  exact (Matrix.inv_eq_left_inv (Matrix.UnitaryGroup.star_mul_self g)).symm
-
-/-- The inverse of a matrix in `G` is its conjugate transpose. -/
-private theorem inv_eq_star_of_mem_image {A : Matrix n n 𝕜}
-    (hA : A ∈ ((↑) : Matrix.unitaryGroup n 𝕜 → Matrix n n 𝕜) '' G) : A⁻¹ = star A := by
-  obtain ⟨g, -, rfl⟩ := hA
-  exact Matrix.inv_eq_left_inv (Matrix.UnitaryGroup.star_mul_self g)
+  rw [Matrix.UnitaryGroup.inv_val, Matrix.UnitaryGroup.coe_nonsing_inv]
 
 /-- A matrix in `G` is invertible. -/
 private theorem isUnit_det_of_mem_image {A : Matrix n n 𝕜}
@@ -113,7 +107,8 @@ private theorem ae_mul_mem_image {ν : Measure E}
 conjugate transpose. -/
 private theorem MemWkpLoc.inv_ae_eq_star (h : G.MemWkpLoc k p Ω O μ) :
     (fun x => star (O x)) =ᵐ[μ.restrict Ω] O⁻¹ :=
-  h.ae_mem.mono fun _ hx => (inv_eq_star_of_mem_image hx).symm
+  h.ae_mem.mono fun _ ⟨g, _, hg⟩ => by
+    simp only [Pi.inv_apply, ← hg, Matrix.UnitaryGroup.coe_nonsing_inv]
 
 section Inv
 
@@ -188,7 +183,7 @@ theorem MemWkpLoc.hasWeakFDerivOn_inv (h : G.MemWkpLoc 1 p Ω O μ) (hp : 1 < p)
 `O₁ O₂`. Then the right Maurer–Cartan forms satisfy `(O₁O₂);v = O₁;v + Ad(O₁)(O₂;v)` almost
 everywhere on `Ω`, that is,
 `(D v) (O₁ O₂)⁻¹ = (D₁ v) O₁⁻¹ + O₁ ((D₂ v) O₂⁻¹) O₁⁻¹`. -/
-theorem MemWkpLoc.ae_maurerCartan_mul (h₁ : G.MemWkpLoc 1 p Ω O₁ μ)
+theorem MemWkpLoc.ae_rightMaurerCartan_mul (h₁ : G.MemWkpLoc 1 p Ω O₁ μ)
     (h₂ : G.MemWkpLoc 1 p Ω O₂ μ) (hp : 1 < p) {D₁ D₂ D}
     (hD₁ : TauCeti.HasWeakFDerivOn μ Ω O₁ D₁) (hD₂ : TauCeti.HasWeakFDerivOn μ Ω O₂ D₂)
     (hD : TauCeti.HasWeakFDerivOn μ Ω (O₁ * O₂) D) :
@@ -204,7 +199,7 @@ theorem MemWkpLoc.ae_maurerCartan_mul (h₁ : G.MemWkpLoc 1 p Ω O₁ μ)
 `O ∈ G^{1,p}_loc(Ω)` have weak derivative `D`, and let `D'` be a weak derivative of `O⁻¹`. Then the
 right Maurer–Cartan forms satisfy `(O⁻¹);v = -Ad(O⁻¹)(O;v)` almost everywhere on `Ω`, that is,
 `(D' v) (O⁻¹)⁻¹ = -O⁻¹ ((D v) O⁻¹) O`. -/
-theorem MemWkpLoc.ae_maurerCartan_inv (h : G.MemWkpLoc 1 p Ω O μ) (hp : 1 < p)
+theorem MemWkpLoc.ae_rightMaurerCartan_inv (h : G.MemWkpLoc 1 p Ω O μ) (hp : 1 < p)
     {D D'} (hD : TauCeti.HasWeakFDerivOn μ Ω O D) (hD' : TauCeti.HasWeakFDerivOn μ Ω O⁻¹ D') :
     ∀ᵐ x ∂μ.restrict Ω, ∀ v, D' x v * ((O x)⁻¹)⁻¹ = -((O x)⁻¹ * (D x v * (O x)⁻¹) * O x) := by
   filter_upwards [hD'.ae_eq (h.hasWeakFDerivOn_inv hp hD), h.ae_mem] with x hx hOx v
