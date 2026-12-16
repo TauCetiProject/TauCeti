@@ -10,9 +10,11 @@ import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
 import TauCeti.Analysis.Calculus.ParametricIntegral.Basic
+import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.Complex.UpperHalfPlane.SmulDeriv
 import TauCeti.Analysis.Fourier.Decay
 import TauCeti.Analysis.Fourier.FourierCoeffOn
+import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 
 /-!
 # Fourier modes at a cusp and the mode equation
@@ -138,20 +140,6 @@ private theorem continuous_comp_ofReal_add {G : ℂ → ℂ} (hG : ContinuousOn 
     (hy : 0 < y) : Continuous fun x : ℝ ↦ G (x + y * I) :=
   hG.comp_continuous (by fun_prop) fun x ↦ mem_upperHalfPlaneSet x hy
 
-private theorem hasDerivAt_cexp_twist (ν w x : ℝ) :
-    HasDerivAt (fun x : ℝ ↦ cexp (-(2 * π * I * ν * x / w)))
-      (-(2 * π * I * ν / w) * cexp (-(2 * π * I * ν * x / w))) x := by
-  have h := ((ofRealCLM.hasDerivAt (x := x)).const_mul (-(2 * π * I * ν / w))).cexp
-  convert h using 1
-  · ext t
-    congr 1
-    simp only [ofRealCLM_apply]
-    ring
-  · simp only [ofRealCLM_apply, ofReal_one, mul_one]
-    rw [mul_comm]
-    congr 2
-    ring
-
 private theorem contDiff_cexp_twist {n : WithTop ℕ∞} (ν w : ℝ) :
     ContDiff ℝ n fun x : ℝ ↦ cexp (-(2 * π * I * ν * x / w)) :=
   (((contDiff_const.mul ofRealCLM.contDiff).div_const _).neg).cexp
@@ -184,21 +172,15 @@ private theorem contDiffOn_fderiv_apply {G : ℂ → ℂ} (hG : ContDiffOn ℝ 2
     (v : ℂ) : ContDiffOn ℝ 1 (fun p ↦ fderiv ℝ G p v) upperHalfPlaneSet :=
   (hG.fderiv_of_isOpen isOpen_upperHalfPlaneSet (m := 1) (by norm_num)).clm_apply contDiffOn_const
 
-private theorem fderiv_fderiv_apply {G : ℂ → ℂ} (hG : ContDiffOn ℝ 2 G upperHalfPlaneSet)
-    {p : ℂ} (hp : p ∈ upperHalfPlaneSet) (v u : ℂ) :
-    fderiv ℝ (fun q ↦ fderiv ℝ G q v) p u = fderiv ℝ (fderiv ℝ G) p u v := by
-  have hd : DifferentiableAt ℝ (fderiv ℝ G) p :=
-    ((hG.contDiffAt (isOpen_upperHalfPlaneSet.mem_nhds hp)).fderiv_right (m := 1)
-      (by norm_num)).differentiableAt (by norm_num)
-  rw [fderiv_clm_apply hd (differentiableAt_const v)]
-  simp
-
-private theorem continuousOn_fderiv_fderiv_apply {G : ℂ → ℂ}
-    (hG : ContDiffOn ℝ 2 G upperHalfPlaneSet) (u v : ℂ) :
-    ContinuousOn (fun p ↦ fderiv ℝ (fderiv ℝ G) p u v) upperHalfPlaneSet := by
-  have h := hG.fderiv_of_isOpen isOpen_upperHalfPlaneSet (m := 1) (by norm_num)
-  exact ((h.continuousOn_fderiv_of_isOpen isOpen_upperHalfPlaneSet le_rfl).clm_apply
-    continuousOn_const).clm_apply continuousOn_const
+/-- The integrand `(t, x) ↦ e(-νx/w) G(x + it)` of the modes is `Cⁿ` on `t > 0`. -/
+private theorem contDiffOn_cexp_mul_comp_add_mul_I {G : ℂ → ℂ} {n : WithTop ℕ∞}
+    (hG : ContDiffOn ℝ n G upperHalfPlaneSet) (ν w : ℝ) :
+    ContDiffOn ℝ n (fun q : ℝ × ℝ ↦ cexp (-(2 * π * I * ν * q.2 / w)) * G (q.2 + q.1 * I))
+      {q | 0 < q.1} :=
+  ((contDiff_cexp_twist ν w).comp contDiff_snd).contDiffOn.mul (hG.comp
+    ((ofRealCLM.contDiff.comp contDiff_snd).add
+      ((ofRealCLM.contDiff.comp contDiff_fst).mul contDiff_const)).contDiffOn
+    fun q hq ↦ mem_upperHalfPlaneSet q.2 hq)
 
 /-- Differentiation in `y` under the integral over a horizontal segment. -/
 private theorem hasDerivAt_integral_cexp_mul {H : ℂ → ℂ} (hH : ContDiffOn ℝ 1 H upperHalfPlaneSet)
@@ -208,11 +190,7 @@ private theorem hasDerivAt_integral_cexp_mul {H : ℂ → ℂ} (hH : ContDiffOn 
   set U : Set (ℝ × ℝ) := {q | 0 < q.1}
   have hU : IsOpen U := isOpen_lt continuous_const continuous_fst
   set Φ : ℝ × ℝ → ℂ := fun q ↦ cexp (-(2 * π * I * ν * q.2 / w)) * H (q.2 + q.1 * I)
-  have hΦ : ContDiffOn ℝ 1 Φ U :=
-    ((contDiff_cexp_twist ν w).comp contDiff_snd).contDiffOn.mul (hH.comp
-      ((ofRealCLM.contDiff.comp contDiff_snd).add
-        ((ofRealCLM.contDiff.comp contDiff_fst).mul contDiff_const)).contDiffOn
-      fun q hq ↦ mem_upperHalfPlaneSet q.2 hq)
+  have hΦ : ContDiffOn ℝ 1 Φ U := contDiffOn_cexp_mul_comp_add_mul_I hH ν w
   have hsub : {y} ×ˢ uIcc a b ⊆ U := fun q hq ↦ by
     simp only [mem_prod, mem_singleton_iff] at hq
     simpa [U, hq.1] using hy
@@ -233,13 +211,9 @@ private theorem hasDerivAt_integral_cexp_mul {H : ℂ → ℂ} (hH : ContDiffOn 
 /-- The modes of a `Cⁿ` function are `Cⁿ` in the height. -/
 private theorem contDiffOn_lineMode {G : ℂ → ℂ} {n : ℕ∞}
     (hG : ContDiffOn ℝ n G upperHalfPlaneSet) (w ν : ℝ) :
-    ContDiffOn ℝ n (lineMode G w ν) (Ioi 0) := by
-  refine contDiffOn_const.mul (ContDiffOn.parametric_intervalIntegral (μ := volume) isOpen_Ioi ?_)
-  refine ContDiffOn.mul ((contDiff_cexp_twist ν w).comp contDiff_snd).contDiffOn
-    (hG.comp ((ofRealCLM.contDiff.comp contDiff_snd).add
-      ((ofRealCLM.contDiff.comp contDiff_fst).mul contDiff_const)).contDiffOn ?_)
-  rintro ⟨t, x⟩ ⟨ht, -⟩
-  exact mem_upperHalfPlaneSet x ht
+    ContDiffOn ℝ n (lineMode G w ν) (Ioi 0) :=
+  contDiffOn_const.mul (ContDiffOn.parametric_intervalIntegral (μ := volume) isOpen_Ioi
+    ((contDiffOn_cexp_mul_comp_add_mul_I hG ν w).mono fun _ hq ↦ hq.1))
 
 /-- The `x`-derivative of a slice with multiplier `e(ν)` over the period `w` has the same
 multiplier. -/
@@ -259,113 +233,37 @@ private theorem fderiv_ofReal_add_width_add_mul_I {G : ℂ → ℂ}
       (differentiableAt_of_contDiffOn two_ne_zero hG x hy)).const_mul _
   exact h1.unique h2
 
-/-- Integrating the second `x`-derivative against `e(-νx/w)` over a period of the twisted slice:
-two integrations by parts, whose boundary terms cancel by periodicity. -/
+/-- Integrating the second `x`-derivative against `e(-νx/w)` over a period of the twisted slice
+(`TauCeti.integral_cexp_mul_eq_neg_sq_mul_integral_of_hasDerivAt`). -/
 private theorem integral_cexp_mul_fderiv_fderiv_one {G : ℂ → ℂ}
     (hG : ContDiffOn ℝ 2 G upperHalfPlaneSet) {w : ℝ} (hw : w ≠ 0) (hy : 0 < y)
     (hper : ∀ x : ℝ, G (((x + w : ℝ) : ℂ) + y * I) = cexp (2 * π * I * ν) * G (x + y * I)) :
-    ∫ x in (0 : ℝ)..w, cexp (-(2 * π * I * ν * x / w)) * fderiv ℝ (fderiv ℝ G) (x + y * I) 1 1 =
+    ∫ x in (0 : ℝ)..w, cexp (-(2 * π * I * ν * x / w)) *
+        fderiv ℝ (fun q ↦ fderiv ℝ G q 1) (x + y * I) 1 =
       -(2 * π * ν / w) ^ 2 *
         ∫ x in (0 : ℝ)..w, cexp (-(2 * π * I * ν * x / w)) * G (x + y * I) := by
-  set E : ℝ → ℂ := fun x ↦ cexp (-(2 * π * I * ν * x / w)) with hE
-  set c : ℂ := 2 * π * I * ν / w with hc
-  set s : ℝ → ℂ := fun x ↦ G (x + y * I)
-  set s' : ℝ → ℂ := fun x ↦ fderiv ℝ G (x + y * I) 1
-  set s'' : ℝ → ℂ := fun x ↦ fderiv ℝ (fderiv ℝ G) (x + y * I) 1 1
-  have hd1 (x : ℝ) : HasDerivAt s (s' x) x :=
-    hasDerivAt_comp_ofReal_add (differentiableAt_of_contDiffOn two_ne_zero hG x hy)
-  have hd2 (x : ℝ) : HasDerivAt s' (s'' x) x := by
-    have h := hasDerivAt_comp_ofReal_add
-      (differentiableAt_of_contDiffOn one_ne_zero (contDiffOn_fderiv_apply hG 1) x hy)
-    rwa [fderiv_fderiv_apply hG (mem_upperHalfPlaneSet x hy)] at h
-  have hdE (x : ℝ) : HasDerivAt E (-c * E x) x := hasDerivAt_cexp_twist ν w x
-  have hEw : E w * cexp (2 * π * I * ν) = 1 := by
-    rw [hE, ← Complex.exp_add, ← Complex.exp_zero]
-    congr 1
-    field_simp
-    ring
-  -- `ψ = E s' + c E s` has derivative `E s'' - c² E s`, and takes the same value at `0` and `w`
-  set ψ : ℝ → ℂ := fun x ↦ E x * s' x + c * (E x * s x)
-  have hψ (x : ℝ) : HasDerivAt ψ (E x * s'' x - c ^ 2 * (E x * s x)) x :=
-    (((hdE x).mul (hd2 x)).add (((hdE x).mul (hd1 x)).const_mul c)).congr_deriv (by ring)
-  have hψw : ψ w = ψ 0 := by
-    have hs0 := hper 0
-    have hs'0 := fderiv_ofReal_add_width_add_mul_I hG hy hper 0
-    simp only [zero_add] at hs0 hs'0
-    simp only [ψ, s, s'] at hs0 ⊢
-    rw [hs0, hs'0, show E 0 = 1 by simp [hE] ]
-    linear_combination
-      (fderiv ℝ G (((0 : ℝ) : ℂ) + y * I) 1 + c * G (((0 : ℝ) : ℂ) + y * I)) * hEw
-  have hcE : Continuous E := by fun_prop
-  have hs : Continuous s := continuous_comp_ofReal_add hG.continuousOn hy
-  have hs'' : Continuous s'' :=
-    continuous_comp_ofReal_add (continuousOn_fderiv_fderiv_apply hG 1 1) hy
-  have hint₁ : IntervalIntegrable (fun x ↦ E x * s'' x) volume 0 w :=
-    (hcE.mul hs'').intervalIntegrable _ _
-  have hint₂ : IntervalIntegrable (fun x ↦ E x * s x) volume 0 w :=
-    (hcE.mul hs).intervalIntegrable _ _
-  have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x _ ↦ hψ x)
-    (hint₁.sub (hint₂.const_mul _))
-  rw [hψw, sub_self, intervalIntegral.integral_sub hint₁ (hint₂.const_mul _),
-    intervalIntegral.integral_const_mul, sub_eq_zero] at hftc
-  have hc2 : c ^ 2 = -(2 * π * ν / w) ^ 2 := by
-    rw [hc, div_pow, mul_pow, mul_pow, mul_pow, I_sq, div_pow, mul_pow, mul_pow]
-    ring
-  rw [← hc2]
-  exact hftc
+  have hper0 := hper 0
+  have hper'0 := fderiv_ofReal_add_width_add_mul_I hG hy hper 0
+  simp only [zero_add] at hper0 hper'0
+  exact integral_cexp_mul_eq_neg_sq_mul_integral_of_hasDerivAt hw
+    (fun x ↦ hasDerivAt_comp_ofReal_add (differentiableAt_of_contDiffOn two_ne_zero hG x hy))
+    (fun x ↦ hasDerivAt_comp_ofReal_add
+      (differentiableAt_of_contDiffOn one_ne_zero (contDiffOn_fderiv_apply hG 1) x hy))
+    (continuous_comp_ofReal_add
+      (hG.continuousOn_fderiv_fderiv_apply isOpen_upperHalfPlaneSet 1) hy) hper0 hper'0
 
-/-- **The Fourier expansion of a twisted-periodic `C²` function along a horizontal line.** -/
+/-- **The Fourier expansion of a twisted-periodic `C²` function along a horizontal line**
+(`TauCeti.hasSum_integral_cexp_mul_mul_cexp_of_contDiff`). -/
 private theorem hasSum_lineMode {G : ℂ → ℂ} (hG : ContDiffOn ℝ 2 G upperHalfPlaneSet) {w : ℝ}
     (hw : 0 < w) (hy : 0 < y)
     (hper : ∀ x : ℝ, G (((x + w : ℝ) : ℂ) + y * I) = cexp (2 * π * I * ν) * G (x + y * I))
     (x : ℝ) :
     HasSum (fun n : ℤ ↦ lineMode G w (ν + n) y * cexp (2 * π * I * (ν + n) * x / w))
       (G (x + y * I)) := by
-  have hw0 : (w : ℂ) ≠ 0 := ofReal_ne_zero.mpr hw.ne'
-  set φ : ℝ → ℂ := fun t ↦ cexp (-(2 * π * I * ν * t / w)) * G (t + y * I)
-  have hφper : Function.Periodic φ w := by
-    intro t
-    simp only [φ, hper]
-    rw [← mul_assoc, ← Complex.exp_add]
-    congr 2
-    push_cast
-    field_simp
-    ring
-  have hφc : ContDiff ℝ 2 φ :=
-    (contDiff_cexp_twist ν w).mul
-      (hG.comp_contDiff (contDiff_ofReal_add_mul_I y) fun t ↦ mem_upperHalfPlaneSet t hy)
   have : Fact (0 < w) := ⟨hw⟩
-  set F : AddCircle w → ℂ := hφper.lift
-  have hF : (fun t : ℝ ↦ F t) = φ := funext fun t ↦ hφper.lift_coe t
-  have hcoeff (n : ℤ) : AddCircle.fourierCoeffOn hw φ n = AddCircle.fourierCoeff F n := by
-    have h := fourierCoeff_eq_fourierCoeffOn 0 F n
-    simp only [zero_add, hF] at h
-    exact h.symm
-  have hsum : Summable fun n ↦ ‖AddCircle.fourierCoeffOn hw φ n‖ := by
-    simp only [hcoeff]
-    exact summable_norm_iff.mpr (summable_fourierCoeff_of_contDiff (hF ▸ hφc))
-  have hφper' : Function.Periodic φ (w - 0) := by rwa [sub_zero]
-  have h := hφper'.hasSum_fourier_smul_fourierCoeffOn hw
-    (hφc.continuous.continuousOn) hsum x
-  have hmode (n : ℤ) :
-      AddCircle.fourierCoeffOn hw φ n = lineMode G w (ν + n) y := by
-    rw [fourierCoeffOn_eq_integral_exp, lineMode, Complex.real_smul, sub_zero, ofReal_inv]
-    congr 1
-    refine intervalIntegral.integral_congr (μ := volume) fun t _ ↦ ?_
-    simp only [φ, smul_eq_mul, ← mul_assoc, ← Complex.exp_add]
-    congr 2
-    push_cast
-    ring
-  have hGx : G (x + y * I) = cexp (2 * π * I * ν * x / w) * φ x := by
-    simp only [φ, ← mul_assoc, ← Complex.exp_add]
-    rw [show 2 * π * I * ν * x / w + -(2 * π * I * ν * x / w) = 0 by ring, Complex.exp_zero,
-      one_mul]
-  rw [hGx]
-  convert h.mul_left (cexp (2 * π * I * ν * x / w)) using 2 with n
-  rw [AddCircle.fourier_coe_apply, sub_zero, hmode, smul_eq_mul, mul_left_comm, ← mul_assoc,
-    ← Complex.exp_add, mul_comm]
-  congr 2
-  ring
+  simpa only [lineMode, ofReal_add, ofReal_intCast] using
+    hasSum_integral_cexp_mul_mul_cexp_of_contDiff (φ := fun t : ℝ ↦ G (t + y * I))
+      (hG.comp_contDiff (contDiff_ofReal_add_mul_I y) fun t ↦ mem_upperHalfPlaneSet t hy) hper x
 
 /-- **The mode equation along horizontal lines**, for `G` with `-y² Δ G = λ G` on the line of
 height `y`. -/
@@ -379,35 +277,31 @@ private theorem deriv_deriv_lineMode {G : ℂ → ℂ} (hG : ContDiffOn ℝ 2 G 
       ((w : ℂ)⁻¹ * ∫ x in (0 : ℝ)..w, E x * fderiv ℝ G (x + t * I) I) t := fun t ht ↦
     (hasDerivAt_integral_cexp_mul (hG.of_le (by norm_num)) ν w 0 w ht).const_mul _
   have hm2 : HasDerivAt (fun t : ℝ ↦ (w : ℂ)⁻¹ * ∫ x in (0 : ℝ)..w, E x * fderiv ℝ G (x + t * I) I)
-      ((w : ℂ)⁻¹ * ∫ x in (0 : ℝ)..w, E x * fderiv ℝ (fderiv ℝ G) (x + y * I) I I) y := by
-    have h := (hasDerivAt_integral_cexp_mul (contDiffOn_fderiv_apply hG I) ν w 0 w hy).const_mul
-      (w : ℂ)⁻¹
-    have hcongr : (∫ x in (0 : ℝ)..w, cexp (-(2 * π * I * ν * x / w)) *
-        fderiv ℝ (fun p ↦ fderiv ℝ G p I) (x + y * I) I) =
-        ∫ x in (0 : ℝ)..w, E x * fderiv ℝ (fderiv ℝ G) (x + y * I) I I :=
-      intervalIntegral.integral_congr fun x _ ↦ by
-        simp only [E, fderiv_fderiv_apply hG (mem_upperHalfPlaneSet x hy)]
-    rwa [hcongr] at h
+      ((w : ℂ)⁻¹ * ∫ x in (0 : ℝ)..w, E x * fderiv ℝ (fun q ↦ fderiv ℝ G q I) (x + y * I) I) y :=
+    (hasDerivAt_integral_cexp_mul (contDiffOn_fderiv_apply hG I) ν w 0 w hy).const_mul _
   have hderiv : deriv (lineMode G w ν) =ᶠ[𝓝 y]
       fun t : ℝ ↦ (w : ℂ)⁻¹ * ∫ x in (0 : ℝ)..w, E x * fderiv ℝ G (x + t * I) I := by
     filter_upwards [Ioi_mem_nhds hy] with t ht using (hm1 t ht).deriv
   rw [hderiv.deriv_eq, hm2.deriv]
   -- the eigenvalue equation trades `∂ᵧ²` for `-λ/y²` and `-∂ₓ²`
   have hy0 : (y : ℂ) ≠ 0 := ofReal_ne_zero.mpr hy.ne'
-  have hpt (x : ℝ) : E x * fderiv ℝ (fderiv ℝ G) (x + y * I) I I =
-      -(lam / y ^ 2) * (E x * G (x + y * I)) - E x * fderiv ℝ (fderiv ℝ G) (x + y * I) 1 1 := by
+  have hpt (x : ℝ) : E x * fderiv ℝ (fun q ↦ fderiv ℝ G q I) (x + y * I) I =
+      -(lam / y ^ 2) * (E x * G (x + y * I)) -
+        E x * fderiv ℝ (fun q ↦ fderiv ℝ G q 1) (x + y * I) 1 := by
     have h := hΔ x
-    simp only [laplacian_eq_iteratedFDeriv_complexPlane, iteratedFDeriv_two_apply,
-      Matrix.cons_val_zero, Matrix.cons_val_one] at h
+    have hd : DifferentiableAt ℝ (fderiv ℝ G) (x + y * I) :=
+      ((hG.contDiffAt (isOpen_upperHalfPlaneSet.mem_nhds (mem_upperHalfPlaneSet x hy))).fderiv_right
+        (m := 1) (by norm_num)).differentiableAt (by norm_num)
+    rw [laplacian_eq_fderiv_fderiv_apply_one_add_fderiv_fderiv_apply_I hd] at h
     field_simp
     linear_combination -(E x) * h
   have hcE : Continuous E := by fun_prop
   have hint₁ : IntervalIntegrable (fun x ↦ E x * G (x + y * I)) volume 0 w :=
     (hcE.mul (continuous_comp_ofReal_add hG.continuousOn hy)).intervalIntegrable _ _
   have hint₂ : IntervalIntegrable
-      (fun x ↦ E x * fderiv ℝ (fderiv ℝ G) (x + y * I) 1 1) volume 0 w :=
-    (hcE.mul (continuous_comp_ofReal_add (continuousOn_fderiv_fderiv_apply hG 1 1)
-      hy)).intervalIntegrable _ _
+      (fun x ↦ E x * fderiv ℝ (fun q ↦ fderiv ℝ G q 1) (x + y * I) 1) volume 0 w :=
+    (hcE.mul (continuous_comp_ofReal_add
+      (hG.continuousOn_fderiv_fderiv_apply isOpen_upperHalfPlaneSet 1) hy)).intervalIntegrable _ _
   rw [intervalIntegral.integral_congr (μ := volume) fun x _ ↦ hpt x,
     intervalIntegral.integral_sub (hint₁.const_mul _) hint₂, intervalIntegral.integral_const_mul,
     integral_cexp_mul_fderiv_fderiv_one hG hw hy hper, lineMode]
@@ -497,10 +391,12 @@ theorem deriv_deriv_fourierModeAt (hf : ∀ z : ℍ, ContDiffAt ℝ 2 (f ∘ ofC
   have hΔG (x : ℝ) : -((y : ℂ) ^ 2) * Δ (cuspCoord σ f) (x + y * I) =
       lam * cuspCoord σ f (x + y * I) := by
     have h := hyperbolicLaplacian_comp_smul (g := (σ : GL (Fin 2) ℝ)) (z := pt x y) (hf _)
-    rw [hyperbolicLaplacian_apply, coe_pt x hy, im_pt x hy, hΔ, ← ModularGroup.sl_moeb] at h
-    rw [cuspCoord_ofReal_add, ← h, (laplacian_congr_nhds ((cuspCoord_eqOn σ f).eventuallyEq_of_mem
+    rw [hyperbolicLaplacian_apply, coe_pt x hy, im_pt x hy, hΔ] at h
+    rw [cuspCoord_ofReal_add, (laplacian_congr_nhds ((cuspCoord_eqOn σ f).eventuallyEq_of_mem
       (isOpen_upperHalfPlaneSet.mem_nhds (mem_upperHalfPlaneSet x hy)))).self_of_nhds]
-    simp only [ModularGroup.sl_moeb]
+    -- `h` is stated for the action of `σ` through `GL(2, ℝ)`; `sl_moeb` rewrites the action of
+    -- `σ ∈ SL(2, ℤ)` in the goal into that form
+    simpa only [ModularGroup.sl_moeb] using h
   have h := deriv_deriv_lineMode (contDiffOn_cuspCoord hf σ) hw hy (cuspCoord_add_width hζ hy) hΔG
   simpa only [fourierModeAt_eq_lineMode, ofReal_natCast] using h
 
