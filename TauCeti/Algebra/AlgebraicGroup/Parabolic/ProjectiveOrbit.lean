@@ -54,6 +54,9 @@ is equivalent to parabolicity.
   properness is equivalent to containing a Borel subgroup.
 * `TauCeti.HopfIdeal.isProper_projectiveOrbitToSpec_iff_isParabolicOverAlgClosed`: for a smooth
   subgroup, properness is equivalent to parabolicity.
+* `TauCeti.HopfIdeal.isProper_overHom_iff_exists_le_isBorelOverAlgClosed`,
+  `TauCeti.HopfIdeal.isProper_overHom_iff_isParabolicOverAlgClosed`: the same two equivalences
+  for any scheme representing `G/H`.
 
 ## References
 
@@ -183,5 +186,34 @@ theorem isProper_projectiveOrbitToSpec_iff_isParabolicOverAlgClosed [IsReduced G
   rw [isProper_projectiveOrbitToSpec_iff_exists_le_isBorelOverAlgClosed I e,
     isParabolicOverAlgClosed_iff]
   exact ⟨fun h ↦ ⟨inferInstance, hI, h⟩, fun h ↦ h.2.2⟩
+
+section OverHom
+
+variable {X : Over (Spec (CommRingCat.of k))}
+
+/-- **Proper is containing a Borel subgroup, for any representing scheme.** Let `G` be a reduced
+finite-type affine group over an algebraically closed field and let `I` cut out a closed subgroup.
+Every scheme representing `G/I` is proper over the base field exactly when `I` lies in a Borel
+subgroup. Properness does not depend on the representing scheme, so this follows from the
+projective-orbit form `isProper_projectiveOrbitToSpec_iff_exists_le_isBorelOverAlgClosed`. -/
+theorem isProper_overHom_iff_exists_le_isBorelOverAlgClosed [IsReduced G] (I : HopfIdeal k G)
+    (e : CommHopfAlgCat.fppfHomogeneousQuotient G.obj I ≅ CommAlgCat.pointsSheaf X) :
+    IsProper X.hom ↔ ∃ B : HopfIdeal k G, IsBorelOverAlgClosed k G B ∧ I ≤ B := by
+  obtain ⟨_, _, _, _, _, m, hm, ⟨e'⟩⟩ := I.exists_fppfHomogeneousQuotient_iso_projectiveOrbitPoints
+  exact (CommHopfAlgCat.isProper_overHom_iff_of_fppfHomogeneousQuotient_iso _ I e e').trans
+    (isProper_projectiveOrbitToSpec_iff_exists_le_isBorelOverAlgClosed (m := m) (hm := hm) I e')
+
+/-- **Proper is parabolic, for any representing scheme.** Let `G` be a reduced finite-type affine
+group over an algebraically closed field and let `I` cut out a smooth closed subgroup. Every
+scheme representing `G/I` is proper over the base field exactly when the subgroup is
+parabolic. -/
+theorem isProper_overHom_iff_isParabolicOverAlgClosed [IsReduced G] (I : HopfIdeal k G)
+    (hI : smoothCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient G I).obj)
+    (e : CommHopfAlgCat.fppfHomogeneousQuotient G.obj I ≅ CommAlgCat.pointsSheaf X) :
+    IsProper X.hom ↔ IsParabolicOverAlgClosed k G I := by
+  rw [isProper_overHom_iff_exists_le_isBorelOverAlgClosed I e, isParabolicOverAlgClosed_iff]
+  exact ⟨fun h ↦ ⟨inferInstance, hI, h⟩, fun h ↦ h.2.2⟩
+
+end OverHom
 
 end TauCeti.HopfIdeal
