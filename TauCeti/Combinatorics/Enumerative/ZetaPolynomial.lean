@@ -31,8 +31,10 @@ length `k` from `a` to `b`. For `a = ⊥` and `b = ⊤` it is the zeta polynomia
   `m`-step multichains from `a` to `b` and equals `ζ ^ m (a, b)`, and
   `Z(a, b; -m) = μ ^ m (a, b)`. The case `m = 1` of the last identity is P. Hall's theorem
   `μ(a, b) = c_0 - c_1 + c_2 - ...`.
-* `TauCeti.zetaPoly_comp_neg_X`: if `P` is a finite bounded Eulerian poset of rank `n`,
-  then `Z(P, -x) = (-1) ^ n Z(P, x)`.
+* `TauCeti.zetaPoly_comp_neg_X_of_le`: if `P` is Eulerian and `a ≤ b`, then
+  `Z(a, b; -x) = (-1) ^ (ρ(b) - ρ(a)) Z(a, b; x)`, where `ρ` is the grade.
+* `TauCeti.zetaPoly_comp_neg_X`: if `P` is a bounded Eulerian poset of rank `n`, then
+  `Z(P, -x) = (-1) ^ n Z(P, x)`.
 
 ## Implementation notes
 
@@ -178,15 +180,26 @@ section Eulerian
 
 variable [LocallyFiniteOrder P] [DecidableEq P]
 
-/-- Reciprocity of the zeta polynomial: if `P` is a finite bounded Eulerian poset of rank `n`,
-then `Z(P, -x) = (-1) ^ n Z(P, x)`. -/
-theorem zetaPoly_comp_neg_X [BoundedOrder P] [GradeMinOrder ℕ P] (hP : IsEulerian P) :
-    (zetaPoly P ⊥ ⊤).comp (-X) = (-1) ^ grade ℕ (⊤ : P) * zetaPoly P ⊥ ⊤ := by
+/-- Reciprocity of the zeta polynomial on an interval: if `P` is Eulerian and `a ≤ b`, then
+`Z(a, b; -x) = (-1) ^ (ρ(b) - ρ(a)) Z(a, b; x)`, where `ρ` is the grade. -/
+theorem zetaPoly_comp_neg_X_of_le [GradeOrder ℕ P] (hP : IsEulerian P) {a b : P} (hab : a ≤ b) :
+    (zetaPoly P a b).comp (-X) = (-1) ^ (grade ℕ b - grade ℕ a) * zetaPoly P a b := by
   classical
+  have hρ : grade ℕ a ≤ grade ℕ b := grade_mono hab
+  have hsign : (-1 : ℚ) ^ grade ℕ a * (-1) ^ grade ℕ b = (-1) ^ (grade ℕ b - grade ℕ a) := by
+    rw [← pow_add, show grade ℕ a + grade ℕ b = grade ℕ b - grade ℕ a + 2 * grade ℕ a by omega,
+      pow_add, pow_mul, neg_one_sq, one_pow, mul_one]
   refine eq_of_infinite_eval_eq _ _ (Set.infinite_of_injective_forall_mem
     (f := (Nat.cast : ℕ → ℚ)) Nat.cast_injective fun m ↦ ?_)
-  simp [eval_comp, (eval_zetaPoly ⊥ ⊤ m).2.2, (eval_zetaPoly ⊥ ⊤ m).2.1, hP.mu_pow_apply,
-    mul_comm]
+  simp only [Set.mem_ofPred_eq, eval_comp, eval_mul, eval_pow, eval_neg, eval_one, eval_X,
+    (eval_zetaPoly a b m).2.2, (eval_zetaPoly a b m).2.1, hP.mu_pow_apply, ← hsign]
+  ring
+
+/-- Reciprocity of the zeta polynomial: if `P` is a bounded Eulerian poset of rank `n`, then
+`Z(P, -x) = (-1) ^ n Z(P, x)`. -/
+theorem zetaPoly_comp_neg_X [BoundedOrder P] [GradeMinOrder ℕ P] (hP : IsEulerian P) :
+    (zetaPoly P ⊥ ⊤).comp (-X) = (-1) ^ grade ℕ (⊤ : P) * zetaPoly P ⊥ ⊤ := by
+  rw [zetaPoly_comp_neg_X_of_le hP bot_le, grade_bot, Nat.bot_eq_zero, Nat.sub_zero]
 
 end Eulerian
 
