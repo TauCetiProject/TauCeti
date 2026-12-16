@@ -39,12 +39,14 @@ open Finset
 namespace TauCeti
 
 /-- The third Bernoulli function is `B₃(x) = x³ - (3/2) x² + x/2`. -/
+@[simp]
 theorem bernoulliFun_three (x : ℝ) : bernoulliFun 3 x = x ^ 3 - 3 / 2 * x ^ 2 + 1 / 2 * x := by
   simp [bernoulliFun, Polynomial.bernoulli_def, sum_range_succ]
   norm_num [Nat.choose]
   ring
 
 /-- The fourth Bernoulli function is `B₄(x) = x⁴ - 2x³ + x² - 1/30`. -/
+@[simp]
 theorem bernoulliFun_four (x : ℝ) : bernoulliFun 4 x = x ^ 4 - 2 * x ^ 3 + x ^ 2 - 30⁻¹ := by
   simp [bernoulliFun, Polynomial.bernoulli_def, sum_range_succ]
   norm_num [Nat.choose]
