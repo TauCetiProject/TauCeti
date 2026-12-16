@@ -164,7 +164,7 @@ theorem card_smul_mem_groupRingSubalgebra {R K G : Type*} [CommRing R] [Field K]
     have ht := toSubmodule_le_dualSubmodule_regularTraceForm (F := K) hint hx
       _ (hle (single_one_mem_groupRingSubalgebra g⁻¹))
     rw [MonoidAlgebra.regularTraceForm_apply, mem_one] at ht
-    rw [MonoidAlgebra.coeff_smul, Finsupp.smul_apply, Algebra.smul_def]
+    rw [MonoidAlgebra.coeff_smul, smul_apply, Algebra.smul_def]
     simpa using ht
   · simp
 

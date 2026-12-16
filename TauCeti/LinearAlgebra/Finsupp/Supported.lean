@@ -121,7 +121,7 @@ theorem sum_filterSupported_eq {β : Type*} [Fintype β] [DecidableEq β] {s : S
     (f : supported M R s) :
     ∑ b : β, filterSupported (g · = b) (fun _ ha _ ↦ ha) f = f := by
   refine Subtype.ext (Finsupp.ext fun a ↦ ?_)
-  simp [Finsupp.finsetSum_apply, Finsupp.filter_apply]
+  simp [sum_apply, Finsupp.filter_apply]
 
 /-- **A finitely generated module maps into finitely many coordinates**: the values of a linear
 map from a finitely generated module into `α →₀ M` are all supported on one finite set, the union
@@ -248,7 +248,7 @@ theorem map_apply_eq_sum_of_mem_supported {β : Type*} (f : (ℕ →₀ A) →�
     f x b = ∑ k : Fin n, f (single k 1) b * x k := by
   have hx' : x.support ⊆ Finset.range n := by exact_mod_cast (mem_supported _ x).1 hx
   conv_lhs => rw [← sum_single x, sum_of_support_subset x hx' _ fun _ _ ↦ single_zero _]
-  rw [map_sum, finsetSum_apply, ← Finset.sum_range fun k ↦ f (single k 1) b * x k]
+  rw [map_sum, _root_.sum_apply, ← Finset.sum_range fun k ↦ f (single k 1) b * x k]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [map_single_eq_op_smul, smul_apply, op_smul_eq_mul]
 

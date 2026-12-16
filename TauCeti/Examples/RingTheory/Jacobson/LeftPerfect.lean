@@ -203,7 +203,7 @@ private theorem X_pow_self_notMem_bassIdeal (i : ℕ) : X i ^ i ∉ bassIdeal k 
     split_ifs at this <;> omega
   · have hj := hle j
     have hl := hle l
-    simp only [Finsupp.add_apply, Finsupp.single_apply] at hj hl
+    simp only [add_apply, Finsupp.single_apply] at hj hl
     split_ifs at hj hl <;> omega
 
 /-- Bass's ring is local: its variables are nilpotent. -/
