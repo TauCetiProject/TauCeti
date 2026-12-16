@@ -8,6 +8,7 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Sum
 public import TauCeti.Combinatorics.SimpleGraph.Spectrum
 public import TauCeti.Combinatorics.SimpleGraph.Charpoly.Sum
+import TauCeti.Combinatorics.SimpleGraph.Sum
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 
 /-!
@@ -55,9 +56,11 @@ whichever instances a use site has.
   `SimpleGraph.lapSpectrum_eq_sum_connectedComponent`,
   `SimpleGraph.signlessLapSpectrum_eq_sum_connectedComponent`: the spectra are the sums over the
   connected components.
-* `SimpleGraph.lapSpectrum_eq_add_induce_compl`: if no edge joins `s` to `sᶜ`, the Laplacian
-  spectrum is the sum of those of the subgraphs induced on `s` and `sᶜ`; in particular
-  (`SimpleGraph.lapSpectrum_eq_cons_of_isIsolated`) deleting an isolated vertex removes one
+* `SimpleGraph.adjSpectrum_eq_add_induce_compl`, `SimpleGraph.lapSpectrum_eq_add_induce_compl`,
+  `SimpleGraph.signlessLapSpectrum_eq_add_induce_compl`: if no edge joins `s` to `sᶜ`, the spectra
+  are the sums of those of the subgraphs induced on `s` and `sᶜ`.
+* `SimpleGraph.adjSpectrum_eq_cons_of_isIsolated`, `SimpleGraph.lapSpectrum_eq_cons_of_isIsolated`,
+  `SimpleGraph.signlessLapSpectrum_eq_cons_of_isIsolated`: deleting an isolated vertex removes one
   eigenvalue `0`.
 
 ## References
@@ -146,7 +149,21 @@ end ConnectedComponent
 
 section Split
 
+variable {G} in
+/-- No edge joins an isolated vertex to the others. -/
+private theorem not_adj_of_notMem_compl_singleton {x : V}
+    (hx : G.IsIsolated x) : ∀ a ∈ ({x}ᶜ : Set V), ∀ b ∉ ({x}ᶜ : Set V), ¬G.Adj a b :=
+  fun a _ _ hb hab ↦ hx a (Set.mem_singleton_iff.1 (Set.notMem_compl_iff.1 hb) ▸ hab.symm)
+
 variable [Fintype V] [DecidableEq V] [DecidableRel G.Adj]
+
+/-- If no edge joins a set `s` of vertices to its complement, the adjacency spectrum is the sum of
+the adjacency spectra of the subgraphs induced on `s` and on `sᶜ`. -/
+theorem adjSpectrum_eq_add_induce_compl (s : Set V) [DecidablePred (· ∈ s)]
+    [DecidableRel (G.induce s).Adj] [DecidableRel (G.induce sᶜ).Adj]
+    (h : ∀ a ∈ s, ∀ b ∉ s, ¬G.Adj a b) :
+    G.adjSpectrum = (G.induce s).adjSpectrum + (G.induce sᶜ).adjSpectrum := by
+  rw [← (Iso.induceSumCompl s h).adjSpectrum_eq, adjSpectrum_sum]
 
 /-- If no edge joins a set `s` of vertices to its complement, the Laplacian spectrum is the sum of
 the Laplacian spectra of the subgraphs induced on `s` and on `sᶜ`. -/
@@ -154,31 +171,51 @@ theorem lapSpectrum_eq_add_induce_compl (s : Set V) [DecidablePred (· ∈ s)]
     [DecidableRel (G.induce s).Adj] [DecidableRel (G.induce sᶜ).Adj]
     (h : ∀ a ∈ s, ∀ b ∉ s, ¬G.Adj a b) :
     G.lapSpectrum = (G.induce s).lapSpectrum + (G.induce sᶜ).lapSpectrum := by
+  rw [← (Iso.induceSumCompl s h).lapSpectrum_eq, lapSpectrum_sum]
+
+/-- If no edge joins a set `s` of vertices to its complement, the signless Laplacian spectrum is the
+sum of the signless Laplacian spectra of the subgraphs induced on `s` and on `sᶜ`. -/
+theorem signlessLapSpectrum_eq_add_induce_compl (s : Set V) [DecidablePred (· ∈ s)]
+    [DecidableRel (G.induce s).Adj] [DecidableRel (G.induce sᶜ).Adj]
+    (h : ∀ a ∈ s, ∀ b ∉ s, ¬G.Adj a b) :
+    G.signlessLapSpectrum =
+      (G.induce s).signlessLapSpectrum + (G.induce sᶜ).signlessLapSpectrum := by
+  rw [← (Iso.induceSumCompl s h).signlessLapSpectrum_eq, signlessLapSpectrum_sum]
+
+/-- The three spectra of a graph on one vertex are `{0}`. -/
+private theorem spectra_eq_singleton_zero {U : Type*} [Fintype U] [DecidableEq U]
+    (K : SimpleGraph U) [DecidableRel K.Adj] (hU : Fintype.card U = 1) :
+    K.adjSpectrum = {0} ∧ K.lapSpectrum = {0} ∧ K.signlessLapSpectrum = {0} := by
+  have : Subsingleton U := Fintype.card_le_one_iff_subsingleton.1 hU.le
+  obtain rfl : K = ⊥ := Subsingleton.elim _ _
+  have hA : (⊥ : SimpleGraph U).adjMatrix ℝ = 0 := by convert adjMatrix_bot (V := U) (α := ℝ)
+  have hL : (⊥ : SimpleGraph U).lapMatrix ℝ = 0 := by convert lapMatrix_bot (V := U) ℝ
+  have hQ : (⊥ : SimpleGraph U).signlessLapMatrix ℝ = 0 := by
+    convert signlessLapMatrix_bot (V := U) ℝ
+  rw [adjSpectrum_eq_roots_charpoly, lapSpectrum_eq_roots_charpoly,
+    signlessLapSpectrum_eq_roots_charpoly, hA, hL, hQ]
+  simp [charpoly_zero, hU]
+
+/-- Deleting an isolated vertex removes one eigenvalue `0` from the adjacency spectrum. -/
+theorem adjSpectrum_eq_cons_of_isIsolated {x : V} (hx : G.IsIsolated x) :
+    G.adjSpectrum = 0 ::ₘ (G.induce {x}ᶜ).adjSpectrum := by
   classical
-  let e : G.induce s ⊕g G.induce sᶜ ≃g G :=
-    { toEquiv := Equiv.Set.sumCompl s
-      map_rel_iff' := by
-        rintro (⟨a, ha⟩ | ⟨a, ha⟩) (⟨b, hb⟩ | ⟨b, hb⟩)
-        · simp
-        · simpa using h a ha b hb
-        · simpa using fun hab ↦ h b hb a ha hab.symm
-        · simp }
-  rw [← e.lapSpectrum_eq, lapSpectrum_sum]
+  rw [G.adjSpectrum_eq_add_induce_compl {x}ᶜ (not_adj_of_notMem_compl_singleton hx),
+    add_comm, (spectra_eq_singleton_zero _ (by simp)).1, Multiset.singleton_add]
 
 /-- Deleting an isolated vertex removes one eigenvalue `0` from the Laplacian spectrum. -/
 theorem lapSpectrum_eq_cons_of_isIsolated {x : V} (hx : G.IsIsolated x) :
     G.lapSpectrum = 0 ::ₘ (G.induce {x}ᶜ).lapSpectrum := by
   classical
-  have h1 : (G.induce ({x}ᶜᶜ : Set V)).lapSpectrum = {0} := by
-    have hc : Fintype.card ({x}ᶜᶜ : Set V) = 1 := by simp
-    rw [← Multiset.replicate_one, Multiset.eq_replicate, card_lapSpectrum, hc]
-    refine ⟨rfl, fun b hb ↦ ?_⟩
-    rw [lapSpectrum_eq_map_lapEigenvalues, Multiset.mem_map] at hb
-    obtain ⟨i, -, rfl⟩ := hb
-    exact lapEigenvalues_eq_zero_of_add_one_eq _ (by have := i.isLt; omega)
-  rw [G.lapSpectrum_eq_add_induce_compl {x}ᶜ fun a _ b hb hab ↦
-    hx a ((Set.mem_singleton_iff.1 (Set.notMem_compl_iff.1 hb)) ▸ hab).symm, h1,
-    add_comm, Multiset.singleton_add]
+  rw [G.lapSpectrum_eq_add_induce_compl {x}ᶜ (not_adj_of_notMem_compl_singleton hx),
+    add_comm, (spectra_eq_singleton_zero _ (by simp)).2.1, Multiset.singleton_add]
+
+/-- Deleting an isolated vertex removes one eigenvalue `0` from the signless Laplacian spectrum. -/
+theorem signlessLapSpectrum_eq_cons_of_isIsolated {x : V} (hx : G.IsIsolated x) :
+    G.signlessLapSpectrum = 0 ::ₘ (G.induce {x}ᶜ).signlessLapSpectrum := by
+  classical
+  rw [G.signlessLapSpectrum_eq_add_induce_compl {x}ᶜ (not_adj_of_notMem_compl_singleton hx),
+    add_comm, (spectra_eq_singleton_zero _ (by simp)).2.2, Multiset.singleton_add]
 
 end Split
 

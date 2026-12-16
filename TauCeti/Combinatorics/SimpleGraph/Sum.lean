@@ -54,6 +54,8 @@ between different fibers. This form supports decompositions such as deletion of 
   `G ⊕g H` are pairs of subgraphs of `G` and `H`, and their edge counts add.
 * `SimpleGraph.degree_sum_inl`, `SimpleGraph.degree_sum_inr` — the degree of a vertex of a
   disjoint sum is its degree in its summand.
+* `SimpleGraph.Iso.induceSumCompl` — a graph with no edges between `s` and `sᶜ` is isomorphic to
+  the disjoint sum of its restrictions to `s` and `sᶜ`.
 -/
 
 public section
@@ -209,5 +211,35 @@ theorem degree_sum_inr {G : SimpleGraph V} {H : SimpleGraph W} (w : W)
     (f := Embedding.sumInr (G := G) (H := H)) (v := w) ?_
   rw [Embedding.sumInr_apply, neighborSet_sum_inr]
   exact Set.image_subset_range _ _
+
+/-- If no edge of `G` joins a set `s` of vertices to its complement, then `G` is isomorphic to the
+disjoint sum of the subgraphs induced on `s` and on `sᶜ`. `Equiv.Set.sumCompl` as a graph
+isomorphism. -/
+def Iso.induceSumCompl {G : SimpleGraph V} (s : Set V) [DecidablePred (· ∈ s)]
+    (h : ∀ a ∈ s, ∀ b ∉ s, ¬G.Adj a b) : G.induce s ⊕g G.induce sᶜ ≃g G where
+  toEquiv := Equiv.Set.sumCompl s
+  map_rel_iff' := by
+    rintro (⟨a, ha⟩ | ⟨a, ha⟩) (⟨b, hb⟩ | ⟨b, hb⟩)
+    · simp
+    · simpa using h a ha b hb
+    · simpa using fun hab ↦ h b hb a ha hab.symm
+    · simp
+
+/-- The underlying equivalence of `SimpleGraph.Iso.induceSumCompl` is `Equiv.Set.sumCompl`. -/
+@[simp]
+theorem Iso.toEquiv_induceSumCompl {G : SimpleGraph V} (s : Set V) [DecidablePred (· ∈ s)]
+    (h : ∀ a ∈ s, ∀ b ∉ s, ¬G.Adj a b) :
+    (Iso.induceSumCompl s h).toEquiv = Equiv.Set.sumCompl s := (rfl)
+
+/-- On the first summand, `SimpleGraph.Iso.induceSumCompl` is the inclusion of `s`. -/
+@[simp]
+theorem Iso.induceSumCompl_inl {G : SimpleGraph V} (s : Set V) [DecidablePred (· ∈ s)]
+    (h : ∀ a ∈ s, ∀ b ∉ s, ¬G.Adj a b) (a : s) : Iso.induceSumCompl s h (.inl a) = a := (rfl)
+
+/-- On the second summand, `SimpleGraph.Iso.induceSumCompl` is the inclusion of `sᶜ`. -/
+@[simp]
+theorem Iso.induceSumCompl_inr {G : SimpleGraph V} (s : Set V) [DecidablePred (· ∈ s)]
+    (h : ∀ a ∈ s, ∀ b ∉ s, ¬G.Adj a b) (a : (sᶜ : Set V)) :
+    Iso.induceSumCompl s h (.inr a) = a := (rfl)
 
 end SimpleGraph
