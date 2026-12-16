@@ -119,7 +119,7 @@ private theorem exists_hilbertBasis_eigen (Φ : C(D, H)) :
   have hEig : J.adjoint (J (b i)) = ν i • b i := by
     simpa only [ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply, hb] using
       (hν i).apply_eq_smul
-  rwa [J.eq_norm_sq_of_adjoint_comp_apply_eq_smul (b.orthonormal.1 i) hEig] at hEig
+  rwa [J.eq_norm_sq_of_adjoint_apply_apply_eq_smul (b.orthonormal.1 i) hEig] at hEig
 
 /-- The eigen-data of Mercer's theorem in the feature space: the positive eigenvalues
 `a n = ‖J (u n)‖ ^ 2` of the covariance `J† J` in decreasing order, padded with zeros, with sum
@@ -151,7 +151,7 @@ private theorem exists_mercer_data (Φ : C(D, H)) :
     | inl i => exact ⟨i, rfl⟩
     | inr i => simp [a, Function.comp_def, h] at hn
   have hsum : HasSum a (∫ x, ‖Φ x‖ ^ 2 ∂μ) :=
-    hasSum_sumElim_zero_comp_subtype (f := fun i ↦ ‖J (b i)‖ ^ 2) hj
+    hasSum_sumElim_zero_comp_subtype (f := fun i ↦ ‖J (b i)‖ ^ 2) j.injective hj
       (fun i hi ↦ ((sq_nonneg _).eq_of_not_lt hi).symm) hs
   refine ⟨a, u, fun n ↦ ?_, ha, hsum, fun n hn ↦ ?_, fun n ↦ ?_,
     fun n m hn hm ↦ ?_, fun x hx y ↦ ?_, fun x hx ↦ ?_⟩
@@ -173,12 +173,12 @@ private theorem exists_mercer_data (Φ : C(D, H)) :
         fun h ↦ Sum.inl.inj (hi.symm.trans ((congrArg j h).trans hi'))⟩
     simp only [u, Function.comp_def, hi, hi', Sum.elim_inl, orthonormal_iff_ite.mp b.orthonormal,
       Subtype.coe_inj, he]
-  · refine (hasSum_sumElim_zero_comp_subtype (f := fun i ↦ ⟪Φ x, b i⟫_𝕜 * ⟪b i, Φ y⟫_𝕜) hj
-      (fun i hi ↦ by simp [hz hi hx])
+  · refine (hasSum_sumElim_zero_comp_subtype (f := fun i ↦ ⟪Φ x, b i⟫_𝕜 * ⟪b i, Φ y⟫_𝕜)
+      j.injective hj (fun i hi ↦ by simp [hz hi hx])
       (b.hasSum_inner_mul_inner (Φ x) (Φ y))).congr_fun fun n ↦ ?_
     cases h : j n <;> simp [u, Function.comp_def, h]
-  · refine (hasSum_sumElim_zero_comp_subtype (f := fun i ↦ ‖⟪b i, Φ x⟫_𝕜‖ ^ 2) hj
-      (fun i hi ↦ by simp [norm_inner_symm (𝕜 := 𝕜) (b i), hz hi hx])
+  · refine (hasSum_sumElim_zero_comp_subtype (f := fun i ↦ ‖⟪b i, Φ x⟫_𝕜‖ ^ 2)
+      j.injective hj (fun i hi ↦ by simp [norm_inner_symm (𝕜 := 𝕜) (b i), hz hi hx])
       (b.hasSum_norm_inner_sq (Φ x))).congr_fun fun n ↦ ?_
     cases h : j n <;> simp [u, Function.comp_def, h, norm_inner_symm (𝕜 := 𝕜) (Φ x)]
 
