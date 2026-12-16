@@ -83,9 +83,17 @@ theorem mem_range_map_symmetricTensors_subtype_iff {m n : ℕ}
   let j := (symmetricTensors R N n).subtype
   constructor
   · rintro ⟨z, rfl⟩
-    constructor <;> intro σ <;>
-      simp only [LinearMap.rTensor_map, LinearMap.lTensor_map] <;>
-      congr 2 <;> exact LinearMap.ext fun y ↦ mem_symmetricTensors.mp y.property σ
+    constructor
+    · intro σ
+      have hσ : (reindex R (fun _ ↦ M) σ).toLinearMap ∘ₗ
+          (symmetricTensors R M m).subtype = (symmetricTensors R M m).subtype :=
+        LinearMap.ext fun y ↦ mem_symmetricTensors.mp y.property σ
+      rw [LinearMap.rTensor_map, hσ]
+    · intro τ
+      have hτ : (reindex R (fun _ ↦ N) τ).toLinearMap ∘ₗ
+          (symmetricTensors R N n).subtype = (symmetricTensors R N n).subtype :=
+        LinearMap.ext fun y ↦ mem_symmetricTensors.mp y.property τ
+      rw [LinearMap.lTensor_map, hτ]
   · rintro ⟨hl, hr⟩
     obtain ⟨y, rfl⟩ := (mem_range_lTensor_symmetricTensors_subtype_iff x).2 hr
     let c := TensorProduct.comm R (⨂[R]^m M) (symmetricTensors R N n)

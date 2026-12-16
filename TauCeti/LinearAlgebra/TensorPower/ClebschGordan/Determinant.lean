@@ -56,6 +56,12 @@ private theorem determinantInsertionAmbient_apply (x : symmetricTensors R (⋀[R
       (reindex R (fun _ ↦ M) σ).toLinearMap.lTensor _ (regroupAntisymmetrization x) := by
   simp [determinantInsertionAmbient]
 
+private theorem reindex_perm_comp (a b : Equiv.Perm (Fin n)) :
+    (reindex R (fun _ ↦ M) a).toLinearMap ∘ₗ (reindex R (fun _ ↦ M) b).toLinearMap =
+      (reindex R (fun _ ↦ M) (a * b)).toLinearMap := by
+  rw [Equiv.Perm.mul_def, ← reindex_trans]
+  rfl
+
 private theorem determinantInsertionAmbient_fixed (x : symmetricTensors R (⋀[R]^2 M) n)
     (σ τ : Equiv.Perm (Fin n)) :
     TensorProduct.map (reindex R (fun _ ↦ M) σ).toLinearMap
@@ -64,17 +70,11 @@ private theorem determinantInsertionAmbient_fixed (x : symmetricTensors R (⋀[R
   rw [determinantInsertionAmbient_apply, map_sum]
   apply Fintype.sum_equiv ((Equiv.mulLeft τ).trans (Equiv.mulRight σ⁻¹))
   intro ρ
-  have hcomp (a b : Equiv.Perm (Fin n)) :
-      (reindex R (fun _ ↦ M) a).toLinearMap ∘ₗ (reindex R (fun _ ↦ M) b).toLinearMap =
-        (reindex R (fun _ ↦ M) (a * b)).toLinearMap :=
-    LinearMap.ext fun y ↦ reindex_reindex b a y
   conv_lhs => rw [← regroupAntisymmetrization_diagonal x σ⁻¹]
-  have hone : (reindex R (fun _ : Fin n ↦ M) (1 : Equiv.Perm (Fin n))).toLinearMap =
-      LinearMap.id :=
-    congrArg LinearEquiv.toLinearMap (reindex_refl (R := R) (s := fun _ : Fin n ↦ M))
-  simp only [lTensor_def, TensorProduct.map_map, LinearMap.id_comp, hcomp, mul_inv_cancel, hone,
-    Equiv.trans_apply, Equiv.coe_mulLeft, Equiv.coe_mulRight]
-  rw [← _root_.mul_assoc τ ρ σ⁻¹]
+  simp only [lTensor_def, TensorProduct.map_map, LinearMap.id_comp,
+    reindex_perm_comp, mul_inv_cancel,
+    Equiv.Perm.one_def, reindex_refl, LinearEquiv.refl_toLinearMap,
+    Equiv.trans_apply, Equiv.coe_mulLeft, Equiv.coe_mulRight, ← _root_.mul_assoc τ ρ σ⁻¹]
 
 variable [Module.Flat R (⨂[R]^n M)] [Module.Flat R (symmetricTensors R M n)]
 
@@ -152,11 +152,13 @@ private theorem regroupAntisymmetrization_map (f : M →ₗ[R] N)
     regroupAntisymmetrization (mapSymmetricTensors (exteriorPower.map 2 f) n x) =
       TensorProduct.map (PiTensorProduct.map fun _ ↦ f) (PiTensorProduct.map fun _ ↦ f)
         (regroupAntisymmetrization x) := by
-  simp only [regroupAntisymmetrization, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    Submodule.subtype_apply, coe_mapSymmetricTensors_apply,
-    ← LinearMap.comp_apply (PiTensorProduct.map fun _ ↦ antisymmetrizeTwo),
-    ← PiTensorProduct.map_comp, antisymmetrizeTwo_comp_map]
-  rw [PiTensorProduct.map_comp, LinearMap.comp_apply, tensorDistribEquiv_map]
+  change (regroupAntisymmetrization ∘ₗ mapSymmetricTensors (exteriorPower.map 2 f) n) x = _
+  rw [regroupAntisymmetrization, LinearMap.comp_assoc, LinearMap.comp_assoc,
+    subtype_comp_mapSymmetricTensors,
+    ← LinearMap.comp_assoc _ _ (PiTensorProduct.map fun _ ↦ antisymmetrizeTwo),
+    ← PiTensorProduct.map_comp, antisymmetrizeTwo_comp_map, PiTensorProduct.map_comp]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, tensorDistribEquiv_map,
+    regroupAntisymmetrization]
 
 /-- Determinant insertion commutes with coefficient maps, acting on the source via the exterior
 square, when the ordinary and symmetric tensor powers are flat. -/
@@ -168,12 +170,9 @@ theorem symmetricDeterminantInsertion_map
         (symmetricDeterminantInsertion n x) := by
   apply Module.Flat.tensorProduct_mapIncl_injective_of_right
     (symmetricTensors R _ n) (symmetricTensors R _ n)
-  have hsub :
-      (symmetricTensors R N n).subtype ∘ₗ mapSymmetricTensors f n =
-        (PiTensorProduct.map fun _ : Fin n ↦ f) ∘ₗ (symmetricTensors R M n).subtype :=
-    LinearMap.ext fun y ↦ coe_mapSymmetricTensors_apply f y
   simp only [symmetricDeterminantInsertion, codRestrictOfInjective_comp_apply,
-    TensorProduct.map_map, hsub, TensorProduct.map_comp, LinearMap.comp_apply,
+    TensorProduct.map_map, subtype_comp_mapSymmetricTensors, TensorProduct.map_comp,
+    LinearMap.comp_apply,
     determinantInsertionAmbient_apply, regroupAntisymmetrization_map, map_sum]
   refine Finset.sum_congr rfl fun σ _ ↦ ?_
   rw [LinearMap.lTensor_map, LinearMap.map_lTensor,

@@ -55,6 +55,8 @@ zero map induces zero.
 * `TensorPower.mapSymmetricTensors f n`: the map induced by a linear map `f`, with
   `TensorPower.mapSymmetricTensors_id`, `TensorPower.mapSymmetricTensors_comp` and
   `TensorPower.mapSymmetricTensors_smul`.
+* `TensorPower.subtype_comp_mapSymmetricTensors`: the inclusion into the ordinary tensor power
+  commutes with the induced maps.
 
 * `TensorPower.completedSymmetricTensors R M`: the product of `TensorPower.symmetricTensors R M n`
   over all degrees, with projections `LinearMap.proj`, finite restriction
@@ -239,6 +241,12 @@ def mapSymmetricTensors (f : M →ₗ[R] N) (n : ℕ) :
 theorem coe_mapSymmetricTensors_apply (f : M →ₗ[R] N) (t : symmetricTensors R M n) :
     (mapSymmetricTensors f n t : ⨂[R]^n N) = PiTensorProduct.map (fun _ ↦ f) (t : ⨂[R]^n M) :=
   LinearMap.coe_restrict_apply _ t
+
+/-- The inclusion of symmetric tensors commutes with the maps induced by a linear map. -/
+theorem subtype_comp_mapSymmetricTensors (f : M →ₗ[R] N) (n : ℕ) :
+    (symmetricTensors R N n).subtype ∘ₗ mapSymmetricTensors f n =
+      PiTensorProduct.map (fun _ : Fin n ↦ f) ∘ₗ (symmetricTensors R M n).subtype :=
+  LinearMap.ext fun t ↦ coe_mapSymmetricTensors_apply f t
 
 /-- The map on symmetric tensors sends the diagonal tensor `m ⊗ ⋯ ⊗ m` to `f m ⊗ ⋯ ⊗ f m`. -/
 @[simp]

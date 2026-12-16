@@ -18,13 +18,19 @@ import Mathlib.LinearAlgebra.Dimension.Constructions
 For a basis `b` of `M`, the product basis `Basis.piTensorProduct fun _ ↦ b` of a finite indexed
 tensor product `⨂[R] _ : ι, M` is indexed by words `w : ι → κ`. Reindexing the factors along an
 equivalence `e : ι ≃ ι₂` reindexes these coordinates: the coordinate of `reindex e t` at `w` is the
-coordinate of `t` at `w ∘ e`. Counting the product basis of a tensor product of finite free modules
+coordinate of `t` at `w ∘ e`. For a binary tensor product of product bases, reindexing one
+block acts on its word coordinate, and regrouping splits a word of pairs into two words.
+Counting the product basis of a tensor product of finite free modules
 shows that its dimension is the product of their dimensions.
 
 ## Main declarations
 
 * `Basis.piTensorProduct_repr_reindex`: reindexing the factors of a tensor reindexes its
   coordinates in a product basis.
+* `Basis.tensorProduct_repr_lTensor_reindex`: reindexing the right block reindexes its word
+  coordinate in the tensor product basis.
+* `Basis.tensorProduct_repr_tensorDistribEquiv`: regrouping a tensor of pairs splits its
+  word coordinate into the two block coordinates.
 * `TauCeti.piTensorProduct_unitsSMul`: rescaling individual basis vectors scales a tensor basis
   vector by the product of its factors’ units.
 * `Basis.piTensorProduct_unitsSMul_const_repr`: coordinates of any tensor in a uniformly

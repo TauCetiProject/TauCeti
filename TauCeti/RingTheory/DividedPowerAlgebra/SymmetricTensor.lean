@@ -39,6 +39,10 @@ goes to `e ⊗ f + f ⊗ e`, with no factor `1/2`.
   (`DividedPowerAlgebra.symmetricTensorMap_comp_mapHomogeneousSubmodule`).
 * `DividedPowerAlgebra.symmetricTensorMap_bijective`: for a projective module it is bijective, and
   `DividedPowerAlgebra.symmetricTensorEquiv R M d` is the resulting linear equivalence.
+* `TensorPower.exists_leftInverse_symmetricTensors_subtype`: for a projective module, the
+  inclusion of symmetric tensors into the tensor power splits.
+* `TensorPower.projective_symmetricTensors`: symmetric tensors of a projective module are
+  projective.
 
 ## Implementation notes
 
@@ -336,11 +340,9 @@ theorem _root_.TensorPower.exists_leftInverse_symmetricTensors_subtype (d : ℕ)
   let p := Finsupp.linearCombination R (id : M → M)
   obtain ⟨r, hr⟩ := exists_leftInverse_symmetricTensors_subtype_of_free (R := R) (M := M →₀ R) d
   refine ⟨mapSymmetricTensors p d ∘ₗ r ∘ₗ PiTensorProduct.map (fun _ ↦ i), ?_⟩
-  ext1 x
-  simp only [LinearMap.comp_apply, Submodule.subtype_apply, LinearMap.id_apply]
-  rw [← coe_mapSymmetricTensors_apply, ← Submodule.subtype_apply, ← LinearMap.comp_apply r,
-    hr, LinearMap.id_apply, ← LinearMap.comp_apply, mapSymmetricTensors_comp, hi,
-    mapSymmetricTensors_id, LinearMap.id_apply]
+  rw [LinearMap.comp_assoc, LinearMap.comp_assoc, ← subtype_comp_mapSymmetricTensors,
+    ← LinearMap.comp_assoc _ _ r, hr, LinearMap.id_comp, mapSymmetricTensors_comp, hi,
+    mapSymmetricTensors_id]
 
 open TensorPower in
 /-- Symmetric tensors of a projective module are projective as a direct summand of the
