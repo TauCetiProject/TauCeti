@@ -201,7 +201,7 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimension
   {F : M → Type*} [TopologicalSpace (TotalSpace W F)] [∀ x, NormedAddCommGroup (F x)]
   [∀ x, InnerProductSpace ℝ (F x)] [∀ x, Module ℂ (F x)] [FiberBundle W F] [VectorBundle ℝ W F]
   [VectorBundle ℂ W F] [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
-  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W F] {m : ℝ}
+  [IsContinuousRiemannianBundle W F] {m : ℝ}
 
 namespace OpenPartialHomeomorph
 
@@ -209,7 +209,7 @@ variable [T2Space M] {e : OpenPartialHomeomorph M (CoordinateSpace n)}
   (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
   (t : Trivialization V (π V E)) [MemTrivializationAtlas t]
   (t' : Trivialization W (π W F)) [MemTrivializationAtlas t']
-  [MeasurableSpace M] [BorelSpace M] {μ : Measure M} {ρ : CoordinateSpace n → ℝ}
+  [MeasurableSpace M] [OpensMeasurableSpace M] {μ : Measure M} {ρ : CoordinateSpace n → ℝ}
 
 include he
 
@@ -223,8 +223,6 @@ theorem integrable_inner_sectionChartQuantization_apply (hρ : ContinuousOn ρ e
     (hψ : e.symm '' tsupport ψ ⊆ t.baseSet) (a : ClassicalSymbol n V W m)
     (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (s' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) :
     Integrable (fun x ↦ ⟪e.sectionChartQuantization he t t' φ ψ hφ hψ a s x, s' x⟫) μ :=
-  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
-    (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) (F := W) (V := F)
   integrable_of_support_subset_symm_image hμ hρ
     (ContMDiffSection.continuous_inner _ _).continuousOn φ.hasCompactSupport.isCompact
     φ.tsupport_subset fun x hx ↦ tsupport_sectionChartQuantization_subset he t t' φ ψ hφ hψ a s
@@ -332,8 +330,9 @@ from `E` to `F` localized by `φ` and `ψ`:
 `∫ ⟪Op_e(a) u, v⟫ dμ = ∫ ⟪u, Op_e(a^♯) v⟫ dμ`
 
 for all smooth sections `u` of `E` and `v` of `F`. -/
-theorem integral_inner_sectionChartQuantization_weightedAdjoint [MeasurableSpace M] [BorelSpace M]
-    {μ : Measure M} [IsContinuousRiemannianBundle V E] [IsContinuousRiemannianBundle W F]
+theorem integral_inner_sectionChartQuantization_weightedAdjoint
+    [MeasurableSpace M] [OpensMeasurableSpace M] {μ : Measure M}
+    [IsContinuousRiemannianBundle V E] [IsContinuousRiemannianBundle W F]
     (hρ : AEMeasurable ρ (volume.restrict e.target))
     (hρ0 : ∀ᵐ y ∂volume.restrict e.target, 0 ≤ ρ y)
     (hμ : (μ.restrict e.source).map e =
@@ -363,7 +362,8 @@ theorem integral_inner_sectionChartQuantization_weightedAdjoint [MeasurableSpace
       {G : CoordinateSpace n → ℝ} (hG : ∀ y ∈ e.target, ρ y * f (e.symm y) = G y)
       (hG0 : ∀ y ∉ e.target, G y = 0) : ∫ x, f x ∂μ = ∫ y, G y := by
     rw [integral_eq_setIntegral_target_smul hμ hρ hρ0
-        (e.aestronglyMeasurable_comp_symm_map_iff.2 hf.aestronglyMeasurable.restrict)
+        (hμ ▸ ((hf.comp_continuousOn e.continuousOn_symm).aestronglyMeasurable
+          e.open_target.measurableSet).mono_ac (withDensity_absolutelyContinuous _ _))
         (ae_of_all _ hf0), ← setIntegral_eq_integral_of_forall_compl_eq_zero hG0]
     exact setIntegral_congr_fun e.open_target.measurableSet hG
   -- In the chart, `∫ ⟪Op_e(a) u, v⟫ dμ = ∫ Re ⟪Op(a) w₁, k w₂⟫ dy`.
