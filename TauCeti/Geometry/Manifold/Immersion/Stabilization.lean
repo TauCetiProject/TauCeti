@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+public import Mathlib.Geometry.Manifold.Algebra.LieGroup
 public import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
@@ -38,9 +39,9 @@ boundary, `h` is the collar coordinate, which the track holds fixed.
 
 * `TauCeti.stabilizationTrack_zero`, `TauCeti.stabilizationTrack_pi_div_two`: the endpoints.
 * `TauCeti.stabilizationTrack_of_eq`: the track is constant where `e₀` and `e₁` agree.
-* `TauCeti.stabilizationTrack_prodMk_injective`: injectivity at every time.
-* `TauCeti.mfderiv_stabilizationTrack_prodMk_injective`: injective derivative at every time.
-* `TauCeti.contMDiff_stabilizationTrack`: joint smoothness in time and the source point.
+* `Function.Injective.stabilizationTrack_prodMk`: injectivity at every time.
+* `Function.Injective.mfderiv_stabilizationTrack_prodMk`: injective derivative at every time.
+* `ContMDiff.stabilizationTrack`: joint smoothness in time and the source point.
 -/
 
 public section
@@ -68,8 +69,9 @@ theorem stabilizationMap_apply (θ : ℝ) (p : V × V) :
     stabilizationMap θ p = (cos θ ^ 2 • p.1 + sin θ ^ 2 • p.2, (sin θ * cos θ) • (p.2 - p.1)) :=
   (rfl)
 
-/-- The stabilization map loses no information: two pairs with the same image agree in their
-first or in their second component (the first when `cos θ ≠ 0`, the second when `sin θ ≠ 0`). -/
+/-- The stabilization map determines at least one input component: two pairs with the same image
+agree in their first or in their second component (the first when `cos θ ≠ 0`, the second when
+`sin θ ≠ 0`). -/
 theorem fst_eq_or_snd_eq_of_stabilizationMap_apply_eq {θ : ℝ} {p q : V × V}
     (h : stabilizationMap θ p = stabilizationMap θ q) : p.1 = q.1 ∨ p.2 = q.2 := by
   rw [← sub_eq_zero, ← map_sub, stabilizationMap_apply, Prod.mk_eq_zero] at h
@@ -124,7 +126,7 @@ theorem stabilizationTrack_of_eq {e₀ e₁ : M → V} {x : M} (h : e₀ x = e�
 
 /-- Carrying a coordinate `h` along, the stabilization track is injective at every time when
 `e₀` and `e₁` are, jointly with `h`. -/
-theorem stabilizationTrack_prodMk_injective {e₀ e₁ : M → V} {h : M → W}
+theorem _root_.Function.Injective.stabilizationTrack_prodMk {e₀ e₁ : M → V} {h : M → W}
     (h₀ : Injective fun x ↦ (e₀ x, h x)) (h₁ : Injective fun x ↦ (e₁ x, h x)) (θ : ℝ) :
     Injective fun x ↦ (stabilizationTrack e₀ e₁ θ x, h x) := by
   intro x y hxy
@@ -140,46 +142,42 @@ variable [NormedAddCommGroup W] [NormedSpace ℝ W]
 
 /-- Carrying a coordinate `h` along, the stabilization track has injective derivative at every time
 where `e₀` and `e₁` do, jointly with `h`. -/
-theorem mfderiv_stabilizationTrack_prodMk_injective {e₀ e₁ : M → V} {h : M → W} {x : M}
-    (h₀ : Injective (mfderiv I 𝓘(ℝ, V × W) (fun x ↦ (e₀ x, h x)) x))
+theorem _root_.Function.Injective.mfderiv_stabilizationTrack_prodMk {e₀ e₁ : M → V} {h : M → W}
+    {x : M} (h₀ : Injective (mfderiv I 𝓘(ℝ, V × W) (fun x ↦ (e₀ x, h x)) x))
     (h₁ : Injective (mfderiv I 𝓘(ℝ, V × W) (fun x ↦ (e₁ x, h x)) x)) (θ : ℝ) :
     Injective (mfderiv I 𝓘(ℝ, (V × V) × W) (fun x ↦ (stabilizationTrack e₀ e₁ θ x, h x)) x) := by
-  -- Off the differentiable case, a derivative `0` is injective only on a trivial tangent space.
-  by_cases hd : MDifferentiableAt I 𝓘(ℝ, V × W) (fun x ↦ (e₀ x, h x)) x ∧
-      MDifferentiableAt I 𝓘(ℝ, V × W) (fun x ↦ (e₁ x, h x)) x
-  swap
-  · have : Subsingleton (TangentSpace I x) := by
-      rcases not_and_or.1 hd with hd | hd
-      · rw [mfderiv_zero_of_not_mdifferentiableAt hd] at h₀
-        exact ⟨fun v w ↦ h₀ rfl⟩
-      · rw [mfderiv_zero_of_not_mdifferentiableAt hd] at h₁
-        exact ⟨fun v w ↦ h₁ rfl⟩
-    exact injective_of_subsingleton _
-  have he₀ : MDifferentiableAt I 𝓘(ℝ, V) e₀ x :=
-    (ContinuousLinearMap.fst ℝ V W).mdifferentiableAt.comp x hd.1
-  have he₁ : MDifferentiableAt I 𝓘(ℝ, V) e₁ x :=
-    (ContinuousLinearMap.fst ℝ V W).mdifferentiableAt.comp x hd.2
-  have hh : MDifferentiableAt I 𝓘(ℝ, W) h x :=
-    (ContinuousLinearMap.snd ℝ V W).mdifferentiableAt.comp x hd.1
+  obtain ⟨he₀, hh⟩ := (mdifferentiableAt_prod_module_iff _).1
+    (mdifferentiableAt_of_mfderiv_injective h₀)
+  replace he₀ : MDifferentiableAt I 𝓘(ℝ, V) e₀ x := he₀
+  replace hh : MDifferentiableAt I 𝓘(ℝ, W) h x := hh
+  have he₁ : MDifferentiableAt I 𝓘(ℝ, V) e₁ x := ((mdifferentiableAt_prod_module_iff _).1
+    (mdifferentiableAt_of_mfderiv_injective h₁)).1
   have hp : MDifferentiableAt I 𝓘(ℝ, V × V) (fun z ↦ (e₀ z, e₁ z)) x := he₀.prodMk_space he₁
   have hT : stabilizationTrack e₀ e₁ θ = stabilizationMap θ ∘ fun z ↦ (e₀ z, e₁ z) :=
     funext fun z ↦ stabilizationTrack_def e₀ e₁ θ z
   have hTd : MDifferentiableAt I 𝓘(ℝ, V × V) (stabilizationTrack e₀ e₁ θ) x :=
     hT ▸ (stabilizationMap θ).mdifferentiableAt.comp x hp
   rw [← injective_mvfderiv_iff] at h₀ h₁ ⊢
-  rw [injective_iff_map_eq_zero] at h₀ h₁ ⊢
-  intro v hv
-  rw [MDifferentiableAt.mvfderiv_prodMk_apply hTd hh, Prod.mk_eq_zero, hT,
-    (stabilizationMap θ).mvfderiv_comp_apply hp, MDifferentiableAt.mvfderiv_prodMk_apply he₀ he₁]
-    at hv
-  obtain ⟨hv₁, hv₂⟩ := hv
-  rcases fst_eq_or_snd_eq_of_stabilizationMap_apply_eq (q := 0) (hv₁.trans (map_zero _).symm)
-    with hv₀ | hv₀
-  · exact h₀ v (by rw [MDifferentiableAt.mvfderiv_prodMk_apply he₀ hh, hv₂]; exact Prod.ext hv₀ rfl)
-  · exact h₁ v (by rw [MDifferentiableAt.mvfderiv_prodMk_apply he₁ hh, hv₂]; exact Prod.ext hv₀ rfl)
+  -- In derivatives, the track of `e₀, e₁` is the track of their derivatives.
+  have hD : ⇑(mvfderiv I (fun x ↦ (stabilizationTrack e₀ e₁ θ x, h x)) x) = fun v ↦
+      (stabilizationTrack (mvfderiv I e₀ x) (mvfderiv I e₁ x) θ v, mvfderiv I h x v) := by
+    ext1 v
+    rw [MDifferentiableAt.mvfderiv_prodMk_apply hTd hh, hT,
+      (stabilizationMap θ).mvfderiv_comp_apply hp, MDifferentiableAt.mvfderiv_prodMk_apply he₀ he₁,
+      stabilizationTrack_def]
+  have hD₀ : ⇑(mvfderiv I (fun x ↦ (e₀ x, h x)) x) =
+      fun v ↦ (mvfderiv I e₀ x v, mvfderiv I h x v) :=
+    funext fun v ↦ MDifferentiableAt.mvfderiv_prodMk_apply he₀ hh v
+  have hD₁ : ⇑(mvfderiv I (fun x ↦ (e₁ x, h x)) x) =
+      fun v ↦ (mvfderiv I e₁ x v, mvfderiv I h x v) :=
+    funext fun v ↦ MDifferentiableAt.mvfderiv_prodMk_apply he₁ hh v
+  rw [hD₀] at h₀
+  rw [hD₁] at h₁
+  rw [hD]
+  exact h₀.stabilizationTrack_prodMk h₁ θ
 
 /-- The stabilization track is jointly `C^k` in time and the source point. -/
-theorem contMDiff_stabilizationTrack {k : ℕ∞ω} {e₀ e₁ : M → V}
+theorem _root_.ContMDiff.stabilizationTrack {k : ℕ∞ω} {e₀ e₁ : M → V}
     (he₀ : ContMDiff I 𝓘(ℝ, V) k e₀) (he₁ : ContMDiff I 𝓘(ℝ, V) k e₁) :
     ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ, V × V) k fun p : ℝ × M ↦ stabilizationTrack e₀ e₁ p.1 p.2 := by
   have hcos : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) k fun p : ℝ × M ↦ cos p.1 ^ 2 :=
@@ -191,9 +189,6 @@ theorem contMDiff_stabilizationTrack {k : ℕ∞ω} {e₀ e₁ : M → V}
   have h₀ : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ, V) k fun p : ℝ × M ↦ e₀ p.2 := he₀.comp contMDiff_snd
   have h₁ : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ, V) k fun p : ℝ × M ↦ e₁ p.2 := he₁.comp contMDiff_snd
   simp only [stabilizationTrack_apply]
-  have hd : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ, V) k fun p : ℝ × M ↦ e₁ p.2 - e₀ p.2 :=
-    (ContinuousLinearMap.snd ℝ V V - ContinuousLinearMap.fst ℝ V V).contMDiff.comp
-      (h₀.prodMk_space h₁)
-  exact ((hcos.smul h₀).add (hsin.smul h₁)).prodMk_space (hsc.smul hd)
+  exact ((hcos.smul h₀).add (hsin.smul h₁)).prodMk_space (hsc.smul (h₁.sub h₀))
 
 end TauCeti
