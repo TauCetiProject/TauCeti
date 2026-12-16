@@ -17,6 +17,7 @@ import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Convolution.Basic
 import TauCeti.Analysis.Convolution.Young
+import TauCeti.Analysis.Normed.Operator.Mul
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 
 /-!
@@ -284,7 +285,7 @@ theorem addConvolutionL_comm (f g : Lp 𝕜 1 ν) :
   apply Lp.ext
   have hsymm : (ContinuousLinearMap.lsmul 𝕜 𝕜 : 𝕜 →L[𝕜] 𝕜 →L[𝕜] 𝕜).flip =
       ContinuousLinearMap.lsmul 𝕜 𝕜 := by
-    exact ContinuousLinearMap.ext fun a ↦ ContinuousLinearMap.ext fun b ↦ mul_comm b a
+    rw [ContinuousLinearMap.lsmul_eq_mul, ContinuousLinearMap.flip_mul]
   filter_upwards [coeFn_addConvolutionL f g, coeFn_addConvolutionL g f] with x hx hy
   rw [hx, hy, convolution_symm _ hsymm]
 

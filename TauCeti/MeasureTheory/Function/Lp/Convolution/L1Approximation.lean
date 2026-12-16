@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Function.Lp.Convolution.Basic
-import Mathlib.Analysis.Calculus.BumpFunction.Normed
-import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.MeasureTheory.Integral.PeakFunction
 
 /-!
 # Approximating translation-invariant L¹ operators by convolution
@@ -70,8 +69,7 @@ kernels of norm at most the operator norm, at every scale. -/
 theorem norm_apply_comp_inv_smul_toL1_le {k : E → 𝕜} (hk : Integrable k μ)
     (hknorm : ∫ x, ‖k x‖ ∂μ = 1) (ε : ℝ) :
     ‖T ((hk.inv_pow_finrank_smul_comp_inv_smul ε).toL1 _)‖ ≤ ‖T‖ := by
-  refine (T.le_opNorm _).trans ?_
-  apply mul_le_of_le_one_right (norm_nonneg T)
+  apply T.unit_le_opNorm
   rw [L1.norm_of_fun_eq_integral_norm]
   exact (TauCeti.integral_norm_inv_pow_finrank_smul_comp_inv_smul_le k ε).trans_eq hknorm
 
@@ -98,10 +96,7 @@ theorem tendsto_norm_apply_comp_inv_smul_toL1 {k : E → 𝕜} (hk : Integrable 
   refine tendsto_order.2 ⟨fun a ha ↦ ?_, fun b hb ↦ ?_⟩
   · by_cases ha0 : a < 0
     · exact .of_forall fun ε ↦ ha0.trans_le (norm_nonneg _)
-    have hex : ∃ f : Lp 𝕜 1 μ, a * ‖f‖ < ‖T f‖ := by
-      by_contra! h
-      exact ha.not_ge (T.opNorm_le_bound (le_of_not_gt ha0) h)
-    obtain ⟨f, hf⟩ := hex
+    obtain ⟨f, hf⟩ := T.exists_mul_lt_of_lt_opNorm (le_of_not_gt ha0) ha
     have hlim := T.tendsto_addConvolutionL_apply_comp_inv_smul hT hk hk1 f
     filter_upwards [hlim.norm.eventually (lt_mem_nhds hf)] with ε hε
     have hy := Lp.norm_addConvolutionL_apply_le
@@ -115,15 +110,10 @@ theorem exists_addConvolutionL_approximation :
     ∃ k : ℝ → Lp 𝕜 1 μ, (∀ ε, ‖k ε‖ ≤ ‖T‖) ∧
       (∀ f, Tendsto (fun ε ↦ Lp.addConvolutionL μ 1 (k ε) f) (𝓝[>] 0) (𝓝 (T f))) ∧
       Tendsto (fun ε ↦ ‖k ε‖) (𝓝[>] 0) (𝓝 ‖T‖) := by
-  let b : ContDiffBump (0 : E) := ⟨1, 2, one_pos, one_lt_two⟩
-  let k : E → 𝕜 := fun x ↦ (b.normed μ x : 𝕜)
-  have hk : Integrable k μ := (RCLike.ofRealCLM : ℝ →L[ℝ] 𝕜).integrable_comp
-    b.integrable_normed
-  have hk1 : ∫ x, k x ∂μ = 1 := by
-    simp only [k, integral_ofReal, b.integral_normed, RCLike.ofReal_one]
-  have hknorm : ∫ x, ‖k x‖ ∂μ = 1 := by
-    simpa only [k, RCLike.norm_ofReal, abs_of_nonneg (b.nonneg_normed _)] using
-      b.integral_normed (μ := μ)
+  obtain ⟨k, hk1, hknorm, -⟩ :=
+    TauCeti.exists_integral_eq_one_norm_eq_one 𝕜 μ (x₀ := (0 : E)) univ_mem
+  have hk := L1.integrable_coeFn k
+  rw [L1.norm_eq_integral_norm] at hknorm
   exact ⟨fun ε ↦ T ((hk.inv_pow_finrank_smul_comp_inv_smul ε).toL1 _),
     T.norm_apply_comp_inv_smul_toL1_le hk hknorm,
     T.tendsto_addConvolutionL_apply_comp_inv_smul hT hk hk1,
