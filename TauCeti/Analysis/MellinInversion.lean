@@ -16,6 +16,7 @@ import Mathlib.Analysis.Polynomial.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Analysis.Complex.NormSq
+import TauCeti.Analysis.Complex.VerticalStrip.Line.Basic
 import TauCeti.Analysis.Contour.Residue.VerticalLineShift
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.MellinTransform.Beta
@@ -111,8 +112,8 @@ the integral sign.
   `TauCeti.differentiableOn_integral_cpow_neg_smul`,
   `TauCeti.analyticOnNhd_integral_cpow_neg_smul`: complex differentiability and holomorphy on
   `{w : ℂ | w ∈ Complex.slitPlane ∧ |arg w| < α}`.
-* `TauCeti.continuous_add_mul_I`, `TauCeti.verticalIntegrable_of_norm_le`: continuity along, and
-  integrability on, a vertical line from pointwise continuity and an integrable majorant.
+* `TauCeti.verticalIntegrable_of_norm_le`: integrability on a vertical line from pointwise
+  continuity and an integrable majorant.
 * `TauCeti.continuousOn_mellinInv`: the Mellin inverse on an integrable line is continuous on
   `(0, ∞)`.
 * `ContinuousLinearMap.map_mellinInv`: a continuous linear map commutes with the Mellin inverse
@@ -690,18 +691,12 @@ section MellinOfMellinInv
 
 open scoped FourierTransform
 
-/-- A function continuous at every point of the vertical line `re s = σ` is continuous along
-it. -/
-theorem continuous_add_mul_I {E : Type*} [TopologicalSpace E] {G : ℂ → E} {σ : ℝ}
-    (hG : ∀ s : ℂ, s.re = σ → ContinuousAt G s) : Continuous fun t : ℝ ↦ G (σ + t * I) :=
-  continuous_iff_continuousAt.2 fun t ↦ (hG _ (by simp)).comp (by fun_prop)
-
 /-- A function continuous at every point of the vertical line `re s = σ` and dominated there by an
 integrable function of `im s` is integrable on that line. -/
 theorem verticalIntegrable_of_norm_le {E : Type*} [NormedAddCommGroup E] {G : ℂ → E}
     {φ : ℝ → ℝ} {σ : ℝ} (hG : ∀ s : ℂ, s.re = σ → ContinuousAt G s) (hφ : Integrable φ)
     (hGφ : ∀ s : ℂ, s.re = σ → ‖G s‖ ≤ φ s.im) : VerticalIntegrable G σ :=
-  hφ.mono' (continuous_add_mul_I hG).aestronglyMeasurable
+  hφ.mono' (continuous_comp_ofReal_add_mul_I fun _ => hG _ (by simp)).aestronglyMeasurable
     (Eventually.of_forall fun t ↦ by simpa using hGφ (σ + t * I) (by simp))
 
 /-- The Mellin inverse of a function integrable on a vertical line is continuous on `(0, ∞)`. -/

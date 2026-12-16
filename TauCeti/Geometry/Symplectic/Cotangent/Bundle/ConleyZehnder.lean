@@ -889,7 +889,7 @@ section CylinderGrading
 omit [FiniteDimensional ℝ E] in
 /-- At equal points `p = q` of `T*M`, the vertical tangent spaces agree. Their ambient spaces are
 the same model space only definitionally, so the subspaces are compared as subspaces of it. -/
-private theorem ker_mfderiv_proj_congr {p q : CotangentBundle I M} (h : p = q) :
+theorem ker_mfderiv_proj_congr {p q : CotangentBundle I M} (h : p = q) :
     (mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I (TotalSpace.proj : CotangentBundle I M → M) p).ker =
       (mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I (TotalSpace.proj : CotangentBundle I M → M) q).ker := by
   subst h

@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.AdjoinRoot
+public import Mathlib.RingTheory.PowerSeries.Derivative
 public import TauCeti.Algebra.DualNumber.Polynomial
+public import TauCeti.RingTheory.PowerSeries.Jet
 import Mathlib.Tactic.Ring
 
 /-!
@@ -19,9 +21,10 @@ For a commutative ring `K` and `n ≥ 0` write `B_n = K[t]/(t^{n+1})`, which is
 
 is a well-defined `K`-algebra homomorphism: the derivative of `t^{n+1}` is `(n + 1) t^n`, which
 vanishes in `B_{n-1}`, and `f ↦ f + ε f′` is multiplicative by the Leibniz rule. It is evaluation
-of polynomials at `t + ε`. These maps compare the deformation of a representation over `B_n` with
-the first-order deformation obtained by differentiating in `t`, in the constancy criterion for
-Artinian deformations of Landesman–Litt.
+of polynomials at `t + ε`. On the jets of a power series `f`, it sends the `(n + 1)`-jet of `f` to
+`f + ε f′` read through the `n`-jets of `f` and of its formal derivative `f′`. These maps compare
+the deformation of a representation over `B_n` with the first-order deformation obtained by
+differentiating in `t`, in the constancy criterion for Artinian deformations of Landesman–Litt.
 
 The map is indexed here by `m = n - 1`, as `truncatedDerivative K m : B_{m+1} → B_m[ε]`. There is
 no `d₀`: `f ↦ f + ε f′` is not well defined on `B₀ = K[t]/(t)`
@@ -35,6 +38,8 @@ no `d₀`: `f ↦ f + ε f′` is not well defined on `B₀ = K[t]/(t)`
 ## Main results
 
 * `TauCeti.truncatedDerivative_mk`: `d(f) = f + ε f′` on classes of polynomials.
+* `TauCeti.truncatedDerivative_jet`: `d(f) = f + ε f′` on jets of power series, with its
+  components `TauCeti.fst_truncatedDerivative_jet` and `TauCeti.snd_truncatedDerivative_jet`.
 * `TauCeti.fstHom_comp_truncatedDerivative`: the first component of `d` is the reduction
   `B_{m+1} → B_m`.
 * `TauCeti.truncatedDerivative_injective`: over a ring without additive torsion, `d_n` is injective
@@ -153,5 +158,33 @@ theorem truncatedDerivative_injective [IsAddTorsionFree K] (m : ℕ) :
   have hq : X ∣ q := X_dvd_iff.2 ((nsmul_eq_zero_iff_right m.succ_ne_zero).1 h4)
   rw [pow_succ]
   exact mul_dvd_mul_left _ hq
+
+/-- **`d(f) = f + ε f′` on jets of power series**: `d_{m+1} : B_{m+1} → B_m[ε]` sends the
+`(m + 2)`-jet of a power series `f` to its `(m + 1)`-jet plus `ε` times the `(m + 1)`-jet of its
+formal derivative. -/
+theorem truncatedDerivative_jet (m : ℕ) (f : PowerSeries K) :
+    truncatedDerivative K m (PowerSeries.jet K (m + 1 + 1) f) =
+      inl (PowerSeries.jet K (m + 1) f) +
+        inr (PowerSeries.jet K (m + 1) (PowerSeries.derivative (R := K) f)) := by
+  rw [PowerSeries.jet_apply, truncatedDerivative_mk,
+    PowerSeries.jet_apply (PowerSeries.derivative (R := K) f),
+    PowerSeries.trunc_derivative]
+  congr 2
+  refine (PowerSeries.jet_eq_mk_iff.2 fun d hd ↦ ?_).symm
+  simp [PowerSeries.coeff_trunc, hd.trans (m + 1).lt_succ_self]
+
+/-- The first component of `d` on the `(m + 2)`-jet of `f` is the `(m + 1)`-jet of `f`. -/
+@[simp]
+theorem fst_truncatedDerivative_jet (m : ℕ) (f : PowerSeries K) :
+    (truncatedDerivative K m (PowerSeries.jet K (m + 1 + 1) f)).fst =
+      PowerSeries.jet K (m + 1) f := by
+  simp [truncatedDerivative_jet]
+
+/-- The `ε`-component of `d` on the `(m + 2)`-jet of `f` is the `(m + 1)`-jet of `f′`. -/
+@[simp]
+theorem snd_truncatedDerivative_jet (m : ℕ) (f : PowerSeries K) :
+    (truncatedDerivative K m (PowerSeries.jet K (m + 1 + 1) f)).snd =
+      PowerSeries.jet K (m + 1) (PowerSeries.derivative (R := K) f) := by
+  simp [truncatedDerivative_jet]
 
 end TauCeti

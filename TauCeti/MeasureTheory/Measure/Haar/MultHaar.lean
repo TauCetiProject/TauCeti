@@ -11,6 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.MeasureTheory.Function.JacobianOneDim
 public import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.MeasureTheory.Function.Floor
+import TauCeti.Analysis.SpecialFunctions.Log.Floor
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 import TauCeti.MeasureTheory.Function.LpSeminorm.Count
@@ -22,8 +23,9 @@ import TauCeti.MeasureTheory.Group.Arithmetic
 `TauCeti.multHaar` is the measure `dt / t` on `ℝ`, concentrated on `(0, ∞)`: Lebesgue measure on
 `(0, ∞)` with density `t⁻¹`. It is the image of Lebesgue measure under `Real.exp`
 (`TauCeti.map_volume_exp`, and `TauCeti.lintegral_multHaar_eq_lintegral_exp` for lower
-integrals and `TauCeti.eLpNorm_comp_log_multHaar` for `Lᵖ` seminorms); in particular `Real.exp`
-is quasi-measure-preserving from Lebesgue measure to Lebesgue measure on `(0, ∞)`
+integrals and `TauCeti.eLpNorm_comp_log_multHaar` for `Lᵖ` seminorms) and under
+`u ↦ e ^ (-u)` (`TauCeti.map_volume_exp_neg`); in particular `Real.exp` is
+quasi-measure-preserving from Lebesgue measure to Lebesgue measure on `(0, ∞)`
 (`TauCeti.quasiMeasurePreserving_exp`). It is invariant
 under every dilation `t ↦ c t` with `c > 0` (`TauCeti.map_multHaar_mul_left`,
 `TauCeti.eLpNorm_comp_mul_left_multHaar`), is invariant under
@@ -68,7 +70,9 @@ measurable `ℝ≥0∞`-valued function that does not vanish `dt / t`-almost eve
 integral over some `(0, s]` (`TauCeti.exists_setLIntegral_Ioc_multHaar_ne_zero`). An interval
 `[a, b]` with `0 < a` has finite mass (`TauCeti.multHaar_Icc_lt_top`), so for `1 ≤ p` a function
 with `t ↦ t ^ c ‖f(t)‖` in `Lᵖ(dt / t)` on `[a, b]` is integrable on it
-(`TauCeti.integrableOn_Icc_multHaar_of_memLp_rpow_mul_norm`). The `p`-th power of an
+(`TauCeti.integrableOn_Icc_multHaar_of_memLp_rpow_mul_norm`), and integrable on all of `ℝ` if it
+vanishes outside `[a, b]`
+(`TauCeti.integrable_multHaar_of_support_subset_Icc_of_memLp_rpow_mul_norm`). The `p`-th power of an
 `Lᵖ(dt / t)` seminorm is an integral over `(0, ∞)`, with the weight `t ^ (a p - 1)` for
 `t ↦ t ^ a f(t)` (`TauCeti.eLpNorm_multHaar_rpow_eq_setLIntegral`,
 `TauCeti.eLpNorm_rpow_mul_multHaar_rpow_eq_setLIntegral`), so bounds between such seminorms become
@@ -100,7 +104,10 @@ The intervals with `j ∈ ℤ` give the same comparison for two-sided sequences
 (`TauCeti.ofReal_mul_tsum_int_le_lintegral_multHaar`). This is how dyadic sums are bounded by
 integrals against `dt / t`. The intervals `[e ^ n, e ^ (n + 1))` have mass one, so `t ↦ ⌊log t⌋`
 sends `dt / t` to the counting measure on `ℤ` (`TauCeti.measurePreserving_floor_log`), and a
-function of `⌊log t⌋` is strongly measurable (`TauCeti.stronglyMeasurable_comp_floor_log`).
+function of `⌊log t⌋` is strongly measurable (`TauCeti.stronglyMeasurable_comp_floor_log`). In the
+other direction, these intervals partition `(0, ∞)`, so a function dominated on the `n`-th of them
+by `g n` has `L^q(dt / t)` norm at most the `ℓ^q` norm of `g`
+(`TauCeti.eLpNorm_multHaar_le_eLpNorm_count_of_le_floor_log`).
 -/
 
 public section
@@ -140,6 +147,12 @@ theorem map_volume_exp : volume.map Real.exp = multHaar := by
   refine setLIntegral_congr_fun (Real.measurable_exp hs) fun u _ ↦ ?_
   rw [abs_of_pos (Real.exp_pos u), ← ENNReal.ofReal_mul (Real.exp_pos u).le,
     mul_inv_cancel₀ (Real.exp_ne_zero u), ENNReal.ofReal_one]
+
+/-- `dt / t` is also the image of Lebesgue measure under `u ↦ e ^ (-u)`, since Lebesgue measure is
+invariant under `u ↦ -u`. -/
+theorem map_volume_exp_neg : volume.map (fun u : ℝ ↦ Real.exp (-u)) = multHaar := by
+  rw [← map_volume_exp, ← Function.comp_def Real.exp Neg.neg,
+    ← map_map Real.measurable_exp measurable_neg, map_neg_eq_self]
 
 /-- The substitution `t = e ^ u`: a lower integral against `dt / t` is the Lebesgue lower integral
 of the integrand composed with the exponential. -/
@@ -192,6 +205,16 @@ theorem integrableOn_Icc_multHaar_of_memLp_rpow_mul_norm {E : Type*} [NormedAddC
   filter_upwards [ae_restrict_mem measurableSet_Icc] with t ht
   simpa only [neg_neg] using Real.le_max_rpow_mul_rpow_neg_mul ha ht (-c) (norm_nonneg (f t))
 
+/-- For `1 ≤ p`, a function `f` vanishing outside an interval `[a, b]` with `0 < a`, a.e. strongly
+measurable for `dt / t`, and whose power-weighted norm `t ^ c ‖f t‖` is in `L^p(dt / t)` for some
+real `c`, is integrable for `dt / t`. -/
+theorem integrable_multHaar_of_support_subset_Icc_of_memLp_rpow_mul_norm {E : Type*}
+    [NormedAddCommGroup E] {f : ℝ → E} {p : ℝ≥0∞} {c a b : ℝ} (hp : 1 ≤ p) (ha : 0 < a)
+    (hs : Function.support f ⊆ Icc a b) (hf : AEStronglyMeasurable f multHaar)
+    (hg : MemLp (fun t ↦ t ^ c * ‖f t‖) p multHaar) : Integrable f multHaar :=
+  (integrableOn_Icc_multHaar_of_memLp_rpow_mul_norm hp ha hf.restrict (hg.restrict _))
+    |>.integrable_of_forall_notMem_eq_zero fun t ht ↦ Function.notMem_support.1 (mt (@hs t) ht)
+
 /-- `dt / t` gives an interval `[a, b)` with `0 < a ≤ b` mass `log b - log a`. -/
 theorem multHaar_Ico {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
     multHaar (Ico a b) = ENNReal.ofReal (Real.log b - Real.log a) := by
@@ -199,6 +222,15 @@ theorem multHaar_Ico {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
     ext u
     simp [Real.log_le_iff_le_exp ha, Real.lt_log_iff_exp_lt (ha.trans_le hab)]
   rw [← map_volume_exp, map_apply Real.measurable_exp measurableSet_Ico, hpre, Real.volume_Ico]
+
+/-- `dt / t` gives the interval `[e ^ s, e ^ (s + δ))` mass `δ` (zero when `δ ≤ 0`). -/
+theorem multHaar_Ico_exp_add (s δ : ℝ) :
+    multHaar (Ico (Real.exp s) (Real.exp (s + δ))) = ENNReal.ofReal δ := by
+  rcases le_or_gt 0 δ with hδ | hδ
+  · rw [multHaar_Ico (Real.exp_pos _) (Real.exp_le_exp.2 (by linarith)), Real.log_exp,
+      Real.log_exp, add_sub_cancel_left]
+  · rw [Ico_eq_empty_of_le (Real.exp_le_exp.2 (by linarith)), measure_empty,
+      ENNReal.ofReal_of_nonpos hδ.le]
 
 /-- `dt / t` gives the interval `[1, e]` mass one. -/
 @[simp]
@@ -234,6 +266,13 @@ theorem ae_eventually_mem_Icc_inv_natCast_add_one_multHaar :
 theorem multHaar_restrict_Ioi_of_nonpos {a : ℝ} (ha : a ≤ 0) :
     multHaar.restrict (Ioi a) = multHaar :=
   Measure.restrict_eq_self_of_ae_mem (ae_pos_multHaar.mono fun _ ht ↦ ha.trans_lt ht)
+
+/-- The intervals `[e ^ n, e ^ (n + 1))`, `n ∈ ℤ`, cover `(0, ∞)`, so restricting `dt / t` to their
+union leaves it unchanged. -/
+theorem multHaar_restrict_iUnion_Ico_exp :
+    multHaar.restrict (⋃ n : ℤ, Ico (Real.exp n) (Real.exp (n + 1))) = multHaar :=
+  Measure.restrict_eq_self_of_ae_mem (ae_pos_multHaar.mono fun _ ht ↦
+    mem_iUnion.2 ⟨_, (Real.floor_log_eq_iff_mem_Ico ht _).1 rfl⟩)
 
 /-- An almost everywhere measurable function `ψ : ℝ → ℝ≥0∞` that does not vanish
 `dt / t`-almost everywhere has a nonzero prefix integral `∫₀ˢ ψ(r) dr / r`. -/
@@ -367,9 +406,21 @@ section PowerWeighted
 /-! ### Power-weighted norms
 
 Basic facts about the power-weighted norm `‖t ↦ t ^ a ‖g(t)‖‖_{L^p(dt / t)}` of a function `g` with
-values in a normed group. -/
+values in a normed group. For a real normed space it is the `L^p(dt / t)` norm of `t ↦ t ^ a • g t`
+(`TauCeti.eLpNorm_rpow_smul_multHaar`). -/
 
 variable {𝕜 E : Type*} [NormedField 𝕜] [NormedAddCommGroup E] {a : ℝ} {p : ℝ≥0∞} {g h : ℝ → E}
+
+/-- On `(0, ∞)` the norm of `t ^ a • g t` is `t ^ a ‖g t‖`, so the two functions have the same
+`Lᵖ(dt / t)` norm. -/
+theorem eLpNorm_rpow_smul_multHaar [NormedSpace ℝ E] (hg : AEStronglyMeasurable g multHaar) :
+    eLpNorm (fun t ↦ t ^ a • g t) p multHaar = eLpNorm (fun t ↦ t ^ a * ‖g t‖) p multHaar := by
+  have hw : AEStronglyMeasurable (fun t : ℝ ↦ t ^ a) multHaar :=
+    (measurable_id.pow_const a).aestronglyMeasurable
+  refine eLpNorm_congr_norm_ae (hw.smul hg) (hw.mul hg.norm) ?_
+  filter_upwards [ae_pos_multHaar] with t ht
+  rw [norm_smul, Real.norm_of_nonneg (Real.rpow_nonneg ht.le a),
+    Real.norm_of_nonneg (mul_nonneg (Real.rpow_nonneg ht.le a) (norm_nonneg _))]
 
 theorem eLpNorm_rpow_mul_norm_smul_multHaar [NormedSpace 𝕜 E] (c : 𝕜) (g : ℝ → E) :
     eLpNorm (fun t ↦ t ^ a * ‖c • g t‖) p multHaar =
@@ -654,6 +705,18 @@ theorem measurePreserving_floor_log :
   rw [Measure.map_apply Int.measurable_floor (measurableSet_singleton n),
     Int.preimage_floor_singleton, Real.volume_Ico, Measure.count_singleton, add_sub_cancel_left,
     ENNReal.ofReal_one]
+
+/-- **`L^q(dt / t)` norms bounded by `ℓ^q(ℤ)` norms.** If `‖f t‖ ≤ g ⌊log t⌋` for every `t > 0`,
+then `‖f‖_{L^q(dt / t)} ≤ ‖g‖_{ℓ^q}`: the intervals `[e ^ n, e ^ (n + 1))`, `n ∈ ℤ`, partition
+`(0, ∞)` and have mass one (`TauCeti.measurePreserving_floor_log`). -/
+theorem eLpNorm_multHaar_le_eLpNorm_count_of_le_floor_log {ε : Type*} [TopologicalSpace ε]
+    [ENorm ε] {f : ℝ → ε} {q : ℝ≥0∞} (hf : AEStronglyMeasurable f multHaar) {g : ℤ → ℝ≥0∞}
+    (h : ∀ t, 0 < t → ‖f t‖ₑ ≤ g ⌊Real.log t⌋) :
+    eLpNorm f q multHaar ≤ eLpNorm g q count :=
+  (eLpNorm_mono_eNorm_ae (g := g ∘ fun t ↦ ⌊Real.log t⌋) hf (ae_pos_multHaar.mono fun t ht ↦ by
+    rw [Function.comp_apply, eNorm_eq_self]
+    exact h t ht)).trans_eq
+    (eLpNorm_comp_measurePreserving .of_discrete measurePreserving_floor_log)
 
 /-- A function of `⌊log t⌋` with values in a topological space is strongly measurable. -/
 theorem stronglyMeasurable_comp_floor_log {β : Type*} [TopologicalSpace β] (v : ℤ → β) :

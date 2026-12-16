@@ -75,6 +75,12 @@ def translate (v : ℝ × ℝ) : ConformalBandChart U where
 theorem translate_chart (v ζ : ℝ × ℝ) : (Φ.translate v).chart ζ = Φ.chart ζ + v :=
   (rfl)
 
+/-- The translated chart is as smooth as the original chart. -/
+theorem contDiff_translate_chart {n : WithTop ℕ∞} (h : ContDiff ℝ n Φ.chart) (v : ℝ × ℝ) :
+    ContDiff ℝ n (Φ.translate v).chart := by
+  rw [show (Φ.translate v).chart = fun ζ ↦ Φ.chart ζ + v from funext (Φ.translate_chart v)]
+  exact h.add contDiff_const
+
 /-- The translated chart has the derivative of the original chart. -/
 @[simp]
 theorem fderiv_translate_chart (v ζ : ℝ × ℝ) :

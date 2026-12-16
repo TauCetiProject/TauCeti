@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.KLR.DegreeFiltration.Basic
+public import TauCeti.RepresentationTheory.KLR.DegreeFiltration.Grading
 public import TauCeti.RepresentationTheory.KLR.Grading
 public import TauCeti.RingTheory.FilteredAlgebra.AssociatedGraded.Rees
 public import Mathlib.RingTheory.GradedAlgebra.AlgHom
@@ -49,6 +50,8 @@ algebras, which is not proved here.
   surjective.
 * `TauCeti.KLR.QuiverHeckeAlgebra.toDegreeAssociatedGraded_mem_range_symbol`: it sends the
   degree `d` piece of the grading to symbols of degree `d`.
+* `TauCeti.KLR.QuiverHeckeAlgebra.toDegreeAssociatedGraded_prod_coloredGenerator`: it sends
+  every word in coloured generators to the symbol of the same word in its assigned degree.
 
 ## References
 
@@ -666,6 +669,45 @@ theorem toDegreeAssociatedGraded_mem_range_symbol {d : ℤ}
   rw [← toDegreeAssociatedGradedHom_apply hP]
   exact LinearMap.mem_range.mpr ((laurentCoeffSubalgebra.mem_gradedPiece_iff _).mp
     (GradedFunLike.map_mem (toDegreeAssociatedGradedHom n hP) ha))
+
+/-- The filtered comparison sends a coloured generator to its symbol in its assigned degree. -/
+@[simp]
+theorem toDegreeAssociatedGraded_coloredGenerator (s : Generator I n × (Fin n → I)) :
+    toDegreeAssociatedGraded n hP (coloredGenerator P.homogeneousPart s) =
+      totalSymbol (degreeFiltration P n) (one_mem_degreeFiltration_one P n)
+        (generatorDegree A n s) (coloredGenerator P s) := by
+  obtain ⟨g, i⟩ := s
+  cases g with
+  | idempotent j =>
+    simp only [coloredGenerator_idempotent, generatorDegree_idempotent, map_mul,
+      toDegreeAssociatedGraded_e]
+    rw [← totalSymbol_of_mem _ (e_mem_degreeFiltration j),
+      ← totalSymbol_of_mem _ (e_mem_degreeFiltration i),
+      totalSymbol_mul_totalSymbol _ (e_mem_degreeFiltration j) (e_mem_degreeFiltration i),
+      add_zero]
+  | dot r =>
+    simp only [coloredGenerator_dot, generatorDegree_dot, toDegreeAssociatedGraded_y_mul_e]
+    exact (totalSymbol_of_mem _ (y_mul_e_mem_degreeFiltration r i)).symm
+  | crossing r =>
+    simp only [coloredGenerator_crossing, generatorDegree_crossing,
+      toDegreeAssociatedGraded_psi_mul_e]
+    exact (totalSymbol_of_mem _ (psi_mul_e_mem_degreeFiltration r i)).symm
+
+/-- The filtered comparison sends any word in coloured generators to the symbol of the same
+word in the sum of the assigned degrees. This does not require the word to be reduced. -/
+theorem toDegreeAssociatedGraded_prod_coloredGenerator
+    (l : List (Generator I n × (Fin n → I))) :
+    toDegreeAssociatedGraded n hP (l.map (coloredGenerator P.homogeneousPart)).prod =
+      totalSymbol (degreeFiltration P n) (one_mem_degreeFiltration_one P n)
+        (l.map (generatorDegree A n)).sum (l.map (coloredGenerator P)).prod := by
+  induction l with
+  | nil => simp
+  | cons s l ih =>
+    simp only [List.map_cons, List.prod_cons, List.sum_cons, map_mul,
+      toDegreeAssociatedGraded_coloredGenerator, ih]
+    exact totalSymbol_mul_totalSymbol _
+      (gradedPiece_le_degreeFiltration P n _ (coloredGenerator_mem_gradedPiece P s))
+      (gradedPiece_le_degreeFiltration P n _ (word_mem_gradedPiece P rfl))
 
 end Comparison
 

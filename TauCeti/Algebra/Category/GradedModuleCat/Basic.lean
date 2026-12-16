@@ -189,6 +189,15 @@ theorem map_mem (f : M ⟶ N) {p : ℤ} {x : M} (hx : x ∈ M.grading.piece p) :
     f.hom x ∈ N.grading.piece p := by
   simpa using f.isHomogeneous.map_mem hx
 
+/-- Two graded maps agree on a piece whenever the corresponding target piece is zero. -/
+theorem hom_apply_eq_of_piece_eq_bot {p : ℤ}
+    (hN : N.grading.piece p = ⊥) (f g : M ⟶ N) {x : M} (hx : x ∈ M.grading.piece p) :
+    f.hom x = g.hom x := by
+  have hf := map_mem f hx
+  have hg := map_mem g hx
+  rw [hN, Submodule.mem_bot] at hf hg
+  exact hf.trans hg.symm
+
 /-- Along a surjective morphism of graded modules, every element of degree `p` has a preimage of
 degree `p`. -/
 theorem exists_mem_piece_of_surjective (f : M ⟶ N) (hf : Function.Surjective f.hom) (p : ℤ)
