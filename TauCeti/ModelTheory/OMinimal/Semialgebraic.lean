@@ -89,17 +89,16 @@ theorem definableFunOn_eval (p : MvPolynomial (Fin m) R) :
 polynomial is definable. -/
 theorem definable_setOf_eval_eq_zero (p : MvPolynomial (Fin m) R) :
     S.Definable m {x | eval x p = 0} := by
-  simpa using (definableFunOn_def.mp (definableFunOn_eval hadd hmul p)).definable_inter_preimage
-    (S.definable_setOf_eq_const (0 : Fin 1) 0)
+  simpa [preimage] using (definableFunOn_eval hadd hmul p).definable_inter_preimage (B := {0})
+    (by simp)
 
 /-- If the graphs of addition and multiplication are definable, then the positivity set of every
 polynomial is definable. -/
 theorem definable_setOf_eval_pos (p : MvPolynomial (Fin m) R) :
     S.Definable m {x | 0 < eval x p} := by
-  have hpos : S.Definable 1 {y : Fin 1 → R | 0 < y 0} :=
+  have hpos : S.Definable 1 {y : Fin 1 → R | y 0 ∈ Ioi 0} :=
     S.definable_one_iff.mpr ⟨∅, {(((0 : R) : WithBot R), ⊤)}, by ext; simp⟩
-  simpa using (definableFunOn_def.mp (definableFunOn_eval hadd hmul p)).definable_inter_preimage
-    hpos
+  simpa [preimage] using (definableFunOn_eval hadd hmul p).definable_inter_preimage hpos
 
 end CommSemiring
 

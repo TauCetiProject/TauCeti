@@ -574,6 +574,36 @@ theorem definableFunOn_iff {f : (Fin m → R) → R} :
   · rintro ⟨x, hx, rfl⟩
     simpa using hx
 
+/-- Every function is definable on the empty set. -/
+@[simp]
+theorem definableFunOn_empty (f : (Fin m → R) → R) : S.DefinableFunOn f ∅ :=
+  definableFunOn_def.mpr <| definableMapOn_empty _
+
+namespace DefinableFunOn
+
+variable {f g : (Fin m → R) → R} {B : Set (Fin m → R)}
+
+/-- The domain of a definable function is definable. -/
+theorem definable (hf : S.DefinableFunOn f A) : S.Definable m A :=
+  (definableFunOn_def.mp hf).definable
+
+/-- Functions that agree on `A` are definable on `A` together. -/
+theorem congr (hf : S.DefinableFunOn f A) (hfg : EqOn f g A) : S.DefinableFunOn g A :=
+  definableFunOn_def.mpr <| (definableFunOn_def.mp hf).congr fun _ hx => funext fun _ => hfg hx
+
+/-- A function definable on `A` is definable on every definable subset of `A`. -/
+theorem mono (hf : S.DefinableFunOn f A) (hB : S.Definable m B) (hBA : B ⊆ A) :
+    S.DefinableFunOn f B :=
+  definableFunOn_def.mpr <| (definableFunOn_def.mp hf).mono hB hBA
+
+/-- The preimage of a definable subset of `R` under a function definable on `A`, taken within
+`A`, is definable. -/
+theorem definable_inter_preimage (hf : S.DefinableFunOn f A) {B : Set R}
+    (hB : S.Definable 1 {y | y 0 ∈ B}) : S.Definable m (A ∩ f ⁻¹' B) :=
+  (definableFunOn_def.mp hf).definable_inter_preimage hB
+
+end DefinableFunOn
+
 /-- A coordinate function `x ↦ x i` is definable on every definable set. -/
 theorem definableFunOn_apply (hA : S.Definable m A) (i : Fin m) :
     S.DefinableFunOn (fun x => x i) A :=
@@ -625,7 +655,7 @@ theorem DefinableFunOn.comp₂ {g : R → R → R} {f₁ f₂ : (Fin m → R) �
     (hf₁ : S.DefinableFunOn f₁ A) (hf₂ : S.DefinableFunOn f₂ A) :
     S.DefinableFunOn (fun x => g (f₁ x) (f₂ x)) A := by
   have hf : S.DefinableMapOn (fun x => ![f₁ x, f₂ x]) A :=
-    (definableMapOn_iff_forall_definableFunOn (definableFunOn_def.mp hf₁).definable).mpr
+    (definableMapOn_iff_forall_definableFunOn hf₁.definable).mpr
       fun i => by fin_cases i <;> simpa
   exact definableFunOn_def.mpr <|
     ((definableFunOn_def.mp hg).comp hf (mapsTo_univ _ _)).congr fun _ _ => by simp
