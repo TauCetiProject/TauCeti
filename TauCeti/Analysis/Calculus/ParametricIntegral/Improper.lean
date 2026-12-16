@@ -32,7 +32,7 @@ original integrand `v ↦ K x v • F v` must be integrable on `(x, ∞)`. Only 
 every `v > x`, with `P₁` bounded on compact intervals in `(a, ∞)` and `Q * ‖F‖` integrable
 on each tail. For almost every `v > a` the derivative integrand must be continuous in
 `x` on `(a, v)`. Its measurability in `v` follows from
-`TauCeti.aestronglyMeasurable_of_hasDerivAt_Ioi`.
+`TauCeti.aestronglyMeasurable_of_hasDerivAt_Ioi` in `TauCeti.Analysis.Calculus.FDeriv.Measurable`.
 The proof writes an increment as a double integral and exchanges the order of integration.
 For incomplete target spaces both integrals vanish by Mathlib's convention for the Bochner
 integral.
@@ -44,32 +44,6 @@ open Filter Set MeasureTheory
 open scoped Topology
 
 namespace TauCeti
-
-/-- A derivative in the parameter at `x` is almost everywhere strongly measurable on
-`(x, ∞)` if, for `s` near `x`, the slice `f s` is almost everywhere strongly
-measurable on `(s, ∞)`. Extend each slice by zero. For fixed `v > x` this leaves a whole
-neighbourhood of `x` unchanged. -/
-theorem aestronglyMeasurable_of_hasDerivAt_Ioi {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {μ : Measure ℝ} {x : ℝ} {f : ℝ → ℝ → E} {g : ℝ → E}
-    (hm : ∀ᶠ s in 𝓝 x, AEStronglyMeasurable (f s) (μ.restrict (Ioi s)))
-    (hd : ∀ᵐ v ∂μ.restrict (Ioi x), HasDerivAt (fun y ↦ f y v) (g v) x) :
-    AEStronglyMeasurable g (μ.restrict (Ioi x)) := by
-  obtain ⟨t, ht, htm⟩ := eventually_iff_exists_mem.1 hm
-  let G := t.indicator fun s ↦ (Ioi s).indicator (f s)
-  have hG (s : ℝ) : AEStronglyMeasurable (G s) μ := by
-    by_cases hs : s ∈ t
-    · simp only [G, indicator_of_mem hs]
-      exact (aestronglyMeasurable_indicator_iff measurableSet_Ioi).2 (htm s hs)
-    · simp only [G, indicator_of_notMem hs]
-      exact aestronglyMeasurable_zero
-  have hD : ∀ᵐ v ∂μ.restrict (Ioi x), HasDerivAt (fun y ↦ G y v) (g v) x := by
-    filter_upwards [ae_restrict_mem measurableSet_Ioi, hd] with v hv hdv
-    refine hdv.congr_of_eventuallyEq ?_
-    filter_upwards [ht, gt_mem_nhds hv] with s hs hsv
-    simp only [G, indicator_of_mem hs, indicator_of_mem (mem_Ioi.2 hsv)]
-  refine (aestronglyMeasurable_deriv_of_ae_differentiableAt (f := G)
-    (fun s ↦ (hG s).restrict) (hD.mono fun _ h ↦ h.differentiableAt)).congr ?_
-  exact hD.mono fun _ h ↦ h.deriv
 
 section Integrability
 

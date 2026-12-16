@@ -11,6 +11,7 @@ import Mathlib.Analysis.Normed.Group.FunctionSeries
 import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.Analysis.SpecificLimits.Normed
 import TauCeti.Analysis.Asymptotics.Lemmas
+import TauCeti.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Analysis.Calculus.ParametricIntegral.Improper
 import TauCeti.Analysis.ODE.Gronwall.Tail
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
