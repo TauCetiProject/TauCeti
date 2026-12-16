@@ -10,6 +10,7 @@ public import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.EckartYoung
 import Mathlib.Analysis.Normed.Operator.Completeness
 import Mathlib.Topology.Algebra.SeparationQuotient.Section
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
+import TauCeti.Analysis.Normed.Operator.FiniteDimensional
 
 /-!
 # Attainment of approximation numbers
@@ -133,25 +134,6 @@ end OrthonormalBasis
 
 open Filter Metric
 open scoped Topology
-
-/-- An eventual finite rank bound passes to the pointwise limit of linear maps, since
-any independent family of `n + 1` images would stay independent along the filter. -/
-theorem LinearMap.rank_le_of_tendsto {𝕜 E F ι : Type*} [NontriviallyNormedField 𝕜]
-    [CompleteSpace 𝕜] [AddCommGroup E] [Module 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
-    {l : Filter ι} [l.NeBot] {A : ι → E →ₗ[𝕜] F} (R : E →ₗ[𝕜] F) {n : ℕ}
-    (h : ∀ x, Tendsto (fun i ↦ A i x) l (𝓝 (R x))) (hr : ∀ᶠ i in l, (A i).rank ≤ n) :
-    R.rank ≤ n := by
-  by_contra! hlt
-  have hh : ((n + 1 : ℕ) : Cardinal) ≤ R.rank := by
-    rw [Nat.cast_succ, ← Cardinal.succ_natCast]
-    exact Order.succ_le_of_lt hlt
-  obtain ⟨s, hs, hi⟩ := LinearMap.le_rank_iff_exists_linearIndependent_finset.mp hh
-  have ht : Tendsto (fun i (x : (s : Set E)) ↦ A i x) l (𝓝 fun x ↦ R x) :=
-    tendsto_pi_nhds.mpr fun x ↦ h x
-  obtain ⟨i, hli, hi⟩ := ((ht.eventually hi.eventually).and hr).exists
-  have hle : ((n + 1 : ℕ) : Cardinal) ≤ n :=
-    (LinearMap.le_rank_iff_exists_linearIndependent_finset.mpr ⟨s, hs, hli⟩).trans hi
-  exact absurd (Nat.cast_le.mp hle) (by omega)
 
 namespace IsCompactOperator
 
