@@ -12,6 +12,7 @@ import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 import TauCeti.Combinatorics.PermutationTriple.ComputedInvariants
 import TauCeti.Combinatorics.PermutationTriple.Decidable
+import TauCeti.GroupTheory.Perm.PermCongr
 
 /-!
 # Connectedness, Euler characteristic and genus of a combinatorial map
@@ -29,6 +30,15 @@ connected iff `M` is, and its monodromy orbits are the connected components of `
 on the Euler characteristic of permutation triples then give Euler's inequality for maps: a
 connected map has `V − E + F = 2 − 2 g ≤ 2` for its genus `g`, and a map with `c` connected
 components has `V − E + F ≤ 2 c`.
+
+The comparison with the permutation triple follows the one for bipartite ribbon graphs in
+`TauCeti.Combinatorics.RibbonGraph.ToPermutationTriple`: the theorems
+`monodromyGroup_toPermutationTriple`, `isConnected_toPermutationTriple_iff` and
+`card_monodromyOrbits_toPermutationTriple` below adapt
+`TauCeti.BipartiteRibbonGraph.monodromyGroup_toPermutationTriple`,
+`TauCeti.BipartiteRibbonGraph.isConnected_toPermutationTriple` and
+`TauCeti.BipartiteRibbonGraph.card_monodromyOrbits_toPermutationTriple` from the rotation group of
+a ribbon graph to the cartographic group of a map.
 
 ## Main definitions
 
@@ -145,15 +155,14 @@ private def dartEquivMonodromy : D →ₑ[M.cartographicGroupEquiv e] Fin n wher
     simp [cartographicGroupEquiv, MulAction.subgroup_smul_def, Perm.smul_def]
 
 /-- **Connectedness of the triple.** The triple of a map is connected iff the map is. -/
+@[simp]
 theorem isConnected_toPermutationTriple_iff :
     (M.toPermutationTriple e).IsConnected ↔ M.IsConnected := by
-  rw [PermutationTriple.isConnected_iff, isConnected_iff]
+  rw [PermutationTriple.isConnected_iff, isConnected_iff, M.monodromyGroup_toPermutationTriple e]
   have hnonempty : n ≠ 0 ↔ Nonempty D := by
     rw [← Nat.pos_iff_ne_zero, Fin.pos_iff_nonempty]
     exact e.nonempty_congr.symm
-  exact and_congr hnonempty
-    (MulAction.isPretransitive_congr (f := M.dartEquivMonodromy e)
-      (M.cartographicGroupEquiv e).surjective e.bijective).symm
+  exact and_congr hnonempty (e.isPretransitive_map_permCongrHom_iff M.cartographicGroup)
 
 /-- The monodromy orbits of the triple of a map are its connected components. -/
 theorem card_monodromyOrbits_toPermutationTriple :
