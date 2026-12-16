@@ -48,7 +48,7 @@ bound `Complex.norm_inv_Gamma_add_natCast_mul_factorial_le` gives
   `E_{α,β}(z) = 1 / Γ(β) + z E_{α,α+β}(z)`.
 * `TauCeti.mittagLeffler_eq_mul_add_mul_deriv`: for `0 < α`,
   `E_{α,β}(z) = β E_{α,β+1}(z) + α z E'_{α,β+1}(z)`.
-* `TauCeti.hasDerivAt_rpow_mul_mittagLeffler`: for `0 < α` and `t > 0`,
+* `TauCeti.hasDerivAt_ofReal_cpow_mul_mittagLeffler`: for `0 < α` and `t > 0`,
   `d/dt [t ^ (β - 1) E_{α,β}(c t ^ α)] = t ^ (β - 2) E_{α,β-1}(c t ^ α)`.
 
 ## References
@@ -217,7 +217,8 @@ theorem mittagLeffler_eq_mul_add_mul_deriv {α : ℝ} (hα : 0 < α) (β z : ℂ
 
 /-- The derivative of the scaled function: for `0 < α` and `t > 0`,
 `d/dt [t ^ (β - 1) E_{α,β}(c t ^ α)] = t ^ (β - 2) E_{α,β-1}(c t ^ α)`. -/
-theorem hasDerivAt_rpow_mul_mittagLeffler {α : ℝ} (hα : 0 < α) (β c : ℂ) {t : ℝ} (ht : 0 < t) :
+theorem hasDerivAt_ofReal_cpow_mul_mittagLeffler {α : ℝ} (hα : 0 < α) (β c : ℂ) {t : ℝ}
+    (ht : 0 < t) :
     HasDerivAt (fun t : ℝ ↦ (t : ℂ) ^ (β - 1) * mittagLeffler α β (c * ((t ^ α : ℝ) : ℂ)))
       ((t : ℂ) ^ (β - 2) * mittagLeffler α (β - 1) (c * ((t ^ α : ℝ) : ℂ))) t := by
   have hpow : HasDerivAt (fun t : ℝ ↦ (t : ℂ) ^ (β - 1)) ((β - 1) * (t : ℂ) ^ (β - 1 - 1)) t :=
