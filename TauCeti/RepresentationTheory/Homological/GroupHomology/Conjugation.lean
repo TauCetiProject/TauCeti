@@ -245,19 +245,6 @@ theorem groupHomologyConj_H0Iso_hom_apply (g : G) (m : A) :
   rw [coinvariantsMk_comp_H0Iso_inv_apply, groupHomologyConj_H0π_apply,
     H0π_comp_H0Iso_hom_apply]
 
-/-- Conjugation by `1` on group homology is the identity after identifying the target subgroup
-with `H`. -/
-@[reassoc]
-theorem groupHomologyConj_one (n : ℕ) :
-    groupHomologyConj H A 1 n ≫
-      eqToHom (congrArg (fun U : Subgroup G ↦ groupHomology (res U.subtype A) n)
-        (by rw [map_one, one_smul])) = 𝟙 _ := by
-  rw [groupHomologyConj_eq_map, ← groupHomology.map_id (A := res H.subtype A) n]
-  refine TauCeti.groupHomology.map_comp_eqToHom_subgroup (by rw [map_one, one_smul])
-    (fun x ↦ by simp) ?_ n
-  rw [groupHomologyConjCoeff_hom_toLinearMap, A.ρ.map_one, Module.End.one_eq_id]
-  exact (congrArg (fun f ↦ f.toLinearMap) (Rep.hom_id (res H.subtype A))).symm
-
 /-- Conjugating first by `h` and then by `g` agrees with conjugation by `g * h`, followed by
 transport to the iterated conjugate subgroup. -/
 @[reassoc]
@@ -290,6 +277,15 @@ theorem groupHomologyConj_of_mem {g : G} (hg : g ∈ H) (n : ℕ) :
     (fun x ↦ by simp [φ, a]) (by rw [groupHomologyConjCoeff_hom_toLinearMap]; simp [a]) n]
   exact TauCeti.groupHomology.map_eq_id_of_inner a⁻¹ φ hφ _ _
     (TauCeti.groupHomology.innerConjCoeff_hom_apply a⁻¹ φ hφ _) n
+
+/-- Conjugation by `1` on group homology is the identity after identifying the target subgroup
+with `H`. -/
+@[reassoc]
+theorem groupHomologyConj_one (n : ℕ) :
+    groupHomologyConj H A 1 n ≫
+      eqToHom (congrArg (fun U : Subgroup G ↦ groupHomology (res U.subtype A) n)
+        (by rw [map_one, one_smul])) = 𝟙 _ :=
+  groupHomologyConj_of_mem H A H.one_mem n
 
 /-- Conjugation by `g` on homology is conjugation-corestriction from `H` to `gHg⁻¹` for the
 inclusion of `H` and the conjugating element `g⁻¹`. -/
