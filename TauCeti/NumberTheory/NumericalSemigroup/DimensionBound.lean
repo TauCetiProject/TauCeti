@@ -13,6 +13,8 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.BigOperators.Fin.IncreasingPairs
+import TauCeti.Data.ZMod.Units
+import TauCeti.GroupTheory.Perm.Basic
 import TauCeti.GroupTheory.Perm.Cycle.Inversions
 
 /-!
@@ -240,18 +242,18 @@ private theorem card_filter_φ_levelRep_eq (hmh : m.Coprime h) [NeZero h] (v : �
     induction j with
     | zero => simpa using he l
     | succ j ih => rw [hseq.φ_succ, ih]; norm_cast
+  have hφv (l : Fin h) (hl : μ (e l) ≤ v) : E.φ (seq l (v - μ (e l))) = v := by
+    rw [hφseq]; congr 1; omega
   rw [← Finset.card_equiv e (s := {l | μ (e l) ≤ v}) (by simp)]
   -- Send the sequence `l` to the residue of its term with `φ = v`.
   refine (Finset.card_bij (fun l _ => ((seq l (v - μ (e l)) : ℤ) : ZMod h)) ?_ ?_ ?_).symm
   · intro l hl
     simp only [mem_filter, mem_univ, true_and] at hl ⊢
-    have hφ : E.φ (seq l (v - μ (e l))) = v := by rw [hφseq]; congr 1; omega
-    rw [← E.eq_levelRep_of_φ_eq hmh hφ, hφ]
+    rw [← E.eq_levelRep_of_φ_eq hmh (hφv l hl), hφv l hl]
   · intro l hl l' hl' hll'
     simp only [mem_filter, mem_univ, true_and] at hl hl'
-    have hφ : E.φ (seq l (v - μ (e l))) = v := by rw [hφseq]; congr 1; omega
-    have hφ' : E.φ (seq l' (v - μ (e l'))) = v := by rw [hφseq]; congr 1; omega
-    have := (E.eq_levelRep_of_φ_eq hmh hφ).trans (hll' ▸ (E.eq_levelRep_of_φ_eq hmh hφ').symm)
+    have := (E.eq_levelRep_of_φ_eq hmh (hφv l hl)).trans
+      (hll' ▸ (E.eq_levelRep_of_φ_eq hmh (hφv l' hl')).symm)
     exact congrArg Prod.fst (@hseq.injective (l, _) (l', _) this)
   · intro r hr
     simp only [mem_filter, mem_univ, true_and] at hr ⊢
@@ -514,18 +516,11 @@ private theorem le_sum_numOvertake (hmh : m.Coprime h) {N : ℕ}
     (hN : ∀ r : ZMod h, E.levelRep N r = E.levelRep 0 (r + m) + (N * h - m)) :
     h - 1 ≤ ∑ v ∈ range N, E.numOvertake v := by
   -- Adding `m` permutes the residues in a single cycle.
-  have hcycle (x y : ZMod h) : (Equiv.addRight (m : ZMod h)).SameCycle x y := by
-    set u := ZMod.unitOfCoprime m hmh
-    refine ⟨(((y - x) * (u⁻¹ : (ZMod h)ˣ) : ZMod h).val : ℤ), ?_⟩
-    have hpow (n : ℕ) : (Equiv.addRight (m : ZMod h) ^ n) x = x + n * m := by
-      induction n with
-      | zero => simp
-      | succ n ih => rw [pow_succ', Equiv.Perm.mul_apply, ih]; push_cast; simp; ring
-    rw [zpow_natCast, hpow, ZMod.natCast_zmod_val, mul_assoc,
-      show ((u⁻¹ : (ZMod h)ˣ) : ZMod h) * m = 1 by
-        rw [← ZMod.coe_unitOfCoprime m hmh, Units.inv_mul], mul_one, add_sub_cancel]
+  have hcycle : (Equiv.addRight (m : ZMod h)).IsCycleOn Set.univ :=
+    Equiv.isCycleOn_addRight_univ_iff.mpr
+      (ZMod.zmultiples_coe_unit_eq_top (ZMod.unitOfCoprime m hmh))
   have hreversed := Equiv.Perm.card_sub_one_le_card_filter_lt_and_lt
-    (E.levelRep_injective hmh 0) (fun x y => hcycle x y)
+    (E.levelRep_injective hmh 0) (fun x y => hcycle.2 (Set.mem_univ x) (Set.mem_univ y))
   rw [ZMod.card] at hreversed
   refine hreversed.trans ?_
   -- Each reversed pair overtakes at some level below `N`.
