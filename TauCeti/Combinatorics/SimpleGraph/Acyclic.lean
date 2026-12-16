@@ -8,6 +8,7 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 public import TauCeti.Combinatorics.SimpleGraph.Contract
 public import TauCeti.Data.List.OneDegenerateOrder
+import Mathlib.GroupTheory.Perm.List
 import TauCeti.Combinatorics.SimpleGraph.SpanningForest
 
 /-!
@@ -36,6 +37,8 @@ and a finite one is a forest exactly when equality holds.
   edges, at least one edge and no vertex of degree one contains a cycle.
 * `SimpleGraph.IsAcyclic.involutive_of_forall_adj`: a permutation of a finite forest that moves
   vertices only to neighbours is an involution.
+* `SimpleGraph.isAcyclic_iff_forall_involutive`: conversely, a finite graph is a forest when every
+  such permutation is an involution.
 * `SimpleGraph.IsAcyclic.degree_le_one_of_isRegularOfDegree`: a nonempty finite regular
   forest has degree at most one.
 * `List.exists_perm_isOneDegenerateOrder`: a list on which a graph induces a forest can be
@@ -234,6 +237,36 @@ theorem IsAcyclic.involutive_of_forall_adj {V : Type*} {G : SimpleGraph V}
   have hab : a = b := (Finset.card_le_one.mp hw) a ha b hb
   apply w.property
   simpa [a, b] using congrArg (fun x : S ↦ σ x.val) hab
+
+/-- A finite graph is acyclic exactly when every permutation of its vertices that sends every
+moved vertex to a neighbour is an involution. On a graph with a cycle, rotating the vertices of
+the cycle one step along it is such a permutation, and it is not an involution. -/
+theorem isAcyclic_iff_forall_involutive {V : Type*} {G : SimpleGraph V} [Finite V] :
+    G.IsAcyclic ↔
+      ∀ σ : Equiv.Perm V, (∀ v, σ v ≠ v → G.Adj v (σ v)) → Function.Involutive σ := by
+  classical
+  refine ⟨fun hG σ ↦ hG.involutive_of_forall_adj σ, fun h v c hc ↦ ?_⟩
+  -- The list `l` of the vertices `c.getVert (i + 1)`, `i < c.length`, has no duplicates; its
+  -- `formPerm` moves each of them to the next vertex along the cycle.
+  set l := c.support.tail
+  have hnd : l.Nodup := hc.support_nodup
+  have hlen : l.length = c.length := by simp [l]
+  have h3 := hc.three_le_length
+  have hget (i : ℕ) (hi : i < l.length) : l[i] = c.getVert (i + 1) := by
+    simp only [l, List.getElem_tail]
+    exact c.support_getElem_eq_getVert _
+  have hadj (x : V) (hx : l.formPerm x ≠ x) : G.Adj x (l.formPerm x) := by
+    obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem (List.mem_of_formPerm_apply_ne hx)
+    rw [List.formPerm_apply_getElem _ hnd, hget, hget]
+    rcases (by omega : i + 1 < l.length ∨ i + 1 = l.length) with h' | h'
+    · rw [Nat.mod_eq_of_lt h']
+      exact c.adj_getVert_succ (by omega)
+    · rw [h', Nat.mod_self, hlen, c.getVert_length]
+      simpa using c.adj_getVert_succ (i := 0) (by omega)
+  -- The rotation sends `l[0]` to `l[2] ≠ l[0]` in two steps.
+  have h2 := h l.formPerm hadj (l[0]'(by omega))
+  have hlt : 2 < l.length := by omega
+  simp [List.formPerm_apply_getElem _ hnd, hnd.getElem_inj_iff, Nat.mod_eq_of_lt, hlt] at h2
 
 /-- In an acyclic graph, an off-path neighbour `x` of the start of a path is not adjacent to any
 later vertex of the path. -/

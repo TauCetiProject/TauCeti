@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 public import Mathlib.RepresentationTheory.Induced
 public import Mathlib.RepresentationTheory.Stabilizer
+import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
 
 /-!
 # General facts about induced representations
@@ -27,6 +28,9 @@ on the groups or on the representations.
 * `Representation.IntertwiningMap.ind`: induction of an intertwining map along `φ`, the unbundled
   form of `Rep.indMap`.
 * `Representation.Equiv.ind`: induction of an equivalence of representations along `φ`.
+* `Representation.IndV.ofCosetFinsupp`: the coset model of an induced representation, the linear
+  map from the finitely supported functions on the right cosets of the range of `φ` placing a copy
+  of the representation at each coset.
 * `Representation.indProdEquiv`: induction along `φ` commutes with binary products,
   `Ind (ρ × σ) ≅ Ind ρ × Ind σ`.
 * `Representation.indCompMulEquiv`: inducing along `φ.comp e` for an isomorphism `e` is inducing
@@ -69,6 +73,22 @@ on the groups or on the representations.
 * `Representation.IntertwiningMap.ind_id`, `Representation.IntertwiningMap.ind_comp`: induction
   of intertwining maps is functorial.
 * `Representation.IntertwiningMap.ind_surjective`: induction preserves surjectivity.
+* `Representation.IntertwiningMap.retract_ind`: `Representation.IndV.retract` is natural in the
+  representation.
+* `Representation.IndV.ofCosetFinsupp_surjective`: the coset model maps onto the induced
+  representation, and `Representation.IndV.retract_ind_ofCosetFinsupp`: along an injective
+  homomorphism its coordinates are recovered by `Representation.IndV.retract`.
+* `Representation.IndV.ofCosetFinsupp_injective`: along an injective homomorphism the coset model
+  is injective, so the induced representation is the direct sum of its coset components.
+* `Representation.IndV.eq_zero_of_forall_retract_ind_eq_zero`: along an injective homomorphism, an
+  element of an induced representation all of whose translates are killed by
+  `Representation.IndV.retract` is zero.
+* `Representation.IntertwiningMap.ind_injective`, `Representation.IntertwiningMap.ind_exact`:
+  induction along an injective homomorphism preserves injectivity and exactness of intertwining
+  maps, with no assumption on the index of the range.
+* `Rep.mono_indMap`: induction along an injective homomorphism preserves monomorphisms, and
+  `Rep.indFunctor_preservesMonomorphisms`, `Rep.indFunctor_preservesFiniteLimits`: induction from
+  a subgroup is an exact functor.
 
 ## Implementation notes
 
@@ -78,8 +98,9 @@ As in `TauCeti/RepresentationTheory/Induction/Projection.lean`, the generator le
 `Representation.IndV.lift_mk`, `Representation.IntertwiningMap.ind_mk`,
 `Representation.Equiv.ind_mk`, `Representation.Equiv.ind_symm_mk`,
 `Representation.indProdEquiv_mk`, `Representation.indProdEquiv_symm_mk`,
-`Representation.indCompMulEquiv_mk`, and `Representation.indCompMulEquiv_symm_mk` are stated with
-the reducible abbreviation `Representation.IndV.mk`, which `simp` unfolds, so they are not `simp`
+`Representation.indCompMulEquiv_mk`, `Representation.indCompMulEquiv_symm_mk`, and
+`Representation.IndV.ofCosetFinsupp_single` are stated with the
+reducible abbreviation `Representation.IndV.mk`, which `simp` unfolds, so they are not `simp`
 lemmas and are applied by `rw`.
 -/
 
@@ -305,6 +326,26 @@ theorem ind_surjective (f : IntertwiningMap ρ σ) (hf : Function.Surjective f) 
   obtain ⟨s, rfl⟩ := LinearMap.lTensor_surjective _ hf t
   exact ⟨Coinvariants.mk _ s, rfl⟩
 
+/-- `Representation.IndV.retract` is natural in the representation: it intertwines the induction
+of an intertwining map `f` with `f`. -/
+theorem retract_ind {φ : G →* H} (hφ : Function.Injective φ) (f : IntertwiningMap ρ σ)
+    (x : IndV φ ρ) : IndV.retract hφ σ (f.ind φ x) = f (IndV.retract hφ ρ x) := by
+  suffices h : IndV.retract hφ σ ∘ₗ (f.ind φ).toLinearMap = f.toLinearMap ∘ₗ IndV.retract hφ ρ from
+    LinearMap.congr_fun h x
+  refine IndV.hom_ext φ ρ fun h ↦ LinearMap.ext fun a ↦ ?_
+  -- The generator statement is proved with `IndV.mk` folded, since rewriting the compositions
+  -- would unfold that abbreviation.
+  have key : IndV.retract hφ σ (f.ind φ (IndV.mk φ ρ h a)) =
+      f (IndV.retract hφ ρ (IndV.mk φ ρ h a)) := by
+    rw [ind_mk]
+    by_cases hh : h ∈ φ.range
+    · obtain ⟨g, rfl⟩ := hh
+      rw [IndV.retract_mk, IndV.retract_mk]
+      exact (f.isIntertwining ρ σ g⁻¹ a).symm
+    · rw [IndV.retract_mk_of_notMem_range hφ σ hh, IndV.retract_mk_of_notMem_range hφ ρ hh,
+        map_zero]
+  exact key
+
 end IntertwiningMap
 
 namespace Equiv
@@ -477,6 +518,129 @@ theorem le_ker_ind {ρ : Representation k H U} (hNH : N ≤ H)
 
 end Generators
 
+section Injective
+
+variable {k G H A B : Type*} [CommRing k] [Group G] [Group H] {φ : G →* H}
+  [AddCommGroup A] [Module k A] [AddCommGroup B] [Module k B]
+  {ρ : Representation k G A} {σ : Representation k G B}
+
+/-- **The coset model of an induced representation.** The `k`-linear map from the finitely
+supported functions on the right cosets `φ(G) t` of the range of `φ : G →* H` to the carrier
+`(k[H] ⊗ A)_G` of the induced representation, placing the copy `⟦q.out ⊗ A⟧` of `A` at the
+coset `q`. It is surjective for every `φ` (`Representation.IndV.ofCosetFinsupp_surjective`), and
+along an injective `φ` its coordinates are recovered by `Representation.IndV.retract`
+(`Representation.IndV.retract_ind_ofCosetFinsupp`), so it is injective
+(`Representation.IndV.ofCosetFinsupp_injective`): the carrier is the direct sum of these copies
+of `A`. No assumption is made on the index of the range of `φ`. -/
+noncomputable def IndV.ofCosetFinsupp (φ : G →* H) (ρ : Representation k G A) :
+    (Quotient (QuotientGroup.rightRel φ.range) →₀ A) →ₗ[k] IndV φ ρ :=
+  Finsupp.lsum k fun q : Quotient (QuotientGroup.rightRel φ.range) ↦ IndV.mk φ ρ q.out
+
+/-- `Representation.IndV.ofCosetFinsupp` sends the function `a` supported at the coset `q` to the
+generator `⟦q.out ⊗ a⟧`. -/
+theorem IndV.ofCosetFinsupp_single (φ : G →* H) (ρ : Representation k G A)
+    (q : Quotient (QuotientGroup.rightRel φ.range)) (a : A) :
+    IndV.ofCosetFinsupp φ ρ (Finsupp.single q a) = IndV.mk φ ρ q.out a := by
+  simp [IndV.ofCosetFinsupp]
+
+/-- Every element of an induced representation comes from the coset model: the generator
+`⟦h ⊗ a⟧` is `⟦q.out ⊗ ρ g⁻¹ a⟧` for the coset `q = φ(G) h`, where `h = φ(g) q.out`. -/
+theorem IndV.ofCosetFinsupp_surjective (φ : G →* H) (ρ : Representation k G A) :
+    Function.Surjective (IndV.ofCosetFinsupp φ ρ) := by
+  rw [← LinearMap.range_eq_top, eq_top_iff, ← iSup_range_indV_mk_eq_top φ ρ]
+  refine iSup_le fun h ↦ ?_
+  rintro _ ⟨a, rfl⟩
+  obtain ⟨g, hg⟩ := QuotientGroup.rightRel_apply.1
+    (Quotient.mk_out (s := QuotientGroup.rightRel φ.range) h)
+  refine ⟨Finsupp.single (Quotient.mk (QuotientGroup.rightRel φ.range) h) (ρ g⁻¹ a), ?_⟩
+  have hmove (t : H) : IndV.mk φ ρ (φ g * t) a = IndV.mk φ ρ t (ρ g⁻¹ a) := by
+    simp [ofMulAction_single]
+  rw [IndV.ofCosetFinsupp_single, ← hmove, hg, inv_mul_cancel_right]
+
+/-- Along an injective homomorphism, the coordinate at the coset `q` of an element of the coset
+model of an induced representation is recovered by translating by `q.out` and applying
+`Representation.IndV.retract`. -/
+theorem IndV.retract_ind_ofCosetFinsupp (hφ : Function.Injective φ) (ρ : Representation k G A)
+    (v : Quotient (QuotientGroup.rightRel φ.range) →₀ A)
+    (q : Quotient (QuotientGroup.rightRel φ.range)) :
+    IndV.retract hφ ρ (ind φ ρ q.out (IndV.ofCosetFinsupp φ ρ v)) = v q := by
+  induction v using Finsupp.induction_linear with
+  | zero => simp
+  | add v w hv hw => rw [map_add, map_add, map_add, hv, hw, Finsupp.add_apply]
+  | single q' a =>
+    rw [IndV.ofCosetFinsupp_single, ind_mk]
+    by_cases hq : q' = q
+    · subst hq
+      rw [mul_inv_cancel, ← map_one φ, IndV.retract_mk]
+      simp
+    · rw [IndV.retract_mk_of_notMem_range hφ ρ fun hmem ↦ hq
+        (Quotient.out_equiv_out.1 (QuotientGroup.rightRel_apply.2 hmem)).symm,
+        Finsupp.single_eq_of_ne' hq]
+
+/-- Along an injective homomorphism, the coset model of an induced representation is injective:
+a finitely supported function on the cosets is recovered from its image by the coordinate formula
+`Representation.IndV.retract_ind_ofCosetFinsupp`. With
+`Representation.IndV.ofCosetFinsupp_surjective`, the carrier of the induced representation is the
+direct sum of the copies `⟦q.out ⊗ A⟧` of `A`. -/
+theorem IndV.ofCosetFinsupp_injective (hφ : Function.Injective φ) (ρ : Representation k G A) :
+    Function.Injective (IndV.ofCosetFinsupp φ ρ) := fun v w hvw ↦
+  Finsupp.ext fun q ↦ by
+    rw [← IndV.retract_ind_ofCosetFinsupp hφ ρ v q, hvw, IndV.retract_ind_ofCosetFinsupp]
+
+/-- **An element of an induced representation is determined by its coset components.** Along an
+injective homomorphism `φ : G →* H`, the carrier `(k[H] ⊗ A)_G` of the induced representation is
+the direct sum of the copies `⟦t ⊗ A⟧` of `A`, for `t` running over representatives of the cosets
+`φ(G) t` (`Representation.IndV.ofCosetFinsupp`), and `Representation.IndV.retract hφ ρ (t • x)` is
+the component of `x` in the copy at such a representative `t`. So an element all of whose
+translates are killed by `Representation.IndV.retract` is zero. No assumption is made on the index
+of the range of `φ`. -/
+theorem IndV.eq_zero_of_forall_retract_ind_eq_zero (hφ : Function.Injective φ)
+    (ρ : Representation k G A) {x : IndV φ ρ}
+    (hx : ∀ h : H, IndV.retract hφ ρ (ind φ ρ h x) = 0) : x = 0 := by
+  obtain ⟨v, rfl⟩ := IndV.ofCosetFinsupp_surjective φ ρ x
+  have hv : v = 0 :=
+    Finsupp.ext fun q ↦ (IndV.retract_ind_ofCosetFinsupp hφ ρ v q).symm.trans (hx q.out)
+  rw [hv, map_zero]
+
+/-- **Induction along an injective homomorphism preserves injectivity** of intertwining maps: the
+group algebra `k[H]` is free over `k[G]`, so an induced map is injective on each coset component.
+No assumption is made on the index of the range of `φ`. -/
+theorem IntertwiningMap.ind_injective (hφ : Function.Injective φ) (f : IntertwiningMap ρ σ)
+    (hf : Function.Injective f) : Function.Injective (f.ind φ) := by
+  refine (injective_iff_map_eq_zero (f.ind φ)).2 fun x hx ↦
+    IndV.eq_zero_of_forall_retract_ind_eq_zero hφ ρ fun h ↦ hf ?_
+  rw [← retract_ind hφ, (f.ind φ).isIntertwining, hx, map_zero, map_zero, map_zero]
+
+/-- **Induction along an injective homomorphism is exact**: it sends an exact pair of
+intertwining maps `ρ → σ → τ` to an exact pair, since an induced map acts on each coset component
+separately. No assumption is made on the index of the range of `φ`. -/
+theorem IntertwiningMap.ind_exact {C : Type*} [AddCommGroup C] [Module k C]
+    {τ : Representation k G C} (hφ : Function.Injective φ) (f : IntertwiningMap ρ σ)
+    (g : IntertwiningMap σ τ) (hfg : Function.Exact f g) :
+    Function.Exact (f.ind φ) (g.ind φ) := by
+  refine fun y ↦ ⟨fun hy ↦ ?_, ?_⟩
+  · -- Each coordinate of `y` in the coset model is killed by `g`, so it lifts along `f`.
+    obtain ⟨v, rfl⟩ := IndV.ofCosetFinsupp_surjective φ σ y
+    have hv (q : Quotient (QuotientGroup.rightRel φ.range)) : g (v q) = 0 := by
+      rw [← IndV.retract_ind_ofCosetFinsupp hφ σ v q, ← retract_ind hφ,
+        (g.ind φ).isIntertwining, hy, map_zero, map_zero]
+    -- The range of the induced map is a submodule, so it suffices to lift each summand.
+    suffices h : IndV.ofCosetFinsupp φ σ v ∈ LinearMap.range (f.ind φ).toLinearMap by
+      simpa using h
+    rw [← Finsupp.sum_single v, map_finsuppSum]
+    refine Submodule.sum_mem _ fun q _ ↦ ?_
+    obtain ⟨a, ha⟩ := (hfg _).1 (hv q)
+    refine ⟨IndV.mk φ ρ q.out a, ?_⟩
+    rw [toLinearMap_apply, ind_mk, ha]
+    exact (IndV.ofCosetFinsupp_single φ σ q (v q)).symm
+  · -- Every coset component of `g.ind φ (f.ind φ x)` is `g (f a)` for some `a`.
+    rintro ⟨x, rfl⟩
+    refine IndV.eq_zero_of_forall_retract_ind_eq_zero hφ τ fun h ↦ ?_
+    rw [← (g.ind φ).isIntertwining, ← (f.ind φ).isIntertwining, retract_ind hφ, retract_ind hφ,
+      hfg.apply_apply_eq_zero]
+
+end Injective
+
 end Representation
 
 namespace Rep
@@ -496,5 +660,31 @@ theorem indMap_injective {k : Type u} {G : Type v} {H : Type w} [CommRing k] [Gr
 instance indFunctor_faithful {k : Type u} {G : Type v} [CommRing k] [Group G] (S : Subgroup G) :
     (indFunctor k S.subtype : Rep.{w'} k S ⥤ Rep k G).Faithful where
   map_injective h := indMap_injective S.subtype_injective h
+
+/-- Induction along an injective homomorphism of groups preserves monomorphisms of
+representations. -/
+theorem mono_indMap {k : Type u} {G : Type v} {H : Type w} [CommRing k] [Group G] [Group H]
+    {φ : G →* H} (hφ : Function.Injective φ) {A B : Rep.{w'} k G} (f : A ⟶ B) [Mono f] :
+    Mono (indMap φ f) :=
+  (mono_iff_injective _).2 <| by
+    rw [indMap_hom]
+    exact f.hom.ind_injective hφ ((mono_iff_injective f).1 ‹_›)
+
+/-- Induction from a subgroup preserves monomorphisms, the functorial form of
+`Rep.mono_indMap`. -/
+instance indFunctor_preservesMonomorphisms {k : Type u} {G : Type v} [CommRing k] [Group G]
+    (S : Subgroup G) :
+    (indFunctor k S.subtype : Rep.{w'} k S ⥤ Rep k G).PreservesMonomorphisms where
+  preserves f _ := mono_indMap S.subtype_injective f
+
+/-- **Induction from a subgroup is exact**: it preserves finite limits of representations, as
+well as all colimits by `Rep.indResAdjunction`. No assumption is made on the index of the
+subgroup. -/
+instance indFunctor_preservesFiniteLimits {k : Type u} {G : Type v} [CommRing k] [Group G]
+    (S : Subgroup G) : Limits.PreservesFiniteLimits (indFunctor.{max w u v} k S.subtype) :=
+  have : Limits.PreservesColimits (indFunctor.{max w u v} k S.subtype) :=
+    (indResAdjunction.{w} k S.subtype).leftAdjoint_preservesColimits
+  have := (indFunctor.{max w u v} k S.subtype).preservesHomology_of_preservesMonos_and_cokernels
+  (indFunctor.{max w u v} k S.subtype).preservesFiniteLimits_of_preservesHomology
 
 end Rep

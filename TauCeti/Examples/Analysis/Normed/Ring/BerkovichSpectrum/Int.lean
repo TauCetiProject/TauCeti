@@ -47,7 +47,7 @@ example :
 
 /-- The point of the `2`-adic branch with value `1 / 2` at `2` is the `2`-adic absolute value. -/
 example (n : ℤ) : padic 2 half n = padicNorm 2 n := by
-  rw [padic_apply_eq_padicNorm_rpow 2 one_pos (by norm_num [half]), Real.rpow_one]
+  rw [show half = padicParam 2 from Subtype.ext (by norm_num [half]), padic_padicParam_apply]
 
 /-- The `2`-adic absolute value of `2` is `1 / 2`, and of `3` it is `1`. -/
 example : padic 2 half 2 = 1 / 2 ∧ padic 2 half 3 = 1 := by
