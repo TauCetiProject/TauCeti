@@ -75,8 +75,10 @@ localization at every generator is zero. This identifies modules supported on th
 * `Module.IsTorsion'.isUnit_addOrderOf`: in an abelian group which is `S`-torsion for a submonoid
   `S` of `ℤ`, the order of every element is a unit of every ring in which `S` becomes invertible,
   such as the localization of `ℤ` at `S`.
-* `Module.IsTorsionFree.mk_one_injective_of_isFractionRing`: a torsion-free module embeds in its
-  base change `n ↦ 1 ⊗ n` to the total ring of fractions.
+* `Module.IsTorsionFree.mk_one_injective_of_isLocalization`,
+  `Module.IsTorsionFree.mk_one_injective_of_isFractionRing`: a torsion-free module embeds in its
+  base change `n ↦ 1 ⊗ n` to a localization at non-zero-divisors, such as the total ring of
+  fractions.
 * `Ideal.primaryComponent_span_eq_top_iff_subsingleton_localized`: ideal-power torsion is detected
   by vanishing on the complementary principal opens.
 -/
@@ -339,14 +341,22 @@ end Module.IsTorsion'
 
 namespace Module.IsTorsionFree
 
-variable {R : Type*} [CommRing R] (K : Type*) [CommRing K] [Algebra R K] [IsFractionRing R K]
+variable {R : Type*} [CommRing R] (K : Type*) [CommRing K] [Algebra R K]
   {N : Type*} [AddCommMonoid N] [Module R N] [Module.IsTorsionFree R N]
+
+/-- A torsion-free module embeds in its base change to a localization `K` of `R` at a submonoid
+`S` of non-zero-divisors: `n ↦ 1 ⊗ n` is injective. -/
+theorem mk_one_injective_of_isLocalization {S : Submonoid R} [IsLocalization S K]
+    (hS : S ≤ nonZeroDivisors R) : Function.Injective (TensorProduct.mk R K N 1) :=
+  (IsLocalizedModule.injective_iff_isRegular S _).mpr fun c ↦
+    isSMulRegular (isRegular_iff_mem_nonZeroDivisors.mpr (hS c.property))
+
+variable [IsFractionRing R K]
 
 /-- A torsion-free module embeds in its base change to the total ring of fractions `K`:
 `n ↦ 1 ⊗ n` is injective. -/
 theorem mk_one_injective_of_isFractionRing : Function.Injective (TensorProduct.mk R K N 1) :=
-  (IsLocalizedModule.injective_iff_isRegular (nonZeroDivisors R) _).mpr fun c ↦
-    isSMulRegular (isRegular_iff_mem_nonZeroDivisors.mpr c.property)
+  mk_one_injective_of_isLocalization K le_rfl
 
 variable {K} in
 /-- In a torsion-free module, an element `n` with `1 ⊗ n = 0` in the base change to the total
