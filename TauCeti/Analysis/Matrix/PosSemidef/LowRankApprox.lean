@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.Analysis.Matrix.PosDef
 import TauCeti.Analysis.Matrix.HoffmanWielandt
+import TauCeti.Data.Fin.PrefixCount
 
 /-!
 # Best positive semidefinite approximation of bounded rank
@@ -111,11 +112,9 @@ theorem IsHermitian.rank_posSemidefTruncation_le {B : Matrix n n 𝕜} (hB : B.I
   classical
   rw [posSemidefTruncation_def]
   refine (rank_mul_le_left _ _).trans ((rank_mul_le_right _ _).trans ?_)
-  rw [rank_diagonal, Fintype.card_subtype]
   set e := Fintype.equivOfCardEq (α := Fin (Fintype.card n)) (β := n) (Fintype.card_fin _)
-  refine (Finset.card_le_card_of_injOn (fun i ↦ (e.symm i : ℕ)) (fun i hi ↦ ?_)
-    (Fin.val_injective.comp e.symm.injective).injOn).trans_eq (Nat.card_Iio k)
-  refine Finset.mem_coe.2 (Finset.mem_Iio.2 (not_le.1 fun h ↦ (Finset.mem_filter.1 hi).2 ?_))
+  rw [rank_diagonal, ← Fintype.card_congr e.subtypeEquivOfSubtype]
+  refine Fin.card_subtype_le_of_forall_val_lt fun i hi ↦ lt_of_not_ge fun h ↦ hi ?_
   simp [h.not_gt]
 
 /-- The squared Frobenius distance from `B` to its spectral truncation at `k` is

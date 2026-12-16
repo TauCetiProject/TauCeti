@@ -14,6 +14,7 @@ public import TauCeti.Analysis.Matrix.SelfAdjoint
 import TauCeti.Analysis.InnerProductSpace.Spectrum
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Matrix.Spectrum
+import TauCeti.Data.Fin.PrefixCount
 import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
@@ -567,11 +568,7 @@ theorem PosSemidef.rank_le_iff_eigenvalues₀_eq_zero (hA : A.PosSemidef)
   classical
   refine ⟨fun h i hi ↦ hA.eigenvalues₀_eq_zero_of_rank_le h i hi, fun h ↦ ?_⟩
   rw [hA.isHermitian.rank_eq_card_non_zero_eigenvalues₀]
-  rw [Fintype.card_subtype]
-  refine (Finset.card_le_card_of_injOn Fin.val ?_ Fin.val_injective.injOn).trans_eq
-    (Nat.card_Iio d)
-  intro i hi
-  exact Finset.mem_Iio.mpr (lt_of_not_ge fun hi' ↦ (Finset.mem_filter.mp hi).2 (h i hi'))
+  exact Fin.card_subtype_le_of_forall_val_lt fun i hi ↦ lt_of_not_ge fun hi' ↦ hi (h i hi')
 
 /-- A Hermitian matrix is positive definite exactly when all its sorted eigenvalues are
 positive. -/
