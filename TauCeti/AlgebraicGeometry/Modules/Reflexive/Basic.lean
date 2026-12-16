@@ -133,6 +133,15 @@ abbrev reflexiveHull (F : X.Modules) : X.Modules :=
 def reflexiveHullLift {F G : X.Modules} [G.IsReflexive] (f : F ⟶ G) : reflexiveHull F ⟶ G :=
   (pre ((pre f).app (𝟙_ X.Modules))).app (𝟙_ X.Modules) ≫ (IsReflexive.doubleDualIso G).inv
 
+/-- Composing the lift of `f` with evaluation on the reflexive target gives the double dual of
+`f`. -/
+@[reassoc]
+theorem reflexiveHullLift_comp_doubleDualMap {F G : X.Modules} [G.IsReflexive] (f : F ⟶ G) :
+    reflexiveHullLift f ≫ doubleDualMap G =
+      (pre ((pre f).app (𝟙_ X.Modules))).app (𝟙_ X.Modules) := by
+  rw [reflexiveHullLift, ← IsReflexive.doubleDualIso_hom G, Category.assoc, Iso.inv_hom_id,
+    Category.comp_id]
+
 /-- Precomposing the lift `reflexiveHullLift f : F^∨∨ ⟶ G` with the unit `F ⟶ F^∨∨` recovers
 `f`. -/
 @[reassoc (attr := simp)]
@@ -171,8 +180,8 @@ theorem reflexiveHullLift_comp {F G H : X.Modules} [G.IsReflexive] [H.IsReflexiv
     (f : F ⟶ G) (g : G ⟶ H) :
     reflexiveHullLift f ≫ g = reflexiveHullLift (f ≫ g) := by
   rw [← cancel_mono (doubleDualMap H), Category.assoc, doubleDualMap_naturality g]
-  simp only [reflexiveHullLift, IsReflexive.doubleDualIso_inv, Category.assoc,
-    IsIso.inv_hom_id_assoc, IsIso.inv_hom_id, Category.comp_id, pre_map, NatTrans.comp_app]
+  simp only [reflexiveHullLift_comp_doubleDualMap_assoc, reflexiveHullLift_comp_doubleDualMap,
+    pre_map, NatTrans.comp_app]
 
 end
 
