@@ -535,27 +535,21 @@ theorem exists_mdifferentiableOn_eqOn_op_smul_of_proj_eq [LieGroup IG 1 G]
     (hp : MDifferentiableOn IM (IB.prod IG) p s) (hq : MDifferentiableOn IM (IB.prod IG) q s)
     (hpq : ∀ x ∈ s, ManifoldTotalSpace.proj G P (p x) = ManifoldTotalSpace.proj G P (q x)) :
     ∃ k : M → G, MDifferentiableOn IM IG k s ∧ EqOn q (fun x ↦ op (k x) • p x) s := by
-  classical
   -- Read `p x` and, on `s`, `q x` as points `p' x` and `q' x` of the fibre over `f x`.
   let f : M → B := fun x ↦ ManifoldTotalSpace.proj G P (p x)
   let p' (x : M) : P (f x) := ((ManifoldTotalSpace.homeomorph G P).symm (p x)).snd
-  let q' (x : M) : P (f x) := if h : ManifoldTotalSpace.proj G P (q x) = f x then
-    cast (congrArg P h) ((ManifoldTotalSpace.homeomorph G P).symm (q x)).snd else p' x
   have hp' (x : M) : ManifoldTotalSpace.homeomorph G P ⟨f x, p' x⟩ = p x :=
     Homeomorph.apply_symm_apply _ _
-  have hq' (x : M) (hx : x ∈ s) : ManifoldTotalSpace.homeomorph G P ⟨f x, q' x⟩ = q x := by
-    simp only [q']
-    split
-    · exact (congrArg (ManifoldTotalSpace.homeomorph G P) (TotalSpace.mk_cast ‹_› _)).trans
-        (Homeomorph.apply_symm_apply _ _)
-    · exact absurd (hpq x hx).symm ‹_›
+  have := fun x ↦ Nonempty.intro (p' x)
+  obtain ⟨q', hq'⟩ := ManifoldTotalSpace.exists_eqOn_homeomorph_mk (f := f)
+    fun x hx ↦ (hpq x hx).symm
   refine ⟨fun x ↦ division G (p' x) (q' x), fun x hx ↦ ?_, fun x hx ↦ ?_⟩
   · exact (MDifferentiableAt.division
       (by simpa only [hp'] using (hp x hx).mdifferentiableAt (hs.mem_nhds hx))
       (((hq x hx).mdifferentiableAt (hs.mem_nhds hx)).congr_of_eventuallyEq
         (eventually_of_mem (hs.mem_nhds hx) hq'))).mdifferentiableWithinAt
   · beta_reduce
-    rw [← hp', ← hq' x hx, ManifoldTotalSpace.smul_homeomorph, smul_division]
+    rw [← hp', ← hq' hx, ManifoldTotalSpace.smul_homeomorph, smul_division]
 
 end TauCeti.PrincipalBundle
 

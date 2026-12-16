@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.Projective
 public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
+public import Mathlib.MeasureTheory.Group.Convolution
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.Probability.Moments.Covariance.Basic
 public import TauCeti.Probability.Moments.CrossCovariance
@@ -14,6 +15,7 @@ public import TauCeti.Probability.Moments.CrossCovariance
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import Mathlib.Probability.Kernel.MeasurableLIntegral
+import TauCeti.MeasureTheory.Group.Convolution.Integrable
 
 /-!
 # The covariance matrix of a multivariate Gaussian
@@ -39,6 +41,8 @@ Kolmogorov extension.
 * `TauCeti.Probability.integral_norm_sub_sq_multivariateGaussian` and
   `TauCeti.Probability.lintegral_ofReal_norm_sub_sq_multivariateGaussian`: `E‖X - m‖² = tr S` for
   a positive-semidefinite covariance parameter `S`, as a Bochner and as a lower Lebesgue integral.
+* `TauCeti.Probability.integral_norm_sq_conv_multivariateGaussian_smul_one`: along the heat flow
+  `μ ∗ N(0, t • 1)` the second moment is `∫ ‖x‖² dμ + t d`.
 * `TauCeti.Probability.integrable_sub_mul_apply_of_memLp`: under a Gaussian law, a shifted
   coordinate `x i - θ i`, for any `θ`, times a coordinate of an `L²` vector field is integrable.
 * `TauCeti.Probability.eq_multivariateGaussian_covMatrix` writes every Gaussian measure on a
@@ -178,6 +182,20 @@ theorem integral_norm_sub_sq_multivariateGaussian [Fintype ι] [DecidableEq ι] 
   rw [TauCeti.integral_norm_sub_sq_eq_norm_integral_sub_sq_add_trace_covMatrix _
     IsGaussian.memLp_two_id m, integral_id_multivariateGaussian,
     covMatrix_multivariateGaussian m hS, sub_self, norm_zero, zero_pow two_ne_zero, zero_add]
+
+/-- Along the heat flow the second moment grows linearly: for a probability measure `μ` with a
+finite second moment and `t ≥ 0`, the second moment of `μ ∗ N(0, t • 1)`, the law of `X + √t Z`
+for `X ∼ μ` and an independent standard Gaussian `Z`, is `∫ ‖x‖² dμ + t d`. -/
+theorem integral_norm_sq_conv_multivariateGaussian_smul_one [Fintype ι] [DecidableEq ι]
+    {μ : Measure (EuclideanSpace ℝ ι)} [IsProbabilityMeasure μ] (hμ : MemLp id 2 μ) {t : ℝ}
+    (ht : 0 ≤ t) :
+    ∫ z, ‖z‖ ^ 2 ∂(μ ∗ multivariateGaussian 0 (t • (1 : Matrix ι ι ℝ))) =
+      ∫ x, ‖x‖ ^ 2 ∂μ + t * Fintype.card ι := by
+  have h := integral_norm_sub_sq_multivariateGaussian (Matrix.PosSemidef.one.smul ht)
+    (0 : EuclideanSpace ℝ ι)
+  simp only [sub_zero, Matrix.trace_smul, Matrix.trace_one, smul_eq_mul] at h
+  rw [Measure.integral_norm_sq_conv hμ IsGaussian.memLp_two_id, integral_id_multivariateGaussian,
+    inner_zero_right, mul_zero, add_zero, h]
 
 /-- The mean squared distance of a multivariate Gaussian law from its mean, as a lower Lebesgue
 integral: `E‖X - m‖² = tr S` for a positive-semidefinite covariance parameter `S`. -/

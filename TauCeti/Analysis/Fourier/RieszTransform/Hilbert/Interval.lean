@@ -48,6 +48,19 @@ theorem intervalProjectionSymbol_apply (a b ξ : ℝ) :
       if a < ξ ∧ ξ < b then ContinuousLinearMap.id ℂ X else 0 := by
   simp only [intervalProjectionSymbol, indicator, mem_Ioo]
 
+/-- The scalar interval symbol applied to one is the characteristic function of the interval. -/
+theorem intervalProjectionSymbol_apply_one (a b ξ : ℝ) :
+    intervalProjectionSymbol ℂ a b ξ 1 = if a < ξ ∧ ξ < b then 1 else 0 := by
+  rw [intervalProjectionSymbol_apply]
+  split_ifs <;> simp
+
+/-- The scalar interval symbol recovers the operator symbol on every complex normed fibre. -/
+theorem intervalProjectionSymbol_one_smul_id (a b ξ : ℝ) :
+    intervalProjectionSymbol ℂ a b ξ 1 • ContinuousLinearMap.id ℂ X =
+      intervalProjectionSymbol X a b ξ := by
+  rw [intervalProjectionSymbol_apply_one, intervalProjectionSymbol_apply]
+  split_ifs <;> simp
+
 /-- An empty interval has zero projection symbol. -/
 @[simp]
 theorem intervalProjectionSymbol_eq_zero {a b : ℝ} (hab : b ≤ a) :

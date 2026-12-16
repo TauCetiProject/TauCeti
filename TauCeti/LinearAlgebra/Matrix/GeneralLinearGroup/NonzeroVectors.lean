@@ -9,6 +9,8 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Action
 -- `GL` occurs in every statement below.
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+-- `SpecialLinearGroup` occurs in the transitivity statement over a field.
+public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 -- `SubMulAction` carries the action on the nonzero vectors.
 public import Mathlib.GroupTheory.GroupAction.SubMulAction
 -- `Subgroup.index` and `MulAction.index_stabilizer_of_transitive` occur in the stabilizer-index
@@ -26,6 +28,12 @@ import TauCeti.LinearAlgebra.Span.GroupAction
 -- Non-public: a right-linear automorphism of coordinate vectors is an invertible matrix, inside the
 -- transitivity proof.
 import TauCeti.LinearAlgebra.Matrix.ToLin
+-- Non-public: a dilatransvection corrects the determinant, inside the special linear transitivity
+-- proof.
+import Mathlib.LinearAlgebra.Transvection.Basic
+-- Non-public: a linear form vanishing on a proper subspace, inside the special linear transitivity
+-- proof.
+import TauCeti.LinearAlgebra.Dual.Lemmas
 
 /-!
 # The general linear group permuting the nonzero vectors
@@ -57,6 +65,8 @@ surjective in small cases; the two-dimensional worked case, `GL₂(𝔽₂) ≅ 
   two elements, there are three nonzero vectors.
 * `TauCeti.exists_smul_eq_of_ne_zero` and `TauCeti.isPretransitive_nonzeroVectors`: over a
   division ring the action on the nonzero vectors is transitive.
+* `TauCeti.exists_specialLinearGroup_smul_eq_of_ne_zero`: over a field, in dimension at least two,
+  already the determinant-one matrices act transitively on the nonzero vectors.
 * `TauCeti.orbit_eq_compl_zero`: over a division ring, the `GL n D`-orbit of any nonzero vector is
   `{0}ᶜ`.
 * `TauCeti.index_stabilizer_vector_eq_card_pow_sub_one`: over a division ring `D`, the stabilizer
@@ -176,5 +186,57 @@ theorem index_stabilizer_vector_eq_card_pow_sub_one {u : n → D} (hu : u ≠ 0)
     Nat.card_eq_fintype_card (α := n)]
 
 end DivisionRing
+
+section Field
+
+variable {K : Type*} [Field K]
+
+/-- **Determinant-one matrices act transitively on the nonzero vectors** over a field in dimension
+at least two: any nonzero vector of `n → K` is carried to any other by some element of
+`SpecialLinearGroup n K`. -/
+theorem exists_specialLinearGroup_smul_eq_of_ne_zero (hn : 2 ≤ Fintype.card n) {v w : n → K}
+    (hv : v ≠ 0) (hw : w ≠ 0) : ∃ g : SpecialLinearGroup n K, g • v = w := by
+  obtain ⟨g, hg⟩ := exists_smul_eq_of_ne_zero hv hw
+  let φ : (n → K) ≃ₗ[K] (n → K) := (Matrix.GeneralLinearGroup.toLin g).toLinearEquiv
+  have hφv : φ v = w := by
+    simpa [φ, Units.smul_def, ← Matrix.mulVecLin_apply, ← Matrix.GeneralLinearGroup.coe_toLin]
+      using hg
+  -- A second direction modulo `K · w` gives a rank-one correction that fixes `w` and has
+  -- determinant inverse to that of `φ`.
+  obtain ⟨f', z, hf'z, hf'ker⟩ :=
+    Submodule.exists_dual_apply_eq_one_of_ne_top
+      (span_lt_top_of_card_lt_finrank (R := K) (s := {w}) (by
+        simp only [Set.toFinset_singleton, Finset.card_singleton, Module.finrank_pi]
+        omega)).ne
+  have hf'w : f' w = 0 := hf'ker (Submodule.mem_span_singleton_self w)
+  let d := LinearEquiv.det φ
+  let z' : n → K := ((↑d⁻¹ : K) - 1) • z
+  have hf'z' : f' z' = (↑d⁻¹ : K) - 1 := by
+    simp [z', hf'z]
+  have hunit : IsUnit (1 + f' z') := by
+    rw [hf'z', add_sub_cancel]
+    exact Units.isUnit _
+  let ψ : (n → K) ≃ₗ[K] (n → K) := LinearEquiv.dilatransvection hunit
+  have hψw : ψ w = w := by
+    rw [LinearEquiv.dilatransvection.apply]
+    simp [hf'w]
+  have hψdet : LinearEquiv.det ψ = d⁻¹ := by
+    apply Units.ext
+    rw [LinearEquiv.coe_det, LinearEquiv.dilatransvection.coe_toLinearMap,
+      LinearMap.transvection.det, hf'z']
+    simp
+  let θ := ψ * φ
+  have hθdet : LinearEquiv.det θ = 1 := by
+    simp [θ, hψdet, d]
+  have hθv : θ v = w := by
+    simp [θ, hφv, hψw]
+  -- Read the corrected equivalence as a determinant-one matrix.
+  refine ⟨SpecialLinearGroup.mk (LinearMap.toMatrix' (θ : (n → K) →ₗ[K] n → K)) ?_, ?_⟩
+  · rw [LinearMap.det_toMatrix', ← LinearEquiv.coe_det, hθdet, Units.val_one]
+  · rw [SpecialLinearGroup.smul_def, SpecialLinearGroup.coe_mk, Matrix.smul_eq_mulVec,
+      ← Matrix.mulVecLin_apply, LinearMap.mulVecLin_toMatrix']
+    exact hθv
+
+end Field
 
 end TauCeti

@@ -40,12 +40,6 @@ section Left
 variable {N : Type*} [AddCommGroup N] [Module R N] [Module A N]
   [IsScalarTower R A N] (H : InternalGrading R N ℤ) [SetLike.GradedSMul 𝒜 H.piece]
 
-local instance unitGradedRight :
-    SetLike.GradedSMul (InternalGrading.ofDecomposition 𝒜).opposite.piece
-    (InternalGrading.ofDecomposition 𝒜).piece := by
-  rw [InternalGrading.ofDecomposition_piece]
-  infer_instance
-
 /-- The left unit identification carries the total-degree tensor piece onto the module piece. -/
 theorem map_lid_grading_piece (p : ℤ) :
     ((grading (𝒜 := 𝒜) (InternalGrading.ofDecomposition 𝒜) H).piece p).map
