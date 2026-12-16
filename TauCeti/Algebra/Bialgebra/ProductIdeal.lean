@@ -11,15 +11,19 @@ public import TauCeti.Algebra.TensorProduct.Ideal
 /-!
 # The product of two ideals of a bialgebra
 
-Let `H` be a bialgebra over `R`, regarded as the coordinate ring of an affine monoid scheme `G`.
-For ideals `I` and `J` of `H`, cutting out closed subschemes `X` and `Y` of `G`, the *product
-ideal* is the preimage of `I ⊗ H + H ⊗ J` under the comultiplication. It consists of the functions
-on `G` whose pullback along the multiplication `G × G ⟶ G` vanishes on `X × Y`, so it cuts out the
-schematic closure of the product `X · Y`.
+Let `H` be a bialgebra over `R`. For ideals `I` and `J` of `H`, the *product ideal* is the preimage
+of `I ⊗ H + H ⊗ J` under the comultiplication.
 
-On points this says that the convolution product of a point vanishing on `I` and a point vanishing
-on `J` vanishes on the product ideal. Applying the counit to one tensor factor shows that the
-product ideal is contained in `I` as soon as `J` lies in the augmentation ideal, and symmetrically.
+The geometric meaning is available when `R` and `H` are commutative rings. Then `H` is the
+coordinate ring of an affine monoid scheme `G` over `R`, the ideals `I` and `J` cut out closed
+subschemes `X` and `Y` of `G`, and the product ideal consists of the functions on `G` whose
+pullback along the multiplication `G × G ⟶ G` vanishes on `X × Y`, so it cuts out the schematic
+closure of the product `X · Y`.
+
+In general, the convolution product of a point vanishing on `I` and a point vanishing on `J`, both
+with values in a commutative `R`-algebra, vanishes on the product ideal. Applying the counit to one
+tensor factor shows that the product ideal is contained in `I` as soon as `J` lies in the
+augmentation ideal, and symmetrically.
 
 ## Main declarations
 
@@ -51,8 +55,8 @@ namespace TauCeti.Bialgebra
 variable (R : Type u) {H : Type v} [CommSemiring R] [Semiring H] [Bialgebra R H]
 
 /-- The product of two ideals `I` and `J` of a bialgebra `H`: the preimage of `I ⊗ H + H ⊗ J`
-under the comultiplication. It cuts out the closure of the product of the closed subschemes
-defined by `I` and `J`. -/
+under the comultiplication. When `R` and `H` are commutative rings, it cuts out the closure of the
+product of the closed subschemes defined by `I` and `J`. -/
 def productIdeal (I J : Ideal H) : Ideal H :=
   (Ideal.leftTensorIdeal R H I ⊔ Ideal.rightTensorIdeal R H J).comap (Bialgebra.comulAlgHom R H)
 
@@ -120,9 +124,9 @@ section Semiring
 
 variable {R : Type u} {H : Type v} [CommSemiring R] [Semiring H] [Bialgebra R H]
 
-/-- If `J` lies in the augmentation ideal, then the product ideal of `I` and `J` lies in `I`: the
-closure of the product of two closed subschemes contains the first when the second contains the
-unit. -/
+/-- If `J` lies in the augmentation ideal, then the product ideal of `I` and `J` lies in `I`. When
+`R` and `H` are commutative rings, this says that the closure of the product of two closed
+subschemes contains the first when the second contains the unit. -/
 theorem productIdeal_le_left (I : Ideal H) {J : Ideal H}
     (hJ : J ≤ RingHom.ker (Bialgebra.counitAlgHom R H : H →+* R)) : productIdeal R I J ≤ I := by
   -- Apply the counit to the second tensor factor.

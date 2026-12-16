@@ -70,8 +70,9 @@ section HopfAlgebra
 variable {k : Type u} {H : Type v} [CommSemiring k] [CommSemiring H] [HopfAlgebra k H]
 
 /-- If a set of rational points closed under inversion contains basic open points of an ideal,
-then it contains basic open points of the preimage of that ideal under the antipode, which cuts
-out the image of the corresponding closed subscheme under inversion. -/
+then it contains basic open points of the preimage of that ideal under the antipode. When `k` and
+`H` are commutative rings, this preimage cuts out the image of the corresponding closed subscheme
+under inversion. -/
 theorem _root_.Set.ContainsBasicOpenPoints.comap_antipodeAlgHom
     {S : Set (WithConv (H →ₐ[k] k))} (hS : ∀ a ∈ S, a⁻¹ ∈ S) {J : Ideal H}
     (hJ : S.ContainsBasicOpenPoints J) :
