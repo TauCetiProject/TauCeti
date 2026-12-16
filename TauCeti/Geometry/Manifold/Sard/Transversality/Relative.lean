@@ -24,7 +24,7 @@ This is the relative transversality theorem with an abstract retraction.
 
 ## Main results
 
-* `TauCeti.range_mfderiv_retractFamily_sup_eq_top`: the family is transverse at a point `(q, s)`
+* `TauCeti.sup_range_mfderiv_retractFamily_eq_top`: the family is transverse at a point `(q, s)`
   where `r` is a submersion, provided that, if `β q = 0`, also `dβ_q = 0` and `h` is transverse
   at `q`.
 * `TauCeti.isNullSet_setOf_exists_not_transverse_retractFamily`,
@@ -94,19 +94,18 @@ private theorem range_mfderiv_le_range_mfderiv_retractFamily (hre : ∀ y, r (e 
     rw [show Dβ = 0 from hdβ, ContinuousLinearMap.comp_zero, add_zero]
   replace hG := hDβ ▸ hG
   have hGq : e (h q) + β q • (s : V) = e (h q) := by rw [hβq, zero_smul, add_zero]
-  -- The derivative of `r` at `e (h q)` undoes that of `e`, since `r ∘ e = id`.
-  have hdr : ∀ y, y = e (h q) → ∀ w : V,
-      (mfderiv 𝓘(ℝ, V) IP r y w : EP) = mfderiv 𝓘(ℝ, V) IP r (e (h q)) w := by
-    rintro _ rfl w; rfl
   obtain ⟨v, rfl⟩ := hw
   refine hle ⟨v, ?_⟩
+  -- The slice is `r ∘ G` by definition. Both sides live in tangent spaces at different points of
+  -- `P`, which are all `EP`, so `rw` cannot match them and the goal is restated in `EP`.
   change (mfderiv IQ IP (r ∘ fun q' ↦ e (h q') + β q' • (s : V)) q v : EP) = _
   rw [(hr.hasMFDerivAt.comp q hG).mfderiv]
+  -- Unfold the composition `(mfderiv r).comp D` applied to `v`, again read in `EP`.
   change (mfderiv 𝓘(ℝ, V) IP r (e (h q) + β q • (s : V)) (D v) : EP) = _
   have := mfderiv_comp_apply q (hGq ▸ hr : MDifferentiableAt 𝓘(ℝ, V) IP r (e (h q)))
     (he.comp q hh) v
   rw [show r ∘ (e ∘ h) = h from funext fun q' ↦ hre (h q')] at this
-  rw [hdr _ hGq]
+  rw [hGq]
   exact this.symm
 
 /-- Where `β q ≠ 0` and `r` has surjective derivative, the slice of the family through `q`, the
@@ -136,9 +135,11 @@ private theorem range_mfderiv_retractFamily_eq_top
   intro w
   obtain ⟨u, hu⟩ := hrs w
   have hu' : (β q • ContinuousLinearMap.id ℝ V) ((β q)⁻¹ • (u : V)) = u := by
+    -- `(c • id) w` is `c • w` by definition; the goal is restated in that form.
     change β q • (β q)⁻¹ • (u : V) = u
     rw [smul_smul, mul_inv_cancel₀ hβq, one_smul]
   refine ⟨(β q)⁻¹ • u, ?_⟩
+  -- The composite applied to `(β q)⁻¹ • u`, with the tangent space at `s` read as `V`.
   change mfderiv 𝓘(ℝ, V) IP r (e (h q) + β q • (s : V))
     ((β q • ContinuousLinearMap.id ℝ V) ((β q)⁻¹ • (u : V))) = w
   rw [hu', hu]
@@ -148,7 +149,7 @@ private theorem range_mfderiv_retractFamily_eq_top
 `(q, s) ↦ r (e (h q) + β q • s)` parametrized by an open subset `U` of `V`. At a point `(q, s)`
 where `r` has surjective derivative, the family is transverse to any map `g : Z → P` at `z`,
 provided that, if `β q = 0`, also `dβ_q = 0` and `h` is transverse to `g` at `q` and `z`. -/
-theorem range_mfderiv_retractFamily_sup_eq_top (hre : ∀ y, r (e y) = y) {g : Z → P} {z : Z}
+theorem sup_range_mfderiv_retractFamily_eq_top (hre : ∀ y, r (e y) = y) {g : Z → P} {z : Z}
     (hr : MDifferentiableAt 𝓘(ℝ, V) IP r (e (h q) + β q • (s : V)))
     (hrs : Surjective (mfderiv 𝓘(ℝ, V) IP r (e (h q) + β q • (s : V))))
     (he : MDifferentiableAt IP 𝓘(ℝ, V) e (h q)) (hh : MDifferentiableAt IQ IP h q)
@@ -175,14 +176,6 @@ theorem range_mfderiv_retractFamily_sup_eq_top (hre : ∀ y, r (e y) = y) {g : Z
       hdβ hF y hy, t, ht, rfl⟩
   · rw [range_mfderiv_retractFamily_eq_top hr hrs hβq hF]
     exact top_sup_eq _
-
-/-- At a zero of a nonnegative function on a manifold without boundary, its derivative vanishes:
-the zero is a minimum. -/
-private theorem mfderiv_eq_zero_of_nonneg_of_eq_zero [BoundarylessManifold IQ Q] {β : Q → ℝ} {q : Q}
-    (hβ0 : ∀ q', 0 ≤ β q') (hq : β q = 0) : mfderiv IQ 𝓘(ℝ) β q = 0 :=
-  mem_criticalPoints_iff_mfderiv_eq_zero.1 <|
-    IsLocalMin.mem_criticalPoints (Filter.Eventually.of_forall fun q' ↦ hq ▸ hβ0 q')
-      BoundarylessManifold.isInteriorPoint
 
 end Pointwise
 
@@ -228,10 +221,11 @@ theorem isNullSet_setOf_exists_not_transverse_retractFamily [MeasurableSpace V] 
   refine hF.isNullSet_setOf_exists_not_transverse hg hgi hk ?_
   rintro ⟨⟨q, s⟩, z⟩ hqz
   have hv : e (h q) + β q • (s : V) ∈ W := hUW q s s.prop
-  refine range_mfderiv_retractFamily_sup_eq_top hre
+  refine sup_range_mfderiv_retractFamily_eq_top hre
     ((hr.contMDiffAt (hW.mem_nhds hv)).mdifferentiableAt hn0) (hrs _ hv)
     ((he (h q)).mdifferentiableAt hn0) ((hh q).mdifferentiableAt hn0)
-    ((hβ q).mdifferentiableAt hn0) fun hq ↦ ⟨mfderiv_eq_zero_of_nonneg_of_eq_zero hβ0 hq, ?_⟩
+    ((hβ q).mdifferentiableAt hn0) fun hq ↦
+    ⟨mfderiv_eq_zero_of_nonneg_of_eq_zero hβ0 hq BoundarylessManifold.isInteriorPoint, ?_⟩
   refine htr q z hq ?_
   simpa [hq, hre] using hqz
 
