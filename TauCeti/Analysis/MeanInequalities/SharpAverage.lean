@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
-import Mathlib.Basic.Real.ConjExponents
 
 /-!
 # A sharp asymmetric bound for powers of arithmetic means
@@ -15,26 +14,12 @@ import Mathlib.Basic.Real.ConjExponents
 For `r > 1` and nonnegative `a`, `c`, weighted convexity gives
 `((a + c) / 2) ^ r ≤ a ^ r + (2 ^ (r / (r - 1)) - 1) ^ (1 - r) * c ^ r`.
 The coefficient of `c ^ r` is attained at `a = c / (2 ^ (r / (r - 1)) - 1)`.
-We record the power identities and the equality calculation alongside the bound.
+We record the equality calculation alongside the bound.
 -/
 
 public section
 
 namespace TauCeti
-
-/-- Raising a base greater than one to the conjugate exponent of `r > 1`
-strictly increases it. -/
-theorem self_lt_rpow_div_sub_one {x r : ℝ} (hx : 1 < x) (hr : 1 < r) :
-    x < x ^ (r / (r - 1)) := by
-  exact Real.self_lt_rpow_of_one_lt hx (Real.HolderConjugate.conjExponent hr).symm.lt
-
-/-- The conjugate-power identity for a positive base, written as a product of powers.
-The identity holds for every real exponent other than one. -/
-theorem rpow_div_sub_one_rpow {x r : ℝ} (hx : 0 < x) (hr : r ≠ 1) :
-    (x ^ (r / (r - 1))) ^ r = x ^ r * x ^ (r / (r - 1)) := by
-  rw [← Real.rpow_mul hx.le, ← Real.rpow_add hx]
-  congr 1
-  rw [← sub_eq_iff_eq_add, ← mul_sub_one, div_mul_cancel₀ _ (sub_ne_zero.mpr hr)]
 
 /-- A sharp asymmetric bound on the real power of an arithmetic mean.
 The coefficient of `a ^ r` is one; equality holds when
