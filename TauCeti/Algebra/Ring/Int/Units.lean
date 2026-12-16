@@ -12,6 +12,7 @@ public import Mathlib.Algebra.Group.Subgroup.ZPowers.Basic
 public import Mathlib.Algebra.Group.ULift
 public import Mathlib.Data.Int.Cast.Lemmas
 public import Mathlib.Data.Int.Order.Units
+import Mathlib.Algebra.Module.Basic
 
 /-!
 # Equality and squares of signs
@@ -21,7 +22,8 @@ This is the form in which an equality of two products of Hilbert symbols is chec
 both sides into one common product of symbols. For the same reason, the image of a sign in any
 ring squares to `1`. Read on the copy `ULift ℤˣ` of `ℤˣ` in any universe, the image of a sign in
 the units of a ring is a character `ULift ℤˣ →* kˣ`, used where a group acting on spaces of an
-arbitrary universe must lie in that universe.
+arbitrary universe must lie in that universe. The last lemmas compare sums of signs with order
+counts; they are the summand bounds behind the weight counts of matchings in `DiscreteSeries`.
 
 ## Main definitions
 
@@ -47,7 +49,12 @@ arbitrary universe must lie in that universe.
   `-1` otherwise.
 * `Int.units_mul_sign_add_eq_of_pos`, `Int.units_mul_sign_add_eq_zero_of_abs_lt`: identities
   between products of signs and the sign of a difference `b - a` of integers.
+* `Int.units_mul_le_units_mul_sign_add_ite`, `Int.one_le_units_mul_sign_add_ite`: inequalities
+  between products of signs, the sign of a difference `b - a` and the indicator of
+  `-k < s b ≤ s a`.
 * `TauCeti.uliftIntUnitsSign_apply`: the sign character sends `g` to the image of `g.down` in `k`.
+* `TauCeti.neg_one_smul_eq_self_iff`: an element of an additive group is fixed by the sign `-1`
+  exactly when it is killed by `2`.
 * `MonoidHom.map_prod_comp_eq_top_of_apply_ne`,
   `MonoidHom.exists_mul_mem_ker_and_comp_of_apply_ne`: if `σ, φ σ ∈ H` with `φ (φ σ) = σ` and
   `s σ ≠ s (φ σ)`, then `(s, s ∘ φ)` maps `H` onto `ℤˣ × ℤˣ`, so every `g ∈ G` has `h ∈ H` such
@@ -64,6 +71,10 @@ arbitrary universe must lie in that universe.
   from the closed Tau Ceti pull request
   [#56122](https://github.com/TauCetiProject/TauCeti/pull/56122) by tauceti-ai-for-science, the last
   two from the summand lemmas of `IsMatching.fockRelWeight_eq`.
+* `Int.units_mul_le_units_mul_sign_add_ite` and `Int.one_le_units_mul_sign_add_ite` are adapted
+  from the summand comparisons in `New.IsMatch.sign_mul_relWeight_nonneg` in
+  `grh/src/Lib/DiscreteSeries/Theta/FockJointHarmonics.lean` of `grh-lean` (at commit
+  72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -172,6 +183,38 @@ theorem units_mul_sign_add_eq_zero_of_abs_lt (e₁ e₂ e₃ : ℤˣ) {a b : ℤ
     obtain rfl | rfl := units_eq_one_or e₁ <;> obtain rfl | rfl := units_eq_one_or e₂ <;>
     obtain rfl | rfl := units_eq_one_or e₃ <;> simp at hb ⊢ <;> omega
 
+/-- Let `s e₁ e₂ e₃` be signs and `k a b` integers with `-k < s a` and `|k| < e₂ e₃ b`. Then
+`s e₁ e₃ ≤ s e₁ e₂ sign (b - a) + (if -k < s b ≤ s a then 2 else 0)`. These are the summands of
+`TauCeti.DiscreteSeries.IsMatching.units_mul_fockRelWeight_nonneg` at a matched pair `(j, d)`
+with signs `e₂`, `e₃` and common shifted entry `b`, for the row `r` of sign `e₁` and shifted
+entry `a`, where `k = n - n'`. -/
+theorem units_mul_le_units_mul_sign_add_ite (s e₁ e₂ e₃ : ℤˣ) {k a b : ℤ} (ha : -k < s * a)
+    (hb : |k| < (e₂ * e₃ : ℤˣ) * b) :
+    s * ((e₁ : ℤ) * e₃) ≤
+      s * ((e₁ : ℤ) * e₂ * (b - a).sign) + if -k < s * b ∧ s * b ≤ s * a then 2 else 0 := by
+  rw [abs_lt] at hb
+  rcases lt_trichotomy (b - a) 0 with h | h | h <;>
+    simp only [Int.sign_eq_neg_one_of_neg, Int.sign_eq_one_of_pos, h, Int.sign_zero] <;>
+    obtain rfl | rfl := units_eq_one_or s <;> obtain rfl | rfl := units_eq_one_or e₁ <;>
+    obtain rfl | rfl := units_eq_one_or e₂ <;> obtain rfl | rfl := units_eq_one_or e₃ <;>
+    simp at ha hb ⊢ <;> split_ifs <;> omega
+
+/-- Let `s e₁ e₂` be signs and `k a b` integers with `-k < s a`, `|b| < k` and
+`2 k ≤ |b - a|` if `e₁ ≠ e₂`. Then
+`1 ≤ s e₁ e₂ sign (b - a) + (if -k < s b ≤ s a then 2 else 0)`. This is the summand of
+`TauCeti.DiscreteSeries.IsMatching.units_mul_fockRelWeight_nonneg` at a central row of sign `e₂`
+and shifted entry `b`, for the row `r` of sign `e₁` and shifted entry `a`, where `k = n - n'`. -/
+theorem one_le_units_mul_sign_add_ite (s e₁ e₂ : ℤˣ) {k a b : ℤ} (ha : -k < s * a)
+    (hb : |b| < k) (hgap : e₁ ≠ e₂ → 2 * k ≤ |b - a|) :
+    1 ≤ s * ((e₁ : ℤ) * e₂ * (b - a).sign) + if -k < s * b ∧ s * b ≤ s * a then 2 else 0 := by
+  rw [abs_lt] at hb
+  rw [le_abs'] at hgap
+  rcases lt_trichotomy (b - a) 0 with h | h | h <;>
+    simp only [Int.sign_eq_neg_one_of_neg, Int.sign_eq_one_of_pos, h, Int.sign_zero] <;>
+    obtain rfl | rfl := units_eq_one_or s <;> obtain rfl | rfl := units_eq_one_or e₁ <;>
+    obtain rfl | rfl := units_eq_one_or e₂ <;>
+    simp [Units.ext_iff] at ha hgap ⊢ <;> split_ifs <;> omega
+
 end Int
 
 namespace TauCeti
@@ -191,6 +234,12 @@ def uliftIntUnitsSign : ULift.{w} ℤˣ →* kˣ :=
 theorem uliftIntUnitsSign_apply (g : ULift.{w} ℤˣ) :
     (uliftIntUnitsSign k g : k) = ((g.down : ℤ) : k) :=
   (rfl)
+
+/-- An element of an additive group is fixed by the sign `-1 : ℤˣ` exactly when it is killed by
+`2`. -/
+theorem neg_one_smul_eq_self_iff {G : Type*} [AddCommGroup G] (y : G) :
+    (-1 : ℤˣ) • y = y ↔ 2 • y = 0 := by
+  rw [Units.neg_smul, one_smul, neg_eq_iff_add_eq_zero, ← two_nsmul]
 
 end TauCeti
 

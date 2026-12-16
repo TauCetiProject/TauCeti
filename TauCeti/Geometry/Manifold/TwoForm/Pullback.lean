@@ -29,6 +29,9 @@ In particular, a two-form invariant under the translation by `g` of an action by
 nondegenerate at `g • y` exactly when it is nondegenerate at `y`
 (`TauCeti.SmoothTwoForm.nondegenerate_bilinFormAt_smul_iff`), and likewise for a two-form invariant
 under a diffeomorphism (`TauCeti.SmoothTwoForm.nondegenerate_bilinFormAt_diffeomorph_iff`).
+
+The pullback of a smooth two-form along a `C¹` map is continuous
+(`TauCeti.SmoothTwoForm.isSmoothForm_mpullback`).
 -/
 
 public section
@@ -122,5 +125,10 @@ theorem nondegenerate_bilinFormAt_diffeomorph_iff (φ : Z ≃ₘ⟮I, I⟯ Z) {�
   have hinv := φ.isInvertible_mfderiv (x := z) (by simp)
   conv_rhs => rw [← hη]
   exact (nondegenerate_bilinFormAt_mpullback_iff _ _ ⟨hinv.injective, hinv.surjective⟩).symm
+
+/-- The pullback `p^* η` of a smooth two-form along a `C¹` map is continuous. -/
+theorem isSmoothForm_mpullback {η : SmoothTwoForm J Q} (hp : ContMDiff I J 1 p) :
+    IsSmoothForm I 0 (mpullback I J p η.val) :=
+  ((SmoothForm.isSmoothForm η).of_le (by simp)).mpullback (by simpa using hp)
 
 end TauCeti.SmoothTwoForm

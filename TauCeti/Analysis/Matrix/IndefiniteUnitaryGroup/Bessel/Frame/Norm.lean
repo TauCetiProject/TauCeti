@@ -8,34 +8,47 @@ module
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.GramSchmidt
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Length
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.OperatorBounds
+import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Ortho
 import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.Analysis.Matrix.Hermitian.IsotropicFrame
+import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Frame.Bounds
+import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Graded
+import TauCeti.Data.Fin.Rev
 
 /-!
 # Gram–Schmidt residual norm bounds for Bessel frames
 
-This file proves two-sided Gram–Schmidt residual bounds for an element `y` of the normalized
-graded unitary group `unitaryGroupOf (gradedGram X s 1)`:
+This file gives the two-sided comparison between `TauCeti.besselLength` of an element `y` of the
+normalized graded unitary group `unitaryGroupOf (gradedGram X s 1)` and the Euclidean lengths of
+the unnormalized Gram–Schmidt residuals of its Bessel frame `TauCeti.gradedBesselFrameVector y`:
 
 * `TauCeti.norm_gramSchmidt_gradedBesselFrameVector_mem_Icc` and
   `TauCeti.norm_gramSchmidt_gradedBesselFrameVector_mem_Icc_of_besselLength_le`: every
   unnormalized Gram–Schmidt residual of `TauCeti.gradedBesselFrameVector y` has Euclidean length
   in `[(besselLength y)⁻¹, besselLength y]`, and therefore in `[M⁻¹, M]` whenever
   `besselLength y ≤ M`.
+* `TauCeti.besselLength_le_of_norm_gramSchmidt`: conversely, for an odd string of length
+  `2 * ϱ + 1`, if every Gram–Schmidt residual has Euclidean length in `[M⁻¹, M]`, then
+  `besselLength y ≤ (4 * ϱ + 4) * M`.
+* `TauCeti.besselLength_le_of_antidiagonal_pairing`: if the Bessel frame of `y` extends to a
+  family `V 0, …, V (2 * ϱ)` of vectors of norm at most `M` with triangular antidiagonal
+  `gradedGram`-pairings of modulus at least `1`, then `besselLength y ≤ (4 * ϱ + 4) * M`.
 
 ## Provenance
 
-The statements correspond to `New.norm_orthoFrame_mem_Icc` in
+The statements correspond to `New.norm_orthoFrame_mem_Icc`,
+`New.besselLength_le_of_norm_orthoFrame`, and `New.besselLength_le_of_dual` in
 `grh/src/New/Spanning/Bessel/Basic.lean` of [grh-lean][sp] (revision `72fead1`, Apache 2.0,
-Copyright 2026 Anthropic, PBC), generalized from `ℂ` and odd string length to any `RCLike` field
-and any string length `s`.
+Copyright 2026 Anthropic, PBC), generalized from `ℂ` to any `RCLike` field (and to arbitrary
+string length `s` for the forward direction), with the sharper linear constant `(4 * ϱ + 4) * M`.
 
 [sp]: https://github.com/lsernau/grh-lean/blob/72fead1/grh/src/New/Spanning/Bessel/Basic.lean
 -/
 
 public section
 
-open InnerProductSpace Matrix
-open scoped Matrix.Norms.L2Operator
+open Finset InnerProductSpace Matrix
+open scoped InnerProductSpace Matrix.Norms.L2Operator
 
 namespace TauCeti
 
@@ -100,5 +113,130 @@ theorem norm_gramSchmidt_gradedBesselFrameVector_mem_Icc_of_besselLength_le {s :
   have hlen_pos : 0 < besselLength y := by linarith [two_le_besselLength y]
   obtain ⟨hlo, hhi⟩ := norm_gramSchmidt_gradedBesselFrameVector_mem_Icc y i
   exact ⟨(inv_anti₀ hlen_pos hM).trans hlo, hhi.trans hM⟩
+
+/-! ### Converse bounds: Gram–Schmidt residuals and antidiagonal pairings bound Bessel length -/
+
+private theorem exists_isotropic_dual_of_ortho_frame {ϱ : ℕ}
+    (z : unitaryGroupOf (gradedGram X (2 * ϱ + 1) (1 : 𝕜)))
+    {v : Fin ((2 * ϱ + 1 + 1) / 2) → EuclideanSpace 𝕜 (X ⊕ Fin (2 * ϱ + 1))}
+    (hframe : gradedBesselFrameVector z = v)
+    (horth : Pairwise fun i j ↦ ⟪v i, v j⟫_𝕜 = 0) (hne : ∀ i, v i ≠ 0) :
+    ∃ W : Matrix (X ⊕ Fin (2 * ϱ + 1)) (Fin ϱ) 𝕜,
+      let A := (z⁻¹ : GL (X ⊕ Fin (2 * ϱ + 1)) 𝕜).val
+      let V := A.submatrix id (fun a : Fin ϱ ↦ .inr ⟨a, by omega⟩)
+      let Z := A.submatrix id (fun _ : Unit ↦ .inr ⟨ϱ, by omega⟩)
+      Vᴴ * gradedGram X (2 * ϱ + 1) (1 : 𝕜) * W = 1 ∧
+      Wᴴ * gradedGram X (2 * ϱ + 1) (1 : 𝕜) * W = 0 ∧
+      Zᴴ * gradedGram X (2 * ϱ + 1) (1 : 𝕜) * W = 0 ∧
+      ∀ a : Fin ϱ, ‖WithLp.toLp 2 (W.col a)‖ = ‖v ⟨a, by omega⟩‖⁻¹ := by
+  let A := (z⁻¹ : GL (X ⊕ Fin (2 * ϱ + 1)) 𝕜).val
+  let V := A.submatrix id (fun a : Fin ϱ ↦ .inr ⟨a, by omega⟩)
+  let Z := A.submatrix id (fun _ : Unit ↦ .inr ⟨ϱ, by omega⟩)
+  have hAcol (a : Fin (2 * ϱ + 1)) (ha : (a : ℕ) ≤ ϱ) :
+      WithLp.toLp 2 (A.col (.inr a)) = v ⟨a, by omega⟩ := by
+    rw [← hframe, gradedBesselFrameVector_mk]
+  have hVcol (a : Fin ϱ) : V.col a = A.col (.inr ⟨a, by omega⟩) := by ext k; simp [V]
+  have hZcol : Z.col () = A.col (.inr ⟨ϱ, by omega⟩) := by ext k; simp [Z]
+  have hVorth : Pairwise fun a b : Fin ϱ ↦
+      ⟪WithLp.toLp 2 (V.col a), WithLp.toLp 2 (V.col b)⟫_𝕜 = 0 := fun a b hab ↦ by
+    dsimp only; rw [hVcol, hVcol, hAcol _ a.isLt.le, hAcol _ b.isLt.le]
+    exact horth fun h ↦ hab (Fin.ext (by simpa using congrArg Fin.val h))
+  have hZV : Zᴴ * V = 0 := by
+    ext ⟨⟩ b; rw [← Matrix.inner_toLp_col_col, hZcol, hVcol, hAcol _ le_rfl, hAcol _ b.isLt.le]
+    exact horth fun h ↦ by
+      have := b.isLt; have h' := congrArg Fin.val h; dsimp at h'; omega
+  have hViso : Vᴴ * gradedGram X (2 * ϱ + 1) (1 : 𝕜) * V = 0 := by
+    dsimp only [V, A]
+    rw [← Subgroup.coe_inv]
+    exact conjTranspose_submatrix_mul_gradedGram_mul_submatrix_eq_zero (k := ϱ) (by omega) z⁻¹
+  obtain ⟨W, hVJW, hWJW, hZJW, hWnorm⟩ :=
+    (isHermitian_gradedGram (X := X) (s := 2 * ϱ + 1)
+      (star_one (R := 𝕜))).exists_isotropic_dual_with_norm_eq_inv
+      (gradedGram_mul_gradedGram (one_mul (1 : 𝕜))) V Z hVorth
+      (fun a h ↦ hne ⟨a, by omega⟩
+        (by rw [← hAcol ⟨a, by omega⟩ a.isLt.le, ← hVcol a, h, WithLp.toLp_zero]))
+      hViso hZV
+  exact ⟨W, hVJW, hWJW, hZJW, fun a ↦ by rw [hWnorm a, hVcol a, hAcol _ a.isLt.le]⟩
+
+/-- For an odd string of length `2 * ϱ + 1`, if every Gram–Schmidt residual of the Bessel frame
+of `y` has Euclidean length in `[M⁻¹, M]`, then `besselLength y ≤ (4 * ϱ + 4) * M`. -/
+theorem besselLength_le_of_norm_gramSchmidt {ϱ : ℕ}
+    (y : unitaryGroupOf (gradedGram X (2 * ϱ + 1) (1 : 𝕜))) {M : ℝ}
+    (hlen : ∀ i : Fin ((2 * ϱ + 1 + 1) / 2),
+      ‖gramSchmidt 𝕜 (gradedBesselFrameVector y) i‖ ∈ Set.Icc M⁻¹ M) :
+    besselLength y ≤ (4 * (ϱ : ℝ) + 4) * M := by
+  have hne_gs (i : Fin ((2 * ϱ + 1 + 1) / 2)) :=
+    gramSchmidt_ne_zero i (linearIndependent_gradedBesselFrameVector y)
+  have hMpos : 0 < M :=
+    (norm_pos_iff.mpr (hne_gs ⟨0, by omega⟩)).trans_le (hlen ⟨0, by omega⟩).2
+  have hM1 : 1 ≤ M := by
+    have hinv := (hlen ⟨0, by omega⟩).1.trans (hlen ⟨0, by omega⟩).2
+    nlinarith [mul_le_mul_of_nonneg_right hinv hMpos.le, inv_mul_cancel₀ hMpos.ne']
+  obtain ⟨u, hframe⟩ := exists_gradedBesselFrameVector_mul_eq_gramSchmidt (one_ne_zero (α := 𝕜)) y
+  let z : unitaryGroupOf (gradedGram X (2 * ϱ + 1) (1 : 𝕜)) := u.val * y
+  obtain ⟨W, hVJW, hWJW, hZJW, hWnorm⟩ :=
+    exists_isotropic_dual_of_ortho_frame z hframe (fun _ _ ↦ gramSchmidt_orthogonal 𝕜 _) hne_gs
+  obtain ⟨q, hq_frame, hq_dual⟩ :=
+    exists_gradedUnipotent_fixing_frame_dual_eq isRegular_one.left z hVJW hZJW hWJW
+  have hcol : ∀ a : Fin (2 * ϱ + 1),
+      ‖WithLp.toLp 2 (((q.val⁻¹ * z)⁻¹ : GL (X ⊕ Fin (2 * ϱ + 1)) 𝕜).val.col (.inr a))‖ ≤ M := by
+    intro a; by_cases ha : (a : ℕ) ≤ ϱ
+    · rw [hq_frame a ha, ← gradedBesselFrameVector_mk z a (by omega), hframe]
+      exact (hlen ⟨a, by omega⟩).2
+    · let b : Fin ϱ := ⟨2 * ϱ - a, by omega⟩
+      have hab : (⟨2 * ϱ - b, by omega⟩ : Fin (2 * ϱ + 1)) = a := by ext; dsimp [b]; omega
+      rw [← hab, hq_dual b, hWnorm b]
+      exact inv_le_of_inv_le₀ hMpos (hlen ⟨b, by omega⟩).1
+  have hlen_le : besselLength y ≤ (2 * ((2 * ϱ + 1 : ℕ) : ℝ) + 2) * M :=
+    (besselLength_le_iff y).mpr ⟨⟨q.val⁻¹ * u.val,
+        gradedUnipotent_le_gradedBesselGroup (mul_mem (inv_mem q.property) u.property)⟩,
+      by simpa [z, mul_assoc] using norm_add_one_le_of_norm_col_inv_le (q.val⁻¹ * z) hM1 hcol⟩
+  push_cast at hlen_le; linarith
+
+/-- If the Bessel frame of `y` extends to a family `V 0, …, V (2 * ϱ)` of vectors of norm at most
+`M` whose Hermitian pairings vanish for `ϱ < a`, `a + b < 2 * ϱ` and have modulus at least `1`
+for `ϱ < a`, `a + b = 2 * ϱ` (the `a = ϱ` pairings follow automatically from `y` preserving
+`gradedGram`), then `besselLength y ≤ (4 * ϱ + 4) * M`. -/
+theorem besselLength_le_of_antidiagonal_pairing {ϱ : ℕ}
+    (y : unitaryGroupOf (gradedGram X (2 * ϱ + 1) (1 : 𝕜))) {M : ℝ}
+    {V : ℕ → EuclideanSpace 𝕜 (X ⊕ Fin (2 * ϱ + 1))}
+    (hV : ∀ i : Fin ((2 * ϱ + 1 + 1) / 2), gradedBesselFrameVector y i = V i)
+    (hM : ∀ a ≤ 2 * ϱ, ‖V a‖ ≤ M)
+    (hzero : ∀ (a : ℕ) (b : Fin (ϱ + 1)), ϱ < a → a + b < 2 * ϱ →
+      ⟪V a, (gradedGram X (2 * ϱ + 1) (1 : 𝕜)).toEuclideanLin (V b)⟫_𝕜 = 0)
+    (hdiag : ∀ (a : ℕ) (b : Fin (ϱ + 1)), ϱ < a → a + b = 2 * ϱ →
+      1 ≤ ‖⟪V a, (gradedGram X (2 * ϱ + 1) (1 : 𝕜)).toEuclideanLin (V b)⟫_𝕜‖) :
+    besselLength y ≤ (4 * (ϱ : ℝ) + 4) * M := by
+  let J := gradedGram X (2 * ϱ + 1) (1 : 𝕜)
+  let Jequiv := Matrix.UnitaryGroup.toLinearIsometryEquiv
+    (⟨J, gradedGram_one_mem_unitary⟩ : Matrix.unitaryGroup (X ⊕ Fin (2 * ϱ + 1)) 𝕜)
+  have hJ (v : EuclideanSpace 𝕜 (X ⊕ Fin (2 * ϱ + 1))) : Jequiv v = J.toEuclideanLin v := by
+    simp only [Jequiv, Matrix.UnitaryGroup.toLinearIsometryEquiv_apply, Matrix.toLpLin_apply]
+  have hϱ : ϱ < 2 * ϱ + 1 := by omega
+  have hle : ϱ + 1 ≤ 2 * ϱ + 1 := by omega
+  have hmid (b : Fin (ϱ + 1)) :
+      ⟪V ϱ, J.toEuclideanLin (V b.val)⟫_𝕜 = J (.inr ⟨ϱ, hϱ⟩) (.inr (Fin.castLE hle b)) := by
+    rw [← hV ⟨ϱ, by omega⟩, ← hV ⟨b.val, by omega⟩,
+      inner_gradedBesselFrameVector_toEuclideanLin_gradedGram]
+    simp only [J, gradedBesselFrameIndex_apply, Fin.castLE]
+  refine besselLength_le_of_norm_gramSchmidt y fun i ↦ ?_
+  have hcast : (2 * ϱ + 1 + 1) / 2 = ϱ + 1 := by omega
+  have hfun : gradedBesselFrameVector y =
+      (fun j : Fin (ϱ + 1) ↦ V j) ∘ Fin.castOrderIso hcast := funext fun j ↦ hV j
+  rw [hfun, InnerProductSpace.gramSchmidt_comp_orderIso]
+  refine Jequiv.norm_gramSchmidt_mem_Icc_of_antidiagonal_pairing hM (fun a b ha hab ↦ ?_)
+    (fun a b hab ↦ ?_) (Fin.castOrderIso hcast i)
+  · rw [hJ]
+    rcases ha.eq_or_lt with rfl | hlt
+    · rw [hmid b]
+      exact gradedGram_apply_eq_zero_of_add_ne_zero (1 : 𝕜)
+        (by simp only [gradedGrade_inr, Fin.val_castLE]; omega)
+    · exact hzero a b hlt hab
+  · rw [hJ]
+    by_cases ha : a = ϱ
+    · rw [ha, hmid b]
+      have hb : Fin.castLE hle b = ⟨ϱ, hϱ⟩ := by ext; dsimp; omega
+      simp [J, hb, gradedGram_inr_inr, Fin.rev_mid]
+    · exact hdiag a b (by omega) hab
 
 end TauCeti

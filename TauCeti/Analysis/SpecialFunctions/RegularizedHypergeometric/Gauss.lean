@@ -91,6 +91,15 @@ open scoped Nat Topology ENNReal
 
 namespace Complex
 
+open scoped ComplexConjugate in
+/-- Conjugating the parameters and argument conjugates the regularized Gauss series. -/
+theorem regularizedGaussHGFun_conj (a b c z : ℂ) :
+    regularizedGaussHGFun (conj a) (conj b) (conj c) (conj z) =
+      conj (regularizedGaussHGFun a b c z) := by
+  rw [regularizedGaussHGFun, regularizedGaussHGFunSeries, ← regularizedHGFun,
+    regularizedGaussHGFun, regularizedGaussHGFunSeries, ← regularizedHGFun]
+  simpa using regularizedHGFun_map_conj {a, b} {c} z
+
 private theorem regularizedHGFunCoeff_pair_singleton (a b c : ℂ) (k : ℕ) :
     regularizedHGFunCoeff {a, b} {c} k = (regularizedGaussHGFunSeries a b c).coeff k := by
   rw [regularizedGaussHGFunSeries, regularizedHGFunSeries_coeff]
