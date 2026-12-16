@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.NeuralNetwork.Conv2d.SamePadding
 public import TauCeti.Analysis.NeuralNetwork.Conv2d.SupNorm
-public import Mathlib.Basic.Real.Basic
 import Mathlib.Algebra.BigOperators.Fin
 
 /-!
