@@ -126,7 +126,7 @@ needed here. -/
 theorem mem_map_fst : p ∈ G.map OrderHom.fst ↔ ∃ q, (p, q) ∈ G :=
   ⟨fun h ↦ let ⟨x, hx, hxp⟩ := (mem_map _).1 h
       ⟨x.2, G.mem_of_le (x := x) (y := (p, x.2)) ⟨hxp, le_rfl⟩ hx⟩,
-    fun ⟨q, h⟩ ↦ (mem_map _).2 ⟨(p, q), h, le_rfl⟩⟩
+    fun ⟨_, h⟩ ↦ apply_mem_map OrderHom.fst h⟩
 
 /-- The projection of a filter of `P × Q` to `Q` consists of the second coordinates of its
 members. It has priority over the general `Order.PFilter.mem_map`. -/
@@ -134,7 +134,7 @@ members. It has priority over the general `Order.PFilter.mem_map`. -/
 theorem mem_map_snd : q ∈ G.map OrderHom.snd ↔ ∃ p, (p, q) ∈ G :=
   ⟨fun h ↦ let ⟨x, hx, hxq⟩ := (mem_map _).1 h
       ⟨x.1, G.mem_of_le (x := x) (y := (x.1, q)) ⟨le_rfl, hxq⟩ hx⟩,
-    fun ⟨p, h⟩ ↦ (mem_map _).2 ⟨(p, q), h, le_rfl⟩⟩
+    fun ⟨_, h⟩ ↦ apply_mem_map OrderHom.snd h⟩
 
 /-- The projection of a filter of `P × Q` to `P` is the image of the filter: no upward closure is
 needed. -/
