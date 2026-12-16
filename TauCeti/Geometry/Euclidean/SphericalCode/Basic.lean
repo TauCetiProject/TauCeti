@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+import Mathlib.Algebra.GroupWithZero.Action.Pointwise.Finset
 
 /-!
 # Spherical codes and kissing configurations
@@ -158,18 +159,18 @@ theorem isKissingConfiguration_iff_isSphericalCode_image :
   exact forall₂_congr fun x hx ↦ forall₂_congr fun y hy ↦
     imp_congr_right fun _ ↦ (inner_inv_two_smul_le_iff (h x hx) (h y hy)).symm
 
+open scoped Pointwise in
 /-- A kissing configuration of a given size exists exactly when a spherical code
 of that size with inner-product bound `1 / 2` exists in the same dimension. -/
 theorem exists_isKissingConfiguration_card_iff (n k : ℕ) :
     (∃ S : Finset (EuclideanSpace ℝ (Fin n)), IsKissingConfiguration S ∧ S.card = k) ↔
     ∃ S : Finset (EuclideanSpace ℝ (Fin n)), IsSphericalCode S (1 / 2) ∧ S.card = k := by
-  simp_rw [isKissingConfiguration_iff_isSphericalCode_image]
-  constructor
-  · rintro ⟨S, hS, rfl⟩
-    exact ⟨_, hS, Finset.card_image_of_injective _ (smul_right_injective _ (by norm_num))⟩
-  · rintro ⟨S, hS, rfl⟩
-    refine ⟨S.image ((2 : ℝ) • ·), ?_, Finset.card_image_of_injective _
-      (smul_right_injective _ two_ne_zero)⟩
-    simpa [Finset.image_image, Function.comp_def, smul_smul] using hS
+  classical
+  have h := MulAction.surjective₀ (α := Finset (EuclideanSpace ℝ (Fin n)))
+    (two_ne_zero : (2 : ℝ) ≠ 0)
+  rw [h.exists]
+  exact exists_congr fun S ↦ by
+    rw [isKissingConfiguration_iff_isSphericalCode_image, Finset.image_smul,
+      inv_smul_smul₀ two_ne_zero, Finset.card_smul_finset₀ two_ne_zero]
 
 end TauCeti

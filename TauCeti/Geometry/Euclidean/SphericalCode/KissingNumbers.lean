@@ -61,6 +61,14 @@ theorem zonalCoeffEight_def (k : ℕ) : zonalCoeffEight k =
     [3 / 320, 3 / 40, 15 / 64, 39 / 80, 399 / 640, 9 / 16, 33 / 128].getD k 0 := by
   rw [zonalCoeffEight]
 
+/-- The constant zonal coefficient in dimension eight. -/
+@[simp]
+theorem zonalCoeffEight_zero : zonalCoeffEight 0 = 3 / 320 := by simp [zonalCoeffEight_def]
+
+/-- The zonal coefficients in dimension eight are positive up to degree six. -/
+theorem zonalCoeffEight_pos {k : ℕ} (hk : k ≤ 6) : 0 < zonalCoeffEight k := by
+  interval_cases k <;> norm_num [zonalCoeffEight_def, List.getD]
+
 /-- The zonal expansion of the linear programming polynomial in dimension eight. -/
 theorem sum_zonalCoeffEight_mul_eval_zonalPolynomial (t : ℝ) :
     ∑ k ∈ range (6 + 1), zonalCoeffEight k * (zonalPolynomial 8 k).eval t =
@@ -79,10 +87,9 @@ theorem isGreatest_card_kissingConfiguration_eight :
   · rw [← kissingNumber_typeE₈RootLattice]
     exact typeE₈RootLattice.exists_isSphericalCode_card_eq_kissingNumber
       isPosDef_typeE₈RootLattice (by simp)
-  · intro k _ hk
-    interval_cases k <;> norm_num [zonalCoeffEight, List.getD]
-  · norm_num [zonalCoeffEight, List.getD]
-  · norm_num [zonalCoeffEight, List.getD]
+  · exact fun k _ hk ↦ (zonalCoeffEight_pos hk).le
+  · exact zonalCoeffEight_pos (Nat.zero_le _)
+  · norm_num
 
 /-- The zonal coefficients of the linear programming polynomial
 `(t + 1) (t + 1 / 2) ^ 2 (t + 1 / 4) ^ 2 t ^ 2 (t - 1 / 4) ^ 2 (t - 1 / 2)` in dimension
@@ -98,6 +105,15 @@ theorem zonalCoeffTwentyFour_def (k : ℕ) : zonalCoeffTwentyFour k =
       56235 / 487424, 2040905 / 8716288, 270135 / 661504, 16675 / 34816, 150075 / 330752,
       310155 / 1323008].getD k 0 := by
   rw [zonalCoeffTwentyFour]
+
+/-- The constant zonal coefficient in dimension twenty-four. -/
+@[simp]
+theorem zonalCoeffTwentyFour_zero : zonalCoeffTwentyFour 0 = 15 / 1490944 := by
+  simp [zonalCoeffTwentyFour_def]
+
+/-- The zonal coefficients in dimension twenty-four are positive up to degree ten. -/
+theorem zonalCoeffTwentyFour_pos {k : ℕ} (hk : k ≤ 10) : 0 < zonalCoeffTwentyFour k := by
+  interval_cases k <;> norm_num [zonalCoeffTwentyFour_def, List.getD]
 
 /-- The zonal expansion of the linear programming polynomial in dimension twenty-four. -/
 theorem sum_zonalCoeffTwentyFour_mul_eval_zonalPolynomial (t : ℝ) :
@@ -116,9 +132,8 @@ theorem isGreatest_card_kissingConfiguration_twentyFour :
     sum_zonalCoeffTwentyFour_mul_eval_zonalPolynomial ?_ ?_ ?_
   · rw [← kissingNumber_leechLattice]
     exact leechLattice.exists_isSphericalCode_card_eq_kissingNumber isPosDef_leechLattice (by simp)
-  · intro k _ hk
-    interval_cases k <;> norm_num [zonalCoeffTwentyFour, List.getD]
-  · norm_num [zonalCoeffTwentyFour, List.getD]
-  · norm_num [zonalCoeffTwentyFour, List.getD]
+  · exact fun k _ hk ↦ (zonalCoeffTwentyFour_pos hk).le
+  · exact zonalCoeffTwentyFour_pos (Nat.zero_le _)
+  · norm_num
 
 end TauCeti
