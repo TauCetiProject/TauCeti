@@ -54,6 +54,10 @@ presentation (`TauCeti.Huber.isAdmissibleAlgebra_iff_flat`).
   `O⟨ξ₁, …, ξₙ⟩` itself is topologically of finite presentation, hence so is every
   `O⟨ξ⟩ ⧸ (f₁, …, fₘ)`; `TauCeti.Huber.isTopologicallyFinitePresentation_self` is the case of
   no variables over a complete adic ring.
+* `TauCeti.Huber.isTopologicallyFinitePresentation_iff_adicCompletion_mvPolynomial`: the same
+  notion with `O⟨ξ₁, …, ξₙ⟩` in its inverse-limit form `lim_m (O ⧸ I ^ m)[ξ₁, …, ξₙ]`, which is
+  itself topologically of finite presentation
+  (`TauCeti.Huber.isTopologicallyFinitePresentation_adicCompletion_mvPolynomial`).
 * `TauCeti.Huber.IsTopologicallyFinitePresentation.isStrictlyTopologicallyFiniteType`: for the
   adic topology on `A` of an ideal of definition of `O`, every presentation is an open quotient
   map (`TauCeti.Huber.isOpenQuotientMap_of_surjective_restrictedMvPowerSeriesCompletion`), so `A`
@@ -149,6 +153,36 @@ theorem isTopologicallyFinitePresentation_restrictedMvPowerSeriesCompletion (n :
   ⟨n, AlgHom.id O _, Function.surjective_id, by
     rw [(RingHom.injective_iff_ker_eq_bot _).mp Function.injective_id]
     exact Submodule.fg_bot⟩
+
+/-- The restricted power-series algebra in its inverse-limit form
+`lim_m (O ⧸ I ^ m)[ξ₁, …, ξₙ]`, for a finitely generated ideal of definition `I` of `O`, is
+topologically of finite presentation. -/
+theorem isTopologicallyFinitePresentation_adicCompletion_mvPolynomial {I : Ideal O}
+    (hI : IsAdic I) (hfg : I.FG) (n : ℕ) :
+    IsTopologicallyFinitePresentation O
+      (AdicCompletion (I.map (MvPolynomial.C (σ := Fin n))) (MvPolynomial (Fin n) O)) :=
+  (isTopologicallyFinitePresentation_restrictedMvPowerSeriesCompletion O n).of_algEquiv
+    (restrictedMvPowerSeriesCompletionEquivAdicCompletion hI hfg)
+
+/-- An algebra is topologically of finite presentation exactly when it is a quotient of the
+inverse limit `lim_m (O ⧸ I ^ m)[ξ₁, …, ξₙ]` by a finitely generated ideal, for any finitely
+generated ideal of definition `I` of `O`. -/
+theorem isTopologicallyFinitePresentation_iff_adicCompletion_mvPolynomial {I : Ideal O}
+    (hI : IsAdic I) (hfg : I.FG) :
+    IsTopologicallyFinitePresentation O A ↔
+      ∃ (n : ℕ) (π : AdicCompletion (I.map (MvPolynomial.C (σ := Fin n)))
+          (MvPolynomial (Fin n) O) →ₐ[O] A),
+        Function.Surjective π ∧ (RingHom.ker π).FG := by
+  refine ⟨fun hA ↦ ?_, fun ⟨n, π, hπ, hker⟩ ↦
+    (isTopologicallyFinitePresentation_adicCompletion_mvPolynomial hI hfg n).of_surjective π hπ
+      hker⟩
+  obtain ⟨n, π, hπ, hker⟩ := hA
+  let e := restrictedMvPowerSeriesCompletionEquivAdicCompletion (k := n) hI hfg
+  refine ⟨n, π.comp e.symm.toAlgHom, hπ.comp e.symm.surjective, ?_⟩
+  have h : (RingHom.ker π).comap e.symm.toAlgHom = (RingHom.ker π).map e.toRingEquiv :=
+    Ideal.comap_symm e.toRingEquiv
+  rw [← AlgHom.comap_ker, h]
+  exact hker.map e.toRingEquiv.toRingHom
 
 variable (O) in
 /-- A complete adic ring of finite ideal type is topologically of finite presentation over itself,
