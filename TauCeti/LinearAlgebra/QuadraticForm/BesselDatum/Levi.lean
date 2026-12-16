@@ -249,8 +249,8 @@ theorem leviSubgroup_le_flagStabilizer : D.leviSubgroup ≤ D.flagStabilizer := 
     by_cases hj : j < ℓ
     · have hsucc := D.flag_succ ⟨j, hj⟩
       rw [Fin.val_mk] at hsucc
-      rw [hsucc, Submodule.map_sup, ih, Submodule.map_span, Set.image_singleton,
-        LinearEquiv.coe_toLinearMap, D.apply_e_eq_leviUnits_smul ⟨g, hg⟩,
+      rw [hsucc]
+      simp [Submodule.map_sup, ih, Submodule.map_span, D.apply_e_eq_leviUnits_smul ⟨g, hg⟩,
         Submodule.span_singleton_smul_eq (Units.isUnit _)]
     · rwa [D.flag_of_le (Nat.le_succ_of_le (not_lt.mp hj)), ← D.flag_of_le (not_lt.mp hj)]
 
@@ -279,26 +279,35 @@ private theorem specialTorus_apply_f (t : Fin ℓ → Rˣ) (i : Fin ℓ) :
 /-- The split torus `GL₁^ℓ` of the Levi subgroup: `t` acts on `eᵢ` by `tᵢ`, on `e₋ᵢ` by `tᵢ⁻¹`,
 and trivially on the middle space. -/
 noncomputable def leviTorus : (Fin ℓ → Rˣ) →* D.leviSubgroup :=
-  D.isHyperbolicFamily.specialTorus.codRestrict D.leviSubgroup fun t i ↦ by
+  D.isHyperbolicFamily.specialTorus.codRestrict D.leviSubgroup fun t ↦
+    D.mem_leviSubgroup_iff.mpr fun i ↦ by
     rw [IsHyperbolicFamily.specialTorus_apply_left, specialTorus_apply_f]
     exact ⟨Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _),
       Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _)⟩
 
+/-- The torus of the Levi subgroup is the torus of the hyperbolic family `(eᵢ, ⅟2 • e₋ᵢ)`. -/
+private theorem coe_leviTorus (t : Fin ℓ → Rˣ) :
+    (D.leviTorus t : specialOrthogonalGroup Q) = D.isHyperbolicFamily.specialTorus t := by
+  rw [leviTorus, MonoidHom.codRestrict_apply]
+
 /-- The torus element `t` scales `eᵢ` by `tᵢ`. -/
 theorem leviTorus_apply_e (t : Fin ℓ → Rˣ) (i : Fin ℓ) :
-    ((D.leviTorus t : specialOrthogonalGroup Q) : M ≃ₗ[R] M) (D.e i) = (t i : R) • D.e i :=
-  D.isHyperbolicFamily.specialTorus_apply_left t i
+    ((D.leviTorus t : specialOrthogonalGroup Q) : M ≃ₗ[R] M) (D.e i) = (t i : R) • D.e i := by
+  rw [coe_leviTorus]
+  exact D.isHyperbolicFamily.specialTorus_apply_left t i
 
 /-- The torus element `t` scales `e₋ᵢ` by `tᵢ⁻¹`. -/
 theorem leviTorus_apply_f (t : Fin ℓ → Rˣ) (i : Fin ℓ) :
     ((D.leviTorus t : specialOrthogonalGroup Q) : M ≃ₗ[R] M) (D.f i) =
-      (((t i)⁻¹ : Rˣ) : R) • D.f i :=
-  D.specialTorus_apply_f t i
+      (((t i)⁻¹ : Rˣ) : R) • D.f i := by
+  rw [coe_leviTorus]
+  exact D.specialTorus_apply_f t i
 
 /-- The torus of the Levi subgroup fixes the middle space pointwise. -/
 theorem leviTorus_apply_of_mem_middleSpace (t : Fin ℓ → Rˣ) {x : M} (hx : x ∈ D.middleSpace) :
     ((D.leviTorus t : specialOrthogonalGroup Q) : M ≃ₗ[R] M) x = x := by
   obtain ⟨he, hf⟩ := D.mem_middleSpace_iff.mp hx
+  rw [coe_leviTorus]
   refine D.isHyperbolicFamily.specialTorus_apply_of_polar_eq_zero t (fun i ↦ ?_) fun i ↦ ?_
   · rw [polar_comm, polar_eq_two_nsmul_associated, he i, smul_zero]
   · rw [polar_comm, polar_smul_left, polar_eq_two_nsmul_associated, hf i, smul_zero, smul_zero]
@@ -352,15 +361,17 @@ private theorem coe_leviMiddle (h : specialOrthogonalGroup (Q.restrict D.middleS
 /-- The factor `SO(V_ℓ)` fixes the span of the `e±ᵢ` pointwise. -/
 theorem leviMiddle_apply_of_mem_span (h : specialOrthogonalGroup (Q.restrict D.middleSpace))
     {x : V} (hx : x ∈ Submodule.span K (Set.range D.e ∪ Set.range D.f)) :
-    ((D.leviMiddle h : specialOrthogonalGroup Q) : V ≃ₗ[K] V) x = x :=
-  specialOrthogonalGroupExtendOfIsCompl_apply_of_mem _ _ h hx
+    ((D.leviMiddle h : specialOrthogonalGroup Q) : V ≃ₗ[K] V) x = x := by
+  rw [coe_leviMiddle]
+  exact specialOrthogonalGroupExtendOfIsCompl_apply_of_mem _ _ h hx
 
 /-- The factor `SO(V_ℓ)` acts as `h` on the middle space. -/
 theorem leviMiddle_apply_of_mem_middleSpace
     (h : specialOrthogonalGroup (Q.restrict D.middleSpace)) {x : V} (hx : x ∈ D.middleSpace) :
     ((D.leviMiddle h : specialOrthogonalGroup Q) : V ≃ₗ[K] V) x =
-      ((h : D.middleSpace ≃ₗ[K] D.middleSpace) ⟨x, hx⟩ : V) :=
-  specialOrthogonalGroupExtendOfIsCompl_apply_coe _ _ h ⟨x, hx⟩
+      ((h : D.middleSpace ≃ₗ[K] D.middleSpace) ⟨x, hx⟩ : V) := by
+  rw [coe_leviMiddle]
+  exact specialOrthogonalGroupExtendOfIsCompl_apply_coe _ _ h ⟨x, hx⟩
 
 /-- The factor `SO(V_ℓ)` fixes every `eᵢ`. -/
 theorem leviMiddle_apply_e (h : specialOrthogonalGroup (Q.restrict D.middleSpace)) (i : Fin ℓ) :
