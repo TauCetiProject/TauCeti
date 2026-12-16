@@ -8,10 +8,10 @@ module
 public import TauCeti.Analysis.MeanInequalities.LogMean
 public import TauCeti.Probability.MarkovChain.LogSobolev.Basic
 
-import Mathlib.Analysis.Convex.Deriv
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic.ExpNegHyperbola
 import TauCeti.MeasureTheory.Integral.Entropy.Finite.Basic
+import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
 import TauCeti.Probability.MarkovChain.DirichletForm
 import TauCeti.Probability.Moments.Variance
 
@@ -28,8 +28,8 @@ the logarithmic Sobolev constant of every kernel on `Bool`; for a point mass tha
 ## Main declarations
 
 * `Real.twoPointConstant`: the two-point constant `c(p)`, with `c(1 - p) = c(p)`,
-  `c(0) = c(1) = 0` and `0 < c(p) ≤ 1/2` for `0 < p < 1`; it is continuous on `(0, 1)` and
-  monotone on `(0, 1/2]`.
+  `c(0) = c(1) = 0`, `c(1/2) = 1/2`, `0 ≤ c(p)` on `[0, 1]` and `0 < c(p) ≤ 1/2` for `0 < p < 1`;
+  it is continuous on `(0, 1)` and monotone on `(0, 1/2]`.
 * `Real.twoPointConstant_eq_logMean`: `c(p)` is the logarithmic mean `TauCeti.logMean (1 - p) p`.
 * `MeasureTheory.Measure.twoPointConstant_mul_entropy_sq_le_variance`: for a probability
   measure `π` on `Bool`, `c(π {false}) Ent_π(f²) ≤ Var_π(f)`.
@@ -45,8 +45,8 @@ entropy. With `C = 1 / c(p)`, `q = 1 - p` and `h = log (f² / ‖f‖₂²)`, th
 `A = C q - h(false)` and `B = C p - h(true)`, the inequality reduces to `A, B > 0` and
 `A B ≥ C² p q`, on the curve `e^{-A} + e^{-B} = e^{-C q} + e^{-C p}`. The pair `(C q, C p)`
 satisfies `C q - C p = log (C q) - log (C p)`, and the least value of `e^{-A} + e^{-B}` on the
-hyperbola `A B = C² p q` is attained there; this is a one-variable statement about
-`y ↦ exp (-s e^y) + exp (-s e^{-y})`, whose derivative has the sign of `s sinh y - y`.
+hyperbola `A B = C² p q` is attained there, by `Real.mul_le_mul_of_exp_neg_add_exp_neg_eq` from
+`TauCeti.Analysis.SpecialFunctions.Hyperbolic.ExpNegHyperbola`.
 
 ## References
 
@@ -74,6 +74,12 @@ noncomputable def twoPointConstant (p : ℝ) : ℝ :=
 theorem twoPointConstant_half : twoPointConstant (1 / 2) = 1 / 2 := by
   simp [twoPointConstant]
 
+/-- The two-point constant at `2⁻¹` is `2⁻¹`: `twoPointConstant_half` in the form `simp` sees,
+since `simp` rewrites `1 / 2` to `2⁻¹`. -/
+@[simp]
+theorem twoPointConstant_inv_two : twoPointConstant 2⁻¹ = 2⁻¹ := by
+  simpa using twoPointConstant_half
+
 /-- The defining formula of the two-point constant away from `1/2`. -/
 theorem twoPointConstant_of_ne {p : ℝ} (hp : p ≠ 1 / 2) :
     twoPointConstant p = (1 - 2 * p) / log ((1 - p) / p) := by
@@ -96,13 +102,14 @@ theorem twoPointConstant_eq_logMean (p : ℝ) : twoPointConstant p = TauCeti.log
   rcases eq_or_ne p (1 / 2) with rfl | hp
   · norm_num [twoPointConstant_half]
   have hne : 1 - p ≠ p := fun h => hp (by linarith)
-  rw [twoPointConstant_of_ne hp, TauCeti.logMean_of_ne hne, show 1 - p - p = 1 - 2 * p by ring]
+  rw [twoPointConstant_of_ne hp, TauCeti.logMean_of_ne hne]
   rcases eq_or_ne p 0 with rfl | hp0
   · simp
   rcases eq_or_ne (1 - p) 0 with hp1 | hp1
   · obtain rfl : p = 1 := by linarith
     simp
   rw [log_div hp1 hp0]
+  ring
 
 /-- The two-point constant is symmetric under `p ↦ 1 - p`. -/
 @[simp]
@@ -147,6 +154,14 @@ private theorem hasSum_log_div_div {p : ℝ} (hp0 : 0 < p) (hp : p < 1 / 2) :
 theorem twoPointConstant_pos {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1) : 0 < twoPointConstant p := by
   rw [twoPointConstant_eq_logMean]
   exact TauCeti.logMean_pos (by linarith) hp0
+
+/-- On `[0, 1]` the two-point constant is nonnegative. -/
+theorem twoPointConstant_nonneg {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) : 0 ≤ twoPointConstant p := by
+  rcases hp0.lt_or_eq with hp0 | rfl
+  · rcases hp1.lt_or_eq with hp1 | rfl
+    · exact (twoPointConstant_pos hp0 hp1).le
+    · simp
+  · simp
 
 /-- On `[0, 1]` the two-point constant is at most `1/2`. -/
 theorem twoPointConstant_le_half {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
@@ -195,12 +210,14 @@ theorem continuousOn_twoPointConstant : ContinuousOn twoPointConstant (Ioo 0 1) 
       norm_num
     have hlim := (tendsto_const_nhds (x := (-2 : ℝ))).div hderiv.tendsto_slope
       (by norm_num : (-4 : ℝ) ≠ 0)
-    rw [show (-2 : ℝ) / -4 = 1 / 2 by norm_num] at hlim
+    have h24 : (-2 : ℝ) / -4 = 1 / 2 := by norm_num
+    rw [h24] at hlim
     rw [← continuousWithinAt_compl_self, ContinuousWithinAt, twoPointConstant_half]
     refine hlim.congr' (eventually_nhdsWithin_of_forall fun x hx => ?_)
-    have hlog0 : log ((1 - 1 / 2) / (1 / 2) : ℝ) = 0 := by norm_num
-    rw [twoPointConstant_of_ne (mem_compl_singleton_iff.mp hx), Pi.div_apply, slope_def_field,
-      div_div_eq_mul_div, hlog0, sub_zero]
+    rw [twoPointConstant_of_ne (mem_compl_singleton_iff.mp hx)]
+    simp only [Pi.div_apply, slope_def_field]
+    norm_num
+    field_simp
     ring
   · have hne : (1 - p) / p ≠ 0 := div_ne_zero (by linarith [hp.2]) hp.1.ne'
     have hlog : log ((1 - p) / p) ≠ 0 := log_ne_zero_of_pos_of_ne_one
@@ -213,176 +230,10 @@ theorem continuousOn_twoPointConstant : ContinuousOn twoPointConstant (Ioo 0 1) 
     exact hcont.congr ((eventually_ne_nhds hp2).mono fun x hx =>
       (twoPointConstant_of_ne hx).symm)
 
-/-! ### A one-variable minimization -/
-
-/-- The derivative of `y ↦ exp (-(s e^y)) + exp (-(s e^{-y}))`. -/
-private theorem hasDerivAt_exp_neg_mul_exp_add (s y : ℝ) :
-    HasDerivAt (fun y => exp (-(s * exp y)) + exp (-(s * exp (-y))))
-      (s * exp (-y) * exp (-(s * exp (-y))) - s * exp y * exp (-(s * exp y))) y := by
-  have h1 := ((hasDerivAt_exp y).const_mul s).neg.exp
-  have h2 := (((hasDerivAt_neg y).exp).const_mul s).neg.exp
-  convert h1.add h2 using 1
-  simp only [Pi.neg_apply]
-  ring
-
-/-- The derivative of `y ↦ exp (-(s e^y)) + exp (-(s e^{-y}))` has the sign of `s sinh y - y`. -/
-private theorem deriv_sign_iff {s : ℝ} (hs : 0 < s) (y : ℝ) :
-    s * exp y * exp (-(s * exp y)) ≤ s * exp (-y) * exp (-(s * exp (-y))) ↔ y ≤ s * sinh y := by
-  rw [mul_assoc, mul_assoc, mul_le_mul_iff_of_pos_left hs, ← exp_add, ← exp_add, exp_le_exp,
-    sinh_eq]
-  constructor <;> intro h <;> linarith
-
-/-- If `s sinh y₀ = y₀` with `y₀ ≥ 0` and `s cosh y₀ ≥ 1`, then `s > 0`, `s sinh y ≤ y` on
-`[0, y₀]` and `y ≤ s sinh y` on `[y₀, ∞)`. -/
-private theorem mul_sinh_sign {s y₀ : ℝ} (hy₀ : 0 ≤ y₀) (hfix : s * sinh y₀ = y₀)
-    (hcosh : 1 ≤ s * cosh y₀) :
-    0 < s ∧ (∀ y ∈ Icc 0 y₀, s * sinh y ≤ y) ∧ ∀ y ∈ Ici y₀, y ≤ s * sinh y := by
-  have hs : 0 < s := by
-    by_contra hs
-    nlinarith [cosh_pos y₀]
-  set g : ℝ → ℝ := fun y => s * sinh y - y
-  have hg (y : ℝ) : HasDerivAt g (s * cosh y - 1) y :=
-    ((hasDerivAt_sinh y).const_mul s).sub (hasDerivAt_id y)
-  have hgc : Continuous g := by fun_prop
-  have hdiff : Differentiable ℝ g := fun y => (hg y).differentiableAt
-  refine ⟨hs, ?_, ?_⟩
-  · -- `g` is convex on `[0, ∞)`, and vanishes at `0` and at `y₀`.
-    have hconv : ConvexOn ℝ (Ici 0) g := by
-      refine MonotoneOn.convexOn_of_deriv (convex_Ici 0) hgc.continuousOn hdiff.differentiableOn
-        ?_
-      rw [interior_Ici]
-      intro a ha b hb hab
-      rw [(hg a).deriv, (hg b).deriv]
-      have : cosh a ≤ cosh b := cosh_le_cosh.mpr (by
-        rw [abs_of_pos ha, abs_of_pos hb]
-        exact hab)
-      nlinarith
-    intro y hy
-    have := hconv.le_on_segment (x := 0) (y := y₀) (mem_Ici.2 le_rfl) hy₀
-      (by rw [segment_eq_Icc hy₀]; exact hy)
-    simp only [g, sinh_zero, mul_zero, sub_zero, hfix, sub_self, max_self] at this
-    linarith
-  · -- `g` is monotone on `[y₀, ∞)`, where `s cosh y ≥ s cosh y₀ ≥ 1`.
-    have hmono : MonotoneOn g (Ici y₀) := by
-      refine monotoneOn_of_deriv_nonneg (convex_Ici y₀) hgc.continuousOn
-        hdiff.differentiableOn ?_
-      rw [interior_Ici]
-      intro y hy
-      rw [(hg y).deriv]
-      have : cosh y₀ ≤ cosh y := cosh_le_cosh.mpr (by
-        rw [abs_of_nonneg hy₀, abs_of_nonneg (hy₀.trans (le_of_lt hy))]
-        exact le_of_lt hy)
-      nlinarith
-    intro y hy
-    have := hmono (mem_Ici.2 le_rfl) hy hy
-    simp only [g, hfix, sub_self] at this
-    linarith
-
-/-- If `s sinh y₀ = y₀` with `y₀ ≥ 0` and `s cosh y₀ ≥ 1`, then
-`y ↦ exp (-(s e^y)) + exp (-(s e^{-y}))` attains its least value at `y₀`: it decreases on
-`[0, y₀]`, increases on `[y₀, ∞)`, and is even. -/
-private theorem exp_neg_mul_exp_add_le {s y₀ : ℝ} (hy₀ : 0 ≤ y₀)
-    (hfix : s * sinh y₀ = y₀) (hcosh : 1 ≤ s * cosh y₀) (y : ℝ) :
-    exp (-(s * exp y₀)) + exp (-(s * exp (-y₀))) ≤ exp (-(s * exp y)) + exp (-(s * exp (-y))) := by
-  set F : ℝ → ℝ := fun y => exp (-(s * exp y)) + exp (-(s * exp (-y)))
-  obtain ⟨hs, hlow, hhigh⟩ := mul_sinh_sign hy₀ hfix hcosh
-  have hF (y : ℝ) := hasDerivAt_exp_neg_mul_exp_add s y
-  have hFc : Continuous F := by fun_prop
-  have hFd : Differentiable ℝ F := fun y => (hF y).differentiableAt
-  have hanti : AntitoneOn F (Icc 0 y₀) := by
-    refine antitoneOn_of_deriv_nonpos (convex_Icc 0 y₀) hFc.continuousOn hFd.differentiableOn ?_
-    rw [interior_Icc]
-    intro y hy
-    have hsign := deriv_sign_iff hs (-y)
-    rw [neg_neg, sinh_neg, mul_neg, neg_le_neg_iff] at hsign
-    rw [(hF y).deriv, sub_nonpos, hsign]
-    exact hlow y (Ioo_subset_Icc_self hy)
-  have hmono : MonotoneOn F (Ici y₀) := by
-    refine monotoneOn_of_deriv_nonneg (convex_Ici y₀) hFc.continuousOn hFd.differentiableOn ?_
-    rw [interior_Ici]
-    intro y hy
-    rw [(hF y).deriv, sub_nonneg, deriv_sign_iff hs]
-    exact hhigh y (le_of_lt hy)
-  have hmin (y : ℝ) (hy : 0 ≤ y) : F y₀ ≤ F y := by
-    rcases le_total y y₀ with h | h
-    · exact hanti ⟨hy, h⟩ ⟨hy₀, le_rfl⟩ h
-    · exact hmono le_rfl h h
-  -- The goal is `F y₀ ≤ F y` with `F` unfolded and beta-reduced.
-  change F y₀ ≤ F y
-  rcases le_total 0 y with h | h
-  · exact hmin y h
-  · have heven : F (-y) = F y := by simp only [F, neg_neg, add_comm]
-    rw [← heven]
-    exact hmin (-y) (by linarith)
-
-/-- Let `α, β > 0` with `α - β = log α - log β` and `α + β ≥ 2`. On the hyperbola
-`A B = α β`, the least value of `e^{-A} + e^{-B}` is `e^{-α} + e^{-β}`. -/
-private theorem exp_neg_add_exp_neg_le {α β : ℝ} (hα : 0 < α) (hβ : 0 < β)
-    (hlog : α - β = log α - log β) (h2 : 2 ≤ α + β) {A : ℝ} (hA : 0 < A) :
-    exp (-α) + exp (-β) ≤ exp (-A) + exp (-(α * β / A)) := by
-  wlog hle : β ≤ α generalizing α β
-  · have := this hβ hα (by linarith) (by linarith) (le_of_not_ge hle)
-    rwa [add_comm (exp (-β)), mul_comm β] at this
-  -- Parametrize the hyperbola by `A = s e^y`, `α β / A = s e^{-y}` with `s = √(α β)`; the
-  -- point `(α, β)` is `y₀ = (log α - log β) / 2`.
-  set s := exp ((log α + log β) / 2)
-  set y₀ := (log α - log β) / 2
-  set y := log A - (log α + log β) / 2
-  have hy₀ : 0 ≤ y₀ := by
-    have := log_le_log hβ hle
-    simp only [y₀]
-    linarith
-  have hsα : s * exp y₀ = α := by
-    rw [← exp_add, show (log α + log β) / 2 + y₀ = log α by simp only [y₀]; ring, exp_log hα]
-  have hsβ : s * exp (-y₀) = β := by
-    rw [← exp_add, show (log α + log β) / 2 + -y₀ = log β by simp only [y₀]; ring, exp_log hβ]
-  have hsA : s * exp y = A := by
-    rw [← exp_add, show (log α + log β) / 2 + y = log A by simp only [y]; ring, exp_log hA]
-  have hsA' : s * exp (-y) = α * β / A := by
-    rw [← exp_add, show (log α + log β) / 2 + -y = log α + log β - log A by simp only [y]; ring,
-      exp_sub, exp_add, exp_log hα, exp_log hβ, exp_log hA]
-  have hfix : s * sinh y₀ = y₀ := by
-    rw [sinh_eq, mul_div_assoc', mul_sub, hsα, hsβ, hlog]
-  have hcosh : 1 ≤ s * cosh y₀ := by
-    rw [cosh_eq, mul_div_assoc', mul_add, hsα, hsβ]
-    linarith
-  have key := exp_neg_mul_exp_add_le hy₀ hfix hcosh y
-  rwa [hsα, hsβ, hsA, hsA'] at key
-
-/-- Under the hypotheses of `exp_neg_add_exp_neg_le`, `e^{-α} + e^{-β} ≤ 1`, the limit of
-`e^{-A} + e^{-α β / A}` as `A → ∞`. -/
-private theorem exp_neg_add_exp_neg_le_one {α β : ℝ} (hα : 0 < α) (hβ : 0 < β)
-    (hlog : α - β = log α - log β) (h2 : 2 ≤ α + β) :
-    exp (-α) + exp (-β) ≤ 1 := by
-  have hlim : Tendsto (fun A => exp (-A) + exp (-(α * β / A))) atTop (𝓝 (0 + exp (-0))) :=
-    tendsto_exp_neg_atTop_nhds_zero.add (tendsto_const_nhds.div_atTop tendsto_id).neg.rexp
-  rw [neg_zero, exp_zero, zero_add] at hlim
-  exact ge_of_tendsto hlim ((eventually_gt_atTop 0).mono fun A hA =>
-    exp_neg_add_exp_neg_le hα hβ hlog h2 hA)
-
-/-- Under the hypotheses of `exp_neg_add_exp_neg_le`, every point of the curve
-`e^{-A} + e^{-B} = e^{-α} + e^{-β}` has `A, B > 0` and `α β ≤ A B`. -/
-private theorem mul_le_mul_of_exp_neg_add_exp_neg_eq {α β A B : ℝ} (hα : 0 < α) (hβ : 0 < β)
-    (hlog : α - β = log α - log β) (h2 : 2 ≤ α + β)
-    (h : exp (-A) + exp (-B) = exp (-α) + exp (-β)) :
-    0 < A ∧ 0 < B ∧ α * β ≤ A * B := by
-  have hone := exp_neg_add_exp_neg_le_one hα hβ hlog h2
-  have hA : 0 < A := by
-    by_contra hA
-    linarith [one_le_exp (by linarith : 0 ≤ -A), exp_pos (-B)]
-  have hB : 0 < B := by
-    by_contra hB
-    linarith [one_le_exp (by linarith : 0 ≤ -B), exp_pos (-A)]
-  refine ⟨hA, hB, le_of_not_gt fun hlt => ?_⟩
-  have hBlt : B < α * β / A := by rwa [lt_div_iff₀ hA, mul_comm]
-  have hmin := exp_neg_add_exp_neg_le hα hβ hlog h2 hA
-  have : exp (-(α * β / A)) < exp (-B) := exp_lt_exp.mpr (by linarith)
-  linarith
-
 /-! ### The two-point inequality -/
 
 /-- For `0 < p < 1`, `q = 1 - p` and `C = 1 / c(p)`, the pair `(C q, C p)` satisfies the
-hypotheses of `exp_neg_add_exp_neg_le`, and `q e^{-C q} = p e^{-C p}`. -/
+hypotheses of `Real.exp_neg_add_exp_neg_le`, and `q e^{-C q} = p e^{-C p}`. -/
 private theorem inv_twoPointConstant_pair {p C : ℝ} (hp0 : 0 < p) (hp1 : p < 1)
     (hC : C = (twoPointConstant p)⁻¹) :
     0 < C * (1 - p) ∧ 0 < C * p ∧ C * (1 - p) - C * p = log (C * (1 - p)) - log (C * p) ∧
@@ -391,15 +242,16 @@ private theorem inv_twoPointConstant_pair {p C : ℝ} (hp0 : 0 < p) (hp1 : p < 1
   have hc := twoPointConstant_pos hp0 hp1
   have hC0 : 0 < C := hC ▸ inv_pos.2 hc
   have hC2 : 2 ≤ C := by
-    rw [hC, show (2 : ℝ) = (1 / 2)⁻¹ by norm_num]
-    exact inv_anti₀ hc (twoPointConstant_le_half hp0.le hp1.le)
+    rw [hC]
+    exact (le_inv_comm₀ two_pos hc).2 (by linarith [twoPointConstant_le_half hp0.le hp1.le])
   have hCdiff : C * (1 - p - p) = log (1 - p) - log p := by
     by_cases hp : p = 1 / 2
     · subst hp
       norm_num
     · have hne : 1 - 2 * p ≠ 0 := fun h => hp (by linarith)
-      rw [hC, twoPointConstant_of_ne hp, inv_div, ← log_div hq0.ne' hp0.ne',
-        show 1 - p - p = 1 - 2 * p by ring, div_mul_cancel₀ _ hne]
+      rw [hC, twoPointConstant_of_ne hp, inv_div, ← log_div hq0.ne' hp0.ne', div_mul_eq_mul_div,
+        div_eq_iff hne]
+      ring
   refine ⟨mul_pos hC0 hq0, mul_pos hC0 hp0, ?_, by linarith, ?_⟩
   · rw [log_mul hC0.ne' hq0.ne', log_mul hC0.ne' hp0.ne']
     linear_combination hCdiff
@@ -411,7 +263,7 @@ private theorem inv_twoPointConstant_pair {p C : ℝ} (hp0 : 0 < p) (hp1 : p < 1
     linarith
 
 /-- The two-point entropy inequality when both values are nonzero, for a pair `(α, β)` as in
-`exp_neg_add_exp_neg_le` with `p α = q β`. With `m = p a² + q b²`, `h₀ = log (a² / m)` and
+`Real.exp_neg_add_exp_neg_le` with `p α = q β`. With `m = p a² + q b²`, `h₀ = log (a² / m)` and
 `h₁ = log (b² / m)`, the entropy is `p a² h₀ + q b² h₁`, and `A = α - h₀`, `B = β - h₁` lie on
 the curve `e^{-A} + e^{-B} = e^{-α} + e^{-β}`, so that `A > 0` and `A B ≥ α β`. -/
 private theorem entropy_le_of_ne_zero {p q α β a b : ℝ} (hp0 : 0 < p) (hq0 : 0 < q)
@@ -428,11 +280,15 @@ private theorem entropy_le_of_ne_zero {p q α β a b : ℝ} (hp0 : 0 < p) (hq0 :
   set B := β - log (b ^ 2 / m)
   have hcurve : exp (-A) + exp (-B) = exp (-α) + exp (-β) := by
     have hA : exp (-A) = exp (-α) * (a ^ 2 / m) := by
-      rw [show -A = -α + log (a ^ 2 / m) by simp only [A]; ring, exp_add,
-        exp_log (div_pos ha2 hm0)]
+      rw [← exp_log (div_pos ha2 hm0), ← exp_add]
+      congr 1
+      simp only [A]
+      ring
     have hB : exp (-B) = exp (-β) * (b ^ 2 / m) := by
-      rw [show -B = -β + log (b ^ 2 / m) by simp only [B]; ring, exp_add,
-        exp_log (div_pos hb2 hm0)]
+      rw [← exp_log (div_pos hb2 hm0), ← exp_add]
+      congr 1
+      simp only [B]
+      ring
     rw [hA, hB]
     nth_rewrite 1 [hαk]
     nth_rewrite 2 [hβk]
@@ -454,6 +310,16 @@ private theorem entropy_le_of_ne_zero {p q α β a b : ℝ} (hp0 : 0 < p) (hq0 :
     have : 0 ≤ A * B - α * β := by linarith
     positivity
   linarith [(mul_nonneg_iff_of_pos_left hA).mp hprod]
+
+/-- The two-point entropy inequality when the other value is zero: if `0 < p` and `e^{-γ} ≤ p`,
+then the entropy `p a² log a² - p a² log (p a²) = -p a² log p` is at most `γ p a²`. -/
+private theorem entropy_le_of_exp_neg_le {p γ : ℝ} (hp0 : 0 < p) (h : exp (-γ) ≤ p) (a : ℝ) :
+    p * (a ^ 2 * log (a ^ 2)) - p * a ^ 2 * log (p * a ^ 2) ≤ γ * (p * a ^ 2) := by
+  rcases eq_or_ne a 0 with rfl | ha
+  · simp
+  have hlp : -γ ≤ log p := (le_log_iff_exp_le hp0).2 h
+  rw [log_mul hp0.ne' (pow_ne_zero 2 ha)]
+  nlinarith [mul_le_mul_of_nonneg_left hlp (by positivity : (0 : ℝ) ≤ p * a ^ 2)]
 
 /-- The two-point entropy inequality: for `0 < p < 1`, `q = 1 - p` and real `a, b`,
 `c(p) (p a² log a² + q b² log b² - m log m) ≤ p q (a - b)²`, where `m = p a² + q b²`. -/
@@ -478,25 +344,17 @@ private theorem twoPointConstant_mul_entropy_le {p : ℝ} (hp0 : 0 < p) (hp1 : p
           mul_le_mul_of_nonneg_left key hc.le
       _ = p * q * (a - b) ^ 2 := by rw [hCdef, ← mul_assoc, mul_inv_cancel₀ hc.ne', one_mul]
   rcases eq_or_ne a 0 with rfl | ha
-  · -- `a = 0`: the entropy is `-q b² log q`, and `-log q ≤ C p` since `e^{-C p} ≤ q`.
-    have hlq : -(C * p) ≤ log q := by
-      rw [le_log_iff_exp_le hq0]
-      nlinarith [exp_pos (-(C * q)), exp_pos (-(C * p))]
-    rcases eq_or_ne b 0 with rfl | hb
-    · simp
-    simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, log_zero, mul_zero,
-      zero_add, zero_sub]
-    rw [log_mul hq0.ne' (pow_ne_zero 2 hb), neg_sq]
-    nlinarith [mul_le_mul_of_nonneg_left hlq (by positivity : (0 : ℝ) ≤ q * b ^ 2)]
+  · -- `a = 0`: the entropy is `-q b² log q`, and `e^{-C p} = q k ≤ q`.
+    have hexp : exp (-(C * p)) ≤ q := by nlinarith [exp_pos (-(C * q)), exp_pos (-(C * p))]
+    have := entropy_le_of_exp_neg_le hq0 hexp b
+    norm_num at this ⊢
+    linarith
   rcases eq_or_ne b 0 with rfl | hb
-  · -- `b = 0`: the entropy is `-p a² log p`, and `-log p ≤ C q` since `e^{-C q} ≤ p`.
-    have hlp : -(C * q) ≤ log p := by
-      rw [le_log_iff_exp_le hp0]
-      nlinarith [exp_pos (-(C * q)), exp_pos (-(C * p))]
-    simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, log_zero, mul_zero,
-      add_zero, sub_zero]
-    rw [log_mul hp0.ne' (pow_ne_zero 2 ha)]
-    nlinarith [mul_le_mul_of_nonneg_left hlp (by positivity : (0 : ℝ) ≤ p * a ^ 2)]
+  · -- `b = 0`: the entropy is `-p a² log p`, and `e^{-C q} = p k ≤ p`.
+    have hexp : exp (-(C * q)) ≤ p := by nlinarith [exp_pos (-(C * q)), exp_pos (-(C * p))]
+    have := entropy_le_of_exp_neg_le hp0 hexp a
+    norm_num at this ⊢
+    linarith
   have := entropy_le_of_ne_zero hp0 hq0 hα hβ hlog h2 (by ring) hαk hβk ha hb
   linarith
 
@@ -511,12 +369,13 @@ probability measure `π` on `Bool`, `c(π {false}) Ent_π(f²) ≤ Var_π(f)`, w
 two-point constant. -/
 theorem twoPointConstant_mul_entropy_sq_le_variance [IsProbabilityMeasure π] (f : Bool → ℝ) :
     Real.twoPointConstant (π.real {false}) * π.entropy (fun x => f x ^ 2) ≤ Var[f; π] := by
+  have hq : π.real {true} = 1 - π.real {false} := by
+    linarith [measureReal_singleton_false (μ := π), probReal_univ (μ := π)]
   have hp0 : 0 ≤ π.real {false} := measureReal_nonneg
-  have hp1 : π.real {false} ≤ 1 := by
-    linarith [π.measureReal_true_eq_one_sub, (measureReal_nonneg : 0 ≤ π.real {true})]
+  have hp1 : π.real {false} ≤ 1 := by linarith [(measureReal_nonneg : 0 ≤ π.real {true})]
   rcases hp0.lt_or_eq with hp0 | hp0
   · rcases hp1.lt_or_eq with hp1 | hp1
-    · rw [entropy_bool, variance_bool, measureReal_true_eq_one_sub]
+    · rw [entropy_bool, variance_bool, hq]
       exact Real.twoPointConstant_mul_entropy_le hp0 hp1 (f false) (f true)
     · rw [hp1, Real.twoPointConstant_one, zero_mul]
       exact variance_nonneg f π
@@ -538,10 +397,11 @@ private theorem le_logSobolevConstant_of_dirichletForm_bool (hr : 0 ≤ r)
     (hp : 0 < π.real {false}) (hq : 0 < π.real {true}) :
     r / (2 * π.real {false} * π.real {true}) * Real.twoPointConstant (π.real {false}) ≤
       κ.logSobolevConstant π := by
+  have hq : π.real {true} = 1 - π.real {false} := by
+    linarith [measureReal_singleton_false (μ := π), probReal_univ (μ := π)]
   refine κ.le_logSobolevConstant_of_mul_entropy_sq_le_dirichletForm π
     (π.exists_entropy_sq_ne_zero_of_forall_measureReal_singleton_lt_one
-      (Bool.forall_bool.2 ⟨by linarith [π.measureReal_true_eq_one_sub], by
-        linarith [π.measureReal_true_eq_one_sub]⟩)) fun f => ?_
+      (Bool.forall_bool.2 ⟨by linarith, by linarith⟩)) fun f => ?_
   have h := π.twoPointConstant_mul_entropy_sq_le_variance f
   rw [Measure.variance_bool] at h
   rw [hE, mul_assoc]
@@ -565,7 +425,8 @@ private theorem logSobolevConstant_le_of_dirichletForm_bool_of_eq_half
     (fun x => if x then 0 else 1)
   rw [Measure.variance_bool, hE] at h
   simp only [Bool.false_eq_true, ↓reduceIte, sub_zero, one_pow, mul_one] at h
-  have hq2 : π.real {true} = 1 / 2 := by rw [π.measureReal_true_eq_one_sub, hhalf]; norm_num
+  have hq2 : π.real {true} = 1 / 2 := by
+    linarith [measureReal_singleton_false (μ := π), probReal_univ (μ := π)]
   rw [hhalf, hq2] at h ⊢
   rw [Real.twoPointConstant_half]
   norm_num at h ⊢
@@ -580,24 +441,25 @@ private theorem logSobolevConstant_le_of_dirichletForm_bool_of_ne_half
       r / (2 * π.real {false} * π.real {true}) * Real.twoPointConstant (π.real {false}) := by
   set p := π.real {false} with hpdef
   set q := π.real {true} with hqdef
-  have hpq : q = 1 - p := π.measureReal_true_eq_one_sub
+  have hpq : q = 1 - p := by
+    linarith [measureReal_singleton_false (μ := π), probReal_univ (μ := π)]
   have hqp : q - p ≠ 0 := fun h => hhalf (by linarith)
   have hlog : Real.log q - Real.log p ≠ 0 := fun h =>
     hqp (sub_eq_zero.2 (Real.log_injOn_pos hq hp (sub_eq_zero.1 h)))
   have hent : π.entropy (fun x => (if x then p else q) ^ 2) =
       p * q * ((q - p) * (Real.log q - Real.log p)) := by
+    have hm : p * q ^ 2 + q * p ^ 2 = p * q := by rw [hpq]; ring
     rw [Measure.entropy_bool, ← hpdef, ← hqdef]
     simp only [Bool.false_eq_true, ↓reduceIte]
-    rw [show p * q ^ 2 + q * p ^ 2 = p * q by rw [hpq]; ring, Real.log_pow, Real.log_pow,
-      Real.log_mul hp.ne' hq.ne', hpq]
+    rw [hm, Real.log_pow, Real.log_pow, Real.log_mul hp.ne' hq.ne', hpq]
     ring
   have hle := κ.logSobolevConstant_le_dirichletForm_div_entropy_sq π
     (f := fun x => if x then p else q) (by rw [hent]; positivity)
   rw [hE, hent] at hle
   simp only [Bool.false_eq_true, ↓reduceIte] at hle
   refine hle.trans (le_of_eq ?_)
-  rw [Real.twoPointConstant_of_ne hhalf, ← hpq, Real.log_div hq.ne' hp.ne',
-    show 1 - 2 * p = q - p by rw [hpq]; ring]
+  have h12 : 1 - 2 * p = q - p := by linarith
+  rw [Real.twoPointConstant_of_ne hhalf, ← hpq, Real.log_div hq.ne' hp.ne', h12]
   field_simp
 
 end Bool
@@ -611,7 +473,8 @@ theorem logSobolevConstant_bool (κ : Kernel Bool Bool) (π : Measure Bool)
       (π.real {false} * (κ false).real {true} + π.real {true} * (κ true).real {false}) /
         (2 * π.real {false} * π.real {true}) * Real.twoPointConstant (π.real {false}) := by
   have hE := dirichletForm_bool κ π
-  have hq := π.measureReal_true_eq_one_sub
+  have hq : π.real {true} = 1 - π.real {false} := by
+    linarith [measureReal_singleton_false (μ := π), probReal_univ (μ := π)]
   have hp0 : 0 ≤ π.real {false} := measureReal_nonneg
   have hq0 : 0 ≤ π.real {true} := measureReal_nonneg
   by_cases hdeg : π.real {false} = 0 ∨ π.real {true} = 0
@@ -623,7 +486,8 @@ theorem logSobolevConstant_bool (κ : Kernel Bool Bool) (π : Measure Bool)
     rw [Measure.entropy_bool, hq]
     rcases hdeg with h | h
     · simp [h]
-    · simp [show π.real {false} = 1 by linarith]
+    · have hp1 : π.real {false} = 1 := by linarith
+      simp [hp1]
   push Not at hdeg
   have hp := hp0.lt_of_ne' hdeg.1
   have hq' := hq0.lt_of_ne' hdeg.2

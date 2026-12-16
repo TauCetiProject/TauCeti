@@ -573,19 +573,15 @@ namespace MeasureTheory.Measure
 
 variable (π : Measure Bool)
 
-/-- The masses of the two points of `Bool` add up to one under a probability measure. -/
-theorem measureReal_true_eq_one_sub [IsProbabilityMeasure π] :
-    π.real {true} = 1 - π.real {false} := by
-  rw [← probReal_compl_eq_one_sub (measurableSet_singleton false), Bool.compl_singleton,
-    Bool.not_false]
-
 /-- The variance of a function on `Bool` under a probability measure is
 `π {false} π {true} (f false - f true)²`. -/
 theorem variance_bool [IsProbabilityMeasure π] (f : Bool → ℝ) :
     Var[f; π] = π.real {false} * π.real {true} * (f false - f true) ^ 2 := by
   rw [TauCeti.variance_fintype, integral_fintype Integrable.of_finite]
   simp only [Fintype.sum_bool, smul_eq_mul]
-  rw [measureReal_true_eq_one_sub]
+  -- `{true}` is the complement of `{false}`, so its mass is `1 - π {false}`.
+  rw [← Bool.not_false, ← Bool.compl_singleton,
+    probReal_compl_eq_one_sub (measurableSet_singleton false)]
   ring
 
 end MeasureTheory.Measure
