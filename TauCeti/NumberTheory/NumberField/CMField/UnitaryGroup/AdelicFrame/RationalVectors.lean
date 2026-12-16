@@ -52,6 +52,8 @@ is its own annihilator in `𝔸^ι` and that `ψ` is primitive.
   the adelic Heisenberg datum.
 * `TauCeti.FramedHermitianSpace.adelicMulVec_map_rationalVectors_standard`: rational matrices
   carry rational vectors of standard spaces to rational vectors.
+* `TauCeti.FramedHermitianSpace.rationalVectors_injective`: distinct vectors of `E^ι` have
+  distinct rational vectors.
 * `TauCeti.FramedHermitianSpace.denseRange_snd_rationalVectors`,
   `TauCeti.FramedHermitianSpace.denseRange_fst_rationalVectors`: the finite parts of the rational
   vectors are dense in `𝔸_fⁿ`, and their infinite parts are dense in `E_∞ⁿ`.
@@ -133,6 +135,12 @@ theorem adelicMulVec_map_rationalVectors_standard {κ : Type*} [Fintype κ] [Dec
 theorem frameCoords_rationalVectors (γ : ι → E) :
     V.frameCoords (V.rationalVectors γ) = algebraMap E 𝔸[E] ∘ γ := by
   rw [rationalVectors_eq_frameCoords_symm, ContinuousAddEquiv.apply_symm_apply]
+
+/-- Distinct vectors of `E^ι` have distinct rational vectors. -/
+theorem rationalVectors_injective : Function.Injective V.rationalVectors := fun a b h ↦ by
+  have h_coords := congrArg V.frameCoords h
+  rw [frameCoords_rationalVectors, frameCoords_rationalVectors] at h_coords
+  exact (algebraMap E 𝔸[E]).injective.comp_left h_coords
 
 /-- An adelic vector is a rational vector exactly when its frame coordinates are rational. -/
 theorem mem_range_rationalVectors_iff (u : (ι → InfiniteAdeleRing E) × (ι → 𝔸ᶠ[E])) :

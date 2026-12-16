@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Group.FundamentalDomain
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.Vacuum
 import TauCeti.MeasureTheory.Group.LIntegral
+import TauCeti.MeasureTheory.Measure.Haar.Quotient
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdaptedPoint.WeilData
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.Slice
 import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 /-!
@@ -23,6 +26,9 @@ of `𝔸^p / E^p` of the sums of `‖T_ξ f‖` over the translates by `E^p`, wh
 controls. The form `∫ ⟨T_ξ f, T_ξ f'⟩ dν(ξ)` is then invariant under
 the Heisenberg operators of `V`, so it is a multiple of `⟨f, f'⟩`.
 
+For the slices themselves, the integral `∫ f[ξ] dν(ξ)` against a Haar measure `ν` on `𝔸^p` is
+the zero term of the splitting with `k` and `l` exchanged, times the covolume of `E^p`.
+
 ## Main results
 
 * `TauCeti.IsotropicSplitting.IsMixedLaw.integrable_apply`: `ξ ↦ T_ξ f` is integrable for every
@@ -33,6 +39,9 @@ the Heisenberg operators of `V`, so it is a multiple of `⟨f, f'⟩`.
   `∫ ⟨T_ξ f, T_ξ f'⟩ dν(ξ) = C ⟨f, f'⟩` for all `f, f'`.
 * `TauCeti.IsotropicSplitting.IsMixedLaw.exists_pos_integral_innerSL_apply_eq_mul`: if `T_0 ≠ 0`,
   then `C > 0`.
+* `TauCeti.IsotropicSplitting.measureReal_smul_zeroTerm_swap`: for a Haar measure `ν` on `𝔸^p` and
+  a fundamental domain `𝓕` of `E^p`, `ν(𝓕) · ev_{D'} f = ∫ f[ξ] dν(ξ)`, where `D'` is `D` with `k`
+  and `l` exchanged.
 
 ## References
 
@@ -43,7 +52,10 @@ of https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a
 descended from https://github.com/lsernau/grh-lean), and the positivity of `C` from the private
 `New.Space.Splitting.exists_norm_sq_and_phase_of_zeroTerm_omega_levi` there. The source states
 these for the slices and the Haar measure of `𝔸^p`; here they hold for every family with the
-mixed law and every Haar measure.
+mixed law and every Haar measure. `measureReal_smul_zeroTerm_swap` is ported from the private
+`New.Space.Splitting.symm_zeroTerm_eq_integral` in `src/Lib/Weil/DualPair/MixedModel.lean` of the
+same repository, which takes the Haar measure for which `E^p` has covolume one; here `ν` is any
+Haar measure and the covolume `ν(𝓕)` appears as a factor.
 -/
 
 public section
@@ -189,6 +201,83 @@ theorem IsMixedLaw.exists_pos_integral_innerSL_apply_eq_mul (hT : D.IsMixedLaw W
     rw [integral_congr_ae (.of_forall h_uu), integral_complex_ofReal, integral_const_mul] at h
     simpa [u, innerSL_dataWeilRep, (W.isVacuum_adelicVacuum s).apply_zero] using h.symm
   exact ⟨‖w‖ ^ 2 * ∫ ξ, φ ξ * φ ξ ∂ν, by positivity, fun f f' ↦ by rw [hC, hCu]⟩
+
+/-! ### The zero term of the exchanged splitting -/
+
+section Swap
+
+variable (D) (μ : Measure (((p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) ⧸
+    (FramedHermitianSpace.standard E p).rationalVectors.range))
+  [μ.IsAddHaarMeasure] [IsProbabilityMeasure μ]
+  {θ : W.spaceOfData s →L[ℂ] ℂ} {θ₀ : W.spaceOfData s₀ →L[ℂ] ℂ}
+  (hθ : IsLatticeInvariant V.rationalVectors θ)
+  {ν₀ : Measure (((n₀ → InfiniteAdeleRing E) × (n₀ → 𝔸ᶠ[E])) ⧸ V₀.rationalVectors.range)}
+  [IsProbabilityMeasure ν₀] [ν₀.IsAddRightInvariant]
+  (hθ₀ : IsThetaFunctional V₀.rationalVectors ν₀ θ₀)
+  {𝓕 : Set ((p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E]))}
+
+include h₄ h₇ hθ hθ₀ in
+/-- **The zero term of the exchanged splitting is the integral of the slices**:
+`ν(𝓕) · ev_{D'} f = ∫ f[ξ] dν(ξ)`, where `D'` is `D` with the frames `k` and `l` exchanged, `ν` is
+a Haar measure on `𝔸^p` and `𝓕` is a fundamental domain of the rational vectors `E^p` (one exists
+by `TauCeti.FramedHermitianSpace.exists_isAddFundamentalDomain_range_rationalVectors`). Here `E`
+contains primitive fourth and seventh roots of unity, `θ` is invariant under the rational vectors
+of `V`, `θ₀` is a theta functional of `V₀` for a right-invariant probability measure on the core
+quotient, and the zero terms are taken against the Haar probability measure `μ` on
+`𝔸^p / E^p`. -/
+theorem measureReal_smul_zeroTerm_swap
+    (h𝓕 : IsAddFundamentalDomain (FramedHermitianSpace.standard E p).rationalVectors.range.op
+      𝓕 ν) (f : W.spaceOfData s) :
+    ν.real 𝓕 • D.swap.zeroTerm W μ θ θ₀ f = ∫ ξ, D.slice W μ θ θ₀ ξ f ∂ν := by
+  have hT := D.isMixedLaw_slice W μ hθ hθ₀
+  refine hθ₀.injective_apply_heisenbergRep (funext fun y ↦ ?_)
+  beta_reduce
+  rw [← dataHeisenbergRep_eq]
+  have h_comm := (θ₀ ∘L W.dataHeisenbergRep s₀ y).integral_comp_comm
+    (hT.integrable_apply W h₄ h₇ ν f)
+  simp only [ContinuousLinearMap.comp_apply] at h_comm
+  rw [ContinuousLinearMap.map_smul_of_tower, ContinuousLinearMap.map_smul_of_tower,
+    D.swap.apply_dataHeisenbergRep_zeroTerm W μ hθ h₄ h₇ hθ₀, ← h_comm]
+  set g := W.dataHeisenbergRep s (D.coreVec y) f
+  -- The slices are equivariant along the core.
+  have h_core (ξ) : W.dataHeisenbergRep s₀ y (D.slice W μ θ θ₀ ξ f) = D.slice W μ θ θ₀ ξ g := by
+    simpa using ((isMixedLaw_iff D W).1 hT ξ 0 y 0 f).symm
+  -- The sum of `θ₀(g[b + γ])` over `γ ∈ E^p` is `θ(ϱ(x⁻¹ l b) g)`, by the theta expansion.
+  have h_sum (b) : HasSum
+      (fun γ : (FramedHermitianSpace.standard E p).rationalVectors.range.op ↦
+        θ₀ (D.slice W μ θ θ₀ (γ +ᵥ b) g)) (θ (W.dataHeisenbergRep s (D.lVec b) g)) := by
+    refine ((AddMonoidHom.ofInjective (FramedHermitianSpace.standard E p).rationalVectors_injective
+      ).toEquiv.trans (AddSubgroup.equivOp _)).hasSum_iff.1 ?_
+    convert D.hasSum_apply_slice_rationalVectors W μ hθ h₄ h₇ hθ₀
+      (W.dataHeisenbergRep s (D.lVec b) g) using 2 with ξ
+    simp only [Function.comp_apply, Equiv.trans_apply, AddSubgroup.vadd_def,
+      AddSubgroup.equivOp_apply_coe, AddEquiv.toEquiv_eq_coe, EquivLike.coe_coe,
+      AddMonoidHom.ofInjective_apply, op_vadd_eq_add, ← hT.apply_add, add_comm b]
+  have h_inv := D.swap.apply_dataHeisenbergRep_kVec_of_mem W hθ
+  rw [swap_kVec] at h_inv
+  -- So the sums over the classes are the theta values defining the exchanged zero term.
+  have h_aut : QuotientAddGroup.automorphize
+      (Γ := (FramedHermitianSpace.standard E p).rationalVectors.range)
+      (fun ξ ↦ θ₀ (D.slice W μ θ θ₀ ξ g)) =
+      fun q ↦ θ (W.dataHeisenbergRep s (D.lVec (Quotient.out q)) g) := by
+    funext q
+    obtain ⟨b, rfl⟩ := QuotientAddGroup.mk_surjective q
+    obtain ⟨⟨γ, hγ⟩, h_out⟩ := QuotientAddGroup.mk_out_eq_add
+      (s := (FramedHermitianSpace.standard E p).rationalVectors.range) b
+    rw [QuotientAddGroup.automorphize_mk, (h_sum b).tsum_eq, h_out]
+    exact ((W.dataHeisenbergRep s).apply_map_add_of_mem (D.adelicHeisenbergDatum_lVec_lVec _ _)
+      h_inv g b hγ).symm
+  have : Countable (FramedHermitianSpace.standard E p).rationalVectors.range :=
+    (Set.countable_range _).to_subtype
+  simp only [h_core]
+  rw [h𝓕.integral_eq_measureReal_smul_integral_automorphize μ
+    (θ₀.integrable_comp (hT.integrable_apply W h₄ h₇ ν g)) (h_aut ▸
+      ((W.dataHeisenbergRep s).continuous_apply_map_out (D.adelicHeisenbergDatum_lVec_lVec _ _)
+        h_inv g).aestronglyMeasurable), h_aut]
+  simp only [D.swap.dataHeisenbergRep_coreVec_add_kVec W]
+  simp only [swap_kVec, coreVec_eq_of_ι_eq D (swap_ι D), g]
+
+end Swap
 
 end IsotropicSplitting
 
