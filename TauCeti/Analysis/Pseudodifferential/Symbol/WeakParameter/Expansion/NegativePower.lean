@@ -41,9 +41,11 @@ symbol serving all truncations:
   (`coefficient_balakrishnanIntegral_normalizedResolvent_eq_conjContinuousAlgEquiv_rpow` in the
   namespace `TauCeti.WeakParameterSymbol`).
 * **Cut off in the position.** For a smooth real function `ψ` of the position, the Balakrishnan
-  integral of `ψ Bₙ` is the classical symbol `ψ c` up to a symbol of order `-N - d σ` vanishing
-  where `ψ = 0`. These are the symbols whose quantizations, between the cutoffs of a chart, make up
-  the integral of the patched resolvent parametrices of an operator on a manifold.
+  integral of `ψ Bₙ` is, up to a symbol of order `-N - d σ` vanishing where `ψ = 0`, one classical
+  symbol of order `-d σ` that vanishes where `ψ = 0` and whose principal symbol is `ψ` times the
+  integral of the normalized resolvent. These are the symbols whose quantizations, between the
+  cutoffs of a chart, make up the integral of the patched resolvent parametrices of an operator on
+  a manifold.
 
 The lower-order terms `aₗ` enter only through the recursion of the `qⱼ`, which keeps them
 quasi-homogeneous (`isQuasiHomogeneousAbove_expansionRightNormalizedResolventTerms` in the

@@ -79,8 +79,9 @@ so that their Balakrishnan integrals exist, and computes the leading part of the
   classical symbol `c` of order `-d σ` such that the integral of every `Bₙ` is `c` up to a symbol of
   order `-N - d σ`
   (`TauCeti.WeakParameterSymbol.exists_classicalSymbol_forall_balakrishnanIntegral_eq_sub`). The
-  same holds after multiplication by a smooth function `ψ` of the position, with the classical
-  symbol `ψ c` and remainders vanishing where `ψ = 0`
+  same holds after multiplication by a smooth function `ψ` of the position, with a classical
+  symbol that vanishes where `ψ = 0` and whose principal symbol is `ψ` times the integral of the
+  normalized resolvent, and remainders vanishing where `ψ = 0`
   (`exists_classicalSymbol_forall_balakrishnanIntegral_ofSpatial_comp_eq_sub` in the namespace
   `TauCeti.WeakParameterSymbol`).
   The truncations of the parametrices of an expansion `1 - r (p + a₀ + a₁ + ⋯)` are the case of
