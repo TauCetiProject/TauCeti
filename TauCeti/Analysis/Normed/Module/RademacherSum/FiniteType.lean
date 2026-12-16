@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Module.RademacherSum.TypeCotype
+import TauCeti.Analysis.Normed.Module.Basic
 
 /-!
 # Finite Rademacher type constants
@@ -94,9 +95,9 @@ private theorem bounded_typeConstant_tests (n : ℕ) :
   ⟨√n, Set.forall_mem_range.mpr typeConstant_test_le_sqrt⟩
 
 /-- The finite type constant is nonnegative, including at length zero. -/
-theorem rademacherTypeConstant_nonneg (n : ℕ) : 0 ≤ rademacherTypeConstant E n :=
-  (rademacherSecondMoment_nonneg (WithLp.ofLp (0 : PiLp 2 (fun _ : Fin n ↦ E)))).trans
-    (le_ciSup (bounded_typeConstant_tests n) ⟨0, by simp⟩)
+theorem rademacherTypeConstant_nonneg (n : ℕ) : 0 ≤ rademacherTypeConstant E n := by
+  rw [rademacherTypeConstant_def]
+  exact Real.iSup_nonneg fun x ↦ rademacherSecondMoment_nonneg (WithLp.ofLp x.val)
 
 /-- A normalized family is bounded by the finite type constant. -/
 theorem rademacherSecondMoment_le_typeConstant {n : ℕ} (x : Fin n → E)
@@ -157,18 +158,14 @@ theorem rademacherTypeConstant_le_iff {n : ℕ} {C : ℝ} (hC : 0 ≤ C) :
   constructor
   · intro h x
     let N := ‖WithLp.toLp 2 x‖
-    by_cases hN : N = 0
-    · have hx (i : Fin n) : ‖x i‖ = 0 := by
-        have := PiLp.norm_apply_le (WithLp.toLp 2 x) i
-        exact le_antisymm (this.trans hN.le) (norm_nonneg _)
-      exact (rademacherSecondMoment_le_sum_norm x).trans (by
-        simp only [hx, sum_const_zero]
-        exact mul_nonneg hC (norm_nonneg _))
+    by_cases hN : ‖WithLp.toLp 2 x‖ = 0
+    · exact (rademacherSecondMoment_le_sum_norm x).trans (by
+        simpa only [hN, mul_zero] using
+          PiLp.sum_norm_le_sqrt_card_mul_norm (WithLp.toLp 2 x))
     have hNpos : 0 < N := lt_of_le_of_ne (norm_nonneg _) (Ne.symm hN)
     have hunit : ‖WithLp.toLp 2 (fun i ↦ N⁻¹ • x i)‖ ≤ 1 := by
-      rw [← Pi.smul_def, WithLp.toLp_smul, norm_smul,
-        Real.norm_of_nonneg (inv_nonneg.mpr hNpos.le)]
-      exact (inv_mul_cancel₀ hN).le
+      rw [← Pi.smul_def, WithLp.toLp_smul]
+      exact norm_inv_norm_smul_le_one (WithLp.toLp 2 x)
     have ht := (rademacherSecondMoment_le_typeConstant _ hunit).trans h
     rw [rademacherSecondMoment_smul, Real.norm_of_nonneg (inv_nonneg.mpr hNpos.le)] at ht
     simpa only [mul_comm] using (inv_mul_le_iff₀ hNpos).mp ht
