@@ -79,28 +79,6 @@ namespace TauCeti
 
 variable {X : Type*} [Fintype X]
 
-/-! ### The all-ones matrix -/
-
-/-- The square of the all-ones matrix is `|X|` times itself. -/
-private theorem allOnes_mul_allOnes :
-    (Matrix.of fun _ _ => (1 : ℝ) : Matrix X X ℝ) * (Matrix.of fun _ _ => 1) =
-      (Fintype.card X : ℝ) • Matrix.of fun _ _ => 1 := by
-  ext x y
-  simp [Matrix.mul_apply]
-
-/-- On a nonempty type, `J / |X|` is idempotent. -/
-private theorem isIdempotentElem_inv_smul_allOnes [Nonempty X] :
-    IsIdempotentElem ((Fintype.card X : ℝ)⁻¹ • Matrix.of fun _ _ => (1 : ℝ) : Matrix X X ℝ) := by
-  have hX : (Fintype.card X : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
-  rw [IsIdempotentElem, smul_mul_smul_comm, allOnes_mul_allOnes, smul_smul, mul_assoc,
-    inv_mul_cancel₀ hX, mul_one]
-
-/-- On a nonempty type, `J / |X|` has trace one. -/
-private theorem trace_inv_smul_allOnes [Nonempty X] :
-    ((Fintype.card X : ℝ)⁻¹ • Matrix.of fun _ _ => (1 : ℝ) : Matrix X X ℝ).trace = 1 := by
-  have hX : (Fintype.card X : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
-  simp [Matrix.trace, hX]
-
 variable [DecidableEq X] {d : ℕ}
 
 /-- A family of primitive idempotents of a scheme with class function `rel`: a complete family
@@ -118,13 +96,6 @@ structure IsPrimitiveIdempotents (rel : X → X → Fin (d + 1)) (E : Fin (d + 1
   mem_bmAlgebra : ∀ i, E i ∈ bmAlgebra rel
   /-- The idempotent of index `0` is `J / |X|`. -/
   apply_zero : E 0 = (Fintype.card X : ℝ)⁻¹ • Matrix.of fun _ _ => 1
-
-/-- The Bose–Mesner algebra of a scheme, as a commutative ring. -/
-private abbrev IsAssocScheme.bmCommRing {rel : X → X → Fin (d + 1)} (h : IsAssocScheme rel) :
-    CommRing h.bmSubalgebra :=
-  { (inferInstance : Ring h.bmSubalgebra) with
-    mul_comm := fun a b ↦ Subtype.ext <| h.mul_comm_of_mem_bmAlgebra
-      ((h.mem_bmSubalgebra).1 a.property) ((h.mem_bmSubalgebra).1 b.property) }
 
 namespace IsPrimitiveIdempotents
 
@@ -160,7 +131,7 @@ theorem posSemidef (h : IsAssocScheme rel) (hE : IsPrimitiveIdempotents rel E)
 /-- The multiplicity of the idempotent `E 0 = J / |X|` is `1`. -/
 theorem trace_apply_zero (hE : IsPrimitiveIdempotents rel E) : (E 0).trace = 1 := by
   have : Nonempty X := not_isEmpty_iff.1 fun _ ↦ hE.ne_zero 0 (Subsingleton.elim _ _)
-  rw [hE.apply_zero, trace_inv_smul_allOnes]
+  rw [hE.apply_zero, trace_inv_card_smul_allOnes (Nat.cast_ne_zero.2 Fintype.card_ne_zero)]
 
 /-- The multiplicities `tr E_i` of the primitive idempotents add up to `|X|`. -/
 theorem sum_trace (hE : IsPrimitiveIdempotents rel E) :
@@ -261,8 +232,7 @@ theorem exists_isPrimitiveIdempotents (h : IsAssocScheme rel) :
     (h.mem_bmSubalgebra).2 (Submodule.smul_mem _ _ (matrixOf_mem_bmAlgebra rel fun _ ↦ 1))⟩
   have hJ₀ : IsPrimitiveIdempotent J₀ :=
     IsPrimitiveIdempotent.of_map h.bmSubalgebra.val Subtype.val_injective
-      (isIdempotentElem_inv_smul_allOnes.isPrimitiveIdempotent_of_trace_eq_one
-        trace_inv_smul_allOnes)
+      isPrimitiveIdempotent_inv_card_smul_allOnes
   obtain ⟨i₀, hi₀, -⟩ := he.existsUnique_eq_of_isPrimitiveIdempotent hep hJ₀
   -- Reindex so that `J / |X|` comes first.
   let σ := Equiv.swap 0 i₀
