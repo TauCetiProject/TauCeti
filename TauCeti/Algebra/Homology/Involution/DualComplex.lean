@@ -304,6 +304,17 @@ theorem isIso_formDualComplexEval [∀ p, Module.Finite R (K.X p)]
     IsIso (J.formDualComplexEval K) :=
   isIso_formDualComplexEval_iff.2 fun _ ↦ J.formDualEval_bijective h
 
+/-- When the bidual map is an isomorphism, its inverse sends a functional `y` of degree `p` on `DC`
+to the element `x` of `C_p` with `J (f x) = (-1)ᵖ y f` for every functional `f` on `(DC)_(-p)`,
+with `x` read in `C_(-(-p))`. -/
+theorem inv_formDualComplexEval_f_apply [IsIso (J.formDualComplexEval K)] (p : ℤ)
+    (y : (J.formDualComplex (J.formDualComplex K)).X p) (f : (J.formDualComplex K).X (-p)) :
+    J (f ((K.XIsoOfEq (neg_neg p).symm).hom.hom (((inv (J.formDualComplexEval K)).f p).hom y))) =
+      p.negOnePow • y f := by
+  conv_rhs => rw [← Iso.inv_hom_id_apply (Hom.isoApp (asIso (J.formDualComplexEval K)) p) y]
+  rw [Hom.isoApp_hom, Hom.isoApp_inv, asIso_hom, asIso_inv, formDualComplexEval_f_apply, smul_smul,
+    Int.units_mul_self, one_smul]
+
 /-! ### The identity involution on a commutative ring -/
 
 section Trivial
@@ -325,6 +336,11 @@ def formDualComplexTrivialIso : (trivial S S).formDualComplex K ≅ K.linearDual
 theorem formDualComplexTrivialIso_hom_f_apply (p : ℤ) (f : ((trivial S S).formDualComplex K).X p)
     (x : K.X (-p)) : ((formDualComplexTrivialIso K).hom.f p).hom f x = f x :=
   formDualTrivialEquiv_apply f x
+
+@[simp]
+theorem formDualComplexTrivialIso_inv_f_apply (p : ℤ) (f : K.linearDual.X p) (x : K.X (-p)) :
+    ((formDualComplexTrivialIso K).inv.f p).hom f x = f x :=
+  formDualTrivialEquiv_symm_apply f x
 
 end Trivial
 
