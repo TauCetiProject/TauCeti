@@ -51,8 +51,7 @@ theorem egf_lah {A : Type*} [Semiring A] [Algebra ℚ A] (k : ℕ) :
     ext n
     simp [Algebra.smul_def]
   ext n
-  rw [PowerSeries.coeff_smul, coeff_egf, smul_eq_mul, show algebraMap ℚ ℚ = RingHom.id ℚ from rfl,
-    RingHom.id_apply]
+  rw [PowerSeries.coeff_smul, coeff_egf, smul_eq_mul, Algebra.algebraMap_self_apply]
   cases k with
   | zero =>
     cases n with
@@ -72,7 +71,9 @@ theorem egf_lah {A : Type*} [Semiring A] [Algebra ℚ A] (k : ℕ) :
         linear_combination h
       rw [key]
       split_ifs with hkm
-      · rw [coeff_mk, Nat.add_sub_add_right, Nat.add_sub_cancel' (Nat.le_of_succ_le_succ hkm)]
+      · rw [coeff_mk]
+        congr 2
+        omega
       · rw [Nat.choose_eq_zero_of_lt (by omega), Nat.cast_zero]
 
 end TauCeti
