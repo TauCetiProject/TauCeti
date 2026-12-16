@@ -28,15 +28,7 @@ lengths are the lengths of the rows `i < μ.colLen 0` (`YoungDiagram.coe_rowLens
 counts over them are sums and counts over rows (`YoungDiagram.sum_map_coe_rowLens`,
 `YoungDiagram.card_filter_coe_rowLens`).  Since
 the rows exhaust the cells, the row lengths also determine the diagram
-(`YoungDiagram.rowLen_injective`).  A list of lists whose lengths are the row lengths of a
-diagram, such as the rows of a tableau, has a list of the length of row `i` at each index `i`
-(`YoungDiagram.length_getD_of_map_length_eq_rowLens`,
-`YoungDiagram.length_getElem_of_map_length_eq_rowLens`), an index for the row of every cell
-(`YoungDiagram.lt_length_of_map_length_eq_rowLens`) and a position in that row for its column
-(`YoungDiagram.lt_length_getElem_of_map_length_eq_rowLens`,
-`YoungDiagram.getD_map_getD_of_map_length_eq_rowLens`), and no entry outside the diagram
-(`YoungDiagram.getD_map_getD_of_map_length_eq_rowLens_of_notMem`).  Cutting the same count column
-by column,
+(`YoungDiagram.rowLen_injective`).  Cutting the same count column by column,
 `YoungDiagram.card_filter_fst_lt_filter_snd_eq` counts the cells of the first `k` rows
 lying in a fixed column; summing that count over the columns gives the counting core
 `YoungDiagram.card_filter_le_sum_take_rowLens`, which bounds the elements of row less than `k` in
@@ -45,6 +37,16 @@ a column, by the cells of the first `k` rows.  The same row-by-row reading appli
 of the cells, not only to counting them all: `YoungDiagram.card_filter_cells` counts the cells
 satisfying a predicate one row at a time, and `YoungDiagram.prod_cells_eq_prod_range` reads a
 product over the cells the same way (`YoungDiagram.sum_cells_eq_sum_range` for a sum).
+
+A list of lists whose lengths are the row lengths of a diagram, such as the rows of a tableau, has
+a list of the length of row `i` at each index `i`
+(`YoungDiagram.length_getD_of_map_length_eq_rowLens`,
+`YoungDiagram.length_getElem_of_map_length_eq_rowLens`), an index for the row of every cell
+(`YoungDiagram.lt_length_of_map_length_eq_rowLens`) and a position in that row for its column
+(`YoungDiagram.lt_length_getElem_of_map_length_eq_rowLens`,
+`YoungDiagram.lt_length_getD_of_map_length_eq_rowLens`,
+`YoungDiagram.getD_map_getD_of_map_length_eq_rowLens`), and no entry outside the diagram
+(`YoungDiagram.getD_map_getD_of_map_length_eq_rowLens_of_notMem`).
 
 The partial sums are the shape of every dominance statement about partitions, since dominance
 compares partial sums of decreasingly sorted parts, and the sorted parts of a partition are the
@@ -172,6 +174,14 @@ theorem lt_length_getElem_of_map_length_eq_rowLens {α : Type*} {μ : YoungDiagr
   rw [length_getElem_of_map_length_eq_rowLens h]
   exact mem_iff_lt_rowLen.mp hij
 
+/-- In a list of lists whose lengths are the row lengths of `μ`, the list read off at the row of a
+cell of `μ`, with the empty list as default value, is long enough to hold the cell. -/
+theorem lt_length_getD_of_map_length_eq_rowLens {α : Type*} {μ : YoungDiagram}
+    {rows : List (List α)} (h : rows.map List.length = μ.rowLens) {i j : ℕ} (hij : (i, j) ∈ μ) :
+    j < (rows.getD i []).length := by
+  rw [length_getD_of_map_length_eq_rowLens h]
+  exact mem_iff_lt_rowLen.mp hij
+
 /-- In a list of lists whose lengths are the row lengths of `μ`, mapping `f` over the list at
 index `i` and reading off position `j`, for a cell `(i, j)` of `μ`, gives `f` of the `j`-th entry
 of that list, whatever the default value. -/
@@ -179,12 +189,9 @@ theorem getD_map_getD_of_map_length_eq_rowLens {α β : Type*} {μ : YoungDiagra
     {rows : List (List α)} (h : rows.map List.length = μ.rowLens) (f : α → β) (d : β) {i j : ℕ}
     (hij : (i, j) ∈ μ) :
     ((rows.getD i []).map f).getD j d =
-      f ((rows.getD i [])[j]'(by
-        rw [length_getD_of_map_length_eq_rowLens h]
-        exact mem_iff_lt_rowLen.mp hij)) := by
-  rw [List.getD_eq_getElem _ _ (by
-    rw [List.length_map, length_getD_of_map_length_eq_rowLens h]
-    exact mem_iff_lt_rowLen.mp hij), List.getElem_map]
+      f ((rows.getD i [])[j]'(lt_length_getD_of_map_length_eq_rowLens h hij)) := by
+  rw [List.getD_eq_getElem _ _ (by simpa using lt_length_getD_of_map_length_eq_rowLens h hij),
+    List.getElem_map]
 
 /-- In a list of lists whose lengths are the row lengths of `μ`, mapping `f` over the list at
 index `i` and reading off position `j` gives the default value when `(i, j)` is not a cell of

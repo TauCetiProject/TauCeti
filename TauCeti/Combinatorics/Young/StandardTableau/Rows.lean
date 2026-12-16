@@ -67,8 +67,8 @@ theorem getElem_toRows (T : StandardYoungTableau μ) (i : ℕ) (hi : i < T.toRow
 @[simp]
 theorem length_getD_getElem?_toRows (T : StandardYoungTableau μ) (i : ℕ) :
     (T.toRows[i]?.getD []).length = μ.rowLen i := by
-  rw [← getD_eq_getElem?_getD, ← getD_map T.toRows [] length, map_length_toRows]
-  exact YoungDiagram.getD_rowLens μ i
+  rw [← getD_eq_getElem?_getD]
+  exact YoungDiagram.length_getD_of_map_length_eq_rowLens T.map_length_toRows i
 
 /-- Looking up the coordinates of a cell in the row representation recovers its label. -/
 @[simp]
@@ -258,12 +258,10 @@ column. -/
 theorem rowsEquiv_symm_apply (rows : {rows : List (List (Fin μ.card)) //
     rows.IsTableauRows ∧ rows.map length = μ.rowLens ∧
       rows.flatten.Perm (finRange μ.card)}) (c : ↥μ.cells) :
-    (rowsEquiv μ).symm rows c = (rows.val[c.val.1]'(by
-      simpa [← length_map (f := length), rows.property.2.1] using μ.lt_colLen_zero_of_mem
-          c.property))[c.val.2]'(by
-      rw [← getElem_map length, getElem_of_eq rows.property.2.1, YoungDiagram.get_rowLens]
-      · exact YoungDiagram.mem_iff_lt_rowLen.mp c.property
-      · simpa [rows.property.2.1] using μ.lt_colLen_zero_of_mem c.property) := by
+    (rowsEquiv μ).symm rows c =
+      (rows.val[c.val.1]'(YoungDiagram.lt_length_of_map_length_eq_rowLens rows.property.2.1
+        c.property))[c.val.2]'(YoungDiagram.lt_length_getElem_of_map_length_eq_rowLens
+          rows.property.2.1 c.property) := by
   have key (rs : List (List (Fin μ.card))) (h : ((rowsEquiv μ).symm rows).toRows = rs) h₁ h₂ :
       (rowsEquiv μ).symm rows c = (rs[c.val.1]'h₁)[c.val.2]'h₂ := by
     subst h
