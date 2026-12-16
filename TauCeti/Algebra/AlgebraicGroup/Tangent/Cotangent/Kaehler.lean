@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.HopfAlgebra.Basic
 public import Mathlib.RingTheory.Kaehler.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.BaseChange
+public import TauCeti.Algebra.Coalgebra.BaseChange
 public import TauCeti.RingTheory.FittingIdeal.BaseChange
 
 /-!
@@ -36,8 +37,9 @@ over `R`. For a finite locally free group `G = Spec H` this is Fargues's identit
   `a ↦ ∑ a₍₁₎ ⊗ [a₍₂₎]` with values in `A ⊗[R] ω`.
 * `TauCeti.HopfAlgebra.invariantDifferential`: the invariant differential
   `x ↦ ∑ S(x₍₁₎) d x₍₂₎`.
-* `TauCeti.HopfAlgebra.kaehlerDifferentialEquiv`: the `H`-linear equivalence
+* `TauCeti.HopfAlgebra.kaehlerDifferentialEquivTensorCotangentSpace`: the `H`-linear equivalence
   `Ω[H⁄R] ≃ₗ[H] H ⊗[R] ω`.
+* The instance `Module.Finite H Ω[H⁄R]` when `ω` is finite over `R`.
 * `TauCeti.HopfAlgebra.fittingIdeal_kaehlerDifferential`: `Fitt_k(Ω[H⁄R]) = Fitt_k(ω) H`.
 
 ## References
@@ -57,16 +59,6 @@ namespace Bialgebra
 
 variable (R A : Type*) [CommRing R] [CommRing A] [Bialgebra R A]
 
-/-- Over `A`, the counit of `A ⊗[R] A` sends `Δ a` back to `a`. -/
-private theorem counit_comul_baseChange (a : A) :
-    counit (R := A) (comul (R := R) a : A ⊗[R] A) = a := by
-  have key (x : A ⊗[R] A) :
-      counit (R := A) x = TensorProduct.rid R A (counit.lTensor A x) := by
-    induction x with
-    | tmul a b => simp [TensorProduct.counit_tmul, Algebra.smul_def, mul_comm]
-    | add x y hx hy => simp [hx, hy]
-  simp [key, lTensor_counit_comul]
-
 /-- The derivation `a ↦ ∑ a₍₁₎ ⊗ [a₍₂₎]` of a commutative bialgebra `A` with values in
 `A ⊗[R] CotangentSpace R A`, where `[x]` is the class of `x - ε x`
 (`TauCeti.Bialgebra.cotangentMap`). Geometrically, it records the differentials at the identity of
@@ -76,7 +68,8 @@ noncomputable def comulCotangentDerivation : Derivation R A (A ⊗[R] CotangentS
   map_one_eq_zero' := by simp [Bialgebra.comul_one, Algebra.TensorProduct.one_def]
   leibniz' a b := by
     have h := baseChange_cotangentMap_mul R A A (comul a) (comul b)
-    rw [counit_comul_baseChange, counit_comul_baseChange, ← Bialgebra.comul_mul] at h
+    rw [Coalgebra.baseChange_counit_comul, Coalgebra.baseChange_counit_comul,
+      ← Bialgebra.comul_mul, LinearMap.baseChange_eq_lTensor] at h
     exact h
 
 variable {R A}
@@ -222,11 +215,12 @@ variable (R H) in
 differentials.** For a commutative Hopf algebra `H` over `R`, the `H`-module `Ω[H⁄R]` is the base
 change `H ⊗[R] ω` of the cotangent space `ω = I ⧸ I ^ 2` at the identity: in the language of
 schemes, `Ω¹_{G/S} ≅ f^* e^* Ω¹_{G/S}` for `G = Spec H`. It sends `d b` to `∑ b₍₁₎ ⊗ [b₍₂₎]`
-(`TauCeti.HopfAlgebra.kaehlerEquivTensorCotangentSpace_D`), and its inverse sends `1 ⊗ [x]` to the
-invariant differential `∑ S(x₍₁₎) d x₍₂₎`
-(`TauCeti.HopfAlgebra.kaehlerEquivTensorCotangentSpace_symm_tmul`). No finiteness or flatness is
-needed. -/
-noncomputable def kaehlerEquivTensorCotangentSpace : Ω[H⁄R] ≃ₗ[H] H ⊗[R] CotangentSpace R H :=
+(`TauCeti.HopfAlgebra.kaehlerDifferentialEquivTensorCotangentSpace_D`), and its inverse sends
+`1 ⊗ [x]` to the invariant differential `∑ S(x₍₁₎) d x₍₂₎`
+(`TauCeti.HopfAlgebra.kaehlerDifferentialEquivTensorCotangentSpace_symm_tmul`). No finiteness or
+flatness is needed. -/
+noncomputable def kaehlerDifferentialEquivTensorCotangentSpace :
+    Ω[H⁄R] ≃ₗ[H] H ⊗[R] CotangentSpace R H :=
   LinearEquiv.ofLinearMap (comulCotangentDerivation R H).liftKaehlerDifferential
     ((cotangentInvariantDifferential R H).liftBaseChange H)
     (by
@@ -242,30 +236,30 @@ noncomputable def kaehlerEquivTensorCotangentSpace : Ω[H⁄R] ≃ₗ[H] H ⊗[R
 
 /-- The comparison sends `d b` to `∑ b₍₁₎ ⊗ [b₍₂₎]`. -/
 @[simp]
-theorem kaehlerEquivTensorCotangentSpace_D (b : H) :
-    kaehlerEquivTensorCotangentSpace R H (KaehlerDifferential.D R H b) =
+theorem kaehlerDifferentialEquivTensorCotangentSpace_D (b : H) :
+    kaehlerDifferentialEquivTensorCotangentSpace R H (KaehlerDifferential.D R H b) =
       (cotangentMap R H).lTensor H (comul b) := by
-  simp [kaehlerEquivTensorCotangentSpace]
+  simp [kaehlerDifferentialEquivTensorCotangentSpace]
 
 /-- The inverse comparison sends `h ⊗ [x]` to `h` times the invariant differential of `x`. -/
 @[simp]
-theorem kaehlerEquivTensorCotangentSpace_symm_tmul (h x : H) :
-    (kaehlerEquivTensorCotangentSpace R H).symm (h ⊗ₜ cotangentMap R H x) =
+theorem kaehlerDifferentialEquivTensorCotangentSpace_symm_tmul (h x : H) :
+    (kaehlerDifferentialEquivTensorCotangentSpace R H).symm (h ⊗ₜ cotangentMap R H x) =
       h • invariantDifferential R H x := by
-  simp [kaehlerEquivTensorCotangentSpace, cotangentInvariantDifferential_cotangentMap]
+  simp [kaehlerDifferentialEquivTensorCotangentSpace, cotangentInvariantDifferential_cotangentMap]
 
 /-- The invariant differential of `x` corresponds to `1 ⊗ [x]`. -/
 @[simp]
-theorem kaehlerEquivTensorCotangentSpace_invariantDifferential (x : H) :
-    kaehlerEquivTensorCotangentSpace R H (invariantDifferential R H x) =
+theorem kaehlerDifferentialEquivTensorCotangentSpace_invariantDifferential (x : H) :
+    kaehlerDifferentialEquivTensorCotangentSpace R H (invariantDifferential R H x) =
       1 ⊗ₜ cotangentMap R H x := by
-  rw [← one_smul H (invariantDifferential R H x), ← kaehlerEquivTensorCotangentSpace_symm_tmul,
-    LinearEquiv.apply_symm_apply]
+  rw [← one_smul H (invariantDifferential R H x),
+    ← kaehlerDifferentialEquivTensorCotangentSpace_symm_tmul, LinearEquiv.apply_symm_apply]
 
 /-- If the cotangent space at the identity is finite over `R`, the Kähler differentials are
 finite over `H`. -/
 instance [Module.Finite R (CotangentSpace R H)] : Module.Finite H Ω[H⁄R] :=
-  Module.Finite.equiv (kaehlerEquivTensorCotangentSpace R H).symm
+  Module.Finite.equiv (kaehlerDifferentialEquivTensorCotangentSpace R H).symm
 
 variable (R H) in
 /-- **The Fitting ideals of the Kähler differentials of a Hopf algebra.** If the cotangent space
@@ -274,7 +268,8 @@ ring of a finite locally free group `G` and `k = 0` this is Fargues's identity `
 between the zeroth Fitting ideal of `Ω¹_{G/S}` and the pullback of `δ_G = Fitt₀ ω_G`. -/
 theorem fittingIdeal_kaehlerDifferential [Module.Finite R (CotangentSpace R H)] (k : ℕ) :
     fittingIdeal H Ω[H⁄R] k = (fittingIdeal R (CotangentSpace R H) k).map (algebraMap R H) := by
-  rw [fittingIdeal_congr (kaehlerEquivTensorCotangentSpace R H), fittingIdeal_baseChange]
+  rw [fittingIdeal_congr (kaehlerDifferentialEquivTensorCotangentSpace R H),
+    fittingIdeal_baseChange]
 
 end HopfAlgebra
 
