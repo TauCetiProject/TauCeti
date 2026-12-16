@@ -11,6 +11,7 @@ import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Algebra.Polynomial.OfFn
 import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.LinearAlgebra.Matrix.DotProduct
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
 import TauCeti.Algebra.BigOperators.Finset.WeightedVariance
@@ -41,6 +42,10 @@ preserves the pairing `(u, v) ↦ u ⬝ᵥ M *ᵥ v`, the bilinear pairing of `P
 pulls back to `N` at `(P *ᵥ x, Q *ᵥ y)`, and pairing a finite sum `∑ j ∈ s, A j *ᵥ w j` with `u`
 adjoins to `∑ j ∈ s, w j ⬝ᵥ (A j)ᵀ *ᵥ u`. Over a non-unital ring, the bilinear form of a matrix
 with its diagonal removed is its sum over ordered off-diagonal pairs.
+
+A skew-symmetric matrix `x` is skew-adjoint for the dot product, `a ⬝ᵥ x b = -(x a ⬝ᵥ b)`, and
+over a domain in which `2 ≠ 0` it satisfies `v ⬝ᵥ x v = 0`, so its
+eigenvectors for nonzero eigenvalues are isotropic for the dot product.
 
 Over a linearly ordered semiring satisfying `ExistsAddOfLE`, `v ⬝ᵥ v` is nonnegative; when the
 semiring is also commutative, the dot product satisfies the Cauchy–Schwarz inequality and the
@@ -91,6 +96,13 @@ the same affine change of the bilinear form of `A`.
   is the cardinality of the intersection of their finsets.
 * `Matrix.mul_dotProduct_mul`: the dot product of two product vectors on `m × n` factors as the
   product of the dot products on `m` and `n`.
+* `Matrix.vecMul_eq_neg_mulVec_of_transpose_eq_neg`,
+  `Matrix.dotProduct_mulVec_of_transpose_eq_neg`: a skew-symmetric matrix `x` satisfies
+  `w ᵥ* x = -(x *ᵥ w)`, so it is skew-adjoint for the dot product.
+* `Matrix.dotProduct_mulVec_self_eq_zero_of_transpose_eq_neg`: a skew-symmetric matrix `x`
+  satisfies `v ⬝ᵥ x v = 0` when `2 ≠ 0` in the domain of coefficients.
+* `Matrix.dotProduct_self_eq_zero_of_transpose_eq_neg_of_mulVec_eq_smul`: an eigenvector of a
+  skew-symmetric matrix for a nonzero eigenvalue is isotropic.
 * `TauCeti.dotProduct_pos`: the dot product of a strictly positive vector with a nonzero
   nonnegative vector is strictly positive.
 * `TauCeti.dotProduct_eq_zero_iff_of_pos`: a nonnegative vector is zero if and only if its pairing
@@ -363,6 +375,34 @@ theorem dotProduct_self_mulVec_le_of_abs_le {R : Type*} [CommRing R] [LinearOrde
         rw [← sq, ← sq_abs]
         exact pow_le_pow_left₀ (abs_nonneg _) (hB p q) 2
     _ = Fintype.card m * Fintype.card n * M ^ 2 := by simp [mul_assoc]
+
+/-- For a skew-symmetric matrix `x`, multiplying a row vector `w` by `x` gives `-(x w)`. -/
+theorem vecMul_eq_neg_mulVec_of_transpose_eq_neg {R : Type*} [CommRing R] {x : Matrix n n R}
+    (hx : xᵀ = -x) (w : n → R) : w ᵥ* x = -(x *ᵥ w) := by
+  rw [← mulVec_transpose, hx, neg_mulVec]
+
+/-- A skew-symmetric matrix `x` is skew-adjoint for the dot product:
+`a ⬝ᵥ x b = -(x a ⬝ᵥ b)`. -/
+theorem dotProduct_mulVec_of_transpose_eq_neg {R : Type*} [CommRing R] {x : Matrix n n R}
+    (hx : xᵀ = -x) (a b : n → R) : a ⬝ᵥ (x *ᵥ b) = -((x *ᵥ a) ⬝ᵥ b) := by
+  rw [dotProduct_mulVec, vecMul_eq_neg_mulVec_of_transpose_eq_neg hx, neg_dotProduct]
+
+/-- A skew-symmetric matrix `x` over a domain in which `2 ≠ 0` satisfies `v ⬝ᵥ x v = 0`. -/
+theorem dotProduct_mulVec_self_eq_zero_of_transpose_eq_neg {R : Type*} [CommRing R] [IsDomain R]
+    [NeZero (2 : R)] {x : Matrix n n R} (hx : xᵀ = -x) (v : n → R) : v ⬝ᵥ (x *ᵥ v) = 0 := by
+  have h := dotProduct_mulVec_of_transpose_eq_neg hx v v
+  rw [dotProduct_comm (x *ᵥ v)] at h
+  have h2 : (2 : R) * (v ⬝ᵥ (x *ᵥ v)) = 0 := by linear_combination h
+  exact (mul_eq_zero.1 h2).resolve_left two_ne_zero
+
+/-- An eigenvector of a skew-symmetric matrix for a nonzero eigenvalue is isotropic for the dot
+product, over a domain in which `2 ≠ 0`. -/
+theorem dotProduct_self_eq_zero_of_transpose_eq_neg_of_mulVec_eq_smul {R : Type*} [CommRing R]
+    [IsDomain R] [NeZero (2 : R)] {x : Matrix n n R} (hx : xᵀ = -x) {c : R} (hc : c ≠ 0) {v : n → R}
+    (hv : x *ᵥ v = c • v) : v ⬝ᵥ v = 0 := by
+  have h := dotProduct_mulVec_self_eq_zero_of_transpose_eq_neg hx v
+  rw [hv, dotProduct_smul, smul_eq_mul] at h
+  exact (mul_eq_zero.1 h).resolve_left hc
 
 end Matrix
 

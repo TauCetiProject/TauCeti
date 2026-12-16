@@ -7,13 +7,17 @@ module
 
 public import Mathlib.Algebra.Polynomial.Degree.Lemmas
 public import Mathlib.Algebra.Polynomial.EraseLead
+public import Mathlib.Algebra.Polynomial.RingDivision
 
 /-!
 # Coefficients of `p(-X)`
 
 The coefficients of `p(-X)` are those of `p` with alternating signs
 (`Polynomial.coeff_comp_neg_X`), and erasing the leading term commutes with `X ↦ -X`
-(`Polynomial.eraseLead_comp_neg_X`).
+(`Polynomial.eraseLead_comp_neg_X`). Comparing the lowest nonzero coefficients shows that if
+`p(-X) = c p` for a nonzero `p` over a domain, then `c = (-1) ^ m`, where `m` is the multiplicity
+of `0` as a root of `p` (`Polynomial.neg_one_pow_rootMultiplicity_zero_of_comp_neg_X_eq`): an even
+or odd polynomial vanishes at `0` to even or odd order.
 -/
 
 public section
@@ -35,5 +39,14 @@ theorem eraseLead_comp_neg_X (p : R[X]) : (p.comp (-X)).eraseLead = p.eraseLead.
   ext n
   simp only [eraseLead_coeff, coeff_comp_neg_X, natDegree_comp_neg_X]
   split_ifs <;> simp
+
+/-- If `p(-X) = c p` for a nonzero polynomial `p` over a domain, then `c = (-1) ^ m`, where `m` is
+the multiplicity of `0` as a root of `p`. -/
+theorem neg_one_pow_rootMultiplicity_zero_of_comp_neg_X_eq [IsDomain R] {p : R[X]} (hp : p ≠ 0)
+    {c : R} (h : p.comp (-X) = C c * p) : (-1) ^ p.rootMultiplicity 0 = c := by
+  have hk := congrArg (fun q : R[X] => q.coeff p.natTrailingDegree) h
+  simp only [coeff_comp_neg_X, coeff_C_mul] at hk
+  rw [rootMultiplicity_eq_natTrailingDegree']
+  exact mul_right_cancel₀ (mt trailingCoeff_eq_zero.1 hp) hk
 
 end Polynomial
