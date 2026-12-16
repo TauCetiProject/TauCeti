@@ -19,13 +19,13 @@ import Mathlib.Analysis.Normed.Module.Connected
 
 Let `M` be a complex curve without boundary, `V → M` a complex vector bundle with
 finite-dimensional model fibre `F`, smooth as a real vector bundle, with a finite bundle atlas `A`
-(so `M` is compact and Hausdorff), a conformal metric on `TM` and a `C^n` real metric on `V`.
+(so `M` is compact and Hausdorff), a conformal metric on `TM` and a continuous real metric on `V`.
 For a `C^n` real Cauchy–Riemann operator `D` on `V`, let `D*` be the operator built from `D`
 and a smooth connection (`TauCeti.IsRealCauchyRiemannOperator.formalAdjoint`). For smooth `D`,
 a smooth Hermitian metric and a metric connection, the smooth `(0,1)`-forms `η` with `D* η = 0`
 (`TauCeti.IsRealCauchyRiemannOperator.kerFormalAdjoint`) represent the cokernel of `D`.
-For any smooth connection and `C^n` real fibre metric, this file proves the following unique
-continuation results for all `C¹` solutions of the same equation, even when `n = 0`.
+The following unique continuation results hold for all `C¹` solutions with any smooth connection
+and a continuous fibre metric, even when `n = 0`.
 
 * on a connected `M`, such an `η` vanishing on a nonempty open set vanishes identically
   (`TauCeti.IsRealCauchyRiemannOperator.eq_zero_of_eqOn_zero_of_formalAdjoint_eq_zero`), and so does
@@ -45,7 +45,7 @@ count of a nonzero element of `ker D*` needs its zeros to be finite in number.
 **The equation in a chart.** In chart `i`, a `(0,1)`-form `η` is determined by the field
 `r = ηᵢ(·)(1)` of its values at `1`, and `D*` reads
 `(D* η)ᵢ = Kᵢ r - λᵢ⁻¹ (∂ₛ r - i ∂ₜ r)`, with `λᵢ > 0` the conformal factor of the metric and `Kᵢ`
-a `C^n` zeroth-order term (`TauCeti.FiniteBundleAtlas.coord_formalAdjoint_eq`). So `D* η = 0`
+a continuous zeroth-order term (`TauCeti.FiniteBundleAtlas.coord_formalAdjoint_eq`). So `D* η = 0`
 reads
 
 `∂ₛ r - i ∂ₜ r = λᵢ Kᵢ r`
@@ -207,7 +207,7 @@ private theorem coeff_apply (i : Fin A.n) (z : ℂ) (v : F) :
       -(A.chartConformalFactor i z • A.chartZeroOneZeroOrder i (hD.formalAdjoint cov) z v) :=
   rfl
 
-variable {n : ℕ∞ω} [ENat.LEInfty n] [IsContMDiffRiemannianBundle 𝓘(ℝ, ℂ) n F V]
+variable {n : ℕ∞ω} [ENat.LEInfty n] [IsContMDiffRiemannianBundle 𝓘(ℝ, ℂ) 0 F V]
   [_root_.CovariantDerivative.ContMDiffCovariantDerivative cov ∞]
   (hDs : ContMDiffCovariantDerivativeOn F n D univ)
   (hηs : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ →L[ℝ] F)) 1
@@ -238,7 +238,7 @@ private theorem coord_equation (i : Fin A.n) :
     (A.chart i).isOpen_inter_preimage_symm (A.tangentHom.triv i).open_baseSet
   have hr : ContDiffOn ℝ 1 (fun z ↦ A.tangentHom.coord i η z 1) U :=
     (A.tangentHom.contDiffOn_coord hηs i).clm_apply contDiffOn_const
-  have hK := A.contDiffOn_chartZeroOneZeroOrder i hD cov isOpen_univ hDs
+  have hK := A.contDiffOn_chartZeroOneZeroOrder (n := 0) i hD cov isOpen_univ hDs bot_le
   rw [inter_univ] at hK
   have hC : ContinuousOn (coeff A hD cov i) U :=
     ((A.contDiffOn_chartConformalFactor (n := ∞) i).continuousOn.mono inter_subset_left).smul

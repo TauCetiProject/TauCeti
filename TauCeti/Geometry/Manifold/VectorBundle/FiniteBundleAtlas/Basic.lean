@@ -253,17 +253,16 @@ include A in
 /-- A finite bundle atlas with Hausdorff model space makes the manifold Hausdorff.
 The closure of each chart domain still lies in the source of the chart. -/
 theorem t2Space [T2Space E] : T2Space M := by
-  refine t2Space_iff_nhds.2 fun x y hxy ↦ ?_
+  refine t2Space_iff_disjoint_nhds.2 fun x y hxy ↦ ?_
   obtain ⟨i, hx⟩ := A.exists_mem_dom x
   by_cases hy : y ∈ closure (A.dom i)
-  · have hxs := A.dom_subset_chart_source i hx
+  · let e := A.chart i
+    have hxs := A.dom_subset_chart_source i hx
     have hys := A.closure_dom_subset_source i hy
-    obtain ⟨U, V, hu, hv, hd⟩ := t2_separation_nhds
-      (((A.chart i).injOn.ne_iff hxs hys).2 hxy)
-    exact ⟨_, ((A.chart i).continuousAt hxs).preimage_mem_nhds hu,
-      _, ((A.chart i).continuousAt hys).preimage_mem_nhds hv, hd.preimage (A.chart i)⟩
-  · exact ⟨_, (A.isOpen_dom i).mem_nhds hx, _, isClosed_closure.isOpen_compl.mem_nhds hy,
-      disjoint_compl_right.mono_left subset_closure⟩
+    exact (e.continuousAt hxs).tendsto.disjoint
+      (disjoint_nhds_nhds.2 ((e.injOn.ne_iff hxs hys).2 hxy)) (e.continuousAt hys).tendsto
+  · exact Filter.disjoint_of_disjoint_of_mem (disjoint_compl_right.mono_left subset_closure)
+      ((A.isOpen_dom i).mem_nhds hx) (isClosed_closure.isOpen_compl.mem_nhds hy)
 
 /-- The open set `chart i '' dom i` of the model space on which sections are read in chart `i`. -/
 def image (i : Fin A.n) : Opens E :=

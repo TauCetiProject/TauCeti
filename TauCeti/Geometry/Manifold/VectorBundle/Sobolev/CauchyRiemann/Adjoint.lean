@@ -117,7 +117,7 @@ private theorem contDiffOn_adjointZerothOrder (i : Fin A.n) :
     ContDiffOn ℝ ∞
       (fun y ↦ (A.chartZeroOneZeroOrder i (hD.formalAdjoint cov) y).comp (apply ℝ F (1 : ℂ)))
       ((A.chart i).target ∩ (A.chart i).symm ⁻¹' (A.tangentHom.triv i).baseSet) := by
-  have hK := A.contDiffOn_chartZeroOneZeroOrder i hD cov isOpen_univ hDs
+  have hK := A.contDiffOn_chartZeroOneZeroOrder i hD cov isOpen_univ hDs le_rfl
   rw [inter_univ] at hK
   exact hK.clm_comp contDiffOn_const
 
@@ -313,8 +313,7 @@ private theorem chartValueL_adjointDataL_ofContMDiffSection_ae
     rw [hw]
     exact SobolevSection.chartValueL_ofContMDiffSection_ae A.tangentHom μ q 1 η i
   have hsubset := A.tangentHom.image_subset_target_inter_preimage_baseSet i
-  have hc : ContDiffOn ℝ 1 (A.tangentHom.coord i η) (A.tangentHom.image i) :=
-    (A.tangentHom.contDiffOn_coord η.contMDiff i).mono hsubset
+  have hc := A.tangentHom.contDiffOn_coord_image η.contMDiff i
   have hderiv := (A.tangentHom.sectionChartData.hasWeakFDerivOn_chartValueL μ q i w.val.val).ae_eq
     ((hc.hasWeakFDerivOn_fderiv (μ := μ) (Ω := A.tangentHom.image i)).congr_ae hcoord.symm)
   refine (chartValueL_adjointDataL_ae A hD cov hDs μ q i w).trans ?_
@@ -379,7 +378,6 @@ theorem formalAdjointSobolevL_ofContMDiffSection (hq : q ≠ ⊤)
       SobolevSection.ofContMDiffSection A μ q 0
         ⟨hD.formalAdjoint cov η, by
           have := A.t2Space
-          have : IsContMDiffRiemannianBundle 𝓘(ℝ, ℂ) 0 F V := .of_le ENat.LEInfty.out
           exact contMDiffOn_univ.1 (hD.contMDiffOn_formalAdjoint_of_complex_vectorBundle
             (n := 0) cov isOpen_univ hDs bot_le η.contMDiff.contMDiffOn)⟩ := by
   refine SectionChartData.eq_of_chartValueL_ae_eq fun i ↦ ?_

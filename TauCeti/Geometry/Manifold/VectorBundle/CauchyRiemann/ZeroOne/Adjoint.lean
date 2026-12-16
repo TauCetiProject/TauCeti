@@ -46,7 +46,7 @@ trivialization of one-forms is defined (`TauCeti.FiniteBundleAtlas.contDiffOn_ch
 the chart image, and `λᵢ` is positive there. This is the chart form McDuff–Salamon use to put `D*`
 in the form of a Cauchy–Riemann operator of `∂`-type.
 
-More generally, for a `C^n` fibre metric, `Kᵢ` is `C^n` over any open set where `D` is `C^n`.
+For a `C^n` fibre metric, `Kᵢ` is `C^n` over any open set where `D` is `C^m` for `m ≥ n`.
 The frame construction only needs a real `C¹` surface modeled on `ℂ` and a real vector bundle
 with complex model fibre. The factor `λᵢ` is positive for any tangent metric on such a surface
 and is `C^n` for a `C^n` metric on a real `C^(n+1)` surface.
@@ -584,25 +584,25 @@ theorem coord_formalAdjoint_eq
   simp only [b, r, Basis.coord_apply, smul_comm (_ : ℝ) Complex.I, ← Finset.smul_sum,
     (finBasis ℝ F).sum_repr]
 
-variable {n : ℕ∞ω} [ENat.LEInfty n] [IsContMDiffRiemannianBundle 𝓘(ℝ, ℂ) n F V]
+variable {m n : ℕ∞ω} [ENat.LEInfty m] [IsContMDiffRiemannianBundle 𝓘(ℝ, ℂ) n F V]
   [_root_.CovariantDerivative.ContMDiffCovariantDerivative cov ∞]
 
 /-- **Regularity of the zeroth-order term of `D*`.** For a smooth connection and a `C^n` fibre
 metric, the coefficient is `C^n` on the part of the chart overlap lying over any open set `u`
-where the operator is `C^n`. -/
+where the operator is `C^m` with `n ≤ m`. -/
 theorem contDiffOn_chartZeroOneZeroOrder {u : Set M} (hu : IsOpen u)
-    (hDs : ContMDiffCovariantDerivativeOn F n D u) :
+    (hDs : ContMDiffCovariantDerivativeOn F m D u) (hn : n ≤ m) :
     ContDiffOn ℝ n (A.chartZeroOneZeroOrder i (hD.formalAdjoint cov))
       ((A.chart i).target ∩ (A.chart i).symm ⁻¹' ((A.tangentHom.triv i).baseSet ∩ u)) := by
   have : IsManifold 𝓘(ℝ, ℂ) ∞ M := IsManifold.restrictScalars ℝ ‹_›
   have := A.t2Space
-  have : ContMDiffVectorBundle n F V 𝓘(ℝ, ℂ) := .of_le ENat.LEInfty.out
+  have : ENat.LEInfty n := ⟨hn.trans ENat.LEInfty.out⟩
   have hU := (A.tangentHom.triv i).open_baseSet.inter hu
   have hDU := hD.contMDiffCovariantDerivativeOn_mono_of_isOpen hDs hU inter_subset_right
   refine contDiffOn_clm_apply.2 fun v ↦ ?_
   simp only [chartZeroOneZeroOrder_apply]
   refine ContDiffOn.sum fun k _ ↦ contDiffOn_const.smul ?_
-  have ha := hD.contMDiffOn_formalAdjoint_of_complex_vectorBundle cov hU hDU le_rfl
+  have ha := hD.contMDiffOn_formalAdjoint_of_complex_vectorBundle cov hU hDU hn
     (((A.contMDiffOn_zeroOneFrame (n := ∞) i k).mono inter_subset_left).of_le ENat.LEInfty.out)
   have hc := ((A.triv i).contMDiffOn_section_iff hU fun x hx ↦
     (A.mem_tangentHom_triv_baseSet_iff.1 hx.1).2).1 ha
