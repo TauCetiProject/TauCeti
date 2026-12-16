@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.STFT.Ambiguity
+import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 import TauCeti.MeasureTheory.Function.Lp.Dilation
@@ -162,10 +163,6 @@ theorem norm_wigner_le (f g : H) (z : E × E) :
   simpa using mul_le_mul_of_nonneg_left (norm_stft_le (parity g) f ((2 : ℝ) • z))
     (by positivity : (0 : ℝ) ≤ 2 ^ Module.finrank ℝ E)
 
-local instance : (volume : Measure (E × E)).IsAddHaarMeasure := by
-  rw [Measure.volume_eq_prod]
-  infer_instance
-
 /-- The L² Wigner distribution via the unitary phase-space dilation by one half. -/
 def wignerL2 (f g : H) : K :=
   Measure.dilateLp volume ℂ 2 (2 : ℝ)⁻¹ (by norm_num) (ambiguityL2 f (parity g))
@@ -188,12 +185,28 @@ theorem inner_wignerL2 (k h f g : H) :
     ⟪wignerL2 k h, wignerL2 f g⟫_ℂ = ⟪k, f⟫_ℂ * ⟪g, h⟫_ℂ := by
   simp only [wignerL2, LinearIsometryEquiv.inner_map_map, inner_ambiguityL2]
 
-theorem continuous_wignerL2_left (g : H) : Continuous (fun f ↦ wignerL2 f g) :=
-  (Measure.dilateLp volume ℂ 2 (2 : ℝ)⁻¹ (by norm_num)).continuous.comp
-    (continuous_ambiguityL2_left (parity g))
+theorem wignerL2_add_left (f k g : H) :
+    wignerL2 (f + k) g = wignerL2 f g + wignerL2 k g := by
+  simp [wignerL2, ambiguityL2_add_left]
 
-theorem continuous_wignerL2_right (f : H) : Continuous (wignerL2 f) :=
+theorem wignerL2_add_right (f g h : H) :
+    wignerL2 f (g + h) = wignerL2 f g + wignerL2 f h := by
+  simp [wignerL2, ambiguityL2_add_right]
+
+@[simp] theorem wignerL2_smul_left (c : ℂ) (f g : H) :
+    wignerL2 (c • f) g = c • wignerL2 f g := by
+  simp [wignerL2]
+
+@[simp] theorem wignerL2_smul_right (c : ℂ) (f g : H) :
+    wignerL2 f (c • g) = conj c • wignerL2 f g := by
+  simp [wignerL2]
+
+@[simp] theorem norm_wignerL2 (f g : H) : ‖wignerL2 f g‖ = ‖g‖ * ‖f‖ := by
+  simp [wignerL2]
+
+/-- The Wigner distribution depends jointly continuously on both L² inputs. -/
+theorem continuous_wignerL2 : Continuous (fun p : H × H ↦ wignerL2 p.1 p.2) :=
   (Measure.dilateLp volume ℂ 2 (2 : ℝ)⁻¹ (by norm_num)).continuous.comp
-    ((continuous_ambiguityL2_right f).comp parity.continuous)
+    (continuous_ambiguityL2.comp (continuous_fst.prodMk (parity.continuous.comp continuous_snd)))
 
 end TauCeti.TimeFrequencyAnalysis

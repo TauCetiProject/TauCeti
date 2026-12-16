@@ -70,13 +70,13 @@ theorem symplecticFourier_wignerL2 (f g : H) :
     symplecticFourier (wignerL2 f g) = ambiguityL2 f g := by
   have hd : DenseRange (toLpCLM ℝ ℂ 2 (volume : Measure E)) :=
     denseRange_toLpCLM (by simp)
-  refine hd.induction_on f (isClosed_eq
-    (symplecticFourier.continuous.comp (continuous_wignerL2_left g))
-    (continuous_ambiguityL2_left g)) fun φ ↦ ?_
-  refine hd.induction_on g (isClosed_eq
-    (symplecticFourier.continuous.comp (continuous_wignerL2_right _))
-    (continuous_ambiguityL2_right _)) fun ψ ↦ ?_
-  simp only [toLpCLM_apply, ← toLp_wignerSchwartz, symplecticFourier_toLp,
+  suffices ∀ p : H × H, symplecticFourier (wignerL2 p.1 p.2) = ambiguityL2 p.1 p.2 from
+    this (f, g)
+  intro p
+  refine (hd.prodMap hd).induction_on p (isClosed_eq
+    (symplecticFourier.continuous.comp continuous_wignerL2) continuous_ambiguityL2) ?_
+  rintro ⟨φ, ψ⟩
+  simp only [Prod.map_apply, toLpCLM_apply, ← toLp_wignerSchwartz, symplecticFourier_toLp,
     symplecticFourierSchwartz_wignerSchwartz, toLp_ambiguitySchwartz]
 
 /-- Inverse symplectic Fourier duality on L². -/

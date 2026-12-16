@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Fourier.STFT.Wigner
 public import TauCeti.Analysis.Distribution.SchwartzSpace.PartialFourier
 import TauCeti.Analysis.Distribution.SchwartzSpace.Prod
 import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
+import TauCeti.LinearAlgebra.Prod.Slice
 import Mathlib.Tactic.Module
 
 /-!
@@ -37,24 +38,14 @@ section Kernels
 
 variable [NormedSpace ℝ E]
 
-private def sliceCoords (c : ℝ) : (E × E) ≃ₗ[ℝ] (E × E) where
-  toFun z := (z.2 + c • z.1, z.2 + c • z.1 - z.1)
-  invFun w := (w.1 - w.2, w.1 - c • (w.1 - w.2))
-  left_inv z := by ext <;> simp
-  right_inv w := by ext <;> simp
-  map_add' z w := by ext <;> simp <;> abel
-  map_smul' r z := by ext <;> simp [smul_add, smul_sub, smul_comm c r]
-
-variable [FiniteDimensional ℝ E]
-
 private def sliceKernel (c : ℝ) (f g : 𝓢(E, ℂ)) : 𝓢(Z, ℂ) :=
   compCLMOfContinuousLinearEquiv ℂ ((WithLp.prodContinuousLinearEquiv 2 ℝ E E).trans
-    (sliceCoords c).toContinuousLinearEquiv) (prodSMul f (conjCLM g))
+    (c • ContinuousLinearMap.id ℝ E).prodSliceCoords) (prodSMul f (conjCLM g))
 
 private theorem sliceKernel_apply (c : ℝ) (f g : 𝓢(E, ℂ)) (x t : E) :
     sliceKernel c f g (WithLp.toLp 2 (x, t)) =
       f (t + c • x) * conj (g (t + c • x - x)) := by
-  simp [sliceKernel, compCLMOfContinuousLinearEquiv_apply, sliceCoords, conjCLM_apply]
+  simp [sliceKernel, compCLMOfContinuousLinearEquiv_apply, conjCLM_apply]
 
 private def wignerKernel (f g : 𝓢(E, ℂ)) : 𝓢(Z, ℂ) :=
   compCLMOfContinuousLinearEquiv ℂ

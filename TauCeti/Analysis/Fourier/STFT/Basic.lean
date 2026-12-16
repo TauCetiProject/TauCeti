@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Fourier.FourierTransform
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.RepresentationTheory.Heisenberg.Schroedinger.Continuous
+import TauCeti.Analysis.Fourier.FourierCharDeriv
 
 /-!
 # Time-frequency shifts and the short-time Fourier transform
@@ -39,8 +40,7 @@ attribute [local instance] TauCeti.trivialMulDistribMulAction
 theorem aestronglyMeasurable_modulation [MeasurableSpace E] [OpensMeasurableSpace E]
     {μ : Measure E} (ω : E) :
     AEStronglyMeasurable (fun t ↦ χ (innerₗ E t ω)) μ :=
-  (continuous_subtypeVal.comp (Real.continuous_fourierChar.comp
-    (continuous_id.inner continuous_const))).aestronglyMeasurable
+  (Real.memLp_top_fourierChar_inner (μ := μ) ω).aestronglyMeasurable
 
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 

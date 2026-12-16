@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.STFT.Moyal
-public import TauCeti.Geometry.Symplectic.Standard.Compatible
+public import TauCeti.Analysis.Fourier.STFT.PhaseSpace
+import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.RepresentationTheory.Heisenberg.Schroedinger.Lp
 import TauCeti.MeasureTheory.Function.Lp.Basic
@@ -39,18 +40,6 @@ local notation "K" => Lp ℂ 2 (volume : Measure (E × E))
 local notation "χ" => Circle.coeHom.compAddChar Real.fourierChar
 local notation "χ_unit" => (fun s ↦ (Circle.norm_coe (Real.fourierChar s) : ‖χ s‖ = 1))
 attribute [local instance] TauCeti.trivialMulDistribMulAction
-
-/-- The time-frequency convention uses the negative of `TauCeti.stdSymplecticForm`. -/
-def sigma (z w : E × E) : ℝ := -stdSymplecticForm z w
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-theorem sigma_eq_neg_stdSymplecticForm (z w : E × E) :
-    sigma z w = -stdSymplecticForm z w := (rfl)
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-theorem sigma_apply (z w : E × E) :
-    sigma z w = ⟪z.2, w.1⟫_ℝ - ⟪z.1, w.2⟫_ℝ := by
-  rw [sigma_eq_neg_stdSymplecticForm, stdSymplecticForm_apply, neg_sub]
 
 /-- The centered shift, the symmetric Schrödinger representation at central coordinate zero. -/
 def centeredShift (z : E × E) : H →ₗᵢ[ℂ] H where
@@ -94,7 +83,7 @@ theorem centeredShift_centeredShift (z w : E × E) (f : H) :
   simp [centeredShift_centeredShift, sigma_apply, real_inner_comm z.2 z.1]
 
 /-- A centered shift is unitary, with inverse given by negating the phase point. -/
-theorem surjective_centeredShift (z : E × E) : Function.Surjective (centeredShift z) :=
+theorem centeredShift_surjective (z : E × E) : Function.Surjective (centeredShift z) :=
   fun f ↦ ⟨centeredShift (-z) f, by simpa using centeredShift_neg_centeredShift (-z) f⟩
 
 /-- The adjoint of a centered shift is the shift at the opposite point. -/
@@ -186,8 +175,7 @@ theorem inner_ambiguityL2 (k h f g : H) :
   apply integral_congr_ae
   filter_upwards [coeFn_ambiguityL2 k h, coeFn_ambiguityL2 f g] with z hk hf
   rw [hk, hf, ambiguity_eq_stft, ambiguity_eq_stft, ← smul_eq_mul, ← smul_eq_mul]
-  rw [inner_smul_left, inner_smul_right, ← mul_assoc, ← Circle.coe_inv_eq_conj]
-  simp
+  exact inner_smul_smul_of_norm_eq_one (Circle.norm_coe _) _ _
 
 @[simp] theorem norm_ambiguityL2 (f g : H) : ‖ambiguityL2 f g‖ = ‖g‖ * ‖f‖ := by
   rw [← norm_analysis]
@@ -195,28 +183,32 @@ theorem inner_ambiguityL2 (k h f g : H) :
   filter_upwards [coeFn_ambiguityL2 f g, coeFn_analysis g f] with z hf hg
   simp [hf, hg]
 
-theorem continuous_ambiguityL2_left (g : H) : Continuous (fun f ↦ ambiguityL2 f g) := by
-  suffices LipschitzWith ‖g‖₊ (fun f ↦ ambiguityL2 f g) from this.continuous
-  apply LipschitzWith.of_dist_le_mul
-  intro f k
-  have h : ambiguityL2 f g - ambiguityL2 k g = ambiguityL2 (f - k) g := by
-    apply Lp.ext
-    refine (Lp.coeFn_sub_ae_eq_of_ae_eq (coeFn_ambiguityL2 f g)
-      (coeFn_ambiguityL2 k g)).trans ?_
-    refine Filter.EventuallyEq.trans ?_ (coeFn_ambiguityL2 (f - k) g).symm
-    exact Filter.Eventually.of_forall fun z ↦ by simp [ambiguity_apply, inner_sub_right]
-  simp [dist_eq_norm, h]
+theorem ambiguityL2_add_left (f k g : H) :
+    ambiguityL2 (f + k) g = ambiguityL2 f g + ambiguityL2 k g := by
+  simp only [ambiguityL2, ← MemLp.toLp_add]
+  exact MemLp.toLp_congr _ _ (Filter.Eventually.of_forall (ambiguity_add_left f k g))
 
-theorem continuous_ambiguityL2_right (f : H) : Continuous (ambiguityL2 f) := by
-  suffices LipschitzWith ‖f‖₊ (ambiguityL2 f) from this.continuous
-  apply LipschitzWith.of_dist_le_mul
-  intro g h
-  have he : ambiguityL2 f g - ambiguityL2 f h = ambiguityL2 f (g - h) := by
-    apply Lp.ext
-    refine (Lp.coeFn_sub_ae_eq_of_ae_eq (coeFn_ambiguityL2 f g)
-      (coeFn_ambiguityL2 f h)).trans ?_
-    refine Filter.EventuallyEq.trans ?_ (coeFn_ambiguityL2 f (g - h)).symm
-    exact Filter.Eventually.of_forall fun z ↦ by simp [ambiguity_apply, inner_sub_left]
-  simp [dist_eq_norm, he, mul_comm]
+theorem ambiguityL2_add_right (f g h : H) :
+    ambiguityL2 f (g + h) = ambiguityL2 f g + ambiguityL2 f h := by
+  simp only [ambiguityL2, ← MemLp.toLp_add]
+  exact MemLp.toLp_congr _ _ (Filter.Eventually.of_forall (ambiguity_add_right f g h))
+
+@[simp] theorem ambiguityL2_smul_left (c : ℂ) (f g : H) :
+    ambiguityL2 (c • f) g = c • ambiguityL2 f g := by
+  simp only [ambiguityL2, ← MemLp.toLp_const_smul]
+  exact MemLp.toLp_congr _ _ (Filter.Eventually.of_forall (ambiguity_smul_left c f g))
+
+@[simp] theorem ambiguityL2_smul_right (c : ℂ) (f g : H) :
+    ambiguityL2 f (c • g) = conj c • ambiguityL2 f g := by
+  simp only [ambiguityL2, ← MemLp.toLp_const_smul]
+  exact MemLp.toLp_congr _ _ (Filter.Eventually.of_forall (ambiguity_smul_right c f g))
+
+/-- The cross-ambiguity function depends jointly continuously on both L² inputs. -/
+theorem continuous_ambiguityL2 : Continuous (fun p : H × H ↦ ambiguityL2 p.1 p.2) := by
+  let B := LinearMap.mk₂'ₛₗ (RingHom.id ℂ) (starRingEnd ℂ) (ambiguityL2 (E := E))
+    ambiguityL2_add_left ambiguityL2_smul_left ambiguityL2_add_right ambiguityL2_smul_right
+  have hb (f g : H) : ‖B f g‖ ≤ 1 * ‖f‖ * ‖g‖ := by
+    simp [B, norm_ambiguityL2, mul_comm]
+  exact ((B.mkContinuous₂ 1 hb).flip.continuous.comp continuous_snd).clm_apply continuous_fst
 
 end TauCeti.TimeFrequencyAnalysis

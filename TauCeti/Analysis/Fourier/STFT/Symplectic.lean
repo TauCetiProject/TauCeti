@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Fourier.STFT.Ambiguity
+public import TauCeti.Analysis.Fourier.STFT.PhaseSpace
 public import TauCeti.Analysis.Fourier.LpSpace
+import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 
@@ -51,9 +52,8 @@ theorem phaseRotation_apply (z : Z) :
 
 @[simp] theorem phaseRotation_phaseRotation (z : Z) :
     phaseRotation (phaseRotation z) = -z := by
-  apply (WithLp.prodContinuousLinearEquiv 2 ℝ E E).injective
+  rw [WithLp.ext_iff, Prod.ext_iff]
   simp [phaseRotation_apply]
-  rfl
 
 end Rotation
 
@@ -96,18 +96,15 @@ private def rotatedFourier : 𝓢(Z, ℂ) →L[ℂ] 𝓢(Z, ℂ) :=
   (compCLMOfContinuousLinearEquiv ℂ phaseRotation.toContinuousLinearEquiv).comp
     (FourierTransform.fourierCLM ℂ _)
 
-private theorem rotatedFourier_apply (a : 𝓢(Z, ℂ)) :
-    ⇑(rotatedFourier a) = 𝓕 (⇑a) ∘ phaseRotation := by
-  simp [rotatedFourier, compCLMOfContinuousLinearEquiv_apply, fourier_coe]
-
 private theorem rotatedFourier_involutive :
     Function.Involutive (rotatedFourier (E := E)) := by
   intro a
   ext1 z
-  rw [rotatedFourier_apply, Function.comp_apply, rotatedFourier_apply,
-    Real.fourier_comp_linearIsometry, phaseRotation_phaseRotation,
-    ← Real.fourierInv_eq_fourier_neg, ← fourier_coe, ← fourierInv_coe,
-    FourierTransform.fourierInv_fourier_eq]
+  simp only [rotatedFourier, ContinuousLinearMap.comp_apply, FourierTransform.fourierCLM_apply,
+    compCLMOfContinuousLinearEquiv_apply, Function.comp_apply,
+    LinearIsometryEquiv.coe_toContinuousLinearEquiv,
+    fourier_compCLMOfContinuousLinearEquiv_apply, phaseRotation_phaseRotation,
+    fourier_fourier_apply, neg_neg]
 
 /-- The involutive continuous linear automorphism of Schwartz space. -/
 def symplecticFourierSchwartz : 𝓢(Z, ℂ) ≃L[ℂ] 𝓢(Z, ℂ) where
@@ -117,8 +114,7 @@ def symplecticFourierSchwartz : 𝓢(Z, ℂ) ≃L[ℂ] 𝓢(Z, ℂ) where
 
 theorem symplecticFourierSchwartz_apply (a : 𝓢(Z, ℂ)) (z : Z) :
     symplecticFourierSchwartz a z = 𝓕 a (phaseRotation z) := by
-  rw [fourier_coe]
-  exact congrFun (rotatedFourier_apply a) z
+  simp [symplecticFourierSchwartz, rotatedFourier, compCLMOfContinuousLinearEquiv_apply]
 
 /-- On Schwartz functions the symplectic integral agrees everywhere with the automorphism. -/
 theorem symplecticFourierSchwartz_eq_integral (a : 𝓢(Z, ℂ)) (z : E × E) :
@@ -134,16 +130,16 @@ theorem symplecticFourierSchwartz_eq_integral (a : 𝓢(Z, ℂ)) (z : E × E) :
 /-- Change from product L² to the isometric Euclidean model for Fourier analysis. -/
 def phaseEuclidean : K ≃ₗᵢ[ℂ] Lp ℂ 2 (volume : Measure Z) :=
   Lp.compMeasurePreservingₗᵢEquiv ℂ (WithLp.volume_preserving_ofLp E E)
-    (WithLp.volume_preserving_toLp E E) (Filter.Eventually.of_forall fun _ ↦ rfl)
+    (WithLp.volume_preserving_toLp E E) (Filter.Eventually.of_forall (WithLp.ofLp_toLp 2))
 
 theorem coeFn_phaseEuclidean (a : K) : ⇑(phaseEuclidean a) =ᵐ[volume] ⇑a ∘ WithLp.ofLp :=
   Lp.coeFn_compMeasurePreservingₗᵢEquiv ℂ (WithLp.volume_preserving_ofLp E E)
-    (WithLp.volume_preserving_toLp E E) (Filter.Eventually.of_forall fun _ ↦ rfl) a
+    (WithLp.volume_preserving_toLp E E) (Filter.Eventually.of_forall (WithLp.ofLp_toLp 2)) a
 
 theorem coeFn_phaseEuclidean_symm (a : Lp ℂ 2 (volume : Measure Z)) :
     ⇑(phaseEuclidean.symm a) =ᵐ[volume] ⇑a ∘ WithLp.toLp 2 :=
   Lp.coeFn_compMeasurePreservingₗᵢEquiv_symm ℂ (WithLp.volume_preserving_ofLp E E)
-    (WithLp.volume_preserving_toLp E E) (Filter.Eventually.of_forall fun _ ↦ rfl) a
+    (WithLp.volume_preserving_toLp E E) (Filter.Eventually.of_forall (WithLp.ofLp_toLp 2)) a
 
 /-- The Schwartz embedding in product L² evaluates by the phase-space identification. -/
 theorem coeFn_phaseEuclidean_symm_toLp (a : 𝓢(Z, ℂ)) :
