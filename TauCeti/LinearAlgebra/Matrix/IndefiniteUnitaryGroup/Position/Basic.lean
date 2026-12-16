@@ -12,7 +12,6 @@ import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Matrix.ToLin
 import TauCeti.LinearAlgebra.Matrix.Block
-import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
@@ -246,10 +245,10 @@ theorem mul_left (hP : IsUnitaryPosition J J' d v i₀) {J₁ : Matrix n n K} {p
     IsUnitaryPosition J₁ J' d (p * v) (p * i₀) where
   card_eq := hP.card_eq
   linearIndependent := by
-    rw [← mulVec_injective_iff]
-    intro x y hxy
-    exact mulVec_injective_iff.mpr hP.linearIndependent
-      (hp_inj (by simpa only [mulVec_mulVec] using hxy))
+    have hcol : (p * v).col = p.mulVecLin ∘ v.col :=
+      funext fun j ↦ by simp [Matrix.col_mul_eq_mulVec_col]
+    rw [hcol]
+    exact hP.linearIndependent.map' p.mulVecLin (LinearMap.ker_eq_bot.mpr hp_inj)
   gram_eq_zero a b hab := by
     rw [conjTranspose_mul_mul_mul_of_star_mul_mul_eq hp]; exact hP.gram_eq_zero a b hab
   gram_last := by rw [conjTranspose_mul_mul_mul_of_star_mul_mul_eq hp]; exact hP.gram_last
