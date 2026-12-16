@@ -12,7 +12,7 @@ import TauCeti.Analysis.Calculus.Deriv.Growth
 import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.SpecialFunctions.Bessel.Zonal.Basic
 import TauCeti.Geometry.Euclidean.Volume.Sphere
-import TauCeti.MeasureTheory.Integral.IsolatedSingularity
+import TauCeti.MeasureTheory.Integral.NormRpow
 
 /-!
 # The Helmholtz kernel at the source
