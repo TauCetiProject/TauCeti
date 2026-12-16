@@ -49,14 +49,6 @@ open Finset
 
 namespace Matrix
 
-/-- If the column `0` of `M` is zero below the row `0`, then the determinant of `M` is `M 0 0`
-times the determinant of the minor `M.submatrix Fin.succ Fin.succ`. -/
-theorem det_succ_eq_mul_det_submatrix_of_column_zero {R : Type*} [CommRing R] {n : ℕ}
-    (M : Matrix (Fin (n + 1)) (Fin (n + 1)) R) (hcol : ∀ i : Fin n, M i.succ 0 = 0) :
-    M.det = M 0 0 * (M.submatrix Fin.succ Fin.succ).det := by
-  rw [det_succ_column_zero, Fin.sum_univ_succ]
-  simp [hcol, Fin.succAbove_zero]
-
 /-- The determinant of the Cauchy matrix of `a b : Fin (n + 1) → K` is
 `(a 0 + b 0)⁻¹ * (∏ i, (a i.succ - a 0) / (a i.succ + b 0)) *
 (∏ j, (b j.succ - b 0) / (a 0 + b j.succ))` times the determinant of the Cauchy matrix of
