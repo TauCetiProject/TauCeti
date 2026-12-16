@@ -11,6 +11,7 @@ import Mathlib.NumberTheory.Cyclotomic.PrimitiveRoots
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 import TauCeti.Algebra.CharZero.OrderOfNegOne
 import TauCeti.Algebra.Group.PowMonoidHom
+import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 
 /-!
 # Torsion units of a number field
@@ -43,6 +44,8 @@ for an imaginary quadratic field, it is the index of `{±1}` in the units.
 * `TauCeti.NumberField.Units.exists_isPrimitiveRoot_torsionOrder`: `K` contains a primitive
   root of unity of order `torsionOrder K`.
 * `TauCeti.NumberField.Units.totient_torsionOrder_le_finrank`: `φ(torsionOrder K) ≤ [K : ℚ]`.
+* `TauCeti.NumberField.Units.pow_torsionOrder_eq_one_of_isOfFinOrder`: every root of unity `ζ`
+  of `K` satisfies `ζ ^ torsionOrder K = 1`.
 * `TauCeti.NumberField.Units.torsion_eq_top_iff_rank_eq_zero`: every unit is torsion iff the
   unit rank is zero.
 * `TauCeti.NumberField.Units.torsion_le_range_powMonoidHom_iff_coprime`: every torsion unit is an
@@ -91,6 +94,23 @@ theorem totient_torsionOrder_le_finrank : (torsionOrder K).totient ≤ Module.fi
   obtain ⟨ζ, hζ⟩ := exists_isPrimitiveRoot_torsionOrder (K := K)
   simpa using hζ.lcm_totient_le_finrank hζ
     (Polynomial.cyclotomic.irreducible_rat (by simp [torsionOrder_pos]))
+
+omit [NumberField K] in
+/-- **The torsion order kills every root of unity of the field.** A root of unity of `K` is an
+algebraic integer, hence a torsion unit of `𝓞 K`, so its `torsionOrder K`-th power is `1`. So
+`torsionOrder K` kills all roots of unity of `K`, not only the torsion units of `𝓞 K`. -/
+theorem pow_torsionOrder_eq_one_of_isOfFinOrder {x : K} (hx : IsOfFinOrder x) :
+    x ^ torsionOrder K = 1 := by
+  set y : 𝓞 K := ⟨x, hx.isIntegral⟩
+  have hy : IsOfFinOrder y :=
+    (FaithfulSMul.algebraMap_injective (𝓞 K) K).isOfFinOrder_iff
+      (f := (algebraMap (𝓞 K) K : 𝓞 K →* K)) |>.mp hx
+  have h := congrArg (fun u : (𝓞 K)ˣ ↦ ((u : 𝓞 K) : K)) <| pow_torsionOrder_eq_one K
+    (ζ := hy.unit) ((CommGroup.mem_torsion _).mpr (Units.isOfFinOrder_val.mp hy))
+  have hyx : (y : K) = x := rfl
+  simp only [Units.val_pow_eq_pow_val, IsOfFinOrder.val_unit, Units.val_one] at h
+  push_cast [hyx] at h
+  exact h
 
 /-- **Every unit is a root of unity if and only if the unit rank is zero.** By Dirichlet's unit
 theorem, `(𝓞 K)ˣ ⧸ torsion K` is a free `ℤ`-module of rank `rank K`, so it is trivial if and only

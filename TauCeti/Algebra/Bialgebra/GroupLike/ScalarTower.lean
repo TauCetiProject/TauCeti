@@ -13,9 +13,10 @@ import TauCeti.Algebra.Bialgebra.BaseChange
 # Characters over an extension of a splitting ring
 
 For a tower `k → L → K`, the scalar-tower homomorphism extends characters without any
-splitting assumption. A commutative `k`-bialgebra split over `L` has the same
-characters over `L` and `K`, provided `L` is a domain, `L ⊗[k] A` is torsion-free
-over `L`, and `Spec K` is connected.
+splitting assumption, and if `L ⊗[k] A` is spanned by its group-like elements then so is
+`K ⊗[k] A` (`TauCeti.span_groupLike_eq_top_of_scalarTower`). A commutative `k`-bialgebra split
+over `L` has the same characters over `L` and `K`, provided `L` is a domain, `L ⊗[k] A` is
+torsion-free over `L`, and `Spec K` is connected.
 The comparison extends the coefficients of a character, intertwines compatible
 scalar automorphisms of `L` and `K`, and commutes with bialgebra morphisms. This identifies
 splitting-field characters with geometric characters while retaining the Galois action.
@@ -65,6 +66,37 @@ theorem _root_.BialgHom.groupLikeScalarTowerHom_mapGroupLike {B : Type*} [Semiri
   | add a b ha hb => simp only [map_add, ha, hb]
   | tmul a b => simp only [Algebra.TensorProduct.map_tmul, Bialgebra.TensorProduct.map_tmul,
       IsScalarTower.toAlgHom_apply, AlgHom.id_apply, BialgHom.id_apply]
+
+/-- **Splitting persists up a tower.** If `L ⊗[k] A` is spanned by its group-like elements,
+then so is `K ⊗[k] A` for every `L`-algebra `K`: the extended characters span it. -/
+theorem span_groupLike_eq_top_of_scalarTower
+    (hspan : Submodule.span L
+      (Set.range (_root_.GroupLike.val (R := L) (A := L ⊗[k] A))) = ⊤) :
+    Submodule.span K (Set.range (_root_.GroupLike.val (R := K) (A := K ⊗[k] A))) = ⊤ := by
+  set p := Submodule.span K (Set.range (_root_.GroupLike.val (R := K) (A := K ⊗[k] A)))
+  set φ := Algebra.TensorProduct.map (IsScalarTower.toAlgHom k L K) (AlgHom.id k A)
+  have hsmul (c : L) (y : L ⊗[k] A) : φ (c • y) = algebraMap L K c • φ y := by
+    induction y using TensorProduct.inductionOn with
+    | tmul a b => simp [φ, Algebra.smul_def]
+    | add y z hy hz => simp only [smul_add, map_add, hy, hz]
+  -- `φ` maps the `L`-span of the characters of `L ⊗[k] A` into the `K`-span of their extensions.
+  have hφ (y : L ⊗[k] A) : φ y ∈ p := by
+    have hy : y ∈ Submodule.span L
+        (Set.range (_root_.GroupLike.val (R := L) (A := L ⊗[k] A))) := hspan ▸ Submodule.mem_top
+    induction hy using Submodule.span_induction with
+    | mem _ h =>
+      obtain ⟨ψ, rfl⟩ := h
+      rw [← val_groupLikeScalarTowerHom (K := K)]
+      exact Submodule.subset_span ⟨_, rfl⟩
+    | zero => simp
+    | add _ _ _ _ hy hz => rw [map_add]; exact p.add_mem hy hz
+    | smul c y _ hy => rw [hsmul]; exact p.smul_mem _ hy
+  refine Submodule.eq_top_iff'.mpr fun y ↦ ?_
+  induction y using TensorProduct.inductionOn with
+  | tmul a b =>
+    rw [show a ⊗ₜ[k] b = a • φ (1 ⊗ₜ b) by simp [φ, TensorProduct.smul_tmul']]
+    exact p.smul_mem a (hφ _)
+  | add y z hy hz => exact p.add_mem hy hz
 
 end Map
 
