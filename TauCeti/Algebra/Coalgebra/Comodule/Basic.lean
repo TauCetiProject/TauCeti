@@ -421,15 +421,15 @@ noncomputable def coactComponentEndOfCentral (q : C →ₗ[R] R)
 theorem coactComponentEndOfCentral_toLinearMap (q : C →ₗ[R] R)
     (h : (TensorProduct.lid R C).toLinearMap ∘ₗ q.rTensor C ∘ₗ Coalgebra.comul =
       tensorComponent (M := C) q ∘ₗ Coalgebra.comul) :
-    (q.coactComponentEndOfCentral (M := M) h).toLinearMap = coactComponent q :=
-  rfl
+    (q.coactComponentEndOfCentral (M := M) h).toLinearMap = coactComponent q := by
+  simp only [coactComponentEndOfCentral]
 
 /-- Applying the endomorphism to a vector gives the selected coaction component. -/
 @[simp]
 theorem coactComponentEndOfCentral_apply (q : C →ₗ[R] R)
     (h : (TensorProduct.lid R C).toLinearMap ∘ₗ q.rTensor C ∘ₗ Coalgebra.comul =
       tensorComponent (M := C) q ∘ₗ Coalgebra.comul) (m : M) :
-    q.coactComponentEndOfCentral h m = coactComponent q m :=
-  rfl
+    q.coactComponentEndOfCentral h m = coactComponent q m := by
+  rw [← Comodule.Hom.coe_toLinearMap, coactComponentEndOfCentral_toLinearMap]
 
 end LinearMap
