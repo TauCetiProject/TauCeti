@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Algebra.Order.Field.Basic
-import Mathlib.Algebra.BigOperators.Field
 import TauCeti.GroupTheory.Coset.Fiber
 
 /-!
@@ -26,14 +25,6 @@ namespace AddMonoidHom
 
 variable {G H : Type*} [AddGroup G] [AddZeroClass H] [Fintype G] [Fintype H]
   [DecidableEq H] (f : G →+ H)
-
-/-- A surjective homomorphism sends the uniform mass function to the uniform mass function. -/
-theorem sum_fiber_one_div_card_of_surjective (hf : Function.Surjective f)
-    (K : Type*) [Semifield K] [CharZero K] (y : H) :
-    ∑ x with f x = y, (1 : K) / Fintype.card G = 1 / (Fintype.card H : K) := by
-  have h := f.expect_comp_of_surjective hf (fun z ↦ if z = y then (1 : K) else 0)
-  simpa only [Fintype.expect_eq_sum_div_card, sum_ite_eq', mem_univ, ite_true,
-    ← sum_filter, sum_div] using h
 
 /-- Summing weights over the fibres of a surjective homomorphism cannot increase their
 `ℓ¹` distance from the uniform distribution. No positivity or mass hypothesis is needed. -/

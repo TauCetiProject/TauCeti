@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.RootSystem.IsValuedIn
 public import TauCeti.LinearAlgebra.RootSystem.Basic
+public import TauCeti.RepresentationTheory.Coinvariants.Orbit
 public import TauCeti.RepresentationTheory.Coinvariants.Quotient
 import Mathlib.GroupTheory.FiniteAbelian.Basic
 import TauCeti.LinearAlgebra.RootSystem.PairingInvariance
@@ -56,10 +57,7 @@ variable [Monoid Γ] (ρ : Representation ℤ Γ N)
 preserving the coroot set. Its quotient carries the induced action on the fundamental group. -/
 abbrev corootSubrepresentation : Subrepresentation ρ where
   toSubmodule := P.corootSpan ℤ
-  apply_mem_toSubmodule g := by
-    refine le_iff_mem_imp_mem.mp (Submodule.span_le.mpr ?_ :
-      P.corootSpan ℤ ≤ (P.corootSpan ℤ).comap (ρ g))
-    exact fun _ hx ↦ Submodule.subset_span (hρ g hx)
+  apply_mem_toSubmodule g := Submodule.mapsTo_span (f := ρ g) (hρ g)
 
 /-- The underlying submodule is the integral coroot lattice. -/
 @[simp]
@@ -115,10 +113,9 @@ theorem factorial_smul_ker_coinvariantsMap_mkQ_eq_zero
     (a : LinearMap.ker (Coinvariants.map ρ _ (P.corootSubrepresentation ρ hρ).mkQ)) :
     (Nat.card ι).factorial • a = 0 := by
   obtain ⟨x, rfl⟩ := (P.corootSubrepresentation ρ hρ).toCoinvariantsKer_surjective a
-  rw [← map_nsmul]
   apply Subtype.ext
-  rw [Subrepresentation.coe_toCoinvariantsKer_apply, Submodule.coe_zero]
-  rw [← Submodule.subtype_apply, map_nsmul, map_nsmul, Submodule.subtype_apply]
+  rw [AddSubmonoidClass.coe_nsmul, Subrepresentation.coe_toCoinvariantsKer_apply,
+    Submodule.coe_zero]
   exact P.factorial_smul_mk_eq_zero_of_mem_corootSpan ρ hρ hell x.property
 
 /-- For an elliptic action the kernel of `N_Γ → (N/Q)_Γ` is a finite quotient of
