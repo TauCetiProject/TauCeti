@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Basic
 public import TauCeti.RepresentationTheory.KLR.Grading
 import TauCeti.RingTheory.TwoSidedIdeal.Homogeneous
+import TauCeti.RingTheory.GradedAlgebra.Basic
 import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Quotient
 
 /-!

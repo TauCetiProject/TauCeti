@@ -59,17 +59,6 @@ theorem TauCeti.DirectSum.isInternal_map_of_isHomogeneous_ker {ι A B S T : Type
 
 namespace TauCeti.GradedAlgebra
 
-/-- The images of a multiplicative family of submodules under an algebra homomorphism again form
-a multiplicative family. -/
-theorem gradedMonoid_map {ι R A B : Type*} [AddMonoid ι] [CommSemiring R] [Semiring A]
-    [Semiring B] [Algebra R A] [Algebra R B] (𝒜 : ι → Submodule R A) [SetLike.GradedMonoid 𝒜]
-    (f : A →ₐ[R] B) : SetLike.GradedMonoid fun i ↦ (𝒜 i).map f.toLinearMap where
-  one_mem := Submodule.mem_map.mpr ⟨1, SetLike.one_mem_graded 𝒜, map_one f⟩
-  mul_mem _ _ _ _ ha hb := by
-    obtain ⟨a, ha', rfl⟩ := Submodule.mem_map.mp ha
-    obtain ⟨b, hb', rfl⟩ := Submodule.mem_map.mp hb
-    exact Submodule.mem_map.mpr ⟨a * b, SetLike.mul_mem_graded ha' hb', map_mul f a b⟩
-
 variable {ι R A : Type*} [DecidableEq ι] [AddMonoid ι] [CommSemiring R] [Ring A] [Algebra R A]
   (𝒜 : ι → Submodule R A) [GradedAlgebra 𝒜] (I : Ideal A) [I.IsTwoSided]
 

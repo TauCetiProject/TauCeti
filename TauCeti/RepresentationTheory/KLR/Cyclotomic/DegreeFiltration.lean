@@ -8,7 +8,7 @@ module
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Grading
 public import TauCeti.RepresentationTheory.KLR.DegreeFiltration.AssociatedGraded
 public import TauCeti.RingTheory.FilteredAlgebra.AssociatedGraded.Map
-import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Quotient
+import TauCeti.RingTheory.GradedAlgebra.Basic
 
 /-!
 # The degree filtration on cyclotomic quiver Hecke algebras
@@ -100,6 +100,14 @@ def mkDegreeAssociatedGraded :
     (QuiverHeckeAlgebra.one_mem_degreeFiltration_one P n)
     (one_mem_degreeFiltration_one P n Λ)
 
+/-- The graded quotient map is the associated graded map induced by the cyclotomic quotient. -/
+theorem mkDegreeAssociatedGraded_def :
+    mkDegreeAssociatedGraded P n Λ =
+      mkAlgHom.mapAssociatedGraded (F := QuiverHeckeAlgebra.degreeFiltration P n)
+        (G := degreeFiltration P n Λ) (fun _ _ ha ↦ mkAlgHom_mem_degreeFiltration P n Λ ha)
+        (QuiverHeckeAlgebra.one_mem_degreeFiltration_one P n)
+        (one_mem_degreeFiltration_one P n Λ) := (rfl)
+
 /-- On a symbol, the graded quotient map applies the cyclotomic quotient to its representative. -/
 @[simp]
 theorem mkDegreeAssociatedGraded_symbol (d : ℤ)
@@ -114,7 +122,7 @@ theorem mkDegreeAssociatedGraded_symbol (d : ℤ)
 theorem mkDegreeAssociatedGraded_surjective :
     Function.Surjective (mkDegreeAssociatedGraded P n Λ) := by
   apply AlgHom.mapAssociatedGraded_surjective
-  exact fun _ ↦ (degreeFiltration_def P n Λ _).symm
+  exact fun _ ↦ (degreeFiltration_def P n Λ _).le.trans le_sup_left
 
 variable {P n Λ} (hP : P.IsFiltered)
 

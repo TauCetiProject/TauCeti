@@ -716,14 +716,13 @@ theorem toDegreeAssociatedGraded_y_pow_mul_e (r : Fin n) (i : Fin n → I) (m : 
     toDegreeAssociatedGraded n hP (y r ^ m * e i) =
       totalSymbol (degreeFiltration P n) (one_mem_degreeFiltration_one P n)
         (m • (2 * A.symmetrizer (i r) : ℤ)) (y r ^ m * e i) := by
-  induction m with
+  cases m with
   | zero => simp [totalSymbol_of_mem _ (e_mem_degreeFiltration i)]
-  | succ m ih =>
-    conv_lhs => rw [y_pow_succ_mul_e, map_mul, ih, toDegreeAssociatedGraded_y_mul_e]
-    rw [← totalSymbol_of_mem _ (y_mul_e_mem_degreeFiltration r i),
-      totalSymbol_mul_totalSymbol _
-        (gradedPiece_le_degreeFiltration P n _ (y_pow_mul_e_mem_gradedPiece P r i m))
-        (y_mul_e_mem_degreeFiltration r i), ← y_pow_succ_mul_e, succ_nsmul]
+  | succ m =>
+    simpa only [List.map_replicate, List.prod_replicate, List.sum_replicate,
+      coloredGenerator_dot, generatorDegree_dot, (commute_y_e r i).mul_pow,
+      (isIdempotentElem_e _ n i).pow_succ_eq] using
+      toDegreeAssociatedGraded_prod_coloredGenerator hP (List.replicate (m + 1) (.dot r, i))
 
 end Comparison
 

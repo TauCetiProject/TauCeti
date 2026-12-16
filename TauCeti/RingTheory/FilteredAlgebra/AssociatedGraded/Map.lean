@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.FilteredAlgebra.AssociatedGraded.Rees
 public import Mathlib.RingTheory.GradedAlgebra.AlgHom
+import TauCeti.RingTheory.Ideal.Quotient.Operations
 
 /-!
 # Maps on associated graded algebras
@@ -14,9 +15,9 @@ public import Mathlib.RingTheory.GradedAlgebra.AlgHom
 A filtration-preserving algebra homomorphism acts coefficientwise on the Rees algebra
 (`AlgHom.mapRees`) and therefore induces a homomorphism of associated graded algebras. It
 sends symbols to symbols of the same degree, so it is a graded algebra homomorphism for the
-symbol gradings. If it maps each filtration piece onto the corresponding target piece, the
-induced map is surjective. This applies in particular to the image filtration on a quotient
-algebra.
+symbol gradings. If every target filtration piece is the image of the corresponding source
+piece modulo the previous target piece, the induced map is surjective. This applies in particular
+to the image filtration on a quotient algebra.
 
 ## References
 
@@ -71,11 +72,7 @@ theorem mapAssociatedGraded_id :
 theorem mapAssociatedGraded_comp (g : C →ₐ[R] D) (hg : ∀ p, ∀ c ∈ G p, g c ∈ H p) :
     (g.comp f).mapAssociatedGraded (fun p b hb ↦ hg p (f b) (hf p b hb)) hF hH =
       (g.mapAssociatedGraded hg hG hH).comp (f.mapAssociatedGraded hf hF hG) := by
-  refine AlgHom.ext fun x ↦ ?_
-  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
-  rw [AlgHom.comp_apply, mapAssociatedGraded_mk, mapAssociatedGraded_mk, ← AlgHom.comp_apply,
-    ← mapRees_comp]
-  exact mapAssociatedGraded_mk _ _ hF hH x
+  simp only [mapAssociatedGraded, Ideal.quotientMapₐ_comp, ← mapRees_comp]
 
 /-- The associated graded map preserves the symbol degree. -/
 theorem mapAssociatedGraded_mem_gradedPiece {p : ℤ} {x : AssociatedGraded F hF}
@@ -101,20 +98,20 @@ theorem mapAssociatedGradedHom_toAlgHom :
 theorem mapAssociatedGradedHom_apply (x : AssociatedGraded F hF) :
     f.mapAssociatedGradedHom hf hF hG x = f.mapAssociatedGraded hf hF hG x := (rfl)
 
-/-- A map that is surjective in every filtration degree is surjective on associated gradeds. -/
+/-- A map surjective in each degree modulo the previous filtration piece is surjective on
+associated gradeds. -/
 theorem mapAssociatedGraded_surjective
-    (hs : ∀ p, (F p).map f.toLinearMap = G p) :
+    (hs : ∀ p, G p ≤ (F p).map f.toLinearMap ⊔ G (p - 1)) :
     Function.Surjective (f.mapAssociatedGraded hf hF hG) := by
   have hr : (⨆ p, LinearMap.range (symbol G hG p)) ≤
       (f.mapAssociatedGraded hf hF hG).range.toSubmodule := by
     refine iSup_le fun p ↦ ?_
     rintro _ ⟨c, rfl⟩
-    have hc : (c : C) ∈ (F p).map f.toLinearMap := (hs p).ge c.property
-    obtain ⟨b, hb, hbc⟩ := Submodule.mem_map.mp hc
+    obtain ⟨a, ha, z, hz, hac⟩ := Submodule.mem_sup.mp (hs p c.property)
+    obtain ⟨b, hb, rfl⟩ := Submodule.mem_map.mp ha
     refine (AlgHom.mem_range _).mpr ⟨symbol F hF p ⟨b, hb⟩, ?_⟩
-    · rw [mapAssociatedGraded_symbol]
-      congr 1
-      exact Subtype.ext hbc
+    rw [mapAssociatedGraded_symbol, symbol_eq_symbol_iff]
+    simpa [← hac] using (G (p - 1)).neg_mem hz
   intro x
   exact hr (iSup_range_symbol hG ▸ Submodule.mem_top)
 
