@@ -55,7 +55,8 @@ theorem IsEquiv.isDiscrete_iff (h : v.IsEquiv w) : v.IsDiscrete ↔ w.IsDiscrete
 
 /-- A gap below one is equivalent to discreteness of the group of nonzero values in
 `ℝ≥0ˣ`, with its subspace topology. -/
-theorem isDiscrete_iff_discreteTopology_valueGroup (hv : IsNonarchimedean v) :
+theorem isDiscrete_iff_discreteTopology_valueGroup {K : Type*} [DivisionRing K]
+    {v : AbsoluteValue K ℝ} (hv : IsNonarchimedean v) :
     v.IsDiscrete ↔ DiscreteTopology (v.toValuation hv).valueGroup := by
   let u := v.toValuation hv
   constructor
@@ -79,22 +80,20 @@ theorem isDiscrete_iff_discreteTopology_valueGroup (hv : IsNonarchimedean v) :
     exact hcd.trans (NNReal.coe_lt_coe.mpr (Units.val_lt_val.mpr hab))
   · -- Take the lower endpoint of an interval isolating one.
     intro h
-    rw [discreteTopology_iff_isOpen_singleton_one, isOpen_induced_iff] at h
-    obtain ⟨s, hs, he⟩ := h
-    have h₁ : (1 : ℝ≥0ˣ) ∈ s := by
-      simpa using (Set.ext_iff.mp he (1 : u.valueGroup)).mpr rfl
-    obtain ⟨a, b, ⟨ha, hb⟩, hs'⟩ := mem_nhds_iff_exists_Ioo_subset.mp (hs.mem_nhds h₁)
+    obtain ⟨⟨a, b⟩, ⟨ha, hb⟩, he⟩ :=
+      (nhds_basis_Ioo (1 : ℝ≥0ˣ)).exists_inter_eq_singleton_of_mem_discrete
+        (SetLike.isDiscrete_iff_discreteTopology.mpr h) u.valueGroup.one_mem
     refine ⟨(a : ℝ≥0), NNReal.coe_lt_coe.mpr (Units.val_lt_val.mpr ha), fun x hx ↦ ?_⟩
     by_contra! hax
     have hax' : (a : ℝ≥0) < u x := by
       simpa only [u, ← NNReal.coe_lt_coe, coe_toValuation_apply] using hax
     have hx' : u x < 1 := by
       simpa only [u, ← NNReal.coe_lt_coe, coe_toValuation_apply, NNReal.coe_one] using hx
-    let y : u.valueGroup := ⟨Units.mk0 (u x) (zero_le.trans_lt hax').ne',
-      u.mem_valueGroup (Set.mem_range_self x)⟩
-    have hy : (y : ℝ≥0ˣ) ∈ Set.Ioo a 1 := ⟨Units.val_lt_val.mp hax', Units.val_lt_val.mp hx'⟩
-    have hy₁ : y = 1 := (Set.ext_iff.mp he y).mp (hs' ⟨hy.1, hy.2.trans hb⟩)
-    exact hy.2.ne (congrArg Subtype.val hy₁)
+    let y : ℝ≥0ˣ := Units.mk0 (u x) (zero_le.trans_lt hax').ne'
+    have hy : y < 1 := Units.val_lt_val.mp hx'
+    apply hy.ne
+    rw [← Set.mem_singleton_iff, ← he]
+    exact ⟨⟨Units.val_lt_val.mp hax', hy.trans hb⟩, u.mem_valueGroup (Set.mem_range_self x)⟩
 
 /-- For a nontrivial nonarchimedean absolute value, discreteness is equivalent to the
 valuation ring being a discrete valuation ring. -/

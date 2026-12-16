@@ -19,8 +19,8 @@ their usual units topology.
 
 public section
 
-/-- The units topology agrees with the order topology when zero is least and inversion
-is continuous away from zero. -/
+/-- If `G` carries its order topology, zero is least and inversion is continuous away from
+zero, then the units topology on `Gˣ` agrees with its order topology. -/
 instance Units.instOrderTopology {G : Type*} [GroupWithZero G] [LinearOrder G] [IsBotZeroClass G]
     [TopologicalSpace G] [OrderTopology G] [ContinuousInv₀ G] : OrderTopology Gˣ := by
   have h : StrictMono (Units.val : Gˣ → G) := fun _ _ ↦ Units.val_lt_val.mpr

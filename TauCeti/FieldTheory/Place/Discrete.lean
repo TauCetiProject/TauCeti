@@ -99,6 +99,10 @@ theorem valuation_surjective : Function.Surjective (v.valuation hv) := by
   rw [valuation_def]
   exact Valuation.discreteNormalization_surjective _
 
+/-- The normalized valuation of a discrete place is rank-one discrete. -/
+instance isRankOneDiscrete_valuation : (v.valuation hv).IsRankOneDiscrete :=
+  Valuation.IsRankOneDiscrete.of_surjective (valuation_surjective hv)
+
 /-- The normalized valuation recovers the valuation subring of the place. -/
 @[simp]
 theorem valuationSubring_valuation :
@@ -140,6 +144,10 @@ theorem ord_eq_iff_valuation_eq_exp_neg {x : Kˣ} {n : ℤ} :
 /-- One has order zero. -/
 @[simp]
 theorem ord_one : v.ord hv 1 = 0 := by simp [ord_def]
+
+/-- Negation preserves the order. -/
+@[simp]
+theorem ord_neg (x : Kˣ) : v.ord hv (-x) = v.ord hv x := by simp [ord_def]
 
 /-- Orders add under multiplication. -/
 @[simp]
@@ -188,7 +196,6 @@ theorem maximalIdeal_eq_span_iff_ord_eq_one (π : v.valuationSubring hv.not_isAr
     (hπ : (π : K) ≠ 0) :
     IsLocalRing.maximalIdeal (v.valuationSubring hv.not_isArchimedean) = Ideal.span {π} ↔
       v.ord hv (Units.mk0 (π : K) hπ) = 1 := by
-  have := Valuation.IsRankOneDiscrete.of_surjective (valuation_surjective hv)
   rw [ord_def, Units.val_mk0]
   -- Transport the element along the equality of valuation subrings.
   revert π
