@@ -5,6 +5,8 @@ Authors: Jin-Cheng Guu
 -/
 module
 
+public import Mathlib.Algebra.FiniteSupport.Basic
+public import TauCeti.Algebra.BigOperators.Finprod
 public import TauCeti.Algebra.Vertex.FormalDistribution
 public import TauCeti.RingTheory.Binomial.PascalSum
 
