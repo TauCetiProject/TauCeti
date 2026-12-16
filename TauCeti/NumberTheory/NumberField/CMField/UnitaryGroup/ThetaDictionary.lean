@@ -29,7 +29,9 @@ functions for `𝔞₀ⁿ`*: the entire functions fixed by the signed translatio
 `S_γ = semi(α⁻¹ γ) T_γ`, `γ ∈ 𝔞₀ⁿ` (`TauCeti.WeilData.mem_thetaSpace_thetaDatum_iff`).
 
 * **Product formula.** `exp (π i E (u_γ, u_y)) = ψ₀(½ (α⁻¹ γ)* (α⁻¹ y))`
-  (`TauCeti.WeilData.selfDualAddChar_half_star_finImage_dotProduct`): the adelic Heisenberg datum
+  (`TauCeti.WeilData.selfDualAddChar_half_star_finImage_dotProduct`) and
+  `exp (2πi E (u_γ, u_y)) = ψ₀((α⁻¹ γ)* (α⁻¹ y))`
+  (`TauCeti.WeilData.circleExp_riemannForm_thetaDatum_realImage`): the adelic Heisenberg datum
   is trivial on rational vectors, and in coordinates it is the Fock datum times the finite datum.
 * **Self-duality.** `γ ∈ 𝔞₀ⁿ` exactly when `exp (2πi E (u_γ, u_y)) = 1` for all `y ∈ 𝔞₀ⁿ`
   (`TauCeti.WeilData.mem_idealLattice_iff_forall_circleExp`), because `Ôⁿ` is self-dual for `ψ₀`
@@ -330,6 +332,14 @@ def thetaDatum : AppellHumbertData (W.realLattice n) where
 @[simp]
 theorem form_thetaDatum : (W.thetaDatum n).form = Fock.starDotProductForm _ :=
   (rfl)
+
+/-- The Riemann-form phase of `W.thetaDatum n` on two real images equals the finite-adelic
+character pairing `ψ₀((α⁻¹ γ)* (α⁻¹ y))`. -/
+theorem circleExp_riemannForm_thetaDatum_realImage (γ y : n → E) :
+    Circle.exp (2 * π * (W.thetaDatum n).riemannForm (W.realImage γ) (W.realImage y)) =
+      W.selfDualAddChar (star (W.finImage γ) ⬝ᵥ W.finImage y) := by
+  rw [AppellHumbertData.riemannForm_eq_form_riemannForm, W.form_thetaDatum,
+    W.selfDualAddChar_star_finImage_dotProduct]
 
 /-- The semicharacter of the theta datum at the real image of `γ ∈ 𝔞₀ⁿ` is `semi(α⁻¹ γ)⁻¹`. -/
 @[simp]

@@ -22,7 +22,11 @@ functions, with the weights vanishing at the ends of the range in place of bound
 
 * `TauCeti.SU2.sum_mul_sqrt_mul_succ`: summation by parts for one ladder step on `[0, n]`.
 * `TauCeti.SU2.sum_mul_lowering_eq_sum_raising_mul`: on a box of three spins, lowering is adjoint
-  to raising.
+  to raising; `TauCeti.SU2.mul_sum_mul_eq_of_raising_of_lowering`: its consequence for vectors that
+  raising and lowering send to multiples of other vectors, `α ⟪G', F'⟫ = β ⟪F, G⟫` when
+  `J₊ F = α F'` and `J₋ G' = β G`.
+* `TauCeti.SU2.eq_and_eq_of_succ_mul_sub_eq`: the factor `(j + m + 1)(j - m)` of `J₋ J₊`
+  determines the spin `j` at a given weight `m`.
 * `TauCeti.SU2.sum_mul_sqrt_mul_succ_pred`: summation by parts for the diagonal step
   `(q, r) ↦ (q + 1, r - 1)` of `2 J₁·J₂` on a box of two spins.
 * `TauCeti.SU2.mul_eq_mul_of_ladder`, `TauCeti.SU2.sum_mul_mul_eq_of_ladder`: two solutions of the
@@ -78,6 +82,31 @@ theorem sum_mul_lowering_eq_sum_raising_mul (a b c : ℕ) (F G : ℕ → ℕ →
   · exact sum_congr rfl fun p _ ↦ sum_congr rfl fun q _ ↦
       sum_mul_sqrt_mul_succ c (fun r ↦ F p q r) (fun r ↦ G p q r)
 
+/-- **Raising and lowering relations under the adjointness** on a box of three spins: if raising
+`F` gives `α F'` and lowering `G'` gives `β G`, then `α ⟪G', F'⟫ = β ⟪F, G⟫`. -/
+theorem mul_sum_mul_eq_of_raising_of_lowering {a b c : ℕ} {F F' G G' : ℕ → ℕ → ℕ → ℝ}
+    {α β : ℝ}
+    (hF : ∀ p q r, Real.sqrt ((p * (a + 1 - p) : ℕ) : ℝ) * F (p - 1) q r +
+      Real.sqrt ((q * (b + 1 - q) : ℕ) : ℝ) * F p (q - 1) r +
+      Real.sqrt ((r * (c + 1 - r) : ℕ) : ℝ) * F p q (r - 1) = α * F' p q r)
+    (hG : ∀ p q r, Real.sqrt (((p + 1) * (a - p) : ℕ) : ℝ) * G' (p + 1) q r +
+      Real.sqrt (((q + 1) * (b - q) : ℕ) : ℝ) * G' p (q + 1) r +
+      Real.sqrt (((r + 1) * (c - r) : ℕ) : ℝ) * G' p q (r + 1) = β * G p q r) :
+    α * ∑ p ∈ range (a + 1), ∑ q ∈ range (b + 1), ∑ r ∈ range (c + 1), G' p q r * F' p q r =
+      β * ∑ p ∈ range (a + 1), ∑ q ∈ range (b + 1), ∑ r ∈ range (c + 1), F p q r * G p q r := by
+  simp only [mul_sum]
+  calc _ = ∑ p ∈ range (a + 1), ∑ q ∈ range (b + 1), ∑ r ∈ range (c + 1),
+        (Real.sqrt ((p * (a + 1 - p) : ℕ) : ℝ) * F (p - 1) q r +
+          Real.sqrt ((q * (b + 1 - q) : ℕ) : ℝ) * F p (q - 1) r +
+          Real.sqrt ((r * (c + 1 - r) : ℕ) : ℝ) * F p q (r - 1)) * G' p q r :=
+        sum_congr rfl fun p _ ↦ sum_congr rfl fun q _ ↦ sum_congr rfl fun r _ ↦ by
+          rw [hF]
+          ring
+    _ = _ := (sum_mul_lowering_eq_sum_raising_mul a b c F G').symm
+    _ = _ := sum_congr rfl fun p _ ↦ sum_congr rfl fun q _ ↦ sum_congr rfl fun r _ ↦ by
+          rw [hG]
+          ring
+
 /-- Summation by parts for the diagonal step `(q, r) ↦ (q + 1, r - 1)` of the Casimir
 recursion. -/
 theorem sum_mul_sqrt_mul_succ_pred (b c : ℕ) (F H : ℕ → ℕ → ℝ) :
@@ -120,6 +149,15 @@ theorem sum_mul_sqrt_mul_succ_pred (b c : ℕ) (F H : ℕ → ℕ → ℝ) :
 theorem sqrt_succ_mul_sub_pos {p n : ℕ} (h : p < n) :
     0 < Real.sqrt (((p + 1) * (n - p) : ℕ) : ℝ) :=
   Real.sqrt_pos.2 (Nat.cast_pos.2 (Nat.mul_pos p.succ_pos (Nat.sub_pos_of_lt h)))
+
+/-- The ladder factor `(i + 1)(d - i) = (j + m + 1)(j - m)` determines the spin at a given weight:
+for `m = i - d / 2 = i' - d' / 2` in range, equal factors force `d = d'` and `i = i'`. -/
+theorem eq_and_eq_of_succ_mul_sub_eq {i d i' d' : ℕ} (hi : i ≤ d) (hi' : i' ≤ d')
+    (hw : 2 * i + d' = 2 * i' + d) (h : (i + 1) * (d - i) = (i' + 1) * (d' - i')) :
+    d = d' ∧ i = i' := by
+  zify [hi, hi'] at h hw
+  have h0 : ((i' : ℤ) - i) * (d + 1 + i' - i) = 0 := by linear_combination -h - (i' + 1) * hw
+  rcases mul_eq_zero.1 h0 with h0 | h0 <;> omega
 
 /-- Two solutions of the two-term top relation on the line `p + l = n + l₀` are proportional:
 `Y(n - k, l₀ + k) C(n, l₀) = Y(n, l₀) C(n - k, l₀ + k)`. -/

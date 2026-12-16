@@ -18,7 +18,9 @@ solution with odd prime exponent supplies these hypotheses. The coefficients kee
 the primes strictly below the length. If the length is prime and divides a term, it divides
 that term's root. The coefficients enter the generalized Fermat equations
 `Aᵢ zᵢ^ℓ + Aₕ zₕ^ℓ = Aⱼ zⱼ^ℓ + Aₘ zₘ^ℓ` obtained from index pairs with equal sums, in particular
-`Aᵢ zᵢ^ℓ - 2 Aⱼ zⱼ^ℓ + Aₕ zₕ^ℓ = 0` from triples of progression terms.
+`Aᵢ zᵢ^ℓ - 2 Aⱼ zⱼ^ℓ + Aₕ zₕ^ℓ = 0` from triples of progression terms, and
+`A_{j₁} A_{j₂} (z_{j₁} z_{j₂})^ℓ - A_{i₁} A_{i₂} (z_{i₁} z_{i₂})^ℓ = κ d²` from the outer and
+inner products of an equal-sum quadruple.
 
 See M. Bennett and S. Siksek, *A conjecture of Erdős, supersingular primes and short character
 sums*, §3, equation (6).
@@ -90,6 +92,18 @@ theorem IsSignedFactorization.coeff_mul_pow_sub_two_mul_coeff_mul_pow_add_coeff_
     (A i : ℤ) * z i ^ ℓ - 2 * (A j * z j ^ ℓ) + A m * z m ^ ℓ = 0 := by
   rw [← h.term_eq, ← h.term_eq, ← h.term_eq, sub_add_eq_add_sub,
     n.progressionTerm_add_progressionTerm_of_add_eq_two_mul d hs, sub_self]
+
+/-- **The generalized Fermat equation of an equal-sum quadruple.** For a signed factorization
+`t_r = A_r z_r^ℓ` and index pairs with equal sums,
+`A_{j₁} A_{j₂} (z_{j₁} z_{j₂})^ℓ - A_{i₁} A_{i₂} (z_{i₁} z_{i₂})^ℓ = κ d²`. -/
+theorem IsSignedFactorization.coeff_mul_coeff_mul_pow_sub_coeff_mul_coeff_mul_pow
+    {A : Fin k → ℕ} {z : Fin k → ℤ} (h : IsSignedFactorization n d k ℓ A z)
+    {j₁ i₁ i₂ j₂ : Fin k} (hs : (i₁ : ℕ) + i₂ = j₁ + j₂) :
+    ((A j₁ : ℤ) * A j₂) * (z j₁ * z j₂) ^ ℓ - ((A i₁ : ℤ) * A i₂) * (z i₁ * z i₂) ^ ℓ =
+      quadrupleKappa j₁ i₁ i₂ j₂ * d ^ 2 := by
+  rw [← progressionPairProduct_sub_progressionPairProduct hs, progressionPairProduct_def,
+    progressionPairProduct_def, h.term_eq, h.term_eq, h.term_eq, h.term_eq]
+  ring
 
 /-- Signed factorization is equivalent to the term equations with positive coefficients,
 nonzero roots, and the prime-divisor cutoff bounds on both factors. -/

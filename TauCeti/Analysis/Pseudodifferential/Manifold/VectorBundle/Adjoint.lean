@@ -141,6 +141,9 @@ with the Hermitian metrics in place of the complex-bilinear pairings.
   `TauCeti.isSectionClassicalElliptic_iff_of_isFormalAdjoint`: the principal symbol of the formal
   adjoint is bijective exactly where that of `P` is, so the formal adjoint is elliptic exactly
   where `P` is.
+* `TauCeti.mem_and_isSectionClassicalElliptic_of_isFormalAdjoint`: on a compact manifold, the
+  formal adjoint of an elliptic classical pseudodifferential operator of order `m` is an elliptic
+  classical pseudodifferential operator of order `m`.
 * `TauCeti.mem_sectionClassicalPseudodifferentialOperators_of_forall_integral_inner_eq`,
   `TauCeti.isSectionClassicalElliptic_iff_of_forall_integral_inner_eq`: the same on a compact
   manifold for bundles with Hermitian metrics and a formal adjoint for them.
@@ -518,6 +521,24 @@ theorem isSectionClassicalElliptic_iff_of_isFormalAdjoint
     IsSectionClassicalElliptic m Q ↔ IsSectionClassicalElliptic m P := by
   simp only [isSectionClassicalElliptic_iff,
     isSectionClassicalEllipticAt_iff_of_isFormalAdjoint hμ hE hF hP hQ hPQ]
+
+/-- **The formal adjoint of an elliptic operator on a compact manifold.** Under the hypotheses of
+`TauCeti.mem_sectionClassicalPseudodifferentialOperators_of_isFormalAdjoint` on a compact
+manifold, where every operator is properly supported, the formal adjoint `Q` of an elliptic
+classical pseudodifferential operator `P` of order `m` is an elliptic classical
+pseudodifferential operator of order `m`. -/
+theorem mem_and_isSectionClassicalElliptic_of_isFormalAdjoint [CompactSpace M]
+    [FiniteDimensional ℂ V] [FiniteDimensional ℂ W] [MeasurableSpace M] [OpensMeasurableSpace M]
+    {μ : Measure M} [IsFiniteMeasureOnCompacts μ]
+    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
+    (hE : ∀ x (v w : E x), ⟪Complex.I • v, Complex.I • w⟫ = ⟪v, w⟫)
+    (hF : ∀ x (v w : F x), ⟪Complex.I • v, Complex.I • w⟫ = ⟪v, w⟫)
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
+    (hPQ : (P.restrictScalars ℝ).IsFormalAdjoint (Q.restrictScalars ℝ) μ) :
+    Q ∈ sectionClassicalPseudodifferentialOperators m ∧ IsSectionClassicalElliptic m Q :=
+  ⟨mem_sectionClassicalPseudodifferentialOperators_of_isFormalAdjoint hμ hE hF hP
+    (.of_compactSpace Q) hPQ,
+    (isSectionClassicalElliptic_iff_of_isFormalAdjoint hμ hE hF hP (.of_compactSpace Q) hPQ).2 hPe⟩
 
 /-! ### Formal adjoints of properly supported operators -/
 

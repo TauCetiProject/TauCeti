@@ -39,8 +39,8 @@ variable (hfac : ∀ i j, i ≠ j → quantumFactorial (q ^ D.symmetrizer i) (D.
 
 local notation "H" => HalfSerre D q
 local notation "G" => halfSerreGradedPiece D q
-local notation "χ" => cartanBicharacter D q hq
-local notation "C" => halfSerreComul D q χ (cartanBicharacter_single_single D q hq) hfac
+local notation "χ" => cartanBicharacter D.toSymmetrizableDatum (Units.mk0 q hq)
+local notation "C" => halfSerreComul D q χ (cartanBicharacter_mk0_single_single D q hq) hfac
 local notation "U" => ofLinearEquiv G G χ
 local notation "T" => BraidedTensorProduct K G G χ
 local notation "L" => fun i => SigmaDerivation.toLinearMap (halfSerreRemove D q hfac i)
@@ -60,7 +60,7 @@ private theorem halfSerreRemove_rTensor_mul_comul_generator (i j : I) (z : T) :
       rw [rescale_halfSerreGradedPiece]
       congr
       funext k
-      exact cartanBicharacter_single_single D q hq j k
+      exact cartanBicharacter_mk0_single_single D q hq j k
     have hσ : halfSerreScale D q (cartanBraiding D q i) (θ j) =
         cartanBraiding D q i j • θ j := halfSerreScale_generator _ _
     have hi := halfSerreGenerator_mem_halfSerreGradedPiece D q j
