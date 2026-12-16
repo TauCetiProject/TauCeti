@@ -337,9 +337,8 @@ theorem _root_.LinearMap.map_mem_projectiveDeterminant (f : P →ₗ[R] Q)
     ExteriorAlgebra.map f x ∈ projectiveDeterminant R Q := by
   rw [mem_projectiveDeterminant_iff] at hx ⊢
   intro n
-  rw [← rankIdempotent_eq_of_rankAtStalk_eq h n, ← map_smul,
-    ← exteriorPower.coe_map (n := n) f ⟨_, hx n⟩]
-  exact Submodule.coe_mem _
+  rw [← rankIdempotent_eq_of_rankAtStalk_eq h n, ← map_smul]
+  exact f.exteriorAlgebra_map_mem_exteriorPower (hx n)
 
 /-- The **determinant map** of a linear map between finite projectives of equal local rank.
 On the rank-`n` locus it acts by the `n`th exterior power, even for noninvertible maps. -/
