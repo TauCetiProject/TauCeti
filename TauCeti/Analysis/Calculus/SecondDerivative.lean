@@ -47,10 +47,8 @@ second derivative of the outer function evaluated on the images of the different
 one, i.e. the second derivative transforms as a bilinear form. The second derivative of a
 separated sum `φ ∘ Prod.fst + ψ ∘ Prod.snd` on a product is the block-diagonal map built from the
 second derivatives of the summands, and the second derivative of a separated sum
-`z ↦ ∑ i, φ i (z i)` of functions of one variable on `ι → 𝕜` is diagonal, while the second
-partial derivative of a separated product `z ↦ ∏ i, φ i (z i)` in its `i`-th variable replaces the
-factor `φ i` by its second derivative. Finally, the
-second derivative of a directional derivative
+`z ↦ ∑ i, φ i (z i)` of functions of one variable on `ι → 𝕜` is diagonal. Finally, the second
+derivative of a directional derivative
 `y ↦ Dg(y) v` is the third derivative of `g` evaluated at `v`, and differentiating the symmetry
 of the second derivative shows that the third derivative is symmetric in its last two
 directions. Contracting a second derivative with an antisymmetric matrix gives zero, and so does
