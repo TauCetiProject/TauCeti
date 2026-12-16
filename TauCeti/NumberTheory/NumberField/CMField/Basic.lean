@@ -64,6 +64,8 @@ Hilbert's Theorem 90, and then `x / bⁿ` is fixed by complex conjugation.
 * `NumberField.IsCMField.mul_star_mem_maximalRealSubfield`: `x · conj x` lies in `K⁺`.
 * `NumberField.IsCMField.complexConj_algebraMap`: complex conjugations of CM fields are compatible
   along field extensions.
+* `NumberField.IsCMField.map_complexConj`: field homomorphisms of CM fields commute with complex
+  conjugation.
 * `AlgEquiv.eq_one_or_eq_restrictScalars_complexConj`: the two automorphisms of an imaginary
   quadratic field.
 * `AlgEquiv.exists_restrictScalars_eq_or_complexConj_mul_eq`: the corresponding decomposition
@@ -251,6 +253,16 @@ theorem complexConj_algebraMap (L : Type*) [Field L] [CharZero L] [IsCMField L]
   apply φ.injective
   rw [complexEmbedding_complexConj]
   exact (complexEmbedding_complexConj K (φ.comp (algebraMap K L)) x).symm
+
+variable {K} in
+/-- **Field homomorphisms of CM fields commute with complex conjugation.** For a homomorphism
+`σ : K →+* K'` of CM fields, `σ (conj x) = conj (σ x)`: this is `complexConj_algebraMap` for the
+algebra structure given by `σ`. -/
+theorem map_complexConj {K' : Type*} [Field K'] [CharZero K'] [IsCMField K']
+    [Algebra.IsIntegral ℚ K'] (σ : K →+* K') (x : K) :
+    σ (complexConj K x) = complexConj K' (σ x) :=
+  letI := σ.toAlgebra
+  (complexConj_algebraMap K K' x).symm
 
 /-- Complex conjugation of the ring of integers of a CM field is an involution. -/
 @[simp]
