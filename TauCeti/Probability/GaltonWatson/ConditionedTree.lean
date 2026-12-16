@@ -16,9 +16,9 @@ For an offspring law `ν` on `ℕ`, the Bienaymé–Galton–Watson (BGW) tree c
 vertices gives each plane tree `t` with `n` vertices the mass `∏_v ν{k_v(t)} / Z_n`, where `k_v(t)`
 is the number of children of the vertex `v` and `Z_n` is the sum of these products over the trees
 with `n` vertices (Janson, (2.3)–(2.6)). This is the simply generated law of the weights
-`k ↦ ν {k}`. It is the zero measure when `Z_n` is `0` or `∞`. The identification of `Z_n` with
-the probability that the unconditioned BGW tree has `n` vertices needs the BGW law itself and is
-not part of this file.
+`k ↦ ν {k}`. It is the zero measure when `Z_n` is `0` or `∞`. When `ν` is a probability measure,
+`Z_n` is the probability that the BGW tree with offspring law `ν` has `n` vertices (Janson, (2.6));
+when it is positive, this law is the law of that tree conditioned on having `n` vertices.
 
 ## Main definitions
 
@@ -31,9 +31,10 @@ not part of this file.
 * `TauCeti.Probability.sizeConditionedLaw_tiltedLaw`: for `t ≠ 0` and `0 < Φ(t) < ∞`, the tilted
   law of a weight sequence `w` is a probability measure whose size-conditioned laws are the simply
   generated laws of `w`, and whose mean is `∑ k w_k t^k / Φ(t)` (Janson, Lemmas 4.1 and 4.2).
-* `TauCeti.Probability.sizeConditionedLaw_geometric`: geometric offspring with parameter
-  `0 < p < 1` gives the uniform law on the `catalan (n - 1)` plane trees with `n` vertices (Janson,
-  Example 9.1).
+* `TauCeti.Probability.sizeConditionedLaw_geometric`: with geometric offspring of parameter
+  `0 < p < 1`, every plane tree with `n` vertices has mass `1 / catalan (n - 1)`; for `n ≥ 1`
+  these are the `catalan (n - 1)` plane trees with `n` vertices, and the law is uniform on them
+  (Janson, Example 9.1).
 
 ## References
 
@@ -56,10 +57,10 @@ open scoped ENNReal NNReal Nat
 
 namespace MeasureTheory.Measure
 
-/-- The law of the BGW tree with offspring law `ν` conditioned to have `n` vertices: the simply
-generated law of the weights `k ↦ ν {k}` on the plane trees with `n` vertices. It is the zero
-measure when the normalizer `TauCeti.PlaneTree.partitionFunction (fun k ↦ ν {k}) n` is `0` or
-`∞`. -/
+/-- The simply generated law of the weights `k ↦ ν {k}` on the plane trees with `n` vertices. For
+an offspring law `ν` under which the BGW tree has `n` vertices with positive probability, it is
+the law of that tree conditioned to have `n` vertices (Janson, (2.6)). It is the zero measure when
+the normalizer `TauCeti.PlaneTree.partitionFunction (fun k ↦ ν {k}) n` is `0` or `∞`. -/
 def sizeConditionedLaw (ν : Measure ℕ) (n : ℕ) : Measure (TauCeti.PlaneTree Unit) :=
   TauCeti.PlaneTree.simplyGeneratedLaw (fun k ↦ ν {k}) n
 
@@ -141,8 +142,9 @@ theorem sizeConditionedLaw_tiltedLaw (w : ℕ → ℝ≥0∞) {t : ℝ≥0∞} (
   · exact finite_case t ht ht' hΦ hΦ'
 
 /-- With geometric offspring of parameter `0 < p < 1`, the size-conditioned law at size `n` gives
-each of the `catalan (n - 1)` plane trees with `n` vertices the mass `1 / catalan (n - 1)`: it is
-uniform (Janson, Example 9.1). No hypothesis `1 ≤ n` is needed, since every tree has a vertex. -/
+every plane tree with `n` vertices the mass `1 / catalan (n - 1)`. For `n ≥ 1` there are
+`catalan (n - 1)` such trees, so the law is uniform on them (Janson, Example 9.1); for `n = 0`
+there is no tree and the statement is vacuous, so no hypothesis `1 ≤ n` is needed. -/
 theorem sizeConditionedLaw_geometric {p : unitInterval} (hp : p ≠ 0) (hp' : p ≠ 1)
     {n : ℕ} {t : TauCeti.PlaneTree Unit} (ht : t.size = n) :
     (geometricMeasure p).sizeConditionedLaw n {t} = ((catalan (n - 1) : ℕ) : ℝ≥0∞)⁻¹ := by
