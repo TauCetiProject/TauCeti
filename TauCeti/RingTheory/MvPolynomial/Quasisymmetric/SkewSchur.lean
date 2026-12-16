@@ -55,19 +55,6 @@ open Finsupp MvPolynomial Function
 
 variable {n : ℕ} {R : Type*} [CommSemiring R] {inner outer : YoungDiagram}
 
-/-- The monomial of a bounded skew tableau is the product of the variables indexed by its entries
-on the skew cells. -/
-private theorem monomial_weight_eq_prod_X (T : BoundedSkewSSYT n inner outer)
-    (g : ↥(outer.cells \ inner.cells) → Fin n) (hg : ∀ c, (g c : ℕ) = T.val c.val.1 c.val.2) :
-    (monomial T.weight 1 : MvPolynomial (Fin n) R) = ∏ c, X (g c) := by
-  simp only [X, ← monomial_sum_one]
-  refine congrArg (fun s => monomial s (1 : R)) (Finsupp.ext fun k => ?_)
-  rw [BoundedSkewSSYT.weight_apply, SkewSemistandardYoungTableau.content_apply,
-    Finsupp.finsetSum_apply]
-  simp only [single_apply, Fin.ext_iff, hg]
-  rw [Finset.sum_coe_sort (outer.cells \ inner.cells)
-    (fun c => if T.val c.1 c.2 = (k : ℕ) then 1 else 0), Finset.sum_boole, Nat.cast_id]
-
 /-- **A skew Schur polynomial is a P-partition enumerator**: for `inner ≤ outer` and a labelling
 `γ` of the skew cells that increases along each row and decreases down each column, the skew
 Schur polynomial of `outer / inner` in `n` variables is the P-partition enumerator `K_(P,γ)` of
@@ -84,9 +71,10 @@ theorem skewSchurPoly_eq_pPartitionEnumerator (hle : inner ≤ outer) {L : Type*
   refine Fintype.sum_equiv ((BoundedSkewSSYT.pPartitionEquiv hle hrow hcol).trans
     (Equiv.subtypeEquivRight fun f => ?_)) _ _ fun T => ?_
   · simp
-  · refine monomial_weight_eq_prod_X T _ fun c => ?_
-    simp only [Equiv.trans_apply, Equiv.subtypeEquivRight_apply_coe,
+  · rw [T.monomial_weight_eq_prod_X, Equiv.trans_apply, Equiv.subtypeEquivRight_apply_coe,
       BoundedSkewSSYT.coe_pPartitionEquiv_apply]
+    exact Finset.prod_congr rfl fun c _ =>
+      congrArg X (Fin.ext (BoundedSkewSSYT.coe_toFilling T c).symm)
 
 open Classical in
 /-- A sum over the linear extensions of a finite poset `P`, indexed by `Fin (Fintype.card P)`, is

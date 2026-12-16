@@ -21,10 +21,11 @@ that is, the semistandard skew tableaux:
 
 * the entries of a semistandard skew tableau form a P-partition
   (`TauCeti.SkewSemistandardYoungTableau.isPPartition`);
-* a P-partition with natural-number values is the filling of a semistandard skew tableau
-  (`TauCeti.SkewSemistandardYoungTableau.ofPPartition`);
-* so the semistandard skew tableaux with entries below `n` correspond to the P-partitions with
-  values in `Fin n` (`TauCeti.BoundedSkewSSYT.pPartitionEquiv`).
+* a filling of the skew cells by letters is semistandard exactly when it is a P-partition
+  (`TauCeti.isSemistandardFilling_iff_isPPartition`);
+* so, composing with `TauCeti.BoundedSkewSSYT.equivFilling`, the semistandard skew tableaux with
+  entries below `n` correspond to the P-partitions with values in `Fin n`
+  (`TauCeti.BoundedSkewSSYT.pPartitionEquiv`).
 
 The linear extensions of the same poset are the standard skew tableaux: a standard skew tableau
 is strictly monotone for the componentwise order (`TauCeti.SkewStandardYoungTableau.strictMono`),
@@ -37,8 +38,6 @@ skew Schur polynomial over the standard tableaux of its shape, in
 
 ## Main definitions
 
-* `TauCeti.SkewSemistandardYoungTableau.ofPPartition`: the semistandard skew tableau filled by a
-  P-partition of the skew cells.
 * `TauCeti.BoundedSkewSSYT.pPartitionEquiv`: bounded semistandard skew tableaux are P-partitions.
 * `TauCeti.SkewStandardYoungTableau.linearExtensionEquiv`: standard skew tableaux are linear
   extensions.
@@ -59,110 +58,103 @@ open Function
 
 variable {inner outer : YoungDiagram}
 
-namespace SkewSemistandardYoungTableau
+variable {L σ : Type*}
 
-variable {L : Type*}
-
-/-- Along two skew cells `a ≤ b`, the entries of a skew tableau weakly increase, and strictly when
-`b` lies in a lower row than `a`. -/
-private theorem apply_le_apply_of_le (T : SkewSemistandardYoungTableau inner outer)
-    {a b : ℕ × ℕ} (ha : a ∈ outer.cells \ inner.cells) (hb : b ∈ outer.cells \ inner.cells)
-    (hab : a ≤ b) :
-    T a.1 a.2 ≤ T b.1 b.2 ∧ (a.1 < b.1 → T a.1 a.2 < T b.1 b.2) := by
+/-- Along two skew cells `a ≤ b`, a function on the skew cells that weakly increases along each
+row and strictly increases down each column weakly increases, and strictly when `b` lies in a
+lower row than `a`. -/
+private theorem le_and_lt_of_le [Preorder σ] {g : ↥(outer.cells \ inner.cells) → σ}
+    (hr : ∀ c d : ↥(outer.cells \ inner.cells), c.val.1 = d.val.1 → c.val.2 < d.val.2 →
+      g c ≤ g d)
+    (hc : ∀ c d : ↥(outer.cells \ inner.cells), c.val.2 = d.val.2 → c.val.1 < d.val.1 →
+      g c < g d)
+    {a b : ↥(outer.cells \ inner.cells)} (hab : a ≤ b) :
+    g a ≤ g b ∧ (a.val.1 < b.val.1 → g a < g b) := by
   -- Pass through the cell in the row of `b` and the column of `a`.
-  have hc := (Finset.mem_sdiff.mp (YoungDiagram.mk_mem_cells_sdiff_of_le ha hb hab)).1
-  have hrow : T b.1 a.2 ≤ T b.1 b.2 := T.row_weak_of_le hab.2 (Finset.mem_sdiff.mp hb).1
-  have hcol (h : a.1 < b.1) : T a.1 a.2 < T b.1 a.2 :=
-    T.col_strict h (Finset.mem_sdiff.mp ha).2 hc
+  let c : ↥(outer.cells \ inner.cells) :=
+    ⟨(b.val.1, a.val.2), YoungDiagram.mk_mem_cells_sdiff_of_le a.property b.property hab⟩
+  have hrow : g c ≤ g b := by
+    rcases hab.2.lt_or_eq with h | h
+    · exact hr c b rfl h
+    · exact (congrArg g (Subtype.ext (Prod.ext rfl h) : c = b)).le
+  have hcol (h : a.val.1 < b.val.1) : g a < g c := hc a c rfl h
   refine ⟨?_, fun h => (hcol h).trans_le hrow⟩
   rcases hab.1.lt_or_eq with h | h
   · exact (hcol h).le.trans hrow
-  · simpa only [h] using hrow
+  · exact (congrArg g (Subtype.ext (Prod.ext h rfl) : a = c)).le.trans hrow
+
+/-- A function on the skew cells that weakly increases along each row and strictly increases down
+each column is a P-partition, for every labelling `γ` of the cells that increases along each
+row. -/
+private theorem isPPartition_of_rows_cols [Preorder L] [Preorder σ]
+    {γ : ↥(outer.cells \ inner.cells) → L}
+    (hrow : ∀ a b : ↥(outer.cells \ inner.cells), a.val.1 = b.val.1 → a.val.2 < b.val.2 →
+      γ a < γ b)
+    {g : ↥(outer.cells \ inner.cells) → σ}
+    (hr : ∀ c d : ↥(outer.cells \ inner.cells), c.val.1 = d.val.1 → c.val.2 < d.val.2 →
+      g c ≤ g d)
+    (hc : ∀ c d : ↥(outer.cells \ inner.cells), c.val.2 = d.val.2 → c.val.1 < d.val.1 →
+      g c < g d) :
+    IsPPartition γ g where
+  monotone _ _ hab := (le_and_lt_of_le hr hc hab).1
+  lt a b hab hγ := by
+    refine (le_and_lt_of_le hr hc hab.le).2 (hab.le.1.lt_of_ne fun h => ?_)
+    exact (hγ.trans (hrow a b h ((Prod.lt_iff.mp hab).resolve_left fun h' => h'.1.ne h).2)).false
 
 /-- **The entries of a semistandard skew tableau form a P-partition** of the skew cells, ordered
 componentwise, for every labelling `γ` of the cells that increases along each row. -/
-theorem isPPartition [Preorder L] {γ : ↥(outer.cells \ inner.cells) → L}
+theorem SkewSemistandardYoungTableau.isPPartition [Preorder L]
+    {γ : ↥(outer.cells \ inner.cells) → L}
     (hrow : ∀ a b : ↥(outer.cells \ inner.cells), a.val.1 = b.val.1 → a.val.2 < b.val.2 →
       γ a < γ b)
     (T : SkewSemistandardYoungTableau inner outer) :
-    IsPPartition γ fun c : ↥(outer.cells \ inner.cells) => T c.val.1 c.val.2 where
-  monotone a b hab := (T.apply_le_apply_of_le a.property b.property hab).1
-  lt a b hab hγ := by
-    refine (T.apply_le_apply_of_le a.property b.property hab.le).2 (hab.le.1.lt_of_ne fun h => ?_)
-    exact (hγ.trans (hrow a b h ((Prod.lt_iff.mp hab).resolve_left fun h' => h'.1.ne h).2)).false
+    IsPPartition γ fun c : ↥(outer.cells \ inner.cells) => T c.val.1 c.val.2 :=
+  isPPartition_of_rows_cols hrow
+    (fun ⟨(_, _), _⟩ ⟨(_, _), hd⟩ h hj => by
+      subst h
+      exact T.row_weak hj (Finset.mem_sdiff.mp hd).1)
+    fun ⟨(_, _), hc⟩ ⟨(_, _), hd⟩ h hi => by
+      subst h
+      exact T.col_strict hi (Finset.mem_sdiff.mp hc).2 (Finset.mem_sdiff.mp hd).1
 
-/-- **The semistandard skew tableau filled by a P-partition**: for a labelling `γ` of the skew
-cells that decreases down each column, a `(P, γ)`-partition `f` with natural-number values, on
-the skew cells ordered componentwise, is weakly increasing along rows and strictly increasing down
-columns. The tableau has entry `f c` on each skew cell `c` and `0` elsewhere. -/
-def ofPPartition (hle : inner ≤ outer) [LT L] {γ : ↥(outer.cells \ inner.cells) → L}
+/-- **Semistandard fillings are P-partitions**: for a labelling `γ` of the skew cells of
+`outer / inner` that increases along each row and decreases down each column, a filling of the
+skew cells by letters is semistandard exactly when it is a `(P, γ)`-partition of the skew cells,
+ordered componentwise. -/
+theorem isSemistandardFilling_iff_isPPartition {n : ℕ} [Preorder L]
+    {γ : ↥(outer.cells \ inner.cells) → L}
+    (hrow : ∀ a b : ↥(outer.cells \ inner.cells), a.val.1 = b.val.1 → a.val.2 < b.val.2 →
+      γ a < γ b)
     (hcol : ∀ a b : ↥(outer.cells \ inner.cells), a.val.2 = b.val.2 → a.val.1 < b.val.1 →
       γ b < γ a)
-    {f : ↥(outer.cells \ inner.cells) → ℕ} (hf : IsPPartition γ f) :
-    SkewSemistandardYoungTableau inner outer where
-  entry i j := if h : (i, j) ∈ outer.cells \ inner.cells then f ⟨(i, j), h⟩ else 0
-  le := hle
-  row_weak' {i j₁ j₂} hj h₁ h₂ := by
-    have ha : (i, j₁) ∈ outer.cells \ inner.cells :=
-      Finset.mem_sdiff.mpr ⟨outer.up_left_mem le_rfl hj.le h₂, h₁⟩
-    have hb : (i, j₂) ∈ outer.cells \ inner.cells :=
-      Finset.mem_sdiff.mpr ⟨h₂, fun h => h₁ (inner.up_left_mem le_rfl hj.le h)⟩
-    rw [dite_eq_left ha, dite_eq_left hb]
-    exact hf.monotone (Subtype.mk_le_mk.mpr (Prod.mk_le_mk.mpr ⟨le_rfl, hj.le⟩))
-  col_strict' {i₁ i₂ j} hi h₁ h₂ := by
-    have ha : (i₁, j) ∈ outer.cells \ inner.cells :=
-      Finset.mem_sdiff.mpr ⟨outer.up_left_mem hi.le le_rfl h₂, h₁⟩
-    have hb : (i₂, j) ∈ outer.cells \ inner.cells :=
-      Finset.mem_sdiff.mpr ⟨h₂, fun h => h₁ (inner.up_left_mem hi.le le_rfl h)⟩
-    rw [dite_eq_left ha, dite_eq_left hb]
-    exact hf.lt (Subtype.mk_lt_mk.mpr (Prod.mk_lt_mk_iff_left.mpr hi))
-      (hcol ⟨_, ha⟩ ⟨_, hb⟩ rfl hi)
-  zeros_inner' h := dite_eq_right fun hc => (Finset.mem_sdiff.mp hc).2 h
-  zeros' h := dite_eq_right fun hc => h (Finset.mem_sdiff.mp hc).1
-
-/-- The tableau filled by a P-partition `f` has entry `f c` on each skew cell `c`. -/
-@[simp]
-theorem ofPPartition_apply (hle : inner ≤ outer) [LT L] {γ : ↥(outer.cells \ inner.cells) → L}
-    (hcol : ∀ a b : ↥(outer.cells \ inner.cells), a.val.2 = b.val.2 → a.val.1 < b.val.1 →
-      γ b < γ a)
-    {f : ↥(outer.cells \ inner.cells) → ℕ} (hf : IsPPartition γ f)
-    (c : ↥(outer.cells \ inner.cells)) : ofPPartition hle hcol hf c.val.1 c.val.2 = f c := by
-  rw [← entry_eq_coe]
-  exact dite_eq_left c.property
-
-end SkewSemistandardYoungTableau
+    {f : ↥(outer.cells \ inner.cells) → Fin n} :
+    IsSemistandardFilling _ f ↔ IsPPartition γ f := by
+  rw [isSemistandardFilling_iff]
+  exact ⟨fun hf => isPPartition_of_rows_cols hrow (fun c d => (hf c d).1) fun c d => (hf c d).2,
+    fun hf c d => ⟨fun h hj => hf.monotone (Prod.mk_le_mk.mpr ⟨h.le, hj.le⟩),
+      fun h hi => hf.lt (Subtype.coe_lt_coe.mp (Prod.lt_iff.mpr (Or.inl ⟨hi, h.le⟩)))
+        (hcol c d h hi)⟩⟩
 
 namespace BoundedSkewSSYT
 
-variable {n : ℕ} {L : Type*}
+variable {n : ℕ}
 
 /-- **Bounded semistandard skew tableaux are P-partitions**: for a labelling `γ` of the skew cells
 of `outer / inner` that increases along each row and decreases down each column, the
 semistandard skew tableaux with entries below `n` correspond to the `(P, γ)`-partitions of the
-skew cells, ordered componentwise, with values in `Fin n`. A tableau goes to its entries on the
-skew cells. -/
+skew cells, ordered componentwise, with values in `Fin n`. A tableau goes to its filling of the
+skew cells, as in `TauCeti.BoundedSkewSSYT.equivFilling`. -/
 def pPartitionEquiv (hle : inner ≤ outer) [Preorder L] {γ : ↥(outer.cells \ inner.cells) → L}
     (hrow : ∀ a b : ↥(outer.cells \ inner.cells), a.val.1 = b.val.1 → a.val.2 < b.val.2 →
       γ a < γ b)
     (hcol : ∀ a b : ↥(outer.cells \ inner.cells), a.val.2 = b.val.2 → a.val.1 < b.val.1 →
       γ b < γ a) :
     BoundedSkewSSYT n inner outer ≃
-      {f : ↥(outer.cells \ inner.cells) → Fin n // IsPPartition γ f} where
-  toFun T := ⟨fun c => ⟨T.val c.val.1 c.val.2, T.entry_lt c.property⟩,
-    (isPPartition_comp_iff (Fin.valOrderEmb n)).mp (T.val.isPPartition hrow)⟩
-  invFun f := ⟨SkewSemistandardYoungTableau.ofPPartition hle hcol
-      ((isPPartition_comp_iff (Fin.valOrderEmb n)).mpr f.property),
-    fun i j h => (SkewSemistandardYoungTableau.ofPPartition_apply hle hcol
-      ((isPPartition_comp_iff (Fin.valOrderEmb n)).mpr f.property) ⟨(i, j), h⟩).trans_lt
-        (f.val ⟨(i, j), h⟩).isLt⟩
-  left_inv T := BoundedSkewSSYT.ext fun i j h =>
-    SkewSemistandardYoungTableau.ofPPartition_apply hle hcol (T.val.isPPartition hrow) ⟨(i, j), h⟩
-  right_inv f := Subtype.ext <| funext fun c => Fin.ext <|
-    SkewSemistandardYoungTableau.ofPPartition_apply hle hcol
-      ((isPPartition_comp_iff (Fin.valOrderEmb n)).mpr f.property) c
+      {f : ↥(outer.cells \ inner.cells) → Fin n // IsPPartition γ f} :=
+  (equivFilling hle).trans
+    (Equiv.subtypeEquivRight fun _ => isSemistandardFilling_iff_isPPartition hrow hcol)
 
-/-- The P-partition of a bounded skew tableau takes, on each skew cell, the entry of the tableau
-there. -/
+/-- The P-partition of a bounded skew tableau is its filling of the skew cells. -/
 @[simp]
 theorem coe_pPartitionEquiv_apply (hle : inner ≤ outer) [Preorder L]
     {γ : ↥(outer.cells \ inner.cells) → L}
@@ -170,11 +162,13 @@ theorem coe_pPartitionEquiv_apply (hle : inner ≤ outer) [Preorder L]
       γ a < γ b)
     (hcol : ∀ a b : ↥(outer.cells \ inner.cells), a.val.2 = b.val.2 → a.val.1 < b.val.1 →
       γ b < γ a)
-    (T : BoundedSkewSSYT n inner outer) (c : ↥(outer.cells \ inner.cells)) :
-    ((pPartitionEquiv hle hrow hcol T).val c : ℕ) = T.val c.val.1 c.val.2 := by
-  rfl
+    (T : BoundedSkewSSYT n inner outer) :
+    (pPartitionEquiv hle hrow hcol T : ↥(outer.cells \ inner.cells) → Fin n) = toFilling T := by
+  rw [pPartitionEquiv, Equiv.trans_apply, Equiv.subtypeEquivRight_apply_coe,
+    coe_equivFilling_apply]
 
-/-- The bounded skew tableau of a P-partition `f` has entry `f c` on each skew cell `c`. -/
+/-- The bounded skew tableau of a P-partition is the tableau of the same filling under
+`TauCeti.BoundedSkewSSYT.equivFilling`. -/
 @[simp]
 theorem pPartitionEquiv_symm_apply (hle : inner ≤ outer) [Preorder L]
     {γ : ↥(outer.cells \ inner.cells) → L}
@@ -182,11 +176,11 @@ theorem pPartitionEquiv_symm_apply (hle : inner ≤ outer) [Preorder L]
       γ a < γ b)
     (hcol : ∀ a b : ↥(outer.cells \ inner.cells), a.val.2 = b.val.2 → a.val.1 < b.val.1 →
       γ b < γ a)
-    (f : {f : ↥(outer.cells \ inner.cells) → Fin n // IsPPartition γ f})
-    (c : ↥(outer.cells \ inner.cells)) :
-    ((pPartitionEquiv hle hrow hcol).symm f).val c.val.1 c.val.2 = f.val c :=
-  SkewSemistandardYoungTableau.ofPPartition_apply hle hcol
-    ((isPPartition_comp_iff (Fin.valOrderEmb n)).mpr f.property) c
+    (f : {f : ↥(outer.cells \ inner.cells) → Fin n // IsPPartition γ f}) :
+    (pPartitionEquiv hle hrow hcol).symm f =
+      (equivFilling hle).symm ⟨f.val, (isSemistandardFilling_iff_isPPartition hrow hcol).mpr
+        f.property⟩ :=
+  (rfl)
 
 end BoundedSkewSSYT
 
