@@ -232,7 +232,9 @@ private theorem sum_ofReal_le_entropyIntegral
   calc _ ≤ ∑ k ∈ range K, 2 * ∫⁻ x in Ioc (ε / 2 ^ (k + 1)) (ε / 2 ^ k), sqrtEntropy f P x :=
         sum_le_sum fun k _ ↦ hscale k
     _ = 2 * ∫⁻ x in Ioc (ε / 2 ^ K) ε, sqrtEntropy f P x := by
-        rw [← mul_sum, sum_lintegral_Ioc_div_pow]
+        have ha : Antitone fun k : ℕ ↦ ε / 2 ^ k := fun _ _ hkl ↦
+          div_le_div_of_nonneg_left hε.le (by positivity) (pow_le_pow_right₀ one_le_two hkl)
+        rw [← mul_sum, sum_lintegral_Ioc_of_antitone _ ha, pow_zero, div_one]
     _ ≤ _ := by
         rw [entropyIntegral_def]
         gcongr 2 * ?_

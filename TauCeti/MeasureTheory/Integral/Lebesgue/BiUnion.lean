@@ -17,8 +17,8 @@ the sets, without any disjointness or measurability assumption. This is the fini
 `MeasureTheory.lintegral_biUnion_finset`. It is how a local estimate on finitely many open sets
 covering a compact space becomes a global one. In the other direction, the sum of Lebesgue
 integrals over disjoint right intervals at separated points is bounded by the integral over the
-enclosing interval, and the integrals over the consecutive dyadic intervals `(ε / 2ᵏ⁺¹, ε / 2ᵏ]`
-add up to the integral over their union.
+enclosing interval, and the integrals over the consecutive intervals `(a (k + 1), a k]` of an
+antitone sequence add up to the integral over their union.
 
 The same subadditivity bounds an integral by a weighted countable cover. Let `(S i)` be a countable
 family of sets with weights `w i`, and suppose almost every point `x` of a set `s` lies in some
@@ -32,7 +32,8 @@ of `f`, `s` or the `S i` is needed.
 * `TauCeti.lintegral_biUnion_finset_le`: `∫_{⋃ b ∈ s, t b} f ≤ ∑ b ∈ s, ∫_{t b} f`.
 * `TauCeti.setLIntegral_le_tsum_of_ae_exists_mul_measure_le`: the bound `∫_s f dρ ≤ ∑ᵢ w i` by a
   weighted countable cover.
-* `TauCeti.sum_lintegral_Ioc_div_pow`: `∑_{k < K} ∫_{(ε / 2ᵏ⁺¹, ε / 2ᵏ]} g = ∫_{(ε / 2ᴷ, ε]} g`.
+* `TauCeti.sum_lintegral_Ioc_of_antitone`: `∑_{k < K} ∫_{(a (k + 1), a k]} g = ∫_{(a K, a 0]} g`
+  for an antitone sequence `a`.
 -/
 
 public section
@@ -70,27 +71,16 @@ theorem setLIntegral_le_tsum_of_ae_exists_mul_measure_le {ι : Type*} [Countable
         setLIntegral_le_of_measure_le_of_forall_mul_le (measure_mono fun _ hx ↦ hx.1)
           fun _ hx ↦ hx.2
 
-/-- The Lebesgue integrals over the consecutive dyadic intervals `(ε / 2ᵏ⁺¹, ε / 2ᵏ]`, `k < K`,
-add up to the integral over `(ε / 2ᴷ, ε]`. -/
-theorem sum_lintegral_Ioc_div_pow (g : ℝ → ℝ≥0∞) {μ : Measure ℝ} {ε : ℝ} (K : ℕ) :
-    ∑ k ∈ Finset.range K, ∫⁻ x in Ioc (ε / 2 ^ (k + 1)) (ε / 2 ^ k), g x ∂μ =
-      ∫⁻ x in Ioc (ε / 2 ^ K) ε, g x ∂μ := by
-  rcases lt_or_ge ε 0 with hε | hε
-  · -- For `ε < 0` every interval is empty.
-    have h (k : ℕ) : ε / 2 ^ k ≤ ε / 2 ^ (k + 1) := by
-      rw [pow_succ, ← div_div]
-      linarith [div_neg_of_neg_of_pos hε (pow_pos two_pos k)]
-    have hK : ε ≤ ε / 2 ^ K := by
-      rw [le_div_iff₀ (pow_pos two_pos K)]
-      nlinarith [one_le_pow₀ (M₀ := ℝ) one_le_two (n := K)]
-    simp [Ioc_eq_empty_of_le hK, fun k ↦ Ioc_eq_empty_of_le (h k)]
+/-- The Lebesgue integrals over the consecutive intervals `(a (k + 1), a k]`, `k < K`, of an
+antitone sequence `a` add up to the integral over `(a K, a 0]`. -/
+theorem sum_lintegral_Ioc_of_antitone [LinearOrder α] [TopologicalSpace α] [OrderClosedTopology α]
+    [OpensMeasurableSpace α] (g : α → ℝ≥0∞) {a : ℕ → α} (ha : Antitone a) (K : ℕ) :
+    ∑ k ∈ Finset.range K, ∫⁻ x in Ioc (a (k + 1)) (a k), g x ∂μ =
+      ∫⁻ x in Ioc (a K) (a 0), g x ∂μ := by
   induction K with
   | zero => simp
   | succ K ih =>
-    have h₁ : ε / 2 ^ (K + 1) ≤ ε / 2 ^ K :=
-      div_le_div_of_nonneg_left hε (by positivity) (pow_le_pow_right₀ one_le_two K.le_succ)
-    have h₂ : ε / 2 ^ K ≤ ε := div_le_self hε (one_le_pow₀ one_le_two)
-    rw [Finset.sum_range_succ, ih, ← Ioc_union_Ioc_eq_Ioc h₁ h₂,
+    rw [Finset.sum_range_succ, ih, ← Ioc_union_Ioc_eq_Ioc (ha K.le_succ) (ha K.zero_le),
       lintegral_union measurableSet_Ioc (Ioc_disjoint_Ioc_of_le le_rfl), add_comm]
 
 end TauCeti
