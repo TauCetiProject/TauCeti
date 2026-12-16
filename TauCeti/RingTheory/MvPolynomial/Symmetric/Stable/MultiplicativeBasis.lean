@@ -92,7 +92,8 @@ an integral combination of the `p_μ`.
   send the monomial of the multiplicity vector of `μ` to `e_μ`, `h_μ` and `p_μ`.
 * `TauCeti.SymmetricFunction.esymmPartBasis_apply`,
   `TauCeti.SymmetricFunction.hsymmPartBasis_apply`, `TauCeti.SymmetricFunction.psumPartBasis_apply`:
-  the vectors of the multiplicative bases.
+  the vectors of the multiplicative bases; `TauCeti.SymmetricFunction.hsymmPartBasis_eq_prod`:
+  `h_μ = ∏ᵢ h_(aᵢ)` for the exponent vector `a` of the row lengths of `μ`.
 * `TauCeti.SymmetricFunction.omega_of_stableEsymmPart`,
   `TauCeti.SymmetricFunction.omega_of_stableHsymmPart`, `TauCeti.stableOmega_stableEsymmPart`,
   `TauCeti.stableOmega_stableHsymmPart`: `ω(e_μ) = h_μ` and `ω(h_μ) = e_μ`, in `Λ_R` and in degree
@@ -107,9 +108,8 @@ an integral combination of the `p_μ`.
   `TauCeti.stableEsymmPart_eq_sum_kostkaNumber_conjugate_smul_stableSchur`: `h_μ = ∑_λ K_{λμ} s_λ`
   and `e_μ = ∑_λ K_{λᵗμ} s_λ`; `TauCeti.stableSchurBasis_repr_stableHsymmPart`,
   `TauCeti.stableSchurBasis_repr_stableEsymmPart`: the same as Schur coordinates.
-* `TauCeti.stableSymmetricMap_stableEsymmPart`, `TauCeti.stableSymmetricMap_stableHsymmPart`,
-  `TauCeti.stableSymmetricMap_stablePsumPart`: changing the coefficients fixes `e_μ`, `h_μ` and
-  `p_μ`.
+* `TauCeti.stableSymmetricMap_stableEsymmPart`, `TauCeti.stableSymmetricMap_stableHsymmPart`:
+  changing the coefficients fixes `e_μ` and `h_μ`.
 * `TauCeti.stableHallInner_stableHsymmPart_stableMsymm`,
   `TauCeti.stableHallInner_stableEsymmPart_stableForgotten`: `⟨h_μ, m_ν⟩ = δ_(μν)` and
   `⟨e_μ, f_ν⟩ = δ_(μν)`.
@@ -210,15 +210,6 @@ theorem stableSymmetricMap_stableHsymmPart {S : Type*} [CommSemiring S] (f : R �
     (μ : n.Partition) : stableSymmetricMap f n (stableHsymmPart R μ) = stableHsymmPart S μ :=
   stableSymmetricSubmodule_ext fun d => Subtype.ext <| by
     simp [hsymmPart, map_multiset_prod, Multiset.map_map, map_hsymm]
-
-/-- **Changing the coefficients fixes the power-sum product symmetric functions.** -/
-@[simp]
-theorem stableSymmetricMap_stablePsumPart {S : Type*} [CommSemiring S] (f : R →+* S)
-    (μ : n.Partition) : stableSymmetricMap f n (stablePsumPart R μ) = stablePsumPart S μ :=
-  stableSymmetricSubmodule_ext fun d => Subtype.ext <| by
-    simp only [coe_stableSymmetricProj_stableSymmetricMap, coe_stableSymmetricProj_stablePsumPart,
-      psumPart, map_multiset_prod, Multiset.map_map]
-    exact congrArg _ (Multiset.map_congr rfl fun i _ => by simp [psum])
 
 /-- **Evaluating the monomial of a multiplicity vector**: sending each variable `X_r` to
 `g (r + 1)`, the monomial `∏ X_r ^ (s r)` of the multiplicity vector `s` of a partition `μ`
@@ -373,6 +364,15 @@ products.** -/
 theorem hsymmPartBasis_apply (μ : Σ n : ℕ, n.Partition) :
     hsymmPartBasis R μ = of _ μ.1 (stableHsymmPart R μ.2) := by
   simp [hsymmPartBasis, hsymmAlgHom_monomial_sigmaPartitionEquivFinsupp]
+
+/-- **The complete homogeneous basis vector `h_μ` is a product of complete homogeneous symmetric
+functions**: `h_μ = ∏ᵢ h_(aᵢ)` for the exponent vector `a` of the row lengths of `μ`. -/
+theorem hsymmPartBasis_eq_prod (μ : Σ n : ℕ, n.Partition) :
+    hsymmPartBasis R μ = ∏ i, of _ (rowLenWeight μ.1 (YoungDiagram.ofPartition μ.2) i)
+      (stableHsymm R (rowLenWeight μ.1 (YoungDiagram.ofPartition μ.2) i)) := by
+  rw [hsymmPartBasis_apply,
+    prod_of_stableHsymm R _ (degree_rowLenWeight_ofPartition μ.2 μ.2.card_parts_le),
+    weightPartition_rowLenWeight μ.2 μ.2.card_parts_le]
 
 variable {R}
 

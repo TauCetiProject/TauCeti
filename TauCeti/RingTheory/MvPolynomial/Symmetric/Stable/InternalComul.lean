@@ -179,7 +179,7 @@ theorem internalComul_of_stablePsumPart {n : ℕ} (μ : n.Partition) :
   -- `x ↦ x ⊗ x` is multiplicative; the right side is its value at `p_μ`
   let sq : SymmetricFunction R →* SymmetricFunction R ⊗[R] SymmetricFunction R :=
     { toFun x := x ⊗ₜ x
-      map_one' := rfl
+      map_one' := Algebra.TensorProduct.one_def.symm
       map_mul' x y := (Algebra.TensorProduct.tmul_mul_tmul x y x y).symm }
   change _ = sq _
   rw [of_stablePsumPart, map_multiset_prod, map_multiset_prod, Multiset.map_pmap,
