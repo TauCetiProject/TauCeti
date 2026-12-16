@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicTopology.LocalCoefficient.Dual
 public import TauCeti.Geometry.Manifold.Morse.Boundary.LocalCoefficient.Complex
 public import TauCeti.Geometry.Manifold.Morse.Boundary.OrientationSystem
 import TauCeti.Algebra.Module.Equiv.Basic
-import TauCeti.Algebra.Ring.NegOnePow
 import TauCeti.Data.Nat.Choose.Basic
 import TauCeti.Geometry.Manifold.Morse.Boundary.SignedDifferential
 
