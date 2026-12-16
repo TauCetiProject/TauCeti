@@ -123,7 +123,7 @@ theorem IsUnitaryPosition.exists_mul_eq_besselFrameMatrix_of_invertible_two [Inv
   let u := replicateCol Unit (v.col (Fin.last ϱ))
   let ι := fromCols i₀ u
   have hkk : kᴴ * J₁ * k = 0 :=
-    Matrix.ext fun a b ↦ hP.gram_eq_zero a.castSucc b.castSucc (Or.inl a.castSucc_ne_last)
+    conjTranspose_submatrix_mul_mul_eq_zero hP.conjTranspose_mul_mul_submatrix_eq_zero
   have hιι : ιᴴ * J₁ * ι = T := by
     rw [hJ₁.conjTranspose_fromCols_mul_mul_fromCols, hP.isometry]
     have h0 : i₀ᴴ * J₁ * u = 0 := Matrix.ext fun i _ ↦ congrFun₂ hP.orthogonal i (Fin.last ϱ)
@@ -132,16 +132,13 @@ theorem IsUnitaryPosition.exists_mul_eq_besselFrameMatrix_of_invertible_two [Inv
   have hkι : kᴴ * J₁ * ι = 0 := by
     rw [Matrix.mul_fromCols]
     have h1 : kᴴ * J₁ * i₀ = 0 :=
-      Matrix.ext fun a j ↦ congrFun₂ (hP.conjTranspose_mul_mul_eq_zero hJ₁) a.castSucc j
+      conjTranspose_submatrix_mul_mul_eq_zero (hP.conjTranspose_mul_mul_eq_zero hJ₁)
     have h2 : kᴴ * J₁ * u = 0 :=
-      Matrix.ext fun a _ ↦ hP.gram_eq_zero a.castSucc (Fin.last ϱ) (Or.inl a.castSucc_ne_last)
+      Matrix.ext fun a _ ↦ congrFun₂ hP.submatrix_conjTranspose_mul_mul_eq_zero a (Fin.last ϱ)
     rw [h1, h2]; ext a (_ | _) <;> simp
   have hk_left : ∃ L : Matrix (Fin ϱ) (BesselIndex ϱ κ) K, L * k = 1 := by
-    obtain ⟨L₀, hL₀⟩ := hP.exists_mul_fromCols_eq_one (by simp)
-    refine ⟨L₀.submatrix (Sum.inr ∘ Fin.castSucc) id, Matrix.ext fun a b ↦ ?_⟩
-    simpa only [k, Matrix.mul_apply, submatrix_apply, Function.comp_apply, id_eq,
-      fromCols_apply_inr, Matrix.one_apply, Sum.inr.injEq, Fin.castSucc_inj] using
-      congrFun₂ hL₀ (.inr a.castSucc) (.inr b.castSucc)
+    obtain ⟨L, -, hL⟩ := hP.exists_mul_eq_zero_and_mul_submatrix_eq_one (by simp)
+    exact ⟨L, hL⟩
   have huJ₁ : IsUnit J₁ := isUnit_splitGram ϱ (isUnit_middleGram isUnit_one)
   obtain ⟨l, hll, hlk, hιl⟩ := IsotropicSplitting.exists_dual_isotropic hJ₁ huJ₁
     (isUnit_middleGram isUnit_one) hk_left hkk hιι hkι
@@ -152,19 +149,17 @@ theorem IsUnitaryPosition.exists_mul_eq_besselFrameMatrix_of_invertible_two [Inv
       hJ₁.conjTranspose_fromCols_mul_mul_fromCols, hkk, hkι,
       hJ₁.conjTranspose_mul_mul_eq_one_of_eq_one hlk, hιι, hιl, hll]
     ext (a | i | a) (b | j | b) <;> simp [J₁, T, Matrix.one_apply, apply_ite star, eq_comm]
-  have hdet : IsUnit gM.det := isUnit_iff_exists_inv'.mpr ⟨(J₁⁻¹ * (gMᴴ * J₁)).det, by
-    rw [← det_mul, Matrix.mul_assoc, hgM, nonsing_inv_mul _ ((isUnit_iff_isUnit_det _).mp huJ₁),
-      det_one]⟩
-  let gGL : GL (BesselIndex ϱ κ) K := ((isUnit_iff_isUnit_det gM).mpr hdet).unit
-  let g : unitaryGroupOf J₁ := ⟨gGL, mem_unitaryGroupOf_iff.mpr
-    (by simpa only [gGL, star_eq_conjTranspose, IsUnit.unit_spec] using hgM)⟩
-  have hinv : (↑gGL⁻¹ : Matrix _ _ K) * gM = 1 := Units.inv_mul gGL
+  let g : unitaryGroupOf J₁ := unitaryGroupOf.ofMatrix huJ₁ gM hgM
+  have hinv : (((g⁻¹ : unitaryGroupOf J₁) : GL (BesselIndex ϱ κ) K) :
+      Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) * gM = 1 := by
+    rw [Subgroup.coe_inv, ← unitaryGroupOf.val_ofMatrix huJ₁ gM hgM]
+    exact Units.inv_mul (g : GL (BesselIndex ϱ κ) K)
   have hgi : gM * besselInclusionMatrix = i₀ := by ext r j; simp [gM, Matrix.mul_apply, ι]
   have hgv : gM * besselFrameMatrix = v := by
     ext r a; induction a using Fin.lastCases <;> simp [gM, Matrix.mul_apply, k, ι, u]
   refine ⟨g⁻¹, ?_, ?_⟩
-  · rw [Subgroup.coe_inv, ← hgi, ← Matrix.mul_assoc]; dsimp only [g]; rw [hinv, Matrix.one_mul]
-  · rw [Subgroup.coe_inv, ← hgv, ← Matrix.mul_assoc]; dsimp only [g]; rw [hinv, Matrix.one_mul]
+  · rw [← hgi, ← Matrix.mul_assoc, hinv, Matrix.one_mul]
+  · rw [← hgv, ← Matrix.mul_assoc, hinv, Matrix.one_mul]
 
 section CommRing
 
