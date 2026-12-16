@@ -20,6 +20,8 @@ on `J`, the regrouped coefficients are ordinary polynomials.
 
 For a geometric cluster chart, this treats the frozen variables as coefficients, and lets one
 read bounds on their exponents as membership in the chart over the chosen coefficient ring.
+`specializeCoeff` specializes the second block of variables into a group-ring Laurent ring
+`LaurentRing (MonoidAlgebra R P) K`.
 
 ## References
 
@@ -65,6 +67,18 @@ theorem sumAlgEquiv_single (m : K ⊕ J →₀ ℤ) (r : R) :
       single (Finsupp.sumFinsuppAddEquivProdFinsupp m).1
         (single (Finsupp.sumFinsuppAddEquivProdFinsupp m).2 r) := by
   simp [sumAlgEquiv]
+
+/-- A monomial whose exponent vanishes on every left variable regroups to a constant. -/
+theorem sumAlgEquiv_single_of_forall_inl_eq_zero {m : K ⊕ J →₀ ℤ}
+    (hm : ∀ k, m (Sum.inl k) = 0) (r : R) :
+    sumAlgEquiv R K J (single m r) =
+      algebraMap (LaurentRing R J) (LaurentRing (LaurentRing R J) K)
+        (single (Finsupp.sumFinsuppAddEquivProdFinsupp m).2 r) := by
+  have h : (Finsupp.sumFinsuppAddEquivProdFinsupp m).1 = 0 := by
+    ext k
+    rw [Finsupp.fst_sumFinsuppAddEquivProdFinsupp, hm, Finsupp.zero_apply]
+  rw [sumAlgEquiv_single, h, AddMonoidAlgebra.coe_algebraMap, Function.comp_apply,
+    Algebra.algebraMap_self, RingHom.id_apply]
 
 /-- The variables from the left summand remain variables after regrouping. -/
 @[simp]
@@ -137,7 +151,7 @@ private theorem map_partiallyLaurent_sum (S : Set J) :
     -- The algebra map and its underlying ring map have the same carrier of their range.
     change p ∈ (mapRingHom (K →₀ ℤ) (partiallyLaurent R S).val.toRingHom).rangeS ↔ _
     rw [AddMonoidAlgebra.mem_rangeS_mapRingHom_iff]
-    simp [RingHom.mem_rangeS, Subtype.exists]
+    simp
   rw [hcoeff]
   have hpreimage := Set.mem_image_equiv (f := (sumAlgEquiv R K J).toEquiv) (x := p)
     (S := ↑(partiallyLaurent R (Set.range (Sum.inl : K → K ⊕ J) ∪ Sum.inr '' S)))
@@ -297,6 +311,33 @@ theorem mapAlgHom_polynomialLaurentSumAlgEquiv
     mapAlgHom_partiallyLaurentSumAlgEquiv]
   simp only [Subalgebra.equivOfEq_apply]
 
+/-- Evaluating the left variables at units commutes with reading polynomial coefficients as
+Laurent polynomials. -/
+@[simp]
+theorem toLaurent_aeval (x : K → (MvPolynomial J R)ˣ) (q : LaurentRing (MvPolynomial J R) K) :
+    MvPolynomial.toLaurent (aeval x q) =
+      aeval (fun k ↦ Units.map
+          ((MvPolynomial.toLaurent : MvPolynomial J R →ₐ[R] LaurentRing R J) :
+            MvPolynomial J R →* LaurentRing R J) (x k))
+        (mapAlgHom (K →₀ ℤ) MvPolynomial.toLaurent q) := by
+  induction q using AddMonoidAlgebra.induction_linear with
+  | zero => simp
+  | add x y hx hy => simp [hx, hy]
+  | single a p => simp [mapAlgHom_single, aeval_single, Finsupp.prod, ← map_zpow]
+
+/-- Evaluating the regrouped left variables at units `x` evaluates a Laurent polynomial in
+`K ⊕ J` at `x` on `K` and at the variables on `J`. -/
+@[simp]
+theorem aeval_sumAlgEquiv (x : K → (LaurentRing R J)ˣ) (p : LaurentRing R (K ⊕ J)) :
+    aeval x (sumAlgEquiv R K J p) = aeval (Sum.elim x unitX) p := by
+  have h : ((aeval (R := LaurentRing R J) x).restrictScalars R).comp (sumAlgEquiv R K J).toAlgHom =
+      aeval (Sum.elim x unitX) := by
+    apply algHom_ext
+    rintro (i | j)
+    · simp
+    · simp [sumAlgEquiv_X_inr]
+  exact AlgHom.congr_fun h p
+
 /-- The coefficient at a nonnegative right exponent is the corresponding coefficient of
 the original polynomial, with the right exponent read in integers. -/
 @[simp]
@@ -340,5 +381,57 @@ theorem polynomialLaurentSumAlgEquiv_symm_toLaurent_sumAlgEquiv (p : MvPolynomia
         (MvPolynomial.toLaurent (MvPolynomial.sumAlgEquiv R K J p)) =
       toPartiallyLaurent p := by
   rw [AlgEquiv.symm_apply_eq, polynomialLaurentSumAlgEquiv_toPartiallyLaurent]
+
+section SpecializeCoeff
+
+/-- Specialize the second block of variables of a Laurent polynomial `R[x_i^{±1}, u_j^{±1}]`
+into `R[P][x_i^{±1}]` by mapping `Sum.inl i` to `unitX i` and `Sum.inr j` to
+`MonoidAlgebra.of R P (y j)`. -/
+noncomputable def specializeCoeff {P : Type*} [CommGroup P] (y : J → P) :
+    LaurentRing R (K ⊕ J) →ₐ[R] LaurentRing (MonoidAlgebra R P) K :=
+  aeval (R := R) (Sum.elim unitX fun j ↦
+    Units.map (algebraMap (MonoidAlgebra R P) (LaurentRing (MonoidAlgebra R P) K)).toMonoidHom
+      ((MonoidAlgebra.of R P).toHomUnits (y j)))
+
+/-- `specializeCoeff` fixes the first-block Laurent variables `Sum.inl i`. -/
+@[simp]
+theorem specializeCoeff_X_inl {P : Type*} [CommGroup P] (y : J → P) (i : K) :
+    specializeCoeff (R := R) (K := K) y (X (Sum.inl i)) = X i := by
+  simp [specializeCoeff]
+
+/-- `specializeCoeff` sends each second-block variable `Sum.inr j` to the group-ring element
+`MonoidAlgebra.of R P (y j)`. -/
+@[simp]
+theorem specializeCoeff_X_inr {P : Type*} [CommGroup P] (y : J → P) (j : J) :
+    specializeCoeff (R := R) (K := K) y (X (Sum.inr j)) =
+      algebraMap (MonoidAlgebra R P) (LaurentRing (MonoidAlgebra R P) K)
+        (MonoidAlgebra.of R P (y j)) := by
+  simp [specializeCoeff]
+
+/-- Coefficientwise group-ring maps commute with `specializeCoeff`. -/
+@[simp]
+theorem mapRingHom_specializeCoeff {P Q : Type*} [CommGroup P] [CommGroup Q]
+    (φ : P →* Q) (y : J → P) (p : LaurentRing R (K ⊕ J)) :
+    AddMonoidAlgebra.mapRingHom (K →₀ ℤ) (MonoidAlgebra.mapDomainRingHom R φ)
+        (specializeCoeff (R := R) (K := K) y p) =
+      specializeCoeff (R := R) (K := K) (φ ∘ y) p := by
+  let F : LaurentRing (MonoidAlgebra R P) K →ₐ[R] LaurentRing (MonoidAlgebra R Q) K :=
+    AddMonoidAlgebra.mapAlgHom (K →₀ ℤ) (MonoidAlgebra.mapDomainAlgHom R R φ)
+  have hF (x) : F x =
+      AddMonoidAlgebra.mapRingHom (K →₀ ℤ) (MonoidAlgebra.mapDomainRingHom R φ) x :=
+    DFunLike.congr_fun (AddMonoidAlgebra.toRingHom_mapAlgHom (K →₀ ℤ)
+      (MonoidAlgebra.mapDomainAlgHom R R φ)) x
+  have hcomp : F.comp (specializeCoeff (R := R) (K := K) y) =
+      specializeCoeff (R := R) (K := K) (φ ∘ y) := by
+    apply LaurentRing.algHom_ext
+    rintro (i | j)
+    · rw [AlgHom.comp_apply, specializeCoeff_X_inl, specializeCoeff_X_inl]
+      simp [F, X_def]
+    · rw [AlgHom.comp_apply, specializeCoeff_X_inr, specializeCoeff_X_inr, Function.comp_apply,
+        hF, ← RingHom.comp_apply, AddMonoidAlgebra.mapRingHom_comp_algebraMap, RingHom.comp_apply]
+      simp [MonoidAlgebra.of_apply]
+  simpa only [AlgHom.comp_apply, hF] using AlgHom.congr_fun hcomp p
+
+end SpecializeCoeff
 
 end TauCeti.LaurentRing

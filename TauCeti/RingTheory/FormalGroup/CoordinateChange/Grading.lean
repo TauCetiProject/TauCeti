@@ -130,7 +130,7 @@ theorem coordinateGrading_map_mem_iff {A σ ι : Type*} [CommRing A] [SetLike σ
   apply (WeightedHomogeneousSubmodule.map_mem_iff _ 𝒜 e
     (f.comp coordinatePolynomialEquiv.toRingHom)).mpr ?_ hp
   intro i
-  simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+  simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
     AlgEquiv.coe_toRingEquiv, coordinatePolynomialEquiv_X]
   cases i with
   | inl i => exact hX i
@@ -308,7 +308,7 @@ theorem coordinateTensorGrading_map_mem_iff {A σ ι : Type*} [CommRing A] [SetL
   apply (WeightedHomogeneousSubmodule.map_mem_iff _ 𝒜 e
     (f.comp coordinateTensorPolynomialEquiv.toRingHom)).mpr ?_ hp
   intro i
-  simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+  simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
     AlgEquiv.coe_toRingEquiv, coordinateTensorPolynomialEquiv_X]
   rcases i with i | (i | i)
   · exact hX i

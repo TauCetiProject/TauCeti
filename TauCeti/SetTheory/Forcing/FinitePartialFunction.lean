@@ -5,12 +5,15 @@ Authors: Cameron Freer, The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Basic.Countable.Defs
 public import Mathlib.Data.Finmap
 public import Mathlib.Data.Set.Finite.Basic
 public import Mathlib.Order.Hom.Basic
 public import TauCeti.SetTheory.Forcing.Atomless
 import TauCeti.Data.Finmap
 import Mathlib.Data.Fintype.EquivFin
+import Mathlib.Basic.Countable.Basic
+import Mathlib.Logic.Equiv.List
 
 /-!
 # Finite partial functions as forcing conditions
@@ -175,6 +178,12 @@ theorem lookup_eq_some_iff : p.lookup i = some b ↔ (⟨i, b⟩ : Σ i, β i) �
 theorem ext (h : ∀ i, p.lookup i = q.lookup i) : p = q := by
   cases p; cases q
   exact congrArg _ (Finmap.ext_lookup h)
+
+/-- Over countably many coordinates, each with countably many values, there are countably many
+finite partial functions. -/
+instance [Countable ι] [∀ i, Countable (β i)] : Countable (FinitePartialFunction β) :=
+  Function.Injective.countable (f := fun p : FinitePartialFunction β ↦ p.toFinmap.entries)
+    fun ⟨_⟩ ⟨_⟩ h ↦ congrArg _ (Finmap.ext h)
 
 /-- A condition decides a coordinate exactly when it assigns it a value. -/
 theorem mem_keys : i ∈ p.keys ↔ (p.lookup i).isSome := by
@@ -384,6 +393,21 @@ theorem exists_le_le_iff_agree : (∃ r, r ≤ p ∧ r ≤ q) ↔ p.Agree q := b
   refine ⟨fun ⟨r, hrp, hrq⟩ => agree_iff.2 fun _ _ _ hp hq =>
     Option.some.inj ((le_def.1 hrp hp).symm.trans (le_def.1 hrq hq)),
     fun h => ⟨p.union q, union_le_left p q, union_le_right_of_agree h⟩⟩
+
+section Union
+
+variable [DecidableEq ι]
+
+/-- The union of a condition with a weaker condition is the stronger condition itself. -/
+theorem union_eq_left_of_le (h : p ≤ q) : p.union q = p :=
+  le_antisymm (union_le_left p q) (le_union le_rfl h)
+
+/-- The union of a condition with a stronger condition is the stronger condition itself. -/
+theorem union_eq_right_of_le (h : q ≤ p) : p.union q = q :=
+  le_antisymm (union_le_right_of_agree (exists_le_le_iff_agree.1 ⟨q, h, le_rfl⟩))
+    (le_union h le_rfl)
+
+end Union
 
 /-! ### Domains -/
 

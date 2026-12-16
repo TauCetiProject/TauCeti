@@ -15,6 +15,7 @@ import Mathlib.Topology.Order.MonotoneConvergence
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Basic.ENNReal.Real
 import TauCeti.Data.ENNReal.Inv
+import TauCeti.Topology.Algebra.InfiniteSum.Basic
 
 /-!
 # Sums of extended nonnegative series
@@ -44,6 +45,11 @@ Grouping `∑' i, v i` along a map `f : I → Y` in this way bounds each fibre b
 relation `R : I → Y → Prop` in place of `f`, and for an injective map into pairs `P × P` landing
 in squares `S y ×ˢ S y`, with fibre bound `(c y) ^ 2` when `(S y).encard ≤ c y`.
 
+For an infinite index type the same expansion holds over the families that differ from a base
+family `x₀` at finitely many indices, when every weight is `1` at `x₀`: the product of the sums
+is then the supremum of its finite partial products (`ENNReal.tsum_finprod_eq_iSup_prod_tsum`).
+This is the form of an Euler product in `[0, ∞]`.
+
 A family of finite terms bounded outside a finite set of indices by a family with finite sum has
 finite sum. This is the comparison test for eventual majorants of tail probabilities.
 
@@ -56,6 +62,9 @@ The increments of a monotone sequence `a : ℤ → ℝ≥0∞` telescope over th
 tends to `L` at `-∞`, then `L + ∑_{j ≤ n} (a j - a (j - 1)) = a n`, with no finiteness
 assumption. Applied to running maxima, this writes a running maximum as its value at `-∞`
 plus the sum of its increments.
+
+Pairing a sequence `u` with the tails of a sequence `a` is pairing `a` with the partial sums of
+`u` (summation by parts in `ℝ≥0∞`, with no finiteness assumption).
 
 ## Main declarations
 
@@ -73,6 +82,9 @@ plus the sum of its increments.
 * `ENNReal.one_add_pow_eq_tsum_descFactorial`: the binomial expansion of `(1 + s) ^ a` in the
   falling factorials of `a`, `(1 + s) ^ a = ∑ₖ a (a - 1) ⋯ (a - k + 1) sᵏ / k!`.
 * `ENNReal.prod_tsum`: `∏ i, ∑' y, f i y = ∑' x : ∀ i, κ i, ∏ i, f i (x i)`.
+* `ENNReal.tsum_finprod_eq_iSup_prod_tsum`: if `w v (x₀ v) = 1` for all `v`, the sum over the
+  families `p` differing from `x₀` at finitely many indices of `∏ᶠ v, w v (p v)` is
+  `⨆ S : Finset V, ∏ v ∈ S, ∑' x, w v x`.
 * `ENNReal.tsum_encard_sep_eq_mul`: regrouping a `tsum` over `A` by fiber `encard`.
 * `ENNReal.tsum_le_tsum_mul_encard`: if `v i ≤ w (f i)` for every `i`, then
   `∑' i, v i ≤ ∑' y, w y * (f ⁻¹' {y}).encard`.
@@ -88,6 +100,10 @@ plus the sum of its increments.
   weights `Mᵏ`, with `q M < 1`.
 * `ENNReal.add_tsum_sub_eq_of_monotone`: the increments of a monotone sequence `a : ℤ → ℝ≥0∞`
   up to time `n`, together with its limit `L` at `-∞`, add up to `a n`.
+* `ENNReal.sum_range_add_one_le_tsum_subtype_int_le`: the terms of `x : ℤ → ℝ≥0∞` at the times
+  `1, …, n` sum to at most its sum over all integers up to `n`.
+* `ENNReal.tsum_mul_tsum_add_eq_tsum_sum_range_mul`: summation by parts for tails,
+  `∑ₙ uₙ ∑_{k ≥ n} aₖ = ∑ₘ (∑_{n ≤ m} uₙ) aₘ`.
 
 ## Provenance
 
@@ -110,6 +126,15 @@ theorem HasSum.toReal {ι : Type*} {f : ι → ℝ≥0∞} {s : ℝ≥0∞}
   have hfin : ∑' i, f i ≠ ∞ := by rwa [h.tsum_eq]
   simpa only [← ENNReal.tsum_toReal_eq (_root_.ne_top_of_tsum_ne_top hfin), h.tsum_eq]
     using ENNReal.hasSum_toReal hfin
+
+/-- Every tail of a divergent series of finite nonnegative terms has a nonzero term. -/
+theorem ENNReal.exists_ge_ne_zero_of_tsum_eq_top (f : ℕ → ℝ≥0∞)
+    (hf : ∀ i, f i ≠ ∞)
+    (hs : ∑' i, f i = ∞) (m : ℕ) : ∃ i ≥ m, f i ≠ 0 := by
+  by_contra! hzero
+  have h : (∑' i, f i) = ∑ i ∈ Finset.range m, f i :=
+    tsum_eq_sum (fun i hi ↦ hzero i (by simpa using hi))
+  exact (ENNReal.sum_ne_top.mpr (fun i _ ↦ hf i)) (h.symm.trans hs)
 
 /-- The sum of the two truncated differences `f i - g i` and `g i - f i` over all `i` is finite
 when `f` and `g` have finite sums. -/
@@ -340,6 +365,49 @@ theorem ENNReal.prod_tsum {ι : Type*} [Fintype ι] {κ : ι → Type*}
   rw [← e.prod_comp, ENNReal.prod_tsum_fin, ← (Equiv.piCongrLeft κ e).tsum_eq]
   exact tsum_congr fun x ↦ Fintype.prod_equiv e _ _ fun j ↦ by rw [Equiv.piCongrLeft_apply_apply]
 
+/-- **Products of sums over almost trivial families.** Let `w v : X v → ℝ≥0∞` be weights with
+`w v (x₀ v) = 1` for every index `v`. Then the sum, over the families `p` that differ from `x₀`
+at only finitely many indices, of `∏ᶠ v, w v (p v)` is the supremum, over the finite sets `S` of
+indices, of `∏ v ∈ S, ∑' x, w v x`: the infinite product of the sums `∑' x, w v x`, each at
+least `1`, read as the supremum of its finite partial products. -/
+theorem ENNReal.tsum_finprod_eq_iSup_prod_tsum {V : Type*} {X : V → Type*} (x₀ : ∀ v, X v)
+    (w : ∀ v, X v → ℝ≥0∞) (hw : ∀ v, w v (x₀ v) = 1) :
+    ∑' p : {p : ∀ v, X v // {v | p v ≠ x₀ v}.Finite}, ∏ᶠ v, w v (p.val v) =
+      ⨆ S : Finset V, ∏ v ∈ S, ∑' x, w v x := by
+  classical
+  -- `ext S q` extends a family `q` over `S` by `x₀` outside `S`.
+  let ext (S : Finset V) (q : ∀ v : S, X v) : {p : ∀ v, X v // {v | p v ≠ x₀ v}.Finite} :=
+    ⟨fun v ↦ if h : v ∈ S then q ⟨v, h⟩ else x₀ v,
+      S.finite_toSet.subset fun v hv ↦ by_contra fun h ↦ hv (dite_eq_right h)⟩
+  have h_off (S : Finset V) (q : ∀ v : S, X v) {v : V} (hv : v ∉ S) : (ext S q).val v = x₀ v :=
+    dite_eq_right hv
+  have h_inj (S : Finset V) : Function.Injective (ext S) := fun q₁ q₂ h ↦ funext fun v ↦ by
+    simpa only [ext, dite_eq_left v.property] using congr_fun (congrArg Subtype.val h) v.val
+  have h_ext (S : Finset V) (q : ∀ v : S, X v) :
+      ∏ᶠ v, w v ((ext S q).val v) = ∏ v : S, w v (q v) := by
+    rw [finprod_eq_prod_of_mulSupport_subset _ (s := S) fun v hv ↦ by_contra fun h ↦
+      hv ((congrArg (w v) (h_off S q h)).trans (hw v)), ← Finset.prod_coe_sort]
+    simp only [ext, dite_eq_left (Subtype.prop _)]
+  have h_prod (S : Finset V) :
+      ∏ v ∈ S, ∑' x, w v x = ∑' q : ∀ v : S, X v, ∏ᶠ v, w v ((ext S q).val v) := by
+    rw [← Finset.prod_coe_sort, ENNReal.prod_tsum]
+    exact tsum_congr fun q ↦ (h_ext S q).symm
+  refine le_antisymm (tsum_eq_iSup_sum.trans_le (iSup_le fun T ↦ ?_)) (iSup_le fun S ↦ ?_)
+  · -- Every family in `T` is the extension of its restriction to the union `S` of the sets
+    -- where the families of `T` differ from `x₀`.
+    let S := T.biUnion fun p ↦ p.property.toFinset
+    have h_range (p) (hp : p ∈ T) : p ∈ Set.range (ext S) := by
+      refine ⟨fun v ↦ p.val v, Subtype.ext (funext fun v ↦ ?_)⟩
+      by_cases hv : v ∈ S
+      · simp only [ext, dite_eq_left hv]
+      · refine (h_off S (fun v ↦ p.val v) hv).trans ?_
+        by_contra h
+        exact hv (Finset.mem_biUnion.2 ⟨p, hp, by simpa using Ne.symm h⟩)
+    rw [← Finset.sum_preimage (ext S) T (h_inj S).injOn _ fun p hp h ↦ absurd (h_range p hp) h]
+    exact (sum_le_tsum _).trans ((h_prod S).ge.trans (le_iSup_of_le S le_rfl))
+  · rw [h_prod]
+    exact tsum_comp_le_tsum_of_injective (h_inj S) fun p ↦ ∏ᶠ v, w v (p.val v)
+
 /-- Regrouping a fiber-constant extended nonnegative series over `A : Set α` by the extended
 cardinality of each fiber `{x ∈ A | f x = j}`. -/
 theorem ENNReal.tsum_encard_sep_eq_mul {α β : Type*} (A : Set α) (f : α → β)
@@ -464,12 +532,6 @@ finite. -/
 theorem ENNReal.add_tsum_sub_eq_of_monotone {a : ℤ → ℝ≥0∞} (ha : Monotone a) {L : ℝ≥0∞}
     (hL : Tendsto a atBot (𝓝 L)) (n : ℤ) :
     L + ∑' j : {k : ℤ // k ≤ n}, (a j - a (j - 1)) = a n := by
-  -- Count backwards from `n`: `k ↦ n - k` identifies `ℕ` with the integers up to `n`.
-  let e : ℕ ≃ {k : ℤ // k ≤ n} :=
-    { toFun k := ⟨n - k, by omega⟩
-      invFun j := (n - j).toNat
-      left_inv k := by simp
-      right_inv j := Subtype.ext (by have := j.property; simp; omega) }
   set b : ℕ → ℝ≥0∞ := fun k ↦ a (n - k) with hb
   have hb_anti : Antitone b := fun k l hkl ↦ ha (by omega)
   have hsum (N : ℕ) : ∑ k ∈ Finset.range N, (b k - b (k + 1)) = b 0 - b N := by
@@ -482,12 +544,42 @@ theorem ENNReal.add_tsum_sub_eq_of_monotone {a : ℤ → ℝ≥0∞} (ha : Monot
     tendsto_nhds_unique (tendsto_atTop_iInf hb_anti)
       (hL.comp (tendsto_atBot.2 fun c ↦ (eventually_ge_atTop (n - c).toNat).mono
         fun k hk ↦ by omega))
-  rw [← e.tsum_eq]
-  have hterm (k : ℕ) : a (e k) - a (e k - 1) = b k - b (k + 1) := by
-    simp only [e, Equiv.coe_fn_mk, hb]
+  -- Count backwards from `n`.
+  rw [TauCeti.tsum_subtype_int_le fun j ↦ a j - a (j - 1)]
+  have hterm (k : ℕ) : a (n - k) - a (n - k - 1) = b k - b (k + 1) := by
+    simp only [hb]
     congr 2
     push_cast
     ring
   simp_rw [hterm, ENNReal.tsum_eq_iSup_nat, hsum, ← ENNReal.sub_iInf, hinf]
   rw [add_tsub_cancel_of_le (hinf ▸ iInf_le b 0)]
   simp [hb]
+
+/-- The terms of `x : ℤ → ℝ≥0∞` at the times `1, …, n` sum to at most the sum of its terms at all
+integers up to `n`. -/
+theorem ENNReal.sum_range_add_one_le_tsum_subtype_int_le (x : ℤ → ℝ≥0∞) (n : ℕ) :
+    ∑ k ∈ Finset.range n, x (k + 1) ≤ ∑' j : {k : ℤ // k ≤ n}, x j :=
+  calc ∑ k ∈ Finset.range n, x (k + 1) = ∑' k : Fin n, x ((k : ℕ) + 1) := by
+        rw [tsum_fintype, Fin.sum_univ_eq_sum_range (fun k ↦ x ((k : ℤ) + 1))]
+    _ ≤ ∑' j : {k : ℤ // k ≤ n}, x j :=
+        tsum_comp_le_tsum_of_injective
+          (f := fun k : Fin n ↦ (⟨(k : ℕ) + 1, by omega⟩ : {k : ℤ // k ≤ n}))
+          (fun i j hij ↦ Fin.ext (by simpa using congrArg Subtype.val hij)) fun j ↦ x j
+
+/-- Summation by parts for tails in `ℝ≥0∞`: pairing `u` with the tails of `a` is pairing `a` with
+the partial sums of `u`. -/
+theorem ENNReal.tsum_mul_tsum_add_eq_tsum_sum_range_mul (u a : ℕ → ℝ≥0∞) :
+    ∑' n, u n * ∑' k, a (n + k) = ∑' m, (∑ n ∈ Finset.range (m + 1), u n) * a m := by
+  have htail : ∀ n, ∑' k, a (n + k) = ∑' m, if n ≤ m then a m else 0 := fun n ↦ by
+    refine Eq.trans ?_ ((add_right_injective n).tsum_eq
+      (f := fun m ↦ if n ≤ m then a m else 0) fun m hm ↦ ?_)
+    · simp
+    · have hnm : n ≤ m := by by_contra h; simp [h] at hm
+      exact ⟨m - n, by simp only; omega⟩
+  simp_rw [htail, ← ENNReal.tsum_mul_left, mul_ite, mul_zero]
+  rw [tsum_comm]
+  refine tsum_congr fun m ↦ ?_
+  rw [tsum_eq_sum (s := Finset.range (m + 1)) fun n hn ↦ by
+    simp only [Finset.mem_range, not_lt] at hn
+    exact ite_eq_right (by omega), Finset.sum_mul]
+  exact Finset.sum_congr rfl fun n hn ↦ by simp [Nat.lt_succ_iff.1 (Finset.mem_range.1 hn)]

@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Distribution.LineDeriv
 public import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import Mathlib.Analysis.Calculus.Deriv.ZPow
-import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
+import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.SpecificLimits.Basic
 
 /-!
@@ -44,8 +44,7 @@ private theorem exists_testFunction_eventuallyEq_inv_one_add_two_mul {Ω : Opens
   let U : Opens ℝ := Ω ⊓ ⟨Ioo (-(1 / 4)) (1 / 4), isOpen_Ioo⟩
   have hUΩ : U ≤ Ω := inf_le_left
   have hU : (0 : ℝ) ∈ U := ⟨hΩ, by norm_num⟩
-  obtain ⟨χ, hχ, -⟩ := TestFunction.exists_eventually_eq_one
-    (n := ⊤) (isCompact_singleton (x := (0 : ℝ))) (singleton_subset_iff.mpr hU)
+  obtain ⟨χ, hχ⟩ := TestFunction.exists_eventually_eq_one_nhds (n := ⊤) hU
   have hg : ContDiffOn ℝ ∞ (fun x : ℝ => (1 + 2 * x)⁻¹) U := by
     apply (contDiffOn_const.add (contDiffOn_const.mul contDiffOn_id)).inv
     intro x hx
@@ -59,8 +58,7 @@ private theorem exists_testFunction_eventuallyEq_inv_one_add_two_mul {Ω : Opens
   refine ⟨φ, ?_, ?_⟩
   · rw [hφ]
     exact ψ.tsupport_subset.trans (fun _ hx => hx.2)
-  · have hχ0 : ∀ᶠ x in 𝓝 (0 : ℝ), χ x = 1 := by simpa using hχ
-    filter_upwards [hχ0] with x hx
+  · filter_upwards [hχ] with x hx
     simp [hφ, hψ, hx]
 
 /-- A single small-support test evaluates every factorial-normalized Dirac derivative to

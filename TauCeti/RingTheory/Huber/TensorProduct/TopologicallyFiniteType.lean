@@ -94,7 +94,7 @@ the two factors. -/
 theorem isTopologicallyFiniteType_inl (h : IsTopologicallyFiniteType (algebraMap A C)) :
     IsTopologicallyFiniteType (inl A B C) := by
   have hq : IsOpenQuotientMap (comm A C B).toRingHom := by
-    rw [RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom]
+    rw [RingEquiv.toRingHom_eq_coe, RingHom.coe_coe]
     exact (isHomeomorph_comm A C B).isOpenQuotientMap
   have h' := (isTopologicallyFiniteType_inr h).comp_isOpenQuotientMap hq
   convert h' using 1

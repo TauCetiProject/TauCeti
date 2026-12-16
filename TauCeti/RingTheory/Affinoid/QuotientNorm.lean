@@ -72,7 +72,7 @@ homeomorphism for the quotient topology on `A ⧸ ker f`. This is
 `ContinuousAlgHom.quotientKerEquivOfSurjective` applied to `f`, which is automatically
 continuous. -/
 noncomputable def quotientKerContinuousAlgEquiv (hB : IsAffinoidAlgebra K B) (f : A →ₐ[K] B)
-    (hf : Function.Surjective f) : (A ⧸ RingHom.ker f) ≃A[K] B :=
+    (hf : Function.Surjective f) : (A ⧸ RingHom.ker (f : A →+* B)) ≃A[K] B :=
   ContinuousAlgHom.quotientKerEquivOfSurjective ⟨f, hB.continuous_algHom f⟩ hf
 
 /-- The first isomorphism theorem sends the class of `a` to `f a`. -/
@@ -102,8 +102,9 @@ between them, compatible with both presentations, is a homeomorphism. -/
 noncomputable def presentationContinuousAlgEquiv {σ τ : Type*} [Finite σ] [Finite τ]
     {C : Type*} [CommRing C] [Algebra K C] (π₁ : Tate σ →ₐ[K] C) (hπ₁ : Function.Surjective π₁)
     (π₂ : Tate τ →ₐ[K] C) (hπ₂ : Function.Surjective π₂) :
-    (Tate σ ⧸ RingHom.ker π₁) ≃A[K] (Tate τ ⧸ RingHom.ker π₂) :=
-  toContinuousAlgEquiv (K := K) (A := Tate σ ⧸ RingHom.ker π₁) (B := Tate τ ⧸ RingHom.ker π₂)
+    (Tate σ ⧸ RingHom.ker (π₁ : Tate σ →+* C)) ≃A[K] (Tate τ ⧸ RingHom.ker (π₂ : Tate τ →+* C)) :=
+  toContinuousAlgEquiv (K := K) (A := Tate σ ⧸ RingHom.ker (π₁ : Tate σ →+* C))
+    (B := Tate τ ⧸ RingHom.ker (π₂ : Tate τ →+* C))
     (isAffinoidAlgebra_tate.quotient _) ((Ideal.quotientKerAlgEquivOfSurjective hπ₁).trans
       (Ideal.quotientKerAlgEquivOfSurjective hπ₂).symm)
 
@@ -111,7 +112,8 @@ noncomputable def presentationContinuousAlgEquiv {σ τ : Type*} [Finite σ] [Fi
 @[simp]
 theorem kerLiftAlg_presentationContinuousAlgEquiv {σ τ : Type*} [Finite σ] [Finite τ]
     {C : Type*} [CommRing C] [Algebra K C] (π₁ : Tate σ →ₐ[K] C) (hπ₁ : Function.Surjective π₁)
-    (π₂ : Tate τ →ₐ[K] C) (hπ₂ : Function.Surjective π₂) (x : Tate σ ⧸ RingHom.ker π₁) :
+    (π₂ : Tate τ →ₐ[K] C) (hπ₂ : Function.Surjective π₂)
+    (x : Tate σ ⧸ RingHom.ker (π₁ : Tate σ →+* C)) :
     Ideal.kerLiftAlg π₂ (presentationContinuousAlgEquiv π₁ hπ₁ π₂ hπ₂ x) =
       Ideal.kerLiftAlg π₁ x :=
 by
@@ -130,7 +132,7 @@ of a chosen Tate presentation `π : K⟨X₁, …, Xₙ⟩ → D`. -/
 noncomputable def residueAlgEquiv :
     D ≃ₐ[K] IsRestricted.subring (R := K)
         (fun _ : Fin ((isAffinoidAlgebra_iff K D).mp hD).choose ↦ 1) ⧸
-      RingHom.ker ((isAffinoidAlgebra_iff K D).mp hD).choose_spec.choose :=
+      RingHom.ker (RingHomClass.toRingHom ((isAffinoidAlgebra_iff K D).mp hD).choose_spec.choose) :=
   (Ideal.quotientKerAlgEquivOfSurjective
     ((isAffinoidAlgebra_iff K D).mp hD).choose_spec.choose_spec).symm
 

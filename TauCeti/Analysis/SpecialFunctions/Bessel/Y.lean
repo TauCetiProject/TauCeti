@@ -277,8 +277,9 @@ theorem besselY_ode (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
       0 := by
   have hY₁ := hasDerivAt_besselY' (ν + 1) hz
   rw [add_sub_cancel_right] at hY₁
-  exact bessel_ode_of_hasDerivAt
-    (eventually_of_mem (isOpen_slitPlane.mem_nhds hz) fun w hw => hasDerivAt_besselY ν hw) hY₁
+  simpa only [one_mul] using bessel_ode_of_hasDerivAt (σ := 1)
+    (eventually_of_mem (isOpen_slitPlane.mem_nhds hz) fun w hw =>
+      by simpa only [one_mul] using hasDerivAt_besselY ν hw) hY₁
 
 /-! ### The Wronskian of `J_ν` and `Y_ν` -/
 
@@ -318,5 +319,12 @@ theorem besselJ_mul_deriv_besselY_sub (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane
   rw [deriv_besselY ν hz, deriv_besselJ ν hz,
     ← besselJ_add_one_mul_besselY_sub ν z]
   ring
+
+/-- The Wronskian of `J_ν` and `Y_ν` is nonzero on the slit plane, for every complex order. -/
+theorem besselJ_mul_deriv_besselY_sub_ne_zero (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
+    besselJ ν z * deriv (besselY ν) z - deriv (besselJ ν) z * besselY ν z ≠ 0 := by
+  rw [besselJ_mul_deriv_besselY_sub ν hz]
+  exact div_ne_zero (by norm_num)
+    (mul_ne_zero (ofReal_ne_zero.mpr Real.pi_ne_zero) (slitPlane_ne_zero hz))
 
 end Complex

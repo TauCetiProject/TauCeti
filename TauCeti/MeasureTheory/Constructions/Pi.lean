@@ -35,7 +35,8 @@ the reverse direction (`MeasurableEquiv.piFinSuccAbove_zero_symm_apply_eq_cons`)
 `Fin.cons` carries the product of a measure `μ` on `α 0` with the product measure `Measure.pi ν`
 on `∀ i : Fin n, α i.succ` to the product measure `Measure.pi (Fin.cons μ ν)` on
 `∀ i : Fin (n + 1), α i`; this is Mathlib's `MeasureTheory.measurePreserving_piFinSuccAbove` at
-`0`, stated for `Fin.cons`. Applied to both points of a pair, it carries
+`0`, stated for `Fin.cons`; for `volume` in every factor it is
+`MeasureTheory.volume_preserving_finCons`. Applied to both points of a pair, it carries
 `(μ ⊗ μ) ⊗ (Measure.pi ν ⊗ Measure.pi ν)` to the square of `Measure.pi (Fin.cons μ ν)`, which
 splits an integral over pairs of points into one over pairs of first coordinates and one over pairs
 of remaining coordinates.
@@ -145,6 +146,8 @@ product volumes `volume ⊗ volume` on the factors `α i × β i`, combining Mat
   gives the product of their laws;
 * `TauCeti.measurePreserving_eval_pair` — reading off two distinct coordinates is measure
   preserving;
+* `MeasureTheory.Measure.quasiMeasurePreserving_eval_pair` — reading off two distinct coordinates
+  is quasi-measure-preserving for arbitrary σ-finite factors;
 * `TauCeti.measurePreserving_piSplitAt` — separating the coordinate `i₀` from the rest is
   measure preserving;
 * `TauCeti.measurePreserving_update_sub` — subtracting one coordinate from another preserves a
@@ -344,6 +347,18 @@ theorem _root_.MeasureTheory.Measure.measurePreserving_finCons {n : ℕ}
     (measurePreserving_piFinSuccAbove (Fin.cons μ ν : ∀ i, Measure (α i)) 0).symm
   exact h.congr measurable_id.comp_finCons <| .of_forall fun p ↦
     MeasurableEquiv.piFinSuccAbove_zero_symm_apply_eq_cons p.1 p.2
+
+/-- **Prepending a coordinate, for volume.** `Fin.cons` carries the volume of `β × (Fin n → β)`
+to the volume of `Fin (n + 1) → β`: `MeasureTheory.Measure.measurePreserving_finCons` with
+`volume` in every factor. -/
+theorem _root_.MeasureTheory.volume_preserving_finCons (β : Type*) [MeasureSpace β]
+    [SigmaFinite (volume : Measure β)] (n : ℕ) :
+    MeasurePreserving (fun p : β × (Fin n → β) ↦ (Fin.cons p.1 p.2 : Fin (n + 1) → β))
+      volume volume := by
+  simp only [Measure.volume_eq_prod, volume_pi]
+  convert Measure.measurePreserving_finCons (α := fun _ ↦ β) volume fun _ ↦ volume using 2
+  funext i
+  cases i using Fin.cases <;> rfl
 
 /-- **Prepending first coordinates to a pair of points.** Applying `Fin.cons` in each factor,
 `((a, a'), (y, y')) ↦ (Fin.cons a y, Fin.cons a' y')` carries
@@ -751,6 +766,22 @@ end FinArrow
 end TauCeti
 
 namespace MeasureTheory.Measure
+
+/-- **Two distinct coordinates of a product of σ-finite measures.** Reading off the coordinates
+`a ≠ b` maps null sets of `μ a ⊗ μ b` to null sets of `Measure.pi μ`. -/
+theorem quasiMeasurePreserving_eval_pair {ι : Type*} [Fintype ι] {α : ι → Type*}
+    [∀ i, MeasurableSpace (α i)] (μ : ∀ i, Measure (α i)) [∀ i, SigmaFinite (μ i)] {a b : ι}
+    (hab : a ≠ b) :
+    QuasiMeasurePreserving (fun x : ∀ i, α i ↦ (x a, x b)) (Measure.pi μ) ((μ a).prod (μ b)) := by
+  classical
+  -- Split off the coordinate `a`; the coordinate `b` is then a coordinate of the other factor.
+  have h := ((MeasureTheory.QuasiMeasurePreserving.id (μ a)).prodMap (quasiMeasurePreserving_eval
+    (μ := fun j : {i // i ≠ a} ↦ μ j) ⟨b, hab.symm⟩)).comp
+      (TauCeti.measurePreserving_piSplitAt μ a).quasiMeasurePreserving
+  have hfun : Prod.map id (eval (⟨b, hab.symm⟩ : {i // i ≠ a})) ∘
+      MeasurableEquiv.piSplitAt a α = fun x : ∀ i, α i ↦ (x a, x b) := by
+    ext x <;> simp
+  rwa [hfun] at h
 
 /-- Taking absolute values coordinatewise sends an i.i.d. sample to an i.i.d. sample from the
 law of the absolute value. -/

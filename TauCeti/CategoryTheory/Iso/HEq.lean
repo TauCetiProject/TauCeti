@@ -5,7 +5,7 @@ Authors: Jin-Cheng Guu
 -/
 module
 
-public import Mathlib.CategoryTheory.Iso
+public import Mathlib.CategoryTheory.EqToHom
 
 /-!
 # Heterogeneous equality of isomorphisms
@@ -36,6 +36,22 @@ theorem hext {C : Type*} [Category* C] {X Y X' Y' : C}
     (he : HEq e.hom e'.hom) : HEq e e' := by
   subst hX hY
   exact heq_of_eq (Iso.ext (eq_of_heq he))
+
+/-- Appending an equality isomorphism does not change an isomorphism heterogeneously. -/
+theorem trans_eqToIso_heq {C : Type*} [Category* C]
+    {S T₁ T₂ : C} (hT : T₁ = T₂) (σ : S ≅ T₁) :
+    HEq (σ ≪≫ eqToIso hT) σ :=
+  Iso.hext _ _ rfl hT.symm (comp_eqToHom_heq σ.hom hT)
+
+/-- Heterogeneous equality of isomorphisms with identified endpoints implies heterogeneous
+ equality of their forward morphisms. -/
+theorem hom_heq_of_heq {C : Type*} [Category* C]
+    {X₁ X₂ Y₁ Y₂ : C} (hX : X₁ = X₂) (hY : Y₁ = Y₂)
+    {e₁ : X₁ ≅ Y₁} {e₂ : X₂ ≅ Y₂} (he : HEq e₁ e₂) :
+    HEq e₁.hom e₂.hom := by
+  subst hX hY
+  cases eq_of_heq he
+  rfl
 
 variable {I : Type u} {D : I → Type v} [∀ i, Category.{w} (D i)]
 

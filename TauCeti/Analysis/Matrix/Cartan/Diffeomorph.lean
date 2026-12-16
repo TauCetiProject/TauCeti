@@ -69,7 +69,7 @@ public section
 
 noncomputable section
 
-open scoped MatrixOrder ContDiff Manifold Matrix.Norms.L2Operator
+open scoped MatrixOrder ComplexOrder ContDiff Manifold Matrix.Norms.L2Operator
 
 open Matrix Matrix.GeneralLinearGroup Manifold
 

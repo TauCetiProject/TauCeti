@@ -200,6 +200,15 @@ theorem whiskerLeft_whiskerRight_heq {a b c d : B}
   obtain rfl := eq_of_heq hα
   rfl
 
+/-- Transporting the unitor comparison for `u` to a comparison from `v ≫ 𝟙 b` to `𝟙 a ≫ w`
+inserts the isomorphism induced by `v = w` between the two unitors. -/
+lemma cast_rightUnitor_trans_leftUnitor_symm {a b : B} {u v w : a ⟶ b}
+    (hv : u = v) (hw : u = w) :
+    cast (by subst hv hw; rfl) (ρ_ u ≪≫ (λ_ u).symm) =
+      ρ_ v ≪≫ eqToIso (hv.symm.trans hw) ≪≫ (λ_ w).symm := by
+  subst hv hw
+  simp
+
 /-- The isomorphisms `ρ_ X ≪≫ (λ_ X).symm : X ≫ 𝟙 b ≅ 𝟙 a ≫ X` are natural in `X`. -/
 lemma rightUnitor_trans_leftUnitor_symm_naturality {a b : B} {X Y : a ⟶ b} (Θ : X ⟶ Y) :
     Θ ▷ 𝟙 b ≫ (ρ_ Y ≪≫ (λ_ Y).symm).hom = (ρ_ X ≪≫ (λ_ X).symm).hom ≫ 𝟙 a ◁ Θ := by
@@ -343,6 +352,27 @@ theorem cast_comp_of_heq {C : Type*} [Bicategory C] {a₁ a₂ b₁ b₂ : C}
     (h₃ : (f₁ ⟶ k₁) = (f₂ ⟶ k₂)) (α' : f₁ ⟶ g₁) (β' : g₁ ⟶ k₁) :
     cast h₃ (α' ≫ β') = cast h₁ α' ≫ cast h₂ β' := by
   subst ha hb; cases hf; cases hg; cases hk; rfl
+
+/-- Composition of `1`-morphisms respects heterogeneous equality of their boundaries
+and factors. This applies without strict associativity of the bicategory. -/
+theorem comp_heq {C : Type*} [Bicategory C] {X Y Z X' Y' Z' : C}
+    {f : X ⟶ Y} {g : Y ⟶ Z} {f' : X' ⟶ Y'} {g' : Y' ⟶ Z'}
+    (hX : X = X') (hY : Y = Y') (hZ : Z = Z')
+    (hf : HEq f f') (hg : HEq g g') : HEq (f ≫ g) (f' ≫ g') := by
+  subst hX hY hZ
+  cases eq_of_heq hf
+  cases eq_of_heq hg
+  rfl
+
+/-- Flanking isomorphisms with unitors respects heterogeneous equality at either endpoint. -/
+theorem rightUnitor_trans_iso_trans_leftUnitor_symm_congr_heq
+    {C : Type*} [Bicategory C] {a b : C} {S₁ S₂ T₁ T₂ : a ⟶ b}
+    (hS : S₁ = S₂) (hT : T₁ = T₂) {σ₁ : S₁ ≅ T₁} {σ₂ : S₂ ≅ T₂}
+    (hσ : HEq σ₁ σ₂) :
+    HEq (ρ_ S₁ ≪≫ σ₁ ≪≫ (λ_ T₁).symm) (ρ_ S₂ ≪≫ σ₂ ≪≫ (λ_ T₂).symm) := by
+  subst hS hT
+  cases eq_of_heq hσ
+  rfl
 
 end CategoryTheory.Bicategory
 

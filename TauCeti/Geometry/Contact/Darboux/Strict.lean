@@ -402,7 +402,7 @@ private theorem eval₂_mextDerivₗ_mpullback_eq_stdSymplecticForm {K : Type*}
   -- `dψ ∘ dψ⁻¹` is the identity at `w`.
   have hinv (u : TangentSpace 𝓘(ℝ, V × V) w) :
       mvfderiv 𝓘(ℝ, K) ψ (ψ.symm w) (mfderiv _ 𝓘(ℝ, K) ψ.symm w u) = u := by
-    rw [mvfderiv_apply_eq_mfderiv_apply]
+    rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
     exact ψ.mfderiv_apply_mfderiv_symm_apply (by simp) hwt u
   calc SmoothBundleForm.eval₂ (mextDerivₗ _ 1 (SmoothForm.mpullback ι' hι' α)) w u v
       = TauCeti.mpullback _ I ι' (mextDeriv α.val) w ![u, v] := by
@@ -467,7 +467,8 @@ theorem SmoothForm.IsContactForm.exists_strictDarbouxChart_of_finrank_eq
     hα.exists_strictDarbouxChart_of_slice (by rw [finrank_euclideanSpace_fin]; exact hn) hι' hω
   rw [hι'0] at hsrc hchart
   refine ⟨chart, hsrc, hchart, fun x hx v ↦ ?_⟩
-  rw [mvfderiv_apply_eq_mfderiv_apply, ← hpb x hx, TauCeti.mpullback_apply]
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
+    ← hpb x hx, TauCeti.mpullback_apply]
   congr 1
   funext i
   fin_cases i

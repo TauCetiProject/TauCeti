@@ -91,9 +91,19 @@ need to be measurable.
   integrability of an invariant integrand over a translated set.
 * `TauCeti.setLIntegral_Ioc_comp_sub_le`: translating by `s ∈ [c, d]` bounds
   `∫⁻ t in Ioc a b, g (t - s) ∂μ` by `∫⁻ u in Icc (a - d) (b - c), g u ∂μ`.
+* `TauCeti.integral_eq_zero_of_sum_comp_mul_right_eq_zero`: if right translations by the `m i`
+  preserve the measure and the right translates of `F` by them add up to zero, `∫ F = 0`.
 * `TauCeti.integral_eq_zero_of_mul_left_eq_smul`, `TauCeti.integral_eq_zero_of_add_left_eq_smul`:
   a function whose left translate by some `g` is `c • f` with `c ≠ 1` has integral `0` against a
   left-invariant measure.
+
+## Attribution
+
+`TauCeti.integral_eq_zero_of_sum_comp_mul_right_eq_zero` is adapted from grh-lean
+(https://github.com/lsernau/grh-lean at commit
+72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0, Copyright 2026 Anthropic, PBC), file
+`grh/src/Lib/Adelic/TraceFormula/CoprimeFactors.lean`, a step of
+`New.integral_indicator_iwasawaSet_eq_zero`.
 -/
 
 public section
@@ -420,5 +430,29 @@ theorem integral_eq_zero_of_mul_left_eq_smul {f : G → E} {g : G} {c : 𝕜} (h
   exact (smul_eq_zero.mp h').resolve_left (sub_ne_zero.mpr hc.symm)
 
 end TranslationScaling
+
+section RightTranslates
+
+variable {G E : Type*} [Group G] [MeasurableSpace G] [MeasurableMul G] [NormedAddCommGroup E]
+  [NormedSpace ℝ E] {μ : Measure G}
+
+/-- If right translation by each `m i` preserves `μ`, and the right translates `g ↦ F (g * m i)`
+of a function `F` add up to zero, then the integral of `F` is zero. -/
+theorem integral_eq_zero_of_sum_comp_mul_right_eq_zero {ι : Type*} [Fintype ι] [Nonempty ι]
+    {m : ι → G} (hpres : ∀ i, MeasurePreserving (· * m i) μ μ) {F : G → E}
+    (hsum : ∀ g, ∑ i, F (g * m i) = 0) : ∫ g, F g ∂μ = 0 := by
+  by_cases hF : Integrable F μ
+  swap
+  · exact integral_undef hF
+  have h : (Fintype.card ι : ℝ) • ∫ g, F g ∂μ = 0 :=
+    calc _ = ∑ i, ∫ g, F (g * m i) ∂μ := by
+          simp [(hpres _).integral_comp (measurableEmbedding_mulRight _) F, Finset.card_univ,
+            Nat.cast_smul_eq_nsmul]
+      _ = ∫ g, ∑ i, F (g * m i) ∂μ :=
+          (integral_finsetSum _ fun i _ ↦ (hpres i).integrable_comp_of_integrable hF).symm
+      _ = 0 := by simp [hsum]
+  exact (smul_eq_zero.mp h).resolve_left (Nat.cast_ne_zero.mpr Fintype.card_ne_zero)
+
+end RightTranslates
 
 end TauCeti

@@ -87,9 +87,9 @@ theorem smooth_stabilizer_of_smooth_toOrbit (h : Smooth (toOrbit G x)) :
     Smooth (stabilizer G x).hom :=
   MorphismProperty.of_isPullback (isPullback_toOrbit_stabilizer G x) h
 
-/-- For a geometrically reduced group over any field, the orbit projection is smooth exactly when
-its scheme-theoretic stabilizer is. The stabilizer need not be reduced a priori. -/
-theorem smooth_toOrbit_iff [GeometricallyReduced G.hom] :
+/-- A flat orbit projection is smooth exactly when its scheme-theoretic stabilizer is smooth.
+The acting group and the stabilizer need not be reduced a priori. -/
+theorem smooth_toOrbit_iff [Flat (toOrbit G x)] :
     Smooth (toOrbit G x) ↔ Smooth (stabilizer G x).hom := by
   refine ⟨smooth_stabilizer_of_smooth_toOrbit G x, fun hs ↦ ?_⟩
   let := hs
