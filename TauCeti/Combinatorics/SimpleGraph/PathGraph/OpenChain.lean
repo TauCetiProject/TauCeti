@@ -25,8 +25,6 @@ the golden-ratio identity `2 * cos (π / 5) = φ` for the `N = 4` chain.
 
 * A. E. Brouwer and W. H. Haemers, *Spectra of Graphs*, Springer Universitext (2012), §1.4.4,
   p. 9.
-* The open tight-binding chain was previously formalised in `leanprover-community/physlib`
-  (`PhyslibAlpha/CondensedMatter/TightBindingChain/Open/Basic.lean`).
 -/
 
 public section
@@ -62,6 +60,25 @@ noncomputable def variance {N : ℕ} (A : Matrix (Fin N) (Fin N) ℝ)
 /-- Normalized fundamental transport mode `pathSinVec d 1` on the `d`-site open chain. -/
 noncomputable def modeOneState (d : ℕ) : EuclideanSpace ℝ (Fin d) :=
   (‖WithLp.toLp 2 (pathSinVec d 1)‖⁻¹ : ℝ) • WithLp.toLp 2 (pathSinVec d 1)
+
+/-- `H = -t · A(P_N)`. -/
+theorem openHamiltonian_def (t : ℝ) (N : ℕ) : openHamiltonian t N = (-t) • openChainAdj N :=
+  (rfl)
+
+/-- The entries of the position observable: `a (i + 1)` on the diagonal, `0` off it. -/
+theorem positionOp_apply (a : ℝ) (N : ℕ) (i j : Fin N) :
+    positionOp a N i j = if i = j then a * ((i : ℝ) + 1) else 0 := by
+  simp [positionOp, Matrix.diagonal_apply]
+
+/-- `⟨ψ, A ψ⟩`. -/
+theorem expectation_def {N : ℕ} (A : Matrix (Fin N) (Fin N) ℝ) (ψ : EuclideanSpace ℝ (Fin N)) :
+    expectation A ψ = ⟪ψ, WithLp.toLp 2 (A *ᵥ ψ.ofLp)⟫_ℝ :=
+  (rfl)
+
+/-- `⟨ψ, A² ψ⟩ - ⟨ψ, A ψ⟩²`. -/
+theorem variance_def {N : ℕ} (A : Matrix (Fin N) (Fin N) ℝ) (ψ : EuclideanSpace ℝ (Fin N)) :
+    variance A ψ = expectation (A ^ 2) ψ - (expectation A ψ) ^ 2 :=
+  (rfl)
 
 /-- The adjacency matrix `openChainAdj N` is symmetric (`IsHermitian`). -/
 theorem openChainAdj_isHermitian (N : ℕ) : (openChainAdj N).IsHermitian := by
