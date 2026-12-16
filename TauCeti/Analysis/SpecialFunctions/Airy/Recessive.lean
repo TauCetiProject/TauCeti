@@ -33,6 +33,9 @@ point `x`, so `|Ai(x)| ≤ 2/(π x)` for `x > 0`, and `Ai(x) → 0` as `x → �
 * `Real.strictAntiOn_exp_airyZeta_mul_airyAi`, `Real.airyAi_le_airyAi_zero_mul_exp_neg_airyZeta`:
   `e^{ζ} Ai` is strictly decreasing on `[0, ∞)`, where `ζ = (2/3) x^{3/2}` is `Real.airyZeta`, so
   `Ai(x) ≤ Ai(0) e^{−ζ}` there.
+* `Real.tendsto_deriv_airyAi_atTop`: `Ai′(x) → 0` as `x → ∞`.
+* `Real.exists_abs_airyAi_le_mul_exp_neg`: `|Ai(x)|` and `|Ai′(x)|` are at most `C e^{−x}` on
+  `[s, ∞)`, for a constant `C` depending on `s`.
 * `TauCeti.eq_smul_real_airyAi`: a real solution of `w'' = x w` with `w(x) → 0` as `x → ∞` is
   `w(0) Ai(0)⁻¹ Ai`; by `TauCeti.eq_real_airy_combination` it is a combination of `Ai` and `Bi`,
   and `Bi → ∞`.
@@ -268,6 +271,61 @@ theorem _root_.Real.airyAi_le_airyAi_zero_mul_exp_neg_airyZeta {x : ℝ} (hx : 0
   simp only [Real.airyZeta_zero, Real.exp_zero, one_mul] at h
   rw [Real.exp_neg, ← div_eq_mul_inv, le_div_iff₀ (Real.exp_pos _)]
   simpa [mul_comm] using h
+
+/-- `−Ai′(x) ≤ Ai(x − 1)` for `x ≥ 1`, by the convexity of `Ai` on `[0, ∞)`. -/
+theorem _root_.Real.neg_deriv_airyAi_le_airyAi_sub_one {x : ℝ} (hx : 1 ≤ x) :
+    -deriv Real.airyAi x ≤ Real.airyAi (x - 1) := by
+  obtain ⟨ξ, hξ, h⟩ := exists_deriv_eq_slope Real.airyAi (sub_one_lt x)
+    Real.differentiable_airyAi.continuous.continuousOn
+    Real.differentiable_airyAi.differentiableOn
+  have hmono := Real.strictMonoOn_deriv_airyAi (mem_Ici.mpr (by linarith [hξ.1]))
+    (mem_Ici.mpr (by linarith)) hξ.2
+  rw [h, sub_sub_cancel, div_one] at hmono
+  linarith [Real.airyAi_pos (by linarith : 0 ≤ x)]
+
+/-- `Ai′(x) → 0` as `x → ∞`. -/
+theorem _root_.Real.tendsto_deriv_airyAi_atTop : Tendsto (deriv Real.airyAi) atTop (𝓝 0) := by
+  have h : Tendsto (fun x ↦ -Real.airyAi (x - 1)) atTop (𝓝 0) := by
+    simpa [sub_eq_add_neg] using (Real.tendsto_airyAi_atTop.comp
+      (tendsto_atTop_add_const_right _ (-1) tendsto_id)).neg
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' h tendsto_const_nhds ?_ ?_
+  · filter_upwards [eventually_ge_atTop 1] with x hx
+    linarith [Real.neg_deriv_airyAi_le_airyAi_sub_one hx]
+  · filter_upwards [eventually_ge_atTop 0] with x hx using (Real.deriv_airyAi_neg hx).le
+
+/-- On every half-line `[s, ∞)`, `|Ai(x)|` and `|Ai′(x)|` are at most `C e^{−x}` for a constant
+`C` depending on `s`. -/
+theorem _root_.Real.exists_abs_airyAi_le_mul_exp_neg (s : ℝ) :
+    ∃ C, ∀ x, s ≤ x → |Real.airyAi x| ≤ C * Real.exp (-x) ∧
+      |deriv Real.airyAi x| ≤ C * Real.exp (-x) := by
+  have hcont : Continuous fun x ↦ Real.exp x * (|Real.airyAi x| + |deriv Real.airyAi x|) := by
+    have h₀ := Real.differentiable_airyAi.continuous
+    have h₁ := Real.differentiable_deriv_airyAi.continuous
+    fun_prop
+  obtain ⟨C₁, hC₁⟩ := (isCompact_Icc (a := s) (b := 1)).exists_bound_of_continuousOn
+    hcont.continuousOn
+  have hle {y : ℝ} (hy : 0 ≤ y) :
+      Real.airyAi y ≤ Real.airyAi 0 * Real.exp (1 / 3) * Real.exp (-y) := by
+    refine (Real.airyAi_le_airyAi_zero_mul_exp_neg_airyZeta hy).trans ?_
+    rw [mul_assoc, ← Real.exp_add]
+    have := (realAiryAi_zero_pos).le
+    gcongr
+    linarith [Real.le_airyZeta_add_third y]
+  refine ⟨max C₁ (Real.airyAi 0 * Real.exp (1 / 3) * (1 + Real.exp 1)), fun x hx ↦ ?_⟩
+  have key : Real.exp x * (|Real.airyAi x| + |deriv Real.airyAi x|) ≤
+      max C₁ (Real.airyAi 0 * Real.exp (1 / 3) * (1 + Real.exp 1)) := by
+    rcases le_total x 1 with hx1 | hx1
+    · exact (le_abs_self _).trans ((hC₁ x ⟨hx, hx1⟩).trans (le_max_left _ _))
+    · refine le_trans ?_ (le_max_right _ _)
+      have h0 : 0 ≤ x := by linarith
+      rw [abs_of_pos (Real.airyAi_pos h0), abs_of_neg (Real.deriv_airyAi_neg h0)]
+      have h2 := (Real.neg_deriv_airyAi_le_airyAi_sub_one hx1).trans (hle (sub_nonneg.mpr hx1))
+      rw [neg_sub, sub_eq_add_neg, Real.exp_add, ← mul_assoc] at h2
+      rw [← le_div_iff₀' (Real.exp_pos x), div_eq_mul_inv, ← Real.exp_neg]
+      linarith [hle h0]
+  rw [← le_div_iff₀' (Real.exp_pos x), div_eq_mul_inv, ← Real.exp_neg] at key
+  exact ⟨(le_add_of_nonneg_right (abs_nonneg _)).trans key,
+    (le_add_of_nonneg_left (abs_nonneg _)).trans key⟩
 
 /-! ### The recessive solution -/
 
