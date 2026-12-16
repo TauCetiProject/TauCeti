@@ -20,9 +20,9 @@ induced by a continuous map is injective on objects exactly when the map is inje
 unchanged by transporting its endpoints along equalities, a path that stays at its start has the
 class of an identity, paths that agree at every time have the same class, and the induced functor
 of a composite acts on a single morphism as the composite of the induced functors, and the
-functor induced by a map into a product acts on path classes componentwise. The inverse of
-the class of a path is the class of the reversed path, and following the class of a path by an
-`eqToHom` is the class of the cast path.
+functor induced by a map into a product acts on path classes componentwise, in particular along a
+slice inclusion. The inverse of the class of a path is the class of the reversed path, and
+following the class of a path by an `eqToHom` is the class of the cast path.
 
 ## Main declarations
 
@@ -39,6 +39,8 @@ the class of a path is the class of the reversed path, and following the class o
 * `FundamentalGroupoid.map_comp_map`: the morphism-level form of `FundamentalGroupoid.map_comp`.
 * `FundamentalGroupoid.map_prodMk_map_mk`: the functor induced by a map into a product carries
   the class of a path to the class of the product of its two component paths.
+* `FundamentalGroupoid.map_const_prodMk_id_map_mk`: the slice inclusion `y ↦ (x, y)` carries the
+  class of a path `γ` to the class of the path `t ↦ (x, γ t)`.
 * `FundamentalGroupoid.fromPath_naturality_eqToHom`: naturality of `fromPath` up to `eqToHom`
   along a continuous map carrying one path to another.
 * `FundamentalGroupoid.inv_fromPath_mk`, `FundamentalGroupoid.fromPath_mk_comp_eqToHom`: the
@@ -127,14 +129,30 @@ theorem map_prodMk_map_mk (f : C(X, Y)) (g : C(X, Z)) {a b : X} (γ : Path a b) 
     (map (f.prodMk g)).map (Path.Homotopic.Quotient.mk γ : mk a ⟶ mk b) =
       (Path.Homotopic.Quotient.mk ((γ.map f.continuous).prod (γ.map g.continuous)) :
         mk (f a, g a) ⟶ mk (f b, g b)) := by
-  -- Pointwise, both paths are `t ↦ (f (γ t), g (γ t))`.
+  -- Pointwise, both paths are `t ↦ (f (γ t), g (γ t))`. `simp` does not rewrite with
+  -- `Path.map_coe` at the map `f.prodMk g`, so that step is done by hand.
   have h : ⇑(γ.map (f.prodMk g).continuous) =
       ⇑((γ.map f.continuous).prod (γ.map g.continuous)) := by
-    rw [Path.map_coe, Path.prod_coe, Path.map_coe, Path.map_coe]
+    rw [Path.map_coe]
     funext t
-    rw [Function.comp_apply, ContinuousMap.prod_eval, Function.comp_apply, Function.comp_apply]
+    simp
   rw [map_map, ← Path.Homotopic.Quotient.mk_map]
   exact congrArg _ (Path.ext h)
+
+/-- The slice inclusion `y ↦ (x, y)` carries the class of a path `γ` to the class of the path
+`t ↦ (x, γ t)`. -/
+theorem map_const_prodMk_id_map_mk (x : X) {a b : Y} (γ : Path a b) :
+    (map ((ContinuousMap.const Y x).prodMk (ContinuousMap.id Y))).map
+        (Path.Homotopic.Quotient.mk γ : mk a ⟶ mk b) =
+      (Path.Homotopic.Quotient.mk ((Path.refl x).prod γ) : mk (x, a) ⟶ mk (x, b)) := by
+  -- The first component path is the constant path at `x` and the second is `γ` itself. As in
+  -- `map_prodMk_map_mk`, `simp` does not rewrite with `Path.map_coe` at the constant map.
+  have h : ⇑(γ.map (ContinuousMap.const Y x).continuous) = ⇑(Path.refl x) := by
+    rw [Path.map_coe]
+    funext t
+    simp
+  rw [map_prodMk_map_mk]
+  exact congrArg _ (congrArg₂ Path.prod (Path.ext h) (Path.map_id γ))
 
 /-- Naturality of `FundamentalGroupoid.fromPath` up to `eqToHom` when a continuous map `φ` pushes
 a path `p` forward to `q` up to `Path.cast`. -/

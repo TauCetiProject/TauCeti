@@ -49,7 +49,8 @@ naturality square are restrictions of the local cross product of `o` with a clas
 
 For the isomorphism, in degree `k = dim F` the cross product carries local orientations to local
 orientations (`TauCeti.IsLocalOrientation.localHomologyCross`), which generate the local homology
-groups, both copies of `ℤ`; in the other degrees both local homology groups vanish.
+groups, both copies of `ℤ`, so it is bijective (`TauCeti.IsLocalOrientation.bijective_of_map`); in
+the other degrees both local homology groups vanish.
 
 ## References
 
@@ -117,20 +118,6 @@ private lemma sliceCross_localHomologyRestriction
   simp only [ConcreteCategory.comp_apply, ModuleCat.MonoidalCategory.tensorHom_tmul,
     localHomologyRestriction_refl, ConcreteCategory.id_apply] at h
   rw [sliceCross_apply, ← h, ← ConcreteCategory.comp_apply, localHomologyRestriction_comp]
-
-/-- The slice inclusion `y ↦ (x, y)` carries the class of a path `γ` of `N` to the class of the
-path `t ↦ (x, γ t)`. -/
-private lemma map_slice_mk {a b : N} (γ : Path a b) :
-    (FundamentalGroupoid.map ((ContinuousMap.const N x).prodMk (ContinuousMap.id N))).map
-        (Path.Homotopic.Quotient.mk γ : FundamentalGroupoid.mk a ⟶ FundamentalGroupoid.mk b) =
-      (Path.Homotopic.Quotient.mk ((Path.refl x).prod γ) :
-        FundamentalGroupoid.mk (x, a) ⟶ FundamentalGroupoid.mk (x, b)) := by
-  -- The first component path is the constant path at `x` and the second is `γ` itself.
-  have h : ⇑(γ.map (ContinuousMap.const N x).continuous) = ⇑(Path.refl x) := by
-    funext t
-    rw [Path.map_coe, Function.comp_apply, ContinuousMap.const_apply, Path.refl_apply]
-  rw [FundamentalGroupoid.map_prodMk_map_mk]
-  exact congrArg _ (congrArg₂ Path.prod (Path.ext h) (Path.map_id γ))
 
 variable [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [NormedAddCommGroup F]
   [NormedSpace ℝ F] [FiniteDimensional ℝ F] [T2Space M] [ChartedSpace E M] [T2Space N]
@@ -231,12 +218,10 @@ def localHomologySystemSliceCross
             localHomologySystem (ModuleCat.of ℤ (ULift.{0} ℤ)) (M × N) (E × F) (m + k)).map g)
       (fun y ↦ ⟨y, hrn y⟩) (fun c d g hg ↦ ?_) (fun c d e g g' hg hg' ↦ ?_)
       (fun i a b γ hγ ↦ ?_) f
-    · rw [Groupoid.inv_eq_inv, CategoryTheory.Functor.map_inv, CategoryTheory.Functor.map_inv,
-        IsIso.inv_comp_eq, ← Category.assoc, hg, Category.assoc, IsIso.hom_inv_id,
-        Category.comp_id]
-    · rw [CategoryTheory.Functor.map_comp, Category.assoc, hg', ← Category.assoc, hg,
-        Category.assoc, CategoryTheory.Functor.map_comp]
-    · rw [Functor.comp_map, map_slice_mk]
+    · simp only [Groupoid.inv_eq_inv, Functor.map_inv, IsIso.inv_comp_eq, reassoc_of% hg,
+        Functor.comp_map, IsIso.hom_inv_id, Category.comp_id]
+    · simp only [Functor.map_comp, Category.assoc, hg', reassoc_of% hg, Functor.comp_map]
+    · rw [Functor.comp_map, FundamentalGroupoid.map_const_prodMk_id_map_mk]
       exact localHomologyTransport_comp_sliceCross_of_chart x o k (chartAt F i)
         (convex_closedBall _ _) (isCompact_closedBall _ _) (hrt i) γ hγ
 
@@ -287,15 +272,7 @@ private lemma bijective_sliceCross (hm : finrank ℝ E = m)
     have hfg : IsLocalOrientation (x, y) (m + finrank ℝ F) (sliceCross x o _ y (e.inv 1)) := by
       rw [sliceCross_apply]
       exact ho.localHomologyCross hm hg
-    -- The map is the composite of the identifications of `ℤ` with its source and its target
-    -- given by these generators.
-    have hf : ⇑(sliceCross x o _ y) = ⇑(hfg.linearEquiv e') ∘ ⇑(hg.linearEquiv e).symm := by
-      funext a
-      obtain ⟨c, rfl⟩ := (isLocalOrientation_iff _ _ _).1 hg a
-      rw [Function.comp_apply, ← hg.linearEquiv_apply e, LinearEquiv.symm_apply_apply,
-        hfg.linearEquiv_apply, hg.linearEquiv_apply, map_zsmul]
-    rw [hf]
-    exact (hfg.linearEquiv e').bijective.comp (hg.linearEquiv e).symm.bijective
+    exact hg.bijective_of_map e' (sliceCross x o _ y).hom hfg
   · have h₁ := ModuleCat.subsingleton_of_isZero (isZero_singularHomology_complSingleton_of_ne
       (ModuleCat.of ℤ (ULift.{0} ℤ)) (chartAt F y) (mem_chart_source F y) rfl hk)
     have h₂ := ModuleCat.subsingleton_of_isZero (isZero_singularHomology_complSingleton_of_ne
