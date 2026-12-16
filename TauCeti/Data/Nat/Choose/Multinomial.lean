@@ -13,6 +13,7 @@ public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Data.Nat.Choose.Factorization
 import Mathlib.RingTheory.MvPolynomial.Basic
 import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
+import TauCeti.Data.Fintype.Fiber
 
 /-!
 # Multinomial coefficients
@@ -27,14 +28,15 @@ import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
   moments it regroups the expansion of a `k`-th power of a sum of independent variables by the
   multiplicity with which each variable occurs. In particular, the number of words of length `k`
   in which each letter `c` occurs `α c` times is `Nat.multinomial univ α` when `∑ c, α c = k`,
-  and `0` otherwise (`Finset.card_filter_forall_card_filter_eq`). Hence the number of lists
-  representing a multiset `s`, its orderings, is `s.countPerms`
-  (`Multiset.natCard_coe_eq_countPerms`). Summing `∏ j, f (t j)` over the
+  and `0` otherwise (`Finset.card_filter_forall_card_filter_eq`). Summing `∏ j, f (t j)` over the
   `k`-tuples with a fixed count vector `α` gives `Nat.multinomial univ α * ∏ i, f i ^ α i` when
   `∑ i, α i = k`, and `0` otherwise (`TauCeti.sum_filter_card_filter_prod_eq`). Splitting the words
   of length `∑ i, D i` into consecutive blocks of lengths `D i` along `finSigmaFinEquiv`, the same
   sum over the words with a fixed count vector `d i` in each block `i` factors over the blocks
   (`TauCeti.sum_filter_card_filter_finSigmaFinEquiv_prod_eq`).
+* The number of lists representing a multiset `s`, its orderings, is `s.countPerms`
+  (`Multiset.natCard_coe_eq_countPerms`): through `List.ofFn` they are the arrangements of `s` along
+  `Fin s.card`, counted by `Nat.card_subtype_map_univ_eq_mul_prod_factorial`.
 * Repeating every part `f i` once for each element of a finite type `κ` multiplies the
   multinomial coefficient of the total over `κ` by the `card κ`-th power of the original
   coefficient (`Nat.multinomial_univ_comp_fst`). For two copies this is the count
@@ -109,98 +111,33 @@ end Finset
 
 namespace Multiset
 
-/-- Lists representing a multiset `s` are equivalently lists of length `s.card` with the
-same letter counts as `s`. -/
-private def coeEquivLengthCount {α : Type*} [DecidableEq α] (s : Multiset α) :
-    {l : List α // (l : Multiset α) = s} ≃
-      {l : List α // l.length = s.card ∧ ∀ a, l.count a = s.count a} :=
-  Equiv.subtypeEquivRight fun l ↦ ⟨
-    fun h ↦ ⟨by rw [← Multiset.coe_card, h], fun a ↦ by rw [← Multiset.coe_count, h]⟩,
-    fun h ↦ Multiset.ext' fun a ↦ by rw [Multiset.coe_count, h.2 a]⟩
-
-/-- Lists of length `s.card` with the letter counts of a multiset `s` are equivalently
-functions from `Fin s.card` whose associated lists have those letter counts. -/
-private def lengthCountEquivFin {α : Type*} [DecidableEq α] (s : Multiset α) :
-    {l : List α // l.length = s.card ∧ ∀ a, l.count a = s.count a} ≃
-      {v : Fin s.card → α // ∀ a, (List.ofFn v).count a = s.count a} := by
-  have hlist (v : Fin s.card → α) :
-      ((Equiv.vectorEquivFin α s.card).symm v).val = List.ofFn v :=
-    List.Vector.toList_ofFn v
-  let toVector := (Equiv.vectorEquivFin α s.card).symm.subtypeEquiv
-    (p := fun v : Fin s.card → α ↦ ∀ a, (List.ofFn v).count a = s.count a)
-    (q := fun v : List.Vector α s.card ↦ ∀ a, v.val.count a = s.count a)
-    (fun v ↦ by rw [hlist])
-  let toList := Equiv.subtypeSubtypeEquivSubtypeInter
-    (fun l : List α ↦ l.length = s.card) (fun l ↦ ∀ a, l.count a = s.count a)
-  exact (toVector.trans toList).symm
-
-/-- Functions from `Fin n` to the support of `s` with prescribed fiber cardinalities are
-equivalently functions to the ambient type whose associated lists have the letter counts of `s`. -/
-private def finCountSupportEquiv {α : Type*} [DecidableEq α] (s : Multiset α) (n : ℕ) :
-    {v : Fin n → s.toFinset // ∀ c, (Finset.univ.filter fun i ↦ v i = c).card = s.count (c : α)} ≃
-      {v : Fin n → α // ∀ a, (List.ofFn v).count a = s.count a} where
-  toFun v := ⟨fun i ↦ (v.val i : α), by
-    intro a
-    rw [List.count_ofFn]
-    by_cases ha : a ∈ s.toFinset
-    · let c : s.toFinset := ⟨a, ha⟩
-      rw [← v.property c]
-      congr 1
-      ext i
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Subtype.ext_iff, c]
-    · rw [Multiset.count_eq_zero.mpr (by simpa only [Multiset.mem_toFinset] using ha),
-        Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-      intro i _hi hia
-      exact ha (hia ▸ (v.val i).property)⟩
-  invFun v := ⟨fun i ↦ ⟨v.val i, by
-      rw [Multiset.mem_toFinset, ← Multiset.count_pos, ← v.property]
-      exact List.count_pos_iff.mpr (List.mem_ofFn.mpr ⟨i, rfl⟩)⟩, by
-    intro c
-    have hv := v.property c
-    rw [List.count_ofFn] at hv
-    rw [← hv]
-    congr 1
-    ext i
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Subtype.ext_iff]⟩
-  left_inv v := by
-    apply Subtype.ext
-    funext i
-    apply Subtype.ext
-    rfl
-  right_inv v := by
-    apply Subtype.ext
-    funext i
-    rfl
-
 /-- The number of lists `l` with `(l : Multiset α) = s`, that is, of the orderings of the
 elements of the multiset `s`, is `s.countPerms`, the multinomial coefficient of the multiplicities
 of `s`. -/
 theorem natCard_coe_eq_countPerms {α : Type*} [DecidableEq α] (s : Multiset α) :
     Nat.card {l : List α // (l : Multiset α) = s} = s.countPerms := by
   classical
-  have hsum : ∑ c : s.toFinset, s.count (c : α) = s.card :=
-    (Finset.sum_coe_sort (f := s.count) (s := s.toFinset)).trans
-      (Multiset.toFinset_sum_count_eq s)
-  have hmult :
-      s.countPerms = Nat.multinomial Finset.univ (fun c : s.toFinset ↦ s.count (c : α)) := by
-    rw [Multiset.countPerms, Finsupp.multinomial_eq, Nat.multinomial, Nat.multinomial]
-    congr 1
-    · exact congrArg Nat.factorial ((Multiset.toFinsupp_sum_eq s).trans hsum.symm)
-    · rw [Multiset.toFinsupp_support]
-      exact (Finset.prod_attach s.toFinset (fun a ↦ (s.count a).factorial)).symm
-  calc
-    Nat.card {l : List α // (l : Multiset α) = s} =
-        Nat.card {v : Fin s.card → s.toFinset //
-          ∀ c, (Finset.univ.filter fun i ↦ v i = c).card = s.count (c : α)} :=
-      Nat.card_congr ((coeEquivLengthCount s).trans
-        ((lengthCountEquivFin s).trans (finCountSupportEquiv s s.card).symm))
-    _ = (Finset.univ.filter fun v : Fin s.card → s.toFinset ↦
-        ∀ c, (Finset.univ.filter fun i ↦ v i = c).card = s.count (c : α)).card := by
-      rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
-    _ = if ∑ c : s.toFinset, s.count (c : α) = s.card then
-        Nat.multinomial Finset.univ (fun c : s.toFinset ↦ s.count (c : α)) else 0 :=
-      Finset.card_filter_forall_card_filter_eq s.card (fun c : s.toFinset ↦ s.count (c : α))
-    _ = s.countPerms := by rw [ite_eq_left hsum, hmult]
+  let e : {v : Fin s.card → α // Finset.univ.val.map v = s} →
+      {l : List α // (l : Multiset α) = s} := fun v ↦
+    ⟨List.ofFn v.val, by rw [← Fin.univ_val_map]; exact v.property⟩
+  have he : Function.Bijective e := ⟨fun v w h ↦
+      Subtype.ext (List.ofFn_injective (congrArg Subtype.val h)), fun l ↦ by
+    have hlen : l.val.length = s.card := by rw [← Multiset.coe_card, l.property]
+    have hlist : List.ofFn (fun i : Fin s.card ↦ l.val.get (Fin.cast hlen.symm i)) = l.val :=
+      (List.ofFn_congr hlen l.val.get).symm.trans (List.ofFn_get l.val)
+    exact ⟨⟨fun i : Fin s.card ↦ l.val.get (Fin.cast hlen.symm i), by
+      rw [Fin.univ_val_map, hlist]; exact l.property⟩, Subtype.ext hlist⟩⟩
+  have hcard := Nat.card_subtype_map_univ_eq_mul_prod_factorial
+    (X := Fin s.card) (σ := s) (by simp)
+  rw [Fintype.card_fin, ← Nat.card_congr (Equiv.ofBijective e he).symm] at hcard
+  have hmult : s.countPerms * (∏ y ∈ s.toFinset, Nat.factorial (s.count y)) =
+      Nat.factorial s.card := by
+    rw [Multiset.countPerms, Finsupp.multinomial_eq, Nat.mul_comm]
+    simp only [← Multiset.toFinsupp_apply]
+    rw [← Multiset.toFinsupp_support, Nat.multinomial_spec]
+    exact congrArg Nat.factorial (Multiset.toFinsupp_sum_eq s)
+  exact Nat.eq_of_mul_eq_mul_right (Nat.prod_factorial_pos s.toFinset fun y ↦ s.count y)
+    (hcard.trans hmult.symm)
 
 end Multiset
 

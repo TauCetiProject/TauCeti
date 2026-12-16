@@ -11,7 +11,6 @@ public import TauCeti.Combinatorics.Enumerative.StarsAndBars
 public import Mathlib.Data.Nat.Choose.Multinomial
 
 import TauCeti.Combinatorics.Tree.Plane.Vervaat
-import TauCeti.Data.Finsupp.Multiset
 import TauCeti.Data.Nat.Choose.Multinomial
 import TauCeti.SetTheory.Cardinal.Finite
 import TauCeti.Data.Set.Card
@@ -20,9 +19,10 @@ import TauCeti.Data.Set.Card
 # Enumeration of plane trees and forests
 
 This module counts finite rooted plane trees and forests with ordered children by their numbers of
-vertices and, for forests, their numbers of trees. Labels do not create additional shapes: the
-counts are stated for `PlaneTree Unit` and `PlaneForest Unit`. For trees, positivity of the size is
-essential, since there are no trees of size zero whereas `catalan 0 = 1`.
+vertices and, for forests, their numbers of trees. It also counts forests by type, meaning the
+number of vertices with each number of children. Labels do not create additional shapes: the
+counts are stated for `PlaneTree Unit` and `PlaneForest Unit`. For trees, positivity of the size
+is essential, since there are no trees of size zero whereas `catalan 0 = 1`.
 
 The tree count uses the marked-word bijection `PlaneTree.markedTreeEquivRotatedDegrees` and the
 stars-and-bars count `List.card_length_sum_eq_choose` for the resulting degree words.
@@ -40,8 +40,9 @@ each code is counted `n` times, and codes are the degree words of forests by
 `List.isForestCode_iff_existsUnique`. The double count holds for words restricted by any predicate
 closed under rotation, such as a prescribed number of vertices with each number of children.
 Taking this predicate to be equality of every letter count with a finitely supported degree type
-`m` gives `PlaneForest.mul_card_planeForest_count_degrees`: the words are then the orderings of the
-multiset of degrees, whose number is `m.multinomial` (`Multiset.natCard_coe_eq_countPerms`).
+`m` gives `TauCeti.PlaneForest.mul_card_planeForest_count_degrees`: the words are then the
+orderings of the multiset of degrees, whose number is `m.multinomial`
+(`Multiset.natCard_coe_eq_countPerms`).
 
 ## Main results
 
@@ -59,7 +60,7 @@ multiset of degrees, whose number is `m.multinomial` (`Multiset.natCard_coe_eq_c
 * `TauCeti.PlaneForest.mul_card_planeForest_count_degrees`: for a type `m` with `n` vertices and
   degree sum `n - r`, `n` times the number of forests of `r` trees with `n` vertices having `m k`
   vertices with `k` children for every `k` is `r * m.multinomial`; for `n ≥ 1`, this gives the
-  number of such forests, `(r / n) * n! / ∏ k, (m k)!`, by division.
+  number of such forests by division.
 
 ## References
 
@@ -238,12 +239,12 @@ theorem mul_card_planeForest_size {r n : ℕ} (hrn : r ≤ n) :
 /-- The number of plane forests by type, in multiplied form. Let `m : ℕ →₀ ℕ` be a type with `n`
 vertices (`hcard`) and degree sum `n - r` (`hdeg`). Then `n` times the number of plane forests of
 `r` trees with `n` vertices having exactly `m k` vertices with `k` children for every `k` is
-`r * m.multinomial`. For `n ≥ 1` the number of such forests is `r * m.multinomial / n`, that is
-`(r / n) * n! / ∏ k, (m k)!`, the division being exact; at `n = 0` both sides vanish. The conditions
-`f.length = r` and `f.size = n` on the forests follow from the type and the hypotheses. Neither
-hypothesis can be dropped: two leaves with `r = 1`, `n = 2` satisfy `hcard` but not `hdeg`, and
-one leaf with `r = n = 2` satisfies `hdeg` but not `hcard`; in both cases no forest has the type,
-while the right-hand side is positive. -/
+`r * m.multinomial`. For `n ≥ 1` the number of such forests is `r * m.multinomial / n`, the
+division being exact; at `n = 0` both sides vanish. The conditions `f.length = r` and
+`f.size = n` on the forests follow from the type and the hypotheses. Neither hypothesis can be
+dropped: two leaves with `r = 1`, `n = 2` satisfy `hcard` but not `hdeg`, and one leaf with
+`r = n = 2` satisfies `hdeg` but not `hcard`; in both cases no forest of `r` trees with `n`
+vertices has the type, while the right-hand side is positive. -/
 theorem mul_card_planeForest_count_degrees {r n : ℕ} (m : ℕ →₀ ℕ)
     (hcard : (m.sum fun _ c ↦ c) = n) (hdeg : (m.sum fun k c ↦ k * c) + r = n) :
     n * Nat.card {f : PlaneForest Unit //
@@ -256,9 +257,8 @@ theorem mul_card_planeForest_count_degrees {r n : ℕ} (m : ℕ →₀ ℕ)
   congr 1
   have hsum (w : List ℕ) (h : (w : Multiset ℕ) = Finsupp.toMultiset m) :
       w.sum = m.sum (fun k c ↦ k * c) := by
-    rw [← Multiset.sum_coe, h]
-    simpa only [Multiset.map_id', nsmul_eq_mul, Nat.cast_id, Nat.mul_comm] using
-      Finsupp.sum_map_toMultiset m (fun k ↦ k)
+    rw [← Multiset.sum_coe, h, Finsupp.sum_toMultiset]
+    simp only [nsmul_eq_mul, Nat.cast_id, Nat.mul_comm]
   calc
     Nat.card {w : List ℕ // w.length = n ∧ w.sum + r = n ∧ ∀ k, w.count k = m k} =
         Nat.card {w : List ℕ // (w : Multiset ℕ) = Finsupp.toMultiset m} :=
