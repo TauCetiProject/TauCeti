@@ -116,7 +116,7 @@ theorem gradedColorInductionCompIso_def :
 /-- The composite of two same-colour block inductions is a direct sum of shifted copies of
 `Fᵢ^(m+l)`. The shifts are the exponents of `[m+l]ᵢ!`. This includes empty blocks.
 The composite is transported to the strand count and content of the one-block divided-power
-induction. The isomorphisms are natural in the induced module. -/
+induction. The isomorphisms are natural in the input module `N`. -/
 theorem exists_iso_directSumObj_gradedColorInductionComp :
     ∃ E : ∀ N : GradedModuleCat.{max u₁ u₂ v} (contentGradedPiece P Λ (n := β.degree) β),
       ((gradedInductionFunctor.{u₁, u₂, max u₁ u₂ v} P Λ β (Finsupp.single i m) ⋙
