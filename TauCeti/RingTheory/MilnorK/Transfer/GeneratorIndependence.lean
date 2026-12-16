@@ -307,11 +307,10 @@ private theorem rootMultiplicity_minpoly_eq (ha : IsIntegral F a) (hb : IsIntegr
       ((minpoly F b).map (algebraMap F F⟮a⟯)).rootMultiplicity
         (τ' (τ.symm (Ideal.Quotient.mk (Ideal.span {minpoly F b}) X))) := by
   have hσb := minpoly_algEquiv_symm_gen σ
-  -- `AdjoinRoot π` is by definition `F[t]/(π)`, with root the class of `t`.
   have hroot {π : F[X]} (φ : (F[X] ⧸ Ideal.span {π}) →ₐ[F] F⟮a⟯) :
       (π.map (algebraMap F F⟮a⟯)).IsRoot (φ (Ideal.Quotient.mk _ X)) := by
     rw [IsRoot.def, eval_map_algebraMap]
-    exact AdjoinRoot.aeval_algHom_eq_zero _ φ
+    exact aeval_algHom_quotientSpan_mk_X_eq_zero φ
   have hdeg : (minpoly F a).natDegree = (minpoly F b).natDegree := by
     rw [← IntermediateField.adjoin.finrank ha, ← IntermediateField.adjoin.finrank hb]
     exact σ.toLinearEquiv.finrank_eq
