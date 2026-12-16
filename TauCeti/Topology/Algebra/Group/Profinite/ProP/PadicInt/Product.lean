@@ -10,6 +10,7 @@ public import TauCeti.Topology.Algebra.ContinuousMonoidHom.QuotientKerEquiv
 public import TauCeti.NumberTheory.Padics.FiniteSublattice
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.RingTheory.AdicCompletion.Pi
+import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.TypeTags
 import TauCeti.Topology.Algebra.Ring.Compact
 
@@ -375,8 +376,7 @@ theorem hasBasis_nhds_one_padicIntPiCongruenceSubgroup :
     intro i hi
     have hd := (mem_padicIntPiCongruenceSubgroup_iff p ι m).mp hx
       ⟨i, hI.mem_toFinset.mpr hi⟩
-    simpa only [SetLike.mem_coe, PadicInt.maximalIdeal_eq_span_p, Ideal.span_singleton_pow,
-      Ideal.mem_span_singleton] using hd
+    exact (IsLocalRing.mem_maximalIdeal_pow_iff_dvd PadicInt.maximalIdeal_eq_span_p).mpr hd
   · rintro ⟨⟨s, m⟩, -, hsub⟩
     exact Filter.mem_of_superset
       ((padicIntPiCongruenceSubgroup p ι m s).isOpen.mem_nhds
