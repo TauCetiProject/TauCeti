@@ -41,6 +41,8 @@ of `I` outside `J` must vanish, so `D_(I,J,B) = D_(I ∩ J,J,B)`
 (`TauCeti.ImplicitAtlas.Core.deformationSpace_inter_left`). With the Hausdorff property inherited
 from `E_B × ℝ^B × X_J`, this makes `D_(I,J,B)` a space on which K-presheaves, indexed by its compact
 subsets, such as the relative chains of the pairs `(D_(I,J,B), D_(I,J,B) \ Z_K)`, are considered.
+Since the dimension of a chart is a natural number, `D_(I,J,B)` is empty when `d + m_B + |I|` is
+negative (`TauCeti.ImplicitAtlas.isEmpty_deformationSpace_of_neg`).
 
 The hypothesis `I ⊆ J` of the chart cannot be dropped: for `J = B = ∅` and `I = {α}` the
 deformation space is `D_(∅,∅,∅) = X_∅^reg`, of dimension `d` rather than `d + 1`.
@@ -49,6 +51,8 @@ deformation space is `D_(∅,∅,∅) = X_∅^reg`, of dimension `d` rather than
 
 * `TauCeti.ImplicitAtlas.exists_homeomorph_deformationSpace`: the corner charts of `D_(I,J,B)`.
 * `TauCeti.ImplicitAtlas.Core.deformationSpace_inter_left`: `D_(I ∩ J,J,B) = D_(I,J,B)`.
+* `TauCeti.ImplicitAtlas.isEmpty_deformationSpace_of_neg`: `D_(I,J,B)` is empty when
+  `d + m_B + |I| < 0`.
 * `TauCeti.ImplicitAtlas.locallyCompactSpace_deformationSpace`: `D_(I,J,B)` is locally compact.
 
 ## References
@@ -325,6 +329,18 @@ theorem exists_homeomorph_deformationSpace (hIJ : I ⊆ J) (hJB : J ⊆ B)
   · exact Continuous.subtype_mk (Continuous.subtype_mk
       ((continuousOn_chartInv hSI hIJ hJB).comp_continuous continuous_subtypeVal fun m ↦
         ⟨m.property.1.1.1, m.property.1.2⟩) _) _
+
+/-- **A deformation space of negative dimension is empty.** If `d + m_B + |I| < 0`, the deformation
+space `D_(I,J,B)` has no points: a point would have a chart onto an open subset of a quadrant of
+dimension `d + m_B + |I ∩ J| ≤ d + m_B + |I|`, a natural number. -/
+theorem isEmpty_deformationSpace_of_neg (hJB : J ⊆ B)
+    (h : d + ∑ α ∈ B, (Module.finrank ℝ (E α) : ℤ) + I.card < 0) :
+    IsEmpty (𝒜.deformationSpace I hJB) := by
+  have hI := Finset.card_le_card (Finset.inter_subset_left (s₁ := I) (s₂ := J))
+  rw [← Core.deformationSpace_inter_left]
+  refine ⟨fun p ↦ ?_⟩
+  obtain ⟨m, hm, -⟩ := 𝒜.exists_homeomorph_deformationSpace Finset.inter_subset_right hJB p
+  lia
 
 /-- **Deformation spaces are locally compact**: each point of `D_(I,J,B)` has a neighbourhood
 homeomorphic to an open subset of a quadrant in a finite-dimensional space. -/
