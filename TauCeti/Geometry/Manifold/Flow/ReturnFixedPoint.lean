@@ -47,19 +47,11 @@ theorem isNondegenerateFixedPt_flowTransition_iff [CompleteSpace E] :
       ¬(returnDerivative v g T₀ p).HasEigenvalue 1 := by
   have hfix : IsFixedPt (flowTransition v g T₀ p) p := by
     rw [IsFixedPt, flowTransition_self, hp]
-  have hdiff : MDifferentiableAt I I (flowTransition v g T₀ p) p :=
-    mdifferentiableAt_flowTransition hv hP
-  rw [isNondegenerateFixedPt_iff]
-  constructor
-  · rintro ⟨-, -, h⟩ h1
-    obtain ⟨w, hw⟩ := h1.exists_hasEigenvector
-    have hw1 := hw.apply_eq_smul
-    rw [one_smul, returnDerivative_apply] at hw1
-    exact hw.2 (h w hw1)
-  · refine fun h1 ↦ ⟨hfix, hdiff, fun w hw ↦ by_contra fun hw0 ↦ h1 ?_⟩
-    refine Module.End.hasEigenvalue_of_hasEigenvector ⟨Module.End.mem_eigenspace_iff.2 ?_, hw0⟩
-    rw [one_smul, returnDerivative_apply]
-    exact hw
+  have hD : returnDerivative v g T₀ p = (mfderiv I I (flowTransition v g T₀ p) p).toLinearMap :=
+    LinearMap.ext (returnDerivative_apply ·)
+  rw [hD]
+  exact isNondegenerateFixedPt_iff_not_hasEigenvalue_one hfix
+    (mdifferentiableAt_flowTransition hv hP)
 
 /-- At a nonstationary return, absence of the eigenvalue one forces a transverse hit.
 In the constant-time case the return derivative fixes the nonzero velocity. -/

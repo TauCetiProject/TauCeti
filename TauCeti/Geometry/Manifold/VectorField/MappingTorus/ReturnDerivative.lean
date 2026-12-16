@@ -164,6 +164,19 @@ theorem exists_linearEquiv_normalReturnDerivative_timeVectorField
       LinearEquiv.symm_apply_apply] at this
     exact this.trans (P.apply_symm_apply (ι' (D u))).symm
 
+private theorem hasEigenvalue_normalReturnDerivative_iff_iterate
+    (hx : IsPeriodicPt φ d x)
+    (hgT : mvfderiv (𝓘(ℝ).prod I) g (mk φ t x) (timeVectorField φ (mk φ t x)) ≠ 0)
+    {h : LinearMap.range (returnDerivative (timeVectorField φ) g d (mk φ t x)) ≤
+      LinearMap.ker (mvfderiv (𝓘(ℝ).prod I) g (mk φ t x) :
+        TangentSpace (𝓘(ℝ).prod I) (mk φ t x) →ₗ[ℝ] ℝ)} (μ : ℝ) :
+    (normalReturnDerivative (timeVectorField φ) g d (mk φ t x) h).HasEigenvalue μ ↔
+      Module.End.HasEigenvalue (mfderiv I I (⇑φ)^[d] x).toLinearMap μ := by
+  obtain ⟨e, -, he⟩ := exists_linearEquiv_normalReturnDerivative_timeVectorField φ hx hgT
+    (h := h)
+  let D : Module.End ℝ (TangentSpace I x) := (mfderiv I I (⇑φ)^[d] x).toLinearMap
+  exact (hasEigenvalue_iff_of_intertwine (e := e) (f := D) (fun u ↦ (he u).symm) μ).symm
+
 /-- **The eigenvalues of the return map of a closed suspension orbit** are those of the
 monodromy: for a periodic point `x` of `φ` of period `d` and a section through `[t, x]` transverse
 to `T`, the normal return derivative at time `d` has the eigenvalue `μ` exactly when `dφ^d_x` does,
@@ -176,12 +189,10 @@ theorem hasEigenvalue_normalReturnDerivative_timeVectorField_iff
         TangentSpace (𝓘(ℝ).prod I) (mk φ t x) →ₗ[ℝ] ℝ)} (μ : ℝ) :
     (normalReturnDerivative (timeVectorField φ) g d (mk φ t x) h).HasEigenvalue μ ↔
       ∃ u : TangentSpace I x, u ≠ 0 ∧ mfderiv I I (⇑φ)^[d] x u = μ • u := by
-  obtain ⟨e, -, he⟩ := exists_linearEquiv_normalReturnDerivative_timeVectorField φ hx hgT
-    (h := h)
   let D : Module.End ℝ (TangentSpace I x) := (mfderiv I I (⇑φ)^[d] x).toLinearMap
   have hμ : D.HasEigenvalue μ ↔
       (normalReturnDerivative (timeVectorField φ) g d (mk φ t x) h).HasEigenvalue μ := by
-    exact hasEigenvalue_iff_of_intertwine (e := e) (f := D) (fun u ↦ (he u).symm) μ
+    exact (hasEigenvalue_normalReturnDerivative_iff_iterate φ hx hgT μ).symm
   rw [← hμ, Module.End.hasEigenvalue_iff, Submodule.ne_bot_iff]
   simp only [Module.End.mem_eigenspace_iff, and_comm]
   -- `D u` is `mfderiv I I (⇑φ)^[d] x u` (`ContinuousLinearMap.coe_coe`) only up to the defeq
@@ -202,10 +213,8 @@ theorem not_hasEigenvalue_one_normalReturnDerivative_timeVectorField_iff
       IsNondegenerateFixedPt I (⇑φ)^[d] x := by
   have hdiff : MDifferentiableAt I I (⇑φ)^[d] x :=
     (φ.contMDiff.iterate d x).mdifferentiableAt (by simp)
-  rw [hasEigenvalue_normalReturnDerivative_timeVectorField_iff φ hx hgT]
-  refine ⟨fun H ↦ isNondegenerateFixedPt_iff.2
-      ⟨hx, hdiff, fun u hu ↦ by_contra fun hu0 ↦ H ⟨u, hu0, by rwa [one_smul]⟩⟩,
-    fun hnd ⟨u, hu0, hu⟩ ↦ hu0 ((isNondegenerateFixedPt_iff.1 hnd).2.2 u (by rwa [one_smul] at hu))⟩
+  rw [isNondegenerateFixedPt_iff_not_hasEigenvalue_one hx hdiff]
+  exact not_congr (hasEigenvalue_normalReturnDerivative_iff_iterate φ hx hgT 1)
 
 end SmoothMappingTorus
 
