@@ -39,9 +39,11 @@ the transport along the `1`-cells
 (`TauCeti.TopCat.comp_oneCellCohomologyTransportDifference_eq_zero_iff`), the classical description
 of the zeroth cohomology of `(C, D)` with coefficients in the fibre cohomology. Over a CW complex
 `B`, the identification of the kernel with `H⁰(B; Hq(F; M))` is
-`TauCeti.TopCat.serreCohomologySpectralSequenceSecondPageXZeroIsoCohomology`, in
-`TauCeti.AlgebraicTopology.Cohomology.Fibration.ZeroColumn.LocalCoefficients`; its relative form is
-not made. This is the cohomological counterpart of
+`TauCeti.TopCat.serreFiberCohomology₀IsoKernel`, giving
+`E₂^{0,q} ≅ H⁰(B; Hq(F; M))` as
+`TauCeti.TopCat.serreCohomologySpectralSequenceSecondPageXZeroIsoCohomology`, both in
+`TauCeti.AlgebraicTopology.Cohomology.Fibration.ZeroColumn.LocalCoefficients`; their relative form
+is not made. This is the cohomological counterpart of
 `TauCeti.TopCat.serreSpectralSequenceSecondPageXZeroIsoCokernel`, where the homological column
 `p = 0` is a cokernel.
 
@@ -206,9 +208,7 @@ private lemma singularCohomologyMap_comp_cellZeroFiberCohomologyIso_hom (q : ℕ
     preimageSkeletonZeroCohomologyToFiber_def,
     ← isoOfHomeo_cellZeroPullbackHomeomorph_hom_comp_fst, _root_.TopCat.singularCohomologyMap_comp]
   -- The relative-to-absolute maps are natural in the pair, up to unfolding the pairs.
-  exact ((Category.assoc _ _ _).symm.trans (congrArg (· ≫ _)
-    (TopPair.singularCohomologyπ_naturality (cellDiskPullbackPairMap p C 0 i) q).symm)).trans
-      (Category.assoc _ _ _)
+  exact (TopPair.singularCohomologyπ_naturality_assoc (cellDiskPullbackPairMap p C 0 i) q _).symm
 
 variable (C) (hp : serreFibrations p) in
 /-- **The fibre cohomology over the `0`-skeleton is the product of the fibre cohomology over the

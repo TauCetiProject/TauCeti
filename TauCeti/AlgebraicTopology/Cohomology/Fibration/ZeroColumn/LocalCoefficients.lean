@@ -70,6 +70,11 @@ In the namespace `TauCeti.TopCat`:
 
 * `kernel_ι_comp_preimageSkeletonZeroCohomologyToFiber_comp_fiberCohomologyTransport`: the kernel
   of the transport differences is flat along every path in `C` between points of the `0`-skeleton.
+* `cohomology₀Eval_comp_fiberCohomologyTransport`: transport along a path carries the value of a
+  flat section of `Hq(F; M)` at its start to its value at its end.
+* `serreFiberCohomology₀IsoKernel_inv_comp_cohomology₀Eval`: the flat section extending a class of
+  the kernel takes at a point `b` the transport of its restriction to the fibre over a point of the
+  `0`-skeleton, along any path to `b`.
 * `homologyπ_comp_serreCohomologySpectralSequenceSecondPageXZeroIsoCohomology_hom`: the value at a
   point of the `0`-skeleton of the flat section of a class of `E₂^{0,q}` is the restriction of a
   representative on the first page to the fibre over that point.
@@ -125,8 +130,7 @@ private lemma singularCohomologyMap_innerToTotal_comp_preimageSkeletonZeroCohomo
     exact Subtype.ext (coe_fiberToPreimageSkeletonZero_apply hb e)
   rw [preimageSkeletonZeroCohomologyToFiber_def, ← hι, _root_.TopCat.singularCohomologyMap_comp]
   -- The relative-to-absolute maps are natural in the pair, up to unfolding the pairs of the triple.
-  exact ((Category.assoc _ _ _).symm.trans (congrArg (· ≫ _)
-    (TopPair.singularCohomologyπ_naturality _ q).symm)).trans (Category.assoc _ _ _)
+  exact (TopPair.singularCohomologyπ_naturality_assoc _ q _).symm
 
 /-- **Flatness of the kernel along paths in the `1`-skeleton.** A class in the kernel of the
 transport differences is the restriction of a class over the `1`-skeleton, so its restrictions to
@@ -237,7 +241,7 @@ private def zeroSkeletonPath (b : B) : Path (zeroSkeletonPoint b) b :=
 omit [T2Space B] [CWComplex (univ : Set B)] in
 /-- The values of a flat section of the fibre cohomology are carried to one another by transport. -/
 @[reassoc]
-private lemma cohomology₀Eval_comp_fiberCohomologyTransport (q : ℕ) {b₀ b₁ : B} (γ : Path b₀ b₁) :
+lemma cohomology₀Eval_comp_fiberCohomologyTransport (q : ℕ) {b₀ b₁ : B} (γ : Path b₀ b₁) :
     (serreFiberCohomologyLocalSystem hp (ModuleCat.of R R) k M q).cohomology₀Eval b₀ ≫
         (serreFiberCohomologyLocalSystemObjIso hp (ModuleCat.of R R) k M q (.mk b₀)).hom ≫
           fiberCohomologyTransport hp (ModuleCat.of R R) k M q γ =
@@ -365,6 +369,22 @@ lemma serreFiberCohomology₀IsoKernel_hom_comp_ι_comp_preimageSkeletonZeroCoho
         (serreFiberCohomologyLocalSystemObjIso hp (ModuleCat.of R R) k M q _).hom := by
   rw [serreFiberCohomology₀IsoKernel, kernel.lift_ι_assoc,
     cohomology₀ToPreimageSkeletonZero_comp_preimageSkeletonZeroCohomologyToFiber]
+
+/-- The flat section that `H⁰(B; Hq(F; M)) ≅ ker` assigns to a class of the kernel takes at a
+point `b` the transport, along any path `γ` from a point `b₀` of the `0`-skeleton to `b`, of the
+restriction of that class to the fibre over `b₀`. -/
+@[reassoc]
+lemma serreFiberCohomology₀IsoKernel_inv_comp_cohomology₀Eval (q : ℕ) {b₀ b : B}
+    (hb₀ : b₀ ∈ (skeletonLT (univ : Set B) ((0 + 1 : ℕ) : ℕ∞) : Set B)) (γ : Path b₀ b) :
+    (serreFiberCohomology₀IsoKernel R k M hp q).inv ≫
+        LocalCoefficientSystem.cohomology₀Eval _ b ≫
+          (serreFiberCohomologyLocalSystemObjIso hp (ModuleCat.of R R) k M q _).hom =
+      kernel.ι (oneCellCohomologyTransportDifference univ R k M hp q) ≫
+        preimageSkeletonZeroCohomologyToFiber p univ R k M q hb₀ ≫
+          fiberCohomologyTransport hp (ModuleCat.of R R) k M q γ := by
+  rw [serreFiberCohomology₀IsoKernel, ← Category.assoc, kernelToCohomology₀_comp_cohomology₀Eval]
+  simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id]
+  exact kernel_ι_comp_fiberCohomologyTransport_eq R k M hp q _ hb₀ _ γ
 
 end FlatSection
 
