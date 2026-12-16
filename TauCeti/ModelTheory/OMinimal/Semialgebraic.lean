@@ -19,17 +19,15 @@ subsets of `ℝⁿ` are themselves the definable sets of an o-minimal structure
 (`TauCeti.exists_oMinimalStructure_isSemialgebraic`), they form the smallest o-minimal expansion of
 the real field.
 
-Definable functions are closed under addition and multiplication, so the evaluation `x ↦ p(x)` of
-a polynomial is definable, by induction on `p`. The zero set `{p = 0}` and the positivity set
-`{0 < p}` are the preimages under this function of the definable sets `{0}` and `(0, ∞)` of `R`,
-and the semialgebraic sets form the algebra of sets they generate. No step uses compatibility of
-the order with the ring operations.
+Definable functions are closed under addition and multiplication
+(`TauCeti.OMinimalStructure.DefinableFunOn.add`, `TauCeti.OMinimalStructure.DefinableFunOn.mul`),
+so the evaluation `x ↦ p(x)` of a polynomial is definable, by induction on `p`. The zero set
+`{p = 0}` and the positivity set `{0 < p}` are the preimages under this function of the definable
+sets `{0}` and `(0, ∞)` of `R`, and the semialgebraic sets form the algebra of sets they generate.
+No step uses compatibility of the order with the ring operations.
 
 ## Main results
 
-* `TauCeti.OMinimalStructure.DefinableFunOn.add`, `TauCeti.OMinimalStructure.DefinableFunOn.mul`:
-  sums and products of definable functions are definable once the graphs of addition and
-  multiplication are.
 * `TauCeti.OMinimalStructure.definableFunOn_eval`: polynomial functions are definable.
 * `TauCeti.OMinimalStructure.definable_of_isSemialgebraic`: semialgebraic sets are definable.
 
@@ -45,21 +43,7 @@ open MvPolynomial Set
 
 namespace TauCeti.OMinimalStructure
 
-variable {R : Type*} [LinearOrder R] {S : OMinimalStructure R} {m : ℕ} {A : Set (Fin m → R)}
-
-/-- The sum of two functions definable on `A` is definable on `A`, provided the graph of addition
-is definable. -/
-theorem DefinableFunOn.add [Add R] (hadd : S.Definable 3 {x | x 2 = x 0 + x 1})
-    {f g : (Fin m → R) → R} (hf : S.DefinableFunOn f A) (hg : S.DefinableFunOn g A) :
-    S.DefinableFunOn (fun x => f x + g x) A :=
-  (definableFunOn_univ_iff_definable_graph.mpr hadd).comp₂ hf hg
-
-/-- The product of two functions definable on `A` is definable on `A`, provided the graph of
-multiplication is definable. -/
-theorem DefinableFunOn.mul [Mul R] (hmul : S.Definable 3 {x | x 2 = x 0 * x 1})
-    {f g : (Fin m → R) → R} (hf : S.DefinableFunOn f A) (hg : S.DefinableFunOn g A) :
-    S.DefinableFunOn (fun x => f x * g x) A :=
-  (definableFunOn_univ_iff_definable_graph.mpr hmul).comp₂ hf hg
+variable {R : Type*} [LinearOrder R] {S : OMinimalStructure R} {m : ℕ}
 
 section CommSemiring
 

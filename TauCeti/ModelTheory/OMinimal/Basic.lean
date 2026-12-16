@@ -54,7 +54,9 @@ first factor are read in `Fin.append` coordinates.
 * `TauCeti.OMinimalStructure.definableMapOn_iff_forall_definableFunOn`: on a definable set, a map
   into `Rᵏ` is definable exactly when each of its coordinates is.
 * `TauCeti.OMinimalStructure.DefinableFunOn.comp₂`: a binary operation with definable graph
-  preserves definable functions.
+  preserves definable functions; in particular (`TauCeti.OMinimalStructure.DefinableFunOn.add`,
+  `TauCeti.OMinimalStructure.DefinableFunOn.mul`) sums and products of definable functions are
+  definable once the graphs of addition and multiplication are.
 
 ## Implementation notes
 
@@ -673,6 +675,20 @@ theorem DefinableFunOn.comp₂ {g : R → R → R} {f₁ f₂ : (Fin m → R) �
     (definableMapOn_iff_forall_definableFunOn hf₁.definable).mpr
       fun i => by fin_cases i <;> simpa
   exact (hg.comp hf (mapsTo_univ _ _)).congr fun _ _ => by simp
+
+/-- The sum of two functions definable on `A` is definable on `A`, provided the graph of addition
+is definable. -/
+theorem DefinableFunOn.add [Add R] (hadd : S.Definable 3 {x | x 2 = x 0 + x 1})
+    {f g : (Fin m → R) → R} (hf : S.DefinableFunOn f A) (hg : S.DefinableFunOn g A) :
+    S.DefinableFunOn (fun x => f x + g x) A :=
+  (definableFunOn_univ_iff_definable_graph.mpr hadd).comp₂ hf hg
+
+/-- The product of two functions definable on `A` is definable on `A`, provided the graph of
+multiplication is definable. -/
+theorem DefinableFunOn.mul [Mul R] (hmul : S.Definable 3 {x | x 2 = x 0 * x 1})
+    {f g : (Fin m → R) → R} (hf : S.DefinableFunOn f A) (hg : S.DefinableFunOn g A) :
+    S.DefinableFunOn (fun x => f x * g x) A :=
+  (definableFunOn_univ_iff_definable_graph.mpr hmul).comp₂ hf hg
 
 end Functions
 
