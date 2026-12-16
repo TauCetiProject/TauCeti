@@ -6,12 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Pseudoreflection
+public import TauCeti.RepresentationTheory.SymmetricAlgebra.BasicInvariants.Basic
 public import TauCeti.RepresentationTheory.SymmetricAlgebra.Molien
 import TauCeti.Algebra.Ring.GeomSum
 import TauCeti.LinearAlgebra.Charpoly.FixedSubmodule
 import TauCeti.LinearAlgebra.End.FiniteOrder
+import TauCeti.LinearAlgebra.SymmetricAlgebra.HilbertSeries
 import TauCeti.RepresentationTheory.Dual
 import TauCeti.RepresentationTheory.SymmetricAlgebra.Degrees
+import TauCeti.RepresentationTheory.SymmetricAlgebra.Galois
+import TauCeti.RingTheory.GradedAlgebra.HilbertSeries.Rank
 import TauCeti.RingTheory.PowerSeries.CoeffProd
 import TauCeti.RingTheory.PowerSeries.Evaluation
 import TauCeti.RingTheory.PowerSeries.Order
@@ -19,9 +23,9 @@ import TauCeti.RingTheory.PowerSeries.Order
 /-!
 # The product and the sum of the degrees of a polynomial invariant algebra
 
-Let a finite group `G` act linearly on a finite-dimensional vector space `M` over a field `K` of
-characteristic zero, and suppose that the invariant subalgebra `Sym(M)^G` has the Hilbert series of
-a polynomial algebra on homogeneous generators of degrees `d₁, …, d_r`:
+Let a finite group `G` act linearly on a finite-dimensional vector space `M` over a field `K`, and
+suppose that the invariant subalgebra `Sym(M)^G` has the Hilbert series of a polynomial algebra on
+homogeneous generators of degrees `d₁, …, d_r`:
 
 `Hilb(Sym(M)^G, t) = ∏ᵢ (1 - t ^ dᵢ)⁻¹`.
 
@@ -31,8 +35,10 @@ faithful, then
 
 * `r = dim M`,
 * `d₁ d₂ ⋯ d_r = #G`,
-* `(d₁ - 1) + ⋯ + (d_r - 1) = N`, the number of pseudoreflections in `G`, the elements whose fixed
-  space is a hyperplane. Equivalently `d₁ + ⋯ + d_r = dim M + N`.
+* in characteristic zero, `(d₁ - 1) + ⋯ + (d_r - 1) = N`, the number of pseudoreflections in `G`,
+  the elements whose fixed space is a hyperplane. Equivalently `d₁ + ⋯ + d_r = dim M + N`.
+
+The first two statements hold over every field, also when its characteristic divides `#G`.
 
 For a finite real reflection group the pseudoreflections are the reflections, so these are the
 identities `∏ dᵢ = |W|` and `∑ dᵢ = r + |Ref(W)|`.
@@ -41,7 +47,13 @@ Taking `M = V*` with the contragredient representation gives the formulas for th
 polynomial functions on a representation `V`: the contragredient representation is faithful
 exactly when `ρ` is, and it has the same pseudoreflections, so `N` may be counted on `V` itself.
 
-The proof compares the expansions at `t = 1` of both sides of Molien's formula
+Over an arbitrary field the product formula comes from the general theorem on the rank of a graded
+algebra over a graded subalgebra
+(`TauCeti.GradedAlgebra.card_eq_and_finrank_mul_prod_eq_prod_of_mk_finrank`): the rank of `Sym M`
+over `Sym(M)^G` is `∏ dᵢ`, and it is `#G` by Galois theory.
+
+In characteristic zero, where the action need not be faithful, the proof compares the expansions at
+`t = 1` of both sides of Molien's formula
 `Hilb(Sym(M)^G, t) = #G⁻¹ ∑_g det(1 - t g)⁻¹`. Write `n = dim M`. For `g ∈ G` with fixed space of
 dimension `m`, `det(1 - t g)` vanishes to order exactly `m` at `t = 1`, because `g` is semisimple
 (`Module.End.IsFinitelySemisimple.exists_reverse_charpoly_eq_one_sub_X_pow_mul`). So the pole of
@@ -65,14 +77,16 @@ denominators in `K[t]` and then mapped to `K⟦u⟧` by the substitution `t = 1 
   `Representation.natCard_ker_mul_sum_sub_one_eq_card_of_sum_inv_reverse_charpoly_mul_prod_eq`: if
   the Molien series `#G⁻¹ ∑_g det(1 - t g)⁻¹` is `∏ᵢ (1 - t ^ dᵢ)⁻¹`, then `r = dim M`,
   `#ker ρ · ∏ dᵢ = #G` and `#ker ρ · ∑ (dᵢ - 1)` is the number of pseudoreflections.
-* `Representation.prod_eq_card_of_mk_finrank_mul_prod_eq_one`: for a faithful action whose
-  invariant subalgebra has Hilbert series `∏ᵢ (1 - t ^ dᵢ)⁻¹`, `∏ dᵢ = #G`.
+* `Representation.prod_eq_card_of_mk_finrank_mul_prod_eq_one`: over any field, for a faithful
+  action whose invariant subalgebra has Hilbert series `∏ᵢ (1 - t ^ dᵢ)⁻¹`, `∏ dᵢ = #G`.
 * `Representation.sum_eq_finrank_add_card_of_mk_finrank_mul_prod_eq_one`: for such an action,
-  `∑ dᵢ = dim M + N`, with `N` the number of pseudoreflections.
+  in characteristic zero, `∑ dᵢ = dim M + N`, with `N` the number of pseudoreflections.
 * `Representation.prod_eq_card_of_bijective_aeval_symmetricAlgebraInvariants`,
   `Representation.sum_eq_finrank_add_card_of_bijective_aeval_symmetricAlgebraInvariants`: the same
   for a system of basic invariants, homogeneous invariants on which `Sym(M)^G` is a polynomial
   algebra.
+* `Representation.prod_degrees_eq_natCard`: the product formula, over any field, for basic
+  invariants in the polynomial functions on a faithful representation.
 * `Representation.sum_eq_finrank_add_card_of_bijective_aeval_symmetricAlgebraInvariants_dual`: the
   sum formula for the polynomial functions `Sym(M*)^G`, with the pseudoreflections counted on `M`.
 
@@ -82,6 +96,9 @@ denominators in `K[t]` and then mapped to `K⟦u⟧` by the substitution `t = 1 
   Mathematics 29, Cambridge University Press (1990), § 3.9.
 * R. P. Stanley, *Invariants of finite groups and their applications to combinatorics*,
   Bull. Amer. Math. Soc. (N.S.) **1** (1979), 475–511.
+* H. Derksen, G. Kemper, *Computational Invariant Theory*, Springer (2002), Theorem 3.9.4, p. 115.
+* D. J. Benson, *Polynomial Invariants of Finite Groups*, Cambridge University Press (1993),
+  proof of Theorem 7.2.1, p. 85.
 -/
 
 public section
@@ -92,6 +109,59 @@ namespace Representation
 
 variable {K G M : Type*} [Field K] [Group G] [Fintype G] [AddCommGroup M] [Module K M]
   [FiniteDimensional K M] (ρ : Representation K G M)
+
+section Product
+
+variable {ι : Type*} [Fintype ι] {d : ι → ℕ}
+
+/-- **The product of the degrees of a polynomial invariant algebra.** Let a finite group act
+faithfully and linearly on a finite-dimensional vector space `M` over any field. If the invariant
+subalgebra `Sym(M)^G` has the Hilbert series `∏ᵢ (1 - t ^ dᵢ)⁻¹` of a polynomial algebra on
+homogeneous generators of degrees `dᵢ`, with coefficients in any commutative ring `S` of
+characteristic zero, then `∏ dᵢ = #G`. The order of the group may vanish in the field. -/
+theorem prod_eq_card_of_mk_finrank_mul_prod_eq_one {S : Type*} [CommRing S] [CharZero S]
+    (hρ : Function.Injective ρ)
+    (hH : PowerSeries.mk (fun n ↦ (finrank K ↥(Subalgebra.toSubmodule ρ.symmetricAlgebraInvariants ⊓
+        TauCeti.SymmetricAlgebra.homogeneousSubmodule K M n) : S)) *
+      ∏ i, (1 - PowerSeries.X ^ d i) = 1) :
+    ∏ i, d i = Fintype.card G := by
+  simp_rw [← Subalgebra.finrank_grading] at hH
+  have h := (TauCeti.GradedAlgebra.card_eq_and_finrank_mul_prod_eq_prod_of_mk_finrank
+    (TauCeti.SymmetricAlgebra.homogeneousSubmodule K M) ρ.isHomogeneous_symmetricAlgebraInvariants
+    (e := fun _ : Fin (finrank K M) ↦ 1) hH
+    (by simpa using TauCeti.SymmetricAlgebra.mk_finrank_mul_one_sub_X_pow K M S)).2
+  rw [← h, prod_const_one, mul_one, ρ.finrank_symmetricAlgebraInvariants hρ,
+    Nat.card_eq_fintype_card]
+
+/-- **The product of the degrees of basic invariants is the order of the group.** Let a finite
+group act faithfully and linearly on a finite-dimensional vector space `M` over any field. If the
+invariant subalgebra `Sym(M)^G` is a polynomial algebra on invariants `f i` homogeneous of degrees
+`d i`, then `∏ d i = #G`. The order of the group may vanish in the field. -/
+theorem prod_eq_card_of_bijective_aeval_symmetricAlgebraInvariants
+    {f : ι → ρ.symmetricAlgebraInvariants} (hρ : Function.Injective ρ)
+    (hf : ∀ i, (f i : SymmetricAlgebra K M) ∈
+      TauCeti.SymmetricAlgebra.homogeneousSubmodule K M (d i))
+    (hbij : Function.Bijective (MvPolynomial.aeval (R := K) f)) :
+    ∏ i, d i = Fintype.card G :=
+  ρ.prod_eq_card_of_mk_finrank_mul_prod_eq_one (S := ℤ) hρ <|
+    ρ.mk_finrank_symmetricAlgebraInvariants_inf_homogeneousSubmodule_mul_prod_one_sub_X_pow ℤ hf
+      hbij
+
+omit [Fintype G] in
+/-- **The product of the degrees of basic polynomial functions is the order of the group.** For a
+faithful representation `V` of a finite group `G` over any field, the degrees `d i` of a system of
+basic invariants in the polynomial functions `Sym(V*)` satisfy `∏ i, d i = |G|`. Faithfulness is
+needed: for the trivial action on a line the only degree is `1`, whatever the group. -/
+theorem prod_degrees_eq_natCard [Finite G] {V : Type*} [AddCommGroup V] [Module K V]
+    [FiniteDimensional K V] (ρ : Representation K G V) (hρ : Function.Injective ρ)
+    {f : ι → ρ.dual.symmetricAlgebraInvariants} (hf : IsBasicInvariants ρ.dual f d) :
+    ∏ i, d i = Nat.card G := by
+  have := Fintype.ofFinite G
+  rw [Nat.card_eq_fintype_card]
+  exact ρ.dual.prod_eq_card_of_bijective_aeval_symmetricAlgebraInvariants
+    (ρ.dual_injective_iff.2 hρ) hf.homogeneous hf.bijective_aeval
+
+end Product
 
 section Expansion
 
@@ -341,19 +411,6 @@ private theorem sum_inv_reverse_charpoly_mul_prod_eq_of_mk_finrank_mul_prod_eq_o
   simp only [smul_smul, mul_invOf_self, one_smul] at this
   rw [this, Algebra.smul_def, mul_one, map_natCast]
 
-/-- **The product of the degrees of a polynomial invariant algebra.** Let a finite group act
-faithfully and linearly on a finite-dimensional vector space `M` over a field of characteristic
-zero. If the invariant subalgebra `Sym(M)^G` has the Hilbert series `∏ᵢ (1 - t ^ dᵢ)⁻¹` of a
-polynomial algebra on homogeneous generators of degrees `dᵢ`, then `∏ dᵢ = #G`. -/
-theorem prod_eq_card_of_mk_finrank_mul_prod_eq_one (hρ : Function.Injective ρ)
-    (hH : PowerSeries.mk (fun n ↦ (finrank K ↥(Subalgebra.toSubmodule ρ.symmetricAlgebraInvariants ⊓
-        TauCeti.SymmetricAlgebra.homogeneousSubmodule K M n) : K)) *
-      ∏ i, (1 - PowerSeries.X ^ d i) = 1) :
-    ∏ i, d i = Fintype.card G := by
-  have := natCard_ker_mul_prod_eq_card_of_sum_inv_reverse_charpoly_mul_prod_eq ρ
-    (sum_inv_reverse_charpoly_mul_prod_eq_of_mk_finrank_mul_prod_eq_one ρ hH)
-  rwa [(MonoidHom.ker_eq_bot_iff ρ).2 hρ, Subgroup.card_bot, one_mul] at this
-
 /-- **The sum of the degrees of a polynomial invariant algebra.** Let a finite group act faithfully
 and linearly on a finite-dimensional vector space `M` over a field of characteristic zero. If the
 invariant subalgebra `Sym(M)^G` has the Hilbert series `∏ᵢ (1 - t ^ dᵢ)⁻¹` of a polynomial algebra
@@ -374,19 +431,6 @@ theorem sum_eq_finrank_add_card_of_mk_finrank_mul_prod_eq_one (hρ : Function.In
   omega
 
 variable {f : ι → ρ.symmetricAlgebraInvariants}
-
-/-- **The product of the degrees of basic invariants is the order of the group.** Let a finite
-group act faithfully and linearly on a finite-dimensional vector space `M` over a field of
-characteristic zero. If the invariant subalgebra `Sym(M)^G` is a polynomial algebra on invariants
-`f i` homogeneous of degrees `d i`, then `∏ d i = #G`. -/
-theorem prod_eq_card_of_bijective_aeval_symmetricAlgebraInvariants (hρ : Function.Injective ρ)
-    (hf : ∀ i, (f i : SymmetricAlgebra K M) ∈
-      TauCeti.SymmetricAlgebra.homogeneousSubmodule K M (d i))
-    (hbij : Function.Bijective (MvPolynomial.aeval (R := K) f)) :
-    ∏ i, d i = Fintype.card G :=
-  ρ.prod_eq_card_of_mk_finrank_mul_prod_eq_one hρ <|
-    ρ.mk_finrank_symmetricAlgebraInvariants_inf_homogeneousSubmodule_mul_prod_one_sub_X_pow K hf
-      hbij
 
 /-- **The sum of the degrees of basic invariants counts the pseudoreflections.** Let a finite group
 act faithfully and linearly on a finite-dimensional vector space `M` over a field of characteristic

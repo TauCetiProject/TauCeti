@@ -255,7 +255,8 @@ theorem exists_bijective_aeval_weylGroupRootRep_dual_of_isRootSystem :
   exact P.exists_bijective_aeval_weylGroupRootRep_dual
     (Nat.cast_ne_zero.2 (Nat.card_pos (α := P.weylGroup)).ne')
 
-/-- **Product of the degrees for a finite root system.** Over a field of characteristic zero, the
+omit [CharZero K] in
+/-- **Product of the degrees for a finite root system.** Over any field, the
 product of the degrees of any homogeneous basic invariant system of `P.weylGroupRootRep.dual` is
 `Nat.card P.weylGroup`. -/
 theorem prod_eq_natCard_weylGroup_of_bijective_aeval_weylGroupRootRep_dual_of_isRootSystem
