@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Basic
+import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Inversion
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Limits
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Product
@@ -144,12 +145,9 @@ theorem differentiableAt_thetaComplModulus {τ : ℂ} (hτ : 0 < τ.im) :
 /-- The modulus `k` is holomorphic on the upper half-plane, since `k(τ) = k′(-1/τ)`. -/
 theorem differentiableAt_thetaModulus {τ : ℂ} (hτ : 0 < τ.im) :
     DifferentiableAt ℂ thetaModulus τ := by
-  have hτ₀ : τ ≠ 0 := by
-    rintro rfl
-    simp at hτ
-  have him : 0 < (-1 / τ).im := by
-    simpa [neg_div, inv_im] using div_pos hτ (normSq_pos.2 hτ₀)
+  have hτ₀ : τ ≠ 0 := UpperHalfPlane.ne_zero ⟨τ, hτ⟩
   rw [← funext thetaComplModulus_neg_inv]
-  exact (differentiableAt_thetaComplModulus him).comp τ (by fun_prop (disch := exact hτ₀))
+  exact (differentiableAt_thetaComplModulus (im_neg_one_div_pos hτ)).comp τ
+    (by fun_prop (disch := exact hτ₀))
 
 end TauCeti

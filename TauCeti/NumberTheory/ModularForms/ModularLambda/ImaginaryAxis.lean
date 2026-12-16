@@ -8,12 +8,15 @@ module
 public import TauCeti.NumberTheory.ModularForms.ModularLambda.Theta
 import TauCeti.Analysis.Complex.ReImTopology
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.ImaginaryAxis
+import TauCeti.NumberTheory.ModularForms.DedekindEta.Basic
 
 /-!
-# Modular lambda on the positive imaginary axis
+# Modular lambda on the imaginary axis
 
-For `t > 0`, the identity `λ(it) = k(it)²` places `λ(it)` in the real interval `(0, 1)`.
-The function is continuous there and tends to `1` at zero and to `0` at infinity.
+The value `λ(it)` is real for every real `t` (`Real.conj_modularLambda_I_mul`), since `η`
+commutes with conjugation up to the reflection `z ↦ -conj z`, which fixes `it`. For `t > 0`,
+the identity `λ(it) = k(it)²` places `λ(it)` in the real interval `(0, 1)`.
+The function is continuous for `t > 0` and tends to `1` at zero and to `0` at infinity.
 -/
 
 public section
@@ -23,10 +26,10 @@ open scoped ComplexConjugate
 
 namespace TauCeti.ModularForm
 
-/-- Modular lambda is real on the positive imaginary axis. -/
-@[simp] theorem conj_modularLambda_I_mul {t : ℝ} (ht : 0 < t) :
+/-- Modular lambda is real on the imaginary axis: `λ(it)` is real for every real `t`. -/
+@[simp] theorem _root_.Real.conj_modularLambda_I_mul (t : ℝ) :
     conj (modularLambda (I * t)) = modularLambda (I * t) := by
-  rw [modularLambda_eq_thetaModulus_sq (by simpa using ht), map_pow, Real.conj_thetaModulus_I_mul]
+  simp [modularLambda_def, conj_eta, map_ofNat, mul_left_comm (2 : ℂ), neg_div]
 
 /-- The real part of `λ(it)` lies strictly between zero and one for `t > 0`. -/
 theorem modularLambda_I_mul_re_mem_Ioo {t : ℝ} (ht : 0 < t) :
