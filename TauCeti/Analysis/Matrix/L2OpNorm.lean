@@ -17,6 +17,7 @@ import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.EckartYoung
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.PosSemidef.LDL
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
 # The `ℓ²` operator norm as a normed real algebra
@@ -202,8 +203,8 @@ private theorem l2_opNorm_one_submatrix_id_le {m : Type*} [Fintype m]
     {e : m → n} (he : Function.Injective e) : ‖(1 : Matrix n n 𝕜).submatrix e id‖ ≤ 1 := by
   classical
   have h1 : (1 : Matrix n n 𝕜).submatrix e id * ((1 : Matrix n n 𝕜).submatrix e id)ᴴ = 1 := by
-    rw [conjTranspose_submatrix, conjTranspose_one,
-      ← submatrix_mul _ _ _ _ _ Function.bijective_id, Matrix.mul_one, submatrix_one _ he]
+    rw [conjTranspose_submatrix, conjTranspose_one]
+    exact submatrix_one_mul_submatrix_one ⟨e, he⟩
   have h := l2_opNorm_mul_conjTranspose_self ((1 : Matrix n n 𝕜).submatrix e id)
   rw [h1] at h
   nlinarith [l2_opNorm_one_le (n := m) (𝕜 := 𝕜), norm_nonneg ((1 : Matrix n n 𝕜).submatrix e id)]

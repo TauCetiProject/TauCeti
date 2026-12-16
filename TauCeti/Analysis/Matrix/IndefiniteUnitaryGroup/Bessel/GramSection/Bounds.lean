@@ -13,6 +13,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Star
 import Mathlib.Analysis.Complex.Schwarz
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.Calculus.FDeriv.Matrix
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
 # Norm bounds for the Bessel Gram frame and section
@@ -125,12 +126,6 @@ omit [DecidableEq κ] in
 private theorem dualFrame_injective (k : κ) : Function.Injective (dualFrame (r := r) k) := by
   intro a b h; induction a using lastCases <;> induction b using lastCases <;> simp_all [dualFrame]
 
-private theorem conjTranspose_submatrix_one_mul_self [Fintype κ]
-    {f : Fin (r + 1) → BesselIndex r κ} (hf : Function.Injective f) :
-    ((1 : Matrix (BesselIndex r κ) (BesselIndex r κ) ℂ).submatrix (Equiv.refl _) f)ᴴ *
-      (1 : Matrix (BesselIndex r κ) (BesselIndex r κ) ℂ).submatrix (Equiv.refl _) f = 1 := by
-  ext i j; simp [Matrix.mul_apply, Matrix.one_apply, hf.eq_iff]
-
 private theorem conjTranspose_frame_mul_dualFrameCols [Fintype κ] (k : κ) :
     Eᴴ * dualFrameCols (r := r) k = 0 := by
   ext i j
@@ -177,9 +172,12 @@ private theorem sectionMatrix_mul_cols [Fintype κ] (k : κ) {Z : FrameMat r}
   have hZu : IsUnit Zᴴ.det := (isUnit_iff_isUnit_det _).1 (mem_besselOpenCell_iff.1 hZh).1
   have hs_ne : sectionSqrt Z Zᴴ ≠ 0 := by
     rw [sectionSqrt_conjTranspose hZ]; exact Complex.ofReal_ne_zero.2 (openCellNu_pos hZ).ne'
-  have hFF : Eᴴ * E = 1 := conjTranspose_submatrix_one_mul_self besselFrame_injective
-  have hDD : (dualFrameCols (r := r) k)ᴴ * dualFrameCols (r := r) k = 1 :=
-    conjTranspose_submatrix_one_mul_self (dualFrame_injective k)
+  have hFF : Eᴴ * E = 1 := by
+    rw [conjTranspose_submatrix, conjTranspose_one]
+    exact Matrix.submatrix_one_mul_submatrix_one ⟨besselFrame, besselFrame_injective⟩
+  have hDD : (dualFrameCols (r := r) k)ᴴ * dualFrameCols (r := r) k = 1 := by
+    rw [dualFrameCols, conjTranspose_submatrix, conjTranspose_one]
+    exact Matrix.submatrix_one_mul_submatrix_one ⟨dualFrame k, dualFrame_injective k⟩
   have hFD : Eᴴ * dualFrameCols (r := r) k = 0 := conjTranspose_frame_mul_dualFrameCols k
   have hDF : (dualFrameCols (r := r) k)ᴴ * E = 0 := conjTranspose_dualFrameCols_mul_frame k
   have hcomm : diagLast (r := r) (sectionSqrt Z Zᴴ) * diagLast (sectionSqrt Z Zᴴ)⁻¹ = 1 :=
@@ -256,18 +254,22 @@ private theorem differentiableAt_sectionMatrix_uncurry (k : κ)
     rw [sub_eq_add_neg]; refine Complex.mem_slitPlane_of_norm_lt_one ?_
     grw [norm_neg, norm_mul, (mem_besselOpenCell_iff.1 hW).2.le, mul_one,
       (mem_besselOpenCell_iff.1 hZ).2]
-  have hsqrt : DifferentiableAt ℂ (fun p : FrameMat r × FrameMat r ↦ sectionSqrt p.1 p.2) (Z, W) :=
-    ((differentiableAt_const (1 : ℂ)).sub ((heval.differentiableAt.comp _ hZ_inv).mul
+  have hsqrt : DifferentiableAt ℂ (fun p : FrameMat r × FrameMat r ↦ sectionSqrt p.1 p.2)
+      (Z, W) := by
+    unfold sectionSqrt
+    exact ((differentiableAt_const (1 : ℂ)).sub ((heval.differentiableAt.comp _ hZ_inv).mul
       (heval.differentiableAt.comp _ hW_inv))).cpow_const (Complex.mem_slitPlane_iff.1 hslit)
   have hcoeff {f g : FrameMat r × FrameMat r → FrameMat r}
-      (hf : DifferentiableAt ℂ f (Z, W)) (hg : DifferentiableAt ℂ g (Z, W)) :
-      DifferentiableAt ℂ (fun p ↦ diagLast 0 - 1 -
-        diagLast 0 * g p * (1 - diagLast 2⁻¹) * f p * diagLast 2) (Z, W) :=
-    (differentiableAt_const _).sub ((((((differentiableAt_const _).mul hg).mul
+      (hf : DifferentiableAt ℂ (fun p ↦ (f p)⁻¹) (Z, W))
+      (hg : DifferentiableAt ℂ (fun p ↦ (g p)⁻¹) (Z, W)) :
+      DifferentiableAt ℂ (fun p ↦ sectionCoeff (f p) (g p)) (Z, W) := by
+    unfold sectionCoeff
+    exact (differentiableAt_const _).sub ((((((differentiableAt_const _).mul hg).mul
       (differentiableAt_const _)).mul hf).mul (differentiableAt_const _)))
   have hframe : DifferentiableAt ℂ (fun p : FrameMat r × FrameMat r ↦ sectionFrame k p.1 p.2)
-      (Z, W) :=
-    (((differentiableAt_const _).matrix_mul (hcoeff hZ_inv hW_inv)).add
+      (Z, W) := by
+    unfold sectionFrame
+    exact (((differentiableAt_const _).matrix_mul (hcoeff hZ_inv hW_inv)).add
       ((differentiableAt_const _).matrix_mul
         (hdiag.differentiableAt.comp _ hsqrt))).matrix_mul differentiableAt_fst
   have hdual := (((differentiableAt_const E).matrix_mul hW_inv).sub
