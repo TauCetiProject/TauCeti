@@ -91,27 +91,32 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 section VectorFieldSpace
 
-variable [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [CompactSpace M]
-
 /-- The closed orbit of `X` through `x` is nondegenerate at return time `t` for some transverse
 section `{g = g x}`. -/
-private abbrev IsNondegenerateReturn (X : (x : M) → TangentSpace I x) (t : ℝ) (x : M) : Prop :=
+private abbrev IsNondegenerateReturn [IsManifold I 1 M] [BoundarylessManifold I M]
+    [CompleteSpace E] (X : (x : M) → TangentSpace I x) (t : ℝ) (x : M) : Prop :=
   ∃ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g x ∧ mvfderiv I g x (X x) ≠ 0 ∧
     ¬(returnDerivative X g t x).HasEigenvalue 1
 
-omit [T2Space M] [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [CompactSpace M] in
+omit [T2Space M] in
 /-- A vector in a set `L` of nonzero tangent vectors is nonzero. -/
 private theorem ne_zero_of_mem_of_subset_zeroSectionCompl {L : Set (TangentBundle I M)}
     (hL0 : L ⊆ zeroSectionCompl E (TangentSpace (M := M) I)) {x : M} {w : TangentSpace I x}
     (h : (⟨x, w⟩ : TangentBundle I M) ∈ L) : w ≠ 0 :=
   (mem_zeroSectionCompl (F := E) (E := TangentSpace (M := M) I)).1 (hL0 h)
 
-omit [T2Space M] [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
+section VelocityWindow
+
+variable [IsManifold I 1 M]
+
+omit [T2Space M] in
 /-- A single `C¹` field, read as a constant family indexed by `ℝ`. -/
 private theorem contMDiff_totalSpace_comp_snd {X : (x : M) → TangentSpace I x}
     (hX : CMDiff 1 (fun y ↦ (⟨y, X y⟩ : TangentBundle I M))) :
     ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1 (fun z : ℝ × M ↦ (⟨z.2, X z.2⟩ : TangentBundle I M)) :=
   hX.comp contMDiff_snd
+
+variable [BoundarylessManifold I M] [CompleteSpace E] [CompactSpace M]
 
 /-- The degenerate closed orbits of a `C¹` field with velocity in a closed set form a closed set
 of pairs `(t, x)`. -/
@@ -120,14 +125,14 @@ private theorem isClosed_setOf_not_isNondegenerateReturn {X : (x : M) → Tangen
     (hL : IsClosed L) :
     IsClosed {y : ℝ × M | flowOf X y.1 y.2 = y.2 ∧ (⟨y.2, X y.2⟩ : TangentBundle I M) ∈ L ∧
       ¬IsNondegenerateReturn X y.1 y.2} := by
-  have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
   have hc := isCompleteVectorField_of_compactSpace hX
   have hsec : Continuous fun y : ℝ × M ↦ (⟨y.2, X y.2⟩ : TangentBundle I M) :=
     hX.continuous.comp continuous_snd
   refine isOpen_compl_iff.1 (isOpen_iff_mem_nhds.2 fun y hy ↦ ?_)
   simp only [mem_compl_iff, mem_ofPred_eq, not_and, not_not] at hy
   by_cases hyL : (⟨y.2, X y.2⟩ : TangentBundle I M) ∈ L
-  · -- Either `y` is not a closed orbit or it is nondegenerate, and this persists nearby.
+  · have : Nonempty M := ⟨y.2⟩
+    have := FiniteDimensional.of_locallyCompact_manifold M I
     have h := eventually_mem_flowDomain_and_not_hasEigenvalue_returnDerivative (J := 𝓘(ℝ, ℝ))
       (v := fun _ ↦ X) (contMDiff_totalSpace_comp_snd hX) (a₀ := 0) (hc.mem_flowDomain y.1 y.2)
       fun hper ↦ hy hper hyL
@@ -138,6 +143,44 @@ private theorem isClosed_setOf_not_isNondegenerateReturn {X : (x : M) → Tangen
   · filter_upwards [hsec.continuousAt.eventually (hL.isOpen_compl.mem_nhds hyL)] with z hz
     exact fun ⟨_, hzL, _⟩ ↦ hz hzL
 
+/-- When the short covers are nondegenerate, all remaining degenerate returns up to `2 T`
+in the velocity window lie in a compact set of least-period returns. -/
+private theorem exists_isCompact_leastPeriod_of_nondegenerate_covers
+    {Y : (x : M) → TangentSpace I x} (hY1 : CMDiff 1 (fun x ↦ (⟨x, Y x⟩ : TangentBundle I M)))
+    {L : Set (TangentBundle I M)} (hL : IsClosed L) {T : ℝ}
+    (hcov : ∀ x, ∀ s ∈ Ioc 0 T, flowOf Y s x = x → (⟨x, Y x⟩ : TangentBundle I M) ∈ L →
+      ∀ t ∈ Ioc 0 (2 * T), flowOf Y t x = x → IsNondegenerateReturn Y t x) :
+    ∃ S : Set (ℝ × M), IsCompact S ∧
+      (∀ z ∈ S, 0 < z.1 ∧ z ∈ flowDomain Y ∧ flowOf Y z.1 z.2 = z.2 ∧
+        ∀ t ∈ Ioo 0 z.1, flowOf Y t z.2 ≠ z.2) ∧
+      ∀ x, ∀ t ∈ Ioc 0 (2 * T), flowOf Y t x = x → (⟨x, Y x⟩ : TangentBundle I M) ∈ L →
+        ¬IsNondegenerateReturn Y t x → (t, x) ∈ S := by
+  rcases le_or_gt T 0 with hT | hT
+  · refine ⟨∅, isCompact_empty, by simp, fun _ t ht ↦ ?_⟩
+    linarith [ht.1, ht.2]
+  have hYc := isCompleteVectorField_of_compactSpace hY1
+  set S : Set (ℝ × M) := Icc T (2 * T) ×ˢ univ ∩ {y | flowOf Y y.1 y.2 = y.2 ∧
+    (⟨y.2, Y y.2⟩ : TangentBundle I M) ∈ L ∧ ¬IsNondegenerateReturn Y y.1 y.2}
+  have hS : IsCompact S := (isCompact_Icc.prod isCompact_univ).inter_right
+    (isClosed_setOf_not_isNondegenerateReturn hY1 hL)
+  -- They have least period equal to their return time: a shorter return would make them covers
+  -- of a closed orbit of return time at most `T`, which are nondegenerate.
+  have hSv : ∀ z ∈ S, 0 < z.1 ∧ z ∈ flowDomain Y ∧ flowOf Y z.1 z.2 = z.2 ∧
+      ∀ t ∈ Ioo 0 z.1, flowOf Y t z.2 ≠ z.2 := by
+    rintro ⟨t, x⟩ ⟨⟨⟨hTt, ht2⟩, -⟩, hper, hxL, hdeg⟩
+    refine ⟨hT.trans_le hTt, hYc.mem_flowDomain t x, hper, fun s hs hs' ↦ hdeg ?_⟩
+    rcases le_or_gt s T with hsT | hsT
+    · exact hcov x s ⟨hs.1, hsT⟩ hs' hxL t ⟨hT.trans_le hTt, ht2⟩ hper
+    · -- Then `t - s ∈ (0, T]` is a return time as well.
+      have hts : flowOf Y (t - s) x = x :=
+        ((periodic_flowOf_of_flowOf_eq hY1 (hYc.mem_flowDomain s x) hs').sub_eq t).trans hper
+      exact hcov x (t - s) ⟨by linarith [hs.2], by linarith⟩ hts hxL t
+        ⟨hT.trans_le hTt, ht2⟩ hper
+  refine ⟨S, hS, hSv, fun x t ht hper hxL hdeg ↦ ?_⟩
+  have hTt : T ≤ t := le_of_not_gt fun htT ↦
+    hdeg (hcov x t ⟨ht.1, htT.le⟩ hper hxL t ht hper)
+  exact ⟨⟨⟨hTt, ht.2⟩, mem_univ _⟩, hper, hxL, hdeg⟩
+
 /-- **No short closed orbits with velocity in `L`.** A `C¹` vector field has no closed orbit of
 small positive return time through a point with velocity in a closed set `L` of nonzero vectors,
 so all such closed orbits are vacuously nondegenerate. -/
@@ -146,7 +189,6 @@ private theorem exists_pos_forall_isNondegenerateReturn {X : (x : M) → Tangent
     (hL : IsClosed L) (hL0 : L ⊆ zeroSectionCompl E (TangentSpace (M := M) I)) :
     ∃ ε > 0, ∀ x, ∀ t ∈ Ioc 0 ε, flowOf X t x = x → (⟨x, X x⟩ : TangentBundle I M) ∈ L →
       IsNondegenerateReturn X t x := by
-  have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
   obtain ⟨ε, hε, hεev⟩ := exists_pos_eventually_period_le_of_isCompact_param (J := 𝓘(ℝ, ℝ))
     (v := fun _ ↦ X) (contMDiff_totalSpace_comp_snd hX) (a₀ := 0)
     (K := {x | (⟨x, X x⟩ : TangentBundle I M) ∈ L})
@@ -155,7 +197,10 @@ private theorem exists_pos_forall_isNondegenerateReturn {X : (x : M) → Tangent
   refine ⟨ε / 2, half_pos hε, fun x t ht hper hxL ↦ absurd ht.2 (not_le.2 ?_)⟩
   exact (half_lt_self hε).trans_le (hεev.self_of_nhds.self_of_nhdsSet x hxL t ht.1 hper)
 
-variable {k : ℕ} {ι : Type*} [Fintype ι]
+end VelocityWindow
+
+variable [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [CompactSpace M]
+  {k : ℕ} {ι : Type*} [Fintype ι]
   {e : ι → Trivialization E (π E (TangentSpace (M := M) I))}
   [∀ i, MemTrivializationAtlas (e i)]
   {U : ι → Opens M} {hU : ∀ i, (U i : Set M) ⊆ (e i).baseSet}
@@ -201,7 +246,7 @@ orbits of `Y` have return times in `[T, 2 T]` and least period equal to their re
 generic flow-box perturbation makes all of them nondegenerate at once. -/
 private theorem exists_smooth_forall_isNondegenerateReturn_two_mul
     (hL : IsClosed L) (hL0 : L ⊆ zeroSectionCompl E (TangentSpace (M := M) I)) {T : ℝ}
-    (hT : 0 < T) {Y : Cₛ^k⟮I; E, TangentSpace (M := M) I⟯}
+    {Y : Cₛ^k⟮I; E, TangentSpace (M := M) I⟯}
     (hY : ContMDiff I I.tangent ∞ fun x ↦ (⟨x, Y x⟩ : TangentBundle I M))
     (hcov : ∀ x, ∀ s ∈ Ioc 0 T, flowOf Y s x = x → (⟨x, Y x⟩ : TangentBundle I M) ∈ L →
       ∀ t ∈ Ioc 0 (2 * T), flowOf Y t x = x → IsNondegenerateReturn Y t x) :
@@ -213,53 +258,30 @@ private theorem exists_smooth_forall_isNondegenerateReturn_two_mul
   let := finiteAtlasNormedSpace (𝕜 := ℝ) k e U hU hK
   intro 𝒰 h𝒰
   have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
-  have hY1 : CMDiff 1 (fun x ↦ (⟨x, Y x⟩ : TangentBundle I M)) := hY.of_le (by simp)
-  have hYc := isCompleteVectorField_of_compactSpace hY1
-  -- The degenerate closed orbits of `Y` with return time in `[T, 2 T]` and velocity in `L`.
-  set S : Set (ℝ × M) := Icc T (2 * T) ×ˢ univ ∩ {y | flowOf Y y.1 y.2 = y.2 ∧
-    (⟨y.2, Y y.2⟩ : TangentBundle I M) ∈ L ∧ ¬IsNondegenerateReturn Y y.1 y.2}
-  have hS : IsCompact S := (isCompact_Icc.prod isCompact_univ).inter_right
-    (isClosed_setOf_not_isNondegenerateReturn hY1 hL)
-  -- They have least period equal to their return time: a shorter return would make them covers
-  -- of a closed orbit of return time at most `T`, which are nondegenerate.
-  have hSv : ∀ z ∈ S, 0 < z.1 ∧ z ∈ flowDomain Y ∧ flowOf Y z.1 z.2 = z.2 ∧
-      ∀ t ∈ Ioo 0 z.1, flowOf Y t z.2 ≠ z.2 := by
-    rintro ⟨t, x⟩ ⟨⟨⟨hTt, ht2⟩, -⟩, hper, hxL, hdeg⟩
-    refine ⟨hT.trans_le hTt, hYc.mem_flowDomain t x, hper, fun s hs hs' ↦ hdeg ?_⟩
-    rcases le_or_gt s T with hsT | hsT
-    · exact hcov x s ⟨hs.1, hsT⟩ hs' hxL t ⟨hT.trans_le hTt, ht2⟩ hper
-    · -- Then `t - s ∈ (0, T]` is a return time as well.
-      have hts : flowOf Y (t - s) x = x :=
-        ((periodic_flowOf_of_flowOf_eq hY1 (hYc.mem_flowDomain s x) hs').sub_eq t).trans hper
-      exact hcov x (t - s) ⟨by linarith [hs.2], by linarith⟩ hts hxL t
-        ⟨hT.trans_le hTt, ht2⟩ hper
+  obtain ⟨S, hS, hSv, hdeg⟩ :=
+    exists_isCompact_leastPeriod_of_nondegenerate_covers (hY.of_le (by simp)) hL hcov
   obtain ⟨n, W, hW, -, U', hU', hdense⟩ :=
     exists_dense_not_hasEigenvalue_returnDerivative_flowOf_add_of_isCompact hY hS hSv
       (N := univ) univ_mem
-  -- A product neighbourhood `B × V` of `{0} × S` inside `U'`.
   rw [isCompact_singleton.nhdsSet_prod_eq hS, nhdsSet_singleton] at hU'
   obtain ⟨B, hB, V, hV, hBV⟩ := mem_prod_iff.1 hU'
   have hSV : S ⊆ interior V := subset_interior_iff_mem_nhdsSet.2 hV
-  -- Outside `interior V`, the closed orbits of `Y` with velocity in `L` and return time in
-  -- `(0, 2 T]` are nondegenerate, and this persists along the family `w ↦ Y + W · w`.
+  -- Outside `interior V`, nondegeneracy persists along the family `w ↦ Y + W · w`.
   set Q : Set (ℝ × M) := Icc 0 (2 * T) ×ˢ univ \ interior V
   have hQ : IsCompact Q := (isCompact_Icc.prod isCompact_univ).diff isOpen_interior
   have hfam : ContMDiff (𝓘(ℝ, Fin n → E).prod I) I.tangent 1
       (fun z : (Fin n → E) × M ↦ (⟨z.2, Y z.2 + W z.2 z.1⟩ : TangentBundle I M)) :=
     (hY.add_clm_apply_param hW).of_le (by simp)
+  have hc (w : Fin n → E) := isCompleteVectorField_of_compactSpace
+    (hfam.apply_param (v := fun (w : Fin n → E) y ↦ Y y + W y w) w)
   have hpersist := eventually_forall_velocity_mem_not_hasEigenvalue_returnDerivative
     (v := fun (w : Fin n → E) y ↦ Y y + W y w) hfam (a₀ := 0) hQ
-    (fun z _ ↦ (isCompleteVectorField_of_compactSpace
-      (hfam.apply_param (v := fun (w : Fin n → E) y ↦ Y y + W y w) 0)).mem_flowDomain z.1 z.2)
-    hL (fun z _ _ hzL ↦ by
+    (fun z _ _ _ ↦ (hc 0).mem_flowDomain z.1 z.2) hL (fun z _ _ hzL ↦ by
       simp only [map_zero, add_zero] at hzL ⊢
       exact ne_zero_of_mem_of_subset_zeroSectionCompl hL0 hzL)
     (fun z hz hpos hper hzL ↦ by
       simp only [map_zero, add_zero] at hper hzL ⊢
-      rcases le_or_gt z.1 T with hzT | hzT
-      · exact hcov z.2 z.1 ⟨hpos, hzT⟩ hper hzL z.1 ⟨hpos, by linarith⟩ hper
-      · by_contra hdeg
-        exact hz.2 (hSV ⟨⟨⟨hzT.le, hz.1.1.2⟩, mem_univ _⟩, hper, hzL, hdeg⟩))
+      exact of_not_not fun h ↦ hz.2 (hSV (hdeg z.2 z.1 ⟨hpos, hz.1.1.2⟩ hper hzL h)))
   -- The perturbations `W · w` as `C^k` sections, depending linearly and so continuously on `w`.
   let Wsec : (Fin n → E) →ₗ[ℝ] Cₛ^k⟮I; E, TangentSpace (M := M) I⟯ :=
     { toFun w := ⟨fun x ↦ W x w, (hW w).of_le (by simp)⟩
@@ -272,9 +294,7 @@ private theorem exists_smooth_forall_isNondegenerateReturn_two_mul
   obtain ⟨O, hOG, hO, h0O⟩ := mem_nhds_iff.1 (inter_mem (inter_mem hpersist (hWsec h𝒰)) hB)
   obtain ⟨w, hwO, hwD⟩ := hdense.inter_open_nonempty O hO ⟨0, h0O⟩
   obtain ⟨⟨hwQ, hw𝒰⟩, hwB⟩ := hOG hwO
-  have hZ : ⇑(Y + Wsec w) = fun y ↦ Y y + W y w := by
-    ext y
-    simp [Wsec]
+  have hZ : ⇑(Y + Wsec w) = fun y ↦ Y y + W y w := rfl
   refine ⟨Y + Wsec w, hw𝒰, hZ ▸ hY.add_section (hW w), fun x t ht hper hxL ↦ ?_⟩
   rw [hZ] at hper hxL ⊢
   by_cases htx : (t, x) ∈ interior V
@@ -282,9 +302,7 @@ private theorem exists_smooth_forall_isNondegenerateReturn_two_mul
     obtain ⟨g, hg, hgv⟩ := exists_contMDiffAt_mvfderiv_ne_zero (I := I)
       (ne_zero_of_mem_of_subset_zeroSectionCompl hL0 hxL) 1
     exact ⟨g, hg, hgv, hwD t x (hBV ⟨hwB, interior_subset htx⟩)
-      ((isCompleteVectorField_of_compactSpace
-        (hfam.apply_param (v := fun (w : Fin n → E) y ↦ Y y + W y w) w)).mem_flowDomain t x) hper g
-      hg hgv⟩
+      ((hc w).mem_flowDomain t x) hper g hg hgv⟩
   · exact hwQ (t, x) ⟨⟨⟨ht.1.le, ht.2⟩, mem_univ x⟩, htx⟩ ht.1 hper hxL
 
 /-- If a nearby field agrees with `X` on all short closed orbits with velocity in `L`, then
@@ -306,7 +324,6 @@ private theorem eventually_exists_flowOf_eq_of_eqOn_orbit (hk : 1 ≤ k)
   have := completeSpace_finiteAtlas (𝕜 := ℝ) k e U hU hK
   have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
   have h1 := contMDiff_one_of_one_le (I := I) (M := M) hk
-  have hc := isCompleteVectorField_of_one_le (I := I) (M := M) hk
   have hev := contMDiff_totalSpace_eval_one (e := e) (hU := hU) hK hk
   let Q (Z : Cₛ^k⟮I; E, TangentSpace (M := M) I⟯) (y : ℝ × M) :=
     (∀ x, (⟨x, X x⟩ : TangentBundle I M) ∈ L → ∀ t ∈ Ioc 0 T, flowOf X t x = x →
@@ -316,7 +333,7 @@ private theorem eventually_exists_flowOf_eq_of_eqOn_orbit (hk : 1 ≤ k)
   refine (eventually_forall_mapsTo_velocity_mem_imp (Q := Q) (A := T) (a₀ := X)
     (v := fun (Z : Cₛ^k⟮I; E, TangentSpace (M := M) I⟯) x ↦ Z x) hev isCompact_univ hL
     (fun _ _ ↦ ne_zero_of_mem_of_subset_zeroSectionCompl hL0) ?_).mono fun Z hZ z s hs hp ↦
-      hZ z s hs ((hc Z).mem_flowDomain _ _) hp (mapsTo_univ _ _)
+      hZ z s hs hp (mapsTo_univ _ _)
   intro x t ht hD hper _ hxL
   obtain ⟨g, -, hgv, hnd⟩ := hXT x t ht hper hxL
   filter_upwards [eventually_fst_eq_and_exists_flowOf_eq_snd_param hev
@@ -392,7 +409,7 @@ closed orbits of return time at most `2 T` through points with velocity in `L` a
 nondegenerate. -/
 private theorem mem_closure_setOf_forall_isNondegenerateReturn_two_mul (hk : 1 ≤ k)
     (hL : IsClosed L) (hL0 : L ⊆ zeroSectionCompl E (TangentSpace (M := M) I)) {T : ℝ}
-    (hT : 0 < T) {X : Cₛ^k⟮I; E, TangentSpace (M := M) I⟯}
+    {X : Cₛ^k⟮I; E, TangentSpace (M := M) I⟯}
     (hX : ContMDiff I I.tangent ∞ fun x ↦ (⟨x, X x⟩ : TangentBundle I M))
     (hXT : ∀ x, ∀ t ∈ Ioc 0 T, flowOf X t x = x → (⟨x, X x⟩ : TangentBundle I M) ∈ L →
       IsNondegenerateReturn X t x) :
@@ -405,7 +422,7 @@ private theorem mem_closure_setOf_forall_isNondegenerateReturn_two_mul (hk : 1 �
   refine mem_closure_iff_nhds.2 fun 𝒰 h𝒰 ↦ ?_
   obtain ⟨Y, hY𝒰, hY, hYcov⟩ := exists_smooth_forall_isNondegenerateReturn_cover hK hk hL hL0 hX
     hXT (interior 𝒰) (interior_mem_nhds.2 h𝒰)
-  obtain ⟨Z, hZ𝒰, hZ, hZT⟩ := exists_smooth_forall_isNondegenerateReturn_two_mul hK hL hL0 hT hY
+  obtain ⟨Z, hZ𝒰, hZ, hZT⟩ := exists_smooth_forall_isNondegenerateReturn_two_mul hK hL hL0 hY
     hYcov (interior 𝒰) (isOpen_interior.mem_nhds hY𝒰)
   exact ⟨Z, interior_subset hZ𝒰, hZ, hZT⟩
 
@@ -421,6 +438,7 @@ private theorem mem_closure_setOf_forall_isNondegenerateReturn (hk : 1 ≤ k) (h
       ∀ x, ∀ t ∈ Ioc 0 A, flowOf Z t x = x → (⟨x, Z x⟩ : TangentBundle I M) ∈ L →
         IsNondegenerateReturn Z t x} := by
   let := finiteAtlasNormedAddCommGroup (𝕜 := ℝ) k e U hU hK
+  have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
   obtain ⟨ε, hε, hXε⟩ := exists_pos_forall_isNondegenerateReturn (hX.of_le (by simp)) hL hL0
   set S : ℕ → Set Cₛ^k⟮I; E, TangentSpace (M := M) I⟯ := fun n ↦ {Z |
     (ContMDiff I I.tangent ∞ fun x ↦ (⟨x, Z x⟩ : TangentBundle I M)) ∧
@@ -434,7 +452,7 @@ private theorem mem_closure_setOf_forall_isNondegenerateReturn (hk : 1 ≤ k) (h
       refine closure_minimal (s := S n) ?_ isClosed_closure ih
       rintro Z ⟨hZs, hZw⟩
       have h := mem_closure_setOf_forall_isNondegenerateReturn_two_mul (e := e) (hU := hU) hK hk
-        hL hL0 (mul_pos (pow_pos two_pos n) hε) hZs hZw
+        hL hL0 hZs hZw
       rwa [← mul_assoc, ← pow_succ'] at h
   obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt (A / ε) one_lt_two
   have hA : A ≤ 2 ^ n * ε := ((div_lt_iff₀ hε).1 hn).le
