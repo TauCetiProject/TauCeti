@@ -97,7 +97,7 @@ theorem pow_left_bijective_wittVectorQuotient_span_singleton (ξ : WittVector p 
     [h : IsAdicComplete (span {ξ.coeff 0}) S] :
     Function.Bijective fun L : Pic (WittVector p S ⧸ span {ξ}) ↦ L ^ p := by
   have : IsAdicComplete ((span {ξ}).map constantCoeff) S := by
-    simpa only [Ideal.map_span, Set.image_singleton, constantCoeff_apply] using h
+    rwa [map_constantCoeff_span_singleton]
   exact pow_left_bijective_wittVectorQuotient (span {ξ})
 
 end CommRing.Pic

@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.Perfectoid.PreTilt.Map
 import TauCeti.RingTheory.Perfectoid.Integral.Tilt
 import TauCeti.RingTheory.PicardGroup.Frobenius
 import TauCeti.RingTheory.PicardGroup.WittVector
+import TauCeti.RingTheory.WittVector.Quotient
 
 /-!
 # Picard groups of integral perfectoid rings
@@ -66,8 +67,8 @@ theorem mapRingHom_fontaineTheta_bijective :
     Function.Bijective (Pic.mapRingHom (fontaineTheta A p)) := by
   obtain ⟨g, -, hg⟩ := exists_isDistinguished_ker_fontaineTheta_eq_span (p := p) (A := A)
   have : IsAdicComplete ((RingHom.ker (fontaineTheta A p)).map constantCoeff) (PreTilt A p) := by
-    simpa only [hg, Ideal.map_span, Set.image_singleton, constantCoeff_apply] using
-      isAdicComplete_span_coeff_zero hg
+    rw [hg, map_constantCoeff_span_singleton]
+    exact isAdicComplete_span_coeff_zero hg
   exact (Pic.mapRingHom_quotientMk_ker_bijective_iff surjective_fontaineTheta).mp
     (Pic.mapRingHom_wittVectorQuotientMk_bijective _)
 
