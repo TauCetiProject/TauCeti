@@ -19,7 +19,8 @@ Let `K` be a valued field with valuation subring `𝒪 = (Valued.v (R := K)).val
 let `I₁ ⊆ GL_m(K)` be the image of the pro-`p` Iwahori subgroup `TauCeti.iwahoriOne m 𝒪`, assumed
 compact with invertible pro-order over a commutative ring `R` (`TauCeti.HasUnitProOrder R I₁`).
 Let `𝒩 = TauCeti.upperUnitriangularGroup m K` be the upper-unitriangular subgroup, `𝒯` the diagonal
-torus `m → Kˣ` embedded via `TauCeti.diagGL`, and `𝒯₁ := I₁.comap diagGL` the subgroup of diagonal
+torus `m → Kˣ` embedded via `Matrix.GeneralLinearGroup.diagonal`, and
+`𝒯₁ := I₁.comap GeneralLinearGroup.diagonal` the subgroup of diagonal
 matrices congruent to `1` modulo the maximal ideal of `𝒪`.
 
 For any smooth `R`-linear representation `ρ` of `GL_m(K)` on an `R`-module `V`, the unnormalised
@@ -40,12 +41,13 @@ representation `ρ_𝒩 = ρ.jacquetRep` on `V_𝒩`.
 * `Representation.coinvariantsMk_uOperator_iwahoriOne`: `pr_𝒩 (U_t x) = ρ_𝒩 t (pr_𝒩 x)` for
   `x ∈ V^{I₁}` and every dominant `t`.
 * `Representation.coinvariantsMk_doubleCosetOperator_diagGL`: `pr_𝒩` intertwines the double-coset
-  operator of `I₁ · diagGL t · I₁` with `deg(t) • ρ_𝒩 t`.
+  operator of `I₁ · GeneralLinearGroup.diagonal t · I₁` with `deg(t) • ρ_𝒩 t`.
 * `Representation.coe_iwahoriInvariantsToJacquetInvariants_apply` and
   `Representation.coe_iwahoriInvariantsEquivJacquetInvariants_apply`: underlying value of the map
   and equivalence on `V^{I₁}`.
 * `Representation.eventually_smoothAverage_diagGL_pow_eq_zero_of_mem_coinvariantsKer`: for
-  `y ∈ Coinvariants.ker (ρ.comp 𝒩.subtype)`, `e_{I₁} (ρ (diagGL (t ^ k)) y) = 0` for large `k`.
+  `y ∈ Coinvariants.ker (ρ.comp 𝒩.subtype)`,
+  `e_{I₁} (ρ (GeneralLinearGroup.diagonal (t ^ k)) y) = 0` for large `k`.
 * `Representation.iwahoriInvariantsToJacquetInvariants_injective`,
   `Representation.iwahoriInvariantsToJacquetInvariants_surjective`, and
   `Representation.iwahoriInvariantsToJacquetInvariants_bijective`: `pr_𝒩` maps `V^{I₁}`
@@ -99,7 +101,7 @@ theorem coinvariantsMk_uOperator_iwahoriOne (ρ : Representation R (GL m K) V) [
       ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
         (GeneralLinearGroup.map (algebraMap _ K))).subtype)) :
     Coinvariants.mk (ρ.comp (TauCeti.upperUnitriangularGroup m K).subtype)
-        (ρ.uOperator _ hI (TauCeti.diagGL t) x) =
+        (ρ.uOperator _ hI (GeneralLinearGroup.diagonal t) x) =
       ρ.jacquetRep t
         (Coinvariants.mk (ρ.comp (TauCeti.upperUnitriangularGroup m K).subtype) x) := by
   let 𝒪 := (Valued.v (R := K)).valuationSubring
@@ -110,19 +112,22 @@ theorem coinvariantsMk_uOperator_iwahoriOne (ρ : Representation R (GL m K) V) [
   refine σ.map_smoothAverage_of_forall_apply_eq hI pr fun c ↦ ?_
   obtain ⟨u, hu_ut, hu_mem, hlow⟩ :=
     𝒪.exists_mem_upperUnitriangularGroup_isLowerTriangular_inv_mul c.prop
-  have hl_conj : (TauCeti.diagGL t)⁻¹ * (u⁻¹ * c.val) * TauCeti.diagGL t ∈ I₁ :=
+  have hl_conj : (GeneralLinearGroup.diagonal t)⁻¹ * (u⁻¹ * c.val) *
+      GeneralLinearGroup.diagonal t ∈ I₁ :=
     TauCeti.diagGL_inv_mul_mul_mem_map_iwahoriOne_of_isLowerTriangular 𝒪 ht
       (mul_mem (inv_mem hu_mem) c.prop) hlow
-  have hfac : c.val * TauCeti.diagGL t =
-      u * TauCeti.diagGL t * ((TauCeti.diagGL t)⁻¹ * (u⁻¹ * c.val) * TauCeti.diagGL t) := by
+  have hfac : c.val * GeneralLinearGroup.diagonal t =
+      u * GeneralLinearGroup.diagonal t * ((GeneralLinearGroup.diagonal t)⁻¹ * (u⁻¹ * c.val) *
+          GeneralLinearGroup.diagonal t) := by
     group
-  have hact : σ c (ρ (TauCeti.diagGL t) x) = ρ (c.val * TauCeti.diagGL t) x := by
+  have hact : σ c (ρ (GeneralLinearGroup.diagonal t) x) = ρ (c.val *
+      GeneralLinearGroup.diagonal t) x := by
     simp [σ, map_mul]
   rw [hact]
   exact coinvariantsMk_apply_of_eq_mul_mul ρ hu_ut hfac (hx ⟨_, hl_conj⟩)
 
 /-- On `V^{I₁}`, the projection `pr_𝒩` intertwines the pro-`p` Iwahori double-coset operator of
-`I₁ · diagGL t · I₁` with `deg(t) • ρ_𝒩(t)`. -/
+`I₁ · GeneralLinearGroup.diagonal t · I₁` with `deg(t) • ρ_𝒩(t)`. -/
 theorem coinvariantsMk_doubleCosetOperator_diagGL (ρ : Representation R (GL m K) V) [IsSmooth ρ]
     [CompactSpace ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
       (GeneralLinearGroup.map (algebraMap _ K)))]
@@ -137,7 +142,7 @@ theorem coinvariantsMk_doubleCosetOperator_diagGL (ρ : Representation R (GL m K
         (ρ.doubleCosetOperator
           ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
             (GeneralLinearGroup.map (algebraMap _ K)))
-          (TauCeti.diagGL t) x) =
+          (GeneralLinearGroup.diagonal t) x) =
       (∏ p : {p : m × m // p.1 < p.2},
         ((Valued.v (R := K)).valuationSubring.valuation.leAddSubgroup
           ((Valued.v (R := K)).valuationSubring.valuation
@@ -149,18 +154,19 @@ theorem coinvariantsMk_doubleCosetOperator_diagGL (ρ : Representation R (GL m K
     map_nsmul, coinvariantsMk_uOperator_iwahoriOne ρ hI ht hx]
 
 /-- The restriction of `pr_𝒩 : V →ₗ[R] V_𝒩` to pro-`p` Iwahori invariants `V^{I₁}`, landing in the
-`𝒯₁`-invariants `(V_𝒩)^{𝒯₁}` where `𝒯₁ = I₁.comap diagGL`. -/
+`𝒯₁`-invariants `(V_𝒩)^{𝒯₁}` where `𝒯₁ = I₁.comap GeneralLinearGroup.diagonal`. -/
 noncomputable def iwahoriInvariantsToJacquetInvariants (ρ : Representation R (GL m K) V) :
     invariants (ρ.comp ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
       (GeneralLinearGroup.map (algebraMap _ K))).subtype) →ₗ[R]
     invariants (ρ.jacquetRep.comp
       (((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
         (GeneralLinearGroup.map (algebraMap _ K))).comap
-          (TauCeti.diagGL (k := K) (ι := m))).subtype)
+          (GeneralLinearGroup.diagonal (R := K) (n := m))).subtype)
     where
   toFun x :=
     ⟨Coinvariants.mk (ρ.comp (TauCeti.upperUnitriangularGroup m K).subtype) x.val, fun t ↦ by
-      have hx_t : ρ (TauCeti.diagGL t.val) x.val = x.val := x.prop ⟨TauCeti.diagGL t.val, t.prop⟩
+      have hx_t : ρ (GeneralLinearGroup.diagonal t.val) x.val = x.val :=
+          x.prop ⟨GeneralLinearGroup.diagonal t.val, t.prop⟩
       simp only [MonoidHom.comp_apply, Subgroup.coe_subtype, jacquetRep_apply_mk, hx_t]⟩
   map_add' x y := Subtype.ext (map_add _ x.val y.val)
   map_smul' r x := Subtype.ext (map_smul _ r x.val)
@@ -183,7 +189,8 @@ variable {R K Γ₀ V : Type*} [CommRing R] [Field K] [LinearOrderedCommGroupWit
   [Valued K Γ₀] [AddCommGroup V] [Module R V]
 
 /-- Every element `y` of the coinvariant kernel `Coinvariants.ker (ρ.comp 𝒩.subtype)` is
-eventually annihilated by `e_{I₁} ∘ ρ (diagGL (t ^ k))` for any strictly dominant `t`. -/
+eventually annihilated by `e_{I₁} ∘ ρ (GeneralLinearGroup.diagonal (t ^ k))` for any strictly
+dominant `t`. -/
 theorem eventually_smoothAverage_diagGL_pow_eq_zero_of_mem_coinvariantsKer
     {m : Type*} [Fintype m] [LinearOrder m] [MulArchimedean Γ₀ˣ]
     (ρ : Representation R (GL m K) V) [IsSmooth ρ]
@@ -198,7 +205,7 @@ theorem eventually_smoothAverage_diagGL_pow_eq_zero_of_mem_coinvariantsKer
       Representation.smoothAverage (σ := ρ.comp
         ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
           (GeneralLinearGroup.map (algebraMap _ K))).subtype) hI
-        (ρ (TauCeti.diagGL (t ^ k)) y) = 0 := by
+        (ρ (GeneralLinearGroup.diagonal (t ^ k)) y) = 0 := by
   let 𝒪 := (Valued.v (R := K)).valuationSubring
   let I₁ := (TauCeti.iwahoriOne m 𝒪).map (GeneralLinearGroup.map (algebraMap 𝒪 K))
   let σ : Representation R I₁ V := ρ.comp I₁.subtype
@@ -206,7 +213,7 @@ theorem eventually_smoothAverage_diagGL_pow_eq_zero_of_mem_coinvariantsKer
     (Valued.v (R := K)).mulArchimedean_valueGroup_units_valuationSubring
   rw [Coinvariants.ker] at hy
   refine Submodule.span_induction (p := fun y _ ↦ ∀ᶠ k : ℕ in Filter.atTop,
-      σ.smoothAverage hI (ρ (TauCeti.diagGL (t ^ k)) y) = 0)
+      σ.smoothAverage hI (ρ (GeneralLinearGroup.diagonal (t ^ k)) y) = 0)
     (fun z hz ↦ ?_) (by simp)
     (fun _ _ _ _ h₁ h₂ ↦ by
       filter_upwards [h₁, h₂] with k hk₁ hk₂; rw [map_add, map_add, hk₁, hk₂, add_zero])
@@ -217,14 +224,17 @@ theorem eventually_smoothAverage_diagGL_pow_eq_zero_of_mem_coinvariantsKer
     (TauCeti.UpperUnitriangularGroup.mem_iff.mp u.prop)
   filter_upwards [𝒪.eventually_diagGL_pow_mul_mul_inv_mem_map_iwahoriOne ht hu_ut.1
     (fun i ↦ by rw [hu_ut.2 i, sub_self, map_zero]; exact zero_lt_one)] with k hconj_mem
-  have heq : ρ (TauCeti.diagGL (t ^ k))
+  have heq : ρ (GeneralLinearGroup.diagonal (t ^ k))
       ((ρ.comp (TauCeti.upperUnitriangularGroup m K).subtype) u v - v) =
-      ρ (TauCeti.diagGL (t ^ k) * u.val * (TauCeti.diagGL (t ^ k))⁻¹)
-        (ρ (TauCeti.diagGL (t ^ k)) v) - ρ (TauCeti.diagGL (t ^ k)) v := by
+      ρ (GeneralLinearGroup.diagonal (t ^ k) * u.val * (GeneralLinearGroup.diagonal (t ^ k))⁻¹)
+        (ρ (GeneralLinearGroup.diagonal (t ^ k)) v) - ρ
+            (GeneralLinearGroup.diagonal (t ^ k)) v := by
     simp only [MonoidHom.comp_apply, Subgroup.coe_subtype, map_sub]
     rw [← mul_apply_eq_comp, ← map_mul, ← mul_apply_eq_comp, ← map_mul]; simp [mul_assoc]
-  have hdrop : σ.smoothAverage hI (ρ (TauCeti.diagGL (t ^ k) * u.val * (TauCeti.diagGL (t ^ k))⁻¹)
-      (ρ (TauCeti.diagGL (t ^ k)) v)) = σ.smoothAverage hI (ρ (TauCeti.diagGL (t ^ k)) v) :=
+  have hdrop : σ.smoothAverage hI (ρ (GeneralLinearGroup.diagonal (t ^ k) * u.val *
+      (GeneralLinearGroup.diagonal (t ^ k))⁻¹)
+      (ρ (GeneralLinearGroup.diagonal (t ^ k)) v)) = σ.smoothAverage hI
+          (ρ (GeneralLinearGroup.diagonal (t ^ k)) v) :=
     σ.smoothAverage_apply_apply hI ⟨_, hconj_mem⟩ _
   rw [heq, map_sub, hdrop, sub_self]
 
@@ -252,20 +262,22 @@ theorem iwahoriInvariantsToJacquetInvariants_injective {N : ℕ} [MulArchimedean
   obtain ⟨k, hk⟩ :=
     (eventually_smoothAverage_diagGL_pow_eq_zero_of_mem_coinvariantsKer ρ hI ht_strict hker).exists
   have hUk_zero : ((ρ.iwahoriUOperatorHom hI
-      ⟨TauCeti.diagGL t,
+      ⟨GeneralLinearGroup.diagonal t,
         (Valuation.diagGL_mem_dominantDiagSubmonoid_iff _).mpr ht_strict.monotone⟩) ^ k) x = 0 := by
     apply Subtype.ext
     rw [← map_pow, coe_iwahoriUOperatorHom_apply, uOperator_apply, SubmonoidClass.coe_pow,
       ← map_pow]
     exact hk
   have hpow_inj : Function.Injective ((ρ.iwahoriUOperatorHom hI
-      ⟨TauCeti.diagGL t,
+      ⟨GeneralLinearGroup.diagonal t,
         (Valuation.diagGL_mem_dominantDiagSubmonoid_iff _).mpr ht_strict.monotone⟩) ^ k) := by
     simpa only [FunLike.coe_pow_eq_iterate] using ht_bij.1.iterate k
   exact hpow_inj (hUk_zero.trans (map_zero _).symm)
 
-/-- If `pr_𝒩 v` is `𝒯₁`-invariant and `(diagGL s)⁻¹ * l₀ * diagGL s` fixes `v` for every
-lower-unitriangular `l₀ ∈ I₁`, then `pr_𝒩 (e_{I₁} (ρ (diagGL s) v)) = ρ_𝒩 s (pr_𝒩 v)`. -/
+/-- If `pr_𝒩 v` is `𝒯₁`-invariant and
+`(GeneralLinearGroup.diagonal s)⁻¹ * l₀ * GeneralLinearGroup.diagonal s` fixes `v` for every
+lower-unitriangular `l₀ ∈ I₁`, then
+`pr_𝒩 (e_{I₁} (ρ (GeneralLinearGroup.diagonal s) v)) = ρ_𝒩 s (pr_𝒩 v)`. -/
 private theorem coinvariantsMk_smoothAverage_diagGL_eq {m : Type*} [Fintype m] [LinearOrder m]
     (ρ : Representation R (GL m K) V) [IsSmooth ρ]
     [CompactSpace ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
@@ -278,33 +290,38 @@ private theorem coinvariantsMk_smoothAverage_diagGL_eq {m : Type*} [Fintype m] [
       invariants (ρ.jacquetRep.comp
         (((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
           (GeneralLinearGroup.map (algebraMap _ K))).comap
-            (TauCeti.diagGL (k := K) (ι := m))).subtype))
+            (GeneralLinearGroup.diagonal (R := K) (n := m))).subtype))
     (hfix : ∀ l₀ ∈ (TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
         (GeneralLinearGroup.map (algebraMap _ K)),
       (l₀ : Matrix m m K).IsLowerTriangular → (∀ i, l₀ i i = 1) →
-      ρ ((TauCeti.diagGL s)⁻¹ * l₀ * TauCeti.diagGL s) v = v) :
+      ρ ((GeneralLinearGroup.diagonal s)⁻¹ * l₀ * GeneralLinearGroup.diagonal s) v = v) :
     Coinvariants.mk (ρ.comp (TauCeti.upperUnitriangularGroup m K).subtype)
         (Representation.smoothAverage (σ := ρ.comp
           ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
-            (GeneralLinearGroup.map (algebraMap _ K))).subtype) hI (ρ (TauCeti.diagGL s) v)) =
+            (GeneralLinearGroup.map (algebraMap _ K))).subtype) hI
+                (ρ (GeneralLinearGroup.diagonal s) v)) =
       ρ.jacquetRep s
         (Coinvariants.mk (ρ.comp (TauCeti.upperUnitriangularGroup m K).subtype) v) := by
   let 𝒪 := (Valued.v (R := K)).valuationSubring
   let I₁ := (TauCeti.iwahoriOne m 𝒪).map (GeneralLinearGroup.map (algebraMap 𝒪 K))
   let σ : Representation R I₁ V := ρ.comp I₁.subtype
   let pr := Coinvariants.mk (ρ.comp (TauCeti.upperUnitriangularGroup m K).subtype)
-  have hconst (c : I₁) : pr (σ c (ρ (TauCeti.diagGL s) v)) = ρ.jacquetRep s (pr v) := by
+  have hconst (c : I₁) : pr (σ c (ρ (GeneralLinearGroup.diagonal s) v)) = ρ.jacquetRep s (pr v) :=
+      by
     obtain ⟨u, δ, l₀, hu_ut, _, hδ_mem, hl₀_mem, hl₀_low, hl₀_diag, hc_eq⟩ :=
       TauCeti.exists_iwahoriOne_factor_upper_diag_lower c.prop
-    have hfac : c.val * TauCeti.diagGL s = u * TauCeti.diagGL (s * δ) *
-        ((TauCeti.diagGL s)⁻¹ * l₀ * TauCeti.diagGL s) := by
-      have hcomm : TauCeti.diagGL δ * TauCeti.diagGL s = TauCeti.diagGL (s * δ) := by
+    have hfac : c.val * GeneralLinearGroup.diagonal s = u * GeneralLinearGroup.diagonal (s * δ) *
+        ((GeneralLinearGroup.diagonal s)⁻¹ * l₀ * GeneralLinearGroup.diagonal s) := by
+      have hcomm : GeneralLinearGroup.diagonal δ * GeneralLinearGroup.diagonal s =
+          GeneralLinearGroup.diagonal (s * δ) := by
         rw [← map_mul, mul_comm]
-      calc c.val * TauCeti.diagGL s
-          = u * (TauCeti.diagGL δ * TauCeti.diagGL s) *
-              ((TauCeti.diagGL s)⁻¹ * l₀ * TauCeti.diagGL s) := by rw [hc_eq]; group
+      calc c.val * GeneralLinearGroup.diagonal s
+          = u * (GeneralLinearGroup.diagonal δ * GeneralLinearGroup.diagonal s) *
+              ((GeneralLinearGroup.diagonal s)⁻¹ * l₀ *
+                  GeneralLinearGroup.diagonal s) := by rw [hc_eq]; group
         _ = _ := by rw [hcomm]
-    have hact : σ c (ρ (TauCeti.diagGL s) v) = ρ (c.val * TauCeti.diagGL s) v := by
+    have hact : σ c (ρ (GeneralLinearGroup.diagonal s) v) = ρ (c.val *
+        GeneralLinearGroup.diagonal s) v := by
       simp [σ, map_mul]
     have hw_fix : ρ.jacquetRep δ (pr v) = pr v := hw ⟨δ, hδ_mem⟩
     rw [hact, coinvariantsMk_apply_of_eq_mul_mul ρ hu_ut hfac (hfix l₀ hl₀_mem hl₀_low hl₀_diag),
@@ -341,12 +358,13 @@ theorem iwahoriInvariantsToJacquetInvariants_surjective {N : ℕ} [MulArchimedea
   obtain ⟨k, hk⟩ := (TauCeti.eventually_diagGL_pow_inv_mul_mul_mem_of_mem_nhds_one ht_strict
     ((IsSmooth.isOpen_stabilizer v).mem_nhds (ρ.stabilizer v).one_mem)).exists
   let y : invariants σ :=
-    ⟨σ.smoothAverage hI (ρ (TauCeti.diagGL (t ^ k)) v), σ.smoothAverage_apply_mem_invariants hI _⟩
+    ⟨σ.smoothAverage hI (ρ (GeneralLinearGroup.diagonal (t ^ k)) v),
+        σ.smoothAverage_apply_mem_invariants hI _⟩
   have hy_pr : pr y.val = ρ.jacquetRep (t ^ k) w.val := by
     simpa only [y, hv] using coinvariantsMk_smoothAverage_diagGL_eq ρ hI (hv.symm ▸ w.prop) hk
   obtain ⟨x, hx⟩ := (by simpa only [FunLike.coe_pow_eq_iterate] using ht_bij.2.iterate k :
     Function.Surjective ((ρ.iwahoriUOperatorHom hI
-      ⟨TauCeti.diagGL t,
+      ⟨GeneralLinearGroup.diagonal t,
         (Valuation.diagGL_mem_dominantDiagSubmonoid_iff _).mpr ht_strict.monotone⟩) ^ k)) y
   refine ⟨x, Subtype.ext ?_⟩
   have htk_mono : Monotone fun i ↦ 𝒪.valuation ((t ^ k) i : K) := fun i j hij ↦ by
@@ -391,7 +409,7 @@ noncomputable def iwahoriInvariantsEquivJacquetInvariants {N : ℕ} [MulArchimed
     invariants (ρ.jacquetRep.comp
       (((TauCeti.iwahoriOne (Fin N) (Valued.v (R := K)).valuationSubring).map
         (GeneralLinearGroup.map (algebraMap _ K))).comap
-          (TauCeti.diagGL (k := K) (ι := Fin N))).subtype) :=
+          (GeneralLinearGroup.diagonal (R := K) (n := Fin N))).subtype) :=
   LinearEquiv.ofBijective ρ.iwahoriInvariantsToJacquetInvariants
     (iwahoriInvariantsToJacquetInvariants_bijective ρ hI hϖ hϖ_max)
 
@@ -435,7 +453,7 @@ theorem forall_uOperator_eq_smul_iff_jacquetRep_eq_smul {N : ℕ} [MulArchimedea
       (GeneralLinearGroup.map (algebraMap _ K))).subtype)) :
     (∀ t : Fin N → Kˣ,
         (Monotone fun i ↦ (Valued.v (R := K)).valuationSubring.valuation (t i : K)) →
-        ρ.uOperator _ hI (TauCeti.diagGL t) x.val = (ξ t : R) • x.val) ↔
+        ρ.uOperator _ hI (GeneralLinearGroup.diagonal t) x.val = (ξ t : R) • x.val) ↔
       (∀ t : Fin N → Kˣ,
         ρ.jacquetRep t
           (Coinvariants.mk (ρ.comp (TauCeti.upperUnitriangularGroup (Fin N) K).subtype) x.val) =
@@ -472,7 +490,8 @@ theorem forall_uOperator_eq_smul_iff_jacquetRep_eq_smul {N : ℕ} [MulArchimedea
     simpa only [← Units.smul_def, inv_smul_smul] using hinv
   · let lhs : invariants (ρ.comp ((TauCeti.iwahoriOne (Fin N) 𝒪).map
         (GeneralLinearGroup.map (algebraMap 𝒪 K))).subtype) :=
-      ⟨ρ.uOperator _ hI (TauCeti.diagGL t) x.val, ρ.uOperator_apply_mem_invariants _ hI _ _⟩
+      ⟨ρ.uOperator _ hI (GeneralLinearGroup.diagonal t) x.val,
+          ρ.uOperator_apply_mem_invariants _ hI _ _⟩
     let rhs : invariants (ρ.comp ((TauCeti.iwahoriOne (Fin N) 𝒪).map
         (GeneralLinearGroup.map (algebraMap 𝒪 K))).subtype) :=
       (ξ t : R) • x
@@ -502,7 +521,7 @@ theorem ne_zero_and_forall_uOperator_eq_smul_iff {N : ℕ} [MulArchimedean Γ₀
       (GeneralLinearGroup.map (algebraMap _ K))).subtype)) :
     (x.val ≠ 0 ∧ ∀ t : Fin N → Kˣ,
         (Monotone fun i ↦ (Valued.v (R := K)).valuationSubring.valuation (t i : K)) →
-        ρ.uOperator _ hI (TauCeti.diagGL t) x.val = (ξ t : R) • x.val) ↔
+        ρ.uOperator _ hI (GeneralLinearGroup.diagonal t) x.val = (ξ t : R) • x.val) ↔
       (Coinvariants.mk (ρ.comp (TauCeti.upperUnitriangularGroup (Fin N) K).subtype) x.val ≠ 0 ∧
         ∀ t : Fin N → Kˣ,
           ρ.jacquetRep t

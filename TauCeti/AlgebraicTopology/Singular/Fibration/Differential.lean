@@ -112,7 +112,7 @@ theorem singularHomologyδ_comp_serreChainsIso_hom_eq_iff (n q : ℕ) :
   · intro h j i x hx
     exact (congrArg (_ ≫ _ ≫ ·)
       (serreChainsIso_hom_comp_twistedCellularChainLocalization C hp R n q i x hx).symm).trans
-        ((congrArg (_ ≫ ·) (((reassoc_of% h) _).trans (Category.assoc _ _ _))).trans
+        ((congrArg (_ ≫ ·) ((reassoc_of% h) _)).trans
           (singularHomologyMap_cellDiskPullbackPairMap_comp_serreChainsIso_hom_assoc C hp R
             (n + 1) q j _))
   · intro h

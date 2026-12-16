@@ -13,6 +13,8 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Affine
+import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
 # The orthogonality relation of the Jacobi polynomials
@@ -52,6 +54,12 @@ equation of `Γ` turns the result into `hₙ`.
   `hₙ = 2 ^ (α + β + 1) B(n + α + 1, n + β + 1) (n + α + β + 1)ₙ / n!`.
 * `Polynomial.integral_jacobi_mul_jacobi_jacobiMeasure`: the orthogonality relation
   `∫ Pₘ^{(α,β)} Pₙ^{(α,β)} = if m = n then hₙ else 0`.
+* `Polynomial.integral_jacobi_mul_jacobi_two_mul_sub_one`: the same relation on `(0, 1)` in the
+  variable `t = (1 + x) / 2`, with weight `(1 - t) ^ α * t ^ β`.
+* `Polynomial.jacobiNormSq_natCast_right`: for a natural number `β = d`,
+  `hₙ = 2 ^ (α + d + 1) / (2n + α + d + 1) * (n + d)! (α + 1)ₙ / ((α + 1)ₙ₊d n!)`.
+* `Polynomial.mul_jacobiNormSq_add_one_add_one`: the norms for the raised parameters,
+  `(n + α + β + 2) hₙ^{(α+1,β+1)} = 4 (n + 1) hₙ₊₁^{(α,β)}` for `2n + α + β + 3 ≠ 0`.
 
 Integrability of the integrands is `Polynomial.integrable_eval_jacobiMeasure`, applied to the
 product polynomial.
@@ -325,5 +333,89 @@ theorem integral_jacobi_mul_jacobi_jacobiMeasure {α β : ℝ} (hα : -1 < α) (
     push_cast
     field_simp
   · exact integral_jacobi_mul_jacobi_jacobiMeasure_of_ne hα hβ hmn
+
+/-- **The orthogonality relation of the Jacobi polynomials on `(0, 1)`.** For `-1 < α` and
+`-1 < β`, in the variable `t = (1 + x) / 2`,
+`∫ Pₘ^{(α,β)}(2t - 1) Pₙ^{(α,β)}(2t - 1) (1 - t) ^ α t ^ β dt = if m = n then hₙ / 2 ^ (α + β + 1)
+else 0` over `(0, 1)`, where `hₙ = Polynomial.jacobiNormSq α β n`. -/
+theorem integral_jacobi_mul_jacobi_two_mul_sub_one {α β : ℝ} (hα : -1 < α) (hβ : -1 < β)
+    (m n : ℕ) :
+    ∫ t in Ioo (0 : ℝ) 1, (1 - t) ^ α * t ^ β *
+        ((jacobi α β m).eval (2 * t - 1) * (jacobi α β n).eval (2 * t - 1)) =
+      if m = n then jacobiNormSq α β n / 2 ^ (α + β + 1) else 0 := by
+  set f : ℝ → ℝ := fun x =>
+    ((1 - x) ^ α * (1 + x) ^ β) • ((jacobi α β m).eval x * (jacobi α β n).eval x) with hf
+  have h₁ : ∫ x in (-1 : ℝ)..1, f x = if m = n then jacobiNormSq α β n else 0 := by
+    rw [intervalIntegral.integral_of_le (by norm_num), integral_Ioc_eq_integral_Ioo,
+      ← integral_jacobiMeasure]
+    exact integral_jacobi_mul_jacobi_jacobiMeasure hα hβ m n
+  have h₂ : ∫ t in (0 : ℝ)..1, f (2 * t - 1) = 2⁻¹ * ∫ x in (-1 : ℝ)..1, f x := by
+    rw [intervalIntegral.integral_comp_two_mul_sub_one f, smul_eq_mul,
+      inv_mul_cancel_left₀ two_ne_zero]
+  have h₃ : ∀ t ∈ Ioo (0 : ℝ) 1, (1 - t) ^ α * t ^ β *
+      ((jacobi α β m).eval (2 * t - 1) * (jacobi α β n).eval (2 * t - 1)) =
+        (2 ^ (α + β))⁻¹ * f (2 * t - 1) := by
+    intro t _
+    rw [hf]
+    simp only [smul_eq_mul]
+    rw [jacobiWeight_two_mul_sub_one α β t]
+    field_simp
+  rw [setIntegral_congr_fun measurableSet_Ioo h₃, integral_const_mul,
+    ← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le zero_le_one, h₂, h₁]
+  split_ifs
+  · rw [rpow_add_one two_ne_zero]
+    field_simp
+  · simp only [mul_zero]
+
+/-- For a natural number `β = d` and `α + 1` not a nonpositive integer, the norm `hₙ` is
+`2 ^ (α + d + 1) / (2n + α + d + 1) * (n + d)! (α + 1)ₙ / ((α + 1)ₙ₊d n!)`. -/
+theorem jacobiNormSq_natCast_right {α : ℝ} (hα : ∀ m : ℕ, α + 1 ≠ -m) (d n : ℕ) :
+    jacobiNormSq α d n = 2 ^ (α + d + 1) / (2 * n + α + d + 1) *
+      (((n + d).factorial * (ascPochhammer ℝ n).eval (α + 1)) /
+        ((ascPochhammer ℝ (n + d)).eval (α + 1) * n.factorial)) := by
+  have h0 : 2 * (n : ℝ) + α + d + 1 ≠ 0 := fun h =>
+    hα (2 * n + d) (by push_cast; linarith)
+  have hΓ := Gamma_ne_zero hα
+  have h₁ : Gamma ((n : ℝ) + α + 1) = (ascPochhammer ℝ n).eval (α + 1) * Gamma (α + 1) := by
+    rw [← Gamma_add_natCast_eq_ascPochhammer_eval_mul hα]
+    ring_nf
+  have h₂ : Gamma ((n : ℝ) + α + d + 1) =
+      (ascPochhammer ℝ (n + d)).eval (α + 1) * Gamma (α + 1) := by
+    rw [← Gamma_add_natCast_eq_ascPochhammer_eval_mul hα]
+    push_cast
+    ring_nf
+  have h₃ : Gamma ((n : ℝ) + d + 1) = (n + d).factorial := by
+    simpa only [Nat.cast_add] using Gamma_nat_eq_factorial (n + d)
+  have hP := TauCeti.ascPochhammer_eval_ne_zero hα (n + d)
+  rw [jacobiNormSq_eq_div h0, h₁, h₂, h₃]
+  field_simp
+
+/-- **The norms for the raised parameters.** For `2n + α + β + 3 ≠ 0`, the norm of
+`Pₙ^{(α+1,β+1)}` and the norm of `Pₙ₊₁^{(α,β)}` are related by
+`(n + α + β + 2) hₙ^{(α+1,β+1)} = 4 (n + 1) hₙ₊₁^{(α,β)}`, the factor `(n + α + β + 2) / 2` being
+the one in the derivative relation `(Pₙ₊₁^{(α,β)})' = ((n + α + β + 2) / 2) Pₙ^{(α+1,β+1)}`. At
+`n + α + β + 2 = 0` both sides are `0`. For `2n + α + β + 3 = 0` the identity fails: at
+`α = β = -3/2` and `n = 0` the left side is `-π` and the right side is the junk value `0`. -/
+theorem mul_jacobiNormSq_add_one_add_one {α β : ℝ} {n : ℕ} (h : 2 * (n : ℝ) + α + β + 3 ≠ 0) :
+    ((n : ℝ) + α + β + 2) * jacobiNormSq (α + 1) (β + 1) n =
+      4 * ((n : ℝ) + 1) * jacobiNormSq α β (n + 1) := by
+  rw [jacobiNormSq_eq_div (by convert h using 1; ring),
+    jacobiNormSq_eq_div (by push_cast; convert h using 1; ring)]
+  push_cast
+  -- Bring the Gamma arguments of the two sides to a common form; the only remaining difference
+  -- is `Γ(n + α + β + 3) = (n + α + β + 2) Γ(n + α + β + 2)`.
+  rw [show (n : ℝ) + (α + 1) + 1 = n + 1 + α + 1 by ring,
+    show (n : ℝ) + (β + 1) + 1 = n + 1 + β + 1 by ring,
+    show (n : ℝ) + (α + 1) + (β + 1) + 1 = n + α + β + 2 + 1 by ring,
+    show (n : ℝ) + 1 + α + β + 1 = n + α + β + 2 by ring,
+    show α + 1 + (β + 1) + 1 = α + β + 1 + 2 by ring, rpow_add two_pos, Nat.factorial_succ]
+  rcases eq_or_ne ((n : ℝ) + α + β + 2) 0 with h0 | h0
+  · simp [h0]
+  rw [Gamma_add_one h0]
+  have : (n.factorial : ℝ) ≠ 0 := by positivity
+  push_cast
+  field_simp
+  norm_num
+  ring
 
 end Polynomial

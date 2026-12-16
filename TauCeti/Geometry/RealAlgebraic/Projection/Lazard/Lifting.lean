@@ -6,39 +6,33 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.RealAlgebraic.Projection.Lazard.Product
-public import TauCeti.Geometry.RealAlgebraic.Stack.Lazard.Coordinate
-public import TauCeti.Geometry.RealAlgebraic.Stack.Lazard.IrreducibleBasis
+public import TauCeti.Geometry.RealAlgebraic.Stack.Lazard.SquarefreeBasis
 public import TauCeti.Geometry.RealAlgebraic.Stack.Lazard.Lifting
 public import TauCeti.Geometry.RealAlgebraic.Stack.Lazard.Product
-import Mathlib.Algebra.MvPolynomial.Nilpotent
 
 /-!
-# Lazard lifting of irreducible bases and families
+# Lazard lifting of squarefree bases and families
 
 On a preconnected analytic submanifold, invariance of the Lazard projection gives a common
-Lazard delineation of any subfamily of an irreducible basis whose members have nonzero formal
-constant coefficients. The original fibers may be nullified, and the formal projection
-polynomials may vanish everywhere on the base.
+Lazard delineation of any subfamily of a squarefree basis. The original fibers may be nullified,
+and the formal projection polynomials may vanish everywhere on the base.
 
-The projection controls the leading coefficient, constant coefficient and discriminant of the
+The projection controls the leading coefficient, trailing coefficient and discriminant of the
 subfamily product. Single-polynomial analytic lifting applies to this product, and recovering
 its factors gives simultaneous root membership, multiplicities and removed base exponents.
 Pairwise resultants enter through the discriminant of the product; separate delineations of
-the members would not by themselves supply this common stack.
+the members would not by themselves supply this common stack. A member divisible by the
+distinguished coordinate needs no separate treatment: the single-polynomial lifting theorem
+splits off the coordinate factor of the product.
 
-The excluded irreducible factors are associates of the distinguished coordinate; by
-pairwise nonassociation there is at most one. Its delineation is the zero section. The trailing
-coefficients in the projection decide uniformly whether `0` is a root of the Lazard evaluations
-of the other members, so the zero section can be adjoined to their common stack. This gives a
-Lazard delineation of the whole basis, and, since the contents lie in the projection, of the
-original family.
+Discarding the basis members that divide no nonzero member of the family only shrinks the
+projection, and the contents of the family lie in the projection, so the family itself has a
+Lazard delineation. Irreducibility of the basis is not needed.
 
 ## Main results
 
 * `TauCeti.nonempty_lazardDelineation_subfamily_of_lazardProjection`: a common Lazard
-  delineation of the basis members with nonzero constant coefficient.
-* `TauCeti.nonempty_lazardDelineation_basis_of_lazardProjection`: a Lazard delineation of the
-  whole irreducible basis.
+  delineation of any subfamily of a squarefree basis.
 * `TauCeti.nonempty_lazardDelineation_of_lazardProjection`: a Lazard delineation of the family.
 
 ## References
@@ -56,16 +50,12 @@ namespace TauCeti
 variable {n d : ℕ} [NormalizedGCDMonoid (MvPolynomial (Fin n) ℝ)]
   {F B A : Finset (Polynomial (MvPolynomial (Fin n) ℝ))} {S : Set (Fin n → ℝ)}
 
-/-- The noncoordinate members of any subfamily of an irreducible basis have a common Lazard
-delineation over a preconnected analytic submanifold on which the full Lazard projection is
-valuation-invariant. The hypothesis on constant coefficients concerns formal polynomials, not
-their values on the base. No nonnullification or preservation of fiber degrees is required.
-
-In particular, take `A` to be the members of `B` with nonzero constant coefficient. Basis
-members outside `A`, including associates of the distinguished coordinate, are unrestricted. -/
+/-- Any subfamily of a squarefree basis has a common Lazard delineation over a preconnected
+analytic submanifold on which the full Lazard projection is valuation-invariant. No
+nonnullification or preservation of fiber degrees is required, and members may be divisible by
+the distinguished coordinate. -/
 theorem nonempty_lazardDelineation_subfamily_of_lazardProjection
-    (hB : F.IsIrreducibleBasis B) (hAB : A ⊆ B)
-    (hconst : ∀ b ∈ A, b.coeff 0 ≠ 0)
+    (hB : F.IsSquarefreeBasis B) (hAB : A ⊆ B)
     (hS : IsAnalyticSubmanifold d S) (hconn : IsPreconnected S)
     (hproj : ∀ q ∈ F.lazardProjection B, ∀ x ∈ S, ∀ y ∈ S,
       q.lazardValuation x = q.lazardValuation y) :
@@ -73,19 +63,15 @@ theorem nonempty_lazardDelineation_subfamily_of_lazardProjection
       (fun b : A ↦ rename finSuccEquivLast.symm ((optionEquivLeft ℝ (Fin n)).symm b.val)) S) := by
   classical
   let p : Polynomial (MvPolynomial (Fin n) ℝ) := ∏ b ∈ A, b
-  have hp : p ≠ 0 := Finset.prod_ne_zero_iff.mpr fun b hb ↦ (hB.irreducible b (hAB hb)).ne_zero
-  have hpconst : p.coeff 0 ≠ 0 := by
-    rw [coeff_zero_prod]
-    exact Finset.prod_ne_zero_iff.mpr hconst
+  have hp : p ≠ 0 := Finset.prod_ne_zero_iff.mpr fun b hb ↦ (hB.squarefree b (hAB hb)).ne_zero
   obtain ⟨D⟩ := p.nonempty_lazardDelineation_of_lazardValuation_eq hS hconn
-    hp (hB.isSquarefreeBasis.discr_prod_ne_zero hAB)
+    hp (hB.discr_prod_ne_zero hAB)
     (fun x hx y hy ↦ Finset.lazardValuation_leadingCoeff_prod_eq_of_lazardProjection hAB x y
       (fun q hq ↦ hproj q hq x hx y hy))
-    (fun x hx y hy ↦ by
-      rw [trailingCoeff_eq_coeff_zero hpconst]
-      exact Finset.lazardValuation_coeff_zero_prod_eq_of_lazardProjection hAB x y
-        (fun q hq ↦ hproj q hq x hx y hy))
-    (fun x hx y hy ↦ hB.lazardValuation_discr_prod_eq_of_lazardProjection hAB x y
+    (fun x hx y hy ↦ Finset.lazardValuation_trailingCoeff_prod_eq_of_lazardProjection hAB x y
+      (fun q hq ↦ hproj q hq x hx y hy))
+    (fun x hx y hy ↦ Finset.lazardValuation_discr_prod_eq_of_lazardProjection hAB
+      (fun b hb ↦ hB.natDegree_pos b (hAB hb)) x y
       (fun q hq ↦ hproj q hq x hx y hy))
   -- The two equivalences and renaming preserve products. Restate the singleton product
   -- family extensionally before transporting its dependent delineation type.
@@ -102,51 +88,23 @@ theorem nonempty_lazardDelineation_subfamily_of_lazardProjection
     exact (map_ne_zero_iff _ (rename_injective _ finSuccEquivLast.symm.injective)).mpr
       (EmbeddingLike.map_ne_zero_iff.mpr hp))⟩
 
-/-- **Lazard lifting of an irreducible basis.** Over a preconnected analytic submanifold on which
-the Lazard projection is valuation-invariant, an irreducible basis has a Lazard delineation.
-
-The members with nonzero constant coefficient are lifted together through their product. The
-remaining member, if any, is an associate of the distinguished coordinate; it contributes the zero
-section. Invariance of the constant coefficients of the other members makes `0` a root of their
-Lazard evaluations either over every base point or over none. -/
-theorem nonempty_lazardDelineation_basis_of_lazardProjection (hB : F.IsIrreducibleBasis B)
-    (hS : IsAnalyticSubmanifold d S) (hconn : IsPreconnected S)
-    (hproj : ∀ q ∈ F.lazardProjection B, ∀ x ∈ S, ∀ y ∈ S,
-      q.lazardValuation x = q.lazardValuation y) :
-    Nonempty (LazardDelineation
-      (fun b : B ↦ rename finSuccEquivLast.symm ((optionEquivLeft ℝ (Fin n)).symm b.val)) S) := by
-  classical
-  let A := B.filter fun b ↦ b.coeff 0 ≠ 0
-  have hAB : A ⊆ B := Finset.filter_subset _ _
-  obtain ⟨D⟩ := nonempty_lazardDelineation_subfamily_of_lazardProjection hB hAB
-    (fun b hb ↦ (Finset.mem_filter.1 hb).2) hS hconn hproj
-  refine nonempty_lazardDelineation_of_comp (f := fun b : A ↦ ⟨b.val, hAB b.property⟩) D hconn ?_ ?_
-  · -- A basis member with zero constant coefficient is a nonzero multiple of the coordinate.
-    rintro ⟨b, hb⟩ hbA
-    have h0 : b.coeff 0 = 0 := not_not.1 fun h ↦ hbA ⟨⟨b, Finset.mem_filter.2 ⟨hb, h⟩⟩, rfl⟩
-    obtain ⟨u, hu⟩ := Polynomial.irreducible_X.associated_of_dvd (hB.irreducible b hb)
-      (Polynomial.X_dvd_iff.2 h0)
-    obtain ⟨c, hc, hcu⟩ := Polynomial.isUnit_iff.1 u.isUnit
-    obtain ⟨a, ha, rfl⟩ := MvPolynomial.isUnit_iff_eq_C_of_isReduced.1 hc
-    have hbX : b = Polynomial.C (MvPolynomial.C a) * Polynomial.X := by
-      rw [← hu, ← hcu, mul_comm]
-    exact ⟨a, ha.ne_zero, by simp [hbX]⟩
-  · -- Constancy of the constant-coefficient valuation decides the root `0` uniformly.
-    rintro ⟨b, hbA⟩
-    refine D.isRoot_zero_of_lazardValuation_coeff_zero_eq (k := ⟨b, hbA⟩) rfl fun x hx y hy ↦ ?_
-    rw [← trailingCoeff_eq_coeff_zero (Finset.mem_filter.1 hbA).2]
-    exact hproj _ (Finset.trailingCoeff_mem_lazardProjection (hAB hbA)) x hx y hy
-
 /-- **Lazard lifting of a family.** Over a preconnected analytic submanifold on which the Lazard
-projection of a family with respect to an irreducible basis is valuation-invariant, the family has
+projection of a family with respect to a squarefree basis is valuation-invariant, the family has
 a Lazard delineation. Its members may be nullified at points of the base. -/
-theorem nonempty_lazardDelineation_of_lazardProjection (hB : F.IsIrreducibleBasis B)
+theorem nonempty_lazardDelineation_of_lazardProjection (hB : F.IsSquarefreeBasis B)
     (hS : IsAnalyticSubmanifold d S) (hconn : IsPreconnected S)
     (hproj : ∀ q ∈ F.lazardProjection B, ∀ x ∈ S, ∀ y ∈ S,
       q.lazardValuation x = q.lazardValuation y) :
     Nonempty (LazardDelineation
-      (fun f : F ↦ rename finSuccEquivLast.symm ((optionEquivLeft ℝ (Fin n)).symm f.val)) S) :=
-  (nonempty_lazardDelineation_basis_of_lazardProjection hB hS hconn hproj).map fun D ↦
-    D.ofIrreducibleBasis hB fun _ hf ↦ hproj _ (Finset.content_mem_lazardProjection hf)
+      (fun f : F ↦ rename finSuccEquivLast.symm ((optionEquivLeft ℝ (Fin n)).symm f.val)) S) := by
+  -- Basis members dividing no nonzero input contribute nothing; discarding them shrinks the
+  -- projection.
+  obtain ⟨B', hB'B, hB', hdvd⟩ := hB.exists_subset_forall_exists_dvd
+  have hproj' : ∀ q ∈ F.lazardProjection B', ∀ x ∈ S, ∀ y ∈ S,
+      q.lazardValuation x = q.lazardValuation y := fun q hq ↦
+    hproj q (Finset.lazardProjection_mono subset_rfl hB'B hq)
+  exact (nonempty_lazardDelineation_subfamily_of_lazardProjection hB' subset_rfl hS hconn
+    hproj').map fun D ↦
+    D.ofSquarefreeBasis hB' hdvd fun _ hf ↦ hproj' _ (Finset.content_mem_lazardProjection hf)
 
 end TauCeti

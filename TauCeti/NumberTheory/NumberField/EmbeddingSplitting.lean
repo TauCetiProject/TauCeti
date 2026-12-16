@@ -237,13 +237,11 @@ theorem completeOrthogonalIdempotents_embeddingIdempotent :
 theorem one_tmul_mul_embeddingIdempotent (σ : L →+* K) (ℓ : 𝓞 L) :
     (1 ⊗ₜ ℓ) * embeddingIdempotent hK hd σ =
       algebraMap R _ (embeddingRingHom L K R σ ℓ) * embeddingIdempotent hK hd σ := by
-  apply (embeddingSplitting_bijective hK hd).injective
-  ext τ
-  simp only [map_mul, embeddingSplitting_apply, AlgHom.commutes,
-    Algebra.algebraMap_self, RingHom.id_apply, embeddingEval_tmul, one_mul]
-  rcases eq_or_ne τ σ with rfl | h
-  · simp [embeddingEval_embeddingIdempotent_self]
-  · simp [embeddingEval_embeddingIdempotent_of_ne hK hd h]
+  classical
+  simpa only [embeddingSplittingEquiv_symm_single, embeddingSplittingEquiv_apply,
+    embeddingSplitting_apply,
+    embeddingEval_tmul, one_mul] using
+    (embeddingSplittingEquiv hK hd).mul_symm_single_one σ (1 ⊗ₜ[ℤ] ℓ)
 
 variable {M : Type*} [AddCommMonoid M] [Module R M] [Module (𝓞 L) M] [SMulCommClass (𝓞 L) R M]
 

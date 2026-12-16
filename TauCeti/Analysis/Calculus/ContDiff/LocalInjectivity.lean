@@ -11,6 +11,7 @@ public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Normed.Module.FiniteDimension
+import Mathlib.Analysis.SpecificLimits.Basic
 
 /-!
 # Local injectivity from an injective derivative within a convex set
@@ -34,6 +35,9 @@ model with corners.
   neighbourhood of `x` within `s`.
 * `ContDiffWithinAt.exists_nhdsWithin_injOn`: the same for a map that is `C^n`, `n ≠ 0`, within
   `s` at `x ∈ s`, with injective derivative within `s` at `x`.
+* `HasFDerivAt.antilipschitzWith`: conversely, over any nontrivially normed field and without
+  finite dimension, a map that is `K`-antilipschitz on a neighbourhood of `x` has a
+  `K`-antilipschitz, in particular injective, derivative at `x`.
 
 ## References
 
@@ -88,3 +92,43 @@ theorem ContDiffWithinAt.exists_nhdsWithin_injOn {n : WithTop ℕ∞}
   rw [(hder x hxu).fderivWithin hu] at hinj
   exact hs.exists_nhdsWithin_injOn_of_hasFDerivWithinAt (Filter.mem_of_superset hu' hder)
     hcont.continuousWithinAt hinj
+
+section Antilipschitz
+
+variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] {s : Set E} {x : E} {f : E → F} {f' : E →L[𝕜] F}
+  {K : ℝ≥0}
+
+/-- **A map that is antilipschitz near a point has an antilipschitz derivative there.** If `f` is
+`K`-antilipschitz on a neighbourhood `s` of `x` and has derivative `f'` at `x`, then
+`‖v‖ ≤ K ‖f' v‖` for every `v`. -/
+theorem HasFDerivAt.antilipschitzWith (hf : HasFDerivAt f f' x)
+    (hK : AntilipschitzWith K (s.domRestrict f)) (hs : s ∈ 𝓝 x) : AntilipschitzWith K f' := by
+  refine f'.antilipschitz_of_bound fun v ↦ ?_
+  obtain ⟨k, hk⟩ := NormedField.exists_one_lt_norm 𝕜
+  have hc : Tendsto (fun n : ℕ ↦ ‖k ^ n‖) atTop atTop := by
+    simpa only [norm_pow] using tendsto_pow_atTop_atTop_of_one_lt hk
+  have hk0 (n : ℕ) : 0 < ‖k ^ n‖ := by
+    rw [norm_pow]
+    exact pow_pos (one_pos.trans hk) n
+  -- The points `x + k⁻ⁿ v` eventually lie in `s`.
+  have hmem : ∀ᶠ n in atTop, x + (k ^ n)⁻¹ • v ∈ s := by
+    have h0 : Tendsto (fun n : ℕ ↦ (k ^ n)⁻¹) atTop (𝓝 0) := by
+      rw [tendsto_zero_iff_norm_tendsto_zero]
+      simp only [norm_inv]
+      exact tendsto_inv_atTop_zero.comp hc
+    have hx : Tendsto (fun n : ℕ ↦ x + (k ^ n)⁻¹ • v) atTop (𝓝 x) := by
+      simpa using tendsto_const_nhds.add (h0.smul_const v)
+    exact hx.eventually hs
+  -- Along them the difference quotients tend to `f' v` and have norm at least `‖v‖ / K`.
+  refine ge_of_tendsto ((continuous_const.mul continuous_norm).tendsto _ |>.comp (hf.lim v hc)) ?_
+  filter_upwards [hmem] with n hn
+  have h := hK.le_mul_dist ⟨_, hn⟩ ⟨x, mem_of_mem_nhds hs⟩
+  simp only [Subtype.dist_eq, Set.domRestrict_apply, dist_eq_norm, add_sub_cancel_left,
+    norm_smul, norm_inv] at h
+  simp only [Function.comp_apply, Pi.mul_apply, norm_smul]
+  calc ‖v‖ = ‖k ^ n‖ * (‖k ^ n‖⁻¹ * ‖v‖) := by field_simp [(hk0 n).ne']
+    _ ≤ ‖k ^ n‖ * (K * ‖f (x + (k ^ n)⁻¹ • v) - f x‖) := by gcongr
+    _ = K * (‖k ^ n‖ * ‖f (x + (k ^ n)⁻¹ • v) - f x‖) := by ring
+
+end Antilipschitz

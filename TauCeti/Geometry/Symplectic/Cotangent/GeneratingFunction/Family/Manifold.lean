@@ -224,7 +224,8 @@ theorem injOn_mfderiv_generatingSource_ker [I.Boundaryless] [IsManifold I ∞ M]
     (fun w ↦ DFunLike.congr_fun (fst_comp_mfderiv_generatingSource hS x) w)
     (fun b ↦ DFunLike.congr_fun (mfderiv_generatingSource_comp_inr hS x) b) hsymm
     (fun w c ↦ (congrArg (fun L : A →L[ℝ] ℝ ↦ L c)
-      (mvfderiv_apply_eq_mfderiv_apply _ _ w)).symm.trans
+      ((mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply _ _ w).trans
+        (NormedSpace.fromTangentSpace_apply _ _))).symm.trans
         (mvfderiv_familyFiberDeriv_apply_apply hS2 w c)) hsurj
 
 /-! ### The fibre-critical set as a manifold -/
@@ -746,12 +747,14 @@ private theorem eq_zero_of_mfderiv_familyCorrespondence_eq_zero
         ((0, b) : (E × F) × A) w.2 = 0 := by
       have hu' : mvfderiv ((I.prod J).prod 𝓘(ℝ, A)) (familyFiberDeriv S) z
           ((0, b) : (E × F) × A) = (0 : A →L[ℝ] ℝ) :=
-        (mvfderiv_apply_eq_mfderiv_apply _ _ _).trans hu
+        ((mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply _ _ _).trans
+          (NormedSpace.fromTangentSpace_apply _ _)).trans hu
       exact (congrArg (fun φ : A →L[ℝ] ℝ ↦ φ w.2) hu').trans (by simp)
     linear_combination hw + hmix w.1 - hsymm b w.2 - h₀ + hb - hz
   refine Prod.ext rfl (SeparatingDual.eq_zero_of_forall_dual_eq_zero (R := ℝ) fun β ↦ ?_)
   obtain ⟨w, rfl⟩ := hsurj β
-  rw [← mvfderiv_apply_eq_mfderiv_apply]
+  rw [mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply,
+    NormedSpace.fromTangentSpace_symm_apply]
   exact hD w
 
 /-- **Injectivity at a transverse point.** If the differential of the fibre derivative `∂_a S` of a
@@ -824,7 +827,7 @@ theorem mpullback_familyCorrespondence_comp_coe_liouvilleForm :
   rw [TauCeti.mpullback_apply, mpullback_familyCorrespondence_liouvilleForm_apply hS, z.property,
     mextDeriv_ofFunction, ContinuousAlternatingMap.ofSubsingleton_apply_apply,
     mvfderiv_comp_apply z ((hS z).mdifferentiableAt (by simp)) (hcoe z)]
-  simp only [mvfderiv_apply_eq_mfderiv_apply]
+  simp only [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
   -- The fibre derivative vanishes at `z`, so its value on `(dz v).2` is `0`.
   exact sub_zero _
 

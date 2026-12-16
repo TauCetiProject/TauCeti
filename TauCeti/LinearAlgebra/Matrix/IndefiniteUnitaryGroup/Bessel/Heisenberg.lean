@@ -56,7 +56,8 @@ the unitary group and the invariant measures on `U` are built; that `S` normalis
   `TauCeti.floorHeisenbergElement_apply`: the action and the entries of `ν_a(v, β)`.
 * `TauCeti.floorHeisenbergElement_zero`,
   `TauCeti.floorHeisenbergElement_mul_floorHeisenbergElement`,
-  `TauCeti.floorHeisenbergElement_inv`: the group law in the parameters;
+  `TauCeti.floorHeisenbergElement_inv`, `Matrix.IsHermitian.mul_floorHeisenbergElement`: the group
+  law in the parameters and conjugation by an isometry fixing `e_a`;
   `TauCeti.floorHeisenbergElement_inj`: the parameters are unique when `v (e_a) = 0`.
 * `TauCeti.siegelTransvection_single_inl_mulVec`,
   `TauCeti.siegelTransvection_single_inl_mulVec_single_eStar`,
@@ -93,6 +94,7 @@ The definition of `ν_a(v, β)` and the plan of the proofs follow the Lean proje
 (https://github.com/lsernau/grh-lean, `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0,
 Copyright 2026 Anthropic, PBC), file `src/Lib/DiscreteSeries/Bruhat/FloorMeasures.lean`
 (declarations `New.Floors.TraceOne.heisenbergElem`, `New.Floors.FloorGroups.heisenbergElem_mulVec`,
+`New.Floors.FloorGroups.mul_heisenbergElem`,
 `New.Floors.FloorGroups.heisenbergElem_mem_floorUnipotent`,
 `New.Floors.FloorGroups.exists_heisenbergElem_mulVec_eq`,
 `New.Floors.FloorGroups.exists_eq_heisenbergElem_of_mem`,
@@ -184,6 +186,15 @@ def floorHeisenbergElement (hT : T.IsHermitian) {τ : R} (hτ : τ + star τ = 1
     (by rw [star_single_inl_dotProduct_splitGram_mulVec T a, Pi.single_eq_of_ne (by simp)])
     (by rw [star_single_inl_dotProduct_splitGram_mulVec, hv])
     (heisenberg_param_admissible hT hτ hβ v)
+
+/-- Equal parameters yield equal floor Heisenberg elements. -/
+theorem floorHeisenbergElement_congr (hT : T.IsHermitian) {τ : R} (hτ : τ + star τ = 1)
+    (a : Fin ϱ) {v v' : SplitIndex ϱ μ → R} (hv : v (.inr (.inr a)) = 0)
+    (hv' : v' (.inr (.inr a)) = 0) {β β' : R} (hβ : star β = -β) (hβ' : star β' = -β')
+    (hvv' : v = v') (hββ' : β = β') :
+    floorHeisenbergElement hT hτ a hv hβ = floorHeisenbergElement hT hτ a hv' hβ' := by
+  subst hvv' hββ'
+  rfl
 
 /-- Explicit action of `TauCeti.floorHeisenbergElement` on a vector `w`. -/
 theorem floorHeisenbergElement_mulVec (hT : T.IsHermitian) {τ : R} (hτ : τ + star τ = 1)
@@ -304,6 +315,36 @@ theorem floorHeisenbergElement_inj (hT : T.IsHermitian) {τ : R} (hτ : τ + sta
     Pi.single_eq_of_ne (show (.inl a : SplitIndex ϱ μ) ≠ .inr (.inr a) by simp), hva, add_zero,
     zero_add, mul_one, sub_left_inj] at hea
   exact ⟨rfl, hea.symm⟩
+
+/-- Conjugation of a floor Heisenberg element by an isometry `s` fixing `e_a`:
+`s * ν_a(v, β) = ν_a(s *ᵥ v, β) * s`. -/
+theorem _root_.Matrix.IsHermitian.mul_floorHeisenbergElement (hT : T.IsHermitian) {τ : R}
+    (hτ : τ + star τ = 1) (a : Fin ϱ) {s : unitaryGroupOf (splitGram ϱ T)}
+    (hs : ((s : GL (SplitIndex ϱ μ) R) : Matrix (SplitIndex ϱ μ) (SplitIndex ϱ μ) R) *ᵥ
+      Pi.single (.inl a) 1 = Pi.single (.inl a) 1)
+    {v : SplitIndex ϱ μ → R} (hv : v (.inr (.inr a)) = 0) {β : R} (hβ : star β = -β) :
+    s * floorHeisenbergElement hT hτ a hv hβ =
+      floorHeisenbergElement hT hτ a
+        (v := ((s : GL (SplitIndex ϱ μ) R) : Matrix _ _ R) *ᵥ v)
+        (by
+          rw [← star_single_inl_dotProduct_splitGram_mulVec (T := T) (a := a)
+            (w := ((s : GL (SplitIndex ϱ μ) R) : Matrix _ _ R) *ᵥ v), ← hs,
+            mem_unitaryGroupOf_iff_forall_dotProduct.1 s.property,
+            star_single_inl_dotProduct_splitGram_mulVec, hv]) hβ * s := by
+  have hg : (((s : GL (SplitIndex ϱ μ) R) : Matrix _ _ R).map (starRingEnd R))ᵀ *
+      splitGram ϱ T * ((s : GL (SplitIndex ϱ μ) R) : Matrix _ _ R) = splitGram ϱ T := by
+    rw [transpose_map_starRingEnd, ← star_eq_conjTranspose]
+    exact mem_unitaryGroupOf_iff.1 s.property
+  have hnorm : star (((s : GL (SplitIndex ϱ μ) R) : Matrix _ _ R) *ᵥ v) ⬝ᵥ
+      splitGram ϱ T *ᵥ (((s : GL (SplitIndex ϱ μ) R) : Matrix _ _ R) *ᵥ v) =
+      star v ⬝ᵥ splitGram ϱ T *ᵥ v :=
+    mem_unitaryGroupOf_iff_forall_dotProduct.1 s.property v v
+  have hmul := mul_siegelTransvection (Q := splitGram ϱ T) (σ := starRingEnd R) (ε := 1)
+    (u := Pi.single (.inl a) 1) hg v (β - τ * (star v ⬝ᵥ splitGram ϱ T *ᵥ v))
+  rw [hs] at hmul
+  ext i j
+  simpa only [floorHeisenbergElement, Subgroup.coe_mul, Units.val_mul,
+    unitaryGroupOf.val_siegelTransvection, hnorm] using congrFun₂ hmul i j
 
 end SplitIndex
 

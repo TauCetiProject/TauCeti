@@ -43,9 +43,7 @@ open scoped Pointwise
 
 namespace TauCeti
 
-universe u
-
-variable {Γ : Type} {Λ R V : Type*} {L : Type u}
+variable {Γ Λ R V L : Type*}
   [AddCommGroup Γ] [DecidableEq Γ] [AddCommGroup Λ]
   [CommRing R] [Algebra ℚ R] [LieRing L] [LieAlgebra R L]
   [LieAlgebra ℚ L] [IsScalarTower ℚ R L]
@@ -138,6 +136,12 @@ theorem incoming_iff_of_mem_rayDegrees {n : Γ} (hn : n ∈ W.ray.rayDegrees) :
     (recessionCone ℝ W.support).smul_mem_iff (by exact_mod_cast ha)]
   rfl
 
+/-- The direction of each degree on an outgoing wall's ray lies outside its recession cone. -/
+theorem Outgoing.notMem_recessionCone {W : DirectedWall (d := d) h H}
+    (hout : W.Outgoing) {n : Γ} (hn : n ∈ W.ray.rayDegrees) :
+    i (ρ n) ∉ recessionCone ℝ W.support :=
+  fun hmem => hout ((W.incoming_iff_of_mem_rayDegrees hn).mpr hmem)
+
 /-- A primitive degree killed by the projection gives an incoming wall. -/
 theorem incoming_of_degreeDirection_eq_zero (hz : ρ W.ray.generator = 0) : W.Incoming := by
   rw [Incoming, hz, map_zero]
@@ -147,6 +151,12 @@ theorem incoming_of_degreeDirection_eq_zero (hz : ρ W.ray.generator = 0) : W.In
 theorem normal_apply_eq {x y : V} (hx : x ∈ W.support) (hy : y ∈ W.support) :
     h.realCharacter W.normal x = h.realCharacter W.normal y :=
   (h.realCharacter W.normal).apply_eq_of_direction_le_ker W.direction_support.le hx hy
+
+/-- The projected direction of any integral multiple of the ray generator is tangent to the wall. -/
+theorem geometricDirection_mem_direction_support_of_eq_zsmul {n : Γ} {a : ℤ}
+    (hn : n = a • W.ray.generator) : i (ρ n) ∈ (affineSpan ℝ W.support).direction := by
+  rw [hn, map_zsmul, map_zsmul, ← Int.cast_smul_eq_zsmul ℝ]
+  exact Submodule.smul_mem _ _ W.geometricDirection_mem_direction_support
 
 /-- Walls whose affine spans have the same direction have commuting labels. -/
 theorem commute_label_of_direction_eq (W' : DirectedWall (d := d) h H)

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.DesignCol
 public import TauCeti.Statistics.HighDimensional.Lasso.Basic
-public import TauCeti.Statistics.HighDimensional.SparseRecovery.RestrictedEigenvalue
+public import TauCeti.Statistics.HighDimensional.SparseRecovery.RestrictedEigenvalue.Basic
 import TauCeti.Analysis.Matrix.EuclideanLin
 
 /-!
@@ -24,7 +24,7 @@ The rates compare `‖Δ_S‖₁` with the prediction error `‖XΔ‖² / n` th
 cone `C_L(S) = {δ | ‖δ_{Sᶜ}‖₁ ≤ L ‖δ_S‖₁}`, where `‖δ_S‖₁` is the restricted `ℓ¹` norm
 `EuclideanSpace.restrictedL1Norm δ S`: the compatibility constant `Matrix.compatibilityConstant`
 or the restricted eigenvalue condition `Matrix.HasRestrictedEigenvalue`, both defined in
-`TauCeti.Statistics.HighDimensional.SparseRecovery.RestrictedEigenvalue`.
+`TauCeti.Statistics.HighDimensional.SparseRecovery.RestrictedEigenvalue.Basic`.
 
 ## Main definitions
 

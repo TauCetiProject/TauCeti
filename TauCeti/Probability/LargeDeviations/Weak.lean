@@ -47,6 +47,9 @@ measures and extreme eigenvalues of Gaussian ensembles are proved.
   a continuous map into an `R₁` space.
 * `TauCeti.Probability.HasLDP.hasWeakLDP`: in an `R₁` space a large deviation principle is a weak
   one.
+* `TauCeti.Probability.IsExponentiallyTight.limsup_coe_mul_log_le_of_forall_isCompact`: under
+  exponential tightness at an inverse speed tending to `0`, a bound on the rates of the compact
+  parts of a set bounds the rate of the set.
 * `TauCeti.Probability.IsExponentiallyTight.limsup_coe_mul_log_le_of_isClosed`: under exponential
   tightness at an inverse speed tending to `0`, the compact-set upper bound extends to closed sets.
 * `TauCeti.Probability.IsExponentiallyTight.isGoodRateFunction`: under exponential tightness in an
@@ -57,6 +60,10 @@ measures and extreme eigenvalues of Gaussian ensembles are proved.
 * `TauCeti.Probability.exists_finset_limsup_coe_mul_log_measure_le_iSup`: at an eventually
   positive inverse speed tending to `0`, the rate of a compact set is at most the largest rate of
   finitely many of given neighbourhoods of its points.
+* `TauCeti.Probability.limsup_coe_mul_log_measure_le_biSup_of_isCompact`,
+  `TauCeti.Probability.IsExponentiallyTight.limsup_coe_mul_log_le_biSup_of_isClosed`: local upper
+  bounds by an extended-real function `J` give the bound `⨆ x ∈ K, J x` on compact sets, and under
+  exponential tightness the bound `⨆ x ∈ F, J x` on closed sets.
 * `TauCeti.Probability.hasWeakLDP_of_forall_nhds`: at an eventually positive inverse speed tending
   to `0`, local estimates at every point give the weak principle.
 
@@ -170,6 +177,32 @@ theorem HasLDP.hasWeakLDP [R1Space X] (h : HasLDP l ε μ I) : HasWeakLDP l ε �
 
 namespace IsExponentiallyTight
 
+/-- **Reduction to compact parts.** Under exponential tightness at an inverse speed tending to `0`,
+a bound `b` on the limsup rate of the part `s ∩ K` of a set `s` inside every compact set `K` is a
+bound on the limsup rate of `s` itself: off a compact set of large rate, the mass of `s` is
+exponentially negligible. -/
+theorem limsup_coe_mul_log_le_of_forall_isCompact (ht : IsExponentiallyTight l ε μ)
+    (hε : Tendsto ε l (𝓝 0)) {s : Set X} {b : EReal}
+    (hb : ∀ K : Set X, IsCompact K →
+      limsup (fun i => ((ε i : ℝ) : EReal) * ENNReal.log (μ i (s ∩ K))) l ≤ b) :
+    limsup (fun i => ((ε i : ℝ) : EReal) * ENNReal.log (μ i s)) l ≤ b := by
+  refine le_of_forall_gt fun c hc => ?_
+  obtain ⟨L, hL⟩ : ∃ L : ℝ, -(L : EReal) < c := by
+    obtain ⟨y, -, hy⟩ := EReal.exists_between_coe_real (bot_le.trans_lt hc)
+    exact ⟨-y, by simpa using hy⟩
+  obtain ⟨K, hKc, hKL⟩ := ht L
+  -- Split `s` into its compact part `s ∩ K` and the exponentially small remainder `Kᶜ`.
+  have hsplit (i : ι) : μ i s ≤ μ i (s ∩ K) + μ i Kᶜ :=
+    (measure_le_inter_add_sdiff (μ i) s K).trans
+      (add_le_add le_rfl (measure_mono (Set.sdiff_subset_compl s K)))
+  calc limsup (fun i => ((ε i : ℝ) : EReal) * ENNReal.log (μ i s)) l
+      ≤ limsup (fun i => ((ε i : ℝ) : EReal) * ENNReal.log (μ i (s ∩ K) + μ i Kᶜ)) l :=
+        ENNReal.limsup_coe_mul_log_mono (.of_forall hsplit)
+    _ ≤ max (limsup (fun i => ((ε i : ℝ) : EReal) * ENNReal.log (μ i (s ∩ K))) l)
+          (limsup (fun i => ((ε i : ℝ) : EReal) * ENNReal.log (μ i Kᶜ)) l) :=
+        (ENNReal.limsup_coe_mul_log_add _ _ hε).le
+    _ < c := max_lt ((hb K hKc).trans_lt hc) (hKL.trans_lt hL)
+
 /-- Under exponential tightness at an inverse speed tending to `0`, the large deviation upper bound
 on compact sets extends to closed sets. -/
 theorem limsup_coe_mul_log_le_of_isClosed (ht : IsExponentiallyTight l ε μ)
@@ -179,26 +212,10 @@ theorem limsup_coe_mul_log_le_of_isClosed (ht : IsExponentiallyTight l ε μ)
         -((⨅ x ∈ K, I x : ℝ≥0∞) : EReal))
     {F : Set X} (hF : IsClosed F) :
     limsup (fun i => ((ε i : ℝ) : EReal) * ENNReal.log (μ i F)) l ≤
-      -((⨅ x ∈ F, I x : ℝ≥0∞) : EReal) := by
-  refine le_of_forall_gt fun c hc => ?_
-  obtain ⟨L, hL⟩ : ∃ L : ℝ, -(L : EReal) < c := by
-    obtain ⟨y, -, hy⟩ := EReal.exists_between_coe_real (bot_le.trans_lt hc)
-    exact ⟨-y, by simpa using hy⟩
-  obtain ⟨K, hKc, hKL⟩ := ht L
-  -- Split `F` into its compact part `F ∩ K` and the exponentially small remainder `Kᶜ`.
-  have hsplit (i : ι) : μ i F ≤ μ i (F ∩ K) + μ i Kᶜ :=
-    (measure_le_inter_add_sdiff (μ i) F K).trans
-      (add_le_add le_rfl (measure_mono (Set.sdiff_subset_compl F K)))
-  have hFK : -((⨅ x ∈ F ∩ K, I x : ℝ≥0∞) : EReal) ≤ -((⨅ x ∈ F, I x : ℝ≥0∞) : EReal) :=
-    EReal.neg_le_neg_iff.2 <| EReal.coe_ennreal_le_coe_ennreal_iff.2 <|
-      biInf_mono fun _ hx => Set.mem_of_mem_inter_left hx
-  calc limsup (fun i => ((ε i : ℝ) : EReal) * ENNReal.log (μ i F)) l
-      ≤ limsup (fun i => ((ε i : ℝ) : EReal) * ENNReal.log (μ i (F ∩ K) + μ i Kᶜ)) l :=
-        ENNReal.limsup_coe_mul_log_mono (.of_forall hsplit)
-    _ ≤ max (limsup (fun i => ((ε i : ℝ) : EReal) * ENNReal.log (μ i (F ∩ K))) l)
-          (limsup (fun i => ((ε i : ℝ) : EReal) * ENNReal.log (μ i Kᶜ)) l) :=
-        (ENNReal.limsup_coe_mul_log_add _ _ hε).le
-    _ < c := max_lt (((hK _ (hKc.inter_left hF)).trans hFK).trans_lt hc) (hKL.trans_lt hL)
+      -((⨅ x ∈ F, I x : ℝ≥0∞) : EReal) :=
+  ht.limsup_coe_mul_log_le_of_forall_isCompact hε fun _ hK' =>
+    (hK _ (hK'.inter_left hF)).trans <| EReal.neg_le_neg_iff.2 <|
+      EReal.coe_ennreal_le_coe_ennreal_iff.2 <| biInf_mono fun _ hx => hx.1
 
 /-- Under exponential tightness in an `R₁` space, for instance a Hausdorff space, along a
 nontrivial filter, a lower semicontinuous function satisfying the large deviation lower bound on
@@ -267,6 +284,40 @@ theorem exists_finset_limsup_coe_mul_log_measure_le_iSup (hε : Tendsto ε l (�
     _ ≤ ⨆ x ∈ t, limsup (fun i => ((ε i : ℝ) : EReal) * ENNReal.log (μ i (U x))) l :=
         (ENNReal.limsup_coe_mul_log_sum _ t hε fun _ => hpos).le
 
+/-- **Compact upper bounds from local ones.** Let the inverse speed be eventually positive and
+tend to `0`, and let `J` be an extended-real function such that at every point `x` of a compact
+set `K`, the infimum of the limsup rates of the neighbourhoods of `x` is at most `J x`. Then the
+limsup rate of `K` is at most the supremum of `J` over `K`. -/
+theorem limsup_coe_mul_log_measure_le_biSup_of_isCompact (hε : Tendsto ε l (𝓝 0))
+    (hpos : ∀ᶠ i in l, 0 < ε i) {K : Set X} (hK : IsCompact K) {J : X → EReal}
+    (hJ : ∀ x ∈ K, ⨅ U ∈ 𝓝 x,
+      limsup (fun i => ((ε i : ℝ) : EReal) * ENNReal.log (μ i U)) l ≤ J x) :
+    limsup (fun i => ((ε i : ℝ) : EReal) * ENNReal.log (μ i K)) l ≤ ⨆ x ∈ K, J x := by
+  refine le_of_forall_gt fun c hc => ?_
+  -- Cover `K` by finitely many neighbourhoods whose rates are below `c`.
+  have hU (x : X) (hx : x ∈ K) : ∃ U ∈ 𝓝 x,
+      limsup (fun i => ((ε i : ℝ) : EReal) * ENNReal.log (μ i U)) l < c := by
+    simpa only [iInf_lt_iff, exists_prop] using (hJ x hx).trans_lt ((le_biSup J hx).trans_lt hc)
+  choose! U hUx hUc using hU
+  obtain ⟨t, htK, hKt⟩ := exists_finset_limsup_coe_mul_log_measure_le_iSup hε hpos hK hUx
+  refine hKt.trans_lt ?_
+  rw [← Finset.sup_eq_iSup]
+  exact (Finset.sup_lt_iff (bot_le.trans_lt hc)).2 fun x hx => hUc x (htK x hx)
+
+/-- **Closed upper bounds from local ones.** Under exponential tightness at an inverse speed
+tending to `0`, let `J` be an extended-real function such that at every point `x` of a closed set
+`F`, the infimum of the limsup rates of the neighbourhoods of `x` is at most `J x`. Then the limsup
+rate of `F` is at most the supremum of `J` over `F`. -/
+theorem IsExponentiallyTight.limsup_coe_mul_log_le_biSup_of_isClosed
+    (ht : IsExponentiallyTight l ε μ) (hε : Tendsto ε l (𝓝 0)) {F : Set X} (hF : IsClosed F)
+    {J : X → EReal}
+    (hJ : ∀ x ∈ F, ⨅ U ∈ 𝓝 x,
+      limsup (fun i => ((ε i : ℝ) : EReal) * ENNReal.log (μ i U)) l ≤ J x) :
+    limsup (fun i => ((ε i : ℝ) : EReal) * ENNReal.log (μ i F)) l ≤ ⨆ x ∈ F, J x :=
+  ht.limsup_coe_mul_log_le_of_forall_isCompact hε fun _ hK =>
+    (limsup_coe_mul_log_measure_le_biSup_of_isCompact hε ht.eventually_pos (hK.inter_left hF)
+      fun x hx => hJ x hx.1).trans (biSup_mono fun _ hx => hx.1)
+
 /-- **Local criterion for the weak large deviation principle.** Let the inverse speed be eventually
 positive and tend to `0`, and let `I` be lower semicontinuous. Suppose that at every point `x`,
 every neighbourhood of `x` has liminf rate at least `-I x`, and for every `c > -I x` some
@@ -279,18 +330,10 @@ theorem hasWeakLDP_of_forall_nhds
       -(I x : EReal) ≤ liminf (fun i => ((ε i : ℝ) : EReal) * ENNReal.log (μ i U)) l)
     (hI : LowerSemicontinuous I) (hε : Tendsto ε l (𝓝 0)) (hpos : ∀ᶠ i in l, 0 < ε i) :
     HasWeakLDP l ε μ I := by
-  refine ⟨hI, fun G hG => ?_, fun K hK => le_of_forall_gt fun c hc => ?_⟩
+  refine ⟨hI, fun G hG => ?_, fun K hK => ?_⟩
   · exact TauCeti.EReal.neg_coe_ennreal_biInf_le_iff.2 fun x hx => hlower x G (hG.mem_nhds hx)
-  -- Cover `K` by finitely many neighbourhoods whose rates are below `c`.
-  have hU (x : X) (hx : x ∈ K) : ∃ U ∈ 𝓝 x,
-      limsup (fun i => ((ε i : ℝ) : EReal) * ENNReal.log (μ i U)) l < c := by
-    have hxc : -(I x : EReal) < c :=
-      (EReal.neg_le_neg_iff.2 (EReal.coe_ennreal_le_coe_ennreal_iff.2 (biInf_le _ hx))).trans_lt hc
-    simpa only [iInf_lt_iff, exists_prop] using (hupper x).trans_lt hxc
-  choose! U hUx hUc using hU
-  obtain ⟨t, htK, hKt⟩ := exists_finset_limsup_coe_mul_log_measure_le_iSup hε hpos hK hUx
-  refine hKt.trans_lt ?_
-  rw [← Finset.sup_eq_iSup]
-  exact (Finset.sup_lt_iff (bot_le.trans_lt hc)).2 fun x hx => hUc x (htK x hx)
+  · exact (limsup_coe_mul_log_measure_le_biSup_of_isCompact hε hpos hK fun x _ => hupper x).trans
+      (iSup₂_le fun x hx => EReal.neg_le_neg_iff.2 <|
+        EReal.coe_ennreal_le_coe_ennreal_iff.2 (biInf_le _ hx))
 
 end TauCeti.Probability

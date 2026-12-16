@@ -6,6 +6,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Degree.Basic
+public import TauCeti.AlgebraicGeometry.IdealSheaf.Functor.UniversalFamily
 public import TauCeti.CategoryTheory.Subfunctor.Representable
 
 /-!
@@ -35,80 +36,80 @@ variable {X S : Scheme.{u}} {f : X ⟶ S} [IsProper f] [RelativeDimensionLE 1 f]
   {d : ℕ} {H : Over S}
   (e : (relativeEffectiveCartierDegreeSubfunctor f d).toFunctor.RepresentableBy H)
 
-/-- The ideal of the universal effective Cartier divisor on `H ×_S X`. -/
-def effectiveCartierUniversalIdeal : (pullback H.hom f).IdealSheafData :=
-  (e.homEquiv (𝟙 H)).val.val
+local notation "ιCartier" => relativeEffectiveCartierDegreeIdealInclusion f d
 
-/-- The universal ideal is the ideal classified by the identity of its parameter scheme. -/
-theorem effectiveCartierUniversalIdeal_def :
-    e.effectiveCartierUniversalIdeal = (e.homEquiv (𝟙 H)).val.val := (rfl)
+/-- The universal ideal is the underlying ideal of the divisor classified by the identity. -/
+theorem universalIdeal_relativeEffectiveCartierDegreeIdealInclusion :
+    e.universalIdeal ιCartier = (e.homEquiv (𝟙 H)).val.val :=
+  (e.universalIdeal_def ιCartier).trans (relativeEffectiveCartierDegreeIdealInclusion_app f d _ _)
 
-/-- The divisor classified by a morphism to `H` is the pullback of the universal divisor. -/
-@[simp↓]
-theorem effectiveCartierUniversalIdeal_comap {T : Over S} (t : T ⟶ H) :
-    (e.effectiveCartierUniversalIdeal.comap ((Over.pullback f).map t).left) =
-      (e.homEquiv t).val.val := by
-  have h := congrArg Subtype.val (e.homEquiv_comp_val t (𝟙 H))
-  simpa only [Category.comp_id, Subfunctor.toFunctor_map_val, baseChangeIdealSheafFunctor_map_apply,
-    effectiveCartierUniversalIdeal_def, Quiver.Hom.unop_op] using h.symm
+/-- Pulling back the universal ideal gives the underlying ideal of the classified divisor. -/
+theorem universalIdeal_comap_relativeEffectiveCartierDegreeIdealInclusion {T : Over S}
+    (t : T ⟶ H) :
+    (e.universalIdeal ιCartier).comap ((Over.pullback f).map t).left =
+      (e.homEquiv t).val.val :=
+  (e.universalIdeal_comap ιCartier t).trans
+    (relativeEffectiveCartierDegreeIdealInclusion_app f d _ _)
 
 /-- The universal ideal is a relative effective Cartier divisor over its parameter scheme. -/
-theorem isRelativeEffectiveCartier_effectiveCartierUniversalIdeal :
-    e.effectiveCartierUniversalIdeal.IsRelativeEffectiveCartier (pullback.fst H.hom f) :=
-  (mem_relativeEffectiveCartierSubfunctor_obj_iff f).mp (e.homEquiv (𝟙 H)).val.property
+theorem isRelativeEffectiveCartier_universalIdeal :
+    (e.universalIdeal ιCartier).IsRelativeEffectiveCartier (pullback.fst H.hom f) := by
+  rw [universalIdeal_relativeEffectiveCartierDegreeIdealInclusion]
+  exact (mem_relativeEffectiveCartierSubfunctor_obj_iff f).mp (e.homEquiv (𝟙 H)).val.property
 
-instance : IsFinite (e.effectiveCartierUniversalIdeal.subschemeι ≫ pullback.fst H.hom f) :=
-  e.isRelativeEffectiveCartier_effectiveCartierUniversalIdeal.isFinite
+instance : IsFinite ((e.universalIdeal ιCartier).subschemeι ≫ pullback.fst H.hom f) :=
+  e.isRelativeEffectiveCartier_universalIdeal.isFinite
 
-instance : Flat (e.effectiveCartierUniversalIdeal.subschemeι ≫ pullback.fst H.hom f) :=
-  e.isRelativeEffectiveCartier_effectiveCartierUniversalIdeal.flat
+instance : Flat ((e.universalIdeal ιCartier).subschemeι ≫ pullback.fst H.hom f) :=
+  e.isRelativeEffectiveCartier_universalIdeal.flat
 
 /-- The universal divisor is locally finitely presented over its parameter scheme when the
 ambient morphism is locally finitely presented. -/
-instance locallyOfFinitePresentation_effectiveCartierUniversalIdeal_subschemeι_comp_fst
+instance locallyOfFinitePresentation_universalIdeal_subschemeι_comp_fst
     [LocallyOfFinitePresentation f] :
     LocallyOfFinitePresentation
-      (e.effectiveCartierUniversalIdeal.subschemeι ≫ pullback.fst H.hom f) :=
+      ((e.universalIdeal ιCartier).subschemeι ≫ pullback.fst H.hom f) :=
   TauCeti.locallyOfFinitePresentation_subschemeι_comp_of_isEffectiveCartier
-    e.isRelativeEffectiveCartier_effectiveCartierUniversalIdeal.isEffectiveCartier
+    e.isRelativeEffectiveCartier_universalIdeal.isEffectiveCartier
 
 /-- The projection of the universal divisor has constant rank equal to its degree. -/
 @[simp]
-theorem finrank_effectiveCartierUniversalIdeal_subschemeι_comp_fst (h : H.left) :
-    (e.effectiveCartierUniversalIdeal.subschemeι ≫ pullback.fst H.hom f).finrank h = d :=
-  congrFun ((mem_relativeEffectiveCartierDegreeSubfunctor_obj_iff f).mp
+theorem finrank_universalIdeal_subschemeι_comp_fst (h : H.left) :
+    ((e.universalIdeal ιCartier).subschemeι ≫ pullback.fst H.hom f).finrank h = d := by
+  rw [universalIdeal_relativeEffectiveCartierDegreeIdealInclusion]
+  exact congrFun ((mem_relativeEffectiveCartierDegreeSubfunctor_obj_iff f).mp
     (e.homEquiv (𝟙 H)).property) h
 
 /-- The total space of the universal divisor, regarded as a scheme over `S`. -/
 abbrev effectiveCartierUniversalDivisor : Over S :=
-  Over.mk (e.effectiveCartierUniversalIdeal.subschemeι ≫ pullback.fst H.hom f ≫ H.hom)
+  Over.mk ((e.universalIdeal ιCartier).subschemeι ≫ pullback.fst H.hom f ≫ H.hom)
 
 /-- The projection of the universal divisor to its parameter scheme. -/
 def effectiveCartierUniversalProjection : e.effectiveCartierUniversalDivisor ⟶ H :=
-  Over.homMk (e.effectiveCartierUniversalIdeal.subschemeι ≫ pullback.fst H.hom f)
+  Over.homMk ((e.universalIdeal ιCartier).subschemeι ≫ pullback.fst H.hom f)
 
 /-- The marked point of the universal divisor as a morphism to the relative curve. -/
 def effectiveCartierUniversalPoint : e.effectiveCartierUniversalDivisor ⟶ Over.mk f :=
-  Over.homMk (e.effectiveCartierUniversalIdeal.subschemeι ≫ pullback.snd H.hom f)
+  Over.homMk ((e.universalIdeal ιCartier).subschemeι ≫ pullback.snd H.hom f)
     (by simp [pullback.condition])
 
 /-- The underlying projection is the first component of the universal closed immersion. -/
 @[simp]
 theorem effectiveCartierUniversalProjection_left :
     e.effectiveCartierUniversalProjection.left =
-      e.effectiveCartierUniversalIdeal.subschemeι ≫ pullback.fst H.hom f := (rfl)
+      (e.universalIdeal ιCartier).subschemeι ≫ pullback.fst H.hom f := (rfl)
 
 /-- The underlying marked point is the second component of the universal closed immersion. -/
 @[simp]
 theorem effectiveCartierUniversalPoint_left :
     e.effectiveCartierUniversalPoint.left =
-      e.effectiveCartierUniversalIdeal.subschemeι ≫ pullback.snd H.hom f := (rfl)
+      (e.universalIdeal ιCartier).subschemeι ≫ pullback.snd H.hom f := (rfl)
 
 /-- Pairing the universal projection and point recovers the universal closed immersion. -/
 @[simp↓]
 theorem lift_effectiveCartierUniversalProjection_effectiveCartierUniversalPoint_left :
     (lift e.effectiveCartierUniversalProjection e.effectiveCartierUniversalPoint).left =
-      e.effectiveCartierUniversalIdeal.subschemeι := by
+      (e.universalIdeal ιCartier).subschemeι := by
   apply pullback.hom_ext <;> simp
 
 /-- The universal marked point is contained in the divisor classified by the universal
@@ -116,7 +117,7 @@ projection. The reversed order is the order on defining ideals. -/
 theorem homEquiv_effectiveCartierUniversalProjection_le_ker_graphSection :
     (e.homEquiv e.effectiveCartierUniversalProjection).val.val ≤
       (graphSection e.effectiveCartierUniversalPoint).ker := by
-  rw [← e.effectiveCartierUniversalIdeal_comap,
+  rw [← e.universalIdeal_comap_relativeEffectiveCartierDegreeIdealInclusion,
     ← Scheme.IdealSheafData.le_map_iff_comap_le]
   simp only [Scheme.IdealSheafData.map_ker, graphSection_comp_pullback_map_eq_lift,
     lift_effectiveCartierUniversalProjection_effectiveCartierUniversalPoint_left,

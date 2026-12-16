@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Distribution.Rectifiable.Integral
+public import TauCeti.Analysis.Distribution.Rectifiable.Integral.Basic
 public import TauCeti.Analysis.Distribution.Flat.Simplex.Pushforward
 public import TauCeti.Analysis.Distribution.TestFunction.CubicalGrid
 import TauCeti.Topology.Algebra.Module.Alternating.TopDegree

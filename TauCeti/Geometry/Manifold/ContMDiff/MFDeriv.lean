@@ -43,6 +43,8 @@ its regularity at a point also loses one derivative.
   function is jointly `C^n` when `n + 1 ≤ m`.
 * `TauCeti.continuous_deriv_slice_fst_of_contMDiffAt`: the partial derivative in a scalar
   parameter is continuous along any slice where the family is jointly `C¹`.
+* `TauCeti.continuous_mul_deriv_slice_fst_of_zero_off`: a continuous weight supported on a
+  closed set only needs joint regularity on that part of the slice.
 * `ContMDiffAt.iteratedFDeriv_right`: the `i`-th iterated derivative in the vector-space variable
   of a jointly `C^n` family is jointly `C^m` when `m + i ≤ n`.
 * `ContMDiff.contMDiff_tangentMap_family`: the tangent maps of a jointly `C^m` family of maps
@@ -60,7 +62,7 @@ tangent field along the map (`ContMDiffAt.mfderiv_apply_sectionAlong`).
 
 public section
 
-open scoped ContDiff Manifold
+open scoped ContDiff Manifold Topology
 
 section SectionAlong
 
@@ -232,6 +234,22 @@ theorem continuous_deriv_slice_fst_of_contMDiffAt {u : 𝕜 → P → F} {t : �
   exact ((hu x).deriv_uncurry (n := 0) (by simp)).continuousAt.comp
     (continuousAt_const.prodMk continuousAt_id)
 
+/-- A continuous weight vanishing off a closed set gives a continuous weighted scalar
+derivative when the family is jointly `C¹` along the slice on that set. -/
+theorem continuous_mul_deriv_slice_fst_of_zero_off
+    {K : Set P} {u : 𝕜 → P → 𝕜} {w : P → 𝕜} {t : 𝕜}
+    (hK : IsClosed K) (hw : Continuous w) (hzero : ∀ x ∉ K, w x = 0)
+    (hu : ∀ x ∈ K, ContMDiffAt (𝓘(𝕜).prod J) 𝓘(𝕜) 1 (Function.uncurry u) (t, x)) :
+    Continuous (fun x ↦ w x * deriv (fun s ↦ u s x) t) := by
+  refine continuous_iff_continuousAt.2 fun x ↦ ?_
+  by_cases hx : x ∈ K
+  · exact hw.continuousAt.mul
+      (((hu x hx).deriv_uncurry (n := 0) (by simp)).continuousAt.comp
+        (continuousAt_const.prodMk continuousAt_id))
+  · refine (continuousAt_const (y := (0 : 𝕜))).congr_of_eventuallyEq ?_
+    have hnear : ∀ᶠ y in 𝓝 x, y ∉ K := hK.isOpen_compl.mem_nhds hx
+    exact hnear.mono fun y hy ↦ by simp only [hzero y hy, zero_mul]
+
 end TauCeti
 
 section TangentMap
@@ -296,7 +314,8 @@ theorem ContMDiffAt.contMDiffAt_totalSpaceMk_mvfderiv [IsManifold I 1 M]
     Trivial.continuousLinearMapAt_trivialization, ContinuousLinearMap.id_comp,
     inTangentCoordinates, TangentBundle.continuousLinearMapAt_model_space]
   ext v
-  exact mvfderiv_apply_eq_mfderiv_apply f y _
+  exact (mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply f y _).trans
+    (NormedSpace.fromTangentSpace_apply _ _)
 
 /-- **The differential of a `C^(n+1)` function is a `C^n` covector field**: `x ↦ df_x` is a `C^n`
 section of the bundle of linear maps `TangentSpace I x →L[ℝ] F`, which is the cotangent bundle

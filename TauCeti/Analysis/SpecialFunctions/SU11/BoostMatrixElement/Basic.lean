@@ -16,6 +16,7 @@ import TauCeti.Analysis.Fourier.AddCircle
 import TauCeti.Analysis.Fourier.FourierCoeffOn
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleMap
 import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.Analysis.SpecialFunctions.Integrals.FourierCharacter
 import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric.FourierCoefficients
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Periodic
 

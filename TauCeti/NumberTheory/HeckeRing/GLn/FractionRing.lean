@@ -51,6 +51,9 @@ finite group `GL_ι(R ⧸ (b c))`, so it has finite index in `GL_ι(R)`, and it 
 * `HeckeRing.GLn.inv_mul_map_mul_mem_integralGL_of_map_eq`: a conjugate `g⁻¹ γ g` of
   `γ ∈ GL_ι(R)` with integral entries lies in `GL_ι(R)`, since its determinant is that of `γ`
   (`HeckeRing.GLn.det_inv_mul_map_mul`).
+* `HeckeRing.GLn.inv_mul_map_mul_mem_integralGL_of_eq_one_add_smul`: the conjugation step of the
+  congruence argument: if `b g` and `c g⁻¹` are integral, the conjugate of `γ = 1 + b c C` is the
+  integral matrix `g⁻¹ γ g = 1 + (c g⁻¹) C (b g)`, so it lies in `GL_ι(R)`.
 * `HeckeRing.GLn.commensurator_integralGL_eq_top`: the commensurator of `GL_ι(R)` in `GL_ι(K)` is
   the whole group.
 * the `IsHeckeTriple` instance for `(⊤, GL_ι(R))`.
@@ -179,12 +182,33 @@ theorem inv_mul_map_mul_mem_integralGL_of_map_eq (hinj : Function.Injective (alg
     g⁻¹ * GeneralLinearGroup.map (algebraMap R K) γ * g ∈ integralGL R K ι :=
   mem_integralGL_of_map_eq hinj hA (det_inv_mul_map_mul g γ)
 
+/-- **The conjugation step of the congruence argument.** Let `algebraMap R K` be injective. If
+`b g = A` and `c g⁻¹ = B` are integral and `γ = 1 + b c C` for a matrix `C` over `R`, then the
+conjugate `g⁻¹ γ g`, which is the integral matrix `1 + B C A`, lies in `GL_ι(R)`. -/
+theorem inv_mul_map_mul_mem_integralGL_of_eq_one_add_smul
+    (hinj : Function.Injective (algebraMap R K)) {g : GL ι K} {b c : R} {A B C : Matrix ι ι R}
+    (hA : A.map (algebraMap R K) = b • (g : Matrix ι ι K))
+    (hB : B.map (algebraMap R K) = c • (↑g⁻¹ : Matrix ι ι K)) {γ : GL ι R}
+    (hγ : (γ : Matrix ι ι R) = 1 + (b * c) • C) :
+    g⁻¹ * GeneralLinearGroup.map (algebraMap R K) γ * g ∈ integralGL R K ι := by
+  refine inv_mul_map_mul_mem_integralGL_of_map_eq hinj (A := 1 + B * C * A) ?_
+  -- `g⁻¹ γ g = g⁻¹ (1 + b c C) g = 1 + (c g⁻¹) C (b g) = 1 + B C A`
+  have hg : (↑g⁻¹ : Matrix ι ι K) * g = 1 := by
+    rw [← Units.val_mul, inv_mul_cancel, Units.val_one]
+  rw [← RingHom.mapMatrix_apply, map_add, map_one, map_mul, map_mul]
+  simp only [RingHom.mapMatrix_apply]
+  rw [hA, hB, Units.val_mul, Units.val_mul, GeneralLinearGroup.val_map_apply, hγ,
+    Matrix.map_add _ (map_add _), Matrix.map_one _ (map_zero _) (map_one _),
+    Matrix.map_smul _ _ fun a ↦ by rw [smul_eq_mul, map_mul, Algebra.smul_def], mul_add, add_mul,
+    Matrix.mul_one, hg]
+  simp only [smul_mul_assoc, mul_smul_comm, smul_smul, Matrix.mul_assoc]
+
 section Commensurator
 
 variable {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
 
-/-- **The conjugation step.** If `b g` and `c g⁻¹` are integral and `γ ∈ GL_ι(R)` is congruent to
-`1` modulo `b c`, then `g⁻¹ γ g` lies in `GL_ι(R)`. -/
+/-- The conjugation step for the congruence subgroup: if `b g` and `c g⁻¹` are integral and
+`γ ∈ GL_ι(R)` is congruent to `1` modulo `b c`, then `g⁻¹ γ g` lies in `GL_ι(R)`. -/
 private theorem inv_mul_map_mul_mem_integralGL {g : GL ι K} {b c : R} {A B : Matrix ι ι R}
     (hA : A.map (algebraMap R K) = b • (g : Matrix ι ι K))
     (hB : B.map (algebraMap R K) = c • (↑g⁻¹ : Matrix ι ι K)) {γ : GL ι R}
@@ -205,18 +229,7 @@ private theorem inv_mul_map_mul_mem_integralGL {g : GL ι K} {b c : R} {A B : Ma
   have hγC : (γ : Matrix ι ι R) = 1 + (b * c) • Matrix.of C := by
     ext i j
     simp [hC]
-  -- `g⁻¹ γ g = g⁻¹ (1 + b c C) g = 1 + (c g⁻¹) C (b g) = 1 + B C A`
-  refine inv_mul_map_mul_mem_integralGL_of_map_eq (IsFractionRing.injective R K)
-    (A := 1 + B * Matrix.of C * A) ?_
-  have hg : (↑g⁻¹ : Matrix ι ι K) * g = 1 := by
-    rw [← Units.val_mul, inv_mul_cancel, Units.val_one]
-  rw [← RingHom.mapMatrix_apply, map_add, map_one, map_mul, map_mul]
-  simp only [RingHom.mapMatrix_apply]
-  rw [hA, hB, Units.val_mul, Units.val_mul, GeneralLinearGroup.val_map_apply, hγC,
-    Matrix.map_add _ (map_add _), Matrix.map_one _ (map_zero _) (map_one _),
-    Matrix.map_smul _ _ fun a ↦ by rw [smul_eq_mul, map_mul, Algebra.smul_def], mul_add, add_mul,
-    Matrix.mul_one, hg]
-  simp only [smul_mul_assoc, mul_smul_comm, smul_smul, Matrix.mul_assoc]
+  exact inv_mul_map_mul_mem_integralGL_of_eq_one_add_smul (IsFractionRing.injective R K) hA hB hγC
 
 variable [Ring.HasFiniteQuotients R]
 

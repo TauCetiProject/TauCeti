@@ -51,12 +51,12 @@ theorem SmoothForm.mpullback_toDiffeomorphSourceTarget_eq_iff
       ∀ x ∈ Φ.source, TauCeti.mpullback I I' Φ τ.val x = σ.val x := by
   refine ⟨fun h x hx ↦ ?_, fun h ↦ Subtype.ext (funext fun x ↦ ?_)⟩
   · have hx' := congrArg (fun β : SmoothForm I _ F k ↦ β.val ⟨x, hx⟩) h
-    simp only [SmoothForm.coe_mpullback, mpullback_toDiffeomorphSourceTarget_apply Φ (by simp),
+    simp only [SmoothForm.coe_mpullback, mpullback_toDiffeomorphSourceTarget_apply Φ,
       mpullback_subtype_val_apply] at hx'
     -- The two sides live in the fibres at `⟨x, hx⟩` of the source and at `x` of `M`, which are
     -- both the model fibre.
     exact hx'
-  · simp only [SmoothForm.coe_mpullback, mpullback_toDiffeomorphSourceTarget_apply Φ (by simp),
+  · simp only [SmoothForm.coe_mpullback, mpullback_toDiffeomorphSourceTarget_apply Φ,
       mpullback_subtype_val_apply]
     exact h x x.property
 

@@ -23,7 +23,8 @@ In a seminormed group, `Metric.infDist x s` is the infimum of the norms `‖x - 
 (`Metric.infDist_eq_iInf_norm_sub`); for a set containing `0`, such as a pointed cone, it is at
 most the norm, `infDist x s ≤ ‖x‖` (`Metric.infDist_le_norm_of_zero_mem`). A bound
 `r ≤ C * dist x y` at every point `y` of a nonempty set passes to `r ≤ C * infDist x s`
-(`Metric.le_mul_infDist`); this is how quasi-optimality estimates against every element of a
+(`Metric.le_mul_infDist`, and `Metric.le_mul_infDist_add_mul_infDist` for a bound involving two
+sets); this is how quasi-optimality estimates against every element of a
 subspace become estimates against the distance to it. On a bounded set the distance to the
 complement is bounded (`Bornology.IsBounded.exists_forall_infDist_compl_le`), and at a point of an
 open set with nonempty complement it is positive (`IsOpen.infDist_compl_pos`).
@@ -53,7 +54,9 @@ conventions for `hausdorffDist` and for the real supremum of an unbounded family
 A `K`-Lipschitz map with `K ≠ 0` multiplies the extended distance from a point to a set, and the
 Hausdorff extended distance between two sets, by at most `K`
 (`LipschitzWith.infEDist_image_le`, `LipschitzWith.hausdorffEDist_image_le`). This is what makes
-the union-of-images operator of an iterated function system a contraction. Between pseudometric
+the union-of-images operator of an iterated function system a contraction. For nonempty sets the
+bound on the Hausdorff extended distance holds for every `K`, also `K = 0`
+(`LipschitzWith.hausdorffEDist_image_le_of_nonempty`). Between pseudometric
 spaces, a `K`-Lipschitz map sending a nonempty set `s` into `t` satisfies
 `infDist (f x) t ≤ K * infDist x s` (`LipschitzWith.infDist_le_mul_infDist_of_mapsTo`).
 
@@ -137,6 +140,18 @@ theorem le_mul_infDist {X : Type*} [PseudoMetricSpace X] {x : X} {s : Set X} {r 
     exact le_ciInf fun y ↦ h y y.property
   · obtain ⟨y, hy⟩ := hs
     exact (h y hy).trans (mul_le_mul_of_nonpos_left (infDist_le_dist_of_mem hy) hC.le)
+
+/-- The two-set form of `Metric.le_mul_infDist`: a bound `r ≤ C * dist x y + D * dist x' y'`
+holding for all points `y ∈ s` and `y' ∈ t` of nonempty sets passes to
+`r ≤ C * infDist x s + D * infDist x' t`. -/
+theorem le_mul_infDist_add_mul_infDist {X Y : Type*} [PseudoMetricSpace X]
+    [PseudoMetricSpace Y] {x : X} {x' : Y} {s : Set X} {t : Set Y} {r C D : ℝ} (hs : s.Nonempty)
+    (ht : t.Nonempty) (h : ∀ y ∈ s, ∀ y' ∈ t, r ≤ C * dist x y + D * dist x' y') :
+    r ≤ C * infDist x s + D * infDist x' t := by
+  have h' : ∀ y' ∈ t, r - C * infDist x s ≤ D * dist x' y' := fun y' hy' ↦ by
+    have := le_mul_infDist hs fun y hy ↦ sub_le_iff_le_add.2 (h y hy y' hy')
+    linarith
+  linarith [le_mul_infDist ht h']
 
 /-- On a bounded set the distance to the complement is bounded. If the complement is empty the
 distance is `0`; otherwise it is at most the distance to any point of the complement. -/
@@ -291,6 +306,19 @@ theorem hausdorffEDist_image_le (hf : LipschitzWith K f) (hK : K ≠ 0) (s t : S
   · rw [hausdorffEDist_comm]
     exact (hf.infEDist_image_le hK x s).trans
       (mul_le_mul_right (infEDist_le_hausdorffEDist_of_mem hx) _)
+
+/-- A `K`-Lipschitz map multiplies the Hausdorff extended distance between two nonempty sets by at
+most `K`, for every `K`, including `K = 0`, where the points of the image of each set are within
+distance `0` of every point of the image of the other. -/
+theorem hausdorffEDist_image_le_of_nonempty (hf : LipschitzWith K f) {s t : Set X}
+    (hs : s.Nonempty) (ht : t.Nonempty) :
+    hausdorffEDist (f '' s) (f '' t) ≤ K * hausdorffEDist s t := by
+  rcases eq_or_ne K 0 with rfl | hK
+  · rw [ENNReal.coe_zero, zero_mul]
+    refine (hausdorffEDist_le_ediam (hs.image f) (ht.image f)).trans ?_
+    simpa only [Set.image_union, ENNReal.coe_zero, zero_mul, nonpos_iff_eq_zero] using
+      hf.ediam_image_le (s ∪ t)
+  · exact hf.hausdorffEDist_image_le hK s t
 
 end LipschitzWith
 

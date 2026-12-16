@@ -33,12 +33,14 @@ explicit bounding finset, while coefficient lemmas characterize the resulting La
 ## Main definitions
 
 * `TauCeti.HasFiniteLaurentSupport`: termwise finite-dimensionality and finite support.
-* `TauCeti.HasFiniteLaurentSupport.reindex_add`: translation of the internal degree preserves
-  finite Laurent support.
+* `TauCeti.HasFiniteLaurentSupport.reindex_add` and `TauCeti.HasFiniteLaurentSupport.reindex_neg`:
+  translation and reversal of the internal degree preserve finite Laurent support.
 * `TauCeti.gradedDimension`: the Laurent polynomial with coefficient `dim_k(V j)` at `j`.
 * `TauCeti.targetShiftGradedDimension`: the target-shift convention with exponent `-j`.
 * `TauCeti.targetShiftGradedDimension_reindex_add`: translation of the family multiplies this
   polynomial by the corresponding Laurent monomial.
+* `TauCeti.gradedDimension_reindex_neg`: the target-shift graded dimension of `V` is the graded
+  dimension of the reversed family `j ↦ V (-j)`.
 * `TauCeti.laurentEval_one_gradedDimension` and
   `TauCeti.laurentEval_one_targetShiftGradedDimension`: both conventions evaluate at `q = 1` to the
   dimension of the direct sum of all the pieces.
@@ -209,6 +211,14 @@ theorem reindex_add (h : HasFiniteLaurentSupport k V) (r : ℤ) :
     (f := fun j => Module.finrank k (V j)) (g := fun j : ℤ => j + r)
     (add_left_injective r) h.finite_finrankSupport
 
+/-- A finite Laurent support is preserved by reversing the degree index. -/
+theorem reindex_neg (h : HasFiniteLaurentSupport k V) :
+    HasFiniteLaurentSupport k (fun j => V (-j)) := by
+  refine ⟨fun j => h.finiteDimensional (-j), ?_⟩
+  exact Function.HasFiniteSupport.fun_comp_of_injective
+    (f := fun j => Module.finrank k (V j)) (g := fun j : ℤ => -j)
+    neg_injective h.finite_finrankSupport
+
 end HasFiniteLaurentSupport
 
 /-- The **graded dimension** of a finitely Laurent-supported family of vector spaces.  Its
@@ -347,6 +357,13 @@ theorem targetShiftGradedDimension_reindex_add (h : HasFiniteLaurentSupport k V)
       T r * targetShiftGradedDimension k V h := by
   simp only [targetShiftGradedDimension]
   rw [gradedDimension_reindex_add h r, map_mul, invert_T, neg_neg]
+
+/-- Reversing the degree index turns the graded dimension into the target-shift graded
+dimension: both have coefficient `dim_k(V (-j))` at `qʲ`. -/
+theorem gradedDimension_reindex_neg (h : HasFiniteLaurentSupport k V) :
+    gradedDimension k (fun j => V (-j)) h.reindex_neg = targetShiftGradedDimension k V h := by
+  ext j
+  simp
 
 /-- The support of the target-shift graded dimension is the negation of the set of degrees with
 nonzero dimension. -/

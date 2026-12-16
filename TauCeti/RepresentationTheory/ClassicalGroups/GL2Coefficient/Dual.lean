@@ -49,7 +49,7 @@ theorem nonempty_equiv_dual_gl2CoefficientRep {a b : ℤ} (hab : b ≤ a) :
     (W' := GL2CoefficientSpace ℂ (-b) (-a)) (isRationalRep_gl2CoefficientRep a b).dual
     (isRationalRep_gl2CoefficientRep (-b) (-a)) fun t ↦ ?_
   refine (Representation.char_dual (V := GL2CoefficientSpace ℂ a b) (gl2CoefficientRep ℂ a b)
-    (diagGL t)).trans ?_
+    (Matrix.GeneralLinearGroup.diagonal t)).trans ?_
   rw [← map_inv,
     Representation.character_diagGL_eq_finsum_finrank_weightSpace _ hchar
       iSup_weightSpace_gl2CoefficientRep_eq_top,

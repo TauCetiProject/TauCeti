@@ -680,11 +680,13 @@ noncomputable def comap {B : Type*} [CommRing B] [TopologicalSpace B]
     (hf.isInducing.comp IsInducing.subtypeVal).codRestrict fun b ↦ b.property
   { ringOfDefinition := P.ringOfDefinition.comap f
     isOpen_ringOfDefinition := P.isOpen_ringOfDefinition.preimage hf.continuous
-    idealOfDefinition := P.idealOfDefinition.comap e
+    idealOfDefinition := P.idealOfDefinition.comap (e : P.ringOfDefinition.comap f →+* _)
     fg_idealOfDefinition := by
       rw [← Ideal.map_symm]
-      exact P.fg_idealOfDefinition.map e.symm.toRingHom
-    isAdic_idealOfDefinition := P.isAdic_idealOfDefinition.comap e he }
+      exact P.fg_idealOfDefinition.map (RingHomClass.toRingHom e.symm)
+    -- Elaborating this field as a tactic block, once the ideal above is fixed, avoids a costly
+    -- unification of the bundled coercion of `e` against the structure's own field.
+    isAdic_idealOfDefinition := by exact P.isAdic_idealOfDefinition.comap e he }
 
 /-- The ring of definition of the pullback pair of definition is the preimage of the original
 one. -/
@@ -730,7 +732,7 @@ theorem comap_idealImage {B : Type*} [CommRing B] [TopologicalSpace B]
     have hx : f x ∈ P.ringOfDefinition := hzx ▸ z.property
     have hez : e ⟨x, hx⟩ = z := Subtype.ext <|
       (P.coe_comapRingOfDefinitionEquiv_apply f hf.injective hP ⟨x, hx⟩).trans hzx.symm
-    exact ⟨⟨x, hx⟩, by rwa [Ideal.mem_comap, hez], rfl⟩
+    exact ⟨⟨x, hx⟩, by rwa [Ideal.mem_comap, RingHom.coe_coe, hez], rfl⟩
 
 
 end PairOfDefinition
@@ -1051,7 +1053,7 @@ theorem PairOfDefinition.isAdicComplete_span_singleton {A : Type*} [CommRing A]
     rw [← Ideal.comap_symm, Ideal.mem_comap,
       PairOfDefinition.mem_ofIsPseudoUniformizer_idealOfDefinition,
       SubsemiringClass.mem_span_singleton_iff _ ϖ.property]
-    simp only [e, RingEquiv.subringCongr_symm, RingEquiv.coe_subringCongr_apply]
+    simp only [e, RingEquiv.subringCongr_symm, RingHom.coe_coe, RingEquiv.coe_subringCongr_apply]
   rw [← hI]
   exact (IsAdicComplete.congr_ringEquiv Q.idealOfDefinition e).mpr
     Q.isAdicComplete_idealOfDefinition

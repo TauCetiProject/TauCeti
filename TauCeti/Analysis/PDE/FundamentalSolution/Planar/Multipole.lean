@@ -30,11 +30,11 @@ yields the **planar exterior multipole expansion**:
 
 `G(x - y) = G(x) + ∑_{k ≥ 1} (2 * π * k)⁻¹ * Re ((y / x) ^ k)`.
 
-Whereas `TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.Multipole` produces an abstract power
-series on a ball of radius `c ‖x‖` for an unspecified dimensional constant `0 < c < 1`, the complex
-logarithm supplies an explicit multilinear series (`TauCeti.planarMultipoleSeries`), an explicit
-holomorphic polynomial (`TauCeti.planarMultipolePolynomial`) whose real part gives the partial sums,
-and the **sharp** convergence radius `‖x‖` (`TauCeti.radius_planarMultipoleSeries`,
+Whereas `TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.Multipole.Basic` produces an abstract
+power series on a ball of radius `c ‖x‖` for an unspecified dimensional constant `0 < c < 1`, the
+complex logarithm supplies an explicit multilinear series (`TauCeti.planarMultipoleSeries`), an
+explicit holomorphic polynomial (`TauCeti.planarMultipolePolynomial`) whose real part gives the
+partial sums, and the **sharp** convergence radius `‖x‖` (`TauCeti.radius_planarMultipoleSeries`,
 `TauCeti.hasFPowerSeriesOnBall_planarNewtonianKernel_sub`).
 
 Applying `HasFPowerSeriesOnBall.tendstoUniformlyOn_iteratedFDeriv_partialSum_of_harmonicAt` shows

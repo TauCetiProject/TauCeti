@@ -259,9 +259,10 @@ theorem eLpNorm_convolution_le (hf : AEStronglyMeasurable f μ) (hg : AEStrongly
 bilinear map `L` of an integrable `f` and `g ∈ Lᵖ` lies in `Lᵖ`. -/
 theorem Integrable.memLp_convolution {p : ℝ≥0∞} (hf : Integrable f μ) (hg : MemLp g p μ)
     (hp : 1 ≤ p) : MemLp (f ⋆[L, μ] g) p μ :=
-  (eLpNorm_convolution_le L hf.aestronglyMeasurable hg.aestronglyMeasurable hp).trans_lt
-    (ENNReal.mul_lt_top (ENNReal.mul_lt_top eNorm_lt_top
-      (memLp_one_iff_integrable.2 hf).eLpNorm_lt_top) hg.eLpNorm_lt_top)
+  (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hp).ne').2 <|
+    (eLpNorm_convolution_le L hf.aestronglyMeasurable hg.aestronglyMeasurable hp).trans_lt
+      (ENNReal.mul_lt_top (ENNReal.mul_lt_top eNorm_lt_top
+        (memLp_one_iff_integrable.2 hf).eLpNorm_lt_top) hg.eLpNorm_lt_top)
 
 omit [NormedSpace ℝ F] in
 /-- For an integrable `f` and `g ∈ Lᵖ` with `1 ≤ p ≤ ∞`, the integrand `t ↦ L (f t) (g (x - t))`
@@ -434,10 +435,16 @@ variable {𝕜 E E' F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGrou
 `1/p + 1/r = 1 + 1/q`, the convolution along a continuous bilinear map `L` of `f ∈ Lᵖ` and
 `g ∈ Lʳ` lies in `Lᵠ`. -/
 theorem MemLp.memLp_convolution [NormedSpace ℝ F] (hf : MemLp f p μ) (hg : MemLp g r μ)
-    (hp : 1 ≤ p) (hr : 1 ≤ r) (hpqr : p⁻¹ + r⁻¹ = 1 + q⁻¹) : MemLp (f ⋆[L, μ] g) q μ :=
-  (eLpNorm_convolution_le_of_inv_add_inv_eq L hp hr hpqr hf.aestronglyMeasurable
-    hg.aestronglyMeasurable).trans_lt
-    (ENNReal.mul_lt_top (ENNReal.mul_lt_top eNorm_lt_top hf.eLpNorm_lt_top) hg.eLpNorm_lt_top)
+    (hp : 1 ≤ p) (hr : 1 ≤ r) (hpqr : p⁻¹ + r⁻¹ = 1 + q⁻¹) : MemLp (f ⋆[L, μ] g) q μ := by
+  -- `q = 0` would force `p⁻¹ + r⁻¹ = ∞`, that is `p = 0` or `r = 0`.
+  have hq : q ≠ 0 := by
+    rintro rfl
+    simp only [ENNReal.inv_zero, add_top, ENNReal.add_eq_top, ENNReal.inv_eq_top] at hpqr
+    rcases hpqr with rfl | rfl <;> simp_all
+  exact (memLp_iff_eLpNorm_of_ne_zero hq).2 <|
+    (eLpNorm_convolution_le_of_inv_add_inv_eq L hp hr hpqr hf.aestronglyMeasurable
+      hg.aestronglyMeasurable).trans_lt
+      (ENNReal.mul_lt_top (ENNReal.mul_lt_top eNorm_lt_top hf.eLpNorm_lt_top) hg.eLpNorm_lt_top)
 
 /-- For `f ∈ Lᵖ` and `g ∈ Lʳ` with `1 ≤ p, r ≤ ∞` and `1/p + 1/r = 1 + 1/q`, the integrand
 `t ↦ L (f t) (g (x - t))` of the convolution is integrable at almost every `x`. -/

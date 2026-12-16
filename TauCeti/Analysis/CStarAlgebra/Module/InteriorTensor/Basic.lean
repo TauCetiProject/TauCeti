@@ -204,7 +204,7 @@ noncomputable def core : PosSemidefCStarModule.Core A (Pre E φ) where
   inner t t' := innerForm φ t.toTensor t'.toTensor
   inner_add_right := by simp
   inner_self_nonneg := innerForm_self_nonneg φ _
-  inner_op_smul_right {a x y} := innerForm_coeffAction_right φ a x.toTensor y.toTensor
+  inner_smul_right {a x y} := innerForm_coeffAction_right φ a x.toTensor y.toTensor
   inner_smul_right_complex := by simp
   star_inner x y := star_innerForm φ x.toTensor y.toTensor
 

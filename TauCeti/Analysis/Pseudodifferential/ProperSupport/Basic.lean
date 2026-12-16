@@ -306,8 +306,8 @@ private theorem contDiff_cutoffCoeff (s : ℝ) :
         (differentiableAt_cutoffCoeff_and_fderiv_apply χ b s p).1]
       simp only [coordinateDeriv_fst_cutoffCoeff, coordinateDeriv_snd_cutoffCoeff]
     rw [h]
-    exact (ContDiff.sum fun j _ ↦ (contDiff_cutoffCoeff s k _).const_smul _).add
-      (ContDiff.sum fun j _ ↦ (contDiff_cutoffCoeff s k _).const_smul _)
+    exact (ContDiff.sum fun j _ ↦ (contDiff_cutoffCoeff s k _).const_smul (v.1 j)).add
+      (ContDiff.sum fun j _ ↦ (contDiff_cutoffCoeff s k _).const_smul (v.2 j))
 
 /-- The coefficient `c_s` grows at most like `⟨ξ⟩ ^ m`, uniformly for scales `|s| ≤ R` and
 positions in a compact set. -/

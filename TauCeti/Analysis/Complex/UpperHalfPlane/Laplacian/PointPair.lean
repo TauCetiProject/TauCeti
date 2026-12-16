@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Metric
 public import Mathlib.Topology.MetricSpace.IsometricSMul
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Laplacian.Basic
-public import TauCeti.Analysis.SpecialFunctions.Legendre.SecondKind
+public import TauCeti.Analysis.SpecialFunctions.Legendre.SecondKind.Basic
 import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Comp

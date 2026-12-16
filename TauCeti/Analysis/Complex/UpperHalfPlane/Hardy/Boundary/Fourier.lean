@@ -36,7 +36,7 @@ theorem MemUpperHalfPlaneHardy.coeFn_fourier_slice_of_ae_tendsto
     {F : ℂ → ℂ} {f : ℝ → ℂ} (hF : MemUpperHalfPlaneHardy 2 F) (hf : MemLp f 2 volume)
     (hlim : ∀ᵐ x : ℝ, Tendsto (fun y : ℝ ↦ F (x + y * I)) (𝓝[>] 0) (𝓝 (f x)))
     {y : ℝ} (hy : 0 < y) :
-    ⇑(𝓕 ((hF.memLp_slice hy).toLp _) : Lp ℂ 2 (volume : Measure ℝ)) =ᵐ[volume]
+    ⇑(𝓕 ((hF.memLp_slice two_ne_zero hy).toLp _) : Lp ℂ 2 (volume : Measure ℝ)) =ᵐ[volume]
       fun ξ : ℝ ↦ (Real.exp (-(2 * Real.pi * y * |ξ|)) : ℂ) •
         (𝓕 (hf.toLp f) : Lp ℂ 2 (volume : Measure ℝ)) ξ := by
   have hk := isPoissonFinite_volume.integrable_upperHalfPlanePoissonKernel ((y : ℂ) * I)

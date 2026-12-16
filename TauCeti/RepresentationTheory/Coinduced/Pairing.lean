@@ -45,6 +45,11 @@ algebraic modular forms.
 * `Representation.isInvariantSesqForm_coindPairing`: the pairing is invariant under right
   translation by `G`.
 * `Representation.isSymm_coindPairing`: the pairing is hermitian when `B` is.
+* `Representation.coindPairing_eq_inv_relIndex_smul_doubleCosetClassSum`: the pairing at a
+  finite-index level fixing both functions, as a weighted class sum.
+* `Representation.map_coindPairing_self_pos`, `Representation.re_coindPairing_self_pos`: the
+  pairing is positive definite when `B` is, after an additive map to an ordered `ℚ`-module.
+* `Representation.coindPairing_self_eq_zero_iff`: `⟨f, f⟩_B = 0` only for `f = 0`.
 
 ## References
 
@@ -57,7 +62,9 @@ The pairing follows `New.smoothPairing`, `New.smoothPairing_apply`,
 `src/Lib/Adelic/AutomorphicForms/SmoothAlgebraicForms.lean` of grh-lean
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), there stated for
 algebraic modular forms on a definite unitary group; here it is stated for smooth vectors of any
-coinduced representation.
+coinduced representation. The positivity `re_coindPairing_self_pos` follows the positivity step of
+`New.Space.exists_isUnitary_formTranslation` in
+`src/Lib/Adelic/AutomorphicForms/HeckeEigenforms.lean` of the same repository.
 -/
 
 public section
@@ -100,7 +107,7 @@ section Pairing
 
 variable {R H G W : Type*} [CommRing R] [StarRing R] [Module ℚ R] [Group H] [Group G]
   [AddCommMonoid W] [Module R W] {φ : H →* G} {σ : Representation R H W}
-  {B : W →ₗ⋆[R] W →ₗ[R] R} [TopologicalSpace G] [IsTopologicalGroup G] {K : Subgroup G}
+  {B : W →ₗ⋆[R] W →ₗ[R] R} [TopologicalSpace G] [SeparatelyContinuousMul G] {K : Subgroup G}
 
 /-- Additivity of the class integral on two pointwise pairings of smooth coinduced functions, the
 step shared by the additivity of `coindPairing` in each variable. -/
@@ -185,6 +192,70 @@ theorem isSymm_coindPairing (hK : HasFiniteType φ.range K) (hB : IsInvariantSes
     exact congrArg _ (funext fun g ↦ by
       rw [Function.comp_apply, starAddEquiv_apply, ← starRingEnd_apply, hBs.eq])
 
+/-- **The pairing at a fixed level.** If `J ⊂ K` has finite index and fixes `f` and `f'` under right
+translation, then `⟨f, f'⟩_B = [K : J]⁻¹ S_{Γ,J}(g ↦ B (f g) (f' g))`. -/
+theorem coindPairing_eq_inv_relIndex_smul_doubleCosetClassSum (hK : HasFiniteType φ.range K)
+    (hB : IsInvariantSesqForm σ B) {J : Subgroup G} (hJK : J ≤ K) [J.IsFiniteRelIndex K]
+    {f f' : S.toSubmodule}
+    (hf : ∀ j ∈ J, ∀ g, (f : coindV φ σ).val (g * j) = (f : coindV φ σ).val g)
+    (hf' : ∀ j ∈ J, ∀ g, (f' : coindV φ σ).val (g * j) = (f' : coindV φ σ).val g) :
+    coindPairing B S hS hK hB f f' = (J.relIndex K : ℚ)⁻¹ •
+      doubleCosetClassSum φ.range J
+        fun g ↦ B ((f : coindV φ σ).val g) ((f' : coindV φ σ).val g) := by
+  rw [coindPairing_apply]
+  exact classIntegral_eq_inv_relIndex_smul_doubleCosetClassSum
+    (fun _ hγ g ↦ hB.apply_coindV_mul _ _ hγ g) hJK
+    fun j hj ↦ mem_rightTranslationStabilizer.2 fun g ↦ by rw [hf j hj, hf' j hj]
+
 end Pairing
+
+section Positive
+
+variable {R H G W A : Type*} [CommRing R] [StarRing R] [Module ℚ R] [Group H] [Group G]
+  [AddCommMonoid W] [Module R W] {φ : H →* G} {σ : Representation R H W}
+  {B : W →ₗ⋆[R] W →ₗ[R] R} [TopologicalSpace G] [SeparatelyContinuousMul G] {K : Subgroup G}
+  [AddCommGroup A] [Module ℚ A] [PartialOrder A] [IsOrderedAddMonoid A] [PosSMulStrictMono ℚ A]
+  (S : Subrepresentation (coind φ σ)) (hS : S ≤ (coind φ σ).smoothVectors)
+
+/-- **The pairing is positive definite when `B` is**, after an additive map `p` to an ordered
+`ℚ`-module: if `p (B w w) > 0` for every `w ≠ 0`, then `p ⟨f, f⟩_B > 0` for every `f ≠ 0`. -/
+theorem map_coindPairing_self_pos (hK : HasFiniteType φ.range K)
+    (hB : IsInvariantSesqForm σ B) (p : R →+ A) (hBpos : ∀ w, w ≠ 0 → 0 < p (B w w))
+    {f : S.toSubmodule} (hf : f ≠ 0) : 0 < p (coindPairing B S hS hK hB f f) := by
+  have hopen := isOpen_rightTranslationStabilizer_apply_coindV (B := B) (hS f.property)
+    (hS f.property)
+  -- `p` commutes with the class integral.
+  rw [coindPairing_apply, map_classIntegral hK p (fun _ hγ g ↦ hB.apply_coindV_mul _ _ hγ g) hopen]
+  have hf' : (f : coindV φ σ).val ≠ 0 := by simpa only [ne_eq, Submodule.coe_eq_zero] using hf
+  obtain ⟨g₀, hg₀⟩ := Function.ne_iff.1 hf'
+  have h_nonneg (w : W) : 0 ≤ p (B w w) := by
+    obtain rfl | hw := eq_or_ne w 0
+    · simp
+    · exact (hBpos w hw).le
+  refine classIntegral_pos hK (fun _ hγ g ↦ ?_)
+    (Subgroup.isOpen_mono (rightTranslationStabilizer_le_comp _ _) hopen) (fun g ↦ h_nonneg _)
+    (hBpos _ hg₀)
+  simp only [Function.comp_apply, hB.apply_coindV_mul _ _ hγ g]
+
+/-- **The diagonal vanishing test**: if `p (B w w) > 0` for every `w ≠ 0`, for an additive map `p`
+to an ordered `ℚ`-module, then `⟨f, f⟩_B = 0` exactly when `f = 0`. -/
+theorem coindPairing_self_eq_zero_iff (hK : HasFiniteType φ.range K)
+    (hB : IsInvariantSesqForm σ B) (p : R →+ A) (hBpos : ∀ w, w ≠ 0 → 0 < p (B w w))
+    {f : S.toSubmodule} : coindPairing B S hS hK hB f f = 0 ↔ f = 0 := by
+  refine ⟨fun h ↦ by_contra fun hf ↦ ?_, fun h ↦ by simp [h]⟩
+  have := Representation.map_coindPairing_self_pos S hS hK hB p hBpos hf
+  rw [h, map_zero] at this
+  exact this.ne rfl
+
+/-- **The pairing is positive definite when `B` is**: if `re (B w w) > 0` for every `w ≠ 0`, then
+`re ⟨f, f⟩_B > 0` for every `f ≠ 0`. -/
+theorem re_coindPairing_self_pos {𝕜 : Type*} [RCLike 𝕜] [Module 𝕜 W]
+    {σ : Representation 𝕜 H W} {B : W →ₗ⋆[𝕜] W →ₗ[𝕜] 𝕜} (S : Subrepresentation (coind φ σ))
+    (hS : S ≤ (coind φ σ).smoothVectors) (hK : HasFiniteType φ.range K)
+    (hB : IsInvariantSesqForm σ B) (hBpos : ∀ w, w ≠ 0 → 0 < RCLike.re (B w w))
+    {f : S.toSubmodule} (hf : f ≠ 0) : 0 < RCLike.re (coindPairing B S hS hK hB f f) :=
+  Representation.map_coindPairing_self_pos S hS hK hB (RCLike.re : 𝕜 →+ ℝ) hBpos hf
+
+end Positive
 
 end Representation

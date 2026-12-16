@@ -48,8 +48,10 @@ namespace MvPolynomial
 lemma isFiniteLocallyFreeOfRank_quotient_iff {n : Type*} {d : ℕ} (E : MvPolynomial n A ≃+* B)
     (σ : A →+* B) (hσ : E.toRingHom.comp MvPolynomial.C = σ) (K : Ideal B) :
     RingHom.IsFiniteLocallyFreeOfRank d ((Ideal.Quotient.mk K).comp σ) ↔
-      RingHom.IsFiniteLocallyFreeOfRank d (algebraMap A (MvPolynomial n A ⧸ K.comap E)) := by
-  let e := Ideal.quotientEquiv (K.comap E) K E (Ideal.map_comap_of_surjective _ E.surjective K).symm
+      RingHom.IsFiniteLocallyFreeOfRank d
+        (algebraMap A (MvPolynomial n A ⧸ K.comap (E : MvPolynomial n A →+* B))) := by
+  let e := Ideal.quotientEquiv (K.comap (E : MvPolynomial n A →+* B)) K E
+    (Ideal.map_comap_of_surjective _ E.surjective K).symm
   rw [← RingHom.isFiniteLocallyFreeOfRank_ringEquiv_comp_iff _ e]
   congr! 1
   ext a
@@ -57,8 +59,8 @@ lemma isFiniteLocallyFreeOfRank_quotient_iff {n : Type*} {d : ℕ} (E : MvPolyno
   simp only [RingHom.comp_apply]
   rw [IsScalarTower.algebraMap_apply A (MvPolynomial n A)]
   rw [Ideal.Quotient.algebraMap_eq, MvPolynomial.algebraMap_eq]
-  simp only [RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom]
-  exact (Ideal.quotientEquiv_mk (K.comap E) K E
+  simp only [RingEquiv.toRingHom_eq_coe]
+  exact (Ideal.quotientEquiv_mk (K.comap (E : MvPolynomial n A →+* B)) K E
     (Ideal.map_comap_of_surjective _ E.surjective K).symm (MvPolynomial.C a)).symm
 
 

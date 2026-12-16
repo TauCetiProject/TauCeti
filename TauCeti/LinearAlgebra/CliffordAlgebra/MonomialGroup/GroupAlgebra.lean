@@ -126,7 +126,8 @@ generators square to `±1`, an element of the group algebra of the group of sign
 zero in the Clifford algebra exactly when it is a multiple of `ε + 1`, for `ε = -1`. -/
 theorem ker_monomialGroupAlgHom (hb : (QuadraticMap.associated Q).IsOrthoᵢ b)
     (hQ : ∀ i, Q (b i) = 1 ∨ Q (b i) = -1) :
-    RingHom.ker (monomialGroupAlgHom Q b) =
+    RingHom.ker (monomialGroupAlgHom Q b :
+        MonoidAlgebra R (monomialGroup Q b) →+* CliffordAlgebra Q) =
       Ideal.span
         {MonoidAlgebra.of R (monomialGroup Q b) (monomialGroupEpsilon Q b) + 1} := by
   let : LinearOrder I := WellOrderingRel.isWellOrder.linearOrder
@@ -156,7 +157,8 @@ theorem ker_monomialGroupAlgHom (hb : (QuadraticMap.associated Q).IsOrthoᵢ b)
           of_monomialGroupEpsilon_mul_add_of]
     | add y z hy hz => simpa [add_sub_add_comm] using add_mem hy hz
     | smul r y hy => simpa [smul_sub] using Submodule.smul_of_tower_mem _ r hy
-  simpa [RingHom.mem_ker.mp hy] using key y
+  have hy0 : monomialGroupAlgHom Q b y = 0 := RingHom.mem_ker.mp hy
+  simpa [hy0] using key y
 
 /-- **The Clifford algebra is the group algebra of the group of signed monomials modulo
 `ε + 1`**: for an orthogonal basis whose generators square to `±1`, the class of a group element

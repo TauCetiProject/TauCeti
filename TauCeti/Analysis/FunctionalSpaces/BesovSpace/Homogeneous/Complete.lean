@@ -14,6 +14,7 @@ import TauCeti.Analysis.Normed.Lp.Reindex
 import TauCeti.Analysis.Normed.Operator.OfTendsto
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.SpecificLimits.DyadicSum
+import TauCeti.Topology.Algebra.InfiniteSum.Basic
 import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
 /-!
@@ -150,11 +151,12 @@ private theorem exists_tendsto_blockSum_atBot_and_norm_le (hs : RealizationCondi
     (hgn k).trans_eq (mul_assoc _ _ _)
   obtain ⟨w, hw⟩ := ((hK u).1.mul_left C₀).of_norm_bounded hgn'
   refine ⟨w, ?_, ?_⟩
-  · have hlow := hw.map (Lp.toTemperedDistributionCLM F volume ∞)
-      (Lp.toTemperedDistributionCLM F volume ∞).continuous
-    simp only [Function.comp_def, Lp.toTemperedDistributionCLM_apply, ← hg] at hlow
-    simpa only [blockSum_apply, Lp.toTemperedDistributionCLM_apply] using
-      hlow.tendsto_sum_Ioc_atBot
+  · have hlow : HasSum (fun k : ℕ ↦ homogeneousLittlewoodPaleyBlock F φ (0 - k) u.toDistr)
+        (Lp.toTemperedDistributionCLM F volume ∞ w) := by
+      simpa only [Function.comp_def, Lp.toTemperedDistributionCLM_apply, zero_sub, ← hg] using
+        hw.map (Lp.toTemperedDistributionCLM F volume ∞)
+          (Lp.toTemperedDistributionCLM F volume ∞).continuous
+    simpa only [blockSum_apply] using hlow.tendsto_sum_Ioc_atBot
   · refine (hw.norm_le_of_bounded ((hK u).1.mul_left C₀).hasSum hgn').trans ?_
     rw [tsum_mul_left, mul_assoc]
     exact mul_le_mul_of_nonneg_left (hK u).2 hC₀
@@ -180,14 +182,17 @@ private theorem exists_tendsto_blockSum_atTop_and_norm_le :
     (fun k ↦ by simpa using rpow_mul_norm_block_le u ((k : ℤ) + 1)) hgn
   refine ⟨w, ?_, hwn⟩
   · -- `J^{1-s} J^{s-1} P_{k+1} u = P_{k+1} u`.
-    have hhigh := hw.map (besselPotential E F (1 - s) ∘L Lp.toTemperedDistributionCLM F volume p)
-      (besselPotential E F (1 - s) ∘L Lp.toTemperedDistributionCLM F volume p).continuous
-    simp only [Function.comp_def, ContinuousLinearMap.comp_apply,
-      Lp.toTemperedDistributionCLM_apply, ← hg, besselPotential_besselPotential_apply,
-      show s - 1 + (1 - s) = 0 by ring, besselPotential_zero, ContinuousLinearMap.id_apply,
-      hΔ, coe_block] at hhigh
-    simpa only [blockSum_apply, ContinuousLinearMap.comp_apply,
-      Lp.toTemperedDistributionCLM_apply] using hhigh.tendsto_sum_Ioc_atTop
+    have hcancel : s - 1 + (1 - s) = 0 := by ring
+    have hhigh : HasSum
+        (fun k : ℕ ↦ homogeneousLittlewoodPaleyBlock F φ (0 + (k : ℤ) + 1) u.toDistr)
+        ((besselPotential E F (1 - s) ∘L Lp.toTemperedDistributionCLM F volume p) w) := by
+      simpa only [Function.comp_def, ContinuousLinearMap.comp_apply,
+        Lp.toTemperedDistributionCLM_apply, ← hg, besselPotential_besselPotential_apply,
+        hcancel, besselPotential_zero, ContinuousLinearMap.id_apply, hΔ, coe_block, zero_add] using
+        hw.map (besselPotential E F (1 - s) ∘L Lp.toTemperedDistributionCLM F volume p)
+          (besselPotential E F (1 - s) ∘L Lp.toTemperedDistributionCLM F volume p).continuous
+    simpa only [blockSum_apply] using hhigh.tendsto_sum_Ioc_atTop
+      (f := fun j ↦ homogeneousLittlewoodPaleyBlock F φ j u.toDistr) (c := 0)
 
 variable (F φ s p q) in
 /-- The low-frequency part `∑_{j ≤ 0} Pⱼ u` of the realisation, as a bounded linear map into

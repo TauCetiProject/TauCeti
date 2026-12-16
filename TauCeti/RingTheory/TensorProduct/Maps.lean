@@ -89,6 +89,12 @@ ones, so the public `LinearMap.baseChange` API applies.
   `Algebra.TensorProduct.assoc_comp_includeLeft_comp_includeRight`,
   `Algebra.TensorProduct.assoc_comp_includeRight`: the associator restricted to each of the three
   tensor factors.
+* `Algebra.TensorProduct.map_comm_comp_map_includeLeft`,
+  `Algebra.TensorProduct.map_comm_comp_map_includeRight`: the flip of the first two factors
+  after `includeLeft ⊗ id` or `includeRight ⊗ id`.
+* `Algebra.TensorProduct.map_comp_map_of_comp_eq_left`,
+  `Algebra.TensorProduct.map_comp_map_of_comp_eq_right`: `g ⊗ id` and `id ⊗ g` commute with
+  tensor maps when `g` commutes with their factors.
 * `Algebra.TensorProduct.mapRingHom_id_eq_map`, `Algebra.TensorProduct.mapRingHom_id_surjective`,
   `Algebra.TensorProduct.ker_mapRingHom_id`: over the identity of the base, `mapRingHom` is
   `Algebra.TensorProduct.map`; for surjective maps it is surjective, and its kernel is generated
@@ -359,6 +365,42 @@ theorem liftRingHom_comp_includeRight :
 
 end LiftRingHom
 
+section MapInclude
+
+variable {R A B C : Type*} [CommSemiring R] [Semiring A] [Algebra R A] [Semiring B] [Algebra R B]
+  [Semiring C] [Algebra R C]
+
+/-- The flip of the first two factors after `includeLeft ⊗ id` is `includeRight ⊗ id`. -/
+theorem map_comm_comp_map_includeLeft :
+    (map (Algebra.TensorProduct.comm R A B).toAlgHom (AlgHom.id R C)).comp
+        (map (includeLeft : A →ₐ[R] A ⊗[R] B) (AlgHom.id R C)) =
+      map (includeRight : A →ₐ[R] B ⊗[R] A) (AlgHom.id R C) := by
+  rw [← map_comp, AlgHom.comp_id, comm_comp_includeLeft]
+
+/-- The flip of the first two factors after `includeRight ⊗ id` is `includeLeft ⊗ id`. -/
+theorem map_comm_comp_map_includeRight :
+    (map (Algebra.TensorProduct.comm R A B).toAlgHom (AlgHom.id R C)).comp
+        (map (includeRight : B →ₐ[R] A ⊗[R] B) (AlgHom.id R C)) =
+      map (includeLeft : B →ₐ[R] B ⊗[R] A) (AlgHom.id R C) := by
+  rw [← map_comp, AlgHom.comp_id, comm_comp_includeRight]
+
+variable {D E F : Type*} [Semiring D] [Algebra R D] [Semiring E] [Algebra R E] [Semiring F]
+  [Algebra R F]
+
+/-- A map `g' ⊗ id` after `φ ⊗ χ` is `ψ ⊗ χ` after `g ⊗ id` when `ψ ∘ g = g' ∘ φ`. -/
+theorem map_comp_map_of_comp_eq_left {φ : A →ₐ[R] B} {g : A →ₐ[R] C} {g' : B →ₐ[R] D}
+    {ψ : C →ₐ[R] D} (χ : E →ₐ[R] F) (hg : ψ.comp g = g'.comp φ) :
+    (map g' (AlgHom.id R F)).comp (map φ χ) = (map ψ χ).comp (map g (AlgHom.id R E)) := by
+  rw [← map_comp, ← map_comp, ← hg, AlgHom.id_comp, AlgHom.comp_id]
+
+/-- A map `id ⊗ g'` after `χ ⊗ φ` is `χ ⊗ ψ` after `id ⊗ g` when `ψ ∘ g = g' ∘ φ`. -/
+theorem map_comp_map_of_comp_eq_right {φ : A →ₐ[R] B} {g : A →ₐ[R] C} {g' : B →ₐ[R] D}
+    {ψ : C →ₐ[R] D} (χ : E →ₐ[R] F) (hg : ψ.comp g = g'.comp φ) :
+    (map (AlgHom.id R F) g').comp (map χ φ) = (map χ ψ).comp (map (AlgHom.id R E) g) := by
+  rw [← map_comp, ← map_comp, ← hg, AlgHom.id_comp, AlgHom.comp_id]
+
+end MapInclude
+
 /-- Applying `liftRingHom` after tensor reassociation separates the first factor from the
 remaining two factors. -/
 theorem liftRingHom_assoc_symm_tmul {R A B C T : Type*} [CommSemiring R]
@@ -557,7 +599,7 @@ theorem ker_mapRingHom_id (hS : Function.Surjective fS) (hT : Function.Surjectiv
     RingHom.ker (mapRingHom (RingHom.id R) fS fT HS HT) =
       (RingHom.ker fS).map (includeLeft : S →ₐ[R] S ⊗[R] T) ⊔
         (RingHom.ker fT).map (includeRight : T →ₐ[R] S ⊗[R] T) := by
-  rw [mapRingHom_id_eq_map HS HT, ← AlgHom.ker_coe, map_ker _ _ hS hT]
+  rw [mapRingHom_id_eq_map HS HT, map_ker _ _ hS hT]
   -- the kernels of `fS` and `fT` as `R`-algebra maps are their kernels as ring maps
   rfl
 

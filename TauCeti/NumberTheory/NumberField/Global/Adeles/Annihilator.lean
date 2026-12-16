@@ -111,24 +111,15 @@ theorem eq_zero_of_forall_finiteAdeleAddChar_algebraMap_mul_eq_one {z : FiniteAd
     (denseRange_algebraMap (𝓞 K) K).induction_on t
       (isClosed_eq (continuous_finiteAdeleAddChar.comp (continuous_id.mul continuous_const))
         continuous_const) hz
-  set D := Units.mk0 (FractionalIdeal.dual ℤ ℚ (1 : FractionalIdeal (𝓞 K)⁰ K))
-    (FractionalIdeal.dual_ne_zero ℤ ℚ one_ne_zero)
-  -- so every multiple `t z` lies in `𝔇⁻¹ Ô`
-  have hmem (t : FiniteAdeleRing (𝓞 K) K) : t * z ∈ finiteAdelicIdeal D :=
-    (forall_finiteAdeleAddChar_mul_eq_one_iff (t * z)).mp fun u _ ↦ by
-      rw [mul_right_comm]; exact hall _
-  -- a nonzero element `d` of the different multiplies `𝔇⁻¹ Ô` into `Ô`
+  -- a nonzero element `d` of the different multiplies every multiple `t z` into `Ô`
   obtain ⟨d, hdD, hd0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot (differentIdeal_ne_bot (A := ℤ)
     (B := 𝓞 K))
   have hdK : (d : K) ≠ 0 := by exact_mod_cast hd0
-  have hd : algebraMap K (FiniteAdeleRing (𝓞 K) K) d ∈ finiteAdelicIdeal D⁻¹ := by
-    rw [algebraMap_mem_finiteAdelicIdeal_iff, Units.val_inv_eq_inv_val, Units.val_mk0,
-      ← coeIdeal_differentIdeal ℤ ℚ]
-    exact FractionalIdeal.mem_coeIdeal_of_mem _ hdD
   refine eq_zero_of_forall_algebraMap_mul_mem_integralAdeles fun x ↦ ?_
-  have h := mul_mem_finiteAdelicIdeal hd (hmem (algebraMap K _ (x / d)))
-  rw [inv_mul_cancel, mem_finiteAdelicIdeal_one] at h
-  simpa [← mul_assoc, ← map_mul, mul_div_cancel₀ _ hdK] using h
+  have h := algebraMap_mul_mem_integralAdeles_of_mem_differentIdeal
+    (z := algebraMap K _ (x / d) * z) (fun u _ ↦ by rw [mul_right_comm]; exact hall _) hdD
+  rwa [IsScalarTower.algebraMap_apply (𝓞 K) K, ← mul_assoc, ← map_mul,
+    mul_div_cancel₀ _ hdK] at h
 
 /-! ### The infinite part -/
 
