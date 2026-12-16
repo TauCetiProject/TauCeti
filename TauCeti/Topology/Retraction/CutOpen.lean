@@ -19,8 +19,11 @@ the cut, and its boundary `B` contains both the banks and the cut-open original 
 
 `TauCeti.CutOpenData X Y` collects the data of such a cut-open presentation. Tietze extension
 along the closed set `B` and descent along the quotient `q` produce a continuous retraction of
-`X` onto the distinguished closed subset `C`, provided the boundary parameter of `Y` agrees with
+`X` onto the distinguished subset `C`, provided the boundary parameter of `Y` agrees with
 the gluing map on the preimage of `C` and is constant on the rest of `B`.
+
+The target `C` is an arbitrary distinguished subset; closedness is not assumed by the interface or
+the theorem and is supplied only in the intended Hausdorff-surface application.
 
 ## Main results
 
@@ -38,7 +41,7 @@ universe u v
 
 namespace TauCeti
 
-/-- A cut-open presentation of a space `X` along a closed subset `C`, with cut space `Y`.
+/-- A cut-open presentation of a space `X` along a distinguished subset `C`, with cut space `Y`.
 
 `Y` is intended to be the result of cutting `X` along a proper arc, `q : Y → X` the quotient
 map gluing the two banks of the cut, `B` the boundary of `Y` (the two banks together with the
