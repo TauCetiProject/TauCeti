@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
+import TauCeti.Analysis.ODE.Wronskian
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.EulerIntegral
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Transformation
@@ -161,9 +162,9 @@ theorem wronskian_exp_mul_cpow_mul {f g : ℂ → ℂ} {p z : ℂ} (hf : Differe
     exp (-(z / 2)) * z ^ p * f z * deriv (fun w => exp (-(w / 2)) * w ^ p * g w) z -
         deriv (fun w => exp (-(w / 2)) * w ^ p * f w) z * (exp (-(z / 2)) * z ^ p * g z) =
       (exp (-(z / 2)) * z ^ p) ^ 2 * (f z * deriv g z - deriv f z * g z) := by
-  rw [(hasDerivAt_exp_mul_cpow_mul hf.hasDerivAt hz).deriv,
-    (hasDerivAt_exp_mul_cpow_mul hg.hasDerivAt hz).deriv]
-  ring
+  have hh : DifferentiableAt ℂ (fun w => exp (-(w / 2)) * w ^ p) z :=
+    ((differentiableAt_id.div_const 2).neg.cexp).mul (differentiableAt_id.cpow_const hz)
+  exact hh.wronskian_mul_left hf hg
 
 /-- **Whittaker's equation from Kummer's equation.** If `f` is holomorphic at a point `z` of the
 slit plane and satisfies Kummer's equation `z f'' + (1 + 2μ - z) f' - (1/2 + μ - κ) f = 0` there,

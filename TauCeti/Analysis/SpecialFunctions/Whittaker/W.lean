@@ -42,7 +42,8 @@ logarithmic plane given by `Complex.kummerULog`; it is entire in `(κ, μ, w)`, 
   plane is the principal branch;
 * `Complex.kummerULog_eq_exp_mul_whittakerWLog`, `Complex.kummerU_eq_exp_mul_cpow_mul_whittakerW`:
   the inverse relation DLMF 13.14.5, `U(a, b, z) = e^{z/2} z^{−b/2} W_{b/2−a, b/2−½}(z)`;
-* `Complex.whittakerW_neg`: the symmetry `W_{κ,−μ}(z) = W_{κ,μ}(z)` for `z ≠ 0` (DLMF 13.14.31);
+* `Complex.whittakerWLog_neg`, `Complex.whittakerW_neg`: symmetry in `μ` on the logarithmic plane
+  and on the principal branch for `z ≠ 0` (DLMF 13.14.31);
 * `Complex.whittakerW_sub_half`, `Complex.whittakerW_half_sub` and their logarithmic-plane forms:
   the elementary cases DLMF 13.18.2, `W_{κ,κ−½}(z) = W_{κ,½−κ}(z) = e^{−z/2} z^κ`.
 
@@ -169,17 +170,18 @@ theorem kummerU_eq_exp_mul_cpow_mul_whittakerW (a b : ℂ) {z : ℂ} (hz : z ≠
 
 /-! ### Symmetry in `μ` -/
 
+/-- **DLMF 13.14.31** on the logarithmic plane: Whittaker's `W` is even in `μ`. -/
+theorem whittakerWLog_neg (κ μ w : ℂ) : whittakerWLog κ (-μ) w = whittakerWLog κ μ w := by
+  rw [whittakerWLog_def, whittakerWLog_def, kummerULog_eq_exp_mul_kummerULog_sub_add_one_two_sub,
+    show 1 / 2 + -μ - κ - (1 + 2 * -μ) + 1 = 1 / 2 + μ - κ by ring,
+    show (2 : ℂ) - (1 + 2 * -μ) = 1 + 2 * μ by ring,
+    ← mul_assoc, mul_assoc (cexp (-cexp w / 2)), ← exp_add,
+    show (1 / 2 + -μ) * w + (1 - (1 + 2 * -μ)) * w = (1 / 2 + μ) * w by ring]
+
 /-- **The symmetry of Whittaker's `W` in `μ`** (DLMF 13.14.31): `W_{κ,−μ}(z) = W_{κ,μ}(z)` for all
 complex `κ`, `μ` and every `z ≠ 0`; it is Kummer's second transformation (DLMF 13.2.40). -/
 theorem whittakerW_neg (κ μ : ℂ) {z : ℂ} (hz : z ≠ 0) : whittakerW κ (-μ) z = whittakerW κ μ z := by
-  have hp : z ^ (1 / 2 + -μ) * z ^ (1 - (1 + 2 * -μ)) = z ^ (1 / 2 + μ) := by
-    rw [← cpow_add _ _ hz]
-    congr 1
-    ring
-  rw [whittakerW_def, whittakerW_def, kummerU_eq_cpow_mul_kummerU _ _ hz,
-    show 1 / 2 + -μ - κ - (1 + 2 * -μ) + 1 = 1 / 2 + μ - κ by ring,
-    show (2 : ℂ) - (1 + 2 * -μ) = 1 + 2 * μ by ring]
-  linear_combination cexp (-z / 2) * kummerU (1 / 2 + μ - κ) (1 + 2 * μ) z * hp
+  rw [← whittakerWLog_log _ _ hz, whittakerWLog_neg, whittakerWLog_log _ _ hz]
 
 /-! ### Elementary cases -/
 
