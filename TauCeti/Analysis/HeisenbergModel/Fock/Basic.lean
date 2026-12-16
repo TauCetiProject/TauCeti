@@ -21,6 +21,7 @@ import TauCeti.Analysis.SpecialFunctions.Gaussian.Reproducing
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.MeasurePreserving
 import TauCeti.Analysis.HeisenbergModel.Transport
 import TauCeti.Analysis.Normed.Ring.Units
+import TauCeti.MeasureTheory.Function.Lp.SMulMeasure
 
 /-!
 # The Fock model of `U(ε)`: datum, vacuum and multiplier
@@ -424,10 +425,11 @@ theorem measure_def :
     measure ι = ENNReal.ofReal ((1 / Real.pi) ^ Fintype.card ι) • volume := (rfl)
 
 /-- Integrability for `μ = π^{-|ι|} dx` is integrability for Lebesgue measure. -/
-theorem integrable_measure_iff {E : Type*} [NormedAddCommGroup E] {f : (ι → ℂ) → E} :
-    Integrable f (measure ι) ↔ Integrable f := by
-  rw [measure_def, integrable_smul_measure (ENNReal.ofReal_pos.2 (by positivity)).ne'
-    ENNReal.ofReal_ne_top]
+theorem integrable_measure_iff {E : Type*} [TopologicalSpace E] [ContinuousENorm E]
+    {f : (ι → ℂ) → E} : Integrable f (measure ι) ↔ Integrable f := by
+  rw [measure_def, ← memLp_one_iff_integrable, ← memLp_one_iff_integrable]
+  exact memLp_smul_measure_nnreal_iff (c := Real.toNNReal ((1 / Real.pi) ^ Fintype.card ι))
+    (by positivity)
 
 instance : (measure ι).IsAddHaarMeasure :=
   Measure.IsAddHaarMeasure.smul _ (by simp [Real.pi_pos]) ENNReal.ofReal_ne_top
