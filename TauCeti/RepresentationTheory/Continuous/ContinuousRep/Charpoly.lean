@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.Charpoly
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Basic
 import TauCeti.RepresentationTheory.BaseChange.Charpoly
 import TauCeti.Topology.Instances.Matrix
+import TauCeti.LinearAlgebra.Trace.Basic
 
 /-!
 # Characteristic polynomials of continuous representations
@@ -219,15 +220,20 @@ theorem continuous_charpoly_coeff {A M : Type*} [CommRing A] [TopologicalSpace A
   simpa only [Function.comp_def, ← LinearMap.charpoly_toMatrix _ b] using
     (Matrix.continuous_charpoly_coeff k).comp (ρ.continuous_toMatrix b)
 
-/-- **Continuity of traces.** When `M` is finite free over a topological commutative ring `A` and
-carries its `A`-module topology, the trace `g ↦ tr (ρ g)` is continuous on `Γ`. -/
+/-- **Continuity of traces.** For a module `M` with its module topology over a topological
+commutative ring `A`, the trace `g ↦ tr (ρ g)` is continuous on `Γ`. In the absence
+of a finite basis the trace is identically zero by definition. -/
 @[continuity, fun_prop]
 theorem continuous_trace_apply {A M : Type*} [CommRing A] [TopologicalSpace A]
-    [IsTopologicalRing A] [AddCommGroup M] [Module A M] [Module.Free A M] [Module.Finite A M]
+    [IsTopologicalRing A] [AddCommGroup M] [Module A M]
     [TopologicalSpace M] [IsModuleTopology A M] (ρ : ContinuousRep Γ A M) :
     Continuous fun g => LinearMap.trace A M (ρ g) := by
-  let b := Module.Free.chooseBasis A M
-  simpa only [LinearMap.trace_eq_matrix_trace A b] using (ρ.continuous_toMatrix b).matrix_trace
+  classical
+  by_cases h : ∃ s : Finset M, Nonempty (Module.Basis s A M)
+  · obtain ⟨_, ⟨b⟩⟩ := h
+    simpa only [LinearMap.trace_eq_matrix_trace A b] using (ρ.continuous_toMatrix b).matrix_trace
+  rw [TauCeti.LinearMap.trace_eq_zero_of_not_exists_basis h]
+  exact continuous_const
 
 /-- **Density propagation for characteristic polynomials across coefficient rings.** Let `ρ₁` and
 `ρ₂` be continuous representations on finite free modules with their module topologies over
