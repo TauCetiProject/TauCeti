@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Fourier.PoissonSummation
-import Mathlib.Analysis.Fourier.Inversion
 import Mathlib.MeasureTheory.Integral.Asymptotics
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.Continuous
@@ -24,10 +23,10 @@ with step `T > 0` gives the sequence `f (n T)`, `n ∈ ℤ`, and the **aliasing 
 
 says that `T` times the Fourier series of the samples is the periodization of the spectrum with
 period `1 / T`, both series converging absolutely (for the samples this is
-`Real.summable_norm_comp_add_int_mul`). In particular, if `𝓕 f` vanishes outside
+`TauCeti.summable_norm_comp_add_int_mul`). In particular, if `𝓕 f` vanishes outside
 `[-B, B]`, the left side is `𝓕 f ξ` whenever `|ξ| < 1 / T - B`, a range containing `(-B, B)` when
 `2 B T ≤ 1`, so that the samples determine the spectrum; for `2 B T > 1` the shifted copies
-`𝓕 f (· + k / T)` overlap and the samples only see their sum. The statements below allow any
+`𝓕 f (· + k / T)` may overlap and the samples only see their sum. The statements below allow any
 nonzero real `T` (the identity of sums any real `T`), with the factor `|T|` in place of `T`.
 
 The formula is Poisson summation (`Real.tsum_eq_tsum_fourier_of_rpow_decay`) applied to the
@@ -40,7 +39,7 @@ transform is the triangle `ξ ↦ max 0 (1 - |ξ|)`.
 
 ## Main results
 
-* `Real.hasSum_fourier_add_div`, `Real.tsum_fourier_add_div_eq`: the aliasing formula.
+* `Continuous.hasSum_fourier_add_div`, `Continuous.tsum_fourier_add_div_eq`: the aliasing formula.
 
 ## References
 
@@ -55,7 +54,9 @@ public section
 open Asymptotics Filter MeasureTheory
 open scoped FourierTransform Real
 
-namespace Real
+namespace Continuous
+
+open Real
 
 /-- **The aliasing formula**: if `f : ℝ → ℂ` is continuous and `f` and `𝓕 f` are both
 `O(|x| ^ (-b))` at infinity for some `1 < b`, then for every nonzero sampling step `T` and every
@@ -95,7 +96,7 @@ theorem hasSum_fourier_add_div {f : ℝ → ℂ} (hc : Continuous f) {b : ℝ} (
     (hFF ▸ (hdil (neg_ne_zero.2 hT) hf).const_mul_left ((|T| : ℝ) : ℂ)) (T * ξ)
   have hsum : Summable fun k : ℤ ↦ 𝓕 f (ξ + k / T) := by
     simpa only [div_eq_mul_inv] using
-      (summable_norm_comp_add_int_mul hb hFf ξ (inv_ne_zero hT)).of_norm
+      (TauCeti.summable_norm_comp_add_int_mul hb hFf ξ (inv_ne_zero hT)).of_norm
   convert hsum.hasSum using 1
   calc ((|T| : ℝ) : ℂ) * ∑' n : ℤ, 𝐞 (-(n * T * ξ)) • f (n * T)
       = ∑' n : ℤ, 𝓕 F n * AddCircle.fourier n ((T * ξ : ℝ) : UnitAddCircle) := by
@@ -111,9 +112,9 @@ theorem hasSum_fourier_add_div {f : ℝ → ℂ} (hc : Continuous f) {b : ℝ} (
         rw [mul_add, ← mul_assoc, inv_mul_cancel₀ hT, one_mul, inv_mul_eq_div]
 
 /-- **The aliasing formula**, as an identity of sums: under the decay hypotheses of
-`Real.hasSum_fourier_add_div`, `∑ₖ 𝓕 f (ξ + k / T) = |T| ∑ₙ 𝐞 (-(n T ξ)) f (n T)` for every real
-`T`. For a sampling step `T > 0` the factor `|T|` is `T`; for `T = 0` both sides are `0`, the left
-one as the sum of a constant family over `ℤ`. -/
+`Continuous.hasSum_fourier_add_div`, `∑ₖ 𝓕 f (ξ + k / T) = |T| ∑ₙ 𝐞 (-(n T ξ)) f (n T)` for
+every real `T`. For a sampling step `T > 0` the factor `|T|` is `T`; for `T = 0` both sides are
+`0`, the left one as the sum of a constant family over `ℤ`. -/
 theorem tsum_fourier_add_div_eq {f : ℝ → ℂ} (hc : Continuous f) {b : ℝ} (hb : 1 < b)
     (hf : f =O[cocompact ℝ] (|·| ^ (-b))) (hFf : 𝓕 f =O[cocompact ℝ] (|·| ^ (-b))) (T ξ : ℝ) :
     ∑' k : ℤ, 𝓕 f (ξ + k / T) = ((|T| : ℝ) : ℂ) * ∑' n : ℤ, 𝐞 (-(n * T * ξ)) • f (n * T) := by
@@ -122,4 +123,4 @@ theorem tsum_fourier_add_div_eq {f : ℝ → ℂ} (hc : Continuous f) {b : ℝ} 
       Complex.ofReal_zero, zero_mul]
   · exact (hasSum_fourier_add_div hc hb hf hFf hT ξ).tsum_eq
 
-end Real
+end Continuous
