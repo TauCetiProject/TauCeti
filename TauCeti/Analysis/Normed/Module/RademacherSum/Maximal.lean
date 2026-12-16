@@ -42,7 +42,7 @@ classical maximal quantities: every member satisfies `‖xᵢ‖ ≤ R(x)`, whil
 * `TauCeti.rademacherSecondMoment_smul_le_sqrt_mul_rademacherMaximalNorm`: `R₂(a₀ x₀, …, aₙ xₙ)` is
   at most `‖a‖₂ R(x)` over `ℝ` or `ℂ`.
 * `TauCeti.rademacherMaximalNorm_comp_le`: over `ℝ` or `ℂ`, `R(x ∘ e) ≤ R(x)` for every map `e`,
-  not necessarily injective, so repeating or merging members can only decrease `R`.
+  not necessarily injective, so repeating or dropping members does not increase `R`.
 * `TauCeti.rademacherMaximalNorm_eq_iSup_norm`: in an inner product space `R(x) = ⨆ i, ‖xᵢ‖`.
 
 ## References

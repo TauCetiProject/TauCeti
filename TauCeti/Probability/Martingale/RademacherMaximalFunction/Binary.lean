@@ -182,13 +182,6 @@ theorem binaryRMFBound_iff : BinaryRMFBound 𝕜 X p C ↔
         C * eLpNorm (g N) (.ofReal p) ν :=
   Iff.rfl
 
-/-- A bound on binary models applied to a binary model on a probability space. -/
-theorem BinaryRMFBound.eLpNorm_le (h : BinaryRMFBound 𝕜 X p C) {S : Type} [MeasurableSpace S]
-    {ν : Measure S} [IsProbabilityMeasure ν] {N : ℕ} {g : ℕ → S → X}
-    (hg : BinaryModel ν univ N g) :
-    eLpNorm (rademacherMaximalFunction 𝕜 g N) (.ofReal p) ν ≤ C * eLpNorm (g N) (.ofReal p) ν :=
-  h S ν N g hg
-
 /-- A bound on binary models holds for every larger constant. -/
 theorem BinaryRMFBound.mono (h : BinaryRMFBound 𝕜 X p C) {D : ℝ≥0} (hCD : C ≤ D) :
     BinaryRMFBound 𝕜 X p D :=
@@ -204,10 +197,21 @@ theorem binaryRMFBound_iff_interval [CompleteSpace X] :
       ∀ g : ℕ → I → X, Martingale g unitInterval.dyadicFiltration volume → ∀ N : ℕ,
         eLpNorm (rademacherMaximalFunction 𝕜 (fun j ↦ g (2 ^ j)) N) (.ofReal p) volume ≤
           C * eLpNorm (g (2 ^ N)) (.ofReal p) volume := by
-  refine ⟨fun h g hg N ↦ h.eLpNorm_le (hg.binaryModel_two_pow N), fun h S _ ν _ N g hg ↦ ?_⟩
+  refine ⟨fun h g hg N ↦ h I volume N _ (hg.binaryModel_two_pow N), fun h S _ ν _ N g hg ↦ ?_⟩
   obtain ⟨f, hf, hR, hN⟩ := hg.exists_martingale_dyadicFiltration (𝕜 := 𝕜) (.ofReal p)
   rw [← hR, ← hN]
   exact h f hf N
+
+/-- A bound on binary models applied to a binary model on a probability space in any universe. -/
+theorem BinaryRMFBound.eLpNorm_le (h : BinaryRMFBound 𝕜 X p C) {S : Type*} [MeasurableSpace S]
+    {ν : Measure S} [IsProbabilityMeasure ν] {N : ℕ} {g : ℕ → S → X}
+    (hg : BinaryModel ν univ N g) :
+    eLpNorm (rademacherMaximalFunction 𝕜 g N) (.ofReal p) ν ≤ C * eLpNorm (g N) (.ofReal p) ν := by
+  -- Every binary model carries completeness of `X`; transfer through the unit interval.
+  have := (binaryModel_iff.1 hg).1
+  obtain ⟨f, hf, hR, hN⟩ := hg.exists_martingale_dyadicFiltration (𝕜 := 𝕜) (.ofReal p)
+  rw [← hR, ← hN]
+  exact binaryRMFBound_iff_interval.1 h f hf N
 
 /-- **RMF bounds hold on binary models.** An RMF bound with exponent `p ≥ 1` and constant `C`,
 tested on martingales on finite probability spaces, holds with the same constant on binary
@@ -264,11 +268,7 @@ theorem BinaryRMFBound.eLpNorm_le_of_dyadicLevel (h : BinaryRMFBound 𝕜 X p C)
       ≤ eLpNorm (rademacherMaximalFunction 𝕜 g N) (.ofReal p) μ :=
         eLpNorm_mono_ae (aestronglyMeasurable_rademacherMaximalFunction fun j _ ↦
           (hf.integrable j).aestronglyMeasurable) hR
-    _ ≤ C * eLpNorm (g N) (.ofReal p) μ := by
-        -- Transfer through the unit interval, which allows `Ω` in any universe.
-        obtain ⟨f', hf', hR', hN'⟩ := hg.exists_martingale_dyadicFiltration (𝕜 := 𝕜) (.ofReal p)
-        rw [← hR', ← hN']
-        exact binaryRMFBound_iff_interval.1 h f' hf' N
+    _ ≤ C * eLpNorm (g N) (.ofReal p) μ := h.eLpNorm_le hg
     _ = C * eLpNorm (f n) (.ofReal p) μ := by rw [eLpNorm_congr_ae hterm]
 
 end DyadicLevel
