@@ -184,7 +184,7 @@ theorem measure_smul_map_restrict_eq_smul_inv (hπ : Measurable π) (h_lift : π
   -- The pushforward is left and right invariant, and gives `K` the mass `μ (π ⁻¹' K ∩ O)`.
   have := isMulLeftInvariant_map_restrict μ hπ fun a ↦ (h_lift a).imp fun _ hg ↦ ⟨hg.1, hg.2.1⟩
   have := isMulRightInvariant_map_restrict μ hπ fun b ↦ (h_lift b).imp fun _ hg ↦ ⟨hg.1, hg.2.2⟩
-  rw [measure_smul_eq_smul_inv η _ hK, map_apply hπ hK, restrict_apply (hπ hK)]
+  rw [measure_smul_eq_smul_inv η _ K, map_apply hπ hK, restrict_apply (hπ hK)]
 
 /-- Let `μ` be a bi-invariant measure on `Z`, `η` an s-finite left invariant measure on `G`,
 `π : Z →* G` measurable with `MonoidHom.HasStableLifts π O` and s-finite pushforward of
@@ -201,7 +201,7 @@ theorem measure_smul_map_restrict_eq_smul_of_isMulLeftInvariant (hπ : Measurabl
   -- The pushforward is left and right invariant, and gives `K` the mass `μ (π ⁻¹' K ∩ O)`.
   have := isMulLeftInvariant_map_restrict μ hπ fun a ↦ (h_lift a).imp fun _ hg ↦ ⟨hg.1, hg.2.1⟩
   have := isMulRightInvariant_map_restrict μ hπ fun b ↦ (h_lift b).imp fun _ hg ↦ ⟨hg.1, hg.2.2⟩
-  rw [measure_smul_eq_smul_of_isMulLeftInvariant η _ hK, map_apply hπ hK,
+  rw [measure_smul_eq_smul_of_isMulLeftInvariant η _ K, map_apply hπ hK,
     restrict_apply (hπ hK)]
 
 end Comparison
