@@ -115,8 +115,9 @@ are coprime `a b : ℤ` with `b` nonzero in `K` and `x * b = a`. -/
 theorem Subfield.exists_isCoprime_of_mem_bot {K : Type*} [Field K] {x : K}
     (hx : x ∈ (⊥ : Subfield K)) : ∃ a b : ℤ, IsCoprime a b ∧ (b : K) ≠ 0 ∧ x * b = a := by
   rw [← closure_empty, mem_closure_iff, Subring.closure_empty] at hx
-  obtain ⟨_, ⟨a, rfl⟩, _, ⟨b, rfl⟩, rfl⟩ := hx
-  simp only [eq_intCast]
+  obtain ⟨y, hy, z, hz, rfl⟩ := hx
+  obtain ⟨a, rfl⟩ := Subring.mem_bot.1 hy
+  obtain ⟨b, rfl⟩ := Subring.mem_bot.1 hz
   rcases eq_or_ne (b : K) 0 with hb | hb
   · exact ⟨0, 1, isCoprime_zero_left.2 isUnit_one, by simp, by simp [hb]⟩
   have hb0 : b ≠ 0 := by
