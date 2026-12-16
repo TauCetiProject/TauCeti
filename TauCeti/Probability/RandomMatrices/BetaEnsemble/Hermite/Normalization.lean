@@ -15,10 +15,11 @@ import TauCeti.Probability.RandomMatrices.BetaEnsemble.Determinantal
 /-!
 # Hermite beta Selberg normalization constant
 
-The classical Mehta–Selberg formula evaluates the integral of the weight
-`∏_{i<j} |xᵢ - xⱼ| ^ β * exp (-(c / 2) * ∑ᵢ xᵢ²)` on `Fin n → ℝ`. This file defines the
-formula's right-hand side and formalizes its `β = 2` identity with the existing partition
-function. It does not formalize the integral identity in general.
+For `c > 0` and `β ≥ 0`, the classical Mehta–Selberg formula evaluates the integral of the weight
+`∏_{i<j} |xᵢ - xⱼ| ^ β * exp (-(c / 2) * ∑ᵢ xᵢ²)` on `Fin n → ℝ`. The Lean definition is the
+explicit Gamma-product expression for arbitrary real inputs `β` and `c`; this file formalizes its
+identity with the existing partition function for `β = 2` at the Hermite scaling, together with
+the `β = 1` checks for one and two particles. It does not formalize the general integral identity.
 
 ## Main results
 
@@ -44,8 +45,10 @@ namespace Probability
 
 /-! ### Normalization constant -/
 
-/-- The classical Mehta–Selberg normalizing constant for the weight
-`∏_{i<j} |xᵢ - xⱼ| ^ β * exp (-(c / 2) * ∑ᵢ xᵢ²)`:
+/-- The explicit Gamma-product expression for the classical Mehta–Selberg normalizing constant
+for the weight `∏_{i<j} |xᵢ - xⱼ| ^ β * exp (-(c / 2) * ∑ᵢ xᵢ²)`.
+For `c > 0` and `β ≥ 0`, the classical integral of this weight is this constant. The Lean
+definition accepts arbitrary real `β` and `c`:
 `c ^ (-(n / 2 + β * n * (n - 1) / 4)) * (2 * π) ^ (n / 2) *
   ∏ j ∈ Finset.Icc 1 n, (Real.Gamma (1 + j * β / 2) / Real.Gamma (1 + β / 2))`.
 At `β = 2` and `c = n` (the Hermite ensemble scaling `c = β * n / 2`), this agrees with
