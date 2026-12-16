@@ -351,13 +351,14 @@ theorem martingaleCotypeBound_kMethodSpace_of_meanSpace (C : CompatibleCouple �
 interpolation space `(X₀, X₁)_{θ,p}` has martingale type `p` with constant
 `96 max(1 / θ, 1 / (1 - θ)) C₀ ^ (1 - θ) C₁ ^ θ`. -/
 theorem martingaleTypeBound_kMethodSpace (C : CompatibleCouple 𝕜 X₀ X₁ V)
-    [NormedSpace ℝ (C.MeanSpace θ p₀ p₁)] [IsScalarTower ℝ 𝕜 (C.MeanSpace θ p₀ p₁)]
     [NormedSpace ℝ (C.KMethodSpace θ p)] [IsScalarTower ℝ 𝕜 (C.KMethodSpace θ p)] (hp₀ : p₀ ≠ ∞)
     (hp₁ : p₁ ≠ ∞) (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
     {C₀ C₁ : ℝ≥0} (h₀ : MartingaleTypeBound X₀ p₀.toReal p₀.toReal C₀)
     (h₁ : MartingaleTypeBound X₁ p₁.toReal p₁.toReal C₁) :
     MartingaleTypeBound (C.KMethodSpace θ p) p.toReal p.toReal
       (96 * (max θ⁻¹ (1 - θ)⁻¹).toNNReal * (C₀ ^ (1 - θ) * C₁ ^ θ)) := by
+  let := NormedSpace.restrictScalars ℝ 𝕜 (C.MeanSpace θ p₀ p₁)
+  have := IsScalarTower.restrictScalars ℝ 𝕜 (C.MeanSpace θ p₀ p₁)
   have hpos : 0 < p.toReal := ENNReal.toReal_pos (one_pos.trans_le Fact.out).ne'
     (ne_top_of_inv_eq Fact.out hp₀ hp)
   exact (martingaleTypeBound_kMethodSpace_of_meanSpace C hp hpos
@@ -369,14 +370,15 @@ cotype `p₁`, with equal inner and outer exponents and constants `C₀` and `C�
 interpolation space `(X₀, X₁)_{θ,p}` has martingale cotype `p` with constant
 `48 max(1 / θ, 1 / (1 - θ)) C₀ ^ (1 - θ) C₁ ^ θ`. -/
 theorem martingaleCotypeBound_kMethodSpace (C : CompatibleCouple 𝕜 X₀ X₁ V)
-    [NormedSpace ℝ (C.MeanSpace θ p₀ p₁)] [IsScalarTower ℝ 𝕜 (C.MeanSpace θ p₀ p₁)]
     [NormedSpace ℝ (C.KMethodSpace θ p)] [IsScalarTower ℝ 𝕜 (C.KMethodSpace θ p)] (hp₀ : p₀ ≠ ∞)
     (hp₁ : p₁ ≠ ∞) (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
     {C₀ C₁ : ℝ≥0} (h₀ : MartingaleCotypeBound X₀ p₀.toReal p₀.toReal C₀)
     (h₁ : MartingaleCotypeBound X₁ p₁.toReal p₁.toReal C₁) :
     MartingaleCotypeBound (C.KMethodSpace θ p) p.toReal p.toReal
-      (48 * (max θ⁻¹ (1 - θ)⁻¹).toNNReal * (C₀ ^ (1 - θ) * C₁ ^ θ)) :=
-  martingaleCotypeBound_kMethodSpace_of_meanSpace C hp
+      (48 * (max θ⁻¹ (1 - θ)⁻¹).toNNReal * (C₀ ^ (1 - θ) * C₁ ^ θ)) := by
+  let := NormedSpace.restrictScalars ℝ 𝕜 (C.MeanSpace θ p₀ p₁)
+  have := IsScalarTower.restrictScalars ℝ 𝕜 (C.MeanSpace θ p₀ p₁)
+  exact martingaleCotypeBound_kMethodSpace_of_meanSpace C hp
     (ENNReal.toReal_pos (one_pos.trans_le Fact.out).ne' (ne_top_of_inv_eq Fact.out hp₀ hp))
     (martingaleCotypeBound_meanSpace C hp₀ hp₁ hp h₀ h₁)
 
@@ -386,12 +388,13 @@ with equal inner and outer exponents and constant `C₀`, then for every Banach 
 interpolation space `(X₀, X₁)_{θ,p}` has martingale cotype `p` with constant
 `48 max(1 / θ, 1 / (1 - θ)) C₀ ^ (1 - θ) 2 ^ θ`. -/
 theorem martingaleCotypeBound_kMethodSpace_top_right (C : CompatibleCouple 𝕜 X₀ X₁ V)
-    [NormedSpace ℝ (C.MeanSpace θ p₀ ∞)] [IsScalarTower ℝ 𝕜 (C.MeanSpace θ p₀ ∞)]
     [NormedSpace ℝ (C.KMethodSpace θ p)] [IsScalarTower ℝ 𝕜 (C.KMethodSpace θ p)]
     (hp₀ : p₀ ≠ ∞) (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹) {C₀ : ℝ≥0}
     (h₀ : MartingaleCotypeBound X₀ p₀.toReal p₀.toReal C₀) :
     MartingaleCotypeBound (C.KMethodSpace θ p) p.toReal p.toReal
       (48 * (max θ⁻¹ (1 - θ)⁻¹).toNNReal * (C₀ ^ (1 - θ) * 2 ^ θ)) := by
+  let := NormedSpace.restrictScalars ℝ 𝕜 (C.MeanSpace θ p₀ ∞)
+  have := IsScalarTower.restrictScalars ℝ 𝕜 (C.MeanSpace θ p₀ ∞)
   have hp' : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * ∞⁻¹ := by
     rw [ENNReal.inv_top, mul_zero, add_zero, hp]
   exact martingaleCotypeBound_kMethodSpace_of_meanSpace C hp'
@@ -404,12 +407,13 @@ equal inner and outer exponents and constant `C₁`, then for every Banach space
 interpolation space `(X₀, X₁)_{θ,p}` has martingale cotype `p` with constant
 `48 max(1 / θ, 1 / (1 - θ)) 2 ^ (1 - θ) C₁ ^ θ`. -/
 theorem martingaleCotypeBound_kMethodSpace_top_left (C : CompatibleCouple 𝕜 X₀ X₁ V)
-    [NormedSpace ℝ (C.MeanSpace θ ∞ p₁)] [IsScalarTower ℝ 𝕜 (C.MeanSpace θ ∞ p₁)]
     [NormedSpace ℝ (C.KMethodSpace θ p)] [IsScalarTower ℝ 𝕜 (C.KMethodSpace θ p)]
     (hp₁ : p₁ ≠ ∞) (hp : p⁻¹ = ENNReal.ofReal θ * p₁⁻¹) {C₁ : ℝ≥0}
     (h₁ : MartingaleCotypeBound X₁ p₁.toReal p₁.toReal C₁) :
     MartingaleCotypeBound (C.KMethodSpace θ p) p.toReal p.toReal
       (48 * (max θ⁻¹ (1 - θ)⁻¹).toNNReal * (2 ^ (1 - θ) * C₁ ^ θ)) := by
+  let := NormedSpace.restrictScalars ℝ 𝕜 (C.MeanSpace θ ∞ p₁)
+  have := IsScalarTower.restrictScalars ℝ 𝕜 (C.MeanSpace θ ∞ p₁)
   have hp' : p⁻¹ = ENNReal.ofReal (1 - θ) * ∞⁻¹ + ENNReal.ofReal θ * p₁⁻¹ := by
     rw [ENNReal.inv_top, mul_zero, zero_add, hp]
   have hp_top : p ≠ ∞ := fun h ↦ hp₁ ((eq_top_iff_of_inv_eq Fact.out hp').1 h).2
