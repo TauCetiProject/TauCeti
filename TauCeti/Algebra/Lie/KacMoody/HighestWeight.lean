@@ -138,26 +138,29 @@ theorem lie_negativeGenerator_mem_weightSpace {μ : Module.Dual K H} {m : M}
   rw [← neg_add_eq_sub]
   exact lie_mem_weightSpace_of_mem_rootSpace (negativeGenerator_mem_rootSpace R i) hm
 
+/-- Repeated action by a root vector adds the corresponding multiple of its root to the weight. -/
+theorem pow_toEnd_mem_weightSpace_of_mem_rootSpace {α lam : Module.Dual K H}
+    {x : PresentedLieAlgebra R} {v : M} (hx : x ∈ rootSpace R α)
+    (hv : v ∈ weightSpace R M lam) (n : ℕ) :
+    (toEnd K (PresentedLieAlgebra R) M x ^ n) v ∈ weightSpace R M (lam + n • α) := by
+  apply mem_weightSpace_iff.mpr
+  intro y
+  simpa [LinearMap.add_apply, LinearMap.smul_apply, nsmul_eq_mul] using
+    TauCeti.lie_pow_toEnd_eq_smul (mem_weightSpace_iff.mp hv y)
+      ((mem_rootSpace_iff R).mp hx y) n
+
 /-- Repeated lowering by `fᵢ` subtracts the corresponding multiple of the simple root. -/
 theorem pow_negativeGenerator_mem_weightSpace (hv : v ∈ weightSpace R M lam) (i : I) (n : ℕ) :
     (toEnd K (PresentedLieAlgebra R) M (negativeGenerator R i) ^ n) v ∈
       weightSpace R M (lam - n • R.root i) := by
-  apply mem_weightSpace_iff.mpr
-  intro x
-  simpa [LinearMap.sub_apply, LinearMap.smul_apply, nsmul_eq_mul, sub_eq_add_neg] using
-    TauCeti.lie_pow_toEnd_eq_smul (f := negativeGenerator R i) (c := -(R.root i x))
-      (mem_weightSpace_iff.mp hv x)
-      (by simpa only [neg_smul] using lie_cartanElement_negativeGenerator R x i) n
+  simpa only [smul_neg, ← sub_eq_add_neg] using
+    pow_toEnd_mem_weightSpace_of_mem_rootSpace (negativeGenerator_mem_rootSpace R i) hv n
 
 /-- Repeated raising by `eᵢ` adds the corresponding multiple of the simple root. -/
 theorem pow_positiveGenerator_mem_weightSpace (hv : v ∈ weightSpace R M lam) (i : I) (n : ℕ) :
     (toEnd K (PresentedLieAlgebra R) M (positiveGenerator R i) ^ n) v ∈
-      weightSpace R M (lam + n • R.root i) := by
-  apply mem_weightSpace_iff.mpr
-  intro x
-  simpa [LinearMap.add_apply, LinearMap.smul_apply, nsmul_eq_mul] using
-    TauCeti.lie_pow_toEnd_eq_smul (mem_weightSpace_iff.mp hv x)
-      (lie_cartanElement_positiveGenerator R x i) n
+      weightSpace R M (lam + n • R.root i) :=
+  pow_toEnd_mem_weightSpace_of_mem_rootSpace (positiveGenerator_mem_rootSpace R i) hv n
 
 /-- A raising generator other than `eᵢ` kills the entire `fᵢ`-string of a vector it kills. -/
 theorem lie_positiveGenerator_pow_negativeGenerator_of_ne

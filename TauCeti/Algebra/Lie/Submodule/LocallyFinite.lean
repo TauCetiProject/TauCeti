@@ -118,12 +118,9 @@ vector of `M` is. -/
 theorem exists_pow_toEnd_eq_zero_of_isIrreducible [LieModule.IsIrreducible R L M] {x : L}
     (hx : ∀ y : L, ∃ k : ℕ, ((ad R L x) ^ k) y = 0) {m₀ : M} (hm₀ : m₀ ≠ 0) {k₀ : ℕ}
     (hk₀ : ((toEnd R L M x) ^ k₀) m₀ = 0) (m : M) :
-    ∃ k : ℕ, ((toEnd R L M x) ^ k) m = 0 := by
-  have : Nontrivial (locallyNilpotentSubmodule R M x hx) :=
-    nontrivial_of_ne ⟨m₀, mem_locallyNilpotentSubmodule.mpr ⟨k₀, hk₀⟩⟩ 0
-      (by simpa [Subtype.ext_iff] using hm₀)
-  have htop := (locallyNilpotentSubmodule R M x hx).eq_top_of_isIrreducible R L M
-  exact mem_locallyNilpotentSubmodule.mp (htop ▸ LieSubmodule.mem_top m)
+    ∃ k : ℕ, ((toEnd R L M x) ^ k) m = 0 :=
+  exists_pow_toEnd_eq_zero_of_lieSpan_singleton_eq_top hx
+    (lieSpan_singleton_eq_top_of_ne_zero hm₀) hk₀ m
 
 /-! ### Locally finite vectors -/
 
