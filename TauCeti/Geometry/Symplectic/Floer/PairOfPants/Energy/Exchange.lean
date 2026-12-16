@@ -497,8 +497,7 @@ theorem IsNondegenerate.setIntegral_floerEnergyDensity_exchangePerturbation_le
       A + ∑ q, B q := by
   have habs := hω.abs_integral_floerEnergyDensity_exchangePerturbation_sub_le hH hHs hB hc₀ hc₁
     hu hx hxinf hE hA
-  refine (hω.setIntegral_floerEnergyDensity_mono_set hΩ
-    isOpen_thricePuncturedSphereReal.measurableSet hE hJ hfloer).trans ?_
+  refine (hω.setIntegral_floerEnergyDensity_mono_set hΩ hE hJ hfloer).trans ?_
   linarith [(abs_sub_le_iff.1 habs).1]
 
 end SmoothTwoForm

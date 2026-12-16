@@ -267,7 +267,7 @@ theorem polytabloid_coeff_smul_tabloid (t : YoungTableau μ) (q : colSubgroup t)
     (polytabloid (R := R) t).coeff ((q : Equiv.Perm (Fin μ.card)) • tabloid t) =
       ((Equiv.Perm.sign (q : Equiv.Perm (Fin μ.card)) : ℤ) : R) := by
   classical
-  rw [polytabloid_eq_sum, MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply,
+  rw [polytabloid_eq_sum, MonoidAlgebra.coeff_sum, sum_apply,
     Finset.sum_eq_single q]
   · simp [MonoidAlgebra.coeff_single]
   · intro r _ hr
@@ -292,7 +292,7 @@ theorem toSpanSingleton_polytabloid_injective (t : YoungTableau μ) :
     Function.Injective (LinearMap.toSpanSingleton R _ (polytabloid (R := R) t)) := by
   refine Function.LeftInverse.injective (g := fun v => MonoidAlgebra.coeff v (tabloid t))
     fun r => ?_
-  simp only [LinearMap.toSpanSingleton_apply, MonoidAlgebra.coeff_smul, Finsupp.smul_apply,
+  simp only [LinearMap.toSpanSingleton_apply, MonoidAlgebra.coeff_smul, smul_apply,
     polytabloid_coeff_tabloid, smul_eq_mul, mul_one]
 
 /-- Only the tabloids reachable from `{t}` by a column permutation occur in the polytabloid
@@ -301,7 +301,7 @@ theorem polytabloid_coeff_eq_zero_of_forall_ne (t : YoungTableau μ)
     {X : Equiv.Perm (Fin μ.card) ⧸ youngSubgroup (shapePartition μ)}
     (h : ∀ q ∈ colSubgroup t, q • tabloid t ≠ X) : (polytabloid (R := R) t).coeff X = 0 := by
   classical
-  rw [polytabloid_eq_sum, MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply]
+  rw [polytabloid_eq_sum, MonoidAlgebra.coeff_sum, sum_apply]
   refine Finset.sum_eq_zero fun q _ => ?_
   have hne := h (q : Equiv.Perm (Fin μ.card)) q.property
   simp [MonoidAlgebra.coeff_single, hne]

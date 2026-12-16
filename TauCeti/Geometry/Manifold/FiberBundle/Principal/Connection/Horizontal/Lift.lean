@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Lie.Evolution
 public import TauCeti.Geometry.Manifold.ContMDiff.Curve
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Horizontal.Map
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Horizontal.Section
 import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne.Velocity
 
 /-!
@@ -65,7 +66,10 @@ concatenation `TauCeti.curveConcat γ₁ γ₂` of paths resting at their juncti
 total space whose differential kills the horizontal vectors is invariant under parallel transport
 (`TauCeti.PrincipalBundle.IsConnectionForm.apply_horizontalLift_of_mfderiv_apply_eq_zero`), and
 over a preconnected base every point is a right translate of a parallel transport of any given
-point (`TauCeti.PrincipalBundle.IsConnectionForm.exists_op_smul_horizontalLift_eq`).
+point (`TauCeti.PrincipalBundle.IsConnectionForm.exists_op_smul_horizontalLift_eq`). Over a
+horizontal local section `s` (`TauCeti.PrincipalBundle.IsHorizontalSectionOn`), parallel
+transport follows the section: the horizontal lift of a path through `s (γ t₀)` is `s ∘ γ`
+(`TauCeti.PrincipalBundle.IsHorizontalSectionOn.horizontalLift_eq_comp`).
 
 ## Main definitions
 
@@ -99,6 +103,8 @@ point (`TauCeti.PrincipalBundle.IsConnectionForm.exists_op_smul_horizontalLift_e
   horizontally constant maps are invariant under parallel transport.
 * `TauCeti.PrincipalBundle.IsConnectionForm.exists_op_smul_horizontalLift_eq`: over a preconnected
   base, every point is a right translate of a parallel transport of a given point.
+* `TauCeti.PrincipalBundle.IsHorizontalSectionOn.horizontalLift_eq_comp`: parallel transport over
+  a horizontal local section follows the section.
 
 ## References
 
@@ -672,6 +678,27 @@ theorem exists_op_smul_horizontalLift_eq [PreconnectedSpace B] (hA : IsConnectio
     (by rw [hA.proj_horizontalLift hγ hp₀, hγ₁ 1 le_rfl])⟩
 
 end IsConnectionForm
+
+namespace IsHorizontalSectionOn
+
+variable {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} {γ : ℝ → B}
+  {s : B → ManifoldTotalSpace G P} {U : Set B}
+
+/-- **Parallel transport follows a horizontal local section.** If a `C²` path `γ` stays in an open
+set `U` over which `s` is a horizontal local section, the horizontal lift of `γ` through `s (γ t₀)`
+is `s ∘ γ`. -/
+theorem horizontalLift_eq_comp (hs : IsHorizontalSectionOn A s U) (hA : IsConnectionForm A)
+    (hU : IsOpen U) (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (hγU : ∀ t, γ t ∈ U) (t₀ : ℝ) :
+    horizontalLift A γ t₀ (s (γ t₀)) = s ∘ γ := by
+  have hsd (t : ℝ) : MDifferentiableAt IB (IB.prod IG) s (γ t) := hs.mdifferentiableAt hU (hγU t)
+  have hγd (t : ℝ) : MDifferentiableAt 𝓘(ℝ, ℝ) IB γ t := hγ.mdifferentiableAt (by simp)
+  refine (hA.eq_horizontalLift hγ (fun t ↦ (hsd t).comp t (hγd t))
+    (isHorizontalMap_iff_range_mfderiv_le.2 fun t ↦ ?_) (fun t ↦ hs.proj_apply _ (hγU t)) t₀).symm
+  rintro _ ⟨v, rfl⟩
+  rw [ContinuousLinearMap.coe_coe, mfderiv_comp_apply t (hsd t) (hγd t)]
+  exact hs.mfderiv_mem _ (hγU t) _
+
+end IsHorizontalSectionOn
 
 end PrincipalBundle
 
