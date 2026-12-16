@@ -294,7 +294,7 @@ private theorem measureReal_inter_preimage (hX : IsIIDLetters P X μ) {m : ℕ} 
   have hlaw : P.real (X m ⁻¹' T) = μ.real T := (hX.hasLaw m).measureReal_eq (p := (· ∈ T)) hT
   have hind := indep_blockSigma_of_disjoint hX.indep hX.measurable (S := Set.Iio m) (T := {m})
     (by simp)
-  rw [← hlaw, measureReal_def, measureReal_def, measureReal_def,
+  simp only [← hlaw, measureReal_def,
     (Indep_iff _ _ _).1 hind _ _ hB (measurable_blockSigma_of_mem (Set.mem_singleton m) hT),
     ENNReal.toReal_mul]
 
@@ -374,8 +374,11 @@ private theorem integral_indicator_correlation_observed_succ [Countable ι]
     simp [List.getElem?_eq_getElem hk, eq_comm]
   have hpk : μ.real {(A j)[k]} ≠ 0 := (hpos _ (List.getElem_mem hk)).ne'
   rw [integral_indicator_const _ (hBT k), integral_indicator_const _ (hB' k),
-    measureReal_inter_preimage hX (hB k) (hT k), hTk, smul_eq_mul, smul_eq_mul, List.take_add_one,
-    List.getElem?_eq_getElem hk, Option.toList_some, chainPayoff_append, chainPayoff_singleton]
+    measureReal_inter_preimage hX (hB k) (hT k), hTk]
+  -- The probability `μ.real {(A j)[k]}` of the new letter cancels the factor it contributes to
+  -- the payoff `chainPayoff μ ((A j).take (k + 1))`.
+  simp only [smul_eq_mul, List.take_add_one, List.getElem?_eq_getElem hk, Option.toList_some,
+    chainPayoff_append, chainPayoff_singleton]
   field_simp
 
 omit [MeasurableSpace α] [MeasurableSingletonClass α] [DecidableEq α] [MeasurableSpace Ω] in
