@@ -18,7 +18,7 @@ import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.LinearAlgebra.Eigenspace.KernelChain
 
 /-!
-# Ranges of idempotent endomorphisms
+# Idempotent endomorphisms and idempotents in a finrank-one ring
 
 Two idempotent endomorphisms `P` and `Q` of a module with `P * Q = 0` and `Q * P = 0` split the
 range of their sum: the range of `P + Q` is the sum of the ranges of `P` and `Q`, and these ranges
@@ -50,6 +50,12 @@ multiplicity of `0` as a root of its characteristic polynomial. This is how the 
 kernel of an idempotent over `ZMod p` is read off from an integral lift of its matrix: the
 characteristic polynomial is compatible with reducing coefficients modulo `p`, while the dimension
 of a kernel is not.
+
+Finally, idempotents in a general ring: a ring of finrank one over a division ring, with the
+scalar action forming a scalar tower over its own multiplication, has only the trivial
+idempotents `0` and `1`, since every element is a scalar multiple of `1`. This feeds the
+semisimple-to-simple criterion in `TauCeti.RingTheory.SimpleModule.Endomorphism`, where it is
+applied to endomorphism rings.
 
 ## Main results
 
@@ -307,7 +313,8 @@ theorem eq_zero_or_eq_one_of_finrank_eq_one_of_isIdempotentElem
   obtain ⟨c, rfl⟩ := (finrank_eq_one_iff_of_ne_zero' _ h1).mp h e
   have hcc : IsIdempotentElem c := by
     refine smul_left_injective K h1 ?_
-    exact (map_mul (MonoidHom.smulOneHom : K →* E) c c).trans he.eq
+    simpa only [MonoidHom.smulOneHom_apply] using
+      (map_mul (MonoidHom.smulOneHom : K →* E) c c).trans he.eq
   rcases IsIdempotentElem.iff_eq_zero_or_one.mp hcc with rfl | rfl
   · exact Or.inl (by simp)
   · exact Or.inr (by simp)

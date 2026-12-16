@@ -278,10 +278,8 @@ theorem _root_.AlgHom.isIrreducible_toMonoidHom_comp_of_span_eq_top [Nontrivial 
 
 /-- **A semisimple representation whose intertwiners are the scalars is irreducible.** If every
 subrepresentation has an invariant complement and the equivariant endomorphisms of `ρ` form a line,
-then `ρ` is irreducible: this is the general criterion that a semisimple module whose
-endomorphism ring has dimension one is simple
-(`TauCeti.isSimpleModule_of_isSemisimpleModule_of_finrank_end_eq_one`), applied to `ρ.asModule`
-with the intertwining space transported along `IntertwiningMap.equivAlgEnd`.
+then `ρ` is irreducible. This is the representation-level case of
+`TauCeti.isSimpleModule_of_isSemisimpleModule_of_finrank_end_eq_one`.
 
 Over a field in which the order of a finite group is invertible every representation is semisimple
 (Maschke), so there this is the converse of Schur's lemma for an absolutely irreducible
