@@ -32,7 +32,8 @@ complex `(Ω^•(T), d + dφ ∧)` becomes the Koszul complex of the twisted Eul
 is how it is represented here: the complex is
 `TauCeti.koszulCochainDifferential (twistedEuler φ)` on `Finset K → LaurentRing R K`, whose
 square vanishes by `TauCeti.koszulCochainDifferential_koszulCochainDifferential`. (The comparison
-with the module of Kähler differentials of the Laurent ring is not formalized here.) Its top
+with the module of Kähler differentials of the Laurent ring is
+`TauCeti.LaurentRing.sum_koszulCochainDifferential_twistedEuler_smul_dlog`.) Its top
 cohomology `H^n_dR(T, E^φ)` is the cokernel `R[x^{±1}] ⧸ ∑ᵢ range (θ_i + θ_i φ)`
 (`TauCeti.koszulTopCohomologyEquiv`).
 
