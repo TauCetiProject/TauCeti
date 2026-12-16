@@ -150,9 +150,6 @@ private lemma localHomologyRestriction_comp_extendOfIso {U : Set M} (hU : IsOpen
   exact ((reassoc_of% h₁) _).trans
     (congrArg (_ ≫ ·) (((reassoc_of% h₂') _).trans (congrArg (_ ≫ ·) h₃')))
 
-variable [T2Space M]
-
-omit [T2Space M] in
 /-- Composing an identification of `L` with the constant system on `N'` with a constant isomorphism
 `c : N' ≅ N` does not change the trivialized coefficient extension, after transporting the
 coefficient along `c`. -/
@@ -202,6 +199,10 @@ private lemma extendOfIso_trans_constant {W : Set M} (hW : IsOpen W) {N N' : Mod
     (TopPair.singularHomologyCoefficientMap_comp_assoc c.hom c.inv P k _).symm.trans <|
     (congrArg (· ≫ _) ((congrArg (P.singularHomologyCoefficientMap · k) c.hom_inv_id).trans
       (TopPair.singularHomologyCoefficientMap_id P k))).trans (Category.id_comp _)
+
+section T1Space
+
+variable [T1Space M]
 
 /-- **Independence of the trivialization.** Let `W ⊆ U` be open, with every point of `W` joined to
 `x` inside `W`. Then the coefficient extensions at `x` through identifications of `L` with
@@ -277,7 +278,7 @@ private structure LocalTrivialization (x : M) where
     (pullback (R := ℤ) (⟨Subtype.val, continuous_subtypeVal⟩ :
       C(TopCat.of U, TopCat.of M))).obj ((constantFunctor (TopCat.of M)).obj N)
 
-omit [T2Space M] in
+omit [T1Space M] in
 variable (E) in
 include E in
 private lemma nonempty_localTrivialization (x : M) : Nonempty (LocalTrivialization L x) := by
@@ -385,7 +386,14 @@ theorem twistedLocalHomologyCoefficientExtension_constantFunctor_tmul (N : Modul
       (TopPair.ofSubset (({x} : Set M)ᶜ : Set (TopCat.of M))) N k).inv.hom
     (localHomologyCoefficientExtension_tmul N ({x} : Set M) k a c).symm
 
-variable [FiniteDimensional ℝ E]
+end Chart
+
+end T1Space
+
+section Transport
+
+variable (L) {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] [ChartedSpace E M] [T2Space M]
+  [FiniteDimensional ℝ E]
 
 /-- Compatibility of the coefficient extension with transport along a path inside a compact
 convex set of a chart. -/
@@ -534,8 +542,7 @@ theorem bijective_twistedLocalHomologyCoefficientExtension {d : ℕ} (hd : finra
     ((bijective_localHomologyCoefficientExtension t.N hd x).comp ?_)
   exact hmap ▸ (TensorProduct.congr ex (LinearEquiv.refl _ _)).bijective
 
-end Chart
-
+end Transport
 
 end Twisted
 
