@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.UnitaryGroup
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.Analysis.Complex.Circle.Basic
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Block
+import TauCeti.Analysis.Real.Sqrt
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 
@@ -97,12 +98,11 @@ theorem mem_unitaryGroup_of_star_mul_self_eq_scalar {𝕜 : Type*} [RCLike 𝕜]
 nonzero natural number `N`, then `A / √N` is unitary. -/
 theorem inv_sqrt_smul_mem_unitaryGroup_of_mul_conjTranspose_eq {A : Matrix n n ℂ} {N : ℕ}
     [NeZero N] (h : A * Aᴴ = (N : ℂ) • 1) : ((√N : ℝ) : ℂ)⁻¹ • A ∈ unitaryGroup n ℂ := by
-  have hN : ((√N : ℝ) : ℂ) ^ 2 = N := by exact_mod_cast Real.sq_sqrt N.cast_nonneg
   rw [mem_unitaryGroup_iff, star_eq_conjTranspose, conjTranspose_smul, smul_mul_smul_comm, h,
     smul_smul]
   convert one_smul ℂ (1 : Matrix n n ℂ)
-  simp only [Complex.star_def, map_inv₀, Complex.conj_ofReal, ← sq, inv_pow, hN]
-  exact inv_mul_cancel₀ (NeZero.natCast_ne N ℂ)
+  simpa [← sq] using
+    Real.map_inv_sqrt_sq_mul (algebraMap ℝ ℂ) (show 0 < (N : ℝ) from Nat.cast_pos.2 N.pos_of_neZero)
 
 open ComplexConjugate in
 /-- **Recognizing `2 × 2` unitary matrices.** A complex matrix `!![a, b; c, d]` is unitary exactly
