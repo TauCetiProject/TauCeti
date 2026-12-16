@@ -62,7 +62,7 @@ theorem Walk.period_adjMatrix_dvd_length {v : V} (p : G.Walk v v) :
 
 /-- The period of the adjacency matrix at a vertex with a neighbour divides `2`: the closed walk
 `v → w → v` has length `2`. -/
-theorem period_adjMatrix_dvd_two {v w : V} (h : G.Adj v w) : (G.adjMatrix R).period v ∣ 2 :=
+theorem Adj.period_adjMatrix_dvd_two {v w : V} (h : G.Adj v w) : (G.adjMatrix R).period v ∣ 2 :=
   (Walk.cons h (.cons h.symm .nil)).period_adjMatrix_dvd_length
 
 omit [AddLeftMono R] [ZeroLEOneClass R] [NeZero (1 : R)] in
@@ -78,7 +78,7 @@ at every vertex. -/
 theorem Connected.period_adjMatrix_eq_two [Nontrivial V] (hG : G.Connected)
     (hb : G.IsBipartite) (v : V) : (G.adjMatrix R).period v = 2 := by
   obtain ⟨w, hvw⟩ := hG.preconnected.exists_adj_of_nontrivial v
-  exact Nat.dvd_antisymm (period_adjMatrix_dvd_two hvw) (hb.two_dvd_period_adjMatrix v)
+  exact Nat.dvd_antisymm hvw.period_adjMatrix_dvd_two (hb.two_dvd_period_adjMatrix v)
 
 /-- The adjacency matrix of a connected graph that is not bipartite has period `1` at every
 vertex. -/
@@ -95,7 +95,7 @@ theorem Connected.period_adjMatrix_eq_one (hG : G.Connected) (hb : ¬ G.IsBipart
   have hnil : ¬ r.Nil := fun h ↦ Nat.not_odd_zero (h.length_eq_zero ▸ hodd)
   have hvw := r.adj_snd hnil
   exact Nat.eq_one_of_dvd_coprimes (Nat.coprime_two_left.mpr hodd)
-    (period_adjMatrix_dvd_two hvw) r.period_adjMatrix_dvd_length
+    hvw.period_adjMatrix_dvd_two r.period_adjMatrix_dvd_length
 
 variable (G)
 
