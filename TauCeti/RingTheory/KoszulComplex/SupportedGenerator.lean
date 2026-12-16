@@ -93,17 +93,9 @@ theorem isZero_of_forall_shift_hom_eq_zero (f : Fin r → A)
     have hS : S ∈ distTriang _ := Triangle.shift_distinguished T hT n
     have hz (b : (koszulDerived (Fin.init f))⟦n⟧ ⟶ E) (hb : x • b = 0) : b = 0 := by
       have hSb : S.mor₁ ≫ b = 0 := by
-        let K := koszulDerived (Fin.init f)
-        let F := shiftFunctor (DerivedCategory (ModuleCat.{u} A)) n
-        have hm := (Functor.linear_iff A F).1 inferInstance K x
-        dsimp only [S, Triangle.shiftFunctor_obj, T, Triangle.mk_mor₁]
-        calc
-          _ = (n.negOnePow • (x • 𝟙 (F.obj K))) ≫ b :=
-            congrArg (fun g ↦ (n.negOnePow • g) ≫ b) hm
-          _ = 0 := by
-            rw [Linear.units_smul_comp, Linear.smul_comp]
-            exact (congrArg (fun g ↦ n.negOnePow • (x • g)) (Category.id_comp b)).trans
-              (by rw [hb, smul_zero])
+        simp only [S, T, Triangle.shiftFunctor_obj, Triangle.mk_obj₁, Triangle.mk_obj₂,
+          Triangle.mk_mor₁, Functor.map_smul, CategoryTheory.Functor.map_id,
+          Linear.units_smul_comp, Linear.smul_comp, Category.id_comp, hb, smul_zero]
       obtain ⟨c, rfl⟩ := S.yoneda_exact₂ hS b hSb
       rw [h n c, comp_zero]
     obtain ⟨k, hk⟩ := (Submodule.isTorsion'_powers_iff x).1

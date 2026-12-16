@@ -142,9 +142,7 @@ theorem isZero_extendScalars_of_isUnit (f : Fin r → A) (i : Fin r)
   let gB := (F.mapHomologicalComplex (.up ℤ)).map g
   let b := F.mapDerivedCategoryFactors.app P(f)
   have hQ : Q.map g = 0 := by
-    calc
-      Q.map g = f i • 𝟙 (Q.obj P(f)) := (Functor.linear_iff A Q).1 inferInstance P(f) (f i)
-      _ = 0 := smul_id f i
+    rw [Q.map_smul, Q.map_id, ← koszulDerived_def, smul_id]
   have hz : Q.map gB = 0 := by
     apply (cancel_epi b.hom).1
     rw [comp_zero]
@@ -156,8 +154,7 @@ theorem isZero_extendScalars_of_isUnit (f : Fin r → A) (i : Fin r)
     simp only [gB, Functor.mapHomologicalComplex_map_f, g, smul_f_apply, id_f, F,
       ModuleCat.extendScalars_map_smul_id]
     apply Linear.isIso_of_smul_eq_id (c := (↑v⁻¹ : B))
-    rw [smul_smul, ← hv, Units.inv_mul, one_smul]
-    dsimp only [Functor.mapHomologicalComplex_obj_X]
+    simp only [smul_smul, ← hv, Units.inv_mul, one_smul, Functor.mapHomologicalComplex_obj_X]
   have : IsIso gB := Hom.isIso_of_components _
   have : IsIso (Q.map gB) := inferInstance
   rw [hz, isIsoZero_iff_source_target_isZero] at this
@@ -201,7 +198,7 @@ theorem exists_distinguished_triangle (f : Fin (r + 1) → A) :
   refine ⟨T.mor₂ ≫ l.hom, l.inv ≫ T.mor₃, ?_⟩
   refine isomorphic_distinguished _ (mappingCone_triangle_distinguished g) _
     (Triangle.isoMk _ T (Iso.refl _) (Iso.refl _) l.symm ?_ ?_ ?_)
-  · simp [T, g, (Functor.linear_iff A Q).1 inferInstance]
+  · simp [T, g, Q.map_smul, Q.map_id]
   · simp [T]
   · simp [T]
 

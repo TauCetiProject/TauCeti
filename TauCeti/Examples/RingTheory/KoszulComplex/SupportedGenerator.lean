@@ -45,13 +45,9 @@ example [HasDerivedCategory (ModuleCat.{0} ℤ)] :
       exact TauCeti.koszulDerived.smul_id f 0
     have hk : (2 : ℤ) • 𝟙 K = 0 := hcast (fun _ ↦ (2 : ℤ)) 2 (by simp)
     have hkill : (2 : ℤ) • 𝟙 (S.obj K) = 0 := by
-      calc
-        _ = S.map ((2 : ℤ) • 𝟙 K) := ((Functor.linear_iff ℤ S).1 inferInstance K 2).symm
-        _ = 0 := (congrArg S.map hk).trans (S.map_zero _ _)
+      rw [← S.map_id, ← S.map_smul, hk, S.map_zero]
     apply (cancel_mono ((2 : ℤ) • 𝟙 E)).1
     calc
-      a ≫ ((2 : ℤ) • 𝟙 E) = (2 : ℤ) • a := by
-        rw [Linear.comp_smul]
-        exact congrArg ((2 : ℤ) • ·) (Category.comp_id a)
-      _ = ((2 : ℤ) • 𝟙 (S.obj K)) ≫ a := by rw [Linear.smul_comp, Category.id_comp]
-      _ = 0 ≫ ((2 : ℤ) • 𝟙 E) := by rw [hkill, zero_comp, zero_comp]
+      a ≫ ((2 : ℤ) • 𝟙 E) = ((2 : ℤ) • 𝟙 (S.obj K)) ≫ a := by
+        simp [E, F, M, Linear.comp_smul, Linear.smul_comp]
+      _ = 0 ≫ ((2 : ℤ) • 𝟙 E) := by simp [hkill]
