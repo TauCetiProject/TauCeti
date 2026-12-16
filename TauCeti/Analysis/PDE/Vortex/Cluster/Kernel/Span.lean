@@ -46,7 +46,7 @@ with `A` and `B` depending only on the degrees and the rate
 `(k, k') ↦ P (mulVariation k y + mulVariation k' x)` from `gaugeFixedKernel x × gaugeFixedKernel y`
 to the weak kernel of `L_X` is injective. When `X` has degree `m₁ + m₂` and bounded derivatives,
 both sides have real dimension `2 (m₁ + m₂)`, so it is bijective
-(`TauCeti.Vortex.exists_bijective_orthogonalProjectionOnto_comp_coprod_mulVariationToLp`).
+(`TauCeti.Vortex.exists_orthogonalProjectionOnto_comp_coprod_mulVariationToLp_bijective`).
 
 ## Main definitions
 
@@ -59,7 +59,7 @@ both sides have real dimension `2 (m₁ + m₂)`, so it is bijective
   almost orthogonal.
 * `TauCeti.Vortex.exists_mul_add_le_two_mul_norm_starProjection`: the transported kernels stay
   independent after projection to the kernel at a nearby vortex.
-* `TauCeti.Vortex.exists_bijective_orthogonalProjectionOnto_comp_coprod_mulVariationToLp`: the
+* `TauCeti.Vortex.exists_orthogonalProjectionOnto_comp_coprod_mulVariationToLp_bijective`: the
   projections of the transported kernels form a basis of the kernel at a nearby vortex.
 
 ## References
@@ -344,7 +344,7 @@ basis of the kernel at the split vortex. It is injective by the lower bound
 `TauCeti.Vortex.exists_mul_add_le_two_mul_norm_starProjection`, and both sides have real dimension
 `2 (m₁ + m₂)` (`TauCeti.Vortex.finrank_gaugeFixedKernel_eq_two_mul`,
 `TauCeti.Vortex.finrank_weakGaugeFixedKernel_eq_two_mul_of_tendsto_sectionValue_mul_inv_pow`). -/
-theorem exists_bijective_orthogonalProjectionOnto_comp_coprod_mulVariationToLp (m₁ m₂ : ℕ) :
+theorem exists_orthogonalProjectionOnto_comp_coprod_mulVariationToLp_bijective (m₁ m₂ : ℕ) :
     ∃ δ₀ ε₀ : ℝ, 0 < ε₀ ∧ ∀ (x y X : ℂ → EuclideanSpace ℝ (Fin 4)) (D₁ D₂ : Multiset ℂ)
       (hx : ContDiff ℝ ∞ x) (hy : ContDiff ℝ ∞ y), ContDiff ℝ ∞ X →
       ∀ (hxsol : ∀ z, equation x z = 0) (hysol : ∀ z, equation y z = 0), (∀ z, equation X z = 0) →
