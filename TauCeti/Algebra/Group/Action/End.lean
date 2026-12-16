@@ -8,7 +8,14 @@ module
 public import Mathlib.Algebra.Group.Action.End
 
 /-!
-# Actions of `MulAut`: conjugation laws and coordinates of `mulAutArrow`
+# Evaluation in `Function.End`, and actions of `MulAut`
+
+Mathlib states multiplication and the identity of the monoid `Function.End α` of self-maps of
+`α` only as equalities of functions (`Function.End.mul_def`, `Function.End.one_def`). This file
+adds their pointwise forms as simp lemmas, mirroring `Equiv.Perm.mul_apply` and
+`Equiv.Perm.one_apply`, so that `simp` evaluates `(f * g) a` and `(1 : Function.End α) a`, for
+instance after `map_mul` or `map_one` has rewritten the image of a product under a monoid
+homomorphism to `Function.End α`.
 
 A group `G` acts on any type `α` with an action of `MulAut G` through the inner automorphisms,
 `s ↦ MulAut.conj s • (-)`. This file records the laws making this an action of `G` in the form
@@ -21,6 +28,8 @@ arbitrary-action permutation wreath products.
 
 ## Main results
 
+* `Function.End.mul_apply`, `Function.End.one_apply`: `(f * g) a = f (g a)` and
+  `(1 : Function.End α) a = a`.
 * `TauCeti.conj_one_smul`, `TauCeti.conj_mul_smul`, `TauCeti.conj_inv_smul_smul`: conjugation is
   an action of `G` on any type on which `MulAut G` acts, for instance on the subgroups of `G`.
 * `TauCeti.mulAutArrow_apply_apply_eq_apply_inv_smul`: `mulAutArrow g f a = f (g⁻¹ • a)`.
@@ -29,6 +38,20 @@ arbitrary-action permutation wreath products.
 -/
 
 public section
+
+namespace Function.End
+
+variable {α : Type*}
+
+/-- Multiplication in `Function.End α` is composition: `(f * g) a = f (g a)`. -/
+@[simp]
+theorem mul_apply (f g : Function.End α) (a : α) : (f * g) a = f (g a) := rfl
+
+/-- The identity of `Function.End α` is the identity map: `(1 : Function.End α) a = a`. -/
+@[simp]
+theorem one_apply (a : α) : (1 : Function.End α) a = a := rfl
+
+end Function.End
 
 namespace TauCeti
 

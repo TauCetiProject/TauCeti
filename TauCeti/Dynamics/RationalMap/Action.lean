@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Projectivization.Action
+public import TauCeti.Algebra.Group.Action.End
 public import TauCeti.Dynamics.RationalMap.Basic
 
 import Mathlib.FieldTheory.Finite.Basic
@@ -220,7 +221,7 @@ theorem toEnd_ofPolynomial_X_pow_card [Fintype K] :
     toEnd (ofPolynomial (Polynomial.X ^ Fintype.card K : K[X])) = 1 := by
   classical
   funext P
-  rw [Function.End.one_def, id_eq]
+  rw [Function.End.one_apply]
   obtain ⟨z, rfl⟩ := (OnePoint.equivProjectivization K).surjective P
   induction z using OnePoint.rec with
   | infty =>
