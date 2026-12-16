@@ -7,10 +7,10 @@ module
 
 public import TauCeti.Algebra.Polynomial.Squarefree.Decomposition
 
-import Mathlib.Algebra.Polynomial.SpecificDegree
 import Mathlib.Tactic.ComputeDegree
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Polynomial.XPow.SubC
 
 /-!
 # Examples: squarefree decompositions over `ℚ`
@@ -36,15 +36,6 @@ private noncomputable def factor : ℕ → ℚ[X]
   | 3 => X - 1
   | _ => 1
 
-/-- `X² + 1` has no rational root, so it is irreducible over `ℚ`. -/
-private theorem irreducible_X_sq_add_one : Irreducible (X ^ 2 + 1 : ℚ[X]) := by
-  have hdeg : (X ^ 2 + 1 : ℚ[X]).natDegree = 2 := by compute_degree!
-  rw [irreducible_iff_roots_eq_zero_of_degree_le_three (by omega) (by omega)]
-  refine Multiset.eq_zero_of_forall_notMem fun x hx ↦ ?_
-  have := (mem_roots'.mp hx).2
-  simp only [IsRoot, eval_add, eval_pow, eval_X, eval_one] at this
-  nlinarith [sq_nonneg x]
-
 /-- The squarefree factors of `3 (X - 1)³ (X + 2)² (X² + 1)` of positive index are given by
 `factor`, by the uniqueness of the squarefree decomposition: the three factors are monic,
 squarefree and pairwise coprime, with explicit Bézout identities. -/
@@ -60,7 +51,7 @@ private theorem squarefreeFactor_example {i : ℕ} (hi : 1 ≤ i) :
     interval_cases j <;> simp only [factor] <;> monicity!
   · obtain ⟨h1, h3⟩ := Finset.mem_Icc.mp hj
     interval_cases j <;> simp only [factor]
-    · exact irreducible_X_sq_add_one.squarefree
+    · exact (irreducible_X_sq_add_one ℚ).squarefree
     · simpa [map_ofNat] using (irreducible_X_sub_C (-2 : ℚ)).squarefree
     · simpa using (irreducible_X_sub_C (1 : ℚ)).squarefree
   · obtain ⟨hj1, hj3⟩ := Finset.mem_Icc.mp hj
