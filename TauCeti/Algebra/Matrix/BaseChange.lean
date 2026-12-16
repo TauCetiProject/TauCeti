@@ -238,4 +238,14 @@ theorem baseChangeMatrix_id (e : B ⊗[A] R ≃ₐ[B] Matrix n n B) :
   ext b x
   simp
 
+/-- Extending a matrix splitting twice agrees with extending along the composite. -/
+@[simp]
+theorem baseChangeMatrix_comp (e : B ⊗[A] R ≃ₐ[B] Matrix n n B)
+    (f : B →ₐ[A] S) (g : S →ₐ[A] T) :
+    (e.baseChangeMatrix f).baseChangeMatrix g = e.baseChangeMatrix (g.comp f) := by
+  apply AlgEquiv.coe_toAlgHom_injective
+  apply AlgHom.toLinearMap_injective
+  ext t x
+  simp
+
 end AlgEquiv
