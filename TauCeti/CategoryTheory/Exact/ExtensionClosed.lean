@@ -130,8 +130,7 @@ theorem isClosedUnderIsomorphisms (hP : E.IsExtensionClosed P) [P.ContainsZero] 
       hX hPZ
 
 /-- Given conflations `K ↪ A ↠ M` and `K ↪ X ↠ Z` with `A` and `Z` in an extension-closed
-class `P`, there is a conflation `X ↪ Y ↠ M` with `Y` in `P`. The pushout of the two
-inflations also gives a conflation `A ↪ Y ↠ Z`, so extension closure applies. -/
+class `P`, there is a conflation `X ↪ Y ↠ M` with `Y` in `P`. -/
 theorem exists_conflation_of_common_source (hP : E.IsExtensionClosed P)
     {K A M X Z : C} {i : K ⟶ A} {p : A ⟶ M} {w : i ≫ p = 0}
     {j : K ⟶ X} {q : X ⟶ Z} {v : j ≫ q = 0}

@@ -69,14 +69,12 @@ theorem hasFiniteCoresolutionOfLength_positiveExtRightOrthogonal
     (hd : ∀ X : C, W X → HasProjectiveDimensionLE X n) (M : C) :
     W.positiveExtRightOrthogonal.{w}.op.hasFiniteResolutionOfLength n (op M) := by
   let := HasExt.standard Cᵒᵖ
-  have hop : W.op.positiveExtLeftOrthogonal = W.positiveExtRightOrthogonal.{w}.op :=
-    eq_of_forall_le_iff fun P ↦
-      (W.op_le_positiveExtLeftOrthogonal_iff P.unop).trans op_monotone_iff.symm
-  rw [← hop]
+  rw [← W.positiveExtLeftOrthogonal_op.{w}]
   refine W.op.hasFiniteResolutionOfLength_positiveExtLeftOrthogonal ?_ ?_ (op M)
   · intro X
     obtain ⟨Y, i, hY, hi⟩ := hmono X.unop
-    exact ⟨op Y, i.op, hop.symm ▸ hY, inferInstance⟩
+    refine ⟨op Y, i.op, ?_, inferInstance⟩
+    rwa [W.positiveExtLeftOrthogonal_op.{w}, op_iff, Opposite.unop_op]
   · exact fun X hX ↦ (hasInjectiveDimensionLE_op_iff X.unop n).2 (hd X.unop hX)
 
 /-- If every object has a length-`n` resolution by objects satisfying `W`, then each object
@@ -96,10 +94,6 @@ theorem hasProjectiveDimensionLE_of_hasFiniteCoresolutionOfLength
   let := HasExt.standard Cᵒᵖ
   refine (hasInjectiveDimensionLE_op_iff X n).1 <|
     W.op.hasInjectiveDimensionLE_of_hasFiniteResolutionOfLength (fun M ↦ h M.unop) ?_
-  have hle : W.op ≤ W.positiveExtLeftOrthogonal.{w}.op.positiveExtLeftOrthogonal :=
-    (W.positiveExtLeftOrthogonal.op_le_positiveExtLeftOrthogonal_iff W).2
-      W.le_positiveExtRightOrthogonal_positiveExtLeftOrthogonal
-  exact (gc_positiveExtRightOrthogonal_positiveExtLeftOrthogonal W.op
-    (OrderDual.toDual W.positiveExtLeftOrthogonal.op)).2 hle (op X) hX
+  rwa [W.positiveExtRightOrthogonal_op.{w}, op_iff, Opposite.unop_op]
 
 end CategoryTheory.ObjectProperty

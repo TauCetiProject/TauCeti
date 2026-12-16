@@ -58,8 +58,7 @@ theorem exists_shortExact_isRightApproximation_of_hasFiniteCoresolution
         W.positiveExtRightOrthogonal.{w} Y := by
   obtain ⟨_, h⟩ := hasFiniteResolution_iff.1 hM
   obtain ⟨X, Y, i, p, w, hS, hX, hY⟩ := h.exists_shortExact_of_epi hstep
-  have hx := W.hasFiniteCoresolution_le_positiveExtLeftOrthogonal_positiveExtRightOrthogonal.{w}
-    X (hasFiniteResolutionOfLength.le_hasFiniteResolution _ hX)
+  have hx := W.positiveExtLeftOrthogonal_of_hasFiniteCoresolutionOfLength.{w} hX
   exact ⟨X, Y, i, p, w, hS, hS.isRightApproximation hx
     (W.positiveExtRightOrthogonal.le_extRightOrthogonal_positiveExtLeftOrthogonal 0 Y hY), hY⟩
 
@@ -80,8 +79,7 @@ theorem exists_shortExact_isLeftApproximation_of_hasFiniteCoresolution
       W.positiveExtRightOrthogonal.positiveExtLeftOrthogonal_of_projective 0⟩
   | succ n =>
     obtain ⟨X, Y, i, p, w, hS, hX, hY⟩ := h.exists_shortExact_of_epi_succ hstep
-    have hx := W.hasFiniteCoresolution_le_positiveExtLeftOrthogonal_positiveExtRightOrthogonal.{w}
-      X (hasFiniteResolutionOfLength.le_hasFiniteResolution _ hX)
+    have hx := W.positiveExtLeftOrthogonal_of_hasFiniteCoresolutionOfLength.{w} hX
     exact ⟨X, Y, i, p, w, hS, hS.isLeftApproximation hY
       (positiveExtLeftOrthogonal_iff.1 hx 0), hx⟩
 
@@ -100,8 +98,7 @@ theorem hasFiniteCoresolutionOfLength_of_extLeftOrthogonal_one
     exact .zero _ (hle M ⟨hX, hM⟩)
   | succ n =>
     obtain ⟨X, Y, i, p, w, hS, hX', hY⟩ := hM.exists_shortExact_of_epi_succ hstep
-    have hx := W.hasFiniteCoresolution_le_positiveExtLeftOrthogonal_positiveExtRightOrthogonal.{w}
-      X (hasFiniteResolutionOfLength.le_hasFiniteResolution _ hX')
+    have hx := W.positiveExtLeftOrthogonal_of_hasFiniteCoresolutionOfLength.{w} hX'
     have h := (W.positiveExtRightOrthogonal.extLeftOrthogonal 1).prop_X₂_of_shortExact
       hS hX (positiveExtLeftOrthogonal_iff.1 hx 0)
     exact .succ _ n hS.op (hle Y ⟨h, hY⟩) hX'
@@ -139,8 +136,7 @@ theorem exists_shortExact_isLeftApproximation_of_hasFiniteResolution
         W.positiveExtLeftOrthogonal.{w} X := by
   obtain ⟨_, h⟩ := hasFiniteResolution_iff.1 hM
   obtain ⟨X, Y, i, p, w, hS, hX, hY⟩ := h.exists_shortExact_of_mono hstep
-  have hx := W.hasFiniteResolution_le_positiveExtRightOrthogonal_positiveExtLeftOrthogonal.{w}
-    X (hasFiniteResolutionOfLength.le_hasFiniteResolution _ hX)
+  have hx := W.positiveExtRightOrthogonal_of_hasFiniteResolutionOfLength.{w} hX
   exact ⟨Y, X, i, p, w, hS, hS.isLeftApproximation hx
     (W.positiveExtLeftOrthogonal.le_extLeftOrthogonal_positiveExtRightOrthogonal 0 Y hY), hY⟩
 
@@ -161,8 +157,7 @@ theorem exists_shortExact_isRightApproximation_of_hasFiniteResolution
       W.positiveExtLeftOrthogonal.positiveExtRightOrthogonal_of_injective 0⟩
   | succ n =>
     obtain ⟨X, Y, i, p, w, hS, hX, hY⟩ := h.exists_shortExact_of_mono_succ hstep
-    have hx := W.hasFiniteResolution_le_positiveExtRightOrthogonal_positiveExtLeftOrthogonal.{w}
-      X (hasFiniteResolutionOfLength.le_hasFiniteResolution _ hX)
+    have hx := W.positiveExtRightOrthogonal_of_hasFiniteResolutionOfLength.{w} hX
     exact ⟨Y, X, i, p, w, hS, hS.isRightApproximation hY
       (positiveExtRightOrthogonal_iff.1 hx 0), hx⟩
 
@@ -181,8 +176,7 @@ theorem hasFiniteResolutionOfLength_of_extRightOrthogonal_one
     exact .zero _ (hle M ⟨hX, hM⟩)
   | succ n =>
     obtain ⟨X, Y, i, p, w, hS, hX', hY⟩ := hM.exists_shortExact_of_mono_succ hstep
-    have hx := W.hasFiniteResolution_le_positiveExtRightOrthogonal_positiveExtLeftOrthogonal.{w}
-      X (hasFiniteResolutionOfLength.le_hasFiniteResolution _ hX')
+    have hx := W.positiveExtRightOrthogonal_of_hasFiniteResolutionOfLength.{w} hX'
     have h := (W.positiveExtLeftOrthogonal.extRightOrthogonal 1).prop_X₂_of_shortExact
       hS (positiveExtRightOrthogonal_iff.1 hx 0) hX
     exact .succ _ n hS (hle Y ⟨h, hY⟩) hX'

@@ -8,8 +8,6 @@ module
 public import Mathlib.CategoryTheory.ObjectProperty.HasFiniteResolution.Basic
 public import TauCeti.CategoryTheory.Exact.ExtOrthogonal
 
-import TauCeti.Algebra.Homology.Ext.Opposite
-
 /-!
 # Positive Ext orthogonals and finite resolutions
 
@@ -65,9 +63,7 @@ theorem extRightOrthogonal_of_hasFiniteCoresolutionOfLength {W : ObjectProperty 
   let := HasExt.standard Cᵒᵖ
   have he := P.op.extLeftOrthogonal_of_hasFiniteResolutionOfLength h
     ((P.op_le_positiveExtLeftOrthogonal_iff W).2 hW) hj
-  refine extRightOrthogonal_iff.2 fun X hX e ↦ ?_
-  exact (Ext.opAddEquiv X M.unop j).map_eq_zero_iff.1
-    (extLeftOrthogonal_iff.1 he (Y := op X) hX _)
+  rwa [P.extLeftOrthogonal_op.{w} j, op_iff] at he
 
 /-- Any object with a finite coresolution by objects in a positive left Ext orthogonal belongs to
 that orthogonal. -/
@@ -104,8 +100,7 @@ theorem positiveExtRightOrthogonal_hasFiniteCoresolution :
   apply le_antisymm
   · exact positiveExtRightOrthogonal_antitone
       (unop_monotone (hasFiniteResolution.le (P := P.op)))
-  · apply (gc_positiveExtRightOrthogonal_positiveExtLeftOrthogonal _
-      (OrderDual.toDual P.positiveExtRightOrthogonal.{w})).2
+  · apply (le_positiveExtRightOrthogonal_iff _ _).2
     exact (unop_monotone (hasFiniteResolution.monotone
       (op_monotone P.le_positiveExtLeftOrthogonal_positiveExtRightOrthogonal))).trans
       P.positiveExtRightOrthogonal.hasFiniteCoresolution_positiveExtLeftOrthogonal_le
@@ -117,8 +112,7 @@ theorem positiveExtLeftOrthogonal_hasFiniteResolution :
     P.hasFiniteResolution.positiveExtLeftOrthogonal.{w} = P.positiveExtLeftOrthogonal.{w} := by
   apply le_antisymm
   · exact positiveExtLeftOrthogonal_antitone hasFiniteResolution.le
-  · apply (gc_positiveExtRightOrthogonal_positiveExtLeftOrthogonal P.positiveExtLeftOrthogonal.{w}
-      (OrderDual.toDual P.hasFiniteResolution)).1
+  · apply (le_positiveExtRightOrthogonal_iff _ _).1
     exact (hasFiniteResolution.monotone P.le_positiveExtRightOrthogonal_positiveExtLeftOrthogonal)
       |>.trans P.positiveExtLeftOrthogonal.hasFiniteResolution_positiveExtRightOrthogonal_le
 
@@ -135,6 +129,22 @@ theorem hasFiniteResolution_le_positiveExtRightOrthogonal_positiveExtLeftOrthogo
     P.hasFiniteResolution ≤ P.positiveExtLeftOrthogonal.{w}.positiveExtRightOrthogonal := by
   simpa only [positiveExtLeftOrthogonal_hasFiniteResolution] using
     P.hasFiniteResolution.le_positiveExtRightOrthogonal_positiveExtLeftOrthogonal.{w}
+
+/-- A length-`n` coresolution by `P` gives membership in the positive left Ext orthogonal
+of the positive right Ext orthogonal of `P`. -/
+theorem positiveExtLeftOrthogonal_of_hasFiniteCoresolutionOfLength {n : ℕ} {M : C}
+    (h : P.op.hasFiniteResolutionOfLength n (op M)) :
+    P.positiveExtRightOrthogonal.{w}.positiveExtLeftOrthogonal M :=
+  P.hasFiniteCoresolution_le_positiveExtLeftOrthogonal_positiveExtRightOrthogonal M
+    (hasFiniteResolutionOfLength.le_hasFiniteResolution _ h)
+
+/-- A length-`n` resolution by `P` gives membership in the positive right Ext orthogonal
+of the positive left Ext orthogonal of `P`. -/
+theorem positiveExtRightOrthogonal_of_hasFiniteResolutionOfLength {n : ℕ} {M : C}
+    (h : P.hasFiniteResolutionOfLength n M) :
+    P.positiveExtLeftOrthogonal.{w}.positiveExtRightOrthogonal M :=
+  P.hasFiniteResolution_le_positiveExtRightOrthogonal_positiveExtLeftOrthogonal M
+    (hasFiniteResolutionOfLength.le_hasFiniteResolution _ h)
 
 variable [P.IsStableUnderRetracts]
 

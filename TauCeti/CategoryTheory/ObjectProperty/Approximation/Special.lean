@@ -20,9 +20,11 @@ Special epimorphisms recover a retract-closed object property as the left orthog
 positive right orthogonal. The dual assertion uses special monomorphisms. These statements
 require neither enough projectives nor enough injectives in the ambient abelian category.
 
-A retract-closed relative generator of a class contains its Ext-projectives. For a
-self-orthogonal relative generator of its positive right orthogonal, this identifies the
-intersection of the two orthogonals. The dual statements concern relative cogenerators.
+The class of objects admitting the epimorphisms can differ from the class of kernels.
+When the two classes agree, a retract-closed relative generator contains the Ext-projectives
+of the class it generates. A retract-closed, self-orthogonal relative generator of its
+positive right orthogonal is therefore the intersection of the two orthogonals.
+The dual statements concern relative cogenerators.
 
 ## References
 
@@ -69,22 +71,22 @@ section Relative
 
 variable (W : ObjectProperty C) [W.IsStableUnderRetracts]
 
-/-- A relative generator contains the Ext-projectives of the class it generates when it
-is closed under retracts. Only degree one is needed. -/
-theorem extLeftOrthogonal_one_inf_le_of_exists_epi {P : ObjectProperty C}
-    (hstep : ∀ ⦃Y⦄, P Y → ∃ (B : C) (p : B ⟶ Y), W B ∧ Epi p ∧ P (kernel p)) :
-    P.extLeftOrthogonal.{w} 1 ⊓ P ≤ W := by
+/-- If every object of `Q` is a quotient of an object of the retract-closed class `W` with
+kernel in `P`, then every object of `Q` left orthogonal to `P` in degree one belongs to `W`. -/
+theorem extLeftOrthogonal_one_inf_le_of_exists_epi {P Q : ObjectProperty C}
+    (hstep : ∀ ⦃Y⦄, Q Y → ∃ (B : C) (p : B ⟶ Y), W B ∧ Epi p ∧ P (kernel p)) :
+    P.extLeftOrthogonal.{w} 1 ⊓ Q ≤ W := by
   rintro Y ⟨hX, hY⟩
   obtain ⟨B, p, hB, _, hK⟩ := hstep hY
   obtain ⟨s, hs⟩ := (kernelSequence_shortExact p).extClass_eq_zero_iff_exists_section.1
     (extLeftOrthogonal_iff.1 hX hK _)
   exact W.prop_of_retract ⟨s, p, hs⟩ hB
 
-/-- A relative cogenerator closed under retracts contains the Ext-injectives of the class
-it cogenerates. -/
-theorem extRightOrthogonal_one_inf_le_of_exists_mono {P : ObjectProperty C}
-    (hstep : ∀ ⦃Y⦄, P Y → ∃ (B : C) (i : Y ⟶ B), W B ∧ Mono i ∧ P (cokernel i)) :
-    P.extRightOrthogonal.{w} 1 ⊓ P ≤ W := by
+/-- If every object of `Q` embeds in an object of the retract-closed class `W` with
+cokernel in `P`, then every object of `Q` right orthogonal to `P` in degree one belongs to `W`. -/
+theorem extRightOrthogonal_one_inf_le_of_exists_mono {P Q : ObjectProperty C}
+    (hstep : ∀ ⦃Y⦄, Q Y → ∃ (B : C) (i : Y ⟶ B), W B ∧ Mono i ∧ P (cokernel i)) :
+    P.extRightOrthogonal.{w} 1 ⊓ Q ≤ W := by
   rintro Y ⟨hX, hY⟩
   obtain ⟨B, i, hB, _, hK⟩ := hstep hY
   obtain ⟨r, hr⟩ := (cokernelSequence_shortExact i).exists_f_comp_eq_of_ext_eq_zero
@@ -126,17 +128,9 @@ orthogonal of its positive right orthogonal. -/
 theorem extLeftOrthogonal_one_positiveExtRightOrthogonal_eq_of_exists_epi
     (h : ∀ M : C, ∃ (X : C) (p : X ⟶ M),
       P X ∧ Epi p ∧ P.positiveExtRightOrthogonal.{w} (kernel p)) :
-    P.positiveExtRightOrthogonal.extLeftOrthogonal 1 = P := by
-  apply le_antisymm
-  · intro M hM
-    obtain ⟨X, p, hX, _, hK⟩ := h M
-    obtain ⟨r, hr⟩ := (kernelSequence_shortExact p).exists_f_comp_eq_of_ext_eq_zero
-      (extLeftOrthogonal_iff.1 hM hK) (𝟙 (kernel p))
-    have : IsSplitMono (kernel.ι p) := IsSplitMono.mk' ⟨r, hr⟩
-    have : IsSplitEpi p :=
-      (kernelSequence_shortExact p).isSplitMono_f_iff_isSplitEpi_g.1 this
-    exact P.prop_of_retract ⟨section_ p, p, IsSplitEpi.id p⟩ hX
-  · exact P.le_extLeftOrthogonal_positiveExtRightOrthogonal 0
+    P.positiveExtRightOrthogonal.extLeftOrthogonal 1 = P :=
+  le_antisymm (fun M hM ↦ P.extLeftOrthogonal_one_inf_le_of_exists_epi (Q := ⊤)
+    (fun Y _ ↦ h Y) M ⟨hM, trivial⟩) (P.le_extLeftOrthogonal_positiveExtRightOrthogonal 0)
 
 /-- Special epimorphisms recover a retract-closed object property as its positive double
 Ext orthogonal. -/
@@ -155,14 +149,9 @@ orthogonal of its positive left orthogonal. -/
 theorem extRightOrthogonal_one_positiveExtLeftOrthogonal_eq_of_exists_mono
     (h : ∀ M : C, ∃ (X : C) (i : M ⟶ X),
       P X ∧ Mono i ∧ P.positiveExtLeftOrthogonal.{w} (cokernel i)) :
-    P.positiveExtLeftOrthogonal.extRightOrthogonal 1 = P := by
-  apply le_antisymm
-  · intro M hM
-    obtain ⟨X, i, hX, _, hK⟩ := h M
-    obtain ⟨p, hp⟩ := (cokernelSequence_shortExact i).exists_f_comp_eq_of_ext_eq_zero
-      (extRightOrthogonal_iff.1 hM hK) (𝟙 M)
-    exact P.prop_of_retract ⟨i, p, hp⟩ hX
-  · exact P.le_extRightOrthogonal_positiveExtLeftOrthogonal 0
+    P.positiveExtLeftOrthogonal.extRightOrthogonal 1 = P :=
+  le_antisymm (fun M hM ↦ P.extRightOrthogonal_one_inf_le_of_exists_mono (Q := ⊤)
+    (fun Y _ ↦ h Y) M ⟨hM, trivial⟩) (P.le_extRightOrthogonal_positiveExtLeftOrthogonal 0)
 
 /-- Special monomorphisms recover a retract-closed object property as its positive double
 Ext orthogonal. -/
