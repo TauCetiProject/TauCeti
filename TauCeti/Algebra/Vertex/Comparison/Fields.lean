@@ -99,14 +99,6 @@ theorem ncoeff_toNativeFields (Y : StateCoefficients R V M) (h : IsRegular Y)
     (toNativeFields Y h a)[[n]] = Y a (-n - 1) := by
   exact VertexOperator.ncoeff_of_coeff (Y a) (support_bddBelow Y h a) n
 
-/-- The exact source coefficient is recovered, not only a bounded set of modes. -/
-@[simp]
-theorem coeff_toNativeFields (Y : StateCoefficients R V M) (h : IsRegular Y)
-    (a : V) (j : ℤ) :
-    HVertexOperator.coeff (toNativeFields Y h a) j = Y a j := by
-  rw [VertexOperator.coeff_eq_ncoeff, ncoeff_toNativeFields,
-    show -(-j - 1) - 1 = j by omega]
-
 /-- Native fields determine the entire source state-field family. -/
 theorem toNativeFields_injective {Y Z : StateCoefficients R V M}
     (hY : IsRegular Y) (hZ : IsRegular Z)
@@ -116,7 +108,7 @@ theorem toNativeFields_injective {Y Z : StateCoefficients R V M}
   funext j
   have e := congrArg (fun F : V →ₗ[R] VertexOperator R M =>
     HVertexOperator.coeff (F a) j) h
-  simpa only [coeff_toNativeFields] using e
+  simpa [VertexOperator.coeff_eq_ncoeff] using e
 
 /-- Recover the whole exponent-indexed state-field family from native fields. -/
 def fromNativeFields (F : V →ₗ[R] VertexOperator R M) : StateCoefficients R V M :=
@@ -140,7 +132,7 @@ theorem fromNativeFields_toNativeFields (Y : StateCoefficients R V M) (h : IsReg
   intro a
   funext j
   change HVertexOperator.coeff (toNativeFields Y h a) j = Y a j
-  exact coeff_toNativeFields Y h a j
+  simp [VertexOperator.coeff_eq_ncoeff]
 
 /-- Native fields survive a reverse-then-forward conversion unchanged. -/
 @[simp]
