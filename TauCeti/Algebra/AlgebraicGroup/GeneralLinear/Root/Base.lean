@@ -38,6 +38,10 @@ to the standard maximal torus of `GL_(n+1)` carries the expected Bourbaki-number
 * `TauCeti.GeneralLinear.diagonalRootBase_isPos_iff`: positive diagonal roots are exactly
   the coordinate differences `e_i - e_j` with `i < j`.
 * `TauCeti.GeneralLinear.hasCartanType_diagonalRootDatum`: this base has Cartan type `A_n`.
+* `TauCeti.GeneralLinear.diagonalSupportEquiv`: the labelling of the simple roots `e_k - e_(k+1)`
+  by the nodes `k` of the Dynkin diagram `A_n`.
+* `TauCeti.GeneralLinear.cartanMatrix_diagonalRootBase`: in this labelling the Cartan matrix of
+  the base is `CartanMatrix.A n`.
 
 ## References
 
@@ -380,6 +384,33 @@ theorem hasCartanType_diagonalRootDatum (n : ℕ) :
   hasCartanType_of_pairing_eq (diagonalSimpleRootIndex_injective n) rfl fun i j => by
     simpa using
       diagonalRootDatum_pairing_diagonalSimpleRootIndex n i j
+
+/-- The labelling of the simple roots `e_k - e_(k+1)` of the diagonal base of `GL_(n+1)` by the
+nodes `k : Fin n` of the Dynkin diagram `A_n`: the inverse of the bijection
+`TauCeti.GeneralLinear.bijOn_diagonalSimpleRootIndex`. -/
+def diagonalSupportEquiv (n : ℕ) : (diagonalRootBase.{u} n).support ≃ Fin n :=
+  ((bijOn_diagonalSimpleRootIndex.{u} n).equiv _).symm.trans (Equiv.Set.univ (Fin n))
+
+/-- The simple root labelled `k` is `e_k - e_(k+1)`. -/
+@[simp]
+theorem coe_diagonalSupportEquiv_symm (n : ℕ) (k : Fin n) :
+    ((diagonalSupportEquiv.{u} n).symm k : DiagonalRootIndex.{u} (n + 1)) =
+      diagonalSimpleRootIndex n k := by
+  simp [diagonalSupportEquiv, BijOn.equiv]
+
+/-- **The Cartan matrix of the diagonal base of `GL_(n+1)` is that of `A_n`** in the labelling
+`TauCeti.GeneralLinear.diagonalSupportEquiv`. -/
+theorem cartanMatrix_diagonalRootBase (n : ℕ) (i j : (diagonalRootBase.{u} n).support) :
+    (diagonalRootBase.{u} n).cartanMatrix i j =
+      CartanMatrix.A n (diagonalSupportEquiv n i) (diagonalSupportEquiv n j) := by
+  obtain ⟨k, rfl⟩ := (diagonalSupportEquiv.{u} n).symm.surjective i
+  obtain ⟨l, rfl⟩ := (diagonalSupportEquiv.{u} n).symm.surjective j
+  have h := (diagonalRootBase.{u} n).algebraMap_cartanMatrixIn_apply ℤ
+    ((diagonalSupportEquiv n).symm k) ((diagonalSupportEquiv n).symm l)
+  rw [Algebra.algebraMap_self_apply, coe_diagonalSupportEquiv_symm, coe_diagonalSupportEquiv_symm,
+    diagonalRootDatum_pairing_diagonalSimpleRootIndex] at h
+  rw [Equiv.apply_symm_apply, Equiv.apply_symm_apply]
+  exact h
 
 end
 
