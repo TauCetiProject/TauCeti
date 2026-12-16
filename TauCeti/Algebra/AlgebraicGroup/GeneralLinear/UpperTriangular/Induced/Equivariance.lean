@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.UpperTriangular.Induced
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.Translation
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.LinearDual
 
 /-!
 # Equivariance of the polynomial model of induced modules
@@ -48,11 +49,11 @@ theorem leftTranslationAlgEquiv_dualWeylModuleEquiv
         GroupLike R (GeneralLinear.coordinateHopfAlgebra R n)) :
           GeneralLinear.coordinateHopfAlgebra R n) •
         (dualWeylModuleEquiv h
-          ⟨Matrix.mvPolynomialMulLeft (pointToGeneralLinear n g).val p,
-            DualWeylModule.mvPolynomialMulLeft_mem_dualWeylModule _ p.property⟩ :
+          (DualWeylModule.mulLeftMap (pointToGeneralLinear n g).val p) :
               GeneralLinear.coordinateHopfAlgebra R n) := by
   rw [coe_dualWeylModuleEquiv_apply h p, coe_dualWeylModuleEquiv_apply h]
-  rw [map_mul, GeneralLinear.leftTranslationAlgEquiv_coordinateRingMap]
+  rw [DualWeylModule.coe_mulLeftMap_apply, map_mul,
+    GeneralLinear.leftTranslationAlgEquiv_coordinateRingMap]
   rw [HopfAlgebra.leftTranslationAlgEquiv_of_isGroupLikeElem g
     (GroupLike.isGroupLikeElem_val _), mul_smul_comm]
 
@@ -70,8 +71,7 @@ theorem lid_endOfPoint_dualWeylModuleEquiv
         GroupLike R (GeneralLinear.coordinateHopfAlgebra R n)) :
           GeneralLinear.coordinateHopfAlgebra R n) •
         (dualWeylModuleEquiv h
-          ⟨Matrix.mvPolynomialMulLeft (pointToGeneralLinear n g⁻¹).val p,
-            DualWeylModule.mvPolynomialMulLeft_mem_dualWeylModule _ p.property⟩ :
+          (DualWeylModule.mulLeftMap (pointToGeneralLinear n g⁻¹).val p) :
               GeneralLinear.coordinateHopfAlgebra R n) := by
   rw [Comodule.lid_endOfPoint_leftRegular, leftTranslationAlgEquiv_dualWeylModuleEquiv]
 
