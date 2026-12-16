@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.Perfectoid.Padic
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Map
 public import TauCeti.RingTheory.WittVector.TensorMap
 
+import TauCeti.NumberTheory.Padics.Complex.FixedPoints
 import TauCeti.NumberTheory.Padics.RingHoms
 
 /-!
@@ -143,7 +144,7 @@ theorem continuous_fontaineThetaTensor_mapTensor
     simp_rw [map_add]
     exact hx.add hy
 
-open Filter Topology UniformSpace.Completion in
+open Filter Topology in
 /-- For each tensor, specialization by `θ` commutes with the Galois action near the identity.
 The neighbourhood may depend on the algebraic coefficients in the tensor. -/
 theorem eventually_fontaineThetaTensor_mapTensor
@@ -155,11 +156,11 @@ theorem eventually_fontaineThetaTensor_mapTensor
           g • fontaineThetaTensor O z := by
   induction z using TensorProduct.inductionOn with
   | tmul w o =>
-    have ho := stabilizer_isOpen_of_isIntegral (K := ℚ_[p]) (o : PadicAlgCl p)
-    filter_upwards [ho.mem_nhds (one_mem _)] with g hg
+    have ho := PadicComplex.mem_range_coe_iff_eventually_smul_eq
+      (x := ((o : PadicAlgCl p) : ℂ_[p])) |>.mp ⟨(o : PadicAlgCl p), rfl⟩
+    filter_upwards [ho] with g hg
     rw [fontaineThetaTensor_mapTensor_tmul, fontaineThetaTensor_tmul,
-      PadicComplex.algEquiv_smul_mul, ← PadicComplex.coe_eq, algEquiv_smul_coe,
-      ← AlgEquiv.smul_def, MulAction.mem_stabilizer_iff.mp hg]
+      PadicComplex.algEquiv_smul_mul, ← PadicComplex.coe_eq, hg]
   | add x y hx hy =>
     filter_upwards [hx, hy] with g hg hg'
     rw [map_add, map_add, map_add, PadicComplex.algEquiv_smul_add, hg, hg']

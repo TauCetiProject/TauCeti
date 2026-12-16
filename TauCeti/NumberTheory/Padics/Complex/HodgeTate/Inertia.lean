@@ -47,6 +47,47 @@ namespace ContinuousMonoidHom
 variable {p : ℕ} [Fact p.Prime] {K : IntermediateField ℚ_[p] (PadicAlgCl p)}
   [FiniteDimensional ℚ_[p] K]
 
+omit [FiniteDimensional ℚ_[p] K] in
+private theorem scalar_embedding_apply (x : K) :
+    (algebraMap (PadicAlgCl p) ℂ_[p]).comp (algebraMap K (PadicAlgCl p)) x =
+      ((x : PadicAlgCl p) : ℂ_[p]) := by
+  rw [RingHom.comp_apply, IntermediateField.algebraMap_apply, PadicComplex.coe_eq]
+
+omit [FiniteDimensional ℚ_[p] K] in
+private theorem smul_scalar_embedding (g : Gal(PadicAlgCl p/K)) (x : K) :
+    let γ := (algebraMap (PadicAlgCl p) ℂ_[p]).comp (algebraMap K (PadicAlgCl p))
+    AlgEquiv.restrictScalarsHom ℚ_[p] g • γ x = γ x := by
+  dsimp only
+  rw [scalar_embedding_apply, AlgEquiv.restrictScalarsHom_apply,
+    algEquiv_restrictScalars_smul, algEquiv_smul_coe_intermediateField]
+
+omit [FiniteDimensional ℚ_[p] K] in
+private theorem eventually_eq_one_of_restrictScalars_isFrob
+    (η : Gal(PadicAlgCl p/K) →ₜ* Kˣ)
+    (hη : (((PadicAlgCl.integerValuationSubring p).inertiaGroup
+      Gal(PadicAlgCl p/K)).map η.toMonoidHom : Set Kˣ).Finite) :
+    let j : Gal(PadicAlgCl p/K) →* Gal(PadicAlgCl p/ℚ_[p]) := AlgEquiv.restrictScalarsHom ℚ_[p]
+    ∀ᶠ g : Gal(PadicAlgCl p/K) in 𝓝 1,
+      (PadicAlgCl.integerValuationSubring p).IsFrob Gal(PadicAlgCl p/ℚ_[p]) 1 (j g)⁻¹ →
+        η g = 1 := by
+  intro j
+  let H := (PadicAlgCl.integerValuationSubring p).inertiaGroup Gal(PadicAlgCl p/K)
+  let S : Set Kˣ := H.map η.toMonoidHom
+  have hs : IsClosed (S \ {1}) := hη.sdiff.isClosed
+  have h1 : (1 : Gal(PadicAlgCl p/K)) ∈ η ⁻¹' (S \ {1})ᶜ := by simp
+  filter_upwards [(hs.isOpen_compl.preimage η.continuous).mem_nhds h1] with g hg
+  intro h
+  rw [← map_inv] at h
+  have hgI : g⁻¹ ∈ H := by
+    rw [ValuationSubring.mem_inertiaGroup_iff]
+    simpa only [ValuationSubring.comap_id] using ValuationSubring.IsFrob.comap
+      (f := RingHom.id (PadicAlgCl p)) (σ := g⁻¹) (τ := j g⁻¹) (by
+        intro x
+        simp only [RingHom.id_apply, j, AlgEquiv.smul_def, AlgEquiv.restrictScalarsHom_apply,
+          AlgEquiv.restrictScalars_apply]) h
+  by_contra hn
+  exact hg ⟨⟨g, H.inv_mem_iff.mp hgI, rfl⟩, hn⟩
+
 /-- The inverse character of a continuous character with finite inertia image has the
 single Hodge–Tate jump `0` at the given embedding of `K` into `ℂ_p`. -/
 theorem hasHodgeTateJumps_inv_of_finite_inertia
@@ -62,28 +103,18 @@ theorem hasHodgeTateJumps_inv_of_finite_inertia
     (TauCeti.WittVector.padicIntHom p (PreTilt 𝓞_ℂ_[p] p)).toAlgebra
   have hj : IsOpenEmbedding j :=
     IsProfiniteGaloisGroup.isOpenEmbedding_of_smul_eq_smul (Ω := PadicAlgCl p)
-      ℚ_[p] K j (fun _ _ ↦ rfl)
+      ℚ_[p] K j (by
+        intro g x
+        simp only [j, AlgEquiv.smul_def, AlgEquiv.restrictScalarsHom_apply,
+          AlgEquiv.restrictScalars_apply])
   let ν := (Units.map (algebraMap K (PadicAlgCl p)).toMonoidHom).comp η.toMonoidHom
   have hc : Continuous ν := (Continuous.units_map _ continuous_subtypeVal).comp η.continuous
   have hi : ∀ᶠ g : Gal(PadicAlgCl p/K) in 𝓝 1,
       (PadicAlgCl.integerValuationSubring p).IsFrob Gal(PadicAlgCl p/ℚ_[p]) 1 (j g)⁻¹ →
         ν g = 1 := by
-    let H := (PadicAlgCl.integerValuationSubring p).inertiaGroup Gal(PadicAlgCl p/K)
-    let S : Set Kˣ := H.map η.toMonoidHom
-    have hs : IsClosed (S \ {1}) := hη.sdiff.isClosed
-    have h1 : (1 : Gal(PadicAlgCl p/K)) ∈ η ⁻¹' (S \ {1})ᶜ := by simp
-    filter_upwards [(hs.isOpen_compl.preimage η.continuous).mem_nhds h1] with g hg
+    filter_upwards [η.eventually_eq_one_of_restrictScalars_isFrob hη] with g hg
     intro h
-    rw [← map_inv, PadicAlgCl.isFrob_iff] at h
-    unfold j at h
-    have hgI : g⁻¹ ∈ H := by
-      rw [ValuationSubring.mem_inertiaGroup_iff, PadicAlgCl.isFrob_iff]
-      simpa only [AlgEquiv.smul_def, AlgEquiv.restrictScalarsHom_apply,
-        AlgEquiv.restrictScalars_apply] using h
-    have he : η g = 1 := by
-      by_contra hn
-      exact hg ⟨⟨g, H.inv_mem_iff.mp hgI, rfl⟩, hn⟩
-    simp [ν, he]
+    simp [ν, hg h]
   obtain ⟨O, z, hz, -, h⟩ := exists_period_of_character hj hc hi
   have ht : Tendsto j (𝓝 1) (𝓝 1) := by
     rw [← map_one j]
@@ -98,9 +129,8 @@ theorem hasHodgeTateJumps_inv_of_finite_inertia
     rw [← hg', ho, map_mul, fontaineThetaTensor_one_tmul, ho']
     simp [ν, γ]
   have hγ : ∀ x : K, ∀ᶠ g in comap j (𝓝 1), j g • γ x = γ x :=
-    fun x ↦ Eventually.of_forall fun g ↦ by
-      simp only [j, AlgEquiv.restrictScalarsHom_apply, algEquiv_restrictScalars_smul]
-      exact algEquiv_smul_coe_intermediateField g x
+    fun x ↦ (mem_range_coe_iff_eventually_smul_eq.mp
+      ⟨(x : PadicAlgCl p), (scalar_embedding_apply x).symm⟩).comap j
   simpa only [Module.finrank_self, Multiset.replicate_one] using
     hasHodgeTateJumps_of_period (ρ := (ContinuousRep.ofCharacter η⁻¹).toRepresentation)
       (hj.isOpen_range.mem_nhds ⟨1, map_one _⟩) hγ (fun g ↦ (η⁻¹ g : K)) (hz.map _).ne_zero he
@@ -114,12 +144,7 @@ theorem finrank_hodgeTateInvariants_inv_of_finite_inertia
       Gal(PadicAlgCl p/K)).map η.toMonoidHom : Set Kˣ).Finite) :
     Module.finrank K (hodgeTateInvariants K (ContinuousRep.ofCharacter η⁻¹).toRepresentation
       ((algebraMap (PadicAlgCl p) ℂ_[p]).comp (algebraMap K (PadicAlgCl p))) 0) = 1 := by
-  let γ := (algebraMap (PadicAlgCl p) ℂ_[p]).comp (algebraMap K (PadicAlgCl p))
-  have hγ (g : Gal(PadicAlgCl p/K)) (x : K) :
-      AlgEquiv.restrictScalarsHom ℚ_[p] g • γ x = γ x := by
-    rw [AlgEquiv.restrictScalarsHom_apply, algEquiv_restrictScalars_smul]
-    exact algEquiv_smul_coe_intermediateField g x
-  rw [← hodgeTateJump_eq_finrank_hodgeTateInvariants K _ _ hγ]
+  rw [← hodgeTateJump_eq_finrank_hodgeTateInvariants K _ _ smul_scalar_embedding]
   have h := η.hasHodgeTateJumps_inv_of_finite_inertia hη
   rw [hasHodgeTateJumps_iff] at h
   simpa using h 0
@@ -135,11 +160,9 @@ theorem exists_invariant_generator_of_finite_inertia
       ∀ z : ℂ_[p], (∀ g : Gal(PadicAlgCl p/K), (((η g : K) : PadicAlgCl p) : ℂ_[p]) * g • z = z) →
         ∃! c : K, z = ((c : PadicAlgCl p) : ℂ_[p]) * y := by
   let γ := (algebraMap (PadicAlgCl p) ℂ_[p]).comp (algebraMap K (PadicAlgCl p))
-  have hn : hodgeTateInvariants K (ContinuousRep.ofCharacter η⁻¹).toRepresentation γ 0 ≠ ⊥ := by
-    intro h
-    have hdim := η.finrank_hodgeTateInvariants_inv_of_finite_inertia hη
-    rw [h, finrank_bot] at hdim
-    exact zero_ne_one hdim
+  have hdim := η.finrank_hodgeTateInvariants_inv_of_finite_inertia hη
+  have hn : hodgeTateInvariants K (ContinuousRep.ofCharacter η⁻¹).toRepresentation γ 0 ≠ ⊥ :=
+    Submodule.nontrivial_iff_ne_bot.mp (Module.nontrivial_of_finrank_eq_succ hdim)
   obtain ⟨f, hf, hf'⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hn
   let e := RestrictScalars.addEquiv K (PadicAlgCl p) (K →ₛₗ[γ] ℂ_[p])
   obtain ⟨x, hx⟩ : ∃ x : K, e f x ≠ 0 := by
@@ -154,19 +177,20 @@ theorem exists_invariant_generator_of_finite_inertia
     rw [ha, map_smulₛₗ, smul_eq_mul, neg_zero, twist_zero, one_mul,
       AlgEquiv.restrictScalarsHom_apply, algEquiv_restrictScalars_smul] at hg
     rw [← hg, ← mul_assoc, ← map_mul, Units.mul_inv, map_one, one_mul]
-  refine ⟨e f x, hx, hy, fun z hz ↦ ?_⟩
-  -- Express the nested coercion via γ so that both scalar factors match in the quotient.
-  change ∀ g : Gal(PadicAlgCl p/K), γ (η g : K) * g • z = z at hz
+  refine ⟨e f x, hx, ?_, fun z hz ↦ ?_⟩
+  · simpa only [γ, scalar_embedding_apply] using hy
+  simp only [← scalar_embedding_apply] at hz
   have hfix : z / e f x ∈ MulAction.fixedPoints Gal(PadicAlgCl p/K) ℂ_[p] := by
     intro g
     calc g • (z / e f x)
-        = (g • z) / (g • e f x) := by
-          rw [div_eq_mul_inv, algEquiv_smul_mul, algEquiv_smul_inv, div_eq_mul_inv]
+        = (g • z) / (g • e f x) := smul_div₀' g z (e f x)
       _ = z / e f x := by
         rw [← mul_div_mul_left _ _ ((map_ne_zero γ).mpr (η g).ne_zero), hz g, hy g]
   rw [fixedPoints_algEquiv_eq_range K] at hfix
   obtain ⟨c, hc⟩ := hfix
-  have hs : z = γ c * e f x := (div_eq_iff hx).mp hc.symm
-  exact ⟨c, hs, fun _ hd ↦ (γ).injective (mul_right_cancel₀ hx (hd.symm.trans hs))⟩
+  have hs := (div_eq_iff hx).mp hc.symm
+  refine ⟨c, hs, fun d hd ↦ γ.injective ?_⟩
+  simp only [γ, scalar_embedding_apply]
+  exact mul_right_cancel₀ hx (hd.symm.trans hs)
 
 end ContinuousMonoidHom
