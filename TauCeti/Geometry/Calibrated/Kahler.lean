@@ -222,18 +222,16 @@ theorem apply_mfderiv_mem_range_of_isCalibratedImmersion (hr : finrank ℝ E' = 
       ⟨orthonormal_iff_ite.2 fun i i' ↦ ?_, ?_⟩
     · rw [← horth i i', ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle_inner,
         Bundle.RiemannianMetric.inner_riemannianBundle]
-      rfl
+      simp only [Function.comp_apply]
     · rw [← volumeForm_kahlerTwoForm_apply hJ]
       exact hval
   -- Its span, which `J` preserves, lies in the image of the differential.
   have hspan : Submodule.span ℝ (Set.range (mfderiv I' I f x ∘ b)) ≤
       LinearMap.range (mfderiv I' I f x).toLinearMap :=
     Submodule.span_le.2 ((Set.range_comp_subset_range _ _).trans (LinearMap.coe_range _).ge)
-  rw [← b.sum_repr v, map_sum]
-  beta_reduce
-  rw [map_sum]
+  rw [← b.sum_repr v]
+  simp only [map_sum, map_smul]
   refine Submodule.sum_mem _ fun i _ ↦ ?_
-  rw [map_smul, map_smul]
   refine Submodule.smul_mem _ _ (hspan ?_)
   simpa only [almostComplexStructureAt_apply, Function.comp_apply] using
     AlmostComplexStructure.apply_mem_span_range_of_isCalibratedFrame_kahlerPowerForm hJx hframe i

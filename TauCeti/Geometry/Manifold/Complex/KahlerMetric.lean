@@ -38,6 +38,8 @@ such as flat `ℂⁿ`, with the metric `Re ⟪·, ·⟫`, is Kähler (`TauCeti.i
 
 * `Bundle.ContMDiffRiemannianMetric.fundamentalForm_eq_kahlerTwoForm`: the fundamental form is
   the Kähler two-form `TauCeti.SmoothAlmostComplexStructure.kahlerTwoForm` for the metric `g`.
+* `Bundle.ContMDiffRiemannianMetric.val_fundamentalForm_eq_iff`: a rough two-form `ψ` is the
+  fundamental form exactly when `ψ_x(v) = g(i v₀, v₁)`.
 * `Bundle.ContMDiffRiemannianMetric.compatible_fundamentalForm`: the fundamental form of a
   Hermitian metric is compatible with the complex structure.
 * `TauCeti.isKahlerMetric_iff`: a metric is Kähler exactly when it is Hermitian and some closed
@@ -108,6 +110,21 @@ theorem fundamentalForm_apply (x : M) (v : Fin 2 → TangentSpace 𝓘(ℝ, E) x
   rw [← FinVec.etaExpand_eq v]
   exact kahlerTwoForm_apply_two _ _ x (v 0) (v 1)
 
+/-- The fundamental form of a Hermitian metric is `ω(v₀, v₁) = g(i v₀, v₁)`. -/
+theorem fundamentalForm_apply_eq_inner_I_smul (x : M) (v : Fin 2 → E) :
+    (g.fundamentalForm hg).val x v = g.inner x (Complex.I • v 0) (v 1) :=
+  (g.fundamentalForm_apply hg x v).trans
+    (congrArg (fun u ↦ g.inner x u (v 1)) (ofComplexManifold_apply_tangentSpace x (v 0)))
+
+/-- A rough two-form `ψ` is the fundamental form of a Hermitian metric exactly when
+`ψ_x(v) = g(i v₀, v₁)`. -/
+theorem val_fundamentalForm_eq_iff {ψ : RoughForm 𝓘(ℝ, E) M ℝ 2} :
+    (g.fundamentalForm hg).val = ψ ↔
+      ∀ x (v : Fin 2 → E), ψ x v = g.inner x (Complex.I • v 0) (v 1) := by
+  refine ⟨fun h x v ↦ h ▸ g.fundamentalForm_apply_eq_inner_I_smul hg x v,
+    fun h ↦ funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ ?_⟩
+  exact (g.fundamentalForm_apply_eq_inner_I_smul hg x v).trans (h x v).symm
+
 /-- The fundamental form of a Hermitian metric evaluated on a pair is `ω(v, w) = g(J v, w)`. -/
 @[simp]
 theorem fundamentalForm_apply_two (x : M) (v w : TangentSpace 𝓘(ℝ, E) x) :
@@ -161,18 +178,11 @@ theorem isKahlerMetric_iff :
       (∀ x (v w : E), g.inner x (Complex.I • v) (Complex.I • w) = g.inner x v w) ∧
         ∃ ψ : RoughForm 𝓘(ℝ, E) M ℝ 2, mextDeriv ψ = 0 ∧
           ∀ x (v : Fin 2 → E), ψ x v = g.inner x (Complex.I • v 0) (v 1) := by
-  -- Both sides describe the same rough form `ψ_x(v) = g(i v₀, v₁)`.
-  have happly (hg : ∀ x (v w : E), g.inner x (Complex.I • v) (Complex.I • w) = g.inner x v w)
-      (x : M) (v : Fin 2 → E) :
-      (g.fundamentalForm hg).val x v = g.inner x (Complex.I • v 0) (v 1) :=
-    (g.fundamentalForm_apply hg x v).trans
-      (congrArg (fun u ↦ g.inner x u (v 1)) (ofComplexManifold_apply_tangentSpace x (v 0)))
   refine ⟨fun hg ↦ ⟨hg.inner_I_smul, (g.fundamentalForm hg.inner_I_smul).val,
-      (SmoothForm.isClosed_def _).1 hg.isClosed_fundamentalForm, happly hg.inner_I_smul⟩,
+      (SmoothForm.isClosed_def _).1 hg.isClosed_fundamentalForm,
+      (g.val_fundamentalForm_eq_iff hg.inner_I_smul).1 rfl⟩,
     fun ⟨hg, ψ, hψ, hψg⟩ ↦ ⟨hg, ?_⟩⟩
-  have : (g.fundamentalForm hg).val = ψ := funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦
-    (happly hg x v).trans (hψg x v).symm
-  rwa [SmoothForm.isClosed_def, this]
+  rwa [SmoothForm.isClosed_def, (g.val_fundamentalForm_eq_iff hg).2 hψg]
 
 /-- The fundamental form of a Kähler metric is a Kähler form for the complex structure of the
 manifold. -/
@@ -219,11 +229,11 @@ theorem isKahlerMetric_of_inner_eq
     ⟨(imInnerSymplecticForm V).constSmooth, ?_, fun x (v w : V) ↦ ?_⟩
   · rw [ofComplexManifold_self_eq_constSmooth]
     exact SymplecticForm.isKahler_constSmooth_iff.2 imInnerSymplecticForm_compatible
-  · have h := SymplecticForm.constSmooth_apply (imInnerSymplecticForm V) x v (Complex.I • w)
-    rw [imInnerSymplecticForm_apply, inner_smul_right] at h
-    rw [hg]
-    exact (h.trans (by simp)).symm.trans
-      (congrArg (SmoothBundleForm.eval₂ _ x v) (ofComplexManifold_apply (E := V) x w).symm)
+  · -- `Im ⟪v, i w⟫ = Re ⟪v, w⟫`.
+    have him : (inner ℂ v (Complex.I • w)).im = (inner ℂ v w).re := by
+      simp [inner_smul_right]
+    rw [hg, ofComplexManifold_apply (E := V), SymplecticForm.constSmooth_apply,
+      imInnerSymplecticForm_apply, him]
 
 end Flat
 
