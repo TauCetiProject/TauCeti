@@ -27,12 +27,12 @@ of `New.Data.totalRemainder_eq` in `New/Reduction/PrimeSums.lean` of [lsernau/gr
 
 The scalar dictionary below gives names to the two scalar combinations of the main
 inequality: the error scale `f * a`, where `f` is the number of cyclotomic place labels
-and `a = x * b`, and the total remainder weighted by the chain length `2 ^ e`. The names
-and normalizations are those of `New.Data` in
-`New/Reduction/{PrimeSums,Data/AdmissibleData}.lean` of [lsernau/grh-lean][short-proof]
-(Apache 2.0, Copyright 2026 Anthropic, PBC), where the error scale is
-`errorUnit = f * a * (log b) ^ 3` and the main amount is `m * k * directionAmount`
-with `m = 2 ^ e`.
+and `a = x * b`, and the total remainder weighted by the chain length `2 ^ e`. These
+correspond to quantities of `New.Data` in
+`New/Reduction/{PrimeSums,Data/AdmissibleData}.lean` of [lsernau/grh-lean][prime-sums]
+(Apache 2.0, Copyright 2026 Anthropic, PBC): `errorScale * (log b) ^ 3` is
+ShortProof's `errorUnit`, and `weightedTotalRemainder` is `m * rem` with
+`m = 2 ^ e`, where `rem` is the total remainder.
 
 This deduction corresponds to `New.Data.primeRemainder_le`,
 `New.eventually_primeRemainder_natCast_le` and `New.eventually_primeRemainder_le_rpow` in
