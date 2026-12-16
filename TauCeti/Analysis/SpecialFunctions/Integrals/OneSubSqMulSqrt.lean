@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.MeasureTheory.Integral.OddSymmetric
 
 /-!
 # The integrals of `(1 - x²)^(3/2)` and `(1 - x²)^(1/2)` over `[0, 1]`
@@ -30,6 +31,11 @@ the main term in a count of lattice points with positive second coordinate insid
 * `TauCeti.integral_zero_one_sqrt_one_sub_sq`: `∫_0^1 √(1 - x²) dx = π / 4`;
 * `TauCeti.integral_sqrt_sub_mul_sq_div`: the area `π A / (4 √(a κ))` of the quarter-ellipse
   `a u² + κ y² ≤ A`, `u, y ≥ 0`, as an integral of its slices in `y`.
+* `TauCeti.integral_comp_sub_mul_sq`: the rescaling `y = √(A / κ) s`, which turns an integral
+  over `y ∈ [0, √(A / κ)]` of a function of `A - κ y²` into one over `s ∈ [0, 1]` of the same
+  function of `A (1 - s²)`.
+* `TauCeti.sqrt_div_mul_sqrt_div`: the product `√(A / a) √(A / κ) = A / √(a κ)` of the
+  semi-axes of the ellipse `a u² + κ y² = A`.
 -/
 
 public section
@@ -52,21 +58,9 @@ theorem integral_one_sub_sq_mul_sqrt_one_sub_sq :
   norm_num at h2
   linarith
 
-/-- The integral over `[0, 1]` of a continuous even function is half its integral over `[-1, 1]`. -/
-private theorem integral_zero_one_eq_half_of_even {f : ℝ → ℝ} (hf : Continuous f)
-    (he : ∀ x, f (-x) = f x) : ∫ x in (0 : ℝ)..1, f x = (∫ x in (-1 : ℝ)..1, f x) / 2 := by
-  have hsym : ∫ x in (-1 : ℝ)..0, f x = ∫ x in (0 : ℝ)..1, f x := by
-    have h := intervalIntegral.integral_comp_neg f (a := 0) (b := 1)
-    rw [neg_zero] at h
-    rw [← h]
-    exact intervalIntegral.integral_congr fun x _ ↦ he x
-  rw [← intervalIntegral.integral_add_adjacent_intervals (a := -1) (b := 0) (c := 1)
-    (hf.intervalIntegrable _ _) (hf.intervalIntegrable _ _), hsym]
-  ring
-
 /-- The rescaling `y = √(A / κ) s` of an integral over `y ∈ [0, √(A / κ)]` of a function of
 `A - κ y²`, which becomes `A (1 - s²)`. -/
-private theorem integral_comp_sub_mul_sq {κ A : ℝ} (hκ : 0 < κ) (hA : 0 ≤ A) (g : ℝ → ℝ) :
+theorem integral_comp_sub_mul_sq {κ A : ℝ} (hκ : 0 < κ) (hA : 0 ≤ A) (g : ℝ → ℝ) :
     ∫ y in (0 : ℝ)..√(A / κ), g (A - κ * y ^ 2) =
       √(A / κ) * ∫ s in (0 : ℝ)..1, g (A * (1 - s ^ 2)) := by
   rcases hA.eq_or_lt with rfl | hA
@@ -85,7 +79,7 @@ private theorem integral_comp_sub_mul_sq {κ A : ℝ} (hκ : 0 < κ) (hA : 0 ≤
   rw [hscale, smul_eq_mul, mul_inv_cancel_left₀ hY0.ne']
 
 /-- The product `√(A / a) √(A / κ)` of the semi-axes of the ellipse `a u² + κ y² = A`. -/
-private theorem sqrt_div_mul_sqrt_div {a κ A : ℝ} (ha : 0 ≤ a) (hκ : 0 ≤ κ) (hA : 0 ≤ A) :
+theorem sqrt_div_mul_sqrt_div {a κ A : ℝ} (ha : 0 ≤ a) (hκ : 0 ≤ κ) (hA : 0 ≤ A) :
     √(A / a) * √(A / κ) = A / √(a * κ) := by
   rw [← Real.sqrt_mul (div_nonneg hA ha), div_mul_div_comm, Real.sqrt_div' _ (mul_nonneg ha hκ),
     Real.sqrt_mul_self hA]
@@ -94,9 +88,10 @@ private theorem sqrt_div_mul_sqrt_div {a κ A : ℝ} (ha : 0 ≤ a) (hκ : 0 ≤
 since the integrand is even. -/
 theorem integral_zero_one_one_sub_sq_mul_sqrt_one_sub_sq :
     ∫ x in (0 : ℝ)..1, (1 - x ^ 2) * √(1 - x ^ 2) = 3 * π / 16 := by
-  rw [integral_zero_one_eq_half_of_even (by fun_prop) fun x ↦ by rw [even_two.neg_pow],
-    integral_one_sub_sq_mul_sqrt_one_sub_sq]
-  ring
+  have h := intervalIntegral.integral_eq_two_smul_of_even
+    (g := fun x : ℝ ↦ (1 - x ^ 2) * √(1 - x ^ 2)) (.of_forall fun x ↦ by rw [even_two.neg_pow]) 1
+  rw [integral_one_sub_sq_mul_sqrt_one_sub_sq, smul_eq_mul] at h
+  linarith
 
 /-- The volume under `A - a u² - κ y²` over the half-ellipse `a u² + κ y² ≤ A`, `y ≥ 0`, computed
 slice by slice: the slice at height `y` has area `(4 / 3) (A - κ y²) √((A - κ y²) / a)`, and the
@@ -121,9 +116,10 @@ theorem integral_mul_sqrt_sub_mul_sq {a κ A : ℝ} (ha : 0 < a) (hκ : 0 < κ) 
 /-- `∫_0^1 √(1 - x²) dx = π / 4`, half of `integral_sqrt_one_sub_sq` since the integrand is even:
 the area of a quarter of the unit disc. -/
 theorem integral_zero_one_sqrt_one_sub_sq : ∫ x in (0 : ℝ)..1, √(1 - x ^ 2) = π / 4 := by
-  rw [integral_zero_one_eq_half_of_even (by fun_prop) fun x ↦ by rw [even_two.neg_pow],
-    integral_sqrt_one_sub_sq]
-  ring
+  have h := intervalIntegral.integral_eq_two_smul_of_even
+    (g := fun x : ℝ ↦ √(1 - x ^ 2)) (.of_forall fun x ↦ by rw [even_two.neg_pow]) 1
+  rw [integral_sqrt_one_sub_sq, smul_eq_mul] at h
+  linarith
 
 /-- The area of the quarter-ellipse `a u² + κ y² ≤ A`, `u, y ≥ 0`, computed slice by slice: the
 slice at height `y` has length `√((A - κ y²) / a)`, and the integral of these lengths over
