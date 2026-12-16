@@ -21,6 +21,18 @@ two, and the zero products satisfy the same uniqueness condition as the nonzero 
 In a product `ofArrow b * ofArrow a` the path traverses `a` first. We count arrows with
 `ENat.card` so the branch bound excludes infinite arrow families without requiring finiteness
 as a separate hypothesis.
+
+## References
+
+* A. Skowroński and J. Waschbüsch, *Representation-finite biserial algebras* (1983), and
+  B. Wald and J. Waschbüsch, *Tame biserial algebras* (1985), §1, for the special biserial
+  conditions on a bound quiver.
+* M. C. R. Butler and C. M. Ringel, *Auslander–Reiten sequences with few middle terms and
+  applications to string algebras* (1987), §3, pp. 156–157, for string algebras.
+* S. Schroll, *Brauer graph algebras*, [arXiv:1612.00061v3](https://arxiv.org/abs/1612.00061v3),
+  Definitions 1.2 and 3.1. We use conditions (S0)–(S3) on the given presentation, without
+  passing to Morita equivalence. Definition 1.4 concerns the separate intrinsic condition
+  on radicals of indecomposable projectives.
 -/
 
 public section
@@ -30,7 +42,7 @@ namespace TauCeti.PathAlgebra
 universe u v w
 
 /-- At most two arrows leave and at most two arrows enter each vertex, counting parallel
-arrows separately. -/
+arrows separately. This is Schroll's condition (S0) in Definition 1.2. -/
 structure HasTwoBranches (Q : Type u) [Quiver.{v} Q] : Prop where
   /-- The bound on arrows leaving a vertex. -/
   outgoing : ∀ i : Q, ENat.card (Σ j : Q, i ⟶ j) ≤ 2
@@ -48,7 +60,7 @@ theorem HasTwoBranches.finite_hom (h : HasTwoBranches Q) (i j : Q) : Finite (i �
 variable [Finite Q]
 
 /-- Each arrow admits at most one successor and at most one predecessor whose composite
-survives modulo `I`. -/
+survives modulo `I`. This is Schroll's condition (S1) in Definition 1.2. -/
 structure HasUniqueContinuation [Semiring k] (I : Ideal (pathAlgebra k Q)) : Prop where
   /-- At most one arrow can follow `a`. -/
   successor : ∀ {i j : Q} (a : i ⟶ j),
@@ -60,7 +72,7 @@ structure HasUniqueContinuation [Semiring k] (I : Ideal (pathAlgebra k Q)) : Pro
       (ofArrow a : pathAlgebra k Q) * ofArrow b.2 ∉ I}
 
 /-- A special biserial presentation has admissible relations and satisfies the branch and
-continuation bounds. -/
+continuation bounds of Skowroński and Waschbüsch (see also Schroll, Definition 1.2). -/
 structure IsSpecialBiserialPresentation [CommSemiring k] (I : Ideal (pathAlgebra k Q))
     [I.IsTwoSided] : Prop where
   /-- The relations are admissible. -/
@@ -81,7 +93,9 @@ theorem IsSpecialBiserialPresentation.finite_survivingPath [CommSemiring k]
     (Quiver.finite_setOf_length_lt n).subset fun p hp => lt_of_not_ge fun hge => hp (hn p hge)
   exact hfin.to_subtype
 
-/-- A string presentation is a special biserial presentation with monomial relations. -/
+/-- A string presentation is a special biserial presentation with monomial relations
+(Butler and Ringel, §3). Over a ring, `isMonomialIdeal_iff_eq_span` identifies the
+support condition with generation by paths. -/
 structure IsStringPresentation [CommSemiring k] (I : Ideal (pathAlgebra k Q))
     [I.IsTwoSided] : Prop where
   /-- The presentation is special biserial. -/
@@ -89,8 +103,9 @@ structure IsStringPresentation [CommSemiring k] (I : Ideal (pathAlgebra k Q))
   /-- The relations are monomial. -/
   isMonomialIdeal : IsMonomialIdeal I
 
-/-- A gentle presentation is special biserial with quadratic monomial relations and at
-most one forbidden continuation on each side of an arrow. -/
+/-- A gentle presentation is special biserial with two further conditions from Schroll,
+Definition 3.1. Each arrow has at most one forbidden continuation on each side (S2),
+and paths of length two generate the ideal (S3). -/
 structure IsGentlePresentation [CommRing k] (I : Ideal (pathAlgebra k Q))
     [I.IsTwoSided] : Prop where
   /-- The presentation is special biserial. -/
