@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Measure
-public import Mathlib.MeasureTheory.Measure.Haar.Basic
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Measure
 public import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.Action
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Splitting
 public import TauCeti.MeasureTheory.Constructions.BorelSpace.SpecialLinearGroup
+public import TauCeti.MeasureTheory.Measure.Haar.Basic
 public import TauCeti.Topology.Algebra.Matrix.SpecialLinearGroup
 
 /-!
@@ -64,10 +64,6 @@ namespace Matrix.SpecialLinearGroup
 /-- The normalized Haar measure on the compact stabilizer `K` of `i`, of total mass one. -/
 abbrev stabilizerIHaar : Measure (MulAction.stabilizer SL(2, ℝ) I) :=
   haarMeasure ⊤
-
-/-- The normalized Haar measure of the stabilizer of `i` has total mass one. -/
-instance instIsProbabilityMeasureStabilizerIHaar : IsProbabilityMeasure stabilizerIHaar :=
-  ⟨by rw [← TopologicalSpace.PositiveCompacts.coe_top]; exact haarMeasure_self⟩
 
 /-- **The Haar measure on `SL(2, ℝ)`.** It is the push-forward along the splitting
 `ℍ × K ≃ₜ SL(2, ℝ)` of the product of the invariant measure `dx dy / y²` on `ℍ` and the Haar

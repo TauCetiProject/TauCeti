@@ -897,9 +897,12 @@ theorem exists_isCollar_morseLatourCellComp_morseLatourCellComp_of_manifoldMorse
           ⟨hτ.1.le, hτ.2⟩).2 ⟨hs.ne', hτ.1.ne'⟩))) (hw.trans (by rw [Function.comp_apply, hg0]))
   have : CompactSpace (hX.morseLatourCell c x) :=
     h.compactSpace_morseLatourCell hf (mfderiv_ne_zero_of_apply_eq hc) x
+  -- A closed, hence compact, neighbourhood of `w` inside `O`.
+  obtain ⟨N, hNw, hNcl, hNO⟩ := exists_mem_nhds_isClosed_subset (hO.mem_nhds hwO)
   refine exists_isCollar_of_injOn_quadrant (B := hX.morseLatourCellBoundary c x)
-    (w := ⟨w, hX.morseLatourCellComp_mem_morseLatourCellBoundary hc (hdense x z) _⟩) hO hwO hcont
-    hinj (fun v hv ↦ ⟨cornerReading_fst_nonneg _, hnonneg v hv⟩) hB hΛ ?_
+    (w := ⟨w, hX.morseLatourCellComp_mem_morseLatourCellBoundary hc (hdense x z) _⟩) hNw
+    hNcl.isCompact (hcont.mono hNO) (hinj.mono hNO)
+    (fun v hv ↦ ⟨cornerReading_fst_nonneg _, hnonneg v (hNO hv)⟩) (fun v hv ↦ hB v (hNO hv)) hΛ ?_
   filter_upwards [hΛev] with p ⟨s, hs, hτ, he⟩
   rw [he]
   refine (hread s _ ⟨hτ.1.le, hτ.2⟩).trans ?_

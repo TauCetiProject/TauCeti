@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Limits.Shapes.Terminal
 public import Mathlib.Topology.LocallyConstant.Algebra
 public import TauCeti.Algebra.Category.CommAlgCat.FilteredColimits
 public import TauCeti.Algebra.Category.CommAlgCat.RestrictScalars
+public import TauCeti.Algebra.Category.Ring.LocallyConstant
 public import TauCeti.Algebra.Category.Ring.TestRing
 
 import Mathlib.Algebra.Category.CommAlgCat.Monoidal
@@ -44,7 +45,8 @@ colimits computed in `CommAlgCat A`.
   and universal factorization property for restriction of scalars along `algebraMap A B`.
 * `TauCeti.TestRingOver.residueField`, `TauCeti.TestRingOver.toResidueField`: the residue field
   `κ(P)` at a prime `P`, as a test `A`-algebra, and the map `c ⟶ κ(P)`.
-* `TauCeti.TestRingOver.locallyConstant`: the functor `c ↦ LocallyConstant (Spec c) Λ`, with
+* `TauCeti.TestRingOver.locallyConstant`: the functor `c ↦ LocallyConstant (Spec c) Λ`, that is
+  `CommRingCat.locallyConstantSpec Λ` on the underlying test rings, with
   `locallyConstant_map_apply` and `locallyConstant_map_toResidueField`.
 
 ## Provenance
@@ -315,21 +317,18 @@ theorem toResidueField_hom_toRingHom (c : TestRingOver.{v} A) (P : PrimeSpectrum
   (rfl)
 
 /-- The functor `c ↦ LocallyConstant (Spec c) Λ` on test `A`-algebras, acting on maps by
-pull-back along the induced map of prime spectra. -/
+pull-back along the induced map of prime spectra: `CommRingCat.locallyConstantSpec Λ` on the
+underlying test rings. -/
 -- Reducible so that its values are seen as `LocallyConstant (PrimeSpectrum c.obj) Λ`.
-noncomputable abbrev locallyConstant (Λ : Type v) [AddCommGroup Λ] :
-    TestRingOver.{v} A ⥤ AddCommGrpCat.{v} where
-  obj c := .of (LocallyConstant (PrimeSpectrum c.obj) Λ)
-  map f := AddCommGrpCat.ofHom <| LocallyConstant.comapAddMonoidHom
-    ⟨PrimeSpectrum.comap f.hom.hom.toRingHom, PrimeSpectrum.continuous_comap _⟩
-  map_id _ := rfl
-  map_comp _ _ := rfl
+abbrev locallyConstant (Λ : Type v) [AddCommGroup Λ] : TestRingOver.{v} A ⥤ AddCommGrpCat.{v} :=
+  ObjectProperty.ι _ ⋙ forget₂ (CommAlgCat.{v} A) CommRingCat.{v} ⋙
+    CommRingCat.locallyConstantSpec Λ
 
 /-- The value of `(locallyConstant Λ).map f s` at a prime `P` is the value of `s` at the
 pull-back of `P`. -/
 theorem locallyConstant_map_apply (Λ : Type v) [AddCommGroup Λ] {c d : TestRingOver.{v} A}
     (f : c ⟶ d) (s : LocallyConstant (PrimeSpectrum c.obj) Λ) (P : PrimeSpectrum d.obj) :
-    ((locallyConstant Λ).map f s : LocallyConstant (PrimeSpectrum d.obj) Λ) P =
+    DFunLike.coe (F := LocallyConstant (PrimeSpectrum d.obj) Λ) ((locallyConstant Λ).map f s) P =
       s (PrimeSpectrum.comap f.hom.hom.toRingHom P) :=
   rfl
 

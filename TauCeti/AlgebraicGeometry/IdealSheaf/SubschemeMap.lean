@@ -10,6 +10,9 @@ public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
 /-!
 # Maps of closed subschemes
 
+A morphism factors uniquely through the closed subscheme cut out by an ideal
+sheaf if and only if its kernel contains that ideal (`existsUnique_lift_iff_le_ker`).
+
 The range of the composite `V(I) ⟶ X ⟶ Y` is the image of the support of `I`
 (`range_subschemeι_comp`).
 
@@ -38,6 +41,18 @@ open CategoryTheory Limits
 universe u
 
 namespace AlgebraicGeometry.Scheme.IdealSheafData
+
+/-- A morphism lifts uniquely through a closed subscheme exactly when its kernel
+contains the defining ideal sheaf. -/
+theorem existsUnique_lift_iff_le_ker {A B : Scheme.{u}} (D : B.IdealSheafData) (f : A ⟶ B) :
+    (∃! h : A ⟶ D.subscheme, h ≫ D.subschemeι = f) ↔ D ≤ f.ker := by
+  constructor
+  · rintro ⟨h, rfl, _⟩
+    exact (ker_subschemeι D).ge.trans (Scheme.Hom.le_ker_comp _ _)
+  · intro h
+    refine ⟨IsClosedImmersion.lift D.subschemeι f (by rwa [ker_subschemeι]),
+      IsClosedImmersion.lift_fac _ _ _, fun t ht ↦ ?_⟩
+    rw [← cancel_mono D.subschemeι, ht, IsClosedImmersion.lift_fac]
 
 /-- The range of the inclusion of the closed subscheme cut out by `I` followed by `f`
 is the image of the support of `I` under `f`. -/

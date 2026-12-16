@@ -22,6 +22,7 @@ functoriality (`TauCeti.AssociatedBundle.continuousLinearMap_id`,
 `TauCeti.AssociatedBundle.continuousLinearMap_comp`) and chart formula. In the preferred charts of
 the associated bundles it is the model map `L` itself
 (`TauCeti.AssociatedBundle.trivializationAt_continuousLinearMap_snd`,
+`TauCeti.AssociatedBundle.continuousLinearMap_symmL`,
 `TauCeti.AssociatedBundle.inCoordinates_continuousLinearMap`), so it preserves continuous families
 (`Continuous.associatedBundleContinuousLinearMap`) and is a continuous section of the Hom bundle
 (`TauCeti.AssociatedBundle.continuous_continuousLinearMap`). By functoriality, an equivariant
@@ -32,6 +33,12 @@ continuous linear equivalence descends to a continuous linear equivalence of the
 This is the one-variable counterpart of `TauCeti.AssociatedBundle.bilinearMap`. It descends
 fibrewise operators built from the frames of a principal bundle, such as the Hodge star of the
 bundle of two-vectors of a `Spinᶜ` structure.
+
+More generally, any continuous linear map `φ` of associated fibres over a point of the base set of
+a preferred chart is expressed in the preferred charts as `v ↦ [p, -]⁻¹ (φ [p, v])`, for the point
+`p` of the principal fibre with coordinate `1` in that chart
+(`TauCeti.AssociatedBundle.inCoordinates_apply_eq`). This reads the smoothness of a section of
+the Hom bundle as the smoothness of its expression in the moving frame `p`.
 
 ## References
 
@@ -123,6 +130,21 @@ theorem trivializationAt_continuousLinearMap_snd {b b' : B}
   rw [continuousLinearMap_mk]
   exact h
 
+/-- In preferred associated charts, the descended map sends the chart inverse of a model vector to
+the chart inverse of its image under the model map. -/
+theorem continuousLinearMap_symmL [CompleteSpace 𝕜] [FiniteDimensional 𝕜 F₁]
+    [FiniteDimensional 𝕜 F₂] {b b' : B} (hb : b ∈ (trivializationAt G P b').baseSet) (v : F₁) :
+    continuousLinearMap L hL b ((trivializationAt F₁ (AssociatedBundle G P F₁) b').symmL 𝕜 b v) =
+      (trivializationAt F₂ (AssociatedBundle G P F₂) b').symmL 𝕜 b (L v) := by
+  have hb₁ : b ∈ (trivializationAt F₁ (AssociatedBundle G P F₁) b').baseSet := by
+    rwa [baseSet_trivializationAt]
+  have hb₂ : b ∈ (trivializationAt F₂ (AssociatedBundle G P F₂) b').baseSet := by
+    rwa [baseSet_trivializationAt]
+  -- Read both sides in the chart of the second bundle, where the descended map is `L`.
+  rw [Trivialization.symmL_apply _ hb₁, Trivialization.symmL_apply _ hb₂,
+    ← Trivialization.symm_apply_apply_mk _ hb₂ (continuousLinearMap L hL b _),
+    trivializationAt_continuousLinearMap_snd L hL hb, Trivialization.apply_mk_symm _ hb₁]
+
 /-- The continuous linear equivalence on associated fibres induced by an equivariant continuous
 linear equivalence `e` of the models, `[p, v] ↦ [p, e v]`: the descended maps of `e` and `e⁻¹` are
 mutually inverse by functoriality of descent. -/
@@ -179,6 +201,34 @@ theorem inCoordinates_continuousLinearMap {b b' : B}
   rw [Trivialization.symmL_apply _ (by simpa only [baseSet_trivializationAt] using hb),
     trivializationAt_continuousLinearMap_snd L hL hb]
   simp [Trivialization.apply_mk_symm, hb, baseSet_trivializationAt]
+
+omit [SMulCommClass G 𝕜 F₁] in
+/-- **Hom-bundle coordinates in a principal frame.** Over a point `b` of the base set of the
+preferred chart at `b'`, the expression of a fibre map `φ` in the preferred charts at `b'` is `φ`
+read in the point `p` of `P` with coordinate `1` in that chart: `v ↦ [p, -]⁻¹ (φ [p, v])`. -/
+theorem inCoordinates_apply_eq [∀ b, Nonempty (P b)] {b' b : B}
+    (hb : b ∈ (trivializationAt G P b').baseSet)
+    (φ : AssociatedBundle G P F₁ b →L[𝕜] AssociatedBundle G P F₂ b) (v : F₁) :
+    ContinuousLinearMap.inCoordinates F₁ (AssociatedBundle G P F₁) F₂
+        (AssociatedBundle G P F₂) b' b b' b φ v =
+      (mkContinuousLinearEquiv 𝕜 G ((trivializationAt G P b').symm b 1)).symm
+        (φ (mk G ((trivializationAt G P b').symm b 1) v)) := by
+  set p := (trivializationAt G P b').symm b 1
+  have hb₁ : b ∈ (trivializationAt F₁ (AssociatedBundle G P F₁) b').baseSet := by
+    rwa [baseSet_trivializationAt]
+  have hb₂ : b ∈ (trivializationAt F₂ (AssociatedBundle G P F₂) b').baseSet := by
+    rwa [baseSet_trivializationAt]
+  simp only [ContinuousLinearMap.inCoordinates, ContinuousLinearMap.comp_apply,
+    Trivialization.continuousLinearMapAt_apply, Trivialization.linearMapAt_apply, hb₂,
+    ite_true]
+  rw [Trivialization.symmL_apply _ hb₁]
+  -- The inverse chart sends `v` to `[p, v]`, since `p` has coordinate `1`.
+  have h₁ : (trivializationAt F₁ (AssociatedBundle G P F₁) b').symm b v = mk G p v := by
+    have h :=
+      (trivializationAt F₁ (AssociatedBundle G P F₁) b').symm_apply_apply_mk hb₁ (mk G p v)
+    rwa [trivializationAt_mk_symm_one_snd hb] at h
+  rw [h₁, ContinuousLinearEquiv.eq_symm_apply, mkContinuousLinearEquiv_apply]
+  exact mk_symm_one_trivializationAt_snd hb _
 
 /-- The descended maps form a continuous section of the Hom bundle. -/
 theorem continuous_continuousLinearMap :
