@@ -26,11 +26,12 @@ totally complex.
 1. **Open-subgroup basis at `1` in `𝔸_{K,f}^×`**: `𝔸_{K,f}^×` is a nonarchimedean group
    (`IsDedekindDomain.FiniteAdeleRing.instNonarchimedeanGroupUnits`), so every neighbourhood of `1`
    contains an open subgroup.
-2. **Kernel containment** (`ker_finiteIdeleArtinMap_le_closure_range_unitEmbedding`): for any open
-   subgroup `U` of `𝔸_{K,f}^×`, applying `exists_comp_finiteIdeleArtinMap_eq_of_isOpen_ker` to the
-   quotient by `K^× · U` places `ker Art_K` inside `K^× · U`. Varying `U` over the open-subgroup
-   basis yields `ker Art_K ⊆ closure K^×`. Since `C` is `T₁`, `ker θ = θ⁻¹({1})` is closed and
-   contains `K^×`, hence contains `ker Art_K`.
+2. **Kernel containment**
+   (`coe_ker_finiteIdeleArtinMap_subset_closure_range_unitEmbedding`): for any open subgroup `U` of
+   `𝔸_{K,f}^×`, applying `exists_comp_finiteIdeleArtinMap_eq_of_isOpen_ker` to the quotient by
+   `K^× · U` places `ker Art_K` inside `K^× · U`. Varying `U` over the open-subgroup basis yields
+   `ker Art_K ⊆ closure K^×`. Since `C` is `T₁`, `ker θ = θ⁻¹({1})` is closed and contains `K^×`,
+   hence contains `ker Art_K`.
 3. **Compact slice and continuity**: by `exists_isCompact_surjOn_finiteIdeleArtinMap`, `Art_K`
    maps a compact subset `S ⊆ 𝔸_{K,f}^×` continuously onto the Hausdorff group `G_K^ab` (in
    particular, `surjective_finiteIdeleArtinMap`). A continuous surjection from a compact space to a
@@ -39,7 +40,7 @@ totally complex.
 
 ## Main results
 
-* `TauCeti.ClassFieldTheory.ker_finiteIdeleArtinMap_le_closure_range_unitEmbedding`:
+* `TauCeti.ClassFieldTheory.coe_ker_finiteIdeleArtinMap_subset_closure_range_unitEmbedding`:
   the kernel of `finiteIdeleArtinMap K` lies in the closure of the principal finite ideles.
 * `TauCeti.ClassFieldTheory.existsUnique_continuous_comp_finiteIdeleArtinMap_eq`:
   every continuous homomorphism `θ : 𝔸_{K,f}^× →* C` into a `T₁` space with group structure,
@@ -73,7 +74,7 @@ variable {K : Type} [Field K] [NumberField K]
 
 /-- **Kernel of the finite-idele Artin map.** Every finite idele killed by `finiteIdeleArtinMap K`
 lies in the closure of the principal finite ideles `K^×`. -/
-theorem ker_finiteIdeleArtinMap_le_closure_range_unitEmbedding :
+theorem coe_ker_finiteIdeleArtinMap_subset_closure_range_unitEmbedding :
     ((finiteIdeleArtinMap K).ker : Set (FiniteAdeleRing (𝓞 K) K)ˣ) ⊆
       closure ((FiniteAdeleRing.unitEmbedding (𝓞 K) K).range :
         Set (FiniteAdeleRing (𝓞 K) K)ˣ) := by
@@ -126,7 +127,8 @@ theorem existsUnique_continuous_comp_finiteIdeleArtinMap_eq
         Set (FiniteAdeleRing (𝓞 K) K)ˣ) ⊆ (θ.ker : Set (FiniteAdeleRing (𝓞 K) K)ˣ) := by
       rintro _ ⟨x, rfl⟩
       exact SetLike.mem_coe.mpr (MonoidHom.mem_ker.mpr (hθ x))
-    exact closure_minimal hP hker_closed (ker_finiteIdeleArtinMap_le_closure_range_unitEmbedding ha)
+    exact closure_minimal hP hker_closed
+      (coe_ker_finiteIdeleArtinMap_subset_closure_range_unitEmbedding ha)
   let μ : Field.absoluteGaloisGroupAbelianization K →* C :=
     (finiteIdeleArtinMap K).liftOfSurjective hsurj ⟨θ, hker⟩
   have hμ_comp : μ.comp (finiteIdeleArtinMap K) = θ :=

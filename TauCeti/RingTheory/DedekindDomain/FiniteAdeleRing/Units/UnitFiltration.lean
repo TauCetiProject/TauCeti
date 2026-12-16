@@ -9,6 +9,8 @@ public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.Basic
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Topology
+import TauCeti.Topology.Algebra.Nonarchimedean.Lattice
+import TauCeti.Topology.Algebra.Nonarchimedean.Pi
 
 /-!
 # Finite ideles congruent to one at a place
@@ -31,14 +33,11 @@ elsewhere.
 * `IsDedekindDomain.FiniteAdeleRing.coe_unitFiltrationBox_eq_preimage_box`: it is a box of the
   restricted product.
 * `IsDedekindDomain.FiniteAdeleRing.unitFiltrationBox_zero`: in depth zero it is `Ôˣ`.
-* `IsDedekindDomain.FiniteAdeleRing.isOpen_unitFiltrationBox`,
-  `IsDedekindDomain.FiniteAdeleRing.isOpen_iInf_unitFiltrationBox`, and
-  `IsDedekindDomain.FiniteAdeleRing.isCompact_unitFiltrationBox`: boxes and their finite
-  intersections are open, and each box is compact when the local integer rings are.
-* `IsDedekindDomain.FiniteAdeleRing.hasBasis_nhds_one_integralUnits_inf_unitFiltrationBox` and
-  `IsDedekindDomain.FiniteAdeleRing.instNonarchimedeanGroupUnits`: when every residue field of `R`
-  is finite, the finite intersections of unit-filtration boxes inside `Ôˣ` form a neighbourhood
-  basis of `1` in `𝔸ᶠ[R, K]ˣ`, making `𝔸ᶠ[R, K]ˣ` a nonarchimedean group.
+* `IsDedekindDomain.FiniteAdeleRing.isOpen_unitFiltrationBox` and
+  `IsDedekindDomain.FiniteAdeleRing.isCompact_unitFiltrationBox`: it is open, and compact when the
+  local integer rings are.
+* `IsDedekindDomain.FiniteAdeleRing.instNonarchimedeanGroupUnits`: when every residue field of `R`
+  is finite, `𝔸ᶠ[R, K]ˣ` is a nonarchimedean topological group.
 -/
 
 public section
@@ -144,58 +143,27 @@ theorem isCompact_unitFiltrationBox
 
 end Place
 
-/-- A finite intersection of unit-filtration boxes is an open subgroup of `𝔸ᶠ[R, K]ˣ`. -/
-theorem isOpen_iInf_unitFiltrationBox [∀ v : HeightOneSpectrum R, Finite (R ⧸ v.asIdeal)]
-    (I : Finset (HeightOneSpectrum R)) (n : HeightOneSpectrum R → ℕ) :
-    IsOpen ((⨅ v ∈ I, unitFiltrationBox K v (n v) : Subgroup 𝔸ᶠ[R, K]ˣ) : Set 𝔸ᶠ[R, K]ˣ) := by
-  simp only [Subgroup.coe_iInf]
-  exact isOpen_biInter_finset fun v _ ↦ isOpen_unitFiltrationBox v (n v)
-
-/-- When every residue field of `R` is finite, the finite intersections
-`Ôˣ ⊓ ⨅ v ∈ I, unitFiltrationBox K v (n v)` form a neighbourhood basis of `1` in `𝔸ᶠ[R, K]ˣ`. -/
-theorem hasBasis_nhds_one_integralUnits_inf_unitFiltrationBox
-    [∀ v : HeightOneSpectrum R, Finite (R ⧸ v.asIdeal)] :
-    (𝓝 (1 : 𝔸ᶠ[R, K]ˣ)).HasBasis
-      (fun _ : Finset (HeightOneSpectrum R) × (HeightOneSpectrum R → ℕ) ↦ True) fun p ↦
-      ((integralUnits R K ⊓ ⨅ v ∈ p.1, unitFiltrationBox K v (p.2 v) :
-        Subgroup 𝔸ᶠ[R, K]ˣ) : Set 𝔸ᶠ[R, K]ˣ) := by
-  classical
-  refine Filter.hasBasis_iff.mpr fun W ↦ ⟨fun hW ↦ ?_, fun ⟨p, _, hp⟩ ↦ ?_⟩
-  · let e := isEmbedding_coe_sIntegralUnits (R := R) (K := K) Set.finite_empty
-    have hW_sub : ((↑) : sIntegralUnits R K ∅ → 𝔸ᶠ[R, K]ˣ) ⁻¹' W ∈
-        𝓝 (1 : sIntegralUnits R K ∅) :=
-      continuous_subtypeVal.continuousAt.preimage_mem_nhds hW
-    rw [e.isInducing.nhds_eq_comap, Filter.mem_comap] at hW_sub
-    obtain ⟨t, ht, hts⟩ := hW_sub
-    have he1 : ⇑(unitsContinuousMulEquiv R K (1 : sIntegralUnits R K ∅)) = 1 := by
-      ext v
-      simp only [OneMemClass.coe_one, map_one, RestrictedProduct.one_apply, Pi.one_apply]
-    rw [he1, nhds_pi, Filter.mem_pi] at ht
-    obtain ⟨I, hI, s, hs, hst⟩ := ht
-    choose n hn using fun v : HeightOneSpectrum R ↦
-      (hasBasis_nhds_one_unitFiltration (K := v.adicCompletion K)).mem_iff.mp (hs v)
-    refine ⟨(hI.toFinset, n), trivial, fun x hx ↦ ?_⟩
-    have hx_int : x ∈ sIntegralUnits R K ∅ := by
-      rw [sIntegralUnits_empty]
-      exact hx.1
-    refine hts (a := ⟨x, hx_int⟩) (hst fun v hv ↦ ?_)
-    have hmem : x ∈ ⨅ w ∈ hI.toFinset, unitFiltrationBox K w (n w) := hx.2
-    simp only [Subgroup.mem_iInf] at hmem
-    exact (hn v).2 (mem_unitFiltrationBox_iff.mp (hmem v (hI.mem_toFinset.mpr hv))).1
-  · exact Filter.mem_of_superset
-      (((isOpen_integralUnits R K).inter (isOpen_iInf_unitFiltrationBox p.1 p.2)).mem_nhds
-        ⟨one_mem _, one_mem _⟩) hp
-
 /-- When every residue field of `R` is finite, the finite idele group `𝔸ᶠ[R, K]ˣ` is a
-nonarchimedean topological group: every neighbourhood of `1` contains an open subgroup (a finite
-intersection of unit-filtration boxes inside `Ôˣ`). -/
+nonarchimedean topological group: the open subgroup `sIntegralUnits R K ∅` embeds into the
+nonarchimedean product `∏ v, (v.adicCompletion K)ˣ`. -/
 instance instNonarchimedeanGroupUnits
     [∀ v : HeightOneSpectrum R, Finite (R ⧸ v.asIdeal)] :
-    NonarchimedeanGroup 𝔸ᶠ[R, K]ˣ where
-  is_nonarchimedean W hW := by
-    obtain ⟨p, -, hp⟩ :=
-      (hasBasis_nhds_one_integralUnits_inf_unitFiltrationBox (R := R) (K := K)).mem_iff.mp hW
-    exact ⟨⟨integralUnits R K ⊓ ⨅ v ∈ p.1, unitFiltrationBox K v (p.2 v),
-      (isOpen_integralUnits R K).inter (isOpen_iInf_unitFiltrationBox p.1 p.2)⟩, hp⟩
+    NonarchimedeanGroup 𝔸ᶠ[R, K]ˣ := by
+  let f : sIntegralUnits R K ∅ →* ∀ v : HeightOneSpectrum R, (v.adicCompletion K)ˣ :=
+    { toFun x := ⇑(unitsContinuousMulEquiv R K x)
+      map_one' := funext fun v ↦ by
+        simp only [OneMemClass.coe_one, map_one, RestrictedProduct.one_apply, Pi.one_apply]
+      map_mul' x y := funext fun v ↦ by
+        simp only [Subgroup.coe_mul, map_mul, RestrictedProduct.mul_apply, Pi.mul_apply] }
+  have : NonarchimedeanGroup (sIntegralUnits R K ∅) := by
+    have htop : (inferInstance : TopologicalSpace (sIntegralUnits R K ∅)) =
+        TopologicalSpace.induced f Pi.topologicalSpace :=
+      (isEmbedding_coe_sIntegralUnits (R := R) (K := K) Set.finite_empty).isInducing.eq_induced
+    have hna : @NonarchimedeanGroup (sIntegralUnits R K ∅) _
+        (TopologicalSpace.induced f Pi.topologicalSpace) :=
+      TauCeti.nonarchimedeanGroup_induced f
+    rwa [← htop] at hna
+  exact NonarchimedeanGroup.nonarchimedean_of_emb (Subgroup.subtype _)
+    (isOpen_sIntegralUnits R K ∅).isOpenEmbedding_subtypeVal
 
 end IsDedekindDomain.FiniteAdeleRing
