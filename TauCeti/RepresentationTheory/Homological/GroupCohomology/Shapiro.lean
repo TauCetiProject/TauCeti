@@ -223,6 +223,7 @@ theorem coindPullback_hom_apply (hf' : ∀ x, (f' x : G) = f x) (φ : res f A �
 and a homomorphism `f' : S' →* S` lying over `f`, with `φ'` the linear map of `φ` seen as a
 compatible coefficient map for `f'`, Shapiro's isomorphisms intertwine the map of the pair
 `(f', φ')` with the map induced by `coindPullback`. -/
+@[reassoc]
 theorem coindIso_hom_comp_map (hf' : ∀ x, (f' x : G) = f x) (φ : res f A ⟶ A')
     (φ' : res f' (res S.subtype A) ⟶ res S'.subtype A')
     (hφ : φ'.hom.toLinearMap = φ.hom.toLinearMap) (n : ℕ) :

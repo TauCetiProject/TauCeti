@@ -325,7 +325,7 @@ theorem map_comp_corestriction_of_surjective_quotient [S'.FiniteIndex]
   -- Precompose with Shapiro's isomorphism for `S`, which turns both corestrictions into traces.
   rw [← cancel_epi (groupCohomology.coindIso (res S.subtype A) n).hom,
     reassoc_of% (coindIso_hom_comp_corestriction S A n),
-    reassoc_of% (coindIso_hom_comp_map hf' φ φ' hφ n), coindIso_hom_comp_corestriction,
+    coindIso_hom_comp_map_assoc hf' φ φ' hφ n, coindIso_hom_comp_corestriction,
     ← map_comp, ← map_comp]
   refine map_congr (MonoidHom.ext fun x ↦ rfl) ?_ n
   have h := congrArg (fun ψ ↦ ψ.hom.toLinearMap) (coindPullback_comp_counit hf' hS hsurj φ)
