@@ -52,12 +52,18 @@ The eigenspace projection `e_{g,α}` is `Module.End.scalarOn g (Pi.single α 1)`
 `K[H]`-submodules of `End V` are the atoms of the lattice of invariant submodules of the
 conjugation representation `Representation.linHom ρ ρ`.
 
+For a subgroup `H` of `GL(V)` itself, weak adequacy is the predicate `Subgroup.IsWeaklyAdequate`,
+and the results above apply to its tautological representation
+`Representation.ofDistribMulAction K H V`.
+
 ## Main definitions
 
 * `Representation.semisimpleTraceAnnihilator ρ`: the subspace `U` of endomorphisms `w` with
   `trace (ρ g * w) = 0` whenever `ρ g` is semisimple;
   `Representation.semisimpleTraceAnnihilator_eq_orthogonal` presents it as the orthogonal of the
   span of the semisimple elements for the trace form.
+* `Subgroup.IsWeaklyAdequate H`: the semisimple elements of a subgroup `H` of `GL(V)` span
+  `End V`.
 
 ## Main results
 
@@ -80,6 +86,13 @@ conjugation representation `Representation.linHom ρ ρ`.
   with only the simple submodules of trace-zero endomorphisms, and
   `Representation.semisimpleTraceAnnihilator_eq_bot_iff_forall_isAtom_of_le` the common form for the
   simple submodules of any subspace containing `U`.
+* `Subgroup.isWeaklyAdequate_iff_semisimpleTraceAnnihilator_eq_bot`: a subgroup of `GL(V)` is
+  weakly adequate if and only if `U = 0` for its tautological representation;
+  `Subgroup.IsWeaklyAdequate.exists_trace_scalarOn_mul_ne_zero`: over a field containing the
+  eigenvalues of its semisimple elements, a weakly adequate subgroup satisfies the trace condition
+  on the simple submodules of `End V`.
+* `Subgroup.isWeaklyAdequate_bot_iff`: the trivial subgroup is weakly adequate exactly when `V`
+  has dimension at most one.
 
 ## References
 
@@ -288,3 +301,85 @@ theorem semisimpleTraceAnnihilator_eq_bot_iff_forall_isAtom_le_ker_trace
 end Group
 
 end Representation
+
+namespace Subgroup
+
+open Representation
+
+variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
+  (H : Subgroup (GeneralLinearGroup K V))
+
+/-- A subgroup `H` of `GL(V)` is *weakly adequate* if its semisimple elements span `End V`. -/
+def IsWeaklyAdequate : Prop :=
+  Submodule.span K ((fun h : H ↦ ((h : GeneralLinearGroup K V) : End K V)) ''
+    {h | End.IsSemisimple ((h : GeneralLinearGroup K V) : End K V)}) = ⊤
+
+variable {H}
+
+/-- Weak adequacy unfolded: the semisimple elements of `H` span `End V`. -/
+theorem isWeaklyAdequate_def : H.IsWeaklyAdequate ↔
+    Submodule.span K ((fun h : H ↦ ((h : GeneralLinearGroup K V) : End K V)) ''
+      {h | End.IsSemisimple ((h : GeneralLinearGroup K V) : End K V)}) = ⊤ :=
+  Iff.rfl
+
+/-- The tautological representation of a subgroup `H` of `GL(V)` on `V` sends `h` to the
+endomorphism `h` of `V`. -/
+theorem ofDistribMulAction_generalLinearGroup_apply (h : H) :
+    ofDistribMulAction K H V h = ((h : GeneralLinearGroup K V) : End K V) :=
+  LinearMap.ext fun _ ↦ rfl
+
+variable [FiniteDimensional K V]
+
+/-- A subgroup of `GL(V)` is weakly adequate if and only if the trace annihilator of its
+semisimple elements vanishes. -/
+theorem isWeaklyAdequate_iff_semisimpleTraceAnnihilator_eq_bot :
+    H.IsWeaklyAdequate ↔ (ofDistribMulAction K H V).semisimpleTraceAnnihilator = ⊥ := by
+  rw [semisimpleTraceAnnihilator_eq_bot_iff, isWeaklyAdequate_def,
+    funext ofDistribMulAction_generalLinearGroup_apply]
+
+/-- If `K` contains the eigenvalues of the semisimple elements of a weakly adequate subgroup `H`
+of `GL(V)`, then every simple subrepresentation `W` of the conjugation representation on `End V`
+contains some `w` with `trace (e_{σ,α} * w) ≠ 0` for a semisimple `σ ∈ H` and an eigenspace
+projection `e_{σ,α} = scalarOn σ (Pi.single α 1)`. -/
+theorem IsWeaklyAdequate.exists_trace_scalarOn_mul_ne_zero [DecidableEq K]
+    (hH : H.IsWeaklyAdequate)
+    (hsplit : ∀ h : H, End.IsSemisimple ((h : GeneralLinearGroup K V) : End K V) →
+      (minpoly K ((h : GeneralLinearGroup K V) : End K V)).Splits)
+    (W : (linHom (ofDistribMulAction K H V) (ofDistribMulAction K H V)).invtSubmodule)
+    (hW : IsAtom W) :
+    ∃ h : H, End.IsSemisimple ((h : GeneralLinearGroup K V) : End K V) ∧ ∃ α : K,
+      ∃ w ∈ (W : Submodule K (End K V)),
+        trace K V (End.scalarOn ((h : GeneralLinearGroup K V) : End K V) (Pi.single α 1) * w) ≠
+          0 := by
+  have hρ : ∀ h : H, End.IsSemisimple (ofDistribMulAction K H V h) →
+      (minpoly K (ofDistribMulAction K H V h)).Splits := by
+    simpa only [ofDistribMulAction_generalLinearGroup_apply] using hsplit
+  simpa only [ofDistribMulAction_generalLinearGroup_apply] using
+    ((ofDistribMulAction K H V).semisimpleTraceAnnihilator_eq_bot_iff_forall_isAtom hρ).mp
+      (isWeaklyAdequate_iff_semisimpleTraceAnnihilator_eq_bot.mp hH) W hW
+
+/-- The trivial subgroup of `GL(V)` is weakly adequate if and only if `V` has dimension at most
+one: its only element spans a line in `End V`, which has dimension `(dim V)²`. -/
+theorem isWeaklyAdequate_bot_iff :
+    (⊥ : Subgroup (GeneralLinearGroup K V)).IsWeaklyAdequate ↔ finrank K V ≤ 1 := by
+  have himage : (fun h : (⊥ : Subgroup (GeneralLinearGroup K V)) ↦
+      ((h : GeneralLinearGroup K V) : End K V)) ''
+      {h | End.IsSemisimple ((h : GeneralLinearGroup K V) : End K V)} = {1} := by
+    refine Set.eq_singleton_iff_unique_mem.mpr ⟨⟨1, End.isSemisimple_id, rfl⟩, ?_⟩
+    rintro _ ⟨⟨g, hg⟩, -, rfl⟩
+    obtain rfl := mem_bot.mp hg
+    rfl
+  have hrank : finrank K V ≤ 1 ↔ finrank K (End K V) ≤ 1 := by
+    rw [finrank_linearMap]
+    constructor <;> intro <;> nlinarith
+  rw [isWeaklyAdequate_def, himage, hrank]
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · rw [← finrank_top K (End K V), ← h]
+    simpa using finrank_span_le_card ({1} : Set (End K V))
+  · rcases subsingleton_or_nontrivial (End K V) with _ | _
+    · exact Subsingleton.elim _ _
+    · refine Submodule.eq_top_of_finrank_eq ?_
+      rw [finrank_span_singleton one_ne_zero]
+      exact (le_antisymm h finrank_pos).symm
+
+end Subgroup
