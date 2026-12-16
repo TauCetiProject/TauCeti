@@ -357,12 +357,13 @@ theorem integral_inner_sectionChartQuantization_weightedAdjoint [MeasurableSpace
     simp [w₁, h]
   have hw₂ : HasCompactSupport w₂ := φ.hasCompactSupport.mono fun y hy ↦ hy ∘ fun h ↦ by
     simp [w₂, h]
-  -- A continuous `f` vanishing off the chart source integrates as its reading `ρ · (f ∘ e⁻¹)`.
   have hread {f : M → ℝ} (hf : Continuous f) (hf0 : ∀ x ∉ e.source, f x = 0)
       {G : CoordinateSpace n → ℝ} (hG : ∀ y ∈ e.target, ρ y * f (e.symm y) = G y)
       (hG0 : ∀ y ∉ e.target, G y = 0) : ∫ x, f x ∂μ = ∫ y, G y := by
-    rw [integral_eq_setIntegral_target_smul hμ hρ hρ0 hf.continuousOn hf0,
-      ← setIntegral_eq_integral_of_forall_compl_eq_zero hG0]
+    rw [integral_eq_setIntegral_target_smul hμ hρ
+        (ae_restrict_of_forall_mem e.open_target.measurableSet hρ0)
+        (e.aestronglyMeasurable_comp_symm_map_iff.2 hf.aestronglyMeasurable.restrict)
+        (ae_of_all _ hf0), ← setIntegral_eq_integral_of_forall_compl_eq_zero hG0]
     exact setIntegral_congr_fun e.open_target.measurableSet hG
   -- In the chart, `∫ ⟪Op_e(a) u, v⟫ dμ = ∫ Re ⟪Op(a) w₁, k w₂⟫ dy`.
   have h₁ : ∫ x, ⟪e.sectionChartQuantization he t t' φ ψ hφ hψ a u x, v x⟫ ∂μ =

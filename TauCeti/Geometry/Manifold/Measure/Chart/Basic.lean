@@ -60,7 +60,7 @@ the target are integrable.
   in a chart `e` as `w(y) dν(y)`, the integral over the chart source is computed in coordinates,
   `∫_{e.source} F dμ = ∫_{e.target} w(y) F(e⁻¹ y) dν(y)`.
 * `OpenPartialHomeomorph.integral_eq_setIntegral_target_smul`: the same formula for the integral
-  over `M` of a function continuous on the chart source and vanishing off it.
+  over `M` when the integrand vanishes almost everywhere off the chart source.
 * `OpenPartialHomeomorph.integrable_of_support_subset_symm_image`: for such a measure, a function
   continuous on the chart source and supported in the preimage of a compact subset of the chart
   target is integrable.
@@ -405,27 +405,22 @@ theorem setIntegral_source_eq_setIntegral_target_smul
   rw [integral_congr_ae (g := fun x ↦ (F ∘ e.symm) (e x)) ((ae_restrict_mem hsrc).mono fun x hx ↦ by
       simp [e.left_inv hx]),
     ← integral_map he hF, hμ,
-    integral_withDensity_eq_integral_toReal_smul₀ (f := fun y ↦ ENNReal.ofReal (w y))
-      hw.ennreal_ofReal (Filter.Eventually.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
-  refine integral_congr_ae ?_
-  filter_upwards [hw0] with y hy
-  simp [ENNReal.toReal_ofReal hy]
+    TauCeti.MeasureTheory.integral_withDensity_ofReal hw hw0]
+  rfl
 
-/-- Let `μ` read in the chart `e` as the measure `w(y) dν(y)` on the chart target, with `w`
-measurable and nonnegative there. A function `F` continuous on the chart source and vanishing off
-it has integral `∫ F dμ = ∫_{e.target} w(y) F(e⁻¹ y) dν(y)`. -/
-theorem integral_eq_setIntegral_target_smul [SecondCountableTopology E]
+/-- The chart integral formula for a function that vanishes almost everywhere off the chart
+source. As in `OpenPartialHomeomorph.setIntegral_source_eq_setIntegral_target_smul`, the chart
+reading only needs to be a.e. strongly measurable for the pushforward. -/
+theorem integral_eq_setIntegral_target_smul
     (hμ : (μ.restrict e.source).map e =
       (ν.restrict e.target).withDensity fun y ↦ ENNReal.ofReal (w y))
-    (hw : AEMeasurable w (ν.restrict e.target)) (hw0 : ∀ y ∈ e.target, 0 ≤ w y) {F : M → G}
-    (hF : ContinuousOn F e.source) (hF0 : ∀ x ∉ e.source, F x = 0) :
+    (hw : AEMeasurable w (ν.restrict e.target)) (hw0 : ∀ᵐ y ∂ν.restrict e.target, 0 ≤ w y)
+    {F : M → G}
+    (hF : AEStronglyMeasurable (F ∘ e.symm) ((μ.restrict e.source).map e))
+    (hF0 : ∀ᵐ x ∂μ, x ∉ e.source → F x = 0) :
     ∫ x, F x ∂μ = ∫ y in e.target, w y • F (e.symm y) ∂ν := by
-  rw [← setIntegral_eq_integral_of_forall_compl_eq_zero hF0]
-  refine setIntegral_source_eq_setIntegral_target_smul hμ hw
-    (ae_restrict_of_forall_mem e.open_target.measurableSet hw0) ?_
-  rw [hμ]
-  exact ((hF.comp e.continuousOn_symm e.mapsTo_symm).aestronglyMeasurable
-    e.open_target.measurableSet).mono_ac (withDensity_absolutelyContinuous _ _)
+  rw [← setIntegral_eq_integral_of_ae_compl_eq_zero hF0]
+  exact setIntegral_source_eq_setIntegral_target_smul hμ hw hw0 hF
 
 /-- A function continuous on the chart source and supported in the preimage `e⁻¹(K)` of a compact
 subset `K` of the chart target is integrable for `μ`, when `μ` reads in the chart as a measure
@@ -548,11 +543,8 @@ theorem integrableOn_target_smul_comp_symm
     IntegrableOn (fun y ↦ w y • F (e.symm y)) e.target ν := by
   have hmap : Integrable (F ∘ e.symm) ((μ.restrict e.source).map e) :=
     integrable_comp_symm_map_iff.2 hF
-  rw [hμ, integrable_withDensity_iff_integrable_smul₀' hw.ennreal_ofReal
-    (Filter.Eventually.of_forall fun _ ↦ ENNReal.ofReal_lt_top)] at hmap
-  refine hmap.congr ?_
-  filter_upwards [hw0] with y hy
-  simp [ENNReal.toReal_ofReal hy]
+  rw [hμ, TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff hw hw0] at hmap
+  exact hmap
 
 end Borel
 

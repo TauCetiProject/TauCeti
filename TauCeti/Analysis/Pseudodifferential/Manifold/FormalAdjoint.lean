@@ -115,10 +115,11 @@ private theorem integral_inner_chartQuantization_apply_eq (hρ : ContinuousOn ρ
       ∫ y, inner ℂ (quantizeSchwartzValue a.toSymbol.coefficient w₁ y)
         (((φ y * ρ y : ℝ) : ℂ) * w₂ y) := by
   rw [integral_eq_setIntegral_target_smul hμ (hρ.aemeasurable e.open_target.measurableSet)
-      (fun y hy ↦ (hρ0 y hy).le)
-      ((e.chartQuantization he φ ψ a u).contMDiff.continuous.inner
-        v.contMDiff.continuous).continuousOn
-      fun p hp ↦ by simp [chartQuantization_apply_of_notMem he _ _ a u hp],
+      (ae_restrict_of_forall_mem e.open_target.measurableSet fun y hy ↦ (hρ0 y hy).le)
+      (e.aestronglyMeasurable_comp_symm_map_iff.2
+        ((e.chartQuantization he φ ψ a u).contMDiff.continuous.inner
+          v.contMDiff.continuous).aestronglyMeasurable.restrict)
+      (ae_of_all _ fun p hp ↦ by simp [chartQuantization_apply_of_notMem he _ _ a u hp]),
     ← setIntegral_eq_integral_of_forall_compl_eq_zero (s := e.target)
       (f := fun y ↦ inner ℂ (quantizeSchwartzValue a.toSymbol.coefficient w₁ y)
         (((φ y * ρ y : ℝ) : ℂ) * w₂ y)) fun y hy ↦ by
@@ -146,10 +147,11 @@ private theorem integral_inner_apply_chartQuantization_eq (hρ : ContinuousOn ρ
       ∫ y in e.target, inner ℂ (u (e.symm y))
         (((ρ y * θ y : ℝ) : ℂ) * quantizeSchwartzValue b.toSymbol.coefficient w₂ y) := by
   rw [integral_eq_setIntegral_target_smul hμ (hρ.aemeasurable e.open_target.measurableSet)
-    (fun y hy ↦ (hρ0 y hy).le)
-    (u.contMDiff.continuous.inner
-      (e.chartQuantization he θ χ b v).contMDiff.continuous).continuousOn
-    fun p hp ↦ by simp [chartQuantization_apply_of_notMem he _ _ _ v hp]]
+    (ae_restrict_of_forall_mem e.open_target.measurableSet fun y hy ↦ (hρ0 y hy).le)
+    (e.aestronglyMeasurable_comp_symm_map_iff.2
+      (u.contMDiff.continuous.inner
+        (e.chartQuantization he θ χ b v).contMDiff.continuous).aestronglyMeasurable.restrict)
+    (ae_of_all _ fun p hp ↦ by simp [chartQuantization_apply_of_notMem he _ _ _ v hp])]
   refine setIntegral_congr_fun e.open_target.measurableSet fun y hy ↦ ?_
   rw [chartQuantization_apply_of_mem he θ χ b v hw₂ (e.map_target hy), e.right_inv hy]
   simp only [Complex.real_smul, RCLike.inner_apply, Complex.ofReal_mul]
