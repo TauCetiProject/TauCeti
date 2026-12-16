@@ -199,22 +199,6 @@ theorem relNorm_unitOfPrime_eq_pow [Algebra.IsSeparable (FractionRing A) (Fracti
 
 end Separable
 
-/-- Two homomorphisms from the invertible fractional ideals of `B` are equal as soon as they agree
-on the nonzero integral ideals. -/
-private theorem units_hom_ext {M : Type*} [Monoid M] {f g : (FractionalIdeal B⁰ L)ˣ →* M}
-    (h : ∀ I : (Ideal B)⁰, f (mk0 L I) = g (mk0 L I)) : f = g := by
-  open TauCeti.NumberFieldArithmetic in
-  have h' := idealsAway_hom_ext (R := B) (K := L) (S := ∅)
-    (f := f.comp (idealsAwayEmptyEquiv L).toMonoidHom)
-    (g := g.comp (idealsAwayEmptyEquiv L).toMonoidHom)
-    fun J v _ hJ ↦ by
-      have hJv : idealsAwayEmptyEquiv L J =
-          mk0 L ⟨v.asIdeal, mem_nonZeroDivisors_of_ne_zero v.ne_bot⟩ :=
-        Units.ext <| by rw [idealsAwayEmptyEquiv_apply, hJ, coe_mk0]
-      simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, hJv, h]
-  ext I
-  simpa using DFunLike.congr_fun h' ((idealsAwayEmptyEquiv L).symm I)
-
 /-- **Transitivity of the relative norm** of invertible fractional ideals in a tower of Dedekind
 domains `C / B / A`. -/
 theorem relNorm_relNorm {C M : Type*} [CommRing C] [IsDedekindDomain C] [Field M] [Algebra C M]
@@ -223,7 +207,7 @@ theorem relNorm_relNorm {C M : Type*} [CommRing C] [IsDedekindDomain C] [Field M
     (I : (FractionalIdeal C⁰ M)ˣ) :
     relNorm A K (relNorm B L I) = relNorm A K I := by
   -- both sides are homomorphisms of `I`, and on integral ideals this is `Ideal.relNorm_relNorm`
-  have h := units_hom_ext (B := C) (L := M) (f := (relNorm A K).comp (relNorm B L))
+  have h := units_hom_ext (R := C) (K := M) (f := (relNorm A K).comp (relNorm B L))
     (g := relNorm A K) fun J ↦ by
       rw [MonoidHom.comp_apply, relNorm_mk0, relNorm_mk0, relNorm_mk0]
       exact congrArg _ (Subtype.ext (by simp only [Ideal.coe_relNorm0, Ideal.relNorm_relNorm]))
@@ -235,7 +219,7 @@ theorem absNorm_relNorm [Module.Free ℤ A] [Module.Finite ℤ A] [Module.Free �
     absNorm (relNorm A K I : FractionalIdeal A⁰ K) = absNorm (I : FractionalIdeal B⁰ L) := by
   have : Ring.HasFiniteQuotients B := .of_module_finite ℤ B
   -- both sides are homomorphisms of `I`, and on integral ideals this is `Ideal.absNorm_relNorm`
-  have h := units_hom_ext (L := L)
+  have h := units_hom_ext (K := L)
     (f := ((absNorm : FractionalIdeal A⁰ K →*₀ ℚ) : FractionalIdeal A⁰ K →* ℚ).comp
       ((Units.coeHom _).comp (relNorm A K)))
     (g := ((absNorm : FractionalIdeal B⁰ L →*₀ ℚ) : FractionalIdeal B⁰ L →* ℚ).comp
