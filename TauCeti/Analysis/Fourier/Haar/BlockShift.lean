@@ -84,6 +84,13 @@ theorem haarBlockGenerator_one_depth (a : ℕ → ℝ) (n : ℕ) (x : I) :
   have he : 2 * (n + 2) = 2 * (n + 1) + 1 + 1 := by omega
   rw [he, Finset.sum_Ico_succ_top (by omega), Nat.Ico_succ_singleton, Finset.sum_singleton]
 
+/-- Petermichl's generator is the depth-one Haar block generator with alternating signs. -/
+theorem haarBlockGenerator_one_neg_one_pow (n : ℕ) (x : I) :
+    haarBlockGenerator 1 (fun j ↦ (-1 : ℝ) ^ j) n x =
+      haarFun (2 * (n + 1)) x - haarFun (2 * (n + 1) + 1) x := by
+  simp only [haarBlockGenerator_one_depth, pow_mul, neg_one_sq, one_pow, pow_add,
+    pow_one, one_mul, neg_one_mul, sub_eq_add_neg]
+
 /-- Haar block generators are measurable. -/
 @[fun_prop]
 theorem measurable_haarBlockGenerator (r : ℕ) (a : ℕ → ℝ) (n : ℕ) :
