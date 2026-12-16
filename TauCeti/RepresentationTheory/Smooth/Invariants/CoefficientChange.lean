@@ -114,41 +114,50 @@ variable {A : Type u} (B : Type v) [CommRing A] [CommRing B] [Algebra A B]
   {G : Type w} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
   (U : Subgroup G) [CompactSpace U] (hU : HasUnitProOrder A U)
 
-private noncomputable def invariantsExtendScalarsComponent (V : SmoothRep.{max v t} A G) :
-    (ModuleCat.extendScalars (algebraMap A B)).obj ((invariantsFunctor A U).obj V) ≅
+-- Transport along restriction to U before switching tensor presentations.
+private noncomputable def invariantsExtendScalarsEquiv (V : SmoothRep.{max v t} A G) :
+    B ⊗[A] ((invariantsFunctor A U).obj V) ≃ₗ[B]
       (invariantsFunctor B U).obj ((extendScalars B).obj V) :=
   let e := invariantsBaseChangeEquivOfHasUnitProOrder (B := B) (V.obj.ρ.comp U.subtype) hU
   let h := congrArg Representation.invariants (baseChange_comp (A := B) V.obj.ρ U.subtype)
-  ModuleCat.extendScalarsAlgebraMapIso _ ≪≫ (e.trans (LinearEquiv.ofEq _ _ h)).toModuleIso
+  e.trans (LinearEquiv.ofEq _ _ h)
 
-private theorem coe_invariantsExtendScalarsComponent_hom_tmul (V : SmoothRep.{max v t} A G) (b : B)
+private theorem coe_invariantsExtendScalarsEquiv_tmul (V : SmoothRep.{max v t} A G) (b : B)
     (v : (invariantsFunctor A U).obj V) :
-    Subtype.val ((invariantsExtendScalarsComponent B U hU V).hom (b ⊗ₜ[A, algebraMap A B] v)) =
-      b ⊗ₜ[A] Subtype.val v := by
-  dsimp only [invariantsExtendScalarsComponent, Iso.trans_hom]
-  -- The comparison for `ModuleCat.extendScalars` uses its ring-hom tensor presentation.
-  erw [ModuleCat.comp_apply, ModuleCat.extendScalarsAlgebraMapIso_hom_tmul,
-    LinearEquiv.toModuleIso_hom, ModuleCat.ofHom_apply, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
-    coe_invariantsBaseChangeEquivOfHasUnitProOrder_tmul]
+    Subtype.val (invariantsExtendScalarsEquiv B U hU V (b ⊗ₜ[A] v)) = b ⊗ₜ[A] Subtype.val v := by
+  let h := congrArg Representation.invariants (baseChange_comp (A := B) V.obj.ρ U.subtype)
+  exact (LinearEquiv.coe_ofEq_apply h _).trans
+    (coe_invariantsBaseChangeEquivOfHasUnitProOrder_tmul (V.obj.ρ.comp U.subtype) hU b v)
+
+private theorem invariantsExtendScalarsEquiv_naturality {V W : SmoothRep.{max v t} A G}
+    (f : V ⟶ W) :
+    ofHom (((invariantsFunctor A U).map f).hom.baseChange B) ≫
+        (invariantsExtendScalarsEquiv B U hU W).toModuleIso.hom =
+      (invariantsExtendScalarsEquiv B U hU V).toModuleIso.hom ≫
+        (invariantsFunctor B U).map ((extendScalars B).map f) := by
+  apply ModuleCat.hom_ext
+  refine LinearMap.ext fun x ↦ ?_
+  induction x using TensorProduct.inductionOn with
+  | add x y hx hy => rw [map_add, map_add, hx, hy]
+  | tmul b v =>
+    apply Subtype.ext
+    simp only [ModuleCat.hom_comp, LinearMap.comp_apply, LinearEquiv.toModuleIso_hom,
+      ModuleCat.hom_ofHom, LinearMap.baseChange_tmul, LinearEquiv.coe_toLinearMap,
+      coe_invariantsExtendScalarsEquiv_tmul, coe_invariantsFunctor_map_hom_apply]
+    exact (Rep.extendScalars_map_hom_tmul (B := B) f.hom b v.val).symm
 
 /-- For a compact subgroup of invertible pro-order, extension of scalars commutes naturally
 with the functor of invariants on smooth representations. -/
 noncomputable def invariantsExtendScalarsIso :
     invariantsFunctor A U ⋙ ModuleCat.extendScalars (algebraMap A B) ≅
       extendScalars B ⋙ invariantsFunctor.{max v t} B U := by
-  let component := invariantsExtendScalarsComponent B U hU
-  refine NatIso.ofComponents component fun {V W} f ↦ ?_
-  simp only [Functor.comp_map]
-  apply ModuleCat.ExtendScalars.hom_ext
-  intro v
-  apply Subtype.ext
-  -- Rewrite in the ring-hom tensor presentation, as used by `ExtendScalars.hom_ext`.
-  have htmul := coe_invariantsExtendScalarsComponent_hom_tmul B U hU
-  erw [ModuleCat.comp_apply _ (component W).hom, ModuleCat.comp_apply (component V).hom,
-    ModuleCat.ExtendScalars.map_tmul, htmul, coe_invariantsFunctor_map_hom_apply,
-    coe_invariantsFunctor_map_hom_apply, extendScalars_map_hom, htmul,
-    Rep.extendScalars_map_hom_tmul]
+  refine NatIso.ofComponents (fun V ↦ ModuleCat.extendScalarsAlgebraMapIso _ ≪≫
+    (invariantsExtendScalarsEquiv B U hU V).toModuleIso) fun {V W} f ↦ ?_
+  simp only [Functor.comp_map, Iso.trans_hom, Category.assoc,
+    ModuleCat.extendScalarsAlgebraMapIso_hom_naturality_assoc]
+  exact congrArg
+    (fun g ↦ (ModuleCat.extendScalarsAlgebraMapIso ((invariantsFunctor A U).obj V)).hom ≫ g)
+    (invariantsExtendScalarsEquiv_naturality B U hU f)
 
 /-- The component of the natural comparison sends a pure tensor of an invariant vector to the
 same pure tensor in the ambient scalar extension. Use this lemma with `rw`, since `simp` unfolds
@@ -157,6 +166,22 @@ theorem coe_invariantsExtendScalarsIso_hom_app_tmul (V : SmoothRep.{max v t} A G
     (v : (invariantsFunctor A U).obj V) :
     Subtype.val ((invariantsExtendScalarsIso B U hU).hom.app V (b ⊗ₜ[A, algebraMap A B] v)) =
       b ⊗ₜ[A] Subtype.val v :=
-  coe_invariantsExtendScalarsComponent_hom_tmul B U hU V b v
+  -- The algebra-map isomorphism converts the ring-hom tensor to the ordinary tensor.
+  (congrArg (fun x ↦ Subtype.val (invariantsExtendScalarsEquiv B U hU V x))
+    (ModuleCat.extendScalarsAlgebraMapIso_hom_tmul ((invariantsFunctor A U).obj V) b v)).trans
+      (coe_invariantsExtendScalarsEquiv_tmul B U hU V b v)
+
+/-- The inverse component extends the averaging projection into the invariant submodule
+and transports its value to the tensor presentation of `ModuleCat.extendScalars`. -/
+theorem invariantsExtendScalarsIso_inv_app_apply (V : SmoothRep.{max v t} A G)
+    (x : (invariantsFunctor B U).obj ((extendScalars B).obj V)) :
+    (invariantsExtendScalarsIso B U hU).inv.app V x =
+      (ModuleCat.extendScalarsAlgebraMapIso ((invariantsFunctor A U).obj V)).inv
+        ((isProj_smoothAverage (V.obj.ρ.comp U.subtype) hU).codRestrict.baseChange B
+          (Subtype.val x)) := by
+  let h := congrArg Representation.invariants (baseChange_comp (A := B) V.obj.ρ U.subtype)
+  exact congrArg (ModuleCat.extendScalarsAlgebraMapIso ((invariantsFunctor A U).obj V)).inv
+    (invariantsBaseChangeEquivOfHasUnitProOrder_symm_apply (V.obj.ρ.comp U.subtype) hU
+      ((LinearEquiv.ofEq _ _ h).symm x))
 
 end TauCeti.SmoothRep
