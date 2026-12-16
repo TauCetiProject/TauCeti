@@ -13,16 +13,13 @@ public import Mathlib.RingTheory.MvPolynomial.MonomialOrder
 For a finite set `s` of variables and finite sets `T i` of constants, the polynomial
 `∏ i ∈ s, ∏ t ∈ T i, (X i - C t)` has total degree at most `∑ i ∈ s, #(T i)` and coefficient `1`
 at the monomial `∏ i ∈ s, X i ^ #(T i)`. These are the degree and leading-coefficient computations
-behind applications of the Combinatorial Nullstellensatz to grids. We also bound the total degree
-of an affine-linear polynomial `∑ i ∈ s, C (a i) * X i - C b`.
+behind applications of the Combinatorial Nullstellensatz to grids.
 
 ## Main results
 
 * `MvPolynomial.coeff_prod_prod_X_sub_C`: the coefficient at `∑ i ∈ s, #(T i) • single i 1`
   is `1`.
 * `MvPolynomial.totalDegree_prod_prod_X_sub_C_le`: the total degree is at most `∑ i ∈ s, #(T i)`.
-* `MvPolynomial.totalDegree_sum_C_mul_X_sub_C_le`: an affine-linear polynomial has total degree
-  at most `1`.
 -/
 
 public section
@@ -64,12 +61,5 @@ theorem totalDegree_prod_prod_X_sub_C_le (s : Finset σ) (T : σ → Finset R) :
     refine (totalDegree_finsetProd _ _).trans ?_
     exact (sum_le_sum fun t _ ↦ (totalDegree_sub_C_le _ _).trans (totalDegree_X _).le).trans
       (by simp)
-
-/-- The affine-linear polynomial `∑ i ∈ s, C (a i) * X i - C b` has total degree at most `1`. -/
-theorem totalDegree_sum_C_mul_X_sub_C_le (s : Finset σ) (a : σ → R) (b : R) :
-    (∑ i ∈ s, C (a i) * X i - C b : MvPolynomial σ R).totalDegree ≤ 1 := by
-  refine (totalDegree_sub_C_le _ _).trans (totalDegree_finsetSum_le fun i _ ↦ ?_)
-  rw [C_mul_X_eq_monomial]
-  exact (totalDegree_monomial_le _ _).trans (by simp)
 
 end MvPolynomial

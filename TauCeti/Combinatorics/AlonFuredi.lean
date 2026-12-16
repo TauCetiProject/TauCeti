@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.DotProduct
+import Mathlib.Algebra.Module.LinearMap.Polynomial
 import Mathlib.Combinatorics.Nullstellensatz
 import TauCeti.RingTheory.MvPolynomial.ProdXSubC
 
@@ -62,9 +63,10 @@ theorem sum_card_sub_one_le_card_of_covers (S : σ → Finset F) (u : σ → F)
   by_contra! hlt
   set T : σ → Finset F := fun i ↦ (S i).erase (u i)
   set t : σ →₀ ℕ := ∑ i, #(T i) • Finsupp.single i 1
-  set L : MvPolynomial σ F := ∏ j, (∑ i, C (a j i) * X i - C (b j))
+  set L : MvPolynomial σ F := ∏ j, ((Matrix.of a).toMvPolynomial j - C (b j))
   set Q : MvPolynomial σ F := ∏ i, ∏ s ∈ T i, (X i - C s)
-  have hevalL (x : σ → F) : eval x L = ∏ j, (a j ⬝ᵥ x - b j) := by simp [L, dotProduct]
+  have hevalL (x : σ → F) : eval x L = ∏ j, (a j ⬝ᵥ x - b j) := by
+    simp [L, Matrix.toMvPolynomial_eval_eq_apply, Matrix.mulVec]
   have hevalQ (x : σ → F) : eval x Q = ∏ i, ∏ s ∈ T i, (x i - s) := by simp [Q]
   have hLu : eval u L ≠ 0 := by
     rw [hevalL]; exact prod_ne_zero_iff.2 fun j _ ↦ sub_ne_zero.2 (hmiss j)
@@ -77,9 +79,11 @@ theorem sum_card_sub_one_le_card_of_covers (S : σ → Finset F) (u : σ → F)
     simp only [t, map_sum, map_nsmul, Finsupp.degree_single, smul_eq_mul, mul_one]
   have hdegt : t.degree = ∑ i, (#(S i) - 1) := by
     simp only [hdegT, T, card_erase_of_mem (hu _)]
+  have hfactor (j : ι) : ((Matrix.of a).toMvPolynomial j - C (b j)).totalDegree ≤ 1 :=
+    (totalDegree_sub_C_le _ _).trans (Matrix.toMvPolynomial_totalDegree_le _ _)
   have hLdeg : L.totalDegree < t.degree := by
     refine hdegt ▸ ((totalDegree_finsetProd _ _).trans ?_).trans_lt hlt
-    exact (sum_le_sum fun j _ ↦ totalDegree_sum_C_mul_X_sub_C_le _ _ _).trans (by simp)
+    exact (sum_le_sum fun j _ ↦ hfactor j).trans (by simp)
   have hQdeg : Q.totalDegree ≤ t.degree := hdegT ▸ totalDegree_prod_prod_X_sub_C_le univ T
   set P : MvPolynomial σ F := C (eval u Q) * L - C (eval u L) * Q
   have hcoeff : P.coeff t ≠ 0 := by
