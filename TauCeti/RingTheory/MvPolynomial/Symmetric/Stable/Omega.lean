@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.GeneratingSeries
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Map
 import TauCeti.Algebra.Ring.Parity
+import TauCeti.LinearAlgebra.End.Basic
 import TauCeti.RingTheory.PowerSeries.Derivative
 
 /-!
@@ -52,6 +53,7 @@ this holds over every commutative ring.
   `TauCeti.SymmetricFunction.map_omega_psumSeries`: on generating series, `ω(H(t)) = E(t)`,
   `ω(E(t)) = H(t)` and `ω(P(t)) = P(-t)`.
 * `TauCeti.SymmetricFunction.omega_of_stablePsum`: `ω(pₙ) = (-1)ⁿ⁺¹ pₙ` for `n ≠ 0`.
+* `TauCeti.SymmetricFunction.omega_pow_of_stablePsum`: `ωᵈ(pₙ) = ((-1)ⁿ⁺¹)ᵈ pₙ` for `n ≠ 0`.
 * `TauCeti.SymmetricFunction.omega_of_stablePsumPart`: `ω(p_μ) = (-1)^(|μ| - ℓ(μ)) p_μ` for the
   power-sum product `p_μ` of a partition `μ`.
 * `TauCeti.SymmetricFunction.hsymmAlgHom_injective`,
@@ -315,6 +317,16 @@ theorem omega_of_stablePsum {n : ℕ} (hn : n ≠ 0) :
   rw [PowerSeries.coeff_map, PowerSeries.coeff_rescale, coeff_psumSeries, RingHom.coe_coe] at h
   rw [h, pow_succ, pow_succ]
   ring
+
+/-- **`ωᵈ(p_n) = ((-1)^(n + 1))ᵈ p_n`**, for `n ≠ 0`, iterating `ω(p_n) = (-1)^(n + 1) p_n`. -/
+theorem omega_pow_of_stablePsum {n : ℕ} (hn : n ≠ 0) (d : ℕ) :
+    (omega R ^ d) (DirectSum.of _ n (stablePsum R hn)) =
+      ((-1) ^ (n + 1)) ^ d * DirectSum.of _ n (stablePsum R hn) := by
+  have h : (omega R).toLinearMap (DirectSum.of _ n (stablePsum R hn)) =
+      ((-1 : R) ^ (n + 1)) • DirectSum.of _ n (stablePsum R hn) := by
+    simp [Algebra.smul_def]
+  rw [← AlgEquiv.toLinearMap_apply, AlgEquiv.pow_toLinearMap, Module.End.pow_apply_of_eq_smul h]
+  simp [Algebra.smul_def]
 
 /-- **`ω(p_μ) = ε_μ p_μ`**: the involution `ω` multiplies the power-sum product of a partition `μ`
 of `n` by the sign `(-1)^(n - ℓ(μ))` of a permutation of cycle type `μ`, over every commutative

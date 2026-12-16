@@ -111,10 +111,10 @@ private theorem piece_ae_eq (φ : ContDiffBump (0 : V)) (f : 𝓢(V, ℂ)) (g : 
       ((SchwartzMap.littlewoodPaleyBlock F φ k g).toLp 2 volume),
     Lp.coeFn_lpSMul (r := 2) ((SchwartzMap.littlewoodPaleyBlock ℂ φ k f).toLp ∞ volume)
       ((SchwartzMap.littlewoodPaleyLowPass F φ (k + 1) g).toLp 2 volume),
-    (SchwartzMap.littlewoodPaleyLowPass ℂ φ k f).coeFn_toLp ∞ volume,
-    (SchwartzMap.littlewoodPaleyBlock F φ k g).coeFn_toLp 2 volume,
-    (SchwartzMap.littlewoodPaleyBlock ℂ φ k f).coeFn_toLp ∞ volume,
-    (SchwartzMap.littlewoodPaleyLowPass F φ (k + 1) g).coeFn_toLp 2 volume]
+    (SchwartzMap.littlewoodPaleyLowPass ℂ φ k f).coeFn_toLp ENNReal.top_ne_zero volume,
+    (SchwartzMap.littlewoodPaleyBlock F φ k g).coeFn_toLp two_ne_zero volume,
+    (SchwartzMap.littlewoodPaleyBlock ℂ φ k f).coeFn_toLp ENNReal.top_ne_zero volume,
+    (SchwartzMap.littlewoodPaleyLowPass F φ (k + 1) g).coeFn_toLp two_ne_zero volume]
     with x h₀ h₁ h₂ h₃ h₄ h₅ h₆
   rw [piece, h₀, Pi.add_apply, h₁, h₂, Pi.smul_apply', Pi.smul_apply', h₃, h₄, h₅, h₆]
 
@@ -200,8 +200,9 @@ private theorem coe_sum_piece (φ : ContDiffBump (0 : V)) (f : 𝓢(V, ℂ)) (g 
   filter_upwards [sum_piece_ae_eq φ f g K, Lp.coeFn_lpSMul (r := ∞)
       ((SchwartzMap.littlewoodPaleyLowPass ℂ φ K f).toLp ∞ volume)
       ((SchwartzMap.littlewoodPaleyLowPass F φ K g).toLp ∞ volume),
-    (SchwartzMap.littlewoodPaleyLowPass ℂ φ K f).coeFn_toLp ∞ volume,
-    (SchwartzMap.littlewoodPaleyLowPass F φ K g).coeFn_toLp ∞ volume] with x h₁ h₂ h₃ h₄
+    (SchwartzMap.littlewoodPaleyLowPass ℂ φ K f).coeFn_toLp ENNReal.top_ne_zero volume,
+    (SchwartzMap.littlewoodPaleyLowPass F φ K g).coeFn_toLp ENNReal.top_ne_zero volume]
+    with x h₁ h₂ h₃ h₄
   rw [h₁, h₂, Pi.smul_apply', h₃, h₄]
 
 /-- The weighted square function `(∑_{k ∈ t} (2^{kr} ‖Δₖ u(x)‖)²)^{1/2}` of a Schwartz function. -/
@@ -356,7 +357,8 @@ private theorem eLpNorm_le_of_tendsto_toTemperedDistribution {p : ℝ≥0∞} (h
     (hT : Tendsto (fun K ↦ (G K : 𝓢'(V, F))) atTop (𝓝 (w : 𝓢'(V, F)))) :
     eLpNorm w p volume ≤ M := by
   have : Fact (1 ≤ p) := ⟨hp⟩
-  have hmem (K : ℕ) : MemLp (G K) p volume := memLp_iff.2 ((hGM K).trans_lt hM.lt_top)
+  have hmem (K : ℕ) : MemLp (G K) p volume :=
+    (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hp).ne').2 ((hGM K).trans_lt hM.lt_top)
   set H : ℕ → Lp F p (volume : Measure V) := fun K ↦ (hmem K).toLp (G K)
   have hHsub (K K' : ℕ) (h : K ≤ K') : ‖H K' - H K‖ ≤ ((2 : ℝ) ^ K)⁻¹ * B.toReal := by
     rw [Lp.norm_def, eLpNorm_congr_ae ((Lp.coeFn_sub _ _).trans
@@ -387,7 +389,7 @@ private theorem eLpNorm_le_of_tendsto_toTemperedDistribution {p : ℝ≥0∞} (h
     exact Lp.toTemperedDistribution_eq_toTemperedDistribution_iff.2 (hmem K).coeFn_toLp.symm
   have hw : H₀ = w.toLp p volume :=
     Lp.toTemperedDistribution_injective (hcoe.trans (Lp.toTemperedDistribution_toLp_eq w).symm)
-  rw [← eLpNorm_congr_ae (w.coeFn_toLp p volume), ← Lp.eNorm_def, ← hw]
+  rw [← eLpNorm_congr_ae (w.coeFn_toLp (zero_lt_one.trans_le hp).ne' volume), ← Lp.eNorm_def, ← hw]
   refine le_of_tendsto' ((continuous_eNorm.tendsto H₀).comp hH) fun K ↦ ?_
   rw [Function.comp_apply, Lp.eNorm_def, eLpNorm_congr_ae (hmem K).coeFn_toLp]
   exact hGM K
@@ -423,7 +425,7 @@ private theorem tendsto_besselPotential_sum_piece (φ : ContDiffBump (0 : V)) (s
           SchwartzMap.toTemperedDistributionCLM_littlewoodPaleyLowPass]))
   -- The `L^∞` product of `f` and `g` is the Schwartz function `f • g`. Unfolding `f.toLp` to
   -- `MemLp.toLp` puts the left factor in the form `Lp.toTemperedDistribution_smul_eq` expects.
-  rw [SchwartzMap.toLp.eq_1 f,
+  rw [SchwartzMap.toLp.eq_1 f, dite_eq_right ENNReal.top_ne_zero,
     Lp.toTemperedDistribution_smul_eq (p := ∞) (q := ∞) (r := ∞) f.hasTemperateGrowth,
     Lp.toTemperedDistribution_toLp_eq, smulLeftCLM_toTemperedDistributionCLM_eq,
     besselPotential_toTemperedDistributionCLM_eq] at h
@@ -492,15 +494,15 @@ theorem exists_eLpNorm_fourierMultiplierCLM_smulLeftCLM_le {s : ℝ} (hs : 0 < s
   set Jf : ℝ → ℝ≥0∞ := fun r ↦ eLpNorm (SchwartzMap.fourierMultiplierCLM ℂ
     (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ (r / 2) : ℝ) : ℂ)) f) p volume
   have hJg_ne (r : ℝ) : Jg r ≠ ∞ := ((SchwartzMap.fourierMultiplierCLM F
-    (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ (r / 2) : ℝ) : ℂ)) g).memLp p volume).eLpNorm_ne_top
+    (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ (r / 2) : ℝ) : ℂ)) g).eLpNorm_lt_top p volume).ne
   have hJf_ne (r : ℝ) : Jf r ≠ ∞ := ((SchwartzMap.fourierMultiplierCLM ℂ
-    (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ (r / 2) : ℝ) : ℂ)) f).memLp p volume).eLpNorm_ne_top
+    (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ (r / 2) : ℝ) : ℂ)) f).eLpNorm_lt_top p volume).ne
   have hfin (c d : ℝ≥0) (r : ℝ) :
       (C₁ : ℝ≥0∞) * (eLpNorm f ∞ volume * (c * Jg r) + eLpNorm g ∞ volume * (d * Jf r)) ≠ ∞ :=
     ENNReal.mul_ne_top ENNReal.coe_ne_top (ENNReal.add_ne_top.2
-      ⟨ENNReal.mul_ne_top (f.memLp ∞ volume).eLpNorm_ne_top
+      ⟨ENNReal.mul_ne_top (f.eLpNorm_lt_top ∞ volume).ne
         (ENNReal.mul_ne_top ENNReal.coe_ne_top (hJg_ne r)),
-      ENNReal.mul_ne_top (g.memLp ∞ volume).eLpNorm_ne_top
+      ENNReal.mul_ne_top (g.eLpNorm_lt_top ∞ volume).ne
         (ENNReal.mul_ne_top ENNReal.coe_ne_top (hJf_ne r))⟩)
   -- The partial sums `G_K` are bounded by `M` and Cauchy in `Lᵖ`; their limit is `J^s (f g)`.
   refine (eLpNorm_le_of_tendsto_toTemperedDistribution hp.le (G := fun K ↦ G (Finset.range K))

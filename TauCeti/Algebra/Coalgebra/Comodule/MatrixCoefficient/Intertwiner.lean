@@ -51,7 +51,7 @@ theorem map_coact_iff_coefficientMatrix (b : Basis ι R M) (c : Basis κ R N)
           (LinearMap.toMatrix b c f).map (algebraMap R A)) i j := by
     rw [← c.sum_repr (f (b j))]
     simp only [map_sum, map_smul, coact_basis_eq_sum_coefficientMatrix c]
-    simp [Finset.sum_apply, Finsupp.single_apply, Matrix.mul_apply, LinearMap.toMatrix_apply,
+    simp [Finsupp.single_apply, Matrix.mul_apply, LinearMap.toMatrix_apply,
       Algebra.smul_def, Algebra.commutes]
   constructor
   · intro h

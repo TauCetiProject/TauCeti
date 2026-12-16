@@ -209,6 +209,16 @@ theorem affineSpan_eq (hQ : IsOrientedSubdivision σ Q) (hτ : τ ∈ Q) :
   exact AffineSubspace.ext_of_direction_eq (hQ.direction_eq hτ)
     ⟨x, subset_affineSpan ℝ _ hx, subset_affineSpan ℝ _ (hQ.carrier_subset hτ hx)⟩
 
+/-- Two pieces of an oriented subdivision have the same affine span. -/
+theorem affineSpan_eq_of_mem (hQ : IsOrientedSubdivision σ Q) {υ : OrientedCell h k}
+    (hτ : τ ∈ Q) (hυ : υ ∈ Q) : affineSpan ℝ τ.carrier = affineSpan ℝ υ.carrier :=
+  (hQ.affineSpan_eq hτ).trans (hQ.affineSpan_eq hυ).symm
+
+/-- Two pieces of an oriented subdivision carry the same orientation. -/
+theorem orientation_eq_of_mem (hQ : IsOrientedSubdivision σ Q) {υ : OrientedCell h k}
+    (hτ : τ ∈ Q) (hυ : υ ∈ Q) : τ.orientation = υ.orientation :=
+  (hQ.orientation_eq τ hτ).trans (hQ.orientation_eq υ hυ).symm
+
 /-- A subdivision has at least one piece. -/
 theorem nonempty (hQ : IsOrientedSubdivision σ Q) : Q.Nonempty := by
   obtain ⟨x, hx⟩ := σ.nonempty

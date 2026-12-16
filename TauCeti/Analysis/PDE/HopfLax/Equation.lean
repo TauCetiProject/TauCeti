@@ -18,7 +18,7 @@ import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Topology.Baire.CompleteMetrizable
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Convex.FenchelMoreau
-import TauCeti.Analysis.Convex.Legendre
+import TauCeti.Analysis.Convex.Legendre.Basic
 import TauCeti.Analysis.Convex.Subdifferential.Basic
 import TauCeti.Analysis.Convex.Superlinear
 

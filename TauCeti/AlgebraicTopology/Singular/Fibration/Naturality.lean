@@ -36,8 +36,8 @@ identifications `E¹_{n,q} ≅ Hn(Xⁿ, Xⁿ⁻¹; Hq(F))` with cellular chains 
 is the change of coefficients along the morphism of local systems of fibre homology induced by `f`
 (`TauCeti.TopCat.serreSpectralSequenceFirstPageXIsoTwistedCellularChainGroup_hom_naturality`).
 
-* **Comparison theorem.** If `f` induces isomorphisms on the homology of the fibres over the points
-  of `C`, then the morphism of Serre spectral sequences is an isomorphism
+* **Comparison theorem.** If `f` induces isomorphisms on the homology of the fibres over the
+  relative cell centres of `C`, then the morphism of Serre spectral sequences is an isomorphism
   (`TauCeti.TopCat.isIso_serreSpectralSequenceMapOver`), so in particular on every object of every
   page from the first on.
 * **Fibre homotopy equivalences.** A fibre homotopy equivalence over `B`, between any maps to `B`,
@@ -62,7 +62,8 @@ is the change of coefficients along the morphism of local systems of fibre homol
   the first page read as cellular chains with coefficients in the fibre homology, it is the change
   of coefficients along the morphism of local systems induced by the map.
 * `TauCeti.TopCat.isIso_serreSpectralSequenceMapOver`: a map of Serre fibrations over `B` that is
-  a homology isomorphism on the fibres induces an isomorphism of Serre spectral sequences.
+  a homology isomorphism on the fibres over relative cell centres induces an isomorphism of
+  Serre spectral sequences.
 * `TauCeti.FiberHomotopyEquiv.isIso_serreSpectralSequenceMapOver`: so does a fibre homotopy
   equivalence over `B`, with no fibration hypothesis.
 
@@ -244,14 +245,14 @@ theorem serreSpectralSequenceFirstPageXIsoTwistedCellularChainGroup_hom_naturali
 
 include hp hp' in
 /-- **The comparison theorem for maps of Serre fibrations.** Let `f` be a map over `B` between
-Serre fibrations `p` and `p'`, and let `C ⊆ B` be a relative CW complex. If for every point `b` of
-`C` the restriction `p⁻¹(b) ⟶ p'⁻¹(b)` of `f` induces isomorphisms on the singular homology
-`Hq(-; R)` of the fibres in every degree `q`, then the morphism of Serre spectral sequences induced
+Serre fibrations `p` and `p'`, and let `C ⊆ B` be a relative CW complex. If at the centre `b` of
+each relative cell the restriction `p⁻¹(b) ⟶ p'⁻¹(b)` of `f` induces isomorphisms on singular
+homology `Hq(-; R)` in every degree `q`, then the morphism of Serre spectral sequences induced
 by `f` is an isomorphism of spectral sequences, so in particular an isomorphism on every object of
 every page `r ≥ 2`, that is, from the first page on. -/
 theorem isIso_serreSpectralSequenceMapOver (hf : f ≫ p' = p)
-    (hfib : ∀ b ∈ C, ∀ q : ℕ, IsIso (((AlgebraicTopology.singularHomologyFunctor
-      (ModuleCat.{u} R) q).obj (ModuleCat.of R R)).map (f.preimageMap hf {b}))) :
+    (hfib : ∀ k (j : cell C k) (q : ℕ), IsIso (((AlgebraicTopology.singularHomologyFunctor
+      (ModuleCat.{u} R) q).obj (ModuleCat.of R R)).map (f.preimageMap hf {map k j 0}))) :
     IsIso (serreSpectralSequenceMapOver C R hf) := by
   refine isIso_filteredSpaceSpectralSequenceMap _ _ _ _ _ fun b n ↦ ?_
   rcases lt_or_ge b (-1) with hb | hb
@@ -264,10 +265,7 @@ theorem isIso_serreSpectralSequenceMapOver (hf : f ≫ p' = p)
         (TopPair.isZero_singularHomology_ofInclusion_self _ _ n)
     exact (hz p).isIso (hz p') _
   obtain ⟨k, rfl⟩ : ∃ k : ℕ, b = k - 1 := ⟨(b + 1).toNat, by lia⟩
-  -- On the preimages of consecutive skeleta the map is an isomorphism, since the fibre over the
-  -- centre of each cell is a fibre over a point of `C`.
-  have hpair := isIso_singularHomologyMap_preimagePairMap hp hp' R hf k n fun j q _ ↦
-    hfib _ (closedCell_subset_complex k j ⟨0, Metric.mem_closedBall_self zero_le_one, rfl⟩) q
+  have hpair := isIso_singularHomologyMap_preimagePairMap hp hp' R hf k n fun j q _ ↦ hfib k j q
   have e := singularHomologyMap_preimagePairMap_comp_eqToHom (C := C) hf R k _ rfl n
   rw [(IsIso.eq_inv_comp _).2 e.symm]
   infer_instance

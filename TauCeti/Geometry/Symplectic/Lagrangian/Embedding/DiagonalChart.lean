@@ -81,6 +81,8 @@ with `g`.
   family of one-forms `θ`, closed exactly when the map preserves `σ`.
 * `Diffeomorph.eq_of_symm_section_mem_graph`: the one-form whose graph is carried onto the graph of
   a map is unique.
+* `Diffeomorph.exists_smoothForm_of_proj_eq`: a smooth map into `T*M` over the identity, with
+  values `φ(u y)`, is the graph of a one-form carried by `φ⁻¹` onto `{u x}`.
 
 ## References
 
@@ -352,6 +354,35 @@ theorem eq_of_symm_section_mem_graph {α β : SmoothForm I M ℝ 1}
   obtain ⟨rfl, h''⟩ := TotalSpace.mk.inj h'
   exact eq_of_heq h''
 
+omit [FiniteDimensional ℝ E] [I.Boundaryless] in
+/-- **A map into `T*M` over the identity is the graph of a one-form.** Let `φ : U ≃ V` be a chart
+into `T*M`, and let `S : M → T*M` be a smooth map lying over the identity of `M`, whose value at `y`
+is the image under `φ` of a point `u y` of `U`. Then `S` is the graph `x ↦ θ_x` of a one-form `θ`,
+and the image under `φ⁻¹` of the graph of `θ`, which lies in `V`, consists of the points `u x`. -/
+theorem exists_smoothForm_of_proj_eq {S : M → CotangentBundle I M}
+    (hSc : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞ S) (hproj : ∀ y, (S y).proj = y)
+    {u : M → M × M} (hU : ∀ y, u y ∈ U) (hS : ∀ y, S y = φ ⟨u y, hU y⟩) :
+    ∃ (θ : SmoothForm I M ℝ 1) (hV : ∀ x, TotalSpace.mk' (E →L[ℝ] ℝ) x
+        (SmoothForm.degreeOneEquiv θ x) ∈ V),
+      (∀ x, (φ.symm ⟨_, hV x⟩ : M × M) = u x) ∧
+      ∀ x, TotalSpace.mk' (E →L[ℝ] ℝ) x (SmoothForm.degreeOneEquiv θ x) = S x := by
+  have hSmk (y : M) : TotalSpace.mk' (E →L[ℝ] ℝ)
+      (E := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) y (S y).snd = S y :=
+    TotalSpace.ext (hproj y).symm HEq.rfl
+  -- Read over its base point, `S` is a smooth section of `T*M`.
+  let θ : SmoothForm I M ℝ 1 := SmoothForm.degreeOneEquiv.symm
+    ⟨fun y ↦ (S y).snd, hSc.congr fun y ↦ hSmk y⟩
+  have hθ (y : M) :
+      TotalSpace.mk' (E →L[ℝ] ℝ) y (SmoothForm.degreeOneEquiv θ y) = S y := by
+    simp only [θ, LinearEquiv.apply_symm_apply]
+    exact hSmk y
+  have hV (y : M) : TotalSpace.mk' (E →L[ℝ] ℝ) y (SmoothForm.degreeOneEquiv θ y) ∈ V := by
+    rw [hθ, hS]
+    exact (φ _).property
+  refine ⟨θ, hV, fun y ↦ ?_, hθ⟩
+  have hpt : (⟨_, hV y⟩ : V) = φ ⟨u y, hU y⟩ := Subtype.ext ((hθ y).trans (hS y))
+  rw [hpt, φ.symm_apply_apply]
+
 /-- In a smooth family of maps `k_p` of `M` with `k_{p₀} = id`, for every `p` near `p₀` the graph
 `{(x, k_p x)}` lies in `U`, and its image under `φ` followed by the bundle projection `T*M → M` is
 a diffeomorphism of `M`. -/
@@ -418,27 +449,12 @@ theorem exists_contMDiff_symm_section_eq_graph [CompactSpace M] [T2Space M]
     rw [hS, ← hg, (g q.1).apply_symm_apply]
   have hSc : ContMDiff (IP.prod I) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞ S :=
     contMDiff_subtypeVal.comp (φ.contMDiff.comp (hgraphU.comp (contMDiff_fst.prodMk hgi)))
-  have hSmk (q : W × M) : TotalSpace.mk' (E →L[ℝ] ℝ)
-      (E := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) q.2 (S q).snd = S q :=
-    TotalSpace.ext (hSproj q).symm HEq.rfl
-  -- Read over its base point, `S` is a smooth family of sections of `T*M`, the graphs of `θ_p`.
-  let θ : W → SmoothForm I M ℝ 1 := fun p ↦ SmoothForm.degreeOneEquiv.symm
-    ⟨fun y ↦ (S (p, y)).snd,
-      (hSc.comp (contMDiff_const.prodMk contMDiff_id)).congr fun y ↦ hSmk (p, y)⟩
-  have hθ (q : W × M) : TotalSpace.mk' (E →L[ℝ] ℝ) q.2
-      (SmoothForm.degreeOneEquiv (θ q.1) q.2) = S q := by
-    simp only [θ, LinearEquiv.apply_symm_apply]
-    exact hSmk q
-  have hV (p : W) (y : M) :
-      TotalSpace.mk' (E →L[ℝ] ℝ) y (SmoothForm.degreeOneEquiv (θ p) y) ∈ V := by
-    rw [hθ (p, y)]
-    exact (φ _).property
-  have hsymm (p : W) (y : M) :
-      (φ.symm ⟨_, hV p y⟩ : M × M) = ((g p).symm y, k p ((g p).symm y)) := by
-    have hpt : (⟨_, hV p y⟩ : V) = φ ⟨((g p).symm y, k p ((g p).symm y)), hU _ _⟩ :=
-      Subtype.ext (hθ (p, y))
-    rw [hpt, φ.symm_apply_apply]
-  refine ⟨W, hp₀, θ, hSc.congr hθ, ?_, hV, fun p ↦ (g p).symm, hsymm⟩
+  -- Read over its base point, each `S (p, ·)` is the graph of a one-form `θ_p`.
+  choose θ hV hsymm hθ using fun p : W ↦ φ.exists_smoothForm_of_proj_eq
+    (S := fun y ↦ S (p, y)) (hSc.comp (contMDiff_const.prodMk contMDiff_id))
+    (fun y ↦ hSproj (p, y)) (u := fun y ↦ ((g p).symm y, k p ((g p).symm y))) (fun y ↦ hU p _)
+    fun _ ↦ rfl
+  refine ⟨W, hp₀, θ, hSc.congr fun q ↦ hθ q.1 q.2, ?_, hV, fun p ↦ (g p).symm, hsymm⟩
   -- At `p₀` the graph of `k_{p₀}` is the diagonal, the image of the zero section.
   obtain ⟨h0V, h0⟩ := φ.exists_symm_section_eq_of_eq_zero hφ₀ (α := 0) rfl
   exact φ.eq_of_symm_section_mem_graph h0V (hV ⟨p₀, hp₀⟩) (k := k p₀)

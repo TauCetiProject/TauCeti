@@ -7,6 +7,9 @@ module
 
 public import TauCeti.AlgebraicTopology.SimplicialSet.Marked.Basic
 public import Mathlib.AlgebraicTopology.SimplicialSet.Monoidal
+import Mathlib.CategoryTheory.Monoidal.Closed.FunctorToTypes
+import Mathlib.CategoryTheory.Monoidal.Closed.Braided
+import Mathlib.CategoryTheory.Adjunction.Evaluation
 
 /-!
 # Limits and colimits of marked simplicial sets
@@ -33,6 +36,9 @@ structure on marked simplicial sets.
   ones all of whose projections are marked.
 * `TauCeti.MarkedSSet.mem_marked_iff_of_isColimit`: the marked edges of a colimit are the images
   of marked edges.
+* `exists_marked_of_isColimit` and `isColimitOfForget` characterize colimits by the
+  underlying colimit and coverage of marked edges.
+* The functors `flat`, `sharp` and `tensorRight X` preserve colimits.
 * `TauCeti.MarkedSSet.mem_tensorObj_marked_iff`: an edge of `X ⊗ Y` is marked exactly when both
   of its components are.
 
@@ -181,6 +187,46 @@ lemma mem_marked_iff_of_isColimit {c : Cocone F} (hc : IsColimit c)
     · exact c.pt.σ_mem_marked x
     · exact map_mem_marked _ he'
 
+variable {F} {c : Cocone F}
+
+/-- Every marked edge of a colimit is the image of a marked edge in the diagram,
+including the degenerate edges. -/
+theorem exists_marked_of_isColimit (hc : IsColimit c) {e : c.pt.toSSet _⦋1⦌}
+    (he : e ∈ c.pt.marked) : ∃ j, ∃ e' ∈ (F.obj j).marked, (c.ι.app j).hom.app _ e' = e := by
+  rcases (mem_marked_iff_of_isColimit hc e).1 he with ⟨x, rfl⟩ | h
+  · have h₀ := isColimitOfPreserves ((evaluation _ _).obj (op ⦋0⦌))
+      (isColimitOfPreserves forget hc)
+    obtain ⟨j, x', hx'⟩ := Types.jointly_surjective_of_isColimit h₀ x
+    refine ⟨j, _, (F.obj j).σ_mem_marked x', ?_⟩
+    exact (SSet.σ_naturality_apply (c.ι.app j).hom 0 x').trans
+      (congrArg (c.pt.toSSet.σ 0) hx')
+  · exact h
+
+/-- An underlying colimit cocone is a colimit of marked simplicial sets as soon as its
+marked edges come from marked edges in the diagram. -/
+def isColimitOfForget (hc : IsColimit (forget.mapCocone c))
+    (h : ∀ e ∈ c.pt.marked, ∃ j, ∃ e' ∈ (F.obj j).marked, (c.ι.app j).hom.app _ e' = e) :
+    IsColimit c := by
+  refine IsColimit.ofIsoColimit (isColimitColimitCocone hc) (Cocone.ext ?_ ?_)
+  · exact { hom := ⟨𝟙 _, by
+              rintro _ (⟨x, rfl⟩ | ⟨j, e', he', rfl⟩)
+              · exact c.pt.σ_mem_marked x
+              · exact map_mem_marked (c.ι.app j) he'⟩
+            inv := ⟨𝟙 _, fun e he ↦ Or.inr (h _ he)⟩
+            hom_inv_id := hom_ext (Category.id_comp _)
+            inv_hom_id := hom_ext (Category.id_comp _) }
+  · intro j
+    exact hom_ext (Category.comp_id _)
+
+instance : PreservesColimitsOfSize.{w', w} sharp.{u} where
+  preservesColimitsOfShape := ⟨⟨fun {c} hc ↦ ⟨isColimitOfForget hc fun e _ ↦ by
+    obtain ⟨j, e', he⟩ := Types.jointly_surjective_of_isColimit
+      (isColimitOfPreserves ((evaluation _ _).obj (op ⦋1⦌)) hc) e
+    exact ⟨j, e', mem_sharp_marked e', he⟩⟩⟩⟩
+
+instance : PreservesColimitsOfSize.{w', w} flat.{u} :=
+  flatForgetAdj.leftAdjoint_preservesColimits
+
 end colimits
 
 section products
@@ -272,6 +318,13 @@ lemma whiskerLeft_hom (X : MarkedSSet.{u}) (g : Y ⟶ Y') : (X ◁ g).hom = X.to
 @[simp]
 lemma whiskerRight_hom (f : X ⟶ X') (Y : MarkedSSet.{u}) : (f ▷ Y).hom = f.hom ▷ Y.toSSet :=
   (rfl)
+
+instance (X : MarkedSSet.{u}) : PreservesColimitsOfSize.{w', w} (tensorRight X) where
+  preservesColimitsOfShape := ⟨⟨fun {c} hc ↦ ⟨isColimitOfForget
+    (isColimitOfPreserves (tensorRight X.toSSet) (isColimitOfPreserves forget hc)) fun e he ↦ by
+      obtain ⟨e, x⟩ := e
+      obtain ⟨j, e', he', hj⟩ := exists_marked_of_isColimit hc he.1
+      exact ⟨j, (e', x), ⟨he', he.2⟩, Prod.ext hj rfl⟩⟩⟩⟩
 
 end products
 

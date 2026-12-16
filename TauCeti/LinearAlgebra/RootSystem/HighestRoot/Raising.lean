@@ -90,8 +90,8 @@ theorem toWeightBasisInt_repr_le_highestRoot (j : ι) (k : b.support) :
       ∑ l : b.support, c l • b.toWeightBasisInt l := Subtype.ext <| by
     simpa [← Finset.sum_coe_sort b.support] using hc
   have := congrArg (fun x ↦ b.toWeightBasisInt.repr x k) hx
-  simp only [map_sub, Finsupp.sub_apply, map_sum, map_nsmul, Module.Basis.repr_self,
-    Finsupp.finsetSum_apply, Finsupp.smul_apply] at this
+  simp only [map_sub, sub_apply, map_sum, map_nsmul, Module.Basis.repr_self,
+    sum_apply, smul_apply] at this
   rw [← sub_nonneg, this]
   refine Finset.sum_nonneg fun _ _ ↦ nsmul_nonneg ?_ _
   rw [Finsupp.single_apply]

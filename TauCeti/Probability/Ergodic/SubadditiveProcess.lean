@@ -41,6 +41,7 @@ logarithmic exterior-power norms of linear cocycles.
   `TauCeti.bot_lt_subadditiveRate_of_eventually_mul_le_integral`,
   `TauCeti.bot_lt_subadditiveRate_of_eventually_ae_mul_le`,
   `TauCeti.subadditiveRate_eq_of_forall_integral_div_eq`,
+  `TauCeti.subadditiveRate_neg_eq_neg_iSup`,
   `TauCeti.subadditiveRate_zero`, `TauCeti.subadditiveRate_zero_measure`,
   `TauCeti.subadditiveRate_const_mul_natCast`, `TauCeti.subadditiveRate_congr_ae`,
   `TauCeti.subadditiveRate_mono_ae`, and
@@ -184,6 +185,40 @@ theorem subadditiveRate_eq_of_forall_integral_div_eq {f : ℕ → Ω → ℝ} {c
     subadditiveRate μ f = (c : EReal) :=
   le_antisymm ((subadditiveRate_le_div one_pos).trans_eq (by rw [hc 1 one_pos]))
     (le_subadditiveRate_iff.mpr fun n hn ↦ by rw [hc n hn])
+
+/-- If the normalized expectations of `f` for positive indices are nonnegative and bounded
+above, the subadditive rate of `-f` is minus their real supremum. Nonnegativity makes the
+empty inner supremum at `n = 0`, whose value in `ℝ` is `0`, harmless. -/
+theorem subadditiveRate_neg_eq_neg_iSup {f : ℕ → Ω → ℝ} {c : ℝ}
+    (hf : ∀ n, 0 < n → 0 ≤ (∫ x, f n x ∂μ) / n ∧ (∫ x, f n x ∂μ) / n ≤ c) :
+    subadditiveRate μ (fun n x ↦ -f n x) =
+      ((-⨆ (n : ℕ) (_ : 0 < n), (∫ x, f n x ∂μ) / n : ℝ) : EReal) := by
+  set a : ℕ → ℝ := fun n ↦ (∫ x, f n x ∂μ) / n
+  have ha : ∀ n, 0 < n → 0 ≤ a n ∧ a n ≤ c := hf
+  have hc : 0 ≤ c := (ha 1 one_pos).1.trans (ha 1 one_pos).2
+  have hfa : ∀ n, (∫ x, -f n x ∂μ) / n = -a n := fun n ↦ by
+    rw [integral_neg, neg_div]
+  have hbdd : BddAbove (Set.range fun n ↦ ⨆ (_ : 0 < n), a n) :=
+    ⟨c, Set.forall_mem_range.mpr fun n ↦ Real.iSup_le (fun hn ↦ (ha n hn).2) hc⟩
+  have hle : ∀ n, 0 < n → a n ≤ ⨆ (k : ℕ) (_ : 0 < k), a k := fun n hn ↦
+    le_ciSup_of_le hbdd n (ciSup_pos (f := fun _ ↦ a n) hn).ge
+  refine le_antisymm ?_ (le_subadditiveRate_iff.mpr fun n hn ↦
+    EReal.coe_le_coe_iff.mpr ((hfa n).symm ▸ neg_le_neg (hle n hn)))
+  have hbot : ⊥ < subadditiveRate μ (fun n x ↦ -f n x) :=
+    (EReal.bot_lt_coe (-c)).trans_le (le_subadditiveRate_iff.mpr fun n hn ↦ by
+      rw [hfa n, EReal.coe_le_coe_iff]
+      exact neg_le_neg (ha n hn).2)
+  rw [← coe_toReal_subadditiveRate hbot, EReal.coe_le_coe_iff]
+  have hr : ∀ n, 0 < n → (subadditiveRate μ (fun n x ↦ -f n x)).toReal ≤ -a n :=
+    fun n hn ↦ EReal.coe_le_coe_iff.mp
+      ((coe_toReal_subadditiveRate hbot).trans_le ((subadditiveRate_le_div hn).trans_eq
+        (by rw [hfa n])))
+  have h0 : 0 ≤ -(subadditiveRate μ (fun n x ↦ -f n x)).toReal := by
+    linarith [hr 1 one_pos, (ha 1 one_pos).1]
+  have hγ : ⨆ (k : ℕ) (_ : 0 < k), a k ≤
+      -(subadditiveRate μ (fun n x ↦ -f n x)).toReal :=
+    Real.iSup_le (fun n ↦ Real.iSup_le (fun hn ↦ by linarith [hr n hn]) h0) h0
+  linarith
 
 /-- The subadditive rate with respect to the zero measure is `0`. -/
 @[simp]

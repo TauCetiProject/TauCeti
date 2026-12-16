@@ -12,7 +12,7 @@ public import TauCeti.RingTheory.NovikovModule.Laurent.KernelOfMatrix
 import TauCeti.RingTheory.NovikovModule.InjectiveGrading
 
 /-!
-# The cyclic PSS comparison and the chain-rank bound on a positively monotone target
+# The cyclic and completed PSS comparisons on a positively monotone target
 
 Let `(X, ω)` be a closed symplectic manifold whose first Chern number determines the area on
 spherical classes, `ker c₁ ≤ ker ω`, as for a positively monotone target `ω = κ c₁`. Then the
@@ -57,6 +57,23 @@ specialization exists only on the finite Laurent ring: on the Novikov completion
 unit for a class `B` of positive valuation, so no unital map to `R` sends every monomial to `1`
 (`TauCeti.Floer.NovikovRing.comp_ofLaurentPolynomial_ne_eval₂_one`).
 
+The finite Laurent equivalence also extends to the completion. The Floer kernel acts on the
+completed combinations of capped generators, the Novikov series over the period group with the
+valuation `ν = -ω`, filtered by a potential such as the action functional. With the degrees read
+modulo `n`, this is the completed Floer complex (`TauCeti.Floer.novikovFloerComplex`), a complex of
+modules over the Floer Novikov ring `Λ_R` whose term of residue `r` is free on the orbits of
+residue `r`. The extension of the finite Laurent equivalence and of its two homotopies is a chain
+homotopy equivalence over `Λ_R` from it to the base change `M ⊗_R Λ_R` with its degrees read modulo
+`n` (`TauCeti.Floer.novikovPSSHomotopyEquiv`), whose maps and homotopies shift the filtrations by
+bounded amounts (`TauCeti.NovikovModule.IsLaurentKernel.exists_novikovMap_mem_potentialFiltration`),
+so that
+
+`HF_r ≅ ⨁_{j ≡ r (mod n)} Hʲ(M ⊗_R Λ_R)`
+
+(`TauCeti.Floer.homologyNovikovFloerComplexIso`). For `n = 2 N_C` this is the completed PSS
+comparison graded modulo twice the minimal Chern number. Here no specialization `t ↦ 1` is used,
+and no base change of homology from `R` to `Λ_R` is asserted.
+
 Taking `n = 2`, over a field the chain-rank inequality
 (`TauCeti.NovikovModule.sum_finrank_homology_le_card_of_laurentEquiv`) bounds the number of orbits
 below by the total dimension of the Morse homology
@@ -78,6 +95,11 @@ are to supply; no moduli space, orientation or count is constructed here.
 * `TauCeti.Floer.cyclicPSSHomotopyEquiv`: the cyclic PSS equivalence with the Morse complex graded
   modulo `n`.
 * `TauCeti.Floer.homologyCyclicFloerComplexIso`: `HF^cyc_r ≅ ⨁_{j ≡ r} Hʲ(M)`.
+* `TauCeti.Floer.novikovFloerComplex`: the completed Floer complex over the Floer Novikov ring,
+  graded modulo `n`.
+* `TauCeti.Floer.novikovPSSHomotopyEquiv`: the completed PSS equivalence with `M ⊗_R Λ_R` graded
+  modulo `n`.
+* `TauCeti.Floer.homologyNovikovFloerComplexIso`: `HF_r ≅ ⨁_{j ≡ r} Hʲ(M ⊗_R Λ_R)`.
 
 ## Main results
 
@@ -214,7 +236,7 @@ private theorem laurentKernelOfMatrix_eq_mapKernelOfMatrix_algebraMap {ι : Type
 include hn hker in
 /-- Homogeneous counts of index `0` between trivially capped generators are Laurent kernels of
 degree `0` for the degrees modulo `n`. -/
-private theorem isLaurentKernel_mapKernelOfMatrix_coefficientComparison_intCast_zero
+theorem isLaurentKernel_mapKernelOfMatrix_coefficientComparison_intCast_zero
     {ι₁ ι₀ : Type*} [Finite ι₀] {e₁ : ι₁ → ℤ} {e₀ : ι₀ → ℤ}
     {X : Matrix ι₁ ι₀ (NovikovSeries R G ωG)}
     (hX : ∀ i k, ∀ A ∈ (X i k).support, e₀ k + degree ω c (q A) = e₁ i) :
@@ -252,7 +274,7 @@ theorem kernelComp_mapKernelOfMatrix_coefficientComparison_self_eq_zero {ι : Ty
 
 /-- Counts `Ψ` intertwining the Floer counts `D` with the Morse matrix `M` give kernels
 intertwining the Floer kernel with the Laurent extension of `M`. -/
-private theorem kernelComp_mapKernelOfMatrix_coefficientComparison_laurentKernelOfMatrix
+theorem kernelComp_mapKernelOfMatrix_coefficientComparison_laurentKernelOfMatrix
     {ι₁ ι : Type*} [Fintype ι₁] [Fintype ι] [DecidableEq (PeriodGroup ω c)] {M : Matrix ι ι R}
     {D : Matrix ι₁ ι₁ (NovikovSeries R G ωG)} {Ψ : Matrix ι₁ ι (NovikovSeries R G ωG)}
     (hΨD : D * Ψ = Ψ * M.map (algebraMap R _)) (p : Σ _ : ι₁, PeriodGroup ω c)
@@ -268,7 +290,7 @@ private theorem kernelComp_mapKernelOfMatrix_coefficientComparison_laurentKernel
 
 /-- Counts `Φ` intertwining the Morse matrix `M` with the Floer counts `D` give kernels
 intertwining the Laurent extension of `M` with the Floer kernel. -/
-private theorem kernelComp_laurentKernelOfMatrix_mapKernelOfMatrix_coefficientComparison
+theorem kernelComp_laurentKernelOfMatrix_mapKernelOfMatrix_coefficientComparison
     {ι₁ ι : Type*} [Fintype ι₁] [Fintype ι] [DecidableEq (PeriodGroup ω c)] {M : Matrix ι ι R}
     {D : Matrix ι₁ ι₁ (NovikovSeries R G ωG)} {Φ : Matrix ι ι₁ (NovikovSeries R G ωG)}
     (hΦD : M.map (algebraMap R _) * Φ = Φ * D) (p : Σ _ : ι, PeriodGroup ω c)
@@ -395,6 +417,147 @@ def homologyCyclicFloerComplexIso (a b : ℤ) (ha : ∀ i, a ≤ e i) (hb : ∀ 
   classical
   exact homologyCyclicComplexIsoOfLaurentEquiv hM hMM
     (d := fun p : Σ _ : ι, PeriodGroup ω c ↦ (e p.1 : ZMod n)) (fun _ ↦ rfl) (fun _ _ _ ↦ rfl)
+    (isLaurentKernel_mapKernelOfMatrix_coefficientComparison_intCast q hq hn hker Int.cast_one hD)
+    (kernelComp_mapKernelOfMatrix_coefficientComparison_self_eq_zero q hq hDD)
+    (isLaurentKernel_mapKernelOfMatrix_coefficientComparison_intCast_zero q hq hn hker hΨ)
+    (isLaurentKernel_mapKernelOfMatrix_coefficientComparison_intCast_zero q hq hn hker hΦ)
+    (isLaurentKernel_mapKernelOfMatrix_coefficientComparison_intCast_neg_one q hq hn hker hK')
+    (isLaurentKernel_mapKernelOfMatrix_coefficientComparison_intCast_neg_one q hq hn hker hK)
+    (kernelComp_mapKernelOfMatrix_coefficientComparison_laurentKernelOfMatrix q hq hΨD)
+    (kernelComp_laurentKernelOfMatrix_mapKernelOfMatrix_coefficientComparison q hq hΦD)
+    (kernelComp_sub_ite_eq_of_mul_sub_one (map_coefficientComparison_mul_sub_one q hq hΨΦ))
+    (kernelComp_sub_ite_eq_laurentKernelOfMatrix q hq hΦΨ) a b ha hb r
+
+/-! ### The completed PSS equivalence over the Novikov ring -/
+
+variable {F₁ : (Σ _ : ι₁, PeriodGroup ω c) → ℝ}
+  (hF₁ : ∀ i γ (p : PeriodGroup ω c), F₁ ⟨i, γ +ᵥ p⟩ = F₁ ⟨i, p⟩ - (-area ω c) γ)
+
+omit [DecidableEq ι₁] in
+include hq hn hker hD hDD hF₁ in
+/-- **The completed Floer complex graded modulo `n`.** On a target with `ker c₁ ≤ ker ω`, the counts
+`D` of rigid Floer cylinders between finitely many orbits, with reference caps of cochain degrees
+`e₁`, have a finite Laurent kernel on the capped generators
+(`TauCeti.Floer.isLaurentKernel_mapKernelOfMatrix_coefficientComparison_intCast`). Its extension
+to the completed combinations of capped generators (`TauCeti.NovikovModule.novikovComplex`) is a
+complex of modules over the Floer Novikov ring `Λ_R`, graded by the residues `e₁ i` modulo any `n`
+dividing every degree `2 c₁(γ)`, such as `n = 2 N_C`
+(`TauCeti.Floer.PeriodGroup.two_mul_minChernNumber_dvd_degree`). Its term of residue `r` is free
+over `Λ_R` on the orbits of residue `r`. The potential `F₁` on the capped generators, such as the
+action functional, raised by the area of a recapping, defines the filtration of the completion,
+which the differential shifts by a bounded amount
+(`TauCeti.NovikovModule.IsLaurentKernel.exists_novikovMap_mem_potentialFiltration`). -/
+@[expose] def novikovFloerComplex : CochainComplex (ModuleCat (NovikovRing R ω c)) (ZMod n) :=
+  novikovComplex R hF₁
+    (fun p : Σ _ : ι₁, PeriodGroup ω c ↦ (e₁ p.1 : ZMod n)) (fun _ _ _ ↦ rfl)
+    (mapKernelOfMatrix (fun _ ↦ 0) (fun _ ↦ 0) (D.map (coefficientComparison q hq)))
+    (isLaurentKernel_mapKernelOfMatrix_coefficientComparison_intCast q hq hn hker Int.cast_one hD)
+    (kernelComp_mapKernelOfMatrix_coefficientComparison_self_eq_zero q hq hDD)
+
+omit [DecidableEq ι₁] in
+/-- The completed Floer complex is the Novikov complex of the kernel of the Floer image of the
+counts, with the degrees `e₁` read modulo `n`. -/
+theorem novikovFloerComplex_def :
+    novikovFloerComplex q hq hn hker hD hDD hF₁ =
+      novikovComplex R hF₁
+        (fun p : Σ _ : ι₁, PeriodGroup ω c ↦ (e₁ p.1 : ZMod n)) (fun _ _ _ ↦ rfl)
+        (mapKernelOfMatrix (fun _ ↦ 0) (fun _ ↦ 0) (D.map (coefficientComparison q hq)))
+        (isLaurentKernel_mapKernelOfMatrix_coefficientComparison_intCast q hq hn hker Int.cast_one
+          hD)
+        (kernelComp_mapKernelOfMatrix_coefficientComparison_self_eq_zero q hq hDD) :=
+  (rfl)
+
+include hΦ hΨ hK hK' hΦD hΨD hΦΨ hΨΦ in
+/-- **The completed PSS equivalence on a positively monotone target.** On a target with
+`ker c₁ ≤ ker ω`, class-indexed counts of Floer cylinders `D`, of PSS maps `Φ` and `Ψ` between the
+orbits and the critical points of a Morse complex `M` over a commutative ring `R`, and of
+homotopies `K` and `K'` between their composites and the identities, satisfying the index
+conditions relative to the reference caps and the identities given by the ends of one-dimensional
+moduli spaces, give a chain homotopy equivalence over the Floer Novikov ring `Λ_R` from the
+completed Floer complex graded modulo `n` to the base change `M ⊗_R Λ_R` of the Morse complex with
+its degrees read modulo `n`, for any `n` dividing every degree `2 c₁(γ)`, such as `n = 2 N_C`.
+
+It is the extension to the completion of the finite Laurent PSS equivalence between the Floer
+kernel and `M ⊗_R R[Γ]`, with its two homotopies
+(`TauCeti.NovikovModule.novikovComplexHomotopyEquivOfLaurentEquiv`), through the Novikov complex
+of `M ⊗_R R[Γ]` filtered by the area `⟨i, γ⟩ ↦ ω(γ)` of its generators; the maps of these Laurent
+kernels shift the potential filtrations by bounded amounts
+(`TauCeti.NovikovModule.IsLaurentKernel.exists_novikovMap_mem_potentialFiltration`). Unlike the
+cyclic PSS equivalence `TauCeti.Floer.cyclicPSSHomotopyEquiv`, it involves no specialization
+`t ↦ 1`, which does not extend to `Λ_R`
+(`TauCeti.Floer.NovikovRing.comp_ofLaurentPolynomial_ne_eval₂_one`). Its maps are described by
+`TauCeti.Floer.novikovPSSHomotopyEquiv_hom` and `TauCeti.Floer.novikovPSSHomotopyEquiv_inv`. -/
+def novikovPSSHomotopyEquiv :
+    HomotopyEquiv (novikovFloerComplex q hq hn hker hD hDD hF₁)
+      (gradedMatrixComplex (fun i ↦ (e i : ZMod n)) (M.map (algebraMap R (NovikovRing R ω c)))
+        (gradedMatrix_degree_intCast (gradedMatrix_degree_map hM (map_zero _)))
+        (gradedMatrix_map_mul_map_eq_zero hMM _)) := by
+  classical
+  exact novikovComplexHomotopyEquivOfLaurentEquiv hM
+    (d := fun p : Σ _ : ι, PeriodGroup ω c ↦ (e p.1 : ZMod n)) (fun _ ↦ rfl) hMM
+    (F := fun p ↦ area ω c p.2) (fun _ _ _ ↦ by simp [add_comm]) hF₁ (fun _ _ _ ↦ rfl)
+    (isLaurentKernel_mapKernelOfMatrix_coefficientComparison_intCast q hq hn hker Int.cast_one hD)
+    (kernelComp_mapKernelOfMatrix_coefficientComparison_self_eq_zero q hq hDD)
+    (isLaurentKernel_mapKernelOfMatrix_coefficientComparison_intCast_zero q hq hn hker hΨ)
+    (isLaurentKernel_mapKernelOfMatrix_coefficientComparison_intCast_zero q hq hn hker hΦ)
+    (isLaurentKernel_mapKernelOfMatrix_coefficientComparison_intCast_neg_one q hq hn hker hK')
+    (isLaurentKernel_mapKernelOfMatrix_coefficientComparison_intCast_neg_one q hq hn hker hK)
+    (kernelComp_mapKernelOfMatrix_coefficientComparison_laurentKernelOfMatrix q hq hΨD)
+    (kernelComp_laurentKernelOfMatrix_mapKernelOfMatrix_coefficientComparison q hq hΦD)
+    (kernelComp_sub_ite_eq_of_mul_sub_one (map_coefficientComparison_mul_sub_one q hq hΨΦ))
+    (kernelComp_sub_ite_eq_laurentKernelOfMatrix q hq hΦΨ)
+
+open CategoryTheory in
+open scoped Classical in
+/-- The map of `TauCeti.Floer.novikovPSSHomotopyEquiv` is the chain map of the kernel of the Floer
+image of the counts `Ψ`, from the orbits to the critical points, followed by the identification
+`TauCeti.NovikovModule.novikovComplexLaurentKernelOfMatrixIso` of the Novikov complex of
+`M ⊗_R R[Γ]`, filtered by the area, with `M ⊗_R Λ_R`. -/
+theorem novikovPSSHomotopyEquiv_hom :
+    (novikovPSSHomotopyEquiv q hq hn hker hM hMM hD hΦ hΨ hK hK' hDD hΦD hΨD hΦΨ hΨΦ hF₁).hom =
+      novikovComplexHom (hF₁ := hF₁) (hd₁ := fun _ _ _ ↦ rfl)
+          (mapKernelOfMatrix (fun _ ↦ 0) (fun _ ↦ 0) (Ψ.map (coefficientComparison q hq)))
+          (isLaurentKernel_mapKernelOfMatrix_coefficientComparison_intCast_zero q hq hn hker hΨ)
+          (kernelComp_mapKernelOfMatrix_coefficientComparison_laurentKernelOfMatrix q hq hΨD) ≫
+        (novikovComplexLaurentKernelOfMatrixIso R hM (fun _ ↦ rfl) hMM
+          (F := fun p : Σ _ : ι, PeriodGroup ω c ↦ area ω c p.2)
+          (fun _ _ _ ↦ by simp [add_comm])).hom :=
+  novikovComplexHomotopyEquivOfLaurentEquiv_hom ..
+
+open CategoryTheory in
+open scoped Classical in
+/-- The inverse map of `TauCeti.Floer.novikovPSSHomotopyEquiv` is the inverse of the
+identification `TauCeti.NovikovModule.novikovComplexLaurentKernelOfMatrixIso` followed by the chain
+map of the kernel of the Floer image of the counts `Φ`, from the critical points to the orbits. -/
+theorem novikovPSSHomotopyEquiv_inv :
+    (novikovPSSHomotopyEquiv q hq hn hker hM hMM hD hΦ hΨ hK hK' hDD hΦD hΨD hΦΨ hΨΦ hF₁).inv =
+      (novikovComplexLaurentKernelOfMatrixIso R hM (fun _ ↦ rfl) hMM
+          (F := fun p : Σ _ : ι, PeriodGroup ω c ↦ area ω c p.2)
+          (fun _ _ _ ↦ by simp [add_comm])).inv ≫
+        novikovComplexHom (hF₀ := hF₁) (hd₀ := fun _ _ _ ↦ rfl)
+          (mapKernelOfMatrix (fun _ ↦ 0) (fun _ ↦ 0) (Φ.map (coefficientComparison q hq)))
+          (isLaurentKernel_mapKernelOfMatrix_coefficientComparison_intCast_zero q hq hn hker hΦ)
+          (kernelComp_laurentKernelOfMatrix_mapKernelOfMatrix_coefficientComparison q hq hΦD) :=
+  novikovComplexHomotopyEquivOfLaurentEquiv_inv ..
+
+include hΦ hΨ hK hK' hΦD hΨD hΦΨ hΨΦ in
+/-- **The completed Floer homology of a positively monotone target.** Under the hypotheses of
+`TauCeti.Floer.novikovPSSHomotopyEquiv`, if the degrees of the critical points lie in `[a, b]`, the
+homology of the completed Floer complex graded modulo `n` in residue `r` is the direct sum of the
+homology of the Morse complex over the Floer Novikov ring `Λ_R` in the degrees of `[a, b]`
+congruent to `r`: `HF_r ≅ ⨁_{j ≡ r} Hʲ(M ⊗_R Λ_R)`, over any commutative ring `R`. No base change
+of homology from `R` to `Λ_R` is asserted. -/
+def homologyNovikovFloerComplexIso (a b : ℤ) (ha : ∀ i, a ≤ e i) (hb : ∀ i, e i ≤ b)
+    (r : ZMod n) :
+    (novikovFloerComplex q hq hn hker hD hDD hF₁).homology r ≅
+      ⨁ fun j : ({j ∈ Finset.Icc a b | (j : ZMod n) = r} : Finset ℤ) ↦
+        (gradedMatrixComplex e (M.map (algebraMap R (NovikovRing R ω c)))
+          (gradedMatrix_degree_map hM (map_zero _))
+          (gradedMatrix_map_mul_map_eq_zero hMM _)).homology j := by
+  classical
+  exact homologyNovikovComplexIsoOfLaurentEquiv hM
+    (d := fun p : Σ _ : ι, PeriodGroup ω c ↦ (e p.1 : ZMod n)) (fun _ ↦ rfl) hMM
+    (F := fun p ↦ area ω c p.2) (fun _ _ _ ↦ by simp [add_comm]) hF₁ (fun _ _ _ ↦ rfl)
     (isLaurentKernel_mapKernelOfMatrix_coefficientComparison_intCast q hq hn hker Int.cast_one hD)
     (kernelComp_mapKernelOfMatrix_coefficientComparison_self_eq_zero q hq hDD)
     (isLaurentKernel_mapKernelOfMatrix_coefficientComparison_intCast_zero q hq hn hker hΨ)

@@ -12,6 +12,7 @@ public import Mathlib.Topology.MetricSpace.Equicontinuity
 public import TauCeti.Analysis.Calculus.ContDiff.UniformOn
 import TauCeti.Analysis.Calculus.FDeriv.BoundedContinuousFunction
 import TauCeti.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.Normed.Module.Ball.Retraction
 import TauCeti.MeasureTheory.Function.Lp.BoundedContinuous
 import TauCeti.Topology.ContinuousMap.Bounded.Normed
 import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Basic
@@ -74,6 +75,28 @@ is moreover Fredholm and surjective, a neighbourhood of `ξ₀` in the level set
 through `ξ₀` is homeomorphic to an open subset of `ℝ^n`, `n` the index, by a chart
 (`TauCeti.levelSetChartModel`).
 
+**Fields Lipschitz on bounded sets.** The section depends only on the values of `V` along the
+paths `γ + ξ`. When `γ` has bounded range these paths are bounded, so it suffices that `V` be
+Lipschitz on every closed ball around `0`, with a constant independent of time; a field read in
+charts along a reference path is typically of this kind, with no global Lipschitz bound.
+`TauCeti.WeakDerivStep.boundedTimeDependentTrajectorySection` is the section
+`ξ ↦ ξ' - (V s (γ + ξ) - V s γ)` for such a field, defined on all of `W^{1,p}(ℝ, F)`, and for a
+field Lipschitz on all of `F` it is `TauCeti.WeakDerivStep.timeDependentTrajectorySection`
+(`TauCeti.WeakDerivStep.boundedTimeDependentTrajectorySection_eq_timeDependentTrajectorySection`).
+Near each `ξ₀` it is the time-dependent trajectory section of the field `W t = V t ∘ ρ`, for the
+radial retraction `ρ` onto a closed ball containing a neighbourhood of the paths `γ + ξ`
+(`TauCeti.radialRetraction`), which is Lipschitz on all of `F` uniformly in time. So the section is
+locally Lipschitz
+(`TauCeti.WeakDerivStep.locallyLipschitz_boundedTimeDependentTrajectorySection`), its level sets
+are the trajectories of `V` itself
+(`TauCeti.WeakDerivStep.boundedTimeDependentTrajectorySection_eq_iff_isIntegralCurve`), its strict
+derivative is the trajectory operator when the derivatives `V' t` are uniformly equicontinuous on
+balls (`TauCeti.WeakDerivStep.hasStrictFDerivAt_boundedTimeDependentTrajectorySection`), and it is
+`C^{n+1}` when the bundled derivative is uniformly `Cⁿ` on balls
+(`TauCeti.WeakDerivStep.contDiff_boundedTimeDependentTrajectorySection`). The trajectory section
+`TauCeti.WeakDerivStep.boundedTrajectorySection` of a locally Lipschitz autonomous field on a
+proper space is its case of a field independent of time.
+
 ## Main declarations
 
 * `TauCeti.WeakDerivStep.trajectorySectionOfMemLp`: the section `ξ ↦ ξ' - (V s (γ + ξ) - V s γ)`
@@ -95,6 +118,21 @@ through `ξ₀` is homeomorphic to an open subset of `ℝ^n`, `n` the index, by 
 * `TauCeti.WeakDerivStep.contDiffAt_timeDependentTrajectorySection` and
   `TauCeti.WeakDerivStep.contDiff_timeDependentTrajectorySection`: it is `C^{n+1}` when the
   bundled derivative is uniformly `Cⁿ`.
+* `TauCeti.WeakDerivStep.boundedTimeDependentTrajectorySection`: the section of a field Lipschitz
+  on bounded sets, uniformly in time, around a bounded path, with its pointwise formula
+  `TauCeti.WeakDerivStep.boundedTimeDependentTrajectorySection_apply_ae`.
+* `boundedTimeDependentTrajectorySection_eq_timeDependentTrajectorySection_of_eqOn`, in the
+  namespace `TauCeti.WeakDerivStep`: it agrees with the section of a field Lipschitz on all of
+  `F` that agrees with `V` along the paths `γ` and `γ + ξ`.
+* `TauCeti.WeakDerivStep.locallyLipschitz_boundedTimeDependentTrajectorySection`: it is locally
+  Lipschitz.
+* `TauCeti.WeakDerivStep.boundedTimeDependentTrajectorySection_eq_iff_isIntegralCurve` and
+  `TauCeti.WeakDerivStep.boundedTimeDependentTrajectorySection_eq_zero_iff`: its level sets are
+  trajectories.
+* `TauCeti.WeakDerivStep.hasStrictFDerivAt_boundedTimeDependentTrajectorySection`: its strict
+  derivative is the trajectory operator.
+* `TauCeti.WeakDerivStep.contDiff_boundedTimeDependentTrajectorySection`: it is `C^{n+1}` when the
+  bundled derivative is uniformly `Cⁿ` on every closed ball.
 
 ## References
 
@@ -585,5 +623,282 @@ theorem contDiff_timeDependentTrajectorySection (hV : ∀ t, LipschitzWith K (V 
   contDiff_iff_contDiffAt.2 fun _ ↦
     contDiffAt_timeDependentTrajectorySection hV hVc hγ hb hp (fun t x _ ↦ hV' t x) hV'n one_pos
       fun _ ↦ subset_univ _
+
+/-! ### Fields Lipschitz on bounded sets, along bounded paths -/
+
+section Bounded
+
+omit [NormedSpace ℝ F] [CompleteSpace F] in
+/-- If `γ` is bounded by `C`, then `γ + a` is bounded by `C + ‖a‖`. -/
+private theorem norm_add_apply_le {C : ℝ} (hC : ∀ x ∈ range γ, ‖x‖ ≤ C) (a : C₀(ℝ, F)) (t : ℝ) :
+    ‖γ t + a t‖ ≤ C + ‖a‖ :=
+  (norm_add_le _ _).trans (add_le_add (hC _ (mem_range_self t)) (a.norm_coe_le_norm t))
+
+/-- For a jointly continuous time-dependent field `V` which is Lipschitz on every closed ball
+around `0`, with a constant independent of time, and a reference path `γ` with bounded range, the
+difference `t ↦ V t (γ t + ξ t) - V t (γ t)` along a Sobolev path `ξ`, evaluated through its
+continuous representative, lies in `Lᵖ`: the paths `γ` and `γ + ξ` stay in a closed ball. -/
+theorem memLp_apply_add_toZeroAtInfty_sub_of_isBounded_range (hp : p ≠ ∞)
+    (hV : ∀ R, ∃ K, ∀ t, LipschitzOnWith K (V t) (closedBall 0 R))
+    (hVc : Continuous (Function.uncurry V)) (hγ : AEStronglyMeasurable γ volume)
+    (hb : Bornology.IsBounded (range γ))
+    (ξ : WeakDerivStep volume ⊤ p
+      (ContinuousLinearMap.id ℝ (Lp F p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))))) :
+    MemLp (fun t ↦ V t (γ t + toZeroAtInfty (F := F) hp ξ t) - V t (γ t)) p
+      (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)) := by
+  obtain ⟨C, hC⟩ := isBounded_iff_forall_norm_le.1 hb
+  set ξc := toZeroAtInfty (F := F) hp ξ
+  obtain ⟨K, hK⟩ := hV (C + ‖ξc‖)
+  exact memLp_apply_add_toZeroAtInfty_sub_of_lipschitzOnWith hp hVc hK hγ
+    (fun t ↦ mem_closedBall_zero_iff.2 ((hC _ (mem_range_self t)).trans
+      (le_add_of_nonneg_right (norm_nonneg _))))
+    fun t ↦ mem_closedBall_zero_iff.2 (norm_add_apply_le hC ξc t)
+
+/-- **The time-dependent trajectory section around a bounded path**
+`ξ ↦ ξ' - (V s (γ + ξ) - V s γ)`, from `W^{1,p}(ℝ, F)` to `Lᵖ(ℝ, F)`, for a jointly continuous
+field `V` which is Lipschitz on every closed ball around `0`, with a constant independent of time,
+and a reference path `γ` with bounded range. The path `ξ` enters through its continuous
+representative. Unlike `TauCeti.WeakDerivStep.timeDependentTrajectorySection`, `V` need not be
+Lipschitz on all of `F`: every path `γ + ξ` is bounded. When `γ` is an integral curve of `V`, the
+zeros of the section are exactly the paths `ξ` for which `γ + ξ` is again an integral curve
+(`TauCeti.WeakDerivStep.boundedTimeDependentTrajectorySection_eq_zero_iff`). -/
+def boundedTimeDependentTrajectorySection (V : ℝ → F → F) (γ : ℝ → F)
+    (hV : ∀ R, ∃ K, ∀ t, LipschitzOnWith K (V t) (closedBall 0 R))
+    (hVc : Continuous (Function.uncurry V)) (hγ : AEStronglyMeasurable γ volume)
+    (hb : Bornology.IsBounded (range γ)) (hp : p ≠ ∞)
+    (ξ : WeakDerivStep volume ⊤ p
+      (ContinuousLinearMap.id ℝ (Lp F p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))))) :
+    Lp F p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)) :=
+  trajectorySectionOfMemLp V γ hp
+    (memLp_apply_add_toZeroAtInfty_sub_of_isBounded_range hp hV hVc hγ hb) ξ
+
+/-- The time-dependent trajectory section around a bounded path is the weak derivative, evaluated
+on the unit vector, minus the class of `s ↦ V s (γ s + ξ s) - V s (γ s)` in `Lᵖ`. -/
+theorem boundedTimeDependentTrajectorySection_def
+    (hV : ∀ R, ∃ K, ∀ t, LipschitzOnWith K (V t) (closedBall 0 R))
+    (hVc : Continuous (Function.uncurry V)) (hγ : AEStronglyMeasurable γ volume)
+    (hb : Bornology.IsBounded (range γ)) (hp : p ≠ ∞)
+    (ξ : WeakDerivStep volume ⊤ p
+      (ContinuousLinearMap.id ℝ (Lp F p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))))) :
+    boundedTimeDependentTrajectorySection V γ hV hVc hγ hb hp ξ =
+      (ContinuousLinearMap.apply ℝ F (1 : ℝ)).compLpL p _ (weakFDerivL _ ξ) -
+        (memLp_apply_add_toZeroAtInfty_sub_of_isBounded_range hp hV hVc hγ hb ξ).toLp _ :=
+  (rfl)
+
+/-- The pointwise formula for the time-dependent trajectory section around a bounded path: almost
+everywhere, its value at `ξ` is `ξ' s - (V s (γ s + ξ s) - V s (γ s))`. -/
+theorem boundedTimeDependentTrajectorySection_apply_ae
+    (hV : ∀ R, ∃ K, ∀ t, LipschitzOnWith K (V t) (closedBall 0 R))
+    (hVc : Continuous (Function.uncurry V)) (hγ : AEStronglyMeasurable γ volume)
+    (hb : Bornology.IsBounded (range γ)) (hp : p ≠ ∞)
+    (ξ : WeakDerivStep volume ⊤ p
+      (ContinuousLinearMap.id ℝ (Lp F p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))))) :
+    boundedTimeDependentTrajectorySection V γ hV hVc hγ hb hp ξ
+      =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)] fun s ↦
+        weakFDeriv _ ξ s 1 - (V s (γ s + toZeroAtInfty (F := F) hp ξ s) - V s (γ s)) :=
+  trajectorySectionOfMemLp_apply_ae hp _ ξ
+
+/-- The time-dependent trajectory section around a bounded path vanishes at the reference
+path. -/
+@[simp]
+theorem boundedTimeDependentTrajectorySection_zero
+    (hV : ∀ R, ∃ K, ∀ t, LipschitzOnWith K (V t) (closedBall 0 R))
+    (hVc : Continuous (Function.uncurry V)) (hγ : AEStronglyMeasurable γ volume)
+    (hb : Bornology.IsBounded (range γ)) (hp : p ≠ ∞) :
+    boundedTimeDependentTrajectorySection V γ hV hVc hγ hb hp 0 = 0 :=
+  trajectorySectionOfMemLp_zero hp _
+
+/-- **Locality of the time-dependent trajectory section.** If at every time the field `V` agrees
+on a set `s` with a field `W`, Lipschitz in space uniformly in time, then their trajectory
+sections agree at every Sobolev path `ξ` for which `γ` and `γ + ξ` take their values in `s`. -/
+theorem boundedTimeDependentTrajectorySection_eq_timeDependentTrajectorySection_of_eqOn
+    (hV : ∀ R, ∃ K, ∀ t, LipschitzOnWith K (V t) (closedBall 0 R))
+    (hVc : Continuous (Function.uncurry V)) (hγ : AEStronglyMeasurable γ volume)
+    (hb : Bornology.IsBounded (range γ)) (hp : p ≠ ∞) {W : ℝ → F → F}
+    (hW : ∀ t, LipschitzWith K (W t)) (hWc : Continuous (Function.uncurry W)) {s : Set F}
+    (hWV : ∀ t, EqOn (W t) (V t) s)
+    {ξ : WeakDerivStep volume ⊤ p
+      (ContinuousLinearMap.id ℝ (Lp F p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))))}
+    (h₀ : ∀ t, γ t ∈ s) (h₁ : ∀ t, γ t + toZeroAtInfty (F := F) hp ξ t ∈ s) :
+    boundedTimeDependentTrajectorySection V γ hV hVc hγ hb hp ξ =
+      timeDependentTrajectorySection W γ hW hWc hγ hp ξ := by
+  refine Lp.ext ?_
+  filter_upwards [boundedTimeDependentTrajectorySection_apply_ae hV hVc hγ hb hp ξ,
+    timeDependentTrajectorySection_apply_ae hW hWc hγ hp ξ] with t hV' hW'
+  rw [hV', hW', hWV t (h₀ t), hWV t (h₁ t)]
+
+/-- For a field Lipschitz in space uniformly in time, the time-dependent trajectory section around
+a bounded path is `TauCeti.WeakDerivStep.timeDependentTrajectorySection`. -/
+theorem boundedTimeDependentTrajectorySection_eq_timeDependentTrajectorySection
+    (hV : ∀ t, LipschitzWith K (V t)) (hVc : Continuous (Function.uncurry V))
+    (hγ : AEStronglyMeasurable γ volume) (hb : Bornology.IsBounded (range γ)) (hp : p ≠ ∞) :
+    boundedTimeDependentTrajectorySection V γ (fun _ ↦ ⟨K, fun t ↦ (hV t).lipschitzOnWith⟩) hVc
+      hγ hb hp = timeDependentTrajectorySection V γ hV hVc hγ hp :=
+  funext fun _ ↦ boundedTimeDependentTrajectorySection_eq_timeDependentTrajectorySection_of_eqOn
+    _ hVc hγ hb hp hV hVc (fun _ ↦ eqOn_refl _ univ) (fun _ ↦ mem_univ _) fun _ ↦ mem_univ _
+
+/-- **Cutting the field off.** Around each Sobolev path `ξ₀`, the time-dependent trajectory section
+of a field `V` Lipschitz on bounded sets uniformly in time is the time-dependent trajectory section
+of the field `W t = V t ∘ ρ`, Lipschitz on all of `F` uniformly in time, for the radial retraction
+`ρ` onto a closed ball of radius `R + 2`, where `γ` and `γ + ξ₀` stay in the closed ball of radius
+`R`, so that the unit balls around `γ + ξ₀` lie in the open ball of radius `R + 2`. -/
+private theorem exists_lipschitzWith_boundedTimeDependentTrajectorySection_eq
+    (hV : ∀ R, ∃ K, ∀ t, LipschitzOnWith K (V t) (closedBall 0 R))
+    (hVc : Continuous (Function.uncurry V)) (hγ : AEStronglyMeasurable γ volume)
+    (hb : Bornology.IsBounded (range γ)) (hp : p ≠ ∞)
+    (ξ₀ : WeakDerivStep volume ⊤ p
+      (ContinuousLinearMap.id ℝ (Lp F p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))))) :
+    ∃ (R : ℝ) (K : ℝ≥0) (W : ℝ → F → F) (hW : ∀ t, LipschitzWith K (W t))
+      (hWc : Continuous (Function.uncurry W)),
+      (∀ t, EqOn (W t) (V t) (closedBall 0 (R + 2))) ∧ (∀ t, ‖γ t‖ ≤ R) ∧
+      (∀ t, ball (γ t + toZeroAtInfty (F := F) hp ξ₀ t) 1 ⊆ ball 0 (R + 2)) ∧
+      ∀ ξ ∈ ball ξ₀ (1 / 2), boundedTimeDependentTrajectorySection V γ hV hVc hγ hb hp ξ =
+        timeDependentTrajectorySection W γ hW hWc hγ hp ξ := by
+  obtain ⟨C, hC⟩ := isBounded_iff_forall_norm_le.1 hb
+  set ξc₀ := toZeroAtInfty (F := F) hp ξ₀
+  have hγR (t : ℝ) : ‖γ t‖ ≤ C + ‖ξc₀‖ :=
+    (hC _ (mem_range_self t)).trans (le_add_of_nonneg_right (norm_nonneg _))
+  have hR : 0 ≤ C + ‖ξc₀‖ + 2 := by linarith [(norm_nonneg _).trans (hγR 0)]
+  obtain ⟨K, hK⟩ := hV (C + ‖ξc₀‖ + 2)
+  have hWV (t : ℝ) : EqOn (V t ∘ radialRetraction (C + ‖ξc₀‖ + 2)) (V t)
+      (closedBall 0 (C + ‖ξc₀‖ + 2)) := fun x hx ↦ by
+    rw [Function.comp_apply, radialRetraction_of_norm_le (mem_closedBall_zero_iff.1 hx)]
+  have hball (t : ℝ) : ball (γ t + ξc₀ t) 1 ⊆ ball 0 (C + ‖ξc₀‖ + 2) := by
+    refine ball_subset_ball' ?_
+    rw [dist_zero_right]
+    linarith [norm_add_apply_le hC ξc₀ t]
+  refine ⟨C + ‖ξc₀‖, K * 2, fun t ↦ V t ∘ radialRetraction (C + ‖ξc₀‖ + 2),
+    fun t ↦ (hK t).comp_radialRetraction hR, hVc.comp (continuous_fst.prodMk
+      ((lipschitzWith_radialRetraction hR).continuous.comp continuous_snd)),
+    hWV, hγR, hball, fun ξ hξ ↦ ?_⟩
+  -- Paths `1 / 2`-close to `ξ₀` have continuous representatives `1`-close to that of `ξ₀`.
+  have hz : ‖toZeroAtInfty (F := F) hp ξ - ξc₀‖ < 1 :=
+    norm_toZeroAtInfty_sub_lt hp (by rw [← dist_eq_norm]; linarith [mem_ball.1 hξ])
+  exact boundedTimeDependentTrajectorySection_eq_timeDependentTrajectorySection_of_eqOn hV hVc hγ
+    hb hp _ _ hWV (fun t ↦ mem_closedBall_zero_iff.2 (by linarith [hγR t])) fun t ↦
+      ball_subset_closedBall
+        (hball t (ZeroAtInftyContinuousMap.add_apply_mem_ball_add_apply (γ := γ) hz t))
+
+/-- The time-dependent trajectory section around a bounded path is locally Lipschitz: near each
+`ξ₀` it is the time-dependent trajectory section of a field Lipschitz on all of `F`. -/
+theorem locallyLipschitz_boundedTimeDependentTrajectorySection
+    (hV : ∀ R, ∃ K, ∀ t, LipschitzOnWith K (V t) (closedBall 0 R))
+    (hVc : Continuous (Function.uncurry V)) (hγ : AEStronglyMeasurable γ volume)
+    (hb : Bornology.IsBounded (range γ)) (hp : p ≠ ∞) :
+    LocallyLipschitz (boundedTimeDependentTrajectorySection V γ hV hVc hγ hb hp) := fun ξ₀ ↦ by
+  obtain ⟨_, K, W, hW, hWc, -, -, -, hS⟩ :=
+    exists_lipschitzWith_boundedTimeDependentTrajectorySection_eq hV hVc hγ hb hp ξ₀
+  refine ⟨1 + K, ball ξ₀ (1 / 2), ball_mem_nhds ξ₀ (by norm_num),
+    LipschitzOnWith.of_dist_le_mul fun ξ hξ ξ' hξ' ↦ ?_⟩
+  rw [hS ξ hξ, hS ξ' hξ']
+  exact (lipschitzWith_timeDependentTrajectorySection hW hWc hγ hp).dist_le_mul ξ ξ'
+
+/-- The time-dependent trajectory section around a bounded path is continuous. -/
+@[fun_prop]
+theorem continuous_boundedTimeDependentTrajectorySection
+    (hV : ∀ R, ∃ K, ∀ t, LipschitzOnWith K (V t) (closedBall 0 R))
+    (hVc : Continuous (Function.uncurry V)) (hγ : AEStronglyMeasurable γ volume)
+    (hb : Bornology.IsBounded (range γ)) (hp : p ≠ ∞) :
+    Continuous (boundedTimeDependentTrajectorySection V γ hV hVc hγ hb hp) :=
+  (locallyLipschitz_boundedTimeDependentTrajectorySection hV hVc hγ hb hp).continuous
+
+/-- **Level sets of the time-dependent trajectory section around a bounded path are
+trajectories.** Let `γ` be a reference path with bounded range and continuous derivative `γ'`, and
+let `c` be the class of the residual `s ↦ V s (γ s) - γ' s` in `Lᵖ`. A Sobolev path `ξ` is mapped
+to `c` exactly when `γ + ξ`, with `ξ` read through its continuous representative, is an integral
+curve of the time-dependent field `V`. -/
+theorem boundedTimeDependentTrajectorySection_eq_iff_isIntegralCurve
+    (hV : ∀ R, ∃ K, ∀ t, LipschitzOnWith K (V t) (closedBall 0 R))
+    (hVc : Continuous (Function.uncurry V)) (hγ : AEStronglyMeasurable γ volume)
+    (hb : Bornology.IsBounded (range γ)) (hp : p ≠ ∞) {γ' : ℝ → F}
+    (hγ' : ∀ t, HasDerivAt γ (γ' t) t) (hγ'c : Continuous γ')
+    {c : Lp F p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))}
+    (hc : c =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)] fun s ↦ V s (γ s) - γ' s)
+    (ξ : WeakDerivStep volume ⊤ p
+      (ContinuousLinearMap.id ℝ (Lp F p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))))) :
+    boundedTimeDependentTrajectorySection V γ hV hVc hγ hb hp ξ = c ↔
+      IsIntegralCurve (γ + ⇑(toZeroAtInfty (F := F) hp ξ)) V := by
+  -- Along `γ` and `γ + ξ` the field agrees with a cutoff `W`, Lipschitz on all of `F`.
+  obtain ⟨R, _, W, hW, hWc, hWV, hγR, hξR, hS⟩ :=
+    exists_lipschitzWith_boundedTimeDependentTrajectorySection_eq hV hVc hγ hb hp ξ
+  have hmem {x : F} (hx : ‖x‖ ≤ R) : x ∈ closedBall (0 : F) (R + 2) :=
+    mem_closedBall_zero_iff.2 (by linarith)
+  rw [hS ξ (mem_ball_self (by norm_num)), timeDependentTrajectorySection_eq_iff_isIntegralCurve hW
+    hWc hγ hp hγ' hγ'c (by filter_upwards [hc] with s hs; rw [hs, hWV s (hmem (hγR s))]) ξ]
+  exact forall_congr' fun t ↦ by
+    simp only [Pi.add_apply, hWV t (ball_subset_closedBall (hξR t (mem_ball_self one_pos)))]
+
+/-- **Zeros of the time-dependent trajectory section around a bounded path are trajectories.** Let
+`γ` be an integral curve of `V` with bounded range. A Sobolev path `ξ` is a zero of the section
+exactly when `γ + ξ`, with `ξ` read through its continuous representative, is again an integral
+curve of `V`. -/
+theorem boundedTimeDependentTrajectorySection_eq_zero_iff
+    (hV : ∀ R, ∃ K, ∀ t, LipschitzOnWith K (V t) (closedBall 0 R))
+    (hVc : Continuous (Function.uncurry V)) (hγ : AEStronglyMeasurable γ volume)
+    (hb : Bornology.IsBounded (range γ)) (hp : p ≠ ∞) (hγV : IsIntegralCurve γ V)
+    (ξ : WeakDerivStep volume ⊤ p
+      (ContinuousLinearMap.id ℝ (Lp F p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))))) :
+    boundedTimeDependentTrajectorySection V γ hV hVc hγ hb hp ξ = 0 ↔
+      IsIntegralCurve (γ + ⇑(toZeroAtInfty (F := F) hp ξ)) V :=
+  boundedTimeDependentTrajectorySection_eq_iff_isIntegralCurve hV hVc hγ hb hp
+    (γ' := fun t ↦ V t (γ t)) hγV (hVc.comp (continuous_id.prodMk hγV.continuous))
+    (by filter_upwards [Lp.coeFn_zero F p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))] with s hs
+        rw [hs, Pi.zero_apply, sub_self]) ξ
+
+/-- **The linearization of the time-dependent trajectory section around a bounded path.** Let each
+`V t` have derivative `V' t x` at every point `x`, with the family `V'` uniformly equicontinuous on
+every closed ball around `0`. Then at every Sobolev path `ξ₀` the section is strictly
+differentiable, and its derivative is the trajectory operator `ξ ↦ ξ' + A ξ` for the coefficient
+`A t = -V' t (γ t + ξ₀ t)`. -/
+theorem hasStrictFDerivAt_boundedTimeDependentTrajectorySection
+    (hV : ∀ R, ∃ K, ∀ t, LipschitzOnWith K (V t) (closedBall 0 R))
+    (hVc : Continuous (Function.uncurry V)) (hγ : AEStronglyMeasurable γ volume)
+    (hb : Bornology.IsBounded (range γ)) (hp : p ≠ ∞) {V' : ℝ → F → F →L[ℝ] F}
+    (hV' : ∀ t x, HasFDerivAt (V t) (V' t x) x)
+    (hV'e : ∀ R, UniformEquicontinuousOn V' (closedBall 0 R))
+    {ξ₀ : WeakDerivStep volume ⊤ p
+      (ContinuousLinearMap.id ℝ (Lp F p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))))}
+    {AL : Lp (F →L[ℝ] F) ∞ (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))}
+    (hAL : AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)]
+      fun t ↦ -V' t (γ t + toZeroAtInfty (F := F) hp ξ₀ t)) :
+    HasStrictFDerivAt (boundedTimeDependentTrajectorySection V γ hV hVc hγ hb hp)
+      (trajectoryOperator AL) ξ₀ := by
+  obtain ⟨R, _, W, hW, hWc, hWV, -, hξR, hS⟩ :=
+    exists_lipschitzWith_boundedTimeDependentTrajectorySection_eq hV hVc hγ hb hp ξ₀
+  -- On the open ball of radius `R + 2` the cutoff `W t` is `V t`, with derivative `V' t`.
+  have hW' (t : ℝ) (x : F) (hx : x ∈ ball (0 : F) (R + 2)) : HasFDerivAt (W t) (V' t x) x :=
+    (hV' t x).congr_of_eventuallyEq
+      (eventually_of_mem (isOpen_ball.mem_nhds hx) fun y hy ↦ hWV t (ball_subset_closedBall hy))
+  refine (hasStrictFDerivAt_timeDependentTrajectorySection hW hWc hγ hp hW'
+    ((hV'e (R + 2)).mono ball_subset_closedBall) one_pos hξR hAL).congr_of_eventuallyEq
+    (eventually_of_mem (ball_mem_nhds ξ₀ (by norm_num)) fun ξ hξ ↦ (hS ξ hξ).symm)
+
+/-- **The time-dependent trajectory section around a bounded path is `C^{n+1}`.** Let `γ` be a
+continuous reference path with bounded range, and let the derivatives of the maps `V t` be bundled
+into bounded continuous families `V' : F → (ℝ →ᵇ (F →L[ℝ] F))`: each `V t` has derivative `V' x t`
+at every point `x`. If `V'` is uniformly `C^n` (`TauCeti.UniformContDiffOn`) on every closed ball
+around `0`, then the section is `C^{n+1}`. -/
+theorem contDiff_boundedTimeDependentTrajectorySection
+    (hV : ∀ R, ∃ K, ∀ t, LipschitzOnWith K (V t) (closedBall 0 R))
+    (hVc : Continuous (Function.uncurry V)) (hγ : Continuous γ)
+    (hb : Bornology.IsBounded (range γ)) (hp : p ≠ ∞) {n : ℕ} {V' : F → ℝ →ᵇ (F →L[ℝ] F)}
+    (hV' : ∀ t x, HasFDerivAt (V t) (V' x t) x)
+    (hV'n : ∀ R, UniformContDiffOn ℝ n V' (closedBall 0 R)) :
+    ContDiff ℝ (n + 1)
+      (boundedTimeDependentTrajectorySection V γ hV hVc hγ.aestronglyMeasurable hb hp) := by
+  -- Near each `ξ₀` the section is that of a cutoff `W`, which agrees with `V` on a ball containing
+  -- a neighbourhood of `γ + ξ₀`, so `contDiffAt_timeDependentTrajectorySection` applies to it.
+  refine contDiff_iff_contDiffAt.2 fun ξ₀ ↦ ?_
+  obtain ⟨R, _, W, hW, hWc, hWV, -, hξR, hS⟩ :=
+    exists_lipschitzWith_boundedTimeDependentTrajectorySection_eq hV hVc hγ.aestronglyMeasurable
+      hb hp ξ₀
+  have hW' (t : ℝ) (x : F) (hx : x ∈ ball (0 : F) (R + 2)) : HasFDerivAt (W t) (V' x t) x :=
+    (hV' t x).congr_of_eventuallyEq
+      (eventually_of_mem (isOpen_ball.mem_nhds hx) fun y hy ↦ hWV t (ball_subset_closedBall hy))
+  exact (contDiffAt_timeDependentTrajectorySection hW hWc hγ hb hp hW'
+    ((hV'n (R + 2)).mono ball_subset_closedBall) one_pos hξR).congr_of_eventuallyEq
+    (eventually_of_mem (ball_mem_nhds ξ₀ (by norm_num)) fun ξ hξ ↦ hS ξ hξ)
+
+end Bounded
 
 end TauCeti.WeakDerivStep

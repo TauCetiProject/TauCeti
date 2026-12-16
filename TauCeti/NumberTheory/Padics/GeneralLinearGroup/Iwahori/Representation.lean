@@ -122,7 +122,7 @@ private noncomputable def swapMatrix (a : kˣ) : GL (Fin 2) k :=
 
 /-- The diagonal representation `u ↦ diag(χ_{m₁,m₂}(u), χ_{m₂,m₁}(u))` of `U₀(ℓ)`. -/
 private noncomputable def diagRep (m₁ m₂ : ℤ) : GL2Iwahori ℓ →* GL (Fin 2) k :=
-  diagGL.comp (MonoidHom.pi fun i ↦
+  GeneralLinearGroup.diagonal.comp (MonoidHom.pi fun i ↦
     (![iwahoriCharacter ℓ k m₁ m₂, iwahoriCharacter ℓ k m₂ m₁] i).comp
       (mulEquiv ℓ).symm.toMonoidHom)
 

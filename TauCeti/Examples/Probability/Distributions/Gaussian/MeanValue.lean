@@ -17,7 +17,8 @@ With `φ = gaussianPDFReal 0 1`, `Φ = cdf (gaussianReal 0 1)` and
 
 * On a degenerate interval `a = b` both mean-value bounds read `0 ≤ 0`.
 * On `[0, 1]`: `0.24197 < φ(1) ≤ Φ(1) − 1/2 ≤ φ(0) < 0.39895`, while `Φ(1) − 1/2 ≈ 0.34134`.
-* With the empty grid `a₀ = 0`: `Φ⁻¹ (1/2) ≤ 0`, and `Φ 0 = 1/2 < 3/4` gives `0 < Φ⁻¹ (3/4)`.
+* With the empty grid `a₀ = 0`: `Φ⁻¹ (1/2) ≤ 0`, which `Φ 0 = 1/2` sharpens to `Φ⁻¹ (1/2) = 0`,
+  and `Φ 0 = 1/2 < 3/4` gives `0 < Φ⁻¹ (3/4)`.
 * With the one-panel grid `0, 1`: `7/10 ≤ 1/2 + φ(1) ≈ 0.742` gives `Φ⁻¹ (7/10) ≤ 1`, and
   `1/2 + φ(0) ≈ 0.899 < 19/20` gives `1 < Φ⁻¹ (19/20)`.
 
@@ -52,6 +53,10 @@ example : 0.24197 < cdf (gaussianReal 0 1) 1 - 1 / 2 ∧
 example : (gaussianReal 0 1).quantile (1 / 2) ≤ 0 :=
   quantile_gaussianReal_le_of_le_half_add_sum 0 1 (a := fun _ => 0) (n := 0) rfl
     monotoneOn_const (by norm_num) (by simp)
+
+example : (gaussianReal 0 1).quantile (1 / 2) = 0 := by
+  rw [← cdf_gaussianReal_self 0 one_ne_zero,
+    quantile_cdf_gaussianReal (m := 0) (v := 1) one_ne_zero]
 
 example : 0 < (gaussianReal 0 1).quantile (3 / 4) :=
   lt_quantile_gaussianReal_of_half_add_sum_lt 0 one_ne_zero (a := fun _ => 0) (n := 0) rfl

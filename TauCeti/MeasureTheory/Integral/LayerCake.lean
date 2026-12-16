@@ -9,6 +9,10 @@ public import Mathlib.MeasureTheory.Integral.Layercake
 public import Mathlib.Data.Set.SymmDiff
 -- Proof-only: integrability of a real power on a bounded interval.
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+-- Proof-only: the integral of `exp (a t)` over `(0, ∞)` for `a < 0`.
+import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+-- Proof-only: integrability of `exp (-b t)` on `(0, ∞)` for `b > 0`.
+import Mathlib.MeasureTheory.Integral.ExpDecay
 -- Proof-only: the layer-cake formula for a power and the power integral on `(0, a)`.
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 -- Proof-only: the integrability of indicators of bounded intervals.
@@ -61,7 +65,10 @@ A dyadic discretization of the layer-cake formula bounds `∫ ((f - m)⁺) ^ s` 
 `∑_{k ∈ ℤ} 4 ^ s 2 ^ {k s} ν {f ≥ m + 2 ^ {k + 1}}`, the form in which Maz'ya's truncation method
 sums weak-type estimates over dyadic heights. A discretization at the integer heights bounds
 `∫ exp (-f)` for `f ≥ 0` by `exp (-N) ν(univ) + ∑_{j < N} exp (-j) ν {f < j + 1}`, which turns
-measure bounds for the sublevel sets of `f` into bounds for exponential integrals.
+measure bounds for the sublevel sets of `f` into bounds for exponential integrals. In the other
+direction, an exponential tail `ν {t < g} ≤ a exp (-c t)` of `g ≥ 0` bounds the exponential
+moments `∫ exp (σ g) ≤ ν(univ) + a σ / (c - σ)` for `0 ≤ σ < c`, as in the John–Nirenberg
+inequality.
 For `ℝ≥0∞`-valued functions, `N > 1` and `p > 0`, the dyadic layer-cake bounds
 `∫_S fᵖ ≤ μ S + Nᵖ ∑ₖ N^{kp} μ(S ∩ {Nᵏ < f})` and
 `∑ₖ N^{kp} μ(S ∩ {Nᵏ < g}) ≤ (1 - N⁻ᵖ)⁻¹ ∫_S gᵖ` compare the weighted sums of the measures of the
@@ -75,7 +82,9 @@ from bounded thresholds is integrable. For measures on the nonnegative half-line
 of the shifted tail is the extended integral of a truncated difference. A finite first moment
 therefore makes every shifted tail integrable. For measures on `ℝ`, the stop-loss transform
 `∫ (x - t)⁺` equals the integral of the shifted tail; integrability of the positive part
-also gives integrability of that tail, without requiring the measure to be finite.
+also gives integrability of that tail, without requiring the measure to be finite. For a finite
+measure, the increments of the reflected transform `z ↦ ∫ (-x - z)⁺` are bounded below and above by
+the measures of left half-lines.
 
 Finally, an affine domination `μ s ≤ c * ν s + δ` of measures on all measurable sets extends to
 the integrals of functions with values in `[0, 1]`, with the constant `δ` paid once. This follows
@@ -132,6 +141,8 @@ maximal operators, such as maximal martingale transforms, into `Lᵖ` bounds.
   level sets `S ∩ {Nᵏ < f}` as the integral over `S` of the weighted indicator series of `f`;
 * `Filter.EventuallyLE.integral_exp_neg_le_add_sum_measureReal_setOf_lt` — a layer-cake bound for
   `∫ exp (-f)` through the sublevel sets of `f` at the integer heights `j + 1`, `j < N`;
+* `Filter.EventuallyLE.lintegral_exp_mul_le_of_measure_lt_le` — exponential moments of a
+  nonnegative function with exponentially decaying tails;
 * `TauCeti.integral_indicator_Iio_sub_indicator_Iio_zero` — the signed layer-cake representation
   `a = ∫ (1_{t < a} - 1_{t < 0}) dt` of a real number, with
   `TauCeti.integral_abs_indicator_Iio_sub_indicator_Iio_zero` computing the `L¹` norm `|a|` of
@@ -141,6 +152,11 @@ maximal operators, such as maximal martingale transforms, into `Lᵖ` bounds.
   integrability criteria for positive real-power moments.
 * `MeasureTheory.Integrable.integral_max_sub_zero_eq_integral_measureReal_Ioi` — the stop-loss
   formula `∫ (x - t)⁺ dρ = ∫ s in Ioi 0, ρ.real (Ioi (t + s))` when `(x - t)⁺` is integrable;
+* `MeasureTheory.integrable_max_neg_sub_iff`,
+  `MeasureTheory.Integrable.mul_measureReal_Iic_le_integral_max_neg_sub_sub` and
+  `MeasureTheory.Integrable.integral_max_neg_sub_sub_le_mul_measureReal_Iio` — for a finite
+  measure with integrable negative part, `∫ (-x - z')⁺ dμ - ∫ (-x - z)⁺ dμ` lies between
+  `(z - z') μ (-∞, -z]` and `(z - z') μ (-∞, -z')`;
 * `TauCeti.lintegral_le_mul_lintegral_add_of_forall_measure_le` — affine domination of measures
   extends from sets to functions with values at most `1`;
 * `TauCeti.lintegral_div_rpow_le_of_measure_lt_le` — a distributional domination
@@ -838,6 +854,65 @@ theorem _root_.Filter.EventuallyLE.integral_exp_neg_le_add_sum_measureReal_setOf
       exact Finset.sum_congr rfl fun j _ => by
         rw [integral_indicator_const _ (hS j), smul_eq_mul, mul_comm]
 
+/-- **Exponential moments from exponential tails.** Let `g ≥ 0` almost everywhere, with tails
+`ν {t < g} ≤ a exp (-c t)` for all `t > 0`. Then for every `σ < c`,
+
+`∫ exp (σ g) dν ≤ ν(univ) + a σ / (c - σ)`,
+
+where the last term is `0` when `σ ≤ 0`. -/
+theorem _root_.Filter.EventuallyLE.lintegral_exp_mul_le_of_measure_lt_le {ν : Measure α}
+    {g : α → ℝ} (hg : 0 ≤ᵐ[ν] g) (hgm : AEMeasurable g ν) {a : ℝ≥0∞} {c σ : ℝ} (hσc : σ < c)
+    (htail : ∀ t, 0 < t → ν {x | t < g x} ≤ a * ENNReal.ofReal (Real.exp (-(c * t)))) :
+    ∫⁻ x, ENNReal.ofReal (Real.exp (σ * g x)) ∂ν ≤
+      ν univ + a * ENNReal.ofReal (σ / (c - σ)) := by
+  rcases le_or_gt σ 0 with hσ | hσ
+  · -- For `σ ≤ 0` the integrand is at most `1`.
+    calc ∫⁻ x, ENNReal.ofReal (Real.exp (σ * g x)) ∂ν ≤ ∫⁻ _, 1 ∂ν := by
+          refine lintegral_mono_ae (hg.mono fun x hx => ?_)
+          exact ENNReal.ofReal_le_one.2
+            (Real.exp_le_one_iff.2 (mul_nonpos_of_nonpos_of_nonneg hσ hx))
+      _ = ν univ := lintegral_one
+      _ ≤ _ := le_self_add
+  have hcσ : 0 < c - σ := sub_pos.2 hσc
+  have hcont : Continuous fun t : ℝ => σ * Real.exp (σ * t) := by fun_prop
+  -- The layer-cake formula for `G (s) = exp (σ s) - 1 = ∫_0^s σ exp (σ t) dt`.
+  have hG (s : ℝ) : ∫ t in (0 : ℝ)..s, σ * Real.exp (σ * t) = Real.exp (σ * s) - 1 := by
+    rw [intervalIntegral.integral_const_mul,
+      intervalIntegral.integral_comp_mul_left (fun t => Real.exp t) hσ.ne']
+    simp [hσ.ne']
+  have hlc := lintegral_comp_eq_lintegral_meas_lt_mul ν hg hgm
+    (fun t _ => hcont.intervalIntegrable 0 t) (ae_of_all _ fun t => by positivity)
+  -- The tail weight integrates to `σ / (c - σ)`.
+  have hint : IntegrableOn (fun t => σ * Real.exp (-(c - σ) * t)) (Ioi 0) :=
+    (exp_neg_integrableOn_Ioi 0 hcσ).const_mul σ
+  have hval : ∫ t in Ioi 0, σ * Real.exp (-(c - σ) * t) = σ / (c - σ) := by
+    rw [integral_const_mul, integral_exp_mul_Ioi (neg_lt_zero.2 hcσ)]
+    field_simp
+    simp
+  calc ∫⁻ x, ENNReal.ofReal (Real.exp (σ * g x)) ∂ν
+      = ∫⁻ x, (1 + ENNReal.ofReal (∫ t in (0 : ℝ)..g x, σ * Real.exp (σ * t))) ∂ν := by
+        refine lintegral_congr_ae (hg.mono fun x hx => ?_)
+        dsimp only
+        rw [hG, ← ENNReal.ofReal_one, ← ENNReal.ofReal_add zero_le_one
+          (sub_nonneg.2 (Real.one_le_exp (mul_nonneg hσ.le hx))), add_sub_cancel]
+    _ = ν univ + ∫⁻ t in Ioi 0, ν {x | t < g x} * ENNReal.ofReal (σ * Real.exp (σ * t)) := by
+        rw [lintegral_add_left measurable_const, lintegral_one, hlc]
+    _ ≤ ν univ + ∫⁻ t in Ioi 0, a * ENNReal.ofReal (σ * Real.exp (-(c - σ) * t)) := by
+        gcongr ν univ + ?_
+        refine setLIntegral_mono' measurableSet_Ioi fun t ht => ?_
+        calc ν {x | t < g x} * ENNReal.ofReal (σ * Real.exp (σ * t))
+            ≤ a * ENNReal.ofReal (Real.exp (-(c * t))) *
+                ENNReal.ofReal (σ * Real.exp (σ * t)) := by gcongr; exact htail t ht
+          _ = a * ENNReal.ofReal (σ * Real.exp (-(c - σ) * t)) := by
+            have he : Real.exp (-(c * t)) * (σ * Real.exp (σ * t)) =
+                σ * Real.exp (-(c - σ) * t) := by
+              rw [mul_left_comm, ← Real.exp_add]
+              ring_nf
+            rw [mul_assoc, ← ENNReal.ofReal_mul (Real.exp_pos _).le, he]
+    _ = ν univ + a * ENNReal.ofReal (σ / (c - σ)) := by
+        rw [lintegral_const_mul _ (by fun_prop), ← hval,
+          ofReal_integral_eq_lintegral_ofReal hint (ae_of_all _ fun t => by positivity)]
+
 /-! ### The signed layer-cake representation of a real number -/
 
 /-- `1_{t < a} - 1_{t < 0}`, as a function of `t`, is the signed indicator of the interval
@@ -1235,3 +1310,64 @@ theorem integrableOn_measureReal_Ioi_add {ρ : Measure ℝ} {t : ℝ}
   exact integrable_toReal_of_lintegral_ne_top hm.aemeasurable hfin.ne
 
 end MeasureTheory.Integrable
+
+namespace MeasureTheory
+
+/-- For a finite measure on `ℝ`, the function `x ↦ (-x - z)⁺` is integrable exactly when the
+negative part `x ↦ (-x)⁺` is: the two differ by at most `|z|`. -/
+theorem integrable_max_neg_sub_iff {μ : Measure ℝ} [IsFiniteMeasure μ] (z : ℝ) :
+    Integrable (fun x ↦ max (-x - z) 0) μ ↔ Integrable (fun x ↦ max (-x) 0) μ := by
+  -- moving the threshold from `a` to `b` changes the positive part by at most `|a - b|`
+  have key {a b : ℝ} (h : Integrable (fun x ↦ max (-x - a) 0) μ) :
+      Integrable (fun x ↦ max (-x - b) 0) μ := by
+    refine (h.add (integrable_const |a - b|)).mono' (by fun_prop) (ae_of_all _ fun x ↦ ?_)
+    rw [Real.norm_of_nonneg (le_max_right _ _), Pi.add_apply]
+    exact max_le (by linarith [le_max_left (-x - a) 0, le_abs_self (a - b)]) (by positivity)
+  constructor <;> intro h
+  · simpa only [sub_zero] using key (b := 0) h
+  · exact key (a := 0) (by simpa only [sub_zero] using h)
+
+namespace Integrable
+
+variable {μ : Measure ℝ} [IsFiniteMeasure μ]
+
+/-- **Lower bound for an increment of `z ↦ ∫ (-x - z)⁺ dμ`.** For a finite measure on `ℝ` with
+integrable negative part and all `z`, `z'`, the integral at `z'` exceeds the integral at `z` by at
+least `(z - z') μ (-∞, -z]`. -/
+theorem mul_measureReal_Iic_le_integral_max_neg_sub_sub
+    (hμ : Integrable (fun x : ℝ ↦ max (-x) 0) μ) (z z' : ℝ) :
+    (z - z') * μ.real (Iic (-z)) ≤
+      ∫ x, max (-x - z') 0 ∂μ - ∫ x, max (-x - z) 0 ∂μ := by
+  have hint (y : ℝ) := (integrable_max_neg_sub_iff (μ := μ) y).2 hμ
+  rw [← integral_sub (hint z') (hint z), mul_comm, ← smul_eq_mul,
+    ← integral_indicator_const _ measurableSet_Iic]
+  refine integral_mono ((integrable_const _).indicator measurableSet_Iic)
+    ((hint z').sub (hint z)) fun x ↦ ?_
+  simp only [indicator_apply, mem_Iic]
+  split_ifs with hx
+  · rw [max_eq_left (by linarith : 0 ≤ -x - z)]
+    linarith [le_max_left (-x - z') 0]
+  · rw [max_eq_right (by linarith : -x - z ≤ 0), sub_zero]
+    exact le_max_right _ _
+
+/-- **Upper bound for an increment of `z ↦ ∫ (-x - z)⁺ dμ`.** For a finite measure on `ℝ` with
+integrable negative part and all `z`, `z'`, the integral at `z'` exceeds the integral at `z` by at
+most `(z - z') μ (-∞, -z')`. -/
+theorem integral_max_neg_sub_sub_le_mul_measureReal_Iio
+    (hμ : Integrable (fun x : ℝ ↦ max (-x) 0) μ) (z z' : ℝ) :
+    ∫ x, max (-x - z') 0 ∂μ - ∫ x, max (-x - z) 0 ∂μ ≤ (z - z') * μ.real (Iio (-z')) := by
+  have hint (y : ℝ) := (integrable_max_neg_sub_iff (μ := μ) y).2 hμ
+  rw [← integral_sub (hint z') (hint z), mul_comm, ← smul_eq_mul,
+    ← integral_indicator_const _ measurableSet_Iio]
+  refine integral_mono ((hint z').sub (hint z))
+    ((integrable_const _).indicator measurableSet_Iio) fun x ↦ ?_
+  simp only [indicator_apply, mem_Iio]
+  split_ifs with hx
+  · rw [max_eq_left (by linarith : 0 ≤ -x - z')]
+    linarith [le_max_left (-x - z) 0]
+  · rw [max_eq_right (by linarith : -x - z' ≤ 0), zero_sub, neg_nonpos]
+    exact le_max_right _ _
+
+end Integrable
+
+end MeasureTheory

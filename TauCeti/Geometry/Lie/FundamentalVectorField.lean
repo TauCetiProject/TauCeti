@@ -51,7 +51,9 @@ constructions, such as the defining equation `d⟨μ, ξ⟩ = ι_{ξ_M} ω` of a
 * `TauCeti.tangentRepresentation_fundamentalVectorField`: at a fixed point `x` of `g`, the
   tangent representation carries `ξ_M(x)` to `(Ad_g ξ)_M(x)`.
 * `MonoidHom.fundamentalVectorField_groupLieAlgebraMap`: for an action through a homomorphism
-  `φ : K →* G`, the fundamental vector field of `ξ ∈ Lie(K)` is that of `dφ ξ ∈ Lie(G)`.
+  `φ : K →* G`, the fundamental vector field of `ξ ∈ Lie(K)` is that of `dφ ξ ∈ Lie(G)`; it
+  vanishes at points fixed by `φ K`
+  (`MonoidHom.fundamentalVectorField_groupLieAlgebraMap_eq_zero_of_forall_smul_eq`).
 * `TauCeti.mfderiv_fundamentalVectorField_of_map_smul_monoidHom`: a map `f` with
   `f (g • x) = φ g • f x` sends `ξ_M` to `(dφ ξ)_N`.
 * `TauCeti.fundamentalVectorField_prod_of_smul_eq`: for an action on `M × N` through
@@ -500,6 +502,30 @@ theorem _root_.MonoidHom.fundamentalVectorField_groupLieAlgebraMap
   rw [fundamentalVectorField_apply, fundamentalVectorField_apply, φ.groupLieAlgebraMap_apply,
     horbit]
   exact hcomp.symm
+
+/-- **The Lie algebra of a fixing subgroup acts trivially.** Let `φ : K →* G` be a homomorphism
+and let `x` be fixed by every `φ k`. Then the fundamental vector field of `dφ ξ` vanishes at `x`
+for every `ξ ∈ Lie(K)`. For instance, the Lie algebra of a Lie subgroup `K` acts trivially at a
+point fixed by `K`. -/
+theorem _root_.MonoidHom.fundamentalVectorField_groupLieAlgebraMap_eq_zero_of_forall_smul_eq
+    {F HK : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] [TopologicalSpace HK]
+    {J : ModelWithCorners 𝕜 F HK} {K : Type*} [TopologicalSpace K] [ChartedSpace HK K] [Group K]
+    (φ : K →* G) {x : M} (hx : ∀ k : K, φ k • x = x) (ξ : GroupLieAlgebra J K) :
+    fundamentalVectorField I' (φ.groupLieAlgebraMap J I ξ) x = 0 := by
+  rw [fundamentalVectorField_apply, φ.groupLieAlgebraMap_apply]
+  -- Where the orbit map of `x` or `φ` is not differentiable, its derivative is zero.
+  by_cases ho : MDifferentiableAt I I' (fun g : G ↦ g • x) 1
+  · by_cases hφ : MDifferentiableAt J I φ 1
+    · -- The orbit map of `x` composed with `φ` is constant.
+      have h := mfderiv_comp_apply_of_eq (1 : K) ho hφ (map_one φ) ξ
+      rw [show (fun g : G ↦ g • x) ∘ φ = fun _ ↦ x from funext hx, mfderiv_const] at h
+      -- `h` evaluates the zero map at `ξ`, which is zero by definition.
+      exact h.symm
+    · rw [mfderiv_zero_of_not_mdifferentiableAt hφ]
+      exact map_zero _
+  · rw [mfderiv_zero_of_not_mdifferentiableAt ho]
+    -- The zero continuous linear map evaluates to zero by definition.
+    rfl
 
 end Field
 

@@ -432,7 +432,7 @@ variable {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
 theorem isCartesianCell_vcomp_of_eq {a b c d e e' : D} {m : Loose a b} {n : Loose c d}
     {p : Loose e e'} {f : a ⟶ c} {g : b ⟶ d} {f' : c ⟶ e} {g' : d ⟶ e'}
     {f'' : a ⟶ e} {g'' : b ⟶ e'} (α : Cell m n f g) (β : Cell n p f' g')
-    [IsCartesianCell α] [IsCartesianCell β]
+    [hα : IsCartesianCell α] [hβ : IsCartesianCell β]
     (hf : f ≫ f' = f'' := by cat_disch) (hg : g ≫ g' = g'' := by cat_disch) :
     IsCartesianCell (vcomp α β hf hg) := by
   subst hf hg
@@ -533,7 +533,7 @@ theorem isIsoCell_iff_isCartesianCell {a b c d : D} {m : Loose a b} {n : Loose c
 theorem isOpcartesianCell_vcomp_of_eq {a b c d e e' : D} {m : Loose a b} {n : Loose c d}
     {p : Loose e e'} {f : a ⟶ c} {g : b ⟶ d} {f' : c ⟶ e} {g' : d ⟶ e'}
     {f'' : a ⟶ e} {g'' : b ⟶ e'} (α : Cell m n f g) (β : Cell n p f' g')
-    [IsOpcartesianCell α] [IsOpcartesianCell β]
+    [hα : IsOpcartesianCell α] [hβ : IsOpcartesianCell β]
     (hf : f ≫ f' = f'' := by cat_disch) (hg : g ≫ g' = g'' := by cat_disch) :
     IsOpcartesianCell (vcomp α β hf hg) := by
   subst hf hg

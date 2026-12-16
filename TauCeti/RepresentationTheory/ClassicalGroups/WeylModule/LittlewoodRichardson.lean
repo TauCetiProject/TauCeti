@@ -125,12 +125,15 @@ private theorem nonempty_equiv_tprod_directSum_of_forall_character_diagGL_eq
     (h : letI : AddCommGroup (weylModuleOfShape ℂ n a).toSubmodule := inferInstance
       letI : AddCommGroup (weylModuleOfShape ℂ n b).toSubmodule := inferInstance
       letI (i : ι) : AddCommGroup (weylModuleOfShape ℂ n (c i)).toSubmodule := inferInstance
-      ∀ t : Fin n → ℂˣ, ρ.character (diagGL t) * σ.character (diagGL t) =
-        ∑ i, (τ i).character (diagGL t)) :
+      ∀ t : Fin n → ℂˣ, ρ.character (Matrix.GeneralLinearGroup.diagonal t) *
+          σ.character (Matrix.GeneralLinearGroup.diagonal t) =
+        ∑ i, (τ i).character (Matrix.GeneralLinearGroup.diagonal t)) :
     Nonempty (Representation.Equiv (ρ.tprod σ) (Representation.directSum τ)) := by
   -- Instance search does not find the additive groups of the summands under the binder of the
   -- direct sum, through the tensor power they are submodules of, so they are supplied here.
   let _ (i : ι) : AddCommGroup (weylModuleOfShape ℂ n (c i)).toSubmodule := inferInstance
+  let _ : AddCommGroup (weylModuleOfShape ℂ n a).toSubmodule := inferInstance
+  let _ : AddCommGroup (weylModuleOfShape ℂ n b).toSubmodule := inferInstance
   -- Nor does it find the additive group of the tensor product: its additive monoid is built from
   -- those of the two submodules, which unification cannot recognize as coming from additive
   -- groups. The two agree up to instance unfolding, so the group is given explicitly.
@@ -143,7 +146,8 @@ private theorem nonempty_equiv_tprod_directSum_of_forall_character_diagGL_eq
   -- `Representation.char_tensor` is stated for the additive group of the tensor product given
   -- above, which `rw` does not match syntactically, so it is applied up to unfolding.
   refine (congrFun (Representation.char_tensor (V := (weylModuleOfShape ℂ n a).toSubmodule)
-    (W := (weylModuleOfShape ℂ n b).toSubmodule) ρ σ) (diagGL t)).trans ?_
+    (W := (weylModuleOfShape ℂ n b).toSubmodule) ρ σ) (Matrix.GeneralLinearGroup.diagonal
+        t)).trans ?_
   rw [Pi.mul_apply, Representation.char_directSum, h]
 
 open scoped Classical in

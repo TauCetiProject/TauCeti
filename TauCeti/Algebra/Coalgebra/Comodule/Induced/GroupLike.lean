@@ -7,9 +7,14 @@ module
 
 public import Mathlib.RingTheory.Bialgebra.GroupLike
 public import Mathlib.RingTheory.Bialgebra.Hom
+public import TauCeti.Algebra.Bialgebra.GroupLike.Map
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Inverse
+public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Comul
 public import TauCeti.Algebra.Coalgebra.Comodule.Trivial
+import TauCeti.Algebra.Bialgebra.Hom.Basic
+import TauCeti.Algebra.Coalgebra.Basic
+import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # Induction of a character
@@ -47,6 +52,10 @@ monoid of matrices. For Hopf algebras the antipode turns these functions into th
 
 * `GroupLike.leftWeightSubcomodule`: the functions with `F(b g) = χ(b) F(g)`, as a subcomodule of
   the regular comodule.
+* `GroupLike.matrixCoefficient_mem_leftWeightSubcomodule`: the matrix coefficients of a linear
+  functional that is semi-invariant of weight `χ` are functions with `F(b g) = χ(b) F(g)`.
+* `GroupLike.apply_eq_counit_smul_of_mem_leftWeightSubcomodule`: such a function restricts along
+  `f` to `F(1) χ`.
 * `TauCeti.Comodule.mem_induced_groupLike_iff`: the cotensor equalizer for a module on which `D`
   coacts through `χ`.
 * `TauCeti.Comodule.inducedGroupLikeHom` and `TauCeti.Comodule.inducedGroupLikeInv`: the mutually
@@ -55,6 +64,8 @@ monoid of matrices. For Hopf algebras the antipode turns these functions into th
 * `TauCeti.Comodule.counit_inducedGroupLikeHom`: evaluation at the identity is the counit.
 * `GroupLike.mul_mem_leftWeightSubcomodule` and `GroupLike.pow_mem_leftWeightSubcomodule`: weights
   add under multiplication of functions.
+* `GroupLike.val_mem_leftWeightSubcomodule_mapGroupLike`: a character of `C`, as a function, has
+  left weight its restriction along `f`.
 
 ## References
 
@@ -101,6 +112,36 @@ theorem mem_leftWeightSubcomodule {χ : GroupLike R D} {f : C →ₗc[R] D} {c :
   rw [leftWeightSubcomodule, Hom.mem_ker, Hom.sub_apply, sub_eq_zero]
   simp [Hom.cofreeLift_apply, LinearMap.rTensor_comp_apply, Coalgebra.rTensor_counit_comul]
 
+/-- **Matrix coefficients of a semi-invariant functional have its weight.** Let `φ` be a linear
+functional on a `C`-comodule `M` which is semi-invariant of weight `χ` along `f`: the image under
+`f` of the matrix coefficient `∑ φ(m₀) m₁` of every vector `m` is `φ(m) χ`. Then each of these
+matrix coefficients has left weight `χ`. For a closed submonoid `B` of an affine monoid `G` this
+reads: if `φ(b m) = χ(b) φ(m)` for `b` in `B`, then the function `g ↦ φ(g m)` satisfies
+`F(b g) = χ(b) F(g)`. This is the morphism into the induced module that Frobenius reciprocity
+attaches to `φ`. -/
+theorem matrixCoefficient_mem_leftWeightSubcomodule {M : Type x} [AddCommMonoid M] [Module R M]
+    [Comodule R C M] {χ : GroupLike R D} {f : C →ₗc[R] D} {φ : Module.Dual R M}
+    (hφ : ∀ m, f (matrixCoefficient (C := C) φ m) = φ m • (χ : D)) (m : M) :
+    matrixCoefficient (C := C) φ m ∈ χ.leftWeightSubcomodule f := by
+  have h : (f : C →ₗ[R] D) ∘ₗ matrixCoefficientLinear (C := C) φ =
+      LinearMap.toSpanSingleton R D (χ : D) ∘ₗ φ :=
+    LinearMap.ext fun m ↦ by simpa using hφ m
+  rw [mem_leftWeightSubcomodule, comul_matrixCoefficient, LinearMap.rTensor_def,
+    ← LinearMap.comp_apply, ← TensorProduct.map_comp, h, LinearMap.comp_id,
+    matrixCoefficient_def]
+  induction coact (R := R) (C := C) m with
+  | tmul x c => simp [TensorProduct.smul_tmul]
+  | add x y hx hy => simp only [map_add, hx, hy, TensorProduct.tmul_add]
+
+/-- **The restriction of a function of left weight `χ`.** A function `F` with
+`F(b g) = χ(b) F(g)` restricts along `f` to `F(1) χ`: in terms of coalgebras, `f c = ε(c) • χ`. -/
+theorem apply_eq_counit_smul_of_mem_leftWeightSubcomodule {χ : GroupLike R D} {f : C →ₗc[R] D}
+    {c : C} (hc : c ∈ χ.leftWeightSubcomodule f) :
+    f c = Coalgebra.counit (R := R) c • (χ : D) := by
+  -- Apply `id ⊗ ε` to the weight equation `(f ⊗ id) (Δ c) = χ ⊗ c`.
+  simpa using Coalgebra.apply_eq_counit_smul_of_rTensor_comul_eq_tmul
+    (mem_leftWeightSubcomodule.mp hc)
+
 end Coalgebra
 
 section Bialgebra
@@ -117,20 +158,25 @@ theorem one_mem_leftWeightSubcomodule (f : C →ₐc[R] D) :
     LinearMap.rTensor_tmul]
   simp
 
+/-- An element `c` has left weight `χ` exactly when `(f ⊗ id) (Δ c) = χ ⊗ c`, where `f ⊗ id` is
+the tensor product of the algebra maps: this form is multiplicative in `c`. -/
+theorem mem_leftWeightSubcomodule_iff_map_comul {χ : GroupLike R D} {f : C →ₐc[R] D} {c : C} :
+    c ∈ χ.leftWeightSubcomodule f.toCoalgHom ↔
+      Algebra.TensorProduct.map (f : C →ₐ[R] D) (AlgHom.id R C) (Coalgebra.comul c) =
+        (χ : D) ⊗ₜ[R] c := by
+  -- The coalgebra map and the algebra map of `f` have the same underlying linear map.
+  rw [mem_leftWeightSubcomodule, BialgHom.toCoalgHom_toLinearMap,
+    ← BialgHom.toAlgHom_toLinearMap, ← AlgHom.toLinearMap_eq_coe,
+    AlgHom.rTensor_toLinearMap_apply]
+
 /-- **Weights add under multiplication.** The product of functions of left weights `χ` and `ψ`
 has left weight `χ * ψ`. -/
 theorem mul_mem_leftWeightSubcomodule {χ ψ : GroupLike R D} {f : C →ₐc[R] D} {a b : C}
     (ha : a ∈ χ.leftWeightSubcomodule f.toCoalgHom)
     (hb : b ∈ ψ.leftWeightSubcomodule f.toCoalgHom) :
     a * b ∈ (χ * ψ).leftWeightSubcomodule f.toCoalgHom := by
-  rw [mem_leftWeightSubcomodule] at ha hb ⊢
   -- `f ⊗ id` is multiplicative, and so is the comultiplication.
-  have hmap (t : C ⊗[R] C) : (f.toCoalgHom : C →ₗ[R] D).rTensor C t =
-      Algebra.TensorProduct.map (f : C →ₐ[R] D) (AlgHom.id R C) t := by
-    induction t using TensorProduct.inductionOn with
-    | tmul a b => simp
-    | add x y hx hy => simp only [map_add, hx, hy]
-  rw [hmap] at ha hb ⊢
+  rw [mem_leftWeightSubcomodule_iff_map_comul] at ha hb ⊢
   rw [Bialgebra.comul_mul, map_mul, ha, hb, Algebra.TensorProduct.tmul_mul_tmul, val_mul]
 
 /-- The `n`th power of a function of left weight `χ` has left weight `χ ^ n`. -/
@@ -144,6 +190,14 @@ theorem pow_mem_leftWeightSubcomodule {χ : GroupLike R D} {f : C →ₐc[R] D} 
   | succ n ih =>
     rw [pow_succ, pow_succ]
     exact mul_mem_leftWeightSubcomodule ih ha
+
+/-- **Characters are weight functions.** A character `g` of `C`, as a function, has left weight
+its restriction `f g` along `f`: it satisfies `g(b x) = g(b) g(x)`. -/
+theorem val_mem_leftWeightSubcomodule_mapGroupLike (g : GroupLike R C) (f : C →ₐc[R] D) :
+    (g : C) ∈ (f.mapGroupLike g).leftWeightSubcomodule f.toCoalgHom := by
+  rw [mem_leftWeightSubcomodule, g.isGroupLikeElem_val.comul_eq_tmul_self,
+    LinearMap.rTensor_tmul, BialgHom.val_mapGroupLike, BialgHom.toCoalgHom_toLinearMap,
+    LinearMap.coe_ofClass]
 
 end Bialgebra
 

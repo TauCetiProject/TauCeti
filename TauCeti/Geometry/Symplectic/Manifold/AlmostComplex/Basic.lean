@@ -59,6 +59,8 @@ structures produced by `almostComplexStructureAt`. Manifold-valued `J`-holomorph
   model manifold.
 * `TauCeti.SmoothAlmostComplexStructure.product`: the standard smooth almost complex structure on
   `V × V`, sending `(v, w)` to `(-w, v)`.
+* `TauCeti.SmoothAlmostComplexStructure.product_eq_constSmooth`: for finite-dimensional `V` it is
+  the constant structure of `TauCeti.AlmostComplexStructure.product V`.
 * `TauCeti.SmoothAlmostComplexStructure.ofTangentCoordChangeISMul`: multiplication by `i` on the
   tangent spaces of a manifold modelled on a complex normed space, as a smooth almost complex
   structure, when the tangent coordinate changes commute with multiplication by `i`. The almost
@@ -313,7 +315,7 @@ lemma mdifferentiableAt_apply (J : SmoothAlmostComplexStructure I M) {b : N → 
     (hV : MDifferentiableAt I' I.tangent (fun y ↦ TotalSpace.mk' E (b y) (V y)) y₀) :
     MDifferentiableAt I' I.tangent (fun y ↦ TotalSpace.mk' E (b y) (J (b y) (V y))) y₀ :=
   ((J.toEndomorphism.contMDiff.mdifferentiableAt (by simp)).comp y₀
-    ((mdifferentiableAt_totalSpace _ _).1 hV).1).clm_bundle_apply hV
+    ((mdifferentiableAt_totalSpace_iff _ _).1 hV).1).clm_bundle_apply hV
 
 /-- A family of smooth almost complex structures which equals a fixed `J` near `y₀`, read along a
 map `b` which is `C^n` at `y₀`, is `C^n` at `y₀` as a section of the tangent endomorphism bundle
@@ -490,6 +492,13 @@ lemma product_almostComplexStructureAt {V : Type*} [NormedAddCommGroup V] [Norme
     (product V).almostComplexStructureAt x = AlmostComplexStructure.product V := by
   ext v
   exact product_apply x v
+
+/-- On a finite-dimensional space `V`, the standard smooth almost complex structure on `V × V` is
+the constant structure made from the pointwise structure `AlmostComplexStructure.product V`. -/
+lemma product_eq_constSmooth {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    [FiniteDimensional ℝ V] : product V = (AlmostComplexStructure.product V).constSmooth :=
+  ext fun x v ↦ (product_apply x v).trans
+    (AlmostComplexStructure.constSmooth_apply (AlmostComplexStructure.product V) x v).symm
 
 end SmoothAlmostComplexStructure
 

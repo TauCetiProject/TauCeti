@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.Conformal.Reflection.Infinity
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import TauCeti.Analysis.Complex.Conformal.Inverse.Function
 import TauCeti.Analysis.Complex.Conformal.LocalDegree
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic

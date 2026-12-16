@@ -101,7 +101,7 @@ private def presentationEquiv :
     intro z _
     exact tensorAlgebraEquiv_ι₂ k K S V z
   rw [← h]
-  simpa only [TwoSidedIdeal.map_span, Ideal.map_coe] using
+  simpa only [TwoSidedIdeal.map_span] using
     TwoSidedIdeal.asIdeal_map_of_surjective (f := e) e.surjective (TwoSidedIdeal.span Z)
 
 /-- The quadratic presentation after extending the base, generators and relations. -/

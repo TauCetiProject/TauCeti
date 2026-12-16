@@ -18,6 +18,12 @@ one column as the transpose of the row matrix of that column.
 delete a column of the matrix `(v, A)` obtained by prepending a column `v` to `A`.
 `Matrix.mul_of_label_eq_of_label_mul` assembles an intertwining identity row by row when the
 left multiplier preserves the row labels.
+
+For the single column `vc = replicateCol ι v` of a vector `v` (`ι` with one element) and a square
+matrix `A`, `Matrix.conjTranspose_replicateCol_mul_mul_replicateCol` computes the `1 × 1` matrix
+`vcᴴ A vc` as the scalar `star v ⬝ᵥ A *ᵥ v`, the value at `v` of the sesquilinear form of `A`, and
+`Matrix.replicateCol_mul_conjTranspose_replicateCol_mul` the rank-one matrix `vc (vcᴴ A)` as
+`vecMulVec v (star v ᵥ* A)`.
 -/
 
 public section
@@ -97,5 +103,27 @@ theorem mul_of_label_eq_of_label_mul {R m n p ι : Type*} [AddCommMonoid R] [Mul
     _ = (B (label i) * Q) i j := by rw [h]
     _ = (of (fun i j ↦ B (label i) i j) * Q) i j := by
       simp only [Matrix.mul_apply, of_apply]
+
+section Form
+
+variable {ι m R : Type*} [Unique ι] [Fintype m] [Semiring R] [StarRing R]
+
+/-- For the column `vc = replicateCol ι v` of a vector `v`, the `1 × 1` matrix `vcᴴ A vc` is the
+scalar `star v ⬝ᵥ A *ᵥ v`, the value at `v` of the sesquilinear form of `A`. -/
+theorem conjTranspose_replicateCol_mul_mul_replicateCol [DecidableEq ι] (v : m → R)
+    (A : Matrix m m R) :
+    (replicateCol ι v)ᴴ * A * replicateCol ι v = (star v ⬝ᵥ A *ᵥ v) • (1 : Matrix ι ι R) := by
+  ext i i'
+  obtain rfl := Subsingleton.elim i i'
+  rw [Matrix.mul_assoc, ← replicateCol_mulVec, conjTranspose_replicateCol]
+  simp [Matrix.mul_apply, dotProduct]
+
+/-- For the column `vc = replicateCol ι v` of a vector `v`, the rank-one matrix `vc (vcᴴ A)` is
+`vecMulVec v (star v ᵥ* A)`. -/
+theorem replicateCol_mul_conjTranspose_replicateCol_mul (v : m → R) (A : Matrix m m R) :
+    replicateCol ι v * ((replicateCol ι v)ᴴ * A) = vecMulVec v (star v ᵥ* A) := by
+  rw [vecMulVec_eq ι, replicateRow_vecMul, conjTranspose_replicateCol]
+
+end Form
 
 end Matrix

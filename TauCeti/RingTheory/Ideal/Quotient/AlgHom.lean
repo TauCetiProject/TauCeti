@@ -28,10 +28,11 @@ public section
 is the kernel of a `k`-algebra homomorphism into any algebraically closed extension `K` of `k`. -/
 theorem Ideal.IsMaximal.exists_algHom_ker_eq (k K : Type*) {A : Type*} [Field k] [Field K]
     [IsAlgClosed K] [Algebra k K] [CommRing A] [Algebra k A] {m : Ideal A}
-    [Algebra.IsIntegral k (A ⧸ m)] (hm : m.IsMaximal) : ∃ χ : A →ₐ[k] K, RingHom.ker χ = m := by
+    [Algebra.IsIntegral k (A ⧸ m)] (hm : m.IsMaximal) :
+    ∃ χ : A →ₐ[k] K, RingHom.ker (χ : A →+* K) = m := by
   let := Ideal.Quotient.field m
   refine ⟨(IsAlgClosed.lift : A ⧸ m →ₐ[k] K).comp (Ideal.Quotient.mkₐ k m), ?_⟩
-  rw [← RingHom.ker_coe_toRingHom, AlgHom.comp_toRingHom,
+  rw [AlgHom.comp_toRingHom,
     RingHom.ker_comp_of_injective _ (RingHom.injective _), Ideal.Quotient.mkₐ_ker]
 
 namespace TauCeti
@@ -46,6 +47,6 @@ theorem exists_algHom_apply_eq_of_sub_mem_nonunits {k : Type*} (K : Type*) {A : 
   obtain ⟨m, hm, hmem⟩ := exists_max_ideal_of_mem_nonunits h
   have := hA m hm
   obtain ⟨χ, hχ⟩ := hm.exists_algHom_ker_eq k K
-  exact ⟨χ, (RingHom.sub_mem_ker_iff χ).mp (hχ ▸ hmem)⟩
+  exact ⟨χ, (RingHom.sub_mem_ker_iff (χ : A →+* K)).mp (hχ ▸ hmem)⟩
 
 end TauCeti
