@@ -173,7 +173,7 @@ theorem cartanMap_groupAlgebra_injective : Function.Injective (cartanMap k[G]) :
   have hmat : (cartanMatrix P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive).mulVec
       (bP.repr v) = 0 := by
     rw [cartanMatrix_eq_toMatrix, LinearMap.toMatrix_mulVec_repr,
-      AddMonoidHom.coe_toIntLinearMap, hCv, map_zero, Finsupp.coe_zero]
+      AddMonoidHom.coe_toIntLinearMap, hCv, map_zero, FunLike.coe_zero]
   have hrepr : (bP.repr v : Fin n → ℤ) = (0 : Fin n →₀ ℤ) :=
     Matrix.mulVec_injective_of_det_ne_zero hCdet (hmat.trans (Matrix.mulVec_zero _).symm)
   exact bP.repr.map_eq_zero_iff.mp (Finsupp.ext (congrFun hrepr))
