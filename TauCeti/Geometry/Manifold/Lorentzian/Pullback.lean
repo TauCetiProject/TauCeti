@@ -141,10 +141,7 @@ theorem pullback_neg : (-T).pullback hf hdf hfg = -T.pullback hf hdf hfg :=
 along the inclusion `U → M`. -/
 def restrict (T : g.TimelikeVectorField) (U : Opens M) :
     (g.restrictOpenTangentSpace U).TimelikeVectorField :=
-  T.pullback contMDiff_subtypeVal
-    (fun x ↦ by rw [mfderiv_subtype_val]; exact ContinuousLinearMap.isInvertible_equiv)
-    (fun x v w ↦ by simp only [mfderiv_subtype_val, ContinuousLinearEquiv.coe_coe,
-      restrictOpenTangentSpace_apply])
+  T.pullback contMDiff_subtypeVal isInvertible_mfderiv_subtype_val (apply_mfderiv_subtype_val g U)
 
 /-- The restriction of `T` at `x ∈ U` is `T x` read through the canonical identification of
 `T_x M` with `T_x U`. -/
@@ -153,6 +150,11 @@ theorem restrict_apply (T : g.TimelikeVectorField) (U : Opens M) (x : U) :
     T.restrict U x = (tangentSpaceOpenEquiv (I := I) x).symm (T x) := by
   rw [restrict, pullback_apply, mpullback_apply, mfderiv_subtype_val,
     ContinuousLinearMap.inverse_equiv, ContinuousLinearEquiv.coe_coe]
+
+/-- Restricting the opposite field gives the opposite of the restriction. -/
+@[simp]
+theorem restrict_neg (T : g.TimelikeVectorField) (U : Opens M) : (-T).restrict U = -T.restrict U :=
+  pullback_neg ..
 
 end TimelikeVectorField
 
@@ -280,10 +282,7 @@ theorem pullback_injective_of_preconnectedSpace [PreconnectedSpace N] [Nonempty 
 the inclusion `U → M`. -/
 def restrict (τ : g.TimeOrientation) (U : Opens M) :
     (g.restrictOpenTangentSpace U).TimeOrientation :=
-  τ.pullback contMDiff_subtypeVal
-    (fun x ↦ by rw [mfderiv_subtype_val]; exact ContinuousLinearMap.isInvertible_equiv)
-    (fun x v w ↦ by simp only [mfderiv_subtype_val, ContinuousLinearEquiv.coe_coe,
-      restrictOpenTangentSpace_apply])
+  τ.pullback contMDiff_subtypeVal isInvertible_mfderiv_subtype_val (apply_mfderiv_subtype_val g U)
 
 /-- The restriction of the time orientation of `T` is the time orientation of the restriction of
 `T`. -/
