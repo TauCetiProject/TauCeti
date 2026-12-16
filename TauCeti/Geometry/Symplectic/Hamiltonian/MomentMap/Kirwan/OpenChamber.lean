@@ -224,8 +224,8 @@ private theorem isOpen_univ_smul_image_val_and_subset
           openChamber α X} := by
   obtain ⟨O, hOo, hOW⟩ := isOpen_induced_iff.mp hW
   rw [← hOW, image_preimage_eq_inter_range, Subtype.range_val_subtype, hY]
-  refine ⟨hD.isOpen_univ_smul_inter_setOf_exists_mem_openChamber_apply_eq hT hB hsep hF ht hνc
-    hν hOo, ?_⟩
+  refine ⟨hD.isOpen_univ_smul_inter_setOf_exists_mem_openChamber_apply_eq hT.isTorus hB hsep hF
+    ht hνc hν hOo, ?_⟩
   intro y hy
   obtain ⟨g, -, p, hp, hy⟩ := Set.mem_univ_smul_iff.mp hy
   exact (hD.chamberMap_mem_openChamber_iff hT hB hsep hF ht hX hν).mpr ⟨g, p, hp, hy⟩

@@ -53,18 +53,12 @@ theorem SmoothTwoForm.IsMomentMap.mpullback_smul_of_mem_connectedComponent
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ := by
   have : T2Space G := I.t2Space_of_lieGroup ∞
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
-  -- Diffeomorph.smulContinuousMonoidHom assumes compactness of M.
-  -- Here only the group action is needed, and Diffeomorph.smul acts by a ↦ (x ↦ a • x).
-  let ρ : G →* (M ≃ₘ⟮I', I'⟯ M) :=
-    { toFun := Diffeomorph.smul I I' ∞
-      map_one' := Diffeomorph.ext fun x ↦ one_smul G x
-      map_mul' := fun a b ↦ Diffeomorph.ext fun x ↦ mul_smul a b x }
-  let S := (SmoothForm.diffeomorphStabilizer σ).comap ρ
+  have : ContMDiffConstSMul I' ∞ G M := ContMDiffSMul.contMDiffConstSMul I
+  let S := (SmoothForm.diffeomorphStabilizer σ).comap (Diffeomorph.smulMonoidHom I' ∞ G M)
   have mem (a : G) : a ∈ S ↔ SmoothForm.mpullback (fun x : M ↦ a • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) a) σ = σ := by
     rw [Subgroup.mem_comap, SmoothForm.mem_diffeomorphStabilizer]
-    -- The underlying map of ρ a is scalar multiplication by a.
-    rfl
+    simp only [Diffeomorph.smulMonoidHom_apply, Diffeomorph.coe_constSmul]
   have hexp (X : LeftInvariantDerivation I G) : lieExp X ∈ S := by
     rw [mem, lieExp_eq_mulInvariantExp]
     generalize leftInvariantDerivationEquivGroupLieAlgebra _ X = Z
