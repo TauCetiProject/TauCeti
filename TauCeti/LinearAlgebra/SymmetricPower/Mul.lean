@@ -11,7 +11,6 @@ public import TauCeti.LinearAlgebra.SymmetricPower.TensorProduct
 import Mathlib.LinearAlgebra.TensorProduct.Basis
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.LinearAlgebra.PiTensorProduct.SumSplit
-import TauCeti.LinearAlgebra.SymmetricAlgebra.Grading
 
 /-!
 # Products of symmetric powers
