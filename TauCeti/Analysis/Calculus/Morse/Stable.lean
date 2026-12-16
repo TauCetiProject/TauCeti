@@ -368,7 +368,7 @@ theorem IsNegativeGradient.dist_le_of_mem_stableSet (hφ : IsNegativeGradient φ
     (hzs : dist z x ≤ s) (hfz : f z < f x + c * (r - s)) {t : ℝ} (ht : 0 ≤ t) :
     dist (φ t z) x ≤ r :=
   dist_le_of_mem_stableSet_of_isIntegralCurve (hφ.isIntegralCurve z) hz hf hfx
-    (fun _ ↦ TauCeti.fderiv_neg_gradient_nonpos _ _) hc
+    (fun _ ↦ TauCeti.fderiv_apply_neg_gradient_nonpos _ _) hc
     (fun w h₁ h₂ ↦ TauCeti.mul_norm_neg_gradient_le_neg_fderiv (hgrad w h₁ h₂)) hzs hfz ht
 
 /-- **An energy barrier confines unstable trajectories.** The backward-time counterpart of
@@ -405,7 +405,7 @@ theorem _root_.IsIntegralCurve.dist_le_of_sub_lt_mul {γ : ℝ → E}
   -- A time `a ≤ t` at which `γ` is within distance `s` of `x`, close to its start `p`.
   obtain ⟨a, has, hat⟩ := (((hp.dist tendsto_const_nhds).eventually (gt_mem_nhds hps)).and
     (eventually_le_atBot t)).exists
-  exact hγ.dist_le_of_lt_add_mul hf (fun _ ↦ TauCeti.fderiv_neg_gradient_nonpos _ _) hc
+  exact hγ.dist_le_of_lt_add_mul hf (fun _ ↦ TauCeti.fderiv_apply_neg_gradient_nonpos _ _) hc
     (fun w h₁ h₂ ↦ TauCeti.mul_norm_neg_gradient_le_neg_fderiv (hgrad w h₁ h₂))
     (fun τ ↦ (hI τ).1) has.le (by linarith [(hI a).2]) hat
 

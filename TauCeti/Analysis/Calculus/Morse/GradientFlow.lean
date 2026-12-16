@@ -136,7 +136,7 @@ theorem hasDerivWithinAt_comp_neg_gradient
     HasDerivWithinAt (f ∘ γ) (-‖∇ f (γ t)‖ ^ 2) s t := by
   have hcomp := hf.hasFDerivAt.comp_hasDerivWithinAt t (hγ t ht)
   apply hcomp.congr_deriv
-  rw [TauCeti.fderiv_neg_gradient]
+  rw [TauCeti.fderiv_apply_neg_gradient]
 
 /-- The value of `f` is antitone along a negative gradient trajectory on a convex time domain. -/
 theorem antitoneOn_comp_neg_gradient

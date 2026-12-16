@@ -104,7 +104,7 @@ private theorem hasDerivAt_energy {t : ℝ} (hderiv : HasDerivAt γ (-∇ f (γ 
     (hdiff : DifferentiableAt ℝ f (γ t)) :
     HasDerivAt (fun s ↦ f (γ s) - f p) (-‖∇ f (γ t)‖ ^ 2) t := by
   refine ((hdiff.hasFDerivAt.comp_hasDerivAt t hderiv).congr_deriv ?_).sub_const _
-  rw [TauCeti.fderiv_neg_gradient]
+  rw [TauCeti.fderiv_apply_neg_gradient]
 
 /-- The data extracted from the hypotheses of the energy-decay theorem: a time `T` after which the
 trajectory is confined to a neighbourhood of `p` on which Łojasiewicz's inequality holds and `f`
