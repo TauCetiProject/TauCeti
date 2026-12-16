@@ -119,7 +119,7 @@ private theorem contDiffOn_adjointZerothOrder (i : Fin A.n) :
     ContDiffOn ℝ ∞
       (fun y ↦ (A.chartZeroOneZeroOrder i (hD.formalAdjoint cov) y).comp (apply ℝ F (1 : ℂ)))
       ((A.chart i).target ∩ (A.chart i).symm ⁻¹' (A.tangentHom.triv i).baseSet) :=
-  (A.contDiffOn_chartZeroOneZeroOrder_univ i hD cov hDs le_rfl).clm_comp contDiffOn_const
+  (A.contDiffOn_chartZeroOneZeroOrder_of_univ i hD cov hDs le_rfl).clm_comp contDiffOn_const
 
 omit [NormedSpace ℝ F] [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F] [FiniteDimensional ℝ F]
   [∀ x, IsScalarTower ℝ ℂ (V x)] [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]

@@ -8,17 +8,12 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Adjoint.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.Hom
 public import TauCeti.Analysis.Complex.OperatorNorm
-public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.ZeroOne.Basic
-import TauCeti.Geometry.Manifold.ContMDiff.Atlas
+import TauCeti.Analysis.Normed.Operator.FiniteDimensional
 import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Smooth
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
-import TauCeti.Topology.VectorBundle.Section
-import TauCeti.Topology.VectorBundle.Hom
-import TauCeti.Topology.VectorBundle.Trivialization
-import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
 
 /-!
 # The formal adjoint of a real Cauchy–Riemann operator in a chart
@@ -78,6 +73,11 @@ differentiability of `r` at the chart point.
 ## Main results
 
 * `TauCeti.FiniteBundleAtlas.coord_formalAdjoint_eq`: the chart form of `D*`.
+* `TauCeti.FiniteBundleAtlas.fderiv_coord_apply_one_sub_I_smul_eq_of_formalAdjoint_eq_zero`: the
+  equation `∂ₛ r - i ∂ₜ r = λᵢ Kᵢ r` in a chart.
+* `TauCeti.FiniteBundleAtlas.`
+  `norm_complexLinearPartL_fderiv_coord_apply_one_le_of_formalAdjoint_eq_zero`: the equation as the
+  inequality `‖∂r‖ ≤ (λᵢ ‖Kᵢ‖ / 2) ‖r‖`.
 * `TauCeti.FiniteBundleAtlas.eq_sum_smul_zeroOneFrame`,
   `TauCeti.FiniteBundleAtlas.formalAdjoint_eq_sum_zeroOneFrame`: a `(0,1)`-form in the chart
   frame, and the Leibniz expansion of `D*` in it.
@@ -91,7 +91,7 @@ differentiability of `r` at the chart point.
   antilinear map with its value at `1`, so it vanishes exactly where that value does
   (`TauCeti.FiniteBundleAtlas.coord_tangentHom_apply_one_eq_zero_iff`).
 * `TauCeti.FiniteBundleAtlas.contDiffOn_chartZeroOneZeroOrder` and
-  `TauCeti.FiniteBundleAtlas.contDiffOn_chartZeroOneZeroOrder_univ`: `Kᵢ` is `C^n` for a
+  `TauCeti.FiniteBundleAtlas.contDiffOn_chartZeroOneZeroOrder_of_univ`: `Kᵢ` is `C^n` for a
   `C^n` fibre metric and a `C^m` operator with `n ≤ m ≤ ∞`, locally or on the full chart overlap.
 * `TauCeti.FiniteBundleAtlas.contDiffOn_chartConformalFactor` and
   `TauCeti.FiniteBundleAtlas.chartConformalFactor_pos`: the conformal factor is positive
@@ -118,34 +118,6 @@ namespace TauCeti
 namespace FiniteBundleAtlas
 
 open SmoothAlmostComplexStructure
-
-/-! ### Reading differentiable one-forms -/
-
-section RealBundle
-
-variable {M : Type*} [TopologicalSpace M] [ChartedSpace ℂ M] [IsManifold 𝓘(ℝ, ℂ) 2 M]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-  {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, AddCommGroup (V x)]
-  [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)] [FiberBundle F V] [VectorBundle ℝ F V]
-  [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
-  (A : FiniteBundleAtlas ℂ M F V) (i : Fin A.n)
-
-/-- If a one-form is differentiable at a point, its reading evaluated at `1` is differentiable
-at the corresponding chart point. -/
-theorem differentiableAt_coord_apply_one [ContMDiffVectorBundle 1 F V 𝓘(ℝ, ℂ)]
-    {η : Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x}
-    {y : ℂ} (hy : y ∈ (A.chart i).target ∩ (A.chart i).symm ⁻¹' (A.tangentHom.triv i).baseSet)
-    (hη : MDifferentiableAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ →L[ℝ] F)) (fun x ↦
-      TotalSpace.mk' (ℂ →L[ℝ] F) (E := fun y ↦ TangentSpace 𝓘(ℝ, ℂ) y →L[ℝ] V y) x (η x))
-      ((A.chart i).symm y)) :
-    DifferentiableAt ℝ (fun z ↦ A.tangentHom.coord i η z 1) y := by
-  have hsymm : MDifferentiableAt 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (A.chart i).symm y :=
-    mdifferentiableAt_atlas_symm (chart_mem_atlas ℂ (A.center i)) hy.1
-  have hd := ((A.tangentHom.triv i).mdifferentiableAt_section_iff 𝓘(ℝ, ℂ) η hy.2).1 hη
-  rw [funext (A.tangentHom.coord_def i η), chart_tangentHom]
-  exact (hd.comp y hsymm).differentiableAt.clm_apply (differentiableAt_const (1 : ℂ))
-
-end RealBundle
 
 variable {M : Type*} [TopologicalSpace M] [ChartedSpace ℂ M]
 
@@ -441,7 +413,7 @@ theorem contDiffOn_chartZeroOneZeroOrder {u : Set M} (hu : IsOpen u)
 
 /-- For a globally `C^m` operator and a `C^n` fibre metric with `n ≤ m ≤ ∞`, the zeroth-order
 coefficient of `D*` is `C^n` on the full chart overlap. -/
-theorem contDiffOn_chartZeroOneZeroOrder_univ (hDs : ContMDiffCovariantDerivativeOn F m D univ)
+theorem contDiffOn_chartZeroOneZeroOrder_of_univ (hDs : ContMDiffCovariantDerivativeOn F m D univ)
     (hn : n ≤ m) :
     ContDiffOn ℝ n (A.chartZeroOneZeroOrder i (hD.formalAdjoint cov))
       ((A.chart i).target ∩ (A.chart i).symm ⁻¹' (A.tangentHom.triv i).baseSet) := by
@@ -640,6 +612,79 @@ theorem coord_formalAdjoint_eq
     ← Finset.smul_sum, Finset.sum_sub_distrib]
   simp only [b, r, Basis.coord_apply, smul_comm (_ : ℝ) Complex.I, ← Finset.smul_sum,
     (finBasis ℝ F).sum_repr]
+
+/-! ### The adjoint equation in a chart -/
+
+variable {η : Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x}
+
+/-- **The adjoint equation in a chart.** Suppose the complex structure of the atlas is
+orthogonal at the point read at `y`, the form `η` is antilinear for that structure nearby and
+`D* η = 0` at the point. If the reading `r z = ηᵢ(z)(1)` is differentiable at `y`, then
+
+`∂ₛ r(y) - i ∂ₜ r(y) = λᵢ(y) Kᵢ(y) (r y)`,
+
+where `λᵢ` is the conformal factor of the metric (`TauCeti.FiniteBundleAtlas.chartConformalFactor`)
+and `Kᵢ` the zeroth-order term of `D*` in chart `i`
+(`TauCeti.FiniteBundleAtlas.chartZeroOneZeroOrder`). -/
+theorem fderiv_coord_apply_one_sub_I_smul_eq_of_formalAdjoint_eq_zero
+    (i : Fin A.n) {y : ℂ}
+    (hy : y ∈ (A.chart i).target ∩ (A.chart i).symm ⁻¹' (A.tangentHom.triv i).baseSet)
+    (hJ : ∀ u v : TangentSpace 𝓘(ℝ, ℂ) ((A.chart i).symm y),
+      ⟪ofComplexManifold ℂ M _ u, ofComplexManifold ℂ M _ v⟫ = ⟪u, v⟫)
+    (hη01 : ∀ᶠ x in 𝓝 ((A.chart i).symm y), (ofComplexManifold ℂ M).IsZeroOneForm (η x))
+    (hη0 : hD.formalAdjoint cov η ((A.chart i).symm y) = 0)
+    (hr : DifferentiableAt ℝ (fun z ↦ A.tangentHom.coord i η z 1) y) :
+    fderiv ℝ (fun z ↦ A.tangentHom.coord i η z 1) y 1 -
+        Complex.I • fderiv ℝ (fun z ↦ A.tangentHom.coord i η z 1) y Complex.I =
+      A.chartConformalFactor i y •
+        A.chartZeroOneZeroOrder i (hD.formalAdjoint cov) y (A.tangentHom.coord i η y 1) := by
+  have h := A.coord_formalAdjoint_eq i hD cov hy hJ hη01 hr
+  have hx := (A.mem_tangentHom_triv_baseSet_iff.1 hy.2).2
+  rw [A.coord_eq_continuousLinearMapAt (i := i) hx, hη0, map_zero, eq_comm, sub_eq_zero] at h
+  rw [h, smul_inv_smul₀ (A.chartConformalFactor_pos i hy.1).ne']
+
+/-- **The adjoint equation as a Cauchy–Riemann inequality for `∂`.** Suppose the complex
+structure of the atlas is orthogonal at the point read at `y`, the form `η` is antilinear for
+that structure nearby and `D* η = 0` at the point. The reading `r z = ηᵢ(z)(1)` satisfies
+
+`‖∂r(y)‖ ≤ (λᵢ(y) ‖Kᵢ(y)‖ / 2) ‖r y‖`,
+
+where `∂r(y)` is the complex-linear part of the real derivative of `r`, `λᵢ` the conformal factor
+and `Kᵢ` the zeroth-order term of `D*` in chart `i`. This holds even when `r` is not differentiable
+at `y`, since the derivative then defaults to zero. -/
+theorem norm_complexLinearPartL_fderiv_coord_apply_one_le_of_formalAdjoint_eq_zero
+    (i : Fin A.n) {y : ℂ}
+    (hy : y ∈ (A.chart i).target ∩ (A.chart i).symm ⁻¹' (A.tangentHom.triv i).baseSet)
+    (hJ : ∀ u v : TangentSpace 𝓘(ℝ, ℂ) ((A.chart i).symm y),
+      ⟪ofComplexManifold ℂ M _ u, ofComplexManifold ℂ M _ v⟫ = ⟪u, v⟫)
+    (hη01 : ∀ᶠ x in 𝓝 ((A.chart i).symm y), (ofComplexManifold ℂ M).IsZeroOneForm (η x))
+    (hη0 : hD.formalAdjoint cov η ((A.chart i).symm y) = 0) :
+    ‖ContinuousLinearMap.complexLinearPartL (fderiv ℝ (fun z ↦ A.tangentHom.coord i η z 1) y)‖ ≤
+      A.chartConformalFactor i y * ‖A.chartZeroOneZeroOrder i (hD.formalAdjoint cov) y‖ / 2 *
+        ‖A.tangentHom.coord i η y 1‖ := by
+  have hlam : 0 < A.chartConformalFactor i y :=
+    A.chartConformalFactor_pos i hy.1
+  by_cases hr : DifferentiableAt ℝ (fun z ↦ A.tangentHom.coord i η z 1) y
+  case neg =>
+    rw [fderiv_zero_of_not_differentiableAt hr, map_zero, norm_zero]
+    positivity
+  set L := ContinuousLinearMap.complexLinearPartL
+    (fderiv ℝ (fun z ↦ A.tangentHom.coord i η z 1) y)
+  have h1 : L 1 = (2⁻¹ : ℝ) • A.chartConformalFactor i y •
+      A.chartZeroOneZeroOrder i (hD.formalAdjoint cov) y (A.tangentHom.coord i η y 1) := by
+    simp only [L, ContinuousLinearMap.complexLinearPartL_apply,
+      ContinuousLinearMap.complexLinearPart_apply, smul_eq_mul, mul_one]
+    rw [A.fderiv_coord_apply_one_sub_I_smul_eq_of_formalAdjoint_eq_zero hD cov i hy hJ hη01 hη0 hr]
+  rw [L.opNorm_eq_norm_apply_of_finrank_eq_one (finrank_self ℂ) (norm_one (α := ℂ)), h1,
+    norm_smul, norm_smul, Real.norm_of_nonneg hlam.le, norm_inv, Real.norm_two]
+  calc 2⁻¹ * (A.chartConformalFactor i y *
+          ‖A.chartZeroOneZeroOrder i (hD.formalAdjoint cov) y (A.tangentHom.coord i η y 1)‖)
+      ≤ 2⁻¹ * (A.chartConformalFactor i y *
+          (‖A.chartZeroOneZeroOrder i (hD.formalAdjoint cov) y‖ *
+            ‖A.tangentHom.coord i η y 1‖)) := by
+        gcongr
+        exact ContinuousLinearMap.le_opNorm _ _
+    _ = _ := by ring
 
 end FiniteBundleAtlas
 

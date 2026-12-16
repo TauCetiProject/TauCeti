@@ -306,7 +306,7 @@ private theorem exists_eventually_chartBound_le (A : FiniteBundleAtlas ℂ M ℂ
     {y : ℂ} (hy : y ∈ A.image i) : ∃ B, ∀ᶠ w in 𝓝 y, chartBound hD cov A i w ≤ B := by
   have : IsManifold 𝓘(ℝ, ℂ) ∞ M := IsManifold.restrictScalars ℝ ‹_›
   have hsub := A.image_subset_target_inter_preimage_baseSet_tangentHom i
-  have hK := A.contDiffOn_chartZeroOneZeroOrder_univ (n := 0) i hD cov hDs bot_le
+  have hK := A.contDiffOn_chartZeroOneZeroOrder_of_univ (n := 0) i hD cov hDs bot_le
   have hC : ContinuousOn (chartBound hD cov A i) (A.image i) :=
     (((A.contDiffOn_chartConformalFactor (n := ∞) i).continuousOn.mono fun z hz ↦ (hsub hz).1).mul
       (hK.continuousOn.mono hsub).norm).div_const 2
