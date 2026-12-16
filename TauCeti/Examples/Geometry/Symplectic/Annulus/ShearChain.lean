@@ -569,6 +569,19 @@ theorem one_lt_stripGeneratingSource_shearChainGradientCurve_snd {q : ZMod 2 →
 
 /-! ### Two fixed points from the boundary displacements -/
 
+/-- **The closing defect on the lower boundary line.** With every input momentum `0`, the broken
+orbit of the chain from `x` ends at `x - 1/8`: the lower boundary line moves by `-1/8`. -/
+theorem stripClosingDefect_shearChain_zero (x : ℝ) :
+    stripClosingDefect (fun k : ℕ ↦ shearChain k) 2 x 0 = -1 / 8 := by
+  norm_num [stripClosingDefect_def, stripBrokenOrbitEnd_succ, Fin.init_def]
+
+/-- **The closing defect on the upper boundary line.** With every input momentum `1`, the broken
+orbit of the chain from `x` ends at `x + 1/8`: the upper boundary line moves by `1/8`. -/
+theorem stripClosingDefect_shearChain_one (x : ℝ) :
+    stripClosingDefect (fun k : ℕ ↦ shearChain k) 2 x 1 = 1 / 8 := by
+  norm_num [stripClosingDefect_def, stripBrokenOrbitEnd_succ, Fin.init_def]
+  ring
+
 /-- **The chain has two interior fixed points.** The two shears preserve area, twist negatively and
 positively, and move the lower boundary line by `-1/8` and the upper one by `1/8`, so
 `TauCeti.exists_periodic_prodMap_coe_ne_and_snd_mem_Ioo_of_det_eq_one` gives two periodic chains
@@ -606,10 +619,8 @@ example : ∃ z z' : ZMod 2 → ℝ × ℝ,
       rw [h₂] at h₁
       exact Prod.ext (by linarith) h₂)
     (fun k _ x ↦ by rw [shearChain_eq_affineShear]) (fun k _ x ↦ by rw [shearChain_eq_affineShear])
-    (fun x ↦ by norm_num [stripClosingDefect_def, stripBrokenOrbitEnd_succ, Fin.init_def])
-    (fun x ↦ by
-      norm_num [stripClosingDefect_def, stripBrokenOrbitEnd_succ, Fin.init_def]
-      linarith)
+    (fun x ↦ by norm_num [stripClosingDefect_shearChain_zero])
+    (fun x ↦ by norm_num [stripClosingDefect_shearChain_one])
 
 /-! ### The opposite sign of the generators reverses the flow -/
 
@@ -784,9 +795,7 @@ theorem not_injective_relativeCohomologyCup_empty_shearChain (R : Type*) [CommRi
       · simp only [Nat.cast_zero, shearChain_zero]
         linarith
       · simp at hkP)
-    (fun x ↦ by norm_num [stripClosingDefect_def, stripBrokenOrbitEnd_succ, Fin.init_def])
-    (fun x ↦ by
-      norm_num [stripClosingDefect_def, stripBrokenOrbitEnd_succ, Fin.init_def]
-      linarith) (by decide) u
+    (fun x ↦ by norm_num [stripClosingDefect_shearChain_zero])
+    (fun x ↦ by norm_num [stripClosingDefect_shearChain_one]) (by decide) u
 
 end TauCeti.Examples.Annulus
