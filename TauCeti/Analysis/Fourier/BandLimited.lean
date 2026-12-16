@@ -78,6 +78,11 @@ theorem fourierInv {G : ℝ → ℂ} (hG : MemLp G 2) (hs : ∀ ξ, B < |ξ| →
     IsBandLimited B (𝓕⁻ G) :=
   isBandLimited_iff.mpr ⟨G, hG, hs, rfl⟩
 
+/-- A signal with band limit `B` also has band limit `B'` whenever `B ≤ B'`. -/
+theorem mono {B' : ℝ} (hf : IsBandLimited B f) (h : B ≤ B') : IsBandLimited B' f := by
+  obtain ⟨G, hG, hs, rfl⟩ := isBandLimited_iff.mp hf
+  exact fourierInv hG fun ξ hξ => hs ξ (h.trans_lt hξ)
+
 private theorem integrable_spectrum {G : ℝ → ℂ} (hG : MemLp G 2)
     (hs : ∀ x, B < |x| → G x = 0) : Integrable G := by
   refine (Lp.integrable_of_ae_bandlimited (t := 2 * π * B) (hG.toLp G) ?_).congr hG.coeFn_toLp
