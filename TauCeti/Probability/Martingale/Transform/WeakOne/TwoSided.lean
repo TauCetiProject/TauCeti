@@ -8,7 +8,6 @@ module
 public import TauCeti.MeasureTheory.Function.Lorentz
 public import TauCeti.Probability.Martingale.OnCover
 import TauCeti.Algebra.BigOperators.Intervals
-import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 import TauCeti.Probability.Martingale.OnCover.Stopping
 import TauCeti.Probability.Martingale.OnCover.TwoSidedStopping
 import TauCeti.Probability.Martingale.Transform.Normalization
@@ -36,6 +35,11 @@ for every martingale on a cover `f` that is almost everywhere constant up to tim
 weak `(1, 1)` estimate for the terminal transform that Hytönen, van Neerven, Veraar and Weis
 deduce from Gundy's decomposition. No bound on the coefficients is assumed, and no separability of
 `E`: the coefficients enter through the transform alone.
+
+For arbitrary exponents `p` and `r`, an `L^{p,r}` bound `‖T g‖_{p,r} ≤ K ‖g b‖_p` on the finite
+tests `g` on `[a, b]` extends with the same constant to every martingale on a cover that is almost
+everywhere constant up to time `a`
+(`TauCeti.MartingaleOnCover.eLorentzNorm_transform_le_of_ae_eq`).
 
 ## Implementation notes
 
@@ -104,45 +108,6 @@ private theorem transform_ae_eq {z : Ω → E →L[ℝ] Y} {v v' : ℤ → Ω �
 
 variable [SigmaFiniteFiltration μ ℱ]
 
-/-- The weak `(q, q)` bound on finite tests, applied to the single difference `d • x` revealed at
-time `j` (`TauCeti.martingaleOnCover_ite`), bounds the transform of `d • x` by `v j`. These
-are the tests that control the normalized coefficients of
-`TauCeti.exists_normalized_coefficients`. -/
-private theorem eLorentzNorm_apply_smul_le {z : Ω → E →L[ℝ] Y} {v : ℤ → Ω → E →L[ℝ] Y}
-    {q : ℝ} (hq : 1 ≤ q) {K : ℝ≥0}
-    (hK : ∀ ⦃a' b' : ℤ⦄, a' ≤ b' → ∀ ⦃g : ℤ → Ω → E⦄, MartingaleOnCover g ℱ μ →
-      (∀ j ≤ a', g j = g a') → (∀ j, b' ≤ j → g j = g b') → MemLp (g b') (ENNReal.ofReal q) μ →
-      eLorentzNorm (fun ω ↦ z ω (g a' ω) + ∑ j ∈ Ioc a' b', v j ω (g j ω - g (j - 1) ω))
-        (ENNReal.ofReal q) ∞ μ ≤ K * eLpNorm (g b') (ENNReal.ofReal q) μ)
-    {j : ℤ} {d : Ω → ℝ} (hd : StronglyMeasurable[ℱ j] d) (hd1 : ∀ ω, |d ω| ≤ 1)
-    (hdi : Integrable d μ) (hd0 : μ[d | ℱ (j - 1)] =ᵐ[μ] 0) (x : E) :
-    eLorentzNorm (fun ω ↦ v j ω (d ω • x)) (ENNReal.ofReal q) ∞ μ ≤
-      K * eLpNorm (fun ω ↦ d ω • x) (ENNReal.ofReal q) μ := by
-  have hdx : Integrable (fun ω ↦ d ω • x) μ := hdi.smul_const x
-  have hmem : MemLp (fun ω ↦ d ω • x) (ENNReal.ofReal q) μ :=
-    (MeasureTheory.memLp_one_iff_integrable.2 hdx).of_le_of_le
-      (memLp_top_of_bound hdx.aestronglyMeasurable ‖x‖ (.of_forall fun ω ↦ by
-        rw [norm_smul]
-        exact mul_le_of_le_one_left (norm_nonneg x) (by simpa using hd1 ω)))
-      one_ne_zero (ENNReal.one_le_ofReal.2 hq) le_top
-  have hj1 : ¬ j ≤ j - 1 := by omega
-  have hlt (i : ℤ) (hi : i ≤ j - 1) : ¬ j ≤ i := by omega
-  have hc : μ[fun ω ↦ d ω • x | ℱ (j - 1)] =ᵐ[μ] 0 := by
-    have h := (ContinuousLinearMap.toSpanSingleton ℝ x).comp_condExp_comm (m := ℱ (j - 1)) hdi
-    have hfun : ⇑(ContinuousLinearMap.toSpanSingleton ℝ x) ∘ d = fun ω ↦ d ω • x := by
-      funext ω
-      simp
-    rw [hfun] at h
-    filter_upwards [h, hd0] with ω hω h0
-    simpa [h0] using hω.symm
-  have h := hK (sub_le_self j zero_le_one) (martingaleOnCover_ite (hd.smul_const x) hdx hc)
-    (fun i hi ↦ by simp [hlt i hi, hj1]) (fun i hi ↦ by simp [hi]) (by simpa using hmem)
-  have hIoc : Ioc (j - 1) j = {j} := by
-    ext i
-    simp only [mem_Ioc, mem_singleton]
-    omega
-  simpa [hIoc, hj1] using h
-
 /-- The weak `(q, q)` bound on finite tests gives the weak `(q, q)` bound for the transform by
 `v'` of every martingale `g` for the shifted filtration `k ↦ ℱ (a + k)` with tail-measurable
 initial value, when `v'` agrees with `v` on martingale differences. The extension of `g` to a
@@ -187,6 +152,35 @@ private theorem eLorentzNorm_shift_transform_le {z : Ω → E →L[ℝ] Y} {v v'
     _ ≤ K * eLpNorm (G b) (ENNReal.ofReal q) μ := hK hab hG hGa hGb' (hGb ▸ hgn)
     _ = K * eLpNorm (g n) (ENNReal.ofReal q) μ := by rw [hGb]
 
+/-- For arbitrary exponents `p` and `r`, an `L^{p,r}` bound `‖T g‖_{p,r} ≤ K ‖g b‖_p` for the
+transform on the finite tests `g` on the window `[a, b]` extends with the same constant `K` to
+every martingale on a cover `f` that is almost everywhere constant up to time `a`, with
+`f b ∈ Lᵖ`. -/
+theorem eLorentzNorm_transform_le_of_ae_eq {f : ℤ → Ω → E} (hf : MartingaleOnCover f ℱ μ)
+    {a b : ℤ} (hab : a ≤ b) (hfa : ∀ j ≤ a, f j =ᵐ[μ] f a) {p r : ℝ≥0∞} (hfb : MemLp (f b) p μ)
+    {z : Ω → E →L[ℝ] Y} {v : ℤ → Ω → E →L[ℝ] Y} {K : ℝ≥0}
+    (hK : ∀ ⦃g : ℤ → Ω → E⦄, MartingaleOnCover g ℱ μ → (∀ j ≤ a, g j = g a) →
+      (∀ j, b ≤ j → g j = g b) → MemLp (g b) p μ →
+      eLorentzNorm (fun ω ↦ z ω (g a ω) + ∑ j ∈ Ioc a b, v j ω (g j ω - g (j - 1) ω)) p r μ ≤
+        K * eLpNorm (g b) p μ) :
+    eLorentzNorm (fun ω ↦ z ω (f a ω) + ∑ j ∈ Ioc a b, v j ω (f j ω - f (j - 1) ω)) p r μ ≤
+      K * eLpNorm (f b) p μ := by
+  -- The finite test `G` agrees with `f` a.e. on `[a, b]`, so it has a.e. the same transform and
+  -- terminal value.
+  obtain ⟨G, hG, hGa, hGb, hfG⟩ := exists_ae_eq_window hf hab hfa
+  calc eLorentzNorm (fun ω ↦ z ω (f a ω) + ∑ j ∈ Ioc a b, v j ω (f j ω - f (j - 1) ω)) p r μ
+      = eLorentzNorm (fun ω ↦ z ω (G a ω) + ∑ j ∈ Ioc a b, v j ω (G j ω - G (j - 1) ω)) p r μ := by
+        refine eLorentzNorm_congr_ae ?_
+        have hfG' : ∀ᵐ ω ∂μ, ∀ j ∈ Icc a b, f j ω = G j ω :=
+          (eventually_all_finset (Icc a b)).2 fun j hj ↦ hfG j (mem_Icc.1 hj).1 (mem_Icc.1 hj).2
+        filter_upwards [hfG'] with ω hω
+        rw [hω a (left_mem_Icc.2 hab)]
+        refine congrArg _ (sum_congr rfl fun j hj ↦ ?_)
+        obtain ⟨haj, hjb⟩ := mem_Ioc.1 hj
+        rw [hω j (mem_Icc.2 ⟨haj.le, hjb⟩), hω (j - 1) (mem_Icc.2 ⟨by omega, by omega⟩)]
+    _ ≤ K * eLpNorm (G b) p μ := hK hG hGa hGb (hfb.ae_eq (hfG b hab le_rfl))
+    _ = K * eLpNorm (f b) p μ := by rw [eLpNorm_congr_ae (hfG b hab le_rfl)]
+
 /-- **Weak `L¹` bound for martingale transforms on a window of `ℤ`.** Let `ℱ` be a filtration
 indexed by `ℤ` with σ-finite levels, let `z` be a coefficient field with a.e. strongly measurable
 orbits and `v` predictable coefficient fields, and let `1 ≤ q < ∞`. Suppose that on every finite
@@ -218,8 +212,15 @@ theorem eLorentzNorm_transform_le {f : ℤ → Ω → E} (hf : MartingaleOnCover
   have hL (j : ℤ) (x : E) : ∀ᵐ ω ∂μ, ‖v' j ω x‖ₑ ≤ L * ‖x‖ₑ := by
     have hLp : (2 : ℝ≥0∞) ^ (ENNReal.ofReal q)⁻¹.toReal * K = L := by
       simp [hLdef, ENNReal.toReal_ofReal hq0.le, ENNReal.coe_rpow_of_nonneg _ (inv_nonneg.2 hq0.le)]
+    -- The bound by the terminal value is also a bound by the running maximum.
     exact hLp ▸ hv'w j x _ K (ENNReal.ofReal_pos.2 hq0).ne' ENNReal.ofReal_ne_top
-      fun d hd hd1 hdi hd0 ↦ eLorentzNorm_apply_smul_le hq hK hd hd1 hdi hd0 x
+      fun d hd hd1 hdi hd0 ↦ le_mul_eLpNorm_smul_of_transform_le (z := z)
+        (N := (eLorentzNorm · (ENNReal.ofReal q) ∞ μ)) (ENNReal.one_le_ofReal.2 hq)
+        (fun a' b' hab' g hg hga hgb hgq ↦ by
+          rw [funext (martingaleTransform_apply z v a' g b')]
+          exact (hK hab' hg hga hgb hgq).trans (mul_le_mul_right (eLpNorm_mono_eNorm
+            hgq.aestronglyMeasurable fun ω ↦ by simpa using eNorm_le_runningMax le_rfl) _))
+        hd (.of_forall hd1) hdi hd0 x
   -- Replace `f` by a version `g` whose value `g a` is tail-measurable.
   obtain ⟨g, hg, hfg, hga⟩ := exists_ae_eq_stronglyMeasurable_iInf hf hfa
   -- Shift the window to the filtration `k ↦ ℱ (a + k)` indexed by `ℕ`, on which `g` stopped at `b`

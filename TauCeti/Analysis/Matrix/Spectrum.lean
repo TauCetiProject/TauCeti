@@ -717,13 +717,8 @@ theorem exists_simultaneous_diagonal_real {ι : Type*} [Fintype ι] [DecidableEq
     ∃ (P : GL ι ℝ) (lam : ι → ℝ),
       (P : Matrix ι ι ℝ)ᵀ * A * (P : Matrix ι ι ℝ) = 1 ∧
       (P : Matrix ι ι ℝ)ᵀ * C * (P : Matrix ι ι ℝ) = Matrix.diagonal lam := by
-  let e := Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card ι))
-  let lo : LinearOrder ι := LinearOrder.lift' e.symm e.symm.injective
-  obtain ⟨P₁, -, hP₁_lo⟩ := letI := lo; hA.exists_isUpperTriangular_conjTranspose_mul_mul_eq_one
-  rw [Matrix.conjTranspose_eq_transpose_of_trivial] at hP₁_lo
-  -- The LDL lemma's `1` uses the `DecidableEq ι` derived from `lo`, not the ambient instance;
-  -- the two instances agree since `DecidableEq ι` is a subsingleton.
-  have hP₁ : P₁ᵀ * A * P₁ = 1 := by convert hP₁_lo
+  obtain ⟨P₁, hP₁⟩ := hA.exists_conjTranspose_mul_mul_eq_one
+  rw [Matrix.conjTranspose_eq_transpose_of_trivial] at hP₁
   let uP₁ : GL ι ℝ := ⟨P₁, P₁ᵀ * A, mul_eq_one_comm.mp hP₁, hP₁⟩
   set M := P₁ᵀ * C * P₁
   have hM : M.IsHermitian := by

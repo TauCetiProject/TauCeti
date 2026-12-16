@@ -9,10 +9,12 @@ public import Mathlib.RingTheory.RootsOfUnity.Complex
 public import TauCeti.AlgebraicTopology.FermatFiber.PhamSkeleton
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Join.Indexed
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Finite
+public import Mathlib.Topology.Homotopy.Equiv
 import Mathlib.Analysis.Complex.Order
 import TauCeti.Data.Finsupp.Sigma
 import TauCeti.RingTheory.RootsOfUnity.Basic
 import TauCeti.RingTheory.RootsOfUnity.Complex.Polar
+import TauCeti.Topology.Homotopy.DeformationRetract
 
 /-!
 # The Pham skeleton of a Fermat fibre is a finite join
@@ -32,14 +34,20 @@ coordinate the weight is zero, so the phase is forgotten, which is exactly how t
 points. Multiplying coordinates by roots of unity corresponds to relabelling the vertices.
 
 The statement holds for every `n`: for `n = 0` both spaces are empty, and for `n = 1` both are the
-discrete set `μ_{k₀}`. Combined with `TauCeti.phamStrongRetraction`, it identifies the homotopy type
-of the Fermat fibre with that of the join of the `μ_{kᵢ}`, which for `n ≥ 2` is a bouquet of
+discrete set `μ_{k₀}`. Combined with the equivariant strong deformation retraction
+`TauCeti.phamStrongRetraction` of the Fermat fibre onto its skeleton, it gives a homotopy
+equivalence of the Fermat fibre itself with the join of the `μ_{kᵢ}`, again compatible with the
+root-of-unity actions. Through it, homotopy groups and connectivity of the join transfer to the
+Fermat fibre (`HomotopyGroup.mulEquivOfHomotopyEquiv`). For `n ≥ 2` the join is a bouquet of
 `∏ᵢ (kᵢ - 1)` spheres of dimension `n - 1`; that bouquet theorem is not part of this file.
 
 ## Main definitions
 
 * `TauCeti.phamSkeletonHomeomorphJoin k hk`: the homeomorphism of the Pham skeleton with the
   realization of the join of the groups `μ_{kᵢ}`.
+* `TauCeti.fermatFiberHomotopyEquivJoin k hk`: the homotopy equivalence of the Fermat fibre with
+  the realization of the same join, restricting to `TauCeti.phamSkeletonHomeomorphJoin` on the
+  skeleton.
 
 ## Main results
 
@@ -54,6 +62,11 @@ of the Fermat fibre with that of the join of the `μ_{kᵢ}`, which for `n ≥ 2
 * `TauCeti.phamSkeletonHomeomorphJoin_mulRoots_apply_val`: the homeomorphism intertwines
   multiplication of the coordinates by roots of unity with the corresponding relabelling of the
   join.
+* `TauCeti.fermatFiberHomotopyEquivJoin_apply`, `TauCeti.fermatFiberHomotopyEquivJoin_symm_apply`:
+  the homotopy equivalence is Pham's retraction followed by the homeomorphism, and its homotopy
+  inverse is the inverse homeomorphism followed by the inclusion of the skeleton.
+* `TauCeti.fermatFiberHomotopyEquivJoin_mulRoots_apply_val`: the homotopy equivalence intertwines
+  multiplication of the coordinates by roots of unity with the relabelling of the join.
 
 ## References
 
@@ -65,7 +78,7 @@ public section
 
 noncomputable section
 
-open Complex AbstractSimplicialComplex
+open Complex AbstractSimplicialComplex ContinuousMap
 open scoped ComplexOrder
 
 namespace TauCeti
@@ -362,5 +375,53 @@ theorem phamSkeletonHomeomorphJoin_mulRoots_apply_val (hk : ∀ i, k i ≠ 0)
       s.val.val i = ‖s.val.val i‖ * (((u i : ℂˣ) : ℂ)⁻¹ * ((ζ : ℂˣ) : ℂ)) := by
     rw [mul_left_comm (‖s.val.val i‖ : ℂ), eq_inv_mul_iff_mul_eq₀ hu]
   rw [if_congr hcond rfl rfl]
+
+/-! ### The homotopy type of the Fermat fibre -/
+
+/-- **The Fermat fibre is homotopy equivalent to the join of the groups `μ_{kᵢ}`.** The homotopy
+equivalence is Pham's retraction `TauCeti.phamRetraction` of the fibre
+`{z ∈ ℂⁿ | ∑ᵢ zᵢ ^ kᵢ = 1}` onto its Pham skeleton, followed by the homeomorphism
+`TauCeti.phamSkeletonHomeomorphJoin` of the skeleton with the realization of the indexed join of
+the groups of roots of unity; its homotopy inverse is the inverse homeomorphism followed by the
+inclusion of the skeleton. -/
+noncomputable def fermatFiberHomotopyEquivJoin (hk : ∀ i, k i ≠ 0) :
+    fermatFiber k ≃ₕ (indexedJoin fun i : Fin n => rootsOfUnity (k i) ℂ).Realization :=
+  (ContinuousMap.HomotopyEquiv.ofDeformationRetraction (phamInclusion k) (phamRetraction k hk)
+      (fun s => by simp)
+      (HomotopicRel.homotopic ⟨phamHomotopy k hk⟩).symm).symm.trans
+    (phamSkeletonHomeomorphJoin k hk).toHomotopyEquiv
+
+/-- The homotopy equivalence of the Fermat fibre with the join retracts a point onto the Pham
+skeleton and then applies `TauCeti.phamSkeletonHomeomorphJoin`. -/
+@[simp]
+theorem fermatFiberHomotopyEquivJoin_apply (hk : ∀ i, k i ≠ 0) (z : fermatFiber k) :
+    fermatFiberHomotopyEquivJoin k hk z =
+      phamSkeletonHomeomorphJoin k hk (phamRetraction k hk z) := by
+  rw [fermatFiberHomotopyEquivJoin, HomotopyEquiv.trans_apply, Homeomorph.coe_toHomotopyEquiv,
+    HomotopyEquiv.ofDeformationRetraction_symm_apply]
+
+/-- The homotopy inverse of the homotopy equivalence of the Fermat fibre with the join sends a
+join point to its point of the Pham skeleton, read in the Fermat fibre. -/
+@[simp]
+theorem fermatFiberHomotopyEquivJoin_symm_apply (hk : ∀ i, k i ≠ 0)
+    (x : (indexedJoin fun i : Fin n => rootsOfUnity (k i) ℂ).Realization) :
+    (fermatFiberHomotopyEquivJoin k hk).symm x =
+      phamInclusion k ((phamSkeletonHomeomorphJoin k hk).symm x) := by
+  rw [fermatFiberHomotopyEquivJoin, HomotopyEquiv.symm_trans, HomotopyEquiv.trans_apply,
+    ← Homeomorph.symm_toHomotopyEquiv, Homeomorph.coe_toHomotopyEquiv]
+  exact HomotopyEquiv.ofDeformationRetraction_apply _ _ _ _ _
+
+/-- The homotopy equivalence of the Fermat fibre with the join is equivariant: multiplying the
+coordinates by roots of unity `uᵢ` corresponds to the relabelling `⟨i, ζ⟩ ↦ ⟨i, uᵢ ζ⟩` of the
+vertices of the join. -/
+theorem fermatFiberHomotopyEquivJoin_mulRoots_apply_val (hk : ∀ i, k i ≠ 0)
+    (u : ∀ i, rootsOfUnity (k i) ℂ) (z : fermatFiber k) (v : Σ i : Fin n, rootsOfUnity (k i) ℂ) :
+    (fermatFiberHomotopyEquivJoin k hk
+        (z.mulRoots (fun i => ((u i : ℂˣ) : ℂ)) fun i =>
+          (mem_rootsOfUnity' _ _).1 (u i).property)).val v =
+      (fermatFiberHomotopyEquivJoin k hk z).val ⟨v.1, (u v.1)⁻¹ * v.2⟩ := by
+  rw [fermatFiberHomotopyEquivJoin_apply, fermatFiberHomotopyEquivJoin_apply,
+    phamRetraction_mulRoots]
+  exact phamSkeletonHomeomorphJoin_mulRoots_apply_val k hk u _ v
 
 end TauCeti
