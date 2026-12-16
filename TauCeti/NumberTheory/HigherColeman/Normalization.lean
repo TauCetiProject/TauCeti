@@ -24,12 +24,13 @@ stratum. On another stratum `w'` the two normalizations differ by the character
 * The global scalar does not depend on the compatible stratum: a Weyl orbit contains only one
   dominant weight, so if `w` is compatible, then `ν_{w'}(κ) = ν_w(κ)` exactly when `w'` is.
 * For `w` compatible, `ν_w(κ)` is the largest torus weight. For every `w'`, the character
-  `ν_w(κ) - ν_{w'}(κ)` is `x - w'⁻¹ w x` for the dominant weight `x = -w⁻¹ w₀ (κ + ρ)`, and a
-  dominant weight strictly maximizes over its Weyl orbit the pairing with every coweight positive
-  on the simple roots. So if `w'` is not compatible, the character pairs strictly positively with
-  every such coweight: the exponent of `p` in the factor relating the two normalizations on the
-  stratum `w'` is positive. For integral `κ` the character is moreover a natural sum of simple
-  roots, `x` being dominant integral.
+  `ν_w(κ) - ν_{w'}(κ)` is `x - w'⁻¹ w x` for the dominant weight `x = -w⁻¹ w₀ (κ + ρ)`
+  (`TauCeti.stratumTorusWeight_sub_stratumTorusWeight`), and a dominant weight strictly maximizes
+  over its Weyl orbit the pairing with every coweight positive on the simple roots. So if `w'` is
+  not compatible, the character pairs strictly positively with every such coweight: the exponent
+  of `p` in the factor relating the two normalizations on the stratum `w'` is positive. For
+  integral `κ` the character is moreover a natural sum of simple roots, `x` being dominant
+  integral.
 
 The trace factor `w⁻¹ w₀ ρ + ρ` of the stratum `w` is computed in
 `TauCeti.inv_mul_smul_weylVector_add_weylVector`.
@@ -61,15 +62,6 @@ variable {ι : Type u} {R : Type v} {M : Type w} {N : Type x}
   [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
   {P : RootPairing ι R M N} [Finite ι] {b : P.Base} [Invertible (2 : R)] [LinearOrder R]
   [IsStrictOrderedRing R] [P.IsCrystallographic] [P.IsReduced] {w₀ w : P.weylGroup} {κ : M}
-
-omit [P.IsCrystallographic] [P.IsReduced] in
-/-- The torus weights of two strata differ by `x - w'⁻¹ w x`, for `x = -w⁻¹ w₀ (κ + ρ)`. -/
-private theorem stratumTorusWeight_sub_stratumTorusWeight (w' : P.weylGroup) :
-    stratumTorusWeight P b w₀ w κ - stratumTorusWeight P b w₀ w' κ =
-      -((w⁻¹ * w₀) • (κ + weylVector P b)) -
-        (w'⁻¹ * w) • -((w⁻¹ * w₀) • (κ + weylVector P b)) := by
-  rw [← add_sub_add_right_eq_sub _ _ (weylVector P b), stratumTorusWeight_add_weylVector,
-    stratumTorusWeight_add_weylVector, smul_neg, smul_smul, mul_assoc, mul_inv_cancel_left]
 
 /-- **All the strata compatible with `κ` have the same torus weight.** If `-w⁻¹ w₀ (κ + ρ)` is
 dominant, then `ν_{w'}(κ) = ν_w(κ)` exactly when `-w'⁻¹ w₀ (κ + ρ)` is dominant too, since a Weyl
@@ -113,7 +105,7 @@ theorem rootLE_stratumTorusWeight (hκ : ∀ i ∈ b.support, ∃ n : ℤ, P.cor
 dominant and `-w'⁻¹ w₀ (κ + ρ)` is not, then `ν_w(κ) - ν_{w'}(κ)` pairs strictly positively with
 every coweight `c` that is positive on the simple roots: it is `x - w'⁻¹ w x` for the dominant
 weight `x = -w⁻¹ w₀ (κ + ρ)`, which strictly maximizes the pairing with `c` over its Weyl orbit
-(`TauCeti.toLinearMap_smul_apply_lt_of_mem_dominantChamber`). For the cocharacter `λ'` of a
+(`RootPairing.toLinearMap_smul_apply_lt_of_mem_dominantChamber`). For the cocharacter `λ'` of a
 strictly dominant torus element `t = λ'(p) u` this pairing is the exponent of `p` in the scalar
 `(ν_w(κ) - ν_{w'}(κ))(t)` relating the normalizations on the stratum `w'`. -/
 theorem toLinearMap_stratumTorusWeight_sub_apply_pos {w' : P.weylGroup}
@@ -122,7 +114,7 @@ theorem toLinearMap_stratumTorusWeight_sub_apply_pos {w' : P.weylGroup}
     (hc : ∀ i ∈ b.support, 0 < P.root' i c) :
     0 < P.toLinearMap (stratumTorusWeight P b w₀ w κ - stratumTorusWeight P b w₀ w' κ) c := by
   rw [stratumTorusWeight_sub_stratumTorusWeight, map_sub, LinearMap.sub_apply, sub_pos]
-  refine toLinearMap_smul_apply_lt_of_mem_dominantChamber P b hw (fun h ↦ hw' ?_) hc
+  refine P.toLinearMap_smul_apply_lt_of_mem_dominantChamber b hw (fun h ↦ hw' ?_) hc
   rw [smul_neg, smul_smul, mul_assoc, mul_inv_cancel_left] at h
   exact h ▸ hw
 

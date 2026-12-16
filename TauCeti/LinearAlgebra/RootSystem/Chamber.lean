@@ -62,6 +62,8 @@ Weyl-invariant.
 * `RootPairing.ofIdx_smul_notMem_dominantChamber` and
   `RootPairing.ofIdx_smul_ne_of_mem_openDominantChamber`: a simple reflection moves every point
   of the open dominant chamber, and moves it out of the closed chamber.
+* `RootPairing.mem_dominantChamber_of_forall_toLinearMap_smul_apply_le`: a weight that maximizes,
+  over its Weyl orbit, the pairing with a coweight positive on the simple roots is dominant.
 * `RootPairing.toLinearMap_sum_smul_coroot_nonpos` and
   `RootPairing.toLinearMap_sum_smul_coroot_nonneg_iff`: an antidominant weight, one whose negative
   is dominant, is nonpositive on every combination of the simple coroots with nonnegative
@@ -360,6 +362,25 @@ theorem ofIdx_smul_ne_of_mem_openDominantChamber {i : ι} (hi : i ∈ b.support)
   exact (hx i hi).ne' hzero
 
 end Reflections
+
+section StrictOrderedRing
+
+variable [LinearOrder R] [IsStrictOrderedRing R]
+
+/-- **A weight that maximizes, over its Weyl orbit, the pairing with a coweight `c` positive on
+the simple roots is dominant**: if a simple coroot were negative on `x`, its simple reflection
+would increase the pairing with `c`. -/
+theorem mem_dominantChamber_of_forall_toLinearMap_smul_apply_le {x : M} {c : N}
+    (hc : ∀ i ∈ b.support, 0 < P.root' i c)
+    (hx : ∀ w : P.weylGroup, P.toLinearMap (w • x) c ≤ P.toLinearMap x c) :
+    x ∈ dominantChamber P b := (mem_dominantChamber P b x).mpr fun i hi ↦ by
+  by_contra! hneg
+  have h := hx (weylGroup.ofIdx P i)
+  rw [weylGroup.ofIdx_smul, Equiv.reflection_smul, reflection_apply, map_sub, map_smul,
+    LinearMap.sub_apply, LinearMap.smul_apply, smul_eq_mul, sub_le_self_iff] at h
+  exact (mul_neg_of_neg_of_pos hneg (hc i hi)).not_ge h
+
+end StrictOrderedRing
 
 section Finite
 

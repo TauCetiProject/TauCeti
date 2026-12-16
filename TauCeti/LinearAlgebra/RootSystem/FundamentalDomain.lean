@@ -47,7 +47,7 @@ has one inversion fewer, which is the inductive step.
 * `TauCeti.existsUnique_mem_orbit_inter_dominantChamber_of_finite_weylGroup` and
   `TauCeti.existsUnique_mem_orbit_inter_dominantChamber`: every weight has exactly one dominant
   weight in its Weyl orbit, so the closed dominant chamber is a strict fundamental domain.
-* `TauCeti.toLinearMap_smul_apply_lt_of_mem_dominantChamber`: **a dominant weight strictly
+* `RootPairing.toLinearMap_smul_apply_lt_of_mem_dominantChamber`: **a dominant weight strictly
   maximizes, over its Weyl orbit, the pairing with a coweight positive on the simple roots.**
 
 ## Implementation notes
@@ -251,34 +251,21 @@ theorem existsUnique_mem_orbit_inter_dominantChamber [P.IsRootSystem] (x : M) :
 
 /-! ### The dominant weight maximizes the coweights positive on the simple roots -/
 
-omit [Finite ι] [P.IsCrystallographic] [P.IsReduced] [P.flip.IsReduced] in
-/-- A weight is dominant if no Weyl translate pairs more with a coweight `c` positive on the simple
-roots: a simple coroot negative on it would make the simple reflection increase the pairing. -/
-private theorem mem_dominantChamber_of_forall_toLinearMap_smul_apply_le {x : M} {c : N}
-    (hc : ∀ i ∈ b.support, 0 < P.root' i c)
-    (hx : ∀ v : P.weylGroup, P.toLinearMap (v • x) c ≤ P.toLinearMap x c) :
-    x ∈ dominantChamber P b := (mem_dominantChamber P b x).mpr fun i hi ↦ by
-  by_contra! hneg
-  have h := hx (_root_.RootPairing.weylGroup.ofIdx P i)
-  rw [_root_.RootPairing.weylGroup.ofIdx_smul, _root_.RootPairing.Equiv.reflection_smul,
-    _root_.RootPairing.reflection_apply, map_sub, map_smul, LinearMap.sub_apply,
-    LinearMap.smul_apply, smul_eq_mul, sub_le_self_iff] at h
-  exact (mul_neg_of_neg_of_pos hneg (hc i hi)).not_ge h
-
 omit [P.flip.IsReduced] in
 /-- **A dominant weight strictly maximizes, over its Weyl orbit, the pairing with a coweight
 positive on the simple roots**: if `x` is dominant and `w • x ≠ x`, then `⟨w • x, c⟩ < ⟨x, c⟩`.
 The pairing attains a maximum on the finite orbit, and every weight of the orbit at which it does
 is dominant, hence is `x`. -/
-theorem toLinearMap_smul_apply_lt_of_mem_dominantChamber {x : M} (hx : x ∈ dominantChamber P b)
-    {w : P.weylGroup} (hw : w • x ≠ x) {c : N} (hc : ∀ i ∈ b.support, 0 < P.root' i c) :
+theorem _root_.RootPairing.toLinearMap_smul_apply_lt_of_mem_dominantChamber {x : M}
+    (hx : x ∈ dominantChamber P b) {w : P.weylGroup} (hw : w • x ≠ x) {c : N}
+    (hc : ∀ i ∈ b.support, 0 < P.root' i c) :
     P.toLinearMap (w • x) c < P.toLinearMap x c := by
   have := P.finite_weylGroup_of_base b
   have := P.flip_isReduced
   have hmax {u : P.weylGroup}
       (hu : ∀ v : P.weylGroup, P.toLinearMap (v • x) c ≤ P.toLinearMap (u • x) c) : u • x = x :=
     smul_eq_self_of_smul_mem_dominantChamber P b u hx
-      (mem_dominantChamber_of_forall_toLinearMap_smul_apply_le P b hc fun v ↦ by
+      (P.mem_dominantChamber_of_forall_toLinearMap_smul_apply_le b hc fun v ↦ by
         rw [smul_smul]
         exact hu _)
   obtain ⟨u, hu⟩ := Finite.exists_max fun v : P.weylGroup ↦ P.toLinearMap (v • x) c
