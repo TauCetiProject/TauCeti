@@ -15,7 +15,7 @@ import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.Factorization
 Let `K = ℚ(√d)` be a real quadratic field, `d > 0` squarefree, presented by `θ² = d`, with
 fundamental discriminant `D`, and let `J = [θ]⁺` be the narrow class of the principal ideal `(θ)`.
 It generates the kernel of the forgetful map `Cl⁺(K) → Cl(K)`. By genus theory `J` is a square
-exactly when every prime discriminant dividing `D` is positive
+exactly when every factor in the prime-discriminant factorization of `D` is positive
 (`TauCeti.Multiquadratic.isSquare_mkPrincipal_gen_iff`). This file turns that criterion into
 arithmetic:
 
