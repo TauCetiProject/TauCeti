@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.NeuralNetwork.Conv2d.Gradient
-public import Mathlib.Basic.Sign.Basic
-public import Mathlib.Analysis.Normed.Ring.Lemmas
+public import TauCeti.Basic.Real.Sign
 import Mathlib.Data.Fintype.Order
+import Mathlib.Tactic.Positivity.Finset
 
 /-!
 # The sup-norm operator norm of a convolution layer
@@ -44,13 +44,6 @@ namespace TauCeti
 
 variable {O C kh kw h w oh ow : ℕ}
 
-/-- The largest absolute row sum of a kernel is nonnegative. -/
-private theorem iSup_sum_norm_nonneg {E : Type*} [SeminormedAddGroup E]
-    (W : Fin O → Fin C → Fin kh → Fin kw → E) :
-    0 ≤ ⨆ o, ∑ c, ∑ a, ∑ b, ‖W o c a b‖ :=
-  Real.iSup_nonneg fun _ => sum_nonneg fun _ _ => sum_nonneg fun _ _ =>
-    sum_nonneg fun _ _ => norm_nonneg _
-
 /-- **The sup-norm bound of a convolution layer.** In the sup norms on arrays, the convolution
 layer with stride `s` and padding `p` is bounded by the largest row sum
 `⨆ o, ∑ c, ∑ a, ∑ b, ‖W o c a b‖` of the norms of the kernel entries, for every output size. -/
@@ -58,17 +51,15 @@ theorem norm_conv2d_le {R : Type*} [NonUnitalSeminormedRing R] (s p : ℕ)
     (W : Fin O → Fin C → Fin kh → Fin kw → R) (x : Fin C → Fin h → Fin w → R) :
     ‖(conv2d s p W x : Fin O → Fin oh → Fin ow → R)‖ ≤
       (⨆ o, ∑ c, ∑ a, ∑ b, ‖W o c a b‖) * ‖x‖ := by
-  have hL := iSup_sum_norm_nonneg W
+  have hL : 0 ≤ ⨆ o, ∑ c, ∑ a, ∑ b, ‖W o c a b‖ := Real.iSup_nonneg fun _ => by positivity
   have h0 := mul_nonneg hL (norm_nonneg x)
   refine (pi_norm_le_iff_of_nonneg h0).2 fun o => (pi_norm_le_iff_of_nonneg h0).2 fun i =>
     (pi_norm_le_iff_of_nonneg h0).2 fun j => ?_
   calc ‖conv2d s p W x o i j‖
       ≤ ∑ c, ∑ a, ∑ b, ‖W o c a b‖ * ‖x‖ := by
         rw [conv2d_apply]
-        refine (norm_sum_le _ _).trans <| sum_le_sum fun c _ => (norm_sum_le _ _).trans <|
-          sum_le_sum fun a _ => (norm_sum_le _ _).trans <| sum_le_sum fun b _ => ?_
-        exact (norm_mul_le _ _).trans <|
-          mul_le_mul_of_nonneg_left (norm_padRead_le x c _ _) (norm_nonneg _)
+        exact norm_sum_le_of_le _ fun c _ => norm_sum_le_of_le _ fun a _ =>
+          norm_sum_le_of_le _ fun b _ => norm_mul_le_of_le le_rfl (norm_padRead_le x c _ _)
     _ = (∑ c, ∑ a, ∑ b, ‖W o c a b‖) * ‖x‖ := by simp only [sum_mul]
     _ ≤ (⨆ o, ∑ c, ∑ a, ∑ b, ‖W o c a b‖) * ‖x‖ :=
         mul_le_mul_of_nonneg_right
@@ -76,7 +67,7 @@ theorem norm_conv2d_le {R : Type*} [NonUnitalSeminormedRing R] (s p : ℕ)
           (norm_nonneg x)
 
 /-- A row of the kernel is attained by its sign pattern: if the window of the output position
-`(i, j)` lies inside the image, the input equal to `sign (W o c a b)` at the position
+`(i, j)` lies inside the image, the input equal to `Real.sign (W o c a b)` at the position
 `(s i + a - p, s j + b - p)` read by the tap `(c, a, b)`, and `0` elsewhere, has norm at most `1`,
 and the layer sends it to `∑ c, ∑ a, ∑ b, |W o c a b|` at `(o, i, j)`. -/
 private theorem exists_norm_le_one_conv2d_apply_eq (s p : ℕ)
@@ -86,14 +77,13 @@ private theorem exists_norm_le_one_conv2d_apply_eq (s p : ℕ)
     ∃ x : Fin C → Fin h → Fin w → ℝ, ‖x‖ ≤ 1 ∧
       conv2d s p W x o i j = ∑ c, ∑ a, ∑ b, |W o c a b| := by
   -- The input reads the sign pattern of row `o` of the kernel, shifted to the window of `(i, j)`.
-  refine ⟨fun c u v => SignType.sign
+  refine ⟨fun c u v => Real.sign
     (padRead (W o) c ((u : ℤ) + p - s * i) ((v : ℤ) + p - s * j)), ?_, ?_⟩
   · refine (pi_norm_le_iff_of_nonneg zero_le_one).2 fun c =>
       (pi_norm_le_iff_of_nonneg zero_le_one).2 fun u =>
         (pi_norm_le_iff_of_nonneg zero_le_one).2 fun v => ?_
     rw [Real.norm_eq_abs]
-    rcases lt_trichotomy (padRead (W o) c ((u : ℤ) + p - s * i) ((v : ℤ) + p - s * j)) 0
-      with hr | hr | hr <;> simp [hr]
+    exact Real.abs_sign_le_one _
   · rw [conv2d_apply]
     refine sum_congr rfl fun c _ => sum_congr rfl fun a _ => sum_congr rfl fun b _ => ?_
     -- The tap `(c, a, b)` reads the image at `(u, v)`, inside the image by the window condition.
@@ -105,7 +95,7 @@ private theorem exists_norm_le_one_conv2d_apply_eq (s p : ℕ)
     have hv : (s : ℤ) * j + b - p = v := by simp only [v]; omega
     have hua : (u : ℤ) + p - s * i = a := by rw [← hu]; ring
     have hvb : (v : ℤ) + p - s * j = b := by rw [← hv]; ring
-    rw [hu, hv, padRead_coe, hua, hvb, padRead_coe, self_mul_sign]
+    rw [hu, hv, padRead_coe, hua, hvb, padRead_coe, Real.self_mul_sign]
 
 /-- **The sup-norm operator norm of a convolution layer.** Let
 `L = ⨆ o, ∑ c, ∑ a, ∑ b, |W o c a b|` be the largest absolute row sum of the real kernel `W`.
@@ -137,9 +127,7 @@ theorem norm_conv2d_le_and_attained (s p : ℕ) (W : Fin O → Fin C → Fin kh 
     obtain ⟨o, ho⟩ := exists_eq_ciSup_of_finite (f := fun o => ∑ c, ∑ a, ∑ b, |W o c a b|)
     obtain ⟨x, hx, hxo⟩ := exists_norm_le_one_conv2d_apply_eq s p W o i j hi hj
     refine ⟨x, hx, le_antisymm ((hbound x).trans ?_) ?_⟩
-    · have := iSup_sum_norm_nonneg W
-      simp only [Real.norm_eq_abs] at this
-      exact mul_le_of_le_one_right this hx
+    · exact mul_le_of_le_one_right (ho ▸ by positivity) hx
     · rw [← ho, ← hxo]
       exact (Real.le_norm_self _).trans <|
         (norm_le_pi_norm _ j).trans <| (norm_le_pi_norm _ i).trans (norm_le_pi_norm _ o)

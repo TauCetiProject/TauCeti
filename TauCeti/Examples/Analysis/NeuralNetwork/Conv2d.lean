@@ -30,10 +30,10 @@ Small single-channel layers test `TauCeti.conv2d`, `TauCeti.convTranspose2d`,
   the single entry `W 0 0 0 0 = 1` and padding `0` gives the identity layer on `2 × 2` images, while
   the convolution with its flipped kernel reads `y` at `(u + 1, v + 1)`. For the empty kernel
   (`k = 0`) both pairings vanish, so the positivity of `k` is needed.
-* The sup-norm bound needs its window condition to be attained
-  (`TauCeti.norm_conv2d_le_and_attained`): with stride `1` and no padding on a `1 × 1` image, the
-  second tap of the `2 × 1` kernel `(1, 1)` reads outside the image, so the layer is `x ↦ x`, of
-  norm `1`, while the largest absolute row sum of the kernel is `2`.
+* Without an output window inside the image, the sup-norm bound of
+  `TauCeti.norm_conv2d_le_and_attained` may be strict: with stride `1` and no padding on a `1 × 1`
+  image, the second tap of the `2 × 1` kernel `(1, 1)` reads outside the image, so the layer is
+  `x ↦ x`, of norm `1`, while the largest absolute row sum of the kernel is `2`.
 -/
 
 public section
@@ -159,21 +159,27 @@ section TapOutside
 def onesKernel : Fin 1 → Fin 1 → Fin 2 → Fin 1 → ℝ :=
   fun _ _ _ _ => 1
 
+/-- Every entry of `onesKernel` is `1`. -/
+@[simp]
+theorem onesKernel_apply (o c : Fin 1) (a : Fin 2) (b : Fin 1) : onesKernel o c a b = 1 := by
+  simp [onesKernel]
+
 /-- With stride one and no padding on a `1 × 1` image, the second tap of the `2 × 1` kernel
 `(1, 1)` reads outside the image, so the layer is the identity. -/
 theorem conv2d_tap_outside (x : Fin 1 → Fin 1 → Fin 1 → ℝ) :
     (conv2d 1 0 onesKernel x : Fin 1 → Fin 1 → Fin 1 → ℝ) = x := by
   ext o i j
-  simp [conv2d_apply, onesKernel, Fin.sum_univ_two, padRead_eq_sum, Fin.fin_one_eq_zero]
+  simp [conv2d_apply, Fin.sum_univ_two, padRead_eq_sum, Fin.fin_one_eq_zero]
 
 /-- The largest absolute row sum of the kernel `(1, 1)` is `2`, but the layer sends inputs of norm
-at most `1` to outputs of norm less than `2`: the bound of `norm_conv2d_le_and_attained` is not
-attained when no output window lies inside the image (here `s · 0 + kh = 2 > h + p = 1`). -/
+at most `1` to outputs of norm less than `2`: in this example, where no output window lies inside
+the image (`s · 0 + kh = 2 > h + p = 1`), the bound of `norm_conv2d_le_and_attained` is not
+attained. -/
 example : (⨆ o : Fin 1, ∑ c : Fin 1, ∑ a : Fin 2, ∑ b : Fin 1,
       |onesKernel o c a b|) = 2 ∧
     ∀ x : Fin 1 → Fin 1 → Fin 1 → ℝ, ‖x‖ ≤ 1 →
       ‖(conv2d 1 0 onesKernel x : Fin 1 → Fin 1 → Fin 1 → ℝ)‖ < 2 := by
-  refine ⟨by norm_num [onesKernel], fun x hx => ?_⟩
+  refine ⟨by norm_num, fun x hx => ?_⟩
   rw [conv2d_tap_outside]
   linarith
 
