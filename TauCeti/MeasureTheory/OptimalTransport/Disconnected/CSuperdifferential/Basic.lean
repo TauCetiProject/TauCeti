@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.OptimalTransport.CTransform.Basic
 public import TauCeti.MeasureTheory.OptimalTransport.Cost.CyclicalMonotonicity
 public import TauCeti.MeasureTheory.OptimalTransport.Monge
 
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Prod
 import TauCeti.MeasureTheory.OptimalTransport.GraphPlan.Support
 import TauCeti.Topology.Connected.Basic
 
@@ -29,13 +30,13 @@ Let `c : X × Y → ℝ` be continuous on pseudometric spaces with compact targe
   must therefore miss one of the corresponding product neighbourhoods.
 * `TauCeti.exists_forall_not_continuous_of_not_isPreconnected` applies this to a nonnegative
   cost of finite transport value, in particular a bounded nonnegative cost between
-  probabilities. The source probability `μ` charges every nonempty open set, so the support
+  probabilities. The source measure `μ` charges every nonempty open set, so the support
   of the graph plan of a continuous transport map contains its graph. For a common
-  preconnected `P ⊆ ball x₀ ρ`, require `μ P + ν (ball yᵢ ρ) > 1` for each `i`. This forces
-  the image of `P` to meet both balls. Requiring in addition
-  `μ (ball z ρ) + ν (ball y₁ ρ ∪ ball y₂ ρ) > 1` for every `z ∈ Z` forces the graph to meet
-  every candidate product neighbourhood, contradicting cyclical monotonicity for an optimal
-  map.
+  preconnected `P ⊆ ball x₀ ρ`, require `μ P + ν (ball yᵢ ρ) > μ univ` for each `i`. This
+  forces the image of `P` to meet both balls. Requiring in addition
+  `μ (ball z ρ) + ν (ball y₁ ρ ∪ ball y₂ ρ) > μ univ` for every `z ∈ Z` forces the graph to
+  meet every candidate product neighbourhood, contradicting cyclical monotonicity for an
+  optimal map.
 
 The potential need not be `c`-concave and the cost need not be differentiable. The companion
 module `TauCeti.MeasureTheory.OptimalTransport.Disconnected.CSuperdifferential.Smooth` constructs
@@ -142,11 +143,10 @@ variable [MeasurableSpace X] [MeasurableSpace Y] [OpensMeasurableSpace (X × Y)]
 /-- **Villani's obstruction to continuous optimal maps** (Villani, Theorem 12.7). Let `c ≥ 0` be
 continuous, the target compact, and let `∂ᶜφ(x₀)` fail to be preconnected. Then there are
 two points `y₁`, `y₂`, a radius `ρ > 0` and finitely many source points `Z` with the following
-property. Let `μ` be a probability measure charging every nonempty open set and `ν` a measure
-such that the transport cost from `μ` to `ν` is finite. If a preconnected set `P ⊆ ball x₀ ρ`
-satisfies
-* `μ P + ν (ball yᵢ ρ) > 1` for both `i = 1, 2`, and
-* `μ (ball z ρ) + ν (ball y₁ ρ ∪ ball y₂ ρ) > 1` for every `z ∈ Z`,
+property. Let `μ` charge every nonempty open set and suppose the transport cost from `μ` to `ν`
+is finite. If a preconnected set `P ⊆ ball x₀ ρ` satisfies
+* `μ P + ν (ball yᵢ ρ) > μ univ` for both `i = 1, 2`, and
+* `μ (ball z ρ) + ν (ball y₁ ρ ∪ ball y₂ ρ) > μ univ` for every `z ∈ Z`,
 
 then no Kantorovich-optimal transport map from `μ` to `ν` for the cost `ENNReal.ofReal ∘ c` is
 continuous. -/
@@ -154,20 +154,17 @@ theorem exists_forall_not_continuous_of_not_isPreconnected (hc : Continuous c)
     (hc₀ : ∀ z, 0 ≤ c z)
     (h : ¬IsPreconnected {y | (x₀, y) ∈ cSuperdifferential c φ}) :
     ∃ y₁ y₂ : Y, ∃ ρ > 0, ∃ Z : Finset X, ∀ (μ : Measure X) (ν : Measure Y),
-      IsProbabilityMeasure μ → μ.IsOpenPosMeasure →
-      transportCost (fun p ↦ ENNReal.ofReal (c p)) μ ν ≠ ⊤ → ∀ P : Set X, IsPreconnected P →
-      P ⊆ ball x₀ ρ → 1 < μ P + ν (ball y₁ ρ) → 1 < μ P + ν (ball y₂ ρ) →
-      (∀ z ∈ Z, 1 < μ (ball z ρ) + ν (ball y₁ ρ ∪ ball y₂ ρ)) →
+      μ.IsOpenPosMeasure → transportCost (fun p ↦ ENNReal.ofReal (c p)) μ ν ≠ ⊤ →
+      ∀ P : Set X, IsPreconnected P → P ⊆ ball x₀ ρ →
+      μ univ < μ P + ν (ball y₁ ρ) → μ univ < μ P + ν (ball y₂ ρ) →
+      (∀ z ∈ Z, μ univ < μ (ball z ρ) + ν (ball y₁ ρ ∪ ball y₂ ρ)) →
       ∀ T : X → Y, IsKantorovichOptimalTransportMap (fun p ↦ ENNReal.ofReal (c p)) μ ν T →
         ¬Continuous T := by
   obtain ⟨y₁, y₂, ρ, hρ, Z, hA⟩ := exists_notMem_of_not_isPreconnected hc h
-  refine ⟨y₁, y₂, ρ, hρ, Z, fun μ ν hμ hμo hfin P hP hPρ h₁ h₂ hZ T hT hTc ↦ ?_⟩
-  -- Slice the measurable open cylinder over each open set at the source point x₀.
-  have : OpensMeasurableSpace Y := by
-    refine opensMeasurableSpace_iff_forall_measurableSet.2 fun U hU ↦ ?_
-    have hC : MeasurableSet ((Prod.snd : X × Y → Y) ⁻¹' U) :=
-      (hU.preimage continuous_snd).measurableSet
-    exact hC.preimage (measurable_prodMk_left (x := x₀))
+  refine ⟨y₁, y₂, ρ, hρ, Z, fun μ ν hμo hfin P hP hPρ h₁ h₂ hZ T hT hTc ↦ ?_⟩
+  have : Nonempty X := ⟨x₀⟩
+  have : OpensMeasurableSpace Y := OpensMeasurableSpace.of_prod_right (X := X)
+  have : IsFiniteMeasure μ := ⟨h₁.trans_le le_top⟩
   have hc' : Continuous fun p ↦ ENNReal.ofReal (c p) := ENNReal.continuous_ofReal.comp hc
   have hopt := (isKantorovichOptimalTransportMap_iff_isOptimalCoupling_graphPlan hT.toHasLaw
     hc'.measurable.aemeasurable).1 hT
@@ -177,9 +174,9 @@ theorem exists_forall_not_continuous_of_not_isPreconnected (hc : Continuous c)
     mk_mem_support_graphPlan hT.toHasLaw.aemeasurable (by simp [Measure.support_eq_univ])
       hTc.continuousAt
   obtain ⟨z, hzZ, hz⟩ := hA _ hΓ P T hP hPρ hTc.continuousOn (fun x _ ↦ hgraph x)
-    (hT.toHasLaw.exists_mem_of_one_lt_add measurableSet_ball h₁)
-    (hT.toHasLaw.exists_mem_of_one_lt_add measurableSet_ball h₂)
-  obtain ⟨x, hx, hTx⟩ := hT.toHasLaw.exists_mem_of_one_lt_add
+    (hT.toHasLaw.exists_mem_of_measure_univ_lt_add measurableSet_ball h₁)
+    (hT.toHasLaw.exists_mem_of_measure_univ_lt_add measurableSet_ball h₂)
+  obtain ⟨x, hx, hTx⟩ := hT.toHasLaw.exists_mem_of_measure_univ_lt_add
     (measurableSet_ball.union measurableSet_ball) (hZ z hzZ)
   exact hz x hx (T x) hTx (hgraph x)
 

@@ -5,26 +5,26 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
+public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import TauCeti.MeasureTheory.Measure.WithDensity.Subtype
 
 import TauCeti.Analysis.Bochner.Gaussian.Basic
 import TauCeti.Analysis.Calculus.BumpFunction.Normed
+import TauCeti.MeasureTheory.Integral.Lebesgue.Add
 import TauCeti.Topology.MetricSpace.Pseudo.Lemmas
 
 /-!
 # Smooth probability densities concentrated on prescribed sets
 
-A smooth bump places unit mass inside a given ball for any locally finite measure positive
-on nonempty opens, in any normed space admitting smooth bumps. In a finite-dimensional real
-inner product space a normalised Gaussian gives a strictly positive density even on a set of
-infinite volume. Mixing two bumps with a small Gaussian component gives an everywhere
+In a finite-dimensional real inner product space a normalised Gaussian gives a strictly
+positive density even on a set of infinite volume. Mixing two unit-mass bumps from
+`MeasureTheory.exists_contDiff_bump` with a small Gaussian component gives an everywhere
 positive smooth density that assigns almost all its mass to the union of two prescribed
 sets, each containing a ball inside the domain. The sets can overlap or coincide.
 
 ## Main results
 
-* `MeasureTheory.exists_contDiff_bump` gives a nonnegative smooth bump of mass one.
 * `MeasureTheory.exists_contDiff_pos_density` normalises a smooth positive function on
   any set of positive volume.
 * `MeasureTheory.exists_contDiff_density` gives quantitative lower bounds on the masses
@@ -39,32 +39,6 @@ open Metric Set
 open scoped ContDiff ENNReal
 
 namespace MeasureTheory
-
-/-- In a space admitting smooth bumps, every ball of positive radius contains the support
-of a nonnegative smooth function with integral one on every set containing the ball. -/
-theorem exists_contDiff_bump {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [HasContDiffBump E] [MeasurableSpace E] [OpensMeasurableSpace E]
-    (μ : Measure E) [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure] (a : E) {r : ℝ} (hr : 0 < r) :
-    ∃ β : E → ℝ, ContDiff ℝ ∞ β ∧ (∀ x, 0 ≤ β x) ∧ tsupport β ⊆ ball a r ∧
-      ∀ U, ball a r ⊆ U → ∫⁻ x in U, ENNReal.ofReal (β x) ∂μ = 1 := by
-  -- The prescribed ball can have infinite mass. Choose a neighbourhood of finite mass.
-  obtain ⟨s, hs, hμs⟩ := μ.finiteAt_nhds a
-  obtain ⟨δ, hδ, hδs⟩ := Metric.mem_nhds_iff.1 (Filter.inter_mem (ball_mem_nhds a hr) hs)
-  obtain ⟨b, hb⟩ := TauCeti.exists_contDiffBump_tsupport_subset_ball a hδ
-  obtain ⟨hbr, hbs⟩ := subset_inter_iff.1 (hb.trans hδs)
-  have hi : Integrable b μ :=
-    (integrableOn_iff_integrable_of_support_subset ((subset_tsupport b).trans hbs)).1
-      (Measure.integrableOn_of_bounded hμs.ne b.continuous.aestronglyMeasurable
-        (ae_of_all _ fun _ ↦ (Real.norm_of_nonneg b.nonneg).trans_le b.le_one))
-  have hpos := integral_pos_of_integrable_nonneg_ne_zero b.continuous hi b.nonneg'
-    (b.eventuallyEq_one.eq_of_nhds.trans_ne one_ne_zero)
-  rw [b.tsupport_eq] at hbr
-  refine ⟨b.normed μ, b.contDiff_normed, b.nonneg_normed, (b.tsupport_normed_subset μ).trans hbr,
-    fun U hU ↦ ?_⟩
-  rw [← ofReal_integral_eq_lintegral_ofReal (b.integrable_normed' μ).integrableOn
-    (ae_of_all _ b.nonneg_normed),
-    b.setIntegral_normed_of_integral_ne_zero hpos.ne' (ball_subset_closedBall.trans (hbr.trans hU)),
-    ENNReal.ofReal_one]
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
@@ -115,17 +89,15 @@ theorem exists_contDiff_density {s A B : Set E} {ε : ℝ}
   have hmass (U : Set E) : (∫⁻ x in U, ENNReal.ofReal (g x)) =
       ENNReal.ofReal k * ((∫⁻ x in U, ENNReal.ofReal (βa x)) +
         ∫⁻ x in U, ENNReal.ofReal (βb x)) + ENNReal.ofReal ε * ∫⁻ x in U, ENNReal.ofReal (γ x) := by
-    have hsplit (x : E) : ENNReal.ofReal (g x) =
-        ENNReal.ofReal k * (ENNReal.ofReal (βa x) + ENNReal.ofReal (βb x)) +
-          ENNReal.ofReal ε * ENNReal.ofReal (γ x) := by
-      unfold g
-      rw [ENNReal.ofReal_add (by positivity [ha₀ x, hb₀ x]) (by positivity [hγ₀ x]),
-        ENNReal.ofReal_mul hk, ENNReal.ofReal_add (ha₀ x) (hb₀ x), ENNReal.ofReal_mul hε.le]
-    have hma := hβa.continuous.measurable.ennreal_ofReal
-    have hmab : Measurable fun x ↦ ENNReal.ofReal (βa x) + ENNReal.ofReal (βb x) :=
-      hma.add hβb.continuous.measurable.ennreal_ofReal
-    simp only [hsplit, lintegral_add_left (hmab.const_mul _), lintegral_add_left hma,
-      lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+    simpa [g, Fin.sum_univ_three, mul_add] using
+      TauCeti.lintegral_ofReal_finsetSum_mul (μ := volume.restrict U)
+        (s := Finset.univ) (c := ![k, k, ε]) (f := ![βa, βb, γ])
+        (fun i _ ↦ by fin_cases i; exacts [hk, hk, hε.le])
+        (fun i _ ↦ by
+          fin_cases i
+          exacts [hβa.continuous.aemeasurable, hβb.continuous.aemeasurable,
+            hγ.continuous.aemeasurable])
+        (fun i _ ↦ ae_of_all _ fun x ↦ by fin_cases i; exacts [ha₀ x, hb₀ x, (hγ₀ x).le])
   refine ⟨g, (contDiff_const.mul (hβa.add hβb)).add (contDiff_const.mul hγ),
     fun x ↦ by unfold g; positivity [ha₀ x, hb₀ x, hγ₀ x], ?_, ?_, ?_, ?_⟩
   · rw [hmass, ha₁ s (ha.trans inter_subset_left), hb₁ s (hb.trans inter_subset_left), hγ₁]

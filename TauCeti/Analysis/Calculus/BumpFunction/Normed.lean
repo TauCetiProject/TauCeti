@@ -26,6 +26,10 @@ A bound on the distance between two functions on that ball bounds the distance b
 their weighted integrals if their difference is a.e. strongly measurable
 (`ContDiffBump.dist_integral_normed_smul_le`).
 
+For a locally finite measure positive on nonempty open sets, every ball of positive radius
+contains the support of a smooth bump of mass one. This works in any real normed space with
+smooth bumps, even if the ball itself has infinite mass.
+
 Now let `f` be a smooth bump centred at `c` in a finite-dimensional real normed space, with
 a locally finite measure positive on nonempty open sets. Its normalized
 form `f.normed μ` is continuous with compact support, so it makes every continuous function
@@ -50,6 +54,8 @@ infinity, since its integral is one over a ball of vanishing measure.
 
 * `ContDiffBump.integrable_normed'`, `ContDiffBump.hasCompactSupport_normed'`: integrability
   and, in finite dimension, compact support for arbitrary measures.
+* `MeasureTheory.exists_contDiff_bump` gives a nonnegative smooth bump of mass one supported
+  inside any ball of positive radius.
 * `ContDiffBump.integrable_normed_smul`: bump-weighted continuous functions are integrable.
 * `ContDiffBump.integrable_normed_mul_id`, `ContDiffBump.integral_normed_mul_id`,
   `ContDiffBump.integral_normed_mul_sub`: a centered real bump has zero first moment,
@@ -390,6 +396,32 @@ theorem measure_closedBall_le_ofReal_of_integral_le {c : E} (f : ContDiffBump c)
 end AddHaar
 
 end ContDiffBump
+
+/-- In a space admitting smooth bumps, every ball of positive radius contains the support
+of a nonnegative smooth function with integral one on every set containing the ball. -/
+theorem MeasureTheory.exists_contDiff_bump {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [HasContDiffBump E] [MeasurableSpace E] [OpensMeasurableSpace E]
+    (μ : Measure E) [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure] (a : E) {r : ℝ} (hr : 0 < r) :
+    ∃ β : E → ℝ, ContDiff ℝ ∞ β ∧ (∀ x, 0 ≤ β x) ∧ tsupport β ⊆ ball a r ∧
+      ∀ U, ball a r ⊆ U → ∫⁻ x in U, ENNReal.ofReal (β x) ∂μ = 1 := by
+  -- The prescribed ball can have infinite mass. Choose a neighbourhood of finite mass.
+  obtain ⟨s, hs, hμs⟩ := μ.finiteAt_nhds a
+  obtain ⟨δ, hδ, hδs⟩ := Metric.mem_nhds_iff.1 (Filter.inter_mem (ball_mem_nhds a hr) hs)
+  obtain ⟨b, hb⟩ := TauCeti.exists_contDiffBump_tsupport_subset_ball a hδ
+  obtain ⟨hbr, hbs⟩ := subset_inter_iff.1 (hb.trans hδs)
+  have hi : Integrable b μ :=
+    (integrableOn_iff_integrable_of_support_subset ((subset_tsupport b).trans hbs)).1
+      (Measure.integrableOn_of_bounded hμs.ne b.continuous.aestronglyMeasurable
+        (ae_of_all _ fun _ ↦ (Real.norm_of_nonneg b.nonneg).trans_le b.le_one))
+  have hpos := integral_pos_of_integrable_nonneg_ne_zero b.continuous hi b.nonneg'
+    (b.eventuallyEq_one.eq_of_nhds.trans_ne one_ne_zero)
+  rw [b.tsupport_eq] at hbr
+  refine ⟨b.normed μ, b.contDiff_normed, b.nonneg_normed, (b.tsupport_normed_subset μ).trans hbr,
+    fun U hU ↦ ?_⟩
+  rw [← ofReal_integral_eq_lintegral_ofReal (b.integrable_normed' μ).integrableOn
+    (ae_of_all _ b.nonneg_normed),
+    b.setIntegral_normed_of_integral_ne_zero hpos.ne' (ball_subset_closedBall.trans (hbr.trans hU)),
+    ENNReal.ofReal_one]
 
 namespace TauCeti
 

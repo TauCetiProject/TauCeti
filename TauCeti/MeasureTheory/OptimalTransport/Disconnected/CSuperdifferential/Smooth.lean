@@ -122,9 +122,10 @@ theorem exists_contDiff_density_not_continuous_of_not_isPreconnected {X : Set E}
       1 < μ (ball x₀ r) + b :=
     (ENNReal.one_lt_ofReal.mpr (by linarith only [hε₂] : 1 < 3 / 4 + (1 - ε) / 2)).trans_le
       (ENNReal.ofReal_add_le.trans (add_le_add hPμ hb))
+  have hmap := hB μ ν hμo hfin _ hP (ball_subset_ball hrρ)
+  rw [measure_univ] at hmap
   refine ⟨f, g, hf, hg, hfpos, hgpos, hμ, hν,
-    hB μ ν hμ hμo hfin _ hP (ball_subset_ball hrρ) (htarget hν₁) (htarget hν₂)
-      fun z hz ↦ ?_⟩
+    hmap (htarget hν₁) (htarget hν₂) fun z hz ↦ ?_⟩
   have hsum : (1 : ENNReal) ≤ ENNReal.ofReal ε + ENNReal.ofReal (1 - ε) := by
     simpa only [add_sub_cancel, ENNReal.ofReal_one] using
       (ENNReal.ofReal_add_le (p := ε) (q := 1 - ε))
