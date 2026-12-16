@@ -44,12 +44,18 @@ variable {Ω T ι : Type*} [MeasurableSpace Ω]
 
 /-- The covariance matrix `𝐊 = (Cov(Z(xᵢ), Z(xⱼ)))ᵢⱼ` of the observations of a field `Z` at the
 sites `x`. -/
-@[expose] noncomputable def obsCov (P : Measure Ω) (Z : T → Ω → ℝ) (x : ι → T) : Matrix ι ι ℝ :=
+noncomputable def obsCov (P : Measure Ω) (Z : T → Ω → ℝ) (x : ι → T) : Matrix ι ι ℝ :=
   Matrix.of fun i j ↦ cov[Z (x i), Z (x j); P]
 
 @[simp]
 theorem obsCov_apply (P : Measure Ω) (Z : T → Ω → ℝ) (x : ι → T) (i j : ι) :
     obsCov P Z x i j = cov[Z (x i), Z (x j); P] :=
+  (rfl)
+
+/-- The observations of `Z` at the sites `x` form the finite family `i ↦ Z (x i)`, whose
+covariance matrix is the same. -/
+theorem obsCov_comp_id (P : Measure Ω) (Z : T → Ω → ℝ) (x : ι → T) :
+    obsCov P (fun i ↦ Z (x i)) id = obsCov P Z x :=
   (rfl)
 
 /-- The covariance matrix of the observations is symmetric, with no integrability hypothesis. -/

@@ -89,6 +89,10 @@ theorem crossCov_apply (P : Measure Ω) (Z : T → Ω → ℝ) (x : ι → T) (x
     crossCov P Z x x₀ i = cov[Z (x i), Z x₀; P] :=
   (rfl)
 
+theorem crossCov_def (P : Measure Ω) (Z : T → Ω → ℝ) (x : ι → T) (x₀ : T) :
+    crossCov P Z x x₀ = fun i ↦ cov[Z (x i), Z x₀; P] :=
+  (rfl)
+
 end Covariances
 
 variable [Fintype ι]
@@ -160,9 +164,7 @@ theorem affineMSE_eq (hZ : IsSecondOrderField Z P) (c : ℝ) (w : ι → ℝ) :
         fun ω ↦ (Z x₀ ω - ∑ i, w i * Z (x i) ω) - c := by
       ext ω
       ring
-    rw [hfun, variance_sub_const hD.aestronglyMeasurable]
-    -- `obsCov P Z x` and `crossCov P Z x x₀` are by definition `obsCov P (Z ∘ x) id` and the
-    -- covariances of the observations `Z (x i)` with `Z x₀`.
+    rw [hfun, variance_sub_const hD.aestronglyMeasurable, ← obsCov_comp_id, crossCov_def]
     exact variance_sub_sum_mul (hZ.memLp x₀) hY w
   rw [affineMSE_def]
   simp only [Pi.pow_apply] at hmom
@@ -187,8 +189,7 @@ theorem affineMSE_zero_eq_of_integral_eq_zero [IsFiniteMeasure P] {ε : T → Ω
   simp only [sub_zero]
   rw [← variance_of_integral_eq_zero (X := fun ω ↦ ε x₀ ω - ∑ i, w i * ε (x i) ω)
       ((hε.memLp x₀).sub hS).aemeasurable hmean]
-  -- As in `affineMSE_eq`, `obsCov P ε x` and `crossCov P ε x x₀` are by definition the
-  -- covariances of the observations `ε (x i)`.
+  rw [← obsCov_comp_id, crossCov_def]
   exact variance_sub_sum_mul (hε.memLp x₀) hY w
 
 /-- **Completing the square**: if `𝐊v = 𝐤`, the mean squared error of `c + wᵀ𝐙` is
@@ -198,15 +199,12 @@ theorem affineMSE_eq_add_of_obsCov_mulVec_eq (hZ : IsSecondOrderField Z P) {v : 
     affineMSE P (fun i ↦ Z (x i)) (Z x₀) c w =
       (P[Z x₀] - c - w ⬝ᵥ fun i ↦ P[Z (x i)]) ^ 2 + (Var[Z x₀; P] - v ⬝ᵥ crossCov P Z x x₀) +
         (w - v) ⬝ᵥ (obsCov P Z x *ᵥ (w - v)) := by
-  -- Split off the squared bias as in `affineMSE_eq`, and complete the square in the variance;
-  -- `obsCov P Z x` and `crossCov P Z x x₀` are by definition `obsCov P (Z ∘ x) id` and the
-  -- covariances of the observations `Z (x i)` with `Z x₀`.
+  -- Split off the squared bias as in `affineMSE_eq`, and complete the square in the variance.
   have hY : ∀ i, MemLp (Z (x i)) 2 P := fun i ↦ hZ.memLp (x i)
-  have h : Var[Z x₀; P] - 2 * (w ⬝ᵥ crossCov P Z x x₀) + w ⬝ᵥ (obsCov P Z x *ᵥ w) =
-      (Var[Z x₀; P] - v ⬝ᵥ crossCov P Z x x₀) + (w - v) ⬝ᵥ (obsCov P Z x *ᵥ (w - v)) :=
-    (variance_sub_sum_mul (hZ.memLp x₀) hY w).symm.trans
-      (variance_sub_sum_mul_eq_add_of_obsCov_mulVec_eq (hZ.memLp x₀) hY hv w)
-  rw [affineMSE_eq x x₀ hZ]
+  rw [← obsCov_comp_id, crossCov_def] at hv ⊢
+  have h := (variance_sub_sum_mul (hZ.memLp x₀) hY w).symm.trans
+    (variance_sub_sum_mul_eq_add_of_obsCov_mulVec_eq (hZ.memLp x₀) hY hv w)
+  rw [affineMSE_eq x x₀ hZ, ← obsCov_comp_id, crossCov_def]
   linarith
 
 /-- At a solution `v` of `𝐊v = 𝐤`, the affine predictor `m(x₀) + vᵀ(𝐙 − 𝐦)` has mean squared
@@ -222,10 +220,9 @@ omit [IsProbabilityMeasure P] in
 /-- **The cross-covariance lies in the column space** of the covariance matrix: `𝐊v = 𝐤` has a
 solution for every second-order field, whatever the rank of `𝐊`. -/
 theorem exists_obsCov_mulVec_eq_crossCov [IsFiniteMeasure P] (hZ : IsSecondOrderField Z P) :
-    ∃ v, obsCov P Z x *ᵥ v = crossCov P Z x x₀ :=
-  -- `obsCov P Z x` and `crossCov P Z x x₀` are by definition `obsCov P (Z ∘ x) id` and the
-  -- covariances of the observations `Z (x i)` with `Z x₀`.
-  exists_obsCov_mulVec_eq_of_memLp (fun i ↦ hZ.memLp (x i)) (hZ.memLp x₀)
+    ∃ v, obsCov P Z x *ᵥ v = crossCov P Z x x₀ := by
+  rw [← obsCov_comp_id, crossCov_def]
+  exact exists_obsCov_mulVec_eq_of_memLp (fun i ↦ hZ.memLp (x i)) (hZ.memLp x₀)
 
 /-- **Characterization of best affine predictors**: `c + wᵀ𝐙` is a best affine predictor of
 `Z x₀` if and only if `𝐊w = 𝐤` and `c = m(x₀) − wᵀ𝐦`. No nonsingularity of `𝐊` is needed. -/
@@ -289,11 +286,12 @@ and `c = E ψ − ∑ wᵢ E Yᵢ`. -/
 theorem isBestAffinePredictor_iff_of_memLp {Y : ι → Ω → ℝ} (hY : ∀ i, MemLp (Y i) 2 P)
     {ψ : Ω → ℝ} (hψ : MemLp ψ 2 P) (c : ℝ) (w : ι → ℝ) :
     IsBestAffinePredictor P Y ψ c w ↔
-      obsCov P Y id *ᵥ w = (fun i ↦ cov[Y i, ψ; P]) ∧ c = P[ψ] - w ⬝ᵥ fun i ↦ P[Y i] :=
+      obsCov P Y id *ᵥ w = (fun i ↦ cov[Y i, ψ; P]) ∧ c = P[ψ] - w ⬝ᵥ fun i ↦ P[Y i] := by
   -- `(Y, ψ)` is the second-order field `Sum.elim Y (fun _ ↦ ψ)` on `ι ⊕ Unit`, observed at
   -- `Sum.inl` with predictand at `Sum.inr ()`; `Sum.elim` reduces on these constructors.
-  isBestAffinePredictor_iff Sum.inl (Sum.inr ())
+  have h := isBestAffinePredictor_iff Sum.inl (Sum.inr ())
     ((isSecondOrderField_iff.2 hY).sumElim (isSecondOrderField_iff.2 fun _ : Unit ↦ hψ)) c w
+  rwa [← obsCov_comp_id, crossCov_def] at h
 
 /-- **A best affine predictor exists** for arbitrary square-integrable observations `Y` and
 predictand `ψ`. -/
