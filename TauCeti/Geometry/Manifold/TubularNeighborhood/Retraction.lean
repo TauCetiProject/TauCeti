@@ -13,29 +13,25 @@ import TauCeti.Topology.MetricSpace.ContinuousRadius
 /-!
 # Submersive tubular retractions
 
-Let `e : M → V` be a smooth embedding of a manifold with a boundaryless model into a
-finite-dimensional real normed space. A tubular neighbourhood of the image gives a smooth
-retraction `r : W → M` of an open neighbourhood `W` of the image
-(`TauCeti.SmoothEmbedding.exists_contMDiffOn_retraction`). The retraction can be chosen to be a
-submersion at every point of `W`
-(`TauCeti.SmoothEmbedding.exists_contMDiffOn_retraction_isSubmersionAt`): since `r ∘ e = id`,
-the derivative of `r` at a point `e x` has the right inverse `de_x`, so `r` is a submersion there,
-and submersion points form an open set.
+Let `e : M → N` be a smooth embedding between manifolds with boundaryless models. The image has an
+open neighbourhood `W` with a smooth retraction `r : W → M` that is a submersion at every point of
+`W` (`TauCeti.SmoothEmbedding.exists_contMDiffOn_retraction_forall_isSubmersionAt`).
 
-When `M` is compact, the retraction also has a uniform radius
-(`TauCeti.SmoothEmbedding.exists_contMDiffOn_retraction_forall_dist_lt`): for every neighbourhood
-`D` of the diagonal of `M` there is `ε > 0` such that every `v` within `ε` of `e x` lies in `W`,
-and `(r v, x) ∈ D`. This is the form used to perturb maps into `M` relative to a closed set
-through the ambient space: a perturbation `e (f x) + s` with `‖s‖ < ε` is pushed back to `M` by
-`r`, it stays `D`-close to `f`, and `r` is a submersion in the perturbation parameter (Lee,
-*Introduction to Smooth Manifolds*, proof of Theorem 6.36).
+When `M` is compact and `N` is a finite-dimensional real normed space `V`, the retraction also has
+a uniform radius (`TauCeti.SmoothEmbedding.exists_contMDiffOn_retraction_pos_forall_dist_lt`): for
+every neighbourhood `D` of the diagonal of `M` there is `ε > 0` such that every `v` within `ε` of
+`e x` lies in `W`, and `(r v, x) ∈ D`. This is the form used to perturb maps into `M` relative to a
+closed set through the ambient space (Lee, *Introduction to Smooth Manifolds*, proof of
+Theorem 6.36): a perturbation `e (f x) + s` with `‖s‖ < ε` is pushed back to `M` by `r`, it stays
+`D`-close to `f`, and it is a submersion in the perturbation parameter.
 
 ## Main results
 
-* `TauCeti.SmoothEmbedding.exists_contMDiffOn_retraction_isSubmersionAt`: a smooth retraction onto
-  the image which is a submersion on its whole domain.
-* `TauCeti.SmoothEmbedding.exists_contMDiffOn_retraction_forall_dist_lt`: for a compact source, such
-  a retraction together with a uniform radius controlled by a neighbourhood of the diagonal.
+* `TauCeti.SmoothEmbedding.exists_contMDiffOn_retraction_forall_isSubmersionAt`: a smooth
+  retraction onto the image which is a submersion on its whole domain.
+* `TauCeti.SmoothEmbedding.exists_contMDiffOn_retraction_pos_forall_dist_lt`: for a compact source
+  in a normed space, such a retraction together with a uniform radius controlled by a neighbourhood
+  of the diagonal.
 
 ## References
 
@@ -52,30 +48,34 @@ open scoped ContDiff Manifold
 
 namespace TauCeti.SmoothEmbedding
 
-variable {E V H M : Type*}
+variable {E F V H G M N : Type*}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+  [TopologicalSpace G] {J : ModelWithCorners ℝ F G} [J.Boundaryless]
   [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [Nonempty M]
+  [TopologicalSpace N] [ChartedSpace G N] [IsManifold J ∞ N]
+  [T2Space N] [SecondCountableTopology N]
 
-/-- **A submersive tubular retraction.** A smooth embedding `e` of a manifold with a boundaryless
-model into a finite-dimensional real normed space has, inside any open neighbourhood `O` of its
-image, an open neighbourhood `W` of the image with a smooth retraction `r : W → M`, `r ∘ e = id`,
-which is a submersion at every point of `W`. -/
-theorem exists_contMDiffOn_retraction_isSubmersionAt (e : SmoothEmbedding I 𝓘(ℝ, V) ∞ M V)
-    {O : Set V} (hO : IsOpen O) (heO : range e ⊆ O) :
-    ∃ W : Set V, IsOpen W ∧ range e ⊆ W ∧ W ⊆ O ∧ ∃ r : V → M,
-      ContMDiffOn 𝓘(ℝ, V) I ∞ r W ∧ (∀ x, r (e x) = x) ∧
-      ∀ v ∈ W, IsSubmersionAt 𝓘(ℝ, V) I ∞ r v := by
+/-- **A submersive tubular retraction.** A smooth embedding `e : M → N` between manifolds with
+boundaryless models, `N` Hausdorff and second countable, has, inside any open neighbourhood `O` of
+its image, an open neighbourhood `W` of the image with a smooth retraction `r : W → M`,
+`r ∘ e = id`, which is a submersion at every point of `W`. -/
+theorem exists_contMDiffOn_retraction_forall_isSubmersionAt (e : SmoothEmbedding I J ∞ M N)
+    {O : Set N} (hO : IsOpen O) (heO : range e ⊆ O) :
+    ∃ W : Set N, IsOpen W ∧ range e ⊆ W ∧ W ⊆ O ∧ ∃ r : N → M,
+      ContMDiffOn J I ∞ r W ∧ (∀ x, r (e x) = x) ∧
+      ∀ v ∈ W, IsSubmersionAt J I ∞ r v := by
   obtain ⟨W, hW, heW, hWO, r, hr, hre⟩ := e.exists_contMDiffOn_retraction hO heO
-  refine ⟨W ∩ {v | IsSubmersionAt 𝓘(ℝ, V) I ∞ r v}, hW.inter isOpen_isSubmersionAt, ?_,
+  refine ⟨W ∩ {v | IsSubmersionAt J I ∞ r v}, hW.inter isOpen_isSubmersionAt, ?_,
     inter_subset_left.trans hWO, r, hr.mono inter_subset_left, hre, fun v hv ↦ hv.2⟩
   rintro _ ⟨x, rfl⟩
   have hxW : e x ∈ W := heW (mem_range_self x)
   -- The derivative of `r` at `e x` has the right inverse `de_x`, since `r ∘ e = id`.
-  have hrx : MDifferentiableAt 𝓘(ℝ, V) I r (e x) :=
+  have hrx : MDifferentiableAt J I r (e x) :=
     (hr.contMDiffAt (hW.mem_nhds hxW)).mdifferentiableAt (by simp)
-  have hs : Surjective (mfderiv 𝓘(ℝ, V) I r (e x)) :=
+  have hs : Surjective (mfderiv J I r (e x)) :=
     hrx.surjective_mfderiv_of_eventuallyEq_id (e.contMDiff.mdifferentiableAt (x := x) (by simp))
       (Filter.Eventually.of_forall hre)
   exact ⟨hxW,
@@ -86,7 +86,7 @@ compact manifold with a boundaryless model into a finite-dimensional real normed
 and a neighbourhood `D` of the diagonal of `M`, there are an open neighbourhood `W` of the image, a
 smooth retraction `r : W → M` which is a submersion at every point of `W`, and a radius `ε > 0`
 such that every `v` within `ε` of a point `e x` lies in `W`, with `(r v, x) ∈ D`. -/
-theorem exists_contMDiffOn_retraction_forall_dist_lt [CompactSpace M]
+theorem exists_contMDiffOn_retraction_pos_forall_dist_lt [CompactSpace M]
     (e : SmoothEmbedding I 𝓘(ℝ, V) ∞ M V) {D : Set (M × M)} (hD : D ∈ 𝓝ˢ (diagonal M)) :
     ∃ W : Set V, IsOpen W ∧ range e ⊆ W ∧ ∃ r : V → M,
       ContMDiffOn 𝓘(ℝ, V) I ∞ r W ∧ (∀ x, r (e x) = x) ∧
@@ -95,7 +95,7 @@ theorem exists_contMDiffOn_retraction_forall_dist_lt [CompactSpace M]
   -- `M` is Hausdorff, as it embeds in a normed space.
   have : T2Space M := e.isEmbedding.t2Space
   obtain ⟨W, hW, heW, -, r, hr, hre, hsub⟩ :=
-    e.exists_contMDiffOn_retraction_isSubmersionAt isOpen_univ (subset_univ _)
+    e.exists_contMDiffOn_retraction_forall_isSubmersionAt isOpen_univ (subset_univ _)
   have hrc : ContinuousOn r W := hr.continuousOn
   -- The pairs `(x, v)` with `v ∈ W` and `(r v, x)` in the interior of `D` form an open set
   -- containing the graph of `e`. A positive continuous radius around that graph stays in it, and
