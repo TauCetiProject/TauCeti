@@ -52,16 +52,12 @@ theorem rank_intertwiningMap_le_one_of_isMulCommutative
   push Not at hzero
   obtain ⟨f, hf⟩ := hzero
   have hinj := (IsIrreducible.injective_or_eq_zero f).resolve_right hf
-  let e := f.equivOfRange hinj (P := f.range) f.range_toSubmodule.symm
-  -- Retract the embedding f by projecting onto its image.
-  obtain ⟨P, hP, hG⟩ := f.range.exists_equivariant_projection
-  let p := P.intertwiningMap_of_isIntertwiningMap ρ f.range.toRepresentation
-    (fun g v ↦ Subtype.ext (hG g v))
-  let r := e.symm.toIntertwiningMap.comp p
-  have hr (x : W) : r (f x) = x := by
-    have he : (e x : V) = f x := f.equivOfRange_apply_coe hinj _ x
-    simp only [r, IntertwiningMap.comp_apply, Equiv.coe_toIntertwiningMap, p,
-      LinearMap.toIntertwiningMap, ← he, hP, Equiv.symm_apply_apply]
+  -- Extend the identity along f to obtain an equivariant retraction.
+  have := (isSemisimpleRepresentation_iff_isSemisimpleModule_asModule ρ).mp ‹_›
+  obtain ⟨p, hp⟩ := IsSemisimpleModule.extension_property
+    (IntertwiningMap.equivLinearMapAsModule σ ρ f) hinj .id
+  let r := (IntertwiningMap.equivLinearMapAsModule ρ σ).symm p
+  have hr (x : W) : r (f x) = x := DFunLike.congr_fun hp x
   -- Commuting f ∘ r with g ∘ r forces g to factor through the same copy of σ.
   refine rank_le_one f fun g ↦ ?_
   obtain ⟨c, hc⟩ := hσ (r.comp g)
