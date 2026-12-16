@@ -119,6 +119,7 @@ theorem dftMatrix_mul_circulant (v : ZMod N → ℂ) :
 
 /-- The discrete Fourier transform of the vector supported at `s` with value `c` is
 `k ↦ ZMod.stdAddChar (-(s * k)) • c`. -/
+@[simp]
 theorem dft_single {E : Type*} [AddCommGroup E] [Module ℂ E] (s : ZMod N) (c : E) :
     ZMod.dft (Pi.single s c) = fun k ↦ ZMod.stdAddChar (-(s * k)) • c := by
   funext k

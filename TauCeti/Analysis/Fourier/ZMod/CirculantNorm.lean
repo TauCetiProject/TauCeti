@@ -89,7 +89,7 @@ theorem norm_toEuclideanCLM_inv_circulant_mul_circulant_pow (v w : ZMod N → �
 the `n`-th power of the largest modulus of the discrete Fourier transform of `v`. -/
 theorem norm_toEuclideanCLM_circulant_pow (v : ZMod N → ℂ) (n : ℕ) :
     ‖toEuclideanCLM (n := ZMod N) (𝕜 := ℂ) (circulant v ^ n)‖ = ‖ZMod.dft v‖ ^ n := by
-  simpa [circulant_single_one, dft_single, ← Pi.one_def] using
-    norm_toEuclideanCLM_inv_circulant_mul_circulant_pow v (Pi.single 0 1) (by simp [dft_single]) n
+  simpa [circulant_single_one, ← Pi.one_def] using
+    norm_toEuclideanCLM_inv_circulant_mul_circulant_pow v (Pi.single 0 1) (by simp) n
 
 end TauCeti
