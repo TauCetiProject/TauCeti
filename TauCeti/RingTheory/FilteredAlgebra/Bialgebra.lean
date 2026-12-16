@@ -207,7 +207,7 @@ theorem completedCounit_eq_counit {x : F.completion} {a : A}
     (ha : Ideal.Quotient.mk (F.ideal 1) a = F.projection 0 x) :
     F.completedCounit R hε x = Coalgebra.counit (R := R) a := by
   rw [completedCounit, AlgHom.comp_apply, projectionₐ_apply, ← ha, Ideal.Quotient.liftₐ_apply]
-  exact Ideal.Quotient.lift_mk _ _ _
+  exact (Ideal.Quotient.lift_mk _ _ _).trans (Bialgebra.counitAlgHom_apply R A a)
 
 /-- The completed counit extends the counit. -/
 @[simp]
@@ -276,7 +276,7 @@ theorem of_mul_eq_one (hx : F.IsCompletedGroupLike R hΔ hε x) (hxy : x * y = 1
     have h : F.completedComul R hΔ x * F.completedTensor R F y y = 1 := by
       rw [hx.completedComul_eq_completedTensor_self, ← completedTensor_mul, hxy]
       simp
-    rw [← mul_one (F.completedComul R hΔ y), ← h, ← mul_assoc, ← map_mul, hyx, map_one, one_mul]
+    exact left_inv_eq_right_inv (by rw [← map_mul, hyx, map_one]) h
 
 /-- When the first ideal contains the kernel of the counit, completed group-like elements are
 congruent to one modulo the first completed ideal. -/
