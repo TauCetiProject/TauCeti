@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.Fricke.Operator
 public import TauCeti.NumberTheory.ModularForms.HalfIntegral.CuspForm
+import TauCeti.NumberTheory.ModularForms.Cusps.LevelRaise
 import TauCeti.NumberTheory.ModularForms.JacobiTheta.OneVariable
 import TauCeti.NumberTheory.ModularForms.JacobiTheta.Product
 
@@ -31,7 +32,8 @@ The first expression involves no choice of square root, and it shows at once tha
 `θ^{2k+1}`, that `W₄ ∘ W₄ = id` because `W` acts on `ℍ` as an involution, and that `W₄ f` satisfies
 the transformation law for `γ` whenever `f` satisfies it for `W γ W⁻¹`. The cusp condition at
 `A ∈ SL(2, ℤ)` is moved past `W` by writing `W A = B u` with `B ∈ SL(2, ℤ)` and `u` upper
-triangular (`TauCeti.exists_frickeGL_mul_mapGL_eq_mapGL_mul`), and by the absolute value
+triangular (from `W = S · diag(4, 1)` and the scaled-cusp reduction
+`Matrix.SpecialLinearGroup.exists_scaled_cusp_reduction`), and by the absolute value
 `|θ(-1 / (4 z))| = |2 z|^{1/2} |θ(z)|` of the `W₄`-law: the cusp quotient of `W₄ f` at `A` is a
 constant multiple of that of `f` at `B`, evaluated at `u z`. So `W₄` is a linear involution of the
 forms of weight `k + 1/2` on any `Γ ≤ Γ₀(4)` normalized by `W`, such as `Γ₀(4)` and `Γ₁(4)`, and it
@@ -189,10 +191,9 @@ theorem frickeSlash_law {f : ℍ → ℂ} {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma0
   have h₁ := pow_ne_zero (2 * k + 1) (jacobiTheta_two_mul_ne_zero (frickeGL ℝ 4 • z))
   have h₂ := pow_ne_zero (2 * k + 1)
     (jacobiTheta_two_mul_ne_zero (frickeConjSL ⟨γ, hγ⟩ • frickeGL ℝ 4 • z))
-  rw [frickeSlash_apply, frickeSlash_apply, hs, div_mul_eq_mul_div, mul_div_assoc',
-    div_eq_div_iff h₂ h₁]
-  linear_combination (jacobiTheta (2 * ((γ • z : ℍ) : ℂ)) ^ (2 * k + 1) *
-    jacobiTheta (2 * (z : ℂ)) ^ (2 * k + 1)) * hf (frickeGL ℝ 4 • z)
+  rw [frickeSlash_apply, frickeSlash_apply, hs]
+  field_simp
+  linear_combination hf (frickeGL ℝ 4 • z)
 
 /-! ### The cusp conditions -/
 
@@ -213,6 +214,13 @@ private theorem norm_jacobiTheta_two_mul_frickeGL_smul_pow (k : ℕ) (z : ℍ) :
   push_cast
   ring_nf
 
+/-- The Fricke matrix of level `4` is `S · diag(4, 1)`. -/
+private theorem frickeGL_four_eq_mapGL_S_mul_scaleGL :
+    frickeGL ℝ 4 = mapGL ℝ ModularGroup.S * scaleGL 4 := by
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [coe_frickeGL, ModularGroup.S, Matrix.mul_apply, Fin.sum_univ_two]
+
 /-- **Cusp quotients of `W₄ f`.** For `A ∈ SL(2, ℤ)`, write `W A = B u` with `B ∈ SL(2, ℤ)` and
 `u` upper triangular. Then the cusp quotient of `W₄ f` at `A` is a constant multiple of the cusp
 quotient of `f` at `B`, evaluated at `u z`. -/
@@ -220,7 +228,14 @@ private theorem exists_norm_frickeSlash_smul_div (f : ℍ → ℂ) (A : SL(2, �
     ∃ (B : SL(2, ℤ)) (u : GL (Fin 2) ℝ) (C : ℝ), u 1 0 = 0 ∧ ∀ z : ℍ,
       ‖frickeSlash k f (A • z)‖ / ‖denom A z‖ ^ ((2 * k + 1 : ℝ) / 2) =
         C * (‖f (B • (u • z : ℍ))‖ / ‖denom B (u • z : ℍ)‖ ^ ((2 * k + 1 : ℝ) / 2)) := by
-  obtain ⟨B, u, hu, hWA⟩ := exists_frickeGL_mul_mapGL_eq_mapGL_mul (N := 4) ℝ A
+  -- `W A = S · diag(4, 1) · A = (S δ) · u` with `u` upper triangular
+  obtain ⟨δ, ha, hc⟩ := A.exists_scaled_cusp_reduction (t := 4)
+  set u := (mapGL ℝ δ)⁻¹ * (scaleGL 4 * mapGL ℝ A) with hu_def
+  have hu : u 1 0 = 0 := (A.scaled_cusp_upperTriangular δ ha hc).2.1
+  have hWA : frickeGL ℝ 4 * mapGL ℝ A = mapGL ℝ (ModularGroup.S * δ) * u := by
+    rw [hu_def, map_mul, frickeGL_four_eq_mapGL_S_mul_scaleGL]
+    group
+  set B := ModularGroup.S * δ
   have hdet : (u.det : ℝ) = 4 := by
     have := congrArg (fun g : GL (Fin 2) ℝ ↦ (g.det : ℝ)) hWA
     simpa [val_det_frickeGL] using this.symm
@@ -248,12 +263,17 @@ private theorem exists_norm_frickeSlash_smul_div (f : ℍ → ℂ) (A : SL(2, �
     rw [norm_mul, norm_mul, norm_mul, Complex.norm_real, Real.norm_eq_abs,
       Complex.norm_ofNat] at this
     linarith
-  have hθ := pow_ne_zero (2 * k + 1) (norm_ne_zero_iff.mpr (jacobiTheta_two_mul_ne_zero (A • z)))
+  have hD' : (|u 1 1| / 2) ^ ((2 * k + 1 : ℝ) / 2) * ‖denom B (u • z : ℍ)‖ ^ ((2 * k + 1 : ℝ) / 2) =
+      (2 * ‖((A • z : ℍ) : ℂ)‖) ^ ((2 * k + 1 : ℝ) / 2) * ‖denom A z‖ ^ ((2 * k + 1 : ℝ) / 2) := by
+    rw [← Real.mul_rpow (by positivity) (by positivity), hD,
+      Real.mul_rpow (by positivity) (by positivity)]
+  have : 0 < |u 1 1| / 2 := by positivity
+  have : 0 < 2 * ‖((A • z : ℍ) : ℂ)‖ := by simpa using ne_zero (A • z)
   rw [frickeSlash_apply, norm_div, norm_mul, norm_pow, norm_pow,
-    norm_jacobiTheta_two_mul_frickeGL_smul_pow, hpt, mul_div_mul_right _ _ hθ, div_div,
-    ← Real.mul_rpow (by positivity) (by positivity), mul_assoc, ← mul_assoc 2, ← hD,
-    Real.mul_rpow (by positivity) (by positivity)]
-  ring
+    norm_jacobiTheta_two_mul_frickeGL_smul_pow, hpt, mul_div_mul_right _ _
+      (pow_ne_zero _ (norm_ne_zero_iff.mpr (jacobiTheta_two_mul_ne_zero (A • z))))]
+  field_simp
+  linear_combination ‖f (B • u • z)‖ * hD'
 
 /-- **`W₄` preserves the cusp condition.** -/
 theorem BoundedAtCusps.frickeSlash {f : ℍ → ℂ} (hf : BoundedAtCusps k f) :

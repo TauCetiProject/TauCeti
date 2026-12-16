@@ -102,10 +102,6 @@ itself defined at an arbitrary algebra.
   normalization identities `W · σ = (W σ W⁻¹) · W` and `σ · W = W · (W σ W⁻¹)` in
   `GL (Fin 2) K`. These are the statements that exhibit `frickeConjSL σ` as the conjugate
   `W σ W⁻¹`; that `W` normalizes the subgroup is the two `MulEquiv`s.
-* `TauCeti.exists_frickeGL_mul_mapGL_eq_mapGL_mul`: for `(N : K) ≠ 0` and every
-  `A ∈ SL(2, ℤ)`, `W · A = B · u` with `B ∈ SL(2, ℤ)` and `u` upper triangular, the Hermite normal
-  form of `W · A`. Its use is to move the Fricke matrix past the cusp matrix `A` in cusp
-  conditions.
 * `TauCeti.frickeGL_one`, `TauCeti.frickeGL_one_mem`: at level one the Fricke matrix
   `!![0, -1; 1, 0]` over `ℝ` is the image of `S ∈ SL(2, ℤ)`, so it lies in the image of `Γ₁(1)`.
 
@@ -131,8 +127,7 @@ upstream, `natCast_mul_lowerLeft_ediv` here), `frickeConjSL` with its coercion l
 `frickeGL_mul_mapGL` and `mapGL_mul_frickeGL`. Added here, with no counterpart upstream:
 `frickeConjSL_one`, `frickeConjSL_mul`, `lowerLeft_ediv_mul`, `mapGL_frickeConjSL`, the bundled
 `frickeConjGamma0` and `frickeConjGamma1` with their involution lemmas, and the two `MulEquiv`s
-`frickeConjGamma0MulEquiv` and `frickeConjGamma1MulEquiv` with their `apply`/`symm` lemmas, and
-`exists_frickeGL_mul_mapGL_eq_mapGL_mul`.
+`frickeConjGamma0MulEquiv` and `frickeConjGamma1MulEquiv` with their `apply`/`symm` lemmas.
 
 AINTLIB names the divisibility witness `botLeftDiv` and keeps it private. Here its spec is
 **public**, as `natCast_mul_lowerLeft_ediv`, and it is `@[simp]`: `coe_frickeConjSL` writes the
@@ -464,44 +459,6 @@ public theorem mapGL_mul_frickeGL (σ : ↥(Gamma0 N)) :
   have : NeZero N := NeZero.of_neZero_natCast K
   simpa only [← coe_frickeConjGamma0, frickeConjGamma0_frickeConjGamma0] using
     (frickeGL_mul_mapGL K (frickeConjGamma0 σ)).symm
-
-/-- **`W · A` in upper-triangular form**: for every `A ∈ SL(2, ℤ)` there are `B ∈ SL(2, ℤ)` and
-an upper-triangular `u ∈ GL (Fin 2) K` with `W · A = B · u`. This is the Hermite normal form of
-the integral matrix `W · A` of determinant `N` under left multiplication by `SL(2, ℤ)`: if
-`A = !![a, b; c, d]`, the first column of `B` is `(c, -N a) / gcd(c, N a)`. It says that `W`
-carries the cusp `A ∞` to the cusp `B ∞`, with `u` acting on `ℍ` as `z ↦ (α z + β) / δ`. -/
-public theorem exists_frickeGL_mul_mapGL_eq_mapGL_mul (A : SL(2, ℤ)) :
-    ∃ (B : SL(2, ℤ)) (u : GL (Fin 2) K), u 1 0 = 0 ∧
-      frickeGL K N * mapGL K A = mapGL K B * u := by
-  have : NeZero N := NeZero.of_neZero_natCast K
-  set g := Int.gcd (A 1 0) (N * A 0 0) with hg_def
-  -- `g ≠ 0`, since `c = a = 0` would contradict `det A = 1`
-  have hg : g ≠ 0 := by
-    intro h
-    rw [hg_def, Int.gcd_eq_zero_iff] at h
-    have hdet := Matrix.SpecialLinearGroup.det_coe A
-    rw [Matrix.det_fin_two] at hdet
-    have ha : A 0 0 = 0 := by
-      rcases mul_eq_zero.mp h.2 with h' | h'
-      · exact absurd (Int.natCast_eq_zero.mp h') (NeZero.ne N)
-      · exact h'
-    simp [ha, h.1] at hdet
-  obtain ⟨c', hc⟩ : (g : ℤ) ∣ A 1 0 := Int.gcd_dvd_left ..
-  obtain ⟨a', ha⟩ : (g : ℤ) ∣ N * A 0 0 := Int.gcd_dvd_right ..
-  have hcop : IsCoprime c' (-a') := by
-    refine (Int.isCoprime_iff_gcd_eq_one.mpr ?_).neg_right
-    have h := hg_def
-    rw [hc, ha, Int.gcd_mul_left, Int.natAbs_natCast] at h
-    exact (Nat.mul_eq_left hg).mp h.symm
-  obtain ⟨B, hB0, hB1⟩ := hcop.exists_SL2_col 0
-  refine ⟨B, (mapGL K B)⁻¹ * frickeGL K N * mapGL K A, ?_, by group⟩
-  rw [← map_inv, Matrix.GeneralLinearGroup.coe_mul, Matrix.GeneralLinearGroup.coe_mul,
-    coe_mapGL_fin_two, coe_mapGL_fin_two, coe_frickeGL]
-  have hc' := congrArg (Int.cast : ℤ → K) hc
-  have ha' := congrArg (Int.cast : ℤ → K) ha
-  push_cast at hc' ha'
-  simp [Matrix.mul_apply, Fin.sum_univ_two, hB0, hB1]
-  linear_combination (c' : K) * ha' - (a' : K) * hc'
 
 end Field
 
