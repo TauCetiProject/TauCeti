@@ -32,7 +32,7 @@ at least `d + 1` of them by the diameter bound
 ## Main results
 
 * `SimpleGraph.IsDistanceRegular.vecMul_intersectionMatrix_eq_smul`: if `A w = θ w`, then
-  `u_j = (A_j w)_x` is a left eigenvector of `T` for `θ`.
+  `u_j = (A_j w)_x` satisfies `u T = θ u`, so it is a left eigenvector of `T` once `w_x ≠ 0`.
 * `SimpleGraph.IsDistanceRegular.adjMatrix_mul_sum_smul_distAdjMatrix_eq_smul`: if `T u = θ u`,
   then `A (∑_j u_j A_j) = θ ∑_j u_j A_j`.
 * `SimpleGraph.IsDistanceRegular.mem_adjSpectrum_iff_isRoot_charpoly`: `θ` is an adjacency
@@ -63,8 +63,8 @@ variable {V : Type*} [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj] {R : T
 include hG
 
 /-- If `A w = θ w`, then for every vertex `x` the vector `u_j = (A_j w)_x` of the entries at `x`
-of the distance matrices applied to `w` is a left eigenvector of the intersection matrix:
-`u T = θ u`. -/
+of the distance matrices applied to `w` satisfies `u T = θ u` for the intersection matrix `T`.
+Since `u_0 = w_x`, it is a left eigenvector of `T` once `w_x ≠ 0`. -/
 theorem vecMul_intersectionMatrix_eq_smul [CommSemiring R] {w : V → R} {θ : R}
     (hw : G.adjMatrix R *ᵥ w = θ • w) (x : V) :
     (fun j : Fin (G.diam + 1) ↦ (G.distAdjMatrix R j *ᵥ w) x) ᵥ* G.intersectionMatrix R =

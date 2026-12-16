@@ -11,10 +11,11 @@ public import TauCeti.Combinatorics.SimpleGraph.DistanceRegular.AssociationSchem
 # The intersection matrix of a distance-regular graph
 
 The *intersection matrix* `T` of a finite graph of diameter `d` is the square matrix of order
-`d + 1` whose entry at `(i, j)` is the intersection number `intersectionCount i j`: the number of
-neighbours of `y` at distance `j` from `x`, for `x`, `y` at distance `i`. Since a neighbour of `y`
-is at distance `i - 1`, `i` or `i + 1` from `x`, the matrix is tridiagonal, with subdiagonal
-`c_i`, diagonal `a_i` and superdiagonal `b_i`:
+`d + 1` whose entry at `(i, j)` is the intersection number `intersectionCount i j`: the largest
+number, over the pairs `x`, `y` at distance `i`, of neighbours of `y` at distance `j` from `x`
+(`0` if there is no such pair). On a distance-regular graph this number does not depend on the
+pair. Since a neighbour of `y` is at distance `i - 1`, `i` or `i + 1` from `x`, the matrix is
+tridiagonal, with subdiagonal `c_i`, diagonal `a_i` and superdiagonal `b_i`:
 
   `T = [[a_0, b_0, 0, …], [c_1, a_1, b_1, …], [0, c_2, a_2, …], …]`.
 
@@ -57,9 +58,10 @@ namespace SimpleGraph
 variable {V : Type*} [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj]
 
 /-- The **intersection matrix** `T` of a finite graph, of order `diam + 1`: its entry at `(i, j)`
-is `intersectionCount i j`, the number of neighbours of `y` at distance `j` from `x` for a pair
-`(x, y)` at distance `i`. It is tridiagonal, with subdiagonal `c_i`, diagonal `a_i` and
-superdiagonal `b_i` (`SimpleGraph.intersectionMatrix_apply_eq_zero`). -/
+is `intersectionCount i j`, the largest number, over the pairs `(x, y)` at distance `i`, of
+neighbours of `y` at distance `j` from `x` (`0` if there is no such pair); on a distance-regular
+graph it does not depend on the pair. It is tridiagonal, with subdiagonal `c_i`, diagonal `a_i`
+and superdiagonal `b_i` (`SimpleGraph.intersectionMatrix_apply_eq_zero`). -/
 noncomputable def intersectionMatrix (R : Type*) [NatCast R] :
     Matrix (Fin (G.diam + 1)) (Fin (G.diam + 1)) R :=
   Matrix.of fun i j ↦ (G.intersectionCount i j : R)
