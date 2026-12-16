@@ -30,11 +30,12 @@ part of `g` for the signs `ε` (`Matrix.compactPart`), which is invertible for `
 (`TauCeti.Fock.det_compactPart_ne_zero`). This file defines `Ξ_l`
 (`TauCeti.DiscreteSeries.flenstedJensenIntegral`) and `c_λ` as a function of a complex matrix
 (`TauCeti.DiscreteSeries.flenstedJensen`). For `n` indices `Fin n` it defines the formal degree
-`deg_λ = (∫_G |c_λ|² dμ^c)⁻¹` (`TauCeti.DiscreteSeries.formalDegree`) and the kernel
-`e_λ = deg_λ · conj c_λ` (`TauCeti.DiscreteSeries.kernel`), where `μ^c` is the compact-dual
-measure of `G` (`Matrix.unitaryGroupOf.compactDualMeasure`); when the measurable structure of `G`
-is the Borel one, `μ^c` is the Haar measure of `G` normalised compatibly with the compact dual
-`U(n)` (`Matrix.unitaryGroupOf.isHaarMeasure_compactDualMeasure`). The normalisation of `c_λ` is
+`deg_λ = (∫_G |c_λ|² dμ^{cd})⁻¹` (`TauCeti.DiscreteSeries.formalDegree`) and the kernel
+`e_λ = deg_λ · conj c_λ` (`TauCeti.DiscreteSeries.kernel`), where `μ^{cd} = μ^c / vol U(n)` is the
+compact-dual measure of `G` (`Matrix.unitaryGroupOf.compactDualMeasure`), the Cayley measure `μ^c`
+of `G` divided by the volume of `U(n)`; when the measurable structure of `G` is the Borel one,
+`μ^{cd}` is the Haar measure of `G` normalised compatibly with the compact dual `U(n)`
+(`Matrix.unitaryGroupOf.isHaarMeasure_compactDualMeasure`). The normalisation of `c_λ` is
 `c_λ(1) = 1` (`TauCeti.DiscreteSeries.flenstedJensen_one`): `m_Λ` is continuous on `K` and `1` at
 `1`, so `‖m_Λ‖²_K > 0` (`TauCeti.Fock.kTypeNormSq_pos`), and the integrand of `Ξ_l(1, 1)` is
 `|m_Λ(k)|²`.
@@ -139,10 +140,11 @@ section FormalDegree
 
 variable {n : ℕ} (ε : Fin n → ℤˣ) [MeasurableSpace (unitaryGroup ε)]
 
-/-- **The formal degree** `deg_λ = (∫_G |c_λ|² dμ^c)⁻¹` of Flensted-Jensen's function, for the
-compact-dual measure `μ^c` on `G = U(ε)` (`Matrix.unitaryGroupOf.compactDualMeasure`). When the
-measurable structure of `G` is the Borel one, `μ^c` is the Haar measure of `G` normalised
-compatibly with the compact dual `U(n)` (`Matrix.unitaryGroupOf.isHaarMeasure_compactDualMeasure`).
+/-- **The formal degree** `deg_λ = (∫_G |c_λ|² dμ^{cd})⁻¹` of Flensted-Jensen's function, for the
+compact-dual measure `μ^{cd} = μ^c / vol U(n)` on `G = U(ε)`
+(`Matrix.unitaryGroupOf.compactDualMeasure`). When the measurable structure of `G` is the Borel
+one, `μ^{cd}` is the Haar measure of `G` normalised compatibly with the compact dual `U(n)`
+(`Matrix.unitaryGroupOf.isHaarMeasure_compactDualMeasure`).
 The formal degree is `0` when `c_λ` is not square integrable. -/
 noncomputable def formalDegree (l : Fin n → ℤ) : ℝ :=
   (∫ g : unitaryGroup ε, ‖flenstedJensen ε l ((g : GL (Fin n) ℂ) : Matrix (Fin n) (Fin n) ℂ)‖ ^ 2

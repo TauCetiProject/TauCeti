@@ -31,8 +31,8 @@ attaches two further invariants to `l`:
   `∑_a (λ + ρ)_a (λ - ρ)_a` when the entries of `l` are distinct and of the parity of `n - 1`
   (`TauCeti.DiscreteSeries.casimirValue_eq_sum_paramAddRho_mul`);
 * the **Weyl dimension** `dim(λ) = ∏_{l b < l a} (λ_a - λ_b) / ∏_{i < n} i!`
-  (`TauCeti.DiscreteSeries.weylDimension`), the product over the positive roots of `l`: Weyl's
-  dimension polynomial evaluated at `λ`.
+  (`TauCeti.DiscreteSeries.weylDimensionOfParam`), the product over the positive roots of `l`:
+  for distinct entries, Weyl's dimension polynomial evaluated at `λ`; positive for every `l`.
 
 A parameter has **large gap `A`** if it has gap `500 n³ + A`
 (`TauCeti.DiscreteSeries.HasLargeGap`); every sign vector carries parameters of every large gap
@@ -41,14 +41,14 @@ A parameter has **large gap `A`** if it has gap `500 n³ + A`
 ## Main definitions
 
 * `TauCeti.DiscreteSeries.casimirValue`: `κ_λ = |λ|² - |ρ|²`.
-* `TauCeti.DiscreteSeries.weylDimension`: `dim(λ)`.
+* `TauCeti.DiscreteSeries.weylDimensionOfParam`: `dim(λ)`.
 * `TauCeti.DiscreteSeries.HasLargeGap`: the parameter has gap `500 n³ + A`.
 
 ## Main results
 
 * `TauCeti.DiscreteSeries.casimirValue_eq_sum_paramAddRho_mul`: for distinct entries of the parity
   of `n - 1`, `κ_λ = ∑_a (λ + ρ)_a (λ - ρ)_a`, an integer.
-* `TauCeti.DiscreteSeries.weylDimension_pos`: `dim(λ) > 0`.
+* `TauCeti.DiscreteSeries.weylDimensionOfParam_pos`: `dim(λ) > 0`.
 * `TauCeti.DiscreteSeries.exists_hasLargeGap`: parameters of every large gap exist.
 
 ## References
@@ -113,12 +113,12 @@ dominant weight of `U(n)` and this value is its Weyl dimension (`TauCeti.weylDim
 same relabelling), the dimension of the irreducible representation of highest weight `λ - ρ`. At a
 tie `l a = l b` the pair gives no positive root and contributes no factor, whereas Weyl's
 polynomial vanishes there; this extension is positive for every `l`
-(`TauCeti.DiscreteSeries.weylDimension_pos`). -/
-def weylDimension (l : ι → ℤ) : ℚ :=
+(`TauCeti.DiscreteSeries.weylDimensionOfParam_pos`). -/
+def weylDimensionOfParam (l : ι → ℤ) : ℚ :=
   (∏ a, ∏ b ∈ {b | l b < l a}, ((l a - l b : ℚ) / 2)) / ∏ i ∈ range (card ι), (i.factorial : ℚ)
 
-theorem weylDimension_def (l : ι → ℤ) :
-    weylDimension l =
+theorem weylDimensionOfParam_def (l : ι → ℤ) :
+    weylDimensionOfParam l =
       (∏ a, ∏ b ∈ {b | l b < l a}, ((l a - l b : ℚ) / 2)) /
         ∏ i ∈ range (card ι), (i.factorial : ℚ) :=
   (rfl)
@@ -126,16 +126,16 @@ theorem weylDimension_def (l : ι → ℤ) :
 /-- The product over the positive roots is positive for every `l`: each factor `λ_a - λ_b` with
 `l b < l a` is positive. For distinct entries this is the positivity of Weyl's dimension
 polynomial at a regular parameter. -/
-theorem weylDimension_pos (l : ι → ℤ) : 0 < weylDimension l := by
-  rw [weylDimension_def]
+theorem weylDimensionOfParam_pos (l : ι → ℤ) : 0 < weylDimensionOfParam l := by
+  rw [weylDimensionOfParam_def]
   refine div_pos (prod_pos fun a _ ↦ prod_pos fun b hb ↦ ?_)
     (prod_pos fun i _ ↦ by exact_mod_cast i.factorial_pos)
   simp only [mem_filter, mem_univ, true_and] at hb
   have : (l b : ℚ) < l a := by exact_mod_cast hb
   linarith
 
-theorem weylDimension_ne_zero (l : ι → ℤ) : weylDimension l ≠ 0 :=
-  (weylDimension_pos l).ne'
+theorem weylDimensionOfParam_ne_zero (l : ι → ℤ) : weylDimensionOfParam l ≠ 0 :=
+  (weylDimensionOfParam_pos l).ne'
 
 /-! ### Large gaps -/
 
