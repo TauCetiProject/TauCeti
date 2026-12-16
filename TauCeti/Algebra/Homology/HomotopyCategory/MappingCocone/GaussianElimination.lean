@@ -305,7 +305,7 @@ lemma gaussianEliminationHomotopyEquiv_inv_hom_id :
 lemma gaussianEliminationHomotopyEquiv_hom_comp_fst :
     (gaussianEliminationHomotopyEquiv f e he g hg).hom ≫ fst g = fst f ≫ biprod.snd := by
   rw [gaussianEliminationHomotopyEquiv_hom]
-  exact shiftFunctor_map_mappingCone_map_comp_fst _ _ _ _ _
+  exact map_fst _ _ _ _ _
 
 /-- The homotopy inverse `mappingCocone g ⟶ mappingCocone f` is compatible with the projections
 to `K₂` and `K₁ ⊞ K₂`: on the first component it is `b ↦ (-e⁻¹ f₂₂ b, b)`. -/
@@ -314,7 +314,7 @@ lemma gaussianEliminationHomotopyEquiv_inv_comp_fst :
     (gaussianEliminationHomotopyEquiv f e he g hg).inv ≫ fst f =
       fst g ≫ biprod.lift (-(biprod.inr ≫ f ≫ biprod.snd ≫ e.inv)) (𝟙 K₂) := by
   rw [gaussianEliminationHomotopyEquiv_inv]
-  exact shiftFunctor_map_mappingCone_map_comp_fst _ _ _ _ _
+  exact map_fst _ _ _ _ _
 
 /-- On the second component, the equivalence `mappingCocone f ⟶ mappingCocone g` is
 `(x, y) ↦ x - f₁₁ e⁻¹ y`. -/
@@ -324,7 +324,7 @@ lemma gaussianEliminationHomotopyEquiv_hom_f_snd_v (p : ℤ) :
       (snd f).v p (p + -1) rfl ≫
         (biprod.desc (𝟙 L₁) (-(e.inv ≫ biprod.inl ≫ f ≫ biprod.fst))).f (p + -1) := by
   rw [gaussianEliminationHomotopyEquiv_hom]
-  exact shiftFunctor_map_mappingCone_map_f_snd_v _ _ _ _ _ p
+  exact map_f_snd_v _ _ _ _ _ p
 
 /-- On the second component, the homotopy inverse `mappingCocone g ⟶ mappingCocone f` is the
 inclusion `L₁ ⟶ L₁ ⊞ L₂`. -/
@@ -333,7 +333,7 @@ lemma gaussianEliminationHomotopyEquiv_inv_f_snd_v (p : ℤ) :
     (gaussianEliminationHomotopyEquiv f e he g hg).inv.f p ≫ (snd f).v p (p + -1) rfl =
       (snd g).v p (p + -1) rfl ≫ (biprod.inl : L₁ ⟶ L₁ ⊞ L₂).f (p + -1) := by
   rw [gaussianEliminationHomotopyEquiv_inv]
-  exact shiftFunctor_map_mappingCone_map_f_snd_v _ _ _ _ _ p
+  exact map_f_snd_v _ _ _ _ _ p
 
 end mappingCocone
 
