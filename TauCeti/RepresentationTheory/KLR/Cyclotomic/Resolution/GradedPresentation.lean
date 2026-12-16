@@ -8,7 +8,6 @@ module
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Resolution.Content
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Resolution.MapGrading
 import TauCeti.RepresentationTheory.KLR.Content.Grading
-import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.RepresentationTheory.KLR.Sequence
 
 /-!
@@ -137,23 +136,21 @@ theorem exists_homogeneous_resolutionDifferential_eq_iff (β : I →₀ ℕ) (c 
     let f := (resolutionDifferential P Λ β.degree).comp E
     have hfy : f y = x := by simp only [f, LinearMap.comp_apply, E, hy, hxy]
     let q := d - resolutionDifferentialDegree (A := A) Λ β c
-    let z := (DirectSum.decompose
-      (grading P Λ 1 β.degree (β.degree + 1) (by omega)).piece y q :
-        BlockCyclotomicModule P Λ 1 β.degree (β.degree + 1) (by omega))
-    refine ⟨E z, blockContentProjection_mem_grading_piece P Λ _ _ _ _ _ _ _ _
-      (DirectSum.decompose _ y q).property,
-      blockContentProjection_blockContentProjection P Λ _ _ _ _ _ _ _ _ _, ?_⟩
-    have h := DirectSum.map_decompose_shift
-      (grading P Λ 1 β.degree (β.degree + 1) _).piece
-      (grading P Λ 0 β.degree (β.degree + 1) _).piece f.toAddMonoidHom
-      (fun p => p + resolutionDifferentialDegree (A := A) Λ β c)
-      (fun _ _ h => add_right_cancel h)
-      (fun _ _ hz => resolutionDifferential_blockContentProjection_mem_grading_piece P Λ β c hz)
-      q y
-    simp only [LinearMap.toAddMonoidHom_coe, hfy] at h
+    have hf : LinearMap.IsHomogeneous (f.restrictScalars k)
+        (grading P Λ 1 β.degree (β.degree + 1) _).piece
+        (grading P Λ 0 β.degree (β.degree + 1) _).piece
+        (resolutionDifferentialDegree (A := A) Λ β c) :=
+      LinearMap.isHomogeneous_def.mpr fun _ _ hz =>
+        resolutionDifferential_blockContentProjection_mem_grading_piece P Λ β c hz
+    have himage := hf.map_piece_eq_inf_range q
     have hq : q + resolutionDifferentialDegree (A := A) Λ β c = d := sub_add_cancel _ _
-    rw [hq, DirectSum.decompose_of_mem_same _ hx] at h
-    exact h
+    rw [hq] at himage
+    have hmem : x ∈ (grading P Λ 0 β.degree (β.degree + 1) _).piece d ⊓
+        LinearMap.range (f.restrictScalars k) := ⟨hx, y, hfy⟩
+    rw [← himage] at hmem
+    obtain ⟨z, hz, hfz⟩ := hmem
+    exact ⟨E z, blockContentProjection_mem_grading_piece P Λ _ _ _ _ _ _ _ _ hz,
+      blockContentProjection_blockContentProjection P Λ _ _ _ _ _ _ _ _ _, hfz⟩
 
 /-- Every homogeneous element of the cyclotomic induction module `R^Λ e(β,ν)` has a
 homogeneous lift of the same degree in the selected partial cyclotomic module. -/
