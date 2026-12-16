@@ -34,7 +34,7 @@ namespace ProbabilityTheory.IdentDistrib
 
 variable {Ω Ω' α : Type*} {m : MeasurableSpace Ω} {m' : MeasurableSpace Ω'}
   {mΩ : MeasurableSpace Ω} {mΩ' : MeasurableSpace Ω'} [MeasurableSpace α]
-  {μ : Measure Ω} {ν : Measure Ω'} [IsFiniteMeasure μ] [IsFiniteMeasure ν]
+  {μ : Measure Ω} {ν : Measure Ω'} [IsFiniteMeasure μ]
   {f : Ω → α} {g : Ω' → α}
 
 /-- Independent realizations of the same law are conditionally exchangeable given the
@@ -46,6 +46,9 @@ theorem condIdentDistrib_prod_swap (h : IdentDistrib f g μ ν)
     (hindg : Indep (MeasurableSpace.comap g inferInstance) m' ν) :
     TauCeti.CondIdentDistrib (@Prod.instMeasurableSpace Ω Ω' m m')
       (fun ω ↦ (f ω.1, g ω.2)) (fun ω ↦ (g ω.2, f ω.1)) (μ.prod ν) := by
+  have : IsFiniteMeasure ν := by
+    have : IsFiniteMeasure (ν.map g) := by rw [← h.map_eq]; infer_instance
+    exact Measure.isFiniteMeasure_of_map h.aemeasurable_snd
   have hle := MeasurableSpace.prod_mono hm hm'
   have hfg : AEMeasurable (fun ω : Ω × Ω' ↦ (f ω.1, g ω.2)) (μ.prod ν) :=
     h.aemeasurable_fst.prodMap h.aemeasurable_snd
