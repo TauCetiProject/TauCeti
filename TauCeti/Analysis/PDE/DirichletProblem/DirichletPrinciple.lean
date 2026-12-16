@@ -40,7 +40,7 @@ All names below are relative to `TauCeti.PDE`.
   `dirichletSolutionWithLiftingL (g, ℓ)`.
 * `UniformlyEllipticOn.existsUnique_w1p0_isMinOn_energyFormH1_of_measure_ne_top`: the same for a
   uniformly elliptic, almost everywhere symmetric principal coefficient, no drift and a bounded
-  mass coefficient `c ≥ 0`, on a domain of finite measure, with the forcing `v ↦ ∫_Ω f v`.
+  mass coefficient `c ≥ 0`, on a domain of finite measure.
 * `isMinOn_w1p0_norm_gradient_sq_iff_forall_inner_gradient_eq` and
   `existsUnique_w1p0_isMinOn_norm_gradient_sq_of_measure_ne_top`: the classical Dirichlet principle
   for `-Δu = f` in `Ω`, `u = g` on `∂Ω`, whose energy is `‖∇(g + w)‖²_{L²} / 2 - ∫_Ω f w`.
@@ -157,12 +157,12 @@ theorem existsUnique_w1p0_isMinOn_energyFormH1
 
 /-- **Dirichlet's principle on a domain of finite measure.** Let `Ω` have finite measure, let
 `a` be uniformly elliptic and symmetric almost everywhere, and let `c` be bounded and nonnegative,
-with no drift. For every boundary lifting `g ∈ H¹(Ω)` and every `f ∈ L²(Ω)` the energy
+with no drift. For every boundary lifting `g ∈ H¹(Ω)` and every forcing `ℓ ∈ H⁻¹(Ω)` the energy
 
-`J(w) = (∫_Ω ⟨a ∇(g + w), ∇(g + w)⟩ + c (g + w)²) / 2 - ∫_Ω f w`
+`J(w) = (∫_Ω ⟨a ∇(g + w), ∇(g + w)⟩ + c (g + w)²) / 2 - ℓ w`
 
 has exactly one minimizer `w₀` on `H¹₀(Ω)`, and `g + w₀` is the weak solution of
-`-∂ᵢ(aⁱʲ ∂ⱼu) + c u = f` in `Ω`, `u = g` on `∂Ω`
+`-∂ᵢ(aⁱʲ ∂ⱼu) + c u = ℓ` in `Ω`, `u = g` on `∂Ω`
 (`TauCeti.PDE.isMinOn_w1p0_iff_forall_energyFormH1_eq`). -/
 theorem UniformlyEllipticOn.existsUnique_w1p0_isMinOn_energyFormH1_of_measure_ne_top
     [DecidableEq ι] [Nonempty ι] {lam Lam gamma : ℝ}
@@ -172,15 +172,15 @@ theorem UniformlyEllipticOn.existsUnique_w1p0_isMinOn_energyFormH1_of_measure_ne
     (hc : AEStronglyMeasurable c (mu.restrict Omega))
     (hc_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma)
     (hc_nonneg : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), 0 ≤ c x) (hOmega : mu Omega ≠ ∞)
-    (g : W1p mu Omega 2) (f : Lp ℝ 2 (mu.restrict Omega)) :
+    (g : W1p mu Omega 2) (ℓ : StrongDual ℝ (W1p0 mu Omega 2)) :
     ∃! w₀ : W1p0 mu Omega 2, IsMinOn (fun w : W1p0 mu Omega 2 ↦
-      energyFormH1 a 0 c (g + (w : W1p mu Omega 2)) (g + (w : W1p mu Omega 2)) / 2 -
-        ⟪f, W1p.value (w : W1p mu Omega 2)⟫_ℝ) univ w₀ := by
+      energyFormH1 a 0 c (g + (w : W1p mu Omega 2)) (g + (w : W1p mu Omega 2)) / 2 - ℓ w)
+        univ w₀ :=
   have hcoeff := h.memLp_energyIntegrand_zero_drift ha hc hc_bound
-  simpa only [dirichletForcing_apply] using existsUnique_w1p0_isMinOn_energyFormH1 hcoeff
+  existsUnique_w1p0_isMinOn_energyFormH1 hcoeff
     (h.isCoercive_energyFormH1L0_of_measure_ne_top ha hc (fun _ _ ↦ rfl) hc_bound hc_nonneg
       hOmega hcoeff)
-    (energyFormH1_comm_of_isSymm_ae ha_symm) g (dirichletForcing f)
+    (energyFormH1_comm_of_isSymm_ae ha_symm) g ℓ
 
 /-- **The Dirichlet energy has exactly one minimizer on a domain of finite measure.** For `Ω` of
 finite measure, a boundary lifting `g ∈ H¹(Ω)` and `f ∈ L²(Ω)`, the energy
@@ -194,11 +194,12 @@ theorem existsUnique_w1p0_isMinOn_norm_gradient_sq_of_measure_ne_top
       ‖W1p.gradient (g + (w : W1p mu Omega 2))‖ ^ 2 / 2 -
         ⟪f, W1p.value (w : W1p mu Omega 2)⟫_ℝ) univ w₀ := by
   classical
-  simpa only [energyFormH1_one_zero_zero_eq_inner, real_inner_self_eq_norm_sq] using
+  simpa only [energyFormH1_one_zero_zero_eq_inner, real_inner_self_eq_norm_sq,
+    dirichletForcing_apply] using
     (uniformlyEllipticOn_const_one_one _).existsUnique_w1p0_isMinOn_energyFormH1_of_measure_ne_top
       aestronglyMeasurable_const (.of_forall fun _ ↦ Matrix.isSymm_one)
       aestronglyMeasurable_const (c := 0) (gamma := 0) (fun _ _ ↦ by simp) (fun _ _ ↦ le_rfl)
-      hOmega g f
+      hOmega g (dirichletForcing f)
 
 end Domain
 
