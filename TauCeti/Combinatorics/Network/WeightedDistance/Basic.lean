@@ -54,6 +54,8 @@ repeated. No infimum is taken, so no junk value appears in that case.
 * `TauCeti.isDist_self_iff`: the distance from a vertex to itself exists exactly when the closed
   walks there have nonnegative weight, and it is then `0`.
 * `TauCeti.IsDist.le_add`: the triangle inequality.
+* `TauCeti.IsDist.le_add_arrow`: the distance to the target of an arrow is at most the distance to
+  its source plus its weight.
 * `TauCeti.IsShortest.of_comp_left` and `TauCeti.IsShortest.of_comp_right`: the two parts of a
   shortest walk are shortest walks.
 * `TauCeti.IsShortest.walkWeight_nonneg`: a closed walk at a vertex of a shortest walk has
@@ -242,6 +244,17 @@ theorem IsDist.le_add {x y z : WithTop R} (hst : IsDist w s t x) (htu : IsDist w
       obtain ⟨q, -, rfl⟩ := isDist_coe_iff.1 htu
       rw [← WithTop.coe_add, ← walkWeight_comp]
       exact hsu.le_walkWeight (p.comp q)
+
+/-- The distance to the target of an arrow `e` from `u` to `v` is at most the distance to `u`
+plus the weight of `e`. -/
+theorem IsDist.le_add_arrow {v : V} {x y : WithTop R} (hv : IsDist w s v y) (hu : IsDist w s u x)
+    (e : Q u v) : y ≤ x + (w e : WithTop R) := by
+  induction x using WithTop.recTopCoe with
+  | top => rw [WithTop.top_add]; exact le_top
+  | coe a =>
+    obtain ⟨p, -, rfl⟩ := isDist_coe_iff.1 hu
+    rw [← WithTop.coe_add, ← walkWeight_cons]
+    exact hv.le_walkWeight (p.cons e)
 
 /-- **Optimal substructure**: an initial segment of a shortest walk is a shortest walk. -/
 theorem IsShortest.of_comp_left [AddRightReflectLE R] {p : ArrowWalk Q s t}
