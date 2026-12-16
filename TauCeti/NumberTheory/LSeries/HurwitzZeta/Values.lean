@@ -153,9 +153,11 @@ where `0 ≤ j < N` represents `j`. The representative `N` of the zero class use
 theorem LFunction_single_neg_one {N : ℕ} [NeZero N] (j : ZMod N) :
     LFunction (Pi.single j 1) (-1) = -((N : ℂ) / 2) * (bernoulliFun 2 (j.val / N) : ℝ) := by
   have hN : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne N)
-  rw [show (-1 : ℂ) = -((1 : ℕ) : ℂ) by simp, LFunction_neg_nat]
+  have h := LFunction_neg_nat (Pi.single j 1) 1
+  rw [Nat.cast_one] at h
+  rw [h]
   simp only [Pi.single_apply, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq', Finset.mem_univ,
-    ↓reduceIte, one_add_one_eq_two, Nat.cast_one, pow_one]
+    ↓reduceIte, one_add_one_eq_two, pow_one]
   split_ifs with h0
   · -- `B₂(1) = B₂(0)`
     subst h0

@@ -862,7 +862,7 @@ private lemma katoFactorE2_mul_tsum_row_zero (a : Fin 2 → ZMod N) :
   have h1 := ZMod.hasSum_mul_zpow_neg_LFunction
     (fun d ↦ (Pi.single a 1 : (Fin 2 → ZMod N) → ℂ) ![0, d]) (k := 2) le_rfl
   have h2 := ZMod.hasSum_mul_zpow_neg_LFunction (fun _ : ZMod N ↦ ((N : ℂ) ^ 2)⁻¹) (k := 2) le_rfl
-  simp only [Nat.cast_ofNat] at h1 h2
+  norm_num only at h1 h2
   simp_rw [sub_mul]
   rw [(h1.sub h2).tsum_eq]
   have hL1 : (fun j ↦ 𝓕 (fun d ↦ (Pi.single a 1 : (Fin 2 → ZMod N) → ℂ) ![0, d]) (-j)) =
@@ -878,9 +878,7 @@ private lemma katoFactorE2_mul_tsum_row_zero (a : Fin 2 → ZMod N) :
     · field_simp
     · simp
   rw [hL1, hL2, ZMod.LFunction_const_mul, ZMod.LFunction_const_mul,
-    show (1 : ℂ) - 2 = -1 by norm_num, ZMod.LFunction_single_neg_one, ZMod.val_zero,
-    Nat.cast_zero, zero_div, bernoulliFun_two]
-  simp only [Nat.add_one_sub_one, Nat.factorial_one, Nat.cast_one]
+    ZMod.LFunction_single_neg_one, ZMod.val_zero, Nat.cast_zero, zero_div, bernoulliFun_two]
   split_ifs <;> (push_cast; field_simp; ring)
 
 /-- The discrete Fourier coefficients of the rows `c` and `-c` of the weight `δ_a - N⁻²`, folded
@@ -903,8 +901,7 @@ private lemma dft_singleRow_sub_fold (a : Fin 2 → ZMod N) (c m : ZMod N) :
     ring
   rw [hsplit, map_add, Pi.add_apply, dft_singleRow_fold, ZMod.dft_const]
   simp only [neg_eq_zero, even_two.neg_one_pow, one_mul, smul_eq_mul]
-  rw [show (N : ℂ) * -(2 * ((N : ℂ) ^ 2)⁻¹) = -(2 / N) by field_simp]
-  split_ifs <;> ring
+  split_ifs <;> field_simp <;> ring
 
 /-- **The `q`-expansion of `E~^(2)`.** In `q_N = e^{2πiτ/N}`, the constant coefficient of
 `E~^(2)_(a/N)` is `L(j ↦ ζ_N^(a₁ j), -1) + 1/12` when `a₀ = 0` and `1/12` otherwise: that of
@@ -957,7 +954,7 @@ theorem qExpansion_katoEisensteinF2_coeff {a : Fin 2 → ZMod N} (ha : a ≠ 0) 
   · -- the constant term is the series `∑_d ζ_N^(-a₀ d) d^(-2)`, an `L`-value at `-1`
     have hs := ZMod.hasSum_mul_zpow_neg_LFunction (fun d ↦ ZMod.stdAddChar
       (a 1 * (![0, d] : Fin 2 → ZMod N) 0 - a 0 * (![0, d] : Fin 2 → ZMod N) 1)) (k := 2) le_rfl
-    simp only [Nat.cast_ofNat] at hs
+    norm_num only at hs
     rw [hs.tsum_eq]
     have h : (fun j ↦ 𝓕 (fun d ↦ ZMod.stdAddChar
         (a 1 * (![0, d] : Fin 2 → ZMod N) 0 - a 0 * (![0, d] : Fin 2 → ZMod N) 1)) (-j)) =
@@ -965,8 +962,7 @@ theorem qExpansion_katoEisensteinF2_coeff {a : Fin 2 → ZMod N} (ha : a ≠ 0) 
       ext j
       rw [dft_symplecticRow]
       simp [Pi.single_apply]
-    rw [h, ZMod.LFunction_const_mul, show (1 : ℂ) - 2 = -1 by norm_num]
-    simp only [Nat.add_one_sub_one, Nat.factorial_one, Nat.cast_one]
+    rw [h, ZMod.LFunction_const_mul]
     field_simp
   · -- the folded rows of `dft_symplecticRow_fold` at `k = 2`
     have h (c m : ZMod N) : 𝓕 (fun d ↦ ZMod.stdAddChar
