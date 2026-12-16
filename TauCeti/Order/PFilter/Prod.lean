@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Order.UpperLower.Prod
 public import TauCeti.Order.PFilter.Map
 
 /-!
@@ -86,10 +87,9 @@ variable {G G' : PFilter P} {H H' : PFilter Q} {x : P × Q}
 /-- The **product** of a filter `G` of `P` and a filter `H` of `Q`: the filter of `P × Q` made of
 the pairs whose first coordinate lies in `G` and whose second coordinate lies in `H`. -/
 def prod (G : PFilter P) (H : PFilter Q) : PFilter (P × Q) :=
-  IsPFilter.toPFilter (F := (G : Set P) ×ˢ (H : Set Q)) <| .of_def
-    (G.nonempty.prod H.nonempty)
-    (G.directed.prod H.directed)
-    fun hxy hx ↦ ⟨G.mem_of_le hxy.1 hx.1, H.mem_of_le hxy.2 hx.2⟩
+  IsPFilter.toPFilter (F := (G : Set P) ×ˢ (H : Set Q)) <| isPFilter_iff.2
+    ⟨G.nonempty.prod H.nonempty, G.directed.prod H.directed,
+      (isPFilter_iff.1 G.isPFilter).2.2.prod (isPFilter_iff.1 H.isPFilter).2.2⟩
 
 /-- The members of a product of filters are the pairs with each coordinate in its factor. -/
 @[simp]
