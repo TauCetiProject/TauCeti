@@ -18,6 +18,10 @@ independent of `ℱ s`. Independence of each coordinate increment separately wou
 stochastic calculus in several dimensions: the cross increments `ΔBᵢ ΔBⱼ` must be centered given the
 past, which uses the joint law of the increment vector.
 
+* `TauCeti.Probability.IsFilteredPreBrownianVector.indep_comp_sub`,
+  `TauCeti.Probability.IsFilteredPreBrownianVector.indepFun_sub`: every measurable function of
+  the increment vector `(B i t - B i s)ᵢ` is independent of `ℱ s`, and the increment vector is
+  independent of every `ℱ s`-measurable random variable.
 * `TauCeti.Probability.IsFilteredPreBrownianVector.isFilteredPreBrownianReal`: each coordinate is
   a pre-Brownian motion relative to `ℱ`.
 * `TauCeti.Probability.IsFilteredPreBrownianVector.isFilteredPreBrownianReal_sum_mul`: so is every
@@ -56,10 +60,17 @@ structure IsFilteredPreBrownianVector (ℱ : Filtration ℝ≥0 mΩ) (B : ι →
 namespace IsFilteredPreBrownianVector
 
 /-- A measurable function of the increment vector is independent of the past. -/
-private theorem indep_comp_sub (hB : IsFilteredPreBrownianVector ℱ B P) {s t : ℝ≥0} (hst : s ≤ t)
+theorem indep_comp_sub (hB : IsFilteredPreBrownianVector ℱ B P) {s t : ℝ≥0} (hst : s ≤ t)
     {β : Type*} [MeasurableSpace β] {g : (ι → ℝ) → β} (hg : Measurable g) :
     Indep (.comap (fun ω ↦ g fun i ↦ B i t ω - B i s ω) inferInstance) (ℱ s) P :=
   indep_of_indep_of_le_left (hB.indep_sub hst) (hg.comp (comap_measurable _)).comap_le
+
+/-- A random variable measurable at the left endpoint is independent of the following increment
+vector. -/
+theorem indepFun_sub (hB : IsFilteredPreBrownianVector ℱ B P) {s t : ℝ≥0} (hst : s ≤ t)
+    {E : Type*} [MeasurableSpace E] {Y : Ω → E} (hY : Measurable[ℱ s] Y) :
+    IndepFun Y (fun ω i ↦ B i t ω - B i s ω) P :=
+  (IndepFun_iff_Indep _ _ _).2 (indep_of_indep_of_le_left (hB.indep_sub hst).symm hY.comap_le)
 
 /-- Each coordinate of a vector pre-Brownian motion relative to `ℱ` is a pre-Brownian motion
 relative to `ℱ`. -/
