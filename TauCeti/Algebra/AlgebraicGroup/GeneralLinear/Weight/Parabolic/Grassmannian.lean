@@ -16,7 +16,6 @@ import Mathlib.RingTheory.Finiteness.FinitePresentationLocal
 import TauCeti.LinearAlgebra.Pi.Kernel
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.Data.Matrix.Mul
-import Mathlib.RingTheory.TensorProduct.Free
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
 /-!
