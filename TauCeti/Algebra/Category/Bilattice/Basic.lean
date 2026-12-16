@@ -547,10 +547,11 @@ theorem type_def (X : Bilattice.{w} R K) :
 theorem type_eq_of_iso (e : X ≅ Y) : X.type = Y.type := by
   obtain ⟨hb, hs⟩ := isIso_iff_bijective_isStrict.1 (inferInstance : IsIso e.hom)
   obtain ⟨h₁, h₂⟩ := (isStrict_iff_of_surjective hb.2).1 hs
-  have := Submodule.latticeElementaryDivisors_map X.lattice₁ X.lattice₂
-    (LinearEquiv.ofBijective e.hom.hom hb)
-  rw [type_def, type_def, ← this]
-  congr 1
+  set f := LinearEquiv.ofBijective e.hom.hom hb
+  have hf : f.toLinearMap = e.hom.hom := LinearMap.ext (LinearEquiv.ofBijective_apply _)
+  rw [← hf] at h₁ h₂
+  rw [type_def, type_def, ← Submodule.latticeElementaryDivisors_map X.lattice₁ X.lattice₂ f]
+  simp only [h₁, h₂]
 
 /-- Exchanging the two lattices negates the type. -/
 theorem type_swap (X : Bilattice.{w} R K) : X.swap.type = X.type.map Neg.neg :=
