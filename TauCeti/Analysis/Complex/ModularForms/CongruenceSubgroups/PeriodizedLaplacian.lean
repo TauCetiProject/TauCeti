@@ -115,6 +115,20 @@ private theorem ker_testLp_le_ker_laplacianLp :
   rw [LinearMap.mem_ker, LinearMap.comp_apply, periodizeLp_eq_zero_iff] at hφ ⊢
   exact Γ.periodize_hyperbolicLaplacianTestFunction_eq_zero hφ
 
+/-- The map sending the periodization of a test function `φ` on `ℍ` to the periodization of
+`Δ φ`, defined on the range of `Subgroup.testLp Γ` through the first isomorphism theorem. -/
+private def laplacianOnRange : LinearMap.range (testLp Γ) →ₗ[ℂ] Lp ℂ 2 Γ.quotientVolume :=
+  (LinearMap.ker (testLp Γ)).liftQ (laplacianLp Γ) (ker_testLp_le_ker_laplacianLp Γ) ∘ₗ
+    (testLp Γ).quotKerEquivRange.symm.toLinearMap
+
+/-- `Subgroup.laplacianOnRange Γ` sends the class of `testLp Γ φ` to `laplacianLp Γ φ`. -/
+private theorem laplacianOnRange_apply {u : LinearMap.range (testLp Γ)}
+    {φ : 𝓓(TauCeti.upperHalfPlaneOpens, ℂ)} (hu : (u : Lp ℂ 2 Γ.quotientVolume) = testLp Γ φ) :
+    laplacianOnRange Γ u = laplacianLp Γ φ := by
+  obtain rfl : u = ⟨testLp Γ φ, LinearMap.mem_range_self _ φ⟩ := Subtype.ext hu
+  rw [laplacianOnRange, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearMap.quotKerEquivRange_symm_apply_image, Submodule.mkQ_apply, Submodule.liftQ_apply]
+
 /-- **The hyperbolic Laplacian of `Γ \ ℍ` on periodized test functions.** The partial linear
 operator on `L²(Γ \ ℍ, μ_Γ)` whose domain consists of the periodizations of the test functions
 `φ ∈ 𝓓(ℍ, ℂ)`, sending the periodization of `φ` to the periodization of its hyperbolic Laplacian
@@ -122,8 +136,13 @@ operator on `L²(Γ \ ℍ, μ_Γ)` whose domain consists of the periodizations o
 periodization vanishing almost everywhere vanishes identically, and then so does its Laplacian. -/
 def periodizedLaplacian : Lp ℂ 2 Γ.quotientVolume →ₗ.[ℂ] Lp ℂ 2 Γ.quotientVolume where
   domain := LinearMap.range (testLp Γ)
-  toFun := (LinearMap.ker (testLp Γ)).liftQ (laplacianLp Γ) (ker_testLp_le_ker_laplacianLp Γ) ∘ₗ
-    (testLp Γ).quotKerEquivRange.symm.toLinearMap
+  toFun := laplacianOnRange Γ
+
+/-- `Subgroup.periodizedLaplacian Γ` acts through `Subgroup.laplacianOnRange Γ`; this unfolds the
+`LinearPMap` structure, whose coercion is its `toFun` field. -/
+private theorem periodizedLaplacian_apply_eq (u : Γ.periodizedLaplacian.domain) :
+    Γ.periodizedLaplacian u = laplacianOnRange Γ ⟨u, u.property⟩ :=
+  rfl
 
 /-- The domain of `Subgroup.periodizedLaplacian Γ` consists of the periodizations of the test
 functions on `ℍ`. -/
@@ -144,10 +163,7 @@ theorem periodizeLp_restrictTestFunction_mem_domain (φ : 𝓓(TauCeti.upperHalf
 theorem periodizedLaplacian_apply (φ : 𝓓(TauCeti.upperHalfPlaneOpens, ℂ)) :
     Γ.periodizedLaplacian ⟨_, Γ.periodizeLp_restrictTestFunction_mem_domain φ⟩ =
       Γ.periodizeLp (hyperbolicLaplacianTestFunction φ) := by
-  -- the operator is defined by its underlying linear map on the domain, which `change` exposes
-  change (LinearMap.ker (testLp Γ)).liftQ (laplacianLp Γ) (ker_testLp_le_ker_laplacianLp Γ)
-    ((testLp Γ).quotKerEquivRange.symm ⟨testLp Γ φ, LinearMap.mem_range_self _ φ⟩) = _
-  rw [LinearMap.quotKerEquivRange_symm_apply_image, Submodule.mkQ_apply, Submodule.liftQ_apply,
+  rw [periodizedLaplacian_apply_eq, laplacianOnRange_apply Γ (LinearMap.comp_apply _ _ φ).symm,
     LinearMap.comp_apply]
 
 /-- Every vector of the domain of `Subgroup.periodizedLaplacian Γ` is the periodization of a test
