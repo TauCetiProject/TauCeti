@@ -120,6 +120,20 @@ theorem adjMatrix_pathGraph_mulVec_pathSinVec (n j : ℕ) :
     smul_eq_mul, pathSinVec_apply, ← hβ]
   exact (sin_three_term_recurrence β x).trans (by ring)
 
+private theorem pi_mul_half_div {n : ℕ} (hn : Odd n) :
+    π * ((n + 1) / 2 : ℕ) / ((n : ℝ) + 1) = π / 2 := by
+  have h : (2 * ((n + 1) / 2 : ℕ) : ℝ) = n + 1 := mod_cast Nat.two_mul_div_two_of_even hn.add_one
+  have hk : (((n + 1) / 2 : ℕ) : ℝ) ≠ 0 :=
+    Nat.cast_ne_zero.mpr (Nat.div_pos (by have := hn.pos; omega) two_pos).ne'
+  rw [← h]
+  field_simp
+
+/-- For odd `n` the middle sine vector lies in the kernel of `A(Pₙ)`. -/
+theorem adjMatrix_pathGraph_mulVec_pathSinVec_half {n : ℕ} (hn : Odd n) :
+    (pathGraph n).adjMatrix ℝ *ᵥ pathSinVec n ((n + 1) / 2) = 0 := by
+  rw [adjMatrix_pathGraph_mulVec_pathSinVec, pi_mul_half_div hn, cos_pi_div_two, mul_zero,
+    zero_smul]
+
 /-- **The adjacency spectrum of the path** (Brouwer–Haemers, §1.4.4; Cvetković–Rowlinson–Simić,
 §2.6): `A(Pₙ)` has the `n` simple eigenvalues `2 cos (π (j + 1) / (n + 1))` for `j = 0, …, n - 1`.
 -/
