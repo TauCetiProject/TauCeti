@@ -12,21 +12,23 @@ import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Function.Jacobian
 
 /-!
-# Radial integrals over the shell `0 < x² - y² < 1`
+# The radial part of the shell measure of `SU(1,1)`
 
-For the radii `x, y > 0` of two complex numbers, the region `0 < x² - y² < 1` is the radial part of
-the shell `0 < |z|² - |w|² < 1` in `ℂ²`. This file computes the integral over that region, with the
-polar weight `x y dx dy`, of a function of the normalized radius `q = y / √(x² - y²)`: it is
-`16⁻¹ ∫ sinh t f (sinh (t / 2)) dt` over `t > 0`. The substitutions are `s = x² - y²`, then
-`y = √s q`, then `q = sinh (t / 2)`; each of them is a theorem for an arbitrary function
-`f : ℝ → ℝ≥0∞`.
+In polar coordinates on both entries of a column, with radii `x, y > 0`, the shell
+`0 < ‖z₀‖² - ‖z₁‖² < 1` of `TauCeti/RepresentationTheory/SU11/Haar/Shell.lean` is the region
+`0 < x² - y² < 1`, and the normalized column has second radius `q = y / √(x² - y²)`. This file
+computes the integral over that region, with the polar weight `x y dx dy`, of a function of `q`:
+in the boost parameter `t` with `q = sinh (t / 2)` it is `16⁻¹ ∫ sinh t f (sinh (t / 2)) dt` over
+`t > 0`, with the radial density of the Haar measure of `SU(1,1)` in Euler angles. The
+substitutions are `s = x² - y²`, then `y = √s q`, then `q = sinh (t / 2)`; each of them is a
+theorem for an arbitrary function `f : ℝ → ℝ≥0∞`.
 
 ## Main results
 
-* `TauCeti.lintegral_shell_first_radius`: the substitution `s = x² - y²` in the first radius.
-* `TauCeti.lintegral_shell_second_radius`: the substitution `y = √s q` in the second radius.
-* `TauCeti.lintegral_radius_eq_lintegral_boost`: the substitution `q = sinh (t / 2)`.
-* `TauCeti.lintegral_shell_radii`: the three together.
+* `TauCeti.SU11.lintegral_shell_first_radius`: the substitution `s = x² - y²` in the first radius.
+* `TauCeti.SU11.lintegral_shell_second_radius`: the substitution `y = √s q` in the second radius.
+* `TauCeti.SU11.lintegral_radius_eq_lintegral_boost`: the substitution `q = sinh (t / 2)`.
+* `TauCeti.SU11.lintegral_shell_radii`: the three together.
 
 Adapted from B. Braams, `lean-SFVK`, `SFVK/SU11/Coordinates.lean`
 <https://github.com/bjbraams/lean-SFVK>.
@@ -37,7 +39,7 @@ public section
 open MeasureTheory Set
 open scoped ENNReal
 
-namespace TauCeti
+namespace TauCeti.SU11
 
 /-- The substitution `s = x² - y²` in the first radius. -/
 theorem lintegral_shell_first_radius (y : ℝ) (f : ℝ → ℝ≥0∞) :
@@ -149,4 +151,4 @@ theorem lintegral_shell_radii {f : ℝ → ℝ≥0∞} (hf : Measurable f) :
         ← mul_assoc, ← ENNReal.ofReal_mul (by norm_num)]
       norm_num
 
-end TauCeti
+end TauCeti.SU11

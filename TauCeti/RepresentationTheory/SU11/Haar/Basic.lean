@@ -5,15 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Measure.WithDensity
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.RepresentationTheory.SU11.Euler
 public import TauCeti.RepresentationTheory.SU11.Haar.Shell
 import Mathlib.Analysis.SpecialFunctions.PolarCoord
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.MeasureTheory.Group.Circle
-import TauCeti.MeasureTheory.Integral.HyperbolicShell
 import TauCeti.MeasureTheory.Measure.Prod
+import TauCeti.RepresentationTheory.SU11.Haar.Radial
 
 /-!
 # The Haar measure of `SU(1,1)` in Euler angles
@@ -21,14 +21,14 @@ import TauCeti.MeasureTheory.Measure.Prod
 `SU11.eulerHaar` is the image under the Euler map `(α, t, γ) ↦ euler α t γ` of the measure
 `(8π²)⁻¹ sinh t dα dt dγ` on `eulerDomain = [0, 2π) × (0, ∞) × [-2π, 2π)`. It is a left Haar
 measure (`SU11.isHaarMeasure_eulerHaar`) and it is right invariant
-(`SU11.isMulRightInvariant_eulerHaar`), so `SU(1,1)` is unimodular. This is the normalization of
-Vilenkin and Klimyk, *Representation of Lie Groups and Special Functions*, Vol. 1, §6.1.4 (2),
-p. 275, with the Euler angles of §6.1.1 (10)–(12), p. 271.
+(`SU11.isMulRightInvariant_eulerHaar`), so `SU(1,1)` is unimodular; both facts are instances.
+This is the normalization of Vilenkin and Klimyk, *Representation of Lie Groups and Special
+Functions*, Vol. 1, §6.1.4 (2), p. 275, with the Euler angles of §6.1.1 (10)–(12), p. 271.
 
 The proof compares `eulerHaar` with the two-sided Haar measure `SU11.ambientShellMeasure` of
 `TauCeti/RepresentationTheory/SU11/Haar/Shell.lean`: in complex polar coordinates on both entries
 of a column, the shell measure separates into the radial density `sinh t dt / 16`
-(`TauCeti.lintegral_shell_radii`) and the
+(`TauCeti.SU11.lintegral_shell_radii`) and the
 product of the arclength measures of the two phases, and so does `eulerHaar`, through the
 half-sum and half-difference phases `(α ± γ) / 2` of `Circle`
 (`TauCeti.measurePreserving_circleExp_add_half_sub_half`). Hence
@@ -37,6 +37,8 @@ half-sum and half-difference phases `(α ± γ) / 2` of `Circle`
 ## Main results
 
 * `TauCeti.SU11.eulerHaar`: the Haar measure `(8π²)⁻¹ sinh t dα dt dγ` in Euler angles.
+* `TauCeti.SU11.lintegral_eulerHaar`, `TauCeti.SU11.integral_eulerHaar`: integration against
+  `eulerHaar` in Euler angles, for arbitrary integrands.
 * `TauCeti.SU11.ambientShellMeasure_eq_smul_eulerHaar`: the comparison with the shell measure.
 * `TauCeti.SU11.isHaarMeasure_eulerHaar`: `eulerHaar` is a left Haar measure.
 * `TauCeti.SU11.isMulRightInvariant_eulerHaar`: `eulerHaar` is right invariant.
@@ -68,6 +70,64 @@ theorem eulerHaar_def : eulerHaar =
     (ENNReal.ofReal (8 * π ^ 2)⁻¹ •
       (volume.restrict eulerDomain).withDensity (fun p ↦ ENNReal.ofReal (Real.sinh p.2.1))).map
         (fun p ↦ euler p.1 p.2.1 p.2.2) := (rfl)
+
+/-- `eulerDomain` is the product of the intervals of the three Euler coordinates. -/
+private theorem eulerDomain_eq_prod :
+    eulerDomain = Ico 0 (2 * π) ×ˢ Ioi 0 ×ˢ Ico (-(2 * π)) (2 * π) := by
+  ext ⟨α, t, γ⟩
+  simp only [mem_eulerDomain, mem_prod, mem_Ioi]
+
+/-- `eulerDomain` is measurable. -/
+private theorem measurableSet_eulerDomain : MeasurableSet eulerDomain := by
+  rw [eulerDomain_eq_prod]
+  exact measurableSet_Ico.prod (measurableSet_Ioi.prod measurableSet_Ico)
+
+/-- The Euler map on `eulerDomain` is a measurable embedding, by injectivity. -/
+private theorem measurableEmbedding_euler :
+    MeasurableEmbedding (eulerDomain.domRestrict fun p ↦ euler p.1 p.2.1 p.2.2) :=
+  continuous_euler.continuousOn.measurableEmbedding measurableSet_eulerDomain bijOn_euler.injOn
+
+/-- `eulerHaar` as an image under the Euler map on the subtype `eulerDomain`. -/
+private theorem eulerHaar_eq_map_domRestrict : eulerHaar =
+    ENNReal.ofReal (8 * π ^ 2)⁻¹ •
+      ((volume.withDensity fun p : ℝ × ℝ × ℝ ↦ ENNReal.ofReal (Real.sinh p.2.1)).comap
+        ((↑) : eulerDomain → ℝ × ℝ × ℝ)).map
+          (eulerDomain.domRestrict fun p ↦ euler p.1 p.2.1 p.2.2) := by
+  rw [eulerHaar_def, Measure.map_smul,
+    ← restrict_withDensity measurableSet_eulerDomain,
+    ← map_comap_subtypeVal measurableSet_eulerDomain,
+    Measure.map_map continuous_euler.measurable measurable_subtypeVal, domRestrict_eq]
+  exact continuous_euler.measurable.aemeasurable
+
+/-- **Integration against `eulerHaar` in Euler angles**, for extended nonnegative functions. No
+measurability of `f` is required, since the Euler map is a measurable embedding on
+`eulerDomain`. -/
+theorem lintegral_eulerHaar (f : SU11 → ℝ≥0∞) :
+    ∫⁻ g, f g ∂eulerHaar = ENNReal.ofReal (8 * π ^ 2)⁻¹ *
+      ∫⁻ p in eulerDomain, ENNReal.ofReal (Real.sinh p.2.1) * f (euler p.1 p.2.1 p.2.2) := by
+  rw [eulerHaar_eq_map_domRestrict, lintegral_smul_measure, measurableEmbedding_euler.lintegral_map,
+    smul_eq_mul]
+  simp only [domRestrict_apply]
+  rw [lintegral_subtype_comap measurableSet_eulerDomain fun p ↦ f (euler p.1 p.2.1 p.2.2),
+    setLIntegral_withDensity_eq_setLIntegral_mul_non_measurable _ (by fun_prop) _
+      measurableSet_eulerDomain (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top)]
+  simp only [Pi.mul_apply]
+
+/-- **Integration against `eulerHaar` in Euler angles**, for functions with values in a normed
+space. No integrability or measurability of `f` is required: if `f` is not integrable, both sides
+are `0`. -/
+theorem integral_eulerHaar {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (f : SU11 → E) :
+    ∫ g, f g ∂eulerHaar = (8 * π ^ 2)⁻¹ •
+      ∫ p in eulerDomain, Real.sinh p.2.1 • f (euler p.1 p.2.1 p.2.2) := by
+  rw [eulerHaar_eq_map_domRestrict, integral_smul_measure, measurableEmbedding_euler.integral_map,
+    ENNReal.toReal_ofReal (by positivity)]
+  simp only [domRestrict_apply]
+  rw [integral_subtype_comap measurableSet_eulerDomain fun p ↦ f (euler p.1 p.2.1 p.2.2),
+    setIntegral_withDensity_eq_setIntegral_toReal_smul (by fun_prop)
+      (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top) _ measurableSet_eulerDomain]
+  congr 1
+  refine setIntegral_congr_fun measurableSet_eulerDomain fun ⟨α, t, γ⟩ hp ↦ ?_
+  simp only [ENNReal.toReal_ofReal (Real.sinh_nonneg_iff.mpr (mem_eulerDomain.mp hp).2.1.le)]
 
 /-! ### Polar coordinates on `SU(1,1)` -/
 
@@ -302,25 +362,21 @@ private theorem measurable_eulerHaarIntegrand {f : SU11 → ℝ≥0∞} (hf : Me
 
 /-- The density `sinh t` times `f` at the Euler element is the integrand `eulerHaarIntegrand`. -/
 private theorem mul_euler_eq_eulerHaarIntegrand (f : SU11 → ℝ≥0∞) (p : ℝ × ℝ × ℝ) :
-    ((fun p : ℝ × ℝ × ℝ ↦ ENNReal.ofReal (Real.sinh p.2.1)) *
-      fun p : ℝ × ℝ × ℝ ↦ f (euler p.1 p.2.1 p.2.2)) p =
-        eulerHaarIntegrand f (p.2.1, p.1, p.2.2) := by
-  simp only [Pi.mul_apply, eulerHaarIntegrand, euler_eq_boostPolar]
+    ENNReal.ofReal (Real.sinh p.2.1) * f (euler p.1 p.2.1 p.2.2) =
+      eulerHaarIntegrand f (p.2.1, p.1, p.2.2) := by
+  simp only [eulerHaarIntegrand, euler_eq_boostPolar]
 
 /-- **`eulerHaar` in polar coordinates**: radial density `(4π²)⁻¹ sinh t dt` and the product of
 the arclength measures of the phases. -/
-private theorem lintegral_eulerHaar (f : SU11 → ℝ≥0∞) (hf : Measurable f) :
+private theorem lintegral_eulerHaar_eq_phaseIntegral (f : SU11 → ℝ≥0∞) (hf : Measurable f) :
     ∫⁻ g, f g ∂eulerHaar = ENNReal.ofReal (4 * π ^ 2)⁻¹ *
       ∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal (Real.sinh t) * phaseIntegral f (Real.sinh (t / 2)) := by
   set μα := (volume : Measure ℝ).restrict (Ico 0 (2 * π))
   set μt := (volume : Measure ℝ).restrict (Ioi 0)
   set μγ := (volume : Measure ℝ).restrict (Ico (-(2 * π)) (2 * π))
   have hD : volume.restrict eulerDomain = μα.prod (μt.prod μγ) := by
-    have hdom : eulerDomain = Ico 0 (2 * π) ×ˢ Ioi 0 ×ˢ Ico (-(2 * π)) (2 * π) := by
-      ext ⟨α, t, γ⟩
-      simp only [mem_eulerDomain, mem_prod, mem_Ioi]
-    rw [hdom, Measure.volume_eq_prod, ← Measure.prod_restrict, Measure.volume_eq_prod,
-      ← Measure.prod_restrict]
+    rw [eulerDomain_eq_prod, Measure.volume_eq_prod, ← Measure.prod_restrict,
+      Measure.volume_eq_prod, ← Measure.prod_restrict]
   -- Move the boost parameter to the front: `(α, t, γ) ↦ (t, α, γ)`.
   have hswap : MeasurePreserving (fun p : ℝ × ℝ × ℝ ↦ (p.2.1, p.1, p.2.2))
       (μα.prod (μt.prod μγ)) (μt.prod (μα.prod μγ)) :=
@@ -340,13 +396,9 @@ private theorem lintegral_eulerHaar (f : SU11 → ℝ≥0∞) (hf : Measurable f
       phaseIntegral]
     simp only [boostPolar]
     ring
-  rw [eulerHaar_def, lintegral_map hf continuous_euler.measurable, lintegral_smul_measure,
-    lintegral_withDensity_eq_lintegral_mul _
-      (f := fun p : ℝ × ℝ × ℝ ↦ ENNReal.ofReal (Real.sinh p.2.1)) (by fun_prop)
-      (g := fun p ↦ f (euler p.1 p.2.1 p.2.2)) (hf.comp continuous_euler.measurable),
-    hD, lintegral_congr (mul_euler_eq_eulerHaarIntegrand f),
+  rw [lintegral_eulerHaar, hD, lintegral_congr (mul_euler_eq_eulerHaarIntegrand f),
     hswap.lintegral_comp hH, lintegral_prod _ hH.aemeasurable, lintegral_congr hinner,
-    lintegral_const_mul' _ _ (by finiteness), smul_eq_mul, ← mul_assoc,
+    lintegral_const_mul' _ _ (by finiteness), ← mul_assoc,
     ← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_mul (by positivity)]
   congr 2
   field_simp
@@ -387,7 +439,8 @@ theorem eulerHaar_setOf_norm_entryB_le {T : ℝ} (hT : 0 ≤ T) :
   calc
     _ = ENNReal.ofReal (4 * π ^ 2)⁻¹ * ∫⁻ t in Ioi 0, (Iic T).indicator
           (fun t ↦ ENNReal.ofReal (2 * π) ^ 2 * ENNReal.ofReal (Real.sinh t)) t := by
-      rw [← lintegral_indicator_one hS, lintegral_eulerHaar _ (measurable_one.indicator hS)]
+      rw [← lintegral_indicator_one hS,
+        lintegral_eulerHaar_eq_phaseIntegral _ (measurable_one.indicator hS)]
       congr 1
       refine setLIntegral_congr_fun measurableSet_Ioi fun t ht ↦ ?_
       rw [hphase t ht]
@@ -404,8 +457,9 @@ theorem eulerHaar_setOf_norm_entryB_le {T : ℝ} (hT : 0 ≤ T) :
 theorem ambientShellMeasure_eq_smul_eulerHaar :
     ambientShellMeasure = ENNReal.ofReal (π ^ 2 / 4) • eulerHaar := by
   refine Measure.ext_of_lintegral _ fun f hf ↦ ?_
-  rw [lintegral_ambientShellMeasure f hf, lintegral_smul_measure, lintegral_eulerHaar f hf,
-    smul_eq_mul, ← mul_assoc, ← ENNReal.ofReal_mul (by positivity)]
+  rw [lintegral_ambientShellMeasure f hf, lintegral_smul_measure,
+    lintegral_eulerHaar_eq_phaseIntegral f hf, smul_eq_mul, ← mul_assoc,
+    ← ENNReal.ofReal_mul (by positivity)]
   congr 2
   field_simp
   norm_num
@@ -417,15 +471,13 @@ private theorem eulerHaar_eq_smul_ambientShellMeasure :
     (ENNReal.ofReal_pos.mpr (by positivity)).ne' ENNReal.ofReal_ne_top, one_smul]
 
 /-- **Haar measure of `SU(1,1)`.** `eulerHaar` is a left Haar measure. -/
-theorem isHaarMeasure_eulerHaar : eulerHaar.IsHaarMeasure := by
-  have := isHaarMeasure_ambientShellMeasure
+instance isHaarMeasure_eulerHaar : eulerHaar.IsHaarMeasure := by
   rw [eulerHaar_eq_smul_ambientShellMeasure]
   exact Measure.IsHaarMeasure.smul _ (ENNReal.inv_ne_zero.mpr ENNReal.ofReal_ne_top)
     (ENNReal.inv_ne_top.mpr (ENNReal.ofReal_pos.mpr (by positivity)).ne')
 
 /-- **`SU(1,1)` is unimodular**: `eulerHaar` is right invariant. -/
-theorem isMulRightInvariant_eulerHaar : eulerHaar.IsMulRightInvariant := by
-  have := isMulRightInvariant_ambientShellMeasure
+instance isMulRightInvariant_eulerHaar : eulerHaar.IsMulRightInvariant := by
   rw [eulerHaar_eq_smul_ambientShellMeasure]
   infer_instance
 

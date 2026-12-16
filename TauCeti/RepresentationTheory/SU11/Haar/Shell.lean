@@ -30,8 +30,9 @@ hence right invariant.
   `0 < ambientDeterminant z < 1`, and the normalization of a column to an element of `SU(1,1)`.
 * `TauCeti.SU11.ambientShellMeasure`: the image of Lebesgue measure on the shell.
 * `TauCeti.SU11.isHaarMeasure_ambientShellMeasure`: it is a left Haar measure.
-* `TauCeti.SU11.inv_ambientShellMeasure`, `TauCeti.SU11.isMulRightInvariant_ambientShellMeasure`:
-  it is inversion invariant and right invariant.
+* `TauCeti.SU11.isInvInvariant_ambientShellMeasure`,
+  `TauCeti.SU11.isMulRightInvariant_ambientShellMeasure`: it is inversion invariant and right
+  invariant. These three facts are instances.
 
 The construction is adapted from B. Braams, `lean-SFVK`, `SFVK/SU11/HaarShell.lean`
 <https://github.com/bjbraams/lean-SFVK>.
@@ -322,7 +323,7 @@ private theorem ambientShellMeasure_ne_zero_of_isOpen {U : Set SU11} (hU : IsOpe
   rwa [mem_preimage, ambientProject_smul_groupColumn g (by norm_num)]
 
 /-- **The shell measure is a left Haar measure** on `SU(1,1)`. -/
-theorem isHaarMeasure_ambientShellMeasure : ambientShellMeasure.IsHaarMeasure where
+instance isHaarMeasure_ambientShellMeasure : ambientShellMeasure.IsHaarMeasure where
   lt_top_of_isCompact _ hK := ambientShellMeasure_lt_top_of_isCompact hK
   map_mul_left_eq_self g := map_ambientShellMeasure_of_measurePreserving
     (measurePreserving_ambientLeftMul g) (preimage_ambientShell_ambientLeftMul g)
@@ -366,14 +367,13 @@ private theorem ambientProject_ambientInversion (z : Fin 2 → ℂ) :
       ((ambientDeterminant_ambientInversion z).trans_le (not_lt.mp h)), inv_one]
 
 /-- **The shell measure is inversion invariant.** -/
-theorem inv_ambientShellMeasure : ambientShellMeasure.inv = ambientShellMeasure :=
-  map_ambientShellMeasure_of_measurePreserving measurePreserving_ambientInversion
+instance isInvInvariant_ambientShellMeasure : ambientShellMeasure.IsInvInvariant where
+  inv_eq_self := map_ambientShellMeasure_of_measurePreserving measurePreserving_ambientInversion
     preimage_ambientShell_ambientInversion fun z _ ↦ ambientProject_ambientInversion z
 
 /-- **The shell measure is right invariant**, by left invariance and inversion invariance. -/
-theorem isMulRightInvariant_ambientShellMeasure : ambientShellMeasure.IsMulRightInvariant := by
-  have := isHaarMeasure_ambientShellMeasure
-  rw [← inv_ambientShellMeasure]
+instance isMulRightInvariant_ambientShellMeasure : ambientShellMeasure.IsMulRightInvariant := by
+  rw [← Measure.inv_eq_self ambientShellMeasure]
   infer_instance
 
 end TauCeti.SU11
