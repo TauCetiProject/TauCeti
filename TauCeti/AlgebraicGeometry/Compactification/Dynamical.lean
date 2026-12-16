@@ -63,8 +63,9 @@ boundaries, is involutive, and preserves strict and compact dynamics and Cartier
 
 * G. Boxer and V. Pilloni, *Higher Hida theory for Siegel modular forms*,
   Definitions 2.1.15, 2.1.19 and 2.1.24–2.1.26, and Lemmas 2.1.29–2.1.30.
-
-Adapted from the closed pull request TauCetiProject/TauCeti#55709 (head `4c5550e`).
+* The formalization in
+  [TauCetiProject/TauCeti#55709](https://github.com/TauCetiProject/TauCeti/pull/55709)
+  (commit `4c5550e`), which this file adapts.
 -/
 
 public section

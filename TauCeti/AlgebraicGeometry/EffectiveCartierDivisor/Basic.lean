@@ -155,7 +155,7 @@ theorem isEffectiveCartier_top (X : Scheme.{u}) :
   exact ⟨⟨U, hU⟩, hxU, 1, IsSMulRegular.one Γ(X, U), by simp⟩
 
 /-- If the image of a morphism `f` avoids the support of an ideal sheaf `I`, then the inverse image
-of `I` along `f` is an effective Cartier divisor: it is the unit ideal, by `comap_eq_top_iff`. -/
+of `I` along `f` is an effective Cartier divisor: it is the unit ideal. -/
 theorem isEffectiveCartier_comap_of_range_subset {I : Y.IdealSheafData} (f : X ⟶ Y)
     (hI : Set.range f ⊆ (I.support.compl : Set Y)) : (I.comap f).IsEffectiveCartier := by
   rw [(comap_eq_top_iff _ _).mpr (eq_top_iff.mpr fun x _ ↦ hI ⟨x, rfl⟩)]

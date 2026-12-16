@@ -54,8 +54,9 @@ transposing twice gives it back.
 
 * G. Boxer and V. Pilloni, *Higher Hida theory for Siegel modular forms*, Definition 2.1.9 and
   Lemma 2.1.12.
-
-Adapted from the closed pull request TauCetiProject/TauCeti#55709 (head `4c5550e`).
+* The formalization in
+  [TauCetiProject/TauCeti#55709](https://github.com/TauCetiProject/TauCeti/pull/55709)
+  (commit `4c5550e`), which this file adapts.
 -/
 
 public section
