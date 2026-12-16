@@ -141,7 +141,7 @@ theorem SubnameClosed.mem_extension_of_mem (hN : SubnameClosed N) {x y : ZFSet.{
 /-- For a subname-closed set `N` of names, the inclusion of the extension `N[G]` into the
 universe of sets has transitive range: every member of an element of `N[G]` belongs to `N[G]`. -/
 theorem SubnameClosed.mem_range_subtype_extension (hN : SubnameClosed N) (x : extension N G)
-    {y : ZFSet.{w}} (hy : y ∈ (extension N G).subtype x) :
+    (y : ZFSet.{w}) (hy : y ∈ (extension N G).subtype x) :
     y ∈ Set.range (extension N G).subtype :=
   ⟨⟨y, hN.mem_extension_of_mem x.prop hy⟩, rfl⟩
 
@@ -149,7 +149,7 @@ theorem SubnameClosed.mem_range_subtype_extension (hN : SubnameClosed N) (x : ex
 it is transitive. -/
 theorem SubnameClosed.realize_extensionality_extension (hN : SubnameClosed N) :
     extension N G ⊨ set.extensionality :=
-  ZFSet.realize_extensionality_of_embedding _ fun x _ ↦ hN.mem_range_subtype_extension x
+  ZFSet.realize_extensionality_of_embedding _ hN.mem_range_subtype_extension
 
 end Extension
 

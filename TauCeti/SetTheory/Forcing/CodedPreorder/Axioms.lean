@@ -105,8 +105,8 @@ theorem empty_mem_extension (h : ∅ ∈ M) : ∅ ∈ PName.extension P.groundNa
 Axiom, the extension by every set of conditions satisfies the Empty Set Axiom. -/
 theorem realize_emptySet_extension (hM : M.IsTransitive) (h : M ⊨ set.emptySet) :
     PName.extension P.groundNames G ⊨ set.emptySet :=
-  (realize_emptySet_iff_of_embedding _ fun x _ ↦
-    (P.subnameClosed_groundNames hM).mem_range_subtype_extension x).2
+  (realize_emptySet_iff_of_embedding _
+    (P.subnameClosed_groundNames hM).mem_range_subtype_extension).2
       ⟨⟨∅, empty_mem_extension (hM.realize_emptySet_iff.1 h)⟩, rfl⟩
 
 /-- **Unordered pairs in the generic extension.** Over a transitive set `M` closed under unordered
@@ -194,8 +194,8 @@ theorem realize_infinity_extension (hM : M.IsTransitive) [M ⊨ Theory.zf] (hG :
     PName.extension P.groundNames G ⊨ set.infinity := by
   obtain ⟨I, hIM, h0, hI⟩ :=
     hM.realize_infinity_iff.1 (Theory.realize_sentence_of_mem Theory.zf (by simp))
-  exact (realize_infinity_iff_of_embedding _ fun x _ ↦
-    (P.subnameClosed_groundNames hM).mem_range_subtype_extension x).2
+  exact (realize_infinity_iff_of_embedding _
+    (P.subnameClosed_groundNames hM).mem_range_subtype_extension).2
       ⟨I, ⟨⟨I, PName.mem_extension_iff.2 (P.exists_mem_groundNames_mk_val_eq hM hG hIM)⟩, rfl⟩,
         h0, hI⟩
 
