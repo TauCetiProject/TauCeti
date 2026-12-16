@@ -43,10 +43,12 @@ regularity `C¹`.
 * `F` is `C¹` at the origin and vanishes there.
 * Its derivative in the parameter `w'` at the origin is `π (D w')`, where `D` is the derivative of
   `w ↦ Φ^{V w}_{T₀}(p)`: the change of the hitting time only adds a multiple of `V 0 p`, which `π`
-  kills. So `F` is submersive at the origin when `D` and `V 0 p` span `T_p M`.
+  kills. If the range of `D` and `V 0 p` span `T_p M`, the full derivative of `F` at the
+  origin is surjective. This conclusion also holds for Banach model and parameter spaces.
 * At a zero `(y, w)` of `F` near the origin, the point `x = φ⁻¹ (φ p + y)` is a fixed point of
-  `P_w`, and the derivative of `F` in `y` is `DP_w - 1` read on `ker ℓ`. If it is onto, it is
-  injective, so `1` is not an eigenvalue of the linearized return map of `x`.
+  `P_w`, and the derivative of `F` in `y` is `DP_w - 1` read on `ker ℓ`. For finite-dimensional
+  `E`, surjectivity of this derivative in `y` implies injectivity, so `1` is not an eigenvalue
+  of the linearized return map of `x`.
 
 Every closed orbit near `p` with period near `T₀` meets the section near `p`, at a point where its
 nondegeneracy can be read off; by `TauCeti.hasEigenvalue_returnDerivative_iff` nondegeneracy does
@@ -78,7 +80,8 @@ point. In `TauCeti.TransverseSection`, the vertical field supplies the `hittingT
   `TauCeti.TransverseSection.eventually_fderiv_equation_inl_apply` computes the derivative
   along the section at nearby zeros.
 * `TauCeti.TransverseSection.eventually_not_hasEigenvalue_returnDerivative_extChartAtSymmAdd`
-  gives nondegeneracy at nearby zeros where the section derivative is surjective.
+  gives nondegeneracy for finite-dimensional `E` at nearby zeros where the derivative in `y`
+  is surjective.
 * `TauCeti.exists_ae_not_hasEigenvalue_returnDerivative_flowOf_of_range_sup_span_eq_top_of_ne_zero`:
   for a `C¹` family `V` whose parameter derivative at a closed orbit of `V 0` through a point
   `p` with `V 0 p ≠ 0` spans `T_p M` together with the field, for almost every small `w`, every
@@ -355,8 +358,10 @@ theorem fderiv_equation_zero_inr_apply (hℓ : ℓ (V 0 p) ≠ 0) {D : Λ →L[�
   -- `π` kills the multiple of the field added by the change of the hitting time.
   exact (π.map_smul _ (V 0 p)).trans (by rw [ℓ.projKerAlong_apply_self _ hℓ, smul_zero])
 
-/-- **The section equation is submersive at the origin** when the parameter derivative `D` of
-`w ↦ Φ^{V w}_{T₀}(p)` and the field `V 0 p` span the tangent space. -/
+/-- **Surjectivity of the differential at the origin.** If the range of the parameter derivative
+`D` of `w ↦ Φ^{V w}_{T₀}(p)` and the field `V 0 p` span the tangent space, the derivative of the
+section equation in `(y, w)` at the origin is onto `ker ℓ`. In Banach spaces this need not give
+a continuous linear right inverse. -/
 theorem surjective_fderiv_equation (hℓ : ℓ (V 0 p) ≠ 0)
     {D : Λ →L[ℝ] E}
     (hD : HasMFDerivAt 𝓘(ℝ, Λ) I (fun w ↦ flowOf (V w) T₀ p) 0 D)
@@ -656,15 +661,14 @@ theorem eventually_exists_equation_eq_zero (hℓ : ℓ (V 0 p) ≠ 0)
 
 end Banach
 
-/-! ### Nondegeneracy at regular zeros -/
+/-! ### Nondegeneracy from the derivative along the section -/
 
 variable [FiniteDimensional ℝ E] [CompleteSpace Λ]
 
 include hV hP hp in
-/-- **A submersive zero of the section equation is a nondegenerate closed orbit.** Near the
-origin, if `z = (y, w)` is a zero of the section equation at which its derivative in `y` is onto,
-then the point `x = φ⁻¹ (φ p + y)` of the section returns to itself under `V w` at its hitting time
-`τ`, and this closed orbit is nondegenerate. -/
+/-- For finite-dimensional `E`, suppose `z = (y, w)` is a zero near the origin at which the
+derivative of the section equation in `y` is surjective. Then the return derivative at
+`x = φ⁻¹ (φ p + y)` for the hitting time of `V w` has no eigenvalue `1`. -/
 theorem eventually_not_hasEigenvalue_returnDerivative_extChartAtSymmAdd
     (hℓ : ℓ (V 0 p) ≠ 0) :
     ∀ᶠ z : LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ) × Λ in 𝓝 0,
@@ -764,8 +768,8 @@ theorem exists_ae_not_hasEigenvalue_returnDerivative_flowOf_of_range_sup_span_eq
       (by rw [Prod.mk_zero_zero]; exact equation_zero (hV.apply_param 0) hp _)
       (by simp)
   rw [Prod.mk_zero_zero] at hQ
-  -- Every closed orbit near `p` gives a zero of the section equation in `Q`, near which its
-  -- submersivity is nondegeneracy.
+  -- Every nearby closed orbit gives a zero in `Q` where surjectivity of the derivative in
+  -- the section variable implies nondegeneracy.
   refine ⟨_, eventually_exists_equation_eq_zero hV hP hp hℓ (inter_mem hQ
     (eventually_not_hasEigenvalue_returnDerivative_extChartAtSymmAdd hV hP hp hℓ)), ?_⟩
   rw [ae_iff]
