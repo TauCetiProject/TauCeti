@@ -103,10 +103,16 @@ theorem contDiffOn_orderedGraphChart_symm_trans (e e' : Fin (r + q) ≃ Fin N) (
     fun A ↦ Matrix.submatrix (graphFrame (Matrix.of A)).val id (e.symm ∘ e' ∘ Fin.castAdd q)
   set C : (Fin r → Fin q → 𝕜) → Matrix (Fin r) (Fin q) 𝕜 :=
     fun A ↦ Matrix.submatrix (graphFrame (Matrix.of A)).val id (e.symm ∘ e' ∘ Fin.natAdd r)
-  have hB : ∀ i k, ContDiffOn 𝕜 n (fun A ↦ B A i k) {A | IsUnit (B A)} := fun i k ↦
-    (contDiff_graphFrame_apply i _).contDiffOn
-  have hC : ∀ k j, ContDiffOn 𝕜 n (fun A ↦ C A k j) {A | IsUnit (B A)} := fun k j ↦
-    (contDiff_graphFrame_apply k _).contDiffOn
+  have hB : ∀ i k, ContDiffOn 𝕜 n (fun A ↦ B A i k) {A | IsUnit (B A)} := fun i k ↦ by
+    rw [show (fun A ↦ B A i k) = fun A ↦
+        (graphFrame (Matrix.of A)).val i ((e.symm ∘ e' ∘ Fin.castAdd q) k) from
+      funext fun A ↦ Matrix.submatrix_apply _ id _ i k]
+    exact (contDiff_graphFrame_apply i _).contDiffOn
+  have hC : ∀ k j, ContDiffOn 𝕜 n (fun A ↦ C A k j) {A | IsUnit (B A)} := fun k j ↦ by
+    rw [show (fun A ↦ C A k j) = fun A ↦
+        (graphFrame (Matrix.of A)).val k ((e.symm ∘ e' ∘ Fin.natAdd r) j) from
+      funext fun A ↦ Matrix.submatrix_apply _ id _ k j]
+    exact (contDiff_graphFrame_apply k _).contDiffOn
   have hBC : ContDiffOn 𝕜 n (fun A ↦ ((B A)⁻¹ * C A).row) {A | IsUnit (B A)} :=
     contDiffOn_pi.2 fun i ↦ contDiffOn_pi.2 fun j ↦ ContDiffOn.matrix_inv_mul_apply hB hC
       (fun A hA ↦ ((Matrix.isUnit_iff_isUnit_det _).1 hA).ne_zero) i j
@@ -187,10 +193,12 @@ theorem contMDiffAt_of_eventually_eq_frameSpan {E H M : Type*} [NormedAddCommGro
   -- The chart reading `G ↦ B(G)⁻¹ C(G)` is `C^n` near `F x`.
   have hchart : ContDiffAt 𝕜 n (fun G ↦ ((B G)⁻¹ * C G).row) (F x) := by
     have hB : ∀ i k, ContDiffAt 𝕜 n (fun G ↦ B G i k) (F x) := fun i k ↦ by
-      simp only [B, Matrix.submatrix, Matrix.of_apply, Function.comp_apply, id]
+      rw [show (fun G ↦ B G i k) = fun G ↦ G i ((e ∘ Fin.castAdd (N - r)) k) from
+        funext fun G ↦ Matrix.submatrix_apply G id _ i k]
       fun_prop
     have hC : ∀ k j, ContDiffAt 𝕜 n (fun G ↦ C G k j) (F x) := fun k j ↦ by
-      simp only [C, Matrix.submatrix, Matrix.of_apply, Function.comp_apply, id]
+      rw [show (fun G ↦ C G k j) = fun G ↦ G k ((e ∘ Fin.natAdd r) j) from
+        funext fun G ↦ Matrix.submatrix_apply G id _ k j]
       fun_prop
     exact contDiffAt_pi.2 fun i ↦ contDiffAt_pi.2 fun j ↦
       ContDiffAt.matrix_inv_mul_apply hB hC hdet i j

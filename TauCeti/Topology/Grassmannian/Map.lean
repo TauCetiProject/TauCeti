@@ -54,9 +54,10 @@ theorem submatrix_map_funCongrLeft {s : ℕ} (e : Fin M ≃ Fin N) (f : finiteFu
     (g : Fin s → Fin M) :
     Matrix.submatrix (map (LinearEquiv.funCongrLeft 𝕜 𝕜 e).toLinearMap
       (LinearEquiv.injective _) f).val id g = Matrix.submatrix f.val id (e ∘ g) := by
-  funext i j
-  simp only [Matrix.submatrix, Matrix.of_apply, coe_map, Function.comp_apply,
-    LinearEquiv.coe_toLinearMap, LinearEquiv.funCongrLeft_apply, LinearMap.funLeft_apply, id]
+  ext i j
+  refine (Matrix.submatrix_apply _ _ _ i j).trans ((Matrix.submatrix_apply _ _ _ i j).trans ?_).symm
+  simp only [coe_map, Function.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.funCongrLeft_apply, LinearMap.funLeft_apply, id_eq]
 
 end finiteFullRankFrame
 
