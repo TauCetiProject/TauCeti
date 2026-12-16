@@ -5,6 +5,7 @@ Authors: Jin-Cheng Guu
 -/
 module
 
+public import Mathlib.Algebra.Group.Action.Units
 public import TauCeti.Algebra.Vertex.Dong
 
 /-!
@@ -44,17 +45,17 @@ theorem factorial_smul_ncoeff_apply_of_state_derivative
     simpa only [Nat.factorial_succ, mul_nsmul,
       pow_succ, mul_apply_eq_comp] using h
 
-/-- Over a characteristic-zero field, state differentiation gives the exponential creation
-coefficients. This uses scalar inverses only in the displayed companion formula. -/
+/-- When the displayed factorial is a unit, state differentiation gives its inverse-action
+creation coefficient. No field or characteristic-zero hypothesis is needed. -/
 theorem ncoeff_apply_vacuum_neg_of_state_derivative
-    {K : Type*} [Field K] [CharZero K] [Module K V]
-    (F : V → VertexOperator K V) (vac : V) (T : Module.End K V)
+    (F : V → VertexOperator R V) (vac : V) (T : Module.End R V)
     (hc : ∀ a : V, ((F a)[[-1]]) vac = a)
-    (hd : ∀ a : V, F (T a) = derivative (F a)) (a : V) (k : ℕ) :
-    ((F a)[[-(k : ℤ) - 1]]) vac = (k.factorial : K)⁻¹ • (T ^ k) a := by
-  rw [← factorial_smul_ncoeff_apply_of_state_derivative F vac T hc hd a k,
-    ← Nat.cast_smul_eq_nsmul K,
-    inv_smul_smul₀ (by exact_mod_cast k.factorial_ne_zero)]
+    (hd : ∀ a : V, F (T a) = derivative (F a)) (a : V) (k : ℕ)
+    (u : Rˣ) (hu : (u : R) = (k.factorial : R)) :
+    ((F a)[[-(k : ℤ) - 1]]) vac = u⁻¹ • (T ^ k) a := by
+  apply eq_inv_smul_iff.mpr
+  rw [Units.smul_def, hu, Nat.cast_smul_eq_nsmul]
+  exact factorial_smul_ncoeff_apply_of_state_derivative F vac T hc hd a k
 
 /-- State differentiation intertwines translation with every vacuum coefficient. -/
 theorem apply_ncoeff_apply_vacuum_of_state_derivative [HasUniqueDiv V]
