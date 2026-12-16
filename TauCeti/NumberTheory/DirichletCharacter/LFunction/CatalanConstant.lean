@@ -42,6 +42,8 @@ multiples of `3` vanish and the other two classes give the two halves of each su
 * `TauCeti.hasSum_catalanConstant`, `TauCeti.hasSum_lchi3`: the defining series converge.
 * `TauCeti.hasSum_χ₄_div_sq`: `∑_{n ≥ 1} χ₄(n) / n² = G`.
 * `TauCeti.hasSum_quadraticChar_zmod_three_div_sq`: `∑_{n ≥ 1} (n / 3) / n² = L(2, χ₋₃)`.
+* `TauCeti.sin_two_mul_natCast_mul_pi_div_three_eq_quadraticChar`:
+  `sin (2πm / 3) = (√3 / 2) (m / 3)` for natural `m`.
 * `TauCeti.LFunction_χ₄_two`: `L(2, χ₄) = G` for Mathlib's `DirichletCharacter.LFunction`.
 * `TauCeti.LFunction_quadraticChar_zmod_three_two`: `L(2, (· / 3)) = L(2, χ₋₃)`.
 * `TauCeti.catalanConstant_pos`, `TauCeti.lchi3_pos`: both constants are positive.
@@ -135,6 +137,27 @@ theorem hasSum_quadraticChar_zmod_three_div_sq :
     simp only [hterm]
     simp [h1, h2]
     ring
+
+open Real in
+/-- On the natural numbers, `sin (2πm / 3)` is `√3 / 2` times the Legendre symbol `(m / 3)`,
+the character `χ₋₃`. -/
+theorem sin_two_mul_natCast_mul_pi_div_three_eq_quadraticChar (m : ℕ) :
+    sin (2 * m * (π / 3)) = √3 / 2 * (quadraticChar (ZMod 3) m : ℝ) := by
+  obtain ⟨q, r, hr, rfl⟩ : ∃ q r, r < 3 ∧ m = r + 3 * q :=
+    ⟨m / 3, m % 3, m.mod_lt (by norm_num), (Nat.mod_add_div m 3).symm⟩
+  have hcast : ((r + 3 * q : ℕ) : ZMod 3) = r := by
+    rw [ZMod.natCast_eq_natCast_iff']
+    simp
+  rw [hcast, show 2 * ((r + 3 * q : ℕ) : ℝ) * (π / 3) = 2 * r * (π / 3) + q * (2 * π) by
+    push_cast; ring, sin_add_nat_mul_two_pi]
+  interval_cases r
+  · simp [show quadraticChar (ZMod 3) 0 = 0 by decide]
+  · rw [show 2 * ((1 : ℕ) : ℝ) * (π / 3) = π - π / 3 by push_cast; ring, sin_pi_sub,
+      sin_pi_div_three, show quadraticChar (ZMod 3) ((1 : ℕ) : ZMod 3) = 1 by decide]
+    simp
+  · rw [show 2 * ((2 : ℕ) : ℝ) * (π / 3) = π / 3 + π by push_cast; ring, sin_add_pi,
+      sin_pi_div_three, show quadraticChar (ZMod 3) ((2 : ℕ) : ZMod 3) = -1 by decide]
+    simp
 
 /-- The value at `s = 2` of the `L`-function of the nontrivial character modulo `4` is Catalan's
 constant: `L(2, χ₄) = G`. -/

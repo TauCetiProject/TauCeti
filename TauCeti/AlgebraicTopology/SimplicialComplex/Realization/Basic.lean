@@ -12,7 +12,7 @@ public import Mathlib.Topology.UnitInterval
 import Mathlib.Analysis.Convex.Topology
 public import Mathlib.Topology.Compactness.CompactlyGeneratedSpace
 import Mathlib.Topology.Separation.Hausdorff
-public import TauCeti.AlgebraicTopology.SimplicialComplex.Basic
+public import TauCeti.AlgebraicTopology.SimplicialComplex.Cell
 import Mathlib.Geometry.Convex.ConvexSpace.Defs
 
 /-!
@@ -36,6 +36,8 @@ space used in the definition of a triangulation (`TauCeti.IsTriangulable`).
 * `AbstractSimplicialComplex.standardGeometricComplex`: the standard geometric complex of `K`.
 * `AbstractSimplicialComplex.Realization`: the topological space underlying its polyhedron.
 * `AbstractSimplicialComplex.faceBarycenter`: the barycenter of a face in standard coordinates.
+* `AbstractSimplicialComplex.RealizationCell.barycenter`: the barycentre of a cell, as a point of
+  the realization.
 
 ## Main results
 
@@ -55,6 +57,8 @@ space used in the definition of a triangulation (`TauCeti.IsTriangulable`).
   when the images of the closed simplices form a locally finite family.
 * `vertex`: the canonical point of the realization corresponding to a vertex.
 * `realizationBotHomeomorph`: the realization of the bottom complex is its discrete vertex space.
+* `RealizationCell.sum_apply_vertexEmbedding_eq_one`: the coordinates of a point of the closed
+  simplex of a cell sum to one over the vertices of the cell.
 -/
 
 public section
@@ -495,6 +499,11 @@ theorem support_mem (K : AbstractSimplicialComplex ι) (x : Realization K) : x.v
       rw [h] at hs'
       simp at hs')
 
+/-- The support of a realization point is nonempty. -/
+theorem support_nonempty (K : AbstractSimplicialComplex ι) (x : Realization K) :
+    x.val.support.Nonempty :=
+  K.isRelLowerSet_faces.prop_of_mem (support_mem K x)
+
 /-- The minimal abstract face carrying a point of the realization. -/
 noncomputable def carrier (K : AbstractSimplicialComplex ι) (x : Realization K) : Face K :=
   ⟨x.val.support, support_mem K x⟩
@@ -842,5 +851,47 @@ theorem realizationMap_trans {K L M : AbstractSimplicialComplex ι} (hKL : K ≤
     realizationMap (hKL.trans hLM) = realizationMap hLM ∘ realizationMap hKL := by
   exact (Set.inclusion_comp_inclusion (standardGeometricComplex_space_mono hKL)
     (standardGeometricComplex_space_mono hLM)).symm
+
+namespace RealizationCell
+
+variable {K : AbstractSimplicialComplex ι} {n : ℕ}
+
+/-- The barycentre of a cell, as a point of the realization. -/
+def barycenter (c : RealizationCell K n) : Realization K :=
+  ⟨faceBarycenter K c.val, mem_realization_iff.2 ⟨_, c.val.property, faceBarycenter_mem K c.val⟩⟩
+
+/-- The barycentre of a cell is the barycentre of its face, in standard coordinates. -/
+theorem val_barycenter (c : RealizationCell K n) :
+    (c.barycenter : ι →₀ ℝ) = faceBarycenter K c.val :=
+  (rfl)
+
+/-- The barycentre of a cell lies in its open simplex. -/
+@[simp]
+theorem support_barycenter (c : RealizationCell K n) : c.barycenter.val.support = c.val.val :=
+  support_faceBarycenter K c.val
+
+/-- The barycentre of an `n`-cell has coordinate `1 / (n + 1)` at each vertex of the cell and
+vanishes elsewhere. -/
+theorem barycenter_apply (c : RealizationCell K n) (v : ι) :
+    c.barycenter.val v = if v ∈ c.val.val then ((n : ℝ) + 1)⁻¹ else 0 := by
+  simp [val_barycenter, c.property]
+
+variable [LinearOrder ι]
+
+/-- Every barycentric coordinate of the barycentre of an `n`-cell at one of its vertices is
+`1 / (n + 1)`. -/
+@[simp]
+theorem barycenter_apply_vertexEmbedding (c : RealizationCell K n) (i : Fin (n + 1)) :
+    c.barycenter.val (c.vertexEmbedding i) = ((n : ℝ) + 1)⁻¹ := by
+  simp [barycenter_apply]
+
+/-- The coordinates of a point supported on the vertices of `c`, summed over those vertices, give
+`1`. -/
+theorem sum_apply_vertexEmbedding_eq_one (c : RealizationCell K n) {y : Realization K}
+    (hy : y.val.support ⊆ c.val.val) : ∑ j, y.val (c.vertexEmbedding j) = 1 := by
+  rw [← Realization.sum_eq_one_of_support_subset K y hy, ← c.image_vertexEmbedding]
+  convert (Finset.sum_image fun _ _ _ _ h ↦ c.vertexEmbedding.injective h).symm
+
+end RealizationCell
 
 end AbstractSimplicialComplex
