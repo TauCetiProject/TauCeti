@@ -81,6 +81,10 @@ theorem torsion_padicIntUnits_eq_range_section :
   · rintro ⟨δ, rfl⟩
     simp
 
+/-- The torsion subgroup of the p-adic units is finite, including at `p = 2`. -/
+instance finite_torsion_padicIntUnits : Finite (torsion ℤ_[p]ˣ) :=
+  finite_torsion_of_mulEquiv (unitsTorsionDecomposition p).toMulEquiv
+
 /-- The topological logarithmic coordinate on the units modulo their full torsion subgroup. -/
 noncomputable def padicIntUnitsQuotientTorsionEquiv :
     ℤ_[p]ˣ ⧸ torsion ℤ_[p]ˣ ≃ₜ* Multiplicative ℤ_[p] :=
