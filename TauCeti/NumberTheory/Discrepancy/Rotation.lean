@@ -22,11 +22,16 @@ amounts in `[a, b]`, the size-weighted star discrepancy of their fractional part
 `1 + q * (b - a)`. The estimate allows points to cross an integer: strict cut counts are sums
 of differences of floors, and Hermite's identity evaluates the bounding sums.
 
-For a rotation whose continued fraction has not terminated at `k + 1` and a convergent
-denominator `qₖ`, the displacements all have the same sign and lie between zero and the
-convergent error `qₖ α - pₖ`. The strict error estimate
-then gives a size-weighted star discrepancy less than `1 + qₖ / qₖ₊₁`, uniformly in the
-starting point. This uniformity allows consecutive orbit blocks to be concatenated.
+For the first `qₖ` points of an orbit of the rotation by `α`, where `qₖ` is a convergent
+denominator, the displacements all have the same sign and lie between zero and the convergent
+error `qₖ α - pₖ`. The error bound `|qₖ α - pₖ| ≤ 1 / qₖ₊₁` then gives a size-weighted star
+discrepancy at most `1 + qₖ / qₖ₊₁`, for every real `α` and every starting point
+(`Real.convDen_mul_starDiscrepancy_block_le`). If the continued fraction has not terminated at
+`k + 1`, then both inequalities are strict (`Real.convDen_mul_starDiscrepancy_block_lt`).
+
+Since the non-strict bound is uniform in the starting point, consecutive orbit blocks can be
+concatenated: an orbit segment of length `∑ bₖ qₖ` has size-weighted star discrepancy at most
+`∑ bₖ (1 + qₖ / qₖ₊₁)` (`Real.weight_mul_starDiscrepancy_fract_le`).
 
 The Ostrowski digits `bₖ` of `N` cut `N` consecutive orbit points into `bₖ` blocks of length `qₖ`
 for each `k`, so for `N ≥ 1` the size-weighted star discrepancy `N D*` of these points is bounded by
