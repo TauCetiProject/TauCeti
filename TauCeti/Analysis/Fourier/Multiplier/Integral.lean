@@ -83,18 +83,20 @@ theorem aestronglyMeasurable_uncurry_fourierInv_symbol_apply
       (A := fun z ξ ↦ m z.2 ξ) hg)
 
 omit [SFinite μ] in
-/-- The inverse Fourier integrand of a uniformly dominated symbol family applied to
-integrable data is integrable jointly in the parameter and frequency. Domination is only
-required almost everywhere jointly in the parameter and frequency. -/
-theorem _root_.MeasureTheory.StronglyMeasurable.integrable_fourierChar_smul_symbol_apply
-    (hm : StronglyMeasurable (Function.uncurry m)) (hB : Integrable B μ)
+/-- The inverse Fourier integrand of a uniformly dominated, orbitwise a.e. strongly measurable
+symbol family applied to integrable data is integrable jointly in the parameter and frequency.
+Domination is only required almost everywhere jointly in the parameter and frequency. -/
+theorem _root_.MeasureTheory.Integrable.fourierChar_smul_symbol_apply
+    {g : V → X} (hg : Integrable g)
+    (hm : ∀ y, AEStronglyMeasurable (fun z : α × V ↦ m z.1 z.2 y) (μ.prod volume))
+    (hB : Integrable B μ)
     (hb : ∀ᵐ z ∂μ.prod volume, ‖m z.1 z.2‖ ≤ B z.1)
-    {g : V → X} (hg : Integrable g) (x : V) :
+    (x : V) :
     Integrable (fun z : α × V ↦ (𝐞 ⟪z.2, x⟫ : ℂ) • m z.1 z.2 (g z.2))
       (μ.prod volume) := by
   have hi : Integrable (fun z : α × V ↦ m z.1 z.2 (g z.2)) (μ.prod volume) := by
     refine (hB.mul_prod hg.norm).mono'
-      (hm.aestronglyMeasurable_prod_clm_apply hg.aestronglyMeasurable) ?_
+      (hg.aestronglyMeasurable.comp_snd.clm_apply_of_forall hm) ?_
     exact hb.mono fun z hz ↦ (m z.1 z.2).le_of_opNorm_le hz _
   simpa only [Circle.smul_def] using
     hi.fourierChar_smul (φ := fun z : α × V ↦ ⟪z.2, x⟫) (by fun_prop)
@@ -113,7 +115,9 @@ theorem _root_.MeasureTheory.StronglyMeasurable.fourierInv_integral_symbol_apply
       (Measure.measurePreserving_swap.quasiMeasurePreserving.ae hb)]
       with ξ hξ
     exact hB.mono' hm.of_uncurry_right.aestronglyMeasurable hξ
-  have hswap := (hm.integrable_fourierChar_smul_symbol_apply hB hb hg x).swap
+  have hswap := (hg.fourierChar_smul_symbol_apply
+    (fun y ↦ (continuous_eval_const y).comp_aestronglyMeasurable hm.aestronglyMeasurable)
+    hB hb x).swap
   simp only [Real.fourierInv_eq, Circle.smul_def]
   calc
     _ = ∫ ξ, ∫ t, (𝐞 ⟪ξ, x⟫ : ℂ) • m t ξ (g ξ) ∂μ := by

@@ -67,7 +67,9 @@ theorem eLpNorm_sum_fourierInv_integral_symbol_apply_le
   have hi (i : ι) (x : V) :
       Integrable (fun t ↦ 𝓕⁻ (fun ξ ↦ m i t ξ (g i ξ)) x) μ := by
     simpa only [Real.fourierInv_eq, Circle.smul_def] using
-      ((hm i).integrable_fourierChar_smul_symbol_apply (hB i) (hb i) (hg i) x).integral_prod_left
+      ((hg i).fourierChar_smul_symbol_apply
+        (fun y ↦ (continuous_eval_const y).comp_aestronglyMeasurable (hm i).aestronglyMeasurable)
+        (hB i) (hb i) x).integral_prod_left
   have hF : AEStronglyMeasurable (Function.uncurry F)
       ((volume.prod ρ).prod μ) := by
     apply Finset.aestronglyMeasurable_fun_sum
