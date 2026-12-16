@@ -68,6 +68,16 @@ private noncomputable def cantorIFS (c : ℝ) (hc₀ : 0 < c) (hc₁ : c < 1) : 
   lipschitz b := LipschitzWith.of_dist_le_mul fun x y ↦ by
     cases b <;> simp [Real.dist_eq, ← mul_sub, abs_mul, abs_of_pos hc₀, hc₀.le]
 
+@[simp]
+private theorem cantorIFS_apply_false (hc₀ : 0 < c) (hc₁ : c < 1) :
+    cantorIFS c hc₀ hc₁ false = fun x ↦ c * x :=
+  rfl
+
+@[simp]
+private theorem cantorIFS_apply_true (hc₀ : 0 < c) (hc₁ : c < 1) :
+    cantorIFS c hc₀ hc₁ true = fun x ↦ c * x + (1 - c) :=
+  rfl
+
 private theorem cantorIFS_ratio (hc₀ : 0 < c) (hc₁ : c < 1) (b : Bool) :
     (cantorIFS c hc₀ hc₁).ratio b = c.toNNReal :=
   rfl
@@ -75,13 +85,15 @@ private theorem cantorIFS_ratio (hc₀ : 0 < c) (hc₁ : c < 1) (b : Bool) :
 private theorem cantorIFS_isSimilarity (hc₀ : 0 < c) (hc₁ : c < 1) :
     (cantorIFS c hc₀ hc₁).IsSimilarity where
   dist_image b x y := by
-    cases b <;> simp [cantorIFS, Real.dist_eq, ← mul_sub, abs_mul, abs_of_pos hc₀, hc₀.le]
+    cases b <;> simp [cantorIFS_ratio, Real.dist_eq, ← mul_sub, abs_mul, abs_of_pos hc₀, hc₀.le]
 
 private theorem iUnion_cantorIFS_image (hc₀ : 0 < c) (hc₁ : c < 1) (A : Set ℝ) :
     ⋃ b, cantorIFS c hc₀ hc₁ b '' A =
       (fun x ↦ c * x) '' A ∪ (fun x ↦ c * x + (1 - c)) '' A := by
   rw [union_comm, union_eq_iUnion]
-  exact iUnion_congr fun b ↦ by cases b <;> rfl
+  exact iUnion_congr fun b ↦ by
+    cases b <;> simp only [cantorIFS_apply_false, cantorIFS_apply_true, Bool.cond_false,
+      Bool.cond_true]
 
 /-- A nonempty compact set equal to the union of its images under `x ↦ c x` and
 `x ↦ c x + (1 - c)` is an attractor of `cantorIFS c`. -/
