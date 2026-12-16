@@ -206,10 +206,14 @@ theorem standardMonomial_sum_elim_ofLex {κ : Type*} [LinearOrder κ] (y : κ �
     standardMonomial (Sum.elim x y ∘ ofLex) (g.mapDomain (toLex ∘ Sum.inl) +
       h.mapDomain (toLex ∘ Sum.inr)) = standardMonomial x g * standardMonomial y h := by
   classical
+  have hl : (Sum.elim x y ∘ ofLex) ∘ (toLex ∘ Sum.inl) = x := by
+    funext i
+    simp only [Function.comp_apply, ofLex_toLex, Sum.elim_inl]
+  have hr : (Sum.elim x y ∘ ofLex) ∘ (toLex ∘ Sum.inr) = y := by
+    funext j
+    simp only [Function.comp_apply, ofLex_toLex, Sum.elim_inr]
   rw [standardMonomial_add_of_le, ← standardMonomial_comp _ Sum.Lex.inl_strictMono,
-    ← standardMonomial_comp _ Sum.Lex.inr_strictMono]
-  -- `Sum.elim x y ∘ ofLex` restricts to `x` and `y` along the two inclusions by `Sum.elim_inl`.
-  · rfl
+    ← standardMonomial_comp _ Sum.Lex.inr_strictMono, hl, hr]
   intro a ha b hb
   obtain ⟨i, -, rfl⟩ := Finset.mem_image.1 (mapDomain_support ha)
   obtain ⟨j, -, rfl⟩ := Finset.mem_image.1 (mapDomain_support hb)
@@ -639,6 +643,7 @@ theorem algEquivOfEquiv_symm_y (hx : IsFreeGradedCommutative 𝒜 x deg)
 omit [Invertible (2 : K)] in
 /-- The comparison along `e`'s underlying algebra map is the odd-square-zero universal-property
 lift sending `x i` to `y (e i)`. -/
+@[simp]
 theorem algEquivOfEquiv_toAlgHom (hx : IsFreeGradedCommutative 𝒜 x deg)
     (hy : IsFreeGradedCommutative ℬ y deg') (e : ι ≃ κ) (he : ∀ i, deg' (e i) = deg i)
     (h₂ : IsSMulRegular K (2 : K)) :

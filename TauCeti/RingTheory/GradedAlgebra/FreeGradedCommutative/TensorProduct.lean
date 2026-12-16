@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
+public import TauCeti.Data.Finsupp.Sum
 public import TauCeti.RingTheory.GradedAlgebra.FreeGradedCommutative
 public import TauCeti.RingTheory.GradedAlgebra.TensorProduct
 
@@ -58,23 +59,28 @@ variable {ι κ : Type*} [LinearOrder ι] [LinearOrder κ] {degx : ι → ℕ} {
 
 omit [LinearOrder ι] [LinearOrder κ] in
 /-- An exponent vector over `ι ⊕ₗ κ` is a pair of exponent vectors over `ι` and `κ`: the splitting
-`Finsupp.sumFinsuppEquivProdFinsupp`, transported along `toLex`, restricted to exponent
-vectors. -/
+`Finsupp.sumLexFinsuppEquivProdFinsupp`, restricted to exponent vectors. -/
 private noncomputable def exponentVectorSumEquiv :
     ExponentVector degx × ExponentVector degy ≃ ExponentVector (Sum.elim degx degy ∘ ofLex) :=
   Equiv.subtypeProdEquivProd.symm.trans <|
-    (sumFinsuppEquivProdFinsupp.symm.trans (Finsupp.domCongr toLex).toEquiv).subtypeEquiv fun p ↦ by
-      refine ⟨fun h a ↦ ?_, fun h ↦ ⟨fun i ↦ h (toLex (Sum.inl i)), fun j ↦ h (toLex (Sum.inr j))⟩⟩
-      obtain ⟨i | j, rfl⟩ := toLex.surjective a
-      exacts [h.1 i, h.2 j]
+    (sumLexFinsuppEquivProdFinsupp.symm.subtypeEquiv fun p ↦ by
+      refine ⟨fun h a ↦ ?_, fun h ↦ ⟨fun i ↦ ?_, fun j ↦ ?_⟩⟩
+      · obtain ⟨i | j, rfl⟩ := toLex.surjective a
+        · simpa only [sumLexFinsuppEquivProdFinsupp_symm_toLex_inl, Function.comp_apply,
+            ofLex_toLex, Sum.elim_inl] using h.1 i
+        · simpa only [sumLexFinsuppEquivProdFinsupp_symm_toLex_inr, Function.comp_apply,
+            ofLex_toLex, Sum.elim_inr] using h.2 j
+      · simpa only [sumLexFinsuppEquivProdFinsupp_symm_toLex_inl, Function.comp_apply,
+          ofLex_toLex, Sum.elim_inl] using h (toLex (Sum.inl i))
+      · simpa only [sumLexFinsuppEquivProdFinsupp_symm_toLex_inr, Function.comp_apply,
+          ofLex_toLex, Sum.elim_inr] using h (toLex (Sum.inr j)))
 
 omit [LinearOrder ι] [LinearOrder κ] in
 private theorem coe_exponentVectorSumEquiv (p : ExponentVector degx × ExponentVector degy) :
     (exponentVectorSumEquiv p).val =
       p.1.val.mapDomain (toLex ∘ Sum.inl) + p.2.val.mapDomain (toLex ∘ Sum.inr) := by
-  change Finsupp.domCongr toLex (sumElim p.1.val p.2.val) = _
-  rw [domCongr_apply, equivMapDomain_eq_mapDomain, sumElim_eq_add, mapDomain_add,
-    ← mapDomain_comp, ← mapDomain_comp]
+  simp only [exponentVectorSumEquiv, Equiv.subtypeProdEquivProd, Equiv.trans_apply,
+    Equiv.coe_fn_symm_mk, Equiv.subtypeEquiv_apply, sumLexFinsuppEquivProdFinsupp_symm_apply]
 
 variable {K A B : Type*} [CommRing K] [Ring A] [Algebra K A] [Ring B] [Algebra K B]
   {𝒜 : ℤ → Submodule K A} {ℬ : ℤ → Submodule K B} [GradedAlgebra 𝒜] [GradedAlgebra ℬ]
@@ -186,17 +192,23 @@ noncomputable def adjoinTensorEquiv (hx : IsFreeGradedCommutative 𝒜 x deg) :
 private theorem adjoinTensorEquiv_gen_tmul_one (hx : IsFreeGradedCommutative 𝒜 x deg)
     (i : S) :
     hx.adjoinTensorEquiv S (Algebra.adjoinImageGen K x S i ᵍ⊗ₜ[K] 1) = x i := by
-  rw [adjoinTensorEquiv]
-  exact (hx.algEquivOfEquiv_symm_y _ _ _ _ (toLex (Sum.inl i))).trans
-    (by rw [splitEquiv_symm, ofLex_toLex, Sum.elim_inl])
+  have hgen : (Algebra.adjoinImageGen K x S i ᵍ⊗ₜ[K] 1 :
+      ((Algebra.adjoin K (x '' S)).grading 𝒜 ᵍ⊗[K] (Algebra.adjoin K (x '' Sᶜ)).grading 𝒜)) =
+      (Sum.elim (fun j ↦ Algebra.adjoinImageGen K x S j ᵍ⊗ₜ[K] 1)
+        (fun j ↦ 1 ᵍ⊗ₜ[K] Algebra.adjoinImageGen K x Sᶜ j) ∘ ofLex) (toLex (Sum.inl i)) := by
+    rw [Function.comp_apply, ofLex_toLex, Sum.elim_inl]
+  rw [adjoinTensorEquiv, hgen, algEquivOfEquiv_symm_y, splitEquiv_symm, ofLex_toLex, Sum.elim_inl]
 
 /-- The splitting sends the generator `1 ᵍ⊗ₜ x i`, `i ∉ S`, to `x i`. -/
 private theorem adjoinTensorEquiv_one_tmul_gen (hx : IsFreeGradedCommutative 𝒜 x deg)
     (i : (Sᶜ : Set ι)) :
     hx.adjoinTensorEquiv S (1 ᵍ⊗ₜ[K] Algebra.adjoinImageGen K x Sᶜ i) = x i := by
-  rw [adjoinTensorEquiv]
-  exact (hx.algEquivOfEquiv_symm_y _ _ _ _ (toLex (Sum.inr i))).trans
-    (by rw [splitEquiv_symm, ofLex_toLex, Sum.elim_inr])
+  have hgen : (1 ᵍ⊗ₜ[K] Algebra.adjoinImageGen K x Sᶜ i :
+      ((Algebra.adjoin K (x '' S)).grading 𝒜 ᵍ⊗[K] (Algebra.adjoin K (x '' Sᶜ)).grading 𝒜)) =
+      (Sum.elim (fun j ↦ Algebra.adjoinImageGen K x S j ᵍ⊗ₜ[K] 1)
+        (fun j ↦ 1 ᵍ⊗ₜ[K] Algebra.adjoinImageGen K x Sᶜ j) ∘ ofLex) (toLex (Sum.inr i)) := by
+    rw [Function.comp_apply, ofLex_toLex, Sum.elim_inr]
+  rw [adjoinTensorEquiv, hgen, algEquivOfEquiv_symm_y, splitEquiv_symm, ofLex_toLex, Sum.elim_inr]
 
 /-- The splitting is multiplication: it sends `a ᵍ⊗ₜ b` to `a * b`. -/
 @[simp]
