@@ -71,8 +71,7 @@ theorem map_comulAlgHom_augmentationIdeal_pow_le (n m : ℕ) :
     (AugmentationIdeal R A ^ (n + m + 1)).map (_root_.Bialgebra.comulAlgHom R A) ≤
       Ideal.leftTensorIdeal R A (AugmentationIdeal R A ^ (n + 1)) ⊔
         Ideal.rightTensorIdeal R A (AugmentationIdeal R A ^ (m + 1)) := by
-  rw [Ideal.map_pow, Ideal.leftTensorIdeal_def, Ideal.rightTensorIdeal_def, Ideal.map_pow,
-    Ideal.map_pow, ← Ideal.leftTensorIdeal_def, ← Ideal.rightTensorIdeal_def]
+  rw [Ideal.map_pow, Ideal.leftTensorIdeal_pow, Ideal.rightTensorIdeal_pow]
   exact (Ideal.pow_right_mono (map_comulAlgHom_augmentationIdeal_le R A) _).trans <|
     (Submodule.sup_pow_add_add_one_le _ _ n m).trans
       (sup_le_sup Ideal.mul_le_left Ideal.mul_le_left)
