@@ -8,10 +8,11 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.EpiMono
 public import Mathlib.Algebra.Module.Submodule.Equiv
 public import Mathlib.CategoryTheory.Adjunction.Basic
-public import Mathlib.CategoryTheory.ObjectProperty.Orthogonal
 public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
 public import Mathlib.CategoryTheory.Preadditive.Injective.Basic
 public import TauCeti.Algebra.Module.Cotrace.Basic
+public import TauCeti.CategoryTheory.ObjectProperty.OfObj
+import TauCeti.CategoryTheory.Preadditive.AdditiveFunctor.Basic
 
 /-!
 # Coreflection into the left orthogonal of an injective family
@@ -81,12 +82,25 @@ def cotraceSubmoduleFunctor : ModuleCat.{v} R ⥤ ModuleCat.{v} R where
   map_id M := (cancel_mono (cotraceι E M)).1 (by simp)
   map_comp {M N P} f g := (cancel_mono (cotraceι E P)).1 (by simp)
 
+/-- The cotrace inclusions give a natural transformation to the identity functor. -/
+def cotraceSubmoduleInclusion :
+    cotraceSubmoduleFunctor E ⟶ 𝟭 (ModuleCat.{v} R) where
+  app := cotraceι E
+  naturality _ _ f := cotraceSubmoduleMap_ι E f
+
+/-- The natural transformation has the cotrace inclusions as components. -/
+@[simp]
+theorem cotraceSubmoduleInclusion_app (M : ModuleCat.{v} R) :
+    (cotraceSubmoduleInclusion E).app M = cotraceι E M :=
+  (rfl)
+
 /-- Taking the cotrace of a family is additive on morphisms. -/
-instance : (cotraceSubmoduleFunctor E).Additive where
-  map_add {X Y} {f g} := by
-    apply (cancel_mono (cotraceι E Y)).1
-    simp only [cotraceSubmoduleFunctor_map, Preadditive.add_comp, cotraceSubmoduleMap_ι,
-      Preadditive.comp_add]
+instance : (cotraceSubmoduleFunctor E).Additive := by
+  have : ∀ M, Mono ((cotraceSubmoduleInclusion E).app M) := by
+    intro M
+    rw [cotraceSubmoduleInclusion_app]
+    exact inferInstanceAs (Mono (cotraceι E M))
+  exact Functor.additive_of_mono (cotraceSubmoduleInclusion E)
 
 /-- Restriction to the cotrace preserves identities. -/
 @[simp]
@@ -111,18 +125,6 @@ theorem cotraceSubmoduleMap_zero (M N : ModuleCat.{v} R) :
 theorem cotraceSubmoduleMap_add (f g : M ⟶ N) :
     cotraceSubmoduleMap E (f + g) = cotraceSubmoduleMap E f + cotraceSubmoduleMap E g :=
   (cotraceSubmoduleFunctor E).map_add
-
-/-- The cotrace inclusions give a natural transformation to the identity functor. -/
-def cotraceSubmoduleInclusion :
-    cotraceSubmoduleFunctor E ⟶ 𝟭 (ModuleCat.{v} R) where
-  app := cotraceι E
-  naturality _ _ f := cotraceSubmoduleMap_ι E f
-
-/-- The natural transformation has the cotrace inclusions as components. -/
-@[simp]
-theorem cotraceSubmoduleInclusion_app (M : ModuleCat.{v} R) :
-    (cotraceSubmoduleInclusion E).app M = cotraceι E M :=
-  (rfl)
 
 section Comparison
 
@@ -229,10 +231,8 @@ variable [∀ j, Injective (E j)]
 
 /-- The cotrace of an injective family belongs to its left orthogonal. -/
 theorem cotraceSubmodule_leftOrthogonal :
-    (ObjectProperty.ofObj E).leftOrthogonal (cotraceSubmodule E M) := by
-  intro _ f h
-  obtain ⟨j⟩ := h
-  exact hom_cotraceSubmodule_eq_zero E M j f
+    (ObjectProperty.ofObj E).leftOrthogonal (cotraceSubmodule E M) :=
+  (leftOrthogonal_ofObj_iff E _).2 (fun j ↦ hom_cotraceSubmodule_eq_zero E M j)
 
 /-- The cotrace functor with values in the left orthogonal of the injective family. -/
 @[expose, implicit_reducible]
@@ -259,10 +259,9 @@ def cotraceAdjunction :
     (ObjectProperty.ofObj E).leftOrthogonal.ι ⊣ cotraceCoreflector E :=
   Adjunction.mkOfHomEquiv
     { homEquiv := fun X Y ↦
-        ((cotraceHomEquiv E Y X.obj
-          (fun j f ↦ X.property f (ObjectProperty.ofObj_apply E j))).toEquiv.symm).trans
-            ((ObjectProperty.ofObj E).leftOrthogonal.fullyFaithfulι.homEquiv
-              (X := X) (Y := (cotraceCoreflector E).obj Y)).symm
+        (cotraceHomEquiv E Y X.obj ((leftOrthogonal_ofObj_iff E _).1 X.property)).toEquiv.symm.trans
+          ((ObjectProperty.ofObj E).leftOrthogonal.fullyFaithfulι.homEquiv
+            (X := X) (Y := (cotraceCoreflector E).obj Y)).symm
       homEquiv_naturality_left_symm := by
         intros
         simp [Functor.FullyFaithful.homEquiv]

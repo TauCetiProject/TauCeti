@@ -14,8 +14,9 @@ public import TauCeti.RepresentationTheory.StratifiedAlgebras.Costandard.Basic
 A finite-length submodule of the i-th ambient module lies in the costandard precisely
 when its composition factors among the listed simples have labels at most i. For a
 finite-length module supported in this sense, maps to the costandard detect the i-th
-simple. The containment test only needs simple envelopes at excluded labels. The detection
-test also uses a simple envelope at i.
+simple. The containment test uses injective envelopes of simples at excluded labels.
+The Hom criterion needs an injective envelope at i, but only essential images of the
+listed simples at excluded labels.
 
 Dually, for projective covers of the listed simples, a supported finite-length module
 has the i-th simple as a composition factor exactly when it receives a nonzero map
@@ -83,19 +84,24 @@ theorem jordanHolderMultiplicity_ne_zero_of_costandard_hom_ne_zero
   apply he.jordanHolderMultiplicity_ne_zero_of_ne_zero (f := (f ≫ costandardι E i).hom)
   exact fun h ↦ hf (Limits.zero_of_comp_mono (costandardι E i) (ModuleCat.hom_ext h))
 
-include hL hι in
+include hL in
 /-- On the lower support category, a finite-length module maps nontrivially to the
-costandard exactly when the simple at its label occurs as a composition factor. -/
-theorem jordanHolderMultiplicity_ne_zero_iff_exists_costandard_hom [Simple (L i)]
+costandard exactly when the simple at its label occurs as a composition factor.
+At excluded labels, the images of the listed simples need only be essential. -/
+theorem jordanHolderMultiplicity_ne_zero_iff_exists_costandard_hom
+    (hess : ∀ j hj, IsEssential (LinearMap.range (ι j hj).hom)) [Simple (L i)]
     {u : L i ⟶ E i} (hu : IsInjectiveEnvelope u.hom)
     {M : ModuleCat.{v} R} [IsNoetherian R M] [IsArtinian R M]
     (hM : ∀ j, jordanHolderMultiplicity R M (L j) ≠ 0 → j ≤ i) :
     jordanHolderMultiplicity R M (L i) ≠ 0 ↔ ∃ f : M ⟶ costandard E i, f ≠ 0 := by
-  have h := (leftOrthogonal_iff_jordanHolderMultiplicity {j | j ≤ i} hL hι M).2 hM
-  rw [leftOrthogonal_ofObj_iff] at h
+  have h : ∀ j, ¬j ≤ i → ∀ f : M ⟶ E j, f = 0 := by
+    intro j hj f
+    have := hL j hj
+    by_contra hf
+    have hf' : f.hom ≠ 0 := fun hz ↦ hf (ModuleCat.hom_ext hz)
+    exact hj (hM j ((hess j hj).jordanHolderMultiplicity_ne_zero_of_ne_zero hf'))
   rw [hu.jordanHolderMultiplicity_ne_zero_iff_exists_ne_zero]
-  let e := (costandardHomEquiv E i M
-    (fun j hj ↦ h ⟨j, hj⟩)).trans ModuleCat.homAddEquiv
+  let e := (costandardHomEquiv E i M h).trans ModuleCat.homAddEquiv
   exact e.symm.toEquiv.exists_congr fun _ ↦ e.symm.map_ne_zero_iff.symm
 
 end TauCeti.StratifiedAlgebras
