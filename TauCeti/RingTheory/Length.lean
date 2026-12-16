@@ -62,6 +62,8 @@ applies to the quotients appearing here without any further appeal to defeq.
   has a cokernel and a kernel of the same length.
 * `TauCeti.length_le_add_of_exact`: the middle term of an exact sequence `N ⟶ M ⟶ P` is no longer
   than `N` and `P` together.
+* `TauCeti.length_quotient_smul_ideal_le_add`: `A ⧸ a • I` is no longer than `A ⧸ I` and
+  `A ⧸ (a)` together.
 * `TauCeti.length_add_length_add_length_eq_of_exact`: along an exact sequence
   `0 ⟶ A₀ ⟶ B₀ ⟶ C₀ ⟶ A₁ ⟶ B₁ ⟶ C₁ ⟶ 0`, `ℓ(A₀) + ℓ(C₀) + ℓ(B₁) = ℓ(B₀) + ℓ(A₁) + ℓ(C₁)`.
 * `TauCeti.length_quotient_eq_length_map_add_length_quotient_sup`: additivity along a filtration.
@@ -686,6 +688,15 @@ theorem _root_.IsLocalizedModule.isFiniteLength_ker [IsNoetherianRing A] [Ring.K
 theorem length_quotient_span_pow_eq {x : A} (hx : x ∈ nonZeroDivisors A) (n : ℕ) :
     Module.length A (A ⧸ Ideal.span {x ^ n}) = n * Module.length A (A ⧸ Ideal.span {x}) := by
   rw [← Ring.ord, Ring.ord_pow hx, nsmul_eq_mul, Ring.ord]
+
+/-- Multiplying an ideal `I` by `a` raises its colength by at most the colength of `(a)`:
+`A ⧸ a • I` is an extension of `A ⧸ (a)` by the image of multiplication by `a` on `A ⧸ I`. Mathlib's
+`Ring.ord_mul` proves the equality for a non-zero-divisor `a` and a principal ideal `I` from the
+same exact sequence. -/
+theorem length_quotient_smul_ideal_le_add (a : A) (I : Ideal A) :
+    Module.length A (A ⧸ a • I) ≤
+      Module.length A (A ⧸ I) + Module.length A (A ⧸ Ideal.span {a}) :=
+  length_le_add_of_exact (Ideal.exact_mulQuot_quotOfMul I)
 
 end CommRing
 

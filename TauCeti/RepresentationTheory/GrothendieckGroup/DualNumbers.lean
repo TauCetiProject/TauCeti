@@ -59,22 +59,6 @@ variable (k : Type u) [Field k]
 
 /-! ### The composition factors of `k[ε]` -/
 
-private theorem exact_dualNumberResidueToFree_dualNumberProj :
-    Function.Exact (dualNumberResidueToFree k) (dualNumberProj k).hom := by
-  intro y
-  rw [dualNumberProj_apply]
-  refine ⟨fun hy ↦ ⟨(dualNumberResidueEquiv k).symm (snd y), ?_⟩, ?_⟩
-  · rw [dualNumberResidueToFree_apply, LinearEquiv.apply_symm_apply]
-    ext
-    · rw [fst_inr, hy]
-      -- as in `ker_dualNumberProj`, the two zeros agree after unfolding restriction of scalars
-      rfl
-    · rw [snd_inr]
-  · rintro ⟨x, rfl⟩
-    rw [dualNumberResidueToFree_apply, fst_inr]
-    -- as in `ker_dualNumberProj`, the two zeros agree after unfolding restriction of scalars
-    rfl
-
 /-- **`k[ε]` has two composition factors isomorphic to its residue field**:
 `[k[ε] : k[ε]/(ε)] = 2`, read off the short exact sequence `0 ⟶ S --ε--> A ⟶ S ⟶ 0`. -/
 @[simp]
