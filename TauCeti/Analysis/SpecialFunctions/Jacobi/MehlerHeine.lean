@@ -65,13 +65,6 @@ open scoped Nat
 
 namespace TauCeti
 
-/-- `n sin (z / 2n)` is eventually bounded by `‖z₀‖ / 2 + 1` as `n → ∞` and `z → z₀`. -/
-private theorem eventually_norm_natCast_mul_sin_le (z₀ : ℂ) :
-    ∀ᶠ p : ℕ × ℂ in atTop ×ˢ 𝓝 z₀, ‖(p.1 : ℂ) * Complex.sin (p.2 / 2 / p.1)‖ ≤ ‖z₀‖ / 2 + 1 :=
-  ((Complex.tendsto_natCast_mul_sin_div_natCast (z₀ / 2)).comp
-    (tendsto_fst.prodMk (tendsto_snd.div_const 2))).norm.eventually
-    (eventually_le_nhds (by rw [norm_div, Complex.norm_ofNat]; exact lt_add_one _))
-
 /-- The `i`th term of the Mehler–Heine sum for `n^{-α} Pₙ^{(α,β)}(cos (z / n))`, zero for
 `i > n`. -/
 private noncomputable def mhTerm (α β : ℝ) (n : ℕ) (z : ℂ) (i : ℕ) : ℂ :=
@@ -101,63 +94,6 @@ private theorem natCast_cpow_mul_eval_jacobi_cos_eq_sum (α β : ℝ) (n : ℕ) 
   field_simp
   ring
 
-/-- `(1 - sin² (z / 2n))^m` is within `S² e^{S²} / n` of `1` for `m ≤ n`, when
-`‖n sin (z / 2n)‖ ≤ S`. -/
-private theorem norm_one_sub_sin_sq_pow_sub_one_le {n m : ℕ} (hm : m ≤ n) {z : ℂ}
-    {S : ℝ} (hS : ‖(n : ℂ) * Complex.sin (z / 2 / n)‖ ≤ S) :
-    ‖(1 - Complex.sin (z / 2 / n) ^ 2) ^ m - 1‖ ≤ S ^ 2 / n * Real.exp (S ^ 2) := by
-  rcases Nat.eq_zero_or_pos n with rfl | hn
-  · simp [Nat.le_zero.1 hm]
-  have hn' : (0 : ℝ) < n := by exact_mod_cast hn
-  set s := Complex.sin (z / 2 / n)
-  have hs : ‖s‖ ≤ S / n := by
-    rw [norm_mul, Complex.norm_natCast] at hS
-    rw [le_div_iff₀ hn', mul_comm]
-    exact hS
-  have hms : (m : ℝ) * ‖-s ^ 2‖ ≤ S ^ 2 / n := by
-    have hm' : (m : ℝ) ≤ n := by exact_mod_cast hm
-    rw [norm_neg, norm_pow]
-    calc (m : ℝ) * ‖s‖ ^ 2 ≤ n * (S / n) ^ 2 := by gcongr
-      _ = S ^ 2 / n := by field_simp
-  have hSn : S ^ 2 / n ≤ S ^ 2 := div_le_self (by positivity) (by exact_mod_cast hn')
-  calc ‖(1 - s ^ 2) ^ m - 1‖ = ‖(1 + -s ^ 2) ^ m - 1‖ := by rw [← sub_eq_add_neg]
-    _ ≤ m * ‖-s ^ 2‖ * Real.exp (m * ‖-s ^ 2‖) := norm_one_add_pow_sub_one_le_mul_exp _ _
-    _ ≤ S ^ 2 / n * Real.exp (S ^ 2) := by
-      gcongr
-      exact hms.trans hSn
-
-/-- The first factor of the Mehler–Heine terms is bounded by `(‖β‖ + 1)ⁱ`. -/
-private theorem norm_ascPochhammer_eval_div_pow_le (β : ℝ) {n i : ℕ} (hi : i ≤ n) :
-    ‖(ascPochhammer ℂ i).eval ((β : ℂ) + (n - i : ℕ) + 1) / (n : ℂ) ^ i‖ ≤ (‖β‖ + 1) ^ i := by
-  rcases eq_or_ne n 0 with rfl | hn
-  · simp [Nat.le_zero.1 hi]
-  have h := norm_ascPochhammer_eval_le_pow (x := (β : ℂ) + (n - i : ℕ) + 1)
-    (M := (‖β‖ + 1) * n) (k := i) fun j hj => by
-      have hj' : ((n - i : ℕ) : ℝ) + 1 + j ≤ n := by
-        rw [Nat.cast_sub hi]; have : (j : ℝ) + 1 ≤ i := by exact_mod_cast hj
-        linarith
-      calc ‖(β : ℂ) + (n - i : ℕ) + 1 + j‖ ≤ ‖(β : ℂ)‖ + (((n - i : ℕ) : ℝ) + 1 + j) := by
-            have : (β : ℂ) + (n - i : ℕ) + 1 + j = β + (((n - i : ℕ) + 1 + j : ℝ) : ℂ) := by
-              push_cast; ring
-            rw [this]
-            refine (norm_add_le _ _).trans_eq ?_
-            rw [Complex.norm_of_nonneg (r := ((n - i : ℕ) : ℝ) + 1 + j) (by positivity)]
-        _ ≤ (‖β‖ + 1) * n := by
-            rw [Complex.norm_real]
-            have : (1 : ℝ) ≤ n := by exact_mod_cast Nat.one_le_iff_ne_zero.2 hn
-            nlinarith [norm_nonneg β]
-  rw [norm_div, norm_pow, Complex.norm_natCast, div_le_iff₀ (by positivity), ← mul_pow]
-  exact h
-
-/-- The first factor `(β + n - i + 1)ᵢ / nⁱ` of the Mehler–Heine terms tends to `1`. -/
-private theorem tendsto_ascPochhammer_eval_natCast_sub_div_pow (β : ℝ) (i : ℕ) :
-    Tendsto (fun n : ℕ => (ascPochhammer ℂ i).eval ((β : ℂ) + (n - i : ℕ) + 1) / (n : ℂ) ^ i)
-      atTop (𝓝 1) := by
-  refine (tendsto_ascPochhammer_eval_add_natCast_div_pow ((β : ℂ) - i + 1) i).congr' ?_
-  filter_upwards [eventually_ge_atTop i] with n hi
-  have hx : (β : ℂ) - i + 1 + n = β + (n - i : ℕ) + 1 := by rw [Nat.cast_sub hi]; ring
-  rw [hx]
-
 /-- Each Mehler–Heine term tends to the corresponding term of `₀𝐅₁(; α + 1; -z₀² / 4)` as
 `n → ∞` and `z → z₀`. -/
 private theorem tendsto_mhTerm (α β : ℝ) (z₀ : ℂ) (i : ℕ) :
@@ -166,10 +102,10 @@ private theorem tendsto_mhTerm (α β : ℝ) (z₀ : ℂ) (i : ℕ) :
   have hv := (Complex.tendsto_natCast_mul_sin_div_natCast (z₀ / 2)).comp
     (tendsto_fst.prodMk (tendsto_snd.div_const 2))
   set S := ‖z₀‖ / 2 + 1
-  have hvS := eventually_norm_natCast_mul_sin_le z₀
+  have hvS := Complex.eventually_norm_natCast_mul_sin_le z₀
   have hfst : ∀ᶠ p : ℕ × ℂ in atTop ×ˢ 𝓝 z₀, i + 1 ≤ p.1 :=
     tendsto_fst.eventually (eventually_ge_atTop (i + 1))
-  have hA := (tendsto_ascPochhammer_eval_natCast_sub_div_pow β i).comp
+  have hA := (tendsto_ascPochhammer_eval_natCast_sub_div_pow (β : ℂ) i).comp
     (tendsto_fst (f := atTop (α := ℕ)) (g := 𝓝 z₀))
   have hW : Tendsto (fun p : ℕ × ℂ => (1 - Complex.sin (p.2 / 2 / p.1) ^ 2) ^ (p.1 - i))
       (atTop ×ˢ 𝓝 z₀) (𝓝 1) := by
@@ -180,7 +116,7 @@ private theorem tendsto_mhTerm (α β : ℝ) (z₀ : ℂ) (i : ℕ) :
     rw [zero_mul] at h0
     refine squeeze_zero' (Eventually.of_forall fun _ => norm_nonneg _) ?_ h0
     filter_upwards [hvS] with p hp
-    exact norm_one_sub_sin_sq_pow_sub_one_le (Nat.sub_le _ _) hp
+    exact norm_one_sub_sq_pow_sub_one_le (Nat.sub_le _ _) hp
   have h := ((hA.mul ((tendsto_mehlerHeineCoeff α i).comp tendsto_fst)).mul
     (((hv.pow 2).neg.pow i).div_const (i ! : ℂ))).mul hW
   rw [Complex.regularizedHGFunCoeff_zero_singleton]
@@ -198,14 +134,14 @@ private theorem exists_eventually_norm_mhTerm_le (α β : ℝ) (z₀ : ℂ) :
   set S := ‖z₀‖ / 2 + 1
   set E := 1 + S ^ 2 * Real.exp (S ^ 2)
   refine ⟨max B 0 * E, (‖β‖ + 1) * S ^ 2, ?_⟩
-  have hvS := eventually_norm_natCast_mul_sin_le z₀
+  have hvS := Complex.eventually_norm_natCast_mul_sin_le z₀
   filter_upwards [hvS, tendsto_fst.eventually hB, tendsto_fst.eventually (eventually_ne_atTop 0)]
     with p hp hBp hn i
   by_cases hi : i ≤ p.1
   · simp only [mhTerm, hi, ↓reduceIte]
     rw [norm_mul, norm_mul, norm_mul]
     have hW : ‖(1 - Complex.sin (p.2 / 2 / p.1) ^ 2) ^ (p.1 - i)‖ ≤ E := by
-      have h := norm_one_sub_sin_sq_pow_sub_one_le (Nat.sub_le p.1 i) hp
+      have h := norm_one_sub_sq_pow_sub_one_le (Nat.sub_le p.1 i) hp
       have hSn : S ^ 2 / p.1 ≤ S ^ 2 :=
         div_le_self (by positivity) (by exact_mod_cast Nat.one_le_iff_ne_zero.2 hn)
       have := norm_le_norm_sub_add ((1 - Complex.sin (p.2 / 2 / p.1) ^ 2) ^ (p.1 - i)) 1
@@ -218,7 +154,7 @@ private theorem exists_eventually_norm_mhTerm_le (α β : ℝ) (z₀ : ℂ) :
       gcongr
     calc _ ≤ (‖β‖ + 1) ^ i * max B 0 * ((S ^ 2) ^ i / i !) * E := by
           gcongr
-          · exact norm_ascPochhammer_eval_div_pow_le β hi
+          · simpa only [Complex.norm_real] using norm_ascPochhammer_eval_div_pow_le (β : ℂ) hi
           · exact (hBp i hi).trans (le_max_left _ _)
       _ = max B 0 * E * (((‖β‖ + 1) * S ^ 2) ^ i / i !) := by rw [mul_pow]; ring
   · simp only [mhTerm, hi, ↓reduceIte, norm_zero]
