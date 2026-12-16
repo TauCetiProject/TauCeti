@@ -59,10 +59,10 @@ section Conditional
 variable {β' : Type*} [MeasurableSpace β'] [StandardBorelSpace Ω] [StandardBorelSpace Ω']
   [StandardBorelSpace β] [Nonempty β] [StandardBorelSpace β'] [Nonempty β'] [IsFiniteMeasure μ]
 
-/-- **Conditional independence under an image measure.** Random variables `X`, `Y` and `W` on
-`Ω'` are conditionally independent under the image `μ.map g` exactly when their compositions with
-`g` are conditionally independent under `μ`: both statements only see the joint law of
-`(W ∘ g, X ∘ g, Y ∘ g)` under `μ`. -/
+/-- **Conditional independence under an image measure.** Random variables `X` and `Y` on `Ω'`
+are conditionally independent given `W` under the image `μ.map g` exactly when `X ∘ g` and
+`Y ∘ g` are conditionally independent given `W ∘ g` under `μ`: both statements only see the joint
+law of `(W ∘ g, X ∘ g, Y ∘ g)` under `μ`. -/
 theorem condIndepFun_map_iff_comp {g : Ω → Ω'} (hg : Measurable g) {X : Ω' → β} {Y : Ω' → β'}
     {W : Ω' → γ} (hX : Measurable X) (hY : Measurable Y) (hW : Measurable W) :
     X ⟂ᵢ[W, hW; μ.map g] Y ↔ (X ∘ g) ⟂ᵢ[W ∘ g, hW.comp hg; μ] (Y ∘ g) := by

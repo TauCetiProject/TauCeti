@@ -833,17 +833,11 @@ theorem IsLowerTriangular.inv_submatrix_of_ordConnected {κ : Type*} [Fintype κ
     (hS : (Set.range e).OrdConnected) : (M.submatrix e e)⁻¹ = M⁻¹.submatrix e e := by
   have : Invertible M := M.invertibleOfIsUnitDet hdet
   have hinv : M⁻¹.IsLowerTriangular := blockTriangular_inv_of_blockTriangular hM
-  refine inv_eq_right_inv (ext fun a b ↦ ?_)
-  -- a term `M (e a) k * M⁻¹ k (e b)` of `(M * M⁻¹) (e a) (e b)` vanishes unless
-  -- `e b ≤ k ≤ e a`, and then `k` lies in the range of `e`
-  rw [← submatrix_one e he, submatrix_apply, ← mul_nonsing_inv M hdet, Matrix.mul_apply,
-    Matrix.mul_apply]
-  refine Fintype.sum_of_injective e he _ _ (fun k hk ↦ ?_) fun _ ↦ rfl
-  by_cases hka : e a < k
-  · rw [hM hka, zero_mul]
-  by_cases hkb : k < e b
-  · rw [hinv hkb, mul_zero]
-  exact (hk (hS.out ⟨b, rfl⟩ ⟨a, rfl⟩ ⟨not_lt.1 hkb, not_lt.1 hka⟩)).elim
+  -- lower triangular over `n` is upper triangular over `nᵒᵈ`, where interval restriction
+  -- preserves products
+  refine inv_eq_right_inv
+    ((IsUpperTriangular.submatrix_mul (ι := nᵒᵈ) hM hinv ⟨e, he⟩ hS.dual).symm.trans ?_)
+  exact (congrArg (·.submatrix e e) (mul_nonsing_inv M hdet)).trans (submatrix_one e he)
 
 /-- **Trailing blocks of the inverse of `L Lᵀ`.** For an invertible lower-triangular `L` and an
 upper set of indices, the range of an injective `e`, the principal submatrix of `(L Lᵀ)⁻¹` on that
