@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.PeriodicAveraging.Mean
+import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.ODE.PeriodicAveraging.Primitive
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.Topology.UniformSpace.UniformConvergence.Rate
@@ -72,7 +73,7 @@ theorem _root_.Function.Periodic.tendstoUniformly_intervalAverage
     have heq : T⁻¹ • (∫ t in a..a + T, f t) - mean P f =
         T⁻¹ • ((∫ t in a..a + T, f t) - T • mean P f) := by
       rw [smul_sub, inv_smul_smul₀ hT.ne']
-    rw [heq, norm_smul, norm_inv, Real.norm_of_nonneg hT.le, ← div_eq_inv_mul]
+    rw [heq, TauCeti.norm_inv_smul_of_nonneg hT.le]
     exact div_le_div_of_nonneg_right hb hT.le
   rw [Metric.tendstoUniformly_iff]
   intro ε hε
