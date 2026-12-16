@@ -7,10 +7,10 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
 public import TauCeti.RingTheory.Polynomial.Laguerre.Basic
-import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.Analysis.SpecificLimits.Normed
 import TauCeti.Analysis.Normed.Group.Tannery
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.RingTheory.Polynomial.Laguerre.Recurrence
 
 /-!
@@ -38,7 +38,8 @@ Write `n^{-α} Lₙ^{(α)}(z / n) = ∑ₖ aₙ,ₖ zᵏ`. With `s = α + k + 1`
 `aₙ,ₖ = (-1)ᵏ / k! · (s)ₘ / (m^{s-1} m!) · m^{s-1} / n^{s-1}`, whose middle factor tends to
 `1 / Γ(s)` by Euler's limit formula
 (`Complex.tendsto_ascPochhammer_eval_div_natCast_cpow_mul_factorial`) and whose last factor tends
-to `1`. The two-term recurrence of the coefficients (`Polynomial.mul_coeff_laguerre_succ`) gives
+to `1` (`Complex.tendsto_natCast_sub_cpow_div_natCast_cpow`). The two-term recurrence of the
+coefficients (`Polynomial.mul_coeff_laguerre_succ`) gives
 `(k + 1) ‖aₙ,ₖ₊₁‖ ≤ ‖aₙ,ₖ‖` as soon as `‖α + k + 1‖ ≥ 1`, so `‖aₙ,ₖ‖ ≤ D / k!` uniformly in `n`,
 and Tannery's theorem for power series
 (`TauCeti.tendstoLocallyUniformly_tsum_mul_pow_of_dominated`) finishes. This is the
@@ -87,32 +88,6 @@ private theorem regularizedHGFun_neg_eq_tsum (α z : ℂ) :
     neg_pow z]
   exact tsum_congr fun k ↦ by ring
 
-/-- `((n - k) / n)^w → 1` as `n → ∞`, for fixed `k` and complex `w`. -/
-private theorem tendsto_natCast_sub_cpow_div_natCast_cpow (k : ℕ) (w : ℂ) :
-    Tendsto (fun n : ℕ ↦ ((n - k : ℕ) : ℂ) ^ w / (n : ℂ) ^ w) atTop (𝓝 1) := by
-  -- In terms of the real ratio `r n = (n - k) / n → 1`, the quotient is `(r n)^w`.
-  have hr : Tendsto (fun n : ℕ ↦ (((n - k : ℕ) : ℝ) / n : ℝ)) atTop (𝓝 1) := by
-    have h := (tendsto_const_div_atTop_nhds_zero_nat (k : ℝ)).const_sub 1
-    rw [sub_zero] at h
-    refine h.congr' ?_
-    filter_upwards [eventually_ge_atTop (k + 1)] with n hn
-    have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
-    rw [Nat.cast_sub (by omega), sub_div, div_self hn0]
-  have hc : Tendsto (fun n : ℕ ↦ (((((n - k : ℕ) : ℝ) / n : ℝ) : ℂ)) ^ w) atTop (𝓝 1) := by
-    have h := ((continuousAt_cpow_const (b := w) Complex.one_mem_slitPlane).tendsto.comp
-      (Complex.continuous_ofReal.tendsto 1)).comp hr
-    rw [Complex.one_cpow] at h
-    exact h
-  refine hc.congr' ?_
-  filter_upwards [eventually_ge_atTop (k + 1)] with n hn
-  have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
-  have hpos : (0 : ℝ) ≤ ((n - k : ℕ) : ℝ) / n := by positivity
-  have hcast : ((n - k : ℕ) : ℂ) = (((((n - k : ℕ) : ℝ) / n : ℝ)) : ℂ) * (n : ℂ) := by
-    rw [← Complex.ofReal_natCast n, ← Complex.ofReal_mul, div_mul_cancel₀ _ hn0,
-      Complex.ofReal_natCast]
-  rw [hcast, Complex.ofReal_mul_cpow hpos, mul_div_assoc, div_self (Complex.cpow_ne_zero_iff.2
-      (Or.inl (Nat.cast_ne_zero.2 (by omega)))), mul_one]
-
 /-- For fixed `k`, the coefficients `mehlerHeineCoeff α n k` tend to `(-1)ᵏ / (k! Γ(α + 1 + k))`,
 the coefficient of `zᵏ` in `₀F₁(; α + 1; -z)`. -/
 private theorem tendsto_mehlerHeineCoeff (α : ℂ) (k : ℕ) :
@@ -121,13 +96,14 @@ private theorem tendsto_mehlerHeineCoeff (α : ℂ) (k : ℕ) :
   set s := α + k + 1
   have hE := (Complex.tendsto_ascPochhammer_eval_div_natCast_cpow_mul_factorial s).comp
     (tendsto_sub_atTop_nat k)
-  have hR := tendsto_natCast_sub_cpow_div_natCast_cpow k (s - 1)
+  have hR := Complex.tendsto_natCast_sub_cpow_div_natCast_cpow k (s - 1)
   have h := (hE.mul hR).const_mul ((-1) ^ k / (k ! : ℂ))
   rw [mul_one] at h
   convert h.congr' ?_ using 2
   · simp only [Complex.regularizedHGFunCoeff, Multiset.map_zero, Multiset.prod_zero,
       Multiset.map_singleton, Multiset.prod_singleton, s]
-    ring_nf
+    rw [add_right_comm α 1 (k : ℂ)]
+    ring
   filter_upwards [eventually_ge_atTop (k + 1)] with n hn
   have hn0 : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
   have hm0 : ((n - k : ℕ) : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
@@ -138,8 +114,8 @@ private theorem tendsto_mehlerHeineCoeff (α : ℂ) (k : ℕ) :
   rw [Function.comp_apply, mehlerHeineCoeff, coeff_laguerre_of_le_eq_algebraMap_mul_eval α
     (by omega : k ≤ n), Complex.cpow_neg, hnw]
   simp only [map_div₀, map_one, map_mul, map_natCast]
+  simp only [s] at hmw ⊢
   field_simp
-  simp only [s]
 
 /-- From `k = ⌈‖α‖⌉₊` on, the coefficients decay at least like `1 / k!`: with
 `aₙ,ₖ = mehlerHeineCoeff α n k`, `(k + 1) ‖aₙ,ₖ₊₁‖ ≤ ‖aₙ,ₖ‖`. -/

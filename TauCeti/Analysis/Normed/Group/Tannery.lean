@@ -12,11 +12,15 @@ import Mathlib.Analysis.Normed.Group.Tannery
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 
 /-!
-# Dominated convergence for `ℓ^r` norms and suprema
+# Dominated convergence: `ℓ^r` norms, suprema and power series
 
 Tannery's theorem (`tendsto_tsum_of_dominated_convergence`) passes a limit through a series whose
-terms are dominated by a summable sequence. This file records two consequences for families
-`b t j ≥ 0` of real numbers dominated by a sequence `a j` and tending to `0` termwise:
+terms are dominated by a summable sequence. This file records its consequences in two groups.
+
+## `ℓ^r` norms and suprema
+
+For families `b t j ≥ 0` of real numbers dominated by a sequence `a j` and tending to `0`
+termwise:
 
 * `TauCeti.tendsto_tsum_rpow_rpow_of_dominated`: if `∑ⱼ (a j)^r < ∞`, `r > 0`, then the `ℓ^r` norms
   `(∑ⱼ (b t j)^r)^{1/r}` tend to `0`;
@@ -25,6 +29,8 @@ terms are dominated by a summable sequence. This file records two consequences f
 Applied to the weighted Littlewood–Paley blocks of `T t u - u`, these show that operators `T t`
 converging blockwise and bounded blockwise converge strongly on the Besov spaces `B^s_{p,q}` with
 `q < ∞` and on the little Besov spaces.
+
+## Power series
 
 For power series over a complete normed ring, coefficientwise convergence with a dominating
 sequence `M` of coefficient bounds gives uniform convergence of the sums on every closed ball
@@ -101,18 +107,21 @@ theorem TauCeti.tendstoUniformlyOn_tsum_mul_pow_of_dominated {ι 𝕜 : Type*} [
   have hρ0 (k : ℕ) : 0 ≤ C * R ^ k := by positivity
   have hMρ : Summable fun k ↦ M k * (C * R ^ k) := by
     simpa only [mul_left_comm] using hM.mul_left C
+  -- Eventually, the weighted differences `‖a t k - b k‖ C Rᵏ` are dominated by `2 M k C Rᵏ`.
+  have hdom : ∀ᶠ t in l, ∀ k, ‖a t k - b k‖ * (C * R ^ k) ≤ 2 * M k * (C * R ^ k) :=
+    hbound.mono fun t ht k ↦ mul_le_mul_of_nonneg_right
+      (by linarith [norm_sub_le (a t k) (b k), ht k, hb k]) (hρ0 k)
   -- The sums differ by at most `∑ₖ ‖a t k - b k‖ C Rᵏ`, which tends to `0` by Tannery's theorem.
   have he : Tendsto (fun t ↦ ∑' k, ‖a t k - b k‖ * (C * R ^ k)) l (𝓝 0) := by
     have h := tendsto_tsum_of_dominated_convergence (hMρ.mul_left 2)
       (fun k ↦ (((hlim k).sub_const (b k)).norm.mul_const (C * R ^ k)))
-      (hbound.mono fun t ht k ↦ ?_)
+      (hdom.mono fun t ht k ↦ ?_)
     · simpa using h
     rw [norm_mul, norm_norm, Real.norm_of_nonneg (hρ0 k), ← mul_assoc 2]
-    exact mul_le_mul_of_nonneg_right
-      (by linarith [norm_sub_le (a t k) (b k), ht k, hb k] : ‖a t k - b k‖ ≤ 2 * M k) (hρ0 k)
+    exact ht k
   rw [Metric.tendstoUniformlyOn_iff]
   intro ε hε
-  filter_upwards [(tendsto_order.1 he).2 ε hε, hbound] with t het ht z hz
+  filter_upwards [(tendsto_order.1 he).2 ε hε, hbound, hdom] with t het ht hd z hz
   rw [mem_closedBall_zero_iff] at hz
   have hzk (k : ℕ) : ‖z ^ k‖ ≤ C * R ^ k := by
     rcases k with _ | k
@@ -125,9 +134,8 @@ theorem TauCeti.tendstoUniformlyOn_tsum_mul_pow_of_dominated {ι 𝕜 : Type*} [
       ((norm_nonneg _).trans (hc k)))
   have hdiff : Summable fun k ↦ ‖b k - a t k‖ * (C * R ^ k) :=
     (hMρ.mul_left 2).of_nonneg_of_le (fun k ↦ mul_nonneg (norm_nonneg _) (hρ0 k)) fun k ↦ by
-      rw [← mul_assoc 2]
-      exact mul_le_mul_of_nonneg_right
-        (by linarith [norm_sub_le (b k) (a t k), ht k, hb k] : ‖b k - a t k‖ ≤ 2 * M k) (hρ0 k)
+      rw [norm_sub_rev, ← mul_assoc 2]
+      exact hd k
   rw [dist_eq_norm, ← (hMρ.of_norm_bounded (hterm hb)).tsum_sub
     (hMρ.of_norm_bounded (hterm ht))]
   refine lt_of_le_of_lt (tsum_of_norm_bounded hdiff.hasSum fun k ↦ ?_) ?_
