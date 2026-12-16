@@ -138,21 +138,20 @@ private theorem monicOP_succ_of_isFiniteMeasure [IsFiniteMeasure μ] (hμ : IsNo
   set Ψ := monicOP μ (n + 1)
   set R := Ψ - X * Φ - C (Ψ.coeff 0) * reversedPoly n Φ with hR
   -- `R` has degree at most `n` and vanishes at `0`, so `R = X * S` with `deg S < n`.
-  obtain ⟨S, hS⟩ : X ∣ R := X_dvd_iff.2 (by
-    rw [hR, coeff_sub, coeff_sub, coeff_C_mul, coeff_X_mul_zero, hΦ,
-      coeff_zero_reversedPoly_monicOP, mul_one, sub_zero, sub_self])
+  obtain ⟨S, hS⟩ : X ∣ R := X_dvd_iff.2 (by simp [hR, hΦ])
   have hRdeg : R.natDegree ≤ n := by
+    have hXΦ : IsMonicOfDegree (X * Φ) (n + 1) := by
+      rw [add_comm]
+      exact (isMonicOfDegree_X ℂ).mul ⟨natDegree_monicOP μ n, monicOP_monic μ n⟩
     have hΨΦ : (Ψ - X * Φ).natDegree < n + 1 :=
       IsMonicOfDegree.natDegree_sub_lt n.succ_ne_zero
-        ⟨natDegree_monicOP μ _, monicOP_monic μ _⟩
-        (mul_comm Φ X ▸ IsMonicOfDegree.mul ⟨natDegree_monicOP μ n, monicOP_monic μ n⟩
-          (isMonicOfDegree_X ℂ))
+        ⟨natDegree_monicOP μ _, monicOP_monic μ _⟩ hXΦ
     rw [hR]
     exact (natDegree_sub_le _ _).trans (max_le (Nat.lt_succ_iff.1 hΨΦ)
       ((natDegree_C_mul_le _ _).trans (natDegree_reversedPoly_le (natDegree_monicOP μ n).le)))
   have hSdeg : S.degree < n := by
     rcases eq_or_ne S 0 with rfl | hS0
-    · exact degree_zero (R := ℂ) ▸ WithBot.bot_lt_coe n
+    · simp
     rw [hS, natDegree_X_mul hS0] at hRdeg
     exact (natDegree_lt_iff_degree_lt hS0).1 (by omega)
   -- `S` is orthogonal to `1, X, ..., Xⁿ⁻¹`, hence to itself, so it vanishes.

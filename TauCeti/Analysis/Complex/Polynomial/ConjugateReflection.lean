@@ -149,10 +149,25 @@ theorem reversedPoly_C_mul (n : ℕ) (c : ℂ) (p : ℂ[X]) :
     reversedPoly n (C c * p) = C (conj c) * reversedPoly n p := by
   simp [reversedPoly_def]
 
+/-- The reversal of degree `n` maps a constant `c` to `conj c * Xⁿ`. -/
+@[simp]
+theorem reversedPoly_C (n : ℕ) (c : ℂ) : reversedPoly n (C c) = C (conj c) * X ^ n := by
+  simp [reversedPoly_def, reflect_C]
+
+/-- The reversal of degree `n` maps `1` to `Xⁿ`. -/
+@[simp]
+theorem reversedPoly_one (n : ℕ) : reversedPoly n 1 = X ^ n := by
+  simp [reversedPoly_def]
+
 /-- The reversal of degree `n` maps `Xᵏ` to `Xⁿ⁻ᵏ` for `k ≤ n`. -/
 @[simp]
 theorem reversedPoly_X_pow {n k : ℕ} (hk : k ≤ n) : reversedPoly n (X ^ k) = X ^ (n - k) := by
   simp [reversedPoly_def, revAt_le hk]
+
+/-- The reversal of degree `n + 1` maps `X` to `Xⁿ`. -/
+@[simp]
+theorem reversedPoly_X (n : ℕ) : reversedPoly (n + 1) X = X ^ n := by
+  simpa using reversedPoly_X_pow (n := n + 1) (Nat.le_add_left 1 n)
 
 /-- The reversal of a fixed degree is an involution. -/
 @[simp]
