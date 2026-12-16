@@ -14,7 +14,6 @@ import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Reparam
 import TauCeti.Geometry.Manifold.EuclideanNeighborhoodRetract
 import TauCeti.Geometry.Manifold.FixedPointIndex.Homotopy
 import TauCeti.Geometry.Manifold.LocallyContractible
-import TauCeti.Topology.Discrete
 import TauCeti.Topology.Homotopy.Homotopic.Iterate
 import TauCeti.Topology.Homotopy.LocallyContractible
 
@@ -405,15 +404,13 @@ theorem sum_fixedPointSign_eq_of_congrDiffeotopy {ψ' : M ≃ₘ⟮I, I⟯ M} (�
       (((singularChains ℤ).obj (TopCat.of (SmoothMappingTorus φ))).homology 1) := ⟨rfl⟩
   -- Both counts are the index of `φ^[n]` on the points that are not fixed points of another label.
   set H := isotopyHomotopy Φ hΦ n
-  let U : Opens M := ⟨{x | H (0, x) = x → isotopyLabel Φ n (0, x) = g},
-    ((continuousOn_isotopyLabel hΦ n).isOpen_setOf_mem_imp_eq
-      (isClosed_eq H.continuous continuous_snd) g).preimage (Continuous.prodMk_right 0)⟩
-  have hH₀ (x : M) : H (0, x) = (⇑φ)^[n] x := H.apply_zero x
-  rw [sum_fixedPointSign_eq_retractFixedPointIndex hΦ g hs h U fun x hx ↦ imp_iff_right
-      (by rwa [hH₀]),
-    sum_fixedPointSign_eq_retractFixedPointIndex hΦ' g hs' h' U fun x hx ↦ ?_]
+  have hU (x : M) (hx : (⇑φ)^[n] x = x) :=
+    H.mem_labelOpens_iff (isClosed_eq H.continuous continuous_snd)
+      (continuousOn_isotopyLabel hΦ n) g (t := 0) (by rwa [H.apply_zero])
+  rw [sum_fixedPointSign_eq_retractFixedPointIndex hΦ g hs h _ hU,
+    sum_fixedPointSign_eq_retractFixedPointIndex hΦ' g hs' h' _ fun x hx ↦ ?_]
   rw [← isotopyLabel_zero Φ' hx]
-  exact imp_iff_right (by rwa [hH₀])
+  exact hU x hx
 
 end Count
 

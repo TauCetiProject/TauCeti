@@ -27,13 +27,15 @@ point can be the class in `H₁` of the mapping torus of the closed orbit of the
 it.
 
 The proof restricts each `F_t` to the open set of the points that are not fixed points of another
-label. There the index is the signed count of the fixed points of label `g`
-(`TauCeti.retractFixedPointIndex_eq_sum_localFixedPointIndex`,
+label (`ContinuousMap.Homotopy.labelOpens`). There the index is the signed count of the fixed
+points of label `g` (`TauCeti.retractFixedPointIndex_eq_sum_localFixedPointIndex`,
 `TauCeti.IsNondegenerateFixedPt.localFixedPointIndex_eq_fixedPointSign`), and it is a homotopy
 invariant (`ContinuousMap.retractFixedPointIndex_eq_of_homotopy_of_continuousOn`).
 
 ## Main results
 
+* `ContinuousMap.Homotopy.labelOpens`: at time `t`, the open set of the points that are not fixed
+  points of `Φ (t, ·)` of a label other than `g`.
 * `TauCeti.retractFixedPointIndex_comp_subtypeVal_eq_sum_fixedPointSign`: on an open set whose
   fixed points are exactly those of a label `g`, the index is the signed count of those points.
 * `TauCeti.retractFixedPointIndex_eq_sum_fixedPointSign_of_homotopy`: the signed count of the
@@ -50,6 +52,27 @@ invariant (`ContinuousMap.retractFixedPointIndex_eq_of_homotopy_of_continuousOn`
 public section
 
 open Set TopologicalSpace
+
+namespace ContinuousMap.Homotopy
+
+variable {X : Type*} [TopologicalSpace X] {F₀ F₁ : C(X, X)} (Φ : F₀.Homotopy F₁)
+  (hF : IsClosed {p : unitInterval × X | Φ p = p.2}) {G : Type*} [TopologicalSpace G]
+  [DiscreteTopology G] {ℓ : unitInterval × X → G} (hℓ : ContinuousOn ℓ {p | Φ p = p.2}) (g : G)
+
+/-- **The points that are not fixed points of another label.** Let `ℓ` be a function on
+`[0, 1] × X` with values in a discrete space, continuous on the closed fixed set
+`{(t, x) | Φ (t, x) = x}` of a homotopy `Φ` of self-maps of `X`. At time `t`, this is the open set
+of the points `x` such that `x` is a fixed point of `Φ (t, ·)` only if `ℓ (t, x) = g`. -/
+def labelOpens (t : unitInterval) : Opens X :=
+  ⟨{x | Φ (t, x) = x → ℓ (t, x) = g},
+    (hℓ.isOpen_setOf_mem_imp_eq hF g).preimage (Continuous.prodMk_right t)⟩
+
+/-- A fixed point of `Φ (t, ·)` lies in `Φ.labelOpens hF hℓ g t` exactly when its label is `g`. -/
+theorem mem_labelOpens_iff {t : unitInterval} {x : X} (hx : Φ (t, x) = x) :
+    x ∈ Φ.labelOpens hF hℓ g t ↔ ℓ (t, x) = g :=
+  imp_iff_right hx
+
+end ContinuousMap.Homotopy
 
 namespace TauCeti
 
@@ -85,11 +108,8 @@ theorem retractFixedPointIndex_eq_sum_fixedPointSign_of_homotopy {F₀ F₁ : C(
     (hU₀ : ∀ x, F₀ x = x → (x ∈ U₀ ↔ ℓ (0, x) = g)) {s₁ : Finset M}
     (hs₁ : ∀ x, x ∈ s₁ ↔ F₁ x = x ∧ ℓ (1, x) = g) (h₁ : ∀ x ∈ s₁, IsNondegenerateFixedPt I F₁ x) :
     (F₀.comp U₀.subtypeVal).retractFixedPointIndex = ∑ x ∈ s₁, fixedPointSign I F₁ x := by
-  -- The points that are not fixed points of `F₁` of a label other than `g`.
-  let U₁ : Opens M := ⟨{x | Φ (1, x) = x → ℓ (1, x) = g},
-    (hℓ.isOpen_setOf_mem_imp_eq hF.isClosed g).preimage (Continuous.prodMk_right 1)⟩
-  have hU₁ (x : M) (hx : F₁ x = x) : x ∈ U₁ ↔ ℓ (1, x) = g :=
-    imp_iff_right (by rwa [Φ.apply_one])
+  have hU₁ (x : M) (hx : F₁ x = x) : x ∈ Φ.labelOpens hF.isClosed hℓ g 1 ↔ ℓ (1, x) = g :=
+    Φ.mem_labelOpens_iff hF.isClosed hℓ g (by rwa [Φ.apply_one])
   rw [ContinuousMap.retractFixedPointIndex_eq_of_homotopy_of_continuousOn Φ hF hℓ g hU₀ hU₁]
   exact retractFixedPointIndex_comp_subtypeVal_eq_sum_fixedPointSign I
     (ℓ := fun x ↦ ℓ (1, x)) hU₁ hs₁ h₁
@@ -110,11 +130,8 @@ theorem sum_fixedPointSign_eq_of_homotopy {F₀ F₁ : C(M, M)} (Φ : F₀.Homot
     (hs₀ : ∀ x, x ∈ s₀ ↔ F₀ x = x ∧ ℓ (0, x) = g) (hs₁ : ∀ x, x ∈ s₁ ↔ F₁ x = x ∧ ℓ (1, x) = g)
     (h₀ : ∀ x ∈ s₀, IsNondegenerateFixedPt I F₀ x) (h₁ : ∀ x ∈ s₁, IsNondegenerateFixedPt I F₁ x) :
     ∑ x ∈ s₀, fixedPointSign I F₀ x = ∑ x ∈ s₁, fixedPointSign I F₁ x := by
-  -- The points that are not fixed points of `F₀` of a label other than `g`.
-  let U₀ : Opens M := ⟨{x | Φ (0, x) = x → ℓ (0, x) = g},
-    (hℓ.isOpen_setOf_mem_imp_eq hF.isClosed g).preimage (Continuous.prodMk_right 0)⟩
-  have hU₀ (x : M) (hx : F₀ x = x) : x ∈ U₀ ↔ ℓ (0, x) = g :=
-    imp_iff_right (by rwa [Φ.apply_zero])
+  have hU₀ (x : M) (hx : F₀ x = x) : x ∈ Φ.labelOpens hF.isClosed hℓ g 0 ↔ ℓ (0, x) = g :=
+    Φ.mem_labelOpens_iff hF.isClosed hℓ g (by rwa [Φ.apply_zero])
   rw [← retractFixedPointIndex_comp_subtypeVal_eq_sum_fixedPointSign I
     (ℓ := fun x ↦ ℓ (0, x)) hU₀ hs₀ h₀]
   exact retractFixedPointIndex_eq_sum_fixedPointSign_of_homotopy I Φ hF hℓ g hU₀ hs₁ h₁
