@@ -183,39 +183,25 @@ theorem inv_diagGL_mulSingle_mul_mem_partialMinusculeCosets_iff (hϖ : Irreducib
 
 /-- **The partial minuscule cosets are finitely many cosets.** For a finite residue field, the
 indicator of the partial minuscule cosets is supported on finitely many left cosets of
-`GL_n(R)`: a coset `g GL_n(R)` in it is determined by the kernel of the transposed reduction of a
-representative of `g`. -/
+`GL_n(R)`: the partial cosets lie in the minuscule double coset of colength `min j n`, which is a
+finite union of left cosets. -/
 theorem finite_support_indicator_partialMinusculeCosets {S : Type*} [Zero S] [One S]
     [Finite (ResidueField R)] (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) (r j : ℕ) :
     (Function.support fun q : GL (Fin n) K ⧸ integralGL R K (Fin n) ↦
       (partialMinusculeCosets R π n r j).indicator (1 : GL (Fin n) K → S) q.out).Finite := by
-  set s := Function.support fun q : GL (Fin n) K ⧸ integralGL R K (Fin n) ↦
-    (partialMinusculeCosets R π n r j).indicator (1 : GL (Fin n) K → S) q.out
-  -- every coset in the support lies in the minuscule double coset of colength `min j n`
-  have hs (q : s) : ∃ A B : Matrix (Fin n) (Fin n) R,
-      A.map (algebraMap R K) = q.val.out ∧ A * B = ϖ • 1 := by
-    have hq : q.val.out ∈ partialMinusculeCosets R π n r j := by
-      by_contra h
-      exact q.property (Set.indicator_of_notMem h _)
-    have hD := (mem_partialMinusculeCosets.mp hq).1
-    rw [← minusculeDiag_min π n j] at hD
-    obtain ⟨A, B, hA, h, -⟩ := (mem_doubleCoset_minusculeDiag_iff hϖ hπ (min_le_right j n) _).mp hD
-    exact ⟨A, B, hA, h⟩
-  choose A B hA h using hs
-  have hT (q : s) : (A q)ᵀ * (B q)ᵀ = ϖ • 1 :=
-    transpose_mul_transpose_eq_smul_one (mem_nonZeroDivisors_of_ne_zero hϖ.ne_zero) (h q)
-  have : Finite (Submodule (ResidueField R) (Fin n → ResidueField R)) :=
-    Finite.of_injective _ SetLike.coe_injective
-  -- `A q'ᵀ = U A qᵀ` makes `q.out⁻¹ q'.out` the image of `Uᵀ ∈ GL_n(R)`
-  have : Finite s := Finite.of_injective (fun q : s ↦ (A q)ᵀ.residueKer) fun q q' hqq' ↦ by
-    obtain ⟨U, hU⟩ := (exists_eq_mul_iff_residueKer_eq hϖ (hT q) (hT q')).mpr hqq'
-    have hA' : A q' = A q * (U : Matrix (Fin n) (Fin n) R)ᵀ := by
-      simpa using congrArg transpose hU
-    refine Subtype.ext ?_
-    rw [← QuotientGroup.out_eq' q.val, ← QuotientGroup.out_eq' q'.val, QuotientGroup.eq]
-    exact mem_integralGL_iff.mpr ⟨(U : Matrix (Fin n) (Fin n) R)ᵀ, by simp,
-      (GeneralLinearGroup.coe_inv_mul_eq_map (algebraMap R K) (hA q) (by rw [← hA', hA q'])).symm⟩
-  exact Set.toFinite s
+  set K₀ := integralGL R K (Fin n)
+  -- the relative index of the double coset is an index in the finite group `GL_n(k)`
+  have : Finite (DoubleCoset.DecompQuotient K₀ K₀ (minusculeDiag π n (min j n))) :=
+    Subgroup.index_ne_zero_iff_finite.mp (by
+      rw [← Subgroup.relIndex, relIndex_conjAct_minusculeDiag hϖ hπ]
+      exact Subgroup.index_ne_zero_of_finite)
+  have hK₀ := Subgroup.isCosetSystem_out_mul K₀ K₀ (minusculeDiag π n (min j n))
+  refine (hK₀.finite_support_indicator (1 : GL (Fin n) K → S)).subset fun q hq ↦ ?_
+  have hq' : q.out ∈ partialMinusculeCosets R π n r j := Set.mem_of_indicator_ne_zero hq
+  have hD := (mem_partialMinusculeCosets.mp hq').1
+  rw [← minusculeDiag_min π n j] at hD
+  rw [Function.mem_support, Set.indicator_of_mem hD]
+  rwa [Function.mem_support, Set.indicator_of_mem hq'] at hq
 
 /-! ### The averaging over echelon rows -/
 
@@ -414,6 +400,7 @@ theorem partialHeckeOperator_zero_right_apply (ρ : Representation S (GL (Fin n)
 
 /-- For `r = 0` the partial Hecke sum is the Hecke operator of the minuscule double coset
 `GL_n(R) η_j GL_n(R)`. -/
+@[simp]
 theorem partialHeckeOperator_zero_left (ρ : Representation S (GL (Fin n) K) V) (R : Type*)
     [CommRing R] [Algebra R K] (π : Kˣ) (j : ℕ) :
     ρ.partialHeckeOperator R π 0 j =
