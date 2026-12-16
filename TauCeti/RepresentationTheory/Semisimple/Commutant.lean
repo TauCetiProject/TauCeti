@@ -8,7 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Irreducible
 public import Mathlib.RepresentationTheory.Semisimple
 import TauCeti.LinearAlgebra.LinearMap.EqOn
-import TauCeti.RepresentationTheory.FDRep.Basic
+import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 
@@ -55,10 +55,20 @@ theorem rank_intertwiningMap_le_one_of_isMulCommutative
   have hinj := (IsIrreducible.injective_or_eq_zero f).resolve_right hf
   -- Extend the identity along f to obtain an equivariant retraction.
   have := (isSemisimpleRepresentation_iff_isSemisimpleModule_asModule ρ).mp ‹_›
+  have hmap (x : σ.asModule) : IntertwiningMap.equivLinearMapAsModule σ ρ f x =
+      ρ.asModuleEquiv.symm (f (σ.asModuleEquiv x)) := by
+    rw [IntertwiningMap.equivLinearMapAsModule_apply, asModuleEquiv_symm_apply, asModuleEquiv_apply]
+  have hinj' : Function.Injective (IntertwiningMap.equivLinearMapAsModule σ ρ f) := by
+    intro x y hxy
+    rw [hmap, hmap] at hxy
+    exact σ.asModuleEquiv.injective (hinj (ρ.asModuleEquiv.symm.injective hxy))
   obtain ⟨p, hp⟩ := IsSemisimpleModule.extension_property
-    (IntertwiningMap.equivLinearMapAsModule σ ρ f) hinj .id
+    (IntertwiningMap.equivLinearMapAsModule σ ρ f) hinj' .id
   let r := (IntertwiningMap.equivLinearMapAsModule ρ σ).symm p
-  have hr (x : W) : r (f x) = x := DFunLike.congr_fun hp x
+  have hr (x : W) : r (f x) = x := by
+    simpa only [r, IntertwiningMap.equivLinearMapAsModule_symm_apply, LinearMap.comp_apply,
+      hmap, LinearMap.id_apply, LinearEquiv.apply_symm_apply] using
+      congrArg σ.asModuleEquiv (DFunLike.congr_fun hp (σ.asModuleEquiv.symm x))
   -- Commuting f ∘ r with g ∘ r forces g to factor through the same copy of σ.
   refine rank_le_one f fun g ↦ ?_
   obtain ⟨c, hc⟩ := hσ (r.comp g)
