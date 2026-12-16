@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Error
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Newton.Family
+public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Newton.Family
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Linearization
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Restriction
 
@@ -42,7 +42,7 @@ continuous on `S` with a bounded `t`-derivative and a defect `O(e^{-κ R})` in t
 that may depend on `R` (in the
 namespace `TauCeti.SymplecticForm`, `exists_eventually_exists_norm_le_ae_floerConformal_add`, and
 its classical form `exists_eventually_exists_floerOperator_eq_zero` for families of class `C^ℓ`,
-both in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Newton.Family`). The main result, in
+both in `TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Newton.Family`). The main result, in
 the namespace `TauCeti.SymplecticForm`,
 `exists_eventually_exists_norm_le_ae_floerConformal_preglueEnd_add`, is the resulting conditional
 gluing theorem: if `D_{w_R}` has right inverses of norm at most `C₁` for every large `R`, then for
