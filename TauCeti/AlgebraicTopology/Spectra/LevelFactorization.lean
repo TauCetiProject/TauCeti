@@ -66,7 +66,7 @@ systems on simplicial sets.
 
 ## Main statements
 
-* `SymmetricSpectrum.not_levelEquivalences_free_succ_to_free_zero`: no map from a free
+* `SymmetricSpectrum.not_levelEquivalences_free_succ_to_free_zero_unit`: no map from a free
   spectrum generated in positive degree to the sphere spectrum is a level equivalence.
 * `SymmetricSpectrum.rlp_freeCells`: lifting against free cells is detected levelwise.
 * `SymmetricSpectrum.isWeakFactorizationSystem_projectiveCofibrations` and
@@ -414,13 +414,18 @@ noncomputable def projectiveReplacementπ : projectiveReplacement ⟶ 𝟭 Symme
     naturality X Y f := D.mapZ_p (f := initial.to X) (g := initial.to Y)
       (Arrow.homMk (𝟙 _) f (initialIsInitial.hom_ext _ _)) }
 
+/-- Factoring an initial map gives a projectively cofibrant middle spectrum. -/
+lemma projectiveCofibrations_initial_to_Z {X : SymmetricSpectrum}
+    (P : MapFactorizationData projectiveCofibrations levelTrivialFibrations (initial.to X)) :
+    projectiveCofibrations (initial.to P.Z) := by
+  rw [initialIsInitial.hom_ext (initial.to P.Z) P.i]
+  exact P.hi
+
 /-- A projective replacement is projectively cofibrant. -/
 lemma projectiveCofibrations_initial_to_projectiveReplacement (X : SymmetricSpectrum) :
     projectiveCofibrations (initial.to (projectiveReplacement.obj X)) := by
   let D := functorialFactorizationData projectiveCofibrations levelTrivialFibrations
-  let P := D.factorizationData (initial.to X)
-  rw [initialIsInitial.hom_ext (initial.to (projectiveReplacement.obj X)) P.i]
-  exact P.hi
+  exact projectiveCofibrations_initial_to_Z (D.factorizationData (initial.to X))
 
 /-- The projective replacement augmentation is a level trivial fibration. -/
 lemma levelTrivialFibrations_projectiveReplacementπ (X : SymmetricSpectrum) :
@@ -466,14 +471,15 @@ lemma projectiveCofibrations_initial_to_free (K : PointedSSet.{0}) (n : ℕ) :
 /-- No map out of a positive-level free spectrum to the sphere spectrum presented as
 `F₀ S⁰` is a level equivalence. Already on level zero the component of the non-basepoint is
 missed. -/
-theorem not_levelEquivalences_free_succ_to_free_zero {K : PointedSSet.{0}} {n : ℕ}
+theorem not_levelEquivalences_free_succ_to_free_zero_unit {K : PointedSSet.{0}} {n : ℕ}
     (f : (free (n + 1)).obj K ⟶ (free 0).obj (𝟙_ PointedSSet.{0})) :
     ¬levelEquivalences f := by
   intro hf
   let e : (evaluation 0).obj ((free 0).obj (𝟙_ PointedSSet.{0})) ≅ 𝟙_ PointedSSet.{0} :=
     (suspensionLevelIso _ _).symm ≪≫ (ρ_ _) ≪≫ (smashPowUnitIso circle (Fin 0)).symm
   have he := (levelEquivalences_iff f).1 hf 0
-  apply not_weakEquivalence_of_isInitial (isInitialEvaluationFreeOfLt K (Nat.succ_pos n))
+  apply not_weakEquivalence_right_of_isInitial_to_unit
+    (isInitialEvaluationFreeOfLt K (Nat.succ_pos n))
     ((evaluation 0).map f ≫ e.hom)
   -- Composition in the under category is componentwise, so expose the two underlying maps.
   change WeakEquivalence (((evaluation 0).map f).right ≫ e.hom.right)

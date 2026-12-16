@@ -62,6 +62,8 @@ lemma omegaMappingEquivalences_iff {X Y : SymmetricSpectrum} (f : X ⟶ Y) :
       WeakEquivalence ((mappingSpaceBifunctor.map f.op).app E).right := by
   rw [omegaMappingEquivalences, iInf_iff, Subtype.forall]
   simp only [HomotopicalAlgebra.weakEquivalence_iff]
+  -- The flipped functor evaluates at E and forgets the basepoint by whiskering,
+  -- so its map on f.op is the underlying simplicial map of the pointed component.
   rfl
 
 instance : omegaMappingEquivalences.RespectsIso := by
@@ -231,12 +233,8 @@ theorem stableEquivalences_iff_of_replacements {X Y : SymmetricSpectrum} (f : X 
     {g : P.Z ⟶ Q.Z} (w : g ≫ Q.p = P.p ≫ f) :
     stableEquivalences f ↔ ∀ E : SymmetricSpectrum, IsOmegaSpectrum E →
       WeakEquivalence ((mappingSpaceBifunctor.map g.op).app E).right := by
-  have hP : projectiveCofibrations (initial.to P.Z) := by
-    rw [initialIsInitial.hom_ext (initial.to P.Z) P.i]
-    exact P.hi
-  have hQ : projectiveCofibrations (initial.to Q.Z) := by
-    rw [initialIsInitial.hom_ext (initial.to Q.Z) Q.i]
-    exact Q.hi
+  have hP := projectiveCofibrations_initial_to_Z P
+  have hQ := projectiveCofibrations_initial_to_Z Q
   rw [← omegaMappingEquivalences_iff, ← stableEquivalences_iff_of_projectiveCofibrant hP hQ,
     ← stableEquivalences.postcomp_iff g Q.p (levelTrivialFibrations_le_stableEquivalences _ Q.hp),
     w, stableEquivalences.precomp_iff P.p f (levelTrivialFibrations_le_stableEquivalences _ P.hp)]
@@ -258,7 +256,7 @@ theorem stableEquivalences_not_levelEquivalences_circleStabilization :
       (free 1).map (ρ_ circle).inv ≫ freeStabilizationMap 0 (𝟙_ PointedSSet.{0})
     stableEquivalences stabilization ∧ ¬levelEquivalences stabilization := by
   dsimp only
-  refine ⟨?_, not_levelEquivalences_free_succ_to_free_zero _⟩
+  refine ⟨?_, not_levelEquivalences_free_succ_to_free_zero_unit _⟩
   rw [stableEquivalences.cancel_left_of_respectsIso]
   exact stableEquivalences_freeStabilizationMap_unit 0
 

@@ -28,7 +28,7 @@ namespace TauCeti.PointedSSet
 
 /-- No map from the point to the pointed zero-sphere is a weak equivalence, since it misses
 the non-basepoint component. -/
-lemma not_weakEquivalence_of_isInitial {K : PointedSSet.{u}} (hK : IsInitial K)
+lemma not_weakEquivalence_right_of_isInitial_to_unit {K : PointedSSet.{u}} (hK : IsInitial K)
     (f : K ⟶ 𝟙_ PointedSSet.{u}) : ¬WeakEquivalence f.right := by
   intro hf
   let T := 𝟙_ PointedSSet.{u}
