@@ -140,7 +140,7 @@ theorem polarUnitary_apply_abs (hT : DenseRange T) (hT' : DenseRange T.adjoint) 
 
 /-- The inverse of the unitary of `T` sends `T x` to `|T| x`. -/
 @[simp]
-theorem polarUnitary_symm_apply (hT : DenseRange T) (hT' : DenseRange T.adjoint) (x : E) :
+theorem polarUnitary_symm_apply_apply (hT : DenseRange T) (hT' : DenseRange T.adjoint) (x : E) :
     (T.polarUnitary hT hT').symm (T x) = T.abs x := by
   rw [CStarModuleUnitary.symm_apply_eq, polarUnitary_apply_abs]
 
