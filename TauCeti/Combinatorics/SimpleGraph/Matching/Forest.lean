@@ -21,6 +21,8 @@ import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
   matching.
 - `SimpleGraph.IsAcyclic.charpoly_adjMatrix_eq_matchingPolynomial`: for a finite forest, the
   characteristic polynomial of the adjacency matrix equals its matching polynomial.
+- `SimpleGraph.charpoly_adjMatrix_eq_matchingPolynomial_iff`: conversely, equality holds only for
+  forests.
 - `SimpleGraph.IsAcyclic.count_zero_adjSpectrum`: for a forest, `0` has multiplicity `n - 2ν` in
   the adjacency spectrum, stated as `count 0 + 2ν = n` in `ℕ∞`.
 - `SimpleGraph.IsAcyclic.det_adjMatrix`: for a forest, `det A = (-1)^(n/2)` if it has a perfect
@@ -86,6 +88,13 @@ theorem IsAcyclic.charpoly_adjMatrix_eq_matchingPolynomial (hG : G.IsAcyclic) :
     simp
   apply mul_left_cancel₀ hn
   simpa [Polynomial.smul_eq_C_mul] using h
+
+/-- **The forest theorem.** The adjacency characteristic polynomial of a finite graph is its
+matching polynomial exactly when the graph is a forest. -/
+theorem charpoly_adjMatrix_eq_matchingPolynomial_iff :
+    (G.adjMatrix ℤ).charpoly = G.matchingPolynomial ↔ G.IsAcyclic :=
+  ⟨fun h ↦ not_not.1 fun hG ↦ charpoly_adjMatrix_ne_matchingPolynomial hG h,
+    IsAcyclic.charpoly_adjMatrix_eq_matchingPolynomial⟩
 
 /-- **The nullity of a forest.** For a forest on `n` vertices with matching number `ν`, the
 eigenvalue `0` has multiplicity `n - 2ν` in the adjacency spectrum; stated in `ℕ∞` without

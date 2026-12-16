@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Dynamics.Ergodic.Conservative
+public import Mathlib.Dynamics.Ergodic.Ergodic
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 public import Mathlib.MeasureTheory.Measure.OpenPos
 import Mathlib.Topology.Order.CountableSeparating
+import TauCeti.Dynamics.ForwardOrbit
 import TauCeti.Topology.Sets.OuterInnerLimit
 
 /-!
@@ -19,6 +21,9 @@ sets are measurable, for instance a measurable map preserving a finite measure
 (`MeasureTheory.MeasurePreserving.conservative`). Mathlib's Poincaré recurrence theorem
 `MeasureTheory.Conservative.ae_mem_imp_frequently_image_mem` says that almost every point of a
 measurable set `s` returns to `s` infinitely often.
+
+For a conservative pre-ergodic map, almost every orbit visits a fixed null-measurable
+set of positive measure infinitely often. The total measure can be infinite.
 
 When `μ` has full support, that is, every nonempty open set has positive measure
 (`MeasureTheory.Measure.IsOpenPosMeasure`), this gives the topological form of the recurrence
@@ -69,11 +74,11 @@ variable {Y : Type*} [TopologicalSpace Y] [MeasurableSpace Y] [OpensMeasurableSp
   [SecondCountableTopology Y] {ν : Measure Y} {T : Y → Y}
 
 /-- Almost every point of a null-measurable set returns to that set in every
-neighborhood of the point. This uses the countable basis argument from Mathlib’s
-`MeasureTheory.Conservative.ae_frequently_mem_of_mem_nhds` on the intersections with `Q`. -/
+neighborhood of the point. -/
 theorem ae_frequently_mem_inter (hT : Conservative T ν) {Q : Set Y}
     (hQ : NullMeasurableSet Q ν) :
     ∀ᵐ y ∂ν, y ∈ Q → ∀ V ∈ 𝓝 y, ∃ᶠ n in atTop, T^[n] y ∈ Q ∩ V := by
+  -- Apply the argument of Mathlib’s `Conservative.ae_frequently_mem_of_mem_nhds` to `Q ∩ W`.
   have h : ∀ᵐ y ∂ν, ∀ W ∈ countableBasis Y, y ∈ Q ∩ W →
       ∃ᶠ n in atTop, T^[n] y ∈ Q ∩ W := by
     rw [ae_ball_iff (countable_countableBasis Y)]
@@ -162,3 +167,40 @@ theorem ae_exists_lift_return {G X : Type*} [TopologicalSpace G] [MeasurableSpac
     fun i ↦ ⟨(b i).property, hb i⟩⟩
 
 end MeasureTheory.Conservative
+
+section
+
+open MeasureTheory Set Filter
+
+variable {X : Type*} [MeasurableSpace X] {μ : Measure X} {T : X → X} {A : Set X}
+
+/-- For a conservative, pre-ergodic map, almost every orbit visits each fixed
+null-measurable set of positive measure infinitely often. The measure can be infinite. -/
+theorem MeasureTheory.Conservative.ae_frequently_image_mem
+    (hc : Conservative T μ) (he : PreErgodic T μ)
+    (hA : NullMeasurableSet A μ) (hp : μ A ≠ 0) :
+    ∀ᵐ x ∂μ, ∃ᶠ n in atTop, T^[n] x ∈ A := by
+  let R := {x | ∃ᶠ n in atTop, T^[n] x ∈ A}
+  have hm : NullMeasurableSet R μ := by
+    have hR : R = ⋂ k : ℕ, ⋃ n ≥ k, T^[n] ⁻¹' A := by
+      ext x
+      simp [R, frequently_atTop]
+    rw [hR]
+    exact NullMeasurableSet.iInter fun _ ↦ NullMeasurableSet.iUnion fun n ↦
+      NullMeasurableSet.iUnion fun _ ↦ hA.preimage (hc.toQuasiMeasurePreserving.iterate n)
+  have hi : T ⁻¹' R = R := by
+    ext x
+    simpa only [mem_preimage, R, mem_ofPred_eq, Function.iterate_one] using
+      Function.frequently_iterate_mem_iff (f := T) (x := x) (s := A) 1
+  have hfreq : ∃ᵐ x ∂μ, x ∈ R :=
+    (hc.frequently_ae_mem_and_frequently_image_mem hA hp).mono fun _ hx ↦ hx.2
+  exact (he.ae_mem_or_ae_notMem hm (by rw [hi])).resolve_right hfreq
+
+/-- For a finite ergodic measure, almost every orbit visits a given null-measurable set of
+positive measure infinitely often. -/
+theorem Ergodic.ae_frequently_image_mem [IsFiniteMeasure μ] (hT : Ergodic T μ)
+    (hA : NullMeasurableSet A μ) (hp : μ A ≠ 0) :
+    ∀ᵐ x ∂μ, ∃ᶠ n in atTop, T^[n] x ∈ A :=
+  hT.toMeasurePreserving.conservative.ae_frequently_image_mem hT.toPreErgodic hA hp
+
+end

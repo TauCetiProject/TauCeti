@@ -156,11 +156,8 @@ theorem associatedLinearIsometryEquiv_covariantDerivative_orthonormalFrameConnec
         (AssociatedBundle.covariantDerivative (cov.orthonormalFrameConnectionForm V hcov) σ x X) =
       cov (fun y ↦ associatedLinearIsometryEquiv ℝ F E V y (σ y)) x X := by
   -- `Φ σ` is differentiable, since `Φ` is a diffeomorphism of total spaces.
-  have hτ : MDiffAt (T% fun y ↦ associatedLinearIsometryEquiv ℝ F E V y (σ y)) x := by
-    have h := ((associatedBundleDiffeomorph ∞ IB F E V).contMDiff.mdifferentiableAt
-      (by simp)).comp x hσ
-    simp only [Function.comp_def, associatedBundleDiffeomorph_apply] at h
-    exact h
+  have hτ : MDiffAt (T% fun y ↦ associatedLinearIsometryEquiv ℝ F E V y (σ y)) x :=
+    (mdifferentiableAt_associatedLinearIsometryEquiv_iff (n := ∞) (by simp)).2 hσ
   have h :=
     cov.covariantDerivative_orthonormalFrameConnectionForm_associatedLinearIsometryEquiv_symm V
       hcov hτ X
