@@ -42,7 +42,7 @@ structure theorems on homogenization and partial derivatives are stated in terms
   `TauCeti.Computes.mul`, `TauCeti.Computes.aeval`: padding, a binary gate applied to two
   computed polynomials, sums and products, and substitution of variables and constants for the
   variables.
-* `TauCeti.computes_finset_sum`, `TauCeti.computes_finset_prod`: gate counts for finite sums and
+* `Finset.computes_sum`, `Finset.computes_prod`: gate counts for finite sums and
   products of computed polynomials.
 * `TauCeti.exists_computes`, `TauCeti.exists_computesAll`: every polynomial, and every finite
   family of polynomials, is computed by some circuit.
@@ -454,8 +454,9 @@ theorem Computes.mul (hf : Computes f s) (hg : Computes g t) :
 
 /-- If each `f i`, `i ∈ s`, is computed with `t i` gates, then `∑ i ∈ s, f i` is computed with
 `∑ i ∈ s, (t i + 1) + 1` gates: the constant `0`, then one addition per member. -/
-theorem computes_finset_sum {ι : Type*} (s : Finset ι) {f : ι → MvPolynomial V R} {t : ι → ℕ}
-    (h : ∀ i ∈ s, Computes (f i) (t i)) : Computes (∑ i ∈ s, f i) (∑ i ∈ s, (t i + 1) + 1) := by
+theorem _root_.Finset.computes_sum {ι : Type*} (s : Finset ι) {f : ι → MvPolynomial V R}
+    {t : ι → ℕ} (h : ∀ i ∈ s, Computes (f i) (t i)) :
+    Computes (∑ i ∈ s, f i) (∑ i ∈ s, (t i + 1) + 1) := by
   classical
   induction s using Finset.induction_on with
   | empty => simpa using computes_C (V := V) (0 : R)
@@ -466,8 +467,9 @@ theorem computes_finset_sum {ι : Type*} (s : Finset ι) {f : ι → MvPolynomia
 
 /-- If each `f i`, `i ∈ s`, is computed with `t i` gates, then `∏ i ∈ s, f i` is computed with
 `∑ i ∈ s, (t i + 1) + 1` gates: the constant `1`, then one multiplication per member. -/
-theorem computes_finset_prod {ι : Type*} (s : Finset ι) {f : ι → MvPolynomial V R} {t : ι → ℕ}
-    (h : ∀ i ∈ s, Computes (f i) (t i)) : Computes (∏ i ∈ s, f i) (∑ i ∈ s, (t i + 1) + 1) := by
+theorem _root_.Finset.computes_prod {ι : Type*} (s : Finset ι) {f : ι → MvPolynomial V R}
+    {t : ι → ℕ} (h : ∀ i ∈ s, Computes (f i) (t i)) :
+    Computes (∏ i ∈ s, f i) (∑ i ∈ s, (t i + 1) + 1) := by
   classical
   induction s using Finset.induction_on with
   | empty => simpa using computes_C (V := V) (1 : R)

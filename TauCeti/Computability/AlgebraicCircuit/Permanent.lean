@@ -26,7 +26,7 @@ variables `e_j` to the variables `x_ij` of the generic matrix and take
 `0` turns `g` into `(-1) ^ (n - |S|) ∏_i ∑_{j ∈ S} x_ij`, so the subset sum of `g` over the `e_j`
 is the right side of Ryser's formula, the permanent. The polynomial `g` has `n² + n` variables,
 total degree at most `3 n`, and a circuit with at most `4 (n + 1) ^ 2` gates (counted with
-`TauCeti.computes_finset_sum` and `TauCeti.computes_finset_prod`), so the bound `4 (X + 1) ^ 2`
+`Finset.computes_sum` and `Finset.computes_prod`), so the bound `4 (X + 1) ^ 2`
 witnesses it in `VP R`.
 
 ## Main declarations
@@ -112,11 +112,11 @@ private theorem subsetSum_ryserWitness (n : ℕ) :
 /-- Ryser's witness is computed with `4 * (n + 1) ^ 2` gates. -/
 private theorem computes_ryserWitness (n : ℕ) :
     Computes (ryserWitness (R := R) n) (4 * (n + 1) ^ 2) := by
-  have hsign := computes_finset_prod (Finset.univ : Finset (Fin n)) (t := fun _ ↦ 5)
+  have hsign := (Finset.univ : Finset (Fin n)).computes_prod (t := fun _ ↦ 5)
     fun j _ ↦ (((computes_C (2 : R)).mul (computes_X (Fin.natAdd (n * n) j))).add
       (computes_C (-1 : R)))
-  have hrows := computes_finset_prod (Finset.univ : Finset (Fin n)) (t := fun _ ↦ 4 * n + 1)
-    fun i _ ↦ (computes_finset_sum (Finset.univ : Finset (Fin n)) (t := fun _ ↦ 3)
+  have hrows := (Finset.univ : Finset (Fin n)).computes_prod (t := fun _ ↦ 4 * n + 1)
+    fun i _ ↦ ((Finset.univ : Finset (Fin n)).computes_sum (t := fun _ ↦ 3)
         fun j _ ↦ (computes_X (Fin.natAdd (n * n) j)).mul
           (computes_X (R := R) (Fin.castAdd n (finProdFinEquiv (i, j))))).mono (by simp; omega)
   refine (hsign.mul hrows).mono ?_
@@ -139,7 +139,7 @@ private theorem totalDegree_ryserWitness_le (n : ℕ) :
       MvPolynomial (Fin (n * n + n)) R).totalDegree ≤ 2 * n := by
     refine (totalDegree_finsetProd _ _).trans
       ((Finset.sum_le_sum (g := fun _ ↦ 2) fun i _ ↦ ?_).trans_eq (by simp [mul_comm]))
-    refine (totalDegree_finsetSum _ _).trans (Finset.sup_le fun j _ ↦ ?_)
+    refine totalDegree_finsetSum_le fun j _ ↦ ?_
     exact (totalDegree_mul _ _).trans (add_le_add (totalDegree_X_le _) (totalDegree_X_le _))
   exact (totalDegree_mul _ _).trans ((add_le_add hsign hrows).trans_eq (by ring))
 
