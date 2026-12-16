@@ -192,13 +192,8 @@ theorem existsUnique_mkₐ_comp_eq_and_semiconj [IsAdicComplete (Ideal.span {(p 
     (a : A →ₐ[R] R ⧸ Ideal.span {(p : R)}) :
     ∃! P : A →ₐ[R] R, (Ideal.Quotient.mkₐ R _).comp P = a ∧ Semiconj P σ F := by
   obtain ⟨P₀, hP₀⟩ := Algebra.FormallySmooth.exists_mkₐ_comp_eq_of_isAdicComplete a
-  -- Modulo `p`, both `P₀ (σ x)` and `F (P₀ x)` are `P₀ x ^ p`.
-  have h₀ (x : A) : (p : R) ∣ P₀ (σ x) - F (P₀ x) := by
-    have h₁ := map_dvd (P₀ : A →+* R) (hσ.dvd_sub_pow x)
-    have h₂ := hF.dvd_sub_pow (P₀ x)
-    simp only [RingHom.coe_coe, map_sub, map_pow, map_natCast] at h₁ h₂
-    simpa using dvd_sub h₁ h₂
-  obtain ⟨P, hPP₀, hP⟩ := hσ.exists_dvd_sub_and_semiconj hσF h₀
+  obtain ⟨P, hPP₀, hP⟩ := hσ.exists_dvd_sub_and_semiconj hσF
+    (hσ.natCast_dvd_map_sub_map hF (P₀ : A →+* R))
   have hred : (Ideal.Quotient.mkₐ R (Ideal.span {(p : R)})).comp P =
       (Ideal.Quotient.mkₐ R _).comp P₀ := by
     ext x

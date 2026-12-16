@@ -172,6 +172,15 @@ theorem IsFrobeniusLift.mk_eq {f : A →+* A} (hf : IsFrobeniusLift p f) (x : A)
       Ideal.Quotient.mk (Ideal.span {(p : A)}) (x ^ p) :=
   (isFrobeniusLift_iff_mk_eq f).mp hf x
 
+/-- Every ring homomorphism `g : A →+* B` intertwines a Frobenius lift `f` on `A` with a Frobenius
+lift `f'` on `B` modulo `p`: both `g (f x)` and `f' (g x)` are congruent to `g x ^ p`. -/
+theorem IsFrobeniusLift.natCast_dvd_map_sub_map {B : Type*} [CommRing B] {f : A →+* A}
+    {f' : B →+* B} (hf : IsFrobeniusLift p f) (hf' : IsFrobeniusLift p f') (g : A →+* B) (x : A) :
+    (p : B) ∣ g (f x) - f' (g x) := by
+  have h := map_dvd g (hf.dvd_sub_pow x)
+  rw [map_natCast, map_sub, map_pow] at h
+  simpa using dvd_sub h (hf'.dvd_sub_pow (g x))
+
 /-- The `n`-th iterate of a Frobenius lift `f` satisfies `f^[n] x ≡ x ^ p ^ n` modulo `p`. -/
 theorem IsFrobeniusLift.mk_pow_apply {f : A →+* A} (hf : IsFrobeniusLift p f) (n : ℕ) (x : A) :
     Ideal.Quotient.mk (Ideal.span {(p : A)}) ((f ^ n) x) =
@@ -589,12 +598,17 @@ section Int
 
 variable [hp : Fact p.Prime]
 
+/-- The identity of `ℤ` is a Frobenius lift: `n ≡ n ^ p` modulo the prime `p` for every integer
+`n`. -/
+theorem isFrobeniusLift_id_int : IsFrobeniusLift p (RingHom.id ℤ) :=
+  ⟨fun n => (Int.ModEq.pow_prime_eq_self hp.out n).dvd⟩
+
 /-- The `δ`-structure on `ℤ` whose Frobenius is the identity (Bhatt and Scholze, *Prisms and
 prismatic cohomology*, Remark 2.4); it is the only one (`instSubsingletonInt`). -/
 noncomputable instance instInt : DeltaRing p ℤ :=
   ofFrobeniusLift (A := ℤ)
     (isRegular_iff_ne_zero.mpr (Nat.cast_ne_zero.mpr hp.out.ne_zero)) (RingHom.id ℤ)
-      ⟨fun n => (Int.ModEq.pow_prime_eq_self hp.out n).dvd⟩
+      isFrobeniusLift_id_int
 
 /-- `ℤ` has at most one `δ`-structure, since its Frobenius, a ring endomorphism of `ℤ`, must be
 the identity. -/

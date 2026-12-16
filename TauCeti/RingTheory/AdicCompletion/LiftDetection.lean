@@ -139,10 +139,6 @@ theorem eq_zero_of_forall_awaySpecialization_eq_zero (hk : Function.Surjective (
     (P : (C →ₐ[R] k) → C →ₐ[R] R) (hP : ∀ a, (Algebra.ofId R k).comp (P a) = a)
     {x : Localization.Away (p : AdicCompletion (Ideal.span {(p : C)}) C)}
     (hx : ∀ a, awaySpecialization p (P a) hpL x = 0) : x = 0 := by
-  have : IsHausdorff (Ideal.span {(p : AdicCompletion (Ideal.span {(p : C)}) C)})
-      (AdicCompletion (Ideal.span {(p : C)}) C) :=
-    (IsHausdorff.span_natCast_iff (R := C) (M := AdicCompletion (Ideal.span {(p : C)}) C)
-      (S := AdicCompletion (Ideal.span {(p : C)}) C) p).mp inferInstance
   -- The common kernel of the specializations contracts into `p C^∧`, so it is zero.
   have hker₀ : ⨅ a, RingHom.ker (awaySpecialization p (P a) hpL) = ⊥ := by
     refine IsLocalization.Away.eq_bot_of_comap_le_span_singleton
