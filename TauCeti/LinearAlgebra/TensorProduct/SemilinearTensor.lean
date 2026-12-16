@@ -242,8 +242,7 @@ theorem smul_tmul (g : G) (x : D) (y : D') : g • tmul L x y = tmul L (g • x)
   (rfl)
 
 /-- The diagonal action distributes over addition. This is `smul_add` once the `DistribMulAction`
-instance below is available; `lid_smul` and `rid_smul` still use it, because `rw` and `simp` do
-not find `smul_add` on a semilinear tensor product with `L` as a factor. -/
+instance below is available, and is used to construct that instance. -/
 private theorem smul_add_aux (g : G) (z z' : SemilinearTensor L D D') :
     g • (z + z') = g • z + g • z' := by
   rw [smul_eq_map, map_add, ← smul_eq_map, ← smul_eq_map]
@@ -366,13 +365,13 @@ theorem comm_smul (g : G) (z : SemilinearTensor L D D') :
 theorem lid_smul (g : G) (z : SemilinearTensor L L D) : lid L D (g • z) = g • lid L D z := by
   induction z using induction_on with
   | tmul a x => simp [smul_distrib_smul]
-  | add z z' hz hz' => rw [smul_add_aux, map_add, map_add, hz, hz', smul_add]
+  | add z z' hz hz' => simp only [smul_add, map_add, hz, hz']
 
 /-- The right unitor commutes with the actions. -/
 theorem rid_smul (g : G) (z : SemilinearTensor L D L) : rid L D (g • z) = g • rid L D z := by
   induction z using induction_on with
   | tmul x a => simp [smul_distrib_smul]
-  | add z z' hz hz' => rw [smul_add_aux, map_add, map_add, hz, hz', smul_add]
+  | add z z' hz hz' => simp only [smul_add, map_add, hz, hz']
 
 /-- The associator commutes with the diagonal actions. -/
 theorem assoc_smul (g : G) (w : SemilinearTensor L (SemilinearTensor L D D') D'') :

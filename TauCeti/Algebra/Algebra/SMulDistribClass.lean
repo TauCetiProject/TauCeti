@@ -32,6 +32,8 @@ on `L`.
 
 * `TauCeti.MulSemiringAction.smulCommClass_of_smulDistribClass`: a `B`-semilinear action is
   `A`-linear.
+* `TauCeti.MulSemiringAction.smulDistribClass_self`: a semiring with an action by ring
+  endomorphisms is a semilinear module over itself.
 -/
 
 public section
@@ -51,6 +53,19 @@ theorem smulCommClass_of_smulDistribClass (N : Type*) [MulAction B N] [SMul A N]
       _ = (g • a • (1 : B)) • g • n := smul_distrib_smul g _ n
       _ = (a • (1 : B)) • g • n := by rw [smul_comm g a (1 : B), smul_one]
       _ = a • g • n := smul_one_smul B a (g • n)
+
+/-- A semiring `R` on which `G` acts by ring endomorphisms is a semilinear `G`-module over itself.
+
+This is a special case of `TauCeti.smulDistribClass_self`. It states the action of `G` on `R`
+through `MulSemiringAction.toDistribMulAction`, which is how it appears in
+`SMulDistribClass G R D` for `D := R`. Found through `TauCeti.smulDistribClass_self`, that
+instance needs a nested search for `MulDistribMulAction G R` inside a unification problem.
+`simp` and `rw` run that search while already solving a pending instance, so it exceeds
+the default `maxSynthPendingDepth` and fails. Then lemmas such as `smul_add` do not fire on
+tensor products with `R` as a factor (see `TauCeti.SemilinearTensor.lid_smul`). -/
+instance smulDistribClass_self (G R : Type*) [Monoid G] [Semiring R] [MulSemiringAction G R] :
+    SMulDistribClass G R R :=
+  ⟨smul_mul'⟩
 
 end TauCeti.MulSemiringAction
 
