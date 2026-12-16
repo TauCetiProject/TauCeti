@@ -489,6 +489,16 @@ private noncomputable def picardTerm (K : ℝ → ℝ → 𝕜) (J : ℝ → E) 
   | 0, x => ∫ v in Ioi x, K x v • J v
   | k + 1, x => ∫ v in Ioi x, K x v • ψ v • picardTerm K J ψ k v
 
+private lemma picardTerm_zero :
+    picardTerm K J ψ 0 = fun x ↦ ∫ v in Ioi x, K x v • J v := by
+  funext x
+  rw [picardTerm]
+
+private lemma picardTerm_succ (k : ℕ) :
+    picardTerm K J ψ (k + 1) = fun x ↦ ∫ v in Ioi x, K x v • ψ v • picardTerm K J ψ k v := by
+  funext x
+  rw [picardTerm]
+
 /-- Data shared by the Picard estimates, after normalizing the weights. -/
 private structure PicardData (a : ℝ) (K : ℝ → ℝ → 𝕜) (J : ℝ → E) (ψ : ℝ → 𝕜)
     (P Q : ℝ → ℝ) : Prop where
@@ -513,9 +523,11 @@ private lemma picardTerm_spec (H : PicardData a K J ψ P Q) (k : ℕ) :
         ((∫ v in Ioi x, P v * Q v * ‖ψ v‖) ^ k / k !) := by
   induction k with
   | zero =>
+    rw [picardTerm_zero]
     refine ⟨continuousOn_integral_kernel_smul H.hK H.hKle H.hP H.hQ0 H.hJ H.hΦ, fun x hx ↦ ?_⟩
-    simpa [picardTerm] using norm_integral_kernel_smul_le H.hKle hx (H.hΦ x hx)
+    simpa using norm_integral_kernel_smul_le H.hKle hx (H.hΦ x hx)
   | succ k ih =>
+    rw [picardTerm_succ]
     obtain ⟨hcont, hle⟩ := ih
     -- the weighted integrands of the next step are integrable on every ray
     have hFint : ∀ x ∈ Ioi a,
@@ -582,8 +594,7 @@ exponential majorant for the integrals of the norms. -/
 private lemma hasSum_integral_picardTerm (H : PicardData a K J ψ P Q) {x : ℝ} (hx : a < x) :
     HasSum (fun k ↦ picardTerm K J ψ (k + 1) x)
       (∫ v in Ioi x, K x v • ψ v • ∑' k, picardTerm K J ψ k v) := by
-  set T := picardTerm K J ψ
-  set h : ℝ → E := fun x ↦ ∑' k, T k x with h_def
+  let T := picardTerm K J ψ
   have hspec := picardTerm_spec H
   set Φx := ∫ u in Ioi x, Q u * ‖J u‖
   set Ψx := ∫ u in Ioi x, P u * Q u * ‖ψ u‖
@@ -605,11 +616,8 @@ private lemma hasSum_integral_picardTerm (H : PicardData a K J ψ P Q) {x : ℝ}
     calc P x * (Q v * (‖ψ v‖ * ‖T k v‖))
         ≤ P x * (Q v * (‖ψ v‖ * (Φx * (Ψx ^ k / k !) * P v))) := by grw [hTle k v hv.le]
       _ = P x * Φx * (Ψx ^ k / k !) * (P v * Q v * ‖ψ v‖) := by ring
-  have hser := hasSum_integral_of_summable_integral_norm hFk hsum
-  have hinner : ∀ v, ∑' k, K x v • ψ v • T k v = K x v • ψ v • h v := fun v ↦ by
-    rw [h_def, tsum_const_smul'', tsum_const_smul'']
-  simp only [hinner] at hser
-  exact hser
+  simpa only [T, picardTerm_succ, tsum_const_smul''] using
+    hasSum_integral_of_summable_integral_norm hFk hsum
 
 variable [CompleteSpace E]
 
@@ -646,8 +654,7 @@ private lemma continuousOn_tsum_picardTerm (H : PicardData a K J ψ P Q) :
 private lemma tsum_picardTerm_eq (H : PicardData a K J ψ P Q) {x : ℝ} (hx : a < x) :
     ∑' k, picardTerm K J ψ k x = ∫ v in Ioi x,
       K x v • (J v + ψ v • ∑' k, picardTerm K J ψ k v) := by
-  set T := picardTerm K J ψ
-  set h : ℝ → E := fun x ↦ ∑' k, T k x
+  let h : ℝ → E := fun x ↦ ∑' k, picardTerm K J ψ k x
   have hcont : ContinuousOn h (Ioi a) := continuousOn_tsum_picardTerm H
   -- split the integral into its `J`-part and its `h`-part
   have hψh : IntegrableOn (fun v ↦ Q v * ‖ψ v • h v‖) (Ioi x) :=
@@ -662,9 +669,8 @@ private lemma tsum_picardTerm_eq (H : PicardData a K J ψ P Q) {x : ℝ} (hx : a
   have hKψh : IntegrableOn (fun v ↦ K x v • ψ v • h v) (Ioi x) :=
     integrableOn_kernel_smul H.hK H.hKle (H.hψ.smul hcont) hx hψh
   simp only [smul_add]
-  rw [integral_add hKJ hKψh]
-  exact (summable_picardTerm H hx).tsum_eq_zero_add.trans
-    (congrArg (T 0 x + ·) (hasSum_integral_picardTerm H hx).tsum_eq)
+  rw [integral_add hKJ hKψh, (summable_picardTerm H hx).tsum_eq_zero_add,
+    picardTerm_zero, (hasSum_integral_picardTerm H hx).tsum_eq]
 
 end Iteration
 
