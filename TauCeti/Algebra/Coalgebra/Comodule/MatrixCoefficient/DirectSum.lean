@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Isotypic
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Simple
 import TauCeti.Algebra.Coalgebra.Comodule.Schur
 import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
+import TauCeti.Algebra.DirectSum.Module
 
 /-!
 # Direct sums of coefficient spaces
@@ -235,12 +236,10 @@ theorem directSumMatrixCoefficientTensor_injective_of_forall_exists_eq_smul_id {
     (hM : Pairwise fun i j ↦ ∀ f : Hom k C (M i) (M j), f = 0)
     (hend : ∀ i, ∀ f : Hom k C (M i) (M i), ∃ c : k, f = c • Hom.id k C (M i)) :
     Function.Injective (directSumMatrixCoefficientTensor (R := k) (C := C) M) := by
-  rw [directSumMatrixCoefficientTensor_eq_comp]
-  refine (iSupIndep_matrixCoefficientSubmodule M hM).dfinsupp_lsum_injective.comp ?_
-  refine (DirectSum.lmap_injective _).mpr fun i ↦ ?_
-  intro x y h
-  exact matrixCoefficientTensor_injective_of_forall_exists_eq_smul_id (hend i)
-    (by simpa [matrixCoefficientTensorCodRestrict] using congrArg Subtype.val h)
+  rw [directSumMatrixCoefficientTensor]
+  refine iSupIndep.directSum_toModule_injective (M := fun i ↦ Module.Dual k (M i) ⊗[k] M i) ?_
+    fun i ↦ matrixCoefficientTensor_injective_of_forall_exists_eq_smul_id (hend i)
+  simpa only [range_matrixCoefficientTensor] using iSupIndep_matrixCoefficientSubmodule M hM
 
 /-- **The coefficient maps of non-isomorphic simple comodules are jointly injective.** Over an
 algebraically closed field, for a family of simple comodules with no nonzero morphism between

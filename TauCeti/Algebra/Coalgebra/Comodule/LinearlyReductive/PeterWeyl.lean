@@ -201,9 +201,9 @@ theorem peterWeylEquiv_symm_matrixCoefficient [IsAlgClosed k]
     (hV' : ∀ S : Subcomodule k C C, IsAtom S → ∃ i, ∃ f : Comodule.Hom k C S (V i), f ≠ 0)
     (i : ι) (φ : Module.Dual k (V i)) (v : V i) :
     (peterWeylEquiv V hC hV hV').symm (Comodule.matrixCoefficient (C := C) φ v) =
-      DirectSum.lof k ι (fun i ↦ Module.Dual k (V i) ⊗[k] V i) i (φ ⊗ₜ v) := by
-  rw [LinearEquiv.symm_apply_eq, coe_peterWeylEquiv,
-    Comodule.directSumMatrixCoefficientTensor_lof, Comodule.matrixCoefficientTensor_tmul]
+      DirectSum.lof k ι (fun i ↦ Module.Dual k (V i) ⊗[k] V i) i (φ ⊗ₜ v) :=
+  peterWeylEquivOfForallExistsEqSmulId_symm_matrixCoefficient V hC hV
+    (fun _ f ↦ f.exists_eq_smul_id) hV' i φ v
 
 omit [DecidableEq ι] in
 /-- **Dimension formula.** Over an algebraically closed field, the dimension of a linearly
