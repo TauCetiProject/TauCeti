@@ -28,6 +28,9 @@ For an absolutely summable sequence `r`, the sum of any injective subfamily `l �
 at or beyond `N` is bounded in norm by the tail `∑' k, ‖r (k + N)‖`
 (`TauCeti.norm_tsum_comp_le_tsum_norm_add`).
 
+For real weights `w` and families `a`, `b` in a seminormed group, convergence of `∑ ‖a‖² w` and
+`∑ ‖b‖² w` gives convergence of `∑ ‖a - b‖² w` (`TauCeti.summable_norm_sub_sq_mul`).
+
 A family whose finite partial sums are not Cauchy, for instance a non-summable family in a complete
 space, has pairwise disjoint finite blocks whose sums all have norm at least some fixed `ε > 0`
 (`TauCeti.exists_pairwise_disjoint_le_norm_sum_of_not_cauchySeq`). Each block is chosen disjoint
@@ -84,6 +87,16 @@ theorem norm_tsum_comp_le_tsum_norm_add {E : Type*} [SeminormedAddCommGroup E] {
   refine (norm_tsum_le_tsum_norm hrφ).trans (hrφ.tsum_le_tsum_of_inj _ hinj
     (fun _ _ ↦ norm_nonneg _) (fun l ↦ by rw [Nat.sub_add_cancel (hN l)]) ?_)
   exact (summable_nat_add_iff (f := fun k ↦ ‖r k‖) N).2 hr
+
+/-- If `∑ ‖a‖² w` and `∑ ‖b‖² w` converge, then so does `∑ ‖a - b‖² w`. -/
+theorem summable_norm_sub_sq_mul {ι E : Type*} [SeminormedAddCommGroup E] {w : ι → ℝ} {a b : ι → E}
+    (ha : Summable fun j ↦ ‖a j‖ ^ 2 * w j) (hb : Summable fun j ↦ ‖b j‖ ^ 2 * w j) :
+    Summable fun j ↦ ‖a j - b j‖ ^ 2 * w j := by
+  refine Summable.of_norm_bounded ((ha.abs.add hb.abs).mul_left 2) fun j ↦ ?_
+  simp only [Real.norm_eq_abs, abs_mul, abs_pow, abs_norm]
+  have h1 : ‖a j - b j‖ ^ 2 ≤ 2 * ‖a j‖ ^ 2 + 2 * ‖b j‖ ^ 2 := by
+    nlinarith [norm_sub_le (a j) (b j), norm_nonneg (a j - b j), sq_nonneg (‖a j‖ - ‖b j‖)]
+  nlinarith [mul_le_mul_of_nonneg_right h1 (abs_nonneg (w j))]
 
 open Function in
 /-- A family whose finite partial sums are not Cauchy has pairwise disjoint finite blocks whose

@@ -8,24 +8,24 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 import Mathlib.Analysis.InnerProductSpace.LinearMap
-import Mathlib.Analysis.Normed.Module.FiniteDimension
-import Mathlib.Topology.Algebra.InfiniteSum.Module
+import TauCeti.Analysis.Normed.Group.InfiniteSum
+import TauCeti.Analysis.Normed.Module.InfiniteSum
 
 /-!
 # Weighted least squares over the constants for series
 
 Let `w ≥ 0` be a family of weights and `h` a family of vectors of a real Hilbert space, both
-indexed by an arbitrary type. The weighted mean `(∑ w)⁻¹ • ∑ w • h` minimizes
-`∑ⱼ ‖hⱼ - g‖² wⱼ` over the vectors `g`, since `∑ⱼ wⱼ (hⱼ - m) = 0` for the weighted mean `m`, so
-that `∑ⱼ ‖hⱼ - g‖² wⱼ = ∑ⱼ ‖hⱼ - m‖² wⱼ + ‖m - g‖² ∑ⱼ wⱼ`. The sums of squares are compared in
-`ℝ≥0∞`, where they always exist.
+indexed by an arbitrary type. If `∑ w` converges or `∑ ‖h‖² w` converges, then the weighted mean
+`m = (∑ w)⁻¹ • ∑ w • h` minimizes `∑ⱼ ‖hⱼ - g‖² wⱼ` over the vectors `g`. The sums of squares are
+compared in `ℝ≥0∞`, where they always exist.
+
+If both series converge, then `∑ⱼ wⱼ (hⱼ - m) = 0`, so the cross terms cancel and
+`∑ⱼ ‖hⱼ - g‖² wⱼ = ∑ⱼ ‖hⱼ - m‖² wⱼ + ‖m - g‖² ∑ⱼ wⱼ`. If only `∑ w` converges, the sum of squares
+is infinite for every `g`. If only `∑ ‖h‖² w` converges, then `m` takes the junk value `0`, and the
+sum of squares is infinite for every `g ≠ 0`.
 
 ## Main results
 
-* `TauCeti.summable_smul_of_summable_norm_sq_mul`: if `∑ w` and `∑ ‖h‖² w` converge, then so does
-  `∑ w • h`.
-* `TauCeti.summable_norm_sub_sq_mul`: if `∑ ‖a‖² w` and `∑ ‖b‖² w` converge, then so does
-  `∑ ‖a - b‖² w`.
 * `TauCeti.tsum_ofReal_norm_sub_mean_le_of_summable`: the weighted mean is the best constant, for
   summable weights.
 * `TauCeti.tsum_ofReal_norm_sub_mean_le`: the same for arbitrary weights, if `∑ ‖h‖² w` converges.
@@ -37,29 +37,8 @@ open scoped ENNReal InnerProductSpace
 
 namespace TauCeti
 
-variable {ι E : Type*} {w : ι → ℝ} {h : ι → E}
-
-/-- If the real weights `w` are summable and `∑ ‖h‖² w` converges, then the family `w • h` is
-summable. -/
-theorem summable_smul_of_summable_norm_sq_mul [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [CompleteSpace E] (hw : Summable w) (hwh : Summable fun j ↦ ‖h j‖ ^ 2 * w j) :
-    Summable fun j ↦ w j • h j := by
-  refine Summable.of_norm_bounded (hwh.abs.add hw.abs) fun j ↦ ?_
-  simp only [norm_smul, Real.norm_eq_abs, abs_mul, abs_pow, abs_norm]
-  have h1 : ‖h j‖ ≤ ‖h j‖ ^ 2 + 1 := by nlinarith [sq_nonneg (‖h j‖ - 1)]
-  nlinarith [mul_le_mul_of_nonneg_left h1 (abs_nonneg (w j))]
-
-/-- If `∑ ‖a‖² w` and `∑ ‖b‖² w` converge, then so does `∑ ‖a - b‖² w`. -/
-theorem summable_norm_sub_sq_mul [SeminormedAddCommGroup E] {a b : ι → E}
-    (ha : Summable fun j ↦ ‖a j‖ ^ 2 * w j) (hb : Summable fun j ↦ ‖b j‖ ^ 2 * w j) :
-    Summable fun j ↦ ‖a j - b j‖ ^ 2 * w j := by
-  refine Summable.of_norm_bounded ((ha.abs.add hb.abs).mul_left 2) fun j ↦ ?_
-  simp only [Real.norm_eq_abs, abs_mul, abs_pow, abs_norm]
-  have h1 : ‖a j - b j‖ ^ 2 ≤ 2 * ‖a j‖ ^ 2 + 2 * ‖b j‖ ^ 2 := by
-    nlinarith [norm_sub_le (a j) (b j), norm_nonneg (a j - b j), sq_nonneg (‖a j‖ - ‖b j‖)]
-  nlinarith [mul_le_mul_of_nonneg_right h1 (abs_nonneg (w j))]
-
-variable [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
+variable {ι E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
+  {w : ι → ℝ} {h : ι → E}
 
 /-- **Weighted least squares over the constants**, for summable weights `w ≥ 0`: the weighted mean
 `(∑ w)⁻¹ • ∑ w • h` minimizes `∑ⱼ ‖hⱼ - g‖² wⱼ` over `g`. If `∑ ‖h‖² w` diverges, the sum is
