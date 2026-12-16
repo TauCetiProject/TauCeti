@@ -7,10 +7,8 @@ module
 
 public import Mathlib.Data.ENat.Basic
 public import Mathlib.Data.Finset.Max
-public import Mathlib.Data.Finsupp.Lex
 public import Mathlib.Data.Finsupp.Order
-public import Mathlib.Data.Finsupp.Weight
-public import Mathlib.Data.Set.Card
+public import TauCeti.Data.Finsupp.Weight
 
 /-!
 # Lex segments of monomials and their upper shadows
@@ -100,15 +98,7 @@ end Finset
 
 namespace Finsupp
 
-variable {σ : Type*}
-
-/-- Dividing a monomial `v` by a variable `X q` occurring in it lowers its degree by one. -/
-theorem degree_tsub_single_add_one {v : σ →₀ ℕ} {q : σ} (hq : v q ≠ 0) :
-    (v - single q 1).degree + 1 = v.degree := by
-  rw [degree_eq_weight_one (R := ℕ)]
-  exact weight_sub_single_add hq
-
-variable [LinearOrder σ]
+variable {σ : Type*} [LinearOrder σ]
 
 /-- The case `q < i` of `Finsupp.toLex_le_toLex_tsub_single`, where `X i` does not occur in
 `v`. -/

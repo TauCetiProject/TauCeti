@@ -191,6 +191,12 @@ theorem card_sigma_range_eq_degree {σ : Type*} (s : σ →₀ ℕ) :
   rw [Finset.card_sigma, degree_apply]
   simp_rw [Finset.card_range]
 
+/-- Dividing a monomial `v` by a variable `X q` occurring in it lowers its degree by one. -/
+theorem degree_tsub_single_add_one {σ : Type*} {v : σ →₀ ℕ} {q : σ} (hq : v q ≠ 0) :
+    (v - single q 1).degree + 1 = v.degree := by
+  rw [degree_eq_weight_one (R := ℕ)]
+  exact weight_sub_single_add hq
+
 /-- Extending `f` to `Option σ` by the value `y` at `none` adds `y` to the degree. -/
 @[simp]
 theorem degree_optionElim {σ R : Type*} [AddCommMonoid R] (f : σ →₀ R) (y : R) :
