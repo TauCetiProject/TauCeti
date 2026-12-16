@@ -182,7 +182,7 @@ theorem not_exists_actionAngle_sphericalPendulumEnergyMomentumVec
   have h := isLagrangianTorusFibration_sphericalPendulumEnergyMomentumVec hU
   -- Global action–angle coordinates frame the period lattices by the exact forms `p • daⱼ`.
   exact not_forall_periodLattice_eq_closure_sphericalPendulum hU ℓ hℓU hℓ p
-    ((h.contMDiff_of_actionAngle p hΦ hΦa).of_le (by simp))
+    ((h.isSubmersion.contMDiff_of_actionAngle p hΦa h.surjective hΦ.contMDiff).of_le (by simp))
     (fun b ↦ h.periodLattice_eq_closure_of_actionAngle p _ hΦ hΦσ hΦa b hΦi.injOn)
 
 variable {r : ℝ}

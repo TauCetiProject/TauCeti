@@ -76,7 +76,7 @@ theorem not_exists_injective_actionAngle_of_not_injective {p' : ℝ} (hp' : p' �
   rintro ⟨J, Φ, hΦ, hΦi, hΦσ, hΦJ⟩
   have h := isLagrangianTorusFibration_proj hα hclosed
   have hσc := (isSymplectic_symplecticForm hα hclosed).isClosed
-  have hJ := h.contMDiff_of_actionAngle p hΦ hΦJ
+  have hJ := h.isSubmersion.contMDiff_of_actionAngle p hΦJ h.surjective hΦ.contMDiff
   have hc : p / p' ≠ 0 := div_ne_zero (Fact.out : 0 < p).ne' hp'
   have hJ' : ContMDiff I 𝓘(ℝ, ι → ℝ) 1 (fun x ↦ (p / p') • J x) :=
     (contDiff_const_smul (p / p')).contMDiff.comp (hJ.of_le (by simp))
