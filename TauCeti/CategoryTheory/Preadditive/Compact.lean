@@ -141,13 +141,18 @@ theorem preservesColimit_preadditiveCoyoneda_obj_iff {J : Type v}
       hc.hom_ext fun j ↦ by
         -- Both sides are the inclusions of the mapped coproduct cocone, which are those of `c`.
         rw [IsColimit.comp_coconePointUniqueUpToIso_hom, hc.fac]
-    have hs : Function.Surjective e.hom := e.addCommGroupIsoToAddEquiv.surjective
+    have hs : Function.Surjective e.hom := fun y ↦ ⟨e.inv y, by simp⟩
     rw [he, hdesc] at hs
+    -- Definitional: the Hom groups `F.obj (X j)` and `F.obj (∐ X)` unfold to `G ⟶ X j` and
+    -- `G ⟶ ∐ X`, and `AddCommGrpCat.ofHom` is undone by `ConcreteCategory.hom`.
     exact hs
   · intro h
     let e : (AddCommGrpCat.directSumCofan (fun j ↦ F.obj (X j))).pt ≅ c.pt :=
       (AddEquiv.ofBijective (coprodComparisonAddHom G X)
         ⟨coprodComparisonAddHom_injective G X, h⟩).toAddCommGrpIso
+    -- Definitional: `toAddCommGrpIso` has hom `AddCommGrpCat.ofHom` of the underlying additive
+    -- map of the equivalence, and `AddEquiv.ofBijective` has underlying map the comparison.
+    -- The cofan points are the Hom groups only up to unfolding, so a rewrite does not apply.
     have he : hc.desc c = e.hom := hdesc
     have : IsIso (hc.desc c) := he.symm ▸ (inferInstance : IsIso e.hom)
     exact preservesColimit_of_preserves_colimit_cocone (coproductIsCoproduct X)
@@ -279,6 +284,7 @@ variable {C : Type u} [Category.{v} C] [Preadditive C]
   {D : Type u'} [Category.{v} D] [Preadditive D]
 
 /-- An additive equivalence preserves and reflects compactness for coproducts. -/
+@[simp]
 theorem isCompactForCoproducts_functor_obj_iff (e : C ≌ D) [e.functor.Additive] (G : C) :
     IsCompactForCoproducts (e.functor.obj G) ↔ IsCompactForCoproducts G := by
   have : e.symm.functor.Additive := e.toAdjunction.right_adjoint_additive
@@ -292,6 +298,7 @@ namespace TauCeti
 variable {C : Type u} [Category.{v} C] [Preadditive C]
 
 /-- Compactness is invariant under an additive shift. -/
+@[simp]
 theorem isCompactForCoproducts_shift_iff {A : Type*} [AddGroup A] [HasShift C A] (G : C) (a : A)
     [(shiftFunctor C a).Additive] : IsCompactForCoproducts (G⟦a⟧) ↔ IsCompactForCoproducts G :=
   have : (shiftEquiv C a).functor.Additive := inferInstanceAs (shiftFunctor C a).Additive
