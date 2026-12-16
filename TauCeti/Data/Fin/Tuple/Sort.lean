@@ -20,7 +20,7 @@ the increasing enumeration of the set of entries of `b`, so it only depends on t
 `b k` sits at position `(Tuple.sort b).symm k`, the number of entries below `b k`. For every tuple,
 deleting the entry at `k` from `b` deletes the entry at that position from the rearrangement.
 Since `Tuple.sort` is stable, sorting the first coordinates of pairs whose second coordinates are
-weakly increasing lists the pairs in lexicographic order.
+weakly increasing wherever the first ones agree lists the pairs in lexicographic order.
 
 ## Main results
 
@@ -33,10 +33,10 @@ weakly increasing lists the pairs in lexicographic order.
 * `Tuple.sort_comp_swap`, `Tuple.sign_sort_comp_swap`: exchanging two adjacent entries with
   different values composes the sorting permutation with their transposition, so it changes the
   sign of the sorting permutation.
-* `Tuple.pairwise_ofFn_sort`: for pairs `(u k, v k)` in lexicographic order, the stable sort of the
-  second coordinates keeps positions with equal first coordinates in increasing order.
-* `Tuple.monotone_toLex_sort`: for a weakly increasing `u`, the stable sort of `v` lists the pairs
-  `(v k, u k)` in lexicographic order.
+* `Tuple.isStable_sort_of_le`: if `v` is weakly increasing on each fibre of `u`, then the stable
+  sort of `v` keeps the positions in each fibre of `u` in increasing order.
+* `Tuple.monotone_toLex_sort`: if `u` is weakly increasing on each fibre of `v`, then the stable
+  sort of `v` lists the pairs `(v k, u k)` in lexicographic order.
 -/
 
 public section
@@ -148,41 +148,29 @@ theorem sign_sort_comp_swap {b : Fin m → β} {i j : Fin m} (hij : (j : ℕ) = 
 
 section Stable
 
-open List
+variable {α : Type*} {u : Fin m → α} {v : Fin m → β}
 
-/-- The word of the inverse of the stable sort `Tuple.sort v` lists the letters with equal values
-under the increasing rearrangement `v ∘ Tuple.sort v` in increasing order. -/
-theorem pairwise_ofFn_inv_sort (v : Fin m → β) :
-    (ofFn ⇑(sort v)⁻¹).Pairwise fun a b => v (sort v a) = v (sort v b) → a ≤ b := by
-  rw [pairwise_ofFn]
-  intro i j hij hfij
-  simp only [Equiv.Perm.coe_inv, Equiv.apply_symm_apply] at hfij
-  exact ((isStable_iff v _).mp (isStable_sort v) hfij).mp hij.le
-
-variable {α : Type*} [Preorder α] {u : Fin m → α} {v : Fin m → β}
-
-/-- If the pairs `(u k, v k)` are in lexicographic order, then the stable sort `Tuple.sort v` of
-the second coordinates lists positions with equal first coordinates in increasing order. -/
-theorem pairwise_ofFn_sort (hlex : Monotone fun k => toLex (u k, v k)) :
-    (ofFn ⇑(sort v)).Pairwise fun a b => u a = u b → a ≤ b := by
-  rw [pairwise_ofFn]
+/-- If `v` is weakly increasing on each fibre of `u`, for instance if the pairs `(u k, v k)` are in
+lexicographic order, then `Tuple.sort v`, which is stable for `v`, is also stable for `u`: it lists
+the positions in each fibre of `u` in increasing order. -/
+theorem isStable_sort_of_le (h : ∀ ⦃i j⦄, i ≤ j → u i = u j → v i ≤ v j) :
+    IsStable u (sort v) := by
   intro i j hij huij
   by_contra hlt
   rw [not_le] at hlt
-  -- Otherwise the lexicographic order of the pairs forces `v (sort v j) ≤ v (sort v i)`, so the
-  -- two values are equal, and stability of the sort contradicts `sort v j < sort v i`.
-  have hvle : v (sort v j) ≤ v (sort v i) :=
-    ((Prod.Lex.toLex_le_toLex.mp (hlex hlt.le)).resolve_left (huij ▸ lt_irrefl _)).2
-  exact hlt.not_ge (isStable_sort v hij.le (le_antisymm (monotone_sort v hij.le) hvle))
+  -- Otherwise `h` forces `v (sort v j) ≤ v (sort v i)`, so the two values are equal, and
+  -- stability of the sort contradicts `sort v j < sort v i`.
+  exact hlt.not_ge (isStable_sort v hij (le_antisymm (monotone_sort v hij) (h hlt.le huij.symm)))
 
-/-- If `u` is weakly increasing, then the pairs `(v k, u k)`, rearranged by the stable sort
-`Tuple.sort v` of their first coordinates, are in lexicographic order. -/
-theorem monotone_toLex_sort (hu : Monotone u) (v : Fin m → β) :
+/-- If `u` is weakly increasing on each fibre of `v`, for instance if `u` is weakly increasing,
+then the pairs `(v k, u k)`, rearranged by the stable sort `Tuple.sort v` of their first
+coordinates, are in lexicographic order. -/
+theorem monotone_toLex_sort [Preorder α] (h : ∀ ⦃i j⦄, i ≤ j → v i = v j → u i ≤ u j) :
     Monotone fun j => toLex (v (sort v j), u (sort v j)) := by
   intro i j hij
   rcases (monotone_sort v hij).lt_or_eq with hlt | heq
   · exact (Prod.Lex.toLex_lt_toLex.mpr (.inl hlt)).le
-  · exact Prod.Lex.toLex_le_toLex.mpr (.inr ⟨heq, hu (isStable_sort v hij heq)⟩)
+  · exact Prod.Lex.toLex_le_toLex.mpr (.inr ⟨heq, h (isStable_sort v hij heq) heq⟩)
 
 end Stable
 

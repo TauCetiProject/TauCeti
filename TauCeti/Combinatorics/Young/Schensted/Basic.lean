@@ -255,25 +255,17 @@ theorem IsTableauRows.exists_getLast?_getD_eq_some {rows : List (List α)} (h : 
     · exact le_rfl)
   simp [hyz, hza]
 
-/-- **A tableau whose rows have no repeated entries is determined by the rows of its entries**: two
-such tableaux with the same entries in each row are equal. An entry may occur in several rows. -/
-theorem IsTableauRows.eq_of_forall_mem_getD_iff {T₁ T₂ : List (List α)} (h₁ : T₁.IsTableauRows)
-    (h₂ : T₂.IsTableauRows) (hn₁ : ∀ row ∈ T₁, row.Nodup) (hn₂ : ∀ row ∈ T₂, row.Nodup)
-    (h : ∀ i a, a ∈ T₁.getD i [] ↔ a ∈ T₂.getD i []) : T₁ = T₂ := by
+/-- **A tableau is determined by the rows of its entries**: two tableaux with the same entries in
+each row, counted with multiplicity, are equal. -/
+theorem IsTableauRows.eq_of_forall_getD_perm {T₁ T₂ : List (List α)} (h₁ : T₁.IsTableauRows)
+    (h₂ : T₂.IsTableauRows) (h : ∀ i, (T₁.getD i []).Perm (T₂.getD i [])) : T₁ = T₂ := by
   have hsorted {T : List (List α)} (hT : T.IsTableauRows) (i : ℕ) : (T.getD i []).SortedLE := by
     rcases getD_mem_or_eq_default T i [] with hi | hi
     · exact hT.sortedLE _ hi
     · rw [hi]
       exact sortedLE_nil
-  have hnodup {T : List (List α)} (hT : ∀ row ∈ T, row.Nodup) (i : ℕ) :
-      (T.getD i []).Nodup := by
-    rcases getD_mem_or_eq_default T i [] with hi | hi
-    · exact hT _ hi
-    · rw [hi]
-      exact nodup_nil
   have hrow (i : ℕ) : T₁.getD i [] = T₂.getD i [] :=
-    Perm.eq_of_sortedLE (hsorted h₁ i) (hsorted h₂ i)
-      ((perm_ext_iff_of_nodup (hnodup hn₁ i) (hnodup hn₂ i)).mpr (h i))
+    (h i).eq_of_sortedLE (hsorted h₁ i) (hsorted h₂ i)
   -- A row index is in range exactly when that row is nonempty, so both have the same rows.
   have hlt {T : List (List α)} (hT : T.IsTableauRows) (i : ℕ) :
       i < T.length ↔ T.getD i [] ≠ [] := by
@@ -281,12 +273,24 @@ theorem IsTableauRows.eq_of_forall_mem_getD_iff {T₁ T₂ : List (List α)} (h�
     · rw [← hnil, getD_eq_getElem T [] hi]
       exact getElem_mem hi
     · exact getD_eq_default T [] hi
-  have hlen : T₁.length = T₂.length := by
-    refine le_antisymm (not_lt.mp fun hlt' => ?_) (not_lt.mp fun hlt' => ?_)
-    · exact ((hlt h₂ _).mpr (hrow T₂.length ▸ (hlt h₁ _).mp hlt')).false
-    · exact ((hlt h₁ _).mpr ((hrow T₁.length).symm ▸ (hlt h₂ _).mp hlt')).false
+  have hlen : T₁.length = T₂.length :=
+    eq_of_forall_lt_iff fun i => by rw [hlt h₁, hlt h₂, hrow]
   refine ext_getElem hlen fun i hi₁ hi₂ => ?_
   rw [← getD_eq_getElem T₁ [] hi₁, ← getD_eq_getElem T₂ [] hi₂, hrow]
+
+/-- Two tableaux whose rows have no repeated entries, with the same set of entries in each row, are
+equal. An entry may occur in several rows. -/
+theorem IsTableauRows.eq_of_forall_mem_getD_iff {T₁ T₂ : List (List α)} (h₁ : T₁.IsTableauRows)
+    (h₂ : T₂.IsTableauRows) (hn₁ : ∀ row ∈ T₁, row.Nodup) (hn₂ : ∀ row ∈ T₂, row.Nodup)
+    (h : ∀ i a, a ∈ T₁.getD i [] ↔ a ∈ T₂.getD i []) : T₁ = T₂ := by
+  have hnodup {T : List (List α)} (hT : ∀ row ∈ T, row.Nodup) (i : ℕ) :
+      (T.getD i []).Nodup := by
+    rcases getD_mem_or_eq_default T i [] with hi | hi
+    · exact hT _ hi
+    · rw [hi]
+      exact nodup_nil
+  exact h₁.eq_of_forall_getD_perm h₂ fun i =>
+    (perm_ext_iff_of_nodup (hnodup hn₁ i) (hnodup hn₂ i)).mpr (h i)
 
 end List
 
@@ -665,8 +669,8 @@ variable {β : Type*} {f : α → β}
 
 /-- **Row insertion commutes with a monotone relabelling** `f` of the entries, provided that
 within each fibre of `f` the entries of lower rows are at most those of higher rows, and the
-inserted letter is at least every entry in its fibre. Then `T ← x` and `f(T) ← f(x)` bump the
-same cells, so `f(T ← x) = f(T) ← f(x)`, with the new cell in the same row. -/
+inserted letter is at least every entry in its fibre. Then `f(T ← x) = f(T) ← f(x)`, and the new
+cell is in the same row. -/
 theorem rowInsert_map [LinearOrder β] (hf : Monotone f) {x : α} {rows : List (List α)}
     (hpw : rows.Pairwise fun upper lower => ∀ a ∈ lower, ∀ b ∈ upper, f a = f b → a ≤ b)
     (hx : ∀ row ∈ rows, ∀ a ∈ row, f a = f x → a ≤ x) :
@@ -694,8 +698,10 @@ theorem rowInsert_map [LinearOrder β] (hf : Monotone f) {x : α} {rows : List (
         rowInsert_cons_of_eq_some _ hb, rowInsertIndex_cons_of_eq_some _ hb, hbump, hins, hidx]
       simp
 
-/-- Row insertion preserves the hypothesis of `TauCeti.rowInsert_map`: within each fibre of the
-monotone map `f`, the entries of lower rows of `T ← x` are at most those of higher rows. -/
+/-- Insertion into weakly increasing rows preserves the hypothesis of `TauCeti.rowInsert_map` on
+the rows: if within each fibre of the monotone map `f` the entries of lower rows of `T` are at most
+those of higher rows, and `x` is at least every entry in its fibre, then within each fibre of `f`
+the entries of lower rows of `T ← x` are at most those of higher rows. -/
 theorem pairwise_rowInsert [PartialOrder β] (hf : Monotone f) {x : α} {rows : List (List α)}
     (hsort : ∀ row ∈ rows, row.SortedLE)
     (hpw : rows.Pairwise fun upper lower => ∀ a ∈ lower, ∀ b ∈ upper, f a = f b → a ≤ b)
