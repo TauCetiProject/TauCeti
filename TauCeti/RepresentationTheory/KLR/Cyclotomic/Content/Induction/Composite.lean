@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.Composite
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.DividedPower.Decomposition
-public import Mathlib.CategoryTheory.Adjunction.Mates
+public import Mathlib.CategoryTheory.Adjunction.CompositionIso
 
 /-!
 # Transitivity of graded cyclotomic induction
@@ -18,8 +18,8 @@ the prescribed content in its initial block. For different colours this conditio
 induction along two successive blocks selects fewer sequences than induction along their union.
 
 The comparison is the mate, under graded Frobenius reciprocity, of
-`gradedRestrictionCompIso`. Transport functors account for the propositionally equal strand
-counts and contents. No flatness or projectivity of induction is required.
+the inverse of `gradedRestrictionCompIso`. Transport functors account for propositionally
+equal strand counts and contents. No flatness or projectivity of induction is required.
 
 ## References
 
@@ -43,10 +43,9 @@ variable {I : Type u₁} {k : Type u₂} [Fintype I] [DecidableEq I] [CommRing k
   (hνμ : ∀ j : Fin (ν.degree + μ.degree) → I, content j = ν + μ →
     content (fun r : Fin ν.degree ↦ j (Fin.castAdd μ.degree r)) = ν)
 
-private def iteratedInductionAdjunction :=
-  ((gradedInductionAdjunction.{u₁, u₂, v} P Λ β ν).comp
-    ((contentCastEquivalence P Λ (Finsupp.degree.map_add β ν) rfl).symm.toAdjunction)).comp
-      (gradedInductionAdjunction P Λ (β + ν) μ)
+private def firstInductionAdjunction :=
+  (gradedInductionAdjunction.{u₁, u₂, v} P Λ β ν).comp
+    (contentCastEquivalence P Λ (Finsupp.degree.map_add β ν) rfl).symm.toAdjunction
 
 private def directInductionAdjunction :=
   (gradedInductionAdjunction.{u₁, u₂, v} P Λ β ρ).comp
@@ -62,12 +61,12 @@ def gradedInductionCompIso :
       gradedInductionFunctor P Λ β ρ ⋙
         contentCastFunctor P Λ (Finsupp.degree_add_add_eq_of_add_eq β hρ).symm
           ((add_assoc β ν μ).trans (congrArg (β + ·) hρ)).symm := by
-  let e := (conjugateIsoEquiv (directInductionAdjunction P Λ β ν μ hρ)
-    (iteratedInductionAdjunction P Λ β ν μ)).symm
-      (by simpa only [directInductionAdjunction, iteratedInductionAdjunction,
+  let e := Adjunction.leftAdjointCompIso (firstInductionAdjunction P Λ β ν)
+    (gradedInductionAdjunction P Λ (β + ν) μ) (directInductionAdjunction P Λ β ν μ hρ)
+      (by simpa only [directInductionAdjunction, firstInductionAdjunction,
         Equivalence.symm_inverse, contentCastEquivalence_functor] using
-          (gradedRestrictionCompIso P Λ β ν μ hρ hνμ).symm)
-  simpa only [iteratedInductionAdjunction, directInductionAdjunction,
+          gradedRestrictionCompIso P Λ β ν μ hρ hνμ)
+  simpa only [firstInductionAdjunction, directInductionAdjunction,
     contentCastEquivalence_functor, contentCastEquivalence_inverse,
     Equivalence.symm_functor, Equivalence.symm_inverse] using e
 
@@ -78,12 +77,12 @@ theorem gradedInductionCompIso_def :
       let adj₁ := (gradedInductionAdjunction.{u₁, u₂, v} P Λ β ρ).comp
         (contentCastEquivalence P Λ (Finsupp.degree_add_add_eq_of_add_eq β hρ)
           ((add_assoc β ν μ).trans (congrArg (β + ·) hρ))).symm.toAdjunction
-      let adj₂ := ((gradedInductionAdjunction.{u₁, u₂, v} P Λ β ν).comp
-        (contentCastEquivalence P Λ (Finsupp.degree.map_add β ν) rfl).symm.toAdjunction).comp
-          (gradedInductionAdjunction P Λ (β + ν) μ)
-      let e := (conjugateIsoEquiv adj₁ adj₂).symm
+      let adj₂ := (gradedInductionAdjunction.{u₁, u₂, v} P Λ β ν).comp
+        (contentCastEquivalence P Λ (Finsupp.degree.map_add β ν) rfl).symm.toAdjunction
+      let e := Adjunction.leftAdjointCompIso adj₂
+        (gradedInductionAdjunction P Λ (β + ν) μ) adj₁
         (by simpa only [adj₁, adj₂, Equivalence.symm_inverse,
-          contentCastEquivalence_functor] using (gradedRestrictionCompIso P Λ β ν μ hρ hνμ).symm)
+          contentCastEquivalence_functor] using gradedRestrictionCompIso P Λ β ν μ hρ hνμ)
       simpa only [adj₁, adj₂, contentCastEquivalence_functor, contentCastEquivalence_inverse,
         Equivalence.symm_functor, Equivalence.symm_inverse] using e) := by
   rfl
@@ -116,11 +115,11 @@ theorem gradedColorInductionCompIso_def :
 
 /-- The composite of two same-colour block inductions is a direct sum of shifted copies of
 `Fᵢ^(m+l)`. The shifts are the exponents of `[m+l]ᵢ!`. This includes empty blocks.
-Both sides are transported to the strand count and content of induction in one block. -/
-theorem exists_iso_directSumObj_gradedColorInductionComp
-    (N : GradedModuleCat.{max u₁ u₂ v} (contentGradedPiece P Λ (n := β.degree) β)) :
-    Nonempty
-      (((gradedInductionFunctor.{u₁, u₂, max u₁ u₂ v} P Λ β (Finsupp.single i m) ⋙
+The composite is transported to the strand count and content of the one-block divided-power
+induction. The isomorphisms are natural in the induced module. -/
+theorem exists_iso_directSumObj_gradedColorInductionComp :
+    ∃ E : ∀ N : GradedModuleCat.{max u₁ u₂ v} (contentGradedPiece P Λ (n := β.degree) β),
+      ((gradedInductionFunctor.{u₁, u₂, max u₁ u₂ v} P Λ β (Finsupp.single i m) ⋙
           contentCastFunctor P Λ (Finsupp.degree.map_add β (Finsupp.single i m)).symm rfl) ⋙
           gradedInductionFunctor.{u₁, u₂, max u₁ u₂ v} P Λ
             (β + Finsupp.single i m) (Finsupp.single i l) ⋙
@@ -130,27 +129,39 @@ theorem exists_iso_directSumObj_gradedColorInductionComp
               (congrArg (β + ·) (Finsupp.single_add i m l).symm))).obj N ≅
         GradedModuleCat.directSumObj fun a : ArtinExponent (Finsupp.single i (m + l)).degree ↦
           ((gradedDividedPowerInductionFunctor P Λ β i (m + l)).obj N).shiftObj
-            ((A.symmetrizer i : ℤ) * ((m + l).choose 2 - 2 * ∑ r, (a r : ℤ)))) := by
-  obtain ⟨E, -⟩ :=
+            ((A.symmetrizer i : ℤ) * ((m + l).choose 2 - 2 * ∑ r, (a r : ℤ))),
+      ∀ (N N' : GradedModuleCat.{max u₁ u₂ v} (contentGradedPiece P Λ (n := β.degree) β))
+        (u : N ⟶ N') x a,
+        (E N').hom.hom
+          ((((gradedInductionFunctor.{u₁, u₂, max u₁ u₂ v} P Λ β (Finsupp.single i m) ⋙
+          contentCastFunctor P Λ (Finsupp.degree.map_add β (Finsupp.single i m)).symm rfl) ⋙
+          gradedInductionFunctor.{u₁, u₂, max u₁ u₂ v} P Λ
+            (β + Finsupp.single i m) (Finsupp.single i l) ⋙
+          contentCastFunctor P Λ
+            (Finsupp.degree_add_add_eq_of_add_eq β (Finsupp.single_add i m l).symm)
+            ((add_assoc β (Finsupp.single i m) (Finsupp.single i l)).trans
+              (congrArg (β + ·) (Finsupp.single_add i m l).symm))).map u).hom x) a =
+          ((gradedDividedPowerInductionFunctor P Λ β i (m + l)).map u).hom
+            ((E N).hom.hom x a) := by
+  obtain ⟨E, hE⟩ :=
     exists_iso_directSumObj_gradedDividedPowerInductionFunctor.{u₁, u₂, max u₁ u₂ v}
       P Λ β i (m + l)
   let e := contentCastEquivalence.{max u₁ u₂ v} P Λ
     (Finsupp.degree_add_add_eq_of_add_eq β (Finsupp.single_add i m l).symm)
     ((add_assoc β (Finsupp.single i m) (Finsupp.single i l)).trans
       (congrArg (β + ·) (Finsupp.single_add i m l).symm))
-  have h := Functor.isoWhiskerRight (gradedColorInductionCompIso.{u₁, u₂, v} P Λ β i m l)
-    e.functor
-  simp only [e, contentCastEquivalence_functor] at h
-  have hc : (gradedInductionFunctor.{u₁, u₂, max u₁ u₂ v} P Λ β
-      (Finsupp.single i (m + l)) ⋙ e.inverse) ⋙
-      e.functor ≅ gradedInductionFunctor.{u₁, u₂, max u₁ u₂ v} P Λ β (Finsupp.single i (m + l)) :=
-    Functor.associator _ _ _ ≪≫
-      Functor.isoWhiskerLeft _ e.counitIso ≪≫ Functor.rightUnitor _
-  simp only [e, contentCastEquivalence_functor, contentCastEquivalence_inverse] at hc
-  refine ⟨?_⟩
-  have H := (h ≪≫ hc).app N ≪≫ E N
-  simpa only [e, contentCastEquivalence_functor, contentCastEquivalence_inverse,
-    Functor.assoc] using H
+  have h := Iso.compInverseIso (H := e.symm)
+    (by simpa only [e, Equivalence.symm_functor, contentCastEquivalence_inverse] using
+      gradedColorInductionCompIso.{u₁, u₂, v} P Λ β i m l)
+  simp only [e, Equivalence.symm_inverse, contentCastEquivalence_functor, Functor.assoc] at h
+  refine ⟨fun N ↦ h.app N ≪≫ E N, fun N N' u x a ↦ ?_⟩
+  have hn := congrArg (fun f ↦ f.hom x) (h.hom.naturality u)
+  simp only [GradedModuleCat.hom_comp, LinearMap.comp_apply] at hn
+  -- Expose the component maps of the composite isomorphism to apply naturality.
+  change (E N').hom.hom ((h.hom.app N').hom (_)) a = _
+  simp only [Functor.comp_map] at hn ⊢
+  rw [hn]
+  exact hE N N' u ((h.hom.app N).hom x) a
 
 end Color
 
