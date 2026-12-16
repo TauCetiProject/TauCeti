@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.BigOperators.Finset.Range
 public import TauCeti.Algebra.Lie.GeneralLinear.Oscillator.Highest
 public import TauCeti.Algebra.Ring.Int.Units
 public import TauCeti.RepresentationTheory.DiscreteSeries.JointHarmonic.Basic
@@ -38,8 +39,11 @@ the weight of the lowest `K`-type of `m` shifted by `-γ' + n/2`.
   lying further out in the order of `l`, in the direction of the sign of the relative weight,
   is matched with a column of the same sign, and its relative weight is at least as large in
   absolute value.
-* `TauCeti.DiscreteSeries.IsMatching.exists_isJointHarmonic`: for matching parameters, a
-  joint harmonic exists.
+* `TauCeti.DiscreteSeries.IsMatching.exists_isJointHarmonic_of_gap_bounds`: for a matching
+  at any gap dominating both card differences, a joint harmonic exists over any field `K`
+  with `2 ≠ 0`.
+* `TauCeti.DiscreteSeries.IsMatching.exists_isJointHarmonic`: the specialisation of the
+  general existence theorem to the cubic gap `500 (n + n')³` over `ℂ`.
 
 ## References
 
@@ -138,26 +142,6 @@ private theorem fockRelWeight_le_of_sign_eq (hm : IsMatching gap s t γ' γ l m)
   omega
 
 omit [DecidableEq I] [DecidableEq I'] in
-/-- If two integers have the same sign `u` and `u * w ≤ u * w'`, then
-`w.natAbs ≤ w'.natAbs`. -/
-private theorem natAbs_le_of_sign_mul_le {u w w' : ℤ} (hw : w.sign = u) (hw' : w'.sign = u)
-    (h : u * w ≤ u * w') : w.natAbs ≤ w'.natAbs := by
-  have h_abs : |(w : ℤ)| ≤ |(w' : ℤ)| := by
-    have e1 : |(w : ℤ)| = u * w := by
-      rw [← hw]
-      exact (Int.sign_mul_self_eq_abs _).symm
-    have e2 : |(w' : ℤ)| = u * w' := by
-      rw [← hw']
-      exact (Int.sign_mul_self_eq_abs _).symm
-    rw [e1, e2]
-    exact h
-  have e3 : ((w.natAbs : ℤ)) = |(w : ℤ)| := by simp
-  have e4 : ((w'.natAbs : ℤ)) = |(w' : ℤ)| := by simp
-  refine Int.ofNat_le.1 ?_
-  rw [e3, e4]
-  exact h_abs
-
-omit [DecidableEq I] [DecidableEq I'] in
 /-- **Rows further out are matched.** Let the parameters `l` of the rows and `m` of the
 columns match, with `card I - card I' ≤ gap`. Let the row `r` be matched with the column
 `c` and have nonzero relative weight. A row `r'` of the same sign that lies further out in
@@ -205,7 +189,7 @@ theorem exists_isMatchedPair_of_outer
     have h_eq : s r' * t c' = s r * t c := Units.ext h_prod
     rw [h_row] at h_eq
     exact mul_left_cancel h_eq
-  · exact natAbs_le_of_sign_mul_le h_sign₀.symm (h_sign_eq.trans h_sign₀.symm) h_mono
+  · exact Int.natAbs_le_of_sign_mul_le h_sign₀.symm (h_sign_eq.trans h_sign₀.symm) h_mono
 
 /-- The Boolean sign of an index: `true` for the sign `1` and `false` for the sign `-1`.
 This is the sign function of `TauCeti.IsJointHarmonic` for unit signs. -/
@@ -286,6 +270,12 @@ private noncomputable def layerMinor (hm : IsMatching gap s t γ' γ l m) (k : �
 
 
 omit [DecidableEq I] [DecidableEq I'] in
+/-- The relative weight of a layer row is nonzero. -/
+private theorem fockRelWeight_layerRow_ne_zero (hm : IsMatching gap s t γ' γ l m) (k : ℕ)
+    (u v : Bool) (x : ↥(hm.layerRows k u v)) : fockRelWeight s t γ l (x : I) ≠ 0 :=
+  Int.natAbs_pos.1 (lt_of_le_of_lt (Nat.zero_le k) (hm.layerRow_level x))
+
+omit [DecidableEq I] [DecidableEq I'] in
 /-- Membership closure for a layer, equal signs: a row of the same sign lying
 further out than a row of the layer is itself in the layer. -/
 private theorem layerRows_closed_of_eq (hm : IsMatching gap s t γ' γ l m)
@@ -298,13 +288,14 @@ private theorem layerRows_closed_of_eq (hm : IsMatching gap s t γ' γ l m)
       have hx' : (x : I) = b := hx
       subst hx'
       have hne : fockRelWeight s t γ l (x : I) ≠ 0 :=
-        Int.natAbs_pos.1 (lt_of_le_of_lt (Nat.zero_le k) (hm.layerRow_level x))
+        hm.fockRelWeight_layerRow_ne_zero k u v x
       have hprod : ((s (x : I) * t (hm.layerCol k u v x) : ℤˣ) : ℤ) = 1 := by
         rw [Int.units_eq_ite_of_decide_eq (hm.layerRow_sign x),
           Int.units_eq_ite_of_decide_eq (hm.layerCol_spec k u v x).2, ← huv]
         cases u <;> simp
       obtain ⟨c', h_pair', h_sign', h_le⟩ := hm.exists_isMatchedPair_of_outer hgap
-        (hm.layerCol_spec k u v x).1 hne (Int.units_decide_eq_one_iff.1 (decide_eq_decide.1 hab))
+        (hm.layerCol_spec k u v x).1 hne
+        (Int.units_eq_one_iff_eq_one_iff_eq.1 (decide_eq_decide.1 hab))
         (by rw [hprod, one_mul]; exact sub_pos.2 hlt)
       refine ⟨⟨a, ?_⟩, rfl⟩
       rw [mem_layerRows]
@@ -312,6 +303,17 @@ private theorem layerRows_closed_of_eq (hm : IsMatching gap s t γ' γ l m)
         (hm.layerRow_level x).trans_le h_le⟩
       rw [boolSign_apply, h_sign', ← boolSign_apply]
       exact (hm.layerCol_spec k u v x).2
+
+omit [NeZero (2 : K)] in
+/-- Adding a signed indicator of a set `S` to a weight `w`, the sign chosen by the
+Boolean `b`, gives `w` plus `1` on `S` with that sign and `0` off `S`. -/
+private theorem add_indicator_eq {α : Type*} {S : Set α} {w : α → K} {b : Bool} :
+    w + (if b then S.indicator 1 else -S.indicator 1) =
+      w + fun a ↦ if a ∈ S then (if b then (1 : K) else -1) else 0 := by
+  funext a
+  by_cases ha : a ∈ S
+  · cases b <;> simp [ha]
+  · cases b <;> simp [ha]
 
 omit [DecidableEq I'] [NeZero (2 : K)] in
 /-- The weight of a layer minor for the rows, equal signs: the vacuum weight plus
@@ -324,16 +326,17 @@ private theorem layerMinor_rows_weight_of_eq (hm : IsMatching gap s t γ' γ l m
         (fun a ↦ ((#{c | boolSign s a = boolSign t c} : K) -
           #{c | boolSign s a ≠ boolSign t c}) / 2) +
           fun a ↦ if a ∈ hm.layerRows k u v then (if u = v then (1 : K) else -1) else 0 := by
+      have hsign : (Set.range (fun x : ↥(hm.layerRows k u v) ↦ (x : I))).indicator (1 : I → K) =
+          if decide (u = v) then
+            (Set.range (fun x : ↥(hm.layerRows k u v) ↦ (x : I))).indicator (1 : I → K)
+          else -(Set.range (fun x : ↥(hm.layerRows k u v) ↦ (x : I))).indicator (1 : I → K) := by
+        simp [huv]
+      rw [hsign, add_indicator_eq]
+      congr 1
       funext a
-      by_cases ha : a ∈ hm.layerRows k u v
-      · have hmem : a ∈ Set.range (fun x : ↥(hm.layerRows k u v) ↦ (x : I)) := ⟨⟨a, ha⟩, rfl⟩
-        rw [Pi.add_apply, Pi.add_apply, Set.indicator_of_mem hmem, Pi.one_apply, ite_eq_left ha,
-          ite_eq_left huv]
-      · have hnmem : a ∉ Set.range (fun x : ↥(hm.layerRows k u v) ↦ (x : I)) := by
-          rintro ⟨x, hx⟩
-          have hx' : (x : I) = a := hx
-          exact ha (hx' ▸ x.property)
-        rw [Pi.add_apply, Pi.add_apply, Set.indicator_of_notMem hnmem, ite_eq_right ha]
+      by_cases _ha : a ∈ hm.layerRows k u v
+      · simp [huv]
+      · simp [huv]
 
 omit [DecidableEq I] [DecidableEq I'] in
 /-- Membership closure for a layer, unequal signs: a row of the same sign lying
@@ -348,14 +351,14 @@ private theorem layerRows_closed_of_ne (hm : IsMatching gap s t γ' γ l m)
       have hx' : (x : I) = a := hx
       subst hx'
       have hne : fockRelWeight s t γ l (x : I) ≠ 0 :=
-        Int.natAbs_pos.1 (lt_of_le_of_lt (Nat.zero_le k) (hm.layerRow_level x))
+        hm.fockRelWeight_layerRow_ne_zero k u v x
       have hprod : ((s (x : I) * t (hm.layerCol k u v x) : ℤˣ) : ℤ) = -1 := by
         rw [Int.units_eq_ite_of_decide_eq (hm.layerRow_sign x),
           Int.units_eq_ite_of_decide_eq (hm.layerCol_spec k u v x).2]
         cases u <;> cases v <;> simp_all
       obtain ⟨c', h_pair', h_sign', h_le⟩ := hm.exists_isMatchedPair_of_outer hgap
         (hm.layerCol_spec k u v x).1 hne
-        (Int.units_decide_eq_one_iff.1 (decide_eq_decide.1 hab.symm))
+        (Int.units_eq_one_iff_eq_one_iff_eq.1 (decide_eq_decide.1 hab.symm))
         (by rw [hprod, neg_one_mul]; omega)
       refine ⟨⟨b, ?_⟩, rfl⟩
       rw [mem_layerRows]
@@ -375,17 +378,17 @@ private theorem layerMinor_rows_weight_of_ne (hm : IsMatching gap s t γ' γ l m
         (fun a ↦ ((#{c | boolSign s a = boolSign t c} : K) -
           #{c | boolSign s a ≠ boolSign t c}) / 2) +
           fun a ↦ if a ∈ hm.layerRows k u v then (if u = v then (1 : K) else -1) else 0 := by
+      have hsign : -(Set.range (fun x : ↥(hm.layerRows k u v) ↦ (x : I))).indicator (1 : I → K) =
+          if decide (u = v) then
+            (Set.range (fun x : ↥(hm.layerRows k u v) ↦ (x : I))).indicator (1 : I → K)
+          else -(Set.range (fun x : ↥(hm.layerRows k u v) ↦ (x : I))).indicator (1 : I → K) := by
+        simp [huv]
+      rw [sub_eq_add_neg, hsign, add_indicator_eq]
+      congr 1
       funext a
       by_cases ha : a ∈ hm.layerRows k u v
-      · have hmem : a ∈ Set.range (fun x : ↥(hm.layerRows k u v) ↦ (x : I)) := ⟨⟨a, ha⟩, rfl⟩
-        rw [Pi.sub_apply, Pi.add_apply, Set.indicator_of_mem hmem, Pi.one_apply, ite_eq_left ha,
-          ite_eq_right huv, sub_eq_add_neg]
-      · have hnmem : a ∉ Set.range (fun x : ↥(hm.layerRows k u v) ↦ (x : I)) := by
-          rintro ⟨x, hx⟩
-          have hx' : (x : I) = a := hx
-          exact ha (hx' ▸ x.property)
-        rw [Pi.sub_apply, Pi.add_apply, Set.indicator_of_notMem hnmem, ite_eq_right ha, sub_zero,
-          add_zero]
+      · simp [ha, huv]
+      · simp [ha]
 
 /-- **A layer minor is `K`-highest for the rows.** The minor along the layer at level `k`
 and sign pair `(u, v)` of a matching is `K`-highest for the rows in the order of `l`, of
@@ -433,12 +436,6 @@ private theorem fockRelWeight_layerCol (hm : IsMatching gap s t γ' γ l m) (k :
   hm.symm.fockRelWeight_eq (hm.layerCol_spec k u v x).1.symm
 
 omit [DecidableEq I] [DecidableEq I'] in
-/-- The relative weight of a layer row is nonzero. -/
-private theorem fockRelWeight_layerRow_ne_zero (hm : IsMatching gap s t γ' γ l m) (k : ℕ)
-    (u v : Bool) (x : ↥(hm.layerRows k u v)) : fockRelWeight s t γ l (x : I) ≠ 0 :=
-  Int.natAbs_pos.1 (lt_of_le_of_lt (Nat.zero_le k) (hm.layerRow_level x))
-
-omit [DecidableEq I] [DecidableEq I'] in
 /-- The relative weight of the column matched with a layer row is nonzero. -/
 private theorem fockRelWeight_layerCol_ne_zero (hm : IsMatching gap s t γ' γ l m) (k : ℕ)
     (u v : Bool) (x : ↥(hm.layerRows k u v)) :
@@ -462,7 +459,7 @@ private theorem layerRows_mem_of_outer_col (hm : IsMatching gap s t γ' γ l m) 
       rw [boolSign_apply, boolSign_apply, h_sign']
     exact h1.trans (hm.layerRow_sign x)
   · have hta : t a = t (hm.layerCol k u v x) :=
-      Int.units_decide_eq_one_iff.1 (decide_eq_decide.1 hab)
+      Int.units_eq_one_iff_eq_one_iff_eq.1 (decide_eq_decide.1 hab)
     rw [boolSign_apply, hta, ← boolSign_apply]
     exact (hm.layerCol_spec k u v x).2
   · have h1 := hm.layerRow_level x
@@ -488,7 +485,7 @@ private theorem layerCols_closed_of_eq (hm : IsMatching gap s t γ' γ l m)
         cases u <;> simp
       obtain ⟨r', h_pair', h_sign', h_le⟩ := hm.symm.exists_isMatchedPair_of_outer
         hgap' (hm.layerCol_spec k u v x).1.symm hne
-        (Int.units_decide_eq_one_iff.1 (decide_eq_decide.1 hab))
+        (Int.units_eq_one_iff_eq_one_iff_eq.1 (decide_eq_decide.1 hab))
         (by rw [hprod, one_mul]; exact sub_pos.2 hlt)
       have hmem : r' ∈ hm.layerRows k u v :=
         hm.layerRows_mem_of_outer_col x h_pair' h_sign' hab h_le
@@ -506,11 +503,14 @@ private theorem layerMinor_cols_weight_of_eq (hm : IsMatching gap s t γ' γ l m
           #{a | boolSign t c ≠ boolSign s a}) / 2) +
           fun c ↦ if c ∈ Set.range (hm.layerCol k u v) then (if u = v then (1 : K) else -1)
             else 0 := by
+      have hsign : (Set.range (hm.layerCol k u v)).indicator (1 : I' → K) =
+          if decide (u = v) then (Set.range (hm.layerCol k u v)).indicator (1 : I' → K)
+          else -(Set.range (hm.layerCol k u v)).indicator (1 : I' → K) := by
+        simp [huv]
+      rw [hsign, add_indicator_eq]
+      congr 1
       funext c
-      by_cases hc : c ∈ Set.range (hm.layerCol k u v)
-      · rw [Pi.add_apply, Pi.add_apply, Set.indicator_of_mem hc, Pi.one_apply, ite_eq_left hc,
-          ite_eq_left huv]
-      · rw [Pi.add_apply, Pi.add_apply, Set.indicator_of_notMem hc, ite_eq_right hc]
+      by_cases hc : c ∈ Set.range (hm.layerCol k u v) <;> simp [hc, huv]
 
 omit [DecidableEq I] [DecidableEq I'] in
 /-- Membership closure for the layer columns, unequal signs. -/
@@ -529,7 +529,7 @@ private theorem layerCols_closed_of_ne (hm : IsMatching gap s t γ' γ l m)
         cases v <;> cases u <;> simp_all
       obtain ⟨r', h_pair', h_sign', h_le⟩ := hm.symm.exists_isMatchedPair_of_outer
         hgap' (hm.layerCol_spec k u v x).1.symm hne
-        (Int.units_decide_eq_one_iff.1 (decide_eq_decide.1 hab.symm))
+        (Int.units_eq_one_iff_eq_one_iff_eq.1 (decide_eq_decide.1 hab.symm))
         (by rw [hprod, neg_one_mul]; omega)
       have hmem : r' ∈ hm.layerRows k u v :=
         hm.layerRows_mem_of_outer_col x h_pair' h_sign' hab.symm h_le
@@ -547,12 +547,14 @@ private theorem layerMinor_cols_weight_of_ne (hm : IsMatching gap s t γ' γ l m
           #{a | boolSign t c ≠ boolSign s a}) / 2) +
           fun c ↦ if c ∈ Set.range (hm.layerCol k u v) then (if u = v then (1 : K) else -1)
             else 0 := by
+      have hsign : -(Set.range (hm.layerCol k u v)).indicator (1 : I' → K) =
+          if decide (u = v) then (Set.range (hm.layerCol k u v)).indicator (1 : I' → K)
+          else -(Set.range (hm.layerCol k u v)).indicator (1 : I' → K) := by
+        simp [huv]
+      rw [sub_eq_add_neg, hsign, add_indicator_eq]
+      congr 1
       funext c
-      by_cases hc : c ∈ Set.range (hm.layerCol k u v)
-      · rw [Pi.sub_apply, Pi.add_apply, Set.indicator_of_mem hc, Pi.one_apply, ite_eq_left hc,
-          ite_eq_right huv, sub_eq_add_neg]
-      · rw [Pi.sub_apply, Pi.add_apply, Set.indicator_of_notMem hc, ite_eq_right hc, sub_zero,
-          add_zero]
+      by_cases hc : c ∈ Set.range (hm.layerCol k u v) <;> simp [hc, huv]
 
 /-- **A layer minor is `K`-highest for the columns, in swapped form.** The transpose of
 the minor along the layer at level `k` and sign pair `(u, v)` of a matching is `K`-highest
@@ -603,23 +605,6 @@ private noncomputable def jointHarmonicPoly
     (Finset.univ : Finset (Bool × Bool)),
     hm.layerMinor x.1 x.2.1 x.2.2
 
-omit [DecidableEq I] [DecidableEq I'] in
-/-- The sum of a constant below a cutoff within a larger finite range. -/
-private theorem sum_range_ite_eq {R : Type*} [Ring R] {n N : ℕ} (h : n ≤ N) (x : R) :
-    ∑ k ∈ Finset.range N, (if k < n then x else 0) = n * x := by
-  have hsub : ∑ k ∈ Finset.range N, (if k < n then x else 0) =
-      ∑ _k ∈ Finset.range n, x := by
-    trans ∑ k ∈ Finset.range n, (if k < n then x else 0)
-    · exact (Finset.sum_subset (Finset.range_mono h) (fun _k _ hk2 ↦ by
-        rw [ite_eq_right]
-        intro hklt
-        exact hk2 (Finset.mem_range.2 hklt))).symm
-    · apply Finset.sum_congr rfl
-      intro k hk
-      rw [Finset.mem_range] at hk
-      rw [ite_eq_left hk]
-  rw [hsub, Finset.sum_const, Finset.card_range, nsmul_eq_mul]
-
 omit [DecidableEq I'] [NeZero (2 : K)] in
 /-- At each level below the height of a row exactly one sign pair contributes to the
 row layer sum, with the sign of the relative weight. -/
@@ -632,7 +617,7 @@ private theorem layerRows_sum_step (hm : IsMatching gap s t γ' γ l m)
     by_cases hk : k < (fockRelWeight s t γ l a).natAbs
     · rw [ite_eq_left hk]
       have hne : fockRelWeight s t γ l a ≠ 0 :=
-        Int.natAbs_pos.1 (lt_of_le_of_lt (Nat.zero_le k) hk)
+        Int.natAbs_pos.1 (Nat.zero_lt_of_lt hk)
       obtain ⟨c₀, h_pair₀, h_sign₀⟩ := hm.exists_isMatchedPair_of_fockRelWeight_ne_zero
         hgap hne
       have hmem : ∀ u v : Bool, (a ∈ hm.layerRows k u v) ↔
@@ -688,8 +673,8 @@ private theorem sum_layerRows_eq
   have hsum : ∑ k ∈ Finset.range (∑ r, (fockRelWeight s t γ l r).natAbs),
         (if k < (fockRelWeight s t γ l a).natAbs then ((fockRelWeight s t γ l a).sign : K)
           else 0) =
-      ((fockRelWeight s t γ l a).natAbs : K) * ((fockRelWeight s t γ l a).sign : K) :=
-    sum_range_ite_eq hNH _
+      ((fockRelWeight s t γ l a).natAbs : K) * ((fockRelWeight s t γ l a).sign : K) := by
+    rw [Finset.sum_range_ite_lt _ hNH, Finset.sum_const, Finset.card_range, nsmul_eq_mul]
   trans ∑ k ∈ Finset.range (∑ r, (fockRelWeight s t γ l r).natAbs),
     ∑ w : Bool × Bool, (if a ∈ hm.layerRows k w.1 w.2 then
       (if w.1 = w.2 then (1 : K) else -1) else 0)
@@ -744,7 +729,7 @@ private theorem layerCols_sum_step (hm : IsMatching gap s t γ' γ l m)
     by_cases hk : k < (fockRelWeight t s γ' m c).natAbs
     · rw [ite_eq_left hk]
       have hne : fockRelWeight t s γ' m c ≠ 0 :=
-        Int.natAbs_pos.1 (lt_of_le_of_lt (Nat.zero_le k) hk)
+        Int.natAbs_pos.1 (Nat.zero_lt_of_lt hk)
       obtain ⟨r₀, h_pair₀, h_sign₀⟩ := hm.symm.exists_isMatchedPair_of_fockRelWeight_ne_zero
         hgap' hne
       have hmem : ∀ u v : Bool, (c ∈ Set.range (hm.layerCol k u v)) ↔
@@ -806,8 +791,8 @@ private theorem sum_layerCols_eq
   have hsum : ∑ k ∈ Finset.range (∑ r, (fockRelWeight s t γ l r).natAbs),
         (if k < (fockRelWeight t s γ' m c).natAbs then ((fockRelWeight t s γ' m c).sign : K)
           else 0) =
-      ((fockRelWeight t s γ' m c).natAbs : K) * ((fockRelWeight t s γ' m c).sign : K) :=
-    sum_range_ite_eq hNH _
+      ((fockRelWeight t s γ' m c).natAbs : K) * ((fockRelWeight t s γ' m c).sign : K) := by
+    rw [Finset.sum_range_ite_lt _ hNH, Finset.sum_const, Finset.card_range, nsmul_eq_mul]
   trans ∑ k ∈ Finset.range (∑ r, (fockRelWeight s t γ l r).natAbs),
     ∑ w : Bool × Bool, (if c ∈ Set.range (hm.layerCol k w.1 w.2) then
       (if w.1 = w.2 then (1 : K) else -1) else 0)
@@ -815,6 +800,19 @@ private theorem sum_layerCols_eq
   · rw [Finset.sum_congr rfl (fun k _ ↦ hm.layerCols_sum_step hgap' c k), hsum,
       ← Int.cast_natCast, ← Int.cast_mul, mul_comm, Int.sign_mul_natAbs]
 
+
+omit [NeZero (2 : K)] in
+/-- The counts of the elements satisfying a predicate and of those failing it add up
+to the total count, read in `K`. -/
+private theorem card_filter_add_card_filter_not_cast {α : Type*} [Fintype α] (p : α → Prop)
+    [DecidablePred p] :
+    (#{x | p x} : K) + #{x | ¬p x} = card α := by
+  have h := Finset.card_filter_add_card_filter_not (s := (Finset.univ : Finset α)) (p := p)
+  rw [Finset.card_univ] at h
+  have h2 : ((#{x | p x} + #{x | ¬p x} : ℕ) : K) = (card α : K) :=
+    congrArg (Nat.cast (R := K)) h
+  push_cast at h2
+  exact h2
 
 /-- **The product of the layer minors is `K`-highest for the rows**, of the weight of
 the lowest `K`-type of `l`, shifted by `-γ + n' / 2`: the layer contributions of a row
@@ -845,21 +843,15 @@ private theorem jointHarmonicPoly_isKHighest_rows
     rw [hm.sum_layerRows_eq hgap a]
     have hcard_eq : #{c : I' | boolSign s a = boolSign t c} = #{c : I' | s a = t c} :=
       congrArg Finset.card (Finset.filter_congr
-        (fun c _ ↦ decide_eq_decide.trans Int.units_decide_eq_one_iff))
+        (fun c _ ↦ decide_eq_decide.trans Int.units_eq_one_iff_eq_one_iff_eq))
     have hcard_ne : #{c : I' | boolSign s a ≠ boolSign t c} = #{c : I' | s a ≠ t c} :=
       congrArg Finset.card (Finset.filter_congr
-        (fun c _ ↦ not_congr (decide_eq_decide.trans Int.units_decide_eq_one_iff)))
+        (fun c _ ↦ not_congr (decide_eq_decide.trans Int.units_eq_one_iff_eq_one_iff_eq)))
     have hsum : (#{c : I' | s a = t c} : K) + (#{c : I' | s a ≠ t c} : K) =
-        (card I' : K) := by
-      have h := Finset.card_filter_add_card_filter_not (s := (Finset.univ : Finset I'))
-        (p := fun c ↦ s a = t c)
-      have h' : #{c : I' | s a = t c} + #{c : I' | s a ≠ t c} = Fintype.card I' := h
-      have h2 : ((#{c : I' | s a = t c} + #{c : I' | s a ≠ t c} : ℕ) : K) =
-          (card I' : K) := congrArg (Nat.cast (R := K)) h'
-      push_cast at h2
-      exact h2
+        (card I' : K) :=
+      card_filter_add_card_filter_not_cast (fun c ↦ s a = t c)
     rw [hcard_eq, hcard_ne, (lowestKType_congr_sign (s := boolSign s) (s' := s)
-      (fun i j ↦ decide_eq_decide.trans Int.units_decide_eq_one_iff) l a), fockRelWeight_def]
+      (fun i j ↦ decide_eq_decide.trans Int.units_eq_one_iff_eq_one_iff_eq) l a), fockRelWeight_def]
     push_cast
     rw [← hsum]
     field_simp
@@ -899,24 +891,19 @@ private theorem jointHarmonicPoly_cols_weight (hm : IsMatching gap s t γ' γ l 
     rw [hm.sum_layerCols_eq hgap' c]
     have hcard_eq : #{a : I | boolSign t c = boolSign s a} = #{a : I | s a = t c} :=
       congrArg Finset.card (Finset.filter_congr
-        (fun a _ ↦ (decide_eq_decide.trans Int.units_decide_eq_one_iff).trans eq_comm))
+        (fun a _ ↦ (decide_eq_decide.trans Int.units_eq_one_iff_eq_one_iff_eq).trans eq_comm))
     have hcard_ne : #{a : I | boolSign t c ≠ boolSign s a} = #{a : I | s a ≠ t c} :=
       congrArg Finset.card (Finset.filter_congr
         (fun a _ ↦ (not_congr (decide_eq_decide.trans
-          Int.units_decide_eq_one_iff)).trans (not_congr eq_comm)))
+          Int.units_eq_one_iff_eq_one_iff_eq)).trans (not_congr eq_comm)))
     have hne2 : #{a : I | t c ≠ s a} = #{a : I | s a ≠ t c} :=
       congrArg Finset.card (Finset.filter_congr (fun a _ ↦ not_congr eq_comm))
     have hsum : (#{a : I | s a = t c} : K) + (#{a : I | s a ≠ t c} : K) =
-        (card I : K) := by
-      have h := Finset.card_filter_add_card_filter_not (s := (Finset.univ : Finset I))
-        (p := fun a ↦ s a = t c)
-      have h' : #{a : I | s a = t c} + #{a : I | s a ≠ t c} = Fintype.card I := h
-      have h2 : ((#{a : I | s a = t c} + #{a : I | s a ≠ t c} : ℕ) : K) =
-          (card I : K) := congrArg (Nat.cast (R := K)) h'
-      push_cast at h2
-      exact h2
+        (card I : K) :=
+      card_filter_add_card_filter_not_cast (fun a ↦ s a = t c)
     rw [hcard_eq, hcard_ne, (lowestKType_congr_sign (s := boolSign t) (s' := t)
-      (fun i j ↦ decide_eq_decide.trans Int.units_decide_eq_one_iff) m c), fockRelWeight_def, hne2]
+      (fun i j ↦ decide_eq_decide.trans Int.units_eq_one_iff_eq_one_iff_eq) m c),
+      fockRelWeight_def, hne2]
     push_cast
     rw [← hsum]
     field_simp
