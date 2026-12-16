@@ -207,7 +207,10 @@ theorem completedCounit_eq_counit {x : F.completion} {a : A}
     (ha : Ideal.Quotient.mk (F.ideal 1) a = F.projection 0 x) :
     F.completedCounit R hε x = Coalgebra.counit (R := R) a := by
   rw [completedCounit, AlgHom.comp_apply, projectionₐ_apply, ← ha, Ideal.Quotient.liftₐ_apply]
-  exact (Ideal.Quotient.lift_mk _ _ _).trans (Bialgebra.counitAlgHom_apply R A a)
+  -- `rw [Ideal.Quotient.lift_mk]` hits a motive error here, so chain the equalities instead;
+  -- `AlgHom.coe_toRingHom` bridges the ring-hom coercion back to the algebra map.
+  exact (Ideal.Quotient.lift_mk _ _ _).trans <|
+    (congr_fun (AlgHom.coe_toRingHom _) a).trans (Bialgebra.counitAlgHom_apply R A a)
 
 /-- The completed counit extends the counit. -/
 @[simp]
