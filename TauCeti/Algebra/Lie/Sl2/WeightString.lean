@@ -72,6 +72,8 @@ Mathlib's `IsSl2Triple.HasPrimitiveVectorWith.lie_e_pow_succ_toEnd_f`.
   consumer-facing adjoint consequence.
 * `TauCeti.pow_toEnd_f_eq_zero_of_lt`: the string of a primitive vector of weight `n : ℕ` stops
   after `n` steps, not merely at step `n + 1`.
+* `IsSl2Triple.HasPrimitiveVectorWith.exists_nat_of_pow_toEnd_f_eq_zero`: a primitive vector
+  annihilated by some power of `f` has a natural weight, with no Noetherian hypothesis.
 * `TauCeti.linearIndependent_pow_toEnd_f`: the `n + 1` vectors of the string are linearly
   independent, being eigenvectors of `h` for the distinct eigenvalues `n, n - 2, …, -n`.
 * `TauCeti.weightStringSubmodule_eq_top`: a primitive vector of an irreducible module generates it.
@@ -370,6 +372,20 @@ step `n` gives zero. Mathlib's
 theorem pow_toEnd_f_eq_zero_of_lt [IsNoetherian K M] (P : t.HasPrimitiveVectorWith m (n : K))
     {i : ℕ} (hi : n < i) : (toEnd K L M f ^ i) m = 0 :=
   Module.End.pow_map_zero_of_le hi (P.pow_toEnd_f_eq_zero_of_eq_nat rfl)
+
+/-- **A primitive vector annihilated by a power of `f` has a natural weight.** For the least `k`
+with `f^{k+1} m = 0`, applying `e` gives `0 = (k + 1)(μ - k) f^k m` with `f^k m ≠ 0`, so `μ = k`.
+Mathlib's `IsSl2Triple.HasPrimitiveVectorWith.exists_nat` obtains the vanishing power from a
+Noetherian hypothesis; here it is assumed instead, so the module may be infinite-dimensional. -/
+theorem _root_.IsSl2Triple.HasPrimitiveVectorWith.exists_nat_of_pow_toEnd_f_eq_zero {μ : K}
+    (P : t.HasPrimitiveVectorWith m μ) {k : ℕ} (hk : (toEnd K L M f ^ k) m = 0) :
+    ∃ n : ℕ, μ = n := by
+  obtain ⟨n, hn₁, hn₂⟩ := Nat.exists_not_and_succ_of_not_zero_of_exists
+    (p := fun n ↦ (toEnd K L M f ^ n) m = 0) (by simpa using P.ne_zero) ⟨k, hk⟩
+  refine ⟨n, ?_⟩
+  have := P.lie_e_pow_succ_toEnd_f n
+  rw [hn₂, lie_zero, eq_comm, smul_eq_zero_iff_left hn₁, mul_eq_zero, sub_eq_zero] at this
+  exact this.resolve_left (Nat.cast_add_one_ne_zero n)
 
 /-! ### Linear independence of the string -/
 
