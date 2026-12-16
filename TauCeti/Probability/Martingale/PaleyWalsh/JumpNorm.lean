@@ -9,7 +9,6 @@ public import TauCeti.Probability.Martingale.PaleyWalsh.FiniteFiltration
 import Mathlib.MeasureTheory.Function.FactorsThrough
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Completion
-import TauCeti.Probability.Martingale.Basic
 
 /-!
 # Predictable jump norms on finite fair-bit filtrations
@@ -96,7 +95,7 @@ theorem aestronglyMeasurable_norm_sub
     (hF : BinaryFiltrationThrough μ F b) {f : ℤ → Ω → E} (hf : Martingale f F μ)
     {j : ℤ} (hj : j ≤ b) :
     AEStronglyMeasurable[F (j - 1)] (fun ω ↦ ‖f j ω - f (j - 1) ω‖) μ := by
-  obtain ⟨N, r, -, hr, hind, hfair, hlevel⟩ := hF
+  obtain ⟨N, r, -, hr, hind, hfair, hlevel⟩ := hF.exists_independent_bits
   have := hind.isProbabilityMeasure
   have hjj : j - 1 ≤ j := by omega
   have hj' : j - 1 ≤ b := hjj.trans hj

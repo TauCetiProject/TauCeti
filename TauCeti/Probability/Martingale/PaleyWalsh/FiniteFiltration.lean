@@ -191,7 +191,7 @@ prefix sigma-algebras up to null sets. Bits after the last split need only be me
 with no independence or fairness requirement. The number of splits is at most `b.toNat`,
 so negative horizons have no splits. `TauCeti.binaryFiltrationThrough_iff` restates this
 with finitely many bits of uniform joint law. -/
-@[expose] def BinaryFiltrationThrough (μ : Measure Ω) (F : Filtration ℤ m) (b : ℤ) : Prop :=
+def BinaryFiltrationThrough (μ : Measure Ω) (F : Filtration ℤ m) (b : ℤ) : Prop :=
   ∃ (N : ℕ) (r : ℕ → Ω → Bool), N ≤ b.toNat ∧ (∀ i, Measurable (r i)) ∧
     iIndepFun (fun i : Fin N ↦ r i) μ ∧
     (∀ i < N, ∀ e, μ (r i ⁻¹' {e}) = 2⁻¹) ∧
@@ -201,23 +201,6 @@ with finitely many bits of uniform joint law. -/
       (∀ s, MeasurableSet[MeasurableSpace.comap
         (bitPrefix r (min j.toNat N)) inferInstance] s →
         ∃ A, MeasurableSet[F j] A ∧ s =ᵐ[μ] A)
-
-/-- The bits among the first `N` with index less than `j` generate the same
-sigma-algebra as the first `min j.toNat N` bits. -/
-theorem iSup_comap_of_lt_eq_comap_bitPrefix (r : ℕ → Ω → Bool) (N : ℕ) (j : ℤ) :
-    (⨆ i : Fin N, ⨆ (_ : ((i : ℕ) : ℤ) < j),
-      MeasurableSpace.comap (r i) (⊤ : MeasurableSpace Bool)) =
-      MeasurableSpace.comap (bitPrefix r (min j.toNat N)) inferInstance := by
-  rw [comap_bitPrefix_eq_iSup]
-  refine le_antisymm (iSup₂_le fun i hi ↦ le_iSup_of_le ⟨i, ?_⟩ le_rfl)
-    (iSup_le fun i ↦ le_iSup₂_of_le (⟨i, ?_⟩ : Fin N) ?_ le_rfl)
-  · have := i.isLt
-    omega
-  · have := i.isLt
-    omega
-  · have := i.isLt
-    simp only
-    omega
 
 /-- A finite binary filtration is given equivalently by at most `b.toNat` measurable bits
 with uniform joint law, such that up to null sets each level `F j` through `b` is generated
@@ -264,6 +247,20 @@ theorem binaryFiltrationThrough_iff {F : Filtration ℤ m} {b : ℤ} :
 namespace BinaryFiltrationThrough
 
 variable {F : Filtration ℤ m} {b : ℤ}
+
+/-- Elimination for finite binary filtrations: they provide at most `b.toNat` independent
+fair bits whose prefixes generate each level through `b` up to null sets. -/
+theorem exists_independent_bits (hF : BinaryFiltrationThrough μ F b) :
+    ∃ (N : ℕ) (r : ℕ → Ω → Bool), N ≤ b.toNat ∧ (∀ i, Measurable (r i)) ∧
+      iIndepFun (fun i : Fin N ↦ r i) μ ∧
+      (∀ i < N, ∀ e, μ (r i ⁻¹' {e}) = 2⁻¹) ∧
+      ∀ j ≤ b,
+        (∀ s, MeasurableSet[F j] s → ∃ A, MeasurableSet[MeasurableSpace.comap
+          (bitPrefix r (min j.toNat N)) inferInstance] A ∧ s =ᵐ[μ] A) ∧
+        (∀ s, MeasurableSet[MeasurableSpace.comap
+          (bitPrefix r (min j.toNat N)) inferInstance] s →
+          ∃ A, MeasurableSet[F j] A ∧ s =ᵐ[μ] A) :=
+  hF
 
 /-- A finite binary filtration through `b` is one through every earlier horizon. -/
 theorem mono (hF : BinaryFiltrationThrough μ F b) {c : ℤ} (hc : c ≤ b) :

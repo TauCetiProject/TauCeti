@@ -174,6 +174,23 @@ theorem comap_bitPrefix_eq_iSup (r : ℕ → Ω → Bool) (n : ℕ) :
   rw [← htop, hpre]
   exact MeasurableSpace.comap_process_pi fun i : Fin n ↦ r i
 
+/-- The bits among the first `N` with index less than `j` generate the same
+sigma-algebra as the first `min j.toNat N` bits. -/
+theorem iSup_comap_of_lt_eq_comap_bitPrefix (r : ℕ → Ω → Bool) (N : ℕ) (j : ℤ) :
+    (⨆ i : Fin N, ⨆ (_ : ((i : ℕ) : ℤ) < j),
+      MeasurableSpace.comap (r i) (⊤ : MeasurableSpace Bool)) =
+      MeasurableSpace.comap (bitPrefix r (min j.toNat N)) inferInstance := by
+  rw [comap_bitPrefix_eq_iSup]
+  refine le_antisymm (iSup₂_le fun i hi ↦ le_iSup_of_le ⟨i, ?_⟩ le_rfl)
+    (iSup_le fun i ↦ le_iSup₂_of_le (⟨i, ?_⟩ : Fin N) ?_ le_rfl)
+  · have := i.isLt
+    omega
+  · have := i.isLt
+    omega
+  · have := i.isLt
+    simp only
+    omega
+
 /-- The atom of the first `n` bits with prefix `e` is the union of the atoms of the first `n + 1`
 bits whose prefixes extend `e`. -/
 theorem bitPrefix_preimage_singleton_eq_union (r : ℕ → Ω → Bool) (n : ℕ) (e : Fin n → Bool) :
