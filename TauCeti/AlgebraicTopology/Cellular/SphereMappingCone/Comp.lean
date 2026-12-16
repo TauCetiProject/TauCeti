@@ -134,6 +134,40 @@ theorem characteristicCellPairMap_comp_skeletonPairMap_sphereMappingConeCompMap_
   simp only [map_sphereMappingConeTopCell, sphereMappingConeTopCellMap_unitBallHomeomorph]
   exact sphereMappingConeDiskMap_comp f g (mem_closedBall_zero_iff.1 x.down.property)
 
+variable (R : Type) [Ring R]
+
+/-- On cellular chains, `TauCeti.sphereMappingConeCompMap f g` fixes the basis vector of a cell of
+`Sⁿ⁺¹`. -/
+theorem cellularChainGroupMap_sphereMappingConeCompMap_sphereMappingConeSphereCell {m : ℕ}
+    (i : letI := sphereCWComplex h; cell (sphere (0 : EuclideanSpace ℝ ι) 1) m) :
+    letI := sphereMappingConeCWComplex h hk (f.comp g)
+    letI := sphereMappingConeCWComplex h hk f
+    cellularChainGroupMap _ _ (isCellular_sphereMappingConeCompMap h hk f g) (ModuleCat.of R R) m
+        (cellularChainBasis _ R m (sphereMappingConeSphereCell h hk (f.comp g) i)) =
+      cellularChainBasis _ R m (sphereMappingConeSphereCell h hk f i) := by
+  let _ := sphereMappingConeCWComplex h hk (f.comp g)
+  let _ := sphereMappingConeCWComplex h hk f
+  exact cellularChainGroupMap_cellularChainBasis _ _
+    (isCellular_sphereMappingConeCompMap h hk f g) R
+    fun y _ hy ↦ sphereMappingConeCompMap_map_sphereMappingConeSphereCell h hk f g i y hy
+
+/-- On cellular chains, `TauCeti.sphereMappingConeCompMap f g` multiplies the basis vector of the
+`(k + 1)`-cell by the degree of `g`. -/
+theorem cellularChainGroupMap_sphereMappingConeCompMap_sphereMappingConeTopCell {a : ℤ}
+    (hg : ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} R) k).obj
+      (ModuleCat.of R R)).map (TopCat.ofHom g) = a • 𝟙 _) :
+    letI := sphereMappingConeCWComplex h hk (f.comp g)
+    letI := sphereMappingConeCWComplex h hk f
+    cellularChainGroupMap _ _ (isCellular_sphereMappingConeCompMap h hk f g) (ModuleCat.of R R)
+        (k + 1) (cellularChainBasis _ R (k + 1) (sphereMappingConeTopCell h hk (f.comp g))) =
+      a • cellularChainBasis _ R (k + 1) (sphereMappingConeTopCell h hk f) := by
+  let _ := sphereMappingConeCWComplex h hk (f.comp g)
+  let _ := sphereMappingConeCWComplex h hk f
+  obtain ⟨m, rfl⟩ : ∃ m, k = m + 1 := ⟨k - 1, by omega⟩
+  exact cellularChainGroupMap_cellularChainBasis_of_comp_eq _ _ _ R _
+    (singularHomologyMap_diskBoundaryPairSphereCone _ g hg)
+    (characteristicCellPairMap_comp_skeletonPairMap_sphereMappingConeCompMap_top h hk f g)
+
 end Cellular
 
 section Homology
@@ -143,38 +177,6 @@ variable {ι : Type} [Fintype ι] {n k : ℕ} (h : Fintype.card ι = n + 1 + 1) 
   (g : C(sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1,
     sphere (0 : EuclideanSpace ℝ (Fin (k + 1))) 1))
   (R : Type) [Ring R]
-
-/-- On cellular chains, `TauCeti.sphereMappingConeCompMap f g` fixes the basis vector of a cell of
-`Sⁿ⁺¹`. -/
-theorem cellularChainGroupMap_sphereMappingConeCompMap_sphereMappingConeSphereCell {m : ℕ}
-    (i : letI := sphereCWComplex h; cell (sphere (0 : EuclideanSpace ℝ ι) 1) m) :
-    letI := sphereMappingConeCWComplex h hk.le (f.comp g)
-    letI := sphereMappingConeCWComplex h hk.le f
-    cellularChainGroupMap _ _ (isCellular_sphereMappingConeCompMap h hk.le f g) (ModuleCat.of R R) m
-        (cellularChainBasis _ R m (sphereMappingConeSphereCell h hk.le (f.comp g) i)) =
-      cellularChainBasis _ R m (sphereMappingConeSphereCell h hk.le f i) := by
-  let _ := sphereMappingConeCWComplex h hk.le (f.comp g)
-  let _ := sphereMappingConeCWComplex h hk.le f
-  exact cellularChainGroupMap_cellularChainBasis _ _
-    (isCellular_sphereMappingConeCompMap h hk.le f g) R
-    fun y _ hy ↦ sphereMappingConeCompMap_map_sphereMappingConeSphereCell h hk.le f g i y hy
-
-/-- On cellular chains, `TauCeti.sphereMappingConeCompMap f g` multiplies the basis vector of the
-`(k + 1)`-cell by the degree of `g`. -/
-theorem cellularChainGroupMap_sphereMappingConeCompMap_sphereMappingConeTopCell {a : ℤ}
-    (hg : ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} R) k).obj
-      (ModuleCat.of R R)).map (TopCat.ofHom g) = a • 𝟙 _) :
-    letI := sphereMappingConeCWComplex h hk.le (f.comp g)
-    letI := sphereMappingConeCWComplex h hk.le f
-    cellularChainGroupMap _ _ (isCellular_sphereMappingConeCompMap h hk.le f g) (ModuleCat.of R R)
-        (k + 1) (cellularChainBasis _ R (k + 1) (sphereMappingConeTopCell h hk.le (f.comp g))) =
-      a • cellularChainBasis _ R (k + 1) (sphereMappingConeTopCell h hk.le f) := by
-  let _ := sphereMappingConeCWComplex h hk.le (f.comp g)
-  let _ := sphereMappingConeCWComplex h hk.le f
-  obtain ⟨m, rfl⟩ : ∃ m, k = m + 1 := ⟨k - 1, by omega⟩
-  exact cellularChainGroupMap_cellularChainBasis_of_comp_eq _ _ _ R _
-    (singularHomologyMap_diskBoundaryPairSphereCone _ g hg)
-    (characteristicCellPairMap_comp_skeletonPairMap_sphereMappingConeCompMap_top h hk.le f g)
 
 /-- **`TauCeti.sphereMappingConeCompMap f g` preserves the homology class of the `(n + 1)`-cell**:
 it sends the class corresponding to `r` in `H_{n+1}(Sⁿ⁺¹ ∪_{f ∘ g} Dᵏ⁺¹; R) ≅ R` to the class
@@ -211,7 +213,7 @@ theorem map_sphereMappingConeCompMap_sphereMappingConeSingularHomologySphereLine
     (isCellular_sphereMappingConeCompMap h hk.le f g) R (n + 1) z
     (K.iCycles_moduleCatCyclesMk _ _ _ _ _) z' ?_
   rw [K'.iCycles_moduleCatCyclesMk,
-    ← cellularChainGroupMap_sphereMappingConeCompMap_sphereMappingConeSphereCell h hk f g R,
+    ← cellularChainGroupMap_sphereMappingConeCompMap_sphereMappingConeSphereCell h hk.le f g R,
     ← map_smul]
 
 /-- **`TauCeti.sphereMappingConeCompMap f g` multiplies the homology class of the `(k + 1)`-cell by
@@ -248,7 +250,7 @@ theorem map_sphereMappingConeCompMap_sphereMappingConeSingularHomologyTopCellLin
   rw [K'.iCycles_moduleCatCyclesMk]
   congr 1
   rw [map_smul,
-    cellularChainGroupMap_sphereMappingConeCompMap_sphereMappingConeTopCell h hk f g R hg,
+    cellularChainGroupMap_sphereMappingConeCompMap_sphereMappingConeTopCell h hk.le f g R hg,
     smul_assoc, smul_comm]
 
 end Homology
