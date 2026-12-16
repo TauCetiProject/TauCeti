@@ -239,6 +239,10 @@ theorem norm_eq_of_forall_norm_eq {F : ι → Type*} [∀ i, NormedAddCommGroup 
 coordinates of `f`. -/
 theorem toNorm_apply (f : lp E p) (i : ι) : toNorm f i = ‖f i‖ := (rfl)
 
+-- Mathlib does not mark `lp.norm_toNorm` as a simp lemma; the sequence of coordinate norms has
+-- the same norm as `f`, so `simp` uses it here.
+attribute [simp] norm_toNorm
+
 /-- **Coordinates of a limit in `ℓᵖ`.** If `fₙ → f` in `ℓᵖ`, `xₙ → x`, and `e (fₙ i) = A xₙ` for
 continuous maps `e` and `A` into a Hausdorff space, then `e (f i) = A x`. -/
 theorem map_apply_eq_of_tendsto [Fact (1 ≤ p)] {α X Y : Type*} [TopologicalSpace X]
