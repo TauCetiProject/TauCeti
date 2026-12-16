@@ -133,17 +133,6 @@ theorem one_mem_indClassesK0_isElementary_of_isPrimitiveRoot {n : ℕ} [NeZero n
 
 /-! ### The decomposition map on the unit -/
 
-omit [IsDomain O] [IsDiscreteValuationRing O] [Finite G] in
-/-- The base change of the trivial representation on `O` is the trivial representation:
-`A ⊗_O O` is identified with `A` by `TensorProduct.AlgebraTensorModule.rid`. -/
-def baseChangeTrivialEquiv {A : Type u} [CommRing A] [Algebra O A] :
-    (Representation.baseChange A (Representation.trivial O G O)).Equiv
-      (Representation.trivial A G A) where
-  toLinearEquiv := TensorProduct.AlgebraTensorModule.rid O A A
-  isIntertwining' g := by
-    ext
-    simp [Representation.baseChange_apply, Representation.trivial_apply]
-
 /-- **The decomposition map sends `1` to `1`.** The unit of `G₀(K[G])` is the class of the
 trivial line, which is the scalar extension of the trivial `O`-representation on `O`; its
 decomposition image is the reduction class of that representation, the class of the trivial
@@ -364,16 +353,20 @@ private theorem exactK0OfFamily_mem_span_reductionK0
         (Representation.baseChange (FractionRing O) (ρ c)).asModule))) :
     exactK0OfFamily S j ∈ Submodule.span ℤ (Set.range fun c ↦
       reductionK0 (IsLocalRing.ResidueField O) (ρ c)) := by
-  rw [← hx]
-  clear hx
-  induction hxspan using Submodule.span_induction with
-  | mem y hy =>
-    obtain ⟨c, rfl⟩ := hy
+  have hgen : Set.MapsTo
+      (decompositionMap (O := O) (K := FractionRing O) (G := G)).toIntLinearMap
+      (Set.range fun c ↦ ExactK0.of (FGModuleCat.of (FractionRing O)[G]
+        (Representation.baseChange (FractionRing O) (ρ c)).asModule))
+      (Set.range fun c ↦ reductionK0 (IsLocalRing.ResidueField O) (ρ c)) := by
+    rintro y ⟨c, rfl⟩
+    change decompositionMap (O := O) (K := FractionRing O) (G := G)
+        (ExactK0.of (FGModuleCat.of (FractionRing O)[G]
+          (Representation.baseChange (FractionRing O) (ρ c)).asModule)) ∈ _
     rw [decompositionMap_of_baseChange]
-    exact Submodule.subset_span (Set.mem_range_self c)
-  | zero => rw [map_zero]; exact Submodule.zero_mem _
-  | add y z _ _ hy hz => rw [map_add]; exact Submodule.add_mem _ hy hz
-  | smul a y _ hy => rw [map_zsmul]; exact Submodule.smul_mem _ a hy
+    exact Set.mem_range_self c
+  have hmem := Submodule.mapsTo_span hgen hxspan
+  rw [← hx]
+  exact hmem
 
 /-- The `j`-th standard basis vector of `ℤ^ι` is the Jordan–Hölder coordinate vector of
 the class `[S j]`: the coordinate map `Ψ` sends `[S j]` to `Pi.single j 1` by the
