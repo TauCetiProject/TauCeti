@@ -91,12 +91,12 @@ theorem evalRight_add (A₁ A₂ : Matrix n n R[X]) (B : Matrix n n R) :
   simp [evalRight]
 
 /-- Right evaluation of a constant matrix polynomial is the matrix itself. -/
-@[simp]
+@[simp↓]
 theorem evalRight_map_C (M B : Matrix n n R) : (M.map C).evalRight B = M := by
   simp [evalRight]
 
 /-- Left multiplication by a constant matrix commutes with right evaluation. -/
-@[simp]
+@[simp↓]
 theorem evalRight_map_C_mul (L : Matrix n n R) (A : Matrix n n R[X]) (B : Matrix n n R) :
     (L.map C * A).evalRight B = L * A.evalRight B := by
   simp [evalRight, eval_C_mul]
@@ -186,13 +186,13 @@ theorem evalRight_sub (A₁ A₂ : Matrix n n R[X]) (B : Matrix n n R) :
   simp [evalRight]
 
 /-- Right evaluation of `charmatrix M` at `B` equals `B - M`. -/
-@[simp]
+@[simp↓]
 theorem evalRight_charmatrix (M B : Matrix n n R) :
     (charmatrix M).evalRight B = B - M := by
   rw [evalRight, matPolyEquiv_charmatrix, eval_sub, eval_X, eval_C]
 
 /-- Right evaluation of `D * charmatrix B` at `B` vanishes. -/
-@[simp]
+@[simp↓]
 theorem evalRight_mul_charmatrix_self (D : Matrix n n R[X]) (B : Matrix n n R) :
     (D * charmatrix B).evalRight B = 0 := by
   rw [evalRight, map_mul, matPolyEquiv_charmatrix, eval_mul_X_sub_C]
@@ -231,7 +231,7 @@ theorem divByCharmatrixRight_sub (A₁ A₂ : Matrix n n R[X]) (B : Matrix n n R
   simp [divByCharmatrixRight, sub_divByMonicRight]
 
 /-- Right division of a constant matrix polynomial by `charmatrix B` is `0`. -/
-@[simp]
+@[simp↓]
 theorem divByCharmatrixRight_map_C (M B : Matrix n n R) :
     (M.map C).divByCharmatrixRight B = 0 := by
   rcases subsingleton_or_nontrivial R with _ | _
@@ -248,10 +248,10 @@ theorem divByCharmatrixRight_map_C (M B : Matrix n n R) :
 @[simp]
 theorem divByCharmatrixRight_one (B : Matrix n n R) :
     (1 : Matrix n n R[X]).divByCharmatrixRight B = 0 := by
-  simpa using divByCharmatrixRight_map_C (1 : Matrix n n R) B
+  rw [← Matrix.map_one C (map_zero C) (map_one C), divByCharmatrixRight_map_C]
 
 /-- Left multiplication by a constant matrix commutes with right division by `charmatrix B`. -/
-@[simp]
+@[simp↓]
 theorem divByCharmatrixRight_map_C_mul (L : Matrix n n R) (A : Matrix n n R[X])
     (B : Matrix n n R) :
     (L.map C * A).divByCharmatrixRight B = L.map C * A.divByCharmatrixRight B := by
@@ -276,7 +276,7 @@ theorem divByCharmatrixRight_mul_charmatrix_eq {A : Matrix n n R[X]} {B : Matrix
   rwa [h, Matrix.map_zero _ C_0, add_zero] at hdiv
 
 /-- Right division by `charmatrix B` cancels right multiplication by `charmatrix B`. -/
-@[simp]
+@[simp↓]
 theorem mul_divByCharmatrixRight_cancel (D : Matrix n n R[X]) (B : Matrix n n R) :
     (D * charmatrix B).divByCharmatrixRight B = D := by
   apply matPolyEquiv.injective
@@ -299,7 +299,7 @@ theorem mul_charmatrix_add_map_C_eq_iff {A D : Matrix n n R[X]} {B M : Matrix n 
 
 /-- Right division of `charmatrix M` by `charmatrix B` yields `1` (in particular, dividing
 `charmatrix B` by itself yields `1`). -/
-@[simp]
+@[simp↓]
 theorem divByCharmatrixRight_charmatrix (M B : Matrix n n R) :
     (charmatrix M).divByCharmatrixRight B = 1 :=
   (mul_charmatrix_add_map_C_eq_iff (D := 1) (M := B - M).mp <| matPolyEquiv.injective <| by
@@ -310,7 +310,7 @@ yields `1`. -/
 @[simp]
 theorem divByCharmatrixRight_diagonal_X (B : Matrix n n R) :
     (diagonal fun _ : n => (X : R[X])).divByCharmatrixRight B = 1 := by
-  simpa [charmatrix_zero, scalar_apply] using divByCharmatrixRight_charmatrix (0 : Matrix n n R) B
+  rw [← scalar_apply, ← charmatrix_zero, divByCharmatrixRight_charmatrix]
 
 /-- A matrix polynomial `A` has `charmatrix B` as a right factor if and only if
 `A.evalRight B = 0`. -/
