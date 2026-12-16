@@ -26,6 +26,8 @@ substitution that turns integrals over a half-line into integrals over `(0, π)`
 * `TauCeti.image_one_sub_cos_div_one_add_cos_Ioo`: it maps `(0, π)` onto `(0, ∞)`.
 * `TauCeti.sqrt_one_sub_sin_div_sqrt_one_add_sin`: where `cos θ ≥ 0`,
   `√(1 - sin θ) / √(1 + sin θ) = cos θ / (1 + sin θ)`.
+* `TauCeti.pi_mul_div_succ_eq_pi_div_two_of_odd`: for odd `n`, the middle index `(n + 1) / 2`
+  gives the angle `π * ((n + 1) / 2) / (n + 1) = π / 2`.
 -/
 
 public section
@@ -96,5 +98,14 @@ theorem sqrt_one_sub_sin_div_sqrt_one_add_sin {θ : ℝ} (hc0 : 0 ≤ cos θ) :
       nlinarith [sin_sq_add_cos_sq θ], sqrt_sq hc0]
   have hpos : 0 < 1 + sin θ := by linarith
   rw [hc, div_eq_div_iff (sqrt_pos.2 hpos).ne' hpos.ne', mul_assoc, mul_self_sqrt hpos.le]
+
+/-- For odd `n`, the middle index `(n + 1) / 2` satisfies `π * ((n + 1) / 2) / (n + 1) = π / 2`. -/
+theorem pi_mul_div_succ_eq_pi_div_two_of_odd {n : ℕ} (hn : Odd n) :
+    π * ((n + 1) / 2 : ℕ) / ((n : ℝ) + 1) = π / 2 := by
+  have h : (2 * ((n + 1) / 2 : ℕ) : ℝ) = n + 1 := mod_cast Nat.two_mul_div_two_of_even hn.add_one
+  have hk : (((n + 1) / 2 : ℕ) : ℝ) ≠ 0 :=
+    Nat.cast_ne_zero.mpr (Nat.div_pos (by have := hn.pos; omega) two_pos).ne'
+  rw [← h]
+  field_simp
 
 end TauCeti

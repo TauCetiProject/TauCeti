@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.Bipartite.StaggeredMass
 public import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.HalfAngle
 
 /-!
 # The staggered mass on the path
@@ -128,7 +129,7 @@ theorem abs_le_abs_of_staggeredPathHamiltonian_mulVec {t m E : ℝ} {v : Fin n �
 theorem pathSublattice_mulVec_pathSinVec_half (hn : Odd n) :
     pathSublattice n *ᵥ pathSinVec n ((n + 1) / 2) = pathSinVec n ((n + 1) / 2) := by
   ext x
-  rw [pathSublattice_mulVec, pathSinVec_apply, TauCeti.pi_mul_half_div hn]
+  rw [pathSublattice_mulVec, pathSinVec_apply, TauCeti.pi_mul_div_succ_eq_pi_div_two_of_odd hn]
   rcases Nat.even_or_odd (x : ℕ) with he | ho
   · rw [he.neg_one_pow, one_mul]
   · have h : (2 * (((x : ℕ) + 1) / 2 : ℕ) : ℝ) = (x : ℕ) + 1 :=

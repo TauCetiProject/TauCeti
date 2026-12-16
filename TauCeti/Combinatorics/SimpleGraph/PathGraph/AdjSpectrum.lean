@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Combinatorics.SimpleGraph.Hasse
 public import TauCeti.Combinatorics.SimpleGraph.Spectrum
 public import Mathlib.NumberTheory.Real.GoldenRatio
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.HalfAngle
 import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.RootsExtrema
@@ -81,15 +82,6 @@ theorem pathSinVec_ne_zero {n j : ℕ} (hj0 : 1 ≤ j) (hjn : j ≤ n) : pathSin
     nlinarith [pi_pos]
   linarith [sin_pos_of_pos_of_lt_pi hpos hlt]
 
-/-- For odd `n`, the middle index `(n + 1) / 2` satisfies `π * ((n + 1) / 2) / (n + 1) = π / 2`. -/
-theorem pi_mul_half_div {n : ℕ} (hn : Odd n) :
-    π * ((n + 1) / 2 : ℕ) / ((n : ℝ) + 1) = π / 2 := by
-  have h : (2 * ((n + 1) / 2 : ℕ) : ℝ) = n + 1 := mod_cast Nat.two_mul_div_two_of_even hn.add_one
-  have hk : (((n + 1) / 2 : ℕ) : ℝ) ≠ 0 :=
-    Nat.cast_ne_zero.mpr (Nat.div_pos (by have := hn.pos; omega) two_pos).ne'
-  rw [← h]
-  field_simp
-
 /-- The eigenvalue parametrization of the path is strictly antitone on its index range:
 `j ↦ 2 cos (π (j + 1) / (n + 1))` decreases strictly for `j ≤ n`. The angles are the
 Chebyshev nodes `Polynomial.Chebyshev.node (n + 1) (j + 1)`, whose ordering is
@@ -152,9 +144,8 @@ theorem adjMatrix_pathGraph_mulVec_pathSinVec (n j : ℕ) :
 /-- For odd `n` the middle sine vector lies in the kernel of `A(Pₙ)`. -/
 theorem adjMatrix_pathGraph_mulVec_pathSinVec_half {n : ℕ} (hn : Odd n) :
     (pathGraph n).adjMatrix ℝ *ᵥ pathSinVec n ((n + 1) / 2) = 0 := by
-  rw [adjMatrix_pathGraph_mulVec_pathSinVec, TauCeti.pi_mul_half_div hn, cos_pi_div_two,
-    mul_zero,
-    zero_smul]
+  rw [adjMatrix_pathGraph_mulVec_pathSinVec, TauCeti.pi_mul_div_succ_eq_pi_div_two_of_odd hn,
+    cos_pi_div_two, mul_zero, zero_smul]
 
 /-- **The adjacency spectrum of the path** (Brouwer–Haemers, §1.4.4; Cvetković–Rowlinson–Simić,
 §2.6): `A(Pₙ)` has the `n` simple eigenvalues `2 cos (π (j + 1) / (n + 1))` for `j = 0, …, n - 1`.
