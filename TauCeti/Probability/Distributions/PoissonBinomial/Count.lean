@@ -84,12 +84,13 @@ theorem iIndepFun.hasLaw_card_filter_mem
       (measurableSet_singleton 1)
   have hmass (i : ι) : P.real (X i ⁻¹' s i) = (μ i).real (s i) := by
     rw [measureReal_def, measureReal_def,
-      ← Measure.map_apply₀ (hX i).aemeasurable ((hX i).map_eq.symm ▸ hs i), (hX i).map_eq]
-  have (i : ι) : DecidablePred (· ∈ X i ⁻¹' s i) := fun ω ↦
-    inferInstanceAs (Decidable (X i ω ∈ s i))
-  convert hindep'.hasLaw_card_filter_mem hnull using 3
-  · simp only [Set.mem_preimage]
-  · exact Subtype.ext (hmass _).symm
+      ← Measure.map_apply₀ (hX i).aemeasurable
+        (by rw [(hX i).map_eq]; exact hs i), (hX i).map_eq]
+  -- Count the coordinate events, then replace their masses by those of the coordinate laws.
+  classical
+  have hlaw := (hindep'.hasLaw_card_filter_mem hnull).congr
+    (Y := fun ω ↦ #{i | X i ω ∈ s i}) (ae_of_all _ fun ω ↦ by simp only [Set.mem_preimage])
+  simpa only [hmass] using hlaw
 
 open Classical in
 /-- The number of events of a finite subfamily `s` that occur, when the events indexed by `s`
@@ -115,18 +116,14 @@ theorem iIndepSet.measureReal_card_filter_eq_one_eq_oneSuccessProb {Ω : Type*} 
     (hA : ∀ j ∈ Finset.Ico a n, NullMeasurableSet (A j) P)
     (hp : ∀ j ∈ Finset.Ico a n, p j = P.real (A j)) :
     P.real {ω | #{j ∈ Finset.Ico a n | ω ∈ A j} = 1} = TauCeti.oneSuccessProb p a n := by
-  have hlaw := hindep.hasLaw_card_filter_finset_mem hA
+  -- The probability of exactly one success is the mass at `1` of the law of the count.
+  have hone := (hindep.hasLaw_card_filter_finset_mem hA).measureReal_eq (p := (· = 1)) .of_discrete
+  rw [Set.ofPred_eq_eq_singleton] at hone
   calc P.real {ω | #{j ∈ Finset.Ico a n | ω ∈ A j} = 1}
-      = (poissonBinomialMeasure fun j : Finset.Ico a n ↦
-          (⟨P.real (A j), measureReal_nonneg, by have := hindep.isProbabilityMeasure; simp⟩ :
-            unitInterval)).real {1} := by
-        -- The probability of exactly one success is the mass at `1` of the law of the count.
-        simpa only [Set.ofPred_eq_eq_singleton] using
-          hlaw.measureReal_eq (p := (· = 1)) .of_discrete
-    _ = ∑ j ∈ (Finset.Ico a n).attach, P.real (A j) *
+      = ∑ j ∈ (Finset.Ico a n).attach, P.real (A j) *
           ∏ l ∈ (Finset.Ico a n).attach.erase j, (1 - P.real (A l)) := by
         -- Its Poisson-binomial mass at `1`, indexed by the trials `a, …, n - 1`.
-        rw [poissonBinomialMeasure_real_singleton_one, Finset.univ_eq_attach]
+        rw [hone, poissonBinomialMeasure_real_singleton_one, Finset.univ_eq_attach]
     _ = ∑ j ∈ (Finset.Ico a n).attach, p j * ∏ l ∈ (Finset.Ico a n).erase j, (1 - p l) := by
         -- Reindex the products over the trials `a, …, n - 1` and insert `p`.
         refine Finset.sum_congr rfl fun j _ ↦ ?_
