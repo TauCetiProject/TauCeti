@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Compactness.Compact
 public import TauCeti.Algebra.MonoidAlgebra.MapDomain
 public import TauCeti.Topology.Algebra.Group.OpenNormalSubgroup
+public import TauCeti.Topology.Algebra.Group.Subgroup
 public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.Basic
 
 /-!
@@ -33,6 +34,8 @@ algebras.
 
 * `TauCeti.completedGroupAlgebra.map R f hf`: the `R`-algebra homomorphism `R[[Γ]] →ₐ[R] R[[Δ]]`
   induced by a continuous homomorphism `f : Γ →* Δ`.
+* `TauCeti.completedGroupAlgebra.algebraOfLeCenter R hc`: the `R[[P]]`-algebra structure of
+  `R[[Γ]]` for a commutative subgroup `P` contained in the centre of `Γ`.
 * `TauCeti.completedGroupAlgebra.domCongr R e`: the `R`-algebra isomorphism `R[[Γ]] ≃ₐ[R] R[[Δ]]`
   induced by a topological isomorphism `e : Γ ≃ₜ* Δ`.
 
@@ -49,6 +52,8 @@ algebras.
   laws.
 * `TauCeti.completedGroupAlgebra.range_map_le_center`: the completed group algebra of a central
   subgroup is central.
+* `TauCeti.completedGroupAlgebra.algebraMap_algebraOfLeCenter`: under `algebraOfLeCenter`, an
+  element of `R[[P]]` acts through the map induced by the inclusion.
 * `TauCeti.completedGroupAlgebra.continuous_map`: `map` is continuous when the open normal
   quotients of `Γ` are finite.
 * `TauCeti.completedGroupAlgebra.map_surjective`: `map` is surjective when `f` is, for a compact
@@ -184,6 +189,27 @@ theorem range_map_le_center (hc : f.range ≤ Subgroup.center Δ) :
   rw [QuotientGroup.map_mk]
   have h : Commute (f γ) g := (Subgroup.mem_center_iff.mp (hc ⟨γ, rfl⟩) g).symm
   exact h.map (QuotientGroup.mk' V.toSubgroup)
+
+/-- **The `R[[P]]`-algebra structure of `R[[Γ]]`** for a commutative subgroup `P` contained in the
+centre of `Γ`: scalars act through the map `R[[P]] → R[[Γ]]` induced by the inclusion, whose image
+is central. It is not an instance, since it depends on the hypothesis `hc`. -/
+noncomputable abbrev algebraOfLeCenter {P : Subgroup Γ} [IsMulCommutative P]
+    (hc : P ≤ Subgroup.center Γ) :
+    Algebra (completedGroupAlgebra R P) (completedGroupAlgebra R Γ) :=
+  (map R P.subtype P.continuous_subtype).toRingHom.toAlgebra' fun c x ↦
+    (Subalgebra.mem_center_iff.mp (range_map_le_center R P.subtype P.continuous_subtype
+      (by rw [Subgroup.range_subtype]; exact hc) ⟨c, rfl⟩) x).symm
+
+variable {R} in
+/-- Under `algebraOfLeCenter`, an element of `R[[P]]` acts through the map induced by the
+inclusion `P → Γ`. -/
+@[simp]
+theorem algebraMap_algebraOfLeCenter {P : Subgroup Γ} [IsMulCommutative P]
+    (hc : P ≤ Subgroup.center Γ) (c : completedGroupAlgebra R P) :
+    letI := algebraOfLeCenter R hc
+    algebraMap (completedGroupAlgebra R P) (completedGroupAlgebra R Γ) c =
+      map R P.subtype P.continuous_subtype c :=
+  rfl
 
 /-- The `R`-algebra isomorphism `R[[Γ]] ≃ₐ[R] R[[Δ]]` induced by a topological isomorphism
 `e : Γ ≃ₜ* Δ`; its underlying map is `map R e (map_continuous e)`, and its inverse is

@@ -543,6 +543,14 @@ theorem finite_partiallyBlockedHomology {S : Finset (Fin n)}
     Module.Finite.equiv G.partiallyBlockedHomologyUnivEquiv.symm
   exact G.finite_partiallyBlockedHomology_of_subset (Finset.subset_univ S) fun t _ => hS t
 
+/-- If the columns `S` meet every link component, the partially blocked homology of `S` is
+finite-dimensional. This is `finite_partiallyBlockedHomology` with the hypothesis phrased through
+`componentOfColumn`. -/
+theorem finite_partiallyBlockedHomology_of_surjOn {S : Finset (Fin n)}
+    (hS : Set.SurjOn G.componentOfColumn S Set.univ) :
+    Module.Finite F (G.partiallyBlockedHomology S) :=
+  G.finite_partiallyBlockedHomology (G.exists_mem_sameCycle_of_surjOn hS)
+
 /-- **Fully blocked grid homology is `2 ^ (n - 1)` copies of simply blocked grid homology.** For a
 knot grid of size `n`, the dimension of `GH~` is `2 ^ (n - 1)` times the dimension of `G-hat`
 for any blocked column `i`. This is the dimension count of `GH~ ≅ G-hat ⊗ W ^ (n - 1)`. -/

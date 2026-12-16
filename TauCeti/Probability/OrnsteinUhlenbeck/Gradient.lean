@@ -33,6 +33,9 @@ The growth hypothesis makes `f`, `Df` and `∇ f` integrable against every kerne
 
 ## Main statements
 
+* `TauCeti.Probability.hasFDerivAt_integral_ouKernel`: for `g` differentiable with values in a
+  separable Banach space and `Dg` of polynomial growth, `x ↦ ∫ g d(ouKernel t x)` has derivative
+  `e^(-t) ∫ Dg d(ouKernel t x)`.
 * `TauCeti.Probability.hasFDerivAt_ouSemigroup`: `P_t f` has derivative
   `e^(-t) ∫ Df d(ouKernel t x)` at every `x`.
 * `TauCeti.Probability.differentiable_ouSemigroup`: `P_t f` is differentiable.
@@ -56,13 +59,16 @@ namespace TauCeti.Probability
 
 variable {ι : Type*} [Fintype ι]
 
-/-- **The derivative of the Ornstein–Uhlenbeck semigroup.** If `f` is differentiable and
-`‖Df(x)‖ ≤ C (1 + ‖x‖) ^ m` for every `x`, then for every real time `t` the function `P_t f` has
-derivative `e^(-t) ∫ Df d(ouKernel t x)` at `x`. -/
-theorem hasFDerivAt_ouSemigroup {f : EuclideanSpace ℝ ι → ℝ} (hf : Differentiable ℝ f)
-    {C : ℝ} {m : ℕ} (hf' : ∀ x, ‖fderiv ℝ f x‖ ≤ C * (1 + ‖x‖) ^ m) (t : ℝ)
-    (x : EuclideanSpace ℝ ι) :
-    HasFDerivAt (ouSemigroup t f) (Real.exp (-t) • ∫ y, fderiv ℝ f y ∂ouKernel t x) x := by
+/-- **Differentiation under the Ornstein–Uhlenbeck kernel.** If `g` is differentiable, with values
+in a separable Banach space, and `‖Dg(x)‖ ≤ C (1 + ‖x‖) ^ m` for every `x`, then for every real
+time `t` the function `x ↦ ∫ g d(ouKernel t x)` has derivative `e^(-t) ∫ Dg d(ouKernel t x)` at
+`x`. Allowing vector values lets this apply to `Df` as well as to `f`. -/
+theorem hasFDerivAt_integral_ouKernel {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    [CompleteSpace F] [SecondCountableTopology F] {g : EuclideanSpace ℝ ι → F}
+    (hg : Differentiable ℝ g) {C : ℝ} {m : ℕ} (hg' : ∀ x, ‖fderiv ℝ g x‖ ≤ C * (1 + ‖x‖) ^ m)
+    (t : ℝ) (x : EuclideanSpace ℝ ι) :
+    HasFDerivAt (fun x ↦ ∫ y, g y ∂ouKernel t x)
+      (Real.exp (-t) • ∫ y, fderiv ℝ g y ∂ouKernel t x) x := by
   set γ := stdGaussian (EuclideanSpace ℝ ι)
   set ρ := Real.exp (-t)
   set σ := √(1 - Real.exp (-2 * t))
@@ -73,35 +79,45 @@ theorem hasFDerivAt_ouSemigroup {f : EuclideanSpace ℝ ι → ℝ} (hf : Differ
     have : IsGaussian (γ.map fun z ↦ ρ • x + σ • z) := ouKernel_apply_eq_map t x ▸ inferInstance
     exact IsGaussian.hasGaussianLaw (by fun_prop)
   -- Near `x`, the substitution `z ↦ ρ • y + σ • z` grows at most linearly in `z`, uniformly in
-  -- `y`, so the polynomial bound on `Df` along it becomes one in `z`.
+  -- `y`, so the polynomial bound on `Dg` along it becomes one in `z`.
   have hbound (z y : EuclideanSpace ℝ ι) (hy : y ∈ ball x 1) :
-      ‖ρ • fderiv ℝ f (ρ • y + σ • z)‖ ≤ ρ * (C * (K ^ m * (1 + ‖z‖) ^ m)) := by
-    have hC : 0 ≤ C := by simpa using (norm_nonneg _).trans (hf' 0)
+      ‖ρ • fderiv ℝ g (ρ • y + σ • z)‖ ≤ ρ * (C * (K ^ m * (1 + ‖z‖) ^ m)) := by
+    have hC : 0 ≤ C := by simpa using (norm_nonneg _).trans (hg' 0)
     have hy' : ‖y‖ ≤ ‖x‖ + 1 := by
       rw [mem_ball, dist_eq_norm] at hy
       linarith [norm_le_norm_add_norm_sub' y x]
     rw [norm_smul, Real.norm_of_nonneg hρ, ← mul_pow]
-    refine mul_le_mul_of_nonneg_left ((hf' _).trans ?_) hρ
+    refine mul_le_mul_of_nonneg_left ((hg' _).trans ?_) hρ
     gcongr
     exact one_add_norm_smul_add_smul_le (Real.norm_of_nonneg hρ).le
       (Real.norm_of_nonneg (Real.sqrt_nonneg _)).le hy' z
   have h := hasFDerivAt_integral_of_dominated_of_fderiv_le (μ := γ)
-    (F := fun y z ↦ f (ρ • y + σ • z)) (F' := fun y z ↦ ρ • fderiv ℝ f (ρ • y + σ • z))
+    (F := fun y z ↦ g (ρ • y + σ • z)) (F' := fun y z ↦ ρ • fderiv ℝ g (ρ • y + σ • z))
     (bound := fun z ↦ ρ * (C * (K ^ m * (1 + ‖z‖) ^ m))) (ball_mem_nhds x one_pos)
-    (.of_forall fun y ↦ (hf.continuous.comp (by fun_prop)).aestronglyMeasurable)
-    (memLp_one_iff_integrable.1 (hφ.memLp_comp_of_norm_le (g := f)
-      (hf.continuous.comp (by fun_prop)).aestronglyMeasurable
-      (hf.norm_le_mul_one_add_norm_pow_succ hf') ENNReal.one_ne_top))
-    (((measurable_fderiv ℝ f).comp (by fun_prop)).const_smul ρ).aestronglyMeasurable
+    (.of_forall fun y ↦ (hg.continuous.comp (by fun_prop)).aestronglyMeasurable)
+    (memLp_one_iff_integrable.1 (hφ.memLp_comp_of_norm_le (g := g)
+      (hg.continuous.comp (by fun_prop)).aestronglyMeasurable
+      (hg.norm_le_mul_one_add_norm_pow_succ hg') ENNReal.one_ne_top))
+    (((measurable_fderiv ℝ g).comp (by fun_prop)).const_smul ρ).aestronglyMeasurable
     (.of_forall hbound)
     ((((IsGaussian.integrable_one_add_norm_pow m).const_mul _).const_mul _).const_mul _)
     (.of_forall fun z y _ ↦ by
-      have h := (hf (ρ • y + σ • z)).hasFDerivAt.comp y
+      have h := (hg (ρ • y + σ • z)).hasFDerivAt.comp y
         (((hasFDerivAt_id y).const_smul ρ).add_const (σ • z))
       rwa [ContinuousLinearMap.comp_smul, ContinuousLinearMap.comp_id] at h)
-  have hfun : (fun y ↦ ∫ z, f (ρ • y + σ • z) ∂γ) = ouSemigroup t f :=
-    funext fun y ↦ by rw [ouSemigroup_def, integral_ouKernel_eq_integral_stdGaussian]
+  have hfun : (fun y ↦ ∫ z, g (ρ • y + σ • z) ∂γ) = fun y ↦ ∫ y', g y' ∂ouKernel t y :=
+    funext fun y ↦ (integral_ouKernel_eq_integral_stdGaussian t g y).symm
   rwa [hfun, integral_smul, ← integral_ouKernel_eq_integral_stdGaussian] at h
+
+/-- **The derivative of the Ornstein–Uhlenbeck semigroup.** If `f` is differentiable and
+`‖Df(x)‖ ≤ C (1 + ‖x‖) ^ m` for every `x`, then for every real time `t` the function `P_t f` has
+derivative `e^(-t) ∫ Df d(ouKernel t x)` at `x`. -/
+theorem hasFDerivAt_ouSemigroup {f : EuclideanSpace ℝ ι → ℝ} (hf : Differentiable ℝ f)
+    {C : ℝ} {m : ℕ} (hf' : ∀ x, ‖fderiv ℝ f x‖ ≤ C * (1 + ‖x‖) ^ m) (t : ℝ)
+    (x : EuclideanSpace ℝ ι) :
+    HasFDerivAt (ouSemigroup t f) (Real.exp (-t) • ∫ y, fderiv ℝ f y ∂ouKernel t x) x := by
+  rw [show ouSemigroup t f = fun x ↦ ∫ y, f y ∂ouKernel t x from funext (ouSemigroup_def t f)]
+  exact hasFDerivAt_integral_ouKernel hf hf' t x
 
 /-- If `f` is differentiable with derivative of at most polynomial growth, then `P_t f` is
 differentiable for every real time `t`. -/
