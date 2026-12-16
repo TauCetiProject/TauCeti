@@ -52,6 +52,13 @@ quotients.
 `Finset.sum_div_sub_lt_sum_div_sub` is the strict monotonicity of a sum of simple poles
 `∑ i ∈ s, w i / (f i - t)` with nonnegative weights, not all zero, in `t` above every pole.
 
+`Finset.sum_mul_sum_le_sum_mul_sum_of_nonneg_minors` is a `2 × 2` case of the Cauchy–Binet
+formula: if the products of the `2 × 2` minors `u₁ i * u₂ j - u₁ j * u₂ i` and
+`v₁ i * v₂ j - v₁ j * v₂ i` are nonnegative, then so is the minor
+`(∑ u₁ v₁) (∑ u₂ v₂) - (∑ u₁ v₂) (∑ u₂ v₁)` of the sums. Applied to Toeplitz matrices of
+coefficients, it is the step by which the coefficients of a product of normal polynomials
+inherit log-concavity.
+
 `Finset.sum_mul_div_sum_nonneg` shows that a weighted mean of nonnegative values with
 nonnegative weights is nonnegative, even when the weights sum to zero. The proof of the
 weighted Hardy inequality uses this bound.
@@ -196,6 +203,33 @@ theorem sum_mul_div_sum_nonneg {ι K : Type*} [DivisionSemiring K] [LinearOrder 
     [IsStrictOrderedRing K] {s : Finset ι} {w a : ι → K} (hw : ∀ i ∈ s, 0 ≤ w i)
     (ha : ∀ i ∈ s, 0 ≤ a i) : 0 ≤ (∑ i ∈ s, w i * a i) / ∑ i ∈ s, w i :=
   div_nonneg (sum_nonneg fun i hi ↦ mul_nonneg (hw i hi) (ha i hi)) (sum_nonneg hw)
+
+/-- **A `2 × 2` Cauchy–Binet inequality.** If for all `i, j ∈ s` the `2 × 2` minors
+`u₁ i * u₂ j - u₁ j * u₂ i` and `v₁ i * v₂ j - v₁ j * v₂ i` have a nonnegative product, then the
+minor `(∑ u₁ v₁) (∑ u₂ v₂) - (∑ u₁ v₂) (∑ u₂ v₁)` of the sums is nonnegative. Twice that minor is
+the sum of these products over all `i, j ∈ s`. -/
+theorem sum_mul_sum_le_sum_mul_sum_of_nonneg_minors {ι R : Type*} [CommRing R] [LinearOrder R]
+    [IsStrictOrderedRing R] (s : Finset ι) (u₁ u₂ v₁ v₂ : ι → R)
+    (h : ∀ i ∈ s, ∀ j ∈ s, 0 ≤ (u₁ i * u₂ j - u₁ j * u₂ i) * (v₁ i * v₂ j - v₁ j * v₂ i)) :
+    (∑ i ∈ s, u₁ i * v₂ i) * (∑ i ∈ s, u₂ i * v₁ i) ≤
+      (∑ i ∈ s, u₁ i * v₁ i) * (∑ i ∈ s, u₂ i * v₂ i) := by
+  set G : ι → ι → R := fun i j ↦ u₁ i * v₁ i * (u₂ j * v₂ j) - u₁ i * v₂ i * (u₂ j * v₁ j)
+  have hG : ∑ i ∈ s, ∑ j ∈ s, G i j =
+      (∑ i ∈ s, u₁ i * v₁ i) * (∑ i ∈ s, u₂ i * v₂ i) -
+        (∑ i ∈ s, u₁ i * v₂ i) * (∑ i ∈ s, u₂ i * v₁ i) := by
+    simp only [G, sum_sub_distrib, sum_mul_sum]
+  -- each product of minors is `G i j + G j i`
+  have hsum : ∑ i ∈ s, ∑ j ∈ s, (u₁ i * u₂ j - u₁ j * u₂ i) * (v₁ i * v₂ j - v₁ j * v₂ i) =
+      2 * ∑ i ∈ s, ∑ j ∈ s, G i j := by
+    rw [two_mul]
+    nth_rw 2 [sum_comm]
+    rw [← sum_add_distrib]
+    refine sum_congr rfl fun i _ ↦ ?_
+    rw [← sum_add_distrib]
+    exact sum_congr rfl fun j _ ↦ by simp only [G]; ring
+  have h0 : 0 ≤ 2 * ∑ i ∈ s, ∑ j ∈ s, G i j :=
+    hsum ▸ sum_nonneg fun i hi ↦ sum_nonneg fun j hj ↦ h i hi j hj
+  exact sub_nonneg.1 (hG ▸ nonneg_of_mul_nonneg_right h0 two_pos)
 
 end Finset
 
