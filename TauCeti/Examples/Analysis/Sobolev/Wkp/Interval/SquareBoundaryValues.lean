@@ -46,7 +46,8 @@ open scoped ENNReal
 namespace TauCeti.Examples.UnitIntervalSquare
 
 open Wkp
-open PDE (intervalDomain lineEquiv coe_intervalDomain_eq_ball isBounded_intervalDomain)
+open PDE (intervalDomain lineEquiv isBounded_intervalDomain forall_starConvex_intervalDomain
+  closure_intervalDomain)
 
 /-! ### The domain -/
 
@@ -55,19 +56,6 @@ abbrev half : EuclideanSpace ℝ (Fin 1) := lineEquiv (1 / 2)
 
 theorem half_mem_intervalDomain : half ∈ intervalDomain 0 1 := by
   norm_num
-
-/-- `(0, 1)` is star-shaped with respect to every point of the ball of radius `1/2` about `1/2`,
-since it is that ball. -/
-theorem forall_starConvex_intervalDomain :
-    ∀ y ∈ ball half (1 / 2),
-      StarConvex ℝ y (intervalDomain 0 1 : Set (EuclideanSpace ℝ (Fin 1))) := by
-  rw [coe_intervalDomain_eq_ball, zero_add, sub_zero]
-  exact fun y hy => (convex_ball _ _).starConvex hy
-
-/-- The closure of `(0, 1)` in `ℝ¹` is the closed ball `[0, 1]` of radius `1/2` about `1/2`. -/
-theorem closure_intervalDomain :
-    closure (intervalDomain 0 1 : Set (EuclideanSpace ℝ (Fin 1))) = closedBall half (1 / 2) := by
-  rw [coe_intervalDomain_eq_ball, zero_add, sub_zero, closure_ball _ (by norm_num)]
 
 /-! ### The Sobolev class of `x²` -/
 
@@ -110,7 +98,7 @@ theorem evalL_squareClass (x : intervalDomain 0 1) :
   rw [squareClass, evalL_polynomialL, coe_square]
 
 /-- The precise representative of `x²` in `W^{2,p}(0, 1)` is `x²` at every point of `(0, 1)`. -/
-theorem preciseRepresentative_squareClass_eqOn :
+theorem eqOn_preciseRepresentative_squareClass :
     EqOn (preciseRepresentative volume (value 2 (squareClass p))) (fun x => x 0 ^ 2)
       (intervalDomain 0 1) :=
   fun x hx => by
@@ -127,14 +115,16 @@ theorem evalL_squareClass_half :
 
 theorem zero_mem_closure_intervalDomain :
     0 ∈ closure (intervalDomain 0 1 : Set (EuclideanSpace ℝ (Fin 1))) := by
-  rw [closure_intervalDomain, mem_closedBall, dist_zero_left, LinearIsometryEquiv.norm_map]
+  rw [closure_intervalDomain zero_lt_one, mem_closedBall, dist_zero_left,
+    LinearIsometryEquiv.norm_map]
   norm_num
 
 theorem single_one_mem_closure_intervalDomain :
     EuclideanSpace.single (0 : Fin 1) (1 : ℝ) ∈
       closure (intervalDomain 0 1 : Set (EuclideanSpace ℝ (Fin 1))) := by
-  rw [closure_intervalDomain, mem_closedBall, ← PDE.lineEquiv_ofLp_zero (EuclideanSpace.single _ _),
-    LinearIsometryEquiv.dist_map, Real.dist_eq]
+  rw [closure_intervalDomain zero_lt_one, mem_closedBall,
+    ← PDE.lineEquiv_ofLp_zero (EuclideanSpace.single _ _), LinearIsometryEquiv.dist_map,
+    Real.dist_eq]
   norm_num
 
 /-- A representative of `x²` in `W^{2,p}(0, 1)` that is continuous on `[0, 1]` is `x²` on all of
@@ -215,7 +205,7 @@ theorem card_lt_one_mul_or :
 
 /-- The component of the weak gradient of `x²` along `3` has a representative uniformly
 continuous on `(0, 1)`, and it is `6x` there. -/
-theorem exists_uniformContinuousOn_evalTupleL_iteratedGradient_squareClass :
+theorem exists_uniformContinuousOn_ae_eq_evalTupleL_iteratedGradient_squareClass :
     ∃ g : EuclideanSpace ℝ (Fin 1) → ℝ, UniformContinuousOn g (intervalDomain 0 1) ∧
       (fun x => IteratedGradient.evalTupleL 0 ![three]
         (iteratedGradient 0 (toOrderL (Nat.le_add_left 1 1) (squareClass p)) x))
