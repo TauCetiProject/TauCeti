@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Curves.Cohomology.Trace.Connected
 public import TauCeti.AlgebraicGeometry.Cohomology.ConnectedComponents.Differentials
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Restrict
 import TauCeti.AlgebraicGeometry.Curves.Cohomology.Disconnected.Basic
+import TauCeti.LinearAlgebra.Dual.Pi
 
 /-!
 # The ground-field residue trace of a smooth proper curve
@@ -39,40 +40,9 @@ noncomputable section
 variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
   [IsProper (X ↘ Spec (.of k))] [SmoothOfRelativeDimension 1 (X ↘ Spec (.of k))]
 
-section Generic
-
-variable {R M ι : Type*} {N : ι → Type*} [CommRing R] [Fintype ι] [AddCommGroup M] [Module R M]
-  [∀ i, AddCommGroup (N i)] [∀ i, Module R (N i)]
-
-/-- The sum of linear forms on the factors of a finite product decomposition. -/
-private def sumComponentForms (e : M ≃ₗ[R] ∀ i, N i) (f : ∀ i, Module.Dual R (N i)) :
-    Module.Dual R M :=
-  ∑ i, (f i).comp ((LinearMap.proj i).comp e.toLinearMap)
-
-/-- The sum of linear forms on the factors evaluates componentwise. -/
-private theorem sumComponentForms_apply (e : M ≃ₗ[R] ∀ i, N i) (f : ∀ i, Module.Dual R (N i))
-    (x : M) : sumComponentForms e f x = ∑ i, f i (e x i) := by
-  simp only [sumComponentForms, LinearMap.sum_apply, LinearMap.comp_apply, LinearMap.proj_apply,
-    LinearEquiv.coe_toLinearMap]
-
-/-- The sum of linear forms on the factors is surjective as soon as one of the forms is. -/
-private theorem sumComponentForms_surjective (e : M ≃ₗ[R] ∀ i, N i)
-    (f : ∀ i, Module.Dual R (N i)) (i : ι) (hf : Function.Surjective (f i)) :
-    Function.Surjective (sumComponentForms e f) := by
-  classical
-  intro c
-  obtain ⟨a, rfl⟩ := hf c
-  refine ⟨e.symm (Pi.single i a), ?_⟩
-  rw [sumComponentForms_apply, LinearEquiv.apply_symm_apply,
-    Fintype.sum_eq_single i (fun j hj ↦ by rw [Pi.single_eq_of_ne hj, map_zero]),
-    Pi.single_eq_same]
-
-end Generic
-
 /-- On a curve with finitely many open connected components, the sum of the residue traces of the
 components, applied to the component restrictions. -/
-private def disconnectedResidueTrace [LocallyConnectedSpace X] [Finite (ConnectedComponents X)]
-    [Fintype (ConnectedComponents X)] :
+private def disconnectedResidueTrace [LocallyConnectedSpace X] [Fintype (ConnectedComponents X)] :
     Module.Dual k (Cohomology (X.relativeDifferentials k) 1) :=
   sumComponentForms (cohomologyDifferentialsConnectedComponentsLinearEquiv k 1)
     fun C ↦ relativeDifferentialsResidueTraceOverGroundFieldOfConnected
@@ -99,7 +69,7 @@ theorem relativeDifferentialsResidueTraceOverGroundField_eq_of_connected [Connec
 
 /-- The sum of the component residue traces evaluates componentwise. -/
 private theorem disconnectedResidueTrace_apply [LocallyConnectedSpace X]
-    [Finite (ConnectedComponents X)] [Fintype (ConnectedComponents X)]
+    [Fintype (ConnectedComponents X)]
     (x : Cohomology (X.relativeDifferentials k) 1) :
     disconnectedResidueTrace x = ∑ C : ConnectedComponents X,
         relativeDifferentialsResidueTraceOverGroundFieldOfConnected
