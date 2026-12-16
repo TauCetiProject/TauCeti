@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Operator.SNumbers.Basic
+public import TauCeti.Analysis.Normed.Operator.SNumbers.IndexLaws
 public import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.MinMax
 
 /-!
@@ -14,6 +15,8 @@ public import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.MinMax
 The approximation numbers form a strict s-number sequence. They also dominate every
 s-number sequence: perturbation by a rank-at-most-`n` operator bounds the `n`-th term by
 the approximation error.
+The approximation numbers are additive and multiplicative
+(`TauCeti.SNumbers.isAdditive_approximation`, `TauCeti.SNumbers.isMultiplicative_approximation`).
 
 The approximation family uses the existing `ContinuousLinearMap.singularValue` directly,
 without a second name, infimum or parallel calculus. The strict normalization is supplied by
@@ -71,5 +74,21 @@ theorem IsSNumberSequence.le_singularValue {s : SNumberFamily 𝕜}
   refine ContinuousLinearMap.le_singularValue_iff.mpr fun R hR ↦ ?_
   have h := hs.add_le R (T - R) n
   simpa [hs.eq_zero_of_rank_le hR] using h
+
+/-- The approximation numbers are additive: `a_{m+n}(S + T) ≤ aₘ(S) + aₙ(T)`. -/
+theorem isAdditive_approximation : IsAdditive (approximation (𝕜 := 𝕜)) :=
+  ⟨fun S T m n ↦ by
+    simpa only [approximation_apply] using S.singularValue_add_index_le T m n⟩
+
+/-- The approximation numbers are multiplicative: `a_{m+n}(S ∘ T) ≤ aₘ(S) aₙ(T)`. -/
+theorem isMultiplicative_approximation : IsMultiplicative (approximation (𝕜 := 𝕜)) :=
+  ⟨fun S T m n ↦ by
+    simpa only [approximation_apply] using S.singularValue_comp_add_le_mul T m n⟩
+
+/-- The constructor recovers the s-number axioms of the approximation numbers. -/
+example : IsSNumberSequence (approximation (𝕜 := 𝕜)) :=
+  have hs := isSNumberSequence_approximation (𝕜 := 𝕜)
+  .of_isAdditive_of_isMultiplicative hs.norm isAdditive_approximation
+    isMultiplicative_approximation hs.eq_zero_of_rank_le hs.normalize
 
 end TauCeti.SNumbers

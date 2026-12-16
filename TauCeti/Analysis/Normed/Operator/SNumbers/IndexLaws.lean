@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Operator.SNumbers.Approximation
+public import TauCeti.Analysis.Normed.Operator.SNumbers.Basic
 
 /-!
 # Additive and multiplicative s-number families
@@ -29,8 +29,6 @@ of an s-number sequence.
   at index `1` decreases with the index.
 * `TauCeti.SNumbers.IsSNumberSequence.of_isAdditive_of_isMultiplicative`: an additive and
   multiplicative family with the norm, rank and normalization clauses is an s-number sequence.
-* `TauCeti.SNumbers.isAdditive_approximation`, `TauCeti.SNumbers.isMultiplicative_approximation`:
-  the approximation numbers are additive and multiplicative.
 
 ## References
 
@@ -111,26 +109,11 @@ theorem IsSNumberSequence.of_isAdditive_of_isMultiplicative
       s (ContinuousLinearMap.id 𝕜 (EuclideanSpace 𝕜 (Fin (n + 1)))) n = 1) :
     IsSNumberSequence s where
   norm := norm
-  antitone T := hadd.antitone (eq_zero_of_rank_le (by simp)) T
+  antitone T := hadd.antitone (eq_zero_of_rank_le <| by
+    simp only [ContinuousLinearMap.toLinearMap_zero, LinearMap.rank_zero, zero_le]) T
   add_le S T n := hadd.add_le S (norm T).le n
   comp_le B T A n := hmul.comp_le T (norm B).le (norm A).le n
   eq_zero_of_rank_le := eq_zero_of_rank_le
   normalize := normalize
-
-/-- The approximation numbers are additive: `a_{m+n}(S + T) ≤ aₘ(S) + aₙ(T)`. -/
-theorem isAdditive_approximation : IsAdditive (approximation (𝕜 := 𝕜)) :=
-  ⟨fun S T m n ↦ by
-    simpa only [approximation_apply] using S.singularValue_add_index_le T m n⟩
-
-/-- The approximation numbers are multiplicative: `a_{m+n}(S ∘ T) ≤ aₘ(S) aₙ(T)`. -/
-theorem isMultiplicative_approximation : IsMultiplicative (approximation (𝕜 := 𝕜)) :=
-  ⟨fun S T m n ↦ by
-    simpa only [approximation_apply] using S.singularValue_comp_add_le_mul T m n⟩
-
-/-- The constructor recovers the s-number axioms of the approximation numbers. -/
-example : IsSNumberSequence (approximation (𝕜 := 𝕜)) :=
-  have hs := isSNumberSequence_approximation (𝕜 := 𝕜)
-  .of_isAdditive_of_isMultiplicative hs.norm isAdditive_approximation
-    isMultiplicative_approximation hs.eq_zero_of_rank_le hs.normalize
 
 end TauCeti.SNumbers
