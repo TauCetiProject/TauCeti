@@ -178,24 +178,6 @@ private theorem sum_mul_tsum_traceAddChar_eq_tsum_gaussSum (χ : Grossencharacte
   rw [gaussSum_def, _root_.gaussSum, Finset.sum_mul]
   exact Finset.sum_congr rfl fun x _ ↦ by ring
 
--- Multiplying a frequency by an element of one factor leaves it dual to the other factor.
-private theorem mul_mem_dual_of_mem_dual_mul {𝔞 F : Ideal (𝓞 K)} (a : 𝔞)
-    (J : (FractionalIdeal (𝓞 K)⁰ K)ˣ)
-    (hJ : (J : FractionalIdeal (𝓞 K)⁰ K) = (𝔞 : FractionalIdeal (𝓞 K)⁰ K) *
-      (F : FractionalIdeal (𝓞 K)⁰ K))
-    (z : (FractionalIdeal.dualEquiv ℤ ℚ J : Submodule (𝓞 K) K)) :
-    algebraMap (𝓞 K) K a * (z : K) ∈
-      (FractionalIdeal.dual ℤ ℚ (F : FractionalIdeal (𝓞 K)⁰ K) : Submodule (𝓞 K) K) := by
-  have hF := right_ne_zero_of_mul (hJ ▸ J.ne_zero)
-  have hle : FractionalIdeal.dual ℤ ℚ (J : FractionalIdeal (𝓞 K)⁰ K) *
-      (𝔞 : FractionalIdeal (𝓞 K)⁰ K) ≤ FractionalIdeal.dual ℤ ℚ (F : FractionalIdeal (𝓞 K)⁰ K) := by
-    rw [FractionalIdeal.le_dual_iff ℤ ℚ hF, mul_assoc, ← hJ,
-      FractionalIdeal.dual_mul_self ℤ ℚ J.ne_zero]
-  have hz : (z : K) ∈ FractionalIdeal.dual ℤ ℚ (J : FractionalIdeal (𝓞 K)⁰ K) := by
-    simpa only [FractionalIdeal.coe_dualEquiv, FractionalIdeal.mem_coeToSubmodule] using z.property
-  rw [FractionalIdeal.mem_coeToSubmodule, mul_comm]
-  exact hle (FractionalIdeal.mul_mem_mul hz (FractionalIdeal.mem_coeIdeal_of_mem _ a.property))
-
 open scoped Classical in
 /-- Poisson summation for the theta series of an integral ideal `𝔞` prime to the finite
 conductor. The frequencies lie in the trace dual of `𝔞 𝔣₀`, where `𝔣₀` is the finite conductor.
@@ -212,8 +194,11 @@ theorem heckeTheta_eq_mul_tsum_traceDual_gaussSum (χ : Grossencharacter K 𝔪)
     let scale (z : (D : Submodule (𝓞 K) K)) :
         (FractionalIdeal.dual ℤ ℚ (F : FractionalIdeal (𝓞 K)⁰ K) : Submodule (𝓞 K) K) :=
       ⟨algebraMap (𝓞 K) K a₀ * z, by
-        exact mul_mem_dual_of_mem_dual_mul (F := F) a₀ J
-          (by rw [Units.val_mk0, FractionalIdeal.coeIdeal_mul]) z⟩
+        rw [FractionalIdeal.mem_coeToSubmodule, mul_comm]
+        refine FractionalIdeal.dual_mul_mul_le_dual ℤ ℚ (𝔞 : FractionalIdeal (𝓞 K)⁰ K) _
+          (FractionalIdeal.mul_mem_mul ?_ (FractionalIdeal.mem_coeIdeal_of_mem _ a₀.property))
+        simpa only [D, J, FractionalIdeal.mem_coeToSubmodule, FractionalIdeal.coe_dualEquiv,
+          Units.val_mk0, FractionalIdeal.coeIdeal_mul] using z.property⟩
     χ.heckeTheta (Units.mk0 (𝔞 : FractionalIdeal (𝓞 K)⁰ K)
         (FractionalIdeal.coeIdeal_ne_zero.mpr h𝔞)) y =
       (ZLattice.covolume (idealLattice K J) : ℂ)⁻¹ * (-I) ^ χ.harmonicDegree *

@@ -97,17 +97,33 @@ def quotientProdMulEquivOfSection (r : R ⧸ J → I)
       right_inv := fun a ↦ Subtype.ext (add_sub_cancel _ _) }
 
 /-- The equivalence sends a residue class and an element of the product ideal to their translate. -/
+@[simp]
 theorem coe_quotientProdMulEquivOfSection_apply (r : R ⧸ J → I)
     (hr : ∀ x, Ideal.Quotient.mk J (r x) = x) (x : R ⧸ J) (b : (I * J : Ideal R)) :
     (I.quotientProdMulEquivOfSection r hr (x, b) : R) = (r x : R) + b :=
   (rfl)
 
 /-- Reducing the translated element modulo `J` recovers its residue coordinate. -/
-@[simp]
+@[simp↓]
 theorem mk_quotientProdMulEquivOfSection_apply (r : R ⧸ J → I)
     (hr : ∀ x, Ideal.Quotient.mk J (r x) = x) (x : R ⧸ J) (b : (I * J : Ideal R)) :
     Ideal.Quotient.mk J (I.quotientProdMulEquivOfSection r hr (x, b) : R) = x :=
   congrArg Prod.fst ((I.quotientProdMulEquivOfSection r hr).symm_apply_apply (x, b))
+
+/-- The inverse takes the residue class of the given element of `I`. -/
+@[simp]
+theorem quotientProdMulEquivOfSection_symm_apply_fst (r : R ⧸ J → I)
+    (hr : ∀ x, Ideal.Quotient.mk J (r x) = x) (a : I) :
+    ((I.quotientProdMulEquivOfSection r hr).symm a).1 = Ideal.Quotient.mk J a :=
+  (rfl)
+
+/-- The second coordinate of the inverse subtracts the chosen residue representative. -/
+@[simp]
+theorem coe_quotientProdMulEquivOfSection_symm_apply_snd (r : R ⧸ J → I)
+    (hr : ∀ x, Ideal.Quotient.mk J (r x) = x) (a : I) :
+    (((I.quotientProdMulEquivOfSection r hr).symm a).2 : R) =
+      (a : R) - r (Ideal.Quotient.mk J a) :=
+  (rfl)
 
 end CommRing
 

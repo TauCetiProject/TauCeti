@@ -555,6 +555,16 @@ theorem count_dual_one_eq_neg_count_differentIdeal [IsTorsionFree R S]
       -count L v (differentIdeal R S : FractionalIdeal S⁰ L) := by
   rw [coeIdeal_differentIdeal R K L S, count_inv, neg_neg]
 
+/-- Multiplying the trace dual of a product by one factor gives a subideal of the
+trace dual of the other factor. -/
+theorem dual_mul_mul_le_dual (I J : FractionalIdeal S⁰ L) :
+    dual R K (I * J) * I ≤ dual R K J := by
+  by_cases hI : I = 0
+  · simp [hI]
+  by_cases hJ : J = 0
+  · simp [hJ]
+  rw [le_dual_iff R K hJ, mul_assoc, dual_mul_self R K (mul_ne_zero hI hJ)]
+
 section DualEquiv
 
 /-- In a finite separable extension of fraction fields of Dedekind domains, the trace dual
