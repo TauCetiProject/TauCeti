@@ -51,6 +51,7 @@ normality of `H` in the ambient group (`SemidirectProduct.mulEquivSup`).
   `∏ i ∈ Finset.range k, ν ((φ s.right ^ i) s.left)`.
 * `TauCeti.inl_mul_inl_mul_inr_mul_inv`: conjugating `inl a * inr g` by `inl x` replaces
   `a` by `x * a * (φ g x)⁻¹`; `TauCeti.inl_mul_inl_mul_inr_mul_inv_eq_of_eq` reads it backwards.
+* `SemidirectProduct.inl_left_of_right_eq_one`: recover an element with trivial acting coordinate.
 * `SemidirectProduct.commute_inr_iff`: commuting with `inr a` in coordinates.
 * `SemidirectProduct.mul_inl_mul_inv_of_comm`: when the normal factor is commutative, conjugating
   a translation applies the action of the acting component.
@@ -189,6 +190,11 @@ theorem inr_mul_inl_pow_of_pow_eq_one {N Q : Type*} [Group N] [Group Q] {φ : Q 
     {a : Q} {t : N} (ht : φ a t = t) {n : ℕ} (htn : t ^ n = 1) :
     (inr a * inl t : N ⋊[φ] Q) ^ n = inr (a ^ n) := by
   rw [inr_mul_inl_pow ht, htn, map_one, mul_one]
+
+/-- An element with trivial acting coordinate is the inclusion of its normal coordinate. -/
+theorem inl_left_of_right_eq_one {N Q : Type*} [Group N] [Group Q] {φ : Q →* MulAut N}
+    {g : N ⋊[φ] Q} (h : g.right = 1) : inl g.left = g := by
+  simpa only [h, map_one, mul_one] using inl_left_mul_inr_right g
 
 /-- An element `g` commutes with `inr a` exactly when `a` fixes the normal coordinate of `g` and
 commutes with its acting coordinate. -/
