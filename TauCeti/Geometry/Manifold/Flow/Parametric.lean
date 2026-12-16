@@ -40,12 +40,12 @@ The main application is the **continuation of nondegenerate closed orbits**
 (`TauCeti.exists_contMDiffAt_closedOrbit_continuation`). Let `M` be a Hausdorff boundaryless
 manifold modelled on a finite-dimensional space, `N` a Hausdorff boundaryless manifold modelled on
 a Banach space, and `v` a jointly `C^n` family with `1 ≤ n ≤ ∞` (`n : ℕ∞`). Let `p` be a point on a
-closed orbit of `v a₀` with return time `T₀`. Suppose `G` is `C^n` at `(a₀, p)`, `v a₀ p ≠ 0`,
-and the linearized return map has no eigenvalue `1`. For nearby
-parameters `a`, the field `v a` has a closed orbit through `c a` with `G (a, c a) = G (a₀, p)`
-and return time `τ a`. The maps `c` and `τ` are `C^n` at `a₀` with `c a₀ = p` and `τ a₀ = T₀`.
-This orbit is again nondegenerate, and it is the only closed orbit through the section near
-`(T₀, p)`. The proof applies the hitting time of the
+closed orbit of `v a₀` with return time `T₀` and `v a₀ p ≠ 0`. Suppose the defining function
+`G` of the moving section is `C^n` at `(a₀, p)` and that `1` is not an
+eigenvalue of the linearized return map. Then for parameters `a` near `a₀` the field `v a` has a
+closed orbit through a point `c a` with `G (a, c a) = G (a₀, p)` and return time `τ a`. Both maps
+are `C^n` at `a₀` with `c a₀ = p` and `τ a₀ = T₀`. This orbit is again nondegenerate, and it is the
+only closed orbit through the section near `(T₀, p)`. The proof applies the hitting time of the
 section to the vertical field: its transition map `flowTransition` is a `C^n` family of return
 branches of the fields `v a`, and the continuation of nondegenerate fixed points of families of
 maps (`TauCeti.IsNondegenerateFixedPt.exists_contMDiffAt_fixedPt_continuation`) continues the
@@ -602,22 +602,27 @@ theorem eventually_eventuallyEq_flowHittingTime_verticalField :
     ∀ᶠ y in 𝓝 (T₀, a₀, p), G (y.2.1, flowOf (v y.2.1) y.1 y.2.2) = G (a₀, flowOf (v a₀) T₀ p) →
       (fun x ↦ flowHittingTime (verticalField J v) G T₀ (a₀, p) (y.2.1, x))
         =ᶠ[𝓝 y.2.2] flowHittingTime (v y.2.1) (curry G y.2.1) y.1 y.2.2 := by
+  set q₀ := flowOf (v a₀) T₀ p
   have hV := contMDiff_verticalField hv
   have hT : (T₀, (a₀, p)) ∈ flowDomain (verticalField J v) :=
     mem_flowDomain_verticalField_iff.2 hP
-  have hflow : Tendsto (fun y : ℝ × N × M ↦ flowOf (verticalField J v) y.1 y.2)
-      (𝓝 (T₀, a₀, p)) (𝓝 (a₀, flowOf (v a₀) T₀ p)) := by
-    rw [← flowOf_verticalField (J := J) (hv.apply_param a₀)]
-    exact (contMDiffAt_flowOf_comp le_rfl hV contMDiffAt_fst contMDiffAt_snd hT).continuousAt
+  have hflow : flowOf (verticalField J v) T₀ (a₀, p) = (a₀, q₀) :=
+    flowOf_verticalField (hv.apply_param a₀) T₀ p
   have hgnear :=
     eventually_contMDiffAt_curry_and_mvfderiv_apply_ne_zero hV.continuous.continuousAt hg hgv
+  have hflowNear : Tendsto (fun y : ℝ × N × M ↦ flowOf (verticalField J v) y.1 y.2)
+      (𝓝 (T₀, (a₀, p))) (𝓝 (a₀, q₀)) := by
+    rw [← hflow]
+    exact (contMDiffAt_flowOf_comp le_rfl hV contMDiffAt_fst contMDiffAt_snd hT).continuousAt
   filter_upwards [(eventually_eq_flowHittingTime_verticalField_iff hv hP hg hgv).eventually_nhds,
-    (isOpen_flowDomain hV).mem_nhds hT, hflow.eventually hgnear]
+    (isOpen_flowDomain hV).mem_nhds hT, hflowNear.eventually hgnear]
     with ⟨t, a, q⟩ huniq hdom hgq hlevel
   dsimp only at hdom hgq hlevel ⊢
+  rw [mem_flowDomain_verticalField_iff] at hdom
   rw [flowOf_verticalField (hv.apply_param a)] at hgq
-  have hlev := eventually_flowHittingTime (hv.apply_param a)
-    (mem_flowDomain_verticalField_iff.1 hdom) hgq.1 hgq.2
+  -- Near `q`, the hitting time of the section along `v a` is the hitting time of the vertical
+  -- field by local uniqueness, since it is continuous at `q` with value `t`.
+  have hlev := eventually_flowHittingTime (hv.apply_param a) hdom hgq.1 hgq.2
   have hτ : Tendsto (fun x ↦ (flowHittingTime (v a) (curry G a) t q x, a, x))
       (𝓝 q) (𝓝 (t, a, q)) := by
     simpa only [flowHittingTime_self, id_eq] using
@@ -728,10 +733,10 @@ theorem exists_contMDiffAt_closedOrbit_continuation [FiniteDimensional ℝ E] [I
   obtain ⟨σ, f, hσ0, hσC, hf, hfV, hlev, huniq⟩ :=
     exists_transitionData (G := G) hn hv hP (by rwa [hp]) (by rwa [hp])
   rw [hp] at hlev huniq
-  -- Continue the nondegenerate fixed point of the transition.
+  -- The fixed point `p` of `f a₀` is nondegenerate, so it continues to fixed points `c a` of
+  -- `f a`, with return times `τ a`.
   have hnd₀ : IsNondegenerateFixedPt I (f a₀) p :=
-    ((isNondegenerateFixedPt_flowTransition_iff (g := curry G a₀) (hva a₀) hP hp).2
-      hnd).congr_of_eventuallyEq
+    ((isNondegenerateFixedPt_flowTransition_iff (hva a₀) hP hp).2 hnd).congr_of_eventuallyEq
       (by simpa only [hσ0] using hlev.self_of_nhds.2.2)
   obtain ⟨c, hc0, hcC, hcnd, hcuniq⟩ :=
     hnd₀.exists_contMDiffAt_fixedPt_continuation (n := (n : ℕ∞ω))
@@ -744,7 +749,8 @@ theorem exists_contMDiffAt_closedOrbit_continuation [FiniteDimensional ℝ E] [I
   have : IsManifold J 1 N := .of_le hn1
   have hgnear := eventually_contMDiffAt_curry_and_mvfderiv_apply_ne_zero
     (contMDiff_verticalField (hv.of_le hn1)).continuous.continuousAt (hg.of_le hn1) hgv
-  -- The germ comparison transfers nondegeneracy to each nearby orbit.
+  -- Each `c a` is a closed orbit of `v a` through the section, where `f a` is the return branch
+  -- of `v a`; so nondegeneracy as a fixed point of `f a` is nondegeneracy of the orbit.
   have horbit : ∀ᶠ a in 𝓝 a₀, (τ a, c a) ∈ flowDomain (v a) ∧
       flowOf (v a) (τ a) (c a) = c a ∧
       G (a, c a) = G (a₀, p) ∧ mvfderiv I (curry G a) (c a) (v a (c a)) ≠ 0 ∧
@@ -756,14 +762,17 @@ theorem exists_contMDiffAt_closedOrbit_continuation [FiniteDimensional ℝ E] [I
       (isNondegenerateFixedPt_flowTransition_iff (hva a) hdom hclosed).1
         (hnda.congr_of_eventuallyEq hagree.symm)⟩
   refine ⟨τ, c, by simp only [τ, hc0, hσ0], hc0, hτC, hcC, horbit, ?_⟩
-  -- A nearby return through the section has the chosen time and the unique fixed point.
+  -- A nearby return through the section occurs at the chosen hitting time,
+  -- so its point is a fixed point of `f a`, which is `c a`; conversely the continued orbits are
+  -- closed orbits through the section.
   have hmap : Tendsto (fun y : N × ℝ × M ↦ (y.1, y.2.2)) (𝓝 (a₀, T₀, p)) (𝓝 (a₀, p)) :=
     (continuous_fst.prodMk continuous_snd.snd).tendsto _
   filter_upwards [huniq, hmap.eventually hcuniq,
     (continuous_fst.tendsto _).eventually horbit] with y hu hcu hy
   refine ⟨fun ⟨hfix, hgy⟩ ↦ ?_, fun ⟨ht, hx⟩ ↦ ?_⟩
   · have ht : y.2.1 = σ (y.1, y.2.2) := hu.1 (by rw [hfix, hgy])
-    have hfx : IsFixedPt (f y.1) y.2.2 := by rw [IsFixedPt, hfV, ← ht, hfix]
+    have hfx : IsFixedPt (f y.1) y.2.2 := by
+      rw [IsFixedPt, hfV, ← ht, hfix]
     have hcx : c y.1 = y.2.2 := hcu.1 hfx
     exact ⟨by simp only [τ, hcx, ht], hcx.symm⟩
   · rw [ht, hx]

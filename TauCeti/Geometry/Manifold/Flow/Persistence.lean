@@ -74,6 +74,8 @@ of closed orbits in the window.
 
 * `TauCeti.exists_eventually_flowOf_mem_level_and_tendsto`: nearby points flow into a transverse
   section, uniformly in the parameter.
+* `TauCeti.exists_eventually_flowOf_eq_continuation`: uniqueness on the moving section
+  identifies every nearby return up to a flow time.
 * `TauCeti.eventually_not_hasEigenvalue_returnDerivative_of_flowOf_eq`: closed orbits near a
   nondegenerate one, of nearby fields and with nearby return times, are nondegenerate.
 * `TauCeti.eventually_fst_eq_and_exists_flowOf_eq_snd_param`: nondegenerate closed orbits are
@@ -130,10 +132,12 @@ variable (hv : ContMDiff (J.prod I) I.tangent 1
   (fun z : N × M ↦ (⟨z.2, v z.1 z.2⟩ : TangentBundle I M)))
 include hv
 
-/-- **Flowing into a moving section.** Let `v` be a jointly `C¹` family of vector fields
-and `G` a function `C¹` at `(a₀, p)` whose slice at `a₀` is transverse to `v a₀` at `p`.
-For `(a, x)` near `(a₀, p)`, the trajectory of `x` under `v a` reaches the section
-`{y | G (a, y) = G (a₀, p)}` at time `σ (a, x)`. The point reached tends to `p`. -/
+/-- **Flowing into a transverse section, uniformly in the parameter.** Let `v` be a jointly `C¹`
+family of vector fields, and let `G` be `C¹` at `(a₀, p)` with transverse slice `curry G a₀`.
+The level `{y | G (a, y) = G (a₀, p)}` moves with `a`. At `a₀` this level
+is a local section through `p` transverse to `v a₀`. Then each `x` near `p` reaches the section
+under the flow of each `v a` with `a` near `a₀`, at a time `σ (a, x)`, and the point reached tends
+to `p` as `(a, x)` tends to `(a₀, p)`. -/
 theorem exists_eventually_flowOf_mem_level_and_tendsto [CompleteSpace E] {G : N × M → ℝ} {p : M}
     (hg : ContMDiffAt (J.prod I) 𝓘(ℝ) 1 G (a₀, p)) (hgv : mvfderiv I (curry G a₀) p (v a₀ p) ≠ 0) :
     ∃ σ : N × M → ℝ, (∀ᶠ z in 𝓝 (a₀, p), (σ z, z.2) ∈ flowDomain (v z.1) ∧
@@ -146,8 +150,6 @@ theorem exists_eventually_flowOf_mem_level_and_tendsto [CompleteSpace E] {G : N 
   rw [flowOf_zero] at hlev hlim
   exact ⟨flowHittingTime (verticalField J v) G 0 (a₀, p), hlev, hlim⟩
 
-variable {S : Set (ℝ × M)}
-
 omit hv in
 /-- The pair `y = (t, x)` lies in the flow domain of `w`, and if `x` returns to itself at time `t`
 under the flow of `w`, then the closed orbit through `x` is nondegenerate at return time `t` for
@@ -159,25 +161,21 @@ private abbrev ReturnsNondegenerately [CompleteSpace E] (w : (x : M) → Tangent
 
 section Local
 
-variable [FiniteDimensional ℝ E]
-
-/-- **Closed orbits near a nondegenerate closed orbit are nondegenerate.** Let `v` be a jointly
-`C¹` family of vector fields, and let `p` return to itself at time `T₀` under the flow of `v a₀`.
-Suppose that `G` is `C¹` at `(a₀, p)`, `v a₀ p ≠ 0`, and
-`1` is not an eigenvalue of the corresponding linearized return map. For every `(a, t, x)` close
-to `(a₀, T₀, p)` with `x` returning to itself at time `t` under `v a`, the slice at `a` cuts out a
-section through `x` transverse to `v a`, with no eigenvalue `1` in its linearized return map. -/
-theorem eventually_not_hasEigenvalue_returnDerivative_of_flowOf_eq {G : N × M → ℝ} {T₀ : ℝ} {p : M}
-    (hP : (T₀, p) ∈ flowDomain (v a₀)) (hp : flowOf (v a₀) T₀ p = p)
-    (hg : ContMDiffAt (J.prod I) 𝓘(ℝ) 1 G (a₀, p)) (hvp : v a₀ p ≠ 0)
-    (hnd : ¬(returnDerivative (v a₀) (curry G a₀) T₀ p).HasEigenvalue 1) :
-    ∀ᶠ y in 𝓝 (a₀, T₀, p), flowOf (v y.1) y.2.1 y.2.2 = y.2.2 →
-      ContMDiffAt I 𝓘(ℝ) 1 (curry G y.1) y.2.2 ∧
-      mvfderiv I (curry G y.1) y.2.2 (v y.1 y.2.2) ≠ 0 ∧
-        ¬(returnDerivative (v y.1) (curry G y.1) y.2.1 y.2.2).HasEigenvalue 1 := by
-  have hgv := (transverse_of_not_hasEigenvalue_returnDerivative (hv.apply_param a₀) hP hp hvp hnd).2
-  obtain ⟨τ, c, -, -, -, -, horbit, huniq⟩ :=
-    exists_contMDiffAt_closedOrbit_continuation (n := 1) le_rfl hv hP hp hg hvp hnd
+/-- **Identifying returns by a moving section.** Let `G` be `C¹` at `(a₀, p)` with slice
+transverse to `v a₀` at `p`. Suppose every return near `(a₀, T₀, p)` on the section
+`G (a, x) = G (a₀, p)` has time `τ a` and point `c a`. Then every nearby return has that time
+and flows to `c a` at a defined entry time `σ (a, x)`. Both assertions concern returns in
+the flow domain. The models may be Banach and `τ` and `c` need no regularity. -/
+theorem exists_eventually_flowOf_eq_continuation [CompleteSpace E] {G : N × M → ℝ}
+    {T₀ : ℝ} {p : M} {τ : N → ℝ} {c : N → M}
+    (hg : ContMDiffAt (J.prod I) 𝓘(ℝ) 1 G (a₀, p)) (hgv : mvfderiv I (curry G a₀) p (v a₀ p) ≠ 0)
+    (huniq : ∀ᶠ y in 𝓝 (a₀, T₀, p), y.2 ∈ flowDomain (v y.1) →
+      flowOf (v y.1) y.2.1 y.2.2 = y.2.2 ∧ G (y.1, y.2.2) = G (a₀, p) →
+      y.2.1 = τ y.1 ∧ y.2.2 = c y.1) :
+    ∃ σ : N × M → ℝ, ∀ᶠ y in 𝓝 (a₀, T₀, p), y.2 ∈ flowDomain (v y.1) →
+      flowOf (v y.1) y.2.1 y.2.2 = y.2.2 → y.2.1 = τ y.1 ∧
+        (σ (y.1, y.2.2), y.2.2) ∈ flowDomain (v y.1) ∧
+        flowOf (v y.1) (σ (y.1, y.2.2)) y.2.2 = c y.1 := by
   obtain ⟨σ, hlev, hπ⟩ := exists_eventually_flowOf_mem_level_and_tendsto hv hg hgv
   -- Pull every local statement back to `𝓝 (a₀, T₀, p)`, along the map flowing `x` into the
   -- moving section.
@@ -187,24 +185,55 @@ theorem eventually_not_hasEigenvalue_returnDerivative_of_flowOf_eq {G : N × M �
       (𝓝 (a₀, T₀, p)) (𝓝 (a₀, T₀, p)) :=
     (continuous_fst.tendsto _).prodMk_nhds
       ((continuous_snd.fst.tendsto _).prodMk_nhds (hπ.comp hpair))
+  refine ⟨σ, ?_⟩
+  filter_upwards [hpair.eventually hlev, hproj.eventually huniq]
+    with ⟨a, t, x⟩ ⟨hσdom, hσg⟩ hu hdom hper
+  -- The entry point returns at time `t`, so uniqueness on the section applies.
+  set x' := flowOf (v a) (σ (a, x)) x
+  have hret : (t, x') ∈ flowDomain (v a) ∧ flowOf (v a) t x' = x' :=
+    flowOf_flowOf_of_flowOf_eq (hv.apply_param a) hdom hper
+  obtain ⟨ht, hx'⟩ := hu hret.1 ⟨hret.2, hσg⟩
+  exact ⟨ht, hσdom, hx'⟩
+
+variable [FiniteDimensional ℝ E]
+
+/-- **Closed orbits near a nondegenerate closed orbit are nondegenerate.** Let `v` be a jointly
+`C¹` family of vector fields, and let `p` return to itself at time `T₀` under the flow of `v a₀`.
+Suppose that `G` is `C¹` at `(a₀, p)`, `v a₀ p ≠ 0`, and `1` is not an eigenvalue of the
+linearized return map of the section at `a₀`. Then for every `(a, t, x)` close to
+`(a₀, T₀, p)` such that `x` returns to itself at time `t` under the flow of `v a`, the same
+family of sections gives a level through `x` transverse to `v a`, and `1` is not an eigenvalue of
+its linearized return map. -/
+theorem eventually_not_hasEigenvalue_returnDerivative_of_flowOf_eq {G : N × M → ℝ} {T₀ : ℝ} {p : M}
+    (hP : (T₀, p) ∈ flowDomain (v a₀)) (hp : flowOf (v a₀) T₀ p = p)
+    (hg : ContMDiffAt (J.prod I) 𝓘(ℝ) 1 G (a₀, p)) (hvp : v a₀ p ≠ 0)
+    (hnd : ¬(returnDerivative (v a₀) (curry G a₀) T₀ p).HasEigenvalue 1) :
+    ∀ᶠ y in 𝓝 (a₀, T₀, p), flowOf (v y.1) y.2.1 y.2.2 = y.2.2 →
+      ContMDiffAt I 𝓘(ℝ) 1 (curry G y.1) y.2.2 ∧
+      mvfderiv I (curry G y.1) y.2.2 (v y.1 y.2.2) ≠ 0 ∧
+        ¬(returnDerivative (v y.1) (curry G y.1) y.2.1 y.2.2).HasEigenvalue 1 := by
+  have hgv := (transverse_of_not_hasEigenvalue_returnDerivative (hv.apply_param a₀) hP hp hvp hnd).2
+  obtain ⟨τ, c, -, hc, -, hcc, horbit, huniq⟩ :=
+    exists_contMDiffAt_closedOrbit_continuation (n := 1) le_rfl hv hP hp hg hvp hnd
+  obtain ⟨σ, hentry⟩ := exists_eventually_flowOf_eq_continuation hv hg hgv
+    (huniq.mono fun _ hu _ ↦ hu.mp)
+  have hpair : Tendsto (fun y : N × ℝ × M ↦ (y.1, y.2.2)) (𝓝 (a₀, T₀, p)) (𝓝 (a₀, p)) :=
+    (continuous_fst.prodMk continuous_snd.snd).tendsto _
+  have hcont : Tendsto (fun a ↦ (a, c a)) (𝓝 a₀) (𝓝 (a₀, p)) :=
+    tendsto_id.prodMk_nhds (hc ▸ hcc.continuousAt)
   -- Near `(a₀, p)`, the slice is still `C¹` and transverse to the fields of the family.
   have hgnear :=
     eventually_contMDiffAt_curry_and_mvfderiv_apply_ne_zero
       (contMDiff_verticalField hv).continuous.continuousAt hg hgv
-  filter_upwards [hpair.eventually hlev, hproj.eventually huniq,
+  filter_upwards [hentry,
     (continuous_fst.tendsto _).eventually horbit,
     eventually_mem_flowDomain_param hv hP, hpair.eventually hgnear,
-    (hpair.comp hproj).eventually hgnear]
-    with ⟨a, t, x⟩ ⟨_, hσg⟩ hu ⟨_, _, _, _, hndc⟩ htx ⟨hgx, hgvx⟩ ⟨hgx', hgvx'⟩ hper
-  dsimp only [comp_apply] at hσg hu hndc hgx hgvx hgx' hgvx' hper ⊢
-  -- The point `x' = flowOf (v a) (σ (a, x)) x` lies on the moving section and returns to
-  -- itself at time `t`, so it is the continued orbit `c a`, with return time `τ a = t`.
-  set x' := flowOf (v a) (σ (a, x)) x
-  obtain ⟨-, hper'⟩ := flowOf_flowOf_of_flowOf_eq (hv.apply_param a) htx hper
-  obtain ⟨ht, hx'⟩ := hu.1 ⟨hper', hσg⟩
-  rw [← ht, ← hx'] at hndc
+    (continuous_fst.tendsto _).eventually (hcont.eventually hgnear)]
+    with ⟨a, t, x⟩ hu ⟨_, _, _, _, hndc⟩ htx ⟨hgx, hgvx⟩ ⟨hgx', hgvx'⟩ hper
+  obtain ⟨ht, -, hx'⟩ := hu htx hper
+  rw [← ht] at hndc
   refine ⟨hgx, hgvx, ?_⟩
-  rwa [hasEigenvalue_returnDerivative_iff (hv.apply_param a) rfl htx hper hgx hgvx hgx' hgvx']
+  rwa [hasEigenvalue_returnDerivative_iff (hv.apply_param a) hx' htx hper hgx hgvx hgx' hgvx']
 
 /-- **Nondegenerate closed orbits are isolated, uniformly in the parameter.** Let `v` be a jointly
 `C¹` family of vector fields and let `p` return to itself at time `T₀` under the flow of `v a₀`,
@@ -224,24 +253,16 @@ theorem eventually_fst_eq_and_exists_flowOf_eq_snd_param {g : M → ℝ} {T₀ :
   have hG := hg.comp (a₀, p) (contMDiffAt_snd (I := J))
   obtain ⟨τ, c, -, -, -, -, -, huniq⟩ :=
     exists_contMDiffAt_closedOrbit_continuation (n := 1) le_rfl hv hP hp hG hvp hnd
-  obtain ⟨σ, hlev, hπ⟩ := exists_eventually_flowOf_mem_level_and_tendsto hv hG hgv
-  have hpair : Tendsto (fun y : N × ℝ × M ↦ (y.1, y.2.2)) (𝓝 (a₀, T₀, p)) (𝓝 (a₀, p)) :=
-    (continuous_fst.prodMk continuous_snd.snd).tendsto _
-  have hproj : Tendsto (fun y : N × ℝ × M ↦ (y.1, y.2.1, flowOf (v y.1) (σ (y.1, y.2.2)) y.2.2))
-      (𝓝 (a₀, T₀, p)) (𝓝 (a₀, T₀, p)) :=
-    (continuous_fst.tendsto _).prodMk_nhds
-      ((continuous_snd.fst.tendsto _).prodMk_nhds (hπ.comp hpair))
+  obtain ⟨σ, hentry⟩ := exists_eventually_flowOf_eq_continuation hv hG hgv
+    (huniq.mono fun _ hu _ ↦ hu.mp)
   have hbase : Tendsto (fun y : N × ℝ × M ↦ (y.1, T₀, p)) (𝓝 (a₀, T₀, p)) (𝓝 (a₀, T₀, p)) :=
     (continuous_fst.tendsto _).prodMk_nhds tendsto_const_nhds
-  filter_upwards [hpair.eventually hlev, hproj.eventually huniq, hbase.eventually huniq,
-    eventually_mem_flowDomain_param hv hP]
-    with ⟨a, t, x⟩ ⟨hσdom, hσg⟩ hu hu₀ hdom hpa hper
-  dsimp only at hσdom hσg hu hu₀ hdom hpa hper ⊢
+  filter_upwards [hentry, hbase.eventually huniq, eventually_mem_flowDomain_param hv hP]
+    with ⟨a, t, x⟩ hu hu₀ hdom hpa hper
   -- The closed orbit of `p` is the continued orbit through the section, and so is the point
   -- `x'` where the trajectory of `x` meets the section.
   obtain ⟨hτ, hc⟩ := hu₀.1 ⟨hpa, rfl⟩
-  obtain ⟨-, hper'⟩ := flowOf_flowOf_of_flowOf_eq (hv.apply_param a) hdom hper
-  obtain ⟨ht, hx'⟩ := hu.1 ⟨hper', hσg⟩
+  obtain ⟨ht, hσdom, hx'⟩ := hu hdom hper
   have hx'p : flowOf (v a) (σ (a, x)) x = p := hx'.trans hc.symm
   refine ⟨ht.trans hτ.symm, -σ (a, x), ?_, ?_⟩
   · have h := neg_mem_flowDomain_flowOf (hv.apply_param a) hσdom
@@ -265,6 +286,8 @@ private theorem eventually_flowOf_ne [CompleteSpace E] {t : ℝ} {x : M}
   filter_upwards [hcont.eventually ((isClosed_diagonal (X := M)).isOpen_compl.mem_nhds
     (mt mem_diagonal_iff.1 hper))] with z hz
   exact fun h ↦ hz (mem_diagonal_iff.2 h)
+
+variable {S : Set (ℝ × M)}
 
 section CompactWindow
 
