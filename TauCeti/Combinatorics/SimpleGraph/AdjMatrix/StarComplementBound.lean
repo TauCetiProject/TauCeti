@@ -10,10 +10,10 @@ public import Mathlib.Combinatorics.SimpleGraph.Sum
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.Matrix.Rank
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
+import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Rank
 import TauCeti.Combinatorics.SimpleGraph.Finite
 import TauCeti.Combinatorics.SimpleGraph.Sum
 import TauCeti.LinearAlgebra.Matrix.Rank
-import TauCeti.LinearAlgebra.Matrix.Rank.Block
 import TauCeti.LinearAlgebra.Matrix.Rank.Hadamard
 
 /-!
@@ -205,37 +205,6 @@ private theorem sum_neighborFinset_sq_eq_of_mul_diagonal_mul_eq_zero {V : Type*}
   · exact absurd h hθθ
   · linarith
 
-/-- For `θ ≠ 0` on a nonempty vertex type, `θ I - A` has positive rank. -/
-theorem one_le_rank_smul_one_sub_adjMatrix {V K : Type*} [Finite V] [DecidableEq V] [Field K]
-    [Nonempty V] (G : SimpleGraph V) [DecidableRel G.Adj] {θ : K} (hθ : θ ≠ 0) :
-    1 ≤ (θ • (1 : Matrix V V K) - G.adjMatrix K).rank := by
-  obtain ⟨v⟩ := ‹Nonempty V›
-  by_contra h
-  have h0 : θ • (1 : Matrix V V K) - G.adjMatrix K = 0 := rank_eq_zero_iff.1 (by omega)
-  have h0 := congrFun (congrFun h0 v) v
-  exact hθ (by simpa using h0)
-
-/-- Isomorphic graphs have the same rank of `θ I - A`. -/
-theorem Iso.rank_smul_one_sub_adjMatrix {V W K : Type*} [DecidableEq V] [DecidableEq W]
-    [Field K] {G : SimpleGraph V} {G' : SimpleGraph W} [DecidableRel G.Adj]
-    [DecidableRel G'.Adj] (e : G ≃g G') (θ : K) :
-    (θ • (1 : Matrix V V K) - G.adjMatrix K).rank =
-      (θ • (1 : Matrix W W K) - G'.adjMatrix K).rank := by
-  rw [← e.reindex_adjMatrix (α := K), ← rank_reindex (e : V ≃ W) (e : V ≃ W)]
-  rw [← coe_reindexLinearEquiv K K, map_sub, map_smul, coe_reindexLinearEquiv, reindex_apply,
-    submatrix_one_equiv]
-
-/-- The rank of `θ I - A` is additive over disjoint unions. -/
-theorem rank_smul_one_sub_adjMatrix_sum {V W K : Type*} [Finite V] [DecidableEq V]
-    [Finite W] [DecidableEq W] [Field K] (G : SimpleGraph V) (H : SimpleGraph W)
-    [DecidableRel G.Adj] [DecidableRel H.Adj] [DecidableRel (G ⊕g H).Adj] (θ : K) :
-    (θ • (1 : Matrix (V ⊕ W) (V ⊕ W) K) - (G ⊕g H).adjMatrix K).rank =
-      (θ • (1 : Matrix V V K) - G.adjMatrix K).rank +
-        (θ • (1 : Matrix W W K) - H.adjMatrix K).rank := by
-  rw [adjMatrix_sum, ← fromBlocks_one, ← rank_fromBlocks_zero₁₂_zero₂₁]
-  simp only [fromBlocks_smul, sub_eq_add_neg, fromBlocks_neg, fromBlocks_add, smul_zero, neg_zero,
-    add_zero]
-
 /-- Either `α ↦ (θ I - A) diag(α) (θ I - A)` is injective, so that `2 n ≤ t (t + 1)` for
 `t = rk (θ I - A)`, or `θ = 1` and `G` has an edge `ab` such that `a` and `b` have no other
 neighbours. -/
@@ -247,7 +216,7 @@ private theorem two_mul_card_le_rank_mul_or_exists_isolated_edge {V : Type*} [Fi
       (θ = 1 ∧ ∃ a b, G.Adj a b ∧ (∀ x, G.Adj a x → x = b) ∧ (∀ x, G.Adj b x → x = a)) := by
   by_cases hk : ∀ α : V → ℝ, (θ • (1 : Matrix V V ℝ) - G.adjMatrix ℝ) * diagonal α *
       (θ • (1 : Matrix V V ℝ) - G.adjMatrix ℝ)ᵀ = 0 → α = 0
-  · exact .inl (Matrix.two_mul_card_le_rank_mul_of_mul_diagonal_mul_transpose _ two_ne_zero hk)
+  · exact .inl (Matrix.two_mul_card_le_rank_mul_of_mul_diagonal_mul_transpose _ hk)
   · right
     push Not at hk
     obtain ⟨α, hN, hα⟩ := hk

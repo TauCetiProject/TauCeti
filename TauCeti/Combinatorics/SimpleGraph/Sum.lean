@@ -217,7 +217,6 @@ theorem degree_sum_inr {G : SimpleGraph V} {H : SimpleGraph W} (w : W)
 
 /-- A graph with no edge between `s` and `sᶜ` is the disjoint union of the subgraphs induced on
 `s` and on `sᶜ`. -/
-@[expose, simps!]
 def Iso.sumInduceCompl (G : SimpleGraph V) (s : Set V) [DecidablePred (· ∈ s)]
     (h : ∀ x ∈ s, ∀ y ∉ s, ¬ G.Adj x y) : G.induce s ⊕g G.induce sᶜ ≃g G :=
   ⟨Equiv.Set.sumCompl s, by
@@ -227,13 +226,38 @@ def Iso.sumInduceCompl (G : SimpleGraph V) (s : Set V) [DecidablePred (· ∈ s)
     · simpa using fun hxy ↦ h y hy x hx hxy.symm
     · simp⟩
 
+@[simp]
+theorem Iso.sumInduceCompl_apply (G : SimpleGraph V) (s : Set V) [DecidablePred (· ∈ s)]
+    (h : ∀ x ∈ s, ∀ y ∉ s, ¬ G.Adj x y) (x : s ⊕ (sᶜ : Set V)) :
+    Iso.sumInduceCompl G s h x = Equiv.Set.sumCompl s x :=
+  by
+  rfl
+
+@[simp]
+theorem Iso.sumInduceCompl_symm_apply (G : SimpleGraph V) (s : Set V) [DecidablePred (· ∈ s)]
+    (h : ∀ x ∈ s, ∀ y ∉ s, ¬ G.Adj x y) (x : V) :
+    (Iso.sumInduceCompl G s h).symm x = (Equiv.Set.sumCompl s).symm x :=
+  by
+  rfl
+
 /-- A disjoint union with a graph on an empty vertex type is isomorphic to the first graph. -/
-@[expose, simps!]
 def Iso.sumEmpty [IsEmpty W] (G : SimpleGraph V) (H : SimpleGraph W) : G ⊕g H ≃g G :=
   ⟨Equiv.sumEmpty V W, by
     rintro (a | a) (b | b)
     · simp
     all_goals exact isEmptyElim ‹W›⟩
+
+@[simp]
+theorem Iso.sumEmpty_apply [IsEmpty W] (G : SimpleGraph V) (H : SimpleGraph W) (x : V ⊕ W) :
+    Iso.sumEmpty G H x = Equiv.sumEmpty V W x :=
+  by
+  rfl
+
+@[simp]
+theorem Iso.sumEmpty_symm_apply [IsEmpty W] (G : SimpleGraph V) (H : SimpleGraph W) (x : V) :
+    (Iso.sumEmpty G H).symm x = (Equiv.sumEmpty V W).symm x :=
+  by
+  rfl
 
 /-- If `a` and `b` are adjacent and have no other neighbours, then `G` is the disjoint union of
 the edge `⊤` on `Fin 2` and the subgraph induced on the other vertices. -/
