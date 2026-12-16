@@ -7,6 +7,8 @@ module
 
 public import TauCeti.NumberTheory.LocalField.Discriminant.Integral
 import TauCeti.Algebra.Order.BigOperators.Sum.Geometric
+import TauCeti.Analysis.SumIntegralComparisons
+import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
 /-!
@@ -41,6 +43,14 @@ variable (K L M : Type*) [Field K] [ValuativeRel K] [TopologicalSpace K]
     [Algebra K M] [Algebra L M] [IsScalarTower K L M] [ValuativeExtension K M]
     [IsGalois K M]
 
+omit [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
+  [ValuativeExtension K L] in
+private theorem antitone_finrank_sub_embeddingOrbitCount :
+    Antitone (fun u : ℝ ↦ (finrank K L : ℝ) -
+      embeddingOrbitCount K L M ⟨max u (-1), le_max_right u (-1)⟩) :=
+  fun _ _ h ↦ sub_le_sub_left (Nat.cast_le.mpr
+    (embeddingOrbitCount_mono K L M (Subtype.mk_le_mk.mpr (max_le_max_right _ h)))) _
+
 /-- On `(-1, 0]` the orbit count is the inertia degree. Keeping this contribution
 accounts for rounding in the normalized trace bound. -/
 private theorem inertia_add_integral_le_discriminantExponent {b : ℝ} (hb : 0 ≤ b) :
@@ -54,20 +64,12 @@ private theorem inertia_add_integral_le_discriminantExponent {b : ℝ} (hb : 0 �
     embeddingOrbitCount K L M ⟨max u (-1), le_max_right u (-1)⟩
   have hi (a c : ℝ) : IntervalIntegrable f volume a c :=
     intervalIntegrable_finrank_sub_embeddingOrbitCount K L M _ _
+  have hf : Antitone f := antitone_finrank_sub_embeddingOrbitCount K L M
   have hzero : (finrank K L : ℝ) - inertiaDegree K L ≤ ∫ u in (-1 : ℝ)..0, f u := by
-    calc
-      _ = ∫ _ in (-1 : ℝ)..0, (finrank K L : ℝ) - inertiaDegree K L := by
-        rw [intervalIntegral.integral_const, smul_eq_mul]
-        simp
-      _ ≤ _ := by
-        apply intervalIntegral.integral_mono_on (neg_nonpos.mpr zero_le_one)
-          intervalIntegrable_const (hi _ _)
-        intro u hu
-        apply sub_le_sub_left
-        apply Nat.cast_le.mpr
-        rw [← embeddingOrbitCount_zero K L M]
-        exact embeddingOrbitCount_mono K L M
-          (Subtype.mk_le_mk.mpr (max_le hu.2 (neg_nonpos.mpr zero_le_one)))
+    have h := AntitoneOn.sum_le_integral (x₀ := -1) (a := 1) (f := f) (hf.antitoneOn _)
+    have h0 : f 0 = (finrank K L : ℝ) - inertiaDegree K L := by
+      simp [f, embeddingOrbitCount_zero]
+    simpa [h0] using h
   refine (add_le_add hzero (le_refl (∫ u in (0 : ℝ)..b, f u))).trans ?_
   rw [intervalIntegral.integral_add_adjacent_intervals (hi _ _) (hi _ _),
     discriminantExponent_eq_integral K L M,
@@ -88,43 +90,31 @@ theorem mul_finrank_le_discriminantExponent_add_sum_embeddingOrbitCount (e m : �
   let D := finrank K L
   let f (u : ℝ) := (D : ℝ) -
     embeddingOrbitCount K L M ⟨max u (-1), le_max_right u (-1)⟩
-  let t (j : ℕ) : ℝ := ↑(e * j)
   let a (j : ℕ) := embeddingOrbitCount K L M
     ⟨↑(e * (j + 1)), Nat.cast_mem_ramificationIndexDomain _⟩
-  have ht (j : ℕ) : 0 ≤ t j := Nat.cast_nonneg _
-  have hi (j : ℕ) : IntervalIntegrable f volume (t j) (t (j + 1)) :=
-    intervalIntegrable_finrank_sub_embeddingOrbitCount K L M _ _
-  have hseg (j : ℕ) : (e : ℝ) * ((D : ℝ) - a j) ≤
-      ∫ u in t j..t (j + 1), f u := by
-    have hle : t j ≤ t (j + 1) :=
-      Nat.cast_le.mpr (Nat.mul_le_mul_left _ (Nat.le_succ j))
-    calc
-      _ = ∫ _ in t j..t (j + 1), ((D : ℝ) - a j) := by
-        rw [intervalIntegral.integral_const, smul_eq_mul]
-        simp only [t, Nat.cast_mul, Nat.cast_add, Nat.cast_one]
-        ring
-      _ ≤ _ := by
-        apply intervalIntegral.integral_mono_on hle intervalIntegrable_const (hi j)
-        intro u hu
-        apply sub_le_sub_left
-        apply Nat.cast_le.mpr
-        exact embeddingOrbitCount_mono K L M (Subtype.mk_le_mk.mpr
-          (max_le hu.2 ((neg_nonpos.mpr zero_le_one).trans (ht _))))
-  have hsum := Finset.sum_le_sum (s := Finset.range m) (fun j _ ↦ hseg j)
-  rw [intervalIntegral.sum_integral_adjacent_intervals (fun j _ ↦ hi j)] at hsum
-  rw [show t 0 = 0 by simp [t], ← Finset.mul_sum, Finset.sum_sub_distrib,
-    Finset.sum_const, Finset.card_range, nsmul_eq_mul, mul_sub, ← mul_assoc] at hsum
+  have hf : Antitone f := antitone_finrank_sub_embeddingOrbitCount K L M
+  have hsum := (AntitoneOn.mul_sum_le_integral_le_mul_sum
+    (Nat.cast_nonneg (α := ℝ) e) m (hf.antitoneOn _)).1
+  have hterm (j : ℕ) : f (e * (j + 1 : ℝ)) = (D : ℝ) - a j := by
+    have hle : (-1 : ℝ) ≤ ↑e * (j + 1 : ℝ) := by
+      exact (neg_nonpos.mpr zero_le_one).trans (by positivity)
+    simp only [f, a, max_eq_left hle, Nat.cast_mul, Nat.cast_add, Nat.cast_one]
+  simp only [hterm, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_range,
+    nsmul_eq_mul] at hsum
   have hh := (add_le_add (le_refl ((D : ℝ) - inertiaDegree K L)) hsum).trans
-    (inertia_add_integral_le_discriminantExponent K L M (ht m))
-  rw [sub_add_sub_comm, sub_le_iff_le_add, ← add_assoc] at hh
-  rw [add_mul, one_mul, add_comm _ (finrank K L)]
-  exact_mod_cast hh
+    (inertia_add_integral_le_discriminantExponent K L M
+      (mul_nonneg (Nat.cast_nonneg e) (Nat.cast_nonneg m)))
+  have hb : ((e : ℝ) * m + 1) * D ≤ (discriminantExponent K L : ℝ) + inertiaDegree K L +
+      e * ∑ j ∈ Finset.range m, (a j : ℝ) := by
+    linarith only [hh]
+  exact_mod_cast hb
 
 end Subextension
 
-/-- If the upper ramification group at `e * j` has size at least `p ^ (N - j)` for
-`0 < j < N`, the discriminant per degree is at least `e * N - 2 * e` plus `1 - 1/r`,
-where `r` is the ramification index. No commutativity or primality of `p` is required. -/
+/-- Let `p ≥ 2` be a natural number. If the upper ramification group at `e * j` has size
+at least `p ^ (N - j)` for `0 < j < N`, then the discriminant per degree is at least
+`e * N - 2 * e` plus `1 - 1/r`, where `r` is the ramification index. The Galois group
+may be nonabelian and `p` need not be prime. -/
 theorem mul_finrank_le_discriminantExponent_add_of_card_upperRamificationGroup
     (K E : Type*) [Field K] [ValuativeRel K] [TopologicalSpace K]
     [IsNonarchimedeanLocalField K] [Field E] [ValuativeRel E] [TopologicalSpace E]

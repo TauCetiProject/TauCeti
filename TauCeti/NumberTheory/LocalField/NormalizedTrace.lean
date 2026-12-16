@@ -20,9 +20,9 @@ degree. If `(e · vₚ(D) + 1) · D ≤ δ + f + B · e · D`, the normalized tr
 at most `p^B`. The term `D - f` accounts for rounding in the trace of a fractional
 ideal. The valuation bound needs no choice of norms.
 
-For Galois extensions, a lower bound for the sizes of the upper ramification groups
-gives a bound independent of the sampling depth. This applies to finite levels of
-ramified character towers where the degree valuation grows at most linearly in the depth.
+For Galois extensions, assume the upper ramification group at `e * j` has at least
+`p ^ (N - j)` elements for every `0 < j < N`, and `vₚ(D) ≤ N + C`. For fixed `C` across
+levels, this gives the uniform bound `p ^ (C + 2)` independent of the sampling depth `N`.
 
 The trace estimate uses
 `TauCeti.normalizedRealAddVal_valuation_add_differentExponent_le_trace_add`
@@ -74,8 +74,9 @@ private theorem normalizedTrace_loss_le (B : ℕ) :
           ← ramificationIndex_mul_inertiaDegree K E]
         unfold r
         ring
-  change r * (e * v) + (r - 1) ≤ differentExponent K E + B * (r * e)
   have hr : 0 < r := ramificationIndex_pos (K := K) (L := E)
+  unfold r e v at hd
+  unfold r at hr
   omega
 
 /-- If the discriminant exponent beyond the inertia contribution `[E:K] - f`

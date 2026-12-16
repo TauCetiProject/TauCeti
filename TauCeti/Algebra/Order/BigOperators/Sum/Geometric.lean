@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Algebra.Order.Ring.GeomSum
 
 /-!
 # A geometric bound on a sum of natural numbers
@@ -23,19 +25,16 @@ the sum of the first `m` terms is at most `D`. -/
 theorem sum_range_le_of_pow_mul_le {p m D : ℕ} (hp : 2 ≤ p) (a : ℕ → ℕ)
     (h : ∀ j < m, p ^ (m - j) * a j ≤ D) :
     ∑ j ∈ Finset.range m, a j ≤ D := by
-  induction m generalizing D with
-  | zero => simp
-  | succ m ih =>
-    have h' (j : ℕ) (hj : j ≤ m) : p ^ (m - j) * a j ≤ D / 2 := by
-      apply (Nat.le_div_iff_mul_le (by decide : 0 < 2)).mpr
-      calc
-        _ ≤ p ^ (m - j) * a j * p := Nat.mul_le_mul_left _ hp
-        _ = p ^ (m + 1 - j) * a j := by
-          rw [Nat.succ_sub hj, Nat.pow_succ, Nat.mul_right_comm]
-        _ ≤ D := h j (Nat.lt_succ_of_le hj)
-    have hlast : a m ≤ D / 2 := by simpa using h' m le_rfl
-    have hfirst := ih (D := D / 2) (fun j hj ↦ h' j hj.le)
-    rw [Finset.sum_range_succ]
-    omega
+  calc
+    _ ≤ ∑ j ∈ Finset.range m, D / p ^ (m - j) := by
+      refine Finset.sum_le_sum fun j hj ↦ ?_
+      apply (Nat.le_div_iff_mul_le (Nat.pow_pos (by omega : 0 < p))).mpr
+      rw [Nat.mul_comm]
+      exact h j (Finset.mem_range.mp hj)
+    _ = ∑ i ∈ Finset.Ico 1 (m + 1), D / p ^ i := by
+      rw [Finset.range_eq_Ico, Finset.sum_Ico_reflect (fun i ↦ D / p ^ i) 0 (Nat.le_succ m)]
+      simp
+    _ ≤ D / (p - 1) := Nat.geom_sum_Ico_le hp D (m + 1)
+    _ ≤ D := Nat.div_le_self _ _
 
 end TauCeti
