@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Grading
 public import TauCeti.RepresentationTheory.KLR.DegreeFiltration.AssociatedGraded
 public import TauCeti.RingTheory.FilteredAlgebra.AssociatedGraded.Map
+import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Quotient
 
 /-!
 # The degree filtration on cyclotomic quiver Hecke algebras
@@ -64,15 +65,8 @@ theorem degreeFiltration_mono : Monotone (degreeFiltration P n Λ) :=
   fun _ _ h ↦ Submodule.map_mono (QuiverHeckeAlgebra.degreeFiltration_mono P n h)
 
 /-- The quotient degree filtration is multiplicative and contains the unit in degree zero. -/
-instance : SetLike.GradedMonoid (degreeFiltration P n Λ) where
-  one_mem := by
-    simpa only [map_one] using mkAlgHom_mem_degreeFiltration P n Λ
-      (SetLike.one_mem_graded (QuiverHeckeAlgebra.degreeFiltration P n))
-  mul_mem _ _ _ _ ha hb := by
-    obtain ⟨a, ha, hax⟩ := (mem_degreeFiltration_iff P n Λ).mp ha
-    obtain ⟨b, hb, hby⟩ := (mem_degreeFiltration_iff P n Λ).mp hb
-    rw [← hax, ← hby, ← map_mul]
-    exact mkAlgHom_mem_degreeFiltration P n Λ (SetLike.mul_mem_graded ha hb)
+instance : SetLike.GradedMonoid (degreeFiltration P n Λ) :=
+  TauCeti.GradedAlgebra.gradedMonoid_map _ mkAlgHom
 
 /-- Every element of the cyclotomic quotient has finite filtration degree. -/
 theorem exists_mem_degreeFiltration (x : CyclotomicQuiverHeckeAlgebra P n Λ) :
@@ -101,9 +95,8 @@ abbrev DegreeAssociatedGraded :=
 /-- The quotient map on degree-associated-graded algebras. -/
 def mkDegreeAssociatedGraded :
     QuiverHeckeAlgebra.DegreeAssociatedGraded P n →ₐ[k] DegreeAssociatedGraded P n Λ :=
-  mapAssociatedGraded (F := QuiverHeckeAlgebra.degreeFiltration P n)
-    (G := degreeFiltration P n Λ) mkAlgHom
-    (fun _ _ ha ↦ mkAlgHom_mem_degreeFiltration P n Λ ha)
+  mkAlgHom.mapAssociatedGraded (F := QuiverHeckeAlgebra.degreeFiltration P n)
+    (G := degreeFiltration P n Λ) (fun _ _ ha ↦ mkAlgHom_mem_degreeFiltration P n Λ ha)
     (QuiverHeckeAlgebra.one_mem_degreeFiltration_one P n)
     (one_mem_degreeFiltration_one P n Λ)
 
@@ -115,12 +108,12 @@ theorem mkDegreeAssociatedGraded_symbol (d : ℤ)
         (symbol _ (QuiverHeckeAlgebra.one_mem_degreeFiltration_one P n) d a) =
       symbol _ (one_mem_degreeFiltration_one P n Λ) d
         ⟨mkAlgHom a, mkAlgHom_mem_degreeFiltration P n Λ a.property⟩ := by
-  rw [mkDegreeAssociatedGraded, mapAssociatedGraded_symbol]
+  rw [mkDegreeAssociatedGraded, AlgHom.mapAssociatedGraded_symbol]
 
 /-- The graded quotient map is surjective, since the quotient filtration is an image filtration. -/
 theorem mkDegreeAssociatedGraded_surjective :
     Function.Surjective (mkDegreeAssociatedGraded P n Λ) := by
-  apply mapAssociatedGraded_surjective
+  apply AlgHom.mapAssociatedGraded_surjective
   exact fun _ ↦ (degreeFiltration_def P n Λ _).symm
 
 variable {P n Λ} (hP : P.IsFiltered)
@@ -160,7 +153,7 @@ theorem toDegreeAssociatedGraded_comp_mkAlgHom :
     (toDegreeAssociatedGraded n Λ hP).comp mkAlgHom =
       (mkDegreeAssociatedGraded P n Λ).comp
         (QuiverHeckeAlgebra.toDegreeAssociatedGraded n hP) :=
-  AlgHom.ext (toDegreeAssociatedGraded_mkAlgHom hP)
+  lift_comp_mkAlgHom _ _
 
 /-- The homogeneous cyclotomic algebra surjects onto the associated graded of the filtered
 cyclotomic algebra. This does not assert injectivity or constancy of ranks. -/
@@ -171,6 +164,39 @@ theorem toDegreeAssociatedGraded_surjective :
   rw [← AlgHom.coe_comp, ← toDegreeAssociatedGraded_comp_mkAlgHom hP] at h
   exact Function.Surjective.of_comp h
 
+variable (n Λ) in
+/-- The cyclotomic comparison bundled as a graded algebra homomorphism: it is the descent of
+the graded ordinary comparison followed by the graded quotient map. -/
+def toDegreeAssociatedGradedHom : gradedPiece P.homogeneousPart n Λ →ₐᵍ[k]
+    laurentCoeffSubalgebra.gradedPiece (degreeFiltration P n Λ)
+      (one_mem_degreeFiltration_one P n Λ) :=
+  liftGraded (Λ := Λ) ((mkAlgHom.mapAssociatedGradedHom
+    (F := QuiverHeckeAlgebra.degreeFiltration P n) (G := degreeFiltration P n Λ)
+    (fun _ _ ha ↦ mkAlgHom_mem_degreeFiltration P n Λ ha)
+    (QuiverHeckeAlgebra.one_mem_degreeFiltration_one P n)
+    (one_mem_degreeFiltration_one P n Λ)).comp
+      (QuiverHeckeAlgebra.toDegreeAssociatedGradedHom n hP)) fun r hr i ↦ by
+    simpa only [GradedAlgHom.comp_apply, AlgHom.mapAssociatedGradedHom_apply,
+      QuiverHeckeAlgebra.toDegreeAssociatedGradedHom_apply, AlgHom.comp_apply,
+      mkDegreeAssociatedGraded] using comparison_cyclotomic hP r hr i
+
+/-- Forgetting the grading recovers the cyclotomic comparison map. -/
+@[simp]
+theorem toDegreeAssociatedGradedHom_toAlgHom :
+    (toDegreeAssociatedGradedHom n Λ hP).toAlgHom = toDegreeAssociatedGraded n Λ hP := by
+  apply hom_ext
+  rw [toDegreeAssociatedGradedHom, liftGraded_toAlgHom, lift_comp_mkAlgHom,
+    toDegreeAssociatedGraded_comp_mkAlgHom, GradedAlgHom.comp_toAlgHom,
+    AlgHom.mapAssociatedGradedHom_toAlgHom, QuiverHeckeAlgebra.toDegreeAssociatedGradedHom_toAlgHom]
+  rfl
+
+/-- The bundled graded comparison has the same values as the comparison map. -/
+@[simp]
+theorem toDegreeAssociatedGradedHom_apply
+    (x : CyclotomicQuiverHeckeAlgebra P.homogeneousPart n Λ) :
+    toDegreeAssociatedGradedHom n Λ hP x = toDegreeAssociatedGraded n Λ hP x :=
+  DFunLike.congr_fun (toDegreeAssociatedGradedHom_toAlgHom hP) x
+
 /-- The comparison preserves degrees for the homogeneous grading on its source and the
 principal-symbol grading on its target. -/
 theorem toDegreeAssociatedGraded_mem_gradedPiece {d : ℤ}
@@ -178,29 +204,7 @@ theorem toDegreeAssociatedGraded_mem_gradedPiece {d : ℤ}
     (hx : x ∈ gradedPiece P.homogeneousPart n Λ d) :
     toDegreeAssociatedGraded n Λ hP x ∈
       laurentCoeffSubalgebra.gradedPiece (degreeFiltration P n Λ)
-        (one_mem_degreeFiltration_one P n Λ) d := by
-  obtain ⟨a, ha, rfl⟩ := mem_gradedPiece_iff.mp hx
-  obtain ⟨b, hb⟩ := QuiverHeckeAlgebra.toDegreeAssociatedGraded_mem_range_symbol hP ha
-  rw [toDegreeAssociatedGraded_mkAlgHom, ← hb, mkDegreeAssociatedGraded_symbol]
-  exact (laurentCoeffSubalgebra.mem_gradedPiece_iff _).mpr ⟨_, rfl⟩
-
-variable (n Λ) in
-/-- The cyclotomic comparison bundled as a graded algebra homomorphism. -/
-def toDegreeAssociatedGradedHom : gradedPiece P.homogeneousPart n Λ →ₐᵍ[k]
-    laurentCoeffSubalgebra.gradedPiece (degreeFiltration P n Λ)
-      (one_mem_degreeFiltration_one P n Λ) where
-  __ := toDegreeAssociatedGraded n Λ hP
-  map_mem := toDegreeAssociatedGraded_mem_gradedPiece hP
-
-/-- Forgetting the grading recovers the cyclotomic comparison map. -/
-@[simp]
-theorem toDegreeAssociatedGradedHom_toAlgHom :
-    (toDegreeAssociatedGradedHom n Λ hP).toAlgHom = toDegreeAssociatedGraded n Λ hP := (rfl)
-
-/-- The bundled graded comparison has the same values as the comparison map. -/
-@[simp]
-theorem toDegreeAssociatedGradedHom_apply
-    (x : CyclotomicQuiverHeckeAlgebra P.homogeneousPart n Λ) :
-    toDegreeAssociatedGradedHom n Λ hP x = toDegreeAssociatedGraded n Λ hP x := (rfl)
+        (one_mem_degreeFiltration_one P n Λ) d :=
+  toDegreeAssociatedGradedHom_apply hP x ▸ GradedFunLike.map_mem _ hx
 
 end TauCeti.KLR.CyclotomicQuiverHeckeAlgebra

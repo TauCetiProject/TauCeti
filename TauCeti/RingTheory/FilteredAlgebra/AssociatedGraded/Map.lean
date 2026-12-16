@@ -6,14 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.FilteredAlgebra.AssociatedGraded.Rees
+public import Mathlib.RingTheory.GradedAlgebra.AlgHom
 
 /-!
-# Maps on Rees and associated graded algebras
+# Maps on associated graded algebras
 
 A filtration-preserving algebra homomorphism acts coefficientwise on the Rees algebra
-and therefore induces a homomorphism of associated graded algebras. If it maps each
-filtration piece onto the corresponding target piece, the induced map is surjective.
-This applies in particular to the image filtration on a quotient algebra.
+(`AlgHom.mapRees`) and therefore induces a homomorphism of associated graded algebras. It
+sends symbols to symbols of the same degree, so it is a graded algebra homomorphism for the
+symbol gradings. If it maps each filtration piece onto the corresponding target piece, the
+induced map is surjective. This applies in particular to the image filtration on a quotient
+algebra.
 
 ## References
 
@@ -24,79 +27,86 @@ public section
 
 noncomputable section
 
-namespace TauCeti.laurentCoeffSubalgebra
+namespace AlgHom
 
-section Semiring
+open TauCeti TauCeti.laurentCoeffSubalgebra
 
-variable {R B C : Type*} [CommSemiring R] [Semiring B] [Semiring C] [Algebra R B] [Algebra R C]
-  {F : ℤ → Submodule R B} {G : ℤ → Submodule R C}
-  [SetLike.GradedMonoid F] [SetLike.GradedMonoid G]
+variable {R B C D : Type*} [CommRing R] [Ring B] [Ring C] [Ring D]
+  [Algebra R B] [Algebra R C] [Algebra R D]
+  {F : ℤ → Submodule R B} {G : ℤ → Submodule R C} {H : ℤ → Submodule R D}
+  [SetLike.GradedMonoid F] [SetLike.GradedMonoid G] [SetLike.GradedMonoid H]
   (f : B →ₐ[R] C) (hf : ∀ p, ∀ b ∈ F p, f b ∈ G p)
-
-/-- Apply a filtration-preserving algebra homomorphism to every Rees coefficient. -/
-def mapRees : laurentCoeffSubalgebra F →ₐ[R] laurentCoeffSubalgebra G :=
-  ((AddMonoidAlgebra.mapAlgHom ℤ f).comp (laurentCoeffSubalgebra F).val).codRestrict
-    (laurentCoeffSubalgebra G) fun x ↦ mem_laurentCoeffSubalgebra_iff.mpr fun p ↦ by
-      simpa only [AlgHom.comp_apply, Subalgebra.val_apply, AddMonoidAlgebra.coeff_mapAlgHom]
-        using hf p _ (mem_laurentCoeffSubalgebra_iff.mp x.property p)
-
-/-- The induced Rees map applies the original map coefficientwise. -/
-@[simp]
-theorem coeff_mapRees (x : laurentCoeffSubalgebra F) (p : ℤ) :
-    (mapRees f hf x : AddMonoidAlgebra C ℤ).coeff p =
-      f ((x : AddMonoidAlgebra B ℤ).coeff p) := by
-  simp [mapRees]
-
-/-- The induced Rees map preserves monomials and their degrees. -/
-@[simp]
-theorem mapRees_single (p : ℤ) (b : F p) :
-    mapRees f hf (single F p b) = single G p ⟨f b, hf p b b.property⟩ := by
-  apply Subtype.ext
-  apply AddMonoidAlgebra.coeff_injective
-  ext q
-  simp only [coeff_mapRees, coe_single, AddMonoidAlgebra.coeff_single,
-    Finsupp.single_apply, apply_ite f, map_zero]
-
-variable (hF : (1 : B) ∈ F 1) (hG : (1 : C) ∈ G 1)
-
-/-- The induced Rees map preserves the central parameter. -/
-@[simp]
-theorem mapRees_T : mapRees f hf (T F hF) = T G hG := by
-  apply Subtype.ext
-  apply AddMonoidAlgebra.coeff_injective
-  ext q
-  simp only [coeff_mapRees, coe_T, AddMonoidAlgebra.coeff_single,
-    Finsupp.single_apply, apply_ite f, map_zero, map_one]
-
-end Semiring
-
-variable {R B C : Type*} [CommRing R] [Ring B] [Ring C] [Algebra R B] [Algebra R C]
-  {F : ℤ → Submodule R B} {G : ℤ → Submodule R C}
-  [SetLike.GradedMonoid F] [SetLike.GradedMonoid G]
-  (f : B →ₐ[R] C) (hf : ∀ p, ∀ b ∈ F p, f b ∈ G p)
-  (hF : (1 : B) ∈ F 1) (hG : (1 : C) ∈ G 1)
+  (hF : (1 : B) ∈ F 1) (hG : (1 : C) ∈ G 1) (hH : (1 : D) ∈ H 1)
 
 /-- A filtration-preserving map induces a map of associated graded algebras. -/
 def mapAssociatedGraded : AssociatedGraded F hF →ₐ[R] AssociatedGraded G hG :=
-  Ideal.quotientMapₐ (Ideal.span {T G hG}) (mapRees f hf) <| by
+  Ideal.quotientMapₐ (Ideal.span {T G hG}) (f.mapRees hf) <| by
     rw [Ideal.span_le]
     rintro x (rfl : x = T F hF)
-    exact (mapRees_T f hf hF hG).symm ▸ Ideal.subset_span (Set.mem_singleton _)
+    exact (f.mapRees_T hf hF hG).symm ▸ Ideal.subset_span (Set.mem_singleton _)
+
+/-- The associated graded map is induced by the Rees map on representatives. -/
+@[simp]
+theorem mapAssociatedGraded_mk (x : laurentCoeffSubalgebra F) :
+    f.mapAssociatedGraded hf hF hG (Ideal.Quotient.mk _ x) =
+      Ideal.Quotient.mk _ (f.mapRees hf x) :=
+  (rfl)
 
 /-- The associated graded map sends a symbol to the symbol of its image in the same degree. -/
 @[simp]
 theorem mapAssociatedGraded_symbol (p : ℤ) (b : F p) :
-    mapAssociatedGraded f hf hF hG (symbol F hF p b) =
+    f.mapAssociatedGraded hf hF hG (symbol F hF p b) =
       symbol G hG p ⟨f b, hf p b b.property⟩ := by
-  simp only [mapAssociatedGraded, symbol_apply, Ideal.quotient_map_mkₐ, mapRees_single,
-    Ideal.Quotient.mkₐ_eq_mk]
+  rw [symbol_apply, mapAssociatedGraded_mk, mapRees_single, symbol_apply]
+
+/-- The identity induces the identity on associated graded algebras. -/
+@[simp]
+theorem mapAssociatedGraded_id :
+    (AlgHom.id R B).mapAssociatedGraded (fun _ _ hb ↦ hb) hF hF = AlgHom.id R _ := by
+  refine AlgHom.ext fun x ↦ ?_
+  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
+  exact (mapAssociatedGraded_mk _ _ hF hF x).trans (by simp)
+
+/-- Associated graded maps are compatible with composition. -/
+theorem mapAssociatedGraded_comp (g : C →ₐ[R] D) (hg : ∀ p, ∀ c ∈ G p, g c ∈ H p) :
+    (g.comp f).mapAssociatedGraded (fun p b hb ↦ hg p (f b) (hf p b hb)) hF hH =
+      (g.mapAssociatedGraded hg hG hH).comp (f.mapAssociatedGraded hf hF hG) := by
+  refine AlgHom.ext fun x ↦ ?_
+  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
+  rw [AlgHom.comp_apply, mapAssociatedGraded_mk, mapAssociatedGraded_mk, ← AlgHom.comp_apply,
+    ← mapRees_comp]
+  exact mapAssociatedGraded_mk _ _ hF hH x
+
+/-- The associated graded map preserves the symbol degree. -/
+theorem mapAssociatedGraded_mem_gradedPiece {p : ℤ} {x : AssociatedGraded F hF}
+    (hx : x ∈ gradedPiece F hF p) :
+    f.mapAssociatedGraded hf hF hG x ∈ gradedPiece G hG p := by
+  obtain ⟨b, rfl⟩ := (mem_gradedPiece_iff hF).mp hx
+  rw [mapAssociatedGraded_symbol]
+  exact (mem_gradedPiece_iff hG).mpr ⟨_, rfl⟩
+
+/-- The associated graded map, bundled as a homomorphism of graded algebras for the symbol
+gradings. -/
+def mapAssociatedGradedHom : gradedPiece F hF →ₐᵍ[R] gradedPiece G hG where
+  __ := f.mapAssociatedGraded hf hF hG
+  map_mem := f.mapAssociatedGraded_mem_gradedPiece hf hF hG
+
+/-- Forgetting the grading recovers the associated graded map. -/
+@[simp]
+theorem mapAssociatedGradedHom_toAlgHom :
+    (f.mapAssociatedGradedHom hf hF hG).toAlgHom = f.mapAssociatedGraded hf hF hG := (rfl)
+
+/-- The bundled graded map has the same values as the associated graded map. -/
+@[simp]
+theorem mapAssociatedGradedHom_apply (x : AssociatedGraded F hF) :
+    f.mapAssociatedGradedHom hf hF hG x = f.mapAssociatedGraded hf hF hG x := (rfl)
 
 /-- A map that is surjective in every filtration degree is surjective on associated gradeds. -/
 theorem mapAssociatedGraded_surjective
     (hs : ∀ p, (F p).map f.toLinearMap = G p) :
-    Function.Surjective (mapAssociatedGraded f hf hF hG) := by
+    Function.Surjective (f.mapAssociatedGraded hf hF hG) := by
   have hr : (⨆ p, LinearMap.range (symbol G hG p)) ≤
-      (mapAssociatedGraded f hf hF hG).range.toSubmodule := by
+      (f.mapAssociatedGraded hf hF hG).range.toSubmodule := by
     refine iSup_le fun p ↦ ?_
     rintro _ ⟨c, rfl⟩
     have hc : (c : C) ∈ (F p).map f.toLinearMap := (hs p).ge c.property
@@ -108,4 +118,4 @@ theorem mapAssociatedGraded_surjective
   intro x
   exact hr (iSup_range_symbol hG ▸ Submodule.mem_top)
 
-end TauCeti.laurentCoeffSubalgebra
+end AlgHom
