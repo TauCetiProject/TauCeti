@@ -55,6 +55,11 @@ private noncomputable def vectorInl (i : E ⟶ _root_.CommHopfAlgCat.of R (Symme
     Multiplicative (P →ₗ[R] A) →* WithConv (E →ₐ[R] A) :=
   (BialgHom.mapDomain i.hom).comp AdditiveGroup.pointsMulEquiv.symm.toMonoidHom
 
+private theorem vectorInl_apply (i : E ⟶ _root_.CommHopfAlgCat.of R (SymmetricAlgebra R P))
+    (A : Type u) [CommRing A] [Algebra R A] (b : Multiplicative (P →ₗ[R] A)) :
+    vectorInl i A b = BialgHom.mapDomain i.hom (AdditiveGroup.pointsMulEquiv.symm b) :=
+  rfl
+
 private theorem vectorInl_injective (h : IsShortExact p i)
     (A : Type u) [CommRing A] [Algebra R A] :
     Function.Injective (vectorInl i A) :=
@@ -65,37 +70,49 @@ private theorem mapValue_vectorInl {A B : Type u} [CommRing A] [CommRing B]
     [Algebra R A] [Algebra R B] (φ : A →ₐ[R] B) (b : P →ₗ[R] A) :
     AlgHom.mapValue φ (vectorInl i A (Multiplicative.ofAdd b)) =
       vectorInl i B (Multiplicative.ofAdd (φ.toLinearMap.comp b)) := by
-  unfold vectorInl
-  simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
-  rw [← MonoidHom.comp_apply, ← BialgHom.mapValue_mapDomain,
+  rw [vectorInl_apply, vectorInl_apply, ← MonoidHom.comp_apply, ← BialgHom.mapValue_mapDomain,
     MonoidHom.comp_apply, AdditiveGroup.mapValue_pointsMulEquiv_symm_apply]
   simp only [toAdd_ofAdd]
 
-private theorem exists_vectorInl_eq (h : IsShortExact p i)
-    {A : Type u} [CommRing A] [Algebra R A] (z : WithConv (E →ₐ[R] A))
-    (hz : BialgHom.mapDomain p.hom z = 1) :
-    ∃ b : P →ₗ[R] A, vectorInl i A (Multiplicative.ofAdd b) = z := by
+private theorem mapDomain_eq_one_iff (h : IsShortExact p i)
+    {A : Type u} [CommRing A] [Algebra R A] (z : WithConv (E →ₐ[R] A)) :
+    BialgHom.mapDomain p.hom z = 1 ↔
+      ∃ b : P →ₗ[R] A, vectorInl i A (Multiplicative.ofAdd b) = z := by
   have heq : (BialgHom.mapDomain (A := A) p.hom).ker =
       (BialgHom.mapDomain (A := A) i.hom).range :=
     h.ker_mapPointsFunctor_app_eq_range (CommAlgCat.of R A)
-  have hmem : z ∈ (BialgHom.mapDomain (A := A) i.hom).range := by
-    rw [← heq]
-    exact hz
-  obtain ⟨n, hn⟩ := hmem
-  exact ⟨(AdditiveGroup.pointsMulEquiv n).toAdd, by
-    simpa only [vectorInl, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-      ofAdd_toAdd, MulEquiv.symm_apply_apply] using hn⟩
+  rw [← MonoidHom.mem_ker, heq, MonoidHom.mem_range]
+  constructor
+  · rintro ⟨n, rfl⟩
+    exact ⟨(AdditiveGroup.pointsMulEquiv n).toAdd, by
+      rw [vectorInl_apply, ofAdd_toAdd, MulEquiv.symm_apply_apply]⟩
+  · rintro ⟨b, rfl⟩
+    exact ⟨_, (vectorInl_apply i A _).symm⟩
 
 section Cover
 
 variable [Algebra D E] [IsScalarTower R D E]
 
+variable (R D E) in
+/-- The first inclusion `E → E ⊗[D] E` of the cover, as an `R`-algebra map. -/
+private abbrev coverInl : E →ₐ[R] E ⊗[D] E :=
+  (Algebra.TensorProduct.includeLeft : E →ₐ[D] E ⊗[D] E).restrictScalars R
+
+variable (R D E) in
+/-- The second inclusion `E → E ⊗[D] E` of the cover, as an `R`-algebra map. -/
+private abbrev coverInr : E →ₐ[R] E ⊗[D] E :=
+  (Algebra.TensorProduct.includeRight : E →ₐ[D] E ⊗[D] E).restrictScalars R
+
+variable (i) in
+/-- The vector point `b` over `E ⊗[D] E` is the difference of the two tautological points of the
+cover. -/
+private abbrev IsVectorCocycle (b : P →ₗ[R] E ⊗[D] E) : Prop :=
+  vectorInl i (E ⊗[D] E) (Multiplicative.ofAdd b) =
+    toConv (coverInr R D E) * (toConv (coverInl R D E))⁻¹
+
 private theorem localDifference_cocycle (h : IsShortExact p i)
     (b : P →ₗ[R] E ⊗[D] E)
-    (hb : vectorInl i (E ⊗[D] E) (Multiplicative.ofAdd b) =
-      toConv ((Algebra.TensorProduct.includeRight : E →ₐ[D] E ⊗[D] E).restrictScalars R) *
-        (toConv (AlgHom.restrictScalars R
-          (Algebra.TensorProduct.includeLeft : E →ₐ[D] E ⊗[D] E)))⁻¹) (v : P) :
+    (hb : IsVectorCocycle i b) (v : P) :
     (Algebra.TensorProduct.includeLeft : E →ₐ[D] E ⊗[D] E).toLinearMap.lTensor E (b v) -
       (Algebra.TensorProduct.includeRight : E →ₐ[D] E ⊗[D] E).toLinearMap.lTensor E (b v) +
         1 ⊗ₜ[D] b v = 0 := by
@@ -113,16 +130,13 @@ private theorem localDifference_cocycle (h : IsShortExact p i)
     rw [ofAdd_add, map_mul, ← mapValue_vectorInl, ← mapValue_vectorInl,
       ← mapValue_vectorInl, hb]
     simp only [map_mul, map_inv]
-    have h₁ : j.comp ((Algebra.TensorProduct.includeLeft : E →ₐ[D] E ⊗[D] E).restrictScalars R) =
-        f.comp ((Algebra.TensorProduct.includeRight : E →ₐ[D] E ⊗[D] E).restrictScalars R) := by
+    have h₁ : j.comp (coverInl R D E) = f.comp (coverInr R D E) := by
       ext x
       simp [j, f]
-    have h₂ : f.comp ((Algebra.TensorProduct.includeLeft : E →ₐ[D] E ⊗[D] E).restrictScalars R) =
-        g.comp ((Algebra.TensorProduct.includeLeft : E →ₐ[D] E ⊗[D] E).restrictScalars R) := by
+    have h₂ : f.comp (coverInl R D E) = g.comp (coverInl R D E) := by
       ext x
       simp [f, g]
-    have h₃ : j.comp ((Algebra.TensorProduct.includeRight : E →ₐ[D] E ⊗[D] E).restrictScalars R) =
-        g.comp ((Algebra.TensorProduct.includeRight : E →ₐ[D] E ⊗[D] E).restrictScalars R) := by
+    have h₃ : j.comp (coverInr R D E) = g.comp (coverInr R D E) := by
       ext x
       simp [j, g]
     simp only [AlgHom.mapValue_apply, h₁, h₂, h₃]
@@ -146,10 +160,7 @@ private theorem localDifference_cocycle (h : IsShortExact p i)
 
 private theorem exists_localCorrection [Module.Projective R P] [Module.FaithfullyFlat D E]
     (h : IsShortExact p i) (b : P →ₗ[R] E ⊗[D] E)
-    (hb : vectorInl i (E ⊗[D] E) (Multiplicative.ofAdd b) =
-      toConv ((Algebra.TensorProduct.includeRight : E →ₐ[D] E ⊗[D] E).restrictScalars R) *
-        (toConv (AlgHom.restrictScalars R
-          (Algebra.TensorProduct.includeLeft : E →ₐ[D] E ⊗[D] E)))⁻¹) :
+    (hb : IsVectorCocycle i b) :
     ∃ a : P →ₗ[R] E, ∀ v, Algebra.TensorProduct.includeLeftSubRight D E (a v) = b v := by
   let δ := (Algebra.TensorProduct.includeLeftSubRight D E).restrictScalars R
   have hmem (v : P) : b v ∈ δ.range :=
@@ -160,15 +171,12 @@ private theorem exists_localCorrection [Module.Projective R P] [Module.Faithfull
 
 private theorem correctedPoint_compatible
     (b : P →ₗ[R] E ⊗[D] E) (a : P →ₗ[R] E)
-    (hb : vectorInl i (E ⊗[D] E) (Multiplicative.ofAdd b) =
-      toConv ((Algebra.TensorProduct.includeRight : E →ₐ[D] E ⊗[D] E).restrictScalars R) *
-        (toConv (AlgHom.restrictScalars R
-          (Algebra.TensorProduct.includeLeft : E →ₐ[D] E ⊗[D] E)))⁻¹)
+    (hb : IsVectorCocycle i b)
     (ha : ∀ v, Algebra.TensorProduct.includeLeftSubRight D E (a v) = b v) :
     vectorInl i E (Multiplicative.ofAdd a) * toConv (AlgHom.id R E) ∈
       AlgHom.descentSubgroup (R := R) (H := E) D E := by
-  let l := (Algebra.TensorProduct.includeLeft : E →ₐ[D] E ⊗[D] E).restrictScalars R
-  let r := (Algebra.TensorProduct.includeRight : E →ₐ[D] E ⊗[D] E).restrictScalars R
+  let l := coverInl R D E
+  let r := coverInr R D E
   have heq : l.toLinearMap.comp a = r.toLinearMap.comp a + b := by
     ext v
     simpa only [LinearMap.comp_apply, LinearMap.add_apply, AlgHom.toLinearMap_apply,
@@ -199,15 +207,15 @@ private theorem exists_section [Module.Projective R P] (h : IsShortExact p i) :
   have : IsScalarTower R D E :=
     IsScalarTower.of_algebraMap_eq fun r ↦ (p.hom.toAlgHom.commutes r).symm
   have : Module.FaithfullyFlat D E := h.faithfullyFlat
-  let l := (Algebra.TensorProduct.includeLeft : E →ₐ[D] E ⊗[D] E).restrictScalars R
-  let r := (Algebra.TensorProduct.includeRight : E →ₐ[D] E ⊗[D] E).restrictScalars R
+  let l := coverInl R D E
+  let r := coverInr R D E
   have hbase : BialgHom.mapDomain p.hom (toConv r) =
       BialgHom.mapDomain p.hom (toConv l) := by
     apply WithConv.ofConv_injective
     ext d
     have hd : p.hom d = d • (1 : E) := Algebra.algebraMap_eq_smul_one d
     simp [BialgHom.mapDomain_apply, l, r, hd]
-  obtain ⟨b, hb⟩ := exists_vectorInl_eq h (toConv r * (toConv l)⁻¹) (by
+  obtain ⟨b, hb⟩ := (mapDomain_eq_one_iff h (toConv r * (toConv l)⁻¹)).mp (by
     simp only [map_mul, map_inv, hbase, mul_inv_cancel])
   obtain ⟨a, ha⟩ := exists_localCorrection h b hb
   let t := vectorInl i E (Multiplicative.ofAdd a) * toConv (AlgHom.id R E)
@@ -218,19 +226,19 @@ private theorem exists_section [Module.Projective R P] (h : IsShortExact p i) :
     simpa only [AlgHom.mapValue_apply, s] using
       AlgHom.mapValue_faithfullyFlatDescentMulEquiv_symm_apply D E t'
   refine ⟨s.ofConv, ?_⟩
-  have hinl : BialgHom.mapDomain p.hom (vectorInl i E (Multiplicative.ofAdd a)) = 1 := by
-    have heq : (BialgHom.mapDomain (A := E) p.hom).ker =
-        (BialgHom.mapDomain (A := E) i.hom).range :=
-      h.ker_mapPointsFunctor_app_eq_range (CommAlgCat.of R E)
-    rw [← MonoidHom.mem_ker, heq]
-    exact ⟨AdditiveGroup.pointsMulEquiv.symm (Multiplicative.ofAdd a), rfl⟩
+  have hinl : BialgHom.mapDomain p.hom (vectorInl i E (Multiplicative.ofAdd a)) = 1 :=
+    (mapDomain_eq_one_iff h _).mpr ⟨a, rfl⟩
   apply WithConv.toConv_injective
   apply (AlgHom.mapValue_injective (H := D) (φ := IsScalarTower.toAlgHom R D E)
     (FaithfulSMul.algebraMap_injective D E))
   rw [← BialgHom.mapDomain_apply, ← BialgHom.mapDomain_mapValue_apply, hs]
   simp only [t, map_mul, hinl, one_mul, BialgHom.mapDomain_apply,
     AlgHom.id_comp, AlgHom.mapValue_apply]
-  rfl
+  -- Under the local instance `p.hom.toAlgHom.toAlgebra`, the scalar-tower map `D → E` is the
+  -- quotient map itself.
+  have hp : IsScalarTower.toAlgHom R D E = p.hom.toAlgHom :=
+    AlgHom.ext fun d ↦ by simp [RingHom.algebraMap_toAlgebra]
+  rw [hp, AlgHom.comp_id]
 
 /-- A regular section of a vector extension can be chosen to send the identity to the
 identity. No smoothness, finite type, or characteristic assumption is required. -/
