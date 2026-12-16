@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.LinearAlgebra.Dual.Defs
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Algebra.Order.Pi
 import TauCeti.LinearAlgebra.Basis.Basic
 
 /-!
@@ -70,12 +71,9 @@ theorem image_dualFacet {R M N : Type*} [CommSemiring R] [LE R]
     have he (k : κ) : ψ (b (e k)) = φ (d k) := by
       simp only [ψ, constr_basis, e.injective.extend_apply, Function.comp_apply]
     refine ⟨ψ, b.mem_dualFacet_iff.mpr ⟨(he j).trans hφ.1, fun i ↦ ?_⟩, d.ext fun k ↦ ?_⟩
-    · by_cases hi : ∃ k, e k = i
-      · obtain ⟨k, rfl⟩ := hi
-        rw [he]
-        exact hφ.2 k
-      · simpa only [ψ, constr_basis, Function.extend_apply' _ _ _ hi, Pi.zero_apply, hφ.1]
-          using hφ.2 j
+    · have h₀ : (0 : R) ≤ 0 := by simpa only [hφ.1] using hφ.2 j
+      rw [constr_basis]
+      exact Function.extend_nonneg (g := φ ∘ d) hφ.2 (fun _ ↦ h₀) i
     · rw [LinearMap.dualMap_apply, hf, he]
 
 section Flags
@@ -91,8 +89,8 @@ def dualFacetPerm (hf : ∀ u, (b u.1).dualFacet u.2 = (b (τ u).1).dualFacet (�
     Equiv.Perm (Σ p : {p // ∀ i, 0 ≤ η (b p i)}, {i // η (b p.val i) = 0}) :=
   let e := Equiv.subtypeSigmaEquivSigma (β := J) (p := fun p ↦ ∀ i, 0 ≤ η (b p i))
     (q := fun p i ↦ η (b p i) = 0)
-  e.symm.trans ((τ.subtypeEquiv fun u ↦ by
-    simpa only [Basis.mem_dualFacet_iff, and_comm] using Set.ext_iff.mp (hf u) η).trans e)
+  e.permCongr (τ.subtypeEquiv fun u ↦ by
+    simpa only [Basis.mem_dualFacet_iff, and_comm] using Set.ext_iff.mp (hf u) η)
 
 /-- Forgetting the incidence proofs recovers the original crossing of flags. -/
 @[simp] theorem dualFacetPerm_apply
