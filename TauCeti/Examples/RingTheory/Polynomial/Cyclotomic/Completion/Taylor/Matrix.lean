@@ -46,15 +46,49 @@ weight increases, and the order `m` decreases within a weight. -/
 def rowThree : Fin 3 → jetIndex 3 :=
   ![⟨(1, 0, 0), by simp⟩, ⟨(2, 0, 0), by simp⟩, ⟨(1, 1, 0), by simp⟩]
 
+/-- The first row of `M_3` is the value in order one. -/
+@[simp]
+theorem rowThree_zero : rowThree 0 = ⟨(1, 0, 0), by simp⟩ := by
+  simp [rowThree]
+
+/-- The second row of `M_3` is the value in order two. -/
+@[simp]
+theorem rowThree_one : rowThree 1 = ⟨(2, 0, 0), by simp⟩ := by
+  simp [rowThree]
+
+/-- The third row of `M_3` is the first jet in order one. -/
+@[simp]
+theorem rowThree_two : rowThree 2 = ⟨(1, 1, 0), by simp⟩ := by
+  simp [rowThree]
+
+/-- `rowThree` lists every row of `M_3` once. -/
+theorem rowThree_bijective : Function.Bijective rowThree := by
+  refine Function.Injective.bijective_of_nat_card_le (fun i j h ↦ ?_) ?_
+  · fin_cases i <;> fin_cases j <;> simp_all
+  · rw [Nat.card_coe_set_eq, ncard_jetIndex, Nat.card_fin]
+
 /-- The columns of `M_3`: the digit basis vectors `1`, `1 - q` and `q (1 - q)`. -/
 def colThree : Fin 3 → Σ n : Fin (3 - 1), Fin (n + 1) :=
   ![⟨0, 0⟩, ⟨1, 0⟩, ⟨1, 1⟩]
 
-/-- `rowThree` lists every row of `M_3` once, and `colThree` every column. -/
-example : Function.Bijective rowThree ∧ Function.Bijective colThree := by
-  refine ⟨Function.Injective.bijective_of_nat_card_le (fun i j h ↦ ?_) ?_, by decide⟩
-  · fin_cases i <;> fin_cases j <;> simp_all [rowThree]
-  · rw [Nat.card_coe_set_eq, ncard_jetIndex, Nat.card_fin]
+/-- The first column of `M_3` is the digit basis vector `1`. -/
+@[simp]
+theorem colThree_zero : colThree 0 = ⟨0, 0⟩ := by
+  simp [colThree]
+
+/-- The second column of `M_3` is the digit basis vector `1 - q`. -/
+@[simp]
+theorem colThree_one : colThree 1 = ⟨1, 0⟩ := by
+  simp [colThree]
+
+/-- The third column of `M_3` is the digit basis vector `q (1 - q)`. -/
+@[simp]
+theorem colThree_two : colThree 2 = ⟨1, 1⟩ := by
+  simp [colThree]
+
+/-- `colThree` lists every column of `M_3` once. -/
+theorem colThree_bijective : Function.Bijective colThree := by
+  decide
 
 /-- If `Φ_m = q - a`, the constant reduced coordinate of the coefficient of `u ^ k` in the order-`m`
 component of `ι(g)` is `(-a) ^ k (D_k g)(a)`. -/
@@ -71,7 +105,7 @@ theorem jet_three_iota_fromPoly {R : Type*} [CommRing R] (g : R[X]) :
   have h1 : cyclotomic ((1 : ℕ+) : ℕ) R = X - C 1 := by simp
   have h2 : cyclotomic ((2 : ℕ+) : ℕ) R = X - C (-1) := by simp
   funext i
-  fin_cases i <;> simp [rowThree, coord_iota_fromPoly_of_cyclotomic_eq h1,
+  fin_cases i <;> simp [coord_iota_fromPoly_of_cyclotomic_eq h1,
     coord_iota_fromPoly_of_cyclotomic_eq h2]
 
 /-- **The Taylor matrix at precision three.** -/
