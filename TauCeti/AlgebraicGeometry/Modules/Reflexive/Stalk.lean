@@ -14,17 +14,20 @@ public import TauCeti.AlgebraicGeometry.Scheme.Depth
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Stalk
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Stalk
 import TauCeti.AlgebraicGeometry.Modules.Restriction.Basic
+import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.CategoryTheory.Monoidal.Closed.Basic
 import TauCeti.RingTheory.Depth.Bijectivity
 import TauCeti.RingTheory.IntegralClosure.Reflexive
 import TauCeti.RingTheory.Localization.Module
+import TauCeti.RingTheory.Spectrum.Prime.IsomorphismLocus
 
 /-!
 # Locality and stalks of reflexive sheaves
 
 Reflexivity of an `𝒪_X`-module is Zariski-local (`isReflexive_iff_of_iSup_eq_top`,
 `isReflexive_iff_forall_affineOpens`) and on a locally Noetherian scheme `X` is detected on stalks
-(`isReflexive_iff_forall_stalk`; Stacks, Lemma 31.13.5 (0AY3)) and affine sections
+(`isReflexive_iff_forall_stalk`, `isReflexive_iff_forall_closedPoint_stalk`;
+Stacks, Lemma 31.13.5 (0AY3)) and affine sections
 (`isReflexive_iff_forall_affineOpens_sections`; Stacks, Lemma 31.13.2 (0AY0)). Coherent reflexive
 modules have stalk depth at least two where `𝒪_{X,x}` does (`IsReflexive.two_le_stalkDepth`;
 Stacks, Lemma 31.13.11 (0EBI)). On normal locally Noetherian schemes duals are reflexive
@@ -200,6 +203,40 @@ theorem bijective_localized_dual_eval_iff_isReflexive_stalk (M : X.Modules) [M.I
   exact (LocalizedModule.bijective_map_dual_eval_iff p.primeCompl
     (X.presheaf.stalk y.val) (M.germₗ y)).trans
     ⟨fun h ↦ ⟨h⟩, fun _ ↦ Module.bijective_dual_eval _ _⟩
+
+/-- On a locally Noetherian scheme, a coherent `𝒪_X`-module is reflexive if and only if its
+stalk at each closed point is reflexive (Stacks, Lemma 31.13.5 (0AY3)). -/
+@[stacks 0AY3]
+theorem isReflexive_iff_forall_closedPoint_stalk [IsLocallyNoetherian X] (M : X.Modules)
+    [M.IsQuasicoherent] [M.IsFiniteType] :
+    M.IsReflexive ↔ ∀ x : X, IsClosed ({x} : Set X) →
+      Module.IsReflexive (X.presheaf.stalk x) (M.presheaf.stalk x) := by
+  rw [isReflexive_iff_forall_stalk]
+  refine ⟨fun h x _ ↦ h x, fun h x ↦ ?_⟩
+  obtain ⟨y, hxy, hy⟩ := Scheme.exists_specializes_closedPoint x
+  obtain ⟨U, hU, hyU, -⟩ := exists_isAffineOpen_mem_and_subset (x := y) (U := ⊤) trivial
+  have hxU := hxy.mem_open U.isOpen hyU
+  have : IsNoetherianRing Γ(X, U) := IsLocallyNoetherian.component_noetherian ⟨U, hU⟩
+  have : Module.Finite Γ(X, U) Γ(M, U) := M.finite_sections_of_isAffineOpen U hU
+  have := Module.finitePresentation_of_finite Γ(X, U) Γ(M, U)
+  have := Module.finitePresentation_of_finite Γ(X, U) (Module.Dual Γ(X, U) Γ(M, U))
+  let ev := Module.Dual.eval Γ(X, U) Γ(M, U)
+  have hchart (z : U) : hU.primeIdealOf z ∈ ev.isoLocus ↔
+      Module.IsReflexive (X.presheaf.stalk z.val) (M.presheaf.stalk z.val) := by
+    rw [LinearMap.mem_isoLocus]
+    let p := hU.primeIdealOf z
+    have hloc := M.bijective_localized_dual_eval_iff_isReflexive_stalk ⟨U, hU⟩ p.asIdeal
+    -- The prime reconstructed from its ideal represents the original point of the chart.
+    change Function.Bijective (LocalizedModule.map p.asIdeal.primeCompl ev) ↔
+      Module.IsReflexive (X.presheaf.stalk (hU.fromSpec p)) (M.presheaf.stalk (hU.fromSpec p))
+      at hloc
+    have hz : hU.fromSpec p = z.val := hU.fromSpec_primeIdealOf z
+    rwa [hz] at hloc
+  have hpq : hU.primeIdealOf ⟨x, hxU⟩ ⤳ hU.primeIdealOf ⟨y, hyU⟩ :=
+    hU.fromSpec.isEmbedding.isInducing.specializes_iff.mp
+      (by simpa only [hU.fromSpec_primeIdealOf] using hxy)
+  exact (hchart ⟨x, hxU⟩).mp
+    (hpq.mem_open ev.isOpen_isoLocus ((hchart ⟨y, hyU⟩).mpr (h y hy)))
 
 /-- On a locally Noetherian scheme, a coherent `𝒪_X`-module `M` is reflexive if and only if
 `Γ(M, U)` is a reflexive `Γ(X, U)`-module for affine opens `U` (Stacks 0AY0). -/

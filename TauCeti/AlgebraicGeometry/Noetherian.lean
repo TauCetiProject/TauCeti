@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicGeometry.Noetherian
 import TauCeti.RingTheory.Noetherian.ULift
 public import TauCeti.Topology.NoetherianSpace.ConnectedComponents
 import Mathlib.AlgebraicGeometry.Properties
+import TauCeti.RingTheory.Ideal.Height
 import TauCeti.RingTheory.LocalRing.ResidueField.Fiber.Basic
 import TauCeti.Topology.Irreducible
 import TauCeti.Topology.Sober
@@ -36,6 +37,9 @@ Hence a dense open of a locally Noetherian scheme contains the generic point of 
 component (`AlgebraicGeometry.Scheme.Opens.genericPoints_subset_of_dense`) and meets every
 irreducible component in a dense subset
 (`AlgebraicGeometry.Scheme.Opens.closure_inter_eq_of_dense`).
+
+Every point of a locally Noetherian scheme specializes to a closed point
+(`AlgebraicGeometry.Scheme.exists_specializes_closedPoint`).
 -/
 
 public section
@@ -112,6 +116,76 @@ open Limits
 namespace AlgebraicGeometry.Scheme
 
 universe u
+
+open TopologicalSpace in
+/-- A point closed in an open neighbourhood has no chain of two proper specializations. -/
+private theorem eq_of_specializes_of_isClosed_in_open {X : Scheme.{u}} [IsLocallyNoetherian X]
+    {U : X.Opens} (y : U) (hy : IsClosed ({y} : Set U)) {z t : X}
+    (hyz : (y : X) ⤳ z) (hzt : z ⤳ t) (hzy : z ≠ y) : z = t := by
+  let f := X.fromSpecStalk t
+  have hrange : Set.range f = {a | a ⤳ t} := range_fromSpecStalk
+  obtain ⟨p, hp⟩ := hrange.symm.subset (hyz.trans hzt)
+  obtain ⟨q, hq⟩ := hrange.symm.subset hzt
+  -- The carrier of the spectrum scheme is the prime spectrum, with the prime-ideal order.
+  change PrimeSpectrum (X.presheaf.stalk t) at p q
+  have hpq : p < q := lt_of_le_of_ne
+    ((PrimeSpectrum.le_iff_specializes _ _).mpr
+      (f.isEmbedding.isInducing.specializes_iff.mp (by simpa only [hp, hq] using hyz)))
+    (fun e ↦ hzy (hq.symm.trans ((congrArg f e).symm.trans hp)))
+  have hpU : p ∈ f ⁻¹' (U : Set X) := by
+    change f p ∈ U
+    rw [hp]
+    exact y.property
+  obtain ⟨_, ⟨a, rfl⟩, hpa, ha⟩ :=
+    PrimeSpectrum.isTopologicalBasis_basic_opens.exists_subset_of_mem_open hpU
+      (U.isOpen.preimage f.continuous)
+  -- Every prime strictly above p lies outside the basic open, since y is closed in U.
+  have hdim := Ideal.krullDimLE_one_quotient_of_forall_lt_mem
+    ((PrimeSpectrum.mem_basicOpen a p).mp hpa) fun Q hQ hpQ ↦ by
+      by_contra haQ
+      let r : PrimeSpectrum (X.presheaf.stalk t) := ⟨Q, hQ⟩
+      have hrU : f r ∈ U := ha ((PrimeSpectrum.mem_basicOpen a r).mpr haQ)
+      have hyr : y ⤳ (⟨f r, hrU⟩ : U) := (subtype_specializes_iff _ _).mpr (by
+        simpa only [hp] using ((PrimeSpectrum.le_iff_specializes p r).mp hpQ.le).map f.continuous)
+      have heq : (⟨f r, hrU⟩ : U) = y := hyr.mem_closed hy rfl
+      exact hpQ.ne (congrArg PrimeSpectrum.asIdeal
+        (f.isEmbedding.injective (hp.trans (congrArg Subtype.val heq).symm)))
+  let r := IsLocalRing.closedPoint (X.presheaf.stalk t)
+  have hqr : q ≤ r := IsLocalRing.le_maximalIdeal q.isPrime.ne_top'
+  let e := p.asIdeal.primeSpectrumQuotientOrderIsoZeroLocus
+  let p' := e.symm ⟨p, (PrimeSpectrum.mem_zeroLocus _ _).mpr Set.Subset.rfl⟩
+  let q' := e.symm ⟨q, (PrimeSpectrum.mem_zeroLocus _ _).mpr hpq.le⟩
+  let r' := e.symm ⟨r, (PrimeSpectrum.mem_zeroLocus _ _).mpr (hpq.le.trans hqr)⟩
+  have hp'q' : p' < q' := e.symm.strictMono hpq
+  have hq'r' : q' ≤ r' := e.symm.monotone hqr
+  have hmax := (Order.krullDim_le_one_iff.mp (Ring.krullDimLE_iff.mp hdim) q').resolve_left
+    (fun hmin ↦ hp'q'.not_ge (hmin hp'q'.le))
+  have heq : r' = q' := le_antisymm (hmax hq'r') hq'r'
+  have hrq : r = q := by
+    simpa only [r', q', OrderIso.apply_symm_apply] using congrArg (fun s ↦ (e s).val) heq
+  rw [← hq, ← hrq]
+  exact fromSpecStalk_closedPoint
+
+open TopologicalSpace in
+/-- Every point of a locally Noetherian scheme specializes to a closed point (Stacks 02IL). -/
+@[stacks 02IL]
+theorem exists_specializes_closedPoint {X : Scheme.{u}} [IsLocallyNoetherian X] (x : X) :
+    ∃ y : X, x ⤳ y ∧ IsClosed ({y} : Set X) := by
+  obtain ⟨U, hU, hxU, -⟩ := exists_isAffineOpen_mem_and_subset (x := x) (U := ⊤) trivial
+  have : CompactSpace U := isCompact_iff_compactSpace.mp hU.isCompact
+  let xU : U := ⟨x, hxU⟩
+  obtain ⟨y, hxy, hy⟩ := isClosed_closure.exists_closed_singleton
+    (⟨xU, subset_closure (Set.mem_singleton xU)⟩ : (closure ({xU} : Set U)).Nonempty)
+  have hxy' : x ⤳ y.val :=
+    (specializes_iff_mem_closure.mpr hxy).map continuous_subtypeVal
+  by_cases hyX : IsClosed ({y.val} : Set X)
+  · exact ⟨y.val, hxy', hyX⟩
+  obtain ⟨z, hyz, hzy⟩ := Set.not_subset.mp (mt closure_subset_iff_isClosed.mp hyX)
+  have hyz' := specializes_iff_mem_closure.mpr hyz
+  refine ⟨z, hxy'.trans hyz', closure_subset_iff_isClosed.mp fun t ht ↦ ?_⟩
+  exact Set.mem_singleton_iff.mpr
+    (eq_of_specializes_of_isClosed_in_open y hy hyz'
+      (specializes_iff_mem_closure.mpr ht) (Set.mem_singleton_iff.not.mp hzy)).symm
 
 /-- A scheme locally of finite type over the terminal scheme is locally Noetherian. -/
 instance isLocallyNoetherian_of_locallyOfFiniteType_terminal (X : Scheme.{u})
