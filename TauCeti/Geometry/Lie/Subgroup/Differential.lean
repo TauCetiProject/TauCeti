@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Lie.Functor
 public import TauCeti.Geometry.Lie.Exponential.Units.Compatibility
 public import TauCeti.Geometry.Lie.Subgroup.Embedded
 import TauCeti.Geometry.Lie.Exponential.Classification
-import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # The Lie algebra of an embedded subgroup
@@ -375,27 +374,12 @@ theorem exists_continuousLinearEquiv_comp_groupLieAlgebraMap
   have hrange : LinearMap.range dι = t := by
     rw [ht]
     exact d.range_groupLieAlgebraMap_subtype
-  let Ψ : t →ₗ[ℝ] StrongDual ℝ E' :=
-    (LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := E') (F' := ℝ)).toLinearMap ∘ₗ dι.dualMap ∘ₗ
-      B ∘ₗ t.subtype
-  have hinj : Function.Injective Ψ := by
-    rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
-    intro p hp
-    apply hsep p
-    intro q
-    rw [LinearMap.BilinForm.restrict_apply, LinearMap.domRestrict_apply]
-    obtain ⟨ξ, hξ⟩ := (show (q : GroupLieAlgebra I G) ∈ LinearMap.range dι by
-      rw [hrange]
-      exact q.property)
-    rw [← hξ]
-    -- Evaluation of `Ψ p` at `ξ` is `B p (dι ξ)` by the definitions of composition and dualMap.
-    exact (DFunLike.congr_fun hp ξ).trans (zero_apply _)
-  have hdim : Module.finrank ℝ t = Module.finrank ℝ (StrongDual ℝ E') := by
-    rw [ContinuousLinearMap.dual_finrank_eq, ← hrange,
-      LinearMap.finrank_range_of_inj d.injective_groupLieAlgebraMap_subtype]
-    -- The tangent Lie algebra at the identity of `K` is definitionally its model space `E'`.
-    rfl
-  -- The linear equivalence constructed from injectivity acts by the defining formula of `Ψ`.
-  exact ⟨(Ψ.linearEquivOfInjective hinj hdim).toContinuousLinearEquiv, fun p ↦ rfl⟩
+  let e := (LinearEquiv.ofInjective dι d.injective_groupLieAlgebraMap_subtype).trans
+    (LinearEquiv.ofEq _ _ hrange)
+  let Ψ : t ≃ₗ[ℝ] StrongDual ℝ E' :=
+    (((B.restrict t).toDual (.ofSeparatingLeft hsep)).trans e.dualMap).trans
+      (LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := E') (F' := ℝ))
+  -- The inclusion equivalence acts by dι, so its dual precomposes the restricted form with dι.
+  exact ⟨Ψ.toContinuousLinearEquiv, fun p ↦ rfl⟩
 
 end TauCeti.Lie.EmbeddedLieSubgroupData

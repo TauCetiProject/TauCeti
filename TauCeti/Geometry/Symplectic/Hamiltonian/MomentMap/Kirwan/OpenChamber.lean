@@ -9,6 +9,8 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Kirwan.TorusActi
 public import TauCeti.Analysis.Convex.LocalToGlobal.Operations
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Rational
 
+import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Invariance
+
 /-!
 # Kirwan convexity over the open Weyl chamber
 
