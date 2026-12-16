@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Omega
 import TauCeti.Combinatorics.Enumerative.Partition.Conjugate
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.Elementary
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.DualJacobiTrudi
 
 /-!
