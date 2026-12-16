@@ -85,6 +85,7 @@ theorem massConstantSq_pos {d : ℕ} (hd : 4 ≤ d) : 0 < massConstantSq d :=
   sub_pos.mpr (one_lt_coherenceConstantSq d hd)
 
 /-- The mass constant vanishes exactly at `d = 2, 3`. -/
+@[simp]
 theorem massConstantSq_eq_zero_iff {d : ℕ} :
     massConstantSq d = 0 ↔ d = 2 ∨ d = 3 := by
   have h0 : massConstantSq 0 = 1 := by

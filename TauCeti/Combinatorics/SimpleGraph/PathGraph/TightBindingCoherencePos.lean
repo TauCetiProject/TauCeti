@@ -6,7 +6,6 @@ Authors: Eduardo Nava-Hernández, The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Real.Pi.Bounds
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 
 /-!
 # The squared uncertainty ratio `C_N(d)²` of the open tight-binding chain exceeds one from `d = 4`

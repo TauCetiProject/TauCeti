@@ -10,7 +10,7 @@ public import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum
 /-!
 # Dimensionless spectral gap of the open chain
 
-On the open `N`-site tight-binding chain the two lowest levels of `H = -t · A(P_N)`
+For `N ≥ 2`, on the open `N`-site chain the two lowest levels of `H = -t · A(P_N)`
 (`t > 0`) are `-2 t cos (π / (N + 1))` and `-2 t cos (2π / (N + 1))` (Brouwer–Haemers, *Spectra
 of Graphs*, Springer Universitext (2012), §1.4.4, p. 9), so their difference in units of `t` is
 `chainSpectralGap N`. Positivity is the strict antitonicity of the path eigenvalue
@@ -31,7 +31,7 @@ open Real
 
 /-- Dimensionless spectral gap `2 cos (π / (N + 1)) - 2 cos (2π / (N + 1))` of the open chain,
 in units of the hopping `|t|`; it is the gap between the two largest eigenvalues of `A(P_N)` for
-`1 ≤ N`. -/
+`2 ≤ N` (for `N = 1` the chain has a single level and the formula is only a number). -/
 noncomputable def chainSpectralGap (N : ℕ) : ℝ :=
   2 * cos (π / (N + 1)) - 2 * cos (2 * π / (N + 1))
 
