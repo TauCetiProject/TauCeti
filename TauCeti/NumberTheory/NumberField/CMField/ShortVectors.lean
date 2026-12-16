@@ -110,7 +110,7 @@ variable {E V : Type*} [Field E] [NumberField E] [IsCMField E] [AddCommGroup V]
   {h : V →ₗ⋆[E] V →ₗ[E] E}
 
 private theorem embedding_nonneg (hp : ∀ (σ : E →+* ℂ) (x : V), x ≠ 0 → 0 < σ (h x x))
-    (x : V) (σ : E →+* ℂ) : 0 ≤ σ (h x x) := by
+    (σ : E →+* ℂ) (x : V) : 0 ≤ σ (h x x) := by
   by_cases hx : x = 0
   · simp [hx]
   exact (hp σ x hx).le
@@ -126,23 +126,23 @@ private theorem isPosDef_of_trace (hp : ∀ (σ : E →+* ℂ) (x : V), x ≠ 0 
   rw [← Rat.cast_pos (K := ℝ), ← TauCeti.NumberField.sum_re_embeddings_eq_trace]
   exact Finset.sum_pos (fun σ _ ↦ (Complex.pos_iff.mp (hp σ x hx)).1) Finset.univ_nonempty
 
-private theorem re_embedding_le_norm (hp : ∀ (σ : E →+* ℂ) (x : V), x ≠ 0 → 0 < σ (h x x))
+private theorem re_embedding_le_norm (hp : ∀ (σ : E →+* ℂ) (x : V), 0 ≤ σ (h x x))
     (hN : 0 < N) (hq : ∀ x, L.norm x = N * Algebra.trace ℚ E (h x x))
     (σ : E →+* ℂ) (x : V) : (σ (h x x)).re ≤ (L.norm x : ℝ) := by
   rw [hq, Rat.cast_mul, Rat.cast_natCast, ← TauCeti.NumberField.sum_re_embeddings_eq_trace]
-  have hn (τ : E →+* ℂ) := (Complex.nonneg_iff.mp (embedding_nonneg hp x τ)).1
+  have hn (τ : E →+* ℂ) := (Complex.nonneg_iff.mp (hp τ x)).1
   refine (Finset.single_le_sum (f := fun τ : E →+* ℂ ↦ (τ (h x x)).re)
     (fun τ _ ↦ hn τ) (Finset.mem_univ σ)).trans ?_
   exact le_mul_of_one_le_left (Finset.sum_nonneg fun τ _ ↦ hn τ) (by exact_mod_cast hN)
 
 private theorem norm_smul_le_trace_mul_norm
-    (hp : ∀ (σ : E →+* ℂ) (x : V), x ≠ 0 → 0 < σ (h x x))
+    (hp : ∀ (σ : E →+* ℂ) (x : V), 0 ≤ σ (h x x))
     (hq : ∀ x, L.norm x = N * Algebra.trace ℚ E (h x x)) (a : E) (x : V) :
     L.norm (a • x) ≤ Algebra.trace ℚ E (a * star a) * L.norm x := by
   rw [hq, hq, map_smulₛₗ h, LinearMap.smul_apply, map_smul (h x), smul_eq_mul,
     smul_eq_mul, starRingEnd_apply, ← mul_assoc, mul_left_comm (Algebra.trace ℚ E _)]
   exact mul_le_mul_of_nonneg_left (TauCeti.NumberField.IsCMField.trace_star_mul_mul_le
-    (fun σ ↦ (Complex.nonneg_iff.mp (embedding_nonneg hp x σ)).1) a) (by positivity)
+    (fun σ ↦ (Complex.nonneg_iff.mp (hp σ x)).1) a) (by positivity)
 
 omit [IsCMField E] in
 /-- The index of the order span of an `E`-basis is controlled by the squared lengths
@@ -207,18 +207,19 @@ theorem exists_basis_mem_norm_embedding_le_and_relIndex_sq_le (O : NumberFieldOr
           ((finrank ℚ E : ℚ) ^ finrank ℚ E * |(O.discr : ℚ)| *
             ((finrank ℚ V : ℚ) ^ finrank ℚ V * L.determinant)) ^ finrank ℚ V := by
   have hL := isPosDef_of_trace hp hN hq
+  have hnn := embedding_nonneg hp
   obtain ⟨b, hb⟩ := hL.exists_basis_mem_norm_le E
   refine ⟨b, fun i ↦ (hb i).1, ?_, ?_, ?_⟩
   · intro σ i j
     have hd := hL.determinant_pos
     have hle (k) : (σ (h (b k) (b k))).re ≤
         (finrank ℚ V : ℝ) ^ finrank ℚ V * L.determinant := by
-      refine (re_embedding_le_norm hp hN hq σ (b k)).trans ?_
+      refine (re_embedding_le_norm hnn hN hq σ (b k)).trans ?_
       exact_mod_cast (hb k).2
     refine le_of_sq_le_sq ?_ (by positivity)
     rw [sq ((finrank ℚ V : ℝ) ^ _ * _)]
-    exact (hs.norm_embedding_sq_le σ (hp σ) _ _).trans (mul_le_mul (hle i) (hle j)
-      (Complex.nonneg_iff.mp (embedding_nonneg hp _ _)).1 (by positivity))
+    exact (hs.norm_embedding_sq_le σ (hnn σ) _ _).trans (mul_le_mul (hle i) (hle j)
+      (Complex.nonneg_iff.mp (hnn σ _)).1 (by positivity))
   · intro x hx
     rw [Submodule.mem_toAddSubgroup] at hx ⊢
     induction hx using Submodule.span_induction with
@@ -231,7 +232,7 @@ theorem exists_basis_mem_norm_embedding_le_and_relIndex_sq_le (O : NumberFieldOr
   · obtain ⟨w, hw⟩ := O.exists_basis_mem_trace_mul_star_le
     refine O.relIndex_span_sq_le_pow hL w (fun i ↦ (hw i).1) b
       (fun i j ↦ hstable _ (hw i).1 _ (hb j).1) fun i j ↦ ?_
-    refine (norm_smul_le_trace_mul_norm hp hq _ _).trans
+    refine (norm_smul_le_trace_mul_norm hnn hq _ _).trans
       (mul_le_mul (hw i).2 (hb j).2 ?_ (by positivity))
     rw [IntegralLattice.norm_apply]
     exact hL.nonneg _

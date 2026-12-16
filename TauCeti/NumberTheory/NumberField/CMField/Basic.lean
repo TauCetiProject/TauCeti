@@ -589,22 +589,27 @@ variable {E V : Type*} [Field E] [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMFi
   [AddCommGroup V] [Module E V]
   {h : V →ₗ⋆[E] V →ₗ[E] E}
 
-/-- **Cauchy–Schwarz at a complex embedding of a CM field.** Orthogonal projection
-can be performed over the field itself, without extending the Hermitian space to
-the complex numbers. -/
+/-- **Cauchy–Schwarz at a complex embedding of a CM field.** It suffices that the
+Hermitian form be positive semidefinite at this embedding. Orthogonal projection
+along a vector of nonzero length can be performed over the field itself. -/
 theorem norm_embedding_sq_le (hs : h.IsSymm) (σ : E →+* ℂ)
-    (hp : ∀ x : V, x ≠ 0 → 0 < σ (h x x)) (x y : V) :
+    (hp : ∀ x : V, 0 ≤ σ (h x x)) (x y : V) :
     ‖σ (h x y)‖ ^ 2 ≤ (σ (h x x)).re * (σ (h y y)).re := by
-  by_cases hx : x = 0
-  · simp [hx]
-  have hx0 : h x x ≠ 0 := (map_ne_zero σ).mp (hp x hx).ne'
+  by_cases hx0 : h x x = 0
+  · -- A null vector pairs trivially with every vector, or a multiple w gives h(y-w,y-w) < 0.
+    by_cases hyx : h y x = 0
+    · simp [← hs.eq y x, hyx, hx0]
+    let w := ((h y y + 1) / h y x) • x
+    have hw : h w w = 0 := by simp [w, hx0]
+    have hyw : h y w = h y y + 1 := by rw [map_smul, smul_eq_mul, div_mul_cancel₀ _ hyx]
+    have hwy : h w y = h y y + 1 := by rw [← hs.eq y w, hyw, map_add, hs.eq y y, map_one]
+    have hz := (Complex.nonneg_iff.mp (hp (y - w))).1
+    simp only [map_sub, LinearMap.sub_apply, hw, hyw, hwy, map_add, map_one, map_zero,
+      Complex.sub_re, Complex.add_re, Complex.one_re, Complex.zero_re] at hz
+    linarith [(Complex.nonneg_iff.mp (hp y)).1]
   let z := y - (h x y / h x x) • x
   have hxz : h x z = 0 := by
     rw [map_sub, map_smul, smul_eq_mul, div_mul_cancel₀ _ hx0, sub_self]
-  have hz : 0 ≤ σ (h z z) := by
-    by_cases hz : z = 0
-    · simp [hz]
-    exact (hp z hz).le
   have hid : h x x * h z z = h x x * h y y - star (h x y) * h x y := by
     have hzz : h z z = h y z := by
       rw [map_sub h, LinearMap.sub_apply, map_smulₛₗ, LinearMap.smul_apply, hxz,
@@ -612,10 +617,10 @@ theorem norm_embedding_sq_le (hs : h.IsSymm) (σ : E →+* ℂ)
     have hyx : h y x = star (h x y) := (hs.eq x y).symm
     rw [hzz, map_sub, map_smul, smul_eq_mul, hyx]
     field_simp
-  have hle := mul_nonneg (hp x hx).le hz
+  have hle := mul_nonneg (hp x) (hp z)
   rw [← map_mul, hid, map_sub, sub_nonneg, σ.map_star_mul_self, map_mul] at hle
   have hr := (Complex.le_def.mp hle).1
-  rwa [Complex.ofReal_re, Complex.mul_re, ← (Complex.pos_iff.mp (hp x hx)).2,
+  rwa [Complex.ofReal_re, Complex.mul_re, ← (Complex.nonneg_iff.mp (hp x)).2,
     zero_mul, sub_zero] at hr
 
 end LinearMap.IsSymm

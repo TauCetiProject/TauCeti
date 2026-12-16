@@ -284,9 +284,7 @@ theorem IsPosDef.successiveMinimum_le_finrank_pow_mul_determinant (hL : L.IsPosD
     (i : Fin (finrank ℤ L)) :
     (L.successiveMinimum i : ℤ) ≤ (finrank ℤ L : ℤ) ^ finrank ℤ L * L.determinant := by
   refine le_trans ?_ hL.prod_successiveMinimum_le_finrank_pow_mul_determinant
-  rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ i)]
-  exact le_mul_of_one_le_right (by positivity)
-    (Finset.one_le_prod₀ fun j _ ↦ by exact_mod_cast hL.successiveMinimum_pos j)
+  exact_mod_cast Finset.single_le_prod (fun j _ ↦ hL.successiveMinimum_pos j) (Finset.mem_univ i)
 
 /-- **Minkowski's bound for the minimum, without roots.** A positive definite integral lattice of
 rank `n` satisfies `(min L)ⁿ · πⁿ ≤ 4ⁿ · Γ(n/2 + 1)² · det L`. -/
