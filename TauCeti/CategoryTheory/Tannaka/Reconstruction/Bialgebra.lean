@@ -20,11 +20,11 @@ fibre functors monoidal. No rigidity is used, so `B` need not have an antipode, 
 compatibility of the tensor product of `C` with its additive or `K`-linear structure is needed.
 
 The lift `ω.toReconstructionComodule : C ⥤ FGComoduleCat K B` is strong monoidal, with the
-tensor and unit maps of `ω` on underlying vector spaces
-(`CategoryTheory.Functor.toReconstructionComodule_μ_hom_apply`,
-`CategoryTheory.Functor.toReconstructionComodule_ε_hom_apply`). The product of `B` is determined
-on matrix coefficients: the product of a coefficient of `ω X` and a coefficient of `ω Y` is the
-corresponding coefficient of `ω (X ⊗ Y)`, read through these tensor maps
+tensor and unit maps of `ω` and their inverses on underlying vector spaces
+(`CategoryTheory.Functor.toReconstructionComodule_μ_hom_toLinearMap` and its companions for `δ`,
+`ε` and `η`). The product of `B` is determined on matrix coefficients: the product of a
+coefficient of `ω X` and a coefficient of `ω Y` is the corresponding coefficient of
+`ω (X ⊗ Y)`, read through these tensor maps
 (`CategoryTheory.Functor.reconstructionCoalgebra_matrixCoefficient_mul`), and the unit of `B` is
 the coefficient of `ω (𝟙_ C)` at the unit vector
 (`CategoryTheory.Functor.reconstructionCoalgebra_one`).
@@ -33,13 +33,11 @@ The construction applies `CategoryTheory.Equivalence.transportedBialgebra` to th
 equivalence and to the marking `CategoryTheory.Functor.reconstructionFiberIso` of its fibre
 functor by `ω`, read in `SemimoduleCat K` through `ModuleCat.equivalenceSemimoduleCat`. The
 monoidal structure of the lift is `CategoryTheory.Functor.markedMonoidal` for this marking, and
-that of the inverse of the equivalence is `CategoryTheory.Equivalence.inverseMonoidal`, so that
-instance search finds `ω.reconstructionEquivalence.IsMonoidal`.
+that of the inverse of the equivalence is `CategoryTheory.Equivalence.markedInverseMonoidal`, so
+that instance search finds `ω.reconstructionEquivalence.IsMonoidal`.
 
 ## Main definitions
 
-* `CategoryTheory.Functor.reconstructionFiberIso`: the comparison of the fibre functor of the
-  reconstruction with `ω`, with values in `SemimoduleCat K`.
 * The commutative ring and bialgebra structures on `ω.ReconstructionCoalgebra`.
 * The braided monoidal structures on `ω.toReconstructionComodule` and on the inverse of
   `ω.reconstructionEquivalence`.
@@ -50,9 +48,15 @@ instance search finds `ω.reconstructionEquivalence.IsMonoidal`.
   `CategoryTheory.Functor.reconstructionCoalgebra_one`: the product and the unit on coefficients.
 * `CategoryTheory.Functor.reconstructionCoalgebra_mul'_unique`: the multiplication is the only
   linear map with this product formula.
-* `CategoryTheory.Functor.toReconstructionComodule_μ_hom_apply` and
-  `CategoryTheory.Functor.toReconstructionComodule_ε_hom_apply`: the tensor and unit maps of the
-  lift are those of `ω`.
+* `CategoryTheory.Functor.toReconstructionComodule_μ_hom_toLinearMap`,
+  `CategoryTheory.Functor.toReconstructionComodule_δ_hom_toLinearMap`,
+  `CategoryTheory.Functor.toReconstructionComodule_ε_hom_toLinearMap` and
+  `CategoryTheory.Functor.toReconstructionComodule_η_hom_toLinearMap`: the tensor and unit maps of
+  the lift and their inverses are those of `ω`. Their simp normal forms are the `@[simp]` lemmas
+  `CategoryTheory.Functor.markedTensorIso_reconstructionFiberIso_hom_hom`,
+  `CategoryTheory.Functor.markedTensorIso_reconstructionFiberIso_inv_hom`,
+  `CategoryTheory.Functor.markedUnitIso_reconstructionFiberIso_hom_hom` and
+  `CategoryTheory.Functor.markedUnitIso_reconstructionFiberIso_inv_hom`.
 * The instance `ω.reconstructionFiberIso.hom.IsMonoidal`: the comparison of fibre functors is
   monoidal.
 
@@ -75,35 +79,6 @@ namespace CategoryTheory.Functor
 variable {K : Type u} [Field K] {C : Type v} [Category.{w} C] [EssentiallySmall.{u} C]
   [Abelian C] (ω : C ⥤ ModuleCat.{u} K) [ω.Additive] [PreservesFiniteLimits ω]
   [ω.PreservesEpimorphisms] [∀ X, Module.Finite K (ω.obj X)]
-
-/-- **The comparison of fibre functors**, with values in `SemimoduleCat K`: the vector space
-underlying the comodule attached to `Y` is `ω Y`, and the components are the identity on
-elements. This is `toReconstructionComoduleCompForget₂Iso` read through
-`ModuleCat.equivalenceSemimoduleCat`, the target of the braided forgetful functor of finite
-comodules. -/
-noncomputable def reconstructionFiberIso :
-    ω.toReconstructionComodule ⋙
-        forget₂ (FGComoduleCat.{u, u, u} K ω.ReconstructionCoalgebra) (SemimoduleCat.{u} K) ≅
-      ω ⋙ ModuleCat.equivalenceSemimoduleCat.functor :=
-  NatIso.ofComponents (fun _ ↦
-    { hom := SemimoduleCat.ofHom LinearMap.id
-      inv := SemimoduleCat.ofHom LinearMap.id })
-    -- The components are identities on elements, so naturality is the equation `ω g = ω g`.
-    fun _ ↦ by
-      ext
-      rfl
-
-/-- The components of `reconstructionFiberIso` are the identity on elements. -/
-@[simp]
-theorem reconstructionFiberIso_hom_app_hom_apply (Y : C) (y : ω.obj Y) :
-    dsimp% (ω.reconstructionFiberIso.hom.app Y).hom y = y :=
-  (rfl)
-
-/-- The inverse components of `reconstructionFiberIso` are the identity on elements. -/
-@[simp]
-theorem reconstructionFiberIso_inv_app_hom_apply (Y : C) (y : ω.obj Y) :
-    dsimp% (ω.reconstructionFiberIso.inv.app Y).hom y = y :=
-  (rfl)
 
 variable [CategoryTheory.Linear K C] [ω.Linear K] [ω.Faithful]
 variable [MonoidalCategory C] [BraidedCategory C] [ω.Braided]
@@ -139,7 +114,10 @@ private theorem reconstruction_fiberTensorEquiv_tmul (X Y : C)
   rw [fiberTensorEquiv_tmul]
   -- The marking is the identity on elements, and the tensorator of
   -- `ω ⋙ ModuleCat.equivalenceSemimoduleCat.functor` is that of `ω`.
-  rfl
+  exact (ω.reconstructionFiberIso_inv_app_hom_apply (X ⊗ Y) _).trans <|
+    congrArg (μ (ω ⋙ ModuleCat.equivalenceSemimoduleCat.functor) X Y).hom <|
+      congrArg₂ (· ⊗ₜ[K] ·) (ω.reconstructionFiberIso_hom_app_hom_apply X x)
+        (ω.reconstructionFiberIso_hom_app_hom_apply Y y)
 
 /-- The tensor identifications of `ω` are colinear for the diagonal coactions of the bialgebra of
 `ω`. -/
@@ -149,8 +127,8 @@ theorem markedTensorColinear_toReconstructionComodule :
   ω.reconstructionEquivalence.markedTensorColinear_transportedBialgebra _ ω.reconstructionFiberIso
 
 /-- The strong monoidal structure on the lift of `ω` to comodules over its bialgebra, whose
-tensor and unit maps are those of `ω` (`toReconstructionComodule_μ_hom_apply`,
-`toReconstructionComodule_ε_hom_apply`). -/
+tensor and unit maps are those of `ω` (`toReconstructionComodule_μ_hom_toLinearMap`,
+`toReconstructionComodule_ε_hom_toLinearMap`). -/
 noncomputable instance : ω.toReconstructionComodule.Monoidal :=
   markedMonoidal _ _ _ ω.markedTensorColinear_toReconstructionComodule
 
@@ -186,20 +164,78 @@ private theorem η_hom_toLinearMap :
   (markedMonoidal_η _ _ _ ω.markedTensorColinear_toReconstructionComodule).trans
     (markedUnitIso_inv_hom _ _ _)
 
-/-- The tensor map of the lift of `ω` is the tensorator of `ω` on underlying vector spaces. -/
-theorem toReconstructionComodule_μ_hom_apply (X Y : C) (x : ω.toReconstructionComodule.obj X)
-    (y : ω.toReconstructionComodule.obj Y) :
-    (μ ω.toReconstructionComodule X Y).hom.toLinearMap (x ⊗ₜ[K] y) =
-      (μ ω X Y).hom (x ⊗ₜ[K] y) := by
-  rw [μ_hom_toLinearMap, LinearEquiv.coe_toLinearMap, reconstruction_fiberTensorEquiv_tmul]
+/-- For the marking `reconstructionFiberIso`, the marked tensor comparison is the tensorator of
+`ω` on underlying vector spaces. This is the simp normal form of the tensor map of the lift of
+`ω` (`toReconstructionComodule_μ_hom_toLinearMap`). -/
+@[simp]
+theorem markedTensorIso_reconstructionFiberIso_hom_hom (X Y : C) :
+    (ω.toReconstructionComodule.markedTensorIso (ω ⋙ ModuleCat.equivalenceSemimoduleCat.functor)
+      ω.reconstructionFiberIso X Y).hom.hom = (μ ω X Y).hom := by
+  rw [markedTensorIso_hom_hom]
+  exact TensorProduct.ext' (ω.reconstruction_fiberTensorEquiv_tmul X Y)
 
-/-- The unit map of the lift of `ω` is the unit map of `ω` on underlying vector spaces. -/
-theorem toReconstructionComodule_ε_hom_apply (r : K) :
-    (ε ω.toReconstructionComodule).hom.toLinearMap r = (ε ω).hom r := by
-  rw [ε_hom_toLinearMap, LinearEquiv.coe_toLinearMap, fiberUnitEquiv_symm_apply]
+/-- For the marking `reconstructionFiberIso`, the inverse marked tensor comparison is the inverse
+tensorator of `ω` on underlying vector spaces. -/
+@[simp]
+theorem markedTensorIso_reconstructionFiberIso_inv_hom (X Y : C) :
+    (ω.toReconstructionComodule.markedTensorIso (ω ⋙ ModuleCat.equivalenceSemimoduleCat.functor)
+      ω.reconstructionFiberIso X Y).inv.hom = (δ ω X Y).hom := by
+  refine LinearMap.ext fun z => (ω.toReconstructionComodule.fiberTensorEquiv
+    (ω ⋙ ModuleCat.equivalenceSemimoduleCat.functor) ω.reconstructionFiberIso X Y).injective ?_
+  rw [markedTensorIso_inv_hom, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
+    ← LinearEquiv.coe_toLinearMap, ← markedTensorIso_hom_hom,
+    markedTensorIso_reconstructionFiberIso_hom_hom]
+  exact (ModuleCat.hom_inv_apply (Monoidal.μIso ω X Y) z).symm
+
+/-- For the marking `reconstructionFiberIso`, the marked unit comparison is the unit map of `ω`
+on underlying vector spaces. -/
+@[simp]
+theorem markedUnitIso_reconstructionFiberIso_hom_hom :
+    (ω.toReconstructionComodule.markedUnitIso (ω ⋙ ModuleCat.equivalenceSemimoduleCat.functor)
+      ω.reconstructionFiberIso).hom.hom = (ε ω).hom := by
+  rw [markedUnitIso_hom_hom]
+  refine LinearMap.ext fun r => ?_
+  rw [LinearEquiv.coe_toLinearMap, fiberUnitEquiv_symm_apply]
   -- The marking is the identity on elements, and the unit map of
   -- `ω ⋙ ModuleCat.equivalenceSemimoduleCat.functor` is that of `ω`.
-  rfl
+  exact ω.reconstructionFiberIso_inv_app_hom_apply (𝟙_ C) ((ε ω).hom r)
+
+/-- For the marking `reconstructionFiberIso`, the inverse marked unit comparison is the inverse
+unit map of `ω` on underlying vector spaces. -/
+@[simp]
+theorem markedUnitIso_reconstructionFiberIso_inv_hom :
+    (ω.toReconstructionComodule.markedUnitIso (ω ⋙ ModuleCat.equivalenceSemimoduleCat.functor)
+      ω.reconstructionFiberIso).inv.hom = (η ω).hom := by
+  rw [markedUnitIso_inv_hom]
+  refine LinearMap.ext fun u => ?_
+  rw [LinearEquiv.coe_toLinearMap, fiberUnitEquiv_apply]
+  -- The marking is the identity on elements, and the inverse unit map of
+  -- `ω ⋙ ModuleCat.equivalenceSemimoduleCat.functor` is that of `ω`.
+  exact congrArg (η ω).hom (ω.reconstructionFiberIso_hom_app_hom_apply (𝟙_ C) u)
+
+/-- On underlying vector spaces, the tensor map of the lift of `ω` is the tensorator of `ω`. -/
+theorem toReconstructionComodule_μ_hom_toLinearMap (X Y : C) :
+    (μ ω.toReconstructionComodule X Y).hom.toLinearMap = (μ ω X Y).hom :=
+  (markedMonoidal_μ _ _ _ ω.markedTensorColinear_toReconstructionComodule X Y).trans
+    (ω.markedTensorIso_reconstructionFiberIso_hom_hom X Y)
+
+/-- On underlying vector spaces, the inverse tensor map of the lift of `ω` is that of `ω`. -/
+theorem toReconstructionComodule_δ_hom_toLinearMap (X Y : C) :
+    (δ ω.toReconstructionComodule X Y).hom.toLinearMap = (δ ω X Y).hom :=
+  (markedMonoidal_δ _ _ _ ω.markedTensorColinear_toReconstructionComodule X Y).trans
+    (ω.markedTensorIso_reconstructionFiberIso_inv_hom X Y)
+
+/-- On underlying vector spaces, the unit map of the lift of `ω` is that of `ω`. -/
+theorem toReconstructionComodule_ε_hom_toLinearMap :
+    (ε ω.toReconstructionComodule).hom.toLinearMap = (ε ω).hom :=
+  (markedMonoidal_ε _ _ _ ω.markedTensorColinear_toReconstructionComodule).trans
+    ω.markedUnitIso_reconstructionFiberIso_hom_hom
+
+/-- On underlying vector spaces, the inverse unit map of the lift of `ω` is that of `ω`. -/
+theorem toReconstructionComodule_η_hom_toLinearMap :
+    (η ω.toReconstructionComodule).hom.toLinearMap = (η ω).hom :=
+  (markedMonoidal_η _ _ _ ω.markedTensorColinear_toReconstructionComodule).trans
+    ω.markedUnitIso_reconstructionFiberIso_inv_hom
 
 /-- **The comparison of fibre functors is monoidal.** -/
 instance : ω.reconstructionFiberIso.hom.IsMonoidal :=
@@ -209,7 +245,7 @@ instance : ω.reconstructionFiberIso.hom.IsMonoidal :=
 the coefficient of `ω Y` at `y` and `ψ` is the coefficient of `ω (X ⊗ Y)` at the image of `x ⊗ y`
 under the tensor map of the lift of `ω` and the product functional `φ ⊗ ψ` read through its
 inverse. On underlying vector spaces the tensor map is the tensorator of `ω`
-(`toReconstructionComodule_μ_hom_apply`). -/
+(`toReconstructionComodule_μ_hom_toLinearMap`). -/
 theorem reconstructionCoalgebra_matrixCoefficient_mul (X Y : C)
     (φ : Module.Dual K (ω.toReconstructionComodule.obj X))
     (ψ : Module.Dual K (ω.toReconstructionComodule.obj Y))
@@ -227,7 +263,7 @@ theorem reconstructionCoalgebra_matrixCoefficient_mul (X Y : C)
 /-- **The unit on coefficients.** The unit of the bialgebra of `ω` is the coefficient of
 `ω (𝟙_ C)` at the image of `1` under the unit map of the lift of `ω` and the inverse unit map
 read as a functional. On underlying vector spaces the unit map is that of `ω`
-(`toReconstructionComodule_ε_hom_apply`). -/
+(`toReconstructionComodule_ε_hom_toLinearMap`). -/
 theorem reconstructionCoalgebra_one :
     (1 : ω.ReconstructionCoalgebra) =
       Comodule.matrixCoefficient (C := ω.ReconstructionCoalgebra)
@@ -250,14 +286,10 @@ theorem reconstructionCoalgebra_mul'_unique
             (δ ω.toReconstructionComodule X Y).hom.toLinearMap)
           ((μ ω.toReconstructionComodule X Y).hom.toLinearMap (x ⊗ₜ[K] y))) :
     F = LinearMap.mul' K ω.ReconstructionCoalgebra := by
-  have hmul := ω.reconstructionEquivalence.transportedTensorCoaction_linearMap_unique _
-    ω.reconstructionFiberIso (LinearMap.mul' K ω.ReconstructionCoalgebra)
-    fun X Y φ ψ x y => by
-      rw [LinearMap.mul'_apply]
-      exact ω.reconstructionEquivalence.matrixCoefficient_mul_matrixCoefficient _
-        ω.reconstructionFiberIso X Y φ ψ x y
   refine (ω.reconstructionEquivalence.transportedTensorCoaction_linearMap_unique _
-    ω.reconstructionFiberIso F fun X Y φ ψ x y => ?_).trans hmul.symm
+    ω.reconstructionFiberIso F fun X Y φ ψ x y => ?_).trans
+    (ω.reconstructionEquivalence.transportedTensorCoaction_linearMap_eq_mul' _
+      ω.reconstructionFiberIso ω.markedTensorColinear_toReconstructionComodule)
   have h := hF X Y φ ψ x y
   rw [μ_hom_toLinearMap, δ_hom_toLinearMap, LinearEquiv.coe_toLinearMap] at h
   exact h
@@ -265,20 +297,21 @@ theorem reconstructionCoalgebra_mul'_unique
 /-- The functor of the reconstruction equivalence is the lift of `ω`, with its braided monoidal
 structure. -/
 noncomputable instance : ω.reconstructionEquivalence.functor.Braided :=
-  inferInstanceAs ω.toReconstructionComodule.Braided
+  markedBraided _ _ _ ω.markedTensorColinear_toReconstructionComodule
 
 /-- The strong monoidal structure on the inverse of the reconstruction equivalence: the one
-induced by the monoidal structure of its functor, for which instance search finds
-`ω.reconstructionEquivalence.IsMonoidal`. -/
+induced by the monoidal structure of its functor (`Equivalence.markedInverseMonoidal`), for which
+instance search finds `ω.reconstructionEquivalence.IsMonoidal`. -/
 noncomputable instance : ω.reconstructionEquivalence.inverse.Monoidal :=
-  ω.reconstructionEquivalence.inverseMonoidal
+  ω.reconstructionEquivalence.markedInverseMonoidal _ ω.reconstructionFiberIso
+    ω.markedTensorColinear_toReconstructionComodule
 
-/-- The inverse of the reconstruction equivalence is braided, with the braiding that
-`Adjunction.rightAdjointLaxBraided` gives the right adjoint of the braided functor of the
-equivalence. -/
+/-- The inverse of the reconstruction equivalence is braided (`Equivalence.markedInverseBraided`),
+with the braiding that `Adjunction.rightAdjointLaxBraided` gives the right adjoint of the braided
+functor of the equivalence. -/
 noncomputable instance : ω.reconstructionEquivalence.inverse.Braided :=
-  { (inferInstance : ω.reconstructionEquivalence.inverse.Monoidal) with
-    braided := ω.reconstructionEquivalence.toAdjunction.rightAdjointLaxBraided.braided }
+  ω.reconstructionEquivalence.markedInverseBraided _ ω.reconstructionFiberIso
+    ω.markedTensorColinear_toReconstructionComodule
 
 /-- The reconstruction equivalence is monoidal: its unit and counit are monoidal natural
 transformations. -/

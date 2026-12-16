@@ -810,8 +810,9 @@ variable (θ : E.functor ⋙ forget₂ (FGComoduleCat.{u, v, u} k B) (Semimodule
 variable (h : E.functor.MarkedTensorColinear ω θ)
 
 /-- The strong monoidal structure on the inverse of `E` corresponding to
-`Functor.markedMonoidal` on `E.functor` for the colinear marking. -/
-@[instance_reducible]
+`Functor.markedMonoidal` on `E.functor` for the colinear marking. The body is exposed so that it
+is definitionally `Equivalence.inverseMonoidal`, as instance search for `E.IsMonoidal` requires. -/
+@[instance_reducible, expose]
 noncomputable def markedInverseMonoidal : E.inverse.Monoidal :=
   letI := E.functor.markedMonoidal ω θ h
   E.inverseMonoidal
@@ -866,8 +867,9 @@ variable (h : E.functor.MarkedTensorColinear ω θ)
 
 /-- For a commutative bialgebra, a braided fibre functor and a colinear marking, the inverse
 of `E` is braided for `markedInverseMonoidal`. The braiding is the one that
-`Adjunction.rightAdjointLaxBraided` gives the right adjoint in the adjunction of `E`. -/
-@[instance_reducible]
+`Adjunction.rightAdjointLaxBraided` gives the right adjoint in the adjunction of `E`. The body is
+exposed so that its monoidal structure is definitionally `markedInverseMonoidal`. -/
+@[instance_reducible, expose]
 noncomputable def markedInverseBraided : E.inverse.Braided :=
   letI := E.functor.markedBraided ω θ h
   letI := E.markedInverseMonoidal ω θ h
