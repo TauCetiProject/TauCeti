@@ -89,6 +89,15 @@ instance _root_.AlgebraicGeometry.Scheme.Modules.isQuasicoherent_cokernel
   exact (SheafOfModules.isQuasicoherent U.val.toScheme.ringCatSheaf).prop_of_iso
     (PreservesCokernel.iso F f).symm (isQuasicoherent_cokernel_affine (F.map f))
 
+/-- The evaluation cokernel is quasi-coherent when the module and its direct image are
+quasi-coherent. -/
+instance _root_.AlgebraicGeometry.Scheme.Modules.isQuasicoherent_cokernel_counit
+    {Y Z : Scheme.{u}} (p : Y ⟶ Z) (N : Y.Modules)
+    [N.IsQuasicoherent] [((pushforward p).obj N).IsQuasicoherent] :
+    (cokernel ((pullbackPushforwardAdjunction p).counit.app N)).IsQuasicoherent :=
+  isQuasicoherent_cokernel (X := Y) (M := (Scheme.Modules.pullback p).obj ((pushforward p).obj N))
+    (N := N) ((pullbackPushforwardAdjunction p).counit.app N)
+
 /-- Quasicoherence is closed under ambient cokernels, so the generic full-subcategory
 construction supplies cokernels in `QuasicoherentSheaf X`. -/
 instance _root_.AlgebraicGeometry.Scheme.Modules.isQuasicoherent_isClosedUnderCokernels
