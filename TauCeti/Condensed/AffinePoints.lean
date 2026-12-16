@@ -215,8 +215,7 @@ lemma condensedPointsMvPolynomialIso_hom_π (σ : Type (u + 1))
         (condensedPointsMvPolynomialPUnitIso R).hom.app A := by
   simp only [condensedPointsMvPolynomialIso, Iso.trans_hom, Category.assoc, Pi.mapIso_hom_π,
     Iso.app_hom]
-  rw [← Category.assoc]
-  exact congrArg (· ≫ _) (IsLimit.conePointUniqueUpToIso_hom_comp _ _ (Discrete.mk i))
+  exact IsLimit.conePointUniqueUpToIso_hom_comp_assoc _ (productIsProduct _) (Discrete.mk i) _
 
 /-- For a family of equations `e : ι → B`, the condensed points of `Spec (B ⧸ (e))` are the
 equalizer of the two maps from the condensed points of `Spec B` to those of affine `ι`-space
@@ -230,10 +229,7 @@ noncomputable def isLimitCondensedPointsQuotientSpan {B : CommAlgCat.{u + 1} R}
           (ofHom (MvPolynomial.aeval e) : of R (MvPolynomial ι R) ⟶ B).op).app A)
         (((condensedPoints R).map
           (ofHom (MvPolynomial.aeval 0) : of R (MvPolynomial ι R) ⟶ B).op).app A)) :=
-  have w : (quotientMk (Ideal.span (Set.range e))).op ≫
-      (ofHom (MvPolynomial.aeval e) : of R (MvPolynomial ι R) ⟶ B).op =
-        (quotientMk _).op ≫ (ofHom (MvPolynomial.aeval 0)).op := by
-    simp only [← op_comp, ofHom_aeval_comp_quotientMk_span]
+  have w := congr($(ofHom_aeval_comp_quotientMk_span e).op)
   isLimitForkMapOfIsLimit ((condensedPoints R).flip.obj A) w
     (Cofork.isColimitOfπEquivIsLimitOp _ _ _ w rfl (isColimitQuotientSpanCofork e))
 

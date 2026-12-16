@@ -266,10 +266,8 @@ lemma mvPolynomialCofan_inj (σ : Type v) (x : σ) :
 variable. -/
 def isColimitMvPolynomialCofan (σ : Type v) : IsColimit (mvPolynomialCofan.{u, v} R σ) :=
   Cofan.IsColimit.mk _ (fun s ↦ ofHom (aeval fun x ↦ (s.inj x).hom (X PUnit.unit)))
-    (fun _ _ ↦ hom_ext (algHom_ext fun _ ↦ (aeval_rename _ _ _).trans (aeval_X _ _)))
-    (fun s m hm ↦ hom_ext (algHom_ext fun x ↦
-      ((congrArg m.hom (rename_X _ _)).symm.trans congr($(hm x).hom (X PUnit.unit))).trans
-        (aeval_X (fun x ↦ (s.inj x).hom (X PUnit.unit)) x).symm))
+    (fun _ _ ↦ by ext; simp)
+    (fun _ _ hm ↦ hom_ext (algHom_ext fun x ↦ by simpa using congr($(hm x).hom (X PUnit.unit))))
 
 end Free
 
