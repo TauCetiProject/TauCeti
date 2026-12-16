@@ -495,6 +495,11 @@ theorem support_mem (K : AbstractSimplicialComplex ι) (x : Realization K) : x.v
       rw [h] at hs'
       simp at hs')
 
+/-- The support of a realization point is nonempty. -/
+theorem support_nonempty (K : AbstractSimplicialComplex ι) (x : Realization K) :
+    x.val.support.Nonempty :=
+  K.isRelLowerSet_faces.prop_of_mem (support_mem K x)
+
 /-- The minimal abstract face carrying a point of the realization. -/
 noncomputable def carrier (K : AbstractSimplicialComplex ι) (x : Realization K) : Face K :=
   ⟨x.val.support, support_mem K x⟩

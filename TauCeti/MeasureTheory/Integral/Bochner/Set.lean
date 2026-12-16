@@ -528,6 +528,18 @@ theorem setIntegral_eq_setIntegral_sdiff_iUnion_add_sum {α E ι : Type*} [Measu
     (hf.mono_set sdiff_subset) (hf.mono_set (iUnion_subset hAT)),
     integral_iUnion_fintype hAm hAd fun i ↦ hf.mono_set (hAT i)]
 
+/-- An almost everywhere upper bound on a measurable set `t` bounds the integral over
+any finite-measure intersection `s ∩ t` by the mass of `t` under `μ.restrict s` times the bound. -/
+theorem IntegrableOn.setIntegral_inter_le_of_ae_le_const {α E : Type*} [MeasurableSpace α]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] [PartialOrder E]
+    [IsOrderedAddMonoid E] [IsOrderedModule ℝ E] [ClosedIciTopology E]
+    {μ : Measure α} {s t : Set α} {f : α → E} {c : E} (hf : IntegrableOn f (s ∩ t) μ)
+    (ht : MeasurableSet t) (hfin : μ (s ∩ t) ≠ ∞) (hle : ∀ᵐ x ∂μ, x ∈ t → f x ≤ c) :
+    ∫ x in s ∩ t, f x ∂μ ≤ (μ.restrict s).real t • c := by
+  rw [measureReal_restrict_apply ht, inter_comm t s, ← setIntegral_const]
+  exact setIntegral_mono_ae_restrict hf (integrableOn_const hfin)
+    (ae_restrict_of_ae_restrict_of_subset inter_subset_right ((ae_restrict_iff' ht).2 hle))
+
 /-- The pairing of an integrable function `f` on `Ω` with a function `g` bounded by `S` on
 `V ⊆ Ω` is at most `S ∫_Ω |f|`. -/
 theorem setIntegral_mul_le_mul_setIntegral_abs {α : Type*} [MeasurableSpace α]

@@ -35,14 +35,17 @@ exactly when every local monodromy operator on the graded pieces vanishes.
 
 ## Main results
 
-* `Finsupp.mapDomain_fst_eq_mapDomain_snd_iff`: an array with rows symmetric about the diagonal has
-  equal margins exactly when it is supported on the diagonal. This needs no order on `M`.
+* `Finsupp.mapDomain_fst_eq_mapDomain_snd_iff_support_subset_diagonal`: an array with rows
+  symmetric about the diagonal has equal margins exactly when it is supported on the diagonal.
+  This needs no order on `M`.
 * `Finsupp.support_subset_diagonal_or_exists_mapDomain_fst_lt_mapDomain_snd` (Property A): an
   array with rows symmetric about the diagonal is supported on the diagonal, or there is an index
   `i₀` above which its margins agree and at which the row margin is smaller than the column
   margin.
-* `Finsupp.mapDomain_fst_apply_le_mapDomain_snd_apply`: for such an array, at every index above
+* `Finsupp.mapDomain_fst_le_mapDomain_snd_of_forall_lt`: for such an array, at every index above
   which the margins agree, the row margin is at most the column margin.
+* `Finsupp.mapDomain_fst_lt_mapDomain_snd_of_isGreatest` (Property A, second form): at the
+  greatest index where the margins of such an array differ, the column margin is larger.
 
 ## Implementation notes
 
@@ -143,7 +146,8 @@ private theorem support_subset_diagonal_or_exists_mapDomain_snd_eq_add
 
 /-- A finitely supported array whose rows are symmetric about the diagonal has equal row and
 column margins exactly when it is supported on the diagonal. -/
-theorem mapDomain_fst_eq_mapDomain_snd_iff [Subsingleton (AddUnits M)] [IsCancelAdd M]
+theorem mapDomain_fst_eq_mapDomain_snd_iff_support_subset_diagonal
+    [Subsingleton (AddUnits M)] [IsCancelAdd M]
     (h : ∀ i j, a (i, i + j) = a (i, i - j)) :
     a.mapDomain Prod.fst = a.mapDomain Prod.snd ↔ (a.support : Set (ι × ι)) ⊆ Set.diagonal ι := by
   refine ⟨fun heq ↦ ?_, mapDomain_fst_eq_mapDomain_snd_of_support_subset_diagonal⟩
@@ -173,7 +177,7 @@ theorem support_subset_diagonal_or_exists_mapDomain_fst_lt_mapDomain_snd
 /-- If the rows of a finitely supported array are symmetric about the diagonal, then at every
 index `i₀` above which its row and column margins agree, the row margin is at most the column
 margin. -/
-theorem mapDomain_fst_apply_le_mapDomain_snd_apply (h : ∀ i j, a (i, i + j) = a (i, i - j))
+theorem mapDomain_fst_le_mapDomain_snd_of_forall_lt (h : ∀ i j, a (i, i + j) = a (i, i - j))
     {i₀ : ι} (hi₀ : ∀ i, i₀ < i → a.mapDomain Prod.fst i = a.mapDomain Prod.snd i) :
     a.mapDomain Prod.fst i₀ ≤ a.mapDomain Prod.snd i₀ := by
   rcases support_subset_diagonal_or_exists_mapDomain_fst_lt_mapDomain_snd h with
@@ -183,5 +187,14 @@ theorem mapDomain_fst_apply_le_mapDomain_snd_apply (h : ∀ i j, a (i, i + j) = 
   · exact absurd (hi₀ m hlt) hm.ne
   · exact hm.le
   · exact (hgt i₀ hgt').le
+
+/-- **Property A**, at the greatest discrepancy. If the rows of a finitely supported array are
+symmetric about the diagonal, then at the greatest index `i₀` where its row and column margins
+differ, the row margin is strictly smaller than the column margin. -/
+theorem mapDomain_fst_lt_mapDomain_snd_of_isGreatest (h : ∀ i j, a (i, i + j) = a (i, i - j))
+    {i₀ : ι} (hi₀ : IsGreatest {i | a.mapDomain Prod.fst i ≠ a.mapDomain Prod.snd i} i₀) :
+    a.mapDomain Prod.fst i₀ < a.mapDomain Prod.snd i₀ :=
+  (mapDomain_fst_le_mapDomain_snd_of_forall_lt h fun _ hi ↦
+    not_not.mp fun hne ↦ (hi₀.2 hne).not_gt hi).lt_of_ne hi₀.1
 
 end Finsupp

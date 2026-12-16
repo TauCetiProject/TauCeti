@@ -151,6 +151,16 @@ theorem martingaleTransform_indicator (s : Set Ω) (f : ℤ → Ω → E) (n : �
   ext ω
   by_cases hω : ω ∈ s <;> simp [martingaleTransform_apply, hω]
 
+/-- Restricting the scalars of the coefficients, for instance from `ℂ` to `ℝ`, does not change
+the transform. -/
+@[simp]
+theorem martingaleTransform_restrictScalars (𝕜' : Type*) [NormedField 𝕜'] [NormedSpace 𝕜' E]
+    [NormedSpace 𝕜' Y] [LinearMap.CompatibleSMul E Y 𝕜' 𝕜] (f : ℤ → Ω → E) (n : ℤ) :
+    martingaleTransform (fun ω ↦ (z ω).restrictScalars 𝕜') (fun j ω ↦ (v j ω).restrictScalars 𝕜')
+      a f n = martingaleTransform z v a f n := by
+  ext ω
+  simp [martingaleTransform_apply]
+
 end Linear
 
 variable (z v) in

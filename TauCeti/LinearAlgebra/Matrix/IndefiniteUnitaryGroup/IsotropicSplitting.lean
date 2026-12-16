@@ -160,11 +160,14 @@ theorem ext {D D' : IsotropicSplitting A A₀ p} (hk : D.k = D'.k) (hl : D.l = D
 
 /-! ### Replacing the Gram matrices by equal ones -/
 
+section Copy
+
+variable {A' : Matrix n n R} {A₀' : Matrix n₀ n₀ R} (hA : A' = A) (hA₀ : A₀' = A₀)
+
 /-- The splitting `D` of `A` over `A₀` viewed as a splitting of Gram matrices `A'` and `A₀'` equal
 to them, with the same frames and core embedding. This lets a splitting built for explicit Gram
 matrices be used where they appear only propositionally, as the Gram matrices of spaces. -/
-def copy {A' : Matrix n n R} {A₀' : Matrix n₀ n₀ R} (hA : A' = A) (hA₀ : A₀' = A₀) :
-    IsotropicSplitting A' A₀' p where
+def copy : IsotropicSplitting A' A₀' p where
   k := D.k
   l := D.l
   ι := D.ι
@@ -178,10 +181,6 @@ def copy {A' : Matrix n n R} {A₀' : Matrix n₀ n₀ R} (hA : A' = A) (hA₀ :
   gram_ιl := by rw [hA, D.gram_ιl]
   card_eq := D.card_eq
 
-section Copy
-
-variable {A' : Matrix n n R} {A₀' : Matrix n₀ n₀ R} (hA : A' = A) (hA₀ : A₀' = A₀)
-
 @[simp] theorem copy_k : (D.copy hA hA₀).k = D.k := (rfl)
 
 @[simp] theorem copy_l : (D.copy hA hA₀).l = D.l := (rfl)
@@ -190,7 +189,7 @@ variable {A' : Matrix n n R} {A₀' : Matrix n₀ n₀ R} (hA : A' = A) (hA₀ :
 
 end Copy
 
-/-! ### The remaining relations and the coordinates -/
+/-! ### Gram relations and coordinates -/
 
 /-- `k` and `l` are dual. -/
 theorem gram_kl : D.kᴴ * A * D.l = 1 :=
@@ -231,13 +230,17 @@ theorem conjTranspose_l_mul : D.lᴴ * A = D.kCoord := (rfl)
 @[simp]
 theorem conjTranspose_k_mul : D.kᴴ * A = D.lCoord := (rfl)
 
+section FrameCoordinates
+
+variable {m : Type*}
+
 @[simp]
-theorem conjTranspose_l_mul_mul {m : Type*} (X : Matrix n m R) :
+theorem conjTranspose_l_mul_mul (X : Matrix n m R) :
     D.lᴴ * (A * X) = D.kCoord * X := by
   rw [← Matrix.mul_assoc, conjTranspose_l_mul]
 
 @[simp]
-theorem conjTranspose_k_mul_mul {m : Type*} (X : Matrix n m R) :
+theorem conjTranspose_k_mul_mul (X : Matrix n m R) :
     D.kᴴ * (A * X) = D.lCoord * X := by
   rw [← Matrix.mul_assoc, conjTranspose_k_mul]
 
@@ -248,7 +251,7 @@ theorem conjTranspose_ι_mul : D.ιᴴ * A = A₀ * D.ιCoord := by
     mul_nonsing_inv _ ((isUnit_iff_isUnit_det A₀).mp D.isUnit_core), Matrix.one_mul]
 
 @[simp]
-theorem conjTranspose_ι_mul_mul {m : Type*} (X : Matrix n m R) :
+theorem conjTranspose_ι_mul_mul (X : Matrix n m R) :
     D.ιᴴ * (A * X) = A₀ * (D.ιCoord * X) := by
   rw [← Matrix.mul_assoc, conjTranspose_ι_mul, Matrix.mul_assoc]
 
@@ -268,7 +271,7 @@ theorem conjTranspose_ι_mul_mul {m : Type*} (X : Matrix n m R) :
 
 /-- The coordinate along the core of a matrix `X` is `A₀⁻¹` times its pairing `ιᴴ A X` with the
 core. -/
-theorem ιCoord_mul {m : Type*} (X : Matrix n m R) : D.ιCoord * X = A₀⁻¹ * (D.ιᴴ * A * X) := by
+theorem ιCoord_mul (X : Matrix n m R) : D.ιCoord * X = A₀⁻¹ * (D.ιᴴ * A * X) := by
   simp only [ιCoord_def, Matrix.mul_assoc]
 
 @[simp]
@@ -283,35 +286,37 @@ theorem ιCoord_mul_l : D.ιCoord * D.l = 0 := by
 theorem ιCoord_mul_ι : D.ιCoord * D.ι = 1 := by
   rw [ιCoord_mul, D.gram_ιι, nonsing_inv_mul _ ((isUnit_iff_isUnit_det A₀).mp D.isUnit_core)]
 
-@[simp] theorem kCoord_mul_k_mul {m : Type*} (X : Matrix p m R) : D.kCoord * (D.k * X) = X := by
+@[simp] theorem kCoord_mul_k_mul (X : Matrix p m R) : D.kCoord * (D.k * X) = X := by
   rw [← Matrix.mul_assoc, kCoord_mul_k, Matrix.one_mul]
 
-@[simp] theorem kCoord_mul_l_mul {m : Type*} (X : Matrix p m R) : D.kCoord * (D.l * X) = 0 := by
+@[simp] theorem kCoord_mul_l_mul (X : Matrix p m R) : D.kCoord * (D.l * X) = 0 := by
   rw [← Matrix.mul_assoc, kCoord_mul_l, Matrix.zero_mul]
 
-@[simp] theorem kCoord_mul_ι_mul {m : Type*} (X : Matrix n₀ m R) :
+@[simp] theorem kCoord_mul_ι_mul (X : Matrix n₀ m R) :
     D.kCoord * (D.ι * X) = 0 := by
   rw [← Matrix.mul_assoc, kCoord_mul_ι, Matrix.zero_mul]
 
-@[simp] theorem lCoord_mul_k_mul {m : Type*} (X : Matrix p m R) : D.lCoord * (D.k * X) = 0 := by
+@[simp] theorem lCoord_mul_k_mul (X : Matrix p m R) : D.lCoord * (D.k * X) = 0 := by
   rw [← Matrix.mul_assoc, lCoord_mul_k, Matrix.zero_mul]
 
-@[simp] theorem lCoord_mul_l_mul {m : Type*} (X : Matrix p m R) : D.lCoord * (D.l * X) = X := by
+@[simp] theorem lCoord_mul_l_mul (X : Matrix p m R) : D.lCoord * (D.l * X) = X := by
   rw [← Matrix.mul_assoc, lCoord_mul_l, Matrix.one_mul]
 
-@[simp] theorem lCoord_mul_ι_mul {m : Type*} (X : Matrix n₀ m R) :
+@[simp] theorem lCoord_mul_ι_mul (X : Matrix n₀ m R) :
     D.lCoord * (D.ι * X) = 0 := by
   rw [← Matrix.mul_assoc, lCoord_mul_ι, Matrix.zero_mul]
 
-@[simp] theorem ιCoord_mul_k_mul {m : Type*} (X : Matrix p m R) : D.ιCoord * (D.k * X) = 0 := by
+@[simp] theorem ιCoord_mul_k_mul (X : Matrix p m R) : D.ιCoord * (D.k * X) = 0 := by
   rw [← Matrix.mul_assoc, ιCoord_mul_k, Matrix.zero_mul]
 
-@[simp] theorem ιCoord_mul_l_mul {m : Type*} (X : Matrix p m R) : D.ιCoord * (D.l * X) = 0 := by
+@[simp] theorem ιCoord_mul_l_mul (X : Matrix p m R) : D.ιCoord * (D.l * X) = 0 := by
   rw [← Matrix.mul_assoc, ιCoord_mul_l, Matrix.zero_mul]
 
-@[simp] theorem ιCoord_mul_ι_mul {m : Type*} (X : Matrix n₀ m R) :
+@[simp] theorem ιCoord_mul_ι_mul (X : Matrix n₀ m R) :
     D.ιCoord * (D.ι * X) = X := by
   rw [← Matrix.mul_assoc, ιCoord_mul_ι, Matrix.one_mul]
+
+end FrameCoordinates
 
 /-! ### Exchanging the frames -/
 
@@ -346,11 +351,11 @@ def swap : IsotropicSplitting A A₀ p where
 
 @[simp] theorem swap_swap : D.swap.swap = D := (rfl)
 
-variable [DecidableEq n]
+/-! ### Spanning and extensionality -/
 
 /-- **The frames span**: `k kCoord + ι ιCoord + l lCoord = 1`, that is every vector is
 `y = l a + ι w + k b` with `a = lCoord y`, `w = ιCoord y`, `b = kCoord y`. -/
-theorem k_mul_kCoord_add_ι_mul_ιCoord_add_l_mul_lCoord :
+theorem k_mul_kCoord_add_ι_mul_ιCoord_add_l_mul_lCoord [DecidableEq n] :
     D.k * D.kCoord + D.ι * D.ιCoord + D.l * D.lCoord = 1 := by
   -- The coordinates, stacked as rows, are a left inverse of the frames, stacked as columns; both
   -- are square by `card_eq`, so they are also a right inverse.
@@ -363,7 +368,6 @@ theorem k_mul_kCoord_add_ι_mul_ιCoord_add_l_mul_lCoord :
     simp
   rwa [mul_eq_one_comm_of_card_eq _ _ _ h_card, fromCols_mul_fromRows, fromCols_mul_fromRows] at h
 
-omit [DecidableEq n] in
 /-- Every matrix `M` with `n` rows is `k (kCoord M) + ι (ιCoord M) + l (lCoord M)`. -/
 theorem k_mul_kCoord_mul_add_ι_mul_ιCoord_mul_add_l_mul_lCoord_mul {m : Type*}
     (M : Matrix n m R) :
@@ -372,7 +376,38 @@ theorem k_mul_kCoord_mul_add_ι_mul_ιCoord_mul_add_l_mul_lCoord_mul {m : Type*}
   simp only [← Matrix.mul_assoc, ← Matrix.add_mul, k_mul_kCoord_add_ι_mul_ιCoord_add_l_mul_lCoord,
     Matrix.one_mul]
 
-omit [DecidableEq n] in
+/-- **The frames span, after a change of frame**: for a ring map `φ : R →+* S` and invertible `x`
+on `n` and `x₀` on `n₀` over `S`, every matrix `Y` with `n` columns over `S` is
+`(Y x⁻¹ k)(kCoord x) + (Y x⁻¹ ι x₀)(x₀⁻¹ ιCoord x) + (Y x⁻¹ l)(lCoord x)`, the frames and
+coordinates mapped by `φ`. -/
+theorem eq_mul_k_mul_kCoord_add_mul_ι_mul_ιCoord_add_mul_l_mul_lCoord [DecidableEq n]
+    {S : Type*} [CommRing S] (φ : R →+* S) (x : GL n S) (x₀ : GL n₀ S)
+    {m : Type*} (Y : Matrix m n S) :
+    Y = Y * ((x : Matrix n n S)⁻¹ * D.k.map φ) * (D.kCoord.map φ * (x : Matrix n n S)) +
+      Y * ((x : Matrix n n S)⁻¹ * (D.ι.map φ * (x₀ : Matrix n₀ n₀ S))) *
+        ((x₀ : Matrix n₀ n₀ S)⁻¹ * D.ιCoord.map φ * (x : Matrix n n S)) +
+      Y * ((x : Matrix n n S)⁻¹ * D.l.map φ) * (D.lCoord.map φ * (x : Matrix n n S)) := by
+  have h_sum : D.k.map φ * D.kCoord.map φ + D.ι.map φ * D.ιCoord.map φ +
+      D.l.map φ * D.lCoord.map φ = 1 := by
+    rw [← Matrix.map_mul, ← Matrix.map_mul, ← Matrix.map_mul, ← Matrix.map_add _ (map_add φ),
+      ← Matrix.map_add _ (map_add φ), D.k_mul_kCoord_add_ι_mul_ιCoord_add_l_mul_lCoord,
+      Matrix.map_one _ (map_zero φ) (map_one φ)]
+  -- Factor the right side as `Y x⁻¹ (k kCoord + ι ιCoord + l lCoord) x`.
+  calc Y = Y * ((x : Matrix n n S)⁻¹ * ((D.k.map φ * D.kCoord.map φ +
+        D.ι.map φ * D.ιCoord.map φ + D.l.map φ * D.lCoord.map φ) * (x : Matrix n n S))) := by
+        rw [h_sum, Matrix.one_mul, nonsing_inv_mul _ ((isUnit_iff_isUnit_det _).mp x.isUnit),
+          Matrix.mul_one]
+    _ = _ := by
+        simp only [Matrix.add_mul, Matrix.mul_add, Matrix.mul_assoc,
+          mul_nonsing_inv_cancel_left _ _ ((isUnit_iff_isUnit_det _).mp x₀.isUnit)]
+
+/-- Every vector `y` is `k (kCoord y) + ι (ιCoord y) + l (lCoord y)`. -/
+theorem k_mulVec_kCoord_mulVec_add_ι_mulVec_ιCoord_mulVec_add_l_mulVec_lCoord_mulVec
+    (y : n → R) : D.k *ᵥ (D.kCoord *ᵥ y) + D.ι *ᵥ (D.ιCoord *ᵥ y) + D.l *ᵥ (D.lCoord *ᵥ y) = y := by
+  classical
+  simp only [mulVec_mulVec, ← add_mulVec, k_mul_kCoord_add_ι_mul_ιCoord_add_l_mul_lCoord,
+    one_mulVec]
+
 /-- If a second splitting `D'` of `A` over `A₀` along `q` has the same core embedding `ι` as `D`
 and a frame `k'` orthogonal to `k` (`kᴴ A k' = 0`), then `k'` lies in the span of `k`:
 `k' = k (kCoord k')`. -/
@@ -386,14 +421,14 @@ theorem k_mul_kCoord_mul_eq_of_ι_eq {q : Type*} [Fintype q] [DecidableEq q]
 
 /-- **The frames span when the core is trivial**: for an empty `n₀`, `k kCoord + l lCoord = 1`,
 that is every vector is `y = l a + k b` with `a = lCoord y` and `b = kCoord y`. -/
-theorem k_mul_kCoord_add_l_mul_lCoord [IsEmpty n₀] : D.k * D.kCoord + D.l * D.lCoord = 1 := by
+theorem k_mul_kCoord_add_l_mul_lCoord [DecidableEq n] [IsEmpty n₀] :
+    D.k * D.kCoord + D.l * D.lCoord = 1 := by
   -- A product through the empty index type `n₀` vanishes.
   have h : D.ι * D.ιCoord = 0 := by
     ext
     simp [Matrix.mul_apply]
   simpa [h] using D.k_mul_kCoord_add_ι_mul_ιCoord_add_l_mul_lCoord
 
-omit [DecidableEq n] in
 /-- For an empty `n₀`, every matrix `M` with `n` rows is `k (kCoord M) + l (lCoord M)`. -/
 theorem k_mul_kCoord_mul_add_l_mul_lCoord_mul [IsEmpty n₀] {m : Type*} (M : Matrix n m R) :
     D.k * (D.kCoord * M) + D.l * (D.lCoord * M) = M := by
@@ -402,12 +437,11 @@ theorem k_mul_kCoord_mul_add_l_mul_lCoord_mul [IsEmpty n₀] {m : Type*} (M : Ma
 
 include D in
 /-- The ambient Gram matrix of a splitting is invertible. -/
-theorem isUnit : IsUnit A := by
+theorem isUnit [DecidableEq n] : IsUnit A := by
   refine IsUnit.of_mul_eq_one_right (D.k * D.lᴴ + D.ι * (A₀⁻¹ * D.ιᴴ) + D.l * D.kᴴ) ?_
   rw [← D.k_mul_kCoord_add_ι_mul_ιCoord_add_l_mul_lCoord]
   simp only [Matrix.add_mul, Matrix.mul_assoc, kCoord_def, ιCoord_def, lCoord_def]
 
-omit [DecidableEq n] in
 /-- Two matrices are equal when they agree on the frames `k`, `ι` and `l`. -/
 theorem ext_mul {m : Type*} {M N : Matrix m n R} (hk : M * D.k = N * D.k)
     (hι : M * D.ι = N * D.ι) (hl : M * D.l = N * D.l) : M = N := by
@@ -415,7 +449,6 @@ theorem ext_mul {m : Type*} {M N : Matrix m n R} (hk : M * D.k = N * D.k)
   rw [← M.mul_one, ← N.mul_one, ← D.k_mul_kCoord_add_ι_mul_ιCoord_add_l_mul_lCoord]
   simp only [Matrix.mul_add, ← Matrix.mul_assoc, hk, hι, hl]
 
-omit [DecidableEq n] in
 /-- Two matrices are equal when they agree after multiplication on the left by `kᴴ`, `ιᴴ` and
 `lᴴ`. -/
 theorem ext_conjTranspose_mul {m : Type*} {M N : Matrix n m R} (hk : D.kᴴ * M = D.kᴴ * N)
@@ -427,7 +460,6 @@ theorem ext_conjTranspose_mul {m : Type*} {M N : Matrix n m R} (hk : D.kᴴ * M 
   · simpa using congrArg conjTranspose hι
   · simpa using congrArg conjTranspose hl
 
-omit [DecidableEq n] in
 /-- A matrix `X` preserves the form `A` as soon as the images `X k`, `X ι`, `X l` of the frames
 satisfy the relations of a splitting. -/
 theorem conjTranspose_mul_mul_eq_of_frames {X : Matrix n n R}
@@ -435,14 +467,9 @@ theorem conjTranspose_mul_mul_eq_of_frames {X : Matrix n n R}
     (hlk : (X * D.l)ᴴ * A * (X * D.k) = 1) (hιι : (X * D.ι)ᴴ * A * (X * D.ι) = A₀)
     (hιk : (X * D.ι)ᴴ * A * (X * D.k) = 0) (hιl : (X * D.ι)ᴴ * A * (X * D.l) = 0) :
     Xᴴ * A * X = A := by
-  classical
-  -- The relations with the frames in the other order follow by conjugate transposition.
-  have hkl : (X * D.k)ᴴ * A * (X * D.l) = 1 := by
-    simpa [Matrix.mul_assoc, D.isHermitian.eq] using congrArg conjTranspose hlk
-  have hkι : (X * D.k)ᴴ * A * (X * D.ι) = 0 := by
-    simpa [Matrix.mul_assoc, D.isHermitian.eq] using congrArg conjTranspose hιk
-  have hlι : (X * D.l)ᴴ * A * (X * D.ι) = 0 := by
-    simpa [Matrix.mul_assoc, D.isHermitian.eq] using congrArg conjTranspose hιl
+  have hkl := D.isHermitian.conjTranspose_mul_mul_eq_one_of_eq_one hlk
+  have hkι := D.isHermitian.conjTranspose_mul_mul_eq_zero_of_eq_zero hιk
+  have hlι := D.isHermitian.conjTranspose_mul_mul_eq_zero_of_eq_zero hιl
   simp only [conjTranspose_mul, Matrix.mul_assoc] at hkk hll hlk hιι hιk hιl hkl hkι hlι
   -- Test both sides on the frames, on the right and (after conjugate transposition) on the left.
   refine D.ext_mul ?_ ?_ ?_ <;> refine D.ext_conjTranspose_mul ?_ ?_ ?_ <;>
@@ -455,28 +482,26 @@ private def leviMatrix (a : GL p R) (g₀ : Matrix n₀ n₀ R) : Matrix n n R :
   D.k * (a : Matrix p p R) * D.kCoord + D.ι * g₀ * D.ιCoord +
     D.l * (a : Matrix p p R)⁻¹ᴴ * D.lCoord
 
-omit [DecidableEq n] in
 private theorem leviMatrix_mul_k (a : GL p R) (g₀ : Matrix n₀ n₀ R) :
     D.leviMatrix a g₀ * D.k = D.k * (a : Matrix p p R) := by
   simp [leviMatrix, Matrix.add_mul, Matrix.mul_assoc]
 
-omit [DecidableEq n] in
 private theorem leviMatrix_mul_ι (a : GL p R) (g₀ : Matrix n₀ n₀ R) :
     D.leviMatrix a g₀ * D.ι = D.ι * g₀ := by
   simp [leviMatrix, Matrix.add_mul, Matrix.mul_assoc]
 
-omit [DecidableEq n] in
 private theorem leviMatrix_mul_l (a : GL p R) (g₀ : Matrix n₀ n₀ R) :
     D.leviMatrix a g₀ * D.l = D.l * (a : Matrix p p R)⁻¹ᴴ := by
   simp [leviMatrix, Matrix.add_mul, Matrix.mul_assoc]
 
-omit [DecidableEq n] in
 private theorem leviMatrix_mem (a : GL p R) (g₀ : unitaryGroupOf A₀) :
     star (D.leviMatrix a (g₀ : GL n₀ R)) * A * D.leviMatrix a (g₀ : GL n₀ R) = A := by
   rw [star_eq_conjTranspose]
   refine D.conjTranspose_mul_mul_eq_of_frames ?_ ?_ ?_ ?_ ?_ ?_ <;>
     simp [leviMatrix_mul_k, leviMatrix_mul_ι, leviMatrix_mul_l, Matrix.mul_assoc,
       unitaryGroupOf.conjTranspose_mul_mul_cancel]
+
+variable [DecidableEq n]
 
 /-- The **Levi homomorphism** `m : GL_p(R) × U(A₀) →* U(A)` of a splitting: `m(a, g₀)` acts by `a`
 on the frame `k`, by `g₀` on the core `ι` and by `(a⁻¹)ᴴ` on the frame `l`. -/
@@ -489,12 +514,16 @@ def levi : GL p R × unitaryGroupOf A₀ →* unitaryGroupOf A :=
         leviMatrix_mul_l, Matrix.mul_inv_rev, conjTranspose_mul] <;>
       simp only [← Matrix.mul_assoc, leviMatrix_mul_k, leviMatrix_mul_ι, leviMatrix_mul_l]
 
-private theorem val_levi_eq_leviMatrix (x : GL p R × unitaryGroupOf A₀) :
+section LeviAction
+
+variable (x : GL p R × unitaryGroupOf A₀)
+
+private theorem val_levi_eq_leviMatrix :
     ((D.levi x : GL n R) : Matrix n n R) = D.leviMatrix x.1 (x.2 : GL n₀ R) :=
   unitaryGroupOf.val_ofMatrix _ _ _
 
 /-- The matrix of the Levi element of `(a, g₀)` is `k a kCoord + ι g₀ ιCoord + l (a⁻¹)ᴴ lCoord`. -/
-theorem val_levi (x : GL p R × unitaryGroupOf A₀) :
+theorem val_levi :
     ((D.levi x : GL n R) : Matrix n n R) =
       D.k * (x.1 : Matrix p p R) * D.kCoord + D.ι * ((x.2 : GL n₀ R) : Matrix n₀ n₀ R) * D.ιCoord +
         D.l * (x.1 : Matrix p p R)⁻¹ᴴ * D.lCoord := by
@@ -502,21 +531,23 @@ theorem val_levi (x : GL p R × unitaryGroupOf A₀) :
 
 /-- The Levi element of `(a, g₀)` acts on the frame `k` by `a`. -/
 @[simp]
-theorem levi_mul_k (x : GL p R × unitaryGroupOf A₀) :
+theorem levi_mul_k :
     ((D.levi x : GL n R) : Matrix n n R) * D.k = D.k * (x.1 : Matrix p p R) :=
   D.val_levi_eq_leviMatrix x ▸ D.leviMatrix_mul_k x.1 _
 
 /-- The Levi element of `(a, g₀)` acts on the core by `g₀`. -/
 @[simp]
-theorem levi_mul_ι (x : GL p R × unitaryGroupOf A₀) :
+theorem levi_mul_ι :
     ((D.levi x : GL n R) : Matrix n n R) * D.ι = D.ι * ((x.2 : GL n₀ R) : Matrix n₀ n₀ R) :=
   D.val_levi_eq_leviMatrix x ▸ D.leviMatrix_mul_ι x.1 _
 
 /-- The Levi element of `(a, g₀)` acts on the frame `l` by `(a⁻¹)ᴴ`. -/
 @[simp]
-theorem levi_mul_l (x : GL p R × unitaryGroupOf A₀) :
+theorem levi_mul_l :
     ((D.levi x : GL n R) : Matrix n n R) * D.l = D.l * (x.1 : Matrix p p R)⁻¹ᴴ :=
   D.val_levi_eq_leviMatrix x ▸ D.leviMatrix_mul_l x.1 _
+
+end LeviAction
 
 /-- The Levi homomorphism is injective. -/
 theorem levi_injective : Function.Injective D.levi := by
@@ -549,57 +580,63 @@ private theorem shearMatrix_mem {X : Matrix p p R} (hX : Xᴴ = -X) :
     simp [shearMatrix_mul_k, shearMatrix_mul_ι, shearMatrix_mul_l, Matrix.add_mul,
       Matrix.mul_add, Matrix.mul_assoc, hX]
 
+section ShearAction
+
+variable (X : Matrix p p R) (hX : Xᴴ = -X)
+
 /-- The **shear** along the frame `k` by a skew-hermitian `X` (`Xᴴ = -X`): the element
 `1 + k X lCoord` of the unitary group of `A`. It fixes the frame `k` and the core `ι` and sends the
 frame `l` to `l + k X`. Unlike the unipotent elements `n(c, b)`, it needs no inverse of `2`; when
 `2` is invertible it is `n(0, -j X)` (`TauCeti.IsotropicSplitting.shear_eq_unipotent`). -/
-def shear (X : Matrix p p R) (hX : Xᴴ = -X) : unitaryGroupOf A :=
+def shear : unitaryGroupOf A :=
   unitaryGroupOf.ofMatrix D.isUnit (D.shearMatrix X) (D.shearMatrix_mem hX)
 
-private theorem val_shear_eq_shearMatrix (X : Matrix p p R) (hX : Xᴴ = -X) :
+private theorem val_shear_eq_shearMatrix :
     ((D.shear X hX : GL n R) : Matrix n n R) = D.shearMatrix X :=
   unitaryGroupOf.val_ofMatrix _ _ _
 
 /-- The matrix of the shear by `X` is `1 + k X lCoord`. -/
-theorem val_shear (X : Matrix p p R) (hX : Xᴴ = -X) :
+theorem val_shear :
     ((D.shear X hX : GL n R) : Matrix n n R) = 1 + D.k * X * D.lCoord := by
   rw [val_shear_eq_shearMatrix, shearMatrix]
 
 /-- The shear by `X` fixes the frame `k`. -/
 @[simp]
-theorem shear_mul_k (X : Matrix p p R) (hX : Xᴴ = -X) :
+theorem shear_mul_k :
     ((D.shear X hX : GL n R) : Matrix n n R) * D.k = D.k := by
   rw [val_shear_eq_shearMatrix, shearMatrix_mul_k]
 
 /-- The shear by `X` fixes the core `ι`. -/
 @[simp]
-theorem shear_mul_ι (X : Matrix p p R) (hX : Xᴴ = -X) :
+theorem shear_mul_ι :
     ((D.shear X hX : GL n R) : Matrix n n R) * D.ι = D.ι := by
   rw [val_shear_eq_shearMatrix, shearMatrix_mul_ι]
 
 /-- The shear by `X` sends the frame `l` to `l + k X`. -/
 @[simp]
-theorem shear_mul_l (X : Matrix p p R) (hX : Xᴴ = -X) :
+theorem shear_mul_l :
     ((D.shear X hX : GL n R) : Matrix n n R) * D.l = D.l + D.k * X := by
   rw [val_shear_eq_shearMatrix, shearMatrix_mul_l]
 
 /-- The shear by `X` changes the coordinate along `k` by `X` times the coordinate along `l`. -/
 @[simp]
-theorem kCoord_mul_shear (X : Matrix p p R) (hX : Xᴴ = -X) :
+theorem kCoord_mul_shear :
     D.kCoord * ((D.shear X hX : GL n R) : Matrix n n R) = D.kCoord + X * D.lCoord := by
   simp [val_shear, Matrix.mul_add, Matrix.mul_assoc]
 
 /-- The shear by `X` preserves the coordinate along `l`. -/
 @[simp]
-theorem lCoord_mul_shear (X : Matrix p p R) (hX : Xᴴ = -X) :
+theorem lCoord_mul_shear :
     D.lCoord * ((D.shear X hX : GL n R) : Matrix n n R) = D.lCoord := by
   simp [val_shear, Matrix.mul_add, Matrix.mul_assoc]
 
 /-- The shear by `X` preserves the coordinate along the core. -/
 @[simp]
-theorem ιCoord_mul_shear (X : Matrix p p R) (hX : Xᴴ = -X) :
+theorem ιCoord_mul_shear :
     D.ιCoord * ((D.shear X hX : GL n R) : Matrix n n R) = D.ιCoord := by
   simp [val_shear, Matrix.mul_add, Matrix.mul_assoc]
+
+end ShearAction
 
 /-- The shear by `0` is the identity. -/
 @[simp]
@@ -626,30 +663,36 @@ theorem shear_inv {X : Matrix p p R} (hX : Xᴴ = -X) :
 
 /-! The shears of the swapped splitting are the shears along the frame `l`. -/
 
+section OppositeShear
+
+variable (Y : Matrix p p R) (hY : Yᴴ = -Y)
+
 /-- A shear along the frame `l` (a shear of the swapped splitting) fixes `l`. -/
 @[simp]
-theorem swap_shear_mul_l (Y : Matrix p p R) (hY : Yᴴ = -Y) :
+theorem swap_shear_mul_l :
     ((D.swap.shear Y hY : GL n R) : Matrix n n R) * D.l = D.l := by
   simpa using D.swap.shear_mul_k Y hY
 
 /-- A shear along the frame `l` by `Y` sends `k` to `k + l Y`. -/
 @[simp]
-theorem swap_shear_mul_k (Y : Matrix p p R) (hY : Yᴴ = -Y) :
+theorem swap_shear_mul_k :
     ((D.swap.shear Y hY : GL n R) : Matrix n n R) * D.k = D.k + D.l * Y := by
   simpa using D.swap.shear_mul_l Y hY
 
 /-- A shear along the frame `l` preserves the coordinate along `k`. -/
 @[simp]
-theorem kCoord_mul_swap_shear (Y : Matrix p p R) (hY : Yᴴ = -Y) :
+theorem kCoord_mul_swap_shear :
     D.kCoord * ((D.swap.shear Y hY : GL n R) : Matrix n n R) = D.kCoord := by
   simpa using D.swap.lCoord_mul_shear Y hY
 
 /-- A shear along the frame `l` by `Y` changes the coordinate along `l` by `Y` times the
 coordinate along `k`. -/
 @[simp]
-theorem lCoord_mul_swap_shear (Y : Matrix p p R) (hY : Yᴴ = -Y) :
+theorem lCoord_mul_swap_shear :
     D.lCoord * ((D.swap.shear Y hY : GL n R) : Matrix n n R) = D.lCoord + Y * D.kCoord := by
   simpa using D.swap.kCoord_mul_shear Y hY
+
+end OppositeShear
 
 /-! ### The parabolic subgroup -/
 
@@ -690,9 +733,75 @@ theorem levi_mem_parabolic (x : GL p R × unitaryGroupOf A₀) : D.levi x ∈ D.
 theorem shear_mem_parabolic (X : Matrix p p R) (hX : Xᴴ = -X) : D.shear X hX ∈ D.parabolic :=
   ⟨1, by simp⟩
 
-/-! ### Unipotent elements -/
+/-- An invertible matrix `g` acting on the frame `k` by a matrix `a` (`g k = k a`) acts by a unit:
+`kCoord g⁻¹ k` is a left inverse of `a`. -/
+theorem isUnit_of_mul_k {g : GL n R} {a : Matrix p p R}
+    (hk : (g : Matrix n n R) * D.k = D.k * a) : IsUnit a := by
+  refine IsUnit.of_mul_eq_one_right (D.kCoord * ((g⁻¹ : GL n R) : Matrix n n R) * D.k) ?_
+  rw [Matrix.mul_assoc, Matrix.mul_assoc, ← hk, ← Matrix.mul_assoc _ (g : Matrix n n R),
+    Units.inv_mul, Matrix.one_mul, kCoord_mul_k]
+
+section ParabolicAction
+
+variable (g : unitaryGroupOf A) (t : GL p R)
+  (hk : ((g : GL n R) : Matrix n n R) * D.k = D.k * (t : Matrix p p R))
+
+include hk
+
+/-- An element of the unitary group acting on the frame `k` by `t` acts on the coordinate along
+`l` by `(t⁻¹)ᴴ`. -/
+theorem lCoord_mul_of_mul_k :
+    D.lCoord * ((g : GL n R) : Matrix n n R) = (t : Matrix p p R)⁻¹ᴴ * D.lCoord := by
+  set G := ((g : GL n R) : Matrix n n R)
+  -- `k = G k t⁻¹`, so `kᴴ A G = (t⁻¹)ᴴ (G k)ᴴ A G = (t⁻¹)ᴴ kᴴ A`.
+  have hk' : D.k = G * D.k * (t : Matrix p p R)⁻¹ := by
+    rw [hk, Matrix.mul_assoc, mul_nonsing_inv _ (isUnits_det_units t), Matrix.mul_one]
+  calc D.lCoord * G = (G * D.k * (t : Matrix p p R)⁻¹)ᴴ * A * (G * 1) := by
+        rw [← hk', lCoord_def, Matrix.mul_one]
+    _ = (t : Matrix p p R)⁻¹ᴴ * ((G * D.k)ᴴ * A * (G * 1)) := by
+      simp only [conjTranspose_mul, Matrix.mul_assoc]
+    _ = (t : Matrix p p R)⁻¹ᴴ * D.lCoord := by
+      rw [conjTranspose_mul_mul_mul_of_star_mul_mul_eq (R := R)
+          (mem_unitaryGroupOf_iff.mp g.property),
+        Matrix.mul_one, conjTranspose_k_mul]
+
+/-- The image of the core under a parabolic element has no component along `l`. -/
+private theorem mul_ι_of_mul_k :
+    ((g : GL n R) : Matrix n n R) * D.ι =
+      D.k * (D.kCoord * ((g : GL n R) : Matrix n n R) * D.ι) +
+      D.ι * (D.ιCoord * ((g : GL n R) : Matrix n n R) * D.ι) := by
+  set G := ((g : GL n R) : Matrix n n R)
+  conv_lhs => rw [← D.k_mul_kCoord_mul_add_ι_mul_ιCoord_mul_add_l_mul_lCoord_mul (G * D.ι),
+    ← Matrix.mul_assoc D.lCoord, D.lCoord_mul_of_mul_k g t hk]
+  simp [Matrix.mul_assoc]
+
+/-- The block on the core of an element of the unitary group that maps the span of `k` to itself
+lies in the unitary group of `A₀`. -/
+private theorem core_mem_of_mul_k :
+    star (D.ιCoord * ((g : GL n R) : Matrix n n R) * D.ι) * A₀ *
+      (D.ιCoord * ((g : GL n R) : Matrix n n R) * D.ι) = A₀ := by
+  set G := ((g : GL n R) : Matrix n n R)
+  -- `G` preserves the Gram matrix `ιᴴ A ι = A₀` of the core.
+  have h := conjTranspose_mul_mul_mul_of_star_mul_mul_eq (R := R)
+    (mem_unitaryGroupOf_iff.mp g.property) D.ι D.ι
+  rw [D.mul_ι_of_mul_k g t hk, D.gram_ιι] at h
+  generalize D.kCoord * G * D.ι = X at h
+  generalize D.ιCoord * G * D.ι = Y at h ⊢
+  rw [star_eq_conjTranspose]
+  conv_rhs => rw [← h]
+  simp [conjTranspose_add, Matrix.add_mul, Matrix.mul_add, Matrix.mul_assoc]
+
+end ParabolicAction
+
+/-! ### The corner of a unipotent element -/
+
+section Unipotent
 
 variable [Invertible (2 : R)] {j : Rˣ} (hj : star (j : R) = -j)
+
+section Corner
+
+omit [DecidableEq n] [DecidableEq p]
 
 variable (j) in
 /-- The corner `⅟2 (j⁻¹ (b + bᴴ) + cᴴ A₀ c)` of the unipotent element `n(c, b)`: its image of `l`
@@ -700,49 +809,91 @@ has component `-unipotentCorner j c b` along `k`. -/
 private def unipotentCorner (c : Matrix n₀ p R) (b : Matrix p p R) : Matrix p p R :=
   ⅟(2 : R) • ((↑j⁻¹ : R) • (b + bᴴ) + cᴴ * A₀ * c)
 
-omit [DecidableEq n] in
-include D hj in
+/-- The corners transform under the Levi elements by congruence. -/
+private theorem unipotentCorner_conj (a : Matrix p p R) (g₀ : unitaryGroupOf A₀)
+    (c : Matrix n₀ p R) (b : Matrix p p R) :
+    unipotentCorner (A₀ := A₀) j (((g₀ : GL n₀ R) : Matrix n₀ n₀ R) * c * aᴴ) (a * b * aᴴ) =
+      a * unipotentCorner (A₀ := A₀) j c b * aᴴ := by
+  simp only [unipotentCorner, conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc,
+    unitaryGroupOf.conjTranspose_mul_mul_mul_cancel, Matrix.mul_smul, Matrix.smul_mul,
+    Matrix.mul_add, Matrix.add_mul]
+
+omit [Fintype p] [DecidableEq n₀]
+include hj
+
 /-- The hermitian part of the corner is `cᴴ A₀ c / 2`, the condition for `n(c, b)` to preserve
 the form. -/
-private theorem unipotentCorner_add_conjTranspose (c : Matrix n₀ p R) (b : Matrix p p R) :
+private theorem unipotentCorner_add_conjTranspose (h₀ : A₀.IsHermitian)
+    (c : Matrix n₀ p R) (b : Matrix p p R) :
     unipotentCorner (A₀ := A₀) j c b + (unipotentCorner (A₀ := A₀) j c b)ᴴ = cᴴ * A₀ * c := by
-  have h₀ : A₀ᴴ = A₀ := D.isHermitian_core.eq
   -- The inverse of the skew-adjoint unit `j` is skew-adjoint: `star j⁻¹ = -j⁻¹`.
   have hj' : star (↑j⁻¹ : R) = -↑j⁻¹ :=
     skewAdjoint.mem_iff.mp (Units.inv_mem_skewAdjoint (skewAdjoint.mem_iff.mpr hj))
   simp only [unipotentCorner, conjTranspose_smul, conjTranspose_add, conjTranspose_mul,
-    conjTranspose_conjTranspose, h₀, star_invOf, star_ofNat, hj',
+    conjTranspose_conjTranspose, h₀.eq, star_invOf, star_ofNat, hj',
     Matrix.mul_assoc]
   rw [← smul_add, neg_smul, add_comm (bᴴ) b]
   rw [show ∀ x y : Matrix p p R, x + y + (-x + y) = (2 : R) • y by intro x y; module,
     smul_smul, invOf_mul_self, one_smul]
 
+/-- The corners multiply as in a Heisenberg group. -/
+private theorem unipotentCorner_add (h₀ : A₀.IsHermitian) (c c' : Matrix n₀ p R)
+    (b b' : Matrix p p R) :
+    unipotentCorner (A₀ := A₀) j c b + cᴴ * A₀ * c' + unipotentCorner (A₀ := A₀) j c' b' =
+      unipotentCorner (A₀ := A₀) j (c + c') (b + (j : R) • (cᴴ * A₀ * c') + b') := by
+  have hjj : (↑j⁻¹ : R) * j = 1 := Units.inv_mul j
+  simp only [unipotentCorner, conjTranspose_add, conjTranspose_smul, conjTranspose_mul,
+    conjTranspose_conjTranspose, h₀.eq, hj, Matrix.add_mul, Matrix.mul_add, smul_add, neg_smul,
+    smul_neg, smul_smul, hjj, one_smul, Matrix.mul_assoc]
+  rw [← sub_eq_zero]
+  have h2 : (⅟2 : R) + ⅟2 = 1 := invOf_two_add_invOf_two
+  linear_combination (norm := module) -(h2 • (cᴴ * (A₀ * c') : Matrix p p R))
+
+/-- **The corner of `n(c, j Z)` is `Z`** when `Z + Zᴴ = cᴴ A₀ c`: the term `j⁻¹ (j Z + (j Z)ᴴ)`
+of the corner is `Z - Zᴴ`, as `star j = -j`. -/
+private theorem unipotentCorner_smul {c : Matrix n₀ p R} {Z : Matrix p p R}
+    (h : Z + Zᴴ = cᴴ * A₀ * c) : unipotentCorner (A₀ := A₀) j c ((j : R) • Z) = Z := by
+  have hjj : (↑j⁻¹ : R) * j = 1 := Units.inv_mul j
+  simp only [unipotentCorner, conjTranspose_smul, hj, ← h, neg_smul, smul_add, smul_neg,
+    smul_smul, hjj, one_smul]
+  have h2 : (⅟2 : R) + ⅟2 = 1 := invOf_two_add_invOf_two
+  linear_combination (norm := module) h2 • Z
+
+end Corner
+
+/-! ### Unipotent elements -/
+
+section UnipotentAction
+
+variable (c : Matrix n₀ p R) (b : Matrix p p R)
+
 variable (j) in
 /-- The matrix of the unipotent element `n(c, b)`. -/
-private def unipotentMatrix (c : Matrix n₀ p R) (b : Matrix p p R) : Matrix n n R :=
+private def unipotentMatrix : Matrix n n R :=
   1 - D.ι * c * D.lCoord + D.k * (cᴴ * A₀) * D.ιCoord -
     D.k * unipotentCorner (A₀ := A₀) j c b * D.lCoord
 
-private theorem unipotentMatrix_mul_k (c : Matrix n₀ p R) (b : Matrix p p R) :
+private theorem unipotentMatrix_mul_k :
     D.unipotentMatrix j c b * D.k = D.k := by
   simp [unipotentMatrix, Matrix.sub_mul, Matrix.add_mul, Matrix.mul_assoc]
 
-private theorem unipotentMatrix_mul_ι (c : Matrix n₀ p R) (b : Matrix p p R) :
+private theorem unipotentMatrix_mul_ι :
     D.unipotentMatrix j c b * D.ι = D.ι + D.k * (cᴴ * A₀) := by
   simp [unipotentMatrix, Matrix.sub_mul, Matrix.add_mul, Matrix.mul_assoc]
 
-private theorem unipotentMatrix_mul_l (c : Matrix n₀ p R) (b : Matrix p p R) :
+private theorem unipotentMatrix_mul_l :
     D.unipotentMatrix j c b * D.l = D.l - D.ι * c - D.k * unipotentCorner (A₀ := A₀) j c b := by
   simp [unipotentMatrix, Matrix.sub_mul, Matrix.add_mul, Matrix.mul_assoc]
 
 include hj in
-private theorem unipotentMatrix_mem (c : Matrix n₀ p R) (b : Matrix p p R) :
+private theorem unipotentMatrix_mem :
     star (D.unipotentMatrix j c b) * A * D.unipotentMatrix j c b = A := by
   have h₀ : A₀ᴴ = A₀ := D.isHermitian_core.eq
   -- The hermitian part of the corner, the condition for the isotropy of the image of `l`.
   have hZ :
       (unipotentCorner (A₀ := A₀) j c b)ᴴ = cᴴ * (A₀ * c) - unipotentCorner (A₀ := A₀) j c b := by
-    rw [← Matrix.mul_assoc, ← D.unipotentCorner_add_conjTranspose hj c b, add_sub_cancel_left]
+    rw [← Matrix.mul_assoc, ← unipotentCorner_add_conjTranspose hj D.isHermitian_core c b,
+      add_sub_cancel_left]
   rw [star_eq_conjTranspose]
   refine D.conjTranspose_mul_mul_eq_of_frames ?_ ?_ ?_ ?_ ?_ ?_ <;>
     simp [unipotentMatrix_mul_k, unipotentMatrix_mul_ι, unipotentMatrix_mul_l, Matrix.sub_mul,
@@ -751,15 +902,15 @@ private theorem unipotentMatrix_mem (c : Matrix n₀ p R) (b : Matrix p p R) :
 /-- The **unipotent element** `n(c, b)` of a splitting, for `c : Matrix n₀ p R` and
 `b : Matrix p p R`: it fixes the frame `k`, sends the core `ι` to `ι + k cᴴ A₀` and the frame `l` to
 `l - ι c - k ⅟2 (j⁻¹ (b + bᴴ) + cᴴ A₀ c)`. Here `j` is a unit with `star j = -j`. -/
-def unipotent (c : Matrix n₀ p R) (b : Matrix p p R) : unitaryGroupOf A :=
+def unipotent : unitaryGroupOf A :=
   unitaryGroupOf.ofMatrix D.isUnit (D.unipotentMatrix j c b) (D.unipotentMatrix_mem hj c b)
 
-private theorem val_unipotent_eq_unipotentMatrix (c : Matrix n₀ p R) (b : Matrix p p R) :
+private theorem val_unipotent_eq_unipotentMatrix :
     ((D.unipotent hj c b : GL n R) : Matrix n n R) = D.unipotentMatrix j c b :=
   unitaryGroupOf.val_ofMatrix _ _ _
 
 /-- The matrix of the unipotent element `n(c, b)`. -/
-theorem val_unipotent (c : Matrix n₀ p R) (b : Matrix p p R) :
+theorem val_unipotent :
     ((D.unipotent hj c b : GL n R) : Matrix n n R) =
       1 - D.ι * c * D.lCoord + D.k * (cᴴ * A₀) * D.ιCoord -
         D.k * (⅟(2 : R) • ((↑j⁻¹ : R) • (b + bᴴ) + cᴴ * A₀ * c)) * D.lCoord := by
@@ -767,23 +918,37 @@ theorem val_unipotent (c : Matrix n₀ p R) (b : Matrix p p R) :
 
 /-- The unipotent element `n(c, b)` fixes the frame `k`. -/
 @[simp]
-theorem unipotent_mul_k (c : Matrix n₀ p R) (b : Matrix p p R) :
+theorem unipotent_mul_k :
     ((D.unipotent hj c b : GL n R) : Matrix n n R) * D.k = D.k := by
   rw [val_unipotent_eq_unipotentMatrix, unipotentMatrix_mul_k]
 
 /-- The unipotent element `n(c, b)` sends the core `ι` to `ι + k cᴴ A₀`. -/
 @[simp]
-theorem unipotent_mul_ι (c : Matrix n₀ p R) (b : Matrix p p R) :
+theorem unipotent_mul_ι :
     ((D.unipotent hj c b : GL n R) : Matrix n n R) * D.ι = D.ι + D.k * (cᴴ * A₀) := by
   rw [val_unipotent_eq_unipotentMatrix, unipotentMatrix_mul_ι]
 
 /-- The unipotent element `n(c, b)` sends the frame `l` to
 `l - ι c - k ⅟2 (j⁻¹ (b + bᴴ) + cᴴ A₀ c)`. -/
 @[simp]
-theorem unipotent_mul_l (c : Matrix n₀ p R) (b : Matrix p p R) :
+theorem unipotent_mul_l :
     ((D.unipotent hj c b : GL n R) : Matrix n n R) * D.l =
       D.l - D.ι * c - D.k * (⅟(2 : R) • ((↑j⁻¹ : R) • (b + bᴴ) + cᴴ * A₀ * c)) := by
   rw [val_unipotent_eq_unipotentMatrix, unipotentMatrix_mul_l, unipotentCorner]
+
+/-- The unipotent elements lie in the parabolic subgroup. -/
+@[simp]
+theorem unipotent_mem_parabolic : D.unipotent hj c b ∈ D.parabolic :=
+  ⟨1, by simp⟩
+
+end UnipotentAction
+
+/-- **Unipotent elements with a prescribed corner.** If `Z + Zᴴ = cᴴ A₀ c`, the unipotent element
+`n(c, j Z)` sends the frame `l` to `l - ι c - k Z`. -/
+theorem unipotent_smul_mul_l {c : Matrix n₀ p R} {Z : Matrix p p R} (hZ : Z + Zᴴ = cᴴ * A₀ * c) :
+    ((D.unipotent hj c ((j : R) • Z) : GL n R) : Matrix n n R) * D.l =
+      D.l - D.ι * c - D.k * Z := by
+  rw [val_unipotent_eq_unipotentMatrix, unipotentMatrix_mul_l, unipotentCorner_smul hj hZ]
 
 /-- **Only the hermitian part of `b` matters**: `n(c, b) = n(c', b')` exactly when `c = c'` and
 `b + bᴴ = b' + b'ᴴ`. -/
@@ -796,14 +961,11 @@ theorem unipotent_eq_unipotent_iff {c c' : Matrix n₀ p R} {b b' : Matrix p p R
     have hc : c = c' := by
       simpa [Matrix.mul_sub] using congrArg (D.ιCoord * ·) hl
     subst hc
-    -- Read off the `k`-coordinate of the image of `l`, and multiply by `2 j`.
-    have hb := congrArg (fun M ↦ (2 : R) • (j : R) • (-(D.kCoord * M))) hl
-    have h2 : (2 : R) * ((j : R) * (⅟2 * ↑j⁻¹)) = 1 := by
-      calc (2 : R) * ((j : R) * (⅟2 * ↑j⁻¹)) = (2 * ⅟2) * ((j : R) * ↑j⁻¹) := by ring
-        _ = 1 := by simp
-    simp only [Matrix.mul_sub, kCoord_mul_l, kCoord_mul_ι_mul, kCoord_mul_k_mul, zero_sub,
-      sub_zero, neg_neg, smul_add, smul_smul, add_left_inj, h2, one_smul] at hb
-    exact ⟨rfl, hb⟩
+    -- Read off the `k`-coordinate of the image of `l` and cancel the two unit scalars.
+    refine ⟨rfl, ?_⟩
+    simpa only [Matrix.mul_sub, kCoord_mul_l, kCoord_mul_ι_mul, kCoord_mul_k_mul, zero_sub,
+      neg_zero, neg_inj, add_left_inj, (isUnit_of_invertible (⅟(2 : R))).smul_left_cancel,
+      (j⁻¹).isUnit.smul_left_cancel] using congrArg (D.kCoord * ·) hl
   · rintro ⟨rfl, h⟩
     refine unitaryGroupOf.ext (D.ext_mul ?_ ?_ ?_) <;> simp [h]
 
@@ -813,32 +975,6 @@ theorem unipotent_zero_zero : D.unipotent hj 0 0 = 1 :=
   unitaryGroupOf.ext (D.ext_mul (by simp) (by simp) (by simp))
 
 /-! ### The laws of the unipotent and Levi elements -/
-
-omit [DecidableEq n] in
-include D hj in
-/-- The corners multiply as in a Heisenberg group. -/
-private theorem unipotentCorner_add (c c' : Matrix n₀ p R) (b b' : Matrix p p R) :
-    unipotentCorner (A₀ := A₀) j c b + cᴴ * A₀ * c' + unipotentCorner (A₀ := A₀) j c' b' =
-      unipotentCorner (A₀ := A₀) j (c + c') (b + (j : R) • (cᴴ * A₀ * c') + b') := by
-  have h₀ : A₀ᴴ = A₀ := D.isHermitian_core.eq
-  have hjj : (↑j⁻¹ : R) * j = 1 := Units.inv_mul j
-  simp only [unipotentCorner, conjTranspose_add, conjTranspose_smul, conjTranspose_mul,
-    conjTranspose_conjTranspose, h₀, hj, Matrix.add_mul, Matrix.mul_add, smul_add, neg_smul,
-    smul_neg, smul_smul, hjj, one_smul, Matrix.mul_assoc]
-  rw [← sub_eq_zero]
-  have h2 : (⅟2 : R) + ⅟2 = 1 := invOf_two_add_invOf_two
-  linear_combination (norm := module) -(h2 • (cᴴ * (A₀ * c') : Matrix p p R))
-
-omit [DecidableEq n] in
-/-- The corners transform under the Levi elements by congruence. -/
-private theorem unipotentCorner_conj (a : GL p R) (g₀ : unitaryGroupOf A₀) (c : Matrix n₀ p R)
-    (b : Matrix p p R) :
-    unipotentCorner (A₀ := A₀) j (((g₀ : GL n₀ R) : Matrix n₀ n₀ R) * c * (a : Matrix p p R)ᴴ)
-        ((a : Matrix p p R) * b * (a : Matrix p p R)ᴴ) =
-      (a : Matrix p p R) * unipotentCorner (A₀ := A₀) j c b * (a : Matrix p p R)ᴴ := by
-  simp only [unipotentCorner, conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc,
-    unitaryGroupOf.conjTranspose_mul_mul_mul_cancel, Matrix.mul_smul, Matrix.smul_mul,
-    Matrix.mul_add, Matrix.add_mul]
 
 /-- **The group law of the unipotent elements**:
 `n(c, b) n(c', b') = n(c + c', b + j cᴴ A₀ c' + b')`. -/
@@ -853,7 +989,7 @@ theorem unipotent_mul_unipotent (c c' : Matrix n₀ p R) (b b' : Matrix p p R) :
       Matrix.add_mul, Matrix.mul_add]
     abel
   · simp only [← Matrix.mul_assoc, unipotentMatrix_mul_k, unipotentMatrix_mul_ι]
-    rw [← D.unipotentCorner_add hj]
+    rw [← unipotentCorner_add hj D.isHermitian_core]
     simp only [Matrix.mul_add, Matrix.add_mul, Matrix.mul_assoc]
     abel
 
@@ -865,6 +1001,32 @@ theorem unipotent_inv (c : Matrix n₀ p R) (b : Matrix p p R) :
   have h₀ : A₀ᴴ = A₀ := D.isHermitian_core.eq
   refine ⟨add_neg_cancel c, ?_⟩
   simp [conjTranspose_smul, hj, h₀, Matrix.mul_assoc]
+
+/-- When `2` is invertible, the shear by a skew-hermitian `X` is the unipotent element
+`n(0, -j X)`. -/
+theorem shear_eq_unipotent {X : Matrix p p R} (hX : Xᴴ = -X) :
+    D.shear X hX = D.unipotent hj 0 (-((j : R) • X)) := by
+  refine unitaryGroupOf.ext (D.ext_mul ?_ ?_ ?_)
+  · simp
+  · simp
+  · rw [shear_mul_l, ← smul_neg, unipotent_smul_mul_l _ _ (by simp [hX])]
+    simp
+
+open scoped commutatorElement in
+/-- The commutator of two unipotents of a splitting is a shear along its isotropic frame.
+The shear parameter depends only on the two core displacements, not on their corners. -/
+theorem commutatorElement_unipotent (c d : Matrix n₀ p R) (b e : Matrix p p R) :
+    ⁅D.unipotent hj c b, D.unipotent hj d e⁆ =
+      D.shear (dᴴ * A₀ * c - cᴴ * A₀ * d) (by
+        simp [conjTranspose_mul, D.isHermitian_core.eq, Matrix.mul_assoc, neg_sub]) := by
+  rw [commutatorElement_def, mul_assoc (_ * _) _ _, ← _root_.mul_inv_rev,
+    mul_inv_eq_iff_eq_mul, D.shear_eq_unipotent hj]
+  simp only [unipotent_mul_unipotent, zero_add, add_zero, conjTranspose_zero,
+    Matrix.zero_mul, smul_zero, unipotent_eq_unipotent_iff]
+  refine ⟨add_comm c d, ?_⟩
+  apply congrArg (fun X : Matrix p p R ↦ X + Xᴴ)
+  rw [smul_sub, neg_sub]
+  abel
 
 /-- **The Levi elements normalize the unipotent elements**:
 `m(a, g₀) n(c, b) = n(g₀ c aᴴ, a b aᴴ) m(a, g₀)`. -/
@@ -898,53 +1060,6 @@ theorem levi_mul_unipotent_mul_inv_levi (x : GL p R × unitaryGroupOf A₀) (c :
 
 /-! ### The Levi decomposition -/
 
-omit [Invertible (2 : R)] in
-/-- An invertible matrix `g` acting on the frame `k` by a matrix `a` (`g k = k a`) acts by a unit:
-`kCoord g⁻¹ k` is a left inverse of `a`. -/
-theorem isUnit_of_mul_k {g : GL n R} {a : Matrix p p R}
-    (hk : (g : Matrix n n R) * D.k = D.k * a) : IsUnit a := by
-  refine IsUnit.of_mul_eq_one_right (D.kCoord * ((g⁻¹ : GL n R) : Matrix n n R) * D.k) ?_
-  rw [Matrix.mul_assoc, Matrix.mul_assoc, ← hk, ← Matrix.mul_assoc _ (g : Matrix n n R),
-    Units.inv_mul, Matrix.one_mul, kCoord_mul_k]
-
-omit [Invertible (2 : R)] in
-/-- An element of the unitary group acting on the frame `k` by `t` acts on the coordinate along
-`l` by `(t⁻¹)ᴴ`. -/
-theorem lCoord_mul_of_mul_k (g : unitaryGroupOf A) (t : GL p R)
-    (hk : ((g : GL n R) : Matrix n n R) * D.k = D.k * (t : Matrix p p R)) :
-    D.lCoord * ((g : GL n R) : Matrix n n R) = (t : Matrix p p R)⁻¹ᴴ * D.lCoord := by
-  set G := ((g : GL n R) : Matrix n n R)
-  -- `k = G k t⁻¹`, so `kᴴ A G = (t⁻¹)ᴴ (G k)ᴴ A G = (t⁻¹)ᴴ kᴴ A`.
-  have hk' : D.k = G * D.k * (t : Matrix p p R)⁻¹ := by
-    rw [hk, Matrix.mul_assoc, mul_nonsing_inv _ (isUnits_det_units t), Matrix.mul_one]
-  calc D.lCoord * G = (G * D.k * (t : Matrix p p R)⁻¹)ᴴ * A * (G * 1) := by
-        rw [← hk', lCoord_def, Matrix.mul_one]
-    _ = (t : Matrix p p R)⁻¹ᴴ * ((G * D.k)ᴴ * A * (G * 1)) := by
-      simp only [conjTranspose_mul, Matrix.mul_assoc]
-    _ = (t : Matrix p p R)⁻¹ᴴ * D.lCoord := by
-      rw [conjTranspose_mul_mul_mul_of_star_mul_mul_eq (R := R)
-          (mem_unitaryGroupOf_iff.mp g.property),
-        Matrix.mul_one, conjTranspose_k_mul]
-
-omit [DecidableEq n] [Fintype p] [DecidableEq n₀] [DecidableEq p] in
-include hj in
-/-- **The corner of `n(c, j Z)` is `Z`** when `Z + Zᴴ = cᴴ A₀ c`: the term `j⁻¹ (j Z + (j Z)ᴴ)`
-of the corner is `Z - Zᴴ`, as `star j = -j`. -/
-private theorem unipotentCorner_smul {c : Matrix n₀ p R} {Z : Matrix p p R}
-    (h : Z + Zᴴ = cᴴ * A₀ * c) : unipotentCorner (A₀ := A₀) j c ((j : R) • Z) = Z := by
-  have hjj : (↑j⁻¹ : R) * j = 1 := Units.inv_mul j
-  simp only [unipotentCorner, conjTranspose_smul, hj, ← h, neg_smul, smul_add, smul_neg,
-    smul_smul, hjj, one_smul]
-  have h2 : (⅟2 : R) + ⅟2 = 1 := invOf_two_add_invOf_two
-  linear_combination (norm := module) h2 • Z
-
-/-- **Unipotent elements with a prescribed corner.** If `Z + Zᴴ = cᴴ A₀ c`, the unipotent element
-`n(c, j Z)` sends the frame `l` to `l - ι c - k Z`. -/
-theorem unipotent_smul_mul_l {c : Matrix n₀ p R} {Z : Matrix p p R} (hZ : Z + Zᴴ = cᴴ * A₀ * c) :
-    ((D.unipotent hj c ((j : R) • Z) : GL n R) : Matrix n n R) * D.l =
-      D.l - D.ι * c - D.k * Z := by
-  rw [val_unipotent_eq_unipotentMatrix, unipotentMatrix_mul_l, unipotentCorner_smul hj hZ]
-
 /-- **The unipotent elements form the unipotent radical of the parabolic**: an element `g` of the
 unitary group of `A` is a unipotent element `n(c, b)` exactly when it fixes the frame `k` pointwise
 and has core block `ιCoord g ι = 1`. -/
@@ -959,12 +1074,10 @@ theorem exists_eq_unipotent_iff (g : unitaryGroupOf A) :
     simp [Matrix.mul_add]
   rintro ⟨hk, hι⟩
   set G := ((g : GL n R) : Matrix n n R)
-  have hlG : D.lCoord * G = D.lCoord := by
-    simpa using D.lCoord_mul_of_mul_k g 1 (by simpa using hk)
-  -- Write `G = k X + ι Y + l lCoord` with `X = kCoord G` and `Y = ιCoord G`.
+  have hk' : G * D.k = D.k * ((1 : GL p R) : Matrix p p R) := by simpa using hk
+  have hlG : D.lCoord * G = D.lCoord := by simpa using D.lCoord_mul_of_mul_k g 1 hk'
   have hGι : G * D.ι = D.k * (D.kCoord * G * D.ι) + D.ι := by
-    conv_lhs => rw [← D.k_mul_kCoord_mul_add_ι_mul_ιCoord_mul_add_l_mul_lCoord_mul G, hlG]
-    simp [Matrix.add_mul, Matrix.mul_assoc, hι]
+    rw [D.mul_ι_of_mul_k g 1 hk', hι, Matrix.mul_one]
   have hGl : G * D.l = D.k * (D.kCoord * G * D.l) + D.ι * (D.ιCoord * G * D.l) + D.l := by
     conv_lhs => rw [← D.k_mul_kCoord_mul_add_ι_mul_ιCoord_mul_add_l_mul_lCoord_mul G, hlG]
     simp [Matrix.add_mul, Matrix.mul_assoc]
@@ -978,47 +1091,22 @@ theorem exists_eq_unipotent_iff (g : unitaryGroupOf A) :
   generalize D.ιCoord * G * D.l = Yl at hGl
   rw [hGι, hGl] at h1
   rw [hGl] at h2
-  simp only [conjTranspose_add, conjTranspose_mul, Matrix.add_mul, Matrix.mul_add,
-    Matrix.mul_assoc, conjTranspose_k_mul_mul, conjTranspose_ι_mul_mul, conjTranspose_l_mul_mul,
-    lCoord_mul_k_mul, lCoord_mul_ι_mul, ιCoord_mul_k_mul, ιCoord_mul_ι_mul, kCoord_mul_k_mul,
-    kCoord_mul_ι_mul, lCoord_mul_l, ιCoord_mul_l, kCoord_mul_l, lCoord_mul_ι, ιCoord_mul_ι,
-    kCoord_mul_ι, Matrix.mul_zero, Matrix.mul_one, add_zero, zero_add] at h1 h2
-  -- `h1 : Xι + Ylᴴ A₀ = 0` and `h2 : Xl + Ylᴴ A₀ Yl + Xlᴴ = 0`; by `h2`, the corner of
-  -- `n(-Yl, j (-Xl))` is `-Xl`.
+  have hXι : Xι + Ylᴴ * A₀ = 0 := by
+    simpa [Matrix.add_mul, Matrix.mul_add, Matrix.mul_assoc] using h1
+  have hXl : Xl + Ylᴴ * (A₀ * Yl) + Xlᴴ = 0 := by
+    simpa [Matrix.add_mul, Matrix.mul_add, Matrix.mul_assoc] using h2
+  -- The corner of `n(-Yl, j (-Xl))` is `-Xl`.
   have hZ : -Xl + (-Xl)ᴴ = (-Yl)ᴴ * A₀ * -Yl := by
     simp only [conjTranspose_neg, Matrix.neg_mul, Matrix.mul_neg, neg_neg]
-    rw [Matrix.mul_assoc, ← sub_eq_zero, ← neg_eq_zero, ← h2]
+    rw [Matrix.mul_assoc, ← sub_eq_zero, ← neg_eq_zero, ← hXl]
     abel
   refine ⟨-Yl, (j : R) • -Xl, unitaryGroupOf.ext (D.ext_mul ?_ ?_ ?_)⟩
   · rw [hk, unipotent_mul_k]
-  · rw [hGι, unipotent_mul_ι, eq_neg_of_add_eq_zero_left h1]
+  · rw [hGι, unipotent_mul_ι, eq_neg_of_add_eq_zero_left hXι]
     simp [add_comm]
-  · rw [hGl, val_unipotent_eq_unipotentMatrix, unipotentMatrix_mul_l, unipotentCorner_smul hj hZ]
+  · rw [hGl, unipotent_smul_mul_l _ _ hZ]
     simp only [Matrix.mul_neg, sub_neg_eq_add]
     abel
-
-omit [Invertible (2 : R)] in
-/-- The block on the core of an element of the unitary group that maps the span of `k` to itself
-lies in the unitary group of `A₀`. -/
-private theorem core_mem_of_mul_k (g : unitaryGroupOf A) (t : GL p R)
-    (hk : ((g : GL n R) : Matrix n n R) * D.k = D.k * (t : Matrix p p R)) :
-    star (D.ιCoord * ((g : GL n R) : Matrix n n R) * D.ι) * A₀ *
-      (D.ιCoord * ((g : GL n R) : Matrix n n R) * D.ι) = A₀ := by
-  set G := ((g : GL n R) : Matrix n n R)
-  -- `G ι = k (kCoord G ι) + ι (ιCoord G ι)`: its coordinate along `l` vanishes.
-  have hGι : G * D.ι = D.k * (D.kCoord * G * D.ι) + D.ι * (D.ιCoord * G * D.ι) := by
-    conv_lhs => rw [← D.k_mul_kCoord_mul_add_ι_mul_ιCoord_mul_add_l_mul_lCoord_mul (G * D.ι),
-      ← Matrix.mul_assoc D.lCoord, D.lCoord_mul_of_mul_k g t hk]
-    simp [Matrix.mul_assoc]
-  -- `G` preserves the Gram matrix `ιᴴ A ι = A₀` of the core.
-  have h := conjTranspose_mul_mul_mul_of_star_mul_mul_eq (R := R)
-    (mem_unitaryGroupOf_iff.mp g.property) D.ι D.ι
-  rw [hGι, D.gram_ιι] at h
-  generalize D.kCoord * G * D.ι = X at h
-  generalize D.ιCoord * G * D.ι = Y at h ⊢
-  rw [star_eq_conjTranspose]
-  conv_rhs => rw [← h]
-  simp [conjTranspose_add, Matrix.add_mul, Matrix.mul_add, Matrix.mul_assoc]
 
 /-- **The Levi decomposition**: an element `g` of the unitary group of `A` that acts on the frame
 `k` by a matrix `a` (`g k = k a`) is a product `n(c, b) m(a, g₀)` of a unipotent element and a Levi
@@ -1044,14 +1132,6 @@ theorem exists_eq_unipotent_mul_levi (g : unitaryGroupOf A) {a : Matrix p p R}
     · rw [← Matrix.mul_assoc D.ιCoord G, ← Matrix.mul_assoc, ← hg₀, Units.mul_inv]
   exact ⟨c, b, (t, g₀), mul_inv_eq_iff_eq_mul.mp hcb, rfl, hg₀⟩
 
-/-! ### The parabolic subgroup and the unipotent elements -/
-
-/-- The unipotent elements lie in the parabolic subgroup. -/
-@[simp]
-theorem unipotent_mem_parabolic (c : Matrix n₀ p R) (b : Matrix p p R) :
-    D.unipotent hj c b ∈ D.parabolic :=
-  ⟨1, by simp⟩
-
 /-- **The Levi decomposition of the parabolic subgroup**: its elements are exactly the products
 `n(c, b) m(x)` of a unipotent element and a Levi element. -/
 theorem mem_parabolic_iff_exists_unipotent_mul_levi {g : unitaryGroupOf A} :
@@ -1064,43 +1144,7 @@ theorem mem_parabolic_iff_exists_unipotent_mul_levi {g : unitaryGroupOf A} :
   · rintro ⟨c, b, x, rfl⟩
     exact mul_mem (D.unipotent_mem_parabolic hj c b) (D.levi_mem_parabolic x)
 
-/-- When `2` is invertible, the shear by a skew-hermitian `X` is the unipotent element
-`n(0, -j X)`. -/
-theorem shear_eq_unipotent {X : Matrix p p R} (hX : Xᴴ = -X) :
-    D.shear X hX = D.unipotent hj 0 (-((j : R) • X)) := by
-  -- The corner of `n(0, j (-X))` is `-X`, as `X` is skew-hermitian.
-  have hcorner : ⅟(2 : R) • ((↑j⁻¹ : R) • (-((j : R) • X) + (-((j : R) • X))ᴴ) +
-      (0 : Matrix n₀ p R)ᴴ * A₀ * (0 : Matrix n₀ p R)) = -X := by
-    simpa [unipotentCorner] using
-      unipotentCorner_smul (A₀ := A₀) hj (c := 0) (Z := -X) (by simp [hX])
-  refine unitaryGroupOf.ext (D.ext_mul ?_ ?_ ?_)
-  · simp
-  · simp
-  · rw [shear_mul_l, unipotent_mul_l, hcorner]
-    simp [sub_eq_add_neg]
-
-open scoped commutatorElement in
-/-- The commutator of two unipotents of a splitting is a shear along its isotropic frame.
-The shear parameter depends only on the two core displacements, not on their corners. -/
-theorem commutatorElement_unipotent (c d : Matrix n₀ p R) (b e : Matrix p p R) :
-    ⁅D.unipotent hj c b, D.unipotent hj d e⁆ =
-      D.shear (dᴴ * A₀ * c - cᴴ * A₀ * d) (by
-        simp [conjTranspose_mul, D.isHermitian_core.eq, Matrix.mul_assoc, neg_sub]) := by
-  have hswap : D.unipotent hj c b * D.unipotent hj d e =
-      D.shear (dᴴ * A₀ * c - cᴴ * A₀ * d) (by
-        simp [conjTranspose_mul, D.isHermitian_core.eq, Matrix.mul_assoc, neg_sub]) *
-        (D.unipotent hj d e * D.unipotent hj c b) := by
-    rw [D.shear_eq_unipotent hj]
-    simp only [unipotent_mul_unipotent, zero_add, add_zero, conjTranspose_zero,
-      Matrix.zero_mul, smul_zero, unipotent_eq_unipotent_iff]
-    refine ⟨add_comm c d, ?_⟩
-    have hcorner : -((j : R) • (dᴴ * A₀ * c - cᴴ * A₀ * d)) +
-        (e + (j : R) • (dᴴ * A₀ * c) + b) = b + (j : R) • (cᴴ * A₀ * d) + e := by
-      simp only [smul_sub, neg_sub]
-      abel
-    rw [hcorner]
-  simpa [commutatorElement_def, mul_assoc] using
-    congrArg (· * (D.unipotent hj d e * D.unipotent hj c b)⁻¹) hswap
+end Unipotent
 
 end IsotropicSplitting
 

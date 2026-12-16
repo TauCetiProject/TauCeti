@@ -68,12 +68,11 @@ theorem mapDomain_snd_apply [Fintype α] (f : α × β →₀ M) (b : β) :
     obtain ⟨a', b'⟩ := p
     simp [mapDomain_single, single_apply, Prod.ext_iff, ite_and]
 
-/-- A finitely supported function on `α × α` supported on the diagonal has equal push-forwards
-along the two projections. -/
+/-- A finitely supported function on `α × α` whose support lies on the diagonal has the same
+push-forward along both projections. -/
 theorem mapDomain_fst_eq_mapDomain_snd_of_support_subset_diagonal {f : α × α →₀ M}
-    (hf : (f.support : Set (α × α)) ⊆ Set.diagonal α) :
-    f.mapDomain Prod.fst = f.mapDomain Prod.snd :=
-  mapDomain_congr rfl fun _ hp ↦ hf hp
+    (h : ↑f.support ⊆ Set.diagonal α) : f.mapDomain Prod.fst = f.mapDomain Prod.snd :=
+  mapDomain_congr rfl fun _ hx ↦ h hx
 
 /-- If the first coordinate of every point of the support of `f : α × β →₀ M` lies in the finset
 `s`, then `f` is the image under `embDomain` of a function on `s × β`, along the embedding
