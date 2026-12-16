@@ -42,19 +42,20 @@ variable {E 𝕜 : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 section NormedField
 
-variable [NontriviallyNormedField 𝕜] [NormedSpace ℝ 𝕜]
+variable [NontriviallyNormedField 𝕜]
 
 /-- Applying a bounded L¹ operator to dilations of a kernel with L¹ norm at most one produces
 kernels of norm at most the operator norm, at every scale. -/
-theorem norm_apply_comp_inv_smul_toL1_le {Y : Type*} [NormedAddCommGroup Y]
-    [NormedSpace 𝕜 Y] (T : Lp 𝕜 1 μ →L[𝕜] Y) {k : E → 𝕜} (hk : Integrable k μ)
+theorem norm_apply_comp_inv_smul_toL1_le {V Y : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] [NormedSpace 𝕜 V] [NormedAddCommGroup Y]
+    [NormedSpace 𝕜 Y] (T : Lp V 1 μ →L[𝕜] Y) {k : E → V} (hk : Integrable k μ)
     (hknorm : ∫ x, ‖k x‖ ∂μ ≤ 1) (ε : ℝ) :
     ‖T ((hk.inv_pow_finrank_smul_comp_inv_smul ε).toL1 _)‖ ≤ ‖T‖ := by
   apply T.unit_le_opNorm
   rw [L1.norm_of_fun_eq_integral_norm]
   exact (TauCeti.integral_norm_inv_pow_finrank_smul_comp_inv_smul_le k ε).trans hknorm
 
-variable [SMulCommClass ℝ 𝕜 𝕜] [CompleteSpace 𝕜]
+variable [NormedSpace ℝ 𝕜] [SMulCommClass ℝ 𝕜 𝕜] [CompleteSpace 𝕜]
   (T : Lp 𝕜 1 μ →L[𝕜] Lp 𝕜 1 μ)
   (hT : ∀ a f, T (μ.translateLp 1 a f) = μ.translateLp 1 a (T f))
 
