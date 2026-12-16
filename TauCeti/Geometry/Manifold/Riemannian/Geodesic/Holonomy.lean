@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Riemannian.Orientation.OrthonormalFrame
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.ParallelFrame
-public import TauCeti.Geometry.Manifold.Orientation.Cover.Basic
-public import TauCeti.Topology.VectorBundle.Orientation.OrthonormalFrame
 public import TauCeti.Topology.VectorBundle.Orientation.Cover.Character.Basic
 public import TauCeti.Geometry.Manifold.Orientation.Cover.TangentCharacter
+public import Mathlib.LinearAlgebra.Determinant
+import TauCeti.Topology.VectorBundle.Frame.Periodic
+import TauCeti.Topology.VectorBundle.Smul
+import TauCeti.Topology.VectorBundle.Section
 
 /-!
 # Holonomy of a closed geodesic
@@ -20,12 +21,10 @@ transformation of `T_{γ 0}`. It is defined here from a parallel orthonormal fra
 standard orthonormal basis at time `0`, and is characterized by the universal property
 `holonomy_apply_eq_parallel`: it maps `P 0` to the endpoint `hper ▸ P 1` of any parallel field `P`.
 
-If `M` is orientable, a continuous family of orthonormal frames has constant orientation with
-respect to the manifold orientation
-(`TauCeti.Manifold.orientation_eq_of_continuous_orthonormalBasis`),
-so the endpoint frame is oriented like the initial one and the holonomy determinant is positive
-(`holonomy_det_pos`). The general sign of the determinant is the orientation character of the
-tangent bundle along the loop (`holonomy_sign_eq_orientationCharacter`).
+If `M` is orientable, the tangent orientation character of every loop is trivial, so the holonomy
+determinant is positive (`holonomy_det_pos`). In general the sign of the determinant is the
+orientation character of the tangent bundle along the loop
+(`holonomy_sign_eq_orientationCharacter`), computed from the monodromy of the parallel frame.
 
 A geodesic velocity is parallel, so the holonomy fixes the velocity when the velocity is periodic
 (`holonomy_curveVelocity`).
@@ -58,29 +57,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
 /-! ### Transport lemmas for the tangent spaces at equal base points -/
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [IsManifold I ∞ M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
-/-- The tangent spaces at equal base points are definitionally the model space, but the transport
-along the equality is not definitionally the identity; this records that transporting a vector
-along an equality of base points does not change it. -/
-theorem tangentSpace_cast_eq_of_eq {x y : M} (h : x = y)
-    {u : TangentSpace I x} {v : TangentSpace I y} (huv : u = v) :
-    (h ▸ u : TangentSpace I y) = v := by
-  cases h
-  exact huv
-
-omit [I.Boundaryless] [T2Space M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
-/-- The orientation at a point transported along an equality of base points is the orientation at
-the other point. -/
-private theorem orientationAt_cast_eq {m : ℕ} {x y : M} (h : x = y)
-    (o : TauCeti.Manifold.Orientation I M (Fin m)) :
-    (h ▸ o.orientationAt x : _root_.Orientation ℝ (TangentSpace I y) (Fin m)) =
-      o.orientationAt y := by
-  cases h
-  rfl
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [IsManifold I ∞ M]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
 /-- Transporting an orthonormal basis along an equality of base points commutes with applying it to
 a basis vector. -/
@@ -88,50 +64,6 @@ private theorem cast_orthonormalBasis_apply {m : ℕ} {x y : M} (h : x = y)
     (b : OrthonormalBasis (Fin m) ℝ (TangentSpace I x)) (i : Fin m) :
     (h ▸ b : OrthonormalBasis (Fin m) ℝ (TangentSpace I y)) i =
       (h ▸ b i : TangentSpace I y) := by
-  cases h
-  rfl
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [IsManifold I ∞ M]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
-/-- Transporting an orthonormal basis along an equality of base points commutes with passing to the
-underlying `Module.Basis`. -/
-private theorem cast_orthonormalBasis_toBasis {m : ℕ} {x y : M} (h : x = y)
-    (b : OrthonormalBasis (Fin m) ℝ (TangentSpace I x)) :
-    (h ▸ b : OrthonormalBasis (Fin m) ℝ (TangentSpace I y)).toBasis =
-      (h ▸ b.toBasis : Module.Basis (Fin m) ℝ (TangentSpace I y)) := by
-  cases h
-  rfl
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [IsManifold I ∞ M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
-/-- Transporting a basis along an equality of base points commutes with taking its orientation. -/
-private theorem cast_basis_orientation {m : ℕ} {x y : M} (h : x = y)
-    (b : Module.Basis (Fin m) ℝ (TangentSpace I x)) :
-    (h ▸ b.orientation : _root_.Orientation ℝ (TangentSpace I y) (Fin m)) =
-      (h ▸ b : Module.Basis (Fin m) ℝ (TangentSpace I y)).orientation := by
-  cases h
-  rfl
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [IsManifold I ∞ M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
-/-- Transporting a finite sum of tangent vectors along an equality of base points distributes over
-the sum. -/
-private theorem cast_finset_sum {x y : M} (h : x = y) {ι : Type*} [Fintype ι]
-    (f : ι → TangentSpace I x) :
-    (h ▸ ∑ i, f i : TangentSpace I y) =
-      ∑ i, (h ▸ f i : TangentSpace I y) := by
-  cases h
-  rfl
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [IsManifold I ∞ M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
-/-- Transporting a scalar multiple of a tangent vector along an equality of base points commutes
-with the scalar multiplication. -/
-theorem tangentSpace_cast_smul {x y : M} (h : x = y) (c : ℝ) (v : TangentSpace I x) :
-    (h ▸ (c • v) : TangentSpace I y) = c • (h ▸ v : TangentSpace I y) := by
   cases h
   rfl
 
@@ -213,6 +145,41 @@ private theorem holonomy_apply_basis (hγ : IsGeodesicCurve I γ) (hper : γ 1 =
   simp only [holonomy, OrthonormalBasis.equiv_apply_basis, Equiv.refl_apply]
   exact cast_orthonormalBasis_apply hper (frameAt hγ 1) i
 
+omit [I.Boundaryless] [T2Space M] in
+/-- The inner product of two smooth parallel fields along `γ` is constant in the parameter. -/
+theorem inner_eq_of_parallel_fields (hγ : IsGeodesicCurve I γ)
+    {P Q : ∀ t, TangentSpace I (γ t)}
+    (hPsmooth : ∀ t, ContMDiffAt 𝓘(ℝ) I.tangent ∞
+      (fun t ↦ TotalSpace.mk' E (γ t) (P t)) t)
+    (hQsmooth : ∀ t, ContMDiffAt 𝓘(ℝ) I.tangent ∞
+      (fun t ↦ TotalSpace.mk' E (γ t) (Q t)) t)
+    (hPpar : ∀ t, alongCurve (leviCivitaConnection I M) γ P t = 0)
+    (hQpar : ∀ t, alongCurve (leviCivitaConnection I M) γ Q t = 0)
+    (t : ℝ) :
+    inner ℝ (P t) (Q t) = inner ℝ (P 0) (Q 0) := by
+  have hγd : ∀ s ∈ (univ : Set ℝ), MDifferentiableAt 𝓘(ℝ) I γ s :=
+    fun s _ ↦ hγ.contMDiff_infty.mdifferentiable (by simp) s
+  have hPcoord : ∀ s, DifferentiableAt ℝ
+      (TauCeti.Manifold.sectionCoord ℝ (F := E) γ P (γ s)) s :=
+    fun s ↦ TauCeti.Manifold.differentiableAt_sectionCoord γ P
+      ((hPsmooth s).mdifferentiableAt (by simp))
+      (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (γ s))
+  have hQcoord : ∀ s, DifferentiableAt ℝ
+      (TauCeti.Manifold.sectionCoord ℝ (F := E) γ Q (γ s)) s :=
+    fun s ↦ TauCeti.Manifold.differentiableAt_sectionCoord γ Q
+      ((hQsmooth s).mdifferentiableAt (by simp))
+      (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (γ s))
+  exact (isMetricCompatible_leviCivitaConnection I).inner_eq_of_alongCurve_eq_zero
+    (s := univ) isPreconnected_univ hγd
+    (fun s _ ↦ hPcoord s) (fun s _ ↦ hQcoord s)
+    (fun s _ ↦ hPpar s) (fun s _ ↦ hQpar s) (mem_univ t) (mem_univ 0)
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [IsManifold I ∞ M] in
+private theorem inner_cast {x y : M} (h : x = y) (u v : TangentSpace I x) :
+    inner ℝ (h ▸ u : TangentSpace I y) (h ▸ v : TangentSpace I y) = inner ℝ u v := by
+  cases h
+  rfl
+
 /-- **Universal property of the holonomy**: it maps `P 0` to the transported endpoint `hper ▸ P 1`
 of every smooth parallel field `P` along `γ`. -/
 theorem holonomy_apply_eq_parallel (hγ : IsGeodesicCurve I γ) (hper : γ 1 = γ 0)
@@ -221,35 +188,29 @@ theorem holonomy_apply_eq_parallel (hγ : IsGeodesicCurve I γ) (hper : γ 1 = �
         (fun t ↦ TotalSpace.mk' E (γ t) (P t)) t ∧
       alongCurve (leviCivitaConnection I M) γ P t = 0) :
     holonomy hγ hper (P 0) = (hper ▸ P 1 : TangentSpace I (γ 0)) := by
-  have hγd : ∀ t, MDifferentiableAt 𝓘(ℝ, ℝ) I γ t := fun t ↦
-    hγ.contMDiff_infty.mdifferentiable (by simp) t
   have hinner (i : Fin (Module.finrank ℝ E)) :
       inner ℝ (P 0) (frameAt hγ 0 i) = inner ℝ (P 1) (frameAt hγ 1 i) :=
-    (isMetricCompatible_leviCivitaConnection I).inner_eq_of_alongCurve_eq_zero
-      isPreconnected_univ (fun t _ ↦ hγd t)
-      (fun t _ ↦ differentiableAt_sectionCoord γ P
-        ((hP t).1.mdifferentiableAt (by simp))
-        (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (γ t)))
-      (fun t _ ↦ differentiableAt_sectionCoord γ (fun s ↦ frameAt hγ s i)
-        ((frameAt_smooth hγ i t).mdifferentiableAt (by simp))
-        (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (γ t)))
-      (fun t _ ↦ (hP t).2) (fun t _ ↦ frameAt_parallel hγ i t) (mem_univ 0) (mem_univ 1)
-  have hH : holonomy hγ hper (P 0) =
-      ∑ i, inner ℝ (frameAt hγ 0 i) (P 0) •
-        (hper ▸ frameAt hγ 1 i : TangentSpace I (γ 0)) := by
-    conv_lhs => rw [← (frameAt hγ 0).sum_repr' (P 0)]
-    simp only [map_sum, map_smul, holonomy_apply_basis]
-  have hR : (hper ▸ P 1 : TangentSpace I (γ 0)) =
-      ∑ i, inner ℝ (frameAt hγ 0 i) (P 0) •
-        (hper ▸ frameAt hγ 1 i : TangentSpace I (γ 0)) := by
-    conv_lhs => rw [← (frameAt hγ 1).sum_repr' (P 1)]
-    rw [cast_finset_sum]
-    apply Finset.sum_congr rfl
-    intro i _
-    rw [tangentSpace_cast_smul]
-    congr 1
-    rw [real_inner_comm, ← hinner i, real_inner_comm]
-  rw [hH, hR]
+    (inner_eq_of_parallel_fields hγ (P := P) (Q := fun t ↦ frameAt hγ t i)
+      (fun t ↦ (hP t).1) (frameAt_smooth hγ i) (fun t ↦ (hP t).2)
+      (frameAt_parallel hγ i) 1).symm
+  let b : Module.Basis (Fin (Module.finrank ℝ E)) ℝ (TangentSpace I (γ 0)) :=
+    (hper ▸ frameAt hγ 1).toBasis
+  have hb (i : Fin (Module.finrank ℝ E)) :
+      b i = (hper ▸ frameAt hγ 1 i : TangentSpace I (γ 0)) := by
+    dsimp only [b]
+    simpa only [OrthonormalBasis.coe_toBasis] using
+      cast_orthonormalBasis_apply hper (frameAt hγ 1) i
+  refine InnerProductSpace.ext_inner_right_basis b fun i ↦ ?_
+  calc
+    inner ℝ (holonomy hγ hper (P 0)) (b i)
+        = inner ℝ (holonomy hγ hper (P 0)) (holonomy hγ hper (frameAt hγ 0 i)) := by
+          rw [hb i, ← holonomy_apply_basis hγ hper i]
+    _ = inner ℝ (P 0) (frameAt hγ 0 i) :=
+      (holonomy hγ hper).inner_map_map (P 0) (frameAt hγ 0 i)
+    _ = inner ℝ (P 1) (frameAt hγ 1 i) := hinner i
+    _ = inner ℝ (hper ▸ P 1) (hper ▸ frameAt hγ 1 i) :=
+      (inner_cast hper (P 1) (frameAt hγ 1 i)).symm
+    _ = inner ℝ (hper ▸ P 1) (b i) := by rw [hb i]
 
 omit [I.Boundaryless] [T2Space M] in
 /-- A geodesic velocity field is smooth and parallel. -/
@@ -273,17 +234,46 @@ theorem curveVelocity_smooth_parallel (hγ : IsGeodesicCurve I γ) :
     exact hC'.contMDiffAt
   · simpa only [acceleration_def] using hγ.acceleration_eq_zero t
 
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [IsManifold I ∞ M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
+/-- A periodic velocity lift at the endpoints, for a geodesic loop with periodic velocity. -/
+theorem curveVelocityLift_eq_of_periodic (hγ1 : γ 1 = γ 0)
+    (hvel : Function.Periodic (curveVelocity I γ) 1) :
+    curveVelocityLift I γ 0 = curveVelocityLift I γ 1 := by
+  rw [TauCeti.Manifold.curveVelocityLift_apply, TauCeti.Manifold.curveVelocityLift_apply]
+  have hc : curveVelocity I γ 1 = curveVelocity I γ 0 := hvel.eq
+  apply TotalSpace.ext hγ1.symm
+  exact (heq_of_eq hc).symm
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [IsManifold I ∞ M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
+/-- Endpoint velocity matching from equality of the velocity lifts at `0` and `1`. -/
+theorem curveVelocity_cast_eq_of_lift_eq (hper : γ 1 = γ 0)
+    (hvel : curveVelocityLift I γ 0 = curveVelocityLift I γ 1) :
+    hper ▸ curveVelocity I γ 1 = curveVelocity I γ 0 := by
+  have h : (TotalSpace.mk' E (γ 0) (curveVelocity I γ 0) : TangentBundle I M) =
+      TotalSpace.mk' E (γ 1) (curveVelocity I γ 1) := by
+    rw [← TauCeti.Manifold.curveVelocityLift_apply (I := I) γ 0,
+      ← TauCeti.Manifold.curveVelocityLift_apply (I := I) γ 1]
+    exact hvel
+  exact eq_of_heq (rec_heq_of_heq hper (TotalSpace.ext_iff.mp h).2.symm)
+
+/-- **The holonomy fixes the velocity in endpoint form.** Only the matching of the velocity lifts
+at the endpoints is needed, not global periodicity of the velocity. -/
+theorem holonomy_curveVelocity_of_endpoint (hγ : IsGeodesicCurve I γ) (hper : γ 1 = γ 0)
+    (hvel : hper ▸ curveVelocity I γ 1 = curveVelocity I γ 0) :
+    holonomy hγ hper (curveVelocity I γ 0) = curveVelocity I γ 0 := by
+  have h := holonomy_apply_eq_parallel hγ hper (curveVelocity_smooth_parallel hγ)
+  rw [h, hvel]
+
 /-- **The holonomy fixes the velocity** of a periodic geodesic whose velocity is periodic. -/
 theorem holonomy_curveVelocity (hγ : IsGeodesicCurve I γ) (hper : γ 1 = γ 0)
     (hvel : Function.Periodic (curveVelocity I γ) 1) :
     holonomy hγ hper (curveVelocity I γ 0) = curveVelocity I γ 0 := by
-  have h := holonomy_apply_eq_parallel hγ hper (curveVelocity_smooth_parallel hγ)
-  rw [h]
-  have hv : curveVelocity I γ 1 = curveVelocity I γ 0 := by
-    have h0 := hvel 0
-    rw [zero_add] at h0
-    exact h0
-  exact tangentSpace_cast_eq_of_eq hper hv
+  exact holonomy_curveVelocity_of_endpoint hγ hper
+    (curveVelocity_cast_eq_of_lift_eq hper (curveVelocityLift_eq_of_periodic hper hvel))
 
 /-! ### The loop path and its lift to the orientation cover -/
 
@@ -301,141 +291,75 @@ theorem loopPath_apply (hγ : IsGeodesicCurve I γ) (hper : γ 1 = γ 0) (t : un
     loopPath hγ hper t = γ t := by
   rfl
 
+private noncomputable def holonomyFrame (hγ : IsGeodesicCurve I γ) (t : unitInterval) :
+    E ≃L[ℝ] TangentSpace I (γ (t : ℝ)) :=
+  ((Module.finBasis ℝ E).equiv ((frameAt hγ (t : ℝ)).toBasis)
+    (Equiv.refl _)).toContinuousLinearEquiv
+
+private theorem holonomyFrame_basis (hγ : IsGeodesicCurve I γ) (t : unitInterval)
+    (i : Fin (Module.finrank ℝ E)) :
+    holonomyFrame hγ t (Module.finBasis ℝ E i) = frameAt hγ (t : ℝ) i := by
+  simp only [holonomyFrame]
+  rw [LinearEquiv.coe_toContinuousLinearEquiv', Module.Basis.equiv_apply, Equiv.refl_apply]
+  simp [OrthonormalBasis.coe_toBasis]
+
+private theorem holonomyFrame_apply (hγ : IsGeodesicCurve I γ) (t : unitInterval) (v : E) :
+    holonomyFrame hγ t v = ∑ i, (Module.finBasis ℝ E).repr v i • frameAt hγ (t : ℝ) i := by
+  conv_lhs => rw [← (Module.finBasis ℝ E).sum_repr v]
+  simp only [map_sum, map_smul]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  simp only [holonomyFrame]
+  rw [LinearEquiv.coe_toContinuousLinearEquiv', Module.Basis.equiv_apply, Equiv.refl_apply]
+  simp [OrthonormalBasis.coe_toBasis]
+
+private theorem continuous_holonomyFrame_coeff (i : Fin (Module.finrank ℝ E)) :
+    Continuous fun q : unitInterval × E => (Module.finBasis ℝ E).repr q.2 i := by
+  have h : Continuous fun q : unitInterval × E => ((Module.finBasis ℝ E).equivFun q.2) i :=
+    (continuous_apply i).comp
+      (((Module.finBasis ℝ E).equivFun.toLinearMap.continuous_of_finiteDimensional).comp
+        continuous_snd)
+  simpa only [Module.Basis.equivFun_apply] using h
+
+omit [I.Boundaryless] [T2Space M] in
+private theorem continuous_holonomyFrame_zero (hγ : IsGeodesicCurve I γ) :
+    Continuous fun q : unitInterval × E =>
+      TotalSpace.mk' E (γ (q.1 : ℝ)) (0 : TangentSpace I (γ (q.1 : ℝ))) :=
+  (Trivialization.continuous_zeroSection ℝ (F := E)
+    (E := fun x : M => TangentSpace I x)).comp
+    (hγ.contMDiff_infty.continuous.comp (continuous_subtypeVal.comp continuous_fst))
+
+private theorem continuous_holonomyFrame_sum (hγ : IsGeodesicCurve I γ)
+    (s : Finset (Fin (Module.finrank ℝ E))) :
+    Continuous fun q : unitInterval × E =>
+      TotalSpace.mk' E (γ (q.1 : ℝ))
+        (Finset.sum s fun i => (Module.finBasis ℝ E).repr q.2 i • frameAt hγ (q.1 : ℝ) i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simpa only [Finset.sum_empty] using continuous_holonomyFrame_zero hγ
+  | insert i s hi ih =>
+      have hterm : Continuous fun q : unitInterval × E =>
+          TotalSpace.mk' E (γ (q.1 : ℝ))
+            ((Module.finBasis ℝ E).repr q.2 i • frameAt hγ (q.1 : ℝ) i) :=
+        (continuous_holonomyFrame_coeff i).smul_totalSpace
+          ((frameAt_cont hγ i).comp (continuous_subtypeVal.comp continuous_fst))
+      refine (hterm.add_totalSpace ℝ ih).congr fun q => ?_
+      rw [Finset.sum_insert hi]
+
+private theorem continuous_holonomyFrame (hγ : IsGeodesicCurve I γ) :
+    Continuous fun q : unitInterval × E =>
+      TotalSpace.mk' E (γ (q.1 : ℝ)) (holonomyFrame hγ q.1 q.2) := by
+  refine (continuous_holonomyFrame_sum hγ Finset.univ).congr fun q => ?_
+  rw [holonomyFrame_apply]
+
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [IsManifold I ∞ M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
-/-- Recasting the base point of an orientation in the fibre of the orientation cover. -/
-private theorem fiberEquiv_mk_cast {m : ℕ} {b b' : M} (h : b' = b)
-    (o : _root_.Orientation ℝ (TangentSpace I b') (Fin m)) :
-    TauCeti.VectorBundleOrientationCover.fiberEquiv E (fun x : M => TangentSpace I x) (Fin m) b
-        ⟨⟨b', o⟩, h⟩ =
-      (h ▸ o : _root_.Orientation ℝ (TangentSpace I b) (Fin m)) := by
+  [RiemannianBundle (fun x : M => TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M => TangentSpace I x)] in
+private theorem fiberCast_apply_eq {a b : M} (h : a = b) (v : TangentSpace I a) :
+    fiberCast (R := ℝ) (E := fun x : M => TangentSpace I x) h v = h ▸ v := by
+  apply TotalSpace.mk_inj.mp
+  rw [mk_fiberCast (F := E) h v]
   cases h
-  exact TauCeti.VectorBundleOrientationCover.fiberEquiv_mk o
-
-/-- The initial orientation of the holonomy frame: the orientation of the standard frame at time
-`0`. -/
-private noncomputable def initialOrientation (hγ : IsGeodesicCurve I γ) :
-    _root_.Orientation ℝ (TangentSpace I (γ 0)) (Fin (Module.finrank ℝ E)) :=
-  (frameAt hγ 0).toBasis.orientation
-
-/-- The continuous lift of `loopPath hγ hper` to the orientation cover, determined by the loop of
-frames `t ↦ (frameAt hγ t).toBasis.orientation`. -/
-private noncomputable def loopOrientationLift (hγ : IsGeodesicCurve I γ) :
-    C(unitInterval, TauCeti.Manifold.OrientationCover I M) :=
-  ⟨fun t ↦ (⟨γ (t : ℝ), (frameAt hγ (t : ℝ)).toBasis.orientation⟩ :
-      TauCeti.Manifold.OrientationCover I M), by
-    have hg : Continuous fun t : unitInterval ↦ γ (t : ℝ) :=
-      hγ.contMDiff_infty.continuous.comp continuous_subtypeVal
-    have hv : ∀ i, Continuous fun t : unitInterval ↦
-        (⟨γ (t : ℝ), (frameAt hγ (t : ℝ)).toBasis i⟩ : TangentBundle I M) :=
-      fun i ↦ (frameAt_cont hγ i).comp continuous_subtypeVal
-    simpa only [Function.comp_def] using
-      TauCeti.VectorBundleOrientationCover.continuous_mk_basis_orientation
-        (F := E) (E := fun x : M ↦ TangentSpace I x) (ι := Fin (Module.finrank ℝ E))
-        hg (fun t : unitInterval ↦ (frameAt hγ (t : ℝ)).toBasis) hv⟩
-
-/-- The lift `loopOrientationLift` evaluates to the orientation of the frame at the parameter. -/
-private theorem loopOrientationLift_apply (hγ : IsGeodesicCurve I γ) (t : unitInterval) :
-    loopOrientationLift hγ t = (⟨γ (t : ℝ), (frameAt hγ (t : ℝ)).toBasis.orientation⟩ :
-      TauCeti.Manifold.OrientationCover I M) :=
   rfl
-
-/-- At time `0`, the lift `loopOrientationLift` is the initial orientation. -/
-private theorem loopOrientationLift_zero_eq (hγ : IsGeodesicCurve I γ) :
-    loopOrientationLift hγ 0 = (⟨γ 0, initialOrientation hγ⟩ :
-      TauCeti.Manifold.OrientationCover I M) := by
-  rw [loopOrientationLift_apply]
-  rfl
-
-/-- At time `1`, the lift `loopOrientationLift` is the orientation of the endpoint frame. -/
-private theorem loopOrientationLift_one_eq (hγ : IsGeodesicCurve I γ) :
-    loopOrientationLift hγ 1 = (⟨γ 1, (frameAt hγ 1).toBasis.orientation⟩ :
-      TauCeti.Manifold.OrientationCover I M) := by
-  rw [loopOrientationLift_apply]
-  rfl
-
-/-- The fibre orientation at the start of `loopOrientationLift` is the initial orientation. -/
-private theorem fiberEquiv_loopOrientationLift_zero (hγ : IsGeodesicCurve I γ)
-    (h0 : (loopOrientationLift hγ 0).proj = γ 0) :
-    TauCeti.VectorBundleOrientationCover.fiberEquiv E (fun x : M => TangentSpace I x)
-        (Fin (Module.finrank ℝ E)) (γ 0) ⟨loopOrientationLift hγ 0, h0⟩ =
-      initialOrientation hγ := by
-  rw [show (⟨loopOrientationLift hγ 0, h0⟩ :
-      (TauCeti.VectorBundleOrientationCover.proj ⁻¹' {γ 0} : Set _)) =
-      ⟨⟨γ 0, initialOrientation hγ⟩, rfl⟩ from
-    Subtype.ext (loopOrientationLift_zero_eq hγ)]
-  exact TauCeti.VectorBundleOrientationCover.fiberEquiv_mk _
-
-/-- The fibre orientation at the end of `loopOrientationLift` is the endpoint frame orientation. -/
-private theorem fiberEquiv_loopOrientationLift_one (hγ : IsGeodesicCurve I γ) (hper : γ 1 = γ 0)
-    (h1 : (loopOrientationLift hγ 1).proj = γ 0) :
-    TauCeti.VectorBundleOrientationCover.fiberEquiv E (fun x : M => TangentSpace I x)
-        (Fin (Module.finrank ℝ E)) (γ 0) ⟨loopOrientationLift hγ 1, h1⟩ =
-      (hper ▸ (frameAt hγ 1).toBasis.orientation :
-        _root_.Orientation ℝ (TangentSpace I (γ 0)) (Fin (Module.finrank ℝ E))) := by
-  rw [show (⟨loopOrientationLift hγ 1, h1⟩ :
-      (TauCeti.VectorBundleOrientationCover.proj ⁻¹' {γ 0} : Set _)) =
-      ⟨⟨γ 1, (frameAt hγ 1).toBasis.orientation⟩, hper⟩ from
-    Subtype.ext (loopOrientationLift_one_eq hγ)]
-  exact fiberEquiv_mk_cast hper _
-
-/-- The orientation transported along the geodesic loop is the orientation of the endpoint frame. -/
-private theorem orientationTransport_loopPath_eq (hγ : IsGeodesicCurve I γ) (hper : γ 1 = γ 0) :
-    TauCeti.VectorBundleOrientationCover.orientationTransport
-        (fun x : M => TangentSpace I x) (F := E)
-        (Fintype.card_fin (Module.finrank ℝ E)) (loopPath hγ hper)
-        (initialOrientation hγ) =
-      (hper ▸ frameAt hγ 1).toBasis.orientation := by
-  have h0 : (loopOrientationLift hγ 0).proj = γ 0 := by
-    rw [loopOrientationLift_zero_eq hγ]
-  have h1 : (loopOrientationLift hγ 1).proj = γ 0 := by
-    rw [loopOrientationLift_one_eq hγ]
-    exact hper
-  have hlift : (TauCeti.VectorBundleOrientationCover.proj ∘ loopOrientationLift hγ) =
-      (loopPath hγ hper : unitInterval → M) := by
-    funext t
-    simp only [Function.comp_apply, loopOrientationLift_apply, loopPath_apply]
-  have htransport := TauCeti.VectorBundleOrientationCover.orientationTransport_eq_of_lift
-    (F := E) (E := fun x : M => TangentSpace I x) (ι := Fin (Module.finrank ℝ E))
-    (Fintype.card_fin (Module.finrank ℝ E)) (loopPath hγ hper)
-    (loopOrientationLift hγ) hlift h0 h1
-  have hleft := fiberEquiv_loopOrientationLift_zero hγ h0
-  have hright := fiberEquiv_loopOrientationLift_one hγ hper h1
-  have htransition : TauCeti.VectorBundleOrientationCover.orientationTransport
-      (fun x : M => TangentSpace I x) (F := E)
-      (Fintype.card_fin (Module.finrank ℝ E)) (loopPath hγ hper)
-      (initialOrientation hγ) =
-      (hper ▸ (frameAt hγ 1).toBasis.orientation :
-        _root_.Orientation ℝ (TangentSpace I (γ 0)) (Fin (Module.finrank ℝ E))) := by
-    rw [← hleft, ← hright]
-    exact htransport
-  have hcast_o1 : (hper ▸ (frameAt hγ 1).toBasis.orientation :
-        _root_.Orientation ℝ (TangentSpace I (γ 0)) (Fin (Module.finrank ℝ E))) =
-      (hper ▸ frameAt hγ 1).toBasis.orientation := by
-    rw [cast_basis_orientation hper (frameAt hγ 1).toBasis,
-      cast_orthonormalBasis_toBasis]
-  exact htransition.trans hcast_o1
-
-/-- The holonomy determinant is positive exactly when the endpoint frame has the initial
-orientation. -/
-private theorem holonomy_det_pos_iff_endpoint_orientation (hγ : IsGeodesicCurve I γ)
-    (hper : γ 1 = γ 0) :
-    0 < LinearMap.det
-        ((holonomy hγ hper).toLinearEquiv :
-          TangentSpace I (γ 0) →ₗ[ℝ] TangentSpace I (γ 0)) ↔
-      (hper ▸ frameAt hγ 1).toBasis.orientation = initialOrientation hγ := by
-  have hmapH : (frameAt hγ 0).toBasis.map (holonomy hγ hper).toLinearEquiv =
-      (hper ▸ frameAt hγ 1).toBasis := by
-    ext i
-    simp only [Module.Basis.map_apply, OrthonormalBasis.coe_toBasis,
-      LinearIsometryEquiv.coe_toLinearEquiv]
-    rw [holonomy_apply_basis]
-    exact (cast_orthonormalBasis_apply hper (frameAt hγ 1) i).symm
-  have h := Module.Basis.orientation_comp_linearEquiv_eq_iff_det_pos
-    (frameAt hγ 0).toBasis (holonomy hγ hper).toLinearEquiv
-  rw [hmapH] at h
-  exact h.symm
 
 /-- The holonomy determinant is positive exactly when the loop has trivial orientation character. -/
 theorem holonomy_det_pos_iff_orientationCharacter_eq_one (hγ : IsGeodesicCurve I γ)
@@ -446,12 +370,55 @@ theorem holonomy_det_pos_iff_orientationCharacter_eq_one (hγ : IsGeodesicCurve 
       TauCeti.VectorBundleOrientationCover.orientationCharacter E (fun x : M => TangentSpace I x)
         (Fintype.card_fin (Module.finrank ℝ E)) (γ 0)
         (FundamentalGroup.fromPath (.mk (loopPath hγ hper))) = 1 := by
-  have h := TauCeti.VectorBundleOrientationCover.orientationCharacter_fromPath_eq_one_iff
+  let loopMap : C(unitInterval, M) :=
+    ⟨fun t : unitInterval => γ (t : ℝ), hγ.contMDiff_infty.continuous.comp continuous_subtypeVal⟩
+  have hloop : loopMap 0 = loopMap 1 := by
+    change γ 0 = γ 1
+    exact hper.symm
+  have hloop0 : loopMap 0 = γ 0 := by
+    simp [loopMap]
+  have hloop_symm : hloop.symm = hper := Subsingleton.elim _ _
+  let φ : ∀ t : unitInterval, E ≃L[ℝ] TangentSpace I (loopMap t) := holonomyFrame hγ
+  have hφ : Continuous fun q : unitInterval × E =>
+      TotalSpace.mk' E (loopMap q.1) (φ q.1 q.2) := by
+    convert continuous_holonomyFrame hγ using 1
+  have hφ0_basis (i : Fin (Module.finrank ℝ E)) :
+      φ 0 (Module.finBasis ℝ E i) = frameAt hγ 0 i := by
+    simpa [φ, loopMap] using holonomyFrame_basis hγ 0 i
+  have hφ1_basis (i : Fin (Module.finrank ℝ E)) :
+      φ 1 (Module.finBasis ℝ E i) = frameAt hγ 1 i := by
+    simpa [φ, loopMap] using holonomyFrame_basis hγ 1 i
+  have hM_basis (i : Fin (Module.finrank ℝ E)) :
+      frameMonodromy hloop φ (Module.finBasis ℝ E i) =
+        (φ 0).symm (holonomy hγ hper (φ 0 (Module.finBasis ℝ E i))) := by
+    rw [frameMonodromy_apply, hloop_symm, hφ1_basis i, fiberCast_apply_eq,
+      hφ0_basis i, holonomy_apply_basis]
+  let e : TangentSpace I (γ 0) ≃ₗ[ℝ] E := (φ 0).toLinearEquiv.symm
+  have hlin :
+      (((frameMonodromy hloop φ : E ≃L[ℝ] E) : E →L[ℝ] E).toLinearMap) =
+        e.toLinearMap ∘ₗ
+          (holonomy hγ hper).toLinearEquiv.toLinearMap ∘ₗ
+          e.symm.toLinearMap := by
+    refine (Module.finBasis ℝ E).ext fun i => ?_
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
+    simpa [e, LinearEquiv.symm_symm] using hM_basis i
+  have hdet : ((frameMonodromy hloop φ : E ≃L[ℝ] E) : E →L[ℝ] E).det =
+      LinearMap.det ((holonomy hγ hper).toLinearEquiv :
+        TangentSpace I (γ 0) →ₗ[ℝ] TangentSpace I (γ 0)) := by
+    rw [ContinuousLinearMap.det, hlin, LinearMap.det_conj]
+  have hchar := TauCeti.orientationCharacter_eq_one_iff_det_frameMonodromy_pos
     (F := E) (E := fun x : M => TangentSpace I x) (ι := Fin (Module.finrank ℝ E))
-    (Fintype.card_fin (Module.finrank ℝ E)) (loopPath hγ hper)
-    (initialOrientation hγ)
-  rw [orientationTransport_loopPath_eq hγ hper] at h
-  exact (holonomy_det_pos_iff_endpoint_orientation hγ hper).trans h.symm
+    (Fintype.card_fin (Module.finrank ℝ E)) hloop hφ
+  have hpath : (⟨loopMap, rfl, hloop.symm⟩ : Path (γ 0) (γ 0)) = loopPath hγ hper := by
+    ext t; rfl
+  have hchar' :
+      TauCeti.VectorBundleOrientationCover.orientationCharacter E
+          (fun x : M => TangentSpace I x) (Fintype.card_fin (Module.finrank ℝ E)) (γ 0)
+          (FundamentalGroup.fromPath (.mk (loopPath hγ hper))) = 1 ↔
+        0 < ((frameMonodromy hloop φ : E ≃L[ℝ] E) : E →L[ℝ] E).det := by
+    simpa [hpath, loopMap, hloop0] using hchar
+  rw [hdet] at hchar'
+  exact hchar'.symm
 
 /-- **The holonomy preserves orientation**: if `M` is orientable, the determinant of the holonomy
 isometry of a `1`-periodic all-time geodesic is positive. -/

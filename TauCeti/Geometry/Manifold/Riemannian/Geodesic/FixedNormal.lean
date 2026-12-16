@@ -8,7 +8,8 @@ module
 public import TauCeti.Analysis.InnerProductSpace.LinearIsometry.FixedVector
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.ParallelFrame
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Holonomy
-public import TauCeti.Analysis.Normed.Operator.LinearIsometryEquiv.Determinant
+public import Mathlib.LinearAlgebra.Determinant
+import TauCeti.Analysis.InnerProductSpace.SpecialOrthogonal
 
 /-!
 # Fixed normal parallel fields from holonomy
@@ -28,13 +29,9 @@ nonzero parallel normal field with matching endpoint values.
   `TauCeti.Manifold.exists_parallel_normal_field_of_holonomy_odd`: the even-dimensional
   orientation-preserving case (`det H > 0`) and the odd-dimensional orientation-reversing case
   (`det H < 0`), stated using only the sign of the determinant.
-* `TauCeti.Manifold.curveVelocityLift_eq_of_periodic`:
+* `TauCeti.Manifold.curveVelocityLift_eq_of_periodic` (in `Geodesic/Holonomy.lean`):
   periodic velocity gives equality of the velocity lifts at `0` and `1`, the matching-velocity
   hypothesis of the closed second-variation theorem.
-* `TauCeti.Manifold.tangentSpace_cast_eq_of_heq` and
-  `TauCeti.Manifold.totalSpace_mk'_eq_of_eq`: transport lemmas for tangent vectors and
-  tangent-bundle points along equalities of base points. The shared cast-equality and
-  scalar-transport lemmas live in `Geodesic/Holonomy.lean`.
 * `TauCeti.Manifold.holonomy_exists_parallel_field`: the parallel-transport universal property of
   the holonomy isometry.
 * `TauCeti.Manifold.exists_parallel_normal_field_even_of_orientable_of_curveVelocityLift` and
@@ -43,10 +40,9 @@ nonzero parallel normal field with matching endpoint values.
   odd-dimensional orientation-reversing cases, with endpoint velocity matching; periodic velocity
   input is converted by `curveVelocityLift_eq_of_periodic`.
 
-The determinant helpers used in the even- and odd-dimensional statements live in
-`TauCeti.Analysis.Normed.Operator.LinearIsometryEquiv.Determinant`
-(`LinearIsometryEquiv.abs_det_eq_one`, `det_eq_one_of_pos_det`,
-`det_eq_neg_one_of_neg_det`).
+The determinant-sign arguments use `Unitary.det_eq_one_or_eq_neg_one` and
+`Unitary.det_coe_symm_linearIsometryEquiv` from
+`TauCeti.Analysis.InnerProductSpace.SpecialOrthogonal`.
 
 The closed-exponential-variation helper `exponentialVariation_apply_eq_of_endpoint` is provided by
 `TauCeti/Geometry/Manifold/Riemannian/SecondVariation/ClosedGeodesic.lean`; it is not duplicated
@@ -79,42 +75,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   {γ : ℝ → M}
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
-/-- A field along `γ` whose tangent-bundle lift is smooth is differentiable in the canonical
-trivialization at every parameter. -/
-private theorem differentiableAt_sectionCoord_of_contMDiffAt {W : ∀ t, TangentSpace I (γ t)}
-    (hW : ∀ t, ContMDiffAt 𝓘(ℝ) I.tangent ∞ (fun t ↦ TotalSpace.mk' E (γ t) (W t)) t) (t : ℝ) :
-    DifferentiableAt ℝ (TauCeti.Manifold.sectionCoord ℝ (F := E) γ W (γ t)) t :=
-  TauCeti.Manifold.differentiableAt_sectionCoord γ W ((hW t).mdifferentiableAt (by simp))
-    (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (γ t))
-
-omit [I.Boundaryless] [T2Space M] in
-/-- The inner product of two smooth parallel fields along `γ` is constant in the parameter. -/
-private theorem inner_eq_of_parallel_fields (hγ : IsGeodesicCurve I γ)
-    {P Q : ∀ t, TangentSpace I (γ t)}
-    (hPsmooth : ∀ t, ContMDiffAt 𝓘(ℝ) I.tangent ∞
-      (fun t ↦ TotalSpace.mk' E (γ t) (P t)) t)
-    (hQsmooth : ∀ t, ContMDiffAt 𝓘(ℝ) I.tangent ∞
-      (fun t ↦ TotalSpace.mk' E (γ t) (Q t)) t)
-    (hPpar : ∀ t, alongCurve (leviCivitaConnection I M) γ P t = 0)
-    (hQpar : ∀ t, alongCurve (leviCivitaConnection I M) γ Q t = 0)
-    (t : ℝ) :
-    inner ℝ (P t) (Q t) = inner ℝ (P 0) (Q 0) := by
-  have hγd : ∀ s ∈ (univ : Set ℝ), MDifferentiableAt 𝓘(ℝ) I γ s :=
-    fun s _ ↦ hγ.contMDiff_infty.mdifferentiable (by simp) s
-  have hPcoord : ∀ s, DifferentiableAt ℝ
-      (TauCeti.Manifold.sectionCoord ℝ (F := E) γ P (γ s)) s :=
-    differentiableAt_sectionCoord_of_contMDiffAt hPsmooth
-  have hQcoord : ∀ s, DifferentiableAt ℝ
-      (TauCeti.Manifold.sectionCoord ℝ (F := E) γ Q (γ s)) s :=
-    differentiableAt_sectionCoord_of_contMDiffAt hQsmooth
-  exact (isMetricCompatible_leviCivitaConnection I).inner_eq_of_alongCurve_eq_zero
-    (s := univ) isPreconnected_univ hγd
-    (fun s _ ↦ hPcoord s) (fun s _ ↦ hQcoord s)
-    (fun s _ ↦ hPpar s) (fun s _ ↦ hQpar s) (mem_univ t) (mem_univ 0)
 
 omit [I.Boundaryless] [T2Space M] in
 /-- **A fixed normal parallel field from holonomy.** Let `γ : ℝ → M` be an all-time geodesic with
@@ -197,7 +157,16 @@ theorem exists_parallel_normal_field_of_holonomy_even
   have heven' : Even (Module.finrank ℝ (TangentSpace I (γ 0))) := by
     rwa [TauCeti.finrank_tangentSpace]
   refine exists_parallel_normal_field_of_holonomy hγ hγ1 H hHvel hvelne ?_ hHpar
-  rw [LinearIsometryEquiv.det_eq_one_of_pos_det H hHdet, heven'.neg_one_pow]
+  have hdet : H.toLinearMap.det = 1 := by
+    have : CompleteSpace (TangentSpace I (γ 0)) :=
+      FiniteDimensional.completeSpace ℝ (TangentSpace I (γ 0))
+    have h := Unitary.det_eq_one_or_eq_neg_one (Unitary.linearIsometryEquiv.symm H)
+    rw [Unitary.det_coe_symm_linearIsometryEquiv] at h
+    rw [LinearEquiv.coe_det] at h
+    rcases h with h | h
+    · exact h
+    · linarith
+  rw [hdet, heven'.neg_one_pow]
 
 omit [I.Boundaryless] [T2Space M] in
 /-- **Fixed normal parallel field: odd-dimensional orientation-reversing case.** If the dimension
@@ -225,44 +194,18 @@ theorem exists_parallel_normal_field_of_holonomy_odd
   have hodd' : Odd (Module.finrank ℝ (TangentSpace I (γ 0))) := by
     rwa [TauCeti.finrank_tangentSpace]
   refine exists_parallel_normal_field_of_holonomy hγ hγ1 H hHvel hvelne ?_ hHpar
-  rw [LinearIsometryEquiv.det_eq_neg_one_of_neg_det H hHdet, hodd'.neg_one_pow]
+  have hdet : H.toLinearMap.det = -1 := by
+    have : CompleteSpace (TangentSpace I (γ 0)) :=
+      FiniteDimensional.completeSpace ℝ (TangentSpace I (γ 0))
+    have h := Unitary.det_eq_one_or_eq_neg_one (Unitary.linearIsometryEquiv.symm H)
+    rw [Unitary.det_coe_symm_linearIsometryEquiv] at h
+    rw [LinearEquiv.coe_det] at h
+    rcases h with h | h
+    · linarith
+    · exact h
+  rw [hdet, hodd'.neg_one_pow]
 
 /-! ### Compatibility with the closed second-variation theorem -/
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [IsManifold I ∞ M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
-/-- Transporting a tangent vector along an equality of base points does not change the vector. -/
-theorem tangentSpace_cast_eq_of_heq {x y : M} (h : x = y) {u : TangentSpace I x}
-    {v : TangentSpace I y} (huv : u ≍ v) : (h ▸ u : TangentSpace I y) = v := by
-  cases h
-  exact eq_of_heq huv
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [IsManifold I ∞ M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
-/-- Equality of tangent-bundle points from an equality of base points and a transported fibre
-equality. -/
-theorem totalSpace_mk'_eq_of_eq {x y : M} (h : x = y) {v : TangentSpace I x}
-    {w : TangentSpace I y} (hv : h ▸ v = w) :
-    (TotalSpace.mk' E x v : TangentBundle I M) = TotalSpace.mk' E y w := by
-  apply TotalSpace.ext h
-  exact (eqRec_heq h v).symm.trans (heq_of_eq hv)
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [IsManifold I ∞ M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
-/-- A periodic velocity lift at the endpoints, for a geodesic loop with periodic velocity. -/
-theorem curveVelocityLift_eq_of_periodic (hγ1 : γ 1 = γ 0)
-    (hvel : Function.Periodic (curveVelocity I γ) 1) :
-    curveVelocityLift I γ 0 = curveVelocityLift I γ 1 := by
-  rw [TauCeti.Manifold.curveVelocityLift_apply, TauCeti.Manifold.curveVelocityLift_apply]
-  have hc : curveVelocity I γ 1 = curveVelocity I γ 0 := by
-    have h0 := hvel 0
-    rw [zero_add] at h0
-    exact h0
-  apply TotalSpace.ext hγ1.symm
-  exact (heq_of_eq hc).symm
 
 end ParallelFieldStep
 
@@ -289,28 +232,6 @@ theorem holonomy_exists_parallel_field (hγ : IsGeodesicCurve I γ) (hper : γ 1
   refine ⟨P, hP0, hP, ?_⟩
   rw [← hP0]
   exact holonomy_apply_eq_parallel hγ hper hP
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [IsManifold I ∞ M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
-/-- Endpoint velocity matching from equality of the velocity lifts at `0` and `1`. -/
-theorem curveVelocity_cast_eq_of_lift_eq (hper : γ 1 = γ 0)
-    (hvel : curveVelocityLift I γ 0 = curveVelocityLift I γ 1) :
-    hper ▸ curveVelocity I γ 1 = curveVelocity I γ 0 := by
-  have h : (TotalSpace.mk' E (γ 0) (curveVelocity I γ 0) : TangentBundle I M) =
-      TotalSpace.mk' E (γ 1) (curveVelocity I γ 1) := by
-    rw [← TauCeti.Manifold.curveVelocityLift_apply (I := I) γ 0,
-      ← TauCeti.Manifold.curveVelocityLift_apply (I := I) γ 1]
-    exact hvel
-  exact tangentSpace_cast_eq_of_heq hper (TotalSpace.ext_iff.mp h).2.symm
-
-/-- **The holonomy fixes the velocity in endpoint form.** Only the matching of the velocity lifts
-at the endpoints is needed, not global periodicity of the velocity. -/
-theorem holonomy_curveVelocity_of_endpoint (hγ : IsGeodesicCurve I γ) (hper : γ 1 = γ 0)
-    (hvel : hper ▸ curveVelocity I γ 1 = curveVelocity I γ 0) :
-    holonomy hγ hper (curveVelocity I γ 0) = curveVelocity I γ 0 := by
-  have h := holonomy_apply_eq_parallel hγ hper (curveVelocity_smooth_parallel hγ)
-  rw [h, hvel]
 
 /-- **Fixed normal parallel field: even-dimensional orientable case, endpoint velocity matching.**
 The same conclusion as `exists_parallel_normal_field_even_of_orientable`, replacing the periodic

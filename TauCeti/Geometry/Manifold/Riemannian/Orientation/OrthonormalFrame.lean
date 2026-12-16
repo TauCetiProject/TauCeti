@@ -5,16 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Riemannian.VolumeForm
-public import TauCeti.Geometry.Manifold.DifferentialForm.Continuity
-public import TauCeti.Analysis.Normed.Operator.LinearIsometryEquiv.Determinant
+public import Mathlib.LinearAlgebra.Determinant
+public import TauCeti.Geometry.Manifold.Riemannian.Basic
+public import TauCeti.Geometry.Manifold.Orientation.Basic
+import TauCeti.Analysis.Normed.Operator.LinearIsometryEquiv.Determinant
+import TauCeti.Topology.VectorBundle.Orientation.Cover
 
 /-!
 # Orientation of a continuous orthonormal frame
 
 A continuous family of orthonormal tangent frames along a curve has locally constant orientation
-with respect to a fixed manifold orientation. The proof evaluates the Riemannian volume form on
-the frame, which is continuous and takes values `±1`; it cannot change sign without vanishing.
+with respect to a fixed manifold orientation. The proof pulls back the clopen section of the
+orientation double cover cut out by the orientation; on a connected parameter space this pullback
+is all of the parameter space.
 -/
 
 public section
@@ -32,6 +35,7 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
 
+omit [IsContMDiffRiemannianBundle I ∞ E (fun x : M => TangentSpace I x)] in
 /-- A continuous family of orthonormal tangent frames along a curve has the same orientation at
 every parameter as it has at `0`. -/
 theorem orientation_eq_of_continuous_orthonormalBasis {m : ℕ}
@@ -42,31 +46,27 @@ theorem orientation_eq_of_continuous_orthonormalBasis {m : ℕ}
     (h0 : (e 0).toBasis.orientation = o.orientationAt (γ 0)) (t : ℝ) :
     (e t).toBasis.orientation = o.orientationAt (γ t) := by
   have : IsManifold I 1 M := IsManifold.of_le (n := ∞) (by simp)
-  have : IsContMDiffRiemannianBundle I 0 E (fun x : M ↦ TangentSpace I x) :=
-    IsContMDiffRiemannianBundle.of_le (n := ∞) (by simp)
-  let f : ℝ → ℝ := fun s ↦ TauCeti.riemannianVolumeForm o (γ s) (e s)
-  have hfcont : Continuous f := by
-    have hφ0 : TauCeti.IsSmoothForm I 0 (TauCeti.riemannianVolumeForm o) := by
-      simpa using TauCeti.isSmoothForm_riemannianVolumeForm (n := 0) o
-    exact hφ0.continuous_apply hγ he
-  have hf0 : f 0 = 1 := by
-    simpa [f] using TauCeti.riemannianVolumeForm_apply_orthonormal o (γ 0) (e 0) h0
-  have hf_ne_zero : ∀ s, f s ≠ 0 := by
-    intro s
-    have habs : |f s| = 1 := by
-      simpa [f] using TauCeti.abs_riemannianVolumeForm_apply_orthonormal o (γ s) (e s)
-    intro hs
-    rw [hs, abs_zero] at habs
-    norm_num at habs
-  by_contra hne
-  have hft_neg : f t = -1 := by
-    simpa [f] using
-      TauCeti.riemannianVolumeForm_apply_orthonormal_of_opposite o (γ t) (e t) hne
-  have hzero_mem : (0 : ℝ) ∈ Icc (f t) (f 0) := by
-    rw [hft_neg, hf0]
-    norm_num
-  obtain ⟨s, hs⟩ := intermediate_value_univ t 0 hfcont hzero_mem
-  exact hf_ne_zero s hs
+  let S : Set (TauCeti.VectorBundleOrientationCover E
+      (fun x : M => TangentSpace I x) (Fin m)) :=
+    {p | p.orientation = o.toVectorBundleOrientation p.proj}
+  let f : ℝ → TauCeti.VectorBundleOrientationCover E
+      (fun x : M => TangentSpace I x) (Fin m) :=
+    fun s ↦ ⟨γ s, (e s).toBasis.orientation⟩
+  have hf : Continuous f := by
+    refine TauCeti.VectorBundleOrientationCover.continuous_mk_basis_orientation
+      (F := E) (E := fun x : M => TangentSpace I x) (ι := Fin m) hγ
+      (fun s ↦ (e s).toBasis) (fun i ↦ ?_)
+    simpa using he i
+  have hS : IsClopen S :=
+    o.toVectorBundleOrientation.isClopen_setOf_orientation_eq o.card_eq
+  have hpre : IsClopen (f ⁻¹' S) := hS.preimage hf
+  have hmem0 : 0 ∈ f ⁻¹' S := by
+    simpa [f, S] using h0
+  have hpre_univ : f ⁻¹' S = Set.univ := hpre.eq_univ ⟨0, hmem0⟩
+  have ht : t ∈ f ⁻¹' S := by
+    rw [hpre_univ]
+    exact Set.mem_univ t
+  simpa [f, S] using ht
 
 /-- The linear isometry sending one orthonormal basis to another has positive determinant when
 the two bases have the same orientation. -/

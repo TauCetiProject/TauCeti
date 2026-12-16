@@ -94,11 +94,11 @@ theorem exponentialVariation_apply_eq_of_endpoint {γ : ℝ → M} {V : ∀ t, T
     (hγ1 : γ 1 = γ 0) (hVend : hγ1 ▸ V 1 = V 0) (s : ℝ) :
     TauCeti.Manifold.exponentialVariation I γ V s 0 =
       TauCeti.Manifold.exponentialVariation I γ V s 1 := by
-  have hVheq : HEq (V 0) (V 1) := by
-    rw [← hVend]
-    exact eqRec_heq hγ1 (V 1)
   have htot : TotalSpace.mk' E (γ 0) (V 0) = TotalSpace.mk' E (γ 1) (V 1) :=
-    TotalSpace.ext hγ1.symm hVheq
+    by
+      rw [← hVend]
+      rw [eqRec_eq_cast]
+      exact TotalSpace.mk_cast hγ1 (V 1)
   have hsmul : TotalSpace.mk' E (γ 0) (s • V 0) = TotalSpace.mk' E (γ 1) (s • V 1) :=
     congrArg (fun z : TangentBundle I M ↦ TotalSpace.mk' E z.proj (s • z.snd)) htot
   have hexp :=

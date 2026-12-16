@@ -36,9 +36,6 @@ character of its tangent bundle:
   the same statement for an arbitrary free loop `f : C(S¹, M)`; the invariance of the free-loop
   orientation character under free homotopy is
   `TauCeti.VectorBundleOrientationCover.freeLoopOrientationCharacter_eq_of_joined`.
-* `exists_freeLoop_orientationCharacter_eq_neg_one_and_not_joined_const`:
-  there is a free loop with orientation character `-1` and no constant loop in its free homotopy
-  class.
 
 The orientation character is `TauCeti.VectorBundleOrientationCover.orientationCharacter` for the
 tangent bundle `TangentSpace I` of the manifold. The relation with the sign of the holonomy
@@ -139,13 +136,6 @@ theorem not_orientable_iff_exists_tangentOrientationCharacter_eq_neg_one
 
 /-! ### Nontriviality of the free homotopy class -/
 
-/-- A fundamental group element with orientation character `-1` is not the identity. -/
-theorem tangentOrientationCharacter_ne_one_of_eq_neg_one {x : M} {g : FundamentalGroup M x}
-    (hg : tangentOrientationCharacter I x g = -1) : g ≠ 1 := by
-  intro h1
-  rw [h1, map_one] at hg
-  exact (neg_units_ne_self (1 : ℤˣ)) hg.symm
-
 /-- **An orientation-reversing free loop is not freely homotopic to a constant loop.** The free
 loop `f` is not joined in `C(S¹, M)` to any constant loop. -/
 theorem not_joined_const_of_freeLoopOrientationCharacter_eq_neg_one {f : C(Circle, M)}
@@ -195,18 +185,5 @@ theorem exists_freeLoop_orientationCharacter_eq_neg_one [ConnectedSpace M]
   change tangentOrientationCharacter I x
     (FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk γ)) = -1
   exact hγ
-
-/-- **Existence of a nontrivial free homotopy class with orientation character `-1`.** On a
-connected non-orientable manifold there is a free loop whose orientation character is `-1` and
-which is not freely homotopic to any constant loop. -/
-theorem exists_freeLoop_orientationCharacter_eq_neg_one_and_not_joined_const
-    [ConnectedSpace M] (h : ¬ TauCeti.Orientable I M) (x : M) :
-    ∃ f : C(Circle, M),
-      TauCeti.VectorBundleOrientationCover.freeLoopOrientationCharacter E
-        (fun x : M => TangentSpace I x)
-        (Fintype.card_fin (Module.finrank ℝ E)) f = -1 ∧
-      ∀ y : M, ¬ Joined f (ContinuousMap.const Circle y) := by
-  obtain ⟨f, hf⟩ := exists_freeLoop_orientationCharacter_eq_neg_one h x
-  exact ⟨f, hf, fun y ↦ not_joined_const_of_freeLoopOrientationCharacter_eq_neg_one hf y⟩
 
 end TauCeti.Manifold.OrientationCover
