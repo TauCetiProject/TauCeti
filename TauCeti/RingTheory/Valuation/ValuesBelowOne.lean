@@ -21,6 +21,8 @@ infinite set.
 
 ## Main results
 
+* `Valuation.add_one_le_encard_range_inter_Ico`: if `v t < 1` and `v a < v t ^ n`, then at least
+  `n + 1` values of `v` lie in `[v a, 1)`.
 * `Valuation.encard_range_inter_Ico_le_iff`: `(Set.range v ∩ Set.Ico (v a) 1).encard ≤ n` if and
   only if `v t ^ n ≤ v a` for every `t` with `v t < 1`.
 -/
@@ -62,7 +64,7 @@ private theorem pow_le_pow_card_add_one (h : ∀ t, v t < 1 → v t ^ n ≤ v a)
 
 /-- If `v t < 1` and `v a < v t ^ n`, then `v a` and the `n` values `v t ^ i`, `1 ≤ i ≤ n`, are
 `n + 1` distinct values of `v` in `[v a, 1)`. -/
-private theorem add_one_le_encard_range_inter_Ico {t : K} (ht : v t < 1) (hlt : v a < v t ^ n) :
+theorem add_one_le_encard_range_inter_Ico {t : K} (ht : v t < 1) (hlt : v a < v t ^ n) :
     (n + 1 : ℕ∞) ≤ (Set.range v ∩ Set.Ico (v a) 1).encard := by
   have hpow : ∀ i ∈ Set.Icc 1 n, v a < v t ^ i ∧ v t ^ i < 1 := fun i hi ↦
     ⟨hlt.trans_le (pow_le_pow_right_of_le_one ht.le hi.2),
