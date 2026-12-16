@@ -47,22 +47,15 @@ variable (R : Type*) [CommRing R] (q : Rˣ) (n : ℕ)
 the strands `i` and `i + 1`. -/
 def polynomialRepresentation :
     TypeAHeckeAlgebra R q n →ₐ[R] Module.End R (MvPolynomial (Fin n) R) :=
-  lift (fun r ↦ (↑q⁻¹ : R) • demazureLusztig ((q : R) ^ 2) (strand_ne_strandSucc r))
-    (fun r ↦ inv_smul_demazureLusztig_mul_self q (strand_ne_strandSucc r))
-    (fun {r s} h ↦ by
-      have hrs : r ≠ s := by
-        rintro rfl
-        omega
-      simp only [smul_mul_smul_comm, strand_eq_strandSucc_of_succ h]
-      rw [demazureLusztig_braid (R := R) ((q : R) ^ 2) (strand_ne_strandSucc r)
-        (strandSucc_ne_strandSucc hrs) (strand_ne_strandSucc_of_succ h)])
-    (fun {r s} h ↦ by
-      obtain ⟨⟨-, hrs, hrs', -⟩, ⟨hr's, hr's', -⟩, -⟩ := by
-        simpa only [List.nodup_cons, List.mem_cons, List.not_mem_nil, not_or]
-          using nodup_strand_strandSucc_strand_strandSucc (Or.inl h)
-      rw [smul_mul_smul_comm, smul_mul_smul_comm,
-        (demazureLusztig_comm (R := R) ((q : R) ^ 2) (strand_ne_strandSucc r)
-          (strand_ne_strandSucc s) hrs hrs' hr's hr's').eq])
+  lift (fun r ↦ (↑q⁻¹ : R) • adjDemazureLusztig ((q : R) ^ 2) n r)
+    (fun r ↦ by
+      rw [adjDemazureLusztig_def]
+      exact inv_smul_demazureLusztig_mul_self q _)
+    (fun h ↦ by
+      simp only [smul_mul_smul_comm]
+      rw [adjDemazureLusztig_braid _ n h])
+    (fun h ↦ by
+      rw [smul_mul_smul_comm, smul_mul_smul_comm, (adjDemazureLusztig_comm _ n h).eq])
 
 variable {R q n}
 
@@ -71,8 +64,10 @@ variable {R q n}
 @[simp]
 theorem polynomialRepresentation_T (r : Fin (n - 1)) :
     polynomialRepresentation R q n (T q r) =
-      (↑q⁻¹ : R) • demazureLusztig ((q : R) ^ 2) (strand_ne_strandSucc r) :=
-  lift_T _ _ _ _ r
+      (↑q⁻¹ : R) • demazureLusztig ((q : R) ^ 2) (strand_ne_strandSucc r) := by
+  rw [polynomialRepresentation, lift_T, adjDemazureLusztig_def]
+  congr 1
+  exact demazureLusztig_congr _ (Fin.ext (val_strand r).symm) (Fin.ext (val_strandSucc r).symm) _ _
 
 /-- The Hecke algebra acts linearly over each polynomial invariant under the transposition of
 the strands of a generator. -/
