@@ -11,14 +11,13 @@ public import TauCeti.Topology.VectorBundle.Orientation.BettiNumber
 public import TauCeti.Geometry.Manifold.Morse.Bott.Thom.TwistedHomology
 import TauCeti.Algebra.Category.ModuleCat.Finrank
 import TauCeti.Algebra.Category.ModuleCat.Noetherian
-import TauCeti.AlgebraicTopology.Cellular.LocalCoefficients.EulerCharacteristic
 import TauCeti.AlgebraicTopology.Singular.Twisted.LocalHomology.Compact
 import TauCeti.CategoryTheory.Abelian.SerreClass.Noetherian
 import TauCeti.CategoryTheory.ObjectProperty.Extensions
 import TauCeti.Geometry.Manifold.ModelTransport.Interior
 import TauCeti.Geometry.Manifold.Morse.Bott.Family.NormalSubbundle
+import TauCeti.Geometry.Manifold.Morse.Bott.Family.TwistedHomology
 import TauCeti.Geometry.Manifold.Morse.Bott.NegativeOrientation
-import TauCeti.Geometry.Manifold.Morse.CWModel
 import TauCeti.Geometry.Manifold.Topology
 
 /-!
@@ -126,7 +125,7 @@ open TauCeti.VectorBundleOrientationCover TauCeti.LocalCoefficientSystem
 open Polynomial (monomial)
 open scoped ContDiff Manifold Polynomial
 
-universe u v w
+universe u
 
 namespace TauCeti.IsMorseBottFamily
 
@@ -447,24 +446,6 @@ end Additivity
 
 /-! ### A single critical value -/
 
-include h in
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [SecondCountableTopology M]
-  [∀ j, FiniteDimensional ℝ (E' j)] [∀ j, (J j).Boundaryless] in
-/-- A piece whose image lies in a compact set is compact, so it has finite CW type and its homology
-with coefficients in a local system of finitely generated modules over a noetherian ring is
-finitely generated. -/
-theorem finite_twistedHomology_of_range_subset (K : Type v) [Ring K] [IsNoetherianRing K]
-    {C : Set M} (hC : IsCompact C) {j : ι} (hj : range (i j) ⊆ C)
-    (L : LocalCoefficientSystem.{v, u, max u w} K (TopCat.of (S j)))
-    [∀ x, Module.Finite K (L.obj x)] (k : ℕ) : Module.Finite K (L.twistedHomology k) := by
-  have : CompactSpace (S j) := h.compactSpace_of_range_subset hC hj
-  have : T2Space (S j) := (i j).isEmbedding.t2Space
-  have := h.boundarylessManifold j
-  let _ := BoundarylessModel.interiorChartedSpace (J j) (M := S j)
-  have := FiniteCWType.of_isManifold (BoundarylessModel (J j) (S j)) 𝓘(ℝ, E' j)
-  have := (BoundarylessModel.homeomorph (J j) (S j)).finiteCWType
-  exact finite_twistedHomology_of_finiteCWType (S j) L k
-
 variable [CommRing K] [IsNoetherianRing K] [HasRankNullity.{u} K]
 
 /-- Across a critical band, on a manifold that need not be compact, the homology is
@@ -493,6 +474,7 @@ private theorem finite_and_finrank_singularHomology_sublevelPair_of_isCriticalBa
       (n - Fintype.card (ULift (Fin (r j))))
   -- Each summand is finitely generated: it is the twisted homology of a compact piece.
   have (j : {j // p j}) : Module.Finite K (W j) :=
+    have : T2Space (S j) := (i j).isEmbedding.t2Space
     h.finite_twistedHomology_of_range_subset K hst.isCompact
       (range_subset_iff.2 fun x ↦ Ioc_subset_Icc_self (j.property.1 x)) _ _
   have := ModuleCat.finite_of_iso_sigma e
@@ -934,6 +916,7 @@ theorem finite_singularHomology_sublevelPair (K : Type u) [CommRing K] [IsNoethe
     (h.prop_singularHomology_sublevelPair_of_forall_prop_twistedHomology
       hn hdim g hV' K isNoetherianObject hab hcompact ha hb n fun j hj _ ↦
         (ModuleCat.isNoetherianObject_iff_finite _).mpr ?_)
+  have : T2Space (S j) := (i j).isEmbedding.t2Space
   exact h.finite_twistedHomology_of_range_subset K hcompact
     (range_subset_iff.2 fun x ↦ Ioc_subset_Icc_self (hj x)) _ _
 

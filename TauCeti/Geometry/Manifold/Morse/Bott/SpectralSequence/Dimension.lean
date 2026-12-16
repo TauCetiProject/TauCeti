@@ -10,8 +10,8 @@ public import TauCeti.Geometry.Manifold.Morse.Bott.SpectralSequence
 public import TauCeti.Geometry.Manifold.Morse.Bott.TwistedInequalities
 import TauCeti.Algebra.Category.ModuleCat.Finrank
 import TauCeti.Algebra.Homology.SpectralSequence.Degeneration
-import TauCeti.AlgebraicTopology.Cellular.LocalCoefficients.EulerCharacteristic
 import TauCeti.AlgebraicTopology.Singular.FilteredSpace.Finrank
+import TauCeti.Geometry.Manifold.Morse.Bott.Family.TwistedHomology
 import TauCeti.Geometry.Manifold.Morse.CWModel
 
 /-!
@@ -641,6 +641,7 @@ theorem finrank_cokernel_abutmentFiltrationMap_of_forall_isZero_twistedHomology_
       hn hdim g hV K hlac ha hq₀ hq₁ pq n hpq
   -- Each summand is finitely generated: it is the twisted homology of a compact piece.
   have (j : {j // p j}) : Module.Finite K (W j) :=
+    have : T2Space (S j) := (i j).isEmbedding.t2Space
     h.finite_twistedHomology_of_range_subset K (ha.isCriticalBand pq.2).isCompact
       (range_subset_iff.2 fun s ↦ Ioc_subset_Icc_self (j.property.1 s)) _ _
   have := ModuleCat.finite_of_iso_sigma e
