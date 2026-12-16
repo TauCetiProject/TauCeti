@@ -137,18 +137,24 @@ private lemma reachable_induce_pathGraph_of_le {n : ℕ} {D : Set (Fin n)} {a : 
 vertices `a` and `b` of `pathGraph n` lies in `D`, then `a` and `b` are reachable in the induced
 subgraph on `D`, by walking along the path. -/
 theorem reachable_induce_pathGraph {n : ℕ} {D : Set (Fin n)} {a b : Fin n}
-    (ha : a ∈ D) (hb : b ∈ D)
-    (hseg : ∀ k : ℕ, min (a : ℕ) (b : ℕ) ≤ k → k ≤ max (a : ℕ) (b : ℕ) →
-      ∀ hk : k < n, (⟨k, hk⟩ : Fin n) ∈ D) :
+    (ha : a ∈ D) (hb : b ∈ D) (hseg : Set.uIcc a b ⊆ D) :
     ((pathGraph n).induce D).Reachable ⟨a, ha⟩ ⟨b, hb⟩ := by
   obtain ⟨m, hm⟩ := b
   rcases le_total (a : ℕ) m with hab | hab
   · exact reachable_induce_pathGraph_of_le ha m hab hm
-      (fun k hk1 hk2 hk => hseg k (le_trans (min_le_left _ _) hk1)
-        (le_trans hk2 (le_max_right _ _)) hk)
+      (fun k hk1 hk2 hk => hseg (Set.mem_uIcc.2 (Or.inl ⟨hk1, hk2⟩)))
   · exact (reachable_induce_pathGraph_of_le hb (a : ℕ) hab a.isLt
-      (fun k hk1 hk2 hk => hseg k (le_trans (min_le_right _ _) hk1)
-        (le_trans hk2 (le_max_left _ _)) hk)).symm
+      (fun k hk1 hk2 hk => hseg (Set.mem_uIcc.2 (Or.inr ⟨hk1, hk2⟩)))).symm
+
+/-- **An order-connected induced subgraph of a path graph is connected**: a nonempty
+`OrdConnected` set of vertices of `pathGraph n` induces a connected subgraph, since
+the whole interval between any two of its vertices lies in the set. -/
+theorem connected_induce_pathGraph_of_ordConnected {n : ℕ} {D : Set (Fin n)}
+    (hD : D.OrdConnected) (hne : D.Nonempty) :
+    ((pathGraph n).induce D).Connected := by
+  obtain ⟨a, ha⟩ := hne
+  rw [SimpleGraph.connected_iff_exists_forall_reachable]
+  exact ⟨⟨a, ha⟩, fun ⟨y, hy⟩ => reachable_induce_pathGraph ha hy (hD.out ha hy)⟩
 
 variable {V : Type*} {G : SimpleGraph V}
 
