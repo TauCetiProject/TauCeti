@@ -46,7 +46,7 @@ theorem signed_choose_smul (n : ℤ) (k : ℕ) (x : M) :
   rw [← hs, Int.cast_smul_eq_zsmul]
 
 /-- A sum supported on nonnegative integers is exactly its natural-index sum. -/
-theorem finsum_nonneg_indices (g : ℕ → M) (F : ℤ → M)
+private theorem finsum_nonneg_indices (g : ℕ → M) (F : ℤ → M)
     (hF0 : ∀ p : ℤ, p < 0 → F p = 0)
     (hFg : ∀ j : ℕ, F (j : ℤ) = g j) :
     (∑ᶠ j : ℕ, g j) = ∑ᶠ p : ℤ, F p := by
@@ -151,7 +151,7 @@ theorem fromNativeFields_jacobi (A : FormalVertexAxioms ℂ V) (B : A.WeakModule
     HasExponentJacobi A (fromNativeFields B.field) := by
   intro a b x n m r
   apply (moduleJacobi_normalization A (fromNativeFields B.field) a b x m n r).mpr
-  simpa only [fromNativeFields_mode] using B.jacobi a b x m n r
+  simpa only [fromNativeFields, LinearMap.comp_apply, VertexOperator.ncoeff_apply] using B.jacobi a b x m n r
 
 /-- The complete coefficient laws characterize the native weak-module structures exactly. -/
 def exponentCoefficientsEquivWeakModule (A : FormalVertexAxioms ℂ V) :
@@ -180,38 +180,18 @@ def exponentHomEquivNative (A : FormalVertexAxioms ℂ V)
     { toLinearMap := f.val
       map_ncoeff_field_apply' := by
         intro a n x
-        simpa only [fromNativeFields_mode] using f.property a (-n - 1) x }
+        simpa only [fromNativeFields, LinearMap.comp_apply, VertexOperator.ncoeff_apply] using f.property a (-n - 1) x }
   invFun f := ⟨f.toLinearMap, by
     intro a j x
+    change f.toLinearMap (HVertexOperator.coeff (B.field a) j x) =
+      HVertexOperator.coeff (C.field a) j (f.toLinearMap x)
     have h := f.map_ncoeff_field_apply a (-j - 1) x
-    simpa only [← fromNativeFields_mode, show -(-j - 1) - 1 = j by omega,
+    simpa only [VertexOperator.ncoeff_apply, show -(-j - 1) - 1 = j by omega,
       FormalVertexAxioms.WeakModule.Hom.coe_toLinearMap] using h⟩
   left_inv _ := Subtype.ext rfl
   right_inv _ := by
     apply FormalVertexAxioms.WeakModule.Hom.toLinearMap_injective
     rfl
-
-/-- Forward transport retains exactly the given linear map. -/
-theorem exponentHomEquivNative_toLinearMap (A : FormalVertexAxioms ℂ V)
-    (B : A.WeakModule M) (C : A.WeakModule N) (f) :
-    ((exponentHomEquivNative A B C) f).toLinearMap = f.val := rfl
-
-/-- The identity uses the existing native morphism, with the identity coefficient map. -/
-theorem exponentHomEquivNative_symm_id (A : FormalVertexAxioms ℂ V)
-    (B : A.WeakModule M) :
-    ((exponentHomEquivNative A B B).symm
-      (FormalVertexAxioms.WeakModule.Hom.id B)).val = LinearMap.id :=
-  FormalVertexAxioms.WeakModule.Hom.toLinearMap_id B
-
-/-- Native composition recovers composition of the original coefficient-intertwining maps. -/
-theorem exponentHomEquivNative_symm_comp (A : FormalVertexAxioms ℂ V)
-    {B : A.WeakModule M} {C : A.WeakModule N} {D : A.WeakModule P}
-    (g : FormalVertexAxioms.WeakModule.Hom C D)
-    (f : FormalVertexAxioms.WeakModule.Hom B C) :
-    ((exponentHomEquivNative A B D).symm (g.comp f)).val =
-      ((exponentHomEquivNative A C D).symm g).val.comp
-        ((exponentHomEquivNative A B C).symm f).val :=
-  FormalVertexAxioms.WeakModule.Hom.toLinearMap_comp g f
 
 end Morphisms
 

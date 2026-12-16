@@ -128,25 +128,8 @@ theorem toNativeFields_injective {Y Z : StateCoefficients R V M}
   simpa only [coeff_toNativeFields] using e
 
 /-- Recover the whole exponent-indexed state-field family from native fields. -/
-def fromNativeFields (F : V →ₗ[R] VertexOperator R M) : StateCoefficients R V M where
-  toFun a := fun j => HVertexOperator.coeff (F a) j
-  map_add' a b := by
-    funext j
-    change HVertexOperator.coeff (F (a + b)) j =
-      HVertexOperator.coeff (F a) j + HVertexOperator.coeff (F b) j
-    simp only [map_add]
-    rfl
-  map_smul' c a := by
-    funext j
-    change HVertexOperator.coeff (F (c • a)) j = c • HVertexOperator.coeff (F a) j
-    simp only [map_smul]
-    rfl
-
-/-- The reverse dictionary preserves every normalized mode. -/
-@[simp]
-theorem fromNativeFields_mode (F : V →ₗ[R] VertexOperator R M) (a : V) (n : ℤ) :
-    fromNativeFields F a (-n - 1) = (F a)[[n]] := by
-  rfl
+def fromNativeFields (F : V →ₗ[R] VertexOperator R M) : StateCoefficients R V M :=
+  HVertexOperator.coeff.comp F
 
 /-- Native Laurent fields supply the same pointwise source regularity condition. -/
 theorem fromNativeFields_regular (F : V →ₗ[R] VertexOperator R M) :
@@ -155,7 +138,7 @@ theorem fromNativeFields_regular (F : V →ₗ[R] VertexOperator R M) :
   obtain ⟨N, hN⟩ := (F a).exists_forall_ncoeff_apply_eq_zero b
   refine ⟨N, ?_⟩
   intro n hn
-  simpa only [fromNativeFields_mode] using hN n hn
+  simpa only [fromNativeFields, LinearMap.comp_apply, VertexOperator.ncoeff_apply] using hN n hn
 
 /-- Source coefficients survive a forward-then-reverse conversion unchanged. -/
 @[simp]
@@ -175,7 +158,8 @@ theorem toNativeFields_fromNativeFields (F : V →ₗ[R] VertexOperator R M) :
   intro a
   apply VertexOperator.ext_ncoeff
   intro n
-  rw [ncoeff_toNativeFields, fromNativeFields_mode]
+  rw [ncoeff_toNativeFields]
+  exact (VertexOperator.ncoeff_apply (F a) n).symm
 
 /-- The exact carrier dictionary between pointwise regular coefficient families
 and all-state native Laurent fields; no grading or global pole bound is added. -/
