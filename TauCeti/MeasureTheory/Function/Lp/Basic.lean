@@ -57,6 +57,8 @@ operators `MeasureTheory.Lp.reCLM` and `MeasureTheory.Lp.imCLM` between `Lp ℝ 
   `(∑ i, ‖φ i‖ ^ 2)^{1/2}` of a finite family in `Lᵖ` is almost everywhere strongly measurable.
 * `MeasureTheory.Lp.coeFn_sub_ae_eq_zero_iff`: `⇑(u - v)` vanishes almost everywhere on `s`
   exactly when `⇑u` and `⇑v` agree almost everywhere on `s`.
+* `MeasureTheory.Lp.coeFn_map_sub`: an additive map `T` between `Lp` spaces sends `u - v` to a
+  class almost everywhere equal to `T u - T v`.
 * `ContinuousLinearMap.compLp_comp_linear`, `ContinuousLinearMap.compLp_comp_toSpanSingleton`:
   simplification laws for linear composition and scalar-functional reconstruction at every
   exponent.
@@ -150,6 +152,14 @@ theorem coeFn_sub_ae_eq_zero_iff {s : Set α} (u v : Lp E p μ) :
     ⇑(u - v) =ᵐ[μ.restrict s] 0 ↔ ⇑u =ᵐ[μ.restrict s] ⇑v :=
   (Filter.EventuallyEq.congr_left (ae_restrict_of_ae (coeFn_sub u v))).trans
     Filter.eventuallyEq_iff_sub.symm
+
+/-- An additive map `T` between `Lp` spaces, such as a bounded operator, sends `u - v` to a class
+almost everywhere equal to `T u - T v`. -/
+theorem coeFn_map_sub {β F G : Type*} {_ : MeasurableSpace β} {ν : Measure β} {q : ℝ≥0∞}
+    [NormedAddCommGroup F] [FunLike G (Lp E p μ) (Lp F q ν)]
+    [AddMonoidHomClass G (Lp E p μ) (Lp F q ν)] (T : G) (u v : Lp E p μ) :
+    ⇑(T (u - v)) =ᵐ[ν] ⇑(T u) - ⇑(T v) :=
+  map_sub T u v ▸ coeFn_sub (T u) (T v)
 
 /-- If `u` is almost everywhere `g`, then `-u` is almost everywhere `-g`. -/
 theorem coeFn_neg_ae_eq_of_ae_eq (hu : ⇑u =ᵐ[μ] g) : ⇑(-u) =ᵐ[μ] -g :=
