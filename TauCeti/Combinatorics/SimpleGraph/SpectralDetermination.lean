@@ -15,7 +15,6 @@ import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.BipartiteSpectrum
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Multiplicity
 import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
-import TauCeti.Combinatorics.SimpleGraph.CycleGraph
 import TauCeti.Combinatorics.SimpleGraph.Degree
 import TauCeti.Combinatorics.SimpleGraph.DistanceRegular.Cycle
 import TauCeti.Combinatorics.SimpleGraph.Finite
