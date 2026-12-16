@@ -12,7 +12,8 @@ public import TauCeti.RepresentationTheory.WeilDeligne.Basic
 
 A power of any element acts centrally on the finite inertia image. If the degree of
 that element generates the entire degree image, the same power centralizes the Weil action.
-The argument uses the conjugation action on the finite inertia image.
+The argument uses the conjugation action on the finite inertia image. Consequently two elements of
+the same degree, such as two Frobenius lifts, act with a common nonzero power.
 
 ## References
 
@@ -73,5 +74,39 @@ theorem exists_zpow_commute_r_of_range_eq_zpowers (D : WeilDeligneParameter E W 
     rw [← map_mul, mul_inv_cancel_left]
   rw [hw]
   exact ((Commute.zpow_zpow_self Φ d k).map D.r).mul_right (hcomm _ hi)
+
+/-- **Common powers in one degree.** If the inertia image is finite, two elements `w` and `w'` of
+the same degree act with a common nonzero power: `r(w) ^ n = r(w') ^ n` for some `n ≠ 0`. For two
+Frobenius lifts this compares their eigenvalues, which agree after raising to the `n`-th power. -/
+theorem exists_pow_r_eq_pow_r_of_deg_eq (D : WeilDeligneParameter E W V deg q)
+    (hI : (D.r '' (deg.ker : Set W)).Finite) {w w' : W} (h : deg w = deg w') :
+    ∃ n : ℕ, n ≠ 0 ∧ D.r w ^ n = D.r w' ^ n := by
+  obtain ⟨d, hd, hcomm⟩ := D.exists_zpow_commute_of_finite hI w'
+  let u := D.r.asGroupHom
+  -- `w ^ d = w' ^ d * i` with `i` in inertia, and `r(i)` has finite order.
+  let i := (w' ^ d)⁻¹ * w ^ d
+  have hi : i ∈ deg.ker := by simp [i, h]
+  have : Finite (D.r '' (deg.ker : Set W)) := hI.to_subtype
+  obtain ⟨k₁, k₂, hne, heq⟩ := Finite.exists_ne_map_eq_of_infinite
+    fun k : ℤ ↦ (⟨D.r (i ^ k), i ^ k, deg.ker.zpow_mem hi k, rfl⟩ : D.r '' (deg.ker : Set W))
+  have hM : u i ^ (k₂ - k₁) = 1 := by
+    have hk : u (i ^ k₁) = u (i ^ k₂) := Units.ext <| by
+      simpa only [u, Representation.asGroupHom_apply] using congrArg Subtype.val heq
+    rw [zpow_sub, ← map_zpow, ← map_zpow, hk, mul_inv_cancel]
+  have hc : Commute (u (w' ^ d)) (u i) :=
+    Units.ext <| by
+      simpa only [u, Units.val_mul, Representation.asGroupHom_apply] using (hcomm i hi).eq
+  -- Hence `u w ^ m = u w' ^ m` for the nonzero integer `m = d (k₂ - k₁)`.
+  have hw : w ^ d = w' ^ d * i := by simp [i]
+  have hm : u w ^ (d * (k₂ - k₁)) = u w' ^ (d * (k₂ - k₁)) := by
+    rw [zpow_mul, zpow_mul, ← map_zpow, ← map_zpow u w', hw, map_mul, hc.mul_zpow, hM, mul_one]
+  have hm0 : d * (k₂ - k₁) ≠ 0 := mul_ne_zero hd (sub_ne_zero.mpr hne.symm)
+  refine ⟨(d * (k₂ - k₁)).natAbs, Int.natAbs_ne_zero.mpr hm0, ?_⟩
+  have hn : u w ^ (d * (k₂ - k₁)).natAbs = u w' ^ (d * (k₂ - k₁)).natAbs := by
+    rcases Int.natAbs_eq (d * (k₂ - k₁)) with he | he
+    · rwa [he, zpow_natCast, zpow_natCast] at hm
+    · rwa [he, zpow_neg, zpow_neg, inv_inj, zpow_natCast, zpow_natCast] at hm
+  simpa only [u, Units.val_pow_eq_pow_val, Representation.asGroupHom_apply] using
+    congrArg Units.val hn
 
 end TauCeti.WeilDeligneParameter
