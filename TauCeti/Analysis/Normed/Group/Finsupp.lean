@@ -71,7 +71,7 @@ theorem sum_norm_zsmul_le (d : ℤ) (f : α →₀ E) :
     ((d • f).sum fun _ a ↦ ‖a‖) ≤ ‖d‖ * f.sum fun _ a ↦ ‖a‖ := by
   rw [sum_norm_eq_sum_of_support_subset (d • f) support_smul, sum, Finset.mul_sum]
   exact Finset.sum_le_sum fun a _ ↦ by
-    simpa only [coe_smul, Pi.smul_apply] using norm_zsmul_le d (f a)
+    simpa only [FunLike.coe_smul, Pi.smul_apply] using norm_zsmul_le d (f a)
 
 /-- **Pushing a finitely supported function forward does not increase its `ℓ¹`-sum of norms.** -/
 theorem sum_norm_mapDomain_le (φ : α → β) (f : α →₀ E) :

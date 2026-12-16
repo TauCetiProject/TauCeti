@@ -5,8 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Group.FundamentalDomain
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.Hom
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Stages
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.Vacuum
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Fourier
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Integrable
 
 /-!
 # The mixed model of a space of maps with a split source
@@ -26,9 +30,14 @@ slice of the induced splitting at the vector `x_T X`, that is the zero term of `
 
 ## Main results
 
+* `TauCeti.IsotropicSplitting.hasSum_apply_homSlice`: the theta expansion
+  `θ(f) = ∑_{ξ ∈ M_{n′×p}(E)} θ₀(f[x_T⁻¹ ξ])`.
 * `TauCeti.IsotropicSplitting.zeroTerm_homSource_swap`: the zero term of `Hom(V, T)` for the
   splitting of `V` with `k` and `l` exchanged is the zero term of the induced splitting with `k`
   and `l` exchanged.
+* `TauCeti.IsotropicSplitting.measureReal_smul_zeroTerm_homSource_swap`: that zero term is the
+  integral of the matrix slices, `ν(𝓕) · ev(f) = ∫ f[x_T⁻¹ x] dν(x)` for a Haar measure `ν` on
+  `𝔸^{n′ × p}` and a fundamental domain `𝓕` of `E^{n′ × p}`.
 * `TauCeti.IsotropicSplitting.homSlice_dataHeisenbergRep`: the law of the matrix slices under the
   Heisenberg operators, `(ϱ(y) f)[X] = ψ(½ j · tr((yl)* ε′ (2X + yk))) · ϱ(yι) f[X + yk]`, the phase
   being the Heisenberg datum of the signs `(i, c) ↦ s′_i` on `𝔸^{n′ × p}`.
@@ -36,13 +45,15 @@ slice of the induced splitting at the vector `x_T X`, that is the zero term of `
 ## References
 
 Ported from `New.Space.Splitting.homSlice`, `New.Space.Splitting.homSlice_eq_slice`,
-`New.Space.Splitting.homSlice_rho` and the first step of
+`New.Space.Splitting.hasSum_theta_homSlice`, `New.Space.Splitting.homSlice_rho` and
 `New.Space.Splitting.symm_homSource_zeroTerm_eq_integral` in
 `src/Lib/Weil/DualPair/MixedModel.lean` of the community Riemann Hypothesis repository
 (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
 descends from https://github.com/lsernau/grh-lean). The source fixes `θ` to be the theta
 functional; here `θ` is any lattice invariant form, and the measures are those of
-`TauCeti.IsotropicSplitting.zeroTerm`.
+`TauCeti.IsotropicSplitting.zeroTerm`. The source integrates against the Haar measure for which
+`E^{n′ × p}` has covolume one; here `ν` is any Haar measure and its covolume `ν(𝓕)` appears as a
+factor.
 -/
 
 public section
@@ -107,7 +118,7 @@ theorem homSlice_inv_frame_mul_map (ξ : Matrix n' p E) :
 
 variable {θ θ₀}
 
-section Swap
+section Expansion
 
 variable [IsProbabilityMeasure μ] [μ.IsAddRightInvariant]
   (hθ : IsLatticeInvariant (V.hom T).rationalVectors θ)
@@ -115,6 +126,26 @@ variable [IsProbabilityMeasure μ] [μ.IsAddRightInvariant]
     (V₀.hom T).rationalVectors.range)}
   [IsProbabilityMeasure ν₀] [ν₀.IsAddRightInvariant] {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
   (h₇ : IsPrimitiveRoot ζ₇ 7) (hθ₀ : IsThetaFunctional (V₀.hom T).rationalVectors ν₀ θ₀)
+
+include hθ h₄ h₇ hθ₀ in
+/-- **The theta value is the sum of the theta values of the rational matrix slices**:
+`θ(f) = ∑_{ξ ∈ M_{n′×p}(E)} θ₀(f[x_T⁻¹ ξ])`. Here `E` contains primitive fourth and seventh roots
+of unity, `θ` is invariant under the rational vectors of `Hom(V, T)`, `θ₀` is a theta functional
+of `Hom(V₀, T)` for a right-invariant probability measure on its core quotient, and the slices are
+taken against a right-invariant probability measure `μ` on `𝔸^{n′ × p} / E^{n′ × p}`. -/
+theorem hasSum_apply_homSlice (f : W.spaceOfData (pairSigns s' s)) :
+    HasSum (fun ξ : Matrix n' p E ↦ θ₀ (D.homSlice T W μ θ θ₀
+      (((T.frame.1⁻¹ : GL n' _) : Matrix n' n' _) * ξ.map (algebraMap E _),
+        ((T.frame.2⁻¹ : GL n' _) : Matrix n' n' _) * ξ.map (algebraMap E _)) f)) (θ f) := by
+  -- Wiener's bound for the slices of the induced splitting makes the theta values summable.
+  have h_sum : Summable fun η : n' × p → E ↦ θ₀ ((D.homSource T).slice W μ θ θ₀
+      ((FramedHermitianSpace.standard E (n' × p)).rationalVectors η) f) :=
+    ((((D.homSource T).isMixedLaw_slice W μ hθ hθ₀).summable_norm_rationalVectors W h₄ h₇
+      f).mul_left ‖θ₀‖).of_norm_bounded fun _ ↦ θ₀.le_opNorm _
+  -- Reindex the expansion over `n′ × p → E` by the bijection `ξ ↦ vec ξᵀ`.
+  simp only [homSlice_inv_frame_mul_map]
+  exact (Equiv.ofBijective _ (vec_bijective.comp (transposeAddEquiv n' p E).bijective)).hasSum_iff
+    |>.2 ((D.homSource T).hasSum_apply_slice W μ hθ h₄ h₇ hθ₀ h_sum)
 
 include hθ h₄ h₇ hθ₀ in
 /-- **Exchanging the frames commutes with inducing the splitting**: the zero term of `Hom(V, T)`
@@ -131,7 +162,45 @@ theorem zeroTerm_homSource_swap :
     rw [swap_k, ← kCoord_def, homSource_kCoord, homSource_k, swap_lCoord, ← mul_kronecker_mul,
       ← transpose_mul, kCoord_mul_l, transpose_zero, kronecker_zero]
 
-end Swap
+end Expansion
+
+section Integral
+
+variable [μ.IsAddHaarMeasure] [IsProbabilityMeasure μ]
+  (hθ : IsLatticeInvariant (V.hom T).rationalVectors θ)
+  {ν₀ : Measure (((n' × n₀ → InfiniteAdeleRing E) × (n' × n₀ → 𝔸ᶠ[E])) ⧸
+    (V₀.hom T).rationalVectors.range)}
+  [IsProbabilityMeasure ν₀] [ν₀.IsAddRightInvariant] {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
+  (h₇ : IsPrimitiveRoot ζ₇ 7) (hθ₀ : IsThetaFunctional (V₀.hom T).rationalVectors ν₀ θ₀)
+  (ν : Measure ((n' × p → InfiniteAdeleRing E) × (n' × p → 𝔸ᶠ[E]))) [ν.IsAddHaarMeasure]
+  {𝓕 : Set ((n' × p → InfiniteAdeleRing E) × (n' × p → 𝔸ᶠ[E]))}
+
+include hθ h₄ h₇ hθ₀ in
+/-- **The exchanged zero term is the integral of the matrix slices**: the zero term `ev` of
+`Hom(V, T)` for the splitting of `V` with `k` and `l` exchanged satisfies
+`ν(𝓕) · ev(f) = ∫ f[x_T⁻¹ x] dν(x)`, the integral running over adelic `n′ × p` matrices `x`, read
+as vectors of `𝔸^{n′ × p}`. Here `ν` is a Haar measure on `𝔸^{n′ × p}`, `𝓕` is a fundamental
+domain of the rational vectors `E^{n′ × p}` (one exists by
+`TauCeti.FramedHermitianSpace.exists_isAddFundamentalDomain_range_rationalVectors`), `E`
+contains primitive fourth and seventh roots of unity, `θ` is invariant under the rational vectors
+of `Hom(V, T)`, `θ₀` is a theta functional of `Hom(V₀, T)` for a right-invariant probability
+measure on its core quotient, and the zero terms are taken against the Haar probability measure
+`μ` on `𝔸^{n′ × p} / E^{n′ × p}`. -/
+theorem measureReal_smul_zeroTerm_homSource_swap
+    (h𝓕 : IsAddFundamentalDomain
+      (FramedHermitianSpace.standard E (n' × p)).rationalVectors.range.op 𝓕 ν)
+    (f : W.spaceOfData (pairSigns s' s)) :
+    ν.real 𝓕 • (D.swap.homSource T).zeroTerm W μ θ θ₀ f =
+      ∫ x, D.homSlice T W μ θ θ₀
+        (((T.frame.1⁻¹ : GL n' _) : Matrix n' n' _) * ((adelicUncurry E n' p).symm x).1,
+          ((T.frame.2⁻¹ : GL n' _) : Matrix n' n' _) * ((adelicUncurry E n' p).symm x).2) f ∂ν := by
+  rw [zeroTerm_homSource_swap D T W μ hθ h₄ h₇ hθ₀,
+    (D.homSource T).measureReal_smul_zeroTerm_swap W h₄ h₇ ν μ hθ hθ₀ h𝓕]
+  refine integral_congr_ae (.of_forall fun x ↦ ?_)
+  simp only [homSlice_def, ← Matrix.mul_assoc, Units.mul_inv, Matrix.one_mul, Prod.mk.eta,
+    AddEquiv.apply_symm_apply]
+
+end Integral
 
 end Slice
 

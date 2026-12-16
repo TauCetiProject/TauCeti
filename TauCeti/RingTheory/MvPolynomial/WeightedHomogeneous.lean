@@ -13,6 +13,7 @@ import Mathlib.Algebra.MonoidAlgebra.Grading
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import Mathlib.RingTheory.GradedAlgebra.RingHom
 import TauCeti.Data.Finsupp.Weight
+import TauCeti.RingTheory.GradedAlgebra.Basic
 
 /-!
 # Weighted homogeneity under substitution and evaluation
@@ -354,7 +355,7 @@ theorem aeval_single_eq_zero_iff {M : Type*} [AddCommMonoid M] {A : Type*} [Comm
     aeval (fun i ↦ AddMonoidAlgebra.single (w i) (x i) : σ → AddMonoidAlgebra A M) φ = 0 ↔
       ∀ n, aeval x (weightedHomogeneousComponent w n φ) = 0 := by
   simp only [← AddMonoidAlgebra.coeff_inj, Finsupp.ext_iff, coeff_aeval_single,
-    AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply]
+    AddMonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply]
 
 /-- **A scaling identity at an injective point detects weighted homogeneity.** Let `x` be a point
 of a commutative `R`-algebra `A` at which the evaluation of polynomials is injective. For weights
@@ -804,7 +805,7 @@ theorem IsWeightedHomogeneous.eq_C_coeff_zero {φ : MvPolynomial σ R}
   split_ifs with hd
   · rw [hd]
   by_contra hcoeff
-  obtain ⟨i, hi⟩ := Finsupp.ne_iff.1 (Ne.symm hd)
+  obtain ⟨i, hi⟩ := Finsupp.ne_iff.1 hd
   have := Finsupp.le_weight_of_ne_zero (fun j ↦ (hw j).le) hi
   rw [hφ hcoeff] at this
   exact (hw i).not_ge this
@@ -886,12 +887,9 @@ namespace WeightedHomogeneousSubmodule
 multiplicative grading. -/
 theorem gradedMonoid_map {M A : Type*} [AddCommMonoid M] [CommSemiring R]
     [Semiring A] [Algebra R A] (w : σ → M) (e : MvPolynomial σ R ≃ₐ[R] A) :
-    SetLike.GradedMonoid (fun n ↦ (weightedHomogeneousSubmodule R w n).map e.toLinearMap) where
-  one_mem := Submodule.mem_map.mpr ⟨1, isWeightedHomogeneous_one R w, map_one e⟩
-  mul_mem _ _ _ _ ha hb := by
-    obtain ⟨a, ha', rfl⟩ := Submodule.mem_map.mp ha
-    obtain ⟨b, hb', rfl⟩ := Submodule.mem_map.mp hb
-    exact Submodule.mem_map.mpr ⟨a * b, ha'.mul hb', map_mul e _ _⟩
+    SetLike.GradedMonoid (fun n ↦ (weightedHomogeneousSubmodule R w n).map e.toLinearMap) := by
+  let := WeightedHomogeneousSubmodule.gradedMonoid (R := R) (w := w)
+  exact TauCeti.GradedAlgebra.gradedMonoid_map (weightedHomogeneousSubmodule R w) e.toAlgHom
 
 /-- An algebra equivalence transports the weighted polynomial decomposition to an internal
 direct sum decomposition of its target. -/

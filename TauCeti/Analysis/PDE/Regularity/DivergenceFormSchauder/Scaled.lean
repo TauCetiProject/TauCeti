@@ -481,7 +481,7 @@ private theorem exists_holderOnWith_preciseRepresentative_gradient_ball
     (memLp_sub_of_holderOnWith (μ := volume) (p := 2) B'.isOpen.measurableSet hsub hα hGK)
     (hfB'.mono_exponent hq)
   have hM' : (Ka : ℝ) * (r / 2) ^ (α : ℝ) ≤ M := (mul_le_mul_of_nonneg_left
-    (Real.rpow_le_rpow (by positivity) (half_le_self hr.le) α.property) Ka.property).trans hM
+    (Real.rpow_le_rpow (by positivity) (half_le_self hr.le) α.val_nonneg) Ka.val_nonneg).trans hM
   have hH := hS (Omega := B') (u := W1p.restrictL hB' u) (S := ball x₀ r) (R := r / 2)
     (h.mono_set (ball_subset_ball (by linarith))) (by rw [hth]; exact haK.mono hsub)
     (by rw [hth]; exact hGK.mono hsub) hM' (by rw [hth]; exact hfB') hu' (half_pos hr) hth.le
@@ -856,8 +856,7 @@ private theorem normalized_hypotheses {α : ℝ≥0} {q : ℝ≥0∞} {ratio M :
   have hnorm : ‖lam⁻¹‖ = lam⁻¹ := Real.norm_of_nonneg (inv_nonneg.2 hlam.le)
   refine ⟨h.inv_smul_of_le_mul hratio, haK.matrixBilinearForm_const_smul lam⁻¹, hGK.smul lam⁻¹, ?_,
     hf.const_smul lam⁻¹, fun φ => ?_, fun A B => ?_⟩
-  · rw [NNReal.coe_mul, coe_nnNorm, hnorm, mul_right_comm, ← div_eq_mul_inv, div_le_iff₀ hlam]
-    exact hM
+  · exact coe_mul_nnnorm_inv_mul_le_of_le_mul hlam hM
   · simpa only [smul_zero] using energyFormH1_smul_coefficients_eq_of_eq lam⁻¹ (hu φ)
   · rw [eLpNorm_const_smul, ENNReal.toReal_mul, toReal_eNorm, NNReal.coe_mul, coe_nnNorm, hnorm]
     field_simp

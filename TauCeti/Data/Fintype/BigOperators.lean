@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Order.Ring.Abs
 public import Mathlib.Data.Fintype.BigOperators
 public import Mathlib.Order.Prod.Lex.Basic
 public import Mathlib.Order.Sum.Order
+import Mathlib.Data.Nat.Factorial.BigOperators
 import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 import TauCeti.Logic.Equiv.Sum
 
@@ -43,7 +44,8 @@ Prescribing the values of the maps in such a box on a finset `I` of coordinates 
 maps as the volume of the cells outside `I`
 (`Fintype.card_filter_piFinset_forall_eq_of_forall_mem`), so the volume of the box is that number
 times the volume of the cells on `I` (`Fintype.prod_card_eq_card_filter_piFinset_mul_prod`). The
-cases of one, two and three coordinates are stated separately.
+cases of one, two and three coordinates are stated separately. The box of vectors
+`r : Fin n → ℕ` with `r i ≤ i` has `n!` elements (`Fintype.card_piFinset_range_add_one`).
 
 Splitting at a single coordinate `e` averages it out: if `G` does not see the value at `e`, the
 sum of `a (f e) * G f` over a finite box (`Fintype.sum_piFinset_apply_mul_eq_zero`) or over all
@@ -308,6 +310,13 @@ theorem sum_piFinset_apply_mul_eq_zero {ι : Type*} {α : ι → Type*} {R : Typ
       = ∑ v ∈ s e, a v * G h :=
         Finset.sum_congr rfl fun v hv ↦ by rw [Function.update_self, hG h hh' v hv]
     _ = 0 := by rw [← sum_mul, ha, zero_mul]
+
+/-- There are `n!` vectors `r : Fin n → ℕ` with `r i ≤ i` for every `i`. -/
+theorem card_piFinset_range_add_one (n : ℕ) :
+    #(piFinset fun i : Fin n ↦ range ((i : ℕ) + 1)) = n.factorial := by
+  rw [card_piFinset]
+  simp only [Finset.card_range]
+  rw [Fin.prod_univ_eq_prod_range (fun i ↦ i + 1), prod_range_add_one_eq_factorial]
 
 /-- **Averaging out one coordinate.** If `a` sums to zero and `G` does not depend on the value of
 its argument at `e`, then summing `a (f e) * G f` over all maps `f` gives zero. -/

@@ -34,6 +34,9 @@ be combined with other permutation sums, such as those defining wedge products.
   and subtraction, complementing Mathlib's `alternatizeUncurryFin_add`.
 * `ContinuousAlternatingMap.alternatizeUncurryFin_curryLeft_comp_add_curryLeft`: the identity
   above.
+* `ContinuousAlternatingMap.sum_neg_one_pow_smul_sum_removeNth_eq_zero_of_symmetric`: twice
+  alternating a symmetric bilinear form times an alternating map gives zero, written as an
+  explicit double sum.
 * `ContinuousAlternatingMap.alternatizeUncurryFin_curryLeft_comp`: alternating contractions with
   `A v` gives the derivative at the identity, in the direction `A`, of pullback of alternating
   maps, over any nontrivially normed field.
@@ -69,6 +72,25 @@ theorem alternatizeUncurryFin_neg (f : E →L[𝕜] E [⋀^Fin n]→L[𝕜] F) :
 theorem alternatizeUncurryFin_sub (f g : E →L[𝕜] E [⋀^Fin n]→L[𝕜] F) :
     alternatizeUncurryFin (f - g) = alternatizeUncurryFin f - alternatizeUncurryFin g :=
   map_sub (alternatizeUncurryFinCLM 𝕜 E F) f g
+
+/-- **Twice alternating a symmetric bilinear form gives zero.** Let `B` be a symmetric bilinear
+form and `c` an alternating map of `n` vectors. Remove an entry `v j` from `v`, leaving `w`, and
+then an entry `w i` from `w`. The sum over all `j` and `i` of `B (v j) (w i) • c (i.removeNth w)`,
+with signs `(-1) ^ j` and `(-1) ^ i`, vanishes. This is
+`alternatizeUncurryFin_alternatizeUncurryFinCLM_comp_of_symmetric` for the symmetric bilinear map
+`(a, b) ↦ B a b • c`, written out as a sum. -/
+theorem sum_neg_one_pow_smul_sum_removeNth_eq_zero_of_symmetric {B : E →L[𝕜] E →L[𝕜] 𝕜}
+    (hB : ∀ a b, B a b = B b a) (c : E [⋀^Fin n]→L[𝕜] F) (v : Fin (n + 2) → E) :
+    ∑ j : Fin (n + 2), (-1 : 𝕜) ^ (j : ℕ) • ∑ i : Fin (n + 1), (-1 : 𝕜) ^ (i : ℕ) •
+      (B (v j) (j.removeNth v i) • c (i.removeNth (j.removeNth v))) = 0 := by
+  have h := congrArg (fun A ↦ A v)
+    (alternatizeUncurryFin_alternatizeUncurryFinCLM_comp_of_symmetric
+      (f := ContinuousLinearMap.compL 𝕜 E 𝕜 _ ((ContinuousLinearMap.id 𝕜 𝕜).smulRight c) ∘L B)
+      fun a b ↦ by simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.compL_apply, hB])
+  simp only [zero_apply, alternatizeUncurryFin_apply, ContinuousLinearMap.comp_apply,
+    alternatizeUncurryFinCLM_apply, smul_apply, ContinuousLinearMap.compL_apply,
+    ContinuousLinearMap.smulRight_apply, ContinuousLinearMap.id_apply] at h
+  simpa only [← Int.cast_smul_eq_zsmul 𝕜, Int.cast_pow, Int.cast_neg, Int.cast_one] using h
 
 /-- Alternatizing the interior product with `y` of a family of forms, plus the interior product
 with `y` of its alternatization, is evaluation of the family at `y`. This is the pointwise

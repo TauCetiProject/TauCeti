@@ -86,7 +86,7 @@ theorem prod_antidiagonal_sum_single_one (s : Finset α) (f : (α →₀ ℕ) ×
     by simp [single_apply]
   have hsplit {p : (α →₀ ℕ) × (α →₀ ℕ)} (hp : p ∈ antidiagonal (∑ i ∈ s, single i 1)) (i : α) :
       p.1 i + p.2 i = if i ∈ s then 1 else 0 := by
-    rw [← hind, ← Finsupp.add_apply, mem_antidiagonal.mp hp]
+    rw [← hind, ← add_apply, mem_antidiagonal.mp hp]
   symm
   refine prod_bij' (fun t _ => (∑ i ∈ t, single i 1, ∑ i ∈ s \ t, single i 1))
     (fun p _ => p.1.support) (fun t ht => ?_) (fun p hp => mem_powerset.mpr fun i hi => ?_)

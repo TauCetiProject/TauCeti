@@ -60,7 +60,7 @@ theorem coeff_conjugate (l : H →ₐc[R] LaurentPolynomial R)
 /-- The `j`-th coefficient of universal conjugation by a cocharacter, as a linear map: the
 function `g ↦ cⱼ(h)(g)` on the group is the coefficient of `tʲ` in `h(l(t) g l(t)⁻¹)`. -/
 noncomputable def conjugationCoeff (l : H →ₐc[R] LaurentPolynomial R) (j : ℤ) : H →ₗ[R] H :=
-  Finsupp.lapply j ∘ₗ (AddMonoidAlgebra.coeffLinearEquiv R).toLinearMap ∘ₗ
+  FunLike.evalLinearMap R (ℤ →₀ H) j ∘ₗ (AddMonoidAlgebra.coeffLinearEquiv R).toLinearMap ∘ₗ
     (conjugationAlgHom l).toLinearMap
 
 /-- The linear map `conjugationCoeff l j` takes the `j`-th coefficient of universal

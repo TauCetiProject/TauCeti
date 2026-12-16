@@ -300,7 +300,7 @@ theorem exists_lp_lowPass_le_of_neg [Fact (1 ≤ q)] (hs : s < 0) (u : BesovSpac
       _ = 1 := by rw [hmul, mul_inv_cancel₀ (sub_pos.2 hr1).ne']
   refine ⟨a, fun m ↦ by
       rw [ha]
-      exact Finset.sum_nonneg fun k _ ↦ by simp only [lp.toNorm_coe, smul_eq_mul]; positivity,
+      exact Finset.sum_nonneg fun k _ ↦ by simp only [lp.coe_toNorm, smul_eq_mul]; positivity,
     fun m ↦ ?_, by simpa only [lp.norm_toNorm, u.norm_weightedBlocks, hratio] using han⟩
   rw [ha m, lowPass_eq_sum]
   refine ((mul_le_mul_of_nonneg_left (norm_sum_le _ _) (by positivity)).trans_eq
@@ -308,7 +308,7 @@ theorem exists_lp_lowPass_le_of_neg [Fact (1 ≤ q)] (hs : s < 0) (u : BesovSpac
   have hexp : (2 : ℝ) ^ (s * m) = (2 ^ s) ^ (m - k) * 2 ^ (s * k) := by
     rw [← Real.rpow_mul_natCast zero_le_two, ← Real.rpow_add two_pos, ← mul_add]
     congr 2; exact_mod_cast (Nat.sub_add_cancel (Finset.mem_range.1 hk).le).symm
-  rw [smul_eq_mul, lp.toNorm_coe, hexp, mul_assoc, u.norm_weightedBlocks_apply]
+  rw [smul_eq_mul, lp.coe_toNorm, hexp, mul_assoc, u.norm_weightedBlocks_apply]
 
 /-- Shifted version of `exists_lp_lowPass_le_of_neg` for `S_{j - N} u`: for `s < 0`, the sequence
 `2^{s j} ‖S_{j - N} u‖_p` is bounded by an `ℓ^q` sequence of norm at most `(2^{-s} - 1)⁻¹ ‖u‖`. -/
