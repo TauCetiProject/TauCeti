@@ -245,23 +245,16 @@ theorem exists_ritz_error_le {r : ℕ} (hr : 2 ≤ r) {C Creg : ℝ}
   have hgrad : h * ‖W1p.gradient e‖ ≤ Cp * h ^ s * Wkp.seminorm s s le_rfl ws :=
     (mul_le_mul_of_nonneg_left (hR.norm_gradient_sub_le hχ) hh0.le).trans hχb
   -- The `L²` bound: duality with the dual solution approximated at order `2`.
-  obtain ⟨z, hz, ws2, hwz, hws2⟩ :=
-    hasAdjointH2Regularity_iff.1 (hreg.mono (le_max_left Creg 0)) (W1p.value e)
-  obtain ⟨χ', hχ', hχ'b⟩ := happrox 2 one_le_two hr z ws2 (by rw [← hwz, Wkp.value_firstOrder])
-  have hz' : ‖W1p.gradient ((z : W1p volume Ω 2) - (χ' : W1p volume Ω 2))‖ ≤
-      Cp * h * (K * ‖W1p.value e‖) := by
-    refine le_of_mul_le_mul_left ?_ hh0
-    calc h * ‖W1p.gradient ((z : W1p volume Ω 2) - (χ' : W1p volume Ω 2))‖
-        ≤ Cp * h ^ 2 * Wkp.seminorm 2 2 le_rfl ws2 := hχ'b
-      _ ≤ Cp * h ^ 2 * (K * ‖W1p.value e‖) := by gcongr
-      _ = h * (Cp * h * (K * ‖W1p.value e‖)) := by ring
-  -- `H²` regularity is stated with the transposed coefficient matrix, here `1ᵀ = 1`.
-  simp only [Matrix.transpose_one] at hz
-  have hsq := (hR.norm_value_sub_sq_le_of_dirichletForm hz hχ').trans
-    (mul_le_mul_of_nonneg_left hz' (norm_nonneg _))
-  have hL2 : ‖W1p.value e‖ ≤ Cp * K * (h * ‖W1p.gradient e‖) := by
-    have h0 : 0 ≤ Cp * K * (h * ‖W1p.gradient e‖) := by positivity
-    nlinarith
+  have hL2 : ‖W1p.value e‖ ≤ 1 * (Cp * h * K) * ‖W1p.gradient e‖ := by
+    rw [dirichletForm_def] at hR
+    refine (hreg.mono (le_max_left Creg 0)).norm_value_le (Vh := S h) (e := Rw - w) zero_le_one
+      (memLp_energyIntegrand_const_zero_zero 1) (fun x hx ↦
+        (uniformlyEllipticOn_const_one_one (Ω : Set (EuclideanSpace ℝ (Fin d)))).upper_bound hx)
+      (fun v hv ↦ (energyFormH1L0_apply _ _ _).symm.trans (hR.apply_sub_eq_zero hv))
+      (le_max_right _ _) (by positivity) fun ws2 z hz ↦ ?_
+    obtain ⟨v, hv, hb⟩ := happrox 2 one_le_two hr z ws2 (by rw [← hz, Wkp.value_firstOrder])
+    refine ⟨v, hv, le_of_mul_le_mul_left (hb.trans_eq ?_) hh0⟩
+    ring
   calc ‖W1p.value e‖ + h * ‖W1p.gradient e‖
       ≤ (Cp * K + 1) * (h * ‖W1p.gradient e‖) := by linarith
     _ ≤ (Cp * K + 1) * (Cp * h ^ s * Wkp.seminorm s s le_rfl ws) := by gcongr
