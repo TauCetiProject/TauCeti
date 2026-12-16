@@ -458,18 +458,12 @@ theorem isSubbundleFrameOn_zeroOneFrame [∀ x, ContinuousSMul ℂ (V x)]
     have hmem : A.zeroOneFrame i k x ∈ (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := V) x :=
       ((ofComplexManifold ℂ M).mem_zeroOneFormSubmodule_iff x _).2
         (A.isZeroOneForm_zeroOneFrame i k x)
-    let v : (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := V) x := ⟨_, hmem⟩
-    have hv : v ≠ 0 := fun h ↦ A.zeroOneFrame_ne_zero i k
-      (A.mem_tangentHom_triv_baseSet_iff.1 hx) (congrArg Subtype.val h)
-    -- The fibre has complex dimension one, so the nonzero vector `v` spans it.
-    have htop : Submodule.span ℂ {v} = ⊤ := (finrank_eq_one_iff_of_ne_zero v hv).1 (by
+    have hdim : finrank ℂ ((ofComplexManifold ℂ M).zeroOneFormSubmodule (V := V) x) = 1 := by
       rw [(ofComplexManifold ℂ M).finrank_zeroOneFormSubmodule (F := F), hF]
-      simp [Complex.finrank_real_complex])
-    calc Submodule.span ℂ (range fun _ : ι ↦ A.zeroOneFrame i k x)
-        = (Submodule.span ℂ {v}).map
-            ((ofComplexManifold ℂ M).zeroOneFormSubmodule (V := V) x).subtype := by
-          rw [range_const, Submodule.map_span, image_singleton, Submodule.subtype_apply]
-      _ = _ := by rw [htop, Submodule.map_subtype_top]
+      simp [Complex.finrank_real_complex]
+    rw [range_const]
+    exact (eq_span_singleton_of_mem_of_finrank_eq_one hdim hmem
+      (A.zeroOneFrame_ne_zero i k (A.mem_tangentHom_triv_baseSet_iff.1 hx))).symm
 
 /-- **A `(0,1)`-form in the chart frame.** At a point of the base set of the trivialization of
 one-forms where `θ` is a `(0,1)`-form, `θ` is `∑ₖ rₖ eₖ`, where `eₖ` is the chart frame of
@@ -608,8 +602,8 @@ theorem contDiffOn_chartZeroOneZeroOrder {u : Set M} (hu : IsOpen u)
   refine contDiffOn_clm_apply.2 fun v ↦ ?_
   simp only [chartZeroOneZeroOrder_apply]
   refine ContDiffOn.sum fun k _ ↦ contDiffOn_const.smul ?_
-  have ha := hD.contMDiffOn_formalAdjoint_of_complex_vectorBundle cov hU hDU
-    ((A.contMDiffOn_zeroOneFrame (n := ∞) i k).mono inter_subset_left)
+  have ha := hD.contMDiffOn_formalAdjoint_of_complex_vectorBundle cov hU hDU le_rfl
+    (((A.contMDiffOn_zeroOneFrame (n := ∞) i k).mono inter_subset_left).of_le ENat.LEInfty.out)
   have hc := ((A.triv i).contMDiffOn_section_iff hU fun x hx ↦
     (A.mem_tangentHom_triv_baseSet_iff.1 hx.1).2).1 ha
   exact (hc.contDiffOn_comp_symm_of_mem_maximalAtlas
