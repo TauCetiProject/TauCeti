@@ -46,8 +46,8 @@ compact set.
   crosses a level transverse to the field only in the direction of the field.
 * `TauCeti.flowOf_add`: the domain-aware group law, and `TauCeti.mem_flowDomain_flowOf_iff`, the
   times of the flow through a point of a trajectory.
-* `TauCeti.mem_flowDomain_flowOf_and_flowOf_eq_add`: splitting a trajectory at an intermediate
-  time.
+* `TauCeti.mem_flowDomain_flowOf_and_flowOf_eq_add`: restarting a trajectory at a time
+  in its domain.
 * `TauCeti.flowOf_neg_flowOf`: flowing backwards undoes flowing forwards.
 * `TauCeti.mem_flowDomain_of_flowOf_eq_of_ne_zero`: a trajectory with a nonzero return time is
   defined for all real time, and (`TauCeti.periodic_flowOf_of_flowOf_eq`) is periodic with that
@@ -336,19 +336,17 @@ theorem mem_flowDomain_flowOf_iff
     mem_maximalIntegralCurveInterval_maximalIntegralCurve_iff hv (mem_flowDomain.mp hs),
     ← mem_flowDomain]
 
-/-- **Splitting a trajectory at an intermediate time.** If time `T` is defined at `x` and
-`0 ≤ σ ≤ T`, then for the times `s` between `0` and `T - σ` the trajectory of `flowOf v σ x` is
-defined up to time `s`, where it is `flowOf v (σ + s) x`. -/
+/-- **Restarting a trajectory.** Suppose the flow from `x` is defined at times `σ` and `T`.
+From `flowOf v σ x`, the trajectory is defined for every `s` between `0` and `T - σ`, where
+it agrees with the original trajectory at time `σ + s`. The times can have either order. -/
 theorem mem_flowDomain_flowOf_and_flowOf_eq_add
     (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {T σ s : ℝ} {x : M}
-    (hT : (T, x) ∈ flowDomain v) (hσ : 0 ≤ σ) (hσT : σ ≤ T) (hs : s ∈ uIcc 0 (T - σ)) :
+    (hT : (T, x) ∈ flowDomain v) (hσ : (σ, x) ∈ flowDomain v) (hs : s ∈ uIcc 0 (T - σ)) :
     (s, flowOf v σ x) ∈ flowDomain v ∧ flowOf v s (flowOf v σ x) = flowOf v (σ + s) x := by
-  have hσdom : (σ, x) ∈ flowDomain v :=
-    uIcc_subset_setOf_mem_flowDomain hT (Icc_subset_uIcc ⟨hσ, hσT⟩)
-  rw [uIcc_of_le (by linarith)] at hs
-  have hmem : σ + s ∈ uIcc 0 T := Icc_subset_uIcc ⟨by linarith [hs.1], by linarith [hs.2]⟩
-  have hd := (mem_flowDomain_flowOf_iff hv hσdom).2 (uIcc_subset_setOf_mem_flowDomain hT hmem)
-  exact ⟨hd, (flowOf_add hv hσdom hd).2⟩
+  have hleg : (T - σ, flowOf v σ x) ∈ flowDomain v := by
+    rwa [mem_flowDomain_flowOf_iff hv hσ, add_sub_cancel]
+  have hd := uIcc_subset_setOf_mem_flowDomain hleg hs
+  exact ⟨hd, (flowOf_add hv hσ hd).2⟩
 
 /-- **A flow sweeping out the levels of a function translates it.** Let `B` be a set of times and
 suppose that the maximal flow `φ` of `v` sweeps the band `f ∈ B` out of a map `ι`: for `t ∈ B`,

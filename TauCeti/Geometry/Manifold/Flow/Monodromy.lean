@@ -60,12 +60,11 @@ The main results are:
   `(τ, ξ) ↦ τ • v p + (DΦ_{T₀} - 1) ξ` of the closed-orbit equation is onto, the return is
   nondegenerate in finite dimension.
 * `TauCeti.returnDerivative_eq_smul_of_mfderiv_flowOf_sub_smul_mem_span`: if two fields return
-  to `p` with a common flow line there, and their monodromies agree up to multiplication by `c`
-  modulo this line, their linearized return maps agree up to multiplication by `c`.
-* `TauCeti.returnDerivative_eq_smul_of_eqOn_compl`: the same for a field agreeing with `v` off a
-  closed set avoided by the orbit after time `σ`, whose time-`σ` map at `p` differs from that of
-  `v` by a map acting as `c` modulo `ℝ ∙ v p`; the comparison rests on the composition of the flow
-  through a region where the two fields agree, `TauCeti.mfderiv_flowOf_add_eq_of_eqOn`.
+  to `p` at possibly different times with a common velocity line there, and their monodromies
+  agree up to multiplication by `c` modulo this line, so do their linearized return maps.
+* `TauCeti.returnDerivative_eq_smul_of_eqOn_compl`: the corresponding comparison for two
+  fields that reach the same point at possibly different times, then agree near the remaining
+  trajectory back to `p` (`TauCeti.mfderiv_flowOf_add_eq_of_eqOn`).
 
 As in `TauCeti.Geometry.Manifold.Flow.ReturnDerivative`, `T₀` need not be the least period, and the
 return branch need not be the first return to the section.
@@ -398,17 +397,17 @@ theorem not_hasEigenvalue_returnDerivative_of_surjective [FiniteDimensional ℝ 
   exact hQ h
 
 /-- **Rescaling the monodromy transversally rescales the linearized return map.** Suppose
-`v` and `w` both return to `p` at time `T₀`, and their velocities span the same line there. If
+`v` and `w` return to `p` at times `T₀` and `S`, respectively, with the same velocity line. If
 the monodromy of `w` is `c` times that of `v` modulo this line, the linearized return maps on any
 common transverse section satisfy `DP^w_p = c • DP^v_p`. -/
 theorem returnDerivative_eq_smul_of_mfderiv_flowOf_sub_smul_mem_span [CompleteSpace E]
-    {w : (x : M) → TangentSpace I x}
-    (hw : CMDiff 1 (fun y ↦ (⟨y, w y⟩ : TangentBundle I M))) (hPw : (T₀, p) ∈ flowDomain w)
-    (hpw : flowOf w T₀ p = p) (hwv : ℝ ∙ w p = ℝ ∙ v p) {c : ℝ}
+    {w : (x : M) → TangentSpace I x} {S : ℝ}
+    (hw : CMDiff 1 (fun y ↦ (⟨y, w y⟩ : TangentBundle I M))) (hPw : (S, p) ∈ flowDomain w)
+    (hpw : flowOf w S p = p) (hwv : ℝ ∙ w p = ℝ ∙ v p) {c : ℝ}
     (hM : ∀ ξ : TangentSpace I p,
-      (show TangentSpace I p from mfderiv I I (flowOf w T₀) p ξ) -
+      (show TangentSpace I p from mfderiv I I (flowOf w S) p ξ) -
         c • (show TangentSpace I p from mfderiv I I (flowOf v T₀) p ξ) ∈ ℝ ∙ v p) :
-    returnDerivative w g T₀ p = c • returnDerivative v g T₀ p := by
+    returnDerivative w g S p = c • returnDerivative v g T₀ p := by
   have hgw : mvfderiv I g p (w p) ≠ 0 := by
     obtain ⟨r, hr⟩ := Submodule.mem_span_singleton.1
       (show v p ∈ ℝ ∙ w p by rw [hwv]; exact Submodule.mem_span_singleton_self _)
@@ -430,52 +429,48 @@ theorem returnDerivative_eq_smul_of_mfderiv_flowOf_sub_smul_mem_span [CompleteSp
 
 end Return
 
-/-- **Perturbing a closed orbit off a closed set.** Let `p` return to itself at time `T₀` under a
-`C¹` field `v`, and let `w` be a `C¹` field agreeing with `v` off a closed set `S` which the orbit
-of `p` avoids after time `σ`, with `0 ≤ σ ≤ T₀`. Suppose that the time-`σ` maps of `w` and `v` carry
-`p` to the same point, and that there the derivative of the time-`σ` map of `w` is that of `v`
-composed with a map `D` acting as multiplication by `c` modulo `ℝ ∙ v p`. Then `p` returns to
-itself at time `T₀` under `w` too, and the linearized return maps of `w` are `c` times those of
-`v`. -/
+/-- **Perturbing a closed orbit off a closed set.** Let `v` return to `p` at time `T₀`. Suppose
+`w` at time `τ` reaches the same point from `p` as `v` at time `σ`, and the derivative of this
+time-`τ` map is that of the time-`σ` map composed with a map acting as multiplication by `c`
+modulo `ℝ ∙ v p`. If the fields agree off a closed set avoided by the trajectory of `v` between
+times `σ` and `T₀`, then `w` returns to `p` at time `τ + (T₀ - σ)` and its linearized return
+map is `c` times that of `v`. The remaining leg can run in either direction. -/
 theorem returnDerivative_eq_smul_of_eqOn_compl [CompleteSpace E] {w : (x : M) → TangentSpace I x}
     (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) (hP : (T₀, p) ∈ flowDomain v)
-    (hp : flowOf v T₀ p = p) {σ c : ℝ} (hσ : 0 ≤ σ) (hσT : σ ≤ T₀)
+    (hp : flowOf v T₀ p = p) {σ τ c : ℝ} (hσ : (σ, p) ∈ flowDomain v)
     (hw : CMDiff 1 (fun y ↦ (⟨y, w y⟩ : TangentBundle I M)))
-    (hσw : (σ, p) ∈ flowDomain w) (hσvw : flowOf w σ p = flowOf v σ p)
+    (hτw : (τ, p) ∈ flowDomain w) (hτσ : flowOf w τ p = flowOf v σ p)
     {D : TangentSpace I p → TangentSpace I p} (hD : ∀ ξ, D ξ - c • ξ ∈ ℝ ∙ v p)
     (hM : ∀ ξ : TangentSpace I p,
       -- The tangent spaces at the two values are both the model space `E`.
-      @Eq E (mfderiv I I (flowOf w σ) p ξ) (mfderiv I I (flowOf v σ) p (D ξ)))
+      @Eq E (mfderiv I I (flowOf w τ) p ξ) (mfderiv I I (flowOf v σ) p (D ξ)))
     {S : Set M} (hS : IsClosed S) (hwv : EqOn w v Sᶜ)
-    (hSv : ∀ t ∈ Icc σ T₀, flowOf v t p ∉ S) :
-    (T₀, p) ∈ flowDomain w ∧ flowOf w T₀ p = p ∧
+    (hSv : ∀ t ∈ uIcc σ T₀, flowOf v t p ∉ S) :
+    (τ + (T₀ - σ), p) ∈ flowDomain w ∧ flowOf w (τ + (T₀ - σ)) p = p ∧
       ∀ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g p → mvfderiv I g p (v p) ≠ 0 →
-        returnDerivative w g T₀ p = c • returnDerivative v g T₀ p := by
-  have hdom : ∀ t ∈ Icc 0 T₀, (t, p) ∈ flowDomain v := fun t ht ↦
-    uIcc_subset_setOf_mem_flowDomain hP (Icc_subset_uIcc ht)
-  have hσdom := hdom σ ⟨hσ, hσT⟩
+        returnDerivative w g (τ + (T₀ - σ)) p = c • returnDerivative v g T₀ p := by
   set q := flowOf v σ p
-  -- After time `σ`, the trajectory runs where `w = v`, back to `p` at time `T₀`.
+  -- From the common point both fields follow the same leg back to `p`.
   have hsplit {s : ℝ} (hs : s ∈ uIcc 0 (T₀ - σ)) :=
-    mem_flowDomain_flowOf_and_flowOf_eq_add hv hP hσ hσT hs
+    mem_flowDomain_flowOf_and_flowOf_eq_add hv hP hσ hs
   have hleg : (T₀ - σ, q) ∈ flowDomain v := (hsplit right_mem_uIcc).1
   have hlegS : MapsTo (fun s ↦ flowOf v s q) (uIcc 0 (T₀ - σ)) Sᶜ := by
     intro s hs
     dsimp only [q]
     rw [(hsplit hs).2]
-    rw [uIcc_of_le (by linarith)] at hs
-    exact hSv _ ⟨by linarith [hs.1], by linarith [hs.2]⟩
+    apply hSv
+    have hadd : Monotone (σ + ·) := fun _ _ h ↦ add_le_add_right h σ
+    simpa only [add_zero, add_sub_cancel] using hadd.mapsTo_uIcc hs
   obtain ⟨hdomw, hvalw, hderw⟩ :=
-    mfderiv_flowOf_add_eq_of_eqOn hv hw hS.isOpen_compl hwv hσw hσvw hleg hlegS
-  rw [add_sub_cancel] at hdomw hvalw hderw
+    mfderiv_flowOf_add_eq_of_eqOn hv hw hS.isOpen_compl hwv hτw hτσ hleg hlegS
   have hvalv : flowOf v (T₀ - σ) q = p := by
     rw [(hsplit right_mem_uIcc).2, add_sub_cancel, hp]
-  have hw0 : w p = v p := hwv (show p ∉ S from hp ▸ hSv T₀ ⟨hσT, le_rfl⟩)
+  have hw0 : w p = v p := hwv (show p ∉ S from hp ▸ hSv T₀ right_mem_uIcc)
   refine ⟨hdomw, hvalw.trans hvalv, fun g hg hgv ↦
     returnDerivative_eq_smul_of_mfderiv_flowOf_sub_smul_mem_span hv hP hp hg hgv hw hdomw
       (hvalw.trans hvalv) (by rw [hw0]) fun ξ ↦ ?_⟩
   -- The monodromy of `w` is that of `v` composed with `D`.
-  have h₁ := mfderiv_flowOf_add_apply hv hσdom rfl hleg (D ξ)
+  have h₁ := mfderiv_flowOf_add_apply hv hσ rfl hleg (D ξ)
   rw [add_sub_cancel] at h₁
   let Mv : Module.End ℝ (TangentSpace I p) := (mfderiv I I (flowOf v T₀) p).toLinearMap
   have hmem : Mv (D ξ - c • ξ) ∈ ℝ ∙ v p :=

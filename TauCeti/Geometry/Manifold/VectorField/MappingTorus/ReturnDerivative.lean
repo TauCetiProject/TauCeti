@@ -14,10 +14,11 @@ import TauCeti.LinearAlgebra.Eigenspace.Transport
 /-!
 # Return derivatives of closed suspension orbits
 
-Let `φ : M ≃ₘ⟮I, I⟯ M` be a diffeomorphism of a finite-dimensional boundaryless locally compact
-Hausdorff smooth manifold, let `Y_φ = (ℝ × M) / ((t, x) ∼ (t + 1, φ⁻¹ x))` be its smooth mapping
+Let `φ : M ≃ₘ⟮I, I⟯ M` be a diffeomorphism of a boundaryless locally compact Hausdorff smooth
+manifold. Let `Y_φ = (ℝ × M) / ((t, x) ∼ (t + 1, φ⁻¹ x))` be its smooth mapping
 torus and `T = ∂_t` its suspension vector field (`TauCeti.SmoothMappingTorus.timeVectorField`).
-This file identifies the return maps of the closed orbits of `T` with the iterates of `φ`.
+This file identifies the normal return derivatives of the closed orbits of `T` with the
+differentials of iterates of `φ`. The derivative comparisons assume a complete model space.
 
 The maximal flow of `T` (`TauCeti.flowOf`) is the suspension flow `[t, x] ↦ [t + s, x]`
 (`TauCeti.SmoothMappingTorus.flowOf_timeVectorField`), defined for all times
@@ -110,7 +111,7 @@ theorem flowOf_timeVectorField_mk_of_isPeriodicPt {d : ℕ} {x : M} (hx : IsPeri
 
 /-! ### The normal return derivative -/
 
-variable [FiniteDimensional ℝ E] {d : ℕ} {x : M} {t : ℝ} {g : SmoothMappingTorus φ → ℝ}
+variable [CompleteSpace E] {d : ℕ} {x : M} {t : ℝ} {g : SmoothMappingTorus φ → ℝ}
 
 /-- **The return map of a closed suspension orbit is the monodromy.** Let `x` be a periodic point
 of `φ` of period `d`, and let `g` satisfy `dg_p(T) ≠ 0` at `p = [t, x]`. If the return derivative
@@ -180,9 +181,7 @@ theorem hasEigenvalue_normalReturnDerivative_timeVectorField_iff
   let D : Module.End ℝ (TangentSpace I x) := (mfderiv I I (⇑φ)^[d] x).toLinearMap
   have hμ : D.HasEigenvalue μ ↔
       (normalReturnDerivative (timeVectorField φ) g d (mk φ t x) h).HasEigenvalue μ := by
-    rw [Module.End.hasEigenvalue_iff, Module.End.hasEigenvalue_iff,
-      eigenspace_eq_comap_of_intertwine (e := e) (f := D) (fun u ↦ (he u).symm) μ, ne_eq, ne_eq,
-      Submodule.comap_equiv_eq_map_symm, Submodule.map_eq_bot_iff]
+    exact hasEigenvalue_iff_of_intertwine (e := e) (f := D) (fun u ↦ (he u).symm) μ
   rw [← hμ, Module.End.hasEigenvalue_iff, Submodule.ne_bot_iff]
   simp only [Module.End.mem_eigenspace_iff, and_comm]
   -- `D u` is `mfderiv I I (⇑φ)^[d] x u` (`ContinuousLinearMap.coe_coe`) only up to the defeq

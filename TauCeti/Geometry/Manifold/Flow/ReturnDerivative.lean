@@ -92,6 +92,9 @@ return branch need not be the first return to the section.
   linearized return map.
 * `TauCeti.mfderiv_flowTransition_apply`: the derivative of a transition in terms of the hitting
   time and the flow.
+* `TauCeti.ker_mfderiv_flowTransition_le_span`: for any target level the derivative can kill
+  only multiples of the field. Thus `TauCeti.mfderiv_flowTransition_injOn` needs only a
+  nonvanishing directional derivative of the source level.
 * `TauCeti.mfderiv_flowTransition_comp`: derivatives of transitions compose.
 * `TauCeti.mfderiv_flowTransition_zero_apply` gives the projection onto the tangent space of a
   transverse section along the field, and the identity when the denominator vanishes.
@@ -328,9 +331,8 @@ section Inverse
 
 variable (hT : (T, p) ∈ flowDomain v) (hq : flowOf v T p = q) (hg : ContMDiffAt I 𝓘(ℝ) 1 g p)
   (hgv : mvfderiv I g p (v p) ≠ 0)
-include hT hg hgv
+include hT hq hg hgv
 
-include hq in
 /-- The left-inverse property of the reverse transition, with the reverse time `S = -T` given as
 a separate variable. -/
 private theorem mfderiv_flowTransition_apply_mfderiv_flowTransition_of_add_eq_zero {S : ℝ}
@@ -344,7 +346,6 @@ private theorem mfderiv_flowTransition_apply_mfderiv_flowTransition_of_add_eq_ze
   rw [add_neg_cancel] at hcomp
   exact hcomp.trans (mfderiv_flowTransition_zero_apply_of_mvfderiv_eq_zero hw)
 
-include hq in
 /-- **The derivative of the reverse transition is a left inverse on the section.** If the flow
 carries `p` to `q` at time `T`, the derivative at `p` of the transition for an arbitrary level
 at `q`, followed by the derivative at `q` of the reverse transition at time `-T` back to the section
@@ -355,14 +356,29 @@ theorem mfderiv_flowTransition_neg_apply_mfderiv_flowTransition {w : TangentSpac
   mfderiv_flowTransition_apply_mfderiv_flowTransition_of_add_eq_zero hv hT hq hg hgv
     (add_neg_cancel T) hw
 
-/-- **The derivative of a transition is injective on the section.** -/
-theorem mfderiv_flowTransition_injOn :
-    InjOn (mfderiv I I (flowTransition v g' T p) p) {w | mvfderiv I g p w = 0} :=
-  fun _ hw _ hu h ↦ by
-    rw [← mfderiv_flowTransition_neg_apply_mfderiv_flowTransition (g' := g') hv hT rfl hg hgv hw,
-      h, mfderiv_flowTransition_neg_apply_mfderiv_flowTransition (g' := g') hv hT rfl hg hgv hu]
-
 end Inverse
+
+/-- The kernel of a transition derivative is contained in the velocity line, for an
+arbitrary target level. The fixed-time flow has injective differential and carries the
+initial velocity to the final one. -/
+theorem ker_mfderiv_flowTransition_le_span (hT : (T, p) ∈ flowDomain v) :
+    LinearMap.ker (mfderiv I I (flowTransition v g T p) p).toLinearMap ≤ ℝ ∙ v p := by
+  intro w hw
+  have h := (mfderiv_flowTransition_apply (g := g) hv hT w).symm.trans (LinearMap.mem_ker.mp hw)
+  refine Submodule.mem_span_singleton.2 ⟨-mvfderiv I (flowHittingTime v g T p) p w,
+    (bijective_mfderiv_flowOf hv hT).1 ?_⟩
+  rw [map_smul, mfderiv_flowOf_apply_self hv hT, neg_smul]
+  exact (eq_neg_of_add_eq_zero_right h).symm
+
+/-- **The derivative of a transition is injective on the kernel of a transverse differential.**
+Only the nonvanishing of `dg_p(v p)` matters for the source level function. The target
+level function is arbitrary. -/
+theorem mfderiv_flowTransition_injOn (hT : (T, p) ∈ flowDomain v)
+    (hgv : mvfderiv I g p (v p) ≠ 0) :
+    InjOn (mfderiv I I (flowTransition v g' T p) p) {w | mvfderiv I g p w = 0} :=
+  LinearMap.disjoint_ker_iff_injOn.mp
+    ((isCompl_ker_mvfderiv_span_singleton hgv).disjoint.mono_right
+      (ker_mfderiv_flowTransition_le_span (g := g') hv hT))
 
 /-- If `p` returns to itself at time `T₀`, the linearized return map of a transverse section
 through `p` takes values in the tangent space `ker dg_p` of the section. -/
