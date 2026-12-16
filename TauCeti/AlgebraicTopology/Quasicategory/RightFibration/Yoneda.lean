@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.Basic
+public import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.SliceModel
 public import TauCeti.AlgebraicTopology.SimplicialSet.InternalHom.Eval
-public import TauCeti.AlgebraicTopology.SimplicialSet.Slice.Model
 import Mathlib.CategoryTheory.LiftingProperties.ParametrizedAdjunction
-import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.Cylinder
 
 /-!
 # The Yoneda lemma for right fibrations
@@ -44,18 +42,6 @@ variable {E S K : SSet.{u}} {p : E ⟶ S} {s : S _⦋0⦌}
 
 namespace ihomOver
 
-/-- Restriction along any right anodyne extension is a trivial Kan fibration on
-relative maps into a right fibration (Kerodon Proposition 4.2.5.4). -/
-theorem rlp_pre_of_rightAnodyneExtensions {L : SSet.{u}} (p : E ⟶ S) [RightFibration p]
-    (f : K ⟶ S) (i : L ⟶ K) (hi : rightAnodyneExtensions i) :
-    (monomorphisms SSet.{u}).rlp (pre (p := p) (f := f) i) := by
-  let sq := Functor.PullbackObjObj.ofHasPullback internalHom i p
-  refine (monomorphisms SSet.{u}).rlp.of_isPullback (isPullback_pre sq) ?_
-  intro A B j (_ : Mono j)
-  let t := Functor.PushoutObjObj.ofHasPushout (curriedTensor SSet) i j
-  exact (internalHomAdjunction₂.hasLiftingProperty_iff t sq).mp
-    ((rightAnodyneExtensions_pushoutObjObjι' t hi).hasLiftingProperty p)
-
 /-- If the vertex inclusion of `x` in `K` is right anodyne and `p` is a right fibration,
 evaluation at `x` is a trivial Kan fibration (Kerodon Proposition 4.2.5.4, vertex case). -/
 theorem rlp_evalAt_of_rightAnodyneExtensions (p : E ⟶ S) [RightFibration p] (f : K ⟶ S)
@@ -68,23 +54,14 @@ theorem rlp_evalAt_of_rightAnodyneExtensions (p : E ⟶ S) [RightFibration p] (f
   have hi := isIso_evalAt_of_isTerminal (s := s) p (i ≫ f) v
     (by rw [NatTrans.comp_app_apply, hv, hx]) stdSimplex.isTerminalObj₀
   rw [← pre_evalAt i v hv hx]
-  exact (monomorphisms SSet.{u}).rlp.comp_mem _ _
-    (rlp_pre_of_rightAnodyneExtensions p f i h) (rlp_of_isIso _ _)
-
-/-- The contraction of the slice fixes its distinguished vertex, making its inclusion
-right anodyne. -/
-theorem rightAnodyneExtensions_const_sliceModelVertex (s : S _⦋0⦌) :
-    rightAnodyneExtensions (const (sliceModelVertex s) : Δ[0] ⟶ (sliceModel S s : SSet)) := by
-  let i : Δ[0] ⟶ (sliceModel S s : SSet) := const (sliceModelVertex s)
-  let r := stdSimplex.isTerminalObj₀.from (sliceModel S s : SSet)
-  have hi : i ▷ Δ[1] ≫ sliceModelContraction s = fst _ _ ≫ i := by
-    have e : i ▷ Δ[1] = lift (const (sliceModelVertex s)) (snd Δ[0] Δ[1]) := by
-      ext : 1 <;> simp [i]
-    rw [e, lift_const_sliceModelVertex_sliceModelContraction, comp_const]
-  exact rightAnodyneExtensions_of_deformationRetract i r
-    (stdSimplex.isTerminalObj₀.hom_ext _ _) (sliceModelContraction s)
-    (by rw [ι₀_sliceModelContraction]) (by simp only [ι₁_sliceModelContraction, i, comp_const]) hi
-
+  refine (monomorphisms SSet.{u}).rlp.comp_mem _ _ ?_ (rlp_of_isIso _ _)
+  -- The restriction to this vertex is the pullback of the mapping-space corner.
+  let sq := Functor.PullbackObjObj.ofHasPullback internalHom i p
+  refine (monomorphisms SSet.{u}).rlp.of_isPullback (isPullback_pre sq) ?_
+  intro A B j (_ : Mono j)
+  let t := Functor.PushoutObjObj.ofHasPushout (curriedTensor SSet) i j
+  exact (internalHomAdjunction₂.hasLiftingProperty_iff t sq).mp
+    ((rightAnodyneExtensions_pushoutObjObjι' t h).hasLiftingProperty p)
 
 /-- **The right-fibration Yoneda lemma.** Evaluation on the identity of `s` is a
 trivial Kan fibration from the maps over `S` out of the slice to the fibre over `s`

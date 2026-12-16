@@ -191,11 +191,12 @@ theorem exists_lift_cylinder_ι₁_of_mono {A B X Y : SSet.{u}} (i : A ⟶ B) [M
 
 /-- A deformation from the identity to a retraction fixing the subobject
 makes the inclusion right anodyne. -/
-theorem rightAnodyneExtensions_of_deformationRetract {A B : SSet.{u}} (i : A ⟶ B) [Mono i]
+theorem rightAnodyneExtensions_of_deformationRetract {A B : SSet.{u}} (i : A ⟶ B)
     (r : B ⟶ A) (hr : i ≫ r = 𝟙 A) (H : B ⊗ Δ[1] ⟶ B)
     (hid : ι₀ ≫ H = 𝟙 B) (hret : ι₁ ≫ H = r ≫ i) (hi : i ▷ Δ[1] ≫ H = fst _ _ ≫ i) :
     rightAnodyneExtensions i := by
   rw [rightAnodyneExtensions_eq_llp]
+  have : Mono i := mono_of_mono_fac hr
   intro X Y q hq
   have : RightFibration q := ⟨hq⟩
   refine ⟨fun {a b} sq ↦ ?_⟩
@@ -210,11 +211,12 @@ theorem rightAnodyneExtensions_of_deformationRetract {A B : SSet.{u}} (i : A ⟶
 
 /-- A deformation from a retraction to the identity fixing the subobject
 makes the inclusion left anodyne. -/
-theorem leftAnodyneExtensions_of_deformationRetract {A B : SSet.{u}} (i : A ⟶ B) [Mono i]
+theorem leftAnodyneExtensions_of_deformationRetract {A B : SSet.{u}} (i : A ⟶ B)
     (r : B ⟶ A) (hr : i ≫ r = 𝟙 A) (H : B ⊗ Δ[1] ⟶ B)
     (hid : ι₁ ≫ H = 𝟙 B) (hret : ι₀ ≫ H = r ≫ i) (hi : i ▷ Δ[1] ≫ H = fst _ _ ≫ i) :
     leftAnodyneExtensions i := by
   rw [leftAnodyneExtensions_eq_llp]
+  have : Mono i := mono_of_mono_fac hr
   intro X Y q hq
   have : LeftFibration q := ⟨hq⟩
   refine ⟨fun {a b} sq ↦ ?_⟩
