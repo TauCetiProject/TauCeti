@@ -10,6 +10,8 @@ public import Mathlib.Analysis.InnerProductSpace.GramMatrix
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import TauCeti.Combinatorics.SimpleGraph.SeidelMatrix.Basic
 import Mathlib.LinearAlgebra.Eigenspace.Charpoly
+import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import Mathlib.LinearAlgebra.Matrix.PosDef
 import TauCeti.Analysis.InnerProductSpace.Gram.Rank
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.LinearAlgebra.Trace.Idempotent
@@ -58,6 +60,8 @@ switching, and its spectrum is determined (`SimpleGraph.charpoly_seidelMatrix_sw
 * `TauCeti.IsEquiangular.finrank_eigenspace_seidelMatrix`: the eigenvalue `-1/α` of `S` has
   multiplicity `n - r`.
 * `TauCeti.signGraph_piecewise_neg`: changing signs switches the sign graph.
+* `TauCeti.IsEquiangular.linearIndependent_norm_inner_sq`: for `α < 1`, the rows of the real
+  matrix `(‖⟪x i, x j⟫‖ ^ 2)` are linearly independent, for any index type.
 * `TauCeti.IsEquiangular.trace_gram` and `TauCeti.IsEquiangular.trace_gram_mul_gram`: the Gram
   matrix of an equiangular family of `n` vectors has trace `n`, and its square has trace
   `n + n (n - 1) α ^ 2`.
@@ -140,6 +144,46 @@ theorem piecewise_neg (hx : IsEquiangular 𝕜 x α) (U : Set ι) [∀ i, Decida
   · intro i j hij
     by_cases hi : i ∈ U <;> by_cases hj : j ∈ U <;>
       simpa [Set.piecewise, hi, hj, inner_neg_left, inner_neg_right] using hx.norm_inner_eq hij
+
+/-- For an equiangular family with angle `α < 1`, the rows of the real matrix of squared norms of
+inner products `(‖⟪x i, x j⟫‖ ^ 2)` are linearly independent. -/
+theorem linearIndependent_norm_inner_sq (hx : IsEquiangular 𝕜 x α) (hα : α < 1) :
+    LinearIndependent ℝ fun i j => ‖⟪x i, x j⟫_𝕜‖ ^ 2 := by
+  classical
+  -- On a finite set of indices the matrix is `(1 - α ^ 2) I + α ^ 2 J`, which is positive
+  -- definite when the family has two distinct members (so that `0 ≤ α < 1`), and is the identity
+  -- otherwise.
+  rw [linearIndependent_iff_linearIndepOn_finset]
+  intro s
+  let A : Matrix (s : Set ι) (s : Set ι) ℝ := of fun i j => ‖⟪x i, x j⟫_𝕜‖ ^ 2
+  have hA : A.PosDef := by
+    by_cases hι : ∃ i j : ι, i ≠ j
+    · obtain ⟨i, j, hij⟩ := hι
+      have h0 := hx.nonneg hij
+      have hA : A = (1 - α ^ 2) • (1 : Matrix (s : Set ι) (s : Set ι) ℝ) +
+          α ^ 2 • vecMulVec (fun _ => (1 : ℝ)) (star fun _ => 1) := by
+        ext i j
+        rcases eq_or_ne i j with rfl | h
+        · simp [A, hx.norm_eq_one, vecMulVec_apply]
+        · simp [A, h, hx.norm_inner_eq fun e => h (Subtype.ext e), vecMulVec_apply]
+      rw [hA]
+      exact (PosDef.one.smul (by nlinarith)).add_posSemidef
+        ((posSemidef_vecMulVec_self_star _).smul (sq_nonneg α))
+    · push Not at hι
+      have hA : A = 1 := by
+        ext i j
+        obtain rfl : i = j := Subtype.ext (hι i j)
+        simp [A, hx.norm_eq_one]
+      exact hA ▸ PosDef.one
+  rw [← linearIndependent_restrict_iff]
+  -- Restricting the columns of the rows indexed by `s` gives the rows of `A`.
+  have hrow : LinearMap.funLeft ℝ ℝ (Subtype.val : ↥(s : Set ι) → ι) ∘
+      (s : Set ι).domRestrict (fun i j => ‖⟪x i, x j⟫_𝕜‖ ^ 2) = A.row := by
+    ext i j
+    simp [A, LinearMap.funLeft_apply]
+  have h := linearIndependent_row_iff_isUnit.2 hA.isUnit
+  rw [← hrow] at h
+  exact LinearIndependent.of_comp _ h
 
 end IsEquiangular
 
