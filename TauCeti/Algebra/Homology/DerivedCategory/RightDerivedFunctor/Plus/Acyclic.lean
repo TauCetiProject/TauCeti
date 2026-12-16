@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.ObjectProperty.Extensions
 public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.LongExactSequence
 public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Plus.Basic
 
@@ -20,12 +21,14 @@ degree. Equivalently, the classical right derived functors `RⁿF(B)` vanish for
 choice of derived categories.
 
 Injective objects are right acyclic, and so is every object when `F` is exact. Right acyclic
-objects are closed under isomorphisms and direct summands, and, by the long exact sequence of
-right derived functors, under extensions (`CategoryTheory.Functor.isRightAcyclic_X₂_of_shortExact`),
-hence under finite direct sums, and under cokernels of monomorphisms between right acyclic objects
-(`CategoryTheory.Functor.isRightAcyclic_X₃_of_shortExact`). A left exact functor sends a
-short exact sequence whose first term is right acyclic to a short exact sequence, as the long
-exact sequence shows (`CategoryTheory.Functor.shortExact_map_of_isZero_rightDerived_one`).
+objects contain the zero objects and are closed under isomorphisms and direct summands, and, by
+the long exact sequence of right derived functors, under extensions, hence under finite direct
+sums (`ObjectProperty.prop_biprod`); these are registered as instances of Mathlib's
+`ObjectProperty` closure classes. They are also closed under cokernels of monomorphisms between
+right acyclic objects (`CategoryTheory.Functor.isRightAcyclic_X₃_of_shortExact`). A left exact
+functor sends a short exact sequence whose first term is right acyclic to a short exact
+sequence, as the long exact sequence shows
+(`CategoryTheory.Functor.shortExact_map_of_isZero_rightDerived_one`).
 
 So right acyclic objects form a class adapted to a left exact functor in the sense of
 `CategoryTheory.Functor.isIso_rightDerivedFunctorPlusUnit_app`, which gives **Leray's acyclicity
@@ -90,20 +93,20 @@ instance : ObjectProperty.IsClosedUnderIsomorphisms F.IsRightAcyclic where
 lemma isRightAcyclic_of_injective (B : C) [Injective B] : F.IsRightAcyclic B :=
   (F.isRightAcyclic_iff B).2 fun n ↦ F.isZero_rightDerived_obj_injective_succ n B
 
-/-- Zero objects are right acyclic for every additive functor. -/
-lemma isRightAcyclic_of_isZero {B : C} (hB : IsZero B) : F.IsRightAcyclic B :=
-  (F.isRightAcyclic_iff B).2 fun n ↦ (F.rightDerived (n + 1)).map_isZero hB
+/-- Zero objects are right acyclic for every additive functor; with closure under isomorphisms,
+`ObjectProperty.prop_of_isZero` applies to every zero object. -/
+instance : ObjectProperty.ContainsZero F.IsRightAcyclic where
+  exists_zero := ⟨_, isZero_zero C,
+    (F.isRightAcyclic_iff _).2 fun n ↦ (F.rightDerived (n + 1)).map_isZero (isZero_zero C)⟩
 
 /-- Every object is right acyclic for an exact functor. -/
 lemma isRightAcyclic_of_preservesHomology [F.PreservesHomology] (B : C) : F.IsRightAcyclic B :=
   (F.isRightAcyclic_iff B).2 (F.isZero_rightDerived_succ B)
 
-variable {F} in
 /-- A direct summand of a right acyclic object is right acyclic: if `B` is a retract of a right
 acyclic object `B'`, then `B` is right acyclic. -/
-lemma IsRightAcyclic.of_retract {B B' : C} (h : Retract B B') (hB' : F.IsRightAcyclic B') :
-    F.IsRightAcyclic B :=
-  (F.isRightAcyclic_iff B).2 fun n ↦ (IsZero.iff_id_eq_zero _).2 <| by
+instance : ObjectProperty.IsStableUnderRetracts F.IsRightAcyclic where
+  of_retract {B B'} h hB' := (F.isRightAcyclic_iff B).2 fun n ↦ (IsZero.iff_id_eq_zero _).2 <| by
     let h' := h.map (F.rightDerived (n + 1))
     rw [← h'.retract, ((F.isRightAcyclic_iff B').1 hB' n).eq_of_src h'.r 0, comp_zero]
 
@@ -118,20 +121,14 @@ lemma isRightAcyclic_X₃_of_shortExact {S : ShortComplex C} (hS : S.ShortExact)
       ((h₁.isZero_rightDerived_obj (n + 2) (by lia)).eq_of_tgt _ _)
 
 /-- Right acyclic objects are closed under extensions: in a short exact sequence
-`0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0` whose outer terms are right acyclic, the middle term is right acyclic. -/
-lemma isRightAcyclic_X₂_of_shortExact {S : ShortComplex C} (hS : S.ShortExact)
-    (h₁ : F.IsRightAcyclic S.X₁) (h₃ : F.IsRightAcyclic S.X₃) : F.IsRightAcyclic S.X₂ :=
-  (F.isRightAcyclic_iff _).2 fun n ↦
+`0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0` whose outer terms are right acyclic, the middle term is right acyclic.
+Hence `ObjectProperty.prop_biprod` shows that finite direct sums of right acyclic objects are
+right acyclic. -/
+instance : ObjectProperty.IsClosedUnderExtensions F.IsRightAcyclic where
+  prop_X₂_of_shortExact hS h₁ h₃ := (F.isRightAcyclic_iff _).2 fun n ↦
     (F.rightDerived_exact₂ hS (n + 1)).isZero_X₂
       (((F.isRightAcyclic_iff _).1 h₁ n).eq_of_src _ _)
       (((F.isRightAcyclic_iff _).1 h₃ n).eq_of_tgt _ _)
-
-variable {F} in
-/-- The direct sum of two right acyclic objects is right acyclic. -/
-lemma IsRightAcyclic.biprod {B B' : C} (hB : F.IsRightAcyclic B) (hB' : F.IsRightAcyclic B') :
-    F.IsRightAcyclic (B ⊞ B') :=
-  F.isRightAcyclic_X₂_of_shortExact (ShortComplex.Splitting.ofHasBinaryBiproduct B B').shortExact
-    hB hB'
 
 /-- **Leray's acyclicity lemma.** For a left exact functor `F` and a bounded below complex `L`
 whose terms are right acyclic for `F`, the map `F(L) ⟶ RF(L)` is an isomorphism in the bounded
@@ -159,7 +156,7 @@ theorem isRightAcyclic_iff_isIso_rightDerivedFunctorPlusUnit_app_single [Preserv
     by_cases hn : n = 0
     · subst hn
       exact ObjectProperty.prop_of_iso _ (HomologicalComplex.singleObjXSelf _ 0 B).symm h
-    · exact F.isRightAcyclic_of_isZero (HomologicalComplex.isZero_single_obj_X _ 0 B n hn)
+    · exact ObjectProperty.prop_of_isZero _ (HomologicalComplex.isZero_single_obj_X _ 0 B n hn)
   · -- `B[0]` in the bounded below derived category is the localization of `K`
     let e : (Plus.singleFunctor C 0).obj B ≅ Plus.Q.obj K :=
       Plus.ι.preimageIso ((Plus.singleFunctorιIso C 0).app B ≪≫
