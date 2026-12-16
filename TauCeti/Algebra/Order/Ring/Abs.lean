@@ -43,6 +43,14 @@ public section
 
 namespace TauCeti
 
+/-- Every element of a linearly ordered ring has a sign whose product with it is its
+absolute value, including at zero. -/
+theorem exists_sq_eq_one_mul_eq_abs {R : Type*} [Ring R] [LinearOrder R] (c : R) :
+    ∃ ε : R, ε ^ 2 = 1 ∧ ε * c = |c| := by
+  rcases abs_choice c with h | h
+  · exact ⟨1, by simp, by simpa using h.symm⟩
+  · exact ⟨-1, by simp, by simpa using h.symm⟩
+
 variable {R : Type*} [Ring R] [LinearOrder R] [IsOrderedRing R]
 
 /-- An element `a` with `|a| ≤ a * b` for some `b ≥ 0` is nonnegative. -/

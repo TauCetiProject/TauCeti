@@ -157,7 +157,9 @@ theorem whiskerLeft_cup_comp_dagger_cup (F : Matrix n n 𝕜) :
   simp only [ObjectProperty.FullSubcategory.comp_hom, HilbertCat.comp_eq_comp,
     FDHilbertCat.whiskerRight_hom, FDHilbertCat.whiskerLeft_hom, FDHilbertCat.associator_inv_hom,
     FDHilbertCat.leftUnitor_inv_hom, FDHilbertCat.rightUnitor_inv_hom, dagger_cup_hom, cup_hom,
-    ObjectProperty.homMk_hom, HilbertCat.hom_eq, ContinuousLinearMap.comp_apply]
+    ObjectProperty.homMk_hom, HilbertCat.hom_eq, ContinuousLinearMap.comp_apply,
+    LinearIsometryEquiv.coe_coe'', TensorProduct.lidIsometry_symm_apply,
+    TensorProduct.symm_ridIsometry_apply]
   exact rTensor_innerSL_cupVector_assocIsometry_symm F x
 
 /-- If `F * F.map star = c • 1`, the cup `E` of `F` satisfies `(E* ⊗ 1)(1 ⊗ E) = c 1`, with the

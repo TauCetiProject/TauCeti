@@ -9,7 +9,7 @@ public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import TauCeti.Analysis.Matrix.Frobenius.Transpose
-import TauCeti.Basic.Real.Sign
+import TauCeti.Algebra.Order.Ring.Abs
 
 /-!
 # The Hilbert–Schmidt bound for matrices with `F * F.map star = c • 1`
@@ -34,8 +34,9 @@ which turns `F * F.map star = c • 1` into `F Fᴴ = |c| • 1`.
 * `Matrix.sum_norm_sub_mul_sq`: the identity above.
 * `Matrix.card_mul_abs_le_sum_norm_sq`: `n |c| ≤ ∑ᵢⱼ ‖F_ij‖²` when `F * F.map star = c • 1`.
 * `Matrix.sum_norm_sq_eq_card_mul_abs_iff`: equality holds exactly when `F` is a scalar multiple
-  of a unitary matrix; `Matrix.mul_conjTranspose_eq_of_sum_norm_sq_eq` and
-  `Matrix.sum_norm_sq_smul_eq_card_mul_abs` are its two directions.
+  of a unitary matrix. The intermediate identity `F Fᴴ = |c| • 1` from
+  `Matrix.mul_conjTranspose_eq_of_sum_norm_sq_eq` is used to establish the forward direction;
+  `Matrix.sum_norm_sq_smul_eq_card_mul_abs` proves the reverse direction.
 
 ## References
 
@@ -65,20 +66,18 @@ private theorem re_trace_mul_map_star {F : Matrix n n 𝕜} (hF : F * F.map star
 Hilbert–Schmidt norm `∑ᵢⱼ ‖F_ij‖²` of `F`. -/
 theorem card_mul_abs_le_sum_norm_sq (F : Matrix n n 𝕜) (hF : F * F.map star = (c : 𝕜) • 1) :
     (Fintype.card n : ℝ) * |c| ≤ ∑ i, ∑ j, ‖F i j‖ ^ 2 := by
-  obtain ⟨ε, hε, hεc⟩ := Real.exists_sq_eq_one_mul_eq_abs c
-  have h := F.sum_norm_sub_mul_sq hε
-  rw [re_trace_mul_map_star hF, ← mul_assoc, hεc] at h
-  have : 0 ≤ ∑ i, ∑ j, ‖F j i - (ε : 𝕜) * F i j‖ ^ 2 := by
-    simpa only [frobenius_norm_sq_eq_sum_norm_sq, Matrix.sub_apply, Matrix.smul_apply,
-      smul_eq_mul, transpose_apply] using sq_nonneg ‖Fᵀ - (ε : 𝕜) • F‖
-  linarith
+  have h := norm_trace_mul_le_frobenius_norm F (F.map star)
+  rw [hF, trace_smul, trace_one, smul_eq_mul, norm_mul, RCLike.norm_ofReal,
+    RCLike.norm_natCast, frobenius_norm_map_eq F star norm_star, ← sq,
+    frobenius_norm_sq_eq_sum_norm_sq] at h
+  simpa only [mul_comm] using h
 
 /-- If `F * F.map star = c • 1` and the squared Hilbert–Schmidt norm of `F` is `n |c|`, then
 `F Fᴴ = |c| • 1`: in this case `Fᵀ = ε F` for `ε = 1` when `c ≥ 0` and `ε = -1` otherwise. -/
 theorem mul_conjTranspose_eq_of_sum_norm_sq_eq (F : Matrix n n 𝕜)
     (hF : F * F.map star = (c : 𝕜) • 1) (heq : ∑ i, ∑ j, ‖F i j‖ ^ 2 = Fintype.card n * |c|) :
     F * Fᴴ = ((|c| : ℝ) : 𝕜) • 1 := by
-  obtain ⟨ε, hε, hεc⟩ := Real.exists_sq_eq_one_mul_eq_abs c
+  obtain ⟨ε, hε, hεc⟩ := TauCeti.exists_sq_eq_one_mul_eq_abs c
   -- Equality forces `Fᵀ = ε F`.
   have h : ∑ i, ∑ j, ‖F j i - (ε : 𝕜) * F i j‖ ^ 2 = 0 := by
     rw [F.sum_norm_sub_mul_sq hε, re_trace_mul_map_star hF, ← mul_assoc, hεc, heq]
@@ -90,10 +89,8 @@ theorem mul_conjTranspose_eq_of_sum_norm_sq_eq (F : Matrix n n 𝕜)
     exact sub_eq_zero.1 (norm_eq_zero.1 (sq_eq_zero_iff.1 this))
   -- So the entrywise conjugate of `F` is `ε • Fᴴ`.
   have hbar : F.map star = (ε : 𝕜) • Fᴴ := by
-    ext i j
-    have ht := congrFun₂ hT j i
-    simpa [Matrix.conjTranspose_apply, transpose_apply, Matrix.smul_apply, smul_eq_mul,
-      ← map_mul, ← RCLike.ofReal_pow, hε] using congrArg star ht
+    rw [← transpose_conjTranspose, hT, conjTranspose_smul, RCLike.star_def,
+      RCLike.conj_ofReal]
   have h2 := congrArg ((ε : 𝕜) • ·) hF
   simp only [hbar, Matrix.mul_smul, smul_smul, ← RCLike.ofReal_mul, hεc] at h2
   rwa [← sq, hε, RCLike.ofReal_one, one_smul] at h2

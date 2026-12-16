@@ -37,13 +37,6 @@ open Set
 
 namespace Real
 
-/-- Every real number is `ε |c|` for a sign `ε`. -/
-theorem exists_sq_eq_one_mul_eq_abs (c : ℝ) : ∃ ε : ℝ, ε ^ 2 = 1 ∧ ε * c = |c| := by
-  rcases le_or_gt 0 c with h | h
-  · exact ⟨1, by norm_num, by simp [abs_of_nonneg h]⟩
-  · exact ⟨-1, by norm_num, by simp [abs_of_neg h]⟩
-
-
 /-- The real sign function is bounded by one in absolute value. -/
 theorem abs_sign_le_one (r : ℝ) : |sign r| ≤ 1 := by
   rcases sign_apply_eq r with h | h | h <;> simp [h]
