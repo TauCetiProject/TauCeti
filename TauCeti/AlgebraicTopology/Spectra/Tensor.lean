@@ -234,26 +234,6 @@ private lemma homEquiv_comp_mappingSpaceFreeIso_hom_app_map (n : ℕ)
     (homEquiv_comp_mappingSpaceFreeIso_hom_app_eq_curry n K' L E g)).symm
   exact freeCurry_naturality f n _ _ _ g (levelSmashFreeIso_inv_app_naturality n f L)
 
-/-- Test the comparison on a family with an arbitrary parameter. Keeping the parameter
-abstract avoids unfolding the whole mapping space while checking the tensor calculation. -/
-private lemma homEquiv_comp_mappingSpaceFreeIso_hom_app_naturality (n : ℕ)
-    {K K' : PointedSSet.{0}} (f : K ⟶ K') (E : SymmetricSpectrum) (L : PointedSSet.{0})
-    (g : (levelSmash ((free n).obj K')).obj L ⟶ E) :
-    (levelSmashMappingSpaceAdjunction ((free n).obj K')).homEquiv L E g ≫
-        (mappingSpaceBifunctor.map ((free n).map f).op).app E ≫
-          (mappingSpaceFreeIso n K).hom.app E =
-      (levelSmashMappingSpaceAdjunction ((free n).obj K')).homEquiv L E g ≫
-        (mappingSpaceFreeIso n K').hom.app E ≫
-          (MonoidalClosed.pre f).app ((evaluation n).obj E) := by
-  have h := levelSmashMappingSpaceAdjunction₂.homEquiv_naturality_one
-    ((free n).map f) (X₂ := L) g
-  -- The parametrized mapping-space functor and its fixed-source component agree by
-  -- definition. Compose the square explicitly to keep that conversion out of rewriting.
-  refine (Category.assoc _ ((mappingSpaceBifunctor.map ((free n).map f).op).app E)
-    ((mappingSpaceFreeIso n K).hom.app E)).symm.trans ?_
-  refine (congrArg (· ≫ (mappingSpaceFreeIso n K).hom.app E) h.symm).trans ?_
-  exact (homEquiv_comp_mappingSpaceFreeIso_hom_app_map n f E L g).trans (Category.assoc _ _ _)
-
 /-- The free mapping-space comparison `(mappingSpaceFreeIso n K).hom.app E` is natural in the
 generating pointed simplicial set `K`, intertwining precomposition along `F_n f` with
 precomposition along `f`. -/
@@ -264,10 +244,11 @@ lemma mappingSpaceFreeIso_hom_app_naturality (n : ℕ) {K K' : PointedSSet.{0}}
         (mappingSpaceFreeIso n K).hom.app E =
       (mappingSpaceFreeIso n K').hom.app E ≫ (MonoidalClosed.pre f).app ((evaluation n).obj E) := by
   let L := (mappingSpace ((free n).obj K')).obj E
-  have h := homEquiv_comp_mappingSpaceFreeIso_hom_app_naturality n f E L
-    (((levelSmashMappingSpaceAdjunction ((free n).obj K')).homEquiv L E).symm (𝟙 L))
-  rw [Equiv.apply_symm_apply] at h
-  exact (Category.id_comp _).symm.trans (h.trans (Category.id_comp _))
+  have h := homEquiv_comp_mappingSpaceFreeIso_hom_app_map n f E L
+    ((levelSmashMappingSpaceAdjunction ((free n).obj K')).counit.app E)
+  have hc := levelSmashMappingSpaceAdjunction₂.homEquiv_map_app_counit_app ((free n).map f) E
+  refine (congrArg (· ≫ (mappingSpaceFreeIso n K).hom.app E) hc.symm).trans (h.trans ?_)
+  rw [← Adjunction.homEquiv_symm_id, Equiv.apply_symm_apply, Category.id_comp]
 
 /-- The inverse free mapping-space comparison `(mappingSpaceFreeIso n K).inv.app E` is natural in
 the generating pointed simplicial set `K`. -/
@@ -374,6 +355,12 @@ lemma simplicialMappingSpace_map_app {X X' : SymmetricSpectrumᵒᵖ} (f : X ⟶
     (simplicialMappingSpace.map f).app Y =
       ((evaluation 0).map ((MonoidalClosed.pre f.unop).app Y)).right :=
   (rfl)
+
+/-- Forgetting the basepoint of precomposition gives simplicial precomposition. -/
+lemma simplicialMappingSpace_map_app_eq_right {X X' : SymmetricSpectrumᵒᵖ} (f : X ⟶ X')
+    (Y : SymmetricSpectrum) :
+    (simplicialMappingSpace.map f).app Y = ((mappingSpaceBifunctor.map f).app Y).right := by
+  rw [simplicialMappingSpace_map_app, mappingSpaceBifunctor_map_app]
 
 /-- For each simplicial set `K`, tensoring a symmetric spectrum with `K` is left adjoint to
 cotensoring by `K`. -/

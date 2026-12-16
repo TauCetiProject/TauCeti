@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Spectra.Tensor
 public import TauCeti.CategoryTheory.Monoidal.Closed.InternalCurrying
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.PullbackObjObj
-import TauCeti.CategoryTheory.CommSq
+import TauCeti.CategoryTheory.Functor.Basic
 
 /-!
 # Mapping spaces and level smash products
@@ -57,7 +57,11 @@ lemma mappingSpaceLevelSmashIso_hom_app (X : SymmetricSpectrum) (K : PointedSSet
         ((MonoidalClosed.pre ((Mod.tensorFreeIso X).hom.app
           ((SymmetricSequence.free 0).obj K))).app E ≫ (ihomCurryIso X ((free 0).obj K) E).hom) ≫
       (cotensorLevelIso K ((CategoryTheory.ihom X).obj E) 0).hom := by
-  rw [← ihomCurryNatIso_hom_app]
+  unfold mappingSpaceLevelSmashIso
+  erw [Iso.trans_hom, NatTrans.comp_app, Functor.isoWhiskerRight_hom,
+    Functor.whiskerRight_app, @NatIso.ofComponents_hom_app, Iso.trans_hom,
+    NatTrans.comp_app, Functor.mapIso_hom, Iso.op_hom, Iso.app_hom,
+    MonoidalClosed.internalHom_map, Quiver.Hom.unop_op, ihomCurryNatIso_hom_app]
   rfl
 
 /-- The inverse component undoes the cotensor comparison, uncurries and precomposes with
@@ -70,7 +74,11 @@ lemma mappingSpaceLevelSmashIso_inv_app (X : SymmetricSpectrum) (K : PointedSSet
         (evaluation 0).map ((ihomCurryIso X ((free 0).obj K) E).inv ≫
           (MonoidalClosed.pre ((Mod.tensorFreeIso X).inv.app
             ((SymmetricSequence.free 0).obj K))).app E) := by
-  rw [← ihomCurryNatIso_inv_app]
+  unfold mappingSpaceLevelSmashIso
+  erw [Iso.trans_inv, NatTrans.comp_app, Functor.isoWhiskerRight_inv,
+    Functor.whiskerRight_app, @NatIso.ofComponents_inv_app, Iso.trans_inv,
+    NatTrans.comp_app, Functor.mapIso_inv, Iso.op_inv, Iso.app_inv,
+    MonoidalClosed.internalHom_map, Quiver.Hom.unop_op, ihomCurryNatIso_inv_app]
   rfl
 
 /-- Transport a square over the balanced smash comparison through internal currying. -/
@@ -130,6 +138,32 @@ lemma mappingSpaceLevelSmashIso_hom_app_naturality_middle
     (CategoryTheory.ihom K').map_id, Category.id_comp] at h
   exact h
 
+/-- Inverse naturality in the spectrum being smashed. -/
+@[reassoc]
+lemma mappingSpaceLevelSmashIso_inv_app_naturality_left
+    {X Y : SymmetricSpectrum} (f : X ⟶ Y) (K : PointedSSet.{0}) (E : SymmetricSpectrum) :
+    (mappingSpaceLevelSmashIso Y K).inv.app E ≫
+      (mappingSpaceBifunctor.map ((levelSmashRight K).map f).op).app E =
+    (CategoryTheory.ihom K).map ((mappingSpaceBifunctor.map f.op).app E) ≫
+      (mappingSpaceLevelSmashIso X K).inv.app E :=
+  (CommSq.mk (mappingSpaceLevelSmashIso_hom_app_naturality_left f K E) :
+    CommSq ((mappingSpaceBifunctor.map ((levelSmashRight K).map f).op).app E)
+      ((mappingSpaceLevelSmashIso Y K).app E).hom ((mappingSpaceLevelSmashIso X K).app E).hom
+      ((CategoryTheory.ihom K).map ((mappingSpaceBifunctor.map f.op).app E))).vert_inv.w.symm
+
+/-- Inverse naturality in the pointed simplicial set. -/
+@[reassoc]
+lemma mappingSpaceLevelSmashIso_inv_app_naturality_middle
+    (X : SymmetricSpectrum) {K K' : PointedSSet.{0}} (g : K ⟶ K') (E : SymmetricSpectrum) :
+    (mappingSpaceLevelSmashIso X K').inv.app E ≫
+      (mappingSpaceBifunctor.map ((levelSmash X).map g).op).app E =
+    (MonoidalClosed.pre g).app ((mappingSpace X).obj E) ≫
+      (mappingSpaceLevelSmashIso X K).inv.app E :=
+  (CommSq.mk (mappingSpaceLevelSmashIso_hom_app_naturality_middle X g E) :
+    CommSq ((mappingSpaceBifunctor.map ((levelSmash X).map g).op).app E)
+      ((mappingSpaceLevelSmashIso X K').app E).hom ((mappingSpaceLevelSmashIso X K).app E).hom
+      ((MonoidalClosed.pre g).app ((mappingSpace X).obj E))).vert_inv.w.symm
+
 end TauCeti.SymmetricSpectrum
 
 namespace CategoryTheory.Functor.PushoutObjObj
@@ -172,10 +206,8 @@ variable {X Y E : SymmetricSpectrum} {i : X ⟶ Y} {K L : PointedSSet.{0}} {j : 
 lemma mappingSpacePullbackObjObj_pt :
     (mappingSpacePullbackObjObj (E := E) Q).pt = (mappingSpace Q.pt).obj E := by rfl
 
--- Each projection is already a simp redex at the head of a composite. Registering the
--- reassociated versions as additional simp lemmas would duplicate those reductions.
 /-- The first projection restricts along the left coprojection and curries. -/
-@[simp, reassoc]
+@[reassoc]
 lemma mappingSpacePullbackObjObj_fst :
     (mappingSpacePullbackObjObj (E := E) Q).fst =
       eqToHom (mappingSpacePullbackObjObj_pt (E := E) Q) ≫
@@ -183,7 +215,7 @@ lemma mappingSpacePullbackObjObj_fst :
   exact (Category.id_comp _).symm
 
 /-- The second projection restricts along the right coprojection and curries. -/
-@[simp, reassoc]
+@[reassoc]
 lemma mappingSpacePullbackObjObj_snd :
     (mappingSpacePullbackObjObj (E := E) Q).snd =
       eqToHom (mappingSpacePullbackObjObj_pt (E := E) Q) ≫

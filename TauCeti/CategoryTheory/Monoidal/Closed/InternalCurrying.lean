@@ -16,7 +16,9 @@ This file supplements `Mathlib.CategoryTheory.Monoidal.Closed.InternalCurrying` 
 
 * `TauCeti.MonoidalClosed.ihomCurryNatIso`, internal currying natural in the target,
 * `TauCeti.MonoidalClosed.pre_tensorHom_app_comp_ihomCurryIso_hom`, simultaneous precomposition
-  in both tensor factors, and `CategoryTheory.MonoidalClosed.curry_square` for a tensor square,
+  in both tensor factors, and
+  `TauCeti.MonoidalClosed.pre_app_comp_ihomCurryIso_hom_of_comm`, the resulting square
+  of nested internal homs associated to a commutative tensor square,
 * `CategoryTheory.MonoidalClosed.unitNatIso_inv_app`: component formula for `unitNatIso.inv`;
 * `CategoryTheory.MonoidalClosed.ihomCurryIso_hom_comp_unitNatIso_inv`: comparing
   `ihomCurryIso A (𝟙_ C) Z` with `unitNatIso.inv` recovers precomposition by `(ρ_ A).inv`;
@@ -91,7 +93,9 @@ lemma ihomCurryNatIso_hom_app (A B X : C) [Closed A] [Closed B] [Closed (A ⊗ B
   apply uncurry_injective
   have h := conjugateEquiv_counit (ihom.adjunction (A ⊗ B))
     ((ihom.adjunction B).comp (ihom.adjunction A)) (tensorLeftTensor A B).inv X
-  rw [Adjunction.comp_counit_app, tensorLeftTensor_inv_app] at h
+  rw [ihomCurryNatIso, conjugateIsoEquiv_apply_hom]
+  simp only [Functor.comp_map, Adjunction.comp_counit_app, tensorLeftTensor_inv_app,
+    ihom.ihom_adjunction_counit] at h
   rw [ihomCurryIso_hom, uncurry_uncurry_ihomCurry]
   simp only [uncurry_eq, whiskerLeft_comp, Category.assoc]
   exact h
@@ -118,7 +122,10 @@ lemma pre_tensorHom_app_comp_ihomCurryIso_hom {A B A' B' : C}
     ← Category.assoc (ihomCurryIso _ _ _).hom]
   simp only [uncurry_pre_app, uncurry_natural_right]
   rw [uncurry_natural_left, uncurry_pre_app]
-  simp only [ihomCurryIso_hom, uncurry_uncurry_ihomCurry, tensorHom_def', comp_whiskerRight,
+  have h := uncurry_uncurry_comp_ihomCurryIso_hom (A := A') (B := B') (Z := Z)
+    (𝟙 ((ihom (A' ⊗ B')).obj Z))
+  rw [Category.id_comp, uncurry_id_eq_ev] at h
+  simp only [h, tensorHom_def', comp_whiskerRight,
     Category.assoc]
   rw [associator_inv_naturality_left_assoc, associator_inv_naturality_middle_assoc]
 

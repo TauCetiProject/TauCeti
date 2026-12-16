@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Spectra.LevelFactorization
 public import TauCeti.AlgebraicTopology.Spectra.MappingSpace.Lifting
-import TauCeti.CategoryTheory.CommSq
+import TauCeti.CategoryTheory.Functor.Basic
 
 /-!
 # Pushout-products and pullback-hom lifting for symmetric spectra

@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicTopology.SimplicialSet.Pointed.TrivialFibration
 public import TauCeti.AlgebraicTopology.Spectra.MappingSpace.LevelSmash
 public import TauCeti.CategoryTheory.LiftingProperties.ParametrizedAdjunction
-import TauCeti.AlgebraicTopology.Spectra.Colimits
 import TauCeti.AlgebraicTopology.Spectra.Limits
 
 /-!
@@ -19,9 +18,9 @@ test. A Kan fibration suffices when the based map is anodyne.
 
 For any spectrum map `p` and any class `S` of simplicial maps, it suffices to check the
 relative mapping-space lifting test on generators of a left class. The specialization to
-terminal `p` and all monomorphisms gives a trivial-fibration test for precomposition. Both
-use Joël Riou's `ParametrizedAdjunction.hasLiftingProperty_iff` through the two adjunctions
-for the simplicial tensor.
+terminal `p` and all monomorphisms gives a trivial-fibration test for precomposition.
+The two simplicial tensor adjunctions transpose lifting squares directly between the
+pullback corners.
 
 ## References
 
@@ -52,9 +51,10 @@ private lemma rlp_monomorphisms_of_mappingSpacePullbackObjObj
   have hπ := congrArg forgetBasepoint.map (Q.mappingSpacePullbackObjObj_π (E := E))
   have square := (forgetBasepoint.map_comp (Q.mappingSpacePullbackObjObj (E := E)).π t).symm.trans
     (hπ.trans (forgetBasepoint.map_comp e m))
-  refine (W.cancel_left_of_respectsIso (forgetBasepoint.map e) (forgetBasepoint.map m)).1 ?_
-  refine (congrArg (fun f ↦ W f) square).mp ?_
-  exact (W.cancel_right_of_respectsIso _ (forgetBasepoint.map t)).2 h
+  let iso := Arrow.isoMk' (forgetBasepoint.map (Q.mappingSpacePullbackObjObj (E := E)).π)
+    (forgetBasepoint.map m) (forgetBasepoint.mapIso ((mappingSpaceLevelSmashIso Y L).app E).symm)
+    (forgetBasepoint.mapIso (eqToIso (Q.mappingSpacePullbackObjObj_pt (E := E)))) square.symm
+  exact (W.arrow_mk_iso_iff iso).mp h
 
 /-- If mapping into `E` sends `i` to a trivial fibration, it does the same for the pushout
 product with any based monomorphism. -/
@@ -92,9 +92,7 @@ lemma rlp_simplicialMappingSpace_pullbackObjObjπ_of_llp_rlp
   refine simplicialTensorCotensorAdjunction₂.rlp_pullbackObjObjπ_of_llp_rlp
     simplicialTensorMappingSpaceAdjunction₂ hT hf R ?_
   intro K L j _
-  exact ⟨⟨Functor.PullbackObjObj.ofHasPullback simplicialCotensor j p⟩,
-    ⟨Functor.PushoutObjObj.ofHasPushout simplicialTensor j f⟩,
-    fun _ _ i _ ↦ ⟨Functor.PushoutObjObj.ofHasPushout simplicialTensor j i⟩⟩
+  exact ⟨Functor.PullbackObjObj.ofHasPullback simplicialCotensor j p⟩
 
 /-- Suppose that mapping into `E` sends each generator in `T` to a trivial fibration of
 underlying simplicial sets. Then this also holds for any map with the left lifting property
@@ -110,9 +108,8 @@ lemma rlp_monomorphisms_mappingSpaceBifunctor_map_app_of_llp_rlp
       (terminal.from E) terminalIsTerminal
   have h {X Y : SymmetricSpectrum} (i : X ⟶ Y) :
       (R i).π = ((mappingSpaceBifunctor.map i.op).app E).right := by
-    simp only [R, Functor.PullbackObjObj.ofIsTerminal_π, simplicialMappingSpace_map_app,
-      mappingSpaceBifunctor_map_app]
-    rfl
+    rw [show (R i).π = (simplicialMappingSpace.map i.op).app E from
+      Functor.PullbackObjObj.ofIsTerminal_π _ _ _ _, simplicialMappingSpace_map_app_eq_right]
   rw [← h f]
   refine rlp_simplicialMappingSpace_pullbackObjObjπ_of_llp_rlp ?_ hf (R f)
   intro X Y i hi
