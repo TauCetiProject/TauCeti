@@ -13,7 +13,7 @@ import TauCeti.Algebra.AlgebraicGroup.CharacterValue
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Splitting
 import TauCeti.Algebra.Coalgebra.Comodule.Weight.PointsAction
 import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
-import TauCeti.NumberTheory.NumberField.Units.Torsion
+import TauCeti.NumberTheory.NumberField.Units.Basic
 
 /-!
 # Neat powers of points of split groups
@@ -125,8 +125,7 @@ theorem isNeatPoint_mapValue_pow_torsionOrder
     IsNeatPoint (AlgHom.mapValue (IsScalarTower.toAlgHom k L K) g ^
       NumberField.Units.torsionOrder L) :=
   isNeatPoint_mapValue_pow_of_span_groupLike hspan (fun a ha ↦ Units.ext <| by
-    simpa using NumberField.Units.pow_torsionOrder_eq_one_of_isOfFinOrder
-      (Units.isOfFinOrder_val.mpr ha)) g
+    simpa using (Units.isOfFinOrder_val.mpr ha).pow_torsionOrder_eq_one) g
 
 end Split
 

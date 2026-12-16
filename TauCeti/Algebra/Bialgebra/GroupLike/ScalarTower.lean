@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Bialgebra.GroupLike.BaseChange
 public import TauCeti.Algebra.Bialgebra.GroupLike.ScalarAut
 import TauCeti.Algebra.Bialgebra.BaseChange
+import TauCeti.LinearAlgebra.TensorProduct.Submodule
 
 /-!
 # Characters over an extension of a splitting ring
@@ -73,30 +74,14 @@ theorem span_groupLike_eq_top_of_scalarTower
     (hspan : Submodule.span L
       (Set.range (_root_.GroupLike.val (R := L) (A := L ⊗[k] A))) = ⊤) :
     Submodule.span K (Set.range (_root_.GroupLike.val (R := K) (A := K ⊗[k] A))) = ⊤ := by
-  set p := Submodule.span K (Set.range (_root_.GroupLike.val (R := K) (A := K ⊗[k] A)))
-  set φ := Algebra.TensorProduct.map (IsScalarTower.toAlgHom k L K) (AlgHom.id k A)
-  have hsmul (c : L) (y : L ⊗[k] A) : φ (c • y) = algebraMap L K c • φ y := by
-    induction y using TensorProduct.inductionOn with
-    | tmul a b => simp [φ, Algebra.smul_def]
-    | add y z hy hz => simp only [smul_add, map_add, hy, hz]
-  -- `φ` maps the `L`-span of the characters of `L ⊗[k] A` into the `K`-span of their extensions.
-  have hφ (y : L ⊗[k] A) : φ y ∈ p := by
-    have hy : y ∈ Submodule.span L
-        (Set.range (_root_.GroupLike.val (R := L) (A := L ⊗[k] A))) := hspan ▸ Submodule.mem_top
-    induction hy using Submodule.span_induction with
-    | mem _ h =>
-      obtain ⟨ψ, rfl⟩ := h
-      rw [← val_groupLikeScalarTowerHom (K := K)]
-      exact Submodule.subset_span ⟨_, rfl⟩
-    | zero => simp
-    | add _ _ _ _ hy hz => rw [map_add]; exact p.add_mem hy hz
-    | smul c y _ hy => rw [hsmul]; exact p.smul_mem _ hy
-  refine Submodule.eq_top_iff'.mpr fun y ↦ ?_
-  induction y using TensorProduct.inductionOn with
-  | tmul a b =>
-    rw [show a ⊗ₜ[k] b = a • φ (1 ⊗ₜ b) by simp [φ, TensorProduct.smul_tmul']]
-    exact p.smul_mem a (hφ _)
-  | add y z hy hz => exact p.add_mem hy hz
+  -- Extend scalars to `K` in two stages, then identify `K ⊗[L] (L ⊗[k] A)` with `K ⊗[k] A`.
+  have h := congrArg (Submodule.map
+    (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k L A K).toLinearEquiv.toLinearMap)
+    (span_one_tmul_eq_top (A := K) hspan)
+  rw [Submodule.map_span, Submodule.map_top, LinearEquiv.range] at h
+  refine eq_top_iff.mpr (h ▸ Submodule.span_mono ?_)
+  rintro _ ⟨_, ⟨x, rfl⟩, rfl⟩
+  exact ⟨groupLikeScalarTowerHom x, by simp⟩
 
 end Map
 
