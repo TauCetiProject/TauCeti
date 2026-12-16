@@ -93,7 +93,7 @@ theorem ae_tendsto_sub_integral_of_lipschitzWith_complex {ι : ℕ → Type*} [�
       ∫ ω', F n (WithLp.toLp 2 (G n ω')) ∂P) atTop (𝓝 0) := by
   -- A Lipschitz function is integrable under the standard Gaussian law of the array.
   have hint (n : ℕ) : Integrable (fun ω ↦ F n (WithLp.toLp 2 (G n ω))) P :=
-    (HasLaw.comp ⟨by fun_prop, map_pi_eq_stdGaussian⟩ (hG n)).integrable_comp
+    (hG n).toLp_stdGaussian.integrable_comp
       (IsGaussian.integrable_of_lipschitzWith (hF n))
   have hre := ae_tendsto_sub_integral_of_lipschitzWith hG (F := fun n x ↦ (F n x).re)
     fun n ↦ lipschitzWith_iff_norm_sub_le.2 fun x y ↦ by
