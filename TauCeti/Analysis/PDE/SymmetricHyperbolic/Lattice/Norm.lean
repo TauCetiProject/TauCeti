@@ -96,7 +96,7 @@ theorem gridNormSq_le_of_abs_le {h M : ℝ} (hh : 0 ≤ h) {J : ℤ} (hJ : 0 ≤
 /-- The squared norm scales by the square of a scalar. -/
 theorem gridNormSq_smul (h c : ℝ) (v : State n N) :
     gridNormSq h (c • v) = c ^ 2 * gridNormSq h v := by
-  rw [gridNormSq_def, gridNormSq_def, Finsupp.coe_smul, gridPairing_smul_left,
+  rw [gridNormSq_def, gridNormSq_def, FunLike.coe_smul, gridPairing_smul_left,
     gridPairing_smul_right]
   ring
 
@@ -108,7 +108,7 @@ theorem gridNormSq_smul (h c : ℝ) (v : State n N) :
 /-- The parallelogram identity for the discrete norm. -/
 theorem gridNormSq_add_add_gridNormSq_sub (h : ℝ) (v w : State n N) :
     gridNormSq h (v + w) + gridNormSq h (v - w) = 2 * gridNormSq h v + 2 * gridNormSq h w := by
-  simp only [gridNormSq_def, Finsupp.coe_add, Finsupp.coe_sub, gridPairing_add_left,
+  simp only [gridNormSq_def, FunLike.coe_add, FunLike.coe_sub, gridPairing_add_left,
     gridPairing_add_right, gridPairing_sub_left, gridPairing_sub_right, gridPairing_comm h w v]
   ring
 
@@ -182,7 +182,7 @@ theorem gridPairing_sq_le (h : ℝ) (v w : State n N) :
 /-- Expansion of the squared norm of a sum. -/
 theorem gridNormSq_add (h : ℝ) (v w : State n N) :
     gridNormSq h (v + w) = gridNormSq h v + 2 * gridPairing h v w + gridNormSq h w := by
-  simp only [gridNormSq_def, Finsupp.coe_add, gridPairing_add_left, gridPairing_add_right,
+  simp only [gridNormSq_def, FunLike.coe_add, gridPairing_add_left, gridPairing_add_right,
     gridPairing_comm h w v]
   ring
 

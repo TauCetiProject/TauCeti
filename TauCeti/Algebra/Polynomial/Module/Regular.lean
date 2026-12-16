@@ -76,7 +76,7 @@ private theorem exists_ne_zero_forall_coeff_smul_eq_zero {f : R[X]} {x : Polynom
   have hgt : ∀ i, l < i → f.coeff i • x = 0 := fun i hi ↦
     by_contra fun h ↦ (T.le_max' i (hT i h)).not_gt hi
   have hld : f.coeff l • x.coeff d = 0 := by
-    rw [← coeff_smul_add_of_forall_lt hgt hxgt, hfx, coeff_zero, Finsupp.zero_apply]
+    rw [← coeff_smul_add_of_forall_lt hgt hxgt, hfx, coeff_zero, zero_apply]
   -- So `f.coeff l • x` is killed by `f`, and its support is that of `x` without `d`, at most.
   refine ih _ ?_ hl (by rw [smul_comm, hfx, smul_zero]) rfl
   rw [← h, coeff_smul]

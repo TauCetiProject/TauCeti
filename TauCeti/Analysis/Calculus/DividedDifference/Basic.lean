@@ -34,6 +34,8 @@ difference of `f` is `f' 0`, and the nodal weights vanish.
 
 ## Main results
 
+* `TauCeti.dividedDifference_of_last_eq`: when the first and the last node agree, the divided
+  difference is `f⁽ⁿ⁾(x₀) / n!`.
 * `TauCeti.dividedDifference_eq_iteratedDeriv_of_forall_eq`: on a single repeated node `c`, the
   divided difference is `f⁽ⁿ⁾(c) / n!`.
 * `TauCeti.dividedDifference_const`, `TauCeti.dividedDifference_add`,
@@ -114,13 +116,19 @@ theorem dividedDifference_succ_of_ne {n : ℕ} {x : Fin (n + 2) → 𝕜}
         (x (Fin.last (n + 1)) - x 0) := by
   simp only [dividedDifference_succ, h, ↓reduceIte]
 
+/-- If the first and the last of `n + 1` nodes are equal, the divided difference is the normalized
+derivative `f⁽ⁿ⁾(x₀) / n!`, also for a single node. -/
+theorem dividedDifference_of_last_eq {n : ℕ} {x : Fin (n + 1) → 𝕜} (h : x (Fin.last n) = x 0) :
+    dividedDifference f n x = iteratedDeriv n f (x 0) / n.factorial := by
+  cases n with
+  | zero => simp
+  | succ n => exact dividedDifference_succ_of_eq f h.symm
+
 /-- On a single repeated node `c` the divided difference is the normalized derivative
 `f⁽ⁿ⁾(c) / n!`. -/
 theorem dividedDifference_eq_iteratedDeriv_of_forall_eq {n : ℕ} {x : Fin (n + 1) → 𝕜} {c : 𝕜}
     (h : ∀ i, x i = c) : dividedDifference f n x = iteratedDeriv n f c / n.factorial := by
-  cases n with
-  | zero => simp [h]
-  | succ n => rw [dividedDifference_succ_of_eq f (by rw [h, h]), h]
+  rw [dividedDifference_of_last_eq f ((h _).trans (h _).symm), h]
 
 /-- The divided difference of a constant function is the constant on one node and `0` on more
 nodes. -/

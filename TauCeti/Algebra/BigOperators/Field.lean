@@ -69,6 +69,8 @@ as `w` tends to infinity.
   zero.
 * `Finset.prod_Icc_one_sub_inv_sq`: the telescoping product
   `∏_{2 ≤ m ≤ n + 1} (1 - m⁻²) = (n + 2) / (2 (n + 1))` in a field of characteristic zero.
+* `Finset.prod_Ico_div_add_one`: for `a ≤ b` with `b ≠ 0`, the telescoping product
+  `∏_{a ≤ j < b} j / (j + 1) = a / b` in a field of characteristic zero.
 * `Finset.prod_Icc_one_add_div_intCast_add_mul`: in a field of characteristic zero, the product of
   `1 + ζ / (m + β)` over `-M ≤ m ≤ M` times the `M`-th partial Euler product
   `β ∏_{k < M} (1 - β ^ 2 / (k + 1) ^ 2)` for `β` is the one for `β + ζ`.
@@ -311,6 +313,21 @@ theorem prod_Icc_one_sub_inv_sq {K : Type*} [Field K] [CharZero K] (n : ℕ) :
     push_cast
     field_simp
     ring
+
+/-- **A telescoping product.** In a field of characteristic zero, for natural numbers `a ≤ b` with
+`b ≠ 0`, `∏_{a ≤ j < b} j / (j + 1) = a / b`. -/
+theorem prod_Ico_div_add_one {K : Type*} [Field K] [CharZero K] {a b : ℕ} (hab : a ≤ b)
+    (hb : b ≠ 0) : ∏ j ∈ Ico a b, (j : K) / (j + 1) = a / b := by
+  have key : (∏ j ∈ Ico a b, (j : K) / (j + 1)) * b = a := by
+    clear hb
+    induction b, hab using Nat.le_induction with
+    | base => simp
+    | succ b hab ih =>
+      have h1 : (b : K) + 1 ≠ 0 := Nat.cast_add_one_ne_zero b
+      rw [prod_Ico_succ_top hab, ← ih]
+      push_cast
+      field_simp
+  exact eq_div_of_mul_eq (Nat.cast_ne_zero.2 hb) key
 
 /-- The product of `1 + ζ / (m + β)` over `-M ≤ m ≤ M`, times the `M`-th partial Euler product
 for `β`, is the `M`-th partial Euler product for `β + ζ`. -/

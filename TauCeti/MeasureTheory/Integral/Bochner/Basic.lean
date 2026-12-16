@@ -135,6 +135,8 @@ for set and probability integrals.
   pair of sets `s ⊆ S` to any `f` close to `K` in square mean on `S`.
 * `measureReal_inter_lt_le_setIntegral_max_sub_sq_div` is Chebyshev's inequality for truncations:
   the level set `{l < g}` in `s` has measure at most `∫_s ((g - k)⁺)² / (l - k)²`.
+* `MeasureTheory.MemLp.sub_integral`: on a finite measure space, subtracting its integral from a
+  function in `Lᵖ` leaves it in `Lᵖ`.
 * `ae_le_of_setIntegral_max_sub_sq_eq_zero` gives `g ≤ k` almost everywhere on `s` when the
   squared truncation `((g - k)⁺)²` has zero integral over `s`.
 * `integral_sq_le_two_mul_integral_sq_add` and `sqrt_integral_sq_le_of_ae_abs_sub_le`: if `u²` is
@@ -1219,3 +1221,9 @@ theorem aestronglyMeasurable_of_integrableOn_sub_pow_smul {E : Type*} [Seminorme
         exact pow_ne_zero _ (sub_pos.mpr ht).ne')).mp hf.aestronglyMeasurable
 
 end TauCeti
+
+/-- On a finite measure space, the centered function `X - ∫ X` is in `Lᵖ` when `X` is. -/
+theorem MeasureTheory.MemLp.sub_integral {Ω E : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    [IsFiniteMeasure μ] [NormedAddCommGroup E] [NormedSpace ℝ E] {p : ℝ≥0∞} {X : Ω → E}
+    (hX : MemLp X p μ) : MemLp (fun ω ↦ X ω - ∫ ω', X ω' ∂μ) p μ :=
+  hX.sub (memLp_const _)

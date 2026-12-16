@@ -15,6 +15,7 @@ public import TauCeti.RingTheory.HahnSeries.Multiplication
 import Mathlib.Data.Int.Interval
 import Mathlib.LinearAlgebra.Dimension.Finite
 import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
+import TauCeti.LinearAlgebra.LinearIndependent.Sequence
 
 /-!
 # Scalar extension and module-valued Hahn series
@@ -310,23 +311,17 @@ theorem tensorProductToHahnModule_int_surjective_iff [Module.Free R V] :
   constructor
   · intro hsurj
     by_contra hfinite
-    let b := Module.Free.chooseBasis R V
-    have : Infinite (Module.Free.ChooseBasisIndex R V) := by
-      apply not_finite_iff_infinite.mp
-      intro h
-      let := h
-      exact hfinite (Module.Finite.of_basis b)
-    let e := Infinite.natEmbedding (Module.Free.ChooseBasisIndex R V)
-    let c : ℤ → V := fun n ↦ if 0 ≤ n then b (e n.toNat) else 0
+    obtain ⟨v, hv⟩ := Module.exists_linearIndependent_nat_of_not_finite hfinite
+    let c : ℤ → V := fun n ↦ if 0 ≤ n then v n.toNat else 0
     have hc : BddBelow (Function.support c) := by
       refine ⟨0, fun n hn ↦ ?_⟩
       by_contra h
       exact hn (by simp [c, h])
     let x : HahnModule ℤ R V := of R (HahnSeries.ofSuppBddBelow c hc)
-    have hx (n : ℕ) : ((of R).symm x).coeff (n : ℤ) = b (e n) := by
+    have hx (n : ℕ) : ((of R).symm x).coeff (n : ℤ) = v n := by
       simp [x, c]
     have hli : LinearIndependent R (fun n : ℕ ↦ ((of R).symm x).coeff (n : ℤ)) := by
-      simpa only [hx, Function.comp_def] using b.linearIndependent.comp e e.injective
+      simpa only [hx] using hv
     exact notMem_range_tensorProductToHahnModule_of_linearIndependent x
       (fun n : ℕ ↦ (n : ℤ)) hli (hsurj x)
   · intro h

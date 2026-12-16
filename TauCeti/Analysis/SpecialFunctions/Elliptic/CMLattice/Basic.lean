@@ -99,6 +99,11 @@ theorem cmOmega_def : cmOmega d = (1 + (√(d : ℝ) : ℂ) * I) / 2 := (rfl)
 @[simp] theorem im_cmOmega : (cmOmega d).im = √(d : ℝ) / 2 := by
   simp [cmOmega]
 
+/-- For `d ≠ 0`, `ω` is not real: `(cmOmega d).im ≠ 0`. -/
+theorem im_cmOmega_ne_zero (hd : d ≠ 0) : (cmOmega d).im ≠ 0 := by
+  rw [im_cmOmega]
+  exact (half_pos (Real.sqrt_pos.mpr (by exact_mod_cast Nat.pos_of_ne_zero hd))).ne'
+
 /-- `ω + conj(ω) = 1`. -/
 theorem cmOmega_add_conj : cmOmega d + (starRingEnd ℂ) (cmOmega d) = 1 := by
   apply Complex.ext <;> norm_num
@@ -219,6 +224,11 @@ theorem IsCMPoint.of_lattice_eq {L' : PeriodPair} (h : L.IsCMPoint d t)
   two_mul_mem := hL ▸ h.two_mul_mem
   cmOmega_mul_notMem := hL ▸ h.cmOmega_mul_notMem
   conj_cmOmega_mul_notMem := hL ▸ h.conj_cmOmega_mul_notMem
+
+/-- For a CM point of `L`, `cmOmega d` lies in the multiplier order `L.lattice.leftOrder`. -/
+theorem IsCMPoint.cmOmega_mem_leftOrder (h : L.IsCMPoint d t) :
+    cmOmega d ∈ L.lattice.leftOrder :=
+  Submodule.mem_leftOrder_iff.mpr fun _ hl ↦ h.cmOmega_mul_mem hl
 
 /-- Being a CM lattice depends only on the lattice of the period pair. -/
 theorem IsCMLattice.of_lattice_eq {L' : PeriodPair} (h : L.IsCMLattice d t a₁)
@@ -650,5 +660,12 @@ theorem leftOrder_lattice_eq_complexOrder_iff (hd : Squarefree d)
   have h4 := TauCeti.Int.not_four_dvd_of_squarefree (Int.squarefree_natCast.mpr hd)
   exact ⟨fun h _ hl ↦ cmOmega_mul_mem_of_leftOrder_eq (by omega) h hl,
     fun hL ↦ leftOrder_eq_complexOrder_of_cmOmega_mul_mem hd hL hn⟩
+
+/-- A ring endomorphism of `ℂ` fixing `cmOmega d` fixes every multiplier of a period lattice closed
+under `cmOmega d`. -/
+theorem map_eq_self_of_cmOmega_mem (hω : cmOmega d ∈ L.lattice.leftOrder) {σ : ℂ →+* ℂ}
+    (hσ : σ (cmOmega d) = cmOmega d) {a : ℂ} (ha : a ∈ L.lattice.leftOrder) : σ a = a := by
+  have hd4 := L.mod_four_eq_three_of_cmOmega_mul_mem (Submodule.mem_leftOrder_iff.mp hω)
+  exact L.map_eq_self_of_mem_leftOrder_lattice hω (im_cmOmega_ne_zero (by omega)) hσ ha
 
 end PeriodPair

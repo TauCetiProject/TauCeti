@@ -276,7 +276,7 @@ theorem exists_norm_le_mul_norm_inclusionLp_add_sum_norm_lineDerivCLM (hp : 1 < 
   refine ⟨K, fun u ↦ ?_⟩
   have h := hK.le_mul_dist u 0
   rw [dist_zero_right, map_zero, dist_zero_right] at h
-  refine h.trans (mul_le_mul_of_nonneg_left ?_ K.property)
+  refine h.trans (mul_le_mul_of_nonneg_left ?_ K.val_nonneg)
   rw [gradientCLM, ContinuousLinearMap.prod_apply, Prod.norm_def]
   refine max_le ?_ ((pi_norm_le_iff_of_nonneg (by positivity)).2 fun i ↦ ?_)
   · rw [← norm_toLp_eq, toLp_inclusion]

@@ -14,12 +14,14 @@ import TauCeti.NumberTheory.LFunctions.Zeros.ZeroFreeRegion.ExceptionFree
 import TauCeti.NumberTheory.LSeries.Quadratic.Character
 
 /-!
-# Siegel's theorem without an exceptional character
+# A uniform lower bound for `L(1, χ)`, strengthening Siegel's theorem
 
 There is an absolute constant `c > 0` such that `L(1, χ) ≥ c / log N` for every nonprincipal
 quadratic Dirichlet character `χ` of level `N`, primitive or not
-(`TauCeti.quadratic_LFunction_one_lower_bound`). For a primitive character the level is its
-conductor `q`. Since `log q ≤ q ^ ε / ε`, the bound implies Siegel's bound
+(`TauCeti.quadratic_LFunction_one_lower_bound`). This is stronger than Siegel's classical theorem,
+which gives for each `ε > 0` a constant `c_ε > 0` with `L(1, χ) ≥ c_ε q ^ (-ε)`, where `c_ε`
+depends on `ε`. For a primitive character the level is its conductor `q`. Since
+`log q ≤ q ^ ε / ε`, the bound implies Siegel's bound
 `L(1, χ) ≥ c ε q ^ (-ε)` for every `ε > 0`, with the same `c` for every `ε`
 (`TauCeti.exists_pos_mul_mul_rpow_neg_le_LFunction_one_re`). For the character `χ_D` of a
 fundamental discriminant `D ≠ 1`, of conductor `|D|`, it reads `L(1, χ_D) ≥ c / log |D|`
@@ -64,9 +66,15 @@ open scoped ComplexOrder
 
 namespace TauCeti
 
-/-- **Siegel's theorem without an exceptional character.** There is an absolute constant `c > 0`
-such that `c / log N ≤ L(1, χ)` for every nonprincipal quadratic Dirichlet character `χ` of every
-level `N`, primitive or not. For a primitive character the level is its conductor. -/
+/-- **A uniform lower bound for `L(1, χ)` of quadratic characters.** There is an absolute constant
+`c > 0` such that `c / log N ≤ L(1, χ)` for every nonprincipal quadratic Dirichlet character `χ` of
+every level `N`, primitive or not. For a primitive character the level is its conductor.
+
+This strengthens Siegel's classical theorem (`L(1, χ) ≥ c_ε N ^ (-ε)` with `c_ε` depending on
+`ε`), which follows from it (`TauCeti.exists_pos_mul_mul_rpow_neg_le_LFunction_one_re`). The
+uniform logarithmic bound rests on the uniform exclusion of Landau–Siegel zeros
+(`TauCeti.LFunctions.exists_pos_re_le_one_sub_div_log_of_LFunction_eq_zero`), with no case split on
+an exceptional character. -/
 theorem quadratic_LFunction_one_lower_bound :
     ∃ c : ℝ, 0 < c ∧ ∀ (N : ℕ) [NeZero N] (χ : DirichletCharacter ℂ N), χ.IsQuadratic →
       χ ≠ 1 → c / Real.log N ≤ (χ.LFunction 1).re := by
@@ -105,10 +113,14 @@ theorem quadratic_LFunction_one_lower_bound :
     _ ≤ Real.exp (-B) * f σ₁ := by gcongr; exact h2.trans hσ₁
     _ ≤ (χ.LFunction 1).re := hf1 ▸ h1
 
-/-- **Siegel's theorem for the character of a fundamental discriminant.** There is an absolute
+/-- **A uniform lower bound for `L(1, χ_D)` for a fundamental discriminant.** There is an absolute
 constant `c > 0` such that every fundamental discriminant `D ≠ 1` satisfies
 `c / log |D| ≤ L(1, χ_D)`, read for the real part of `L(1, χ_D)`. This is
-`TauCeti.quadratic_LFunction_one_lower_bound` applied to `χ_D` at its level `|D|`. -/
+`TauCeti.quadratic_LFunction_one_lower_bound` applied to `χ_D` at its level `|D|`.
+
+It strengthens Siegel's classical theorem (`L(1, χ_D) ≥ c_ε |D| ^ (-ε)` for each `ε > 0`), and,
+like the bound it specialises, rests on the uniform exclusion of Landau–Siegel zeros
+(`TauCeti.LFunctions.exists_pos_re_le_one_sub_div_log_of_LFunction_eq_zero`). -/
 theorem fundamentalDiscriminantCharCast_LFunction_one_lower_bound :
     ∃ c > 0, ∀ (D : ℤ) (hD : Int.IsFundamentalDiscr D) [NeZero D.natAbs], D ≠ 1 →
       c / Real.log |(D : ℝ)| ≤

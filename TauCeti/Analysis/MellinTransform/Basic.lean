@@ -100,6 +100,8 @@ substitution rescales the parameter, and multiplying the kernel by a complex pow
   `(0, ∞)` with compact positive closed support `tsupport f ∩ Ioi 0` is Mellin convergent at every
   exponent, and the Mellin transform of any function with compact positive closed support is
   entire.
+* `ContinuousLinearMap.map_mellin`: continuous linear maps commute with convergent Mellin
+  transforms.
 * `TauCeti.mellinConvergent_ofReal_of_support_inter_Ioi_subset_Icc`: a real function vanishing on
   `(0, ∞)` off a compact interval `[a, b]` with `0 < a`, with `x ↦ f x / x` integrable on
   `(0, ∞)`, converges at every exponent.
@@ -787,6 +789,15 @@ theorem IsCompact.differentiable_mellin_of_tsupport_inter_Ioi
   · rw [show mellin f = 0 from funext fun s ↦ integral_undef fun h ↦
       hf (MellinConvergent.locallyIntegrableOn (s := s) h)]
     exact differentiable_const 0
+
+/-- A continuous linear map commutes with the Mellin transform of a function whose Mellin
+transform converges. -/
+theorem ContinuousLinearMap.map_mellin {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    [CompleteSpace E] [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F] (L : E →L[ℂ] F)
+    {f : ℝ → E}
+    {s : ℂ} (hf : MellinConvergent f s) : L (mellin f s) = mellin (fun t ↦ L (f t)) s := by
+  rw [mellin, mellin, ← L.integral_comp_comm hf]
+  simp only [map_smul]
 
 namespace TauCeti
 

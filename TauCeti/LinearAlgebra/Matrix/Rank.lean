@@ -45,6 +45,8 @@ self-adjoint for the Hermitian form making the basis orthonormal.
   kernel dimension of a matrix over a field (in general, and with independent rows).
 * `Matrix.finrank_ker_mulVecLin_le_card`: the kernel dimension of a matrix over a field is at most
   its number of columns.
+* `Matrix.rank_eq_of_ker_mulVecLin_eq`: over a field, matrices with the same kernel have the same
+  rank.
 * `Matrix.ker_mulVecLin_eq_span_of_dotProduct_eq_zero`: for an independent family `x` orthogonal
   to the independent rows of a matrix `A`, with complementary sizes, the kernel of `A` is the span
   of `x`.
@@ -369,6 +371,17 @@ theorem finrank_ker_mulVecLin {K m ι : Type*} [Field K] [Fintype ι] (A : Matri
     Module.finrank K (LinearMap.ker A.mulVecLin) = Fintype.card ι - A.rank := by
   have h := A.mulVecLin.finrank_range_add_finrank_ker
   rw [finrank_range_mulVecLin, Module.finrank_fintype_fun_eq_card] at h
+  omega
+
+/-- Over a field, two matrices with the same column index type (possibly different row types)
+and the same kernel have the same rank. -/
+theorem rank_eq_of_ker_mulVecLin_eq {K m m' ι : Type*} [Field K] [Fintype ι] {A : Matrix m ι K}
+    {B : Matrix m' ι K} (h : LinearMap.ker A.mulVecLin = LinearMap.ker B.mulVecLin) :
+    A.rank = B.rank := by
+  have hA := A.finrank_ker_mulVecLin
+  rw [h, B.finrank_ker_mulVecLin] at hA
+  have := A.rank_le_card_width
+  have := B.rank_le_card_width
   omega
 
 /-- Over a field, a matrix has rank less than its number of columns exactly when some nonzero

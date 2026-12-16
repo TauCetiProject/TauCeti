@@ -344,7 +344,7 @@ theorem mono_exponent (h : HasStandardKernel T K C δ) {δ' : ℝ} (hδ' : 0 < �
       rw [Real.rpow_add hd, Real.div_rpow dist_nonneg hd.le]
       field_simp
     rw [key, key]
-    refine div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left ?_ C.property) (by positivity)
+    refine div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left ?_ C.val_nonneg) (by positivity)
     exact Real.rpow_le_rpow_of_exponent_ge' (div_nonneg dist_nonneg hd.le)
       ((div_le_one hd).2 (by linarith [dist_nonneg (x := y) (y := y')])) hδ'.le hδ
   ae_apply_eq_integral := h.ae_apply_eq_integral
@@ -578,7 +578,7 @@ theorem adjoint (h : HasStandardKernel T K C δ) :
       ⟨C * r ^ (-(Module.finrank ℝ V : ℝ)), fun x y hxy ↦
         (h.norm_opKernel_le x y (dist_pos.1 (hr.trans_le hxy))).trans
           (mul_le_mul_of_nonneg_left
-            (Real.rpow_le_rpow_of_nonpos hr hxy (neg_nonpos.2 (Nat.cast_nonneg _))) C.property)⟩
+            (Real.rpow_le_rpow_of_nonpos hr hxy (neg_nonpos.2 (Nat.cast_nonneg _))) C.val_nonneg)⟩
     filter_upwards [ContinuousLinearMap.ae_adjoint_apply_eq_integral T
       h.stronglyMeasurable_opKernel hk h.ae_apply_eq_integral_opKernel g hs hg] with x hx hxs
     simp_rw [hx hxs, adjoint_opKernel]
