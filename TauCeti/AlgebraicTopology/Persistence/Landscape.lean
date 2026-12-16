@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Persistence.Bottleneck
+public import TauCeti.Analysis.SpecialFunctions.BarTent
 public import TauCeti.Data.List.GetD
 public import Mathlib.Data.Multiset.Sort
 
@@ -32,7 +33,6 @@ most `2 c` (`TauCeti.landscape_lipschitz_bounded`).
 
 ## Main definitions
 
-* `TauCeti.barTent p t`: the tent function of the bar `p`.
 * `TauCeti.landscape D k t`: the `k`-th landscape function of the multiset of bars `D`.
 
 ## Main results
@@ -58,69 +58,6 @@ noncomputable section
 open scoped ENNReal
 
 namespace TauCeti
-
-/-! ### Tent functions -/
-
-/-- The tent function of the bar `p = (b, d)`: `max 0 (min (t - b) (d - t))`, a hat of height
-`(d - b) / 2` supported on `[b, d]`, identically zero when `d ≤ b`. -/
-def barTent (p : ℝ × ℝ) (t : ℝ) : ℝ := max 0 (min (t - p.1) (p.2 - t))
-
-/-- Unfolding `TauCeti.barTent`. -/
-theorem barTent_def (p : ℝ × ℝ) (t : ℝ) : barTent p t = max 0 (min (t - p.1) (p.2 - t)) :=
-  (rfl)
-
-/-- Tent functions are nonnegative. -/
-theorem barTent_nonneg (p : ℝ × ℝ) (t : ℝ) : 0 ≤ barTent p t :=
-  le_max_left _ _
-
-/-- A bar with a positive tent value at `t` is born before `t` and dies after `t`. -/
-theorem lt_and_lt_of_barTent_pos {p : ℝ × ℝ} {t : ℝ} (h : 0 < barTent p t) : p.1 < t ∧ t < p.2 := by
-  rw [barTent_def, lt_max_iff, lt_min_iff] at h
-  rcases h with h | ⟨h₁, h₂⟩
-  · exact absurd h (lt_irrefl 0)
-  · exact ⟨sub_pos.1 h₁, sub_pos.1 h₂⟩
-
-/-- A bar with a positive tent value has birth strictly before death. -/
-theorem fst_lt_snd_of_barTent_pos {p : ℝ × ℝ} {t : ℝ} (h : 0 < barTent p t) : p.1 < p.2 := by
-  obtain ⟨hb, hd⟩ := lt_and_lt_of_barTent_pos h
-  exact hb.trans hd
-
-/-- A nonnegative bound on half the bar length bounds its tent value. -/
-theorem barTent_le {p : ℝ × ℝ} {c : ℝ} (hc : 0 ≤ c) (hp : p.2 - p.1 ≤ 2 * c) (t : ℝ) :
-    barTent p t ≤ c :=
-  max_le hc (min_le_of_add_le_two_nsmul (by simpa only [sub_add_sub_cancel', two_nsmul,
-    two_mul] using hp))
-
-/-- The tent function of a reversed or empty bar, with `p.2 ≤ p.1`, vanishes. -/
-theorem barTent_eq_zero_of_le {p : ℝ × ℝ} (h : p.2 ≤ p.1) (t : ℝ) : barTent p t = 0 :=
-  le_antisymm (barTent_le le_rfl (by simpa using sub_nonpos.2 h) t) (barTent_nonneg p t)
-
-/-- The tent value of a bar with ordered endpoints is at most half its length. -/
-theorem barTent_le_half_sub {p : ℝ × ℝ} (h : p.1 ≤ p.2) (t : ℝ) :
-    barTent p t ≤ (p.2 - p.1) / 2 :=
-  barTent_le (div_nonneg (sub_nonneg.2 h) zero_le_two) (mul_div_cancel₀ _ two_ne_zero).ge t
-
-/-- Comparison of tent values: if `t - p.1 ≤ s - q.1 + δ` and `p.2 - t ≤ q.2 - s + δ` with
-`0 ≤ δ`, then `barTent p t ≤ barTent q s + δ`. -/
-theorem barTent_le_barTent_add {p q : ℝ × ℝ} {s t δ : ℝ} (hδ : 0 ≤ δ) (h₁ : t - p.1 ≤ s - q.1 + δ)
-    (h₂ : p.2 - t ≤ q.2 - s + δ) : barTent p t ≤ barTent q s + δ := by
-  refine max_le (add_nonneg (barTent_nonneg q s) hδ) ?_
-  calc min (t - p.1) (p.2 - t) ≤ min (s - q.1 + δ) (q.2 - s + δ) := min_le_min h₁ h₂
-    _ = min (s - q.1) (q.2 - s) + δ := min_add_add_right _ _ _
-    _ ≤ barTent q s + δ := add_le_add_left (le_max_right _ _) _
-
-/-- Tent functions are `1`-Lipschitz in time. -/
-theorem barTent_le_barTent_add_abs_sub (p : ℝ × ℝ) (s t : ℝ) :
-    barTent p t ≤ barTent p s + |t - s| :=
-  barTent_le_barTent_add (abs_nonneg _) (by linarith [le_abs_self (t - s)])
-    (by linarith [neg_abs_le (t - s)])
-
-/-- Tent functions are `1`-Lipschitz in the bar, for the `ℓ^∞` distance of the plane. -/
-theorem barTent_le_barTent_add_max (p q : ℝ × ℝ) (t : ℝ) :
-    barTent p t ≤ barTent q t + max |p.1 - q.1| |p.2 - q.2| :=
-  barTent_le_barTent_add ((abs_nonneg _).trans (le_max_left _ _))
-    (by linarith [neg_abs_le (p.1 - q.1), le_max_left |p.1 - q.1| |p.2 - q.2|])
-    (by linarith [le_abs_self (p.2 - q.2), le_max_right |p.1 - q.1| |p.2 - q.2|])
 
 /-! ### Landscape functions -/
 
