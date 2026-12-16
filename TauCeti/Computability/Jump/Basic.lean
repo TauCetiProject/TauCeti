@@ -41,6 +41,7 @@ of the set oracles.
   one-one equivalent.
 * `Set.oneOneReducible_jump`, `Set.turingReducible_jump`: `Z` reduces to its jump.
 * `Set.not_jump_turingReducible`: the jump of `Z` is not computable relative to `Z`.
+* `Set.infinite_jump`: the jump of every set is infinite.
 * `Set.not_computablePred_mem_jump`: in particular, no jump is computable.
 * `Set.rePred_mem_jump_of_computablePred`, `Set.rePred_mem_jump_empty`: the jump of a computable
   set, and in particular the halting set `(∅ : Set ℕ).jump`, is c.e.
@@ -188,6 +189,13 @@ theorem not_jump_turingReducible : ¬TuringReducible Z.jump.oracle Z.oracle := b
 /-- **No jump is computable:** membership in `Z'` is not a computable predicate. -/
 theorem not_computablePred_mem_jump : ¬ComputablePred (· ∈ Z.jump) := fun h =>
   Z.not_jump_turingReducible <| ((turingReducible_empty_iff _).2 h).trans (empty_turingReducible _)
+
+/-- The jump `Z'` of any set `Z` is infinite. -/
+theorem infinite_jump (Z : Set ℕ) : Z.jump.Infinite :=
+  (Set.infinite_range_of_injective (f := Code.zero.haltingIndex) fun _ _ h =>
+    (Code.haltingIndex_inj.1 h).2).mono <| by
+    rintro _ ⟨n, rfl⟩
+    simp [mem_jump]
 
 /-- Diagonal evaluation of the oracle-program numbering is recursive in the oracle of `Z`. -/
 theorem recursiveIn_eval_diag :
