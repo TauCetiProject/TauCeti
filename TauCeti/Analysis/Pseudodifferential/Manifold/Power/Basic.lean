@@ -14,7 +14,6 @@ import TauCeti.Analysis.Normed.Operator.Compact.Ehrling
 import TauCeti.Analysis.Pseudodifferential.Manifold.Composition
 import TauCeti.Analysis.Pseudodifferential.Manifold.Fredholm
 import TauCeti.Analysis.Pseudodifferential.Manifold.Spectrum
-import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Commute
 import TauCeti.Geometry.Manifold.ContMDiffMap.L2
 import TauCeti.Geometry.Manifold.Sobolev.ComplexInterpolation
 
@@ -209,6 +208,10 @@ pattern in `TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Power`.
   complex interpolation spaces).
 -/
 
+/- The proofs of Green cancellation with kernel, the reduced domain bound, the lower bound
+without ellipticity and preservation of smoothness by Green powers adapt the corresponding
+vector bundle proofs from Tau Ceti PR #60271. -/
+
 public section
 
 noncomputable section
@@ -385,9 +388,7 @@ theorem IsClassicalElliptic.domain_posPow_chartSobolevRealization_subset_range
     rw [LinearPMap.posPow_domain, LinearPMap.negPow_natCast hpos] at hk
     obtain ⟨g, rfl⟩ := hk
     exact hPe.greenOperator_pow_mem_range_chartSobolevToLp hA h k g
-  · -- Outside the nonnegative cone the real power is zero.
-    rw [LinearPMap.posPow_domain, LinearPMap.negPow_def, CFC.rpow_def,
-      cfc_apply_of_not_predicate _ hG] at hf
+  · rw [LinearPMap.posPow_domain, LinearPMap.negPow_eq_zero_of_not_nonneg hG] at hf
     obtain ⟨g, rfl⟩ := hf
     exact ⟨0, map_zero _⟩
 
@@ -734,12 +735,14 @@ theorem IsClassicalElliptic.exists_toLp_eq_negPow_chartSobolevRealization_toLp
   have hsucc : k * m + m = ((k + 1 : ℕ) : ℝ) * m := by push_cast; ring
   rw [← hPe.greenOperator_chartSobolevRealization_mem_range_iff hA h hkm,
     range_chartSobolevToLp_congr hc ψ hμ hψ hsucc _ (mul_nonneg (k + 1).cast_nonneg hm.le)]
-  let : ContinuousFunctionalCalculus ℝ (Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 μ) IsSelfAdjoint :=
-    IsSelfAdjoint.instContinuousFunctionalCalculus (A := Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 μ)
   set G := LinearPMap.greenOperator _ hA h
   have hcomm : Commute (LinearPMap.negPow _ hA h s) G := by
-    rw [LinearPMap.negPow_def]
-    exact (Commute.refl G).rpow_left (s : ℝ)
+    by_cases hG : 0 ≤ G
+    · have hpos := (LinearPMap.greenOperator_nonneg_iff hA h).mp hG
+      simpa only [LinearPMap.negPow_one hpos] using
+        LinearPMap.commute_negPow_negPow (hA := hA) (h := h) hpos s 1
+    · rw [LinearPMap.negPow_eq_zero_of_not_nonneg hG]
+      exact Commute.zero_left _
   have hP := hPe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace P)
   have hu : (G ^ (k + 1)) (ContinuousMap.toLp 2 μ ℂ (ContinuousMap.ofClass ((P ^ k) u))) =
       G (ContinuousMap.toLp 2 μ ℂ (ContinuousMap.ofClass u)) := by

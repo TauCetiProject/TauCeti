@@ -88,6 +88,8 @@ for a bounded `S`.
   `A^{-(s + t)} = A^{-s} A^{-t}` (`LinearPMap.negPow_add`), so any two of them commute
   (`LinearPMap.commute_negPow_negPow`). It is compact for every `s > 0`
   (`LinearPMap.isCompactOperator_negPow`).
+* `LinearPMap.negPow_eq_zero_of_not_nonneg`: if the Green operator fails to be nonnegative,
+  the functional calculus gives `A^{-s} = 0` for every `s ≥ 0`.
 * `LinearPMap.negPow_apply_of_apply_eq_smul`: `A^{-s} u = λ^{-s} u` on eigenvectors.
 * `LinearPMap.continuous_negPow`: along a family of operators with nonnegative quadratic forms
   whose Green operators depend continuously on a parameter in operator norm, so do the negative
@@ -188,14 +190,20 @@ compact resolvent: the power `G ^ s` of its Green operator `G` in the continuous
 calculus. When `A` is strictly positive, `G = A⁻¹`, and `A^{-s}` acts on an eigenvector of `A`
 for the eigenvalue `λ` as multiplication by `λ^{-s}` (`LinearPMap.negPow_apply_of_apply_eq_smul`).
 When `A` has nonnegative quadratic form, the identity power `A^{-0}` is the identity operator
-(`LinearPMap.negPow_zero`). The definition is meaningful only for such `A`: otherwise `G` is not
-positive and `A^{-s}` is the junk value `0`. -/
+(`LinearPMap.negPow_zero`). Otherwise the Green operator fails to be nonnegative and the
+functional calculus gives `A^{-s} = 0` (`LinearPMap.negPow_eq_zero_of_not_nonneg`). -/
 def negPow (s : ℝ≥0) : H →L[ℂ] H :=
   A.greenOperator hA h ^ (s : ℝ)
 
 variable {hA h}
 
 theorem negPow_def (s : ℝ≥0) : A.negPow hA h s = A.greenOperator hA h ^ (s : ℝ) := (rfl)
+
+/-- If the Green operator is not nonnegative, the functional calculus gives `A^{-s} = 0`
+for every real `s ≥ 0`, including `s = 0`. -/
+theorem negPow_eq_zero_of_not_nonneg (hG : ¬ 0 ≤ A.greenOperator hA h) (s : ℝ≥0) :
+    A.negPow hA h s = 0 := by
+  rw [negPow_def, CFC.rpow_def, cfc_apply_of_not_predicate _ hG]
 
 /-- The negative powers are positive operators. -/
 theorem negPow_nonneg (s : ℝ≥0) : 0 ≤ A.negPow hA h s :=
@@ -479,11 +487,9 @@ theorem nonneg_and_ker_eq_bot_of_denseRange_negPow {σ : ℝ≥0}
   -- If the Green operator were not nonnegative, its real power would vanish.
   have hG : 0 ≤ A.greenOperator hA h := by
     by_contra hG
-    have hz : A.negPow hA h σ = 0 := by
-      rw [negPow_def, CFC.rpow_def, cfc_apply_of_not_predicate _ hG]
     have hall (f : H) : f = 0 := by
       refine hσd.induction_on f (isClosed_eq continuous_id continuous_const) fun g ↦ ?_
-      rw [hz, _root_.zero_apply]
+      rw [negPow_eq_zero_of_not_nonneg hG, _root_.zero_apply]
     exact hG (le_of_eq (ContinuousLinearMap.ext fun f ↦ (hall _).symm))
   have hpos := (greenOperator_nonneg_iff hA h).mp hG
   refine ⟨hpos, fun hσ ↦ ?_⟩
