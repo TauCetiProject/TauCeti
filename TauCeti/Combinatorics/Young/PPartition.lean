@@ -60,29 +60,6 @@ variable {inner outer : YoungDiagram}
 
 variable {L σ : Type*}
 
-/-- Along two skew cells `a ≤ b`, a function on the skew cells that weakly increases along each
-row and strictly increases down each column weakly increases, and strictly when `b` lies in a
-lower row than `a`. -/
-private theorem le_and_lt_of_le [Preorder σ] {g : ↥(outer.cells \ inner.cells) → σ}
-    (hr : ∀ c d : ↥(outer.cells \ inner.cells), c.val.1 = d.val.1 → c.val.2 < d.val.2 →
-      g c ≤ g d)
-    (hc : ∀ c d : ↥(outer.cells \ inner.cells), c.val.2 = d.val.2 → c.val.1 < d.val.1 →
-      g c < g d)
-    {a b : ↥(outer.cells \ inner.cells)} (hab : a ≤ b) :
-    g a ≤ g b ∧ (a.val.1 < b.val.1 → g a < g b) := by
-  -- Pass through the cell in the row of `b` and the column of `a`.
-  let c : ↥(outer.cells \ inner.cells) :=
-    ⟨(b.val.1, a.val.2), YoungDiagram.mk_mem_cells_sdiff_of_le a.property b.property hab⟩
-  have hrow : g c ≤ g b := by
-    rcases hab.2.lt_or_eq with h | h
-    · exact hr c b rfl h
-    · exact (congrArg g (Subtype.ext (Prod.ext rfl h) : c = b)).le
-  have hcol (h : a.val.1 < b.val.1) : g a < g c := hc a c rfl h
-  refine ⟨?_, fun h => (hcol h).trans_le hrow⟩
-  rcases hab.1.lt_or_eq with h | h
-  · exact (hcol h).le.trans hrow
-  · exact (congrArg g (Subtype.ext (Prod.ext h rfl) : a = c)).le.trans hrow
-
 /-- A function on the skew cells that weakly increases along each row and strictly increases down
 each column is a P-partition, for every labelling `γ` of the cells that increases along each
 row. -/
@@ -96,9 +73,10 @@ private theorem isPPartition_of_rows_cols [Preorder L] [Preorder σ]
     (hc : ∀ c d : ↥(outer.cells \ inner.cells), c.val.2 = d.val.2 → c.val.1 < d.val.1 →
       g c < g d) :
     IsPPartition γ g where
-  monotone _ _ hab := (le_and_lt_of_le hr hc hab).1
+  monotone _ _ hab := (YoungDiagram.apply_le_apply_and_lt_of_le hr hc hab).1
   lt a b hab hγ := by
-    refine (le_and_lt_of_le hr hc hab.le).2 (hab.le.1.lt_of_ne fun h => ?_)
+    refine (YoungDiagram.apply_le_apply_and_lt_of_le hr hc hab.le).2
+      (hab.le.1.lt_of_ne fun h => ?_)
     exact (hγ.trans (hrow a b h ((Prod.lt_iff.mp hab).resolve_left fun h' => h'.1.ne h).2)).false
 
 /-- **The entries of a semistandard skew tableau form a P-partition** of the skew cells, ordered

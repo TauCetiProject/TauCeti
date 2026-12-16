@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Combinatorics.Enumerative.Descent
 public import TauCeti.Combinatorics.Young.StandardTableau.Basic
 public import TauCeti.Combinatorics.Young.SkewTableau
 
@@ -101,42 +102,23 @@ its labels increase from a cell to every cell weakly below and weakly to the rig
 theorem strictMono (T : SkewStandardYoungTableau inner outer) : StrictMono T := by
   intro a b hab
   rcases hab.le.1.lt_or_eq with h | h
-  · -- Pass through the cell `c` in the row of `b` and the column of `a`.
-    let c : ↥(outer.cells \ inner.cells) :=
-      ⟨(b.val.1, a.val.2), YoungDiagram.mk_mem_cells_sdiff_of_le a.property b.property hab.le⟩
-    refine (T.col_strict a c rfl h).trans_le ?_
-    rcases hab.le.2.lt_or_eq with h' | h'
-    · exact (T.row_strict c b rfl h').le
-    · exact (congrArg T (Subtype.ext (Prod.ext rfl h') : c = b)).le
+  · exact (YoungDiagram.apply_le_apply_and_lt_of_le (fun c d hi hj => (T.row_strict c d hi hj).le)
+      T.col_strict hab.le).2 h
   · exact T.row_strict a b h ((Prod.lt_iff.mp hab).resolve_left fun h' => h'.1.ne h).2
 
 /-- The zero-indexed **descents** of a standard skew tableau `T`: the labels `i` such that the
-cell labelled `i + 1` lies in a row strictly below the row of the cell labelled `i`. -/
+cell labelled `i + 1` lies in a row strictly below the row of the cell labelled `i`. This is the
+descent set `TauCeti.descentSet` of the word of rows of the cells labelled `0, 1, …`, read in the
+dual order. -/
 def descents (T : SkewStandardYoungTableau inner outer) : Finset ℕ :=
-  (Finset.range (outer.card - inner.card)).filter fun i =>
-    ∃ c c' : ↥(outer.cells \ inner.cells), (T c : ℕ) = i ∧ (T c' : ℕ) = i + 1 ∧ c.val.1 < c'.val.1
-
-/-- `i` is a descent of `T` when the cell labelled `i + 1` lies in a row strictly below the row of
-the cell labelled `i`. -/
-@[simp]
-theorem mem_descents (T : SkewStandardYoungTableau inner outer) {i : ℕ} :
-    i ∈ T.descents ↔ ∃ c c' : ↥(outer.cells \ inner.cells),
-      (T c : ℕ) = i ∧ (T c' : ℕ) = i + 1 ∧ c.val.1 < c'.val.1 := by
-  rw [descents, Finset.mem_filter, Finset.mem_range, and_iff_right_iff_imp]
-  rintro ⟨c, -, rfl, -, -⟩
-  exact (T c).isLt
+  descentSet fun k => OrderDual.toDual (T.labeling.symm k).val.1
 
 /-- For consecutive labels `i` and `j = i + 1`, `i` is a descent of `T` exactly when the cell
 labelled `j` lies in a row strictly below the row of the cell labelled `i`. -/
 theorem mem_descents_iff_labeling_symm (T : SkewStandardYoungTableau inner outer)
     {i j : Fin (outer.card - inner.card)} (hij : (j : ℕ) = i + 1) :
     (i : ℕ) ∈ T.descents ↔ (T.labeling.symm i).val.1 < (T.labeling.symm j).val.1 := by
-  rw [mem_descents]
-  refine ⟨fun ⟨c, c', hc, hc', h⟩ => ?_, fun h => ⟨_, _,
-    congrArg Fin.val (T.labeling.apply_symm_apply i),
-    (congrArg Fin.val (T.labeling.apply_symm_apply j)).trans hij, h⟩⟩
-  rwa [T.labeling.symm_apply_eq.mpr (Fin.ext hc.symm),
-    T.labeling.symm_apply_eq.mpr (Fin.ext (hc'.trans hij.symm).symm)]
+  rw [descents, mem_descentSet_iff_lt hij, OrderDual.toDual_lt_toDual]
 
 /-- There are finitely many standard tableaux of a fixed skew shape. -/
 noncomputable instance : Fintype (SkewStandardYoungTableau inner outer) :=
