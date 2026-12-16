@@ -26,7 +26,7 @@ its basic laws:
 
 * `T_v^r T_v^s = T_v^{r+s}`, `T_v^0 = 1`, `T_0^r = 1` and `(T_v^r)⁻¹ = T_v^{-r}`, so that
   `r ↦ T_v^r` is a one-parameter subgroup;
-* `T_{cv}^r = T_v^{c²r}`;
+* `T_{cv}^r = T_v^{c²r}`, so in particular `T_{−v}^r = T_v^r`;
 * `T_{x+y}^r T_{x-y}^r = T_x^{2r} T_y^{2r}` for orthogonal `x` and `y`
   (`LinearMap.BilinForm.IsAlt.symplecticTransvection_parallelogram`);
 * `g T_v^r g⁻¹ = T_{gv}^r` for every isometry `g` of `ω`;
@@ -138,6 +138,20 @@ theorem symplecticTransvection_smul (c : R) (v : M) (r : R) :
   Subtype.ext <| LinearEquiv.ext fun x => by
     simp only [symplecticTransvection_apply, map_smul, LinearMap.smul_apply, smul_eq_mul, smul_smul]
     ring_nf
+
+/-- Reversing the direction of a symplectic transvection leaves it unchanged. -/
+@[simp]
+theorem symplecticTransvection_neg (v : M) (r : R) :
+    hω.symplecticTransvection (-v) r = hω.symplecticTransvection v r := by
+  rw [← neg_one_smul R v, symplecticTransvection_smul, neg_one_sq, one_mul]
+
+/-- A set containing all symplectic transvections along `v` contains those along
+every scalar multiple of `v`. -/
+theorem symplecticTransvection_smul_mem {S : Type*} [Membership ω.isometryGroup S]
+    {H : S} {v : M} (hv : ∀ t, hω.symplecticTransvection v t ∈ H) (c r : R) :
+    hω.symplecticTransvection (c • v) r ∈ H := by
+  rw [symplecticTransvection_smul]
+  exact hv _
 
 /-- A parallelogram identity for symplectic transvections in orthogonal directions. -/
 theorem symplecticTransvection_parallelogram {x y : M} (hxy : ω x y = 0)

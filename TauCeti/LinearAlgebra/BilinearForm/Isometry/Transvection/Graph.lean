@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 public import TauCeti.LinearAlgebra.BilinearForm.Isometry.SymplecticGeneration
+public import TauCeti.LinearAlgebra.Span.Preconnected
 
 /-!
 # Generating transvections along a connected graph
@@ -46,34 +46,6 @@ private theorem transvection_add_of_neighbor {U : Submodule K V}
 
 variable {ι : Type*} {G : SimpleGraph ι} {v : ι → V}
 
-/-- If a property of subspaces persists on adjoining a neighbor, a subspace containing
-one vertex can be enlarged to contain any specified vector in the span. -/
-private theorem exists_extension_of_preconnected (hG : G.Preconnected)
-    {P : Submodule K V → Prop}
-    (hstep : ∀ U, P U → ∀ ⦃i j⦄, v i ∈ U → G.Adj i j → P (U ⊔ K ∙ v j))
-    {w : V} (hw : w ∈ span K (Set.range v)) (i₀ : ι) :
-    ∀ U, P U → v i₀ ∈ U → ∃ W, U ≤ W ∧ P W ∧ w ∈ W := by
-  induction hw using span_induction with
-  | mem x hx =>
-    obtain ⟨i, rfl⟩ := hx
-    intro U hU h₀
-    induction (G.reachable_iff_reflTransGen _ _).mp (hG i₀ i) with
-    | refl => exact ⟨U, le_rfl, hU, h₀⟩
-    | @tail j k _ hjk ih =>
-      obtain ⟨W, hUW, hW, hj⟩ := ih
-      exact ⟨W ⊔ K ∙ v k, hUW.trans le_sup_left, hstep W hW hj hjk,
-        mem_sup_right (mem_span_singleton_self _)⟩
-  | zero => exact fun U hU _ ↦ ⟨U, le_rfl, hU, U.zero_mem⟩
-  | add x y _ _ ihx ihy =>
-    intro U hU h₀
-    obtain ⟨W, hUW, hW, hx⟩ := ihx U hU h₀
-    obtain ⟨Z, hWZ, hZ, hy⟩ := ihy W hW (hUW h₀)
-    exact ⟨Z, hUW.trans hWZ, hZ, Z.add_mem (hWZ hx) hy⟩
-  | smul a x _ ih =>
-    intro U hU h₀
-    obtain ⟨W, hUW, hW, hx⟩ := ih U hU h₀
-    exact ⟨W, hUW, hW, W.smul_mem a hx⟩
-
 variable [NeZero (2 : K)]
 
 /-- Adjoin a vector pairing nontrivially with the subspace already generated. -/
@@ -87,9 +59,7 @@ private theorem transvection_sup_span_singleton {U : Submodule K V}
   by_cases ha : a = 0
   · rw [ha, zero_smul, add_zero]
     exact hU x hx t
-  have hy' (r : K) : hω.symplecticTransvection (a • v) r ∈ H := by
-    rw [symplecticTransvection_smul]
-    exact hv _
+  have hy' := hω.symplecticTransvection_smul_mem hv a
   have hzy : ω z (a • v) ≠ 0 := by simpa [ha] using hzv
   by_cases hxy : ω x (a • v) = 0
   · by_cases hn : ω z (x + a • v) = 0
@@ -98,8 +68,7 @@ private theorem transvection_sup_span_singleton {U : Submodule K V}
         rw [map_add, add_eq_zero_iff_eq_neg] at hn
         simpa [hn, ← two_mul, two_ne_zero] using hzy
       have hneg (r : K) : hω.symplecticTransvection (-(a • v)) r ∈ H := by
-        rw [← neg_one_smul K (a • v), symplecticTransvection_smul]
-        exact hy' _
+        simpa only [symplecticTransvection_neg] using hy' r
       have h := hω.transvection_add_of_neighbor hU hx hz hneg
         (by rw [map_neg, hxy, neg_zero]) (by rwa [map_neg, neg_ne_zero]) hd (-t)
       rw [← sub_eq_add_neg, ← symplecticTransvection_inv] at h
@@ -125,13 +94,12 @@ theorem symplecticTransvection_mem_of_preconnected (hG : G.Preconnected)
     obtain ⟨i₀⟩ := h
     let P (U : Submodule K V) := ∀ u ∈ U, ∀ t, hω.symplecticTransvection u t ∈ H
     have h₀ : P (K ∙ v i₀) := by
-      intro u hu t
+      intro u hu
       obtain ⟨a, rfl⟩ := mem_span_singleton.mp hu
-      rw [symplecticTransvection_smul]
-      exact hv _ _
+      exact hω.symplecticTransvection_smul_mem (hv i₀) a
     have step : ∀ U, P U → ∀ ⦃i j⦄, v i ∈ U → G.Adj i j → P (U ⊔ K ∙ v j) :=
       fun _ hU _ j hi hij ↦ hω.transvection_sup_span_singleton hU (hv j) hi (hadj hij)
-    obtain ⟨W, -, hW, hw'⟩ := exists_extension_of_preconnected hG step hw i₀ _
+    obtain ⟨W, -, hW, hw'⟩ := hG.exists_extension_of_mem_span step hw i₀ _
       h₀ (mem_span_singleton_self _)
     exact hW w hw' r
 
