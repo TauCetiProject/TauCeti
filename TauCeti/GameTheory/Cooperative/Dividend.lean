@@ -202,6 +202,7 @@ theorem eq_dividend_iff_sum_powerset_eq {v d : Finset ι → ℝ} :
 
 /-- **Inversion of the dividends.** A set function is the sum of the dividends of the
 subcoalitions of each coalition. -/
+@[simp]
 theorem sum_powerset_dividend (v : Finset ι → ℝ) (T : Finset ι) :
     ∑ S ∈ T.powerset, dividend v S = v T :=
   eq_dividend_iff_sum_powerset_eq.mp rfl T
