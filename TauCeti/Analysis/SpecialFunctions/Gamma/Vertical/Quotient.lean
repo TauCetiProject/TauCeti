@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Deligne
 import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
+import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Analysis.Complex.PhragmenLindelof.ProductEdge
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Vertical
 
@@ -188,14 +189,6 @@ private theorem one_add_div_two_ne_zero {z : ℂ} (hz : -1 / 2 ≤ z.re) : (1 + 
     rw [h, zero_re] at this
     norm_num at this
 
-/-- A complex number has norm at most that of one with the same imaginary part and a real part
-of at least the same absolute value. -/
-private theorem norm_le_norm_of_im_eq {z w : ℂ} (him : z.im = w.im) (hre : |z.re| ≤ |w.re|) :
-    ‖z‖ ≤ ‖w‖ := by
-  rw [← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), Complex.sq_norm, Complex.sq_norm, normSq_apply,
-    normSq_apply, him]
-  nlinarith [sq_le_sq.2 hre]
-
 /-- The factor `(1 + s)/2` has modulus at least `1/4` on the strip `-1/2 < Re s < 1/2`, so its
 reciprocal is bounded there. -/
 private theorem isBigO_inv_one_add_div_two :
@@ -213,7 +206,7 @@ private theorem isBigO_inv_one_add_div_two :
 private theorem monotoneOn_norm_one_add_div_two (t : ℝ) :
     MonotoneOn (fun σ : ℝ ↦ ‖(1 + (σ + t * I)) / 2‖) (Icc (-1 / 2) (1 / 2)) := by
   intro σ₁ hσ₁ σ₂ _ h
-  refine norm_le_norm_of_im_eq (by simp) ?_
+  refine norm_le_norm_of_im_eq_of_abs_re_le _ (by simp) ?_
   simp only [div_ofNat_re, add_re, one_re, ofReal_re, mul_re, I_re, I_im, ofReal_im]
   exact abs_le_abs (by linarith) (by linarith [hσ₁.1])
 
@@ -242,7 +235,7 @@ theorem norm_Gamma_one_sub_add_div_two_div_Gamma_add_div_two_le {s : ℂ} {a : �
     simp only [Finset.prod_singleton, Real.rpow_one]
     rw [norm_Gamma_one_sub_add_div_two_div_Gamma_add_div_two_of_re_eq_neg_one_half hre
       (by linarith)]
-    refine norm_le_norm_of_im_eq (by simp) ?_
+    refine norm_le_norm_of_im_eq_of_abs_re_le _ (by simp) ?_
     simp only [div_ofNat_re, add_re, one_re, ofReal_re, mul_re, I_re, I_im, ofReal_im]
     exact abs_le_abs (by linarith) (by linarith)
   · -- The right edge: the quotient has modulus `1`.
