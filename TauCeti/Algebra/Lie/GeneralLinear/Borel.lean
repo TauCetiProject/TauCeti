@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.GeneralLinear.RootSpace
+public import TauCeti.Algebra.Lie.GeneralLinear.Root.Space
 public import TauCeti.LinearAlgebra.Matrix.Triangular
 public import Mathlib.Algebra.Lie.Nilpotent
 public import Mathlib.Algebra.Lie.Solvable
