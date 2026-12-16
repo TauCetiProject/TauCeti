@@ -16,9 +16,9 @@ import TauCeti.RingTheory.Grassmannian.Chart.Isotropic
 
 In a symplectic basis of rank `2d`, the `2^d` charts indexed by a choice of one vector from
 each pair cover the Lagrangian Grassmannian. The cover works over any commutative ring.
-It suffices to find a suitable chart over each residue field, so the two families need only
-satisfy the pairing conditions of
-`LinearMap.BilinForm.exists_isCompl_span_piecewise` after passage to these fields.
+More generally, two families give a cover of the isotropic Grassmannian of quotient rank
+`d` if the first family is isotropic over the base ring `R` and the cross-pairing matrix
+over `R` is diagonal with units on the diagonal.
 
 There is also a section through all of the Arnold charts at once. In particular any two
 of them meet when the base ring is nontrivial.

@@ -117,8 +117,8 @@ theorem span_piecewise_eq_orthogonal_of_toMatrix_eq_J
     {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] [Fintype ι] [DecidableEq ι]
     {B : LinearMap.BilinForm R M} {b : Basis (ι ⊕ ι) R M}
     (hb : B.toMatrix b = Matrix.J ι R) (I : Set ι) :
-    let L := span R (Set.range (I.piecewise (b ∘ Sum.inl) (b ∘ Sum.inr)))
-    L = B.orthogonal L := by
+    span R (Set.range (I.piecewise (b ∘ Sum.inl) (b ∘ Sum.inr))) =
+      B.orthogonal (span R (Set.range (I.piecewise (b ∘ Sum.inl) (b ∘ Sum.inr)))) := by
   refine le_antisymm ?_ ?_
   · rw [span_le]
     rintro _ ⟨i, rfl⟩
