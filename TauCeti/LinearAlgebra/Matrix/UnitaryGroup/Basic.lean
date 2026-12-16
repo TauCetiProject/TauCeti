@@ -91,6 +91,7 @@ theorem toLinearEquiv_apply (U : Matrix.unitaryGroup n R) (x : n → R) :
     Matrix.UnitaryGroup.toLinearEquiv U x = Matrix.toLin' (U : Matrix n n R) x := rfl
 
 /-- The matrix inverse `Matrix.nonsing_inv` of a unitary matrix is its conjugate transpose. -/
+@[simp]
 theorem coe_nonsing_inv (U : unitaryGroup n R) : (U : Matrix n n R)⁻¹ = star (U : Matrix n n R) :=
   Matrix.inv_eq_left_inv (star_mul_self U)
 
