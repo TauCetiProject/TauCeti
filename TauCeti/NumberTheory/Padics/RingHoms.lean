@@ -54,7 +54,6 @@ to a `p`-adic exponent: `g ^ x.appr n` does not change when `n` grows past the o
   difference; `PadicInt.toZModPow_succ_mul_eq_of_toZModPow_eq` lifts a congruence modulo `p ^ n` to
   `p`-multiples modulo `p ^ (n + 1)`; `PadicInt.four_dvd_sub_iff_toZModPow_two_eq` and
   `PadicInt.eight_dvd_sub_iff_toZModPow_three_eq` are its cases `p ^ n = 4` and `p ^ n = 8`.
-* `PadicInt.toZModPow_three_intCast`: the residue modulo `8` of an integer `m` is `m % 8`.
 * `PadicInt.residueClopen`: the clopen fibre of a residue modulo `p ^ n`;
   `PadicInt.mem_residueClopen_iff_dvd`: its description as a coset of `p ^ n ℤ_p`.
 * `PadicInt.isUnit_iff_toZModPow_three_mul_self`: the units of `ℤ_[2]` are exactly the elements
@@ -270,12 +269,6 @@ theorem eight_dvd_sub_iff_toZModPow_three_eq {a c : ℤ_[2]} :
     (8 : ℤ_[2]) ∣ c - a ↔ toZModPow 3 a = toZModPow 3 c := by
   rw [toZModPow_eq_iff_dvd_sub]
   norm_num
-
-/-- The residue modulo `8` of an integer `m`, viewed in `ℤ_[2]`, is `m % 8`. -/
-theorem toZModPow_three_intCast (m : ℤ) :
-    toZModPow 3 (m : ℤ_[2]) = ((m % 8 : ℤ) : ZMod (2 ^ 3)) := by
-  rw [map_intCast]
-  exact (ZMod.intCast_eq_intCast_iff' _ _ _).2 (by norm_num)
 
 /-- An element of `ℤ_[2]` is a unit exactly when its residue modulo `8` squares to `1`. -/
 theorem isUnit_iff_toZModPow_three_mul_self {z : ℤ_[2]} :

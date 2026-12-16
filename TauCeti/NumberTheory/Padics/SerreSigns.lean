@@ -151,7 +151,9 @@ private theorem toZModPow_three_emod_cases {u : ℤ_[2]ˣ} {m : ℤ} (hu : (u : 
     P (PadicInt.toZModPow 3 (u : ℤ_[2])) (m % 8) := by
   have hunit := isUnit_iff_toZModPow_three_mul_self.mp u.isUnit
   obtain ⟨r, hr⟩ := Int.eq_ofNat_of_zero_le (Int.emod_nonneg m (by norm_num : (8 : ℤ) ≠ 0))
-  rw [hu, PadicInt.toZModPow_three_intCast, hr, Int.cast_natCast] at hunit ⊢
+  rw [hu, map_intCast, ← ZMod.intCast_mod m (2 ^ 3)] at hunit ⊢
+  norm_num only [Nat.cast_pow, Nat.cast_ofNat] at hunit ⊢
+  rw [hr, Int.cast_natCast] at hunit ⊢
   exact h r (by omega) hunit
 
 /-- `ε(m) = (m − 1)/2 mod 2` for a unit of `ℤ_2` that is an integer `m`. -/
