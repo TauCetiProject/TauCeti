@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.Graded
 
 import Mathlib.Data.Nat.Factorial.NatCast
+import TauCeti.Examples.RingTheory.Polynomial.Cyclotomic.Comaximal
 
 /-!
 # The graded Taylor map: reference values
@@ -20,10 +21,11 @@ three and the joint Taylor map are injective.
 
 Over `ℚ`, where every factorial is a unit, the finite Taylor maps are bijective, and the rational
 Taylor isomorphism sends `q`, `q ^ 2` and `1 - q` to `(z_m (1 - u))_m`,
-`(z_m ^ 2 (1 - 2u + u ^ 2))_m` and `(1 - z_m + z_m u)_m`. Over `ℤ` the finite Taylor map at
-precision two is bijective too, as `1! = 1`, but at precision three it is not surjective: `2! = 2`
-is not a unit, and a polynomial `g` with `g(1) = 0` has `g(-1)` even. So over `ℤ` the joint Taylor
-map is not surjective either.
+`(z_m ^ 2 (1 - 2u + u ^ 2))_m` and `(1 - z_m + z_m u)_m`. It is a homeomorphism for the product
+topology on the coefficients, with discrete `A_m(ℚ)`. Over `ℤ` the finite Taylor map at precision
+two is bijective too, as `1! = 1`, but at precision three it is not surjective: `2! = 2` is not a
+unit, and a multiple of `Φ_1` is not coprime to `Φ_2`. So over `ℤ` the joint Taylor map is not
+surjective either.
 -/
 
 public section
@@ -97,15 +99,26 @@ example (m : ℕ+) :
   rw [iotaEquiv_apply, iota_fromPoly, map_sub, map_one, aeval_X]
   ring
 
+open scoped PowerSeries.WithPiTopology in
+/-- Over `ℚ`, the rational Taylor isomorphism is a homeomorphism for the product topology on the
+coefficients, with the discrete topology on each `A_m(ℚ)`. -/
+example :
+    letI (m : ℕ+) : TopologicalSpace (AdjoinRoot (cyclotomic (m : ℕ) ℚ)) := ⊥
+    IsHomeomorph (iotaEquiv ℚ (IsUnit.natCast_factorial_of_algebra ℚ)) := by
+  let _ (m : ℕ+) : TopologicalSpace (AdjoinRoot (cyclotomic (m : ℕ) ℚ)) := ⊥
+  have (m : ℕ+) : DiscreteTopology (AdjoinRoot (cyclotomic (m : ℕ) ℚ)) := ⟨rfl⟩
+  exact isHomeomorph_iff_exists_inverse.2 ⟨continuous_iotaEquiv _, _, AlgEquiv.symm_apply_apply _,
+    AlgEquiv.apply_symm_apply _, continuous_iotaEquiv_symm _⟩
+
 /-- Over `ℤ`, the finite Taylor map at precision two is bijective, as `1! = 1` is a unit. -/
 example : Function.Bijective (finiteIota ℤ 2) :=
   finiteIota_bijective (by simp)
 
 /-- Over `ℤ`, the finite Taylor map at precision three is not surjective, as `2! = 2` is not a unit.
 The class of the collection with constant term `1` in order two and `0` in the other orders is not
-reached: its coefficients of weight less than three would make `g(1) = 0` and `g(-1) = 1` for a
-polynomial `g`, but `2` divides `g(1) - g(-1)`. Hence the joint Taylor map is not surjective
-either. -/
+reached: a polynomial `g` with these coefficients of weight less than three would be a multiple of
+`Φ_1` and be `1` modulo `Φ_2`, but `Φ_1` and `Φ_2` are not coprime. Hence the joint Taylor map is
+not surjective either. -/
 example : ¬Function.Surjective (finiteIota ℤ 3) ∧ ¬Function.Surjective (iota ℤ) := by
   have hfin : ¬Function.Surjective (finiteIota ℤ 3) := by
     intro h
@@ -121,16 +134,10 @@ example : ¬Function.Surjective (finiteIota ℤ 3) ∧ ¬Function.Surjective (io
       (hc 1 (by norm_num)).trans (by rw [Pi.single_eq_of_ne (by decide), map_zero]; rfl)
     have h2 : AdjoinRoot.mk (cyclotomic 2 ℤ) g = 1 :=
       (hc 2 (by norm_num)).trans (by rw [Pi.single_eq_same, PowerSeries.coeff_zero_one]; rfl)
-    -- Modulo `q - a`, the class of `g - b` vanishes exactly when `g(a) = b`.
-    have hev (a b : ℤ) (p : ℤ[X]) (hp : p = X - C a) (h : AdjoinRoot.mk p (g - C b) = 0) :
-        g.eval a = b := by
-      subst hp
-      rw [AdjoinRoot.mk_eq_zero, dvd_iff_isRoot] at h
-      simpa [sub_eq_zero] using h
-    have h := sub_dvd_eval_sub (1 : ℤ) (-1) g
-    rw [hev 1 0 (cyclotomic 1 ℤ) (by simp) (by simp [h1]),
-      hev (-1) 1 (cyclotomic 2 ℤ) (by simp) (by simp [h2])] at h
-    norm_num at h
+    have hg : IsCoprime (cyclotomic 2 ℤ) g :=
+      AdjoinRoot.isUnit_mk_iff_isCoprime.1 (h2 ▸ isUnit_one)
+    exact not_isCoprime_cyclotomic_one_two
+      (hg.of_isCoprime_of_dvd_right (AdjoinRoot.mk_eq_zero.1 h1)).symm
   refine ⟨hfin, fun h ↦ hfin fun z ↦ ?_⟩
   obtain ⟨t, rfl⟩ := Ideal.Quotient.mk_surjective z
   obtain ⟨x, rfl⟩ := h t

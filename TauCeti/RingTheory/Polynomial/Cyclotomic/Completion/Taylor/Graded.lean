@@ -56,6 +56,12 @@ isomorphism `R[q]^{>0} ≃ TaylorProduct R`, which maps `H_{R,N}` onto `P_{R,N}`
 about the completion over the coefficient ring `R`, not about tensoring an integral completion with
 `ℚ`.
 
+The isomorphism is continuous in both directions for the inverse-limit topology on the completion
+and the product topology on the coefficients, with discrete `A_m(R)`. Indeed `ι` is continuous
+(`TauCeti.CycloCompletion.continuous_iota`), the `H_{R,N}` form a neighborhood basis of zero
+(`TauCeti.CycloCompletion.hasBasis_nhds_zero_factorialIdeal`), and the `P_{R,N}` are open
+(`TauCeti.TaylorProduct.isOpen_weightIdeal`).
+
 ## Main definitions
 
 * `TauCeti.CycloCompletion.gradedIota R N`: the graded Taylor map
@@ -90,6 +96,9 @@ about the completion over the coefficient ring `R`, not about tensoring an integ
   factorial is a unit, the joint Taylor map is bijective.
 * `TauCeti.CycloCompletion.map_factorialIdeal_iotaEquiv`: the rational Taylor isomorphism maps
   `H_{R,N}` onto `P_{R,N}`.
+* `TauCeti.CycloCompletion.continuous_iotaEquiv`,
+  `TauCeti.CycloCompletion.continuous_iotaEquiv_symm`: the rational Taylor isomorphism is continuous
+  in both directions for the product topology on the coefficients, with discrete `A_m(R)`.
 
 ## References
 
@@ -213,7 +222,7 @@ theorem gradedIota_surjective {N : ℕ} (hN : IsUnit (N.factorial : R)) :
     have : Subsingleton ((weightIdeal R 0).Subquotient (weightIdeal R (0 + 1))) :=
       Submodule.Quotient.subsingleton_iff.2 <| by
         rw [zero_add, weightIdeal_one, Submodule.comap_top]
-    exact fun _ ↦ ⟨0, Subsingleton.elim _ _⟩
+    exact Function.surjective_to_subsingleton _
   have : NeZero N := ⟨hN0⟩
   -- `D_{m,N/m}` divides `N! ^ (2 (N / m))`, so it is a unit of `R` and of `A_m(R)`.
   have hD (m : {m : ℕ+ // (m : ℕ) ∣ N}) :
@@ -227,8 +236,7 @@ theorem gradedIota_surjective {N : ℕ} (hN : IsUnit (N.factorial : R)) :
     fun m ↦ ↑(hD m).unit⁻¹ * gradedEquiv R N b m
   refine ⟨factorialGradedEquiv R N y, (gradedEquiv R N).injective ?_⟩
   rw [gradedEquiv_gradedIota_factorialGradedEquiv, hy]
-  funext m
-  rw [← mul_assoc, IsUnit.mul_val_inv, one_mul]
+  exact funext fun m ↦ (hD m).unit.mul_inv_cancel_left _
 
 /-- **Graded surjectivity in elements.** If `N!` is a unit of `R`, every collection of `P_{R,N}`
 agrees modulo `P_{R,N+1}` with the Taylor collection of an element of `H_{R,N}`. -/
@@ -370,5 +378,29 @@ theorem map_factorialIdeal_iotaEquiv (h : ∀ N : ℕ, IsUnit (N.factorial : R))
     simp [iota_mem_weightIdeal_iff (h (N - 1)).isRegular.left]
   rw [← hcomap]
   exact Ideal.map_comap_of_surjective _ (iotaEquiv R h).surjective _
+
+open scoped PowerSeries.WithPiTopology in
+/-- The rational Taylor isomorphism is continuous for the product topology on the coefficients,
+whatever the topologies on the `A_m(R)`. -/
+@[fun_prop, continuity]
+theorem continuous_iotaEquiv [∀ m : ℕ+, TopologicalSpace (AdjoinRoot (cyclotomic (m : ℕ) R))]
+    (h : ∀ N : ℕ, IsUnit (N.factorial : R)) : Continuous (iotaEquiv R h) :=
+  continuous_iota.congr fun x ↦ (iotaEquiv_apply h x).symm
+
+open scoped PowerSeries.WithPiTopology in
+/-- When the `A_m(R)` are discrete, the inverse of the rational Taylor isomorphism is continuous for
+the product topology on the coefficients. -/
+@[fun_prop, continuity]
+theorem continuous_iotaEquiv_symm
+    [∀ m : ℕ+, TopologicalSpace (AdjoinRoot (cyclotomic (m : ℕ) R))]
+    [∀ m : ℕ+, DiscreteTopology (AdjoinRoot (cyclotomic (m : ℕ) R))]
+    (h : ∀ N : ℕ, IsUnit (N.factorial : R)) : Continuous (iotaEquiv R h).symm := by
+  refine continuous_of_continuousAt_zero _ ?_
+  rw [ContinuousAt, map_zero, (hasBasis_nhds_zero_factorialIdeal R).tendsto_right_iff]
+  intro N _
+  -- The inverse sends the open ideal `P_{R,N}` into `H_{R,N}`.
+  filter_upwards [(isOpen_weightIdeal N).mem_nhds (zero_mem (weightIdeal R N))] with z hz
+  refine (iota_mem_weightIdeal_iff (h (N - 1)).isRegular.left).1 ?_
+  rwa [iota_iotaEquiv_symm_apply]
 
 end TauCeti.CycloCompletion
