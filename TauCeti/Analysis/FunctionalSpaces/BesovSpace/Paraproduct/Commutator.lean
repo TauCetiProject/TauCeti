@@ -159,7 +159,7 @@ theorem exists_toDistr_eq_besselPotential_paraproductLpCLM_sub_and_norm_le
   obtain ⟨z, hz, hzn⟩ := hann c ((C * K) • lp.toNorm v.weightedBlocks)
     (fun j ↦ (hcs j).mono (Set.compl_subset_compl.2 Set.sdiff_subset))
     (fun j _ ↦ (hcs j).mono fun _ hξ ↦ by rintro ⟨-, h⟩; exact h hξ) fun j ↦ by
-      rw [lp.coeFn_smul, Pi.smul_apply, lp.toNorm_coe, v.norm_weightedBlocks_apply, smul_eq_mul]
+      rw [FunLike.coe_smul, Pi.smul_apply, lp.coe_toNorm, v.norm_weightedBlocks_apply, smul_eq_mul]
       calc 2 ^ (s'' * j) * ‖c j‖
           ≤ 2 ^ (s'' * j) * (C * 2 ^ ((t - 1) * j) * K * ‖v.block j‖) := by
             gcongr

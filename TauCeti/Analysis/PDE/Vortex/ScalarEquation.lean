@@ -191,7 +191,7 @@ theorem laplacian_log_normSq {x : ℂ → EuclideanSpace ℝ (Fin 4)} {z : ℂ}
   rw [hG₁.fderiv, hG₂.fderiv]
   simp only [Fin.isValue, Nat.add_one_sub_one, pow_one, nsmul_eq_mul, Nat.cast_ofNat, smul_add,
     neg_smul, smul_neg, fderiv_clm_apply hdq (differentiableAt_const _), fderiv_fun_const,
-    Pi.zero_apply, ContinuousLinearMap.comp_zero, zero_add,
+    ContinuousLinearMap.comp_zero, zero_add,
     fderiv_clm_apply hdp (differentiableAt_const _), add_apply, neg_apply, smul_apply, smul_eq_mul,
     sub_apply, ContinuousLinearMap.flip_apply, neg_add_rev, neg_neg, equation_apply_zero]
   rw [hpcomm, hqcomm]
