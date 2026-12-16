@@ -77,13 +77,6 @@ open Orientation.HalfSpinModel SeibergWitten
 local notation "SpinC" => spinCGroup (realCliffordForm 4 0)
   (QuadraticMap.Nondegenerate.ne_zero (nondegenerate_realCliffordForm 4 0))
 
-/-- Package the fibre isometry for the covector expansion and norm identities. -/
-private theorem exists_orthogonalAlmostComplexStructure {U : Type*} [NormedAddCommGroup U]
-    [InnerProductSpace ℝ U] (T : U ≃ₗᵢ[ℝ] U) (hT : ∀ v, T (T v) = -v) :
-    ∃ K : AlmostComplexStructure U, (∀ w, K w = T w) ∧ ∀ v w, ⟪K v, K w⟫ = ⟪v, w⟫ :=
-  ⟨{ toLinearMap := T.toLinearEquiv.toLinearMap, square_neg := LinearMap.ext hT },
-    fun _ ↦ rfl, T.inner_map_map⟩
-
 variable {X : Type*} [TopologicalSpace X] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
   {E : X → Type} [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℝ (E x)]
   [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle ℝ F E]
@@ -274,8 +267,8 @@ private def cliffordMulCanonicalSpinorLinearMap :
   let T := ((canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).cliffordMul o hQ b ρ hρ
     (ε' := -1) rfl x).flip (canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ u x)
   (T.comp (Jc.fiberEquiv x).toLinearMap).complexOfMapISmul fun v ↦ by
-    change T (Jc.fiberEquiv x (Complex.I • v)) = Complex.I • T (Jc.fiberEquiv x v)
-    rw [Jc.fiberEquiv_I_smul, hJc]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      ContinuousLinearEquiv.coe_toLinearEquiv, Jc.fiberEquiv_I_smul, hJc, T, LinearMap.flip_apply]
     exact cliffordMul_apply_apply_canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu _
 
 include hrank hu₀ in
@@ -405,7 +398,8 @@ end Equivalences
 
 /-- **The Clifford pairing is `‖u‖² / 2` times the covector pairing**. In every
 orthonormal basis `f` of `E x`, `2 ⟪c(v) u₀, c(w) u₀⟫ = (∑ᵢ conj (v♭ fᵢ) w♭ fᵢ) ‖u‖²`, the
-Hilbert–Schmidt pairing of the `(0,1)`-covectors `v♭` and `w♭`. -/
+Hilbert–Schmidt pairing of the `(0,1)`-covectors `v♭` and `w♭`. One can take
+`K = TauCeti.AlmostComplexStructure.ofLinearIsometry (J x) (hJ₂ x)`. -/
 theorem two_mul_inner_cliffordMul_canonicalSpinor {x : X} {ι : Type*} [Fintype ι]
     {K : AlmostComplexStructure (E x)} (hK : ∀ v, K v = J x v)
     (f : OrthonormalBasis ι ℝ (E x)) (v w : E x) :
@@ -436,15 +430,16 @@ theorem sum_smul_cliffordMul_canonicalSpinor_eq_cliffordMul {x : X}
         (canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ u x) =
       (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).cliffordMul o hQ b ρ hρ (ε' := -1) rfl x v
         (canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ u x) := by
-  obtain ⟨K, hKJ, hK⟩ := exists_orthogonalAlmostComplexStructure (J x) (hJ₂ x)
+  have hK := AlmostComplexStructure.real_inner_ofLinearIsometry_ofLinearIsometry
+    (J x) (hJ₂ x)
   let T := ((canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).cliffordMul o hQ b ρ hρ
     (ε' := -1) rfl x).flip (canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ u x)
   refine AlmostComplexStructure.sum_smul_apply_eq_apply_of_inner_eq_re hK f T ?_ L ?_
   · intro w
-    rw [hKJ]
+    simp only [T, LinearMap.flip_apply, AlmostComplexStructure.ofLinearIsometry_apply]
     exact cliffordMul_apply_apply_canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu w
   · intro w
-    rw [hKJ, hv]
+    rw [AlmostComplexStructure.ofLinearIsometry_apply, hv]
 
 /-- **The norm of the Dirac symbol on the canonical spinor**: if `D v = (L v + i L (J v)) / 2` is
 the complex-antilinear part of a real-linear `L : E x → ℂ`, then in every orthonormal basis `f` of
@@ -455,8 +450,11 @@ theorem norm_sum_smul_cliffordMul_canonicalSpinor {x : X} (f : OrthonormalBasis 
         (ε' := -1) rfl x (f i)
         (canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ u x)‖ =
       2 * ‖D‖ * ‖u‖ := by
-  obtain ⟨K, hKJ, hK⟩ := exists_orthogonalAlmostComplexStructure (J x) (hJ₂ x)
+  have hK := AlmostComplexStructure.real_inner_ofLinearIsometry_ofLinearIsometry
+    (J x) (hJ₂ x)
   obtain ⟨g, p, hre, him⟩ := f.exists_inner_eq_re_and_inner_eq_im L
+  let K := AlmostComplexStructure.ofLinearIsometry (J x) (hJ₂ x)
+  have hKJ (w : E x) : K w = J x w := by simp [K]
   have hv (w : E x) : ⟪g + K p, w⟫ = (L w + Complex.I * L (J x w)).re := by
     rw [← AlmostComplexStructure.re_zeroOneFlat_apply_apply (J := K),
       AlmostComplexStructure.zeroOneFlat_add_apply_apply hK hre him, hKJ]
