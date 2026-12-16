@@ -152,6 +152,19 @@ section Model
 variable (hN : N.IsTransitive) (hXN : X ∈ N)
 include hN hXN
 
+/-- The condition defining the valuation step, with `X` fixed: `⟨σ, b⟩ ∈ D` for some pair
+`⟨σ, q⟩ ∈ y` with `q ∈ X`, between entries `y`, `b`, `D` of a tuple of elements of `N`, is
+definable over `N`. -/
+private theorem definable_exists_pair_mem_and_pair_mem {α : Type*} (i j k : α) :
+    (Set.univ : Set N).Definable Language.set {v : α → N | ∃ σ, ∃ q ∈ X,
+      pair σ q ∈ (v i : ZFSet.{u}) ∧ pair σ (v j : ZFSet.{u}) ∈ (v k : ZFSet.{u})} :=
+  Set.Definable.ofPred_const (L := Language.set) (p := fun (v : α → N) (Y : N) ↦
+      ∃ σ, ∃ q ∈ (Y : ZFSet.{u}), pair σ q ∈ (v i : ZFSet.{u}) ∧
+        pair σ (v j : ZFSet.{u}) ∈ (v k : ZFSet.{u}))
+    (hN.definable_exists_pair_mem_and_pair_mem Set.univ (Sum.inl i) (Sum.inl j) (Sum.inl k)
+      (Sum.inr ()))
+    (Set.mem_univ ⟨X, hXN⟩)
+
 variable [N ⊨ Theory.zf]
 
 /-- `N` is closed under the valuation step. -/
@@ -162,7 +175,7 @@ private theorem valStep_mem {D y : ZFSet.{u}} (hD : D ∈ N) (hy : y ∈ N) : va
     (Set.Definable.ofPred_const (L := Language.set) (p := fun (w : Fin 1 ⊕ Unit → N) (Z : N) ↦
         ∃ σ, ∃ q ∈ X, pair σ q ∈ (w (Sum.inr ()) : ZFSet.{u}) ∧
           pair σ (w (Sum.inl 0) : ZFSet.{u}) ∈ (Z : ZFSet.{u}))
-      (hN.definable_exists_pair_mem_and_pair_mem hXN _ _ _) (Set.mem_univ ⟨D, hD⟩))
+      (definable_exists_pair_mem_and_pair_mem hN hXN _ _ _) (Set.mem_univ ⟨D, hD⟩))
     (Set.mem_univ ⟨y, hy⟩)
 
 /-- `N` is closed under the recursion step of the graph of the valuation. -/
@@ -191,7 +204,7 @@ private theorem definable_eq_valGraphStep :
     · rw [Set.ofPred_and]
       refine Set.Definable.inter ?_ ?_
       · exact Set.Definable.ofPred_forall ((definable_mem Set.univ _ _).ofPred_iff
-          (hN.definable_exists_pair_mem_and_pair_mem hXN _ _ _))
+          (definable_exists_pair_mem_and_pair_mem hN hXN _ _ _))
       · exact Set.Definable.ofPred_forall ((definable_mem Set.univ _ _).ofPred_iff
           ((hN.definable_eq_pair Set.univ _ _ _).union (definable_mem Set.univ _ _)))
   convert hdef using 1
