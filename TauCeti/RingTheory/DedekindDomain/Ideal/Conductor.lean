@@ -117,20 +117,16 @@ theorem mem_squarefreeConductors_iff_exists_finset :
 theorem squarefreeConductors_insert (hv : v ∉ P) :
     squarefreeConductors (insert v P) =
       P.squarefreeConductors ∪ (· * v.asIdeal) '' P.squarefreeConductors := by
-  have restrict {J : Ideal R} (h : J ∈ (insert v P).squarefreeConductors)
-      (hd : ¬ v.asIdeal ∣ J) : J ∈ P.squarefreeConductors := by
-    rw [mem_squarefreeConductors_iff_isPrimeTo] at h ⊢
-    rw [show Pᶜ = insert v (insert v P)ᶜ by ext; simp; grind, Ideal.isPrimeTo_insert_iff]
-    exact ⟨h.1, h.2, hd⟩
   ext I
   constructor
   · intro h
-    by_cases hd : v.asIdeal ∣ I
-    · obtain ⟨J, rfl⟩ := hd
-      rw [mul_comm] at h ⊢
-      obtain ⟨hJ, -, hn⟩ := mul_asIdeal_mem_squarefreeConductors_iff.mp h
-      exact Or.inr ⟨J, restrict hJ hn, rfl⟩
-    · exact Or.inl (restrict h hd)
+    obtain ⟨hsq, hp⟩ := mem_squarefreeConductors_iff_isPrimeTo.mp h
+    obtain ⟨n, J, hJ, rfl⟩ := hp.exists_eq_pow_mul
+    have hmem : J ∈ P.squarefreeConductors :=
+      mem_squarefreeConductors_iff_isPrimeTo.mpr ⟨hsq.of_mul_right, hJ⟩
+    rcases hsq.of_mul_left.eq_zero_or_one_of_pow_of_not_isUnit v.prime.not_isUnit with rfl | rfl
+    · exact Or.inl (by simpa using hmem)
+    · exact Or.inr ⟨J, hmem, by rw [pow_one, mul_comm]⟩
   · rintro (h | ⟨J, hJ, rfl⟩)
     · exact squarefreeConductors_mono (subset_insert _ _) h
     · exact mul_asIdeal_mem_squarefreeConductors_iff.mpr
@@ -164,8 +160,7 @@ noncomputable def squarefreeConductorOrderIso (P : Set (HeightOneSpectrum R)) :
   · intro J
     obtain ⟨s, hs, he⟩ := mem_squarefreeConductors_iff_exists_finset.mp (ofDual J).property
     refine ⟨s.subtype (· ∈ P), ofDual.injective (Subtype.ext ?_)⟩
-    rw [← Finset.subtype_map_of_mem (p := (· ∈ P)) (fun _ h ↦ hs h), Finset.prod_map] at he
-    exact he
+    exact (Finset.prod_subtype_of_mem (s := s) (p := (· ∈ P)) asIdeal (fun _ hx ↦ hs hx)).trans he
 
 @[simp] theorem squarefreeConductorOrderIso_apply (s : Finset P) :
     (ofDual (P.squarefreeConductorOrderIso s)).val = ∏ p ∈ s, p.val.asIdeal := (rfl)
