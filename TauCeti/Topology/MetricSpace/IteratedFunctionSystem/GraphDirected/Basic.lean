@@ -166,7 +166,7 @@ variable {G} {K : V → Set X}
 
 namespace IsAttractor
 
-/-- Each set of an attractor is nonempty. -/
+/-- Each set `K v` of an attractor `K` is nonempty. -/
 theorem nonempty (hK : G.IsAttractor K) (v : V) : (K v).Nonempty :=
   (hK v).2.1
 
@@ -176,12 +176,13 @@ theorem iUnion_image_eq (hK : G.IsAttractor K) (v : V) :
     ⋃ (e : ι) (_ : G.src e = v), G e '' K (G.tgt e) = K v :=
   (hK v).2.2
 
-/-- The map of an edge sends the set of its target vertex into the set of its source vertex. -/
+/-- For an attractor `K`, the map of an edge sends the set of its target vertex into the set of
+its source vertex. -/
 theorem image_subset (hK : G.IsAttractor K) (e : ι) : G e '' K (G.tgt e) ⊆ K (G.src e) := by
   rw [← hK.iUnion_image_eq (G.src e)]
   exact subset_iUnion₂ (s := fun e' (_ : G.src e' = G.src e) ↦ G e' '' K (G.tgt e')) e rfl
 
-/-- The map of a path from `v` sends the set of its last vertex into `K v`. -/
+/-- For an attractor `K`, the map of a path from `v` sends the set of its last vertex into `K v`. -/
 theorem wordMap_image_subset (hK : G.IsAttractor K) {v : V} {σ : List ι}
     (hσ : G.IsPathFrom v σ) : G.toIFS.wordMap σ '' K (G.pathEnd v σ) ⊆ K v := by
   induction σ generalizing v with
@@ -192,8 +193,8 @@ theorem wordMap_image_subset (hK : G.IsAttractor K) {v : V} {σ : List ι}
     rw [IFS.wordMap_cons, image_comp, pathEnd_cons, coe_toIFS]
     exact (image_mono (ih hσ')).trans (hK.image_subset e)
 
-/-- Every point of `K v` lies in the image of the set of the last vertex under the map of some
-path from `v` of each given length. -/
+/-- For an attractor `K`, every point of `K v` lies in the image of the set of the last vertex
+under the map of some path from `v` of each given length. -/
 theorem exists_mem_wordMap_image (hK : G.IsAttractor K) {v : V} {x : X} (hx : x ∈ K v) (k : ℕ) :
     ∃ σ : List ι, G.IsPathFrom v σ ∧ σ.length = k ∧
       x ∈ G.toIFS.wordMap σ '' K (G.pathEnd v σ) := by
