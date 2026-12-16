@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Sobolev.Conformal.Exhaustion
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.Transfer
-import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Radial
 
 /-!
 # Maps with `Lᵖ` orthonormal jets lie in `W^{1,p}` of a PSS plane
@@ -38,8 +37,8 @@ pants.
   `TauCeti.ConformalSobolev.toLp_orthonormalJet_mem_W1p_of_exhaustion`).
 * **Small elements.** Consequently, if `C²` maps `f k` have orthonormal jets whose `Lᵖ` norms tend
   to zero, then for every `r > 0` their jets are eventually elements of `W^{1,p}(ℂ, V)` of norm at
-  most `r` (`TauCeti.Floer.PSSPlane.eventually_exists_ae_eq_orthonormalJet_and_norm_le`), the form
-  of the hypothesis `‖ξ‖ ≤ r` of the gluing theorem.
+  most `r` (`TauCeti.ConformalSobolev.eventually_exists_ae_eq_orthonormalJet_and_norm_le`, given
+  this membership), the form of the hypothesis `‖ξ‖ ≤ r` of the gluing theorem.
 
 ## Main results
 
@@ -47,8 +46,6 @@ pants.
   the end cutoffs have gradients bounded uniformly in the cylindrical metric.
 * `TauCeti.Floer.PSSPlane.toLp_orthonormalJet_mem_W1p`: a `C²` map with an `Lᵖ` orthonormal jet
   lies in `W^{1,p}` of the plane.
-* `TauCeti.Floer.PSSPlane.eventually_exists_ae_eq_orthonormalJet_and_norm_le`: maps whose
-  orthonormal jets tend to zero in `Lᵖ` are eventually small in `W^{1,p}`.
 
 ## References
 
@@ -64,21 +61,10 @@ open scoped ENNReal NNReal Real
 
 namespace TauCeti.Floer.PSSPlane
 
-/-- Where the argument `e^{-4πT} |w|² - 1` of the end cutoff at the height `T` is negative, the
-end cutoff vanishes near the point. -/
-private theorem endCutoff_eventuallyEq_zero {T : ℝ} {z : ℝ × ℝ}
-    (hz : -1 + Real.exp (-(4 * π * T)) * ‖Complex.equivRealProdCLM.symm z‖ ^ 2 < 0) :
-    endCutoff T =ᶠ[𝓝 z] fun _ ↦ 0 := by
-  have hc : Continuous fun z : ℝ × ℝ ↦
-      -1 + Real.exp (-(4 * π * T)) * ‖Complex.equivRealProdCLM.symm z‖ ^ 2 := by fun_prop
-  filter_upwards [(isOpen_lt hc continuous_const).mem_nhds hz] with z' hz'
-  rw [endCutoff_apply]
-  exact smoothTransition.zero_of_nonpos hz'.le
-
 /-- **The end cutoffs have bounded gradient in the cylindrical metric.** There is a constant `B`
 such that for every height `T ≥ 0` the derivative of the end cutoff `β_T`, measured in the
 cylindrical metric `ρ |dw|²` of the plane, is at most `B` at every point: `ρ^(-1/2) ‖dβ_T‖ ≤ B`.
-The derivative vanishes where `|w|² ≤ e^{4πT}`, and beyond it `ρ^(-1/2) ≤ √2 |w|` while
+The derivative vanishes where `|w|² < e^{4πT}`, and beyond it `ρ^(-1/2) ≤ √2 |w|` while
 `|w| ‖dβ_T‖` is bounded uniformly in `T`. -/
 theorem exists_forall_inv_sqrt_cylindricalWeight_mul_norm_fderiv_endCutoff_le :
     ∃ B : ℝ, ∀ T : ℝ, 0 ≤ T → ∀ z : ℝ × ℝ,
@@ -86,22 +72,14 @@ theorem exists_forall_inv_sqrt_cylindricalWeight_mul_norm_fderiv_endCutoff_le :
   obtain ⟨B, hB0, hB⟩ := exists_endCutoff_bound
   refine ⟨2 * B, fun T hT z ↦ ?_⟩
   set w := Complex.equivRealProdCLM.symm z
-  by_cases ha : -1 + Real.exp (-(4 * π * T)) * ‖w‖ ^ 2 ≤ 0
-  · -- Below the height `T` the cutoff is constant near `z`.
-    have hf : endCutoff T = (fun x : ℂ ↦ smoothTransition
-        (-1 + Real.exp (-(4 * π * T)) * ‖x - 0‖ ^ 2)) ∘
-        (Complex.equivRealProdCLM.symm : ℝ × ℝ →L[ℝ] ℂ) := by
-      funext z'
-      simp only [Function.comp_apply, sub_zero, ContinuousLinearEquiv.coe_coe, endCutoff_apply]
-    rw [hf, smoothTransition.fderiv_add_mul_norm_sub_sq_comp_eq_zero _
-      (Or.inl (by simpa only [sub_zero, ContinuousLinearEquiv.coe_coe] using ha)), norm_zero,
+  by_cases ha : ‖w‖ ^ 2 < Real.exp (4 * π * T)
+  · -- Below the height `T` the cutoff vanishes near `z`.
+    rw [(endCutoff_eventuallyEq_zero_of_norm_sq_lt ha).fderiv_eq, fderiv_const_apply, norm_zero,
       mul_zero]
     positivity
-  -- Beyond it `|w|² > e^{4πT} ≥ 1`, so `ρ^(-1/2) = √(1 + |w|²) ≤ √2 |w| ≤ 2 |w|`.
-  have hw1 : 1 < ‖w‖ ^ 2 := by
-    have h1 : 1 < Real.exp (-(4 * π * T)) * ‖w‖ ^ 2 := by linarith
-    have h2 : Real.exp (-(4 * π * T)) ≤ 1 := Real.exp_le_one_iff.2 (by nlinarith [Real.pi_pos])
-    nlinarith [h1, h2, sq_nonneg ‖w‖]
+  -- Beyond it `|w|² ≥ e^{4πT} ≥ 1`, so `ρ^(-1/2) = √(1 + |w|²) ≤ √2 |w| ≤ 2 |w|`.
+  have hw1 : 1 ≤ ‖w‖ ^ 2 :=
+    (Real.one_le_exp (mul_nonneg (by positivity) hT)).trans (not_lt.1 ha)
   have hw0 : w ≠ 0 := fun h ↦ by norm_num [h] at hw1
   have hρ : (√(cylindricalWeight z))⁻¹ ≤ 2 * ‖w‖ := by
     rw [cylindricalWeight_apply, Real.sqrt_inv, inv_inv]
@@ -138,47 +116,21 @@ theorem toLp_orthonormalJet_mem_W1p (hpt : p ≠ ∞) {ξ : ℝ × ℝ → V} (h
       (lt_of_not_ge fun h ↦ hz (mem_closedBall_zero_iff.2 h)).trans_le hzw
     have h2 : 2 * Real.exp (4 * π * T) ≤ ‖w‖ ^ 2 :=
       (Real.sqrt_lt' (hr.trans_le' (Real.sqrt_nonneg _))).1 hr |>.le
-    have harg : 1 ≤ -1 + Real.exp (-(4 * π * T)) * ‖w‖ ^ 2 := by
-      have he : Real.exp (-(4 * π * T)) * Real.exp (4 * π * T) = 1 := by
-        rw [← Real.exp_add, neg_add_cancel, Real.exp_zero]
-      nlinarith [Real.exp_pos (-(4 * π * T))]
-    rw [endCutoff_apply, smoothTransition.one_of_one_le harg, sub_self]
+    rw [endCutoff_eq_one_of_two_mul_exp_le_norm_sq h2, sub_self]
   · -- The cutoffs are `1` near `z` as soon as `|w|² < e^{4π(n+1)}`.
     filter_upwards [(tendsto_natCast_atTop_atTop (R := ℝ)).eventually_gt_atTop
       (‖Complex.equivRealProdCLM.symm z‖ ^ 2)] with n hn
     have hlt : ‖Complex.equivRealProdCLM.symm z‖ ^ 2 < Real.exp (4 * π * (n + 1)) :=
-      hn.trans ((lt_add_one _).trans_le ((Real.add_one_le_exp _).trans' (by
-        rw [add_le_add_iff_right]) |>.trans (Real.exp_le_exp.2 (by
-          nlinarith [Real.two_le_pi, Nat.cast_nonneg (α := ℝ) n]))))
-    have harg : -1 + Real.exp (-(4 * π * (n + 1))) * ‖Complex.equivRealProdCLM.symm z‖ ^ 2 < 0 := by
-      have he : Real.exp (-(4 * π * (n + 1))) * Real.exp (4 * π * (n + 1)) = 1 := by
-        rw [← Real.exp_add, neg_add_cancel, Real.exp_zero]
-      nlinarith [Real.exp_pos (-(4 * π * (n + 1)))]
-    filter_upwards [endCutoff_eventuallyEq_zero harg] with z' hz'
+      calc ‖Complex.equivRealProdCLM.symm z‖ ^ 2 < (n : ℝ) + 1 := hn.trans (lt_add_one _)
+        _ ≤ Real.exp ((n : ℝ) + 1) := by linarith [Real.add_one_le_exp ((n : ℝ) + 1)]
+        _ ≤ Real.exp (4 * π * (n + 1)) :=
+          Real.exp_le_exp.2 (by nlinarith [Real.two_le_pi, Nat.cast_nonneg (α := ℝ) n])
+    filter_upwards [endCutoff_eventuallyEq_zero_of_norm_sq_lt hlt] with z' hz'
     rw [hz', sub_zero]
   · -- `d(1 - β_T) = -dβ_T`.
     have hd : fderiv ℝ (fun z ↦ 1 - endCutoff (n + 1) z) z = -fderiv ℝ (endCutoff (n + 1)) z := by
       rw [fderiv_const_sub]
     rw [hd, norm_neg]
     exact hB _ (by positivity) z
-
-/-- **Maps whose orthonormal jets tend to zero in `Lᵖ` are eventually small in `W^{1,p}`.** Let
-`f k` be `C²` maps on the plane whose orthonormal jets for the cylindrical weight eventually lie in
-`Lᵖ(ℂ, ρ ds dt)`, `1 ≤ p < ∞`, with `Lᵖ` norms tending to zero. Then for every `r > 0`, eventually
-the class of the orthonormal jet of `f k` is an element of `W^{1,p}(ℂ, V)`
-(`TauCeti.Floer.PSSPlane.toLp_orthonormalJet_mem_W1p`) of norm at most `r`. -/
-theorem eventually_exists_ae_eq_orthonormalJet_and_norm_le {ι : Type*} {l : Filter ι}
-    (hpt : p ≠ ∞) {f : ι → ℝ × ℝ → V} (hf : ∀ k, ContDiff ℝ 2 (f k))
-    (hj : ∀ᶠ k in l, MemLp (orthonormalJet cylindricalWeight (f k)) p
-      (areaMeasure univ cylindricalWeight))
-    (htend : Tendsto (fun k ↦ eLpNorm (orthonormalJet cylindricalWeight (f k)) p
-      (areaMeasure univ cylindricalWeight)) l (𝓝 0)) {r : ℝ} (hr : 0 < r) :
-    ∀ᶠ k in l, ∃ x : W1p V univ cylindricalWeight p,
-      (x : Lp (V × V × V) p (areaMeasure univ cylindricalWeight)) =ᵐ[
-        areaMeasure univ cylindricalWeight] orthonormalJet cylindricalWeight (f k) ∧ ‖x‖ ≤ r := by
-  filter_upwards [hj, htend.eventually (Iio_mem_nhds (ENNReal.ofReal_pos.2 hr))] with k hk hkr
-  refine ⟨⟨hk.toLp _, toLp_orthonormalJet_mem_W1p hpt (hf k) hk⟩, hk.coeFn_toLp, ?_⟩
-  rw [← Submodule.norm_coe, Submodule.coe_mk, Lp.norm_toLp]
-  exact ENNReal.toReal_le_of_le_ofReal hr.le hkr.le
 
 end TauCeti.Floer.PSSPlane
