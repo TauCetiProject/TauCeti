@@ -24,7 +24,9 @@ For `p = 0` there are no moves and the core is the starting diagram.
 * `YoungDiagram.terminal_iff_runnerLevels_eq_range`: terminal diagrams have exactly the
   packed displays.
 * `YoungDiagram.IsCoreOf.runnerLevels_eq_range`: the packed abacus of a core.
-* `YoungDiagram.existsUnique_core`: existence and uniqueness of the terminal diagram.
+* `YoungDiagram.existsUnique_core`: existence and uniqueness of the terminal diagram
+  `YoungDiagram.core`.
+* `YoungDiagram.core_eq_iff_card_runnerLevels_eq`: the runner-count criterion for equal cores.
 
 The abacus description follows James and Kerber, *The Representation Theory of the Symmetric
 Group*, §2.7. The positions are the unbounded analogue of `YoungDiagram.rectBetaSet` in
@@ -46,39 +48,31 @@ def runnerLevels (μ : YoungDiagram) (r : ℕ) (i : Fin p) : Finset ℕ :=
 /-- Level `x` of runner `i` is position `i + p * x` on the abacus. -/
 @[simp] theorem mem_runnerLevels {i : Fin p} :
     x ∈ μ.runnerLevels r i ↔ i.val + p * x ∈ μ.betaSet r := by
-  have := i.neZero
-  let e := Nat.divModEquiv p
-  rw [add_comm, mul_comm]
-  change _ ↔ e.symm (x, i) ∈ μ.betaSet r
   simp only [runnerLevels, mem_image, mem_filter]
   constructor
-  · rintro ⟨y, ⟨hy, hi⟩, hx⟩
-    have he : e y = (x, i) := Prod.ext hx (Fin.ext hi)
-    rwa [← he, e.symm_apply_apply]
+  · rintro ⟨y, ⟨hy, hi⟩, rfl⟩
+    rwa [← hi, Nat.mod_add_div]
   · intro hx
-    have he := e.apply_symm_apply (x, i)
-    exact ⟨_, ⟨hx, congrArg (fun z ↦ z.2.val) he⟩, congrArg Prod.fst he⟩
+    obtain ⟨hdiv, hmod⟩ := (Nat.div_mod_unique (d := x) (Nat.zero_lt_of_lt i.isLt)).mpr
+      ⟨rfl, i.isLt⟩
+    exact ⟨_, ⟨hx, hmod⟩, hdiv⟩
 
 /-- The number of levels on a runner counts the beta-numbers of that residue. -/
 theorem card_runnerLevels (μ : YoungDiagram) (r : ℕ) (i : Fin p) :
     (μ.runnerLevels r i).card = ((μ.betaSet r).filter fun x ↦ x % p = i).card := by
-  have := i.neZero
+  rw [runnerLevels]
   apply card_image_of_injOn
   intro x hx y hy he
-  have hmod := (mem_filter.mp hx).2.trans (mem_filter.mp hy).2.symm
-  exact (Nat.divModEquiv p).injective (Prod.ext he (Fin.ext hmod))
+  exact Nat.ext_div_mod he ((mem_filter.mp hx).2.trans (mem_filter.mp hy).2.symm)
 
 /-- For `0 < p`, the runners together recover a diagram if `r` covers all rows of both
 compared diagrams. -/
 theorem eq_of_runnerLevels_eq (hp : 0 < p) (hμ : μ.colLen 0 ≤ r) (hν : ν.colLen 0 ≤ r)
     (h : ∀ i : Fin p, μ.runnerLevels r i = ν.runnerLevels r i) : μ = ν := by
-  have : NeZero p := ⟨hp.ne'⟩
-  let e := Nat.divModEquiv p
   apply eq_of_betaSet_eq hμ hν
   ext x
-  have he := Finset.ext_iff.mp (h (e x).2) (e x).1
-  rw [mem_runnerLevels, mem_runnerLevels, add_comm, mul_comm] at he
-  rwa [← e.symm_apply_apply x]
+  simpa only [mem_runnerLevels, Nat.mod_add_div] using
+    Finset.ext_iff.mp (h ⟨x % p, Nat.mod_lt _ hp⟩) (x / p)
 
 /-- Moving a bead one level preserves the count on each runner when `r` covers every row
 of the starting diagram. -/
@@ -168,5 +162,28 @@ theorem existsUnique_core (μ : YoungDiagram) (p : ℕ) : ∃! κ, IsCoreOf p κ
     ⟨hmin.1, fun _ step ↦ hmin.not_lt (hmin.1.tail step) step.isRimHook.card_lt⟩
   refine ⟨κ, h, fun τ h' ↦ ?_⟩
   exact (h'.eq_iff_card_runnerLevels_eq h hp le_rfl le_rfl).mpr fun _ ↦ rfl
+
+/-- The `p`-core of `μ`, obtained by removing rim hooks of size `p` until none remain. -/
+noncomputable def core (p : ℕ) (μ : YoungDiagram) : YoungDiagram :=
+  (existsUnique_core μ p).exists.choose
+
+/-- The canonical core is reachable from `μ` and admits no further removal of size `p`. -/
+@[simp] theorem isCoreOf_core (p : ℕ) (μ : YoungDiagram) : IsCoreOf p (core p μ) μ := by
+  rw [core]
+  exact (existsUnique_core μ p).exists.choose_spec
+
+/-- Every terminal diagram reached by removals of size `p` is the canonical `p`-core. -/
+theorem IsCoreOf.eq_core (h : IsCoreOf p κ μ) : κ = core p μ :=
+  (existsUnique_core μ p).unique h (isCoreOf_core p μ)
+
+/-- Removing hooks of size zero leaves the diagram unchanged. -/
+@[simp] theorem core_zero (μ : YoungDiagram) : core 0 μ = μ :=
+  isCoreOf_zero_iff.mp (isCoreOf_core 0 μ)
+
+/-- For `0 < p` and a common bead count `r` covering all rows of both diagrams,
+their `p`-cores agree exactly when each runner has the same number of beads in both displays. -/
+theorem core_eq_iff_card_runnerLevels_eq (hp : 0 < p) (hμ : μ.colLen 0 ≤ r) (hν : ν.colLen 0 ≤ r) :
+    core p μ = core p ν ↔ ∀ i : Fin p, (μ.runnerLevels r i).card = (ν.runnerLevels r i).card :=
+  (isCoreOf_core p μ).eq_iff_card_runnerLevels_eq (isCoreOf_core p ν) hp hμ hν
 
 end YoungDiagram
