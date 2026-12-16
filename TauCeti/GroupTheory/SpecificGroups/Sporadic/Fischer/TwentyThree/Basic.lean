@@ -29,8 +29,9 @@ file point `i` is the point `i - 1` of `Fin 31671`, and entry `i` of a file is t
 file point `i`. Products follow Mathlib's convention `(σ * τ) x = σ (τ x)`. The two generators
 have orders `2` and `3`, and their product has order `28`.
 
-Neither the order of the model nor its transitivity, primitivity or simplicity is asserted here,
-and no map from the group presented by the presentation selected for `Fi₂₃` is given.
+Neither the order of the model nor its primitivity or simplicity is asserted here, and no map
+from the group presented by the presentation selected for `Fi₂₃` is given. The transitivity of the
+model is proved in `TauCeti.GroupTheory.SpecificGroups.Sporadic.Fischer.TwentyThree.Transitive`.
 
 ## Main declarations
 

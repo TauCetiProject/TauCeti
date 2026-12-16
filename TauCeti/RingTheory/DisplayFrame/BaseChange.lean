@@ -133,6 +133,36 @@ theorem extendScalarsFiltration_comp_le_comap {S S' S'' : Type u} [CommRing S] [
   · rw [mem_comap, map_smul]
     exact smul_top_le_extendScalarsFiltration (smul_mem_smul hr mem_top)
 
+/-- Under `M ≅ S ⊗_{S} M`, the submodule `M₁` lies in its extended filtration along the
+identity. -/
+theorem le_comap_extendScalarsFiltration_id {S : Type u} [CommRing S] {I : Ideal S}
+    {M : Type u} [AddCommGroup M] [Module S M] (M₁ : Submodule S M) :
+    M₁ ≤ (M₁.extendScalarsFiltration (RingHom.id S) I).comap
+      ((extendScalarsId S).inv.app (of S M)).hom := fun x hx ↦ by
+  rw [mem_comap, ← extendScalarsId_hom_app_oneTmul (of S M) x, ← LinearMap.comp_apply,
+    ← ModuleCat.hom_comp, Iso.hom_inv_id_app, ModuleCat.hom_id, LinearMap.id_apply]
+  exact oneTmul_mem_extendScalarsFiltration hx
+
+/-- Under `S'' ⊗_{S'} (S' ⊗_{S} M) ≅ S'' ⊗_{S} M`, the extended filtration along `g` of that along
+`f` lies in the extended filtration along `g ∘ f`, when `g I' ⊆ I''`. -/
+theorem extendScalarsFiltration_extendScalarsFiltration_le_comap {S S' S'' : Type u} [CommRing S]
+    [CommRing S'] [CommRing S''] (f : S →+* S') (g : S' →+* S'') {I' : Ideal S'}
+    {I'' : Ideal S''} (hg : I' ≤ I''.comap g) {M : Type u} [AddCommGroup M] [Module S M]
+    {M₁ : Submodule S M} :
+    (M₁.extendScalarsFiltration f I').extendScalarsFiltration g I'' ≤
+      (M₁.extendScalarsFiltration (g.comp f) I'').comap
+        ((extendScalarsComp f g).inv.app (of S M)).hom := by
+  refine extendScalarsFiltration_le_iff.mpr ⟨extendScalarsFiltration_le_iff.mpr
+    ⟨fun x hx ↦ ?_, smul_le.mpr fun r hr y _ ↦ ?_⟩, smul_le.mpr fun r hr y _ ↦ ?_⟩
+  · rw [mem_comap, mem_comap, mem_comap, ← extendScalarsComp_hom_app_oneTmul,
+      ← LinearMap.comp_apply, ← ModuleCat.hom_comp, Iso.hom_inv_id_app, ModuleCat.hom_id,
+      LinearMap.id_apply]
+    exact oneTmul_mem_extendScalarsFiltration hx
+  · rw [mem_comap, mem_comap, map_smulₛₗ, map_smul]
+    exact smul_top_le_extendScalarsFiltration (smul_mem_smul (hg hr) mem_top)
+  · rw [mem_comap, map_smul]
+    exact smul_top_le_extendScalarsFiltration (smul_mem_smul hr mem_top)
+
 namespace NormalDecomposition
 
 variable (f I') {I : Ideal S} (D : M₁.NormalDecomposition I) (hf : I ≤ I'.comap f)
@@ -452,6 +482,27 @@ def tildeBaseChangeIso :
 theorem tildeBaseChangeIso_hom_app (X : NormalPair.{u, u} I) :
     (f.tildeBaseChangeIso.hom.app X).hom = f.tildeBaseChange X.submodule :=
   (rfl)
+
+/-- Two linear maps out of the tilde module `τ M₁'` of the base change of a normal pair along a
+strict homomorphism `f` agreeing on the elements `[1 ⊗ x]₁` and `[1 ⊗ y]` are equal: these
+elements generate `τ M₁'`, since the comparison map `S' ⊗_{S,f} τ M₁ → τ M₁'` is onto. -/
+theorem tilde_hom_ext (X : NormalPair.{u, u} I) {N : Type*} [AddCommGroup N] [Module S' N]
+    {g g' : F'.Tilde (X.submodule.extendScalarsFiltration f.toRingHom I') →ₗ[S'] N}
+    (h₁ : ∀ x : X.submodule,
+      g (Tilde.mk₁ F' _ ⟨ExtendScalars.oneTmul _ (of S X) x,
+        oneTmul_mem_extendScalarsFiltration x.property⟩) =
+      g' (Tilde.mk₁ F' _ ⟨ExtendScalars.oneTmul _ (of S X) x,
+        oneTmul_mem_extendScalarsFiltration x.property⟩))
+    (h : ∀ y : X, g (Tilde.mk F' _ (ExtendScalars.oneTmul _ (of S X) y)) =
+      g' (Tilde.mk F' _ (ExtendScalars.oneTmul _ (of S X) y))) :
+    g = g' := by
+  obtain ⟨D, _, _, _, _⟩ := X.exists_normalDecomposition
+  refine (LinearMap.cancel_right (f.tildeBaseChange_bijective D).surjective).mp
+    (Tilde.extendScalars_hom_ext X.submodule _ (fun x ↦ ?_) (fun y ↦ ?_))
+  · rw [LinearMap.comp_apply, LinearMap.comp_apply, tildeBaseChange_oneTmul_mk₁]
+    exact h₁ x
+  · rw [LinearMap.comp_apply, LinearMap.comp_apply, tildeBaseChange_oneTmul_mk]
+    exact h y
 
 end Hom
 
