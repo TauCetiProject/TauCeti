@@ -13,6 +13,7 @@ import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Algebra.LinearRecurrence.VariableCoefficient
+import TauCeti.Algebra.Polynomial.PowChar
 import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
@@ -108,19 +109,14 @@ theorem isHypergeometricTerm_of_eventually_eq_zero (ht : ∀ᶠ k : ℕ in atTop
     filter_upwards [ht, (tendsto_add_atTop_nat 1).eventually ht] with k hk hk1
     simp [hk, hk1]⟩
 
-/-- Over a field of prime characteristic `ℓ` the polynomial `X ^ ℓ - X` vanishes at every natural
-number, since the Frobenius endomorphism fixes the image of `ℕ`. -/
-theorem eval_natCast_X_pow_sub_X (ℓ : ℕ) [Fact ℓ.Prime] [CharP K ℓ] (k : ℕ) :
-    (X ^ ℓ - X : K[X]).eval (k : K) = 0 := by
-  rw [eval_sub, eval_pow, eval_X, ← frobenius_def, map_natCast, sub_self]
-
 /-- Over a field of prime characteristic `ℓ` every sequence is a hypergeometric term, with
-`p = q = X ^ ℓ - X`, which vanishes at every natural number (`eval_natCast_X_pow_sub_X`). This is
-why the theory of hypergeometric terms is developed in characteristic zero. -/
+`p = q = X ^ ℓ - X`, which vanishes at every natural number
+(`Polynomial.eval_natCast_X_pow_sub_X`). This is why the theory of hypergeometric terms is
+developed in characteristic zero. -/
 theorem isHypergeometricTerm_of_charP (ℓ : ℕ) [Fact ℓ.Prime] [CharP K ℓ] (t : ℕ → K) :
     IsHypergeometricTerm t :=
   ⟨X ^ ℓ - X, X ^ ℓ - X, X_pow_sub_X_ne_zero (Fact.out : ℓ.Prime).one_lt,
-    fun k ↦ by rw [eval_natCast_X_pow_sub_X, zero_mul, zero_mul]⟩
+    fun k ↦ by rw [eval_natCast_X_pow_sub_X ℓ, zero_mul, zero_mul]⟩
 
 /-- To show that a sequence is a hypergeometric term it suffices to do so in characteristic zero:
 every field has characteristic zero or prime characteristic, and in the latter case every

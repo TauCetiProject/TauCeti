@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.Enumerative.HypergeometricTerm.Basic
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Order.Filter.AtTopBot.Basic
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Polynomial.PowChar
 import TauCeti.Algebra.Polynomial.Roots
 
 /-!
