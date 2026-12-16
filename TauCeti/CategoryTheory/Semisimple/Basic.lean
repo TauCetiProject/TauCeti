@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Abelian.Basic
 public import Mathlib.CategoryTheory.Adjunction.Limits
+public import Mathlib.CategoryTheory.ObjectProperty.ContainsZero
 public import Mathlib.CategoryTheory.Preadditive.Biproducts
 public import Mathlib.CategoryTheory.Preadditive.Schur
 public import TauCeti.CategoryTheory.Abelian.Injective.Basic
@@ -16,18 +17,23 @@ public import TauCeti.CategoryTheory.Simple.Basic
 /-!
 # Finite semisimple categories
 
-An abelian category is finite semisimple when every object is isomorphic to a finite biproduct of
-simple objects. This file introduces that property and proves that it is invariant under
-equivalence of categories. In a finite semisimple category every object is injective, so every
-monomorphism splits: a monomorphism out of a simple object splits by Schur's lemma, and a finite
-biproduct of injective objects is injective.
+An object is semisimple when it is isomorphic to a finite biproduct of simple objects, and an
+abelian category is finite semisimple when every object is semisimple. This file introduces both
+properties; zero objects, simple objects and binary biproducts of semisimple objects are
+semisimple, and finite semisimplicity is invariant under equivalence of categories. In a finite
+semisimple category every object is injective, so every monomorphism splits: a monomorphism out of
+a simple object splits by Schur's lemma, and a finite biproduct of injective objects is
+injective.
 
 The decomposition condition is independent of a choice of coefficient field. Linearity and
 finite-dimensionality of morphism spaces are separate hypotheses when they are needed.
 
 ## Main results
 
-* `TauCeti.IsFiniteSemisimpleCategory`: every object is a finite biproduct of simple objects.
+* `CategoryTheory.IsSemisimpleObject`: the property of an object of being isomorphic to the
+  biproduct of a finite family of simple objects.
+* `TauCeti.IsFiniteSemisimpleCategory`: every object is semisimple
+  (`TauCeti.IsFiniteSemisimpleCategory.iff_forall_isSemisimpleObject`).
 * `TauCeti.IsFiniteSemisimpleCategory.SimpleDecomp`,
   `TauCeti.IsFiniteSemisimpleCategory.chosenSimpleDecomp`,
   `TauCeti.IsFiniteSemisimpleCategory.chosenSimpleIndex`,
@@ -36,10 +42,9 @@ finite-dimensionality of morphism spaces are separate hypotheses when they are n
   of an object into simple objects.
 * `TauCeti.IsFiniteSemisimpleCategory.of_equivalence`: transport finite semisimplicity across an
   equivalence.
-* `TauCeti.IsFiniteSemisimpleCategory.exists_biproduct_simples_of_isZero`,
-  `TauCeti.IsFiniteSemisimpleCategory.exists_biproduct_simples_of_simple` and
-  `TauCeti.IsFiniteSemisimpleCategory.exists_biproduct_simples_biprod`: zero objects and simple
-  objects are finite biproducts of simple objects, and such decompositions combine along `⊞`.
+* `CategoryTheory.Limits.IsZero.isSemisimpleObject`, `CategoryTheory.IsSemisimpleObject.of_simple`
+  and `CategoryTheory.IsSemisimpleObject.biprod`: zero objects and simple objects are semisimple,
+  and so is the binary biproduct of two semisimple objects.
 * `TauCeti.isSplitMono_of_nonzero_from_simple` and `TauCeti.isSplitEpi_of_nonzero_to_simple`: a
   nonzero morphism out of (resp. into) a simple object is a split monomorphism (resp. split
   epimorphism).
@@ -64,6 +69,78 @@ public section
 
 noncomputable section
 
+namespace CategoryTheory
+
+open Limits
+
+variable {C : Type*} [Category* C] [HasZeroMorphisms C]
+
+open scoped ZeroObject
+
+/-- An object is semisimple if it is isomorphic to the biproduct of a finite family of simple
+objects. A zero object is semisimple, as the biproduct of the empty family. -/
+def IsSemisimpleObject : ObjectProperty C := fun X ↦
+  ∃ (ι : Type) (_ : Fintype ι) (S : ι → C) (_ : ∀ i, Simple (S i)) (_ : HasBiproduct S),
+    Nonempty (X ≅ ⨁ S)
+
+namespace IsSemisimpleObject
+
+variable {X Y : C}
+
+/-- An object is semisimple exactly when it admits a decomposition as the biproduct of a finite
+family of simple objects. -/
+theorem iff_exists_biproduct_simples : IsSemisimpleObject X ↔
+    ∃ (ι : Type) (_ : Fintype ι) (S : ι → C) (_ : ∀ i, Simple (S i)) (_ : HasBiproduct S),
+      Nonempty (X ≅ ⨁ S) :=
+  Iff.rfl
+
+/-- A semisimple object is isomorphic to the biproduct of a finite family of simple objects. -/
+theorem exists_biproduct_simples (h : IsSemisimpleObject X) :
+    ∃ (ι : Type) (_ : Fintype ι) (S : ι → C) (_ : ∀ i, Simple (S i)) (_ : HasBiproduct S),
+      Nonempty (X ≅ ⨁ S) :=
+  iff_exists_biproduct_simples.1 h
+
+instance : (IsSemisimpleObject (C := C)).IsClosedUnderIsomorphisms where
+  of_iso e h := by
+    obtain ⟨ι, hι, S, hS, hB, ⟨i⟩⟩ := h.exists_biproduct_simples
+    exact iff_exists_biproduct_simples.2 ⟨ι, hι, S, hS, hB, ⟨e.symm ≪≫ i⟩⟩
+
+/-- A zero object is semisimple: it is the biproduct of the empty family. -/
+theorem _root_.CategoryTheory.Limits.IsZero.isSemisimpleObject (hX : IsZero X) :
+    IsSemisimpleObject X := by
+  -- The zero object `X` itself is a biproduct of the empty family.
+  have : HasBiproduct (Empty.elim : Empty → C) := HasBiproduct.mk
+    { bicone := { pt := X, π := fun i ↦ i.elim, ι := fun i ↦ i.elim, ι_π := fun i ↦ i.elim }
+      isBilimit :=
+        { isLimit := (isLimitEquivIsTerminalOfIsEmpty C _).symm hX.isTerminal
+          isColimit := (isColimitEquivIsInitialOfIsEmpty C _).symm hX.isInitial } }
+  exact iff_exists_biproduct_simples.2 ⟨Empty, inferInstance, Empty.elim, fun i ↦ i.elim, this,
+    ⟨hX.iso (TauCeti.isZero_biproduct_of_isEmpty _)⟩⟩
+
+/-- A simple object is semisimple: it is the biproduct of the family consisting of itself. -/
+theorem of_simple (X : C) [Simple X] : IsSemisimpleObject X :=
+  iff_exists_biproduct_simples.2 ⟨Unit, inferInstance, fun _ ↦ X, fun _ ↦ inferInstance,
+    inferInstance, ⟨(biproductUniqueIso fun _ : Unit ↦ X).symm⟩⟩
+
+instance [HasZeroObject C] : (IsSemisimpleObject (C := C)).ContainsZero where
+  exists_zero := ⟨0, isZero_zero C, (isZero_zero C).isSemisimpleObject⟩
+
+/-- The binary biproduct of two semisimple objects is semisimple: decompositions of `X` and `Y`
+combine to one of `X ⊞ Y`. -/
+theorem biprod [HasBinaryBiproduct X Y] (hX : IsSemisimpleObject X) (hY : IsSemisimpleObject Y) :
+    IsSemisimpleObject (X ⊞ Y) := by
+  obtain ⟨ι, hι, f, hf, hbf, ⟨e⟩⟩ := hX.exists_biproduct_simples
+  obtain ⟨κ, hκ, g, hg, hbg, ⟨d⟩⟩ := hY.exists_biproduct_simples
+  have : HasBinaryBiproduct (⨁ f) (⨁ g) := hasBinaryBiproduct_of_iso e d
+  have : HasBiproduct (Sum.elim f g) := TauCeti.hasBiproduct_sum_elim f g
+  exact iff_exists_biproduct_simples.2 ⟨ι ⊕ κ, inferInstance, Sum.elim f g,
+    fun | .inl i => hf i | .inr j => hg j, inferInstance,
+    ⟨biprod.mapIso e d ≪≫ (TauCeti.biproductSumIso f g).symm⟩⟩
+
+end IsSemisimpleObject
+
+end CategoryTheory
+
 namespace TauCeti
 
 open CategoryTheory CategoryTheory.Limits
@@ -73,9 +150,8 @@ universe v v' u u'
 /-- An abelian category is finite semisimple if every object is isomorphic to a finite biproduct
 of simple objects. -/
 class IsFiniteSemisimpleCategory (C : Type u) [Category.{v} C] [Abelian C] : Prop where
-  /-- Every object is isomorphic to a finite biproduct of simple objects. -/
-  exists_biproduct_simples : ∀ X : C, ∃ (ι : Type) (_ : Fintype ι) (f : ι → C)
-    (_ : ∀ i, Simple (f i)) (_ : HasBiproduct f), Nonempty (X ≅ ⨁ f)
+  /-- Every object is semisimple: it is isomorphic to a finite biproduct of simple objects. -/
+  isSemisimpleObject : ∀ X : C, IsSemisimpleObject X
 
 namespace IsFiniteSemisimpleCategory
 
@@ -87,10 +163,16 @@ variable {D : Type u'} [Category.{v'} D] [Abelian D]
 /-- Finite semisimplicity is preserved by an equivalence of abelian categories. -/
 theorem of_equivalence (e : C ≌ D) [IsFiniteSemisimpleCategory C] :
     IsFiniteSemisimpleCategory D where
-  exists_biproduct_simples X := by
-    obtain ⟨ι, _, f, _, _, ⟨i⟩⟩ := exists_biproduct_simples (e.inverse.obj X)
-    exact ⟨ι, inferInstance, fun j ↦ e.functor.obj (f j), fun j ↦ simple_obj e.functor (f j),
-      inferInstance, ⟨(e.counitIso.app X).symm ≪≫ e.functor.mapIso i ≪≫ e.functor.mapBiproduct f⟩⟩
+  isSemisimpleObject X := by
+    obtain ⟨ι, _, f, _, _, ⟨i⟩⟩ := (isSemisimpleObject (e.inverse.obj X)).exists_biproduct_simples
+    exact IsSemisimpleObject.iff_exists_biproduct_simples.2
+      ⟨ι, inferInstance, fun j ↦ e.functor.obj (f j), fun j ↦ simple_obj e.functor (f j),
+        inferInstance, ⟨(e.counitIso.app X).symm ≪≫ e.functor.mapIso i ≪≫ e.functor.mapBiproduct f⟩⟩
+
+/-- An abelian category is finite semisimple exactly when each of its objects is semisimple. -/
+theorem iff_forall_isSemisimpleObject :
+    IsFiniteSemisimpleCategory C ↔ ∀ X : C, IsSemisimpleObject X :=
+  ⟨fun _ ↦ isSemisimpleObject, fun h ↦ ⟨h⟩⟩
 
 /-- Equivalent abelian categories are finite semisimple simultaneously. -/
 theorem iff_of_equivalence (e : C ≌ D) :
@@ -99,48 +181,6 @@ theorem iff_of_equivalence (e : C ≌ D) :
 
 end Abelian
 
-section Biproducts
-
-variable {C : Type u} [Category.{v} C] [HasZeroMorphisms C]
-
-/-- A zero object is the biproduct of the empty family of simple objects. -/
-theorem exists_biproduct_simples_of_isZero {X : C} (hX : IsZero X) :
-    ∃ (ι : Type) (_ : Fintype ι) (f : ι → C) (_ : ∀ i, Simple (f i)) (_ : HasBiproduct f),
-      Nonempty (X ≅ ⨁ f) := by
-  -- The zero object `X` itself is a biproduct of the empty family.
-  have : HasBiproduct (Empty.elim : Empty → C) := HasBiproduct.mk
-    { bicone := { pt := X, π := fun i ↦ i.elim, ι := fun i ↦ i.elim, ι_π := fun i ↦ i.elim }
-      isBilimit :=
-        { isLimit := (isLimitEquivIsTerminalOfIsEmpty C _).symm hX.isTerminal
-          isColimit := (isColimitEquivIsInitialOfIsEmpty C _).symm hX.isInitial } }
-  exact ⟨Empty, inferInstance, Empty.elim, fun i ↦ i.elim, this,
-    ⟨hX.iso (isZero_biproduct_of_isEmpty _)⟩⟩
-
-/-- A simple object is the biproduct of the family consisting of itself. -/
-theorem exists_biproduct_simples_of_simple (X : C) [Simple X] :
-    ∃ (ι : Type) (_ : Fintype ι) (f : ι → C) (_ : ∀ i, Simple (f i)) (_ : HasBiproduct f),
-      Nonempty (X ≅ ⨁ f) :=
-  ⟨Unit, inferInstance, fun _ ↦ X, fun _ ↦ inferInstance, inferInstance,
-    ⟨(biproductUniqueIso fun _ : Unit ↦ X).symm⟩⟩
-
-/-- Decompositions of `X` and `Y` into finite biproducts of simple objects combine to one of
-`X ⊞ Y`. -/
-theorem exists_biproduct_simples_biprod {X Y : C} [HasBinaryBiproduct X Y]
-    (hX : ∃ (ι : Type) (_ : Fintype ι) (f : ι → C) (_ : ∀ i, Simple (f i)) (_ : HasBiproduct f),
-      Nonempty (X ≅ ⨁ f))
-    (hY : ∃ (ι : Type) (_ : Fintype ι) (f : ι → C) (_ : ∀ i, Simple (f i)) (_ : HasBiproduct f),
-      Nonempty (Y ≅ ⨁ f)) :
-    ∃ (ι : Type) (_ : Fintype ι) (f : ι → C) (_ : ∀ i, Simple (f i)) (_ : HasBiproduct f),
-      Nonempty (X ⊞ Y ≅ ⨁ f) := by
-  obtain ⟨ι, hι, f, hf, hbf, ⟨e⟩⟩ := hX
-  obtain ⟨κ, hκ, g, hg, hbg, ⟨d⟩⟩ := hY
-  have : HasBinaryBiproduct (⨁ f) (⨁ g) := hasBinaryBiproduct_of_iso e d
-  have : HasBiproduct (Sum.elim f g) := hasBiproduct_sum_elim f g
-  refine ⟨ι ⊕ κ, inferInstance, Sum.elim f g, fun | .inl i => hf i | .inr j => hg j,
-    inferInstance, ⟨biprod.mapIso e d ≪≫ (biproductSumIso f g).symm⟩⟩
-
-end Biproducts
-
 end IsFiniteSemisimpleCategory
 
 /-- In a finite semisimple category, a nonzero morphism out of a simple object is a split
@@ -148,7 +188,8 @@ monomorphism. -/
 theorem isSplitMono_of_nonzero_from_simple {C : Type u} [Category.{v} C] [Abelian C]
     [IsFiniteSemisimpleCategory C] {S Z : C} [Simple S] {f : S ⟶ Z} (hf : f ≠ 0) :
     IsSplitMono f := by
-  obtain ⟨ι, _, g, hg, hbg, ⟨e⟩⟩ := IsFiniteSemisimpleCategory.exists_biproduct_simples Z
+  obtain ⟨ι, _, g, hg, hbg, ⟨e⟩⟩ :=
+    (IsFiniteSemisimpleCategory.isSemisimpleObject Z).exists_biproduct_simples
   -- Some component of `f` in a decomposition of `Z` into simple objects is nonzero, hence an
   -- isomorphism by Schur's lemma.
   obtain ⟨i, hi⟩ : ∃ i, f ≫ e.hom ≫ biproduct.π g i ≠ 0 := by
@@ -163,7 +204,8 @@ epimorphism. -/
 theorem isSplitEpi_of_nonzero_to_simple {C : Type u} [Category.{v} C] [Abelian C]
     [IsFiniteSemisimpleCategory C] {S Y : C} [Simple S] {g : Y ⟶ S} (hg : g ≠ 0) :
     IsSplitEpi g := by
-  obtain ⟨ι, _, a, ha, hba, ⟨e⟩⟩ := IsFiniteSemisimpleCategory.exists_biproduct_simples Y
+  obtain ⟨ι, _, a, ha, hba, ⟨e⟩⟩ :=
+    (IsFiniteSemisimpleCategory.isSemisimpleObject Y).exists_biproduct_simples
   -- Some summand in a decomposition of `Y` into simple objects maps nontrivially to `S`, hence
   -- isomorphically by Schur's lemma.
   obtain ⟨i, hi⟩ : ∃ i, biproduct.ι a i ≫ e.inv ≫ g ≠ 0 := by
@@ -193,7 +235,8 @@ object: the inclusion of a summand of a decomposition into simple objects. -/
 theorem exists_simple_hom_ne_zero {C : Type u} [Category.{v} C] [Abelian C]
     [IsFiniteSemisimpleCategory C] {Y : C} (hY : ¬IsZero Y) :
     ∃ (S : C) (_ : Simple S) (f : S ⟶ Y), f ≠ 0 := by
-  obtain ⟨ι, _, a, ha, _, ⟨e⟩⟩ := IsFiniteSemisimpleCategory.exists_biproduct_simples Y
+  obtain ⟨ι, _, a, ha, _, ⟨e⟩⟩ :=
+    (IsFiniteSemisimpleCategory.isSemisimpleObject Y).exists_biproduct_simples
   exact exists_simple_hom_ne_zero_of_iso_sigma hY ha (e ≪≫ biproduct.isoCoproduct a)
 
 namespace IsFiniteSemisimpleCategory
@@ -217,7 +260,7 @@ structure SimpleDecomp (Y : C) where
 
 /-- Opaque chosen finite simple biproduct decomposition of `Y`. -/
 def chosenSimpleDecomp (Y : C) : SimpleDecomp Y :=
-  let h := exists_biproduct_simples Y
+  let h := (isSemisimpleObject Y).exists_biproduct_simples
   ⟨h.choose, h.choose_spec.choose, h.choose_spec.choose_spec.choose,
     h.choose_spec.choose_spec.choose_spec.choose,
     h.choose_spec.choose_spec.choose_spec.choose_spec.choose,
@@ -247,7 +290,7 @@ def chosenSimpleIso (Y : C) : Y ≅ ⨁ chosenSimpleFamily Y :=
 
 /-- Every object of a finite semisimple category is injective. -/
 instance injective (X : C) : Injective X := by
-  obtain ⟨ι, _, f, hf, hbf, ⟨e⟩⟩ := exists_biproduct_simples X
+  obtain ⟨ι, _, f, hf, hbf, ⟨e⟩⟩ := (isSemisimpleObject X).exists_biproduct_simples
   -- A monomorphism out of a simple object is nonzero, hence split.
   have (i : ι) : Injective (f i) := by
     have := hf i
@@ -269,7 +312,8 @@ theorem _root_.CategoryTheory.Functor.hom_ext_of_simple {C : Type u} [Category.{
     [IsFiniteSemisimpleCategory C] {D : Type u'} [Category.{v'} D] [Preadditive D]
     (F : C ⥤ D) [F.Additive] {X : C} {Z : D} {f g : F.obj X ⟶ Z}
     (h : ∀ (S : C) [Simple S] (s : S ⟶ X), F.map s ≫ f = F.map s ≫ g) : f = g := by
-  obtain ⟨ι, hι, a, ha, hba, ⟨e⟩⟩ := IsFiniteSemisimpleCategory.exists_biproduct_simples X
+  obtain ⟨ι, hι, a, ha, hba, ⟨e⟩⟩ :=
+    (IsFiniteSemisimpleCategory.isSemisimpleObject X).exists_biproduct_simples
   -- The identity of `X` is the sum of the composites through the summands of `⨁ a`.
   have hX : 𝟙 X = ∑ i, (e.hom ≫ biproduct.π a i) ≫ biproduct.ι a i ≫ e.inv :=
     calc 𝟙 X = e.hom ≫ (∑ i, biproduct.π a i ≫ biproduct.ι a i) ≫ e.inv := by

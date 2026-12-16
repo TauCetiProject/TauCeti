@@ -57,7 +57,8 @@ variable [MonoidalPreadditive C]
 constituent `W` of `X`: a summand of a decomposition of `X` into simple objects. -/
 theorem exists_simple_of_nonzero_to_tensor_left {U X Y : C} {f : U ⟶ X ⊗ Y} (hf : f ≠ 0) :
     ∃ (W : C) (_ : Simple W) (g : U ⟶ W ⊗ Y) (j : W ⟶ X), g ≠ 0 ∧ j ≠ 0 := by
-  obtain ⟨ι, hι, a, ha, hba, ⟨e⟩⟩ := IsFiniteSemisimpleCategory.exists_biproduct_simples X
+  obtain ⟨ι, hι, a, ha, hba, ⟨e⟩⟩ :=
+    (IsFiniteSemisimpleCategory.isSemisimpleObject X).exists_biproduct_simples
   have : HasFiniteBiproducts C := Abelian.hasFiniteBiproducts
   obtain ⟨i, hi⟩ : ∃ i, f ≫ (e.hom ≫ biproduct.π a i) ▷ Y ≠ 0 := by
     by_contra! h
@@ -72,7 +73,8 @@ theorem exists_simple_of_nonzero_to_tensor_left {U X Y : C} {f : U ⟶ X ⊗ Y} 
 constituent `W` of `Y`: a summand of a decomposition of `Y` into simple objects. -/
 theorem exists_simple_of_nonzero_to_tensor_right {U X Y : C} {f : U ⟶ X ⊗ Y} (hf : f ≠ 0) :
     ∃ (W : C) (_ : Simple W) (g : U ⟶ X ⊗ W) (j : W ⟶ Y), g ≠ 0 ∧ j ≠ 0 := by
-  obtain ⟨ι, hι, a, ha, hba, ⟨e⟩⟩ := IsFiniteSemisimpleCategory.exists_biproduct_simples Y
+  obtain ⟨ι, hι, a, ha, hba, ⟨e⟩⟩ :=
+    (IsFiniteSemisimpleCategory.isSemisimpleObject Y).exists_biproduct_simples
   have : HasFiniteBiproducts C := Abelian.hasFiniteBiproducts
   obtain ⟨i, hi⟩ : ∃ i, f ≫ X ◁ (e.hom ≫ biproduct.π a i) ≠ 0 := by
     by_contra! h
