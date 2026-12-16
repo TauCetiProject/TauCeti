@@ -86,18 +86,6 @@ theorem tensorObj_hom_ext {P : DGBimoduleCat hA hC} {f g : tensorObj M N ⟶ P}
   | ht m n => exact h m n
   | ha x y hx hy => simp only [map_add, hx, hy]
 
--- Transport the graded actions to the internal gradings used by balanced tensors.
-local instance (M : DGBimoduleCat.{uR, uA, uB, uM} hA hB) :
-    SetLike.GradedSMul (InternalGrading.ofDecomposition ℬ).opposite.piece
-      (InternalGrading.ofDecomposition M.grading).piece := by
-  rw [InternalGrading.ofDecomposition_piece]
-  infer_instance
-
-local instance (N : DGBimoduleCat.{uR, uB, uC, uN} hB hC) :
-    SetLike.GradedSMul ℬ (InternalGrading.ofDecomposition N.grading).piece := by
-  rw [InternalGrading.ofDecomposition_piece]
-  infer_instance
-
 /-- A pure tensor of homogeneous elements has the sum of their degrees. -/
 theorem tmul_mem_tensorObj_grading {p q : ℤ} {m : M} {n : N}
     (hm : m ∈ M.grading p) (hn : n ∈ N.grading q) :

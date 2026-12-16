@@ -24,6 +24,8 @@ local probabilities or densities of normalized sums.
 
 ## Main results
 
+* `TauCeti.Probability.norm_charFun_gaussianReal`: the modulus of the characteristic function is
+  `exp (-v t² / 2)`.
 * `TauCeti.Probability.integrable_charFun_gaussianReal`: the characteristic function of a
   Gaussian law with nonzero variance is integrable.
 * `TauCeti.Probability.gaussianPDFReal_eq_integral_cexp_mul_charFun`: the Gaussian density is the
@@ -37,14 +39,23 @@ open scoped NNReal Real
 
 namespace TauCeti.Probability
 
+/-- The modulus of the characteristic function of `gaussianReal μ v` at `t` is
+`exp (-v t² / 2)`; it does not depend on the mean. -/
+@[simp]
+theorem norm_charFun_gaussianReal (μ : ℝ) (v : ℝ≥0) (t : ℝ) :
+    ‖charFun (gaussianReal μ v) t‖ = Real.exp (-(v * t ^ 2 / 2)) := by
+  rw [charFun_gaussianReal, Complex.norm_exp]
+  congr 1
+  simp [sub_eq_add_neg, ← Complex.ofReal_pow, ← Complex.ofReal_mul, ← Complex.ofReal_ofNat,
+    ← Complex.ofReal_div]
+
 /-- The characteristic function of a real Gaussian law with nonzero variance is integrable. -/
 theorem integrable_charFun_gaussianReal (μ : ℝ) {v : ℝ≥0} (hv : v ≠ 0) :
     Integrable (charFun (gaussianReal μ v)) := by
   refine (integrable_exp_neg_mul_sq (b := v / 2) (by positivity)).mono'
     stronglyMeasurable_charFun.aestronglyMeasurable (.of_forall fun t ↦ ?_)
-  rw [charFun_gaussianReal, Complex.norm_exp]
+  rw [norm_charFun_gaussianReal]
   refine le_of_eq (congrArg Real.exp ?_)
-  simp [sq]
   ring
 
 /-- **Fourier inversion for the Gaussian law.** The density of `gaussianReal μ v` at `x` is
