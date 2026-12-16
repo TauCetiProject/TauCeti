@@ -86,7 +86,9 @@ open scoped Pointwise RealInnerProductSpace
 
 namespace TauCeti
 
-variable {ι : Type*} {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+section Seminormed
+
+variable {ι : Type*} {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
   {x : ι → E} {y : ι → ℝ} {p q : E × ℝ}
 
 /-! ### The feasible set and its solutions -/
@@ -132,6 +134,13 @@ theorem fst_ne_zero_of_mem_hardFeasible (hp : p ∈ hardFeasible x y) {i j : ι}
   · linarith [mul_nonpos_of_nonpos_of_nonneg hi hb]
   · linarith [mul_nonpos_of_nonneg_of_nonpos hj hb.le]
 
+/-- A feasible pair has a nonzero weight vector if both labels `1` and `-1` occur. -/
+private theorem fst_ne_zero_of_mem_hardFeasible_of_exists (hp : p ∈ hardFeasible x y)
+    (hpos : ∃ i, y i = 1) (hneg : ∃ i, y i = -1) : p.1 ≠ 0 :=
+  let ⟨_, hi⟩ := hpos
+  let ⟨_, hj⟩ := hneg
+  fst_ne_zero_of_mem_hardFeasible hp (hj.trans_le (by norm_num)) (zero_le_one.trans_eq hi.symm)
+
 /-- `p` solves the hard-margin problem: it is feasible, and no feasible pair has a weight vector
 of smaller norm. -/
 def IsHardMarginSolution (x : ι → E) (y : ι → ℝ) (p : E × ℝ) : Prop :=
@@ -157,20 +166,11 @@ theorem IsHardMarginSolution.of_norm_le (h : IsHardMarginSolution x y p)
     (hq : q ∈ hardFeasible x y) (hle : ‖q.1‖ ≤ ‖p.1‖) : IsHardMarginSolution x y q :=
   ⟨hq, fun _ hr => hle.trans (h.norm_le hr)⟩
 
-/-- **Uniqueness of the weight vector.** All hard-margin solutions have the same weight vector,
-for arbitrary real labels: the midpoint of two solutions is feasible, and it would be shorter if
-their weight vectors differed. -/
-theorem IsHardMarginSolution.fst_eq (hp : IsHardMarginSolution x y p)
-    (hq : IsHardMarginSolution x y q) : p.1 = q.1 := by
-  by_contra hne
-  have hmid : (1 / 2 : ℝ) • p + (1 / 2 : ℝ) • q ∈ hardFeasible x y :=
-    convex_hardFeasible x y hp.mem_hardFeasible hq.mem_hardFeasible (by norm_num) (by norm_num)
-      (by norm_num)
-  have hle := hp.norm_le hmid
-  have hlt := (norm_midpoint_lt_iff (le_antisymm (hp.norm_le hq.mem_hardFeasible)
-    (hq.norm_le hp.mem_hardFeasible))).2 hne
-  rw [Prod.fst_add, Prod.smul_fst, Prod.smul_fst, ← smul_add] at hle
-  exact hlt.not_ge hle
+/-- The midpoint of two hard-margin solutions is feasible. -/
+private theorem IsHardMarginSolution.midpoint_mem_hardFeasible (hp : IsHardMarginSolution x y p)
+    (hq : IsHardMarginSolution x y q) : (1 / 2 : ℝ) • p + (1 / 2 : ℝ) • q ∈ hardFeasible x y :=
+  convex_hardFeasible x y hp.mem_hardFeasible hq.mem_hardFeasible (by norm_num) (by norm_num)
+    (by norm_num)
 
 /-! ### The distance between the classes -/
 
@@ -203,19 +203,56 @@ theorem two_le_inner_of_mem_hardFeasible (hp : p ∈ hardFeasible x y) {z : E}
   have hu' : 1 - p.2 ≤ ⟪u, p.1⟫ := by
     refine convexHull_min (t := {z | 1 - p.2 ≤ ⟪z, p.1⟫}) ?_ (convex_setOf_le_inner p.1 _) hu
     rintro _ ⟨i, hi, rfl⟩
+    rw [Set.mem_ofPred_eq] at hi
     have h := mem_hardFeasible.1 hp i
-    rw [show y i = 1 from hi, one_mul, real_inner_comm] at h
+    rw [hi, one_mul, real_inner_comm] at h
     exact sub_le_iff_le_add.2 h
   have hv' : 1 + p.2 ≤ ⟪v, -p.1⟫ := by
     refine convexHull_min (t := {z | 1 + p.2 ≤ ⟪z, -p.1⟫}) ?_ (convex_setOf_le_inner (-p.1) _) hv
     rintro _ ⟨i, hi, rfl⟩
+    rw [Set.mem_ofPred_eq] at hi
     have h := mem_hardFeasible.1 hp i
-    rw [show y i = -1 from hi, real_inner_comm] at h
+    rw [hi, real_inner_comm] at h
     rw [Set.mem_ofPred_eq, inner_neg_right]
     linarith
   rw [inner_neg_right] at hv'
   rw [inner_sub_right, real_inner_comm, real_inner_comm v]
   linarith
+
+/-! ### Support vectors -/
+
+/-- The support vectors of the pair `p = (w, b)`: the indices `i` on its margin, where
+`y i * (⟪w, x i⟫ + b) = 1`. -/
+noncomputable def marginSet [Fintype ι] (x : ι → E) (y : ι → ℝ) (p : E × ℝ) : Finset ι :=
+  {i | y i * (⟪p.1, x i⟫ + p.2) = 1}
+
+/-- An index lies on the margin of `p = (w, b)` exactly when `y i * (⟪w, x i⟫ + b) = 1`. -/
+@[simp]
+theorem mem_marginSet [Fintype ι] {i : ι} :
+    i ∈ marginSet x y p ↔ y i * (⟪p.1, x i⟫ + p.2) = 1 := by
+  simp [marginSet]
+
+end Seminormed
+
+section Normed
+
+variable {ι : Type*} {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+  {x : ι → E} {y : ι → ℝ} {p q : E × ℝ}
+
+/-! ### Uniqueness of the weight vector -/
+
+/-- **Uniqueness of the weight vector.** All hard-margin solutions have the same weight vector,
+for arbitrary real labels. -/
+theorem IsHardMarginSolution.fst_eq (hp : IsHardMarginSolution x y p)
+    (hq : IsHardMarginSolution x y q) : p.1 = q.1 := by
+  by_contra hne
+  have hle := hp.norm_le (hp.midpoint_mem_hardFeasible hq)
+  have hlt := (norm_midpoint_lt_iff (le_antisymm (hp.norm_le hq.mem_hardFeasible)
+    (hq.norm_le hp.mem_hardFeasible))).2 hne
+  rw [Prod.fst_add, Prod.smul_fst, Prod.smul_fst, ← smul_add] at hle
+  exact hlt.not_ge hle
+
+/-! ### The lower bound on the weight norm -/
 
 /-- **Lower bound on the weight norm.** If both labels `1` and `-1` occur, every feasible pair
 `(w, b)` satisfies `2 ≤ δ * ‖w‖`, where `δ` is the distance between the convex hulls of the two
@@ -225,8 +262,7 @@ theorem two_le_classDistance_mul_norm (hp : p ∈ hardFeasible x y) (hpos : ∃ 
   obtain ⟨i, hi⟩ := hpos
   obtain ⟨j, hj⟩ := hneg
   have hw : 0 < ‖p.1‖ :=
-    norm_pos_iff.2 (fst_ne_zero_of_mem_hardFeasible hp (hj.trans_le (by norm_num))
-      (zero_le_one.trans_eq hi.symm))
+    norm_pos_iff.2 (fst_ne_zero_of_mem_hardFeasible_of_exists hp ⟨i, hi⟩ ⟨j, hj⟩)
   have hne : (convexHull ℝ (x '' {i | y i = 1}) - convexHull ℝ (x '' {i | y i = -1})).Nonempty :=
     (Set.Nonempty.convexHull ⟨x i, mem_image_of_mem x hi⟩).sub
       (Set.Nonempty.convexHull ⟨x j, mem_image_of_mem x hj⟩)
@@ -250,6 +286,18 @@ theorem two_div_classDistance_le_norm (hp : p ∈ hardFeasible x y) (hpos : ∃ 
   rw [div_le_iff₀ (classDistance_pos_of_mem_hardFeasible hp hpos hneg), mul_comm]
   exact two_le_classDistance_mul_norm hp hpos hneg
 
+/-- For a finite nonempty family, a pair `(w, b)` with `‖w‖ ≤ 1` and affine margin `r / 2 > 0`,
+scaled by `2 / r`, is feasible with a weight vector of norm at most `2 / r`. -/
+private theorem smul_mem_hardFeasible_and_norm_le [Fintype ι] [Nonempty ι] {w : E} {b r : ℝ}
+    (hr : 0 < r) (hm : affineMargin x y w b = r / 2) (hw : ‖w‖ ≤ 1) :
+    ((2 / r) • w, 2 / r * b) ∈ hardFeasible x y ∧ ‖(2 / r) • w‖ ≤ 2 / r := by
+  have ht : 0 < 2 / r := by positivity
+  refine ⟨?_, ?_⟩
+  · rw [mem_hardFeasible_iff_one_le_affineMargin, affineMargin_smul_of_nonneg x y w b ht.le, hm]
+    exact le_of_eq (by field_simp)
+  · rw [norm_smul, Real.norm_of_nonneg ht.le]
+    exact mul_le_of_le_one_right ht.le hw
+
 section Finite
 
 variable [Finite ι]
@@ -266,12 +314,8 @@ private theorem exists_mem_hardFeasible_norm_le (hy : ∀ i, y i = 1 ∨ y i = -
   have : Nonempty ι := ⟨i⟩
   obtain ⟨u, c, hu, hm⟩ := (isGreatest_affineMargin x y hy ⟨i, hi⟩ hneg).1
   rw [← classDistance_def] at hm
-  refine ⟨((2 / classDistance x y) • u, 2 / classDistance x y * c), ?_, ?_⟩
-  · rw [mem_hardFeasible_iff_one_le_affineMargin,
-      affineMargin_smul_of_nonneg x y u c (by positivity), hm]
-    exact le_of_eq (by field_simp)
-  · rw [norm_smul, Real.norm_of_nonneg (by positivity)]
-    exact mul_le_of_le_one_right (by positivity) hu
+  obtain ⟨hq, hqn⟩ := smul_mem_hardFeasible_and_norm_le hδ hm hu
+  exact ⟨_, hq, hqn⟩
 
 /-- **Feasibility of the hard margin.** For labels `±1` with both labels present, the hard-margin
 problem is feasible exactly when the convex hulls of the two classes are at a positive
@@ -316,17 +360,12 @@ private theorem exists_mem_hardFeasible_norm_lt {w : E} {b : ℝ} (hw : w ≠ 0)
     exact mul_lt_of_lt_one_left (norm_pos_iff.2 hw) (inv_lt_one_of_one_lt₀ hm)
 
 /-- **Uniqueness of the hard-margin solution.** Two hard-margin solutions with a nonzero weight
-vector are equal, for arbitrary real labels. Their weight vectors agree
-(`IsHardMarginSolution.fst_eq`); if their offsets differed, every constraint would hold strictly at
-their midpoint, which is again a solution, and dividing it by its affine margin would shorten its
-weight vector. -/
+vector are equal, for arbitrary real labels. -/
 theorem IsHardMarginSolution.unique (hp : IsHardMarginSolution x y p)
     (hq : IsHardMarginSolution x y q) (hw : p.1 ≠ 0) : p = q := by
   have hpq := hp.fst_eq hq
   refine Prod.ext hpq (by_contra fun hne => ?_)
-  have hmid : (1 / 2 : ℝ) • p + (1 / 2 : ℝ) • q ∈ hardFeasible x y :=
-    convex_hardFeasible x y hp.mem_hardFeasible hq.mem_hardFeasible (by norm_num) (by norm_num)
-      (by norm_num)
+  have hmid := hp.midpoint_mem_hardFeasible hq
   have hmid1 : ((1 / 2 : ℝ) • p + (1 / 2 : ℝ) • q).1 = p.1 := by
     rw [Prod.fst_add, Prod.smul_fst, Prod.smul_fst, ← hpq, ← add_smul]
     norm_num
@@ -353,10 +392,8 @@ exactly one solution. -/
 theorem existsUnique_isHardMarginSolution (hy : ∀ i, y i = 1 ∨ y i = -1) (hpos : ∃ i, y i = 1)
     (hneg : ∃ i, y i = -1) (hδ : 0 < classDistance x y) : ∃! p, IsHardMarginSolution x y p := by
   obtain ⟨p, hp⟩ := exists_isHardMarginSolution hy hpos hneg hδ
-  obtain ⟨i, hi⟩ := hpos
-  obtain ⟨j, hj⟩ := hneg
-  exact ⟨p, hp, fun _ hq => hq.unique hp (fst_ne_zero_of_mem_hardFeasible hq.mem_hardFeasible
-    (hj.trans_le (by norm_num)) (zero_le_one.trans_eq hi.symm))⟩
+  exact ⟨p, hp, fun _ hq => hq.unique hp
+    (fst_ne_zero_of_mem_hardFeasible_of_exists hq.mem_hardFeasible hpos hneg)⟩
 
 end Finite
 
@@ -364,17 +401,7 @@ section Fintype
 
 variable [Fintype ι]
 
-/-! ### Support vectors -/
-
-/-- The support vectors of the pair `p = (w, b)`: the indices `i` on its margin, where
-`y i * (⟪w, x i⟫ + b) = 1`. -/
-noncomputable def marginSet (x : ι → E) (y : ι → ℝ) (p : E × ℝ) : Finset ι :=
-  {i | y i * (⟪p.1, x i⟫ + p.2) = 1}
-
-/-- An index lies on the margin of `p = (w, b)` exactly when `y i * (⟪w, x i⟫ + b) = 1`. -/
-@[simp]
-theorem mem_marginSet {i : ι} : i ∈ marginSet x y p ↔ y i * (⟪p.1, x i⟫ + p.2) = 1 := by
-  simp [marginSet]
+/-! ### Margin points of a solution -/
 
 /-- **Margin points of both classes.** For labels `±1` with both labels present, every class has
 a point on the margin of a hard-margin solution: for each index `j` some `i` with the label of `j`
@@ -382,10 +409,7 @@ lies in the margin set. -/
 theorem IsHardMarginSolution.exists_mem_marginSet (h : IsHardMarginSolution x y p)
     (hy : ∀ i, y i = 1 ∨ y i = -1) (hpos : ∃ i, y i = 1) (hneg : ∃ i, y i = -1) (j : ι) :
     ∃ i, y i = y j ∧ i ∈ marginSet x y p := by
-  obtain ⟨i₁, hi₁⟩ := hpos
-  obtain ⟨i₂, hi₂⟩ := hneg
-  have hw : p.1 ≠ 0 := fst_ne_zero_of_mem_hardFeasible h.mem_hardFeasible
-    (hi₂.trans_le (by norm_num)) (zero_le_one.trans_eq hi₁.symm)
+  have hw : p.1 ≠ 0 := fst_ne_zero_of_mem_hardFeasible_of_exists h.mem_hardFeasible hpos hneg
   have hfeas := TauCeti.mem_hardFeasible.1 h.mem_hardFeasible
   -- A point `k` of the class of `j` with the least value of `y k * (⟪w, x k⟫ + b)`.
   obtain ⟨k, hk, hmin⟩ := exists_min_image ({i | y i = y j} : Finset ι)
@@ -432,14 +456,9 @@ theorem IsHardMarginSolution.affineMargin_eq_iff [Nonempty ι] (h : IsHardMargin
   refine ⟨fun hm => ?_, ?_⟩
   · -- Scaled by `2 / δ`, the pair `(w, b)` is feasible with weight norm at most `2 / δ`, so it is
     -- a solution, hence the solution `p`.
-    have ht : 0 < 2 / classDistance x y := by positivity
-    have hq : ((2 / classDistance x y) • w, 2 / classDistance x y * b) ∈ hardFeasible x y := by
-      rw [mem_hardFeasible_iff_one_le_affineMargin, affineMargin_smul_of_nonneg x y w b ht.le, hm]
-      exact le_of_eq (by field_simp)
-    have hsol := h.of_norm_le hq (by
-      rw [norm_smul, Real.norm_of_nonneg ht.le, hn]
-      exact mul_le_of_le_one_right ht.le hw)
-    have hp0 : p.1 ≠ 0 := norm_pos_iff.1 (hn ▸ ht)
+    obtain ⟨hq, hqn⟩ := smul_mem_hardFeasible_and_norm_le hδ hm hw
+    have hsol := h.of_norm_le hq (hqn.trans_eq hn.symm)
+    have hp0 := fst_ne_zero_of_mem_hardFeasible_of_exists h.mem_hardFeasible hpos hneg
     have hpq := Prod.ext_iff.1 (h.unique hsol hp0).symm
     have hc : classDistance x y / 2 * (2 / classDistance x y) = 1 := by field_simp
     rw [hinv, ← hpq.1, ← hpq.2, smul_smul, ← mul_assoc, hc, one_smul, one_mul]
@@ -449,5 +468,7 @@ theorem IsHardMarginSolution.affineMargin_eq_iff [Nonempty ι] (h : IsHardMargin
       h.affineMargin_eq_one hy hpos hneg, mul_one, hinv]
 
 end Fintype
+
+end Normed
 
 end TauCeti
