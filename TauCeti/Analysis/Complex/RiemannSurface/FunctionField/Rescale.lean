@@ -18,7 +18,8 @@ import TauCeti.Geometry.Manifold.Algebra.LieGroup
 
 Multiplication by a nonzero complex number `q` is a biholomorphism of the punctured plane.
 Pullback using `MeromorphicFunction.comapAlgEquiv` gives the automorphism `f(z) ↦ f(qz)`
-of its meromorphic function field. The action extends rescaling on rational functions via
+of its meromorphic function field; these rescalings compose multiplicatively and commute
+(`rescale_rescale`, `rescale_comm`). The action extends rescaling on rational functions via
 `MeromorphicFunction.ratFuncEquiv` and restriction from the Riemann sphere.
 
 The fixed functions are precisely those constant on the multiplicative orbits of the
@@ -26,6 +27,10 @@ shift, the invariance condition for descent to the elliptic quotient when `‖q�
 Inverting the punctured-plane coordinate conjugates rescaling by `q` to rescaling by `q⁻¹`.
 The field of meromorphic functions on the punctured plane has characteristic zero
 (`TauCeti.RiemannSurface.MeromorphicFunction.instCharZeroUnits`).
+
+A function `ℂ → ℂ` meromorphic on `ℂ ∖ {0}` lifts to an element of `MeromorphicFunction ℂˣ`
+via `ofMeromorphicOnUnits`, together with its value and finite-part lemmas and compatibility
+with `rescale` (`rescale_ofMeromorphicOnUnits`).
 -/
 
 public noncomputable section
