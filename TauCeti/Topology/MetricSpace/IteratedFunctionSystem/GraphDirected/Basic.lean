@@ -45,7 +45,7 @@ that is the source of no edge has no attractor
 
 public section
 
-open Function Set
+open Set
 open scoped NNReal
 
 namespace TauCeti
@@ -88,6 +88,17 @@ def IsAttractor (G : GraphIFS V ι X) (K : V → Set X) : Prop :=
 def IsSimilarity (G : GraphIFS V ι X) : Prop :=
   ∀ e x y, dist (G e x) (G e y) = G.ratio e * dist x y
 
+/-- The defining property of an attractor of `G`. -/
+theorem isAttractor_iff {G : GraphIFS V ι X} {K : V → Set X} :
+    G.IsAttractor K ↔ ∀ v, IsCompact (K v) ∧ (K v).Nonempty ∧
+      ⋃ (e : ι) (_ : G.src e = v), G e '' K (G.tgt e) = K v :=
+  Iff.rfl
+
+/-- The defining property of a similarity system. -/
+theorem isSimilarity_iff {G : GraphIFS V ι X} :
+    G.IsSimilarity ↔ ∀ e x y, dist (G e x) (G e y) = G.ratio e * dist x y :=
+  Iff.rfl
+
 variable (G : GraphIFS V ι X)
 
 /-- The iterated function system of the maps and the ratios of `G`, without the graph. Its words
@@ -102,10 +113,12 @@ def toIFS : IFS ι X where
   ratio_lt_one := G.ratio_lt_one
   lipschitz := G.lipschitz
 
+/-- The maps of `G.toIFS` are the maps of `G`. -/
 @[simp]
 theorem coe_toIFS : ⇑G.toIFS = ⇑G :=
   (rfl)
 
+/-- The ratios of `G.toIFS` are the ratios of `G`. -/
 @[simp]
 theorem ratio_toIFS : G.toIFS.ratio = G.ratio :=
   (rfl)
@@ -125,19 +138,24 @@ def pathEnd : V → List ι → V
   | v, [] => v
   | _, e :: σ => pathEnd (G.tgt e) σ
 
+/-- The empty list is a path from every vertex. -/
 @[simp]
 theorem isPathFrom_nil (v : V) : G.IsPathFrom v [] :=
   trivial
 
+/-- The list `e :: σ` is a path from `v` exactly when `e` leaves `v` and `σ` is a path from the
+target of `e`. -/
 @[simp]
 theorem isPathFrom_cons (v : V) (e : ι) (σ : List ι) :
     G.IsPathFrom v (e :: σ) ↔ G.src e = v ∧ G.IsPathFrom (G.tgt e) σ :=
   Iff.rfl
 
+/-- The empty path from `v` ends at `v`. -/
 @[simp]
 theorem pathEnd_nil (v : V) : G.pathEnd v [] = v :=
   (rfl)
 
+/-- The path `e :: σ` ends where the path `σ` from the target of `e` ends. -/
 @[simp]
 theorem pathEnd_cons (v : V) (e : ι) (σ : List ι) : G.pathEnd v (e :: σ) = G.pathEnd (G.tgt e) σ :=
   (rfl)
@@ -146,21 +164,21 @@ theorem pathEnd_cons (v : V) (e : ι) (σ : List ι) : G.pathEnd v (e :: σ) = G
 
 variable {G} {K : V → Set X}
 
-/-- A vertex that is the source of no edge has an empty union of images, so `G` has no
-attractor. -/
-theorem not_isAttractor_of_forall_src_ne {v : V} (hv : ∀ e, G.src e ≠ v) (K : V → Set X) :
-    ¬ G.IsAttractor K := by
-  intro hK
-  obtain ⟨-, ⟨x, hx⟩, hKv⟩ := hK v
-  rw [← hKv, mem_iUnion₂] at hx
-  obtain ⟨e, he, -⟩ := hx
-  exact hv e he
-
 namespace IsAttractor
+
+/-- Each set of an attractor is nonempty. -/
+theorem nonempty (hK : G.IsAttractor K) (v : V) : (K v).Nonempty :=
+  (hK v).2.1
+
+/-- Each set `K v` of an attractor is the union of the images `G e '' K (G.tgt e)` over the edges
+`e` from `v`. -/
+theorem iUnion_image_eq (hK : G.IsAttractor K) (v : V) :
+    ⋃ (e : ι) (_ : G.src e = v), G e '' K (G.tgt e) = K v :=
+  (hK v).2.2
 
 /-- The map of an edge sends the set of its target vertex into the set of its source vertex. -/
 theorem image_subset (hK : G.IsAttractor K) (e : ι) : G e '' K (G.tgt e) ⊆ K (G.src e) := by
-  rw [← (hK (G.src e)).2.2]
+  rw [← hK.iUnion_image_eq (G.src e)]
   exact subset_iUnion₂ (s := fun e' (_ : G.src e' = G.src e) ↦ G e' '' K (G.tgt e')) e rfl
 
 /-- The map of a path from `v` sends the set of its last vertex into `K v`. -/
@@ -184,7 +202,7 @@ theorem exists_mem_wordMap_image (hK : G.IsAttractor K) {v : V} {x : X} (hx : x 
     refine ⟨[], G.isPathFrom_nil v, List.length_nil, ?_⟩
     rwa [IFS.wordMap_nil, image_id, pathEnd_nil]
   | succ k ih =>
-    rw [← (hK v).2.2, mem_iUnion₂] at hx
+    rw [← hK.iUnion_image_eq v, mem_iUnion₂] at hx
     obtain ⟨e, rfl, y, hy, rfl⟩ := hx
     obtain ⟨σ, hσ, hlen, hyσ⟩ := ih hy
     refine ⟨e :: σ, (G.isPathFrom_cons _ e σ).2 ⟨rfl, hσ⟩, by rw [List.length_cons, hlen], ?_⟩
@@ -202,6 +220,16 @@ theorem iUnion_wordMap_image_eq (hK : G.IsAttractor K) (k : ℕ) (v : V) :
   exact mem_iUnion₂.2 ⟨σ, ⟨hσ, hlen⟩, hxσ⟩
 
 end IsAttractor
+
+/-- A vertex that is the source of no edge has an empty union of images, so `G` has no
+attractor. -/
+theorem not_isAttractor_of_forall_src_ne {v : V} (hv : ∀ e, G.src e ≠ v) (K : V → Set X) :
+    ¬ G.IsAttractor K := by
+  intro (hK : G.IsAttractor K)
+  obtain ⟨x, hx⟩ := hK.nonempty v
+  rw [← hK.iUnion_image_eq v, mem_iUnion₂] at hx
+  obtain ⟨e, he, -⟩ := hx
+  exact hv e he
 
 end GraphIFS
 
@@ -222,14 +250,17 @@ def toGraphIFS : GraphIFS Unit ι X where
   ratio_lt_one := F.ratio_lt_one
   lipschitz := F.lipschitz
 
+/-- The maps of `F.toGraphIFS` are the maps of `F`. -/
 @[simp]
 theorem coe_toGraphIFS : ⇑F.toGraphIFS = ⇑F :=
   (rfl)
 
+/-- The ratios of `F.toGraphIFS` are the ratios of `F`. -/
 @[simp]
 theorem ratio_toGraphIFS : F.toGraphIFS.ratio = F.ratio :=
   (rfl)
 
+/-- Forgetting the graph of `F.toGraphIFS` gives `F` back. -/
 @[simp]
 theorem toIFS_toGraphIFS : F.toGraphIFS.toIFS = F :=
   (rfl)
@@ -239,13 +270,13 @@ one-vertex system `F.toGraphIFS`. -/
 @[simp]
 theorem isAttractor_toGraphIFS_iff {K : Set X} :
     F.toGraphIFS.IsAttractor (fun _ ↦ K) ↔ F.IsAttractor K := by
-  simp only [GraphIFS.IsAttractor, coe_toGraphIFS, iUnion_true, forall_const,
+  simp only [GraphIFS.isAttractor_iff, coe_toGraphIFS, iUnion_true, forall_const,
     isAttractor_iff]
 
 /-- `F` is a similarity system exactly when the one-vertex system `F.toGraphIFS` is one. -/
 @[simp]
 theorem isSimilarity_toGraphIFS_iff : F.toGraphIFS.IsSimilarity ↔ F.IsSimilarity := by
-  rw [GraphIFS.IsSimilarity, coe_toGraphIFS, ratio_toGraphIFS]
+  rw [GraphIFS.isSimilarity_iff, coe_toGraphIFS, ratio_toGraphIFS]
   exact ⟨fun h ↦ ⟨h⟩, fun h ↦ h.dist_image⟩
 
 end IFS
