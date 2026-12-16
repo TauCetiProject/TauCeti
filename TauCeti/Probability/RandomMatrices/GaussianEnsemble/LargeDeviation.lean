@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Distributions.BetaGas.LargeDeviation.Principle
 public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.Eigenvalues
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
+import TauCeti.Probability.Distributions.BetaGas.OneParticle
 
 /-!
 # Large deviations of the GOE and GUE empirical spectral measures
@@ -41,6 +42,10 @@ the speed `N` of the largest-eigenvalue principle (Anderson–Guionnet–Zeitoun
 whose rate `TauCeti.Probability.gaussianLargestEigenvalueRate β` is `+∞` below `2`, the normalized
 logarithms `N⁻¹ log P(λ_max ≤ x)` therefore tend to `-∞`.
 
+For the right tail, the largest eigenvalue is at least `x` only if some particle of the gas is, so
+splitting one particle off the gas bounds `P(λ_max ≥ x)` by `N` times an integral over `[x, ∞)` of
+the one-particle density, written with the `(N - 1)`-particle Gaussian gas.
+
 ## Main results
 
 * `TauCeti.Probability.hasLDP_map_spectralMeasure_gaussianEnsemble`: the large deviation principle
@@ -58,6 +63,8 @@ logarithms `N⁻¹ log P(λ_max ≤ x)` therefore tend to `-∞`.
   a bounded density and finite second moment that does not charge `(x, ∞)`.
 * `TauCeti.Probability.tendsto_log_map_iSup_eigenvalues_gaussianEnsemble_Iic`: the lower-tail
   half of the largest-eigenvalue principle at speed `N`, where the rate is `+∞` below `2`.
+* `TauCeti.Probability.map_iSup_eigenvalues_gaussianEnsemble_Ici_le_lintegral`: the one-particle
+  bound on the right tail of the largest eigenvalue.
 
 ## References
 
@@ -210,5 +217,31 @@ theorem tendsto_log_map_iSup_eigenvalues_gaussianEnsemble_Iic
     tendsto_logarithmicConfinement_sq_div_two
     (integrable_exp_neg_mul_sq_div_two (by rcases hβ with rfl | rfl <;> norm_num))
     (pos_apply_Ioi_of_isMinOn_logarithmicEnergy_sq_div_two hx)
+
+/-- **The right tail of the GOE and GUE largest eigenvalue: the one-particle bound**
+(Anderson–Guionnet–Zeitouni, proof of Theorem 2.6.6). For `β = 1` (GOE) and `β = 2` (GUE) and
+an array `G` with independent standard Gaussian coordinates, the largest eigenvalue of
+`gaussianEnsemble β (n + 1) G` is at least `x` with probability at most
+`(n + 1) ∫_x^∞ (Z' / Z) exp (-(β (n + 1) / 4) t²) E[∏ⱼ |t - √(n / (n + 1)) yⱼ|^β] dt`. Here `Z` is
+the partition function of the `(n + 1)`-particle Gaussian beta gas, `Z'` that of the `n`-particle
+gas with potential `((n + 1) / n) s² / 2`, and `E` the expectation under the `n`-particle Gaussian
+beta gas. -/
+theorem map_iSup_eigenvalues_gaussianEnsemble_Ici_le_lintegral (hβ : β = 1 ∨ β = 2) {n : ℕ}
+    {G : Ω → Fin (n + 1) × Fin (n + 1) → ℝ}
+    (hG : HasLaw G (Measure.pi fun _ ↦ gaussianReal 0 1) P) (x : ℝ) :
+    (P.map fun ω ↦ ⨆ i, (isHermitian_gaussianEnsemble β (n + 1) (G ω)).eigenvalues i)
+        (Set.Ici x) ≤ (n + 1) * ∫⁻ t in Set.Ici x,
+      ENNReal.ofReal (betaGasPartitionFunction n β (fun s ↦ (n + 1) / n * (s ^ 2 / 2)) /
+          betaGasPartitionFunction (n + 1) β (fun s ↦ s ^ 2 / 2) *
+            Real.exp (-(β * (n + 1) / 2) * (t ^ 2 / 2))) *
+        ∫⁻ y, ENNReal.ofReal (∏ j, |t - √(n / (n + 1)) * y j| ^ (β : ℝ))
+          ∂betaGasMeasure n β (fun s ↦ s ^ 2 / 2) := by
+  rw [(hasLaw_iSup_eigenvalues_gaussianEnsemble hβ hG).map_eq,
+    Measure.map_apply (.iSup measurable_pi_apply) measurableSet_Ici]
+  refine (measure_mono fun y hy ↦ ?_).trans
+    (betaGasMeasure_sq_div_two_setOf_exists_mem_le_lintegral
+      (by rcases hβ with rfl | rfl <;> norm_num) (Set.Ici x))
+  obtain ⟨i, hi⟩ := exists_eq_ciSup_of_finite (f := y)
+  exact ⟨i, hi ▸ hy⟩
 
 end TauCeti.Probability

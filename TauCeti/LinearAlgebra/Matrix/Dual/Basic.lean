@@ -35,6 +35,7 @@ those of `f` (`LinearMap.toMatrix_eq_transpose_iff`). This is the converse readi
 * `TauCeti.dotProductBilin_isPerfPair`: the dot product `dotProductBilin R R` on `ι → R` is a
   perfect pairing of that module with itself.
 * `TauCeti.isSymm_dotProductBilin`: the standard dot-product bilinear form is symmetric.
+  The instance `TauCeti.fact_isSymm_dotProductBilin` gives this fact as `Fact`.
 * `TauCeti.linearIndependent_of_dotProduct_diagonal`: a family whose dot products against a second
   family vanish off the diagonal and are right-regular on it is linearly independent.
 * `Matrix.dotProductEquiv_transpose_mulVec`: dot-product duality turns multiplication by `Aᵀ`
@@ -74,6 +75,12 @@ theorem isSymm_dotProductBilin {R ι : Type*} [CommSemiring R] [Fintype ι] :
   constructor
   intro x y
   simpa only [RingHom.id_apply, dotProductBilin_apply_apply] using dotProduct_comm x y
+
+/-- The symmetry of the dot product on `ι → R` as an instance, for constructions that take the
+symmetry of a bilinear form as `Fact`. -/
+instance fact_isSymm_dotProductBilin {R ι : Type*} [CommSemiring R] [Fintype ι] :
+    Fact (LinearMap.BilinForm.IsSymm (dotProductBilin R R : LinearMap.BilinForm R (ι → R))) :=
+  ⟨isSymm_dotProductBilin⟩
 
 /-- **A family paired diagonally by a second family is linearly independent.** If `v i ⬝ᵥ w j`
 vanishes whenever `i ≠ j` and right multiplication by `v i ⬝ᵥ w i` is injective, the `v i` are

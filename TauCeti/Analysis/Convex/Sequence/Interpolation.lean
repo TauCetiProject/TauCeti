@@ -107,6 +107,18 @@ theorem linearInterpolate_mono {f g : ℕ → ℝ} (hfg : f ≤ g) {x : ℝ} (hx
     linearInterpolate f x ≤ linearInterpolate g x :=
   linearInterpolate_le_linearInterpolate hx (hfg _) (hfg _)
 
+/-- If the values at the floor and ceiling of a nonnegative argument are both within
+`r` of `c`, so is the interpolated value. -/
+theorem abs_linearInterpolate_sub_le {f : ℕ → ℝ} {x c r : ℝ} (hx : 0 ≤ x)
+    (hfloor : |f ⌊x⌋₊ - c| ≤ r) (hceil : |f ⌈x⌉₊ - c| ≤ r) :
+    |linearInterpolate f x - c| ≤ r := by
+  have hconst (a : ℝ) : linearInterpolate (fun _ ↦ a) x = a := by
+    simpa using linearInterpolate_affine a 0 x
+  simp only [abs_le, le_sub_iff_add_le, sub_le_iff_le_add] at hfloor hceil ⊢
+  rw [← hconst (-r + c), ← hconst (r + c)]
+  exact ⟨linearInterpolate_le_linearInterpolate hx hfloor.1 hceil.1,
+    linearInterpolate_le_linearInterpolate hx hfloor.2 hceil.2⟩
+
 /-! ### The real domain of a height sequence -/
 
 /-- The interpolation domain of a height sequence: the nonnegative reals whose floor and
