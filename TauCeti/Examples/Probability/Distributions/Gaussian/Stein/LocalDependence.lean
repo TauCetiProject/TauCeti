@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Distributions.Gaussian.Stein.LocalDependence
 public import TauCeti.Probability.Distributions.Rademacher.Basic
 import TauCeti.Analysis.SpecialFunctions.Gaussian.DecimalBounds
+import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.KantorovichRubinstein
 import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
@@ -432,12 +433,7 @@ private theorem integral_sq_movingPairs (hindep : iIndepFun ε P)
   have key (F G : Ω → ℝ) (hF : MemLp F 2 P) (hG : MemLp G 2 P) :
       ∫ ω, (F ω + G ω) ^ 2 ∂P =
         ∫ ω, F ω * F ω ∂P + 2 * ∫ ω, F ω * G ω ∂P + ∫ ω, G ω * G ω ∂P := by
-    have h (ω : Ω) : (F ω + G ω) ^ 2 = F ω * F ω + 2 * (F ω * G ω) + G ω * G ω := by ring
-    simp_rw [h]
-    rw [integral_add (f := fun ω => F ω * F ω + 2 * (F ω * G ω)) (g := fun ω => G ω * G ω)
-        ((hF.integrable_mul hF).add ((hF.integrable_mul hG).const_mul 2)) (hG.integrable_mul hG),
-      integral_add (f := fun ω => F ω * F ω) (g := fun ω => 2 * (F ω * G ω))
-        (hF.integrable_mul hF) ((hF.integrable_mul hG).const_mul 2), integral_const_mul]
+    simpa only [pow_two, add_right_comm] using hF.integral_add_sq hG
   rw [key _ _ (memLp_finsetSum _ fun k _ => (memLp_mul hε _ _ 2).const_mul _)
       (memLp_finsetSum _ fun k _ => (memLp_mul hε _ _ 2).const_mul _),
     integral_sum_mul_sum_pairs hindep hε _ _ a a (fun k => k) (fun k => k + 1) (fun k => k)
