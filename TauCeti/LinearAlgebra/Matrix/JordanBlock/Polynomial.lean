@@ -14,6 +14,7 @@ import Mathlib.Algebra.Polynomial.Taylor
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Minpoly
 import TauCeti.Algebra.Polynomial.HasseDeriv
+import TauCeti.LinearAlgebra.Matrix.Polynomial
 
 /-!
 # Polynomials at a Jordan block and the index
@@ -39,6 +40,8 @@ index of `μ`, its multiplicity as a root of the minimal polynomial, is `k`.
 * `TauCeti.aeval_eq_aeval_iff_eval_iterate_derivative_eq`: over an algebraically closed field of
   characteristic zero, `p(A) = q(A)` exactly when `p` and `q` have the same derivatives below the
   index at every eigenvalue of `A`.
+* `TauCeti.jordanIndex_diagonal_le_one`: every index of a diagonal matrix over an integral domain
+  is at most one.
 * `TauCeti.minpoly_jordanBlock`: the minimal polynomial of `J_k(μ)` is `(X - μ)ᵏ`.
 * `TauCeti.spectrum_jordanBlock`: over a field, for `k > 0`, the spectrum of `J_k(μ)` is `{μ}`
   and the index of `μ` is `k`.
@@ -149,6 +152,32 @@ theorem jordanIndex_le_of_minpoly_dvd [CommRing R] [Nontrivial R] {n m : Type*} 
     [DecidableEq n] [Fintype m] [DecidableEq m] {A : Matrix n n R} {B : Matrix m m R}
     (h : minpoly R B ∣ minpoly R A) (μ : R) : jordanIndex B μ ≤ jordanIndex A μ :=
   rootMultiplicity_le_rootMultiplicity_of_dvd (minpoly.ne_zero (Matrix.isIntegral A)) h μ
+
+/-- Every index of a diagonal matrix over an integral domain is at most one. -/
+theorem jordanIndex_diagonal_le_one [CommRing R] [IsDomain R] {n : Type*} [Fintype n]
+    [DecidableEq n] (d : n → R) (μ : R) : jordanIndex (diagonal d) μ ≤ 1 := by
+  classical
+  let s := Finset.univ.image d
+  have hm : minpoly R (diagonal d) ≠ 0 := minpoly.ne_zero (Matrix.isIntegral _)
+  -- The distinct diagonal entries are roots of the minimal polynomial, and the product of the
+  -- `X - ν` over them annihilates the matrix, so there are no other roots.
+  have hroots : s.val ≤ (minpoly R (diagonal d)).roots := by
+    refine (Multiset.le_iff_subset s.nodup).2 fun ν hν ↦ (mem_roots hm).2 ?_
+    obtain ⟨i, -, rfl⟩ := Finset.mem_image.1 hν
+    have h := minpoly.aeval R (diagonal d)
+    rw [aeval_diagonal, diagonal_eq_zero] at h
+    exact congrFun h i
+  have hdeg : (minpoly R (diagonal d)).natDegree ≤ s.card := by
+    rw [← natDegree_finsetProd_X_sub_C_eq_card s id]
+    refine natDegree_le_natDegree (minpoly.min _ _ (monic_prod_of_monic _ _ fun _ _ ↦
+      monic_X_sub_C _) ?_)
+    rw [aeval_diagonal, diagonal_eq_zero]
+    funext i
+    rw [eval_prod, Pi.zero_apply]
+    exact Finset.prod_eq_zero (Finset.mem_image_of_mem d (Finset.mem_univ i)) (by simp)
+  rw [jordanIndex_def, ← count_roots,
+    ← Multiset.eq_of_le_of_card_le hroots ((card_roots' _).trans hdeg)]
+  exact Multiset.nodup_iff_count_le_one.1 s.nodup μ
 
 /-- Over an algebraically closed field of characteristic zero, `p(A) = 0` exactly when the
 derivatives of `p` of order below the index vanish at every eigenvalue of `A`. -/
