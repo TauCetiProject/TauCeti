@@ -169,7 +169,7 @@ theorem internalMul_of_of_apply_of_ne {n k : ℕ} (h : k ≠ n) (f g : stableSym
     internalMul R (of _ n f) (of _ n g) k = 0 :=
   (stableSchurBasis R k).ext_elem fun ρ => by
     rw [← hallInner_of_stableSchur_right, hallInner_internalMul,
-      tmul_hallInner_internalComul_eq_zero (Or.inl h.symm), map_zero, Finsupp.zero_apply]
+      tmul_hallInner_internalComul_eq_zero (Or.inl h.symm), map_zero, _root_.zero_apply]
 
 /-- **`ω` passes into the second factor of the internal product**: `ω (f ∗ g) = f ∗ ω g`. -/
 private theorem omega_internalMul_right (x y : SymmetricFunction R) :

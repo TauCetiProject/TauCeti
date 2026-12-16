@@ -187,7 +187,7 @@ theorem tensorProduct_schurBasis_repr (t : SymmetricFunction R ⊗[R] SymmetricF
     rw [Module.Basis.tensorProduct_repr_tmul_apply, LinearMap.BilinForm.tensorDistrib_tmul,
       hallInner_def, Module.Basis.toDual_apply_right, Module.Basis.toDual_apply_right, smul_eq_mul,
       mul_comm]
-  | add s t hs ht => rw [map_add, map_add, Finsupp.add_apply, hs, ht]
+  | add s t hs ht => rw [map_add, map_add, _root_.add_apply, hs, ht]
 
 end SymmetricFunction
 
