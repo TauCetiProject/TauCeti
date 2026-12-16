@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.SpectralSequence.ExactCouple.Power
 public import TauCeti.Algebra.Homology.SpectralSequence.LimitPage
 import TauCeti.CategoryTheory.Subobject.Image
+import TauCeti.Data.Int.Interval
 
 /-!
 # The cycle and boundary towers of an exact couple
@@ -205,9 +206,12 @@ lemma iteratePresentation_π_comp_k (n : ℕ) ⦃y z : κ⦄ (h : y + c = z) :
       (X.iteratePresentation y n).Z.arrow ≫ X.k h := by
   induction n with
   | zero =>
+    rw [iterateDι_zero]
     exact (congrArg ((SubquotientPresentation.refl (X.E y)).π ≫ ·) (comp_id (X.k h))).trans
       (congrArg (· ≫ X.k h) SubquotientPresentation.π_refl)
-  | succ n ih => exact trans_π_comp_derivedK _ _ h ih
+  | succ n ih =>
+    rw [iterateDι_succ]
+    exact trans_π_comp_derivedK _ _ h ih
 
 /-- The map `j : D x ⟶ E y` takes values in the cycles of every derived couple, and induces the
 map `j` of the `n`-th derived couple: for `z = x + n • a`, the class of `j(u)` is the image of
@@ -225,7 +229,8 @@ lemma exists_comp_iteratePresentation_π_eq (n : ℕ) ⦃x y z : κ⦄ (h : x + 
       exact Subobject.top_factors _
     refine ⟨_, Subobject.factorThru_arrow _ _ hf, ?_⟩
     exact (congrArg (_ ≫ ·) SubquotientPresentation.π_refl).trans
-      ((Subobject.factorThru_arrow _ _ hf).trans (id_comp _).symm)
+      ((Subobject.factorThru_arrow _ _ hf).trans
+        (by rw [toIterateD_zero, eqToHom_refl]; exact (id_comp _).symm))
   | succ n ih =>
     have hz : x + n • a + a = z := by rw [← hxz, succ_nsmul, add_assoc]
     have hy : x + n • a + (b - n • a) = y := by rw [← h]; abel
@@ -242,10 +247,14 @@ lemma iteratePresentation_Z (n : ℕ) ⦃w y z : κ⦄ (h : y + c = z) (hw : w +
   clear hw
   induction n with
   | zero =>
-    have : Subobject.mk (X.iterateDι 0 z) = ⊤ := Subobject.mk_eq_top_of_isIso (𝟙 (X.D z))
+    have : IsIso (X.iterateDι 0 z) := by
+      rw [iterateDι_zero]
+      exact inferInstanceAs (IsIso (𝟙 (X.D z)))
+    have : Subobject.mk (X.iterateDι 0 z) = ⊤ := Subobject.mk_eq_top_of_isIso _
     rw [this, Subobject.pullback_top, iteratePresentation_zero]
     exact SubquotientPresentation.refl_Z
   | succ n ih =>
+    simp only [iterateDι_succ]
     exact preimage_kernelSubobject_shortComplex_g _ _ h (X.iteratePresentation_π_comp_k n h) ih
 
 /-- The smaller subobject of the presentation of the object `E y` of the `n`-th derived couple is
@@ -335,11 +344,6 @@ lemma spectralSequence_pagePresentation (y : κ) (r : ℤ) (hr : 1 ≤ r) :
 
 /-! ### The towers of the spectral sequence -/
 
-/-- Every page `r ≥ 1` is the page `n + 1` for some `n : ℕ`. -/
-private lemma surjective_natCast_add_one :
-    Function.Surjective fun n : ℕ ↦ (⟨n + 1, by lia⟩ : {r : ℤ // 1 ≤ r}) :=
-  fun r ↦ ⟨(r.val - 1).toNat, Subtype.ext (by have := r.property; lia)⟩
-
 /-- **The cycle tower of an exact couple.** On the page `r = n + 1`, the cycles `Z_{n+1}` at `y`
 are the preimage under `k : E y ⟶ D z` of the image of `iⁿ : D w ⟶ D z`. -/
 theorem spectralSequence_cyclesSubobject ⦃r : ℤ⦄ ⦃n : ℕ⦄ (hn : n + 1 = r) ⦃w y z : κ⦄
@@ -373,7 +377,7 @@ theorem isGLB_spectralSequence_cyclesSubobject ⦃y z : κ⦄ (h : y + c = z)
       X.spectralSequence.cyclesSubobject y r.val r.property) =
       (Subobject.pullback (X.k h)).obj '' Set.range fun n : ℕ ↦
         imageSubobject (X.iPow n (sub_add_cancel z (n • a))) := by
-    rw [← Set.range_comp, ← surjective_natCast_add_one.range_comp]
+    rw [← Set.range_comp, ← (Int.surjective_natCast_add 1).range_comp]
     exact congrArg Set.range (funext fun n ↦ X.spectralSequence_cyclesSubobject rfl h _)
   exact hrange ▸ (Subobject.existsPullbackAdj (X.k h)).gc.isGLB_u_image hS
 
@@ -389,7 +393,7 @@ theorem isLUB_spectralSequence_boundariesSubobject ⦃x y : κ⦄ (h : x + b = y
       X.spectralSequence.boundariesSubobject y r.val r.property) =
       (Subobject.exists (X.j h)).obj '' Set.range fun n : ℕ ↦
         kernelSubobject (X.iPow n (rfl : x + n • a = _)) := by
-    rw [← Set.range_comp, ← surjective_natCast_add_one.range_comp]
+    rw [← Set.range_comp, ← (Int.surjective_natCast_add 1).range_comp]
     exact congrArg Set.range (funext fun n ↦ X.spectralSequence_boundariesSubobject rfl h _)
   exact hrange ▸ (Subobject.existsPullbackAdj (X.j h)).gc.isLUB_l_image hS
 

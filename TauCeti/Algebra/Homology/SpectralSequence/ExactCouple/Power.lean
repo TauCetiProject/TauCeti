@@ -55,7 +55,6 @@ variable [HasZeroMorphisms C] {κ : Type*} [AddMonoid κ] {a b c : κ} (X : Exac
 
 /-- The `n`-fold composite `iⁿ : D x ⟶ D y` of the maps `i` of an exact couple, of degree
 `n • a`. -/
-@[expose]
 def iPow : (n : ℕ) → ⦃x y : κ⦄ → (h : x + n • a = y) → (X.D x ⟶ X.D y)
   | 0, _, _, h => eqToHom (congrArg X.D (by simpa using h))
   | n + 1, x, _, h => iPow n (rfl : x + n • a = _) ≫ X.i (by rw [← h, succ_nsmul, add_assoc])
@@ -92,29 +91,34 @@ lemma iPow_add (m n : ℕ) ⦃x y z : κ⦄ (hxz : x + (m + n) • a = z) (hxy :
     exact X.iPow_succ (m + n) hxz _ hz
 
 /-- The kernels of the composites `iⁿ` starting at `D x` increase with `n`. -/
-lemma kernelSubobject_iPow_mono [HasKernels C] {m n : ℕ} (hmn : m ≤ n) ⦃x y z : κ⦄
-    (hy : x + m • a = y) (hz : x + n • a = z) :
+lemma kernelSubobject_iPow_mono {m n : ℕ} (hmn : m ≤ n) ⦃x y z : κ⦄
+    (hy : x + m • a = y) (hz : x + n • a = z) [HasKernel (X.iPow m hy)]
+    [HasKernel (X.iPow n hz)] :
     kernelSubobject (X.iPow m hy) ≤ kernelSubobject (X.iPow n hz) := by
   obtain ⟨l, rfl⟩ := Nat.exists_eq_add_of_le hmn
-  rw [X.iPow_add m l hz hy (by rw [← hy, ← hz, add_nsmul, add_assoc])]
-  exact kernelSubobject_comp_le _ _
+  have hyz : y + l • a = z := by rw [← hy, ← hz, add_nsmul, add_assoc]
+  have e := X.iPow_add m l hz hy hyz
+  have : HasKernel (X.iPow m hy ≫ X.iPow l hyz) := e ▸ ‹HasKernel (X.iPow (m + l) hz)›
+  convert kernelSubobject_comp_le (X.iPow m hy) (X.iPow l hyz)
 
 end Power
 
 section Image
 
-variable [HasZeroMorphisms C] [HasImages C] {κ : Type*} [AddRightCancelMonoid κ] {a b c : κ}
+variable [HasZeroMorphisms C] {κ : Type*} [AddRightCancelMonoid κ] {a b c : κ}
   (X : ExactCouple C a b c)
 
 /-- The images of the composites `iⁿ` ending at `D y` decrease with `n`. -/
 lemma imageSubobject_iPow_anti {m n : ℕ} (hmn : m ≤ n) ⦃w x y : κ⦄ (hw : w + n • a = y)
-    (hx : x + m • a = y) : imageSubobject (X.iPow n hw) ≤ imageSubobject (X.iPow m hx) := by
+    (hx : x + m • a = y) [HasImage (X.iPow n hw)] [HasImage (X.iPow m hx)] :
+    imageSubobject (X.iPow n hw) ≤ imageSubobject (X.iPow m hx) := by
   obtain ⟨l, rfl⟩ := Nat.exists_eq_add_of_le' hmn
   -- `iˡ⁺ᵐ` factors through `D x`, the source of `iᵐ`.
   have hwx : w + l • a = x :=
     add_right_cancel (b := m • a) (by rw [hx, ← hw, add_nsmul, add_assoc])
-  rw [X.iPow_add l m hw hwx hx]
-  exact imageSubobject_comp_le _ _
+  have e := X.iPow_add l m hw hwx hx
+  have : HasImage (X.iPow l hwx ≫ X.iPow m hx) := e ▸ ‹HasImage (X.iPow (l + m) hw)›
+  convert imageSubobject_comp_le (X.iPow l hwx) (X.iPow m hx)
 
 end Image
 
@@ -125,7 +129,6 @@ variable [Abelian C] {κ : Type*} [AddCommGroup κ] {a b c : κ} (X : ExactCoupl
 /-! ### The objects `D` of the iterated derived couples -/
 
 /-- The inclusion into `D y` of the object `D y` of the `n`-th derived couple. -/
-@[expose]
 def iterateDι : (n : ℕ) → (y : κ) → ((X.iterate n).D y ⟶ X.D y)
   | 0, y => 𝟙 (X.D y)
   | n + 1, y => (X.iterate n).derivedDι y ≫ iterateDι n y
@@ -156,7 +159,6 @@ lemma iterate_i_comp_iterateDι (n : ℕ) ⦃x y : κ⦄ (h : x + a = y) :
       ((congrArg (_ ≫ ·) ih).trans (assoc _ _ _).symm)
 
 /-- The corestriction of `iⁿ : D x ⟶ D y` to the object `D y` of the `n`-th derived couple. -/
-@[expose]
 def toIterateD : (n : ℕ) → ⦃x y : κ⦄ → (h : x + n • a = y) → (X.D x ⟶ (X.iterate n).D y)
   | 0, _, _, h => eqToHom (congrArg X.D (by simpa using h))
   | n + 1, x, _, h =>
