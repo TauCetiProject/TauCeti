@@ -158,7 +158,7 @@ along `(S.cyclesIsoX₂ hg).symm ≪≫ S.asIsoHomologyπ hf`. -/
 lemma homologyPresentation_eq_refl_mapIso (hf : S.f = 0) (hg : S.g = 0) :
     S.homologyPresentation = (TauCeti.SubquotientPresentation.refl S.X₂).mapIso
       ((S.cyclesIsoX₂ hg).symm ≪≫ S.asIsoHomologyπ hf) := by
-  refine TauCeti.SubquotientPresentation.ext (by simp [hf]) (by simp [hg]) ?_
+  refine TauCeti.SubquotientPresentation.ext (by simp [hg]) ?_
   calc S.homologyPresentation.π
       = S.homologyPresentation.Z.arrow ≫ (S.cyclesIsoX₂ hg).inv ≫ S.homologyπ := by
         rw [π_homologyPresentation', ← Category.assoc, ← Category.assoc]
@@ -170,13 +170,13 @@ lemma homologyPresentation_eq_refl_mapIso (hf : S.f = 0) (hg : S.g = 0) :
           Subobject.ofLE_comp_ofLE_assoc, Subobject.ofLE_arrow_assoc]
         simp [asIsoHomologyπ_hom]
 
-/-- Two short complexes with the same middle object `A`, the same image and the same kernel in it
-present their homologies by the same presentation inside `A`, up to an isomorphism `e` of the
-homologies that sends the class of a cycle to its class. -/
+/-- Two short complexes with the same middle object `A` and the same kernel in it present their
+homologies by the same presentation inside `A`, up to an isomorphism `e` of the homologies that
+sends the class of a cycle to its class. -/
 lemma homologyPresentation_mapIso_eq {A X₁ X₃ X₁' X₃' : C} {f : X₁ ⟶ A} {g : A ⟶ X₃}
     {f' : X₁' ⟶ A} {g' : A ⟶ X₃'} (w : f ≫ g = 0) (w' : f' ≫ g' = 0)
     (e : (ShortComplex.mk f g w).homology ≅ (ShortComplex.mk f' g' w').homology)
-    (hB : imageSubobject f = imageSubobject f') (hZ : kernelSubobject g = kernelSubobject g')
+    (hZ : kernelSubobject g = kernelSubobject g')
     (he : ∀ h : (ShortComplex.mk f g w).iCycles ≫ g' = 0,
       (ShortComplex.mk f g w).homologyπ ≫ e.hom =
         (ShortComplex.mk f' g' w').liftCycles (ShortComplex.mk f g w).iCycles h ≫
@@ -190,7 +190,7 @@ lemma homologyPresentation_mapIso_eq {A X₁ X₃ X₁' X₃' : C} {f : X₁ ⟶
       (ShortComplex.mk f' g' w').liftCycles (ShortComplex.mk f g w).iCycles h =
         ofLE _ _ hZ.le ≫ (ShortComplex.mk f' g' w').kernelSubobjectIsoCycles.hom := by
     simp [← cancel_mono (ShortComplex.mk f' g' w').iCycles]
-  refine TauCeti.SubquotientPresentation.ext hB hZ ?_
+  refine TauCeti.SubquotientPresentation.ext hZ ?_
   rw [TauCeti.SubquotientPresentation.π_mapIso, π_homologyPresentation, π_homologyPresentation]
   -- The cycles appear as `kernelSubobject _` or as `(homologyPresentation _).Z`, which are equal by
   -- definition (`homologyPresentation_Z`).

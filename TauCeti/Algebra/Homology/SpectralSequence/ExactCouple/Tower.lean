@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.SpectralSequence.ExactCouple.Basic
+public import TauCeti.Algebra.Homology.SpectralSequence.ExactCouple.Power
 public import TauCeti.Algebra.Homology.SpectralSequence.LimitPage
-import TauCeti.CategoryTheory.Abelian.ImageSubobject
 import TauCeti.CategoryTheory.Subobject.Image
 
 /-!
@@ -30,8 +29,8 @@ boundaries, hence the limit page. We also describe the differential of the page 
 the class of `x` with `k x = iⁿ u` to the class of `j u`.
 
 The proof presents the object `E y` of the `n`-th derived couple as a subquotient of `E y`
-(`TauCeti.ExactCouple.iteratePresentation`), and the object `D y` as the image of `iⁿ`
-(`TauCeti.ExactCouple.iterateDι`, `TauCeti.ExactCouple.toIterateD`), by induction on `n`.
+(`TauCeti.ExactCouple.iteratePresentation`) by induction on `n`, using the description of the
+object `D y` as the image of `iⁿ` (`TauCeti.ExactCouple.imageSubobject_iPow`).
 
 As in `TauCeti.ExactCouple`, maps take as argument a proof of the equation between their source and
 target indices. The objects of `X.iterate 0` and `X.iterate (n + 1)` are, by definition, those of
@@ -43,9 +42,6 @@ first stated for a single couple, where no such identification is needed.
 
 ## Main declarations
 
-* `TauCeti.ExactCouple.iPow`: the composites `iⁿ`.
-* `TauCeti.ExactCouple.imageSubobject_iPow`: the object `D y` of the `n`-th derived couple is the
-  image of `iⁿ`.
 * `TauCeti.ExactCouple.iteratePresentation`: the object `E y` of the `n`-th derived couple as a
   subquotient of `E y`.
 * `TauCeti.ExactCouple.spectralSequence_cyclesSubobject`,
@@ -67,7 +63,7 @@ public noncomputable section
 
 namespace TauCeti
 
-open CategoryTheory Category Limits Preadditive
+open CategoryTheory Category Limits
 
 universe v u
 
@@ -75,139 +71,9 @@ namespace ExactCouple
 
 variable {C : Type u} [Category.{v} C]
 
-section Power
-
-variable [HasZeroMorphisms C] {κ : Type*} [AddCommGroup κ] {a b c : κ} (X : ExactCouple C a b c)
-
-/-- The `n`-fold composite `iⁿ : D x ⟶ D y` of the maps `i` of an exact couple, of degree
-`n • a`. -/
-def iPow : (n : ℕ) → ⦃x y : κ⦄ → (h : x + n • a = y) → (X.D x ⟶ X.D y)
-  | 0, _, _, h => eqToHom (congrArg X.D (by simpa using h))
-  | n + 1, _, y, h =>
-    iPow n (show _ + n • a = y - a by rw [← h, succ_nsmul]; abel) ≫ X.i (sub_add_cancel y a)
-
-@[simp]
-lemma iPow_zero ⦃x y : κ⦄ (h : x + 0 • a = y) :
-    X.iPow 0 h = eqToHom (congrArg X.D (by simpa using h)) :=
-  (rfl)
-
-/-- `iⁿ⁺¹` is `iⁿ` followed by `i`. -/
-@[reassoc]
-lemma iPow_succ (n : ℕ) ⦃x y z : κ⦄ (hxz : x + (n + 1) • a = z) (hxy : x + n • a = y)
-    (hyz : y + a = z) : X.iPow (n + 1) hxz = X.iPow n hxy ≫ X.i hyz := by
-  obtain rfl : y = z - a := eq_sub_of_add_eq hyz
-  rfl
-
-@[simp]
-lemma iPow_one ⦃x y : κ⦄ (h : x + 1 • a = y) : X.iPow 1 h = X.i (by simpa using h) := by
-  rw [X.iPow_succ 0 h (y := x) (by simp) (by simpa using h)]
-  simp
-
-/-- `iᵐ⁺ⁿ` is `iᵐ` followed by `iⁿ`. -/
-@[reassoc]
-lemma iPow_add (m n : ℕ) ⦃x y z : κ⦄ (hxz : x + (m + n) • a = z) (hxy : x + m • a = y)
-    (hyz : y + n • a = z) : X.iPow (m + n) hxz = X.iPow m hxy ≫ X.iPow n hyz := by
-  induction n generalizing z with
-  | zero =>
-    obtain rfl : y = z := by simpa using hyz
-    simp
-  | succ n ih =>
-    have hy : y + n • a = z - a := by rw [← hyz, succ_nsmul]; abel
-    have hx : x + (m + n) • a = z - a := by rw [← hy, ← hxy, add_nsmul]; abel
-    rw [X.iPow_succ n hyz hy (sub_add_cancel z a), ← reassoc_of% ih hx hy]
-    exact X.iPow_succ (m + n) hxz hx (sub_add_cancel z a)
-
-end Power
-
 section Abelian
 
 variable [Abelian C] {κ : Type*} [AddCommGroup κ] {a b c : κ} (X : ExactCouple C a b c)
-
-/-! ### The objects `D` of the iterated derived couples -/
-
-/-- The inclusion into `D y` of the object `D y` of the `n`-th derived couple. -/
-def iterateDι : (n : ℕ) → (y : κ) → ((X.iterate n).D y ⟶ X.D y)
-  | 0, y => 𝟙 (X.D y)
-  | n + 1, y => (X.iterate n).derivedDι y ≫ iterateDι n y
-
-@[simp]
-lemma iterateDι_zero (y : κ) : X.iterateDι 0 y = 𝟙 (X.D y) :=
-  (rfl)
-
-/-- The inclusion for the `(n + 1)`-st derived couple is that of the derived couple of the `n`-th
-one, followed by the inclusion for the `n`-th one. -/
-lemma iterateDι_succ (n : ℕ) (y : κ) :
-    X.iterateDι (n + 1) y = (X.iterate n).derivedDι y ≫ X.iterateDι n y :=
-  (rfl)
-
-instance (n : ℕ) (y : κ) : Mono (X.iterateDι n y) := by
-  induction n with
-  | zero => exact inferInstanceAs (Mono (𝟙 (X.D y)))
-  | succ n ih => exact mono_comp ((X.iterate n).derivedDι y) (X.iterateDι n y)
-
-/-- The map `i` of the iterated derived couples is the restriction of `i`. -/
-@[reassoc (attr := simp)]
-lemma iterate_i_comp_iterateDι (n : ℕ) ⦃x y : κ⦄ (h : x + a = y) :
-    (X.iterate n).i h ≫ X.iterateDι n y = X.iterateDι n x ≫ X.i h := by
-  induction n with
-  | zero => exact (comp_id _).trans (id_comp _).symm
-  | succ n ih =>
-    exact ((X.iterate n).derivedI_ι_assoc h _).trans
-      ((congrArg (_ ≫ ·) ih).trans (assoc _ _ _).symm)
-
-/-- The corestriction of `iⁿ : D x ⟶ D y` to the object `D y` of the `n`-th derived couple. -/
-def toIterateD : (n : ℕ) → ⦃x y : κ⦄ → (h : x + n • a = y) → (X.D x ⟶ (X.iterate n).D y)
-  | 0, _, _, h => eqToHom (congrArg X.D (by simpa using h))
-  | n + 1, _, y, h =>
-    toIterateD n (show _ + n • a = y - a by rw [← h, succ_nsmul]; abel) ≫
-      (X.iterate n).toDerivedD (sub_add_cancel y a)
-
-/-- The corestriction of `iⁿ⁺¹` is that of `iⁿ` followed by that of the map `i` of the `n`-th
-derived couple. -/
-lemma toIterateD_succ (n : ℕ) ⦃x y z : κ⦄ (hxz : x + (n + 1) • a = z) (hxy : x + n • a = y)
-    (hyz : y + a = z) :
-    X.toIterateD (n + 1) hxz = X.toIterateD n hxy ≫ (X.iterate n).toDerivedD hyz := by
-  obtain rfl : y = z - a := eq_sub_of_add_eq hyz
-  rfl
-
-instance (n : ℕ) ⦃x y : κ⦄ (h : x + n • a = y) : Epi (X.toIterateD n h) := by
-  induction n generalizing y with
-  | zero => exact inferInstanceAs (Epi (eqToHom (congrArg X.D (by simpa using h))))
-  | succ n ih =>
-    have := ih (show x + n • a = y - a by rw [← h, succ_nsmul]; abel)
-    exact epi_comp (X.toIterateD n _) ((X.iterate n).toDerivedD (sub_add_cancel y a))
-
-/-- The object `D y` of the `n`-th derived couple is the image of `iⁿ : D x ⟶ D y`. -/
-@[reassoc (attr := simp)]
-lemma toIterateD_comp_iterateDι (n : ℕ) ⦃x y : κ⦄ (h : x + n • a = y) :
-    X.toIterateD n h ≫ X.iterateDι n y = X.iPow n h := by
-  induction n generalizing y with
-  | zero => exact comp_id _
-  | succ n ih =>
-    have hx : x + n • a = y - a := by rw [← h, succ_nsmul]; abel
-    rw [X.iPow_succ n h hx (sub_add_cancel y a), ← ih hx, assoc, ← iterate_i_comp_iterateDι,
-      ← (X.iterate n).toDerivedD_ι_assoc]
-    exact assoc _ _ _
-
-/-- The image of `iⁿ : D x ⟶ D y` is the object `D y` of the `n`-th derived couple. -/
-lemma imageSubobject_iPow (n : ℕ) ⦃x y : κ⦄ (h : x + n • a = y) :
-    imageSubobject (X.iPow n h) = Subobject.mk (X.iterateDι n y) := by
-  rw [← X.toIterateD_comp_iterateDι n h, imageSubobject_comp_eq_of_epi, imageSubobject_mono]
-
-/-- The images of the composites `iⁿ` ending at `D y` decrease with `n`. -/
-lemma imageSubobject_iPow_anti {m n : ℕ} (hmn : m ≤ n) ⦃w x y : κ⦄ (hw : w + n • a = y)
-    (hx : x + m • a = y) : imageSubobject (X.iPow n hw) ≤ imageSubobject (X.iPow m hx) := by
-  obtain ⟨l, rfl⟩ := Nat.exists_eq_add_of_le' hmn
-  rw [X.iPow_add l m hw (show w + l • a = x by
-    rw [← add_left_inj (m • a), hx, ← hw, add_nsmul, add_assoc]) hx]
-  exact imageSubobject_comp_le _ _
-
-/-- The kernels of the composites `iⁿ` starting at `D x` increase with `n`. -/
-lemma kernelSubobject_iPow_mono {m n : ℕ} (hmn : m ≤ n) ⦃x y z : κ⦄ (hy : x + m • a = y)
-    (hz : x + n • a = z) : kernelSubobject (X.iPow m hy) ≤ kernelSubobject (X.iPow n hz) := by
-  obtain ⟨l, rfl⟩ := Nat.exists_eq_add_of_le hmn
-  rw [X.iPow_add m l hz hy (by rw [← hy, ← hz, add_nsmul, add_assoc])]
-  exact kernelSubobject_comp_le _ _
 
 /-! ### The objects `E` of the iterated derived couples as subquotients -/
 
@@ -308,37 +174,23 @@ private lemma preimage_imageSubobject_shortComplex_f {w x : κ} (hwy : w + b = y
     (hB : P.B = (Subobject.exists j).obj (kernelSubobject ε)) :
     P.preimage (imageSubobject (Y.shortComplex y).f) =
       (Subobject.exists j).obj (kernelSubobject (ε ≫ Y.i hwx)) := by
-  obtain ⟨v, hv, hvπ⟩ := hj
+  obtain ⟨v, rfl, hvπ⟩ := hj
   have hyw : y - (c + b) + c = w := by rw [← hwy]; abel
-  have hd : (Y.shortComplex y).f = Y.k hyw ≫ Y.j hwy := Y.d_eq _ hyw hwy
-  refine le_antisymm (Subobject.le_of_factors ?_) (Subobject.exists_le_of_factors ?_)
-  · -- An element `x` of `P.Z` whose class is `d(e)` is `j(u)` up to an element of `P.B`, where
-    -- `ε(u) = k(e)`, hence `i(ε(u)) = 0`.
-    set x := Subobject.ofLE _ _ (P.preimage_le_Z (imageSubobject (Y.shortComplex y).f)) with hx
-    have hxπ : (imageSubobject (Y.shortComplex y).f).Factors (x ≫ P.π) := by
-      rw [← P.factors_preimage_iff, hx, Subobject.ofLE_arrow]
-      exact Subobject.factors_self _
-    obtain ⟨A₁, π₁, _, e, he⟩ := (imageSubobject_factors_iff_up_to_refinements _ _).1 hxπ
-    obtain ⟨A₂, π₂, _, u, hu⟩ := surjective_up_to_refinements_of_epi ε (e ≫ Y.k hyw)
-    have hker : kernelSubobject ε ≤ kernelSubobject (ε ≫ Y.i hwx) := kernelSubobject_comp_le _ _
-    have hB' : P.B.Factors (((π₂ ≫ π₁) ≫ x - u ≫ v) ≫ P.Z.arrow) := by
-      rw [P.factors_B_iff, sub_comp, assoc, assoc, assoc, he, hd, hvπ, reassoc_of% hu, sub_self]
-    rw [hB] at hB'
-    have hB'' := Subobject.factors_of_le _ ((Subobject.exists j).monotone hker) hB'
-    have hu' : ((Subobject.exists j).obj (kernelSubobject (ε ≫ Y.i hwx))).Factors (u ≫ j) := by
-      have : (kernelSubobject (ε ≫ Y.i hwx)).Factors u :=
-        kernelSubobject_factors _ _ (by rw [← reassoc_of% hu, Y.k_comp_i, comp_zero, comp_zero])
-      rw [← Subobject.factorThru_arrow _ _ this, assoc]
-      exact Subobject.factors_of_factors_right _ (Subobject.factors_of_exists_le le_rfl)
-    rw [← Subobject.factors_epi_comp_iff _ (π₂ ≫ π₁)]
-    have := Subobject.factors_add _ _ hB'' hu'
-    simpa [sub_comp, hv, hx] using this
-  · -- If `i(ε(u)) = 0`, then `ε(u)` is `k(e)`, so the class `j(ε(u))` of `j(u)` is `d(e)`.
-    rw [← hv, ← assoc, P.factors_preimage_iff, assoc, hvπ,
-      imageSubobject_factors_iff_up_to_refinements]
-    obtain ⟨A', π, _, e, he⟩ := (Y.exact_ki hyw hwx).exact_up_to_refinements
-      ((kernelSubobject (ε ≫ Y.i hwx)).arrow ≫ ε) (by simp)
-    exact ⟨A', π, inferInstance, e, by rw [hd, ← reassoc_of% he]⟩
+  -- The boundaries of `d = j ∘ k` are the image under `j ∘ ε` of the kernel of `i ∘ ε`, by
+  -- exactness at `D w` and since `ε` is an epimorphism.
+  have hf : imageSubobject (Y.shortComplex y).f =
+      (Subobject.exists P.π).obj ((Subobject.exists v).obj (kernelSubobject (ε ≫ Y.i hwx))) := by
+    rw [← Subobject.exists_comp, hvπ, Subobject.exists_comp, ← Subobject.pullback_kernelSubobject,
+      Subobject.exists_pullback_eq_self_of_epi,
+      ← (ShortComplex.exact_iff_image_eq_kernel _).1 (Y.exact_ki hyw hwx),
+      Subobject.exists_obj_imageSubobject, ← Y.d_eq _ hyw hwy]
+  have hker : kernelSubobject P.π ≤ (Subobject.exists v).obj (kernelSubobject (ε ≫ Y.i hwx)) := by
+    rw [P.kernelSubobject_π, hB, Subobject.exists_comp, Subobject.exists_iso_map,
+      Subobject.pullback_map_self]
+    exact (Subobject.exists v).monotone (kernelSubobject_comp_le _ _)
+  rw [← Subobject.map_pullback_arrow_of_le (P.preimage_le_Z _), P.pullback_Z_arrow_preimage, hf,
+    Subobject.pullback_exists_eq_self_of_kernelSubobject_le _ hker, ← Subobject.exists_iso_map,
+    ← Subobject.exists_comp]
 
 end Step
 
@@ -375,10 +227,10 @@ lemma exists_comp_iteratePresentation_π_eq (n : ℕ) ⦃x y z : κ⦄ (h : x + 
     exact (congrArg (_ ≫ ·) SubquotientPresentation.π_refl).trans
       ((Subobject.factorThru_arrow _ _ hf).trans (id_comp _).symm)
   | succ n ih =>
-    have hx : x + n • a = z - a := by rw [← hxz, succ_nsmul]; abel
-    have hy : z - a + (b - n • a) = y := by rw [← hx, ← h]; abel
-    rw [X.toIterateD_succ n hxz hx (sub_add_cancel z a)]
-    exact exists_comp_trans_π_eq _ _ _ (sub_add_cancel z a) hzy hy (ih hx hy)
+    have hz : x + n • a + a = z := by rw [← hxz, succ_nsmul, add_assoc]
+    have hy : x + n • a + (b - n • a) = y := by rw [← h]; abel
+    rw [X.toIterateD_succ n hxz rfl hz]
+    exact exists_comp_trans_π_eq _ _ _ hz hzy hy (ih rfl hy)
 
 /-- The larger subobject of the presentation of the object `E y` of the `n`-th derived couple is
 the preimage under `k : E y ⟶ D z` of the image of `iⁿ : D w ⟶ D z`. -/
@@ -447,19 +299,14 @@ homology of `TauCeti.ExactCouple.eComplex` inside `E y` with that of the homolog
 lemma homologyPresentation_mapIso_eComplexHomologyIso (v : κ) (hv : c + b = v) (y : κ) :
     ((X.eComplex v hv).sc y).homologyPresentation.mapIso (X.eComplexHomologyIso v hv y) =
       (X.shortComplex y).homologyPresentation := by
-  have hrel₁ : (ComplexShape.up' v).Rel (y - (c + b)) y := by
-    rw [← hv]; exact sub_add_cancel y (c + b)
   have hrel₂ : (ComplexShape.up' v).Rel y (y + (c + b)) := by rw [← hv]; rfl
   -- The objects of `eComplex` are the `X.E _` by definition (`eComplex_X`), so each `rfl` below
   -- compares two copies of `X.d`.
-  refine ShortComplex.homologyPresentation_mapIso_eq _ _ _ ?_ ?_ fun _ ↦
+  refine ShortComplex.homologyPresentation_mapIso_eq _ _ _ ?_ fun _ ↦
     X.homologyπ_comp_eComplexHomologyIso_hom v hv y
-  · refine ((X.eComplex v hv).image_to_eq_image hrel₁).trans ?_
-    rw [X.eComplex_d v hv hrel₁ (by abel)]
-    rfl
-  · refine ((X.eComplex v hv).kernel_from_eq_kernel hrel₂).trans ?_
-    rw [X.eComplex_d v hv hrel₂ (add_assoc y c b)]
-    rfl
+  refine ((X.eComplex v hv).kernel_from_eq_kernel hrel₂).trans ?_
+  rw [X.eComplex_d v hv hrel₂ (add_assoc y c b)]
+  rfl
 
 /-- Transport of `TauCeti.ExactCouple.iteratePresentation` along an equality of the number of
 derivations. -/
@@ -487,6 +334,11 @@ lemma spectralSequence_pagePresentation (y : κ) (r : ℤ) (hr : 1 ≤ r) :
       X.iteratePresentation_mapIso_eqToIso y hn'
 
 /-! ### The towers of the spectral sequence -/
+
+/-- Every page `r ≥ 1` is the page `n + 1` for some `n : ℕ`. -/
+private lemma surjective_natCast_add_one :
+    Function.Surjective fun n : ℕ ↦ (⟨n + 1, by lia⟩ : {r : ℤ // 1 ≤ r}) :=
+  fun r ↦ ⟨(r.val - 1).toNat, Subtype.ext (by have := r.property; lia)⟩
 
 /-- **The cycle tower of an exact couple.** On the page `r = n + 1`, the cycles `Z_{n+1}` at `y`
 are the preimage under `k : E y ⟶ D z` of the image of `iⁿ : D w ⟶ D z`. -/
@@ -521,13 +373,8 @@ theorem isGLB_spectralSequence_cyclesSubobject ⦃y z : κ⦄ (h : y + c = z)
       X.spectralSequence.cyclesSubobject y r.val r.property) =
       (Subobject.pullback (X.k h)).obj '' Set.range fun n : ℕ ↦
         imageSubobject (X.iPow n (sub_add_cancel z (n • a))) := by
-    rw [← Set.range_comp]
-    ext S
-    constructor
-    · rintro ⟨⟨r, hr⟩, rfl⟩
-      exact ⟨(r - 1).toNat, (X.spectralSequence_cyclesSubobject (by lia) h _).symm⟩
-    · rintro ⟨n, rfl⟩
-      exact ⟨⟨n + 1, by lia⟩, X.spectralSequence_cyclesSubobject rfl h _⟩
+    rw [← Set.range_comp, ← surjective_natCast_add_one.range_comp]
+    exact congrArg Set.range (funext fun n ↦ X.spectralSequence_cyclesSubobject rfl h _)
   exact hrange ▸ (Subobject.existsPullbackAdj (X.k h)).gc.isGLB_u_image hS
 
 /-- The join of the kernels of the composites `iⁿ` starting at `D x`, mapped along
@@ -542,13 +389,8 @@ theorem isLUB_spectralSequence_boundariesSubobject ⦃x y : κ⦄ (h : x + b = y
       X.spectralSequence.boundariesSubobject y r.val r.property) =
       (Subobject.exists (X.j h)).obj '' Set.range fun n : ℕ ↦
         kernelSubobject (X.iPow n (rfl : x + n • a = _)) := by
-    rw [← Set.range_comp]
-    ext S
-    constructor
-    · rintro ⟨⟨r, hr⟩, rfl⟩
-      exact ⟨(r - 1).toNat, (X.spectralSequence_boundariesSubobject (by lia) h _).symm⟩
-    · rintro ⟨n, rfl⟩
-      exact ⟨⟨n + 1, by lia⟩, X.spectralSequence_boundariesSubobject rfl h _⟩
+    rw [← Set.range_comp, ← surjective_natCast_add_one.range_comp]
+    exact congrArg Set.range (funext fun n ↦ X.spectralSequence_boundariesSubobject rfl h _)
   exact hrange ▸ (Subobject.existsPullbackAdj (X.j h)).gc.isLUB_l_image hS
 
 /-- If the images of the composites `iⁿ` ending at `D (y + c)` have a meet, the spectral sequence
