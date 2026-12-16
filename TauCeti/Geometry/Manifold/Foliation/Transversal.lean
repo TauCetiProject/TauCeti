@@ -231,14 +231,7 @@ theorem IsFoliationChart.exists_mem_nhds_injOn_snd_comp [FiniteDimensional ℝ G
   simp only [Function.comp_apply, hsnd]
   refine (injective_iff_map_eq_zero _).2 fun v hv ↦
     (hι.mfderiv_mem_distribution_iff hm').1 ?_
-  -- If the transverse projection kills the image of a vector, that image is horizontal.
-  -- Flattening pulls the horizontal subspace back to the foliation distribution.
-  have hmem : (mfderiv I 𝓘(ℝ, P × Q) φ (ι z) (mfderiv J I ι z v) : P × Q) ∈
-      LinearMap.ker (LinearMap.snd ℝ P Q) :=
-    (LinearMap.mem_ker (f := LinearMap.snd ℝ P Q)).2 hv
-  rw [← hφ.map_mfderiv_distribution _ hz] at hmem
-  obtain ⟨w, hw, heq⟩ := Submodule.mem_map.1 hmem
-  exact (φ.isInvertible_mfderiv hm hz).injective heq ▸ hw
+  exact (hφ.mem_distribution_iff hm hz).2 hv
 
 end FoliationChart
 
