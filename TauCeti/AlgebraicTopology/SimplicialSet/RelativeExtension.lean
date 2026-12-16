@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicTopology.SimplicialSet.Skeleton
 public import TauCeti.AlgebraicTopology.SimplicialSet.BoundaryColimits
 public import TauCeti.AlgebraicTopology.SimplicialSet.InternalHom.Basic
+public import TauCeti.AlgebraicTopology.SimplicialSet.Skeleton
 import Mathlib.CategoryTheory.Functor.OfSequence
 
 /-!
@@ -45,24 +45,6 @@ lemma exists_extension_skeleton_succ (i : A ⟶ B) (d : ℕ)
     change c.ιSigmaBoundary ≫ _ = c.ιSigmaBoundary ≫ _
     rw [Cell.ι_l_assoc, hσ, Sigma.ι_comp_desc]
   exact ⟨_, (isPushout i d).inl_desc g (Sigma.desc σ) he⟩
-
-/-- The factorization through a relative skeleton. -/
-abbrev relativeCellComplexOfMono.stageInclusion (i : A ⟶ B) (d : ℕ) :
-    A ⟶ (skeletonOfMono i d : SSet) :=
-  Subcomplex.lift i le_sup_left
-
-/-- The factorization through a relative skeleton agrees with the original map. -/
-@[reassoc (attr := simp)]
-lemma relativeCellComplexOfMono.stageInclusion_ι (i : A ⟶ B) (d : ℕ) :
-    stageInclusion i d ≫ (skeletonOfMono i d).ι = i :=
-  Subcomplex.lift_ι i _
-
-/-- The factorizations through two successive relative skeleta are compatible. -/
-@[reassoc (attr := simp)]
-lemma relativeCellComplexOfMono.stageInclusion_comp_r (i : A ⟶ B) (d : ℕ) :
-    stageInclusion i d ≫ r i d = stageInclusion i (d + 1) := by
-  rw [← cancel_mono (skeletonOfMono i (d + 1)).ι, Category.assoc, r,
-    Subcomplex.homOfLE_ι, stageInclusion_ι, stageInclusion_ι]
 
 /-- Compatible extensions over successive relative skeleta give an extension over a mono. -/
 lemma exists_extension_of_skeleton_succ (i : A ⟶ B) [Mono i] (f : A ⟶ C)
