@@ -33,6 +33,9 @@ base change to the members of an open cover of `S` are equal.
   furnished by the pullback adjunction.
 * `TauCeti.GroupScheme.baseChangePointMulEquiv_apply_left`: the identification is
   postcomposition with the first pullback projection.
+* `TauCeti.GroupScheme.baseChangePointMulEquivOfIso`: combining `baseChangePointMulEquiv` with an
+  over-category isomorphism `Z ≅ (Over.map s).obj T` to identify `T`-points of the base change
+  with `Z`-points of `G`, together with `baseChangePointMulEquivOfIso_apply_left`.
 * `TauCeti.GroupScheme.baseChangeSectionMulEquiv`: the identification on sections over
   the new base, expressed as points over the base-change morphism.
 * `TauCeti.GroupScheme.pullback_mapGrp_mul_left_fst` (and its `one`/`inv` analogues): the group
@@ -102,34 +105,46 @@ theorem baseChangePointMulEquiv_apply_left
     (baseChangePointMulEquiv s G T p).left = p.left ≫ Limits.pullback.fst G.X.hom s :=
   Over.mapPullbackAdj_homEquiv_symm_left s G.X T p
 
+/-- Combining `baseChangePointMulEquiv` with an isomorphism `e : Z ≅ (Over.map s).obj T` in
+`Over X` identifies `T`-points of the base change of `G` with `Z`-points of `G`. -/
+noncomputable def baseChangePointMulEquivOfIso (s : Y ⟶ X) (G : Grp (Over X))
+    {T : Over Y} {Z : Over X} (e : Z ≅ (Over.map s).obj T) :
+    (T ⟶ ((Over.pullback s).mapGrp.obj G).X) ≃* (Z ⟶ G.X) :=
+  (baseChangePointMulEquiv s G T).trans (((yonedaGrpObj G.X).mapIso e.op).groupIsoToMulEquiv)
+
+/-- The isomorphism-adjusted point equivalence precomposes with `e.hom` and postcomposes with
+the first pullback projection. -/
+@[simp]
+theorem baseChangePointMulEquivOfIso_apply_left (s : Y ⟶ X) (G : Grp (Over X))
+    {T : Over Y} {Z : Over X} (e : Z ≅ (Over.map s).obj T)
+    (p : T ⟶ ((Over.pullback s).mapGrp.obj G).X) :
+    (baseChangePointMulEquivOfIso s G e p).left =
+      e.hom.left ≫ p.left ≫ Limits.pullback.fst G.X.hom s := by
+  let q := baseChangePointMulEquiv s G T p
+  have h : baseChangePointMulEquivOfIso s G e p = e.hom ≫ q := by
+    have happly : ((yonedaGrpObj G.X).mapIso e.op).groupIsoToMulEquiv q =
+        ((yonedaGrpObj G.X).mapIso e.op).hom q := by
+      simp only [Iso.groupIsoToMulEquiv, MonoidHom.toMulEquiv_apply]
+    refine (MulEquiv.trans_apply (baseChangePointMulEquiv s G T) _ p).trans
+      (happly.trans ?_)
+    rw [Functor.mapIso_hom]
+    -- The Yoneda group functor acts by precomposition.
+    rfl
+  rw [h, Over.comp_left, baseChangePointMulEquiv_apply_left]
+
 /-- Sections of the base change over its new base are the points of the original group scheme
 with values in the new base. -/
 noncomputable def baseChangeSectionMulEquiv (s : Y ⟶ X) (G : Grp (Over X)) :
     (𝟙_ (Over Y) ⟶ ((Over.pullback s).mapGrp.obj G).X) ≃* (Over.mk s ⟶ G.X) :=
-  let e : Over.mk s ≅ (Over.map s).obj (𝟙_ (Over Y)) :=
-    Over.isoMk (Iso.refl _) (by simp [Over.tensorUnit_hom])
-  (baseChangePointMulEquiv s G _).trans (((yonedaGrpObj G.X).mapIso e.op).groupIsoToMulEquiv)
+  baseChangePointMulEquivOfIso s G
+    (Over.isoMk (Iso.refl _) (by simp [Over.tensorUnit_hom]))
 
 /-- The section equivalence projects the point along the first pullback projection. -/
 @[simp]
 theorem baseChangeSectionMulEquiv_apply_left (s : Y ⟶ X) (G : Grp (Over X))
     (P : 𝟙_ (Over Y) ⟶ ((Over.pullback s).mapGrp.obj G).X) :
     (baseChangeSectionMulEquiv s G P).left = P.left ≫ Limits.pullback.fst G.X.hom s := by
-  rw [← baseChangePointMulEquiv_apply_left s G (𝟙_ (Over Y)) P]
-  let e : Over.mk s ≅ (Over.map s).obj (𝟙_ (Over Y)) :=
-    Over.isoMk (Iso.refl _) (by simp [Over.tensorUnit_hom])
-  let p := baseChangePointMulEquiv s G (𝟙_ (Over Y)) P
-  have h : baseChangeSectionMulEquiv s G P = e.hom ≫ p := by
-    have happly : ((yonedaGrpObj G.X).mapIso e.op).groupIsoToMulEquiv p =
-        ((yonedaGrpObj G.X).mapIso e.op).hom p := by
-      simp only [Iso.groupIsoToMulEquiv, MonoidHom.toMulEquiv_apply]
-    refine (MulEquiv.trans_apply (baseChangePointMulEquiv s G _) _ P).trans
-      (happly.trans ?_)
-    rw [Functor.mapIso_hom]
-    -- The Yoneda group functor acts by precomposition.
-    rfl
-  rw [h, Over.comp_left]
-  simp [e, p]
+  simp [baseChangeSectionMulEquiv]
 
 /-- The identity point of a base change projects to the identity point of the original group
 scheme. -/
