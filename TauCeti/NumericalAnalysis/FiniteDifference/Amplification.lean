@@ -12,7 +12,7 @@ public import TauCeti.Analysis.Normed.Group.Pi
 import Mathlib.Data.Nat.Prime.Infinite
 import TauCeti.Analysis.Analytic.IsolatedZeros
 import TauCeti.Data.ZMod.Periodic
-import TauCeti.Topology.Instances.Real.UniformGrid
+import TauCeti.Topology.Algebra.Order.UniformGrid
 
 /-!
 # Amplification factors on periodic grids
@@ -50,8 +50,10 @@ namespace TauCeti
 /-- **Scalar von Neumann criterion.** The powers of the supremum norm of the sampled
 quotient are uniformly bounded on all regular grids exactly when the numerator is
 dominated by the denominator throughout the period. -/
-theorem exists_forall_norm_sampled_div_pow_le_iff {𝕜 : Type*} [NormedDivisionRing 𝕜]
-    {a b : ℝ → 𝕜} {T : ℝ} (hT : 0 < T) (ha : Continuous a) (hb : Continuous b)
+theorem exists_forall_norm_sampled_div_pow_le_iff {R : Type*} [Field R] [LinearOrder R]
+    [IsStrictOrderedRing R] [Archimedean R] [TopologicalSpace R] [OrderTopology R]
+    {𝕜 : Type*} [NormedDivisionRing 𝕜] {a b : R → 𝕜} {T : R}
+    (hT : 0 < T) (ha : Continuous a) (hb : Continuous b)
     (hpa : Function.Periodic a T) (hpb : Function.Periodic b T)
     (hb₀ : b 0 ≠ 0) (hfin : {θ ∈ Ico 0 T | b θ = 0}.Finite) :
     (∃ K : ℝ, ∀ (N : ℕ) [NeZero N], (∀ k : ZMod N, b (T * k.val / N) ≠ 0) →
