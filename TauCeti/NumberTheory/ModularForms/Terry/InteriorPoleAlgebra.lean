@@ -164,37 +164,44 @@ theorem denominator_eval_ne_zero {z : ℂ} (hz : z ∉ A.support) :
   exact prod_ne_zero_iff.mpr fun a ha ↦
     pow_ne_zero _ (sub_ne_zero.mpr fun h ↦ hz (h.symm ▸ ha))
 
-/-- The uncancelled multiplicity of an allowed denominator factor in `P / D`.  The zero
-numerator is treated separately, so the zero function has no poles. -/
-def remainingMultiplicity (P : ℂ[X]) (a : ℂ) : ℕ :=
-  if P = 0 then 0 else A.multiplicity a - P.rootMultiplicity a
+/-- The uncancelled multiplicity of an allowed denominator factor in `P / D`.  Restricting
+`a` to the support prevents this API from reporting poles where the denominator has no factor.
+The zero numerator is treated separately, so the zero function has no poles. -/
+def remainingMultiplicity (P : ℂ[X]) (a : ↑A.support) : ℕ :=
+  if P = 0 then 0 else A.multiplicity a.val - P.rootMultiplicity a.val
 
 @[simp]
-theorem remainingMultiplicity_zero (a : ℂ) : A.remainingMultiplicity 0 a = 0 := by
+theorem remainingMultiplicity_zero (a : ↑A.support) : A.remainingMultiplicity 0 a = 0 := by
   simp [remainingMultiplicity]
 
-theorem remainingMultiplicity_le (P : ℂ[X]) (a : ℂ) :
-    A.remainingMultiplicity P a ≤ A.multiplicity a := by
+theorem remainingMultiplicity_le (P : ℂ[X]) (a : ↑A.support) :
+    A.remainingMultiplicity P a ≤ A.multiplicity a.val := by
   simp only [remainingMultiplicity]
   split_ifs
   · exact Nat.zero_le _
   · exact Nat.sub_le _ _
 
-theorem remainingMultiplicity_eq_zero_iff {P : ℂ[X]} (hP : P ≠ 0) (a : ℂ) :
-    A.remainingMultiplicity P a = 0 ↔ A.multiplicity a ≤ P.rootMultiplicity a := by
+theorem remainingMultiplicity_eq_zero_iff {P : ℂ[X]} (hP : P ≠ 0)
+    (a : ↑A.support) :
+    A.remainingMultiplicity P a = 0 ↔
+      A.multiplicity a.val ≤ P.rootMultiplicity a.val := by
   simp [remainingMultiplicity, hP, Nat.sub_eq_zero_iff_le]
 
 /-- For a nonzero numerator, an allowed denominator factor remains an actual pole exactly when
 the numerator does not cancel its full multiplicity. -/
-theorem remainingMultiplicity_pos_iff {P : ℂ[X]} (hP : P ≠ 0) (a : ℂ) :
-    0 < A.remainingMultiplicity P a ↔ P.rootMultiplicity a < A.multiplicity a := by
+theorem remainingMultiplicity_pos_iff {P : ℂ[X]} (hP : P ≠ 0)
+    (a : ↑A.support) :
+    0 < A.remainingMultiplicity P a ↔
+      P.rootMultiplicity a.val < A.multiplicity a.val := by
   simp [remainingMultiplicity, hP]
 
 /-- Complete cancellation and survival of a pole are complementary for a nonzero numerator. -/
-theorem remainingMultiplicity_eq_zero_or_pos {P : ℂ[X]} (hP : P ≠ 0) (a : ℂ) :
-    (A.multiplicity a ≤ P.rootMultiplicity a ∧ A.remainingMultiplicity P a = 0) ∨
-      (P.rootMultiplicity a < A.multiplicity a ∧ 0 < A.remainingMultiplicity P a) := by
-  rcases lt_or_ge (P.rootMultiplicity a) (A.multiplicity a) with hlt | hge
+theorem remainingMultiplicity_eq_zero_or_pos {P : ℂ[X]} (hP : P ≠ 0)
+    (a : ↑A.support) :
+    (A.multiplicity a.val ≤ P.rootMultiplicity a.val ∧ A.remainingMultiplicity P a = 0) ∨
+      (P.rootMultiplicity a.val < A.multiplicity a.val ∧
+        0 < A.remainingMultiplicity P a) := by
+  rcases lt_or_ge (P.rootMultiplicity a.val) (A.multiplicity a.val) with hlt | hge
   · exact Or.inr ⟨hlt, (A.remainingMultiplicity_pos_iff hP a).mpr hlt⟩
   · exact Or.inl ⟨hge, (A.remainingMultiplicity_eq_zero_iff hP a).mpr hge⟩
 
@@ -478,8 +485,8 @@ theorem exists_localPrincipalPolynomial_exact_factor
   rw [u.localPrincipalUnitPolynomial_eval_zero a H]
   exact hH
 
-/-- On the punctured intrinsic coordinate, a largest-index principal term is exactly a
-nonvanishing polynomial unit divided by `x^(H+1)`. -/
+/-- Under a coefficient cutoff, the principal part has a candidate polynomial factor divided
+by `x^(H+1)`.  The factor is nonvanishing at zero when the selected coefficient is nonzero. -/
 theorem principalPartAt_eq_localUnit_div
     (u : InteriorPolePacket A) (a : ↑A.support) (H : Fin (A.multiplicity a))
     (hmax : ∀ h : Fin (A.multiplicity a), H < h → u.principalCoeff ⟨a, h⟩ = 0)
@@ -603,7 +610,9 @@ theorem analyticAt_localRegularPart_comp_jSub (u : InteriorPolePacket A)
           ((j (ofComplex w) - a.val) + a.val - b.val) ^ (h.val + 1)) (z : ℂ)
   exact hQ.add hsum
 
-/-- The analytic unit for the full local packet, rather than only its principal part. -/
+/-- The candidate analytic factor for the full local packet, rather than only its principal
+part.  Its value at the fibre is recorded below, so nonvanishing requires the selected
+coefficient to be nonzero. -/
 def localFullUnit (u : InteriorPolePacket A) (a : ↑A.support)
     (H : Fin (A.multiplicity a)) (x : ℂ) : ℂ :=
   (u.localPrincipalUnitPolynomial a H).eval x +
@@ -615,8 +624,9 @@ theorem localFullUnit_zero (u : InteriorPolePacket A) (a : ↑A.support)
     u.localFullUnit a H 0 = u.principalCoeff ⟨a, H⟩ := by
   simp [localFullUnit, u.localPrincipalUnitPolynomial_eval_zero]
 
-/-- With all higher intrinsic coefficients zero, the full packet is a nonvanishing local unit
-divided by the precise largest coordinate power. -/
+/-- With all higher intrinsic coefficients zero, the full packet has a candidate analytic
+factor divided by the selected coordinate power.  Exact order additionally requires the
+selected coefficient to be nonzero. -/
 theorem eval_add_eq_localFullUnit_div (u : InteriorPolePacket A)
     (a : ↑A.support) (H : Fin (A.multiplicity a))
     (hmax : ∀ h : Fin (A.multiplicity a), H < h → u.principalCoeff ⟨a, h⟩ = 0)
@@ -1098,13 +1108,14 @@ theorem evalJ_eq (d : PartialFractionDecomposition A N P) {z : ℍ}
 /-- Combining numerator reconstruction and partial fractions gives equality with the original
 actual function away from the allowed fibres. -/
 theorem function_eq_evalJ (d : PartialFractionDecomposition A N P) {f : ℍ → ℂ}
-    (hP : ∀ z, P.eval (j z) = A.denominator.eval (j z) * f z)
+    (hP : ∀ z, j z ∉ A.support →
+      P.eval (j z) = A.denominator.eval (j z) * f z)
     {z : ℍ} (hz : j z ∉ A.support) : f z = d.packet.evalJ z := by
   have hD : A.denominator.eval (j z) ≠ 0 := A.denominator_eval_ne_zero hz
   calc
     f z = P.eval (j z) / A.denominator.eval (j z) := by
       apply (eq_div_iff hD).mpr
-      simpa only [mul_comm] using (hP z).symm
+      simpa only [mul_comm] using (hP z hz).symm
     _ = d.packet.evalJ z := d.evalJ_eq hz
 
 end PartialFractionDecomposition
