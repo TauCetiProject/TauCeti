@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 public import Mathlib.Geometry.Manifold.Algebra.LieGroup
 public import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
+public import Mathlib.Probability.Distributions.Fernique
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
@@ -58,16 +59,21 @@ variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 /-! ### The linear map -/
 
 /-- The linear map `(u, v) ↦ (cos² θ • u + sin² θ • v, (sin θ * cos θ) • (v - u))` of `V × V`:
-the map `(u, v) ↦ (cos θ • u, sin θ • v)` followed by the rotation
-`(u, v) ↦ (cos θ • u + sin θ • v, -sin θ • u + cos θ • v)`. -/
+the map `(u, v) ↦ (cos θ • u, sin θ • v)` followed by Mathlib's rotation
+`ContinuousLinearMap.rotation θ`, `(u, v) ↦ (cos θ • u + sin θ • v, -sin θ • u + cos θ • v)`. -/
 def stabilizationMap (θ : ℝ) : (V × V) →L[ℝ] (V × V) :=
-  (cos θ ^ 2 • ContinuousLinearMap.fst ℝ V V + sin θ ^ 2 • ContinuousLinearMap.snd ℝ V V).prod
-    ((sin θ * cos θ) • (ContinuousLinearMap.snd ℝ V V - ContinuousLinearMap.fst ℝ V V))
+  (ContinuousLinearMap.rotation θ).comp
+    ((cos θ • ContinuousLinearMap.id ℝ V).prodMap (sin θ • ContinuousLinearMap.id ℝ V))
+
+theorem stabilizationMap_def (θ : ℝ) :
+    stabilizationMap (V := V) θ = (ContinuousLinearMap.rotation θ).comp
+      ((cos θ • ContinuousLinearMap.id ℝ V).prodMap (sin θ • ContinuousLinearMap.id ℝ V)) :=
+  (rfl)
 
 @[simp]
 theorem stabilizationMap_apply (θ : ℝ) (p : V × V) :
-    stabilizationMap θ p = (cos θ ^ 2 • p.1 + sin θ ^ 2 • p.2, (sin θ * cos θ) • (p.2 - p.1)) :=
-  (rfl)
+    stabilizationMap θ p = (cos θ ^ 2 • p.1 + sin θ ^ 2 • p.2, (sin θ * cos θ) • (p.2 - p.1)) := by
+  ext <;> simp [stabilizationMap_def, ContinuousLinearMap.rotation_apply, smul_smul] <;> module
 
 /-- The stabilization map determines at least one input component: two pairs with the same image
 agree in their first or in their second component (the first when `cos θ ≠ 0`, the second when
@@ -105,8 +111,8 @@ theorem stabilizationTrack_def (e₀ e₁ : M → V) (θ : ℝ) (x : M) :
 @[simp]
 theorem stabilizationTrack_apply (e₀ e₁ : M → V) (θ : ℝ) (x : M) :
     stabilizationTrack e₀ e₁ θ x =
-      (cos θ ^ 2 • e₀ x + sin θ ^ 2 • e₁ x, (sin θ * cos θ) • (e₁ x - e₀ x)) :=
-  (rfl)
+      (cos θ ^ 2 • e₀ x + sin θ ^ 2 • e₁ x, (sin θ * cos θ) • (e₁ x - e₀ x)) := by
+  rw [stabilizationTrack_def, stabilizationMap_apply]
 
 /-- The stabilization track starts at `(e₀, 0)`. -/
 theorem stabilizationTrack_zero (e₀ e₁ : M → V) (x : M) :
@@ -148,6 +154,7 @@ theorem _root_.Function.Injective.mfderiv_stabilizationTrack_prodMk {e₀ e₁ :
     Injective (mfderiv I 𝓘(ℝ, (V × V) × W) (fun x ↦ (stabilizationTrack e₀ e₁ θ x, h x)) x) := by
   obtain ⟨he₀, hh⟩ := (mdifferentiableAt_prod_module_iff _).1
     (mdifferentiableAt_of_mfderiv_injective h₀)
+  -- `Prod.fst ∘ fun x ↦ (e₀ x, h x)` is `e₀` up to beta reduction, and likewise for `h`.
   replace he₀ : MDifferentiableAt I 𝓘(ℝ, V) e₀ x := he₀
   replace hh : MDifferentiableAt I 𝓘(ℝ, W) h x := hh
   have he₁ : MDifferentiableAt I 𝓘(ℝ, V) e₁ x := ((mdifferentiableAt_prod_module_iff _).1
