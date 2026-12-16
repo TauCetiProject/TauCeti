@@ -27,7 +27,8 @@ translation lemmas `TauCeti.preimage_add_mem_nhds_zero` and `TauCeti.frontier_pr
   centred at `p` is at least `‖x - p‖ / R`;
 * `TauCeti.gauge_preimage_add_sub_le_of_closedBall_subset`: conversely, if the closed ball of
   radius `δ` about `x` lies in `s`, the gauge centred at `p` is at most `‖x - p‖ / (‖x - p‖ + δ)`
-  at `x`, so it stays uniformly below one at the points of `s` far from the complement;
+  at `x`; when moreover `s ⊆ closedBall p R`, this bounds the gauge by `R / (R + δ) < 1` at the
+  points of `s` at distance more than `δ` from the complement;
 * `Convex.lipschitzWith_gauge_preimage_add`: if `ball p r ⊆ s` for a convex `s`, the gauge
   centred at `p` is `r⁻¹`-Lipschitz.
 -/
@@ -83,10 +84,8 @@ theorem gauge_preimage_add_sub_le_of_closedBall_subset {E : Type*} [NormedAddCom
   rw [mem_smul_set_iff_inv_smul_mem₀ (by positivity), inv_div, mem_preimage]
   refine hs ?_
   have hv : p + ((‖x - p‖ + δ) / ‖x - p‖) • (x - p) - x = (δ / ‖x - p‖) • (x - p) := by
-    rw [add_div, div_self hn.ne', add_smul, one_smul]
-    abel
-  rw [mem_closedBall, dist_eq_norm, hv, norm_smul, Real.norm_of_nonneg (by positivity),
-    div_mul_cancel₀ _ hn.ne']
+    match_scalars <;> field_simp <;> ring
+  simp [dist_eq_norm, hv, norm_smul, abs_of_nonneg hδ, hn.ne']
 
 end TauCeti
 

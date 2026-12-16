@@ -116,8 +116,7 @@ theorem exists_contDiff_convex_inner_approx {Ω : Set E} (hΩc : Convex ℝ Ω)
   · -- Below level one the gauge is below one, so the point lies in the interior of `Ω`.
     intro x hx
     have hg₀x : x - p ∈ {v | gauge S v < 1} := (hlt (x - p)).1.trans hx
-    rw [setOfPred_gauge_lt_one_eq_self_of_isOpen hSc hS0 hSo, hS_def, mem_preimage,
-      add_sub_cancel] at hg₀x
-    exact interior_subset hg₀x
+    rw [setOfPred_gauge_lt_one_eq_self_of_isOpen hSc hS0 hSo] at hg₀x
+    exact interior_subset (by simpa [S] using hg₀x)
 
 end TauCeti
