@@ -182,7 +182,8 @@ theorem mapLinearMap_mem_hochschildBimoduleCocycles (φ : A →ₙₐ[R] B)
     (f : N →ₗ[R] M) (hl : ∀ (a : A) (x : N), f (φ a • x) = a • f x)
     (hr : ∀ (a : A) (x : N), f (op (φ a) • x) = op a • f x) {n : ℕ}
     {ψ : (Fin n → B) →ₘₗ[R] N} (hψ : ψ ∈ hochschildBimoduleCocycles R B N n) :
-    MultilinearMap.mapLinearMap (fun _ ↦ φ.toLinearMap) f ψ ∈ hochschildBimoduleCocycles R A M n := by
+    MultilinearMap.mapLinearMap (fun _ ↦ φ.toLinearMap) f ψ ∈
+      hochschildBimoduleCocycles R A M n := by
   rw [mem_hochschildBimoduleCocycles_iff] at hψ ⊢
   rw [← LinearMap.comp_apply,
     hochschildBimoduleCoboundary_comp_mapLinearMap φ f hl hr, LinearMap.comp_apply,
@@ -193,7 +194,8 @@ theorem mapLinearMap_mem_hochschildBimoduleCoboundaries (φ : A →ₙₐ[R] B)
     (f : N →ₗ[R] M) (hl : ∀ (a : A) (x : N), f (φ a • x) = a • f x)
     (hr : ∀ (a : A) (x : N), f (op (φ a) • x) = op a • f x) {n : ℕ}
     {ψ : (Fin n → B) →ₘₗ[R] N} (hψ : ψ ∈ hochschildBimoduleCoboundaries R B N n) :
-    MultilinearMap.mapLinearMap (fun _ ↦ φ.toLinearMap) f ψ ∈ hochschildBimoduleCoboundaries R A M n := by
+    MultilinearMap.mapLinearMap (fun _ ↦ φ.toLinearMap) f ψ ∈
+      hochschildBimoduleCoboundaries R A M n := by
   cases n with
   | zero =>
     rw [hochschildBimoduleCoboundaries_zero, Submodule.mem_bot] at hψ ⊢
