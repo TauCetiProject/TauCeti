@@ -225,13 +225,19 @@ theorem extendScalars_map [Algebra R S] [IsScalarTower R S A] (φ : SymmetricFun
       fun n => by simp
   exact DFunLike.congr_fun h x
 
-/-- The `S`-linear extension of `φ` takes the value `φ(pₙ)` at `pₙ`. -/
+/-- The `S`-linear extension of `φ` takes the value `φ(pₙ)` at `pₙ`, since `pₙ` is a polynomial in
+the `hᵣ` with integer coefficients. -/
 @[simp]
-theorem extendScalars_of_stablePsum [Algebra R S] [IsScalarTower R S A]
-    (φ : SymmetricFunction R →ₐ[R] A) {n : ℕ} (hn : n ≠ 0) :
+theorem extendScalars_of_stablePsum (φ : SymmetricFunction R →ₐ[R] A) {n : ℕ} (hn : n ≠ 0) :
     extendScalars S φ (DirectSum.of _ n (stablePsum S hn)) =
       φ (DirectSum.of _ n (stablePsum R hn)) := by
-  rw [← extendScalars_map (S := S) φ, map_of, stableSymmetricMap_stablePsum]
+  -- both sides restrict to the same ring homomorphism on the symmetric functions over `ℤ`
+  have h : (extendScalars S φ).toRingHom.comp (map (Int.castRingHom S)) =
+      φ.toRingHom.comp (map (Int.castRingHom R)) :=
+    ringHom_ext_of_stableHsymm (fun r => by
+      rw [← RingHom.comp_apply _ (algebraMap ℤ _), ← RingHom.comp_apply _ (algebraMap ℤ _),
+        RingHom.ext_int (RingHom.comp _ (algebraMap ℤ _)) (RingHom.comp _ _)]) fun n => by simp
+  simpa using DFunLike.congr_fun h (DirectSum.of _ n (stablePsum ℤ hn))
 
 end ExtendScalars
 
