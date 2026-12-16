@@ -71,7 +71,7 @@ theorem covolume_relativeBasis_mul (h : I ⊆ M) (h' : M ⊆ J) :
         covolume (span ℤ (Set.range (b.relativeBasis h'))) =
       covolume (span ℤ (Set.range (b.relativeBasis (h.trans h')))) := by
   have hpos : 0 < (gram ℝ b).principalMinor I := by
-    rw [principalMinor_def]
+    rw [principalMinor_def, submatrix_gram]
     exact (posDef_gram_of_linearIndependent
       (b.linearIndependent.comp (Subtype.val : I → ι) Subtype.val_injective)).det_pos
   apply (sq_eq_sq₀ (mul_nonneg (covolume_nonneg _ _) (covolume_nonneg _ _))
