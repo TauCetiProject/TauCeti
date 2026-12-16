@@ -10,6 +10,7 @@ import TauCeti.Data.Matrix.Block
 import TauCeti.Data.Matrix.ColumnRowPartitioned
 import TauCeti.LinearAlgebra.Matrix.Determinant.ComplementaryMinor
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
+import TauCeti.NumberTheory.MulChar.Basic
 import TauCeti.NumberTheory.MulChar.Lemmas
 
 /-!
@@ -118,9 +119,8 @@ private theorem blockRowDatum_toRows₂_inv (g : GL (b ⊕ a) O) :
         Matrix.mul_neg, Matrix.mul_assoc]
     have h_arg : x₂⁻¹ * x₁ = -(y₂ * y₁⁻¹) := by
       rw [hy₂, Matrix.neg_mul, neg_neg, mul_nonsing_inv_cancel_right _ _ hy₁]
-    have h_cancel : χ g.val.det * χ⁻¹ g.val.det = 1 := by
-      rw [MulChar.inv_apply_eq_inv]
-      exact Ring.mul_inverse_cancel _ (g.det.isUnit.map χ)
+    have h_cancel : χ g.val.det * χ⁻¹ g.val.det = 1 :=
+      χ.apply_mul_inv_apply_of_isUnit (isUnits_det_units g)
     rw [h_arg, h_det, map_mul, ← mul_assoc, ← mul_assoc, mul_comm (χ g.val.det),
       mul_assoc (χ⁻¹ x₂.det), h_cancel, mul_one]
   · have hy₁ : ¬IsUnit y₁.det := by

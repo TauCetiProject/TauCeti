@@ -13,9 +13,7 @@ import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 # Complementary split frames
 
 A split column frame and an annihilating split row frame of complementary sizes can be
-realized as the first columns of an invertible matrix and the last rows of its inverse. In
-particular a column frame with invertible first square block, and a row frame with invertible
-last square block, are such frames.
+realized as the first columns of an invertible matrix and the last rows of its inverse.
 Changing bases independently in the two frames multiplies the determinant by the column
 change determinant and divides it by the row change determinant.
 -/
@@ -52,38 +50,6 @@ theorem exists_toCols₁_eq_and_toRows₂_inv_eq (Y : Matrix (b ⊕ a) b R)
   rw [h]
   ext i j
   simp [Matrix.mul_apply, Matrix.one_apply]
-
-/-- A column frame whose first square block is invertible is the first columns of an invertible
-matrix. -/
-theorem exists_toCols₁_eq_of_isUnit_det_toRows₁ (y : Matrix (b ⊕ a) b R)
-    (hy : IsUnit y.toRows₁.det) :
-    ∃ g : GL (b ⊕ a) R, (g : Matrix (b ⊕ a) (b ⊕ a) R).toCols₁ = y := by
-  -- Complete `y = (y₁; y₂)` by the row frame `(-y₂ y₁⁻¹ 1)`, which annihilates it.
-  have hy' := fromRows_toRows y
-  obtain ⟨g, hg, -⟩ := exists_toCols₁_eq_and_toRows₂_inv_eq y
-    (fromCols (-(y.toRows₂ * y.toRows₁⁻¹)) 1) (L := fromCols y.toRows₁⁻¹ 0)
-    (B := fromRows 0 1)
-    (by rw [← hy', fromCols_mul_fromRows]; simp [nonsing_inv_mul _ hy])
-    (by simp [fromCols_mul_fromRows])
-    (by rw [← hy', fromCols_mul_fromRows]
-        simp [Matrix.mul_assoc, nonsing_inv_mul _ hy])
-  exact ⟨g, hg⟩
-
-/-- A row frame whose last square block is invertible is the last rows of the inverse of an
-invertible matrix. -/
-theorem exists_toRows₂_inv_eq_of_isUnit_det_toCols₂ (x : Matrix a (b ⊕ a) R)
-    (hx : IsUnit x.toCols₂.det) :
-    ∃ g : GL (b ⊕ a) R, (↑g⁻¹ : Matrix (b ⊕ a) (b ⊕ a) R).toRows₂ = x := by
-  -- Complete `x = (x₁ x₂)` by the column frame `(1; -x₂⁻¹ x₁)`, which it annihilates.
-  have hx' := fromCols_toCols x
-  obtain ⟨g, -, hg⟩ := exists_toCols₁_eq_and_toRows₂_inv_eq
-    (fromRows 1 (-(x.toCols₂⁻¹ * x.toCols₁))) x (L := fromCols 1 0)
-    (B := fromRows 0 x.toCols₂⁻¹)
-    (by simp [fromCols_mul_fromRows])
-    (by rw [← hx', fromCols_mul_fromRows]; simp [mul_nonsing_inv _ hx])
-    (by rw [← hx', fromCols_mul_fromRows]
-        simp [← Matrix.mul_assoc, mul_nonsing_inv _ hx])
-  exact ⟨g, hg⟩
 
 /-- The determinant ratio of two invertible completions depends only on the changes of bases
 in their complementary columns and inverse rows. The changes need not be given as units. -/

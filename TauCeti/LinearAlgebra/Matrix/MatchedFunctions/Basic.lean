@@ -9,8 +9,6 @@ public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.NumberTheory.MulChar.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Frame
--- Non-public: every invertible matrix comes from the top subring.
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
 # Matched functions on complementary matrix blocks
@@ -19,8 +17,7 @@ An invertible matrix over a subring gives a column frame from its first columns 
 annihilating row frame from the last rows of its inverse. Functions on these two frame
 spaces match if their values differ by the character of the determinant of the completing
 matrix. Matching is the finite algebraic input for comparing theta integrals on complementary
-spaces. For the whole ring as subring, matching over the ring itself, the frames range over all
-invertible matrices (`Subring.areMatrixPartners_top_iff`).
+spaces.
 
 The partner definition follows `New.areMatched_stdRowDatum_stdColDatum` in `grh-lean`,
 `grh/src/Lib/SiegelWeil/Tower/LineGaussSums.lean`, at revision `72fead1`. The matching
@@ -66,34 +63,6 @@ theorem areMatrixPartners_iff (Φ : Matrix a (b ⊕ a) A → C)
       Φ (k⁻¹.val.toRows₂.map Subtype.val) = χ k.val.det * Ψ (k.val.toCols₁.map Subtype.val) :=
   ⟨fun h ↦ ⟨h.row_support, h.col_support, h.apply_toRows₂_inv_eq⟩,
     fun h ↦ ⟨h.1, h.2.1, h.2.2⟩⟩
-
-/-- Over the whole ring, partners are described by all invertible matrices: for `O = ⊤`, with the
-character restricted from `A`, the two supports and the determinant identity range over
-`GL (b ⊕ a) A` itself. -/
-theorem areMatrixPartners_top_iff (χ : MulChar A C) (Φ : Matrix a (b ⊕ a) A → C)
-    (Ψ : Matrix (b ⊕ a) b A → C) :
-    (⊤ : Subring A).AreMatrixPartners (χ.domRestrict ⊤) Φ Ψ ↔
-      (∀ x, Φ x ≠ 0 → ∃ k : GL (b ⊕ a) A, k⁻¹.val.toRows₂ = x) ∧
-      (∀ y, Ψ y ≠ 0 → ∃ k : GL (b ⊕ a) A, k.val.toCols₁ = y) ∧
-      ∀ k : GL (b ⊕ a) A, Φ k⁻¹.val.toRows₂ = χ k.val.det * Ψ k.val.toCols₁ := by
-  -- Every invertible matrix over `A` comes from `⊤`; transport frames and determinants along it.
-  let e := GeneralLinearGroup.map (n := b ⊕ a) (⊤ : Subring A).subtype
-  have he : Function.Surjective e := fun g ↦ MonoidHom.mem_range.mp
-    ((GeneralLinearGroup.mem_range_map_subtype_iff ⊤).mpr ⟨fun _ _ ↦ trivial, fun _ _ ↦ trivial⟩)
-  have hrow (k : GL (b ⊕ a) (⊤ : Subring A)) :
-      k⁻¹.val.toRows₂.map Subtype.val = (e k)⁻¹.val.toRows₂ := by
-    ext i j
-    simp [e, ← map_inv]
-  have hcol (k : GL (b ⊕ a) (⊤ : Subring A)) :
-      k.val.toCols₁.map Subtype.val = (e k).val.toCols₁ := by
-    ext i j
-    simp [e]
-  have hdet (k : GL (b ⊕ a) (⊤ : Subring A)) :
-      χ.domRestrict ⊤ k.val.det = χ (e k).val.det := by
-    rw [MulChar.domRestrict_apply, ite_eq_left (isUnits_det_units k)]
-    simp only [e, ← GeneralLinearGroup.val_det_apply, GeneralLinearGroup.map_det, Units.coe_map,
-      MonoidHom.coe_ofClass, Subring.coe_subtype]
-  simp only [areMatrixPartners_iff, hrow, hcol, hdet, he.exists, he.forall]
 
 variable {O χ} {Φ Φ' : Matrix a (b ⊕ a) A → C} {Ψ Ψ' : Matrix (b ⊕ a) b A → C}
 

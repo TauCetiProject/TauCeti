@@ -53,8 +53,6 @@ matrices in it.
   identity takes for a pair of inverse matrices of determinant one.
 * `Matrix.det_submatrix_comp_inr_eq_sign_mul_det_mul_det_submatrix_comp_inl_nonsing_inv`: the
   form it takes for a matrix and its nonsingular inverse.
-* `Matrix.det_submatrix_comp_inl_eq_det_mul_det_submatrix_comp_inr_nonsing_inv`: its form for
-  complementary principal minors, `det A₁₁ = det A * det (A⁻¹)₂₂`.
 * `Matrix.sum_sign_mul_prod_eq_det_mul_det_submatrix_nonsing_inv`: the form it takes for a
   restricted Leibniz sum, the part of the Leibniz expansion of `det A` made of the permutations
   sending prescribed rows to prescribed columns.
@@ -202,17 +200,6 @@ theorem det_submatrix_comp_inr_eq_sign_mul_det_mul_det_submatrix_comp_inl_nonsin
         (A⁻¹.submatrix (⇑σ ∘ ⇑e ∘ Sum.inl) (⇑τ ∘ ⇑e ∘ Sum.inl)).det :=
   det_submatrix_comp_inr_eq_sign_mul_det_mul_det_submatrix_comp_inl A A⁻¹
     (mul_nonsing_inv A hA) e σ τ
-
-/-- **Jacobi's identity for principal minors.** For a matrix `A` with invertible determinant and
-a splitting `e : m ⊕ p ≃ n`, the principal minor of `A` on `e (m)` is `det A` times the
-complementary principal minor of `A⁻¹`, on `e (p)`. -/
-theorem det_submatrix_comp_inl_eq_det_mul_det_submatrix_comp_inr_nonsing_inv [Fintype n]
-    [DecidableEq n] (A : Matrix n n R) (hA : IsUnit A.det) (e : m ⊕ p ≃ n) :
-    (A.submatrix (e ∘ Sum.inl) (e ∘ Sum.inl)).det =
-      A.det * (A⁻¹.submatrix (e ∘ Sum.inr) (e ∘ Sum.inr)).det := by
-  simpa [Function.comp_def] using
-    det_submatrix_comp_inr_eq_sign_mul_det_mul_det_submatrix_comp_inl_nonsing_inv A hA
-      ((Equiv.sumComm p m).trans e) 1 1
 
 /-- **Jacobi's identity for restricted Leibniz sums.** Let `A` be a square matrix with invertible
 determinant, `f` a family of distinct rows and `h` a family of columns, indexed by the same finite
