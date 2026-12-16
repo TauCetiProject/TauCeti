@@ -52,6 +52,11 @@ rather than restricting scalars, so that no algebra diamond arises.
 * `Matrix.norm_trace_le_card_mul_l2_opNorm` and `Matrix.norm_normalized_trace_le_l2_opNorm`:
   trace and normalized trace bounds.
 * `Matrix.l2_opNorm_mul_conjTranspose_self`: the operator norm of `A * Aᴴ` is `‖A‖ * ‖A‖`.
+* `Matrix.l2_opNorm_eq_of_mul_eq_mul`: if `A * V = W * B`, where `V * Vᴴ = c • 1` and
+  `Wᴴ * W = c • 1` with `c ≠ 0`, then `‖A‖ = ‖B‖`. So
+  `Matrix.l2_opNorm_mul_of_conjTranspose_mul_self_eq_one` and
+  `Matrix.l2_opNorm_mul_of_mul_conjTranspose_self_eq_one`: multiplication by a matrix with
+  orthonormal columns on the left, or orthonormal rows on the right, preserves the operator norm.
 * `Matrix.l2_opNorm_add_sq_le_of_mul_conjTranspose_eq_zero`: for matrices with orthogonal rows,
   `‖X + Y‖² ≤ ‖X‖² + ‖Y‖²`.
 * `IsStarProjection.l2_opNorm_mul_le_left` and `IsStarProjection.l2_opNorm_mul_le_right`:
@@ -172,6 +177,73 @@ theorem l2_opNorm_mul_conjTranspose_self {m : Type*} [Fintype m] [DecidableEq m]
     (A : Matrix m n 𝕜) : ‖A * Aᴴ‖ = ‖A‖ * ‖A‖ := by
   simpa only [conjTranspose_conjTranspose, l2_opNorm_conjTranspose] using
     l2_opNorm_conjTranspose_mul_self Aᴴ
+
+/-- **Intertwined matrices have the same operator norm.** Let `V` have orthogonal rows and `W`
+orthogonal columns, all of the same squared length `c ≠ 0`: `V * Vᴴ = c • 1` and
+`Wᴴ * W = c • 1`. If `A * V = W * B`, then `A` and `B` have the same Euclidean operator norm.
+
+For square `V` and `W` these are `√c` times unitary matrices, and `A = c⁻¹ • W * B * Vᴴ` is
+`B` multiplied by a unitary matrix on each side. In general the four matrices may be rectangular,
+and `A` and `B` need not have the same size. A typical instance is a matrix block-diagonalized by
+a Fourier basis, with `V` and `W` Kronecker products of an identity with an unnormalized Fourier
+matrix. -/
+theorem l2_opNorm_eq_of_mul_eq_mul {m m' n' : Type*} [Fintype m] [Fintype m'] [DecidableEq m']
+    [Fintype n'] [DecidableEq n'] {A : Matrix m n 𝕜} {B : Matrix m' n' 𝕜} {V : Matrix n n' 𝕜}
+    {W : Matrix m m' 𝕜} {c : 𝕜} (hc : c ≠ 0) (hV : V * Vᴴ = c • 1) (hW : Wᴴ * W = c • 1)
+    (h : A * V = W * B) : ‖A‖ = ‖B‖ := by
+  classical
+  have hc' : 0 < ‖c‖ := norm_pos_iff.2 hc
+  have hV' : ‖V‖ * ‖V‖ ≤ ‖c‖ := by
+    rw [← l2_opNorm_mul_conjTranspose_self, hV, norm_smul]
+    exact mul_le_of_le_one_right (norm_nonneg c) l2_opNorm_one_le
+  have hW' : ‖W‖ * ‖W‖ ≤ ‖c‖ := by
+    rw [← l2_opNorm_conjTranspose_mul_self, hW, norm_smul]
+    exact mul_le_of_le_one_right (norm_nonneg c) l2_opNorm_one_le
+  -- `‖W‖ * ‖V‖ ≤ ‖c‖`, the factor by which the norm can grow through `W` and `V`.
+  have hWV : ‖W‖ * ‖V‖ ≤ ‖c‖ := by
+    rw [mul_self_le_mul_self_iff (by positivity) hc'.le]
+    calc ‖W‖ * ‖V‖ * (‖W‖ * ‖V‖) = ‖W‖ * ‖W‖ * (‖V‖ * ‖V‖) := by ring
+      _ ≤ ‖c‖ * ‖c‖ := mul_le_mul hW' hV' (by positivity) hc'.le
+  apply le_antisymm
+  · -- `c • A = W * B * Vᴴ`.
+    refine le_of_mul_le_mul_left ?_ hc'
+    calc ‖c‖ * ‖A‖ = ‖W * B * Vᴴ‖ := by
+          rw [← norm_smul, ← h, Matrix.mul_assoc, hV, Matrix.mul_smul, Matrix.mul_one]
+      _ ≤ ‖W‖ * ‖B‖ * ‖V‖ := by
+          rw [← l2_opNorm_conjTranspose V]
+          exact (l2_opNorm_mul _ _).trans <|
+            mul_le_mul_of_nonneg_right (l2_opNorm_mul _ _) (norm_nonneg _)
+      _ = ‖W‖ * ‖V‖ * ‖B‖ := by ring
+      _ ≤ ‖c‖ * ‖B‖ := mul_le_mul_of_nonneg_right hWV (norm_nonneg _)
+  · -- `c • B = Wᴴ * A * V`.
+    refine le_of_mul_le_mul_left ?_ hc'
+    calc ‖c‖ * ‖B‖ = ‖Wᴴ * A * V‖ := by
+          rw [← norm_smul, Matrix.mul_assoc, h, ← Matrix.mul_assoc, hW, Matrix.smul_mul,
+            Matrix.one_mul]
+      _ ≤ ‖W‖ * ‖A‖ * ‖V‖ := by
+          rw [← l2_opNorm_conjTranspose W]
+          exact (l2_opNorm_mul _ _).trans <|
+            mul_le_mul_of_nonneg_right (l2_opNorm_mul _ _) (norm_nonneg _)
+      _ = ‖W‖ * ‖V‖ * ‖A‖ := by ring
+      _ ≤ ‖c‖ * ‖A‖ := mul_le_mul_of_nonneg_right hWV (norm_nonneg _)
+
+/-- Left multiplication by a matrix `U` with orthonormal columns, `Uᴴ * U = 1`, preserves the
+Euclidean operator norm of a possibly rectangular matrix. For unitary `U` and square `A` this is
+`CStarRing.norm_coe_unitary_mul`. -/
+theorem l2_opNorm_mul_of_conjTranspose_mul_self_eq_one {l m : Type*} [Fintype l] [Fintype m]
+    [DecidableEq m] {U : Matrix l m 𝕜} (hU : Uᴴ * U = 1) (A : Matrix m n 𝕜) :
+    ‖U * A‖ = ‖A‖ :=
+  l2_opNorm_eq_of_mul_eq_mul one_ne_zero (by simp) (by rw [hU, one_smul]) (Matrix.mul_one _)
+
+/-- Right multiplication by a matrix `V` with orthonormal rows, `V * Vᴴ = 1`, preserves the
+Euclidean operator norm of a possibly rectangular matrix. For unitary `V` and square `A` this is
+`CStarRing.norm_mul_coe_unitary`. -/
+theorem l2_opNorm_mul_of_mul_conjTranspose_self_eq_one {m p : Type*} [Fintype m] [Fintype p]
+    [DecidableEq p] {V : Matrix n p 𝕜} (hV : V * Vᴴ = 1) (A : Matrix m n 𝕜) :
+    ‖A * V‖ = ‖A‖ := by
+  classical
+  exact (l2_opNorm_eq_of_mul_eq_mul one_ne_zero (by rw [hV, one_smul]) (by simp)
+    (Matrix.one_mul _).symm).symm
 
 /-- **Matrices with orthogonal rows.** If every row of `X` is orthogonal to every row of `Y`, that
 is `X * Yᴴ = 0`, then `‖X + Y‖² ≤ ‖X‖² + ‖Y‖²` in the Euclidean operator norm. -/
