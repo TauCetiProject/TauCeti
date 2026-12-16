@@ -87,7 +87,7 @@ open scoped ENNReal NNReal
 namespace TauCeti.MartingaleOnCover
 
 variable {Ω E Y 𝕜 : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω} {ℱ : Filtration ℤ m}
-  [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup Y] [NormedField 𝕜]
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [SeminormedAddCommGroup Y] [NormedField 𝕜]
   [NormedSpace 𝕜 E] [NormedSpace 𝕜 Y]
   {v : ℤ → Ω → E →L[𝕜] Y} {f : ℤ → Ω → E} {p : ℝ≥0∞} {K : ℝ≥0}
 
@@ -415,7 +415,7 @@ end TauCeti.MartingaleOnCover
 namespace TauCeti
 
 variable {Ω E Y 𝕜 : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω} {ℱ : Filtration ℤ m}
-  [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] [NormedAddCommGroup Y]
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] [SeminormedAddCommGroup Y]
   [NormedField 𝕜] [NormedSpace 𝕜 E] [NormedSpace 𝕜 Y]
   {v : ℤ → Ω → E →L[𝕜] Y} {f : ℤ → Ω → E} {p : ℝ≥0∞} {K : ℝ≥0}
 
