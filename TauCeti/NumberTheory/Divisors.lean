@@ -178,6 +178,16 @@ theorem prod_divisorsAntidiagonal_ite_dvd {n : ℕ} (hn : n ≠ 0) (m : ℕ) (f 
   have ha' := Nat.dvd_gcd_iff.mp (Nat.dvd_of_mem_divisors ha)
   rw [Nat.div_mul_div_comm ha'.2 ha'.1, ← sq, mul_comm n m]
 
+/-- In a sum over common divisors of `m` and a prime `p`, the index `m * p / d ^ 2`
+is `m * p` for `d = 1` and `m / p` for the additional term when `p ∣ m`. -/
+theorem Prime.sum_divisors_gcd {A : Type*} [AddCommMonoid A] {p : ℕ} (hp : p.Prime)
+    (m : ℕ) (f : ℕ → ℕ → A) :
+    ∑ d ∈ (m.gcd p).divisors, f d (m * p / d ^ 2) =
+      f 1 (m * p) + if p ∣ m then f p (m / p) else 0 := by
+  rw [← Nat.divisors_filter_dvd_of_dvd hp.ne_zero (Nat.gcd_dvd_right m p),
+    Finset.sum_filter, hp.sum_divisors, add_comm]
+  simp [Nat.dvd_gcd_iff, sq, Nat.mul_div_mul_right _ _ hp.pos]
+
 /-- On the factor pairs with increasing factors, dividing the value at the larger factor by that
 at the smaller factor gives the full divisor product divided by the product at the minimum
 factor. -/
