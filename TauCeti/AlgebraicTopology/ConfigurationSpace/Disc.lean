@@ -75,15 +75,14 @@ theorem unitBall_orderedConfigurationCongr_planeBase :
   (rfl)
 
 /-- The `k`-th point of the disc basepoint is the real number `k / √(1 + k²)`. -/
+@[simp]
 theorem coe_discBase_apply (k : Fin n) :
     ((discBase n).val k : ℂ) = (((k : ℕ) : ℝ) / √(1 + ((k : ℕ) : ℝ) ^ 2) : ℝ) := by
   rw [← unitBall_orderedConfigurationCongr_planeBase,
-    Homeomorph.orderedConfigurationCongr_apply_val, Homeomorph.unitBall_apply_coe,
-    OpenPartialHomeomorph.univUnitBall_apply, planeBase_apply, Complex.norm_natCast,
-    Complex.real_smul, div_eq_inv_mul, Complex.ofReal_mul, Complex.ofReal_natCast]
+    Homeomorph.orderedConfigurationCongr_apply_val, Homeomorph.unitBall_apply_coe]
+  simp [OpenPartialHomeomorph.univUnitBall_apply, div_eq_inv_mul]
 
 /-- The points of the disc basepoint lie on the horizontal diameter. -/
-@[simp]
 theorem im_discBase_apply (k : Fin n) : ((discBase n).val k : ℂ).im = 0 := by
   rw [coe_discBase_apply, Complex.ofReal_im]
 
