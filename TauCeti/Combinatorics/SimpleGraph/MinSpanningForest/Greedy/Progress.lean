@@ -73,9 +73,8 @@ theorem exists_complete (h : GreedyColoring w G B D) :
         hcomplete.antisymm (Set.union_subset h.subset_edgeSet h.red_subset_edgeSet)⟩
     obtain ⟨e, he, hstep⟩ := h.exists_step hcomplete
     have hlt : (G.edgeSet \ insert e (B ∪ D)).ncard < n := by
-      rw [← hn]
-      apply Set.ncard_lt_ncard _ (Set.toFinite G.edgeSet).sdiff
-      exact Set.ssubset_iff_subset_ne.mpr ⟨by grind, by grind⟩
+      rw [← hn, ← Set.union_singleton, ← Set.sdiff_sdiff]
+      exact Set.ncard_sdiff_singleton_lt_of_mem he (Set.toFinite G.edgeSet).sdiff
     rcases hstep with hblue | hred
     · rw [← Set.insert_union] at hlt
       obtain ⟨B', D', h', hB, hD, hcomplete⟩ := ih _ hlt hblue rfl
