@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Set.Insert
+public import Mathlib.Combinatorics.Configuration
 
 /-!
 # Collinearity, Desarguesian and Pappian incidence structures
@@ -31,7 +31,10 @@ properties compared by Hessenberg's theorem in an abstract projective plane
 * `Configuration.IsPappianPlane`: for collinear triples `A, B, C` and `A', B', C'` whose cross
   joins lie on distinct lines, the three cross meets are collinear.
 
-Each comes with its unfolding lemma, and the two configuration properties with an eliminator
+Each comes with its unfolding lemma. Collinearity of the empty set, of a point, of two distinct
+points and of an inserted point is described by `Configuration.planeCollinear_empty`,
+`Configuration.planeCollinear_singleton`, `Configuration.planeCollinear_pair` and
+`Configuration.planeCollinear_insert`, and the two configuration properties with an eliminator
 (`Configuration.IsDesarguesianPlane.planeCollinear`, `Configuration.IsPappianPlane.planeCollinear`).
 
 ## References
@@ -63,6 +66,32 @@ theorem PlaneCollinear.subset {s t : Set P} (hst : s ⊆ t) (h : PlaneCollinear 
     PlaneCollinear P L s :=
   let ⟨l, hl⟩ := h
   ⟨l, fun p hp => hl p (hst hp)⟩
+
+variable {P L} in
+/-- The empty set of points is collinear exactly when there is a line. -/
+@[simp]
+theorem planeCollinear_empty : PlaneCollinear P L (∅ : Set P) ↔ Nonempty L := by
+  simp [planeCollinear_def]
+
+variable {P L} in
+/-- A single point is collinear exactly when some line passes through it. -/
+@[simp]
+theorem planeCollinear_singleton {p : P} : PlaneCollinear P L {p} ↔ ∃ l : L, p ∈ l := by
+  simp [planeCollinear_def]
+
+variable {P L} in
+/-- Inserting a point into a set of points keeps it collinear exactly when one line contains
+the new point and all the old ones. -/
+theorem planeCollinear_insert {p : P} {s : Set P} :
+    PlaneCollinear P L (insert p s) ↔ ∃ l : L, p ∈ l ∧ ∀ q ∈ s, q ∈ l := by
+  simp [planeCollinear_def]
+
+variable {P L} in
+/-- Two distinct points are collinear when every two distinct points lie on a line. -/
+theorem planeCollinear_pair [HasLines P L] {p q : P} (h : p ≠ q) :
+    PlaneCollinear P L {p, q} :=
+  planeCollinear_insert.2 ⟨HasLines.mkLine h, (HasLines.mkLine_ax h).1,
+    fun _ hr => (Set.mem_singleton_iff.1 hr).symm ▸ (HasLines.mkLine_ax h).2⟩
 
 /-- Desargues' theorem holds in the incidence structure `(P, L)`: two triangles `A, B, C` and
 `A', B', C'` in perspective from a point `O`, whose corresponding sides lie on distinct lines,
