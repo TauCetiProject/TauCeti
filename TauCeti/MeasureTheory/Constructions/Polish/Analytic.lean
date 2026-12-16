@@ -10,7 +10,7 @@ public import Mathlib.SetTheory.Cardinal.Continuum
 import TauCeti.Data.Setoid.Basic
 
 /-!
-# Closure properties, the cardinality bound and continuous images of analytic sets
+# Closure properties, the cardinality bound of analytic sets, and continuous images of Baire space
 
 Mathlib's analytic sets (`MeasureTheory.AnalyticSet`) are closed under countable unions and
 intersections, continuous images and continuous preimages from Polish spaces. This file adds the
