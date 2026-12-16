@@ -122,12 +122,8 @@ theorem map_charpoly_tensorProduct_eq_prod {ι : Type*} {s : Finset ι} {F : ι 
       ((f.charpoly.aroots Ω).map fun a ↦ ∏ i ∈ s, (X - C (a * F i))).prod := by
   rw [map_charpoly_tensorProduct hf (hg ▸ Splits.prod fun i _ ↦ Splits.X_sub_C (F i)),
     aroots_def g.charpoly, hg, roots_prod_X_sub_C_map]
-  induction f.charpoly.aroots Ω using Multiset.induction_on with
-  | empty => simp
-  | cons a t ih =>
-    rw [Multiset.cons_product, Multiset.map_add, Multiset.map_add, Multiset.prod_add, ih,
-      Multiset.map_cons, Multiset.prod_cons]
-    simp only [Multiset.map_map, Function.comp_apply, Finset.prod_map_val]
+  simp only [Multiset.map_map, Function.comp_def, Multiset.prod_map_product_eq_prod_prod,
+    Finset.prod_map_val]
 
 /-- If the characteristic polynomials of `f` and `g` are images of polynomials over a commutative
 ring `S` with an algebra map `S → R`, so is that of `f ⊗ g`. -/

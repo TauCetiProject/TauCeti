@@ -85,12 +85,16 @@ private theorem prod_X_sub_C_pow_mul_pow_add_sub_one {Ω : Type*} [Field Ω] (α
         ((∏ j ∈ Finset.range (r - 1 + 1), (X - C (α ^ p * (α ^ (r - 1 - j) * β ^ j)))) *
           ∏ j ∈ Finset.range (r - 1 + 1), (X - C (β ^ p * (α ^ (r - 1 - j) * β ^ j)))) := by
   obtain ⟨q, rfl⟩ : ∃ q, p = r + q + 1 := ⟨p - r - 1, by omega⟩
+  -- Rewrite the number `p + r` of factors on the left as `r + (q + 1) + r`, so that
+  -- `Finset.prod_range_add` splits it into the blocks `j < r`, `r ≤ j < p` and `p ≤ j`, and
+  -- simplify the ranges on the right to `q + 1` and `r`.
   rw [show r + q + 1 + r - 1 + 1 = r + (q + 1) + r by omega, Finset.prod_range_add,
     Finset.prod_range_add, show r + q + 1 - r - 1 + 1 = q + 1 by omega,
     show r - 1 + 1 = r by omega]
   have h₁ : ∏ j ∈ Finset.range r, (X - C (α ^ (r + q + 1 + r - 1 - j) * β ^ j)) =
       ∏ j ∈ Finset.range r, (X - C (α ^ (r + q + 1) * (α ^ (r - 1 - j) * β ^ j))) := by
     refine Finset.prod_congr rfl fun j hj => ?_
+    -- For `j < r` the exponent of `α` is `p + (r - 1 - j)`, so `α ^ p` factors out.
     rw [show r + q + 1 + r - 1 - j = r + q + 1 + (r - 1 - j) by grind, pow_add,
       mul_assoc]
   have h₂ : ∏ j ∈ Finset.range (q + 1),
@@ -98,6 +102,7 @@ private theorem prod_X_sub_C_pow_mul_pow_add_sub_one {Ω : Type*} [Field Ω] (α
       ∏ j ∈ Finset.range (q + 1),
         (X - C ((α * β) ^ r * (α ^ (r + q + 1 - r - 1 - j) * β ^ j))) := by
     refine Finset.prod_congr rfl fun j hj => ?_
+    -- At `r + j` the exponent of `α` is `r + (p - r - 1 - j)`, so `(α * β) ^ r` factors out.
     rw [show r + q + 1 + r - 1 - (r + j) = r + (r + q + 1 - r - 1 - j) by
       grind, pow_add, pow_add, mul_pow]
     congr 2
@@ -106,6 +111,8 @@ private theorem prod_X_sub_C_pow_mul_pow_add_sub_one {Ω : Type*} [Field Ω] (α
         (X - C (α ^ (r + q + 1 + r - 1 - (r + (q + 1) + j)) * β ^ (r + (q + 1) + j))) =
       ∏ j ∈ Finset.range r, (X - C (β ^ (r + q + 1) * (α ^ (r - 1 - j) * β ^ j))) := by
     refine Finset.prod_congr rfl fun j _ => ?_
+    -- At `p + j` the exponents are `r - 1 - j` for `α` and `p + j` for `β`, so `β ^ p` factors
+    -- out.
     rw [show r + q + 1 + r - 1 - (r + (q + 1) + j) = r - 1 - j by omega,
       show r + (q + 1) + j = r + q + 1 + j by omega, pow_add]
     congr 2

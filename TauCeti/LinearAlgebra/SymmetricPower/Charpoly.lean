@@ -70,6 +70,8 @@ private theorem toSymmetricAlgebra_map_mulVecLin_symFinTwoMonomial
   simp only [SymmetricAlgebra.map_apply_ι, h0, h1, map_add, map_smul, add_pow, Finset.mul_sum]
   refine Finset.sum_congr rfl fun i hi => ?_
   have hij : i ≤ j := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
+  -- Writing the exponent `m - (j - i)` of `e₀` as `m - j + i` matches the `i`-th term of the
+  -- binomial expansion on the left.
   rw [toSymmetricAlgebra_symFinTwoMonomial (by omega), show m - (j - i) = m - j + i by omega]
   simp only [Algebra.smul_def, map_mul, map_pow, map_natCast]
   ring
