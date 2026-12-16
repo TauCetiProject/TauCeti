@@ -131,6 +131,18 @@ theorem reverse_label_reflectAt {i j : V} {s : List ℕ} {a : ℕ}
 
 theorem unreflectAt_def (i : V) : G.unreflectAt i = (G.op.reflectAt i).op := (rfl)
 
+@[simp] theorem label_unreflectAt_left (i j : V) :
+    (G.unreflectAt i).label i j = ((G.label j i).reverse.rotate 1).reverse := by
+  simp [unreflectAt_def]
+
+@[simp] theorem label_unreflectAt_right (i j : V) :
+    (G.unreflectAt i).label j i = ((G.label i j).reverse.rotate 1).reverse := by
+  simp [unreflectAt_def]
+
+@[simp] theorem label_unreflectAt_of_ne_of_ne {i j k : V} (hj : j ≠ i) (hk : k ≠ i) :
+    (G.unreflectAt i).label j k = G.label j k := by
+  simp [unreflectAt_def, hj, hk]
+
 @[simp] theorem unreflectAt_reflectAt (i : V) :
     (G.reflectAt i).unreflectAt i = G := by
   ext j k : 3
