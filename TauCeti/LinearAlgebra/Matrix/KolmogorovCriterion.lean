@@ -12,7 +12,6 @@ public import TauCeti.LinearAlgebra.Matrix.Metzler
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 import Mathlib.LinearAlgebra.Matrix.Notation
-import Mathlib.Tactic.Ring
 import TauCeti.Logic.Relation
 
 /-!
@@ -136,8 +135,8 @@ theorem HasDetailedBalance.prod_range_eq_of_cycle [CommMonoid R] [Zero R] [IsLef
 
 /-- Under the cycle condition, for a Metzler matrix, a positive entry `B a b` gives a positive
 entry `B b a` as soon as `b` leads to `a`. -/
-theorem IsMetzler.apply_pos_of_forall_cycle [CommSemiring R] [PartialOrder R]
-    [IsStrictOrderedRing R] {B : Matrix S S R} (hB : B.IsMetzler)
+theorem IsMetzler.apply_pos_of_forall_cycle [CommMonoidWithZero R] [PartialOrder R]
+    [ZeroLEOneClass R] [Nontrivial R] [PosMulStrictMono R] {B : Matrix S S R} (hB : B.IsMetzler)
     (hcyc : ∀ (n : ℕ) (c : ℕ → S), c n = c 0 →
       ∏ k ∈ range n, B (c k) (c (k + 1)) = ∏ k ∈ range n, B (c (k + 1)) (c k))
     {a b : S} (hba : B.LeadsTo b a) (h : 0 < B a b) : 0 < B b a := by
@@ -160,7 +159,7 @@ theorem IsMetzler.apply_pos_of_forall_cycle [CommSemiring R] [PartialOrder R]
 
 /-- Under the cycle condition, the quotients of the forward product by the backward product along
 two walks `c` and `d` with the same start satisfy detailed balance between their ends. -/
-private theorem div_mul_apply_eq_of_forall_cycle [Semifield R] {B : Matrix S S R}
+private theorem div_mul_apply_eq_of_forall_cycle [CommGroupWithZero R] {B : Matrix S S R}
     (hcyc : ∀ (n : ℕ) (c : ℕ → S), c n = c 0 →
       ∏ k ∈ range n, B (c k) (c (k + 1)) = ∏ k ∈ range n, B (c (k + 1)) (c k))
     {n m : ℕ} {c d : ℕ → S} (h0 : c 0 = d 0)
@@ -176,18 +175,21 @@ private theorem div_mul_apply_eq_of_forall_cycle [Semifield R] {B : Matrix S S R
   have h2 := prod_range_succ_apply_of_forall_le Bᵀ hec
   simp only [transpose_apply] at h2
   rw [prod_range_succ_apply_of_forall_le B hec, h2, hen] at key
-  rw [div_mul_eq_mul_div, div_mul_eq_mul_div, div_eq_div_iff hc hd, key]
-  ring
+  rw [div_mul_eq_mul_div₀, div_mul_eq_mul_div₀, div_eq_div_iff hc hd, key]
+  ac_rfl
 
 /-- **Kolmogorov's criterion.** A Metzler matrix `B` that is an irreducible generator has strictly
 positive weights satisfying detailed balance if and only if, along every closed walk
 `c 0, ..., c n = c 0`, the product of the entries equals the product of the entries of the
 reversed walk. This is Theorem 1.8 and equation (1.22) of Kelly, p. 23. -/
-theorem exists_detailedBalance_iff_cycle [Semifield R] [LinearOrder R] [IsStrictOrderedRing R]
+theorem exists_detailedBalance_iff_cycle [CommGroupWithZero R] [PartialOrder R]
+    [ZeroLEOneClass R] [PosMulReflectLT R]
     {B : Matrix S S R} (hB : B.IsMetzler) (hirr : B.IsIrreducibleGenerator) :
     (∃ π : S → R, (∀ i, 0 < π i) ∧ B.HasDetailedBalance π) ↔
       ∀ (n : ℕ) (c : ℕ → S), c n = c 0 →
         ∏ k ∈ range n, B (c k) (c (k + 1)) = ∏ k ∈ range n, B (c (k + 1)) (c k) := by
+  -- In a group with zero, `PosMulReflectLT` gives `PosMulStrictMono`.
+  have : PosMulStrictMono R := PosMulReflectLT.toPosMulStrictMono R
   refine ⟨fun ⟨π, hπ, h⟩ n c hc ↦ h.prod_range_eq_of_cycle hc (hπ _).ne', fun hcyc ↦ ?_⟩
   rcases isEmpty_or_nonempty S with hS | ⟨⟨o⟩⟩
   · exact ⟨isEmptyElim, isEmptyElim, hasDetailedBalance_iff.2 fun i ↦ isEmptyElim i⟩
