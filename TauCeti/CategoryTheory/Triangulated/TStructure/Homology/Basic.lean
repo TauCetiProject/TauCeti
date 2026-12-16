@@ -15,7 +15,10 @@ public import TauCeti.CategoryTheory.Triangulated.TStructure.Heart
 
 The Mathlib composite truncation `t.truncGELE 0 0` takes values in the heart `t.heart`.
 We lift it to the full subcategory as `TStructure.homologyZero` and identify its
-composition with the inclusion via `TStructure.homologyZeroCompHeartιIso`.
+composition with the inclusion via `TStructure.homologyZeroCompHeartιIso`. In particular `H⁰ X`
+is zero exactly when `(t.truncGELE 0 0).obj X` is (`TStructure.isZero_homologyZero_obj_iff`).
+Restricted to the heart, `t.homologyZero` is naturally the identity
+(`TStructure.heartιCompHomologyZeroIso`).
 
 When `C` satisfies the octahedral axiom, the heart is abelian
 (`TStructure.instAbelianHeartFullSubcategory`), and `t.homologyZero` is a homological functor to
@@ -30,6 +33,8 @@ general case to these two. Along the way, `H⁰` inverts the truncation morphism
 
 ## Main results
 
+* `CategoryTheory.Triangulated.TStructure.heartιCompHomologyZeroIso`: on the heart,
+  `t.homologyZero` is naturally isomorphic to the identity functor.
 * `CategoryTheory.Triangulated.TStructure.isHomological_homologyZero`: `t.homologyZero` is a
   homological functor.
 * `CategoryTheory.Triangulated.TStructure.mono_homologyZero_map_mor₁_of_isGE`: for a
@@ -126,6 +131,52 @@ instance isIso_homologyZero_map_truncLEι_app (X : C) :
     t.to_truncLE_obj_ext (by simp)
   have : IsIso ((t.truncLE 0).map ((t.truncLEι 0).app X)) := by rw [e]; infer_instance
   exact t.isIso_homologyZero_map_of_isIso_truncLE_map _
+
+/-- Zeroth cohomology is zero exactly when its underlying composite truncation is zero. -/
+lemma isZero_homologyZero_obj_iff (X : C) :
+    IsZero (t.homologyZero.obj X) ↔ IsZero ((t.truncGELE 0 0).obj X) := by
+  rw [← (t.homologyZeroCompHeartιIso.app X).isZero_iff]
+  exact ⟨t.heart.ι.map_isZero,
+    IsZero.of_full_of_faithful_of_isZero t.heart.ι _⟩
+
+/-- Restricted to the heart, zeroth cohomology is naturally the identity: on an object `X` of
+the heart, it is `τ_{≥0}` of the invertible truncation map `τ_{≤0} X ⟶ X`, followed by the inverse
+of the invertible truncation map `X ⟶ τ_{≥0} X`. -/
+noncomputable def heartιCompHomologyZeroIso :
+    t.heart.ι ⋙ t.homologyZero ≅ 𝟭 t.heart.FullSubcategory :=
+  NatIso.ofComponents (fun X ↦
+    have := ((t.mem_heart_iff X.obj).1 X.property).1
+    have := ((t.mem_heart_iff X.obj).1 X.property).2
+    ObjectProperty.isoMk _ (eqToIso (t.homologyZero_obj_obj X.obj) ≪≫
+      (t.truncGE 0).mapIso (asIso ((t.truncLEι 0).app X.obj)) ≪≫
+      (asIso ((t.truncGEπ 0).app X.obj)).symm))
+    fun {X Y} f ↦ ObjectProperty.hom_ext _ (by
+      have := ((t.mem_heart_iff X.obj).1 X.property).2
+      have := ((t.mem_heart_iff Y.obj).1 Y.property).2
+      simp only [Functor.comp_map, ObjectProperty.ι_map, Functor.id_map, ObjectProperty.isoMk_hom,
+        ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.homMk_hom, Iso.trans_hom,
+        eqToIso.hom, Functor.mapIso_hom, asIso_hom, Iso.symm_hom, asIso_inv, homologyZero_map_hom,
+        Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
+      have e₁ : (t.truncLE 0).map f.hom ≫ (t.truncLEι 0).app Y.obj =
+          (t.truncLEι 0).app X.obj ≫ f.hom :=
+        (t.truncLEι 0).naturality f.hom
+      have e₂ : (t.truncGE 0).map f.hom ≫ inv ((t.truncGEπ 0).app Y.obj) =
+          inv ((t.truncGEπ 0).app X.obj) ≫ f.hom := by
+        rw [IsIso.eq_inv_comp, ← Category.assoc, IsIso.comp_inv_eq]
+        exact ((t.truncGEπ 0).naturality f.hom).symm
+      rw [← Functor.map_comp_assoc, e₁, Functor.map_comp_assoc, e₂])
+
+/-- The identification with the identity on the heart is induced by the truncation maps,
+transported along the underlying-object equality for zeroth cohomology. -/
+@[reassoc (attr := simp)]
+lemma heartιCompHomologyZeroIso_hom_app_hom_comp (X : t.heart.FullSubcategory) :
+    (t.heartιCompHomologyZeroIso.hom.app X).hom ≫ (t.truncGEπ 0).app X.obj =
+      eqToHom (t.homologyZero_obj_obj X.obj) ≫
+        (t.truncGE 0).map ((t.truncLEι 0).app X.obj) := by
+  have := ((t.mem_heart_iff X.obj).1 X.property).2
+  simp only [heartιCompHomologyZeroIso, NatIso.ofComponents_hom_app, ObjectProperty.isoMk_hom,
+    ObjectProperty.homMk_hom, Iso.trans_hom, Functor.mapIso_hom, Iso.symm_hom, asIso_hom,
+    asIso_inv, eqToIso.hom, Category.assoc, IsIso.inv_hom_id, Category.comp_id]
 
 section Homological
 
