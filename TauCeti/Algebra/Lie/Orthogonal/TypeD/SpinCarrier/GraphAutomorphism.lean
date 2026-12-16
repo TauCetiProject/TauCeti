@@ -601,7 +601,7 @@ theorem graphAutPoints_weightTorusPoints (A : Type v) [CommRing A] (s : Fin n â†
       (graphOperator n (by omega)) (graphOperator_mem_lattice_iff n hn)
       (graphBasisPerm n (by omega)) (graphBasisScale n (by omega))
       (graphOperator_latticeBasis n (by omega)) A]
-  exact congrArg diagGL (funext hchar)
+  exact congrArg Matrix.GeneralLinearGroup.diagonal (funext hchar)
 
 /-- **The graph automorphism on points is an involution.** The graph matrix squares to the central
 scalar `-1`, so conjugating twice is the identity even where that scalar is not `1`. -/

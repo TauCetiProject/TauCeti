@@ -107,3 +107,27 @@ theorem reverseOpEquiv_unop_reverseOpEquiv (x : CyclotomicQuiverHeckeAlgebra P n
     (reverseOpEquiv P n Λ).apply_symm_apply (op x)
 
 end TauCeti.KLR.CyclotomicQuiverHeckeAlgebra
+
+namespace TauCeti.KLR.QuiverHeckeAlgebra
+
+open MulOpposite
+
+variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
+  {A : SymmetrizableDatum I} {P : Parameters A k} {n : ℕ} {Λ : I → ℕ}
+
+/-- Horizontal reflection preserves the cyclotomic ideal. -/
+theorem unop_reverseOpEquiv_mem_cyclotomicIdeal {z : QuiverHeckeAlgebra P n}
+    (hz : z ∈ cyclotomicIdeal P n Λ) :
+    unop (reverseOpEquiv P n z) ∈ cyclotomicIdeal P n Λ := by
+  rw [← CyclotomicQuiverHeckeAlgebra.mkAlgHom_eq_zero_iff (Λ := Λ)] at hz ⊢
+  apply op_injective
+  rw [← CyclotomicQuiverHeckeAlgebra.reverseOpEquiv_mkAlgHom, hz, map_zero, op_zero]
+
+variable (P Λ n) in
+/-- Horizontal reflection fixes the cyclotomic factor. -/
+@[simp]
+theorem unop_reverseOpEquiv_cyclotomicFactor :
+    unop (reverseOpEquiv P (n + 1) (cyclotomicFactor P Λ n)) = cyclotomicFactor P Λ n := by
+  simp only [cyclotomicFactor_def, map_sum, Finset.unop_sum, unop_reverseOpEquiv_y_pow_mul_e]
+
+end TauCeti.KLR.QuiverHeckeAlgebra

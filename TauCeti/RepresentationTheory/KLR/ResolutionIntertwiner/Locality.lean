@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.KLR.ResolutionIntertwiner.Basic
-public import TauCeti.RepresentationTheory.KLR.Concatenation
+public import TauCeti.RepresentationTheory.KLR.Concatenation.Basic
 
 /-!
 # Locality of cyclotomic resolution intertwiners

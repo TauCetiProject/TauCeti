@@ -10,6 +10,8 @@ public import Mathlib.Algebra.Ring.Periodic
 public import Mathlib.Order.Interval.Set.Card
 public import TauCeti.NumberTheory.NumericalSemigroup.ResidueBasis
 import TauCeti.NumberTheory.NumericalSemigroup.Basic
+import Mathlib.Data.Fintype.Pi
+import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
@@ -87,7 +89,8 @@ strata.
 * `TauCeti.IsSemiModule.semiModuleType_eq_iff`: for `m` coprime to `0 < h`, two semi-modules have
   the same type exactly when they are translates of each other; so
   `TauCeti.IsNormalizedSemiModule.eq_of_semiModuleType_eq`: a normalized semi-module is determined
-  by its type.
+  by its type; so `TauCeti.finite_setOf_isNormalizedSemiModule`: there are only finitely many
+  normalized semi-modules.
 
 ## References
 
@@ -445,6 +448,11 @@ namespace IsSemiModule
 variable (hA : IsSemiModule m h A)
 include hA
 
+/-- For `0 < h`, the jump of a semi-module increases by one from `a ∈ A` to `a + h`. -/
+theorem semiModuleJump_add_h (hh : 0 < h) (ha : a ∈ A) :
+    semiModuleJump m h A (a + h) = semiModuleJump m h A a + 1 :=
+  TauCeti.semiModuleJump_add_h hh hA.bddBelow ⟨0, by simpa using hA.add_m_mem a ha⟩
+
 /-- For `m` coprime to `h`, the first `h` elements of the cycle run once through the residue
 basis ([Vie06, Lemma 3.3]); for `h = 0` both sets are empty. -/
 theorem bijOn_semiModuleCycle (hmh : m.Coprime h) :
@@ -561,6 +569,17 @@ theorem IsNormalizedSemiModule.eq_of_semiModuleType_eq {A' : Set ℤ}
     ((hA'.isNormalizedSemiModule_vadd_iff hh hc _).mp (hAeq ▸ hA)).trans
       ((hA'.isNormalizedSemiModule_vadd_iff hh hc 0).mp (by rwa [zero_vadd])).symm
   rw [hAeq, ht0, zero_vadd]
+
+/-- For `m` coprime to `0 < h`, there are only finitely many normalized semi-modules. -/
+theorem finite_setOf_isNormalizedSemiModule (hh : 0 < h) (hmh : m.Coprime h) :
+    {A : Set ℤ | IsNormalizedSemiModule m h A}.Finite := by
+  -- Each is determined by its type, an `h`-tuple of natural numbers with sum `m`.
+  refine Set.Finite.of_finite_image (f := semiModuleType m h)
+    ((Set.Finite.pi fun _ : Fin h => Set.finite_Iic m).subset ?_)
+    fun A hA A' hA' => hA.eq_of_semiModuleType_eq hA' hh hmh
+  rintro _ ⟨A, hA, rfl⟩ i -
+  exact (Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_univ i)).trans_eq
+    (sum_semiModuleType hA.nonempty hA.bddBelow hA.add_m_mem hh)
 
 /-- The residue basis of `[0, ∞)` for `h = 2` is `{0, 1}`. -/
 example : residueBasis 2 (Set.Ici 0) = {0, 1} := by

@@ -57,7 +57,8 @@ level) and under the Ramanujan–Deligne bound, both have absolute value `p^{(k-
   `X² - a_p X + χ(p) p^{k-1}`.
 * `HeckeRing.GL2.Newform.prod_map_one_sub_mul_satakeParameters`: they factor the Euler factor
   at `p`, and `HeckeRing.GL2.Newform.LSeries_eulerProduct_hasProd_satakeParameters` writes the
-  Euler product of `L(s, f)` through them.
+  Euler product of `L(s, f)` through them. At a prime dividing the level the Euler factor is
+  `1 - a_p x` (`HeckeRing.GL2.Newform.prod_map_one_sub_mul_satakeParameters_of_not_coprime`).
 * `HeckeRing.GL2.Newform.qExpansion_coeff_eq_two_mul_rpow_mul_cos_satakeAngle`: when `a_p` is real
   and satisfies the Ramanujan–Deligne bound, `a_p = 2 p^{(k-1)/2} cos θ_p`, and
   `HeckeRing.GL2.Newform.satakeAngle_eq_of_qExpansion_coeff_eq` says that `θ_p` is the only
@@ -174,6 +175,15 @@ theorem satakeParameters_of_not_coprime (f : Newform N k) {p : ℕ} (hpN : ¬ p.
     f.satakeParameters p = {(qExpansion 1 f.toCuspForm).coeff p, 0} := by
   rw [satakeParameters_eq_pair_iff, f.dirichletLift_apply_eq_zero p hpN]
   simp
+
+/-- At a prime dividing the level, where the extended nebentypus vanishes, the Euler factor
+`(1 - α_p x) (1 - β_p x)` is `1 - a_p x`. -/
+theorem prod_map_one_sub_mul_satakeParameters_of_not_coprime (f : Newform N k) {p : ℕ}
+    (hpN : ¬ p.Coprime N) (x : ℂ) :
+    ((f.satakeParameters p).map fun α ↦ 1 - α * x).prod =
+      1 - (qExpansion 1 f.toCuspForm).coeff p * x := by
+  rw [f.prod_map_one_sub_mul_satakeParameters, f.dirichletLift_apply_eq_zero p hpN]
+  ring
 
 /-- At a nonzero `p` coprime to the level, the Satake parameters are nonzero. -/
 theorem zero_notMem_satakeParameters (f : Newform N k) {p : ℕ} (hp : p ≠ 0)

@@ -8,7 +8,6 @@ module
 public import TauCeti.Probability.Kernel.Reachability
 public import TauCeti.Probability.Kernel.Composition.Power
 public import Mathlib.Probability.Kernel.Composition.CompMap
-import TauCeti.Probability.Kernel.PMF
 
 /-!
 # Closed sets of states and communicating classes
@@ -251,7 +250,7 @@ theorem reaches_subtype_communicatingClass [Countable S] [MeasurableSingletonCla
     simp
   | succ n ih =>
     intro a ha
-    rw [add_comm n 1, pow_add_apply_singleton κ 1 n, pos_iff_ne_zero, Ne, tsum_eq_zero_iff] at ha
+    rw [add_comm n 1, pow_add_apply_eq_tsum κ 1 n, pos_iff_ne_zero, Ne, tsum_eq_zero_iff] at ha
     push Not at ha
     obtain ⟨w, hw⟩ := ha
     have hw1 : 0 < κ a.val {w} := by simpa [pos_iff_ne_zero] using left_ne_zero_of_mul hw

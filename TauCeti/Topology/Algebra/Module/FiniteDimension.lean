@@ -125,6 +125,9 @@ vector space is surjective, since its range is finite-dimensional and therefore 
 `LinearMap.surjective_of_denseRange`. For an algebra map `f : A → B` with dense range into a
 topological `K`-algebra, this makes `A ⧸ (J ∩ A) → B ⧸ J` bijective whenever `B ⧸ J` is Hausdorff
 and `A ⧸ (J ∩ A)` is finite over `K`: `Ideal.quotientMapₐ_bijective_of_denseRange`.
+A dense-range linear map into a finite-dimensional Hausdorff space sends spanning sets to
+spanning sets over the larger field, even when it is only linear over the smaller ring:
+`DenseRange.span_image_eq_top`.
 
 A linear map `Λ` vanishing on the kernel of a continuous linear map `J` into a finite-dimensional
 Hausdorff topological vector space is continuous, since it factors through the finite-dimensional
@@ -800,6 +803,20 @@ theorem surjective_of_denseRange {f : E →ₗ[𝕜] F} (hf : DenseRange f) :
     (LinearMap.coe_range f).ge (hf y)
 
 end LinearMap
+
+/-- A dense-range linear map sends a spanning set to a spanning set over the larger field in a
+finite-dimensional Hausdorff target. -/
+theorem DenseRange.span_image_eq_top {R 𝕜 E F : Type*} [Semiring R]
+    [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [SMul R 𝕜]
+    [AddCommMonoid E] [Module R E] [AddCommGroup F] [Module R F] [Module 𝕜 F]
+    [IsScalarTower R 𝕜 F] [TopologicalSpace F] [IsTopologicalAddGroup F] [T2Space F]
+    [ContinuousSMul 𝕜 F] [FiniteDimensional 𝕜 F] {f : E →ₗ[R] F} (hf : DenseRange f)
+    {t : Set E} (ht : Submodule.span R t = ⊤) : Submodule.span 𝕜 (f '' t) = ⊤ := by
+  have himage := Submodule.image_span_subset_span f t
+  rw [ht, Submodule.top_coe, Set.image_univ] at himage
+  let P := Submodule.span 𝕜 (f '' t)
+  have hd : Dense (P : Set F) := hf.mono (himage.trans (Submodule.span_subset_span R 𝕜 _))
+  exact SetLike.coe_injective (P.isClosed_of_finiteDimensional.dense_iff.mp hd)
 
 namespace LinearMap
 
