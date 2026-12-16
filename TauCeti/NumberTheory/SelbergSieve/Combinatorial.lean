@@ -9,7 +9,6 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Data.ZMod.Defs
 public import Mathlib.NumberTheory.SelbergSieve
 public import TauCeti.NumberTheory.SelbergSieve.RemainderMass
-import Mathlib.Data.Finset.NatDivisors
 import Mathlib.Data.ZMod.Basic
 import TauCeti.Data.Finset.Basic
 import TauCeti.NumberTheory.ArithmeticFunction.Moebius
