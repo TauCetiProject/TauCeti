@@ -108,6 +108,11 @@ theorem restrictDetShortExactIso_hom (h : (ShortComplex.mk f g hz).ShortExact) (
         (pullbackDetIsoDeterminant U.ι F _).inv :=
   (rfl)
 
+/- Membership in the open set `(E.rankLocus n).toOpens` is membership in the clopen set
+`E.rankLocus n` by definition (`Clopens.toOpens` keeps the carrier), so `mem_rankLocus` applies
+to it directly, as `LocallyConstant.mem_fiberClopens` does in
+`LocallyConstant.iSup_toOpens_fiberClopens`. -/
+
 /-- The open set where `E` has rank `a` and `G` has rank `b`. -/
 private abbrev rankPairLocus (E G : FiniteLocallyFreeSheaf X) (p : ULift.{u} (ℕ × ℕ)) :
     X.Opens :=
@@ -115,8 +120,7 @@ private abbrev rankPairLocus (E G : FiniteLocallyFreeSheaf X) (p : ULift.{u} (�
 
 private lemma iSup_rankPairLocus (E G : FiniteLocallyFreeSheaf X) :
     ⨆ p, rankPairLocus E G p = ⊤ :=
-  eq_top_iff.2 fun x _ ↦ TopologicalSpace.Opens.mem_iSup.2
-    ⟨⟨(E.rank x, G.rank x)⟩, mem_rankLocus.2 rfl, mem_rankLocus.2 rfl⟩
+  (Equiv.ulift.surjective.iSup_comp _).trans (iSup_toOpens_rankLocus_inf_toOpens_rankLocus E G)
 
 private lemma pairwise_disjoint_rankPairLocus (E G : FiniteLocallyFreeSheaf X) :
     Pairwise (Disjoint on rankPairLocus E G) := by
@@ -173,7 +177,8 @@ def detShortExactIso (h : (ShortComplex.mk f g hz).ShortExact) :
 
 /-- **Characterization of `detShortExactIso`.** Over the locus `{rank E = a} ∩ {rank G = b}`, the
 determinant of the extension is the constant-rank determinant `restrictDetShortExactIso` of the
-restricted extension. Since these loci cover `X`, this determines `detShortExactIso`. -/
+restricted extension. Since these loci cover `X` (`iSup_toOpens_rankLocus_inf_toOpens_rankLocus`),
+this determines `detShortExactIso`. -/
 theorem pullback_map_detShortExactIso_hom (h : (ShortComplex.mk f g hz).ShortExact) (a b : ℕ) :
     (InvertibleSheaf.pullback
         (Scheme.Opens.ι ((E.rankLocus a).toOpens ⊓ (G.rankLocus b).toOpens))).map
