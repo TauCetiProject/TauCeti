@@ -220,19 +220,14 @@ def liftAddHom (f : M →+ N →+ P) (hf : ∀ (a : A) m n, f (op a • m) n = f
   refine QuotientAddGroup.lift (balancedTensorRelations k A M N).toAddSubgroup g ?_
   intro x hx
   rw [Submodule.mem_toAddSubgroup, balancedTensorRelations_def] at hx
-  -- Scaling a generating relation replaces the balancing scalar a by r • a.
-  suffices ∀ r : k, g (r • x) = 0 by simpa using this 1
-  induction hx using Submodule.span_induction with
-  | mem y hy =>
+  induction hx using Submodule.closure_induction with
+  | zero => exact g.ker.zero_mem
+  | add _ _ _ _ hx hy => exact g.ker.add_mem hx hy
+  | smul_mem r y hy =>
     obtain ⟨a, m, n, rfl⟩ := hy
-    intro r
     rw [smul_sub, TensorProduct.smul_tmul' r, ← TensorProduct.tmul_smul r m,
-      ← smul_assoc r (op a), ← smul_assoc r a, ← op_smul, sub_eq_add_neg, map_add]
-    have he : g ((op (r • a) • m) ⊗ₜ[k] n) = g (m ⊗ₜ[k] ((r • a) • n)) := hf (r • a) m n
-    rw [he, ← map_add, add_neg_cancel, map_zero]
-  | zero => simp
-  | add x y _ _ hx hy => simp [smul_add, hx, hy]
-  | smul s x _ hx => simpa only [smul_smul] using fun r : k ↦ hx (r * s)
+      ← smul_assoc r (op a), ← smul_assoc r a, ← op_smul, AddMonoidHom.sub_mem_ker_iff]
+    exact hf (r • a) m n
 
 @[simp]
 theorem liftAddHom_tmul (f : M →+ N →+ P)
@@ -318,55 +313,62 @@ theorem map_comp (f : M →ₗ[k] M') (g : N →ₗ[k] N')
 
 variable (k M) in
 /-- Tensoring an `A`-linear map `g` on the left with `M`: the map `1 ⊗ g`. -/
-def lTensor [SMul k A] [IsScalarTower k A N] [IsScalarTower k A N'] (g : N →ₗ[A] N') :
+def lTensor [LinearMap.CompatibleSMul N N' k A] (g : N →ₗ[A] N') :
     BalancedTensorProduct k A M N →ₗ[k] BalancedTensorProduct k A M N' :=
   map LinearMap.id (g.restrictScalars k) (fun _ _ ↦ rfl) g.map_smul
 
 /-- Left tensoring is the balanced map with identity first factor. -/
-theorem lTensor_eq_map [SMul k A] [IsScalarTower k A N] [IsScalarTower k A N']
-    (g : N →ₗ[A] N') :
+theorem lTensor_eq_map [LinearMap.CompatibleSMul N N' k A] (g : N →ₗ[A] N') :
     lTensor k M g = map LinearMap.id (g.restrictScalars k) (fun _ _ ↦ rfl) g.map_smul := (rfl)
 
 @[simp]
-theorem lTensor_tmul [SMul k A] [IsScalarTower k A N] [IsScalarTower k A N']
+theorem lTensor_tmul [LinearMap.CompatibleSMul N N' k A]
     (g : N →ₗ[A] N') (m : M) (n : N) : lTensor k M g (tmul k A m n) = tmul k A m (g n) := (rfl)
 
 @[simp]
-theorem lTensor_id [SMul k A] [IsScalarTower k A N] :
+theorem lTensor_id [LinearMap.CompatibleSMul N N k A] :
     lTensor k M (LinearMap.id : N →ₗ[A] N) = LinearMap.id :=
   hom_ext fun _ _ ↦ rfl
 
 /-- Tensoring on the left respects composition of `A`-linear maps. -/
-theorem lTensor_comp [SMul k A] [IsScalarTower k A N] [IsScalarTower k A N']
-    [IsScalarTower k A N''] (g : N →ₗ[A] N') (g' : N' →ₗ[A] N'') :
+theorem lTensor_comp [LinearMap.CompatibleSMul N N' k A]
+    [LinearMap.CompatibleSMul N' N'' k A] [LinearMap.CompatibleSMul N N'' k A]
+    (g : N →ₗ[A] N') (g' : N' →ₗ[A] N'') :
     lTensor k M (g' ∘ₗ g) = lTensor k M g' ∘ₗ lTensor k M g :=
   hom_ext fun _ _ ↦ rfl
 
 variable (k N) in
 /-- Tensoring an `Aᵐᵒᵖ`-linear map `f` on the right with `N`: the map `f ⊗ 1`. -/
-def rTensor [SMul k A] [IsScalarTower k Aᵐᵒᵖ M] [IsScalarTower k Aᵐᵒᵖ M']
+def rTensor [LinearMap.CompatibleSMul M M' k Aᵐᵒᵖ]
     (f : M →ₗ[Aᵐᵒᵖ] M') : BalancedTensorProduct k A M N →ₗ[k] BalancedTensorProduct k A M' N :=
   map (f.restrictScalars k) LinearMap.id (fun a m ↦ f.map_smul (op a) m) (fun _ _ ↦ rfl)
 
+/-- Right tensoring is the balanced map with identity second factor. -/
+theorem rTensor_eq_map [LinearMap.CompatibleSMul M M' k Aᵐᵒᵖ] (f : M →ₗ[Aᵐᵒᵖ] M') :
+    rTensor k N f =
+      map (f.restrictScalars k) LinearMap.id (fun a m ↦ f.map_smul (op a) m) (fun _ _ ↦ rfl) :=
+  (rfl)
+
 @[simp]
-theorem rTensor_tmul [SMul k A] [IsScalarTower k Aᵐᵒᵖ M] [IsScalarTower k Aᵐᵒᵖ M']
+theorem rTensor_tmul [LinearMap.CompatibleSMul M M' k Aᵐᵒᵖ]
     (f : M →ₗ[Aᵐᵒᵖ] M') (m : M) (n : N) : rTensor k N f (tmul k A m n) = tmul k A (f m) n :=
   (rfl)
 
 @[simp]
-theorem rTensor_id [SMul k A] [IsScalarTower k Aᵐᵒᵖ M] :
+theorem rTensor_id [LinearMap.CompatibleSMul M M k Aᵐᵒᵖ] :
     rTensor k N (LinearMap.id : M →ₗ[Aᵐᵒᵖ] M) = LinearMap.id :=
   hom_ext fun _ _ ↦ rfl
 
 /-- Tensoring on the right respects composition of `Aᵐᵒᵖ`-linear maps. -/
-theorem rTensor_comp [SMul k A] [IsScalarTower k Aᵐᵒᵖ M] [IsScalarTower k Aᵐᵒᵖ M']
-    [IsScalarTower k Aᵐᵒᵖ M''] (f : M →ₗ[Aᵐᵒᵖ] M') (f' : M' →ₗ[Aᵐᵒᵖ] M'') :
+theorem rTensor_comp [LinearMap.CompatibleSMul M M' k Aᵐᵒᵖ]
+    [LinearMap.CompatibleSMul M' M'' k Aᵐᵒᵖ] [LinearMap.CompatibleSMul M M'' k Aᵐᵒᵖ]
+    (f : M →ₗ[Aᵐᵒᵖ] M') (f' : M' →ₗ[Aᵐᵒᵖ] M'') :
     rTensor k N (f' ∘ₗ f) = rTensor k N f' ∘ₗ rTensor k N f :=
   hom_ext fun _ _ ↦ rfl
 
 /-- Tensoring on the right and on the left commute: both composites are `f ⊗ g`. -/
-theorem rTensor_comp_lTensor_comm [SMul k A] [IsScalarTower k A N] [IsScalarTower k A N']
-    [IsScalarTower k Aᵐᵒᵖ M] [IsScalarTower k Aᵐᵒᵖ M'] (f : M →ₗ[Aᵐᵒᵖ] M') (g : N →ₗ[A] N') :
+theorem rTensor_comp_lTensor_comm [LinearMap.CompatibleSMul N N' k A]
+    [LinearMap.CompatibleSMul M M' k Aᵐᵒᵖ] (f : M →ₗ[Aᵐᵒᵖ] M') (g : N →ₗ[A] N') :
     rTensor k N' f ∘ₗ lTensor k M g = lTensor k M' g ∘ₗ rTensor k N f :=
   hom_ext fun _ _ ↦ rfl
 
@@ -402,7 +404,7 @@ theorem congr_symm_tmul (f : M ≃ₗ[k] M') (g : N ≃ₗ[k] N')
 
 /-- Tensoring an `Aᵐᵒᵖ`-linear equivalence on the right with `N` is injective, since it is the
 forward map of `congr`. -/
-theorem rTensor_injective [SMul k A] [IsScalarTower k Aᵐᵒᵖ M] [IsScalarTower k Aᵐᵒᵖ M']
+theorem rTensor_injective [LinearMap.CompatibleSMul M M' k Aᵐᵒᵖ]
     (f : M ≃ₗ[Aᵐᵒᵖ] M') : Function.Injective (rTensor k N f.toLinearMap) :=
   (congr (f.restrictScalars k) (LinearEquiv.refl k N) (fun a m ↦ f.map_smul (op a) m)
     fun _ _ ↦ rfl).injective
