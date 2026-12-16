@@ -540,4 +540,29 @@ end Classical
 
 end WeakParameterSymbol
 
+/-! ### Large negative spectral parameters -/
+
+/-- **Large negative spectral parameters.** Let `R` be a set of reciprocal spectral parameters
+containing the open negative real axis, and `r₀ᵢ > 0` finitely many radii. For
+`τ > ∑ᵢ r₀ᵢ⁻¹`, the spectral parameter `-τ` is nonzero and its reciprocal lies in every
+`R ∩ {‖r‖ < r₀ᵢ}`. Parametrices built from symbols that are elliptic with parameter only for small
+reciprocal parameters, in each of finitely many charts, are thus available on the half-line
+`{-τ | τ > ∑ᵢ r₀ᵢ⁻¹}`, as Balakrishnan's formula for the negative powers needs. -/
+theorem neg_ofReal_ne_zero_and_inv_mem_of_sum_inv_lt {ι : Type*} [Fintype ι] {r₀ : ι → ℝ}
+    (hr₀ : ∀ i, 0 < r₀ i) {R : TopologicalSpace.Opens ℂ} (hR : ∀ τ : ℝ, τ < 0 → (τ : ℂ) ∈ R)
+    {τ : ℝ} (hτ : ∑ i, (r₀ i)⁻¹ < τ) :
+    -(τ : ℂ) ≠ 0 ∧ ∀ i, (-(τ : ℂ))⁻¹ ∈ (R ⊓ ⟨Metric.ball 0 (r₀ i), Metric.isOpen_ball⟩ :
+      TopologicalSpace.Opens ℂ) := by
+  have hτ0 : 0 < τ := (sum_nonneg fun i _ ↦ (inv_pos.2 (hr₀ i)).le).trans_lt hτ
+  refine ⟨neg_ne_zero.2 (Complex.ofReal_ne_zero.2 hτ0.ne'), fun i ↦ ?_⟩
+  rw [← SetLike.mem_coe, TopologicalSpace.Opens.coe_inf, Set.mem_inter_iff, SetLike.mem_coe,
+    TopologicalSpace.Opens.coe_mk]
+  refine ⟨?_, ?_⟩
+  · rw [← Complex.ofReal_neg, ← Complex.ofReal_inv]
+    exact hR _ (inv_neg_iff.2 (neg_neg_iff_pos.2 hτ0))
+  · simp only [Metric.mem_ball, dist_zero_right, inv_neg, norm_neg, norm_inv, Complex.norm_real,
+      Real.norm_of_nonneg hτ0.le]
+    refine (inv_lt_comm₀ hτ0 (hr₀ i)).2 (lt_of_le_of_lt ?_ hτ)
+    exact single_le_sum (fun j _ ↦ (inv_pos.2 (hr₀ j)).le) (mem_univ i)
+
 end TauCeti

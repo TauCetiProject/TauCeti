@@ -149,6 +149,10 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
   {v : (x : M) → TangentSpace I x} {g g' : M → ℝ} {T T' T₀ : ℝ} {p q r : M}
 
+variable (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)))
+
+section Banach
+
 variable [CompleteSpace E]
 
 /-- The derivative at `p` of the return branch `flowTransition v g T₀ p` at time `T₀` of the
@@ -203,7 +207,6 @@ theorem hasEigenvalue_normalReturnDerivative_iff
       (returnDerivative v g T₀ p).HasEigenvalue μ :=
   Module.End.hasEigenvalue_restrict_iff_of_range_le h hμ
 
-variable (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)))
 include hv
 
 section Transition
@@ -462,6 +465,10 @@ theorem mvfderiv_eq_zero_or_transverse_of_range_returnDerivative_le_ker
   right
   rwa [hp] at hg
 
+end Banach
+
+include hv
+
 section Return
 
 variable (hT : (T, p) ∈ flowDomain v) (hq : flowOf v T p = q) (hP : (T₀, p) ∈ flowDomain v)
@@ -474,7 +481,7 @@ include hg' hg'v in
 at time `T` and `p` returns to itself at time `T₀`, the derivative `dh` of the transition between
 any level at `p` and a transverse section at `q`, read as a linear map into `T_qM`, intertwines the
 linearized return maps at time `T₀`: `dP_q ∘ dh = dh ∘ dP_p`. -/
-theorem returnDerivative_comp_mfderiv_flowTransition :
+theorem returnDerivative_comp_mfderiv_flowTransition [CompleteSpace E] :
     -- The derivative lands in the tangent space at `flowTransition v g' T p p`, which is `q` only
     -- propositionally; it is read as a map into the tangent space at `q`, which is the same `E`.
     returnDerivative v g' T₀ q ∘ₗ (show TangentSpace I p →L[ℝ] TangentSpace I q from
@@ -538,7 +545,7 @@ end Charpoly
 transverse sections through `p` and through `q` restricts to an isomorphism `e` from the tangent
 space `ker dg_p` of the first section onto the tangent space `ker dg'_q` of the second, and `e`
 conjugates the normal return derivatives at time `T₀`: `N_q ∘ e = e ∘ N_p`. -/
-theorem exists_linearEquiv_comp_normalReturnDerivative
+theorem exists_linearEquiv_comp_normalReturnDerivative [CompleteSpace E]
     {h : LinearMap.range (returnDerivative v g T₀ p) ≤
       LinearMap.ker (mvfderiv I g p : TangentSpace I p →ₗ[ℝ] ℝ)}
     {h' : LinearMap.range (returnDerivative v g' T₀ q) ≤
@@ -618,6 +625,8 @@ theorem charpoly_normalReturnDerivative_eq [FiniteDimensional ℝ E]
       (normalReturnDerivative v g' T₀ q h').charpoly := by
   simpa only [pow_one] using
     charpoly_normalReturnDerivative_pow_eq hv hT hq hP hp hgv hg'v 1 (h := h) (h' := h')
+
+variable [CompleteSpace E]
 
 /-- **The eigenvalues of the normal return derivative do not depend on the section or the base
 point.** The normal return derivative at time `T₀` of a transverse section through `p` has
@@ -725,7 +734,7 @@ end Return
 
 section Locality
 
-variable {w : (x : M) → TangentSpace I x} {U : Set M}
+variable [CompleteSpace E] {w : (x : M) → TangentSpace I x} {U : Set M}
   (hw : CMDiff 1 (fun y ↦ (⟨y, w y⟩ : TangentBundle I M))) (hU : IsOpen U) (hvw : EqOn w v U)
   (hT : (T, p) ∈ flowDomain v) (hTU : MapsTo (fun s ↦ flowOf v s p) (uIcc 0 T) U)
 include hw hU hvw hT hTU
