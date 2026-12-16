@@ -30,6 +30,8 @@ colors it is the condition on a coCartesian fibration of `∞`-operads.
 
 * `SSet.IsSegalAlong.isCategoricalEquivalence_piFunctor`: every choice of transports gives a
   categorical equivalence.
+* `SSet.isSegalAlong_iff_isCategoricalEquivalence_piFunctor`: for a fixed choice of transports,
+  the Segal condition holds exactly when their product is a categorical equivalence.
 * `SSet.IsSegalAlong.of_isPullback`: stability under base change.
 
 ## References
@@ -78,6 +80,16 @@ theorem IsSegalAlong.isCategoricalEquivalence_piFunctor {p : X ⟶ S} [InnerFibr
   obtain ⟨T', hT'⟩ := h
   obtain ⟨α, hα⟩ := CoCartesianTransport.exists_isEquivalence_piFunctor T' T
   exact hT'.of_isEquivalence α hα
+
+/-- For any choice `T` of coCartesian transports along the family, the Segal condition holds
+exactly when the product of `T` is a categorical equivalence. -/
+theorem isSegalAlong_iff_isCategoricalEquivalence_piFunctor {p : X ⟶ S} [InnerFibration p]
+    {r : ι → S _⦋0⦌} {e : ∀ i, Edge s (r i)} [HasProduct fun i ↦ (fiber p (r i) : SSet)]
+    (T : ∀ i, CoCartesianTransport p (e i)) :
+    IsSegalAlong p e ↔ QCat.IsCategoricalEquivalence (X := ⟨fiber p s, inferInstance⟩)
+      (Y := ⟨∏ᶜ fun i ↦ (fiber p (r i) : SSet), inferInstance⟩)
+      (ObjectProperty.homMk (piFunctor T)) :=
+  ⟨fun h ↦ h.isCategoricalEquivalence_piFunctor T, fun h ↦ ⟨T, h⟩⟩
 
 /-- The Segal condition along a family of edges only depends on their underlying `1`-simplices. -/
 lemma IsSegalAlong.of_edge_eq {p : X ⟶ S} [InnerFibration p] {r r' : ι → S _⦋0⦌}

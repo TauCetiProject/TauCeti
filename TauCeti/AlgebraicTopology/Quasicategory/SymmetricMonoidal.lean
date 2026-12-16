@@ -117,8 +117,7 @@ theorem isSegal_iff_isCategoricalEquivalence_piFunctor {p : X ⟶ nerve FinPoint
       QCat.IsCategoricalEquivalence (X := ⟨fiber p n.vertex, inferInstance⟩)
         (Y := ⟨∏ᶜ fun _ : Fin n.len ↦ (fiber p (FinPointed.mk 1).vertex : SSet), inferInstance⟩)
         (ObjectProperty.homMk (piFunctor (T n))) :=
-  ⟨fun hp n ↦ hp.isCategoricalEquivalence_piFunctor (T n),
-    fun h ↦ (isSegal_iff p).2 fun n ↦ ⟨T n, h n⟩⟩
+  forall_congr' fun n ↦ isSegalAlong_iff_isCategoricalEquivalence_piFunctor (T n)
 
 /-- A symmetric monoidal quasicategory: a coCartesian fibration `p : C^⊗ ⟶ N(Fin_*)` satisfying
 the Segal condition. Its underlying quasicategory is the fiber `C_⟨1⟩`. -/
