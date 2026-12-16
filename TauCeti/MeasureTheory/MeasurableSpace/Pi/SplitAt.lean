@@ -22,6 +22,8 @@ For a finset `s` and `i ∈ s`, `MeasurableEquiv.piFinsetSplitAt` separates the 
 dependent product indexed by `s` from its coordinates on `s.erase i`. It is
 `MeasurableEquiv.piSplitAt` at `⟨i, hi⟩`, with the remaining coordinates
 `{j : s // j ≠ ⟨i, hi⟩}` reindexed by `s.erase i` along `Finset.subtypeNeEquivErase`.
+`MeasurableEquiv.piFinsetSplitAt_symm_preimage_Icc` identifies the preimage of a box
+`∏_{j ∈ s} [aⱼ, bⱼ]` under its inverse with `[aᵢ, bᵢ] × ∏_{j ∈ s.erase i} [aⱼ, bⱼ]`.
 -/
 
 public section
@@ -113,6 +115,29 @@ theorem piFinsetSplitAt_symm_apply_of_mem_erase (p : α i × (∀ j : s.erase i,
     (piFinsetSplitAt hi α).symm p ⟨j, Finset.mem_of_mem_erase j.property⟩ = p.2 j := by
   simpa only [piFinsetSplitAt_apply] using
     congrFun (congrArg Prod.snd ((piFinsetSplitAt hi α).apply_symm_apply p)) j
+
+/-- Splitting off the coordinate `i ∈ s` identifies the box `∏_{j ∈ s} [aⱼ, bⱼ]` with
+`[aᵢ, bᵢ] × ∏_{j ∈ s.erase i} [aⱼ, bⱼ]`. -/
+theorem piFinsetSplitAt_symm_preimage_Icc [∀ j, Preorder (α j)] (a b : ∀ j : s, α j) :
+    (piFinsetSplitAt hi α).symm ⁻¹' Set.Icc a b =
+      Set.Icc (a ⟨i, hi⟩) (b ⟨i, hi⟩) ×ˢ
+        Set.Icc (fun j : s.erase i ↦ a ⟨j, Finset.mem_of_mem_erase j.property⟩)
+          (fun j ↦ b ⟨j, Finset.mem_of_mem_erase j.property⟩) := by
+  ext x
+  obtain ⟨y, rfl⟩ := (piFinsetSplitAt hi α).surjective x
+  rw [Set.mem_preimage, symm_apply_apply]
+  simp only [Set.mem_prod, Set.mem_Icc, Pi.le_def, piFinsetSplitAt_apply]
+  constructor
+  · rintro ⟨h₁, h₂⟩
+    exact ⟨⟨h₁ _, h₂ _⟩, fun j ↦ h₁ _, fun j ↦ h₂ _⟩
+  · rintro ⟨⟨h₁, h₂⟩, h₃, h₄⟩
+    refine ⟨fun j ↦ ?_, fun j ↦ ?_⟩ <;> by_cases hj : (j : ι) = i
+    · obtain rfl : j = ⟨i, hi⟩ := Subtype.ext hj
+      exact h₁
+    · exact h₃ ⟨j, Finset.mem_erase.2 ⟨hj, j.property⟩⟩
+    · obtain rfl : j = ⟨i, hi⟩ := Subtype.ext hj
+      exact h₂
+    · exact h₄ ⟨j, Finset.mem_erase.2 ⟨hj, j.property⟩⟩
 
 end FinsetSplitAt
 

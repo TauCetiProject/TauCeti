@@ -144,30 +144,6 @@ private theorem add_extendByZero_piFinsetSplitAt_symm (p : ι → ℝ) (hi : i �
         MeasurableEquiv.piFinsetSplitAt_symm_apply_of_mem_erase (α := fun _ ↦ ℝ) hi x ⟨k, hke⟩]
     · simp [hk, hks]
 
-omit [Fintype ι] in
-/-- The splitting off the coordinate `i ∈ s` identifies the box `∏_{j ∈ s} [aⱼ, bⱼ]` with
-`[aᵢ, bᵢ] × ∏_{j ∈ s.erase i} [aⱼ, bⱼ]`. -/
-private theorem piFinsetSplitAt_symm_preimage_Icc (hi : i ∈ s) (a b : s → ℝ) :
-    (MeasurableEquiv.piFinsetSplitAt hi fun _ ↦ ℝ).symm ⁻¹' Icc a b =
-      Icc (a ⟨i, hi⟩) (b ⟨i, hi⟩) ×ˢ
-        Icc (fun j : s.erase i ↦ a ⟨j, Finset.mem_of_mem_erase j.property⟩)
-          (fun j ↦ b ⟨j, Finset.mem_of_mem_erase j.property⟩) := by
-  ext x
-  obtain ⟨y, rfl⟩ := (MeasurableEquiv.piFinsetSplitAt hi fun _ ↦ ℝ).surjective x
-  rw [mem_preimage, MeasurableEquiv.symm_apply_apply]
-  simp only [mem_prod, mem_Icc, Pi.le_def, MeasurableEquiv.piFinsetSplitAt_apply]
-  constructor
-  · rintro ⟨h₁, h₂⟩
-    exact ⟨⟨h₁ _, h₂ _⟩, fun j ↦ h₁ _, fun j ↦ h₂ _⟩
-  · rintro ⟨⟨h₁, h₂⟩, h₃, h₄⟩
-    refine ⟨fun j ↦ ?_, fun j ↦ ?_⟩ <;> by_cases hj : (j : ι) = i
-    · obtain rfl : j = ⟨i, hi⟩ := Subtype.ext hj
-      exact h₁
-    · exact h₃ ⟨j, Finset.mem_erase.2 ⟨hj, j.property⟩⟩
-    · obtain rfl : j = ⟨i, hi⟩ := Subtype.ext hj
-      exact h₂
-    · exact h₄ ⟨j, Finset.mem_erase.2 ⟨hj, j.property⟩⟩
-
 variable [CompleteSpace V]
 
 /-- **Stokes' theorem on a coordinate box**: the integral of a partial derivative `∂ᵢ g` of a
@@ -206,7 +182,7 @@ theorem integral_Icc_fderiv_add_extendByZero_apply_single (hg : ContDiff ℝ 1 g
   have hmp := (measurePreserving_piFinsetSplitAt (fun _ : ι ↦ (volume : Measure ℝ)) hi).symm
   rw [← volume_pi, ← volume_pi, ← Measure.volume_eq_prod] at hmp
   rw [← hmp.setIntegral_preimage_emb (MeasurableEquiv.measurableEmbedding _),
-    piFinsetSplitAt_symm_preimage_Icc]
+    MeasurableEquiv.piFinsetSplitAt_symm_preimage_Icc]
   simp_rw [add_extendByZero_piFinsetSplitAt_symm]
   rw [Measure.volume_eq_prod, ← setIntegral_prod_swap, setIntegral_prod]
   · refine setIntegral_congr_fun measurableSet_Icc fun z _ ↦ ?_
