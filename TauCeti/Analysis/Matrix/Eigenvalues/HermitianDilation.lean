@@ -44,32 +44,20 @@ theorem IsHermitian.eigenvalues₀_fromBlocks_zero {B : Matrix m n 𝕜}
       (toEuclideanLin B).singularValues (Fintype.card (m ⊕ n) - 1 - i) := by
   set A := toEuclideanLin B
   -- The coordinate map `z ↦ (z ∘ inr, z ∘ inl)` intertwines the block matrix with the dilation.
-  let f : EuclideanSpace 𝕜 (m ⊕ n) →ₗ[𝕜] WithLp 2 (EuclideanSpace 𝕜 n × EuclideanSpace 𝕜 m) :=
-    { toFun z := WithLp.toLp 2 (WithLp.toLp 2 fun j ↦ z (Sum.inr j),
-        WithLp.toLp 2 fun i ↦ z (Sum.inl i))
-      map_add' _ _ := rfl
-      map_smul' _ _ := rfl }
-  have hfz (z : EuclideanSpace 𝕜 (m ⊕ n)) : f z = WithLp.toLp 2
-      (WithLp.toLp 2 fun j ↦ z (Sum.inr j), WithLp.toLp 2 fun i ↦ z (Sum.inl i)) := rfl
-  have hf : Function.Injective f := by
-    intro z w h
-    have h₁ := congrArg (fun x ↦ (WithLp.ofLp (WithLp.ofLp x).1)) h
-    have h₂ := congrArg (fun x ↦ (WithLp.ofLp (WithLp.ofLp x).2)) h
-    ext (k | k)
-    · exact congrFun h₂ k
-    · exact congrFun h₁ k
-  have hcomm : f ∘ₗ toEuclideanLin (Matrix.fromBlocks 0 B Bᴴ 0) = A.hermitianDilation ∘ₗ f := by
+  let e : EuclideanSpace 𝕜 (m ⊕ n) ≃ₗᵢ[𝕜] WithLp 2 (EuclideanSpace 𝕜 n × EuclideanSpace 𝕜 m) :=
+    (LinearIsometryEquiv.piLpCongrLeft 2 𝕜 𝕜 (Equiv.sumComm m n)).trans
+      (PiLp.sumPiLpEquivProdLpPiLp 2 fun _ ↦ 𝕜)
+  have hcomm : e.toLinearEquiv.toLinearMap ∘ₗ toEuclideanLin (Matrix.fromBlocks 0 B Bᴴ 0) =
+      A.hermitianDilation ∘ₗ e.toLinearEquiv.toLinearMap := by
     ext z : 1
     refine WithLp.ofLp_injective 2 (Prod.ext ?_ ?_) <;> ext j <;>
-      simp [hfz, A, LinearMap.hermitianDilation_apply, ← toEuclideanLin_conjTranspose_eq_adjoint,
-        fromBlocks_mulVec, Function.comp_def]
+      simp [e, A, LinearMap.hermitianDilation_apply, ← toEuclideanLin_conjTranspose_eq_adjoint,
+        fromBlocks_mulVec, Function.comp_def, LinearIsometryEquiv.piLpCongrLeft_apply]
   have hN : finrank 𝕜 (WithLp 2 (EuclideanSpace 𝕜 n × EuclideanSpace 𝕜 m)) =
-      Fintype.card (m ⊕ n) := by
-    rw [(WithLp.linearEquiv 2 𝕜 _).finrank_eq, Module.finrank_prod, finrank_euclideanSpace,
-      finrank_euclideanSpace, Fintype.card_sum, add_comm]
+      Fintype.card (m ⊕ n) := e.toLinearEquiv.finrank_eq.symm.trans finrank_euclideanSpace
   rw [hB.eigenvalues₀_eq_eigenvalues,
     (isSymmetric_toEuclideanLin_iff.mpr hB).eigenvalues_eq_of_comp_eq finrank_euclideanSpace
-      A.isSymmetric_hermitianDilation hN hf hcomm,
+      A.isSymmetric_hermitianDilation hN e.injective hcomm,
     A.eigenvalues_hermitianDilation]
 
 end Matrix
