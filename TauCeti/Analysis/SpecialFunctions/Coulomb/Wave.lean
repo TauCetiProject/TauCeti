@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Coulomb.PhaseShift
 public import TauCeti.Analysis.SpecialFunctions.Whittaker.W
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
+import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Transformation
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Conjugation
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Transformation
@@ -233,9 +234,8 @@ theorem conj_coulombHMinus (ℓ : ℕ) (η ρ : ℝ) :
 
 private theorem log_neg_two_mul_mul_I {ρ : ℝ} (hρ : 0 < ρ) :
     log (-2 * (ρ : ℂ) * I) = Real.log (2 * ρ) - π / 2 * I := by
-  have hz : -2 * (ρ : ℂ) * I = ((2 * ρ : ℝ) : ℂ) * (-I) := by push_cast; ring
-  rw [hz, log_ofReal_mul (by positivity) (neg_ne_zero.mpr I_ne_zero), log_neg_I,
-    neg_mul, sub_eq_add_neg]
+  simpa only [ofReal_mul, ofReal_ofNat, mul_neg, neg_mul] using
+    log_ofReal_mul_neg_I (mul_pos zero_lt_two hρ)
 
 -- The argument of -2iρ is -π/2. Its contribution to the imaginary power
 -- is the positive exponential factor in the outgoing wave.
