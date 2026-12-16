@@ -20,8 +20,8 @@ sequence**
 
 `0 ⟶ M ⊗ Hⁿ(L) ⟶ Hⁿ(M[0] ⊗ L) ⟶ Tor₁(M, Hⁿ⁺¹(L)) ⟶ 0`
 
-is exact (`CochainComplex.homologyCoefficientShortComplex_shortExact`). The `Tor` term sits in
-degree `n + 1` because the differential raises the degree. No hypothesis is imposed on `M`.
+is exact (`CochainComplex.homologyUniversalCoefficientShortComplex_shortExact`). The `Tor` term
+sits in degree `n + 1` because the differential raises the degree. No hypothesis is imposed on `M`.
 
 This is the Künneth sequence of `M[0]` and `L` (`CochainComplex.homologyKunnethShortComplex`), in
 which the homology of `M[0]` is `M` in degree `0` and zero elsewhere, so that the coproducts over
@@ -104,7 +104,7 @@ the Künneth short complex of `M[0]` and `L` (`CochainComplex.homologyKunnethSho
 its first and third terms identified by `CochainComplex.homologyKunnethSingleIso` and
 `CochainComplex.homologyTorSingleIso`. Its first map is the Künneth map and its second map is
 `CochainComplex.homologyToTor`. -/
-abbrev homologyCoefficientShortComplex (n : ℤ) : ShortComplex (ModuleCat.{u} R) :=
+abbrev homologyUniversalCoefficientShortComplex (n : ℤ) : ShortComplex (ModuleCat.{u} R) :=
   ShortComplex.mk
     ((homologyKunnethSingleIso M L n).inv ≫ homologyKunneth ((single _ (.up ℤ) 0).obj M) L n)
     (homologyToTor ((single _ (.up ℤ) 0).obj M) L n ≫ (homologyTorSingleIso M L (n + 1)).hom)
@@ -115,7 +115,7 @@ complex, through `CochainComplex.homologyKunnethSingleIso` and
 `CochainComplex.homologyTorSingleIso`. -/
 def homologyKunnethShortComplexSingleIso (n : ℤ) :
     homologyKunnethShortComplex ((single _ (.up ℤ) 0).obj M) L n ≅
-      homologyCoefficientShortComplex M L n :=
+      homologyUniversalCoefficientShortComplex M L n :=
   ShortComplex.isoMk (homologyKunnethSingleIso M L n) (Iso.refl _)
     (homologyTorSingleIso M L (n + 1)) (by simp) (by simp)
 
@@ -126,8 +126,8 @@ for instance a complex of projective modules over a principal ideal domain. For 
 `0 ⟶ M ⊗ Hⁿ(L) ⟶ Hⁿ(M[0] ⊗ L) ⟶ Tor₁(M, Hⁿ⁺¹(L)) ⟶ 0`
 
 is exact, the first map being the Künneth map and the second `CochainComplex.homologyToTor`. -/
-theorem homologyCoefficientShortComplex_shortExact (n : ℤ) :
-    (homologyCoefficientShortComplex M L n).ShortExact :=
+theorem homologyUniversalCoefficientShortComplex_shortExact (n : ℤ) :
+    (homologyUniversalCoefficientShortComplex M L n).ShortExact :=
   ShortComplex.shortExact_of_iso (homologyKunnethShortComplexSingleIso M L n)
     (homologyKunnethShortComplex_shortExact _ L n)
 
@@ -136,8 +136,8 @@ that of the Künneth sequence of `M[0]` and `L`
 (`CochainComplex.homologyKunnethShortComplexSplitting`), whose hypothesis holds because the
 differentials of `M[0]` vanish, so that its cycles are its terms. It is built from chosen
 splittings of the cycles of `L` and need not be natural. -/
-def homologyCoefficientShortComplexSplitting (n : ℤ) :
-    (homologyCoefficientShortComplex M L n).Splitting :=
+def homologyUniversalCoefficientShortComplexSplitting (n : ℤ) :
+    (homologyUniversalCoefficientShortComplex M L n).Splitting :=
   haveI (p : ℤ) : IsSplitMono (((single _ (.up ℤ) 0).obj M).iCycles p) :=
     haveI := ((single _ (.up ℤ) 0).obj M).isIso_iCycles p (p + 1) (CochainComplex.next ℤ p)
       (single_obj_d _ _ _ _ _)

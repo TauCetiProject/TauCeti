@@ -29,14 +29,15 @@ instance `ℤ` or any principal ideal domain
 (`ModuleCat.hasProjectiveDimensionLE_one_of_isPrincipalIdealRing`), the Khovanov complex is a
 complex of free modules, so its cycles and the quotients by them are projective, and the universal
 coefficient theorem for cochain complexes
-(`CochainComplex.homologyCoefficientShortComplex_shortExact`) computes Khovanov homology with
-coefficients in any `R`-algebra `S` from Khovanov homology over `R`: the sequence of `R`-modules
+(`CochainComplex.homologyUniversalCoefficientShortComplex_shortExact`) computes Khovanov homology
+with coefficients in any `R`-algebra `S` from Khovanov homology over `R`: the sequence of
+`R`-modules
 
 `0 ⟶ S ⊗[R] Khⁱʲ(D; R) ⟶ Khⁱʲ(D; S) ⟶ Tor₁^R(S, Khⁱ⁺¹ʲ(D; R)) ⟶ 0`
 
-is exact (`TauCeti.OrientedPDCode.khovanovHomologyCoefficientShortComplex_shortExact`) and splits
-(`TauCeti.OrientedPDCode.khovanovHomologyCoefficientShortComplexSplitting`). The
-`Tor` term comes from cochain degree `i + 1`, since the differential raises the cochain degree.
+is exact (`TauCeti.OrientedPDCode.khovanovHomologyUniversalCoefficientShortComplex_shortExact`)
+and splits (`TauCeti.OrientedPDCode.khovanovHomologyUniversalCoefficientShortComplexSplitting`).
+The `Tor` term comes from cochain degree `i + 1`, since the differential raises the cochain degree.
 For `R = ℤ` and `S = 𝔽₂`, a summand `ℤ/2` of integral Khovanov homology in bidegree `(i + 1, j)`
 contributes a class to `Khⁱʲ(D; 𝔽₂)` through the `Tor` term, besides the class it contributes to
 `Khⁱ⁺¹ʲ(D; 𝔽₂)` through the tensor term; over `S = ℚ`, which is flat over `ℤ`, the `Tor` term
@@ -51,10 +52,10 @@ vanishes and rational Khovanov homology is the rationalization of integral Khova
 * `TauCeti.OrientedPDCode.khovanovHomologyRestrictScalarsIso`: Khovanov homology over `S`, viewed
   as an `R`-module, is the homology of the tensor product of `S[0]` with the Khovanov complex
   over `R`.
-* `TauCeti.OrientedPDCode.khovanovHomologyCoefficientShortComplex` and
-  `TauCeti.OrientedPDCode.khovanovHomologyCoefficientShortComplex_shortExact`: the universal
-  coefficient sequence of Khovanov homology over a hereditary ring.
-* `TauCeti.OrientedPDCode.khovanovHomologyCoefficientShortComplexSplitting`: it splits.
+* `TauCeti.OrientedPDCode.khovanovHomologyUniversalCoefficientShortComplex` and
+  `TauCeti.OrientedPDCode.khovanovHomologyUniversalCoefficientShortComplex_shortExact`: the
+  universal coefficient sequence of Khovanov homology over a hereditary ring.
+* `TauCeti.OrientedPDCode.khovanovHomologyUniversalCoefficientShortComplexSplitting`: it splits.
 
 ## References
 
@@ -157,26 +158,27 @@ variable [∀ V : ModuleCat.{u} R, HasProjectiveDimensionLE V 1]
 /-- **The universal coefficient short complex of Khovanov homology**
 `S ⊗[R] Khⁱʲ(D; R) ⟶ Khⁱʲ(D; S) ⟶ Tor₁^R(S, Khⁱ⁺¹ʲ(D; R))` of `R`-modules, for a ring map
 `f : R →+* S` from a hereditary ring, for instance `ℤ` or any principal ideal domain. It is the
-universal coefficient short complex `CochainComplex.homologyCoefficientShortComplex` of the
+universal coefficient short complex `CochainComplex.homologyUniversalCoefficientShortComplex` of the
 Khovanov complex over `R` with the module `S`, with its middle term identified with Khovanov
 homology over `S` by `TauCeti.OrientedPDCode.khovanovHomologyRestrictScalarsIso`. -/
-abbrev khovanovHomologyCoefficientShortComplex (i j : ℤ) : ShortComplex (ModuleCat.{u} R) :=
+abbrev khovanovHomologyUniversalCoefficientShortComplex (i j : ℤ) :
+    ShortComplex (ModuleCat.{u} R) :=
   ShortComplex.mk
-    ((CochainComplex.homologyCoefficientShortComplex
+    ((CochainComplex.homologyUniversalCoefficientShortComplex
         ((ModuleCat.restrictScalars f).obj (𝟙_ (ModuleCat.{u} S))) (D.khovanovComplex hD R j) i).f ≫
       (D.khovanovHomologyRestrictScalarsIso hD f i j).inv)
     ((D.khovanovHomologyRestrictScalarsIso hD f i j).hom ≫
-      (CochainComplex.homologyCoefficientShortComplex
+      (CochainComplex.homologyUniversalCoefficientShortComplex
         ((ModuleCat.restrictScalars f).obj (𝟙_ (ModuleCat.{u} S))) (D.khovanovComplex hD R j) i).g)
     (by simp)
 
 /-- The universal coefficient short complex of the Khovanov complex over `R` with the module `S`
 is isomorphic to the universal coefficient short complex of Khovanov homology: the identity on the
 outer terms, and `TauCeti.OrientedPDCode.khovanovHomologyRestrictScalarsIso` in the middle. -/
-def khovanovHomologyCoefficientShortComplexIso (i j : ℤ) :
-    CochainComplex.homologyCoefficientShortComplex
+def khovanovHomologyUniversalCoefficientShortComplexIso (i j : ℤ) :
+    CochainComplex.homologyUniversalCoefficientShortComplex
         ((ModuleCat.restrictScalars f).obj (𝟙_ (ModuleCat.{u} S))) (D.khovanovComplex hD R j) i ≅
-      D.khovanovHomologyCoefficientShortComplex hD f i j :=
+      D.khovanovHomologyUniversalCoefficientShortComplex hD f i j :=
   ShortComplex.isoMk (Iso.refl _) (D.khovanovHomologyRestrictScalarsIso hD f i j).symm
     (Iso.refl _) (by simp) (by simp)
 
@@ -187,19 +189,19 @@ domain, the sequence of `R`-modules
 `0 ⟶ S ⊗[R] Khⁱʲ(D; R) ⟶ Khⁱʲ(D; S) ⟶ Tor₁^R(S, Khⁱ⁺¹ʲ(D; R)) ⟶ 0`
 
 is exact. -/
-theorem khovanovHomologyCoefficientShortComplex_shortExact (i j : ℤ) :
-    (D.khovanovHomologyCoefficientShortComplex hD f i j).ShortExact :=
-  ShortComplex.shortExact_of_iso (D.khovanovHomologyCoefficientShortComplexIso hD f i j)
-    (CochainComplex.homologyCoefficientShortComplex_shortExact _ _ i)
+theorem khovanovHomologyUniversalCoefficientShortComplex_shortExact (i j : ℤ) :
+    (D.khovanovHomologyUniversalCoefficientShortComplex hD f i j).ShortExact :=
+  ShortComplex.shortExact_of_iso (D.khovanovHomologyUniversalCoefficientShortComplexIso hD f i j)
+    (CochainComplex.homologyUniversalCoefficientShortComplex_shortExact _ _ i)
 
 /-- **The universal coefficient sequence of Khovanov homology splits**, as a sequence of
 `R`-modules: `Khⁱʲ(D; S) ≅ (S ⊗[R] Khⁱʲ(D; R)) ⊕ Tor₁^R(S, Khⁱ⁺¹ʲ(D; R))`. The splitting is that
-of `CochainComplex.homologyCoefficientShortComplexSplitting`; it is built from chosen splittings of
-the cycles of the Khovanov complex over `R` and need not be natural. -/
-def khovanovHomologyCoefficientShortComplexSplitting (i j : ℤ) :
-    (D.khovanovHomologyCoefficientShortComplex hD f i j).Splitting :=
-  (CochainComplex.homologyCoefficientShortComplexSplitting _ _ i).ofIso
-    (D.khovanovHomologyCoefficientShortComplexIso hD f i j)
+of `CochainComplex.homologyUniversalCoefficientShortComplexSplitting`; it is built from chosen
+splittings of the cycles of the Khovanov complex over `R` and need not be natural. -/
+def khovanovHomologyUniversalCoefficientShortComplexSplitting (i j : ℤ) :
+    (D.khovanovHomologyUniversalCoefficientShortComplex hD f i j).Splitting :=
+  (CochainComplex.homologyUniversalCoefficientShortComplexSplitting _ _ i).ofIso
+    (D.khovanovHomologyUniversalCoefficientShortComplexIso hD f i j)
 
 end Hereditary
 
