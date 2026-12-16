@@ -35,7 +35,7 @@ variable [Semiring R]
 /-- The diagonal change of basis multiplying `eᵢ` by `d i.castSucc`, `eᵢ*` by its inverse,
 `z` by `d (Fin.last r)`, and each positive middle vector by `1`. -/
 def besselFrameDilation (d : Fin (r + 1) → Rˣ) : GL (BesselIndex r X) R :=
-  diagGL (Sum.elim (fun i ↦ d i.castSucc)
+  GeneralLinearGroup.diagonal (Sum.elim (fun i ↦ d i.castSucc)
     (Sum.elim (Sum.elim (fun _ ↦ 1) (fun _ ↦ d (Fin.last r))) (fun i ↦ (d i.castSucc)⁻¹)))
 
 /-- The matrix of the frame dilation is diagonal with the prescribed scales. -/
@@ -44,7 +44,7 @@ theorem besselFrameDilation_coe (d : Fin (r + 1) → Rˣ) :
       diagonal (Sum.elim (fun i ↦ (d i.castSucc : R))
         (Sum.elim (Sum.elim (fun _ ↦ 1) (fun _ ↦ (d (Fin.last r) : R)))
           (fun i ↦ ((d i.castSucc)⁻¹ : Rˣ)))) := by
-  rw [besselFrameDilation, diagGL_coe]
+  rw [besselFrameDilation, GeneralLinearGroup.coe_diagonal_apply]
   congr 1
   funext i
   rcases i with _ | ((_ | _) | _) <;> simp only [Sum.elim_inl, Sum.elim_inr, Units.val_one]
@@ -52,7 +52,7 @@ theorem besselFrameDilation_coe (d : Fin (r + 1) → Rˣ) :
 /-- The frame dilation with all scales equal to one is the identity. -/
 @[simp] theorem besselFrameDilation_one :
     besselFrameDilation (X := X) (fun _ : Fin (r + 1) ↦ (1 : Rˣ)) = 1 := by
-  rw [besselFrameDilation, ← map_one (diagGL (ι := BesselIndex r X) (k := R))]
+  rw [besselFrameDilation, ← map_one (GeneralLinearGroup.diagonal (n := BesselIndex r X) (R := R))]
   congr 1
   ext (i | (i | _) | i) <;> simp
 

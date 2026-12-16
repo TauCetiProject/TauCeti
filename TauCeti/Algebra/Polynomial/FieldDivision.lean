@@ -18,7 +18,10 @@ relation has degree at least `deg p - deg (gcd p q)`: this is the degree bound b
 nonvanishing of the principal subresultant coefficient at the degree of the gcd.
 
 The file also records the degree of a Euclidean quotient: `natDegree (p / q) = deg p - deg q` for
-`q ≠ 0` (`Polynomial.natDegree_div`).
+`q ≠ 0` (`Polynomial.natDegree_div`), and how the remainder `p % q` changes when `p` or `q` is
+multiplied by a constant (`Polynomial.C_mul_mod`, `Polynomial.mod_C_mul`): it scales with `p`, and
+it does not see a nonzero scalar on `q`, so it only depends on `q` up to associates
+(`Polynomial.mod_eq_of_associated`).
 
 Two polynomials over a field that are not coprime, the first nonzero, have a common monic factor
 of positive degree (`Polynomial.exists_monic_dvd_of_not_isCoprime`).
@@ -63,6 +66,26 @@ theorem natDegree_div (p : K[X]) {q : K[X]} (hq : q ≠ 0) :
   rw [div_def, natDegree_C_mul (inv_ne_zero (leadingCoeff_ne_zero.mpr hq)),
     natDegree_divByMonic _ (monic_mul_leadingCoeff_inv hq),
     natDegree_mul_C (inv_ne_zero (leadingCoeff_ne_zero.mpr hq))]
+
+/-- Scaling the dividend by a field element scales the Euclidean remainder by the same element:
+`(a p) % q = a (p % q)`. -/
+theorem C_mul_mod (a : K) (p q : K[X]) : C a * p % q = C a * (p % q) := by
+  simpa only [mod_def, smul_eq_C_mul] using smul_modByMonic (q := q * C q.leadingCoeff⁻¹) a p
+
+/-- Multiplying the divisor by a nonzero constant does not change the Euclidean remainder:
+`p % (a q) = p % q` for `a ≠ 0`. -/
+@[simp]
+theorem mod_C_mul {a : K} (ha : a ≠ 0) (p q : K[X]) : p % (C a * q) = p % q := by
+  refine mul_left_cancel₀ (C_ne_zero.mpr ha) ?_
+  rw [← C_mul_mod, mul_mod_mul_left]
+
+/-- The Euclidean remainder only depends on the divisor up to associates: `p % q = p % q'` when
+`q` and `q'` differ by a unit, for instance when `q'` is the normalization of `q`. -/
+theorem mod_eq_of_associated (p : K[X]) {q q' : K[X]} (h : Associated q q') :
+    p % q = p % q' := by
+  obtain ⟨u, rfl⟩ := h
+  obtain ⟨a, ha, hu⟩ := isUnit_iff.mp u.isUnit
+  rw [← hu, mul_comm, mod_C_mul ha.ne_zero]
 
 /-- If `f ≠ 0` and `f`, `g` are not coprime, they have a common monic factor of positive degree. -/
 theorem exists_monic_dvd_of_not_isCoprime {f g : K[X]} (hf : f ≠ 0) (h : ¬IsCoprime f g) :

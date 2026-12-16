@@ -34,8 +34,12 @@ by `g`.
 
 * `Polynomial.Splits.of_forall_irreducible_dvd_natDegree_le_one`: a polynomial whose irreducible
   factors all have degree at most one splits.
+* `Polynomial.Splits.of_natDegree_lt_of_forall_irreducible_natDegree_eq_pow`: if every irreducible
+  polynomial has degree a power of `p`, every polynomial of degree less than `p` splits.
 * `Polynomial.Splits.eval₂_eq_prod_roots`: evaluated along any ring homomorphism, a split
   polynomial is its leading coefficient times the product of the linear factors over its roots.
+* `Polynomial.Splits.eq_of_roots_eq_of_leadingCoeff_eq`: split polynomials over a domain with the
+  same roots and leading coefficient are equal.
 * `Polynomial.Splits.eval_root_derivative_eq_leadingCoeff_mul`: at a root `x`, the derivative of a
   split polynomial is its leading coefficient times the product of `x - a` over the other roots.
 * `Polynomial.Splits.derivative_eq_sum_roots_divByMonic`: the derivative of a split polynomial is
@@ -84,6 +88,22 @@ theorem Splits.of_forall_irreducible_dvd_natDegree_le_one {f : K[X]}
     exact (Splits.of_natDegree_le_one (h i hi (dvd_mul_right i a))).mul
       (ih fun g hg hga ↦ h g hg (hga.mul_left i))
 
+/-- **Small polynomials split when irreducible degrees are powers of `p`.** If every irreducible
+polynomial over `K` has degree a power of `p`, every polynomial of degree less than `p` splits:
+each irreducible factor has degree a power of `p` below `p`, which is `1`. -/
+theorem Splits.of_natDegree_lt_of_forall_irreducible_natDegree_eq_pow {p : ℕ}
+    (hK : ∀ g : K[X], Irreducible g → ∃ k, g.natDegree = p ^ k) {f : K[X]}
+    (hf : f.natDegree < p) : f.Splits := by
+  rcases eq_or_ne f 0 with rfl | hf0
+  · exact .zero
+  refine Splits.of_forall_irreducible_dvd_natDegree_le_one fun g hg hgf ↦ ?_
+  obtain ⟨k, hk⟩ := hK g hg
+  have hle : g.natDegree ≤ f.natDegree := natDegree_le_of_dvd hgf hf0
+  rcases k with _ | k
+  · rw [hk, pow_zero]
+  · have : p ≤ p ^ (k + 1) := Nat.le_self_pow k.succ_ne_zero p
+    omega
+
 /-- **Evaluating a split polynomial along a ring homomorphism**: the value at `x` is the image of
 the leading coefficient times the product of `x - φ a` over the roots `a`. This is
 `Polynomial.Splits.eval_eq_prod_roots` with the evaluation taking place in another ring. -/
@@ -92,6 +112,14 @@ theorem Splits.eval₂_eq_prod_roots {R S : Type*} [CommRing R] [IsDomain R] [Co
     f.eval₂ φ x = φ f.leadingCoeff * (f.roots.map fun a ↦ x - φ a).prod := by
   conv_lhs => rw [hf.eq_prod_roots]
   simp [eval₂_multiset_prod]
+
+/-- **A split polynomial is determined by its roots and leading coefficient**: two split
+polynomials over a domain with the same root multiset and the same leading coefficient are
+equal. -/
+theorem Splits.eq_of_roots_eq_of_leadingCoeff_eq {R : Type*} [CommRing R] [IsDomain R]
+    {f g : R[X]} (hf : f.Splits) (hg : g.Splits) (hr : f.roots = g.roots)
+    (hl : f.leadingCoeff = g.leadingCoeff) : f = g := by
+  rw [hf.eq_prod_roots, hg.eq_prod_roots, hr, hl]
 
 /-- **The derivative of a split polynomial at a root** `x` is the leading coefficient times the
 product of `x - a` over the other roots `a`, the multiplicity of `x` reduced by one. This is

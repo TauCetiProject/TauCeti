@@ -75,6 +75,10 @@ symmetric matrix by an orthogonal one: `X = O * diagonal d * O⁻¹` with `O⁻�
   determinant is `∏ j, (1 - c * hB.eigenvalues j)`;
 * `Matrix.IsHermitian.trace_pow_eq_sum_eigenvalues_pow` — the trace of `B ^ k` is
   `∑ j, hB.eigenvalues j ^ k` for every natural `k`;
+* `Matrix.PosSemidef.eigenvalues_le_re_trace` — each eigenvalue of a positive-semidefinite `B` is
+  at most `re (tr B)`;
+* `Matrix.PosSemidef.mul_eigenvalues_lt_one` — for a positive-semidefinite `B` and a real `c`
+  with `c * re (tr B) < 1`, every eigenvalue `λ j` satisfies `c * λ j < 1`;
 * `Matrix.IsHermitian.map_eigenvalues_of_charpoly_eq_X_pow_mul` — if
   `A.charpoly = X ^ k * B.charpoly`, the eigenvalue multiset of `A` is that of `B` plus `k`
   zeros;
@@ -119,6 +123,8 @@ symmetric matrix by an orthogonal one: `X = O * diagonal d * O⁻¹` with `O⁻�
 * `Matrix.IsHermitian.prod_comp_eigenvalues` and `Matrix.IsHermitian.sum_comp_eigenvalues` — a
   product or sum of a function over the matrix-indexed eigenvalues is the same over the sorted
   eigenvalues.
+* `Matrix.spectrum_real_diagonal_ofReal`: the real spectrum of the diagonal matrix of real
+  numbers `d i`, read in `𝕜`, is the range of `d`.
 
 ## References
 
@@ -678,6 +684,28 @@ theorem det_scalar_eigenvalues₀_sub_eq_zero (hA : A.IsHermitian)
 
 end Matrix.IsHermitian
 
+namespace Matrix
+
+open scoped ComplexOrder
+
+variable {𝕜 : Type*} [RCLike 𝕜] {ι : Type*} [Fintype ι] [DecidableEq ι] {B : Matrix ι ι 𝕜}
+
+/-- Each eigenvalue of a positive-semidefinite matrix is at most the real part of its trace. -/
+theorem PosSemidef.eigenvalues_le_re_trace (hB : B.PosSemidef) (j : ι) :
+    hB.isHermitian.eigenvalues j ≤ RCLike.re B.trace := by
+  rw [hB.isHermitian.re_trace_eq_sum_eigenvalues]
+  exact Finset.single_le_sum (fun i _ ↦ hB.eigenvalues_nonneg i) (Finset.mem_univ j)
+
+/-- For a positive-semidefinite matrix `B` and a real `c` with `c * re (tr B) < 1`, every
+eigenvalue `λ j` of `B` satisfies `c * λ j < 1`. -/
+theorem PosSemidef.mul_eigenvalues_lt_one (hB : B.PosSemidef) {c : ℝ}
+    (hc : c * RCLike.re B.trace < 1) (j : ι) : c * hB.isHermitian.eigenvalues j < 1 := by
+  rcases le_or_gt 0 c with hc₀ | hc₀
+  · exact (mul_le_mul_of_nonneg_left (hB.eigenvalues_le_re_trace j) hc₀).trans_lt hc
+  · exact (mul_nonpos_of_nonpos_of_nonneg hc₀.le (hB.eigenvalues_nonneg j)).trans_lt one_pos
+
+end Matrix
+
 namespace Matrix.PosDef
 
 /-- Simultaneous diagonalization of a real positive-definite matrix `A` and a real Hermitian
@@ -689,13 +717,8 @@ theorem exists_simultaneous_diagonal_real {ι : Type*} [Fintype ι] [DecidableEq
     ∃ (P : GL ι ℝ) (lam : ι → ℝ),
       (P : Matrix ι ι ℝ)ᵀ * A * (P : Matrix ι ι ℝ) = 1 ∧
       (P : Matrix ι ι ℝ)ᵀ * C * (P : Matrix ι ι ℝ) = Matrix.diagonal lam := by
-  let e := Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card ι))
-  let lo : LinearOrder ι := LinearOrder.lift' e.symm e.symm.injective
-  obtain ⟨P₁, -, hP₁_lo⟩ := letI := lo; hA.exists_isUpperTriangular_conjTranspose_mul_mul_eq_one
-  rw [Matrix.conjTranspose_eq_transpose_of_trivial] at hP₁_lo
-  -- The LDL lemma's `1` uses the `DecidableEq ι` derived from `lo`, not the ambient instance;
-  -- the two instances agree since `DecidableEq ι` is a subsingleton.
-  have hP₁ : P₁ᵀ * A * P₁ = 1 := by convert hP₁_lo
+  obtain ⟨P₁, hP₁⟩ := hA.exists_conjTranspose_mul_mul_eq_one
+  rw [Matrix.conjTranspose_eq_transpose_of_trivial] at hP₁
   let uP₁ : GL ι ℝ := ⟨P₁, P₁ᵀ * A, mul_eq_one_comm.mp hP₁, hP₁⟩
   set M := P₁ᵀ * C * P₁
   have hM : M.IsHermitian := by
@@ -719,3 +742,18 @@ theorem exists_simultaneous_diagonal_real {ι : Type*} [Fintype ι] [DecidableEq
       hOL_mul, hOL]
 
 end Matrix.PosDef
+
+namespace Matrix
+
+variable {𝕜 : Type*} [RCLike 𝕜] {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+/-- The real spectrum of a diagonal matrix with real entries, read in `𝕜`, is the set of its
+diagonal entries. -/
+@[simp]
+theorem spectrum_real_diagonal_ofReal (d : ι → ℝ) :
+    spectrum ℝ (diagonal (RCLike.ofReal ∘ d) : Matrix ι ι 𝕜) = Set.range d := by
+  rw [← spectrum.preimage_algebraMap 𝕜, spectrum_diagonal]
+  ext x
+  simp [RCLike.algebraMap_eq_ofReal]
+
+end Matrix

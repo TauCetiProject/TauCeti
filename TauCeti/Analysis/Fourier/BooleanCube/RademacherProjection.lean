@@ -63,6 +63,25 @@ noncomputable def rademacherProjection :
     LinearMap.sum_apply, LinearMap.smul_apply, LinearMap.proj_apply, hprecomp,
     walshCoeff_singleton_eq_rademacherCoeff]
 
+/-- Reindexing the coordinates of a Boolean cube commutes with the Rademacher projection. -/
+theorem _root_.Equiv.rademacherProjection_comp_piCongrLeft
+    {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (e : ι ≃ κ) (f : (κ → ZMod 2) → E) :
+    rademacherProjection (f ∘ Equiv.piCongrLeft (fun _ ↦ ZMod 2) e) =
+      rademacherProjection f ∘ Equiv.piCongrLeft (fun _ ↦ ZMod 2) e := by
+  let r := Equiv.piCongrLeft (fun _ ↦ ZMod 2) e
+  ext x
+  simp only [rademacherProjection_apply, Function.comp_apply]
+  refine Fintype.sum_equiv e _ _ fun i ↦ ?_
+  rw [walsh_singleton, walsh_singleton, Equiv.piCongrLeft_apply_apply]
+  congr 1
+  rw [walshCoeff_eq_inv_card_smul_sum, walshCoeff_eq_inv_card_smul_sum,
+    Fintype.card_congr r, ← r.sum_comp]
+  congr 1
+  apply Finset.sum_congr rfl
+  intro y _
+  simp [r, walsh_singleton]
+
 /-- The Rademacher projection retains exactly the singleton Walsh coefficients. -/
 @[simp] theorem walshCoeff_rademacherProjection (f : (ι → ZMod 2) → E) (S : Finset ι) :
     walshCoeff (rademacherProjection f) S = if S.card = 1 then walshCoeff f S else 0 := by

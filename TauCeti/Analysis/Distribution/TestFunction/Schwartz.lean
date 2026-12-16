@@ -10,7 +10,10 @@ public import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
 public import Mathlib.Analysis.Distribution.TestFunction
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Distribution.SchwartzSpace.Deriv
+import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
+import TauCeti.Analysis.Distribution.TestFunction.Postcomp
 import TauCeti.Analysis.LocallyConvex.Bounded
+import TauCeti.Topology.Algebra.Support
 
 /-!
 # Test functions are Schwartz functions
@@ -41,6 +44,9 @@ compared with distributions on open sets.
   keeps the support (`TestFunction.tsupport_postcompCLM_toSchwartzMapCLM`), and continuous
   `ℂ`-linear maps on `ℂ` evaluate on a real test function lifted to `ℂ` by
   `TestFunction.clm_apply_postcompCLM_ofRealCLM_toSchwartzMapCLM`.
+* `TestFunction.exists_disjoint_tsupport_schwartzMap`: if `χ = 1` near the support of `φ`, then
+  `(1 - χ) θ` and a Schwartz cutoff equal to one on the support of `φ` have disjoint supports.
+  This allows one to treat `(1 - χ) θ Op(a) φ` as a composition between separated cutoffs.
 * `TestFunction.integral_bilinear_iteratedLineDerivOp_left_eq_neg_one_pow_smul_right`: iterated
   integration by parts `∫ L (∂^{m} u) φ = (-1) ^ k ∫ L u (∂^{m ∘ rev} φ)` for test functions,
   from the Schwartz-space identity.
@@ -219,6 +225,31 @@ theorem clm_apply_postcompCLM_ofRealCLM_toSchwartzMapCLM {G : Type*} [NormedAddC
     k ((toSchwartzMapCLM ℝ ψ).postcompCLM Complex.ofRealCLM x) = ψ x • k 1 := by
   rw [SchwartzMap.postcompCLM_apply, toSchwartzMapCLM_apply, Complex.ofRealCLM_apply,
     ← Complex.coe_smul, ← map_smul, smul_eq_mul, mul_one]
+
+open Filter Topology in
+/-- **Separated Schwartz cutoffs.** If `χ = 1` near the support of a test function `φ`, then for
+every cutoff `θ` the compactly supported Schwartz function `κ = (1 - χ) θ` and some compactly
+supported Schwartz cutoff `χ₂` equal to `1` on the support of `φ` have disjoint supports. -/
+theorem exists_disjoint_tsupport_schwartzMap {m : ℕ∞} {φ : 𝓓^{m}(Ω, F)} {χ θ : 𝓓(Ω, ℝ)}
+    (hχφ : ∀ᶠ y in 𝓝ˢ (tsupport φ), χ y = 1) :
+    ∃ κ χ₂ : 𝓢(E, ℂ), HasCompactSupport κ ∧ HasCompactSupport χ₂ ∧
+      Disjoint (tsupport κ) (tsupport χ₂) ∧ (∀ y, κ y = ((1 - χ y) * θ y : ℝ)) ∧
+      ∀ y ∈ tsupport φ, χ₂ y = 1 := by
+  obtain ⟨χ₂, -, hχ₂φ, hχχ₂⟩ := φ.exists_cutoff_of_mem_nhdsSet_tsupport (n := ⊤)
+    (W := {y | χ y = 1}) hχφ
+  let κ := smulLeftCLM Ω ℝ ⊤ (fun y ↦ 1 - χ y) θ
+  have hκ (y : E) : κ y = (1 - χ y) * θ y :=
+    smulLeftCLM_apply_apply (contDiff_const.sub χ.contDiff) θ y
+  refine ⟨toSchwartzMapCLM ℝ (postcompCLM Complex.ofRealCLM κ),
+    toSchwartzMapCLM ℝ (postcompCLM Complex.ofRealCLM χ₂),
+    hasCompactSupport_toSchwartzMapCLM _, hasCompactSupport_toSchwartzMapCLM _, ?_,
+    fun y ↦ by simp [hκ], fun y hy ↦ by simp [hχ₂φ.self_of_nhdsSet y hy]⟩
+  -- The factor `1 - χ` vanishes near the support of the inner cutoff.
+  rw [coe_toSchwartzMapCLM, coe_toSchwartzMapCLM, disjoint_comm]
+  refine Disjoint.mono (tsupport_postcompCLM_subset _ _) (tsupport_postcompCLM_subset _ _)
+    (TauCeti.disjoint_tsupport_iff_eventuallyEq.2 ?_)
+  filter_upwards [hχχ₂] with y hy
+  simp [hκ, Set.mem_ofPred.1 hy]
 
 open MeasureTheory in
 /-- **Iterated integration by parts for test functions.** For a continuous bilinear map `L`,

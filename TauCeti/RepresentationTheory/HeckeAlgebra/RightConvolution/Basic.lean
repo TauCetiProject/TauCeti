@@ -34,7 +34,7 @@ theorem coeff_unop_toRightConvolutionAlgEquiv_apply_eq_normalizedConvolution {k 
       normalizedConvolution (fun y : G ↦ v.coeff (y : G ⧸ K)) f.toNormalizedFunction x := by
   have hK := K.natCast_card_ne_zero_of_natCast_fintypeCard_group_ne_zero hG
   rw [coeff_unop_toRightConvolutionAlgEquiv_apply,
-    heckeConv_cosetCoeff_eq_inv_card_mul_countingConvolution hK,
-    normalizedConvolution_toNormalizedFunction_apply hG]
+    heckeConv_cosetCoeff_eq_ringInverse_card_mul_countingConvolution hK.isUnit,
+    normalizedConvolution_toNormalizedFunction_apply hG, Ring.inverse_eq_inv]
 
 end Subgroup.HeckeFunctionAlgebra

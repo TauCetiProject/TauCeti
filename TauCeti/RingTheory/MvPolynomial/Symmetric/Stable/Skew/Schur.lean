@@ -49,7 +49,13 @@ deleting it is the corner recursion for standard skew tableaux. Comparing the tw
   `s_(λ/μ) = ∑_ν ⟨s_λ, s_μ s_ν⟩ s_ν = ∑_ν c^λ_(μν) s_ν` over the partitions `ν` of `n`.
 * `TauCeti.SymmetricFunction.skewSchur_apply_eq_zero`: `s_(λ/μ)` is homogeneous of degree
   `|λ| - |μ|`.
-* `TauCeti.SymmetricFunction.skewSchur_eq_zero_of_not_le`: `s_(λ/μ) = 0` unless `μ ≤ λ`.
+* `TauCeti.SymmetricFunction.of_skewSchur_apply`: `s_(λ/μ)` is its component in degree
+  `|λ| - |μ|`.
+* `TauCeti.SymmetricFunction.skewSchur_eq_zero_of_not_le`,
+  `TauCeti.SymmetricFunction.skewSchur_eq_zero_of_card_lt`: `s_(λ/μ) = 0` unless `μ ≤ λ`, and in
+  particular when `|λ| < |μ|`.
+* `TauCeti.SymmetricFunction.skew_comp_mulLeft_eq_sum`: the Leibniz rule
+  `s_λ^⊥ ∘ s_μ = ∑_τ s_(μ/τ) ∘ s_(λ/τ)^⊥`.
 * `TauCeti.SymmetricFunction.skewSchur_bot`, `TauCeti.SymmetricFunction.skewSchur_self`:
   `s_(λ/∅) = s_λ` and `s_(λ/λ) = 1`.
 * `TauCeti.SymmetricFunction.omega_skewSchur`: `ω s_(λ/μ) = s_(λᵗ/μᵗ)`.
@@ -163,6 +169,53 @@ theorem skewSchur_eq_zero_of_not_le {inner outer : YoungDiagram} (h : ¬inner �
     have : IsEmpty (LRTableau inner outer (ofPartition ν)) := ⟨fun T => h T.val.le⟩
     rw [Nat.card_of_isEmpty, zero_smul]
   · exact DirectSum.ext fun k => by rw [skewSchur_apply_eq_zero (by omega), DirectSum.zero_apply]
+
+/-- **A skew Schur function vanishes when the inner diagram is larger**: `s_(λ/μ) = 0` when
+`|λ| < |μ|`. -/
+@[simp]
+theorem skewSchur_eq_zero_of_card_lt {inner outer : YoungDiagram} (h : outer.card < inner.card) :
+    skewSchur R inner outer = 0 :=
+  skew_of_of_eq_zero_of_lt _ _ h
+
+/-- **A skew Schur function is its homogeneous component of degree `|λ| - |μ|`**: if
+`n + |μ| = |λ|`, then the component of `s_(λ/μ)` in degree `n`, placed back in `Λ_R`, is
+`s_(λ/μ)`. -/
+@[simp]
+theorem of_skewSchur_apply {inner outer : YoungDiagram} {n : ℕ} (h : n + inner.card = outer.card) :
+    of _ n (skewSchur R inner outer n) = skewSchur R inner outer := by
+  obtain rfl : n = outer.card - inner.card := by omega
+  exact of_skew_of_of_apply _ _
+
+/-- **The Leibniz rule for skewing a product by a Schur function, in skew Schur functions**:
+`s_λ^⊥ ∘ s_μ = ∑_τ s_(μ/τ) ∘ s_(λ/τ)^⊥`, the sum running over the partitions `τ` of the `j ≤ |λ|`,
+where `s_μ` and `s_(μ/τ)` stand for multiplication by them. It comes from the coproduct
+`Δ s_λ = ∑_τ s_τ ⊗ s_τ^⊥ s_λ`. -/
+theorem skew_comp_mulLeft_eq_sum {inner₁ inner₂ : YoungDiagram} :
+    skew R (of _ inner₁.card (stableSchur R (shapePartition inner₁))) ∘ₗ
+        LinearMap.mulLeft R (of _ inner₂.card (stableSchur R (shapePartition inner₂)) :
+          SymmetricFunction R) =
+      ∑ j ∈ Finset.range (inner₁.card + 1), ∑ τ : j.Partition,
+        LinearMap.mulLeft R (skewSchur R (ofPartition τ) inner₂) ∘ₗ
+          skew R (skewSchur R (ofPartition τ) inner₁) := by
+  have hskew (j : ℕ) (τ : j.Partition) (x : YoungDiagram) :
+      skew R (schurBasis R ⟨j, τ⟩) (of _ x.card (stableSchur R (shapePartition x))) =
+        skewSchur R (ofPartition τ) x := by
+    rw [schurBasis_apply, skewSchur_def, of_stableSchur_shapePartition_ofPartition]
+  -- Only the partitions `τ` with `|τ| ≤ |λ|` have `s_τ^⊥ s_λ ≠ 0`.
+  let S : Finset (Σ n : ℕ, n.Partition) := (Finset.range (inner₁.card + 1)).sigma fun _ =>
+    Finset.univ
+  have hS : ∀ τ ∉ S, skew R (schurBasis R τ)
+      (of _ inner₁.card (stableSchur R (shapePartition inner₁))) = 0 := fun ⟨j, τ⟩ hτ => by
+    rw [hskew, skewSchur_eq_zero_of_card_lt]
+    simp only [S, Finset.mem_sigma, Finset.mem_range, Finset.mem_univ, and_true, not_lt] at hτ
+    rw [card_ofPartition]
+    omega
+  rw [skew_comp_mulLeft
+    { index := S
+      left := schurBasis R
+      right := fun τ => skew R (schurBasis R τ) _
+      eq := (comul_eq_sum_tmul_skew _ hS).symm }, Finset.sum_sigma]
+  simp only [hskew]
 
 /-- **Skewing by the empty diagram**: `s_(λ/∅) = s_λ`. -/
 @[simp]

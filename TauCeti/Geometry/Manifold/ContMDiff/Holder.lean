@@ -14,6 +14,7 @@ import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 import Mathlib.Geometry.Manifold.ContMDiff.Constructions
+import Mathlib.Geometry.Manifold.MFDeriv.FDeriv
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Normed.Module.Multilinear.Basic
 import TauCeti.Topology.MetricSpace.Holder
@@ -453,6 +454,17 @@ linear maps of the values. -/
 
 variable {F G : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G]
   [NormedSpace ℝ G] {u v : M → F}
+
+/-- In model vector spaces, local Hölder differentiability gives a Hölder estimate on the
+ordinary iterated derivative throughout an open ball. -/
+theorem ContMDiffHolderAt.exists_holderOnWith_iteratedFDeriv_ball {f : E → F} {x : E}
+    (h : ContMDiffHolderAt 𝓘(ℝ, E) 𝓘(ℝ, F) k α f x) :
+    ∃ r > 0, ∃ C : ℝ≥0, HolderOnWith C α (iteratedFDeriv ℝ k f) (Metric.ball x r) := by
+  obtain ⟨-, r, hr, C, -, -, hC⟩ := contMDiffHolderAt_iff.1 h
+  simp only [modelWithCornersSelf_coe, range_id, univ_inter, extChartAt_model_space_eq_id,
+    PartialEquiv.refl_coe, id_eq, writtenInExtChartAt_model_space] at hC
+  exact ⟨r, hr, C, hC.congr fun y hy ↦
+    iteratedFDerivWithin_of_isOpen k Metric.isOpen_ball hy⟩
 
 /-- A continuous `α`-Hölder map between normed spaces is `C^{0,α}` in the model charts. -/
 theorem _root_.HolderWith.contMDiffHolder_zero {C : ℝ≥0} {g : E → F} (hg : HolderWith C α g)

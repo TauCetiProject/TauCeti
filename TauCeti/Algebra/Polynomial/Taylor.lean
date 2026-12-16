@@ -81,6 +81,9 @@ idempotent, while that of `(X - C r) ^ 2` has coordinate `0` in order `1`.
 * `Polynomial.coeff_taylor_map_algebraMap`, `Polynomial.aeval_hasseDeriv_eq_zero_of_pow_dvd`: the
   Taylor coefficients at a point `ζ` of an `R`-algebra are the values at `ζ` of Hasse derivatives,
   and those of order less than `m` vanish on multiples of `g ^ m` when `g(ζ) = 0`.
+* `Polynomial.pow_dvd_iff_forall_aeval_hasseDeriv_eq_zero`: conversely, if moreover `g` divides
+  every polynomial vanishing at `ζ` and `g′(ζ)` is a non-zero-divisor, then the multiples of
+  `g ^ m` are the polynomials whose Hasse derivatives of order less than `m` vanish at `ζ`.
 * `Polynomial.eval_hasseDeriv_X_sub_C_pow`: the Hasse derivatives of `(X - r) ^ m` at `r`, over any
   ring.
 * `Polynomial.exists_taylor_X_pow_sub_C_eq_C_mul_add_X_pow`: Taylor expansion of `X ^ p - C b` at
@@ -99,6 +102,8 @@ idempotent, while that of `(X - C r) ^ 2` has coordinate `0` in order `1`.
 -/
 
 public section
+
+open scoped nonZeroDivisors
 
 namespace Polynomial
 
@@ -250,6 +255,37 @@ theorem aeval_hasseDeriv_eq_zero_of_pow_dvd {R B : Type*} [CommSemiring R] [Comm
     (hk : k < m) : aeval ζ (hasseDeriv k p) = 0 := by
   obtain ⟨c, hc⟩ := pow_sub_dvd_hasseDeriv_of_pow_dvd k h
   rw [hc, map_mul, map_pow, hg, zero_pow (by omega), zero_mul]
+
+/-- Let `ζ` be a root of `g` in an `R`-algebra such that `g` divides every polynomial vanishing at
+`ζ` and `g′(ζ)` is a non-zero-divisor. Then `g ^ m` divides `p` if and only if the Hasse
+derivatives of `p` of order less than `m` vanish at `ζ`. For instance `g` can be the minimal
+polynomial of a separable element over a field. -/
+theorem pow_dvd_iff_forall_aeval_hasseDeriv_eq_zero {R B : Type*} [CommSemiring R]
+    [CommSemiring B] [Algebra R B] {ζ : B} {g : R[X]} (hg : aeval ζ g = 0)
+    (hdvd : ∀ p : R[X], aeval ζ p = 0 → g ∣ p) (hd : aeval ζ (derivative g) ∈ B⁰) {m : ℕ}
+    {p : R[X]} : g ^ m ∣ p ↔ ∀ k < m, aeval ζ (hasseDeriv k p) = 0 := by
+  refine ⟨fun h k hk ↦ aeval_hasseDeriv_eq_zero_of_pow_dvd hg h hk, fun h ↦ ?_⟩
+  -- The expansion `T g = g(ζ + X)` is `X * w`, where `w(0) = g′(ζ)`.
+  set w := divX (taylor ζ (g.map (algebraMap R B)))
+  have hw : taylor ζ (g.map (algebraMap R B)) = X * w := by
+    simpa [coeff_taylor_map_algebraMap, hg] using
+      (X_mul_divX_add (taylor ζ (g.map (algebraMap R B)))).symm
+  have hw0 : w.coeff 0 = aeval ζ (derivative g) := by
+    rw [coeff_divX, coeff_taylor_map_algebraMap, hasseDeriv_one]
+  induction m generalizing p with
+  | zero => simp
+  | succ m ih =>
+    obtain ⟨q, rfl⟩ := ih fun k hk ↦ h k (by omega)
+    -- The coefficient of `X ^ m` in `T (g ^ m * q) = X ^ m * (w ^ m * T q)` is `g′(ζ) ^ m * q(ζ)`.
+    have h1 : aeval ζ (derivative g) ^ m * aeval ζ q = 0 := by
+      have := h m m.lt_add_one
+      rw [← coeff_taylor_map_algebraMap, Polynomial.map_mul, Polynomial.map_pow, taylor_mul,
+        taylor_pow, hw] at this
+      simpa [mul_pow, mul_assoc, coeff_X_pow_mul', coeff_zero_eq_eval_zero (w ^ m),
+        coeff_zero_eq_eval_zero w, ← hw0] using this
+    obtain ⟨r, rfl⟩ := hdvd q ((mul_left_mem_nonZeroDivisors_eq_zero_iff (pow_mem hd m)).1 h1)
+    rw [pow_succ]
+    exact mul_dvd_mul_left _ (dvd_mul_right g r)
 
 variable {R : Type*} [CommRing R]
 
