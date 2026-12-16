@@ -57,8 +57,9 @@ a contact vector field (`Diffeomorph.preservesDistributionLieEquiv`).
 
 * H. Geiges, *An Introduction to Contact Topology*, Cambridge University Press, 2008,
   Section 2.3 (contact vector fields and contact Hamiltonians).
-* S. Courte, S. Guillermou, *Introduction to contact geometry*, Remark 3.8 (contact vector fields
-  as sections of the contact line).
+* S. Courte and S. Guillermou, *Introduction to symplectic and contact geometry*, course notes,
+  Université Grenoble Alpes (2018), Remark 3.8, p. 36 (contact vector fields as sections of the
+  contact line).
 -/
 
 public section
