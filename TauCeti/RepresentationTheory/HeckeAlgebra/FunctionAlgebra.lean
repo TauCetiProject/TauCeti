@@ -129,7 +129,7 @@ theorem Representation.heckeOperator_ofMulAction_mapsTo_weightSpace_iff {f : G �
   -- so `f (k⁻¹ ·) = χ'(k) • f`, since the image of `e` determines a right `K`-invariant function
   have h_fun := eq_of_heckeOp_ofMulAction_single_mk_one_eq (f' := χ' k • f) hfk
     (fun x l hl ↦ by rw [← mul_assoc, hf _ l hl])
-    (hf_fin.subset fun q hq h0 ↦ hq (smul_eq_zero_of_right (χ' k) h0))
+    (hf_fin.subset (Function.support_const_smul_subset (χ' k) fun q : G ⧸ K ↦ f q.out))
     (fun x l hl ↦ by rw [Pi.smul_apply, Pi.smul_apply, hf x l hl]) h_eq
   simpa using (congrFun h_fun (k * g)).symm
 
