@@ -106,6 +106,9 @@ For a multi-index `α : Fin n → ℕ`, the blocks of lengths `αᵢ` give the w
 (`TauCeti.card_filter_multiIndexWord_eq`); a product over its letters is the monomial
 `∏ᵢ gᵢ ^ αᵢ` (`TauCeti.prod_multiIndexWord`), and a sum over its letters is `∑ᵢ αᵢ • gᵢ`
 (`TauCeti.sum_multiIndexWord`).
+
+The tuples `ω : ∀ i : Fin (n + 1), α i` with `P ω` are counted by their first entry
+(`Fin.card_filter_eq_sum_card_filter_cons`).
 -/
 
 public section
@@ -552,6 +555,14 @@ theorem prod_piFinSucc {n : ℕ} {α : Fin (n + 1) → Type*} [∀ i, Fintype (�
     ∏ w, f w = ∏ a : α 0, ∏ v : ∀ i : Fin n, α i.succ, f (Fin.cons a v) := by
   rw [← (Fin.consEquiv α).prod_comp, prod_prod_type]
   simp [Fin.consEquiv_apply]
+
+open Finset in
+/-- Count the tuples `ω : ∀ i : Fin (n + 1), α i` with `P ω` by their first entry. -/
+theorem _root_.Fin.card_filter_eq_sum_card_filter_cons {n : ℕ} {α : Fin (n + 1) → Type*}
+    [∀ i, Fintype (α i)] (P : (∀ i, α i) → Prop) [DecidablePred P] :
+    #{ω | P ω} = ∑ a, #{ω' : ∀ i : Fin n, α i.succ | P (Fin.cons a ω')} := by
+  simp only [card_filter]
+  exact sum_piFinSucc _
 
 /-- Sum over finite tuples by fixing all entries except one. -/
 theorem sum_fin_tuple_insertNth {J A : Type*} [Fintype J] [AddCommMonoid A]

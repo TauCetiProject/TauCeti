@@ -17,7 +17,7 @@ import Mathlib.Data.Nat.Cast.Commute
 import Mathlib.Tactic.Positivity
 
 /-!
-# Reciprocals of products of factorials in a division semiring
+# Reciprocal factorials and falling-factorial weights in a division semiring
 
 In a division semiring of characteristic zero, commutative or not, the reciprocal `1 / (a! b!)` of
 a product of two factorials can be rewritten with either factorial raised by one, at the cost of
@@ -34,6 +34,11 @@ In a linearly ordered `K`-algebra the images of the reciprocals `1 / k!` lie in 
 In an ordered semifield the reciprocals are positive, so for `x ≥ 0` the partial sums
 `∑_(k ≤ n) x ^ k / k!` of the exponential series are positive.
 
+The falling-factorial weights `M (M - 1) ⋯ (M - k + 1) r ^ k`, with the falling factorial
+`Nat.descFactorial M k`, have a positive sum over `k ≤ M` when `r ≥ 0` in a nontrivial
+ordered semiring. In a division semiring of characteristic zero, for `r ≠ 0` and `k ≤ M`, they are
+`M! r ^ M` times the Poisson weights `(r⁻¹) ^ (M - k) / (M - k)!` at the reversed index.
+
 ## Main results
 
 * `Nat.one_div_factorial_mul_factorial_succ_left`: `1 / (a! b!) = 1 / ((a + 1)! b!) * (a + 1)`.
@@ -46,6 +51,10 @@ In an ordered semifield the reciprocals are positive, so for `x ≥ 0` the parti
   `algebraMap K A (1 / n!) ∈ Set.Icc 0 1`.
 * `TauCeti.sum_range_succ_pow_div_factorial_pos`: in an ordered semifield, the partial sum
   `∑_(k ≤ n) x ^ k / k!` of the exponential series is positive for `x ≥ 0`.
+* `TauCeti.sum_range_descFactorial_mul_pow_pos`: in a nontrivial ordered semiring, the sum
+  `∑_(k ≤ M) M (M - 1) ⋯ (M - k + 1) r ^ k` is positive for `r ≥ 0`.
+* `TauCeti.descFactorial_mul_pow_eq_mul_inv_pow_div_factorial`: for `r ≠ 0` and `k ≤ M`,
+  `M (M - 1) ⋯ (M - k + 1) r ^ k = M! r ^ M * ((r⁻¹) ^ (M - k) / (M - k)!)`.
 -/
 
 public section
@@ -124,5 +133,28 @@ theorem sum_range_succ_pow_div_factorial_pos {K : Type*} [Semifield K] [LinearOr
     [IsStrictOrderedRing K] {x : K} (hx : 0 ≤ x) (n : ℕ) :
     0 < ∑ k ∈ range (n + 1), x ^ k / k.factorial :=
   sum_pos' (fun k _ => by positivity) ⟨0, by simp, by simp⟩
+
+/-- For `r ≥ 0` the normalizing sum `∑_(k ≤ M) M (M - 1) ⋯ (M - k + 1) rᵏ` is positive: its term
+`k = 0` is `1`. -/
+theorem sum_range_descFactorial_mul_pow_pos {K : Type*} [Semiring K] [PartialOrder K]
+    [IsOrderedRing K] [Nontrivial K] {r : K} (hr : 0 ≤ r) (M : ℕ) :
+    0 < ∑ k ∈ range (M + 1), (M.descFactorial k : K) * r ^ k :=
+  zero_lt_one.trans_le <| by
+    simpa using single_le_sum (f := fun k => (M.descFactorial k : K) * r ^ k)
+      (fun k _ => mul_nonneg (Nat.cast_nonneg _) (pow_nonneg hr k)) (mem_range.2 M.succ_pos)
+
+open scoped Nat
+
+/-- For `r ≠ 0` and `k ≤ M`, the falling-factorial weight `M (M - 1) ⋯ (M - k + 1) rᵏ` is
+`M! rᴹ` times the Poisson weight `(r⁻¹)^(M - k) / (M - k)!`. -/
+theorem descFactorial_mul_pow_eq_mul_inv_pow_div_factorial {K : Type*} [DivisionSemiring K]
+    [CharZero K] {M : ℕ} {r : K} (hr : r ≠ 0) {k : ℕ} (hk : k ≤ M) :
+    (M.descFactorial k : K) * r ^ k = M ! * r ^ M * (r⁻¹ ^ (M - k) / (M - k)!) := by
+  have hfac : (M ! : K) = (M - k)! * M.descFactorial k := by
+    exact_mod_cast (Nat.factorial_mul_descFactorial hk).symm
+  have hpow : r ^ M * r⁻¹ ^ (M - k) = r ^ k := by
+    rw [← pow_mul_pow_sub r hk, inv_pow, mul_inv_cancel_right₀ (pow_ne_zero _ hr)]
+  rw [mul_div_assoc', mul_assoc, hpow, hfac, mul_assoc, Nat.cast_comm (M - k)!,
+    mul_div_cancel_right₀ _ (Nat.cast_ne_zero.2 (M - k).factorial_ne_zero)]
 
 end TauCeti
