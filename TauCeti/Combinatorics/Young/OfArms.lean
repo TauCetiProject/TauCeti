@@ -66,11 +66,7 @@ theorem mem_ofArms {T : Finset ℕ} {c : ℕ × ℕ} :
   rw [← mem_cells]
   simp only [ofArms, mem_filter, mem_product, mem_range]
   refine ⟨And.right, fun h ↦ ⟨?_, h⟩⟩
-  have h1 : #{t ∈ T | max c.1 c.2 - min c.1 c.2 ≤ t} ≤ #T := card_filter_le _ _
-  obtain ⟨t, ht⟩ := card_pos.mp (Nat.zero_le _ |>.trans_lt h)
-  obtain ⟨ht, hdt⟩ := mem_filter.mp ht
-  have := le_sup (f := id) ht
-  rw [id] at this
+  have := lt_card_and_le_sup_of_lt_card_filter_le h
   omega
 
 /-- The diagram `ofArms T` is symmetric. -/

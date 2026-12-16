@@ -212,16 +212,8 @@ private theorem frobeniusCell_swap {A B : Finset ℕ} {c : ℕ × ℕ} :
 /-- The cells of the diagram with Frobenius coordinates `(A | B)` lie in a bounded box. -/
 private theorem frobeniusCell_lt {A B : Finset ℕ} {c : ℕ × ℕ} (hc : FrobeniusCell A B c) :
     c.1 < #A + #B + A.sup id + B.sup id + 1 ∧ c.2 < #A + #B + A.sup id + B.sup id + 1 := by
-  have key (S : Finset ℕ) (t m : ℕ) (h : m < #{x ∈ S | t ≤ x}) : m < #S ∧ t ≤ S.sup id := by
-    refine ⟨h.trans_le (card_filter_le _ _), ?_⟩
-    obtain ⟨x, hx⟩ := card_pos.1 (Nat.zero_lt_of_lt h)
-    rw [mem_filter] at hx
-    exact hx.2.trans (le_sup (f := id) hx.1)
-  rcases hc with ⟨h1, h2⟩ | ⟨h1, h2⟩
-  · have := key A _ _ h2
-    omega
-  · have := key B _ _ h2
-    omega
+  rcases hc with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;>
+    have := lt_card_and_le_sup_of_lt_card_filter_le h2 <;> omega
 
 /-- When `#A = #B` and more than `i` elements of `A` are at least `j - i`, as for a cell `(i, j)`
 on or above the diagonal, every `(i', j') ≤ (i, j)` is a cell of the diagram with Frobenius

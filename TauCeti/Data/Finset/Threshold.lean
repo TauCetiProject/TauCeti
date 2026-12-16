@@ -19,6 +19,8 @@ naturals closed under going down is the range of its cardinality.
 ## Main results
 
 * `Finset.card_filter_le_le_card_filter_le_add`: at most `t' - t` elements of `A` lie in `[t, t')`.
+* `Finset.lt_card_and_le_sup_of_lt_card_filter_le`: a count above `m` at the threshold `t` gives
+  `m < #A` and `t ≤ A.sup id`.
 * `Finset.card_filter_le_succ_lt_iff`: the count drops from `x` to `x + 1` exactly when `x ∈ A`.
 * `Finset.eq_of_forall_card_filter_le_eq`: the counts determine the set.
 * `Finset.mem_iff_lt_card_of_isLowerSet`: a lower set `S` of naturals is `{i | i < #S}`.
@@ -41,6 +43,15 @@ theorem card_filter_le_le_card_filter_le_add (A : Finset ℕ) (t t' : ℕ) :
     · exact Or.inl ⟨hx.1, h'⟩
     · exact Or.inr ⟨hx.2, h'⟩
   exact (card_le_card hsub).trans ((card_union_le _ _).trans (by simp))
+
+/-- If more than `m` elements of `A` are at least `t`, then `A` has more than `m` elements and
+`t` is at most its supremum. -/
+theorem lt_card_and_le_sup_of_lt_card_filter_le {A : Finset ℕ} {t m : ℕ}
+    (h : m < #{x ∈ A | t ≤ x}) : m < #A ∧ t ≤ A.sup id := by
+  refine ⟨h.trans_le (card_filter_le _ _), ?_⟩
+  obtain ⟨x, hx⟩ := card_pos.1 (Nat.zero_lt_of_lt h)
+  rw [mem_filter] at hx
+  exact hx.2.trans (le_sup (f := id) hx.1)
 
 /-- The number of elements of `A` that are at least `x` drops from `x` to `x + 1` exactly when
 `x ∈ A`. -/
