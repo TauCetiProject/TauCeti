@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.ModularForms.Fricke.LevelOne
 public import TauCeti.NumberTheory.ModularForms.LevelOne.DeligneCongruence
 
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
-import TauCeti.NumberTheory.Padics.RingHoms
+import TauCeti.NumberTheory.Padics.PowerSeries.Expand
 
 /-!
 # A level-`p` form congruent to `1` whose Fricke image is divisible by `p`
@@ -25,8 +25,9 @@ level-one Eisenstein series `E_k` is such a form whenever its multiplier `-2k / 
 of level `Γ₁(p)` has expansion `F - p ^ k · F(q ^ p)`, so it is still congruent to `1` modulo
 `p`. By `TauCeti/NumberTheory/ModularForms/Fricke/LevelOne.lean` its Fricke image is
 `W_p g = p ^ (k - 1) · (V_p f - V₁ f)`, with expansion `p ^ (k - 1) · (F(q ^ p) - F)`. Since `F` is
-congruent to `1`, so is `F(q ^ p)`, and `F(q ^ p) - F` is divisible by `p`: every coefficient of
-`W_p g` has `p`-adic valuation at least `k`. For the normalized operator `𝒲_p` in even weight,
+congruent to `1`, so is `F(q ^ p)`, and `F(q ^ p) - F` is divisible by `p`
+(`PowerSeries.norm_coeff_C_zpow_mul_expand_sub_le`): every coefficient of `W_p g` has `p`-adic
+valuation at least `k`. For the normalized operator `𝒲_p` in even weight,
 `𝒲_p g = p ^ (k / 2) · (V_p f - V₁ f)` has every coefficient of valuation at least `1 + k / 2`.
 
 This is the auxiliary form of Ribet's trace step removing the last factor `Γ₀(ℓ)` from the
@@ -63,34 +64,6 @@ noncomputable section
 open Matrix.SpecialLinearGroup CongruenceSubgroup UpperHalfPlane PowerSeries ModularForm
 
 open scoped MatrixGroups ModularForm Pointwise
-
-namespace TauCeti.ModularForm
-
-variable {p : ℕ} [Fact p.Prime]
-
-/-- If the rational power series `S` has a `p`-integral lift reducing to `1`, every coefficient
-of `p ^ j · (S(q ^ p) - S)` has `p`-adic norm at most `p ^ (-(j + 1))`: the difference
-`S(q ^ p) - S` lifts to `T(q ^ p) - T`, which reduces to `1 - 1 = 0`. -/
-private theorem norm_coeff_C_zpow_mul_expand_sub_le {S : ℚ⟦X⟧} {T : ℤ_[p]⟦X⟧}
-    (hT : S.map (Rat.castHom ℚ_[p]) = T.map (algebraMap ℤ_[p] ℚ_[p]))
-    (h1 : T.map PadicInt.toZMod = 1) (j : ℤ) (n : ℕ) :
-    ‖((C ((p : ℚ) ^ j) * (S.expand p (Fact.out : p.Prime).ne_zero - S)).coeff n : ℚ_[p])‖ ≤
-      (p : ℝ) ^ (-(j + 1)) := by
-  have hp0 := (Fact.out : p.Prime).ne_zero
-  set D := T.expand p hp0 - T
-  have hc : ((S.expand p hp0 - S).coeff n : ℚ_[p]) = (D.coeff n : ℚ_[p]) := by
-    have hD : (S.expand p hp0 - S).map (Rat.castHom ℚ_[p]) = D.map (algebraMap ℤ_[p] ℚ_[p]) := by
-      simp [D, hT]
-    simpa [coeff_expand, apply_ite] using congrArg (coeff n) hD
-  have hDn : ‖D.coeff n‖ ≤ (p : ℝ)⁻¹ := PadicInt.norm_le_inv_of_toZMod_eq_zero <| by
-    simpa using congrArg (coeff n) (show D.map PadicInt.toZMod = 0 by simp [D, h1])
-  rw [coeff_C_mul]
-  push_cast
-  rw [hc, norm_mul, Padic.norm_p_zpow, neg_add, zpow_add₀ (Nat.cast_ne_zero.mpr hp0),
-    zpow_neg_one]
-  exact mul_le_mul_of_nonneg_left hDn (by positivity)
-
-end TauCeti.ModularForm
 
 namespace ModularForm
 

@@ -45,6 +45,8 @@ finite field with `q` elements, the iterates of `expand q` are the `q ^ j`-th po
   `1` does not change the `n`-th coefficient.
 * `PowerSeries.X_pow_dvd_expand_sub_C_constantCoeff`: an expanded series agrees with its
   constant coefficient modulo the corresponding power of `X`.
+* `PowerSeries.map_expand_sub_self_eq_zero`: a ring homomorphism sending `f` to a constant sends
+  `f (X ^ p) - f` to `0`.
 * `PowerSeries.linearIndependent_expand_of_exists_coeff_ne_zero`,
   `PowerSeries.linearIndependent_expand_iff`: over a commutative ring without zero divisors, the
   expansions `f (X ^ d)` over `d : ℕ+` are linearly independent when `f` has a nonzero coefficient
@@ -230,6 +232,12 @@ theorem X_pow_dvd_expand_sub_C_constantCoeff (p : ℕ) (hp : p ≠ 0) (f : R⟦X
   obtain ⟨g, hg⟩ := X_dvd_iff.2 (by simp : constantCoeff (f - C (constantCoeff f)) = 0)
   refine ⟨expand p hp g, ?_⟩
   rw [← expand_C p hp, ← map_sub, hg, map_mul, expand_X]
+
+/-- If a ring homomorphism sends the series `φ` to a constant, it sends `φ (X ^ p) - φ` to `0`,
+since expansion fixes constants. -/
+theorem map_expand_sub_self_eq_zero {S : Type*} [CommRing S] (p : ℕ) (hp : p ≠ 0)
+    {f : R →+* S} {φ : R⟦X⟧} {c : S} (h : φ.map f = C c) : (expand p hp φ - φ).map f = 0 := by
+  rw [map_sub, map_expand, h, expand_C, sub_self]
 
 /-- **Linear independence of expanded power series.** Over a commutative ring without zero divisors,
 if `f` has a nonzero coefficient of positive degree, then the expanded series `f (X ^ d)` for
