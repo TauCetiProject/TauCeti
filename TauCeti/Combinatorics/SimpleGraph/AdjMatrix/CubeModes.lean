@@ -14,9 +14,9 @@ public import TauCeti.Combinatorics.SimpleGraph.Prod
 
 Defines the open 3D cube `P_N □ P_N □ P_N` (`openCubeGraph`), its real adjacency matrix
 (`openCubeAdj`), and the product sine modes (`cubeSinVec`). Proves that `cubeSinVec N i j k`
-satisfies the eigenvalue equation of `openCubeAdj N` with eigenvalue
-`2 cos(π i / (N + 1)) + 2 cos(π j / (N + 1)) + 2 cos(π k / (N + 1))` (giving a nonzero
-eigenvector for `1 ≤ i, j, k ≤ N`, and vanishing outside that range), and at `N = 4` the
+(whose components are `sin (π * m * (x + 1) / (N + 1))` for every index `m : ℕ`, vanishing when
+any index is `0` or `N + 1`) satisfies the eigenvalue equation of `openCubeAdj N` with eigenvalue
+`2 cos(π i / (N + 1)) + 2 cos(π j / (N + 1)) + 2 cos(π k / (N + 1))`, and at `N = 4` the
 fundamental mode `(1, 1, 1)` has eigenvalue `3 φ`.
 
 ## Main results
@@ -66,9 +66,9 @@ theorem cubeSinVec_apply (N i j k : ℕ) (x : (Fin N × Fin N) × Fin N) :
     cubeSinVec N i j k x = pathSinVec N i x.1.1 * pathSinVec N j x.1.2 * pathSinVec N k x.2 := by
   rw [cubeSinVec]
 
-/-- `cubeSinVec N i j k` satisfies the `openCubeAdj N` eigenvalue equation with eigenvalue equal
-to the sum of the three path eigenvalues (a nonzero eigenvector for `1 ≤ i, j, k ≤ N`; zero
-outside that range). -/
+/-- `cubeSinVec N i j k` (with sine components at every index `i, j, k : ℕ`, vanishing when any
+index is `0` or `N + 1`) satisfies the `openCubeAdj N` eigenvalue equation with eigenvalue equal
+to the sum of the three path eigenvalues. -/
 theorem openCubeAdj_mulVec_cubeSinVec (N i j k : ℕ) :
     openCubeAdj N *ᵥ cubeSinVec N i j k =
       (2 * cos (π * i / (N + 1)) + 2 * cos (π * j / (N + 1)) +

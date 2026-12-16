@@ -19,6 +19,8 @@ The adjacency matrix of the box (Cartesian) product `G □ H` is the Kronecker s
 ## Main results
 
 * `SimpleGraph.adjMatrix_boxProd`: `A(G □ H) = A(G) ⊗ I + I ⊗ A(H)`.
+* `SimpleGraph.adjMatrix_boxProd_mulVec`: pointwise product of solutions to the eigenvalue
+  equations of `G` and `H` solves the eigenvalue equation of `G □ H` with eigenvalue `a + b`.
 
 The commutativity of the two summands is `Matrix.commute_kronecker_one_one_kronecker`,
 in `TauCeti.LinearAlgebra.Matrix.Kronecker.Basic`.
@@ -50,7 +52,7 @@ theorem adjMatrix_boxProd [DecidableRel (G □ H).Adj] (R : Type*) [NonAssocSemi
 omit [DecidableEq V] [DecidableEq W] in
 /-- The pointwise product of solutions to `G.adjMatrix R *ᵥ u = a • u` and
 `H.adjMatrix R *ᵥ w = b • w` satisfies the eigenvalue equation of `G □ H` with eigenvalue
-`a + b` (and is an eigenvector whenever `u` and `w` are nonzero). -/
+`a + b`. -/
 theorem adjMatrix_boxProd_mulVec [Fintype V] [Fintype W] [DecidableRel (G □ H).Adj]
     (R : Type*) [CommSemiring R] {u : V → R} {w : W → R} {a b : R}
     (hu : G.adjMatrix R *ᵥ u = a • u) (hw : H.adjMatrix R *ᵥ w = b • w) :
