@@ -429,33 +429,36 @@ theorem continuousLinearMapAt_zeroOneFrame_mgradient {y : ℂ}
   have hxT : x ∈ Tt.baseSet := A.symm_mem_tangent_baseSet i hy.1
   set w := TauCeti.Manifold.mgradient 𝓘(ℝ, ℂ) (fun x' ↦ g (A.chart i x')) x
   set t := Tt.continuousLinearMapAt ℝ x w
+  -- The inverse chart cancels near y, even for a function with no derivative there.
+  have hder (v : TangentSpace 𝓘(ℝ, ℂ) x) :
+      mvfderiv 𝓘(ℝ, ℂ) (fun x' ↦ g (A.chart i x')) x v =
+        fderiv ℝ g y (Tt.continuousLinearMapAt ℝ x v) := by
+    have heq : (fun x' ↦ g (A.chart i x')) ∘ (A.chart i).symm =ᶠ[𝓝 y] g :=
+      ((A.chart i).eventually_right_inverse hy.1).mono fun _ hz ↦ congrArg g hz
+    rw [mvfderiv_apply_eq_fderiv_comp_symm (IsManifold.chart_mem_maximalAtlas (A.center i)) hx,
+      (A.chart i).right_inv hy.1, heq.fderiv_eq]
+    -- The chart derivative takes values in the tangent space of the plane, identified
+    -- with ℂ by the model chart. Its value on v is exactly the tangent reading of v.
+    have hT := TangentBundle.continuousLinearMapAt_trivializationAt (I := 𝓘(ℝ, ℂ)) hx
+    rw [extChartAt_coe, modelWithCornersSelf_coe, Function.id_comp] at hT
+    exact congrArg (fderiv ℝ g y) (DFunLike.congr_fun hT.symm v)
   -- Pair the gradient against each coordinate direction using the conformal metric.
   have hd (u : ℂ) : A.chartConformalFactor i y * ⟪t, u⟫ = fderiv ℝ g y u := by
     have h := A.inner_eq_chartConformalFactor_mul i hy.1 hJ w (Tt.symmL ℝ x u)
     rw [Tt.continuousLinearMapAt_symmL hxT] at h
-    have hder := mfderiv_eq_fderiv_comp_of_eqOn (𝕜 := ℝ) (e := A.chart i)
-      (IsManifold.chart_mem_maximalAtlas (A.center i))
-      (f := fun x' ↦ g (A.chart i x')) (h := g) (fun _ _ ↦ rfl) (y := x) hx
-    rw [(A.chart i).right_inv hy.1] at hder
-    rw [← h, TauCeti.Manifold.inner_mgradient, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
-      NormedSpace.fromTangentSpace_apply, hder]
-    have hT := TangentBundle.continuousLinearMapAt_trivializationAt (I := 𝓘(ℝ, ℂ)) hx
-    -- In the model space, extending the chart composes it with the identity.
-    rw [extChartAt_coe, modelWithCornersSelf_coe, Function.id_comp] at hT
-    -- The intermediate tangent space at the chart point is definitionally the model plane.
-    erw [ContinuousLinearMap.comp_apply, ← hT]
-    exact congrArg (fderiv ℝ g y) (Tt.continuousLinearMapAt_symmL (R := ℝ) hxT u)
+    rw [← h, TauCeti.Manifold.inner_mgradient, hder, Tt.continuousLinearMapAt_symmL hxT]
   have ht : A.chartConformalFactor i y • t =
       fderiv ℝ g y 1 • (1 : ℂ) + fderiv ℝ g y Complex.I • Complex.I := by
     apply Complex.ext
     · simpa [Complex.inner, Complex.real_smul] using hd 1
     · simpa [Complex.inner, Complex.real_smul] using hd Complex.I
-  have hframe := A.coord_zeroOneFrame i k (A.mem_tangentHom_triv_baseSet_iff.1 hy.2)
-  rw [coord_tangentHom, ContinuousLinearMap.inCoordinates] at hframe
-  have h := DFunLike.congr_fun hframe t
-  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
-    Tt.symmL_continuousLinearMapAt hxT] at h
-  refine h.trans ?_
+  have hx' := A.mem_tangentHom_triv_baseSet_iff.1 hy.2
+  have hframe := DFunLike.congr_fun (A.coord_zeroOneFrame i k hx') t
+  rw [coord_tangentHom, ContinuousLinearMap.inCoordinates_eq hxT hx'.2,
+    Trivialization.coe_continuousLinearEquivAt_eq', Trivialization.symm_continuousLinearEquivAt_eq',
+    ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
+    Tt.symmL_continuousLinearMapAt hxT] at hframe
+  refine hframe.trans ?_
   rw [eq_inv_smul_iff₀ (A.chartConformalFactor_pos i hy.1).ne']
   rw [← map_smul, ht, map_add, map_smul, map_smul,
     ContinuousLinearMap.antilinearOfOneL_apply_apply_one]
@@ -546,19 +549,19 @@ theorem coord_formalAdjoint_eq
       (c.hasFDerivAt.comp y hrd.hasFDerivAt).fderiv
     have hgrad := A.continuousLinearMapAt_zeroOneFrame_mgradient i hy hJ (fun z ↦ c (r z)) k
     rw [hfd] at hgrad
+    simp only [ContinuousLinearMap.comp_apply, c, LinearMap.coe_toContinuousLinearMap'] at hgrad
     have hK : (A.triv i).continuousLinearMapAt ℝ x (hD.formalAdjoint cov (A.zeroOneFrame i k) x) =
         A.coord i (hD.formalAdjoint cov (A.zeroOneFrame i k)) y :=
       (A.coord_eq_continuousLinearMapAt (i := i) hxV _).symm
     have hc : A.tangentHom.coord i η (A.chart i x) 1 = r y :=
       congrArg (fun t ↦ A.tangentHom.coord i η t 1) hyx
-    rw [map_sub, map_smul, hK, hc]
-    exact congrArg _ hgrad
+    rw [map_sub, map_smul, hK, hc, hgrad]
   rw [A.coord_eq_continuousLinearMapAt (i := i) hxV _,
     A.formalAdjoint_eq_sum_zeroOneFrame i hD cov hy.2 hη01 (by rwa [hyx]), map_sum,
     Finset.sum_congr rfl fun k _ ↦ hterm k, Finset.sum_sub_distrib, chartZeroOneZeroOrder_apply,
     ← Finset.smul_sum, Finset.sum_sub_distrib]
-  simp only [Basis.coord_apply, smul_comm (_ : ℝ) Complex.I, ← Finset.smul_sum, b.sum_repr]
-  rfl
+  simp only [b, r, Basis.coord_apply, smul_comm (_ : ℝ) Complex.I, ← Finset.smul_sum,
+    (finBasis ℝ F).sum_repr]
 
 variable {n : ℕ∞ω} [ENat.LEInfty n] [IsContMDiffRiemannianBundle 𝓘(ℝ, ℂ) n F V]
   [_root_.CovariantDerivative.ContMDiffCovariantDerivative cov ∞]
