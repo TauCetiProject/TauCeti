@@ -217,7 +217,7 @@ theorem landscape_lipschitz_bounded (D : Multiset (ℝ × ℝ)) (k : ℕ) (s t :
 /-- A matching of cost at most `η ≥ 0` between the diagrams of `D` and `D'` does not decrease,
 up to `η`, the number of bars above each level `r > η`: the bars of `D` with tent value at least
 `r` at `t` are at most as many as the bars of `D'` with tent value at least `r - η` at `t`. -/
-theorem card_filter_le_barTent_of_cost_le {D D' : Multiset (ℝ × ℝ)}
+theorem card_filter_barTent_le_card_filter_of_cost_le {D D' : Multiset (ℝ × ℝ)}
     (M : Matching (Diagram.ofMultiset D) (Diagram.ofMultiset D')) {η r t : ℝ} (hη : 0 ≤ η)
     (hM : M.cost ≤ ENNReal.ofReal η) (hr : η < r) :
     (D.filter fun p => r ≤ barTent p t).card ≤ (D'.filter fun p => r - η ≤ barTent p t).card := by
@@ -257,7 +257,7 @@ theorem landscape_le_landscape_add_of_cost_le {D D' : Multiset (ℝ × ℝ)}
     (M : Matching (Diagram.ofMultiset D) (Diagram.ofMultiset D')) {η : ℝ} (hη : 0 ≤ η)
     (hM : M.cost ≤ ENNReal.ofReal η) (k : ℕ) (t : ℝ) :
     landscape D k t ≤ landscape D' k t + η :=
-  landscape_le_landscape_add hη fun _ hr ↦ card_filter_le_barTent_of_cost_le M hη hM hr
+  landscape_le_landscape_add hη fun _ hr ↦ card_filter_barTent_le_card_filter_of_cost_le M hη hM hr
 
 /-- **Stability of persistence landscapes**: the landscape functions of two finite multisets of
 bars differ by at most the bottleneck distance of their diagrams. -/
