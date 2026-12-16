@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Separated
 public import TauCeti.AlgebraicGeometry.Hilbert.RelativeDivisor
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.FiniteFlatDescent
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Dimension
+import TauCeti.AlgebraicGeometry.Morphisms.Proper
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.SourceDescent
 
 /-!
@@ -76,10 +77,9 @@ private theorem smooth_and_isProper_of_effectiveCartierAddition {d : ℕ} {H H' 
   have : Smooth (p ≫ H'.hom) := hp ▸ inferInstance
   have : IsProper (p ≫ H'.hom) := hp ▸ inferInstance
   have : LocallyOfFinitePresentation H'.hom := .of_comp_isFinite_flat_surjective p H'.hom
-  have : UniversallyClosed H'.hom := .of_comp_surjective p H'.hom
   have : IsSeparated H'.hom :=
     isSeparated_of_representableBy_relativeEffectiveCartierDegreeSubfunctor f (d + 1) e'
-  exact ⟨Smooth.of_comp_surjective p H'.hom, ⟨⟩⟩
+  exact ⟨Smooth.of_comp_surjective p H'.hom, IsProper.of_comp_surjective p H'.hom⟩
 
 private theorem smooth_and_isProper_of_representableBy (d : ℕ)
     (hd : ∀ n < d, (relativeEffectiveCartierDegreeSubfunctor f n).toFunctor.IsRepresentable)
