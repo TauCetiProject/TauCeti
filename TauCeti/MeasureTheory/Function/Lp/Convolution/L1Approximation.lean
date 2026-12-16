@@ -64,14 +64,14 @@ theorem tendsto_addConvolutionL_apply_comp_inv_smul {k : E → 𝕜} (hk : Integ
     (T.continuous.tendsto f).comp h
 
 omit hT in
-/-- Applying a bounded L¹ operator to dilations of a kernel with L¹ norm one produces
+/-- Applying a bounded L¹ operator to dilations of a kernel with L¹ norm at most one produces
 kernels of norm at most the operator norm, at every scale. -/
 theorem norm_apply_comp_inv_smul_toL1_le {k : E → 𝕜} (hk : Integrable k μ)
-    (hknorm : ∫ x, ‖k x‖ ∂μ = 1) (ε : ℝ) :
+    (hknorm : ∫ x, ‖k x‖ ∂μ ≤ 1) (ε : ℝ) :
     ‖T ((hk.inv_pow_finrank_smul_comp_inv_smul ε).toL1 _)‖ ≤ ‖T‖ := by
   apply T.unit_le_opNorm
   rw [L1.norm_of_fun_eq_integral_norm]
-  exact (TauCeti.integral_norm_inv_pow_finrank_smul_comp_inv_smul_le k ε).trans_eq hknorm
+  exact (TauCeti.integral_norm_inv_pow_finrank_smul_comp_inv_smul_le k ε).trans hknorm
 
 /-- A bound on the images of an approximate identity bounds a translation-invariant L¹
 operator. It suffices that the kernel bound hold eventually as the scale tends to zero. -/
@@ -102,7 +102,7 @@ theorem tendsto_norm_apply_comp_inv_smul_toL1 {k : E → 𝕜} (hk : Integrable 
     have hy := Lp.norm_addConvolutionL_apply_le
       (T ((hk.inv_pow_finrank_smul_comp_inv_smul ε).toL1 _)) f
     exact lt_of_mul_lt_mul_right (hε.trans_le hy) (norm_nonneg f)
-  · exact .of_forall fun ε ↦ (T.norm_apply_comp_inv_smul_toL1_le hk hknorm ε).trans_lt hb
+  · exact .of_forall fun ε ↦ (T.norm_apply_comp_inv_smul_toL1_le hk hknorm.le ε).trans_lt hb
 
 /-- Every translation-invariant scalar L¹ operator is a strong limit of convolution
 operators with L¹ kernels bounded by its norm. The kernel norms converge to that norm. -/
@@ -115,7 +115,7 @@ theorem exists_addConvolutionL_approximation :
   have hk := L1.integrable_coeFn k
   rw [L1.norm_eq_integral_norm] at hknorm
   exact ⟨fun ε ↦ T ((hk.inv_pow_finrank_smul_comp_inv_smul ε).toL1 _),
-    T.norm_apply_comp_inv_smul_toL1_le hk hknorm,
+    T.norm_apply_comp_inv_smul_toL1_le hk hknorm.le,
     T.tendsto_addConvolutionL_apply_comp_inv_smul hT hk hk1,
     T.tendsto_norm_apply_comp_inv_smul_toL1 hT hk hk1 hknorm⟩
 

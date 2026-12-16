@@ -276,7 +276,8 @@ theorem compLpL_addConvolutionL {𝕜 Y : Type*} [NontriviallyNormedField 𝕜] 
 section CommGroup
 
 variable {H 𝕜 : Type*} [AddCommGroup H] [MeasurableSpace H]
-  [MeasurableAdd₂ H] [MeasurableNeg H] [RCLike 𝕜]
+  [MeasurableAdd₂ H] [MeasurableNeg H] [NontriviallyNormedField 𝕜]
+  [NormedSpace ℝ 𝕜] [SMulCommClass ℝ 𝕜 𝕜]
   {ν : Measure H} [SFinite ν] [ν.IsAddLeftInvariant] [ν.IsNegInvariant]
 
 /-- Scalar L¹ convolution on an additive commutative group is commutative. -/
