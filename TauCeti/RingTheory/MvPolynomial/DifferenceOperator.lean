@@ -14,6 +14,7 @@ public import Mathlib.RingTheory.Localization.Integer
 import Mathlib.Algebra.Ring.Action.Field
 import TauCeti.LinearAlgebra.AffineSpace.AffineEquiv
 import TauCeti.LinearAlgebra.AffineSpace.AffineMap
+import TauCeti.RingTheory.Localization.AsSubring
 
 /-!
 # Difference operators with rational coefficients
@@ -250,8 +251,8 @@ theorem reflectionDenominators_le_nonZeroDivisors :
     reflectionDenominators G ≤ nonZeroDivisors (MvPolynomial σ K) := by
   refine reflectionDenominators_le_iff.2 fun ℓ v hv s _ _ ↦ mem_nonZeroDivisors_of_ne_zero ?_
   intro h
-  have hℓ : ℓ = AffineMap.const K (σ → K) 0 := AffineMap.ext fun x ↦ by
-    rw [← AffineMap.eval_toMvPolynomial, h, map_zero, AffineMap.const_apply]
+  have hℓ : ℓ = AffineMap.const K (σ → K) 0 :=
+    AffineMap.toMvPolynomial_injective (by rw [h, AffineMap.toMvPolynomial_const, map_zero])
   exact AffineMap.ne_const_zero_of_linear_eq_two hv hℓ
 
 variable (G) in
@@ -272,10 +273,8 @@ instance : IsLocalization (reflectionDenominators G) (reflectionLocalization G) 
 polynomial divided by a product of equations of affine reflections in `G`. -/
 theorem mem_reflectionLocalization_iff {x : FractionRing (MvPolynomial σ K)} :
     x ∈ reflectionLocalization G ↔ ∃ p, ∃ d ∈ reflectionDenominators G,
-      x = algebraMap (MvPolynomial σ K) _ p * (algebraMap (MvPolynomial σ K) _ d)⁻¹ := by
-  rw [reflectionLocalization, Localization.subalgebra.ofField, ← SetLike.mem_coe,
-    Subalgebra.coe_copy]
-  simp only [Set.mem_ofPred_eq, exists_prop]
+      x = algebraMap (MvPolynomial σ K) _ p * (algebraMap (MvPolynomial σ K) _ d)⁻¹ :=
+  Localization.subalgebra.mem_ofField_iff _ _
 
 /-- The inverse of an allowed denominator lies in `MvPolynomial.reflectionLocalization G`. -/
 theorem inv_algebraMap_mem_reflectionLocalization {d : MvPolynomial σ K}
