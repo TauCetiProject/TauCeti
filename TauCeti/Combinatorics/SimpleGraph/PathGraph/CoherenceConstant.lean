@@ -23,8 +23,8 @@ Here the constant is expressed through the largest adjacency eigenvalue
 ## Main results
 
 - `TauCeti.Coherence.largestEigenvalue_pathGraph_eq_two_mul_cos_theta` : `λ₁(P_d) = 2 cos θ_d`.
-- `TauCeti.Coherence.coherenceConstantSq_eq_largestEigenvalue` : `C_N(d)²` written with the index
-  `λ₁(P_d)` of the path graph.
+- `TauCeti.Coherence.coherenceConstantSq_eq_ratFun_largestEigenvalue` : `C_N(d)²` written with the
+  index `λ₁(P_d)` of the path graph.
 - `TauCeti.Coherence.coherenceConstantSq_four_eq` : `C_N(4)² = (99 - 42 √5) / 5`, obtained from
   `λ₁(P_4) = φ`.
 
@@ -79,7 +79,7 @@ theorem largestEigenvalue_pathGraph_eq_two_mul_cos_theta {d : ℕ} [Nonempty (Fi
 
 /-- `C_N(d)²` through the index `λ₁(P_d)` of the path graph: with `λ₁ = 2 cos θ_d`,
 `sin² θ_d = 1 - (λ₁ / 2)²`. -/
-theorem coherenceConstantSq_eq_largestEigenvalue {d : ℕ} [Nonempty (Fin d)] :
+theorem coherenceConstantSq_eq_ratFun_largestEigenvalue {d : ℕ} [Nonempty (Fin d)] :
     coherenceConstantSq d =
       2 * ((d : ℝ) - 1) /
           (((d : ℝ) + 1) * ((SimpleGraph.pathGraph d).largestEigenvalue / 2) ^ 2) *
@@ -92,7 +92,7 @@ theorem coherenceConstantSq_eq_largestEigenvalue {d : ℕ} [Nonempty (Fin d)] :
 (`SimpleGraph.largestEigenvalue_pathGraph_four`), with `φ = (1 + √5) / 2`. -/
 theorem coherenceConstantSq_four_eq :
     coherenceConstantSq 4 = (99 - 42 * √5) / 5 := by
-  rw [coherenceConstantSq_eq_largestEigenvalue, SimpleGraph.largestEigenvalue_pathGraph_four,
+  rw [coherenceConstantSq_eq_ratFun_largestEigenvalue, SimpleGraph.largestEigenvalue_pathGraph_four,
     Real.goldenRatio]
   have h5 : √5 ^ 2 = (5 : ℝ) := Real.sq_sqrt (by norm_num)
   simp only [Nat.cast_ofNat]
