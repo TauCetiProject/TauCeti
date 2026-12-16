@@ -235,7 +235,7 @@ theorem exists_simple_martingale_restrict_eLpNorm_sub_lt (hf : MartingaleOnCover
   have hgG (j : ℕ) : StronglyMeasurable[G j] (g j) :=
     ((stronglyMeasurable_condExp.sub (stronglyMeasurable_condExp.mono (G.mono (Nat.zero_le j)))).add
       ((hhG 0 (Nat.zero_le n)).mono (G.mono (Nat.zero_le j)))).indicator (hsG j)
-  refine ⟨G, g, ⟨hgG, fun i j hij ↦ (condExp_congr_ae (hgae j)).trans
+  refine ⟨G, g, ⟨hgG, fun {i j} hij ↦ (condExp_congr_ae (hgae j)).trans
       ((hM.condExp_ae_eq hij).trans (hgae i).symm)⟩, hGle, hAG, hsG 0, hGfin,
     fun j ↦ ⟨(hgG j).finite_range_of_finite_measurableSet (hGfin j),
       fun ω hω ↦ indicator_of_notMem hω _⟩, fun j hj ↦ ?_, fun h0 ↦ ?_⟩
