@@ -73,7 +73,7 @@ theorem _root_.OrderMonoidIso.exists_isLeast_and_toSubgroup_eq_zpowers {Δ : Con
     simpa [ϖ] using e.symm.strictMono (Multiplicative.ofAdd_lt.mpr zero_lt_one)
   have htop : Subgroup.zpowers ϖ = ⊤ :=
     e.toMulEquiv.zpowers_eq_top_of_apply_eq_ofAdd_one (by simp [ϖ])
-  refine ⟨ϖ, ⟨hϖ, fun γ hγ ↦ ?_⟩, Subgroup.ext fun x ↦ ⟨fun hx ↦ ?_, ?_⟩⟩
+  refine ⟨ϖ, ⟨hϖ, fun γ hγ ↦ ?_⟩, ?_⟩
   · by_cases hγΔ : γ ∈ Δ
     · -- Inside `Δ ≃ ℤ`, every element above `1` is at least the image of `1`.
       have h1 : (1 : Multiplicative ℤ) < e ⟨γ, hγΔ⟩ := by
@@ -84,10 +84,8 @@ theorem _root_.OrderMonoidIso.exists_isLeast_and_toSubgroup_eq_zpowers {Δ : Con
       exact Subtype.coe_le_coe.mpr hle
     · -- Outside `Δ`, an element above `1` lies above all of `Δ`, by convexity.
       exact (Δ.lt_of_notMem_of_one_le hγΔ hγ.le ϖ.property).le
-  · obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.mp (htop ▸ Subgroup.mem_top (⟨x, hx⟩ : Δ))
-    exact Subgroup.mem_zpowers_iff.mpr ⟨k, by simpa using congrArg Subtype.val hk⟩
-  · rintro ⟨k, rfl⟩
-    exact zpow_mem ϖ.property k
+  · simpa only [MonoidHom.map_zpowers, Subgroup.map_top, Subgroup.range_subtype,
+      Subgroup.subtype_apply] using (congrArg (Subgroup.map Δ.toSubgroup.subtype) htop).symm
 
 end Group
 
