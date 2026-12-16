@@ -36,9 +36,10 @@ Through the Klein form `𝔨` (`PeriodPair.kleinForm`), the torsion values of `�
 `|θ[u]| = |𝔨(u + t; Λ)|` for every `u`, and `‖ι θ[u]‖ = ‖ι 𝔨(u + t; Λ)‖` at every torsion point
 `u`, for `ι` into any seminormed ring with multiplicative norm
 (`norm_torsionValue_translatedTheta`, `norm_map_torsionValue_translatedTheta`); both use that
-`𝔨(t; Λ)` is a fourth root of unity (`kleinForm_pow_four`). Finally, ultrametric integrality of
-degree-`k` torsion values is preserved by twisted translation by any torsion point
-(`PeriodPair.norm_map_torsionValue_twistedTranslate_le_one`) and by pullback along any degree-`N`
+`𝔨(t; Λ)` is a fourth root of unity (`kleinForm_pow_four`). Finally, integrality of
+degree-`k` torsion values under a ring homomorphism into a seminormed ring is preserved by twisted
+translation by any torsion point (with multiplicative norm,
+`PeriodPair.norm_map_torsionValue_twistedTranslate_le_one`) and by pullback along any degree-`N`
 isogeny (`PeriodPair.norm_map_torsionValue_comp_mul_le_one`).
 
 ## Provenance
@@ -471,29 +472,31 @@ namespace PeriodPair
 
 /-- If `f` has integral degree-`k` torsion values at `ι` for `L`, then so does its twisted
 translate `T_v f` by any torsion point `v` (`m * v ∈ Λ`, `m ≠ 0`). -/
-theorem norm_map_torsionValue_twistedTranslate_le_one {L : PeriodPair} {k : ℕ}
-    {K : Type*} [NormedField K] [IsUltrametricDist K] (ι : ℂ →+* K) {f : ℂ → ℂ}
+theorem norm_map_torsionValue_twistedTranslate_le_one (L : PeriodPair) {k : ℕ}
+    {K : Type*} [SeminormedRing K] [NormMulClass K] (ι : ℂ →+* K) {f : ℂ → ℂ}
     (hf_int : ∀ u : ℂ, ∀ n : ℕ, n ≠ 0 → (n : ℂ) * u ∈ L.lattice →
       ‖ι ((k • ZLattice.sigmaSignData L.lattice).torsionValue f u)‖ ≤ 1)
     {v : ℂ} {m : ℕ} (hm : m ≠ 0) (hmv : (m : ℂ) * v ∈ L.lattice)
     {u : ℂ} {n : ℕ} (hn : n ≠ 0) (hnu : (n : ℂ) * u ∈ L.lattice) :
     ‖ι ((k • ZLattice.sigmaSignData L.lattice).torsionValue
       ((k • ZLattice.sigmaSignData L.lattice).twistedTranslate v f) u)‖ ≤ 1 := by
-  let val : Valuation ℂ ℝ≥0 := (NormedField.valuation (K := K)).comap ι
-  let vT : L.lattice.torsionPoints :=
-    ⟨v, Submodule.mem_torsionPoints_iff.mpr ⟨m, hm, by simpa [nsmul_eq_mul] using hmv⟩⟩
-  let uT : L.lattice.torsionPoints :=
-    ⟨u, Submodule.mem_torsionPoints_iff.mpr ⟨n, hn, by simpa [nsmul_eq_mul] using hnu⟩⟩
-  have hsz := (k • ZLattice.sigmaSignData L.lattice).thetaSize_twistedTranslate (v := val) f vT uT
-  rw [AppellHumbertData.thetaSize_eq_valuation_torsionValue,
-    AppellHumbertData.thetaSize_eq_valuation_torsionValue] at hsz
-  obtain ⟨r, hr, hruv⟩ := Submodule.mem_torsionPoints_iff.mp (uT + vT).property
-  have hle : val ((k • ZLattice.sigmaSignData L.lattice).torsionValue f (uT + vT)) ≤ 1 := by
-    simpa only [val, uT, vT, Submodule.coe_add, Valuation.comap_apply,
-      NormedField.valuation_apply, ← NNReal.coe_le_coe, NNReal.coe_one, coe_nnNorm] using
-      hf_int (u + v) r hr (by simpa [nsmul_eq_mul, mul_add] using hruv)
-  simpa only [val, Valuation.comap_apply, NormedField.valuation_apply, ← NNReal.coe_le_coe,
-    NNReal.coe_one, coe_nnNorm] using hsz.le.trans hle
+  let D := k • ZLattice.sigmaSignData L.lattice
+  have heq : ‖ι (D.torsionValue (D.twistedTranslate v f) u)‖ = ‖ι (D.torsionValue f (u + v))‖ := by
+    refine norm_eq_norm_of_normOneClass fun _ ↦ ?_
+    have hpow := D.exp_neg_pi_mul_I_riemannForm_pow_eq_one
+      (show n • u ∈ L.lattice by rwa [nsmul_eq_mul])
+      (show m • v ∈ L.lattice by rwa [nsmul_eq_mul])
+    have hphase : ‖ι (exp (-(π * I * D.riemannForm u v)))‖ = 1 :=
+      TauCeti.norm_eq_one_of_pow_eq_one (by rw [← map_pow, hpow, map_one])
+        (mul_ne_zero (mul_ne_zero two_ne_zero hn) hm)
+    rw [D.torsionValue_twistedTranslate, map_mul, norm_mul, hphase, one_mul]
+  rw [heq]
+  have hnm : ((n * m : ℕ) : ℂ) * (u + v) ∈ L.lattice := by
+    have h1 : ((n * m : ℕ) : ℂ) * (u + v) = m • ((n : ℂ) * u) + n • ((m : ℂ) * v) := by
+      simp only [nsmul_eq_mul, Nat.cast_mul]; ring
+    rw [h1]
+    exact add_mem (nsmul_mem hnu m) (nsmul_mem hmv n)
+  exact hf_int (u + v) (n * m) (mul_ne_zero hn hm) hnm
 
 /-- Pulling back a function `g` with integral degree-`k` torsion values along a degree-`N`
 isogeny `z ↦ a * z` yields a function with integral degree-`(k * N)` torsion values. -/
