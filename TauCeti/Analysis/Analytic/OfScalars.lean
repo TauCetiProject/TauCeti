@@ -26,7 +26,9 @@ uses this to express the iterated derivatives of a scalar power series over a co
 normed field, at any point of its ball of convergence, as the termwise differentiated series; at
 zero they recover the coefficients. Termwise differentiation of a scalar series represents the
 derivative on the same ball, and, besides `f y = ∑ c n * y ^ n`, gives the Euler operator
-`y * f' y` as `∑ n * c n * y ^ n` and `y ^ 2 * f'' y` as `∑ n * (n - 1) * c n * y ^ n`. Inside
+`y * f' y` as `∑ n * c n * y ^ n` and `y ^ 2 * f'' y` as `∑ n * (n - 1) * c n * y ^ n`; with real
+coefficients and a real argument the Euler operator is the real series
+(`TauCeti.ofReal_mul_deriv_eq_tsum`). Inside
 the disc of convergence, both `∑ c n * y ^ n` and `∑ n * c n * y ^ n` converge absolutely, and so
 do the moments `∑ n ^ k * c n * y ^ n` of every natural order
 (`FormalMultilinearSeries.summable_pow_mul_norm_mul_pow_of_lt_radius`). The
@@ -517,6 +519,18 @@ theorem summable_choose_mul_mul_pow {a : ℕ → ℝ} {x : ℝ}
     (c := fun n ↦ (a n : ℂ)) (y := (x : ℂ)) (by rwa [hxn]) k).summable
   simp only [← Complex.ofReal_natCast, ← Complex.ofReal_pow, ← Complex.ofReal_mul] at hf
   exact Complex.summable_ofReal.1 hf
+
+/-- **Termwise differentiation on the real axis.** For a power series with real coefficients,
+`r G′(r) = ∑ n aₙ rⁿ` at every real `r` in the disc of radius `ρ`. -/
+theorem ofReal_mul_deriv_eq_tsum
+    {a : ℕ → ℝ} {ρ : ℝ≥0∞} {G : ℂ → ℂ}
+    (hG : ∀ z ∈ Metric.eball (0 : ℂ) ρ, HasSum (fun n ↦ (a n : ℂ) * z ^ n) (G z)) {r : ℝ}
+    (hz : (r : ℂ) ∈ Metric.eball (0 : ℂ) ρ) :
+    (r : ℂ) * deriv G r = ((∑' n : ℕ, (n : ℝ) * a n * r ^ n : ℝ) : ℂ) := by
+  have h := hasFPowerSeriesOnBall_of_hasSum_mul_pow
+    (zero_le.trans_lt (mem_eball_zero_iff.mp hz)) hG
+  rw [← (h.hasSum_mul_deriv_ofScalars (mem_eball_zero_iff.mp hz)).tsum_eq, Complex.ofReal_tsum]
+  simp
 
 end RealCoefficients
 

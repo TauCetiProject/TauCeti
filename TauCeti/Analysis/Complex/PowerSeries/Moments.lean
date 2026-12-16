@@ -18,6 +18,15 @@ For nonnegative coefficients `aₙ`, at least two of them nonzero, the ratio
 `(∑ n aₙ rⁿ) / (∑ aₙ rⁿ)` of the first moment to the zeroth is strictly increasing in `r`, for
 positive real `r` at which the first moment converges. `TauCeti.tsum_mul_tsum_lt` states this
 after cross multiplication.
+
+For nonnegative coefficients each `aₙ` is at most `(∑ aⱼ rʲ) / rⁿ`, at every `r > 0` at which the
+series converges (`TauCeti.le_div_pow_of_hasSum`); in the saddle-point method this is the
+saddle-point bound.
+
+## References
+
+* P. Flajolet and R. Sedgewick, *Analytic Combinatorics*, Cambridge University Press, 2009,
+  Chapter VIII: Corollary VIII.1, p. 549, and Note VIII.4, p. 550.
 -/
 
 public section
@@ -110,5 +119,14 @@ theorem tsum_mul_tsum_lt (ha : ∀ n, 0 ≤ a n) {r s : ℝ} (hr : 0 < r) (hrs :
   have h2 : 0 < ∑' z : ℕ × ℕ, (F z + F z.swap) := (hF.add hFs).tsum_pos hterm (m₀, n₀) hpos
   rw [hF.tsum_add hFs, ← hswap] at h2
   linarith
+
+/-- **The saddle-point bound** (Flajolet–Sedgewick, Corollary VIII.1). If `aₙ ≥ 0` and
+`∑ aⱼ rʲ = S` for one `r > 0`, then `aₙ ≤ S/rⁿ` for every `n`. For the real coefficients of a
+complex power series `G z = ∑ aₙ zⁿ` that converges at `r`, `HasSum.re_mul_pow_ofReal` gives the
+hypothesis with `S = Re G(r)`. -/
+theorem le_div_pow_of_hasSum (ha : ∀ n, 0 ≤ a n) {r S : ℝ} (hr : 0 < r)
+    (h : HasSum (fun j ↦ a j * r ^ j) S) (n : ℕ) : a n ≤ S / r ^ n := by
+  rw [le_div_iff₀ (pow_pos hr n)]
+  exact le_hasSum h n fun j _ ↦ mul_nonneg (ha j) (pow_nonneg hr.le j)
 
 end TauCeti

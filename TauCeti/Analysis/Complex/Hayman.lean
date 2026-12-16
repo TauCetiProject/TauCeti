@@ -21,7 +21,7 @@ intervals `R < r < ρ` with `0 ≤ R < ρ` form a basis of it (`TauCeti.hasBasis
 
 When `G z = ∑ aₙ zⁿ` on the disc of radius `ρ` with real `aₙ`, `G` is real at the real
 points `r` of the disc, with `r G′(r) = ∑ n aₙ rⁿ` by termwise differentiation
-(`TauCeti.ofReal_mul_deriv_eq_tsum`). For `aₙ ≥ 0`,
+(`TauCeti.ofReal_mul_deriv_eq_tsum` in `TauCeti.Analysis.Analytic.OfScalars`). For `aₙ ≥ 0`,
 `r ≥ 0` and `G(r) ≠ 0`,
 `a(r)` is the mean of the Boltzmann law `n ↦ aₙ rⁿ / G(r)` (`TauCeti.haymanA_eq_tsum_div`).
 If `aₙ ≥ 0` and two coefficients are nonzero,
@@ -29,7 +29,8 @@ If `aₙ ≥ 0` and two coefficients are nonzero,
 difference `(∑ n aₙ sⁿ)(∑ aₘ rᵐ) - (∑ n aₙ rⁿ)(∑ aₘ sᵐ)` is a double series whose symmetrization
 `½ ∑ aₙ aₘ (n - m)(sⁿ rᵐ - rⁿ sᵐ)` has nonnegative terms, positive at the two nonzero
 coefficients (`TauCeti.tsum_mul_tsum_lt`). For `aₙ ≥ 0`, the saddle-point bound is
-`aₙ ≤ G(r)/rⁿ` at every `r > 0` where the series converges (`TauCeti.le_div_pow_of_hasSum`).
+`aₙ ≤ G(r)/rⁿ` at every `r > 0` where the series converges (`TauCeti.le_div_pow_of_hasSum` in
+`TauCeti.Analysis.Complex.PowerSeries.Moments`).
 
 ## Main definitions
 
@@ -41,19 +42,15 @@ coefficients (`TauCeti.tsum_mul_tsum_lt`). For `aₙ ≥ 0`, the saddle-point bo
 
 * `TauCeti.hasBasis_leftNhdsRadius`, `TauCeti.mem_leftNhdsRadius_iff`: basis and membership for the
   filter `r → ρ⁻`.
-* `TauCeti.ofReal_mul_deriv_eq_tsum`: `r G′(r) = ∑ n aₙ rⁿ` for a power series with real
-  coefficients.
 * `TauCeti.haymanA_eq_tsum_div`: `a(r) = (∑ n aₙ rⁿ)/G(r)` for a power series with real
   coefficients.
 * `TauCeti.haymanA_strictMonoOn`: `a` is strictly increasing on `(0, ρ)` for `aₙ ≥ 0`
   with at least two nonzero coefficients.
-* `TauCeti.le_div_pow_of_hasSum`: saddle-point bound `aₙ ≤ (∑ aⱼ rʲ)/rⁿ` for `aₙ ≥ 0` and `r > 0`
-  where the series converges.
 
 ## References
 
 * P. Flajolet and R. Sedgewick, *Analytic Combinatorics*, Cambridge University Press, 2009,
-  Chapter VIII: (47)–(48), p. 564; Note VIII.4, p. 550; Corollary VIII.1, p. 549.
+  Chapter VIII: (47)–(48), p. 564; Note VIII.4, p. 550.
 * R. Wong, *Asymptotic Approximations of Integrals*, Academic Press, 1989, Chapter II, § 7.
 -/
 
@@ -163,17 +160,6 @@ theorem eventually_leftNhdsRadius (ρ : ℝ≥0∞) :
 
 variable {a : ℕ → ℝ} {ρ : ℝ≥0∞} {G : ℂ → ℂ}
 
-/-- **Termwise differentiation on the real axis.** For a power series with real coefficients,
-`r G′(r) = ∑ n aₙ rⁿ` at every real `r` in the disc of radius `ρ`. -/
-theorem ofReal_mul_deriv_eq_tsum
-    (hG : ∀ z ∈ eball (0 : ℂ) ρ, HasSum (fun n ↦ (a n : ℂ) * z ^ n) (G z)) {r : ℝ}
-    (hz : (r : ℂ) ∈ eball (0 : ℂ) ρ) :
-    (r : ℂ) * deriv G r = ((∑' n : ℕ, (n : ℝ) * a n * r ^ n : ℝ) : ℂ) := by
-  have h := hasFPowerSeriesOnBall_of_hasSum_mul_pow
-    (zero_le.trans_lt (mem_eball_zero_iff.mp hz)) hG
-  rw [← (h.hasSum_mul_deriv_ofScalars (mem_eball_zero_iff.mp hz)).tsum_eq, Complex.ofReal_tsum]
-  simp
-
 /-- For a power series with real coefficients, `a(r) = (∑ n aₙ rⁿ)/G(r)` at every real `r` in the
 disc of radius `ρ`; for `aₙ ≥ 0`, `r ≥ 0` and `G(r) ≠ 0` this is the mean of the Boltzmann law
 `n ↦ aₙ rⁿ/G(r)`. -/
@@ -211,15 +197,6 @@ theorem haymanA_strictMonoOn {a : ℕ → ℝ} (ha : ∀ n, 0 ≤ a n)
     (by simpa only [pow_one, Complex.norm_real, Real.norm_of_nonneg hs.1.le,
       Real.norm_of_nonneg (ha _)] using
       FormalMultilinearSeries.summable_pow_mul_norm_mul_pow_of_lt_radius _ 1 hrad) hmn hm hn
-
-/-- **The saddle-point bound** (Flajolet–Sedgewick, Corollary VIII.1). If `aₙ ≥ 0` and
-`∑ aⱼ rʲ = S` for one `r > 0`, then `aₙ ≤ S/rⁿ` for every `n`. For the real coefficients of a
-complex power series `G z = ∑ aₙ zⁿ` that converges at `r`, `HasSum.re_mul_pow_ofReal` gives the
-hypothesis with `S = Re G(r)`. -/
-theorem le_div_pow_of_hasSum (ha : ∀ n, 0 ≤ a n) {r S : ℝ} (hr : 0 < r)
-    (h : HasSum (fun j ↦ a j * r ^ j) S) (n : ℕ) : a n ≤ S / r ^ n := by
-  rw [le_div_iff₀ (pow_pos hr n)]
-  exact le_hasSum h n fun j _ ↦ mul_nonneg (ha j) (pow_nonneg hr.le j)
 
 end TauCeti
 
