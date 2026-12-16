@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Alternating.Curry
+import TauCeti.Data.Fintype.BigOperators
 
 /-!
 # Endomorphisms acting on alternating maps as derivations
@@ -131,25 +132,17 @@ theorem alternatingDerivation_alternatingDerivation_sub {N : Type*} [AddCommGrou
   have hsplit (X Y : M →ₗ[R] M) :
       ∑ i, ∑ j, ω (update (update v i (X (v i))) j (Y (update v i (X (v i)) j))) =
         ∑ i, ω (update v i (Y (X (v i)))) +
-          ∑ i, ∑ j, if i = j then 0 else ω (update (update v i (X (v i))) j (Y (v j))) := by
-    rw [← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    have h (j : ι) : ω (update (update v i (X (v i))) j (Y (update v i (X (v i)) j))) =
-        (if i = j then ω (update v i (Y (X (v i)))) else 0) +
-          if i = j then 0 else ω (update (update v i (X (v i))) j (Y (v j))) := by
-      rcases eq_or_ne i j with rfl | h
-      · simp
-      · simp [h, Ne.symm h]
-    simp only [h, Finset.sum_add_distrib, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
-  have hsymm : ∑ i, ∑ j, (if i = j then 0 else
-        ω (update (update v i (g (v i))) j (f (v j)))) =
-      ∑ i, ∑ j, if i = j then 0 else ω (update (update v i (f (v i))) j (g (v j))) := by
-    rw [Finset.sum_comm]
+          ∑ i, ∑ j, if j = i then 0 else ω (update (update v i (X (v i))) j (Y (v j))) := by
+    rw [Fintype.sum_sum_update_update ω v (fun i ↦ X (v i))
+      (fun i j ↦ Y (update v i (X (v i)) j))]
+    simp only [update_self]
+    congr 1
     refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
     rcases eq_or_ne j i with rfl | h
     · simp
-    · simp [h, Ne.symm h, update_comm h]
-  simp only [sub_apply, alternatingDerivation_apply, comp_apply, hsplit, hsymm]
+    · simp [h]
+  simp only [sub_apply, alternatingDerivation_apply, comp_apply, hsplit,
+    Fintype.sum_sum_ite_update_update_comm ω v (fun i ↦ g (v i)) (fun i ↦ f (v i))]
   abel
 
 /-- Inserting `x` as the first argument of `f.alternatingDerivation ω` splits off the term in

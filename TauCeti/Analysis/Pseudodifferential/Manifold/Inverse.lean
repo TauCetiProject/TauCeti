@@ -160,7 +160,7 @@ theorem exists_forall_mem_smoothingPseudodifferentialOperators_eq_add_sum_comp
     ContMDiffMap.coe_add, ContMDiffMap.coe_sum, Pi.add_apply, Finset.sum_apply, hR,
     smoothKernelOperator_apply]
   rw [hsa k l]
-  simp only [ContinuousMap.add_apply, ContinuousMap.sum_apply, add_mul, Finset.sum_mul]
+  simp only [add_apply, sum_apply, add_mul, Finset.sum_mul]
   rw [integral_add (Continuous.integrable_of_compactSpace (by fun_prop))
       (Continuous.integrable_of_compactSpace (by fun_prop)),
     integral_finsetSum _ fun d _ ↦ Continuous.integrable_of_compactSpace (by fun_prop)]

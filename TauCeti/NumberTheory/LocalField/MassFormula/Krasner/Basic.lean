@@ -67,7 +67,7 @@ public section
 noncomputable section
 
 open ValuativeRel MeasureTheory
-open scoped IntermediateField ENNReal NNReal
+open scoped IntermediateField ENNReal
 
 namespace TauCeti
 
@@ -226,38 +226,23 @@ theorem ncard_mem_totallyRamifiedOfDegree_wildExponent_eq_mul_pow {n j : ℕ}
   let : MeasurableSpace (Fin n → K) := borel _
   have : BorelSpace (Fin n → K) := ⟨rfl⟩
   obtain ⟨μ, _, hμ⟩ := exists_addHaarMeasure_integerBox_eq_one K (Fin n)
-  have hid := ncard_mem_totallyRamifiedOfDegree_wildExponent_eq_eq_mul_measure (j := j) μ hμ
-  rw [measure_eisensteinBox hadm μ hμ] at hid
-  set S := ∑ h ∈ Finset.Ico 1 n, oreCoefficientDepth 𝒪[K] n j h
-  set q : ℝ≥0∞ := (Nat.card 𝓀[K] : ℝ≥0∞)
-  have hq0 : q ≠ 0 := natCard_residueField_ne_zero K
-  have hqt : q ≠ ∞ := ENNReal.natCast_ne_top _
-  have hsub0 : 1 - 1 / q ≠ 0 := one_sub_one_div_natCard_residueField_ne_zero K
-  have hsubt : 1 - 1 / q ≠ ∞ := ENNReal.sub_ne_top ENNReal.one_ne_top
-  have hq_sub : q * (1 - 1 / q) = q - 1 := by
-    rw [ENNReal.mul_sub fun _ _ ↦ hqt, mul_one, one_div, ENNReal.mul_inv_cancel hq0 hqt]
-  have hpowS : q ^ (2 + S) = q * q ^ (1 + S) := by
-    simp [pow_add, pow_two, mul_assoc]
-  have hpow_cancel : q ^ (1 + S) * (1 / q ^ (1 + S)) = 1 :=
-    natCard_residueField_pow_mul_one_div_eq_one K (1 + S)
-  have hmul : (1 - 1 / q) * ({E ∈ totallyRamifiedOfDegree K n | E.wildExponent = j}.ncard : ℝ≥0∞) =
-      n * q ^ (n + j) *
-        (1 / q ^ (1 + S) * (1 - 1 / q) * (if j % n = 0 then 1 else 1 - 1 / q)) :=
-    (ENNReal.eq_div_iff hsub0 hsubt).mp hid
-  apply Nat.cast_injective (R := ℝ≥0∞)
+  have hid := encard_wildExponent_eq_mul_eq_mul_measure_eisensteinBox (j := j) μ hμ
+  rw [(finite_mem_totallyRamifiedOfDegree_wildExponent_eq (K := K) n j).toENNReal_encard,
+    measure_eisensteinBox hadm μ hμ] at hid
+  -- Read the identity in `ℝ`, where the factor `1 - q⁻¹` cancels.
+  have hq : (1 : ℝ) < Nat.card 𝓀[K] := by exact_mod_cast Finite.one_lt_card
+  have hle : 1 / (Nat.card 𝓀[K] : ℝ≥0∞) ≤ 1 :=
+    ENNReal.div_le_of_le_mul (by rw [one_mul]; exact_mod_cast Nat.card_pos)
+  have hsub : (1 - (Nat.card 𝓀[K] : ℝ)⁻¹) ≠ 0 := sub_ne_zero.mpr (inv_lt_one_of_one_lt₀ hq).ne'
+  have h := congrArg ENNReal.toReal hid
+  apply Nat.cast_injective (R := ℝ)
   push_cast [Nat.cast_sub Finite.one_lt_card.le]
-  rw [← ENNReal.mul_left_inj hsub0 hsubt]
-  calc ({E ∈ totallyRamifiedOfDegree K n | E.wildExponent = j}.ncard : ℝ≥0∞) * q ^ (2 + S) *
-        (1 - 1 / q)
-      = ((1 - 1 / q) *
-          ({E ∈ totallyRamifiedOfDegree K n | E.wildExponent = j}.ncard : ℝ≥0∞)) *
-          q ^ (2 + S) := by ring
-    _ = n * q ^ (n + j) * (q ^ (1 + S) * (1 / q ^ (1 + S))) *
-          (if j % n = 0 then q else q * (1 - 1 / q)) * (1 - 1 / q) := by
-          rw [hmul, hpowS]
-          split_ifs <;> ring
-    _ = n * q ^ (n + j) * (if j % n = 0 then q else q - 1) * (1 - 1 / q) := by
-          simp only [hpow_cancel, mul_one, hq_sub]
+  split_ifs at h ⊢ <;>
+    simp only [ENNReal.toReal_mul, ENNReal.toReal_div, ENNReal.toReal_pow, ENNReal.toReal_natCast,
+      ENNReal.toReal_one, ENNReal.toReal_sub_of_le hle ENNReal.one_ne_top] at h <;>
+    field_simp at h hsub ⊢
+  · linear_combination (Nat.card 𝓀[K] : ℝ) * h
+  · linear_combination h
 
 /-- **Krasner's discriminant-refined count**: for all `n` and `j`, the number of totally ramified
 degree-`n` subextensions of `SeparableClosure K` with wild exponent `j` equals
@@ -297,9 +282,7 @@ theorem hasSum_krasnerCount_div_natCard_residueField_pow (n : ℕ) :
       (Nat.card 𝓀[K] : ℝ≥0∞) ^ j
   have htsum : ∑' j : ℕ, f j = n := tsum_ncard_wildExponent_div_natCard_residueField_pow n
   have hsum_ne_top : ∑' j : ℕ, f j ≠ ⊤ := htsum ▸ ENNReal.natCast_ne_top n
-  have hf_ne_top : ∀ j, f j ≠ ⊤ := fun j ↦
-    ENNReal.div_ne_top (ENNReal.natCast_ne_top _)
-      (pow_ne_zero _ (natCard_residueField_ne_zero K))
+  have hf_ne_top : ∀ j, f j ≠ ⊤ := ne_top_of_tsum_ne_top hsum_ne_top
   have hreal := ENNReal.hasSum_toReal hsum_ne_top
   rw [← ENNReal.tsum_toReal_eq hf_ne_top, htsum, ENNReal.toReal_natCast] at hreal
   refine hreal.congr_fun fun j ↦ ?_

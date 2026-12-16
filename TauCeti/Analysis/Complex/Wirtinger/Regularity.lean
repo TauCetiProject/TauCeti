@@ -153,8 +153,10 @@ private theorem memWkpLoc_one_of_innerProductSpace (hp : 1 < p) (hp_top : p ≠ 
     have hf' := hf.memLp_restrict_of_isCompact_closure hWc hWΩ
     have hWΩ' : (⟨W, hW⟩ : Opens ℂ) ≤ Ω := subset_closure.trans hWΩ
     obtain ⟨D, hD, hDn⟩ := hC u f hu' hf' (h.mono hWΩ')
-    have hDp : MemLp D p (volume.restrict V) := hDn.trans_lt (ENNReal.mul_lt_top
-      ENNReal.coe_lt_top (ENNReal.add_lt_top.2 ⟨hf'.eLpNorm_lt_top, hu'.eLpNorm_lt_top⟩))
+    have hDp : MemLp D p (volume.restrict V) :=
+      (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans hp).ne').2 <| hDn.trans_lt
+        (ENNReal.mul_lt_top ENNReal.coe_lt_top
+          (ENNReal.add_lt_top.2 ⟨hf'.eLpNorm_lt_top, hu'.eLpNorm_lt_top⟩))
     exact ⟨V, hKV, (subset_closure.trans hVW).trans hWΩ', D, hD, hDp⟩
   obtain ⟨D, hD⟩ := exists_hasWeakFDerivOn_iff_locally.2 fun x hx => by
     obtain ⟨V, hxV, -, D, hD, -⟩ := hloc {x} isCompact_singleton (singleton_subset_iff.2 hx)

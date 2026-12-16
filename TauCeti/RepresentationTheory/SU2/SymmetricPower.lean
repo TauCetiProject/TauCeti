@@ -88,9 +88,9 @@ theorem toGL_comp_toSL :
 /-- **The maximal torus of `SU(2)` inside the diagonal torus of `GL₂(ℂ)`**: `torusHom z` is the
 diagonal matrix `diag(z, z⁻¹)`. -/
 theorem toGL_torusHom (z : Circle) :
-    toGL (torusHom z) = diagGL ![Circle.toUnits z, (Circle.toUnits z)⁻¹] := by
+    toGL (torusHom z) = GeneralLinearGroup.diagonal ![Circle.toUnits z, (Circle.toUnits z)⁻¹] := by
   refine Units.ext (Matrix.ext fun i j => ?_)
-  rw [coe_toGL, coe_torusHom, diagGL_coe]
+  rw [coe_toGL, coe_torusHom, GeneralLinearGroup.coe_diagonal_apply]
   fin_cases i <;> fin_cases j <;>
     simp [torusMatrix_apply_zero_zero, torusMatrix_apply_zero_one, torusMatrix_apply_one_zero,
       torusMatrix_apply_one_one, Matrix.diagonal_apply_eq, Matrix.diagonal_apply_ne,

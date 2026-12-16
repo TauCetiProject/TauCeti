@@ -124,7 +124,7 @@ theorem mdifferentiableAt_section_twistCore_coe_iff (k : ℤ) (s : OnePoint 𝕜
         (fun p ↦ TotalSpace.mk' 𝕜 (E := (twistCore k).Fiber) p (s p)) (z₀ : OnePoint 𝕜) ↔
       DifferentiableAt 𝕜 (fun z : 𝕜 ↦ s z) z₀ := by
   let s' : ∀ p, (twistCore (𝕜 := 𝕜) k).Fiber p := s
-  refine (mdifferentiableAt_section (IB := 𝓘(𝕜)) (F := 𝕜) s').trans ?_
+  refine (mdifferentiableAt_section_iff (IB := 𝓘(𝕜)) (F := 𝕜) s').trans ?_
   rw [TauCeti.mdifferentiableAt_iff_differentiableAt_comp_extChartAt_symm]
   refine Iff.of_eq (congrArg₂ _ (funext fun z ↦ ?_) (by simp [chartAt_coe]))
   have hz : (extChartAt 𝓘(𝕜) (z₀ : OnePoint 𝕜)).symm z = z := by simp [chartAt_coe]
@@ -138,7 +138,7 @@ theorem mdifferentiableAt_section_twistCore_infty_iff (k : ℤ) (s : OnePoint �
         (fun p ↦ TotalSpace.mk' 𝕜 (E := (twistCore k).Fiber) p (s p)) (∞ : OnePoint 𝕜) ↔
       DifferentiableAt 𝕜 (twistInvCoeff k s) 0 := by
   let s' : ∀ p, (twistCore (𝕜 := 𝕜) k).Fiber p := s
-  refine (mdifferentiableAt_section (IB := 𝓘(𝕜)) (F := 𝕜) s').trans ?_
+  refine (mdifferentiableAt_section_iff (IB := 𝓘(𝕜)) (F := 𝕜) s').trans ?_
   have h0 : extChartAt 𝓘(𝕜) (∞ : OnePoint 𝕜) ∞ = 0 := by simp [chartAt_infty]
   rw [TauCeti.mdifferentiableAt_iff_differentiableAt_comp_extChartAt_symm, h0]
   refine Iff.of_eq (congrArg₂ _ (funext fun w ↦ ?_) rfl)

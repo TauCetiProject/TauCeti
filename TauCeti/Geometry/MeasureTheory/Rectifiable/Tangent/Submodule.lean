@@ -114,11 +114,8 @@ norm determinant of the restriction of `L` to `S`. -/
 theorem tangentialJacobian_eq_of_hasFDerivWithinAt (hx : x ∈ S)
     (hg : HasFDerivWithinAt g L (S : Set V) x) :
     tangentialJacobian (finrank ℝ S) (S : Set V) g x = (L.toLinearMap.domRestrict S).normDet := by
-  rw [(S.hasTangentialFDerivAt_of_hasFDerivWithinAt hx hg).tangentialJacobian_eq,
+  rw [hg.tangentialJacobian_eq (S.existsUnique_isApproximateTangentPlane hx),
     S.approximateTangentPlane_eq hx]
-  congr 1
-  ext v
-  simp [Submodule.starProjection_eq_self_iff.mpr v.property]
 
 end Submodule
 

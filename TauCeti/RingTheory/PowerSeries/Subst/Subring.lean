@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.PowerSeries.Inverse
+public import Mathlib.RingTheory.PowerSeries.PiTopology
 public import Mathlib.RingTheory.PowerSeries.Substitution
 import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Rescale
@@ -31,6 +32,15 @@ isogenies of elliptic curves:
 * `PowerSeries.subst_mem_substSubring` and `PowerSeries.rescale_mem_substSubring`: if `h ∈ 𝒪⟦y⟧`
   has nilpotent (for instance zero) constant term, then `g (h) ∈ 𝒪⟦y⟧` for every `g ∈ 𝒪⟦X⟧`;
   hence `𝒪⟦y⟧` is closed under `f ↦ f (a X)` whenever `y (a X) ∈ 𝒪⟦y⟧`.
+* `PowerSeries.substSubring_le_of_mem` and `PowerSeries.substSubring_map_subtype_subst_eq`: if
+  `f ∈ 𝒪⟦y⟧` has zero constant term then `𝒪⟦f⟧ ≤ 𝒪⟦y⟧`, with equality when `f = g (y)` for some
+  `g ∈ 𝒪⟦X⟧` whose linear coefficient is a unit of `𝒪` (by Mathlib's compositional inverse
+  `PowerSeries.substInvOfIsUnit` over `𝒪`); `PowerSeries.substSubring_eq_of_mem` reads this off
+  the linear coefficients of `f` and `y`.
+* `PowerSeries.mem_substSubring_iff_coeff_subst_mem` and `PowerSeries.isClosed_substSubring`: if
+  `coeff 1 y` is a unit, `f ∈ 𝒪⟦y⟧` exactly when every coefficient of `f (y⁻¹)` lies in `𝒪`, where
+  `y⁻¹` is the compositional inverse of `y`; so `𝒪⟦y⟧` is closed for the coefficientwise topology
+  whenever `𝒪` is closed.
 * `PowerSeries.exists_mul_eq_one_of_mem_substSubring`: an element `f ∈ 𝒪⟦y⟧` whose constant term
   is a unit of `𝒪` (in particular, `constantCoeff f = 1`) has an inverse in `𝒪⟦y⟧`.
 * `PowerSeries.rescale_mem_substSubring_of_mul_pow`: over any commutative ring `K`, if
@@ -55,6 +65,14 @@ generators over `ℂ_[p]` to arbitrary subrings `𝒪 ≤ K`.
 `PowerSeries.rescale_mem_substSubring` is adapted from `New.IsSeriesGenerator.rescale_mem` in
 `src/Lib/CM/FormalGroup/IntegralParameter.lean` (same commit), with the same generalization;
 `PowerSeries.subst_mem_substSubring` is the substitution statement behind it.
+`PowerSeries.substSubring_le_of_mem` and `PowerSeries.substSubring_map_subtype_subst_eq` port
+`FormalCoordinate.substSubalgebra_le_of_mem` and `FormalCoordinate.substSubalgebra_eq_iff` from
+the closed TauCeti PR #47073 (Dharmavati213); the change of generator is adapted from
+`New.IsSeriesGenerator.exists_subst_inverse` in the same grh-lean file, with the same
+generalization. `PowerSeries.isClosed_substSubring` is adapted from `New.IsSeriesGenerator.isClosed`
+in `src/Lib/CM/Integrality/LogTheta.lean` (same commit), generalized from series generators over
+`ℂ_[p]` to closed subrings `𝒪` of a topological ring `K`.
+`PowerSeries.mem_substSubring_iff_coeff_subst_mem` is the set identity in its proof.
 -/
 
 public section
@@ -234,6 +252,83 @@ theorem rescale_mem_substSubring {hy₀ : constantCoeff y = 0} {a : K}
   rw [rescale_subst (HasSubst.of_constantCoeff_zero' hy₀)]
   refine subst_mem_substSubring ha (HasSubst.of_constantCoeff_zero' ?_) g
   rw [constantCoeff_rescale, hy₀]
+
+/-- **Change of generator, inclusion.** If `f ∈ 𝒪⟦y⟧` has zero constant term, then
+`𝒪⟦f⟧ ≤ 𝒪⟦y⟧`. -/
+theorem substSubring_le_of_mem {hy₀ : constantCoeff y = 0} {f : K⟦X⟧}
+    (hf₀ : constantCoeff f = 0) (hf : f ∈ substSubring 𝒪 y hy₀) :
+    substSubring 𝒪 f hf₀ ≤ substSubring 𝒪 y hy₀ := by
+  intro k hk
+  obtain ⟨g, rfl⟩ := mem_substSubring_iff.1 hk
+  exact subst_mem_substSubring hf (HasSubst.of_constantCoeff_zero' hf₀) g
+
+/-- **Change of generator.** If `g ∈ 𝒪⟦X⟧` has zero constant term and linear coefficient a unit
+of `𝒪`, then `𝒪⟦g (y)⟧ = 𝒪⟦y⟧`: the compositional inverse of `g` over `𝒪` expresses `y` as a
+series in `g (y)`. -/
+theorem substSubring_map_subtype_subst_eq {hy₀ : constantCoeff y = 0} {g : 𝒪⟦X⟧}
+    (hg₁ : IsUnit (coeff 1 g)) (hf₀ : constantCoeff ((g.map 𝒪.subtype).subst y) = 0) :
+    substSubring 𝒪 ((g.map 𝒪.subtype).subst y) hf₀ = substSubring 𝒪 y hy₀ := by
+  have hg₀ : constantCoeff g = 0 :=
+    Subtype.val_injective ((constantCoeff_map_subtype_subst hy₀ g).symm.trans hf₀)
+  refine le_antisymm (substSubring_le_of_mem hf₀ (mem_substSubring_iff.2 ⟨g, rfl⟩))
+    (substSubring_le_of_mem hy₀ ?_)
+  have hy : HasSubst y := HasSubst.of_constantCoeff_zero' hy₀
+  have hgK : HasSubst (g.map 𝒪.subtype) :=
+    HasSubst.of_constantCoeff_zero' (by rw [constantCoeff_map, hg₀, map_zero])
+  -- `map_subst` is stated with `MvPowerSeries.map`, which `PowerSeries.map` unfolds to
+  have hmap : PowerSeries.map 𝒪.subtype ((g.substInvOfIsUnit hg₁).subst g) =
+      ((g.substInvOfIsUnit hg₁).map 𝒪.subtype).subst (g.map 𝒪.subtype) :=
+    map_subst (HasSubst.of_constantCoeff_zero' hg₀) _
+  refine mem_substSubring_iff.2 ⟨g.substInvOfIsUnit hg₁, ?_⟩
+  rw [← subst_comp_subst_apply hgK hy, ← hmap, subst_substInvOfIsUnit_left g hg₀ hg₁, map_X,
+    subst_X hy]
+
+/-- **Change of generator, by linear coefficients.** Suppose `coeff 1 y ∈ 𝒪`, and `f ∈ 𝒪⟦y⟧` has
+zero constant term and linear coefficient a unit `u` of `𝒪`. Then `𝒪⟦f⟧ = 𝒪⟦y⟧`. -/
+theorem substSubring_eq_of_mem {hy₀ : constantCoeff y = 0} (hy₁ : coeff 1 y ∈ 𝒪) {f : K⟦X⟧}
+    (hf₀ : constantCoeff f = 0) (hf : f ∈ substSubring 𝒪 y hy₀) {u : 𝒪ˣ}
+    (hf₁ : (u : K) = coeff 1 f) : substSubring 𝒪 f hf₀ = substSubring 𝒪 y hy₀ := by
+  obtain ⟨g, rfl⟩ := mem_substSubring_iff.1 hf
+  -- `coeff 1 f = coeff 1 g * coeff 1 y` is a unit of `𝒪`, so `coeff 1 g` is one too.
+  have hgy : ((coeff 1 g : 𝒪) : K) * coeff 1 y = u := by
+    rw [hf₁, coeff_one_subst hy₀]
+    simp
+  have hgyO : coeff 1 g * (⟨coeff 1 y, hy₁⟩ : 𝒪) = u := Subtype.ext hgy
+  exact substSubring_map_subtype_subst_eq (isUnit_of_mul_isUnit_left (hgyO ▸ u.isUnit)) hf₀
+
+/-- **Membership through the compositional inverse.** If `coeff 1 y` is a unit, then `f ∈ 𝒪⟦y⟧`
+exactly when every coefficient of `f (y⁻¹)` lies in `𝒪`, where `y⁻¹` is the compositional inverse
+`PowerSeries.substInvOfIsUnit y hy₁`. -/
+theorem mem_substSubring_iff_coeff_subst_mem {hy₀ : constantCoeff y = 0}
+    (hy₁ : IsUnit (coeff 1 y)) {f : K⟦X⟧} :
+    f ∈ substSubring 𝒪 y hy₀ ↔ ∀ n, coeff n (f.subst (y.substInvOfIsUnit hy₁)) ∈ 𝒪 := by
+  have hy : HasSubst y := HasSubst.of_constantCoeff_zero' hy₀
+  have hz : HasSubst (y.substInvOfIsUnit hy₁) := HasSubst.substInvOfIsUnit y hy₁
+  refine ⟨fun hf n ↦ ?_, fun hf ↦ mem_substSubring_iff.2 ⟨mk fun n ↦ ⟨_, hf n⟩, ?_⟩⟩
+  · obtain ⟨g, rfl⟩ := mem_substSubring_iff.1 hf
+    rw [subst_comp_subst_apply hy hz, subst_substInvOfIsUnit_right y hy₀ hy₁, X_subst, coeff_map]
+    exact (coeff n g).property
+  · have hmk : (mk fun n ↦ (⟨_, hf n⟩ : 𝒪)).map 𝒪.subtype =
+        f.subst (y.substInvOfIsUnit hy₁) := by
+      ext n
+      simp
+    rw [hmk, subst_comp_subst_apply hz hy, subst_substInvOfIsUnit_left y hy₀ hy₁, X_subst]
+
+open scoped WithPiTopology in
+/-- **`𝒪⟦y⟧` is closed.** If `𝒪` is a closed subring of a topological ring `K` and `coeff 1 y` is a
+unit, then `𝒪⟦y⟧` is closed in `K⟦X⟧` for the topology of coefficientwise convergence. -/
+theorem isClosed_substSubring [TopologicalSpace K] [IsTopologicalRing K]
+    (h𝒪 : IsClosed (𝒪 : Set K)) {hy₀ : constantCoeff y = 0} (hy₁ : IsUnit (coeff 1 y)) :
+    IsClosed (substSubring 𝒪 y hy₀ : Set K⟦X⟧) := by
+  have hz₀ := constantCoeff_substInvOfIsUnit y hy₁
+  have h : (substSubring 𝒪 y hy₀ : Set K⟦X⟧) =
+      ⋂ n, (fun f : K⟦X⟧ ↦ coeff n (f.subst (y.substInvOfIsUnit hy₁))) ⁻¹' 𝒪 := by
+    ext f
+    simp [mem_substSubring_iff_coeff_subst_mem hy₁]
+  rw [h]
+  refine isClosed_iInter fun n ↦ h𝒪.preimage ?_
+  exact (WithPiTopology.continuous_coeff K n).comp
+    (continuous_id.powerSeries_subst continuous_const fun _ ↦ hz₀)
 
 end CommRing
 

@@ -262,7 +262,8 @@ coinvariant exactly when `(id ⊗ f) (Δ h) = h ⊗ 1`.
 Geometrically, invariance under right translation by the scheme-theoretic image of the
 homomorphism represented by `f` may be tested on `f` itself. -/
 theorem mem_coinvariants_ker_iff [Module.Flat R H] {K : Type w} [Ring K] [HopfAlgebra R K]
-    [Module.Flat R K] (f : H →ₐc[R] K) [Module.Flat R (H ⧸ RingHom.ker f.toAlgHom)] :
+    [Module.Flat R K] (f : H →ₐc[R] K)
+    [Module.Flat R (H ⧸ RingHom.ker (f.toAlgHom : H →+* K))] :
     h ∈ (ker f).coinvariants ↔
       Algebra.TensorProduct.map (AlgHom.id R H) (f : H →ₐ[R] K) (Coalgebra.comul (R := R) h) =
         h ⊗ₜ[R] (1 : K) := by
@@ -372,10 +373,11 @@ theorem inv_mul_mem_quotientPointsSubgroup_iff_comp_val_eq [Module.Flat R H]
     exact this.symm
   · rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
     intro x hx
-    have hle : I.toIdeal ≤ RingHom.ker (g₁⁻¹ * g₂).ofConv := by
+    have hle : I.toIdeal ≤ RingHom.ker ((g₁⁻¹ * g₂).ofConv : ↥H →+* ↥A) := by
       rw [hI, Ideal.span_le]
       rintro y ⟨hy, hε⟩
-      rw [SetLike.mem_coe, RingHom.mem_ker, ofConv_mul_apply_eq_of_comp_val_eq hy _ hg.symm,
+      rw [SetLike.mem_coe, RingHom.mem_ker, RingHom.coe_coe,
+        ofConv_mul_apply_eq_of_comp_val_eq hy _ hg.symm,
         inv_mul_cancel, AlgHom.convOne_apply, hε, map_zero]
     exact hle (mem_toIdeal.mpr hx)
 

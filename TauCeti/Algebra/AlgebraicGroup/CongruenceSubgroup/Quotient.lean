@@ -181,10 +181,11 @@ through the counit (`Bialgebra.CounitAlgebra`). -/
 private noncomputable def cotangentDerivation
     (f : CotangentSpace k H →ₗ[k] I.map (Ideal.Quotient.mk J)) :
     Derivation k H
-      ((I.map (Ideal.Quotient.mk J)).comap (CounitAlgebra.algEquivSelf k H (R ⧸ J))) :=
+      ((I.map (Ideal.Quotient.mk J)).comap
+        (CounitAlgebra.algEquivSelf k H (R ⧸ J) : CounitAlgebra k H (R ⧸ J) →+* R ⧸ J)) :=
   Derivation.mk'
     { toFun h := ⟨(CounitAlgebra.algEquivSelf k H (R ⧸ J)).symm (f (cotangentMap k H h)), by
-        rw [Ideal.mem_comap, AlgEquiv.apply_symm_apply]
+        rw [Ideal.mem_comap, RingHom.coe_coe, AlgEquiv.apply_symm_apply]
         exact (f _).property⟩
       map_add' a b := by ext; simp [-CounitAlgebra.algEquivSelf_symm_apply]
       map_smul' c a := by ext; simp [-CounitAlgebra.algEquivSelf_symm_apply] }

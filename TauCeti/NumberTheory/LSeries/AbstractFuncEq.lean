@@ -49,6 +49,11 @@ end IsStrongFEPair
 
 namespace WeakFEPair
 
+/-- The constant term of a weak functional-equation pair is its limit at infinity. -/
+theorem tendsto_f_atTop {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] (P : WeakFEPair E) :
+    Tendsto P.f atTop (𝓝 P.f₀) :=
+  tendsto_sub_nhds_zero_iff.mp ((P.hf_top (-1)).trans_tendsto (tendsto_rpow_neg_atTop zero_lt_one))
+
 section Meromorphic
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]

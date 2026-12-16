@@ -209,12 +209,23 @@ private theorem graph_D8_adj (i j : Fin (D 8).nodes) :
   graph_D_adj (by norm_num)
 
 /-- The automorphism of `D₈` exchanging the two leaves `0` and `7` at node `1`. -/
-private def swapLeavesD8Left : (D 8).graph ≃g (D 8).graph :=
+def swapLeavesD8Left : (D 8).graph ≃g (D 8).graph :=
   isoOfPerm (Equiv.swap 0 7) (by simp only [graph_D8_adj]; decide)
 
+-- Rewrite the leaf exchanges before `nodes_D` simplifies the node type.
+/-- The left leaf exchange acts on nodes as the transposition `(0 7)`. -/
+@[simp↓]
+theorem coe_swapLeavesD8Left : ⇑swapLeavesD8Left = Equiv.swap 0 7 :=
+  coe_isoOfPerm _ _
+
 /-- The automorphism of `D₈` exchanging the two leaves `6` and `8` at node `5`. -/
-private def swapLeavesD8Right : (D 8).graph ≃g (D 8).graph :=
+def swapLeavesD8Right : (D 8).graph ≃g (D 8).graph :=
   isoOfPerm (Equiv.swap 6 8) (by simp only [graph_D8_adj]; decide)
+
+/-- The right leaf exchange acts on nodes as the transposition `(6 8)`. -/
+@[simp↓]
+theorem coe_swapLeavesD8Right : ⇑swapLeavesD8Right = Equiv.swap 6 8 :=
+  coe_isoOfPerm _ _
 
 /-- The reversal of `D₈` on node numbers. -/
 private theorem coe_reverseD_eight :
@@ -242,8 +253,8 @@ theorem existsUnique_comp_eq_degreeTwoRepD8 {a : Fin (D 8).nodes → ℕ}
   let s := swapLeavesD8Left
   let s' := swapLeavesD8Right
   have hr : ⇑r = ![6, 5, 4, 3, 2, 1, 0, 8, 7] := coe_reverseD_eight
-  have hs : ⇑s = Equiv.swap 0 7 := coe_isoOfPerm _ _
-  have hs' : ⇑s' = Equiv.swap 6 8 := coe_isoOfPerm _ _
+  have hs := coe_swapLeavesD8Left
+  have hs' := coe_swapLeavesD8Right
   rw [weightedDegreeVectors_D8_two] at ha
   simp only [mem_insert, mem_singleton] at ha
   rcases ha with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |

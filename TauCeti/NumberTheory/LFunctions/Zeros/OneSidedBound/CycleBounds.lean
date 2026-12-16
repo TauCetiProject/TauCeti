@@ -122,7 +122,7 @@ private theorem cycle_cutoff_log_separation {x x₁ : ℝ} (hx : 3 ≤ x) (hcut 
     1 ≤ log x ∧ 235 * log x ≤ log x₁ := by
   have hx₀ : 0 < x := by linarith
   refine ⟨(le_log_iff_exp_le hx₀).2 (exp_one_lt_three.le.trans hx), ?_⟩
-  simpa only [log_pow, Nat.cast_ofNat] using log_le_log (pow_pos hx₀ _) hcut
+  simpa only [Nat.cast_ofNat] using le_log_of_pow_le hx₀ hcut
 
 /-- The block length grows at most logarithmically in the chain length, uniformly in the
 base `p ≥ 3`. The larger cutoff scale here lets us avoid an extra additive constant. -/
@@ -142,20 +142,19 @@ private theorem clog_le_log_cutoff {x x₁ : ℝ} {p m : ℕ} (hx : 4 ≤ x)
   have hceil : (r : ℝ) < log x + 1 := Nat.ceil_lt_add_one (by linarith)
   exact (by exact_mod_cast hr : (Nat.clog p m : ℝ) ≤ r).trans (by linarith)
 
-/-- The cutoff separation absorbs the step-size contribution to the degree condition. -/
-private theorem step_size_pow_le_sqrt {x₁ b : ℝ} {p e r : ℕ} (hx₁ : 1 ≤ x₁)
-    (hlog : 35 ≤ log x₁) (hr : (r : ℝ) ≤ log x₁) (hb₀ : 0 < b)
-    (hb : log x₁ ^ 6 ≤ log b) (hp : (p : ℝ) ≤ x₁) (he : e ≤ r) :
-    ((p : ℝ) ^ e) ^ (3 * r) ≤ √b := by
+/-- A step-size factor `(p ^ j) ^ (3 * k)` with `p ≤ x₁` and `j, k ≤ r` is at most the cutoff
+power `x₁ ^ (3 * r ^ 2)`. -/
+theorem step_size_pow_le_cutoff_pow {x₁ : ℝ} {p j k r : ℕ} (hx₁ : 1 ≤ x₁)
+    (hp : (p : ℝ) ≤ x₁) (hj : j ≤ r) (hk : k ≤ r) :
+    ((p : ℝ) ^ j) ^ (3 * k) ≤ x₁ ^ (3 * r ^ 2) := by
   rw [← pow_mul]
   calc
-    (p : ℝ) ^ (e * (3 * r)) ≤ x₁ ^ (e * (3 * r)) := by gcongr
+    (p : ℝ) ^ (j * (3 * k)) ≤ x₁ ^ (j * (3 * k)) := by gcongr
     _ ≤ x₁ ^ (3 * r ^ 2) := by
       apply pow_le_pow_right₀ hx₁
       calc
-        e * (3 * r) ≤ r * (3 * r) := by gcongr
+        j * (3 * k) ≤ r * (3 * r) := by gcongr
         _ = 3 * r ^ 2 := by ring
-    _ ≤ √b := cutoff_pow_le_sqrt_of_le_log (by linarith) hlog (hr.trans (by linarith)) hb₀ hb
 
 /-- Separation of the cutoffs controls both the smaller logarithm and twice that
 logarithm, which is needed to compare `x₁` with `√b`. -/
@@ -231,10 +230,10 @@ theorem frobenius_cycle_degree_bounds {x x₁ b : ℝ} {m k f n p e : ℕ}
   · rw [div_div_eq_mul_div, div_one]
     have h₁ := cycle_log_factor_le_sqrt hx hcut hb hlog₁ hp' (by omega) hm' hk' hf hn
       ((by exact_mod_cast he : (e : ℝ) ≤ Nat.clog p m).trans hr')
-    have h₂ := step_size_pow_le_sqrt hx₁ (by linarith) hr hb₀ hsmall hp' he
+    have h₂ := (step_size_pow_le_cutoff_pow hx₁ hp' he le_rfl).trans <|
+      cutoff_pow_le_sqrt_of_le_log (by linarith) (by linarith) (by linarith) hb₀ hsmall
     calc
       _ ≤ √b * √b := by gcongr
-      _ = b := mul_self_sqrt (by linarith)
-      _ ≤ x * b := le_mul_of_one_le_left (by linarith) hx1
+      _ ≤ x * b := (mul_self_sqrt (by linarith)).trans_le (le_mul_of_one_le_left (by linarith) hx1)
 
 end TauCeti.OneSidedBound

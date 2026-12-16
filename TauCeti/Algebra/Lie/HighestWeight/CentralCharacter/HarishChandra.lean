@@ -353,7 +353,8 @@ private theorem lift_borelCharacter_map_positiveNilradical (e : U (positiveNilra
 /-- The coefficient of the generator `v_lam` in an element of the Verma module, read through the
 freeness `U(n⁻) ≃ M(lam)` followed by the augmentation of `U(n⁻)`. -/
 private noncomputable def vermaCoeff : VermaModule b lam →ₗ[K] K :=
-  Coalgebra.counit (R := K) ∘ₗ (universalEnvelopingEquivVermaModule b lam).symm.toLinearMap
+  Coalgebra.counit (R := K) ∘ₗ
+    (universalEnvelopingEquivVermaModule b lam).symm.toLinearMap.restrictScalars K
 
 /-- An ordered product `f h e` acts on `v_lam` as `ε(e) lam(h) f`, so the coefficient of `v_lam`
 in `f h e · v_lam` is `ε(f) ε(e) lam(h)`, the value of the Cartan projection at `lam`. -/
@@ -397,8 +398,8 @@ private theorem vermaCoeff_cyclicMk_mul_mul (f : U (negativeNilradical H b)) (h 
       ← UniversalEnvelopingAlgebra.smul_cyclicMk, algebraMap_smul,
       universalEnvelopingEquivVermaModule_apply, UniversalEnvelopingAlgebra.smul_cyclicGenerator]
   rw [hL, cartanProjection_mul_mul, map_smul, map_smul]
-  simp only [vermaCoeff, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
-    LinearEquiv.symm_apply_apply, smul_eq_mul]
+  simp only [vermaCoeff, LinearMap.coe_comp, LinearMap.coe_restrictScalars,
+    LinearEquiv.coe_toLinearMap, Function.comp_apply, LinearEquiv.symm_apply_apply, smul_eq_mul]
   ring
 
 /-- The coefficient of `v_lam` in `u · v_lam` is the value at `lam` of the Cartan projection of
@@ -431,7 +432,8 @@ theorem vermaCentralCharacter_eq_lift_cartanProjection (z : Subalgebra.center K 
     UniversalEnvelopingAlgebra.smul_cyclicGenerator] at hz
   have hv : vermaCoeff b lam (vermaGenerator b lam) = 1 := by
     rw [vermaCoeff, LinearMap.comp_apply, ← universalEnvelopingEquivVermaModule_one,
-      LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply, Bialgebra.counit_one]
+      LinearMap.restrictScalars_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply,
+      Bialgebra.counit_one]
   have hcoeff := congrArg (vermaCoeff b lam) hz
   rw [vermaCoeff_cyclicMk, map_smul, hv, smul_eq_mul, mul_one, cartanEval_apply] at hcoeff
   exact hcoeff.symm

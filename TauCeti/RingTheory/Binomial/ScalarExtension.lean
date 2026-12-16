@@ -100,7 +100,7 @@ theorem span_ringChooseIntegral (r : R) :
   rw [Submodule.map_span, Submodule.map_top, ← Set.range_comp]
   simp only [Function.comp_def]
   ext x
-  simp [LinearMap.mem_range]
+  simp
   rfl
 
 /-- An integrally independent binomial sequence is a basis of its integral algebra. -/

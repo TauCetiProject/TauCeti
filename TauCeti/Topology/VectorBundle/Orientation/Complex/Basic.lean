@@ -45,10 +45,10 @@ one multiplies them by `(-1) ^ n`, `n` the complex rank
 * `Bundle.Trivialization.mapOrientation_complexOrientation`: a complex-linear trivialization reads
   the canonical orientation of a fibre as the canonical orientation of the model fibre.
 * `TauCeti.VectorBundleOrientation.mapOrientation_complex` and
-  `TauCeti.VectorBundleOrientation.mapOrientation_reindex_complex`: a trivialization of the atlas
-  reads the canonical orientation, possibly reindexed, as that of the model fibre.
+  `TauCeti.VectorBundleOrientation.mapOrientation_reindex_complex`: a complex-linear
+  trivialization reads the canonical orientation, possibly reindexed, as that of the model fibre.
 * `TauCeti.VectorBundleOrientation.mapOrientation_reindex_complex_eq_orientation`: for a complex
-  line bundle with fibre `ℂ`, a trivialization of the atlas reads the canonical orientation,
+  line bundle with fibre `ℂ`, a complex-linear trivialization reads the canonical orientation,
   indexed by `Fin 2`, as `Complex.orientation`; likewise every complex-linear isomorphism
   `ℂ ≃ L b` carries `Complex.orientation` to it
   (`TauCeti.VectorBundleOrientation.map_orientation_eq_reindex_complex`).
@@ -139,20 +139,20 @@ theorem complex_apply (b : B) :
   unfold complex
   exact congrFun (coe_ofEventually _ _ _ _ _) b
 
-/-- A complex-linear trivialization of the atlas reads the canonical orientation of every fibre
-over its base set as the canonical orientation of the model fibre. -/
+/-- A complex-linear trivialization reads the canonical orientation of every fibre over its base
+set as the canonical orientation of the model fibre. -/
 @[simp]
-theorem mapOrientation_complex (e : Trivialization F (π F E)) [MemTrivializationAtlas e] {b : B}
-    (hb : b ∈ e.baseSet) :
+theorem mapOrientation_complex (e : Trivialization F (π F E)) [e.IsLinear ℂ] [e.IsLinear ℝ]
+    {b : B} (hb : b ∈ e.baseSet) :
     e.mapOrientation _ hb (complex F E b) = complexOrientation F := by
   have := VectorBundle.finiteDimensional ℂ F E b
   rw [complex_apply, Trivialization.mapOrientation_complexOrientation _ _ _ rfl, finCongr_refl,
     Orientation.reindex_refl, Equiv.refl_apply]
 
-/-- A complex-linear trivialization of the atlas reads the canonical orientation, reindexed along
-`f`, as the canonical orientation of the model fibre reindexed along `f`. -/
+/-- A complex-linear trivialization reads the canonical orientation, reindexed along `f`, as the
+canonical orientation of the model fibre reindexed along `f`. -/
 theorem mapOrientation_reindex_complex {ι : Type*} (f : Fin (2 * finrank ℂ F) ≃ ι)
-    (e : Trivialization F (π F E)) [MemTrivializationAtlas e] {b : B} (hb : b ∈ e.baseSet) :
+    (e : Trivialization F (π F E)) [e.IsLinear ℂ] [e.IsLinear ℝ] {b : B} (hb : b ∈ e.baseSet) :
     e.mapOrientation ι hb (reindex f (complex F E) b) =
       Orientation.reindex ℝ F f (complexOrientation F) := by
   rw [reindex_apply, Trivialization.mapOrientation_reindex, mapOrientation_complex]
@@ -322,10 +322,10 @@ variable {B : Type*} [TopologicalSpace B] {L : B → Type*} [TopologicalSpace (T
 local instance : VectorBundle ℝ ℂ L := VectorBundle.restrictScalars ℝ ℂ ℂ L
 
 /-- **A trivialization reads the orientation of a complex line bundle as that of `ℂ`.** For a
-complex line bundle with model fibre `ℂ`, a complex-linear trivialization of the atlas reads the
-canonical orientation, indexed by `Fin 2`, as the standard orientation `Complex.orientation`. -/
+complex line bundle with model fibre `ℂ`, a complex-linear trivialization reads the canonical
+orientation, indexed by `Fin 2`, as the standard orientation `Complex.orientation`. -/
 theorem mapOrientation_reindex_complex_eq_orientation (h : 2 * finrank ℂ ℂ = 2)
-    (e : Trivialization ℂ (π ℂ L)) [MemTrivializationAtlas e] {b : B} (hb : b ∈ e.baseSet) :
+    (e : Trivialization ℂ (π ℂ L)) [e.IsLinear ℂ] [e.IsLinear ℝ] {b : B} (hb : b ∈ e.baseSet) :
     e.mapOrientation (Fin 2) hb (reindex (finCongr h) (complex ℂ L) b) = Complex.orientation :=
   (mapOrientation_reindex_complex ℂ L _ e hb).trans reindex_complexOrientation_complex
 

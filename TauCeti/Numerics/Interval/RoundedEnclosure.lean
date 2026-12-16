@@ -23,8 +23,8 @@ roundings are faithful (`rd x ≤ x ≤ ru x`, which holds for the directed roun
 floating-point format by `FloatingPointFormat.IsRounding.down_le` and
 `FloatingPointFormat.IsRounding.le_up`) and every `φ f` encloses the exact image, then the natural
 extension, and hence every value of the expression on the box, lies in the rounded evaluation.
-Overflow does not break this: an endpoint rounded to `⊥` or `⊤` makes the rounded set unbounded,
-not wrong.
+Overflow does not break this: an endpoint rounded to `⊥` or `⊤` makes that outward-rounding step
+unbounded, not wrong.
 
 ## Main definitions
 
@@ -36,6 +36,8 @@ not wrong.
   rounded evaluation.
 * `TauCeti.IntervalExpr.eval_mem_roundedEnclosure`: every value of the expression at a point of
   the box lies in the rounded evaluation.
+* `TauCeti.IntervalExpr.image_subset_enclosure_subset_roundedEnclosure`: the floating-point
+  inclusion principle, for the directed roundings of a floating-point format.
 
 ## References
 
@@ -151,6 +153,18 @@ theorem eval_mem_roundedEnclosure (hrd : ∀ x : ℝ, rd x ≤ (x : EReal))
     {X : ι → NonemptyInterval ℝ} {x : ι → ℝ} (hx : x ∈ box X) :
     e.eval x ∈ e.roundedEnclosure rd ru φ X :=
   enclosure_subset_roundedEnclosure hrd hru hφ e X (e.eval_mem_enclosure hx)
+
+/-- **Floating-point inclusion principle.** For the directed roundings `rd`, `ru` of a
+floating-point format and enclosures `φ f S ⊇ f '' S` of the unary functions, the range of an
+expression over a box lies in its natural interval extension, which lies in its rounded
+evaluation. The inclusions hold also on overflow. -/
+theorem image_subset_enclosure_subset_roundedEnclosure (F : FloatingPointFormat)
+    {rd ru : ℝ → EReal} (hd : F.IsRounding .down rd) (hu : F.IsRounding .up ru)
+    (φ : (ℝ → ℝ) → Set ℝ → Set ℝ) (hφ : ∀ f S, f '' S ⊆ φ f S) (e : IntervalExpr ι)
+    (X : ι → NonemptyInterval ℝ) :
+    e.eval '' box X ⊆ e.enclosure X ∧ e.enclosure X ⊆ e.roundedEnclosure rd ru φ X :=
+  ⟨Set.image_subset_iff.2 fun _ hx ↦ e.eval_mem_enclosure hx,
+    enclosure_subset_roundedEnclosure hd.down_le hu.le_up hφ e X⟩
 
 end IntervalExpr
 

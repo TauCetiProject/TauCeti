@@ -379,6 +379,21 @@ theorem schurMatrix_mulVec_evalVector_one_of_blockTriangular (hμ : μ.colLen 0 
       (∏ a : Fin N, B a a ^ μ.rowLen a) • evalVector μ hμ (1 : Matrix (Fin N) (Fin N) R) := by
   rw [schurMatrix_mulVec_evalVector, Matrix.mul_one, evalVector_of_blockTriangular hμ hB]
 
+/-- Right multiplication by an upper triangular matrix scales evaluation vectors by the
+character of their column degrees. -/
+theorem evalVector_mul_of_isUpperTriangular (hμ : μ.colLen 0 ≤ n)
+    (Y : Matrix (Fin N) (Fin n) R) {B : Matrix (Fin n) (Fin n) R}
+    (hB : B.IsUpperTriangular) :
+    evalVector μ hμ (Y * B) =
+      (∏ i : Fin n, B i i ^ μ.rowLen i) • evalVector μ hμ Y := by
+  calc
+    evalVector μ hμ (Y * B) =
+        schurMatrix μ Y *ᵥ (schurMatrix μ B *ᵥ evalVector μ hμ 1) := by
+      simp only [schurMatrix_mulVec_evalVector, Matrix.mul_one]
+    _ = (∏ i : Fin n, B i i ^ μ.rowLen i) • evalVector μ hμ Y := by
+      rw [schurMatrix_mulVec_evalVector_one_of_blockTriangular μ hμ hB, mulVec_smul,
+        schurMatrix_mulVec_evalVector, Matrix.mul_one]
+
 /-! ### Diagonal matrices and the character -/
 
 /-- **Diagonal matrices act diagonally.** The Schur matrix of `diagonal x` is diagonal, with entry
@@ -389,6 +404,16 @@ theorem schurMatrix_diagonal [DecidableEq (BoundedSSYT N μ)] (x : Fin N → R) 
   intro T
   rw [mvPolynomialMulLeft_diagonal_bideterminant]
   simp [diagonal_apply, ite_smul, BoundedSSYT.weight_apply]
+
+/-- Scaling just row `j` acts diagonally on the Schur coordinates, with eigenvalue
+`z ^ T.weight j` on the tableau `T`. -/
+theorem schurMatrix_diagonal_update [DecidableEq (BoundedSSYT N μ)] (j : Fin N) (z : R) :
+    schurMatrix μ (diagonal (Function.update 1 j z)) =
+      diagonal fun T : BoundedSSYT N μ ↦ z ^ T.weight j := by
+  rw [schurMatrix_diagonal]
+  congr 1
+  funext T
+  simp [Function.update_apply]
 
 /-- **Homogeneity.** The Schur matrix of `t • z` is `t ^ |μ|` times that of `z`, `|μ|` the number
 of cells of `μ`. -/

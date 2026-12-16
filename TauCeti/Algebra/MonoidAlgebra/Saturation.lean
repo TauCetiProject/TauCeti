@@ -108,7 +108,7 @@ theorem isIntegralElem_mapDomainRingHom_single_iff [IsRightCancelAdd N] (f : M �
     rintro ⟨m, hm⟩
     exact hx (AddSubmonoid.mem_nsmulSaturation.mpr ⟨p.natDegree - i, by lia, m, hm⟩)
   have hcoeff := congr(($hpx).coeff (p.natDegree • x))
-  rw [eval₂_eq_sum_range, AddMonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply,
+  rw [eval₂_eq_sum_range, AddMonoidAlgebra.coeff_sum, sum_apply,
     Finset.sum_range_succ, Finset.sum_eq_zero fun i hi ↦ hterm i (Finset.mem_range.mp hi),
     hp.coeff_natDegree] at hcoeff
   exact hc ⟨p.natDegree, by simpa [single_pow] using hcoeff⟩

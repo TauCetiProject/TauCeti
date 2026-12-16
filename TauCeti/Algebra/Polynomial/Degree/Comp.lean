@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Polynomial.Degree.PrimeQuotient
 
 /-!
-# Compositional inverses over a reduced ring
+# Right cancellation and compositional inverses
 
 Over a domain, the degree of a composition is the product of the degrees
 (`Polynomial.natDegree_comp`), so two polynomials with `p.comp q = X` both have degree one. Over
@@ -20,6 +20,10 @@ at least two of `p` or `q` lies in every prime ideal, hence is nilpotent
 Reducedness cannot be dropped: over `ℤ[ε]/(ε²)` the polynomials `X + ε X²` and `X - ε X²` are
 inverse to each other under composition.
 
+Conversely, over a field every polynomial of degree one has a two-sided compositional inverse.
+Over a domain, composition on the right with a nonconstant polynomial is injective; both facts
+are used to move linear changes of variable across decompositions `f = g.comp h`.
+
 ## Main results
 
 * `Polynomial.natDegree_map_mk_eq_one_of_comp_eq_X`: over any commutative ring, `p.comp q = X`
@@ -29,6 +33,10 @@ inverse to each other under composition.
 * `Polynomial.natDegree_le_one_of_comp_eq_X_left`: over a reduced ring, `p.comp q = X` forces
   `p.natDegree ≤ 1`.
 * `Polynomial.natDegree_le_one_of_comp_eq_X_right`: under the same hypothesis, `q.natDegree ≤ 1`.
+* `Polynomial.exists_comp_eq_X_of_natDegree_eq_one`: over a field, a polynomial of degree one has
+  a two-sided compositional inverse of degree one.
+* `Polynomial.comp_right_cancel`: over a domain, `p.comp h = q.comp h` with `h` nonconstant
+  implies `p = q`.
 -/
 
 public section
@@ -72,5 +80,36 @@ theorem natDegree_le_one_of_comp_eq_X_right [IsReduced R] {p q : R[X]} (h : p.co
     q.natDegree ≤ 1 :=
   natDegree_le_iff_coeff_eq_zero.2 fun _ hn =>
     IsReduced.eq_zero _ (isNilpotent_coeff_of_comp_eq_X h (by exact_mod_cast hn)).2
+
+/-- Over a domain, composition on the right with a nonconstant polynomial is injective. The
+hypotheses are needed: over `ZMod 4`, `(2 * X).comp (2 * X) = 0 = (0 : (ZMod 4)[X]).comp (2 * X)`,
+and `X.comp 3 = 3 = (3 : ℚ[X]).comp 3`. -/
+theorem comp_left_injective [NoZeroDivisors R] {h : R[X]} (hh : 0 < h.natDegree) :
+    Function.Injective fun p : R[X] ↦ p.comp h := by
+  intro p q hpq
+  have key : (p - q).comp h = 0 := by rw [sub_comp]; exact sub_eq_zero.mpr hpq
+  rcases comp_eq_zero_iff.mp key with h0 | h0
+  · exact sub_eq_zero.mp h0
+  · rw [h0.2, natDegree_C] at hh
+    exact absurd hh (lt_irrefl 0)
+
+/-- **Right cancellation**: over a domain, `p.comp h = q.comp h` with `h` nonconstant implies
+`p = q`. -/
+theorem comp_right_cancel [NoZeroDivisors R] {p q h : R[X]} (hpq : p.comp h = q.comp h)
+    (hh : 0 < h.natDegree) : p = q :=
+  comp_left_injective hh hpq
+
+/-- Over a field, a polynomial of degree one has a two-sided inverse under composition, itself
+of degree one. -/
+theorem exists_comp_eq_X_of_natDegree_eq_one {K : Type*} [Field K] {l : K[X]}
+    (hl : l.natDegree = 1) : ∃ l' : K[X], l'.natDegree = 1 ∧ l.comp l' = X ∧ l'.comp l = X := by
+  obtain ⟨a, ha, b, rfl⟩ := natDegree_eq_one.mp hl
+  have h₁ : (C a * X + C b).comp (C a⁻¹ * (X - C b)) = X := by
+    simp [← mul_assoc, ← C_mul, ha]
+  have h₂ : (C a⁻¹ * (X - C b)).comp (C a * X + C b) = X := by
+    simp [← mul_assoc, ← C_mul, ha]
+  refine ⟨_, ?_, h₁, h₂⟩
+  have hdeg := congrArg natDegree h₂
+  rwa [natDegree_comp, hl, mul_one, natDegree_X] at hdeg
 
 end Polynomial

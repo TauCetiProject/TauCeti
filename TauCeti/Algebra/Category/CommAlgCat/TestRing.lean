@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.Terminal
+public import Mathlib.Topology.LocallyConstant.Algebra
 public import TauCeti.Algebra.Category.CommAlgCat.FilteredColimits
 public import TauCeti.Algebra.Category.CommAlgCat.RestrictScalars
+public import TauCeti.Algebra.Category.Ring.LocallyConstant
 public import TauCeti.Algebra.Category.Ring.TestRing
 
 import Mathlib.Algebra.Category.CommAlgCat.Monoidal
@@ -41,6 +43,11 @@ colimits computed in `CommAlgCat A`.
   `TauCeti.TestRingOver.liftRestrictScalars_unique`, and
   `TauCeti.TestRingOver.existsUnique_factor_restrictScalars`: the canonical `B`-algebra structure
   and universal factorization property for restriction of scalars along `algebraMap A B`.
+* `TauCeti.TestRingOver.residueField`, `TauCeti.TestRingOver.toResidueField`: the residue field
+  `κ(P)` at a prime `P`, as a test `A`-algebra, and the map `c ⟶ κ(P)`.
+* `TauCeti.TestRingOver.locallyConstant`: the functor `c ↦ LocallyConstant (Spec c) Λ`, that is
+  `CommRingCat.locallyConstantSpec Λ` on the underlying test rings, with
+  `locallyConstant_map_apply` and `locallyConstant_map_toResidueField`.
 
 ## Provenance
 
@@ -292,6 +299,50 @@ theorem existsUnique_factor_restrictScalars {B : Type v} [CommRing B] [Algebra A
       (isoRestrictScalars C y).hom ≫ (restrictScalars (algebraMap A B)).map g' = g :=
   ⟨liftRestrictScalars C y D g hg, isoRestrictScalars_hom_comp_map_liftRestrictScalars C y D g hg,
     fun g' hg' ↦ liftRestrictScalars_unique C y D g hg g' hg'⟩
+
+/-- The residue field `κ(P)` of a prime `P` of a test `A`-algebra `c`, as a test `A`-algebra: it
+is algebraically closed. -/
+noncomputable abbrev residueField (c : TestRingOver.{v} A) (P : PrimeSpectrum c.obj) :
+    TestRingOver.{v} A :=
+  ofAlg A P.asIdeal.ResidueField
+
+/-- The map `c ⟶ κ(P)` from a test `A`-algebra to the residue field at a prime `P`. -/
+noncomputable def toResidueField (c : TestRingOver.{v} A) (P : PrimeSpectrum c.obj) :
+    c ⟶ residueField c P :=
+  ObjectProperty.homMk (CommAlgCat.ofHom (IsScalarTower.toAlgHom A c.obj P.asIdeal.ResidueField))
+
+/-- The underlying ring map of `toResidueField c P` is `algebraMap c κ(P)`. -/
+theorem toResidueField_hom_toRingHom (c : TestRingOver.{v} A) (P : PrimeSpectrum c.obj) :
+    (toResidueField c P).hom.hom.toRingHom = algebraMap c.obj P.asIdeal.ResidueField :=
+  (rfl)
+
+/-- The functor `c ↦ LocallyConstant (Spec c) Λ` on test `A`-algebras, acting on maps by
+pull-back along the induced map of prime spectra: `CommRingCat.locallyConstantSpec Λ` on the
+underlying test rings. -/
+-- Reducible so that its values are seen as `LocallyConstant (PrimeSpectrum c.obj) Λ`.
+abbrev locallyConstant (Λ : Type v) [AddCommGroup Λ] : TestRingOver.{v} A ⥤ AddCommGrpCat.{v} :=
+  ObjectProperty.ι _ ⋙ forget₂ (CommAlgCat.{v} A) CommRingCat.{v} ⋙
+    CommRingCat.locallyConstantSpec Λ
+
+/-- The value of `(locallyConstant Λ).map f s` at a prime `P` is the value of `s` at the
+pull-back of `P`. -/
+theorem locallyConstant_map_apply (Λ : Type v) [AddCommGroup Λ] {c d : TestRingOver.{v} A}
+    (f : c ⟶ d) (s : LocallyConstant (PrimeSpectrum c.obj) Λ) (P : PrimeSpectrum d.obj) :
+    DFunLike.coe (F := LocallyConstant (PrimeSpectrum d.obj) Λ) ((locallyConstant Λ).map f s) P =
+      s (PrimeSpectrum.comap f.hom.hom.toRingHom P) :=
+  rfl
+
+/-- Restricting a locally constant function on `Spec c` to `κ(P)` gives the constant function
+with its value at `P`. -/
+theorem locallyConstant_map_toResidueField (Λ : Type v) [AddCommGroup Λ]
+    (c : TestRingOver.{v} A) (P : PrimeSpectrum c.obj)
+    (s : LocallyConstant (PrimeSpectrum c.obj) Λ) :
+    ((locallyConstant Λ).map (toResidueField c P) s :
+      LocallyConstant (PrimeSpectrum P.asIdeal.ResidueField) Λ) =
+        LocallyConstant.const _ (s P) := by
+  refine LocallyConstant.ext fun Q ↦ ?_
+  rw [locallyConstant_map_apply, toResidueField_hom_toRingHom, LocallyConstant.coe_const]
+  exact congrArg s ((PrimeSpectrum.residueField_comap P).subset ⟨Q, rfl⟩)
 
 end TestRingOver
 

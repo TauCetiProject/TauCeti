@@ -41,6 +41,8 @@ the dimension.
   coefficient of `X ^ k` in the characteristic polynomial.
 * `Matrix.coeff_charpolyRev_card_sub_of_mem_unitaryGroup`: for a unitary matrix, the coefficients
   in degrees `Fintype.card ι - k` and `k` are related by `(-1) ^ Fintype.card ι * det A` and `star`.
+* `Matrix.mapMatrix_evalRingHom_one_sub_X_smul`: evaluating the polynomial matrix `1 - X A` at
+  `X = t` gives `1 - t A`.
 * `Matrix.eval_charpolyRev_eq_det_one_sub_smul`: the value of `det (1 - X A)` at `X = t` is
   `det (1 - t A)`; at `X = 1` this is `Matrix.eval_one_charpolyRev`.
 * `Matrix.aeval_charpolyRev_eq_det_one_sub_smul`: the value of `det (1 - X A)` at an element `t`
@@ -167,6 +169,12 @@ theorem coeff_charpolyRev_card_sub_of_mem_unitaryGroup [StarRing R] {A : Matrix 
   simp only [hinv, charpoly_map, charpoly_transpose, coeff_map, hC, coeff_C_mul,
     ← A.coeff_charpolyRev_card_sub hk, starRingEnd_apply] at h
   simpa [mul_comm] using congrArg star h
+
+/-- Evaluating the polynomial matrix `1 - X A` at `t` gives `1 - t A`. -/
+theorem mapMatrix_evalRingHom_one_sub_X_smul (A : Matrix ι ι R) (t : R) :
+    (evalRingHom t).mapMatrix (1 - (X : R[X]) • A.map C) = 1 - t • A := by
+  ext i j
+  simp [Matrix.one_apply, apply_ite, mul_comm (A _ _)]
 
 /-- Evaluating `det (1 - X A)` at `X = t` gives `det (1 - t A)`. -/
 theorem eval_charpolyRev_eq_det_one_sub_smul (A : Matrix ι ι R) (t : R) :
@@ -460,6 +468,15 @@ namespace LinearMap
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] [Module.Free R M]
   [Module.Finite R M]
+
+/-- If an endomorphism has nonzero determinant, its reversed characteristic polynomial has
+degree equal to the rank of the module. -/
+theorem natDegree_reverse_charpoly_of_det_ne_zero {f : Module.End R M} (hf : f.det ≠ 0) :
+    f.charpoly.reverse.natDegree = Module.finrank R M := by
+  have : Nontrivial R := ⟨⟨f.det, 0, hf⟩⟩
+  let b := Module.Free.chooseBasis R M
+  rw [← charpoly_toMatrix f b, Matrix.reverse_charpoly, Module.finrank_eq_card_chooseBasisIndex]
+  exact Matrix.natDegree_charpolyRev_of_det_ne_zero (by rwa [det_toMatrix])
 
 /-- The polynomial `det (1 - X f)` of the scalar endomorphism `f = c • id` of a finite free module
 is `(1 - c X) ^ rank`. -/

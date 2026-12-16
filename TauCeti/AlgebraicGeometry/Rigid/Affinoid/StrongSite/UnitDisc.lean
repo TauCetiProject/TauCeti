@@ -268,7 +268,7 @@ theorem exists_pointNorm_X_pow_eq_norm {ϖ : K} (hϖ : ‖ϖ‖ ≤ 1) {n : ℕ}
   let ψ : T₁ →ₐ[K] L :=
     { _root_.MvPowerSeries.restrictedEval₂ (algebraMap K L) (fun _ ↦ α) (fun r ↦ (hφ r).le) hαle
       with commutes' := _root_.MvPowerSeries.restrictedEval₂_algebraMap _ _ _ _ }
-  refine ⟨⟨RingHom.ker ψ, ψ.ker_isMaximal_of_isAlgebraic⟩, ?_⟩
+  refine ⟨⟨RingHom.ker (ψ : T₁ →+* L), ψ.ker_isMaximal_of_isAlgebraic⟩, ?_⟩
   rw [pointNorm_eq_spectralNorm (ψ := ψ) le_rfl, ← NormedAlgebra.norm_eq_spectralNorm K]
   exact (congrArg (fun a ↦ ‖a‖ ^ n)
     (_root_.MvPowerSeries.restrictedEval₂_X (algebraMap K L) (fun _ ↦ α) _ hαle 0)).trans hαnorm

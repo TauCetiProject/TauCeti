@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
+public import TauCeti.Algebra.Homology.SquareZero
 public import TauCeti.LowDimTopology.Plumbing.Signed.Differential
 
 /-!
@@ -34,6 +35,9 @@ cubical dimensions, and Mathlib's `ShortComplex` homology API applies to it dire
 
 * `TauCeti.PlumbingGraph.signedLatticeShortComplex_exact_iff_range_eq_ker`: the short complex is
   exact exactly when the boundaries of the oriented lattice differential are all of its cycles.
+* `TauCeti.PlumbingGraph.signedLatticeShortComplex_eq_shortComplex`: it is the short complex
+  `LinearMap.shortComplex` of the oriented differential, so `LinearMap.homologyIso` identifies its
+  homology with the concrete homology `ker ∂ ⧸ im ∂`.
 
 ## References
 
@@ -100,6 +104,15 @@ theorem signedLatticeShortComplex_exact_iff_range_eq_ker (P : PlumbingGraph V)
       LinearMap.range (P.signedLatticeDifferential R k) =
         LinearMap.ker (P.signedLatticeDifferential R k) :=
   ShortComplex.moduleCat_exact_iff_range_eq_ker _
+
+/-- The oriented lattice short complex is the short complex `LinearMap.shortComplex` of the
+square-zero oriented differential. So `LinearMap.homologyIso` identifies lattice homology over
+`R[U]` with the concrete homology `ker ∂ ⧸ im ∂` (`LinearMap.homology`) of the differential. -/
+theorem signedLatticeShortComplex_eq_shortComplex (P : PlumbingGraph V)
+    (k : P.characteristicVectors) :
+    P.signedLatticeShortComplex R k =
+      (P.signedLatticeDifferential R k).shortComplex (P.signedLatticeDifferential_comp_self R k) :=
+  (rfl)
 
 /-- **Lattice homology over `R[U]`**: the homology of the oriented weighted plumbing-lattice
 short complex. For `R = ℤ` this is Némethi's lattice homology over `ℤ[U]`.

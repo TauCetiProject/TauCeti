@@ -107,6 +107,10 @@ The convergence hypotheses follow from uniform convergence of the end loops to c
 * `TauCeti.Floer.SphericalCapClass.pantsGlue_pairOfPantsHom`: gluing caps along the seamed pair
   of pants of `u` is lifting them along the input ends, gluing them at `u(1/2)` and lifting the
   result along the core and the output end.
+* `TauCeti.Floer.SphericalCapClass.pantsGlue_pairOfPantsHom_congr`,
+  `TauCeti.Floer.OrbitCapClass.pantsGlue_pairOfPantsHom_congr`: gluing caps along the seamed
+  pairs of pants of equal maps gives the same result, whatever the proofs of continuity and
+  convergence.
 * `TauCeti.Floer.continuous_pairOfPantsInputLoop_family`,
   `TauCeti.Floer.continuous_pairOfPantsInputHomotopy_family`,
   `TauCeti.Floer.continuous_pairOfPantsOutputHomotopy_family`: the input loops and the input and
@@ -168,12 +172,6 @@ private theorem continuous_apply_endChart_mk_zero_family {Λ : Type*} [Topologic
     ((contDiff_endChart q 0).continuous.comp (by fun_prop))
     fun _ ↦ endChart_mem_thricePuncturedSphereReal (by simp [Puncture.endSign_eq_one hq])
 
-/-- The loop of `u` along the circle of an end at height `0` is continuous. -/
-private theorem continuous_apply_endChart_mk_zero (hu : ContinuousOn u thricePuncturedSphereReal)
-    {q : Puncture} (hq : q ≠ .inf) : Continuous fun t : ℝ ↦ u (endChart q (0, t)) :=
-  (continuous_apply_endChart_mk_zero_family (v := fun _ ↦ u) (continuousOn_unit_family hu)
-    hq).comp (Continuous.prodMk_right ())
-
 /-- The **loop of an input end at height `0`**: for an input end `q` of the pair of pants and a
 map `u` continuous on the pair of pants, the loop `t ↦ u(φ_q(0, t))` of `u` along the circle of
 radius `1/2` about the puncture `q`, based at the image of `1/2`, where the two input circles
@@ -181,7 +179,8 @@ touch. -/
 def pairOfPantsInputLoop (hu : ContinuousOn u thricePuncturedSphereReal) {q : Puncture}
     (hq : q ≠ .inf) : Path (u (1 / 2, 0)) (u (1 / 2, 0)) where
   toFun t := u (endChart q (0, t))
-  continuous_toFun := (continuous_apply_endChart_mk_zero hu hq).comp continuous_subtypeVal
+  continuous_toFun :=
+    (continuous_apply_endChart_of_nonneg hu hq le_rfl).comp continuous_subtypeVal
   source' := by simp [endChart_mk_zero_zero hq]
   target' := by simpa [endChart_mk_zero_zero hq] using congrArg u (endChart_add_one q 0 0)
 
@@ -233,7 +232,7 @@ private theorem tendsto_inputEndMap_atTop (hu : ContinuousOn u thricePuncturedSp
     {q : Puncture} (hq : q ≠ .inf) (t : I) :
     Tendsto (inputEndMap u q) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (pairOfPantsInputLoop hu hq t)) :=
   (tendsto_inputEndMap_atTop_family (l := (⊤ : Filter Unit)) (v := fun _ ↦ u)
-    (((continuous_apply_endChart_mk_zero hu hq).tendsto (t : ℝ)).comp tendsto_snd)).comp
+    (((continuous_apply_endChart_of_nonneg hu hq le_rfl).tendsto (t : ℝ)).comp tendsto_snd)).comp
       ((tendsto_top (f := fun _ : ℝ × ℝ ↦ ())).prodMk tendsto_id)
 
 /-- The loops of the half-cylinders of an input end of a family of maps `v z` converge, as
@@ -620,6 +619,26 @@ theorem pantsGlue_pairOfPantsHom (hu : ContinuousOn u thricePuncturedSphereReal)
   unfold pairOfPantsSeam
   rfl
 
+/-- Gluing cap classes along the seamed pairs of pants of two equal maps gives the same cap class,
+whatever the proofs of their continuity and convergence. -/
+theorem pantsGlue_pairOfPantsHom_congr {v : ℝ × ℝ → X} (h : u = v)
+    (hu : ContinuousOn u thricePuncturedSphereReal)
+    (hγ₀ : ∀ t : I, Tendsto (u ∘ endChart .zero) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₀ t)))
+    (hγ₁ : ∀ t : I, Tendsto (u ∘ endChart .one) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t)))
+    (hγ : ∀ t : I, Tendsto (u ∘ endChart .inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
+    (hv : ContinuousOn v thricePuncturedSphereReal)
+    (hvγ₀ : ∀ t : I, Tendsto (v ∘ endChart .zero) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₀ t)))
+    (hvγ₁ : ∀ t : I, Tendsto (v ∘ endChart .one) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t)))
+    (hvγ : ∀ t : I, Tendsto (v ∘ endChart .inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
+    (q₀ : SphericalCapClass ω c γ₀) (q₁ : SphericalCapClass ω c γ₁) :
+    pantsGlue (pairOfPantsHom hu hγ₀ hγ₁ hγ) (transport (pairOfPantsSeam hu (by decide) hγ₀ hγ) q₀)
+        (transport (pairOfPantsSeam hu (by decide) hγ₁ hγ) q₁) =
+      pantsGlue (pairOfPantsHom hv hvγ₀ hvγ₁ hvγ)
+        (transport (pairOfPantsSeam hv (by decide) hvγ₀ hvγ) q₀)
+        (transport (pairOfPantsSeam hv (by decide) hvγ₁ hvγ) q₁) := by
+  subst h
+  rfl
+
 /-- **The glued cap class is constant along a continuous family of maps** of the pair of pants with
 fixed asymptotic loops. Let `u μ`, for `μ ∈ [0, 1]`, be maps of the pair of pants, continuous
 jointly in `μ` and the point, whose loops along the input ends `0` and `1` converge to `γ₀` and
@@ -723,6 +742,24 @@ theorem pantsGlue_pairOfPantsHom_eq_of_continuous {u : I → ℝ × ℝ → M}
   rw [toSphericalCapClass_pantsGlue, toSphericalCapClass_pantsGlue]
   exact SphericalCapClass.pantsGlue_pairOfPantsHom_eq_of_continuous hU Hx₀ Hx₁ Hx
     hu₀ h₀x₀ h₀x₁ h₀x hu₁ h₁x₀ h₁x₁ h₁x _ _
+
+/-- The gluing maps of orbit cap classes along the seamed pairs of pants of two equal maps agree,
+whatever the proofs of their continuity and convergence. -/
+theorem pantsGlue_pairOfPantsHom_congr {u v : ℝ × ℝ → M} (h : u = v)
+    (hu : ContinuousOn u thricePuncturedSphereReal)
+    (hx₀ : ∀ t : I, Tendsto (u ∘ endChart .zero) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (orbitLoop x₀ t)))
+    (hx₁ : ∀ t : I, Tendsto (u ∘ endChart .one) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (orbitLoop x₁ t)))
+    (hx : ∀ t : I, Tendsto (u ∘ endChart .inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (orbitLoop x t)))
+    (hv : ContinuousOn v thricePuncturedSphereReal)
+    (hvx₀ : ∀ t : I, Tendsto (v ∘ endChart .zero) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (orbitLoop x₀ t)))
+    (hvx₁ : ∀ t : I, Tendsto (v ∘ endChart .one) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (orbitLoop x₁ t)))
+    (hvx : ∀ t : I, Tendsto (v ∘ endChart .inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (orbitLoop x t))) :
+    pantsGlue (ω := ω) (c := c) (pairOfPantsSeam hu (by decide) hx₀ hx)
+        (pairOfPantsSeam hu (by decide) hx₁ hx) (pairOfPantsHom hu hx₀ hx₁ hx) =
+      pantsGlue (pairOfPantsSeam hv (by decide) hvx₀ hvx)
+        (pairOfPantsSeam hv (by decide) hvx₁ hvx) (pairOfPantsHom hv hvx₀ hvx₁ hvx) := by
+  subst h
+  rfl
 
 end OrbitCapClass
 

@@ -21,7 +21,7 @@ the diagram of the pairing theorem `CF̂(H₁ ∪ H₂) ≃ CFA(H₁) ⊠ CFD(H�
 Thurston. This file constructs the incidence data of `H₁ ∪ H₂` from those of `H₁` and `H₂`
 (`TauCeti.BorderedHeegaardRegionSystem.glue`), extending the gluing of the intersection data
 `TauCeti.BorderedHeegaardIntersectionSystem.glue` to the orders along the curves and the regions,
-and identifies its periodic domains.
+and identifies its periodic domains and its domains between generators.
 
 **The boundaries.** The boundary of `H₂` is `-Z`: the point `i` of `Z`, counted along the boundary
 orientation of `∂Σ₁`, is the point `n - 1 - i` of the boundary of `H₂`, counted along the
@@ -69,6 +69,21 @@ vanishes, so the other restriction vanishes along the boundary and is a nonnegat
 periodic domain, which vanishes too. This is the admissibility that makes the hat complex of
 `H₁ ∪ H₂` finite in the pairing theorem.
 
+**Domains between generators.** A generator of `H₁ ∪ H₂` is a pair of generators `x₁` of `H₁` and
+`x₂` of `H₂` with complementary occupancies
+(`TauCeti.BorderedHeegaardIntersectionSystem.glueGeneratorEquiv`), and its `0`-chain restricts to
+the `0`-chains of `x₁` and `x₂`. So a domain of `H₁ ∪ H₂` connects `x₁ × x₂` to `y₁ × y₂` exactly
+when its restrictions connect `x₁` to `y₁` and `x₂` to `y₂`
+(`TauCeti.BorderedHeegaardRegionSystem.isDomainBetween_glue_iff`). A domain `D₁` of `H₁` and a
+domain `D₂` of `H₂` agree along the boundary exactly when they have the same multiplicity at the
+basepoint and opposite border classes, `∂^∂ D₁ = -∂^∂ D₂`, read through the reversal of the
+boundary. Hence the domains of `H₁ ∪ H₂` from `x₁ × x₂` to `y₁ × y₂` are the pairs of domains from
+`x₁` to `y₁` and from `x₂` to `y₂` with equal basepoint multiplicities and opposite border classes
+(`TauCeti.BorderedHeegaardRegionSystem.glueDomainEquiv`), and such a domain is nonnegative exactly
+when both pieces are. This is the bookkeeping of domains behind the pairing theorem, in which a
+holomorphic curve in `H₁ ∪ H₂` degenerates under neck stretching into a pair of curves in the two
+pieces whose domains are the two restrictions.
+
 As for the pieces, the data do not assert that the glued labels are the complementary regions of
 the curves of an actual glued surface.
 
@@ -84,6 +99,8 @@ the curves of an actual glued surface.
 * `TauCeti.BorderedHeegaardRegionSystem.glueAlphaNodeNext`: the successor along the glued
   `α`-curves, through the boundary nodes.
 * `TauCeti.BorderedHeegaardRegionSystem.glue`: the closed Heegaard diagram `H₁ ∪ H₂`.
+* `TauCeti.BorderedHeegaardRegionSystem.glueDomainEquiv`: the domains of `H₁ ∪ H₂` between two
+  generators as pairs of domains of `H₁` and of `H₂` with matching boundary data.
 
 ## Main results
 
@@ -93,6 +110,12 @@ the curves of an actual glued surface.
   point of an arc of `H₁` the glued `α`-circle continues at the first point of the arc of `H₂`.
 * `TauCeti.BorderedHeegaardRegionSystem.mem_periodicDomains_glue_iff`: the periodic domains of
   `H₁ ∪ H₂` are the domains restricting to periodic domains of `H₁` and of `H₂`.
+* `TauCeti.BorderedHeegaardRegionSystem.forall_apply_borderRegion_eq_apply_borderRegion_rev_iff`:
+  two domains agree along the boundary exactly when they have the same basepoint multiplicity and
+  opposite border classes.
+* `TauCeti.BorderedHeegaardRegionSystem.isDomainBetween_glue_iff` and
+  `TauCeti.BorderedHeegaardRegionSystem.exists_isDomainBetween_glue_iff`: the domains of `H₁ ∪ H₂`
+  between two generators and the pairs of bordered domains they come from.
 * In the namespace `TauCeti.BorderedHeegaardRegionSystem`,
   `weaklyAdmissible_glue_of_provinciallyAdmissible_of_admissible` and
   `weaklyAdmissible_glue_of_admissible_of_provinciallyAdmissible`: Lipshitz–Ozsváth–Thurston,
@@ -226,6 +249,39 @@ theorem funext_glueRegion {γ : Type*} {f f' : GlueRegion H₁ H₂ → γ}
   funext x
   rcases exists_glueRegionLeft_or_exists_glueRegionRight H₁ H₂ x with ⟨r, rfl⟩ | ⟨r, rfl⟩
   exacts [h₁ r, h₂ r]
+
+/-- A function on the glued regions is below another exactly when this holds on the regions of `H₁`
+and on those of `H₂`. In particular a domain of `H₁ ∪ H₂` is nonnegative exactly when its
+restrictions to `H₁` and to `H₂` are. -/
+theorem le_iff_comp_glueRegionLeft_le_and_comp_glueRegionRight_le {γ : Type*} [LE γ]
+    {f f' : GlueRegion H₁ H₂ → γ} :
+    f ≤ f' ↔ f ∘ glueRegionLeft H₁ H₂ ≤ f' ∘ glueRegionLeft H₁ H₂ ∧
+      f ∘ glueRegionRight H₁ H₂ ≤ f' ∘ glueRegionRight H₁ H₂ := by
+  refine ⟨fun h => ⟨fun r => h _, fun r => h _⟩, fun ⟨h₁, h₂⟩ x => ?_⟩
+  rcases exists_glueRegionLeft_or_exists_glueRegionRight H₁ H₂ x with ⟨r, rfl⟩ | ⟨r, rfl⟩
+  exacts [h₁ r, h₂ r]
+
+variable {H₁ H₂} in
+/-- **Domains agreeing across the boundary.** A domain of `H₁` and a domain of `H₂` have the same
+multiplicities on the two sides of each interval of the boundary exactly when they have the same
+multiplicity at the basepoint and opposite border classes, the point `i` of `Z` being the point
+`n - 1 - i` of the boundary of `H₂`: the boundary of `H₂` is that of `H₁` with the opposite
+orientation. -/
+theorem forall_apply_borderRegion_eq_apply_borderRegion_rev_iff {D₁ : Region₁ → ℤ}
+    {D₂ : Region₂ → ℤ} :
+    (∀ i, D₁ (H₁.borderRegion i) = D₂ (H₂.borderRegion i.rev)) ↔
+      D₁ (H₁.borderRegion 0) = D₂ (H₂.borderRegion 0) ∧
+        ∀ i, H₁.borderClass D₁ i = -H₂.borderClass D₂ i.rev := by
+  refine ⟨fun h => ⟨?_, fun i => ?_⟩, fun ⟨h₀, h⟩ i => ?_⟩
+  · rw [h, Fin.rev_zero, H₂.borderRegion_last]
+  · rw [borderClass_apply, borderClass_apply, h, h, Fin.rev_castSucc, Fin.rev_succ, neg_sub]
+  · induction i using Fin.induction with
+    | zero => rwa [Fin.rev_zero, H₂.borderRegion_last]
+    | succ i ih =>
+      have hi := h i
+      rw [borderClass_apply, borderClass_apply, ih, Fin.rev_castSucc] at hi
+      rw [Fin.rev_succ]
+      linarith
 
 end Region
 
@@ -705,7 +761,7 @@ to a bordered diagram `H₂` with boundary `-Z`. Its intersection data are those
 (`TauCeti.BorderedHeegaardRegionSystem.glueAlphaNext`), its `β`-circles are those of the two
 diagrams, its regions are the glued regions, and its basepoint lies in the region of the basepoint
 of `H₁` and of `H₂`. -/
-noncomputable def glue (hopp : IsOppositeBoundary H₁ H₂) (h₁ : H₁.IsPointCovered)
+@[expose] noncomputable def glue (hopp : IsOppositeBoundary H₁ H₂) (h₁ : H₁.IsPointCovered)
     (h₂ : H₂.IsPointCovered) :
     HeegaardRegionSystem (g₁ + g₂) (Point₁ ⊕ Point₂) (GlueRegion H₁ H₂) Unit where
   toHeegaardIntersectionSystem :=
@@ -840,6 +896,103 @@ theorem mem_periodicDomains_glue_iff {D : GlueRegion H₁ H₂ → ℤ} :
     glue_betaArcBoundary_betaBoundary_inr, Function.comp_apply]
   simp only [glue_basepoint, ← glueRegionLeft_borderRegion_zero, forall_const]
   tauto
+
+/-- At an intersection point of `H₁`, the `0`-chain of a generator of the glued diagram is that of
+the generator of `H₁` cut out of it. The intersection data of the glued diagram are by definition
+those of `TauCeti.BorderedHeegaardIntersectionSystem.glue` (`glue_toHeegaardIntersectionSystem`),
+so this is `TauCeti.BorderedHeegaardIntersectionSystem.glue_generatorChain_inl`. -/
+theorem glue_generatorChain_inl (x : (glue H₁ H₂ e hopp h₁ h₂).Generator) (p : Point₁) :
+    (glue H₁ H₂ e hopp h₁ h₂).generatorChain x (.inl p) =
+      H₁.generatorChain (BorderedHeegaardIntersectionSystem.glueLeft e x) p :=
+  BorderedHeegaardIntersectionSystem.glue_generatorChain_inl e x p
+
+/-- At an intersection point of `H₂`, the `0`-chain of a generator of the glued diagram is that of
+the generator of `H₂` cut out of it. The intersection data of the glued diagram are by definition
+those of `TauCeti.BorderedHeegaardIntersectionSystem.glue` (`glue_toHeegaardIntersectionSystem`),
+so this is `TauCeti.BorderedHeegaardIntersectionSystem.glue_generatorChain_inr`. -/
+theorem glue_generatorChain_inr (x : (glue H₁ H₂ e hopp h₁ h₂).Generator) (p : Point₂) :
+    (glue H₁ H₂ e hopp h₁ h₂).generatorChain x (.inr p) =
+      H₂.generatorChain (BorderedHeegaardIntersectionSystem.glueRight e x) p :=
+  BorderedHeegaardIntersectionSystem.glue_generatorChain_inr e x p
+
+/-- **Domains between generators of the glued diagram.** A domain of `H₁ ∪ H₂` connects `x` to `y`
+exactly when its restrictions to `H₁` and to `H₂` connect the generators cut out of `x` and `y`. -/
+theorem isDomainBetween_glue_iff {x y : (glue H₁ H₂ e hopp h₁ h₂).Generator}
+    {D : GlueRegion H₁ H₂ → ℤ} :
+    (glue H₁ H₂ e hopp h₁ h₂).IsDomainBetween x y D ↔
+      H₁.IsDomainBetween (BorderedHeegaardIntersectionSystem.glueLeft e x)
+          (BorderedHeegaardIntersectionSystem.glueLeft e y) (D ∘ glueRegionLeft H₁ H₂) ∧
+        H₂.IsDomainBetween (BorderedHeegaardIntersectionSystem.glueRight e x)
+          (BorderedHeegaardIntersectionSystem.glueRight e y) (D ∘ glueRegionRight H₁ H₂) := by
+  simp only [HeegaardRegionSystem.isDomainBetween_iff, isDomainBetween_iff, funext_iff,
+    Sum.forall, Pi.sub_apply, glue_alphaArcBoundary_alphaBoundary_inl,
+    glue_alphaArcBoundary_alphaBoundary_inr, glue_betaArcBoundary_betaBoundary_inl,
+    glue_betaArcBoundary_betaBoundary_inr, glue_generatorChain_inl, glue_generatorChain_inr]
+  tauto
+
+/-- **Domains of the glued diagram as pairs of bordered domains.** A domain `D₁` of `H₁` and a
+domain `D₂` of `H₂` are the restrictions of a domain of `H₁ ∪ H₂` connecting `x` to `y` exactly when
+they connect the generators cut out of `x` and `y`, have the same multiplicity at the basepoint, and
+have opposite border classes. Such a domain of `H₁ ∪ H₂` is unique (`funext_glueRegion`). -/
+theorem exists_isDomainBetween_glue_iff {x y : (glue H₁ H₂ e hopp h₁ h₂).Generator}
+    {D₁ : Region₁ → ℤ} {D₂ : Region₂ → ℤ} :
+    (∃ D, (glue H₁ H₂ e hopp h₁ h₂).IsDomainBetween x y D ∧ D ∘ glueRegionLeft H₁ H₂ = D₁ ∧
+        D ∘ glueRegionRight H₁ H₂ = D₂) ↔
+      H₁.IsDomainBetween (BorderedHeegaardIntersectionSystem.glueLeft e x)
+          (BorderedHeegaardIntersectionSystem.glueLeft e y) D₁ ∧
+        H₂.IsDomainBetween (BorderedHeegaardIntersectionSystem.glueRight e x)
+          (BorderedHeegaardIntersectionSystem.glueRight e y) D₂ ∧
+        D₁ (H₁.borderRegion 0) = D₂ (H₂.borderRegion 0) ∧
+        ∀ i, H₁.borderClass D₁ i = -H₂.borderClass D₂ i.rev := by
+  rw [← forall_apply_borderRegion_eq_apply_borderRegion_rev_iff,
+    ← exists_comp_glueRegionLeft_eq_and_comp_glueRegionRight_eq_iff]
+  constructor
+  · rintro ⟨D, hD, rfl, rfl⟩
+    exact ⟨isDomainBetween_glue_iff.mp hD |>.1, isDomainBetween_glue_iff.mp hD |>.2, D, rfl, rfl⟩
+  · rintro ⟨hD₁, hD₂, D, rfl, rfl⟩
+    exact ⟨D, isDomainBetween_glue_iff.mpr ⟨hD₁, hD₂⟩, rfl, rfl⟩
+
+variable (e hopp h₁ h₂) in
+/-- **The domains between two generators of the glued diagram** are the pairs of domains of `H₁`
+and of `H₂` between the generators cut out of them, with the same multiplicity at the basepoint and
+opposite border classes. A domain of `H₁ ∪ H₂` goes to its two restrictions. -/
+def glueDomainEquiv (x y : (glue H₁ H₂ e hopp h₁ h₂).Generator) :
+    {D : GlueRegion H₁ H₂ → ℤ // (glue H₁ H₂ e hopp h₁ h₂).IsDomainBetween x y D} ≃
+      {D : (Region₁ → ℤ) × (Region₂ → ℤ) //
+        H₁.IsDomainBetween (BorderedHeegaardIntersectionSystem.glueLeft e x)
+            (BorderedHeegaardIntersectionSystem.glueLeft e y) D.1 ∧
+          H₂.IsDomainBetween (BorderedHeegaardIntersectionSystem.glueRight e x)
+            (BorderedHeegaardIntersectionSystem.glueRight e y) D.2 ∧
+          D.1 (H₁.borderRegion 0) = D.2 (H₂.borderRegion 0) ∧
+          ∀ i, H₁.borderClass D.1 i = -H₂.borderClass D.2 i.rev} where
+  toFun D := ⟨(D.val ∘ glueRegionLeft H₁ H₂, D.val ∘ glueRegionRight H₁ H₂),
+    exists_isDomainBetween_glue_iff.mp ⟨D.val, D.property, rfl, rfl⟩⟩
+  invFun D := ⟨GlueRegion.lift H₁ H₂ D.val.1 D.val.2
+      (forall_apply_borderRegion_eq_apply_borderRegion_rev_iff.mpr D.property.2.2),
+    isDomainBetween_glue_iff.mpr ⟨D.property.1, D.property.2.1⟩⟩
+  left_inv _ := Subtype.ext (funext_glueRegion H₁ H₂ (fun _ => rfl) fun _ => rfl)
+  right_inv _ := rfl
+
+@[simp]
+theorem coe_glueDomainEquiv_apply {x y : (glue H₁ H₂ e hopp h₁ h₂).Generator}
+    (D : {D : GlueRegion H₁ H₂ → ℤ // (glue H₁ H₂ e hopp h₁ h₂).IsDomainBetween x y D}) :
+    (glueDomainEquiv e hopp h₁ h₂ x y D : (Region₁ → ℤ) × (Region₂ → ℤ)) =
+      (D.val ∘ glueRegionLeft H₁ H₂, D.val ∘ glueRegionRight H₁ H₂) :=
+  (rfl)
+
+@[simp]
+theorem glueDomainEquiv_symm_apply_glueRegionLeft {x y : (glue H₁ H₂ e hopp h₁ h₂).Generator}
+    (D : _) (r : Region₁) :
+    ((glueDomainEquiv e hopp h₁ h₂ x y).symm D : GlueRegion H₁ H₂ → ℤ) (glueRegionLeft H₁ H₂ r) =
+      D.val.1 r :=
+  (rfl)
+
+@[simp]
+theorem glueDomainEquiv_symm_apply_glueRegionRight {x y : (glue H₁ H₂ e hopp h₁ h₂).Generator}
+    (D : _) (r : Region₂) :
+    ((glueDomainEquiv e hopp h₁ h₂ x y).symm D : GlueRegion H₁ H₂ → ℤ) (glueRegionRight H₁ H₂ r) =
+      D.val.2 r :=
+  (rfl)
 
 /-- **Lipshitz–Ozsváth–Thurston, Lemma 4.33.** Gluing a provincially admissible bordered diagram
 `H₁` to an admissible one `H₂` gives a weakly admissible closed diagram. -/

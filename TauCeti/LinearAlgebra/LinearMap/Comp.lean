@@ -163,4 +163,13 @@ theorem compUpTo_succ_apply (L : ∀ j : ℕ, M j →ₗ[R] M (j + 1)) (j : ℕ)
     compUpTo L (j + 1) x = L j (compUpTo L j x) := by
   rw [compUpTo_succ, comp_apply]
 
+/-- The composite through stage `n` depends only on the maps at stages `j < n`. -/
+theorem compUpTo_congr {L L' : ∀ j, M j →ₗ[R] M (j + 1)} {n : ℕ}
+    (h : ∀ j < n, L j = L' j) : compUpTo L n = compUpTo L' n := by
+  induction n with
+  | zero => simp only [compUpTo_zero]
+  | succ n ih =>
+    rw [compUpTo_succ, compUpTo_succ, h n n.lt_succ_self,
+      ih (fun j hj ↦ h j (Nat.lt_succ_of_lt hj))]
+
 end LinearMap

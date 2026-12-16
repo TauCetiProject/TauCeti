@@ -87,6 +87,7 @@ theorem coeff_C_mul (t : R) (f : R[T;T⁻¹]) (d : ℤ) : (C t * f).coeff d = t 
 /-- The coefficient of degree `m` of `a Tⁿ` is `a` if `n = m` and `0` otherwise. -/
 theorem coeff_C_mul_T (a : R) (n m : ℤ) : (C a * T n).coeff m = if n = m then a else 0 := by
   rw [← single_eq_C_mul_T, AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
+  exact if_congr eq_comm rfl rfl
 
 /-- The constant Laurent polynomial `1` has coefficient `1` at exponent `0` and `0` elsewhere. -/
 @[simp]

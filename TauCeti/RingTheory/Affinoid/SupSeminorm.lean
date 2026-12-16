@@ -127,7 +127,7 @@ theorem pointNorm_one {x : MaximalSpectrum A} : pointNorm K x 1 = 1 := by
 receives the residue field: if a `K`-algebra map `ψ : A → L` vanishes on `x`, then `|f(x)|` is
 the spectral norm of `ψ f`. -/
 theorem pointNorm_eq_spectralNorm {L : Type*} [Field L] [Algebra K L] {x : MaximalSpectrum A}
-    {ψ : A →ₐ[K] L} (hψ : x.asIdeal ≤ RingHom.ker ψ) (f : A) :
+    {ψ : A →ₐ[K] L} (hψ : x.asIdeal ≤ RingHom.ker (ψ : A →+* L)) (f : A) :
     pointNorm K x f = spectralNorm K L (ψ f) := by
   -- `ψ` factors through the residue field.
   let := Ideal.Quotient.field x.asIdeal
@@ -147,8 +147,9 @@ theorem pointNorm_comap (φ : A →ₐ[K] B) (x : MaximalSpectrum B)
     pointNorm K ⟨_, hx⟩ a = pointNorm K x (φ a) := by
   let := Ideal.Quotient.field x.asIdeal
   let q := Ideal.Quotient.mkₐ K x.asIdeal
-  have hq : x.asIdeal ≤ RingHom.ker q := (Ideal.Quotient.mkₐ_ker K _).ge
-  rw [pointNorm_eq_spectralNorm (ψ := q.comp φ) ((Ideal.comap_mono hq).trans_eq (q.comap_ker φ)),
+  have hq : x.asIdeal ≤ RingHom.ker (q : B →+* B ⧸ x.asIdeal) := (Ideal.Quotient.mkₐ_ker K _).ge
+  rw [pointNorm_eq_spectralNorm (ψ := q.comp φ) ((Ideal.comap_mono hq).trans_eq
+      (RingHom.comap_ker (q : B →+* B ⧸ x.asIdeal) (φ : A →+* B))),
     pointNorm_eq_spectralNorm (x := x) (ψ := q) hq, AlgHom.comp_apply]
 
 /-- The absolute value at a classical point is unchanged by pulling the point back along an
@@ -441,28 +442,31 @@ theorem isPowMul_supSeminorm [IsUltrametricDist K] : IsPowMul (supSeminorm K : A
 seminorms, since every classical point of the source contains the kernel and so comes from a
 classical point of the target. -/
 theorem supSeminorm_map_of_ker_le_nilradical {φ : A →ₐ[K] B} (hφ : Function.Surjective φ)
-    (hker : RingHom.ker φ ≤ nilradical A) (a : A) : supSeminorm K (φ a) = supSeminorm K a := by
+    (hker : RingHom.ker (φ : A →+* B) ≤ nilradical A) (a : A) :
+    supSeminorm K (φ a) = supSeminorm K a := by
   let g : MaximalSpectrum B → MaximalSpectrum A := fun y ↦
-    ⟨y.asIdeal.comap φ, Ideal.comap_isMaximal_of_surjective φ hφ⟩
+    ⟨y.asIdeal.comap φ, Ideal.comap_isMaximal_of_surjective (φ : A →+* B) hφ⟩
   have hg : Function.Surjective g := fun x ↦ by
-    have hmap : (x.asIdeal.map φ).comap φ = x.asIdeal := by
-      rw [Ideal.comap_map_of_surjective' φ hφ,
+    have hmap : (x.asIdeal.map (φ : A →+* B)).comap (φ : A →+* B) = x.asIdeal := by
+      rw [Ideal.comap_map_of_surjective' (φ : A →+* B) hφ,
         sup_eq_left.mpr (hker.trans (nilradical_le_prime x.asIdeal))]
-    have hy : (x.asIdeal.map φ).IsMaximal := by
-      refine (Ideal.map_eq_top_or_isMaximal_of_surjective φ hφ x.isMaximal).resolve_left
+    have hy : (x.asIdeal.map (φ : A →+* B)).IsMaximal := by
+      refine (Ideal.map_eq_top_or_isMaximal_of_surjective (f := (φ : A →+* B)) hφ
+        x.isMaximal).resolve_left
         fun h ↦ x.isMaximal.ne_top ?_
       rw [← hmap, h, Ideal.comap_top]
     exact ⟨⟨_, hy⟩, MaximalSpectrum.ext hmap⟩
   simp only [supSeminorm]
   rw [← hg.iSup_comp]
-  exact iSup_congr fun y ↦ (pointNorm_comap φ y (Ideal.comap_isMaximal_of_surjective φ hφ) a).symm
+  exact iSup_congr fun y ↦ (pointNorm_comap φ y
+    (Ideal.comap_isMaximal_of_surjective (φ : A →+* B) hφ) a).symm
 
 /-- A `K`-algebra isomorphism preserves the supremum seminorm. -/
 @[simp]
 theorem _root_.AlgEquiv.supSeminorm_eq (e : A ≃ₐ[K] B) (a : A) :
     supSeminorm K (e a) = supSeminorm K a :=
   supSeminorm_map_of_ker_le_nilradical (φ := e.toAlgHom) e.surjective
-    ((RingHom.injective_iff_ker_eq_bot _).mp e.injective ▸ bot_le) a
+    ((RingHom.injective_iff_ker_eq_bot (e : A →+* B)).mp e.injective ▸ bot_le) a
 
 /-- **The supremum seminorm is unchanged by reduction**: `|f|sup` is the same in `A` and in its
 reduction `A ⧸ nilradical A`. -/
@@ -610,12 +614,14 @@ theorem supSeminorm_map_of_isIntegral (hB : IsAffinoidAlgebra K B) (φ : A →�
 `φ : A → B` onto an affinoid algebra, `|a(x)| ≤ |φ a|sup`: the point `x` comes from a classical
 point of `B`. -/
 theorem pointNorm_le_supSeminorm_map (hB : IsAffinoidAlgebra K B) {φ : A →ₐ[K] B}
-    (hφ : Function.Surjective φ) {x : MaximalSpectrum A} (hx : RingHom.ker φ ≤ x.asIdeal)
+    (hφ : Function.Surjective φ) {x : MaximalSpectrum A}
+    (hx : RingHom.ker (φ : A →+* B) ≤ x.asIdeal)
     (a : A) : pointNorm K x a ≤ supSeminorm K (φ a) := by
-  have hmap : (x.asIdeal.map φ).comap φ = x.asIdeal := by
-    rw [Ideal.comap_map_of_surjective' φ hφ, sup_eq_left.mpr hx]
-  have hy : (x.asIdeal.map φ).IsMaximal := by
-    refine (Ideal.map_eq_top_or_isMaximal_of_surjective φ hφ x.isMaximal).resolve_left
+  have hmap : (x.asIdeal.map (φ : A →+* B)).comap (φ : A →+* B) = x.asIdeal := by
+    rw [Ideal.comap_map_of_surjective' (φ : A →+* B) hφ, sup_eq_left.mpr hx]
+  have hy : (x.asIdeal.map (φ : A →+* B)).IsMaximal := by
+    refine (Ideal.map_eq_top_or_isMaximal_of_surjective (f := (φ : A →+* B)) hφ
+      x.isMaximal).resolve_left
       fun h ↦ x.isMaximal.ne_top ?_
     rw [← hmap, h, Ideal.comap_top]
   have hxy : hB.maximalSpectrumComap φ ⟨_, hy⟩ = x := by

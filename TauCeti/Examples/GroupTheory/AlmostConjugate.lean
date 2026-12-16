@@ -84,7 +84,7 @@ theorem natCard_fixedBy_quotient_H₂ (g : Perm (Fin 3)) :
 
 /-- The identity fixes the three points of `Fin 3`. -/
 theorem natCard_fixedBy_fin_three_one : Nat.card (fixedBy (Fin 3) (1 : Perm (Fin 3))) = 3 := by
-  rw [Perm.natCard_fixedBy, Perm.support_one, Finset.card_empty, Fintype.card_fin]
+  rw [Perm.natCard_fixedBy, Perm.supportFinset_one, Finset.card_empty, Fintype.card_fin]
 
 /-- A transposition of `Fin 3` fixes one point. -/
 theorem natCard_fixedBy_fin_three_of_isSwap {g : Perm (Fin 3)} (hg : g.IsSwap) :

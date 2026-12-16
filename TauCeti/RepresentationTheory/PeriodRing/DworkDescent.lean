@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import TauCeti.RepresentationTheory.PeriodRing.Admissible
 import Mathlib.LinearAlgebra.TensorProduct.Basis
+import TauCeti.LinearAlgebra.TensorProduct.Submodule
 
 /-!
 # Dwork descent for framed period matrices
@@ -129,7 +130,7 @@ theorem periodComparison_surjective_of_mul_eq_smul_one {F E G A B V κ : Type*} 
     (ha : IsUnit (f a)) :
     Function.Surjective (ρ.periodComparison B E) := by
   obtain ⟨u, hu⟩ := ha
-  refine ρ.periodComparison_surjective_of_one_tmul_mem_range fun v ↦ ?_
+  refine LinearMap.surjective_of_one_tmul_mem_range (ρ.periodComparison B E) fun v ↦ ?_
   have hW_B : W.map f * W'.map f = f a • 1 := by
     simpa [map_mul, Matrix.map_smul' (hf := map_mul f)] using congrArg f.toRingHom.mapMatrix hW
   have hinv_B : ∀ g : G,

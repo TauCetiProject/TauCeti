@@ -79,7 +79,7 @@ private theorem coroot_mulVec_single (i : Fin 6) (u : Aˣ) (c : A) (a : Fin 27) 
     ((weightTorusPoints A (Pi.mulSingle i u) : Matrix.GeneralLinearGroup (Fin 27) A) :
         Matrix (Fin 27) (Fin 27) A) *ᵥ Pi.single a c =
       Pi.single a ((↑(u ^ e6MinusculeWeight a i) : A) * c) := by
-  rw [coe_weightTorusPoints, kostantTorusMatrix_apply, diagGL_coe]
+  rw [coe_weightTorusPoints, kostantTorusMatrix_apply, Matrix.GeneralLinearGroup.coe_diagonal_apply]
   ext b
   by_cases h : b = a
   · subst b

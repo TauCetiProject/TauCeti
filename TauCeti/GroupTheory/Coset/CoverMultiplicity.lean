@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.GroupAction.Orbit.Weight
+import TauCeti.GroupTheory.GroupAction.Orbit.Basic
 import TauCeti.GroupTheory.Index.DvdPow
 
 /-!
@@ -141,15 +142,12 @@ theorem coverMultiplicity_smul {s : G} (hs : s ∈ S) (t : X) :
 and only in points of the `(S ∩ A)`-orbit of `t`, then the cover multiplicity of `t` is the index
 of `A ∩ H` in the stabiliser `H = S ∩ Stab(t)` of `t` in `S`. This is
 `Subgroup.orbitWeight_eq_relIndex` for the action of `S` relative to `S ∩ A`, transported along
-`MulAction.orbitRel_subgroupOf` and `Subgroup.relIndex_subgroupOf`. -/
+`MulAction.orbit_subgroupOf` and `Subgroup.relIndex_subgroupOf`. -/
 theorem coverMultiplicity_eq_relIndex {t : X} (hT : (T ∩ orbit S t).Nonempty)
     (hTA : T ∩ orbit S t ⊆ orbit (S ⊓ A : Subgroup G) t) :
     S.coverMultiplicity A T t = A.relIndex (S ⊓ stabilizer G t) := by
   -- The orbit of `S ∩ A` is the orbit of `A` viewed as a subgroup of `S`.
-  have horb : orbit (S ⊓ A : Subgroup G) t = orbit (A.subgroupOf S) t := by
-    ext x
-    rw [← orbitRel_apply, ← orbitRel_apply, inf_comm, ← orbitRel_subgroupOf]
-  rw [horb] at hTA
+  rw [inf_comm S A, ← orbit_subgroupOf] at hTA
   rw [coverMultiplicity_def, orbitWeight_eq_relIndex hT hTA, ← stabilizer_subgroupOf,
     ← inf_subgroupOf_left (stabilizer G t) S, relIndex_subgroupOf inf_le_left]
 

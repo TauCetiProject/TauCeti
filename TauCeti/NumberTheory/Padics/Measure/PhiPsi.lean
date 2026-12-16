@@ -139,9 +139,9 @@ theorem amiceTransform_map_mulLeft_natCast (m : ℕ) (μ : D(ℤ_[p], R)) :
         ∑ k ∈ Finset.range (n + 1), ((coeff n (G ^ k) : ℤ) : R) •
           ((mahler k : C(ℤ_[p], ℤ_[p])) • (1 : C(ℤ_[p], R))) := by
     ext x
-    simp only [comp_apply, coe_mulLeft, smul_apply', ContinuousMap.one_apply,
-      PadicInt.mahler_natCast_mul, G, Finset.sum_smul, ContinuousMap.coe_sum, Finset.sum_apply,
-      ContinuousMap.smul_apply, mul_smul, Int.cast_smul_eq_zsmul]
+    simp only [comp_apply, coe_mulLeft, smul_apply', _root_.one_apply,
+      PadicInt.mahler_natCast_mul, G, Finset.sum_smul, FunLike.coe_sum, Finset.sum_apply,
+      _root_.smul_apply, mul_smul, Int.cast_smul_eq_zsmul]
   ext n
   rw [coeff_subst' (HasSubst.of_constantCoeff_zero' hG),
     finsum_eq_sum_of_support_subset (s := Finset.range (n + 1)) _ fun k hk ↦ ?_]
@@ -300,7 +300,7 @@ theorem norm_toCLMEquiv_psiMeasure_le (μ : D(ℤ_[p], K)) :
   rw [coe_toCLMEquiv, psiMeasure_apply, ← coe_toCLMEquiv μ]
   refine ((toCLMEquiv μ).le_opNorm _).trans (mul_le_mul_of_nonneg_left ?_ (norm_nonneg _))
   refine (ContinuousMap.norm_le _ (norm_nonneg _)).mpr fun x ↦ ?_
-  rw [ContinuousMap.mul_apply, norm_mul]
+  rw [_root_.mul_apply, norm_mul]
   by_cases hx : (p : ℤ_[p]) ∣ x
   · rw [pMultiplesIndicator_eq_one hx, norm_one, one_mul, comp_apply]
     exact ContinuousMap.norm_coe_le_norm f _

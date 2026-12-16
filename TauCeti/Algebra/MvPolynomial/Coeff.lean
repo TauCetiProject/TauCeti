@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.MvPolynomial.Coeff
 public import Mathlib.Algebra.MvPolynomial.Eval
 import Mathlib.Algebra.MonoidAlgebra.NoZeroDivisors
+public import TauCeti.Algebra.Module.Submodule.Lattice
 
 /-!
 # Coefficients of multivariate polynomials
@@ -37,6 +38,10 @@ the same `q i` adding up to `γ`. So its coefficient is `0` when there is no suc
 Every integer multivariate polynomial is the difference of two multivariate polynomials with
 natural-number coefficients (`MvPolynomial.exists_map_nat_sub_map_nat_eq`).
 
+A polynomial has all its coefficients in an additive subgroup `A` exactly when it lies in
+`MvPolynomial.coeffsIn` for `A` viewed as a `ℤ`-submodule
+(`MvPolynomial.mem_coeffsIn_toIntSubmodule_iff`).
+
 ## Main results
 
 * `MvPolynomial.eq_zero_of_add_self_eq_zero`: a polynomial is zero if adding it to itself is
@@ -63,6 +68,8 @@ natural-number coefficients (`MvPolynomial.exists_map_nat_sub_map_nat_eq`).
   squares is `0` when `γ` is the sum of no pair of exponents of the same summand.
 * `MvPolynomial.exists_map_nat_sub_map_nat_eq`: every integer multivariate polynomial is the
   difference of two multivariate polynomials with natural-number coefficients.
+* `MvPolynomial.mem_coeffsIn_toIntSubmodule_iff`: `p ∈ coeffsIn σ A.toIntSubmodule` exactly
+  when every coefficient of `p` lies in the additive subgroup `A`.
 * `AddSubgroup.mem_of_forall_coeff_sum_smul_map_intCast_mem`: if a finite family of integer
   polynomials admits finite integer dual functionals on monomial coefficients, then any additive
   subgroup containing all coefficients of an `R`-linear combination contains every scalar.
@@ -86,6 +93,13 @@ theorem exists_map_nat_sub_map_nat_eq (f : MvPolynomial σ ℤ) :
   ext m
   rw [AddMonoidAlgebra.coeff_sub_apply, coeff_map, coeff_map]
   exact Int.toNat_sub_toNat_neg (f.coeff m)
+
+/-- A polynomial lies in `MvPolynomial.coeffsIn` for an additive subgroup `A` viewed as a
+`ℤ`-submodule exactly when all of its coefficients lie in `A`. -/
+@[simp]
+theorem mem_coeffsIn_toIntSubmodule_iff {R : Type*} [CommRing R] {A : AddSubgroup R}
+    {p : MvPolynomial σ R} : p ∈ coeffsIn σ A.toIntSubmodule ↔ ∀ m, p.coeff m ∈ A :=
+  mem_coeffsIn.trans <| forall_congr' fun _ ↦ AddSubgroup.mem_toIntSubmodule _ _
 
 end
 
@@ -187,7 +201,7 @@ theorem coeff_apply_eq_mul_of_apply_monomial {f : Module.End R (MvPolynomial σ 
   classical
   conv_lhs => rw [p.as_sum, map_sum]
   simp only [hf, coeff_sum, smul_monomial, coeff_monomial, smul_eq_mul]
-  rw [Finset.sum_ite_eq']
+  rw [Finset.sum_ite_eq]
   split_ifs with hm
   · rfl
   · rw [notMem_support_iff.1 hm, mul_zero]
@@ -201,7 +215,7 @@ theorem coeff_sum_monomial_of_injOn {s : Finset ι} {a : ι → σ →₀ ℕ} {
   rw [coeff_sum]
   simp_rw [coeff_monomial]
   rw [Finset.sum_eq_single_of_mem j hj
-    fun i hi hne ↦ ite_eq_right fun h ↦ hne (ha (Finset.mem_coe.2 hi) (Finset.mem_coe.2 hj) h)]
+    fun i hi hne ↦ ite_eq_right fun h ↦ hne (ha (Finset.mem_coe.2 hi) (Finset.mem_coe.2 hj) h.symm)]
   simp
 
 /-- Suppose that, for each `i ∈ s`, the only pair of exponents of `q i` adding up to `β + β` is

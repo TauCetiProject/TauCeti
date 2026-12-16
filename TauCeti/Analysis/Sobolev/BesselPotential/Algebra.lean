@@ -179,7 +179,7 @@ theorem exists_norm_toBesselPotentialSpace_mul_le {s : ℝ} (hs : finrank ℝ E 
         C * ‖hu.toBesselPotentialSpace‖ * ‖hv.toBesselPotentialSpace‖ := by
   have hs0 : 0 ≤ s := TauCeti.nonneg_of_finrank_lt_two_mul hs
   set K := eLpNorm (fun ξ : E => (1 + ‖ξ‖ ^ 2) ^ (-s / 2)) 2 volume
-  have hK : K ≠ ∞ := (TauCeti.memLp_rpow_neg_one_add_norm_sq volume hs).ne
+  have hK : K ≠ ∞ := (TauCeti.memLp_rpow_neg_one_add_norm_sq volume hs).eLpNorm_lt_top.ne
   refine ⟨2 ^ s * (2 * K.toReal), by positivity, fun {u v} hu hv => ?_⟩
   obtain ⟨v₁, h₁⟩ := hu.fourier_memL1 hs
   obtain ⟨v₂, h₂⟩ := hv.fourier_memL1 hs

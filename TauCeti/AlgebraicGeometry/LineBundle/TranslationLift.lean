@@ -71,7 +71,7 @@ variable {S : AlgebraicGeometry.Scheme.{u}} {G : Over S} [GrpObj G]
 theorem pairing_toUnit_comp_id (c : LineBundleClass G.left) (z : 𝟙_ (Over S) ⟶ G) :
     pairing c (toUnit G ≫ z) (𝟙 G) = pullback (leftTranslation z).hom.left c * c⁻¹ *
       pullback (toUnit G).left ((pullback z.left c)⁻¹ * pullback (1 : 𝟙_ (Over S) ⟶ G).left c) := by
-  rw [pairing_def, ← leftTranslation_hom, ← MonObj.comp_one (toUnit G)]
+  rw [pairing_def, ← MonObj.mulLeft_def, ← leftTranslation_hom, ← MonObj.comp_one (toUnit G)]
   simp only [Over.comp_left, Over.id_left, pullback_id, pullback_mul, pullback_inv, pullback_comp]
   ac_rfl
 
@@ -79,8 +79,8 @@ theorem pairing_toUnit_comp_id (c : LineBundleClass G.left) (z : 𝟙_ (Over S) 
 translation by `z` fixes `c`. -/
 theorem mem_pairingKernel_iff_pullback_leftTranslation {c : LineBundleClass G.left}
     {z : 𝟙_ (Over S) ⟶ G} (h : pullback z.left c = pullback (1 : 𝟙_ (Over S) ⟶ G).left c) :
-    z ∈ pairingKernel c ↔ pullback (leftTranslation z).hom.left c = c := by
-  rw [mem_pairingKernel_iff, pairing_toUnit_comp_id, h]
+    z ∈ pairingKernel c (𝟙_ (Over S)) ↔ pullback (leftTranslation z).hom.left c = c := by
+  rw [mem_pairingKernel_tensorUnit_iff, pairing_toUnit_comp_id, h]
   simp [mul_inv_eq_one]
 
 end TauCeti.AlgebraicGeometry.LineBundleClass
@@ -124,7 +124,7 @@ theorem exists_isSectionLift_leftTranslation_iff
     (h : LineBundleClass.pullback z.left (LineBundleClass.mk L) =
       LineBundleClass.pullback (1 : 𝟙_ (Over S) ⟶ G).left (LineBundleClass.mk L)) :
     (∃ Φ : Γ(L.obj, ⊤) → Γ(L.obj, ⊤), (leftTranslation z).hom.left.IsSectionLift L.obj L.obj Φ) ↔
-      z ∈ LineBundleClass.pairingKernel (LineBundleClass.mk L) :=
+      z ∈ LineBundleClass.pairingKernel (LineBundleClass.mk L) (𝟙_ (Over S)) :=
   exists_isSectionLift_iff.trans
     (eq_comm.trans (LineBundleClass.mem_pairingKernel_iff_pullback_leftTranslation h).symm)
 
@@ -143,7 +143,7 @@ theorem exists_linearMap_isSectionLift_leftTranslation_iff
       LineBundleClass.pullback (1 : 𝟙_ (Over (Spec (.of R))) ⟶ G).left (LineBundleClass.mk L)) :
     (∃ Φ : Γ(L.obj, ⊤) →ₗ[R] Γ(L.obj, ⊤),
         (leftTranslation z).hom.left.IsSectionLift L.obj L.obj Φ) ↔
-      z ∈ LineBundleClass.pairingKernel (LineBundleClass.mk L) :=
+      z ∈ LineBundleClass.pairingKernel (LineBundleClass.mk L) (𝟙_ (Over (Spec (.of R)))) :=
   exists_linearMap_isSectionLift_iff.trans
     (eq_comm.trans (LineBundleClass.mem_pairingKernel_iff_pullback_leftTranslation h).symm)
 
@@ -154,7 +154,7 @@ exists exactly when `z` is in the kernel of the pairing of the class of `L`: the
 theorem exists_linearMap_isSectionLift_leftTranslation_iff_of_isLocalRing [IsLocalRing R] :
     (∃ Φ : Γ(L.obj, ⊤) →ₗ[R] Γ(L.obj, ⊤),
         (leftTranslation z).hom.left.IsSectionLift L.obj L.obj Φ) ↔
-      z ∈ LineBundleClass.pairingKernel (LineBundleClass.mk L) :=
+      z ∈ LineBundleClass.pairingKernel (LineBundleClass.mk L) (𝟙_ (Over (Spec (.of R)))) :=
   exists_linearMap_isSectionLift_leftTranslation_iff
     (Subsingleton.elim (α := LineBundleClass (Spec (.of R))) _ _)
 

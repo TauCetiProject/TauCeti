@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Connected.AlgebraicallyClosed
 import TauCeti.Algebra.TensorProduct.CommonOverfield
-import TauCeti.RingTheory.Idempotents.Connected.ScalarExtension
+import TauCeti.RingTheory.Idempotents.Connected.Geometric
 import TauCeti.RingTheory.Spectrum.Prime.Topology
 
 /-!
@@ -37,6 +37,8 @@ two scalar extensions, after which connectedness descends along an injective map
 
 * `TauCeti.geometricallyConnectedCommHopfAlgProperty.connectedSpace_tensorProduct`: geometric
   connectedness gives connectedness after a field extension in any universe.
+* `TauCeti.geometricallyConnectedCommHopfAlgProperty.of_connectedSpace`: an affine group with
+  connected spectrum is geometrically connected.
 * `TauCeti.geometricallyConnectedCommHopfAlgProperty.baseChange`: geometric connectedness is
   preserved by extension of the base field.
 * `TauCeti.geometricallyConnectedCommHopfAlgProperty.of_baseChange`: geometric connectedness
@@ -69,18 +71,19 @@ theorem geometricallyConnectedCommHopfAlgProperty.connectedSpace_tensorProduct
     (H : CommHopfAlgCat.{v} k)
     (hH : geometricallyConnectedCommHopfAlgProperty k H) :
     ConnectedSpace (PrimeSpectrum ((H : Type v) ⊗[k] K)) := by
-  let d := Algebra.TensorProduct.commonOverfield k (AlgebraicClosure k) K
-  have hclosure :
-      ConnectedSpace (PrimeSpectrum (AlgebraicClosure k ⊗[k] (H : Type v))) :=
+  have : ConnectedSpace (PrimeSpectrum (AlgebraicClosure k ⊗[k] (H : Type v))) :=
     hH.connectedSpace_algebraicClosureBaseChange
-  have hextended : ConnectedSpace (PrimeSpectrum
-      ((AlgebraicClosure k ⊗[k] (H : Type v)) ⊗[AlgebraicClosure k] d.Ω)) :=
-    connectedSpace_primeSpectrum_tensorProduct_of_isAlgClosed
-      (AlgebraicClosure k) (AlgebraicClosure k ⊗[k] (H : Type v)) d.Ω
-  have hΩ : ConnectedSpace (PrimeSpectrum ((H : Type v) ⊗[k] d.Ω)) :=
-    (PrimeSpectrum.homeomorphOfRingEquiv
-      (d.comparison H)).connectedSpace_iff.mp hextended
-  exact (d.map H).toRingHom.connectedSpace_primeSpectrum_of_injective (d.map_injective H)
+  exact connectedSpace_primeSpectrum_tensorProduct_of_isAlgClosed_tensorProduct k H
+    (AlgebraicClosure k) K
+
+/-- **An affine group with connected spectrum is geometrically connected** over its base field.
+The counit supplies the rational point of the spectrum. No finite-type assumption is needed, and
+the base field and the coordinate algebra may lie in independent universes. -/
+theorem geometricallyConnectedCommHopfAlgProperty.of_connectedSpace (k : Type u) [Field k]
+    (H : CommHopfAlgCat.{v} k) [ConnectedSpace (PrimeSpectrum H)] :
+    geometricallyConnectedCommHopfAlgProperty k H :=
+  (geometricallyConnectedCommHopfAlgProperty_iff k H).mpr fun K _ _ ↦
+    connectedSpace_primeSpectrum_tensorProduct_of_algHom (Bialgebra.counitAlgHom k H) K
 
 /-- **Geometric connectedness is preserved by extension of the base field.**
 

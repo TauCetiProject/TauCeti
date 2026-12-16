@@ -28,6 +28,10 @@ Since every sign vector has the same probability, it gives in turn
 * `IsSimpleRandomWalk.measure_exists_le_partialSum`, the law of the maximum:
   `P(max_{k ≤ n} S k ≥ a) = P(S n ≥ a) + P(S n > a)`.
 
+Applying the law of the maximum to the negated walk gives
+`IsSimpleRandomWalk.measure_forall_nonneg_eq`. At an even horizon, staying nonnegative
+has the same probability as ending at zero.
+
 The path counting is done for an arbitrary integer step sequence whose steps are at most `1`:
 such a path cannot jump over a level `a ≥ 0`, so it is at `a` exactly at its first visit to
 `[a, ∞)`.
@@ -35,7 +39,7 @@ such a path cannot jump over a level `a ≥ 0`, so it is at `a` exactly at its f
 ## References
 
 * R. Durrett, *Probability: Theory and Examples*, fifth edition, Cambridge University Press,
-  2019, §4.9, Theorem 4.9.1.
+  2019, §4.9, Theorem 4.9.1 and the proof of Theorem 4.9.6.
 -/
 
 public section
@@ -292,9 +296,7 @@ theorem IsSimpleRandomWalk.measure_exists_le_partialSum
     · rintro (hn | ⟨hω, -⟩)
       · exact ⟨n, le_rfl, hn⟩
       · exact hω
-  have hS : AEMeasurable (partialSum ξ n) P :=
-    (aestronglyMeasurable_partialSum fun i _ ↦
-      (h.hasLaw i).aemeasurable.aestronglyMeasurable).aemeasurable
+  have hS : AEMeasurable (partialSum ξ n) P := h.aemeasurable_partialSum n
   have hdisj : Disjoint {ω | (a : ℤ) ≤ partialSum ξ n ω}
       {ω | (∃ k ≤ n, (a : ℤ) ≤ partialSum ξ k ω) ∧ partialSum ξ n ω < a} :=
     Set.disjoint_left.2 fun ω hle hlt ↦ (not_lt.2 hle) hlt.2
@@ -310,5 +312,52 @@ theorem IsSimpleRandomWalk.measure_exists_le_partialSum
     omega
   · intro hω
     exact ⟨⟨n, le_rfl, hω.le⟩, by omega⟩
+
+/-- At an even horizon, staying nonnegative has the same probability as ending at zero. -/
+theorem IsSimpleRandomWalk.measure_forall_nonneg_eq (h : IsSimpleRandomWalk P ξ) (n : ℕ) :
+    P {ω | ∀ j ∈ Icc 1 (2 * n), 0 ≤ partialSum ξ j ω} =
+      P {ω | partialSum ξ (2 * n) ω = 0} := by
+  have := (h.hasLaw 0).isProbabilityMeasure
+  -- Apply the law of the maximum to the negated walk, then reflect at zero.
+  have hmax := h.neg.measure_exists_le_partialSum (2 * n) 1
+  have hzero (ω : Ω) : ∃ k ≤ 2 * n, 0 ≤ partialSum (-ξ) k ω := ⟨0, by simp, by simp⟩
+  have hsym := h.neg.measure_exists_le_partialSum_and_two_mul_sub (2 * n) 0 (1 < ·)
+  simp only [Nat.cast_zero, hzero, true_and, mul_zero, zero_sub] at hsym
+  rw [Nat.cast_one, hsym] at hmax
+  simp only [partialSum_neg, Pi.neg_apply, neg_neg] at hmax
+  have hbad : {ω | ∀ j ∈ Icc 1 (2 * n), 0 ≤ partialSum ξ j ω}ᶜ =
+      {ω | ∃ k ≤ 2 * n, 1 ≤ -partialSum ξ k ω} := by
+    ext ω
+    simp only [Set.mem_compl_iff, Set.mem_ofPred_eq, not_forall, exists_prop, mem_Icc]
+    refine exists_congr fun k ↦ ?_
+    by_cases hk : k = 0
+    · simp [hk]
+    · omega
+  have hS := h.aemeasurable_partialSum (2 * n)
+  have hneg : NullMeasurableSet {ω | 1 ≤ -partialSum ξ (2 * n) ω} P :=
+    hS.nullMeasurable (MeasurableSet.of_discrete (s := {x : ℤ | 1 ≤ -x}))
+  have hdisj : Disjoint {ω | 1 ≤ -partialSum ξ (2 * n) ω}
+      {ω | 1 < partialSum ξ (2 * n) ω} := by
+    rw [Set.disjoint_left]
+    simp only [Set.mem_ofPred_eq]
+    intro ω
+    omega
+  -- The two tails miss only zero, since the endpoint is even.
+  have htails : {ω | 1 ≤ -partialSum ξ (2 * n) ω} ∪ {ω | 1 < partialSum ξ (2 * n) ω} =ᵐ[P]
+      {ω | partialSum ξ (2 * n) ω = 0}ᶜ := by
+    refine Filter.eventuallyEqSet_iff.2 ?_
+    filter_upwards [h.ae_exists_partialSum_eq_sub_two_mul (2 * n)] with ω hω
+    obtain ⟨j, -, hj⟩ := hω
+    simp only [Set.mem_union, Set.mem_compl_iff, Set.mem_ofPred_eq]
+    omega
+  have hn : NullMeasurableSet {ω | ∀ j ∈ Icc 1 (2 * n), 0 ≤ partialSum ξ j ω} P := by
+    simp only [Set.ofPred_forall]
+    exact .biInter (Set.to_countable _) fun j _ ↦
+      (h.aemeasurable_partialSum j).nullMeasurable (MeasurableSet.of_discrete (s := Set.Ici 0))
+  have he : NullMeasurableSet {ω | partialSum ξ (2 * n) ω = 0} P :=
+    hS.nullMeasurableSet_preimage (measurableSet_singleton 0)
+  rw [← hbad, ← measure_union₀' hneg hdisj.aedisjoint, measure_congr htails] at hmax
+  rw [← compl_compl {ω | ∀ j ∈ Icc 1 (2 * n), 0 ≤ partialSum ξ j ω},
+    prob_compl_eq_one_sub₀ hn.compl, hmax, ← prob_compl_eq_one_sub₀ he.compl, compl_compl]
 
 end TauCeti.Probability

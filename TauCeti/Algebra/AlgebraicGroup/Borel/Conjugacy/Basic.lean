@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Borel.IdentityComponent
 public import TauCeti.Algebra.AlgebraicGroup.Borel.Reduction
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
-import TauCeti.Algebra.AlgebraicGroup.Smooth.AlgebraicallyClosed
+import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
 
 /-!
 # Reducing Borel conjugacy to smooth connected affine groups
@@ -78,7 +78,7 @@ theorem exists_conjugate_eq_of_isBorelOverAlgClosed_of_smooth_connected
   let P := N.identityComponent
   let _ : Algebra.Smooth k (FiniteTypeCommHopfAlgCat.quotient H N) :=
     (smoothCommHopfAlgProperty_iff _).mp
-      (smoothCommHopfAlgProperty_of_isAlgClosed_of_isReduced k _)
+      (smoothCommHopfAlgProperty_of_perfectField_of_isReduced k _)
   have hP : ∀ B : HopfIdeal k H, IsBorelCandidate k H B → P ≤ B := by
     intro B hB
     let _ : Algebra.Smooth k (FiniteTypeCommHopfAlgCat.quotient H B) :=

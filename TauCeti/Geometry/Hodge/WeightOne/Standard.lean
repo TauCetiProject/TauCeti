@@ -149,11 +149,14 @@ private theorem isBaseChange_latticeToReal :
     IsBaseChange ℝ ((Algebra.linearMap ℤ ℝ).compLeft (l ⊕ l)) :=
   IsBaseChange.finitePow _ (IsBaseChange.linearMap ℤ ℝ)
 
-/-- Coordinates on the realification of the standard lattice. -/
-private noncomputable def realCoord : Realification (Lattice l) ≃ₗ[ℝ] (l ⊕ l → ℝ) :=
+/-- Coordinates on the realification of the standard lattice: the real-linear identification of
+`ℝ ⊗[ℤ] ℤ^{l ⊕ l}` with `ℝ^{l ⊕ l}`. -/
+noncomputable def realCoord : Realification (Lattice l) ≃ₗ[ℝ] (l ⊕ l → ℝ) :=
   (isBaseChange_latticeToReal l).equiv
 
-private theorem realCoord_one_tmul (x : Lattice l) :
+/-- The real coordinates of a lattice vector are its integer coordinates. -/
+@[simp]
+theorem realCoord_one_tmul (x : Lattice l) :
     realCoord l (1 ⊗ₜ[ℤ] x) = fun i ↦ (x i : ℝ) := by
   rw [realCoord, IsBaseChange.equiv_tmul, one_smul]
   rfl
@@ -180,7 +183,8 @@ noncomputable def almostComplexStructure : AlmostComplexStructure (Realification
     rw [← LinearEquiv.conj_comp, ← mulVecLin_mul, J_squared, ← Matrix.toLin'_apply', map_neg,
       Matrix.toLin'_apply', mulVecLin_one, map_neg, LinearEquiv.conj_id]
 
-private theorem realCoord_almostComplexStructure (x : Realification (Lattice l)) :
+/-- In real coordinates, the standard complex structure is the matrix `J`. -/
+theorem realCoord_almostComplexStructure (x : Realification (Lattice l)) :
     realCoord l (almostComplexStructure l x) = J l ℝ *ᵥ realCoord l x := by
   simp [almostComplexStructure, LinearEquiv.conj_apply_apply]
 
@@ -211,7 +215,7 @@ theorem riemannForm_apply (x y : Lattice l) :
   ring
 
 /-- The real scalar extension of the standard symplectic form, in coordinates. -/
-private theorem baseChange_riemannForm_apply (x y : Realification (Lattice l)) :
+theorem baseChange_riemannForm_apply (x y : Realification (Lattice l)) :
     (riemannForm l).baseChange ℝ x y = toBilin' (J l ℝ) (realCoord l x) (realCoord l y) := by
   have h := TensorProduct.isBaseChange ℤ (Lattice l) ℝ
   suffices (riemannForm l).baseChange ℝ =
@@ -353,6 +357,25 @@ theorem isPerfPair_riemannForm : (riemannForm l).IsPerfPair := by
       dotProduct_single, mul_one]
   rw [h]
   exact (Pi.basisFun ℤ _).toDualEquiv.bijective.comp hJ
+
+/-- The negative of the standard symplectic form is also unimodular: it is the transpose of the
+standard form, which is alternating. -/
+theorem isPerfPair_neg_riemannForm : (-riemannForm l).IsPerfPair := by
+  have h : -riemannForm l = (riemannForm l).flip := by
+    refine LinearMap.ext₂ fun x y ↦ ?_
+    exact (isRiemannForm_riemannForm l).isAlt.neg_eq x y
+  rw [h]
+  exact (isPerfPair_riemannForm l).flip
+
+/-- **Symplectic matrices preserve the standard symplectic form**: for `A ∈ Sp(ℤ^{l ⊕ l})`,
+`Q(A x, A y) = Q(x, y)`. -/
+theorem riemannForm_mulVec_mulVec {A : Matrix (l ⊕ l) (l ⊕ l) ℤ}
+    (hA : A ∈ symplecticGroup l ℤ) (x y : Lattice l) :
+    riemannForm l (A *ᵥ x) (A *ᵥ y) = riemannForm l x y := by
+  calc riemannForm l (A *ᵥ x) (A *ᵥ y) = toBilin' (Aᵀ * J l ℤ * A) x y := by
+        rw [← toBilin'_comp]
+        simp [riemannForm_def]
+    _ = riemannForm l x y := by rw [SymplecticGroup.mem_iff'.mp hA, riemannForm_def]
 
 /-- The standard polarized weight-one Hodge structure as a point of the period domain of
 `(ℤ^{l ⊕ l}, Matrix.J)` at its own Hodge type. -/
