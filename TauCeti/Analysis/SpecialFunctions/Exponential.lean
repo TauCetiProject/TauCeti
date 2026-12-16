@@ -20,8 +20,8 @@ import TauCeti.Analysis.Normed.Algebra.PowerSeries
 This file expresses a finite increment of the exponential in a possibly noncommutative real
 Banach algebra as an integral. Unlike a first-order derivative formula, the identity is exact for
 every increment. It also derives the corresponding integral formula for the Fréchet derivative,
-the derivative at zero of conjugation by an exponential, and the complex-time differentiability
-of the conjugation formula in a complex Banach algebra.
+the derivative at any time of conjugation by an exponential, and the complex-time
+differentiability of the conjugation formula in a complex Banach algebra.
 
 ## Main results
 
@@ -29,6 +29,7 @@ of the conjugation formula in a complex Banach algebra.
   integrable.
 * `exp_add_sub_exp_eq_integral`: `exp (x + h) - exp x` is the integral of
   `exp ((1 - t) (x + h)) * h * exp (t x)` over the unit interval.
+* `TauCeti.hasDerivAt_exp_smul_conj` gives the derivative of exponential conjugation at any time.
 * `TauCeti.hasDerivAt_exp_mul_const_mul_exp_neg`: the derivative at zero of conjugation by an
   exponential is the associative commutator.
 * `TauCeti.expFDeriv_apply_eq_integral`: the Fréchet derivative is the corresponding Duhamel

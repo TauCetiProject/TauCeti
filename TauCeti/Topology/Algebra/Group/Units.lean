@@ -67,6 +67,11 @@ open Filter Topology
 
 namespace Units
 
+/-- Conjugating by `b` and then by `a` gives conjugation by `a * b`. -/
+theorem conj_conj {M : Type*} [Monoid M] (a b : Mˣ) (y : M) :
+    a.val * (b.val * y * ↑(b⁻¹)) * ↑(a⁻¹) = (a * b).val * y * ↑((a * b)⁻¹) := by
+  simp only [mul_inv_rev, Units.val_mul, mul_assoc]
+
 variable {M : Type*} [Monoid M] [TopologicalSpace M]
 
 /-- The units of a `T₁` monoid form a `T₁` space. -/

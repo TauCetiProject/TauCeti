@@ -97,8 +97,6 @@ theorem linearLieSubalgebra_le_sup_centralizerModRadical (hH : IsClosed (H : Set
   let w : H.linearLieSubalgebra := ⟨z, Subgroup.linearLieSubalgebra_mono hle hz⟩
   have hw : w ∈ I := (LieSubalgebra.mem_idealOfLeNormalizer hn').mpr hz
   refine mem_linearLieSubalgebraRadical_iff.mpr ⟨⁅u - v, w⁆, hcomm w hw, ?_⟩
-  -- Subtraction in the Lie subalgebra uses subtraction of the underlying elements.
-  rw [LieSubalgebra.coe_bracket, Ring.lie_def]
-  rfl
+  rw [LieSubalgebra.coe_bracket, AddSubgroupClass.coe_sub, Ring.lie_def]
 
 end Subgroup
