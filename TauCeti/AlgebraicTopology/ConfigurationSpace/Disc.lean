@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Module.Ball.Homeomorph
 public import TauCeti.AlgebraicTopology.ConfigurationSpace.Plane
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 
 /-!
 # Configuration spaces of the open unit disc
@@ -88,18 +89,8 @@ theorem im_discBase_apply (k : Fin n) : ((discBase n).val k : ℂ).im = 0 := by
 
 /-- The points of the disc basepoint increase from left to right with their labels. -/
 theorem strictMono_re_discBase : StrictMono fun k : Fin n ↦ ((discBase n).val k : ℂ).re := by
-  intro a b hab
-  simp only [coe_discBase_apply, Complex.ofReal_re]
-  set x : ℝ := ((a : ℕ) : ℝ)
-  set y : ℝ := ((b : ℕ) : ℝ)
-  have hx : 0 ≤ x := Nat.cast_nonneg _
-  have hxy : x < y := Nat.cast_lt.mpr hab
-  rw [div_lt_div_iff₀ (by positivity) (by positivity)]
-  -- Both sides are nonnegative, so compare the squares `x² (1 + y²) < y² (1 + x²)`.
-  have hsqrt {s t : ℝ} (hs : 0 ≤ s) : s * √(1 + t ^ 2) = √(s ^ 2 * (1 + t ^ 2)) := by
-    rw [Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq hs]
-  rw [hsqrt hx, hsqrt (hx.trans hxy.le)]
-  exact Real.sqrt_lt_sqrt (by positivity) (by nlinarith)
+  simp only [coe_discBase_apply, Complex.ofReal_re, ← Real.sin_arctan]
+  exact Real.sin_arctan_strictMono.comp (Nat.strictMono_cast.comp Fin.val_strictMono)
 
 end OrderedConfiguration
 
