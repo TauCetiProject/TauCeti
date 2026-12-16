@@ -11,8 +11,9 @@ public import TauCeti.Analysis.Normed.Operator.SNumbers.Approximation
 # Additive and multiplicative s-number families
 
 An s-number family `s` is *additive* when `s_{m+n}(S + T) ≤ sₘ(S) + sₙ(T)` and *multiplicative*
-when `s_{m+n}(S ∘ T) ≤ sₘ(S) sₙ(T)`, for all operators and all indices. These mixed-index laws
-are stronger than the perturbation axiom (S2) and the ideal axiom (S3) of an s-number sequence.
+when `s_{m+n}(S ∘ T) ≤ sₘ(S) sₙ(T)`, for all operators and all indices. Together with the bound
+`s₀(T) ≤ ‖T‖`, these mixed-index laws give the perturbation axiom (S2) and the ideal axiom (S3)
+of an s-number sequence.
 
 ## Main definitions
 
