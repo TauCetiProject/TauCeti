@@ -184,10 +184,9 @@ private theorem potential_le (hxmin : 0 < xmin) {x : ℝ} (hx : xmin ≤ x) (y :
     rw [potential_of_lt hxmin hy]
     linarith
 
+@[fun_prop]
 private theorem measurable_potential : Measurable (potential xmin) := by
-  unfold potential
-  exact (measurable_const.add ((measurable_id.max measurable_const).div_const xmin).log).add
-    (((measurable_id.min measurable_const).sub_const xmin).div_const xmin)
+  unfold potential; fun_prop
 
 private theorem integrable_potential_comp (hxmin : 0 < xmin) {f : Ω → ℝ} (hf : Integrable f μ) :
     Integrable (fun ω ↦ potential xmin (f ω)) μ :=
@@ -204,11 +203,11 @@ private theorem condExp_potential_le [IsFiniteMeasure μ] {t : ℕ} (hX : Measur
     ∀ᵐ ω ∂μ, (t : ℕ∞) < Function.hittingAfter (X · ω) (Set.Iio xmin) 0 →
       μ[fun ω ↦ potential xmin (X (t + 1) ω) | ℱ t] ω ≤ potential xmin (X t ω) - δ := by
   set x : Ω → ℝ := fun ω ↦ max (X t ω) xmin
-  have hxm : StronglyMeasurable[ℱ t] x :=
-    (hX.max measurable_const).stronglyMeasurable
-  have hinvm : StronglyMeasurable[ℱ t] (fun ω ↦ (x ω)⁻¹) := hxm.measurable.inv.stronglyMeasurable
+  have hxm : Measurable[ℱ t] x := hX.max measurable_const
+  have hinvm : StronglyMeasurable[ℱ t] (fun ω ↦ (x ω)⁻¹) :=
+    (by fun_prop : Measurable[ℱ t] _).stronglyMeasurable
   have hGm : StronglyMeasurable[ℱ t] (fun ω ↦ potential xmin (x ω) - 1) :=
-    ((measurable_potential.comp hxm.measurable).sub_const 1).stronglyMeasurable
+    (by fun_prop : Measurable[ℱ t] _).stronglyMeasurable
   have hxi : Integrable x μ := hint.sup (integrable_const xmin)
   have hGi : Integrable (fun ω ↦ potential xmin (x ω) - 1) μ :=
     (integrable_potential_comp hxmin hxi).sub (integrable_const 1)
