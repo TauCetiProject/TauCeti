@@ -54,7 +54,9 @@ an exterior algebra.
 More generally, for a ring endomorphism `σ` and a Gram matrix `Q`, write
 `B(x, y) = σ(x)ᵀ Q y` for the coordinate form `(σ ∘ x) ⬝ᵥ (Q *ᵥ y)`, the value of
 `Matrix.toLinearMapₛₗ₂' R σ (RingHom.id R) Q` (`Matrix.toLinearMapₛₗ₂'_apply'`); its Gram matrix
-in the standard basis is `Q` (`LinearMap.toMatrix₂_basisFun_toLinearMapₛₗ₂'`). A nonzero value
+in the standard basis is `Q` (`LinearMap.toMatrix₂_basisFun_toLinearMapₛₗ₂'`), and for general
+scalar semirings `S₁` and `S₂`, `Matrix.toLinearMap₂' R M` evaluates on `(Pi.single i 1,
+Pi.single j 1)` to `M i j` (`Matrix.toLinearMap₂'_single'`). A nonzero value
 `B(x, y) ≠ 0` (in particular `B(x, y) = 1` over a nontrivial semiring) forces `x ≠ 0` and `y ≠ 0`
 (`Matrix.left_ne_zero_of_comp_dotProduct_mulVec_ne_zero`,
 `Matrix.right_ne_zero_of_comp_dotProduct_mulVec_ne_zero`,
@@ -987,3 +989,20 @@ theorem det_toMatrix₂_flip {R M n : Type*} [CommRing R] [AddCommMonoid M] [Mod
   rw [toMatrix₂_flip, det_transpose]
 
 end LinearMap
+
+namespace Matrix
+
+/-- **Evaluating `Matrix.toLinearMap₂'` on standard basis vectors**: for arbitrary scalar
+semirings `S₁` and `S₂`, `Matrix.toLinearMap₂' R M (Pi.single i 1) (Pi.single j 1) = M i j`.
+This generalizes Mathlib's `Matrix.toLinearMap₂'_single`, whose argument scalars default to
+`ℕ`. -/
+@[simp]
+theorem toLinearMap₂'_single' {R S₁ S₂ N₂ n m : Type*} [CommSemiring R] [Semiring S₁]
+    [Semiring S₂] [AddCommMonoid N₂] [Module R N₂] [Module S₁ N₂] [Module S₂ N₂]
+    [SMulCommClass S₂ S₁ N₂] [SMulCommClass S₁ R N₂] [SMulCommClass S₂ R N₂]
+    [Fintype n] [Fintype m] [DecidableEq n] [DecidableEq m]
+    (M : Matrix n m N₂) (i : n) (j : m) :
+    Matrix.toLinearMap₂' R (S₁ := S₁) (S₂ := S₂) M (Pi.single i 1) (Pi.single j 1) = M i j :=
+  Matrix.toLinearMap₂'Aux_single (RingHom.id S₁) (RingHom.id S₂) M i j
+
+end Matrix

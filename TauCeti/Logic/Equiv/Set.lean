@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Logic.Embedding.Basic
 public import Mathlib.Logic.Equiv.Set
 
 /-!
@@ -34,6 +35,9 @@ of `f` (`Equiv.ofInjectiveSumCompl`).
 
 On the fibre of `f` over `c`, the bijection `Equiv.ofPreimageEquiv e` glued from equivalences
 `e c : f ⁻¹' {c} ≃ g ⁻¹' {c}` between fibres is `e c` (`Equiv.ofPreimageEquiv_apply_of_eq`).
+
+Compatibility of `Equiv.refl` and the subtype embedding with `Set.equivOfEq h : s ≃ t`
+(`Function.Embedding.refl_subtype_setEquivOfEq`).
 -/
 
 public section
@@ -140,3 +144,12 @@ theorem equiv_apply (h : BijOn f s t) (x : s) : (h.equiv f x : β) = f x := by
   simp only [BijOn.equiv, Equiv.ofBijective_apply, MapsTo.val_restrict_apply]
 
 end Set.BijOn
+
+namespace Function.Embedding
+
+/-- Compatibility of `Equiv.refl` and the subtype embedding with `Set.equivOfEq h : s ≃ t`. -/
+theorem refl_subtype_setEquivOfEq {α : Type*} {s t : Set α} (h : s = t) (x : s) :
+    Equiv.refl α (subtype (· ∈ s) x) = subtype (· ∈ t) (_root_.Set.equivOfEq h x) := by
+  simp [_root_.Set.equivOfEq_apply]
+
+end Function.Embedding
