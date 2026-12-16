@@ -53,6 +53,17 @@ theorem exists_pos_lt_closedBall_subset {U : Set X} {x : X} (hU : U ∈ 𝓝 x) 
   exact ⟨min δ (ε / 2), lt_min hδ (half_pos hε), (min_le_right _ _).trans_lt (half_lt_self hε),
     (closedBall_subset_closedBall (min_le_left _ _)).trans hδU⟩
 
+/-- Given finitely many points with prescribed neighbourhoods, choose a common parameter in
+any set belonging to a nontrivial filter so the closed balls fit in those neighbourhoods.
+The radius need only tend to zero along the filter. -/
+theorem _root_.Filter.Tendsto.exists_mem_forall_closedBall_subset {α ι : Type*} [Finite ι]
+    {l : Filter α} [l.NeBot] {r : α → ℝ} (hr : Tendsto r l (𝓝 0)) {s : Set α} (hs : s ∈ l)
+    {x : ι → X} {U : ι → Set X} (hU : ∀ i, U i ∈ 𝓝 (x i)) :
+    ∃ a ∈ s, ∀ i, closedBall (x i) (r a) ⊆ U i := by
+  have h : ∀ᶠ a in l, ∀ i, closedBall (x i) (r a) ⊆ U i :=
+    eventually_all.mpr fun i ↦ hr.eventually (eventually_closedBall_subset (hU i))
+  exact (Eventually.and hs h).exists
+
 /-- If `g` is continuous at `x`, then for a neighbourhood `W` of `g x` and a finite set `Z`, some
 closed ball about `x` of positive radius is mapped into `W`, and meets `g ⁻¹' Z` only in points
 mapped to `g x`. -/

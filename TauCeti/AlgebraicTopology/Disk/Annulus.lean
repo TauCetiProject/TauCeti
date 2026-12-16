@@ -48,6 +48,12 @@ variable {P Y : Type*} [TopologicalSpace P] [TopologicalSpace Y] {k : ℕ} {d : 
 def annulusParam (d : ℝ) (w : TopCat.disk.{u} k) : I :=
   projIcc 0 1 zero_le_one ((‖w.down.val‖ - d) / (1 - d))
 
+/-- The annulus parameter is the rescaled radial coordinate, clipped to
+the unit interval. -/
+theorem annulusParam_def (d : ℝ) (w : TopCat.disk.{u} k) :
+    annulusParam d w = projIcc 0 1 zero_le_one ((‖w.down.val‖ - d) / (1 - d)) :=
+  (rfl)
+
 @[continuity, fun_prop]
 theorem continuous_annulusParam : Continuous (annulusParam.{u} (k := k) d) :=
   continuous_projIcc.comp (((continuous_norm.comp

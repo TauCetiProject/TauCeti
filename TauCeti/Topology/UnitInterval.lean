@@ -75,6 +75,13 @@ end Partition
 theorem abs_coe_le_one (t : I) : |(t : ℝ)| ≤ 1 :=
   (abs_of_nonneg t.property.1).trans_le t.property.2
 
+/-- Multiplying a nonnegative real number by any natural power of a unit interval parameter
+keeps it between zero and its original value. -/
+theorem mul_coe_pow_mem_Icc (t : I) {a : ℝ} (ha : 0 ≤ a) (n : ℕ) :
+    a * (t : ℝ) ^ n ∈ Set.Icc 0 a :=
+  ⟨mul_nonneg ha (pow_nonneg t.property.1 n),
+    mul_le_of_le_one_right ha (pow_le_one₀ t.property.1 t.property.2)⟩
+
 /-- For a point `t` of the unit interval, `2t - 1` lies in `[-1, 1]`. -/
 theorem abs_two_mul_sub_one_le_one (t : I) : |2 * (t : ℝ) - 1| ≤ 1 :=
   abs_le.2 ⟨by linarith [t.property.1], by linarith [t.property.2]⟩
