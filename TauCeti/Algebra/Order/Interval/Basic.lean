@@ -11,13 +11,18 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
 /-!
-# Halves and rational casts of nonempty intervals
+# Halves, rational casts, and linear forms on nonempty intervals
 
 This file splits a nonempty closed interval `[a, b]` of an ordered field at its midpoint, into
 the lower half `[a, (a + b) / 2]` and the upper half `[(a + b) / 2, b]`. Each half lies in the
 interval and has half its length. Repeated halving is the basic step of interval bisection.
 
 It also shows that nested rational intervals span nested intervals of every ordered field.
+
+Finally, for coefficients `c` in a nonunital nonassociative ring with a linear order, not
+necessarily compatible with the ring operations, and a finite family of intervals `X`, there are
+two points with coordinates in the intervals `X j` at which the values of the linear form
+`x ↦ ∑ j, c j * x j` differ by exactly `∑ j, |c j| * ((X j).snd - (X j).fst)`.
 
 ## Main definitions
 
@@ -34,6 +39,10 @@ It also shows that nested rational intervals span nested intervals of every orde
   `[a, b]` has absolute value at most `|a| + |b|`.
 * `NonemptyInterval.Icc_ratCast_subset_Icc_ratCast`: nested rational intervals span nested
   intervals of every ordered field.
+* `TauCeti.exists_forall_mem_sum_abs_mul_eq_sub`: over a nonunital nonassociative ring with a
+  linear order and a finite index type, two points with coordinates in the intervals `X j` make
+  the difference of the values of `x ↦ ∑ j, c j * x j` equal to
+  `∑ j, |c j| * ((X j).snd - (X j).fst)`.
 -/
 
 public section
@@ -103,3 +112,32 @@ theorem abs_fst_add_snd_div_two_le_of_le {J : NonemptyInterval K} (h : I ≤ J) 
     abs_nonneg J.snd]
 
 end NonemptyInterval
+
+namespace TauCeti
+
+/-- For coefficients `c` in a nonunital nonassociative ring with a linear order and a finite family
+of intervals `X`, there are `x` and `y` with `x j ∈ X j` and `y j ∈ X j` for every `j` such that the
+difference of the linear-form values `∑ j, c j * x j` and `∑ j, c j * y j` is
+`∑ j, |c j| * ((X j).snd - (X j).fst)`. No compatibility of the order with the ring operations is
+needed, since `|c j|` is `c j` or `-c j`. -/
+theorem exists_forall_mem_sum_abs_mul_eq_sub {ι α : Type*} [Fintype ι] [NonUnitalNonAssocRing α]
+    [LinearOrder α] (c : ι → α) (X : ι → NonemptyInterval α) :
+    ∃ x : ι → α, (∀ j, x j ∈ X j) ∧ ∃ y : ι → α, (∀ j, y j ∈ X j) ∧
+      ∑ j, |c j| * ((X j).snd - (X j).fst) = (∑ j, c j * x j) - ∑ j, c j * y j := by
+  classical
+  -- In each coordinate, `x` and `y` take opposite endpoints, in the order for which the difference
+  -- of the `j`-th terms is `|c j|` times the width of `X j`.
+  refine ⟨fun j ↦ if |c j| = c j then (X j).snd else (X j).fst, fun j ↦ ?_,
+    fun j ↦ if |c j| = c j then (X j).fst else (X j).snd, fun j ↦ ?_, ?_⟩
+  · dsimp only
+    split_ifs <;> simp [NonemptyInterval.mem_def, (X j).fst_le_snd]
+  · dsimp only
+    split_ifs <;> simp [NonemptyInterval.mem_def, (X j).fst_le_snd]
+  rw [← Finset.sum_sub_distrib]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  dsimp only
+  split_ifs with hj
+  · rw [hj, mul_sub]
+  · rw [(abs_choice (c j)).resolve_left hj, neg_mul, ← mul_neg, neg_sub, mul_sub]
+
+end TauCeti

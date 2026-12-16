@@ -125,7 +125,7 @@ theorem not_isPerfectoidTateRing_padicComplex_prod_padic :
 instance _root_.PadicComplexInt.instIsAbsolutelyIntegrallyClosedPreTilt :
     TauCeti.IsAbsolutelyIntegrallyClosed (PreTilt 𝓞_ℂ_[p] p) := by
   let e : (NormedField.valuation (K := ℂ_[p])).integer ≃+* 𝓞_ℂ_[p] :=
-    (PadicComplexInt.integers_normedFieldValuation p).equivInteger.symm
+    (PadicComplexInt.integerEquiv p).symm
   have : Fact ¬IsUnit (p : (NormedField.valuation (K := ℂ_[p])).integer) :=
     ⟨fun h ↦ (Fact.out : ¬IsUnit (p : 𝓞_ℂ_[p]))
       (by simpa only [map_natCast] using h.map e.toRingHom)⟩

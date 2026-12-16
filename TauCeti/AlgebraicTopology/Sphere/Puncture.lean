@@ -20,7 +20,8 @@ Removing a point `p` from the unit sphere of a real normed space leaves a set th
 onto the antipode `-p`: for `x ≠ p` on the sphere the straight segment from `x` to `-p` never
 meets the origin, so normalising it gives a contraction of the punctured sphere inside the
 sphere. Consequently the inclusion of the punctured sphere into the sphere is null-homotopic, and
-a loop on the sphere that misses even a single point is null-homotopic.
+a loop on the sphere that misses even a single point is null-homotopic. The same radial projection
+of straight segments shows that two maps into the sphere that are nowhere antipodal are homotopic.
 
 This is the easy half of the computation of `π₁(Sⁿ)`: the work left over is to homotope an
 arbitrary loop off a point, which is done in
@@ -30,6 +31,8 @@ arbitrary loop off a point, which is done in
 
 * `Path.homotopic_of_segment_ne_zero`: radial projection of a straight-line
   homotopy between sphere paths.
+* `ContinuousMap.homotopic_of_forall_ne_neg`: two maps into the unit sphere that are nowhere
+  antipodal are homotopic.
 * `TauCeti.contractibleSpace_sphere_compl_singleton`: the sphere minus one point is contractible.
 * `TauCeti.nullhomotopic_inclusion_sphere_compl_singleton`: the inclusion of the sphere minus a
   point into the sphere is null-homotopic.
@@ -184,6 +187,23 @@ theorem _root_.Path.homotopic_of_segment_ne_zero {a b : sphere (0 : E) 1} (γ γ
       (y := (1 : I)) ?_ ?_ hbnorm u)
     · exact congrArg Subtype.val γ.target
     · exact (normalize_eq_self_of_norm_eq_one (hγ'norm 1)).trans (congrArg Subtype.val γ'.target)
+
+/-- **Maps into the unit sphere that are nowhere antipodal are homotopic.** If `f y ≠ -g y` for
+every `y`, the straight segment from `f y` to `g y` never meets the origin, and its radial
+projection is a homotopy from `f` to `g`. -/
+theorem _root_.ContinuousMap.homotopic_of_forall_ne_neg {Y : Type*} [TopologicalSpace Y]
+    {f g : C(Y, sphere (0 : E) 1)} (h : ∀ y, (f y : E) ≠ -(g y : E)) : f.Homotopic g := by
+  have hnorm (y : sphere (0 : E) 1) : ‖(y : E)‖ = 1 := mem_sphere_zero_iff_norm.mp y.property
+  have h0 : ∀ z : I × Y, (1 - (z.1 : ℝ)) • (f z.2 : E) + (z.1 : ℝ) • (g z.2 : E) ≠ 0 := by
+    rintro ⟨u, y⟩
+    simpa only [smul_neg, sub_neg_eq_add] using
+      smul_sub_smul_ne_zero_of_ne (hnorm (f y)) (by rw [norm_neg, hnorm]) (h y) u
+  exact ⟨{ toContinuousMap := normalizeSegmentToSphere (fun y ↦ (f y : E)) (fun y ↦ (g y : E))
+              (by fun_prop) (by fun_prop) h0
+           map_zero_left := fun y ↦ Subtype.ext <| (coe_normalizeSegmentToSphere_zero_left y).trans
+             (normalize_eq_self_of_norm_eq_one (hnorm (f y)))
+           map_one_left := fun y ↦ Subtype.ext <| (coe_normalizeSegmentToSphere_one_left y).trans
+             (normalize_eq_self_of_norm_eq_one (hnorm (g y))) }⟩
 
 private theorem normalize_smul_sub_smul_ne_of_ne {x p : E} (hx : ‖x‖ = 1) (hp : ‖p‖ = 1)
     (hxp : x ≠ p) (u : I) : normalize ((1 - (u : ℝ)) • x - (u : ℝ) • p) ≠ p := by

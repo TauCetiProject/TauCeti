@@ -104,6 +104,17 @@ open TauCeti TauCeti.AlgebraicGeometry
 
 variable {X Y : Scheme.{u}}
 
+/-- The coheight of a point in the topological fibre equals its coheight in the
+scheme-theoretic fibre. -/
+theorem coheight_fiber_asFiber {X S : Scheme.{u}} (f : X ⟶ S) (x : X) :
+    coheight (⟨x, rfl⟩ : f ⁻¹' {f x}) = coheight (f.asFiber x) := by
+  rw [← specializationPreorder_subtype]
+  have he := (f.fiberHomeo (f x)).isInducing.coheight_apply_eq_coheight
+    (f.fiberHomeo (f x)).isOpenEmbedding.generalizingMap (f.asFiber x)
+  have hx : f.fiberHomeo (f x) (f.asFiber x) = ⟨x, rfl⟩ :=
+    Subtype.ext (f.fiberι_asFiber x)
+  rwa [hx] at he
+
 /-- If the scheme-theoretic fibre of `f` over `f x` is pure-dimensional of dimension `n`, the
 closure of a generic point `x` of its fibre, taken in that fibre, has dimension `n`: it is an
 irreducible component of the fibre. -/

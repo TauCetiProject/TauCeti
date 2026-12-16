@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
+public import TauCeti.NumberTheory.HeckeRing.AntiInvolution
 public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Minuscule
 public import TauCeti.NumberTheory.HeckeRing.Normalizer
+public import TauCeti.RepresentationTheory.HeckeOperator
 
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
+import TauCeti.GroupTheory.DoubleCoset.Basic
 
 /-!
 # The central coset and the inversion formula in the local Hecke ring of `GL_n`
@@ -31,6 +34,12 @@ In the Hecke ring `H = 𝕋 ⊤ GL_n(R) S` of `(GL_n(K), GL_n(R))`, over any coe
   how the slash operators of the inverse elements are expressed through the operators
   `T^{(j)}`; at a split place `v = w w^c` of a unitary group the operators at `w^c` are of this
   form.
+* **The Hecke involution.** Inversion `g ↦ g⁻¹` is an anti-involution of the Hecke datum
+  (`HeckeAntiInvolution.inv`), so `ι = [K g K] ↦ [K g⁻¹ K]` is an `S`-linear involution of `H`
+  (`HeckeAntiInvolution.heckeLinearEquiv`), which reverses products when `S` is commutative
+  (`HeckeAntiInvolution.heckeLinearEquiv_mul`), and the inversion formula computes it on the
+  generators: `ι(T^{(j)}) = (T^{(n)})⁻¹ T^{(n - j)}`. This is the involution
+  through which a maximal ideal of a spherical Hecke algebra has a dual ideal.
 
 ## Main definitions
 
@@ -40,6 +49,12 @@ In the Hecke ring `H = 𝕋 ⊤ GL_n(R) S` of `(GL_n(K), GL_n(R))`, over any coe
 
 * `HeckeRing.GLn.single_minusculeCoset_self_mul_single_inv`: `T^{(n)} [K η_j⁻¹ K] = T^{(n - j)}`.
 * `HeckeRing.GLn.single_inv_minusculeDiag_eq`: `[K η_j⁻¹ K] = (T^{(n)})⁻¹ T^{(n - j)}`.
+* `HeckeRing.GLn.heckeLinearEquiv_inv_single_minusculeCoset`:
+  `ι(T^{(j)}) = (T^{(n)})⁻¹ T^{(n - j)}`, and
+  `HeckeRing.GLn.heckeLinearEquiv_inv_val_scalarCosetUnit`: `ι(T^{(n)}) = (T^{(n)})⁻¹`.
+* `Representation.doubleCosetOperator_inv_minusculeDiag_apply`: on `GL_n(R)`-fixed vectors of any
+  representation `ρ` of `GL_n(K)` over a commutative semiring, `[K η_j⁻¹ K]` acts as
+  `ρ(η_n⁻¹) ∘ [K η_{n - j} K]`.
 
 ## References
 
@@ -160,4 +175,78 @@ theorem single_inv_minusculeDiag_eq (π : Kˣ) {j : ℕ} (hj : j ≤ n) :
 
 end Units
 
+section Involution
+
+variable [IsFractionRing R K] [Ring.HasFiniteQuotients R] (S : Type*)
+
+/-- Inversion sends `T^{(j)} = [K η_j K]` to `[K η_j⁻¹ K]`. -/
+theorem onHeckeCoset_inv_minusculeCoset (π : Kˣ) (j : ℕ) :
+    (HeckeAntiInvolution.inv (integralGL R K (Fin n))).onHeckeCoset (minusculeCoset R π n j) =
+      HeckeCoset.mk _ _ ⟨(minusculeDiag π n j)⁻¹, Submonoid.mem_top _⟩ := by
+  rw [minusculeCoset_def, HeckeAntiInvolution.onHeckeCoset_mk]
+  exact HeckeCoset.mk_congr_val (HeckeAntiInvolution.inv_bar _ _)
+
+/-- **The Hecke involution on the operators `T^{(j)}`**: the involution
+`ι = [K g K] ↦ [K g⁻¹ K]` of the local Hecke ring sends `T^{(j)}` to `(T^{(n)})⁻¹ T^{(n - j)}`
+for `0 ≤ j ≤ n`, over any coefficient semiring. -/
+theorem heckeLinearEquiv_inv_single_minusculeCoset [Semiring S] (π : Kˣ) {j : ℕ}
+    (hj : j ≤ n) :
+    (HeckeAntiInvolution.inv (integralGL R K (Fin n))).heckeLinearEquiv S
+        (single S (minusculeCoset R π n j) 1) =
+      ↑(scalarCosetUnit R S π n)⁻¹ * single S (minusculeCoset R π n (n - j)) 1 := by
+  rw [HeckeAntiInvolution.heckeLinearEquiv_single, onHeckeCoset_inv_minusculeCoset,
+    single_inv_minusculeDiag_eq S π hj]
+
+/-- The Hecke involution inverts the central operator: `ι(T^{(n)}) = (T^{(n)})⁻¹`. -/
+theorem heckeLinearEquiv_inv_val_scalarCosetUnit [Semiring S] (π : Kˣ) :
+    (HeckeAntiInvolution.inv (integralGL R K (Fin n))).heckeLinearEquiv S
+        (scalarCosetUnit R S π n) =
+      ↑(scalarCosetUnit R S π n)⁻¹ := by
+  rw [val_scalarCosetUnit, heckeLinearEquiv_inv_single_minusculeCoset S π le_rfl, Nat.sub_self,
+    minusculeCoset_zero, ← one_def, _root_.mul_one]
+
+end Involution
+
 end HeckeRing.GLn
+
+namespace Representation
+
+open HeckeRing.GLn
+
+variable {R K A W : Type*} [CommRing R] [Field K] [Algebra R K]
+  [CommSemiring A] [AddCommMonoid W] [Module A W] {n : ℕ}
+
+/-- **Inversion duality for minuscule double coset operators on representations.** For any
+commutative ring `R` with `Algebra R K`, any commutative semiring `A`, and any representation `ρ`
+of `GL_n(K)` on an `A`-module `W`, on any `GL_n(R)`-fixed vector `v`, the inverse minuscule double
+coset operator `[K₀ η_j⁻¹ K₀]` equals `ρ(η_n⁻¹)` applied to `[K₀ η_{n - j} K₀]`. -/
+theorem doubleCosetOperator_inv_minusculeDiag_apply
+    (ρ : Representation A (GL (Fin n) K) W) (π : Kˣ) (j : ℕ) {v : W}
+    (hv : v ∈ Representation.weightSpace (ρ.comp (integralGL R K (Fin n)).subtype) 1) :
+    ρ.doubleCosetOperator (integralGL R K (Fin n)) (minusculeDiag π n j)⁻¹ v =
+      ρ (minusculeDiag π n n)⁻¹
+        (ρ.doubleCosetOperator (integralGL R K (Fin n)) (minusculeDiag π n (n - j)) v) := by
+  classical
+  set K₀ := integralGL R K (Fin n)
+  have hsub : n - min j n = n - j := by omega
+  have hset :
+      doubleCoset (minusculeDiag π n j)⁻¹ (K₀ : Set _) K₀ =
+        ((minusculeDiag π n n)⁻¹⁻¹ * ·) ⁻¹'
+          doubleCoset (minusculeDiag π n (n - j)) (K₀ : Set _) K₀ := by
+    ext g
+    simp only [Set.mem_preimage, inv_inv]
+    rw [← minusculeDiag_min π n j, ← hsub, ← DoubleCoset.doubleCoset_eq_of_mem
+        (minusculeDiag_self_mul_inv_mem_doubleCoset (R := R) π (min_le_right j n)),
+      DoubleCoset.mul_mem_doubleCoset_mul_iff_of_mem_center (minusculeDiag_self_mem_center π n)]
+  have hfun :
+      (doubleCoset (minusculeDiag π n j)⁻¹ (K₀ : Set _) K₀).indicator (1 : GL (Fin n) K → A) =
+        fun g ↦ (doubleCoset (minusculeDiag π n (n - j)) (K₀ : Set _) K₀).indicator 1
+          ((minusculeDiag π n n)⁻¹⁻¹ * g) := by
+    funext g
+    rw [hset, ← Pi.one_comp ((minusculeDiag π n n)⁻¹⁻¹ * ·)]
+    exact Set.indicator_comp_right ((minusculeDiag π n n)⁻¹⁻¹ * ·)
+  rw [Representation.doubleCosetOperator_def, hfun, Representation.heckeOperator_apply_comp_inv_mul
+    (fun g k hk ↦ DoubleCoset.indicator_doubleCoset_mul_right _ g hk) hv,
+    Representation.doubleCosetOperator_def]
+
+end Representation

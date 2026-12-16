@@ -21,10 +21,9 @@ operator `P` on the smooth functions on `M`, for a measure `ν` on `G`, is the o
 `Q u (x) = ∫ ((ρ g)_* P) u (x) dν(g)`,
 
 where `(ρ g)_* P : u ↦ P (u ∘ ρ g) ∘ (ρ g)⁻¹` is the pushforward. Suppose that `M` has positive
-dimension and a measure `μ` with smooth nonvanishing densities in the charts, and that a compact
-boundaryless manifold `G` acts on `M` by diffeomorphisms preserving `μ`, with smooth inverse action
-`(g, x) ↦ (ρ g)⁻¹ x` (for instance a compact Lie group acting smoothly and preserving a Riemannian
-volume). If `ν` is finite and `P` is a classical pseudodifferential operator of order `m`, then
+dimension and that a compact boundaryless manifold `G` acts on `M` by diffeomorphisms, with smooth
+inverse action `(g, x) ↦ (ρ g)⁻¹ x` (for instance a compact Lie group acting smoothly). If `ν` is
+finite and `P` is a classical pseudodifferential operator of order `m`, then
 the Haar average `Q` is again one
 (`TauCeti.exists_mem_classicalPseudodifferentialOperators_apply_eq_integral_pushforwardOperator`),
 so it extends to `H^s(M) → H^t(M)` for `t ≤ s - m` (`TauCeti.chartSobolevExtension`).
@@ -81,7 +80,7 @@ a group `G` acting on `M` by diffeomorphisms `ρ g`, and let `Q` be the Haar ave
 `Q u (x) = ∫ ((ρ g)_* P) u (x) dν(g)` of an operator `P`. If `Q` is a classical pseudodifferential
 operator of order `m` (for instance by
 `exists_mem_classicalPseudodifferentialOperators_apply_eq_integral_pushforwardOperator`, for a
-classical `P` and a compact group acting smoothly and preserving a smooth positive density on `M`),
+classical `P` and a compact group acting smoothly on `M`),
 then for chart partitions of `M` and `t ≤ s - m` the extension `H^s(M) → H^t(M)` of `Q` commutes
 with the action of every `ρ h` on the Sobolev spaces. -/
 theorem chartSobolevExtension_comp_chartSobolevCompEquiv_of_forall_apply_eq_integral

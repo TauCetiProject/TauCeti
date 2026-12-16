@@ -36,9 +36,9 @@ once `μ` is large, so surjectivity survives (`LinearMap.surjective_add_of_norm_
 * `IsSelfAdjoint.add_of_isRelativelyBounded`: the **Kato–Rellich theorem**.
 * `IsSelfAdjoint.hasCore_add_of_isRelativelyBounded`: every core of `A` is a core of `A + V`;
   `IsSelfAdjoint.hasCore_perturb_bounded`: the same for a bounded self-adjoint `V`.
-* `IsSelfAdjoint.ofReal_mem_resolventSet_add_of_isRelativelyBounded`: if `A` is bounded below by
-  `γ`, `a ≥ 0` and `0 ≤ b < 1`, every real `t < γ - max (a / (1 - b)) (a + b |γ|)` is a resolvent
-  point of `A + V`. The shift `t - A` dominates both `(γ - t) ‖x‖` and
+* `IsSelfAdjoint.ofReal_mem_continuousResolventSet_add_of_isRelativelyBounded`: if `A` is bounded
+  below by `γ`, `a ≥ 0` and `0 ≤ b < 1`, every real `t < γ - max (a / (1 - b)) (a + b |γ|)` is a
+  resolvent point of `A + V`. The shift `t - A` dominates both `(γ - t) ‖x‖` and
   `‖A x‖ / max 1 (|γ| / (γ - t))`, so `t - (A + V)` stays bounded below.
 
 ## References
@@ -163,12 +163,13 @@ theorem _root_.IsSelfAdjoint.hasCore_perturb_bounded [CompleteSpace E] {A : E �
 `‖V x‖ ≤ a * ‖x‖ + b * ‖A x‖` on `dom A`, where `0 ≤ a` and `0 ≤ b < 1`. Then every real
 `t < γ - max (a / (1 - b)) (a + b * |γ|)` is a resolvent point of the self-adjoint operator
 `A + V`. -/
-theorem _root_.IsSelfAdjoint.ofReal_mem_resolventSet_add_of_isRelativelyBounded [CompleteSpace E]
-    {A V : E →ₗ.[𝕜] E} (hA : IsSelfAdjoint A) (hV : V.IsFormalAdjoint V) {a b γ t : ℝ}
+theorem _root_.IsSelfAdjoint.ofReal_mem_continuousResolventSet_add_of_isRelativelyBounded
+    [CompleteSpace E] {A V : E →ₗ.[𝕜] E} (hA : IsSelfAdjoint A) (hV : V.IsFormalAdjoint V)
+    {a b γ t : ℝ}
     (hAV : V.IsRelativelyBounded A a b) (ha : 0 ≤ a) (hb₀ : 0 ≤ b) (hb : b < 1)
     (hγ : ∀ x : A.domain, γ * ‖(x : E)‖ ^ 2 ≤ RCLike.re ⟪A x, (x : E)⟫_𝕜)
     (ht : t < γ - max (a / (1 - b)) (a + b * |γ|)) :
-    (t : 𝕜) ∈ (A + V).resolventSet := by
+    (t : 𝕜) ∈ (A + V).continuousResolventSet := by
   set M := max 1 (|γ| / (γ - t))
   have h₁ : a / (1 - b) < γ - t := by linarith [le_max_left (a / (1 - b)) (a + b * |γ|)]
   have h₂ : a + b * |γ| < γ - t := by linarith [le_max_right (a / (1 - b)) (a + b * |γ|)]
@@ -191,7 +192,8 @@ theorem _root_.IsSelfAdjoint.ofReal_mem_resolventSet_add_of_isRelativelyBounded 
   have hbM : 0 ≤ 1 - b * M := by
     by_contra h
     nlinarith
-  refine (hA.add_of_isRelativelyBounded hV hAV hb).mem_resolventSet_of_norm_le hc fun x ↦ ?_
+  refine (hA.add_of_isRelativelyBounded hV hAV hb).mem_continuousResolventSet_of_norm_le hc
+    fun x ↦ ?_
   let y : A.domain := ⟨x, x.property.1⟩
   have hx : (A + V) x = A y + V ⟨y, hAV.domain_le y.property⟩ := add_apply A V x
   have hS := sub_mul_norm_le_norm_smul_sub hγ t y

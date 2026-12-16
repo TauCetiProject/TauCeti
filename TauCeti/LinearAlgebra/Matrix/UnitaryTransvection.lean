@@ -8,7 +8,9 @@ module
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Transvection.Basic
+public import Mathlib.LinearAlgebra.UnitaryGroup
 public import TauCeti.LinearAlgebra.Matrix.OneSubVecMulVec
+import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Group.Hom.Defs
 import TauCeti.Algebra.Star.Pi
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
@@ -69,6 +71,9 @@ are in `TauCeti/LinearAlgebra/Matrix/SpecialLinearGroup/Isometry/Transvection.le
   by `τ_{v,star a}` when `a + star a + a star a B(v, v) = 0`.
 * `Matrix.conjTranspose_unitaryTransvection_mul_mul_of_isotropic`: for Hermitian `A` and isotropic
   `v`, `(τ_{v,a})ᴴ * A * τ_{v,a} = A + (a + star a) • (A * vecMulVec v (star v) * A)`.
+* `Matrix.conjTranspose_unitaryTransvection_mul_mul_eq_iff`: for Hermitian `A` over a commutative
+  ring with no zero divisors and isotropic `v` with `A *ᵥ v ≠ 0`,
+  `(τ_{v,a})ᴴ * A * τ_{v,a} = A ↔ a + star a = 0`.
 * `Matrix.unitaryTransvection_mulVec_of_dotProduct_eq_zero` and
   `Matrix.unitaryTransvection_sub_mulVec_eq`: `τ_{v,a}` fixes every `x` with `B(v, x) = 0`, and
   if `a B(x - y, y) = 1`, then `τ_{x - y,a}` sends `y` to `x`.
@@ -254,6 +259,25 @@ section CommRing
 
 variable {R : Type*} [CommRing R] {Q : Matrix n n R} {σ : R →+* R} {v : n → R}
 
+/-- **Unitarity criterion for an isotropic transvection.** If `A` is a Hermitian matrix over a
+commutative ring with no zero divisors and `v` is isotropic for `A` with `A *ᵥ v ≠ 0`, then the
+unitary transvection `τ_{v,a}` preserves `A` if and only if `a + star a = 0`. -/
+theorem conjTranspose_unitaryTransvection_mul_mul_eq_iff
+    [NoZeroDivisors R] [StarRing R] {A : Matrix n n R} {v : n → R} {a : R}
+    (hA : A.IsHermitian) (hAv : A *ᵥ v ≠ 0) (hv_iso : star v ⬝ᵥ A *ᵥ v = 0) :
+    (A.unitaryTransvection (starRingEnd R) v a)ᴴ * A *
+        A.unitaryTransvection (starRingEnd R) v a = A ↔ a + star a = 0 := by
+  rw [conjTranspose_unitaryTransvection_mul_mul_of_isotropic hA hv_iso]
+  refine ⟨fun hunit ↦ ?_, fun ha ↦ by rw [ha, zero_smul, add_zero]⟩
+  have hsmul : (a + star a) • (A * vecMulVec v (star v) * A) = 0 := by
+    simpa using sub_eq_zero.mpr hunit
+  have hrank : vecMulVec (A *ᵥ v) (star (A *ᵥ v)) = A * vecMulVec v (star v) * A := by
+    rw [Matrix.star_mulVec, hA.eq, ← mul_vecMulVec, ← vecMulVec_mul, Matrix.mul_assoc]
+  obtain ⟨i, hi⟩ := Function.ne_iff.mp hAv
+  have hentry : (a + star a) * ((A *ᵥ v) i * star ((A *ᵥ v) i)) = 0 := by
+    simpa [← hrank, Matrix.vecMulVec_apply] using congrArg (fun M ↦ M i i) hsmul
+  exact (mul_eq_zero.mp hentry).resolve_right (mul_ne_zero hi (star_ne_zero.mpr hi))
+
 /-- A transvection along `x - y` sends `y` to `x` when its action coefficient is one. -/
 theorem unitaryTransvection_sub_mulVec_eq {x y : n → R} {a : R}
     (hxy : a * ((σ ∘ (x - y)) ⬝ᵥ Q *ᵥ y) = 1) :
@@ -272,6 +296,19 @@ theorem det_unitaryTransvection (hv : (σ ∘ v) ⬝ᵥ (Q *ᵥ v) = 0) (a : R) 
   rw [det_unitaryTransvection_eq, hv, mul_zero, add_zero]
 
 end CommRing
+
+/-- The rank-one update `1 + (z - 1) v vᴴ` is unitary when `v` has Hermitian square one
+and `z` is a unitary scalar. -/
+theorem one_add_smul_vecMulVec_star_mem_unitaryGroup {S : Type*} [CommRing S] [StarRing S]
+    (v : n → S) (hv : star v ⬝ᵥ v = 1) (z : unitary S) :
+    1 + ((z : S) - 1) • vecMulVec v (star v) ∈ unitaryGroup n S := by
+  rw [mem_unitaryGroup_iff']
+  have h : (z : S) - 1 + star ((z : S) - 1) +
+      ((z : S) - 1) * star ((z : S) - 1) * (star v ⬝ᵥ (1 : Matrix n n S) *ᵥ v) = 0 := by
+    simp only [one_mulVec, hv, mul_one, star_sub, star_one]
+    linear_combination Unitary.mul_star_self_of_mem z.property
+  simpa only [unitaryTransvection_def, Matrix.mul_one, TauCeti.starRingEnd_comp_eq_star,
+    vecMul_one] using star_unitaryTransvection_mul_mul_self_of_eq_zero isHermitian_one h
 
 section Field
 

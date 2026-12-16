@@ -15,6 +15,7 @@ public import TauCeti.LinearAlgebra.Prod.Shear
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import Mathlib.RingTheory.Finiteness.Cardinality
 import TauCeti.Algebra.Group.Semiconj
+import TauCeti.LinearAlgebra.Submodule.Basic
 
 /-!
 # Endomorphisms on invariant subspaces and quotients
@@ -101,8 +102,6 @@ theorem Submodule.comap_mem_invtSubmodule (p : M →ₗ[R] M') (hp : ∀ x, p (g
 submodules. -/
 instance Module.End.finite_invtSubmodule [Finite R] [Module.Finite R M] (g : Module.End R M) :
     Finite g.invtSubmodule :=
-  have := Module.finite_of_finite R (M := M)
-  have : Finite (Submodule R M) := _root_.Finite.of_injective _ SetLike.coe_injective
   _root_.Finite.of_injective _ Subtype.val_injective
 
 end Semiring

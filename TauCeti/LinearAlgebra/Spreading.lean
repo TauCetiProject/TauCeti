@@ -40,7 +40,8 @@ These results are adapted from grh-lean (https://github.com/lsernau/grh-lean, Ap
 Copyright 2026 Anthropic PBC), file `src/New/Spanning/SecondMoment/FewTranslates.lean`
 (`New.IsSpread`, `New.IsSpread.exists_codim_le`, `New.IsSpread.exists_codim_le_max`,
 `New.IsSpread.exists_few_le_finrank_iSup_range`), where they are stated for complex vector
-spaces; here they hold over any division ring.
+spaces; here they hold over any division ring. `TauCeti.IsSpread.comp_linearEquiv` is from
+TauCetiProject/TauCeti#50604 by sqrt-of-2.
 -/
 
 public section
@@ -70,6 +71,29 @@ theorem isSpread_iff {B : Θ → V →ₗ[K] W} {η : ℝ} :
 /-- A family that spreads with some error spreads with any larger error. -/
 theorem IsSpread.mono {B : Θ → V →ₗ[K] W} {η η' : ℝ} (hB : IsSpread B η) (h : η ≤ η') :
     IsSpread B η' := fun F ↦ (hB F).imp fun _ hs ↦ hs.trans (by gcongr)
+
+/-- A nonempty family on a finite-dimensional source spreads with any error `η ≥ 1/2`: every
+preimage has dimension at most `dim V`. -/
+theorem isSpread_of_one_half_le [Nonempty Θ] [FiniteDimensional K V] (B : Θ → V →ₗ[K] W)
+    {η : ℝ} (hη : 1 / 2 ≤ η) : IsSpread B η := by
+  refine fun F ↦ ⟨Classical.arbitrary Θ, ?_⟩
+  have h₁ : (finrank K (F.comap (B (Classical.arbitrary Θ))) : ℝ) ≤ finrank K V := by
+    exact_mod_cast Submodule.finrank_le _
+  have h₂ : (0 : ℝ) ≤ finrank K F / finrank K W := by positivity
+  calc _ ≤ (finrank K V : ℝ) := h₁
+    _ ≤ _ := le_mul_of_one_le_left (Nat.cast_nonneg _) (by linarith)
+
+/-- Changing coordinates in the source preserves the spreading error. -/
+theorem IsSpread.comp_linearEquiv {V' : Type*} [AddCommGroup V'] [Module K V']
+    {B : Θ → V →ₗ[K] W} {η : ℝ} (hB : IsSpread B η) (e : V' ≃ₗ[K] V) :
+    IsSpread (fun s ↦ (B s).comp e.toLinearMap) η := by
+  intro F
+  obtain ⟨s, hs⟩ := hB F
+  refine ⟨s, ?_⟩
+  have hdim : finrank K ((F.comap (B s)).comap e.toLinearMap) =
+      finrank K (F.comap (B s)) := by
+    rw [Submodule.comap_equiv_eq_map_symm, e.symm.finrank_map_eq]
+  simpa only [Submodule.comap_comp, hdim, e.finrank_eq] using hs
 
 variable {B : Θ → V →ₗ[K] W} {ε : ℝ}
 

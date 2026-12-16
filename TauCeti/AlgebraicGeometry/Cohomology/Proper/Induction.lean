@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Cohomology.LongExactSequence
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Over
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Quasicoherent
 public import Mathlib.AlgebraicGeometry.Noetherian
+import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Kernels
 import TauCeti.AlgebraicGeometry.Cohomology.PushforwardAcyclic.Affine
 import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Abelian
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Kernels
@@ -46,11 +47,9 @@ private theorem finite_cohomology_of_isIso_restrict (R : Type u) [CommRing R] [I
     Module.Finite R (Cohomology M q) := by
   refine finite_cohomology_of_kernel_cokernel R f (fun n ↦ ?_) (fun n ↦ ?_) hN q
   · exact finite_of_vanishing (kernel f)
-      ((isZero_kernel_of_mono ((restrictFunctor W.ι).map f)).of_iso
-        (PreservesKernel.iso (restrictFunctor W.ι) f)) n
+      ((restrictFunctor W.ι).isZero_obj_kernel_of_mono_map f) n
   · exact finite_of_vanishing (cokernel f)
-      ((isZero_cokernel_of_epi ((restrictFunctor W.ι).map f)).of_iso
-        (PreservesCokernel.iso (restrictFunctor W.ι) f)) n
+      ((restrictFunctor W.ι).isZero_obj_cokernel_of_epi_map f) n
 
 /-- Finite cohomology for coherent modules on a Noetherian scheme follows from generic
 finite-cohomology comparisons on all its nonempty closed subschemes. -/

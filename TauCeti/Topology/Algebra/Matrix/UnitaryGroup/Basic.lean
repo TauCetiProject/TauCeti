@@ -273,6 +273,21 @@ theorem unitaryGroupOf.continuous_val {R : Type*} [Semiring R] [StarRing R] [Top
     {A : Matrix n n R} : Continuous fun g : unitaryGroupOf A => ((g : GL n R) : Matrix n n R) :=
   Units.continuous_val.comp continuous_subtypeVal
 
+/-- The topology of `unitaryGroupOf A` is induced by its matrix entries: for an invertible
+form matrix `A`, the inverse is the continuous function `g ↦ A⁻¹ * star g * A`. -/
+theorem unitaryGroupOf.isInducing_val {R : Type*} [CommRing R] [StarRing R]
+    [TopologicalSpace R] [IsTopologicalRing R] [ContinuousStar R] {A : Matrix n n R}
+    (hA : IsUnit A) :
+    Topology.IsInducing fun g : unitaryGroupOf A => ((g : GL n R) : Matrix n n R) := by
+  refine Topology.IsInducing.of_comp continuous_val
+    (g := fun M : Matrix n n R => (M, MulOpposite.op (A⁻¹ * star M * A)))
+    (continuous_id.prodMk (MulOpposite.continuous_op.comp
+      ((continuous_const.matrix_mul continuous_id.star).matrix_mul continuous_const))) ?_
+  -- The composite is `g ↦ (g, g⁻¹)`, the inducing map defining the topology of `GL n R`.
+  convert Units.isInducing_embedProduct.comp Topology.IsInducing.subtypeVal using 1
+  funext g
+  simp [Units.embedProduct_apply, val_inv_of_mem_unitaryGroupOf hA g.property]
+
 /-- **`unitaryGroupOf A` is a closed subset of the matrices**, over a Hausdorff commutative
 topological ring with continuous star and for invertible `A`: the coercion to matrices is a closed
 embedding. The topology of `GL n R` is that of the pair `(g, g⁻¹)`, and on `unitaryGroupOf A` the
@@ -282,23 +297,14 @@ theorem unitaryGroupOf.isClosedEmbedding_val {R : Type*} [CommRing R] [StarRing 
     [TopologicalSpace R] [IsTopologicalRing R] [ContinuousStar R] [T2Space R] {A : Matrix n n R}
     (hA : IsUnit A) :
     Topology.IsClosedEmbedding fun g : unitaryGroupOf A => ((g : GL n R) : Matrix n n R) := by
-  have hc : Continuous fun g : unitaryGroupOf A => ((g : GL n R) : Matrix n n R) := continuous_val
   have hrange : Set.range (fun g : unitaryGroupOf A => ((g : GL n R) : Matrix n n R)) =
       {M | star M * A * M = A} :=
     Set.ext fun M => ⟨fun ⟨g, hg⟩ => hg ▸ mem_unitaryGroupOf_iff.mp g.property,
       fun hM => ⟨ofMatrix hA M hM, val_ofMatrix hA M hM⟩⟩
-  refine ⟨⟨Topology.IsInducing.of_comp hc
-      (g := fun M : Matrix n n R => (M, MulOpposite.op (A⁻¹ * star M * A)))
-      (continuous_id.prodMk (MulOpposite.continuous_op.comp
-        ((continuous_const.matrix_mul continuous_id.star).matrix_mul continuous_const))) ?_,
-    fun g h hgh => unitaryGroupOf.ext hgh⟩, ?_⟩
-  · -- The composite is `g ↦ (g, g⁻¹)`, the inducing map defining the topology of `GL n R`.
-    convert Units.isInducing_embedProduct.comp Topology.IsInducing.subtypeVal using 1
-    funext g
-    simp [Units.embedProduct_apply, val_inv_of_mem_unitaryGroupOf hA g.property]
-  · rw [hrange]
-    exact isClosed_eq ((continuous_id.star.matrix_mul continuous_const).matrix_mul continuous_id)
-      continuous_const
+  refine ⟨⟨isInducing_val hA, fun g h hgh => unitaryGroupOf.ext hgh⟩, ?_⟩
+  rw [hrange]
+  exact isClosed_eq ((continuous_id.star.matrix_mul continuous_const).matrix_mul continuous_id)
+    continuous_const
 
 end UnitaryGroupOf
 

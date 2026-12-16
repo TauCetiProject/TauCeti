@@ -66,6 +66,23 @@ lemma HomotopyRel.mono_apply (F : HomotopyRel f₀ f₁ S) (hTS : T ⊆ S) (x : 
 theorem HomotopicRel.mono (h : HomotopicRel f₀ f₁ S) (hTS : T ⊆ S) : HomotopicRel f₀ f₁ T :=
   h.map (·.mono hTS)
 
+variable {x : X} {y : Y}
+
+/-- Every time slice of a pointed homotopy preserves the basepoint. -/
+theorem HomotopyRel.curry_apply_eq (F : HomotopyRel f₀ f₁ {x}) (hf : f₀ x = y) (t : I) :
+    F.toHomotopy.curry t x = y :=
+  (F.prop t x (Set.mem_singleton x)).trans hf
+
+/-- If the first endpoint of a pointed homotopy is based, so is the second. -/
+theorem HomotopicRel.snd_apply_eq (h : HomotopicRel f₀ f₁ {x}) (hf : f₀ x = y) : f₁ x = y :=
+  (h.fst_eq_snd (Set.mem_singleton x)).symm.trans hf
+
+/-- A pointed homotopy left inverse of a based map sends the basepoint back. -/
+theorem HomotopicRel.apply_eq_of_comp {f : C(X, Y)} {g : C(Y, X)}
+    (h : HomotopicRel (g.comp f) (ContinuousMap.id X) {x}) (hf : f x = y) : g y = x := by
+  rw [← hf]
+  exact h.fst_eq_snd (Set.mem_singleton x)
+
 variable {W : Type*} [TopologicalSpace W]
 
 /-- Precomposing a homotopy relative to `S` with `e : C(W, X)` gives a homotopy relative to the

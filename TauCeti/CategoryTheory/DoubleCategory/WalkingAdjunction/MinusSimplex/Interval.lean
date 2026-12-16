@@ -8,7 +8,9 @@ module
 public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.MinusSimplex.Ordinal
 public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Ordinal.Horizontal.Negative
 public import TauCeti.AlgebraicTopology.SimplexCategory.EndpointPreserving.Monoidal
+import TauCeti.CategoryTheory.Bicategory.Basic
 import TauCeti.CategoryTheory.EqToHom
+public import TauCeti.Data.Fin.Cast
 
 /-!
 # The interval model of the negative endomorphism category
@@ -189,6 +191,13 @@ theorem intervalSimplex_obj_zero :
 theorem length_intervalSimplex_obj (X : EndpointPreserving) :
     (intervalSimplex.obj X).length = 2 * X.obj.len := by
   rw [intervalSimplex_obj, length_minusSimplex_obj, uncut_obj, unop_op, card_ofCard]
+
+/-- Path length is determined by the size of its interval ordinal interpretation. -/
+theorem length_eq_intervalOrdinal_obj (p : minus ⟶ minus) :
+    p.length = 2 * (intervalOrdinal.obj p).obj.len := by
+  have h := congrArg Quiver.Path.length (intervalSimplex_obj_intervalOrdinal_obj p)
+  rw [length_intervalSimplex_obj] at h
+  exact h.symm
 
 /-- The generating counit maps to the unique map `⦋1⦌ ⟶ ⦋0⦌` in `Δ_∂`, with its
 boundary transports. -/
@@ -419,5 +428,105 @@ theorem tensorLeft_comp_intervalSimplex (R : EndpointPreserving) :
   refine CategoryTheory.Functor.ext (fun X ↦ intervalSimplex_obj_tensor R X) ?_
   intro X Y α
   exact intervalSimplex_map_whiskerLeft R α
+
+/-- Every negative endopath maps under `intervalOrdinal` to `[p.length / 2]`. -/
+theorem intervalOrdinal_obj_eq (p : minus ⟶ minus) :
+    intervalOrdinal.obj p = EndpointPreserving.mk (p.length / 2) := by
+  rw [intervalOrdinal_obj, cut_obj, card_minusOrdinal_obj]
+
+/-- A negative endopath of length `2 * n` represents the interval `[n]`. -/
+theorem intervalOrdinal_obj_eq_of_length {p : minus ⟶ minus} {n : ℕ}
+    (h : p.length = 2 * n) : intervalOrdinal.obj p = EndpointPreserving.mk n := by
+  rw [intervalOrdinal_obj_eq, h]
+  congr 1
+  omega
+
+/-- Every minus endopath is the alternating loop indexed by half its length. -/
+@[simp]
+theorem gf_loopPow_length_div_two (p : minus ⟶ minus) :
+    (g ≫ f).loopPow (p.length / 2) = p := by
+  conv_rhs => rw [← intervalSimplex_obj_intervalOrdinal_obj p, intervalOrdinal_obj_eq,
+      intervalSimplex_obj_mk]
+
+/-- The source boundary of a doubly whiskered unit under `intervalOrdinal`. -/
+theorem intervalOrdinal_obj_unit_whiskered_src (a b : ℕ) :
+    intervalOrdinal.obj ((((g ≫ f).loopPow a ≫ g) ≫ 𝟙 plus) ≫ (f ≫ (g ≫ f).loopPow b)) =
+      EndpointPreserving.mk (a + b + 1) := by
+  apply intervalOrdinal_obj_eq_of_length
+  simp only [length_comp, length_id, length_f, length_g, length_gf_loopPow]
+  omega
+
+/-- The target boundary of a doubly whiskered unit under `intervalOrdinal`. -/
+theorem intervalOrdinal_obj_unit_whiskered_tgt (a b : ℕ) :
+    intervalOrdinal.obj ((((g ≫ f).loopPow a ≫ g) ≫ (f ≫ g)) ≫ (f ≫ (g ≫ f).loopPow b)) =
+      EndpointPreserving.mk (a + b + 2) := by
+  apply intervalOrdinal_obj_eq_of_length
+  simp only [length_comp, length_f, length_g, length_gf_loopPow]
+  omega
+
+/-- The source boundary of a doubly whiskered counit under `intervalOrdinal`. -/
+theorem intervalOrdinal_obj_counit_whiskered_src (a b : ℕ) :
+    intervalOrdinal.obj (((g ≫ f).loopPow a ≫ (g ≫ f)) ≫ (g ≫ f).loopPow b) =
+      EndpointPreserving.mk (a + b + 1) := by
+  apply intervalOrdinal_obj_eq_of_length
+  simp only [length_comp, length_f, length_g, length_gf_loopPow]
+  omega
+
+/-- The target boundary of a doubly whiskered counit under `intervalOrdinal`. -/
+theorem intervalOrdinal_obj_counit_whiskered_tgt (a b : ℕ) :
+    intervalOrdinal.obj (((g ≫ f).loopPow a ≫ 𝟙 minus) ≫ (g ≫ f).loopPow b) =
+      EndpointPreserving.mk (a + b) := by
+  apply intervalOrdinal_obj_eq_of_length
+  simp only [length_comp, length_id, length_gf_loopPow]
+  omega
+
+/-- Any doubly whiskered generating unit into `minus ⟶ minus` acts under `intervalOrdinal` as
+the corresponding endpoint-preserving inner coface map. -/
+theorem intervalOrdinal_map_unit_whiskered (a b : ℕ) :
+    intervalOrdinal.map ((((g ≫ f).loopPow a ≫ g) ◁ unit) ▷ (f ≫ (g ≫ f).loopPow b)) ≍
+      EndpointPreserving.δ (n := a + b) ⟨b, by omega⟩ := by
+  refine (Functor.hcongr_hom intervalOrdinal_def _).trans ?_
+  refine (cut.map_heq ?_ ?_ (minusOrdinal_map_unit_whiskered a b)).trans
+    (heq_of_eq (cut_map_σ_op ⟨b, by omega⟩))
+  · apply minusOrdinal_obj_eq_of_length
+    simp only [length_comp, length_id, length_f, length_g, length_gf_loopPow]
+    omega
+  · apply minusOrdinal_obj_eq_of_length
+    simp only [length_comp, length_f, length_g, length_gf_loopPow]
+    omega
+
+/-- Any doubly whiskered generating counit into `minus ⟶ minus` acts under `intervalOrdinal` as
+the corresponding endpoint-preserving codegeneracy map. -/
+theorem intervalOrdinal_map_counit_whiskered (a b : ℕ) :
+    intervalOrdinal.map (((g ≫ f).loopPow a ◁ counit) ▷ (g ≫ f).loopPow b) ≍
+      EndpointPreserving.σ (n := a + b) ⟨b, by omega⟩ := by
+  by_cases h0 : a + b = 0
+  · obtain ⟨rfl, rfl⟩ := Nat.add_eq_zero_iff.mp h0
+    have hz : (g ≫ f).loopPow 0 = 𝟙 minus := Quiver.Path.loopPow_zero _
+    have hcell : ((g ≫ f).loopPow 0 ◁ counit) ▷ (g ≫ f).loopPow 0 ≍
+        ((𝟙 minus) ◁ counit) ▷ 𝟙 minus :=
+      Bicategory.whiskerLeft_whiskerRight_heq hz rfl rfl HEq.rfl hz
+    have himap := intervalOrdinal.map_heq (by rw [hz]) (by rw [hz]) hcell
+    refine himap.trans ((Functor.hcongr_hom intervalOrdinal_def _).trans ?_)
+    refine (cut.map_heq ?_ ?_ minusOrdinal_map_counit_whiskered_zero).trans ?_
+    · rw [Strict.id_comp, Strict.comp_id, ← Quiver.Path.loopPow_one (g ≫ f),
+        minusOrdinal_obj_loopPow, ofCard_succ]
+    · rw [Strict.comp_id, Strict.comp_id, minusOrdinal_obj_id]
+    · refine (heq_of_eq (_root_.AugmentedSimplexCategory.cut_map_to_op (.of ⦋0⦌))).trans ?_
+      exact heq_of_eq (EndpointPreserving.hom_ext' (by
+        ext i : 2
+        exact Subsingleton.elim (α := Fin 1) _ _))
+  · obtain ⟨k, h⟩ := Nat.exists_eq_succ_of_ne_zero h0
+    refine (Functor.hcongr_hom intervalOrdinal_def _).trans ?_
+    refine (cut.map_heq ?_ ?_ (minusOrdinal_map_counit_whiskered h)).trans ?_
+    · apply minusOrdinal_obj_eq_of_length
+      simp only [length_comp, length_f, length_g, length_gf_loopPow]
+      omega
+    · apply minusOrdinal_obj_eq_of_length
+      simp only [length_comp, length_id, length_gf_loopPow]
+      omega
+    · refine (heq_of_eq (cut_map_δ_op (n := k) ⟨b, by omega⟩)).trans ?_
+      exact Fin.heq_apply (fun {n} i ↦ EndpointPreserving.σ (n := n) i)
+        h.symm _ _ rfl
 
 end TauCeti.WalkingAdjunction

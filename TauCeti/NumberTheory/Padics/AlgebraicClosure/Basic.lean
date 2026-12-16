@@ -33,6 +33,8 @@ The algebraic closure `PadicAlgCl p` of `ℚ_p` carries the spectral norm, which
 ## Main results
 
 * `AlgEquiv.norm_apply`: elements of `G_{ℚ_p}` preserve the norm of `PadicAlgCl p`.
+* `PadicAlgCl.instNormal`: `PadicAlgCl p` is normal over every intermediate field `K` between
+  `ℚ_p` and `PadicAlgCl p`.
 * `PadicAlgCl.instIsIsometricSMul`: for every field `K` between `ℚ_p` and `PadicAlgCl p`, the
   `K`-automorphisms of `PadicAlgCl p` act by isometries.
 * `TauCeti.exists_mem_norm_sub_lt_of_mem_adjoin`
@@ -64,9 +66,13 @@ namespace PadicAlgCl
 variable {p : ℕ} [Fact p.Prime] (K : Type*) [Field K] [Algebra ℚ_[p] K]
   [Algebra K (PadicAlgCl p)] [IsScalarTower ℚ_[p] K (PadicAlgCl p)]
 
-/-- `PadicAlgCl p` is algebraic over every field between `ℚ_p` and `PadicAlgCl p`. -/
+/-- `PadicAlgCl p` is integral over every field between `ℚ_p` and `PadicAlgCl p`. -/
 instance instIsIntegral : Algebra.IsIntegral K (PadicAlgCl p) :=
   Algebra.IsIntegral.tower_top ℚ_[p]
+
+/-- `PadicAlgCl p` is normal over every field between `ℚ_p` and `PadicAlgCl p`. -/
+instance instNormal : Normal K (PadicAlgCl p) :=
+  Normal.tower_top_of_normal ℚ_[p] K (PadicAlgCl p)
 
 /-- The `K`-automorphisms of `PadicAlgCl p` are isometries for its spectral norm. -/
 instance instIsIsometricSMul : IsIsometricSMul (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) (PadicAlgCl p) :=

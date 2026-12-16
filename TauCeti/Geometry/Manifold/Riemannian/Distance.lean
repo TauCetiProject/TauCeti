@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Giada Franz, The Tau Ceti contributors
+Authors: Giada Franz, The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
@@ -39,6 +39,8 @@ is the special case that matters downstream.
   of length at least `c` times the displacement of the curve.
 * `TauCeti.IsRiemannianManifold.lipschitzWith_of_norm_mfderiv_le`: the corresponding global
   Lipschitz estimate when both ambient extended distances are Riemannian.
+* `ContMDiffOn.image_eball_subset_of_norm_mfderiv_le`: a differential bound on an open extended
+  ball gives the corresponding bound on its image radius.
 * `TauCeti.Manifold.riemannianEDist_lt_top_iff_mem_connectedComponent`: the Riemannian distance from
   `x` to `y` is finite if and only if `y` lies in the connected component of `x`.
 * `TauCeti.Manifold.riemannianEDist_ne_top`: on a preconnected manifold the Riemannian distance is
@@ -85,6 +87,8 @@ Giada Franz’s verified `ForTauCeti` formalization.
 * `Mathlib/Geometry/Manifold/Riemannian/Basic.lean` (S. Gouëzel):
   `PseudoEMetricSpace.ofRiemannianMetric`, `EMetricSpace.ofRiemannianMetric`, and their
   `IsRiemannianManifold` instances, which the (pseudo)metric constructions here adapt.
+* [Lean evaluation submissions](https://github.com/frenzymath/lean-eval-submissions)
+* [Poincaré Conjecture](https://github.com/frenzymath/PoincareConjecture)
 -/
 
 public section
@@ -550,6 +554,42 @@ theorem mem_ball_of_pathELength_lt {γ : ℝ → M} {p : M} {s : ℝ} (hγ : CMD
 end MetricBallContainment
 
 end Manifold
+
+section BallImage
+
+variable {M : Type*} [PseudoEMetricSpace M] [ChartedSpace H M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [IsRiemannianManifold I M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {G : Type*} [TopologicalSpace G] {J : ModelWithCorners ℝ F G}
+  {N : Type*} [PseudoEMetricSpace N] [ChartedSpace G N]
+  [RiemannianBundle (fun y : N ↦ TangentSpace J y)] [IsRiemannianManifold J N]
+
+/-- A `C¹` map on the open source ball of radius `R` whose differential has positive
+norm bound `C` there sends that ball into the open ball of radius `C * R` centered at
+the image of the source center. -/
+theorem _root_.ContMDiffOn.image_eball_subset_of_norm_mfderiv_le
+    {f : M → N} {p : M} {R : ℝ≥0∞} {C : ℝ≥0}
+    (hf : ContMDiffOn I J 1 f (Metric.eball p R)) (hC : C ≠ 0)
+    (hbound : ∀ x ∈ Metric.eball p R, ∀ v : TangentSpace I x,
+      ‖mfderiv I J f x v‖ ≤ C * ‖v‖) :
+    f '' Metric.eball p R ⊆ Metric.eball (f p) ((C : ℝ≥0∞) * R) := by
+  rintro _ ⟨x, hx, rfl⟩
+  rw [Metric.mem_eball', IsRiemannianManifold.out (I := I)] at hx
+  obtain ⟨γ, h0, h1, hγ, hlen⟩ := Manifold.exists_lt_of_riemannianEDist_lt hx
+  have hmaps : MapsTo γ (Icc 0 1) (Metric.eball p R) := fun _ ht ↦
+    Manifold.mem_eball_of_pathELength_lt hγ h0 hlen ht
+  have hlength := Manifold.pathELength_comp_le_mul_of_norm_mfderiv_le
+    ((hγ.mdifferentiableOn one_ne_zero).mono Ioo_subset_Icc_self)
+    (fun t ht ↦ (hf.mdifferentiableOn one_ne_zero).mdifferentiableAt
+      (Metric.isOpen_eball.mem_nhds (hmaps (Ioo_subset_Icc_self ht))))
+    (C := C) (fun t ht ↦ hbound (γ t) (hmaps (Ioo_subset_Icc_self ht)) _)
+  have hd := (IsRiemannianManifold.edist_le_pathELength
+    (hf.comp hγ hmaps) zero_le_one).trans hlength
+  rw [Metric.mem_eball']
+  simp only [Function.comp_apply, h0, h1] at hd
+  exact hd.trans_lt (ENNReal.mul_lt_mul_right (ENNReal.coe_ne_zero.2 hC) ENNReal.coe_ne_top hlen)
+
+end BallImage
 
 section OfRiemannianMetric
 

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.GroupTheory.ArchimedeanDensely
 public import Mathlib.RingTheory.Valuation.Basic
-public import TauCeti.Algebra.Order.Group.ConvexSubgroup
+public import TauCeti.Algebra.Order.Group.ConvexSubgroup.Basic
 public import TauCeti.RingTheory.Valuation.CharacteristicGroup
 import TauCeti.Algebra.Order.Hom.MonoidWithZero
 import TauCeti.RingTheory.Valuation.CofinalIdeal.Basic

@@ -75,14 +75,19 @@ theorem nondegenerate_bilinFormAt_mpullback_subtype_val_iff {U : Opens M} (x : U
   -- Both sides are nondegeneracy of the same form, on tangent spaces which are the model space.
   exact Iff.rfl
 
+/-- A two-form which is nondegenerate at every point of an open submanifold restricts to a
+nondegenerate form on it. -/
+theorem isNondegenerate_mpullback_subtype_val_of_forall {U : Opens M}
+    (h : ∀ x : U, (σ.bilinFormAt (x : M)).Nondegenerate) :
+    IsNondegenerate (SmoothForm.mpullback (Subtype.val : U → M) contMDiff_subtypeVal σ) :=
+  isNondegenerate_iff_separatingLeft.2 fun x v hv ↦
+    ((nondegenerate_bilinFormAt_mpullback_subtype_val_iff x).2 (h x)).1 v fun w ↦
+      (SmoothForm.bilinFormAt_apply _ x v w).trans (hv w)
+
 /-- A nondegenerate two-form restricts to a nondegenerate form on every open submanifold. -/
 theorem IsNondegenerate.mpullback_subtype_val (hσ : σ.IsNondegenerate) (U : Opens M) :
-    IsNondegenerate (SmoothForm.mpullback (Subtype.val : U → M) contMDiff_subtypeVal σ) := by
-  rw [isNondegenerate_iff_separatingLeft]
-  intro x v hv
-  exact ((nondegenerate_bilinFormAt_mpullback_subtype_val_iff x).2
-    (hσ.nondegenerate_bilinFormAt x)).1 v fun w ↦
-      (SmoothForm.bilinFormAt_apply _ x v w).trans (hv w)
+    IsNondegenerate (SmoothForm.mpullback (Subtype.val : U → M) contMDiff_subtypeVal σ) :=
+  isNondegenerate_mpullback_subtype_val_of_forall fun x ↦ hσ.nondegenerate_bilinFormAt x
 
 /-- Inclusion of an open submanifold transports its tangent-space symplectic form to the
 ambient tangent-space form. -/

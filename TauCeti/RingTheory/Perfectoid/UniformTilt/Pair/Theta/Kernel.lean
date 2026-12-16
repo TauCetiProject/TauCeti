@@ -77,7 +77,7 @@ private theorem ker_tiltTheta_eq_span_iff (P : Pair B) [Fact ¬IsUnit (p : P.plu
     RingHom.ker (P.tiltTheta p) = span {ξ} ↔
       RingHom.ker (fontaineTheta P.plus p) = span {mapEquiv (tiltPlusEquivPreTilt p P) ξ} := by
   rw [tiltTheta_eq_fontaineTheta_comp, RingHom.ker_comp_ringEquiv_eq_iff, Ideal.map_span,
-    Set.image_singleton]
+    Set.image_singleton, RingHom.coe_coe]
 
 variable [IsPerfectoidTateRing p B]
 

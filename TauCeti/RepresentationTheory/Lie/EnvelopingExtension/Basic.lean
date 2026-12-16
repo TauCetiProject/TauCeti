@@ -153,7 +153,8 @@ theorem envelopingQuotientRep_zero_mk (h : H) :
 the kernel of the new action restricted to `S` lies in the starting representation's kernel. -/
 theorem ker_envelopingQuotientRep_comp_inl_le {V : Type*} [AddCommGroup V] [Module R V]
     (σ : S →ₗ⁅R⁆ Module.End R V)
-    (hker : J ≤ RingHom.ker (_root_.UniversalEnvelopingAlgebra.lift R σ)) :
+    (hker : J ≤
+      RingHom.ker (_root_.UniversalEnvelopingAlgebra.lift R σ : U →+* Module.End R V)) :
     ((envelopingQuotientRep R S ψ J hJ).comp (SemiDirectSum.inl ψ)).ker ≤ σ.ker := by
   intro s hs
   rw [LieHom.mem_ker, LieHom.comp_apply,
@@ -161,7 +162,8 @@ theorem ker_envelopingQuotientRep_comp_inl_le {V : Type*} [AddCommGroup V] [Modu
     LinearMap.mulLeft_eq_zero_iff, Ideal.Quotient.eq_zero_iff_mem] at hs
   have := hker hs
   rw [LieHom.mem_ker]
-  simpa only [RingHom.mem_ker, _root_.UniversalEnvelopingAlgebra.lift_ι_apply] using this
+  simpa only [RingHom.mem_ker, RingHom.coe_coe, _root_.UniversalEnvelopingAlgebra.lift_ι_apply]
+    using this
 
 /-- A complementary element whose derivation on the ideal is locally nilpotent acts nilpotently on
 any stable enveloping quotient that is finitely generated over the coefficient ring. -/

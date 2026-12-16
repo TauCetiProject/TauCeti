@@ -127,7 +127,7 @@ private lemma maximalIdeal_pow_sup_comap_sections_pow_succ (hI : (𝔫).comap f 
     rw [Iso.commRingCatIsoToRingEquiv_toRingHom, asIso_hom]
   rw [← hE.sections_pow_sup_sections_pow (Nat.le_succ n) (hE.surjective_pullbackSections f hI hU),
     ← hE.comap_sections_eq_maximalIdeal f hI, ← he]
-  simp only [Ideal.comap_coe, ← Ideal.map_symm, Ideal.map_sup, Ideal.map_pow]
+  simp only [← Ideal.map_symm, Ideal.map_sup, Ideal.map_pow]
 
 /-- An element of the `𝔪`-adic completion of `R` whose residue modulo `𝔪ⁿ` comes from a function
 vanishing on `nE` for every `n` is zero: compatible functions on the thickenings of `E` detect

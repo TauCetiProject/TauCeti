@@ -120,8 +120,7 @@ theorem coeff_restrictedReduction (J : Ideal A) (hJ : IsOpen (J : Set A))
     (restrictedReduction J hJ f).coeff ν =
       Ideal.Quotient.mk J (MvPowerSeries.coeff ν (f : MvPowerSeries (Fin k) A)) := by
   let : DiscreteTopology (A ⧸ J) := Submodule.Quotient.discreteTopology_of_isOpen J hJ
-  dsimp only [restrictedReduction, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe,
-    RingEquiv.coe_toRingHom]
+  dsimp only [restrictedReduction, RingHom.comp_apply, RingEquiv.coe_toRingHom]
   rw [coeff_weightedPolynomialEquivOfDiscrete_symm]
   simp
 
@@ -361,7 +360,7 @@ private noncomputable def quotientEquivOfReduction {B : Type*} [CommRing B] [Alg
     { f with
       commutes' a :=
         (hcomm a).trans (by rw [IsScalarTower.algebraMap_apply A (A ⧸ J)]; rfl) }
-  have hker' : K = RingHom.ker fₐ := by rw [← hker]; ext x; rfl
+  have hker' : K = RingHom.ker (fₐ : B →+* MvPolynomial (Fin k) (A ⧸ J)) := hker.symm
   (Ideal.quotientEquivAlgOfEq A hker').trans
     (Ideal.quotientKerAlgEquivOfSurjective (f := fₐ) hsurj)
 
@@ -371,9 +370,6 @@ private theorem quotientEquivOfReduction_mk {B : Type*} [CommRing B] [Algebra A 
     (hcomm : ∀ a, f (algebraMap A B a) = MvPolynomial.C (Ideal.Quotient.mk J a))
     (hker : RingHom.ker f = K) (hsurj : Function.Surjective f) (x : B) :
     quotientEquivOfReduction f hcomm hker hsurj (Ideal.Quotient.mk K x) = f x := by
-  dsimp only [quotientEquivOfReduction]
-  rw [AlgEquiv.trans_apply, Ideal.quotientEquivAlgOfEq_mk,
-    Ideal.quotientKerAlgEquivOfSurjective_mk]
   rfl
 
 private noncomputable def quotientOneEquivOfPow {B : Type*} [CommRing B] [Algebra A B]
@@ -733,8 +729,8 @@ private theorem map_weightedPolynomialAlgHom_le (I : Ideal A) :
       (I.map (algebraMap A (WSub k A))).comap (weightedPolynomialAlgHom (k := k) (A := A)) :=
   Ideal.map_le_iff_le_comap.mpr fun a ha ↦ by
     rw [← MvPolynomial.algebraMap_eq]
-    simpa only [Ideal.mem_comap, AlgHom.coe_ofClass, AlgHom.commutes] using
-      Ideal.mem_map_of_mem _ ha
+    simpa only [Ideal.mem_comap, RingHom.coe_coe, AlgHom.commutes] using
+      Ideal.mem_map_of_mem (algebraMap A (WSub k A)) ha
 
 private theorem bijective_mapₐ_weightedPolynomialAlgHom (hI : IsAdic I) (hfg : I.FG) :
     Function.Bijective (AdicCompletion.mapₐ (weightedPolynomialAlgHom (k := k) (A := A))

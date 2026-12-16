@@ -10,7 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.Construction
 import TauCeti.Algebra.AlgebraicGroup.Derived.FreeBaseChange
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Central
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.BaseChange
-import TauCeti.Algebra.AlgebraicGroup.Reductive.AlgebraicallyClosed
+import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.Normal
 import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.Reductive
 import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.Semisimple
@@ -100,7 +100,7 @@ theorem semisimple_derived (hH : reductiveCommHopfAlgProperty k H) :
         FiniteTypeCommHopfAlgCat.quotient G J :=
     ObjectProperty.isoMk _ (CommHopfAlgCat.quotientBaseChangeIso (K := K)
       (CommHopfAlgCat.derivedDefiningIdeal H.obj)).symm
-  have hG := hH.algebraicClosureBaseChange
+  have hG := hH.baseChange (K := AlgebraicClosure k)
   let _ : Algebra.Smooth K G := hG.smooth
   let _ : IsReduced G := isReduced_of_smooth K G
   -- The base-changed derived subgroup is the derived subgroup of the base change.

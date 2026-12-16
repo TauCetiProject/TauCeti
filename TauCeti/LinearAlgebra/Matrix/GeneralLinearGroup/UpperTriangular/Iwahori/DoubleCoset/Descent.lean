@@ -52,32 +52,36 @@ theorem mem_doubleCoset_iwahoriOne_of_conj_map_eq_twistedNorm
     {σ : K →+* K} {p : ℕ} (hv : ∀ x : K, Valued.v (σ x) = Valued.v x)
     {ι : K' →+* K} (h_range : ∀ x : K, σ x = x → x ∈ ι.range)
     (h_val : (Valued.v.comap ι).IsEquiv Valued.v) {t : m → Kˣ} {s : m → K'ˣ}
-    (hs_norm : GeneralLinearGroup.map ι (diagGL s) =
-      MonoidHom.twistedNorm (GeneralLinearGroup.map σ) p (diagGL t))
+    (hs_norm : GeneralLinearGroup.map ι (GeneralLinearGroup.diagonal s) =
+      MonoidHom.twistedNorm (GeneralLinearGroup.map σ) p (GeneralLinearGroup.diagonal t))
     {k a : GL m K} (hk : k ∈ (iwahoriOne m (Valued.v (R := K)).valuationSubring).map
       (GeneralLinearGroup.map (algebraMap _ K)))
-    {d₀ d : m → Kˣ} (hd : diagGL d ∈ (iwahoriOne m (Valued.v (R := K)).valuationSubring).map
+    {d₀ d : m → Kˣ} (hd : GeneralLinearGroup.diagonal d ∈ (iwahoriOne m (Valued.v
+        (R := K)).valuationSubring).map
       (GeneralLinearGroup.map (algebraMap _ K)))
-    (h_twist : k⁻¹ * a * GeneralLinearGroup.map σ k = diagGL (t * d))
-    (ha : k * diagGL (t * d₀) * k⁻¹ = a) {x : GL m K'}
+    (h_twist : k⁻¹ * a * GeneralLinearGroup.map σ k = GeneralLinearGroup.diagonal (t * d))
+    (ha : k * GeneralLinearGroup.diagonal (t * d₀) * k⁻¹ = a) {x : GL m K'}
     (hx : k⁻¹ * GeneralLinearGroup.map ι x * k =
-      MonoidHom.twistedNorm (GeneralLinearGroup.map σ) p (diagGL (t * d))) :
-    x ∈ doubleCoset (diagGL s)
+      MonoidHom.twistedNorm (GeneralLinearGroup.map σ) p (GeneralLinearGroup.diagonal (t * d))) :
+    x ∈ doubleCoset (GeneralLinearGroup.diagonal s)
       ((iwahoriOne m (Valued.v (R := K')).valuationSubring).map
         (GeneralLinearGroup.map (algebraMap _ K')))
       ((iwahoriOne m (Valued.v (R := K')).valuationSubring).map
         (GeneralLinearGroup.map (algebraMap _ K'))) := by
-  have hk_map : GeneralLinearGroup.map σ k = k * ((diagGL (t * d₀))⁻¹ * diagGL (t * d)) := by
+  have hk_map : GeneralLinearGroup.map σ k = k * ((GeneralLinearGroup.diagonal (t * d₀))⁻¹ *
+      GeneralLinearGroup.diagonal (t * d)) := by
     rw [← h_twist, ← ha]; group
   obtain ⟨-, -, hk_diag_one⟩ := mem_map_iwahoriOne_iff_valued.mp hk
   let e (i : m) : Kˣ := Units.mk0 (k i i) fun h0 ↦ by have := hk_diag_one i; simp [h0] at this
-  have he_mem : diagGL e ∈ (iwahoriOne m (Valued.v (R := K)).valuationSubring).map
+  have he_mem : GeneralLinearGroup.diagonal e ∈ (iwahoriOne m (Valued.v
+      (R := K)).valuationSubring).map
       (GeneralLinearGroup.map (algebraMap _ K)) := (diagGL_mem_map_iwahoriOne_iff _).mpr fun i ↦
     (Valuation.isEquiv_valuation_valuationSubring Valued.v).lt_one_iff_lt_one.mp
       (by simpa [e] using hk_diag_one i)
   have hσii (i : m) : σ (k i i) = k i i * (((t * d₀) i : K)⁻¹ * (t * d) i) := by
     simpa [← map_inv, mul_assoc] using congrArg (fun g : GL m K ↦ (g : Matrix m m K) i i) hk_map
-  have h_fixed : GeneralLinearGroup.map σ (k * diagGL e⁻¹) = k * diagGL e⁻¹ := by
+  have h_fixed : GeneralLinearGroup.map σ (k * GeneralLinearGroup.diagonal e⁻¹) = k *
+      GeneralLinearGroup.diagonal e⁻¹ := by
     rw [map_mul, hk_map, mul_assoc]; congr 1
     simp only [map_diagGL, ← map_inv, ← map_mul]
     congr 1; ext i
@@ -85,15 +89,20 @@ theorem mem_doubleCoset_iwahoriOne_of_conj_map_eq_twistedNorm
     field_simp
   obtain ⟨g, hg⟩ := GeneralLinearGroup.mem_range_map_iff.mpr fun i j ↦
     h_range _ (congrArg (fun u : GL m K ↦ (u : Matrix m m K) i j) h_fixed)
-  have h_diag_eq : diagGL e * MonoidHom.twistedNorm (GeneralLinearGroup.map σ) p (diagGL (t * d)) =
-      GeneralLinearGroup.map ι (diagGL s) *
-        (diagGL e * MonoidHom.twistedNorm (GeneralLinearGroup.map σ) p (diagGL d)) := by
+  have h_diag_eq : GeneralLinearGroup.diagonal e * MonoidHom.twistedNorm
+      (GeneralLinearGroup.map σ) p (GeneralLinearGroup.diagonal (t * d)) =
+      GeneralLinearGroup.map ι (GeneralLinearGroup.diagonal s) *
+        (GeneralLinearGroup.diagonal e * MonoidHom.twistedNorm (GeneralLinearGroup.map σ) p
+            (GeneralLinearGroup.diagonal d)) := by
     apply Units.ext
     simp [-map_mul, hs_norm, diagonal_mul_diagonal, prod_mul_distrib, mul_left_comm]
-  have hr : GeneralLinearGroup.map ι ((g * diagGL s)⁻¹ * x) =
-      diagGL e * MonoidHom.twistedNorm (GeneralLinearGroup.map σ) p (diagGL d) * k⁻¹ := by
-    have h1 : GeneralLinearGroup.map ι ((g * diagGL s)⁻¹ * x) = (GeneralLinearGroup.map ι
-        (diagGL s))⁻¹ * (diagGL e * (k⁻¹ * GeneralLinearGroup.map ι x * k)) * k⁻¹ := by
+  have hr : GeneralLinearGroup.map ι ((g * GeneralLinearGroup.diagonal s)⁻¹ * x) =
+      GeneralLinearGroup.diagonal e * MonoidHom.twistedNorm (GeneralLinearGroup.map σ) p
+          (GeneralLinearGroup.diagonal d) * k⁻¹ := by
+    have h1 : GeneralLinearGroup.map ι ((g * GeneralLinearGroup.diagonal s)⁻¹ * x) =
+        (GeneralLinearGroup.map ι
+        (GeneralLinearGroup.diagonal s))⁻¹ * (GeneralLinearGroup.diagonal e * (k⁻¹ *
+            GeneralLinearGroup.map ι x * k)) * k⁻¹ := by
       simp only [map_mul, map_inv, hg]; group
     rw [h1, hx, h_diag_eq, inv_mul_cancel_left]
   have h_val_sub :=
@@ -115,16 +124,18 @@ theorem inv_mul_mem_map_iwahoriOne_of_twisted_conj
     {t d₀ d : m → Kˣ} {k a δ : GL m K}
     (hk : k ∈ (iwahoriOne m (Valued.v (R := K)).valuationSubring).map
       (GeneralLinearGroup.map (algebraMap _ K)))
-    (hd₀ : diagGL d₀ ∈ (iwahoriOne m (Valued.v (R := K)).valuationSubring).map
+    (hd₀ : GeneralLinearGroup.diagonal d₀ ∈ (iwahoriOne m (Valued.v (R := K)).valuationSubring).map
       (GeneralLinearGroup.map (algebraMap _ K)))
-    (hd : diagGL d ∈ (iwahoriOne m (Valued.v (R := K)).valuationSubring).map
+    (hd : GeneralLinearGroup.diagonal d ∈ (iwahoriOne m (Valued.v (R := K)).valuationSubring).map
       (GeneralLinearGroup.map (algebraMap _ K)))
-    (h_twist : k⁻¹ * δ * GeneralLinearGroup.map σ k = diagGL (t * d))
-    (ha : k * diagGL (t * d₀) * k⁻¹ = a) :
+    (h_twist : k⁻¹ * δ * GeneralLinearGroup.map σ k = GeneralLinearGroup.diagonal (t * d))
+    (ha : k * GeneralLinearGroup.diagonal (t * d₀) * k⁻¹ = a) :
     a⁻¹ * δ ∈ (iwahoriOne m (Valued.v (R := K)).valuationSubring).map
       (GeneralLinearGroup.map (algebraMap _ K)) := by
-  have hq : a⁻¹ * δ = k * ((diagGL d₀)⁻¹ * diagGL d) * (GeneralLinearGroup.map σ k)⁻¹ := by
-    rw [← ha, ← inv_mul_cancel_left (diagGL t) (diagGL d), ← map_mul, ← h_twist, map_mul]; group
+  have hq : a⁻¹ * δ = k * ((GeneralLinearGroup.diagonal d₀)⁻¹ * GeneralLinearGroup.diagonal d) *
+      (GeneralLinearGroup.map σ k)⁻¹ := by
+    rw [← ha, ← inv_mul_cancel_left (GeneralLinearGroup.diagonal t) (GeneralLinearGroup.diagonal
+        d), ← map_mul, ← h_twist, map_mul]; group
   exact hq ▸ mul_mem (mul_mem hk (mul_mem (inv_mem hd₀) hd))
     (inv_mem (map_mem_map_iwahoriOne_of_forall_valuation_eq hv hk))
 
@@ -136,12 +147,13 @@ theorem strictMono_valuation_of_map_diagGL_eq_twistedNorm {K K' Γ₀ Γ₀' m :
     {σ : K →+* K} {p : ℕ} (hv : ∀ x : K, Valued.v (σ x) = Valued.v x) (hp : 0 < p)
     {ι : K' →+* K} (h_val : (Valued.v.comap ι).IsEquiv Valued.v) {t : m → Kˣ} {s : m → K'ˣ}
     (ht_mono : StrictMono fun i : m ↦ Valued.v (t i : K))
-    (hs_norm : GeneralLinearGroup.map ι (diagGL s) =
-      MonoidHom.twistedNorm (GeneralLinearGroup.map σ) p (diagGL t)) :
+    (hs_norm : GeneralLinearGroup.map ι (GeneralLinearGroup.diagonal s) =
+      MonoidHom.twistedNorm (GeneralLinearGroup.map σ) p (GeneralLinearGroup.diagonal t)) :
     StrictMono fun i : m ↦ Valued.v (s i : K') := fun i j hij ↦ h_val.lt_iff_lt.mp <| by
   have hv_s (a : m) : Valued.v (ι (s a : K')) = Valued.v (t a : K) ^ p := by
     have heq := congrArg (fun g : GL m K ↦ (g : Matrix m m K) a a) hs_norm
-    simp only [GeneralLinearGroup.val_map_apply, diagGL_coe, Matrix.diagonal_map (map_zero ι),
+    simp only [GeneralLinearGroup.val_map_apply, GeneralLinearGroup.coe_diagonal_apply,
+        Matrix.diagonal_map (map_zero ι),
       GeneralLinearGroup.twistedNorm_diagGL_val, diagonal_apply_eq] at heq
     rw [heq, Valued.v.map_prod_range_pow_apply hv]
   simpa only [Valuation.comap_apply, hv_s] using pow_lt_pow_left₀ (ht_mono hij) zero_le hp.ne'

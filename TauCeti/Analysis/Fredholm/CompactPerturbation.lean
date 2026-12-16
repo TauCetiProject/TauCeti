@@ -66,6 +66,8 @@ then shows that a parametrix of `T` has index `-index T`.
   `TauCeti.isFredholm_iff_exists_isCompactOperator_comp_sub_one`: Atkinson's theorem.
 * `ContinuousLinearMap.IsFredholm.add_of_isCompactOperator`: a compact perturbation of a Fredholm
   operator is Fredholm.
+* `ContinuousLinearMap.IsInvertible.isInvertible_add_of_isCompactOperator_of_injective`: an
+  injective compact perturbation of an invertible operator between Banach spaces is invertible.
 * `ContinuousLinearMap.index_add_of_isCompactOperator`: a compact perturbation leaves the
   index unchanged.
 * `ContinuousLinearMap.index_one_sub_eq_zero` and
@@ -350,6 +352,16 @@ namespace ContinuousLinearMap
 variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜] [CompleteSpace 𝕜]
 variable [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
 variable [NormedAddCommGroup F] [NormedSpace 𝕜 F] [CompleteSpace F]
+
+/-- An injective compact perturbation of an invertible operator between Banach spaces
+is invertible. -/
+theorem IsInvertible.isInvertible_add_of_isCompactOperator_of_injective {A T : E →L[𝕜] F}
+    (hA : A.IsInvertible) (hT : IsCompactOperator T) (hinj : Function.Injective (A + T)) :
+    (A + T).IsInvertible := by
+  refine (hA.isFredholm.add_of_isCompactOperator hT).isInvertible_of_injective_of_index_eq_zero
+    hinj ?_
+  rw [index_add_of_isCompactOperator hA.isFredholm hT]
+  exact index_eq_zero_of_bijective A hA.bijective
 
 omit [CompleteSpace E] [CompleteSpace F] in
 /-- An index-zero Fredholm operator can be made invertible by a compact perturbation. -/

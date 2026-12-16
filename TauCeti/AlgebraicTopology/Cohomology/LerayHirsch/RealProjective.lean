@@ -104,16 +104,9 @@ theorem lerayHirsch_singularCohomologyPow_bijective_of_trivializations {κ : Typ
   set b : RealProjectiveSpace.ModTwoCohomology N 1 :=
     TopCat.singularCohomologyMap ((t i).fiberInclusion hx) 1 a with hb_def
   have hb : Submodule.span (ZMod 2) {b} = ⊤ := by
-    let g := (isoOfHomeo (X := p.fiber x) (Y := TopCat.of (RealProjectiveSpace N))
-      ((t i).preimageSingletonHomeomorph hx)).inv
-    have hg : (t i).fiberInclusion hx = g ≫ p.fiberι x := by
-      ext f
-      rw [Bundle.Trivialization.fiberInclusion_apply, ConcreteCategory.comp_apply,
-        Hom.fiberι_apply]
-      exact (congrArg Subtype.val ((t i).preimageSingletonHomeomorph_symm_apply hx f)).symm
-    rw [hb_def, hg, TopCat.singularCohomologyMap_comp, ConcreteCategory.comp_apply,
-      ← Set.image_singleton, Submodule.span_image, ha x, Submodule.map_top,
-      LinearMap.range_eq_top]
+    rw [hb_def, Bundle.Trivialization.fiberInclusion_eq, TopCat.singularCohomologyMap_comp,
+      ConcreteCategory.comp_apply, ← Set.image_singleton, Submodule.span_image, ha x,
+      Submodule.map_top, LinearMap.range_eq_top]
     exact (ConcreteCategory.bijective_of_isIso _).2
   simp only [singularCohomologyMap_singularCohomologyPow, ← hb_def]
   by_cases hd : d ≤ N

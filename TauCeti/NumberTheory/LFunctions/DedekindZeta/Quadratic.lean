@@ -45,6 +45,7 @@ public section
 
 open Filter Module NumberField TauCeti.Multiquadratic
 open scoped Topology
+open NumberField.QuadraticField (isFundamentalDiscr_discr)
 
 namespace TauCeti.LFunctions
 
@@ -54,7 +55,7 @@ include hK
 /-- The product `ζ(s) L(s, χ_D)` is analytic away from `s = 1`. -/
 private theorem analyticAt_riemannZeta_mul_LFunction {s : ℂ} (hs : s ≠ 1) :
     AnalyticAt ℂ (fun z ↦ riemannZeta z * DirichletCharacter.LFunction
-      ((fundamentalDiscriminantChar (discr K) (isFundamentalDiscr_discr hK)).ringHomComp
+      ((fundamentalDiscriminantChar (discr K) (@isFundamentalDiscr_discr K _ _ ⟨hK⟩)).ringHomComp
         (Int.castRingHom ℂ)) z) s :=
   (analyticOn_riemannZeta s hs).mul ((DirichletCharacter.differentiable_LFunction
     (ringHomComp_fundamentalDiscriminantChar_discr_ne_one hK)).analyticAt s)
@@ -62,7 +63,7 @@ private theorem analyticAt_riemannZeta_mul_LFunction {s : ℂ} (hs : s ≠ 1) :
 /-- The product `ζ(s) L(s, χ_D)` is meromorphic on the plane. -/
 private theorem meromorphic_riemannZeta_mul_LFunction :
     Meromorphic fun z ↦ riemannZeta z * DirichletCharacter.LFunction
-      ((fundamentalDiscriminantChar (discr K) (isFundamentalDiscr_discr hK)).ringHomComp
+      ((fundamentalDiscriminantChar (discr K) (@isFundamentalDiscr_discr K _ _ ⟨hK⟩)).ringHomComp
         (Int.castRingHom ℂ)) z := fun z ↦
   (meromorphic_riemannZeta z).mul ((DirichletCharacter.differentiable_LFunction
     (ringHomComp_fundamentalDiscriminantChar_discr_ne_one hK)).analyticAt z).meromorphicAt
@@ -70,14 +71,14 @@ private theorem meromorphic_riemannZeta_mul_LFunction :
 /-- The product `ζ(s) L(s, χ_D)` is analytic on the half-plane `Re s > 1`. -/
 private theorem analyticOnNhd_riemannZeta_mul_LFunction :
     AnalyticOnNhd ℂ (fun z ↦ riemannZeta z * DirichletCharacter.LFunction
-      ((fundamentalDiscriminantChar (discr K) (isFundamentalDiscr_discr hK)).ringHomComp
+      ((fundamentalDiscriminantChar (discr K) (@isFundamentalDiscr_discr K _ _ ⟨hK⟩)).ringHomComp
         (Int.castRingHom ℂ)) z) {s | 1 < s.re} := fun s hs ↦
   analyticAt_riemannZeta_mul_LFunction hK fun h ↦ by simp [h] at hs
 
 /-- The product `ζ(s) L(s, χ_D)` agrees with `ζ_K` on the half-plane `Re s > 1`. -/
 private theorem eqOn_riemannZeta_mul_LFunction :
     Set.EqOn (fun z ↦ riemannZeta z * DirichletCharacter.LFunction
-      ((fundamentalDiscriminantChar (discr K) (isFundamentalDiscr_discr hK)).ringHomComp
+      ((fundamentalDiscriminantChar (discr K) (@isFundamentalDiscr_discr K _ _ ⟨hK⟩)).ringHomComp
         (Int.castRingHom ℂ)) z) (dedekindZeta K) {s | 1 < s.re} := fun _ hs ↦
   (NumberField.dedekindZeta_eq_riemannZeta_mul_LFunction hK hs).symm
 
@@ -87,7 +88,7 @@ a quadratic field of discriminant `D`, then at every point of the plane, includi
 `χ_D` is the complex quadratic character of `D`. -/
 theorem dedekindZetaC_eventuallyEq_riemannZeta_mul_LFunction (s : ℂ) :
     dedekindZetaC K =ᶠ[𝓝[≠] s] fun z ↦ riemannZeta z * DirichletCharacter.LFunction
-      ((fundamentalDiscriminantChar (discr K) (isFundamentalDiscr_discr hK)).ringHomComp
+      ((fundamentalDiscriminantChar (discr K) (@isFundamentalDiscr_discr K _ _ ⟨hK⟩)).ringHomComp
         (Int.castRingHom ℂ)) z := by
   rw [dedekindZetaC_def]
   exact meromorphicContinuation_eventuallyEq (meromorphic_riemannZeta_mul_LFunction hK)
@@ -99,7 +100,7 @@ where `χ_D` is the complex quadratic character of `D`. At `s = 1` both sides ha
 `dedekindZetaC_eventuallyEq_riemannZeta_mul_LFunction` compares their germs there. -/
 theorem dedekindZetaC_eq_riemannZeta_mul_LFunction {s : ℂ} (hs : s ≠ 1) :
     dedekindZetaC K s = riemannZeta s * DirichletCharacter.LFunction
-      ((fundamentalDiscriminantChar (discr K) (isFundamentalDiscr_discr hK)).ringHomComp
+      ((fundamentalDiscriminantChar (discr K) (@isFundamentalDiscr_discr K _ _ ⟨hK⟩)).ringHomComp
         (Int.castRingHom ℂ)) s := by
   rw [dedekindZetaC_def]
   exact meromorphicContinuation_apply (meromorphic_riemannZeta_mul_LFunction hK)

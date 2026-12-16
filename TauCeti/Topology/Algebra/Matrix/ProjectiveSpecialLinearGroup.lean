@@ -21,8 +21,9 @@ Hausdorff because the center of the special linear group is closed. The natural 
 `PSL(2, ℤ) → PSL(2, ℝ)` is a topological embedding, so its range is discrete. More generally,
 the image of `SL(2, ℤ)` in `PSL(2, R)` is discrete when the integer cast is a topological
 embedding. In a discrete subgroup, convergent lifts eventually lift their limit. Finally, the
-translations `Matrix.ProjectiveSpecialLinearGroup.upperRightHom x`
-depend continuously on `x` for any topology on the coefficient ring.
+translations `Matrix.ProjectiveSpecialLinearGroup.upperRightHom x` and the lower transvections
+`Matrix.ProjectiveSpecialLinearGroup.lowerLeftHom c` depend continuously on their parameter for any
+topology on the coefficient ring.
 
 ## Main results
 
@@ -34,8 +35,12 @@ depend continuously on `x` for any topology on the coefficient ring.
   `SL(2, ℤ)` is discrete.
 * `Subgroup.eventually_mk_eq_of_tendsto`: in a discrete subgroup, lifts converging in the special
   linear group to a lift of an element of the subgroup eventually lift that element.
-* `Matrix.ProjectiveSpecialLinearGroup.continuous_upperRightHom`: projective translations depend
-  continuously on their parameter.
+* `Matrix.ProjectiveSpecialLinearGroup.continuous_mk_transvection`: the class of a transvection
+  in a projective special linear group depends continuously on its parameter.
+* `Matrix.ProjectiveSpecialLinearGroup.continuous_upperRightHom`: in particular, projective
+  translations depend continuously on their parameter.
+* `Matrix.ProjectiveSpecialLinearGroup.continuous_lowerLeftHom`: so do the projective lower
+  transvections.
 -/
 
 public section
@@ -150,18 +155,33 @@ theorem Subgroup.eventually_mk_eq_of_tendsto {n R α : Type*} [Fintype n] [Decid
 
 namespace Matrix.ProjectiveSpecialLinearGroup
 
+/-- The class in a projective special linear group of the transvection
+`SpecialLinearGroup.transvection h c` depends continuously on `c` for any topology on `R`. -/
+theorem continuous_mk_transvection {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
+    [TopologicalSpace R] {i j : n} (h : i ≠ j) :
+    Continuous fun c : R ↦
+      (SpecialLinearGroup.transvection h c : ProjectiveSpecialLinearGroup n R) := by
+  have hc : Continuous fun c : R ↦ (SpecialLinearGroup.transvection h c : Matrix n n R) := by
+    refine continuous_matrix fun k l ↦ ?_
+    simp only [SpecialLinearGroup.transvection_coe, Matrix.add_apply, Matrix.single_apply]
+    by_cases hkl : i = k ∧ j = l
+    · obtain ⟨rfl, rfl⟩ := hkl
+      simpa [h] using continuous_id'
+    · simpa [hkl] using continuous_const
+  exact continuous_quot_mk.comp (Topology.IsEmbedding.subtypeVal.isInducing.continuous_iff.mpr hc)
+
 /-- The translation `upperRightHom x ∈ PSL(2, R)` depends continuously on `x` for any topology
 on `R`. -/
 @[fun_prop]
 theorem continuous_upperRightHom {R : Type*} [CommRing R] [TopologicalSpace R] :
-    Continuous (upperRightHom : R → PSL(2, R)) := by
-  have h : Continuous fun x : R ↦
-      (SpecialLinearGroup.transvection (zero_ne_one' (Fin 2)) x : Matrix (Fin 2) (Fin 2) R) := by
-    refine continuous_matrix fun i j ↦ ?_
-    simp only [SpecialLinearGroup.transvection_coe, Matrix.add_apply]
-    fin_cases i <;> fin_cases j <;> simp [continuous_const, continuous_id']
-  exact (continuous_quot_mk.comp
-    (Topology.IsEmbedding.subtypeVal.isInducing.continuous_iff.mpr h)).congr
-    fun x ↦ (upperRightHom_apply x).symm
+    Continuous (upperRightHom : R → PSL(2, R)) :=
+  (continuous_mk_transvection _).congr fun x ↦ (upperRightHom_apply x).symm
+
+/-- The lower transvection `lowerLeftHom c ∈ PSL(2, R)` depends continuously on `c` for any
+topology on `R`. -/
+@[fun_prop]
+theorem continuous_lowerLeftHom {R : Type*} [CommRing R] [TopologicalSpace R] :
+    Continuous (lowerLeftHom : R → PSL(2, R)) :=
+  (continuous_mk_transvection _).congr fun c ↦ (lowerLeftHom_apply c).symm
 
 end Matrix.ProjectiveSpecialLinearGroup

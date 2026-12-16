@@ -13,6 +13,11 @@ public import TauCeti.AlgebraicGeometry.Modules.Restriction.Basic
 
 Along an open immersion, the module sheaf of the inverse-image ideal is the restriction of
 the original ideal module. The comparison respects their inclusions into the structure sheaf.
+
+The section ring isomorphism identifies the ideal sections over an open in the source with the
+ideal sections over its image. This extends the affine-open formula
+`Scheme.IdealSheafData.ideal_comap_of_isOpenImmersion` to arbitrary opens. The section formulas
+are adapted from [jizhi-de-jichi's formalization](https://github.com/TauCetiProject/TauCeti/pull/46534).
 -/
 
 public section
@@ -78,5 +83,22 @@ theorem mem_sections_comap_iff (V : X.Opens) (s : Γ(X, V)) :
     have h := I.restrictSheafIso_hom_sheafι_app j V t
     simp only [t, Iso.inv_hom_id_apply, sheafι_app_sectionMk] at h
     exact h ▸ (I.comap j).sheafι_app_mem V _
+
+/-- A section on the image of an open immersion lies in the ideal if and only if its pullback
+lies in the pulled-back ideal. -/
+@[simp]
+theorem appIso_hom_mem_sections_comap_iff {X Y : Scheme.{u}} (I : Y.IdealSheafData)
+    (f : X ⟶ Y) [IsOpenImmersion f] {U : X.Opens} (s : Γ(Y, f ''ᵁ U)) :
+    (f.appIso U).hom s ∈ (I.comap f).sections U ↔ s ∈ I.sections (f ''ᵁ U) := by
+  simpa only [Iso.hom_inv_id_apply] using I.mem_sections_comap_iff f U ((f.appIso U).hom s)
+
+/-- Pulling back an ideal sheaf along an open immersion identifies its sections on an open
+with the original ideal sections on the image open. -/
+theorem sections_comap_of_isOpenImmersion {X Y : Scheme.{u}} (I : Y.IdealSheafData)
+    (f : X ⟶ Y) [IsOpenImmersion f] (U : X.Opens) :
+    (I.comap f).sections U = (I.sections (f ''ᵁ U)).map (f.appIso U).hom.hom := by
+  rw [← Iso.commRingCatIsoToRingEquiv_toRingHom, Ideal.map_comap_of_equiv]
+  ext t
+  exact I.mem_sections_comap_iff f U t
 
 end AlgebraicGeometry.Scheme.IdealSheafData

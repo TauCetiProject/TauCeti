@@ -95,6 +95,8 @@ the connecting morphism.
 * `TauCeti.HomologicalOrientation.fundamentalClassRel_ne_zero`: it is nonzero when `M` is
   nonempty.
 * `TauCeti.HomologicalOrientation.fundamentalClassRel_neg`: reversing the orientation negates it.
+* `TauCeti.HomologicalOrientation.fundamentalClassRel_congr`: it does not depend on the collared map
+  presenting the boundary.
 * `TauCeti.HomologicalOrientation.localHomologyRestriction_uliftInt_fundamentalClassRel`: read with
   coefficients `ℤ`, it restricts at an interior point `ι x` to the image under `ι` of the local
   orientation at `x`.
@@ -348,6 +350,14 @@ theorem eq_fundamentalClassRel
     γ = o.fundamentalClassRel hn hι hιf hf :=
   (o.existsUnique_fundamentalClassRel hn hι hιf hf).unique hγ
     (o.localHomologyRestriction_fundamentalClassRel hn hι hιf hf)
+
+/-- The relative fundamental class does not depend on the collared map `f` presenting the boundary
+`∂X = X ∖ ι(M)`, only on the boundary itself. -/
+theorem fundamentalClassRel_congr {N' : Type*} [TopologicalSpace N'] {f' : N' → X}
+    (hιf' : range ι = (range f')ᶜ) (hf' : IsCollared f') :
+    o.fundamentalClassRel hn hι hιf' hf' = o.fundamentalClassRel hn hι hιf hf :=
+  o.eq_fundamentalClassRel hn hι hιf hf
+    (o.localHomologyRestriction_fundamentalClassRel hn hι hιf' hf')
 
 /-- The fundamental class relative to the boundary determines the interior orientation. -/
 theorem fundamentalClassRel_injective :

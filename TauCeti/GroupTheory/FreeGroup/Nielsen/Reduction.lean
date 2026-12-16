@@ -497,7 +497,7 @@ private theorem exists_of_tie {t : ι → FreeGroup α} {i j k : ι} {b c d : Bo
     (h₁ : 2 * cancelLength u v = norm v) (h₂ : 2 * cancelLength v w = norm v)
     (h₃ : 2 * cancelLength u v ≤ norm u) (h₄ : 2 * cancelLength v w ≤ norm w) :
     ∃ l x, Relation.ReflTransGen NielsenStep t (Function.update t l x) ∧ EntryLt x (t l) := by
-  have hself := two_mul_cancelLength_self_lt hv₁
+  have hself := two_mul_cancelLength_self_lt_iff.2 hv₁
   have hij : i ≠ j := by
     rintro rfl
     subst hu hv

@@ -1,0 +1,49 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.NumberTheory.NumberField.Discriminant.Different
+public import Mathlib.RingTheory.FractionalIdeal.Norm
+
+/-!
+# The norm of the inverse different
+
+The inverse different `𝔇_K⁻¹` of a number field `K`, the trace dual of `𝓞 K`, has absolute norm
+`|D_K|⁻¹`, since the different `𝔇_K` has norm `|D_K|` (Mathlib's
+`NumberField.absNorm_differentIdeal`).
+
+## Main declarations
+
+* `NumberField.absNorm_dual_one`: `N(𝔇_K⁻¹) = |D_K|⁻¹`.
+
+## Provenance
+
+Factored out of the proof of `TauCeti.exists_isAddFundamentalDomain_selfAdjointAdele`, which is
+ported from `New.exists_isAddFundamentalDomain_realAdele` in
+`src/Lib/SiegelWeil/OneVector/SiegelClassSum.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6` (Apache 2.0, descended
+from https://github.com/lsernau/grh-lean).
+-/
+
+public section
+
+open scoped nonZeroDivisors
+
+namespace NumberField
+
+variable (K : Type*) [Field K] [NumberField K]
+
+/-- The inverse different of a number field `K`, the trace dual of `𝓞 K`, has absolute norm
+`|D_K|⁻¹`. -/
+theorem absNorm_dual_one :
+    FractionalIdeal.absNorm (FractionalIdeal.dual ℤ ℚ (1 : FractionalIdeal (𝓞 K)⁰ K)) =
+      (|discr K| : ℚ)⁻¹ := by
+  rw [← inv_inv (FractionalIdeal.dual ℤ ℚ (1 : FractionalIdeal (𝓞 K)⁰ K)),
+    ← coeIdeal_differentIdeal (A := ℤ) (K := ℚ) (L := K) (B := 𝓞 K), map_inv₀,
+    FractionalIdeal.coeIdeal_absNorm, absNorm_differentIdeal K (𝓞 K)]
+  simp
+
+end NumberField

@@ -159,13 +159,13 @@ theorem PLHomeomorphic.exists_homeomorph_ambient
         ∀ y, g (y.val.val : δ → ℝ) = (e.symm y).val.val := by
   classical
   obtain ⟨e, f, g, hf, hg, he, heinv⟩ := plHomeomorphic_iff.mp h
-  let rP := topRealizationHomeomorph P hP
-  let rQ := topRealizationHomeomorph Q hQ
+  let rP := P.ambientHomeomorph (le_top P) hP
+  let rQ := Q.ambientHomeomorph (le_top Q) hQ
   let ψ := rP.symm.trans (e.trans rQ)
   have hrP (x) : ((rP x).val.val : γ → ℝ) = (x.val.val : γ → ℝ) := by
-    exact topRealizationHomeomorph_val P hP x
+    exact congrArg _ (P.ambientHomeomorph_val (le_top P) hP x)
   have hrQ (y) : ((rQ y).val.val : δ → ℝ) = (y.val.val : δ → ℝ) := by
-    exact topRealizationHomeomorph_val Q hQ y
+    exact congrArg _ (Q.ambientHomeomorph_val (le_top Q) hQ y)
   have hrangeP :
       range (fun x : {x : Realization C // x.val.support ∈ P} => (x.val.val : γ → ℝ)) =
         realizedCoords P := by

@@ -303,7 +303,7 @@ theorem ofFinsupp_injective : Function.Injective (ofFinsupp (σ := σ) (E := E) 
 /-- The family with the single coefficient `e` at `t` is the image of `Finsupp.single t e`. -/
 theorem coe_ofFinsupp_single [DecidableEq σ] (t : σ →₀ ℕ) (e : E) :
     (ofFinsupp R c (Finsupp.single t e) : (σ →₀ ℕ) → E) = Pi.single t e := by
-  simp [Finsupp.single_eq_pi_single]
+  simp [Finsupp.coe_single]
 
 /-- A bounded `R`-linear map `φ : E → F`, `‖φ e‖ ≤ C * ‖e‖`, maps restricted families to
 restricted families coefficientwise. -/

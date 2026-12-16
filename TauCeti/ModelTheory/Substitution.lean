@@ -19,7 +19,9 @@ formula.
 
 The free-variable computations are transported from the infinitary free-variable support along
 the embedding `FirstOrder.Language.BoundedFormula.toInf`, where substitution and relabelling are
-already computed.
+already computed. Finally, a language map `g : L →ᴸ L'` commutes with relabelling, opening and
+substitution and keeps the free variables of a formula; this is what carries derivations of a proof
+system along `g`.
 
 ## Main results
 
@@ -45,6 +47,14 @@ already computed.
   formulas over infinitely many variables leaves a variable free in none of them.
 * `FirstOrder.Language.BoundedFormula.inl_mem_freeVarFinset_toFormula`: opening the bound
   positions keeps the free variables, as the left summand.
+* `FirstOrder.Language.LHom.onBoundedFormula_relabel`,
+  `FirstOrder.Language.LHom.onFormula_relabel`,
+  `FirstOrder.Language.LHom.onFormula_toFormula`,
+  `FirstOrder.Language.LHom.onBoundedFormula_subst` and
+  `FirstOrder.Language.LHom.onFormula_subst`: a language map commutes with relabelling,
+  opening the bound positions and substitution.
+* `FirstOrder.Language.LHom.freeVarFinset_onBoundedFormula` and
+  `FirstOrder.Language.LHom.freeVarFinset_onFormula`: a language map keeps the free variables.
 -/
 
 public section
@@ -288,3 +298,65 @@ theorem subst_equal (t₁ t₂ : L.Term α) (f : α → L.Term β) :
   simp [Term.equal, Term.bdEqual, Function.comp_def]
 
 end FirstOrder.Language.Formula
+
+namespace FirstOrder.Language.LHom
+
+variable {L L' : Language} {α β : Type*} (g : L →ᴸ L')
+
+/-- A language map commutes with relabelling the variables of a formula. -/
+@[simp]
+theorem onBoundedFormula_relabel {m : ℕ} (f : α → β ⊕ Fin m) {k : ℕ}
+    (φ : L.BoundedFormula α k) :
+    g.onBoundedFormula (φ.relabel f) = (g.onBoundedFormula φ).relabel f :=
+  BoundedFormula.toInf_injective (ι := Empty) (by
+    rw [← onBoundedFormulaInf_toInf, ← TauCeti.BoundedFormulaInf.relabel_toInf,
+      onBoundedFormulaInf_relabel, onBoundedFormulaInf_toInf,
+      TauCeti.BoundedFormulaInf.relabel_toInf])
+
+/-- A language map commutes with relabelling the free variables of a formula. -/
+@[simp]
+theorem onFormula_relabel (f : α → β) (φ : L.Formula α) :
+    g.onFormula (φ.relabel f) = (g.onFormula φ).relabel f :=
+  onBoundedFormula_relabel g _ φ
+
+/-- A language map commutes with turning the bound positions of a formula into free variables. -/
+@[simp]
+theorem onFormula_toFormula {k : ℕ} (φ : L.BoundedFormula α k) :
+    g.onFormula φ.toFormula = (g.onBoundedFormula φ).toFormula :=
+  BoundedFormula.toInf_injective (ι := Empty) (by
+    rw [onFormula, ← onBoundedFormulaInf_toInf, ← BoundedFormulaInf.toFormula_toInf,
+      onBoundedFormulaInf_toFormula, onBoundedFormulaInf_toInf,
+      BoundedFormulaInf.toFormula_toInf])
+
+/-- A language map commutes with substitution of terms for the free variables of a formula,
+acting on the substituted terms. -/
+@[simp]
+theorem onBoundedFormula_subst {k : ℕ} (φ : L.BoundedFormula α k) (f : α → L.Term β) :
+    g.onBoundedFormula (φ.subst f) = (g.onBoundedFormula φ).subst fun a => g.onTerm (f a) :=
+  BoundedFormula.toInf_injective (ι := Empty) (by
+    rw [← onBoundedFormulaInf_toInf, ← TauCeti.BoundedFormulaInf.subst_toInf,
+      onBoundedFormulaInf_subst, onBoundedFormulaInf_toInf,
+      TauCeti.BoundedFormulaInf.subst_toInf])
+
+/-- A language map commutes with substitution of terms for the free variables of a formula,
+acting on the substituted terms. -/
+@[simp]
+theorem onFormula_subst (φ : L.Formula α) (f : α → L.Term β) :
+    g.onFormula (φ.subst f) = (g.onFormula φ).subst fun a => g.onTerm (f a) :=
+  onBoundedFormula_subst g φ f
+
+/-- A language map preserves the free variables of a bounded formula. -/
+@[simp]
+theorem freeVarFinset_onBoundedFormula [DecidableEq α] {k : ℕ} (φ : L.BoundedFormula α k) :
+    (g.onBoundedFormula φ).freeVarFinset = φ.freeVarFinset :=
+  Finset.coe_injective (by
+    rw [← BoundedFormula.freeVarSupport_toInf (ι := Empty), ← onBoundedFormulaInf_toInf,
+      freeVarSupport_onBoundedFormulaInf, BoundedFormula.freeVarSupport_toInf])
+
+/-- A language map preserves the free variables of a formula. -/
+@[simp]
+theorem freeVarFinset_onFormula [DecidableEq α] (φ : L.Formula α) :
+    (g.onFormula φ).freeVarFinset = φ.freeVarFinset :=
+  freeVarFinset_onBoundedFormula g φ
+
+end FirstOrder.Language.LHom
