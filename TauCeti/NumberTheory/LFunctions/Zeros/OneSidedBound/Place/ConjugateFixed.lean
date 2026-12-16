@@ -89,28 +89,26 @@ theorem not_dvd_q₁_of_conjPlace_eq {p : ℕ}
 theorem natCast_eq_neg_one_of_conjPlace_eq {p : ℕ} [hp : Fact p.Prime]
     (hpw : (p : 𝓞 (P.hostField s)) ∈ w.asIdeal) (hw : w.conjPlace = w) :
     (p : ZMod (2 ^ (s + 1))) = -1 := by
-  let E := P.hostField s
-  let k := 𝓞 E ⧸ w.asIdeal
+  let k := 𝓞 (P.hostField s) ⧸ w.asIdeal
   let _ : Field k := Ideal.Quotient.field w.asIdeal
   have : Finite k := Ideal.finiteQuotientOfFreeOfNeBot w.asIdeal w.ne_bot
   have : CharP k p := (CharP.charP_iff_prime_eq_zero hp.out).2 (by
     simpa using Ideal.Quotient.eq_zero_iff_mem.2 hpw)
   -- Conjugation descends to the residue field, where it is a power of the Frobenius.
   let f : k →+* k := Ideal.Quotient.lift w.asIdeal
-    ((Ideal.Quotient.mk w.asIdeal).comp (ringOfIntegersComplexConj E : 𝓞 E →+* 𝓞 E))
+    ((Ideal.Quotient.mk w.asIdeal).comp (ringOfIntegersComplexConj (P.hostField s) : _ →+* _))
     fun x hx ↦ Ideal.Quotient.eq_zero_iff_mem.2
       ((w.ringOfIntegersComplexConj_mem_iff_of_conjPlace_eq hw x).2 hx)
   obtain ⟨n, hn⟩ := f.exists_eq_iterateFrobenius (p := p)
-  let ζ : 𝓞 E := ⟨_, (P.isPrimitiveRoot_hostRoot s).isIntegral (P.q₁_pos s)⟩
-  have hζ : IsPrimitiveRoot ζ (P.q₁ s) := (P.isPrimitiveRoot_hostRoot s).of_map_of_injective
-    (f := algebraMap (𝓞 E) E) RingOfIntegers.coe_injective
-  have hconj : ringOfIntegersComplexConj E ζ * ζ = 1 := by
-    have hζE : (ζ : E) = P.hostRoot s := rfl
+  have : NeZero (P.q₁ s) := ⟨(P.q₁_pos s).ne'⟩
+  have hr := P.isPrimitiveRoot_hostRoot s
+  let ζ := hr.toInteger
+  have hζ : IsPrimitiveRoot ζ (P.q₁ s) := hr.toInteger_isPrimitiveRoot
+  have hconj : ringOfIntegersComplexConj (P.hostField s) ζ * ζ = 1 := by
     apply RingOfIntegers.ext
-    rw [RingOfIntegers.coe_eq_algebraMap (_ * _), map_mul, ← RingOfIntegers.coe_eq_algebraMap,
-      ← RingOfIntegers.coe_eq_algebraMap, coe_ringOfIntegersComplexConj, hζE]
-    rw [complexConj_eq_inv_of_pow_eq_one (P.q₁_pos s).ne' (P.isPrimitiveRoot_hostRoot s).pow_eq_one]
-    exact inv_mul_cancel₀ ((P.isPrimitiveRoot_hostRoot s).ne_zero (P.q₁_pos s).ne')
+    push_cast [coe_ringOfIntegersComplexConj, ζ, hr.coe_toInteger]
+    rw [complexConj_eq_inv_of_pow_eq_one (P.q₁_pos s).ne' hr.pow_eq_one]
+    exact inv_mul_cancel₀ (hr.ne_zero (P.q₁_pos s).ne')
   -- The image of `ζ` in `k` is a primitive `q₁`-th root of unity, since `p ∤ q₁`.
   have : NeZero ((P.q₁ s : ℕ) : k) :=
     ⟨(CharP.cast_eq_zero_iff k p _).not.2 (P.not_dvd_q₁_of_conjPlace_eq hpw hw)⟩
