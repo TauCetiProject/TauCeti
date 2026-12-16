@@ -91,12 +91,6 @@ theorem inl_liftSquare_surjInvRightHom (hx : x ^ 2 = 1) :
     S.inl (S.liftSquare hx) = S.surjInvRightHom x ^ 2 :=
   MonoidHom.apply_ofInjective_symm S.inl_injective _
 
-end Group
-
-section CommGroup
-
-variable [CommGroup A] (S : GroupExtension A E G) {x y : G}
-
 /-- **Squares of lifts of conjugate elements differ by a square.** In a central extension, if `X`
 and `Y` lie over conjugate elements of `G` and `X² = a`, `Y² = b` in the kernel, then `b / a` is a
 square in the kernel. No hypothesis on the orders is needed: the existence of `a` and `b` already
@@ -119,6 +113,12 @@ theorem isSquare_div_of_isConj (hS : S.inl.range ≤ Subgroup.center E) {X Y : E
     rw [hb, hk, hcomm.mul_pow, conj_pow, ← ha, conj_inl_of_le_center hS]
     simp [sq]
   exact ⟨k, by simp [S.inl_injective hba]⟩
+
+end Group
+
+section CommGroup
+
+variable [CommGroup A] (S : GroupExtension A E G) {x y : G}
 
 /-- In a central extension, if `X` and `Y` lie over conjugate elements of `G` and `X² = a`,
 `Y² = b` in the kernel, then `a` and `b` have the same class in `A / A²`. -/
