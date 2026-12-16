@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Category.GradedModuleCat.SimpleFamily
 public import TauCeti.Algebra.NilHecke.Coinvariant.Basic
 public import TauCeti.Algebra.NilHecke.Polynomial.Grading
 public import TauCeti.Algebra.NilHecke.Scalars
+public import TauCeti.RingTheory.GradedAlgebra.Quotient
 
 /-!
 # Graded simple modules of the nilHecke algebra
@@ -85,15 +86,17 @@ theorem mk_mem_coinvariantGrading_piece {e : ℤ} {p : MvPolynomial (Fin n) R}
   mem_coinvariantGrading_piece_iff.2 ⟨p, hp, rfl⟩
 
 /-- The coinvariant grading is multiplicative, with the unit in degree zero. -/
-instance : SetLike.GradedMonoid (coinvariantGrading R n).piece where
-  one_mem := by
-    simpa using mk_mem_coinvariantGrading_piece
-      (isWeightedHomogeneous_one (R := R) (fun _ : Fin n ↦ (2 : ℤ)))
-  mul_mem _ _ _ _ ha hb := by
-    obtain ⟨p, hp, rfl⟩ := mem_coinvariantGrading_piece_iff.1 ha
-    obtain ⟨q, hq, rfl⟩ := mem_coinvariantGrading_piece_iff.1 hb
-    rw [← map_mul]
-    exact mk_mem_coinvariantGrading_piece (hp.mul hq)
+instance : SetLike.GradedMonoid (coinvariantGrading R n).piece := by
+  let := WeightedHomogeneousSubmodule.gradedMonoid (R := R)
+    (w := fun _ : Fin n ↦ (2 : ℤ))
+  have hpiece : (coinvariantGrading R n).piece = TauCeti.GradedAlgebra.quotientPiece
+      (weightedHomogeneousSubmodule R (fun _ : Fin n ↦ (2 : ℤ)))
+      (symmetricAugmentationIdeal R (Fin n)) := by
+    ext e q
+    simp only [mem_coinvariantGrading_piece_iff, GradedAlgebra.mem_quotientPiece_iff,
+      mem_weightedHomogeneousSubmodule, mk_eq_quotient_mk, Ideal.Quotient.mk_eq_mk]
+  rw [hpiece]
+  infer_instance
 
 variable (R n) in
 /-- **The graded coinvariant module** `Polₙ/Λₙ⁺Polₙ` of the nilHecke algebra, with the class of a

@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.NilHecke.Restriction.OuterTensor
 public import TauCeti.Algebra.NilHecke.Coinvariant.Dimension
 public import TauCeti.RingTheory.GradedAlgebra.TensorProduct
-public import TauCeti.Algebra.Module.GradedModule.Quotient
+public import TauCeti.Data.Nat.Choose.Basic
 
 /-!
 # The graded head of a parabolic nilHecke restriction
@@ -86,6 +86,11 @@ def parabolicHeadGrading (K : Type*) [Field K] (n m : ℕ) : InternalGrading K
         (PolynomialCoinvariant K (Fin (n + m)))) ℤ :=
   (coinvariantGrading K (n + m)).quotient _ isHomogeneous_jacobson_tensorProduct
 
+/-- The parabolic head grading is the quotient grading by its homogeneous Jacobson radical. -/
+theorem parabolicHeadGrading_def :
+    parabolicHeadGrading K n m =
+      (coinvariantGrading K (n + m)).quotient _ isHomogeneous_jacobson_tensorProduct := (rfl)
+
 /-- A homogeneous head class has a representative of the same polynomial degree. -/
 theorem mem_parabolicHeadGrading_piece_iff {d : ℤ} {q : PolynomialCoinvariant K (Fin (n + m)) ⧸
     Module.jacobson (NilHeckeAlgebra K n ⊗[K] NilHeckeAlgebra K m)
@@ -124,15 +129,8 @@ theorem quotientJacobsonEquivTensorProduct_mem_normalized_piece_iff (d : ℤ) (q
   have hnorm (r : ℕ) : (normalizedCoinvariantModule K r).grading =
       (coinvariantGrading K r).shift (r.choose 2 : ℤ) := by
     simp [normalizedCoinvariantModule]
-  have hc : (n + m).choose 2 = n.choose 2 + m.choose 2 + n * m := by
-    induction m with
-    | zero => simp
-    | succ m ih =>
-      simp only [Nat.add_succ, Nat.choose_succ_succ, Nat.choose_one_right, Nat.mul_succ]
-      norm_num at *
-      omega
   have hc' : ((n + m).choose 2 : ℤ) = n.choose 2 + m.choose 2 + (n : ℤ) * m := by
-    exact_mod_cast hc
+    exact_mod_cast Nat.add_choose_two n m
   rw [hnorm, hnorm, InternalGrading.shift_piece,
     InternalGrading.shift_tensorProduct_shift_piece, InternalGrading.shift_piece,
     InternalGrading.shift_piece, hc']
