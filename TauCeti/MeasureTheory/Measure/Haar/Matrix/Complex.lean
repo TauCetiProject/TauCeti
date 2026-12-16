@@ -17,6 +17,7 @@ import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.RingTheory.Complex
 import Mathlib.RingTheory.Norm.Transitivity
 import Mathlib.Topology.Algebra.Module.FiniteDimension
+import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
@@ -240,24 +241,23 @@ theorem measurePreserving_mul_add_mul {ι a b n : Type*} [Fintype ι] [Fintype a
     (hc : card a + card b = card ι) :
     MeasurePreserving (fun p : Matrix a n ℂ × Matrix b n ℂ ↦ D * p.1 + R * p.2) := by
   let e : a ⊕ b ≃ ι := Fintype.equivOfCardEq (by rw [card_sum, hc])
-  have hRD : Rᴴ * D = 0 := by
-    simpa only [conjTranspose_mul, conjTranspose_conjTranspose, conjTranspose_zero] using
-      congrArg conjTranspose hDR
   let U := (fromCols D R).submatrix e id
   have hU : U ∈ Matrix.unitaryGroup (a ⊕ b) ℂ := by
     rw [mem_unitaryGroup_iff', star_eq_conjTranspose]
     unfold U
-    rw [conjTranspose_submatrix, submatrix_mul_equiv, submatrix_id_id,
-      conjTranspose_fromCols_eq_fromRows_conjTranspose, fromRows_mul_fromCols]
-    rw [hD, hR, hDR, hRD, fromBlocks_one]
+    rw [conjTranspose_submatrix, submatrix_mul_equiv, submatrix_id_id]
+    classical
+    -- The identity form gives the ordinary Gram matrix of the concatenated columns.
+    simpa only [Matrix.mul_one, hD, hR, hDR, conjTranspose_zero, fromBlocks_one] using
+      Matrix.isHermitian_one.conjTranspose_fromCols_mul_mul_fromCols D R
   have hmul := measurePreserving_mul_left_of_norm_det_eq_one (κ := n)
     (CStarRing.norm_of_mem_unitary (det_of_mem_unitary hU))
   convert (volume_preserving_submatrix e.symm (Equiv.refl n)).comp
     (hmul.comp volume_preserving_fromRows) using 1
   funext p
-  rw [← fromCols_mul_fromRows]
-  ext i j
-  simp only [Function.comp_apply, U, submatrix_apply, Matrix.mul_apply, id_eq,
-    Equiv.apply_symm_apply, Equiv.refl_apply]
+  simp only [Function.comp_apply, Equiv.coe_refl]
+  rw [submatrix_mul U _ e.symm id id Function.bijective_id]
+  simp only [U, submatrix_submatrix, Equiv.self_comp_symm, Function.id_comp, submatrix_id_id,
+    fromCols_mul_fromRows]
 
 end MeasureTheory
