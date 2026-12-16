@@ -258,13 +258,8 @@ theorem val_contentConcat_compress_tmul_compress {x : QuiverHeckeAlgebra P n}
       ((isIdempotentElem_contentIdempotent μ).compress z).val = contentIdempotent μ * z :=
     (isIdempotentElem_contentIdempotent μ).val_compress_of_commute
       ((isMulCentral_contentIdempotent μ).comm z)
-  -- `e(β, ν)` absorbs the concatenation of `x` and `y`, and `e(β + ν)` absorbs `e(β, ν)`.
-  have habs : concatIdempotent P n m β ν * concat P n m (x ⊗ₜ[k] y) =
-      concat P n m (x ⊗ₜ[k] y) := by
-    rw [concatIdempotent_def, ← map_mul, Algebra.TensorProduct.tmul_mul_tmul, hx, hy]
-  apply Subtype.ext
-  rw [val_val_contentConcat_tmul, hval, hval, hval, hx, hy, ← habs, ← mul_assoc,
-    contentIdempotent_add_mul_concatIdempotent]
+  refine (IsIdempotentElem.compress_val _ _).symm.trans ?_
+  rw [val_val_contentConcat_tmul, hval, hval, hx, hy]
 
 /-- Concatenation sends `e(i) ⊗ e(j)` to `e(ij)` for sequences `i` of content `β` and `j` of
 content `ν`. -/
