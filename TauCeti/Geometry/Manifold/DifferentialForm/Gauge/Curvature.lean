@@ -65,8 +65,9 @@ wedges `SmoothForm.wedgeWith β`. Each statement assumes only the identities of 
 * `TauCeti.mapCoeff_gaugeCurvature_eq_mextDerivₗ`: `L ∘ F_A = d(L ∘ A)` when `L` kills brackets.
 * `TauCeti.gaugeCovariantExtDeriv_eq_mextDerivₗ`: `d_A b = db` for a one-form `b` whose brackets
   all vanish, such as a one-form with values in the centre of `𝔨`.
-* `TauCeti.mapCoeff_gaugeCovariantExtDeriv_eq_mextDerivₗ`: `L ∘ d_A b = d(L ∘ b)` when `L` kills
-  brackets.
+* `TauCeti.mapCoeff_gaugeCovariantDeriv_eq_mextDerivₗ`,
+  `TauCeti.mapCoeff_gaugeCovariantExtDeriv_eq_mextDerivₗ`: `L ∘ d_A ξ = d(L ∘ ξ)` and
+  `L ∘ d_A b = d(L ∘ b)` when `L` kills brackets.
 -/
 
 public section
@@ -308,6 +309,16 @@ theorem mapCoeff_gaugeCovariantDeriv {𝔩 : Type*} [NormedAddCommGroup 𝔩] [N
     SmoothForm.mextDerivₗ_mapCoeff]
   -- The wedge has degree `1 + 0`, which `SmoothForm.mapCoeff_wedgeWith` states explicitly.
   exact congrArg (_ + ·) (SmoothForm.mapCoeff_wedgeWith β β' L L L hL A ξ)
+
+/-- **A coefficient map killing all brackets turns the covariant derivative into the exterior
+derivative**: if `L` vanishes on every bracket `[a, b]`, then `L ∘ d_A ξ = d(L ∘ ξ)`. This is the
+degree-zero companion of `TauCeti.mapCoeff_gaugeCovariantExtDeriv_eq_mextDerivₗ`. -/
+theorem mapCoeff_gaugeCovariantDeriv_eq_mextDerivₗ {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] (L : 𝔨 →L[ℝ] F) (hL : ∀ a b, L (β a b) = 0) (A : SmoothForm I M 𝔨 1)
+    (ξ : SmoothForm I M 𝔨 0) :
+    SmoothForm.mapCoeff L (gaugeCovariantDeriv β A ξ) =
+      mextDerivₗ I 0 (SmoothForm.mapCoeff L ξ) := by
+  rw [mapCoeff_gaugeCovariantDeriv β 0 L (by simpa using hL), gaugeCovariantDeriv_zero_bracket]
 
 /-- **The covariant derivative commutes with pullback.** For a smooth map `f`,
 `f^* (d_A ξ) = d_(f^* A) (f^* ξ)`. -/
