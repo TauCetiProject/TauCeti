@@ -85,6 +85,7 @@ theorem crpWealth_succ (x : ℕ → ι → ℝ) (n : ℕ) (b : ι → ℝ) :
   rw [crpWealth_def, crpWealth_def, prod_range_succ]
 
 /-- The wealth of a constant rebalanced portfolio is a continuous function of the portfolio. -/
+@[fun_prop]
 theorem continuous_crpWealth (x : ℕ → ι → ℝ) (n : ℕ) : Continuous (crpWealth x n) := by
   simp only [funext (crpWealth_def x n), dotProduct]
   fun_prop
@@ -150,16 +151,14 @@ theorem universalWealth_nonneg {x : ℕ → ι → ℝ} {n : ℕ} (hx : ∀ i < 
 /-- The constant rebalanced wealth is integrable against the uniform law on the simplex. -/
 theorem integrable_crpWealth (x : ℕ → ι → ℝ) (n : ℕ) :
     Integrable (fun b : EuclideanSpace ℝ ι ↦ crpWealth x n (fun k ↦ b k)) (uniformSimplex ι) :=
-  integrable_dirichletMeasure_of_continuousOn
-    ((continuous_crpWealth x n).comp (PiLp.continuous_ofLp 2 _)).continuousOn
+  integrable_dirichletMeasure_of_continuousOn (by fun_prop)
 
 /-- The wealth-weighted weight `b j * crpWealth x n b` is integrable against the uniform law on
 the simplex. -/
 theorem integrable_mul_crpWealth (x : ℕ → ι → ℝ) (n : ℕ) (j : ι) :
     Integrable (fun b : EuclideanSpace ℝ ι ↦ b j * crpWealth x n (fun k ↦ b k))
       (uniformSimplex ι) :=
-  integrable_dirichletMeasure_of_continuousOn ((PiLp.continuous_apply 2 _ j).mul
-    ((continuous_crpWealth x n).comp (PiLp.continuous_ofLp 2 _))).continuousOn
+  integrable_dirichletMeasure_of_continuousOn (by fun_prop)
 
 /-- Pairing the unnormalized universal portfolio with a vector `y` gives the average of
 `crpWealth x n b * (b ⬝ᵥ y)`. -/
