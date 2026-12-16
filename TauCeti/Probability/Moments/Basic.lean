@@ -503,26 +503,26 @@ section SquareMoments
 
 open Real
 
-/-- For `X` in `L⁴` under a finite measure, `X ^ 2` and `X ^ 4` are integrable. -/
-private theorem integrable_sq_and_pow_four [IsFiniteMeasure μ] (hX : MemLp X 4 μ) :
-    Integrable (fun ω ↦ X ω ^ 2) μ ∧ Integrable (fun ω ↦ X ω ^ 4) μ :=
-  ⟨(hX.mono_exponent (by norm_num)).integrable_sq, by
-    simpa only [Real.norm_eq_abs, Even.pow_abs (n := 4) ⟨2, rfl⟩] using
-      (by exact_mod_cast hX : MemLp X (4 : ℕ) μ).integrable_norm_pow'⟩
+/-- For `X` in `L⁴` under a finite measure, `X ^ 4` is integrable. -/
+theorem _root_.MeasureTheory.MemLp.integrable_pow_four [IsFiniteMeasure μ] (hX : MemLp X 4 μ) :
+    Integrable (fun ω ↦ X ω ^ 4) μ := by
+  simpa only [Real.norm_eq_abs, Even.pow_abs (n := 4) ⟨2, rfl⟩] using
+    (by exact_mod_cast hX : MemLp X (4 : ℕ) μ).integrable_norm_pow'
 
 /-- For `X` in `L⁴` under a finite measure, the polynomial `1 + t X ^ 2 + t ^ 2 / 2 X ^ 4` in
 `X ^ 2` is integrable. -/
 theorem integrable_one_add_mul_sq_add_mul_pow_four [IsFiniteMeasure μ] (hX : MemLp X 4 μ)
     (t : ℝ) : Integrable (fun ω ↦ 1 + t * X ω ^ 2 + t ^ 2 / 2 * X ω ^ 4) μ :=
-  ((integrable_const 1).add ((integrable_sq_and_pow_four hX).1.const_mul t)).add
-    ((integrable_sq_and_pow_four hX).2.const_mul _)
+  ((integrable_const 1).add ((hX.mono_exponent (by norm_num)).integrable_sq.const_mul t)).add
+    (hX.integrable_pow_four.const_mul _)
 
 /-- For `X` in `L⁴` under a probability measure, the integral of the polynomial
 `1 + t X ^ 2 + t ^ 2 / 2 X ^ 4` is `1 + t E X ^ 2 + t ^ 2 / 2 E X ^ 4`. -/
 theorem integral_one_add_mul_sq_add_mul_pow_four [IsProbabilityMeasure μ] (hX : MemLp X 4 μ)
     (t : ℝ) : ∫ ω, (1 + t * X ω ^ 2 + t ^ 2 / 2 * X ω ^ 4) ∂μ =
       1 + t * ∫ ω, X ω ^ 2 ∂μ + t ^ 2 / 2 * ∫ ω, X ω ^ 4 ∂μ := by
-  obtain ⟨hX2, hX4⟩ := integrable_sq_and_pow_four hX
+  have hX2 : Integrable (fun ω ↦ X ω ^ 2) μ := (hX.mono_exponent (by norm_num)).integrable_sq
+  have hX4 := hX.integrable_pow_four
   have e1 : ∫ ω, (1 + t * X ω ^ 2 + t ^ 2 / 2 * X ω ^ 4) ∂μ =
       ∫ ω, (1 + t * X ω ^ 2) ∂μ + ∫ ω, t ^ 2 / 2 * X ω ^ 4 ∂μ :=
     integral_add ((integrable_const 1).add (hX2.const_mul t)) (hX4.const_mul _)
