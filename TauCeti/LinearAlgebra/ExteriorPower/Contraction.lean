@@ -104,7 +104,6 @@ noncomputable def contractTwoEquiv (hkl : 1 + 1 = finrank R M)
   (wpEquiv hkl vol).symm
 
 /-- The volume contraction equivalence is contraction by the volume element. -/
-@[simp]
 theorem contractTwoEquiv_apply (hkl : 1 + 1 = finrank R M)
     (vol : ⋀[R]^(finrank R M) M ≃ₗ[R] R) (f : Dual R M) :
     contractTwoEquiv hkl vol f = contract R M 1 ((oneEquiv R (Dual R M)).symm f)
@@ -121,6 +120,15 @@ theorem contractTwoEquiv_symm_apply (hkl : 1 + 1 = finrank R M)
       wedgePairing vol hkl ((oneEquiv R M).symm v) ((oneEquiv R M).symm x) := by
   rw [contractTwoEquiv]
   exact wpEquiv_apply hkl vol x v
+
+/-- Pairing a vector with the contraction of a covector evaluates that covector. -/
+@[simp high]
+theorem wedgePairing_contractTwoEquiv (hkl : 1 + 1 = finrank R M)
+    (vol : ⋀[R]^(finrank R M) M ≃ₗ[R] R) (f : Dual R M) (v : M) :
+    wedgePairing vol hkl ((oneEquiv R M).symm v)
+      ((oneEquiv R M).symm (contractTwoEquiv hkl vol f)) = f v := by
+  simpa only [contractTwoEquiv_symm_apply] using
+    congrArg (fun g : Dual R M ↦ g v) ((contractTwoEquiv hkl vol).symm_apply_apply f)
 
 /-- Multiplying the volume element multiplies contraction by the same scalar. -/
 theorem contractTwoEquiv_apply_of_volume_eq_smul (hkl : 1 + 1 = finrank R M)
