@@ -178,6 +178,22 @@ theorem latticeElementaryDivisors_eq_of_basis {ι : Type*} [Fintype ι] {t : R}
       b.reindex σ.symm, c.reindex σ.symm, fun i ↦ by simpa using h (σ i)⟩
   rw [hD, heq, ← Multiset.map_map, Multiset.map_univ_val_equiv]
 
+variable {L M} in
+/-- If the first lattice is spanned by a `K`-linearly independent family `v` and the second by the
+rescaled family `t ^ aᵢ • vᵢ`, then the elementary divisors are the exponents `aᵢ`. -/
+theorem latticeElementaryDivisors_eq_of_linearIndependent {ι : Type*} [Fintype ι] {v : ι → V}
+    (hv : LinearIndependent K v) (hL : span R (Set.range v) = L) {t : R} (ht : Irreducible t)
+    (a : ι → ℤ) (hM : span R (Set.range fun i ↦ algebraMap R K t ^ a i • v i) = M) :
+    L.latticeElementaryDivisors K M = Finset.univ.val.map a := by
+  subst hL hM
+  have ht₀ : algebraMap R K t ≠ 0 := (map_ne_zero_iff _ (IsFractionRing.injective R K)).2 ht.ne_zero
+  have hw : LinearIndependent K fun i ↦ algebraMap R K t ^ a i • v i := by
+    convert hv.units_smul (fun i ↦ Units.mk0 _ ht₀ ^ a i) using 1
+    ext i
+    simp [Units.smul_def]
+  exact latticeElementaryDivisors_eq_of_basis _ _ ht (.span (hv.restrict_scalars' R))
+    (.span (hw.restrict_scalars' R)) a fun i ↦ by simp [Basis.span_apply]
+
 /-- Each basis vector contributes one elementary divisor, counted with multiplicity. -/
 @[simp]
 theorem card_latticeElementaryDivisors :

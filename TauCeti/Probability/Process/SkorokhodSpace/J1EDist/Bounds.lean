@@ -16,6 +16,7 @@ This module collects fixed-clock estimates for the stopped distance and for disc
 aligned by a time change. The first estimate accounts separately for the two endpoint errors of
 the reference path and for the aligned-state error. The second converts a strict bound on the
 exponentially weighted stopped-distance integral into a uniform bound on a bounded time horizon.
+The final estimate chooses a J1 radius with prescribed clock log-slope and aligned-state error.
 
 ## Main declarations
 
@@ -23,6 +24,8 @@ exponentially weighted stopped-distance integral into a uniform bound on a bound
   errors and an aligned-state error.
 * `TauCeti.Cadlag.iSup_edist_le_of_lintegral_stoppedEDist_lt`: bounds the aligned-state discrepancy
   on a bounded horizon using the exact exponential tail mass.
+* `TauCeti.Cadlag.exists_pos_forall_j1EDist_lt_exists_logSlope_lt_iSup_edist_le`: supplies a J1
+  radius yielding a clock with small log-slope and small aligned-state error through a horizon.
 -/
 
 public section
@@ -125,5 +128,26 @@ theorem iSup_edist_le_of_lintegral_stoppedEDist_lt [PseudoEMetricSpace E]
   · exact (not_lt_of_ge (min_le_left 1 ε) hone).elim
   · rw [edist_comm]
     exact he.le.trans (min_le_right 1 ε)
+
+/-- For every horizon `T` and positive error `ε`, there is a positive J1 radius `δ` such that,
+whenever `j1EDist x y < δ`, some clock has log-slope below `ε` and aligns `x` with `y` to within
+`ε` throughout `Iic T`. -/
+theorem exists_pos_forall_j1EDist_lt_exists_logSlope_lt_iSup_edist_le [PseudoEMetricSpace E]
+    (T : ℝ≥0) {ε : ℝ≥0∞} (hε : 0 < ε) : ∃ δ > (0 : ℝ≥0∞), ∀ x y : Cadlag E,
+      j1EDist x y < δ → ∃ l : ℝ≥0 ≃o ℝ≥0, l.logSlope < ε ∧
+        (⨆ t ∈ Iic T, edist (x (l t)) (y t)) ≤ ε := by
+  obtain ⟨c, hc, hcU⟩ := OrderIso.exists_forall_logSlope_lt_apply_mem T
+    (Iio_mem_nhds (lt_add_one T))
+  let w := ENNReal.ofReal (Real.exp (-((T : ℝ) + 1))) * min 1 ε
+  have hw : 0 < w := ENNReal.mul_pos (ENNReal.ofReal_pos.2 (Real.exp_pos _)).ne'
+    (lt_min one_pos hε).ne'
+  refine ⟨min ε (min c w), lt_min hε (lt_min hc hw), fun x y hxy ↦ ?_⟩
+  have hyx : j1EDist y x < min ε (min c w) := by rwa [j1EDist_comm]
+  obtain ⟨l, hlog, hint⟩ := j1EDist_lt_iff.1 hyx
+  refine ⟨l, hlog.trans_le (min_le_left ε (min c w)), ?_⟩
+  apply iSup_edist_le_of_lintegral_stoppedEDist_lt (A := T + 1) (by simp)
+    (hcU l (hlog.trans_le ((min_le_right ε (min c w)).trans (min_le_left c w)))).le
+  simpa only [w, NNReal.coe_add, NNReal.coe_one] using
+    hint.trans_le ((min_le_right ε (min c w)).trans (min_le_right c w))
 
 end TauCeti.Cadlag

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.RootsOfUnity.CompatibleRoots
+import TauCeti.Data.Nat.Factorization.Basic
 import TauCeti.RingTheory.RootsOfUnity.Complex.Exp
 
 /-!
@@ -74,8 +75,7 @@ theorem complexCompatibleRoot_prime_pow {p : ℕ} (hp : p.Prime) (k : ℕ) :
 theorem complexCompatibleRoot_mul_of_coprime {a b : ℕ} (h : a.Coprime b) :
     complexCompatibleRoot (a * b) = complexCompatibleRoot a * complexCompatibleRoot b := by
   unfold complexCompatibleRoot
-  rw [Nat.factorization_mul_of_coprime h,
-    Finsupp.prod_add_index_of_disjoint h.disjoint_primeFactors]
+  exact TauCeti.Nat.factorization_prod_mul_of_coprime _ h
 
 /-- The `p`-th power of the compatible root of order `p ^ (k + 1)` is the compatible root of order
 `p ^ k`. -/
