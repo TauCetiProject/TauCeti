@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.PointTwist.Divisor
-public import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.PointTwist.Negative.Sections
+public import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.PointTwist.Negative.Vanishing
 public import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.PointTwist.TensorProduct
-public import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.Section.Vanishing
 import Mathlib.Algebra.Order.Group.Multiset
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Map.Basic
 
@@ -50,17 +49,6 @@ local notation "Line" => fun l : List X ↦ divisorCore (l.map fun y ↦ (y, fal
 local notation "Tw" => iteratedNegPointTwistCore F E
 local notation "PF" => ProjectiveTensor ℂ F ℂ
 
-open Classical in
-private theorem negPointTwistCore_chart {ι : Type*} (Z : VectorBundleCore ℂ X F ι)
-    {a z : X} (hz : z ∈ (trivializationAt F Z.Fiber a).baseSet) (y : X) (v : F) :
-    (trivializationAt F (signedPointTwistCore F Z.Fiber y false).Fiber a ⟨z, v⟩).2 =
-      signedPointTwistFactor y false (decide (z = y)) (decide (a = y)) z •
-        (trivializationAt F Z.Fiber a ⟨z, v⟩).2 := by
-  -- In a core the preferred chart at its own centre reads the fibre coordinate unchanged.
-  simpa only [one_smul, mul_one, VectorBundleCore.trivializationAt,
-    VectorBundleCore.localTrivAt_apply_mk] using
-    signedPointTwistCore_trivializationAt_smul (x := y) (s := false) hz v 1
-
 -- Keep the two cores explicit while recursing on the ordered presentation of the divisor.
 variable (F E) in
 private def TwistChartsAgree (W : VectorBundleCore ℂ X F (X × Bool))
@@ -101,26 +89,6 @@ private def negDivisorTwistTensorEquiv (x : X) (l : List X) (z : X) :
     (E z ⊗[ℂ] (Line (l ++ [x])).Fiber z) ≃ₗ[ℂ] (Tw x l).Fiber z :=
   signedPointTwistTensorEquiv F E x false z
 
-variable (F E) in
-/-- The section range of an effective divisor consists of sections vanishing to at least
-the multiplicity at every point, independently of any choice of presentation. -/
-theorem negDivisorTwistSectionRange_eq_vanishingSubmodule [DecidableEq X] (D : Multiset X) :
-    negDivisorTwistSectionRange F E D = ContMDiffSection.vanishingSubmodule F E D.count := by
-  ext s
-  rw [mem_negDivisorTwistSectionRange, ContMDiffSection.mem_vanishingSubmodule]
-
-variable (F E) in
-/-- The image of the iterated twist consists of sections vanishing to at least the multiplicity
-of every point in the list, including points that occur several times. -/
-theorem range_iteratedNegPointTwistInclusion_eq_vanishingSubmodule [DecidableEq X]
-    (x : X) (l : List X) :
-    LinearMap.range (iteratedNegPointTwistInclusion (n := ω) F E x l) =
-      ContMDiffSection.vanishingSubmodule F E (↑(l ++ [x]) : Multiset X).count := by
-  have hp : (↑(x :: l) : Multiset X) = ↑(l ++ [x]) :=
-    Multiset.coe_eq_coe.mpr (List.perm_append_comm (l₁ := [x]) (l₂ := l))
-  rw [← negDivisorTwistSectionRange_coe_cons, hp,
-    negDivisorTwistSectionRange_eq_vanishingSubmodule]
-
 local notation "Tens" => fun l : List X ↦ (fun z : X ↦ E z ⊗[ℂ] VectorBundleCore.Fiber (Line l) z)
 variable [FiniteDimensional ℂ F] {x : X} {l : List X}
   [∀ z, TopologicalSpace (E z ⊗[ℂ] (divisorCore ((l ++ [x]).map fun y ↦ (y, false))).Fiber z)]
@@ -144,20 +112,18 @@ variable (F E x l) in
 twists, in every differentiability class. -/
 def negDivisorTwistSectionEquiv {n : ℕ∞ω} :
     Cₛ^n⟮𝓘(ℂ); PF, Tens (l ++ [x])⟯ ≃ₗ[ℂ] Cₛ^n⟮𝓘(ℂ); F, (Tw x l).Fiber⟯ := by
-  refine ContMDiffSection.mapEquiv (fun z ↦ negDivisorTwistTensorEquiv F E x l z) ?_ ?_
-  · exact contMDiff_bundleMap_of_constant_coordinates
+  letI : ∀ z, IsModuleTopology ℂ ((Tw x l).Fiber z) := fun _ ↦
+    isModuleTopologyOfFiniteDimensional (𝕜 := ℂ) (E := F)
+  let e := fun z ↦ (negDivisorTwistTensorEquiv F E x l z).toContinuousLinearEquivOfIsModuleTopology
+  have he := contMDiff_bundleMap_of_constant_coordinates (IB := 𝓘(ℂ)) (n := n)
       (fun z ↦ negDivisorTwistTensorEquiv F E x l z)
       (ProjectiveTensor.rid ℂ F).toLinearIsometry.toContinuousLinearMap
       fun _ _ hz w ↦ negDivisorTwistTensorEquiv_coordinates hz.1 w
-  · refine contMDiff_bundleMap_of_constant_coordinates
-      (fun z ↦ (negDivisorTwistTensorEquiv F E x l z).symm)
-      (ProjectiveTensor.rid ℂ F).symm.toLinearIsometry.toContinuousLinearMap ?_
-    intro a z hz v
-    rw [LinearIsometry.coe_toContinuousLinearMap, LinearIsometryEquiv.coe_toLinearIsometry,
-      LinearIsometryEquiv.eq_symm_apply]
-    simpa only [LinearEquiv.apply_symm_apply] using
-      (negDivisorTwistTensorEquiv_coordinates hz.2
-        ((negDivisorTwistTensorEquiv F E x l z).symm v)).symm
+  refine ContMDiffSection.mapEquiv (fun z ↦ negDivisorTwistTensorEquiv F E x l z) he ?_
+  have hi := contMDiff_bundle_symm (F₁ := PF) (F₂ := F) (IB := 𝓘(ℂ)) (n := n) e (by
+    simpa only [e, LinearEquiv.coe_toContinuousLinearEquivOfIsModuleTopology] using he)
+  simpa only [e, LinearEquiv.symm_toContinuousLinearEquivOfIsModuleTopology,
+    LinearEquiv.coe_toContinuousLinearEquivOfIsModuleTopology] using hi
 
 /-- The section comparison applies the fibrewise tensor identification at each point. -/
 @[simp] theorem negDivisorTwistSectionEquiv_apply {n : ℕ∞ω}

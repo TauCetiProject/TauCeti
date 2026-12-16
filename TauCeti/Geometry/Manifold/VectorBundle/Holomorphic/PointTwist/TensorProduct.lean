@@ -93,21 +93,6 @@ theorem pointTwistDiv_comp_signedPointTwistTensorEquiv (x z : X) :
       simp only [TensorProduct.map_tmul, TensorProduct.rid_tmul, LinearMap.id_apply]
       rfl
 
-open Classical in
-/-- The preferred chart of the signed twist multiplies a scalar coordinate by its transition
-factor and reads the underlying vector in the chart at the new centre. -/
-theorem signedPointTwistCore_trivializationAt_smul {x a z : X} {s : Bool}
-    (hzE : z ∈ (trivializationAt F E a).baseSet) (v : E z) (c : ℂ) :
-    (trivializationAt F (Twist x s).Fiber a ⟨z, c • (trivializationAt F E z ⟨z, v⟩).2⟩).2 =
-      (signedPointTwistFactor x s (decide (z = x)) (decide (a = x)) z * c) •
-        (trivializationAt F E a ⟨z, v⟩).2 := by
-  have hz := mem_baseSet_trivializationAt F E z
-  simp only [signedPointTwistCore_trivializationAt, signedPointTwistCore_localTriv_apply,
-    map_smul]
-  simp only [Trivialization.coordChangeL_apply _ _ ⟨hz, hzE⟩,
-    Trivialization.symm_apply_apply_mk _ hz]
-  exact smul_smul _ _ _
-
 private theorem signedPointTwistTensorEquiv_chart_tmul {x a z : X} {s : Bool}
     (hzE : z ∈ (trivializationAt F E a).baseSet)
     (v : E z) (c : ℂ) :
@@ -122,35 +107,6 @@ private theorem signedPointTwistTensorEquiv_chart_tmul {x a z : X} {s : Bool}
   rw [signedPointTwistTensorEquiv_tmul, signedPointTwistCore_trivializationAt_smul hzE,
     signedPointTwistCore_trivializationAt, signedPointTwistCore_localTriv_apply]
   simp only [hL, smul_eq_mul]
-
-section TensorCoordinates
-
-variable {L : X → Type*}
-  [∀ z, TopologicalSpace (L z)] [TopologicalSpace (TotalSpace ℂ L)] [FiberBundle ℂ L]
-  [∀ z, AddCommGroup (L z)] [∀ z, Module ℂ (L z)] [VectorBundle ℂ ℂ L]
-  [FiniteDimensional ℂ F] [∀ z, TopologicalSpace (E z ⊗[ℂ] L z)]
-  [∀ z, IsModuleTopology ℂ (E z ⊗[ℂ] L z)]
-
-local notation "EL" => (fun z : X ↦ E z ⊗[ℂ] L z)
-
-omit [ChartedSpace ℂ X] in
-/-- A coordinate formula on pure tensors determines the map on the entire tensor fibre
-when the second bundle is a line. -/
-theorem trivializationAt_tensorProduct_eq_rid_of_tmul {a z : X}
-    (hz : z ∈ (trivializationAt PF EL a).baseSet) (f : EL z → F)
-    (h : ∀ (v : E z) (c : L z), f (v ⊗ₜ[ℂ] c) =
-      (trivializationAt ℂ L a ⟨z, c⟩).2 • (trivializationAt F E a ⟨z, v⟩).2) (w : EL z) :
-    f w = ProjectiveTensor.rid ℂ F (trivializationAt PF EL a ⟨z, w⟩).2 := by
-  rw [tensorProduct_trivializationAt_baseSet] at hz
-  -- Trivialize the line factor and use the inverse right unitor to write w as a pure tensor.
-  let e := (trivializationAt ℂ L a).linearEquivAt ℂ z hz.2
-  let g := TensorProduct.congr (LinearEquiv.refl ℂ (E z)) e
-  obtain ⟨v, rfl⟩ := (g.trans (TensorProduct.rid ℂ (E z))).symm.surjective w
-  simp only [LinearEquiv.symm_trans_apply, TensorProduct.rid_symm_apply, g,
-    TensorProduct.congr_symm_tmul, h, tensorProduct_trivializationAt_apply,
-    TensorProduct.inCoordinates_tmul_of_mem hz.1 hz.2, ProjectiveTensor.rid_tmul]
-
-end TensorCoordinates
 
 variable [FiniteDimensional ℂ F] {x : X} {s : Bool}
   [∀ z, TopologicalSpace (E z ⊗[ℂ] (signedPointTwistCore ℂ (Bundle.Trivial X ℂ) x s).Fiber z)]
