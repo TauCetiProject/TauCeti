@@ -17,10 +17,10 @@ import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ZeroOneForm.Density
 /-!
 # Sobolev realization of the formal adjoint of a real Cauchy–Riemann operator
 
-On a complex curve with a conformal metric and a smooth real metric on the coefficient bundle,
-let `D` be a smooth real Cauchy–Riemann operator and `cov` an auxiliary smooth connection on the
-coefficient bundle. The operator `hD.formalAdjoint cov` built from them extends to a bounded
-real-linear map from `W^{1,q}` bundle-valued `(0,1)`-forms to `L^q` sections for `1 ≤ q < ∞`.
+On a compact complex curve with a conformal metric, fix a finite atlas of a complex vector
+bundle with a smooth real metric. Let `D` be a smooth real Cauchy–Riemann operator and `cov`
+an auxiliary smooth connection on the bundle. The operator `hD.formalAdjoint cov` extends to a
+bounded real-linear map from `W^{1,q}` forms of type `(0,1)` to `L^q` sections for `1 ≤ q < ∞`.
 When the fibre metric is Hermitian and `cov` preserves it, `hD.formalAdjoint cov` is the formal
 adjoint of `D` on smooth forms
 (`TauCeti.IsRealCauchyRiemannOperator.integral_inner_formalAdjoint`) and does not depend on `cov`

@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.ZeroOne.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
+import TauCeti.Topology.VectorBundle.Section
 import Mathlib.Geometry.Manifold.BumpFunction
 
 /-!
@@ -39,7 +40,7 @@ tangent vector read as `1`) and `Kᵢ` is the zeroth-order term
 trivialization of one-forms is defined (`TauCeti.FiniteBundleAtlas.contDiffOn_chartConformalFactor`,
 `TauCeti.FiniteBundleAtlas.contDiffOn_chartZeroOneZeroOrder`), a neighbourhood of the closure of
 the chart image, and `λᵢ` is positive there. This is the chart form McDuff–Salamon use to put `D*`
-in the form of a Cauchy–Riemann operator of `∂`-type.
+in the form of a Cauchy–Riemann operator of `∂`-type. More generally, `Kᵢ` is `C^n` if `D` is `C^n`.
 
 The proof writes `η` near the point as `∑ₖ rₖ eₖ` in the chart frame (`rₖ` the coordinates of `r`)
 and applies the Leibniz rule `D* (f e) = f D* e - e (grad f)`
@@ -96,6 +97,34 @@ namespace TauCeti
 namespace FiniteBundleAtlas
 
 open SmoothAlmostComplexStructure
+
+/-! ### Reading differentiable one-forms -/
+
+section RealBundle
+
+variable {M : Type*} [TopologicalSpace M] [ChartedSpace ℂ M] [IsManifold 𝓘(ℝ, ℂ) 2 M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, AddCommGroup (V x)]
+  [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)] [FiberBundle F V] [VectorBundle ℝ F V]
+  [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
+  (A : FiniteBundleAtlas ℂ M F V) (i : Fin A.n)
+
+/-- If a one-form is differentiable at a point, its reading evaluated at `1` is differentiable
+at the corresponding chart point. -/
+theorem differentiableAt_coord_apply_one [ContMDiffVectorBundle 1 F V 𝓘(ℝ, ℂ)]
+    {η : Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x}
+    {y : ℂ} (hy : y ∈ (A.chart i).target ∩ (A.chart i).symm ⁻¹' (A.tangentHom.triv i).baseSet)
+    (hη : MDifferentiableAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ →L[ℝ] F)) (fun x ↦
+      TotalSpace.mk' (ℂ →L[ℝ] F) (E := fun y ↦ TangentSpace 𝓘(ℝ, ℂ) y →L[ℝ] V y) x (η x))
+      ((A.chart i).symm y)) :
+    DifferentiableAt ℝ (fun z ↦ A.tangentHom.coord i η z 1) y := by
+  have hsymm : MDifferentiableAt 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (A.chart i).symm y :=
+    mdifferentiableAt_atlas_symm (chart_mem_atlas ℂ (A.center i)) hy.1
+  have hd := ((A.tangentHom.triv i).mdifferentiableAt_section_iff 𝓘(ℝ, ℂ) η hy.2).1 hη
+  rw [funext (A.tangentHom.coord_def i η), chart_tangentHom]
+  exact (hd.comp y hsymm).differentiableAt.clm_apply (differentiableAt_const (1 : ℂ))
+
+end RealBundle
 
 variable {M : Type*} [TopologicalSpace M] [ChartedSpace ℂ M] [IsManifold 𝓘(ℂ) ∞ M]
 
@@ -239,24 +268,6 @@ theorem coord_tangentHom_apply_one_eq_zero_iff
     rw [A.tangentHom.coord_eq_continuousLinearMapAt (i := i) (hxx.symm ▸ hx) θ,
       chart_tangentHom, hxx, h, map_zero, zero_apply]
 
-/-- If a one-form is differentiable at a point, its reading evaluated at `1` is differentiable
-at the corresponding chart point. -/
-theorem differentiableAt_coord_apply_one [ContMDiffVectorBundle 1 F V 𝓘(ℝ, ℂ)]
-    {η : Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x}
-    {y : ℂ} (hy : y ∈ (A.chart i).target ∩ (A.chart i).symm ⁻¹' (A.tangentHom.triv i).baseSet)
-    (hη : MDifferentiableAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ →L[ℝ] F)) (fun x ↦
-      TotalSpace.mk' (ℂ →L[ℝ] F) (E := fun y ↦ TangentSpace 𝓘(ℝ, ℂ) y →L[ℝ] V y) x (η x))
-      ((A.chart i).symm y)) :
-    DifferentiableAt ℝ (fun z ↦ A.tangentHom.coord i η z 1) y := by
-  have : IsManifold 𝓘(ℝ, ℂ) ∞ M := IsManifold.restrictScalars ℝ ‹_›
-  have hsymm : MDifferentiableAt 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (A.chart i).symm y :=
-    ((contMDiffOn_chart_symm (n := ∞)).contMDiffAt
-      ((A.chart i).open_target.mem_nhds hy.1)).mdifferentiableAt
-      (by simp)
-  have hd := ((A.tangentHom.triv i).mdifferentiableAt_section_iff 𝓘(ℝ, ℂ) η hy.2).1 hη
-  rw [show A.tangentHom.coord i η = _ from funext (A.tangentHom.coord_def i η), chart_tangentHom]
-  exact (hd.comp y hsymm).differentiableAt.clm_apply (differentiableAt_const (1 : ℂ))
-
 /-! ### The real chart frame and the zeroth-order coefficient -/
 
 variable [FiniteDimensional ℝ F]
@@ -273,29 +284,31 @@ theorem zeroOneFrame_def (k : Fin (finrank ℝ F)) (x : M) :
   rw [zeroOneFrame]
 
 /-- The chart frame forms vanish off the base set of the trivialization of one-forms. -/
-theorem zeroOneFrame_of_notMem (k : Fin (finrank ℝ F)) {x : M}
+@[simp] theorem zeroOneFrame_of_notMem (k : Fin (finrank ℝ F)) {x : M}
     (hx : x ∉ (A.tangentHom.triv i).baseSet) : A.zeroOneFrame i k x = 0 := by
   rw [zeroOneFrame_def, Trivialization.symmL_apply_of_notMem _ hx]
 
 /-- The chart frame of `(0,1)`-forms reads as the antilinear map with value `bₖ` at `1` at the
 points read from the base set of the trivialization of one-forms. -/
-theorem coord_zeroOneFrame (k : Fin (finrank ℝ F)) {y : ℂ}
+@[simp] theorem coord_zeroOneFrame (k : Fin (finrank ℝ F)) {y : ℂ}
     (hy : (A.chart i).symm y ∈ (A.tangentHom.triv i).baseSet) :
     A.tangentHom.coord i (A.zeroOneFrame i k) y = antilinearOfOneL F (finBasis ℝ F k) :=
   A.tangentHom.coord_symmL (i := i) hy _
 
-/-- The chart frame of `(0,1)`-forms is smooth on the base set of the trivialization of
-one-forms. -/
-theorem contMDiffOn_zeroOneFrame [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ)] (k : Fin (finrank ℝ F)) :
-    ContMDiffOn 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ →L[ℝ] F)) ∞
+/-- For a `C^n` real bundle, the chart frame of `(0,1)`-forms is `C^n` on the base set of the
+trivialization of one-forms. -/
+theorem contMDiffOn_zeroOneFrame {n : ℕ∞ω} [ENat.LEInfty n]
+    [ContMDiffVectorBundle n F V 𝓘(ℝ, ℂ)] (k : Fin (finrank ℝ F)) :
+    ContMDiffOn 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ →L[ℝ] F)) n
       (fun x ↦ TotalSpace.mk' (ℂ →L[ℝ] F) (E := fun y ↦ TangentSpace 𝓘(ℝ, ℂ) y →L[ℝ] V y) x
         (A.zeroOneFrame i k x)) (A.tangentHom.triv i).baseSet := by
+  have : IsManifold 𝓘(ℝ, ℂ) ∞ M := IsManifold.restrictScalars ℝ ‹_›
   simpa only [zeroOneFrame_def] using
     (A.tangentHom.triv i).contMDiffOn_section_symmL subset_rfl
       (contMDiffOn_const (c := antilinearOfOneL F (finBasis ℝ F k)))
 
 /-- The chart frame of `(0,1)`-forms consists of `(0,1)`-forms. -/
-theorem isZeroOneForm_zeroOneFrame (k : Fin (finrank ℝ F)) (x : M) :
+@[simp] theorem isZeroOneForm_zeroOneFrame (k : Fin (finrank ℝ F)) (x : M) :
     (ofComplexManifold ℂ M).IsZeroOneForm (A.zeroOneFrame i k x) := by
   by_cases hx : x ∈ (A.tangentHom.triv i).baseSet
   case neg =>
@@ -312,7 +325,7 @@ theorem isZeroOneForm_zeroOneFrame (k : Fin (finrank ℝ F)) (x : M) :
 
 /-- The chart frame of `(0,1)`-forms does not vanish on the base set of the trivialization of
 one-forms. -/
-theorem zeroOneFrame_ne_zero (k : Fin (finrank ℝ F)) {x : M}
+@[simp] theorem zeroOneFrame_ne_zero (k : Fin (finrank ℝ F)) {x : M}
     (hx : x ∈ (A.tangentHom.triv i).baseSet) : A.zeroOneFrame i k x ≠ 0 := by
   intro h
   have h1 := congrArg (· 1)
@@ -330,12 +343,9 @@ theorem isSubbundleFrameOn_zeroOneFrame [∀ x, ContinuousSMul ℂ (V x)]
     (k : Fin (finrank ℝ F)) :
     IsSubbundleFrameOn (ℂ →L[ℝ] F) ((ofComplexManifold ℂ M).zeroOneFormSubmodule (V := V))
       (fun _ : ι ↦ A.zeroOneFrame i k) (A.tangentHom.triv i).baseSet where
-  continuousOn _ := by
-    refine ((A.tangentHom.triv i).continuousOn_symm.comp
-      (continuousOn_id.prodMk (continuousOn_const (c := antilinearOfOneL F (finBasis ℝ F k))))
-      (fun _ hx ↦ ⟨hx, mem_univ _⟩)).congr ?_
-    intro x hx
-    simp only [Function.comp_apply, id_eq, zeroOneFrame_def, Trivialization.symmL_apply _ hx]
+  continuousOn _ :=
+    (A.tangentHom.triv i).continuousOn_mk_symmL (𝕜 := ℝ)
+      (antilinearOfOneL F (finBasis ℝ F k))
   linearIndependent hx := linearIndependent_unique_iff.2 (A.zeroOneFrame_ne_zero i k hx)
   span_eq {x} hx := by
     have : FiniteDimensional ℂ F := Module.finite_of_finrank_eq_succ (n := 0) hF
@@ -422,12 +432,13 @@ theorem continuousLinearMapAt_zeroOneFrame_mgradient {y : ℂ}
       (IsManifold.chart_mem_maximalAtlas (A.center i))
       (f := fun x' ↦ g (A.chart i x')) (h := g) (fun _ _ ↦ rfl) (y := x) hx
     rw [(A.chart i).right_inv hy.1] at hder
-    rw [← h, TauCeti.Manifold.inner_mgradient, mvfderiv, ContinuousLinearMap.comp_apply,
-      hder]
+    rw [← h, TauCeti.Manifold.inner_mgradient, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+      NormedSpace.fromTangentSpace_apply, hder]
     have hT := TangentBundle.continuousLinearMapAt_trivializationAt (I := 𝓘(ℝ, ℂ)) hx
-    change fderiv ℝ g y (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (extChartAt 𝓘(ℝ, ℂ) (A.center i)) x
-      (Tt.symmL ℝ x u)) = _
-    rw [← hT]
+    -- In the model space, extending the chart composes it with the identity.
+    rw [extChartAt_coe, modelWithCornersSelf_coe, Function.id_comp] at hT
+    -- The intermediate tangent space at the chart point is definitionally the model plane.
+    erw [ContinuousLinearMap.comp_apply, ← hT]
     exact congrArg (fderiv ℝ g y) (Tt.continuousLinearMapAt_symmL (R := ℝ) hxT u)
   have ht : A.chartConformalFactor i y • t =
       fderiv ℝ g y 1 • (1 : ℂ) + fderiv ℝ g y Complex.I • Complex.I := by
@@ -437,10 +448,8 @@ theorem continuousLinearMapAt_zeroOneFrame_mgradient {y : ℂ}
   have hframe := A.coord_zeroOneFrame i k hy.2
   rw [coord_tangentHom, ContinuousLinearMap.inCoordinates] at hframe
   have h := DFunLike.congr_fun hframe t
-  change (A.triv i).continuousLinearMapAt ℝ x
-    (A.zeroOneFrame i k x (Tt.symmL ℝ x (Tt.continuousLinearMapAt ℝ x w))) =
-      antilinearOfOneL F (finBasis ℝ F k) t at h
-  rw [Tt.symmL_continuousLinearMapAt hxT] at h
+  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
+    Tt.symmL_continuousLinearMapAt hxT] at h
   refine h.trans ?_
   rw [eq_inv_smul_iff₀ (A.chartConformalFactor_pos i hy.1).ne']
   rw [← map_smul, ht, map_add, map_smul, map_smul,
@@ -457,7 +466,8 @@ variable [RiemannianBundle V]
   (cov : _root_.CovariantDerivative 𝓘(ℝ, ℂ) F V)
 
 /-- **Leibniz expansion of `D*` in the chart frame.** Over the base set of the trivialization of
-one-forms, for a locally `(0,1)`-form `η` with coordinates `rₖ` in the chart frame `eₖ`,
+one-forms, suppose that `η` is locally a `(0,1)`-form and its reading at `1` is differentiable at
+the chart point. Writing `rₖ` for its coordinates in the chart frame `eₖ`, we have
 `D* η = ∑ₖ (rₖ D* eₖ - eₖ (grad rₖ))`. -/
 theorem formalAdjoint_eq_sum_zeroOneFrame {η : Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x}
     {x : M} (hx : x ∈ (A.tangentHom.triv i).baseSet)
@@ -477,10 +487,9 @@ theorem formalAdjoint_eq_sum_zeroOneFrame {η : Π x : M, TangentSpace 𝓘(ℝ,
     have hc : DifferentiableAt ℝ (fun z ↦ (finBasis ℝ F).coord k (A.tangentHom.coord i η z 1))
         (A.chart i x) :=
       (LinearMap.toContinuousLinearMap ((finBasis ℝ F).coord k)).differentiableAt.comp _ hr
-    have hch : MDifferentiableAt 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (extChartAt 𝓘(ℝ, ℂ) (A.center i)) x :=
-      mdifferentiableAt_extChartAt hx'.1
-    exact (hc.mdifferentiableAt.comp x (by simpa using hch) : _)
-  have hE (k : Fin (finrank ℝ F)) := ((A.contMDiffOn_zeroOneFrame i k).contMDiffAt
+    exact hc.mdifferentiableAt.comp x
+      (mdifferentiableAt_atlas (chart_mem_atlas ℂ (A.center i)) hx'.1)
+  have hE (k : Fin (finrank ℝ F)) := ((A.contMDiffOn_zeroOneFrame (n := ∞) i k).contMDiffAt
     ((A.tangentHom.triv i).open_baseSet.mem_nhds hx)).mdifferentiableAt (by simp)
   have hRE (k : Fin (finrank ℝ F)) := (hR k).smul_section (hE k)
   have hev : ∀ᶠ x' in 𝓝 x, η x' = (∑ k, R k • A.zeroOneFrame i k) x' := by
@@ -546,30 +555,31 @@ theorem coord_formalAdjoint_eq
   simp only [Basis.coord_apply, smul_comm (_ : ℝ) Complex.I, ← Finset.smul_sum, b.sum_repr]
   rfl
 
-variable [IsContMDiffRiemannianBundle 𝓘(ℝ, ℂ) ∞ F V]
+variable {n : ℕ∞ω} [ENat.LEInfty n] [IsContMDiffRiemannianBundle 𝓘(ℝ, ℂ) n F V]
   [_root_.CovariantDerivative.ContMDiffCovariantDerivative cov ∞]
 
-/-- **Smoothness of the zeroth-order term of `D*`.** For a smooth connection,
-the zeroth-order term of the formal adjoint of a smooth real Cauchy–Riemann operator in chart `i` is
-smooth on the points of the chart target read from the base set of the trivialization of
-one-forms, an open set containing the closure of the chart image. -/
+/-- **Regularity of the zeroth-order term of `D*`.** For a smooth connection, a `C^n` fibre metric
+and a `C^n` operator, the zeroth-order coefficient is `C^n` on the overlap of the chart target
+and the inverse image of the base set of the one-form trivialization. This open set contains
+the closure of the chart image. -/
 theorem contDiffOn_chartZeroOneZeroOrder
-    (hDs : ContMDiffCovariantDerivativeOn F ∞ D univ) :
-    ContDiffOn ℝ ∞ (A.chartZeroOneZeroOrder i (hD.formalAdjoint cov))
+    (hDs : ContMDiffCovariantDerivativeOn F n D univ) :
+    ContDiffOn ℝ n (A.chartZeroOneZeroOrder i (hD.formalAdjoint cov))
       ((A.chart i).target ∩ (A.chart i).symm ⁻¹' (A.tangentHom.triv i).baseSet) := by
   have : IsManifold 𝓘(ℝ, ℂ) ∞ M := IsManifold.restrictScalars ℝ ‹_›
   have := A.t2Space
+  have : ContMDiffVectorBundle n F V 𝓘(ℝ, ℂ) := .of_le ENat.LEInfty.out
   refine ContDiffOn.sum fun k _ ↦ contDiffOn_const.smulRight ?_
   intro y₀ hy₀
-  -- Cut the frame form off near the point; `D*` of the cut-off form is smooth, and agrees with
-  -- `D*` of the frame form near the point.
+  -- Applying `D*` to a smooth cutoff of the frame form gives a `C^n` section agreeing
+  -- with `D*` of the original frame form near the point.
   obtain ⟨ρ, -, hρ⟩ := (SmoothBumpFunction.nhds_basis_tsupport (I := 𝓘(ℝ, ℂ))
     ((A.chart i).symm y₀)).mem_iff.mp ((A.tangentHom.triv i).open_baseSet.mem_nhds hy₀.2)
   set η₀ := (ρ : M → ℝ) • A.zeroOneFrame i k
   have hη₀ : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ →L[ℝ] F)) ∞ fun x ↦
       TotalSpace.mk' (ℂ →L[ℝ] F) (E := fun y ↦ TangentSpace 𝓘(ℝ, ℂ) y →L[ℝ] V y) x (η₀ x) :=
     ρ.contMDiff.contMDiffOn.smul_section_of_tsupport (A.tangentHom.triv i).open_baseSet hρ
-      (A.contMDiffOn_zeroOneFrame i k)
+      (A.contMDiffOn_zeroOneFrame (n := ∞) i k)
   have hc := A.contDiffOn_coord (hD.contMDiff_formalAdjoint_of_complex_vectorBundle cov hDs hη₀) i
   have hb : (A.chart i).symm y₀ ∈ (A.triv i).baseSet :=
     (A.mem_tangentHom_triv_baseSet_iff.1 hy₀.2).2

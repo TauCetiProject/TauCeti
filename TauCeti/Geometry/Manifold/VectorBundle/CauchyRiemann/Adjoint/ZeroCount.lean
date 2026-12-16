@@ -14,9 +14,9 @@ public import TauCeti.Topology.VectorBundle.Orientation.SectionIndex.AntiCauchyR
 /-!
 # The zero count for the kernel of the formal adjoint of a real Cauchy–Riemann operator
 
-Let `L` be a smooth complex line bundle over a compact Riemann surface `M`, `D` a smooth real
+Let `L` be a smooth complex line bundle over a compact Riemann surface `M`, `D` a `C^n` real
 Cauchy–Riemann operator on `L`, and `D*` the operator given by the formal adjoint formula
-for a conformal metric on `M`, a smooth real metric on `L` and a smooth connection. This file
+for a conformal metric on `M`, a `C^n` real metric on `L` and a smooth connection. This file
 proves that a smooth `(0,1)`-form `η` with `D* η = 0` and finitely many zeros has at most
 `-(c₁(L)[M] + χ(M))` zeros
 (`TauCeti.IsRealCauchyRiemannOperator.`
@@ -24,8 +24,8 @@ proves that a smooth `(0,1)`-form `η` with `D* η = 0` and finitely many zeros 
 On a connected `M` with `c₁(L)[M] + χ(M) > 0` the kernel of `D*` is therefore zero
 (`TauCeti.IsRealCauchyRiemannOperator.`
 `eq_zero_of_evalFundamentalClass_add_eulerChar_pos_of_mem_kerFormalAdjoint`).
-For a Hermitian metric on `L` and a metric connection, the kernel of `D*` represents the cokernel
-of `D`. This gives the surjectivity half of the vanishing theorem for line bundles
+For smooth `D`, a smooth Hermitian metric and a metric connection, the kernel of `D*` represents
+the cokernel of `D`. This gives the surjectivity half of the vanishing theorem for line bundles
 (McDuff–Salamon, Theorem C.1.10 (iii)). The injectivity half is
 `TauCeti.IsRealCauchyRiemannOperator.eq_zero_of_evalFundamentalClass_complexEulerClass_neg`.
 
@@ -233,12 +233,12 @@ open scoped RealInnerProductSpace
 
 variable [RiemannianBundle L] [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, ℂ) x)]
   [IsContMDiffRiemannianBundle 𝓘(ℝ, ℂ) ∞ ℂ (fun x : M ↦ TangentSpace 𝓘(ℝ, ℂ) x)]
-  [IsContMDiffRiemannianBundle 𝓘(ℝ, ℂ) ∞ ℂ L]
+  {n : ℕ∞ω} [ENat.LEInfty n] [IsContMDiffRiemannianBundle 𝓘(ℝ, ℂ) n ℂ L]
   {D : (Π x : M, L x) → Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] L x}
   (hD : IsRealCauchyRiemannOperator ℂ (ofComplexManifold ℂ M) D)
   (cov : _root_.CovariantDerivative 𝓘(ℝ, ℂ) ℂ L)
   [_root_.CovariantDerivative.ContMDiffCovariantDerivative cov ∞]
-  (hDs : ContMDiffCovariantDerivativeOn ℂ ∞ D univ)
+  (hDs : ContMDiffCovariantDerivativeOn ℂ n D univ)
   (hJ : ∀ x (u v : TangentSpace 𝓘(ℝ, ℂ) x),
     ⟪ofComplexManifold ℂ M x u, ofComplexManifold ℂ M x v⟫ = ⟪u, v⟫)
   {η : Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] L x}
@@ -248,7 +248,7 @@ of `D*` in chart `i`. -/
 private def chartBound (A : FiniteBundleAtlas ℂ M ℂ L) (i : Fin A.n) (y : ℂ) : ℝ :=
   A.chartConformalFactor i y * ‖A.chartZeroOneZeroOrder i (hD.formalAdjoint cov) y‖ / 2
 
-omit [IsContMDiffRiemannianBundle 𝓘(ℝ, ℂ) ∞ ℂ L]
+omit [IsContMDiffRiemannianBundle 𝓘(ℝ, ℂ) n ℂ L] [ENat.LEInfty n]
   [_root_.CovariantDerivative.ContMDiffCovariantDerivative cov ∞] in
 include hJ in
 /-- **The readings of the kernel of `D*` in the trivializations `chartTriv A i`.** On the image of
@@ -309,8 +309,8 @@ variable [T2Space M] [CompactSpace M]
 
 include hD hDs hJ in
 /-- **The zero count for the kernel of the formal adjoint.** On a compact Riemann surface `M`, let
-`D` be a smooth real Cauchy–Riemann operator on a smooth complex line bundle `L`, and `D*` its
-formal adjoint for a conformal metric and a smooth connection. A smooth `(0,1)`-form `η` with
+`D` be a `C^n` real Cauchy–Riemann operator on a smooth complex line bundle `L`, and `D*` the
+operator built from the metric and a smooth connection. A smooth `(0,1)`-form `η` with
 `D* η = 0` and finitely many zeros has at most `-(c₁(L)[M] + χ(M))` zeros. -/
 theorem ncard_le_neg_evalFundamentalClass_add_eulerChar_of_mem_kerFormalAdjoint
     (hη : η ∈ hD.kerFormalAdjoint cov) (hZ : {x | η x = 0}.Finite) :

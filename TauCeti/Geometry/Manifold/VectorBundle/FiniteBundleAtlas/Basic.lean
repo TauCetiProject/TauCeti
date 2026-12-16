@@ -259,7 +259,7 @@ theorem t2Space [T2Space E] : T2Space M := by
   · have hxs := A.dom_subset_chart_source i hx
     have hys := A.closure_dom_subset_source i hy
     obtain ⟨U, V, hu, hv, hd⟩ := t2_separation_nhds
-      (show A.chart i x ≠ A.chart i y from fun h ↦ hxy ((A.chart i).injOn hxs hys h))
+      (((A.chart i).injOn.ne_iff hxs hys).2 hxy)
     exact ⟨_, ((A.chart i).continuousAt hxs).preimage_mem_nhds hu,
       _, ((A.chart i).continuousAt hys).preimage_mem_nhds hv, hd.preimage (A.chart i)⟩
   · exact ⟨_, (A.isOpen_dom i).mem_nhds hx, _, isClosed_closure.isOpen_compl.mem_nhds hy,
