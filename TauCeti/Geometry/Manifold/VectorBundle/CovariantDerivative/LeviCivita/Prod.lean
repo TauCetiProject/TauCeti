@@ -160,8 +160,9 @@ theorem alongMap_leviCivitaConnection_prodMk_const (q : N) {x : M}
     funext y
     apply (tangentSpaceProdEquiv (I := I) (J := J) (y, q)).injective
     rw [tangentSpaceProdEquiv_prodVectorField, tangentSpaceProdEquiv_apply, mfderiv_prod_left]
-    -- In the product of the model fibres, the linear inclusion evaluates as `(Y y, 0)`.
-    rfl
+    -- `rw` cannot use `inl_apply`: the goal has type `TangentSpace (I.prod J) (y, q)`, which is the
+    -- product of the tangent spaces only after unfolding `TangentSpace`.
+    exact ContinuousLinearMap.inl_apply (R := ℝ) (Y y)
   have hι : MDifferentiableAt I (I.prod J) (fun y : M ↦ (y, q)) x :=
     mdifferentiableAt_id.prodMk mdifferentiableAt_const
   rw [hfield, alongMap_pullback (J := I) (leviCivitaConnection (I.prod J) (M × N))

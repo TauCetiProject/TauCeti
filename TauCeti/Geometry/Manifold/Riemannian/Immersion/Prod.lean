@@ -83,6 +83,8 @@ theorem isMinimalImmersion_prodMk_const (q : N) :
     (contMDiff_id.prodMk contMDiff_const) (fun x v w ↦ ?_)
     (immersionSecondFundamentalFormAt_prodMk_const q)
   rw [mfderiv_prod_left]
+  -- `exact` identifies `inl v` with `(v, 0)`. `rw` cannot use `inl_apply`: the vectors have type
+  -- `TangentSpace (I.prod J) (x, q)`, a product only after unfolding `TangentSpace`.
   exact inner_tangentSpace_prod_mk_zero (x, q) v w
 
 end TauCeti.Manifold

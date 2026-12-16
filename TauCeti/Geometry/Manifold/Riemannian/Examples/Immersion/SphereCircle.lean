@@ -70,7 +70,7 @@ theorem ricciTensor_nonneg (p : S² × S¹) (v : TangentSpace I p) :
   exact real_inner_self_nonneg
 
 /-- The Ricci curvature of `S² × S¹` vanishes in the directions of the circle. -/
-theorem ricciTensor_tangentSpaceProdEquiv_symm_zero_left (p : S² × S¹)
+theorem ricciTensor_tangentSpaceProdEquiv_symm_zero_mk (p : S² × S¹)
     (w : TangentSpace (𝓡 1) p.2) :
     (leviCivitaConnection I (S² × S¹)).ricciTensor p ((tangentSpaceProdEquiv p).symm (0, w))
       ((tangentSpaceProdEquiv p).symm (0, w)) = 0 := by
@@ -91,12 +91,12 @@ theorem not_forall_ricciTensor_pos :
     rw [Ne, ContinuousLinearEquiv.map_eq_zero_iff, Prod.mk_eq_zero]
     exact fun h ↦ hw h.2
   have := h (x, θ) _ hv
-  rw [ricciTensor_tangentSpaceProdEquiv_symm_zero_left] at this
+  rw [ricciTensor_tangentSpaceProdEquiv_symm_zero_mk] at this
   exact lt_irrefl _ this
 
 /-- Distinct sphere slices are minimal isometric immersions with disjoint ranges in a
 product whose Ricci curvature is nonnegative but not positive. -/
-theorem isMinimalImmersion_prodMk_const_and_ricciTensor_nonneg_and_disjoint
+theorem isMinimalImmersion_prodMk_const_and_ricciTensor_nonneg_and_not_forall_pos_and_disjoint
     {θ₁ θ₂ : S¹} (h : θ₁ ≠ θ₂) :
     IsMinimalImmersion (𝓡 2) (leviCivitaConnection I (S² × S¹)) (fun x : S² ↦ (x, θ₁)) ∧
       IsMinimalImmersion (𝓡 2) (leviCivitaConnection I (S² × S¹)) (fun x : S² ↦ (x, θ₂)) ∧
@@ -112,8 +112,9 @@ theorem isMinimalImmersion_prodMk_const_and_ricciTensor_nonneg_and_disjoint
       exact h (congrArg Prod.snd hx).symm⟩
 
 /-- There exist two disjoint minimal isometric sphere slices in `S² × S¹`, whose Ricci
-curvature is nonnegative but not positive. The circle coordinates can be chosen antipodal. -/
-theorem exists_isMinimalImmersion_and_ricciTensor_nonneg_and_disjoint :
+curvature is nonnegative but not positive. -/
+theorem
+    exists_isMinimalImmersion_prodMk_const_and_ricciTensor_nonneg_and_not_forall_pos_and_disjoint :
     ∃ θ₁ θ₂ : S¹,
       IsMinimalImmersion (𝓡 2) (leviCivitaConnection I (S² × S¹)) (fun x : S² ↦ (x, θ₁)) ∧
       IsMinimalImmersion (𝓡 2) (leviCivitaConnection I (S² × S¹)) (fun x : S² ↦ (x, θ₂)) ∧
@@ -128,6 +129,7 @@ theorem exists_isMinimalImmersion_and_ricciTensor_nonneg_and_disjoint :
     intro heq
     have hc := congrArg (fun θ : S¹ ↦ θ.val 0) heq
     norm_num [θ₁, θ₂] at hc
-  exact ⟨θ₁, θ₂, isMinimalImmersion_prodMk_const_and_ricciTensor_nonneg_and_disjoint h⟩
+  exact ⟨θ₁, θ₂,
+    isMinimalImmersion_prodMk_const_and_ricciTensor_nonneg_and_not_forall_pos_and_disjoint h⟩
 
 end TauCeti.Manifold.SphereCircle
