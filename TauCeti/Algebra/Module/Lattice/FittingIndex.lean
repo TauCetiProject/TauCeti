@@ -209,30 +209,22 @@ theorem fittingDegree_quotient_comap_eq_add (hv : ∀ x, 0 ≤ v x)
   have := Submodule.finitePresentation_quotient_comap_subtype_of_valuationRing hC hD
   have := Submodule.finitePresentation_quotient_comap_subtype_of_valuationRing
     (Module.Finite.iff_fg.1 ‹Module.Finite R A›) hC
-  -- The sequence `0 → C ⧸ D → A ⧸ D → A ⧸ C → 0`.
-  let i : (C ⧸ D.comap C.subtype) →ₗ[R] A ⧸ D.comap A.subtype :=
-    Submodule.mapQ _ _ (Submodule.inclusion hCA) fun x hx ↦ by simpa using hx
-  let q : (A ⧸ D.comap A.subtype) →ₗ[R] A ⧸ C.comap A.subtype :=
-    Submodule.mapQ _ _ LinearMap.id fun x hx ↦ by simpa using hDC hx
-  refine (v.fittingDegree_eq_add_of_exact hv (i := i) (q := q) ?_ ?_ ?_).trans (add_comm _ _)
-  · refine (injective_iff_map_eq_zero i).2 fun x hx ↦ ?_
-    obtain ⟨x, rfl⟩ := Submodule.mkQ_surjective _ x
-    simpa [i, Submodule.Quotient.mk_eq_zero] using hx
-  · intro x
-    obtain ⟨x, rfl⟩ := Submodule.mkQ_surjective _ x
-    exact ⟨Submodule.mkQ _ x, rfl⟩
-  · intro x
-    obtain ⟨x, rfl⟩ := Submodule.mkQ_surjective _ x
-    simp only [q, i, Submodule.mkQ_apply, Submodule.mapQ_apply, LinearMap.id_apply,
-      Submodule.Quotient.mk_eq_zero, Submodule.mem_comap, Submodule.subtype_apply]
-    constructor
-    · intro hx
-      exact ⟨Submodule.mkQ _ ⟨x, hx⟩, rfl⟩
-    · rintro ⟨y, hy⟩
-      obtain ⟨y, rfl⟩ := Submodule.mkQ_surjective _ y
-      rw [Submodule.mkQ_apply, Submodule.mapQ_apply, Submodule.Quotient.eq] at hy
-      have hy' : (y : V) - x ∈ C := hDC (by simpa using hy)
-      simpa using C.sub_mem y.property hy'
+  -- The cokernel sequence `0 → C ⧸ D → A ⧸ D → A ⧸ C → 0` of `D → C → A`.
+  let f := Submodule.inclusion hDC
+  let g := Submodule.inclusion hCA
+  have hf : LinearMap.range f = D.comap C.subtype := Submodule.range_inclusion _ _ _
+  have hg : LinearMap.range g = C.comap A.subtype := Submodule.range_inclusion _ _ _
+  -- `g ∘ₗ f` is by definition the inclusion `D → A`.
+  have hgf : LinearMap.range (g ∘ₗ f) = D.comap A.subtype :=
+    Submodule.range_inclusion _ _ (hDC.trans hCA)
+  have := Module.FinitePresentation.of_equiv (Submodule.quotEquivOfEq _ _ hf.symm)
+  have := Module.FinitePresentation.of_equiv (Submodule.quotEquivOfEq _ _ hg.symm)
+  rw [← v.fittingDegree_congr (Submodule.quotEquivOfEq _ _ hgf),
+    ← v.fittingDegree_congr (Submodule.quotEquivOfEq _ _ hg),
+    ← v.fittingDegree_congr (Submodule.quotEquivOfEq _ _ hf)]
+  exact (v.fittingDegree_eq_add_of_exact hv
+    (f.cokerToCokerComp_injective g (Submodule.inclusion_injective hCA))
+    (Submodule.factor_surjective _) (f.exact_cokerToCokerComp_factor g)).trans (add_comm _ _)
 
 /-- **Fargues's index may be computed with any common full sublattice.** For finitely generated
 `A` and `B` and a full lattice `D ≤ A ⊓ B`, `χ(A, B) = deg (A ⧸ D) - deg (B ⧸ D)`. -/
