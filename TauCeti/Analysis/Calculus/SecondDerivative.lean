@@ -87,6 +87,8 @@ Morse-theoretic definitions that use them.
 * `TauCeti.fderiv_fderiv_comp_apply_of_fderiv_eq_zero`: for `C²` maps, where the differential of
   the outer function vanishes, the second derivative of a composition is the pullback of the
   second derivative along the differential of the inner function.
+* `TauCeti.fderiv_apply_fderiv_fderiv_of_eventually_comp_eq`: if `f ∘ φ` is locally constant, then
+  `Df(D²φ(v, w)) = -D²f(Dφ v, Dφ w)`.
 * `TauCeti.fderiv_fderiv_slice_right_apply`: the second derivative of the restriction of a map on
   a product to a fibre is its second derivative on fibre directions.
 * `TauCeti.contDiffAt_fderiv_fderiv_slice_right`: the fibre second derivatives of a `C^{n+2}`
@@ -329,6 +331,19 @@ theorem fderiv_fderiv_comp_apply_of_fderiv_eq_zero {f : E → G} {φ : F → E} 
     fderiv 𝕜 (fderiv 𝕜 (f ∘ φ)) b v w =
       fderiv 𝕜 (fderiv 𝕜 f) (φ b) (fderiv 𝕜 φ b v) (fderiv 𝕜 φ b w) := by
   simp [fderiv_fderiv_comp_apply hf hφ, hc]
+
+/-- **Differentiating `f ∘ φ = c` twice.** If `f` is `C²` at `φ b`, `φ` is `C²` at `b`, and `f ∘ φ`
+is constant near `b`, then `Df(φ b)(D²φ(v, w)) = -D²f(φ b)(Dφ v, Dφ w)`. -/
+theorem fderiv_apply_fderiv_fderiv_of_eventually_comp_eq {f : E → G} {φ : F → E} {b : F} {c : G}
+    (hf : ContDiffAt 𝕜 2 f (φ b)) (hφ : ContDiffAt 𝕜 2 φ b) (h : ∀ᶠ y in 𝓝 b, f (φ y) = c)
+    (v w : F) :
+    fderiv 𝕜 f (φ b) (fderiv 𝕜 (fderiv 𝕜 φ) b v w) =
+      -fderiv 𝕜 (fderiv 𝕜 f) (φ b) (fderiv 𝕜 φ b v) (fderiv 𝕜 φ b w) := by
+  have h0 : fderiv 𝕜 (fderiv 𝕜 (f ∘ φ)) b = 0 := by
+    have hc : f ∘ φ =ᶠ[𝓝 b] fun _ ↦ c := h
+    simp [hc.fderiv.fderiv_eq]
+  rw [eq_neg_iff_add_eq_zero, add_comm, ← fderiv_fderiv_comp_apply hf hφ, h0]
+  simp
 
 /-- The second derivative of the restriction `y ↦ f (a, y)` of a `C²` map on a product to a fibre
 is the second derivative of `f` evaluated on fibre directions. -/
