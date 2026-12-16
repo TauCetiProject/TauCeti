@@ -51,7 +51,7 @@ section
 variable [Mul H] [One H] {m : Measure H} {F : ℕ → Set H} {C c : ℝ≥0∞}
 
 /-- A subsequence has the same tempering constant. -/
-theorem subseq (h : IsTemperedFoelner m F C) {φ : ℕ → ℕ} (hφ : StrictMono φ) :
+theorem comp_strictMono (h : IsTemperedFoelner m F C) {φ : ℕ → ℕ} (hφ : StrictMono φ) :
     IsTemperedFoelner m (F ∘ φ) C where
   compact j := h.compact (φ j)
   measurable j := h.measurable (φ j)
@@ -67,10 +67,10 @@ theorem subseq (h : IsTemperedFoelner m F C) {φ : ℕ → ℕ} (hφ : StrictMon
 /-- Removing any finite initial segment preserves the tempering constant. -/
 theorem tail (h : IsTemperedFoelner m F C) (n : ℕ) :
     IsTemperedFoelner m (fun j ↦ F (j + n)) C :=
-  h.subseq (φ := fun j ↦ j + n) (fun _ _ hlt ↦ Nat.add_lt_add_right hlt n)
+  h.comp_strictMono (φ := fun j ↦ j + n) (fun _ _ hlt ↦ Nat.add_lt_add_right hlt n)
 
 /-- A positive finite change of scale preserves the bound and the Følner ratios. -/
-theorem smul (h : IsTemperedFoelner m F C) (hc : c ≠ 0) (ht : c ≠ ∞) :
+theorem smul_measure (h : IsTemperedFoelner m F C) (hc : c ≠ 0) (ht : c ≠ ∞) :
     IsTemperedFoelner (c • m) F C where
   compact := h.compact
   measurable := h.measurable
@@ -89,17 +89,18 @@ theorem smul (h : IsTemperedFoelner m F C) (hc : c ≠ 0) (ht : c ≠ ∞) :
     exact h.tendsto K hK h1
 
 /-- The choice of normalization of Haar measure does not affect this property. -/
-theorem smul_iff (hc : c ≠ 0) (ht : c ≠ ∞) :
+theorem smul_measure_iff (hc : c ≠ 0) (ht : c ≠ ∞) :
     IsTemperedFoelner (c • m) F C ↔ IsTemperedFoelner m F C := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h.smul hc ht⟩
+  refine ⟨fun h ↦ ?_, fun h ↦ h.smul_measure hc ht⟩
   simpa only [smul_smul, ENNReal.inv_mul_cancel hc ht, one_smul] using
-    h.smul (ENNReal.inv_ne_zero.mpr ht) (ENNReal.inv_ne_top.mpr hc)
+    h.smul_measure (ENNReal.inv_ne_zero.mpr ht) (ENNReal.inv_ne_top.mpr hc)
 
 end
 
 /-- The whole space works on every compact group with a nonzero finite measure.
 In particular this applies to the counting measure of a finite group. -/
-theorem univ [Monoid H] [CompactSpace H] (m : Measure H) [NeZero m] [IsFiniteMeasure m] :
+theorem univ_of_isFiniteMeasure [Monoid H] [CompactSpace H] (m : Measure H) [NeZero m]
+    [IsFiniteMeasure m] :
     IsTemperedFoelner m (fun _ ↦ Set.univ) 1 where
   compact _ := isCompact_univ
   measurable _ := MeasurableSet.univ

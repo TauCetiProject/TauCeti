@@ -75,6 +75,8 @@ the coordinate `u` makes the form negative.
   `B - Gᴴ * A * G` is that of `B` minus that of `A` pulled back along `G`.
 * `Matrix.star_dotProduct_conjTranspose_mul_mulVec`: the sesquilinear form of `Aᴴ * B` pulls back
   the standard form along `A` and `B`.
+* `Matrix.star_mulVec_dotProduct`: moving a matrix across `⟨x, y⟩ = star x ⬝ᵥ y` replaces it
+  by its conjugate transpose.
 * `Matrix.star_mulVec_dotProduct_mulVec_of_conjTranspose_mul_eq`: if `Sᴴ * G₁ = G₂ * T`, then
   `star (S *ᵥ ξ) ⬝ᵥ (G₁ *ᵥ η) = star ξ ⬝ᵥ (G₂ *ᵥ (T *ᵥ η))`.
 * `Matrix.IsHermitian.star_dotProduct_mulVec_eq_mul_conjTranspose_of_mul_eq_smul_one`: if `G₂` is
@@ -215,6 +217,13 @@ theorem Matrix.star_dotProduct_conjTranspose_mul_mulVec {k l₁ l₂ α : Type*}
     (B : Matrix k l₂ α) (x : l₁ → α) (y : l₂ → α) :
     star x ⬝ᵥ (Aᴴ * B) *ᵥ y = star (A *ᵥ x) ⬝ᵥ B *ᵥ y := by
   rw [← mulVec_mulVec, dotProduct_mulVec, star_mulVec]
+
+/-- Moving a matrix across the form `⟨x, y⟩ = star x ⬝ᵥ y` replaces it by its conjugate transpose:
+`star (M *ᵥ x) ⬝ᵥ y = star x ⬝ᵥ (Mᴴ *ᵥ y)`. -/
+theorem Matrix.star_mulVec_dotProduct {m n α : Type*} [Fintype m] [Fintype n]
+    [NonUnitalSemiring α] [StarRing α] (M : Matrix m n α) (x : n → α) (y : m → α) :
+    star (M *ᵥ x) ⬝ᵥ y = star x ⬝ᵥ (Mᴴ *ᵥ y) := by
+  rw [star_mulVec, ← dotProduct_mulVec]
 
 /-- If `Sᴴ * G₁ = G₂ * T`, then `T` is the right adjoint of `S` between the sesquilinear forms of
 `G₁` and `G₂`: `star (S *ᵥ ξ) ⬝ᵥ (G₁ *ᵥ η) = star ξ ⬝ᵥ (G₂ *ᵥ (T *ᵥ η))`. -/
@@ -527,6 +536,21 @@ theorem mem_signedCoordinateVectors_iff_dotProduct_self_eq_one {v : ι → ℤ} 
     v ∈ signedCoordinateVectors ι ↔ v ⬝ᵥ v = 1 := by
   rw [mem_signedCoordinateVectors, ← sum_sq_eq_one_iff, dotProduct]
   simp only [sq]
+
+/-- **A vector with integral coordinates and norm one is `±eₐ`**, in any ring of characteristic
+zero: its coordinates form an integral vector of norm one, a signed coordinate vector. -/
+theorem exists_eq_single_or_eq_neg_single_of_dotProduct_self_eq_one {R : Type*} [Ring R]
+    [CharZero R] {v : ι → R} (hv : ∀ a, ∃ z : ℤ, v a = z) (h1 : v ⬝ᵥ v = 1) :
+    ∃ a, v = Pi.single a 1 ∨ v = -Pi.single a 1 := by
+  choose z hz using hv
+  obtain rfl : v = fun a ↦ (z a : R) := funext hz
+  have hz1 : z ⬝ᵥ z = 1 := by
+    rw [← Int.cast_inj (α := R), Int.cast_one, ← h1]
+    simp [dotProduct]
+  obtain ⟨a, ha | ha⟩ := mem_signedCoordinateVectors.mp
+    (mem_signedCoordinateVectors_iff_dotProduct_self_eq_one.mpr hz1) <;>
+    refine ⟨a, ?_⟩ <;> [left; right] <;> funext b <;> rcases eq_or_ne b a with rfl | hb <;>
+    simp [*]
 
 /-- The zero vector is not a signed coordinate vector. -/
 @[simp]

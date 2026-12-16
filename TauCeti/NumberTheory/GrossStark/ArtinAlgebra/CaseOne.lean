@@ -380,12 +380,12 @@ private def epsExp (J : Finset ι) : Option ι →₀ ℕ :=
 
 omit [Fintype ι] in
 private lemma epsExp_none (J : Finset ι) : epsExp J none = 0 := by
-  simp [epsExp, Finsupp.finsetSum_apply]
+  simp [epsExp, sum_apply]
 
 omit [Fintype ι] in
 private lemma epsExp_some [DecidableEq ι] (J : Finset ι) (i : ι) :
     epsExp J (some i) = if i ∈ J then 1 else 0 := by
-  simp [epsExp, Finsupp.finsetSum_apply, Finsupp.single_apply]
+  simp [epsExp, sum_apply, Finsupp.single_apply]
 
 private lemma degree_epsExp_univ : (epsExp (Finset.univ : Finset ι)).degree = Fintype.card ι := by
   simp [epsExp, map_sum, Finsupp.degree_single]
@@ -667,7 +667,7 @@ private lemma mk_monomial_eq_zero_of_not_isNormalExp {m : Option ι →₀ ℕ}
     · rintro (_ | j)
       · simp
         omega
-      · simp only [Finsupp.coe_add, Pi.add_apply, Finsupp.single_apply, reduceCtorEq,
+      · simp only [FunLike.coe_add, Pi.add_apply, Finsupp.single_apply, reduceCtorEq,
           ite_false, zero_add, Option.some.injEq]
         split_ifs with hj
         · subst hj
@@ -793,9 +793,9 @@ theorem pi_pow_notMem_pow_succ [Nontrivial R] {n : ℕ} (hn : n ≤ s)
   have h1 : (basis R ι s a).repr (pi R ι s a ^ n) (.inl j) = 1 := by
     rw [← hj, ← basis_inl, Module.Basis.repr_self, Finsupp.single_eq_same]
   have h0 : (basis R ι s a).repr (pi R ι s a ^ n) (.inl j) = 0 := by
-    rw [← hpx, basis_repr_mk, p.as_sum, map_sum, Finsupp.finsetSum_apply]
+    rw [← hpx, basis_repr_mk, p.as_sum, map_sum, sum_apply]
     refine Finset.sum_eq_zero fun m hm => ?_
-    rw [coordMap_monomial, Finsupp.smul_apply]
+    rw [coordMap_monomial, smul_apply]
     by_contra hne
     have hdeg := (mem_pow_idealOfVars_iff _ p).mp hp m hm
     rcases coordOf_inl_ne_zero R a (right_ne_zero_of_smul hne) with rfl | ⟨rfl, hjt⟩

@@ -111,7 +111,7 @@ variable {G A : Type*} [CommGroup G] [TopologicalSpace G] [ContinuousConstSMul G
 /-- When left translations are continuous and the target group is divisible, a character on an
 open subgroup extends continuously and trivially on `N` exactly when it is continuous and kills
 `H ∩ N`. -/
-theorem exists_continuous_domRestrict_eq_iff_of_isOpen [RootableBy A ℕ] (χ : H →* A)
+theorem exists_continuous_domRestrict_eq_iff_of_isOpen [IsRootableBy A ℕ] (χ : H →* A)
     (hH : IsOpen (H : Set G)) :
     (∃ ψ : G →* A, Continuous ψ ∧ ψ.domRestrict H = χ ∧ N ≤ ψ.ker) ↔
       Continuous χ ∧ N.subgroupOf H ≤ χ.ker := by
@@ -122,7 +122,7 @@ theorem exists_continuous_domRestrict_eq_iff_of_isOpen [RootableBy A ℕ] (χ : 
   let f := (QuotientGroup.mk' N).comp H.subtype
   have hf : f.ker = N.subgroupOf H := by
     rw [← comap_ker, QuotientGroup.ker_mk', Subgroup.comap_subtype]
-  obtain ⟨φ, hφ⟩ := (f.exists_comp_eq_iff_ker_le_ker_of_rootableBy χ).mpr (hf ▸ hχ)
+  obtain ⟨φ, hφ⟩ := (f.exists_comp_eq_iff_ker_le_ker_of_isRootableBy χ).mpr (hf ▸ hχ)
   let ψ := φ.comp (QuotientGroup.mk' N)
   have hψ : ψ.domRestrict H = χ := ext fun x ↦ by
     simpa [ψ, f] using DFunLike.congr_fun hφ x

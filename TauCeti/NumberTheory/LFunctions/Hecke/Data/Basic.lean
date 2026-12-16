@@ -199,8 +199,7 @@ at zero and the entire prescribed polar divisor. -/
   · simp
   · simp [AnalyticLFunctionData.dual_completed_apply, completedHeckeLFunction_inv]
   · by_cases h : ψ = 1
-    · simp [h, Finsupp.single_apply, eq_comm (a := (0 : ℂ)), eq_comm (a := (1 : ℂ)),
-        map_eq_one_iff _ (starRingEnd ℂ).injective]
+    · simp [h, Finsupp.single_apply, map_eq_one_iff _ (starRingEnd ℂ).injective]
     · simp [inv_eq_iff_eq_inv, h]
 
 end TauCeti.LFunctions

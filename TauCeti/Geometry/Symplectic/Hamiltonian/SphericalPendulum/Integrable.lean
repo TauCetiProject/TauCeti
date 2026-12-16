@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Hamiltonian.SphericalPendulum.Critical
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Complete
 public import TauCeti.Geometry.Symplectic.Lagrangian.Embedding.Symplectic.Basic
-public import TauCeti.Geometry.Symplectic.StandardCompatible
+public import TauCeti.Geometry.Symplectic.Standard.Compatible
 
 import TauCeti.Geometry.Symplectic.Hamiltonian.CentralForce
 import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality

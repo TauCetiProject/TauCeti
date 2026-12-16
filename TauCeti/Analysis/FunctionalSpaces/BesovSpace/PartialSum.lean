@@ -99,9 +99,9 @@ private theorem exists_remainder_toDistr_eq_and_norm_le (φ : ContDiffBump (0 : 
   -- Evaluating the anonymous `lp` sequences `b` and `W` at an index.
   have hW (k : ℕ) : W k = ∑ j ∈ Finset.Ico (k - L) (k + L), ‖w j‖ := rfl
   have hq0 : q ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
-  have hb : ‖b‖ ≤ ‖w‖ := lp.norm_mono hq0 fun j ↦ (norm_norm _).le
+  have hb : ‖b‖ ≤ ‖w‖ := lp.norm_mono hq0 fun j ↦ (norm_norm (w j)).le
   have hle (k : ℕ) : 2 ^ (s * k) * ‖G k‖ ≤ (K • W) k := by
-    rw [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, hW]
+    rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, hW]
     let x : ℕ → Lp F p (volume : Measure E) := fun j ↦ if N ≤ j then u.block j else 0
     have hgx (j : ℕ) : ‖if N ≤ j then g k j else 0‖ ≤ C₀ * ‖x j‖ := by
       dsimp only [x]

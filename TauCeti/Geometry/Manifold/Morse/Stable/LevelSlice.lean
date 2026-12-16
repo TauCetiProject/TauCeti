@@ -920,6 +920,28 @@ theorem exists_flow_upperLevelPoint_eq (c : ℝ) (x : M) :
   · exact ⟨-Flow.levelCrossingTime hX.flow f c x, by
       rw [hX.upperLevelPoint_of_lt hxc, levelPoint_def, Flow.map_neg_apply_map]⟩
 
+/-- **The upper level point of `x` lies on the orbit of `x`.** -/
+theorem exists_upperLevelPoint_eq_flow (c : ℝ) (x : M) :
+    ∃ t, hX.upperLevelPoint c x = hX.flow t x := by
+  obtain ⟨t, ht⟩ := hX.exists_flow_upperLevelPoint_eq c x
+  have hm := congrArg (hX.flow (-t)) ht
+  rw [Flow.map_neg_apply_map] at hm
+  exact ⟨-t, hm⟩
+
+/-- **The upper level point of a point of `W^u(p) ∩ W^s(q)` lies in `W^u(p) ∩ W^s(q)`.** -/
+theorem upperLevelPoint_mem_unstableSet_inter_stableSet {p q x : M}
+    (hx : x ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet q) (c : ℝ) :
+    hX.upperLevelPoint c x ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet q := by
+  obtain ⟨t, ht⟩ := hX.exists_upperLevelPoint_eq_flow c x
+  exact ht ▸ hX.flow.isInvariant_unstableSet_inter_stableSet _ _ t hx
+
+/-- **The upper level point of `x` lies in `W^s(q)` exactly when `x` does.** -/
+theorem upperLevelPoint_mem_stableSet_iff {q : M} (c : ℝ) (x : M) :
+    hX.upperLevelPoint c x ∈ hX.flow.stableSet q ↔ x ∈ hX.flow.stableSet q := by
+  obtain ⟨t, ht⟩ := hX.exists_upperLevelPoint_eq_flow c x
+  rw [ht]
+  exact Flow.apply_mem_stableSet_iff _ _
+
 /-- The orbit of the lower level point of `x` passes through `x`. -/
 theorem exists_flow_lowerLevelPoint_eq (c : ℝ) (x : M) :
     ∃ t, hX.flow t (hX.lowerLevelPoint c x) = x := by

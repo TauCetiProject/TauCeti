@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumericalAnalysis.ConservationLaws.ConservativeScheme
-public import TauCeti.NumericalAnalysis.ConservationLaws.GridFunction
+public import TauCeti.NumericalAnalysis.ConservationLaws.Grid.Basic
 import Mathlib.Analysis.Normed.Group.Real
 import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 import Mathlib.Topology.Algebra.MetricSpace.Lipschitz

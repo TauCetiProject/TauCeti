@@ -14,7 +14,10 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSpl
 Let `D` be an isotropic splitting of a framed hermitian space `V` of signs `s` over a framed
 hermitian space `V₀` of signs `s₀`, along `p`. The adelic Levi elements `m(a, g₀)` and the adelic
 unipotent elements `n(c, b)` of `D` act on the adelic vectors `x⁻¹ l a`, `x⁻¹ k b` and
-`x⁻¹ ι x₀ w` of the splitting through the matrix identities of the adelic frames.
+`x⁻¹ ι x₀ w` of the splitting through the matrix identities of the adelic frames. Conversely, the
+elements of `G(s)` that fix the adelic frame `k` and move the core only by vectors of `k` are
+exactly the adelic unipotent elements, and an element mapping `k` to `k a` with core block `g₀`
+is `n(c, b) m(a, g₀)`.
 
 ## Main results
 
@@ -22,18 +25,27 @@ unipotent elements `n(c, b)` of `D` act on the adelic vectors `x⁻¹ l a`, `x�
   `TauCeti.IsotropicSplitting.adelicLevi_smul_coreVec`,
   `TauCeti.IsotropicSplitting.adelicLevi_smul_lVec`: `m(a, g₀)` acts by `a` on `k`, by `g₀` on the
   core and by `(a⁻¹)*` on `l`.
+* `TauCeti.IsotropicSplitting.adelicLevi_smul_lVec_adelicMulVec_conjTranspose`: `m(a, g₀)` moves
+  `x⁻¹ l (a* a')` to `x⁻¹ l a'`.
 * `TauCeti.IsotropicSplitting.adelicUnipotent_smul_kVec`,
   `TauCeti.IsotropicSplitting.adelicUnipotent_smul_coreVec`: `n(c, b)` fixes `k` and moves the
   core vector `x⁻¹ ι x₀ w` to `x⁻¹(ι x₀ w + k (c* ε w))`.
 * `TauCeti.IsotropicSplitting.adelicUnipotent_smul_smul_lVec`: for `Z + Z* = c* ε c`,
   `n(c, j Z)` moves `x⁻¹ l a` to `x⁻¹(l a - ι x₀ (c a) - k (Z a))`.
+* `TauCeti.IsotropicSplitting.exists_eq_adelicUnipotent_iff`: the adelic unipotent elements are
+  the elements fixing every vector `x⁻¹ k v` and moving every core vector `x⁻¹ ι x₀ w` by a vector
+  of `k`.
+* `TauCeti.IsotropicSplitting.exists_eq_adelicUnipotent_mul_adelicLevi`: an element mapping `k` to
+  `k a` with core block `g₀` is `n(c, b) m(a, g₀)`.
 
 ## References
 
 The action of the parabolic elements on the frames is used throughout
 `src/Lib/Weil/MixedModel/ThetaInvariance.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
-descended from https://github.com/lsernau/grh-lean).
+descended from https://github.com/lsernau/grh-lean). The characterization of the unipotent
+elements follows `New.Space.Splitting.exists_eq_radicalElement_iff` in
+`src/Lib/Weil/MixedModel/IsotropicSplitting.lean` of the same repository and commit.
 -/
 
 public section
@@ -89,6 +101,14 @@ theorem adelicLevi_smul_lVec
   refine Prod.ext ?_ ?_ <;>
     simp only [adelicLevi_fst, adelicLevi_snd, mulVec_mulVec, levi_mul_l]
 
+/-- The adelic Levi element `m(a, g₀)` moves `x⁻¹ l (a* a')` to `x⁻¹ l a'`. -/
+theorem adelicLevi_smul_lVec_adelicMulVec_conjTranspose
+    (x : (GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]) × adelicUnitaryGroup E s₀)
+    (a : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) :
+    D.adelicLevi x • D.lVec (Prod.adelicMulVec ((x.1.1 : Matrix p p (InfiniteAdeleRing E))ᴴ,
+      (x.1.2 : Matrix p p 𝔸ᶠ[E])ᴴ) a) = D.lVec a := by
+  simp [mulVec_mulVec, ← conjTranspose_mul, ← coe_units_inv, ← Units.val_mul]
+
 variable {j : Eˣ} (hj : star (j : E) = -j)
 
 /-- The adelic unipotent element `n(c, b)` fixes the vectors `x⁻¹ k v` of the frame `k`. -/
@@ -140,6 +160,59 @@ theorem adelicUnipotent_smul_smul_lVec
   refine Prod.ext ?_ ?_ <;>
     simp only [adelicUnipotent_fst, adelicUnipotent_snd, mulVec_mulVec, h₁, h₂, Prod.fst_sub,
       Prod.snd_sub, Matrix.sub_mulVec]
+
+/-- **The adelic unipotent elements are the elements fixing `k` with trivial core block**: an
+element `u` of `G(s)` is an adelic unipotent element `n(c, b)` exactly when it fixes every vector
+`x⁻¹ k v` of the adelic frame `k` and moves every core vector `x⁻¹ ι x₀ w` by a vector of `k`. -/
+theorem exists_eq_adelicUnipotent_iff (u : adelicUnitaryGroup E s) :
+    (∃ (c : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E])
+      (b : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]), u = D.adelicUnipotent hj c b) ↔
+      (∀ v, u • D.kVec v = D.kVec v) ∧ ∀ w, ∃ b, u • D.coreVec w = D.coreVec w + D.kVec b := by
+  refine ⟨?_, fun ⟨hk, hcore⟩ ↦ ?_⟩
+  · rintro ⟨c, b, rfl⟩
+    exact ⟨D.adelicUnipotent_smul_kVec hj c b, fun w ↦ ⟨_, D.adelicUnipotent_smul_coreVec hj c b w⟩⟩
+  simp only [adelicUnitaryGroup.smul_eq_mulVec, kVec_apply, coreVec_apply, Prod.ext_iff,
+    Prod.fst_add, Prod.snd_add] at hk hcore
+  -- Componentwise, `u` fixes `k` and moves the core by vectors of `k`, so it is unipotent.
+  obtain ⟨c₁, b₁, h₁⟩ := (D.infiniteSplitting.exists_eq_unipotent_iff_mulVec
+    (Units.star_coe_map_eq_neg algebraMap_star_comm hj)
+    (adelicUnitaryGroup.infinitePart E s u)).2
+    ⟨fun v ↦ by simpa only [adelicUnitaryGroup.coe_infinitePart] using (hk (v, 0)).1,
+      fun w ↦ let ⟨b, hb⟩ := hcore (w, 0)
+      ⟨b.1, by simpa only [adelicUnitaryGroup.coe_infinitePart] using hb.1⟩⟩
+  obtain ⟨c₂, b₂, h₂⟩ := (D.finiteSplitting.exists_eq_unipotent_iff_mulVec
+    (Units.star_coe_map_eq_neg algebraMap_star_comm hj)
+    (MulEquiv.subgroupCongr unitaryGroupOf_one.symm (adelicUnitaryGroup.finitePart E s u))).2
+    ⟨fun v ↦ by
+      simpa only [MulEquiv.subgroupCongr_apply, adelicUnitaryGroup.coe_finitePart] using
+        (hk (0, v)).2,
+      fun w ↦ let ⟨b, hb⟩ := hcore (0, w)
+      ⟨b.2, by
+        simpa only [MulEquiv.subgroupCongr_apply, adelicUnitaryGroup.coe_finitePart] using hb.2⟩⟩
+  refine ⟨(c₁, c₂), (b₁, b₂), Subtype.ext (Prod.ext ?_ ?_)⟩
+  · simpa only [adelicUnipotent_fst, adelicUnitaryGroup.coe_infinitePart] using
+      congrArg Subtype.val h₁
+  · simpa only [adelicUnipotent_snd, MulEquiv.subgroupCongr_apply,
+      adelicUnitaryGroup.coe_finitePart] using congrArg Subtype.val h₂
+
+/-- **The Levi decomposition of the stabiliser of `k`**: if `g ∈ G(s)` maps the adelic frame `k`
+to `k a`, that is `g (x⁻¹ k v) = x⁻¹ k (a v)` for all `v`, with `a ∈ GL_p(𝔸)`, and acts on the core
+modulo `k` by `g₀`, then `g = n(c, b) m(a, g₀)` for some adelic `c` and `b`. -/
+theorem exists_eq_adelicUnipotent_mul_adelicLevi {g : adelicUnitaryGroup E s}
+    {a : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]} {g₀ : adelicUnitaryGroup E s₀}
+    (hk : ∀ v, g • D.kVec v =
+      D.kVec (Prod.adelicMulVec ((a.1 : Matrix p p (InfiniteAdeleRing E)),
+        (a.2 : Matrix p p 𝔸ᶠ[E])) v))
+    (hcore : ∀ w, ∃ b, g • D.coreVec w = D.coreVec (g₀ • w) + D.kVec b) :
+    ∃ (c : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E])
+      (b : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]),
+      g = D.adelicUnipotent hj c b * D.adelicLevi (a, g₀) := by
+  -- `g m(a, g₀)⁻¹` fixes `k` and moves the core by vectors of `k`, so it is unipotent.
+  obtain ⟨c, b, hu⟩ := (D.exists_eq_adelicUnipotent_iff hj (g * (D.adelicLevi (a, g₀))⁻¹)).2
+    ⟨fun v ↦ by simp [mul_smul, ← map_inv, hk, Prod.adelicMulVec_apply, mulVec_mulVec],
+      fun w ↦ (hcore (g₀⁻¹ • w)).imp fun b hb ↦ by
+        rw [mul_smul, ← map_inv, adelicLevi_smul_coreVec, Prod.snd_inv, hb, smul_inv_smul]⟩
+  exact ⟨c, b, mul_inv_eq_iff_eq_mul.mp hu⟩
 
 end IsotropicSplitting
 

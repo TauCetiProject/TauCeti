@@ -86,7 +86,7 @@ theorem coeff_smoothedStickelberger (b : ℕ) (c : (ZMod m)ˣ) :
       ((b * ((c⁻¹ : (ZMod m)ˣ) : ZMod m).val / m : ℕ) : ℤ) := by
   classical
   simp [smoothedStickelberger_def, coeff_sum, coeff_single, Finsupp.single_apply,
-    inv_eq_iff_eq_inv]
+    eq_comm (a := c), inv_eq_iff_eq_inv]
 
 /-- Smoothing with `b = 0` gives zero. -/
 @[simp]
@@ -127,7 +127,7 @@ theorem mapRingHom_smoothedStickelberger {b : ℕ} (hb : b.Coprime m) :
   -- The representative of `c⁻¹ b` is `b v mod m`, and `b v = m ⌊b v / m⌋ + (b v mod m)`.
   have h : (m : ℚ) * (b * v / m : ℕ) + (b * v % m : ℕ) = b * v := by
     exact_mod_cast Nat.div_add_mod (b * v) m
-  simp only [coeff_mapRingHom, coeff_smoothedStickelberger, sub_mul, coeff_sub, Finsupp.sub_apply,
+  simp only [coeff_mapRingHom, coeff_smoothedStickelberger, sub_mul, coeff_sub, sub_apply,
     coeff_natCast_mul, coeff_single_mul_apply, coeff_stickelberger, mul_inv_rev, inv_inv,
     ZMod.val_mul_unitOfCoprime, Int.coe_castRingHom, Int.cast_natCast, one_mul]
   field_simp
@@ -165,7 +165,7 @@ theorem smoothedStickelberger_mul (b : ℕ) {d : ℕ} (hd : d.Coprime m) :
   set v := ((c⁻¹ : (ZMod m)ˣ) : ZMod m).val
   -- The representative of `c⁻¹ d` is `d v mod m`; split `d v = m (d v / m) + d v % m` in the
   -- floor of `b d v / m`.
-  simp only [coeff_smoothedStickelberger, coeff_add, Finsupp.add_apply, coeff_natCast_mul,
+  simp only [coeff_smoothedStickelberger, coeff_add, add_apply, coeff_natCast_mul,
     coeff_single_mul_apply, mul_inv_rev, inv_inv, ZMod.val_mul_unitOfCoprime, one_mul]
   have h : b * d * v / m = b * (d * v / m) + b * (d * v % m) / m := by
     rw [mul_assoc]

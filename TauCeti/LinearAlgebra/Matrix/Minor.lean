@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Regular.Defs
 public import TauCeti.Algebra.BigOperators.Finset.Pairs
 
 import Mathlib.Algebra.Regular.Pow
+import Mathlib.Tactic.LinearCombination
 import TauCeti.Data.Matrix.Mul
 
 /-!
@@ -49,6 +50,8 @@ determinant of its restriction to the rows and columns indexed by a finite set o
   matrix.
 * `Matrix.pairMinor_mul`: Cauchy--Binet, expanding a minor of a product over the increasing pairs
   of the middle index type.
+* `Matrix.exists_eq_smul_one_of_pairMinor_eq_mul`: with at least three indices, a matrix whose
+  minors are a unit `r` times those of the identity is scalar, by a square root of `r`.
 * `Matrix.principalMinor_empty`, `Matrix.principalMinor_univ`: the empty principal minor is `1`,
   and the principal minor on all indices is the determinant.
 * `Matrix.principalMinor_mul_of_apply_eq_zero_right`,
@@ -164,6 +167,43 @@ theorem pairMinor_mul_fin_four (g : Matrix m (Fin 4) R) (h : Matrix (Fin 4) n R)
   simp only [Fin.sum_univ_four, Fin.lt_def]
   norm_num
   ring
+
+/-- **A matrix whose `2 × 2` minors are a unit multiple of those of the identity is scalar.** With
+at least three indices, if every minor of `A` is `r` times the corresponding minor of the identity
+matrix for a unit `r`, then `A = c • 1` for some `c` with `c ^ 2 = r`. -/
+theorem exists_eq_smul_one_of_pairMinor_eq_mul [DecidableEq n] (hn : 3 ≤ ENat.card n)
+    {A : Matrix n n R} {r : R} (hr : IsUnit r)
+    (hA : ∀ p q, pairMinor A p q = r * pairMinor (1 : Matrix n n R) p q) :
+    ∃ c : R, c ^ 2 = r ∧ A = c • 1 := by
+  -- The minors on the columns `i` and `j`, for a third index `j`, kill the entry `(k, i)`.
+  have hoff (k i : n) (hki : k ≠ i) : A k i = 0 := by
+    obtain ⟨j, hji, hjk⟩ := ENat.exists_ne_ne_of_three_le hn i k
+    have e₁ := hA (k, i) (i, j)
+    have e₂ := hA (k, j) (i, j)
+    have e₃ := hA (i, j) (i, j)
+    simp only [pairMinor_eq, Matrix.one_apply, hki, hji, hji.symm, hjk.symm, ite_true, ite_false]
+      at e₁ e₂ e₃
+    refine hr.mul_left_eq_zero.mp ?_
+    linear_combination A i i * e₂ - A k i * e₃ - A j i * e₁
+  -- Hence the product of any two distinct diagonal entries is `r`.
+  have hdiag (i j : n) (hij : i ≠ j) : A i i * A j j = r := by
+    simpa [pairMinor_eq, hoff i j hij, hoff j i hij.symm, Matrix.one_apply, hij, hij.symm] using
+      hA (i, j) (i, j)
+  -- A third index then makes all diagonal entries equal.
+  obtain ⟨i₀⟩ := (ENat.card_pos_iff_nonempty n).mp (lt_of_lt_of_le (by norm_num) hn)
+  set c := A i₀ i₀
+  have hsame (i : n) : A i i = c := by
+    obtain ⟨j, hji, hji₀⟩ := ENat.exists_ne_ne_of_three_le hn i i₀
+    refine hr.mul_left_cancel ?_
+    linear_combination c * hdiag i j hji.symm - A i i * hdiag i₀ j hji₀.symm
+  refine ⟨c, ?_, ?_⟩
+  · obtain ⟨j, hji₀, -⟩ := ENat.exists_ne_ne_of_three_le hn i₀ i₀
+    simpa [pow_two, hsame j] using hdiag i₀ j hji₀.symm
+  ext k i
+  by_cases hki : k = i
+  · subst hki
+    simp [hsame]
+  · simp [hoff k i hki, hki]
 
 section Principal
 

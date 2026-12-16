@@ -58,6 +58,12 @@ theorem neighborSum_def (x : V → Bool) (v : V) :
     G.neighborSum x v = ∑ w ∈ G.neighborFinset v, spin x w :=
   (rfl)
 
+/-- The local field is antitone in the configuration: more spins `-1` give a smaller field. -/
+theorem antitone_neighborSum (v : V) : Antitone fun x ↦ G.neighborSum x v := by
+  intro x y hxy
+  simp only [neighborSum_def]
+  exact sum_le_sum fun w _ => antitone_spin w hxy
+
 /-- The sum of the spins of the neighbours is a row of the adjacency matrix applied to the
 spins. -/
 theorem neighborSum_eq_adjMatrix_mulVec (x : V → Bool) (v : V) :
