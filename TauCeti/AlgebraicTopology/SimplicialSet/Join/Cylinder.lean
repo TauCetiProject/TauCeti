@@ -199,7 +199,7 @@ lemma exists_comp_leftCylinder_iff (a : Z ⟶ join X Y) (b : Z ⟶ Δ[1]) :
       rw [homEquiv_comp_map, Equiv.apply_symm_apply]
       simp [e, d]
     · rw [lift_snd, Category.assoc]
-      apply time_eq_of_joinData
+      apply homEquiv_symm_comp_eq_of_joinFiber
       · simp [e]
       · rw [← homEquiv_p] at hb
         simpa [e, d] using hb.symm
@@ -230,29 +230,10 @@ lemma exists_comp_rightCylinder_iff (a : Z ⟶ join X Y) (b : Z ⟶ Δ[1]) :
       rw [homEquiv_comp_map, Equiv.apply_symm_apply]
       simp [e, d]
     · rw [lift_snd, Category.assoc]
-      apply time_eq_of_joinData
+      apply homEquiv_symm_comp_eq_of_joinFiber
       · rw [← homEquiv_p] at hb
         simpa [e, d] using hb.symm
       · simp [e]
-
-/-- Two monotone maps from an ordinal to the interval are comparable. -/
-private lemma time_dichotomy {d : ℕ} (p b : Δ[d] ⟶ (Δ[1] : SSet.{u})) :
-    (joinFiber p 1).ι ≫ b = const (stdSimplex.const 1 1 _) ∨
-    (joinFiber p 0).ι ≫ b = const (stdSimplex.const 1 0 _) := by
-  by_cases h : ∀ j, yonedaEquiv p j = 1 → yonedaEquiv b j = 1
-  · exact Or.inl (joinFiber_time_eq p b 1 h)
-  push Not at h
-  obtain ⟨j, hp, hb⟩ := h
-  refine Or.inr (joinFiber_time_eq p b 0 fun k hk ↦ ?_)
-  have hkj : k ≤ j := le_of_not_gt fun hjk ↦ by
-    have : yonedaEquiv p j ≤ yonedaEquiv p k :=
-      (yonedaEquiv p).down.toOrderHom.monotone hjk.le
-    rw [hp, hk] at this
-    exact (by decide : ¬ (1 : Fin 2) ≤ 0) this
-  by_contra hf
-  have : yonedaEquiv b k ≤ yonedaEquiv b j := (yonedaEquiv b).down.toOrderHom.monotone hkj
-  rw [Fin.eq_one_of_ne_zero _ hf] at this
-  exact hb (le_antisymm (Fin.le_last _) this)
 
 variable (X Y)
 
@@ -264,7 +245,7 @@ private lemma bicartSq_cylinder :
     refine top_unique ?_
     rintro ⟨⟨d⟩⟩ x -
     obtain ⟨a, b, rfl⟩ := exists_yonedaEquiv_lift_eq x
-    rcases time_dichotomy (a ≫ π X Y) b with h | h
+    rcases joinFiber_comp_eq_const_one_or_zero (a ≫ π X Y) b with h | h
     · exact Or.inl ((yonedaEquiv_mem_range_iff _ _).2 ((exists_comp_leftCylinder_iff _ _).2 h))
     · exact Or.inr ((yonedaEquiv_mem_range_iff _ _).2 ((exists_comp_rightCylinder_iff _ _).2 h))
   inf_eq := by

@@ -558,7 +558,7 @@ lemma comp_homEquiv_symm_right (d : JoinData X K L) {a : Y ⟶ X}
 
 /-- A map out of a join to a standard simplex has prescribed composite with the
 map classified by join data if it agrees on the two fibres of the join projection. -/
-lemma time_eq_of_joinData {m : ℕ} (e : JoinData Z K L) (g : join K L ⟶ Δ[m])
+lemma homEquiv_symm_comp_eq_of_joinFiber {m : ℕ} (e : JoinData Z K L) (g : join K L ⟶ Δ[m])
     (b : Z ⟶ Δ[m]) (hl : e.left ≫ inl K L ≫ g = (joinFiber e.p 0).ι ≫ b)
     (hr : e.right ≫ inr K L ≫ g = (joinFiber e.p 1).ι ≫ b) :
     homEquiv.symm e ≫ g = b := by
