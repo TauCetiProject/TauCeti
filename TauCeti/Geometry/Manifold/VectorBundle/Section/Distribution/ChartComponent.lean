@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.ChartComponent
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.CoordChange
-import TauCeti.Topology.VectorBundle.Coordinates
 
 /-!
 # Change of chart for the components of distributional sections
@@ -48,8 +47,6 @@ pullback along a smooth map, do not depend on the charts.
 
 ## Main results
 
-* `TauCeti.coordChangeL_trivializationAt_dualDensity`: the change of preferred frame of the
-  dual-density bundle.
 * `TauCeti.BundleDistribution.restrictCLM_chartComponent_eq_sum`: the change of chart for the
   components of a distributional section.
 * `TauCeti.BundleDistribution.restrictCLM_chartComponent_eq_of_coordChangeL_eq_id`,
@@ -72,52 +69,6 @@ open Bundle Set Distribution TopologicalSpace
 open scoped Manifold ContDiff Distributions Topology
 
 namespace TauCeti
-
-/-! ### The change of preferred frame of the dual-density bundle -/
-
-section CoordChange
-
-variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
-  {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
-  {W : M → Type*} [∀ x, AddCommGroup (W x)] [∀ x, Module ℝ (W x)]
-  [∀ x, TopologicalSpace (W x)] [TopologicalSpace (TotalSpace G W)]
-  [FiberBundle G W] [VectorBundle ℝ G W]
-
-/-- **Change of preferred frame of the dual-density bundle.** Between the preferred frames at `α'`
-and at `α` of the dual-density bundle `W →L |Λ|`, a covector `v` of the model fibre changes into
-`|det G_T| • (v ∘ G_W)`, where `G_W` is the change of preferred frame of `W` from `α` to `α'`, and
-`G_T = tangentCoordChange I α α' x` the tangent coordinate change from the chart at `α` to the
-chart at `α'`, whose determinant is the change of preferred frame of the density line. -/
-theorem coordChangeL_trivializationAt_dualDensity {α α' x : M}
-    (hx : x ∈ (trivializationAt (G →L[ℝ] ℝ) (fun x ↦ W x →L[ℝ] DensityBundle I M x) α').baseSet ∩
-      (trivializationAt (G →L[ℝ] ℝ) (fun x ↦ W x →L[ℝ] DensityBundle I M x) α).baseSet)
-    (v : G →L[ℝ] ℝ) :
-    (trivializationAt (G →L[ℝ] ℝ) (fun x ↦ W x →L[ℝ] DensityBundle I M x) α').coordChangeL ℝ
-        (trivializationAt (G →L[ℝ] ℝ) (fun x ↦ W x →L[ℝ] DensityBundle I M x) α) x v =
-      |(tangentCoordChange I α α' x).det| •
-        v.comp ((trivializationAt G W α).coordChangeL ℝ (trivializationAt G W α') x :
-          G →L[ℝ] G) := by
-  have hxW := hx
-  rw [hom_trivializationAt_baseSet, hom_trivializationAt_baseSet] at hxW
-  have hxD : x ∈ (chartAt H α').source ∩ (chartAt H α).source := by
-    rw [← DensityBundle.baseSet_trivializationAt (I := I),
-      ← DensityBundle.baseSet_trivializationAt (I := I)]
-    exact ⟨hxW.1.2, hxW.2.2⟩
-  -- Read in the frames at `α`, the covector `v` given in the frames at `α'` is conjugated by the
-  -- frame changes of `W` and of the density line.
-  rw [Trivialization.coordChangeL_apply _ _ hx, hom_trivializationAt_apply,
-    ContinuousLinearMap.inCoordinates_eq_coordChangeL_comp (x₁ := α') (y₁ := α') _ hxW.2.1
-      hxW.1.1 hxW.2.2 hxW.1.2]
-  -- In the frames at `α'`, the point given by `v` in those frames reads as `v`.
-  have hv := congrArg Prod.snd (Trivialization.apply_mk_symm _ hx.1 v)
-  simp only [hom_trivializationAt_apply] at hv
-  rw [hv, DensityBundle.coordChangeL_trivializationAt hxD]
-  ext w
-  simp
-
-end CoordChange
 
 /-! ### The change of chart for the components of a distributional section -/
 

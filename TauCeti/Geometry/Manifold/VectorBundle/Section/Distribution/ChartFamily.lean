@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSect
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Gluing
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
-import TauCeti.Geometry.Manifold.VectorBundle.Tangent.CoordChange
 
 /-!
 # Scalar distributions on a manifold as compatible families of chart distributions
@@ -112,21 +111,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
 section Transition
 
 variable {α β : M} {c c' : OpenPartialHomeomorph M E}
-
-variable [IsManifold I 1 M] in
-/-- On the source of the chart transition `κ = c ∘ c'⁻¹`, the change from the frame of the scalar
-dual densities at `β` to the frame at `α` is multiplication by `|det Dκ|⁻¹`. -/
-private theorem abs_det_smul_coordChangeL_scalarDensity {y : E}
-    (hs : c.source ⊆ (extChartAt I α).source) (hcα : ∀ x ∈ c.source, c x = extChartAt I α x)
-    (hs' : c'.source ⊆ (extChartAt I β).source) (hcβ : ∀ x ∈ c'.source, c' x = extChartAt I β x)
-    (hy : y ∈ (c'.symm.trans c).source) (w : ℝ →L[ℝ] ℝ) :
-    |(fderiv ℝ (c'.symm.trans c) y).det| • (trivializationAt (ℝ →L[ℝ] ℝ)
-        (fun x ↦ Trivial M ℝ x →L[ℝ] DensityBundle I M x) β).coordChangeL ℝ
-        (trivializationAt (ℝ →L[ℝ] ℝ) (fun x ↦ Trivial M ℝ x →L[ℝ] DensityBundle I M x) α)
-        (c'.symm y) w = w := by
-  rw [coordChangeL_scalarDensity_apply (x := c'.symm y) (hs hy.2) (hs' (c'.map_target hy.1)),
-    ← tangentCoordChange_def, smul_smul,
-    abs_det_fderiv_mul_abs_det_tangentCoordChange hs hs' hcα hcβ hy, one_smul]
 
 variable [IsManifold I ∞ M] [T2Space M]
 
@@ -534,7 +518,7 @@ theorem chartReading_ofSection [MeasurableSpace E] [BorelSpace E] [SigmaCompactS
     rw [scalarDensityChart, baseSetChart_source, extChartAt_source]
     exact inter_subset_left
   have he : (scalarDensityChart I α).symm y = (extChartAt I α).symm y :=
-    symm_eq_extChartAt_symm (scalarDensityChart I α).toPartialEquiv hs
+    (scalarDensityChart I α).toPartialEquiv.symm_eq_extChartAt_symm hs
       (eqOn_baseSetChart_extChartAt _ α) hy
   rw [he]
   simp [FirstJetBundle.localRep_apply]

@@ -92,24 +92,6 @@ namespace TauCeti.BundleDistribution
 
 open BundleTest
 
-/-- Reading a section built from local coordinates recovers the coordinates wherever the
-cutoff equals one. This uses only the restricted chart and the original trivialization. -/
-private theorem localRep_smul_symm_eq {E H M G : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-    [TopologicalSpace M] [ChartedSpace H M] [TopologicalSpace G] {W : M → Type*}
-    [∀ y, Zero (W y)] [∀ y, MulAction ℝ (W y)] [∀ y, TopologicalSpace (W y)]
-    [TopologicalSpace (TotalSpace G W)] [FiberBundle G W]
-    {x : M} {ρ : M → ℝ} {k : E → G} {z : E} (c : PartialEquiv M E)
-    (hs : c.source ⊆ (chartAt H x).source ∩ (trivializationAt G W x).baseSet)
-    (hc : ∀ y ∈ c.source, c y = extChartAt I x y) (hz : z ∈ c.target) (hρ : ρ (c.symm z) = 1) :
-    FirstJetBundle.localRep I G (fun y ↦ ρ y • (trivializationAt G W x).symm y (k (c y))) x z =
-      k z := by
-  have he := symm_eq_extChartAt_symm c (by
-    rw [extChartAt_source]
-    exact hs.trans inter_subset_left) hc hz
-  rw [FirstJetBundle.localRep_apply, ← he, hρ, one_smul,
-    (trivializationAt G W x).apply_mk_symm (hs (c.map_target hz)).2, c.right_inv hz]
-
 variable {E H M : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
@@ -272,7 +254,7 @@ private theorem exists_contMDiff_notMem_dsupport_sub_ofSection {T : BundleDistri
   obtain ⟨⟨hzc, hzN⟩, -⟩ := hφ (subset_tsupport _ hz)
   dsimp only
   have hk' : FirstJetBundle.localRep I G (fun y ↦ ρ y • τ.symm y (k (c y))) x z = k z :=
-    localRep_smul_symm_eq (k := k) c.toPartialEquiv hs hcα hzc (hN1 _ hzN)
+    FirstJetBundle.localRep_smul_symm_eq (k := k) c.toPartialEquiv hs hcα hzc (hN1 _ hzN)
   rw [hk', map_smul, apply_inclusionInDoubleDualEquiv_symm, smul_eq_mul]
   field_simp
 

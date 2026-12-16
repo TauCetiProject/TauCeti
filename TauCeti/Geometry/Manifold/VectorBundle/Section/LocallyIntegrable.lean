@@ -19,11 +19,14 @@ import TauCeti.MeasureTheory.Function.LocallyIntegrable
 A section is **locally integrable** (`TauCeti.LocallyIntegrableSection`) when its local
 representatives `TauCeti.FirstJetBundle.localRep I G u α` in the preferred chart and trivialization
 at every point `α` are locally integrable where they are defined, for the Haar measure of the fixed
-basis of the model. On a `C¹` manifold, even with boundary or corners, it suffices to check this on
-any open cover subordinate to preferred charts and trivializations
-(`TauCeti.locallyIntegrableSection_iff_of_iUnion_eq_univ`). On compact subsets of each overlap,
-the inverse Jacobian and the change of frame are continuous. This transfers integrability
-between the two representatives (`TauCeti.integrableOn_localRep_of_locallyIntegrableOn`).
+basis of the model.
+
+For a real vector bundle with normed model fibre over a `C¹` manifold, even with boundary or
+corners, it suffices to check local integrability on any open cover subordinate to preferred
+charts and trivializations (`TauCeti.locallyIntegrableSection_iff_of_iUnion_eq_univ`). On compact
+subsets of each overlap, the inverse Jacobian is continuous and the frame changes are continuous
+linear maps varying continuously with the base point. This transfers integrability between
+representatives (`TauCeti.integrableOn_localRep_of_locallyIntegrableOn`).
 
 Almost everywhere equality of local representatives can also be checked on an arbitrary open cover
 (`TauCeti.localRep_ae_eq_of_iUnion_eq_univ`). This works for any fibre bundle because each
@@ -84,15 +87,13 @@ theorem localRep_ae_eq_of_iUnion_eq_univ {ι : Type*} (β : ι → M) (D : ι �
     rintro _ ⟨z, ⟨hne, hz⟩, rfl⟩ he
     have he' : FirstJetBundle.localRep I G u (β j) (extChartAt I (β j) z) =
         FirstJetBundle.localRep I G v (β j) (extChartAt I (β j) z) := he ⟨z, hz, rfl⟩
-    rw [FirstJetBundle.localRep_apply, FirstJetBundle.localRep_apply,
-      (extChartAt I (β j)).left_inv (by rw [extChartAt_source]; exact hs hz)] at he'
+    rw [FirstJetBundle.localRep_extChartAt I G _ (hs hz),
+      FirstJetBundle.localRep_extChartAt I G _ (hs hz)] at he'
     have hb := ((FirstJetBundle.mem_baseSet_iff G W).1 (hDβ j hz)).1
-    let e := trivializationAt G W (β j)
+    let : ∀ x, Nonempty (W x) := fun x ↦ ⟨u x⟩
     apply hne
-    apply TotalSpace.mk_injective (F := G) z
-    apply e.injOn (e.mem_source.2 hb) (e.mem_source.2 hb)
-    refine Prod.ext ?_ he'
-    exact (e.coe_fst' (x := ⟨z, u z⟩) hb).trans (e.coe_fst' (x := ⟨z, v z⟩) hb).symm
+    simpa only [Trivialization.symm_apply_apply_mk _ hb] using
+      congrArg ((trivializationAt G W (β j)).symm z) he'
   refine (ae_restrict_iff' ((isChartMeasurable_def _).1
     ((trivializationAt G W α).open_baseSet.isChartMeasurable (I := I)) α)).2 ?_
   filter_upwards [(Manifold.ae_iff_of_isAddHaarMeasure _).1 huv α] with y hy hmem
@@ -142,7 +143,7 @@ theorem LocallyIntegrableSection.locallyIntegrableOn_target {α : M}
     (hcα : ∀ x ∈ c.source, c x = extChartAt I α x)
     {u : (x : M) → W x} (hu : LocallyIntegrableSection I G u) :
     LocallyIntegrableOn (FirstJetBundle.localRep I G u α) c.target (Module.finBasis ℝ E).addHaar :=
-  (hu.locallyIntegrableOn α).mono_set (target_subset_inter_preimage_baseSet c hs hcα)
+  (hu.locallyIntegrableOn α).mono_set (c.target_subset_inter_preimage_baseSet hs hcα)
 
 /-- A section is locally integrable when, at every `α`, its reading agrees with a locally integrable
 function wherever the reading is defined. -/
@@ -225,9 +226,9 @@ open FirstJetBundle (mem_extChartAt_source_of_mem_baseSet)
 
 variable [IsManifold I 1 M] {α β : M} {D : Set M}
 
-/-- On a compact subset of the common domain of two preferred charts and frames, local
-integrability of a section in the coordinates at `β` implies integrability in those at `α`.
-The change of coordinates and the change of frame are continuous up to the boundary. -/
+/-- For a real vector bundle with normed model fibre, local integrability in the coordinates at
+`β` implies integrability in those at `α` on a compact subset of the common chart and frame domain.
+The frame changes are continuous linear maps varying continuously up to the boundary. -/
 theorem integrableOn_localRep_of_locallyIntegrableOn {μ : Measure E}
     [μ.IsAddHaarMeasure] {u : (x : M) → W x} (hD : IsCompact D)
     (hDα : D ⊆ FirstJetBundle.baseSet (H := H) G W α)
@@ -238,7 +239,7 @@ theorem integrableOn_localRep_of_locallyIntegrableOn {μ : Measure E}
     ⟨mem_extChartAt_source_of_mem_baseSet I (hDα hx),
       mem_extChartAt_source_of_mem_baseSet I (hDβ hx)⟩
   have hsub : extChartAt I α '' D ⊆ (extChartAt I α).target :=
-    image_subset_iff.2 fun _ hx ↦ (extChartAt I α).map_source (hs hx).1
+    (image_mono (hs.trans inter_subset_left)).trans (extChartAt I α).image_source_subset
   have hK := hD.image_of_continuousOn ((continuousOn_extChartAt α).mono
     (hs.trans inter_subset_left))
   have hc : ContinuousOn (FirstJetBundle.fiberCoordChange I G W β α) (extChartAt I α '' D) := by
@@ -256,9 +257,10 @@ theorem integrableOn_localRep_of_locallyIntegrableOn {μ : Measure E}
     (hDα hx)).eq_of_nhds.symm
 
 variable (I G) in
-/-- On a `C¹` manifold, a section is locally integrable if and only if its representatives on
-an open cover are locally integrable for one additive Haar measure on the model. Each `D j` must
-lie in the common domain of the chart and trivialization at `β j`. -/
+/-- For a real vector bundle with normed model fibre on a `C¹` manifold, a section is locally
+integrable if and only if its representatives on an open cover are locally integrable for one
+additive Haar measure on the model. Each `D j` must lie in the common domain of the chart and
+trivialization at `β j`. The frame changes on overlaps are continuous linear maps. -/
 theorem locallyIntegrableSection_iff_of_iUnion_eq_univ {ι : Type*} (β : ι → M) (D : ι → Set M)
     (hD : ∀ j, IsOpen (D j)) (hDβ : ∀ j, D j ⊆ FirstJetBundle.baseSet (H := H) G W (β j))
     (hcover : ⋃ j, D j = univ) (μ : Measure E) [μ.IsAddHaarMeasure] {u : (x : M) → W x} :
@@ -267,11 +269,8 @@ theorem locallyIntegrableSection_iff_of_iUnion_eq_univ {ι : Type*} (β : ι →
         μ := by
   refine ⟨fun hu j ↦ ((hu.locallyIntegrableOn (β j)).mono_set ?_).of_isAddHaarMeasure μ,
     fun h ↦ locallyIntegrableSection_def.2 fun α y hy ↦ ?_⟩
-  · rintro _ ⟨x, hx, rfl⟩
-    have hxs := mem_extChartAt_source_of_mem_baseSet I (hDβ j hx)
-    refine ⟨(extChartAt I (β j)).map_source hxs, ?_⟩
-    rw [mem_preimage, (extChartAt I (β j)).left_inv hxs]
-    exact ((FirstJetBundle.mem_baseSet_iff G W).1 (hDβ j hx)).1
+  · rw [← (extChartAt I (β j)).image_source_inter_eq', extChartAt_source, inter_comm]
+    exact image_mono fun _ hx ↦ (FirstJetBundle.mem_baseSet_iff G W).1 (hDβ j hx)
   · obtain ⟨j, hj⟩ := mem_iUnion.1 (hcover ▸ mem_univ ((extChartAt I α).symm y))
     have hx := (extChartAt I α).map_target hy.1
     rw [extChartAt_source] at hx

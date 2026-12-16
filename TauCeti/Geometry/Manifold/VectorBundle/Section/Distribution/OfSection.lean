@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Density.Integral
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.ChartCutoffs
-public import TauCeti.Geometry.Manifold.VectorBundle.Section.LocallyIntegrable
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.PairingDensity
 import TauCeti.Analysis.Distribution.TestFunction.Integral
-import TauCeti.Geometry.Manifold.Density.Regularity
 import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
@@ -57,9 +55,6 @@ distribution of the local representative of `u`
   bundle tests `TauCeti.BundleDistribution.ofSection_coe_add`),
   `TauCeti.BundleDistribution.ofSection_smul` and `TauCeti.BundleDistribution.ofSection_sum`; it
   only depends on the readings almost everywhere (`TauCeti.BundleDistribution.ofSection_congr_ae`).
-* `TauCeti.trivializationAt_scalarDensity_apply_one`, `TauCeti.coordChangeL_scalarDensity_apply`:
-  the preferred frames of the scalar dual densities `ℝ →L |Λ|` read a dual density through its value
-  at `1`, and change by the absolute determinant of the chart transition.
 * `TauCeti.integralDensity_chartTestCLM`: the pairing with a test extended through a restriction
   of a preferred chart.
 * `TauCeti.chartDistributionCLM_ofSection_apply_apply`: the local representative.
@@ -83,127 +78,6 @@ namespace TauCeti
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   [TopologicalSpace M] [ChartedSpace H M]
-
-/-! ### Preferred frames of dual densities -/
-
-section PreferredFrames
-
-variable [IsManifold I 1 M]
-  {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
-  {W : M → Type*} [∀ x, AddCommGroup (W x)] [∀ x, Module ℝ (W x)]
-  [∀ x, TopologicalSpace (W x)] [TopologicalSpace (TotalSpace G W)]
-  [FiberBundle G W] [VectorBundle ℝ G W]
-
-/-- **Paired densities in preferred charts.** Read in the preferred chart at `α` and the fixed basis
-of the model, the density `x ↦ φ x (u x)` paired from a section `φ` of the dual-density bundle and
-a section `u` of `W` is the reading of `φ` in the preferred frame of the dual-density bundle,
-applied to the reading of `u` in the preferred trivialization of `W`. -/
-theorem RoughDensity.inChartAt_pairing (φ : (x : M) → W x →L[ℝ] DensityBundle I M x)
-    (u : (x : M) → W x)
-    (α : M) {y : E} (hy : y ∈ (extChartAt I α).target)
-    (hyb : (extChartAt I α).symm y ∈ (trivializationAt G W α).baseSet) :
-    RoughDensity.inChartAt (fun x ↦ φ x (u x)) (Module.finBasis ℝ E) α y =
-      (trivializationAt (G →L[ℝ] ℝ) (fun x ↦ W x →L[ℝ] DensityBundle I M x) α
-        ⟨(extChartAt I α).symm y, φ ((extChartAt I α).symm y)⟩).2
-        (trivializationAt G W α ⟨(extChartAt I α).symm y, u ((extChartAt I α).symm y)⟩).2 := by
-  have hxd : (extChartAt I α).symm y ∈ (trivializationAt ℝ (DensityBundle I M) α).baseSet := by
-    simpa [TauCeti.Density.trivializationAt_eq, ← extChartAt_source] using
-      (extChartAt I α).map_target hy
-  rw [RoughDensity.inChartAt_finBasis_eq_trivializationAt _ α hy, hom_trivializationAt_apply,
-    ContinuousLinearMap.inCoordinates_eq hyb hxd,
-    Trivialization.apply_eq_prod_continuousLinearEquivAt ℝ _ _ hyb]
-  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
-    ContinuousLinearEquiv.symm_apply_apply]
-  rw [Trivialization.continuousLinearEquivAt_apply]
-
-/-- In the preferred frame at `α`, a scalar dual density `L : ℝ →L |Λ|` at a point of the chart
-domain is read through its value `L 1`, read in the preferred frame of the density line. -/
-theorem trivializationAt_scalarDensity_apply_one {α x : M} (hα : x ∈ (extChartAt I α).source)
-    (L : Trivial M ℝ x →L[ℝ] DensityBundle I M x) :
-    (trivializationAt (ℝ →L[ℝ] ℝ) (fun x ↦ Trivial M ℝ x →L[ℝ] DensityBundle I M x) α
-      ⟨x, L⟩).2 1 = (trivializationAt ℝ (DensityBundle I M) α ⟨x, L 1⟩).2 := by
-  classical
-  -- The paired densities in a chart only see the value of the section at the point.
-  let φ : (y : M) → Trivial M ℝ y →L[ℝ] DensityBundle I M y := Pi.single x L
-  have h := RoughDensity.inChartAt_pairing (G := ℝ) (W := Trivial M ℝ) φ (fun _ ↦ (1 : ℝ)) α
-    ((extChartAt I α).map_source hα) (by simp)
-  rw [RoughDensity.inChartAt_finBasis_eq_trivializationAt _ α ((extChartAt I α).map_source hα),
-    (extChartAt I α).left_inv hα] at h
-  simpa [φ] using h.symm
-
-/-- The preferred frames of the scalar dual densities at `α` and `β` differ by the absolute
-determinant of the derivative of the chart transition `ext_β ∘ ext_α⁻¹`. -/
-theorem coordChangeL_scalarDensity_apply {α β x : M}
-    (hα : x ∈ (extChartAt I α).source) (hβ : x ∈ (extChartAt I β).source) (w : ℝ →L[ℝ] ℝ) :
-    (trivializationAt (ℝ →L[ℝ] ℝ) (fun x ↦ Trivial M ℝ x →L[ℝ] DensityBundle I M x) β).coordChangeL
-      ℝ (trivializationAt (ℝ →L[ℝ] ℝ) (fun x ↦ Trivial M ℝ x →L[ℝ] DensityBundle I M x) α) x w =
-      |(fderivWithin ℝ (extChartAt I β ∘ (extChartAt I α).symm) (range I)
-        (extChartAt I α x)).det| • w := by
-  have hb (γ : M) (hγ : x ∈ (extChartAt I γ).source) : x ∈ (trivializationAt (ℝ →L[ℝ] ℝ)
-      (fun x ↦ Trivial M ℝ x →L[ℝ] DensityBundle I M x) γ).baseSet := by
-    rw [hom_trivializationAt_baseSet, DensityBundle.baseSet_trivializationAt]
-    exact ⟨by simp, by rwa [← extChartAt_source (I := I)]⟩
-  ext
-  rw [Trivialization.coordChangeL_apply _ _ ⟨hb β hβ, hb α hα⟩,
-    trivializationAt_scalarDensity_apply_one hα,
-    DensityBundle.trivializationAt_apply_eq_abs_det_mul hα hβ,
-    ← trivializationAt_scalarDensity_apply_one hβ, Trivialization.apply_mk_symm _ (hb β hβ)]
-  simp
-
-/-- Any subset of the preferred dual-density frame domain at `α` lies in both the
-chart source and the preferred frame domain of `W` at `α`. -/
-theorem source_subset_of_subset_baseSet {α : M} {s : Set M}
-    (hct : s ⊆ (trivializationAt (G →L[ℝ] ℝ)
-      (fun x ↦ W x →L[ℝ] DensityBundle I M x) α).baseSet) :
-    s ⊆ (chartAt H α).source ∩ (trivializationAt G W α).baseSet := by
-  rw [hom_trivializationAt_baseSet, DensityBundle.baseSet_trivializationAt, Set.inter_comm] at hct
-  exact hct
-
-/-- Restricting a preferred chart to the dual-density frame gives exactly the domain of the
-local representative of a section of `W`. The density frame imposes no further restriction
-within the chart. -/
-theorem baseSetChart_target_dualDensity [I.Boundaryless] (α : M) :
-    (baseSetChart (G →L[ℝ] ℝ) I (fun x ↦ W x →L[ℝ] DensityBundle I M x) α).target =
-      (extChartAt I α).target ∩ (extChartAt I α).symm ⁻¹' (trivializationAt G W α).baseSet := by
-  rw [baseSetChart_target, hom_trivializationAt_baseSet, DensityBundle.baseSet_trivializationAt]
-  exact Set.ext fun _ ↦ ⟨fun h ↦ ⟨h.1, h.2.1⟩,
-    fun h ↦ ⟨h.1, h.2, extChartAt_symm_mem_chart_source h.1⟩⟩
-
-/-! ### Pairing with a continuous dual-density section -/
-
-variable [MeasurableSpace E] [BorelSpace E] {u : (x : M) → W x} in
-/-- Pairing a locally integrable section with a continuous dual-density section gives an
-integrable density whenever the pairing has compact support. Only the pairing itself needs
-compact support, so either factor may supply it. -/
-theorem LocallyIntegrableSection.integrableDensity_of_continuous
-    (hu : LocallyIntegrableSection I G u) (φ : (x : M) → W x →L[ℝ] DensityBundle I M x)
-    (hφ : Continuous fun x ↦ TotalSpace.mk' (G →L[ℝ] ℝ) x (φ x))
-    (hc : IsCompact (_root_.tsupport (α := Density E (Module.finrank ℝ E))
-      fun x ↦ φ x (u x))) : IntegrableDensity fun x ↦ φ x (u x) := by
-  let : LocallyCompactSpace H := I.locallyCompactSpace
-  choose U K hU hx _ hs hK ht hb hUK using fun α : M ↦
-    exists_precompact_extChartAt_neighborhood_of_isOpen (I := I)
-      (trivializationAt (G →L[ℝ] ℝ) (fun x ↦ W x →L[ℝ] DensityBundle I M x) α).open_baseSet
-      (FiberBundle.mem_baseSet_trivializationAt _ _ α)
-  refine RoughDensity.integrableDensity_of_open_cover _ hc (Module.finBasis ℝ E) id U hU
-    (fun α ↦ by simpa only [id, extChartAt_source] using hs α)
-    (fun x _ ↦ mem_iUnion.2 ⟨x, hx x⟩) fun α ↦ ?_
-  have hW : K α ⊆ (extChartAt I α).symm ⁻¹' (trivializationAt G W α).baseSet := by
-    intro y hy
-    have h := hb α hy
-    rw [mem_preimage, hom_trivializationAt_baseSet] at h
-    exact h.1
-  have hi := (hu.locallyIntegrableOn α).integrableOn_compact_subset (subset_inter (ht α) hW)
-    (hK α)
-  have hcoord := (hφ.continuousOn_localRep I α).mono
-    (subset_inter (ht α) (hb α))
-  refine IntegrableOn.mono_set ?_ (hUK α)
-  refine (hi.continuousOn_clm_apply hcoord (hK α)).congr_fun ?_ (hK α).measurableSet
-  intro y hy
-  simp only [FirstJetBundle.localRep_apply]
-  exact (RoughDensity.inChartAt_pairing φ u α (ht α hy) (hW hy)).symm
-
-end PreferredFrames
 
 /-! ### Pairing sections with dual-density tests -/
 
@@ -307,9 +181,9 @@ private theorem inChartAt_chartTestCLM (ψ : 𝓓(⟨c.target, c.open_target⟩,
   by_cases hy : y ∈ c.target
   · have hx := c.map_target hy
     have hs := source_subset_of_subset_baseSet hct
-    have hyt := target_subset_inter_preimage_baseSet c.toPartialEquiv hs hcα hy
+    have hyt := c.toPartialEquiv.target_subset_inter_preimage_baseSet hs hcα hy
     have he : c.symm y = (extChartAt I α).symm y :=
-      symm_eq_extChartAt_symm c.toPartialEquiv (by
+      c.toPartialEquiv.symm_eq_extChartAt_symm (by
         rw [extChartAt_source]
         exact hs.trans inter_subset_left) hcα hy
     rw [RoughDensity.inChartAt_pairing _ _ _ hyt.1 hyt.2, ← he,
@@ -467,7 +341,7 @@ theorem ofSection_congr_ae {v : (x : M) → W x}
         (BundleTest.isCompact_tsupport φ) subset_rfl]
     refine Finset.sum_congr rfl fun α _ ↦ ?_
     rw [TestFunction.integralAgainstBilinCLM_congr_ae _ (ae_restrict_of_ae_restrict_of_subset
-      (target_subset_inter_preimage_baseSet (A.chart α).toPartialEquiv
+      ((A.chart α).toPartialEquiv.target_subset_inter_preimage_baseSet
         (source_subset_of_subset_baseSet (hA α)) (hAα α)) (h α))]
   · rw [ofSection_eq_zero_of_not_locallyIntegrableSection hu,
       ofSection_eq_zero_of_not_locallyIntegrableSection fun hv ↦ hu
