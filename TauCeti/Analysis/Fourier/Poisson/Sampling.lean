@@ -77,13 +77,12 @@ theorem hasSum_fourier_add_div {f : ℝ → ℂ} (hc : Continuous f) {b : ℝ} (
   -- Fourier inversion: the double transform is the reflection.
   have hinv (x : ℝ) : 𝓕 (𝓕 f) x = f (-x) := by
     rw [← congrFun (hc.fourierInv_fourier_eq hfi hFi) (-x), fourierInv_eq_fourier_neg, neg_neg]
-  -- Dilating a function preserves decay of order `|x| ^ (-b)`.
+  -- Dilating a function preserves decay of order `|x| ^ (-b)`: the case `a = 0` of the affine
+  -- change of variable `TauCeti.isBigO_comp_add_mul_rpow_cocompact`.
   have hdil {g : ℝ → ℂ} {c : ℝ} (hc₀ : c ≠ 0) (hg : g =O[cocompact ℝ] (|·| ^ (-b))) :
-      (fun x ↦ g (c * x)) =O[cocompact ℝ] (|·| ^ (-b)) := by
-    refine (hg.comp_tendsto (tendsto_cocompact_mul_left₀ hc₀)).trans ?_
-    refine ((isBigO_refl (fun x : ℝ ↦ |x| ^ (-b)) _).const_mul_left (|c| ^ (-b))).congr_left
-      fun x ↦ ?_
-    simp only [Function.comp_apply, abs_mul, Real.mul_rpow (abs_nonneg _) (abs_nonneg _)]
+      (fun x ↦ g (c * x)) =O[cocompact ℝ] (|·| ^ (-b)) :=
+    (TauCeti.isBigO_comp_add_mul_rpow_cocompact hg 0 hc₀).congr_left fun x ↦ by
+      rw [zero_add, mul_comm]
   -- Poisson summation for the dilated spectrum `F u = 𝓕 f (T⁻¹ u)`, with `𝓕 F u = |T| f (-T u)`.
   set F : ℝ → ℂ := fun u ↦ 𝓕 f (T⁻¹ * u) with hF
   have hFF : 𝓕 F = fun u ↦ ((|T| : ℝ) : ℂ) * f (-T * u) := by
