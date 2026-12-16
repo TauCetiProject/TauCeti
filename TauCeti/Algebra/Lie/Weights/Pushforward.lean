@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Lie.Weights.FormalCharacter
 public import Mathlib.Basic.Real.Basic
 import Mathlib.Algebra.BigOperators.Field
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
 
 /-!
 # Pushing normalized weight multiplicities along a lattice map
@@ -35,43 +34,43 @@ variable {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L] [LieRing.IsNilpote
   [LinearWeights K L M] [FiniteDimensional K M]
   {Q : AddSubgroup (Dual K L)} {A B : Type*} (φ : Q → A)
 
-open scoped Classical in
 /-- The sum of weight multiplicities in the fibre over `a`, divided by the dimension of
 `M`. Weights outside `Q` contribute zero. -/
 noncomputable def normalizedWeightPushforward (a : A) : ℝ :=
-  ((formalCharacter K L M).coeff.sum fun χ n ↦
-    if h : χ ∈ Q then (if φ ⟨χ, h⟩ = a then (n : ℝ) else 0) else 0) / finrank K M
+  (((formalCharacter K L M).coeff.subtypeDomain (· ∈ Q)).mapDomain φ a : ℝ) / finrank K M
 
 open scoped Classical in
 /-- The fibre formula for the normalized weight multiplicities. -/
 theorem normalizedWeightPushforward_apply (a : A) :
     normalizedWeightPushforward M φ a =
       ((formalCharacter K L M).coeff.sum fun χ n ↦
-        if h : χ ∈ Q then (if φ ⟨χ, h⟩ = a then (n : ℝ) else 0) else 0) / finrank K M :=
-  (rfl)
+        if h : χ ∈ Q then (if φ ⟨χ, h⟩ = a then (n : ℝ) else 0) else 0) / finrank K M := by
+  classical
+  rw [normalizedWeightPushforward, Finsupp.mapDomain_apply, Finsupp.sum,
+    Finsupp.support_subtypeDomain, Int.cast_sum, Finsupp.sum,
+    ← sum_filter_of_ne (p := (· ∈ Q)) fun χ _ h ↦ by_contra fun hχ ↦ h (by simp [hχ]),
+    ← sum_subtype_eq_sum_filter]
+  congr 1
+  exact sum_congr rfl fun χ _ ↦ by simp [Finsupp.single_apply, χ.property]
 
 /-- Every normalized fibre mass is nonnegative. -/
 theorem normalizedWeightPushforward_nonneg (a : A) :
     0 ≤ normalizedWeightPushforward M φ a := by
-  rw [normalizedWeightPushforward_apply, Finsupp.sum]
-  refine div_nonneg (sum_nonneg fun χ _ ↦ ?_) (Nat.cast_nonneg _)
-  split_ifs
-  · exact_mod_cast formalCharacter_coeff_nonneg (M := M) χ
-  all_goals exact le_rfl
+  unfold normalizedWeightPushforward
+  refine div_nonneg (Int.cast_nonneg ?_) (Nat.cast_nonneg _)
+  exact Finsupp.mapDomain_nonneg (f := φ)
+    (g := (formalCharacter K L M).coeff.subtypeDomain (· ∈ Q))
+    (fun χ ↦ formalCharacter_coeff_nonneg (M := M) χ.val) a
 
 /-- Relabelling the weights by a composite amounts to summing the masses in each fibre
 of the second map. -/
 theorem normalizedWeightPushforward_comp [Fintype A] [DecidableEq B] (f : A → B) (b : B) :
     normalizedWeightPushforward M (f ∘ φ) b =
       ∑ a with f a = b, normalizedWeightPushforward M φ a := by
-  classical
-  simp only [normalizedWeightPushforward_apply, Finsupp.sum]
-  rw [← sum_div, sum_comm (s := univ.filter _)]
-  congr 1
-  refine sum_congr rfl fun χ _ ↦ ?_
-  by_cases h : χ ∈ Q
-  · simp [h, Function.comp_apply]
-  · simp [h]
+  unfold normalizedWeightPushforward
+  rw [Finsupp.mapDomain_comp, Finsupp.mapDomain_fintype, Finset.sum_apply',
+    Int.cast_sum, ← sum_div, sum_filter]
+  simp [Finsupp.single_apply]
 
 /-- When all weights lie in the lattice, the normalized masses of a nonzero
 triangularizable module sum to one. -/

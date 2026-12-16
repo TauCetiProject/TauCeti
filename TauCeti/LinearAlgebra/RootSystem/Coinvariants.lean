@@ -89,22 +89,22 @@ of the entire coroot lattice in cocharacter coinvariants. -/
 theorem factorial_smul_mk_eq_zero_of_mem_corootSpan
     (hell : ρ.invariants ≤ P.flip.corootKer) {x : N} (hx : x ∈ P.corootSpan ℤ) :
     (Nat.card ι).factorial • Coinvariants.mk ρ x = 0 := by
-  induction hx using Submodule.span_induction with
-  | mem y hy =>
-    have hsub : (Set.range fun g ↦ ρ g y) ⊆ Set.range P.coroot := by
-      rintro _ ⟨g, rfl⟩
-      exact hρ g hy
-    have hfin := (Set.finite_range P.coroot).subset hsub
-    have hle := (Set.ncard_le_ncard hsub).trans_eq
-      (Set.ncard_range_of_injective P.coroot.injective)
-    have hpos := (Set.ncard_pos hfin).mpr (Set.range_nonempty _)
-    obtain ⟨d, hd⟩ := Nat.dvd_factorial hpos hle
-    have horbit := ρ.ncard_smul_mk_eq_zero_of_disjoint (U := P.corootSubrepresentation ρ hρ)
-      (P.disjoint_corootSpan_invariants ρ hell) (Submodule.subset_span hy)
-    rw [hd, mul_comm, mul_smul, horbit, smul_zero]
-  | zero => simp
-  | add x y _ _ hx hy => rw [map_add, smul_add, hx, hy, add_zero]
-  | smul a x _ hx => rw [map_smul, smul_comm, hx, smul_zero]
+  refine LinearMap.eqOn_span (f := (Nat.card ι).factorial • Coinvariants.mk ρ) (g := 0) ?_ hx
+  intro y hy
+  -- Natural multiples act pointwise. LinearMap.smul_apply would require an unavailable
+  -- SMulCommClass ℤ ℕ instance on the coinvariants.
+  change (Nat.card ι).factorial • Coinvariants.mk ρ y = 0
+  have hsub : (Set.range fun g ↦ ρ g y) ⊆ Set.range P.coroot := by
+    rintro _ ⟨g, rfl⟩
+    exact hρ g hy
+  have hfin := (Set.finite_range P.coroot).subset hsub
+  have hle := (Set.ncard_le_ncard hsub).trans_eq
+    (Set.ncard_range_of_injective P.coroot.injective)
+  have hpos := (Set.ncard_pos hfin).mpr (Set.range_nonempty _)
+  obtain ⟨d, hd⟩ := Nat.dvd_factorial hpos hle
+  have horbit := ρ.ncard_smul_mk_eq_zero_of_disjoint (U := P.corootSubrepresentation ρ hρ)
+    (P.disjoint_corootSpan_invariants ρ hell) (Submodule.subset_span hy)
+  rw [hd, mul_comm, mul_smul, horbit, smul_zero]
 
 /-- A uniform exponent bound for the kernel of the map from cocharacter coinvariants
 to fundamental group coinvariants for elliptic actions. -/
