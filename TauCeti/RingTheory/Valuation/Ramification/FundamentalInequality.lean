@@ -9,8 +9,10 @@ public import Mathlib.LinearAlgebra.Dimension.Free
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import TauCeti.RingTheory.Valuation.Ramification.Idx
 public import TauCeti.RingTheory.Valuation.ValuationIndependent
+import Mathlib.Data.Finset.Lattice.Prod
 import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 import TauCeti.RingTheory.Valuation.LinearIndependent
+import TauCeti.RingTheory.Valuation.Orthogonality
 
 /-!
 # The fundamental inequality for an extension of valued fields
@@ -120,13 +122,10 @@ theorem valuationIndependent_mul_of_linearIndependent_residue {κ ι : Type*} {x
     simp only [S, Finset.sum_product, Finset.mul_sum, mul_smul_comm]
   -- Each group has the largest value of its terms.
   have hy1 := map_eq_one_of_linearIndependent_residue vK vL hy
+  have hvi := (valuationIndependent_iff_linearIndependent_residue vK vL hy1).2 hy
   have hS (k : κ) : vL (x k * S k) = I.sup fun i ↦ vL (c' (k, i) • (x k * (y i : L))) := by
-    rw [map_mul, map_sum_smul_eq_sup vK vL (hy.linearIndepOn _),
-      Finset.apply_sup_eq_sup_comp_of_linearOrder (vL (x k) * ·)
-        (fun _ _ h ↦ mul_le_mul_right h (vL (x k))) (by simp [bot_eq_zero])]
-    refine Finset.sup_congr rfl fun i _ ↦ ?_
-    simp only [Function.comp_apply, Algebra.smul_def, map_mul, hy1, mul_one]
-    exact mul_comm _ _
+    simp only [S, Finset.mul_sum, mul_smul_comm]
+    exact (hvi.mul_left (x k)).map_sum I fun i ↦ c' (k, i)
   -- The value of each group is that of a scalar multiple of its first factor.
   have hc₀ (k : κ) : ∃ a : K, vL (x k * S k) = vL (a • x k) := by
     rcases I.eq_empty_or_nonempty with hI | hI
@@ -173,7 +172,7 @@ theorem ramificationIdx_mul_finrank_residueField_le_finrank [Module.Finite K L] 
   have := hli.finite
   let _ := Fintype.ofFinite (vL.valueGroup ⧸
     ((vL.comap (algebraMap K L)).valueGroup).subgroupOf vL.valueGroup)
-  rw [ramificationIdx_def, Subgroup.relIndex, Subgroup.index_eq_card, Nat.card_eq_fintype_card,
+  rw [← natCard_quotient_valueGroup_eq_ramificationIdx, Nat.card_eq_fintype_card,
     ← Fintype.card_fin (finrank _ _), ← Fintype.card_prod]
   exact hli.fintype_card_le_finrank
 

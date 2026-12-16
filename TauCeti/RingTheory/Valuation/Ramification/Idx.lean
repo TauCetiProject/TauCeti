@@ -27,7 +27,8 @@ division-ring extension `L / K` from `Valuation.exists_linearIndependent_quotien
 
 ## Main results
 
-* `Valuation.ramificationIdx_eq_one_iff`, `Valuation.ramificationIdx_ne_zero_iff`, and
+* `Valuation.natCard_quotient_valueGroup_eq_ramificationIdx`,
+  `Valuation.ramificationIdx_eq_one_iff`, `Valuation.ramificationIdx_ne_zero_iff`, and
   `Valuation.ramificationIdx_pos`: basic index characterizations.
 * `Valuation.IsEquiv.ramificationIdx_eq`: equivalence invariance of `ramificationIdx`.
 * `Valuation.ramificationIdx_comap_mul_ramificationIdx` and `Valuation.ramificationIdx_tower`:
@@ -61,6 +62,14 @@ noncomputable def ramificationIdx {L : Type*} [Ring L]
 /-- The defining formula of `Valuation.ramificationIdx`. -/
 theorem ramificationIdx_def [CommRing K] [Ring L] [Algebra K L] (w : Valuation L Γ) :
     w.ramificationIdx K = ((w.comap (algebraMap K L)).valueGroup).relIndex w.valueGroup := (rfl)
+
+/-- The value-group ramification index is the cardinality of the quotient of `w.valueGroup` by
+the restricted value group. -/
+theorem natCard_quotient_valueGroup_eq_ramificationIdx [CommRing K] [Ring L] [Algebra K L]
+    (w : Valuation L Γ) :
+    Nat.card (w.valueGroup ⧸ ((w.comap (algebraMap K L)).valueGroup).subgroupOf w.valueGroup) =
+      w.ramificationIdx K := by
+  rw [ramificationIdx_def, Subgroup.relIndex, Subgroup.index_eq_card]
 
 /-- The value-group ramification index equals `1` if and only if restricting `w` to `K` has the
 same value group as `w`. -/
@@ -179,7 +188,7 @@ instance isFiniteRelIndex_valueGroup_comap :
 theorem ramificationIdx_le_finrank : w.ramificationIdx K ≤ Module.finrank K L := by
   obtain ⟨_, he, -⟩ := w.exists_linearIndependent_quotient_valueGroup (K := K)
   let _ := @Fintype.ofFinite _ he.finite
-  rw [ramificationIdx_def, Subgroup.relIndex, Subgroup.index_eq_card, Nat.card_eq_fintype_card]
+  rw [← natCard_quotient_valueGroup_eq_ramificationIdx, Nat.card_eq_fintype_card]
   exact he.fintype_card_le_finrank
 
 /-- Any divisor of `w.ramificationIdx K` is at most `[L : K]`. -/

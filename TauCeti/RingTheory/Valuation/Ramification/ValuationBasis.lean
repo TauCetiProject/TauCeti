@@ -62,12 +62,6 @@ variable {K L Γ₀ Γ₁ : Type*} [Field K] [Field L] [Algebra K L]
 local notation "K₀" => vK.valuationSubring
 local notation "L₀" => vL.valuationSubring
 
-/-- The ramification index is the cardinality of the quotient `Γ_L / Γ_K`. -/
-private theorem natCard_quotient_valueGroup :
-    Nat.card (vL.valueGroup ⧸ ((vL.comap (algebraMap K L)).valueGroup).subgroupOf vL.valueGroup) =
-      vL.ramificationIdx K := by
-  rw [ramificationIdx_def, Subgroup.relIndex, Subgroup.index_eq_card]
-
 variable [Module.Finite K L]
 
 /-- A valuation independent family of nonzero elements whose values all lie in the class of the
@@ -102,8 +96,6 @@ theorem ValuationIndependent.natCard_le_ramificationIdx_mul_finrank_residueField
   have := (h.linearIndependent hb).finite
   let _ := Fintype.ofFinite ι
   set H := ((vL.comap (algebraMap K L)).valueGroup).subgroupOf vL.valueGroup
-  have hQ : Nat.card (vL.valueGroup ⧸ H) = vL.ramificationIdx K := natCard_quotient_valueGroup
-  have := Nat.finite_of_card_ne_zero (hQ ▸ (vL.ramificationIdx_pos (K := K)).ne')
   let _ := Fintype.ofFinite (vL.valueGroup ⧸ H)
   -- The class of the value of each member modulo the value group of `K`.
   let g : ι → vL.valueGroup := fun i ↦
@@ -127,7 +119,7 @@ theorem ValuationIndependent.natCard_le_ramificationIdx_mul_finrank_residueField
       Units.val_mk0]
     field_simp [vL.ne_zero_iff.2 (hb i₀)]
   · -- There are at most `e` classes.
-    rw [← hQ, Nat.card_eq_fintype_card]
+    rw [← natCard_quotient_valueGroup_eq_ramificationIdx, Nat.card_eq_fintype_card]
     exact Finset.card_le_univ _
 
 /-- **A valuation basis gives equality in the fundamental inequality.** If a finite extension
@@ -144,11 +136,10 @@ namespace HasExtension
 variable {vK} (vL)
 
 /-- **Equality in the fundamental inequality gives a standard valuation basis.** If a finite
-extension `L / K` of valued fields satisfies `e · f = [L : K]`, then `L` has a basis formed by the
-products `x q * y j`, where the values of the `x q` represent the classes `q` of `Γ_L / Γ_K` and
-the residues of the `f` elements `y j` of the valuation ring are linearly independent over `k_K`,
-hence a basis of `k_L / k_K`. Such a basis is valuation independent
-(`Valuation.HasExtension.valuationIndependent_mul_of_linearIndependent_residue`). -/
+extension `L / K` of valued fields satisfies `e · f = [L : K]`, then `L` has a valuation
+independent basis formed by the products `x q * y j`, where the values of the `x q` represent the
+classes `q` of `Γ_L / Γ_K` and the residues of the `f` elements `y j` of the valuation ring are
+linearly independent over `k_K`, hence a basis of `k_L / k_K`. -/
 theorem exists_basis_mul_of_ramificationIdx_mul_finrank_residueField_eq_finrank
     (heq : vL.ramificationIdx K * finrank (ResidueField K₀) (ResidueField L₀) = finrank K L) :
     ∃ (x : vL.valueGroup ⧸ ((vL.comap (algebraMap K L)).valueGroup).subgroupOf vL.valueGroup → L)
@@ -157,25 +148,27 @@ theorem exists_basis_mul_of_ramificationIdx_mul_finrank_residueField_eq_finrank
         vL.valueGroup) × Fin (finrank (ResidueField K₀) (ResidueField L₀))) K L),
       (∀ q, ∃ g : vL.valueGroup, vL (x q) = ((g : Γ₁ˣ) : Γ₁) ∧ QuotientGroup.mk g = q) ∧
       LinearIndependent (ResidueField K₀) (fun j ↦ residue L₀ (y j)) ∧
-      ⇑b = fun p ↦ x p.1 * (y p.2 : L) := by
+      ⇑b = (fun p ↦ x p.1 * (y p.2 : L)) ∧ vL.ValuationIndependent K b := by
   obtain ⟨x, -, hx⟩ := vL.exists_linearIndependent_quotient_valueGroup (K := K)
   choose g hg hgq using hx
   let B := Module.finBasis (ResidueField K₀) (ResidueField L₀)
   choose y hy using fun j ↦ residue_surjective (B j)
   have hyli : LinearIndependent (ResidueField K₀) fun j ↦ residue L₀ (y j) := by
     simpa only [hy] using B.linearIndependent
+  have hvi := valuationIndependent_mul_of_linearIndependent_residue vK vL hg
+    (fun q₁ q₂ h ↦ by simpa only [hgq] using h) hyli
   have hli := linearIndependent_mul_of_linearIndependent_residue vK vL hg
     (fun q₁ q₂ h ↦ by simpa only [hgq] using h) hyli
-  have hQ := natCard_quotient_valueGroup (K := K) (vL := vL)
-  have := Nat.finite_of_card_ne_zero (hQ ▸ (vL.ramificationIdx_pos (K := K)).ne')
   let _ := Fintype.ofFinite (vL.valueGroup ⧸
     ((vL.comap (algebraMap K L)).valueGroup).subgroupOf vL.valueGroup)
   have hcard : Fintype.card ((vL.valueGroup ⧸
       ((vL.comap (algebraMap K L)).valueGroup).subgroupOf vL.valueGroup) ×
         Fin (finrank (ResidueField K₀) (ResidueField L₀))) = finrank K L := by
-    rw [Fintype.card_prod, Fintype.card_fin, ← Nat.card_eq_fintype_card, hQ, heq]
+    rw [Fintype.card_prod, Fintype.card_fin, ← Nat.card_eq_fintype_card,
+      natCard_quotient_valueGroup_eq_ramificationIdx, heq]
+  have hb := coe_basisOfLinearIndependentOfCardEqFinrank' (K := K) _ hli hcard
   exact ⟨x, y, basisOfLinearIndependentOfCardEqFinrank' (K := K) _ hli hcard,
-    fun q ↦ ⟨g q, hg q, hgq q⟩, hyli, coe_basisOfLinearIndependentOfCardEqFinrank' _ _ _⟩
+    fun q ↦ ⟨g q, hg q, hgq q⟩, hyli, hb, by rwa [hb]⟩
 
 /-- **Equality in the fundamental inequality is the existence of a valuation basis.** A finite
 extension `L / K` of valued fields satisfies `e · f = [L : K]` exactly when `L` has a valuation
@@ -184,14 +177,10 @@ theorem ramificationIdx_mul_finrank_residueField_eq_finrank_iff :
     vL.ramificationIdx K * finrank (ResidueField K₀) (ResidueField L₀) = finrank K L ↔
       ∃ b : Basis (Fin (finrank K L)) K L, vL.ValuationIndependent K b := by
   refine ⟨fun heq ↦ ?_, fun ⟨b, hb⟩ ↦ hb.ramificationIdx_mul_finrank_residueField_eq_finrank vK⟩
-  obtain ⟨x, y, b, hx, hy, hb⟩ :=
+  obtain ⟨-, -, b, -, -, -, hvi⟩ :=
     exists_basis_mul_of_ramificationIdx_mul_finrank_residueField_eq_finrank vL heq
-  choose g hg hgq using hx
-  have hvi := valuationIndependent_mul_of_linearIndependent_residue vK vL hg
-    (fun q₁ q₂ h ↦ by simpa only [hgq] using h) hy
   refine ⟨b.reindex (b.indexEquiv (Module.finBasis K L)), ?_⟩
-  rw [Basis.coe_reindex, valuationIndependent_equiv, hb]
-  exact hvi
+  rwa [Basis.coe_reindex, valuationIndependent_equiv]
 
 end HasExtension
 

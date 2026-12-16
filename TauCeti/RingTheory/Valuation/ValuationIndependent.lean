@@ -10,7 +10,6 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.RingTheory.Valuation.Basic
 public import Mathlib.RingTheory.Valuation.Extension
 public import Mathlib.RingTheory.Valuation.ValuationSubring
-import Mathlib.Data.Finset.Lattice.Prod
 import TauCeti.RingTheory.Valuation.LinearIndependent
 
 /-!
@@ -25,8 +24,9 @@ independent is a *valuation basis*; such bases detect equality in the fundamenta
 `e · f ≤ [L : K]`.
 
 Valuation independence of nonzero vectors over a field implies linear independence. It is
-unchanged by reindexing, by multiplying the members by scalars, and by multiplying them all on
-the left by a common element of `L`. For elements of the valuation ring of an extension of valued
+preserved by injective reindexing, by multiplying the members by scalars, and by multiplying them
+all on the left by a common element of `L`; it is unchanged by reindexing along an equivalence and
+by scaling by units of `K`. For elements of the valuation ring of an extension of valued
 fields that all have value `1`, valuation independence over `K` is linear independence of the
 residues over the residue field of `K`.
 
@@ -36,8 +36,6 @@ residues over the residue field of `K`.
 
 ## Main results
 
-* `Valuation.map_sum_eq_sup_of_ne`: a finite sum whose nonzero terms have pairwise distinct
-  values has the largest of these values.
 * `Valuation.ValuationIndependent.linearIndependent`: a valuation independent family of nonzero
   elements of a division ring is linearly independent over a field.
 * `Valuation.valuationIndependent_of_exists_superset`: valuation independence can be tested on
@@ -64,30 +62,6 @@ public section
 open IsLocalRing
 
 namespace Valuation
-
-section Sum
-
-variable {R Γ₀ : Type*} [Ring R] [LinearOrderedCommMonoidWithZero Γ₀] (v : Valuation R Γ₀)
-
-/-- **A sum of terms with distinct values has the largest value.** If the nonzero values of the
-terms `f i`, `i ∈ s`, are pairwise distinct, then `v (∑ i ∈ s, f i)` is the largest of them. -/
-theorem map_sum_eq_sup_of_ne {ι : Type*} {s : Finset ι} {f : ι → R}
-    (hf : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → v (f i) ≠ 0 → v (f i) ≠ v (f j)) :
-    v (∑ i ∈ s, f i) = s.sup fun i ↦ v (f i) := by
-  classical
-  rcases s.eq_empty_or_nonempty with rfl | hs
-  · simp [bot_eq_zero]
-  obtain ⟨j, hj, hmax⟩ := s.exists_max_image (fun i ↦ v (f i)) hs
-  have hsup : (s.sup fun i ↦ v (f i)) = v (f j) :=
-    le_antisymm (Finset.sup_le hmax) (Finset.le_sup (f := fun i ↦ v (f i)) hj)
-  rw [hsup]
-  rcases eq_or_ne (v (f j)) 0 with h0 | h0
-  · exact le_antisymm (v.map_sum_le hmax) (by simp [h0])
-  refine v.map_sum_eq_of_lt hj fun i hi ↦ ?_
-  rw [Finset.mem_sdiff, Finset.mem_singleton] at hi
-  exact lt_of_le_of_ne (hmax i hi.1) fun h ↦ hf j hj i hi.1 (Ne.symm hi.2) h0 h.symm
-
-end Sum
 
 section Algebra
 
@@ -180,7 +154,7 @@ end Algebra
 section DivisionRing
 
 variable {K L Γ : Type*} [Field K] [DivisionRing L] [Algebra K L]
-  [LinearOrderedCommGroupWithZero Γ] {v : Valuation L Γ} {ι : Type*} {b : ι → L}
+  [LinearOrderedCommMonoidWithZero Γ] [Nontrivial Γ] {v : Valuation L Γ} {ι : Type*} {b : ι → L}
 
 /-- A valuation independent family of nonzero elements is linearly independent. -/
 theorem ValuationIndependent.linearIndependent (h : v.ValuationIndependent K b)
@@ -190,7 +164,7 @@ theorem ValuationIndependent.linearIndependent (h : v.ValuationIndependent K b)
   have hsup := h.map_sum s c
   rw [hc, map_zero, eq_comm, ← bot_eq_zero, Finset.sup_eq_bot_iff] at hsup
   have hi0 := hsup i hi
-  rw [bot_eq_zero, map_eq_zero, smul_eq_zero] at hi0
+  rw [bot_eq_zero, v.zero_iff, smul_eq_zero] at hi0
   exact hi0.resolve_right (hb i)
 
 end DivisionRing
