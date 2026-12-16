@@ -249,6 +249,8 @@ theorem IsTreeTransverseAt.finrank_treeTangent_add (h : IsTreeTransverseAt E Φ 
     omega
   · simp only [Submodule.mem_inf, Submodule.mem_prod, Submodule.mem_top, true_and,
       Submodule.mem_comap, mem_treeTangent]
+    -- The derivative of the tree map sends `v` to `(v.2, v.2, dΦ v, dΦ v)`, and the coercion of
+    -- `dΦ` to a linear map applies as `dΦ` does: both sides agree by unfolding these definitions.
     exact Iff.rfl
 
 variable [IsManifold 𝓘(ℝ, E) 1 M]
@@ -297,6 +299,33 @@ private theorem exists_cut_data (h : IsTreeTransverseAt E Φ ⊤ A B C C' x)
   rw [span_mtangentConeAt_prod (by simp) (subset_closure (s := A ∩ B) ⟨hx.1, hx.2.1⟩),
     mtangentConeAt_eq_tangentConeAt, tangentConeAt_univ, Submodule.span_univ, hT]
 
+/-- The set of trees near a transverse tree `x` is flattened onto the tree tangent space, which is
+its tangent space: the cut of `ℝ × (A ∩ B)` by the preimage of `C ∩ C'`. -/
+private theorem IsTreeTransverseAt.exists_isSliceChart_and_span_mtangentConeAt_eq
+    (h : IsTreeTransverseAt E Φ ⊤ A B C C' x)
+    (hΦ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) 1 Φ)
+    (hx : x.2 ∈ A ∧ x.2 ∈ B ∧ Φ x ∈ C ∧ Φ x ∈ C')
+    (hA : ∃ (L : Submodule ℝ E) (φ : OpenPartialHomeomorph M E), x.2 ∈ φ.source ∧
+      φ ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) 1 M ∧ IsSliceChart φ (L : Set E) A)
+    (hB : ∃ (L : Submodule ℝ E) (φ : OpenPartialHomeomorph M E), x.2 ∈ φ.source ∧
+      φ ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) 1 M ∧ IsSliceChart φ (L : Set E) B)
+    (hC : ∃ (L : Submodule ℝ E) (φ : OpenPartialHomeomorph M E), Φ x ∈ φ.source ∧
+      φ ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) 1 M ∧ IsSliceChart φ (L : Set E) C)
+    (hC' : ∃ (L : Submodule ℝ E) (φ : OpenPartialHomeomorph M E), Φ x ∈ φ.source ∧
+      φ ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) 1 M ∧ IsSliceChart φ (L : Set E) C') :
+    (∃ q : OpenPartialHomeomorph (ℝ × M) (ℝ × E), x ∈ q.source ∧
+      q ∈ IsManifold.maximalAtlas (𝓘(ℝ).prod 𝓘(ℝ, E)) 1 (ℝ × M) ∧
+      IsSliceChart q (treeTangent E Φ A B C C' x : Set (ℝ × E))
+        {y | y.2 ∈ A ∧ y.2 ∈ B ∧ Φ y ∈ C ∧ Φ y ∈ C'}) ∧
+    Submodule.span ℝ (mtangentConeAt (𝓘(ℝ).prod 𝓘(ℝ, E))
+        {y | y.2 ∈ A ∧ y.2 ∈ B ∧ Φ y ∈ C ∧ Φ y ∈ C'} x) =
+      treeTangent E Φ A B C C' x := by
+  obtain ⟨L, q₁, hxq₁, hq₁, hs₁, hW, L', ψ, hxψ, hψ, ht, hT⟩ := exists_cut_data h hx hA hB hC hC'
+  have hcut := exists_isSliceChart_inter_preimage_and_span_mtangentConeAt_eq_prod le_rfl hΦ hq₁
+    hs₁ hxq₁ ⟨mem_univ _, hx.1, hx.2.1⟩ hψ ht hxψ ⟨hx.2.2.1, hx.2.2.2⟩
+    (by rw [hW, hT]; exact h.map_sup_inf_eq_top)
+  rwa [hW, hT, ← setOf_tree_eq, ← treeTangent_def] at hcut
+
 /-- **Slice charts of a set of trees.** Let `Φ : ℝ × M → M` be `C¹`, and `x = (t, v)` a tree, with
 `v ∈ A ∩ B` and `Φ x ∈ C ∩ C'`, where the four sets are flattened by charts of the maximal atlas
 near `v`, respectively `Φ x`. If the tree map is transverse at `x` to `A × B × C × C'` with a
@@ -317,12 +346,7 @@ theorem IsTreeTransverseAt.exists_isSliceChart (h : IsTreeTransverseAt E Φ ⊤ 
       q ∈ IsManifold.maximalAtlas (𝓘(ℝ).prod 𝓘(ℝ, E)) 1 (ℝ × M) ∧
       IsSliceChart q (treeTangent E Φ A B C C' x : Set (ℝ × E))
         {y | y.2 ∈ A ∧ y.2 ∈ B ∧ Φ y ∈ C ∧ Φ y ∈ C'} := by
-  obtain ⟨L, q₁, hxq₁, hq₁, hs₁, hW, L', ψ, hxψ, hψ, ht, hT⟩ := exists_cut_data h hx hA hB hC hC'
-  have hcut := exists_isSliceChart_inter_preimage_and_span_mtangentConeAt_eq_prod le_rfl hΦ hq₁
-    hs₁ hxq₁ ⟨mem_univ _, hx.1, hx.2.1⟩ hψ ht hxψ ⟨hx.2.2.1, hx.2.2.2⟩
-    (by rw [hW, hT]; exact h.map_sup_inf_eq_top)
-  rw [hW, hT, ← setOf_tree_eq] at hcut
-  exact hcut.1
+  exact (h.exists_isSliceChart_and_span_mtangentConeAt_eq hΦ hx hA hB hC hC').1
 
 /-- **The tangent space of a set of trees.** Under the hypotheses of
 `TauCeti.IsTreeTransverseAt.exists_isSliceChart`, the tangent cone of the set of trees at `x` spans
@@ -342,12 +366,7 @@ theorem IsTreeTransverseAt.span_mtangentConeAt_eq_treeTangent
     Submodule.span ℝ (mtangentConeAt (𝓘(ℝ).prod 𝓘(ℝ, E))
         {y | y.2 ∈ A ∧ y.2 ∈ B ∧ Φ y ∈ C ∧ Φ y ∈ C'} x) =
       treeTangent E Φ A B C C' x := by
-  obtain ⟨L, q₁, hxq₁, hq₁, hs₁, hW, L', ψ, hxψ, hψ, ht, hT⟩ := exists_cut_data h hx hA hB hC hC'
-  have hcut := exists_isSliceChart_inter_preimage_and_span_mtangentConeAt_eq_prod le_rfl hΦ hq₁
-    hs₁ hxq₁ ⟨mem_univ _, hx.1, hx.2.1⟩ hψ ht hxψ ⟨hx.2.2.1, hx.2.2.2⟩
-    (by rw [hW, hT]; exact h.map_sup_inf_eq_top)
-  rw [hW, hT, ← setOf_tree_eq] at hcut
-  exact hcut.2
+  exact (h.exists_isSliceChart_and_span_mtangentConeAt_eq hΦ hx hA hB hC hC').2
 
 end TreeTangent
 
@@ -412,6 +431,31 @@ variable {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGra
   {hX₂ : IsAdaptedPseudoGradient f₂ X₂} {hX₃ : IsAdaptedPseudoGradient f₃ X₃}
   {hY : IsAdaptedPseudoGradient g Y} {hY' : IsAdaptedPseudoGradient g' Y'}
 
+/-- The restriction step of `exists_chart_of_fst_ne_zero`: a slice chart onto `V` of a set `S`,
+restricted to an open set `O` on which `S` agrees with the trees of nonzero length, is a chart of
+the maximal atlas which flattens these trees onto `V`. -/
+private theorem exists_chart_of_restr {Q : OpenPartialHomeomorph (ℝ × M) (ℝ × E)}
+    {V : Submodule ℝ (ℝ × E)} {S O : Set (ℝ × M)}
+    (hQ : Q ∈ IsManifold.maximalAtlas (𝓘(ℝ).prod 𝓘(ℝ, E)) 1 (ℝ × M))
+    (hs : IsSliceChart Q (V : Set (ℝ × E)) S) (hO : IsOpen O) (hxQ : x ∈ Q.source) (hxO : x ∈ O)
+    (hSO : ∀ y ∈ O, y ∈ {y ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s | y.1 ≠ 0} ↔ y ∈ S)
+    (hdim : Module.finrank ℝ V + manifoldMorseIndex 𝓘(ℝ, E) f₁ q +
+        manifoldMorseIndex 𝓘(ℝ, E) f₂ r + manifoldMorseIndex 𝓘(ℝ, E) f₃ s =
+      manifoldMorseIndex 𝓘(ℝ, E) f₀ p + 1) :
+    ∃ (Q : OpenPartialHomeomorph (ℝ × M) (ℝ × E)) (V : Submodule ℝ (ℝ × E)), x ∈ Q.source ∧
+      Q ∈ IsManifold.maximalAtlas (𝓘(ℝ).prod 𝓘(ℝ, E)) 1 (ℝ × M) ∧
+      (∀ y ∈ Q.source,
+        y ∈ {y ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s | y.1 ≠ 0} ↔ Q y ∈ V) ∧
+      Module.finrank ℝ V + manifoldMorseIndex 𝓘(ℝ, E) f₁ q + manifoldMorseIndex 𝓘(ℝ, E) f₂ r +
+          manifoldMorseIndex 𝓘(ℝ, E) f₃ s =
+        manifoldMorseIndex 𝓘(ℝ, E) f₀ p + 1 := by
+  refine ⟨Q.restr O, V, by rw [Q.restr_source' _ hO]; exact ⟨hxQ, hxO⟩,
+    restr_mem_maximalAtlas (contDiffGroupoid 1 (𝓘(ℝ).prod 𝓘(ℝ, E))) hQ hO, fun y hy ↦ ?_,
+    hdim⟩
+  rw [Q.restr_source' _ hO] at hy
+  rw [OpenPartialHomeomorph.restr_apply, ← SetLike.mem_coe, ← hs.mem_iff hy.1]
+  exact hSO y hy.2
+
 /-- Near a tree `x` of nonzero length, a chart of the maximal atlas of `ℝ × M`, with source in the
 open half-space of lengths of the sign of `x.1`, flattens the trees of nonzero length onto a
 subspace of dimension `ind p - ind q - ind r - ind s + 1`. -/
@@ -433,15 +477,10 @@ private theorem exists_chart_of_fst_ne_zero (h : IsMorseSmaleTree hX₀ hX₁ hX
         (by simp))
       ((hX₀.mk_mem_morseTreeSlice_iff_of_nonpos hX₁ hX₂ hX₃ hY hY' ht.le).1 hx)
       (h.isTreeTransverseAt_of_fst_neg hx ht)
-    have hO : IsOpen (Iio (0 : ℝ) ×ˢ (univ : Set M)) := isOpen_Iio.prod isOpen_univ
-    refine ⟨Q.restr (Iio 0 ×ˢ univ), V, by rw [Q.restr_source' _ hO]; exact ⟨hxQ, ht, mem_univ _⟩,
-      restr_mem_maximalAtlas (contDiffGroupoid 1 (𝓘(ℝ).prod 𝓘(ℝ, E))) hQ hO, fun y hy ↦ ?_,
-      by omega⟩
-    rw [Q.restr_source' _ hO] at hy
-    obtain ⟨t, v⟩ := y
-    obtain ⟨hyQ, ht' : t < 0, -⟩ := hy
-    rw [OpenPartialHomeomorph.restr_apply, ← SetLike.mem_coe, ← hs.mem_iff hyQ, mem_sep_iff,
-      hX₀.mk_mem_morseTreeSlice_iff_of_nonpos hX₁ hX₂ hX₃ hY hY' ht'.le]
+    refine exists_chart_of_restr hQ hs (isOpen_Iio.prod isOpen_univ) hxQ ⟨ht, mem_univ _⟩
+      (fun ⟨t, v⟩ hy ↦ ?_) (by omega)
+    obtain ⟨ht' : t < 0, -⟩ := hy
+    rw [mem_sep_iff, hX₀.mk_mem_morseTreeSlice_iff_of_nonpos hX₁ hX₂ hX₃ hY hY' ht'.le]
     exact and_iff_left ht'.ne
   · -- A tree of positive length: restrict a slice chart of the trees of the second shape to the
     -- open half-space of positive lengths.
@@ -449,15 +488,10 @@ private theorem exists_chart_of_fst_ne_zero (h : IsMorseSmaleTree hX₀ hX₁ hX
       (hY'.contMDiff_flow_uncurry.of_le (by simp))
       ((hX₀.mk_mem_morseTreeSlice_iff_of_nonneg hX₁ hX₂ hX₃ hY hY' ht.le).1 hx)
       (h.isTreeTransverseAt_of_fst_pos hx ht)
-    have hO : IsOpen (Ioi (0 : ℝ) ×ˢ (univ : Set M)) := isOpen_Ioi.prod isOpen_univ
-    refine ⟨Q.restr (Ioi 0 ×ˢ univ), V, by rw [Q.restr_source' _ hO]; exact ⟨hxQ, ht, mem_univ _⟩,
-      restr_mem_maximalAtlas (contDiffGroupoid 1 (𝓘(ℝ).prod 𝓘(ℝ, E))) hQ hO, fun y hy ↦ ?_,
-      by omega⟩
-    rw [Q.restr_source' _ hO] at hy
-    obtain ⟨t, v⟩ := y
-    obtain ⟨hyQ, ht' : 0 < t, -⟩ := hy
-    rw [OpenPartialHomeomorph.restr_apply, ← SetLike.mem_coe, ← hs.mem_iff hyQ, mem_sep_iff,
-      hX₀.mk_mem_morseTreeSlice_iff_of_nonneg hX₁ hX₂ hX₃ hY hY' ht'.le]
+    refine exists_chart_of_restr hQ hs (isOpen_Ioi.prod isOpen_univ) hxQ ⟨ht, mem_univ _⟩
+      (fun ⟨t, v⟩ hy ↦ ?_) (by omega)
+    obtain ⟨ht' : 0 < t, -⟩ := hy
+    rw [mem_sep_iff, hX₀.mk_mem_morseTreeSlice_iff_of_nonneg hX₁ hX₂ hX₃ hY hY' ht'.le]
     exact and_iff_left ht'.ne'
 
 /-- **The trees of nonzero length form a manifold.** For Morse–Smale trees, with `f₀` Morse, the
