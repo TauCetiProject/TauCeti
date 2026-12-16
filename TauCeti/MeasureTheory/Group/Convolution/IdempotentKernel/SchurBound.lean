@@ -142,7 +142,7 @@ variable [SecondCountableTopologyEither G E]
 omit [μ.IsMulLeftInvariant] in
 /-- For vectors `w` with `⟪w a, w b⟫ = e (a⁻¹ * b) / e 1 * q` and integrable `x`, the function
 `a ↦ x a⁻¹ • w (g * a)` whose integral is `(w ⋆ x) g` is integrable. -/
-private theorem integrable_smul (he : IsIdempotentKernel e μ) (hx : Integrable x μ)
+theorem integrable_smul (he : IsIdempotentKernel e μ) (hx : Integrable x μ)
     (hw : ∀ a b, ⟪w a, w b⟫_ℂ = e (a⁻¹ * b) / e 1 * q) (g : G) :
     Integrable (fun a => x a⁻¹ • w (g * a)) μ := by
   have hwc := he.continuous_of_inner_eq hw

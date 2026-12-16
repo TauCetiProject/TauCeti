@@ -29,18 +29,6 @@ open Matrix
 
 namespace TauCeti.SymmetricHyperbolic.LatticeGrid.Examples
 
-/-- In one dimension the interpolant is `(1 − θ) v(j) + θ v(j + 1)`. -/
-private theorem interp_one {E : Type*} [AddCommGroup E] [Module ℝ E] (h : ℝ)
-    (v : (Fin 1 → ℤ) → E) (x : EuclideanSpace ℝ (Fin 1)) :
-    interp h v x = (1 - interpFrac h x 0) • v (interpIndex h x) +
-      interpFrac h x 0 • v (interpIndex h x + 1) := by
-  have huniv : (Finset.univ : Finset (Finset (Fin 1))) = {∅, {0}} := by decide
-  have hc : ({0} : Finset (Fin 1))ᶜ = ∅ := by decide
-  have hone : latticeIndicator ({0} : Finset (Fin 1)) = 1 := by
-    funext i
-    simp [Subsingleton.elim i 0]
-  simp [interp_def, huniv, interpWeight_def, hc, hone]
-
 /-- The value of `unitAtOrigin` at a one-dimensional lattice point. -/
 private theorem unitAtOrigin_one_apply (j : Fin 1 → ℤ) :
     unitAtOrigin 1 j = if j 0 = 0 then (fun _ ↦ 1 : Fin 1 → ℝ) else 0 := by
@@ -51,7 +39,7 @@ private theorem unitAtOrigin_one_apply (j : Fin 1 → ℤ) :
 /-- **Hat function.** In one dimension, the interpolant of `δ₀` is `max (0, 1 − |x|/|h|)`. -/
 theorem interp_unitAtOrigin_one (h : ℝ) (x : EuclideanSpace ℝ (Fin 1)) :
     interp h (unitAtOrigin 1) x = fun _ ↦ max 0 (1 - |x 0| / |h|) := by
-  rw [interp_one, unitAtOrigin_one_apply, unitAtOrigin_one_apply]
+  rw [interp_fin_one, unitAtOrigin_one_apply, unitAtOrigin_one_apply]
   set t := x 0 / h with ht
   have hj : interpIndex h x 0 = ⌊t⌋ := by rw [interpIndex_apply, ht]
   have hθ : interpFrac h x 0 = t - ⌊t⌋ := by
