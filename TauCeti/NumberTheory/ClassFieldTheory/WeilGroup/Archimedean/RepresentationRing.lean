@@ -158,6 +158,11 @@ theorem character_ind (w : ℤ) : character (ind w) = (T w + T (-w), 0) :=
 theorem sign_mul_self : sign * sign = 1 :=
   character_injective (by simp)
 
+/-- `e² = 1`, as a square. -/
+@[simp]
+theorem sign_sq : sign ^ 2 = 1 := by
+  rw [sq, sign_mul_self]
+
 /-- `e I_w = I_w`. -/
 @[simp]
 theorem sign_mul_ind (w : ℤ) : sign * ind w = ind w :=
@@ -334,6 +339,10 @@ theorem basis_sign : basis .sign = sign :=
 theorem basis_ind (w : ℕ+) : basis (.ind w) = ind w :=
   basis_eq_basisFun (.ind w)
 
+/-- For a nonzero integer `w`, the basis vector labelled `ind |w|` is `I_w`. -/
+theorem basis_ind_natAbs {w : ℤ} (hw : w ≠ 0) : basis (.ind w.natAbs.toPNat') = ind w := by
+  rw [basis_ind, PNat.toPNat'_coe (Int.natAbs_pos.2 hw), Int.natCast_natAbs, ind_abs]
+
 private theorem basis_repr_eq_coeffs (x : RealWeilRepRing) (i : Irr) :
     basis.repr x i = coeffs x i := by
   have : basis.coord i = LinearMap.proj i ∘ₗ coeffs.toIntLinearMap :=
@@ -384,6 +393,24 @@ theorem mem_effectiveCone_iff {x : RealWeilRepRing} :
     dsimp only
     rw [hn, natCast_zsmul]
     exact AddSubmonoid.nsmul_mem _ (AddSubmonoid.subset_closure (Set.mem_range_self i)) n
+
+/-- Every basis vector is effective. -/
+theorem basis_mem_effectiveCone (i : Irr) : basis i ∈ effectiveCone :=
+  AddSubmonoid.subset_closure (Set.mem_range_self i)
+
+/-- The trivial character is effective. -/
+theorem one_mem_effectiveCone : (1 : RealWeilRepRing) ∈ effectiveCone :=
+  basis_one ▸ basis_mem_effectiveCone .one
+
+/-- The sign character is effective. -/
+theorem sign_mem_effectiveCone : sign ∈ effectiveCone :=
+  basis_sign ▸ basis_mem_effectiveCone .sign
+
+/-- Every `I_w` is effective, also `I₀ = 1 + e`. -/
+theorem ind_mem_effectiveCone (w : ℤ) : ind w ∈ effectiveCone := by
+  rcases eq_or_ne w 0 with rfl | hw
+  · exact ind_zero ▸ add_mem one_mem_effectiveCone sign_mem_effectiveCone
+  · exact basis_ind_natAbs hw ▸ basis_mem_effectiveCone _
 
 /-! ### The weight filtration -/
 
