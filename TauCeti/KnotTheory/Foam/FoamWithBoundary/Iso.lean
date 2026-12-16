@@ -96,7 +96,7 @@ structure Iso where
 
 namespace Iso
 
-attribute [simp] genus_facet
+attribute [simp] genus_facet map_endpoint
 
 variable {F G} {H : FoamIncidence W}
 
@@ -167,12 +167,6 @@ theorem next_eq_permCongr (φ : F.Iso G) : G.next = φ.letter.permCongr F.next :
 @[simp] theorem circleFacet_circleLetter (φ : F.Iso G) (c : F.CircleLetter) :
     G.circleFacet (φ.circleLetter c) = φ.facet (F.circleFacet c) := by
   rw [circleLetter_apply, φ.map_circleFacet]
-
-/-- An isomorphism fixes the boundary vertices and transports the interior vertices at the ends of
-the interval seams. -/
-@[simp] theorem endpoint_seam (φ : F.Iso G) (d : F.Seam × Bool) :
-    G.endpoint (φ.seam d.1, d.2) = Sum.map id φ.vertex (F.endpoint d) :=
-  φ.map_endpoint d.1 d.2
 
 /-- An isomorphism sends the seam at each boundary vertex to the seam at that vertex. -/
 @[simp] theorem seam_boundarySeam (φ : F.Iso G) (x : W.Vertex) :
@@ -353,24 +347,17 @@ def component (φ : F.Iso G) : F.Component ≃ G.Component :=
     φ.component (.inr c) = .inr (φ.circleLetter c) := (rfl)
 
 @[simp] theorem refl_component (F : FoamIncidence W) : (refl F).component = Equiv.refl _ := by
-  ext (q | c)
-  · induction q using Quotient.inductionOn with
-    | h l => simp
-  · simp
+  simp only [component, refl_letter, refl_circleLetter, Equiv.sameCycleQuotientCongr_refl,
+    Equiv.sumCongr_refl]
 
 @[simp] theorem symm_component (φ : F.Iso G) : φ.symm.component = φ.component.symm := by
-  rw [Equiv.eq_symm_iff_trans_eq_refl]
-  ext (q | c)
-  · induction q using Quotient.inductionOn with
-    | h l => simp
-  · simp
+  simp only [component, symm_letter, symm_circleLetter, Equiv.sumCongr_symm,
+    Equiv.sameCycleQuotientCongr_symm]
 
 @[simp] theorem trans_component (φ : F.Iso G) (ψ : G.Iso H) :
     (φ.trans ψ).component = φ.component.trans ψ.component := by
-  ext (q | c)
-  · induction q using Quotient.inductionOn with
-    | h l => simp
-  · simp
+  simp only [component, trans_letter, trans_circleLetter, Equiv.sumCongr_trans,
+    Equiv.sameCycleQuotientCongr_trans]
 
 /-- An isomorphism preserves the facet bounded by each boundary component. -/
 @[simp] theorem componentFacet_component (φ : F.Iso G) (c : F.Component) :
