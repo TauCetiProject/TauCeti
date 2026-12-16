@@ -625,7 +625,7 @@ converge. Then the integer charges of `σ` are eventually constant: there is an 
 `∫_D σ^* Θₖ = 2π n` eventually along `l`. -/
 theorem exists_int_eventually_integral_cutoffCurrent_comp_closedBall_eq {ι E : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
-    [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] {l : Filter ι} [l.NeBot]
+    [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] {l : Filter ι}
     {α : ι → E → ℂ} {b : ι → E → E [⋀^Fin 1]→L[ℝ] ℝ} {σ : ℂ → E} {z₀ : ℂ} {r δ : ℝ}
     (hr : 0 ≤ r) (hδ : 0 < δ) (hα : ∀ k, ContDiff ℝ 2 (α k)) (hb : ∀ k, ContDiff ℝ 1 (b k))
     (hχ : ContDiff ℝ 1 χ) (hχ₀ : χ =ᶠ[𝓝 0] 0) (hσ : ContDiff ℝ 2 σ)
