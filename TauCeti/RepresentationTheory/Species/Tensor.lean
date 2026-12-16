@@ -1,0 +1,111 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Category.FGModuleCat.Basic
+public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Actions
+public import TauCeti.RepresentationTheory.Species.BimoduleDual
+import Mathlib.LinearAlgebra.Dimension.Constructions
+import TauCeti.LinearAlgebra.TensorProduct.Balanced.Pi
+
+/-!
+# Tensoring along a species arrow
+
+An `(E,D)`-bimodule `M` sends a finite-dimensional left `D`-space `X` to the left
+`E`-space `M ⊗[D] X`. A basis of `X` identifies the result with a finite product
+of copies of `M`. Thus left finiteness of `M` suffices to define the functor on
+finite-dimensional spaces. The balanced tensor product uses the underlying
+abelian groups, so the endpoints need no common ground field.
+
+## Reference
+
+P. Dowbor, C. M. Ringel and D. Simson, *Hereditary artinian rings of finite
+representation type*, LNM 832 (1980), §1, pp. 233–234.
+-/
+
+public section
+
+namespace TauCeti.Species.Arrow
+
+open CategoryTheory BalancedTensorProduct
+
+universe u
+
+variable (M : Arrow.{u})
+
+attribute [local instance 100] BalancedTensorProduct.leftModule
+
+private noncomputable def tensorEquivPi (X : FGModuleCat.{u} M.right) :
+    BalancedTensorProduct ℤ M.right M.carrier X ≃ₗ[M.left]
+      (Fin (Module.finrank M.right X) → M.carrier) := by
+  -- Choose coordinates only to prove finiteness and compute dimension.
+  let e := (Module.finBasis M.right X).equivFun
+  let t := BalancedTensorProduct.congr (A := M.right) (LinearEquiv.refl ℤ M.carrier)
+    (e.restrictScalars ℤ) (fun _ _ ↦ rfl) e.map_smul
+  have ht (m : M.carrier) (x : X) : t (tmul ℤ M.right m x) = tmul ℤ M.right m (e x) :=
+    congr_tmul _ _ _ _ m x
+  refine (t ≪≫ₗ piRight ℤ M.right M.carrier _).toAddEquiv.toLinearEquiv ?_
+  intro a z
+  induction z using induction_on with
+  | ht m x =>
+    funext i
+    simp [ht, smul_comm a]
+  | ha z w hz hw => simp only [smul_add, map_add, hz, hw]
+
+variable (h : M.FiniteLeft)
+
+-- Let simplification identify the bundled carrier with the balanced tensor product.
+/-- Tensor a finite-dimensional source space with the arrow bimodule, balancing
+over the source division ring and acting on the left by the target division ring. -/
+@[expose, instance_reducible]
+def tensorFunctor : FGModuleCat.{u} M.right ⥤ FGModuleCat.{u} M.left where
+  obj X := ⟨ModuleCat.of M.left (BalancedTensorProduct ℤ M.right M.carrier X), by
+    have : Module.Finite M.left M.carrier := M.finiteLeft_def.mp h
+    exact Module.Finite.equiv (M.tensorEquivPi X).symm⟩
+  map f := ConcreteCategory.ofHom
+    { (lTensor ℤ M.carrier f.hom.hom).toAddHom with
+      map_smul' := by
+        intro a z
+        -- Expose the underlying map of the additive homomorphism before tensor induction.
+        change lTensor ℤ M.carrier f.hom.hom (a • z) = a • lTensor ℤ M.carrier f.hom.hom z
+        induction z using induction_on with
+        | ht m x => simp
+        | ha z w hz hw => simp only [smul_add, map_add, hz, hw] }
+  map_id _ := by
+    refine FGModuleCat.hom_ext (LinearMap.restrictScalars_injective ℤ ?_)
+    exact lTensor_id
+  map_comp f g := by
+    refine FGModuleCat.hom_ext (LinearMap.restrictScalars_injective ℤ ?_)
+    exact lTensor_comp f.hom.hom g.hom.hom
+
+/-- The tensor functor acts on the source-space factor of a pure tensor. -/
+@[simp]
+theorem tensorFunctor_map_tmul {X Y : FGModuleCat.{u} M.right} (f : X ⟶ Y)
+    (m : M.carrier) (x : X) :
+    ((M.tensorFunctor h).map f).hom.hom (tmul ℤ M.right m x) =
+      tmul ℤ M.right m (f.hom.hom x) :=
+  lTensor_tmul f.hom.hom m x
+
+/-- Tensoring along the arrow is additive on maps of source spaces. -/
+instance : (M.tensorFunctor h).Additive where
+  map_add {X Y f g} := by
+    refine FGModuleCat.hom_ext (LinearMap.restrictScalars_injective ℤ ?_)
+    -- After restricting scalars the bundled maps are precisely the two left tensor maps.
+    change lTensor ℤ M.carrier (f.hom.hom + g.hom.hom) =
+      lTensor ℤ M.carrier f.hom.hom + lTensor ℤ M.carrier g.hom.hom
+    exact BalancedTensorProduct.hom_ext fun m x ↦ by simp [tmul_add]
+
+/-- The target dimension is the left dimension of the arrow bimodule times
+the source dimension. -/
+@[simp]
+theorem finrank_tensorFunctor_obj (X : FGModuleCat.{u} M.right) :
+    Module.finrank M.left ((M.tensorFunctor h).obj X) =
+      Module.finrank M.left M.carrier * Module.finrank M.right X := by
+  have : Module.Finite M.left M.carrier := M.finiteLeft_def.mp h
+  refine (M.tensorEquivPi X).finrank_eq.trans ?_
+  simp [Module.finrank_pi_fintype, Nat.mul_comm]
+
+end TauCeti.Species.Arrow
