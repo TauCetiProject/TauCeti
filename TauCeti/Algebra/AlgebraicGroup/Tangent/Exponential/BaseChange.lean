@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Exponential.Logarithm
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.OneParameter
 
 /-!
-# Polynomial exponentials commute with base change
+# Polynomial exponentials and logarithms commute with base change
 
 Let `H` be a commutative bialgebra over `R`, the coordinate ring of an affine monoid `G`, and let
 `S` be a commutative `R`-algebra. A tangent vector `d` of `G` at the identity extends
@@ -29,6 +30,15 @@ exponential curve of `d`: its coordinate map sends `s ⊗ h` to `s` times the im
 polynomial `exp (t d) (h)`, and its points in an `S`-algebra are the base changes of the points
 of the exponential curve of `d`.
 
+For an affine group whose coordinate ring `H` is a `ℚ`-algebra the exponential has an inverse, the
+logarithm `TauCeti.HopfAlgebra.logPoint` of a locally unipotent point, and it commutes with base
+change as well: when `S ⊗[R] H` is a `ℚ`-algebra too, the logarithm of the base change
+`AlgHom.pointsBaseChange S g` of a locally unipotent point `g` is the `S`-linear extension of the
+logarithm of `g`. Indeed the exponential of that extension is the base change of
+`exp (log g) = g`, and the logarithm inverts the exponential. In particular the logarithm of a
+locally unipotent rational point of a group over a field `k` of characteristic zero does not
+change when the point is read in an extension of `k`.
+
 ## Main declarations
 
 * `TauCeti.Bialgebra.expPointPolynomial_tangentBaseChangeLieEquiv_mapValue_tmul`: the coordinate
@@ -37,6 +47,9 @@ of the exponential curve of `d`.
   extended tangent vector is the base change of the exponential curve, in every `S`-algebra.
 * `TauCeti.Bialgebra.toConv_expPoint_tangentBaseChangeLieEquiv_mapValue`: the exponential of the
   extended tangent vector is the base change of the exponential point.
+* `WithConv.logPoint_pointsBaseChange`: the logarithm of the base change of a locally unipotent
+  point is the extension of the logarithm of the point.
+* `WithConv.algEquivSelf_logPoint_pointsBaseChange_tmul`: its value on `s ⊗ h`.
 
 ## References
 
@@ -125,3 +138,48 @@ theorem expPointHom_tangentBaseChangeLieEquiv_mapValue (B : Type*) [CommRing B] 
 end Exponential
 
 end TauCeti.Bialgebra
+
+namespace TauCeti.HopfAlgebra
+
+open TauCeti.Bialgebra WithConv
+
+variable {R S H : Type*} [CommRing R] [CommRing S] [Algebra R S] [CommRing H]
+  [_root_.HopfAlgebra R H] [Algebra ℚ H] [Algebra ℚ (S ⊗[R] H)]
+variable (g : WithConv (H →ₐ[R] R))
+  (hg : ∀ x, ∃ n : ℕ, (((rightTranslationAlgHom g).toLinearMap - 1) ^ n) x = 0)
+  (hgS : ∀ z : S ⊗[R] H, ∃ n : ℕ,
+    (((rightTranslationAlgHom (AlgHom.pointsBaseChange S g)).toLinearMap - 1) ^ n) z = 0)
+
+/-- **The logarithm commutes with base change**: the logarithm of the base change of a locally
+unipotent point `g` is the `S`-linear extension of the logarithm of `g`. -/
+theorem _root_.WithConv.logPoint_pointsBaseChange :
+    logPoint (AlgHom.pointsBaseChange S g) hgS =
+      tangentBaseChangeLieEquiv (Derivation.mapValue (Algebra.ofId R S) (logPoint g hg)) := by
+  have hd := exists_iterate_leftInvariantDerivation_logPoint_eq_zero g hg
+  have hdS : ∀ z : S ⊗[R] H, ∃ n, (leftInvariantDerivation (tangentBaseChangeLieEquiv
+      (Derivation.mapValue (Algebra.ofId R S) (logPoint g hg))))^[n] z = 0 := by
+    rw [leftInvariantDerivation_tangentBaseChangeLieEquiv_mapValue]
+    exact Derivation.exists_iterate_baseChange_eq_zero hd
+  -- Both tangent vectors exponentiate to the base change of `exp (log g) = g`, and the
+  -- exponential is injective.
+  have h : expPointEquiv ⟨logPoint (AlgHom.pointsBaseChange S g) hgS,
+        exists_iterate_leftInvariantDerivation_logPoint_eq_zero _ hgS⟩ =
+      expPointEquiv ⟨tangentBaseChangeLieEquiv
+        (Derivation.mapValue (Algebra.ofId R S) (logPoint g hg)), hdS⟩ :=
+    Subtype.ext <| by
+      rw [coe_expPointEquiv_apply, coe_expPointEquiv_apply, expPoint_logPoint, toConv_ofConv,
+        toConv_expPoint_tangentBaseChangeLieEquiv_mapValue _ hd hdS, expPoint_logPoint g hg hd,
+        toConv_ofConv]
+  exact congrArg Subtype.val (expPointEquiv.injective h)
+
+/-- The logarithm of the base change of a locally unipotent point `g` sends `s ⊗ h` to
+`s * log g (h)`. -/
+theorem _root_.WithConv.algEquivSelf_logPoint_pointsBaseChange_tmul (s : S) (h : H) :
+    CounitAlgebra.algEquivSelf S (S ⊗[R] H) S
+        (logPoint (AlgHom.pointsBaseChange S g) hgS (s ⊗ₜ[R] h)) =
+      s * algebraMap R S (CounitAlgebra.algEquivSelf R H R (logPoint g hg h)) := by
+  rw [g.logPoint_pointsBaseChange hg hgS, tangentBaseChangeLieEquiv_tmul,
+    AlgEquiv.apply_symm_apply, Derivation.mapValue_apply, CounitAlgebra.algEquivSelf_map,
+    Algebra.ofId_apply]
+
+end TauCeti.HopfAlgebra
