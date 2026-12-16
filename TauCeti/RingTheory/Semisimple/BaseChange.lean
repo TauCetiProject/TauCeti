@@ -161,7 +161,7 @@ instance isSemisimpleRing_tensorProduct_of_isSeparable_center (B : Type*) [Ring 
     IsSemisimpleRing (L ⊗[k] B) := by
   obtain ⟨n, D, d, _, _, _, _, ⟨e⟩⟩ :=
     IsSemisimpleRing.exists_algEquiv_pi_matrix_divisionRing_finite k B
-  have := isSeparable_center_of_algEquiv_pi_matrix k e
+  have := fun i ↦ isSeparable_center_of_algEquiv_pi_matrix k e i
   exact isSemisimpleRing_tensorProduct_of_algEquiv_pi_matrix L e
 
 end SeparableCenter

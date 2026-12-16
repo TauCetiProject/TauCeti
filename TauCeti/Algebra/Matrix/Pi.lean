@@ -55,8 +55,8 @@ coefficients to be division algebras.
   other block plays any part, so the index need not even be finite — and, when every block is
   nonzero over nontrivial coefficients, `Nat.card ι ≤ finrank k A` on the number of blocks;
 * `TauCeti.isSeparable_center_of_algEquiv_pi_matrix`: if the center of `A` is a separable
-  `k`-algebra and every block is nonzero, then the center of every coefficient algebra `Dᵢ` is
-  separable over `k`.
+  `k`-algebra, then the center of the coefficient algebra `Dᵢ` of every nonzero block is separable
+  over `k`; no other block plays any part.
 
 Matrices over a finite product of commutative semirings are the product of the matrix algebras
 over the factors, so matrix splittings of a tensor product assemble over such a product:
@@ -277,13 +277,13 @@ end Bounds
 /-! ### Separability of the centers of the coefficients -/
 
 /-- **The coefficients of a presentation inherit a separable center.** If `A` is presented as a
-product of nonzero matrix algebras over `k`-algebras `D i` and the center of `A` is a separable
-`k`-algebra, then so is the center of each `D i`. A central element `z` of `D i` gives the central
-element of the product that is the scalar matrix `z` in the `i`-th factor and `0` in the others,
-and the minimal polynomial over `k` of this element annihilates its `i`-th component, the scalar
-matrix `z`. -/
+product of matrix algebras over `k`-algebras `D i` and the center of `A` is a separable
+`k`-algebra, then so is the center of `D i` whenever the `i`-th block is nonzero; no other block
+plays any part. A central element `z` of `D i` gives the central element of the product that is
+the scalar matrix `z` in the `i`-th factor and `0` in the others, and the minimal polynomial over
+`k` of this element annihilates its `i`-th component, the scalar matrix `z`. -/
 theorem isSeparable_center_of_algEquiv_pi_matrix [Algebra.IsSeparable k (Subalgebra.center k A)]
-    [∀ i, NeZero (d i)] (e : A ≃ₐ[k] Π i, Matrix (Fin (d i)) (Fin (d i)) (D i)) (i : ι) :
+    (e : A ≃ₐ[k] Π i, Matrix (Fin (d i)) (Fin (d i)) (D i)) (i : ι) [NeZero (d i)] :
     Algebra.IsSeparable k (Subalgebra.center k (D i)) := by
   classical
   refine Subalgebra.isSeparable_iff.mpr fun z hz ↦ ?_
