@@ -710,6 +710,15 @@ noncomputable def binaryFormsSocle (d : ℕ) :
     Subcomodule k (coordinateHopfAlgebra k 2) (MvPolynomial (Fin 2) k) :=
   Comodule.polynomialBinomialSubcomodule (coordinateHopfAlgebra k 2) (Pi.basisFun k (Fin 2)) d
 
+variable (k d) in
+/-- The underlying submodule of the socle of the binary forms of degree `d` is spanned by the
+monomials `xⁱ yʲ` of degree `d` whose binomial coefficient `d choose i` is nonzero in `k`. -/
+@[simp]
+theorem binaryFormsSocle_toSubmodule :
+    (binaryFormsSocle k d).toSubmodule =
+      MvPolynomial.restrictSupport k {m | m 0 + m 1 = d ∧ (d.choose (m 0) : k) ≠ 0} :=
+  Comodule.polynomialBinomialSubcomodule_toSubmodule _ d
+
 /-- A binary form lies in the socle exactly when each of its monomials `xⁱ yʲ` has degree `d` and
 nonzero binomial coefficient `d choose i`. -/
 @[simp]
@@ -734,6 +743,13 @@ theorem polynomialMonomial_mem_binaryFormsSocle_iff {i : ℕ} (hi : i ≤ d) :
 /-- The socle consists of binary forms of degree `d`. -/
 theorem binaryFormsSocle_le_binaryForms : binaryFormsSocle k d ≤ binaryForms k d :=
   Comodule.polynomialBinomialSubcomodule_le_polynomialHomogeneousSubcomodule _ d
+
+/-- The socle of the binary forms of degree `d` is finite-dimensional. -/
+instance instFiniteDimensionalBinaryFormsSocle : FiniteDimensional k (binaryFormsSocle k d) :=
+  Module.Finite.of_injective
+    (Subcomodule.inclusion (binaryFormsSocle_le_binaryForms (k := k) (d := d))).toLinearMap <| by
+      rw [Subcomodule.inclusion_toLinearMap]
+      exact Submodule.inclusion_injective _
 
 /-- A binary form of degree `d` lies in the socle exactly when its coefficient of `xⁿ yᵈ⁻ⁿ`
 vanishes whenever `d choose n` vanishes in `k`. -/
@@ -844,7 +860,7 @@ theorem finrank_binaryFormsSocle [DecidableEq k] :
         fun m ↦ (d.choose (m 0) : k) ≠ 0).symm).trans
       ((finsuppDegreeFinTwoEquiv d).subtypeEquiv fun _ ↦ by
         rw [coe_finsuppDegreeFinTwoEquiv_apply])
-  rw [binaryFormsSocle, Comodule.polynomialBinomialSubcomodule_toSubmodule,
+  rw [binaryFormsSocle_toSubmodule,
     Module.finrank_eq_nat_card_basis (MvPolynomial.basisRestrictSupport k _), Nat.card_congr e,
     Nat.card_eq_fintype_card, Fintype.card_subtype, Finset.card_filter, Finset.card_filter,
     Fin.sum_univ_eq_sum_range fun n ↦ if (d.choose n : k) ≠ 0 then 1 else 0]
