@@ -80,6 +80,8 @@ space `V` and `c < s`, then `ContinuousLinearMap.denseRange_comp` and rescaling 
 * `ContinuousLinearMap.ball_subset_image_completion_ball` and
   `ContinuousLinearMap.image_completion_ball`: the extension of a metric quotient map to the
   completions is a metric quotient map.
+* `IsCompactOperator.exists_coe_eq_completion_apply`: the extension of a compact operator to the
+  completions takes values in the uncompleted space.
 * `ContinuousLinearMap.rank_completion_le_of_le`: over a complete scalar field,
   `R.rank ≤ n → R.completion.rank ≤ n`.
 * `ContinuousLinearMap.exists_rank_le_norm_completion_sub_lt`: over a complete scalar field,
@@ -194,6 +196,36 @@ not change its operator `ℝ≥0∞`-norm. -/
 theorem eNorm_toComplL_comp (f : E →SL[σ₁₂] F) :
     ‖(Completion.toComplL : F →L[𝕜₂] Completion F) ∘SL f‖ₑ = ‖f‖ₑ := by
   rw [← ofReal_norm, ← ofReal_norm, norm_toComplL_comp]
+
+omit [RingHomIsometric σ₁₂] in
+/-- **The extension of a compact operator to the completions takes values in the uncompleted
+space**: the image of a ball lies in a compact subset of `F`, which remains closed in the completion
+of `F`. -/
+theorem _root_.IsCompactOperator.exists_coe_eq_completion_apply {f : E →SL[σ₁₂] F}
+    (hf : IsCompactOperator f) (z : Completion E) :
+    ∃ y : F, (y : Completion F) = f.completion z := by
+  obtain ⟨K, hK, hKf⟩ := hf
+  have hcl : IsClosed ((fun y : F ↦ (y : Completion F)) '' K) :=
+    (hK.image (Completion.continuous_coe F)).isClosed
+  obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.1 hKf
+  -- The extension maps the ball of radius `ε` into the image of `K`.
+  have hsub (w : Completion E) (hw : ‖w‖ < ε) :
+      f.completion w ∈ (fun y : F ↦ (y : Completion F)) '' K := by
+    have hcs := Completion.denseRange_coe.open_subset_closure_inter
+      (Metric.isOpen_ball (x := (0 : Completion E)) (ε := ε)) (mem_ball_zero_iff.2 hw)
+    refine closure_minimal ?_ (hcl.preimage f.completion.continuous) hcs
+    rintro _ ⟨hx, x, rfl⟩
+    exact ⟨f x, hball (by simpa using hx), (f.completion_apply_coe x).symm⟩
+  obtain ⟨c, hc0, hc⟩ := NormedField.exists_norm_lt 𝕜 (div_pos hε (by positivity : 0 < ‖z‖ + 1))
+  have hcz : ‖c • z‖ < ε := by
+    rw [norm_smul]
+    calc ‖c‖ * ‖z‖ ≤ ‖c‖ * (‖z‖ + 1) := by gcongr; linarith
+      _ < ε := (lt_div_iff₀ (by positivity)).1 hc
+  obtain ⟨y, -, hy⟩ := hsub (c • z) hcz
+  refine ⟨(σ₁₂ c)⁻¹ • y, ?_⟩
+  rw [Completion.coe_smul]
+  exact (congrArg _ (hy.trans (f.completion.map_smulₛₗ c z))).trans
+    (inv_smul_smul₀ ((map_ne_zero σ₁₂).2 (norm_pos_iff.1 hc0)) _)
 
 end Semilinear
 
