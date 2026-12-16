@@ -40,6 +40,12 @@ theorem distanceDistribution_empty (i : ℕ) :
     (∅ : Finset (∀ j, β j)).distanceDistribution i = 0 := by
   simp [distanceDistribution_def]
 
+/-- A singleton code contributes just one pair, at distance zero. -/
+@[simp]
+theorem distanceDistribution_singleton (x : ∀ j, β j) (i : ℕ) :
+    ({x} : Finset _).distanceDistribution i = if i = 0 then 1 else 0 := by
+  simp [distanceDistribution_def, filter_singleton, apply_ite card, eq_comm (a := i)]
+
 /-- The support of the distribution consists of the distances realized in the code. -/
 theorem distanceDistribution_ne_zero_iff {i : ℕ} :
     C.distanceDistribution i ≠ 0 ↔ ∃ x ∈ C, ∃ y ∈ C, hammingDist x y = i := by
