@@ -70,7 +70,8 @@ bounds the increment `‖g (a + b) - g a‖`. If `‖Dg(a + w) - Dg(a)‖ ≤ φ
 monotone on `[0, r]`, then `φ` is nonnegative there
 (`TauCeti.nonneg_of_mem_Icc_of_norm_fderiv_sub_le`), `Dg` stays within `φ(r)` of `Dg(a)` on the
 closed ball of radius `r` about `a` (`TauCeti.norm_fderiv_sub_le_of_mem_closedBall`), and, if `g` is
-differentiable there, the remainder is at most `∫₀^r φ` on that ball
+differentiable there, `g - Dg(a)` is `φ(r)`-Lipschitz on that ball
+(`TauCeti.norm_sub_sub_fderiv_le_of_mem_closedBall`) and the remainder is at most `∫₀^r φ` on it
 (`TauCeti.norm_sub_sub_fderiv_le_integral_of_mem_closedBall`). A `C²` map with
 bounded second derivative has a Lipschitz derivative (`ContDiff.exists_lipschitzWith_fderiv`). If
 `g` is `C²` with `L`-Lipschitz second derivative, the remainder `p ↦ g (p + b) - g p - Dg(p) b` is
@@ -413,6 +414,18 @@ theorem TauCeti.norm_fderiv_sub_le_of_mem_closedBall {f : E → F} {ω : E} {φ 
   have hxω : ‖x - ω‖ ≤ r := mem_closedBall_iff_norm.1 hx
   have hr : 0 ≤ r := (norm_nonneg _).trans hxω
   simpa using (hφf (x - ω) hxω).trans (hφ ⟨norm_nonneg _, hxω⟩ ⟨hr, le_rfl⟩ hxω)
+
+/-- Let `f` be differentiable at every point of the closed ball of radius `r` about `ω`, with
+`‖f'(ω + v) - f'(ω)‖ ≤ φ ‖v‖` for `‖v‖ ≤ r` and `φ` monotone on `[0, r]`. Then
+`‖f x - f y - f'(ω) (x - y)‖ ≤ φ(r) ‖x - y‖` for all `x`, `y` in that ball. -/
+theorem TauCeti.norm_sub_sub_fderiv_le_of_mem_closedBall {f : E → F} {ω : E} {φ : ℝ → ℝ}
+    {r : ℝ} (hφ : MonotoneOn φ (Icc 0 r))
+    (hf : ∀ z ∈ closedBall ω r, DifferentiableAt ℝ f z)
+    (hφf : ∀ v, ‖v‖ ≤ r → ‖fderiv ℝ f (ω + v) - fderiv ℝ f ω‖ ≤ φ ‖v‖) {x y : E}
+    (hx : x ∈ closedBall ω r) (hy : y ∈ closedBall ω r) :
+    ‖f x - f y - fderiv ℝ f ω (x - y)‖ ≤ φ r * ‖x - y‖ :=
+  (convex_closedBall ω r).norm_image_sub_le_of_norm_fderiv_le' hf
+    (fun _ hz ↦ TauCeti.norm_fderiv_sub_le_of_mem_closedBall hφ hφf hz) hy hx
 
 /-- If `‖f'(ω + v) - f'(ω)‖ ≤ φ ‖v‖` for `‖v‖ ≤ r`, with `φ` monotone on `[0, r]`, then `φ` is
 nonnegative on `[0, r]`. -/

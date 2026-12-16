@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
-import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.Calculus.FDeriv.Remainder
 import TauCeti.Analysis.NonlinearEquations.RadiiPolynomial
@@ -64,15 +63,6 @@ namespace TauCeti
 
 variable {X Y : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
   [NormedAddCommGroup Y] [NormedSpace ℝ Y] {F : X → Y} {ω : X} {g : ℝ → ℝ}
-
-/-- On the closed ball of radius `r` about `ω`, `‖F x - F y - F'(ω) (x - y)‖ ≤ g(r) ‖x - y‖`. -/
-private theorem norm_sub_sub_fderiv_le_of_mem_closedBall {r : ℝ} (hg : MonotoneOn g (Icc 0 r))
-    (hF : ∀ z ∈ closedBall ω r, DifferentiableAt ℝ F z)
-    (hgF : ∀ v, ‖v‖ ≤ r → ‖fderiv ℝ F (ω + v) - fderiv ℝ F ω‖ ≤ g ‖v‖) {x y : X}
-    (hx : x ∈ closedBall ω r) (hy : y ∈ closedBall ω r) :
-    ‖F x - F y - fderiv ℝ F ω (x - y)‖ ≤ g r * ‖x - y‖ :=
-  (convex_closedBall ω r).norm_image_sub_le_of_norm_fderiv_le' hF
-    (fun _ hz ↦ norm_fderiv_sub_le_of_mem_closedBall hg hgF hz) hy hx
 
 /-- A zero `u` of `F` satisfies `‖u - ω‖ ≤ K (G(‖u - ω‖) + δ)`. -/
 private theorem norm_sub_le_of_eq_zero {u : X} (hg : MonotoneOn g (Icc 0 ‖u - ω‖))
