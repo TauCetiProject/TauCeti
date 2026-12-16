@@ -46,6 +46,8 @@ so currying the map in its second argument gives
 * `TauCeti.DividedPowerAlgebra.clebschGordan_comp_map`: equivariance under linear maps of `M`.
 * `TauCeti.TensorPower.symmetricTensorsClebschGordan R M a b j`: the same map on invariant tensors
   `TSym = TensorPower.symmetricTensors` of a projective module, through Roby's comparison.
+* `TauCeti.TensorPower.symmetricTensorsClebschGordan_comp_map`: its equivariance under linear maps
+  of projective modules.
 
 ## References
 
@@ -184,5 +186,31 @@ theorem symmetricTensorsClebschGordan_symmetricTensorMap_tmul (a b j : ℕ)
     ← symmetricTensorEquiv_apply, ← TensorProduct.congr_tmul, LinearEquiv.symm_apply_apply,
     ← LinearEquiv.coe_toLinearMap, TensorProduct.toLinearMap_congr,
     toLinearMap_symmetricTensorEquiv, toLinearMap_symmetricTensorEquiv]
+
+/-- Roby's comparison intertwines the Clebsch–Gordan maps as linear maps. -/
+theorem symmetricTensorsClebschGordan_comp_map_symmetricTensorMap (a b j : ℕ) :
+    symmetricTensorsClebschGordan R M a b j ∘ₗ
+        TensorProduct.map (symmetricTensorMap R M (a + b)) (symmetricTensorMap R (⋀[R]^2 M) j) =
+      TensorProduct.map (symmetricTensorMap R M (a + j)) (symmetricTensorMap R M (b + j)) ∘ₗ
+        clebschGordan R M a b j :=
+  TensorProduct.ext' (symmetricTensorsClebschGordan_symmetricTensorMap_tmul a b j)
+
+/-- The Clebsch–Gordan map on invariant tensors is equivariant: it commutes with the maps induced
+by a linear map `f : M → N` of projective modules, acting on `⋀²M` through `⋀²f`. -/
+theorem symmetricTensorsClebschGordan_comp_map {N : Type*} [AddCommGroup N] [Module R N]
+    [Module.Projective R N] (a b j : ℕ) (f : M →ₗ[R] N) :
+    symmetricTensorsClebschGordan R N a b j ∘ₗ
+        TensorProduct.map (mapSymmetricTensors f (a + b))
+          (mapSymmetricTensors (exteriorPower.map 2 f) j) =
+      TensorProduct.map (mapSymmetricTensors f (a + j)) (mapSymmetricTensors f (b + j)) ∘ₗ
+        symmetricTensorsClebschGordan R M a b j := by
+  refine TensorProduct.ext' fun x y ↦ ?_
+  obtain ⟨t, rfl⟩ := (symmetricTensorMap_bijective (a + b)).surjective x
+  obtain ⟨s, rfl⟩ := (symmetricTensorMap_bijective j).surjective y
+  have h := LinearMap.congr_fun (clebschGordan_comp_map a b j f) (t ⊗ₜ s)
+  simp only [LinearMap.comp_apply, TensorProduct.map_tmul] at h
+  simp only [LinearMap.comp_apply, TensorProduct.map_tmul, mapSymmetricTensors_symmetricTensorMap,
+    symmetricTensorsClebschGordan_symmetricTensorMap_tmul, h, TensorProduct.map_map,
+    symmetricTensorMap_comp_mapHomogeneousSubmodule]
 
 end TauCeti.TensorPower
