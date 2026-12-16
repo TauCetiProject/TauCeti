@@ -61,9 +61,10 @@ with values in `L^∨`, in all universes
   identification of cohomology
   (`IsMorseSmale.twistedMorseCohomologyEquivNegHomology_eq_trans`).
 
-The direct cochains with values in `L` itself are not covered: identifying them with the dual of
-the Morse complex with coefficients in `L^∨` would need `L` to be identified with `L^∨∨`, which
-holds only when the fibres of `L` at the critical points are reflexive.
+The direct cochains with values in `L` itself are not covered here: identifying them with the dual
+of the Morse complex with coefficients in `L^∨` needs `L` to be identified with `L^∨∨`, which holds
+exactly when the fibres of `L` at the critical points are reflexive
+(`TauCeti.Geometry.Manifold.Morse.Boundary.LocalCoefficient.DoubleDual`).
 
 ## Main declarations
 
