@@ -45,7 +45,8 @@ of `ZMod N`. Fix `P > 1`, a sign `v j` for each letter (`+` where `v j` is true)
   number of complete flags in `𝔽_q ^ k` when `q` is a prime power.
 * `TauCeti.volume_real_inter_degreeSlab_eq_signed_sum`: the same share as a signed sum over
   permutations `τ` of `Fin k` of the inverses of `|det (1 - τ / q)|`.
-* `TauCeti.det_pieriStepMap_ne_zero`: for `|P| ≠ 1` every twisted step map is invertible.
+* `TauCeti.det_pieriStepMap_ne_zero`, `TauCeti.bijective_pieriStepMap`: for `|P| ≠ 1` every
+  twisted step map is invertible, and bijective when there are finitely many letters.
 
 ## The argument
 
@@ -196,6 +197,15 @@ theorem det_pieriStepMap_ne_zero (v : T → Bool) {P : ℝ} (hP : |P| ≠ 1) (σ
     rw [← h, norm_mul, Real.norm_eq_abs]
     exact mul_le_mul_of_nonneg_left (norm_le_pi_norm ν _) (abs_nonneg P)
   exact hP (mul_right_cancel₀ (norm_pos_iff.2 h_ne).ne' (by linarith))
+
+/-- For `|P| ≠ 1` and finitely many letters, every twisted step map `pieriStepMap v P σ` is
+bijective, its determinant being nonzero on a finite-dimensional space. -/
+theorem bijective_pieriStepMap [Finite T] (v : T → Bool) {P : ℝ} (hP : |P| ≠ 1)
+    (σ : T → Perm (Fin k)) : Function.Bijective (pieriStepMap v P σ) := by
+  have hdet : IsUnit (LinearMap.det (pieriStepMap v P σ)) :=
+    isUnit_iff_ne_zero.mpr (det_pieriStepMap_ne_zero v hP σ)
+  simpa only [← LinearEquiv.coe_toLinearMap, LinearMap.coe_equivOfIsUnitDet] using
+    ((pieriStepMap v P σ).equivOfIsUnitDet hdet).bijective
 
 end StepMap
 

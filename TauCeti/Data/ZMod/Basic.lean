@@ -18,6 +18,8 @@ public import Mathlib.GroupTheory.Perm.Fin
   `ZMod (m + 2)`.
 * `ZMod.val_sub_eq_ite`: the representative of a difference in terms of its two operands,
   accounting for wraparound at zero.
+* `ZMod.one_add_val_sub_one_sub`: `1 + (a - 1 - b).val` is `(a - b).val`, except at `a = b`,
+  where it is the modulus itself.
 * `ZMod.sign_addRight_one`: the shift `i ↦ i + 1` of `ZMod n` is a cycle of length `n`, so its
   sign is `(-1) ^ (n - 1)`. Mathlib computes this sign only for `finRotate n` on `Fin n`
   (`sign_finRotate`); the proof transports that along `ZMod.finEquiv`.
@@ -95,5 +97,24 @@ theorem val_neg_of_val_ne_zero {n : ℕ} [NeZero n] {a : ZMod n} (ha : a.val ≠
 theorem val_neg_one_eq_sub_one {n : ℕ} [NeZero n] : (-1 : ZMod n).val = n - 1 := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne n)
   exact val_neg_one m
+
+/-- One plus the representative of `a - 1 - b` is the representative of `a - b`, except at
+`a = b`, where it is the modulus `n` instead of `0`. It reads a weight whose exponent at the
+letter `a` of a cycle, for the reference letter `b`, is written `1 + (a - 1 - b).val`. -/
+theorem one_add_val_sub_one_sub {n : ℕ} [NeZero n] (a b : ZMod n) :
+    1 + (a - 1 - b).val = if a = b then n else (a - b).val := by
+  have hpos : 0 < n := Nat.pos_of_ne_zero (NeZero.ne n)
+  rw [show a - 1 - b = a - b - 1 by ring]
+  split_ifs with hab
+  · rw [hab, sub_self, zero_sub, val_neg_one_eq_sub_one]
+    omega
+  · -- Two distinct residues force `1 < n`, so the representative of `1` is `1`.
+    have hn : 1 < n := by
+      have := nontrivial_iff.mp ⟨a, b, hab⟩
+      omega
+    have h0 : (a - b).val ≠ 0 := fun h ↦ hab (sub_eq_zero.mp ((val_eq_zero _).mp h))
+    have hlt : (a - b).val < n := (a - b).val_lt
+    rw [val_sub_eq_ite, val_one_eq_one_mod, Nat.mod_eq_of_lt hn]
+    split_ifs <;> omega
 
 end ZMod
