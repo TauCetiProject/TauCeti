@@ -685,15 +685,17 @@ theorem apply_eq_upperLevelPoint_of_notMem_morseLatourCellBoundary {x : M}
     (hX.mem_morseUnstableRecords.1 (notMem_morseLatourCellBoundary.1 hw)).2 i
 
 /-- **A point of the Latour cell outside its boundary is unbroken**: it is the unbroken
-half-trajectory ending at its end point, the converse of
+half-trajectory `TauCeti.IsAdaptedPseudoGradient.morseLatourCellOfMemUnstableSet` ending at its end
+point, the converse of
 `TauCeti.IsAdaptedPseudoGradient.morseLatourCellOfMemUnstableSet_notMem_morseLatourCellBoundary`
 (the end point lies in `W^u(x)` by
 `TauCeti.IsAdaptedPseudoGradient.fst_mem_unstableSet_of_notMem_morseLatourCellBoundary`). -/
-theorem coe_eq_of_notMem_morseLatourCellBoundary {x : M} {w : hX.morseLatourCell c x}
-    (hw : w ∉ hX.morseLatourCellBoundary c x) :
-    (w : M × (c ⁻¹' Iio (f x) → M)) = ((w : M × (c ⁻¹' Iio (f x) → M)).1,
-      fun i : c ⁻¹' Iio (f x) ↦ hX.upperLevelPoint (c i) (w : M × (c ⁻¹' Iio (f x) → M)).1) :=
-  Prod.ext rfl (funext (hX.apply_eq_upperLevelPoint_of_notMem_morseLatourCellBoundary hw))
+theorem eq_morseLatourCellOfMemUnstableSet_of_notMem_morseLatourCellBoundary {x : M}
+    {w : hX.morseLatourCell c x} (hw : w ∉ hX.morseLatourCellBoundary c x) :
+    w = hX.morseLatourCellOfMemUnstableSet c
+      (hX.fst_mem_unstableSet_of_notMem_morseLatourCellBoundary hw) :=
+  Subtype.ext <| Prod.ext rfl
+    (funext (hX.apply_eq_upperLevelPoint_of_notMem_morseLatourCellBoundary hw))
 
 end Unbroken
 

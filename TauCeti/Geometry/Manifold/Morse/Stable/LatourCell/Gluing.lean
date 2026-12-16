@@ -160,7 +160,9 @@ private theorem coe_eq_of_apply_mem_stableSet (hc : ∀ i (x : criticalPoints �
       (w : M × (c ⁻¹' Iio (f x) → M)).1 := by
     rw [hX.levelPoint_eq hxr hq (t := t) (by rw [hq', ht]), hq', ht]
   rw [hlev]
-  exact hX.coe_eq_of_notMem_morseLatourCellBoundary hwB
+  exact (congrArg Subtype.val
+    (hX.eq_morseLatourCellOfMemUnstableSet_of_notMem_morseLatourCellBoundary hwB)).trans
+    (hX.coe_morseLatourCellOfMemUnstableSet c _)
 
 /-- The base of the face at `z`: the unbroken half-trajectory leaving `z` along the orbit of `y₂`
 and ending on the level `v`. -/
