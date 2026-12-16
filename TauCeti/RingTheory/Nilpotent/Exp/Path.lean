@@ -17,6 +17,10 @@ The ring may be noncommutative. The indeterminate commutes with the coefficients
 so `C x * X` is nilpotent. Its exponential is a finite sum with coefficients
 `x ^ i / i!`. Rescaling the parameter thus gives a polynomial identity, and
 evaluation at a central scalar `t` recovers the exponential of `t • x`.
+
+Nilpotence matters even for evaluation at zero. For the unit element of the
+rationals the polynomial exponential is zero, whereas the exponential of the
+zero generator is one.
 -/
 
 public section
@@ -49,7 +53,8 @@ theorem expPath_mul_expPath_neg_self (hx : IsNilpotent x) : expPath x * expPath 
 theorem expPath_neg_mul_expPath_self (hx : IsNilpotent x) : expPath (-x) * expPath x = 1 := by
   simpa only [expPath_def, map_neg, neg_mul] using hx.C_mul_X.exp_neg_mul_exp_self
 
-/-- The coefficient of order `i` of a nilpotent exponential path is a divided power. -/
+/-- The coefficient of order `i` is the divided power in the rational algebra.
+The algebra structure supplies the scalar map in `Associative.dividedPower`. -/
 @[simp] theorem coeff_expPath {S : Type*} [Ring S] [Algebra ℚ S] {y : S}
     (hy : IsNilpotent y) (i : ℕ) :
     (expPath y).coeff i = Associative.dividedPower i y := by

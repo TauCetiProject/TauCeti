@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Equiv
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Module.Rat
+import TauCeti.GroupTheory.GroupAction.Hom
 
 /-!
 # Iterates of additive and linear maps
@@ -14,9 +16,13 @@ public import Mathlib.Algebra.Module.Rat
 Mathlib records that the iterates `f^[n]` of an additive map preserve zero, addition, negation
 and integer multiples (`iterate_map_zero`, `iterate_map_add`, ...). This file adds finite sums
 and rational scalar multiplication, and the fact that once an iterate kills a vector, every
-later iterate kills it too.
+later iterate kills it too. A semilinear iterate with trivial scalar twist is bundled as an
+endomorphism by `LinearMap.linearIterate`.
 
 ## Main results
+
+* `LinearMap.linearIterate`: the linear endomorphism induced by a semilinear iterate whose
+  scalar twist is the identity.
 
 * `TauCeti.iterate_map_eq_zero_of_le`: an iterate killing a vector is followed by iterates
   killing it.
@@ -53,3 +59,20 @@ theorem iterate_map_rat_smul [AddCommGroup M] [Module ℚ M] [AddMonoidHomClass 
   | succ n ih => rw [Function.iterate_succ_apply', ih, map_rat_smul, Function.iterate_succ_apply']
 
 end TauCeti
+
+namespace LinearMap
+
+/-- The iterate of a semilinear endomorphism is linear when the corresponding iterate
+of its scalar endomorphism is the identity. -/
+def linearIterate {E V : Type*} [Semiring E] [AddCommMonoid V] [Module E V]
+    {σ : E →+* E} (φ : V →ₛₗ[σ] V) {n : ℕ} (hn : (σ : E → E)^[n] = _root_.id) : Module.End E V where
+  toFun := φ^[n]
+  map_add' := iterate_map_add φ n
+  map_smul' a v := by
+    simp only [TauCeti.iterate_map_smulₛₗ φ, hn, id_eq, RingHom.id_apply]
+
+@[simp↓] theorem linearIterate_apply {E V : Type*} [Semiring E] [AddCommMonoid V] [Module E V]
+    {σ : E →+* E} (φ : V →ₛₗ[σ] V) {n : ℕ} (hn : (σ : E → E)^[n] = _root_.id) (v : V) :
+    φ.linearIterate hn v = φ^[n] v := (rfl)
+
+end LinearMap

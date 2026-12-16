@@ -66,7 +66,7 @@ divisible. -/
 instance injective_uliftAddCircle :
     Injective (ModuleCat.of ℤ (ULift.{u} (AddCircle (1 : ℚ)))) :=
   Module.injective_object_of_injective_module ℤ _ (inj := Module.ulift_injective_of_injective ℤ
-    (Module.Baer.injective (Module.Baer.of_divisible (AddCircle (1 : ℚ)))))
+    (Module.Baer.injective (Module.Baer.of_isDivisibleBy (AddCircle (1 : ℚ)))))
 
 /-- The rational circle `ℚ ⧸ ℤ`, lifted to any universe, is a coseparator of `ModuleCat ℤ`: a
 morphism whose composites with all morphisms into it vanish is zero, since characters separate

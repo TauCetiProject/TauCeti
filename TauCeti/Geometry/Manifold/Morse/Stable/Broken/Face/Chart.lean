@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Boundary.Collar.HalfBall
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Interior
+import TauCeti.Geometry.Manifold.Boundary.Collar.Brown
 import TauCeti.Geometry.Manifold.Morse.Gluing.BoxCrossing
 import TauCeti.Geometry.Manifold.Morse.Gluing.Broken
 import TauCeti.Geometry.Manifold.Morse.Stable.Gluing
@@ -31,7 +32,10 @@ trajectories `a` from `p` to `x` and `b` from `x` to `r`. If `ind p = ind x + m�
 once-broken trajectory of `∂L(p, r)` has a local collar in `L(p, r)` whose points of positive depth
 are unbroken (`IsMorseSmale.exists_isCollar_of_mem_morseBrokenTrajectorySpaceFaceInterior`): this
 is the local collar of M. Brown's collaring theorem (`TauCeti.IsLocallyCollared`) at the points of
-the open faces. The corners, the trajectories broken several times, are not treated here.
+the open faces. The corners, the trajectories broken several times, are not treated here. Once
+they also have local collars, Brown's theorem (`TauCeti.IsLocallyCollared.isCollared`) collars the
+whole compact boundary
+(`IsMorseSmale.isCollared_morseBrokenTrajectorySpaceBoundary_of_forall_notMem_faceInterior`).
 
 The chart reads a trajectory near `a ⋆ b` in a Morse box at `x`, in which `X` is linear. Take the
 points `y₁` and `y₂` of `a ⋆ b` on the entrance and exit faces of the box, and read each trajectory
@@ -54,7 +58,7 @@ the orbits of the split hyperbolic flow through them.
 
 So the reading is a homeomorphism near `a ⋆ b` onto a half-ball, by the general criterion
 `TauCeti.exists_homeomorph_Ico_prod_ball_of_injOn`, and the collar is
-`TauCeti.exists_isCollar_of_homeomorph_Ico_prod_ball`.
+`IsOpen.exists_isCollar_of_homeomorph_Ico_prod_ball`.
 
 ## Main results
 
@@ -67,6 +71,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
   once, the trajectory space is a half-ball, with the broken trajectories on its face.
 * `exists_isCollar_of_mem_morseBrokenTrajectorySpaceFaceInterior`: the once-broken trajectories
   have local collars.
+* `isCollared_morseBrokenTrajectorySpaceBoundary_of_forall_notMem_faceInterior`: the boundary is
+  collared once the trajectories broken more than once have local collars.
 
 ## References
 
@@ -652,9 +658,12 @@ theorem exists_homeomorph_Ico_prod_ball_morseBrokenTrajectorySpace (h : hX.IsMor
   obtain ⟨Ξ, O₁, Λ, hO₁, hw₀, hcont, hinj, hnonneg, hzero, hΛ, hΞΛ, hbdry⟩ :=
     exists_reading hf hc hdense h hpx hxr ha hb
   have := h.compactSpace_morseBrokenTrajectorySpace hf hc p r
-  obtain ⟨O, δ, χ, hO, hwO, hOO₁, hδ, hχ⟩ :=
-    exists_homeomorph_Ico_prod_ball_of_injOn hO₁ hw₀ hcont hinj hnonneg hzero hΛ hΞΛ
-  exact ⟨O, δ, χ, hO, hwO, hδ, fun w ↦ (hχ w).symm ▸ hbdry w (hOO₁ w.property)⟩
+  -- The trajectory space is compact, so `O₁` contains a compact neighbourhood of `a ⋆ b`.
+  obtain ⟨N, hNw, hNO₁, hNc⟩ := local_compact_nhds (hO₁.mem_nhds hw₀)
+  obtain ⟨O, δ, χ, hO, hwO, hON, hδ, hχ⟩ :=
+    exists_homeomorph_Ico_prod_ball_of_injOn hNw hNc (hcont.mono hNO₁) (hinj.mono hNO₁)
+      (fun ρ hρ ↦ hnonneg ρ (hNO₁ hρ)) hzero hΛ hΞΛ
+  exact ⟨O, δ, χ, hO, hwO, hδ, fun w ↦ (hχ w).symm ▸ hbdry w (hNO₁ (hON w.property))⟩
 
 include hf hc hdense in
 /-- **Local collars of the trajectory space at its once-broken trajectories.** Let `X` satisfy
@@ -676,13 +685,42 @@ theorem exists_isCollar_of_mem_morseBrokenTrajectorySpaceFaceInterior (h : hX.Is
   obtain ⟨x, a, b, ha, hb, hab⟩ := (hX.mem_morseBrokenTrajectorySpaceFaceInterior hc).1 hw
   have hpx := h.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf a.property
   have hxr := h.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf b.property
-  obtain ⟨O, δ, χ, hO, hwO, hδ, hχ⟩ := exists_homeomorph_Ico_prod_ball_morseBrokenTrajectorySpace
+  obtain ⟨O, δ, χ, hO, hwO, -, hχ⟩ := exists_homeomorph_Ico_prod_ball_morseBrokenTrajectorySpace
     hf hc hdense h (m₁ := manifoldMorseIndex 𝓘(ℝ, E) f p - manifoldMorseIndex 𝓘(ℝ, E) f x - 1)
     (m₂ := manifoldMorseIndex 𝓘(ℝ, E) f x - manifoldMorseIndex 𝓘(ℝ, E) f r - 1) (by omega)
     (by omega) ha hb
-  obtain ⟨col, hcol, hpos⟩ := exists_isCollar_of_homeomorph_Ico_prod_ball hO hδ χ hχ
+  obtain ⟨col, hcol, hpos⟩ := hO.exists_isCollar_of_homeomorph_Ico_prod_ball χ hχ
   exact ⟨_, hO.preimage continuous_subtypeVal,
     show (w : hX.morseBrokenTrajectorySpace c p r) ∈ O from hab ▸ hwO, col, hcol, hpos⟩
+
+include hf hc hdense in
+/-- **The boundary of a trajectory space is collared once it is locally collared at its
+corners.** Let `X` satisfy the Morse–Smale condition, and record the broken trajectories on
+countably many levels that avoid the critical values and are dense between them. Suppose that every
+trajectory of `∂L(p, r)` broken more than once has an open neighbourhood `U` in `∂L(p, r)` with a
+collar `U × [0, 1) → L(p, r)` whose points of positive depth are unbroken. Then `∂L(p, r)` is
+collared in `L(p, r)`: the once-broken trajectories have such local collars
+(`IsMorseSmale.exists_isCollar_of_mem_morseBrokenTrajectorySpaceFaceInterior`), and M. Brown's
+theorem assembles local collars of the compact boundary into a collar
+(`TauCeti.IsLocallyCollared.isCollared`). -/
+theorem isCollared_morseBrokenTrajectorySpaceBoundary_of_forall_notMem_faceInterior
+    (h : hX.IsMorseSmale) [Countable ι] {p r : criticalPoints 𝓘(ℝ, E) f}
+    (hcorner : ∀ w ∉ hX.morseBrokenTrajectorySpaceFaceInterior hc p r,
+      ∃ U : Set (hX.morseBrokenTrajectorySpaceBoundary c p r), IsOpen U ∧ w ∈ U ∧
+        ∃ col : U × Ico (0 : ℝ) 1 → hX.morseBrokenTrajectorySpace c p r,
+          IsCollar (Subtype.val ∘ ((↑) : U → hX.morseBrokenTrajectorySpaceBoundary c p r)) col ∧
+            ∀ q, col q ∈ range (Subtype.val : hX.morseBrokenTrajectorySpaceBoundary c p r →
+              hX.morseBrokenTrajectorySpace c p r) → (q.2 : ℝ) = 0) :
+    IsCollared (Subtype.val : hX.morseBrokenTrajectorySpaceBoundary c p r →
+      hX.morseBrokenTrajectorySpace c p r) := by
+  have := h.compactSpace_morseBrokenTrajectorySpace hf hc p r
+  have : CompactSpace (hX.morseBrokenTrajectorySpaceBoundary c p r) :=
+    isCompact_iff_compactSpace.1
+      (h.isClosed_morseBrokenTrajectorySpaceBoundary hf hc hdense p r).isCompact
+  refine IsLocallyCollared.isCollared (isLocallyCollared_iff.2 fun w ↦ ?_) Subtype.val_injective
+  by_cases hw : w ∈ hX.morseBrokenTrajectorySpaceFaceInterior hc p r
+  · exact h.exists_isCollar_of_mem_morseBrokenTrajectorySpaceFaceInterior hf hc hdense hw
+  · exact hcorner w hw
 
 end Reading
 

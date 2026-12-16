@@ -22,6 +22,10 @@ sense for entries in any seminormed additive commutative group.
   nonnegative, so the Collatz–Wielandt formula applies even for reducible matrices.
 * `Matrix.mem_minimalGersgorinSet_iff_exists_nonneg` gives a simultaneous witness for all rows.
   Unlike the weights in the intersection, this vector may have zero coordinates.
+  Its reverse direction, `Matrix.mem_minimalGersgorinSet_of_norm_sub_diag_mul_le`, is elementary.
+* The set is closed (`Matrix.isClosed_minimalGersgorinSet`), contains the diagonal entries
+  (`Matrix.diag_mem_minimalGersgorinSet`) and lies in the union of the Geršgorin discs
+  (`Matrix.minimalGersgorinSet_subset_iUnion_closedBall`).
 * `Matrix.minimalGersgorinSet_subset_brualdiSet` shows that the minimal Geršgorin set of a weakly
   irreducible matrix lies in its Brualdi set.
 * `Matrix.spectrum_subset_minimalGersgorinSet` shows that every eigenvalue of a square matrix over
@@ -108,6 +112,54 @@ theorem isClosed_minimalGersgorinSet (A : Matrix n n K) : IsClosed A.minimalGers
   exact isClosed_iInter fun _ ↦ isClosed_iInter fun _ ↦ isClosed_iUnion_of_finite fun _ ↦
     isClosed_closedBall
 
+/-- Over an empty index type the minimal Geršgorin set is empty. -/
+@[simp]
+theorem minimalGersgorinSet_eq_empty_of_isEmpty [IsEmpty n] (A : Matrix n n K) :
+    A.minimalGersgorinSet = ∅ := by
+  ext z
+  simp [mem_minimalGersgorinSet]
+
+/-- Every diagonal entry of `A` lies in the minimal Geršgorin set of `A`. -/
+theorem diag_mem_minimalGersgorinSet (A : Matrix n n K) (i : n) :
+    A i i ∈ A.minimalGersgorinSet :=
+  mem_minimalGersgorinSet.2 fun x hx ↦
+    ⟨i, by
+      rw [sub_self, norm_zero, zero_mul]
+      exact sum_nonneg fun j _ ↦ mul_nonneg (norm_nonneg (A i j)) (hx j).le⟩
+
+/-- The minimal Geršgorin set of `A` lies in the union of the Geršgorin discs of `A`, the
+weighted Geršgorin set for the weight with all entries `1`. -/
+theorem minimalGersgorinSet_subset_iUnion_closedBall (A : Matrix n n K) :
+    A.minimalGersgorinSet ⊆ ⋃ i, closedBall (A i i) (∑ j ∈ univ.erase i, ‖A i j‖) := by
+  intro z hz
+  obtain ⟨i, hi⟩ := mem_minimalGersgorinSet.1 hz (fun _ ↦ 1) fun _ ↦ one_pos
+  simp only [mul_one] at hi
+  exact Set.mem_iUnion.2 ⟨i, by rwa [mem_closedBall, dist_eq_norm]⟩
+
+/-- If a nonzero vector `v` with nonnegative entries satisfies
+`‖z - A i i‖ * v i ≤ ∑ j ∈ univ.erase i, ‖A i j‖ * v j` for every `i`, then `z` lies in the
+minimal Geršgorin set of `A`. Unlike `mem_minimalGersgorinSet_iff_exists_nonneg`, this direction
+needs no Perron–Frobenius theory. -/
+theorem mem_minimalGersgorinSet_of_norm_sub_diag_mul_le {v : n → ℝ} (hv : 0 ≤ v) (hv0 : v ≠ 0)
+    (h : ∀ i, ‖z - A i i‖ * v i ≤ ∑ j ∈ univ.erase i, ‖A i j‖ * v j) :
+    z ∈ A.minimalGersgorinSet := by
+  refine mem_minimalGersgorinSet.2 fun x hx ↦ ?_
+  obtain ⟨k, hk⟩ := Function.ne_iff.1 hv0
+  obtain ⟨i, -, hi⟩ := exists_max_image univ (fun i ↦ v i / x i) ⟨k, mem_univ k⟩
+  refine ⟨i, ?_⟩
+  set t := v i / x i
+  have hvt (j : n) : v j ≤ t * x j := (div_le_iff₀ (hx j)).1 (hi j (mem_univ j))
+  have ht : 0 < t :=
+    pos_of_mul_pos_left ((lt_of_le_of_ne (hv k) (Ne.symm hk)).trans_le (hvt k)) (hx k).le
+  refine le_of_mul_le_mul_right ?_ ht
+  calc ‖z - A i i‖ * x i * t = ‖z - A i i‖ * v i := by
+        rw [mul_assoc, mul_comm (x i), div_mul_cancel₀ _ (hx i).ne']
+    _ ≤ ∑ j ∈ univ.erase i, ‖A i j‖ * v j := h i
+    _ ≤ ∑ j ∈ univ.erase i, ‖A i j‖ * x j * t := sum_le_sum fun j _ ↦ by
+        rw [mul_assoc, mul_comm (x j)]
+        exact mul_le_mul_of_nonneg_left (hvt j) (norm_nonneg _)
+    _ = (∑ j ∈ univ.erase i, ‖A i j‖ * x j) * t := (sum_mul _ _ _).symm
+
 private theorem le_vargaMatrix_mulVec_iff (A : Matrix n n K) (z : K) (c : ℝ)
     (x : n → ℝ) (i : n) :
     c * x i ≤ (A.vargaMatrix z c *ᵥ x) i ↔
@@ -131,7 +183,7 @@ theorem mem_minimalGersgorinSet_iff_exists_nonneg :
     z ∈ A.minimalGersgorinSet ↔ ∃ v : n → ℝ, 0 ≤ v ∧ v ≠ 0 ∧
       ∀ i, ‖z - A i i‖ * v i ≤ ∑ j ∈ univ.erase i, ‖A i j‖ * v j := by
   cases isEmpty_or_nonempty n
-  · simp [mem_minimalGersgorinSet, Subsingleton.elim (α := n → ℝ) _ 0]
+  · simp [Subsingleton.elim (α := n → ℝ) _ 0]
   obtain ⟨k, hk⟩ := Finite.exists_max fun i ↦ ‖z - A i i‖
   rw [mem_minimalGersgorinSet_iff A z hk]
   constructor

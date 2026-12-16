@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.Galois.Infinite
 public import TauCeti.NumberTheory.NumberField.Discriminant.RamifiedSupport.Basic
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Algebra
 import TauCeti.NumberTheory.NumberField.Discriminant.RamifiedSupport.Hermite
+import TauCeti.NumberTheory.NumberField.ExistsRamified
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 import TauCeti.NumberTheory.NumberField.SplitsCompletely.GaloisClosure
 import TauCeti.NumberTheory.NumberField.Unramified.Subextension
@@ -61,6 +62,7 @@ subextensions of bounded degree are unramified outside `S`.
   finite `S` there are finitely many subextensions of bounded degree unramified outside `S`.
 * `TauCeti.RestrictedRamification.notMem_maxUnramifiedOutside_of_not_isUnramifiedIn`: over `ℚ`, if
   a rational prime `p` with no place of `S` above it ramifies in `ℚ(x)`, then `x ∉ ℚ_S`.
+* `TauCeti.RestrictedRamification.maxUnramifiedOutside_rat_empty`: Minkowski's theorem, `ℚ_∅ = ℚ`.
 
 ## References
 
@@ -246,5 +248,25 @@ theorem notMem_maxUnramifiedOutside_of_not_isUnramifiedIn {Ω : Type*} [Field Ω
     (Rat.HeightOneSpectrum.natCast_mem_iff_absNorm_asIdeal_dvd v).2 (hvp ▸ dvd_rfl)
   have := hur v hvS P hP (Rat.HeightOneSpectrum.liesOver_of_liesOver_span_absNorm v P)
   exact Algebra.FormallyUnramified.comp ℤ (𝓞 ℚ) (Localization.AtPrime P)
+
+/-- **Minkowski's theorem: `ℚ` has no nontrivial extension unramified at every finite prime**,
+`ℚ_∅ = ℚ`. Every number field of degree `> 1` has a ramified prime
+(`NumberField.finrank_eq_one_of_finrank_eq_one_of_isUnramifiedIn`). -/
+@[simp]
+theorem maxUnramifiedOutside_rat_empty (Ω : Type*) [Field Ω] [Algebra ℚ Ω] :
+    maxUnramifiedOutside ℚ Ω ∅ = ⊥ := by
+  refine eq_bot_iff.2 (maxUnramifiedOutside_le fun L hfin hL ↦ ?_)
+  -- the `ℚ`-algebra structure of `L` as an intermediate field, as in `maxUnramifiedOutside`
+  let : Algebra ℚ L := L.algebra'
+  have : NumberField L := NumberField.of_module_finite ℚ L
+  -- Minkowski over the degree-one base `ℚ`, applicable as no prime of `𝓞 ℚ` lies outside `∅`
+  have h := NumberField.finrank_eq_one_of_finrank_eq_one_of_isUnramifiedIn (F := ℚ) (M := L)
+    (Module.finrank_self ℚ) fun q hq h0 ↦ hL ⟨q, hq, h0⟩ (Set.notMem_empty _)
+  -- `h` uses the module structure of `L.algebra'`, `finrank_eq_one_iff` that of `L.module'`;
+  -- the only remaining goal is that these two `ℚ`-module structures agree, which holds as
+  -- `Module ℚ L` is a subsingleton
+  refine (IntermediateField.finrank_eq_one_iff.1 ?_).le
+  convert h
+  exact Subsingleton.elim _ _
 
 end TauCeti.RestrictedRamification

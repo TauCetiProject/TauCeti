@@ -152,6 +152,8 @@ Morse-theoretic definitions that use them.
   is the same statement for the third derivative.
 * `TauCeti.isInvertible_fderiv_fderiv_iff_iteratedDeriv_two_ne_zero`: in one variable the second
   derivative is invertible exactly when the second iterated derivative is nonzero.
+  `TauCeti.isInvertible_fderiv_fderiv_iff_deriv_deriv_ne_zero` is the same criterion for the
+  iterated `deriv`.
 * `TauCeti.fderiv_scalar_comp_eq_zero_iff`: post-composition with a scalar function whose
   derivative is nonzero preserves vanishing of the differential.
 * `TauCeti.fderiv_fderiv_scalar_comp_apply`: the second-order chain rule through a function of
@@ -761,6 +763,7 @@ theorem fderiv_fderiv_fderiv_const_smul (c : 𝕜) (g : E → F) (x : E) :
 @[simp]
 theorem _root_.ContinuousLinearMap.fderiv_fderiv (L : E →L[𝕜] F) : fderiv 𝕜 (fderiv 𝕜 L) = 0 := by
   rw [show fderiv 𝕜 L = fun _ ↦ L from funext fun _ ↦ L.fderiv, fderiv_fun_const]
+  rfl
 
 /-- The third derivative of a continuous linear map vanishes. -/
 theorem _root_.ContinuousLinearMap.fderiv_fderiv_fderiv (L : E →L[𝕜] F) :
@@ -969,6 +972,13 @@ theorem isInvertible_fderiv_fderiv_iff_iteratedDeriv_two_ne_zero {φ : 𝕜 → 
     simpa using fderiv_fderiv_apply_eq_smul_iteratedDeriv φ t 1 1
   rw [h, ContinuousLinearMap.isInvertible_equiv_comp,
     ContinuousLinearMap.isInvertible_toSpanSingleton_iff]
+
+/-- The second derivative of a scalar function of one variable is invertible exactly when its
+iterated `deriv` is nonzero. -/
+theorem isInvertible_fderiv_fderiv_iff_deriv_deriv_ne_zero {φ : 𝕜 → 𝕜} {t : 𝕜} :
+    (fderiv 𝕜 (fderiv 𝕜 φ) t).IsInvertible ↔ deriv (deriv φ) t ≠ 0 := by
+  rw [isInvertible_fderiv_fderiv_iff_iteratedDeriv_two_ne_zero, iteratedDeriv_succ,
+    iteratedDeriv_one]
 
 /-- The second derivative of a function of one variable, evaluated at `(1, 1)`, is its iterated
 `deriv`. No regularity is needed. -/

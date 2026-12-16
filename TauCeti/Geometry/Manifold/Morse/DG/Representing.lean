@@ -425,21 +425,12 @@ theorem exists_isFundamentalClassRel_and_isRepresenting_chainSystemPullback
           (morseBrokenTrajectorySpaceCriticalPointsHomeomorphOfDiffeomorph_symm_mem_boundary_iff
             hX hX' hσX w).2
       have hrep := (TwistingChainSystem.isRepresenting_iff _ _).1 hS' _ _ (by exact_mod_cast hyx')
-      have hgen := (isFundamentalClassRel_iff _).1 (hμ' _ _ hyx')
-      simp only [isFundamentalClassRel_iff, chainSystemPullback_chain]
+      simp only [chainSystemPullback_chain]
       -- The Morse indices agree only propositionally across `σ`, so the degree is rewritten.
       rw [← hx, ← hy]
-      refine ⟨_, fun _ ↦ ⟨fun r hr ↦ ?_, hrep.map _ hmaps⟩⟩
-      -- Through the cubical–singular comparison, the class is the push-forward along `g⁻¹`.
-      have hnat := congrArg (fun φ ↦ φ.hom (μ' _ _))
-        (TopPair.singularCubicalHomologyIso_inv_naturality (k := k) (TopPair.ofSubsetMap _ hmaps) _)
-      simp only [ModuleCat.hom_comp, LinearMap.comp_apply] at hnat
-      rw [hnat]
-      simpa only [TopPair.ofSubsetIso_hom] using
-        span_singularHomologyMap_ofSubsetIso_hom_eq_top g.symm
-          (fun w ↦
-            (morseBrokenTrajectorySpaceCriticalPointsHomeomorphOfDiffeomorph_symm_mem_boundary_iff
-              hX hX' hσX w).symm) hgen r hr
+      exact ⟨_, fun _ ↦ ⟨(hμ' _ _ hyx').map_homeomorph g.symm fun w ↦
+        (morseBrokenTrajectorySpaceCriticalPointsHomeomorphOfDiffeomorph_symm_mem_boundary_iff
+          hX hX' hσX w).symm, hrep.map _ hmaps⟩⟩
     · exact ⟨0, fun h ↦ absurd h hyx⟩
   choose μ hμ using key
   exact ⟨μ, fun x y hyx ↦ (hμ x y hyx).1, (TwistingChainSystem.isRepresenting_iff _ _).2

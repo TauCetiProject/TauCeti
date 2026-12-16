@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
+public import Mathlib.Analysis.Calculus.BumpFunction.Basic
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Calculus.FDeriv.Mul
@@ -26,7 +27,9 @@ on a punctured domain is extended across a puncture by a cutoff vanishing near i
 for a map `C^n` only on a set that is not open, on the part of the domain covered by open sets
 where the cutoff vanishes or where the map's domain of smoothness is met
 (`TauCeti.contDiffOn_smul_of_eqOn_zero`), in particular when the cutoff is smooth on an open set
-containing its closed support (`TauCeti.contDiffOn_smul_of_tsupport_subset`). Every derivative
+containing its closed support (`TauCeti.contDiffOn_smul_of_tsupport_subset`). On a space with smooth
+bump functions, a map `C^n` on `W ×ˢ univ` agrees near `x₀ ∈ W` in the first coordinate with a map
+`C^n` on the whole product (`ContDiffOn.exists_contDiff_eqOn_ball_prod_univ`). Every derivative
 within a set vanishes off the closed support of the function
 (`TauCeti.iteratedFDerivWithin_of_notMem_tsupport`). Similarly, if
 `φ` is nonzero and `C^n` at every point of the closed support of a `C^n` function `χ`, then
@@ -102,6 +105,38 @@ theorem contDiffOn_smul_of_tsupport_subset {χ : E → 𝕜} {f : E → F} {t U 
   contDiffOn_smul_of_eqOn_zero hχ hf (isClosed_tsupport χ).isOpen_compl hU
     (fun _ hz ↦ image_eq_zero_of_notMem_tsupport hz) subset_rfl
     fun z _ ↦ (em (z ∈ tsupport χ)).elim (fun h ↦ Or.inr (hχU h)) Or.inl
+
+section BumpCutoff
+
+open Metric
+
+variable {E F G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [HasContDiffBump E]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
+
+/-- A map `f` on `E × G` which is `C^n` on `W ×ˢ univ`, for an open set `W` of a space with smooth
+bump functions, agrees on `ball x₀ r ×ˢ univ`, for some ball around a given point `x₀` of `W`, with
+a map which is `C^n` on the whole product: multiply `f` by a smooth bump function of the first
+coordinate. -/
+theorem _root_.ContDiffOn.exists_contDiff_eqOn_ball_prod_univ {n : ℕ∞} {f : E × G → F}
+    {W : Set E} (hf : ContDiffOn ℝ n f (W ×ˢ univ)) (hW : IsOpen W) {x₀ : E} (hx₀ : x₀ ∈ W) :
+    ∃ r > 0, ball x₀ r ⊆ W ∧ ∃ g : E × G → F, ContDiff ℝ n g ∧ EqOn g f (ball x₀ r ×ˢ univ) := by
+  obtain ⟨r, hr, hrW⟩ := Metric.isOpen_iff.1 hW x₀ hx₀
+  let χ : ContDiffBump x₀ := ⟨r / 2, 3 * r / 4, by positivity, by linarith⟩
+  have hχW : closedBall x₀ χ.rOut ⊆ W :=
+    (closedBall_subset_ball (by simp only [χ]; linarith)).trans hrW
+  refine ⟨χ.rIn, χ.rIn_pos, ball_subset_closedBall.trans
+    ((closedBall_subset_closedBall χ.rIn_lt_rOut.le).trans hχW), fun z ↦ χ z.1 • f z,
+    contDiffOn_univ.1 (contDiffOn_smul_of_eventuallyEq_zero (g := fun z : E × G ↦ χ z.1)
+      (hW.prod isOpen_univ) (fun z _ ↦ (χ.contDiff.comp contDiff_fst).contDiffAt) hf
+      fun z _ hz ↦ ?_),
+    fun z hz ↦ by simp [χ.one_of_mem_closedBall (ball_subset_closedBall hz.1)]⟩
+  -- Away from `W`, the bump function vanishes on a neighbourhood.
+  have hz' : z.1 ∉ closedBall x₀ χ.rOut := fun h ↦ hz ⟨hχW h, mem_univ _⟩
+  filter_upwards [(isClosed_closedBall.isOpen_compl.preimage continuous_fst).mem_nhds hz']
+    with z' hz''
+  exact Function.notMem_support.1 fun h ↦ hz'' (ball_subset_closedBall (χ.support_eq ▸ h))
+
+end BumpCutoff
 
 /-- Every derivative within a set vanishes off the closed support of the function. -/
 theorem iteratedFDerivWithin_of_notMem_tsupport {f : E → F} {s : Set E} {x : E}

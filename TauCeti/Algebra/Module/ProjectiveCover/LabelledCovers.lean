@@ -9,11 +9,12 @@ public import Mathlib.Algebra.Category.ModuleCat.Simple
 public import TauCeti.Algebra.Module.ProjectiveCover.ModuleCat
 public import TauCeti.Algebra.Module.ProjectiveCover.Semiperfect
 public import TauCeti.CategoryTheory.Simple.Classes
-import Mathlib.Algebra.Category.ModuleCat.Kernels
+import Mathlib.Algebra.Category.ModuleCat.Abelian
 import Mathlib.RingTheory.Finiteness.Small
 import Mathlib.RingTheory.SimpleModule.WedderburnArtin
 import Mathlib.RingTheory.SimpleRing.Matrix
 import TauCeti.Algebra.Category.ModuleCat.Simple
+import TauCeti.CategoryTheory.Abelian.Projective.Cover
 import TauCeti.RingTheory.Semisimple.Wedderburn.Jacobson
 
 /-!
@@ -154,13 +155,8 @@ theorem exists_iso_relabel (i : I) :
 /-- A simple module is the head at `i` exactly when it receives a nonzero map from the
 cover at `i`. This test works without choosing a division-ring basis. -/
 theorem nonempty_iso_simple_iff_exists_ne_zero (i : I) (S : ModuleCat.{v} R) [Simple S] :
-    Nonempty (D.L i ≅ S) ↔ ∃ f : D.P i ⟶ S, f ≠ 0 := by
-  have : Limits.HasKernels (ModuleCat.{v} R) := ModuleCat.hasKernels_moduleCat
-  rw [← SimpleClasses.classOf_eq_iff_nonempty_iso, SimpleClasses.classOf_eq_iff_exists_ne_zero]
-  let e : (D.L i ⟶ S) ≃+ (D.P i ⟶ S) :=
-    ModuleCat.homAddEquiv.trans <|
-      ((D.cover i).homEquivOfIsSemisimpleModule ℕ).toAddEquiv.trans ModuleCat.homAddEquiv.symm
-  exact e.toEquiv.exists_congr fun _ ↦ e.map_ne_zero_iff.symm
+    Nonempty (D.L i ≅ S) ↔ ∃ f : D.P i ⟶ S, f ≠ 0 :=
+  (D.cover i).isEssentialEpi.nonempty_iso_iff_exists_ne_zero S
 
 /-- Matching the projective sources gives exactly the same relabelling as matching the
 simple quotients. -/
