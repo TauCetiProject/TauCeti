@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 
 /-!
 # Hyperbolic bases of the floors
@@ -13,31 +14,32 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
 Let `A` be a commutative ring with involution and `T` a matrix on a finite type `μ`. A
 **hyperbolic basis** of `A^μ` for `T` (`TauCeti.HyperbolicBasis`) is a matrix `F` with as many
 columns as rows whose columns have the Gram matrix `splitGram 1 (splitGram m 1)`: a first
-hyperbolic pair, `m` more pairs and an orthonormal part indexed by `ι`. It carries the data of a
-`TauCeti.IsotropicSplitting` of `T` over
-the identity, with its columns in the order of `TauCeti.splitGram`, and without assuming `T`
-hermitian; this order is the one in which the Gram matrix of `floorBasis` below comes out.
+hyperbolic pair, `m` more pairs and an orthonormal part indexed by `ι`. Its columns give frames
+with the Gram relations of a `TauCeti.IsotropicSplitting T 1 (Fin 1 ⊕ Fin m)`, but in the order of
+`TauCeti.splitGram`, the one in which the Gram matrix of `floorBasis` below comes out. An
+`IsotropicSplitting` moreover assumes `T` hermitian and its core invertible; here `T` is arbitrary.
 
-On `A^{SplitIndex ϱ μ}` with the split form `splitGram ϱ T`, for `b ≤ ϱ` the basis vectors of
-floor at least `b` are the middle block and the pairs `e_a`, `e*_a` with `b ≤ a`. Together with
-`F` these pairs form a hyperbolic basis `F.floorBasis ϱ b` of this subspace `V_b`, whose Gram
-matrix again consists of hyperbolic planes and an orthonormal part.
+On `A^{SplitIndex ϱ μ}` with the split form `splitGram ϱ T`, let `V_b`, for `b ≤ ϱ`, be the span of
+the middle block and the pairs `e_a`, `e*_a` with `b ≤ a`. The matrix `F.floorBasis ϱ b` has as
+columns the vectors of `F`, extended by zero, and these pairs. Its Gram matrix again consists of
+hyperbolic planes and the identity on `ι`. That its columns are a basis of `V_b` is not proved
+here.
 
 ## Main definitions
 
 * `TauCeti.HyperbolicBasis`: a hyperbolic basis of `A^μ` for `T`.
 * `TauCeti.FloorIndex`, `TauCeti.FloorPairs`: the indices `a` of the pairs `e_a`, `e*_a` in
   `V_b`, and the indices of the hyperbolic pairs of `V_b` after the first.
-* `TauCeti.HyperbolicBasis.floorIncl`, `TauCeti.HyperbolicBasis.floorOrder`: the basis indices
-  of `V_b`, and the order of the vectors of `F.floorBasis`.
+* `TauCeti.HyperbolicBasis.floorIncl`, `TauCeti.HyperbolicBasis.floorOrder`: the indices of the
+  coordinates of `V_b`, and the order of the columns of `F.floorBasis`.
 * `TauCeti.HyperbolicBasis.middleVector`: a vector of `F`, extended by zero.
-* `TauCeti.HyperbolicBasis.floorBasis`: the hyperbolic basis of `V_b` built from `F`.
+* `TauCeti.HyperbolicBasis.floorBasis`: the matrix of the vectors of `F` and the pairs `e_a`,
+  `e*_a` with `b ≤ a`.
 
 ## Main results
 
-* `TauCeti.conjTranspose_one_submatrix_mul_mul_one_submatrix`: the Gram matrix of standard basis
-  vectors.
-* `TauCeti.HyperbolicBasis.col_floorBasis`: the columns of `F.floorBasis ϱ b`.
+* `TauCeti.HyperbolicBasis.col_floorBasis`: the columns of `F.floorBasis ϱ b`, with a `simp` lemma
+  for each kind of column.
 * `TauCeti.HyperbolicBasis.gram_floorBasis`: the Gram matrix of `F.floorBasis ϱ b`.
 
 ## Attribution
@@ -46,9 +48,8 @@ Adapted from grh-lean (https://github.com/lsernau/grh-lean at commit
 72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0, Copyright 2026 Anthropic, PBC), file
 `grh/src/Lib/DiscreteSeries/Bruhat/FloorMeasures.lean`, declarations
 `New.Floors.HyperbolicBasis`, `New.Floors.FloorPairs`, `New.Floors.HyperbolicBasis.middleVector`,
-`New.Floors.HyperbolicBasis.floorBasis`, `New.Floors.HyperbolicBasis.col_floorBasis`,
-`New.Floors.HyperbolicBasis.gram_floorBasis` and `New.Floors.gram_inclMatrix`, and of
-`gram_mul` in `grh/src/Lib/General/Groups/CongruenceSubgroups.lean`. `TauCeti.FloorIndex`,
+`New.Floors.HyperbolicBasis.floorBasis`, `New.Floors.HyperbolicBasis.col_floorBasis` and
+`New.Floors.HyperbolicBasis.gram_floorBasis`. `TauCeti.FloorIndex`,
 `TauCeti.HyperbolicBasis.floorIncl` and `TauCeti.HyperbolicBasis.floorOrder` are the local
 definitions of grh-lean's `floorBasis`. The first pair
 of a hyperbolic basis is indexed as in `TauCeti.splitGram 1`, grh-lean's `inclMatrix A f` is
@@ -61,33 +62,6 @@ public section
 open Matrix Function
 
 namespace TauCeti
-
-/-! ### Standard basis vectors and reindexing -/
-
-section Gram
-
-variable {A : Type*} [Semiring A] [StarRing A]
-
-/-- The Gram matrix of the standard basis vectors `e_(g j)` for `J` is the submatrix of `J` on
-the indices `g j`. -/
-theorem conjTranspose_one_submatrix_mul_mul_one_submatrix {k n : Type*} [Fintype k] [DecidableEq k]
-    (g : n → k) (J : Matrix k k A) :
-    ((1 : Matrix k k A).submatrix id g)ᴴ * J * (1 : Matrix k k A).submatrix id g =
-      J.submatrix g g := by
-  have h₁ := one_submatrix_mul g (Equiv.refl k) J
-  have h₂ := mul_submatrix_one (Equiv.refl k) g (J.submatrix g id)
-  simp only [Equiv.coe_refl, Equiv.refl_symm, id_comp] at h₁ h₂
-  rw [conjTranspose_submatrix, conjTranspose_one, h₁, h₂, submatrix_submatrix]
-  rfl
-
-/-- The Gram matrix of `XY` for `J` is `Yᴴ (Xᴴ J X) Y`. -/
-private theorem gram_mul {k l c : Type*} [Fintype k] [Fintype l] (X : Matrix k l A)
-    (J : Matrix k k A) (Y : Matrix l c A) : (X * Y)ᴴ * J * (X * Y) = Yᴴ * (Xᴴ * J * X) * Y := by
-  simp [Matrix.mul_assoc]
-
-end Gram
-
-/-! ### Hyperbolic bases -/
 
 variable {A : Type*} [CommRing A] [StarRing A]
 
@@ -115,23 +89,33 @@ abbrev FloorPairs (ϱ b m : ℕ) : Type := Fin m ⊕ FloorIndex ϱ b
 
 namespace HyperbolicBasis
 
-variable {μ ι : Type*} [Fintype μ] [DecidableEq μ] [Fintype ι] [DecidableEq ι]
-  {T : Matrix μ μ A} {m ϱ : ℕ} (F : HyperbolicBasis T ι m) (b : ℕ)
+/-! ### The indices of `V_b` -/
 
-/-- The vector of index `j` of the basis `F` of the middle block, extended by zero to the
-coordinates of the `e_a` and the `e*_a`. -/
-def middleVector (j : SplitIndex 1 (SplitIndex m ι)) : SplitIndex ϱ μ → A :=
-  Sum.elim 0 (Sum.elim (F.basisMatrix · j) 0)
+section Index
+
+variable {μ ι : Type*} {m ϱ : ℕ} (b : ℕ)
 
 variable (μ ϱ) in
-/-- The basis indices of `V_b`: the middle block, then the `e_a` and the `e*_a` with `b ≤ a`. -/
+/-- The indices of the coordinates of `V_b`: the middle block, then the `e_a` and the `e*_a` with
+`b ≤ a`. -/
 def floorIncl : μ ⊕ FloorIndex ϱ b ⊕ FloorIndex ϱ b → SplitIndex ϱ μ :=
   Sum.elim (fun i ↦ .inr (.inl i)) (Sum.elim (fun a ↦ .inl a.val) fun a ↦ .inr (.inr a.val))
 
+@[simp]
+theorem floorIncl_inl (i : μ) : floorIncl μ ϱ b (.inl i) = .inr (.inl i) := (rfl)
+
+@[simp]
+theorem floorIncl_inr_inl (a : FloorIndex ϱ b) : floorIncl μ ϱ b (.inr (.inl a)) = .inl a.val :=
+  (rfl)
+
+@[simp]
+theorem floorIncl_inr_inr (a : FloorIndex ϱ b) :
+    floorIncl μ ϱ b (.inr (.inr a)) = .inr (.inr a.val) := (rfl)
+
 variable (ι m ϱ) in
-/-- The order of the basis of `V_b`: the first pair of a hyperbolic basis of the middle block
-encloses the first vectors of the other pairs, then the `e_a`, the orthonormal part, the second
-vectors of the other pairs, and the `e*_a`. -/
+/-- The order of the columns of `floorBasis`: the first pair of a hyperbolic basis of the middle
+block encloses the first vectors of the other pairs, then the `e_a`, the orthonormal part, the
+second vectors of the other pairs, and the `e*_a`. -/
 def floorOrder : SplitIndex 1 (FloorPairs ϱ b m ⊕ ι ⊕ FloorPairs ϱ b m) ≃
     SplitIndex 1 (SplitIndex m ι) ⊕ FloorIndex ϱ b ⊕ FloorIndex ϱ b where
   toFun
@@ -153,38 +137,157 @@ def floorOrder : SplitIndex 1 (FloorPairs ϱ b m ⊕ ι ⊕ FloorPairs ϱ b m) �
   left_inv := by rintro (_ | ((_ | _) | _ | _ | _) | _) <;> rfl
   right_inv := by rintro ((_ | (_ | _ | _) | _) | _ | _) <;> rfl
 
+@[simp]
+theorem floorOrder_first (a : Fin 1) :
+    floorOrder ι m ϱ b (.inl a) = .inl (.inl a) := (rfl)
+
+@[simp]
+theorem floorOrder_left (c : Fin m) :
+    floorOrder ι m ϱ b (.inr (.inl (.inl (.inl c)))) = .inl (.inr (.inl (.inl c))) := (rfl)
+
+@[simp]
+theorem floorOrder_e (a : FloorIndex ϱ b) :
+    floorOrder ι m ϱ b (.inr (.inl (.inl (.inr a)))) = .inr (.inl a) := (rfl)
+
+@[simp]
+theorem floorOrder_core (i : ι) :
+    floorOrder ι m ϱ b (.inr (.inl (.inr (.inl i)))) = .inl (.inr (.inl (.inr (.inl i)))) := (rfl)
+
+@[simp]
+theorem floorOrder_right (c : Fin m) :
+    floorOrder ι m ϱ b (.inr (.inl (.inr (.inr (.inl c))))) =
+      .inl (.inr (.inl (.inr (.inr c)))) := (rfl)
+
+@[simp]
+theorem floorOrder_eStar (a : FloorIndex ϱ b) :
+    floorOrder ι m ϱ b (.inr (.inl (.inr (.inr (.inr a))))) = .inr (.inr a) := (rfl)
+
+@[simp]
+theorem floorOrder_last (a : Fin 1) :
+    floorOrder ι m ϱ b (.inr (.inr a)) = .inl (.inr (.inr a)) := (rfl)
+
+@[simp]
+theorem floorOrder_symm_first (a : Fin 1) :
+    (floorOrder ι m ϱ b).symm (.inl (.inl a)) = .inl a := (rfl)
+
+@[simp]
+theorem floorOrder_symm_left (c : Fin m) :
+    (floorOrder ι m ϱ b).symm (.inl (.inr (.inl (.inl c)))) = .inr (.inl (.inl (.inl c))) := (rfl)
+
+@[simp]
+theorem floorOrder_symm_e (a : FloorIndex ϱ b) :
+    (floorOrder ι m ϱ b).symm (.inr (.inl a)) = .inr (.inl (.inl (.inr a))) := (rfl)
+
+@[simp]
+theorem floorOrder_symm_core (i : ι) :
+    (floorOrder ι m ϱ b).symm (.inl (.inr (.inl (.inr (.inl i))))) =
+      .inr (.inl (.inr (.inl i))) := (rfl)
+
+@[simp]
+theorem floorOrder_symm_right (c : Fin m) :
+    (floorOrder ι m ϱ b).symm (.inl (.inr (.inl (.inr (.inr c))))) =
+      .inr (.inl (.inr (.inr (.inl c)))) := (rfl)
+
+@[simp]
+theorem floorOrder_symm_eStar (a : FloorIndex ϱ b) :
+    (floorOrder ι m ϱ b).symm (.inr (.inr a)) = .inr (.inl (.inr (.inr (.inr a)))) := (rfl)
+
+@[simp]
+theorem floorOrder_symm_last (a : Fin 1) :
+    (floorOrder ι m ϱ b).symm (.inl (.inr (.inr a))) = .inr (.inr a) := (rfl)
+
+end Index
+
+/-! ### The matrix of the vectors of `V_b` -/
+
+variable {μ ι : Type*} [Fintype μ] [Fintype ι] [DecidableEq ι] {T : Matrix μ μ A} {m ϱ : ℕ}
+  (F : HyperbolicBasis T ι m) (b : ℕ)
+
+/-- The vector of index `j` of the basis `F` of the middle block, extended by zero to the
+coordinates of the `e_a` and the `e*_a`. -/
+def middleVector (j : SplitIndex 1 (SplitIndex m ι)) : SplitIndex ϱ μ → A :=
+  Sum.elim 0 (Sum.elim (F.basisMatrix · j) 0)
+
+@[simp]
+theorem middleVector_inl (j : SplitIndex 1 (SplitIndex m ι)) (a : Fin ϱ) :
+    F.middleVector (ϱ := ϱ) j (.inl a) = 0 := (rfl)
+
+@[simp]
+theorem middleVector_inr_inl (j : SplitIndex 1 (SplitIndex m ι)) (i : μ) :
+    F.middleVector (ϱ := ϱ) j (.inr (.inl i)) = F.basisMatrix i j := (rfl)
+
+@[simp]
+theorem middleVector_inr_inr (j : SplitIndex 1 (SplitIndex m ι)) (a : Fin ϱ) :
+    F.middleVector (ϱ := ϱ) j (.inr (.inr a)) = 0 := (rfl)
+
+variable [DecidableEq μ]
+
 variable (ϱ) in
-/-- The basis of `V_b` (for `b ≤ ϱ`) made of the basis `F` of the middle block and the pairs
-`e_a`, `e*_a` with `b ≤ a`, as the columns of a matrix: the block matrix of `F.basisMatrix` and
-the identity on these pairs, with its rows placed among the basis indices and its columns
-reordered. -/
+/-- The matrix whose columns are the vectors of the basis `F` of the middle block, extended by
+zero, and the pairs `e_a`, `e*_a` with `b ≤ a`: the block matrix of `F.basisMatrix` and the
+identity on these pairs, with its rows placed among the indices of the split form and its columns
+reordered by `floorOrder`. Its Gram matrix is computed in `gram_floorBasis`. -/
 def floorBasis :
     Matrix (SplitIndex ϱ μ) (SplitIndex 1 (FloorPairs ϱ b m ⊕ ι ⊕ FloorPairs ϱ b m)) A :=
   ((1 : Matrix (SplitIndex ϱ μ) _ A).submatrix id (floorIncl μ ϱ b) *
     fromBlocks F.basisMatrix 0 0 1).submatrix id (floorOrder ι m ϱ b)
 
-/-- The columns of `F.floorBasis ϱ b` are, in this order: the first vector of `F`; the first
-vectors of the `m` other pairs of `F`, then the `e_a`; the orthonormal vectors of `F`; the second
-vectors of the `m` other pairs of `F`, then the `e*_a`; the second vector of `F`. -/
+/-- The column `j` of `F.floorBasis ϱ b` is the vector of `F` or the basis vector `e_a`, `e*_a`
+that `floorOrder` puts in place `j`. The `simp` lemmas below evaluate it on each kind of index. -/
 theorem col_floorBasis (j : SplitIndex 1 (FloorPairs ϱ b m ⊕ ι ⊕ FloorPairs ϱ b m)) :
     (F.floorBasis ϱ b).col j =
-      match j with
-      | .inl a => F.middleVector (.inl a)
-      | .inr (.inl (.inl (.inl c))) => F.middleVector (.inr (.inl (.inl c)))
-      | .inr (.inl (.inl (.inr a))) => Pi.single (.inl a.val) 1
-      | .inr (.inl (.inr (.inl i))) => F.middleVector (.inr (.inl (.inr (.inl i))))
-      | .inr (.inl (.inr (.inr (.inl c)))) => F.middleVector (.inr (.inl (.inr (.inr c))))
-      | .inr (.inl (.inr (.inr (.inr a)))) => Pi.single (.inr (.inr a.val)) 1
-      | .inr (.inr a) => F.middleVector (.inr (.inr a)) := by
+      Sum.elim F.middleVector (fun a ↦ Pi.single (floorIncl μ ϱ b (.inr a)) 1)
+        (floorOrder ι m ϱ b j) := by
   have h_sum (k : Fin ϱ) (a : FloorIndex ϱ b) :
       (∑ x : FloorIndex ϱ b, if k = ↑x then if (x : Fin ϱ) = ↑a then (1 : A) else 0 else 0) =
         if k = ↑a then 1 else 0 := by
     rw [Finset.sum_eq_single a (fun x _ hx ↦ by simp [Subtype.coe_ne_coe.2 hx]) (by simp)]
     simp
-  rcases j with a | ((c | a) | i | c | a) | a <;>
-  · ext (k | k | k) <;>
-      simp [floorBasis, middleVector, floorIncl, floorOrder, Matrix.mul_apply, Matrix.one_apply,
-        Pi.single_apply, Fintype.sum_sum_type, Subtype.ext_iff, h_sum]
+  ext k
+  rw [floorBasis, col_apply, submatrix_apply, id]
+  generalize floorOrder ι m ϱ b j = j'
+  rcases j' with j' | a | a <;> rcases k with k | k | k <;>
+    simp [Matrix.mul_apply, Matrix.one_apply, Pi.single_apply, Fintype.sum_sum_type,
+      Subtype.ext_iff, h_sum]
+
+@[simp]
+theorem col_floorBasis_first (a : Fin 1) :
+    (F.floorBasis ϱ b).col (.inl a) = F.middleVector (.inl a) := by
+  simp [col_floorBasis]
+
+@[simp]
+theorem col_floorBasis_left (c : Fin m) :
+    (F.floorBasis ϱ b).col (.inr (.inl (.inl (.inl c)))) =
+      F.middleVector (.inr (.inl (.inl c))) := by
+  simp [col_floorBasis]
+
+@[simp]
+theorem col_floorBasis_e (a : FloorIndex ϱ b) :
+    (F.floorBasis ϱ b).col (.inr (.inl (.inl (.inr a)))) = Pi.single (.inl a.val) 1 := by
+  simp [col_floorBasis]
+
+@[simp]
+theorem col_floorBasis_core (i : ι) :
+    (F.floorBasis ϱ b).col (.inr (.inl (.inr (.inl i)))) =
+      F.middleVector (.inr (.inl (.inr (.inl i)))) := by
+  simp [col_floorBasis]
+
+@[simp]
+theorem col_floorBasis_right (c : Fin m) :
+    (F.floorBasis ϱ b).col (.inr (.inl (.inr (.inr (.inl c))))) =
+      F.middleVector (.inr (.inl (.inr (.inr c)))) := by
+  simp [col_floorBasis]
+
+@[simp]
+theorem col_floorBasis_eStar (a : FloorIndex ϱ b) :
+    (F.floorBasis ϱ b).col (.inr (.inl (.inr (.inr (.inr a))))) =
+      Pi.single (.inr (.inr a.val)) 1 := by
+  simp [col_floorBasis]
+
+@[simp]
+theorem col_floorBasis_last (a : Fin 1) :
+    (F.floorBasis ϱ b).col (.inr (.inr a)) = F.middleVector (.inr (.inr a)) := by
+  simp [col_floorBasis]
 
 /-- The Gram matrix of `F.floorBasis ϱ b` for the split form consists of a hyperbolic plane for
 the first pair, one for each pair indexed by `FloorPairs ϱ b m`, and an orthonormal part indexed
@@ -195,18 +298,21 @@ theorem gram_floorBasis :
       splitGram 1 (fromBlocks 0 (fromCols 0 1) (fromRows 0 1)
         (fromBlocks (1 : Matrix ι ι A) 0 0 0) :
           Matrix (FloorPairs ϱ b m ⊕ ι ⊕ FloorPairs ϱ b m) _ A) := by
-  -- on the basis vectors of `V_b` the form is `T` plus hyperbolic planes; `F.gram_eq` handles `T`
-  rw [floorBasis, conjTranspose_submatrix, ← submatrix_id_id (splitGram ϱ T),
-    ← submatrix_mul _ _ _ _ _ bijective_id, ← submatrix_mul _ _ _ _ _ bijective_id, gram_mul,
-    conjTranspose_one_submatrix_mul_mul_one_submatrix]
-  have h_block : (splitGram ϱ T).submatrix (floorIncl μ ϱ b) (floorIncl μ ϱ b) =
-      fromBlocks T 0 0 (fromBlocks 0 1 1 0) := by
-    ext (i | a | a) (j | c | c) <;> simp [floorIncl, Matrix.one_apply, Subtype.ext_iff]
-  rw [h_block, fromBlocks_conjTranspose, fromBlocks_multiply, fromBlocks_multiply]
+  -- on the coordinates of `V_b` the form is `T` plus hyperbolic planes; `F.gram_eq` handles `T`
+  have h_block : ((1 : Matrix (SplitIndex ϱ μ) _ A).submatrix id (floorIncl μ ϱ b))ᴴ *
+      splitGram ϱ T * (1 : Matrix (SplitIndex ϱ μ) _ A).submatrix id (floorIncl μ ϱ b) =
+        fromBlocks T 0 0 (fromBlocks 0 1 1 0) := by
+    rw [conjTranspose_submatrix_id_mul_mul_submatrix_id, conjTranspose_one, Matrix.one_mul,
+      Matrix.mul_one]
+    ext (i | a | a) (j | c | c) <;> simp [Matrix.one_apply, Subtype.ext_iff]
+  rw [floorBasis, conjTranspose_submatrix_id_mul_mul_submatrix_id, conjTranspose_mul,
+    Matrix.mul_assoc _ _ (splitGram ϱ T), ← Matrix.mul_assoc,
+    Matrix.mul_assoc _ _ (submatrix _ _ _), h_block, fromBlocks_conjTranspose,
+    fromBlocks_multiply, fromBlocks_multiply]
   simp only [conjTranspose_zero, conjTranspose_one, Matrix.zero_mul, Matrix.mul_zero, add_zero,
     zero_add, Matrix.one_mul, Matrix.mul_one, F.gram_eq]
   ext (a | ((c | a) | i | c | a) | a) (a' | ((c' | a') | i' | c' | a') | a') <;>
-    simp [floorOrder, Matrix.one_apply, Subtype.ext_iff]
+    simp [Matrix.one_apply, Subtype.ext_iff]
 
 end HyperbolicBasis
 
