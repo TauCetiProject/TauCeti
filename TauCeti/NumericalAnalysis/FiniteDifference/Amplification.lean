@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Group.Constructions
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 public import Mathlib.Data.ZMod.Basic
+public import TauCeti.Analysis.Normed.Group.Pi
 import Mathlib.Data.Nat.Prime.Infinite
 import TauCeti.Analysis.Analytic.IsolatedZeros
+import TauCeti.Data.ZMod.Periodic
 import TauCeti.Topology.Instances.Real.UniformGrid
 
 /-!
@@ -45,16 +46,6 @@ public section
 open Filter Set Real
 
 namespace TauCeti
-
-/-- Pointwise norm domination bounds every power of the sup norm of the sampled quotient
-by one, even when the denominator vanishes at a sample point. -/
-theorem norm_sampled_div_pow_le_one {α ι 𝕜 : Type*} [Fintype ι] [NormedDivisionRing 𝕜]
-    {a b : α → 𝕜} (h : ∀ θ, ‖a θ‖ ≤ ‖b θ‖) (θ : ι → α) (n : ℕ) :
-    ‖fun k ↦ a (θ k) / b (θ k)‖ ^ n ≤ 1 := by
-  refine pow_le_one₀ (norm_nonneg _) ?_
-  refine (pi_norm_le_iff_of_nonneg zero_le_one).mpr fun k ↦ ?_
-  rw [norm_div]
-  exact div_le_one_of_le₀ (h _) (norm_nonneg _)
 
 /-- **Scalar von Neumann criterion.** The powers of the supremum norm of the sampled
 quotient are uniformly bounded on all regular grids exactly when the numerator is
