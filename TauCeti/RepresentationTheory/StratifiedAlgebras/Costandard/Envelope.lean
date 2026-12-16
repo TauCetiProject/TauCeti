@@ -16,6 +16,8 @@ import TauCeti.Algebra.Module.Cotrace.Support
 
 To test orthogonality of a simple, only the excluded modules need to be essential
 extensions of the given simples.
+Whenever a map from a semisimple module has essential image and factors through the
+costandard, its image there is the socle.
 If every copy of the i-th simple is allowed at i, its embedding into the ambient module
 restricts to an essential embedding into the costandard. This describes the socle and
 implies indecomposability. For distinct representatives the condition reduces to i ≤ i.
@@ -79,16 +81,26 @@ theorem hom_eq_zero_of_not_le_iff [Simple S] {ι : ∀ j, ¬j ≤ i → (L j ⟶
 
 variable (u : S ⟶ E i) (h : ∀ j, ¬j ≤ i → ∀ f : E i ⟶ E j, u ≫ f = 0)
 
+/-- Restricting the codomain to the costandard preserves essentiality of the image. -/
+theorem isEssential_range_costandardLift (hu : IsEssential (LinearMap.range u.hom)) :
+    IsEssential (LinearMap.range (costandardLift E i u h).hom) := by
+  rw [costandardLift_hom, LinearMap.range_codRestrict]
+  exact hu.comap _
+
 /-- An essential embedding remains essential after restriction to the costandard. -/
 theorem isEssentialMono_costandardLift (hu : IsEssentialMono u) :
     IsEssentialMono (costandardLift E i u h) := by
   have := hu.mono
-  have hess := ((ModuleCat.isEssentialMono_iff _).1 hu).2.comap (costandardι E i).hom
-  have hinj := (ModuleCat.mono_iff_injective (costandardι E i)).1 inferInstance
-  rw [← costandardLift_ι E i u h, ModuleCat.hom_comp, LinearMap.range_comp,
-    Submodule.comap_map_eq_of_injective hinj] at hess
   exact (ModuleCat.isEssentialMono_iff _).2
-    ⟨(ModuleCat.mono_iff_injective _).1 inferInstance, hess⟩
+    ⟨(ModuleCat.mono_iff_injective _).1 inferInstance,
+      isEssential_range_costandardLift i u h ((ModuleCat.isEssentialMono_iff _).1 hu).2⟩
+
+/-- The essential image of a semisimple module in the costandard is its entire socle. -/
+theorem range_costandardLift_eq_socle [IsSemisimpleModule R S]
+    (hu : IsEssential (LinearMap.range u.hom)) :
+    LinearMap.range (costandardLift E i u h).hom = socle R (costandard E i) :=
+  (isEssential_range_costandardLift i u h hu).eq_socle_of_isSemisimpleModule
+    (IsSemisimpleModule.range _)
 
 variable [Simple S]
 
@@ -96,13 +108,6 @@ variable [Simple S]
 instance [Mono u] : IsSimpleModule R (LinearMap.range (costandardLift E i u h).hom) :=
   IsSimpleModule.congr (LinearEquiv.ofInjective _
     ((ModuleCat.mono_iff_injective (costandardLift E i u h)).1 inferInstance)).symm
-
-/-- The socle of the costandard is the given copy of the simple. -/
-theorem range_costandardLift_eq_socle (hu : IsEssentialMono u) :
-    LinearMap.range (costandardLift E i u h).hom = socle R (costandard E i) := by
-  have := hu.mono
-  exact ((ModuleCat.isEssentialMono_iff _).1
-    (isEssentialMono_costandardLift i u h hu)).2.eq_socle_of_isSimpleModule inferInstance
 
 include h in
 /-- An essential simple socle forces the costandard to be indecomposable. -/

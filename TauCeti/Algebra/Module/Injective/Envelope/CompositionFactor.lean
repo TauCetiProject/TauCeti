@@ -86,11 +86,10 @@ theorem exists_surjective_from_submodule_iff_exists_ne_zero (M : Type*) [AddComm
     exact exists_ne_zero_of_surjective_from_submodule
       (LinearMap.ne_zero_of_injective he.injective) hq
   · rintro ⟨f, hf⟩
-    let N := (LinearMap.range e).comap f
-    have hr : N.map f = LinearMap.range e :=
-      Submodule.map_comap_eq_self (he.isEssential_range.range_le_range_of_ne_zero hf)
-    let a := (LinearEquiv.ofEq _ _ hr).trans (LinearEquiv.ofInjective e he.injective).symm
-    exact ⟨N, a.toLinearMap ∘ₗ f.submoduleMap N, a.surjective.comp (f.submoduleMap_surjective N)⟩
+    let a := (LinearEquiv.ofInjective e he.injective).symm
+    refine ⟨_, a.toLinearMap ∘ₗ f.submoduleComap (LinearMap.range e), a.surjective.comp ?_⟩
+    rw [← LinearMap.range_eq_top, LinearMap.range_submoduleComap, Submodule.submoduleOf_eq_top]
+    exact he.isEssential_range.range_le_range_of_ne_zero hf
 
 /-- A simple module occurs in a finite-length module `M` exactly when `M` admits a nonzero
 map to the simple module's injective envelope. -/

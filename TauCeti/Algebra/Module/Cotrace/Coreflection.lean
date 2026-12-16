@@ -13,6 +13,7 @@ public import Mathlib.CategoryTheory.Preadditive.Injective.Basic
 public import TauCeti.Algebra.Module.Cotrace.Basic
 public import TauCeti.CategoryTheory.ObjectProperty.OfObj
 import TauCeti.CategoryTheory.Preadditive.AdditiveFunctor.Basic
+import TauCeti.LinearAlgebra.LinearEquiv.Basic
 
 /-!
 # Coreflection into the left orthogonal of an injective family
@@ -143,12 +144,10 @@ theorem cotraceSubmoduleIso_hom_ι (e : ∀ j, E j ≅ E' j) (a : M ≅ M') :
     (cotraceSubmoduleIso e a).hom ≫ cotraceι E' M' = cotraceι E M ≫ a.hom := by
   rw [← cotraceSubmoduleMap_ι]
   apply ModuleCat.hom_ext
-  ext x
   simp only [cotraceSubmoduleIso, Iso.trans_hom, Functor.mapIso_hom,
-    cotraceSubmoduleFunctor_map, ModuleCat.hom_comp, cotraceι_hom, LinearMap.comp_apply,
-    Submodule.subtype_apply, LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom,
-    LinearEquiv.coe_toLinearMap]
-  exact LinearEquiv.coe_ofEq_apply _ _
+    cotraceSubmoduleFunctor_map, ModuleCat.hom_comp, cotraceι_hom,
+    LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom]
+  rw [← LinearMap.comp_assoc, Submodule.subtype_comp_ofEq]
 
 end Comparison
 
