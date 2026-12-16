@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Computability.Join
+import Mathlib.Order.Directed
 import TauCeti.Computability.RE
 
 /-!
@@ -174,7 +175,8 @@ theorem isTuringIdeal_turingReducible (A : Set ℕ) :
   join_mem hX hY := Set.join_turingReducible hX hY
   downward hY hXY := hXY.trans hY
 
-/-- The computable sets `REC` form the unique minimum Turing ideal [S, II.1.8; DM, 4.6.6]. -/
+/-- The computable sets `REC` form a Turing ideal; see `REC_subset_of_isTuringIdeal` for minimality
+[S, II.1.8; DM, 4.6.6]. -/
 theorem isTuringIdeal_REC : IsTuringIdeal REC := by
   have hREC : REC = {Y : Set ℕ | TuringReducible Y.oracle (∅ : Set ℕ).oracle} := by
     ext Y
@@ -201,21 +203,16 @@ Turing ideal [DM, 4.6.5(3)]. -/
 theorem isTuringIdeal_setOf_exists_turingReducible {A : ℕ → Set ℕ}
     (hA : ∀ i, TuringReducible (A i).oracle (A (i + 1)).oracle) :
     IsTuringIdeal {Y : Set ℕ | ∃ i, TuringReducible Y.oracle (A i).oracle} := by
-  have hmono : Monotone fun i => {Y : Set ℕ | TuringReducible Y.oracle (A i).oracle} := by
-    intro i j hij Y hY
-    induction hij with
-    | refl => exact hY
-    | step _ ih => exact ih.trans (hA _)
+  have hmono : Monotone fun i => {Y : Set ℕ | TuringReducible Y.oracle (A i).oracle} :=
+    monotone_nat_of_le_succ fun i _ hY => hY.trans (hA i)
   have heq : {Y : Set ℕ | ∃ i, TuringReducible Y.oracle (A i).oracle} =
       ⋃₀ Set.range fun i => {Y : Set ℕ | TuringReducible Y.oracle (A i).oracle} := by
     ext Y
     simp
   rw [heq]
-  refine isTuringIdeal_sUnion_of_directedOn (Set.range_nonempty _) ?_ ?_
-  · rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩
-    exact ⟨_, ⟨max i j, rfl⟩, hmono (le_max_left i j), hmono (le_max_right i j)⟩
-  · rintro _ ⟨i, rfl⟩
-    exact isTuringIdeal_turingReducible (A i)
+  refine isTuringIdeal_sUnion_of_directedOn (Set.range_nonempty _) hmono.directedOn_le_range ?_
+  rintro _ ⟨i, rfl⟩
+  exact isTuringIdeal_turingReducible (A i)
 
 /-- The intersection of any family of Turing ideals is a Turing ideal. -/
 theorem isTuringIdeal_sInter {ℱ : Set (Set (Set ℕ))} (h : ∀ S ∈ ℱ, IsTuringIdeal S) :

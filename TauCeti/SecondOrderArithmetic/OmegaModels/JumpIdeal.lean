@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Order.PiLex
 public import TauCeti.Computability.Hierarchy.Post
 public import TauCeti.SecondOrderArithmetic.OmegaModels.ScottSet
 import TauCeti.Computability.Primrec.List
+import TauCeti.Data.List.Sections
 
 /-!
 # Jump ideals and the arithmetical sets
@@ -16,11 +18,11 @@ A **jump ideal** is a Turing ideal `S : Set (Set ℕ)` closed under the Turing j
 Equivalently, jump ideals are the second-order parts of `ω`-models of `ACA₀`.
 
 By Kleene's basis theorem relative to `X`, every infinite `X`-computable binary tree admits an
-infinite path computable in `X.jump`, so every jump ideal is a Scott set. The collection `ARITH`
-of sets Turing reducible to some finite iterate `Set.jump^[n] ∅` coincides with the arithmetical
-sets (`∃ n, IsSigma ∅ n (· ∈ X)`) by Post's theorem and is the unique minimum jump ideal. We also
-record the standard non-closure checks: the `ω`-jump lies outside `ARITH`, and no principal Turing
-ideal `{Y | Y ≤_T X}` is a jump ideal.
+`X.jump`-computable leftmost infinite branch, so every jump ideal is a Scott set. The collection
+`ARITH` of sets Turing reducible to some finite iterate `Set.jump^[n] ∅` coincides with the
+arithmetical sets (`∃ n, IsSigma ∅ n (· ∈ X)`) by Post's theorem and is the unique minimum jump
+ideal. We also record the standard non-closure checks: the `ω`-jump lies outside `ARITH`, and no
+principal Turing ideal `{Y | Y ≤_T X}` is a jump ideal.
 
 ## Main definitions
 
@@ -29,8 +31,11 @@ ideal `{Y | Y ≤_T X}` is a jump ideal.
 
 ## Main results
 
-* `TauCeti.SecondOrderArithmetic.exists_isPath_turingReducible_jump`: Kleene's basis theorem
-  relative to `X`—every infinite `X`-computable binary tree has an `X.jump`-computable path.
+* `TauCeti.SecondOrderArithmetic.isPi_one_infinite_subAt`: extendible nodes of an
+  `X`-computable binary tree form a `Π⁰₁(X)` predicate.
+* `TauCeti.SecondOrderArithmetic.exists_leftmost_isBranch_turingReducible_jump`: Kleene's basis
+  theorem relative to `X`—every infinite `X`-computable binary tree has an `X.jump`-computable
+  leftmost infinite branch.
 * `TauCeti.SecondOrderArithmetic.isScottSet_of_isJumpIdeal`: every jump ideal is a Scott set.
 * `TauCeti.SecondOrderArithmetic.mem_ARITH_iff_exists_isSigma`: Post's characterization of `ARITH`.
 * `TauCeti.SecondOrderArithmetic.isJumpIdeal_ARITH`,
@@ -60,18 +65,16 @@ structure IsJumpIdeal (S : Set (Set ℕ)) : Prop extends IsTuringIdeal S where
 
 /-- Every jump ideal is closed under all finite iterates of the Turing jump. -/
 theorem IsJumpIdeal.iterate_jump_mem {S : Set (Set ℕ)} (hS : IsJumpIdeal S) {X : Set ℕ}
-    (hX : X ∈ S) (n : ℕ) : Set.jump^[n] X ∈ S := by
-  induction n with
-  | zero => exact hX
-  | succ n ih =>
-    rw [Function.iterate_succ_apply']
-    exact hS.jump_mem ih
+    (hX : X ∈ S) (n : ℕ) : Set.jump^[n] X ∈ S :=
+  (show Set.MapsTo Set.jump S S from fun _ h => hS.jump_mem h).iterate n hX
 
 /-! ### Kleene's basis theorem relative to an oracle -/
 
-private theorem isSigma_zero_jump_infinite_extensions {X : Set ℕ} {T : Set (List Bool)}
-    (hT : IsTree T) (hTX : TuringReducible (encodeTree T).oracle X.oracle) :
-    IsSigma X.jump 0 fun σ : List Bool => {τ : List Bool | σ ++ τ ∈ T}.Infinite := by
+/-- For an `X`-computable binary tree `T`, the nodes with infinitely many extensions in `T` form
+a `Π⁰₁(X)` predicate. -/
+theorem isPi_one_infinite_subAt {X : Set ℕ} {T : Descriptive.tree Bool}
+    (hTX : TuringReducible (encodeTree T).oracle X.oracle) :
+    IsPi X 1 fun σ : List Bool => (Descriptive.Tree.subAt T σ : Set (List Bool)).Infinite := by
   have hmem : IsSigma X 0 (fun p : List Bool × List Bool => p.1 ++ p.2 ∈ T) :=
     ((isSigma_zero_mem_iff_turingReducible.2 hTX).preimage
       (Primrec.encode.comp (Primrec.list_append.comp Primrec.fst Primrec.snd)).computableIn).of_eq
@@ -80,24 +83,15 @@ private theorem isSigma_zero_jump_infinite_extensions {X : Set ℕ} {T : Set (Li
   have hbin : Primrec binStrings :=
     Primrec.list_sections.comp
       (Primrec.list_replicate.comp Primrec.id (Primrec.const [false, true]))
-  have hmem_bin : ∀ n τ, τ ∈ binStrings n ↔ τ.length = n := by
-    intro n τ
-    rw [List.mem_sections]
-    constructor
-    · intro h
-      simpa using h.length_eq
-    · rintro rfl
-      induction τ with
-      | nil => exact List.Forall₂.nil
-      | cons b τ ih =>
-        rw [List.length_cons, List.replicate_succ]
-        exact List.Forall₂.cons (by cases b <;> simp) ih
+  have hmem_bin : ∀ n τ, τ ∈ binStrings n ↔ τ.length = n := fun n τ => by
+    simp only [binStrings, List.mem_sections_replicate, and_iff_left_iff_imp]
+    intro _ b _
+    cases b <;> simp
   have hmem_idx : IsSigma X 0
-      (fun p : (List Bool × ℕ) × ℕ => p.1.1 ++ ((binStrings p.1.2)[p.2]?.getD []) ∈ T) :=
+      (fun p : (List Bool × ℕ) × ℕ => p.1.1 ++ (binStrings p.1.2).getD p.2 [] ∈ T) :=
     hmem.preimage ((Primrec.fst.comp Primrec.fst).pair
-      (Primrec.option_getD.comp
-        (Primrec.list_getElem?.comp (hbin.comp (Primrec.snd.comp Primrec.fst)) Primrec.snd)
-        (Primrec.const ([] : List Bool)))).computableIn
+      ((Primrec.list_getD ([] : List Bool)).comp (hbin.comp (Primrec.snd.comp Primrec.fst))
+        Primrec.snd)).computableIn
   have hlen :
       IsSigma X 0 (fun q : List Bool × ℕ => ∃ τ : List Bool, τ.length = q.2 ∧ q.1 ++ τ ∈ T) := by
     refine (hmem_idx.exists_lt
@@ -105,22 +99,24 @@ private theorem isSigma_zero_jump_infinite_extensions {X : Set ℕ} {T : Set (Li
     constructor
     · rintro ⟨i, hi, hqi⟩
       refine ⟨(binStrings q.2)[i], (hmem_bin q.2 _).1 (List.getElem_mem hi), ?_⟩
-      simpa [List.getElem?_eq_getElem hi] using hqi
+      simpa [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi] using hqi
     · rintro ⟨τ, hτlen, hqτ⟩
       obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.1 ((hmem_bin q.2 τ).2 hτlen)
-      exact ⟨i, hi, by simpa [List.getElem?_eq_getElem hi] using hqτ⟩
-  have hpi : IsPi X 1 (fun σ : List Bool => {τ : List Bool | σ ++ τ ∈ T}.Infinite) :=
-    (isPi_succ_iff.2 ⟨_, hlen, fun σ => Iff.rfl⟩).of_eq fun σ =>
-      (hT.infinite_extensions_iff_forall_exists_length σ).symm
-  exact isDelta_two_iff_isSigma_zero_jump.1 hpi.delta_succ
+      exact ⟨i, hi, by simpa [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi] using hqτ⟩
+  exact (isPi_succ_iff.2 ⟨_, hlen, fun _ => Iff.rfl⟩).of_eq fun σ =>
+    ((Descriptive.Tree.isFinitelyBranching_of_finite T).infinite_subAt_iff_forall_exists_length
+      σ).symm
 
 /-- **Kleene's basis theorem** relative to `X`: every infinite `X`-computable binary tree admits
-an infinite path computable in `X.jump` [DM, 2.8.17]. -/
-theorem exists_isPath_turingReducible_jump {X : Set ℕ} {T : Set (List Bool)}
-    (hT : IsInfiniteBinaryTree T) (hTX : TuringReducible (encodeTree T).oracle X.oracle) :
-    ∃ f : ℕ → Bool, IsPath f T ∧ TuringReducible (pathSet f).oracle X.jump.oracle := by
-  obtain ⟨ext, hext, hext_iff⟩ :=
-    isSigma_zero_iff.1 (isSigma_zero_jump_infinite_extensions hT.isTree hTX)
+an `X.jump`-computable leftmost infinite branch [DM, 2.8.17]. -/
+theorem exists_leftmost_isBranch_turingReducible_jump {X : Set ℕ} {T : Descriptive.tree Bool}
+    (hT : (T : Set (List Bool)).Infinite)
+    (hTX : TuringReducible (encodeTree T).oracle X.oracle) :
+    ∃ f : ℕ → Bool, Descriptive.Tree.IsBranch T f ∧
+      (∀ g : ℕ → Bool, Descriptive.Tree.IsBranch T g → toLex f ≤ toLex g) ∧
+      TuringReducible (pathSet f).oracle X.jump.oracle := by
+  obtain ⟨ext, hext, hext_iff⟩ := isSigma_zero_iff.1
+    (isDelta_two_iff_isSigma_zero_jump.1 (isPi_one_infinite_subAt hTX).delta_succ)
   let p : ℕ → List Bool :=
     Nat.rec [] fun _ σ => cond (ext (σ ++ [false])) (σ ++ [false]) (σ ++ [true])
   let f : ℕ → Bool := fun n => !(ext (p n ++ [false]))
@@ -139,38 +135,41 @@ theorem exists_isPath_turingReducible_jump {X : Set ℕ} {T : Set (List Bool)}
   have hf_comp : ComputableIn {X.jump.oracle} f :=
     Primrec.not.computableIn.comp
       (hext.comp (Primrec.list_concat.computableIn.comp (hp_comp.pair (ComputableIn.const false))))
-  have hinv : ∀ n, {τ : List Bool | p n ++ τ ∈ T}.Infinite ∧
-      p n = List.ofFn (fun i : Fin n => f i) := by
+  have hstep_eq (n : ℕ) : p (n + 1) = p n ++ [f n] := by
+    dsimp [p, f]; cases ext (p n ++ [false]) <;> rfl
+  have hinf : ∀ n, (Descriptive.Tree.subAt T (p n) : Set (List Bool)).Infinite := by
     intro n
     induction n with
-    | zero => exact ⟨by simpa [p] using hT.infinite, rfl⟩
+    | zero => simpa [p, Descriptive.Tree.subAt_nil] using hT
     | succ n ih =>
-      have hstep_eq : p (n + 1) = p n ++ [f n] := by
-        dsimp [p, f]
-        cases ext (p n ++ [false]) <;> rfl
-      refine ⟨?_, ?_⟩
-      · rw [hstep_eq]
-        cases h0 : ext (p n ++ [false])
-        · obtain ⟨b, hb⟩ :=
-            hT.isTree.exists_infinite_extensions_concat (isFinitelyBranching_of_finite T) ih.1
-          cases b
-          · exact absurd hb (by rw [← hext_iff, h0]; simp)
-          · simpa [f, h0] using hb
-        · simpa [f, h0] using (hext_iff _).1 h0
-      · rw [hstep_eq, ih.2, List.ofFn_succ', List.concat_eq_append]
-        simp [Fin.val_castSucc]
-  refine ⟨f, isPath_iff.2 fun n => ?_, ?_⟩
-  · obtain ⟨τ, hτ⟩ := (hinv n).1.nonempty
-    rw [← (hinv n).2]
-    exact hT.isTree.mem_of_append hτ
-  · exact isSigma_zero_mem_iff_turingReducible.1
-      (isSigma_zero_iff.2 ⟨f, hf_comp, fun _ => mem_pathSet.symm⟩)
+      rw [hstep_eq]
+      cases h0 : ext (p n ++ [false])
+      · obtain ⟨b, hb⟩ :=
+          (Descriptive.Tree.isFinitelyBranching_of_finite T).exists_infinite_subAt_concat ih
+        cases b
+        · exact absurd hb (by rw [← hext_iff, h0]; simp)
+        · simpa [f, h0] using hb
+      · simpa [f, h0] using (hext_iff _).1 h0
+  refine ⟨f, Descriptive.Tree.isBranch_of_step rfl hstep_eq fun n =>
+    Descriptive.Tree.mem_of_append ((Descriptive.Tree.mem_subAt T (p n) _).1
+      (hinf n).nonempty.choose_spec), fun g hg => le_of_not_gt fun hlt => ?_,
+    computableIn_iff_turingReducible_pathSet.1 hf_comp⟩
+  obtain ⟨n, hagree, hn⟩ := (hlt : Pi.Lex (· < ·) (· < ·) g f)
+  simp only [Pi.toLex_apply] at hagree hn
+  obtain ⟨hgn, hfn⟩ := Bool.lt_iff.1 hn
+  have hseg : Descriptive.Tree.initialSegment g (n + 1) = p n ++ [false] := by
+    rw [Descriptive.Tree.initialSegment_succ,
+      Descriptive.Tree.initialSegment_eq_initialSegment_iff.2 hagree,
+      ← Descriptive.Tree.initialSegment_eq_of_step rfl hstep_eq n, hgn]
+  have hext_false : ext (p n ++ [false]) = true :=
+    (hext_iff _).2 (hseg ▸ hg.infinite_subAt_initialSegment (n + 1))
+  simp [f, hext_false] at hfn
 
 /-- Every jump ideal is a Scott set [DM, 5.6.3]. -/
 theorem isScottSet_of_isJumpIdeal {S : Set (Set ℕ)} (hS : IsJumpIdeal S) : IsScottSet S where
   toIsTuringIdeal := hS.toIsTuringIdeal
   has_path _ hT hTS :=
-    let ⟨f, hfT, hfJ⟩ := exists_isPath_turingReducible_jump hT .rfl
+    let ⟨f, hfT, _, hfJ⟩ := exists_leftmost_isBranch_turingReducible_jump hT .rfl
     ⟨f, hfT, hS.downward (hS.jump_mem hTS) hfJ⟩
 
 /-! ### Constructions and the arithmetical sets `ARITH` -/
@@ -213,9 +212,8 @@ theorem ARITH_eq_setOf_exists_isSigma :
 
 /-- The arithmetical sets `ARITH` form a jump ideal [S, VIII.1.11; DM, 5.6.4]. -/
 theorem isJumpIdeal_ARITH : IsJumpIdeal ARITH where
-  toIsTuringIdeal := isTuringIdeal_setOf_exists_turingReducible fun i => by
-    rw [Function.iterate_succ_apply']
-    exact Set.turingReducible_jump _
+  toIsTuringIdeal := isTuringIdeal_setOf_exists_turingReducible fun i =>
+    Set.turingReducible_iterate_jump_of_le ∅ i.le_succ
   jump_mem := by
     rintro X ⟨n, hn⟩
     refine ⟨n + 1, ?_⟩
