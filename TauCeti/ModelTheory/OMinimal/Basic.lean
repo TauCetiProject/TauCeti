@@ -598,6 +598,16 @@ theorem mono (hf : S.DefinableFunOn f A) (hB : S.Definable m B) (hBA : B ⊆ A) 
     S.DefinableFunOn f B :=
   definableFunOn_def.mpr <| (definableFunOn_def.mp hf).mono hB hBA
 
+/-- The image of the domain of a definable function, read as a subset of `R¹`, is definable. -/
+theorem definable_image (hf : S.DefinableFunOn f A) : S.Definable 1 {y | y 0 ∈ f '' A} := by
+  convert (definableFunOn_def.mp hf).definable_image using 1
+  ext y
+  constructor
+  · rintro ⟨x, hx, hxy⟩
+    exact ⟨x, hx, funext fun i => by rw [Subsingleton.elim i 0]; exact hxy⟩
+  · rintro ⟨x, hx, rfl⟩
+    exact ⟨x, hx, rfl⟩
+
 /-- The preimage of a definable subset of `R` under a function definable on `A`, taken within
 `A`, is definable. -/
 theorem definable_inter_preimage (hf : S.DefinableFunOn f A) {B : Set R}
