@@ -110,7 +110,7 @@ theorem exists_smul_unimodularOneZero_eq (v : unimodularSubMulAction R (Fin 2 �
   refine ⟨A, Subtype.ext ?_⟩
   rw [coe_smul_unimodularOneZero, h0, h1]
   ext i
-  fin_cases i <;> rfl
+  fin_cases i <;> simp
 
 /-- `SL(2, R)` acts transitively on the unimodular vectors of `R²`. -/
 instance instIsPretransitiveUnimodular :
@@ -129,7 +129,7 @@ instance instIsPretransitiveOrbitQuotientUnimodular :
     induction x using Quotient.inductionOn with | h v => ?_
     induction y using Quotient.inductionOn with | h w => ?_
     obtain ⟨A, rfl⟩ := MulAction.exists_smul_eq (SpecialLinearGroup (Fin 2) R) v w
-    exact ⟨A, rfl⟩
+    exact ⟨A, MulAction.orbitRel.Quotient.smul_mk A v⟩
 
 /-- **The stabilizer of `(1 : 0)`.** A matrix of `SL(2, R)` fixes the point `(1 : 0)` of `ℙ¹(R)`
 exactly when its lower-left entry vanishes. -/
