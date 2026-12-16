@@ -74,18 +74,10 @@ def fourierL1ToC0 : Lp E 1 (volume : Measure V) →L[ℂ] C₀(V, E) :=
             fun w => (Real.fourier_eq _ w).symm }
       map_add' f g := by
         ext w
-        rw [add_apply, ZeroAtInftyContinuousMap.coe_mk, ZeroAtInftyContinuousMap.coe_mk,
-          ZeroAtInftyContinuousMap.coe_mk]
-        simpa only [Real.Lp.fourierTransformCLM_apply, Real.Lp.fourierTransform_apply,
-          add_apply] using
-          congrArg (fun F : V →ᵇ E => F w) ((Real.Lp.fourierTransformCLM V E).map_add f g)
+        simpa using DFunLike.congr_fun ((Real.Lp.fourierTransformCLM V E).map_add f g) w
       map_smul' c f := by
         ext w
-        rw [RingHom.id_apply, smul_apply, ZeroAtInftyContinuousMap.coe_mk,
-          ZeroAtInftyContinuousMap.coe_mk]
-        simpa only [Real.Lp.fourierTransformCLM_apply, Real.Lp.fourierTransform_apply,
-          smul_apply] using
-          congrArg (fun F : V →ᵇ E => F w) ((Real.Lp.fourierTransformCLM V E).map_smul c f) }
+        simp [← Real.Lp.fourierTransform_apply, ← Real.Lp.fourierTransformCLM_apply] }
     1 fun f => by
       rw [← ZeroAtInftyContinuousMap.norm_toBCF_eq_norm, one_mul,
         BoundedContinuousFunction.norm_le (norm_nonneg _)]
@@ -125,7 +117,7 @@ theorem fourierL1ToC0_toLp_apply {f : V → E} (hf : MemLp f 1) (w : V) :
 `Real.Lp.fourierTransformCLM V E f`. -/
 theorem toBCF_fourierL1ToC0 (f : Lp E 1 (volume : Measure V)) :
     (fourierL1ToC0 V E f).toBCF = Real.Lp.fourierTransformCLM V E f :=
-  (rfl)
+  BoundedContinuousFunction.ext fun w => by simp
 
 /-- **The norm of the Fourier transform `L¹ → C₀` is one** for a nontrivial complete target space:
 the bound `‖𝓕 f‖_∞ ≤ ‖f‖₁` holds for every `f` and is an equality for some nonzero `f`. -/
