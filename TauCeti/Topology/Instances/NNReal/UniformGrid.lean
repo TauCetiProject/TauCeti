@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.MetricSpace.Pseudo.Constructions
+import Mathlib.Analysis.SpecificLimits.Basic
+import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.Ring
 
@@ -15,6 +17,9 @@ import Mathlib.Tactic.Ring
 Every compact nonnegative real interval admits a monotone grid with prescribed positive
 cell count and mesh at most the interval length divided by that count. These grids allow
 pathwise variation estimates to be applied on intervals with arbitrary endpoints.
+
+The uniform grids `j / (k + 1) * t`, `j ≤ k + 1`, of `[0, t]` have mesh `t / (k + 1)` tending to
+zero (`TauCeti.exists_uniform_grids`), as used in the partition proofs of Itô's formula.
 -/
 
 public section
@@ -44,3 +49,27 @@ theorem exists_monotone_grid (S T : ℝ≥0) (hST : S ≤ T) (n : ℕ) (hn : 0 <
     rw [he, abs_of_nonneg (by positivity)]
 
 end NNReal
+
+namespace TauCeti
+
+open Set Filter
+open scoped NNReal Topology
+
+/-- The uniform grids `j / (k + 1) * t`, `j ≤ k + 1`, of `[0, t]` in nonnegative time are
+monotone partitions of `[0, t]` whose mesh `t / (k + 1)` tends to zero. -/
+theorem exists_uniform_grids (t : ℝ≥0) : ∃ (grid : ℕ → ℕ → ℝ≥0) (δ : ℕ → ℝ),
+    (∀ k, MonotoneOn (grid k) (Iic (k + 1))) ∧ (∀ k, grid k 0 = 0) ∧
+    (∀ k, grid k (k + 1) = t) ∧ (∀ k j, j < k + 1 → (grid k (j + 1) : ℝ) - grid k j ≤ δ k) ∧
+    Tendsto δ atTop (𝓝 0) := by
+  refine ⟨fun k j ↦ j / (k + 1) * t, fun k ↦ t * (1 / ((k : ℝ) + 1)), fun k i _ j _ hij ↦ ?_,
+    fun k ↦ by simp, fun k ↦ ?_, fun k j _ ↦ ?_, ?_⟩
+  · dsimp only
+    gcongr
+  · simp only [Nat.cast_add, Nat.cast_one]
+    rw [div_self (by positivity), one_mul]
+  · simp only [NNReal.coe_mul, NNReal.coe_div, NNReal.coe_natCast, NNReal.coe_add,
+      NNReal.coe_one, Nat.cast_add, Nat.cast_one]
+    exact le_of_eq (by field_simp; ring)
+  · simpa using (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).const_mul (t : ℝ)
+
+end TauCeti
