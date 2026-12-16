@@ -17,6 +17,7 @@ public import Mathlib.Topology.LocallyFinite
 public import Mathlib.Topology.Order.OrderClosed
 public import Mathlib.Topology.Sets.Closeds
 public import Mathlib.Topology.Sets.Opens
+public import Mathlib.Topology.Algebra.InfiniteSum.Order
 import Mathlib.Topology.Compactness.LocallyFinite
 import Mathlib.Topology.DiscreteSubset
 import Mathlib.Topology.Homeomorph.Lemmas
@@ -40,6 +41,8 @@ space by them.
   `IsOpen.countable_connectedComponents`: in a locally connected space, the components of an open
   set are open, have frontier in the frontier of the set, and are countably many if the space is
   separable.
+* `IsOpen.tsum_tsum_frontier_carrierIn_le`: if the components of an open set have pairwise
+  disjoint closures, a sum over the frontier of the set bounds the sums over their frontiers.
 * `TauCeti.finite_connectedComponents_iff_finite_image_connectedComponentIn`: a subspace has
   finitely many components exactly when there are finitely many distinct ambient carriers.
 
@@ -523,6 +526,20 @@ theorem _root_.IsOpen.frontier_carrierIn_subset [LocallyConnectedSpace X] {s : S
   rw [ConnectedComponents.carrierIn_mk, hs.frontier_eq]
   exact fun t ht => ⟨closure_mono (connectedComponentIn_subset _ _) ht.1,
     frontier_connectedComponentIn_subset_compl hs x ht⟩
+
+/-- If distinct connected components of an open set `s` have disjoint closures, then the sum of `f`
+over the frontier of `s` is at least the sum, over the components, of the sums over their
+frontiers. -/
+theorem _root_.IsOpen.tsum_tsum_frontier_carrierIn_le [LocallyConnectedSpace X] {s : Set X}
+    {α : Type*} [AddCommMonoid α] [CompleteLattice α] [CanonicallyOrderedAdd α]
+    [TopologicalSpace α] [SupConvergenceClass α] [T3Space α] [ContinuousAdd α]
+    [IsOrderedAddMonoid α] [OrderClosedTopology α] (hs : IsOpen s)
+    (hd : Pairwise fun c d : ConnectedComponents s =>
+      Disjoint (closure c.carrierIn) (closure d.carrierIn)) (f : X → α) :
+    ∑' c : ConnectedComponents s, ∑' t : frontier c.carrierIn, f t ≤ ∑' t : frontier s, f t := by
+  rw [← tsum_iUnion fun c _ d _ hcd =>
+    (hd hcd).mono frontier_subset_closure frontier_subset_closure]
+  exact tsum_mono_subtype f (iUnion_subset hs.frontier_carrierIn_subset)
 
 /-- If every connected component of `S` meets `A`, then the number of distinct nonempty
 connected components of `S` is at most the cardinality of `A`. -/

@@ -108,16 +108,6 @@ private theorem ofReal_gaussianIsoperimetricProfile_le_tsum_frontier_of_isPrecon
   · refine ⟨?_, fun h _ => absurd h hb⟩
     simp [hc.eq_univ_of_unbounded hb ha]
 
-/-- If distinct components of an open set `W ⊆ ℝ` have disjoint closures, the sum of `f` over the
-frontier of `W` is at least the sum over the frontiers of the components. -/
-private theorem tsum_tsum_frontier_carrierIn_le (ho : IsOpen W)
-    (hd : Pairwise fun c d : ConnectedComponents W =>
-      Disjoint (closure c.carrierIn) (closure d.carrierIn)) (f : ℝ → ℝ≥0∞) :
-    ∑' c : ConnectedComponents W, ∑' t : frontier c.carrierIn, f t ≤ ∑' t : frontier W, f t := by
-  rw [← tsum_iUnion fun c _ d _ hcd =>
-    (hd hcd).mono frontier_subset_closure frontier_subset_closure]
-  exact tsum_mono_subtype f (iUnion_subset ho.frontier_carrierIn_subset)
-
 /-- **The Gaussian isoperimetric inequality for open subsets of the line.** If distinct
 components of an open set `W ⊆ ℝ` have disjoint closures, then `I(γ(W)) ≤ Σ_{t ∈ ∂W} φ(t)`. -/
 private theorem ofReal_gaussianIsoperimetricProfile_le_tsum_frontier (ho : IsOpen W)
@@ -128,7 +118,7 @@ private theorem ofReal_gaussianIsoperimetricProfile_le_tsum_frontier (ho : IsOpe
   rw [measureReal_def, ho.measure_eq_tsum_carrierIn]
   refine ((ofReal_gaussianIsoperimetricProfile_tsum_le _).trans
     (tsum_le_tsum fun c => ?_)).trans
-    (tsum_tsum_frontier_carrierIn_le ho hd fun t => ENNReal.ofReal (gaussianPDFReal 0 1 t))
+    (ho.tsum_tsum_frontier_carrierIn_le hd fun t => ENNReal.ofReal (gaussianPDFReal 0 1 t))
   exact (ofReal_gaussianIsoperimetricProfile_le_tsum_frontier_of_isPreconnected
     (ho.isOpen_carrierIn c) (isPreconnected_carrierIn c) (carrierIn_nonempty c)).1
 
@@ -142,7 +132,7 @@ private theorem exists_eq_Iio_or_eq_Ioi_of_tsum_frontier_eq (ho : IsOpen W)
       ENNReal.ofReal (gaussianIsoperimetricProfile ((gaussianReal 0 1).real W))) :
     ∃ c, W = Iio c ∨ W = Ioi c := by
   have hmeas := ho.measure_eq_tsum_carrierIn (gaussianReal 0 1)
-  have hfr := tsum_tsum_frontier_carrierIn_le ho hd fun t => ENNReal.ofReal (gaussianPDFReal 0 1 t)
+  have hfr := ho.tsum_tsum_frontier_carrierIn_le hd fun t => ENNReal.ofReal (gaussianPDFReal 0 1 t)
   have hcomp (c : ConnectedComponents W) :=
     ofReal_gaussianIsoperimetricProfile_le_tsum_frontier_of_isPreconnected (ho.isOpen_carrierIn c)
       (isPreconnected_carrierIn c) (carrierIn_nonempty c)
