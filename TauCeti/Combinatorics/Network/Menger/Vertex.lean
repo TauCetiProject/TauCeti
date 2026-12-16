@@ -5,11 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Network.Decomposition
-public import TauCeti.Combinatorics.Network.MixedCapacity
-public import TauCeti.Combinatorics.Quiver.Prefunctor
-import Mathlib.Algebra.BigOperators.Ring.Finset
-import Mathlib.Tactic.Positivity
+public import TauCeti.Combinatorics.Network.Menger.Reduction.Vertex
 
 /-!
 # Menger's theorem for vertex-disjoint directed paths
@@ -50,13 +46,11 @@ walks.
 ## Implementation notes
 
 Weak duality is counting: each member of a packing visits a vertex of the separator, and the
-separator vertex `v` is visited by at most `c v` members. Attainment is reduced to the
-max-flow/min-cut theorem for mixed vertex and arrow capacities over `ℤ`
-(`TauCeti.Flow.exists_respectsVertexCapacity_val_eq`), with capacity `M = ∑ v, c v + 1` on every
-arrow. The vertices other than `s` and `t` form a separator of weight below `M`, so a minimum mixed
-separator contains no arrows and is a vertex separator. A maximum flow carries a packing with as
-many members as its value (`TauCeti.Flow.exists_paths_card_eq_val_card_filter_le`). For arrow types
-that may be infinite, the arrow family is first replaced by the family with one arrow from `v` to
+separator vertex `v` is visited by at most `c v` members. For finite arrow types, apply
+max-flow/min-cut to `TauCeti.vertexMengerCapacity`. A cut cheaper than the large capacity gives a
+vertex separator of exactly its weight, and the path part of an integral flow projects to a packing
+of its value (`TauCeti.PathCycleDecomposition.exists_paths_card_eq_val_vertexMenger`). For
+possibly infinite arrow types, first replace the family by one with a single arrow from `v` to
 `w` whenever `Q v w` is inhabited, which has walks with the same vertex sequences.
 
 ## References
@@ -77,27 +71,6 @@ universe u v
 
 variable {V : Type u} {Q : V → V → Type v} {s t : V}
 
-/-! ### Weak duality -/
-
-/-- **Weak duality for vertex-capacitated packings.** A family of `s`–`t` walks in which every
-vertex `v` other than `s` and `t` lies on at most `c v` members has at most `∑ v ∈ X, c v`
-members, for every set `X` of vertices avoiding `s` and `t` whose deletion leaves `t` unreachable
-from `s`. -/
-theorem card_le_sum_of_not_reachableAvoiding [DecidableEq V] {ι : Type*} [Fintype ι]
-    {P : ι → ArrowWalk Q s t} {c : V → ℕ}
-    (hP : ∀ v, v ≠ s → v ≠ t → #{i | v ∈ (P i).vertices} ≤ c v) {X : Finset V} (hs : s ∉ X)
-    (ht : t ∉ X) (hX : ¬ReachableAvoiding Q (X : Set V) s t) :
-    Fintype.card ι ≤ ∑ v ∈ X, c v := by
-  have h (i : ι) : ∃ v ∈ (P i).vertices, v ∈ X := by
-    by_contra! h
-    exact hX (reachableAvoiding_def.2 ⟨P i, fun v hv hvX ↦ h v hv hvX⟩)
-  choose g hg hgX using h
-  rw [← card_univ, card_eq_sum_card_fiberwise fun i _ ↦ hgX i]
-  refine sum_le_sum fun v hv ↦ (card_le_card fun i hi ↦ ?_).trans
-    (hP v (ne_of_mem_of_not_mem hv hs) (ne_of_mem_of_not_mem hv ht))
-  simp only [mem_filter, mem_univ, true_and] at hi ⊢
-  exact hi ▸ hg i
-
 /-! ### Vertex-capacitated Menger -/
 
 /-- Vertex-capacitated Menger for finite arrow types. -/
@@ -108,33 +81,16 @@ private theorem exists_paths_vertexSeparator_sum_eq_of_finite [Finite V] [Decida
       s ∉ X ∧ t ∉ X ∧ ¬ReachableAvoiding Q (X : Set V) s t ∧ ∑ v ∈ X, c v = k := by
   have := Fintype.ofFinite V
   have (x y : V) : Fintype (Q x y) := Fintype.ofFinite _
-  set M : ℤ := ∑ v, (c v : ℤ) + 1
-  have hM : 0 ≤ M := by positivity
-  obtain ⟨f, hf, X, F, hXF, hval⟩ := Flow.exists_respectsVertexCapacity_val_eq (Q := Q)
-    (cap := fun _ _ _ ↦ M) (c := fun v ↦ (c v : ℤ)) hst (fun _ _ _ ↦ hM) fun _ _ _ ↦ by positivity
-  -- The vertices other than `s` and `t` form a separator of weight below `M`.
-  have hsep : IsMixedSeparator {v | v ≠ s ∧ v ≠ t} (∅ : Finset (Σ v w, Q v w)) s t := by
-    refine isMixedSeparator_empty_iff.2 ⟨by simp, by simp, fun h ↦ ?_⟩
-    obtain ⟨p, hp⟩ := reachableAvoiding_def.1 h
-    obtain ⟨v, hv, hvs, hvt⟩ := p.exists_mem_vertices_ne_ne hst hadj
-    exact hp v hv (by simp [hvs, hvt])
-  have hlt : f.val < M := by
-    refine (hf.val_le hsep).trans_lt ?_
-    rw [sum_empty, add_zero, Int.lt_add_one_iff]
-    exact sum_le_sum_of_subset_of_nonneg (subset_univ _) fun _ _ _ ↦ by positivity
-  -- A mixed separator of weight below `M` contains no arrows.
-  obtain rfl : F = ∅ := by
-    by_contra hF
-    obtain ⟨a, ha⟩ := ne_empty_iff_nonempty.1 hF
-    have hMF : M ≤ ∑ _ ∈ F, M := single_le_sum (f := fun _ ↦ M) (fun _ _ ↦ hM) ha
-    have hX : 0 ≤ ∑ v ∈ X, (c v : ℤ) := by positivity
-    omega
-  obtain ⟨hs, ht, hX⟩ := isMixedSeparator_empty_iff.1 hXF
-  obtain ⟨k, P, hk, hP, -, hPv⟩ := f.exists_paths_card_eq_val_card_filter_le
-  refine ⟨k, P, X, hP, fun v hvs hvt ↦ ?_, hs, ht, hX, ?_⟩
-  · exact_mod_cast (hPv v hvs).trans (hf.le hvs hvt)
-  · rw [hval, sum_empty, add_zero] at hk
-    exact_mod_cast hk.symm
+  obtain ⟨f, S, hs, ht, hval⟩ := Flow.exists_val_eq_arrowSum
+    (s := (s, true)) (t := (t, false)) (by simp) (vertexMengerCapacity_nonneg (Q := Q) c s t)
+  obtain ⟨T, hsT, htT, hT⟩ := exists_arrowSum_vertexMengerCapacity_lt c hst hadj
+  obtain ⟨hsX, htX, hX, hweight⟩ := vertexSeparator_of_arrowSum_vertexMengerCapacity_lt
+    hst hs ht (hval ▸ (f.val_le_arrowSum hsT htT).trans_lt hT)
+  obtain ⟨D⟩ := nonempty_pathCycleDecomposition (f := f.toFun) f.mem_Icc.1
+  obtain ⟨k, P, hk, hp, -, husage⟩ := D.exists_paths_card_eq_val_vertexMenger hst
+  refine ⟨k, P, SplitHom.cutVertices S, hp, fun v hvs hvt ↦ (husage v hvs hvt).2,
+    hsX, htX, hX, ?_⟩
+  exact_mod_cast (hk.trans (hval.trans hweight)).symm
 
 /-- **Vertex-capacitated Menger's theorem for directed paths.** Let `s ≠ t` be vertices of an arrow
 family on a finite vertex type, with no arrow from `s` to `t`, and let `c v` be a capacity on every
@@ -166,17 +122,6 @@ theorem exists_paths_vertexSeparator_sum_eq [Finite V] [DecidableEq V] (c : V �
 
 /-! ### Internally vertex-disjoint paths -/
 
-/-- In a family of `s`–`t` walks whose members pairwise share no vertex other than `s` and `t`,
-every other vertex lies on at most one member. -/
-private theorem card_filter_mem_vertices_le_one [DecidableEq V] {ι : Type*} [Fintype ι]
-    {P : ι → ArrowWalk Q s t}
-    (hP : Pairwise fun i j ↦ (P i).InternallyDisjoint (P j)) {v : V}
-    (hvs : v ≠ s) (hvt : v ≠ t) : #{i | v ∈ (P i).vertices} ≤ 1 :=
-  card_le_one.2 fun i hi j hj ↦ by
-    by_contra hij
-    simp only [mem_filter, mem_univ, true_and] at hi hj
-    exact (ArrowWalk.internallyDisjoint_def.1 (hP hij) v hi hj).elim hvs hvt
-
 /-- **Weak duality for internally vertex-disjoint walks.** A family of `s`–`t` walks whose members
 pairwise share no vertex other than `s` and `t` has at most `#X` members, for every set `X` of
 vertices avoiding `s` and `t` whose deletion leaves `t` unreachable from `s`. -/
@@ -186,7 +131,7 @@ theorem card_le_card_of_not_reachableAvoiding {ι : Type*} [Fintype ι] {P : ι 
     Fintype.card ι ≤ #X := by
   classical
   simpa using card_le_sum_of_not_reachableAvoiding (c := 1)
-    (fun v hvs hvt ↦ card_filter_mem_vertices_le_one hP hvs hvt) hs ht hX
+    (pairwise_internallyDisjoint_iff_card_filter_le_one.1 hP) hs ht hX
 
 /-- **Menger's theorem for internally vertex-disjoint directed paths.** Let `s ≠ t` be vertices of
 an arrow family on a finite vertex type, with no arrow from `s` to `t`. Some family of `k` distinct
@@ -202,15 +147,7 @@ theorem exists_paths_vertexSeparator_card_eq [Finite V] (hst : s ≠ t) (hadj : 
   classical
   obtain ⟨k, P, X, hP, hPv, hs, ht, hX, hk⟩ := exists_paths_vertexSeparator_sum_eq (Q := Q) 1 hst
     hadj
-  -- Two different members through a vertex other than `s` and `t` would exceed its capacity.
-  have hdisj : Pairwise fun i j ↦ (P i).InternallyDisjoint (P j) := by
-    intro i j hij
-    rw [ArrowWalk.internallyDisjoint_def]
-    intro v hvi hvj
-    by_contra! hv
-    have h2 : 1 < #{l | v ∈ (P l).vertices} :=
-      one_lt_card.2 ⟨i, by simpa using hvi, j, by simpa using hvj, hij⟩
-    exact (hPv v hv.1 hv.2).not_gt h2
+  have hdisj := pairwise_internallyDisjoint_iff_card_filter_le_one.2 hPv
   exact ⟨k, P, X, injective_of_pairwise_internallyDisjoint hdisj
     fun i ↦ (P i).exists_mem_vertices_ne_ne hst hadj, hP, hdisj, hs, ht, hX, by simpa using hk⟩
 

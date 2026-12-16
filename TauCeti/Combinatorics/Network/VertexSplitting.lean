@@ -499,6 +499,38 @@ theorem IsPath.splitLiftExit {s t x : V} {p : ArrowWalk Q s t} {e : Q t x} (b : 
     (h : (p.cons e).IsPath) : (p.splitLiftExit b e).IsPath :=
   (isPath_splitProj_of_exit.1 ((splitProj_splitLiftExit b p e).symm ▸ h)).1
 
+/-- A walk between distinct vertices lifts uniquely from the exit of its source to the
+entrance of its target. -/
+theorem existsUnique_splitProj_eq_of_ne {s t : V} (p : ArrowWalk Q s t) (hst : s ≠ t) :
+    ∃! q : ArrowWalk (SplitHom Q) (s, true) (t, false), q.splitProj = p := by
+  cases p with
+  | nil => exact absurd rfl hst
+  | cons p e =>
+    exact ⟨splitLiftExit false p e, splitProj_splitLiftExit _ _ _,
+      fun _ h ↦ eq_splitLiftExit_of_splitProj_eq h⟩
+
+/-- A path from the exit of `s` to the entrance of a different vertex projects to a path.
+Visiting the entrance of `s` would force a second visit to its exit. -/
+theorem IsPath.splitProj_of_ne {s t : V} {q : ArrowWalk (SplitHom Q) (s, true) (t, false)}
+    (hq : q.IsPath) (hst : s ≠ t) : q.splitProj.IsPath := by
+  refine isPath_splitProj_of_exit.2 ⟨hq, fun h ↦ ?_⟩
+  obtain ⟨p, r, rfl⟩ :=
+    @Quiver.Path.exists_eq_comp_of_mem_vertices _ ⟨SplitHom Q⟩ _ _ q _ h
+  have hd := ((isPath_comp p r).1 hq).2.2
+  have hp := start_mem_dropLast_vertices (p := p) (fun hzero ↦ by
+    have := @Quiver.Path.eq_of_length_zero _ ⟨SplitHom Q⟩ _ _ p hzero
+    simp at this)
+  apply hd hp
+  rw [← splitLift_splitProj r]
+  suffices ∀ w : ArrowWalk Q s t, (s, true) ∈ (w.splitLift false).vertices from this _
+  intro w
+  cases w with
+  | nil => exact absurd rfl hst
+  | cons w e =>
+    rw [vertices_splitLift_false_cons]
+    exact List.mem_append_left _ (mem_vertices_splitLift_true.2
+      (@Quiver.Path.start_mem_vertices V ⟨Q⟩ _ _ w))
+
 /-- The lift from the exit of a walk `p.cons e` has `2 * p.length + 1` arrows when it ends at an
 entrance and `2 * p.length + 2` arrows when it ends at an exit. -/
 @[simp]
@@ -579,6 +611,17 @@ theorem split_mem_arrows_of_exit_false {s t v : V}
       SplitHom.toWalk_original]
     simp [comp, Quiver.Path.vertices_cons,
       List.tail_append_of_ne_nil (@Quiver.Path.vertices_ne_nil V ⟨Q⟩ _ _ (splitProj q))]
+
+/-- Away from the terminals, traversing a split arrow is equivalent to visiting its vertex
+in the projection. -/
+theorem split_mem_arrows_iff_mem_vertices_splitProj {s t v : V}
+    {q : ArrowWalk (SplitHom Q) (s, true) (t, false)} (hvs : v ≠ s) (hvt : v ≠ t) :
+    ⟨(v, false), (v, true), SplitHom.split v⟩ ∈ q.arrows ↔ v ∈ q.splitProj.vertices := by
+  rw [split_mem_arrows_of_exit_false]
+  refine ⟨fun h ↦ List.mem_of_mem_tail (List.dropLast_subset _ h), fun h ↦ ?_⟩
+  apply List.mem_dropLast_of_mem_of_ne_getLast (mem_tail_vertices_of_ne h hvs)
+  rw [List.getLast_tail, @Quiver.Path.vertices_getLast V ⟨Q⟩]
+  exact hvt
 
 end ArrowWalk
 
@@ -669,6 +712,14 @@ theorem originalAssignment_zero [Zero K] :
 theorem originalAssignment_add [Add K] (g g' : Assignment (SplitHom Q) K) :
     originalAssignment (g + g') = originalAssignment g + originalAssignment g' :=
   (rfl)
+
+/-- Restriction to original arrows commutes with finite sums. -/
+@[simp]
+theorem originalAssignment_sum [AddCommMonoid K] {ι : Type*} (I : Finset ι)
+    (g : ι → Assignment (SplitHom Q) K) :
+    originalAssignment (∑ i ∈ I, g i) = ∑ i ∈ I, originalAssignment (g i) := by
+  ext x y e
+  simp only [originalAssignment_apply, Finset.sum_apply]
 
 @[simp]
 theorem originalAssignment_neg [Neg K] (g : Assignment (SplitHom Q) K) :
