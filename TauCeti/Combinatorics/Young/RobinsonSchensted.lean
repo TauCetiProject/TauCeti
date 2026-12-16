@@ -219,12 +219,12 @@ theorem isLatticeWord_robinsonSchensted_snd (w : List α) :
 
 section Map
 
-variable {β : Type*} [LinearOrder β] {f : α → β}
+variable {β : Type*} {f : α → β}
 
 /-- If the letters of each fibre of a monotone map `f` occur in weakly increasing order in a word,
 then within each fibre of `f` the entries of the lower rows of its insertion tableau are at most
 those of the higher rows. -/
-theorem pairwise_robinsonSchensted_fst (hf : Monotone f) {w : List α}
+theorem pairwise_robinsonSchensted_fst [PartialOrder β] (hf : Monotone f) {w : List α}
     (hw : w.Pairwise fun a b => f a = f b → a ≤ b) :
     (robinsonSchensted w).1.Pairwise fun upper lower =>
       ∀ a ∈ lower, ∀ b ∈ upper, f a = f b → a ≤ b := by
@@ -242,7 +242,7 @@ letters, as long as the letters of each fibre of `f` occur in weakly increasing 
 the insertion tableau of `f(w)` is `f` applied to the insertion tableau of `w`, and the recording
 words agree. With `w` the standardization of a word, this reduces words with repeated letters to
 words of distinct letters. -/
-theorem robinsonSchensted_map (hf : Monotone f) {w : List α}
+theorem robinsonSchensted_map [LinearOrder β] (hf : Monotone f) {w : List α}
     (hw : w.Pairwise fun a b => f a = f b → a ≤ b) :
     robinsonSchensted (w.map f) =
       ((robinsonSchensted w).1.map (map f), (robinsonSchensted w).2) := by

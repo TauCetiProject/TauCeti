@@ -661,13 +661,13 @@ theorem flatten_rowInsert_perm (x : α) (rows : List (List α)) :
 
 section Map
 
-variable {β : Type*} [LinearOrder β] {f : α → β}
+variable {β : Type*} {f : α → β}
 
 /-- **Row insertion commutes with a monotone relabelling** `f` of the entries, provided that
 within each fibre of `f` the entries of lower rows are at most those of higher rows, and the
 inserted letter is at least every entry in its fibre. Then `T ← x` and `f(T) ← f(x)` bump the
 same cells, so `f(T ← x) = f(T) ← f(x)`, with the new cell in the same row. -/
-theorem rowInsert_map (hf : Monotone f) {x : α} {rows : List (List α)}
+theorem rowInsert_map [LinearOrder β] (hf : Monotone f) {x : α} {rows : List (List α)}
     (hpw : rows.Pairwise fun upper lower => ∀ a ∈ lower, ∀ b ∈ upper, f a = f b → a ≤ b)
     (hx : ∀ row ∈ rows, ∀ a ∈ row, f a = f x → a ≤ x) :
     rowInsert (f x) (rows.map (map f)) = (rowInsert x rows).map (map f) ∧
@@ -696,7 +696,7 @@ theorem rowInsert_map (hf : Monotone f) {x : α} {rows : List (List α)}
 
 /-- Row insertion preserves the hypothesis of `TauCeti.rowInsert_map`: within each fibre of the
 monotone map `f`, the entries of lower rows of `T ← x` are at most those of higher rows. -/
-theorem pairwise_rowInsert (hf : Monotone f) {x : α} {rows : List (List α)}
+theorem pairwise_rowInsert [PartialOrder β] (hf : Monotone f) {x : α} {rows : List (List α)}
     (hsort : ∀ row ∈ rows, row.SortedLE)
     (hpw : rows.Pairwise fun upper lower => ∀ a ∈ lower, ∀ b ∈ upper, f a = f b → a ≤ b)
     (hx : ∀ row ∈ rows, ∀ a ∈ row, f a = f x → a ≤ x) :
