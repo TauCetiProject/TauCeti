@@ -196,9 +196,8 @@ def serreInductionEquiv (ha : A.cartan i j = -1)
           (P := P) (n := β.degree + 3) (Λ := Λ) (β + ν)).Corner]
       (idempotentInductionFunctor P Λ β ν
         (isIdempotentElem_serreIdempotent (P := P) i j 1)).obj N :=
-  let h := serreSplitting (P := P) ha
-  idempotentInductionProdEquiv Λ h.1 h.2.2.2.1 h.2.2.2.2.1
-    h.2.2.2.2.2.1 h.2.2.2.2.2.2.1 h.2.2.2.2.2.2.2.1 h.2.2.2.2.2.2.2.2 N
+  let ⟨hd₀, _, _, hη₁, h₀, h₂, h₁, hdd, hηη⟩ := serreSplitting (P := P) ha
+  idempotentInductionProdEquiv Λ hd₀ hη₁ h₀ h₂ h₁ hdd hηη N
 
 section Serre
 
@@ -216,9 +215,8 @@ theorem serreInductionEquiv_apply_tmul
       IsIdempotentElem.Induction.tmul _ _ (b * blockConcat P Λ β ν (serreDifferential P i j 0)) n +
         IsIdempotentElem.Induction.tmul _ _ (b' * blockConcat P Λ β ν
           (serreNormalizedHomotopy (P := P) ha 1)) n' := by
-  have h := serreSplitting (P := P) ha
-  exact idempotentInductionProdEquiv_apply_tmul Λ h.1 h.2.2.2.1 h.2.2.2.2.1
-    h.2.2.2.2.2.1 h.2.2.2.2.2.2.1 h.2.2.2.2.2.2.2.1 h.2.2.2.2.2.2.2.2 b b' n n'
+  obtain ⟨hd₀, _, _, hη₁, h₀, h₂, h₁, hdd, hηη⟩ := serreSplitting (P := P) ha
+  exact idempotentInductionProdEquiv_apply_tmul Λ hd₀ hη₁ h₀ h₂ h₁ hdd hηη b b' n n'
 
 /-- The inverse Serre equivalence uses the normalized homotopy and the second differential. -/
 @[simp]
@@ -232,9 +230,8 @@ theorem serreInductionEquiv_symm_apply_tmul
           (serreNormalizedHomotopy (P := P) ha 0)) n,
         IsIdempotentElem.Induction.tmul _ _
           (b * blockConcat P Λ β ν (serreDifferential P i j 1)) n) := by
-  have h := serreSplitting (P := P) ha
-  exact idempotentInductionProdEquiv_symm_apply_tmul Λ h.1 h.2.2.2.1 h.2.2.2.2.1
-    h.2.2.2.2.2.1 h.2.2.2.2.2.2.1 h.2.2.2.2.2.2.2.1 h.2.2.2.2.2.2.2.2 b n
+  obtain ⟨hd₀, _, _, hη₁, h₀, h₂, h₁, hdd, hηη⟩ := serreSplitting (P := P) ha
+  exact idempotentInductionProdEquiv_symm_apply_tmul Λ hd₀ hη₁ h₀ h₂ h₁ hdd hηη b n
 
 /-- The Serre equivalence commutes with induction of module maps. -/
 theorem idempotentInductionFunctor_map_serreInductionEquiv
@@ -252,10 +249,9 @@ theorem idempotentInductionFunctor_map_serreInductionEquiv
             (isIdempotentElem_serreIdempotent (P := P) i j 0)).map u x.1,
           (idempotentInductionFunctor P Λ β ν
             (isIdempotentElem_serreIdempotent (P := P) i j 2)).map u x.2) := by
-  have h := serreSplitting (P := P) ha
+  obtain ⟨hd₀, _, _, hη₁, h₀, h₂, h₁, hdd, hηη⟩ := serreSplitting (P := P) ha
   exact idempotentInductionFunctor_map_idempotentInductionProdEquiv Λ
-    h.1 h.2.2.2.1 h.2.2.2.2.1
-    h.2.2.2.2.2.1 h.2.2.2.2.2.2.1 h.2.2.2.2.2.2.2.1 h.2.2.2.2.2.2.2.2 u x
+    hd₀ hη₁ h₀ h₂ h₁ hdd hηη u x
 
 end Serre
 

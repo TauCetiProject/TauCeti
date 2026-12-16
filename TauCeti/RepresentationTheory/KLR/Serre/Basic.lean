@@ -486,9 +486,8 @@ def serreEquiv (ha : A.cartan i j = -1) :
         (Ideal.span {serreIdempotent P i j 2} : Ideal (QuiverHeckeAlgebra P 3))) ≃ₗ[
           QuiverHeckeAlgebra P 3]
       (Ideal.span {serreIdempotent P i j 1} : Ideal (QuiverHeckeAlgebra P 3)) :=
-  let h := serreSplitting (P := P) ha
-  prodSpanSingletonLinearEquiv h.1 h.2.1 h.2.2.1 h.2.2.2.1 h.2.2.2.2.1
-    h.2.2.2.2.2.1 h.2.2.2.2.2.2.1 h.2.2.2.2.2.2.2.1 h.2.2.2.2.2.2.2.2
+  let ⟨hd₀, hη₀, hd₁, hη₁, h₀, h₂, h₁, hdd, hηη⟩ := serreSplitting (P := P) ha
+  prodSpanSingletonLinearEquiv hd₀ hη₀ hd₁ hη₁ h₀ h₂ h₁ hdd hηη
 
 @[simp]
 theorem coe_serreEquiv_apply (ha : A.cartan i j = -1)
