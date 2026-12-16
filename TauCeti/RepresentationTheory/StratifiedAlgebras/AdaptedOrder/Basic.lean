@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Standard.Kernel
-public import TauCeti.CategoryTheory.Injective.Envelope
 
 /-!
 # Adapted orders and simple quotients of standard kernels

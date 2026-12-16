@@ -52,6 +52,8 @@ essential along **any** semilinear map with surjective ring homomorphism
   injective envelope.
 * `TauCeti.isEssential_range_mkQ_comp_subtype`: if `K` is maximal among the submodules disjoint from
   `E`, then `E` has essential image in `M ⧸ K`.
+* `LinearMap.exists_injective_and_isEssential_range_mkQ_comp` makes an embedding essential by
+  passing to a quotient of its target.
 
 ## References
 
@@ -218,6 +220,25 @@ theorem isEssential_range_mkQ_comp_subtype {E K : Submodule R M₂} (hK : Maxima
     rw [hL, Submodule.mem_bot, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero] at hx
     exact Submodule.disjoint_def.mp hK.prop x hxE hx
   rw [← Submodule.map_comap_eq_of_surjective K.mkQ_surjective L, ← hLK, Submodule.mkQ_map_self]
+
+/-- Every semilinear embedding over a surjective ring homomorphism becomes an essential
+embedding after passing to a suitable quotient of the target. -/
+theorem _root_.LinearMap.exists_injective_and_isEssential_range_mkQ_comp
+    {S : Type*} [Semiring S] {N : Type*} [AddCommMonoid N] [Module S N]
+    {σ : S →+* R} [RingHomSurjective σ] (f : N →ₛₗ[σ] M₂) (hf : Function.Injective f) :
+    ∃ K : Submodule R M₂, Function.Injective (K.mkQ ∘ₛₗ f) ∧
+      IsEssential (LinearMap.range (K.mkQ ∘ₛₗ f)) := by
+  obtain ⟨K, hK⟩ := zorn_le₀ {K : Submodule R M₂ | Disjoint (LinearMap.range f) K}
+    (fun c hcS hc ↦
+      ⟨sSup c, hc.directedOn.disjoint_sSup_right.mpr fun _ hL ↦ hcS hL, fun _ hz ↦ le_sSup hz⟩)
+  refine ⟨K, fun x y hxy ↦ hf ?_, ?_⟩
+  · have hd : Disjoint (LinearMap.range f) (LinearMap.ker K.mkQ) := by
+      rw [Submodule.ker_mkQ]
+      exact hK.prop
+    exact (LinearMap.disjoint_ker_iff_injOn.mp hd)
+      (LinearMap.mem_range_self _ _) (LinearMap.mem_range_self _ _) hxy
+  · have h := isEssential_range_mkQ_comp_subtype hK
+    rwa [LinearMap.range_comp, Submodule.range_subtype, ← LinearMap.range_comp] at h
 
 end Ring
 

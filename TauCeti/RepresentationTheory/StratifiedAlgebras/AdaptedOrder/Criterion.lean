@@ -48,7 +48,7 @@ theorem IsAdapted.isIso_pseudostandardComparison (h : IsAdapted D) (i : I) :
       (not_not.mpr hik) _ g)
   have hk := (standardKernel_le_ker_iff_supportedOn_range D i _).mpr
     (h.supportedOn_of_maximal (pseudostandardQuotientπ D.P i) hmax)
-  rwa [pseudostandardQuotientπ, @ker_standardQuotientπ R _ I (LE.ofLT I)] at hk
+  rwa [ker_pseudostandardQuotientπ] at hk
 
 /-- **Pseudostandard criterion for adaptedness.** The canonical comparisons are all
 isomorphisms exactly for adapted orders. -/
@@ -91,33 +91,66 @@ theorem mono (h : IsAdapted D) (s : Preorder I) (hrs : r.le ≤ s.le) :
   exact ⟨k, hk, .inl ((s.lt_iff_le_not_ge i k).mpr
     ⟨hrs _ _ hik'.1, fun hki ↦ hji (s.le_trans _ _ _ (hrs _ _ hjk'.1) hki)⟩)⟩
 
-variable (h : IsAdapted D) (s : PartialOrder I) (hrs : r.le ≤ s.le)
+variable (h : IsAdapted D)
 
-include h hrs in
-/-- Refining an adapted order to a partial order preserves the standard kernels. Each new kernel
-lies between the original pseudostandard kernel and the original standard kernel. -/
-theorem standardKernel_eq_of_le (i : I) :
-    @standardKernel R _ I s.toPreorder.toLE D.P i = standardKernel D.P i := by
-  apply le_antisymm
-  · exact standardKernel_le_of_le D.P s.le i fun j ↦ hrs j i
-  · rw [← (isIso_pseudostandardComparison_iff D.P i).mp (h.isIso_pseudostandardComparison i),
-      pseudostandardKernel_eq_traceFamily]
-    exact @traceFamily_le_standardKernel R _ I s.toPreorder.toLE D.P i {j // i < j}
-      (fun j ↦ j.val) fun j hji ↦ j.property.ne (s.le_antisymm _ _ (hrs _ _ j.property.le) hji)
+section Preorder
+
+variable (s : Preorder I) (hle : r.le ≤ s.le) (hlt : r.lt ≤ s.lt)
+
+include h hle hlt in
+/-- Refinement preserves standard kernels if strict comparisons remain strict. Each new
+kernel lies between the old pseudostandard kernel and the old standard kernel. -/
+theorem standardKernel_eq_of_le_of_lt_le (i : I) :
+    @standardKernel R _ I s.toLE D.P i = @standardKernel R _ I r.toLE D.P i := by
+  refine le_antisymm (@standardKernel_le_of_le R _ I r.toLE D.P s.le i fun j ↦ hle j i) ?_
+  rw [← (@isIso_pseudostandardComparison_iff R _ I r D.P i).mp
+    (@isIso_pseudostandardComparison R _ I r D h i)]
+  exact @standardKernel_le_of_le R _ I s.toLE D.P (@LE.ofLT I r.toLT).le i
+    fun j hji hij ↦ ((s.lt_iff_le_not_ge i j).mp (hlt i j hij)).2 hji
+
+/-- The canonical isomorphism from the standard for a refining preorder that preserves
+strict comparisons to the original standard. -/
+noncomputable def standardQuotientPreorderRefinementIso (i : I) :
+    @standardQuotient R _ I s.toLE D.P i ≅ @standardQuotient R _ I r.toLE D.P i :=
+  @standardQuotientIsoOfKerEq R _ I s.toLE D.P i _ (@standardQuotientπ R _ I r.toLE D.P i) _
+    ((@ker_standardQuotientπ R _ I r.toLE D.P i).trans
+      (@standardKernel_eq_of_le_of_lt_le R _ I r D h s hle hlt i).symm)
+
+/-- The preorder refinement isomorphism identifies the standard projections. -/
+@[reassoc (attr := simp)]
+theorem standardQuotientπ_standardQuotientPreorderRefinementIso_hom (i : I) :
+    @standardQuotientπ R _ I s.toLE D.P i ≫
+      (@standardQuotientPreorderRefinementIso R _ I r D h s hle hlt i).hom =
+      @standardQuotientπ R _ I r.toLE D.P i := by
+  unfold standardQuotientPreorderRefinementIso
+  rw [@standardQuotientπ_standardQuotientIsoOfKerEq_hom R _ I s.toLE]
+
+end Preorder
+
+variable (s : PartialOrder I) (hrs : r.le ≤ s.le)
 
 /-- The canonical isomorphism from the standard for a refining partial order to the original one. -/
 noncomputable def standardQuotientRefinementIso (i : I) :
     @standardQuotient R _ I s.toPreorder.toLE D.P i ≅ standardQuotient D.P i :=
-  @standardQuotientIsoOfKerEq R _ I s.toPreorder.toLE D.P i _ (standardQuotientπ D.P i) _
-    ((ker_standardQuotientπ D.P i).trans (h.standardKernel_eq_of_le s hrs i).symm)
+  h.standardQuotientPreorderRefinementIso s.toPreorder hrs
+    (fun _ _ ↦ @Monotone.strictMono_of_injective I I r s id (fun {_ _} ↦ hrs _ _)
+      Function.injective_id _ _) i
 
 /-- The refinement isomorphism commutes with the projections of the covering projective. -/
 @[reassoc (attr := simp)]
 theorem standardQuotientπ_standardQuotientRefinementIso_hom (i : I) :
     @standardQuotientπ R _ I s.toPreorder.toLE D.P i ≫
       (h.standardQuotientRefinementIso s hrs i).hom = standardQuotientπ D.P i := by
-  rw [standardQuotientRefinementIso,
-    @standardQuotientπ_standardQuotientIsoOfKerEq_hom R _ I s.toPreorder.toLE]
+  unfold standardQuotientRefinementIso
+  apply h.standardQuotientπ_standardQuotientPreorderRefinementIso_hom s.toPreorder hrs
+
+include h hrs in
+/-- Refinement to a partial order automatically preserves strict comparisons and hence
+standard kernels. -/
+theorem standardKernel_eq_of_le (i : I) :
+    @standardKernel R _ I s.toPreorder.toLE D.P i = standardKernel D.P i :=
+  ((nonempty_iso_standardQuotient_iff_standardKernel_eq D s.le i).mp
+    ⟨(h.standardQuotientRefinementIso s hrs i).symm⟩).symm
 
 end IsAdapted
 

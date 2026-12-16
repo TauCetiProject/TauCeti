@@ -35,21 +35,10 @@ variable {R : Type u} [Ring R] {N M L : ModuleCat.{v} R}
 /-- An embedding of modules becomes essential in a suitable quotient of its target. -/
 theorem exists_epi_isEssentialMono_comp (s : L ⟶ M) [Mono s] :
     ∃ (X : ModuleCat.{v} R) (q : M ⟶ X), Epi q ∧ IsEssentialMono (s ≫ q) := by
-  obtain ⟨K, hK⟩ := zorn_le₀ {K : Submodule R M | Disjoint (LinearMap.range s.hom) K}
-    (fun c hcS hc ↦
-      ⟨sSup c, hc.directedOn.disjoint_sSup_right.mpr fun _ hL ↦ hcS hL, fun _ hz ↦ le_sSup hz⟩)
+  obtain ⟨K, hK⟩ := s.hom.exists_injective_and_isEssential_range_mkQ_comp
+    ((mono_iff_injective s).mp inferInstance)
   refine ⟨of R (M ⧸ K), ofHom K.mkQ, inferInstance, ?_⟩
-  rw [isEssentialMono_iff, hom_comp, hom_ofHom]
-  constructor
-  · intro x y hxy
-    apply (mono_iff_injective s).1 inferInstance
-    have hd : Disjoint (LinearMap.range s.hom) (LinearMap.ker K.mkQ) := by
-      rw [Submodule.ker_mkQ]
-      exact hK.prop
-    exact (LinearMap.disjoint_ker_iff_injOn.mp hd)
-      (LinearMap.mem_range_self _ _) (LinearMap.mem_range_self _ _) hxy
-  · have h := isEssential_range_mkQ_comp_subtype hK
-    rwa [LinearMap.range_comp, Submodule.range_subtype, ← LinearMap.range_comp] at h
+  rwa [isEssentialMono_iff, hom_comp, hom_ofHom]
 
 /-- Realize a quotient of a submodule as an essential submodule of a quotient of the
 ambient module, compatibly with the original maps. -/

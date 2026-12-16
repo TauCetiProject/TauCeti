@@ -37,14 +37,6 @@ variable {R : Type u} [Ring R] {I : Type w} (D : LabelledCovers.{u, v} R I)
 
 variable [r : LE I]
 
-/-- Enlarging the set of allowed labels at a fixed label shrinks its standard kernel. -/
-theorem standardKernel_le_of_le (P : I → ModuleCat.{v} R) (s : I → I → Prop)
-    (i : I) (h : ∀ j, j ≤ i → s j i) :
-    @standardKernel R _ I ⟨s⟩ P i ≤ standardKernel P i := by
-  rw [@standardKernel_def R _ I ⟨s⟩]
-  exact traceFamily_le_standardKernel P i (fun j : {j // ¬s j i} ↦ j.val)
-    (fun j e ↦ j.property (h _ e))
-
 /-- The simple quotients of the standard kernel are among the excluded labels. -/
 theorem not_le_of_standardKernel_hom_ne_zero (i j : I)
     {f : ModuleCat.of R (standardKernel D.P i) ⟶ D.L j} (hf : f ≠ 0) : ¬ j ≤ i := by
@@ -53,10 +45,8 @@ theorem not_le_of_standardKernel_hom_ne_zero (i j : I)
   have h : K ≤ (LinearMap.ker f.hom).map K.subtype := by
     refine (standardKernel_le_iff D.P i _).mpr fun k hk g ↦ ?_
     let u := g.hom.codRestrict K fun x ↦ range_le_standardKernel D.P i k hk g ⟨x, rfl⟩
-    have hu : ModuleCat.ofHom u ≫ f = 0 := by
-      by_contra hne
-      exact hk ((D.distinct k j ((D.nonempty_iso_simple_iff_exists_ne_zero k _).2
-        ⟨_, hne⟩)).symm ▸ hji)
+    have hu := (D.supportedOn_iff _ _).mp
+      ((D.supportedOn_simple_iff {k | k ≤ i} j).mpr hji) k hk (ModuleCat.ofHom u ≫ f)
     rintro _ ⟨x, rfl⟩
     have hx := LinearMap.congr_fun (ModuleCat.hom_ext_iff.mp hu) x
     exact ⟨u x, LinearMap.mem_ker.mpr hx, rfl⟩

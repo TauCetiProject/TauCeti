@@ -67,6 +67,14 @@ theorem traceFamily_le_standardKernel {J : Type w'} (e : J → I) (he : ∀ j, �
   exact Module.traceFamily_comp_le R (fun j : {j // ¬j ≤ i} ↦ ↥(P j)) (P i)
     (fun j : J ↦ ⟨e j, he j⟩)
 
+/-- Enlarging the set of allowed labels at a fixed label shrinks its standard kernel. -/
+theorem standardKernel_le_of_le (P : I → ModuleCat.{v} R) (s : I → I → Prop)
+    (i : I) (h : ∀ j, j ≤ i → s j i) :
+    @standardKernel R _ I ⟨s⟩ P i ≤ standardKernel P i := by
+  rw [@standardKernel_def R _ I ⟨s⟩]
+  exact traceFamily_le_standardKernel P i (fun j : {j // ¬s j i} ↦ j.val)
+    (fun j e ↦ j.property (h _ e))
+
 /-- Every map from an excluded label has range contained in the standard kernel. -/
 theorem range_le_standardKernel (j : I) (hji : ¬j ≤ i) (f : P j ⟶ P i) :
     LinearMap.range f.hom ≤ standardKernel P i :=
