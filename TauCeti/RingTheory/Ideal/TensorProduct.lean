@@ -37,7 +37,7 @@ the vanishing of `Tor₁(R ⧸ I, M)`; over a commutative semiring only the inje
 `Ideal.sup_subtype_rTensor_injective` propagates it from `I` and `J` to `I ⊔ J`,
 provided `I M ∩ J M = (I ⊓ J) M`. For an `M`-regular element `x` it holds for the ideal `(x)`
 (`IsSMulRegular.span_singleton_subtype_rTensor_injective`). For a flat module `M` it holds for
-every ideal, so multiplication identifies `I ⊗[R] M` with the submodule `I M`
+every ideal. Whenever it holds, multiplication identifies `I ⊗[R] M` with the submodule `I M`
 (`Ideal.tensorEquivSMulTop`): a bilinear map `B` on `I × M` gives a map on `I M` with
 `a • x ↦ B a x`.
 
@@ -247,26 +247,27 @@ theorem sup_subtype_rTensor_injective {I J : Ideal R}
   simp only [← ha, ← hb, ← LinearMap.rTensor_comp_apply, Submodule.inclusion_comp_inclusion,
     map_neg, add_neg_cancel]
 
-variable (I : Ideal R) (M) [Module.Flat R M]
+variable (I : Ideal R) (M)
 
-/-- For a flat module `M`, multiplication `a ⊗ x ↦ a • x` identifies `I ⊗[R] M` with the
-submodule `I M`. -/
-noncomputable def tensorEquivSMulTop : I ⊗[R] M ≃ₗ[R] (I • ⊤ : Submodule R M) :=
+/-- When `I ⊗[R] M → R ⊗[R] M` is injective (for instance when `M` is flat), multiplication
+`a ⊗ x ↦ a • x` identifies `I ⊗[R] M` with the submodule `I M`. -/
+noncomputable def tensorEquivSMulTop (hI : Function.Injective (I.subtype.rTensor M)) :
+    I ⊗[R] M ≃ₗ[R] (I • ⊤ : Submodule R M) :=
   (LinearEquiv.ofInjective ((TensorProduct.lid R M).toLinearMap ∘ₗ I.subtype.rTensor M)
-    ((TensorProduct.lid R M).injective.comp
-      (Module.Flat.rTensor_preserves_injective_linearMap _ I.injective_subtype))).trans
+    ((TensorProduct.lid R M).injective.comp hI)).trans
     (LinearEquiv.ofEq _ _ (I.subtype_rTensor_range M))
 
+variable {I M}
+
 @[simp]
-theorem coe_tensorEquivSMulTop_tmul (a : I) (x : M) :
-    (I.tensorEquivSMulTop M (a ⊗ₜ x) : M) = (a : R) • x := by
+theorem coe_tensorEquivSMulTop_tmul (hI : Function.Injective (I.subtype.rTensor M)) (a : I)
+    (x : M) : (I.tensorEquivSMulTop M hI (a ⊗ₜ x) : M) = (a : R) • x := by
   simp [tensorEquivSMulTop]
 
-theorem tensorEquivSMulTop_symm_smul {a : R} (ha : a ∈ I) (x : M)
-    (h : a • x ∈ (I • ⊤ : Submodule R M)) :
-    (I.tensorEquivSMulTop M).symm ⟨a • x, h⟩ = ⟨a, ha⟩ ⊗ₜ x :=
-  (LinearEquiv.symm_apply_eq _).mpr
-    (Subtype.ext (coe_tensorEquivSMulTop_tmul (I := I) (M := M) ⟨a, ha⟩ x).symm)
+theorem tensorEquivSMulTop_symm_smul (hI : Function.Injective (I.subtype.rTensor M)) {a : R}
+    (ha : a ∈ I) (x : M) (h : a • x ∈ (I • ⊤ : Submodule R M)) :
+    (I.tensorEquivSMulTop M hI).symm ⟨a • x, h⟩ = ⟨a, ha⟩ ⊗ₜ x :=
+  (LinearEquiv.symm_apply_eq _).mpr (Subtype.ext (coe_tensorEquivSMulTop_tmul hI ⟨a, ha⟩ x).symm)
 
 end Ideal
 

@@ -91,14 +91,15 @@ private noncomputable def smulTopLift {M N : Type*} [AddCommGroup M] [Module S M
       (fun s a x ↦ by simp [F.divFrobenius_smul, mul_smul])
       (fun _ _ _ ↦ by simp [smul_add])
       (fun s a x ↦ by simp [smul_comm (F.divFrobenius a)])) ∘ₛₗ
-    (I.tensorEquivSMulTop M).symm.toLinearMap
+    (I.tensorEquivSMulTop M
+      (Module.Flat.rTensor_preserves_injective_linearMap _ I.injective_subtype)).symm.toLinearMap
 
 private theorem smulTopLift_smul {M N : Type*} [AddCommGroup M] [Module S M]
     (hM : Module.Flat S M) [AddCommGroup N] [Module S N] (F : RelativeDisplayFrame π q I)
     (φ : M →ₛₗ[(F.frobenius : S →+* S)] N) (a : I) (x : M) (h) :
     F.smulTopLift hM φ ⟨(a : S) • x, h⟩ = F.divFrobenius a • φ x := by
   simp only [smulTopLift, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
-    Ideal.tensorEquivSMulTop_symm_smul (I := I) (M := M) a.property x h, TensorProduct.lift.tmul]
+    Ideal.tensorEquivSMulTop_symm_smul _ a.property x h, TensorProduct.lift.tmul]
   -- The first argument is `⟨↑a, _⟩`, which is `a` up to structure eta.
   exact LinearMap.mk₂'ₛₗ_apply _ _ _
 
