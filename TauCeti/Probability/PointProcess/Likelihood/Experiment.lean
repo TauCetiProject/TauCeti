@@ -49,8 +49,9 @@ for the Fisher information, hold with no differentiability or positivity hypothe
 
 ## Main statements
 
-* `TauCeti.poissonConfigDensity_eq_exp_poissonLogLikelihood`: the Poisson density
-  `poissonConfigDensity μ W (ρ ϑ)` is the exponential of the log-likelihood.
+* `TauCeti.poissonConfigDensity_eq_exp_poissonLogLikelihood`: on a window of finite measure,
+  for an intensity with finite integral that is positive at the points of `x`, the Poisson
+  density `poissonConfigDensity μ W (ρ ϑ) x` is the exponential of the log-likelihood.
 * `TauCeti.poissonExperiment_eq_withDensity_exp_poissonLogLikelihood`: for an intensity that is
   positive almost everywhere on `W`, the experiment has density `exp ∘ poissonLogLikelihood`
   against the Poisson law of `μ` on `W`.
@@ -59,7 +60,7 @@ for the Fisher information, hold with no differentiability or positivity hypothe
   differentiable in the parameter at `ϑ`.
 * `TauCeti.poissonFisherInformation_apply_eq_integral_gradient`: `I(ϑ) = ∫_W ∇ρ ∇ρᵀ / ρ dμ`.
 * `TauCeti.posSemidef_poissonFisherInformation`: the Fisher information is positive
-  semidefinite.
+  semidefinite when its entries are integrable.
 
 ## References
 
@@ -163,19 +164,17 @@ theorem poissonConfigDensity_eq_exp_poissonLogLikelihood (hW : μ W ≠ ∞)
     simpa using integrable_toReal_of_lintegral_ne_top hm hρW
   -- The Bochner integral of `ρ ϑ - 1` is the real part of `∫⁻_W ρ ϑ dμ - μ(W)`.
   have hI : ∫ u in W, ((ρ ϑ u : ℝ) - 1) ∂μ = (∫⁻ u in W, ρ ϑ u ∂μ).toReal - (μ W).toReal := by
-    rw [integral_sub hint (integrable_const _), integral_const, smul_eq_mul, mul_one,
-      measureReal_restrict_apply_univ, measureReal_def]
-    simpa using congrArg (· - (μ W).toReal)
-      (integral_toReal hm (ae_of_all _ fun _ ↦ ENNReal.coe_lt_top))
+    have h := integral_toReal hm (ae_of_all _ fun _ ↦ ENNReal.coe_lt_top)
+    simp only [ENNReal.coe_toReal] at h
+    simp [integral_sub hint (integrable_const _), h, measureReal_def]
   have hprod : ∏ u ∈ x, (ρ ϑ u : ℝ≥0∞) =
       ENNReal.ofReal (Real.exp (∑ u ∈ x, Real.log (ρ ϑ u))) := by
     rw [Real.exp_sum, ENNReal.ofReal_prod_of_nonneg fun _ _ ↦ (Real.exp_pos _).le]
     refine prod_congr rfl fun u hu ↦ ?_
     rw [Real.exp_log (NNReal.coe_pos.2 (hx u hu)), ENNReal.ofReal_coe_nnreal]
-  rw [poissonConfigDensity_def, ENNReal.ofReal_exp_mul_expNeg _ hρW, hprod,
-    ← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add, poissonLogLikelihood_def, hI]
-  congr 2
-  ring
+  simp only [poissonConfigDensity_def, ENNReal.ofReal_exp_mul_expNeg _ hρW, hprod,
+    poissonLogLikelihood_def, hI, ← ENNReal.ofReal_mul (Real.exp_nonneg _), ← Real.exp_add]
+  ring_nf
 
 /-- **The likelihood of a Poisson experiment.** For a reference measure without atoms in a
 window of finite measure, and a measurable intensity function with finite integral over `W`
@@ -211,32 +210,31 @@ theorem psiDot_def (ρ : V → S → ℝ≥0) (v ϑ : V) (x : S) :
 
 /-- **Kutoyants' `Ψ'` in terms of the gradient of the intensity.**
 `Ψ'(v, ϑ, x) = ∇ρ(v, x) / √(ρ(v, x) ρ(ϑ, x))`, with no differentiability or positivity
-hypothesis: where `ρ(v, x) = 0` the point `v` minimizes `Ψ(·, ϑ, x) ≥ 0`, where `ρ(ϑ, x) = 0`
-the function `Ψ(·, ϑ, x)` is constant, and elsewhere `Ψ(·, ϑ, x)` is differentiable at `v`
-exactly when `ρ(·, x)` is. -/
+hypothesis. -/
 theorem psiDot_eq (ρ : V → S → ℝ≥0) (v ϑ : V) (x : S) :
     psiDot ρ v ϑ x = (√((ρ v x : ℝ) * ρ ϑ x))⁻¹ • ∇ (fun w ↦ (ρ w x : ℝ)) v := by
   set c : ℝ := (ρ ϑ x : ℝ)
   set g : V → ℝ := fun w ↦ (ρ w x : ℝ)
   rw [psiDot_def]
   rcases (NNReal.coe_nonneg (ρ ϑ x)).eq_or_lt with hc | hc
-  · simp [c, ← hc]
+  · -- Where `ρ(ϑ, x) = 0`, the function `Ψ(·, ϑ, x)` is constant.
+    simp [c, ← hc]
   rcases (NNReal.coe_nonneg (ρ v x)).eq_or_lt with ha | ha
-  · rw [← ha, zero_mul, Real.sqrt_zero, inv_zero, zero_smul]
+  · -- Where `ρ(v, x) = 0`, the point `v` minimizes `Ψ(·, ϑ, x) ≥ 0`.
+    rw [← ha, zero_mul, Real.sqrt_zero, inv_zero, zero_smul]
     refine gradient_eq_zero_iff.2 (IsLocalMin.fderiv_eq_zero (Eventually.of_forall fun w ↦ ?_))
     simp only [← ha, zero_div, Real.sqrt_zero, mul_zero]
     positivity
+  -- Elsewhere `Ψ(·, ϑ, x)` is differentiable at `v` exactly when `ρ(·, x)` is.
   by_cases hd : DifferentiableAt ℝ g v
-  · have hG := hasGradientAt_iff_hasFDerivAt.1 hd.hasGradientAt
-    have h := ((hG.mul_const c⁻¹).sqrt (by positivity)).const_mul 2
-    refine (hasGradientAt_iff_hasFDerivAt.2 (h.congr_fderiv ?_)).gradient
-    rw [map_smulₛₗ, RCLike.conj_to_real, smul_smul, smul_smul]
+  · have h := (((hasDerivAt_id' (g v)).div_const c).sqrt (by positivity)).const_mul 2
+    refine (h.comp_hasGradientAt hd.hasGradientAt).gradient.trans ?_
     congr 1
     have hsc : √c ^ 2 = c := Real.sq_sqrt hc.le
     have : 0 < √c := Real.sqrt_pos.2 hc
     have : 0 < √(ρ v x : ℝ) := Real.sqrt_pos.2 ha
     have hc' : c ≠ 0 := hc.ne'
-    simp only [g, Real.sqrt_mul ha.le, Real.sqrt_inv]
+    simp only [g, Real.sqrt_mul ha.le, Real.sqrt_div ha.le]
     field_simp
     rw [hsc]
   · -- `ρ(·, x) = ρ(ϑ, x) (Ψ / 2)²`, so `Ψ` is not differentiable at `v` either.
@@ -271,9 +269,8 @@ theorem psiDot_self_eq_gradient_log {ρ : V → S → ℝ≥0} {ϑ : V} {x : S}
     filter_upwards [hd.continuousAt.eventually (gt_mem_nhds h1)] with w hw
     rw [← hc, Real.log_zero]
     exact Real.log_nonpos (NNReal.coe_nonneg _) hw.le
-  · have hG := hasGradientAt_iff_hasFDerivAt.1 hd.hasGradientAt
-    refine ((hasGradientAt_iff_hasFDerivAt.2 ((hG.log hc.ne').congr_fderiv ?_)).gradient).symm
-    rw [map_smulₛₗ, RCLike.conj_to_real]
+  · exact ((Real.hasDerivAt_log hc.ne').comp_hasGradientAt
+      (g := fun w ↦ (ρ w x : ℝ)) hd.hasGradientAt).gradient.symm
 
 end PsiDot
 
