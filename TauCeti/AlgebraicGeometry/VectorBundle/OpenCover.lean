@@ -46,9 +46,6 @@ modules over a ring, extend to modules on arbitrary schemes, along an affine ope
 ## References
 
 * [The Stacks Project, Tag 01C6](https://stacks.math.columbia.edu/tag/01C6)
-
-Takes up the definition part of the closed [#43025](https://github.com/TauCetiProject/TauCeti/pull/43025).
-Credit to its author chrisflav for the earlier work.
 -/
 
 public section

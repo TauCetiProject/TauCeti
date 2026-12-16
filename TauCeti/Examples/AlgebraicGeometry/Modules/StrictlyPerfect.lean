@@ -21,12 +21,9 @@ with `𝒪_X` in all nonpositive degrees `i ≤ 0` and `0` in all positive degre
 finite locally free terms, yet fails to be strictly perfect because it is unbounded below.
 
 Moreover, the mapping cone of the identity of `nonposStructureComplex X` is contractible
-(`homotopyMappingConeIdNonposStructureComplex`), yet still fails to be strictly perfect, so strict
+(`CochainComplex.mappingCone.homotopyToZeroOfId`), yet still fails to be strictly perfect, so strict
 perfectness is not invariant under homotopy equivalence. Every complex on the empty scheme is
 strictly perfect.
-
-Takes up the definition part of the closed [#43025](https://github.com/TauCetiProject/TauCeti/pull/43025).
-Credit to its author chrisflav for the earlier work.
 -/
 
 open CategoryTheory Limits ZeroObject MonoidalCategory HomologicalComplex AlgebraicGeometry
@@ -91,7 +88,7 @@ public theorem not_isStrictlyPerfect_mappingCone_id_nonposStructureComplex (X : 
 /-- The identity cone of `nonposStructureComplex X` is contractible: its identity is homotopic to
 zero. Together with `not_isStrictlyPerfect_mappingCone_id_nonposStructureComplex`, this shows that
 strict perfectness is not invariant under homotopy equivalence. -/
-public def homotopyMappingConeIdNonposStructureComplex (X : Scheme.{u}) :
+example (X : Scheme.{u}) :
     Homotopy (𝟙 (CochainComplex.mappingCone (𝟙 (nonposStructureComplex X)))) 0 :=
   CochainComplex.mappingCone.homotopyToZeroOfId (nonposStructureComplex X)
 

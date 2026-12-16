@@ -53,9 +53,6 @@ the sheaf cohomology of its underlying abelian sheaf, so this exactness is what 
 cohomology into a long exact sequence. No formalization is vendored: the functor is
 Mathlib's `SheafOfModules.toSheaf` for the sheaf of rings `X.ringCatSheaf`, and its exactness is
 `TauCeti/Algebra/Category/ModuleCat/Sheaf/Exactness.lean`.
-
-Takes up the definition part of the closed [#43025](https://github.com/TauCetiProject/TauCeti/pull/43025).
-Credit to its author chrisflav for the earlier work.
 -/
 
 public section

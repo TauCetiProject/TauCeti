@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.PullbackFree
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.FiniteLocallyFree
-public import TauCeti.Algebra.Category.ModuleCat.Sheaf.LocallyFree
 public import TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Biprod
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
@@ -58,9 +57,6 @@ presented; the corresponding inclusions of full subcategories are fully faithful
 ## References
 
 * [The Stacks Project, Tag 01C6](https://stacks.math.columbia.edu/tag/01C6)
-
-Takes up the definition part of the closed [#43025](https://github.com/TauCetiProject/TauCeti/pull/43025).
-Credit to its author chrisflav for the earlier work.
 -/
 
 public section

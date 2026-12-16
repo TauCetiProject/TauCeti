@@ -73,9 +73,6 @@ has a triangulated Grothendieck group.
   bounded-below homotopy category supplies the formal pattern used here.
 * Charles A. Weibel, *The K-book: An Introduction to Algebraic K-theory*, Chapter II,
   Exercise 9.15.
-
-Takes up the definition part of the closed [#43025](https://github.com/TauCetiProject/TauCeti/pull/43025).
-Credit to its author chrisflav for the earlier work.
 -/
 
 public section

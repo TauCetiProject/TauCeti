@@ -15,6 +15,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Sections
 public import Mathlib.Algebra.Category.ModuleCat.Kernels
 public import Mathlib.Algebra.Homology.QuasiIso
 public import TauCeti.Algebra.Homology.ShortComplex.ShortExact
+public import TauCeti.Algebra.Homology.Adjunction
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Cokernels
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Kernels
@@ -60,6 +61,11 @@ abelian presheaves into a sheaf of modules that is linear over global functions 
 functions (`Scheme.Modules.app_smul_of_isAffine`). For `Spec R` over `Spec k`, the `k`-algebra
 structure `Scheme.algebraOfOver` on sections factors through `R` (`Scheme.algebraMap_spec_eq`) and
 acts pointwise on the localizations of `R` (`Scheme.spec_sections_smul_apply`).
+
+On complexes of any shape, the counit of the tilde-Γ adjunction is an isomorphism at a complex with
+quasi-coherent terms (`Scheme.Modules.isIso_tilde_adjunction_mapHomologicalComplex_counit_app`), so
+such a complex on `Spec A` is the termwise tilde of its complex of global sections
+(`Scheme.Modules.tildeΓComplexIso`).
 -/
 
 public section
@@ -564,6 +570,42 @@ theorem app_smul_of_isAffine {Y : Scheme.{u}} [IsAffine Y] {P : Y.PresheafOfModu
   have hnat := ConcreteCategory.congr_hom (φ.naturality (homOfLE hsU).op)
   exact (hnat (r • x)).symm.trans ((congrArg (φ.app _) hr).trans ((key _ _).trans
     ((congrArg _ (hnat x)).trans hn.symm)))
+
+section Complexes
+
+variable {A : CommRingCat.{u}} {ι : Type*} {c : ComplexShape ι}
+
+/-- On `Spec A`, the counit of the tilde-Γ adjunction, lifted degreewise to complexes of shape `c`,
+is an isomorphism at a complex whose terms are quasi-coherent. -/
+theorem isIso_tilde_adjunction_mapHomologicalComplex_counit_app
+    (E : HomologicalComplex (Spec A).Modules c) (hE : ∀ i, (E.X i).IsQuasicoherent) :
+    IsIso (((tilde.adjunction (R := A)).mapHomologicalComplex c).counit.app E) := by
+  have (i : ι) :
+      IsIso ((((tilde.adjunction (R := A)).mapHomologicalComplex c).counit.app E).f i) := by
+    have := hE i
+    rw [Adjunction.mapHomologicalComplex_counit_app_f]
+    -- the counit of `tilde.adjunction` is `fromTildeΓNatTrans`, with components `fromTildeΓ`
+    exact isIso_fromTildeΓ_of_isQuasicoherent (E.X i)
+  exact HomologicalComplex.Hom.isIso_of_components _
+
+/-- On `Spec A`, a complex `E` with quasi-coherent terms is the termwise tilde of its complex of
+global sections; the isomorphism is the counit of the tilde-Γ adjunction on complexes, which in
+each degree is `fromTildeΓ`. -/
+def tildeΓComplexIso (E : HomologicalComplex (Spec A).Modules c)
+    (hE : ∀ i, (E.X i).IsQuasicoherent) :
+    ((tilde.functor A).mapHomologicalComplex c).obj
+      ((moduleSpecΓFunctor.mapHomologicalComplex c).obj E) ≅ E :=
+  have := isIso_tilde_adjunction_mapHomologicalComplex_counit_app E hE
+  asIso (((tilde.adjunction (R := A)).mapHomologicalComplex c).counit.app E)
+
+@[simp]
+lemma tildeΓComplexIso_hom_f (E : HomologicalComplex (Spec A).Modules c)
+    (hE : ∀ i, (E.X i).IsQuasicoherent) (i : ι) :
+    (tildeΓComplexIso E hE).hom.f i = fromTildeΓ (E.X i) :=
+  -- the counit of `tilde.adjunction` is `fromTildeΓNatTrans`, with components `fromTildeΓ`
+  Adjunction.mapHomologicalComplex_counit_app_f _ _ E i
+
+end Complexes
 
 end
 

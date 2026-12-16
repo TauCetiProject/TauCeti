@@ -7,10 +7,8 @@ module
 
 public import TauCeti.Algebra.Homology.HomotopyCategory.Bounded.Functor
 public import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
-public import TauCeti.AlgebraicGeometry.Modules.Restriction.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.Retract
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
-import TauCeti.CategoryTheory.ObjectProperty.FiniteProducts
 
 /-!
 # Strictly perfect complexes of `𝒪_X`-modules
@@ -31,17 +29,18 @@ of `X`; the two notions agree locally on `X` (Stacks Tag 0BCJ).
   `isStrictlyPerfect_iff_retract_free`: equivalent characterizations, including the
   Thomason–Trobaugh local summand formulation;
 * `isStrictlyPerfect_of_isZero`, `isStrictlyPerfect_zero`, `isStrictlyPerfect_single`,
-  `isStrictlyPerfect_single_iff`, `isStrictlyPerfect_double`, `isStrictlyPerfect_of_iso`,
-  `isStrictlyPerfect_of_retract`, `isStrictlyPerfect_shift` and `isStrictlyPerfect_shift_iff`:
-  closure under zero, single and two-term complexes, isomorphisms, retracts and shifts;
+  `isStrictlyPerfect_single_iff`, `isStrictlyPerfect_double`, `isStrictlyPerfect_of_retract`,
+  `isStrictlyPerfect_shift` and `isStrictlyPerfect_shift_iff`: closure under zero, single and
+  two-term complexes, retracts (hence isomorphisms) and shifts;
 * `isStrictlyPerfect_mappingCone`: the mapping cone of a morphism of strictly perfect complexes is
   strictly perfect (Stacks Tag 08C5);
 * `isStrictlyPerfect_restrict`: closure under restriction along open immersions;
 * `isStrictlyPerfect_tilde`: the termwise tilde of a bounded complex of finitely generated
   projective modules is strictly perfect;
-* `tildeΓComplexIso`, `isStrictlyPerfect_spec_iff` and `isStrictlyPerfect_spec_iff_exists_tilde`:
-  conversely, on `Spec A` a strictly perfect complex is the termwise tilde of its complex of global
-  sections, which is a bounded complex of finitely generated projective `A`-modules;
+* `isStrictlyPerfect_spec_iff` and `isStrictlyPerfect_spec_iff_exists_tilde`: conversely, on
+  `Spec A` a strictly perfect complex is the termwise tilde of its complex of global sections
+  (`AlgebraicGeometry.Scheme.Modules.tildeΓComplexIso`), which is a bounded complex of finitely
+  generated projective `A`-modules;
 * `isStrictlyPerfect_of_isEmpty`: every complex on an empty scheme is zero, hence strictly perfect.
 
 ## References
@@ -51,10 +50,10 @@ of `X`; the two notions agree locally on `X` (Stacks Tag 0BCJ).
 * [The Stacks Project, Tag 0BCJ](https://stacks.math.columbia.edu/tag/0BCJ)
 * R. W. Thomason and T. Trobaugh, *Higher algebraic K-theory of schemes and of derived categories*,
   Definition 2.2.2.
-
-Takes up the definition part of the closed [#43025](https://github.com/TauCetiProject/TauCeti/pull/43025).
-Credit to its author chrisflav for the earlier work.
 -/
+
+-- The definition of strict perfectness follows an earlier formalization by chrisflav in
+-- [TauCeti PR #43025](https://github.com/TauCetiProject/TauCeti/pull/43025).
 
 public section
 
@@ -137,17 +136,6 @@ theorem isStrictlyPerfect_zero (X : Scheme.{u}) :
 instance containsZero_isStrictlyPerfect (X : Scheme.{u}) :
     (isStrictlyPerfect X).ContainsZero where
   exists_zero := ⟨0, isZero_zero _, isStrictlyPerfect_zero X⟩
-
-/-- Strict perfectness is invariant under isomorphisms of cochain complexes. -/
-theorem isStrictlyPerfect_of_iso {E F : CochainComplex X.Modules ℤ} (e : E ≅ F)
-    (hE : isStrictlyPerfect X E) : isStrictlyPerfect X F :=
-  ⟨(CochainComplex.bounded X.Modules).prop_of_iso e hE.1,
-    fun i ↦ (isFiniteLocallyFree X).prop_of_iso ((eval X.Modules (.up ℤ) i).mapIso e) (hE.2 i)⟩
-
-/-- Strictly perfect complexes are closed under isomorphisms. -/
-instance isClosedUnderIsomorphisms_isStrictlyPerfect (X : Scheme.{u}) :
-    (isStrictlyPerfect X).IsClosedUnderIsomorphisms where
-  of_iso e hE := isStrictlyPerfect_of_iso e hE
 
 /-- A retract (direct summand) of a strictly perfect complex is strictly perfect. -/
 theorem isStrictlyPerfect_of_retract {E F : CochainComplex X.Modules ℤ} (r : Retract E F)
@@ -247,40 +235,6 @@ theorem isStrictlyPerfect_tilde {P : CochainComplex (ModuleCat.{u} A) ℤ}
   ⟨(tilde.functor A).bounded_mapHomologicalComplex hP,
     fun i ↦ (TauCeti.AlgebraicGeometry.isFiniteLocallyFree_tilde_iff (P.X i)).mpr
       ⟨hfin i, hproj i⟩⟩
-
-/-- On `Spec A`, the termwise counit `fromTildeΓ` from the tilde of the complex of global sections
-of `E` to `E` is an isomorphism of complexes when every term of `E` is quasi-coherent. -/
-theorem isIso_mapHomologicalComplex_fromTildeΓNatTrans_app (E : CochainComplex (Spec A).Modules ℤ)
-    (hE : ∀ i : ℤ, (E.X i).IsQuasicoherent) :
-    IsIso (((fromTildeΓNatTrans (R := A)).mapHomologicalComplex (.up ℤ)).app E) := by
-  have (i : ℤ) :
-      IsIso ((((fromTildeΓNatTrans (R := A)).mapHomologicalComplex (.up ℤ)).app E).f i) := by
-    have := hE i
-    rw [NatTrans.mapHomologicalComplex_app_f]
-    -- the components of `fromTildeΓNatTrans` are the morphisms `fromTildeΓ`
-    exact isIso_fromTildeΓ_of_isQuasicoherent (E.X i)
-  exact HomologicalComplex.Hom.isIso_of_components _
-
-/-- On `Spec A`, a complex `E` with quasi-coherent terms is the termwise tilde of its complex of
-global sections; in each degree the isomorphism is the counit `fromTildeΓ`. -/
-def tildeΓComplexIso (E : CochainComplex (Spec A).Modules ℤ)
-    (hE : ∀ i : ℤ, (E.X i).IsQuasicoherent) :
-    ((tilde.functor A).mapHomologicalComplex (.up ℤ)).obj
-      ((moduleSpecΓFunctor.mapHomologicalComplex (.up ℤ)).obj E) ≅ E :=
-  have := isIso_mapHomologicalComplex_fromTildeΓNatTrans_app E hE
-  (Functor.mapHomologicalComplexCompIso (Iso.refl _) (.up ℤ)).app E ≪≫
-    asIso (((fromTildeΓNatTrans (R := A)).mapHomologicalComplex (.up ℤ)).app E) ≪≫
-      (Functor.mapHomologicalComplexIdIso _ (.up ℤ)).app E
-
-@[simp]
-lemma tildeΓComplexIso_hom_f (E : CochainComplex (Spec A).Modules ℤ)
-    (hE : ∀ i : ℤ, (E.X i).IsQuasicoherent) (i : ℤ) :
-    (tildeΓComplexIso E hE).hom.f i = fromTildeΓ (E.X i) := by
-  simp only [tildeΓComplexIso, Iso.trans_hom, Iso.app_hom, asIso_hom, comp_f,
-    NatTrans.mapHomologicalComplex_app_f, Functor.mapHomologicalComplexCompIso_hom_app_f,
-    Iso.refl_hom, NatTrans.id_app, Functor.mapHomologicalComplexIdIso_hom_app_f]
-  -- The last identity is that of `(𝟭 _).obj (E.X i)`; `simp` does not see it as `𝟙 (E.X i)`.
-  exact Category.comp_id (E.X i).fromTildeΓ
 
 /-- A complex on `Spec A` is strictly perfect if and only if its terms are quasi-coherent and its
 complex of global sections is a bounded complex of finitely generated projective `A`-modules. Such
