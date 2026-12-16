@@ -37,7 +37,18 @@ different universes. When the generators share a universe (after relabelling bot
 coefficients in every DG right module are therefore homotopy equivalent. The homology is
 compatible with the comparisons with `C_*(P_b B; R)`, up to a specified homotopy, and conversely
 every continuation cocycle compatible with the comparisons up to homotopy is part of a homology
-(`TauCeti.BrownModel.exists_rowFiniteHomologous_ν_eq_of_homotopy`). A Brown model
+(`TauCeti.BrownModel.exists_rowFiniteHomologous_ν_eq_of_homotopy`).
+
+The comparison holds for pairs. Let `Z ⊆ B`, and let the generators of `M` and `M'` contain sets
+closed under the row relations which span semi-free models of the chains on the paths from `b`
+ending in `Z`, as Brown's model of a subcomplex sits inside the model of the ambient CW complex
+(`TauCeti.exists_brownModel_subcomplex`). Then the homology can be chosen to restrict to these
+sub-models: its continuation cocycles and homotopies carry each set of generators to vectors
+carried by the corresponding set, and the homotopy compatible with the comparisons sends them to
+chains on the paths ending in `Z` (`TauCeti.BrownModel.exists_rowFiniteHomologous_homotopy_rel`,
+and `TauCeti.BrownModel.exists_rowFiniteHomologous_homotopy_inl` for models on generators
+`P₀ ⊕ P₁` extending models on `P₀`). Two compatible choices of Brown models of a CW pair are
+therefore homotopy equivalent compatibly with the inclusion. A Brown model
 can be moved to any other phantom parameter `H` of the chains on the path space
 (`TauCeti.BrownModel.changePhantom`), so the models built with two phantom parameters are
 homologous too. Every Brown model computes the
@@ -69,6 +80,11 @@ model gives `∂ e_x = ∑_y ε(m_{x,y}) e_y`
   compatibly with their comparisons.
 * `TauCeti.BrownModel.exists_rowFiniteHomologous_ν_eq_of_homotopy`: a continuation cocycle
   compatible with the comparisons of two Brown models is part of a homology.
+* `TauCeti.BrownModel.exists_rowFiniteHomologous_homotopy_rel`: two Brown models containing
+  semi-free models of the chains on the paths ending in a subset are homologous compatibly with
+  these sub-models.
+* `TauCeti.BrownModel.exists_rowFiniteHomologous_homotopy_inl`: the same for Brown models on
+  generators `P₀ ⊕ P₁` extending models on `P₀`, the shape of the models of a CW pair.
 * `TauCeti.BrownModel.cubicalChainModuleDifferential_baseChain`: `∂ e_x = ∑_y ε(m_{x,y}) e_y` for
   the base chains `e_x`.
 
@@ -244,6 +260,209 @@ theorem exists_rowFiniteHomologous_ν_eq_of_homotopy {Q : Type uQ} {indQ : Q →
     (pathFromChain_isDGLeftModule B b H R) M.comparison_mem M'.comparison_mem
     M'.linearCombination_comparison_m M.exists_differential_eq_and_linearCombination_add_eq
     M'.exists_differential_eq_and_linearCombination_add_eq hk_mem hk
+
+/-- **Brown models of a pair are unique up to homotopy of pairs.** Let `M` and `M'` be Brown models
+at `b`, let `Z` be a subset of `B`, and let `s` and `t` be sets of generators of `M` and `M'`,
+closed under the row relations, whose images are chains on the Moore paths from `b` ending in `Z`,
+and on which the comparisons are quasi-isomorphisms onto those chains: every relative cycle
+`(u, w)` with `u` carried by `s` and `w` a chain on the paths ending in `Z` is a relative boundary
+`(D u', g(u') + d w')` with `u'` carried by `s` and `w'` a chain on the paths ending in `Z`, and
+likewise for `t`. So the generators in `s` and in `t` span semi-free models of the chains on the
+paths from `b` ending in `Z`, inside the models `M` and `M'` of all the chains on the paths from
+`b`; Brown's model of a subcomplex inside the model of the ambient CW complex is one
+(`TauCeti.BrownModel.exists_rowFiniteHomologous_homotopy_inl`).
+
+Then `M` and `M'` are homologous compatibly with these sub-models, as in
+`TauCeti.BrownModel.exists_rowFiniteHomologous_homotopy`: the continuation cocycles `ν` and `ν'` in
+both directions carry `s` to vectors carried by `t` and `t` to vectors carried by `s`, the
+homotopies joining their composites to the identities carry `s` and `t` to vectors carried by `s`
+and `t`, and the homotopy `k` joining the comparison of `M` to the comparison of `M'` composed with
+`ν` sends `s` to chains on the paths ending in `Z`. -/
+theorem exists_rowFiniteHomologous_homotopy_rel {Q : Type uQ} {indQ : Q → ℤ}
+    (M : BrownModel B b H R P ind) (M' : BrownModel B b H R Q indQ) {Z : Set B} {s : Set P}
+    {t : Set Q} (hs : ∀ x ∈ s, ∀ y ∈ (M.cocycle.m x).support, y ∈ s)
+    (ht : ∀ x ∈ t, ∀ y ∈ (M'.cocycle.m x).support, y ∈ t)
+    (hsZ : ∀ x ∈ s,
+      M.comparison x ∈ cubicalChainModuleSupportedIn H R (MoorePathFrom.endpoint B b ⁻¹' Z))
+    (htZ : ∀ x ∈ t,
+      M'.comparison x ∈ cubicalChainModuleSupportedIn H R (MoorePathFrom.endpoint B b ⁻¹' Z))
+    (hsrel : ∀ u w, u ∈ supported (loopChainAlgebra B b R) (loopChainAlgebra B b R) s →
+      w ∈ cubicalChainModuleSupportedIn H R (MoorePathFrom.endpoint B b ⁻¹' Z) →
+      rowFiniteTwistedDifferential (R := R) (A := loopChainAlgebra B b R)
+        (𝒜 := cubicalChainGrading (MooreLoopSpace B b) R)
+        (d := cubicalChainDifferential (MooreLoopSpace B b) R) M.cocycle.m u = 0 →
+      linearCombination (loopChainAlgebra B b R) M.comparison u =
+        cubicalChainModuleDifferential (MoorePathFrom B b) H R w →
+      ∃ u' w', u' ∈ supported (loopChainAlgebra B b R) (loopChainAlgebra B b R) s ∧
+        w' ∈ cubicalChainModuleSupportedIn H R (MoorePathFrom.endpoint B b ⁻¹' Z) ∧
+        rowFiniteTwistedDifferential (R := R) (A := loopChainAlgebra B b R)
+          (𝒜 := cubicalChainGrading (MooreLoopSpace B b) R)
+          (d := cubicalChainDifferential (MooreLoopSpace B b) R) M.cocycle.m u' = u ∧
+        linearCombination (loopChainAlgebra B b R) M.comparison u' +
+          cubicalChainModuleDifferential (MoorePathFrom B b) H R w' = w)
+    (htrel : ∀ u w, u ∈ supported (loopChainAlgebra B b R) (loopChainAlgebra B b R) t →
+      w ∈ cubicalChainModuleSupportedIn H R (MoorePathFrom.endpoint B b ⁻¹' Z) →
+      rowFiniteTwistedDifferential (R := R) (A := loopChainAlgebra B b R)
+        (𝒜 := cubicalChainGrading (MooreLoopSpace B b) R)
+        (d := cubicalChainDifferential (MooreLoopSpace B b) R) M'.cocycle.m u = 0 →
+      linearCombination (loopChainAlgebra B b R) M'.comparison u =
+        cubicalChainModuleDifferential (MoorePathFrom B b) H R w →
+      ∃ u' w', u' ∈ supported (loopChainAlgebra B b R) (loopChainAlgebra B b R) t ∧
+        w' ∈ cubicalChainModuleSupportedIn H R (MoorePathFrom.endpoint B b ⁻¹' Z) ∧
+        rowFiniteTwistedDifferential (R := R) (A := loopChainAlgebra B b R)
+          (𝒜 := cubicalChainGrading (MooreLoopSpace B b) R)
+          (d := cubicalChainDifferential (MooreLoopSpace B b) R) M'.cocycle.m u' = u ∧
+        linearCombination (loopChainAlgebra B b R) M'.comparison u' +
+          cubicalChainModuleDifferential (MoorePathFrom B b) H R w' = w) :
+    ∃ (E : RowFiniteHomologous (loopChain_isDGAlgebra B b R) M.cocycle M'.cocycle)
+      (k : P → cubicalChainModule (MoorePathFrom B b) H R),
+      (∀ x, k x ∈ cubicalChainModuleGrading (MoorePathFrom B b) H R (-ind x - 1)) ∧
+      (∀ x, cubicalChainModuleDifferential (MoorePathFrom B b) H R (k x) +
+          rowFiniteSignedMap (R := R) (A := loopChainAlgebra B b R)
+            (𝒜 := cubicalChainGrading (MooreLoopSpace B b) R) k (M.cocycle.m x) =
+        M.comparison x - linearCombination (loopChainAlgebra B b R) M'.comparison (E.ν.ν x)) ∧
+      (∀ x ∈ s, E.ν.ν x ∈ supported (loopChainAlgebra B b R) (loopChainAlgebra B b R) t ∧
+        k x ∈ cubicalChainModuleSupportedIn H R (MoorePathFrom.endpoint B b ⁻¹' Z)) ∧
+      (∀ y ∈ t, E.ν'.ν y ∈ supported (loopChainAlgebra B b R) (loopChainAlgebra B b R) s) ∧
+      (∀ x ∈ s, E.homP.h x ∈ supported (loopChainAlgebra B b R) (loopChainAlgebra B b R) s) ∧
+      ∀ y ∈ t, E.homQ.h y ∈ supported (loopChainAlgebra B b R) (loopChainAlgebra B b R) t := by
+  -- The chains on the paths ending in `Z` form a submodule over the loop chains, since
+  -- concatenating a loop in front does not move the end point.
+  let N₀ : Submodule (loopChainAlgebra B b R) (cubicalChainModule (MoorePathFrom B b) H R) :=
+    cubicalChainModuleLeftSupportedIn H R (S := MoorePathFrom.endpoint B b ⁻¹' Z) fun ω γ hγ ↦ by
+      simpa only [Set.mem_preimage, MoorePathFrom.smul_eq_leftAct,
+        MoorePathFrom.endpoint_leftAct] using hγ
+  have hN₀ (w : cubicalChainModule (MoorePathFrom B b) H R) :
+      w ∈ N₀ ↔ w ∈ cubicalChainModuleSupportedIn H R (MoorePathFrom.endpoint B b ⁻¹' Z) :=
+    mem_cubicalChainModuleLeftSupportedIn _
+  obtain ⟨E, k, hk, hkd, hνk, hν', hP, hQ⟩ := TauCeti.exists_rowFiniteHomologous_homotopy_rel
+    M.wellFounded M'.wellFounded (pathFromChain_isDGLeftModule B b H R) M.comparison_mem
+    M'.comparison_mem M.linearCombination_comparison_m M'.linearCombination_comparison_m
+    M.exists_differential_eq_and_linearCombination_add_eq
+    M'.exists_differential_eq_and_linearCombination_add_eq hs ht (N₀ := N₀)
+    (fun i x hx ↦ (hN₀ _).2 (isHomogeneous_cubicalChainModuleSupportedIn _ i ((hN₀ x).1 hx)))
+    (fun x hx ↦ (hN₀ _).2 (hsZ x hx)) (fun y hy ↦ (hN₀ _).2 (htZ y hy))
+    (fun u w hu hw hDu huw ↦
+      let ⟨u', w', hu', hw', hDu', huw'⟩ := hsrel u w hu ((hN₀ w).1 hw) hDu huw
+      ⟨u', w', hu', (hN₀ w').2 hw', hDu', huw'⟩)
+    fun u w hu hw hDu huw ↦
+      let ⟨u', w', hu', hw', hDu', huw'⟩ := htrel u w hu ((hN₀ w).1 hw) hDu huw
+      ⟨u', w', hu', (hN₀ w').2 hw', hDu', huw'⟩
+  exact ⟨E, k, hk, hkd, fun x hx ↦ ⟨(hνk x hx).1, (hN₀ _).1 (hνk x hx).2⟩, hν', hP, hQ⟩
+
+/-- **Brown models extending models of a subspace are homologous under the inclusion.** Let `M` and
+`M'` be Brown models at `b` on the generators `P₀ ⊕ P₁` and `Q₀ ⊕ Q₁`, extending semi-free models
+of the chains on the Moore paths from `b` ending in a subset `Z` of `B`, on the generators `P₀` and
+`Q₀`: along `Sum.inl` the rows of `M` and `M'` are the rows `m₀` and `m₀'` relabelled and their
+comparisons are `g₀` and `g₀'`, these are chains on the paths ending in `Z`, and every relative
+cycle `(u, w)` of `g₀` or `g₀'` with `w` a chain on those paths is a relative boundary
+`(D u', g₀(u') + d w')` with `w'` a chain on those paths. This is the shape of the models given by
+`TauCeti.exists_brownModel_subcomplex` for a subcomplex `Z` of a CW complex, with `P₀` the cells
+of `Z` and `P₁` the other cells, so it applies to the models built from any two choices of paths
+to the cells, or from two CW structures on the pair.
+
+Then `M` and `M'` are homologous compatibly with the sub-models, as in
+`TauCeti.BrownModel.exists_rowFiniteHomologous_homotopy_rel` for the generators in the range of
+`Sum.inl`: the continuation cocycles in both directions and the homotopies joining their
+composites to the identities carry the generators `Sum.inl x` to vectors carried by the range of
+`Sum.inl`, and the homotopy `k` joining the comparison of `M` to the comparison of `M'` composed
+with `ν` sends them to chains on the paths ending in `Z`. So for every DG right module the
+coefficient vectors carried by the range of `Sum.inl` form a subcomplex of each twisted complex
+(`TauCeti.RowFiniteTwistingCocycle.coefficientDifferential_mem_supported`), and the coefficient
+maps and coefficient homotopies making up the homotopy equivalence of the twisted complexes
+(`TauCeti.RowFiniteHomologous.homotopyEquiv`) carry these subcomplexes to each other
+(`TauCeti.RowFiniteContinuationCocycle.coefficientMap_mem_supported`,
+`TauCeti.RowFiniteParametrizedCocycle.coefficientHomotopy_mem_supported`). -/
+theorem exists_rowFiniteHomologous_homotopy_inl {P₀ P₁ Q₀ Q₁ : Type*} {indP : P₀ ⊕ P₁ → ℤ}
+    {indQ : Q₀ ⊕ Q₁ → ℤ} (M : BrownModel B b H R (P₀ ⊕ P₁) indP)
+    (M' : BrownModel B b H R (Q₀ ⊕ Q₁) indQ) {Z : Set B}
+    {m₀ : P₀ → P₀ →₀ loopChainAlgebra B b R} {m₀' : Q₀ → Q₀ →₀ loopChainAlgebra B b R}
+    {g₀ : P₀ → cubicalChainModule (MoorePathFrom B b) H R}
+    {g₀' : Q₀ → cubicalChainModule (MoorePathFrom B b) H R}
+    (hm : ∀ x, M.cocycle.m (.inl x) = mapDomain Sum.inl (m₀ x))
+    (hm' : ∀ y, M'.cocycle.m (.inl y) = mapDomain Sum.inl (m₀' y))
+    (hg : ∀ x, M.comparison (.inl x) = g₀ x) (hg' : ∀ y, M'.comparison (.inl y) = g₀' y)
+    (hgZ : ∀ x, g₀ x ∈ cubicalChainModuleSupportedIn H R (MoorePathFrom.endpoint B b ⁻¹' Z))
+    (hgZ' : ∀ y, g₀' y ∈ cubicalChainModuleSupportedIn H R (MoorePathFrom.endpoint B b ⁻¹' Z))
+    (hgrel : ∀ u w,
+      rowFiniteTwistedDifferential (R := R) (A := loopChainAlgebra B b R)
+        (𝒜 := cubicalChainGrading (MooreLoopSpace B b) R)
+        (d := cubicalChainDifferential (MooreLoopSpace B b) R) m₀ u = 0 →
+      linearCombination (loopChainAlgebra B b R) g₀ u =
+        cubicalChainModuleDifferential (MoorePathFrom B b) H R w →
+      w ∈ cubicalChainModuleSupportedIn H R (MoorePathFrom.endpoint B b ⁻¹' Z) →
+      ∃ u' w', w' ∈ cubicalChainModuleSupportedIn H R (MoorePathFrom.endpoint B b ⁻¹' Z) ∧
+        rowFiniteTwistedDifferential (R := R) (A := loopChainAlgebra B b R)
+          (𝒜 := cubicalChainGrading (MooreLoopSpace B b) R)
+          (d := cubicalChainDifferential (MooreLoopSpace B b) R) m₀ u' = u ∧
+        linearCombination (loopChainAlgebra B b R) g₀ u' +
+          cubicalChainModuleDifferential (MoorePathFrom B b) H R w' = w)
+    (hgrel' : ∀ u w,
+      rowFiniteTwistedDifferential (R := R) (A := loopChainAlgebra B b R)
+        (𝒜 := cubicalChainGrading (MooreLoopSpace B b) R)
+        (d := cubicalChainDifferential (MooreLoopSpace B b) R) m₀' u = 0 →
+      linearCombination (loopChainAlgebra B b R) g₀' u =
+        cubicalChainModuleDifferential (MoorePathFrom B b) H R w →
+      w ∈ cubicalChainModuleSupportedIn H R (MoorePathFrom.endpoint B b ⁻¹' Z) →
+      ∃ u' w', w' ∈ cubicalChainModuleSupportedIn H R (MoorePathFrom.endpoint B b ⁻¹' Z) ∧
+        rowFiniteTwistedDifferential (R := R) (A := loopChainAlgebra B b R)
+          (𝒜 := cubicalChainGrading (MooreLoopSpace B b) R)
+          (d := cubicalChainDifferential (MooreLoopSpace B b) R) m₀' u' = u ∧
+        linearCombination (loopChainAlgebra B b R) g₀' u' +
+          cubicalChainModuleDifferential (MoorePathFrom B b) H R w' = w) :
+    ∃ (E : RowFiniteHomologous (loopChain_isDGAlgebra B b R) M.cocycle M'.cocycle)
+      (k : P₀ ⊕ P₁ → cubicalChainModule (MoorePathFrom B b) H R),
+      (∀ x, k x ∈ cubicalChainModuleGrading (MoorePathFrom B b) H R (-indP x - 1)) ∧
+      (∀ x, cubicalChainModuleDifferential (MoorePathFrom B b) H R (k x) +
+          rowFiniteSignedMap (R := R) (A := loopChainAlgebra B b R)
+            (𝒜 := cubicalChainGrading (MooreLoopSpace B b) R) k (M.cocycle.m x) =
+        M.comparison x - linearCombination (loopChainAlgebra B b R) M'.comparison (E.ν.ν x)) ∧
+      (∀ x, E.ν.ν (.inl x) ∈
+          supported (loopChainAlgebra B b R) (loopChainAlgebra B b R) (Set.range Sum.inl) ∧
+        k (.inl x) ∈ cubicalChainModuleSupportedIn H R (MoorePathFrom.endpoint B b ⁻¹' Z)) ∧
+      (∀ y, E.ν'.ν (.inl y) ∈
+        supported (loopChainAlgebra B b R) (loopChainAlgebra B b R) (Set.range Sum.inl)) ∧
+      (∀ x, E.homP.h (.inl x) ∈
+        supported (loopChainAlgebra B b R) (loopChainAlgebra B b R) (Set.range Sum.inl)) ∧
+      ∀ y, E.homQ.h (.inl y) ∈
+        supported (loopChainAlgebra B b R) (loopChainAlgebra B b R) (Set.range Sum.inl) := by
+  classical
+  -- Relabelling along `Sum.inl` intertwines the differentials of the sub-models with those of the
+  -- models, so the relative boundaries of the sub-models are those of the models carried by the
+  -- range of `Sum.inl`.
+  have hrel := (forall_exists_rowFiniteTwistedDifferential_eq_iff_of_mapDomain (R := R)
+    (𝒜 := cubicalChainGrading (MooreLoopSpace B b) R)
+    (d := cubicalChainDifferential (MooreLoopSpace B b) R)
+    (dM := cubicalChainModuleDifferential (MoorePathFrom B b) H R) Sum.inl Sum.inl_injective
+    (rowFiniteTwistedDifferential_mapDomain Sum.inl m₀ hm) hg
+    (cubicalChainModuleSupportedIn H R (MoorePathFrom.endpoint B b ⁻¹' Z) :
+      Set (cubicalChainModule (MoorePathFrom B b) H R))).1 hgrel
+  have hrel' := (forall_exists_rowFiniteTwistedDifferential_eq_iff_of_mapDomain (R := R)
+    (𝒜 := cubicalChainGrading (MooreLoopSpace B b) R)
+    (d := cubicalChainDifferential (MooreLoopSpace B b) R)
+    (dM := cubicalChainModuleDifferential (MoorePathFrom B b) H R) Sum.inl Sum.inl_injective
+    (rowFiniteTwistedDifferential_mapDomain Sum.inl m₀' hm') hg'
+    (cubicalChainModuleSupportedIn H R (MoorePathFrom.endpoint B b ⁻¹' Z) :
+      Set (cubicalChainModule (MoorePathFrom B b) H R))).1 hgrel'
+  obtain ⟨E, k, hk, hkd, hνk, hν', hP, hQ⟩ := M.exists_rowFiniteHomologous_homotopy_rel M'
+    (s := Set.range Sum.inl) (t := Set.range Sum.inl)
+    (by
+      rintro _ ⟨x, rfl⟩ y hy
+      obtain ⟨y, -, rfl⟩ := Finset.mem_image.1 (mapDomain_support (hm x ▸ hy))
+      exact ⟨y, rfl⟩)
+    (by
+      rintro _ ⟨x, rfl⟩ y hy
+      obtain ⟨y, -, rfl⟩ := Finset.mem_image.1 (mapDomain_support (hm' x ▸ hy))
+      exact ⟨y, rfl⟩)
+    (by rintro _ ⟨x, rfl⟩; exact hg x ▸ hgZ x) (by rintro _ ⟨y, rfl⟩; exact hg' y ▸ hgZ' y)
+    (fun u w hu hw hDu huw ↦
+      let ⟨u', w', hu', hw', hDu', huw'⟩ := hrel u w ((mem_supported _ u).1 hu) hDu huw hw
+      ⟨u', w', (mem_supported _ u').2 hu', hw', hDu', huw'⟩)
+    fun u w hu hw hDu huw ↦
+      let ⟨u', w', hu', hw', hDu', huw'⟩ := hrel' u w ((mem_supported _ u).1 hu) hDu huw hw
+      ⟨u', w', (mem_supported _ u').2 hu', hw', hDu', huw'⟩
+  exact ⟨E, k, hk, hkd, fun x ↦ hνk _ ⟨x, rfl⟩, fun y ↦ hν' _ ⟨y, rfl⟩, fun x ↦ hP _ ⟨x, rfl⟩,
+    fun y ↦ hQ _ ⟨y, rfl⟩⟩
 
 /-- The **base chain** of a generator `x` of a Brown model: the push-forward to `B`, along the end
 point map `P_b B → B`, of the image of `x` in the chains on the based path space. -/

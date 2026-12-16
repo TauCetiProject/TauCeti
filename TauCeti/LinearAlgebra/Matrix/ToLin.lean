@@ -43,6 +43,8 @@ computation every matrix model of a Lie algebra performs on its root vectors.
   vectors are equivalent over a commutative semiring; the abbreviation
   `TauCeti.matrixLinearEquiv` lands in `(n → R) ≃ₗ[R] (n → R)`, and evaluates through
   `TauCeti.matrixGeneralLinearEquiv_apply`.
+* `LinearMap.toMatrixAlgEquiv_eq_toMatrix`: the algebra equivalence of a basis is the matrix in
+  that basis on both sides.
 * `Module.Basis.toMatrixAlgEquiv_eq_single_of_apply_basis`: an endomorphism with one matrix-unit
   coordinate action has the corresponding single-entry matrix.
 * `LinearMap.vecMul_toMatrixRight'` and `LinearMap.isIdempotentElem_toMatrixRight'_iff`: over a
@@ -355,6 +357,13 @@ end TauCeti
 namespace LinearMap
 
 open Matrix
+
+/-- The algebra equivalence `LinearMap.toMatrixAlgEquiv` of a basis is the matrix of an
+endomorphism in that basis on both sides. -/
+theorem toMatrixAlgEquiv_eq_toMatrix {R M n : Type*} [CommSemiring R] [AddCommMonoid M]
+    [Module R M] [Fintype n] [DecidableEq n] (b : Module.Basis n R M) (f : M →ₗ[R] M) :
+    toMatrixAlgEquiv b f = toMatrix b b f :=
+  rfl
 
 /-- **A linear map of coordinate vectors is a matrix.** Over a commutative semiring, a linear
 map `f` of coordinate vectors is left multiplication of column vectors by the matrix with entries

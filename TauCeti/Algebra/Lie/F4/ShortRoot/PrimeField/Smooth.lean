@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Field.ZMod
 public import TauCeti.Algebra.Lie.F4.ShortRoot.PrimeField.Carrier
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.CommonKernel.PerfectField
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.CommonKernel.Reduced
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.Smooth
 
 /-!
@@ -43,8 +43,7 @@ instance algebraSmooth_quotient :
     rintro (_ | _) <;> exact inferInstance
   rw [definingIdeal_def]
   exact (smoothCommHopfAlgProperty_iff _).mp
-    (CommHopfAlgCat.smoothCommHopfAlgProperty_quotient_commonKernelHopfIdeal_of_perfectField
-      generator)
+    (CommHopfAlgCat.smoothCommHopfAlgProperty_quotient_commonKernelHopfIdeal generator)
 
 /-- The structural morphism of the prime-field short-root type-`F₄` carrier is smooth. -/
 instance smooth_groupScheme : Smooth groupScheme.X.hom := by

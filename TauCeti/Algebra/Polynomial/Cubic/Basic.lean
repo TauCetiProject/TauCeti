@@ -100,6 +100,11 @@ theorem map_c : (P.map φ).c = φ P.c :=
 theorem map_d : (P.map φ).d = φ P.d :=
   rfl
 
+/-- Mapping a cubic given by its coefficients applies `φ` to each coefficient. -/
+@[simp]
+theorem map_mk (a b c d : R) : (⟨a, b, c, d⟩ : Cubic R).map φ = ⟨φ a, φ b, φ c, φ d⟩ :=
+  rfl
+
 /-- Mapping a cubic's coefficients along two ring homomorphisms agrees with mapping along their
 composition. -/
 @[simp]
