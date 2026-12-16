@@ -36,8 +36,9 @@ split uniquely as products of the corresponding divisors of `m` and of `n`
 At a prime `p`, the product `∏ᵖ q ∣ p, f q` over the prime factors of `p` is just `f p`
 (`ArithmeticFunction.prodPrimeFactors_apply_prime`).
 
-Splitting the hyperbola `kℓ ≤ N` at `ℓ = N / (K + 1)` leaves a tail in which only `k ≤ K`
-occurs; exchanging its two sums (`TauCeti.sum_Ioc_mul_sum_Icc_div_comm`) is the step behind the
+Splitting the hyperbola `kℓ ≤ N` at `ℓ = u`, where `N < (u + 1) (K + 1)` (for instance
+`u = N / (K + 1)`), leaves a tail in which only `k ≤ K` occurs; exchanging its two sums
+(`TauCeti.sum_Ioc_mul_sum_Icc_div_comm`) is the step behind Dirichlet's hyperbola method and the
 hyperbola decompositions of summatory functions of Dirichlet convolutions.
 
 Finally, for `n ≠ 0` the divisor count is `d(n) = ∏_{p ∈ n.primeFactors} (v_p(n) + 1)`, so
@@ -60,8 +61,8 @@ Finally, for `n ≠ 0` the divisor count is `d(n) = ∏_{p ∈ n.primeFactors} (
 * `ArithmeticFunction.two_pow_cardFactors_le`: `2 ^ Ω n ≤ n` for `n ≠ 0`, the case `z = 2`.
 * `ArithmeticFunction.IsMultiplicative.sum_divisors_filter_pow_dvd_mul`: for multiplicative `f`,
   `n ↦ ∑_{dᵏ ∣ n} f(d)` is multiplicative.
-* `TauCeti.sum_Ioc_mul_sum_Icc_div_comm`: the part `N / (K + 1) < ℓ ≤ N` of the hyperbola sum
-  `∑_{ℓ ≤ N} a(ℓ) ∑_{k ≤ N / ℓ} b(k)` is `∑_{k ≤ K} (∑_{N / (K + 1) < ℓ ≤ N / k} a(ℓ)) b(k)`.
+* `TauCeti.sum_Ioc_mul_sum_Icc_div_comm`: for `N < (u + 1) (K + 1)`, the part `u < ℓ ≤ N` of the
+  hyperbola sum `∑_{ℓ ≤ N} a(ℓ) ∑_{k ≤ N / ℓ} b(k)` is `∑_{k ≤ K} (∑_{u < ℓ ≤ N / k} a(ℓ)) b(k)`.
 * `Nat.log_card_divisors`: the logarithm of the number of divisors of `n` is
   `∑_{p ∈ n.primeFactors} log (v_p(n) + 1)`, for every `n`.
 -/
@@ -69,6 +70,33 @@ Finally, for `n ≠ 0` the divisor count is `d(n) = ∏_{p ∈ n.primeFactors} (
 public section
 
 open Finset
+
+namespace TauCeti
+
+/-- **The tail of a Dirichlet hyperbola**: if `N < (u + 1) (K + 1)`, then in
+`∑_{ℓ ≤ N} a(ℓ) ∑_{k ≤ N / ℓ} b(k)` the terms with `u < ℓ` only involve `k ≤ K`, and exchanging
+the two sums writes them as a sum over `k ≤ K` of `b(k)` against the sum of `a` over
+`u < ℓ ≤ N / k`. The split point `u = N / (K + 1)` always qualifies. -/
+theorem sum_Ioc_mul_sum_Icc_div_comm {R : Type*} [NonUnitalNonAssocSemiring R] (a b : ℕ → R)
+    {N u K : ℕ} (hN : N < (u + 1) * (K + 1)) :
+    ∑ ℓ ∈ Ioc u N, a ℓ * ∑ k ∈ Icc 1 (N / ℓ), b k =
+      ∑ k ∈ Icc 1 K, (∑ ℓ ∈ Ioc u (N / k), a ℓ) * b k := by
+  simp_rw [mul_sum, sum_mul]
+  refine sum_comm' fun ℓ k ↦ ?_
+  simp only [mem_Ioc, mem_Icc]
+  constructor
+  · rintro ⟨⟨hℓ, -⟩, hk1, hk⟩
+    have hℓ0 : 0 < ℓ := (Nat.zero_le _).trans_lt hℓ
+    rw [Nat.le_div_iff_mul_le hℓ0] at hk
+    refine ⟨⟨hℓ, (Nat.le_div_iff_mul_le hk1).2 (by linarith)⟩, hk1, ?_⟩
+    by_contra! h
+    nlinarith
+  · rintro ⟨⟨hℓ, hℓk⟩, hk1, hkK⟩
+    have hℓ0 : 0 < ℓ := (Nat.zero_le _).trans_lt hℓ
+    rw [Nat.le_div_iff_mul_le hk1] at hℓk
+    exact ⟨⟨hℓ, by nlinarith⟩, hk1, (Nat.le_div_iff_mul_le hℓ0).2 (by linarith)⟩
+
+end TauCeti
 
 namespace ArithmeticFunction
 
@@ -130,25 +158,9 @@ theorem sum_Ioc_mul_add_mul_eq_sum_sum_add_sum_sum (f g : ArithmeticFunction R) 
   -- For `u < a`, every `b ≤ N / a` is at most `v`; exchange the two sums of the tail.
   have htail : ∑ a ∈ Ioc u M, f a * ∑ b ∈ Ioc 0 (N / a), g b =
       ∑ b ∈ Ioc 0 v, (∑ a ∈ Ioc u (N / b), f a) * g b := by
-    have hmem (a b : ℕ) :
-        (a ∈ Ioc u M ∧ b ∈ Ioc 0 (N / a)) ↔ (a ∈ Ioc u (N / b) ∧ b ∈ Ioc 0 v) := by
-      simp only [mem_Ioc]
-      constructor
-      · rintro ⟨⟨hua, -⟩, hb, hbN⟩
-        have ha : 0 < a := by omega
-        rw [Nat.le_div_iff_mul_le ha] at hbN
-        refine ⟨⟨hua, (Nat.le_div_iff_mul_le hb).2 (by rwa [mul_comm])⟩, hb, ?_⟩
-        by_contra! hv
-        have : (u + 1) * (v + 1) ≤ b * a :=
-          (Nat.mul_le_mul (by omega) hv).trans_eq (mul_comm _ _)
-        omega
-      · rintro ⟨⟨hua, haN⟩, hb, -⟩
-        have ha : 0 < a := by omega
-        refine ⟨⟨hua, (haN.trans (Nat.div_le_self _ _)).trans (le_max_right _ _)⟩, hb, ?_⟩
-        rw [Nat.le_div_iff_mul_le hb] at haN
-        exact (Nat.le_div_iff_mul_le ha).2 (by rwa [mul_comm])
-    simp_rw [mul_sum, sum_mul]
-    exact sum_comm' hmem
+    have hM : Ioc u M = Ioc u N := by ext a; simp only [mem_Ioc, M]; omega
+    simpa only [hM, ← Icc_add_one_left_eq_Ioc 0, zero_add] using
+      TauCeti.sum_Ioc_mul_sum_Icc_div_comm f g hN
   rw [sum_Ioc_mul_eq_sum_sum, hext, ← sum_Ioc_consecutive _ (Nat.zero_le u) (le_max_left u N),
     htail, mul_sum, add_assoc, ← sum_add_distrib]
   congr 1
@@ -208,33 +220,6 @@ theorem prodPrimeFactors_apply_prime {M : Type*} [CommMonoidWithZero M] (f : ℕ
   rw [prodPrimeFactors_apply hp.ne_zero, hp.primeFactors, prod_singleton]
 
 end ArithmeticFunction
-
-namespace TauCeti
-
-/-- **The tail of a Dirichlet hyperbola**: in `∑_{ℓ ≤ N} a(ℓ) ∑_{k ≤ N / ℓ} b(k)`, the terms with
-`N / (K + 1) < ℓ` only involve `k ≤ K`, and exchanging the two sums writes them as a sum over
-`k ≤ K` of `b(k)` against the sum of `a` over `N / (K + 1) < ℓ ≤ N / k`. -/
-theorem sum_Ioc_mul_sum_Icc_div_comm {R : Type*} [NonUnitalNonAssocSemiring R] (a b : ℕ → R)
-    (N K : ℕ) :
-    ∑ ℓ ∈ Ioc (N / (K + 1)) N, a ℓ * ∑ k ∈ Icc 1 (N / ℓ), b k =
-      ∑ k ∈ Icc 1 K, (∑ ℓ ∈ Ioc (N / (K + 1)) (N / k), a ℓ) * b k := by
-  simp_rw [mul_sum, sum_mul]
-  refine sum_comm' fun ℓ k ↦ ?_
-  simp only [mem_Ioc, mem_Icc]
-  constructor
-  · rintro ⟨⟨hℓ, -⟩, hk1, hk⟩
-    have hℓ0 : 0 < ℓ := (Nat.zero_le _).trans_lt hℓ
-    have hNℓ := (Nat.div_lt_iff_lt_mul K.succ_pos).1 hℓ
-    rw [Nat.le_div_iff_mul_le hℓ0] at hk
-    refine ⟨⟨hℓ, (Nat.le_div_iff_mul_le hk1).2 (by linarith)⟩, hk1, ?_⟩
-    by_contra! h
-    nlinarith
-  · rintro ⟨⟨hℓ, hℓk⟩, hk1, hkK⟩
-    have hℓ0 : 0 < ℓ := (Nat.zero_le _).trans_lt hℓ
-    rw [Nat.le_div_iff_mul_le hk1] at hℓk
-    exact ⟨⟨hℓ, by nlinarith⟩, hk1, (Nat.le_div_iff_mul_le hℓ0).2 (by linarith)⟩
-
-end TauCeti
 
 namespace Nat
 

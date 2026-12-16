@@ -196,7 +196,8 @@ theorem sum_moebius_mul_log_sq_eq_sum_selbergRemainder_add_sum_moebiusSum (hD : 
       ∑ k ∈ Icc 1 K, (moebiusSum (D / k) - moebiusSum (D / (K + 1))) *
         ((Λ * Λ) k - Λ k * Real.log k + 2 * Real.eulerMascheroniConstant) := by
     simp_rw [selbergRemainder_eq_sum, Nat.floor_div_natCast]
-    rw [sum_Ioc_mul_sum_Icc_div_comm]
+    rw [sum_Ioc_mul_sum_Icc_div_comm _ _
+      (by rw [add_one_mul]; exact Nat.lt_div_mul_add K.succ_pos)]
     refine sum_congr rfl fun k hk ↦ congrArg (· * _) ?_
     obtain ⟨hk1, hkK⟩ := mem_Icc.mp hk
     have hle : ⌊D⌋₊ / (K + 1) ≤ ⌊D⌋₊ / k := Nat.div_le_div_left (by omega) (by omega)
