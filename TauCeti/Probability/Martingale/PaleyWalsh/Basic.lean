@@ -77,9 +77,10 @@ Conversely every such process is a martingale for the binary filtration.
   martingale at time `n + 1` is almost everywhere strongly measurable for the level `F n`, so an
   `F n`-strongly measurable version of it is a predictable majorant of the differences almost
   everywhere.
-* `TauCeti.IsPaleyWalshFiltration.memLp_of_martingaleOnCover`,
-  `TauCeti.IsPaleyWalshFiltration.ae_eq_of_nonpos`: a martingale on a cover for a Paley–Walsh
-  filtration is in every `Lᵖ` at every time, and does not move before time zero.
+* `TauCeti.IsPaleyWalshFiltration.memLp_of_stronglyAdapted`: a process adapted to a Paley–Walsh
+  filtration is in every `Lᵖ` at every time.
+* `TauCeti.IsPaleyWalshFiltration.ae_eq_of_nonpos`: a martingale on a cover for a Paley–Walsh
+  filtration does not move before time zero.
 * `TauCeti.martingale_paleyWalshProcess`: conversely, every Paley–Walsh process is a martingale
   for the binary filtration.
 * `TauCeti.paleyWalshProcess_eq_comp_bitPrefix`: at time `j` a Paley–Walsh process equals
@@ -977,16 +978,12 @@ theorem aestronglyMeasurable_norm_sub [CompleteSpace E] (hF : IsPaleyWalshFiltra
   rw [h₁, h₂, paleyWalshProcess_natCast_add_one, add_sub_cancel_left, Int.toNat_natCast]
   split_ifs <;> simp
 
-/-- A martingale on a cover for a Paley–Walsh filtration lies in every `Lᵖ`, including `L∞`, at
-every time, since up to null sets it is a Paley–Walsh process. -/
-theorem memLp_of_martingaleOnCover [CompleteSpace E] (hF : IsPaleyWalshFiltration μ F r)
-    (hf : MartingaleOnCover f F μ) (j : ℤ) (p : ENNReal) : MemLp (f j) p μ := by
-  have := hF.iIndepFun.isProbabilityMeasure
-  obtain ⟨x, v, hv⟩ := hF.exists_ae_eq_paleyWalshProcess
-    ((martingaleOnCover_iff fun i ↦
-      (hf.sigmaIntegrable le_rfl).integrable_of_dyadicLevel (hF.dyadicLevel i)).1 hf)
-  exact (memLp_paleyWalshProcess x v j p
-    (measurable_bitPrefix fun i ↦ hF.measurable i).aemeasurable).ae_eq (hv j).symm
+omit [NormedSpace ℝ E] in
+/-- A process adapted to a Paley–Walsh filtration lies in every `Lᵖ`, including `L∞`, at every
+time, since every level is a dyadic level. -/
+theorem memLp_of_stronglyAdapted (hF : IsPaleyWalshFiltration μ F r) {g : ℤ → Ω → E}
+    (hg : StronglyAdapted F g) (j : ℤ) (p : ENNReal) : MemLp (g j) p μ :=
+  (hF.dyadicLevel j).memLp (F.le j) (hg j).aestronglyMeasurable p
 
 /-- A martingale on a cover for a Paley–Walsh filtration is almost everywhere constant up to
 time zero. -/
