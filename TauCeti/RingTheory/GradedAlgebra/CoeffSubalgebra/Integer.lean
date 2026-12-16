@@ -28,6 +28,7 @@ parameter, the associated graded algebra, is built in
 * `TauCeti.laurentCoeffSubalgebra F`: the Laurent polynomials with `p`-th coefficient in `F p`.
 * `TauCeti.laurentCoeffSubalgebra.single F p`: the monomial `b zᵖ` of `b ∈ F p`.
 * `TauCeti.laurentCoeffSubalgebra.T F h1`: the central Rees parameter `z`.
+* `AlgHom.mapRees`: the coefficientwise map induced by a filtration-preserving algebra map.
 
 ## Main results
 
@@ -198,3 +199,56 @@ theorem mem_span_T_iff {x : laurentCoeffSubalgebra F} :
 end laurentCoeffSubalgebra
 
 end TauCeti
+
+/-! ### Functoriality -/
+
+namespace AlgHom
+
+open TauCeti TauCeti.laurentCoeffSubalgebra
+
+variable {R B C D : Type*} [CommSemiring R] [Semiring B] [Semiring C] [Semiring D]
+  [Algebra R B] [Algebra R C] [Algebra R D]
+  {F : ℤ → Submodule R B} {G : ℤ → Submodule R C} {H : ℤ → Submodule R D}
+  [SetLike.GradedMonoid F] [SetLike.GradedMonoid G] [SetLike.GradedMonoid H]
+  (f : B →ₐ[R] C) (hf : ∀ p, ∀ b ∈ F p, f b ∈ G p)
+
+/-- Apply a filtration-preserving algebra homomorphism to every Rees coefficient. -/
+noncomputable def mapRees : laurentCoeffSubalgebra F →ₐ[R] laurentCoeffSubalgebra G :=
+  ((AddMonoidAlgebra.mapAlgHom ℤ f).comp (laurentCoeffSubalgebra F).val).codRestrict
+    (laurentCoeffSubalgebra G) fun x ↦ mem_laurentCoeffSubalgebra_iff.mpr fun p ↦ by
+      simpa only [AlgHom.comp_apply, Subalgebra.val_apply, AddMonoidAlgebra.coeff_mapAlgHom]
+        using hf p _ (mem_laurentCoeffSubalgebra_iff.mp x.property p)
+
+/-- The induced Rees map applies the original map coefficientwise. -/
+@[simp]
+theorem coeff_mapRees (x : laurentCoeffSubalgebra F) (p : ℤ) :
+    (f.mapRees hf x : AddMonoidAlgebra C ℤ).coeff p =
+      f ((x : AddMonoidAlgebra B ℤ).coeff p) := by
+  simp [mapRees]
+
+/-- The induced Rees map preserves monomials and their degrees. -/
+@[simp]
+theorem mapRees_single (p : ℤ) (b : F p) :
+    f.mapRees hf (single F p b) = single G p ⟨f b, hf p b b.property⟩ :=
+  Subtype.ext (by simp [mapRees])
+
+/-- The induced Rees map preserves the central parameter. -/
+@[simp]
+theorem mapRees_T (hF : (1 : B) ∈ F 1) (hG : (1 : C) ∈ G 1) :
+    f.mapRees hf (T F hF) = T G hG := by
+  rw [T, mapRees_single]
+  exact congrArg (single G 1) (Subtype.ext (map_one f))
+
+/-- The identity induces the identity on Rees algebras. -/
+@[simp]
+theorem mapRees_id :
+    (AlgHom.id R B).mapRees (F := F) (fun _ _ hb ↦ hb) = AlgHom.id R _ :=
+  AlgHom.ext fun _ ↦ Subtype.ext (by simp [mapRees])
+
+/-- Rees maps are compatible with composition of filtration-preserving homomorphisms. -/
+theorem mapRees_comp (g : C →ₐ[R] D) (hg : ∀ p, ∀ c ∈ G p, g c ∈ H p) :
+    (g.comp f).mapRees (fun p b hb ↦ hg p (f b) (hf p b hb)) =
+      (g.mapRees hg).comp (f.mapRees hf) :=
+  AlgHom.ext fun _ ↦ Subtype.ext (by simp [mapRees])
+
+end AlgHom
