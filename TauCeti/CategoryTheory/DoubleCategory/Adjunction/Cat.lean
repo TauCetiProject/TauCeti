@@ -201,13 +201,9 @@ theorem toNatTrans_mates_inv_map {p : a ⟶ b} {q : c ⟶ d} {l : Adj.Hom a c} {
   apply (CategoryTheory.mateEquiv (CategoryTheory.Adjunction.ofCat l.adj)
     (CategoryTheory.Adjunction.ofCat r.adj)).injective
   rw [Equiv.apply_symm_apply]
-  have hinv : (ordinaryMatesDoubleIso Cat.{v, u}).hom.map
-      ((ordinaryMatesDoubleIso Cat.{v, u}).inv.map β) = β := by
-    dsimp only [ordinaryMatesDoubleIso, StrictDoubleCategory.transportIso]
-    erw [StrictDoubleIso.ofCellEquiv_hom_map_inv_map] <;> exact fun _ ↦ rfl
   exact (toNatTrans_mates_map
     ((ordinaryMatesDoubleIso Cat.{v, u}).inv.map β)).symm.trans
-      (congrArg Cat.Hom₂.toNatTrans hinv)
+      (congrArg Cat.Hom₂.toNatTrans (mates_map_inv_map β))
 
 /-- Horizontal identity squares in `ordinaryRightAdjointDoubleCategory Cat` correspond to
 vertical identity `TwoSquare`s of right adjoints (following the flipped right-adjoint diagram). -/

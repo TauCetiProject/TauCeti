@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Probability.Martingale.Difference.Basic
 public import TauCeti.Probability.Martingale.Difference.Hilbert
 public import Mathlib.Analysis.MeanInequalitiesPow
 import TauCeti.Data.ENNReal.Mul
@@ -63,14 +64,13 @@ We prove the elementary facts about these notions:
   `N + 1` entries have `ℓˢ` norm `jumpNorm f N s ω` (`TauCeti.jumpNorm_eq_sum_jumpTerm`).
 * `TauCeti.jumpMax f N`: the largest of the first `N + 1` jump terms, the `ℓ^∞` norm of
   `(f 0, f 1 - f 0, …, f N - f (N - 1))`.
-* `TauCeti.jumpDiff f j`: the differences `f 0, f 1 - f 0, …` themselves, whose norms are the
-  jump terms (`TauCeti.jumpTerm_eq_enorm_jumpDiff`) and which add up to `f n`
-  (`TauCeti.sum_jumpDiff`).
 * `TauCeti.MartingaleTypeBound X t r C`, `TauCeti.MartingaleCotypeBound X q r C`: martingale type
   and cotype bounds tested on finite probability spaces.
 
 ## Main results
 
+* `TauCeti.jumpTerm_eq_enorm_jumpDiff`: the jump terms are the norms of the differences
+  imported from `TauCeti.Probability.Martingale.Difference.Basic`.
 * `TauCeti.martingaleTypeBound_one`: every normed space has martingale type `1` with constant `1`.
 * `TauCeti.eLpNorm_jumpNorm_le_of_exponent_le`: the `Lᵖ` norm of the jump norm is antitone in the
   positive exponent.
@@ -145,41 +145,10 @@ theorem jumpTerm_succ (f : ℕ → Ω → E) (ω : Ω) (j : ℕ) :
     jumpTerm f ω (j + 1) = ‖f (j + 1) ω - f j ω‖ₑ :=
   (rfl)
 
-/-- The `j`-th difference of a sequence of functions: `jumpDiff f 0 = f 0` and
-`jumpDiff f (j + 1) = f (j + 1) - f j`. Its norm at `ω` is the jump term `jumpTerm f ω j`
-(`TauCeti.jumpTerm_eq_enorm_jumpDiff`). -/
-def jumpDiff {G : Type*} [AddGroup G] (f : ℕ → Ω → G) (j : ℕ) (ω : Ω) : G :=
-  f j ω - if j = 0 then 0 else f (j - 1) ω
-
-/-- Unfolding lemma for `TauCeti.jumpDiff`. -/
-theorem jumpDiff_def {G : Type*} [AddGroup G] (f : ℕ → Ω → G) (j : ℕ) (ω : Ω) :
-    jumpDiff f j ω = f j ω - if j = 0 then 0 else f (j - 1) ω :=
-  (rfl)
-
-/-- The initial difference is the initial value. -/
-@[simp]
-theorem jumpDiff_zero {G : Type*} [AddGroup G] (f : ℕ → Ω → G) (ω : Ω) :
-    jumpDiff f 0 ω = f 0 ω := by
-  simp [jumpDiff]
-
-/-- The difference of index `j + 1` is `f (j + 1) - f j`. -/
-@[simp]
-theorem jumpDiff_succ {G : Type*} [AddGroup G] (f : ℕ → Ω → G) (j : ℕ) (ω : Ω) :
-    jumpDiff f (j + 1) ω = f (j + 1) ω - f j ω := by
-  simp [jumpDiff]
-
 /-- The jump terms are the norms of the differences. -/
 theorem jumpTerm_eq_enorm_jumpDiff (f : ℕ → Ω → E) (ω : Ω) (j : ℕ) :
     jumpTerm f ω j = ‖jumpDiff f j ω‖ₑ := by
   cases j <;> simp
-
-/-- The differences of a sequence up to time `n` add up to its value at time `n`. -/
-theorem sum_jumpDiff {G : Type*} [AddCommGroup G] (f : ℕ → Ω → G) (n : ℕ) (ω : Ω) :
-    ∑ j : Fin (n + 1), jumpDiff f j ω = f n ω := by
-  rw [Fin.sum_univ_eq_sum_range (fun j ↦ jumpDiff f j ω)]
-  induction n with
-  | zero => simp
-  | succ n ih => rw [Finset.sum_range_succ, ih, jumpDiff_succ, add_sub_cancel]
 
 /-- The jump norm up to time `N` is the `ℓˢ` norm of the first `N + 1` jump terms. -/
 theorem jumpNorm_eq_sum_jumpTerm (f : ℕ → Ω → E) (N : ℕ) (s : ℝ) (ω : Ω) :
@@ -192,6 +161,19 @@ value and of the differences. -/
 theorem jumpNorm_rpow (f : ℕ → Ω → E) (N : ℕ) {s : ℝ} (hs : s ≠ 0) (ω : Ω) :
     jumpNorm f N s ω ^ s = ‖f 0 ω‖ₑ ^ s + ∑ j ∈ range N, ‖f (j + 1) ω - f j ω‖ₑ ^ s := by
   rw [jumpNorm_def, one_div, ENNReal.rpow_inv_rpow hs]
+
+/-- If every succeeding jump has norm at least `δ`, the jump norm is at least
+`(N * δ ^ s) ^ (1 / s)`. The initial value can only increase this lower bound. -/
+theorem rpow_le_jumpNorm_of_le_jumps (f : ℕ → Ω → E) (N : ℕ) {s : ℝ} (hs : 0 < s)
+    {δ : ℝ≥0∞} (ω : Ω) (hδ : ∀ j < N, δ ≤ ‖f (j + 1) ω - f j ω‖ₑ) :
+    ((N : ℝ≥0∞) * δ ^ s) ^ (1 / s) ≤ jumpNorm f N s ω := by
+  rw [jumpNorm_def]
+  apply ENNReal.rpow_le_rpow _ (by positivity)
+  have hsum := (range N).card_nsmul_le_sum
+    (fun j ↦ ‖f (j + 1) ω - f j ω‖ₑ ^ s) (δ ^ s)
+    (fun j hj ↦ ENNReal.rpow_le_rpow (hδ j (mem_range.mp hj)) hs.le)
+  refine le_trans ?_ le_add_self
+  simpa only [card_range, nsmul_eq_mul] using hsum
 
 /-- With exponent `1` the jump norm is the sum of the norms of the initial value and of the
 differences. -/
@@ -336,6 +318,24 @@ theorem jumpMax_le_jumpNorm (f : ℕ → Ω → E) (N : ℕ) {s : ℝ} (hs : 0 <
     _ ≤ (∑ i ∈ range (N + 1), jumpTerm f ω i ^ s) ^ (1 / s) :=
         ENNReal.rpow_le_rpow
           (single_le_sum (f := fun i ↦ jumpTerm f ω i ^ s) (fun _ _ ↦ zero_le) hj) (by positivity)
+
+/-- Integrability of a positive-exponent jump norm implies integrability of every earlier
+level of an a.e. strongly measurable process. No martingale or filtration is needed. -/
+theorem _root_.MeasureTheory.MemLp.of_jumpNorm [MeasurableSpace Ω] {μ : Measure Ω}
+    {f : ℕ → Ω → E} {N j : ℕ} {s : ℝ} {p : ℝ≥0∞}
+    (hf : MemLp (jumpNorm f N s) p μ) (hs : 0 < s)
+    (hm : ∀ k ≤ N, AEStronglyMeasurable (f k) μ) (hj : j ≤ N) : MemLp (f j) p μ := by
+  induction j with
+  | zero =>
+    exact hf.mono'_eNorm (hm 0 (Nat.zero_le N)) (.of_forall fun ω ↦ by
+      simpa only [jumpTerm_zero] using
+        (jumpTerm_le_jumpMax f (Nat.zero_le N) ω).trans (jumpMax_le_jumpNorm f N hs ω))
+  | succ j ih =>
+    have hd : MemLp (f (j + 1) - f j) p μ :=
+      hf.mono'_eNorm ((hm _ hj).sub (hm _ (Nat.le_of_succ_le hj))) (.of_forall fun ω ↦ by
+        simpa only [jumpTerm_succ, Pi.sub_apply] using
+          (jumpTerm_le_jumpMax f hj ω).trans (jumpMax_le_jumpNorm f N hs ω))
+    simpa only [add_sub_cancel] using (ih (Nat.le_of_succ_le hj)).add hd
 
 /-- The maximal jump of a.e. strongly measurable functions is a.e. measurable. -/
 theorem aemeasurable_jumpMax [MeasurableSpace Ω] {μ : Measure Ω} {f : ℕ → Ω → E} {N : ℕ}

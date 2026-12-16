@@ -47,10 +47,8 @@ theorem exists_unitary_integral_idele_reduction_eq {E : Type*} [Field E] [Number
   refine ⟨a / star a, ?_, fun v hv hvc ↦ ?_, ?_⟩
   · rw [Subgroup.coe_div, coe_star_integralUnits, div_eq_mul_inv, Unitary.mul_inv_mem_iff,
       star_star, mul_comm]
-  · have hc : v.conjPlace ≠ w := (Function.Involutive.eq_iff conjPlace_conjPlace).not.mpr hvc
-    rw [Subgroup.coe_div, coe_star_integralUnits, map_div, coe_integralUnitsOfAdicCompletion,
-      unitsProj_unitsOfAdicCompletion_of_ne hv,
-      (unitsProj_star_eq_one_iff).mpr (unitsProj_unitsOfAdicCompletion_of_ne hc _), div_one]
+  · rw [Subgroup.coe_div, coe_star_integralUnits, coe_integralUnitsOfAdicCompletion]
+    exact unitsProj_unitsOfAdicCompletion_div_star_of_ne hv hvc _
   · rw [map_div, w.integralUnitsReduction_integralUnitsOfAdicCompletion,
       w.integralUnitsReduction_star_integralUnitsOfAdicCompletion_of_ne hw.symm, div_one]
 

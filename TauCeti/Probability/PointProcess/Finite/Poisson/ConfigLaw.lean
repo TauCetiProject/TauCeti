@@ -122,6 +122,19 @@ theorem card_toConfig_of_injective {n : ℕ} {x : Fin n → S} (hx : Injective x
   classical
   rw [toConfig_def, card_image_of_injective _ hx, card_univ, Fintype.card_fin]
 
+/-- An `n`-tuple has a configuration of at most `n` points. -/
+theorem card_toConfig_le {n : ℕ} (x : Fin n → S) : (toConfig x).card ≤ n := by
+  classical
+  rw [toConfig_def]
+  exact card_image_le.trans_eq (by rw [card_univ, Fintype.card_fin])
+
+/-- For a tuple with distinct entries, a relation holds pairwise on the configuration exactly
+when it holds between the entries at any two distinct indices. -/
+theorem pairwise_coe_toConfig_iff {n : ℕ} {x : Fin n → S} (hx : Injective x)
+    {r : S → S → Prop} :
+    (toConfig x : Set S).Pairwise r ↔ ∀ i j, i ≠ j → r (x i) (x j) := by
+  simp only [coe_toConfig, Set.Pairwise, Set.forall_mem_range, ne_eq, hx.eq_iff]
+
 /-- Prepending a point to a tuple inserts it into the configuration. -/
 @[simp] theorem toConfig_cons [DecidableEq S] {n : ℕ} (ξ : S) (x : Fin n → S) :
     toConfig (Fin.cons ξ x : Fin (n + 1) → S) = insert ξ (toConfig x) := by
@@ -488,6 +501,12 @@ theorem poissonConfigLaw_congr {μ ν : Measure S} {W : Set S} (h : μ.restrict 
     poissonConfigLaw μ W = poissonConfigLaw ν W := by
   have hW : μ W = ν W := by rw [← Measure.restrict_apply_self, h, Measure.restrict_apply_self]
   simp only [poissonConfigLaw_def, hW, h]
+
+/-- Restricting the intensity to `W` and taking the whole space as window gives the same
+configuration law as observing the original intensity on `W`. -/
+@[simp] theorem poissonConfigLaw_restrict_univ (μ : Measure S) (W : Set S) :
+    poissonConfigLaw (μ.restrict W) Set.univ = poissonConfigLaw μ W := by
+  simp [poissonConfigLaw_def]
 
 /-- The mass of the empty configuration is the negative exponential of the window mass. -/
 theorem poissonConfigLaw_singleton_empty (μ : Measure S) (W : Set S) :

@@ -171,6 +171,12 @@ def contentMkAlgHom (ν : I →₀ ℕ) :
       (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n) (Λ := Λ) ν).Corner :=
   IsIdempotentElem.cornerAlgHom _ _ mkAlgHom rfl
 
+/-- The fixed-content quotient map is the corner restriction of the cyclotomic quotient map. -/
+theorem contentMkAlgHom_def (ν : I →₀ ℕ) :
+    contentMkAlgHom (P := P) (n := n) (Λ := Λ) ν =
+      (isIdempotentElem_contentIdempotent ν).cornerAlgHom
+        (isIdempotentElem_mkAlgHom_contentIdempotent ν) mkAlgHom rfl := (rfl)
+
 @[simp]
 theorem val_contentMkAlgHom_apply (ν : I →₀ ℕ)
     (x : (isIdempotentElem_contentIdempotent (P := P) (n := n) ν).Corner) :

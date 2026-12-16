@@ -322,6 +322,25 @@ theorem sum_single_apply_eq_zero_of_forall_ne {κ : Type*} {s : Finset κ} {g : 
   rw [lp.coeFn_sum, Finset.sum_apply]
   exact Finset.sum_eq_zero fun i hi ↦ lp.single_apply_ne p (g i) (v i) (hk i hi)
 
+/-- The norm of a finite sum of coordinate vectors at distinct indices is the `ℓᵖ` norm of
+their values, even when the sum is indexed by a different type. -/
+theorem norm_sum_single_of_injOn {κ : Type*} {s : Finset κ} {g : κ → ι}
+    (hp : 0 < p.toReal) (hg : Set.InjOn g s) (v : ∀ i, E (g i)) :
+    ‖∑ i ∈ s, lp.single p (g i) (v i)‖ ^ p.toReal = ∑ i ∈ s, ‖v i‖ ^ p.toReal := by
+  classical
+  rw [lp.norm_rpow_eq_tsum hp]
+  calc
+    ∑' k, ‖(∑ i ∈ s, lp.single p (g i) (v i)) k‖ ^ p.toReal =
+        ∑ k ∈ s.image g, ‖(∑ i ∈ s, lp.single p (g i) (v i)) k‖ ^ p.toReal := by
+      apply tsum_eq_sum
+      intro k hk
+      rw [sum_single_apply_eq_zero_of_forall_ne (by simpa [eq_comm] using hk)]
+      simp [Real.zero_rpow hp.ne']
+    _ = ∑ i ∈ s, ‖v i‖ ^ p.toReal := by
+      rw [Finset.sum_image hg]
+      exact Finset.sum_congr rfl fun i hi ↦ by
+        rw [sum_single_apply_of_injOn_of_mem hg hi]
+
 /-- The support of a finite sum of single-coordinate vectors is contained in the image of its
 indexing finset. -/
 theorem support_sum_single_subset {κ : Type*} {s : Finset κ} {g : κ → ι}
