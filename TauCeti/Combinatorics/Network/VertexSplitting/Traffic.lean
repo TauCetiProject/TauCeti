@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Network.Augmentation
-public import TauCeti.Combinatorics.Network.VertexSplitting
+public import TauCeti.Combinatorics.Network.VertexSplitting.Basic
 
 /-!
 # Traffic carried by walks in a split network
@@ -49,17 +49,7 @@ theorem SplitHom.originalAssignment_walkAssignment [AddMonoid K] {x y : V × Boo
     · obtain ⟨e, rfl⟩ := exists_original e
       rw [toWalk_original, walkAssignment_cons, walkAssignment_nil, zero_add]
       ext i j f
-      rw [originalAssignment_apply, Assignment.single_apply, Assignment.single_apply]
-      congr 1
-      apply propext
-      constructor
-      · intro h
-        have he := congrArg (fun a ↦ (toWalk a.2.2).arrows) h
-        simpa only [toWalk_original, ArrowWalk.arrows_cons, ArrowWalk.arrows_nil,
-          List.nil_append, List.singleton_inj] using he
-      · intro h
-        cases h
-        rfl
+      simp only [originalAssignment_apply, Assignment.single_apply, mk_original_inj]
     · exact e.elim
 
 variable {ι : Type*} [Fintype ι] [AddCommMonoid K] {s t : V}

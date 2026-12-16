@@ -119,6 +119,17 @@ variable {Q}
 def original {v w : V} (e : Q v w) : SplitHom Q (v, true) (w, false) :=
   e
 
+theorem original_injective {v w : V} : Function.Injective (original : Q v w → _) :=
+  fun _ _ h ↦ h
+
+/-- Including the endpoints, two original arrows agree in the split network exactly when
+they agree in the original network. Use this explicitly before `Sigma.mk.injEq` decomposes
+the equality. -/
+theorem mk_original_inj {v w x y : V} {e : Q v w} {f : Q x y} :
+    (⟨(v, true), (w, false), original e⟩ : Σ a b, SplitHom Q a b) =
+      ⟨(x, true), (y, false), original f⟩ ↔ (⟨v, w, e⟩ : Σ a b, Q a b) = ⟨x, y, f⟩ := by
+  constructor <;> intro h <;> cases h <;> rfl
+
 /-- The split arrow of `v`, from its entrance to its exit. -/
 def split (v : V) : SplitHom Q (v, false) (v, true) :=
   ⟨PUnit.unit, rfl⟩

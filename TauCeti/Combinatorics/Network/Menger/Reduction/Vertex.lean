@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Network.Decomposition
 public import TauCeti.Combinatorics.Network.MixedCapacity
+public import TauCeti.Combinatorics.Network.Path.Family
 public import TauCeti.Combinatorics.Network.VertexSplitting.Traffic
 
 /-!
@@ -16,6 +17,8 @@ Split every vertex into an entrance and an exit. To count only internal visits, 
 exit of `s` and stop at the entrance of `t`. Give the original arrows and the two terminal split
 arrows capacity one more than the sum of all vertex capacities. For distinct terminals with no
 direct arrow, deleting all nonterminals separates them. Thus a minimum cut costs less.
+Unlike `TauCeti.mixedSplitCapacity`, the terminal bound here is independent of the number
+of arrows. This distinction matters for flows with cycles through a terminal.
 
 The cut correspondence specializes the mixed separators of
 `TauCeti.Combinatorics.Network.MixedCapacity`. For flows the relevant correspondence is between
@@ -37,36 +40,6 @@ open Finset SplitHom
 universe u v
 
 variable {V : Type u} {Q : V → V → Type v} {s t : V}
-
-/-! ### Weak duality -/
-
-/-- **Weak duality for vertex-capacitated packings.** A family of `s`–`t` walks in which every
-vertex `v` other than `s` and `t` lies on at most `c v` members has at most `∑ v ∈ X, c v`
-members, for every set `X` of vertices avoiding `s` and `t` whose deletion leaves `t` unreachable
-from `s`. -/
-theorem card_le_sum_of_not_reachableAvoiding [DecidableEq V] {ι : Type*} [Fintype ι]
-    {P : ι → ArrowWalk Q s t} {c : V → ℕ}
-    (hP : ∀ v, v ≠ s → v ≠ t → #{i | v ∈ (P i).vertices} ≤ c v) {X : Finset V} (hs : s ∉ X)
-    (ht : t ∉ X) (hX : ¬ReachableAvoiding Q (X : Set V) s t) :
-    Fintype.card ι ≤ ∑ v ∈ X, c v := by
-  have h (i : ι) : ∃ v ∈ (P i).vertices, v ∈ X := by
-    by_contra! h
-    exact hX (reachableAvoiding_def.2 ⟨P i, fun v hv hvX ↦ h v hv hvX⟩)
-  choose g hg hgX using h
-  rw [← card_univ, card_eq_sum_card_fiberwise fun i _ ↦ hgX i]
-  refine sum_le_sum fun v hv ↦ (card_le_card fun i hi ↦ ?_).trans
-    (hP v (ne_of_mem_of_not_mem hv hs) (ne_of_mem_of_not_mem hv ht))
-  simp only [mem_filter, mem_univ, true_and] at hi ⊢
-  exact hi ▸ hg i
-
-/-- The unit vertex capacity constraint is exactly pairwise internal disjointness. -/
-theorem pairwise_internallyDisjoint_iff_card_filter_le_one [DecidableEq V] {ι : Type*}
-    [Fintype ι] {P : ι → ArrowWalk Q s t} :
-    (Pairwise fun i j ↦ (P i).InternallyDisjoint (P j)) ↔
-      ∀ v, v ≠ s → v ≠ t → #{i | v ∈ (P i).vertices} ≤ 1 := by
-  simp only [Pairwise, ArrowWalk.internallyDisjoint_def, card_le_one, mem_filter, mem_univ,
-    true_and]
-  grind
 
 /-! ### Capacities -/
 
@@ -133,15 +106,6 @@ theorem vertexMengerCapacity_nonneg (c : V → ℕ) (s t : V) :
 
 /-! ### Cuts and separators -/
 
-omit [Fintype V] [DecidableEq V] in
-/-- With no direct arrow between distinct terminals, deleting all nonterminals separates them. -/
-theorem not_reachableAvoiding_nonterminals (hst : s ≠ t) (hadj : IsEmpty (Q s t)) :
-    ¬ReachableAvoiding Q {v | v ≠ s ∧ v ≠ t} s t := by
-  intro h
-  obtain ⟨p, hp⟩ := reachableAvoiding_def.1 h
-  obtain ⟨v, hv, hvs, hvt⟩ := p.exists_mem_vertices_ne_ne hst hadj
-  exact hp v hv ⟨hvs, hvt⟩
-
 variable [∀ x y, Fintype (Q x y)] {S : Finset (V × Bool)}
 
 /-- The capacity of a terminal cut is the weight of its cut vertices plus the large capacity
@@ -174,10 +138,12 @@ theorem exists_arrowSum_vertexMengerCapacity_le_of_vertexSeparator (c : V → �
     ∃ S : Finset (V × Bool), (s, true) ∈ S ∧ (t, false) ∉ S ∧
       arrowSum (vertexMengerCapacity (Q := Q) c s t) S Sᶜ ≤ ∑ v ∈ X, (c v : ℤ) := by
   have hsep := isMixedSeparator_empty_iff.2 ⟨hs, ht, hX⟩
-  obtain ⟨S, hs', ht', hV, hF⟩ := hsep.exists_cutVertices_subset
+  obtain ⟨S, hs', ht', h⟩ := hsep.exists_arrowSum_le
+    (cap := fun _ _ _ ↦ vertexMengerBound c) (c := fun v ↦ (c v : ℤ))
+    (by simp) (fun _ _ ↦ Int.natCast_nonneg _)
   refine ⟨S, hs', ht', ?_⟩
-  rw [arrowSum_vertexMengerCapacity c hs' ht', subset_empty.1 hF, sum_empty, add_zero]
-  exact sum_le_sum_of_subset_of_nonneg hV fun _ _ _ ↦ Int.natCast_nonneg _
+  rw [arrowSum_vertexMengerCapacity c hs' ht']
+  rwa [arrowSum_assignment_compl, sum_empty, add_zero] at h
 
 /-- For distinct nonadjacent terminals the split network has a cut below the large capacity. -/
 theorem exists_arrowSum_vertexMengerCapacity_lt (c : V → ℕ) (hst : s ≠ t)

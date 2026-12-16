@@ -17,10 +17,9 @@ other than `s` and `t` lies on at most `c v` members. A *vertex separator* is a 
 vertices, avoiding `s` and `t`, whose deletion leaves `t` unreachable from `s`; its weight is
 `∑ v ∈ X, c v`.
 
-This file proves the vertex-capacitated form of Menger's theorem: some packing has as many members
-as some vertex separator has weight, and every packing has at most as many members as every vertex
-separator has weight. For `c = 1` the members of a packing are distinct and internally
-vertex-disjoint, which gives the local vertex form of Menger's theorem, also in predicate form: `t`
+Vertex-capacitated Menger gives a packing and a vertex separator of equal size and weight.
+For `c = 1` the members of a packing are distinct and internally vertex-disjoint. This gives the
+local vertex form of Menger's theorem. We also prove its predicate form, which says that `t`
 stays reachable from `s` after deleting any fewer than `k` vertices other than `s` and `t` exactly
 when there are `k` internally vertex-disjoint `s`–`t` paths; the predicate form needs neither
 `s ≠ t` nor the absence of an arrow from `s` to `t`. Without the hypothesis that no arrow
@@ -32,9 +31,6 @@ walks.
 
 ## Main results
 
-* `TauCeti.card_le_sum_of_not_reachableAvoiding`: **weak duality**, a family of `s`–`t` walks in
-  which every vertex `v` other than `s` and `t` lies on at most `c v` members has at most as many
-  members as the weight of any vertex separator.
 * `TauCeti.exists_paths_vertexSeparator_sum_eq`: **vertex-capacitated Menger**, a packing and a
   vertex separator of equal size and weight.
 * `TauCeti.card_le_card_of_not_reachableAvoiding`: weak duality for families of walks pairwise
@@ -45,13 +41,14 @@ walks.
 
 ## Implementation notes
 
-Weak duality is counting: each member of a packing visits a vertex of the separator, and the
-separator vertex `v` is visited by at most `c v` members. For finite arrow types, apply
-max-flow/min-cut to `TauCeti.vertexMengerCapacity`. A cut cheaper than the large capacity gives a
-vertex separator of exactly its weight, and the path part of an integral flow projects to a packing
-of its value (`TauCeti.PathCycleDecomposition.exists_paths_card_eq_val_vertexMenger`). For
-possibly infinite arrow types, first replace the family by one with a single arrow from `v` to
-`w` whenever `Q v w` is inhabited, which has walks with the same vertex sequences.
+The counting bound `TauCeti.card_le_sum_of_not_reachableAvoiding` from
+`TauCeti.Combinatorics.Network.Path.Family` gives weak duality. For finite arrow types, apply
+`TauCeti.Flow.exists_respectsVertexCapacity_val_eq` with capacity `TauCeti.vertexMengerBound c`
+on each arrow. Deleting all nonterminals costs less than this bound, so a minimum mixed separator
+contains no arrows. A maximum flow yields a packing of its value by
+`TauCeti.Flow.exists_paths_card_eq_val_card_filter_le`. For possibly infinite arrow types, first
+replace the family by one with a single arrow from `v` to `w` whenever `Q v w` is inhabited.
+This preserves the vertex sequences of walks.
 
 ## References
 
@@ -81,16 +78,22 @@ private theorem exists_paths_vertexSeparator_sum_eq_of_finite [Finite V] [Decida
       s ∉ X ∧ t ∉ X ∧ ¬ReachableAvoiding Q (X : Set V) s t ∧ ∑ v ∈ X, c v = k := by
   have := Fintype.ofFinite V
   have (x y : V) : Fintype (Q x y) := Fintype.ofFinite _
-  obtain ⟨f, S, hs, ht, hval⟩ := Flow.exists_val_eq_arrowSum
-    (s := (s, true)) (t := (t, false)) (by simp) (vertexMengerCapacity_nonneg (Q := Q) c s t)
-  obtain ⟨T, hsT, htT, hT⟩ := exists_arrowSum_vertexMengerCapacity_lt c hst hadj
-  obtain ⟨hsX, htX, hX, hweight⟩ := vertexSeparator_of_arrowSum_vertexMengerCapacity_lt
-    hst hs ht (hval ▸ (f.val_le_arrowSum hsT htT).trans_lt hT)
-  obtain ⟨D⟩ := nonempty_pathCycleDecomposition (f := f.toFun) f.mem_Icc.1
-  obtain ⟨k, P, hk, hp, -, husage⟩ := D.exists_paths_card_eq_val_vertexMenger hst
-  refine ⟨k, P, SplitHom.cutVertices S, hp, fun v hvs hvt ↦ (husage v hvs hvt).2,
-    hsX, htX, hX, ?_⟩
-  exact_mod_cast (hk.trans (hval.trans hweight)).symm
+  obtain ⟨f, hf, X, F, hXF, hval⟩ := Flow.exists_respectsVertexCapacity_val_eq (Q := Q)
+    (cap := fun _ _ _ ↦ vertexMengerBound c) (c := fun v ↦ (c v : ℤ)) hst
+    (fun _ _ _ ↦ (vertexMengerBound_pos c).le) fun _ _ _ ↦ Int.natCast_nonneg _
+  have hsep : IsMixedSeparator {v | v ≠ s ∧ v ≠ t} (∅ : Finset (Σ v w, Q v w)) s t :=
+    isMixedSeparator_empty_iff.2 ⟨by simp, by simp,
+      by simpa using not_reachableAvoiding_nonterminals hst hadj⟩
+  have hlt := hf.val_le hsep
+  rw [sum_empty, add_zero, hval] at hlt
+  obtain rfl : F = ∅ := (sum_add_sum_lt_vertexMengerBound_iff c X F).1
+    (hlt.trans_lt (sum_lt_vertexMengerBound c _))
+  obtain ⟨hs, ht, hX⟩ := isMixedSeparator_empty_iff.1 hXF
+  obtain ⟨k, P, hk, hP, -, hPv⟩ := f.exists_paths_card_eq_val_card_filter_le
+  refine ⟨k, P, X, hP, fun v hvs hvt ↦ ?_, hs, ht, hX, ?_⟩
+  · exact_mod_cast (hPv v hvs).trans (hf.le hvs hvt)
+  · rw [hval, sum_empty, add_zero] at hk
+    exact_mod_cast hk.symm
 
 /-- **Vertex-capacitated Menger's theorem for directed paths.** Let `s ≠ t` be vertices of an arrow
 family on a finite vertex type, with no arrow from `s` to `t`, and let `c v` be a capacity on every
