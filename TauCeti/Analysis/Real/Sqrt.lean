@@ -25,7 +25,8 @@ for `x ≤ 0`. Taking square roots in a bound `Z ≤ (K² / r) (T + T')` gives
 integer powers of `a`: `(√a)⁻¹ ^ n * a ^ p = (√a)⁻¹ ^ (n - 2p)` for `a > 0` and `2p ≤ n`, the
 normalisation that leaves a factor `(√N)⁻¹ ^ (n - 2p)` in a central limit theorem. For
 `0 ≤ x` the square root commutes with natural powers, `√(x ^ n) = √x ^ n`, which turns a bound
-in `√(q ^ n)` over a degree-`n` field extension into one in `√q ^ n`.
+in `√(q ^ n)` over a degree-`n` field extension into one in `√q ^ n`. The fourth
+power of the iterated square root is the identity, `√(√x) ^ 4 = x` for `0 ≤ x`.
 
 The rational square-root map `k ↦ 2√k / (1 + k)` has complementary square
 `((1 - k) / (1 + k))²` and inverts `k ↦ (1 - √(1 - k²)) / (1 + √(1 - k²))` up to sign.
@@ -96,6 +97,7 @@ original number; this builds unit parameters from positive reals.
 * `Real.inv_sqrt_pow_mul_pow`: `(√a)⁻¹ ^ n * a ^ p = (√a)⁻¹ ^ (n - 2p)` for `0 < a` and `2p ≤ n`.
 * `Real.map_inv_sqrt_sq_mul`: a ring homomorphism `f` out of `ℝ` satisfies `f (√a)⁻¹ ^ 2 * f a = 1`.
 * `Real.sqrt_pow`: `√(x ^ n) = √x ^ n` for `0 ≤ x`.
+* `Real.sqrt_sqrt_pow_four`: `√(√x) ^ 4 = x` for `0 ≤ x`.
 * `Real.sqrt_natCast_pow_self_pos`: `0 < √n ^ n` for every natural number `n`.
 * `Real.one_sub_sq_two_mul_sqrt_div_one_add`: the complementary square of `2√k / (1 + k)`.
 * `Real.sq_two_mul_sqrt_div_one_add_lt_one`: this square is less than `1` for `k ≠ 1`.
@@ -363,6 +365,10 @@ theorem map_inv_sqrt_sq_mul {R : Type*} [Semiring R] (f : ℝ →+* R) {a : ℝ}
 `√(x ^ n) = √x ^ n`. -/
 theorem sqrt_pow {x : ℝ} (hx : 0 ≤ x) (n : ℕ) : √(x ^ n) = √x ^ n := by
   rw [← sqrt_sq (pow_nonneg (sqrt_nonneg x) n), ← pow_mul, mul_comm, pow_mul, sq_sqrt hx]
+
+/-- The fourth power of the iterated square root `√(√x)` is `x` for `0 ≤ x`. -/
+theorem sqrt_sqrt_pow_four {x : ℝ} (hx : 0 ≤ x) : √(√x) ^ 4 = x := by
+  rw [show √(√x) ^ 4 = (√(√x) ^ 2) ^ 2 by ring, sq_sqrt (sqrt_nonneg _), sq_sqrt hx]
 
 /-- The power `√n ^ n` (the constant `n^{n/2}`) is positive; it is `1` for `n = 0`. -/
 theorem sqrt_natCast_pow_self_pos (n : ℕ) : 0 < √(n : ℝ) ^ n := by

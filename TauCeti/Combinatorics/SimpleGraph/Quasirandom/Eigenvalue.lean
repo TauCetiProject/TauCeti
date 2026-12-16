@@ -6,6 +6,7 @@ Authors: Bastiaan J Braams
 module
 
 public import TauCeti.Combinatorics.SimpleGraph.Quasirandom.Basic
+import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.CycleHom
 
 /-!
@@ -109,11 +110,6 @@ private theorem nonneg_of_sub_le_of_pow_four_le {p δ l : ℝ} (hp₀ : 0 ≤ p)
   have := pow_lt_pow_left₀ (show p < l by linarith) hp₀ (by norm_num : 4 ≠ 0)
   linarith
 
-/-- The fourth power of `√(√x)` is `x` for `x ≥ 0`. -/
-private theorem sqrt_sqrt_pow_four {x : ℝ} (hx : 0 ≤ x) : √(√x) ^ 4 = x := by
-  rw [show √(√x) ^ 4 = (√(√x) ^ 2) ^ 2 by ring, Real.sq_sqrt (Real.sqrt_nonneg _),
-    Real.sq_sqrt hx]
-
 /-- The scaled largest eigenvalue: if `0 ≤ p ≤ 1`, `0 ≤ l`, `p - δ ≤ l` and `l⁴ ≤ p⁴ + δ`, then
 `|l - p| ≤ (5δ)^(1/4)`. -/
 private theorem abs_sub_le_sqrt_sqrt {p δ l : ℝ} (hp₀ : 0 ≤ p) (hp₁ : p ≤ 1) (hl₀ : 0 ≤ l)
@@ -121,7 +117,7 @@ private theorem abs_sub_le_sqrt_sqrt {p δ l : ℝ} (hp₀ : 0 ≤ p) (hp₁ : p
   have hδ := nonneg_of_sub_le_of_pow_four_le hp₀ hlp hl₄
   set ε := √(√(5 * δ))
   have hε : 0 ≤ ε := Real.sqrt_nonneg _
-  have hε₄ : ε ^ 4 = 5 * δ := sqrt_sqrt_pow_four (by positivity)
+  have hε₄ : ε ^ 4 = 5 * δ := Real.sqrt_sqrt_pow_four (by positivity)
   rw [abs_sub_le_iff]
   constructor
   · -- `l⁴ ≤ p⁴ + δ ≤ p⁴ + ε⁴ ≤ (p + ε)⁴`
@@ -139,7 +135,7 @@ private theorem abs_le_sqrt_sqrt {p δ l x : ℝ} (hp₀ : 0 ≤ p) (hp₁ : p �
     (h : l ^ 4 + x ^ 4 ≤ p ^ 4 + δ) : |x| ≤ √(√(5 * δ)) := by
   have hδ := nonneg_of_sub_le_of_pow_four_le hp₀ hlp (by nlinarith [pow_two_nonneg (x ^ 2)])
   rw [← pow_le_pow_iff_left₀ (abs_nonneg _) (Real.sqrt_nonneg _) (by norm_num : 4 ≠ 0),
-    Even.pow_abs (by decide), sqrt_sqrt_pow_four (by positivity)]
+    Even.pow_abs (by decide), Real.sqrt_sqrt_pow_four (by positivity)]
   -- `p⁴ - l⁴ ≤ 4δ`
   have h4 : p ^ 4 - l ^ 4 ≤ 4 * δ := by
     rcases le_total p l with hle | hle
