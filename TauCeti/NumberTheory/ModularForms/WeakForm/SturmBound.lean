@@ -89,6 +89,8 @@ theorem IsWeakForm.eq_zero_of_sturm_bound {N : ℕ} [NeZero N] {f : ℍ → ℂ}
   have hPord : ((B : ℤ) : WithTop ℤ) < (laurentQExpansion N P).orderTop := by
     rw [hL, HahnSeries.orderTop_mul, hord]
     calc ((B : ℤ) : WithTop ℤ) = (((B : ℤ) - m * N : ℤ) : WithTop ℤ) + ((m * N : ℕ) : ℤ) := by
+          -- `WithTop ℤ` is not a ring, so `ring` cannot cancel `m N` there: prove the
+          -- cancellation in `ℤ` and transport it along the coercion with `exact_mod_cast`
           exact_mod_cast (show (B : ℤ) = (B - m * N) + ((m * N : ℕ) : ℤ) by push_cast; ring)
       _ < _ := WithTop.add_lt_add_right WithTop.coe_ne_top hlt
   have hP0 : P = 0 := by
