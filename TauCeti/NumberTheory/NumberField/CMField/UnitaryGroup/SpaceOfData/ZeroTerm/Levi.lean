@@ -288,20 +288,8 @@ theorem zeroTerm_dataWeilRep_of_smul_kVec {g : adelicUnitaryGroup E s}
   obtain ⟨z, hz⟩ := TauCeti.NumberField.IsCMField.exists_star_ne_self E
   obtain ⟨j, hj⟩ : ∃ j : Eˣ, star (j : E) = -j :=
     ⟨Units.mk0 (z - star z) (sub_ne_zero.mpr hz.symm), by simp⟩
-  -- `u = g m(a, g₀)⁻¹` fixes `k` and moves the core by vectors of `k`, so it is unipotent.
-  set m := D.adelicLevi (a, g₀)
-  have hmk (v) : m⁻¹ • D.kVec v = D.kVec (Prod.adelicMulVec
-      (((a.1⁻¹ : GL p (InfiniteAdeleRing E)) : Matrix p p (InfiniteAdeleRing E)),
-        ((a.2⁻¹ : GL p 𝔸ᶠ[E]) : Matrix p p 𝔸ᶠ[E])) v) := by
-    rw [inv_smul_eq_iff, adelicLevi_smul_kVec]
-    simp [Prod.adelicMulVec_apply, mulVec_mulVec]
-  have hmcore (w) : m⁻¹ • D.coreVec w = D.coreVec (g₀⁻¹ • w) := by
-    rw [inv_smul_eq_iff, adelicLevi_smul_coreVec, smul_inv_smul]
-  obtain ⟨c, b, hu⟩ := (D.exists_eq_adelicUnipotent_iff hj (g * m⁻¹)).2
-    ⟨fun v ↦ by simp [mul_smul, hmk, hk, Prod.adelicMulVec_apply, mulVec_mulVec],
-      fun w ↦ (hcore (g₀⁻¹ • w)).imp fun b hb ↦ by rw [mul_smul, hmcore, hb, smul_inv_smul]⟩
-  rw [mul_inv_eq_iff_eq_mul.mp hu,
-    D.zeroTerm_dataWeilRep_adelicUnipotent_mul_adelicLevi W μ hθ h₄ h₇ hθ₀ hj]
+  obtain ⟨c, b, rfl⟩ := D.exists_eq_adelicUnipotent_mul_adelicLevi hj hk hcore
+  rw [D.zeroTerm_dataWeilRep_adelicUnipotent_mul_adelicLevi W μ hθ h₄ h₇ hθ₀ hj]
 
 end IsotropicSplitting
 
