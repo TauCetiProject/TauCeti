@@ -106,6 +106,8 @@ with a measurable random matrix `ω ↦ A ω` gives measurability of `ω ↦ cfc
   Hermitian matrices;
 * `TauCeti.tendsto_matrix_cfc_fun` — pointwise convergence of functions gives convergence of
   their functional calculi at every matrix;
+* `TauCeti.tendsto_matrix_cfc_smul_nhds_one` — for `f` continuous at the nonzero eigenvalues of
+  `A`, `cfc f (c • A) → cfc f A` as `c → 1`;
 * `TauCeti.measurable_matrix_cfc` — for continuous `f`, `A ↦ cfc f A` is measurable;
 * `TauCeti.measurable_matrix_cfc_of_tendsto` — the same for pointwise limits of continuous `f`;
 * `TauCeti.measurable_matrix_cfc_indicator` — for closed `Ω`, the spectral projector
@@ -499,6 +501,14 @@ theorem tendsto_matrix_cfc_fun {ι : Type*} {l : Filter ι} {F : ι → ℝ → 
     (hFf : ∀ t, Tendsto (fun k ↦ F k t) l (𝓝 (f t))) (A : Matrix n n 𝕜) :
     Tendsto (fun k ↦ cfc (F k) A) l (𝓝 (cfc f A)) :=
   tendsto_cfc_fun_of_finite_spectrum Matrix.finite_real_spectrum fun t _ ↦ hFf t
+
+/-- If `f` is continuous at every nonzero real eigenvalue of a square matrix `A`, then
+`cfc f (c • A) → cfc f A` as `c → 1`. No continuity at `0` is needed, since scaling fixes the
+eigenvalue `0`. (For a non-Hermitian `A` both sides are the junk value `0` near `c = 1`.) -/
+theorem tendsto_matrix_cfc_smul_nhds_one {f : ℝ → ℝ} {A : Matrix n n 𝕜}
+    (hf : ∀ t ∈ spectrum ℝ A, t ≠ 0 → ContinuousAt f t) :
+    Tendsto (fun c : ℝ ↦ cfc f (c • A)) (𝓝 1) (𝓝 (cfc f A)) :=
+  tendsto_cfc_smul_nhds_one_of_finite_spectrum A.finite_real_spectrum hf
 
 /-- **Measurability of the Hermitian functional calculus.** For a continuous `f : ℝ → ℝ`, the
 map `A ↦ cfc f A` is Borel measurable on `Matrix n n 𝕜`. It is continuous on the closed set of

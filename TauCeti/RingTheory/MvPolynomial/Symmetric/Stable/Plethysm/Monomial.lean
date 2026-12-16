@@ -31,7 +31,7 @@ multiplicity is nonnegative, `P = [l₀] + ⋯ + [l_(d-1)]` for a family `l` in 
 occurs `c_u` times, and `f[P]` is the value of `f` at `([l₀], …, [l_(d-1)])`.
 
 The polynomial ring `ℤ[σ]` is the integral monoid algebra of the monomials, with the line-monomial
-structure `TauCeti.PreLambdaStructure.mvPolynomial σ`; so for an integral polynomial
+structure `TauCeti.PreLambdaStructure.mvPolynomial (binomial ℤ) σ`; so for an integral polynomial
 `p = ∑ cₛ xˢ`, the plethysm `f[p]` is the plethysm by monomials `f[∑ cₛ [xˢ]]`.
 
 Integers count letters while elements of `N` are letters: with `q ∈ N`, `h₂[2] = 3` but
@@ -186,15 +186,15 @@ theorem toMultiplicative_plethysm_mvPolynomial {σ : Type*} (p : MvPolynomial σ
     (f : SymmetricFunction ℤ) :
     -- `MvPolynomial σ ℤ` is defined as `AddMonoidAlgebra ℤ (σ →₀ ℕ)`, so `toMultiplicative`
     -- applies to `p` directly
-    AddMonoidAlgebra.toMultiplicative ℤ (σ →₀ ℕ) (plethysm ℤ (mvPolynomial σ) p f) =
+    AddMonoidAlgebra.toMultiplicative ℤ (σ →₀ ℕ) (plethysm ℤ (mvPolynomial (binomial ℤ) σ) p f) =
       plethysmMonoidAlgebra ℤ (AddMonoidAlgebra.toMultiplicative ℤ (σ →₀ ℕ) p) f := by
   -- `toMultiplicative` sends the monomial `xˢ` to the line element `[s]`; the cast to a ring hom
   -- on `MvPolynomial σ ℤ` and the rewrite by `single_eq_monomial` use the same unfolding
-  have h := (mvPolynomialHom (Λ := lineMonomial (binomial ℤ) (Multiplicative (σ →₀ ℕ)))
+  have h := (mvPolynomialHomOfIsLine (Λ' := lineMonomial (binomial ℤ) (Multiplicative (σ →₀ ℕ)))
     (AddMonoidAlgebra.toMultiplicative ℤ (σ →₀ ℕ) : MvPolynomial σ ℤ →+* _) fun s => by
       simpa [← MvPolynomial.single_eq_monomial, of_apply] using
         isLine_lineMonomial_of isLine_binomial_one (Multiplicative.ofAdd s)).map_plethysm_int p f
-  rw [coe_mvPolynomialHom] at h
+  rw [coe_mvPolynomialHomOfIsLine] at h
   rw [plethysmMonoidAlgebra_int]
   exact h
 
