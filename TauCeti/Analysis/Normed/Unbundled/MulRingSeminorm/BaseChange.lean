@@ -139,8 +139,7 @@ private theorem extend_tmul (h : K) (a : A) : extend hK y hy (h ⊗ₜ a) = ‖h
 
 private theorem extend_smul (c : k) (t : K ⊗[k] A) :
     extend hK y hy (c • t) = ‖algebraMap k K c‖ * extend hK y hy t := by
-  rw [Algebra.smul_def, map_mul, Algebra.TensorProduct.algebraMap_apply, extend_tmul, map_one,
-    mul_one]
+  simp [Algebra.smul_def, extend_tmul]
 
 end Extend
 
@@ -151,8 +150,7 @@ private theorem comp_includeRight_algebraMap (z : MulRingSeminorm (K ⊗[k] A))
     (hz : ∀ h, z (h ⊗ₜ 1) = ‖h‖) (c : k) :
     z.comp (Algebra.TensorProduct.includeRight (R := k) (A := K)).toRingHom (algebraMap k A c) =
       ‖algebraMap k K c‖ := by
-  rw [comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-    Algebra.TensorProduct.includeRight_apply, ← Algebra.TensorProduct.tmul_one_eq_one_tmul, hz]
+  simp [hz]
 
 /-- A seminorm on `K ⊗[k] A` restricting to the norm on `K` is the extension of its restriction
 to `A`. -/
@@ -177,13 +175,11 @@ private theorem extend_comp_includeRight (z : MulRingSeminorm (K ⊗[k] A))
   have key : ι.comp (tensorToResidueField hK y hy) = z.residueMap := by
     refine Algebra.TensorProduct.ringHom_ext ?_ ?_
     · have := RingHom.ext_of_denseRange_div hK hyK.continuous hzK.continuous fun c ↦ by
-        rw [RingHom.comp_apply, baseToResidueField_algebraMap, hι, RingHom.comp_apply,
-          Algebra.TensorProduct.includeLeftRingHom_apply,
-          Algebra.TensorProduct.tmul_one_eq_one_tmul]
+        simp only [RingHom.comp_apply, baseToResidueField_algebraMap, hι]
+        simp [Algebra.TensorProduct.tmul_one_eq_one_tmul]
       ext h
-      rw [RingHom.comp_apply, RingHom.comp_apply, Algebra.TensorProduct.includeLeftRingHom_apply,
-        tensorToResidueField_tmul, map_one, mul_one]
-      exact congr($this h)
+      simpa only [RingHom.comp_apply, Algebra.TensorProduct.includeLeftRingHom_apply,
+        tensorToResidueField_tmul, map_one, mul_one] using congr($this h)
     · ext a
       refine (congrArg ι (tensorToResidueField_tmul hK y hy 1 a)).trans ?_
       rw [map_one, one_mul, hι]
@@ -227,8 +223,7 @@ theorem baseChangeEquiv_symm_apply
     (a : A) :
     ((baseChangeEquiv hK).symm z : MulRingSeminorm A) a =
       (z : MulRingSeminorm (K ⊗[k] A)) (1 ⊗ₜ a) := by
-  rw [baseChangeEquiv, Equiv.coe_fn_symm_mk, comp_apply, AlgHom.toRingHom_eq_coe,
-    RingHom.coe_coe, Algebra.TensorProduct.includeRight_apply]
+  simp [baseChangeEquiv]
 
 omit [CompleteSpace K] in
 /-- The elements of `K ⊗[k] A` that become elements of `A` after multiplication by an element of
@@ -246,8 +241,8 @@ private theorem IsFraction.add {t t' : K ⊗[k] A} (ht : IsFraction t) (ht' : Is
   obtain ⟨c, hc, s, hs⟩ := ht
   obtain ⟨c', hc', s', hs'⟩ := ht'
   refine ⟨c * c', by simpa using mul_ne_zero hc hc', c' • s + c • s', ?_⟩
-  rw [smul_add, mul_comm c c', mul_smul, hs, mul_comm c' c, mul_smul, hs', ← tmul_smul,
-    ← tmul_smul, tmul_add]
+  rw [tmul_add, tmul_smul, tmul_smul]
+  linear_combination (norm := module) c' • hs + c • hs'
 
 omit [CompleteSpace K] in
 private theorem isFraction_div_tmul (b c : k) (a : A) :
@@ -255,8 +250,8 @@ private theorem isFraction_div_tmul (b c : k) (a : A) :
   by_cases hc : algebraMap k K c = 0
   · simpa [hc] using isFraction_zero
   refine ⟨c, hc, b • a, ?_⟩
-  rw [smul_tmul', Algebra.smul_def, mul_div_cancel₀ _ hc, Algebra.algebraMap_eq_smul_one,
-    smul_tmul]
+  rw [smul_tmul', Algebra.smul_def, mul_div_cancel₀ _ hc]
+  simp [Algebra.algebraMap_eq_smul_one, smul_tmul]
 
 /-- On an element `t` with `c • t = 1 ⊗ₜ s`, the extension of `y` is `y s / ‖algebraMap k K c‖`;
 in particular it depends continuously on `y`. -/
