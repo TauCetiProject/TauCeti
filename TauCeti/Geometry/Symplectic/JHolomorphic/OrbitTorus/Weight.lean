@@ -112,6 +112,10 @@ labels of all the covers of degree at most `N`, of which there are finitely many
   on the sign characters of the orbit torus.
 * `TauCeti.orbitTorusTwistSign_eq_of_sign_det_eq`: tori whose return maps have the same signs of
   `det (1 ∓ P)` have the same signs.
+* `TauCeti.orbitTorusTwistSign_neg`: the return map `-P` prescribes on `χ` the sign that `P`
+  prescribes on `χ + ι`, for the character `ι` nontrivial on the orbit only.
+* `TauCeti.orbitTorusTwistSign_negOnePow_smul`: more generally `(-1) ^ j P` prescribes on `χ` the
+  sign that `P` prescribes on `χ + j ι`.
 * `TauCeti.torusWeight_orbitTorusTwistSign_eq_not`: tori whose return maps have opposite signs of
   `det (1 - Q)` and the same sign of `det (1 + Q)` have opposite untwisted signs and the same twist
   index.
@@ -287,6 +291,37 @@ omit [IsStrictOrderedRing R] in
 theorem orbitTorusTwistSign_eq_one_of_apply_ne_zero (P : Matrix (Fin 2) (Fin 2) R)
     {χ : ℤ × ℤ →+ ZMod 2} (h : χ (1, 0) ≠ 0) : orbitTorusTwistSign P χ = 1 := by
   simp [orbitTorusTwistSign_def, h]
+
+omit [IsStrictOrderedRing R] in
+/-- **The signs prescribed by `-P`.** The return map `-P` prescribes on `χ` the sign that `P`
+prescribes on `χ + ι`, for the character `ι` nontrivial on the orbit only: `det (1 - (-P))` and
+`det (1 + (-P))` are `det (1 + P)` and `det (1 - P)`. -/
+theorem orbitTorusTwistSign_neg (P : Matrix (Fin 2) (Fin 2) R) (χ : ℤ × ℤ →+ ZMod 2) :
+    orbitTorusTwistSign (-P) χ =
+      orbitTorusTwistSign P (χ + prodIntAddMonoidHomEquiv (ZMod 2) (0, 1)) := by
+  obtain ⟨⟨a, b⟩, rfl⟩ := (prodIntAddMonoidHomEquiv (ZMod 2)).surjective χ
+  simp only [orbitTorusTwistSign_def, AddMonoidHom.add_apply, prodIntAddMonoidHomEquiv_apply,
+    one_smul, zero_smul, add_zero, zero_add, sub_neg_eq_add, ← sub_eq_add_neg]
+  -- A case check over the values of the character and the two signs.
+  generalize SignType.sign (1 - P).det = x
+  generalize SignType.sign (1 + P).det = y
+  revert a b x y
+  decide
+
+omit [IsStrictOrderedRing R] in
+/-- **The signs prescribed by `(-1) ^ j P`.** The return map `(-1) ^ j P` prescribes on `χ` the
+sign that `P` prescribes on `χ + j ι`, for the character `ι` nontrivial on the orbit only: only
+the parity of `j` matters, and for odd `j` this is `TauCeti.orbitTorusTwistSign_neg`. -/
+theorem orbitTorusTwistSign_negOnePow_smul (P : Matrix (Fin 2) (Fin 2) R) (j : ℤ)
+    (χ : ℤ × ℤ →+ ZMod 2) :
+    orbitTorusTwistSign (j.negOnePow • P) χ =
+      orbitTorusTwistSign P (χ + j • prodIntAddMonoidHomEquiv (ZMod 2) (0, 1)) := by
+  rw [← Int.cast_smul_eq_zsmul (ZMod 2)]
+  rcases j.even_or_odd with hj | hj
+  · rw [Int.negOnePow_even j hj, one_smul, ZMod.intCast_eq_zero_iff_even.2 hj, zero_smul,
+      add_zero]
+  · rw [Int.negOnePow_odd j hj, Units.neg_smul, one_smul, orbitTorusTwistSign_neg,
+      ZMod.intCast_eq_one_iff_odd.2 hj, one_smul]
 
 omit [IsStrictOrderedRing R] in
 /-- The signs that `Q` prescribes are those that `P` prescribes with the untwisted sign replaced by

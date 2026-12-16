@@ -114,7 +114,7 @@ theorem HasWeakFDerivOn.memLp_four (hd : finrank ℝ E ∈ Icc 2 4) {μ : Measur
   have hu2' := hu2.of_isAddHaarMeasure volume
   have hU' := hU.of_isAddHaarMeasure volume
   have hθ := div_four_mem_Icc hd.2
-  have h4 : MemLp u 4 volume := memLp_iff.2
+  have h4 : MemLp u 4 volume := (memLp_iff_eLpNorm_of_ne_zero (by norm_num)).2
     (((hu.of_isAddHaarMeasure volume).eLpNorm_four_le hd hu2' hU').trans_lt (ENNReal.mul_lt_top
       (ENNReal.mul_lt_top ENNReal.coe_lt_top
         (ENNReal.rpow_lt_top_of_nonneg (sub_nonneg.2 hθ.2) hu2'.eLpNorm_ne_top))
@@ -207,10 +207,13 @@ theorem memLp_toLpFourL_comp (hd : finrank ℝ E ∈ Icc 2 4) (hu : AEStronglyMe
     (hu2 : MemLp (fun t ↦ prev _ (u t)) ∞ ν) (hU : MemLp (fun t ↦ weakFDeriv _ (u t)) 2 ν) :
     MemLp (fun t ↦ toLpFourL hd (u t)) (8 / finrank ℝ E) ν := by
   have hθ := div_four_mem_Icc hd.2
-  exact memLp_iff.2 ((eLpNorm_toLpFourL_comp_le hd hu).trans_lt (ENNReal.mul_lt_top
-    (ENNReal.mul_lt_top ENNReal.coe_lt_top
-      (ENNReal.rpow_lt_top_of_nonneg (sub_nonneg.2 hθ.2) hu2.eLpNorm_ne_top))
-    (ENNReal.rpow_lt_top_of_nonneg hθ.1 hU.eLpNorm_ne_top)))
+  have hp : (8 / finrank ℝ E : ℝ≥0∞) ≠ 0 :=
+    (ENNReal.div_pos (by norm_num) (ENNReal.natCast_ne_top _)).ne'
+  exact (memLp_iff_eLpNorm_of_ne_zero hp).2
+    ((eLpNorm_toLpFourL_comp_le hd hu).trans_lt (ENNReal.mul_lt_top
+      (ENNReal.mul_lt_top ENNReal.coe_lt_top
+        (ENNReal.rpow_lt_top_of_nonneg (sub_nonneg.2 hθ.2) hu2.eLpNorm_ne_top))
+      (ENNReal.rpow_lt_top_of_nonneg hθ.1 hU.eLpNorm_ne_top)))
 
 end WeakDerivStep
 

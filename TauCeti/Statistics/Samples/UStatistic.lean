@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Expect
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import TauCeti.Statistics.Estimation.Unbiased
+import Mathlib.Data.Fin.Tuple.Embedding
 import Mathlib.Data.Fintype.CardEmbedding
 import Mathlib.Probability.HasLaw
 import TauCeti.MeasureTheory.Constructions.Pi
@@ -91,6 +92,22 @@ theorem uStatistic_eq_sum_embedding (m n : ℕ) (h : (Fin m → E) → ℝ) (x :
   rw [uStatistic_def, Finset.sum_subtype (p := Function.Injective) _ (fun _ ↦ by simp)]
   exact congrArg _ (Fintype.sum_equiv (Equiv.subtypeInjectiveEquivEmbedding (Fin m) (Fin n)) _ _
     fun _ ↦ rfl)
+
+/-- The U-statistic of order two is the average over the `n (n - 1)` ordered pairs of
+distinct sample indices. -/
+theorem uStatistic_two_eq_sum_offDiag (h : E → E → ℝ) (x : Fin n → E) :
+    uStatistic 2 n (fun w ↦ h (w 0) (w 1)) x = ((n * (n - 1) : ℕ) : ℝ)⁻¹ *
+      ∑ p ∈ (Finset.univ : Finset (Fin n)).offDiag, h (x p.1) (x p.2) := by
+  have h2 : n.descFactorial 2 = n * (n - 1) := by simp [Nat.descFactorial, mul_comm]
+  rw [uStatistic_eq_sum_embedding, h2]
+  congr 1
+  refine (Fintype.sum_equiv Function.Embedding.twoEmbeddingEquiv
+    (fun f ↦ h (x (f 0)) (x (f 1)))
+    (fun p ↦ h (x p.val.1) (x p.val.2)) fun _ ↦ rfl).trans ?_
+  rw [Finset.sum_set_coe (f := fun p : Fin n × Fin n ↦ h (x p.1) (x p.2))]
+  congr 1
+  ext p
+  simp
 
 /-- The U-statistic as the finite average `𝔼 f, h (x ∘ f)` over the embeddings
 `f : Fin m ↪ Fin n`; there are `n.descFactorial m` of them (`Fintype.card_embedding_eq`). For

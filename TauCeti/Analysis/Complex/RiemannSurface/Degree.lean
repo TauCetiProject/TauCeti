@@ -84,7 +84,9 @@ identity theorem (`TauCeti.RiemannSurface.not_eventuallyConst_of_ne` in
   point which is alone in its fibre has degree one. Together they give
   `TauCeti.RiemannSurface.degree_eq_one_iff_injective`. Conversely a biholomorphism is a finite
   holomorphic map, `Diffeomorph.toFiniteHolomorphicMap`, with local multiplicity and degree one,
-  `Diffeomorph.localMultiplicity_eq_one` and `Diffeomorph.degree_eq_one`.
+  `Diffeomorph.localMultiplicity_eq_one` and `Diffeomorph.degree_eq_one`. For a proper map,
+  `TauCeti.RiemannSurface.degree_eq_localMultiplicity_of_preimage_eq_singleton_of_isProperMap`
+  says that the degree is the local multiplicity at a point alone in its fibre.
 
 ## References
 
@@ -503,6 +505,14 @@ theorem FiniteHolomorphicMap.not_eventuallyConst (x : X) : ¬ EventuallyConst f 
 theorem localMultiplicity_pos (x : X) : 0 < localMultiplicity f x :=
   (localMultiplicity_pos_iff (.of_forall fun z ↦ f.holomorphic z)).2 (f.not_eventuallyConst x)
 
+/-- If a fibre of a proper finite holomorphic map to a connected Riemann surface is a singleton,
+its local multiplicity equals the degree. -/
+theorem degree_eq_localMultiplicity_of_preimage_eq_singleton_of_isProperMap [T2Space X]
+    [PreconnectedSpace Y] (hp : IsProperMap f) {x : X} {y : Y} (hfib : f ⁻¹' {y} = {x}) :
+    degree f = localMultiplicity f x := by
+  rw [← fiberMultiplicitySum_eq_degree_of_isProperMap f.holomorphic hp f.not_eventuallyConst y,
+    fiberMultiplicitySum_def, hfib, finsum_mem_singleton]
+
 /-- A holomorphic map from a compact connected Riemann surface which takes two distinct values is
 a finite holomorphic map: its fibres are finite by
 `TauCeti.RiemannSurface.finite_preimage_singleton`. -/
@@ -590,9 +600,9 @@ theorem degree_eq_fiber_sum (y : Y) :
 /-- If a fibre of a finite holomorphic map from a compact Riemann surface to a connected
 Riemann surface is a singleton, its local multiplicity equals the degree. -/
 theorem degree_eq_localMultiplicity_of_preimage_eq_singleton {x : X} {y : Y}
-    (hfib : f ⁻¹' {y} = {x}) : degree f = localMultiplicity f x := by
-  rw [← fiberMultiplicitySum_eq_degree f.holomorphic f.not_eventuallyConst y,
-    fiberMultiplicitySum_def, hfib, finsum_mem_singleton]
+    (hfib : f ⁻¹' {y} = {x}) : degree f = localMultiplicity f x :=
+  degree_eq_localMultiplicity_of_preimage_eq_singleton_of_isProperMap f
+    f.holomorphic.continuous.isProperMap hfib
 
 omit [PreconnectedSpace Y] in
 /-- Every local multiplicity of a finite holomorphic map from a compact Riemann surface

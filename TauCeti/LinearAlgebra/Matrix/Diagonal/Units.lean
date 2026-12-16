@@ -58,7 +58,7 @@ variable {ι R K : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- The matrix `W.map (algebraMap R K) * diag (d i)` as a unit of `Matrix ι ι K`. -/
 def mapMulDiagonalUnit (W : (Matrix ι ι R)ˣ) (d : ι → Kˣ) : (Matrix ι ι K)ˣ :=
-  Units.map (algebraMap R K).mapMatrix.toMonoidHom W * TauCeti.diagGL d
+  Units.map (algebraMap R K).mapMatrix.toMonoidHom W * Matrix.GeneralLinearGroup.diagonal d
 
 @[simp]
 theorem mapMulDiagonalUnit_val (W : (Matrix ι ι R)ˣ) (d : ι → Kˣ) :

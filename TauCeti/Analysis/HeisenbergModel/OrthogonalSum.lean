@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.HeisenbergModel.SelfDualLattice
 public import TauCeti.Analysis.HeisenbergModel.WeilOperators
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 import Mathlib.MeasureTheory.Integral.Prod
@@ -21,6 +22,8 @@ of `W₁` and `W₂`. Then `e` is a vacuum for the image of `μ₁ × μ₂`, wh
 which `e` is a vacuum, and the tensor product `(v ⊗ w) (φ (x₁, x₂)) = v x₁ * w x₂` is a bounded
 bilinear map `M(β₁, e₁) × M(β₂, e₂) → M(β, e)`, multiplicative for norms and for `⟨·, ·⟩`,
 compatible with the Heisenberg operators and with the Weil representations of product actions.
+For a product action, the cocycle of a multiplier that is the product of multipliers of the two
+summands is the product of their cocycles.
 
 The product `β₁ ⊠ β₂` of two Heisenberg data (`TauCeti.HeisenbergDatum.prod`), with the product
 vacuum, is their orthogonal sum along the identity.
@@ -39,6 +42,8 @@ vacuum, is their orthogonal sum along the identity.
 * `TauCeti.HeisenbergDatum.OrthogonalSum.isVacuum`,
   `TauCeti.HeisenbergDatum.OrthogonalSum.measurePreserving_equiv`: the product vacuum and its
   measure.
+* `TauCeti.HeisenbergDatum.OrthogonalSum.cocycle_eq_mul`: the cocycle of a product multiplier
+  is the product of the cocycles of the factors.
 * `TauCeti.HeisenbergDatum.OrthogonalSum.tmul_apply`,
   `TauCeti.HeisenbergDatum.OrthogonalSum.norm_tmul`,
   `TauCeti.HeisenbergDatum.OrthogonalSum.innerSL_tmul`,
@@ -46,9 +51,12 @@ vacuum, is their orthogonal sum along the identity.
   `TauCeti.HeisenbergDatum.OrthogonalSum.heisenbergRep_tmul`,
   `TauCeti.HeisenbergDatum.OrthogonalSum.weilRep_tmul`,
   `TauCeti.HeisenbergDatum.OrthogonalSum.exists_restriction`: the tensor product.
+* `TauCeti.HeisenbergDatum.OrthogonalSum.isSelfDualLattice`: if `Λ = S.equiv (Λ₁ × Λ₂)` with
+  `Λ₁`, `Λ₂` self-dual lattices, then `Λ` is self-dual.
 * `TauCeti.HeisenbergDatum.OrthogonalSum.restriction_apply`,
-  `TauCeti.HeisenbergDatum.OrthogonalSum.integrated_eq_tmul_restriction`: the restriction
-  to the second summand.
+  `TauCeti.HeisenbergDatum.OrthogonalSum.integrated_eq_tmul_restriction`,
+  `TauCeti.HeisenbergDatum.OrthogonalSum.restriction_tmul`: the restriction to the second
+  summand.
 
 ## Provenance
 
@@ -98,6 +106,50 @@ theorem OrthogonalSum.prod_equiv (β₁ : HeisenbergDatum W₁) (β₂ : Heisenb
     (e₁ : W₁ → ℂ) (e₂ : W₂ → ℂ) :
     (OrthogonalSum.prod β₁ β₂ e₁ e₂).equiv = ContinuousAddEquiv.refl (W₁ × W₂) :=
   (rfl)
+
+section SelfDualLattice
+
+variable {β : HeisenbergDatum W} {β₁ : HeisenbergDatum W₁} {β₂ : HeisenbergDatum W₂}
+  {e : W → ℂ} {e₁ : W₁ → ℂ} {e₂ : W₂ → ℂ} {I I₁ I₂ : Type*} [AddCommGroup I] [AddCommGroup I₁]
+  [AddCommGroup I₂] {φ : I →+ W} {φ₁ : I₁ →+ W₁} {φ₂ : I₂ →+ W₂}
+
+/-- **Orthogonal sums of self-dual lattices are self-dual.** If `ψ : I₁ × I₂ ≃ I` reads the
+lattice `Λ = φ(I)` as `S.equiv (Λ₁ × Λ₂)`, and `Λ₁`, `Λ₂` are self-dual, then so is `Λ`. -/
+theorem OrthogonalSum.isSelfDualLattice (S : β.OrthogonalSum β₁ β₂ e e₁ e₂)
+    (hφ₁ : β₁.IsSelfDualLattice φ₁) (hφ₂ : β₂.IsSelfDualLattice φ₂) (ψ : I₁ × I₂ ≃ I)
+    (hψ : ∀ p, φ (ψ p) = S.equiv (φ₁ p.1, φ₂ p.2)) : β.IsSelfDualLattice φ := by
+  have hψ₀ : ψ 0 = 0 := by
+    obtain ⟨q, hq⟩ := ψ.surjective 0
+    have h : S.equiv (φ₁ q.1, φ₂ q.2) = S.equiv 0 := by rw [← hψ, hq, map_zero, map_zero]
+    obtain ⟨h₁, h₂⟩ := Prod.mk_eq_zero.1 (S.equiv.injective h)
+    have hq₀ : q = 0 := Prod.ext (hφ₁.eq_zero_of_forall _ fun _ ↦ by simp [h₁])
+      (hφ₂.eq_zero_of_forall _ fun _ ↦ by simp [h₂])
+    rwa [hq₀] at hq
+  refine ⟨fun a b ↦ ?_, fun x hx ↦ ?_, fun γ hγ ↦ ?_, fun K hK ↦ ?_⟩
+  · rw [← ψ.apply_symm_apply a, ← ψ.apply_symm_apply b, hψ, hψ, S.apply_equiv_equiv,
+      hφ₁.apply_eq_one, hφ₂.apply_eq_one, one_mul]
+  · obtain ⟨⟨x₁, x₂⟩, rfl⟩ := S.equiv.surjective x
+    obtain ⟨a, rfl⟩ := hφ₁.mem_range_of_forall x₁ fun γ ↦ by
+      simpa [hψ, S.apply_equiv_equiv] using hx (ψ (γ, 0))
+    obtain ⟨b, rfl⟩ := hφ₂.mem_range_of_forall x₂ fun γ ↦ by
+      simpa [hψ, S.apply_equiv_equiv] using hx (ψ (0, γ))
+    exact ⟨ψ (a, b), hψ _⟩
+  · obtain ⟨⟨a, b⟩, rfl⟩ := ψ.surjective γ
+    have ha := hφ₁.eq_zero_of_forall a fun x ↦ by
+      simpa [hψ, S.apply_equiv_equiv] using hγ (S.equiv (x, 0))
+    have hb := hφ₂.eq_zero_of_forall b fun x ↦ by
+      simpa [hψ, S.apply_equiv_equiv] using hγ (S.equiv (0, x))
+    rw [ha, hb, ← hψ₀, Prod.mk_zero_zero]
+  · -- `φ⁻¹(K)` lies in the image under `ψ` of the product of the preimages of the projections.
+    have hK' := hK.image S.equiv.symm.continuous
+    refine (((hφ₁.finite_preimage _ (hK'.image continuous_fst)).prod
+      (hφ₂.finite_preimage _ (hK'.image continuous_snd))).image ψ).subset fun γ hγ ↦ ?_
+    have h := hψ (ψ.symm γ)
+    rw [ψ.apply_symm_apply] at h
+    exact ⟨ψ.symm γ, ⟨⟨_, ⟨_, hγ, rfl⟩, by simp [h]⟩, ⟨_, ⟨_, hγ, rfl⟩, by simp [h]⟩⟩,
+      ψ.apply_symm_apply γ⟩
+
+end SelfDualLattice
 
 namespace Representation
 
@@ -191,6 +243,40 @@ theorem integral_eq_integral_prod [β.IsVacuum μ e] [β₁.IsVacuum μ₁ e₁]
     {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] (f : W → X) :
     ∫ x, f x ∂μ = ∫ x : W₁ × W₂, f (S.equiv x) ∂μ₁.prod μ₂ :=
   (S.measurePreserving_equiv.integral_comp' (f := S.equiv.toMeasurableEquiv) f).symm
+
+/-- The cocycle of a multiplier that is a product along an orthogonal sum is the product of the
+cocycles of the factors: if `g` acts on `W` as `(π₁ g, π₂ g)` on `W₁ × W₂` and
+`Δ g = Δ₁ (π₁ g) * Δ₂ (π₂ g)`, then `c g h = c₁ (π₁ g) (π₁ h) * c₂ (π₂ g) (π₂ h)`. -/
+theorem cocycle_eq_mul [β.IsVacuum μ e] [β₁.IsVacuum μ₁ e₁] [β₂.IsVacuum μ₂ e₂]
+    {G G₁ G₂ : Type*} [Group G] [TopologicalSpace G] [DistribMulAction G W] [Group G₁]
+    [TopologicalSpace G₁] [DistribMulAction G₁ W₁] [Group G₂] [TopologicalSpace G₂]
+    [DistribMulAction G₂ W₂] (Δ : β.Multiplier μ G) (Δ₁ : β₁.Multiplier μ₁ G₁)
+    (Δ₂ : β₂.Multiplier μ₂ G₂) (π₁ : G →* G₁) (π₂ : G →* G₂)
+    (hΔ : ∀ g, Δ g = Δ₁ (π₁ g) * Δ₂ (π₂ g))
+    (h_smul : ∀ (g : G) (x : W₁ × W₂), g • S.equiv x = S.equiv (π₁ g • x.1, π₂ g • x.2))
+    (g h : G) :
+    Δ.cocycle e g h = Δ₁.cocycle e₁ (π₁ g) (π₁ h) * Δ₂.cocycle e₂ (π₂ g) (π₂ h) := by
+  let F₁ (a c : W₁) : ℂ :=
+    e₁ (π₁ h • a) * e₁ ((π₁ g * π₁ h) • c) * β₁ a c * e₁ (a + c)
+  let F₂ (b d : W₂) : ℂ :=
+    e₂ (π₂ h • b) * e₂ ((π₂ g * π₂ h) • d) * β₂ b d * e₂ (b + d)
+  have h_split (x y : W₁ × W₂) :
+      e (h • S.equiv x) * e ((g * h) • S.equiv y) * β (S.equiv x) (S.equiv y) *
+        e (S.equiv x + S.equiv y) = F₁ x.1 y.1 * F₂ x.2 y.2 := by
+    simp only [F₁, F₂, h_smul, ← map_add, S.vacuum_equiv, S.apply_equiv_equiv, map_mul,
+      Prod.fst_add, Prod.snd_add]
+    ring
+  -- Both integrals over `W` become integrals over `W₁ × W₂` of products, which split.
+  have h_int : ∫ x, ∫ y, e (h • x) * e ((g * h) • y) * β x y * e (x + y) ∂μ ∂μ =
+      (∫ a, ∫ c, F₁ a c ∂μ₁ ∂μ₁) * ∫ b, ∫ d, F₂ b d ∂μ₂ ∂μ₂ := by
+    rw [S.integral_eq_integral_prod (μ₁ := μ₁) (μ₂ := μ₂), ← integral_prod_mul]
+    refine integral_congr_ae (.of_forall fun x ↦ ?_)
+    dsimp only
+    rw [S.integral_eq_integral_prod (μ₁ := μ₁) (μ₂ := μ₂), ← integral_prod_mul]
+    exact integral_congr_ae (.of_forall fun y ↦ h_split x y)
+  rw [Multiplier.cocycle_def, Multiplier.cocycle_def, Multiplier.cocycle_def, h_int, hΔ g, hΔ h,
+    hΔ (g * h)⁻¹, map_inv, map_inv, map_mul, map_mul]
+  ring
 
 end Haar
 
@@ -352,6 +438,14 @@ theorem integrated_eq_tmul_restriction (u : ReproducingModel β μ e) :
     ((heisenbergRep (β := β) (μ := μ) (e := e)).restrictLeft S).integrated μ₁ e₁ v u =
       S.tmul μ v (S.restriction (μ₁ := μ₁) (μ₂ := μ₂) u) :=
   S.exists_restriction.choose_spec.2 v u
+
+/-- The restriction of a tensor product to the second summand is the second factor scaled by
+the value of the first factor at `0`: `r (v ⊗ w) = v 0 • w`. -/
+@[simp]
+theorem restriction_tmul : S.restriction (μ₁ := μ₁) (μ₂ := μ₂) (S.tmul μ v w) = v 0 • w := by
+  ext b
+  rw [restriction_apply, tmul_apply, S.equiv.symm_apply_apply,
+    ReproducingModel.smul_apply]
 
 variable [LocallyCompactSpace W] [LocallyCompactSpace W₁] [LocallyCompactSpace W₂]
 

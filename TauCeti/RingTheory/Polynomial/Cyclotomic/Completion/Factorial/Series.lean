@@ -122,7 +122,7 @@ theorem eventually_mk_sum_eq_proj_factorialSeries (b : ℕ → R[X]) (f : cycloI
       proj f (factorialSeries b) := by
   have h := (tendsto_sub_nhds_zero_iff.mpr (tendsto_fromPoly_sum_factorialSeries b))
   filter_upwards [(hasBasis_nhds_zero R _).tendsto_right_iff.mp h f trivial] with N hN
-  rwa [SetLike.mem_coe, RingHom.mem_ker, map_sub, proj_fromPoly, sub_eq_zero] at hN
+  rwa [SetLike.mem_coe, RingHom.mem_ker, RingHom.coe_coe, map_sub, proj_fromPoly, sub_eq_zero] at hN
 
 /-- **Finite projections of a factorial series.** Modulo `P_N`, the factorial series
 `∑_{n ≥ 0} b_n P_n` is the finite sum `∑_{n < N} b_n P_n`. -/

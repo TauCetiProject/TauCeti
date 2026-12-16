@@ -120,7 +120,7 @@ theorem addHaar_eq_dirac {V ι : Type*} [NormedAddCommGroup V] [NormedSpace ℝ 
     [MeasurableSpace V] [BorelSpace V] [Fintype ι] [IsEmpty ι]
     (b : Basis ι ℝ V) : b.addHaar = Measure.dirac 0 := by
   have : Subsingleton V := b.equivFun.injective.subsingleton
-  have hp : _root_.parallelepiped b = Set.univ := Set.Nonempty.eq_univ
+  have hp : _root_.parallelepiped ℝ b = Set.univ := Set.Nonempty.eq_univ
     ⟨0, (mem_parallelepiped_iff _ _).2 ⟨0, by simp, Subsingleton.elim _ _⟩⟩
   ext s -
   rcases s.eq_empty_or_nonempty with rfl | hs

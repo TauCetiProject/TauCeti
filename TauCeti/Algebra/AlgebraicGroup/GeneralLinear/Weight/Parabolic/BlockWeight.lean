@@ -33,6 +33,8 @@ All declarations below are in the `TauCeti.GeneralLinear` namespace.
 
 * `standardWeight`, `standardWeight_antitone`, and `standardWeight_lt_iff`: standard block
   weights and their decreasing-weight criterion.
+* `standardWeight_compl_singleton_lt_iff`: the label `{a}ᶜ` separates the coordinates `≤ a`
+  from the coordinates `> a`.
 * `standardWeight_map_revPerm_lt_iff`: reversing the label reverses the order of the weights.
 * `standardWeight_castSucc_eq_succ_iff`: adjacent weights are equal exactly at the selected
   indices.
@@ -129,6 +131,21 @@ theorem standardWeight_map_revPerm_lt_iff (J : Finset (Fin n)) (i j : Fin (n + 1
   · rintro ⟨b, hib, hbj, hbJ⟩
     refine ⟨b.rev, by rw [Fin.val_rev]; omega, by rw [Fin.val_rev]; omega, ?_⟩
     rwa [Fin.rev_rev]
+
+/-- **The weight of a maximal standard parabolic.** For the label `{a}ᶜ` omitting only `a`, the
+standard weight takes one value on the coordinates `≤ a` and a smaller one on the coordinates
+`> a`, so its weights drop exactly from the first block to the second. -/
+theorem standardWeight_compl_singleton_lt_iff (a : Fin n) (i j : Fin (n + 1)) :
+    standardWeight ({a}ᶜ : Finset (Fin n)) i < standardWeight ({a}ᶜ : Finset (Fin n)) j ↔
+      i ∉ Finset.Iic a.castSucc ∧ j ∈ Finset.Iic a.castSucc := by
+  rw [standardWeight_lt_iff]
+  simp only [Finset.mem_compl, Finset.mem_singleton, not_not, Finset.mem_Iic, Fin.le_def,
+    Fin.val_castSucc, not_le]
+  constructor
+  · rintro ⟨b, hjb, hbi, rfl⟩
+    exact ⟨hbi, hjb⟩
+  · rintro ⟨hi, hj⟩
+    exact ⟨a, hj, hi, rfl⟩
 
 /-- Equal weights on adjacent coordinates recover exactly the chosen label. -/
 @[simp]

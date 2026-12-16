@@ -539,10 +539,11 @@ include hq hS hl
 theorem memLp_integral_clm_apply_bilin (hu : MemLp u q (volume.restrict (Ioo 0 T)))
     (hv : MemLp v q (volume.restrict (Ioo 0 T))) :
     MemLp (fun t ↦ ∫ s in 0..t, S (t - s) (B (u s) (v s))) q (volume.restrict (Ioo 0 T)) :=
-  memLp_iff.2 <| (eLpNorm_clm_integral_clm_apply_bilin_le (P₂ := .id ℝ X) hq hS (.id ℝ X) hl
+  (memLp_iff_eLpNorm_of_ne_zero (ENNReal.coe_ne_zero.2 (two_pos.trans hq).ne')).2 <|
+    (eLpNorm_clm_integral_clm_apply_bilin_le (P₂ := .id ℝ X) hq hS (.id ℝ X) hl
     hu.aestronglyMeasurable hv.aestronglyMeasurable).trans_lt <|
       ENNReal.mul_lt_top (by finiteness) <| ENNReal.mul_lt_top
-        (memLp_iff.1 (D.comp_memLp' hu)) (memLp_iff.1 hv)
+        (D.comp_memLp' hu).eLpNorm_lt_top hv.eLpNorm_lt_top
 
 include hr hD
 

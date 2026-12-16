@@ -178,6 +178,8 @@ caps can be fed into the previous statement.
   `TauCeti.Floer.RawCap.transportAlong_id_eq_of_continuous`,
   `TauCeti.Floer.SphericalCapClass.transportAlong_eq_of_continuous`: transport is constant along
   a continuous family of free homotopies of loops ending at a fixed loop.
+* `TauCeti.Floer.RawCap.transportAlong_id_congr`: transport of the trivial cap along a free
+  homotopy of loops from a constant loop depends only on its values at the times in `(0, 1)`.
 * `TauCeti.Floer.RawCap.exists_continuous_transportAlong_fromPath_mk`: along a continuous family
   of free homotopies of loops, the transported caps of a continuous family of paths of loops are
   the classes of a continuous family of paths of loops.
@@ -675,6 +677,18 @@ theorem transportAlong_id_eq_of_continuous {c : I → X}
   exact transportAlong_fromPath_mk_eq_of_continuous (fun μ ↦ Path.refl (Path.refl (c μ)))
     ((hc.comp continuous_fst).congr fun q ↦ by simp) F hF
 
+
+/-- **Transport of the trivial cap depends only on the times in `(0, 1)`.** Transport of the
+trivial cap along two free homotopies of loops from constant loops at equal points to the same loop
+`γ₁`, agreeing at the times in `(0, 1)`, gives the same raw cap. The two points are equal only
+propositionally. -/
+theorem transportAlong_id_congr {x x' : X} (h : x' = x)
+    {F : HomotopyWith (Path.refl x).toContinuousMap γ₁.toContinuousMap fun g => g 0 = g 1}
+    {F' : HomotopyWith (Path.refl x').toContinuousMap γ₁.toContinuousMap fun g => g 0 = g 1}
+    (hF : ∀ ρ t : I, (ρ : ℝ) ∈ Set.Ioo 0 1 → F' (ρ, t) = F (ρ, t)) :
+    transportAlong F' (𝟙 _) = transportAlong F (𝟙 _) := by
+  subst h
+  rw [HomotopyWith.ext_of_mem_Ioo hF]
 
 open Filter in
 /-- **Deforming the cylinder of a free homotopy of loops.** Let `F` be the free homotopy of loops

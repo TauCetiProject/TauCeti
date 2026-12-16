@@ -63,7 +63,7 @@ theorem _root_.Ideal.height_symmetricAlgebra_eq_finrank_of_isMaximal
     P.height = Module.finrank k M := by
   let b := Module.Free.chooseBasis k M
   let e := (SymmetricAlgebra.equivMvPolynomial b).toRingEquiv
-  have : (P.map e).IsMaximal := Ideal.map_isMaximal_of_equiv e
+  have := Ideal.map_isMaximal_of_equiv e (p := P)
   rw [← e.height_map P, MvPolynomial.height_eq_natCard_of_isMaximal,
     Module.finrank_eq_nat_card_basis b]
 

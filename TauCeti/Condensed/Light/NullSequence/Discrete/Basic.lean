@@ -32,7 +32,7 @@ namespace ModuleCat
 variable {R : Type u} [Ring R] (M : ModuleCat.{u} R)
 
 private noncomputable def discreteSectionsEquivFinsupp :
-    (LocallyConstant.evalₗ R sequenceInfty :
+    (FunLike.evalLinearMap R (LocallyConstant liftedSequence.{u} M) sequenceInfty :
       LocallyConstant liftedSequence.{u} M →ₗ[R] M).ker ≃+
       (ℕ →₀ M) := by
   letI : TopologicalSpace M := ⊥
@@ -40,7 +40,7 @@ private noncomputable def discreteSectionsEquivFinsupp :
   letI : ContinuousConstSMul R M := ⟨fun _ ↦ continuous_of_discreteTopology⟩
   let e := TauCeti.OnePoint.finsuppLinearEquivKerEvalInfty ℕ R M
   let a :
-      (LocallyConstant.evalₗ R sequenceInfty :
+      (FunLike.evalLinearMap R (LocallyConstant liftedSequence.{u} M) sequenceInfty :
         LocallyConstant liftedSequence.{u} M →ₗ[R] M).ker ≃+
       (ContinuousMap.evalCLM R (∞ : OnePoint ℕ) : C(OnePoint ℕ, M) →L[R] M).ker :=
     { toFun := fun s ↦ ⟨⟨s.val ∘ liftedSequenceEquiv.symm,
@@ -54,7 +54,7 @@ private noncomputable def discreteSectionsEquivFinsupp :
           (f.val.continuous.comp liftedSequenceEquiv.continuous)⟩, by
         have hf : f.val ∞ = 0 := LinearMap.mem_ker.mp f.property
         apply LinearMap.mem_ker.mpr
-        simpa only [LocallyConstant.evalₗ_apply, LocallyConstant.coe_mk,
+        simpa only [FunLike.evalLinearMap_apply, LocallyConstant.coe_mk,
           Function.comp_apply, liftedSequenceEquiv_apply_infty] using hf⟩
       left_inv := fun s ↦ by
         apply Subtype.ext
@@ -71,7 +71,7 @@ private noncomputable def discreteSectionsEquivFinsupp :
   exact a.trans e.toAddEquiv.symm
 
 private lemma discreteSectionsEquivFinsupp_apply
-    (s : (LocallyConstant.evalₗ R sequenceInfty :
+    (s : (FunLike.evalLinearMap R (LocallyConstant liftedSequence.{u} M) sequenceInfty :
       LocallyConstant liftedSequence.{u} M →ₗ[R] M).ker) (n : ℕ) :
     discreteSectionsEquivFinsupp M s n = s.val (sequencePoint n) := by
   simp [discreteSectionsEquivFinsupp]
@@ -90,19 +90,20 @@ noncomputable def nullSeqHomEquivFinsupp :
       (congrArg (sections s) (inftyPoint_apply x))
   have mem_ker_iff (s : D.obj.obj (Opposite.op liftedSequence.{u})) :
       s ∈ (D.obj.map inftyPoint.op).hom.toAddMonoidHom.ker ↔
-        sections s ∈ (LocallyConstant.evalₗ R sequenceInfty).ker := by
+        sections s ∈
+          (FunLike.evalLinearMap R (LocallyConstant liftedSequence.{u} M) sequenceInfty).ker := by
     rw [AddMonoidHom.mem_ker, LinearMap.toAddMonoidHom_coe,
-      LinearMap.mem_ker, LocallyConstant.evalₗ_apply]
+      LinearMap.mem_ker, FunLike.evalLinearMap_apply]
     constructor
     · intro hs
       rw [← hrestrict s PUnit.unit, hs]
-      simp only [map_zero, LocallyConstant.zero_apply]
+      simp only [map_zero, zero_apply]
     · intro hs
       apply (ModuleCat.lightLocallyConstantSectionsEquiv M _).injective
       ext x
-      simpa only [map_zero, LocallyConstant.zero_apply] using (hrestrict s x).trans hs
+      simpa only [map_zero, zero_apply] using (hrestrict s x).trans hs
   let e : (D.obj.map inftyPoint.op).hom.toAddMonoidHom.ker ≃+
-      (LocallyConstant.evalₗ R sequenceInfty :
+      (FunLike.evalLinearMap R (LocallyConstant liftedSequence.{u} M) sequenceInfty :
         LocallyConstant liftedSequence.{u} M →ₗ[R] M).ker :=
     { toEquiv := sections.toEquiv.subtypeEquiv mem_ker_iff
       map_add' := fun s t ↦ Subtype.ext (map_add sections s.val t.val) }
@@ -136,7 +137,7 @@ lemma lightLocallyConstantSectionsEquiv_reducedLightFreeHomEquiv_sequenceInfty
   rw [← h]
   -- Kernel membership is stated for the underlying additive map of the restriction.
   erw [AddMonoidHom.mem_ker.mp (reducedLightFreeHomEquiv R (Under.mk inftyPoint.{u}) _ g).property]
-  rw [LinearEquiv.map_zero, LocallyConstant.zero_apply]
+  rw [LinearEquiv.map_zero, zero_apply]
 
 /-- A map of discrete coefficient modules acts coefficientwise on null sequences. -/
 @[simp]

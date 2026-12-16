@@ -118,7 +118,7 @@ private theorem exists_detector (v : Spv K) (x : L) :
     refine Valuation.map_sum_lt _ one_ne_zero fun k _ ↦ ?_
     rw [map_mul, map_pow]
     exact mul_lt_one_of_lt_of_le ((valuation_map_lt_one_iff hw _).mpr (hlt _ (by omega)))
-      (pow_le_one' hx _)
+      (pow_le_one hx _)
   · -- `x ^ D * u = -(c₀ + c₁ x + ⋯ + c_D x ^ D)`, dominated by its last term
     have hsplit : x ^ D * ∑ k ∈ Finset.range M, a (D + 1 + k) * x ^ (k + 1) =
         -∑ n ∈ Finset.range (D + 1), a n * x ^ n := by

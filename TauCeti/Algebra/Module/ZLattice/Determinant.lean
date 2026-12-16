@@ -77,6 +77,7 @@ diagonal (`Matrix.IsSymm.neg_one_pow_mul_det_modEq_zero_or_one`).
 * `ZLattice.IsIntegral.det_eq_card_discriminantGroup`: for integral `L`, `det L = |L^∨ ⧸ L|`.
 * `ZLattice.IsIntegral.finite_discriminantGroup`: for integral `L`, `L^∨ ⧸ L` is finite.
 * `ZLattice.IsIntegral.one_le_det`: for integral `L`, `1 ≤ det L`.
+* `ZLattice.IsIntegral.one_le_covolume`: a full integral lattice has covolume at least one.
 * `ZLattice.IsIntegral.det_toMatrix_integralForm`: for integral `L`, the integer Gram matrix of
   any `ℤ`-basis has determinant `|L^∨ ⧸ L|`.
 * `ZLattice.IsIntegral.card_quotient_smul_submoduleOf_dual`,
@@ -428,6 +429,14 @@ theorem IsIntegral.one_le_det (h : IsIntegral L) : 1 ≤ det L := by
   have := h.finite_discriminantGroup
   rw [h.det_eq_card_discriminantGroup]
   exact_mod_cast Nat.card_pos
+
+omit [DiscreteTopology L] [IsZLattice ℝ L] in
+/-- A full integral lattice has covolume at least one. -/
+theorem IsIntegral.one_le_covolume (h : IsIntegral L) (hspan : span ℝ (L : Set E) = ⊤) :
+    1 ≤ covolume L := by
+  have := h.discreteTopology
+  have : IsZLattice ℝ L := ⟨hspan⟩
+  exact (one_le_sq_iff₀ (covolume_pos L volume).le).mp (det_def L ▸ h.one_le_det)
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- For an integral full lattice `L`, the Gram matrix of a `ℤ`-basis `b` in the integer-valued

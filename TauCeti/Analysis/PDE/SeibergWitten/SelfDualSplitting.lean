@@ -69,7 +69,9 @@ imaginary form `i q(ψ)`, so `q(u₀) = ω / 4` is the identity `q(u₀) = i ω 
 * `coe_quadraticTwoForm_of_cliffordProjection_apply_eq_self`,
   `coe_quadraticTwoForm_of_cliffordProjection_apply_eq_zero`: `q(ψ) = (‖ψ‖² / 4) ω` on the range
   of `P_α` and `q(ψ) = -(‖ψ‖² / 4) ω` on its kernel.
-* `inner_quadraticTwoForm`: `⟪q(ψ), ω⟫ = (‖P_α ψ‖² - ‖P_β ψ‖²) / 2`.
+* `inner_quadraticTwoForm`: `⟪q(ψ), ω⟫ = (‖P_α ψ‖² - ‖P_β ψ‖²) / 2`, so
+  `⟪q(√r (φ + β)), ω⟫ = (r / 2) (‖φ‖² - ‖β‖²)` for `P_α φ = φ` and `P_α β = 0`
+  (`inner_quadraticTwoForm_sqrt_smul_add`).
 * `coe_quadraticTwoForm_add_of_cliffordProjection`: for `P_α φ = φ` and `P_α β = 0`,
   `q(φ + β) = ((‖φ‖² - ‖β‖²) / 4) ω + q'(φ, β)`, with `⟪q'(φ, β), ω⟫ = 0`
   (`inner_quadraticTwoFormPolar_of_cliffordProjection`).
@@ -529,6 +531,20 @@ theorem inner_quadraticTwoForm (ψ : positiveHalfSpinors o ρ) :
   norm_num [Complex.mul_re]
   ring
 
+/-- **The `ω`-component of `q(√r (φ + β))`**: for `P_α φ = φ` and `P_α β = 0`,
+`⟪q(√r (φ + β)), ω⟫ = (r / 2) (‖φ‖² - ‖β‖²)`. -/
+theorem inner_quadraticTwoForm_sqrt_smul_add {φ β : positiveHalfSpinors o ρ}
+    (hφ : cliffordProjection o ρ ω φ = φ) (hβ : cliffordProjection o ρ ω β = 0) {r : ℝ}
+    (hr : 0 ≤ r) :
+    ⟪(quadraticTwoForm o ρ hkl (((√r : ℝ) : ℂ) • (φ + β)) : ⋀[ℝ]^2 V), ω⟫ =
+      r / 2 * (‖φ‖ ^ 2 - ‖β‖ ^ 2) := by
+  have hPφ : cliffordProjection o ρ ω (φ + β) = φ := by rw [map_add, hφ, hβ, add_zero]
+  have hPβ : cliffordProjection o ρ (-ω) (φ + β) = β := by
+    rw [cliffordProjection_neg_apply, hPφ, add_sub_cancel_left]
+  rw [quadraticTwoForm_sqrt_smul o ρ hkl hr, Submodule.coe_smul, real_inner_smul_left,
+    inner_quadraticTwoForm o hQ hkl, hPφ, hPβ]
+  ring
+
 section SelfDualSkewAdjoint
 
 variable (hω : o.hodgeStar hkl ω = ω)
@@ -610,11 +626,7 @@ theorem inner_quadraticTwoForm_sqrt_smul_add_sub_smul {φ β : positiveHalfSpino
     (hr : 0 ≤ r) :
     ⟪(quadraticTwoForm o ρ hkl (((√r : ℝ) : ℂ) • (φ + β)) : ⋀[ℝ]^2 V) - (r / 4) • ω, ω⟫ =
       r / 2 * (‖φ‖ ^ 2 - ‖β‖ ^ 2 - 1) := by
-  have hPφ : cliffordProjection o ρ ω (φ + β) = φ := by rw [map_add, hφ, hβ, add_zero]
-  have hPβ : cliffordProjection o ρ (-ω) (φ + β) = β := by
-    rw [cliffordProjection_neg_apply, hPφ, add_sub_cancel_left]
-  rw [quadraticTwoForm_sqrt_smul o ρ hkl hr, Submodule.coe_smul, inner_sub_left,
-    real_inner_smul_left, real_inner_smul_left, inner_quadraticTwoForm o hQ hkl, hPφ, hPβ,
+  rw [inner_sub_left, inner_quadraticTwoForm_sqrt_smul_add o hQ hkl hφ hβ hr, real_inner_smul_left,
     real_inner_self_eq_norm_sq, hω₂]
   ring
 

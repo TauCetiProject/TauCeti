@@ -173,7 +173,8 @@ theorem eLpNorm_iSup_biSup_ofReal_le [LinearOrder ι] {ℱ : Filtration ι m0} [
       ⟨(zero_lt_one.trans hp).ne', ENNReal.sub_ne_top hp_top⟩).ne']
     exact le_top
   -- the terminal supremum is finite a.e., so it has a real version `U` with the same norm
-  have hGmem : MemLp G p μ := hGtop.lt_top
+  have hGmem : MemLp G p μ :=
+    (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans hp).ne').2 hGtop.lt_top
   have hGint : Integrable G μ := hGmem.integrable hp.le
   have hGfin : ∀ᵐ ω ∂μ, G ω < ∞ := ae_lt_top' hGm <| by
     simpa only [eNorm_eq_self] using (hasFiniteIntegral_iff_eNorm.1 hGint.hasFiniteIntegral).ne
@@ -183,7 +184,8 @@ theorem eLpNorm_iSup_biSup_ofReal_le [LinearOrder ι] {ℱ : Filtration ι m0} [
     refine eLpNorm_congr_eNorm_ae hUm hGm.aestronglyMeasurable ?_
     filter_upwards [hGfin] with ω hω
     rw [eNorm_eq_self, Real.eNorm_eq_ofReal ENNReal.toReal_nonneg, ENNReal.ofReal_toReal hω.ne]
-  have hUmem : MemLp U p μ := memLp_iff.2 (hUeq ▸ hGtop.lt_top)
+  have hUmem : MemLp U p μ :=
+    (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans hp).ne').2 (hUeq ▸ hGtop.lt_top)
   have hUint : Integrable U μ := hUmem.integrable hp.le
   have hug (i : κ) : u i T ≤ᵐ[μ] U := by
     filter_upwards [hGfin] with ω hω

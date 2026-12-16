@@ -121,7 +121,8 @@ private def basicOpenEvalAway : MvPolynomial (Fin (n + 1)) R →ₐ[R] 𝔏 :=
 
 /-- The polynomials of `I` and `Xₙ p - 1` lie in the kernel of `basicOpenEvalAway`. -/
 private theorem basicOpenIdeal_le_ker_basicOpenEvalAway :
-    I.basicOpenIdeal p ≤ RingHom.ker (basicOpenEvalAway I p) := by
+    I.basicOpenIdeal p ≤
+      RingHom.ker (basicOpenEvalAway I p : MvPolynomial (Fin (n + 1)) R →+* 𝔏) := by
   let φ : MvPolynomial (Fin n) R →ₐ[R] 𝔏 :=
     (IsScalarTower.toAlgHom R _ 𝔏).comp (Quotient.mkₐ R I)
   have hφ (r : MvPolynomial (Fin n) R) :
@@ -130,7 +131,7 @@ private theorem basicOpenIdeal_le_ker_basicOpenEvalAway :
     exact congrArg (fun f ↦ MvPolynomial.aeval f r) (funext fun j ↦ by simp [φ])
   refine basicOpenIdeal_le_iff.mpr ⟨map_le_iff_le_comap.mpr fun r hr ↦ ?_, ?_⟩
   · simp [hφ, φ, Ideal.Quotient.eq_zero_iff_mem.mpr hr]
-  · simp only [RingHom.mem_ker, map_sub, map_mul, map_one, hφ]
+  · simp only [RingHom.mem_ker, RingHom.coe_coe, map_sub, map_mul, map_one, hφ]
     simp only [basicOpenEvalAway, MvPolynomial.aeval_X, Fin.lastCases_last, φ, AlgHom.comp_apply,
       Quotient.mkₐ_eq_mk, IsScalarTower.coe_toAlgHom', sub_eq_zero,
       mul_comm (IsLocalization.Away.invSelf _)]
@@ -212,12 +213,13 @@ theorem mem_zeroLocus_basicOpenIdeal_iff {k K : Type*} [Field k] [Field K] [Alge
       Fin.init z ∈ MvPolynomial.zeroLocus K I ∧
         z (Fin.last n) * MvPolynomial.aeval (Fin.init z) p = 1 := by
   have hker {m : ℕ} (J : Ideal (MvPolynomial (Fin m) k)) (x : Fin m → K) :
-      x ∈ MvPolynomial.zeroLocus K J ↔ J ≤ RingHom.ker (MvPolynomial.aeval x) := by
+      x ∈ MvPolynomial.zeroLocus K J ↔
+        J ≤ RingHom.ker (MvPolynomial.aeval (R := k) x : MvPolynomial (Fin m) k →+* K) := by
     simp only [MvPolynomial.mem_zeroLocus_iff]
     exact forall₂_congr fun _ _ ↦ RingHom.mem_ker.symm
-  simp only [hker, basicOpenIdeal_le_iff, map_le_iff_le_comap, RingHom.mem_ker, map_sub, map_mul,
-    map_one, MvPolynomial.aeval_X, MvPolynomial.aeval_rename, sub_eq_zero, Function.comp_def,
-    Fin.init_def]
+  simp only [hker, basicOpenIdeal_le_iff, map_le_iff_le_comap, RingHom.mem_ker, RingHom.coe_coe,
+    map_sub, map_mul, map_one, MvPolynomial.aeval_X, MvPolynomial.aeval_rename, sub_eq_zero,
+    Function.comp_def, Fin.init_def]
   refine and_congr (forall₂_congr fun q _ ↦ ?_) Iff.rfl
   simp only [mem_comap, RingHom.mem_ker, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
     MvPolynomial.aeval_rename, Function.comp_def]

@@ -80,7 +80,7 @@ theorem mem_torsionBySet_annihilator_ker_of_mem_orthogonal
     (hadj : ∀ a : A, LinearMap.adjoint (Module.toModuleEnd ℂ (S := A) V a) ∈
       span ℂ (Set.range (Module.toModuleEnd ℂ (S := A) V))) {x : V}
     (hx : x ∈ (χ.jointEigenspace ℂ V)ᗮ) :
-    x ∈ torsionBySet A V ((RingHom.ker χ).annihilator : Set A) := by
+    x ∈ torsionBySet A V ((RingHom.ker (χ : A →+* 𝔬)).annihilator : Set A) := by
   rw [mem_torsionBySet_iff]
   rintro ⟨b, hb⟩
   have hy : b • x ∈ χ.jointEigenspace ℂ V := by
@@ -145,11 +145,11 @@ theorem mem_orthogonal_of_mem_torsionBySet_annihilator_ker [IsFractionRing 𝔬 
     [FaithfulSMul A V]
     (hadj : ∀ a : A, LinearMap.adjoint (Module.toModuleEnd ℂ (S := A) V a) ∈
       span ℂ (Set.range (Module.toModuleEnd ℂ (S := A) V))) {x : V}
-    (hx : x ∈ torsionBySet A V ((RingHom.ker χ).annihilator : Set A)) :
+    (hx : x ∈ torsionBySet A V ((RingHom.ker (χ : A →+* 𝔬)).annihilator : Set A)) :
     x ∈ (χ.jointEigenspace ℂ V)ᗮ := by
   have := IsDomain.of_faithfulSMul 𝔬 ℂ
   obtain ⟨t, ht, b, hb⟩ := χ.exists_smul_eq_smul_starProjection hadj
-  have hbann : b ∈ (RingHom.ker χ).annihilator := by
+  have hbann : b ∈ (RingHom.ker (χ : A →+* 𝔬)).annihilator := by
     refine mem_annihilator.2 fun r hr => eq_of_smul_eq_smul (α := V) fun v => ?_
     rw [smul_eq_mul, mul_comm, mul_smul, zero_smul, hb]
     exact χ.smul_eq_zero_of_mem_ker_of_mem_jointEigenspace hr
@@ -165,7 +165,7 @@ the vectors orthogonal to the joint eigenspace of `χ`. -/
 theorem mem_torsionBySet_annihilator_ker_iff [IsFractionRing 𝔬 ℂ] [FaithfulSMul A V]
     (hadj : ∀ a : A, LinearMap.adjoint (Module.toModuleEnd ℂ (S := A) V a) ∈
       span ℂ (Set.range (Module.toModuleEnd ℂ (S := A) V))) {x : V} :
-    x ∈ torsionBySet A V ((RingHom.ker χ).annihilator : Set A) ↔
+    x ∈ torsionBySet A V ((RingHom.ker (χ : A →+* 𝔬)).annihilator : Set A) ↔
       x ∈ (χ.jointEigenspace ℂ V)ᗮ :=
   ⟨χ.mem_orthogonal_of_mem_torsionBySet_annihilator_ker hadj,
     χ.mem_torsionBySet_annihilator_ker_of_mem_orthogonal hadj⟩
@@ -173,7 +173,7 @@ theorem mem_torsionBySet_annihilator_ker_iff [IsFractionRing 𝔬 ℂ] [Faithful
 /-- The `𝔬`-submodule of `V` killed by the kernel of `χ` is the range of the orthogonal
 projection onto the joint eigenspace of `χ`. -/
 private theorem restrictScalars_torsionBySet_ker_eq_range :
-    (torsionBySet A V (RingHom.ker χ)).restrictScalars 𝔬 = LinearMap.range
+    (torsionBySet A V (RingHom.ker (χ : A →+* 𝔬))).restrictScalars 𝔬 = LinearMap.range
       (((χ.jointEigenspace ℂ V).starProjection : V →ₗ[ℂ] V).restrictScalars 𝔬) := by
   ext v
   rw [restrictScalars_mem, χ.mem_torsionBySet_ker_iff, ← mem_jointEigenspace (K := ℂ),
@@ -186,8 +186,8 @@ private theorem restrictScalars_torsionBySet_annihilator_ker_eq_ker [IsFractionR
     [FaithfulSMul A V]
     (hadj : ∀ a : A, LinearMap.adjoint (Module.toModuleEnd ℂ (S := A) V a) ∈
       span ℂ (Set.range (Module.toModuleEnd ℂ (S := A) V))) :
-    (torsionBySet A V ((RingHom.ker χ).annihilator : Set A)).restrictScalars 𝔬 = LinearMap.ker
-      (((χ.jointEigenspace ℂ V).starProjection : V →ₗ[ℂ] V).restrictScalars 𝔬) := by
+    (torsionBySet A V ((RingHom.ker (χ : A →+* 𝔬)).annihilator : Set A)).restrictScalars 𝔬 =
+      LinearMap.ker (((χ.jointEigenspace ℂ V).starProjection : V →ₗ[ℂ] V).restrictScalars 𝔬) := by
   ext v
   simp [χ.mem_torsionBySet_annihilator_ker_iff hadj]
 
@@ -208,8 +208,8 @@ onto the congruence module `pr_Z(L) ⧸ (L ∩ Z)`; the class of `y` goes to the
 noncomputable def quotientTorsionBySetEquiv [IsFractionRing 𝔬 ℂ] [FaithfulSMul A V]
     (hadj : ∀ a : A, LinearMap.adjoint (Module.toModuleEnd ℂ (S := A) V a) ∈
       span ℂ (Set.range (Module.toModuleEnd ℂ (S := A) V))) (L : Submodule 𝔬 V) :
-    (L ⧸ (((torsionBySet A V (RingHom.ker χ)).restrictScalars 𝔬).comap L.subtype ⊔
-      ((torsionBySet A V ((RingHom.ker χ).annihilator : Set A)).restrictScalars 𝔬).comap
+    (L ⧸ (((torsionBySet A V (RingHom.ker (χ : A →+* 𝔬))).restrictScalars 𝔬).comap L.subtype ⊔
+      ((torsionBySet A V ((RingHom.ker (χ : A →+* 𝔬)).annihilator : Set A)).restrictScalars 𝔬).comap
         L.subtype)) ≃ₗ[𝔬]
       L.map (((χ.jointEigenspace ℂ V).starProjection : V →ₗ[ℂ] V).restrictScalars 𝔬) ⧸
         L.comap (L.map (((χ.jointEigenspace ℂ V).starProjection : V →ₗ[ℂ] V).restrictScalars

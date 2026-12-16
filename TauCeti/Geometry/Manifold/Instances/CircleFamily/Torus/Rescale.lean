@@ -207,7 +207,8 @@ theorem mfderiv_realRescale_apply {z : B × (ι → ℝ)}
       (fun z : B × (ι → ℝ) ↦ fun i ↦ (q i z.1 : ℝ) / p i z.1 * z.2 i) z w i =
         (q i z.1 : ℝ) / p i z.1 * w.2 i +
           mvfderiv IB (fun b ↦ (q i b : ℝ) / p i b) z.1 w.1 * z.2 i := fun i ↦ by
-    rw [← congrFun (mvfderiv_apply_eq_mfderiv_apply _ z w) i]
+    rw [← congrFun ((mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply _ z w).trans
+      (NormedSpace.fromTangentSpace_apply _ _)) i]
     rw [mvfderiv_apply_apply hs w i]
     have hm := mvfderiv_comp_fst_mul_comp_snd_apply (h := fun t : ι → ℝ ↦ t i) (hr i)
       (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι ↦ ℝ) i).mdifferentiableAt w

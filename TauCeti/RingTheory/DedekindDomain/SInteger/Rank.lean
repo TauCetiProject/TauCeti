@@ -101,7 +101,8 @@ theorem pow_mem_range_unitValuation (S : Set (HeightOneSpectrum R)) [Finite S]
   apply funext
   intro v
   apply Multiplicative.toAdd.injective
-  simpa [Set.unitValuation_apply, v.property, Int.toAdd_pow, mul_comm] using huval v.val
+  simpa [Set.unitValuation_apply, v.property, toAdd_pow, toAdd_zpow, smul_eq_mul, mul_comm] using
+    huval v.val
 
 /-- For a finite set S and finite class group, the S-unit valuation lattice has finite index
 in the integer tuples on S. -/

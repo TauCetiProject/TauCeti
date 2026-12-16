@@ -104,7 +104,7 @@ theorem martingale_sub_mul_integral (hX : IsLevyProcessInLaw X P) (hℱ : Strong
     (h1 : Integrable (X 1) P) :
     Martingale (fun t ω ↦ X t ω - t * ∫ ω, X 1 ω ∂P) ℱ P := by
   have := hX.isProbabilityMeasure
-  refine ⟨fun t ↦ (hℱ t).sub stronglyMeasurable_const, fun s t hst ↦ ?_⟩
+  refine ⟨fun t ↦ (hℱ t).sub stronglyMeasurable_const, fun {s t} hst ↦ ?_⟩
   set m := ∫ ω, X 1 ω ∂P
   -- `X t - t m` is the past value `X s - t m` plus an increment independent of `ℱ s`.
   have hD : Integrable (fun ω ↦ X t ω - X s ω) P :=
@@ -132,7 +132,7 @@ theorem martingale_cexp_div_charFun (hX : IsLevyProcessInLaw X P) (hℱ : Strong
     Martingale (fun t ω ↦ cexp (u * X t ω * I) / charFun (P.map (X t)) u) ℱ P := by
   have := hX.isProbabilityMeasure
   refine ⟨fun t ↦ (by fun_prop : Continuous fun x : ℝ ↦
-    cexp (u * x * I) / charFun (P.map (X t)) u).comp_stronglyMeasurable (hℱ t), fun s t hst ↦ ?_⟩
+    cexp (u * x * I) / charFun (P.map (X t)) u).comp_stronglyMeasurable (hℱ t), fun {s t} hst ↦ ?_⟩
   -- `e(X t) = e(X s) * e(X t - X s)` for `e x = exp (i u x)`, and the second factor is
   -- independent of `ℱ s`, with mean `charFun (X (t - s)) u`.
   have hint (Y : Ω → ℝ) (hY : Measurable Y) (c : ℂ) :
@@ -190,7 +190,7 @@ theorem martingale_sq_sub_mul_variance (hX : IsLevyProcessInLaw X P)
   have hmem (t : ℝ≥0) : MemLp (fun ω ↦ X t ω - t * m) 2 P :=
     (hX.memLp_eval one_ne_zero h1 t).sub (memLp_const _)
   refine ⟨fun t ↦ (((hℱ t).sub stronglyMeasurable_const).pow 2).sub stronglyMeasurable_const,
-    fun s t hst ↦ ?_⟩
+    fun {s t} hst ↦ ?_⟩
   -- By the martingale property of `X t - t m`, the conditional square is the past square plus
   -- the conditional square of the increment, a function of `X t - X s` independent of `ℱ s`.
   have hsq : P[fun ω ↦ (X t ω - t * m) ^ 2 | ℱ s] =ᵐ[P] fun ω ↦ (X s ω - s * m) ^ 2 +

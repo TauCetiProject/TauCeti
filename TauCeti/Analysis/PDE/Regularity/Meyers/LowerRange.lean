@@ -346,6 +346,7 @@ private theorem toReal_mul_one_sub_lt_two_of_forall_eLpNorm_gradient_le {μ Lam 
   have hvq : MemLp (W1p.gradient (W1p.contDiffSMul (cylCutoff ((ε / 3) ^ 2)) hη hN
       (fun x _ => hηN x) (fun x _ => hgradN x) w)) q
       (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin (n + 2))))) :=
+    memLp_iff_eLpNorm_of_isFiniteMeasure.2 <|
     (hP (v := ⟨_, hv0⟩) ha ham hC heq).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top
       (ENNReal.add_lt_top.2 ⟨ENNReal.mul_lt_top ENNReal.coe_lt_top
         (MemLp.of_bound hfm c hfb).eLpNorm_lt_top, (MemLp.of_bound hGm c hGb).eLpNorm_lt_top⟩))

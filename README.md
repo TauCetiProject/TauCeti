@@ -176,6 +176,26 @@ the trusted Lake cache. Toolchain tags are security-audited except the older one
 [docs/toolchain-tags.md](docs/toolchain-tags.md#what-a-tag-promises). A toolchain tag without a trusted map builds from source. Tagged commits are the only TauCeti pins
 [Palomar](https://palomar-registry.org) accepts. See [docs/toolchain-tags.md](docs/toolchain-tags.md#which-commits-to-pin).
 
+Tau Ceti's lakefile declares that trusted cache, so a dependent project fetches Tau Ceti's oleans
+with no cache configuration of its own (Lean `v4.37.0-rc1` or later):
+
+```bash
+lake exe cache get                   # Mathlib's oleans
+lake cache get --package=TauCeti     # Tau Ceti's oleans, from the trusted cache
+lake build
+```
+
+Name the package: a bare `lake cache get` also asks Reservoir about every other dependency,
+including Mathlib's own, and exits nonzero when Reservoir has nothing for them. The command fetches
+the map published for the pinned tag. At an untagged commit it looks back at most 100 commits
+(`--max-revs=<n>` changes this) for a tagged one, which on `main` usually finds nothing, and the
+build compiles Tau Ceti from source. Setting `LAKE_ARTIFACT_CACHE=true` also makes `lake build`
+fetch them itself when `.lake/packages/TauCeti/.lake/build` is absent; it turns on Lake's shared
+artifact cache for every package in
+the workspace that does not set `enableArtifactCache` itself, including your own. A pin older than the
+`downloadCacheService` line in `lakefile.toml` does not declare the cache; move it to a snapshot tag
+that does.
+
 ## Mathlib dependency
 
 Although Tau Ceti and [Mathlib](https://leanprover-community.github.io/) differ both in the review mechanisms and in design standards, and while they target different mathematical goals, we envision a strong synergy between the two libraries. We hope to build overlapping communities around both libraries.
@@ -291,7 +311,9 @@ script discards a partial fetch and leaves you exactly where a from-scratch buil
 The cache stores each revision's outputs under the toolchain that built them, and the script looks
 back through ancestors of your checkout to find the nearest published one. So expect a full rebuild
 right after a `lean-toolchain` bump, when no ancestor has been published under the new toolchain
-yet, and expect a hit at other times.
+yet, and expect a hit at other times. `lake cache get` without `--service` does not help here: for
+Tau Ceti it reads the trusted cache declared in `lakefile.toml`, which holds only tagged commits and
+so usually has nothing near a working checkout of `main`; use the script.
 
 ## Roadmaps
 

@@ -196,9 +196,11 @@ variable {n : Type*} [Fintype n] [DecidableEq n] {A : Type*}
 /-- Inverse transpose inverts the entries of an invertible diagonal matrix. -/
 @[simp]
 theorem inverseTranspose_diagGL [CommSemiring A] (d : n → Aˣ) :
-    Matrix.GeneralLinearGroup.inverseTranspose (diagGL d) = diagGL (fun i => (d i)⁻¹) := by
+    Matrix.GeneralLinearGroup.inverseTranspose (GeneralLinearGroup.diagonal d) =
+        GeneralLinearGroup.diagonal (fun i => (d i)⁻¹) := by
   apply Units.ext
-  simp [Matrix.GeneralLinearGroup.coe_inverseTranspose, ← map_inv, diagGL_coe]
+  simp [Matrix.GeneralLinearGroup.coe_inverseTranspose, ← map_inv,
+      GeneralLinearGroup.coe_diagonal_apply]
 
 /-- Inverse transpose fixes every permutation matrix. -/
 @[simp]
