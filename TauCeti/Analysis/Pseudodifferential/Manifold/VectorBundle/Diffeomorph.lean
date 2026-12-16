@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Diffeomorphism.PushforwardOperator
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Semilinear
 import TauCeti.Analysis.Pseudodifferential.Manifold.Diffeomorph
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
-import TauCeti.Geometry.Manifold.PartitionOfUnity.Square
+import TauCeti.Geometry.Manifold.VectorBundle.Section.CutoffFrame.Square
 
 /-!
 # Pseudodifferential operators between bundles under diffeomorphisms
@@ -183,9 +183,8 @@ private theorem exists_mem_classicalPseudodifferentialOperators_sectionEntry_eq
   obtain ⟨K', hK', hPK', -⟩ := isSectionProperlySupported_iff.1
     (mem_sectionClassicalPseudodifferentialOperators_iff.1 hP).1 (Φ ⁻¹' K)
     (Φ.toHomeomorph.isCompact_preimage.2 hK)
-  obtain ⟨ι, _, c, g, hg, hg1⟩ := hK'.exists_sum_sq_eq_one 𝓘(ℝ, CoordinateSpace n)
-    (U := fun x ↦ (trivializationAt W F x).baseSet) fun x _ ↦
-      (trivializationAt W F x).open_baseSet.mem_nhds (FiberBundle.mem_baseSet_trivializationAt' x)
+  obtain ⟨ι, _, c, g, hg, hg1⟩ :=
+    hK'.exists_sum_sq_eq_one_trivializationAt 𝓘(ℝ, CoordinateSpace n) W F
   set b := Module.finBasis ℂ W
   have hg' (i : ι) : tsupport (g i) ⊆ (trivializationAt W F (c i)).baseSet := (hg i).2
   set σ : ι → Fin (Module.finrank ℂ W) → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ :=
