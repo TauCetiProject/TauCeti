@@ -59,13 +59,16 @@ None of it needs an exactness hypothesis on the constant field.
   some function.
 * `TauCeti.isFractionRing_holomorphyRing`: `F` is the field of fractions of `𝒪_S` as soon as
   some place lies outside `S`; in particular (`TauCeti.isFractionRing_holomorphyRing_setOf_mem`)
-  of the ring of functions regular wherever a transcendental `x` is.
+  of the ring of functions regular wherever a transcendental `x` is, and
+  (`TauCeti.isFractionRing_holomorphyRing_compl_setOf_mem`) of the semilocal ring of functions
+  regular at the poles of `x`.
 * `TauCeti.exists_pow_mul_mem_holomorphyRing`: a function regular at every place of `S` at which
   `x⁻¹` is regular, for some `x ∈ 𝒪_S`, is made regular on all of `S` by a power of `x`.
 * `TauCeti.dvd_holomorphyRing_iff_forall_ord_le`: divisibility in `𝒪_S` is the pointwise
   comparison of orders along `S`.
 * `TauCeti.isPrincipalIdealRing_holomorphyRing`: **Stichtenoth, Proposition 3.2.10** — the
-  holomorphy ring of a finite set of places is a principal ideal domain.
+  holomorphy ring of a finite set of places is a principal ideal domain, hence a Dedekind domain
+  (`TauCeti.isDedekindDomain_holomorphyRing_of_finite`).
 * `TauCeti.forall_algebraMap_mem_integers_holomorphyRing_iff`: a place is finite on `𝒪_S`
   exactly when it belongs to `S`, in the form the affine-model dictionary consumes.
 
@@ -226,6 +229,15 @@ theorem isFractionRing_holomorphyRing_setOf_mem (hF : IsFunctionField k F) {x : 
   obtain ⟨P, hP⟩ := Place.exists_ord_neg hF hx
   exact isFractionRing_holomorphyRing hF
     ⟨P, fun h ↦ (P.mem_integers_iff_ord_nonneg.mp h).not_gt hP⟩
+
+/-- **`F` is the field of fractions of the semilocal ring at the poles of `x`**, for `x`
+transcendental over `k`: the functions regular at every pole of `x` have `F` as fraction field,
+since `x` has a zero, which lies outside the poles of `x`. -/
+theorem isFractionRing_holomorphyRing_compl_setOf_mem (hF : IsFunctionField k F) {x : F}
+    (hx : Transcendental k x) :
+    IsFractionRing ↥(holomorphyRing {P : Place k F | x ∈ P.integers}ᶜ) F := by
+  obtain ⟨P, hP⟩ := Place.exists_ord_pos hF hx
+  exact isFractionRing_holomorphyRing hF ⟨P, by simpa using P.mem_integers_iff_ord_nonneg.mpr hP.le⟩
 
 /-! ### Clearing poles by a power of a function -/
 
@@ -474,6 +486,13 @@ theorem isPrincipalIdealRing_holomorphyRing (hS : S.Finite) :
           ((dvd_holomorphyRing_iff_forall_ord_le ht hw0).mpr fun P hP ↦ hmin P hP w hw hw0)
     · rw [Ideal.span_le, Set.singleton_subset_iff]
       exact htI
+
+/-- **`𝒪_S` is a Dedekind domain for a finite set `S` of places**, being a principal ideal
+domain (`TauCeti.isPrincipalIdealRing_holomorphyRing`). -/
+theorem isDedekindDomain_holomorphyRing_of_finite (hS : S.Finite) :
+    IsDedekindDomain ↥(holomorphyRing S) :=
+  have := isPrincipalIdealRing_holomorphyRing hS
+  inferInstance
 
 end Principal
 
