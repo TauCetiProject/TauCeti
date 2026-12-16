@@ -26,10 +26,11 @@ place.
 Every infinite place restricts to a real place on the maximal real subfield. Consequently, it
 ramifies over that subfield exactly when it is complex, without any algebraicity assumption.
 
-A field containing an element whose square is a negative rational is totally complex: a real
-embedding would send that element to a real square root of a negative number. A totally complex
-field, having only complex infinite places, is then unramified at every infinite place in any
-extension, and in degree `2` it has exactly one such place.
+An extension containing an even root of an element that is negative at every real place of the base
+is totally complex: a real embedding would send that root to a real even root of a negative number.
+In particular a field containing a square root of a negative rational is totally complex. A totally
+complex field, having only complex infinite places, is then unramified at every infinite place in
+any extension, and in degree `2` it has exactly one such place.
 
 Restricting a real place along a field embedding gives a real place, and the real embedding of the
 restriction is the composite of the embeddings. For an extension `L / k`, a place of `L` lies over
@@ -57,6 +58,8 @@ conjugate one, so the norms of their values at `x` multiply to `w x ^ w.mult`.
   maximal real subfield exactly when it is complex.
 * `NumberField.isTotallyReal_of_sq_ratCast_of_nonneg`: a nonnegative square generating the field
   forces total reality.
+* `NumberField.isTotallyComplex_of_pow_eq_of_neg`: an even root of an element negative at the real
+  places forces total complexity.
 * `NumberField.isTotallyComplex_of_sq_ratCast_of_neg`: a negative square forces total
   complexity.
 * `NumberField.isTotallyComplex_of_isAlgClosed`: an algebraically closed field, such as an
@@ -196,16 +199,35 @@ theorem isTotallyReal_of_sq_ratCast_of_nonneg [Algebra ℚ K] {x : K} {r : ℚ}
     exact Complex.zero_le_real.mpr (Rat.cast_nonneg.mpr hr)
   exact RingHom.ext (AlgHom.congr_fun halg)
 
+/-- The real embedding of the restriction of a real place `w` along `f` is the real embedding of
+`w` composed with `f`. -/
+@[simp]
+theorem InfinitePlace.embedding_of_isReal_comap {k : Type*} [Field k] (f : k →+* K)
+    {w : InfinitePlace K} (hw : w.IsReal) :
+    embedding_of_isReal (hw.comap f) = (embedding_of_isReal hw).comp f :=
+  RingHom.ext fun x ↦ Complex.ofReal_injective <| by
+    simp [comap_embedding_of_isReal _ (hw.comap f)]
+
+/-- **An even root of an element negative at the real places removes the real places.** If `b : k`
+is negative at every real place of `k` and its image in the extension `K` is an `n`-th power with
+`n` even, then every infinite place of `K` is complex. -/
+theorem isTotallyComplex_of_pow_eq_of_neg {k : Type*} [Field k] [Algebra k K] {n : ℕ}
+    (hn : Even n) {b : k}
+    (hb : ∀ (w : InfinitePlace k) (hw : w.IsReal), embedding_of_isReal hw b < 0)
+    {x : K} (hx : x ^ n = algebraMap k K b) : IsTotallyComplex K := by
+  -- A real embedding would carry `x` to a real `n`-th root of a negative number.
+  refine ⟨fun w ↦ not_isReal_iff_isComplex.1 fun hw ↦ ?_⟩
+  have h := hb (w.comap (algebraMap k K)) (hw.comap (algebraMap k K))
+  rw [InfinitePlace.embedding_of_isReal_comap (algebraMap k K) (hw := hw), RingHom.comp_apply, ← hx,
+    map_pow] at h
+  exact h.not_ge (hn.pow_nonneg _)
+
 /-- **A field with a negative square is totally complex.** If some `x : K` has `x² = r` for a
 negative rational `r`, then every infinite place of `K` is complex. -/
 theorem isTotallyComplex_of_sq_ratCast_of_neg [Algebra ℚ K] {x : K} {r : ℚ}
     (hx2 : x ^ 2 = algebraMap ℚ K r)
-    (hr : r < 0) : IsTotallyComplex K := by
-  -- A real embedding would carry `x` to a real square root of `r < 0`, which is impossible.
-  refine ⟨fun w ↦ isComplex_iff.mpr fun hφ ↦ hr.not_ge ?_⟩
-  have hsq : hφ.embedding x ^ 2 = (r : ℝ) := by
-    rw [← map_pow, hx2, eq_ratCast (algebraMap ℚ K), map_ratCast]
-  exact Rat.cast_nonneg.mp (hsq ▸ sq_nonneg _)
+    (hr : r < 0) : IsTotallyComplex K :=
+  isTotallyComplex_of_pow_eq_of_neg even_two (fun _ _ ↦ by simpa using hr) hx2
 
 /-- **An algebraically closed field is totally complex**: a real embedding would send a square
 root of `-1` to a real number whose square is `-1`. -/
@@ -354,15 +376,6 @@ theorem IsTotallyReal.nontrivial_ringHom_real [IsTotallyReal K]
   rw [← hφ.coe_embedding_apply, ← hψ.coe_embedding_apply, h]
 
 end NumberField
-
-/-- The real embedding of the restriction of a real place `w` along `f` is the real embedding of
-`w` composed with `f`. -/
-@[simp]
-theorem InfinitePlace.embedding_of_isReal_comap {k : Type*} [Field k] (f : k →+* K)
-    {w : InfinitePlace K} (hw : w.IsReal) :
-    embedding_of_isReal (hw.comap f) = (embedding_of_isReal hw).comp f :=
-  RingHom.ext fun x ↦ Complex.ofReal_injective <| by
-    simp [comap_embedding_of_isReal _ (hw.comap f)]
 
 /-- If the restriction of the place `InfinitePlace.mk φ` along `f` is real, its real embedding is
 `φ ∘ f`. Unlike `InfinitePlace.embedding_of_isReal_comap`, the place `InfinitePlace.mk φ` itself

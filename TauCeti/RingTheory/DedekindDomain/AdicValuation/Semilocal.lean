@@ -45,7 +45,8 @@ and separability instances below.
   `isIntegralClosure_adicCompletionIntegers_of_finite`,
   `finiteDimensional_adicCompletion_of_finite`, `isSeparable_adicCompletion_of_isSeparable`.
 * `finrank_adicCompletionIntegers_of_finite`, `finrank_adicCompletion_of_finite`,
-  `sum_finrank_adicCompletion_of_finite`, `algebraMap_norm_eq_prod_norm_adicCompletion`,
+  `sum_finrank_adicCompletion_of_finite`, `finrank_adicCompletion_le_finrank`,
+  `algebraMap_norm_eq_prod_norm_adicCompletion`,
   `algebraMap_trace_eq_sum_trace_adicCompletion`,
   `trace_adicCompletionSemilocalEquiv_symm_single_mul`.
 
@@ -326,6 +327,19 @@ theorem sum_finrank_adicCompletion_of_finite
       (fun P : v.asIdeal.primesOver B ↦ P.val.ramificationIdx R * P.val.inertiaDeg R)
       fun w ↦ by rw [liesOverEquivPrimesOver_apply],
     Ideal.sum_ramification_inertia_eq_finrank v.asIdeal B, IsFractionRing.finrank_eq R K B L]
+
+/-- **The local degree `[L_w : K_v]` is at most `[L : K]`.** -/
+theorem finrank_adicCompletion_le_finrank (w : HeightOneSpectrum B)
+    [w.asIdeal.LiesOver v.asIdeal] :
+    Module.finrank (v.adicCompletion K) (w.adicCompletion L) ≤ Module.finrank K L := by
+  classical
+  have : FaithfulSMul R B := FaithfulSMul.of_field_isFractionRing R B K L
+  let _ : Fintype {w : HeightOneSpectrum B // w.asIdeal.LiesOver v.asIdeal} := Fintype.ofFinite _
+  rw [← v.sum_finrank_adicCompletion_of_finite (K := K) (B := B) (L := L)]
+  exact Finset.single_le_sum
+    (f := fun w : {w : HeightOneSpectrum B // w.asIdeal.LiesOver v.asIdeal} ↦
+      Module.finrank (v.adicCompletion K) (w.val.adicCompletion L))
+    (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ ⟨w, inferInstance⟩)
 
 /-- **Injectivity of the field semilocal map** (with arbitrary residue fields). -/
 theorem adicCompletionSemilocalHom_injective :

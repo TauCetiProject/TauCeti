@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.BaseChange
 public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.InfinitePlace
 public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Invariant
+public import TauCeti.NumberTheory.NumberField.LocalGlobal.Completion
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 
 /-!
@@ -51,6 +52,8 @@ defined, for every field with its infinite places.
   vanish.
 * `TauCeti.ClassFieldTheory.infiniteInvAt_mem_torsionBy_two`: the archimedean invariants are
   killed by `2`.
+* `TauCeti.ClassFieldTheory.finiteInvAt_brBaseChange`: extension of number fields multiplies the
+  local invariants at the finite places by the local degrees.
 
 ## References
 
@@ -124,6 +127,18 @@ vanishes. -/
 theorem finiteInvAt_eq_zero_iff (v : HeightOneSpectrum (𝓞 K)) (x : Br K) :
     finiteInvAt K v x = 0 ↔ brBaseChange K (v.adicCompletion K) x = 0 := by
   rw [finiteInvAt_apply, map_eq_zero_iff _ (invMap _).injective]
+
+open scoped AdicCompletionExtension in
+/-- **Local invariants are multiplied by the local degree under extension of number fields**: for
+a place `w` of `L` above the place `v` of `K`, `inv_w (x ⊗ L) = [L_w : K_v] • inv_v x`. -/
+theorem finiteInvAt_brBaseChange (L : Type) [Field L] [NumberField L] [Algebra K L]
+    (v : HeightOneSpectrum (𝓞 K)) (w : HeightOneSpectrum (𝓞 L)) [w.asIdeal.LiesOver v.asIdeal]
+    (x : Br K) :
+    finiteInvAt L w (brBaseChange K L x) =
+      Module.finrank (v.adicCompletion K) (w.adicCompletion L) • finiteInvAt K v x := by
+  rw [finiteInvAt_apply, finiteInvAt_apply, brBaseChange_brBaseChange K L (w.adicCompletion L),
+    ← brBaseChange_brBaseChange K (v.adicCompletion K) (w.adicCompletion L),
+    brBaseChange_eq_brRes (v.adicCompletion K) (w.adicCompletion L) IsSepClosed.lift, invMap_brRes]
 
 end Finite
 
