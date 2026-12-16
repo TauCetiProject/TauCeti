@@ -28,9 +28,9 @@ open CategoryTheory
 
 namespace TauCeti.CommHopfAlgCat
 
-universe u v
+universe u v w
 
-variable {k : Type u} {K : Type v} [CommRing k] [CommRing K] [Algebra k K]
+variable {k : Type u} {K : Type w} [CommRing k] [CommRing K] [Algebra k K]
 variable [Module.FaithfullyFlat k K]
 
 /-- A faithfully flat base change preserves and reflects finiteness of the full scheme-theoretic

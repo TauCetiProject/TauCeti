@@ -201,15 +201,6 @@ noncomputable local instance centerAlgSpecMonoidal :
     (AlgebraicGeometry.algSpec (CommRingCat.of k)).Monoidal :=
   AlgebraicGeometry.braidedAlgSpec.toMonoidal
 
-/-- Mapping a Hopf-algebra morphism through `algSpec.mapGrp` is the morphism obtained by mapping it
-through the composite functor `hopfSpec`. -/
-private theorem algSpec_mapGrp_map_eq_hopfSpec_map {A B : _root_.CommHopfAlgCat.{u} k}
-    (f : A ⟶ B) :
-    (AlgebraicGeometry.algSpec (CommRingCat.of k)).mapGrp.map
-        ((commHopfAlgCatEquivCogrpCommAlgCat k).functor.map f).unop =
-      (AlgebraicGeometry.hopfSpec (CommRingCat.of k)).map f.op := by
-  simp only [Functor.comp_map, Functor.leftOp_map, Quiver.Hom.unop_op]
-
 /-- The isomorphism of centers commutes with their inclusions into the ambient affine group
 schemes. -/
 @[simp]
@@ -219,12 +210,16 @@ theorem centerGroupSchemeIso_hom_comp_centerGroupSchemeι (e : H ≅ K) :
           (centerCoordinateMap e.symm)).unop ≫ centerGroupSchemeι K =
       centerGroupSchemeι H ≫
         (AlgebraicGeometry.hopfSpec (CommRingCat.of k)).map e.inv.op := by
-  rw [algSpec_mapGrp_map_eq_hopfSpec_map]
-  simp only [centerGroupSchemeι]
-  rw [quotientSpecι_def, quotientSpecι_def,
-    ← (AlgebraicGeometry.hopfSpec (CommRingCat.of k)).map_comp,
-    ← (AlgebraicGeometry.hopfSpec (CommRingCat.of k)).map_comp,
-    ← op_comp, ← op_comp, mkQuotient_comp_centerCoordinateMap, Iso.symm_hom]
+  have h : (AlgebraicGeometry.hopfSpec (CommRingCat.of k)).map (centerCoordinateMap e.symm).op ≫
+      centerGroupSchemeι K =
+        centerGroupSchemeι H ≫ (AlgebraicGeometry.hopfSpec (CommRingCat.of k)).map e.inv.op := by
+    simp only [centerGroupSchemeι]
+    rw [quotientSpecι_def, quotientSpecι_def,
+      ← (AlgebraicGeometry.hopfSpec (CommRingCat.of k)).map_comp,
+      ← (AlgebraicGeometry.hopfSpec (CommRingCat.of k)).map_comp,
+      ← op_comp, ← op_comp, mkQuotient_comp_centerCoordinateMap, Iso.symm_hom]
+  -- `hopfSpec` abbreviates a composite functor, and the statement is its simp normal form.
+  simpa only [Functor.comp_map, Functor.leftOp_map, Quiver.Hom.unop_op] using h
 
 /-- The center-scheme isomorphism induced by the identity is the identity. -/
 @[simp]

@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Center.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Scheme.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.CentralPoint
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 
 /-!
@@ -29,20 +28,20 @@ quotient maps from the coordinate algebra of `G_K`. The two Hopf ideals cut out 
 over every `K`-algebra `A`: a point of `G_K(A)` is the same as a point of `G(A)`, and it is
 universally central for one group exactly when it is for the other.
 
-For a faithfully flat base change, such as an extension of fields, centrality of a closed subgroup
-scheme and triviality of the center can be tested after base change.
+For a faithfully flat base change, such as an extension of fields, triviality of the center can
+be tested after base change. Centrality of a closed subgroup scheme can be tested after such a
+base change as well, with no projectivity hypothesis
+(`TauCeti.CommHopfAlgCat.isCentral_baseChangeHopfIdeal_iff`).
 
 ## Main results
 
 * `TauCeti.CommHopfAlgCat.baseChangeHopfIdeal_centerDefiningIdeal`: the defining ideal of the
   center commutes with every base change.
-* `TauCeti.CommHopfAlgCat.isCentral_baseChangeHopfIdeal_iff`: a faithfully flat base change
-  preserves and reflects centrality of closed subgroup schemes.
 * `TauCeti.CommHopfAlgCat.centerDefiningIdeal_baseChange_eq_augmentation_iff`: a faithfully flat
   base change preserves and reflects triviality of the center.
 * `TauCeti.CommHopfAlgCat.centerCoordinateBaseChangeIso`: the coordinate isomorphism between
   the center after base change and the base change of the center.
-* `TauCeti.CommHopfAlgCat.mapIso_baseChange_quotientClosedSubgroup_centerDefiningIdeal`: the
+* `CommHopfAlgCat.mapIso_baseChange_quotientClosedSubgroup_centerDefiningIdeal`: the
   pullback of the closed subgroup scheme `Z(G) ≤ G` along `Spec S ⟶ Spec R` is `Z(G_S) ≤ G_S`.
 
 ## References
@@ -78,22 +77,6 @@ theorem baseChangeHopfIdeal_centerDefiningIdeal
   ext g
   rw [mem_quotientPointsSubgroup_baseChangeHopfIdeal_iff, mem_centerPointsSubgroup_iff,
     isCentralPoint_baseChangePointsMulEquiv_iff, mem_centerPointsSubgroup_iff]
-
-/-- A faithfully flat base change preserves and reflects centrality of closed subgroup
-schemes. -/
--- Do not index on the bundled carrier, whose coercion may reduce before simplification.
-@[simp]
-theorem isCentral_baseChangeHopfIdeal_iff [Module.FaithfullyFlat k K]
-    {H : _root_.CommHopfAlgCat.{v} k} [Module.Projective k H] (J : HopfIdeal k H) :
-    (baseChangeHopfIdeal (K := K) J).IsCentral
-      (H := no_index (baseChange (K := K) H : Type (max v w))) ↔ J.IsCentral := by
-  constructor
-  · intro hJ
-    apply (centerDefiningIdeal_le_iff H J).mp
-    apply (baseChangeHopfIdeal_le_iff_of_faithfullyFlat (K := K) _ _).mp
-    rw [baseChangeHopfIdeal_centerDefiningIdeal]
-    exact (centerDefiningIdeal_le_iff _ _).mpr hJ
-  · exact isCentral_baseChangeHopfIdeal
 
 /-- A faithfully flat base change preserves and reflects triviality of the scheme-theoretic
 center.
@@ -147,7 +130,7 @@ variable {R S : Type u} [CommRing R] [CommRing S] [Algebra R S]
 /-- **Scheme-level base change of the center.** For every homomorphism of commutative rings
 `R → S`, the base change of the closed subgroup scheme `Z(G) ≤ G = Spec H` along
 `Spec S ⟶ Spec R` agrees, under `hopfSpecBaseChangeGrpIso`, with `Z(G_S) ≤ G_S`. -/
-theorem mapIso_baseChange_quotientClosedSubgroup_centerDefiningIdeal
+theorem _root_.CommHopfAlgCat.mapIso_baseChange_quotientClosedSubgroup_centerDefiningIdeal
     (H : _root_.CommHopfAlgCat.{u} R) [Module.Projective R H] :
     ClosedSubgroupScheme.mapIso (AffineGroupSchemeCat.hopfSpecBaseChangeGrpIso (S := S) H)
         ((quotientClosedSubgroup H (centerDefiningIdeal H)).baseChange

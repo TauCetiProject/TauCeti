@@ -5,6 +5,8 @@ Authors: Codex
 -/
 module
 
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Representability
+import TauCeti.Algebra.TensorProduct.MapLinear
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Scheme.Basic
@@ -41,6 +43,8 @@ canonical; its compatibility with base change is in
 * `TauCeti.CommHopfAlgCat.centerGroupScheme`: the center as a closed affine group scheme.
 * `TauCeti.CommHopfAlgCat.mem_centerPointsSubgroup_iff`: its points are exactly the universally
   central points.
+* `TauCeti.CommHopfAlgCat.mem_centerDefiningIdeal_iff`: the center ideal consists of the elements
+  at which every universally central algebra-valued point vanishes.
 * `TauCeti.CommHopfAlgCat.centerDefiningIdeal_eq_augmentation_iff_forall_isCentralPoint_eq_one`:
   the center is trivial exactly when every universally central algebra-valued point is the
   identity.
@@ -82,7 +86,7 @@ private noncomputable def centerCoefficientIdeal : Ideal H :=
 
 private theorem centerCoefficientIdeal_le_ker_iff
     {A : Type w} [CommRing A] [Algebra k A] (g : H →ₐ[k] A) :
-    centerCoefficientIdeal (k := k) (H := H) ≤ RingHom.ker g.toRingHom ↔
+    centerCoefficientIdeal (k := k) (H := H) ≤ RingHom.ker (g : H →+* A) ↔
       ∀ (x : H) (φ : Module.Dual k H),
         g (LinearMap.tensorComponent φ (centerDefect (k := k) x)) = 0 := by
   rw [centerCoefficientIdeal, Ideal.span_le]
@@ -103,7 +107,7 @@ private theorem map_centerDefect_eq_zero_iff_isCentralPoint
 central. Projectivity is what lets the contractions detect that the point kills a defect. -/
 private theorem centerCoefficientIdeal_le_ker_iff_isCentralPoint [Module.Projective k H]
     {A : Type w} [CommRing A] [Algebra k A] (g : WithConv (H →ₐ[k] A)) :
-    centerCoefficientIdeal (k := k) (H := H) ≤ RingHom.ker g.ofConv.toRingHom ↔
+    centerCoefficientIdeal (k := k) (H := H) ≤ RingHom.ker (g.ofConv : H →+* A) ↔
       HopfAlgebra.IsCentralPoint g := by
   rw [centerCoefficientIdeal_le_ker_iff, ← map_centerDefect_eq_zero_iff_isCentralPoint]
   refine forall_congr' fun x ↦ ?_
@@ -111,9 +115,7 @@ private theorem centerCoefficientIdeal_le_ker_iff_isCentralPoint [Module.Project
   have hcomp (φ : Module.Dual k H) (z : H ⊗[k] H) :
       g.ofConv (LinearMap.tensorComponent φ z) =
         LinearMap.tensorComponent φ (Algebra.TensorProduct.map g.ofConv (AlgHom.id k H) z) := by
-    rw [← AlgHom.toLinearMap_apply (Algebra.TensorProduct.map g.ofConv (AlgHom.id k H)),
-      Algebra.TensorProduct.toLinearMap_map, TensorProduct.AlgebraTensorModule.map_eq,
-      LinearMap.tensorComponent_map]
+    rw [Algebra.TensorProduct.map_apply_eq_map, LinearMap.tensorComponent_map]
     simp
   simp_rw [hcomp]
   exact ⟨fun h ↦ TensorProduct.tensor_eq_of_forall_tensorComponent_eq fun φ ↦ by rw [h, map_zero],
@@ -121,113 +123,22 @@ private theorem centerCoefficientIdeal_le_ker_iff_isCentralPoint [Module.Project
 
 end Coefficients
 
-section DefiningIdeal
-
-variable {k : Type u} [CommRing k]
-variable {H : Type v} [CommRing H] [_root_.HopfAlgebra k H] [Module.Projective k H]
-
-private theorem centerCoefficientIdeal_counit_eq_zero {x : H}
-    (hx : x ∈ centerCoefficientIdeal (k := k) (H := H)) :
-    Coalgebra.counit (R := k) x = 0 := by
-  have he : HopfAlgebra.IsCentralPoint (1 : WithConv (H →ₐ[k] H)) :=
-    HopfAlgebra.isCentralPoint_one (R := k) (H := H) (A := H)
-  have hle : centerCoefficientIdeal (k := k) (H := H) ≤
-      RingHom.ker (1 : WithConv (H →ₐ[k] H)).ofConv.toRingHom :=
-    (centerCoefficientIdeal_le_ker_iff_isCentralPoint
-      (1 : WithConv (H →ₐ[k] H))).2 he
-  have hxzero := RingHom.mem_ker.mp (hle hx)
-  have hxzero' : (1 : WithConv (H →ₐ[k] H)) x = 0 := hxzero
-  rw [AlgHom.convOne_apply] at hxzero'
-  have := congrArg (Bialgebra.counitAlgHom k H) hxzero'
-  simpa only [map_zero, AlgHom.commutes, Algebra.algebraMap_self_apply] using this
-
-private theorem centerCoefficientIdeal_antipode_mem {x : H}
-    (hx : x ∈ centerCoefficientIdeal (k := k) (H := H)) :
-    HopfAlgebra.antipode k x ∈ centerCoefficientIdeal (k := k) (H := H) := by
-  let I := centerCoefficientIdeal (k := k) (H := H)
-  let q : H →ₐ[k] H ⧸ I := Ideal.Quotient.mkₐ k I
-  let g : WithConv (H →ₐ[k] H ⧸ I) := toConv q
-  have hgker : I ≤ RingHom.ker g.ofConv.toRingHom := by
-    simp [g, q, Ideal.Quotient.mkₐ_ker]
-  have hg : HopfAlgebra.IsCentralPoint g :=
-    (centerCoefficientIdeal_le_ker_iff_isCentralPoint g).1 hgker
-  have hginv : HopfAlgebra.IsCentralPoint g⁻¹ := hg.inv
-  have hle : I ≤ RingHom.ker g⁻¹.ofConv.toRingHom :=
-    (centerCoefficientIdeal_le_ker_iff_isCentralPoint g⁻¹).2 hginv
-  have hxzero := RingHom.mem_ker.mp (hle hx)
-  have hxzero' : g⁻¹ x = 0 := hxzero
-  rw [WithConv.algHom_inv_apply] at hxzero'
-  exact Ideal.Quotient.eq_zero_iff_mem.mp hxzero'
-
-private theorem centerCoefficientIdeal_comul_mem {x : H}
-    (hx : x ∈ centerCoefficientIdeal (k := k) (H := H)) :
-    Coalgebra.comul (R := k) x ∈
-      Ideal.leftTensorIdeal (R := k) (B := H)
-          (centerCoefficientIdeal (k := k) (H := H)) ⊔
-        Ideal.rightTensorIdeal (R := k) (A := H)
-          (centerCoefficientIdeal (k := k) (H := H)) := by
-  let I := centerCoefficientIdeal (k := k) (H := H)
-  let Q := H ⧸ I
-  let q : H →ₐ[k] Q := Ideal.Quotient.mkₐ k I
-  let ql : H →ₐ[k] Q ⊗[k] Q :=
-    (Algebra.TensorProduct.includeLeft (R := k) (S := k) (A := Q) (B := Q)).comp q
-  let qr : H →ₐ[k] Q ⊗[k] Q :=
-    (Algebra.TensorProduct.includeRight (R := k) (A := Q) (B := Q)).comp q
-  have hcompker (f : Q →ₐ[k] Q ⊗[k] Q) :
-      I ≤ RingHom.ker (f.comp q).toRingHom := by
-    intro y hy
-    rw [RingHom.mem_ker]
-    have hqy : q y = 0 := Ideal.Quotient.eq_zero_iff_mem.mpr hy
-    simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, AlgHom.comp_apply, hqy, map_zero]
-  have hqlker : I ≤ RingHom.ker ql.toRingHom :=
-    hcompker (Algebra.TensorProduct.includeLeft (R := k) (S := k) (A := Q) (B := Q))
-  have hqrker : I ≤ RingHom.ker qr.toRingHom :=
-    hcompker (Algebra.TensorProduct.includeRight (R := k) (A := Q) (B := Q))
-  have hql : HopfAlgebra.IsCentralPoint (toConv ql) :=
-    (centerCoefficientIdeal_le_ker_iff_isCentralPoint (toConv ql)).1 hqlker
-  have hqr : HopfAlgebra.IsCentralPoint (toConv qr) :=
-    (centerCoefficientIdeal_le_ker_iff_isCentralPoint (toConv qr)).1 hqrker
-  have hmulker : I ≤ RingHom.ker (toConv ql * toConv qr).ofConv.toRingHom :=
-    (centerCoefficientIdeal_le_ker_iff_isCentralPoint (toConv ql * toConv qr)).2
-      (hql.mul hqr)
-  have hconvzero : (toConv ql * toConv qr).ofConv x = 0 :=
-    RingHom.mem_ker.mp (hmulker hx)
-  have hproduct : Algebra.TensorProduct.lift ql qr (fun _ _ ↦ Commute.all _ _) =
-      Algebra.TensorProduct.map q q := by
-    ext <;> simp [ql, qr]
-  have hmapzero : Algebra.TensorProduct.map q q (Coalgebra.comul (R := k) x) = 0 := by
-    rw [AlgHom.convMul_apply, hproduct] at hconvzero
-    exact hconvzero
-  have hker : RingHom.ker (Algebra.TensorProduct.map q q : H ⊗[k] H →+* Q ⊗[k] Q) =
-      Ideal.leftTensorIdeal (R := k) (B := H) I ⊔
-        Ideal.rightTensorIdeal (R := k) (A := H) I := by
-    have hqker : RingHom.ker (q : H →+* Q) = I := Ideal.Quotient.mkₐ_ker k I
-    simpa only [hqker] using
-      AlgHom.ker_tensorProduct_map_eq_leftTensorIdeal_sup_rightTensorIdeal q q
-        (Ideal.Quotient.mkₐ_surjective k I) (Ideal.Quotient.mkₐ_surjective k I)
-  rw [← hker, RingHom.mem_ker, RingHom.coe_coe]
-  exact hmapzero
-
-/-- The Hopf ideal generated by the contractions of the cocommutativity defect. -/
-private noncomputable def centerCoefficientHopfIdeal : HopfIdeal k H :=
-  HopfIdeal.ofIdeal (centerCoefficientIdeal (k := k) (H := H))
-    (fun {x} hx ↦ centerCoefficientIdeal_comul_mem (k := k) (H := H) (x := x) hx)
-    (fun {x} hx ↦ centerCoefficientIdeal_counit_eq_zero (k := k) (H := H) (x := x) hx)
-    (fun {x} hx ↦ centerCoefficientIdeal_antipode_mem (k := k) (H := H) (x := x) hx)
-
-end DefiningIdeal
-
 variable {k : Type u} [CommRing k]
 
 /-- The Hopf ideal cutting out the center of an affine group scheme over a commutative ring `k`
 whose coordinate algebra is a projective `k`-module.
 
-Its quotient represents the universally central points of the group functor
-(`mem_centerPointsSubgroup_iff`), and `centerDefiningIdeal_le_iff` characterizes it as the
+It is generated by the contractions of the cocommutativity defect, and it is a Hopf ideal because
+the points killing these contractions are the universally central points, which form a subgroup
+over every value algebra. Its quotient represents the universally central points of the group
+functor (`mem_centerPointsSubgroup_iff`), and `centerDefiningIdeal_le_iff` characterizes it as the
 smallest central Hopf ideal. -/
 noncomputable def centerDefiningIdeal (H : _root_.CommHopfAlgCat.{v} k) [Module.Projective k H] :
     HopfIdeal k H :=
-  centerCoefficientHopfIdeal (k := k) (H := H)
+  HopfIdeal.ofIdealOfPointsSubgroup (centerCoefficientIdeal (k := k) (H := H))
+    (fun A ↦ HopfAlgebra.center k H A)
+    fun _ g ↦ HopfAlgebra.mem_center.trans
+      (centerCoefficientIdeal_le_ker_iff_isCentralPoint g).symm
 
 /-- The coordinate Hopf algebra of the center of an affine group. -/
 noncomputable abbrev centerCoordinateHopfAlgebra (H : _root_.CommHopfAlgCat.{v} k)
@@ -236,21 +147,50 @@ noncomputable abbrev centerCoordinateHopfAlgebra (H : _root_.CommHopfAlgCat.{v} 
 
 /-- The underlying ideal of the center is generated by the contractions of the cocommutativity
 defect. -/
-private theorem mem_centerDefiningIdeal_iff (H : _root_.CommHopfAlgCat.{v} k)
-    [Module.Projective k H] {x : H} :
-    x ∈ centerDefiningIdeal H ↔ x ∈ centerCoefficientIdeal (k := k) (H := H) :=
-  Iff.rfl
+private theorem centerDefiningIdeal_toIdeal (H : _root_.CommHopfAlgCat.{v} k)
+    [Module.Projective k H] :
+    (centerDefiningIdeal H).toIdeal = centerCoefficientIdeal (k := k) (H := H) :=
+  HopfIdeal.ofIdealOfPointsSubgroup_toIdeal _ _ _
+
+/-- The subgroup of algebra-valued points cut out by the center ideal. -/
+noncomputable abbrev centerPointsSubgroup (H : _root_.CommHopfAlgCat.{v} k) [Module.Projective k H]
+    (A : CommAlgCat.{w} k) : Subgroup (HopfAlgebra.points (R := k) (H := H) A) :=
+  quotientPointsSubgroup H (centerDefiningIdeal H) A
+
+/-- Membership in the represented center is universal centrality in the functor of points. -/
+@[simp↓]
+theorem mem_centerPointsSubgroup_iff (H : _root_.CommHopfAlgCat.{v} k) [Module.Projective k H]
+    (A : CommAlgCat.{w} k) (g : HopfAlgebra.points (R := k) (H := H) A) :
+    g ∈ centerPointsSubgroup H A ↔ HopfAlgebra.IsCentralPoint g := by
+  rw [mem_quotientPointsSubgroup_iff_toIdeal_le_ker, centerDefiningIdeal_toIdeal,
+    AlgHom.toRingHom_eq_coe, centerCoefficientIdeal_le_ker_iff_isCentralPoint]
+
+/-- An element lies in the center ideal exactly when every universally central algebra-valued
+point vanishes at it. -/
+theorem mem_centerDefiningIdeal_iff (H : _root_.CommHopfAlgCat.{v} k) [Module.Projective k H]
+    {x : H} :
+    x ∈ centerDefiningIdeal H ↔
+      ∀ (A : CommAlgCat.{v} k) (g : HopfAlgebra.points (R := k) (H := H) A),
+        HopfAlgebra.IsCentralPoint g → g.ofConv x = 0 := by
+  constructor
+  · intro hx A g hg
+    exact (mem_quotientPointsSubgroup_iff H (centerDefiningIdeal H) A g).1
+      ((mem_centerPointsSubgroup_iff H A g).2 hg) x hx
+  · intro h
+    -- The quotient map is the universal point of the center.
+    let A : CommAlgCat.{v} k := CommAlgCat.of k (H ⧸ (centerDefiningIdeal H).toIdeal)
+    let q : HopfAlgebra.points (R := k) (H := H) A :=
+      toConv (Ideal.Quotient.mkₐ k (centerDefiningIdeal H).toIdeal)
+    have hq : HopfAlgebra.IsCentralPoint q := by
+      rw [← mem_centerPointsSubgroup_iff, mem_quotientPointsSubgroup_iff]
+      exact fun y hy ↦ Ideal.Quotient.eq_zero_iff_mem.mpr (HopfIdeal.mem_toIdeal.mpr hy)
+    exact HopfIdeal.mem_toIdeal.mp (Ideal.Quotient.eq_zero_iff_mem.mp (h A q hq))
 
 /-- The Hopf ideal defining the center is central. -/
 theorem isCentral_centerDefiningIdeal (H : _root_.CommHopfAlgCat.{v} k) [Module.Projective k H] :
     (centerDefiningIdeal H).IsCentral := by
   rw [isCentral_iff_forall_isCentralPoint]
-  intro A g hg
-  apply (centerCoefficientIdeal_le_ker_iff_isCentralPoint g).1
-  intro x hx
-  rw [RingHom.mem_ker]
-  exact (mem_quotientPointsSubgroup_iff H (centerDefiningIdeal H) A g).1 hg x
-    ((mem_centerDefiningIdeal_iff H).2 hx)
+  exact fun A g hg ↦ (mem_centerPointsSubgroup_iff H A g).1 hg
 
 /-- **The center ideal is the smallest central Hopf ideal.** Equivalently, every central closed
 subgroup scheme of `Spec H` factors through the center. -/
@@ -260,23 +200,15 @@ theorem centerDefiningIdeal_le_iff (H : _root_.CommHopfAlgCat.{v} k) [Module.Pro
   constructor
   · intro h
     exact (isCentral_centerDefiningIdeal H).mono h
-  · intro hI
+  · intro hI x hx
     let A : CommAlgCat.{v} k := CommAlgCat.of k (H ⧸ I.toIdeal)
-    let q : WithConv (H →ₐ[k] A) := toConv (Ideal.Quotient.mkₐ k I.toIdeal)
+    let q : HopfAlgebra.points (R := k) (H := H) A := toConv (Ideal.Quotient.mkₐ k I.toIdeal)
     have hqmem : q ∈ quotientPointsSubgroup H I A := by
       rw [mem_quotientPointsSubgroup_iff]
-      intro x hx
-      exact Ideal.Quotient.eq_zero_iff_mem.mpr (HopfIdeal.mem_toIdeal.mpr hx)
-    have hqcentral : HopfAlgebra.IsCentralPoint q :=
-      isCentralPoint_of_mem_quotientPointsSubgroup H I hI A hqmem
-    have hle : centerCoefficientIdeal (k := k) (H := H) ≤
-        RingHom.ker q.ofConv.toRingHom :=
-      (centerCoefficientIdeal_le_ker_iff_isCentralPoint q).2 hqcentral
-    intro x hx
-    have hx' : x ∈ centerCoefficientIdeal (k := k) (H := H) :=
-      (mem_centerDefiningIdeal_iff H).1 hx
+      exact fun y hy ↦ Ideal.Quotient.eq_zero_iff_mem.mpr (HopfIdeal.mem_toIdeal.mpr hy)
     exact HopfIdeal.mem_toIdeal.mp <| Ideal.Quotient.eq_zero_iff_mem.mp <|
-      RingHom.mem_ker.mp (hle hx')
+      (mem_centerDefiningIdeal_iff H).1 hx A q
+        (isCentralPoint_of_mem_quotientPointsSubgroup H I hI A hqmem)
 
 /-- The center is the whole group exactly when the coordinate Hopf algebra is cocommutative. -/
 @[simp]
@@ -294,26 +226,6 @@ theorem centerDefiningIdeal_eq_bot_iff_isCocomm (H : _root_.CommHopfAlgCat.{v} k
       exact h
     · exact bot_le
 
-/-- The subgroup of algebra-valued points cut out by the center ideal. -/
-noncomputable abbrev centerPointsSubgroup (H : _root_.CommHopfAlgCat.{v} k) [Module.Projective k H]
-    (A : CommAlgCat.{w} k) : Subgroup (HopfAlgebra.points (R := k) (H := H) A) :=
-  quotientPointsSubgroup H (centerDefiningIdeal H) A
-
-/-- Membership in the represented center is universal centrality in the functor of points. -/
-@[simp↓]
-theorem mem_centerPointsSubgroup_iff (H : _root_.CommHopfAlgCat.{v} k) [Module.Projective k H]
-    (A : CommAlgCat.{w} k) (g : HopfAlgebra.points (R := k) (H := H) A) :
-    g ∈ centerPointsSubgroup H A ↔ HopfAlgebra.IsCentralPoint g := by
-  rw [mem_quotientPointsSubgroup_iff]
-  have hcoeff := centerCoefficientIdeal_le_ker_iff_isCentralPoint g
-  rw [← hcoeff]
-  constructor
-  · intro h x hx
-    rw [RingHom.mem_ker]
-    exact h x ((mem_centerDefiningIdeal_iff H).2 hx)
-  · intro h x hx
-    exact RingHom.mem_ker.mp (h ((mem_centerDefiningIdeal_iff H).1 hx))
-
 /-- Triviality of the represented center can be tested on all algebra-valued points. -/
 theorem centerDefiningIdeal_eq_augmentation_iff_forall_isCentralPoint_eq_one
     (H : _root_.CommHopfAlgCat.{v} k) [Module.Projective k H] :
@@ -330,29 +242,15 @@ theorem centerDefiningIdeal_eq_augmentation_iff_forall_isCentralPoint_eq_one
     apply le_antisymm
     · exact HopfIdeal.le_augmentation k H (centerDefiningIdeal H)
     intro x hx
-    let A : CommAlgCat.{v} k := CommAlgCat.of k (H ⧸ (centerDefiningIdeal H).toIdeal)
-    let q : HopfAlgebra.points (R := k) (H := H) A :=
-      toConv (Ideal.Quotient.mkₐ k (centerDefiningIdeal H).toIdeal)
-    have hqcentral : HopfAlgebra.IsCentralPoint q := by
-      rw [← mem_centerPointsSubgroup_iff]
-      rw [mem_quotientPointsSubgroup_iff]
-      intro y hy
-      exact Ideal.Quotient.eq_zero_iff_mem.mpr (HopfIdeal.mem_toIdeal.mpr hy)
-    have hq : q = 1 := h A q hqcentral
-    apply HopfIdeal.mem_toIdeal.mp
-    apply Ideal.Quotient.eq_zero_iff_mem.mp
-    have hxzero : Coalgebra.counit (R := k) x = 0 :=
-      (HopfIdeal.mem_augmentation k H).mp hx
-    calc
-      Ideal.Quotient.mkₐ k (centerDefiningIdeal H).toIdeal x = q.ofConv x := rfl
-      _ = (1 : HopfAlgebra.points (R := k) (H := H) A).ofConv x :=
-        congrArg (fun f : HopfAlgebra.points (R := k) (H := H) A => f.ofConv x) hq
-      _ = 0 := by simp [AlgHom.convOne_apply, hxzero]
+    rw [mem_centerDefiningIdeal_iff]
+    intro A g hg
+    rw [h A g hg]
+    simp [AlgHom.convOne_apply, (HopfIdeal.mem_augmentation k H).mp hx]
 
 /-- The represented center agrees with the center previously defined directly on the functor of
 points. -/
 theorem centerPointsSubgroup_eq_center (H : _root_.CommHopfAlgCat.{v} k) [Module.Projective k H]
-    (A : CommAlgCat.{v} k) :
+    (A : CommAlgCat.{w} k) :
     centerPointsSubgroup H A = HopfAlgebra.center k H A := by
   ext g
   rw [mem_centerPointsSubgroup_iff, HopfAlgebra.mem_center]

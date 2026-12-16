@@ -50,7 +50,7 @@ open CategoryTheory
 
 namespace TauCeti.CommHopfAlgCat
 
-universe u v
+universe u v w
 
 variable {k : Type u} [CommRing k]
 
@@ -61,7 +61,7 @@ theorem isNormal_centerDefiningIdeal (H : _root_.CommHopfAlgCat.{v} k) [Module.P
 
 section Pointwise
 
-variable (H : _root_.CommHopfAlgCat.{v} k) [Module.Projective k H] (A : CommAlgCat.{v} k)
+variable (H : _root_.CommHopfAlgCat.{v} k) [Module.Projective k H] (A : CommAlgCat.{w} k)
 
 /-- Locally expose normality of the represented center on points. -/
 local instance centerPointsSubgroupNormal : (centerPointsSubgroup H A).Normal :=
@@ -72,7 +72,7 @@ local instance centerPointsSubgroupNormal : (centerPointsSubgroup H A).Normal :=
 
 The fppf center quotient is obtained by assembling these groups into a presheaf and
 sheafifying. -/
-noncomputable abbrev centerPointwiseQuotient : GrpCat.{v} :=
+noncomputable abbrev centerPointwiseQuotient : GrpCat.{max v w} :=
   pointwiseQuotientGroup H (centerDefiningIdeal H) (isNormal_centerDefiningIdeal H) A
 
 /-- Locally expose the group structure carried by the bundled pointwise center quotient. -/
@@ -119,7 +119,7 @@ theorem centerPointwiseQuotientMk_surjective :
 /-- Extension of scalars sends a center-quotient class to the class of the extended point. -/
 @[simp]
 theorem mapPointwiseQuotient_centerPointwiseQuotientMk
-    {A B : CommAlgCat.{v} k} (φ : A ⟶ B)
+    {A B : CommAlgCat.{w} k} (φ : A ⟶ B)
     (g : HopfAlgebra.points (R := k) (H := H) A) :
     mapPointwiseQuotient H (centerDefiningIdeal H) (isNormal_centerDefiningIdeal H) φ
         (centerPointwiseQuotientMk H A g) =
