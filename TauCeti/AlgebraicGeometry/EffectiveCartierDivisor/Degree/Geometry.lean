@@ -41,7 +41,8 @@ fibres preserves codimension; the latter is `d + 1`.
   every `n < d`.
 * `smoothOfRelativeDimension_of_representableBy_relativeEffectiveCartierDegreeSubfunctor`, in
   the namespace `TauCeti.AlgebraicGeometry`: over a field, a representing scheme of `Divᵈ` is
-  smooth of relative dimension `d`.
+  smooth of relative dimension `d`; the chosen representing scheme `Divᵈ` carries this, and
+  properness over `k`, as instances.
 
 ## References
 
@@ -123,6 +124,14 @@ section Field
 variable {k : Type u} [Field k] {C : Scheme.{u}} {g : C ⟶ Spec (.of k)}
   [SmoothOfRelativeDimension 1 g] [IsProper g]
 
+/-- Over a field, the chosen scheme `Divᵈ` of effective divisors of degree `d` on a proper curve
+smooth of relative dimension one is proper over `k`. -/
+instance isProper_reprX_relativeEffectiveCartierDegreeSubfunctor (d : ℕ) :
+    IsProper (relativeEffectiveCartierDegreeSubfunctor g d).toFunctor.reprX.hom :=
+  isProper_of_representableBy_relativeEffectiveCartierDegreeSubfunctor d
+    (fun _ _ ↦ inferInstance)
+    (relativeEffectiveCartierDegreeSubfunctor g d).toFunctor.representableBy
+
 /-- **The scheme of effective divisors of a curve has dimension `d`.** Over a field `k`, a scheme
 representing the relative effective Cartier divisors of degree `d` on a proper curve smooth of
 relative dimension one is smooth of relative dimension `d` over `k`. -/
@@ -139,8 +148,6 @@ theorem smoothOfRelativeDimension_of_representableBy_relativeEffectiveCartierDeg
     let D := (relativeEffectiveCartierDegreeSubfunctor g d).toFunctor.reprX
     have := ih e₀
     have := SmoothOfRelativeDimension.smooth d D.hom
-    have := isProper_of_representableBy_relativeEffectiveCartierDegreeSubfunctor d
-      (fun _ _ ↦ inferInstance) e₀
     have := smooth_of_representableBy_relativeEffectiveCartierDegreeSubfunctor (d + 1)
       (fun _ _ ↦ inferInstance) e
     -- Point addition `p : Divᵈ ×_k C ⟶ Divᵈ⁺¹` is finite, flat and surjective, and its source
@@ -162,6 +169,14 @@ theorem smoothOfRelativeDimension_of_representableBy_relativeEffectiveCartierDeg
     rw [← Set.mem_singleton_iff.mp (Set.mem_preimage.mp hx),
       ← p.ringKrullDim_stalk_eq_of_flat_of_locallyQuasiFinite x]
     exact hZ.2 x hxc
+
+/-- Over a field, the chosen scheme `Divᵈ` of effective divisors of degree `d` on a proper curve
+smooth of relative dimension one is smooth of relative dimension `d` over `k`. -/
+instance smoothOfRelativeDimension_reprX_relativeEffectiveCartierDegreeSubfunctor (d : ℕ) :
+    SmoothOfRelativeDimension d
+      (relativeEffectiveCartierDegreeSubfunctor g d).toFunctor.reprX.hom :=
+  smoothOfRelativeDimension_of_representableBy_relativeEffectiveCartierDegreeSubfunctor d
+    (relativeEffectiveCartierDegreeSubfunctor g d).toFunctor.representableBy
 
 end Field
 
