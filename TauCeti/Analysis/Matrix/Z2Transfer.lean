@@ -23,7 +23,7 @@ which is positive.
 ## Main results
 
 * `TauCeti.z2Transfer`: the transfer matrix `T_β`.
-* `TauCeti.z2Transfer_diag`, `TauCeti.z2Transfer_off_diag`: the entries of `T_β`, on and
+* `TauCeti.z2Transfer_apply_eq`, `TauCeti.z2Transfer_apply_ne`: the entries of `T_β`, on and
   off the diagonal.
 * `TauCeti.z2Transfer_isHermitian`: `T_β` is symmetric.
 * `TauCeti.z2Transfer_mulVec_plus`, `TauCeti.z2Transfer_mulVec_minus`: the two eigenpairs.
@@ -61,12 +61,12 @@ theorem stringTension_def (β : ℝ) : stringTension β = -log (tanh β) :=
 
 /-- Diagonal entries of `T_β`. -/
 @[simp]
-theorem z2Transfer_diag (β : ℝ) (i : Fin 2) : z2Transfer β i i = exp β := by
+theorem z2Transfer_apply_eq (β : ℝ) (i : Fin 2) : z2Transfer β i i = exp β := by
   fin_cases i <;> simp [z2Transfer]
 
 /-- Off-diagonal entries of `T_β`. -/
 @[simp]
-theorem z2Transfer_off_diag {β : ℝ} {i j : Fin 2} (h : i ≠ j) :
+theorem z2Transfer_apply_ne {β : ℝ} {i j : Fin 2} (h : i ≠ j) :
     z2Transfer β i j = exp (-β) := by
   fin_cases i <;> fin_cases j <;> simp_all [z2Transfer]
 
