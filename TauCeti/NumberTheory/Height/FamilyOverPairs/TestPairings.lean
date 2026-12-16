@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import TauCeti.NumberTheory.Height.FamilyOverPairs.Basic
-import TauCeti.Analysis.InnerProductSpace.Projection.Basic
+import TauCeti.Analysis.InnerProductSpace.Projection.OrthogonalVector
 
 /-!
 # Inverse squared norms from test pairings

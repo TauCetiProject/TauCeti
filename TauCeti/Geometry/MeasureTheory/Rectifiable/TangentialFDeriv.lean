@@ -10,7 +10,7 @@ public import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
 public import TauCeti.Analysis.InnerProductSpace.RangeProjection
 import TauCeti.Analysis.Calculus.FDeriv.Remainder
 import TauCeti.Analysis.InnerProductSpace.Adjoint
-import TauCeti.Analysis.InnerProductSpace.Projection.Basic
+import TauCeti.Analysis.InnerProductSpace.Projection.LinearMap
 import TauCeti.Geometry.Euclidean.Volume.Density
 import TauCeti.LinearAlgebra.Dimension.Submodule
 import TauCeti.Topology.MetricSpace.Antilipschitz

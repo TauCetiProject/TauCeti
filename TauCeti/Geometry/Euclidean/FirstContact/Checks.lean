@@ -6,7 +6,7 @@ Authors: Giada Franz, The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Euclidean.FirstContact.Basic
-public import TauCeti.Analysis.InnerProductSpace.Projection.Basic
+public import TauCeti.Analysis.InnerProductSpace.Projection.OrthogonalVector
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Geometry.Manifold.Instances.Sphere
 public import Mathlib.Topology.Maps.Proper.CompactlyGenerated

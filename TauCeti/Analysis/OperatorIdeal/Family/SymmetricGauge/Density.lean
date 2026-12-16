@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.OperatorIdeal.Family.Carrier
 public import TauCeti.Analysis.OperatorIdeal.Family.SymmetricGauge
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
+import TauCeti.Analysis.InnerProductSpace.Projection.OrthogonalVector
 
 /-!
 # Density of finite-rank operators in symmetrically normed ideals
