@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Algebra.Module.Submodule.Quotient.Basic
+
 public import TauCeti.Algebra.NilHecke.Restriction.Grading
 public import TauCeti.Algebra.NilHecke.Restriction.GradedHead
 
@@ -49,39 +51,22 @@ theorem jacobson_lastStrand_eq_lastDotPowSubmodule :
   exact (h.le_iff_eq isCoatom_jacobson_tensorProduct.1).mp
     (le_jacobson_tensorProduct_iff.mpr h.1)
 
-private def lastDotHeadMap : lastDotPowSubmodule K n 0 →ₗ[
-    NilHeckeAlgebra K n ⊗[K] NilHeckeAlgebra K 1]
-      PolynomialCoinvariant K (Fin n) ⊗[K] PolynomialCoinvariant K (Fin 1) :=
-  (splitBlocksLinearMap K n 1).comp (lastDotPowSubmodule K n 0).subtype
-
-private theorem ker_lastDotHeadMap : LinearMap.ker (lastDotHeadMap (K := K) (n := n)) =
-    (lastDotPowSubmodule K n 1).comap (lastDotPowSubmodule K n 0).subtype := by
-  rw [lastDotHeadMap, LinearMap.ker_comp, ker_splitBlocksLinearMap,
-    jacobson_lastStrand_eq_lastDotPowSubmodule]
-
-private theorem lastDotHeadMap_surjective :
-    Function.Surjective (lastDotHeadMap (K := K) (n := n)) := by
-  intro q
-  obtain ⟨p, hp⟩ := splitBlocks_surjective (R := K) (n := n) (m := 1) q
-  refine ⟨⟨p, by simp⟩, ?_⟩
-  simpa only [lastDotHeadMap, LinearMap.comp_apply, coe_splitBlocksLinearMap,
-    Submodule.subtype_apply] using hp
-
 /-- The zeroth composition layer of last-strand restriction is the outer tensor product,
 by splitting off the final strand. -/
 private def lastDotHeadEquivTensorProduct (K : Type*) [Field K] (n : ℕ) :
     LastDotLayer K n 0 ≃ₗ[NilHeckeAlgebra K n ⊗[K] NilHeckeAlgebra K 1]
       PolynomialCoinvariant K (Fin n) ⊗[K] PolynomialCoinvariant K (Fin 1) :=
-  (Submodule.quotEquivOfEq _ _ ker_lastDotHeadMap.symm).trans
-    (LinearMap.quotKerEquivOfSurjective _ lastDotHeadMap_surjective)
+  (Submodule.subquotientEquivOfEqTop _ lastDotPowSubmodule_zero).trans
+    ((Submodule.quotEquivOfEq _ _ jacobson_lastStrand_eq_lastDotPowSubmodule.symm).trans
+      (quotientJacobsonEquivTensorProduct K))
 
 /-- The head-layer equivalence splits a representative into the two blocks. -/
 @[simp]
 private theorem lastDotHeadEquivTensorProduct_mk (q : lastDotPowSubmodule K n 0) :
     lastDotHeadEquivTensorProduct K n (Submodule.Quotient.mk q) = splitBlocks K n 1 q.val := by
-  rw [lastDotHeadEquivTensorProduct, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
-    LinearMap.quotKerEquivOfSurjective_apply_mk, lastDotHeadMap, LinearMap.comp_apply,
-    coe_splitBlocksLinearMap, Submodule.subtype_apply]
+  rw [lastDotHeadEquivTensorProduct, LinearEquiv.trans_apply,
+    Submodule.subquotientEquivOfEqTop_mk, LinearEquiv.trans_apply,
+    Submodule.quotEquivOfEq_mk, quotientJacobsonEquivTensorProduct_mk]
 
 /-- The head-layer identification preserves polynomial degree. -/
 private theorem isHomogeneous_lastDotHeadEquivTensorProduct :
@@ -160,8 +145,7 @@ theorem lastDotLayerEquivTensorProduct_mem_normalized_piece_iff
     Nat.choose_eq_zero_of_lt (by omega : 1 < 2), Nat.cast_zero, add_zero]
   rw [lastDotLayerEquivTensorProduct_mem_piece_iff t ht]
   have hc : ((n + 1).choose 2 : ℤ) = (n.choose 2 : ℤ) + n := by
-    exact_mod_cast (by simpa using Nat.add_choose_two n 1 :
-      (n + 1).choose 2 = n.choose 2 + n)
+    exact_mod_cast Nat.succ_choose_two n
   have hd : d + (n - 2 * (t : ℤ)) + n.choose 2 + 2 * t =
       d + ((n + 1).choose 2 : ℤ) := by
     rw [hc]
