@@ -297,27 +297,21 @@ theorem rademacherMaximalNorm_comp_le (e : κ → ι) (x : ι → E) :
   -- `‖η‖₂² R²`, and `‖η‖₂²` has average `‖a‖₂²`.
   let y : ι → κ → 𝕜 := fun i k ↦ if e k = i then a k else 0
   let η : (κ → ℤˣ) → ι → 𝕜 := fun ε i ↦ ∑ k, ε k • y i k
-  have hsum (ε : κ → ℤˣ) : ∑ k, ε k • (a k • (x ∘ e) k) = ∑ i, η ε i • x i := by
+  have hsum (z : ι → E) (ε : κ → ℤˣ) : ∑ k, ε k • (a k • z (e k)) = ∑ i, η ε i • z i := by
     simp_rw [η, sum_smul, smul_assoc]
     rw [sum_comm]
     refine sum_congr rfl fun k _ ↦ ?_
     simp [y, ite_smul]
-  -- Flipping the signs of the members with a common index flips their coefficient.
-  have hflip (δ : ι → ℤˣ) (ε : κ → ℤˣ) :
-      ∑ i, η ((δ ∘ e) * ε) i • x i = ∑ i, δ i • (η ε i • x i) := by
-    refine sum_congr rfl fun i _ ↦ ?_
-    simp_rw [η, sum_smul, smul_sum]
-    refine sum_congr rfl fun k _ ↦ ?_
-    by_cases hk : e k = i
-    · rw [Pi.mul_apply, Function.comp_apply, hk, mul_smul, smul_assoc]
-    · simp [y, hk]
+  -- Flipping the signs of the members with a common index together does not change the average.
   have havg : 𝔼 ε : κ → ℤˣ, ‖∑ i, η ε i • x i‖ ^ 2 =
       𝔼 ε : κ → ℤˣ, rademacherSecondMoment (fun i ↦ η ε i • x i) ^ 2 := by
     simp_rw [rademacherSecondMoment_sq]
     rw [expect_comm]
     refine (expect_const univ_nonempty _).symm.trans (expect_congr rfl fun δ _ ↦ ?_)
-    rw [← Fintype.expect_equiv (Equiv.mulLeft (δ ∘ e)) _ _ fun _ ↦ rfl]
-    simp only [Equiv.coe_mulLeft, hflip]
+    have h := expect_sum_units_smul_units_smul (δ ∘ e) (fun z : E ↦ ‖z‖ ^ 2)
+      fun k ↦ a k • x (e k)
+    simp only [Function.comp_apply, smul_comm (δ (e _)) (a _), hsum] at h
+    simp only [← h, smul_comm (δ _) (η _ _), ← hsum fun i ↦ δ i • x i]
   -- The squared `ℓ²` norm of the coefficients has average `‖a‖₂²`.
   have hη : 𝔼 ε : κ → ℤˣ, ∑ i, ‖η ε i‖ ^ 2 = ∑ k, ‖a k‖ ^ 2 := by
     rw [expect_sum_comm]
@@ -327,7 +321,7 @@ theorem rademacherMaximalNorm_comp_le (e : κ → ι) (x : ι → E) :
     simp [y, apply_ite (‖·‖ ^ 2)]
   calc 𝔼 ε : κ → ℤˣ, ‖∑ k, ε k • (a k • (x ∘ e) k)‖ ^ 2
       = 𝔼 ε : κ → ℤˣ, rademacherSecondMoment (fun i ↦ η ε i • x i) ^ 2 := by
-        simp_rw [hsum, havg]
+        simp_rw [Function.comp_apply, hsum, havg]
     _ ≤ 𝔼 ε : κ → ℤˣ, (∑ i, ‖η ε i‖ ^ 2) * R ^ 2 := by
         refine expect_le_expect fun ε _ ↦ ?_
         calc rademacherSecondMoment (fun i ↦ η ε i • x i) ^ 2
