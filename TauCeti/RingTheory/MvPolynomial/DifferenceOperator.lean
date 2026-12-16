@@ -233,14 +233,23 @@ theorem smul_mem_reflectionDenominators {g : (σ → K) ≃ᵃ[K] (σ → K)} (h
   suffices h : reflectionDenominators G ≤
       (reflectionDenominators G).comap (MulSemiringAction.toRingHom _ _ g).toMonoidHom from h hp
   refine reflectionDenominators_le_iff.2 fun ℓ v hv s hsG hs ↦ ?_
-  change g • ℓ.toMvPolynomial ∈ reflectionDenominators G
-  rw [affineEquiv_smul_def, AffineMap.compMvPolynomial_toMvPolynomial]
+  rw [Submonoid.mem_comap, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
+    MulSemiringAction.toRingHom_apply, affineEquiv_smul_def,
+    AffineMap.compMvPolynomial_toMvPolynomial]
   refine AffineMap.toMvPolynomial_mem_reflectionDenominators _ (g.linear v) ?_
     (G.mul_mem (G.mul_mem hg hsG) (G.inv_mem hg))
     (g.mul_mul_inv_apply_of_apply_eq_sub_smul ℓ v hs)
   simp [AffineEquiv.linear_symm, hv]
 
 variable [NeZero (2 : K)]
+
+omit [IsDomain K] in
+/-- When `2 ≠ 0`, an affine functional `ℓ` with `ℓ.linear v = 2` is not the zero functional. -/
+private theorem ne_const_zero_of_linear_eq_two {V : Type*} [AddCommGroup V] [Module K V]
+    {ℓ : V →ᵃ[K] K} {v : V} (hv : ℓ.linear v = 2) : ℓ ≠ AffineMap.const K V 0 := by
+  rintro rfl
+  rw [AffineMap.const_linear, LinearMap.zero_apply] at hv
+  exact two_ne_zero hv.symm
 
 variable (G) in
 /-- When `2 ≠ 0`, the equation of an affine reflection is a nonzero polynomial, so the allowed
@@ -251,8 +260,7 @@ theorem reflectionDenominators_le_nonZeroDivisors :
   intro h
   have hℓ : ℓ = AffineMap.const K (σ → K) 0 := AffineMap.ext fun x ↦ by
     rw [← AffineMap.eval_toMvPolynomial, h, map_zero, AffineMap.const_apply]
-  rw [hℓ, AffineMap.const_linear, LinearMap.zero_apply] at hv
-  exact two_ne_zero hv.symm
+  exact ne_const_zero_of_linear_eq_two hv hℓ
 
 variable (G) in
 /-- The rational functions whose denominators are products of equations of affine reflections in
@@ -412,6 +420,16 @@ private theorem algebraMap_X_ne_zero :
     algebraMap _ (FractionRing (MvPolynomial Unit ℚ)) (X () : MvPolynomial Unit ℚ) ≠ 0 :=
   (IsFractionRing.injective _ _).ne_iff' (map_zero _) |>.mpr (X_ne_zero ())
 
+/-- The rational function `1 / z` is not a polynomial. -/
+private theorem inv_algebraMap_X_notMem_range :
+    (algebraMap (MvPolynomial Unit ℚ) (FractionRing (MvPolynomial Unit ℚ)) (X ()))⁻¹ ∉
+      (algebraMap (MvPolynomial Unit ℚ) (FractionRing (MvPolynomial Unit ℚ))).range := by
+  rintro ⟨q, hq⟩
+  have hXq : (X () * q : MvPolynomial Unit ℚ) = 1 := by
+    refine IsFractionRing.injective (MvPolynomial Unit ℚ) (FractionRing (MvPolynomial Unit ℚ)) ?_
+    rw [map_mul, hq, mul_inv_cancel₀ algebraMap_X_ne_zero, map_one]
+  simpa using congrArg (eval 0) hXq
+
 /-- The divided difference `(f (z) - f (-z)) / z` sends `z` to `2`. -/
 example : toAddMonoidEnd (FractionRing (MvPolynomial Unit ℚ)) (dividedDifference negLine
     (algebraMap (MvPolynomial Unit ℚ) (FractionRing (MvPolynomial Unit ℚ)) (X ())))
@@ -438,10 +456,7 @@ example : single 1 (algebraMap (MvPolynomial Unit ℚ) (FractionRing (MvPolynomi
   intro h
   obtain ⟨q, hq⟩ := h 1
   rw [map_one, toAddMonoidEnd_single, one_smul, smul_eq_mul, mul_one] at hq
-  have hXq : (X () * q : MvPolynomial Unit ℚ) = 1 := by
-    refine IsFractionRing.injective (MvPolynomial Unit ℚ) (FractionRing (MvPolynomial Unit ℚ)) ?_
-    rw [map_mul, ← hq, mul_inv_cancel₀ algebraMap_X_ne_zero, map_one]
-  simpa using congrArg (eval 0) hXq
+  exact inv_algebraMap_X_notMem_range ⟨q, hq.symm⟩
 
 /-- The divided difference `(f (z) - f (-z)) / z` is an operator of the group `{1, z ↦ -z}` with
 reflection-equation denominators, and preserves polynomials. -/
@@ -471,16 +486,12 @@ example : single 1 (algebraMap (MvPolynomial Unit ℚ) (FractionRing (MvPolynomi
       have hx := hsx x
       rw [AffineEquiv.coe_one, id_eq, eq_comm, sub_eq_self, smul_eq_zero] at hx
       exact hx.resolve_right hv0
-    rw [hℓ, AffineMap.const_linear, LinearMap.zero_apply] at hv
-    exact absurd hv.symm two_ne_zero
+    exact (ne_const_zero_of_linear_eq_two hv hℓ).elim
   rw [mem_reflectionOperators_iff_exists_mul_coeff_mem]
   rintro ⟨-, d, hd, h⟩
   obtain ⟨q, hq⟩ := h 1
   rw [Submonoid.mem_bot.1 (hbot hd), map_one, one_mul, coeff_single, Finsupp.single_eq_same] at hq
-  have hXq : (X () * q : MvPolynomial Unit ℚ) = 1 := by
-    refine IsFractionRing.injective (MvPolynomial Unit ℚ) (FractionRing (MvPolynomial Unit ℚ)) ?_
-    rw [map_mul, hq, mul_inv_cancel₀ algebraMap_X_ne_zero, map_one]
-  simpa using congrArg (eval 0) hXq
+  exact inv_algebraMap_X_notMem_range ⟨q, hq⟩
 
 /-- The translation `t₁` sends `z` to `z - 1`. -/
 example : AffineEquiv.constVAdd ℚ (Unit → ℚ) 1 • (X () : MvPolynomial Unit ℚ) = X () - 1 := by

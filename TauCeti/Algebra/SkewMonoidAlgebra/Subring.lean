@@ -28,6 +28,22 @@ namespace SkewMonoidAlgebra
 
 variable {k G : Type*} [Ring k] [Monoid G] [MulSemiringAction G k]
 
+omit [MulSemiringAction G k] in
+/-- The element `single g a` with `g ∈ H` and `a ∈ A` is supported in `H` with all coefficients
+in `A`. -/
+private theorem single_mem_skewSubring_carrier {A : Subring k} {H : Submonoid G} {g : G} {a : k}
+    (hg : g ∈ H) (ha : a ∈ A) :
+    (∀ g', (single g a).coeff g' ∈ A) ∧ ∀ g', (single g a).coeff g' ≠ 0 → g' ∈ H := by
+  classical
+  refine ⟨fun g' ↦ ?_, fun g' hg' ↦ ?_⟩
+  · rw [coeff_single_apply]
+    split_ifs
+    exacts [ha, A.zero_mem]
+  · rw [coeff_single_apply] at hg'
+    split_ifs at hg' with h
+    · exact h ▸ hg
+    · exact absurd rfl hg'
+
 /-- The elements of `SkewMonoidAlgebra k G` supported in the submonoid `H` with all coefficients
 in the subring `A`, for `A` stable under `H`: the copy of `A ⋊ H` inside `k ⋊ G`. -/
 def skewSubring (A : Subring k) (H : Submonoid G) (hA : ∀ g ∈ H, ∀ a ∈ A, g • a ∈ A) :
@@ -50,15 +66,8 @@ def skewSubring (A : Subring k) (H : Submonoid G) (hA : ∀ g ∈ H, ∀ a ∈ A
       exact (hxH (H.mul_mem (hD.2 g (Finsupp.mem_support_iff.1 hg))
         (hD'.2 h (Finsupp.mem_support_iff.1 hh)))).elim
   one_mem' := by
-    classical
-    refine ⟨fun g ↦ ?_, fun g hg ↦ ?_⟩
-    · rw [coeff_one, Finsupp.single_apply]
-      split_ifs
-      exacts [A.one_mem, A.zero_mem]
-    · rw [coeff_one, Finsupp.single_apply] at hg
-      split_ifs at hg with h
-      · exact h ▸ H.one_mem
-      · exact absurd rfl hg
+    rw [one_def]
+    exact single_mem_skewSubring_carrier H.one_mem A.one_mem
   add_mem' {D D'} hD hD' := by
     refine ⟨fun g ↦ ?_, fun g hg ↦ ?_⟩
     · rw [coeff_add, Finsupp.add_apply]
@@ -85,16 +94,8 @@ theorem mem_skewSubring {D : SkewMonoidAlgebra k G} :
 
 /-- The element `single g a` with `g ∈ H` and `a ∈ A` lies in the skew subring of `A` and `H`. -/
 theorem single_mem_skewSubring {g : G} {a : k} (hg : g ∈ H) (ha : a ∈ A) :
-    single g a ∈ skewSubring A H hA := by
-  classical
-  refine ⟨fun g' ↦ ?_, fun g' hg' ↦ ?_⟩
-  · rw [coeff_single_apply]
-    split_ifs
-    exacts [ha, A.zero_mem]
-  · rw [coeff_single_apply] at hg'
-    split_ifs at hg' with h
-    · exact h ▸ hg
-    · exact absurd rfl hg'
+    single g a ∈ skewSubring A H hA :=
+  single_mem_skewSubring_carrier hg ha
 
 /-- The skew subring is monotone in the coefficient ring and in the submonoid. -/
 theorem skewSubring_mono {A' : Subring k} {H' : Submonoid G}
