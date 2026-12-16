@@ -14,9 +14,6 @@ public import TauCeti.NumberTheory.ModularForms.Terry.MultisolutionCrumFactors.S
 Identity and ordinary-derivative operators, first-order factors, left composition, order
 raising, and composition monomials.
 
-Roadmap: `TauCetiRoadmap/ModularCovariantDifferentialEquations/README.md`, accepted in PR #5007.
-Accepted-files packet SHA256:
-`a5b3f7d59b738920afd55b87424cb0aecf9b22a00fa120067dda9b4c5dbdbeb6`.
 -/
 
 

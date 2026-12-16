@@ -21,9 +21,10 @@ public import TauCeti.Analysis.ODE.Complex.LinearSystem
 The changing-weight Serre calculus, finite operator API, companion system, local lift, and
 covariance foundations for multisolution Crum factorization.
 
-Roadmap: `TauCetiRoadmap/ModularCovariantDifferentialEquations/README.md`, accepted in PR #5007.
-Accepted-files packet SHA256:
-`a5b3f7d59b738920afd55b87424cb0aecf9b22a00fa120067dda9b4c5dbdbeb6`.
+The localized slash covariance, holomorphy, product, addition and scalar-multiplication
+proofs in this module adapt Seewoo Lee's proofs in
+`Mathlib.NumberTheory.ModularForms.Derivative`. The corresponding localized covariance
+and arithmetic lemmas retain that source's derivative calculus.
 -/
 
 
