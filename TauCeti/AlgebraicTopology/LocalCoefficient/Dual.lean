@@ -33,6 +33,8 @@ transpose of the twisted Morse boundary of `f` with coefficients in `L` on an or
 
 * `TauCeti.LocalCoefficientSystem.dual`: the dual `x ↦ Hom_R(L(x), R)` of a local coefficient
   system.
+* `TauCeti.LocalCoefficientSystem.dualDualEval`: the evaluation morphism `L ⟶ L^∨∨`,
+  `a ↦ (φ ↦ φ a)`.
 
 ## Main results
 
@@ -42,6 +44,8 @@ transpose of the twisted Morse boundary of `f` with coefficients in `L` on an or
   reversed path is the dual map of transport along the path.
 * `TauCeti.LocalCoefficientSystem.eval_transport_transport_dual`: transport in the dual system and
   in `L` preserve the evaluation pairing.
+* `TauCeti.LocalCoefficientSystem.bijective_dualDualEval_app_iff`: the evaluation morphism is
+  bijective at `x` exactly when the fibre `L(x)` is reflexive.
 
 ## References
 
@@ -113,5 +117,43 @@ theorem eval_transport_transport_dual {x y : X} (γ : Path.Homotopic.Quotient x 
   rw [transport_dual]
   -- The transported form evaluates `φ` on transport of `transport L γ a` back along `γ`.
   exact congrArg (Module.Dual.eval R _ · φ) ((transport L γ).symm_apply_apply a)
+
+/-- **Evaluation into the double dual system.** The morphism of local systems `L ⟶ L^∨∨` whose
+component at `x` sends `a` to the form `φ ↦ φ a` on the dual fibre. It is natural because
+transport in `L^∨` and in `L` preserve the evaluation pairing. Fibres of `L` must live in a universe
+containing `R` for `L` and `L^∨∨` to be in the same category. -/
+noncomputable def dualDualEval (L : LocalCoefficientSystem.{u, v, max u w} R X) :
+    L ⟶ L.dual.dual where
+  app x := ModuleCat.ofHom (Module.Dual.eval R (L.obj x))
+  naturality x y γ := by
+    ext a : 2
+    refine LinearMap.ext fun φ ↦ ?_
+    simp only [dual_map, transport_dual_symm]
+    -- Both sides are the value of `φ` at the transport of `a` along `γ`. The components are
+    -- `ModuleCat.ofHom (Module.Dual.eval R (L.obj x))`, whose codomain `Dual R (Dual R (L.obj x))`
+    -- is the fibre `L.dual.dual.obj x` only after unfolding `LocalCoefficientSystem.dual`. So the
+    -- goal is not type-correct at the `implicit` transparency of `rw`: `rw [ModuleCat.hom_comp]`
+    -- finds no instance of its pattern, and the `simp` lemmas `ModuleCat.hom_comp`,
+    -- `ModuleCat.hom_ofHom` and `LinearMap.dualMap_apply` do not fire. `change` performs this
+    -- unfolding together with the composites in `ModuleCat` and the dual maps, leaving the action
+    -- `L.map γ` to be rewritten as transport.
+    change Module.Dual.eval R _ (L.map γ a) φ = Module.Dual.eval R _ (transport L γ a) φ
+    rw [transport_apply]
+
+/-- The evaluation into the double dual system sends `a` to the form `φ ↦ φ a`. The coercion to a
+function is that of the dual of the dual fibre `L^∨(x)`, as the fibres of `L^∨∨` are double duals
+only up to unfolding `TauCeti.LocalCoefficientSystem.dual`. -/
+@[simp]
+theorem dualDualEval_app_apply_apply (L : LocalCoefficientSystem.{u, v, max u w} R X)
+    (x : FundamentalGroupoid X) (a : L.obj x) (φ : Module.Dual R (L.obj x)) :
+    DFunLike.coe (F := Module.Dual R (L.dual.obj x)) (L.dualDualEval.app x a) φ = φ a :=
+  (rfl)
+
+/-- The evaluation into the double dual system is bijective at `x` exactly when the fibre `L(x)` is
+a reflexive module. -/
+theorem bijective_dualDualEval_app_iff (L : LocalCoefficientSystem.{u, v, max u w} R X)
+    (x : FundamentalGroupoid X) :
+    Function.Bijective (L.dualDualEval.app x).hom ↔ Module.IsReflexive R (L.obj x) :=
+  ⟨fun h ↦ ⟨h⟩, fun _ ↦ Module.bijective_dual_eval R (L.obj x)⟩
 
 end TauCeti.LocalCoefficientSystem
