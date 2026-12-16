@@ -13,8 +13,10 @@ import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 /-!
 # Convergence in measure of preimages
 
-If maps with a common distribution converge almost everywhere, their preimages
-of every Borel event converge in measure. The maps only need to be measurable.
+Suppose the source measure is finite. Let a sequence of measurable maps
+converge almost everywhere to a measurable map. If every map in the sequence
+and the limit map have the same distribution, the preimages of every Borel
+set converge in measure.
 -/
 
 public section
@@ -53,11 +55,11 @@ private theorem tendsto_measure_sdiff_preimage_of_ae_tendsto
     simpa only [F, lintegral_indicator_one (hm _), lintegral_zero] using H
   | compl s hs ih =>
     refine ih.congr fun n ↦ ?_
-    rw [preimage_compl, preimage_compl, compl_sdiff_compl,
-      measure_sdiff' _ ((hf n).measurable hs).nullMeasurableSet (measure_ne_top _ _),
-      measure_sdiff' _ (hg.measurable hs).nullMeasurableSet (measure_ne_top _ _),
-      (hf n).measure_preimage hs.nullMeasurableSet, hg.measure_preimage hs.nullMeasurableSet,
-      union_comm]
+    rw [preimage_compl, preimage_compl, compl_sdiff_compl]
+    exact measure_sdiff_symm (hg.measurable hs).nullMeasurableSet
+      ((hf n).measurable hs).nullMeasurableSet
+      ((hg.measure_preimage hs.nullMeasurableSet).trans
+        ((hf n).measure_preimage hs.nullMeasurableSet).symm) (measure_ne_top _ _)
   | iUnion s hd hs ih =>
     let F (n i : ℕ) := μ (g ⁻¹' s i \ f n ⁻¹' s i)
     have ht := tendsto_lintegral_of_dominated_convergence (μ := Measure.count) (F := F)
@@ -75,8 +77,9 @@ private theorem tendsto_measure_sdiff_preimage_of_ae_tendsto
     obtain ⟨i, hi⟩ := mem_iUnion.mp hx
     exact mem_iUnion.mpr ⟨i, hi, fun h' ↦ hx' (mem_iUnion.mpr ⟨i, h'⟩)⟩
 
-/-- Suppose a sequence of maps with the same distribution converges almost everywhere
-to a map with this distribution. Then the preimages of each Borel set converge in measure. -/
+/-- Suppose the source measure is finite. If maps with a common distribution
+converge almost everywhere to a map with that distribution, then the preimages
+of each Borel set converge in measure. -/
 theorem tendsto_measure_symmDiff_preimage_of_ae_tendsto
     (hf : ∀ n, MeasurePreserving (f n) μ ν) (hg : MeasurePreserving g μ ν)
     (h : ∀ᵐ x ∂μ, Tendsto (fun n ↦ f n x) atTop (𝓝 (g x)))

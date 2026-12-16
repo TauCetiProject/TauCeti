@@ -13,9 +13,13 @@ import TauCeti.MeasureTheory.Measure.Preimage
 /-!
 # The Mautner phenomenon for events
 
-An event that is invariant under a subgroup up to a null set is also invariant
-under a symmetry that the subgroup contracts. It suffices that the conjugates
-converge to the identity almost everywhere on the space.
+Let a subgroup `A` and an element `u` preserve the same finite measure.
+If conjugates of `u` by elements of `A` converge almost everywhere to the
+identity, then `u` preserves every almost invariant event for `A` up to a null set.
+
+See G. A. Margulis and G. M. Tomanov, *Invariant measures for actions of unipotent
+groups over local fields on homogeneous spaces*, Invent. Math. 116 (1994),
+§10, pp. 386–387.
 -/
 
 public section
@@ -29,7 +33,7 @@ variable {G X : Type*} [Group G] [TopologicalSpace X] [MeasurableSpace X] [Borel
   [MulAction G X] {μ : Measure X} [IsFiniteMeasure μ] {A : Subgroup G}
   {u : G} {s : Set X}
 
-/-- Suppose `A` preserves the measure and a sequence in `A` conjugates
+/-- Suppose `A` and `u` preserve a finite measure and a sequence in `A` conjugates
 the action of `u` to maps that converge to the identity almost everywhere. Then `u`
 preserves each almost invariant event for `A` up to a null set. -/
 theorem preimage_smul_ae_eq_of_tendsto_conj (a : ℕ → A)
@@ -43,15 +47,14 @@ theorem preimage_smul_ae_eq_of_tendsto_conj (a : ℕ → A)
     simp only [F, mul_smul]
     exact (hA (a n)).comp (hu.comp (hA (a n)⁻¹))
   have ht := tendsto_measure_symmDiff_preimage_of_ae_tendsto hmp (MeasurePreserving.id μ) h hs
+  simp only [preimage_id] at ht
   rw [← measure_symmDiff_eq_zero_iff]
   refine tendsto_nhds_unique tendsto_const_nhds (ht.congr fun n ↦ ?_)
-  change μ ((F n ⁻¹' s) ∆ s) = μ (((u • ·) ⁻¹' s) ∆ s)
   rw [← (hA (a n)).measure_preimage
     ((hs.preimage (hmp n).measurable).symmDiff hs).nullMeasurableSet, preimage_symmDiff]
   have he : (a n • ·) ⁻¹' (F n ⁻¹' s) = (u • ·) ⁻¹' ((a n • ·) ⁻¹' s) := by
     ext x
-    change ((a n : G) * u * (a n : G)⁻¹) • ((a n : G) • x) ∈ s ↔ (a n : G) • u • x ∈ s
-    rw [mul_smul, inv_smul_smul, mul_smul]
+    simp only [mem_preimage, F, Subgroup.smul_def, mul_smul, inv_smul_smul]
   rw [he]
   exact measure_congr (ae_eq_set_symmDiff (hu.quasiMeasurePreserving.preimage_ae_eq (hi _)) (hi _))
 
