@@ -30,6 +30,8 @@ the Weyl coordinates of its values at the class representatives are integral.
   is `1 ⊗ₖ prodGramMatrix ℚ N μ`.
 * `TauCeti.FramedHermitianSpace.mem_integral_weylTwistedLatticeOfLevelForms_iff`: integrality
   is integrality of the Weyl coordinates of the values at the class representatives.
+* `TauCeti.FramedHermitianSpace.mem_integralVectors_weylTwistedLatticeOfLevelForms_iff`: a source
+  vector is integral exactly when its lifts at all allowed levels have integral Weyl coordinates.
 * `TauCeti.FramedHermitianSpace.weylTwistedLatticeOfLevelForms_normSqAt`: the conjugate squared
   norm is the sum over classes of the Gram norms of the conjugated Weyl coordinates.
 
@@ -131,6 +133,17 @@ coordinates of its values at the class representatives are integral. -/
     mem_integral_twistedLatticeOfLevelForms_iff V ρ K χ lift allowed _ _
       (posDef_map_prodGramMatrix μ) WeylCoord.inner_eq_map_rat
       (fun _ v _ ↦ algebraMap_prodGramMatrix_mem v.integers μ) t v ht (f := f)
+
+/-- A source vector is integral in the Weyl target lattice exactly when, at every allowed level, the
+Weyl coordinates of the values of its lift at the class representatives are integral. -/
+theorem mem_integralVectors_weylTwistedLatticeOfLevelForms_iff (v : PrimePadicIso) {u : U} :
+    letI : ∀ t, NormedAddCommGroup Forms[t] := fun t ↦ V.levelClassNormedAddCommGroup ρ (K t) (χ t)
+    letI : ∀ t, InnerProductSpace ℂ Forms[t] := fun t ↦ V.levelClassInnerProductSpace ρ (K t) (χ t)
+    u ∈ (V.weylTwistedLatticeOfLevelForms N μ ρ K χ lift allowed).integralVectors v ↔
+      ∀ t, allowed t v.primeIndex → ∀ q : Classes[t], ∀ A,
+        ((lift t u).val.val q.out).coords A ∈ v.integers := by
+  simp only [TwistedLattice.mem_integralVectors_iff, weylTwistedLatticeOfLevelForms_lift,
+    mem_integral_weylTwistedLatticeOfLevelForms_iff, weylTwistedLatticeOfLevelForms_allowed]
 
 /-- The conjugate squared norm in the Weyl target lattice is the sum over the classes of the Gram
 norms of the conjugated Weyl coordinates of the values of the distinguished lift. -/
