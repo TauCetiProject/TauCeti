@@ -101,14 +101,6 @@ private theorem measure_half_lt_le (hp : 0 < p) (hp' : p ≠ ∞) {F : Ω → �
     (measure_ofReal_lt_enorm_le_rpow_neg_mul_eLorentzNorm_top hr (half_pos hs)).trans
       (mul_le_mul_right (ENNReal.rpow_le_rpow hF hr.le) _)
 
-/-- The supremum over all intervals of the interval sums is the supremum over the left endpoints
-`A` and the horizons `B` of the maximal sums started at `A` and stopped at or before `B`. -/
-private theorem iSup_eNorm_sum_Ioc_eq (v : ℤ → Ω → E →L[ℝ] Y) (f : ℤ → Ω → E) (ω : Ω) :
-    ⨆ (a : ℤ) (b : ℤ), ‖∑ k ∈ Ioc a b, v k ω (f k ω - f (k - 1) ω)‖ₑ =
-      ⨆ (A : ℤ) (B : ℤ), ⨆ j ≤ B, ‖∑ k ∈ Ioc A j, v k ω (f k ω - f (k - 1) ω)‖ₑ :=
-  iSup_congr fun _ ↦ le_antisymm (iSup_le fun b ↦ le_iSup_of_le b (le_iSup₂_of_le b le_rfl le_rfl))
-    (iSup_le fun _ ↦ iSup₂_le fun j _ ↦ le_iSup_of_le j le_rfl)
-
 variable [CompleteSpace E]
 
 /-- On a window `[A, B]`, the finite test `f (min k B) - f (min k A)` controls the maximal sums
@@ -149,7 +141,9 @@ private theorem aestronglyMeasurable_iSup_eNorm_sum_Ioc (hf : MartingaleOnCover 
         K * eLpNorm (g b) p μ) :
     AEStronglyMeasurable
       (fun ω ↦ ⨆ (a : ℤ) (b : ℤ), ‖∑ k ∈ Ioc a b, v k ω (f k ω - f (k - 1) ω)‖ₑ) μ := by
-  simp only [iSup_eNorm_sum_Ioc_eq v f]
+  -- Split each supremum over right endpoints into maximal sums stopped at or before `B`.
+  simp only [fun ω a ↦ (biSup_le_eq_iSup
+    (f := fun b ↦ ‖∑ k ∈ Ioc a b, v k ω (f k ω - f (k - 1) ω)‖ₑ)).symm]
   refine (AEMeasurable.iSup fun A ↦ AEMeasurable.iSup fun B ↦ ?_).aestronglyMeasurable
   rcases le_or_gt A B with hAB | hBA
   · -- The window maximal function has finite weak norm.
