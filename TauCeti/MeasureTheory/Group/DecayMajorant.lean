@@ -38,6 +38,11 @@ Decay majorants are produced from orbital bounds by
 * `TauCeti.IsDecayMajorant.enorm_le`: the pointwise bound where the weight is at least one.
 * `TauCeti.IsDecayMajorant.lintegral_lt_top`, `TauCeti.IsDecayMajorant.lintegral_enorm_lt_top`:
   finiteness of the integrals.
+* `TauCeti.IsDecayMajorant.of_enorm_le`: a decay majorant passes to any family pointwise
+  dominated in `enorm`.
+* `TauCeti.IsDecayMajorant.mul_lintegral_sq_le_of_enorm_le`,
+  `TauCeti.IsDecayMajorant.lintegral_sq_le_div_of_enorm_le`: `L²` tail bounds for functions
+  dominated by `W t` and supported where the weight is at least `M`.
 
 ## References
 
@@ -123,6 +128,52 @@ theorem lintegral_enorm_lt_top (h : IsDecayMajorant j μq w C W A a) (hC : C ≠
   (lintegral_mono fun y ↦ calc ‖W t y‖ₑ = 1 * ‖W t y‖ₑ := (one_mul _).symm
     _ ≤ w y * ‖W t y‖ₑ := by gcongr; exact hw y
     _ ≤ A y := h.mul_enorm_le t y).trans_lt (h.lintegral_lt_top hC)
+
+/-- A decay majorant for `W` is also a decay majorant for any family pointwise dominated by `W`
+in `enorm`. -/
+theorem of_enorm_le {ι' E' : Type*} [ENorm E'] {W' : ι' → G → E'}
+    (h : IsDecayMajorant j μq w C W A a) (hle : ∀ t' y, ∃ t, ‖W' t' y‖ₑ ≤ ‖W t y‖ₑ) :
+    IsDecayMajorant j μq w C W' A a :=
+  { h with
+    mul_enorm_le := fun t' y ↦ by
+      obtain ⟨t, ht⟩ := hle t' y
+      exact (mul_le_mul_right ht _).trans (h.mul_enorm_le t y) }
+
+/-- **Tail `L²` bound.** If `g` is pointwise bounded in `enorm` by `W t` and its `enorm` vanishes
+outside `{y | M ≤ w y}`, then `M ^ 2 * ∫⁻ y, ‖g y‖ₑ ^ 2 ∂μq ≤ C`. -/
+theorem mul_lintegral_sq_le_of_enorm_le {E' : Type*} [ENorm E']
+    (h : IsDecayMajorant j μq w C W A a) (t : ι) {g : G → E'} {M : ℝ≥0∞}
+    (hle : ∀ y, ‖g y‖ₑ ≤ ‖W t y‖ₑ) (hsupp : ∀ y, ‖g y‖ₑ ≠ 0 → M ≤ w y) :
+    M ^ 2 * ∫⁻ y, ‖g y‖ₑ ^ 2 ∂μq ≤ C := by
+  calc M ^ 2 * ∫⁻ y, ‖g y‖ₑ ^ 2 ∂μq
+      ≤ ∫⁻ y, M ^ 2 * ‖g y‖ₑ ^ 2 ∂μq := lintegral_const_mul_le _ _
+    _ ≤ ∫⁻ y, (w y * ‖W t y‖ₑ) ^ 2 ∂μq := lintegral_mono fun y ↦ by
+        rcases eq_or_ne ‖g y‖ₑ 0 with hg | hg
+        · simp [hg]
+        · rw [← mul_pow]
+          exact pow_le_pow_left (mul_le_mul' (hsupp y hg) (hle y)) 2
+    _ ≤ C := h.lintegral_sq_le t
+
+/-- Division form of `IsDecayMajorant.mul_lintegral_sq_le_of_enorm_le`: for nonzero `M`,
+`∫⁻ y, ‖g y‖ₑ ^ 2 ∂μq ≤ C / M ^ 2`. -/
+theorem lintegral_sq_le_div_of_enorm_le {E' : Type*} [ENorm E']
+    (h : IsDecayMajorant j μq w C W A a) (t : ι) {g : G → E'} {M : ℝ≥0∞}
+    (hM0 : M ≠ 0) (hle : ∀ y, ‖g y‖ₑ ≤ ‖W t y‖ₑ)
+    (hsupp : ∀ y, ‖g y‖ₑ ≠ 0 → M ≤ w y) :
+    ∫⁻ y, ‖g y‖ₑ ^ 2 ∂μq ≤ C / M ^ 2 := by
+  rcases eq_or_ne M ∞ with rfl | hM
+  · have hg0 : ∀ y, ‖g y‖ₑ = 0 := fun y ↦ by
+      by_contra hg
+      have hw : w y = ∞ := top_le_iff.mp (hsupp y hg)
+      have hW : ‖W t y‖ₑ ≠ 0 := fun h0 ↦ hg (nonpos_iff_eq_zero.mp (h0 ▸ hle y))
+      have htop : ∞ ≤ a := by
+        calc ∞ = w y * ‖W t y‖ₑ := by rw [hw, ENNReal.top_mul hW]
+          _ ≤ A y := h.mul_enorm_le t y
+          _ ≤ a := h.le_bound y
+      exact h.bound_ne_top (top_le_iff.mp htop)
+    simp [hg0]
+  · exact (ENNReal.le_div_iff_mul_le (.inl (pow_ne_zero 2 hM0)) (.inl (ENNReal.pow_ne_top hM))).mpr
+      (by rw [mul_comm]; exact h.mul_lintegral_sq_le_of_enorm_le t hle hsupp)
 
 end IsDecayMajorant
 
