@@ -9,18 +9,22 @@ public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.WeylAction
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector.BaseChange
 public import TauCeti.NumberTheory.HigherColeman.Weight
 public import TauCeti.RingTheory.Flat.TorsionFree
+import TauCeti.LinearAlgebra.RootSystem.BaseChange.Chamber
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Automorphism
+import TauCeti.LinearAlgebra.TensorProduct.ZSMul
 
 /-!
 # The four weights of the Siegel threefold
 
 The Siegel threefold is the Shimura variety of `GSp₄`. In the higher Hida and Coleman theory of
 Boxer and Pilloni its strata are indexed by Kostant's representatives `^MW` of the cosets
-`W_M \ W`, where `M = GL₂ × GL₁` is the Levi subgroup of the Siegel parabolic, and to a stratum
-`w` and a weight `ν` of the torus they attach the weight `κ_w(ν) = -w₀,M w (ν + ρ) - ρ` of an
-automorphic vector bundle (`TauCeti.stratumBundleWeight`). This file computes the four weights
-`κ_w(ν)` and their Serre duals, and the strata compatible with the weights `(k + 2, 2)`, on the
-root datum `TauCeti.gspRootDatum` of `GSp₄` with the conventions of Boxer and Pilloni.
+`W_M \ W`, where `M = GL₂ × GL₁` is the Levi subgroup of the Siegel parabolic. To a stratum `w`
+and a weight `ν` of the torus they attach the weight `κ_w(ν) = -w₀,M w (ν + ρ) - ρ`
+(`TauCeti.stratumBundleWeight`); when it is `M`-dominant, that is `κ₁ ≥ κ₂` in the derived
+coordinates below, it is the weight of an automorphic vector bundle. This file computes the four
+weights `κ_w(ν)` as lattice weights, for every `ν` and with no dominance condition, their Serre
+duals, and the strata compatible with the weights `(k + 2, 2)`, on the root datum
+`TauCeti.gspRootDatum` of `GSp₄` with the conventions of Boxer and Pilloni.
 
 ## Conventions
 
@@ -147,20 +151,14 @@ theorem mem_integralBase_support (p : RootSubgroupIndex 2) :
       (Symplectic.diagonalSimpleRootIndex 2 1) = .negativeLong 0 := by
     rw [Symplectic.diagonalSimpleRootIndex_of_not_lt 1 (by decide)]
     exact reflectionPerm_eq_of_root (by ext ⟨a⟩; fin_cases a <;> simp)
-  rw [integralBase, Base.mem_support_map_iff, mem_gspBase_support,
-    RootPairing.Equiv.reflection_indexEquiv, reflectionPerm_symm, Fin.exists_fin_two,
-    eq_comm, eq_comm (a := Symplectic.diagonalSimpleRootIndex 2 1), ← Equiv.eq_symm_apply,
-    ← Equiv.eq_symm_apply, reflectionPerm_symm, h₀, h₁]
-
-private theorem not_isPos_of_root_eq_neg {p q : RootSubgroupIndex 2} (hq : integralBase.IsPos q)
-    (h : (gspRootDatum.{0} 2).root p = -(gspRootDatum.{0} 2).root q) :
-    ¬integralBase.IsPos p := by
-  let _ := (gspRootDatum.{0} 2).indexNeg
-  rw [show p = -q from (root_eq_neg_iff _).1 h, Base.IsPos.neg_iff_not, not_not]
-  exact hq
+  rw [integralBase, Base.mem_support_map_iff, mem_gspBase_support]
+  simp only [Equiv.eq_symm_apply, Fin.exists_fin_two, RootPairing.Equiv.reflection_indexEquiv, h₀,
+    h₁]
+  exact or_congr eq_comm eq_comm
 
 /-- The root `eᵢ - eⱼ` is positive for `TauCeti.SiegelThreefold.integralBase` exactly when
 `i < j`. -/
+@[simp]
 theorem integralBase_isPos_difference_iff {i j : Fin 2} (hij : i ≠ j) :
     integralBase.IsPos (.difference i j hij) ↔ i < j := by
   have h : integralBase.IsPos (.difference 0 1 Fin.zero_ne_one) :=
@@ -172,6 +170,7 @@ theorem integralBase_isPos_difference_iff {i j : Fin 2} (hij : i ≠ j) :
   · exact absurd rfl hij
 
 /-- The root `e_t - e₁ - e₂` is positive for `TauCeti.SiegelThreefold.integralBase`. -/
+@[simp]
 theorem integralBase_isPos_negativeSum {i j : Fin 2} (hij : i < j) :
     integralBase.IsPos (.negativeSum i j hij) := by
   obtain ⟨rfl, rfl⟩ : i = 0 ∧ j = 1 := by omega
@@ -182,6 +181,7 @@ theorem integralBase_isPos_negativeSum {i j : Fin 2} (hij : i < j) :
   · simp
 
 /-- The roots `e_t - 2eᵢ` are positive for `TauCeti.SiegelThreefold.integralBase`. -/
+@[simp]
 theorem integralBase_isPos_negativeLong (i : Fin 2) : integralBase.IsPos (.negativeLong i) := by
   fin_cases i
   · exact Base.isPos_of_mem_support ((mem_integralBase_support _).2 (Or.inr rfl))
@@ -192,11 +192,13 @@ theorem integralBase_isPos_negativeLong (i : Fin 2) : integralBase.IsPos (.negat
     · simp
 
 /-- The roots `2eᵢ - e_t` are negative for `TauCeti.SiegelThreefold.integralBase`. -/
+@[simp]
 theorem not_integralBase_isPos_positiveLong (i : Fin 2) :
     ¬integralBase.IsPos (.positiveLong i) :=
   not_isPos_of_root_eq_neg (integralBase_isPos_negativeLong i) (by simp)
 
 /-- The root `e₁ + e₂ - e_t` is negative for `TauCeti.SiegelThreefold.integralBase`. -/
+@[simp]
 theorem not_integralBase_isPos_positiveSum {i j : Fin 2} (hij : i < j) :
     ¬integralBase.IsPos (.positiveSum i j hij) :=
   not_isPos_of_root_eq_neg (integralBase_isPos_negativeSum hij) (by simp)
@@ -212,12 +214,12 @@ theorem twoWeylVector_integralBase :
     ext p
     simp only [mem_posRootsFinset, mem_posRoots, Finset.mem_insert, Finset.mem_singleton]
     rcases p with i | i | ⟨i, j, hij⟩ | ⟨i, j, hij⟩ | ⟨i, j, hij⟩
-    · simp [not_integralBase_isPos_positiveLong]
-    · fin_cases i <;> simp [integralBase_isPos_negativeLong]
-    · fin_cases i <;> fin_cases j <;> simp_all [integralBase_isPos_difference_iff]
-    · simp [not_integralBase_isPos_positiveSum]
+    · simp
+    · fin_cases i <;> simp
+    · fin_cases i <;> fin_cases j <;> simp_all
+    · simp
     · obtain ⟨rfl, rfl⟩ : i = 0 ∧ j = 1 := by omega
-      simp [integralBase_isPos_negativeSum]
+      simp
   rw [twoWeylVector_def, hpos, Finset.sum_insert (by simp), Finset.sum_insert (by simp),
     Finset.sum_insert (by simp), Finset.sum_singleton]
   ext ⟨a⟩
@@ -259,10 +261,6 @@ theorem mem_base_support (p : RootSubgroupIndex 2) :
 theorem base_isPos_iff (p : RootSubgroupIndex 2) : base.IsPos p ↔ integralBase.IsPos p := by
   rw [base, Base.isPos_baseChange_iff]
 
-private theorem invOf_two_tmul_two_smul (x : (ULift.{0} (Fin 2) →₀ ℤ) × ℤ) :
-    (⅟2 : ℚ) ⊗ₜ[ℤ] ((2 : ℤ) • x) = (1 : ℚ) ⊗ₜ x := by
-  rw [← smul_tmul, zsmul_eq_mul, Int.cast_ofNat, mul_invOf_self]
-
 /-- **The Weyl vector** of `TauCeti.SiegelThreefold.base` is `ρ = ½ ⊗ (3, (-2, -4))`, that is
 `(-1, -2)` in derived coordinates, of central degree `0`. -/
 theorem weylVector_base :
@@ -273,17 +271,15 @@ theorem weylVector_base :
 theorem one_tmul_add_weylVector (ν : Weight 2) :
     (1 : ℚ) ⊗ₜ[ℤ] toGspCharacterLattice 2 ν + weylVector rootPairing base =
       (⅟2 : ℚ) ⊗ₜ[ℤ] toGspCharacterLattice 2 ((2 : ℤ) • ν + (3, ![-2, -4])) := by
-  rw [weylVector_base, ← invOf_two_tmul_two_smul, ← map_zsmul, ← tmul_add, ← map_add]
+  rw [weylVector_base, ← invOf_two_tmul_two_zsmul, ← map_zsmul, ← tmul_add, ← map_add]
 
 /-- **Dominance for `TauCeti.SiegelThreefold.base`**: for `a > 0`, the weight `a ⊗ (m, u)` is
 dominant exactly when `0 ≥ u₁ ≥ u₂`. -/
 theorem tmul_mem_dominantChamber_iff {a : ℚ} (ha : 0 < a) (wt : Weight 2) :
     a ⊗ₜ[ℤ] toGspCharacterLattice 2 wt ∈ dominantChamber rootPairing base ↔
-      wt.2 1 ≤ wt.2 0 ∧ wt.2 0 ≤ 0 := by
-  rw [← toGspCharacterLattice_mem_dominantChamber_integralBase_iff]
-  simp only [mem_dominantChamber, base, Base.support_baseChange, baseChange_coroot'_tmul]
-  refine forall₂_congr fun i _ ↦ ?_
-  rw [algebraMap_int_eq, eq_intCast, mul_nonneg_iff_of_pos_left ha, Int.cast_nonneg_iff]
+      wt.2 1 ≤ wt.2 0 ∧ wt.2 0 ≤ 0 :=
+  (tmul_mem_dominantChamber_baseChange_iff _ integralBase ha _).trans
+    (toGspCharacterLattice_mem_dominantChamber_integralBase_iff wt)
 
 /-! ### The simple reflections -/
 
@@ -394,35 +390,23 @@ theorem mem_leviSet {p : base.support} :
 theorem eq_one_or_eq_shortReflection_of_mem_parabolic {v : rootPairing.weylGroup}
     (hv : v ∈ (weylCoxeterSystem rootPairing base).parabolic leviSet) :
     v = 1 ∨ v = shortReflection := by
-  have hle : (weylCoxeterSystem rootPairing base).parabolic leviSet ≤
-      Subgroup.closure {shortReflection} := by
-    rw [CoxeterSystem.parabolic_le_iff]
-    rintro ⟨p, hp⟩ hpJ
-    rw [mem_leviSet] at hpJ
-    subst hpJ
-    rw [weylCoxeterSystem_simple_difference]
-    exact Subgroup.subset_closure rfl
-  replace hv := hle hv
-  induction hv using Subgroup.closure_induction with
-  | mem x hx => exact Or.inr hx
-  | one => exact Or.inl rfl
-  | mul x y _ _ hx hy => rcases hx with rfl | rfl <;> rcases hy with rfl | rfl <;> simp
-  | inv x _ hx => rcases hx with rfl | rfl <;> simp
+  rwa [leviSet, CoxeterSystem.mem_parabolic_singleton_iff,
+    weylCoxeterSystem_simple_difference] at hv
 
 /-- `s₀` lies in the Weyl group of the Siegel Levi. -/
 theorem shortReflection_mem_parabolic :
     shortReflection ∈ (weylCoxeterSystem rootPairing base).parabolic leviSet := by
   rw [← weylCoxeterSystem_simple_difference ((mem_base_support _).2 (Or.inl rfl))]
-  exact CoxeterSystem.simple_mem_parabolic _ rfl
+  exact CoxeterSystem.simple_mem_parabolic _ (mem_leviSet.mpr rfl)
 
 /-- **`s₀` is the longest element `w₀,M`** of the Weyl group of the Siegel Levi. -/
 theorem length_le_length_shortReflection {v : rootPairing.weylGroup}
     (hv : v ∈ (weylCoxeterSystem rootPairing base).parabolic leviSet) :
     (weylCoxeterSystem rootPairing base).length v ≤
       (weylCoxeterSystem rootPairing base).length shortReflection := by
-  rcases eq_one_or_eq_shortReflection_of_mem_parabolic hv with rfl | rfl
-  · simp
-  · exact le_rfl
+  rw [leviSet] at hv
+  rw [← weylCoxeterSystem_simple_difference ((mem_base_support _).2 (Or.inl rfl))]
+  exact (weylCoxeterSystem rootPairing base).length_le_length_simple_of_mem_parabolic_singleton hv
 
 /-- **The sum of the noncompact positive roots** is `2ρ_nc = 1 ⊗ (3, (-3, -3))`, that is
 `(-3, -3)` in derived coordinates, of central degree `0`. -/
@@ -433,7 +417,7 @@ theorem twoParabolicWeylVector_base :
     (fun v hv ↦ length_le_length_shortReflection hv)
   rw [eq_sub_iff_add_eq, weylVector_base, shortReflection_smul_tmul, ← tmul_add,
     ← map_add] at h
-  rw [← h, ← invOf_two_tmul_two_smul, ← map_zsmul]
+  rw [← h, ← invOf_two_tmul_two_zsmul, ← map_zsmul]
   congr 2
   ext i
   · simp [permWeight_apply]
@@ -566,7 +550,7 @@ private theorem kostantRep_mul_simple_mem_range {r : Fin 4} {p : base.support}
       simp only [Fin.zero_eta, kostantRep_zero, one_mul, shortReflection_inv,
         weylGroupToPerm_shortReflection_apply, h₆]
       exact hd
-    · exact ⟨2, rfl⟩
+    · exact ⟨2, by simp⟩
     · exact ⟨1, by simp [mul_assoc]⟩
     · refine absurd h (not_isMinimalCosetRep_of_not_isPos ?_)
       simp only [Fin.reduceFinMk, kostantRep_three, mul_inv_rev, shortReflection_inv,
@@ -577,7 +561,7 @@ private theorem kostantRep_mul_simple_mem_range {r : Fin 4} {p : base.support}
     fin_cases r
     · exact ⟨1, by simp⟩
     · exact ⟨0, by simp⟩
-    · exact ⟨3, rfl⟩
+    · exact ⟨3, by simp⟩
     · exact ⟨2, by simp [mul_assoc]⟩
 
 /-- **The minimal representatives of `W_M \ W` are Kostant's representatives**: `w` is the
@@ -588,7 +572,7 @@ theorem isMinimalCosetRep_inv_iff {w : rootPairing.weylGroup} :
   refine ⟨fun hw ↦ ?_, by rintro ⟨r, rfl⟩; exact isMinimalCosetRep_kostantRep_inv r⟩
   set cs := weylCoxeterSystem rootPairing base
   induction w using cs.induction_on_rightDescent with
-  | one => exact ⟨0, rfl⟩
+  | one => exact ⟨0, by simp⟩
   | step w p hp ih =>
     have hmin : cs.IsMinimalCosetRep leviSet (w * cs.simple p)⁻¹ := by
       rw [mul_inv_rev, cs.inv_simple]

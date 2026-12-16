@@ -105,13 +105,48 @@ theorem negCharacterSum_apply (x : ULift.{u} (Fin n) →₀ ℤ) :
 
 /-- The `ε₀`-coordinate of the roots of `GSp₂ₙ`, and the `ε₀∨`-coordinate of the coroots of
 `GSpin_{2n+1}`: minus half the coordinate sum of the corresponding root of `Sp₂ₙ`. -/
-@[expose, simp]
 def multiplierCoordinate {n : ℕ} : GLSymplecticFin.RootSubgroupIndex n → ℤ
   | .positiveLong _ => -1
   | .negativeLong _ => 1
   | .difference _ _ _ => 0
   | .positiveSum _ _ _ => -1
   | .negativeSum _ _ _ => 1
+
+section MultiplierCoordinate
+
+variable {n}
+
+/-- The root `2ε_{i+1} - ε₀` of `GSp₂ₙ` has `ε₀`-coordinate `-1`. -/
+@[simp]
+theorem multiplierCoordinate_positiveLong (i : Fin n) :
+    multiplierCoordinate (.positiveLong i : GLSymplecticFin.RootSubgroupIndex n) = -1 :=
+  (rfl)
+
+/-- The root `ε₀ - 2ε_{i+1}` of `GSp₂ₙ` has `ε₀`-coordinate `1`. -/
+@[simp]
+theorem multiplierCoordinate_negativeLong (i : Fin n) :
+    multiplierCoordinate (.negativeLong i : GLSymplecticFin.RootSubgroupIndex n) = 1 :=
+  (rfl)
+
+/-- The root `ε_{i+1} - ε_{j+1}` of `GSp₂ₙ` has `ε₀`-coordinate `0`. -/
+@[simp]
+theorem multiplierCoordinate_difference {i j : Fin n} (hij : i ≠ j) :
+    multiplierCoordinate (.difference i j hij : GLSymplecticFin.RootSubgroupIndex n) = 0 :=
+  (rfl)
+
+/-- The root `ε_{i+1} + ε_{j+1} - ε₀` of `GSp₂ₙ` has `ε₀`-coordinate `-1`. -/
+@[simp]
+theorem multiplierCoordinate_positiveSum {i j : Fin n} (hij : i < j) :
+    multiplierCoordinate (.positiveSum i j hij : GLSymplecticFin.RootSubgroupIndex n) = -1 :=
+  (rfl)
+
+/-- The root `ε₀ - ε_{i+1} - ε_{j+1}` of `GSp₂ₙ` has `ε₀`-coordinate `1`. -/
+@[simp]
+theorem multiplierCoordinate_negativeSum {i j : Fin n} (hij : i < j) :
+    multiplierCoordinate (.negativeSum i j hij : GLSymplecticFin.RootSubgroupIndex n) = 1 :=
+  (rfl)
+
+end MultiplierCoordinate
 
 theorem two_mul_multiplierCoordinate (i : GLSymplecticFin.RootSubgroupIndex n) :
     2 * multiplierCoordinate i =
@@ -252,12 +287,14 @@ theorem gspRootDatum_root_positiveLong (i : Fin n) :
 theorem gspRootDatum_root_difference {i j : Fin n} (hij : i ≠ j) :
     (gspRootDatum.{u} n).root (.difference i j hij) =
       (Finsupp.single (ULift.up i) 1 - Finsupp.single (ULift.up j) 1, 0) := by
-  rw [gspRootDatum_root, Symplectic.diagonalRootDatum_root_difference, multiplierCoordinate]
+  rw [gspRootDatum_root, Symplectic.diagonalRootDatum_root_difference,
+    multiplierCoordinate_difference]
 
 /-- The long root `ε₀ - 2ε_{i+1}` of `GSp₂ₙ`. -/
 theorem gspRootDatum_root_negativeLong (i : Fin n) :
     (gspRootDatum.{u} n).root (.negativeLong i) = (-Finsupp.single (ULift.up i) 2, 1) := by
-  rw [gspRootDatum_root, Symplectic.diagonalRootDatum_root_negativeLong, multiplierCoordinate]
+  rw [gspRootDatum_root, Symplectic.diagonalRootDatum_root_negativeLong,
+    multiplierCoordinate_negativeLong]
 
 /-- For `i < j`, the root `ε_{i+1} + ε_{j+1} - ε₀` of `GSp₂ₙ`. -/
 theorem gspRootDatum_root_positiveSum {i j : Fin n} (hij : i < j) :
