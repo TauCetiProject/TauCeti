@@ -141,6 +141,7 @@ theorem pointOfUnder_π (F : I ⥤ Under c) (i : I) :
 
 /-- Read through the levelwise comparison `limCompMapProIso`, the point `underPoint` of a
 presented pro-object is `pointOfUnder`. -/
+@[reassoc]
 theorem underPoint_app_mk_comp_limCompMapProIso_hom_app (F : I ⥤ Under c) :
     (underPoint c).app (mk F) ≫
         ((Under.forget c).limCompMapProIso.hom.app F : _ ⟶ mk (F ⋙ Under.forget c)) =

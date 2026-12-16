@@ -280,7 +280,7 @@ def underEquivalenceInverseObjMkPointedIso (F : I ⥤ SSet.{u}) (x : Vertices F)
 `underEquivalenceInverseObjMkPointedIso F x` is the underlying map of the counit of
 `Pro.underEquivalence Δ[0]`: the identification of the underlying pro-simplicial sets is the
 identity of `Pro.mk F`. -/
-@[simp]
+@[reassoc (attr := simp)]
 theorem mapPro_map_underEquivalenceInverseObjMkPointedIso_hom_comp
     (F : I ⥤ SSet.{u}) (x : Vertices F) :
     (Under.forget Δ[0]).mapPro.map (underEquivalenceInverseObjMkPointedIso F x).hom ≫
@@ -300,10 +300,10 @@ theorem mapPro_map_underEquivalenceInverseObjMkPointedIso_hom_comp
   refine (congrArg (fun φ ↦ Under.Hom.right φ ≫ _) (h _ _)).trans ?_
   simp only [Under.comp_right, Pro.toUnderObjMkIso_inv_right]
   -- The underlying map of `Under.isoMk (Iso.refl (Pro.mk F)) _` is the identity, and the
-  -- levelwise comparisons cancel.
-  exact (Category.assoc _ _ _).trans <| (congrArg (_ ≫ ·) <| (Category.assoc _ _ _).trans <|
-    (congrArg (_ ≫ ·) (Iso.inv_hom_id_app _ _)).trans (Category.comp_id _)).trans
-      (Category.comp_id _)
+  -- levelwise comparisons cancel. Its type is `Pro.mk F ⟶ Pro.mk (pointedDiagram F x ⋙ _)`
+  -- only up to unfolding `pointedDiagram_comp_forget`, so `simp` and `rw` cannot match the
+  -- composite and `erw` is needed.
+  erw [Category.assoc, Category.assoc, Iso.inv_hom_id_app, Category.comp_id, Category.comp_id]
 
 /-- Restricting compatible vertices along an initial index functor gives an isomorphic
 pointed pro-simplicial set. -/
