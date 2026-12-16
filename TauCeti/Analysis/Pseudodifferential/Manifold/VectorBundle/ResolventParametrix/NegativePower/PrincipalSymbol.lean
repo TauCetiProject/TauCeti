@@ -203,30 +203,19 @@ theorem exists_sectionClassicalPrincipalSymbol_eq_rpow_neg_and_negPow_eq_sub
     exists_negPow_sectionChartSobolevRealization_eq_quantization_classicalSymbol_sub hμ b he₀ hρ₀
       hφ₀ hρ₀φ₀ he ht hρ g hP hφ hφψ hθψ hρθ hσ hσ1 hA h hpos hker
   -- The cutoffs `θᵢ` and `φᵢ` are supported in the chart targets, where `ρᵢ = 1`.
-  have hθt (i : γ) : (e i).symm '' tsupport (θ i) ⊆ ((t i).complexification).baseSet := by
-    rw [Trivialization.baseSet_complexification]
-    exact (image_mono (θ i).tsupport_subset).trans
-      ((e i).symm_image_target_eq_source.subset.trans (ht i))
+  have hθt := symm_image_tsupport_subset_baseSet_complexification ht θ
+  have hφt := symm_image_tsupport_subset_baseSet_complexification ht φ
   have hφθ (i : γ) : ∀ y ∈ tsupport (φ i), θ i y = 1 := fun y hy ↦ hθψ i y
     (tsupport_subset_tsupport_of_forall_eq_one (hφψ i).self_of_nhdsSet hy)
-  have hφt (i : γ) := image_tsupport_subset_of_forall_eq_one (hφθ i) (hθt i)
   have horder : -(2 * (σ : ℝ)) = -2 - 2 * σ + 2 := by ring
   -- The operator `Q = ∑ᵢ Op(cᵢ)` on smooth sections, of order `-2 σ`.
   refine ⟨∑ i, (e i).sectionChartQuantization (he i) (t i).complexification
     (t i).complexification (θ i) (φ i) (hθt i) (hφt i) ((c i).map Φ), ?_,
     fun x ξ hξ r hr ↦ ?_, fun s ↦ ?_⟩
   · rw [horder]
-    exact Submodule.sum_mem _ fun i _ ↦
-      (e i).sectionChartQuantization_mem_sectionClassicalPseudodifferentialOperators (he i)
-        (t i).complexification (t i).complexification (θ i) (φ i) (hθt i) (hφt i) ((c i).map Φ)
+    exact sum_sectionChartQuantization_mem_sectionClassicalPseudodifferentialOperators b he g hθt
+      hφt c
   · rw [horder]
-    -- On a zero fibre there is nothing to prove; otherwise the model fibre is nonzero.
-    rcases subsingleton_or_nontrivial (ℂ ⊗[ℝ] V x) with hV | hV
-    · exact LinearMap.ext fun _ ↦ Subsingleton.elim _ _
-    have : Nontrivial (Complexification F) :=
-      ((trivializationAt (Complexification F) (fun x ↦ ℂ ⊗[ℝ] V x) x).linearEquivAt ℂ x
-        (FiberBundle.mem_baseSet_trivializationAt _ _ x)).injective.nontrivial
-    have : Nonempty ι := b.complexification.index_nonempty
     exact sectionClassicalPrincipalSymbol_sum_sectionChartQuantization b he ht g hφ hφψ hθψ hθt hφt
       hb' hk' hpq heq hprin x hξ hr
   · -- Seeley's remainder `L² → H^{2 (s / 2)}`, composed with the inclusion into `H^s`. On a smooth
@@ -283,18 +272,14 @@ theorem IsSectionLaplaceType.exists_sectionClassicalPrincipalSymbol_eq_and_negPo
               s.coe_nonneg (S (ContMDiffSection.toLp 2 μ u)) := by
   intro hA h hpos hker
   refine withComplexifiedMetric F V n g in ?_
-  have hP (y : M) (ζ : TangentSpace 𝓘(ℝ, CoordinateSpace n) y →L[ℝ] ℝ) (hζ : ζ ≠ 0) :
-      ∃ q : ℝ, q < 0 ∧ sectionPrincipalSymbol 𝓘(ℝ, CoordinateSpace n)
-        BoundarylessManifold.isInteriorPoint P ζ = q • LinearMap.id :=
-    ⟨-(c * ‖ζ‖ ^ 2), neg_neg_of_pos (mul_pos hL.pos
-      (pow_pos ((norm_pos_iff (E := TangentSpace 𝓘(ℝ, CoordinateSpace n) y →L[ℝ] ℝ)).2 hζ) 2)),
-      hL.sectionPrincipalSymbol_eq BoundarylessManifold.isInteriorPoint ζ⟩
   obtain ⟨Q, hQ, hQσ, hS⟩ := exists_sectionClassicalPrincipalSymbol_eq_rpow_neg_and_negPow_eq_sub
-    hμ b he₀ hρ₀ hφ₀ hρ₀φ₀ he ht hρ g hP hφ hφψ hθψ hρθ hσ hσ1 hA h hpos hker
+    hμ b he₀ hρ₀ hφ₀ hρ₀φ₀ he ht hρ g
+    (fun _ _ ↦ hL.exists_neg_sectionPrincipalSymbol_eq_smul_id BoundarylessManifold.isInteriorPoint)
+    hφ hφψ hθψ hρθ hσ hσ1 hA h hpos hker
   refine ⟨Q, hQ, fun x ξ hξ ↦ ?_, hS⟩
   rw [hQσ x hξ (hL.sectionPrincipalSymbol_eq BoundarylessManifold.isInteriorPoint ξ), neg_neg,
-    Real.mul_rpow hL.pos.le (by positivity), ← Real.rpow_natCast,
-    ← Real.rpow_mul (x := ‖ξ‖) (by positivity), Nat.cast_ofNat, mul_neg]
+    Real.mul_rpow hL.pos.le (by positivity), ← Real.rpow_natCast_mul (norm_nonneg ξ),
+    Nat.cast_ofNat, mul_neg]
 
 end LaplaceType
 
