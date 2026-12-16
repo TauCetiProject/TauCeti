@@ -166,7 +166,7 @@ cannot agree with `z v` itself, since the row sum equals `-r * z v`. -/
 private lemma sign_opposite_of_adj {r : ℝ} {z : V → ℝ}
     (hz : G.adjMatrix ℝ *ᵥ z = (-r) • z)
     (hAy : G.adjMatrix ℝ *ᵥ (fun v ↦ |z v|) = r • (fun v ↦ |z v|))
-    (hr : 0 ≤ r) {v w : V} (hvw : G.Adj v w) (hv0 : z v ≠ 0) (hw0 : z w ≠ 0) :
+    (hr : 0 ≤ r) {v w : V} (hvw : G.Adj v w) (_hv0 : z v ≠ 0) (hw0 : z w ≠ 0) :
     (0 < z v ↔ z w < 0) := by
   classical
   have hw_mem : w ∈ G.neighborFinset v := by rw [mem_neighborFinset]; exact hvw
