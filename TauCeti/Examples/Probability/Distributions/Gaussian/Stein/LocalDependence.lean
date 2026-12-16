@@ -88,10 +88,8 @@ example [Fintype ι] [Nonempty ι] {ε : ι → Ω → ℝ} (hindep : iIndepFun 
   have hT : variance (fun ω => ∑ i, ε i ω * ∑ j ∈ ({i} : Finset ι), ε j ω) P = 0 := by
     rw [variance_congr (μ := P) (Y := fun _ => n)]
     · simp [variance_eq_integral measurable_const.aemeasurable]
-    · filter_upwards [ae_all_iff.2 fun i => (hε i).ae_norm_eq_one_of_rademacherMeasure] with ω hω
-      have h1 (i : ι) : ε i ω * ε i ω = 1 := by
-        rw [← sq, ← sq_abs, ← Real.norm_eq_abs, hω i, one_pow]
-      simp [h1, hn_def]
+    · filter_upwards [ae_all_iff.2 fun i => (hε i).ae_sq_eq_one_of_rademacherMeasure] with ω hω
+      simp [← sq, hω, hn_def]
   simp only [h1, hT, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_one, ← hn_def,
     Real.sqrt_zero, mul_zero, zero_div, add_zero]
   have hs3 : √n ^ 3 = n * √n := by rw [pow_succ, Real.sq_sqrt hn.le]
@@ -263,6 +261,18 @@ private theorem sum_range_add_two_eq (m : ℕ) {f : ℕ → ℝ} {a b c : ℝ} (
     Finset.card_range, nsmul_eq_mul, h0, hm]
   ring
 
+/-- Dropping the last index of a sum over `0, …, n` whose last term is zeroed out. -/
+private theorem sum_range_succ_ite_last (n : ℕ) (y : ℕ → ℝ) :
+    ∑ k ∈ Finset.range (n + 1), (if k = n then 0 else y k) = ∑ k ∈ Finset.range n, y k := by
+  rw [Finset.sum_range_succ, ite_eq_left rfl, add_zero]
+  exact Finset.sum_congr rfl fun k hk => by simp [(Finset.mem_range.1 hk).ne]
+
+/-- Shifting the index of a sum over `0, …, n` whose first term is zeroed out. -/
+private theorem sum_range_succ_ite_zero (n : ℕ) (y : ℕ → ℝ) :
+    ∑ k ∈ Finset.range (n + 1), (if k = 0 then 0 else y k) =
+      ∑ k ∈ Finset.range n, y (k + 1) := by
+  simp [Finset.sum_range_succ']
+
 /-- The variance of the moving sum `∑_{i < n} (εᵢ + εᵢ₊₁) = ε₀ + 2 ε₁ + ⋯ + 2 εₙ₋₁ + εₙ` is
 `1 + 4 (n - 1) + 1 = 4 n - 2`. -/
 private theorem variance_sum_movingSum (hindep : iIndepFun ε P)
@@ -275,14 +285,8 @@ private theorem variance_sum_movingSum (hindep : iIndepFun ε P)
     ext ω
     rw [Finset.sum_apply, Fin.sum_univ_eq_sum_range (fun i => ε i ω + ε (i + 1) ω),
       Finset.sum_add_distrib]
-    simp only [hc, add_mul, Finset.sum_add_distrib]
-    congr 1
-    · conv_rhs => rw [Finset.sum_range_succ]
-      simp only [↓reduceIte, zero_mul, add_zero]
-      refine Finset.sum_congr rfl fun k hk => ?_
-      simp [(Finset.mem_range.1 hk).ne]
-    · conv_rhs => rw [Finset.sum_range_succ']
-      simp
+    simp only [hc, add_mul, Finset.sum_add_distrib, ite_mul, zero_mul, one_mul,
+      sum_range_succ_ite_last, sum_range_succ_ite_zero]
   rw [hfun, IndepFun.variance_sum (fun k _ => ((hε k).memLp_rademacherMeasure 2).const_mul (c k))
     fun k _ l _ hkl => (hindep.indepFun hkl).comp (measurable_const_mul _)
       (measurable_const_mul _)]
@@ -334,16 +338,8 @@ private theorem sum_mul_neighbour_eq (m : ℕ) (x : ℕ → ℝ) :
     ∑ i ∈ Finset.range (m + 2), x i * ((if i = 0 then 0 else x (i - 1)) + x i +
         (if i = m + 1 then 0 else x (i + 1))) =
       ∑ i ∈ Finset.range (m + 2), x i ^ 2 + 2 * ∑ i ∈ Finset.range (m + 1), x i * x (i + 1) := by
-  have h1 : ∑ i ∈ Finset.range (m + 2), x i * (if i = 0 then 0 else x (i - 1)) =
-      ∑ i ∈ Finset.range (m + 1), x i * x (i + 1) := by
-    rw [Finset.sum_range_succ']
-    simp [mul_comm]
-  have h2 : ∑ i ∈ Finset.range (m + 2), x i * (if i = m + 1 then 0 else x (i + 1)) =
-      ∑ i ∈ Finset.range (m + 1), x i * x (i + 1) := by
-    rw [Finset.sum_range_succ]
-    simp only [↓reduceIte, mul_zero, add_zero]
-    exact Finset.sum_congr rfl fun i hi => by simp [(Finset.mem_range.1 hi).ne]
-  simp only [mul_add, Finset.sum_add_distrib, h1, h2, sq]
+  simp only [mul_add, Finset.sum_add_distrib, mul_ite, mul_zero, sum_range_succ_ite_last,
+    sum_range_succ_ite_zero, add_tsub_cancel_right, sq, mul_comm (x (_ + 1))]
   ring
 
 /-- The coefficients of the products `εₖ εₖ₊₁` in `T` for the moving sums: `4` at the two ends
@@ -353,14 +349,8 @@ private theorem sum_coeff_mul_eq (m : ℕ) (y : ℕ → ℝ) :
         (2 + (if k = m + 1 then 0 else 2) + (if k = 0 then 0 else 2)) * y k =
       2 * ∑ k ∈ Finset.range (m + 2), y k + 2 * ∑ k ∈ Finset.range (m + 1), y k +
         2 * ∑ k ∈ Finset.range (m + 1), y (k + 1) := by
-  simp only [add_mul, Finset.sum_add_distrib, Finset.mul_sum]
-  congr 1
-  · congr 1
-    rw [Finset.sum_range_succ]
-    simp only [↓reduceIte, zero_mul, add_zero]
-    exact Finset.sum_congr rfl fun k hk => by simp [(Finset.mem_range.1 hk).ne]
-  · rw [Finset.sum_range_succ']
-    simp
+  simp only [add_mul, ite_mul, zero_mul, Finset.sum_add_distrib, sum_range_succ_ite_last,
+    sum_range_succ_ite_zero, Finset.mul_sum]
 
 /-- For the moving sums, `T = ∑ᵢ Xᵢ ∑_{|j - i| ≤ 1} Xⱼ` is almost surely the constant `4 n - 2`
 plus a combination of the products `εₖ εₖ₊₁` and `εₖ εₖ₊₂`. -/
