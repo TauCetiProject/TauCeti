@@ -20,8 +20,8 @@ function `f : V → E` is continuous, bounded by `‖f‖₁` and, by the Rieman
 `Real.Lp.fourierTransformCLM` from `L¹(V; E)` into the bounded continuous functions. This file
 records the third one in the codomain: the Fourier transform is a continuous linear map
 `L¹(V; E) → C₀(V, E)` into the continuous functions vanishing at infinity, and its operator norm
-is exactly `1` as soon as `E` is nontrivial. The norm is attained, for instance, by a nonnegative
-function times a fixed vector, whose transform at `0` is its integral.
+is exactly `1` as soon as `E` is a nontrivial complete space. The norm is attained, for instance,
+by a nonnegative function times a fixed vector, whose transform at `0` is its integral.
 
 Since every function in `C₀(V, E)` is uniformly continuous, so is the Fourier transform of an
 integrable function; the Fourier integral of a non-integrable function is `0`, so `𝓕 f` and
@@ -34,7 +34,8 @@ integrable function; the Fourier integral of a non-integrable function is `0`, s
   representative.
 * `TauCeti.toBCF_fourierL1ToC0`: as a bounded continuous function, it is Mathlib's
   `Real.Lp.fourierTransformCLM`.
-* `TauCeti.norm_fourierL1ToC0`: its operator norm is `1` when `E` is nontrivial.
+* `TauCeti.coe_fourierL1ToC0_toLp`: its value at the `L¹` class of an integrable `f` is `𝓕 f`.
+* `TauCeti.norm_fourierL1ToC0`: its operator norm is `1` when `E` is nontrivial and complete.
 * `Real.uniformContinuous_fourier`, `Real.uniformContinuous_fourierInv`: the Fourier transform
   and the inverse Fourier transform of any function are uniformly continuous.
 
@@ -63,7 +64,7 @@ variable (V E) in
 integral `𝓕 f` of any representative (`fourierL1ToC0_apply`), which vanishes at infinity by the
 Riemann–Lebesgue lemma `tendsto_integral_exp_inner_smul_cocompact`; as a bounded continuous
 function it is Mathlib's `Real.Lp.fourierTransformCLM` (`toBCF_fourierL1ToC0`), and its operator
-norm is `1` for nontrivial `E` (`norm_fourierL1ToC0`). -/
+norm is `1` for nontrivial complete `E` (`norm_fourierL1ToC0`). -/
 def fourierL1ToC0 : Lp E 1 (volume : Measure V) →L[ℂ] C₀(V, E) :=
   LinearMap.mkContinuous
     { toFun f :=
@@ -92,6 +93,21 @@ theorem coe_fourierL1ToC0 (f : Lp E 1 (volume : Measure V)) :
     ⇑(fourierL1ToC0 V E f) = 𝓕 (f : V → E) :=
   (rfl)
 
+/-- On the `L¹` class of an integrable function `f`, `fourierL1ToC0` is the Fourier integral
+`𝓕 f`. -/
+@[simp]
+theorem coe_fourierL1ToC0_toLp {f : V → E} (hf : MemLp f 1) :
+    ⇑(fourierL1ToC0 V E hf.toLp) = 𝓕 f :=
+  funext (Real.fourier_congr_ae hf.coeFn_toLp)
+
+/-- The value at `w` of `fourierL1ToC0` on the `L¹` class of an integrable function `f` is
+`𝓕 f w`. Its `simp` priority is high so that it fires before the general `fourierL1ToC0_apply`,
+which would leave the Fourier integral of the representative `hf.toLp` instead of `f`. -/
+@[simp high]
+theorem fourierL1ToC0_toLp_apply {f : V → E} (hf : MemLp f 1) (w : V) :
+    fourierL1ToC0 V E hf.toLp w = 𝓕 f w :=
+  Real.fourier_congr_ae hf.coeFn_toLp w
+
 /-- As a bounded continuous function, `fourierL1ToC0 V E f` is Mathlib's
 `Real.Lp.fourierTransformCLM V E f`. -/
 theorem toBCF_fourierL1ToC0 (f : Lp E 1 (volume : Measure V)) :
@@ -118,8 +134,9 @@ theorem norm_fourierL1ToC0 [CompleteSpace E] [Nontrivial E] : ‖fourierL1ToC0 V
   have h0 : ‖f‖ ≤ ‖fourierL1ToC0 V E f‖ := by
     rw [← ZeroAtInftyContinuousMap.norm_toBCF_eq_norm]
     refine le_of_eq_of_le ?_ ((fourierL1ToC0 V E f).toBCF.norm_coe_le_norm 0)
-    rw [ZeroAtInftyContinuousMap.toBCF_apply, fourierL1ToC0_apply, Real.fourier_apply_zero,
-      integral_indicatorConstLp, norm_smul, hf, Real.norm_of_nonneg measureReal_nonneg, mul_comm]
+    rw [hf]
+    simp [f, Real.fourier_apply_zero, integral_indicatorConstLp, norm_smul, mul_comm,
+      abs_of_nonneg measureReal_nonneg]
   exact (le_mul_iff_one_le_left hpos).mp (h0.trans ((fourierL1ToC0 V E).le_opNorm f))
 
 end TauCeti
@@ -134,8 +151,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 element of `C₀(V, E)`, and otherwise it is `0`. -/
 theorem uniformContinuous_fourier (f : V → E) : UniformContinuous (𝓕 f) := by
   by_cases hf : Integrable f
-  · have hf₁ := memLp_one_iff_integrable.mpr hf
-    rw [← fourierTransform_toLp hf₁, Lp.coe_fourierTransform, ← TauCeti.coe_fourierL1ToC0]
+  · rw [← TauCeti.coe_fourierL1ToC0_toLp (memLp_one_iff_integrable.mpr hf)]
     exact ZeroAtInftyContinuousMap.uniformContinuous _
   · rw [fourier_eq_zero_of_not_integrable hf]
     exact uniformContinuous_const
