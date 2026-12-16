@@ -150,13 +150,6 @@ theorem isAlmostSimple_iff :
       exact mem_comap.2 (SetLike.mem_coe.1 hψ)
     rw [← map_mul, ← map_mul, mem_centralizer_iff.1 hg t (SetLike.mem_coe.2 ht)]
 
-/-- A subgroup `T` of `G` with trivial centralizer in `G` keeps trivial centralizer in every
-subgroup `H` of `G` containing it. -/
-private theorem centralizer_subgroupOf_eq_bot {T H : Subgroup G}
-    (hC : centralizer (T : Set G) = ⊥) (hTH : T ≤ H) :
-    centralizer (T.subgroupOf H : Set H) = ⊥ := by
-  rw [centralizer_subgroupOf_of_le hTH, hC, bot_subgroupOf]
-
 /-- Let `T` be a subgroup of `G` that is a simple group with trivial centralizer in `G`. A subgroup
 `H` of `G` lying between `T` and the normalizer of `T` has socle `T`. -/
 theorem socle_eq_subgroupOf_of_le_normalizer {T H : Subgroup G} [IsSimpleGroup T]
@@ -164,7 +157,7 @@ theorem socle_eq_subgroupOf_of_le_normalizer {T H : Subgroup G} [IsSimpleGroup T
     socle H = T.subgroupOf H :=
   have := (normal_subgroupOf_iff_le_normalizer hTH).2 hHN
   have := (subgroupOfEquivOfLe hTH).isSimpleGroup_congr.2 ‹IsSimpleGroup T›
-  socle_eq_of_centralizer_eq_bot (centralizer_subgroupOf_eq_bot hC hTH)
+  socle_eq_of_centralizer_eq_bot (centralizer_subgroupOf_eq_bot hTH hC)
 
 /-- **Groups between a nonabelian simple group and its normalizer.** Let `T` be a subgroup of `G`
 that is a nonabelian simple group with trivial centralizer in `G`. Every subgroup `H` of `G` lying
@@ -176,7 +169,7 @@ theorem isAlmostSimple_of_le_normalizer {T H : Subgroup G} [IsSimpleGroup T]
   isAlmostSimple_def.2 ⟨T.subgroupOf H, (normal_subgroupOf_iff_le_normalizer hTH).2 hHN,
     (subgroupOfEquivOfLe hTH).isSimpleGroup_congr.2 ‹IsSimpleGroup T›,
     fun hc ↦ hT ((subgroupOfEquivOfLe hTH).isMulCommutative.1 hc),
-    centralizer_subgroupOf_eq_bot hC hTH⟩
+    centralizer_subgroupOf_eq_bot hTH hC⟩
 
 namespace IsAlmostSimple
 
