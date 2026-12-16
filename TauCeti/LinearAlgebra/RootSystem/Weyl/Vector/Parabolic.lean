@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.RootSystem.LongestElement
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Levi
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector
 import TauCeti.GroupTheory.Coxeter.LongestElement
@@ -144,5 +145,24 @@ theorem smul_weylVector_eq_twoParabolicWeylVector_sub [Invertible (2 : R)] :
     invOf_mul_self, one_smul]
 
 end Weyl
+
+section LongestElement
+
+variable [Finite ι] [CharZero R] [IsDomain R] [P.IsCrystallographic] [P.IsReduced]
+  [Invertible (2 : R)] (b : P.Base)
+
+/-- **The longest element negates the Weyl vector**: `w₀ ρ = -ρ`. This is
+`TauCeti.smul_weylVector_eq_twoParabolicWeylVector_sub` for the whole Weyl group, whose unipotent
+radical has no roots. -/
+theorem longestElement_smul_weylVector :
+    longestElement P b • weylVector P b = -weylVector P b := by
+  have h := smul_weylVector_eq_twoParabolicWeylVector_sub (J := Set.univ)
+    (w₀ := longestElement P b)
+    (by rw [CoxeterSystem.parabolic_univ]; exact Subgroup.mem_top _) fun v _ ↦ by
+      simpa only [length_weylCoxeterSystem_eq] using
+        ncard_inversions_le_ncard_inversions_longestElement P b v
+  rwa [twoParabolicWeylVector_univ, zero_sub] at h
+
+end LongestElement
 
 end TauCeti
