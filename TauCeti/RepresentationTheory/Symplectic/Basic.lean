@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Group.Action.MulDistribMulAction
 public import TauCeti.Algebra.Group.Action.Pi
 import TauCeti.Algebra.Algebra.Equiv
 import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
+import TauCeti.LinearAlgebra.PerfectPairing.Basis
 
 /-!
 # Equivariant symplectic modules and symplectic pairs
@@ -191,18 +192,9 @@ each coordinate. -/
 noncomputable def standardPlane : EquivariantSymplecticModule G A (Fin 2 → A) A where
   form := Matrix.toLinearMap₂' A !![0, 1; -1, 0]
   isAlt x := by simp [Matrix.toLinearMap₂'_apply_fin_two, mul_comm]
-  form_bijective := by
-    -- A functional `f` on `A²` is the pairing with `(f e₁, -f e₀)`.
-    refine ⟨fun x x' h ↦ funext fun i ↦ ?_,
-      fun f ↦ ⟨![f (Pi.single 1 1), -f (Pi.single 0 1)], LinearMap.ext fun y ↦ ?_⟩⟩
-    · fin_cases i
-      · simpa [Matrix.toLinearMap₂'_apply_fin_two] using LinearMap.congr_fun h (Pi.single 1 1)
-      · simpa [Matrix.toLinearMap₂'_apply_fin_two] using LinearMap.congr_fun h (Pi.single 0 1)
-    · have hy : y = y 0 • Pi.single 0 1 + y 1 • Pi.single 1 1 := by
-        ext i; fin_cases i <;> simp
-      conv_rhs => rw [hy]
-      simp [Matrix.toLinearMap₂'_apply_fin_two]
-      ring
+  form_bijective :=
+    (Module.Basis.isPerfPair_of_isUnit_det (Pi.basisFun A (Fin 2)) (Pi.basisFun A (Fin 2)) _
+      (by simp [LinearMap.toMatrix₂_basisFun, Matrix.det_fin_two_of])).bijective_left
   smul_form g x y := by simp [Matrix.toLinearMap₂'_apply_fin_two, smul_mul']
   finite := inferInstance
   projective := inferInstance
