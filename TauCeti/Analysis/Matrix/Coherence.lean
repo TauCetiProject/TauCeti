@@ -8,9 +8,7 @@ module
 public import TauCeti.Algebra.Order.BigOperators.Sum.MaxSubsetSum
 public import TauCeti.Analysis.Matrix.DesignCol
 
-import Mathlib.Algebra.Order.Chebyshev
-import Mathlib.Data.Finset.CastCard
-import TauCeti.Analysis.Matrix.Frobenius
+import TauCeti.Analysis.InnerProductSpace.Gram.SumNormInnerSq
 
 /-!
 # Coherence of a matrix and the Welch bound
@@ -44,9 +42,6 @@ vectors in `𝕜ᵐ` can be.
   `μ ≤ μ₁(s)` for `s ≥ 1`, and `μ₁(s) ≤ s μ`.
 * `Matrix.coherenceFunction_one`, `Matrix.coherenceFunction_min`: `μ₁(1) = μ`, and saturation
   at `N - 1`.
-* `Matrix.sum_sum_norm_inner_designCol_sq`, `Matrix.sq_sum_norm_designCol_sq_le`: the Gram
-  matrices `Aᴴ A` and `A Aᴴ` have the same squared entry sum, and
-  `(∑ j ‖a_j‖²)² ≤ m ∑ j, ∑ k |⟪a_j, a_k⟫|²` for columns in `𝕜ᵐ`.
 * `Matrix.card_le_card_mul_one_add_coherence_sq`: the Welch bound
   `N ≤ m (1 + (N - 1) μ²)` for `N` unit columns in `𝕜ᵐ`, including zero or one column.
 * `Matrix.welch_bound`: `μ² ≥ (N - m) / (m (N - 1))` for `N ≥ 1` unit columns in `𝕜ᵐ`.
@@ -317,57 +312,6 @@ theorem coherenceFunction_of_subsingleton [Subsingleton ι] (A : Matrix m ι �
     A.coherenceFunction s = 0 :=
   (A.coherenceFunction_eq_zero_iff s).mpr (Or.inr A.coherence_of_subsingleton)
 
-/-- The squared norms of the inner products of the columns of `A` sum to the squared norms of the
-entries of `A Aᴴ`: the Gram matrices `Aᴴ A` and `A Aᴴ` have the same squared entry sum. -/
-theorem sum_sum_norm_inner_designCol_sq (A : Matrix m ι 𝕜) :
-    ∑ j, ∑ k, ‖⟪A.designCol j, A.designCol k⟫_𝕜‖ ^ 2 = ∑ p, ∑ q, ‖(A * Aᴴ) p q‖ ^ 2 := by
-  -- The inner products of the columns are the entries of `Aᴴ * A`.
-  have hgram (j k : ι) : ⟪A.designCol j, A.designCol k⟫_𝕜 = (Aᴴ * A) j k := by
-    rw [designCol_def, designCol_def]
-    exact inner_matrix_col_col A A j k
-  simp only [hgram, ← re_trace_mul_conjTranspose_self, conjTranspose_mul,
-    conjTranspose_conjTranspose, Matrix.mul_assoc]
-  rw [trace_mul_comm Aᴴ, Matrix.mul_assoc, Matrix.mul_assoc]
-
-/-- The squared column norms and the inner products of the columns of `A : Matrix m ι 𝕜` satisfy
-`(∑ j ‖a_j‖²)² ≤ m ∑ j, ∑ k |⟪a_j, a_k⟫|²`. -/
-theorem sq_sum_norm_designCol_sq_le (A : Matrix m ι 𝕜) :
-    (∑ j, ‖A.designCol j‖ ^ 2) ^ 2 ≤
-      Fintype.card m * ∑ j, ∑ k, ‖⟪A.designCol j, A.designCol k⟫_𝕜‖ ^ 2 := by
-  rw [sum_sum_norm_inner_designCol_sq]
-  have hdiag : ∑ j, ‖A.designCol j‖ ^ 2 ≤ ∑ p, ‖(A * Aᴴ) p p‖ := calc
-    ∑ j, ‖A.designCol j‖ ^ 2 = RCLike.re (A * Aᴴ).trace := by
-      rw [re_trace_mul_conjTranspose_self, sum_comm]
-      simp only [EuclideanSpace.norm_sq_eq, designCol_apply]
-    _ = ∑ p, RCLike.re ((A * Aᴴ) p p) := by simp only [trace, map_sum, diag_apply]
-    _ ≤ ∑ p, ‖(A * Aᴴ) p p‖ := sum_le_sum fun p _ ↦ RCLike.re_le_norm _
-  calc (∑ j, ‖A.designCol j‖ ^ 2) ^ 2 ≤ (∑ p, ‖(A * Aᴴ) p p‖) ^ 2 :=
-        pow_le_pow_left₀ (sum_nonneg fun _ _ ↦ by positivity) hdiag 2
-    _ ≤ Fintype.card m * ∑ p, ‖(A * Aᴴ) p p‖ ^ 2 := by
-        simpa only [card_univ] using sq_sum_le_card_mul_sum_sq (s := univ)
-          (f := fun p ↦ ‖(A * Aᴴ) p p‖)
-    _ ≤ Fintype.card m * ∑ p, ∑ q, ‖(A * Aᴴ) p q‖ ^ 2 := by
-        gcongr with p
-        exact single_le_sum (f := fun q ↦ ‖(A * Aᴴ) p q‖ ^ 2) (fun _ _ ↦ by positivity)
-          (mem_univ p)
-
-/-- For unit columns the squared norms of the entries of the Gram matrix sum to at most
-`N (1 + (N - 1) μ²)`, where `N` is the number of columns. -/
-theorem sum_sum_norm_inner_designCol_sq_le (A : Matrix m ι 𝕜)
-    (hcol : ∀ j, ‖A.designCol j‖ = 1) :
-    ∑ j, ∑ k, ‖⟪A.designCol j, A.designCol k⟫_𝕜‖ ^ 2 ≤
-      Fintype.card ι * (1 + ((Fintype.card ι : ℝ) - 1) * A.coherence ^ 2) := by
-  classical
-  refine (sum_le_card_nsmul univ _ _ fun j _ ↦ ?_).trans_eq (by rw [card_univ, nsmul_eq_mul])
-  rw [← add_sum_erase _ _ (mem_univ j), inner_self_eq_norm_sq_to_K, hcol j]
-  refine add_le_add (by simp) ?_
-  calc ∑ k ∈ univ.erase j, ‖⟪A.designCol j, A.designCol k⟫_𝕜‖ ^ 2
-      ≤ (univ.erase j).card • A.coherence ^ 2 :=
-        (univ.erase j).sum_le_card_nsmul _ _ fun k hk ↦ pow_le_pow_left₀ (norm_nonneg _)
-          (A.norm_inner_designCol_le_coherence (ne_of_mem_erase hk).symm) 2
-    _ = ((Fintype.card ι : ℝ) - 1) * A.coherence ^ 2 := by
-        rw [nsmul_eq_mul, cast_card_erase_of_mem (mem_univ j), card_univ]
-
 /-- **The Welch bound**, without division: `N ≤ m (1 + (N - 1) μ²)` for `N` unit columns in
 `𝕜ᵐ`. This form needs no positive denominator and allows zero or one column. -/
 theorem card_le_card_mul_one_add_coherence_sq (A : Matrix m ι 𝕜)
@@ -377,15 +321,8 @@ theorem card_le_card_mul_one_add_coherence_sq (A : Matrix m ι 𝕜)
   rcases isEmpty_or_nonempty ι with hι | hι
   · rw [Fintype.card_eq_zero, A.coherence_of_subsingleton]
     simp
-  have hN : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.mpr Fintype.card_pos
-  -- The trace inequality `sq_sum_norm_designCol_sq_le` rests on
-  -- `Matrix.re_trace_mul_conjTranspose_self` and `sq_sum_le_card_mul_sum_sq`.
-  have h := A.sq_sum_norm_designCol_sq_le
-  simp only [hcol, one_pow, sum_const, card_univ, nsmul_eq_mul, mul_one] at h
-  have h' := h.trans (mul_le_mul_of_nonneg_left (A.sum_sum_norm_inner_designCol_sq_le hcol)
-    (Nat.cast_nonneg _))
-  rw [sq, mul_left_comm] at h'
-  exact le_of_mul_le_mul_left h' hN
+  simpa only [finrank_euclideanSpace] using card_le_finrank_mul_one_add_mul_sq hcol
+    fun _ _ ↦ A.norm_inner_designCol_le_coherence
 
 /-- **The Welch bound** `μ² ≥ (N - m) / (m (N - 1))` for `N ≥ 1` unit columns in `𝕜ᵐ`. For
 `N = 1` the quotient is `0` by Lean’s division-by-zero convention. Nonempty unit columns
