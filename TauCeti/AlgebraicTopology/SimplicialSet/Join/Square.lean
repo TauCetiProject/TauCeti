@@ -581,35 +581,14 @@ lemma stdSimplexIso_inv_comp_map_ι_comp_cospanIso_hom (i : Fin 2) :
     ← join.map_comp_assoc, Category.id_comp, boundary.ι_ι,
     ← join.δ_castSucc_comp_stdSimplexIso_inv_assoc, Iso.inv_hom_id, Category.comp_id]
 
-private lemma val_inl_comp_stdSimplexIso_hom {n m : ℕ} (t : Fin (n + 1)) :
-    (yonedaEquiv (join.inl (Δ[n] : SSet.{u}) Δ[m] ≫ (join.stdSimplexIso n m).hom) t : ℕ) = t :=
-  congrArg Fin.val (join.yonedaEquiv_inl_comp_stdSimplexIso_hom t)
-
-private lemma val_inr_comp_stdSimplexIso_hom {n m : ℕ} (t : Fin (m + 1)) :
-    (yonedaEquiv (join.inr (Δ[n] : SSet.{u}) Δ[m] ≫ (join.stdSimplexIso n m).hom) t : ℕ) =
-      n + 1 + t :=
-  congrArg Fin.val (join.yonedaEquiv_inr_comp_stdSimplexIso_hom t)
-
-private lemma val_comp_inl_comp_stdSimplexIso_hom {d n m : ℕ} (F : Δ[d] ⟶ (Δ[n] : SSet.{u}))
-    (t : Fin (d + 1)) :
-    (yonedaEquiv (F ≫ join.inl (Δ[n] : SSet.{u}) Δ[m] ≫ (join.stdSimplexIso n m).hom) t : ℕ) =
-      yonedaEquiv F t := by
-  rw [stdSimplex.yonedaEquiv_comp_apply, val_inl_comp_stdSimplexIso_hom]
-
-private lemma val_comp_inr_comp_stdSimplexIso_hom {d n m : ℕ} (F : Δ[d] ⟶ (Δ[m] : SSet.{u}))
-    (t : Fin (d + 1)) :
-    (yonedaEquiv (F ≫ join.inr (Δ[n] : SSet.{u}) Δ[m] ≫ (join.stdSimplexIso n m).hom) t : ℕ) =
-      n + 1 + yonedaEquiv F t := by
-  rw [stdSimplex.yonedaEquiv_comp_apply, val_inr_comp_stdSimplexIso_hom]
-
 private lemma inl_comp_inl_comp_stdSimplexIso_hom :
     join.inl Δ[0] Δ[1] ≫ (join.stdSimplexIso 0 1).hom ≫ join.inl Δ[2] Δ[0] ≫
       (join.stdSimplexIso.{u} 2 0).hom = join.inl Δ[0] Δ[2] ≫ (join.stdSimplexIso 0 2).hom := by
   refine yonedaEquiv.injective (stdSimplex.ext _ _ fun t ↦ Fin.ext ?_)
-  have h₁ := val_comp_inl_comp_stdSimplexIso_hom (n := 2) (m := 0)
+  have h₁ := join.val_yonedaEquiv_comp_inl_comp_stdSimplexIso_hom (n := 2) (m := 0)
     (join.inl Δ[0] Δ[1] ≫ (join.stdSimplexIso.{u} 0 1).hom) t
-  have h₂ := val_inl_comp_stdSimplexIso_hom.{u} (n := 0) (m := 1) t
-  have h₃ := val_inl_comp_stdSimplexIso_hom.{u} (n := 0) (m := 2) t
+  have h₂ := join.val_yonedaEquiv_inl_comp_stdSimplexIso_hom.{u} (n := 0) (m := 1) t
+  have h₃ := join.val_yonedaEquiv_inl_comp_stdSimplexIso_hom.{u} (n := 0) (m := 2) t
   rw [Category.assoc] at h₁
   exact h₁.trans (h₂.trans h₃.symm)
 
@@ -618,12 +597,12 @@ private lemma inr_comp_inl_comp_stdSimplexIso_hom :
       (join.stdSimplexIso.{u} 2 0).hom = join.inl Δ[1] Δ[0] ≫ (join.stdSimplexIso 1 0).hom ≫
         join.inr Δ[0] Δ[2] ≫ (join.stdSimplexIso 0 2).hom := by
   refine yonedaEquiv.injective (stdSimplex.ext _ _ fun t ↦ Fin.ext ?_)
-  have h₁ := val_comp_inl_comp_stdSimplexIso_hom (n := 2) (m := 0)
+  have h₁ := join.val_yonedaEquiv_comp_inl_comp_stdSimplexIso_hom (n := 2) (m := 0)
     (join.inr Δ[0] Δ[1] ≫ (join.stdSimplexIso.{u} 0 1).hom) t
-  have h₂ := val_inr_comp_stdSimplexIso_hom.{u} (n := 0) (m := 1) t
-  have h₃ := val_comp_inr_comp_stdSimplexIso_hom (n := 0) (m := 2)
+  have h₂ := join.val_yonedaEquiv_inr_comp_stdSimplexIso_hom.{u} (n := 0) (m := 1) t
+  have h₃ := join.val_yonedaEquiv_comp_inr_comp_stdSimplexIso_hom (n := 0) (m := 2)
     (join.inl Δ[1] Δ[0] ≫ (join.stdSimplexIso.{u} 1 0).hom) t
-  have h₄ := val_inl_comp_stdSimplexIso_hom.{u} (n := 1) (m := 0) t
+  have h₄ := join.val_yonedaEquiv_inl_comp_stdSimplexIso_hom.{u} (n := 1) (m := 0) t
   rw [Category.assoc] at h₁ h₃
   exact h₁.trans (h₂.trans ((h₃.trans (congrArg (0 + 1 + ·) h₄)).symm))
 
@@ -632,10 +611,10 @@ private lemma inr_comp_stdSimplexIso_hom :
       join.inr Δ[1] Δ[0] ≫ (join.stdSimplexIso 1 0).hom ≫
         join.inr Δ[0] Δ[2] ≫ (join.stdSimplexIso 0 2).hom := by
   refine yonedaEquiv.injective (stdSimplex.ext _ _ fun t ↦ Fin.ext ?_)
-  have h₁ := val_inr_comp_stdSimplexIso_hom.{u} (n := 2) (m := 0) t
-  have h₃ := val_comp_inr_comp_stdSimplexIso_hom (n := 0) (m := 2)
+  have h₁ := join.val_yonedaEquiv_inr_comp_stdSimplexIso_hom.{u} (n := 2) (m := 0) t
+  have h₃ := join.val_yonedaEquiv_comp_inr_comp_stdSimplexIso_hom (n := 0) (m := 2)
     (join.inr Δ[1] Δ[0] ≫ (join.stdSimplexIso.{u} 1 0).hom) t
-  have h₄ := val_inr_comp_stdSimplexIso_hom.{u} (n := 1) (m := 0) t
+  have h₄ := join.val_yonedaEquiv_inr_comp_stdSimplexIso_hom.{u} (n := 1) (m := 0) t
   rw [Category.assoc] at h₃
   exact h₁.trans ((h₃.trans (congrArg (0 + 1 + ·) h₄)).trans (by omega)).symm
 
@@ -675,9 +654,10 @@ lemma inr_comp_spanIso_hom_comp_inl_comp_coconeIso_hom :
   rw [← cancel_mono toStdSimplex]
   simp only [Category.assoc, coconeIso_hom_comp_toStdSimplex, inl_comp_coconeMap,
     spanIso_hom_ι_assoc, join.inr_map_assoc, boundary.ι_ι_assoc, boundary.ι_descOne_assoc]
-  have h₁ := val_comp_inl_comp_stdSimplexIso_hom (n := 2) (m := 0)
+  have h₁ := join.val_yonedaEquiv_comp_inl_comp_stdSimplexIso_hom (n := 2) (m := 0)
     (stdSimplex.δ j ≫ join.inr Δ[0] Δ[1] ≫ (join.stdSimplexIso.{u} 0 1).hom) 0
-  have h₂ := val_comp_inr_comp_stdSimplexIso_hom.{u} (n := 0) (m := 1) (stdSimplex.δ j) 0
+  have h₂ := join.val_yonedaEquiv_comp_inr_comp_stdSimplexIso_hom.{u} (n := 0) (m := 1)
+    (stdSimplex.δ j) 0
   simp only [Category.assoc] at h₁
   refine yonedaEquiv.injective (stdSimplex.ext _ _ fun t ↦ Fin.ext ?_)
   obtain rfl : t = 0 := Fin.fin_one_eq_zero t
