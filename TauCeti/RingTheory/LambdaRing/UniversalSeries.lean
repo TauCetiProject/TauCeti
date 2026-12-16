@@ -56,7 +56,7 @@ check it on the series of finite multisets.
   coefficient `1`; `PowerSeries.multiset_prod_lambdaProduct_multiset_prod` and
   `PowerSeries.multiset_prod_lambdaIteration`: the two operations on the series of finite multisets.
 * `PowerSeries.mul_lambdaProduct`, `PowerSeries.lambdaProduct_mul`: the distributive laws.
-* `PowerSeries.lambdaIteration_mul`: the sum law for `λᵐ`.
+* `PowerSeries.mul_lambdaIteration`: the sum law for `λᵐ`.
 * `PowerSeries.rescale_lambdaProduct`, `PowerSeries.rescale_lambdaIteration`: the operations on
   rescaled series, `f(a t) ⊛ g = (f ⊛ g)(a t)` and `λᵐ (f(a t)) = (λᵐ f)(aᵐ t)`.
 
@@ -317,7 +317,7 @@ private theorem multiset_prod_mul_lambdaIteration (s t : Multiset R) (m : ℕ) :
 
 /-- **The sum law for the universal λ-operations**: `λᵐ (f g) = ∏_(i + j = m) λⁱ f ⊛ λʲ g` when `f`
 and `g` have constant coefficient `1`. -/
-theorem lambdaIteration_mul {f g : R⟦X⟧} (hf : constantCoeff f = 1) (hg : constantCoeff g = 1)
+theorem mul_lambdaIteration {f g : R⟦X⟧} (hf : constantCoeff f = 1) (hg : constantCoeff g = 1)
     (m : ℕ) : (f * g).lambdaIteration m = ∏ p ∈ Finset.antidiagonal m,
       (f.lambdaIteration p.1).lambdaProduct (g.lambdaIteration p.2) := by
   -- the generic series of two alphabets

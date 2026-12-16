@@ -345,7 +345,7 @@ private theorem lambdaIteration_totalSeries_add (m : ℕ) (x y : R) :
     (Λ.totalSeries (x + y)).lambdaIteration m = ∏ p ∈ Finset.antidiagonal m,
       ((Λ.totalSeries x).lambdaIteration p.1).lambdaProduct
         ((Λ.totalSeries y).lambdaIteration p.2) := by
-  rw [totalSeries_add, PowerSeries.lambdaIteration_mul (by simp) (by simp)]
+  rw [totalSeries_add, PowerSeries.mul_lambdaIteration (by simp) (by simp)]
 
 /-- The iteration identity at `0`. -/
 private theorem totalSeries_lambda_zero (h₁ : Λ.IsLine 1) (m : ℕ) :
