@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.WithConv
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.FinitePresentation
 import Mathlib.RingTheory.Localization.Away.AdjoinRoot
@@ -26,14 +27,24 @@ sets `V(g₁, …, gₙ) \ V(a)`. One of them contains the image of the generic 
 is the kernel of `f`, and therefore contains every prime in `V(ker f) \ V(a)`. A point whose kernel
 lies in the image lifts by the Nullstellensatz.
 
+For rational points over an algebraically closed field `k` this is recorded through the predicate
+`TauCeti.ContainsBasicOpenPoints S J` on a set `S` of rational points of `A` and an ideal `J` of
+`A`: there is an element `g` outside `J` such that `S` contains every rational point which vanishes
+on `J` and not at `g`. A set containing the image of the rational points of `Spec B` satisfies it
+for the kernel of `f`.
+
 ## Main declarations
 
-* `AlgHom.finitePresentation_of_isNoetherianRing`: homomorphisms between algebras of finite type
-  over a Noetherian ring are of finite presentation.
 * `AlgHom.exists_notMem_ker_forall_exists_comp_eq`: generic points of the closure of the image
   lift.
 * `AlgHom.exists_notMem_ker_forall_exists_comp_eq_and_apply_ne_zero`: the lift can be chosen with
   a nonzero value at a prescribed nonzero element.
+* `TauCeti.ContainsBasicOpenPoints`: a set of rational points contains the rational points of a
+  basic open subset of the zero locus of an ideal, with its unfolding
+  `TauCeti.containsBasicOpenPoints_iff`.
+* `AlgHom.containsBasicOpenPoints_ker`: over an algebraically closed field, a set of rational
+  points containing the image of `Spec B` contains the rational points of a basic open subset of
+  the closure of the image.
 
 ## References
 
@@ -43,20 +54,41 @@ lies in the image lifts by the Nullstellensatz.
 
 public section
 
-namespace AlgHom
+open WithConv
 
 universe u v w x
 
+namespace TauCeti
+
+variable {k : Type u} {A : Type v} [CommSemiring k] [Semiring A] [Algebra k A]
+
+/-- A set `S` of rational points of a `k`-algebra `A` *contains basic open points* of an ideal `J`
+if there is an element `g` outside `J` such that every rational point which vanishes on `J` and
+not at `g` belongs to `S`. When `k` is a field, this says that `S` contains the rational points of
+the basic open subset of the closed subscheme cut out by `J` on which `g` does not vanish. When
+moreover `J` is prime, this open subset is dense. -/
+def ContainsBasicOpenPoints (S : Set (WithConv (A →ₐ[k] k))) (J : Ideal A) : Prop :=
+  ∃ g ∉ J, ∀ z : WithConv (A →ₐ[k] k),
+    J ≤ RingHom.ker (z.ofConv : A →+* k) → z.ofConv g ≠ 0 → z ∈ S
+
+/-- A set of rational points contains basic open points of `J` exactly when it contains every
+rational point vanishing on `J` and not at `g`, for some `g` outside `J`. -/
+theorem containsBasicOpenPoints_iff {S : Set (WithConv (A →ₐ[k] k))} {J : Ideal A} :
+    ContainsBasicOpenPoints S J ↔ ∃ g ∉ J, ∀ z : WithConv (A →ₐ[k] k),
+      J ≤ RingHom.ker (z.ofConv : A →+* k) → z.ofConv g ≠ 0 → z ∈ S :=
+  Iff.rfl
+
+/-- Containing basic open points of an ideal is monotone in the set of points. -/
+theorem ContainsBasicOpenPoints.mono {S T : Set (WithConv (A →ₐ[k] k))} {J : Ideal A}
+    (h : ContainsBasicOpenPoints S J) (hST : S ⊆ T) : ContainsBasicOpenPoints T J :=
+  h.imp fun _ hg ↦ ⟨hg.1, fun z hz hzg ↦ hST (hg.2 z hz hzg)⟩
+
+end TauCeti
+
+namespace AlgHom
+
 variable {k : Type u} {A : Type v} {B : Type w} {K : Type x}
 variable [CommRing k] [CommRing A] [Algebra k A] [CommRing B] [Algebra k B]
-
-/-- An algebra homomorphism from a Noetherian algebra to an algebra of finite type over the base
-ring is of finite presentation. -/
-theorem finitePresentation_of_isNoetherianRing [IsNoetherianRing A] [Algebra.FiniteType k B]
-    (f : A →ₐ[k] B) : f.FinitePresentation :=
-  FinitePresentation.of_finiteType.mp <|
-    RingHom.FiniteType.of_comp_finiteType (f := algebraMap k A) (g := f.toRingHom)
-      (f.comp_algebraMap.symm ▸ RingHom.finiteType_algebraMap.mpr inferInstance)
 
 variable [IsDomain B] [Field K] [Algebra k K] [IsAlgClosed K]
 
@@ -118,5 +150,18 @@ theorem exists_notMem_ker_forall_exists_comp_eq_and_apply_ne_zero (f : A →ₐ[
     rw [IsScalarTower.toAlgHom_apply]
     exact IsLocalization.Away.algebraMap_isUnit t
   exact ⟨q.comp ι, (comp_assoc q ι f).trans hq, (hunit.map q).ne_zero⟩
+
+/-- Let `φ : A →ₐ[k] B` be of finite presentation over an algebraically closed field `k`, with `B`
+a domain. If every rational point in the image of `Spec B ⟶ Spec A` lies in `S`, then `S` contains
+basic open points of the kernel of `φ`, which cuts out the closure of the image. -/
+theorem containsBasicOpenPoints_ker {k : Type u} {A : Type v} {B : Type w} [Field k]
+    [IsAlgClosed k] [CommRing A] [Algebra k A] [CommRing B] [IsDomain B] [Algebra k B]
+    (φ : A →ₐ[k] B) (hφ : φ.FinitePresentation) {S : Set (WithConv (A →ₐ[k] k))}
+    (hS : ∀ b : B →ₐ[k] k, toConv (b.comp φ) ∈ S) :
+    TauCeti.ContainsBasicOpenPoints S (RingHom.ker (φ : A →+* B)) := by
+  obtain ⟨a, ha, h⟩ := φ.exists_notMem_ker_forall_exists_comp_eq (K := k) hφ
+  refine ⟨a, ha, fun z hz hza ↦ ?_⟩
+  obtain ⟨b, hb⟩ := h z.ofConv hz hza
+  simpa [hb] using hS b
 
 end AlgHom
