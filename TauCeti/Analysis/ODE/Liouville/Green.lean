@@ -53,9 +53,9 @@ Variation of parameters turns the equation for `ε` into the Volterra integral e
 
   `ε(x) = ∫ₓ^∞ (e^{2ξ(x) - 2ξ(v)} - 1) / 2 · Φ(v) (1 + ε(v)) dv`,
 
-whose kernel is bounded by `1/2` because `ξ` is increasing. Its solution is supplied by
-`TauCeti.exists_volterra_solution`, and the sharp bound `|ε| ≤ exp(V / 2) - 1` by
-`TauCeti.norm_volterra_solution_le_exp_sub_one`. Writing the solution as
+whose kernel is bounded by `1/2` because `ξ` is increasing. Both the solution and its sharp
+bound `|ε| ≤ exp(V / 2) - 1` follow from `TauCeti.exists_volterra_solution_exp_sub_one`.
+Writing the solution as
 `ε = e^{2ξ} I / 2 - T / 2` with the tail integrals `T = ∫ₓ^∞ Φ (1 + ε)` and
 `I = ∫ₓ^∞ e^{-2ξ} Φ (1 + ε)`, the function `w₂ = y_- (1 - T / 2) + y_+ I / 2` is differentiated
 twice directly. Since `ε' = f^{1/2} e^{2ξ} I`, the bound on `ε'` follows from
@@ -163,28 +163,17 @@ private lemma exists_liouvilleGreen_volterra {ξ : ℝ → ℝ} {Φ : ℝ → �
     Complex.continuous_ofReal.comp_continuousOn
       (((Real.continuous_exp.comp_continuousOn (continuousOn_const.mul (h1.sub h2))).sub
         continuousOn_const).div_const 2)
-  have hKle (x v : ℝ) (hx : a < x) (hxv : x ≤ v) :
-      ‖(((Real.exp (2 * (ξ x - ξ v)) - 1) / 2 : ℝ) : ℂ)‖ ≤
-        (fun _ ↦ (1 : ℝ)) x * (fun _ ↦ 1 / 2) v :=
-    (norm_liouvilleGreen_kernel_le hξm hx hxv).trans_eq (one_mul _).symm
   have hΦi' (x : ℝ) (hx : x ∈ Ioi a) : IntegrableOn (fun v ↦ 1 / 2 * ‖Φ v‖) (Ioi x) :=
     (hΦi x hx).norm.const_mul _
-  -- The crude bound of `exists_volterra_solution` shows that `ε` is bounded at infinity, so the
-  -- sharp bound of `norm_volterra_solution_le_exp_sub_one` applies.
-  obtain ⟨ε, hεc, hεeq, hεle⟩ := exists_volterra_solution (𝕜 := ℂ) (E := ℂ) (J := Φ) (ψ := Φ) hK
-    hΦc hΦc continuousOn_const continuousOn_const hKle (fun x hx ↦ (hΦi x hx).norm.const_mul _)
-    (fun x hx ↦ (hΦi x hx).norm.const_mul _)
-  have hεO := isBigO_of_norm_le_volterra_bound hεle
+  obtain ⟨ε, hεc, hεeq, hεle⟩ := exists_volterra_solution_exp_sub_one
+    (Q := fun _ ↦ 1 / 2) hK hΦc hΦc continuousOn_const
+    (fun _ _ hx hxv ↦ norm_liouvilleGreen_kernel_le hξm hx hxv) (fun _ _ ↦ le_rfl) hΦi'
   refine ⟨ε, hεc, fun x hx ↦ ?_, fun x hx ↦ ?_⟩
   · rw [hεeq x hx]
     congr 1 with v
     simp only [smul_eq_mul]
     ring
-  · have h := norm_volterra_solution_le_exp_sub_one (Q := fun _ ↦ 1 / 2) (P₀ := 1) hKle
-      (fun _ _ ↦ le_rfl) hΦi' hεc hεeq hεO hx
-    rw [one_mul, integral_const_mul] at h
-    convert h using 3
-    ring
+  · simpa only [one_div, inv_mul_eq_div, integral_div] using hεle x hx
 
 /-- With the bound on `ε`, the integrands `Φ (1 + ε)` and `e^{-2ξ} Φ (1 + ε)` are integrable on
 `(x, ∞)` for every `x > a`. -/

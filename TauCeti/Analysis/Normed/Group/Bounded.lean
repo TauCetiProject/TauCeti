@@ -39,6 +39,16 @@ theorem Bornology.IsBounded.exists_nnreal_forall_norm_le {X E : Type*} [Seminorm
   exact ⟨M.toNNReal, fun x hx =>
     (hM _ (Set.mem_image_of_mem f hx)).trans (Real.le_coe_toNNReal M)⟩
 
+/-- For a continuous function on an open ray, the lower endpoint of a compact interval can be
+chosen strictly below a given interior point, with any prescribed upper endpoint. -/
+theorem ContinuousOn.exists_bound_Icc_of_Ioi {α E : Type*} [LinearOrder α] [DenselyOrdered α]
+    [TopologicalSpace α] [CompactIccSpace α] [SeminormedAddGroup E]
+    {a x : α} {f : α → E} (hf : ContinuousOn f (Set.Ioi a)) (hx : a < x) (y : α) :
+    ∃ c, a < c ∧ c < x ∧ ∃ M, ∀ z ∈ Set.Icc c y, ‖f z‖ ≤ M := by
+  obtain ⟨c, hac, hcx⟩ := exists_between hx
+  exact ⟨c, hac, hcx, isCompact_Icc.exists_bound_of_continuousOn
+    (hf.mono fun _ hz ↦ hac.trans_le hz.1)⟩
+
 namespace TauCeti
 
 open Bornology Filter Topology
