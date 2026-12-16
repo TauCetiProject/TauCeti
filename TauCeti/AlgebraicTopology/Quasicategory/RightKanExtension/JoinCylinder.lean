@@ -51,20 +51,18 @@ section cells
 
 variable {k : ℕ} (σ : Δ[k] ⟶ B)
 
-/-- The last vertex of `σ`, as a map from `Δ[0]`. -/
-private lemma last_comp : stdSimplex.map (SimplexCategory.const ⦋0⦌ ⦋k⦌ (Fin.last k)) ≫ σ =
-    const (yonedaEquiv (stdSimplex.map (SimplexCategory.const ⦋0⦌ ⦋k⦌ (Fin.last k)) ≫ σ)) :=
-  yonedaEquiv.injective (by rw [yonedaEquiv_const])
-
 /-- The projection from the link of `σ` to the comma simplicial set of its last vertex is a trivial
 fibration. -/
 private lemma rlp_toComma_last [Quasicategory B] :
-    (monomorphisms SSet.{u}).rlp (link.toComma (i := i) _ (last_comp σ)) := by
+    (monomorphisms SSet.{u}).rlp (link.toComma (i := i)
+      (stdSimplex.map (SimplexCategory.const ⦋0⦌ ⦋k⦌ (Fin.last k)))
+      (eq_const_yonedaEquiv (_ ≫ σ))) := by
   have hj : rightAnodyneExtensions
       (stdSimplex.{u}.map (SimplexCategory.const ⦋0⦌ ⦋k⦌ (Fin.last k))) := by
     rw [stdSimplex.map_const_zero]
     exact rightAnodyneExtensions_const_last k
-  exact (monomorphisms SSet.{u}).rlp.of_isPullback (link.isPullback_toComma _ (last_comp σ)).flip
+  exact (monomorphisms SSet.{u}).rlp.of_isPullback
+    (link.isPullback_toComma _ (eq_const_yonedaEquiv _)).flip
     ((coslice.map_mem_iff _ _ _).2 (coslice.rlp_map_of_rightAnodyneExtensions σ hj))
 
 /-- A map on `skel i (k + 1)` which restricts to limit cones extends to the cell of any
@@ -123,7 +121,7 @@ private lemma exists_cell_extension_zero (σ : Δ[0] ⟶ B) {F : A ⟶ C}
       (∀ n z (hz : (cell i σ).app n z ∈ (skel i 0).obj n), ψ.app n z = H.app n ⟨_, hz⟩) ∧
       ∀ (b : B _⦋0⦌) (ρ : comma i b ⟶ link i σ), join.map (𝟙 _) ρ ≫ cell i σ = commaCone i b →
         join.map (𝟙 _) ρ ≫ ψ = (slice.objEquiv (c b)).val := by
-  obtain ⟨b, rfl⟩ : ∃ b, const b = σ := ⟨yonedaEquiv σ, yonedaEquiv.injective (yonedaEquiv_const _)⟩
+  obtain ⟨b, rfl⟩ : ∃ b, const b = σ := ⟨yonedaEquiv σ, (eq_const_yonedaEquiv σ).symm⟩
   let t : link i (const b) ⟶ comma i b := link.toComma (𝟙 _) (by simp)
   refine ⟨join.map (𝟙 _) t ≫ (slice.objEquiv (c b)).val, fun n z hz ↦ ?_, fun b' ρ hρ ↦ ?_⟩
   · obtain ⟨z, rfl⟩ | ⟨⟨j, -⟩, -⟩ := mem_range_or_of_cell_app_mem_skel hz

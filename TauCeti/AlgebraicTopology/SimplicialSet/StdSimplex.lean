@@ -76,6 +76,7 @@ faces of the increasing enumeration of a set `J` enumerate the sets `J` with one
 * `SSet.horn_one_ι_eq_const`: each horn `Λ[1, i]` of `Δ[1]` is the vertex `i`.
 * `SSet.Edge.yonedaEquiv_symm_edge_app_zero`, `SSet.Edge.yonedaEquiv_symm_edge_app_one`: the map
   `Δ[1] ⟶ X` given by an edge sends the vertices `0` and `1` to its source and target.
+* `SSet.eq_const_yonedaEquiv`: a map from `Δ[0]` is the constant map at its vertex.
 * `SSet.fstStdSimplexZeroIso`: the projection `K ⊗ Δ[0] ⟶ K` is an isomorphism.
 
 * `SSet.boundary.isConnected`: the boundary `∂Δ[n + 2]` is connected.
@@ -91,6 +92,10 @@ open CategoryTheory Finset Opposite Simplicial MonoidalCategory CartesianMonoida
 universe u
 
 namespace SSet
+
+/-- A map from `Δ[0]` is the constant map at its vertex. -/
+lemma eq_const_yonedaEquiv {X : SSet.{u}} (f : Δ[0] ⟶ X) : f = const (yonedaEquiv f) :=
+  yonedaEquiv.injective (yonedaEquiv_const _).symm
 
 /-- The boundary `∂Δ[0]` of the standard `0`-simplex is empty. -/
 lemma not_nonempty_boundary_zero : ¬ (∂Δ[0] : SSet.{u}).Nonempty :=

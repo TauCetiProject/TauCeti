@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.Cartesian.HornCriterion
 public import TauCeti.AlgebraicTopology.Quasicategory.OuterHorn.Basic
-public import TauCeti.AlgebraicTopology.Quasicategory.TerminalVertex
+import TauCeti.AlgebraicTopology.Quasicategory.TerminalVertex
 import TauCeti.AlgebraicTopology.SimplicialSet.TrivialFibration.Fiber
 
 /-!
