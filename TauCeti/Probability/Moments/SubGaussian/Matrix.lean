@@ -10,7 +10,7 @@ public import Mathlib.Probability.Moments.SubGaussian
 import TauCeti.Probability.Moments.SubGaussian.Basic
 import TauCeti.Probability.Moments.SubGaussian.Net
 import TauCeti.Analysis.InnerProductSpace.BilinearNet
-import TauCeti.Analysis.Matrix.EuclideanLin.ToMatrix
+import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Normed.Module.CoveringNumber
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.GCongr

@@ -11,11 +11,14 @@ public import TauCeti.Analysis.Matrix.EuclideanLin.ToMatrix
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Analysis.InnerProductSpace.BilinearNet
+import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.Analysis.Matrix.EuclideanLin.Rows
 import TauCeti.Analysis.Normed.Module.CoveringNumber
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.Probability.Distributions.Chi.Gaussian
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.Integrable
+import TauCeti.Probability.Distributions.Gaussian.Maximum
 import TauCeti.Probability.Distributions.Gaussian.Sum.Multivariate
 import TauCeti.Probability.Distributions.Gaussian.SudakovFernique
 
@@ -122,16 +125,6 @@ theorem integral_sup'_inner_toEuclideanLin_toMatrix_le [Nonempty ι] [DecidableE
         ← integral_comp_toEuclideanLin_stdGaussian _ IsGaussian.integrable_sup'_apply.1]
       simp only [Matrix.toEuclideanLin_of_apply]
 
-/-- The expected maximum of `⟪w p, g⟫` over unit vectors `w p` is at most the mean radius of the
-standard Gaussian vector `g`. -/
-private theorem integral_sup'_inner_le_integral_norm {k : Type*} [Fintype k] [Nonempty ι]
-    (w : ι → EuclideanSpace ℝ k) (hw : ∀ p, ‖w p‖ = 1) :
-    ∫ g, univ.sup' univ_nonempty (fun p ↦ ⟪w p, g⟫) ∂stdGaussian (EuclideanSpace ℝ k) ≤
-      ∫ g, ‖g‖ ∂stdGaussian (EuclideanSpace ℝ k) :=
-  integral_mono (integrable_finset_sup' univ_nonempty fun p _ ↦
-      IsGaussian.integrable_id.const_inner (w p)) IsGaussian.integrable_id.norm fun g ↦
-    sup'_le _ _ fun p _ ↦ by simpa [hw p] using real_inner_le_norm (w p) g
-
 /-- The net bound integrated: for every `η ∈ (0, 1/2)`, `(1 - 2η) E ‖G‖ ≤ E ‖h‖ + E ‖g‖`. -/
 private theorem one_sub_two_mul_integral_l2_opNorm_toMatrix_le [DecidableEq n] [Nonempty m]
     [Nonempty n] {η : ℝ≥0} (hη0 : 0 < η) (hη1 : η < 1 / 2) :
@@ -177,7 +170,7 @@ private theorem one_sub_two_mul_integral_l2_opNorm_toMatrix_le [DecidableEq n] [
   have hint : Integrable (fun x ↦ (1 - 2 * (η : ℝ)) * ‖toMatrix x‖)
       (stdGaussian (EuclideanSpace ℝ (m × n))) :=
     hΦ.mono'
-      ((continuous_const.mul (continuous_norm.comp continuous_toMatrix)).aestronglyMeasurable)
+      (by fun_prop)
       (ae_of_all _ fun x ↦ by
         rw [Real.norm_of_nonneg (mul_nonneg hden (norm_nonneg _))]
         exact hpt x)
@@ -185,8 +178,8 @@ private theorem one_sub_two_mul_integral_l2_opNorm_toMatrix_le [DecidableEq n] [
   calc ∫ x, (1 - 2 * (η : ℝ)) * ‖toMatrix x‖ ∂stdGaussian (EuclideanSpace ℝ (m × n))
       ≤ ∫ x, Φ x ∂stdGaussian (EuclideanSpace ℝ (m × n)) := integral_mono hint hΦ hpt
     _ ≤ _ := integral_sup'_inner_toEuclideanLin_toMatrix_le u v hu hv
-    _ ≤ _ := add_le_add (integral_sup'_inner_le_integral_norm u hu)
-        (integral_sup'_inner_le_integral_norm v hv)
+    _ ≤ _ := add_le_add (integral_sup'_inner_le_integral_norm u fun p ↦ (hu p).le)
+        (integral_sup'_inner_le_integral_norm v fun p ↦ (hv p).le)
 
 /-- **Operator norm of a Gaussian matrix**, sharper form (Vershynin, Theorem 7.3.1). For `G` with
 independent standard Gaussian entries, `E ‖G‖ ≤ E ‖h‖ + E ‖g‖`, where `h` and `g` are standard
