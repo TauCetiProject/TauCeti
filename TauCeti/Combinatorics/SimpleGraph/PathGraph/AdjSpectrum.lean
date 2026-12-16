@@ -120,7 +120,8 @@ theorem adjMatrix_pathGraph_mulVec_pathSinVec (n j : ℕ) :
     smul_eq_mul, pathSinVec_apply, ← hβ]
   exact (sin_three_term_recurrence β x).trans (by ring)
 
-private theorem pi_mul_half_div {n : ℕ} (hn : Odd n) :
+/-- For odd `n`, the middle index `(n + 1) / 2` satisfies `π * ((n + 1) / 2) / (n + 1) = π / 2`. -/
+theorem pi_mul_half_div {n : ℕ} (hn : Odd n) :
     π * ((n + 1) / 2 : ℕ) / ((n : ℝ) + 1) = π / 2 := by
   have h : (2 * ((n + 1) / 2 : ℕ) : ℝ) = n + 1 := mod_cast Nat.two_mul_div_two_of_even hn.add_one
   have hk : (((n + 1) / 2 : ℕ) : ℝ) ≠ 0 :=

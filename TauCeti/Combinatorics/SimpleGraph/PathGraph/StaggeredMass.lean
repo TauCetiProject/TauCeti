@@ -56,6 +56,12 @@ def pathParityColoring (n : ℕ) : (pathGraph n).Coloring Bool :=
     · simp [← h, Nat.odd_iff]; omega
     · simp [← h, Nat.odd_iff]; omega
 
+@[simp]
+theorem pathParityColoring_apply (n : ℕ) (x : Fin n) :
+    pathParityColoring n x = decide (Odd (x : ℕ)) := by
+  rw [pathParityColoring]
+  rfl
+
 /-- The sublattice sign matrix `S = diagonal ((-1) ^ x)` on the vertices of the path. -/
 noncomputable def pathSublattice (n : ℕ) : Matrix (Fin n) (Fin n) ℝ :=
   diagonal fun x => (-1) ^ (x : ℕ)
@@ -67,12 +73,10 @@ noncomputable def staggeredPathHamiltonian (t m : ℝ) (n : ℕ) : Matrix (Fin n
 theorem pathSublattice_eq_coloringSign (n : ℕ) :
     pathSublattice n = coloringSign ℝ (pathParityColoring n) := by
   ext i j
-  simp only [pathSublattice, coloringSign_apply, diagonal_apply]
+  simp only [pathSublattice, coloringSign_apply, diagonal_apply, pathParityColoring_apply]
   split_ifs with hij hc
-  · change decide (Odd (i : ℕ)) = true at hc
-    exact (decide_eq_true_iff.mp hc).neg_one_pow
-  · change ¬decide (Odd (i : ℕ)) = true at hc
-    exact (Nat.not_odd_iff_even.mp (decide_eq_true_iff.not.mp hc)).neg_one_pow
+  · exact (decide_eq_true_iff.mp hc).neg_one_pow
+  · exact (Nat.not_odd_iff_even.mp (decide_eq_true_iff.not.mp hc)).neg_one_pow
   · rfl
 
 @[simp]
@@ -123,14 +127,8 @@ theorem abs_le_abs_of_staggeredPathHamiltonian_mulVec {t m E : ℝ} {v : Fin n �
 @[simp]
 theorem pathSublattice_mulVec_pathSinVec_half (hn : Odd n) :
     pathSublattice n *ᵥ pathSinVec n ((n + 1) / 2) = pathSinVec n ((n + 1) / 2) := by
-  have hpi : π * ((n + 1) / 2 : ℕ) / ((n : ℝ) + 1) = π / 2 := by
-    have h : (2 * ((n + 1) / 2 : ℕ) : ℝ) = n + 1 := mod_cast Nat.two_mul_div_two_of_even hn.add_one
-    have hk : (((n + 1) / 2 : ℕ) : ℝ) ≠ 0 :=
-      Nat.cast_ne_zero.mpr (Nat.div_pos (by have := hn.pos; omega) two_pos).ne'
-    rw [← h]
-    field_simp
   ext x
-  rw [pathSublattice_mulVec, pathSinVec_apply, hpi]
+  rw [pathSublattice_mulVec, pathSinVec_apply, pi_mul_half_div hn]
   rcases Nat.even_or_odd (x : ℕ) with he | ho
   · rw [he.neg_one_pow, one_mul]
   · have h : (2 * (((x : ℕ) + 1) / 2 : ℕ) : ℝ) = (x : ℕ) + 1 :=

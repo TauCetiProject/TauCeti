@@ -5,29 +5,23 @@ Authors: Eduardo Nava-Hernández, The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
-public import Mathlib.Combinatorics.SimpleGraph.AdjMatrix
+public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.ColoringSign
 public import Mathlib.Basic.Real.Basic
+import Mathlib.Data.Matrix.Basic
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # The staggered mass on a properly two-coloured finite graph
 
-On a finite simple graph `G` with a proper two-colouring `c : G.Coloring Bool`, the diagonal sign
-matrix `S = coloringSign R c` (`-1` on `true`, `1` on `false`) satisfies `S * S = 1` and
-anticommutes with the adjacency matrix `A = G.adjMatrix R`: `S * A = -(A * S)` over any
-`NonAssocRing R`.
-
-Over `ℝ`, this gives `‖(m S - t A) v‖² = m² ‖v‖² + t² ‖A v‖²`, so every eigenvalue `E` of the
-staggered (Kogut–Susskind) Hamiltonian `m • coloringSign ℝ c - t • G.adjMatrix ℝ` satisfies
-`|m| ≤ |E|`.
+Over `ℝ`, the anticommutation `S * A = -(A * S)` (`SimpleGraph.coloringSign_mul_adjMatrix`) gives
+`‖(m S - t A) v‖² = m² ‖v‖² + t² ‖A v‖²`, so every eigenvalue `E` of the staggered
+(Kogut–Susskind) Hamiltonian `m • coloringSign ℝ c - t • G.adjMatrix ℝ` satisfies `|m| ≤ |E|`.
 
 ## Main results
 
-- `SimpleGraph.coloringSign` : the `±1` diagonal sign matrix of a `Bool`-colouring.
-- `SimpleGraph.coloringSign_mul_self` : `S * S = 1`.
-- `SimpleGraph.coloringSign_mul_adjMatrix` : `S * G.adjMatrix R = -(G.adjMatrix R * S)`.
 - `SimpleGraph.coloringSign_sub_adjMatrix_mulVec_dotProduct_self` :
   `‖(m S - t A) v‖² = m² ‖v‖² + t² ‖A v‖²`.
 - `SimpleGraph.abs_le_abs_of_coloringSign_sub_adjMatrix_mulVec` : `|m| ≤ |E|` for every
@@ -46,53 +40,18 @@ open Matrix
 
 namespace SimpleGraph
 
-variable {V : Type*} [DecidableEq V]
-
-/-- The diagonal `±1` sign matrix associated to a proper two-colouring `c : G.Coloring Bool`. -/
-def coloringSign (R : Type*) [Zero R] [One R] [Neg R] {G : SimpleGraph V} (c : G.Coloring Bool) :
-    Matrix V V R :=
-  diagonal fun x => if c x then -1 else 1
-
-@[simp]
-theorem coloringSign_apply (R : Type*) [Zero R] [One R] [Neg R] {G : SimpleGraph V}
-    (c : G.Coloring Bool) (i j : V) :
-    coloringSign R c i j = if i = j then (if c i then -1 else 1) else 0 := by
-  simp [coloringSign, diagonal_apply]
-
-variable [Fintype V]
-
-/-- The colouring sign matrix squares to the identity. -/
-@[simp]
-theorem coloringSign_mul_self (R : Type*) [NonAssocRing R] {G : SimpleGraph V}
-    (c : G.Coloring Bool) :
-    coloringSign R c * coloringSign R c = 1 := by
-  rw [coloringSign, diagonal_mul_diagonal, ← diagonal_one]
-  congr 1
-  funext x
-  cases c x <;> simp
-
-/-- For a proper two-colouring, `coloringSign R c` anticommutes with `G.adjMatrix R`. -/
-theorem coloringSign_mul_adjMatrix (R : Type*) [NonAssocRing R] {G : SimpleGraph V}
-    [DecidableRel G.Adj] (c : G.Coloring Bool) :
-    coloringSign R c * G.adjMatrix R = -(G.adjMatrix R * coloringSign R c) :=
-  G.diagonal_mul_adjMatrix_eq_neg_adjMatrix_mul_diagonal fun _ _ h => by
-    have hc := c.valid h
-    cases hu : c _ <;> cases hv : c _ <;> simp_all
+variable {V : Type*} [DecidableEq V] [Fintype V]
 
 private theorem coloringSign_mulVec_dotProduct_self {G : SimpleGraph V}
     (c : G.Coloring Bool) (v : V → ℝ) :
     (coloringSign ℝ c *ᵥ v) ⬝ᵥ (coloringSign ℝ c *ᵥ v) = v ⬝ᵥ v := by
-  have hS : (coloringSign ℝ c).IsSymm := by
-    rw [coloringSign]
-    exact isSymm_diagonal _
+  have hS := coloringSign_isSymm ℝ c
   rw [hS.dotProduct_mulVec_comm, mulVec_mulVec, coloringSign_mul_self, one_mulVec]
 
 private theorem coloringSign_mulVec_dotProduct_adjMatrix_mulVec {G : SimpleGraph V}
     [DecidableRel G.Adj] (c : G.Coloring Bool) (v : V → ℝ) :
     (coloringSign ℝ c *ᵥ v) ⬝ᵥ (G.adjMatrix ℝ *ᵥ v) = 0 := by
-  have hS : (coloringSign ℝ c).IsSymm := by
-    rw [coloringSign]
-    exact isSymm_diagonal _
+  have hS := coloringSign_isSymm ℝ c
   have hA : (G.adjMatrix ℝ).IsSymm := transpose_adjMatrix _
   have h : (coloringSign ℝ c *ᵥ v) ⬝ᵥ (G.adjMatrix ℝ *ᵥ v) =
       -((coloringSign ℝ c *ᵥ v) ⬝ᵥ (G.adjMatrix ℝ *ᵥ v)) := by
