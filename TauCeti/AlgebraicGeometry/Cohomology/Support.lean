@@ -372,17 +372,39 @@ noncomputable def cohomologyWithSupportMap (φ : M ⟶ N) (q : ℕ) :
       globalSectionsSmul_naturality]
 
 /-- The induced map on cohomology with supports is postcomposition with `φ`. -/
+@[simp]
 lemma cohomologyWithSupportMap_apply (φ : M ⟶ N) (q : ℕ) (x : M.cohomologyWithSupport Z W q) :
     cohomologyWithSupportMap Z W φ q x =
       x.comp (Abelian.Ext.mk₀ ((toSheaf X).map φ)) (add_zero q) :=
   (rfl)
 
 /-- Multiplication by a global function `r` on `H^q_Z(W, M)` is the map induced by multiplication by
-`r` on `M`. -/
+`r` on `M`. Not a `simp` lemma: `cohomologyWithSupportMap_apply` already rewrites its left-hand
+side. -/
 lemma cohomologyWithSupportMap_globalSectionsSmul (r : Γ(X, ⊤)) (q : ℕ)
     (x : M.cohomologyWithSupport Z W q) :
     cohomologyWithSupportMap Z W (M.globalSectionsSmul r) q x = r • x :=
-  (rfl)
+  (cohomologyWithSupport_smul_def M Z W q r x).symm
+
+variable (M) in
+/-- The identity of `M` induces the identity on `H^q_Z(W, M)`. -/
+@[simp]
+lemma cohomologyWithSupportMap_id (q : ℕ) :
+    cohomologyWithSupportMap Z W (𝟙 M) q = LinearMap.id :=
+  LinearMap.ext fun x ↦ by
+    rw [cohomologyWithSupportMap_apply, CategoryTheory.Functor.map_id, Abelian.Ext.comp_mk₀_id,
+      LinearMap.id_apply]
+
+/-- The map induced on cohomology with supports by a composite is the composite of the induced
+maps. -/
+@[simp]
+lemma cohomologyWithSupportMap_comp {P : X.Modules} (φ : M ⟶ N) (ψ : N ⟶ P) (q : ℕ) :
+    cohomologyWithSupportMap Z W (φ ≫ ψ) q =
+      cohomologyWithSupportMap Z W ψ q ∘ₗ cohomologyWithSupportMap Z W φ q :=
+  LinearMap.ext fun x ↦ by
+    rw [LinearMap.comp_apply, cohomologyWithSupportMap_apply, cohomologyWithSupportMap_apply,
+      cohomologyWithSupportMap_apply, Abelian.Ext.comp_assoc_of_third_deg_zero,
+      Abelian.Ext.mk₀_comp_mk₀, CategoryTheory.Functor.map_comp]
 
 variable {T : ShortComplex X.Modules} (hT : T.ShortExact)
 include hT

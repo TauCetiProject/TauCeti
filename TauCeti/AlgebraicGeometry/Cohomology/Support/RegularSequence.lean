@@ -97,7 +97,8 @@ private theorem subsingleton_cohomologyWithSupport_tilde_of_isCompact {rs : List
       rcases q with _ | q
       · rw [cohomologyWithSupportMap_apply, ← hf] at hx
         exact Abelian.Ext.postcomp_mk₀_injective_of_mono
-          (hf := (shortExact_map_toSheaf hT).mono_f) _ _ (hx.trans (map_zero _).symm)
+          (hf := (shortExact_map_toSheaf hT).mono_f) _ _
+          (hx.trans (Abelian.Ext.zero_comp _ _ _ _ (add_zero 0)).symm)
       · have : Subsingleton
             (((M.smulShortComplex r).map (tilde.functor R)).X₃.cohomologyWithSupport Z W q) :=
           ih hrs (fun r' hr' ↦ hZ r' (List.mem_cons_of_mem r hr')) (by simpa using hq)
