@@ -26,10 +26,7 @@ is proved. The Cauchy–Schwarz inequality against the constant `1` gives
 
 ## Main results
 
-* `Complex.im_resolvent_real_eq_mul_sq_norm`: the imaginary part of the kernel.
 * `MeasureTheory.im_resolventTransform_eq_mul_integral_sq_norm_resolvent`: the Ward identity.
-* `MeasureTheory.memLp_resolvent_real`: off the real axis the kernel is in every `Lᵖ` space of a
-  finite measure.
 * `MeasureTheory.norm_integral_resolvent_mul_resolvent_sq_le`: the Cauchy–Schwarz inequality
   `|∫ (x - z)⁻¹ (x - w)⁻¹ dμ|² ≤ ∫ |x - z|⁻² dμ ∫ |x - w|⁻² dμ`.
 * `MeasureTheory.mul_sq_norm_resolventTransform_le_mul_im`: `Im z |m_μ(z)|² ≤ μ(ℝ) Im m_μ(z)`
@@ -46,18 +43,6 @@ public section
 noncomputable section
 
 open MeasureTheory Complex
-open scoped ENNReal
-
-namespace Complex
-
-/-- The imaginary part of the real resolvent kernel is `Im z |x - z|⁻²`. -/
-theorem im_resolvent_real_eq_mul_sq_norm (z : ℂ) (x : ℝ) :
-    (resolvent z x).im = z.im * ‖resolvent z x‖ ^ 2 := by
-  rw [im_resolvent_real, resolvent_real_eq_inv]
-  simp [Complex.sq_norm, normSq_apply]
-  ring
-
-end Complex
 
 namespace MeasureTheory
 
@@ -71,14 +56,6 @@ theorem im_resolventTransform_eq_mul_integral_sq_norm_resolvent :
   rw [im_resolventTransform, ← integral_const_mul]
   refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
   simp only [← Complex.im_resolvent_real_eq_mul_sq_norm, Complex.im_resolvent_real]
-
-variable (μ) in
-/-- Off the real axis, the real resolvent kernel is in every `Lᵖ` space of a finite measure, since
-it is bounded by `|Im z|⁻¹`. -/
-theorem memLp_resolvent_real (hz : z.im ≠ 0) (p : ℝ≥0∞) :
-    MemLp (resolvent (R := ℝ) z) p μ :=
-  MemLp.of_bound (Complex.continuous_resolvent_real hz).aestronglyMeasurable |z.im|⁻¹
-    (ae_of_all _ fun x ↦ Complex.norm_resolvent_real_le z x hz)
 
 /-- The Cauchy–Schwarz inequality for the resolvent kernels at two points off the real axis:
 `|∫ (x - z)⁻¹ (x - w)⁻¹ dμ|² ≤ ∫ |x - z|⁻² dμ ∫ |x - w|⁻² dμ`. -/
