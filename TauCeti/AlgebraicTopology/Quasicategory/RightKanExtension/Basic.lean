@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.Quasicategory.HasLimits
 public import TauCeti.AlgebraicTopology.Quasicategory.RightKanExtension.Comma
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy
 import TauCeti.AlgebraicTopology.Quasicategory.EquivalenceCartesian
+import TauCeti.AlgebraicTopology.Quasicategory.MappingSpace.TerminalVertex
 import TauCeti.AlgebraicTopology.Quasicategory.RightKanExtension.JoinCylinder
 
 /-!
@@ -154,7 +155,7 @@ theorem isRightKanExtension_iff_forall [Quasicategory C] (α : Homotopy (i ≫ G
   · obtain ⟨e, he⟩ := exists_edge_isEquivalence_of_rlp_monomorphisms
       (comma.rlp_restrictStart α b) (hc'.trans hc.symm)
     rw [slice.isLimit_iff] at hlim ⊢
-    exact (he.map (comma.restrictEnd i α b)).isTerminalVertex_iff.1 hlim
+    exact (isTerminalVertex_iff_of_isEquivalence _ (he.map (comma.restrictEnd i α b))).1 hlim
   · obtain ⟨c, hc⟩ := comma.exists_restrictStart_eq α b (comma.pointwiseCone i b G rfl)
     exact ⟨c, hc, h c hc⟩
 
