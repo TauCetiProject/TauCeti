@@ -23,19 +23,19 @@ and `s′` on `n′`, `a`, `b` automorphic characters of `U(1)`, `ω_{a,b}` the 
 theta kernel (`TauCeti.WeilData.pairTheta`), for a bounded form `θ` invariant under the rational
 vectors of `Hom(S, T)`, for instance a theta functional of `Hom(S, T)`.
 
-Let `φ : 𝔸_f → R` be a ring homomorphism to a nonzero commutative ring, `P` a set of finite places
-disjoint from its conjugate, `Ψ` Schwartz–Bruhat above `P` on finite adelic `n′ × n` maps and `f₀`
-a finite datum, for instance the vacuum. If every `y` with `Ψ(y) ≠ 0` becomes split surjective
-after `φ` (`φ(y)ᵀ` has a left inverse), the theta kernel of `v ⊗ Ψ·f₀` decays rapidly in `h`:
-`|θ_{a,b}(v ⊗ Ψ·f₀; g, h)| ht(h)^N ≤ C M_M(v) ht(g)^B`. If every such `y` becomes split injective
-after `φ` (`φ(y)` has a left inverse), it decays rapidly in `g` instead.
+Let `φ : 𝔸_f → R` be a ring homomorphism to a nonzero semiring, `P` a set of finite places disjoint
+from its conjugate, `Ψ` Schwartz–Bruhat above `P` on finite adelic `n′ × n` maps and `f₀` a finite
+datum, for instance the vacuum. If `φ(y)ᵀ` has a left inverse for every `y` with `Ψ(y) ≠ 0`, the
+theta kernel of `v ⊗ Ψ·f₀` decays rapidly in `h`:
+`|θ_{a,b}(v ⊗ Ψ·f₀; g, h)| ht(h)^N ≤ C M_M(v) ht(g)^B`. If instead `φ(y)` has a left inverse for
+every such `y`, it decays rapidly in `g`.
 
 ## Main results
 
 * `TauCeti.WeilData.exists_norm_pairTheta_mul_height_pow_le_of_onto`: rapid decay in `h` for data
-  supported on maps that are split surjective after `φ`.
+  supported on maps `y` with `φ(y)ᵀ` left invertible.
 * `TauCeti.WeilData.exists_norm_pairTheta_mul_height_pow_le_of_injective`: rapid decay in `g` for
-  data supported on maps that are split injective after `φ`.
+  data supported on maps `y` with `φ(y)` left invertible.
 
 ## References
 
@@ -70,7 +70,7 @@ namespace WeilData
 
 variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
   {n n' : Type*} [Fintype n] [DecidableEq n] [Fintype n'] [DecidableEq n']
-  {s : n → ℤˣ} {s' : n' → ℤˣ} {R : Type*} [CommRing R] [Nontrivial R]
+  {s : n → ℤˣ} {s' : n' → ℤˣ} {R : Type*} [Semiring R] [Nontrivial R]
 
 /-! ### Rapid decay -/
 
@@ -81,9 +81,9 @@ variable [DecidableEq (InfinitePlace E)] {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRo
 variable {S : FramedHermitianSpace E s} {T : FramedHermitianSpace E s'}
   {θ : W.spaceOfData (pairSigns s' s) →L[ℂ] ℂ}
 
-/-- **Rapid decay in `h` for data on maps split surjective after `φ`.** Let `θ` be a bounded
+/-- **Rapid decay in `h` for data on maps `y` with `φ(y)ᵀ` left invertible.** Let `θ` be a bounded
 form invariant under the rational vectors of `Hom(S, T)`, `φ : 𝔸_f → R` a ring homomorphism to a
-nonzero commutative ring, `P` disjoint from its conjugate, `Ψ` Schwartz–Bruhat above `P` on finite
+nonzero semiring, `P` disjoint from its conjugate, `Ψ` Schwartz–Bruhat above `P` on finite
 adelic `n′ × n` maps such that `φ(y)ᵀ` has a left inverse whenever `Ψ(y) ≠ 0`, and `f₀` a finite
 datum. For every `N` there are `B`, `M`, `C` with
 `|θ_{a,b}(v ⊗ Ψ·f₀; g, h)| ht_T(h)^N ≤ C M_M(v) ht_S(g)^B` for all `g`, `h` and all Fock
@@ -132,13 +132,11 @@ theorem exists_norm_pairTheta_mul_height_pow_le_of_onto
     have h_supp := φ.conjTranspose_mul_mul_ne_zero_of_transpose (MulOpposite.op h • T).frame.2⁻¹
       hd_ne ((MulOpposite.op g • S).isUnit_of_snd_rationalVectors c).unit (h_onto y hy)
     rw [IsUnit.unit_spec] at h_supp
-    convert h_supp using 3
-    ext k i
-    simp only [conjTranspose_apply, of_apply, FramedHermitianSpace.rationalVectors_apply]
+    simpa only [FramedHermitianSpace.rationalVectors_apply, replicateCol] using h_supp
 
-/-- **Rapid decay in `g` for data on maps split injective after `φ`.** Let `θ` be a bounded
+/-- **Rapid decay in `g` for data on maps `y` with `φ(y)` left invertible.** Let `θ` be a bounded
 form invariant under the rational vectors of `Hom(S, T)`, `φ : 𝔸_f → R` a ring homomorphism to a
-nonzero commutative ring, `P` disjoint from its conjugate, `Ψ` Schwartz–Bruhat above `P` on finite
+nonzero semiring, `P` disjoint from its conjugate, `Ψ` Schwartz–Bruhat above `P` on finite
 adelic `n′ × n` maps such that `φ(y)` has a left inverse whenever `Ψ(y) ≠ 0`, and `f₀` a finite
 datum. For every `N` there are `B`, `M`, `C` with
 `|θ_{a,b}(v ⊗ Ψ·f₀; g, h)| ht_S(g)^N ≤ C M_M(v) ht_T(h)^B` for all `g`, `h` and all Fock
@@ -188,9 +186,7 @@ theorem exists_norm_pairTheta_mul_height_pow_le_of_injective
       ((MulOpposite.op h • T).isUnit_of_snd_rationalVectors d).unit
       (MulOpposite.op g • S).frame.2⁻¹ hc_ne (h_inj y hy)
     rw [IsUnit.unit_spec] at h_supp
-    convert h_supp using 2
-    ext l _
-    simp only [of_apply, FramedHermitianSpace.rationalVectors_apply]
+    simpa only [FramedHermitianSpace.rationalVectors_apply, replicateCol] using h_supp
 
 end WeilData
 
