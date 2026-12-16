@@ -75,18 +75,33 @@ namespace ContAction
 variable (T : Type v) [Monoid T] [TopologicalSpace T]
 
 /-- Turn an ordinary jointly continuous action into an object of the continuous action category. -/
-abbrev ofSpace (X : Type u) [TopologicalSpace X] [MulAction T X] [ContinuousSMul T X] :
+@[expose]
+def ofSpace (X : Type u) [TopologicalSpace X] [MulAction T X] [ContinuousSMul T X] :
     ContAction TopCat.{u} T where
   obj := (Action.functorCategoryEquivalence TopCat T).inverse.obj ((TopCat.of X).actionFunctor T)
   property := (Action.isContinuous_def _).mpr (continuous_smul (M := T) (X := X))
 
 /-- Package a continuous equivariant map as a morphism between the corresponding actions. -/
-abbrev ofMap {X Y : Type u} [TopologicalSpace X] [TopologicalSpace Y]
+def ofMap {X Y : Type u} [TopologicalSpace X] [TopologicalSpace Y]
     [MulAction T X] [ContinuousSMul T X] [MulAction T Y] [ContinuousSMul T Y]
     (f : C(X, Y)) (hf : ∀ t : T, ∀ x : X, f (t • x) = t • f x) :
     ofSpace T X ⟶ ofSpace T Y :=
   ⟨⟨TopCat.ofHom f, fun t ↦ by
     ext x
     exact hf t x⟩⟩
+
+@[simp]
+lemma ofSpace_obj_V (X : Type u) [TopologicalSpace X] [MulAction T X] [ContinuousSMul T X] :
+    (ofSpace T X).obj.V = TopCat.of X := by rfl
+
+@[simp]
+lemma ofSpace_ρ_apply (X : Type u) [TopologicalSpace X] [MulAction T X] [ContinuousSMul T X]
+    (t : T) (x : X) : ((ofSpace T X).obj.ρ t).asHom x = t • x := by rfl
+
+@[simp]
+lemma ofMap_hom_hom {X Y : Type u} [TopologicalSpace X] [TopologicalSpace Y]
+    [MulAction T X] [ContinuousSMul T X] [MulAction T Y] [ContinuousSMul T Y]
+    (f : C(X, Y)) (hf : ∀ t : T, ∀ x : X, f (t • x) = t • f x) :
+    (ofMap T f hf).hom.hom = TopCat.ofHom f := by rfl
 
 end ContAction

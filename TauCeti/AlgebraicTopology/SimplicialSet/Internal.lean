@@ -15,11 +15,11 @@ public import Mathlib.CategoryTheory.Monoidal.Internal.Types.Grp
 /-!
 # Degreewise algebra of internal simplicial monoids, groups and actions
 
-For monoids we use Mathlib's `MonFunctorCategoryEquivalence.functorObj` and
-`monTypeEquivalenceMon`. Evaluation is monoidal for the pointwise product, so
-`Functor.mapGrp` and `GrpTypeEquivalenceGrp.functor` give degreewise groups via
-`GrpTypeEquivalenceGrp.grpGroup`. The action on simplices is the action on maps
-out of a representable (`Hom.mulAction`), transported along `SSet.yonedaEquiv`.
+Internal simplicial monoids, groups and actions give ordinary monoids, groups and
+actions in every degree. The simplicial group `simplicialGroupOfGrpObj` has the
+original underlying simplicial set, so Moore's theorem applies to it.
+The maps `modObjMap` and `modObjApp` express equivariance under simplicial operators
+and morphisms of internal actions.
 -/
 
 public section
@@ -68,7 +68,8 @@ variable (G : SSet.{u}) [GrpObj G]
 
 /-- Bundle the degreewise groups of an internal group as a simplicial group.
 The underlying simplicial set is unchanged. -/
-abbrev simplicialGroupOfGrpObj : SimplicialObject GrpCat.{u} where
+@[expose]
+def simplicialGroupOfGrpObj : SimplicialObject GrpCat.{u} where
   obj n := ((SSet.evaluation.obj n).mapGrp ⋙ GrpTypeEquivalenceGrp.functor).obj (Grp.mk G)
   map f := GrpTypeEquivalenceGrp.functor.map
     ((Functor.mapGrpNatTrans (SSet.evaluation.map f)).app (Grp.mk G))
@@ -79,10 +80,15 @@ abbrev simplicialGroupOfGrpObj : SimplicialObject GrpCat.{u} where
     ext x
     exact congr_hom (G.map_comp f g) x
 
+/-- Bundling the groups leaves the underlying sets of simplices unchanged. -/
+@[simp]
+lemma simplicialGroupOfGrpObj_obj (n : SimplexCategoryᵒᵖ) :
+    ((simplicialGroupOfGrpObj G).obj n : Type u) = G.obj n := by rfl
+
 /-- The group of simplices in a fixed degree of an internal group. -/
 @[instance_reducible, expose]
 def grpObjGroup (n : SimplexCategoryᵒᵖ) : Group (G.obj n) :=
-  ((simplicialGroupOfGrpObj G).obj n).str
+  (((SSet.evaluation.obj n).mapGrp ⋙ GrpTypeEquivalenceGrp.functor).obj (Grp.mk G)).str
 
 attribute [local instance] grpObjGroup
 
@@ -116,8 +122,16 @@ attribute [local instance] modObjMulAction
 lemma yonedaEquiv_smul {n : SimplexCategory} (g : stdSimplex.obj n ⟶ M)
     (x : stdSimplex.obj n ⟶ X) :
     yonedaEquiv (g • x) = yonedaEquiv g • yonedaEquiv x := by
+  -- The transported action is defined by the inverse Yoneda bijection on both inputs.
   change _ = yonedaEquiv (yonedaEquiv.symm (yonedaEquiv g) • yonedaEquiv.symm (yonedaEquiv x))
   simp
+
+/-- Evaluating the action on maps at the identity simplex computes the internal action. -/
+lemma yonedaEquiv_smul_eq_app {n : SimplexCategory} (g : stdSimplex.obj n ⟶ M)
+    (x : stdSimplex.obj n ⟶ X) :
+    yonedaEquiv (g • x) = γ[M,X].app _ (yonedaEquiv g, yonedaEquiv x) := by
+  -- The action on maps pairs the two maps and composes with the action morphism.
+  rfl
 
 /-- Acting on simplices evaluates the internal action. -/
 @[simp]
@@ -125,22 +139,16 @@ lemma modObjMulAction_smul {n : SimplexCategoryᵒᵖ} (g : M.obj n) (x : X.obj 
     g • x = γ[M,X].app n (g, x) := by
   obtain ⟨g, rfl⟩ := (yonedaEquiv (X := M) (n := n.unop)).surjective g
   obtain ⟨x, rfl⟩ := (yonedaEquiv (X := X) (n := n.unop)).surjective x
-  rw [← yonedaEquiv_smul]
-  rfl
+  rw [← yonedaEquiv_smul, yonedaEquiv_smul_eq_app]
 
 /-- A simplicial operator reindexes both the acting monoid simplex and the simplex it acts on. -/
 def modObjMap {m n : SimplexCategoryᵒᵖ} (f : m ⟶ n) :
     MulActionHom (M.map f) (X.obj m) (X.obj n) where
   toFun := X.map f
   map_smul' g x := by
-    obtain ⟨g, rfl⟩ := (yonedaEquiv (X := M) (n := m.unop)).surjective g
-    obtain ⟨x, rfl⟩ := (yonedaEquiv (X := X) (n := m.unop)).surjective x
-    rw [← yonedaEquiv_smul]
-    refine (yonedaEquiv_naturality f.unop (g • x)).trans ?_
-    rw [ModObj.comp_smul, yonedaEquiv_smul,
-      ← yonedaEquiv_naturality, ← yonedaEquiv_naturality]
-    -- Both sides use the same operator since f.unop.op is definitionally f.
-    rfl
+    rw [modObjMulAction_smul, modObjMulAction_smul]
+    exact congrArg (fun h : (M ⊗ X).obj m ⟶ X.obj n ↦ h (g, x))
+      (γ[M,X].naturality f).symm
 
 /-- The underlying function of the reindexing map is the simplicial operator. -/
 @[simp]
@@ -153,16 +161,64 @@ def modObjApp {X Y : SSet.{u}} [ModObj M X] [ModObj M Y]
     MulActionHom (@id (M.obj n)) (X.obj n) (Y.obj n) where
   toFun := p.app n
   map_smul' g x := by
-    obtain ⟨g, rfl⟩ := (yonedaEquiv (X := M) (n := n.unop)).surjective g
-    obtain ⟨x, rfl⟩ := (yonedaEquiv (X := X) (n := n.unop)).surjective x
-    rw [← yonedaEquiv_smul, ← yonedaEquiv_comp, ← yonedaEquiv_comp, id_eq, ← yonedaEquiv_smul]
-    exact congrArg yonedaEquiv
-      ((IsModHom.mulActionHom (M := M) p (stdSimplex.obj n.unop)).map_smul' g x)
+    rw [modObjMulAction_smul, modObjMulAction_smul]
+    exact congrArg (fun h : M ⊗ X ⟶ Y ↦ h.app n (g, x))
+      (IsModHom.smul_hom (A := M) (f := p))
 
 /-- The underlying function of the equivariant map is the component at this degree. -/
 @[simp]
 lemma modObjApp_apply {X Y : SSet.{u}} [ModObj M X] [ModObj M Y]
     (p : X ⟶ Y) [IsModHom M p] (n : SimplexCategoryᵒᵖ) (x : X.obj n) :
     modObjApp M p n x = p.app n x := (rfl)
+
+open Simplicial
+
+/-- Surjectivity in positive degrees implies surjectivity in every degree. -/
+lemma surjective_app_of_surjective_succ {A B : SSet.{u}} (p : A ⟶ B)
+    (hs : ∀ n : ℕ, Function.Surjective (p.app (Opposite.op ⦋n + 1⦌)))
+    (n : SimplexCategoryᵒᵖ) : Function.Surjective (p.app n) := by
+  intro y
+  obtain ⟨x, hx⟩ := hs n.unop.len (B.σ 0 y)
+  refine ⟨A.δ (Fin.castSucc (0 : Fin (n.unop.len + 1))) x, ?_⟩
+  exact (p.naturality_apply _ x).trans
+    ((congrArg (B.δ (Fin.castSucc (0 : Fin (n.unop.len + 1)))) hx).trans
+      (SSet.δ_comp_σ_self_apply 0 y))
+
+variable {G} {H : SSet.{u}} [MonObj H] (p : G ⟶ H) [IsMonHom p]
+
+/-- A quotient of a simplicial group in simplicial monoids is degreewise a group.
+Its inverse acts by inversion in each degree. -/
+@[instance_reducible, expose]
+def grpObjOfSurjective
+    (hs : ∀ n : ℕ, Function.Surjective (p.app (Opposite.op ⦋n + 1⦌))) :
+    GrpObj H := by
+  let φ : Mon.mk G ⟶ Mon.mk H := Mon.Hom.mk p
+  letI (n : SimplexCategoryᵒᵖ) : Group (H.obj n) := groupOfIsUnit fun y ↦ by
+    obtain ⟨x, rfl⟩ := surjective_app_of_surjective_succ p hs n y
+    exact IsUnit.map (monTypeEquivalenceMon.functor.map ((functor.map φ).app n)).hom
+      (Group.isUnit x)
+  exact
+    { inv :=
+        { app n := ↾fun x ↦ x⁻¹
+          naturality m n f := by
+            ext x
+            let φ : H.obj m →* H.obj n :=
+              ((functorObj H ⋙ monTypeEquivalenceMon.functor).map f).hom
+            exact (map_inv φ x).symm }
+      left_inv := by
+        ext n x
+        exact inv_mul_cancel x
+      right_inv := by
+        ext n x
+        exact mul_inv_cancel x }
+
+/-- The inverse on the quotient is the group inverse in each degree. -/
+lemma grpObjOfSurjective_inv_app
+    (hs : ∀ n : ℕ, Function.Surjective (p.app (Opposite.op ⦋n + 1⦌)))
+    (n : SimplexCategoryᵒᵖ) (x : H.obj n) :
+    letI := grpObjOfSurjective p hs
+    ι[H].app n x = x⁻¹ := by
+  let := grpObjOfSurjective p hs
+  exact (grpObjGroup_inv H x).symm
 
 end SSet

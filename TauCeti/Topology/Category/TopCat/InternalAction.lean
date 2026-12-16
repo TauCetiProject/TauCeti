@@ -15,10 +15,8 @@ public import TauCeti.Topology.Category.TopCat.MonObj
 A continuous action of a topological monoid may be viewed either as a monoid action
 by endomorphisms with jointly continuous evaluation or as a module object in the
 cartesian monoidal category of topological spaces. These presentations are equivalent
-over the underlying spaces. Both directions use Mathlib's `Action.isContinuous_def`
-to identify continuity of the action with continuity of joint evaluation. For ordinary
-actions, `ContAction.ofSpace` in `TopCat.Action` combines `Action.functorCategoryEquivalence`
-and `TopCat.actionFunctor`.
+over the underlying spaces. Restriction of scalars corresponds to precomposition
+of the action with the continuous monoid homomorphism.
 -/
 
 public section
@@ -36,7 +34,8 @@ namespace ContAction
 variable (T : Type u) [Monoid T] [TopologicalSpace T] [ContinuousMul T]
 
 /-- Regard a continuous monoid action as a module object in spaces. -/
-abbrev toMod : ContAction TopCat.{u} T ⥤ Mod TopCat (TopCat.of T) where
+@[expose, simps obj_X]
+def toMod : ContAction TopCat.{u} T ⥤ Mod TopCat (TopCat.of T) where
   obj X :=
     { X := X.obj.V
       mod :=
@@ -78,7 +77,8 @@ lemma toMod_map_hom {X Y : ContAction TopCat.{u} T} (f : X ⟶ Y) :
     ((toMod T).map f).hom = f.hom.hom := rfl
 
 /-- Recover a continuous action from its internal action morphism. -/
-abbrev ofMod : Mod TopCat (TopCat.of T) ⥤ ContAction TopCat.{u} T where
+@[expose]
+def ofMod : Mod TopCat (TopCat.of T) ⥤ ContAction TopCat.{u} T where
   obj X :=
     { obj :=
         { V := X.X
@@ -108,7 +108,7 @@ abbrev ofMod : Mod TopCat (TopCat.of T) ⥤ ContAction TopCat.{u} T where
   map_comp _ _ := rfl
 
 /-- The recovered endomorphism evaluates the internal action at its scalar. -/
-@[simp]
+@[simp↓]
 lemma ofMod_ρ_apply (X : Mod TopCat (TopCat.of T)) (t : T) (x : X.X) :
     (((ofMod T).obj X).obj.ρ t).asHom x = X.mod.smul (t, x) := rfl
 
@@ -116,6 +116,10 @@ lemma ofMod_ρ_apply (X : Mod TopCat (TopCat.of T)) (t : T) (x : X.X) :
 @[simp]
 lemma ofMod_map_hom_hom {X Y : Mod TopCat (TopCat.of T)} (f : X ⟶ Y) :
     ((ofMod T).map f).hom.hom = f.hom := rfl
+
+@[simp]
+lemma ofMod_obj_V (X : Mod TopCat (TopCat.of T)) :
+    ((ofMod T).obj X).obj.V = X.X := rfl
 
 /-- Internal monoid actions in topological spaces are equivalent to continuous actions,
 with identity maps on the underlying spaces in both directions. -/
@@ -131,11 +135,12 @@ def modEquivalence : ContAction TopCat.{u} T ≌ Mod TopCat (TopCat.of T) where
     rfl)) (by
       intro X Y f
       apply Mod.hom_ext
-      simp)
+      erw [Mod.comp_hom', Mod.comp_hom', Mod.mkIso_hom_hom, Mod.mkIso_hom_hom]
+      exact (Category.comp_id f.hom).trans (Category.id_comp _).symm)
   functor_unitIso_comp X := by
     apply Mod.hom_ext
     rw [Mod.comp_hom']
-    simp only [NatIso.ofComponents_hom_app, Mod.mkIso_hom_hom]
+    erw [@NatIso.ofComponents_hom_app, @NatIso.ofComponents_hom_app, Mod.mkIso_hom_hom]
     rfl
 
 instance : (toMod T).IsEquivalence :=
@@ -151,15 +156,13 @@ def resToModIso :
         (toMod U ⋙ Mod.comap (TopCat.ofHom f.toContinuousMap)).obj X :=
     Mod.isoOfSmulEq ((toMod T).obj ((res TopCat f).obj X)).mod
       ((Mod.comap (TopCat.ofHom f.toContinuousMap)).obj ((toMod U).obj X)).mod (by
-        erw [Mod.comap_obj_smul]
         ext z
         rfl)
   have he (X : ContAction TopCat.{u} U) : (e X).hom.hom = 𝟙 X.obj.V :=
     Mod.isoOfSmulEq_hom_hom _ _ _
-  NatIso.ofComponents e (by
+  Mod.natIsoOfComponents e (by
     intro X Y g
-    apply Mod.hom_ext
-    simp only [Mod.comp_hom', he]
+    rw [he, he]
     exact (Category.comp_id g.hom.hom).trans (Category.id_comp _).symm)
 
 /-- The comparison on underlying spaces is the identity. -/
@@ -167,7 +170,8 @@ def resToModIso :
 lemma resToModIso_hom_app_hom (X : ContAction TopCat.{u} U) :
     ((resToModIso f).hom.app X).hom = 𝟙 X.obj.V := by
   unfold resToModIso
-  erw [@NatIso.ofComponents_hom_app, Mod.isoOfSmulEq_hom_hom]
-  rfl
+  -- The composite functors have definitionally equal underlying objects.
+  erw [Mod.natIsoOfComponents_hom_app_hom]
+  exact Mod.isoOfSmulEq_hom_hom _ _ _
 
 end ContAction

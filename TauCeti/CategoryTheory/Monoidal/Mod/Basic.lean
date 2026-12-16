@@ -121,6 +121,29 @@ theorem comap_obj_smul {B : C} [MonObj B] (f : A ⟶ B) [IsMonHom f] (M : Mod D 
     γ[A,((comap f).obj M).X] = f ⊵ₗ M.X ≫ γ[B,M.X] :=
   (rfl)
 
+section
+
+variable {J : Type*} [Category* J] {F G : J ⥤ Mod D A}
+  (e : ∀ X, F.obj X ≅ G.obj X)
+  (h : ∀ ⦃X Y⦄ (f : X ⟶ Y), (F.map f).hom ≫ (e Y).hom.hom =
+    (e X).hom.hom ≫ (G.map f).hom)
+
+/-- Module isomorphisms natural on underlying objects form a natural isomorphism. -/
+def natIsoOfComponents : F ≅ G :=
+  NatIso.ofComponents e (by
+    intro X Y f
+    apply hom_ext
+    rw [comp_hom', comp_hom']
+    exact h f)
+
+@[simp]
+lemma natIsoOfComponents_hom_app_hom (X : J) :
+    ((natIsoOfComponents e h).hom.app X).hom = (e X).hom.hom := by
+  unfold natIsoOfComponents
+  rw [@NatIso.ofComponents_hom_app]
+
+end
+
 end CategoryTheory.Mod
 
 namespace CategoryTheory.Functor
