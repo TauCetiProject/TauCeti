@@ -11,15 +11,19 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Complex
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.Probability.IdentDistrib
 public import Mathlib.Probability.Independence.Basic
+import TauCeti.MeasureTheory.Group.Action
 import TauCeti.MeasureTheory.Measure.Prod
+import TauCeti.Probability.HasLaw
 
 /-!
 # Polar factorization of symmetric scalar laws
 
-A scalar law invariant under multiplication by every unit scalar is the law of an independent
-Haar unit multiplied by the modulus. Over the reals the unit sphere consists of the two signs;
-over the complex numbers it is the circle. Zero coefficients cause no exception: multiplying a
-zero radius by any unit still gives zero.
+An s-finite scalar measure invariant under multiplication by every unit scalar is the
+pushforward of the product of its modulus distribution and a Haar probability on the unit sphere.
+For probability measures this is the law of the modulus times an independent Haar unit.
+Over the reals the unit sphere consists of the two signs; over the complex numbers it is the
+circle. Zero coefficients cause no exception: multiplying a zero radius by any unit still
+gives zero.
 
 The measure identity `MeasureTheory.Measure.eq_map_norm_mul_unitSphere` gives the factorization.
 Its random-variable version `MeasureTheory.AEMeasurable.polar_law` accepts almost everywhere
@@ -47,22 +51,14 @@ theorem map_mul_unitSphere_eq_map_norm_mul (ν : Measure (Metric.sphere (0 : �
     [IsMulLeftInvariant ν] (a : 𝕜) :
     ν.map (fun u : Metric.sphere (0 : 𝕜) 1 => a * (u : 𝕜)) =
       ν.map (fun u : Metric.sphere (0 : 𝕜) 1 => (‖a‖ : 𝕜) * (u : 𝕜)) := by
-  by_cases ha : a = 0
-  · simp [ha]
-  let u : Metric.sphere (0 : 𝕜) 1 := ⟨a / (‖a‖ : 𝕜), by
-    apply mem_sphere_zero_iff_norm.mpr
-    simp [norm_div, ha]⟩
-  have hau : (‖a‖ : 𝕜) * (u : 𝕜) = a := by
-    dsimp [u]
-    exact mul_div_cancel₀ _ (by simpa using ha)
-  calc
-    ν.map (fun v : Metric.sphere (0 : 𝕜) 1 => a * (v : 𝕜)) =
-        ν.map ((fun v : Metric.sphere (0 : 𝕜) 1 => (‖a‖ : 𝕜) * (v : 𝕜)) ∘ (u * ·)) := by
-      congr 1
-      funext v
-      simp only [Function.comp_apply, Metric.unitSphere.coe_mul, ← mul_assoc, hau]
-    _ = ν.map (fun v : Metric.sphere (0 : 𝕜) 1 => (‖a‖ : 𝕜) * (v : 𝕜)) := by
-      rw [← map_map (by fun_prop) (by fun_prop), map_mul_left_eq_self]
+  obtain ⟨c, hc, hca⟩ := RCLike.exists_norm_mul_eq_self a
+  let u : Metric.sphere (0 : 𝕜) 1 := ⟨c, mem_sphere_zero_iff_norm.mpr hc⟩
+  let : MulAction (Metric.sphere (0 : 𝕜) 1) 𝕜 := MulAction.compHom 𝕜 (unitSphereToUnits 𝕜)
+  let : MeasurableSMul (Metric.sphere (0 : 𝕜) 1) 𝕜 :=
+    { measurable_const_smul := fun u => measurable_const_mul (u : 𝕜)
+      measurable_smul_const := fun x => measurable_subtypeVal.mul_const x }
+  simpa only [MulAction.compHom_smul_def, Units.smul_def, unitSphereToUnits_apply_coe,
+    smul_eq_mul, u, hca, mul_comm] using (map_smul_const_smul ν u (‖a‖ : 𝕜))
 
 /-- A scalar measure invariant under all unit multiplications is the mixture of Haar units
 with its modulus distribution. This includes measures with an atom at zero. -/
@@ -93,9 +89,9 @@ theorem eq_map_norm_mul_unitSphere (μ : Measure 𝕜) [SFinite μ]
       simp [Function.comp_def, mul_comm]
     _ = (μ.prod ν).map (fun p => (‖p.1‖ : 𝕜) * (p.2 : 𝕜)) := hpolar
     _ = ((μ.map norm).prod ν).map (fun p => (p.1 : 𝕜) * (p.2 : 𝕜)) := by
-      conv_rhs => rw [← map_id (μ := ν), map_prod_map μ ν measurable_norm measurable_id]
-      rw [map_map (by fun_prop) (by fun_prop)]
-      rfl
+      exact ((hasLaw_map (by fun_prop : Measurable
+        (fun p : ℝ × Metric.sphere (0 : 𝕜) 1 => (p.1 : 𝕜) * (p.2 : 𝕜))).aemeasurable).fun_comp
+        (hasLaw_map measurable_norm.aemeasurable).prod_extension).map_eq
 
 end MeasureTheory.Measure
 
@@ -104,8 +100,9 @@ namespace MeasureTheory.AEMeasurable
 variable {𝕜 Ω : Type*} [RCLike 𝕜] [MeasurableSpace Ω]
   {μ : Measure Ω} [SFinite μ] {a : Ω → 𝕜}
 
-/-- A symmetric scalar random variable has the law of its modulus times an independent Haar
-unit, realized on the product of its modulus distribution and the Haar probability. -/
+/-- The law of a symmetric scalar variable on an s-finite measure space is the pushforward
+of the product of its modulus distribution and the Haar probability under multiplication.
+For probability measures this realizes the modulus times an independent Haar unit. -/
 theorem polar_law (ha : AEMeasurable a μ)
     (ν : Measure (Metric.sphere (0 : 𝕜) 1)) [IsProbabilityMeasure ν] [ν.IsMulLeftInvariant]
     (hsymm : ∀ u : Metric.sphere (0 : 𝕜) 1,
@@ -166,13 +163,11 @@ theorem polar_law (hind : iIndepFun a μ) (ha : ∀ i, AEMeasurable (a i) μ)
         rfl
       _ = (μ.prod (Measure.pi fun _ : ι => ν)).map
           (fun p i => (‖a i p.1‖ : 𝕜) * (p.2 i : 𝕜)) := by
-        rw [← hnorm]
-        conv_lhs =>
-          rw [← Measure.map_id (μ := Measure.pi fun _ : ι => ν),
-            Measure.map_prod_map_of_aemeasurable μ _
-              (.of_eval fun i => (ha i).norm) aemeasurable_id]
-        rw [AEMeasurable.map_map_of_aemeasurable (by fun_prop)
-          ((AEMeasurable.of_eval fun i => (ha i).norm).prodMap aemeasurable_id)]
-        rfl
+        have hmod : HasLaw (fun ω i => ‖a i ω‖) (Measure.pi r) μ :=
+          ⟨.of_eval (fun i => (ha i).norm), hnorm⟩
+        exact ((hasLaw_map (by fun_prop : Measurable
+          (fun p : (ι → ℝ) × (ι → Metric.sphere (0 : 𝕜) 1) => fun i =>
+            (p.1 i : 𝕜) * (p.2 i : 𝕜))).aemeasurable).fun_comp
+          hmod.prod_extension).map_eq.symm
 
 end ProbabilityTheory.iIndepFun
