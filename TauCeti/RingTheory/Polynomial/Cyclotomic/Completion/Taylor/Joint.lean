@@ -1,0 +1,157 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Map
+public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.Basic
+public import TauCeti.RingTheory.Polynomial.Cyclotomic.Factorial
+public import TauCeti.RingTheory.Polynomial.Cyclotomic.TaylorProduct
+public import TauCeti.RingTheory.PowerSeries.Rescale
+
+/-!
+# The joint Taylor map
+
+Let `R[q]^{>0} = CycloCompletion R {n | 0 < n}` be Habiro's cyclotomic completion at all positive
+orders. For `m ≥ 1` let `A_m(R) = R[q]/(Φ_m)` be the universal cyclotomic algebra, whose universal
+root `z_m` is the class of `q`. The joint Taylor map
+`TauCeti.CycloCompletion.iota R : R[q]^{>0} →ₐ[R] TaylorProduct R` expands an element at every
+`z_m` at once, in the variable `u` with `q = z_m (1 - u)`. On a polynomial `g` it is
+`ι(g)_m = g(z_m (1 - u))`.
+
+It is built from the additive Taylor expansion `TauCeti.CycloCompletion.taylorAt` at `z_m`, in the
+variable `X = q - z_m`, by the change of variable `X = -z_m u` without constant term, Mathlib's
+`PowerSeries.rescale (-z_m)`. So the coefficient of `u ^ k` is `(-z_m) ^ k` times the coefficient
+of `X ^ k`. On a polynomial it is `(-z_m) ^ k D_k g(z_m)`, where `D_k` is the `k`th Hasse
+derivative. The two expansions differ by a sign in every odd degree. At order one, where
+`z_1 = 1`, the expansion of `q` is `1 - u`, while its additive expansion is `1 + X`.
+
+A coefficient of `ι(x)` of weight `m (k + 1) ≤ N` depends only on the class of `x` modulo the
+factorial polynomial `P_N`, since `Φ_m ^ (k + 1)` divides `P_N`. It is the coefficient of `ι(g)`
+for any polynomial `g` representing `x` modulo `P_N`. The map is natural in the coefficient ring.
+
+## Main definitions
+
+* `TauCeti.CycloCompletion.iota R`: the joint Taylor map `R[q]^{>0} →ₐ[R] TaylorProduct R`.
+
+## Main results
+
+* `TauCeti.CycloCompletion.iota_apply`: the order-`m` component is the additive Taylor expansion at
+  `z_m` after the change of variable `X = -z_m u`.
+* `TauCeti.CycloCompletion.coeff_iota_of_proj_eq_mk`: the coefficient of `u ^ k` in order `m` is
+  `(-z_m) ^ k D_k g(z_m)` for every polynomial `g` representing the element modulo a multiple of
+  `Φ_m ^ (k + 1)`.
+* `TauCeti.CycloCompletion.iota_fromPoly`, `TauCeti.CycloCompletion.iota_fromPoly_X`,
+  `TauCeti.CycloCompletion.coeff_iota_fromPoly`: on polynomials `ι(g)_m = g(z_m (1 - u))`, so
+  `ι(q)_m = z_m - z_m u`, with coefficients `(-z_m) ^ k D_k g(z_m)`.
+* `TauCeti.CycloCompletion.coeff_iota_of_proj_factorialIndex_eq_mk`: compatibility with the
+  factorial projections.
+* `TauCeti.CycloCompletion.iota_map`: naturality in the coefficient ring.
+
+## References
+
+* S. Garoufalidis, P. Scholze, C. Wheeler, D. Zagier, *The Habiro ring of a number field*,
+  arXiv:2412.04241v2, §5.1, (298), p. 59.
+-/
+
+public section
+
+open Polynomial
+
+namespace TauCeti.CycloCompletion
+
+open PolyFamilyLimit
+
+variable (R : Type*) [CommRing R]
+
+/-- The joint Taylor map `ι : R[q]^{>0} → TaylorProduct R`. Its order-`m` component expands an
+element at the universal root `z_m` of `A_m(R) = R[q]/(Φ_m)` in the variable `u` with
+`q = z_m (1 - u)`: it is the additive Taylor expansion `taylorAt` at `z_m`, in `X = q - z_m`,
+followed by the change of variable `X = -z_m u`. -/
+noncomputable def iota : CycloCompletion R {n | 0 < n} →ₐ[R] TaylorProduct R :=
+  AlgHom.pi fun m ↦
+    ((PowerSeries.rescaleAlgHom (-AdjoinRoot.root (cyclotomic (m : ℕ) R))).restrictScalars R).comp
+      (taylorAt m.pos (AdjoinRoot.root _) (by rw [AdjoinRoot.aeval_eq, AdjoinRoot.mk_self]))
+
+variable {R}
+
+/-- The order-`m` component of `ι(x)` is the additive Taylor expansion of `x` at `z_m` after the
+change of variable `X = -z_m u`. -/
+theorem iota_apply (x : CycloCompletion R {n | 0 < n}) (m : ℕ+) :
+    iota R x m = PowerSeries.rescale (-AdjoinRoot.root (cyclotomic (m : ℕ) R))
+      (taylorAt m.pos (AdjoinRoot.root _) (by rw [AdjoinRoot.aeval_eq, AdjoinRoot.mk_self]) x) := by
+  simp [iota, ← PowerSeries.coe_rescaleAlgHom]
+
+/-- The coefficient of `u ^ k` in the order-`m` component of `ι(x)` is `(-z_m) ^ k D_k g(z_m)` for
+any polynomial `g` representing `x` modulo an index divisible by `Φ_m ^ (k + 1)`. -/
+theorem coeff_iota_of_proj_eq_mk {m : ℕ+} {k : ℕ} {f : cycloIndex R {n | 0 < n}}
+    (hf : cyclotomic (m : ℕ) R ^ (k + 1) ∣ (f : R[X])) {x : CycloCompletion R {n | 0 < n}}
+    {g : R[X]} (hg : proj f x = AdjoinRoot.mk (f : R[X]) g) :
+    PowerSeries.coeff k (iota R x m) = (-AdjoinRoot.root (cyclotomic (m : ℕ) R)) ^ k *
+      AdjoinRoot.mk (cyclotomic (m : ℕ) R) (hasseDeriv k g) := by
+  rw [iota_apply, PowerSeries.coeff_rescale, coeff_taylorAt_of_proj_eq_mk m.pos _ _ hf hg,
+    AdjoinRoot.aeval_eq]
+
+/-- **Values on polynomials.** On a polynomial `g`, the order-`m` component of `ι(g)` is
+`g(z_m (1 - u))`. -/
+@[simp]
+theorem iota_fromPoly (g : R[X]) (m : ℕ+) :
+    iota R (fromPoly R _ g) m =
+      aeval (PowerSeries.C (AdjoinRoot.root (cyclotomic (m : ℕ) R)) * (1 - PowerSeries.X)) g := by
+  have h : (Pi.evalAlgHom R _ m).comp ((iota R).comp (fromPoly R {n | 0 < n})) =
+      aeval (PowerSeries.C (AdjoinRoot.root (cyclotomic (m : ℕ) R)) * (1 - PowerSeries.X)) := by
+    refine Polynomial.algHom_ext ?_
+    -- The change of variable fixes the constant `z_m`, by main's `PowerSeries.rescale_C`.
+    simp [iota_apply, PowerSeries.rescale_X]
+    ring
+  exact AlgHom.congr_fun h g
+
+/-- The order-`m` component of `ι(q)` is `z_m (1 - u) = z_m - z_m u`. -/
+theorem iota_fromPoly_X (m : ℕ+) :
+    iota R (fromPoly R _ X) m =
+      PowerSeries.C (AdjoinRoot.root (cyclotomic (m : ℕ) R)) * (1 - PowerSeries.X) := by
+  rw [iota_fromPoly, aeval_X]
+
+/-- On a polynomial `g`, the coefficient of `u ^ k` in the order-`m` component of `ι(g)` is
+`(-z_m) ^ k D_k g(z_m)`. -/
+theorem coeff_iota_fromPoly (g : R[X]) (m : ℕ+) (k : ℕ) :
+    PowerSeries.coeff k (iota R (fromPoly R _ g) m) =
+      (-AdjoinRoot.root (cyclotomic (m : ℕ) R)) ^ k *
+        AdjoinRoot.mk (cyclotomic (m : ℕ) R) (hasseDeriv k g) :=
+  coeff_iota_of_proj_eq_mk (f := ⟨_, cyclotomic_pow_mem_cycloIndex m.pos (k + 1)⟩) dvd_rfl
+    (proj_fromPoly _ g)
+
+/-- **Compatibility with the factorial projections.** If `g` represents `x` modulo `P_N`, the
+coefficients of `ι(x)` and `ι(g)` of weight `m (k + 1) ≤ N` agree. -/
+theorem coeff_iota_of_proj_factorialIndex_eq_mk {x : CycloCompletion R {n | 0 < n}} {N : ℕ}
+    {g : R[X]} (hg : proj (factorialIndex R N) x = AdjoinRoot.mk _ g) {m : ℕ+} {k : ℕ}
+    (hk : (m : ℕ) * (k + 1) ≤ N) :
+    PowerSeries.coeff k (iota R x m) = PowerSeries.coeff k (iota R (fromPoly R _ g) m) := by
+  rw [coeff_iota_fromPoly, coeff_iota_of_proj_eq_mk ?_ hg]
+  rw [coe_factorialIndex]
+  exact (cyclotomic_pow_dvd_factorialPoly hk).mul_left _
+
+/-- **Coefficient naturality.** For a ring homomorphism `φ : R →+* R'`, the joint Taylor map
+over `R'` of the coefficient change of `x` is the coefficient change of the joint Taylor map of
+`x` over `R`. -/
+theorem iota_map {R' : Type*} [CommRing R'] (φ : R →+* R') (x : CycloCompletion R {n | 0 < n}) :
+    iota R' (CycloCompletion.map φ {n | 0 < n} x) = TaylorProduct.map φ (iota R x) := by
+  funext m
+  ext k
+  obtain ⟨g, hg⟩ := AdjoinRoot.mk_surjective (proj (⟨cyclotomic (m : ℕ) R ^ (k + 1),
+    cyclotomic_pow_mem_cycloIndex m.pos (k + 1)⟩ : cycloIndex R {n | 0 < n}) x)
+  have hg' : proj (⟨cyclotomic (m : ℕ) R' ^ (k + 1),
+      cyclotomic_pow_mem_cycloIndex m.pos (k + 1)⟩ : cycloIndex R' {n | 0 < n})
+      (CycloCompletion.map φ {n | 0 < n} x) = AdjoinRoot.mk _ (g.map φ) := by
+    rw [proj_map φ (f := ⟨_, cyclotomic_pow_mem_cycloIndex m.pos (k + 1)⟩)
+      (f' := ⟨_, cyclotomic_pow_mem_cycloIndex m.pos (k + 1)⟩)
+      (by rw [Polynomial.map_pow, map_cyclotomic]), ← hg, AdjoinRoot.map_mk]
+  -- `by exact` postpones `dvd_rfl` until the index is known from the representative.
+  rw [TaylorProduct.map_apply, PowerSeries.coeff_map,
+    coeff_iota_of_proj_eq_mk (by exact dvd_rfl) hg', coeff_iota_of_proj_eq_mk (by exact dvd_rfl)
+      hg.symm]
+  simp [hasseDeriv_map]
+
+end TauCeti.CycloCompletion

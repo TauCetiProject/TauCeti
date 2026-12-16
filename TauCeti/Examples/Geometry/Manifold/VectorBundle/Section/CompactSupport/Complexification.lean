@@ -86,7 +86,7 @@ theorem exists_purely_imaginary_chartTest :
   obtain ⟨φ, -, hφ⟩ := TestFunction.exists_tsupport_subset_apply_eq
     (n := (⊤ : ℕ∞)) (Ω := (⟨(OpenPartialHomeomorph.refl ℝ).target,
     (OpenPartialHomeomorph.refl ℝ).open_target⟩ : Opens ℝ)) (x := 0) (s := univ) (Filter.univ_mem)
-      (by simp only [OpenPartialHomeomorph.refl_target]; exact subset_rfl) (1 : ℝ)
+      (by simp only [OpenPartialHomeomorph.refl_target]; exact mem_univ _) (1 : ℝ)
   have hs : chartSection φ ≠ 0 := by
     intro h
     have h0 := congrArg (fun s : compactlySupported 𝓘(ℝ, ℝ) ℝ ∞ (Bundle.Trivial ℝ ℝ) ↦ s.val 0) h
@@ -197,7 +197,7 @@ theorem infinite_model_nonzero :
   obtain ⟨φ, -, hφ⟩ := TestFunction.exists_tsupport_subset_apply_eq
     (n := (⊤ : ℕ∞)) (Ω := (⟨(OpenPartialHomeomorph.refl ℝ).target,
       (OpenPartialHomeomorph.refl ℝ).open_target⟩ : Opens ℝ)) (x := 0) (s := univ)
-    Filter.univ_mem (by simp only [OpenPartialHomeomorph.refl_target]; exact subset_rfl)
+    Filter.univ_mem (by simp only [OpenPartialHomeomorph.refl_target]; exact mem_univ _)
     (ContinuousMap.const ↥(Icc (0 : ℝ) 1) (1 : ℝ))
   refine ⟨φ, hφ, ?_⟩
   intro h
@@ -224,7 +224,7 @@ theorem disconnected_nonzero :
     simp [t, Bundle.Trivial.fiberBundle_trivializationAt']
   obtain ⟨χ, -, hχ⟩ := TestFunction.exists_tsupport_subset_apply_eq
     (n := (⊤ : ℕ∞)) (Ω := ⟨c.target, c.open_target⟩) (x := c p) (s := c.target)
-    (c.open_target.mem_nhds (c.map_source hp)) subset_rfl (1 : ℝ)
+    (c.open_target.mem_nhds (c.map_source hp)) (c.map_source hp) (1 : ℝ)
   let φ := t.chartTestSection c (contMDiffOn_chart (I := 𝓘(ℝ, ℝ))) hct χ
   refine ⟨φ, ?_, ?_⟩
   · rw [Trivialization.chartTestSection_apply_of_mem _ _ _ _ _ hp]

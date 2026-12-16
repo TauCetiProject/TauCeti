@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.ArtinMap
 public import TauCeti.NumberTheory.NumberField.TotallyPositive
+import TauCeti.NumberTheory.NumberField.Global.Ideles.IdentityComponent.Basic
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
 
 /-!
@@ -33,6 +34,12 @@ reciprocity law on finite ideles:
 
 The last uses the sign of the norm, `NumberField.norm_pos_iff_even_card_negativeRealPlaces`:
 `N_{K/ℚ}(x)` is positive exactly when `x` is negative at an even number of real places.
+
+Since every idele is a principal idele, times an element of the identity component, times an
+idele with trivial infinite components, `Art_K` has the same image on finite ideles as the
+absolute global Artin map on `C_K` (`range_finiteIdeleArtinMap`). In particular its restriction
+to a finite normal extension `L/K` is onto `Gal(L/K)^ab`
+(`surjective_decompositionRestrict_comp_finiteIdeleArtinMap`).
 
 ## Provenance
 
@@ -159,5 +166,44 @@ theorem map_finiteIdeleArtinMap_unitEmbedding_eq_one_iff {M : Type*} [CommMonoid
         absoluteGlobalArtinMap_ofCompletion_neg_one_sq, map_one]
     rw [← orderOf_dvd_iff_pow_eq_one, orderOf_eq_prime hε2 hε, even_iff_two_dvd]
   · simp [h0]
+
+variable (K) in
+/-- **The global Artin map has the same image on finite ideles as on `C_K`.** Modulo `Kˣ` and
+the identity component of the ideles, which the absolute global Artin map does not see, every
+idele has trivial infinite components
+(`IdeleGroup.exists_mem_connectedComponentOfOne_and_unitEmbedding_mul_mul_ofFiniteIdele_eq`). -/
+theorem range_finiteIdeleArtinMap :
+    (finiteIdeleArtinMap K).range = (absoluteGlobalArtinMap K).range := by
+  refine le_antisymm ?_ ?_
+  · rintro _ ⟨a, rfl⟩
+    exact ⟨_, (map_inv _ _).trans (finiteIdeleArtinMap_apply K a).symm⟩
+  · rintro _ ⟨c, rfl⟩
+    obtain ⟨y, rfl⟩ := QuotientGroup.mk_surjective c
+    obtain ⟨z, d, a, hd, -, rfl⟩ :=
+      IdeleGroup.exists_mem_connectedComponentOfOne_and_unitEmbedding_mul_mul_ofFiniteIdele_eq y
+    -- The principal factor and the identity-component factor have trivial Artin symbol.
+    have hd' : absoluteGlobalArtinMap K (d : IdeleClassGroup (𝓞 K) K) = 1 :=
+      absoluteGlobalArtinMap_eq_one_of_mem_connectedComponent K <|
+        Subgroup.map_connectedComponentOfOne_le (f := QuotientGroup.mk' _)
+          QuotientGroup.continuous_mk ⟨d, hd, rfl⟩
+    have hz : (IdeleGroup.unitEmbedding (𝓞 K) K z : IdeleClassGroup (𝓞 K) K) = 1 :=
+      (QuotientGroup.eq_one_iff _).mpr ⟨z, rfl⟩
+    exact ⟨a⁻¹, by simp [finiteIdeleArtinMap_apply, hz, hd']⟩
+
+variable (K) in
+/-- **The Artin symbol of `L/K` on finite ideles is surjective.** For a finite normal extension
+`L/K` of number fields, every element of `Gal(L/K)^ab` is the restriction to `L` of the global
+Artin symbol of a finite idele. -/
+theorem surjective_decompositionRestrict_comp_finiteIdeleArtinMap (L : Type*) [Field L]
+    [NumberField L] [Algebra K L] [Normal K L] :
+    Function.Surjective ((decompositionRestrict K K L).comp (finiteIdeleArtinMap K)) := by
+  -- In characteristic zero a normal extension is separable.
+  have : IsGalois K L := ⟨⟩
+  intro σ
+  obtain ⟨c, hc⟩ := surjective_globalArtinMap K L IsSepClosed.lift (.ofMul σ)
+  obtain ⟨a, ha⟩ := (range_finiteIdeleArtinMap K).ge ⟨c.toMul, rfl⟩
+  refine ⟨a, ?_⟩
+  rw [MonoidHom.comp_apply, ha, decompositionRestrict_absoluteGlobalArtinMap_apply, ofMul_toMul,
+    hc, toMul_ofMul]
 
 end TauCeti.ClassFieldTheory

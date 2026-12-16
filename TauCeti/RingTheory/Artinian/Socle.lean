@@ -120,11 +120,13 @@ Every character `χ : H →ₐ[k] k` vanishing on the annihilator of `V` occurs 
 `v` satisfies `h • v = χ h • v` for every `h : H`. The module `V` need not be finitely generated,
 and the action need not be semisimple. -/
 theorem AlgHom.exists_ne_zero_forall_smul_eq_smul_of_annihilator_le (χ : H →ₐ[k] k)
-    (hχ : Module.annihilator H V ≤ RingHom.ker χ) : ∃ v : V, v ≠ 0 ∧ ∀ h : H, h • v = χ h • v := by
+    (hχ : Module.annihilator H V ≤ RingHom.ker (χ : H →+* k)) :
+    ∃ v : V, v ≠ 0 ∧ ∀ h : H, h • v = χ h • v := by
   obtain ⟨v, hv0, hv⟩ :=
-    IsArtinianRing.exists_ne_zero_forall_smul_eq_zero_of_annihilator_le (RingHom.ker_ne_top χ) hχ
+    IsArtinianRing.exists_ne_zero_forall_smul_eq_zero_of_annihilator_le
+      (RingHom.ker_ne_top (χ : H →+* k)) hχ
   refine ⟨v, hv0, fun h ↦ ?_⟩
-  have hmem : h - algebraMap k H (χ h) ∈ RingHom.ker χ := by simp [RingHom.mem_ker]
+  have hmem : h - algebraMap k H (χ h) ∈ RingHom.ker (χ : H →+* k) := by simp [RingHom.mem_ker]
   rw [← algebraMap_smul H (χ h) v, ← sub_eq_zero, ← sub_smul]
   exact hv _ hmem
 

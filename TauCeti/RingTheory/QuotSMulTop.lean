@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.LinearAlgebra.Dimension.Free
 public import Mathlib.RingTheory.QuotSMulTop
 public import Mathlib.RingTheory.Regular.IsSMulRegular
+import TauCeti.RingTheory.Ideal.Extended
 import TauCeti.RingTheory.Regular.IsSMulRegular
 import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 import Mathlib.RingTheory.Ideal.Colon
@@ -99,6 +100,8 @@ domain, an element `r` not divisible by a prime `π` is regular on `R ⧸ (π ^ 
   quotienting by `I` and by `y` may be done in either order.
 * `QuotSMulTop.natCard_eq_pow_finrank`: a finite free `R`-module `M` has
   `#(M ⧸ r M) = #(R ⧸ (r)) ^ finrank R M`.
+* `TauCeti.natCard_quotient_span_singleton_algebraMap`: an `R`-algebra `S` that is finite free as
+  an `R`-module has `#(S ⧸ (r)) = #(R ⧸ (r)) ^ finrank R S`.
 * `Ideal.isSMulRegular_quotient_smul_top_congr` and
   `Ideal.isSMulRegular_quotient_smul_top_iff_of_mul_sub_mem`: regularity of a scalar on `M ⧸ I • M`
   depends only on its class modulo `I`, up to multiplication by units.
@@ -261,6 +264,17 @@ theorem map_comp_quotEquivOfEq (x : R) (f : M →ₗ[R] N) :
       (Submodule.quotEquivOfEq _ _ (Submodule.ideal_span_singleton_smul x ⊤)).toLinearMap ∘ₗ
         ((Ideal.span {x}).mapQSMulTop f).restrictScalars R :=
   Submodule.linearMap_qext _ rfl
+
+/-- Bijectivity modulo a principal ideal can be tested on the quotient by the action of its
+generator. -/
+theorem map_bijective_iff_mapQSMulTop (r : R) (f : N →ₗ[R] M) :
+    Bijective (QuotSMulTop.map r f) ↔ Bijective ((Ideal.span {r}).mapQSMulTop f) := by
+  have h := congrArg DFunLike.coe (QuotSMulTop.map_comp_quotEquivOfEq r f)
+  simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
+    LinearMap.coe_restrictScalars] at h
+  rw [← Bijective.of_comp_iff _ (LinearEquiv.bijective
+    (Submodule.quotEquivOfEq _ _ (Submodule.ideal_span_singleton_smul r ⊤))), h,
+    Bijective.of_comp_iff' (LinearEquiv.bijective _)]
 
 /-- The reduction of `f` modulo `r` is injective exactly when `f x ∈ r N` forces `x ∈ r M`. -/
 theorem map_injective_iff_comap_smul_top_le {r : R} {f : M →ₗ[R] N} :
@@ -660,6 +674,23 @@ theorem natCard_eq_pow_finrank (r : R) (M : Type*) [AddCommGroup M] [Module R M]
     Nat.card_eq_fintype_card (α := Module.Free.ChooseBasisIndex R M)]
 
 end QuotSMulTop
+
+namespace TauCeti
+
+/-- **The reduction of a finite free algebra.** If an `R`-algebra `S` is free of finite rank as an
+`R`-module, then the quotient of `S` by the image of `r : R` has `#(R ⧸ (r)) ^ finrank R S`
+elements. -/
+theorem natCard_quotient_span_singleton_algebraMap {R : Type*} [CommRing R] (r : R) (S : Type*)
+    [CommRing S] [Algebra R S] [Module.Free R S] [Module.Finite R S] :
+    Nat.card (S ⧸ Ideal.span {algebraMap R S r}) =
+      Nat.card (R ⧸ Ideal.span {r}) ^ Module.finrank R S := by
+  have h : Ideal.span {algebraMap R S r} = (Ideal.span {r}).map (algebraMap R S) := by
+    rw [Ideal.map_span, Set.image_singleton]
+  rw [h, Ideal.card_quotient_map_algebraMap,
+    Nat.card_congr (QuotSMulTop.quotSpanSingletonSMulTopEquiv r S).toEquiv,
+    QuotSMulTop.natCard_eq_pow_finrank]
+
+end TauCeti
 
 /-- In a domain, if the prime `π` does not divide `r`, then `r` is regular on `R ⧸ (π ^ m)`:
 `π ^ m ∣ r x` forces `π ^ m ∣ x`. -/

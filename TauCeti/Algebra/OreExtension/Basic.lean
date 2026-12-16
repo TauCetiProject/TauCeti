@@ -128,6 +128,22 @@ theorem apply_mem_adjoin (δ : SigmaDerivation σ) {s : Set R}
     (fun a b => by rw [coe_toLinearMap, δ.leibniz, add_comm]) (by simp)
     (fun y hy => Algebra.adjoin_le (S := (Algebra.adjoin k s).comap σ) hσ hy) rfl hδ hx
 
+section Neg
+
+variable {S : Type*} [Ring S] [Algebra k S] {τ : S →ₐ[k] S}
+
+/-- The negative of a skew derivation is a skew derivation for the same twist. -/
+instance : Neg (SigmaDerivation τ) where
+  neg δ :=
+    { toLinearMap := -δ.toLinearMap
+      leibniz' a b := by simp [δ.leibniz, add_comm]
+      map_one' := by simp }
+
+@[simp]
+theorem coe_neg (δ : SigmaDerivation τ) : ⇑(-δ) = -⇑δ := rfl
+
+end Neg
+
 end SigmaDerivation
 
 /-- The Ore extension `R[X; σ, δ]`, represented by its finitely supported left coefficients. -/

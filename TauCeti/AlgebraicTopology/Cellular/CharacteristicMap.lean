@@ -325,7 +325,6 @@ lemma characteristicPairMap_fst_apply (n : ℕ)
       (TopPair.Hom.fst (characteristicPairMap C n)) p).val = map n p.1 p.2 :=
   (rfl)
 
-@[simp]
 lemma characteristicPairMap_snd_apply (n : ℕ)
     (p : {p : Σ _ : cell C n, closedBall (0 : Fin n → ℝ) 1 // ‖(p.2 : Fin n → ℝ)‖ = 1}) :
     (ConcreteCategory.hom (Y := TopCat.of (skeletonLT C n))

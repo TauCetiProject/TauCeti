@@ -67,10 +67,8 @@ theorem norm_sum_Icc_kroneckerChar_le (hD : D ≡ 0 [ZMOD 4] ∨ D ≡ 1 [ZMOD 4
       Real.sqrt D.natAbs * (1 + Real.log D.natAbs) := by
   -- Write `D = f² D₀` with `D₀` fundamental, so that `χ_D` is induced from `χ_{D₀}`.
   obtain ⟨f, D₀, hfund, rfl⟩ :=
-    Int.exists_isFundamentalDiscr_eq_sq_mul (by unfold Int.ModEq at hD; omega) hD₀
-  have hf : (f : ℤ) ≠ 0 := by
-    rintro h
-    simp [h] at hD₀
+    Int.exists_isFundamentalDiscr_eq_sq_mul (D := D) (by unfold Int.ModEq at hD; omega)
+  have hf := (pow_ne_zero_iff two_ne_zero).mp (left_ne_zero_of_mul hD₀)
   have hD₀' : D₀ ≡ 0 [ZMOD 4] ∨ D₀ ≡ 1 [ZMOD 4] := by
     have := hfund.emod_four_eq_zero_or_one
     unfold Int.ModEq

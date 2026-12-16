@@ -73,6 +73,8 @@ algebra map `R → (ι → A)` of the product algebra.
 
 ## Main definitions
 
+* `AlgEquiv.mul_symm_single_one`: multiplication by a split algebra element on a coordinate
+  idempotent is scalar multiplication by its coordinate.
 * `AlgHom.surjective_pi_of_injective`: distinct finitely many augmentations admit arbitrary
   simultaneous values.
 * `AlgHom.exists_apply_eq_comp_of_entries`: an algebra map `(ι → T) →ₐ[T] (κ → T)` whose matrix
@@ -97,6 +99,20 @@ algebra map `R → (ι → A)` of the product algebra.
 -/
 
 public section
+
+namespace AlgEquiv
+
+variable {R A ι : Type*} [CommSemiring R] [Semiring A] [Algebra R A] [DecidableEq ι]
+
+/-- On a coordinate idempotent, multiplication by an element of a split algebra is scalar
+multiplication by the corresponding coordinate of that element. -/
+theorem mul_symm_single_one (e : A ≃ₐ[R] (ι → R)) (i : ι) (a : A) :
+    a * e.symm (Pi.single i 1) = algebraMap R A (e a i) * e.symm (Pi.single i 1) := by
+  apply e.injective
+  simp only [map_mul, apply_symm_apply, commutes, Pi.algebraMap_apply,
+    Algebra.algebraMap_self, RingHom.id_apply, ← Pi.single_mul_right, mul_one]
+
+end AlgEquiv
 
 namespace Pi
 
@@ -368,23 +384,26 @@ theorem AlgHom.pi_bijective_of_injective (χ : ι → A →ₐ[K] K)
   have := Finite.of_injective χ hχ
   exact ⟨hinj, _root_.AlgHom.surjective_pi_of_injective χ hχ⟩
 
+/-- Evaluation at an injective family of characters with at least as many indices as the
+dimension of the algebra is bijective. -/
+theorem AlgHom.pi_bijective_of_finrank_le_natCard (χ : ι → A →ₐ[K] K)
+    (hχ : Function.Injective χ) (h : Module.finrank K A ≤ Nat.card ι) :
+    Function.Bijective (AlgHom.pi χ) := by
+  classical
+  have : Finite ι := Finite.of_injective χ hχ
+  let := Fintype.ofFinite ι
+  apply OrzechProperty.bijective_of_surjective_of_finrank_le (AlgHom.pi χ).toLinearMap
+    (_root_.AlgHom.surjective_pi_of_injective χ hχ)
+  simpa only [Module.finrank_fintype_fun_eq_card, Nat.card_eq_fintype_card] using h
+
 /-- **A finite-dimensional algebra with as many characters as its dimension is split.** If a
 finite-dimensional algebra `A` over a field `K` has at least `finrank K A` characters
 `A →ₐ[K] K`, then evaluation at all of them identifies `A` with the algebra of `K`-valued functions
 on its characters. -/
 theorem AlgHom.pi_id_bijective_of_finrank_le_card
     (h : Module.finrank K A ≤ Nat.card (A →ₐ[K] K)) :
-    Function.Bijective (AlgHom.pi fun χ : A →ₐ[K] K ↦ χ) := by
-  classical
-  let := Fintype.ofFinite (A →ₐ[K] K)
-  have hsurj := _root_.AlgHom.surjective_pi_of_injective (fun χ : A →ₐ[K] K ↦ χ)
-    Function.injective_id
-  have hdim : Module.finrank K A = Module.finrank K ((A →ₐ[K] K) → K) :=
-    le_antisymm (by simpa [Module.finrank_pi] using h)
-      (LinearMap.finrank_le_finrank_of_surjective
-        (f := (AlgHom.pi fun χ : A →ₐ[K] K ↦ χ).toLinearMap) hsurj)
-  exact ⟨(LinearMap.injective_iff_surjective_of_finrank_eq_finrank
-    (f := (AlgHom.pi fun χ : A →ₐ[K] K ↦ χ).toLinearMap) hdim).mpr hsurj, hsurj⟩
+    Function.Bijective (AlgHom.pi fun χ : A →ₐ[K] K ↦ χ) :=
+  AlgHom.pi_bijective_of_finrank_le_natCard id Function.injective_id h
 
 section FunLeft
 

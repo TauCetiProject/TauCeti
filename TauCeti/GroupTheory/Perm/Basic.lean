@@ -42,9 +42,7 @@ transposition of the only two points of a type forming one cycle on each fibre o
 subsingleton, a permutation transported along an injection, the combination of two
 permutations transported along injections with disjoint ranges, a fiber-preserving permutation
 carrying one finite family to another with the same equality pattern
-(`TauCeti.exists_perm_apply_eq_of_eq_iff`), a map whose image of the range of an embedding of a
-finite type contains that range permutes it
-(`Function.Embedding.exists_perm_of_range_subset_image`), the fact that a permutation
+(`TauCeti.exists_perm_apply_eq_of_eq_iff`), the fact that a permutation
 is a single cycle on each of its own orbits, the transport of its cycles along an equivalence of
 types, the fact that a permutation agreeing on a set with a single cycle on it is itself a single
 cycle there (`Equiv.Perm.IsCycleOn.congr`), transport of cycle quotients along conjugating
@@ -54,8 +52,10 @@ permutation is a single cycle, also stated for the difference `x ↦ c (σ⁻¹ 
 permutation commuting with it. The set of points on the
 cycle through `x` has `Function.minimalPeriod σ x` elements, counted by `Set.ncard`
 (`Equiv.Perm.ncard_setOf_sameCycle`, and `Equiv.Perm.minimalPeriod_eq_natCard_of_forall_sameCycle`
-for a single cycle through every point). Points over distinct classes of the cycle quotient are
-distinct (`Equiv.Perm.ne_of_sameCycle_out`), the representatives `Quotient.out` of the
+for a single cycle through every point), so an equivalence that sends each cycle of one
+permutation onto a cycle of another preserves minimal periods
+(`Equiv.Perm.minimalPeriod_eq_of_forall_sameCycle_iff`). Points over distinct classes of the cycle
+quotient are distinct (`Equiv.Perm.ne_of_sameCycle_out`), the representatives `Quotient.out` of the
 `⟨σ⟩`-orbits pick exactly one point on every cycle
 (`Equiv.Perm.existsUnique_sameCycle_orbitRel_out`), every such class is nonempty
 (`Equiv.Perm.card_sameCycle_out_pos`), and precomposing with `σ` does not change a sum over a
@@ -85,7 +85,8 @@ order moves some element strictly upward and some element strictly downward
 (`Equiv.Perm.exists_lt_apply_of_ne_one`, `Equiv.Perm.exists_apply_lt_of_ne_one`), and for any two
 distinct elements `i ≠ j` of a linear order, either `σ` or `σ * Equiv.swap i j` preserves their
 order (`Equiv.Perm.lt_or_mul_swap_lt`), with `(σ * Equiv.swap i j)⁻¹ = σ⁻¹ * Equiv.swap (σ i) (σ j)`
-(`Equiv.Perm.mul_swap_inv`).
+(`Equiv.Perm.mul_swap_inv`). A family relabelled along `σ⁻¹` takes at `σ a` its old value at `a`
+(`Equiv.Perm.comp_inv_apply_of_apply_eq`).
 -/
 
 public section
@@ -269,6 +270,21 @@ theorem minimalPeriod_eq_natCard_of_forall_sameCycle {x : α}
   rw [← ncard_setOf_sameCycle, Set.eq_univ_of_forall (s := {z | σ.SameCycle y z})
     fun z => (hx y).symm.trans (hx z), Set.ncard_univ]
 
+variable {σ} in
+/-- An equivalence `f` that sends the cycle of `σ` through `x` onto the cycle of `τ` through `f x`
+preserves the minimal period: both periods count the points of these cycles. If the cycles are
+infinite, then both sides are `0`. -/
+theorem minimalPeriod_eq_of_forall_sameCycle_iff {β : Type*} {τ : Equiv.Perm β} (f : α ≃ β)
+    {x : α} (h : ∀ y, σ.SameCycle x y ↔ τ.SameCycle (f x) (f y)) :
+    Function.minimalPeriod σ x = Function.minimalPeriod τ (f x) := by
+  rw [← ncard_setOf_sameCycle, ← ncard_setOf_sameCycle,
+    ← Set.ncard_image_of_injective _ f.injective]
+  congr 1
+  ext z
+  obtain ⟨y, rfl⟩ := f.surjective z
+  simp only [f.injective.mem_set_image, Set.mem_ofPred_eq]
+  exact h y
+
 /-- A permutation is a single cycle on each fibre of the quotient map onto its orbits. This is the
 form in which the cyclic order around a vertex of a ribbon graph is read off a permutation. -/
 theorem isCycleOn_preimage_quotientMk (b : Quotient (SameCycle.setoid σ)) :
@@ -383,17 +399,18 @@ theorem exists_comp_symm_sub_eq_iff_forall_sum_eq_zero [Fintype α] {ι M : Type
 support pointwise, without changing it outside the support. -/
 theorem IsCycle.exists_mul_zpow_inv_apply_eq_of_commute [Fintype α] [DecidableEq α]
     {g t : Perm α} (hgc : g.IsCycle) (htg : Commute t g) :
-    ∃ j : ℤ, (∀ z ∈ g.support, (t * (g ^ j)⁻¹) z = z) ∧
-      (∀ z ∉ g.support, (t * (g ^ j)⁻¹) z = t z) := by
+    ∃ j : ℤ, (∀ z ∈ g.supportFinset, (t * (g ^ j)⁻¹) z = z) ∧
+      (∀ z ∉ g.supportFinset, (t * (g ^ j)⁻¹) z = t z) := by
   obtain ⟨hts, j, hj⟩ := hgc.commute_iff.1 htg
   refine ⟨j, ?_, ?_⟩
   · intro z hz
-    have hw : (g ^ j)⁻¹ z ∈ g.support := by rwa [← _root_.zpow_neg, zpow_apply_mem_support]
+    have hw : (g ^ j)⁻¹ z ∈ g.supportFinset := by
+      rwa [← _root_.zpow_neg, zpow_apply_mem_supportFinset]
     rw [mul_apply, ← ofSubtype_subtypePerm_of_mem hts hw, ← hj, ← mul_apply,
       mul_inv_cancel, one_apply]
   · intro z hz
     rw [mul_apply, Perm.inv_eq_iff_eq.2 (zpow_apply_eq_self_of_apply_eq_self
-      (notMem_support.1 hz) j).symm]
+      (notMem_supportFinset_iff.1 hz) j).symm]
 
 /-- Transporting a permutation along an equivalence transports its cycles. -/
 @[simp]
@@ -670,9 +687,9 @@ variable {α : Type*} [Fintype α] [DecidableEq α]
 
 /-- A permutation moves all but one point exactly when it has a unique fixed point. -/
 theorem card_support_add_one_eq_card_iff_existsUnique_fixedPoint (σ : Equiv.Perm α) :
-    σ.support.card + 1 = Fintype.card α ↔ ∃! x : α, σ x = x := by
-  have hfixed : (∃! x : α, x ∈ σ.supportᶜ) ↔ ∃! x : α, σ x = x := by
-    simp only [Finset.mem_compl, Equiv.Perm.notMem_support]
+    σ.supportFinset.card + 1 = Fintype.card α ↔ ∃! x : α, σ x = x := by
+  have hfixed : (∃! x : α, x ∈ σ.supportFinsetᶜ) ↔ ∃! x : α, σ x = x := by
+    simp only [Finset.mem_compl, Equiv.Perm.notMem_supportFinset_iff]
   rw [← hfixed, ← Finset.card_eq_one_iff_existsUnique, Finset.card_compl]
   omega
 
@@ -900,27 +917,6 @@ theorem sum_sign_smul_comp_eq_sum_insertNth_removeNth {α M : Type*} [AddCommGro
 
 end TauCeti
 
-namespace Function.Embedding
-
-/-- If the image under `g` of the range of an embedding `p` of a finite type contains that range,
-then `g` permutes it: `g (p a) = p (π a)` for a permutation `π`. -/
-theorem exists_perm_of_range_subset_image {α ι : Type*} [Finite α] (p : α ↪ ι) (g : ι → ι)
-    (h : Set.range p ⊆ g '' Set.range p) :
-    ∃ π : Equiv.Perm α, ∀ a, g (p a) = p (π a) := by
-  have hτ (a : α) : ∃ b, g (p b) = p a := by
-    obtain ⟨_, ⟨b, rfl⟩, hb⟩ := h ⟨a, rfl⟩
-    exact ⟨b, hb⟩
-  choose τ hτ using hτ
-  have hinj : Function.Injective τ := fun a a' haa' ↦
-    p.injective (by rw [← hτ a, ← hτ a', haa'])
-  set e := Equiv.ofBijective τ (Finite.injective_iff_bijective.1 hinj)
-  refine ⟨e.symm, fun b ↦ ?_⟩
-  obtain ⟨a, rfl⟩ := e.surjective b
-  rw [Equiv.symm_apply_apply]
-  exact hτ a
-
-end Function.Embedding
-
 /-! ### Removing a transposition from an involution -/
 
 namespace Function.Involutive
@@ -1003,5 +999,11 @@ theorem lt_or_mul_swap_lt {α : Type*} [LinearOrder α] (σ : Perm α) {i j : α
 theorem mul_swap_inv {α : Type*} [DecidableEq α] (σ : Perm α) (i j : α) :
     (σ * Equiv.swap i j)⁻¹ = σ⁻¹ * Equiv.swap (σ i) (σ j) := by
   rw [Equiv.mul_swap_eq_swap_mul, mul_inv_rev, Equiv.swap_inv]
+
+/-- Relabelling a family `f` along `σ` moves its value at `a` to `σ a`: if `σ a = b`, then
+`(f ∘ σ⁻¹) b = f a`. -/
+theorem comp_inv_apply_of_apply_eq {α : Type*} {β : Sort*} (f : α → β) {σ : Perm α} {a b : α}
+    (h : σ a = b) : (f ∘ ⇑σ⁻¹) b = f a := by
+  rw [Function.comp_apply, inv_eq_iff_eq.mpr h.symm]
 
 end Equiv.Perm

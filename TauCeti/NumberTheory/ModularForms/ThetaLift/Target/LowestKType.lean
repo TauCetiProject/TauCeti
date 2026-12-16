@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Logic.Equiv.Fin.Basic
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.Grid.Signature
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.Target.Parameter
-public import TauCeti.RepresentationTheory.DiscreteSeries.LowestKType.Basic
+public import TauCeti.RepresentationTheory.DiscreteSeries.LowestKType.Steep
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Order.Interval.Finset.Fin
@@ -21,9 +22,11 @@ At offset and stage zero, `gridBaseSign` gives the base rows a positive stem fol
 an alternating tail. In decreasing Harish-Chandra order, the correction `2ρ - 4ρ_c` for the
 doubled lowest `K`-type is the difference of the ordinary and twice the compact signed root
 counts. We compute it using alternating prefix sums, including for the base with one additional
-coordinate. For even `k` and `m`, and under the scale bounds `k < 2g` and `(m + e)g ≤ κ + g`,
-the doubled lowest `K`-type vanishes on the stem and decreases strictly on the tail, where
-its values lie in `[-6(κ + g), -2(κ + g)]`.
+coordinate. For even `k` and `m` with `0 < k` and `e ≤ 1`, and under the scale bounds
+`k < 2g` and `(m + e)g ≤ κ + g`, the doubled lowest `K`-type vanishes on the stem and decreases
+strictly on the tail, where its values lie in `[-6(κ + g), -2(κ + g)]`.
+Hence the base row is steep in the sense of `TauCeti.DiscreteSeries.IsSteep` for `B = κ + g`
+(`TauCeti.OneSidedBound.isSteep_baseRow`).
 
 The weight calculation concerns `New.Data.abs_targetParameter_sub_lowestKType_le_and_eq`
 and `New.Data.exists_isSteep` in `New/Determinant/AuxiliaryForms/DeepLevelPoincarePeriod.lean`
@@ -44,6 +47,12 @@ private theorem coe_gridBaseSign_succ_zero_zero (h i : ℕ) :
   by_cases hi : Even (i - h)
   · simp [hi, Nat.not_odd_iff_even.mpr hi]
   · simp [hi, Nat.not_even_iff_odd.mp hi]
+
+/-- For `0 < k`, the base sign at offset and stage zero alternates after the stem of
+length `k - 1`. -/
+private theorem coe_gridBaseSign_zero_zero {k : ℕ} (hk : 0 < k) (i : ℕ) :
+    (gridBaseSign k 0 0 i : ℤ) = (-1 : ℤ) ^ (i - (k - 1)) := by
+  rw [← coe_gridBaseSign_succ_zero_zero, Nat.sub_add_cancel hk]
 
 /-- The signed prefix sum of a row with a positive stem and an alternating tail. -/
 private theorem sum_range_base_signs (h j : ℕ) :
@@ -194,11 +203,9 @@ theorem two_mul_lowestKType_baseRow_sub_one_add {k κ g m e : ℕ} (hk : 0 < k) 
     2 * lowestKType (fun b : Fin (k - 1 + m + e) ↦ gridBaseSign k 0 0 b)
         (fun b ↦ 2 * targetParameter k κ g b + e) ⟨k - 1 + a, by have := a.isLt; omega⟩ =
       -2 * (κ : ℤ) - 4 * ((a : ℕ) + 1 : ℤ) * g + e + (-1 : ℤ) ^ a.val * ((k : ℤ) - e) := by
-  have hsign := coe_gridBaseSign_succ_zero_zero (k - 1) (k - 1 + a.val)
-  rw [Nat.sub_add_cancel hk, Nat.add_sub_cancel_left] at hsign
   rw [two_mul_lowestKType_baseRow_eq hk hk₂ hm he horder]
   simp only [ite_eq_right (Nat.not_lt.mpr (Nat.le_add_right ..)),
-    targetParameter_sub_one_add hk, hsign]
+    targetParameter_sub_one_add hk, coe_gridBaseSign_zero_zero hk, Nat.add_sub_cancel_left]
   have hh : ((k - 1 : ℕ) : ℤ) + 1 - e = (k : ℤ) - e := by omega
   rw [hh]
   ring
@@ -250,5 +257,37 @@ theorem two_mul_lowestKType_baseRow_eq_zero_and_strictAnti_and_mem_Icc
     have hg'' : (k : ℤ) + 1 ≤ 2 * g := by omega
     exact ⟨by nlinarith only [hmul, hκ', hg', (hcorr a).1, Nat.cast_nonneg (α := ℤ) e],
       by nlinarith only [hlow, hg'', he', (hcorr a).2]⟩
+
+/-- The base row is steep (`TauCeti.DiscreteSeries.IsSteep`) for `B = κ + g` and the splitting of
+`Fin (k - 1 + m + e)` into the stem `Fin (k - 1)` and the tail `Fin (m + e)`, under the hypotheses
+of `two_mul_lowestKType_baseRow_eq_zero_and_strictAnti_and_mem_Icc`. -/
+theorem isSteep_baseRow {k κ g m e : ℕ} (hk : 0 < k) (hk₂ : Even k) (hm : Even m) (he : e ≤ 1)
+    (hg : k < 2 * g) (hκ : (m + e) * g ≤ κ + g) :
+    DiscreteSeries.IsSteep (fun a : Fin (k - 1 + m + e) ↦ gridBaseSign k 0 0 a)
+      (fun a ↦ 2 * targetParameter k κ g a + e) ((κ : ℝ) + g)
+      (finSumFinEquiv.trans (finCongr (Nat.add_assoc (k - 1) m e).symm)) := by
+  obtain ⟨hstem, hanti, hmem⟩ :=
+    two_mul_lowestKType_baseRow_eq_zero_and_strictAnti_and_mem_Icc hk hk₂ hm he hg hκ
+  have hinl (x : Fin (k - 1)) : (finSumFinEquiv.trans (finCongr (Nat.add_assoc (k - 1) m e).symm))
+      (.inl x) = ⟨x, by omega⟩ := Fin.ext (by simp)
+  have hinr (a : Fin (m + e)) : (finSumFinEquiv.trans (finCongr (Nat.add_assoc (k - 1) m e).symm))
+      (.inr a) = ⟨k - 1 + a, by omega⟩ := Fin.ext (by simp)
+  refine ⟨fun x ↦ ?_, fun a ↦ ?_, fun x ↦ ?_, fun a b hab ↦ ?_, fun a ↦ ?_⟩
+  · have hx : (x : ℕ) - (k - 1) = 0 := by omega
+    rw [hinl]
+    exact Units.ext (by simp [coe_gridBaseSign_zero_zero hk, hx])
+  · rw [hinr]
+    exact Units.ext (by simp [coe_gridBaseSign_zero_zero hk])
+  · rw [hinl]
+    exact (mul_eq_zero.mp (hstem ⟨x, by omega⟩ (by simp))).resolve_left two_ne_zero
+  · have := hanti hab
+    dsimp only at this ⊢
+    rw [hinr, hinr]
+    omega
+  · obtain ⟨h₁, h₂⟩ := hmem a
+    dsimp only at h₁ h₂
+    rw [hinr, Set.mem_Icc]
+    exact ⟨by exact_mod_cast (by omega : -3 * ((κ : ℤ) + g) ≤ _),
+      by exact_mod_cast (by omega : _ ≤ -((κ : ℤ) + g))⟩
 
 end TauCeti.OneSidedBound

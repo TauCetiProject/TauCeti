@@ -38,11 +38,11 @@ has at least `k` roots, counted with multiplicity, exactly when it is divisible 
 `k` linear factors `X - x j`.
 
 Fifth, the roots of a product of linear factors over a finite family are the values of the
-family, and those of a product of powers of linear factors are the values taken with the
-exponents as multiplicities. For split monic polynomials, a relation `Multiset.Rel r` between
-the root multisets is the same as a pair of enumerations of the roots, indexed by
-`Fin f.natDegree`, factoring the two polynomials into linear factors with entries of equal index
-related by `r`.
+family, so the multiplicity of a value is the size of its fibre, and those of a product of
+powers of linear factors are the values taken with the exponents as multiplicities. For split
+monic polynomials, a relation `Multiset.Rel r` between the root multisets is the same as a pair of
+enumerations of the roots, indexed by `Fin f.natDegree`, factoring the two polynomials into linear
+factors with entries of equal index related by `r`.
 
 Finally, the roots of a polynomial gcd form the multiset intersection of the roots of its
 inputs. So when the inputs split, the degree of their gcd counts their common roots, each with
@@ -75,6 +75,8 @@ the gcd with the derivative as the number of distinct roots.
   at least `k` roots exactly when it is divisible by a product of `k` linear factors.
 * `Polynomial.roots_prod_X_sub_C_map`: the roots of a product of linear factors over a finite
   family are the values of the family.
+* `Polynomial.rootMultiplicity_prod_X_sub_C_map`: the multiplicity of `z` as a root of such a
+  product is the number of indices at which the family takes the value `z`.
 * `Polynomial.roots_prod_X_sub_C_pow`: the roots of `∏ i ∈ s, (X - x i) ^ l i` are the values
   `x i` with multiplicities `l i`.
 * `Polynomial.exists_perm_of_prod_X_sub_C_eq_prod_X_sub_C`: over an integral domain, equal finite
@@ -304,6 +306,15 @@ family, with multiplicity. -/
 theorem roots_prod_X_sub_C_map {ι : Type*} (s : Finset ι) (x : ι → F) :
     (∏ i ∈ s, (X - C (x i))).roots = s.val.map x := by
   simp [roots_prod, X_sub_C_ne_zero, prod_ne_zero_iff]
+
+/-- **Fibre size is root multiplicity.** The multiplicity of `z` as a root of the product of the
+linear factors of a finite family is the number of indices at which the family takes the value
+`z`. The family need not be injective. -/
+theorem rootMultiplicity_prod_X_sub_C_map [DecidableEq F] {ι : Type*} (s : Finset ι) (x : ι → F)
+    (z : F) : (∏ i ∈ s, (X - C (x i))).rootMultiplicity z = #{i ∈ s | x i = z} := by
+  rw [← count_roots, roots_prod_X_sub_C_map, Multiset.count_map, Finset.card_def,
+    Finset.filter_val]
+  simp_rw [eq_comm]
 
 /-- The roots of a product of powers of linear factors over a finite family are the values of the
 family, each with the exponent of its factor as multiplicity: the version with multiplicities of

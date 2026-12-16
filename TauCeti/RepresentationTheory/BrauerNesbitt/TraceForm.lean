@@ -9,7 +9,7 @@ public import TauCeti.RepresentationTheory.BrauerNesbitt
 public import Mathlib.RepresentationTheory.Character
 public import Mathlib.Algebra.CharP.Defs
 import Mathlib.Data.Nat.Prime.Factorial
-import TauCeti.RepresentationTheory.Character.Charpoly
+import TauCeti.RepresentationTheory.Character.Charpoly.Basic
 
 /-!
 # The trace form of Brauer–Nesbitt in characteristic `p > d`

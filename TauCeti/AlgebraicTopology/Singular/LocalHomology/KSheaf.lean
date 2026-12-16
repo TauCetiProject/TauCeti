@@ -147,7 +147,7 @@ def localHomologyKPresheaf.isColimitCoconeOfCompacts (k : ℕ) (K : Compacts (To
   -- The diagram and the cocone of `hc` are those of the K-presheaf, with components the local
   -- homology groups and the restriction maps.
   let α : complPairDiagram hL ⋙ TopPair.toSSetPair ⋙ SSetPair.homologyFunctor R k ≅
-      (Set.mono_coe K.compactNhds).functor.op ⋙ localHomologyKPresheaf R M k :=
+      (Set.subtypeVal_monotone K.compactNhds).functor.op ⋙ localHomologyKPresheaf R M k :=
     NatIso.ofComponents (fun _ ↦ Iso.refl _) fun h ↦ (Category.comp_id _).trans
       ((localHomologyRestriction_def R (hL h) k).symm.trans (Category.id_comp _).symm)
   refine IsColimit.precomposeHomEquiv α _ (hc.ofIsoColimit (Cocone.ext (Iso.refl _) fun L ↦ ?_))

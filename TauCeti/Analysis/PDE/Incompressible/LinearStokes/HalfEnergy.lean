@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.PDE.HeatKernel.Dyadic.Energy
 public import TauCeti.Analysis.PDE.Incompressible.LinearStokes.Heat
 import TauCeti.MeasureTheory.Function.Lp.Basic
-import TauCeti.MeasureTheory.Function.Lp.HilbertSchmidt
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.RestrictIoo
 
 /-!
@@ -85,15 +84,6 @@ theorem coe_toLpL_dyadicHeatDiff (N : ℕ) (v : SolenoidalW1p E 2 (volume : Meas
   rw [dyadicHeatDiff_apply, TauCeti.dyadicHeatDiff_apply, map_sum, Submodule.coe_sum]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [map_smul, map_sub, Submodule.coe_smul, Submodule.coe_sub, coe_toLpL_heat]
-
-/-- The gradient form on the diagonal is the sum of the squared `L²` norms of the partial
-derivatives `∂ᵢ v = (∇v) bᵢ`, for an orthonormal basis `(bᵢ)` of `E`. -/
-theorem gradientForm_self_eq_sum {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ E)
-    (v : SolenoidalW1p E 2 (volume : Measure E)) :
-    gradientForm volume v v =
-      ∑ i, ‖(apply ℝ E (b i)).compLp (weakFDerivL E 2 volume v)‖ ^ 2 := by
-  rw [gradientForm_apply_self, Lp.integral_sq_hilbertSchmidtNorm_eq_sum_norm_sq _ b]
-  simp only [ContinuousLinearMap.compLpL_apply]
 
 theorem gradientForm_heat_two_mul {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ E)
     (τ : ℝ≥0) (v : SolenoidalW1p E 2 (volume : Measure E)) :

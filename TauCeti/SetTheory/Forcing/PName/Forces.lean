@@ -36,7 +36,9 @@ variables (`BoundedFormula.relabel`), lifting of bound variables (`BoundedFormul
 capture-avoiding substitution of terms for free variables (`BoundedFormula.subst`).
 
 The comparison with the Boolean values of formulas over the relabelled names in a completion is
-`TauCeti.Forcing.CompletionMap.forces_iff_le_truth`.
+`TauCeti.Forcing.CompletionMap.forces_iff_le_truth`, and the truth lemma, relating forcing to
+truth in the extension by a filter meeting suitable dense sets, is
+`TauCeti.Forcing.PName.realize_toExtension_iff_exists_forces`.
 
 ## Main declarations
 
@@ -50,7 +52,8 @@ The comparison with the Boolean values of formulas over the relabelled names in 
   `TauCeti.Forcing.PName.forces_sup`, `TauCeti.Forcing.PName.forces_iff`,
   `TauCeti.Forcing.PName.forces_ex`: the rules for the derived connectives.
 * `TauCeti.Forcing.PName.isCoinitial_setOf_forces_or_forces_not`: the conditions deciding a
-  formula are dense.
+  formula are dense; `TauCeti.Forcing.PName.isCoinitial_setOf_forces_all_or_exists_forces_not`:
+  so are the conditions forcing a universal formula or the negation of one of its instances.
 * `TauCeti.Forcing.PName.Forces.of_forall_forcesEq`: substitution of names forced to be equal.
 
 ## References
@@ -314,6 +317,26 @@ theorem isCoinitial_setOf_forces_or_forces_not (φ : Language.set.BoundedFormula
   · push Not at h
     exact ⟨p, Or.inr ((forces_not φ).mpr h), le_rfl⟩
 
+/-- A condition not forcing a formula has a strengthening forcing its negation. -/
+theorem exists_le_forces_not_of_not_forces {φ : Language.set.BoundedFormula α n}
+    (h : ¬Forces N φ v xs p) : ∃ q ≤ p, Forces N φ.not v xs q := by
+  rw [forces_iff_dense] at h
+  push Not at h
+  obtain ⟨q, hqp, hq⟩ := h
+  exact ⟨q, hqp, (forces_not φ).mpr hq⟩
+
+/-- The conditions forcing a universal formula, or the negation of one of its instances by a name
+of `N`, are dense. -/
+theorem isCoinitial_setOf_forces_all_or_exists_forces_not
+    (φ : Language.set.BoundedFormula α (n + 1)) (v : α → N) (xs : Fin n → N) :
+    IsCoinitial {p | Forces N φ.all v xs p ∨ ∃ τ : N, Forces N φ.not v (Fin.snoc xs τ) p} := by
+  intro p
+  by_cases h : Forces N φ.all v xs p
+  · exact ⟨p, Or.inl h, le_rfl⟩
+  · obtain ⟨τ, hτ⟩ := not_forall.mp (mt (forces_all φ).mpr h)
+    obtain ⟨q, hqp, hq⟩ := exists_le_forces_not_of_not_forces hτ
+    exact ⟨q, Or.inr ⟨τ, hq⟩, hqp⟩
+
 /-! ### The derived connectives -/
 
 /-- A conjunction is forced exactly when both conjuncts are. -/
@@ -385,6 +408,16 @@ private theorem forcesEq_sumElim {v v' : α → N} {xs xs' : Fin n → N}
   | inl a => exact hv a
   | inr i => exact hxs i
 
+/-- Componentwise forced equality of two assignments of bound variables is preserved by extending
+both with names forced to be equal. -/
+theorem forcesEq_snoc {xs xs' : Fin n → N} {σ σ' : N}
+    (hxs : ∀ i, (xs i).val.ForcesEq (xs' i).val p) (hσ : σ.val.ForcesEq σ'.val p)
+    (i : Fin (n + 1)) :
+    (Fin.snoc (α := fun _ ↦ N) xs σ i).val.ForcesEq (Fin.snoc (α := fun _ ↦ N) xs' σ' i).val p := by
+  induction i using Fin.lastCases with
+  | last => simpa only [Fin.snoc_last] using hσ
+  | cast i => simpa only [Fin.snoc_castSucc] using hxs i
+
 /-- **Equality substitution.** If `p` forces the names assigned to each variable by two
 assignments to be equal, then `p` forces a formula under the second assignment whenever it forces
 it under the first. -/
@@ -409,9 +442,7 @@ theorem Forces.of_forall_forcesEq {φ : Language.set.BoundedFormula α n} {v' : 
     exact ihφ hφ (fun a ↦ forcesEq_comm.mp ((hv a).mono hq))
       fun i ↦ forcesEq_comm.mp ((hxs i).mono hq)
   | all _ ih =>
-    refine (forces_all _).mpr fun τ ↦ ih ((forces_all _).mp h τ) hv fun i ↦ ?_
-    induction i using Fin.lastCases with
-    | last => simp only [Fin.snoc_last, forcesEq_self]
-    | cast i => simp only [Fin.snoc_castSucc, hxs]
+    exact (forces_all _).mpr fun τ ↦
+      ih ((forces_all _).mp h τ) hv (forcesEq_snoc hxs (forcesEq_self _ _))
 
 end TauCeti.Forcing.PName

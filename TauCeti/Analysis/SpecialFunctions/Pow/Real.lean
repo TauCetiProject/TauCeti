@@ -106,6 +106,8 @@ A two-sided real exponential with positive decay rate is little-o of every real 
 `|x|` outside compact subsets of the real line.
 
 On a seminormed group, the truncated cusp `x ↦ min (‖x‖ ^ a) 1` is bounded by `1`.
+On a normed group and for `x ≠ 0`, the truncated power `y ↦ max ‖x‖ ‖y‖ ^ p` is positive and
+continuous.
 
 A positive real raised to a finitely supported sum of exponents is the product of the powers:
 `a ^ (∑ᶠ i, f i) = ∏ᶠ i, a ^ f i`, the `finsum` form of `Real.rpow_sum_of_pos`.
@@ -140,6 +142,9 @@ with the corresponding integral of `q`-th powers.
 
 * `Real.sum_mul_rpow_nonneg` and `Real.sum_mul_rpow_pos`: nonnegativity and positivity of
   finite weighted real-power sums on positive-weight support.
+* `Real.prod_rpow_le_rpow_sum`: for `0 ≤ p` and exponents of either sign,
+  `∏ j ∈ s, p ^ r j ≤ p ^ ∑ j ∈ s, r j`, the finite form of `Real.le_rpow_add`; for `0 < p` it is
+  the equality `Real.rpow_sum_of_pos`. Adapted from Tau Ceti PR #49183 by sqrt-of-2.
 
 * `Real.inv_sqrt_eq_rpow`: `(√x)⁻¹ = x ^ (-1 / 2)` for every real `x`.
 * `Real.inv_sqrt_pow_eq_rpow`: `(√t)⁻¹ ^ n = t ^ (-n/2)` for `0 ≤ t`.
@@ -251,6 +256,8 @@ with the corresponding integral of `q`-th powers.
   `t ↦ t ^ q * g (c * t ^ p + φ)` for any continuous `g : ℝ → ℝ`.
 * `TauCeti.abs_min_norm_rpow_one_le_one`: the truncated cusp `x ↦ min (‖x‖ ^ a) 1` is bounded
   by `1`.
+* `TauCeti.max_norm_rpow_pos`: for `x ≠ 0` the truncated power `max ‖x‖ ‖y‖ ^ p` is positive.
+* `TauCeti.continuous_max_norm_rpow`: for `x ≠ 0` the map `y ↦ max ‖x‖ ‖y‖ ^ p` is continuous.
 * `TauCeti.isGLB_mul_rpow_of_ne_zero`: a single nonzero power `P c ^ a` with `P ≥ 0` has
   infimum `0` on `(0, ∞)`.
 * `TauCeti.isGLB_mul_rpow_of_mul_le`: for `u < 0`, the infimum of `a c ^ u` over the scales
@@ -284,6 +291,17 @@ theorem sum_mul_rpow_pos {ι : Type*} (s : Finset ι) {w x : ι → ℝ}
   · simp [hwj]
   · exact mul_nonneg (hw j hj)
       (rpow_pos_of_pos (hx j hj (lt_of_le_of_ne (hw j hj) (Ne.symm hwj))) r).le
+
+/-- For `0 ≤ p`, a finite product of real powers of `p` is at most the power of the sum of the
+exponents. The exponents may have either sign; equality can fail only when `p = 0`. -/
+theorem prod_rpow_le_rpow_sum {ι : Type*} {p : ℝ} (hp : 0 ≤ p) (r : ι → ℝ) (s : Finset ι) :
+    ∏ j ∈ s, p ^ r j ≤ p ^ ∑ j ∈ s, r j := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp only [Finset.prod_empty, Finset.sum_empty, rpow_zero, le_refl]
+  | insert j s hj ih =>
+    rw [Finset.prod_insert hj, Finset.sum_insert hj]
+    exact (mul_le_mul_of_nonneg_left ih (rpow_nonneg hp _)).trans (le_rpow_add hp _ _)
 
 
 /-- The inverse square root is the real power with exponent `-1 / 2`: `(√x)⁻¹ = x ^ (-1 / 2)`,
@@ -1063,6 +1081,17 @@ theorem abs_min_norm_rpow_one_le_one {E : Type*} [SeminormedAddCommGroup E] (a :
     |min (‖x‖ ^ a) 1| ≤ 1 := by
   rw [abs_of_nonneg (le_min (by positivity) zero_le_one)]
   exact min_le_right _ _
+
+/-- For `x ≠ 0` in a normed group, the truncated power `max ‖x‖ ‖y‖ ^ p` is positive. -/
+theorem max_norm_rpow_pos {E : Type*} [NormedAddGroup E] {x : E} (hx : x ≠ 0) (p : ℝ) (y : E) :
+    0 < max ‖x‖ ‖y‖ ^ p :=
+  Real.rpow_pos_of_pos ((norm_pos_iff.2 hx).trans_le (le_max_left _ _)) p
+
+/-- For `x ≠ 0` in a normed group, the truncated power `y ↦ max ‖x‖ ‖y‖ ^ p` is continuous. -/
+theorem continuous_max_norm_rpow {E : Type*} [NormedAddGroup E] {x : E} (hx : x ≠ 0) (p : ℝ) :
+    Continuous fun y : E ↦ max ‖x‖ ‖y‖ ^ p :=
+  (continuous_const.max continuous_norm).rpow_const fun _ ↦
+    Or.inl ((norm_pos_iff.2 hx).trans_le (le_max_left _ _)).ne'
 
 /-- A single power `P c ^ a`, `a ≠ 0`, with `P ≥ 0`, has infimum `0` on `(0, ∞)`: the power
 `c ↦ c ^ a` maps `(0, ∞)` onto itself. -/

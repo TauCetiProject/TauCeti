@@ -60,6 +60,10 @@ Positivity is not considered: everything here is algebraic, over any commutative
 
 * `TauCeti.TypeAHeckeAlgebra.commute_productDensity_signedChecked`: the density commutes with
   the representation.
+* `TauCeti.TypeAHeckeAlgebra.smul_signedChecked_single_eq_zero_of_apply_eq` and
+  `TauCeti.TypeAHeckeAlgebra.signedChecked_eq_zero_of_card_le`: an element absorbing the
+  generators into a scalar kills the words with a repeated letter, hence acts by zero on short
+  alphabets.
 * `TauCeti.TypeAHeckeAlgebra.signedChecked_comp_eq_of_forall_T`: a map of Hecke algebras and a
   linear map of word spaces intertwining the representations on generators intertwine them
   everywhere.
@@ -124,6 +128,152 @@ theorem signedChecked_T (i : Fin (n - 1)) :
       ((q⁻¹ : Rˣ) : R) • signedCheckedR pos (q : R) (BraidGroup.strand i)
         (BraidGroup.strandSucc i) := by
   rw [signedChecked, lift_T]
+
+section
+
+variable {q : Rˣ}
+
+/-- In the signed checked representation, a generator acts on a word with equal letters at its
+two strands by `q` if the letter is positive and by `-q⁻¹` if it is negative. -/
+theorem signedChecked_T_single_of_eq {i : Fin (n - 1)} {w : Fin n → ι}
+    (h : w (BraidGroup.strand i) = w (BraidGroup.strandSucc i)) :
+    signedChecked pos q (T q i) (single w 1) =
+      (if pos (w (BraidGroup.strand i)) then (q : R) else -↑q⁻¹) • single w 1 := by
+  rw [signedChecked_T, LinearMap.smul_apply, signedCheckedR_single_one, ite_eq_left h, smul_smul]
+  congr 1
+  split_ifs
+  · rw [sq, ← mul_assoc, Units.inv_mul, one_mul]
+  · rw [mul_neg_one]
+
+/-- In the signed checked representation, a generator acts on a word with distinct letters at its
+two strands by exchanging them, with a sign, up to a diagonal term `q - q⁻¹` present when the
+letters increase. -/
+theorem signedChecked_T_single_of_ne {i : Fin (n - 1)} {w : Fin n → ι}
+    (h : w (BraidGroup.strand i) ≠ w (BraidGroup.strandSucc i)) :
+    signedChecked pos q (T q i) (single w 1) =
+      (if w (BraidGroup.strand i) < w (BraidGroup.strandSucc i) then (q : R) - ↑q⁻¹ else 0) •
+          single w 1 -
+        single (w ∘ Equiv.swap (BraidGroup.strand i) (BraidGroup.strandSucc i)) 1 := by
+  have hq : ((q⁻¹ : Rˣ) : R) * q = 1 := Units.inv_mul q
+  rw [signedChecked_T, LinearMap.smul_apply, signedCheckedR_single_one, ite_eq_right h]
+  split_ifs
+  · rw [smul_sub, smul_smul, smul_smul, hq, one_smul]
+    congr 2
+    linear_combination (q : R) * hq
+  · rw [smul_neg, smul_smul, hq, one_smul, zero_smul, zero_sub]
+
+/-- An element absorbing a generator into the scalar `a` acts on a word with equal letters `b`
+at the two strands of the generator by a multiple killed by `a - q` or `a + q⁻¹`. -/
+private theorem smul_signedChecked_single_eq_zero_of_eq {x : TypeAHeckeAlgebra R q n} {a : R}
+    {i : Fin (n - 1)} (hx : x * T q i = a • x) {w : Fin n → ι}
+    (h : w (BraidGroup.strand i) = w (BraidGroup.strandSucc i)) :
+    (a - if pos (w (BraidGroup.strand i)) then (q : R) else -↑q⁻¹) •
+      signedChecked pos q x (single w 1) = 0 := by
+  have e := congrArg (fun y ↦ signedChecked pos q y (single w 1)) hx
+  simp only [map_mul, mul_apply_eq_comp, signedChecked_T_single_of_eq pos h, map_smul,
+    LinearMap.smul_apply] at e
+  rw [sub_smul, ← e, sub_self]
+
+/-- If an element absorbs a generator into the scalar `a`, then on a word with distinct letters
+at the two strands of the generator its action is a multiple of its action on the exchanged
+word. -/
+private theorem exists_signedChecked_single_eq_smul {x : TypeAHeckeAlgebra R q n} {a : R}
+    {i : Fin (n - 1)} (hx : x * T q i = a • x) {w : Fin n → ι}
+    (h : w (BraidGroup.strand i) ≠ w (BraidGroup.strandSucc i)) :
+    ∃ c : R, signedChecked pos q x
+        (single (w ∘ Equiv.swap (BraidGroup.strand i) (BraidGroup.strandSucc i)) 1) =
+      c • signedChecked pos q x (single w 1) := by
+  have e := congrArg (fun y ↦ signedChecked pos q y (single w 1)) hx
+  simp only [map_mul, mul_apply_eq_comp, signedChecked_T_single_of_ne pos h, map_sub,
+    map_smul, LinearMap.smul_apply] at e
+  refine ⟨(if w (BraidGroup.strand i) < w (BraidGroup.strandSucc i) then (q : R) - ↑q⁻¹
+    else 0) - a, ?_⟩
+  rw [sub_smul, ← e, sub_sub_cancel]
+
+/-- **Repeated letters are killed by an absorbing element.** If `x * T_l = a • x` for every
+generator `T_l` between the strands `i < j`, then `x` sends a word with the same letter `b` at
+`i` and at `j` to a vector killed by `a - q` if `b` is positive and by `a + q⁻¹` if `b` is
+negative. -/
+theorem smul_signedChecked_single_eq_zero_of_apply_eq {x : TypeAHeckeAlgebra R q n} {a : R}
+    {i j : Fin n} (hij : i < j)
+    (hx : ∀ l : Fin (n - 1), i ≤ BraidGroup.strand l → BraidGroup.strandSucc l ≤ j →
+      x * T q l = a • x)
+    {w : Fin n → ι} (hw : w i = w j) :
+    (a - if pos (w i) then (q : R) else -↑q⁻¹) • signedChecked pos q x (single w 1) = 0 := by
+  obtain ⟨d, hd⟩ : ∃ d, (j : ℕ) = i + d + 1 := ⟨j - i - 1, by rw [Fin.lt_def] at hij; omega⟩
+  clear hij
+  induction d generalizing i w with
+  | zero =>
+    let l : Fin (n - 1) := ⟨i, by omega⟩
+    have hl : BraidGroup.strand l = i := Fin.ext (BraidGroup.val_strand l)
+    have hl' : BraidGroup.strandSucc l = j := Fin.ext (by simp [l]; omega)
+    have h := smul_signedChecked_single_eq_zero_of_eq pos (hx l hl.ge hl'.le) (w := w)
+      (by rw [hl, hl', hw])
+    rwa [hl] at h
+  | succ d ih =>
+    let l : Fin (n - 1) := ⟨i, by omega⟩
+    have hl : BraidGroup.strand l = i := Fin.ext (BraidGroup.val_strand l)
+    have hl' : ((BraidGroup.strandSucc l : Fin n) : ℕ) = i + 1 := BraidGroup.val_strandSucc l
+    have hxl := hx l hl.ge (by rw [Fin.le_def]; omega)
+    by_cases hw' : w (BraidGroup.strand l) = w (BraidGroup.strandSucc l)
+    · have h := smul_signedChecked_single_eq_zero_of_eq pos hxl hw'
+      rwa [hl] at h
+    · -- Exchange the letters at `i` and `i + 1`; the repeated letter moves to `i + 1`.
+      set w' := w ∘ Equiv.swap (BraidGroup.strand l) (BraidGroup.strandSucc l)
+      have h1 : w' (BraidGroup.strandSucc l) = w i := by
+        simp [w', hl]
+      have hne : w' (BraidGroup.strand l) ≠ w' (BraidGroup.strandSucc l) := by
+        simpa [w'] using Ne.symm hw'
+      have key := ih (i := BraidGroup.strandSucc l) (w := w')
+        (fun l' h₁ h₂ ↦ hx l' (le_trans (by rw [Fin.le_def]; omega) h₁) h₂)
+        (by
+          rw [h1, hw]
+          simp only [w', Function.comp_apply]
+          have hjl : j ≠ BraidGroup.strand l := Fin.ne_of_val_ne (by
+            rw [hl]
+            omega)
+          have hjl' : j ≠ BraidGroup.strandSucc l := Fin.ne_of_val_ne (by omega)
+          rw [Equiv.swap_apply_of_ne_of_ne hjl hjl'])
+        (by omega)
+      rw [h1] at key
+      obtain ⟨c, hc⟩ := exists_signedChecked_single_eq_smul pos hxl hne
+      have hww : w' ∘ Equiv.swap (BraidGroup.strand l) (BraidGroup.strandSucc l) = w := by
+        funext p
+        simp [w']
+      rw [hww] at hc
+      rw [hc, smul_comm, key, smul_zero]
+
+/-- **Absorbing elements vanish on short alphabets.** If `x * T_l = a • x` for the first `m`
+generators, `m < n`, and `a` differs from the eigenvalue `q` or `-q⁻¹` of every letter by a
+nonzerodivisor, then `x` acts by zero on the words in at most `m` letters: every word has a
+repeated letter among its first `m + 1` positions. -/
+theorem signedChecked_eq_zero_of_card_le [Fintype ι] {x : TypeAHeckeAlgebra R q n} {a : R}
+    {m : ℕ} (hm : m < n) (hι : Fintype.card ι ≤ m)
+    (hx : ∀ l : Fin (n - 1), (l : ℕ) < m → x * T q l = a • x)
+    (ha : ∀ b, a - (if pos b then (q : R) else -↑q⁻¹) ∈ nonZeroDivisors R) :
+    signedChecked pos q x = 0 := by
+  refine Finsupp.lhom_ext fun w r ↦ ?_
+  rw [← smul_single_one, map_smul, LinearMap.zero_apply]
+  obtain ⟨r₁, r₂, hne, hr⟩ := Fintype.exists_ne_map_eq_of_card_lt
+    (fun r : Fin (m + 1) ↦ w (Fin.castLE hm r)) (by rw [Fintype.card_fin]; omega)
+  -- Order the two positions of the repeated letter.
+  have key : ∀ {r₁ r₂ : Fin (m + 1)}, r₁ < r₂ → w (Fin.castLE hm r₁) = w (Fin.castLE hm r₂) →
+      signedChecked pos q x (single w 1) = 0 := by
+    intro r₁ r₂ hlt heq
+    have h := smul_signedChecked_single_eq_zero_of_apply_eq pos (x := x) (a := a)
+      (i := Fin.castLE hm r₁) (j := Fin.castLE hm r₂) hlt
+      (fun l _ h₂ ↦ hx l (by
+        rw [Fin.le_def, Fin.val_castLE, BraidGroup.val_strandSucc] at h₂
+        omega)) heq
+    ext u
+    have hu := congrArg (· u) h
+    simp only [Finsupp.smul_apply, smul_eq_mul, Finsupp.coe_zero, Pi.zero_apply] at hu
+    exact (mul_left_mem_nonZeroDivisors_eq_zero_iff (ha _)).mp hu
+  rcases lt_or_gt_of_ne hne with h | h
+  · rw [key h hr, smul_zero]
+  · rw [key h hr.symm, smul_zero]
+
+end
 
 /-- The product density commutes with every element in the signed checked representation. -/
 theorem commute_productDensity_signedChecked (p : ι → R) (x : TypeAHeckeAlgebra R q n) :

@@ -53,4 +53,26 @@ theorem augmentRight_tmul (ε : B →ₐ[R] R) (hε : ∀ ⦃j b⦄, j ≠ 0 →
     (a : A) (b : B) : augmentRight 𝒜 ℬ χ ε hε (tmul 𝒜 ℬ χ a b) = ε b • a := by
   simp [augmentRight, Algebra.smul_def, Algebra.commutes]
 
+/-- On the underlying tensor product, left augmentation contracts the first factor with
+the augmentation map. -/
+theorem augmentLeft_toLinearMap_eq (ε : A →ₐ[R] R)
+    (hε : ∀ ⦃i a⦄, i ≠ 0 → a ∈ 𝒜 i → ε a = 0) :
+    (augmentLeft 𝒜 ℬ χ ε hε).toLinearMap =
+      (TensorProduct.lid R B).toLinearMap ∘ₗ ε.toLinearMap.rTensor B ∘ₗ
+        (ofLinearEquiv 𝒜 ℬ χ).symm.toLinearMap := by
+  apply linearMap_ext
+  intro a b
+  simp
+
+/-- On the underlying tensor product, right augmentation contracts the second factor with
+the augmentation map. -/
+theorem augmentRight_toLinearMap_eq (ε : B →ₐ[R] R)
+    (hε : ∀ ⦃j b⦄, j ≠ 0 → b ∈ ℬ j → ε b = 0) :
+    (augmentRight 𝒜 ℬ χ ε hε).toLinearMap =
+      (TensorProduct.rid R A).toLinearMap ∘ₗ ε.toLinearMap.lTensor A ∘ₗ
+        (ofLinearEquiv 𝒜 ℬ χ).symm.toLinearMap := by
+  apply linearMap_ext
+  intro a b
+  simp
+
 end TauCeti.BraidedTensorProduct

@@ -328,7 +328,8 @@ theorem exists_dual_norm_le_spectralNorm_of_isPurelyInseparable
       (ha : ∀ j, algebraMap T F (a j) = (s : T) • b.repr z j) :
       algebraMap T' F' (linComb a).val = algebraMap T' F' (Ψ (s : T)) * ι z := by
     rw [hlin]
-    exact b.algebraMap_sum_mul_eq_mul Ψ.toRingHom rootG ι hι_alg hι_b z (s : T) a ha
+    exact b.map_sum_mul_eq_map_mul_apply (algebraMap T' F') ι (hι_alg s)
+      (fun j ↦ by rw [← Algebra.smul_def, ← ha j, hι_alg]) hι_b
   -- Clear denominators of `b.repr x₀` and pick a separating bounded map `π` into `T`.
   obtain ⟨s₀, hs₀⟩ :=
     IsLocalization.exist_integer_multiples_of_finite (nonZeroDivisors T) (b.repr x₀)
@@ -367,7 +368,7 @@ theorem exists_dual_norm_le_spectralNorm_of_isPurelyInseparable
         = ‖algebraMap T F (s : T) * φ y‖ := by
           rw [norm_mul, norm_algebraMap_gaussFractionField σ K c _]
       _ = ‖∑ j, a j * g j‖ := by
-          rw [b.algebraMap_mul_constr_eq_algebraMap_sum g y (s : T) a ha,
+          rw [b.algebraMap_mul_constr_eq_algebraMap_sum F g y (s : T) a ha,
             norm_algebraMap_gaussFractionField σ K c _]
       _ ≤ C_π * ‖linComb a‖ := by rw [hπ_lin]; exact hπ_norm (linComb a)
       _ = ‖(s : T)‖ * (C_π * spectralNorm F M y) := by rw [hu_norm]; ring
@@ -391,10 +392,10 @@ theorem exists_dual_norm_le_spectralNorm_of_isPurelyInseparable
     refine ⟨π ⟨ry, hry_mem⟩,
       mul_left_cancel₀ (IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors s.property) ?_⟩
     rw [← map_mul, hπ_eq]
-    exact (b.algebraMap_mul_constr_eq_algebraMap_sum g y (s : T) a ha).symm
+    exact (b.algebraMap_mul_constr_eq_algebraMap_sum F g y (s : T) a ha).symm
   · refine hπ_ne (IsFractionRing.injective T F ?_)
     dsimp only [φ] at hφ0
-    rw [← hπ_lin, map_zero, ← b.algebraMap_mul_constr_eq_algebraMap_sum g x₀ (s₀ : T) a₀ ha₀,
+    rw [← hπ_lin, map_zero, ← b.algebraMap_mul_constr_eq_algebraMap_sum F g x₀ (s₀ : T) a₀ ha₀,
       hφ0, mul_zero]
 
 end SeparatingDual

@@ -49,6 +49,8 @@ rank-one quotients of `M`.
   of a vector bundle of constant rank `d + 1` is smooth of relative dimension `d`.
 * `ProjectiveBundles.projectiveBundle.smooth_projection`: the projective bundle of a finite locally
   free sheaf is smooth, hence flat.
+* `ProjectiveBundles.projectiveBundle.isSeparated_projection`: the projective bundle of a
+  quasi-coherent module is separated.
 * `ProjectiveBundles.projectiveBundle.isProper_projection`: the projective bundle of a
   quasi-coherent module of finite type is proper.
 * `ProjectiveBundles.projectiveBundle.locallyOfFinitePresentation_projection`: the projective
@@ -177,6 +179,12 @@ instance smooth_projection (E : FiniteLocallyFreeSheaf S) : Smooth (projection S
   refine IsZariskiLocalAtTarget.of_forall_exists_morphismRestrict (P := @Smooth) fun x ↦ ?_
   obtain ⟨U, hxU, h⟩ := exists_smoothOfRelativeDimension_projection_morphismRestrict E x
   exact ⟨U, hxU, h.smooth⟩
+
+/-- **The projective bundle of a quasi-coherent module is separated** over the base. -/
+instance isSeparated_projection (E : S.Modules) [E.IsQuasicoherent] :
+    IsSeparated (projection S E) := by
+  rw [projection_def]
+  exact CommMon.isSeparated_relativeProjToBase _
 
 /-- **The projective bundle of a quasi-coherent module of finite type is proper** over the base. -/
 instance isProper_projection (E : S.Modules) [E.IsQuasicoherent] [E.IsFiniteType] :

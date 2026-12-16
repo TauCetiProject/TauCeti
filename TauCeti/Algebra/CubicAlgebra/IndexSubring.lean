@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.GroupTheory.Index
 public import TauCeti.Algebra.CubicAlgebra.Basic
-public import TauCeti.Algebra.Polynomial.Cubic.ProjectiveZeros
+public import TauCeti.Algebra.Polynomial.Cubic.ProjectiveZeros.Basic
 import Mathlib.FieldTheory.Finiteness
 import TauCeti.Algebra.Algebra.Subalgebra.ZMod
 import TauCeti.Algebra.CubicAlgebra.IndexForm
@@ -234,7 +234,7 @@ exactly three subrings of index `p`. -/
 example :
     Nat.card {S : Subring (splitForm ℤ).CubicAlgebra // S.toAddSubgroup.index = p} = 3 := by
   have h : (splitForm ℤ).map (Int.castRingHom (ZMod p)) = splitForm (ZMod p) := by
-    ext <;> simp [map_a, map_b, map_c, map_d]
+    ext <;> simp
   rw [card_subring_index_eq_card_projectiveZeros, h, card_projectiveZeros_splitForm]
 
 end Examples

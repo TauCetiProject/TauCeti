@@ -27,7 +27,9 @@ We also count the root zero: it occurs in `f.roots` with multiplicity the order 
 `f.natTrailingDegree` plus the nonzero roots satisfying it. Over any ring, zero is a simple
 root, that is `f.natTrailingDegree = 1`, exactly when the constant coefficient vanishes and
 the linear one does not (`Polynomial.natTrailingDegree_eq_one_iff`,
-`Polynomial.rootMultiplicity_zero_eq_one_iff`). Over any integral domain, summing
+`Polynomial.rootMultiplicity_zero_eq_one_iff`). More generally, over any commutative ring a root of
+a nonzero polynomial is simple exactly when it is not a root of the derivative
+(`Polynomial.rootMultiplicity_eq_one_iff`). Over any integral domain, summing
 `f.rootMultiplicity` over any finite set of points never exceeds `f.natDegree`
 (`Polynomial.sum_rootMultiplicity_le_natDegree`), including for `f = 0`, and summing it over the
 distinct roots gives the number of roots counted with multiplicity
@@ -60,7 +62,17 @@ polynomials of locally bounded degree with a root `r x` of locally constant posi
 `m`, the derivatives of order `m - 1` have the root `r x`, simple at the centre (in the namespace
 `TauCeti.Polynomial`,
 `isRoot_iterate_derivative_pred_and_eval_derivative_ne_zero_of_eventually_rootMultiplicity_eq`);
-this reduces the regularity of roots of constant multiplicity to that of simple roots.
+this reduces the regularity of roots of constant multiplicity to that of simple roots. Also in
+characteristic zero, a nonzero polynomial vanishes at only finitely many natural numbers
+(`Polynomial.eventually_atTop_not_isRoot_natCast`). So `p(k) t(k) = 0` for large `k` forces
+`t(k) = 0` for large `k` when `p ≠ 0`
+(`Polynomial.eventually_eq_zero_of_eventually_eval_natCast_mul_eq_zero`), and forces `p = 0` when
+`t(k) ≠ 0` for infinitely many `k` (`Polynomial.eq_zero_of_eventually_eval_natCast_mul_eq_zero`).
+
+Over a domain of characteristic zero, a nonzero polynomial has roots `β` and `β + N`, `N ∈ ℕ`,
+for only finitely many `N` (`Polynomial.finite_setOf_isRoot_add_natCast`), so if it has a root
+then it has such a pair with `N` largest, where neither `β - 1` nor `β + N + 1` is a root
+(`Polynomial.exists_isRoot_add_natCast_maximal`).
 
 Over an infinite commutative ring `R`, polynomial root counting also implies that no positive
 power sends every nonzero element to `1` (`TauCeti.not_forall_pow_eq_one`), that no two ring
@@ -69,6 +81,8 @@ homomorphisms `g, g' : R →+* S` into a nontrivial commutative ring satisfy a n
 and that if `R` has no zero divisors then any subring containing all `a`-th powers (`0 < a`) is
 infinite (`Subring.infinite_of_pow_mem`). Dually, over a domain only finitely many elements have
 their `d`-th power (`0 < d`) in a given finite set (`Set.Finite.preimage_pow`).
+The same bound refines finite covers by powered coordinate ratios into covers by ordinary
+coordinate ratios (`Set.exists_finset_coordinate_eq_mul_cover_of_div_pow_eq_cover`).
 -/
 
 public section
@@ -117,6 +131,14 @@ theorem not_forall_pow_eq_one {R : Type*} [CommRing R] [Infinite R] {n : ℕ} (h
 end TauCeti
 
 namespace Polynomial
+
+/-- Under an injective ring homomorphism `ι` of integral domains, the roots of `f` satisfying
+`P ∘ ι` are at most the roots of the image of `f` satisfying `P`, counted with multiplicity. -/
+theorem countP_roots_comp_le {K R : Type*} [CommRing K] [IsDomain K] [CommRing R] [IsDomain R]
+    (f : K[X]) {ι : K →+* R} (hι : Function.Injective ι) (P : R → Prop) [DecidablePred P] :
+    f.roots.countP (fun x => P (ι x)) ≤ (f.map ι).roots.countP P := by
+  rw [Multiset.countP_eq_card_filter, ← Multiset.countP_map]
+  exact Multiset.countP_le_of_le _ (map_roots_le_of_injective f hι)
 
 variable {R : Type*} [CommRing R] [IsDomain R]
 
@@ -261,6 +283,62 @@ theorem eval_iterate_derivative_rootMultiplicity_ne_zero [CharZero R] {p : R[X]}
   rw [eval_iterate_derivative_rootMultiplicity, nsmul_eq_mul]
   exact mul_ne_zero (Nat.cast_ne_zero.2 (Nat.factorial_ne_zero _))
     (eval_divByMonic_pow_rootMultiplicity_ne_zero t hp)
+
+/-- In characteristic zero a nonzero polynomial vanishes at only finitely many natural numbers. -/
+theorem eventually_atTop_not_isRoot_natCast [CharZero R] {p : R[X]} (hp : p ≠ 0) :
+    ∀ᶠ k : ℕ in atTop, ¬p.IsRoot (k : R) := by
+  rw [← Nat.cofinite_eq_atTop]
+  exact Nat.cast_injective.tendsto_cofinite.eventually (eventually_cofinite_not_isRoot hp)
+
+/-- In characteristic zero a nonzero polynomial `p` can be cancelled eventually: if
+`p(k) t(k) = 0` for all large `k : ℕ`, then `t(k) = 0` for all large `k`. -/
+theorem eventually_eq_zero_of_eventually_eval_natCast_mul_eq_zero [CharZero R] {p : R[X]}
+    {t : ℕ → R} (hp : p ≠ 0) (h : ∀ᶠ k : ℕ in atTop, p.eval (k : R) * t k = 0) :
+    ∀ᶠ k : ℕ in atTop, t k = 0 := by
+  filter_upwards [eventually_atTop_not_isRoot_natCast hp, h] with k hk hpk
+  exact (mul_eq_zero.1 hpk).resolve_left (mt IsRoot.def.2 hk)
+
+/-- In characteristic zero a polynomial `p` with `p(k) t(k) = 0` for all large `k : ℕ` vanishes
+when `t(k) ≠ 0` for infinitely many `k`. -/
+theorem eq_zero_of_eventually_eval_natCast_mul_eq_zero [CharZero R] {p : R[X]} {t : ℕ → R}
+    (ht : ∃ᶠ k : ℕ in atTop, t k ≠ 0) (h : ∀ᶠ k : ℕ in atTop, p.eval (k : R) * t k = 0) :
+    p = 0 := by
+  by_contra hp
+  obtain ⟨k, htk, hk⟩ :=
+    (ht.and_eventually (eventually_eq_zero_of_eventually_eval_natCast_mul_eq_zero hp h)).exists
+  exact htk hk
+
+/-- Over a domain of characteristic zero, a nonzero `p` has roots `β` and `β + N` for only finitely
+many natural numbers `N`. -/
+theorem finite_setOf_isRoot_add_natCast [CharZero R] {p : R[X]} (hp : p ≠ 0) :
+    {N : ℕ | ∃ β, p.IsRoot β ∧ p.IsRoot (β + N)}.Finite := by
+  classical
+  let rts := p.roots.toFinset
+  refine (((rts ×ˢ rts).image fun q ↦ q.2 - q.1).finite_toSet.preimage
+    Nat.cast_injective.injOn).subset ?_
+  rintro N ⟨β, h₁, h₂⟩
+  simp only [Set.mem_preimage, Finset.coe_image, Set.mem_image, Finset.mem_coe,
+    Finset.mem_product, Prod.exists]
+  exact ⟨β, β + N, ⟨by simpa [rts, hp] using h₁, by simpa [rts, hp] using h₂⟩,
+    add_sub_cancel_left β _⟩
+
+/-- **Maximal root shifts.** Over a domain of characteristic zero, a nonzero `p` with a root has
+roots `β` and `β + N`, `N ∈ ℕ`, with `N` largest: neither `β - 1` nor `β + N + 1` is a root. -/
+theorem exists_isRoot_add_natCast_maximal [CharZero R] {p : R[X]} (hp : p ≠ 0) {α : R}
+    (hα : p.IsRoot α) :
+    ∃ (β : R) (N : ℕ), p.IsRoot β ∧ p.IsRoot (β + N) ∧ ¬p.IsRoot (β - 1) ∧
+      ¬p.IsRoot (β + N + 1) := by
+  set S : Set ℕ := {N | ∃ β, p.IsRoot β ∧ p.IsRoot (β + N)}
+  have hS : S.Finite := finite_setOf_isRoot_add_natCast hp
+  have hS₀ : S.Nonempty := ⟨0, α, hα, by simpa using hα⟩
+  -- Take the largest shift `N`.
+  obtain ⟨β, hβ, hβN⟩ := Nat.sSup_mem hS₀ hS.bddAbove
+  have hmax : sSup S + 1 ∉ S := fun hN ↦ by
+    have := le_csSup hS.bddAbove hN
+    omega
+  refine ⟨β, sSup S, hβ, hβN, fun h' ↦ hmax ⟨β - 1, h', ?_⟩, fun h' ↦ hmax ⟨β, hβ, ?_⟩⟩
+  · rwa [Nat.cast_succ, show β - 1 + ((sSup S : ℕ) + 1 : R) = β + sSup S by ring]
+  · rwa [Nat.cast_succ, ← add_assoc]
 
 end Polynomial
 
@@ -407,6 +485,37 @@ theorem Finite.preimage_pow {R : Type*} [CommRing R] [IsDomain R] {D : Set R} (h
   hD.preimage' fun a _ ↦ (Polynomial.nthRootsFinset d a).finite_toSet.subset fun _ hc ↦
     (Polynomial.mem_nthRootsFinset hd a).2 hc
 
+open Finset in
+/-- For `q > 0`, a cover of `S` by finitely many loci `(x i / x j) ^ q = u` with `i ≠ j` refines
+to a cover by at most `q` times as many loci `x i = b * x j` with `i ≠ j`, since each `u` has at
+most `q` `q`-th roots. -/
+theorem exists_finset_coordinate_eq_mul_cover_of_div_pow_eq_cover
+    {ι K : Type*} [CommRing K] [IsDomain K] (S : Set (ι → Kˣ)) {q : ℕ}
+    (hq : 0 < q) (B : Finset (ι × ι × Kˣ)) (hne : ∀ t ∈ B, t.1 ≠ t.2.1)
+    (hcov : ∀ x ∈ S, ∃ t ∈ B, (x t.1 / x t.2.1) ^ q = t.2.2) :
+    ∃ C : Finset (ι × ι × K), #C ≤ #B * q ∧ (∀ c ∈ C, c.1 ≠ c.2.1) ∧
+      ∀ x ∈ S, ∃ c ∈ C, (x c.1 : K) = c.2.2 * (x c.2.1 : K) := by
+  classical
+  let roots (t : ι × ι × Kˣ) : Finset (ι × ι × K) :=
+    (Polynomial.nthRootsFinset q (t.2.2 : K)).image fun z ↦ (t.1, t.2.1, z)
+  refine ⟨B.biUnion roots, ?_, ?_, ?_⟩
+  · calc
+      _ ≤ ∑ t ∈ B, #(roots t) := card_biUnion_le
+      _ ≤ ∑ _t ∈ B, q := sum_le_sum fun t _ ↦ card_image_le.trans <| by
+        rw [Polynomial.nthRootsFinset_def]
+        exact (Multiset.toFinset_card_le _).trans (Polynomial.card_nthRoots _ _)
+      _ = #B * q := by simp
+  · intro c hc
+    obtain ⟨t, ht, hct⟩ := Finset.mem_biUnion.mp hc
+    obtain ⟨z, _, rfl⟩ := Finset.mem_image.mp hct
+    exact hne t ht
+  · intro x hx
+    obtain ⟨t, ht, hxt⟩ := hcov x hx
+    refine ⟨(t.1, t.2.1, ((x t.1 / x t.2.1 : Kˣ) : K)),
+      Finset.mem_biUnion.mpr ⟨t, ht, Finset.mem_image_of_mem _ ?_⟩, ?_⟩
+    · exact (Polynomial.mem_nthRootsFinset hq _).2 (by rw [← Units.val_pow_eq_pow_val, hxt])
+    · rw [← Units.val_mul, div_mul_cancel]
+
 end Set
 
 namespace Polynomial
@@ -432,5 +541,13 @@ coefficient of `p` vanishes and its linear coefficient does not. -/
 theorem rootMultiplicity_zero_eq_one_iff {R : Type*} [Ring R] {p : R[X]} :
     p.rootMultiplicity 0 = 1 ↔ p.coeff 0 = 0 ∧ p.coeff 1 ≠ 0 := by
   rw [rootMultiplicity_eq_natTrailingDegree', natTrailingDegree_eq_one_iff]
+
+/-- **Simple roots and the derivative.** Over any commutative ring, a root `t` of a nonzero
+polynomial `p` is simple exactly when it is not a root of the derivative of `p`. -/
+theorem rootMultiplicity_eq_one_iff {R : Type*} [CommRing R] {p : R[X]} {t : R} (hp : p ≠ 0)
+    (ht : p.IsRoot t) : p.rootMultiplicity t = 1 ↔ ¬(derivative p).IsRoot t := by
+  have hpos := (rootMultiplicity_pos hp).2 ht
+  rw [← not_iff_not, not_not, ← (one_lt_rootMultiplicity_iff_isRoot hp).trans (and_iff_right ht)]
+  omega
 
 end Polynomial

@@ -91,7 +91,7 @@ private theorem map_untilt_add_le (v : Valuation A Γ₀)
     exact hn _
   rw [← hval, map_pow, ← PreTilt.untilt_iterate_frobeniusEquiv_symm_pow x n,
     ← PreTilt.untilt_iterate_frobeniusEquiv_symm_pow y n, map_pow, map_pow, ← max_pow]
-  exact pow_le_pow_left' (v.map_add _ _) _
+  exact pow_le_pow_left (v.map_add _ _) _
 
 /-- **The tilt of a valuation.** A valuation `v` on a `p`-adically complete ring `A` that is
 continuous for the `p`-adic topology (for every `b` with `v b ≠ 0` some `n` has
@@ -157,7 +157,7 @@ theorem map_natCast_lt_one [Nontrivial Γ₀]
   obtain ⟨n, hn⟩ := hv 1 (by simp)
   have hpn : v p ^ n < 1 := by simpa using hn 1
   by_contra! h
-  exact (one_le_pow_of_one_le' h n).not_gt hpn
+  exact (one_le_pow_of_one_le h n).not_gt hpn
 
 open WittVector in
 /-- **`θ` respects bounds on Teichmüller coordinates.** Let `v` be a valuation on `A` continuous
@@ -178,6 +178,6 @@ theorem map_fontaineTheta_le
   refine (v.map_add _ _).trans (max_le_max (v.map_sum_le fun i _ ↦ ?_) le_rfl)
   rw [map_mul, map_pow, map_natCast, fontaineTheta_teichmuller, map_mul, map_pow]
   have : Nontrivial Γ₀ := nontrivial_of_lt _ _ hlt
-  exact (mul_le_of_le_one_right' (pow_le_one' (map_natCast_lt_one hv).le _)).trans (hz i)
+  exact (mul_le_of_le_one_right' (pow_le_one (map_natCast_lt_one hv).le _)).trans (hz i)
 
 end Valuation

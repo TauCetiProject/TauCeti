@@ -118,7 +118,7 @@ theorem functionFieldMapBaseChange_eq_galoisAction (σ : K ≃ₐ[F] K) :
   apply Affine.FunctionField.ringHom_ext <;>
     simp only [functionFieldMapBaseChange_algebraMap, functionFieldMapBaseChange_genericX,
       functionFieldMapBaseChange_genericY, RingEquiv.toRingHom_eq_coe,
-      RingEquiv.coe_toRingHom, AlgEquiv.coe_toAlgHom,
+      RingHom.coe_coe, AlgEquiv.coe_toAlgHom,
       functionFieldGaloisAction_algebraMap, functionFieldGaloisAction_genericX,
       functionFieldGaloisAction_genericY]
   exact fun _ ↦ trivial
@@ -251,13 +251,13 @@ theorem functionFieldGaloisAction_translation (σ : K ≃ₐ[F] K)
             (Multiplicative.toAdd (W.pointGaloisAction σ) (.some x y h)))).toRingEquiv.toRingHom
           (functionFieldGaloisAction W σ).toRingHom :=
     Affine.FunctionField.ringHom_ext (fun a ↦ by simp)
-      (by simpa only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+      (by simpa only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
         AlgEquiv.coe_toRingEquiv, functionFieldGaloisAction_genericX] using
         functionFieldGaloisAction_translation_genericX W σ h)
-      (by simpa only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+      (by simpa only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
         AlgEquiv.coe_toRingEquiv, functionFieldGaloisAction_genericY] using
         functionFieldGaloisAction_translation_genericY W σ h)
-  simpa only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+  simpa only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
     AlgEquiv.coe_toRingEquiv] using RingHom.congr_fun key z
 
 end WeierstrassCurve

@@ -63,15 +63,17 @@ theorem mem_range_weightTorusPoints_iff_isDiag {A : Type v} [CommRing A] (g : po
       ((g : Matrix.GeneralLinearGroup (Fin 24) A) : Matrix (Fin 24) (Fin 24) A).IsDiag := by
   constructor
   · rintro ⟨s, rfl⟩
-    rw [coe_weightTorusPoints, UniversalEnvelopingAlgebra.kostantTorusMatrix_apply, diagGL_coe]
+    rw [coe_weightTorusPoints, UniversalEnvelopingAlgebra.kostantTorusMatrix_apply,
+        Matrix.GeneralLinearGroup.coe_diagonal_apply]
     exact Matrix.isDiag_diagonal _
   · intro hg
     obtain ⟨t, ht⟩ := mem_diagonalTorus_iff_exists_diagGL.mp (mem_diagonalTorus_iff.mpr hg)
-    have htmem : diagGL t ∈ points A := ht ▸ g.property
+    have htmem : Matrix.GeneralLinearGroup.diagonal t ∈ points A := ht ▸ g.property
     -- The torus parameter is read off at the four indices whose weights are `ϖ₁`, `ϖ₂ - ϖ₁`,
     -- `ϖ₃` and `ϖ₄`.
     let s : Fin 4 → Aˣ := ![t 16, t 8, t 0 * t 1, t 0]
-    -- The carrier point `diagGL t` and the torus point at `s` both preserve the triality
+    -- The carrier point `Matrix.GeneralLinearGroup.diagonal t` and the torus point at `s` both
+    -- preserve the triality
     -- product, whose nonzero structure constants are `±1`, so their diagonal entries are
     -- multiplicative along it.
     have hunit {k i j : Fin 24} (h : trialityProductMatrix k i j ≠ 0) :
@@ -80,10 +82,10 @@ theorem mem_range_weightTorusPoints_iff_isDiag {A : Type v} [CommRing A] (g : po
         rcases trialityProductMatrix_apply_eq_neg_one_or_eq_zero_or_eq_one k i j with
           hc | hc | hc <;> simp_all).map _
     have hpt := preserves_trialityProductMatrix_of_mem_points htmem
-    rw [diagGL_coe] at hpt
+    rw [Matrix.GeneralLinearGroup.coe_diagonal_apply] at hpt
     have hps := preserves_trialityProductMatrix_weightTorusPoints A s
     rw [coe_weightTorusPoints, UniversalEnvelopingAlgebra.kostantTorusMatrix_apply,
-      diagGL_coe] at hps
+      Matrix.GeneralLinearGroup.coe_diagonal_apply] at hps
     have hchar : (fun a => torusCharacter s (d4TripledWeight a)) = t := by
       refine eq_of_eq_mul_of_trialityProductMatrix_ne_zero
         (fun k i j h => Units.ext ?_) (fun k i j h => Units.ext ?_) ?_ ?_ ?_ ?_

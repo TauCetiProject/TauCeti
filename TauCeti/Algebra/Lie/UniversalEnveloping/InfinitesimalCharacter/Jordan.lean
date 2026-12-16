@@ -141,9 +141,10 @@ kernel of the character `liftCharacter R L f` of the centre acts by zero. -/
 theorem centralAction_eq_zero_of_mem_ker_liftCharacter_sq
     (h : ∀ x y : L, (toEnd R L M x - algebraMap R (End R M) (f x)) *
       (toEnd R L M y - algebraMap R (End R M) (f y)) = 0)
-    {z : Subalgebra.center R U} (hz : z ∈ RingHom.ker (liftCharacter R L f) ^ 2) :
+    {z : Subalgebra.center R U}
+    (hz : z ∈ RingHom.ker (RingHomClass.toRingHom (liftCharacter R L f)) ^ 2) :
     centralAction R L M z = 0 := by
-  have hmem : ∀ w ∈ RingHom.ker (liftCharacter R L f),
+  have hmem : ∀ w ∈ RingHom.ker (RingHomClass.toRingHom (liftCharacter R L f)),
       centralAction R L M w ∈ deviation (M := M) f := by
     intro w hw
     have hw' : _root_.UniversalEnvelopingAlgebra.lift R f (w : U) = 0 := by

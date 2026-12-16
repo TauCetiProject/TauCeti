@@ -22,12 +22,11 @@ functions in the fibre intersection, so the support-restricted infinity endpoint
 
 The theorem is independent of the ambient realization of the Bochner couple: its embeddings
 need only identify functions exactly when their fibre embeddings agree almost everywhere.
-It uses `TauCeti.CompatibleCouple.exists_simpleFunc_inter_tendsto_norm_interFst_sub`, followed by
-the convergence criterion
-`TauCeti.CompatibleCouple.ComplexMethodSpace.tendsto_ofInter_of_tendsto_norm_interFst_sub`,
-which rests on the geometric-mean bound
-`TauCeti.CompatibleCouple.ComplexMethodSpace.norm_ofInter_le_rpow_mul_rpow`, and density of the
-endpoint intersection, `TauCeti.CompatibleCouple.ComplexMethodSpace.denseRange_ofInter`. Thus
+It specialises `TauCeti.CompatibleCouple.dense_simpleFunc_inter_of_norm_le_rpow_mul_rpow`, which
+rests on `TauCeti.CompatibleCouple.exists_simpleFunc_inter_tendsto_norm_interFst_sub`, to the
+geometric-mean bound `TauCeti.CompatibleCouple.ComplexMethodSpace.norm_ofInter_le_rpow_mul_rpow`
+and density of the endpoint intersection,
+`TauCeti.CompatibleCouple.ComplexMethodSpace.denseRange_ofInter`. Thus
 convergence in the first endpoint and boundedness in the second suffice, without asserting density
 of simple functions in the second endpoint.
 
@@ -68,13 +67,10 @@ theorem dense_simpleFunc_inter (hθ : θ ∈ Ico 0 1) (hp₀ : p₀ ≠ ∞)
       μ (support w) < ∞ ∧
       (D.interFst u : S → X₀) =ᵐ[μ] (fun s ↦ C.interFst (w s)) ∧
       ((D.interSnd u).val : S → X₁) =ᵐ[μ] (fun s ↦ C.interSnd (w s)) ∧
-      ofInter θ u = z} := by
-  apply Dense.of_closure
-  refine (denseRange_ofInter (C := D) θ).mono ?_
-  rintro _ ⟨u, rfl⟩
-  obtain ⟨w, v, hw, h₀, h₁, hlim, hb⟩ :=
-    C.exists_simpleFunc_inter_tendsto_norm_interFst_sub P D hp₀ hP hD u
-  exact mem_closure_of_tendsto (tendsto_ofInter_of_tendsto_norm_interFst_sub hθ hlim hb)
-    (Eventually.of_forall fun n ↦ ⟨v n, w n, hw n, h₀ n, h₁ n, rfl⟩)
+      ofInter θ u = z} :=
+  C.dense_simpleFunc_inter_of_norm_le_rpow_mul_rpow P D (ofInter θ) (denseRange_ofInter θ)
+    (c := 1) hθ
+    (fun u ↦ (norm_ofInter_le_rpow_mul_rpow ⟨hθ.1, hθ.2.le⟩ u).trans_eq (one_mul _).symm)
+    hp₀ hP hD
 
 end TauCeti.CompatibleCouple.ComplexMethodSpace

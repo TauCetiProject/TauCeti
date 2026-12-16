@@ -676,10 +676,10 @@ every point `x`, it sends `ker (ev x) ^ (m + 1) • M` into `ker (ev x) • N`, 
 `D y` at `x` depends only on the `m`-jet of `y` at `x`. The forward implication is
 `TauCeti.apply_mem_smul_top_of_mem_pow_smul_top` and needs no points. -/
 theorem mem_differentialOperators_iff_forall_apply_mem_smul_top
-    (hsep : ∀ y : N, (∀ x, y ∈ RingHom.ker (ev x) • (⊤ : Submodule A N)) → y = 0)
+    (hsep : ∀ y : N, (∀ x, y ∈ RingHom.ker (ev x : A →+* R) • (⊤ : Submodule A N)) → y = 0)
     {D : M →ₗ[R] N} {m : ℕ} :
-    D ∈ differentialOperators R A M N m ↔ ∀ x, ∀ y ∈ RingHom.ker (ev x) ^ (m + 1) •
-      (⊤ : Submodule A M), D y ∈ RingHom.ker (ev x) • (⊤ : Submodule A N) := by
+    D ∈ differentialOperators R A M N m ↔ ∀ x, ∀ y ∈ RingHom.ker (ev x : A →+* R) ^ (m + 1) •
+      (⊤ : Submodule A M), D y ∈ RingHom.ker (ev x : A →+* R) • (⊤ : Submodule A N) := by
   refine ⟨fun hD x _ hy ↦ apply_mem_smul_top_of_mem_pow_smul_top hD _ hy, fun hD ↦ ?_⟩
   induction m generalizing D with
   | zero =>
@@ -693,7 +693,7 @@ theorem mem_differentialOperators_iff_forall_apply_mem_smul_top
     refine mem_differentialOperators_succ_iff.2 fun a ↦ ih fun x y hy ↦ ?_
     -- Replacing `a` by `a - ev x a`, which vanishes at `x`, does not change the commutator.
     set a' := a - algebraMap R A (ev x a)
-    have ha' : a' ∈ RingHom.ker (ev x) := (ev x).sub_algebraMap_apply_mem_ker a
+    have ha' : a' ∈ RingHom.ker (ev x : A →+* R) := (ev x).sub_algebraMap_apply_mem_ker a
     have hcomm : smulCommutator R a D y = D (a' • y) - a' • D y := by
       simp only [smulCommutator_apply_apply, a', sub_smul, algebraMap_smul, map_sub, map_smul]
       abel

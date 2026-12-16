@@ -164,6 +164,13 @@ lemma preimage_eq_subfunctor_preimage (A : X.Subcomplex) (p : Y ⟶ X) :
     A.preimage p = Subfunctor.preimage A p :=
   Subfunctor.ext (funext fun n ↦ by rw [preimage_obj, Subfunctor.preimage_obj])
 
+/-- `Subfunctor.fromPreimage A p` factors through `A.fromPreimage p` via `homOfLE`. -/
+@[simp]
+lemma homOfLE_fromPreimage (A : X.Subcomplex) (p : Y ⟶ X)
+    (h : Subfunctor.preimage A p ≤ A.preimage p) :
+    homOfLE h ≫ A.fromPreimage p = Subfunctor.fromPreimage A p :=
+  hom_ext (by simp [Subfunctor.fromPreimage_ι])
+
 /-- The empty subcomplex has no simplices: it has dimension `< 0`. -/
 @[simp]
 lemma not_nonempty_bot : ¬ ((⊥ : X.Subcomplex) : SSet.{u}).Nonempty :=

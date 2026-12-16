@@ -24,6 +24,7 @@ import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.Algebra.AddCircle
 import TauCeti.Data.Set.Card
 import TauCeti.Geometry.Convex.Cone.Basis
+import TauCeti.Analysis.Normed.Group.Prod
 import TauCeti.LinearAlgebra.Basis.NonnegRepr.Integral
 
 /-!
@@ -103,6 +104,8 @@ torus.
   additive group `ι → ℝ`; in particular `weightRotation θ ^ n` is the rotation by `n • θ`
   (`TauCeti.weightRotation_nsmul`). For weights `α`, `ξ ↦ weightRotation (α · ξ)` is an action of
   `𝔱` (`TauCeti.weightRotation_map_add_apply`, `TauCeti.weightRotation_map_zero_apply`).
+* `TauCeti.weightRotation_arg_mul`: rotations by the arguments of unit complex numbers compose by
+  multiplication.
 * `TauCeti.weightRotation_product_apply`: rotations commute with the complex structure
   `J(q, p) = (-p, q)`.
 * `TauCeti.weightRotation_stdDarbouxBasis_zero`, `TauCeti.weightRotation_stdDarbouxBasis_one`: the
@@ -118,6 +121,8 @@ torus.
   and smooth, with derivative `(δq, δp) ↦ (q_i δq_i + p_i δp_i)_i`.
 * `TauCeti.continuous_weightMomentMap`, `TauCeti.weightMomentMap_weightRotation`,
   `TauCeti.weightMomentMap_torusRotation`: `μ` is continuous and invariant under every rotation.
+* `TauCeti.exists_isOpen_preimage_weightMomentMap_subset`: when `ξ ↦ (α_i(ξ))_i` maps `𝔱` onto
+  `ℝ^ι`, the preimages under `μ` of the neighbourhoods of `0 ∈ 𝔱*` are small near `0 ∈ ℂ^ι`.
 * `TauCeti.contDiff_weightMomentMap`, `TauCeti.contDiff_weightMomentMap_apply`: `μ` and its
   components `μ^ξ` are smooth.
 * `TauCeti.hamiltonianVectorField_weightMomentMap`: the Hamiltonian vector field of `μ^ξ` is the
@@ -197,10 +202,28 @@ is, the halved squared moduli `|z_i|² / 2` of its coordinates `z_i = q_i + i p_
 def halfSqRadii (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) : ι → ℝ :=
   fun i ↦ (x.1 i ^ 2 + x.2 i ^ 2) / 2
 
-@[simp]
+-- Let hypotheses about a radius simplify it before expanding it into real coordinates.
+@[simp low]
 theorem halfSqRadii_apply (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) (i : ι) :
     halfSqRadii x i = (x.1 i ^ 2 + x.2 i ^ 2) / 2 :=
   (rfl)
+
+/-- The squared norm of a complex coordinate is twice its half squared radius. -/
+@[grind =]
+theorem norm_complexEuclideanEquivRealProd_symm_apply_sq
+    (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) (i : ι) :
+    ‖(complexEuclideanEquivRealProd ι).symm x i‖ ^ 2 = 2 * halfSqRadii x i := by
+  rw [complexEuclideanEquivRealProd_symm_apply, Complex.sq_norm, Complex.normSq_add_mul_I,
+    halfSqRadii_apply, mul_div_cancel₀ _ two_ne_zero]
+
+/-- A complex coordinate vanishes exactly when its half squared radius vanishes. -/
+@[simp↓]
+theorem complexEuclideanEquivRealProd_symm_apply_eq_zero_iff
+    (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) (i : ι) :
+    (complexEuclideanEquivRealProd ι).symm x i = 0 ↔ halfSqRadii x i = 0 := by
+  rw [← norm_eq_zero, ← pow_eq_zero_iff two_ne_zero,
+    norm_complexEuclideanEquivRealProd_symm_apply_sq, mul_eq_zero]
+  simp
 
 /-- The half squared radii lie in the closed orthant. -/
 theorem halfSqRadii_nonneg (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) : 0 ≤ halfSqRadii x :=
@@ -488,6 +511,26 @@ theorem weightMomentMap_smul (α : ι → StrongDual ℝ 𝔱) (c : ℝ)
 theorem continuous_weightMomentMap (α : ι → StrongDual ℝ 𝔱) : Continuous (weightMomentMap α) := by
   unfold weightMomentMap
   fun_prop
+
+open Topology in
+/-- For linearly independent weights, in the form that `ξ ↦ (α_i(ξ))_i` maps `𝔱` onto `ℝ^ι`, the
+preimages under the moment map of the neighbourhoods of `0 ∈ 𝔱*` form a basis of neighbourhoods
+of `0 ∈ ℂ^ι`: every neighbourhood of `0` contains `μ⁻¹ U` for an open set `U ∋ 0`. -/
+theorem exists_isOpen_preimage_weightMomentMap_subset
+    {α : ι → StrongDual ℝ 𝔱} (hα : Function.Surjective (LinearMap.pi fun j ↦ (α j : 𝔱 →ₗ[ℝ] ℝ)))
+    {N : Set (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)} (hN : N ∈ 𝓝 0) :
+    ∃ U : Set (StrongDual ℝ 𝔱), IsOpen U ∧ 0 ∈ U ∧ weightMomentMap α ⁻¹' U ⊆ N := by
+  -- For `ξ₁` with every weight `1`, `μ^{ξ₁} = -½ (‖q‖² + ‖p‖²)`, so a half-space does it.
+  obtain ⟨ξ₁, hξ₁⟩ := hα fun _ ↦ (1 : ℝ)
+  have hwξ₁ (z : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
+      weightMomentMap α z ξ₁ = -(1 / 2) * (‖z.1‖ ^ 2 + ‖z.2‖ ^ 2) := by
+    have h1 (k : ι) : α k ξ₁ = 1 := by simpa using congrFun hξ₁ k
+    simp [h1, EuclideanSpace.real_norm_sq_eq, Finset.sum_add_distrib]
+  obtain ⟨ε, hε, hball⟩ := exists_setOf_norm_fst_sq_add_norm_snd_sq_lt_subset hN
+  refine ⟨{c | -(ε ^ 2 / 2) < c ξ₁},
+    isOpen_lt continuous_const (ContinuousLinearMap.apply ℝ ℝ ξ₁).continuous,
+    by simp [hε], fun z (hz : -(ε ^ 2 / 2) < weightMomentMap α z ξ₁) ↦
+      hball (show ‖z.1‖ ^ 2 + ‖z.2‖ ^ 2 < ε ^ 2 by rw [hwξ₁] at hz; linarith)⟩
 
 /-- The moment map of the weight model is smooth. -/
 @[fun_prop]
@@ -1026,6 +1069,28 @@ theorem weightRotation_arg_apply_eq_self_iff (u : ι → Circle)
   refine forall_congr' fun j ↦ imp_congr_right fun _ ↦ ?_
   conv_rhs => rw [← Circle.exp_arg (u j), Circle.exp_eq_one]
   exact exists_congr fun k ↦ eq_comm
+
+/-- The rotation by the arguments of unit complex numbers `u_j` multiplies the coordinate
+`z_j = q_j + i p_j` by `u_j`: in real coordinates it sends `(q, p)` to
+`(Re u_j q_j - Im u_j p_j, Im u_j q_j + Re u_j p_j)_j`. -/
+theorem weightRotation_arg_apply (u : ι → Circle) (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
+    weightRotation (fun j ↦ Complex.arg (u j : ℂ)) x =
+      (WithLp.toLp 2 fun j ↦ (u j : ℂ).re * x.1 j - (u j : ℂ).im * x.2 j,
+        WithLp.toLp 2 fun j ↦ (u j : ℂ).im * x.1 j + (u j : ℂ).re * x.2 j) := by
+  ext j <;> simp [Complex.cos_arg (u j).coe_ne_zero, Complex.sin_arg]
+
+/-- **Rotations by unit complex numbers compose by multiplication**: multiplying the coordinates by
+`u_j v_j` is multiplying them by `v_j`, then by `u_j`. -/
+theorem weightRotation_arg_mul (u v : ι → Circle) :
+    weightRotation (fun j ↦ Complex.arg ((u j * v j : Circle) : ℂ)) =
+      (weightRotation fun j ↦ Complex.arg (u j : ℂ)).comp
+        (weightRotation fun j ↦ Complex.arg (v j : ℂ)) := by
+  have h := weightRotation_arg_apply (u * v)
+  simp only [Pi.mul_apply] at h
+  ext x j <;>
+  · simp only [ContinuousLinearMap.comp_apply, h, weightRotation_arg_apply]
+    simp only [Circle.coe_mul, Complex.mul_re, Complex.mul_im]
+    ring
 
 /-- **Orbits of the rotation torus.** Some rotation of `ℂ^ι` carries `z` to `w` exactly when
 `|z_j| = |w_j|` for every `j`. -/

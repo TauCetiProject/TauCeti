@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.ScatteringDiagram.Path.Common
 import TauCeti.Combinatorics.Quiver.Path.OfFn
+import TauCeti.Data.List.Forall2
 import TauCeti.Topology.Algebra.Affine.Segment
 import Mathlib.Topology.Baire.Lemmas
 
@@ -296,6 +297,23 @@ theorem dense_iInter_admissibleChains
   dense_iInter_of_isOpen
     (fun j => isOpen_admissibleChains (fun i => (hpoly j i).isClosed) n)
     (fun j => dense_admissibleChains (hpoly j) (hdim j) n)
+
+/-- Within any positive entrywise tolerance, a nonempty vertex list can be approximated
+by one list admissible simultaneously for countably many finite families of codimension-one
+convex polyhedral walls. Both endpoints are free to move. -/
+theorem exists_admissibleChains_forall₂_dist_lt
+    (hpoly : ∀ j i, IsConvexPolyhedron (W j i))
+    (hdim : ∀ j i, Module.finrank ℝ (affineSpan ℝ (W j i)).direction + 1 = Module.finrank ℝ V)
+    {l : List V} (hl : l ≠ []) {ε : ℝ} (hε : 0 < ε) :
+    ∃ (n : ℕ) (v : Fin (n + 1) → V), (∀ j, v ∈ admissibleChains (W j) n) ∧
+      List.Forall₂ (fun a b => dist a b < ε) l (List.ofFn v) := by
+  obtain ⟨n, hn⟩ := Nat.exists_eq_succ_of_ne_zero (List.length_pos_of_ne_nil hl).ne'
+  let v : Fin (n + 1) → V := fun j => l.get (Fin.cast hn.symm j)
+  have hv : List.ofFn v = l := (List.ofFn_congr hn l.get).symm.trans (List.ofFn_get l)
+  obtain ⟨w, hw, hd⟩ := (dense_iInter_admissibleChains W hpoly hdim n).exists_dist_lt v hε
+  refine ⟨n, w, Set.mem_iInter.mp hw, ?_⟩
+  rw [← hv, List.forall₂_ofFn_left_iff]
+  exact ⟨w, (dist_pi_lt_iff hε).mp hd, rfl⟩
 
 end Countable
 

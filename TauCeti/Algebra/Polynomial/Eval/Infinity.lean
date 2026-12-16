@@ -18,7 +18,8 @@ import Mathlib.Tactic.Linarith
 
 Over a linearly ordered field, a polynomial eventually has the sign of its leading coefficient
 to the right, and the sign of `leadingCoeff * (-1) ^ natDegree` to the left. The bounds are
-elements of the field itself, so no Archimedean or topological assumption is needed. The `List`
+elements of the field itself, so no Archimedean or topological assumption is needed. In
+particular a polynomial of odd degree takes values of opposite signs at two points. The `List`
 versions give a single bound working for every polynomial in a list, as needed for sign
 variations of Sturm chains at infinity.
 -/
@@ -70,6 +71,26 @@ theorem exists_sign_atBot (p : R[X]) : ∃ B : R, ∀ x, x < B →
   obtain ⟨B, hB⟩ := exists_sign_atTop (p.comp (-X))
   refine ⟨-B, fun x hx => ?_⟩
   simpa [leadingCoeff_comp (by simp : (-X : R[X]).natDegree ≠ 0)] using hB (-x) (by linarith)
+
+/-- A polynomial of odd degree takes values of opposite signs at two points `a < b` of the
+field: far to the left it has the sign of `-leadingCoeff`, far to the right that of
+`leadingCoeff`. -/
+theorem exists_lt_and_eval_mul_eval_neg_of_odd_natDegree {p : R[X]} (hp : Odd p.natDegree) :
+    ∃ a b, a < b ∧ p.eval a * p.eval b < 0 := by
+  have hlc : p.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr fun h => by simp [h] at hp
+  obtain ⟨B, hB⟩ := exists_sign_atBot p
+  obtain ⟨T, hT⟩ := exists_sign_atTop p
+  refine ⟨min B T - 1, max B T + 1, by linarith [min_le_max (a := B) (b := T)], ?_⟩
+  have ha := hB (min B T - 1) (by linarith [min_le_left B T])
+  have hb := hT (max B T + 1) (by linarith [le_max_right B T])
+  rw [hp.neg_one_pow, mul_neg_one] at ha
+  rcases hlc.lt_or_gt with h | h
+  · rw [sign_pos (neg_pos.mpr h), sign_eq_one_iff] at ha
+    rw [sign_neg h, sign_eq_neg_one_iff] at hb
+    exact mul_neg_of_pos_of_neg ha hb
+  · rw [sign_neg (neg_neg_of_pos h), sign_eq_neg_one_iff] at ha
+    rw [sign_pos h, sign_eq_one_iff] at hb
+    exact mul_neg_of_neg_of_pos ha hb
 
 end Polynomial
 

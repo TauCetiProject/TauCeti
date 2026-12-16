@@ -57,6 +57,10 @@ whenever `k < p`, including the behavior at the origin, on arbitrary real inner-
 * `gradient_norm_rpow_of_ne`: the corresponding gradient `p ‖x‖ ^ (p - 2) x`.
 * `hasFDerivAt_norm_rpow_smul_self`: for `r ≥ 0` the map `y ↦ ‖y‖ ^ r • y` is differentiable
   everywhere, including at the origin.
+* `norm_fderiv_norm_rpow_smul_self_le`, `norm_norm_rpow_smul_self_sub_le`,
+  `contDiff_norm_rpow_smul_self`: for `r ≥ 0` the radial field has derivative bounded by
+  `(1 + r) ‖x‖ ^ r`, a difference bound using the maximum of the two norms, and global `C¹`
+  regularity.
 * `hasFDerivAt_norm_of_ne`: the derivative of the norm itself away from zero.
 * `hasFDerivAt_norm_rpow_smul_self_of_ne`, `fderiv_norm_rpow_smul_self_of_ne`,
   `norm_rpow_smul_id_add_smulRight_le`, `trace_rpow_smul_id_add_smulRight`: the derivative of the
@@ -93,6 +97,8 @@ whenever `k < p`, including the behavior at the origin, on arbitrary real inner-
 * `laplacian_norm_rpow_of_two_lt`: for `p > 2` the same formula holds at every point.
 * `ContDiffAt.laplacian_comp_norm`: the Laplacian of a radial function,
   `Δ F(‖x‖) = F''(‖x‖) + (dim E - 1) F'(‖x‖) / ‖x‖` away from zero.
+* `ContDiffAt.laplacian_comp_norm'`: the same for a radial function with values in a real normed
+  space, for instance a complex-valued one.
 * `laplacian_inner_mul_norm_rpow_of_ne`: the dipole formula
   `Δ (⟪a, x⟫ ‖x‖^p) = p (p + dim E) ⟪a, x⟫ ‖x‖^(p-2)` away from zero.
 * `harmonicAt_norm_rpow_two_sub_finrank`, `harmonicAt_inner_mul_norm_rpow_neg_finrank`: the
@@ -479,6 +485,47 @@ theorem hasFDerivAt_norm_rpow_smul_self {r : ℝ} (hr : 0 ≤ r) (y : E) :
           ((continuous_norm (E := E)).rpow_const (fun _ ↦ Or.inr hr.le)).tendsto 0
       simpa using h1.smul_isBigO (Asymptotics.isBigO_refl (fun z : E ↦ z) (𝓝 0))
   · exact hasFDerivAt_norm_rpow_smul_self_of_ne r hy
+
+/-- For `r ≥ 0` the derivative of the radial field `x ↦ ‖x‖ ^ r • x` is bounded by
+`(1 + r) ‖x‖ ^ r`, including at the origin. -/
+theorem norm_fderiv_norm_rpow_smul_self_le {r : ℝ} (hr : 0 ≤ r) (x : E) :
+    ‖fderiv ℝ (fun y : E ↦ ‖y‖ ^ r • y) x‖ ≤ (1 + r) * ‖x‖ ^ r := by
+  rw [(hasFDerivAt_norm_rpow_smul_self hr x).fderiv]
+  simpa only [abs_of_nonneg hr] using norm_rpow_smul_id_add_smulRight_le r x
+
+/-- For `r ≥ 0` the radial field `x ↦ ‖x‖ ^ r • x` satisfies a difference bound with the
+maximum of the two input norms. -/
+theorem norm_norm_rpow_smul_self_sub_le {r : ℝ} (hr : 0 ≤ r) (a b : E) :
+    ‖‖a‖ ^ r • a - ‖b‖ ^ r • b‖ ≤ (1 + r) * max ‖a‖ ‖b‖ ^ r * ‖a - b‖ := by
+  have hbound (x : E) (hx : x ∈ Metric.closedBall (0 : E) (max ‖a‖ ‖b‖)) :
+      ‖fderiv ℝ (fun y : E ↦ ‖y‖ ^ r • y) x‖ ≤ (1 + r) * max ‖a‖ ‖b‖ ^ r := by
+    refine (norm_fderiv_norm_rpow_smul_self_le hr x).trans ?_
+    gcongr
+    simpa using hx
+  exact (convex_closedBall (0 : E) (max ‖a‖ ‖b‖)).norm_image_sub_le_of_norm_fderiv_le
+    (fun x _ ↦ (hasFDerivAt_norm_rpow_smul_self hr x).differentiableAt)
+    hbound (by simp) (by simp)
+
+/-- For `r ≥ 0` the radial field `x ↦ ‖x‖ ^ r • x` is continuously differentiable everywhere,
+including at the origin. -/
+theorem contDiff_norm_rpow_smul_self {r : ℝ} (hr : 0 ≤ r) :
+    ContDiff ℝ 1 (fun x : E ↦ ‖x‖ ^ r • x) := by
+  rcases hr.eq_or_lt with rfl | hr
+  · simp only [Real.rpow_zero, one_smul]
+    exact contDiff_id
+  refine contDiff_one_iff_fderiv.2
+    ⟨fun x ↦ (hasFDerivAt_norm_rpow_smul_self hr.le x).differentiableAt,
+      continuous_iff_continuousAt.2 fun x ↦ ?_⟩
+  rcases eq_or_ne x 0 with rfl | hx
+  · have hzero : fderiv ℝ (fun y : E ↦ ‖y‖ ^ r • y) 0 = 0 := by
+      rw [(hasFDerivAt_norm_rpow_smul_self hr.le 0).fderiv]
+      simp [Real.zero_rpow hr.ne']
+    rw [ContinuousAt, hzero]
+    refine squeeze_zero_norm (norm_fderiv_norm_rpow_smul_self_le hr.le) ?_
+    simpa [Real.zero_rpow hr.ne'] using
+      ((continuous_norm.rpow_const (fun _ ↦ Or.inr hr.le)).const_mul (1 + r)).tendsto (0 : E)
+  · exact ((contDiffAt_norm_rpow_of_ne (n := 2) r hx).smul contDiffAt_id).continuousAt_fderiv
+      (by norm_num)
 
 /-- Away from the origin, the derivative of `x ↦ log ‖x‖` is `‖x‖⁻² ⟨x, ·⟩`. -/
 theorem hasFDerivAt_log_norm_of_ne {x : E} (hx : x ≠ 0) :
@@ -1072,6 +1119,31 @@ theorem _root_.ContDiffAt.laplacian_comp_norm {F : ℝ → ℝ} {x : E} (hF : Co
       innerSL_apply_norm, norm_inv, norm_norm, inv_mul_cancel₀ hnorm.ne']
   rw [← Function.comp_def F fun y : E ↦ ‖y‖,
     hF.laplacian_comp (contDiffAt_norm ℝ hx), hgrad, hΔ]
+  ring
+
+/-- **The radial Laplacian of a vector-valued function.** Away from the origin, a radial function
+`x ↦ F ‖x‖` with values in a real normed space `G` has Laplacian
+`F'' (‖x‖) + ((dim E - 1) / ‖x‖) • F' (‖x‖)`. Only the regularity of `F` at `‖x‖` is used. For
+real-valued `F` this is `ContDiffAt.laplacian_comp_norm`, to which the proof reduces by applying
+continuous linear functionals. -/
+theorem _root_.ContDiffAt.laplacian_comp_norm' {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace ℝ G] {F : ℝ → G} {x : E} (hF : ContDiffAt ℝ 2 F ‖x‖) (hx : x ≠ 0) :
+    Δ (fun y : E ↦ F ‖y‖) x =
+      deriv (deriv F) ‖x‖ + ((Module.finrank ℝ E - 1) / ‖x‖) • deriv F ‖x‖ := by
+  have hu : ContDiffAt ℝ 2 (fun y : E ↦ F ‖y‖) x := hF.comp x (contDiffAt_norm ℝ hx)
+  have hFd : ∀ᶠ t in 𝓝 ‖x‖, DifferentiableAt ℝ F t :=
+    (hF.eventually (by simp)).mono fun t ht ↦ ht.differentiableAt (by simp)
+  have hF' : DifferentiableAt ℝ (deriv F) ‖x‖ :=
+    (hF.derivWithin (m := 1) (by norm_num)).differentiableAt (by norm_num)
+  refine (SeparatingDual.eq_iff_forall_dual_eq (R := ℝ)).2 fun g ↦ ?_
+  -- The real radial function `g ∘ F` has derivatives `g ∘ F'` and `g ∘ F''`.
+  have hd : deriv (g ∘ F) =ᶠ[𝓝 ‖x‖] g ∘ deriv F :=
+    hFd.mono fun t ht ↦ (g.hasFDerivAt.comp_hasDerivAt t ht.hasDerivAt).deriv
+  have h := (g.contDiff.contDiffAt.comp _ hF).laplacian_comp_norm hx
+  rw [hd.deriv_eq, hd.self_of_nhds, (g.hasFDerivAt.comp_hasDerivAt _ hF'.hasDerivAt).deriv] at h
+  rw [← Function.comp_apply (f := g), ← hu.laplacian_CLM_comp_left]
+  simp only [Function.comp_def] at h ⊢
+  rw [h, map_add, map_smul, smul_eq_mul]
   ring
 
 /-- The Laplacian of the dipole-type product `x ↦ ⟪a, x⟫ ‖x‖ ^ p` away from the origin is

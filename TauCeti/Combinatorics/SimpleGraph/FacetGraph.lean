@@ -1,0 +1,171 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Combinatorics.SimpleGraph.Johnson
+
+import TauCeti.Combinatorics.SimpleGraph.Walk.Chord
+
+/-!
+# The facet graph of a family of finite sets
+
+For a family `C : Finset (Finset α)`, the facet graph `C.facetGraph` has the members of `C` as
+vertices, two members `X` and `Y` adjacent when each has exactly one element outside the other.
+When all members have `d` elements (the facets of a pure simplicial complex of dimension `d - 1`),
+two facets are adjacent exactly when they share `d - 1` elements (a ridge), so the facet graph is
+the induced subgraph of the Johnson graph `J(|α|, d)` on `C`. It is also called the dual graph or
+the adjacency graph of the complex.
+
+## Main definitions
+
+* `Finset.facetGraph C`: the facet graph of `C`.
+* `Finset.facetGraphEmbedding`: for a family of `k`-element sets, the inclusion of the facet graph
+  into the Johnson graph `TauCeti.johnsonGraph α k`, which preserves and reflects adjacency.
+
+## Main statements
+
+* `Finset.facetGraph_adj_iff_of_card_eq`: two members with `d` elements are adjacent exactly when
+  they are distinct and share `d - 1` elements.
+* `Finset.sub_one_mul_facetGraph_dist_add_le_choose`: if all members of `C` are `d`-element
+  subsets of `V`, any two members `X`, `Y` satisfy `(d - 1) * dist X Y + d ≤ C(|V|, d - 1)`. No
+  connectivity is assumed: `SimpleGraph.dist` is `0` for members in different components.
+
+## References
+
+* F. Santos, *Recent progress on the combinatorial diameter of polytopes and simplicial
+  complexes*, TOP 21 (2013), 426-460; arXiv:1307.5900v1. The facet graph is the adjacency (dual)
+  graph of Section 2.2, and the distance bound is the count in the proof of Corollary 2.7.
+-/
+
+public section
+
+open Finset
+
+namespace Finset
+
+variable {α : Type*} [DecidableEq α]
+
+/-- The facet graph of a family `C` of finite sets: two members are adjacent when each has
+exactly one element outside the other. For members of the same size `d`, this says that they
+share `d - 1` elements. -/
+def facetGraph (C : Finset (Finset α)) : SimpleGraph C where
+  Adj X Y := #((X : Finset α) \ Y) = 1 ∧ #((Y : Finset α) \ X) = 1
+  symm := ⟨fun _ _ h ↦ ⟨h.2, h.1⟩⟩
+  loopless := ⟨fun X h ↦ by simp at h⟩
+
+/-- Two members of `C` are adjacent in the facet graph when each has exactly one element outside
+the other. -/
+@[simp, grind =]
+theorem facetGraph_adj {C : Finset (Finset α)} {X Y : C} :
+    C.facetGraph.Adj X Y ↔ #((X : Finset α) \ Y) = 1 ∧ #((Y : Finset α) \ X) = 1 :=
+  Iff.rfl
+
+/-- Adjacency in the facet graph is decidable when equality on `α` is. -/
+instance (C : Finset (Finset α)) : DecidableRel C.facetGraph.Adj :=
+  fun _ _ ↦ decidable_of_iff' _ facetGraph_adj
+
+/-- Two members of `C` with `d` elements are adjacent in the facet graph exactly when they are
+distinct and share `d - 1` elements. -/
+theorem facetGraph_adj_iff_of_card_eq {C : Finset (Finset α)} {d : ℕ} {X Y : C}
+    (hX : #(X : Finset α) = d) (hY : #(Y : Finset α) = d) :
+    C.facetGraph.Adj X Y ↔ X ≠ Y ∧ #((X : Finset α) ∩ Y) + 1 = d := by
+  rw [facetGraph_adj, card_sdiff, card_sdiff, inter_comm (Y : Finset α), hX, hY]
+  refine ⟨fun h ↦ ⟨fun hXY ↦ ?_, by omega⟩, fun h ↦ by omega⟩
+  rw [hXY, inter_self, hY] at h
+  omega
+
+/-- For a family of `k`-element sets, the facet graph is the induced subgraph of the Johnson
+graph `J(|α|, k)` on the members: the inclusion preserves and reflects adjacency. -/
+def facetGraphEmbedding {C : Finset (Finset α)} {k : ℕ} (hC : ∀ X ∈ C, #X = k) :
+    C.facetGraph ↪g TauCeti.johnsonGraph α k where
+  toEmbedding := Subtype.impEmbedding _ _ hC
+  map_rel_iff' {X Y} := by
+    simp only [TauCeti.johnsonGraph_adj, ne_eq, Subtype.ext_iff, Subtype.impEmbedding_apply_coe,
+      facetGraph_adj_iff_of_card_eq (hC X X.property) (hC Y Y.property)]
+
+/-- The image of a member `X` under `facetGraphEmbedding` has `X` as its underlying set. -/
+@[simp]
+theorem facetGraphEmbedding_apply {C : Finset (Finset α)} {k : ℕ} (hC : ∀ X ∈ C, #X = k)
+    (X : C) : (facetGraphEmbedding hC X : Finset α) = X :=
+  (rfl)
+
+/-- Along a shortest walk of length `ℓ` in the facet graph of a family of `d`-element sets, the
+facets have at least `(d - 1) * ℓ + d` distinct `(d - 1)`-element subsets, since consecutive
+facets share one of them and facets two or more steps apart share none. -/
+private theorem sub_one_mul_length_add_le_card_biUnion {C : Finset (Finset α)} {d : ℕ}
+    (hcard : ∀ X ∈ C, #X = d) {u v : C} (p : C.facetGraph.Walk u v)
+    (hp : p.length = C.facetGraph.dist u v) :
+    (d - 1) * p.length + d ≤
+      #(p.support.toFinset.biUnion fun X : C ↦ (X : Finset α).powersetCard (d - 1)) := by
+  rcases Nat.eq_zero_or_pos d with rfl | hd
+  · simp
+  have hP (X : C) : #((X : Finset α).powersetCard (d - 1)) = d := by
+    rw [card_powersetCard, hcard X X.property, Nat.choose_symm hd, Nat.choose_one_right]
+  induction p with
+  | nil => simp [hP]
+  | @cons u b v h q ih =>
+    have hq : q.length = C.facetGraph.dist b v :=
+      SimpleGraph.length_eq_dist_of_subwalk hp (q.isSubwalk_cons h)
+    have hu : u ∉ q.support :=
+      ((SimpleGraph.Walk.cons_isPath_iff h q).1 (SimpleGraph.Walk.isPath_of_length_eq_dist _ hp)).2
+    have hch := SimpleGraph.Walk.isChordless_of_length_eq_dist _ hp
+    have hub := (facetGraph_adj_iff_of_card_eq (hcard u u.property) (hcard b b.property)).1 h
+    -- A `(d - 1)`-subset of `u` that lies in a facet of `q` is the ridge `u ∩ b`.
+    have hinter : (u : Finset α).powersetCard (d - 1) ∩
+        (q.support.toFinset.biUnion fun X : C ↦ (X : Finset α).powersetCard (d - 1)) ⊆
+          {(u : Finset α) ∩ b} := by
+      intro ρ hρ
+      simp only [mem_inter, mem_powersetCard, mem_biUnion, List.mem_toFinset] at hρ
+      obtain ⟨⟨hρu, hρc⟩, w, hw, hρw, -⟩ := hρ
+      have huw : u ≠ w := (ne_of_mem_of_not_mem hw hu).symm
+      have hlt : #((u : Finset α) ∩ w) < d := by
+        have hsu : (u : Finset α) ∈ Set.powersetCard α d :=
+          Set.powersetCard.mem_iff.2 (hcard u u.property)
+        have hsw : (w : Finset α) ∈ Set.powersetCard α d :=
+          Set.powersetCard.mem_iff.2 (hcard w w.property)
+        exact Set.powersetCard.card_inter_lt_of_ne (s := ⟨_, hsu⟩) (t := ⟨_, hsw⟩)
+          fun h ↦ huw (Subtype.ext (Subtype.mk.inj h))
+      have hle := card_le_card (subset_inter hρu hρw)
+      have hadj : C.facetGraph.Adj u w :=
+        (facetGraph_adj_iff_of_card_eq (hcard u u.property) (hcard w w.property)).2 ⟨huw, by omega⟩
+      have hwb : w = b := by
+        have he := hch.mem_edges (SimpleGraph.Walk.start_mem_support _)
+          (by rw [SimpleGraph.Walk.support_cons]; exact List.mem_cons_of_mem _ hw) hadj
+        rw [SimpleGraph.Walk.edges_cons, List.mem_cons] at he
+        rcases he with he | he
+        · exact Sym2.congr_right.1 he
+        · exact absurd (q.fst_mem_support_of_mem_edges he) hu
+      subst hwb
+      exact mem_singleton.2 (eq_of_subset_of_card_le (subset_inter hρu hρw) (by omega))
+    have hcu := card_union_add_card_inter ((u : Finset α).powersetCard (d - 1))
+      (q.support.toFinset.biUnion fun X : C ↦ (X : Finset α).powersetCard (d - 1))
+    have h1 := (card_le_card hinter).trans (card_singleton _).le
+    rw [SimpleGraph.Walk.support_cons, List.toFinset_cons, biUnion_insert,
+      SimpleGraph.Walk.length_cons, Nat.mul_succ]
+    have := ih hq
+    rw [hP] at hcu
+    omega
+
+/-- **The corridor bound.** If every member of `C` is a `d`-element subset of `V`, any two members
+`X` and `Y` satisfy `(d - 1) * dist X Y + d ≤ C(|V|, d - 1)` in the facet graph. No connectivity
+is assumed: for members in different components the distance is `0`, and the bound reads
+`d ≤ C(|V|, d - 1)`. -/
+theorem sub_one_mul_facetGraph_dist_add_le_choose {V : Finset α} {d : ℕ} {C : Finset (Finset α)}
+    (hcard : ∀ X ∈ C, #X = d) (hV : ∀ X ∈ C, X ⊆ V) (X Y : C) :
+    (d - 1) * C.facetGraph.dist X Y + d ≤ (#V).choose (d - 1) := by
+  have key {u v : C} (p : C.facetGraph.Walk u v) (hp : p.length = C.facetGraph.dist u v) :
+      (d - 1) * p.length + d ≤ (#V).choose (d - 1) := by
+    refine (sub_one_mul_length_add_le_card_biUnion hcard p hp).trans ?_
+    rw [← card_powersetCard]
+    exact card_le_card (biUnion_subset.2 fun w _ ↦ powersetCard_mono (hV w w.property))
+  by_cases hr : C.facetGraph.Reachable X Y
+  · obtain ⟨p, hp⟩ := hr.exists_walk_length_eq_dist
+    rw [← hp]
+    exact key p hp
+  · rw [SimpleGraph.dist_eq_zero_of_not_reachable hr]
+    simpa using key (SimpleGraph.Walk.nil (u := X)) (by simp)
+
+end Finset
