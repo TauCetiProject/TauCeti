@@ -66,7 +66,7 @@ coefficient with the parity sign. -/
     rw [map_mul, signedInvert_C, signedInvert_T, ← mul_assoc, ← map_mul,
       ← single_eq_C_mul_T, ← single_eq_C_mul_T]
     simp only [AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
-    by_cases h : -k = n
+    by_cases h : n = -k
     · subst n
       simp [mul_comm]
     · simp only [h, ↓reduceIte]
@@ -133,7 +133,7 @@ theorem signedInvert_eq_self_iff_exists_eval₂ (p : R[T;T⁻¹]) :
         rw [Polynomial.eval₂_mul, Polynomial.eval₂_C, hpair]
         simp only [Polynomial.toLaurent_C_mul_T, map_mul, signedInvert_C, signedInvert_T,
           Nat.cast_add, Nat.cast_one, Polynomial.coeff_monomial_apply,
-          Nat.succ_ne_zero, ↓reduceIte, map_zero, sub_zero, mul_add]
+          (Nat.succ_ne_zero n).symm, ↓reduceIte, map_zero, sub_zero, mul_add]
         simp only [← Nat.cast_add_one, Int.natAbs_natCast]
   constructor
   · intro hp

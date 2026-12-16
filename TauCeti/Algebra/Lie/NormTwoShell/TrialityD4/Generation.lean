@@ -176,11 +176,7 @@ private theorem lie_fixedBasis_inr_eq_zsmul {negative : Bool} {o₁ o₂ o₃ : 
   refine fixedBasis.repr.injective (Finsupp.ext fun idx ↦ ?_)
   rw [fixedBasis_repr_lie_inr, h idx, map_zsmul, Module.Basis.repr_self, smul_apply,
     Finsupp.single_apply, smul_eq_mul]
-  split_ifs with hidx hidx' hidx''
-  · ring
-  · exact absurd hidx.symm hidx'
-  · exact absurd hidx''.symm hidx
-  · ring
+  split_ifs <;> ring
 
 private theorem lie_invariantRoot_eq_zsmul_of_lie_fixedBasis {negative : Bool}
     {o₁ o₂ o₃ : Fin 6} {c : ℤ}

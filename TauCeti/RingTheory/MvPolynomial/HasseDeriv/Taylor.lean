@@ -52,7 +52,7 @@ theorem coeff_taylor_X_map_C (d : σ →₀ ℕ) (P : MvPolynomial σ R) :
     rw [map_C, taylor_C, coeff_C]
     by_cases hd : d = 0
     · subst hd; simp
-    · rw [ite_eq_right (Ne.symm hd), hasseDeriv_C hd]
+    · rw [ite_eq_right hd, hasseDeriv_C hd]
   | add p q hp hq => simp [hp, hq]
   | mul_X p i hp =>
     rw [hasseDeriv_mul_X, mul_comm (hasseDeriv d p)]
@@ -95,7 +95,7 @@ theorem hasseDeriv_add_single_mul_toMvPolynomial {d : σ →₀ ℕ} {i : σ} (h
         rcases eq_or_ne j i with rfl | hj
         · simp only [ite_true] at h ⊢
           omega
-        · simp only [Ne.symm hj, ite_false] at h ⊢
+        · simp only [hj, ite_false] at h ⊢
           have := hb j hj
           omega
   · rw [mem_vars_iff_degreeOf_ne_zero, not_not] at hf

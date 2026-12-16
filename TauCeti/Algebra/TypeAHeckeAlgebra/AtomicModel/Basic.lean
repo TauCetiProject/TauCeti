@@ -267,7 +267,7 @@ theorem signedChecked_eq_zero_of_card_le [Fintype ι] {x : TypeAHeckeAlgebra R q
         omega)) heq
     ext u
     have hu := congrArg (· u) h
-    simp only [Finsupp.smul_apply, smul_eq_mul, Finsupp.coe_zero, Pi.zero_apply] at hu
+    simp only [smul_apply, smul_eq_mul, FunLike.coe_zero, Pi.zero_apply] at hu
     exact (mul_left_mem_nonZeroDivisors_eq_zero_iff (ha _)).mp hu
   rcases lt_or_gt_of_ne hne with h | h
   · rw [key h hr, smul_zero]

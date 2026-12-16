@@ -68,7 +68,7 @@ theorem coeff_prod_psum [DecidableEq σ] {ι : Type*} [Fintype ι] [DecidableEq 
   -- The exponent vector of the monomial chosen by `φ` records the fibre weights of `φ`.
   congr 3
   ext φ
-  simp only [Finsupp.ext_iff, sum_apply, Finsupp.single_apply, ← sum_filter]
+  simp only [Finsupp.ext_iff, sum_apply, Finsupp.single_apply, ← sum_filter, eq_comm]
 
 /-- **The power-sum product of a partition, factor by factor**: `p_μ = ∏ᵢ p_{μᵢ}`, the parts
 `μ₀ ≥ μ₁ ≥ ⋯` being numbered by the rows of the Young diagram of `μ`. -/
