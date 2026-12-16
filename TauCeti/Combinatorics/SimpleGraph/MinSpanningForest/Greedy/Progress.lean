@@ -20,6 +20,12 @@ The rules are Tarjan's blue and red rules from *Data Structures and Network Algo
 (1983), Chapter 6, §6.2. Progress needs only a linear order on weights: a least-weight
 uncoloured edge can be coloured red if its ends are already joined by blue edges, and blue
 otherwise, using the blue component of one end as the cut.
+This is Kruskal's edge-selection strategy.
+
+## References
+
+* Joseph B. Kruskal, *On the shortest spanning subtree of a graph and the traveling salesman
+  problem*, Proc. Amer. Math. Soc. 7 (1956), 48–50.
 -/
 
 public section
