@@ -5,7 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Group.Multiset.Defs
+public import Mathlib.Data.Multiset.Sort
+public import Mathlib.Data.Vector.Defs
 public import TauCeti.Combinatorics.Words.Lyndon.Basic
+import Mathlib.Data.Vector.Basic
 
 /-!
 # Chen–Fox–Lyndon factorization
@@ -14,6 +18,9 @@ Every finite word over a linearly ordered alphabet has a unique factorization in
 Lyndon words in nonincreasing lexicographic order. The last factor is the least
 nonempty suffix of the word. This identifies the factors intrinsically and allows
 the factorization to be recovered by successively removing least suffixes.
+Conversely, `Multiset.sortLyndon` puts a multiset of length-indexed Lyndon words in
+factorization order. For total length `n`, `TauCeti.LyndonMultiset.concatenate` joins
+these factors into a word indexed by `Fin n` that determines the multiset.
 
 ## References
 
@@ -185,3 +192,114 @@ theorem existsUnique_isCFLFactorization (w : List α) :
       exact hvz
 
 end List
+
+namespace Multiset
+
+variable {α : Type*} [LinearOrder α]
+
+/-- List a multiset of length-indexed Lyndon words in nonincreasing lexicographic order. -/
+def sortLyndon (s : Multiset (Σ d, {w : Fin d → α // (List.ofFn w).IsLyndon})) :
+    List (List α) :=
+  (s.map fun w ↦ List.ofFn w.snd.val).sort (· ≥ ·)
+
+theorem sortLyndon_def (s : Multiset (Σ d, {w : Fin d → α // (List.ofFn w).IsLyndon})) :
+    s.sortLyndon = (s.map fun w ↦ List.ofFn w.snd.val).sort (· ≥ ·) := (rfl)
+
+/-- Sorting the empty multiset gives no factors. -/
+@[simp]
+theorem sortLyndon_zero :
+    (0 : Multiset (Σ d, {w : Fin d → α // (List.ofFn w).IsLyndon})).sortLyndon = [] := by
+  simp [sortLyndon_def]
+
+/-- Sorting a singleton gives its sole Lyndon word as a list. -/
+@[simp]
+theorem sortLyndon_singleton (w : Σ d, {w : Fin d → α // (List.ofFn w).IsLyndon}) :
+    ({w} : Multiset _).sortLyndon = [List.ofFn w.snd.val] := by
+  simp [sortLyndon_def]
+
+/-- The sorted list has one factor per multiset entry, counting repetitions. -/
+@[simp]
+theorem length_sortLyndon (s : Multiset (Σ d, {w : Fin d → α // (List.ofFn w).IsLyndon})) :
+    s.sortLyndon.length = s.card := by
+  simp [sortLyndon_def]
+
+/-- Forgetting the order of the sorted factors recovers the original words as lists. -/
+@[simp]
+theorem coe_sortLyndon (s : Multiset (Σ d, {w : Fin d → α // (List.ofFn w).IsLyndon})) :
+    (s.sortLyndon : Multiset (List α)) = s.map fun w ↦ List.ofFn w.snd.val := by
+  rw [sortLyndon_def, sort_eq]
+
+/-- The sorted list contains exactly the words of the multiset written as lists. -/
+@[simp]
+theorem mem_sortLyndon_iff
+    {s : Multiset (Σ d, {w : Fin d → α // (List.ofFn w).IsLyndon})} {v : List α} :
+    v ∈ s.sortLyndon ↔ ∃ w ∈ s, List.ofFn w.snd.val = v := by
+  rw [← mem_coe, coe_sortLyndon, mem_map]
+
+/-- The lengths in the sorted list have the same multiplicities as the length indices. -/
+@[simp]
+theorem coe_map_length_sortLyndon
+    (s : Multiset (Σ d, {w : Fin d → α // (List.ofFn w).IsLyndon})) :
+    (s.sortLyndon.map List.length : Multiset ℕ) = s.map Sigma.fst := by
+  rw [← map_coe, coe_sortLyndon, map_map]
+  simp only [Function.comp_def, List.length_ofFn]
+
+/-- The sorted words form the Chen–Fox–Lyndon factorization of their concatenation. -/
+theorem isCFLFactorization_sortLyndon
+    (s : Multiset (Σ d, {w : Fin d → α // (List.ofFn w).IsLyndon})) :
+    List.IsCFLFactorization s.sortLyndon.flatten s.sortLyndon := by
+  refine ⟨fun v hv ↦ ?_, by simp [sortLyndon_def], rfl⟩
+  obtain ⟨w, _, rfl⟩ := mem_sortLyndon_iff.mp hv
+  exact w.snd.property
+
+/-- Concatenation in nonincreasing order determines the multiset of Lyndon words. -/
+theorem flatten_sortLyndon_injective :
+    Function.Injective fun s : Multiset (Σ d, {w : Fin d → α // (List.ofFn w).IsLyndon}) ↦
+      s.sortLyndon.flatten := by
+  intro s t h
+  dsimp only at h
+  have ht := t.isCFLFactorization_sortLyndon
+  rw [← h] at ht
+  have he := s.isCFLFactorization_sortLyndon.unique ht
+  have hi : Function.Injective
+      (fun w : Σ d, {w : Fin d → α // (List.ofFn w).IsLyndon} ↦ List.ofFn w.snd.val) := by
+    rintro ⟨d, f, hf⟩ ⟨e, g, hg⟩ hfg
+    cases List.ofFn_inj'.mp hfg
+    rfl
+  apply map_injective hi
+  simpa only [coe_sortLyndon] using congrArg (fun l : List (List α) ↦ (l : Multiset (List α))) he
+
+end Multiset
+
+namespace TauCeti
+
+/-- Multisets of Lyndon words over `α` whose lengths sum to `n`. -/
+abbrev LyndonMultiset (α : Type*) [LinearOrder α] (n : ℕ) :=
+  {s : Multiset (Σ d, {w : Fin d → α // (List.ofFn w).IsLyndon}) // (s.map Sigma.fst).sum = n}
+
+namespace LyndonMultiset
+
+variable {α : Type*} [LinearOrder α] {n : ℕ}
+
+/-- Concatenate the Lyndon words in nonincreasing lexicographic order. -/
+def concatenate (s : LyndonMultiset α n) : Fin n → α :=
+  List.Vector.get ⟨s.val.sortLyndon.flatten, by
+    rw [List.length_flatten, ← Multiset.sum_coe, Multiset.coe_map_length_sortLyndon, s.property]⟩
+
+/-- The list of letters of the concatenation is the flattened list of sorted factors. -/
+@[simp]
+theorem ofFn_concatenate (s : LyndonMultiset α n) :
+    List.ofFn s.concatenate = s.val.sortLyndon.flatten := by
+  rw [concatenate, ← List.Vector.toList_ofFn]
+  exact congrArg List.Vector.toList (List.Vector.ofFn_get _)
+
+/-- A word obtained by concatenation determines its multiset of Lyndon factors. -/
+theorem concatenate_injective : Function.Injective (concatenate (α := α) (n := n)) := by
+  intro s t h
+  apply Subtype.ext
+  apply Multiset.flatten_sortLyndon_injective
+  simpa only [ofFn_concatenate] using congrArg List.ofFn h
+
+end LyndonMultiset
+
+end TauCeti
