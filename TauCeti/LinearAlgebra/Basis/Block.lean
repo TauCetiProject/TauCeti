@@ -47,8 +47,7 @@ theorem det_eq_det_mul_prod_of_sub_smul_mem_span_image {N : Type*} [AddCommGroup
       Matrix.diagonal (fun i : {i // i ∉ s} ↦ r i) := by
     ext i j
     have hz := b.mem_span_image_iff_repr_eq_zero.mp (h j j.property) i i.property
-    rw [map_sub, Finsupp.sub_apply, sub_eq_zero, map_smul, Finsupp.smul_apply,
-      repr_self_apply] at hz
+    rw [map_sub, sub_apply, sub_eq_zero, map_smul, smul_apply, repr_self_apply] at hz
     by_cases hij : i = j
     · subst j
       simp [Matrix.toBlock, toMatrix_apply, hz]
