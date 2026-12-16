@@ -33,8 +33,9 @@ covering the range is weighted by its occurrence count.
 * `Function.occCount_eq_card_preimage`: the count as the cardinality of a singleton preimage.
 * `Function.prod_occCount_pow` and its additive form `Function.sum_occCount_nsmul`:
   regroup a product or sum by counting the occurrences of each value.
-* `Function.occCount_castSucc`, `Function.occCount_succ`, `Function.occCount_succAbove`: split off
-  the last, the first or any position; `Function.occCount_append`: counts in a concatenation.
+* `Function.occCount_castSucc`, `Function.occCount_succ` (and `Function.occCount_tail`, the same
+  with `Fin.tail`), `Function.occCount_removeNth`: split off the last, the first or any position;
+  `Function.occCount_append`: counts in a concatenation.
 * `Function.sum_occCount_eq_card`: the total occurrence count is the cardinality of the index type.
 * `Function.exists_equiv_of_occCount_eq`, `Function.exists_perm_of_occCount_eq`: equal counts on
   finite families give a bijection of their index types.
@@ -184,13 +185,19 @@ theorem occCount_succ [DecidableEq S] {n : ℕ} (w : Fin (n + 1) → S) (a : S) 
     occCount (w ∘ Fin.succ) a + (if w 0 = a then 1 else 0) = occCount w a := by
   rw [occCount_eq_sum, occCount_eq_sum, Fin.sum_univ_succ, Nat.add_comm, Function.comp_def]
 
-/-- Splitting off any position: the occurrences of `a` in a word are those at the other positions
-together with a possible occurrence at position `j`. -/
-theorem occCount_succAbove [DecidableEq S] {n : ℕ} (w : Fin (n + 1) → S) (j : Fin (n + 1))
+/-- `Function.occCount_succ` for the tail `Fin.tail w` of a word: the occurrences of `a` in `w` are
+those in its tail together with a possible occurrence at the first position. -/
+theorem occCount_tail [DecidableEq S] {n : ℕ} (w : Fin (n + 1) → S) (a : S) :
+    occCount (Fin.tail w) a + (if w 0 = a then 1 else 0) = occCount w a := by
+  rw [occCount_eq_sum, occCount_eq_sum, Fin.sum_univ_succ, Nat.add_comm, Fin.tail_def]
+
+/-- Splitting off any position: the occurrences of `a` in a word are those in the word
+`Fin.removeNth j w` of the other positions together with a possible occurrence at position `j`. -/
+theorem occCount_removeNth [DecidableEq S] {n : ℕ} (w : Fin (n + 1) → S) (j : Fin (n + 1))
     (a : S) :
-    occCount (w ∘ j.succAbove) a + (if w j = a then 1 else 0) = occCount w a := by
-  rw [occCount_eq_sum, occCount_eq_sum, Fin.sum_univ_succAbove _ j, Nat.add_comm,
-    Function.comp_def]
+    occCount (Fin.removeNth j w) a + (if w j = a then 1 else 0) = occCount w a := by
+  rw [funext (Fin.removeNth_apply j w), occCount_eq_sum, occCount_eq_sum,
+    Fin.sum_univ_succAbove _ j, Nat.add_comm]
 
 /-- The occurrences of `a` in a concatenation are those in the two parts. -/
 @[simp]
@@ -289,8 +296,7 @@ private theorem card_filter_even_occCount_succ_succ_le {α : Type*} [Fintype α]
   -- a partner of position `0`, among the remaining positions
   have hpartner (t : Fin (n + 2) → α) (ht : ∀ v, Even (occCount t v)) :
       ∃ j, Fin.tail t j = t 0 := by
-    have h₁ : occCount (Fin.tail t) (t 0) + (if t 0 = t 0 then 1 else 0) = occCount t (t 0) :=
-      occCount_succ t (t 0)
+    have h₁ := occCount_tail t (t 0)
     have : 0 < occCount t (t 0) := (occCount_pos _ _).2 ⟨0, rfl⟩
     obtain ⟨m, hm⟩ := ht (t 0)
     simp only [↓reduceIte] at h₁
@@ -316,11 +322,8 @@ private theorem card_filter_even_occCount_succ_succ_le {α : Type*} [Fintype α]
         · have ht := (mem_filter.1 ht).2
           refine mem_product.2 ⟨mem_univ _, mem_product.2 ⟨mem_univ _, mem_filter.2
             ⟨mem_univ _, fun v ↦ ?_⟩⟩⟩
-          have h₁ : occCount (Fin.tail t) v + (if t 0 = v then 1 else 0) = occCount t v :=
-            occCount_succ t v
-          have h₂ : occCount (Fin.removeNth (J t) (Fin.tail t)) v +
-              (if Fin.tail t (J t) = v then 1 else 0) = occCount (Fin.tail t) v :=
-            occCount_succAbove (Fin.tail t) (J t) v
+          have h₁ := occCount_tail t v
+          have h₂ := occCount_removeNth (Fin.tail t) (J t) v
           rw [hJ t ht] at h₂
           obtain ⟨m, hm⟩ := ht v
           simp only [F]

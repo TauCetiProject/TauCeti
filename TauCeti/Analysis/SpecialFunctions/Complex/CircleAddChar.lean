@@ -54,8 +54,9 @@ logarithmic estimate, after summing over nonzero frequencies.
   along the inverse of `ZMod.chineseRemainder` and with `AddChar.coprodEquiv`.
 * `ZMod.two_div_norm_stdAddChar_sub_one_le`: an upper bound for the reciprocal chord length.
 * `ZMod.norm_sum_range_stdAddChar_mul_add_le`: a geometric-sum bound at nonzero frequency.
-* `ZMod.norm_sum_stdAddChar_mul_two_mul_sin`: the partial sum `∑_{k < m} e(k / (d m))` has
-  modulus `sin (π / d) / sin (π / (d m))`.
+* `ZMod.norm_sum_stdAddChar_mul_two_mul_sin`: the partial sum `σ = ∑_{k < m} e(k / (d m))`
+  satisfies `‖σ‖ · 2 sin (π / (d m)) = 2 sin (π / d)`, so `‖σ‖ = sin (π / d) / sin (π / (d m))`
+  when `d m ≥ 2`.
 * `ZMod.sum_norm_sum_range_stdAddChar_mul_add_le_harmonic`: the summed geometric-sum bound,
   in terms of the harmonic number `H_{N-1}`.
 * `ZMod.sum_norm_sum_range_stdAddChar_mul_add_le`: the summed geometric-sum bound, in terms of
@@ -303,8 +304,9 @@ theorem norm_sum_range_stdAddChar_mul_add_le (a k : ZMod N) (H : ℕ)
   rw [heq, norm_mul, ZMod.stdAddChar_apply, Circle.norm_coe, one_mul]
   exact TauCeti.norm_geom_sum_le (by simp [ZMod.stdAddChar_apply]) hz H
 
-/-- The sum `σ = ∑_{k < m} e(k / (d m))` of the first `m` powers of `e(1 / (d m))` has modulus
-`sin (π / d) / sin (π / (d m))`. -/
+/-- The sum `σ = ∑_{k < m} e(k / (d m))` of the first `m` powers of `e(1 / (d m))` satisfies
+`‖σ‖ · 2 sin (π / (d m)) = 2 sin (π / d)`. So `‖σ‖ = sin (π / d) / sin (π / (d m))` when
+`d m ≥ 2`; for `d = m = 1` that ratio is `0 / 0`, while `σ = 1`. -/
 theorem norm_sum_stdAddChar_mul_two_mul_sin {d m : ℕ} [NeZero d] [NeZero m] :
     ‖∑ k : Fin m, stdAddChar ((k : ℕ) : ZMod (d * m))‖ * (2 * Real.sin (π / (d * m))) =
       2 * Real.sin (π / d) := by
