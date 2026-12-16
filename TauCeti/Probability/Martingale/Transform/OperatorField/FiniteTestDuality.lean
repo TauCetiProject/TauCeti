@@ -78,7 +78,7 @@ window `[a, b]` with `f b ∈ Lᵖ` satisfies `‖T f‖_p ≤ C ‖f b‖_p`.
 Unlike `TauCeti.eLpNorm_martingaleTransform_le_of_adjoint_bound`, only finite tests are used on
 either side. -/
 theorem MartingaleOnCover.eLpNorm_martingaleTransform_le_of_adjoint_finiteTest_bound
-    {p q : ℝ≥0∞} [p.HolderConjugate q] (hq : 1 < q) (hq_top : q ≠ ∞) {C : ℝ≥0}
+    {p q : ℝ≥0∞} [p.HolderConjugate q] (hq : 1 < q) (hq_top : q ≠ ∞) {C : ℝ≥0∞}
     (hz : ∀ x, StronglyMeasurable[⨅ j, ℱ j] fun ω ↦ z ω x)
     (hzC : ∃ C, ∀ x, ∀ᵐ ω ∂μ, ‖z ω x‖ ≤ C * ‖x‖)
     (hv : ∀ j x, StronglyMeasurable[ℱ (j - 1)] fun ω ↦ v j ω x)
@@ -106,7 +106,6 @@ theorem MartingaleOnCover.eLpNorm_martingaleTransform_le_of_adjoint_finiteTest_b
   -- Each dual finite test pairs with the transform through the adjoint transform.
   refine enorm_integral_le_of_forall_finiteTest (ContinuousLinearMap.id ℝ (StrongDual ℝ Y))
     hq hq_top ((hm.mono (le_iSup (fun j ↦ ℱ j) b)).aestronglyMeasurable) hT
-    (ENNReal.mul_ne_top ENNReal.coe_ne_top hfb.eLpNorm_ne_top)
     (fun a' b' hab' g hg hga hgb hgq ↦ ?_) huq
   simp only [ContinuousLinearMap.id_apply]
   rw [integral_martingaleTransform_adjoint_pairing_of_finite (fun x ↦ (hz x).mono (iInf_le _ _))
@@ -134,7 +133,7 @@ coefficients are assumed: they follow from those of `z` and `v j`.
 Unlike `TauCeti.eLpNorm_martingaleTransform_adjoint_le_of_bound`, only finite tests are used on
 either side. -/
 theorem MartingaleOnCover.eLpNorm_martingaleTransform_adjoint_le_of_finiteTest_bound
-    {p q : ℝ≥0∞} [p.HolderConjugate q] (hp : 1 < p) (hp_top : p ≠ ∞) {C : ℝ≥0}
+    {p q : ℝ≥0∞} [p.HolderConjugate q] (hp : 1 < p) (hp_top : p ≠ ∞) {C : ℝ≥0∞}
     (hz : ∀ x, StronglyMeasurable[⨅ j, ℱ j] fun ω ↦ z ω x)
     (hzC : ∃ C, ∀ x, ∀ᵐ ω ∂μ, ‖z ω x‖ ≤ C * ‖x‖)
     (hv : ∀ j x, StronglyMeasurable[ℱ (j - 1)] fun ω ↦ v j ω x)
@@ -181,7 +180,6 @@ theorem MartingaleOnCover.eLpNorm_martingaleTransform_adjoint_le_of_finiteTest_b
   -- Each primal finite test pairs with the adjoint transform through the transform.
   refine enorm_integral_le_of_forall_finiteTest (ContinuousLinearMap.apply ℝ ℝ) hp hp_top
     ((hm.mono (le_iSup (fun j ↦ ℱ j) b)).aestronglyMeasurable) hT
-    (ENNReal.mul_ne_top ENNReal.coe_ne_top hgb.eLpNorm_ne_top)
     (fun a' b' hab' f hf hfa hfb hfp ↦ ?_) hup
   simp only [ContinuousLinearMap.apply_apply]
   rw [← integral_martingaleTransform_adjoint_pairing_of_finite (fun x ↦ (hz x).mono (iInf_le _ _))

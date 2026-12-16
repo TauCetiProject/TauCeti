@@ -389,17 +389,18 @@ theorem dense_setOf_ae_eq_martingaleOnCover [SigmaFiniteFiltration μ ℱ] [Fact
   exact ENNReal.toReal_lt_of_lt_ofReal hlt
 
 /-- **Finite tests norm `Lᵖ` against a fixed function.** Let the measure be σ-finite on every
-level of a filtration `ℱ` indexed by `ℤ`, let `B` be a continuous bilinear pairing and
-`1 < p < ∞` with conjugate exponent `q`, and let `w ∈ L^q` be almost everywhere strongly
-measurable for `⨆ j, ℱ j`. If pairing `w` against the terminal values of all finite tests in `Lᵖ`
-is bounded by `M` times their `Lᵖ` norm, then the same holds for every `u ∈ Lᵖ`; `u` need not be
-integrable. The pairing only sees the relative conditional expectation of `u` onto `⨆ j, ℱ j`,
-which is approximated in `Lᵖ` by terminal values of finite tests
+level of a filtration `ℱ` indexed by `ℤ`, let `B` be a continuous bilinear pairing with values
+in a Banach space and `1 < p < ∞` with conjugate exponent `q`, and let `w ∈ L^q` be almost
+everywhere strongly measurable for `⨆ j, ℱ j`. If pairing `w` against the terminal values of all
+finite tests in `Lᵖ` is bounded by `M ≤ ∞` times their `Lᵖ` norm, then the same holds for every
+`u ∈ Lᵖ`; `u` need not be integrable. The pairing only sees the relative conditional expectation
+of `u` onto `⨆ j, ℱ j`, which is approximated in `Lᵖ` by terminal values of finite tests
 (`MeasureTheory.MemLp.exists_martingaleOnCover_eLpNorm_sub_lt`). -/
-theorem enorm_integral_le_of_forall_finiteTest [SigmaFiniteFiltration μ ℱ] {V : Type*}
-    [NormedAddCommGroup V] [NormedSpace ℝ V] (B : E →L[ℝ] V →L[ℝ] ℝ) {q : ℝ≥0∞}
-    [p.HolderConjugate q] (hp : 1 < p) (hp_top : p ≠ ∞) {w : Ω → V}
-    (hw : AEStronglyMeasurable[⨆ j, ℱ j] w μ) (hwq : MemLp w q μ) {M : ℝ≥0∞} (hM_top : M ≠ ∞)
+theorem enorm_integral_le_of_forall_finiteTest [SigmaFiniteFiltration μ ℱ] {V W : Type*}
+    [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddCommGroup W] [NormedSpace ℝ W]
+    [CompleteSpace W] (B : E →L[ℝ] V →L[ℝ] W) {q : ℝ≥0∞} [p.HolderConjugate q] (hp : 1 < p)
+    (hp_top : p ≠ ∞) {w : Ω → V} (hw : AEStronglyMeasurable[⨆ j, ℱ j] w μ) (hwq : MemLp w q μ)
+    {M : ℝ≥0∞}
     (hM : ∀ ⦃a b : ℤ⦄, a ≤ b → ∀ ⦃g : ℤ → Ω → E⦄, MartingaleOnCover g ℱ μ →
       (∀ j ≤ a, g j = g a) → (∀ j, b ≤ j → g j = g b) → MemLp (g b) p μ →
       ‖∫ ω, B (g b ω) (w ω) ∂μ‖ₑ ≤ M * eLpNorm (g b) p μ)
@@ -412,6 +413,11 @@ theorem enorm_integral_le_of_forall_finiteTest [SigmaFiniteFiltration μ ℱ] {V
   have hHolder (h : Ω → E) :
       ‖∫ ω, B (h ω) (w ω) ∂μ‖ₑ ≤ ‖B‖ₑ * eLpNorm h p μ * eLpNorm w q μ :=
     enorm_integral_clm_apply_le.trans (mul_le_mul' B.eLpNorm_comp_le le_rfl)
+  -- For `M = ∞` the bound is trivial unless `‖u‖_p = 0`, when Hölder's inequality applies.
+  rcases eq_or_ne M ∞ with rfl | hM_top
+  · rcases eq_or_ne (eLpNorm u p μ) 0 with hu0 | hu0
+    · simpa [hu0] using hHolder u
+    · simp [ENNReal.top_mul hu0]
   -- The pairing only sees the relative conditional expectation `e` of `u` onto `⨆ j, ℱ j`.
   have hσ := hu.sigmaIntegrable hm hp.le
   obtain ⟨e, he⟩ := hσ.exists_isRelativeCondExp hm
