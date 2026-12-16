@@ -16,7 +16,9 @@ public import TauCeti.Probability.RandomMatrix.Wigner.Trace.Word
 A uniform bound on the `k`th absolute moments of the unnormalized entries bounds every
 length-`k` expected trace word by `B / (√n)^k`, without independence. There are at most
 `n^r r^k` words visiting at most `r` vertices. Together these estimates suppress the words
-with fewer than the leading number of vertices in the normalized trace expansion.
+with fewer than the leading number of vertices in the normalized trace expansion. Both
+estimates are stated for words in a family of Wigner matrices, each factor reading the matrix of
+a given index, and specialize to a single matrix.
 
 For independent entries with centered off-diagonal coordinates, the nonloop singleton-edge
 reduction then gives a bound of order `n⁻¹` for the even-moment remainder after removing the
@@ -37,8 +39,78 @@ open scoped Topology NNReal
 
 namespace TauCeti
 
-variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {ξ : StrictUpper → Ω → ℂ}
-  {η : ℕ → Ω → ℝ}
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+
+section Family
+
+variable {κ : Type*} {ξ : κ → StrictUpper → Ω → ℂ} {η : κ → ℕ → Ω → ℝ}
+
+/-- Uniform `k`th absolute moments on the `n × n` corners of a family of Wigner arrays bound every
+expected product of `k` entries, indexed by a finite nonempty type `ι` of cardinality `k`, the
+factor `t` reading the matrix of index `c t`. The positions and indices may repeat, and no
+independence or centering is required. -/
+theorem norm_integral_prod_wignerMatrix_family_apply_le {ι : Type*} [Fintype ι] [Nonempty ι]
+    {n : ℕ} {B : ℝ}
+    (hξp : ∀ a, ∀ ij : StrictUpper, ij.val.2 < n → MemLp (ξ a ij) (Fintype.card ι) P)
+    (hηp : ∀ a, ∀ i < n, MemLp (η a i) (Fintype.card ι) P)
+    (hξ : ∀ a, ∀ ij : StrictUpper, ij.val.2 < n → ∫ ω, ‖ξ a ij ω‖ ^ Fintype.card ι ∂P ≤ B)
+    (hη : ∀ a, ∀ i < n, ∫ ω, ‖η a i ω‖ ^ Fintype.card ι ∂P ≤ B) (c : ι → κ) (u v : ι → Fin n) :
+    ‖∫ ω, ∏ t, wignerMatrix (ξ (c t)) (η (c t)) n ω (u t) (v t) ∂P‖ ≤
+      (Real.sqrt n)⁻¹ ^ Fintype.card ι * B := by
+  have hk : (Fintype.card ι : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
+  calc
+    _ ≤ (Fintype.card ι : ℝ)⁻¹ *
+        ∑ t, ∫ ω, ‖wignerMatrix (ξ (c t)) (η (c t)) n ω (u t) (v t)‖ ^ Fintype.card ι ∂P := by
+      simpa using norm_integral_prod_le_inv_card_mul_sum_integral_norm_pow _ univ_nonempty
+        (fun t _ ↦ (memLp_wignerMatrix_apply (hξp (c t)) (hηp (c t)) (u t)
+          (v t)).integrable_norm_pow (by simp))
+    _ ≤ (Fintype.card ι : ℝ)⁻¹ *
+        ∑ _t : ι, (Real.sqrt n)⁻¹ ^ Fintype.card ι * B := by
+      gcongr with t
+      exact integral_norm_wignerMatrix_apply_pow_le (hξ (c t)) (hη (c t)) (u t) (v t)
+    _ = _ := by simp [hk]
+
+/-- Under a uniform `k`th absolute moment bound `B` on the `n × n` corners of a family of Wigner
+arrays, the sum over any collection of length-`k` cyclic words visiting at most `r` vertices, the
+step `t` reading the matrix of index `c t`, has norm at most `r^k n^r (√n)⁻ᵏ B`, for `k ≠ 0`. No
+independence or centering is required. -/
+theorem norm_sum_integral_prod_wignerMatrix_family_le {k n r : ℕ} (hk : k ≠ 0) {B : ℝ}
+    (hξp : ∀ a, ∀ ij : StrictUpper, ij.val.2 < n → MemLp (ξ a ij) k P)
+    (hηp : ∀ a, ∀ i < n, MemLp (η a i) k P)
+    (hξ : ∀ a, ∀ ij : StrictUpper, ij.val.2 < n → ∫ ω, ‖ξ a ij ω‖ ^ k ∂P ≤ B)
+    (hη : ∀ a, ∀ i < n, ∫ ω, ‖η a i ω‖ ^ k ∂P ≤ B) (c : Fin k → κ)
+    (S : Finset (Fin k → Fin n)) (hS : ∀ w ∈ S, #(univ.image w) ≤ r) :
+    ‖∑ w ∈ S, ∫ ω, ∏ t, wignerMatrix (ξ (c t)) (η (c t)) n ω (w t) (w (finRotate k t)) ∂P‖ ≤
+      (r : ℝ) ^ k * (n : ℝ) ^ r * (Real.sqrt n)⁻¹ ^ k * B := by
+  classical
+  have : NeZero k := ⟨hk⟩
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp [Finset.eq_empty_of_isEmpty S, hk]
+  have : NeZero n := ⟨hn⟩
+  have hB : 0 ≤ B :=
+    (integral_nonneg fun ω ↦ pow_nonneg (norm_nonneg (η (c 0) 0 ω)) k).trans
+      (hη (c 0) 0 (Nat.pos_of_ne_zero hn))
+  have hcard : #S ≤ n ^ r * r ^ k :=
+    (card_le_card (fun w hw ↦ mem_filter.mpr ⟨mem_univ _, hS w hw⟩)).trans
+      (by simpa using card_filter_card_image_le (α := Fin k) (β := Fin n) r)
+  calc
+    _ ≤ ∑ w ∈ S, ‖∫ ω, ∏ t, wignerMatrix (ξ (c t)) (η (c t)) n ω (w t) (w (finRotate k t)) ∂P‖ :=
+      norm_sum_le _ _
+    _ ≤ ∑ _w ∈ S, (Real.sqrt n)⁻¹ ^ k * B := by
+      apply sum_le_sum
+      intro w _
+      simpa using norm_integral_prod_wignerMatrix_family_apply_le
+        (fun a ij hij ↦ by simpa using hξp a ij hij) (fun a i hi ↦ by simpa using hηp a i hi)
+        (fun a ij hij ↦ by simpa using hξ a ij hij) (fun a i hi ↦ by simpa using hη a i hi)
+        c w (w ∘ finRotate k)
+    _ = (#S : ℝ) * ((Real.sqrt n)⁻¹ ^ k * B) := by simp
+    _ ≤ (n ^ r * r ^ k : ℕ) * ((Real.sqrt n)⁻¹ ^ k * B) := by
+      gcongr
+    _ = _ := by push_cast; ring
+
+end Family
+
+variable {ξ : StrictUpper → Ω → ℂ} {η : ℕ → Ω → ℝ}
 
 /-- Uniform `k`th absolute moments on the `n × n` corner bound every expected product of `k`
 entries of the `n × n` Wigner matrix, indexed by a finite nonempty type `ι` of cardinality `k`.
@@ -50,18 +122,9 @@ theorem norm_integral_prod_wignerMatrix_apply_le {ι : Type*} [Fintype ι] [None
     (hξ : ∀ ij : StrictUpper, ij.val.2 < n → ∫ ω, ‖ξ ij ω‖ ^ Fintype.card ι ∂P ≤ B)
     (hη : ∀ i < n, ∫ ω, ‖η i ω‖ ^ Fintype.card ι ∂P ≤ B) (u v : ι → Fin n) :
     ‖∫ ω, ∏ t, wignerMatrix ξ η n ω (u t) (v t) ∂P‖ ≤
-      (Real.sqrt n)⁻¹ ^ Fintype.card ι * B := by
-  have hk : (Fintype.card ι : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
-  calc
-    _ ≤ (Fintype.card ι : ℝ)⁻¹ *
-        ∑ t, ∫ ω, ‖wignerMatrix ξ η n ω (u t) (v t)‖ ^ Fintype.card ι ∂P := by
-      simpa using norm_integral_prod_le_inv_card_mul_sum_integral_norm_pow _ univ_nonempty
-        (fun t _ ↦ (memLp_wignerMatrix_apply hξp hηp (u t) (v t)).integrable_norm_pow (by simp))
-    _ ≤ (Fintype.card ι : ℝ)⁻¹ *
-        ∑ _t : ι, (Real.sqrt n)⁻¹ ^ Fintype.card ι * B := by
-      gcongr with t
-      exact integral_norm_wignerMatrix_apply_pow_le hξ hη (u t) (v t)
-    _ = _ := by simp [hk]
+      (Real.sqrt n)⁻¹ ^ Fintype.card ι * B :=
+  norm_integral_prod_wignerMatrix_family_apply_le (ξ := fun _ : Unit ↦ ξ) (η := fun _ ↦ η)
+    (fun _ ↦ hξp) (fun _ ↦ hηp) (fun _ ↦ hξ) (fun _ ↦ hη) (fun _ ↦ ()) u v
 
 /-- Under a uniform `k`th absolute moment bound `B` on the `n × n` corner, the sum over any
 collection of length-`k` cyclic Wigner words visiting at most `r` vertices has norm at most
@@ -73,32 +136,9 @@ theorem norm_sum_integral_prod_wignerMatrix_le {k n r : ℕ} (hk : k ≠ 0) {B :
     (hη : ∀ i < n, ∫ ω, ‖η i ω‖ ^ k ∂P ≤ B)
     (S : Finset (Fin k → Fin n)) (hS : ∀ w ∈ S, #(univ.image w) ≤ r) :
     ‖∑ w ∈ S, ∫ ω, ∏ t, wignerMatrix ξ η n ω (w t) (w (finRotate k t)) ∂P‖ ≤
-      (r : ℝ) ^ k * (n : ℝ) ^ r * (Real.sqrt n)⁻¹ ^ k * B := by
-  classical
-  have : NeZero k := ⟨hk⟩
-  rcases eq_or_ne n 0 with rfl | hn
-  · simp [Finset.eq_empty_of_isEmpty S, hk]
-  have : NeZero n := ⟨hn⟩
-  have hB : 0 ≤ B :=
-    (integral_nonneg fun ω ↦ pow_nonneg (norm_nonneg (η 0 ω)) k).trans
-      (hη 0 (Nat.pos_of_ne_zero hn))
-  have hcard : #S ≤ n ^ r * r ^ k :=
-    (card_le_card (fun w hw ↦ mem_filter.mpr ⟨mem_univ _, hS w hw⟩)).trans
-      (by simpa using card_filter_card_image_le (α := Fin k) (β := Fin n) r)
-  calc
-    _ ≤ ∑ w ∈ S, ‖∫ ω, ∏ t, wignerMatrix ξ η n ω (w t) (w (finRotate k t)) ∂P‖ :=
-      norm_sum_le _ _
-    _ ≤ ∑ _w ∈ S, (Real.sqrt n)⁻¹ ^ k * B := by
-      apply sum_le_sum
-      intro w _
-      simpa using norm_integral_prod_wignerMatrix_apply_le
-        (fun ij hij ↦ by simpa using hξp ij hij) (fun i hi ↦ by simpa using hηp i hi)
-        (fun ij hij ↦ by simpa using hξ ij hij) (fun i hi ↦ by simpa using hη i hi)
-        w (w ∘ finRotate k)
-    _ = (#S : ℝ) * ((Real.sqrt n)⁻¹ ^ k * B) := by simp
-    _ ≤ (n ^ r * r ^ k : ℕ) * ((Real.sqrt n)⁻¹ ^ k * B) := by
-      gcongr
-    _ = _ := by push_cast; ring
+      (r : ℝ) ^ k * (n : ℝ) ^ r * (Real.sqrt n)⁻¹ ^ k * B :=
+  norm_sum_integral_prod_wignerMatrix_family_le (ξ := fun _ : Unit ↦ ξ) (η := fun _ ↦ η) hk
+    (fun _ ↦ hξp) (fun _ ↦ hηp) (fun _ ↦ hξ) (fun _ ↦ hη) (fun _ ↦ ()) S hS
 
 /-- For independent entries in the `n × n` corner with centered strictly upper coordinates and
 `2m`th absolute moments bounded by `B`, subtracting the sum over singleton-free words visiting
