@@ -99,16 +99,10 @@ private theorem kummerULog_add_int_mul_two_pi_mul_I_of_sin_ne_zero (κ : ℂ) {�
     rw [← Complex.exp_add, show -(2 * π * I * (1 + 2 * μ) * m) =
       -(2 * m * μ * π * I) + -(2 * m * μ * π * I) + (-m : ℤ) * (2 * π * I) by push_cast; ring,
       Complex.exp_add _ ((-m : ℤ) * (2 * π * I)), exp_int_mul_two_pi_mul_I, mul_one]
-  -- `sin(π(1+2μ)m) = (-1)^m sin(2mπμ)`, through `2 sin x = (e^{-ix} - e^{ix}) i`
+  -- `sin(π(1+2μ)m) = (-1)^m sin(2mπμ)`, as `sin` is `π`-antiperiodic
   have h₃ : sin (π * (1 + 2 * μ) * m) = (-1) ^ m * sin (2 * m * π * μ) := by
-    have h := two_sin (π * (1 + 2 * μ) * m)
-    have h' := two_sin (2 * m * π * μ)
-    rw [show -(π * (1 + 2 * μ) * m) * I = -(π * I * (1 + 2 * μ) * m) by ring, h₁,
-      show π * (1 + 2 * μ) * m * I = m * (π * I) + 2 * m * μ * π * I by ring,
-      Complex.exp_add, hpm] at h
-    rw [show -(2 * m * π * μ) * I = -(2 * m * μ * π * I) by ring,
-      show 2 * m * π * μ * I = 2 * m * μ * π * I by ring] at h'
-    linear_combination (1 / 2 : ℂ) * h - (1 / 2 : ℂ) * (-1) ^ m * h'
+    rw [show π * (1 + 2 * μ) * m = 2 * m * π * μ + m * π by ring,
+      Complex.sin_antiperiodic.add_int_mul_eq, Int.cast_negOnePow]
   have h₄ : sin (π * (1 + 2 * μ)) = -sin (2 * π * μ) := by
     rw [show π * (1 + 2 * μ) = 2 * π * μ + π by ring, sin_add_pi]
   rw [show w + m * (2 * π * I) = w + 2 * π * I * m by ring,
@@ -118,6 +112,20 @@ private theorem kummerULog_add_int_mul_two_pi_mul_I_of_sin_ne_zero (κ : ℂ) {�
   linear_combination (-(2 * π * I) * cexp (-(2 * m * μ * π * I)) * sin (2 * m * π * μ) *
     (sin (2 * π * μ))⁻¹ * (Gamma (1 / 2 - μ - κ))⁻¹ *
       regularizedHGFun {1 / 2 + μ - κ} {1 + 2 * μ} (cexp w)) * hP
+
+/-- The Chebyshev value `U_{m-1}(cos 2πμ)` is the ratio of sines `sin(2mπμ) / sin(2πμ)`, in the
+form `U_{m-1}(cos 2πμ) sin(2πμ) = sin(2mπμ)`, valid for all `μ`. -/
+private theorem eval_U_sub_one_cos_mul_sin (μ : ℂ) (m : ℤ) :
+    (Chebyshev.U ℂ (m - 1)).eval (cos (2 * π * μ)) * sin (2 * π * μ) = sin (2 * m * π * μ) := by
+  rw [Chebyshev.U_complex_cos]
+  congr 1
+  push_cast
+  ring
+
+/-- Where `sin(2πμ) ≠ 0`, `U_{m-1}(cos 2πμ) = sin(2mπμ) / sin(2πμ)`. -/
+private theorem eval_U_sub_one_cos {μ : ℂ} (hμ : sin (2 * π * μ) ≠ 0) (m : ℤ) :
+    (Chebyshev.U ℂ (m - 1)).eval (cos (2 * π * μ)) = sin (2 * m * π * μ) / sin (2 * π * μ) :=
+  eq_div_of_mul_eq hμ (eval_U_sub_one_cos_mul_sin μ m)
 
 /-- **DLMF 13.14.12** with sines, on the logarithmic plane: where `sin(2πμ) ≠ 0`, for all `κ`,
 `w` and every integer `m`,
@@ -180,12 +188,8 @@ theorem whittakerWLog_add_int_mul_two_pi_mul_I (κ μ w : ℂ) (m : ℤ) :
     rw [show 2 * π * (c / 2) = π * c by ring]
     exact sin_pi_mul_ne_zero hc
   -- off the integers, `U_{m-1}(cos 2πμ) = sin(2mπμ) / sin(2πμ)`
-  have hS := Chebyshev.U_complex_cos (2 * π * (c / 2)) (m - 1)
-  rw [show (((m - 1 : ℤ) : ℂ) + 1) * (2 * π * (c / 2)) = 2 * m * π * (c / 2) by push_cast; ring]
-    at hS
   simp only
-  rw [whittakerWLog_add_int_mul_two_pi_mul_I_of_sin_ne_zero κ hs w m, ← hS,
-    mul_div_assoc, div_self hs, mul_one]
+  rw [whittakerWLog_add_int_mul_two_pi_mul_I_of_sin_ne_zero κ hs w m, eval_U_sub_one_cos hs m]
 
 /-- The connection formula DLMF 13.2.41, upper sign, in Whittaker's normalization:
 `𝐌_{κ,μ}(e^w) = e^{-(½+μ-κ)πi} Γ(½ + μ + κ)⁻¹ W_{κ,μ}(e^w)
@@ -251,21 +255,17 @@ private theorem two_pi_mul_I_mul_eval_U_mul_cexp_mul_inv_Gamma (κ μ : ℂ) (m 
     congr 1
     ring
   have hQ : cexp (-(2 * m * μ * π * I)) =
-      cos (2 * π * μ * m) - sin (2 * π * μ * m) * I := by
-    rw [show -(2 * m * μ * π * I) = -(2 * π * μ * m) * I by ring, exp_mul_I, cos_neg, sin_neg]
+      cos (2 * m * π * μ) - sin (2 * m * π * μ) * I := by
+    rw [show -(2 * m * μ * π * I) = -(2 * m * π * μ) * I by ring, exp_mul_I, cos_neg, sin_neg]
     ring
   -- `cos(2mπμ) = T_m(c) = c U_{m-1}(c) - U_{m-2}(c)` and `U_{m-1}(c) sin 2πμ = sin(2mπμ)`
-  have hT : cos (2 * π * μ * m) = c * S₁ - S₂ := by
+  have hT : cos (2 * m * π * μ) = c * S₁ - S₂ := by
     have h := Chebyshev.T_complex_cos (2 * π * μ) m
     rw [Chebyshev.T_eq_U_sub_X_mul_U, Chebyshev.U_eq,
-      show (m : ℂ) * (2 * π * μ) = 2 * π * μ * m by ring] at h
+      show (m : ℂ) * (2 * π * μ) = 2 * m * π * μ by ring] at h
     simp only [eval_sub, eval_mul, eval_X, eval_ofNat] at h
     linear_combination -h
-  have hS : S₁ * sin (2 * π * μ) = sin (2 * π * μ * m) := by
-    rw [Chebyshev.U_complex_cos]
-    congr 1
-    push_cast
-    ring
+  have hS : S₁ * sin (2 * π * μ) = sin (2 * m * π * μ) := eval_U_sub_one_cos_mul_sin μ m
   linear_combination (S₁ * cexp (-((1 / 2 + μ - κ) * π * I))) * hrefl +
     (I * S₁ * cexp (-((1 / 2 + μ - κ) * π * I))) * hsin - S₁ * he₁ + S₁ * he₂ - hQ - hT -
     I * hS + (S₁ * cexp (-((1 / 2 + μ - κ) * π * I)) *
@@ -309,13 +309,13 @@ theorem neg_one_zpow_mul_whittakerWLog_add_int_mul_two_pi_mul_I_of_sin_ne_zero (
         2 * π * I * cexp (κ * π * I) * (sin (2 * m * π * μ) / sin (2 * π * μ)) *
           (Gamma (1 / 2 + μ - κ))⁻¹ * (Gamma (1 / 2 - μ - κ))⁻¹ *
             whittakerWLog (-κ) μ (w + π * I) := by
-  have h₁ : (Chebyshev.U ℂ (m - 1)).eval (cos (2 * π * μ)) =
-      sin (2 * m * π * μ) / sin (2 * π * μ) :=
-    eq_div_of_mul_eq hμ (by rw [Chebyshev.U_complex_cos]; congr 1; push_cast; ring)
   have h₂ : (Chebyshev.U ℂ (m - 2)).eval (cos (2 * π * μ)) =
-      sin ((2 * m - 2) * π * μ) / sin (2 * π * μ) :=
-    eq_div_of_mul_eq hμ (by rw [Chebyshev.U_complex_cos]; congr 1; push_cast; ring)
-  rw [neg_one_zpow_mul_whittakerWLog_add_int_mul_two_pi_mul_I, h₁, h₂]
+      sin ((2 * m - 2) * π * μ) / sin (2 * π * μ) := by
+    rw [show m - 2 = (m - 1 : ℤ) - 1 by ring, eval_U_sub_one_cos hμ]
+    push_cast
+    congr 2
+    ring
+  rw [neg_one_zpow_mul_whittakerWLog_add_int_mul_two_pi_mul_I, eval_U_sub_one_cos hμ, h₂]
   ring
 
 end Complex
