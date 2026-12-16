@@ -9,6 +9,7 @@ public import Mathlib.Topology.Compactification.OnePoint.Basic
 public import TauCeti.Analysis.SpecialFunctions.Polylogarithm.BernoulliCoeff
 public import TauCeti.Analysis.SpecialFunctions.Polylogarithm.BlochWigner
 import Mathlib.NumberTheory.LSeries.Dirichlet
+import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Boundary
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Conj
 
 /-!
@@ -39,8 +40,9 @@ On the unit circle `log |z| = 0`, so `Lₙ(z) = πₙ(Liₙ(z))`: the parity pro
 exponential zeta function, with Fourier series `∑ cos (k t) / k^n` in odd weight and
 `∑ sin (k t) / k^n` in even weight at `z = e^{it}`. In weight two, `c₀ = 1` and `c₁ = -1` give
 `L₂(z) = Im (Li₂(z) - Li₁(z) log |z|)`, which is the Bloch–Wigner function
-`TauCeti.Polylog.blochWigner`. Even weights vanish on the real ray `(-∞, 1]`, where every `Liⱼ` is
-real; from the closed-disc values `Liₙ(-1) = (2^{1 - n} - 1) ζ(n)`, odd weights do not vanish
+`TauCeti.Polylog.blochWigner`. Even weights vanish on the real axis: on `(-∞, 1]` every `Liⱼ` is
+real, and on the cut `(1, ∞)` the imaginary parts combine into a vanishing odd Bernoulli transform;
+from the closed-disc values `Liₙ(-1) = (2^{1 - n} - 1) ζ(n)`, odd weights do not vanish
 identically on the real axis: `L₃(-1) = -3 ζ(3) / 4`.
 
 The definition is meant for `n ≥ 2`. In weight one the truncated sum is `-log |1 - z|`, which is
@@ -58,7 +60,7 @@ zero the sum is empty.
 * `TauCeti.Polylog.singleValued_zero`: `Lₙ(0) = 0`.
 * `TauCeti.Polylog.singleValued_one_of_odd`, `TauCeti.Polylog.singleValued_one_of_even`:
   `Lₙ(1) = ζ(n)` for odd `n ≥ 2`, and `Lₙ(1) = 0` for even `n`, a case of
-  `TauCeti.Polylog.singleValued_ofReal_of_even`: `Lₙ(x) = 0` for even `n` and real `x ≤ 1`;
+  `TauCeti.Polylog.singleValued_ofReal_of_even`: `Lₙ(x) = 0` for even `n` and every real `x`;
   `TauCeti.Polylog.singleValued_one_pos_of_odd` and `TauCeti.Polylog.singleValued_three_one`
   record `L₃(1) = ζ(3) > 0`.
 * `TauCeti.Polylog.singleValued_of_norm_eq_one`: on the unit circle, `Lₙ(z) = πₙ(Liₙ(z))`.
@@ -139,17 +141,37 @@ theorem singleValued_one_of_odd {n : ℕ} (hn : 2 ≤ n) (hodd : Odd n) :
     Int.cast_natCast]
   simp [hodd]
 
-/-- For even `n`, `Lₙ` vanishes on the real ray `(-∞, 1]`, where every principal polylogarithm
-is real. -/
-theorem singleValued_ofReal_of_even {n : ℕ} (heven : Even n) {x : ℝ} (hx : x ≤ 1) :
+/-- For even `n`, `Lₙ` vanishes on the real axis. On `(-∞, 1]` every principal polylogarithm is
+real; on the cut `(1, ∞)`, `Im Li_{n - k}(x) = -π log^{n - k - 1} x / (n - k - 1)!` and the terms
+add up to `-π log^{n - 1} x ∑_{k < n} cₖ / (n - 1 - k)!`, which vanishes as `n - 1` is odd. -/
+theorem singleValued_ofReal_of_even {n : ℕ} (heven : Even n) (x : ℝ) :
     singleValued n x = 0 := by
   rw [singleValued_of_even heven, Complex.im_sum]
-  refine Finset.sum_eq_zero fun k _ ↦ ?_
-  simp [Complex.mul_im, polylog_ofReal_im _ (Or.inr hx), ← Complex.ofReal_pow]
+  rcases le_or_gt x 1 with hx | hx
+  · refine Finset.sum_eq_zero fun k _ ↦ ?_
+    simp [Complex.mul_im, polylog_ofReal_im _ (Or.inr hx), ← Complex.ofReal_pow]
+  obtain _ | m := n
+  · simp
+  have hodd : Odd m := by simpa [Nat.even_add_one] using heven
+  have hsum := congrArg (fun q : ℚ ↦ -π * Real.log x ^ m * (q : ℝ))
+    (sum_bernoulliCoeff_div_factorial_eq_zero_of_odd hodd)
+  simp only [Rat.cast_sum, Finset.mul_sum, Rat.cast_zero, mul_zero] at hsum
+  rw [← hsum]
+  refine Finset.sum_congr rfl fun k hk ↦ ?_
+  have hk : k ≤ m := Nat.lt_succ_iff.mp (mem_range.mp hk)
+  have hcast : ((m + 1 : ℕ) : ℤ) - k = ((m + 1 - k : ℕ) : ℤ) := by omega
+  rw [hcast, Complex.norm_real, Real.norm_of_nonneg (by linarith), ← Complex.ofReal_pow]
+  simp only [Complex.mul_im, Complex.ofReal_im, Complex.ofReal_re, Complex.ratCast_im,
+    Complex.ratCast_re, polylog_ofReal_im_of_one_lt (by omega : 1 ≤ m + 1 - k) hx]
+  rw [show m + 1 - k - 1 = m - k by omega,
+    show Real.log x ^ m = Real.log x ^ (m - k) * Real.log x ^ k by
+      rw [← pow_add, Nat.sub_add_cancel hk]]
+  push_cast
+  ring
 
 /-- For even `n`, `Lₙ` vanishes at `1`. -/
 theorem singleValued_one_of_even {n : ℕ} (heven : Even n) : singleValued n 1 = 0 := by
-  exact_mod_cast singleValued_ofReal_of_even heven le_rfl
+  exact_mod_cast singleValued_ofReal_of_even heven 1
 
 /-- For odd `n ≥ 2`, `Lₙ(1) = ζ(n)` is positive. -/
 theorem singleValued_one_pos_of_odd {n : ℕ} (hn : 2 ≤ n) (hodd : Odd n) :
@@ -203,7 +225,7 @@ theorem hasSum_singleValued_exp_mul_I_of_even {n : ℕ} (hn : 2 ≤ n) (heven : 
   rw [exp_mul_I_pow_div, Complex.div_ofReal_im, Complex.exp_ofReal_mul_I_im]
 
 /-- **`Lₙ` at `-1` in odd weight**: for odd `n ≥ 2`, `Lₙ(-1) = (2^{1 - n} - 1) ζ(n)`. Unlike
-the even weights, which vanish on `(-∞, 1]` (`singleValued_ofReal_of_even`), odd weights do not
+the even weights, which vanish on the real axis (`singleValued_ofReal_of_even`), odd weights do not
 vanish identically on the real axis, as `2^{1 - n} - 1` and `ζ(n)` are nonzero. -/
 theorem singleValued_neg_one_of_odd {n : ℕ} (hn : 2 ≤ n) (hodd : Odd n) :
     singleValued n (-1) = ((2 : ℝ) ^ (1 - (n : ℤ)) - 1) * (riemannZeta n).re := by
