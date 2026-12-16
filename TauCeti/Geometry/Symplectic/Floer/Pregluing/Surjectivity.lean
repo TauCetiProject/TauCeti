@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.Convergence
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.DomainDependent.Gluing
-public import TauCeti.Geometry.Symplectic.Floer.Pregluing.Gluing
 import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Sobolev.Cylinder.Regularity
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Regularity
