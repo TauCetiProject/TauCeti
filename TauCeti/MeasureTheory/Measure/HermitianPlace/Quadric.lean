@@ -474,8 +474,7 @@ theorem isDisintegration_quadricMeasure {T : Matrix ι ι A} (hT : T.IsHermitian
         ∫⁻ a : skewAdjoint A, (f (P.quadricChart T β (p.1, p.2, a)) : ℝ≥0∞) ∂P.ν) :=
     (((ENNReal.continuous_coe.comp f.continuous).measurable.comp
       (P.measurable_quadricChart T β)).comp
-      ((measurable_fst.comp measurable_fst).prodMk
-        ((measurable_snd.comp measurable_fst).prodMk measurable_snd))).lintegral_prod_right'
+      MeasurableEquiv.prodAssoc.measurable).lintegral_prod_right'
   have hprod (f : C_c(SplitIndex 1 ι → A, ℝ≥0)) (β : skewAdjoint A) :
       ∫⁻ x, (f x : ℝ≥0∞) ∂P.quadricMeasure T β =
         ∫⁻ p : A × (ι → A), ∫⁻ a, (f (P.quadricChart T β (p.1, p.2, a)) : ℝ≥0∞) ∂P.ν := by
