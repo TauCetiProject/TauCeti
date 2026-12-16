@@ -13,6 +13,7 @@ import Mathlib.Algebra.Order.Field.GeomSum
 import Mathlib.Algebra.GCDMonoid.FinsetLemmas
 import Mathlib.Probability.Moments.Basic
 import TauCeti.Analysis.PSeries
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Data.Nat.Factorization.FilterPowDvd
 import TauCeti.NumberTheory.ArithmeticFunction.RepeatedFactors
 import TauCeti.NumberTheory.ArithmeticProbability.Patterns
@@ -397,10 +398,10 @@ theorem integral_empiricalMeasure_add_one_abs_cardFactors_sub_cardDistinctFactor
   have hpt (n : ℕ) : |(Ω n : ℝ) - ω n| ^ k ≤
       k ! / log (3 / 2) ^ k * exp (log (3 / 2) * ((Ω n : ℝ) - ω n)) := by
     have hD := natCast_cardFactors_sub_natCast_cardDistinctFactors_nonneg (R := ℝ) n
-    have h := pow_div_factorial_le_exp _ (mul_nonneg ht.le hD) k
-    rw [mul_pow, div_le_iff₀ (by positivity)] at h
-    rw [abs_of_nonneg hD, div_mul_eq_mul_div, le_div_iff₀ (by positivity)]
-    linarith
+    have h := pow_mul_exp_neg_mul_le ht hD k
+    rw [neg_mul, exp_neg, ← div_eq_mul_inv, div_le_iff₀ (exp_pos _)] at h
+    rw [abs_of_nonneg hD]
+    exact h
   calc ∫ n, |(Ω n : ℝ) - ω n| ^ k ∂(empiricalMeasure (· + 1) m : Measure ℕ)
       ≤ ∫ n, k ! / log (3 / 2) ^ k * exp (log (3 / 2) * ((Ω n : ℝ) - ω n))
           ∂(empiricalMeasure (· + 1) m : Measure ℕ) :=
