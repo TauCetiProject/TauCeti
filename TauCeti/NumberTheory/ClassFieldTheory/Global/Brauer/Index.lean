@@ -98,8 +98,8 @@ private theorem index_dvd_orderOf_of_type {K : Type} [Field K] [NumberField K]
     (x : BrauerGroup.{0, 0} K) : x.index ∣ orderOf x := by
   induction x using BrauerGroup.inductionOn with
   | h A =>
-  have hpos : orderOf (mk A) ≠ 0 := fun h ↦
-    Algebra.index_ne_zero K A (Nat.eq_zero_of_zero_dvd (h ▸ orderOf_mk_dvd_index A))
+  have hpos : orderOf (mk A) ≠ 0 :=
+    ne_zero_of_dvd_ne_zero (Algebra.index_ne_zero K A) (orderOf_mk_dvd_index A)
   obtain ⟨L, _, _, _, hL, hsplit⟩ := exists_finrank_eq_and_brBaseChange_eq_zero K hpos
     (brauerGroupEquivBr K (.ofMul (mk A)))
     (by rw [← map_nsmul, ← ofMul_pow, pow_orderOf_eq_one, ofMul_one, map_zero])

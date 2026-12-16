@@ -11,7 +11,6 @@ import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
 import TauCeti.FieldTheory.Kummer.Extension
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 import TauCeti.NumberTheory.NumberField.Global.Approximation.Weak
-import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Radical
 
 /-!
@@ -70,12 +69,12 @@ theorem exists_forall_finrank_adicCompletion_eq (K : Type u) [Field K] [NumberFi
     (insert v₀ S) (fun _ ↦ -1) (fun _ ↦ -1)
   obtain ⟨y, hy⟩ := IsAlgClosed.exists_pow_nat_eq (algebraMap K (AlgebraicClosure K) (b : K))
     (Nat.pos_of_ne_zero hn)
-  have hyint : IsIntegral K y := .of_pow (Nat.pos_of_ne_zero hn) (hy ▸ isIntegral_algebraMap)
   let L := K⟮y⟯
-  have : FiniteDimensional K L := IntermediateField.adjoin.finiteDimensional hyint
+  have : FiniteDimensional K L :=
+    IntermediateField.adjoin.finiteDimensional (Algebra.IsIntegral.isIntegral y)
   have : NumberField L := NumberField.of_module_finite K L
   have hyL : IntermediateField.AdjoinSimple.gen K y ^ n = algebraMap K L (b : K) :=
-    Subtype.ext (by simpa using hy)
+    (IntermediateField.AdjoinSimple.gen_pow_eq_algebraMap_iff (F := K)).mpr hy
   -- `L/K` has degree `n`, as `b` has order `1` at `v₀`.
   have hL : Module.finrank K L = n :=
     (v₀.valuation K).finrank_eq_of_pow_eq_of_gcd_ord_eq_one

@@ -14,6 +14,7 @@ public import TauCeti.RingTheory.Ideal.PrimesOver
 import Mathlib.LinearAlgebra.Dimension.Localization
 import Mathlib.RingTheory.Algebraic.Integral
 import Mathlib.RingTheory.Flat.TorsionFree
+import TauCeti.NumberTheory.RamificationInertia.Tower
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.AdicCompletion.Pi
 import TauCeti.RingTheory.Localization.FiniteDimensional
@@ -332,14 +333,11 @@ theorem sum_finrank_adicCompletion_of_finite
 theorem finrank_adicCompletion_le_finrank (w : HeightOneSpectrum B)
     [w.asIdeal.LiesOver v.asIdeal] :
     Module.finrank (v.adicCompletion K) (w.adicCompletion L) ≤ Module.finrank K L := by
-  classical
   have : FaithfulSMul R B := FaithfulSMul.of_field_isFractionRing R B K L
-  let _ : Fintype {w : HeightOneSpectrum B // w.asIdeal.LiesOver v.asIdeal} := Fintype.ofFinite _
-  rw [← v.sum_finrank_adicCompletion_of_finite (K := K) (B := B) (L := L)]
-  exact Finset.single_le_sum
-    (f := fun w : {w : HeightOneSpectrum B // w.asIdeal.LiesOver v.asIdeal} ↦
-      Module.finrank (v.adicCompletion K) (w.val.adicCompletion L))
-    (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ ⟨w, inferInstance⟩)
+  have : Module.IsTorsionFree R B :=
+    Module.isTorsionFree_iff_algebraMap_injective.mpr (FaithfulSMul.algebraMap_injective R B)
+  rw [v.finrank_adicCompletion_of_finite w, IsFractionRing.finrank_eq R K B L]
+  exact TauCeti.RamificationInertia.ramificationIdx_mul_inertiaDeg_le_finrank R w.asIdeal
 
 /-- **Injectivity of the field semilocal map** (with arbitrary residue fields). -/
 theorem adicCompletionSemilocalHom_injective :
