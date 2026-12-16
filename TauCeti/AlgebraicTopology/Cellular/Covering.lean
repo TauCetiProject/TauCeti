@@ -51,6 +51,8 @@ many cells, the term is therefore finitely generated over `R[G]`
   complex of the lift.
 * `TauCeti.cellularChainRepIsoFree`: each of its terms is the free representation on the cells
   of `C`.
+* `TauCeti.cellularChainComplexRepXIsoFree`: the same, for the terms of the chain complex of
+  representations, given lifts of the cells in every dimension.
 
 ## References
 
@@ -349,6 +351,38 @@ lemma coeff_cellularChainRepIsoFree_hom_hom_apply
 
 end Free
 
+section Complex
+
+variable (R : Type w) [CommRing R]
+  (s : ∀ n, cell C n → letI := cwComplexPreimage C hG.isCoveringMap; cell (p ⁻¹' C) n)
+  (hs : ∀ n i, (cellPreimageEquiv C hG.isCoveringMap n (s n i)).1 = i)
+
+/-- The term of degree `n` of the equivariant cellular chain complex, as the free representation
+on the `n`-cells of `C`, the generator at `i` corresponding to the lifted cell `s n i`. -/
+def cellularChainComplexRepXIsoFree (n : ℕ) :
+    (cellularChainComplexRep C hG R).X n ≅ Rep.free R G (cell C n) :=
+  eqToIso (cellularChainComplexRep_X C hG R n) ≪≫ cellularChainRepIsoFree C hG R (s n) (hs n)
+
+/-- `TauCeti.cellularChainComplexRepXIsoFree` is `TauCeti.cellularChainRepIsoFree`, transported
+across `TauCeti.cellularChainComplexRep_X`. -/
+@[simp]
+lemma cellularChainComplexRepXIsoFree_hom (n : ℕ) :
+    (cellularChainComplexRepXIsoFree C hG R s hs n).hom =
+      eqToHom (cellularChainComplexRep_X C hG R n) ≫
+        (cellularChainRepIsoFree C hG R (s n) (hs n)).hom := by
+  simp [cellularChainComplexRepXIsoFree]
+
+/-- The inverse of `TauCeti.cellularChainComplexRepXIsoFree` is that of
+`TauCeti.cellularChainRepIsoFree`, transported across `TauCeti.cellularChainComplexRep_X`. -/
+@[simp]
+lemma cellularChainComplexRepXIsoFree_inv (n : ℕ) :
+    (cellularChainComplexRepXIsoFree C hG R s hs n).inv =
+      (cellularChainRepIsoFree C hG R (s n) (hs n)).inv ≫
+        eqToHom (cellularChainComplexRep_X C hG R n).symm := by
+  simp [cellularChainComplexRepXIsoFree]
+
+end Complex
+
 section Finite
 
 variable (R : Type w) [CommRing R]
@@ -360,10 +394,9 @@ instance finite_cellularChainComplexRep_X (n : ℕ) [Finite (cell C n)] :
     Module.Finite (MonoidAlgebra R G)
       (Rep.toModuleMonoidAlgebra.obj ((cellularChainComplexRep C hG R).X n)) := by
   let := cwComplexPreimage C hG.isCoveringMap
-  choose s hs using fun i ↦
-    exists_cellPreimageEquiv_fst_eq C hG.isCoveringMap hG.surjective (n := n) i
-  exact .of_basis (Rep.asModuleBasisOfIsoFree
-    (eqToIso (cellularChainComplexRep_X C hG R n) ≪≫ cellularChainRepIsoFree C hG R s hs))
+  choose s hs using fun m i ↦
+    exists_cellPreimageEquiv_fst_eq C hG.isCoveringMap hG.surjective (n := m) i
+  exact .of_basis (Rep.asModuleBasisOfIsoFree (cellularChainComplexRepXIsoFree C hG R s hs n))
 
 end Finite
 
