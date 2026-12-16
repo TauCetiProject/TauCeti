@@ -16,7 +16,7 @@ import TauCeti.Topology.Algebra.ConstMulAction
 # Borel sections of orbit maps
 
 Let a Polish group act on a Hausdorff space. The group is Hausdorff,
-and both spaces carry their Borel measurable structures. A continuous
+and the ambient space can carry any σ-algebra that contains its open sets. A continuous
 orbit map admits a Borel section even if the orbit is not closed.
 We restrict the orbit map to a Borel set of representatives for the
 quotient by the stabilizer and invert this measurable embedding.
@@ -34,12 +34,17 @@ variable (G : Type*) {X : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGr
   [PolishSpace G]
   [MeasurableSpace G] [BorelSpace G]
   [TopologicalSpace X] [T2Space X]
-  [MeasurableSpace X] [BorelSpace X] [MulAction G X]
+  [MeasurableSpace X] [OpensMeasurableSpace X] [MulAction G X]
 
 /-- There is a measurable function from the full space to the group that
 chooses a representative at each point of the specified orbit. -/
 theorem exists_measurable_orbit_section (y : X) (hc : Continuous (fun g : G ↦ g • y)) :
     ∃ σ : X → G, Measurable σ ∧ ∀ x ∈ orbit G y, σ x • y = x := by
+  suffices ∃ σ : X → G, @Measurable X G (borel X) _ σ ∧ ∀ x ∈ orbit G y, σ x • y = x by
+    obtain ⟨σ, hσ, h⟩ := this
+    exact ⟨σ, hσ.mono OpensMeasurableSpace.borel_le le_rfl, h⟩
+  let _ : MeasurableSpace X := borel X
+  have : BorelSpace X := ⟨rfl⟩
   have hS : IsClosed (stabilizer G y : Set G) := isClosed_stabilizer hc
   let _ : MeasurableSpace (G ⧸ stabilizer G y) := borel _
   have : BorelSpace (G ⧸ stabilizer G y) := ⟨rfl⟩
