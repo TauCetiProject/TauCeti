@@ -109,12 +109,6 @@ variable {E V : Type*} [Field E] [NumberField E] [IsCMField E] [AddCommGroup V]
   [Module E V]
   {h : V →ₗ⋆[E] V →ₗ[E] E}
 
-private theorem embedding_nonneg (hp : ∀ (σ : E →+* ℂ) (x : V), x ≠ 0 → 0 < σ (h x x))
-    (σ : E →+* ℂ) (x : V) : 0 ≤ σ (h x x) := by
-  by_cases hx : x = 0
-  · simp [hx]
-  exact (hp σ x hx).le
-
 variable [Module ℚ V] {L : IntegralLattice V} {N : ℕ}
 
 private theorem isPosDef_of_trace (hp : ∀ (σ : E →+* ℂ) (x : V), x ≠ 0 → 0 < σ (h x x))
@@ -168,7 +162,7 @@ theorem exists_basis_mem_norm_embedding_le_and_relIndex_sq_le (O : NumberFieldOr
           ((finrank ℚ E : ℚ) ^ finrank ℚ E * |(O.discr : ℚ)| *
             ((finrank ℚ V : ℚ) ^ finrank ℚ V * L.determinant)) ^ finrank ℚ V := by
   have hL := isPosDef_of_trace hp hN hq
-  have hnn := embedding_nonneg hp
+  have hnn (σ : E →+* ℂ) := h.embedding_nonneg_of_pos σ (hp σ)
   obtain ⟨b, hb⟩ := hL.exists_basis_mem_norm_le E
   refine ⟨b, fun i ↦ (hb i).1, ?_, ?_, ?_⟩
   · intro σ i j
