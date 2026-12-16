@@ -19,6 +19,17 @@ restricted series in a single disc parameter with finite fibres, every
 closed set missing a point of the image has finite preimage. This also
 applies to closed subsets of smaller dimension in any continuous projection
 of the target.
+
+This abstracts the argument after Lemma 3.3 in Lawrence and Venkatesh.
+They use a dimension inequality to put the preimage in a proper analytic
+subset. Here a homogeneous form separating one image point from the closed
+set gives a nonzero restricted series in one variable. Strassmann's theorem
+bounds its zeros, and the finite fibres give finiteness of the preimage.
+
+## References
+
+* B. Lawrence and A. Venkatesh, *Diophantine problems and p-adic period mappings*,
+  [arXiv:1807.02721v3](https://arxiv.org/abs/1807.02721v3), §3.4, p. 19, after Lemma 3.3.
 -/
 
 public section
