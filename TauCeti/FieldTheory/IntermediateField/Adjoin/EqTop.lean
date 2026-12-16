@@ -98,6 +98,8 @@ a ring `A`, then `L` is the fraction field of the `A`-algebra they generate.
   over `E` and `β ^ n` lies in `E` for some `n ≠ 0`, then `[L : E] ≤ n`.
 * `TauCeti.IntermediateField.finrank_eq_one_of_adjoin_eq_top_of_mem_bot`: if `L = K(y)` with `y`
   in the bottom intermediate field, then `[L : K] = 1`.
+* `TauCeti.IntermediateField.adjoin_simple_eq_top_of_finrank_prime`: if `[L : K]` is prime, every
+  `y ∉ K` generates `L` over `K`.
 
 ## Generating sets
 
@@ -499,5 +501,12 @@ theorem finrank_eq_one_of_adjoin_eq_top_of_mem_bot {K L : Type*} [Field K] [Fiel
     (hy : y ∈ (⊥ : IntermediateField K L)) : Module.finrank K L = 1 := by
   rw [IntermediateField.adjoin_simple_eq_bot_iff.2 hy] at hgen
   exact IntermediateField.bot_eq_top_iff_finrank_eq_one.mp hgen
+
+/-- In an extension `L / K` of prime degree, every element `y` outside `K` generates `L`. -/
+theorem adjoin_simple_eq_top_of_finrank_prime {K L : Type*} [Field K] [Field L] [Algebra K L]
+    (hp : (Module.finrank K L).Prime) {y : L} (hy : y ∉ (⊥ : IntermediateField K L)) :
+    IntermediateField.adjoin K {y} = ⊤ := by
+  have := IntermediateField.isSimpleOrder_of_finrank_prime K L hp
+  exact (eq_bot_or_eq_top _).resolve_left (mt IntermediateField.adjoin_simple_eq_bot_iff.mp hy)
 
 end TauCeti.IntermediateField
