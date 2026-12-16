@@ -55,6 +55,8 @@ and scaled density has a positive lower bound on each ball
 * `TauCeti.Probability.multivariateGaussianPDFReal_smul` — a scaling formula for the density
   expression at `c • S`, for every real `c` and every `S`; it is a Lebesgue density of
   `multivariateGaussian m (c • S)` only when `(c • S).PosDef`;
+* `TauCeti.Probability.multivariateGaussianPDFReal_sub_smul` — the centered isotropic likelihood
+  `φ_v(y - c • x)` is a constant multiple of the density of `N(c⁻¹ • y, (v / c ^ 2) • 1)` at `x`;
 * `TauCeti.Probability.hasGradientAt_multivariateGaussianPDFReal` and
   `TauCeti.Probability.hasGradientAt_log_multivariateGaussianPDFReal` — for symmetric `S`, the
   gradient `-φ(y) S⁻¹ (y - m)` of the density expression `φ`, and for positive definite `S` the
@@ -170,6 +172,32 @@ theorem multivariateGaussianPDFReal_smul (c : ℝ) (m x : EuclideanSpace ℝ ι)
         exp (-(c⁻¹ * ⟪x - m, S⁻¹.toEuclideanLin (x - m)⟫) / 2) := by
   rw [multivariateGaussianPDFReal_def, Matrix.det_smul, Matrix.nonsing_inv_smul]
   simp [inner_smul_right]
+
+/-- **The Gaussian likelihood as a density in the signal.** For `c ≠ 0` and `0 < v`, the
+likelihood `φ_v(y - c • x)` of the centered isotropic density, as a function of `x`, is a
+constant multiple of the density of `N(c⁻¹ • y, (v / c ^ 2) • 1)` at `x`. -/
+theorem multivariateGaussianPDFReal_sub_smul {c v : ℝ} (hc : c ≠ 0) (hv : 0 < v)
+    (y x : EuclideanSpace ℝ ι) :
+    multivariateGaussianPDFReal 0 (v • 1) (y - c • x) =
+      ((v / c ^ 2) ^ Fintype.card ι / v ^ Fintype.card ι) ^ ((1 : ℝ) / 2) *
+        multivariateGaussianPDFReal (c⁻¹ • y) ((v / c ^ 2) • 1) x := by
+  have hL (z : EuclideanSpace ℝ ι) : (1 : Matrix ι ι ℝ).toEuclideanLin z = z := by simp
+  rw [multivariateGaussianPDFReal_smul, multivariateGaussianPDFReal_smul]
+  simp only [Matrix.det_one, mul_one, inv_one, hL, sub_zero, real_inner_self_eq_norm_sq]
+  have hnorm : ‖y - c • x‖ ^ 2 = c ^ 2 * ‖x - c⁻¹ • y‖ ^ 2 := by
+    rw [show y - c • x = (-c) • (x - c⁻¹ • y) by
+      rw [smul_sub, smul_smul, neg_mul, mul_inv_cancel₀ hc]; module]
+    rw [norm_smul, mul_pow, Real.norm_eq_abs, sq_abs, neg_sq]
+  have hexp : v⁻¹ * (c ^ 2 * ‖x - c⁻¹ • y‖ ^ 2) = (v / c ^ 2)⁻¹ * ‖x - c⁻¹ • y‖ ^ 2 := by
+    field_simp
+  have hconst : ((v / c ^ 2) ^ Fintype.card ι / v ^ Fintype.card ι) ^ ((1 : ℝ) / 2) *
+      ((v / c ^ 2) ^ Fintype.card ι) ^ (-(1 : ℝ) / 2) =
+        (v ^ Fintype.card ι) ^ (-(1 : ℝ) / 2) := by
+    rw [neg_div, Real.rpow_neg (by positivity), Real.rpow_neg (by positivity),
+      Real.div_rpow (by positivity) (by positivity)]
+    field_simp
+  rw [hnorm, hexp, ← hconst]
+  ring
 
 /-- The density is positive wherever the determinant is, in particular at a positive-definite
 covariance, where `Matrix.PosDef.det_pos` supplies the hypothesis. -/
