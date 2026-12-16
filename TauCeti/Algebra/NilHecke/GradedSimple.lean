@@ -85,17 +85,20 @@ theorem mk_mem_coinvariantGrading_piece {e : ℤ} {p : MvPolynomial (Fin n) R}
     mk R (Fin n) p ∈ (coinvariantGrading R n).piece e :=
   mem_coinvariantGrading_piece_iff.2 ⟨p, hp, rfl⟩
 
-/-- The coinvariant grading is multiplicative, with the unit in degree zero. -/
-instance : SetLike.GradedMonoid (coinvariantGrading R n).piece := by
-  let := WeightedHomogeneousSubmodule.gradedMonoid (R := R)
-    (w := fun _ : Fin n ↦ (2 : ℤ))
-  have hpiece : (coinvariantGrading R n).piece = TauCeti.GradedAlgebra.quotientPiece
+/-- The coinvariant grading pieces are the quotient pieces of the weighted polynomial grading. -/
+theorem coinvariantGrading_piece_eq_quotientPiece :
+    (coinvariantGrading R n).piece = TauCeti.GradedAlgebra.quotientPiece
       (weightedHomogeneousSubmodule R (fun _ : Fin n ↦ (2 : ℤ)))
       (symmetricAugmentationIdeal R (Fin n)) := by
-    ext e q
-    simp only [mem_coinvariantGrading_piece_iff, GradedAlgebra.mem_quotientPiece_iff,
-      mem_weightedHomogeneousSubmodule, mk_eq_quotient_mk, Ideal.Quotient.mk_eq_mk]
-  rw [hpiece]
+  ext e q
+  simp only [mem_coinvariantGrading_piece_iff, GradedAlgebra.mem_quotientPiece_iff,
+    mem_weightedHomogeneousSubmodule, mk_eq_quotient_mk, Ideal.Quotient.mk_eq_mk]
+
+attribute [local instance] WeightedHomogeneousSubmodule.gradedMonoid
+
+/-- The coinvariant grading is multiplicative, with the unit in degree zero. -/
+instance : SetLike.GradedMonoid (coinvariantGrading R n).piece := by
+  rw [coinvariantGrading_piece_eq_quotientPiece]
   infer_instance
 
 variable (R n) in

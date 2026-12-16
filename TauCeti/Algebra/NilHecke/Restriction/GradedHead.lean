@@ -133,7 +133,12 @@ theorem quotientJacobsonEquivTensorProduct_mem_normalized_piece_iff (d : ℤ) (q
     exact_mod_cast Nat.add_choose_two n m
   rw [hnorm, hnorm, InternalGrading.shift_piece,
     InternalGrading.shift_tensorProduct_shift_piece, InternalGrading.shift_piece,
-    InternalGrading.shift_piece, hc']
-  simp [add_assoc, add_comm]
+    InternalGrading.shift_piece]
+  have hdeg : d + (n * m : ℤ) + (n.choose 2 + m.choose 2) =
+      d + ((n + m).choose 2 : ℤ) := by
+    rw [hc']
+    ring
+  rw [hdeg]
+  exact quotientJacobsonEquivTensorProduct_mem_piece_iff _ _
 
 end TauCeti.NilHeckeAlgebra

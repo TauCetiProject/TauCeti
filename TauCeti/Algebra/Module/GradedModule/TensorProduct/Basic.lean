@@ -211,8 +211,8 @@ theorem shift_tensorProduct_shift_piece {ι : Type*} [DecidableEq ι] [AddCommGr
     have hx' : x ∈ (G.shift c).piece (p - c) := by
       simpa using hx
     have hy' : y ∈ (H.shift d).piece (e - (p - c)) := by
-      simpa [InternalGrading.shift_piece, sub_eq_add_neg, add_assoc, add_comm,
-        add_left_comm] using hy
+      have hdeg : e - (p - c) + d = (e + (c + d)) - p := by abel
+      rwa [InternalGrading.shift_piece, hdeg]
     simpa using (G.shift c).tmul_mem_tensorProduct (H.shift d) hx' hy'
 
 /-- Shifting the grading of the first factor by `c` shifts the total grading of the tensor product
