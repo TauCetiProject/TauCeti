@@ -6,18 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
-public import Mathlib.Analysis.SpecificLimits.Normed
+public import Mathlib.Analysis.Normed.Module.Convex
 public import TauCeti.Analysis.Calculus.Newton
-import Mathlib.Analysis.Normed.Affine.AddTorsor
-import Mathlib.Topology.Algebra.Module.TransferInstance
-import TauCeti.Analysis.NonlinearEquations.Kantorovich
+import Mathlib.Analysis.SpecificLimits.Basic
+import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
+import TauCeti.Analysis.Calculus.MeanValue.Quadratic
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
 # Local quadratic convergence of Newton's method under a radial Lipschitz condition
 
-Let `E` be a real normed space whose endomorphism algebra has summable geometric series,
-as holds for Banach spaces. Let `F` be a real topological vector space and `f : E → F` have
-derivative `f' x` on the open ball `B(x⋆, κ)` about a zero `x⋆` of `f`. Suppose the derivative
+Let `E` be a real Banach space, `F` a real normed space, `f : E → F` with derivative `f' x` at
+every point of the open ball `B(x⋆, κ)` about a zero `x⋆` of `f`, and suppose that the derivative
 `A = f' x⋆` is a continuous linear equivalence satisfying the radial Lipschitz condition
 
 `‖A⁻¹ (f' x - f' (x⋆ + τ (x - x⋆)))‖ ≤ K (1 - τ) ‖x - x⋆‖` for `x ∈ B(x⋆, κ)`, `τ ∈ [0, 1]`.
@@ -29,18 +29,18 @@ is stated for `A⁻¹ ∘ f'`, so it does not change when `f` is replaced by `T 
 
 `‖x_(k+1) - x⋆‖ ≤ K ‖x_k - x⋆‖² / (2 (1 - K ‖x_k - x⋆‖))`;
 
-and every zero of `f` in `B(x⋆, min κ (2 / K))` equals `x⋆`. For `K > 0` and
-`f x = x - (K / 2) x |x|` on `ℝ` with `x⋆ = 0`, the error bound is an equality and the
-iterates from `2 / (3 K)` alternate in sign, so the radius `2 / (3 K)` cannot be enlarged.
+and `x⋆` is the only zero of `f` in `B(x⋆, min κ (2 / K))`. For `f x = x - (K / 2) x |x|` on `ℝ`
+the bound is an equality and the iterates from `2 / (3 K)` alternate in sign, so the radius
+`2 / (3 K)` cannot be enlarged.
 
-The case `τ = 0` gives `‖M - 1‖ ≤ K ‖x - x⋆‖` for `M = A⁻¹ ∘ f' x`. At points where
-`K ‖x - x⋆‖ < 1`, the Neumann series gives invertibility of `M` and
-`‖M⁻¹‖ ≤ 1 / (1 - K ‖x - x⋆‖)`. The Newton error is
-`M⁻¹ A⁻¹ (f' x (x - x⋆) - f x)`. On the segment from `x⋆` to `x` the condition reads
-`‖A⁻¹ (f' y - f' x)‖ ≤ K ‖y - x‖`. Applying
-`StarConvex.newtonMap_bounds_of_affineCovariant` to this segment bounds the error directly
-using `(1 - K ‖x - x⋆‖) ‖v‖ ≤ ‖M v‖`. No integral is used, so `f'` need not be continuous.
-Uniqueness is the zero-residual case of `TauCeti.mem_closedBall_kantorovichRadius_of_eq_zero`.
+The one-step estimate writes `M = A⁻¹ ∘ f' x`. The case `τ = 0` of the condition gives
+`‖M - 1‖ ≤ K ‖x - x⋆‖ < 1`, so `M` is invertible with `‖M⁻¹‖ ≤ 1 / (1 - K ‖x - x⋆‖)` by the
+Neumann series (`ContinuousLinearMap.IsInvertible.norm_inverse_le_of_mul_norm_sub_lt`). The Newton
+error is `M⁻¹ A⁻¹ (f' x (x - x⋆) - f x)`. On the segment from `x⋆` to `x` the condition reads
+`‖A⁻¹ (f' y - f' x)‖ ≤ K ‖y - x‖`, so the quadratic mean value inequality
+(`Convex.norm_image_sub_sub_le_of_norm_hasFDerivWithin_sub_le`) bounds
+`‖A⁻¹ (f' x (x - x⋆) - f x)‖` by `K ‖x - x⋆‖² / 2`. No integral is used, so `f'` need not be
+continuous. Uniqueness of the zero follows from the same inequality, centred at `x⋆`.
 
 ## Main results
 
@@ -53,7 +53,7 @@ Uniqueness is the zero-residual case of `TauCeti.mem_closedBall_kantorovichRadiu
 * `TauCeti.norm_newtonSeq_succ_sub_le_of_lipschitzOnWith`: the usual form, for `‖A⁻¹‖ ≤ β` and
   an `L₀`-Lipschitz derivative, `‖x_(k+1) - x⋆‖ ≤ β L₀ ‖x_k - x⋆‖²` from
   `‖x₀ - x⋆‖ < min κ (1 / (2 β L₀))`.
-* `TauCeti.eq_of_mem_ball_of_eq_zero`: every zero of `f` in `B(x⋆, min κ (2 / K))` equals `x⋆`.
+* `TauCeti.eq_of_mem_ball_of_eq_zero`: `x⋆` is the only zero of `f` in `B(x⋆, min κ (2 / K))`.
 
 ## References
 
@@ -69,58 +69,97 @@ open scoped NNReal Topology
 
 namespace TauCeti
 
-variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [AddCommGroup F] [Module ℝ F] [TopologicalSpace F] [IsTopologicalAddGroup F]
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
+  [NormedSpace ℝ F]
 
 /-- The segment from the centre `x⋆` to a point `x` of `B(x⋆, κ)` lies in the ball. -/
 private lemma segment_subset_ball_of_mem {κ : ℝ} {x xStar : E} (hx : x ∈ ball xStar κ) :
     segment ℝ xStar x ⊆ ball xStar κ :=
   (convex_ball xStar κ).segment_subset (mem_ball_self (dist_nonneg.trans_lt hx)) hx
 
-/-- **One Newton step under the radial Lipschitz condition.** Suppose the endomorphism algebra
-of `E` has summable geometric series. Let `f` have derivative `f' x` at `x` and derivative
-`f' y` within the segment from a zero `x⋆` to `x` at every point `y` of that segment.
-Let `f' x⋆ = A` for a continuous linear equivalence `A` and suppose
+/-- The remainder of `f` at `x` along the segment to `x⋆`: under the radial Lipschitz condition at
+`x`, `‖A⁻¹ (f' x (x - x⋆) - (f x - f x⋆))‖ ≤ K ‖x - x⋆‖² / 2`. On the segment the condition reads
+`‖A⁻¹ (f' y - f' x)‖ ≤ K ‖y - x‖`, which is the hypothesis of the quadratic mean value
+inequality for `A⁻¹ ∘ f` centred at `x`. -/
+private lemma norm_symm_fderiv_sub_sub_le_of_radialLipschitz {f : E → F} {f' : E → E →L[ℝ] F}
+    {A : E ≃L[ℝ] F} {K : ℝ} {x xStar : E}
+    (hf : ∀ y ∈ segment ℝ xStar x, HasFDerivAt f (f' y) y)
+    (hK : ∀ τ ∈ Icc (0 : ℝ) 1, ‖(A.symm : F →L[ℝ] E) ∘L (f' x - f' (xStar + τ • (x - xStar)))‖ ≤
+      K * (1 - τ) * ‖x - xStar‖) :
+    ‖(A.symm : F →L[ℝ] E) (f' x (x - xStar) - (f x - f xStar))‖ ≤ K * ‖x - xStar‖ ^ 2 / 2 := by
+  set A' : F →L[ℝ] E := (A.symm : F →L[ℝ] E)
+  have h := (convex_segment xStar x).norm_image_sub_sub_le_of_norm_hasFDerivWithin_sub_le
+    (f := fun y ↦ A' (f y)) (f' := fun y ↦ A' ∘L f' y) (φ := A' ∘L f' x) (z := x) (L := K)
+    (fun y hy ↦ (A'.hasFDerivAt.comp y (hf y hy)).hasFDerivWithinAt) ?_
+    (left_mem_segment ℝ xStar x) (right_mem_segment ℝ xStar x)
+  · rw [sub_self, norm_zero, add_zero, norm_sub_rev xStar x] at h
+    rw [← norm_neg]
+    convert h using 2
+    · simp only [comp_apply, map_sub]
+      abel
+    · ring
+  · rw [segment_eq_image']
+    rintro _ ⟨τ, hτ, rfl⟩
+    -- The point `x⋆ + τ (x - x⋆)` is at distance `(1 - τ) ‖x - x⋆‖` from `x`.
+    have hy : xStar + τ • (x - xStar) - x = -((1 - τ) • (x - xStar)) := by module
+    rw [norm_sub_rev, ← comp_sub, hy]
+    simpa [norm_smul, abs_of_nonneg (sub_nonneg.2 hτ.2), mul_assoc] using hK τ hτ
+
+/-- **One Newton step under the radial Lipschitz condition.** Let `E` be complete, let `f` have
+derivative `f' y` at every point `y` of the segment from a zero `x⋆` of `f` to `x`, let
+`f' x⋆ = A` for a continuous linear equivalence `A`, and suppose
 `‖A⁻¹ (f' x - f' (x⋆ + τ (x - x⋆)))‖ ≤ K (1 - τ) ‖x - x⋆‖` for `τ ∈ [0, 1]`. If
 `K ‖x - x⋆‖ < 1`, then
 `‖newtonMap f x - x⋆‖ ≤ K ‖x - x⋆‖² / (2 (1 - K ‖x - x⋆‖))`. -/
-theorem norm_newtonMap_sub_le_of_radialLipschitz
-    [HasSummableGeomSeries (E →L[ℝ] E)] {f : E → F}
+theorem norm_newtonMap_sub_le_of_radialLipschitz [CompleteSpace E] {f : E → F}
     {f' : E → E →L[ℝ] F} {A : E ≃L[ℝ] F} {K : ℝ} {x xStar : E}
-    (hfx : HasFDerivAt f (f' x) x)
-    (hf : ∀ y ∈ segment ℝ xStar x, HasFDerivWithinAt f (f' y) (segment ℝ xStar x) y)
-    (hA : f' xStar = A)
+    (hf : ∀ y ∈ segment ℝ xStar x, HasFDerivAt f (f' y) y) (hA : f' xStar = A)
     (hK : ∀ τ ∈ Icc (0 : ℝ) 1, ‖(A.symm : F →L[ℝ] E) ∘L (f' x - f' (xStar + τ • (x - xStar)))‖ ≤
       K * (1 - τ) * ‖x - xStar‖)
     (hzero : f xStar = 0) (hKx : K * ‖x - xStar‖ < 1) :
     ‖newtonMap f x - xStar‖ ≤ K * ‖x - xStar‖ ^ 2 / (2 * (1 - K * ‖x - xStar‖)) := by
-  have hM : ‖(A.symm : F →L[ℝ] E) ∘L f' x - .id ℝ E‖ ≤ K * ‖x - xStar‖ := by
-    simpa [hA, comp_sub] using hK 0 ⟨le_rfl, zero_le_one⟩
-  have hx := right_mem_segment ℝ xStar x
-  have : ContinuousSMul ℝ F := A.symm.continuousSMul
-  have hb (w) (hw : w ∈ segment ℝ xStar x) :
-      ‖A.symm ((f' w - f' x) (w - x))‖ ≤ K * ‖w - x‖ ^ 2 := by
-    have h : ‖(A.symm : F →L[ℝ] E) ∘L (f' w - f' x)‖ ≤ K * ‖w - x‖ := by
-      rw [segment_eq_image_lineMap] at hw
-      obtain ⟨τ, hτ, rfl⟩ := hw
-      rw [comp_sub, norm_sub_rev, ← comp_sub, ← dist_eq_norm, dist_lineMap_right,
-        Real.norm_of_nonneg (sub_nonneg.2 hτ.2), dist_eq_norm', ← mul_assoc,
-        AffineMap.lineMap_apply_module', add_comm _ xStar]
-      exact hK τ hτ
-    simpa only [comp_apply, ContinuousLinearEquiv.coe_coe, pow_two, mul_assoc] using
-      ContinuousLinearMap.le_of_opNorm_le _ h (w - x)
-  have he := ((convex_segment xStar x).starConvex hx).newtonMap_bounds_of_affineCovariant
-    hfx hf hM hKx hb
-  have hs := left_mem_segment ℝ xStar x
-  have h := he.2.2 xStar (subset_closure hs) (hf _ hs).continuousWithinAt hzero
-  rw [norm_sub_rev xStar, norm_sub_rev xStar] at h
-  rw [le_div_iff₀ (mul_pos two_pos (sub_pos.mpr hKx))]
-  linarith only [h]
+  set e := x - xStar
+  set A' : F →L[ℝ] E := (A.symm : F →L[ℝ] E)
+  set M : E →L[ℝ] E := A' ∘L f' x
+  -- The case `τ = 0` of the condition: `M` is within `K ‖e‖ < 1` of the identity, so the
+  -- Neumann series makes it invertible with `‖M⁻¹‖ ≤ 1 / (1 - K ‖e‖)`.
+  have hM1 : ‖M - .id ℝ E‖ ≤ K * ‖e‖ := by
+    simpa [hA, comp_sub, M, A'] using hK 0 ⟨le_rfl, zero_le_one⟩
+  have hid : ‖(ContinuousLinearMap.id ℝ E).inverse‖ ≤ 1 := by
+    rw [inverse_id]
+    exact norm_id_le
+  have hlt : 1 * ‖M - .id ℝ E‖ < 1 := by linarith
+  have hMinv : M.IsInvertible := IsInvertible.of_mul_norm_sub_lt (isInvertible_id ..) hid hlt
+  have hden : 0 < 1 - K * ‖e‖ := sub_pos.2 hKx
+  have hMnorm : ‖M.inverse‖ ≤ (1 - K * ‖e‖)⁻¹ := by
+    refine (IsInvertible.norm_inverse_le_of_mul_norm_sub_lt (isInvertible_id ..) hid hlt).trans ?_
+    rw [one_div, one_mul]
+    exact inv_anti₀ hden (by linarith)
+  -- The Newton error is `M⁻¹` applied to `M e - A⁻¹ (f x)`, and `f x⋆ = 0`.
+  have hfx : fderiv ℝ f x = f' x := (hf x (right_mem_segment ℝ xStar x)).fderiv
+  have hinv : (f' x).inverse = M.inverse ∘L A' := by
+    have hfac : f' x = (A : E →L[ℝ] F) ∘L M := by
+      ext v
+      simp [M, A']
+    rw [hfac, inverse_equiv_comp]
+  have hMe : M.inverse (A' (f' x e)) = e := hMinv.inverse_apply_self e
+  have herr : newtonMap f x - xStar = M.inverse (A' (f' x e - (f x - f xStar))) := by
+    rw [newtonMap_def, hfx, hinv, hzero]
+    simp only [sub_zero, map_sub, comp_apply, hMe]
+    simp only [e]
+    abel
+  rw [herr]
+  calc ‖M.inverse (A' (f' x e - (f x - f xStar)))‖
+      ≤ ‖M.inverse‖ * ‖A' (f' x e - (f x - f xStar))‖ := le_opNorm _ _
+    _ ≤ (1 - K * ‖e‖)⁻¹ * (K * ‖e‖ ^ 2 / 2) :=
+      mul_le_mul hMnorm (norm_symm_fderiv_sub_sub_le_of_radialLipschitz hf hK) (norm_nonneg _)
+        (inv_nonneg.2 hden.le)
+    _ = K * ‖e‖ ^ 2 / (2 * (1 - K * ‖e‖)) := by
+      field_simp
 
 /-- The one-step estimate of `TauCeti.norm_newtonMap_sub_le_of_radialLipschitz` at the iterate
-`x_k ∈ B(x⋆, κ)`, assuming the radial condition there, `f x⋆ = 0` and `K ‖x_k - x⋆‖ < 1`. -/
-private lemma norm_newtonSeq_succ_sub_le_of_mem_ball
-    [HasSummableGeomSeries (E →L[ℝ] E)] {f : E → F}
+`x_k`, under the radial Lipschitz condition on `B(x⋆, κ)` and for `x_k ∈ B(x⋆, κ)`. -/
+private lemma norm_newtonSeq_succ_sub_le_of_mem_ball [CompleteSpace E] {f : E → F}
     {f' : E → E →L[ℝ] F} {A : E ≃L[ℝ] F} {κ K : ℝ} {xStar x₀ : E}
     (hf : ∀ x ∈ ball xStar κ, HasFDerivAt f (f' x) x) (hA : f' xStar = A)
     (hK : ∀ x ∈ ball xStar κ, ∀ τ ∈ Icc (0 : ℝ) 1,
@@ -131,9 +170,8 @@ private lemma norm_newtonSeq_succ_sub_le_of_mem_ball
     ‖newtonSeq f x₀ (k + 1) - xStar‖ ≤
       K * ‖newtonSeq f x₀ k - xStar‖ ^ 2 / (2 * (1 - K * ‖newtonSeq f x₀ k - xStar‖)) := by
   rw [newtonSeq_succ]
-  exact norm_newtonMap_sub_le_of_radialLipschitz (hf _ hk)
-    (fun y hy ↦ (hf y (segment_subset_ball_of_mem hk hy)).hasFDerivWithinAt)
-    hA (hK _ hk) hzero hKk
+  exact norm_newtonMap_sub_le_of_radialLipschitz
+    (fun y hy ↦ hf y (segment_subset_ball_of_mem hk hy)) hA (hK _ hk) hzero hKk
 
 /-- The ratio `q = K ρ / (2 (1 - K ρ))` of successive Newton errors from `ρ < 2 / (3 K)`. -/
 private lemma radialLipschitz_rate {K ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ : ρ < 2 / (3 * K)) :
@@ -155,13 +193,10 @@ private lemma radialLipschitz_rate_pow_mul_le {K ρ : ℝ} (hρ0 : 0 ≤ ρ) (h�
   obtain ⟨-, -, hq0, hq1⟩ := radialLipschitz_rate hρ0 hρ
   exact mul_le_of_le_one_left hρ0 (pow_le_one₀ hq0 hq1.le)
 
-/-- **The Newton errors decrease geometrically.** Suppose the endomorphism algebra of `E`
-has summable geometric series, `f x⋆ = 0` and `f` has derivative `f'` on `B(x⋆, κ)` satisfying
-the radial Lipschitz condition with `f' x⋆ = A`. Then the Newton iterates
-from `x₀ ∈ B(x⋆, min κ (2 / (3 K)))` satisfy
+/-- **The Newton errors decrease geometrically.** Under the radial Lipschitz condition on
+`B(x⋆, κ)`, with `f' x⋆ = A`, the Newton iterates from `x₀ ∈ B(x⋆, min κ (2 / (3 K)))` satisfy
 `‖x_k - x⋆‖ ≤ q ^ k ‖x₀ - x⋆‖` with `q = K ‖x₀ - x⋆‖ / (2 (1 - K ‖x₀ - x⋆‖)) < 1`. -/
-theorem norm_newtonSeq_sub_le_pow_of_radialLipschitz
-    [HasSummableGeomSeries (E →L[ℝ] E)] {f : E → F}
+theorem norm_newtonSeq_sub_le_pow_of_radialLipschitz [CompleteSpace E] {f : E → F}
     {f' : E → E →L[ℝ] F} {A : E ≃L[ℝ] F} {κ K : ℝ} {xStar x₀ : E}
     (hf : ∀ x ∈ ball xStar κ, HasFDerivAt f (f' x) x) (hA : f' xStar = A)
     (hK : ∀ x ∈ ball xStar κ, ∀ τ ∈ Icc (0 : ℝ) 1,
@@ -195,16 +230,28 @@ theorem norm_newtonSeq_sub_le_pow_of_radialLipschitz
       _ ≤ q * (q ^ k * ρ) := mul_le_mul_of_nonneg_left ih hq0
       _ = q ^ (k + 1) * ρ := by ring
 
+/-- Under the hypotheses of `TauCeti.norm_newtonSeq_sub_le_pow_of_radialLipschitz`, every Newton
+iterate is at least as close to `x⋆` as `x₀`. -/
+private lemma norm_newtonSeq_sub_le_of_radialLipschitz [CompleteSpace E] {f : E → F}
+    {f' : E → E →L[ℝ] F} {A : E ≃L[ℝ] F} {κ K : ℝ} {xStar x₀ : E}
+    (hf : ∀ x ∈ ball xStar κ, HasFDerivAt f (f' x) x) (hA : f' xStar = A)
+    (hK : ∀ x ∈ ball xStar κ, ∀ τ ∈ Icc (0 : ℝ) 1,
+      ‖(A.symm : F →L[ℝ] E) ∘L (f' x - f' (xStar + τ • (x - xStar)))‖ ≤
+        K * (1 - τ) * ‖x - xStar‖)
+    (hzero : f xStar = 0) (hx₀ : x₀ ∈ ball xStar (min κ (2 / (3 * K)))) (k : ℕ) :
+    ‖newtonSeq f x₀ k - xStar‖ ≤ ‖x₀ - xStar‖ :=
+  (norm_newtonSeq_sub_le_pow_of_radialLipschitz hf hA hK hzero hx₀ k).trans
+    (radialLipschitz_rate_pow_mul_le (norm_nonneg _)
+      (lt_min_iff.1 (mem_ball_iff_norm.1 hx₀)).2 k)
+
 /-- **Local quadratic convergence of Newton's method** (Ferreira, Theorem 13 with `p = 1`, and
-inequality (14)). Suppose the endomorphism algebra of `E` has summable geometric series.
-Let `f` have derivative `f' x` at every `x ∈ B(x⋆, κ)`,
+inequality (14)). Let `E` be complete, let `f` have derivative `f' x` at every `x ∈ B(x⋆, κ)`,
 `f x⋆ = 0`, `f' x⋆ = A` for a continuous linear equivalence `A`, and
 `‖A⁻¹ (f' x - f' (x⋆ + τ (x - x⋆)))‖ ≤ K (1 - τ) ‖x - x⋆‖` for `x ∈ B(x⋆, κ)` and `τ ∈ [0, 1]`.
 Then from every `x₀ ∈ B(x⋆, r)`, `r = min κ (2 / (3 K))`, the Newton iterates stay in
 `B(x⋆, r)`, satisfy `‖x_(k+1) - x⋆‖ ≤ K ‖x_k - x⋆‖² / (2 (1 - K ‖x_k - x⋆‖))`, and converge to
 `x⋆`. Neither `F` complete nor `f'` continuous is needed. -/
-theorem newtonSeq_local_quadratic
-    [HasSummableGeomSeries (E →L[ℝ] E)] {f : E → F} {f' : E → E →L[ℝ] F}
+theorem newtonSeq_local_quadratic [CompleteSpace E] {f : E → F} {f' : E → E →L[ℝ] F}
     {A : E ≃L[ℝ] F} {κ K : ℝ} {xStar x₀ : E}
     (hf : ∀ x ∈ ball xStar κ, HasFDerivAt f (f' x) x) (hA : f' xStar = A)
     (hK : ∀ x ∈ ball xStar κ, ∀ τ ∈ Icc (0 : ℝ) 1,
@@ -221,7 +268,7 @@ theorem newtonSeq_local_quadratic
   have hρ := hx₀
   rw [mem_ball_iff_norm, lt_min_iff] at hρ
   obtain ⟨hK0, hKρ, hq0, hq1⟩ := radialLipschitz_rate (norm_nonneg _) hρ.2
-  have hle (k : ℕ) := (H k).trans (radialLipschitz_rate_pow_mul_le (norm_nonneg _) hρ.2 k)
+  have hle := norm_newtonSeq_sub_le_of_radialLipschitz hf hA hK hzero hx₀
   have hmem (k : ℕ) : newtonSeq f x₀ k ∈ ball xStar (min κ (2 / (3 * K))) :=
     mem_ball_iff_norm.2 ((hle k).trans_lt (mem_ball_iff_norm.1 hx₀))
   refine ⟨hmem, fun k ↦ ?_, ?_⟩
@@ -234,10 +281,6 @@ theorem newtonSeq_local_quadratic
       simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one hq0 hq1).mul_const ρ
     exact squeeze_zero (fun _ ↦ norm_nonneg _) H hlim
 
-section Lipschitz
-
-variable {F : Type*} [SeminormedAddCommGroup F] [NormedSpace ℝ F]
-
 /-- An `L₀`-Lipschitz derivative on `B(x⋆, κ)` together with `‖A⁻¹‖ ≤ β` gives the radial Lipschitz
 condition of `TauCeti.newtonSeq_local_quadratic` with `K = β L₀`: the point
 `x⋆ + τ (x - x⋆)` lies in the ball at distance `(1 - τ) ‖x - x⋆‖` from `x`. -/
@@ -248,23 +291,22 @@ private lemma radialLipschitz_of_lipschitzOnWith {f' : E → E →L[ℝ] F} {A :
       ‖(A.symm : F →L[ℝ] E) ∘L (f' x - f' (xStar + τ • (x - xStar)))‖ ≤
         β * L₀ * (1 - τ) * ‖x - xStar‖ := by
   intro x hx τ hτ
-  have hz := segment_subset_ball_of_mem hx (lineMap_mem_segment ℝ xStar x hτ)
-  have hL := hf'.dist_le_mul x hx _ hz
-  rw [dist_right_lineMap, Real.norm_of_nonneg (sub_nonneg.2 hτ.2), dist_eq_norm' xStar,
-    dist_eq_norm, AffineMap.lineMap_apply_module', add_comm _ xStar] at hL
+  have hz : xStar + τ • (x - xStar) ∈ ball xStar κ :=
+    segment_subset_ball_of_mem hx (by rw [segment_eq_image']; exact ⟨τ, hτ, rfl⟩)
+  have hxz : x - (xStar + τ • (x - xStar)) = (1 - τ) • (x - xStar) := by module
+  have hL := lipschitzOnWith_iff_norm_sub_le.1 hf' hx hz
+  rw [hxz, norm_smul, Real.norm_of_nonneg (sub_nonneg.2 hτ.2)] at hL
   calc ‖(A.symm : F →L[ℝ] E) ∘L (f' x - f' (xStar + τ • (x - xStar)))‖
       ≤ ‖(A.symm : F →L[ℝ] E)‖ * ‖f' x - f' (xStar + τ • (x - xStar))‖ := opNorm_comp_le _ _
     _ ≤ β * (L₀ * ((1 - τ) * ‖x - xStar‖)) := by gcongr; exact (norm_nonneg _).trans hβ
     _ = β * L₀ * (1 - τ) * ‖x - xStar‖ := by ring
 
-/-- **Local quadratic convergence for a Lipschitz derivative.** Suppose the endomorphism algebra
-of `E` has summable geometric series. Let `f` have derivative `f' x` at every `x ∈ B(x⋆, κ)`
-with `f'` `L₀`-Lipschitz there, `f x⋆ = 0`, and
+/-- **Local quadratic convergence for a Lipschitz derivative.** Let `E` be complete, let `f` have
+derivative `f' x` at every `x ∈ B(x⋆, κ)` with `f'` `L₀`-Lipschitz there, `f x⋆ = 0`, and
 `f' x⋆ = A` for a continuous linear equivalence `A` with `‖A⁻¹‖ ≤ β`. From every
 `x₀ ∈ B(x⋆, min κ (1 / (2 β L₀)))`, the Newton iterates satisfy
 `‖x_(k+1) - x⋆‖ ≤ β L₀ ‖x_k - x⋆‖²`. -/
-theorem norm_newtonSeq_succ_sub_le_of_lipschitzOnWith
-    [HasSummableGeomSeries (E →L[ℝ] E)] {f : E → F}
+theorem norm_newtonSeq_succ_sub_le_of_lipschitzOnWith [CompleteSpace E] {f : E → F}
     {f' : E → E →L[ℝ] F} {A : E ≃L[ℝ] F} {κ β : ℝ} {L₀ : ℝ≥0} {xStar x₀ : E}
     (hf : ∀ x ∈ ball xStar κ, HasFDerivAt f (f' x) x) (hf' : LipschitzOnWith L₀ f' (ball xStar κ))
     (hA : f' xStar = A) (hβ : ‖(A.symm : F →L[ℝ] E)‖ ≤ β) (hzero : f xStar = 0)
@@ -287,8 +329,7 @@ theorem norm_newtonSeq_succ_sub_le_of_lipschitzOnWith
     mem_ball_iff_norm.2 (lt_min hx₀.1 hρ3)
   obtain ⟨-, hquad, -⟩ := newtonSeq_local_quadratic hf hA hrad hzero hx₀'
   set d := ‖newtonSeq f x₀ k - xStar‖
-  have hdρ : d ≤ ρ := (norm_newtonSeq_sub_le_pow_of_radialLipschitz hf hA hrad hzero hx₀' k).trans
-    (radialLipschitz_rate_pow_mul_le (norm_nonneg _) hρ3 k)
+  have hdρ : d ≤ ρ := norm_newtonSeq_sub_le_of_radialLipschitz hf hA hrad hzero hx₀' k
   have hKd : K * d ≤ K * ρ := mul_le_mul_of_nonneg_left hdρ hK0.le
   -- From `K d ≤ K ρ < 1 / 2`, the denominator `2 (1 - K d)` is at least `1`.
   refine (hquad k).trans ?_
@@ -296,13 +337,11 @@ theorem norm_newtonSeq_succ_sub_le_of_lipschitzOnWith
   have : 0 ≤ K * d ^ 2 := by positivity
   nlinarith
 
-end Lipschitz
-
 /-- **Uniqueness of the zero** (Ferreira, Theorem 2 for the majorant `t ↦ K t² / 2 - t`). Let `f`
 have derivative `f' x` at every `x ∈ B(x⋆, κ)`, `f x⋆ = 0`, and let `A` be a continuous linear
 equivalence with `‖A⁻¹ (f' x - A)‖ ≤ K ‖x - x⋆‖` for `x ∈ B(x⋆, κ)`, which forces `f' x⋆ = A` when
 `κ > 0`. With `f' x⋆ = A` this is the case `τ = 0` of the radial Lipschitz condition of
-`TauCeti.newtonSeq_local_quadratic`. Then every zero of `f` in `B(x⋆, min κ (2 / K))` equals `x⋆`.
+`TauCeti.newtonSeq_local_quadratic`. Then `x⋆` is the only zero of `f` in `B(x⋆, min κ (2 / K))`.
 Neither space needs to be complete. -/
 theorem eq_of_mem_ball_of_eq_zero {f : E → F} {f' : E → E →L[ℝ] F} {A : E ≃L[ℝ] F} {κ K : ℝ}
     {xStar z : E} (hf : ∀ x ∈ ball xStar κ, HasFDerivAt f (f' x) x)
@@ -310,20 +349,24 @@ theorem eq_of_mem_ball_of_eq_zero {f : E → F} {f' : E → E →L[ℝ] F} {A : 
       K * ‖x - xStar‖)
     (hzero : f xStar = 0) (hz : z ∈ ball xStar (min κ (2 / K))) (hfz : f z = 0) :
     z = xStar := by
-  obtain ⟨hz, hzK⟩ := lt_min_iff.mp (mem_ball_iff_norm.mp hz)
-  have hs := ball_subset_ball (x := xStar) hz.le
-  have hA : f' xStar = A := by
-    have h := hK xStar (mem_ball_self ((norm_nonneg _).trans_lt hz))
-    simp only [sub_self, norm_zero, mul_zero, norm_le_zero_iff] at h
-    ext v
-    exact sub_eq_zero.mp (A.symm.map_eq_zero_iff.mp (congr($h v)))
-  have : ContinuousSMul ℝ F := A.symm.continuousSMul
-  have h := mem_closedBall_kantorovichRadius_of_eq_zero (L := K) (b := 0) hA (by simp [hzero])
-    (by simpa [dist_eq_norm] using hzK)
-    (fun w hw ↦ hf w (hs hw)) (hf z (mem_ball_iff_norm.mpr hz)).continuousAt.continuousWithinAt
-    (fun w hw ↦ by
-      rw [hA, pow_two, ← mul_assoc]
-      exact ContinuousLinearMap.le_of_opNorm_le _ (hK w (hs hw)) (w - xStar)) hfz
-  simpa using h
+  set e := z - xStar
+  set A' : F →L[ℝ] E := (A.symm : F →L[ℝ] E)
+  rw [mem_ball_iff_norm, lt_min_iff] at hz
+  -- The quadratic mean value inequality for `A⁻¹ ∘ f` on the ball, with `φ = id` and centre `x⋆`,
+  -- gives `‖e‖ ≤ K ‖e‖² / 2`.
+  have key := (convex_ball xStar κ).norm_image_sub_sub_le_of_norm_hasFDerivWithin_sub_le
+    (f := fun y ↦ A' (f y)) (f' := fun y ↦ A' ∘L f' y) (φ := .id ℝ E) (z := xStar) (L := K)
+    (fun y hy ↦ (A'.hasFDerivAt.comp y (hf y hy)).hasFDerivWithinAt)
+    (fun y hy ↦ by simpa [A', comp_sub] using hK y hy)
+    (mem_ball_self ((norm_nonneg _).trans_lt hz.1)) (mem_ball_iff_norm.2 hz.1)
+  simp only [hfz, hzero, map_zero, sub_self, zero_sub, id_apply, norm_neg, norm_zero,
+    zero_add] at key
+  -- So `‖e‖ ≤ K ‖e‖² / 2`, which forces `e = 0` when `‖e‖ < 2 / K`.
+  by_contra hne
+  have h0 : 0 < ‖e‖ := norm_pos_iff.2 (sub_ne_zero.2 hne)
+  have hK0 : 0 < K := (div_pos_iff_of_pos_left two_pos).1 (h0.trans hz.2)
+  have h2 := hz.2
+  rw [lt_div_iff₀ hK0] at h2
+  nlinarith
 
 end TauCeti

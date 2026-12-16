@@ -140,24 +140,29 @@ theorem StarConvex.norm_apply_sub_sub_le_of_affineCovariant {G : Type*}
   simp only [one_smul, _root_.zero_smul, add_sub_cancel, add_zero, sub_zero, zero_add, h] at key
   rwa [map_sub, map_sub, sub_right_comm, div_mul_eq_mul_div]
 
+end AffineCovariant
+
+namespace ContinuousLinearMap
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
+  [NormedSpace ℝ F]
+
 /-- **The affine-covariant remainder estimate.** Let the segment `[x, x⋆]` lie in `D`, `f` have
-derivative `f' y` within `D` at every `y ∈ D`, and let `A : F →L[ℝ] G` satisfy
+derivative `f' y` at every `y ∈ D`, and let `A : F →L[ℝ] G` satisfy
 `‖A ((f'(y) - f'(x)) (y - x))‖ ≤ ω ‖y - x‖²` for `y ∈ D`. Then the first-order Taylor remainder
 satisfies `‖A (f(x⋆) - f(x) - f'(x) (x⋆ - x))‖ ≤ (ω / 2) ‖x⋆ - x‖²`. -/
-theorem ContinuousLinearMap.norm_apply_sub_sub_le_of_affineCovariant {G : Type*}
-    [NormedAddCommGroup G] [NormedSpace ℝ G] {f : E → F} {f' : E → E →L[ℝ] F}
-    {D : Set E} {ω : ℝ} {x xStar : E}
-    (A : F →L[ℝ] G) (hS : segment ℝ x xStar ⊆ D)
-    (hf : ∀ y ∈ D, HasFDerivWithinAt f (f' y) D y)
+theorem norm_apply_sub_sub_le_of_affineCovariant {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace ℝ G] {f : E → F} {f' : E → E →L[ℝ] F} {D : Set E} {ω : ℝ} {x xStar : E}
+    (A : F →L[ℝ] G) (hS : segment ℝ x xStar ⊆ D) (hf : ∀ y ∈ D, HasFDerivAt f (f' y) y)
     (hcov : ∀ y ∈ D, ‖A ((f' y - f' x) (y - x))‖ ≤ ω * ‖y - x‖ ^ 2) :
     ‖A (f xStar - f x - f' x (xStar - x))‖ ≤ ω / 2 * ‖xStar - x‖ ^ 2 := by
   have hz := right_mem_segment ℝ x xStar
   have hs := (convex_segment x xStar).starConvex (left_mem_segment ℝ x xStar)
   exact hs.norm_apply_sub_sub_le_of_affineCovariant A
-    (fun y hy ↦ (hf y (hS hy)).mono hS) (fun y hy ↦ hcov y (hS hy)) (subset_closure hz)
-    (A.comp_hasFDerivWithinAt ((hf _ (hS hz)).mono hS)).continuousWithinAt
+    (fun y hy ↦ (hf y (hS hy)).hasFDerivWithinAt) (fun y hy ↦ hcov y (hS hy))
+    (subset_closure hz) (A.hasFDerivAt.comp xStar (hf _ (hS hz))).continuousAt.continuousWithinAt
 
-end AffineCovariant
+end ContinuousLinearMap
 
 namespace Convex
 

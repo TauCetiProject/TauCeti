@@ -127,7 +127,7 @@ theorem isPredictorOfOrder_tangent {x x' x'' : ℝ → E} {C ε : ℝ}
     _ = C / 2 * |s| ^ 2 := by
       simp [sq, mul_assoc]
 
-variable [AddCommGroup F] [Module ℝ F] [TopologicalSpace F] [IsTopologicalAddGroup F]
+variable [NormedAddCommGroup F] [NormedSpace ℝ F]
 
 /-- **Newton's method from the predicted point.** Fix a parameter value `s` with `|s| ≤ ε`. Let
 `f(·, s)` have invertible derivative `f' s y` at every `y ∈ D`, with

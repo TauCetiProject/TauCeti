@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.SpecificLimits.Normed
 public import TauCeti.Analysis.Calculus.Newton
-import Mathlib.Analysis.Normed.Affine.AddTorsor
 import Mathlib.Topology.Algebra.Module.TransferInstance
 import TauCeti.Analysis.Calculus.MeanValue.Quadratic
 import TauCeti.Analysis.Normed.Group.RelativeApproximation
@@ -26,9 +25,10 @@ for convex `D ∋ x⋆` the zero `x⋆` is the only zero of `f` in `D ∩ B(x⋆
 derivative. The convergence theorem needs neither convexity of `D` nor `x⋆ ∈ D`: the segments
 from the iterates to `x⋆` lie in `B(x⋆, ρ)` apart from their first endpoint.
 
-For `h = x⋆ - x`, the derivative of `g(t) = f'(x)⁻¹ f(x + t h) - t h` is bounded by
-`ω t ‖h‖²`. The mean value inequality gives `‖g(1) - g(0)‖ ≤ (ω / 2) ‖h‖²`. This local
-estimate needs no completeness. Only the source needs a norm.
+The one-step estimate applies the mean value inequality to
+`g(t) = f'(x)⁻¹ (f(x + t h) - f(x) - t f'(x) h)` with `h = x⋆ - x`, whose derivative is bounded by
+`ω t ‖h‖²`, so `‖g(1)‖ ≤ (ω / 2) ‖h‖²`; no integral is used, so neither space needs to be
+complete.
 
 ## Main results
 
@@ -41,8 +41,8 @@ estimate needs no completeness. Only the source needs a norm.
   satisfy the a priori bound `(ω / 2) ‖x_k - x⋆‖ ≤ ((ω / 2) ‖x₀ - x⋆‖) ^ (2 ^ k)`.
 * `TauCeti.newtonSeq_affineCovariant`: the Newton iterates stay in `D`, satisfy the quadratic
   error bound, lie in `B(x⋆, ρ)` from the first step on when `x₀ ≠ x⋆`, and converge to `x⋆`.
-* `TauCeti.eq_of_affineCovariant_of_eq_zero`: a zero `z ∈ B(x⋆, 2 / ω)` with invertible
-  derivative equals `x⋆` if the segment from `z` to `x⋆` lies in `D`.
+* `TauCeti.eq_of_affineCovariant_of_eq_zero`: for convex `D ∋ x⋆`, `x⋆` is the only zero of `f`
+  in `D ∩ B(x⋆, 2 / ω)` with invertible derivative.
 
 ## References
 
@@ -59,6 +59,8 @@ open Filter Metric Set
 open scoped Topology
 
 namespace TauCeti
+
+section
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [AddCommGroup F] [Module ℝ F] [TopologicalSpace F] [IsTopologicalAddGroup F]
@@ -110,22 +112,25 @@ theorem _root_.StarConvex.newtonMap_bounds_of_affineCovariant
   · simpa [B] using he _ hn hc
   · simpa only [hzero, map_zero, zero_sub, norm_neg] using he z hz hc
 
+end
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
+  [NormedSpace ℝ F]
+
 /-- **One affine-covariant Newton step.** Let the segment `[x, x⋆]` lie in `D`, `f` have
-invertible derivative `f' x` at `x` and derivative `f' y` within `D` at every `y ∈ D`, and assume
+derivative `f' y` at every `y ∈ D`, `f' x` be invertible, and
 `‖f'(x)⁻¹ (f'(y) - f'(x)) (y - x)‖ ≤ ω ‖y - x‖²` for `y ∈ D`. If `x⋆` is a zero of `f`, then
 `‖newtonMap f x - x⋆‖ ≤ (ω / 2) ‖x - x⋆‖²`. -/
 theorem norm_newtonMap_sub_le_of_affineCovariant {f : E → F} {f' : E → E →L[ℝ] F} {D : Set E}
-    {ω : ℝ} {x xStar : E} (hS : segment ℝ x xStar ⊆ D) (hfx : HasFDerivAt f (f' x) x)
-    (hf : ∀ y ∈ D, HasFDerivWithinAt f (f' y) D y)
+    {ω : ℝ} {x xStar : E} (hS : segment ℝ x xStar ⊆ D) (hf : ∀ y ∈ D, HasFDerivAt f (f' y) y)
     (hinv : (f' x).IsInvertible)
     (hcov : ∀ y ∈ D, ‖(f' x).inverse ((f' y - f' x) (y - x))‖ ≤ ω * ‖y - x‖ ^ 2)
     (hzero : f xStar = 0) :
     ‖newtonMap f x - xStar‖ ≤ ω / 2 * ‖x - xStar‖ ^ 2 := by
   have key := (f' x).inverse.norm_apply_sub_sub_le_of_affineCovariant hS hf hcov
-  have : T2Space F := hinv.choose.toHomeomorph.t2Space
-  have : ContinuousSMul ℝ F := hinv.choose.symm.continuousSMul
+  have hfx : fderiv ℝ f x = f' x := (hf x (hS (left_mem_segment ℝ x xStar))).fderiv
   have h1 : (f' x).inverse (f xStar - f x - f' x (xStar - x)) = newtonMap f x - xStar := by
-    rw [newtonMap_def, hfx.fderiv]
+    rw [newtonMap_def, hfx]
     simp only [hzero, zero_sub, map_sub, map_neg, hinv.inverse_apply_self]
     abel
   rwa [h1, norm_sub_rev xStar] at key
@@ -165,17 +170,17 @@ theorem newtonSeq_mem_and_norm_sub_le_of_affineCovariant {f : E → F} {f' : E �
   obtain ⟨hω, hq0, hq1⟩ := affineCovariant_rate (norm_nonneg _) hρ
   have hstep (y : E) (hy : y ∈ D) (hyρ : ‖y - xStar‖ ≤ ρ) :
       ‖newtonMap f y - xStar‖ ≤ ω / 2 * ‖y - xStar‖ ^ 2 := by
-    refine norm_newtonMap_sub_le_of_affineCovariant ?_ (hf y hy)
-      (fun w hw ↦ (hf w hw).hasFDerivWithinAt) (hinv y hy) (hcov y hy) hzero
+    refine norm_newtonMap_sub_le_of_affineCovariant ?_ hf (hinv y hy) (hcov y hy) hzero
     rcases (norm_nonneg (y - xStar)).eq_or_lt with h0 | h0
     · rw [← sub_eq_zero.1 (norm_eq_zero.1 h0.symm), segment_same]
       exact singleton_subset_iff.2 hy
-    rw [segment_eq_image_lineMap]
+    rw [segment_eq_image']
     rintro _ ⟨t, ⟨ht0, ht1⟩, rfl⟩
     rcases ht0.eq_or_lt with rfl | ht0
     · simpa using hy
-    refine hball (mem_ball.2 ?_)
-    rw [dist_lineMap_right, Real.norm_of_nonneg (sub_nonneg.mpr ht1), dist_eq_norm]
+    refine hball (mem_ball_iff_norm.2 ?_)
+    rw [show y + t • (xStar - y) - xStar = (1 - t) • (y - xStar) by module, norm_smul,
+      Real.norm_of_nonneg (by linarith)]
     nlinarith
   -- the a priori bound at step `k` keeps the iterate within distance `ρ` of `x⋆`
   have hle (y : E) (k : ℕ) (hy : ω / 2 * ‖y - xStar‖ ≤ (ω / 2 * ρ) ^ 2 ^ k) : ‖y - xStar‖ ≤ ρ :=
@@ -238,19 +243,19 @@ theorem newtonSeq_affineCovariant {f : E → F} {f' : E → E →L[ℝ] F} {D : 
     linarith [(H k).2.2]
 
 /-- **Uniqueness of the zero** (Deuflhard–Hohmann, Theorem 4.10; Deuflhard, Theorem 2.3). Let `D`
-contain the segment joining zeros `z` and `x⋆` of `f`. Suppose `f` has derivative `f' x` within
-`D` at every `x ∈ D`. If `z ∈ B(x⋆, 2 / ω)`, `f' z` is invertible and
-`‖f'(z)⁻¹ (f'(y) - f'(z)) (y - z)‖ ≤ ω ‖y - z‖²` for `y ∈ D`, then `z = x⋆`. -/
+be convex, `f` have derivative `f' x` at every `x ∈ D`, and let `x⋆ ∈ D` be a zero of `f`. Then
+every zero `z ∈ D ∩ B(x⋆, 2 / ω)` of `f` with invertible `f' z` and
+`‖f'(z)⁻¹ (f'(y) - f'(z)) (y - z)‖ ≤ ω ‖y - z‖²` for `y ∈ D` equals `x⋆`; the sources assume
+both conditions at every point of `D`. -/
 theorem eq_of_affineCovariant_of_eq_zero {f : E → F} {f' : E → E →L[ℝ] F} {D : Set E} {ω : ℝ}
-    {xStar z : E} (hS : segment ℝ z xStar ⊆ D)
-    (hf : ∀ x ∈ D, HasFDerivWithinAt f (f' x) D x)
-    (hzero : f xStar = 0) (hinv : (f' z).IsInvertible)
+    {xStar z : E} (hDc : Convex ℝ D) (hf : ∀ x ∈ D, HasFDerivAt f (f' x) x)
+    (hxStar : xStar ∈ D) (hzero : f xStar = 0) (hz : z ∈ D) (hinv : (f' z).IsInvertible)
     (hcov : ∀ y ∈ D, ‖(f' z).inverse ((f' y - f' z) (y - z))‖ ≤ ω * ‖y - z‖ ^ 2)
     (hzb : z ∈ ball xStar (2 / ω)) (hfz : f z = 0) :
     z = xStar := by
-  have hs := (f' z).inverse.norm_apply_sub_sub_le_of_affineCovariant hS hf hcov
-  rw [hzero, hfz, sub_self, zero_sub, map_neg, hinv.inverse_apply_self, norm_neg,
-    norm_sub_rev xStar] at hs
+  have hs := norm_newtonMap_sub_le_of_affineCovariant (hDc.segment_subset hz hxStar) hf hinv hcov
+    hzero
+  rw [newtonMap_eq_self_of_eq_zero hfz] at hs
   rw [mem_ball_iff_norm] at hzb
   by_contra hne
   have h0 : 0 < ‖z - xStar‖ := norm_pos_iff.2 (sub_ne_zero.2 hne)

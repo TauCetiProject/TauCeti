@@ -128,8 +128,8 @@ theorem norm_gaussNewtonMap_sub_le {f : E → F} {f' : E → E →L[ℝ] F} {D :
     ((f' x : E →L[ℝ] F) : E →ₗ[ℝ] F).moorePenroseInverse
   have hP (v : E) : P (f' x v) = v :=
     LinearMap.congr_fun (LinearMap.moorePenroseInverse_comp_of_injective _ (hinj x hx)) v
-  have key := P.norm_apply_sub_sub_le_of_affineCovariant (hDc.segment_subset hx hxStar)
-    (fun y hy ↦ (hf y hy).hasFDerivWithinAt) (hcov x hx)
+  have key := P.norm_apply_sub_sub_le_of_affineCovariant (hDc.segment_subset hx hxStar) hf
+    (fun y hy ↦ hcov x hx y hy)
   -- `x₊ - x⋆ = P (f x⋆ - f x - f'(x) (x⋆ - x)) - P (f x⋆)`
   have h1 : gaussNewtonMap f x - xStar = P (f xStar - f x - f' x (xStar - x)) - P (f xStar) := by
     rw [gaussNewtonMap_def, (hf x hx).fderiv]
