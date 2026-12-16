@@ -86,13 +86,7 @@ isomorphism `e : F ⋙ G ≅ F'`
 (`CategoryTheory.Functor.map_cubeComplexι_comp_mapCubeComplexIso_hom_f`). -/
 def mapCubeComplexIso (e : F ⋙ G ≅ F') :
     (G.mapHomologicalComplex (ComplexShape.up ℤ)).obj F.cubeComplex ≅ F'.cubeComplex :=
-  G.mapCubeComplexIsoSelf F ≪≫
-    { hom := NatTrans.cubeComplexMap e.hom
-      inv := NatTrans.cubeComplexMap e.inv
-      hom_inv_id := by
-        rw [← NatTrans.cubeComplexMap_comp, e.hom_inv_id, NatTrans.cubeComplexMap_id]
-      inv_hom_id := by
-        rw [← NatTrans.cubeComplexMap_comp, e.inv_hom_id, NatTrans.cubeComplexMap_id] }
+  G.mapCubeComplexIsoSelf F ≪≫ (cubeComplexFunctor D ι).mapIso e
 
 /-- On the vertex `F(S)`, the comparison `CategoryTheory.Functor.mapCubeComplexIso` is the
 component of `e : F ⋙ G ≅ F'` at `S`: it sends `G` of the inclusion of `F(S)` to the component of
@@ -102,8 +96,8 @@ lemma map_cubeComplexι_comp_mapCubeComplexIso_hom_f (e : F ⋙ G ≅ F') {r : �
     (S : {S : Finset ι // (#S : ℤ) = r}) :
     G.map (F.cubeComplexι S) ≫ (G.mapCubeComplexIso e).hom.f r =
       e.hom.app S.val ≫ F'.cubeComplexι S := by
-  rw [mapCubeComplexIso, Iso.trans_hom, HomologicalComplex.comp_f,
-    ← NatTrans.ι_cubeComplexMap_f, ← Category.assoc]
+  dsimp only [mapCubeComplexIso, Iso.trans_hom, cubeComplexFunctor, Functor.mapIso]
+  rw [HomologicalComplex.comp_f, ← NatTrans.ι_cubeComplexMap_f, ← Category.assoc]
   exact congrArg (· ≫ _) (G.map_cubeComplexι_comp_mapCubeComplexXIso_hom F S)
 
 /-- The inverse comparison `CategoryTheory.Functor.mapCubeComplexIso` sends the inclusion of the

@@ -87,10 +87,8 @@ extension of the quantum piece of the circle tensor, which preserves the enhance
 def khovanovComplexBaseChangeIso (j : ℤ) :
     (complexBaseChange f).obj (D.khovanovComplex hD R j) ≅ D.khovanovComplex hD S j :=
   (complexBaseChange f).mapIso (eqToIso (D.khovanovComplex_apply hD R j)) ≪≫
-    -- Extending scalars and restricting along `embeddingUpAdd n₋` commute on the nose: in each
-    -- degree `i`, both composites have the scalar extension of the term of degree `i + n₋` and of
-    -- its differential, so the components are identities.
-    HomologicalComplex.Hom.isoOfComponents (fun _ ↦ Iso.refl _) (by simp) ≪≫
+    (ComplexShape.embeddingUpAdd (D.negativeCrossingCount : ℤ)).mapRestrictionIso
+      (ModuleCat.extendScalars f) _ ≪≫
     ((ComplexShape.embeddingUpAdd (D.negativeCrossingCount : ℤ)).restrictionFunctor
       (ModuleCat.{u} S)).mapIso
         ((ModuleCat.extendScalars f).mapCubeComplexIso
@@ -108,16 +106,17 @@ theorem map_khovanovComplexι_comp_khovanovComplexBaseChangeIso_hom_f (j : ℤ) 
       (D.toPDCode.resolutionCubeBaseChangeIso hD f _).hom.app T.val ≫
         D.khovanovComplexι hD S j T := by
   simp only [khovanovComplexBaseChangeIso, Iso.trans_hom, comp_f, Functor.mapIso_hom,
-    eqToIso.hom, Hom.isoOfComponents_hom_f, Iso.refl_hom, Category.id_comp,
+    eqToIso.hom, ComplexShape.Embedding.mapRestrictionIso_hom_f,
     ComplexShape.Embedding.restrictionFunctor_map,
     restrictionMap_f' _ (ComplexShape.embeddingUpAdd _) (ComplexShape.embeddingUpAdd_f _ i),
     restrictionXIso, eqToIso.inv, eqToHom_f, eqToHom_map, khovanovComplexι_def, Functor.map_comp,
     Category.assoc, eqToHom_trans_assoc]
-  -- The remaining `eqToHom`s compare the term in degree `i` of the restricted complex with the cube
-  -- term of height `i + n₋`. These agree once the terms of the mapped complexes are unfolded, so
-  -- the `eqToHom`s become identities.
-  dsimp only [Functor.mapHomologicalComplex_obj_X]
-  simp only [eqToHom_refl, Category.id_comp, eqToHom_trans,
+  -- The remaining `eqToHom`s and the identity component of `mapRestrictionIso` compare the term
+  -- in degree `i` of the restricted complex with the cube term of height `i + n₋`. These agree
+  -- once the terms of the mapped and restricted complexes are unfolded, so they become identities.
+  dsimp only [Functor.mapHomologicalComplex_obj_X, ComplexShape.Embedding.restrictionFunctor_obj,
+    HomologicalComplex.restriction_X]
+  simp only [eqToHom_refl, Category.id_comp, eqToHom_trans, eqToHom_trans_assoc,
     Functor.map_cubeComplexι_comp_mapCubeComplexIso_hom_f_assoc]
 
 /-- On the state `T`, the inverse change of coefficients for the Khovanov complex is the inverse
