@@ -11,9 +11,6 @@ import Mathlib.Tactic.NoncommRing
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.Data.SignType.Parity
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.RankOne
-import TauCeti.LinearAlgebra.Matrix.Determinant.Reindex
-import TauCeti.LinearAlgebra.Matrix.Trace.Basic
-import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
 import TauCeti.LinearAlgebra.SymplecticGroup
 
 /-!
