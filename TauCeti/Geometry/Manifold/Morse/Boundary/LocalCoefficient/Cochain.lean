@@ -140,7 +140,7 @@ public section
 open CategoryTheory Limits Set
 open scoped ContDiff Manifold
 
-universe u w uE uM
+universe u w uE uM w'
 
 namespace TauCeti
 
@@ -260,7 +260,8 @@ The map on families uses only the fibre identifications. The Morse hypothesis en
 identify the degrees, and compatibility with the differentials is proved below. -/
 
 variable {S : Type u} [Ring S] (hf : IsMorse 𝓘(ℝ, E) f)
-  {L N : LocalCoefficientSystem.{u, uM, w} S (TopCat.of M)}
+  {L : LocalCoefficientSystem.{u, uM, w} S (TopCat.of M)}
+  {N : LocalCoefficientSystem.{u, uM, w'} S (TopCat.of M)}
   (e : ∀ q : criticalPoints 𝓘(ℝ, E) (-f),
     N.obj (FundamentalGroupoid.mk (q : M)) ≃ₗ[S] L.obj (FundamentalGroupoid.mk (q : M)))
 
@@ -285,10 +286,12 @@ theorem apply_twistedMorseCochainToNegChainEquiv_apply
     e q (twistedMorseCochainToNegChainEquiv e a q) =
       ((-1 : ℤ) ^ (manifoldMorseIndex 𝓘(ℝ, E) f q + 1).choose 2) •
         a (Set.equivOfEq criticalPoints_neg q) := by
-  -- Inverse reindexing evaluates the family at the same underlying point.
-  change e q ((((-1 : ℤˣ) ^ (manifoldMorseIndex 𝓘(ℝ, E) f q + 1).choose 2 : ℤˣ) : ℤ) •
-    (e q).symm (a (Set.equivOfEq criticalPoints_neg q))) = _
-  rw [Units.val_pow_eq_pow_val, Units.val_neg, Units.val_one, map_zsmul]
+  simp only [twistedMorseCochainToNegChainEquiv, LinearEquiv.trans_apply]
+  -- `simp` cannot match the application lemmas across the two fibres. They agree after
+  -- unfolding `Set.equivOfEq`, which preserves the underlying point, so use `erw` here.
+  erw [LinearEquiv.piCongrRight_apply, LinearEquiv.piCongrLeft_symm_apply,
+    LinearEquiv.smul_apply _ (e q).symm]
+  simp only [Units.val_pow_eq_pow_val, Units.val_neg, Units.val_one, map_zsmul]
   exact congrArg _ ((e q).apply_symm_apply (a (Set.equivOfEq criticalPoints_neg q)))
 
 include hf
@@ -985,7 +988,10 @@ section Comparison
 
 variable {S : Type u} [Ring S] {hX : IsAdaptedPseudoGradient f X} {𝔬 : MorseOrientation f X}
   {𝔬' : MorseOrientation (-f) (-X)} (hf : IsMorse 𝓘(ℝ, E) f)
-  {L N : LocalCoefficientSystem.{u, uM, w} S (TopCat.of M)}
+  {L : LocalCoefficientSystem.{u, uM, w} S (TopCat.of M)}
+  -- Leave the fibre universe of `N` independent until the maps of complexes need a common target
+  -- category of modules.
+  {N : LocalCoefficientSystem.{u, uM, _} S (TopCat.of M)}
 
 /-- **The sign `(-1) ^ ((ind + 1).choose 2)` against the coboundary.** Multiplying the value of a
 cochain at each critical point `q` by `(-1) ^ ((ind q + 1).choose 2)` before taking the coboundary

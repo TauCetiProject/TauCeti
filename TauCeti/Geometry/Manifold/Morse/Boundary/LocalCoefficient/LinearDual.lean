@@ -405,10 +405,10 @@ namespace IsMorseSmale
 
 section PoincareDuality
 
-variable {S : Type (max uM uE)} [CommRing S] {hX : IsAdaptedPseudoGradient f X}
+variable {S : Type (max uM w)} [CommRing S] {hX : IsAdaptedPseudoGradient f X}
   (hMS : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f) {𝔬 : MorseOrientation f X}
   {𝔬' : MorseOrientation (-f) (-X)}
-  {L N : LocalCoefficientSystem.{max uM uE, uM, max uM uE} S (TopCat.of M)}
+  {L N : LocalCoefficientSystem.{max uM w, uM, max uM w} S (TopCat.of M)}
   -- The local system `N` on `M`, with fibres at the critical points identified with the dual fibres
   -- of `L` by `e`.
   (e : ∀ q : criticalPoints 𝓘(ℝ, E) (-f),

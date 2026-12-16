@@ -239,7 +239,10 @@ section Comparison
 
 variable {S : Type u} [Ring S] {hX : IsAdaptedPseudoGradient f X} {𝔬 : MorseOrientation f X}
   {𝔬' : MorseOrientation (-f) (-X)} (hf : IsMorse 𝓘(ℝ, E) f)
-  {L N : LocalCoefficientSystem.{u, uM, w} S (TopCat.of M)}
+  {L : LocalCoefficientSystem.{u, uM, w} S (TopCat.of M)}
+  -- Leave the fibre universe of `N` independent until the maps of complexes need a common target
+  -- category of modules.
+  {N : LocalCoefficientSystem.{u, uM, _} S (TopCat.of M)}
   (e : ∀ q : criticalPoints 𝓘(ℝ, E) (-f),
     N.obj (FundamentalGroupoid.mk (q : M)) ≃ₗ[S] L.obj (FundamentalGroupoid.mk (q : M)))
 

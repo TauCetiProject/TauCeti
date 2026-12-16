@@ -54,9 +54,10 @@ local-coefficient counterparts of
 and `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.signedMorseCohomologyEquivNegHomology`, which
 start from the integral Morse cochains `Hom_ℤ(CM_*(f; ℤ), R)` rather than from the dual of the
 Morse complex with coefficients in `L`; the comparison of the two cochain models for constant
-coefficients is not treated here. The coefficient ring and the fibres of `L` are taken in the
-universe of `M` and its model space, so that both complexes are complexes of `S`-modules in one
-category.
+coefficients is not treated here. The comparison on families allows the ring and the two
+systems of fibres to live in independent universes. The two complexes must live in the same
+module category. For the two geometric applications the ring and fibres live in the maximum of
+the universes of `M` and its model space.
 
 ## Main declarations
 
@@ -90,7 +91,7 @@ public section
 open CategoryTheory Limits Module
 open scoped ContDiff Manifold
 
-universe uE uM
+universe uE uM w
 
 namespace TauCeti
 
@@ -102,18 +103,20 @@ variable {E : Type uE} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 namespace IsAdaptedPseudoGradient
 
 variable {hX : IsAdaptedPseudoGradient f X} {𝔬 : MorseOrientation f X} (hf : IsMorse 𝓘(ℝ, E) f)
-  {S : Type (max uM uE)} [CommRing S]
-  {L : LocalCoefficientSystem.{max uM uE, uM, max uM uE} S (TopCat.of M)}
 
 /-! ### A transposed boundary of `-f` -/
 
 section Transpose
 
+-- Before passing to the dual complex, the ring and the two fibre universes are independent.
+-- The complex of forms lives in the module category at the universe of the ring.
+variable {S : Type _} [CommRing S] {L : LocalCoefficientSystem.{_, uM, w} S (TopCat.of M)}
+
 -- The local system `N` on `M`, with fibres at the critical points identified with the dual fibres
 -- of `L` by `e`, and the hypothesis `htr` that under these identifications the boundary of `-f`
 -- with coefficients in `N` is the signed transpose of the boundary of `f` with coefficients in `L`.
 variable {𝔬' : MorseOrientation (-f) (-X)}
-  {N : LocalCoefficientSystem.{max uM uE, uM, max uM uE} S (TopCat.of M)}
+  {N : LocalCoefficientSystem.{_, uM, _} S (TopCat.of M)}
   (e : ∀ q : criticalPoints 𝓘(ℝ, E) (-f),
     N.obj (FundamentalGroupoid.mk (q : M)) ≃ₗ[S] Dual S (L.obj (FundamentalGroupoid.mk (q : M))))
   (htr : ∀ c p, e p ((hX.neg hf).twistedMorseBoundary 𝔬' N hf.neg c p) =
@@ -431,6 +434,9 @@ theorem twistedMorseCohomologyEquivNegHomology_homologyπ {i k : ℤ}
 end Complex
 
 end Transpose
+
+variable {S : Type (max uM uE)} [CommRing S]
+  {L : LocalCoefficientSystem.{max uM uE, uM, max uM uE} S (TopCat.of M)}
 
 /-! ### Poincaré duality on oriented manifolds, with coefficients in `L^∨` -/
 
