@@ -116,19 +116,17 @@ elements of the multiset `s`, is `s.countPerms`, the multinomial coefficient of 
 of `s`. -/
 theorem natCard_coe_eq_countPerms {α : Type*} [DecidableEq α] (s : Multiset α) :
     Nat.card {l : List α // (l : Multiset α) = s} = s.countPerms := by
-  let e : {v : Fin s.card → α // Finset.univ.val.map v = s} →
-      {l : List α // (l : Multiset α) = s} := fun v ↦
-    ⟨List.ofFn v.val, by rw [← Fin.univ_val_map]; exact v.property⟩
-  have he : Function.Bijective e := ⟨fun v w h ↦
-      Subtype.ext (List.ofFn_injective (congrArg Subtype.val h)), fun l ↦ by
-    have hlen : l.val.length = s.card := by rw [← Multiset.coe_card, l.property]
-    have hlist : List.ofFn (fun i : Fin s.card ↦ l.val.get (Fin.cast hlen.symm i)) = l.val :=
-      (List.ofFn_congr hlen l.val.get).symm.trans (List.ofFn_get l.val)
-    exact ⟨⟨fun i : Fin s.card ↦ l.val.get (Fin.cast hlen.symm i), by
-      rw [Fin.univ_val_map, hlist]; exact l.property⟩, Subtype.ext hlist⟩⟩
+  let e : {v : Fin s.card → α // Finset.univ.val.map v = s} ≃
+      {l : List α // (l : Multiset α) = s} :=
+    ((Equiv.vectorEquivFin α s.card).symm.subtypeEquiv fun v ↦ by
+      rw [Fin.univ_val_map, ← List.Vector.toList_ofFn]
+      unfold Equiv.vectorEquivFin
+      rfl).trans
+      (Equiv.subtypeSubtypeEquivSubtype fun h ↦ by
+        rw [← Multiset.coe_card, h])
   have hcard := Nat.card_subtype_map_univ_eq_mul_prod_factorial
     (X := Fin s.card) (σ := s) (by simp)
-  rw [Fintype.card_fin, ← Nat.card_congr (Equiv.ofBijective e he).symm] at hcard
+  rw [Fintype.card_fin, ← Nat.card_congr e.symm] at hcard
   have hmult : s.countPerms * (∏ y ∈ s.toFinset, Nat.factorial (s.count y)) =
       Nat.factorial s.card := by
     rw [Multiset.countPerms, Finsupp.multinomial_eq, Nat.mul_comm]

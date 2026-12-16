@@ -40,7 +40,7 @@ each code is counted `n` times, and codes are the degree words of forests by
 `List.isForestCode_iff_existsUnique`. The double count holds for words restricted by any predicate
 closed under rotation, such as a prescribed number of vertices with each number of children.
 Taking this predicate to be equality of every letter count with a finitely supported degree type
-`m` gives `TauCeti.PlaneForest.mul_card_planeForest_count_degrees`: the words are then the
+`m` gives `Finsupp.mul_card_planeForest_count_degrees`: the words are then the
 orderings of the multiset of degrees, whose number is `m.multinomial`
 (`Multiset.natCard_coe_eq_countPerms`).
 
@@ -57,7 +57,7 @@ orderings of the multiset of degrees, whose number is `m.multinomial`
 * `TauCeti.PlaneForest.mul_card_planeForest_size`: for `r ≤ n`, `n` times the number of forests of
   `r` trees with `n` vertices is `r * Nat.choose (2 * n - r - 1) (n - 1)`; for `n ≥ 1`, this gives
   the number of such forests by division.
-* `TauCeti.PlaneForest.mul_card_planeForest_count_degrees`: for a type `m` with `n` vertices
+* `Finsupp.mul_card_planeForest_count_degrees`: for a type `m` with `n` vertices
   whose degree sum plus `r` is `n`, `n` times the number of forests of `r` trees with `n` vertices
   having `m k` vertices with `k` children for every `k` is `r * m.multinomial`; for `n ≥ 1`, this
   gives the number of such forests by division.
@@ -236,6 +236,12 @@ theorem mul_card_planeForest_size {r n : ℕ} (hrn : r ≤ n) :
       apply Nat.choose_symm_of_eq_add
       omega
 
+end TauCeti.PlaneForest
+
+namespace Finsupp
+
+open TauCeti TauCeti.PlaneForest
+
 /-- The number of plane forests by type, in multiplied form. Let `m : ℕ →₀ ℕ` be a type with `n`
 vertices (`hcard`) and degree sum plus `r` equal to `n` (`hdeg`). Then `n` times the number of
 plane forests of `r` trees with `n` vertices having exactly `m k` vertices with `k` children for
@@ -274,4 +280,4 @@ theorem mul_card_planeForest_count_degrees {r n : ℕ} (m : ℕ →₀ ℕ)
     _ = (Finsupp.toMultiset m).countPerms := Multiset.natCard_coe_eq_countPerms _
     _ = m.multinomial := by rw [Multiset.countPerms, Finsupp.toMultiset_toFinsupp]
 
-end TauCeti.PlaneForest
+end Finsupp
