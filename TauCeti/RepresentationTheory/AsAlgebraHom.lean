@@ -83,6 +83,7 @@ the group algebra to the vanishing of the norm map.
   the action of the monoid algebra.
 * `Representation.asAlgebraHom_quotient_mk`: the action on a quotient representation is induced
   by the action on the representation.
+* `Subrepresentation.asAlgebraHom_quotient_mk`: the same for the quotient by a subrepresentation.
 * `Representation.asAlgebraHom_eq_zero_of_mul_single_eq_neg`: with doubling injective on `V`, an
   algebra element negated by right multiplication by an element fixing `v` annihilates `v`.
 * `Representation.asAlgebraHom_sum_single_one`: for a finite group, the norm element
@@ -422,6 +423,25 @@ theorem asAlgebraHom_sum_single_one (ρ : Representation k G V) :
 end Norm
 
 end Representation
+
+namespace Subrepresentation
+
+section Quotient
+
+variable {k G V : Type*} [CommRing k] [Monoid G] [AddCommGroup V] [Module k V]
+  {ρ : Representation k G V} (ρ' : Subrepresentation ρ)
+
+/-- **The monoid-algebra action on the quotient by a subrepresentation** is induced by the action
+on the representation: `x` sends the class of `v` to the class of `x · v`. -/
+@[simp]
+theorem asAlgebraHom_quotient_mk (x : MonoidAlgebra k G) (v : V) :
+    ρ'.quotient.asAlgebraHom x (Submodule.Quotient.mk v) =
+      Submodule.Quotient.mk (ρ.asAlgebraHom x v) :=
+  ρ.asAlgebraHom_quotient_mk _ _ x v
+
+end Quotient
+
+end Subrepresentation
 
 namespace TauCeti.RepresentationTheory
 
