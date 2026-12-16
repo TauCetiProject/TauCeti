@@ -30,6 +30,8 @@ number field, this identifies `H¹(G_{K,S}, M)` with the classes of `H¹(G_K, M)
 
 ## Main results
 
+* `TauCeti.ContCohomology.smul_eq_self_of_map_eq_one`: if `G` acts through `r`, the elements `r`
+  sends to `1` act trivially.
 * `TauCeti.ContCohomology.descendZ1Along_apply`: the descent takes the value `z g` at `r g`.
 * `TauCeti.ContCohomology.explicitMap1_descendZ1Along`: pulling the descent back along `r` returns
   the class of `z`.
@@ -44,6 +46,13 @@ public section
 open Topology
 
 namespace TauCeti.ContCohomology
+
+/-- If `G` acts on `M` through `r`, that is `r g • m = g • m`, then every element of `G` that `r`
+sends to `1` acts trivially on `M`. -/
+theorem smul_eq_self_of_map_eq_one {F G H M : Type*} [Monoid H] [MulAction H M] [SMul G M]
+    [FunLike F G H] {r : F} (hsmul : ∀ (g : G) (m : M), r g • m = g • m) {g : G} (hg : r g = 1)
+    (m : M) : g • m = m := by
+  rw [← hsmul, hg, one_smul]
 
 section Descent
 
@@ -143,9 +152,12 @@ exactly those whose restriction to the kernel of `r` vanishes. -/
 theorem range_explicitMap1_eq_ker_explicitRes1 (hr : IsQuotientMap r) :
     (explicitMap1 H M G M r (AddMonoidHom.id M) continuous_id hsmul).range =
       (explicitRes1 G M r.toMonoidHom.ker).ker := by
+  have hk1 (k : r.toMonoidHom.ker) : r k = 1 := by
+    simpa only [ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass] using
+      MonoidHom.mem_ker.1 k.property
   -- the kernel of `r` acts trivially, so restriction to it detects vanishing of a cocycle there
-  have hker (k : r.toMonoidHom.ker) (m : M) : (k : G) • m = m := by
-    rw [← hsmul, show r k = 1 from k.property, one_smul]
+  have hker (k : r.toMonoidHom.ker) (m : M) : (k : G) • m = m :=
+    smul_eq_self_of_map_eq_one hsmul (hk1 k) m
   ext x
   induction x using QuotientAddGroup.induction_on with
   | H z =>
@@ -159,10 +171,7 @@ theorem range_explicitMap1_eq_ker_explicitRes1 (hr : IsQuotientMap r) :
       -- and coboundaries vanish on the kernel since it acts trivially
       rw [explicitMap1_mk, H1pi_eq_iff, mem_B1_iff] at hy
       obtain ⟨m, hm⟩ := hy
-      have hk := hm k
-      rw [hker, sub_self, Pi.sub_apply, cocyclesMap1_apply, AddMonoidHom.id_apply,
-        show r k = 1 from k.property, map_one_of_mem_Z1 w.property, zero_sub, zero_eq_neg] at hk
-      exact hk
+      simpa [hker, cocyclesMap1_apply, hk1 k, map_one_of_mem_Z1 w.property, eq_comm] using hm k
 
 end InflationRestriction
 

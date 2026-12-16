@@ -32,9 +32,7 @@ identifies `H¹(G_{K,S}, M)` with the classes of `H¹(G_K, M)` unramified outsid
 Consequently a Selmer group of `G_{K,S}` whose local conditions are given at the places of `S`
 (or at any other local groups factoring through `G_K`) is the group of classes of `H¹(K, M)`
 satisfying the same local conditions and unramified at every finite place outside `S`
-(`TauCeti.RestrictedRamification.map_selmerGroup_compGroupHom_restrictionS`). This is how the
-Selmer groups of Iwasawa theory, defined in `H¹(K, M)` by local conditions at every place, are
-computed in the cohomology of `G_{K,S}`.
+(`TauCeti.RestrictedRamification.map_selmerGroup_compGroupHom_restrictionS`).
 
 ## Main definitions
 
@@ -182,8 +180,8 @@ theorem range_explicitMap1_restrictionS [T1Space M] :
   -- the kernel of `G_K → G_{K,S}` acts trivially on `M`, in particular so does every inertia
   -- group outside `S`
   have hker {σ : AbsoluteGaloisGroup K} (hσ : restrictionS K (SeparableClosure K) S σ = 1)
-      (m : M) : σ • m = m := by
-    rw [← hsmul, hσ, one_smul]
+      (m : M) : σ • m = m :=
+    smul_eq_self_of_map_eq_one hsmul hσ m
   have hI {v : HeightOneSpectrum (𝓞 K)} (hv : v ∉ S)
       (τ : SeparableClosure K →ₐ[K] SeparableClosure (v.adicCompletion K))
       (σ : (separableClosureInertiaSubgroup (v.adicCompletion K)).map
