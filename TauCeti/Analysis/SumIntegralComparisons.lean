@@ -434,9 +434,8 @@ theorem TauCeti.summable_int_add_sq_add_sq_rpow_neg (a b : ℝ) {s : ℝ} (hs : 
   calc (((n : ℝ) + a) ^ 2 + b ^ 2) ^ (-s) ≤ (((n : ℝ) + a) ^ 2) ^ (-s) :=
         Real.rpow_le_rpow_of_nonpos hpos (le_add_of_nonneg_right (sq_nonneg b)) (by linarith)
     _ = 1 / |(n : ℝ) + a| ^ (2 * s) := by
-        rw [← sq_abs, ← Real.rpow_natCast, ← Real.rpow_mul (abs_nonneg _), one_div,
-          ← Real.rpow_neg (abs_nonneg _)]
-        norm_num
+        rw [← sq_abs, ← Real.rpow_natCast_mul (abs_nonneg _)]
+        simp [Real.rpow_neg (abs_nonneg _)]
 
 open Real in
 /-- For `s > 1/2`, the integer sum of the `s`-th power of the translated Cauchy kernel

@@ -53,6 +53,9 @@ as `1 < re s`.
 
 * `TauCeti.UpperHalfPlane.tsum_cosh_dist_smul_rpow_neg_le`: the lattice-point estimate above,
   with the summability `TauCeti.UpperHalfPlane.summable_cosh_dist_smul_rpow_neg`.
+* `TauCeti.UpperHalfPlane.tendsto_cosh_dist_smul_cofinite_atTop`,
+  `TauCeti.UpperHalfPlane.finite_setOf_dist_smul_le`: the orbit `Γ₀(N) w` is locally finite, with
+  finitely many points in each hyperbolic ball.
 * `TauCeti.UpperHalfPlane.summable_norm_pointPairInvariant_smul` and
   `TauCeti.UpperHalfPlane.hasSum_automorphicGreen`: absolute convergence of the defining series
   for `1 < re s`.
@@ -155,10 +158,8 @@ private theorem majorant_nonneg (N : ℕ) (z w : ℍ) (σ : ℝ) (p : CosetT N �
 private theorem cosh_dist_smul_rpow_neg_le_majorant (N : ℕ) (z w : ℍ) {σ : ℝ} (hσ : 0 ≤ σ)
     (γ : Gamma0Projective N) :
     Real.cosh (dist z ((γ : PSL(2, ℤ)) • w)) ^ (-σ) ≤ majorant N z w σ (cosetIndex γ) := by
-  -- `PSL(2, ℤ)` acts by isometries, through `PSL(2, ℝ)`
   have hdist : dist z ((γ : PSL(2, ℤ)) • w) = dist ((γ : PSL(2, ℤ))⁻¹ • z) w := by
-    rw [← dist_smul (psl2zToPSL2R (γ : PSL(2, ℤ))⁻¹), psl2zToPSL2R_smul, psl2zToPSL2R_smul,
-      inv_smul_smul]
+    rw [← dist_smul ((γ : PSL(2, ℤ))⁻¹) z, inv_smul_smul]
   rw [hdist, inv_smul_eq_vadd_cosetPoint]
   refine (cosh_dist_vadd_rpow_neg_le _ w _ hσ).trans_eq ?_
   have hζ := (cosetPoint z (cosetIndex γ).1).im_pos
@@ -223,8 +224,9 @@ theorem tsum_cosh_dist_smul_rpow_neg_le (N : ℕ) (z w : ℍ) {σ : ℝ} (hσ : 
         rw [tsum_mul_right, tsum_mul_left, realAnalyticEisenstein_def]
         ring
 
-/-- Only finitely many points of the orbit `Γ₀(N) w` lie in each hyperbolic ball around `z`. -/
-private theorem tendsto_cosh_dist_smul_cofinite_atTop (N : ℕ) (z w : ℍ) :
+/-- The orbit `Γ₀(N) w` is locally finite: `cosh d(z, γ w) → ∞` as `γ` leaves every finite subset of
+`Γ₀(N) / {±1}`. -/
+theorem tendsto_cosh_dist_smul_cofinite_atTop (N : ℕ) (z w : ℍ) :
     Tendsto (fun γ : Gamma0Projective N ↦ Real.cosh (dist z ((γ : PSL(2, ℤ)) • w)))
       cofinite atTop := by
   have h0 := (summable_cosh_dist_smul_rpow_neg N z w one_lt_two).tendsto_cofinite_zero
@@ -233,6 +235,14 @@ private theorem tendsto_cosh_dist_smul_cofinite_atTop (N : ℕ) (z w : ℍ) :
   filter_upwards [h0.eventually (gt_mem_nhds (Real.rpow_pos_of_pos hB (-2)))] with γ hγ
   refine le_trans (le_max_left B 1) (not_lt.1 fun hlt ↦ hγ.not_ge ?_)
   exact (Real.rpow_lt_rpow_of_neg (Real.cosh_pos _) hlt (by norm_num)).le
+
+/-- Only finitely many `γ ∈ Γ₀(N) / {±1}` move `w` into the closed hyperbolic ball of radius `R`
+around `z`. -/
+theorem finite_setOf_dist_smul_le (N : ℕ) (z w : ℍ) (R : ℝ) :
+    {γ : Gamma0Projective N | dist z ((γ : PSL(2, ℤ)) • w) ≤ R}.Finite := by
+  refine (eventually_cofinite.1 ((tendsto_cosh_dist_smul_cofinite_atTop N z w).eventually_gt_atTop
+    (Real.cosh R))).subset fun γ hγ ↦ not_lt.2 (Real.cosh_le_cosh.2 ?_)
+  exact (abs_of_nonneg dist_nonneg).trans_le (hγ.trans (le_abs_self R))
 
 end LatticePoint
 
@@ -302,10 +312,8 @@ theorem automorphicGreen_comm (N : ℕ) (s : ℂ) (z w : ℍ) :
   rw [automorphicGreen_def, automorphicGreen_def, ← (Equiv.inv (Gamma0Projective N)).tsum_eq
     (fun δ : Gamma0Projective N ↦ pointPairInvariant s w ((δ : PSL(2, ℤ)) • z))]
   refine tsum_congr fun δ ↦ ?_
-  -- `PSL(2, ℤ)` acts by isometries, through `PSL(2, ℝ)`
   rw [Equiv.inv_apply, Subgroup.coe_inv, pointPairInvariant_comm s w,
-    ← pointPairInvariant_smul (psl2zToPSL2R (δ : PSL(2, ℤ))) s ((δ : PSL(2, ℤ))⁻¹ • z) w,
-    psl2zToPSL2R_smul, psl2zToPSL2R_smul, smul_inv_smul]
+    ← pointPairInvariant_smul (δ : PSL(2, ℤ)) s ((δ : PSL(2, ℤ))⁻¹ • z) w, smul_inv_smul]
 
 end Green
 
