@@ -69,6 +69,8 @@ indices; the statements about `lineDerivCLM`, the classical derivatives and the 
   is the iterated Fréchet derivative evaluated on the directions.
 * `TestFunction.lineDerivOp_comm` and `TestFunction.lineDeriv_lineDerivOp_comm`: directional
   derivatives of test functions commute.
+* `TestFunction.lineDeriv_lineDerivOp_eq_fderiv_fderiv`: the classical directional derivative of
+  `∂_{v} φ` in the direction `w` is `D²φ(x) v w`.
 * `TestFunction.lineDerivOp_laplacianCLM`: the Laplacian of test functions commutes with
   directional derivatives.
 * `TestFunction.lineDeriv_fun_smul_of_differentiableOn`: the product of a `C^n` test function on
@@ -292,6 +294,13 @@ in the direction `v`. -/
 theorem lineDeriv_lineDerivOp_comm (φ : 𝓓(Ω, F)) (v w x : E) :
     lineDeriv ℝ (∂_{v} φ : 𝓓(Ω, F)) x w = lineDeriv ℝ (∂_{w} φ : 𝓓(Ω, F)) x v := by
   rw [← lineDerivOp_apply, ← lineDerivOp_apply, lineDerivOp_comm]
+
+/-- The classical directional derivative of `∂_{v} φ` in the direction `w` is the second Fréchet
+derivative `D²φ(x) v w`. -/
+theorem lineDeriv_lineDerivOp_eq_fderiv_fderiv (φ : 𝓓(Ω, F)) (v w x : E) :
+    lineDeriv ℝ (∂_{v} φ : 𝓓(Ω, F)) x w = fderiv ℝ (fderiv ℝ (φ : E → F)) x v w := by
+  rw [lineDeriv_lineDerivOp_comm, ← lineDerivOp_apply, lineDerivOp_eq_lineDerivCLM ℝ,
+    lineDerivOp_eq_lineDerivCLM ℝ, lineDerivCLM_lineDerivCLM_apply φ le_top le_top]
 
 /-! ### Multiplication by a function differentiable on `Ω` -/
 

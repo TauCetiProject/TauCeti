@@ -60,7 +60,10 @@ the full variable type is infinite.
 * `Finsupp.prod_pow_eq_prod_sigma`, `Finsupp.sum_nsmul_eq_sum_sigma`: expanding `s.prod (f · ^ ·)`
   (resp. `s.sum (· • f ·)`) over `s.support.sigma fun i ↦ Finset.range (s i)`.
 * `Finsupp.card_sigma_range_eq_degree`: `#(s.support.sigma fun i ↦ Finset.range (s i)) = s.degree`.
+* `Finsupp.card_support_le_degree`: a monomial involves at most as many variables as its degree.
 * `Finsupp.degree_optionElim`: extending by `y` at `none` adds `y` to the degree.
+* `Finsupp.degree_add_add_eq_of_add_eq`: `(β + ν).degree + μ.degree = β.degree + ρ.degree`
+  when `ν + μ = ρ`.
 * `Finsupp.degree_eq_zero_add_tail`, `Finsupp.degree_tail_of_apply_zero`,
   `Finsupp.unique_single_degree`: `degree α = α 0 + degree α.tail`, vanishing at `0` preserves
   degree under `tail`, and in one variable `γ = single default γ.degree`.
@@ -194,6 +197,12 @@ theorem card_sigma_range_eq_degree {σ : Type*} (s : σ →₀ ℕ) :
   rw [Finset.card_sigma, degree_apply]
   simp_rw [Finset.card_range]
 
+/-- The number of variables occurring in a monomial `s` is at most its degree, since each of them
+occurs with a positive exponent. -/
+theorem card_support_le_degree {σ : Type*} (s : σ →₀ ℕ) : s.support.card ≤ s.degree := by
+  simpa [degree_apply] using Finset.card_nsmul_le_sum s.support s 1 fun i hi =>
+    Nat.one_le_iff_ne_zero.mpr (by simpa using hi)
+
 /-- Extending `f` to `Option σ` by the value `y` at `none` adds `y` to the degree. -/
 @[simp]
 theorem degree_optionElim {σ R : Type*} [AddCommMonoid R] (f : σ →₀ R) (y : R) :
@@ -201,6 +210,11 @@ theorem degree_optionElim {σ R : Type*} [AddCommMonoid R] (f : σ →₀ R) (y 
   have h (g : Option σ →₀ R) : g.degree = g.sum fun _ e ↦ e := degree_apply g
   rw [h, sum_option_index _ _ (fun _ ↦ rfl) fun _ _ _ ↦ rfl, optionElim_apply_none,
     some_optionElim, degree_apply, Finsupp.sum]
+
+/-- The degrees of the two parenthesizations of `β + ν + μ` agree, with `ν + μ` written `ρ`. -/
+theorem degree_add_add_eq_of_add_eq {σ R : Type*} [AddCommMonoid R] (β : σ →₀ R)
+    {ν μ ρ : σ →₀ R} (h : ν + μ = ρ) : (β + ν).degree + μ.degree = β.degree + ρ.degree := by
+  rw [← h, map_add, map_add, add_assoc]
 
 /-- The degree of a finitely supported function on `Fin (n + 1)` splits into its head at `0`
 plus the degree of its tail. -/
