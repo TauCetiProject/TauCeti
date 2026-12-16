@@ -73,6 +73,8 @@ of `A` run over the whole basis without splitting off the kernel.
   with `i ≤ n`, and `‖A x‖ ≤ σₙ ‖x‖` on the span of the `vᵢ` with `n ≤ i`.
 * `LinearMap.exists_unit_vector_norm_apply_le_singularValues`: every subspace of dimension at
   least `k + 1` contains a unit vector `x` with `‖A x‖ ≤ σₖ`.
+* `LinearMap.singularValues_le_of_forall_mem_norm_apply_le`: if `‖A x‖ ≤ c ‖x‖` on a subspace of
+  codimension at most `i`, with `c ≥ 0`, then `σᵢ ≤ c`.
 * `LinearMap.apply_rightSingularBasis`: `A vᵢ = σᵢ uᵢ`.
 * `LinearMap.adjoint_leftSingularVector`: `A† uᵢ = σᵢ vᵢ`.
 * `LinearMap.self_comp_adjoint_leftSingularVector`: `A A† uᵢ = σᵢ² uᵢ`.
@@ -435,6 +437,27 @@ theorem exists_unit_vector_norm_apply_le_singularValues {k : ℕ} (V : Submodule
     inner_self_eq_norm_sq] at hx
   exact (pow_le_pow_iff_left₀ (norm_nonneg _) (A.singularValues_nonneg k) two_ne_zero).mp hx
 
+/-- **Courant–Fischer for singular values, lower direction.** If `‖A x‖ ≤ c ‖x‖` on a subspace `W`
+of codimension at most `i`, with `0 ≤ c`, then `σᵢ(A) ≤ c`. -/
+theorem singularValues_le_of_forall_mem_norm_apply_le {c : ℝ} (hc : 0 ≤ c) {i : ℕ}
+    {W : Submodule 𝕜 E} (hW : finrank 𝕜 E ≤ finrank 𝕜 W + i) (h : ∀ x ∈ W, ‖A x‖ ≤ c * ‖x‖) :
+    A.singularValues i ≤ c := by
+  rcases le_or_gt (finrank 𝕜 E) i with hi | hi
+  · rwa [A.singularValues_of_finrank_le hi]
+  -- `W` meets the span of the right singular vectors `v₀, …, vᵢ`, which has dimension `i + 1`.
+  have hdim : finrank 𝕜 (A.rightSingularBasis.spanIndices {j | (j : ℕ) ≤ i}) = i + 1 := by
+    have : ({j | (j : ℕ) ≤ i} : Set (Fin (finrank 𝕜 E))) = ↑(Finset.Iic (⟨i, hi⟩ : Fin _)) := by
+      ext j
+      simp [Fin.le_def]
+    rw [this, OrthonormalBasis.finrank_spanIndices, Fin.card_Iic]
+  obtain ⟨x, hx, hx0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
+    (Submodule.inf_ne_bot_of_finrank_lt
+      (show finrank 𝕜 E < finrank 𝕜 (A.rightSingularBasis.spanIndices {j | (j : ℕ) ≤ i}) +
+        finrank 𝕜 W by omega))
+  obtain ⟨hxV, hxW⟩ := Submodule.mem_inf.mp hx
+  exact le_of_mul_le_mul_right ((A.singularValues_mul_norm_le_norm_apply hxV).trans (h x hxW))
+    (norm_pos_iff.2 hx0)
+
 /-- A right singular vector with singular value zero lies in the kernel, so `A vᵢ` is fixed by
 the scalar `σᵢ⁻² σᵢ²` (with total field inversion) even when `σᵢ = 0`. -/
 theorem inv_mul_smul_apply_rightSingularBasis (i : Fin (finrank 𝕜 E)) :
@@ -665,11 +688,8 @@ theorem singularValues_comp_le_right (A : F →ₗ[𝕜] G) (C : E →ₗ[𝕜] 
 /-- If `‖A x‖ ≤ c * ‖x‖` for every `x` (for `c ≥ 0`: if `A` has operator norm at most `c`), then
 every singular value of `A` is at most `c`. -/
 theorem singularValues_le_of_norm_apply_le {A : E →ₗ[𝕜] F} {c : ℝ} (hc : 0 ≤ c)
-    (h : ∀ x, ‖A x‖ ≤ c * ‖x‖) (i : ℕ) : A.singularValues i ≤ c := by
-  rcases lt_or_ge i (finrank 𝕜 E) with hi | hi
-  · simpa [norm_apply_rightSingularBasis] using h (A.rightSingularBasis ⟨i, hi⟩)
-  · rw [A.singularValues_of_finrank_le hi]
-    exact hc
+    (h : ∀ x, ‖A x‖ ≤ c * ‖x‖) (i : ℕ) : A.singularValues i ≤ c :=
+  A.singularValues_le_of_forall_mem_norm_apply_le hc (W := ⊤) (by simp) fun x _ ↦ h x
 
 /-- Two maps with the same source and `‖B x‖ = ‖A x‖` for every `x` have the same singular
 values. -/

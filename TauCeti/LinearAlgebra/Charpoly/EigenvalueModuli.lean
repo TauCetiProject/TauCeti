@@ -39,10 +39,15 @@ The ordering is by modulus: for `diag(1, -2)` the eigenvalue moduli are `2, 1`.
   modulus of an eigenvalue.
 * `LinearMap.exists_le_roots_charpoly_map_norm_eq`: for `k` at most the dimension, the first `k`
   are, with multiplicity, the moduli of a submultiset of the eigenvalues.
-* `LinearMap.prod_eigenvalueModuli_eq_norm_det`: their product is the norm of the determinant.
+* `LinearMap.map_norm_roots_charpoly`: those below the dimension are, with multiplicity, the
+  moduli of all the eigenvalues.
+* `LinearMap.prod_eigenvalueModuli_eq_norm_det`: the product of these is the norm of the
+  determinant.
 * `LinearMap.exists_prod_eigenvalueModuli_eq_norm_det_restrict`: for `k` at most the dimension,
   the product of the first `k` is the norm of the determinant of the restriction of `T` to an
   invariant subspace of dimension `k` (by Schur triangularization).
+* `LinearMap.exists_invariant_norm_roots_charpoly_restrict_le`: some invariant subspace of
+  codimension `i` carries only eigenvalues of modulus at most the `i`-th eigenvalue modulus.
 * `LinearMap.eigenvalueModuli_eq_zero_of_isNilpotent`: a nilpotent endomorphism has all
   eigenvalue moduli `0`.
 
@@ -129,6 +134,16 @@ theorem exists_le_roots_charpoly_map_norm_eq {k : ℕ} (hk : k ≤ finrank ℂ E
   · rw [Multiset.map_coe, Multiset.range, Multiset.map_coe, htake]
     exact Multiset.coe_eq_coe.2 hperm
 
+/-- The eigenvalue moduli below the dimension are, with multiplicity, the moduli of the roots of
+the characteristic polynomial. -/
+theorem map_norm_roots_charpoly :
+    T.charpoly.roots.map (‖·‖) = (Multiset.range (finrank ℂ E)).map T.eigenvalueModuli := by
+  obtain ⟨s, hs, hsm⟩ := T.exists_le_roots_charpoly_map_norm_eq le_rfl
+  have hcard : Multiset.card T.charpoly.roots ≤ Multiset.card s := by
+    rw [IsAlgClosed.card_roots_eq_natDegree, charpoly_natDegree]
+    simpa using (congrArg Multiset.card hsm).ge
+  rw [← Multiset.eq_of_le_of_card_le hs hcard, hsm]
+
 /-- If the moduli of the elements of a multiset `s` of complex numbers are, with multiplicity,
 the first `k` eigenvalue moduli of `T`, then the norm of the product of `s` is the product of
 those eigenvalue moduli. -/
@@ -140,12 +155,8 @@ theorem norm_prod_eq_prod_eigenvalueModuli {s : Multiset ℂ} {k : ℕ}
 /-- The product of all eigenvalue moduli is the norm of the determinant. -/
 theorem prod_eigenvalueModuli_eq_norm_det :
     ∏ i ∈ Finset.range (finrank ℂ E), T.eigenvalueModuli i = ‖T.det‖ := by
-  obtain ⟨s, hs, hsm⟩ := T.exists_le_roots_charpoly_map_norm_eq le_rfl
-  have hcard : Multiset.card T.charpoly.roots ≤ Multiset.card s := by
-    rw [IsAlgClosed.card_roots_eq_natDegree, charpoly_natDegree]
-    simpa using (congrArg Multiset.card hsm).ge
   rw [Module.End.det_eq_prod_roots_charpoly_of_splits (IsAlgClosed.splits _),
-    ← Multiset.eq_of_le_of_card_le hs hcard, T.norm_prod_eq_prod_eigenvalueModuli hsm]
+    T.norm_prod_eq_prod_eigenvalueModuli T.map_norm_roots_charpoly]
 
 /-- For `k` at most the dimension, the product of the `k` largest eigenvalue moduli of `T` is the
 norm of the determinant of the restriction of `T` to some invariant subspace of dimension `k`. -/
@@ -177,6 +188,30 @@ theorem eigenvalueModuli_antitone : Antitone T.eigenvalueModuli := by
     rw [T.eigenvalueModuli_eq_getElem hj, T.eigenvalueModuli_eq_getElem (hij.trans_lt hj)]
     exact (Multiset.pairwise_sort _ _).sortedGE.getElem_ge_getElem_of_le hij
   · exact (T.eigenvalueModuli_of_finrank_le hj).trans_le (T.eigenvalueModuli_nonneg i)
+
+/-- For `i` at most the dimension, `T` has an invariant subspace of codimension `i` on which all
+its eigenvalues have modulus at most the `i`-th eigenvalue modulus of `T`. -/
+theorem exists_invariant_norm_roots_charpoly_restrict_le {i : ℕ} (hi : i ≤ finrank ℂ E) :
+    ∃ (W : Submodule ℂ E) (hW : ∀ x ∈ W, T x ∈ W), finrank ℂ W + i = finrank ℂ E ∧
+      ∀ μ ∈ (T.restrict hW).charpoly.roots, ‖μ‖ ≤ T.eigenvalueModuli i := by
+  -- `W` carries the roots left after removing `i` roots of largest modulus.
+  obtain ⟨s, hs, hsm⟩ := T.exists_le_roots_charpoly_map_norm_eq hi
+  obtain ⟨t, ht⟩ := Multiset.le_iff_exists_add.1 hs
+  obtain ⟨j, hj⟩ := Nat.exists_eq_add_of_le hi
+  have htm : t.map (‖·‖) = (Multiset.range j).map fun l ↦ T.eigenvalueModuli (i + l) := by
+    have h := T.map_norm_roots_charpoly
+    rw [ht, Multiset.map_add, hsm, hj, Multiset.range_add, Multiset.map_add,
+      Multiset.map_map] at h
+    exact add_left_cancel h
+  obtain ⟨W, hW, hfin, hroots⟩ :=
+    T.exists_invariant_finrank_eq_roots_charpoly_restrict (ht ▸ Multiset.le_add_left t s)
+  refine ⟨W, hW, ?_, fun μ hμ ↦ ?_⟩
+  · have hcard : Multiset.card t = j := by simpa using congrArg Multiset.card htm
+    omega
+  · have hmem := Multiset.mem_map_of_mem (‖·‖) (hroots ▸ hμ)
+    rw [htm, Multiset.mem_map] at hmem
+    obtain ⟨l, -, hl⟩ := hmem
+    exact hl ▸ T.eigenvalueModuli_antitone (Nat.le_add_right i l)
 
 /-- A nilpotent endomorphism has all eigenvalue moduli `0`, although its singular values need
 not vanish. -/

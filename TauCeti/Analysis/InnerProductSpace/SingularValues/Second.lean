@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.SingularValues
-import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.EckartYoung
 
 /-!
 # The second singular value off a top singular vector
@@ -123,13 +122,10 @@ most `c`. -/
 theorem singularValues_one_le_of_norm_apply_le_of_inner_eq_zero (A : E →ₗ[𝕜] F) {c : ℝ}
     (hc : 0 ≤ c) (w : E) (h : ∀ x, ⟪w, x⟫_𝕜 = 0 → ‖A x‖ ≤ c * ‖x‖) :
     A.singularValues 1 ≤ c := by
-  have hV : Module.rank 𝕜 (𝕜 ∙ w) ≤ (1 : ℕ) := by
-    simpa using rank_span_le (R := 𝕜) ({w} : Set E)
-  have hA := A.toContinuousLinearMap.singularValue_le_nnnorm_comp_orthogonal hV
-  have hA' := NNReal.coe_le_coe.mpr hA
-  rw [ContinuousLinearMap.singularValue_eq_linearMap_singularValues, coe_toContinuousLinearMap,
-    coe_nnNorm] at hA'
-  refine hA'.trans (ContinuousLinearMap.opNorm_le_bound _ hc fun x ↦ ?_)
-  exact h x (Submodule.mem_orthogonal_singleton_iff_inner_right.mp x.property)
+  refine A.singularValues_le_of_forall_mem_norm_apply_le hc (W := (𝕜 ∙ w)ᗮ) ?_ fun x hx ↦
+    h x (Submodule.mem_orthogonal_singleton_iff_inner_right.mp hx)
+  have := (𝕜 ∙ w).finrank_add_finrank_orthogonal
+  have : Module.finrank 𝕜 (𝕜 ∙ w) ≤ 1 := by simpa using finrank_span_le_card (R := 𝕜) {w}
+  omega
 
 end LinearMap
