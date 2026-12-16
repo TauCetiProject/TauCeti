@@ -414,7 +414,7 @@ theorem kazhdanLusztigBasis_simple (i : B) :
       (T M (T 1 - T (-1) : ℤ[T;T⁻¹]) i +
         algebraMap ℤ[T;T⁻¹] (M.HeckeAlgebra (T 1 - T (-1) : ℤ[T;T⁻¹])) (T (-1))) x =
         Finsupp.single (cs.simple i) 1 x + Finsupp.single 1 (T (-1)) x := by
-    simp [Algebra.algebraMap_eq_smul_one, ← Tw_simple (T 1 - T (-1) : ℤ[T;T⁻¹]) cs, -Tw_simple]
+    simp [Algebra.algebraMap_eq_smul_one]
   refine (IsKazhdanLusztigElement.eq_kazhdanLusztigBasis ⟨?_, ?_, fun x hx ↦ ?_,
     fun x hx n hn ↦ ?_⟩).symm
   · rw [map_add, bar_T, bar_algebraMap]
