@@ -105,10 +105,12 @@ theorem moduleJacobi_normalization (A : FormalVertexAxioms ℂ V)
         Y (((A.field a)[[n + i]]) b) (-(m + r - i) - 1) x := by
     apply finsum_nonneg_indices
     · intro i hi
-      rw [if_neg (not_le.mpr hi), zero_smul]
+      rw [ite_eq_right (not_le.mpr hi), zero_smul]
     · intro i
       simp only [Int.natCast_nonneg, ite_true, Int.toNat_natCast]
-      rw [← Ring.map_choose (Int.castRingHom ℂ) m i, Int.cast_smul_eq_zsmul]
+      have hc : Ring.choose (m : ℂ) i = ((Ring.choose m i : ℤ) : ℂ) :=
+        (Ring.map_choose (Int.castRingHom ℂ) m i).symm
+      rw [hc, Int.cast_smul_eq_zsmul]
   have hC :
       (∑ᶠ i : ℕ, ((-1 : ℤ) ^ i * Ring.choose n i) •
         (Y a (-(m + n - i) - 1) (Y b (-(r + i) - 1) x) -
@@ -119,7 +121,7 @@ theorem moduleJacobi_normalization (A : FormalVertexAxioms ℂ V)
          (n.negOnePow : ℂ) • Y b (-(n + r - i) - 1) (Y a (-(m + i) - 1) x)) := by
     apply finsum_nonneg_indices
     · intro i hi
-      rw [if_neg (not_le.mpr hi), mul_zero, zero_smul]
+      rw [ite_eq_right (not_le.mpr hi), mul_zero, zero_smul]
     · intro i
       simp only [Int.natCast_nonneg, ite_true, Int.toNat_natCast]
       rw [Int.cast_smul_eq_zsmul, signed_choose_smul, add_comm n m]
@@ -182,8 +184,8 @@ def exponentHomEquivNative (A : FormalVertexAxioms ℂ V)
     { toLinearMap := f.val
       map_ncoeff_field_apply' := by
         intro a n x
-        simpa only [fromNativeFields, LinearMap.comp_apply, VertexOperator.ncoeff_apply]
-          using f.property a (-n - 1) x }
+        simpa only [fromNativeFields, LinearMap.comp_apply, VertexOperator.ncoeff_apply,
+          LinearMap.toFun_eq_coe] using f.property a (-n - 1) x }
   invFun f := ⟨f.toLinearMap, by
     intro a j x
     change f.toLinearMap (HVertexOperator.coeff (B.field a) j x) =
@@ -192,7 +194,7 @@ def exponentHomEquivNative (A : FormalVertexAxioms ℂ V)
     simpa only [VertexOperator.ncoeff_apply, show -(-j - 1) - 1 = j by omega,
       FormalVertexAxioms.WeakModule.Hom.coe_toLinearMap] using h⟩
   left_inv _ := Subtype.ext rfl
-  right_inv _ := by
+  right_inv f := by
     apply FormalVertexAxioms.WeakModule.Hom.toLinearMap_injective
     rfl
 
