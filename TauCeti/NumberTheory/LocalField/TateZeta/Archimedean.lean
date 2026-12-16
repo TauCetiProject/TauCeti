@@ -167,9 +167,8 @@ theorem differentiableOn_localZetaIntegral_real {χ : ℝˣ →ₜ* ℂˣ} {r : 
     DifferentiableOn ℂ (localZetaIntegral realUnitsMultHaar (fun x ↦ |x|) χ f)
       {s | 0 < s.re + r} :=
   (differentiableOn_localZetaIntegral_of_integrable realUnitsMultHaar _ χ
-    (fun x ↦ abs_pos.2 x.ne_zero) (continuous_abs.comp Units.continuous_val).measurable
-    ((f.continuous.comp Units.continuous_val).mul
-      (Units.continuous_val.comp χ.continuous)).aestronglyMeasurable (α := -r)
+    (fun x ↦ abs_pos.2 x.ne_zero) (continuous_abs.comp Units.continuous_val).measurable.aemeasurable
+    (α := -r)
     fun σ hσ ↦ (integrable_realUnitsMultHaar_iff.2
       (integrable_realMultHaar_norm_mul_rpow f (σ := σ + r) (by linarith))).congr
       (ae_of_all _ fun x ↦ (norm_mul_mul_rpow_real f hχ σ x).symm)).mono
@@ -205,7 +204,7 @@ theorem localZetaIntegral_real_gaussian {s : ℂ} (hs : 0 < s.re) :
     localZetaIntegral realUnitsMultHaar (fun x ↦ |x|) 1
       (fun x ↦ (Real.exp (-(π * x ^ 2)) : ℂ)) s = Gammaℝ s := by
   rw [localZetaIntegral_def]
-  simp only [ContinuousMonoidHom.coe_one, Pi.one_apply, Units.val_one, mul_one]
+  simp only [FunLike.coe_one, Pi.one_apply, Units.val_one, mul_one]
   rw [integral_realUnitsMultHaar (fun y ↦ (Real.exp (-(π * y ^ 2)) : ℂ) * ((|y| : ℝ) : ℂ) ^ s)]
   have h := integral_realMultHaar_comp_abs (fun t ↦ (Real.exp (-(π * t ^ 2)) : ℂ) * (t : ℂ) ^ s)
   simp only [sq_abs] at h
@@ -225,7 +224,7 @@ theorem localZetaIntegral_realUnitsCharacter_standard (ε : ZMod 2) {s : ℂ} (h
   refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
   have h := coe_realUnitsCharacter_sub_val_apply 0 ε x
   rw [zero_sub, cpow_zero, mul_one] at h
-  simp only [h, ContinuousMonoidHom.coe_one, Pi.one_apply, Units.val_one, mul_one]
+  simp only [h, FunLike.coe_one, Pi.one_apply, Units.val_one, mul_one]
   have hx : ((x : ℝ) : ℂ) ≠ 0 := ofReal_ne_zero.2 x.ne_zero
   rw [zpow_neg, zpow_natCast]
   field_simp
@@ -301,9 +300,9 @@ theorem differentiableOn_localZetaIntegral_complex {χ : ℂˣ →ₜ* ℂˣ} {r
     DifferentiableOn ℂ (localZetaIntegral complexUnitsMultHaar (fun z ↦ normSq z) χ f)
       {s | 0 < s.re + r} :=
   (differentiableOn_localZetaIntegral_of_integrable complexUnitsMultHaar _ χ
-    (fun z ↦ normSq_pos.2 z.ne_zero) (continuous_normSq.comp Units.continuous_val).measurable
-    ((f.continuous.comp Units.continuous_val).mul
-      (Units.continuous_val.comp χ.continuous)).aestronglyMeasurable (α := -r)
+    (fun z ↦ normSq_pos.2 z.ne_zero)
+    (continuous_normSq.comp Units.continuous_val).measurable.aemeasurable
+    (α := -r)
     fun σ hσ ↦ (integrable_complexUnitsMultHaar_iff.2
       (integrable_complexMultHaar_norm_mul_rpow f (σ := σ + r) (by linarith))).congr
       (ae_of_all _ fun z ↦ (norm_mul_mul_rpow_complex f hχ σ z).symm)).mono
@@ -344,7 +343,7 @@ theorem localZetaIntegral_complex_gaussian {s : ℂ} (hs : 0 < s.re) :
     localZetaIntegral complexUnitsMultHaar (fun z ↦ normSq z) 1
       (fun z ↦ (Real.exp (-(2 * π * normSq z)) : ℂ)) s = π * Gammaℂ s := by
   rw [localZetaIntegral_def]
-  simp only [ContinuousMonoidHom.coe_one, Pi.one_apply, Units.val_one, mul_one]
+  simp only [FunLike.coe_one, Pi.one_apply, Units.val_one, mul_one]
   rw [integral_complexUnitsMultHaar
     (fun w ↦ (Real.exp (-(2 * π * normSq w)) : ℂ) * ((normSq w : ℝ) : ℂ) ^ s)]
   have h := integral_complexMultHaar_comp_norm
@@ -373,7 +372,7 @@ theorem localZetaIntegral_complexUnitsCharacter_standard (a b : ℕ) {s : ℂ} (
   refine integral_congr_ae (ae_of_all _ fun z ↦ ?_)
   have h := coe_complexUnitsCharacter_two_mul_sub_apply a b 0 z
   rw [mul_zero, zero_sub, cpow_zero, mul_one] at h
-  simp only [h, ContinuousMonoidHom.coe_one, Pi.one_apply, Units.val_one, mul_one]
+  simp only [h, FunLike.coe_one, Pi.one_apply, Units.val_one, mul_one]
   have hz : (z : ℂ) ≠ 0 := z.ne_zero
   have hz' : (starRingEnd ℂ) (z : ℂ) ≠ 0 := (map_ne_zero _).2 hz
   rw [zpow_neg, zpow_neg, zpow_natCast, zpow_natCast]

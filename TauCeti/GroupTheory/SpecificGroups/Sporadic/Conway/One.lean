@@ -31,8 +31,8 @@ The action on `Λ / 2Λ` is linear over `ZMod 2` and preserves the quadratic for
 (`TauCeti.Sporadic.Co1.reduceModTwo_quadraticForm_smul`), so it is a faithful homomorphism
 `TauCeti.Sporadic.Co1.reductionModTwoHom` from `Co1` to the orthogonal group of the quadratic
 space `Λ / 2Λ`, which has dimension `24` and Arf invariant `0`
-(`TauCeti.arf_reduceModTwo_quadraticForm_leechLattice`). Irreducibility of `Λ / 2Λ` is not
-proved here.
+(`TauCeti.arf_reduceModTwo_quadraticForm_leechLattice`). The space `Λ / 2Λ` is irreducible under
+this action, which is proved in `TauCeti.GroupTheory.SpecificGroups.Sporadic.Conway.Irreducible`.
 
 ## References
 
@@ -182,6 +182,24 @@ theorem Co1.reduceModTwo_quadraticForm_smul (g : Co1) (c : QuotSMulTop (2 : ℤ)
       (leechLattice.quadraticForm isEven_leechLattice).reduceModTwo c := by
   rw [← Co1.coe_reductionModTwoHom_apply]
   exact QuadraticMap.mem_orthogonalGroup_iff.mp (Co1.reductionModTwoHom g).property c
+
+/-- The action of the first Conway lattice group on `Λ / 2Λ` preserves the polar form of the
+quadratic form `B(x, x) / 2` modulo two, which is the reduction of `B`. -/
+@[simp]
+theorem Co1.polar_reduceModTwo_quadraticForm_smul_smul (g : Co1)
+    (c d : QuotSMulTop (2 : ℤ) leechLattice) :
+    QuadraticMap.polar (leechLattice.quadraticForm isEven_leechLattice).reduceModTwo
+        (g • c) (g • d) =
+      QuadraticMap.polar (leechLattice.quadraticForm isEven_leechLattice).reduceModTwo c d := by
+  rw [← Co1.coe_reductionModTwoHom_apply, ← Co1.coe_reductionModTwoHom_apply]
+  exact QuadraticMap.polar_apply_of_mem_orthogonalGroup (Co1.reductionModTwoHom g).property c d
+
+/-- The action of the first Conway lattice group on `Λ / 2Λ` commutes with the scalars of
+`ZMod 2`, so it is a linear representation over `ZMod 2`. -/
+instance Co1.instSMulCommClassModTwo :
+    SMulCommClass Co1 (ZMod 2) (QuotSMulTop (2 : ℤ) leechLattice) where
+  smul_comm g a c := by
+    rw [← Co1.coe_reductionModTwoHom_apply, ← Co1.coe_reductionModTwoHom_apply, map_smul]
 
 /-- The identification of minimal pairs with type-2 classes intertwines the two actions of the
 first Conway lattice group. -/

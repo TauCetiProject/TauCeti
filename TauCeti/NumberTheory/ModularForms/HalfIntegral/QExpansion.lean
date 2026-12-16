@@ -11,6 +11,7 @@ public import Mathlib.NumberTheory.ModularForms.QExpansion
 import Mathlib.NumberTheory.ModularForms.Bounds
 import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 import TauCeti.NumberTheory.ModularForms.ThetaSeries.RankOne
+import TauCeti.NumberTheory.ModularForms.JacobiTheta.OneVariable
 
 /-!
 # Fourier coefficients of modular forms of half-integral weight
@@ -51,6 +52,7 @@ of the lattice `ℤ` at `2z` (`ZLattice.hasSum_thetaSeries_span_one_qParam`).
 * `TauCeti.HalfIntegralForm.coeff_injective`: for `T ∈ Γ`, a form is determined by its
   coefficients.
 * `TauCeti.HalfIntegralForm.coeff_thetaPow_zero`: the coefficients of `θ`.
+* `TauCeti.HalfIntegralForm.coeff_zero_thetaPow`: the constant coefficient of `θ^{2k+1}` is `1`.
 
 ## References
 
@@ -127,6 +129,12 @@ theorem coeff_restrict {Γ' : Subgroup SL(2, ℤ)} (h : Γ' ≤ Γ) (f : HalfInt
     coeff (restrict h f) n = coeff f n := by
   simp [coeff_def]
 
+/-- Casting along an equality of weights does not change the coefficients. -/
+@[simp]
+theorem coeff_mcast {k' : ℕ} (h : k = k') (f : HalfIntegralForm k Γ) (n : ℤ) :
+    coeff (mcast h f) n = coeff f n := by
+  simp [coeff_def]
+
 /-- The coefficient as a rescaled Fourier coefficient of the restriction of `f` to the line
 `Im z = 1`: `a(n) = e^{2πn} c_n(x ↦ f(x + i))`. -/
 theorem coeff_eq_exp_mul_fourierCoeffOn (f : HalfIntegralForm k Γ) (n : ℤ) :
@@ -162,6 +170,12 @@ theorem isBoundedAtImInfty (f : HalfIntegralForm k Γ) : IsBoundedAtImInfty f :=
   exact isBoundedAtImInfty_iff.mpr ⟨M, A, fun z hz ↦ by simpa using hM z hz⟩
 
 /-! ### The `q`-expansion -/
+
+/-- The cusp function of a form on a group containing `T` is analytic at `q = 0`. -/
+theorem analyticAt_cuspFunction_zero (f : HalfIntegralForm k Γ) (hT : ModularGroup.T ∈ Γ) :
+    AnalyticAt ℂ (cuspFunction 1 f) 0 :=
+  UpperHalfPlane.analyticAt_cuspFunction_zero one_pos (f.periodic_comp_ofComplex hT) f.holo
+    f.isBoundedAtImInfty
 
 /-- **The `q`-expansion of a form on a group containing `T`**: `f(z) = ∑_{n ≥ 0} b(n) qⁿ` with
 `q = e(z)` and `b(n)` the coefficients of Mathlib's `qExpansion 1 f`. -/
@@ -241,9 +255,24 @@ theorem coeff_thetaPow_zero (n : ℤ) :
       ZLattice.hasSum_thetaSeries_span_one_qParam τ₂
   rw [coeff_natCast_eq_qExpansion_coeff _ hT,
     ← UpperHalfPlane.qExpansion_coeff_unique one_pos
-      (analyticAt_cuspFunction_zero one_pos ((thetaPow 0).periodic_comp_ofComplex hT)
-        (thetaPow 0).holo (thetaPow 0).isBoundedAtImInfty) hsum m]
+      ((thetaPow 0).analyticAt_cuspFunction_zero hT) hsum m]
   simp [Int.isSquare_natCast_iff]
+
+/-- `θ^{2k+1}` tends to `1` at `i∞`, since `θ(z) = jacobiTheta (2 z)` does. -/
+theorem tendsto_thetaPow_atImInfty (k : ℕ) :
+    Tendsto (thetaPow k : HalfIntegralForm k Γ) atImInfty (𝓝 1) := by
+  have him : Tendsto (fun z : ℍ ↦ 2 * (z : ℂ)) atImInfty (comap Complex.im atTop) :=
+    tendsto_comap_iff.mpr <| ((tendsto_comap.const_mul_atTop two_pos).comp
+      tendsto_coe_atImInfty).congr fun z ↦ by simp
+  rw [show ⇑(thetaPow k : HalfIntegralForm k Γ) = _ from funext (thetaPow_apply k)]
+  simpa using (tendsto_jacobiTheta_comap_im_atTop.comp him).pow (2 * k + 1)
+
+/-- **The constant coefficient of `θ^{2k+1}` is `1`**, on every group `Γ`. -/
+@[simp]
+theorem coeff_zero_thetaPow (k : ℕ) : coeff (thetaPow k : HalfIntegralForm k Γ) 0 = 1 := by
+  have hT : ModularGroup.T ∈ (⊤ : Subgroup SL(2, ℤ)) := Subgroup.mem_top _
+  rw [← restrict_thetaPow (le_top : Γ ≤ ⊤), coeff_restrict]
+  exact tendsto_nhds_unique ((thetaPow k).tendsto_atImInfty hT) (tendsto_thetaPow_atImInfty k)
 
 end HalfIntegralForm
 

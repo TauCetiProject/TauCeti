@@ -8,8 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Flat
 public import Mathlib.RingTheory.Nilpotent.GeometricallyReduced
 import Mathlib.RingTheory.FiniteStability
-import TauCeti.RingTheory.Flat.Descent
-import TauCeti.RingTheory.TensorProduct.Descent
 import TauCeti.RingTheory.Spectrum.Prime.Topology
 
 /-!
@@ -44,20 +42,12 @@ faithfully flat exactly when its coordinate map is injective, over any field. -/
 theorem faithfullyFlat_iff_injective_of_isGeometricallyReduced (f : H ⟶ K) :
     f.hom.toAlgHom.toRingHom.FaithfullyFlat ↔ Function.Injective f.hom := by
   refine ⟨fun hf ↦ hf.injective, fun hinj ↦ ?_⟩
-  -- The algebraic-closure/descent argument is adapted from the prior formalization of
+  -- The reduction to the algebraic closure follows the prior formalization of
   -- `TauCeti.CommHopfAlgCat.isIsogeny_iff_finite_and_dominant` in
   -- `TauCeti.Algebra.AlgebraicGroup.Isogeny.GeometricallyReduced`.
-  let L := AlgebraicClosure k
-  let fL := baseChangeMap (K := L) f
-  have hdomL : DenseRange (PrimeSpectrum.comap fL.hom.toAlgHom.toRingHom) :=
+  let fL := baseChangeMap (K := AlgebraicClosure k) f
+  exact f.faithfullyFlat_of_faithfullyFlat_baseChangeMap <| faithfullyFlat_of_dominant fL <|
     RingHom.denseRange_comap_of_injective _ (baseChangeMap_injective f hinj)
-  have hflatL := faithfullyFlat_of_dominant fL hdomL
-  apply RingHom.FaithfullyFlat.codescendsAlong_faithfullyFlat.of_tensorProduct_map
-    (S := L) f.hom.toAlgHom
-  have hmap : fL.hom.toAlgHom.toRingHom =
-      (Algebra.TensorProduct.map (AlgHom.id k L) f.hom.toAlgHom).toRingHom :=
-    congrArg (fun g ↦ g.toAlgHom.toRingHom) (hom_baseChangeMap (K := L) f)
-  exact hmap ▸ hflatL
 
 /-- Dominance is equivalent to faithful flatness for a homomorphism between finite-type affine
 groups with geometrically reduced target. No perfection assumption on the field is needed. -/

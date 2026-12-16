@@ -237,20 +237,20 @@ theorem comap_mapValue_congruenceSubgroup {R' : Type*} [CommRing R'] [Algebra k 
     (ψ : R →ₐ[k] R') (J : Ideal R') :
     (congruenceSubgroup k H J).comap (AlgHom.mapValue ψ) = congruenceSubgroup k H (J.comap ψ) := by
   ext x
-  simp only [Subgroup.mem_comap, mem_congruenceSubgroup_iff, Ideal.mem_comap, map_sub,
-    AlgHom.commutes, AlgHom.mapValue_apply, AlgHom.comp_apply]
+  simp only [Subgroup.mem_comap, mem_congruenceSubgroup_iff, Ideal.mem_comap, RingHom.coe_coe,
+    map_sub, AlgHom.commutes, AlgHom.mapValue_apply, AlgHom.comp_apply]
 
 /-- The kernel of the map of points induced by a map of coefficient rings `ψ : R →ₐ[k] R'` is the
 congruence subgroup of level `ker ψ`. -/
 theorem ker_mapValue_eq_congruenceSubgroup {R' : Type*} [CommRing R'] [Algebra k R']
     (ψ : R →ₐ[k] R') :
-    (AlgHom.mapValue (H := H) ψ).ker = congruenceSubgroup k H (RingHom.ker ψ) := by
+    (AlgHom.mapValue (H := H) ψ).ker = congruenceSubgroup k H (RingHom.ker (ψ : R →+* R')) := by
   ext x
   rw [MonoidHom.mem_ker, mem_congruenceSubgroup_iff, AlgHom.mapValue_apply,
     ← WithConv.ofConv_injective.eq_iff, ofConv_toConv, AlgHom.ext_iff]
   refine forall_congr' fun h ↦ ?_
   rw [RingHom.mem_ker, map_sub, sub_eq_zero, AlgHom.comp_apply, AlgHom.convOne_apply,
-    AlgHom.commutes]
+    RingHom.coe_coe, AlgHom.commutes]
 
 end HopfAlgebra
 

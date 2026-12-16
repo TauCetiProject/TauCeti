@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.AdjoinRoot
 public import Mathlib.RingTheory.Norm.Basic
 public import TauCeti.Algebra.Polynomial.LinearFactor
 public import TauCeti.RingTheory.Polynomial.DegreeLT
+public import TauCeti.RingTheory.Polynomial.DegreeLT.MulMod
 public import TauCeti.RingTheory.Polynomial.Resultant.Basic
 
 /-!
@@ -37,7 +38,8 @@ No signs appear anywhere: `B` is an endomorphism, so the two blocks are never re
 ## Main results
 
 * `Polynomial.mulModByMonic` — multiplication by `p` on `R[X]_(g.natDegree)`, the map that
-  `AdjoinRoot.degreeLTEquiv` turns into multiplication by `mk g p`.
+  `AdjoinRoot.degreeLTEquiv` turns into multiplication by `mk g p`. Over a field it is
+  `Polynomial.mulMod` (`Polynomial.mulModByMonic_eq_mulMod`).
 * `Polynomial.sylvesterEquivOne` — the Sylvester map of `g` and `1` is a linear equivalence,
   inverted by division with remainder.
 * `Polynomial.det_sylvesterBlock` — the block-triangular `B` has the determinant of its
@@ -48,6 +50,8 @@ No signs appear anywhere: `B` is an endomorphism, so the two blocks are never re
   determinant, and then as a resultant.
 * `AdjoinRoot.norm_mk_eq_resultant_of_natDegree_le` — the same resultant read at any degree bound
   for `p`, which `g` being monic makes independent of the bound.
+* `Polynomial.Monic.resultant_dvd_resultant_of_mem_span` — for monic `g`, if `p ∈ (g, q)` then
+  the resultant of `g` and `q` divides that of `g` and `p`.
 * `AdjoinRoot.norm_mk_eq_prod_eval` — when `g = ∏ i, (X - C rᵢ)` splits into linear factors,
   the norm of `mk g p` is the product `∏ i, p rᵢ` of the values of `p` at the roots.
 * `AdjoinRoot.norm_algebraMap_sub_root`, `AdjoinRoot.norm_mk_C_sub_X_add` — the two values that
@@ -96,6 +100,13 @@ def mulModByMonic (hg : g.Monic) (p : R[X]) :
 theorem mulModByMonic_apply_coe (hg : g.Monic) (p : R[X]) (q : degreeLT R g.natDegree) :
     (mulModByMonic hg p q : R[X]) = p * (q : R[X]) %ₘ g :=
   (rfl)
+
+/-- Over a field, `Polynomial.mulModByMonic` is the multiplication modulo `g` of
+`Polynomial.mulMod`, which does not need `g` monic. -/
+theorem mulModByMonic_eq_mulMod {K : Type*} [Field K] {g : K[X]} (hg : g.Monic) (p : K[X]) :
+    mulModByMonic hg p = mulMod hg.ne_zero p := by
+  ext1 q
+  rw [Subtype.ext_iff, mulModByMonic_apply_coe, mulMod_apply_coe, modByMonic_eq_mod _ hg, mul_comm]
 
 /-- For monic `g`, the Sylvester map of `g` and `1`, namely `(u, v) ↦ g * v + u`, is a linear
 equivalence `R[X]_(g.natDegree) × R[X]_n ≃ₗ R[X]_(g.natDegree + n)`. Its inverse is division with
@@ -315,6 +326,16 @@ theorem norm_mk_eq_resultant_of_natDegree_le (hg : g.Monic) {p : R[X]} {n : ℕ}
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hp
   rw [resultant_add_right_deg _ _ _ _ _ le_rfl, hg.coeff_natDegree, one_pow, one_mul,
     norm_mk_eq_resultant hg]
+
+/-- For a monic `g`, if `p` lies in the ideal `(g, q)`, the resultant of `g` and `q` divides the
+resultant of `g` and `p`. -/
+theorem _root_.Polynomial.Monic.resultant_dvd_resultant_of_mem_span (hg : g.Monic) {p q : R[X]}
+    (h : p ∈ Ideal.span {g, q}) : g.resultant q ∣ g.resultant p := by
+  -- Modulo `g`, `p` is a multiple of `q`, and the norm is multiplicative.
+  obtain ⟨a, b, rfl⟩ := Ideal.mem_span_pair.1 h
+  rw [← norm_mk_eq_resultant hg, ← norm_mk_eq_resultant hg]
+  simp only [map_add, map_mul, mk_self, mul_zero, zero_add]
+  exact dvd_mul_left _ _
 
 /-- **The norm on `AdjoinRoot g` for a split `g`.** If `g = ∏ i, (X - C (r i))` is a product of
 linear factors, then the norm of `AdjoinRoot.mk g p` is the product of the values of `p` at the

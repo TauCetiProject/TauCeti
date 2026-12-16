@@ -93,7 +93,7 @@ theorem psiMeasure_comp_affineRep (b : ℤ_[p]) (a : ℤ_[p]ˣ) :
   simp only [LinearMap.comp_apply, psiMeasure_apply, affineRep_apply, map_apply]
   congr 1
   ext x
-  simp only [ContinuousMap.mul_apply, comp_apply, AffineGroup.toContinuousMap_apply,
+  simp only [_root_.mul_apply, comp_apply, AffineGroup.toContinuousMap_apply,
     AffineGroup.smul_def, toAdd_ofAdd]
   by_cases hx : (p : ℤ_[p]) ∣ x
   · obtain ⟨y, rfl⟩ := hx

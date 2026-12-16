@@ -76,6 +76,7 @@ noncomputable section
 namespace TauCeti
 
 open TensorProduct
+open FreeAlgebra (diagScale diagScale_ι diagScale_diagScale)
 
 namespace QuantizedEnvelopingAlgebra
 
@@ -105,7 +106,7 @@ theorem torusTwist_single (i : ι) (w : Y) (c : K) :
 
 /-- The operator `K_y (x ⊗ e_w ⊗ z) = sᵧ x ⊗ e_(y + w) ⊗ z`. -/
 def triangularK (y : Y) : Module.End K (TriangularModule K ι Y) :=
-  TensorProduct.map (freeHalfScale (torusScale D q y)).toLinearMap
+  TensorProduct.map (diagScale (torusScale D q y)).toLinearMap
     ((LinearMap.mulLeft K (AddMonoidAlgebra.single y (1 : K))).rTensor _)
 
 omit [AddCommGroup Y] in
@@ -116,7 +117,7 @@ def triangularF (j : ι) : Module.End K (TriangularModule K ι Y) :=
 @[simp]
 theorem triangularK_tmul (y w : Y) (x z : FreeAlgebra K ι) :
     triangularK D q y (x ⊗ₜ (AddMonoidAlgebra.single w 1 ⊗ₜ z)) =
-      freeHalfScale (torusScale D q y) x ⊗ₜ (AddMonoidAlgebra.single (y + w) 1 ⊗ₜ z) := by
+      diagScale (torusScale D q y) x ⊗ₜ (AddMonoidAlgebra.single (y + w) 1 ⊗ₜ z) := by
   simp [triangularK, AddMonoidAlgebra.single_mul_single]
 
 omit [AddCommGroup Y] in
@@ -144,17 +145,17 @@ theorem triangularK_mul_triangularK (hq : q ≠ 0) (y z : Y) :
   simp [torusScale_add D hq, add_assoc]
 
 variable {q} in
-private theorem freeHalfScale_torusScale_conj (hq : q ≠ 0) (y : Y) (c : ι → K)
+private theorem diagScale_torusScale_conj (hq : q ≠ 0) (y : Y) (c : ι → K)
     (x : FreeAlgebra K ι) :
-    freeHalfScale (torusScale D q y) (freeHalfScale c (freeHalfScale (torusScale D q (-y)) x)) =
-      freeHalfScale c x := by
-  rw [freeHalfScale_freeHalfScale, freeHalfScale_freeHalfScale, mul_right_comm,
+    diagScale (torusScale D q y) (diagScale c (diagScale (torusScale D q (-y)) x)) =
+      diagScale c x := by
+  rw [diagScale_diagScale, diagScale_diagScale, mul_right_comm,
     ← torusScale_add D hq, add_neg_cancel, torusScale_zero, one_mul]
 
 variable {q} in
-private theorem freeHalfScale_torusScale_neg (hq : q ≠ 0) (y : Y) (x : FreeAlgebra K ι) :
-    freeHalfScale (torusScale D q y) (freeHalfScale (torusScale D q (-y)) x) = x := by
-  simpa using freeHalfScale_torusScale_conj D hq y 1 x
+private theorem diagScale_torusScale_neg (hq : q ≠ 0) (y : Y) (x : FreeAlgebra K ι) :
+    diagScale (torusScale D q y) (diagScale (torusScale D q (-y)) x) = x := by
+  simpa using diagScale_torusScale_conj D hq y 1 x
 
 variable {q} in
 /-- `K_y Fⱼ K_(-y) = q^(-⟨αⱼ, y⟩) Fⱼ` on `T ⊗ K[Y] ⊗ T`. -/
@@ -163,7 +164,7 @@ theorem triangularK_mul_triangularF_mul_triangularK_neg (hq : q ≠ 0) (y : Y) (
       q ^ (-D.pairing (D.root j) y) •
         (triangularF j : Module.End K (TriangularModule K ι Y)) := by
   refine AddMonoidAlgebra.ext_threefold' fun x w z => ?_
-  simp [freeHalfScale_torusScale_neg D hq, smul_tmul']
+  simp [diagScale_torusScale_neg D hq, smul_tmul']
 
 section Representation
 
@@ -174,7 +175,7 @@ variable [DecidableEq ι]
 def triangularE (i : ι) : Module.End K (TriangularModule K ι Y) :=
   (q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹)⁻¹ •
       (TensorProduct.map
-          ((freeHalfScale (torusScale D q (D.simpleTorus i))).toLinearMap ∘ₗ
+          ((diagScale (torusScale D q (D.simpleTorus i))).toLinearMap ∘ₗ
             (freeRemove (cartanBraiding D q) i).toLinearMap)
           ((LinearMap.mulLeft K (AddMonoidAlgebra.single (D.simpleTorus i) (1 : K))).rTensor _) -
         TensorProduct.map (freeRemoveRight (cartanBraiding D q) i)
@@ -184,7 +185,7 @@ def triangularE (i : ι) : Module.End K (TriangularModule K ι Y) :=
 theorem triangularE_tmul (i : ι) (w : Y) (x z : FreeAlgebra K ι) :
     triangularE D q i (x ⊗ₜ (AddMonoidAlgebra.single w 1 ⊗ₜ z)) =
       (q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹)⁻¹ •
-          (freeHalfScale (torusScale D q (D.simpleTorus i)) (freeRemove (cartanBraiding D q) i x) ⊗ₜ
+          (diagScale (torusScale D q (D.simpleTorus i)) (freeRemove (cartanBraiding D q) i x) ⊗ₜ
               (AddMonoidAlgebra.single (D.simpleTorus i + w) 1 ⊗ₜ z) -
             freeRemoveRight (cartanBraiding D q) i x ⊗ₜ
               (AddMonoidAlgebra.single (-D.simpleTorus i + w) 1 ⊗ₜ z)) +
@@ -209,9 +210,9 @@ theorem triangularK_mul_triangularE_mul_triangularK_neg (hq : q ≠ 0) (y : Y) (
   have hq' (a b : ℤ) : q ^ (-(-a + b)) = q ^ a * q ^ (-b) := by
     rw [neg_add, neg_neg, zpow_add₀ hq]
   simp only [mul_apply_eq_comp, LinearMap.smul_apply, triangularK_tmul, triangularE_tmul,
-    map_add, map_sub, map_smul, ← smul_tmul', freeRemove_freeHalfScale,
-    freeRemoveRight_freeHalfScale, freeHalfScale_torusScale_conj D hq,
-    freeHalfScale_torusScale_neg D hq, torusScale_apply, map_neg, neg_neg, hw, hq',
+    map_add, map_sub, map_smul, ← smul_tmul', freeRemove_diagScale,
+    freeRemoveRight_diagScale, diagScale_torusScale_conj D hq,
+    diagScale_torusScale_neg D hq, torusScale_apply, map_neg, neg_neg, hw, hq',
     add_neg_cancel_left, smul_add, smul_sub, smul_smul]
   module
 
@@ -228,12 +229,12 @@ theorem triangularE_mul_triangularF_sub_triangularF_mul_triangularE (i j : ι) :
     simp [triangularE_tmul, zero_pow (D.symmetrizer_pos i).ne']
   have hχ : cartanBraiding D q i j * torusScale D q (D.simpleTorus i) j = 1 := by
     rw [← Pi.mul_apply _ _ j, cartanBraiding_mul_torusScale_simpleTorus D hq, Pi.one_apply]
-  have hs : freeHalfScale (cartanBraiding D q i) =
-      freeHalfScale (torusScale D q (-D.simpleTorus i)) := by
+  have hs : diagScale (cartanBraiding D q i) =
+      diagScale (torusScale D q (-D.simpleTorus i)) := by
     rw [torusScale_neg_simpleTorus]
   refine AddMonoidAlgebra.ext_threefold' fun x w z => ?_
   simp only [LinearMap.sub_apply, mul_apply_eq_comp, triangularF_tmul, triangularE_tmul,
-    freeRemove_ι_mul, freeRemoveRight_mul, freeRemoveRight_ι, map_add, map_mul, freeHalfScale_ι,
+    freeRemove_ι_mul, freeRemoveRight_mul, freeRemoveRight_ι, map_add, map_mul, diagScale_ι,
     hs, map_smul, map_sub, add_tmul, smul_add, smul_sub, smul_mul_assoc, smul_smul, hχ, one_smul]
   split_ifs with hij
   · subst hij
@@ -310,9 +311,9 @@ end Representation
 /-- `K_y x(F) = (sᵧ x)(F) K_y`. -/
 theorem k_mul_negativeAlgHom (y : Y) (x : FreeAlgebra K ι) :
     k D q y * negativeAlgHom D q x =
-      negativeAlgHom D q (freeHalfScale (torusScale D q y) x) * k D q y := by
+      negativeAlgHom D q (diagScale (torusScale D q y) x) * k D q y := by
   rw [negativeAlgHom_def]
-  exact mul_lift_eq_lift_freeHalfScale_mul (torusScale D q y)
+  exact mul_lift_eq_lift_diagScale_mul (torusScale D q y)
     (fun j => by rw [k_mul_f, torusScale_apply]) x
 
 /-- **The commutator formula** `[Eᵢ, x(F)] = (Kᵢ Lᵢ(x)(F) - Rᵢ(x)(F) Kᵢ⁻¹) / (qᵢ - qᵢ⁻¹)` in `U'`,
@@ -341,9 +342,9 @@ theorem e_mul_negativeAlgHom_sub_negativeAlgHom_mul_e [DecidableEq ι] (i : ι)
 /-- `z(E) K_y = K_y (sᵧ z)(E)`. -/
 theorem positiveAlgHom_mul_k (y : Y) (z : FreeAlgebra K ι) :
     positiveAlgHom D q z * k D q y =
-      k D q y * positiveAlgHom D q (freeHalfScale (torusScale D q y) z) := by
+      k D q y * positiveAlgHom D q (diagScale (torusScale D q y) z) := by
   rw [positiveAlgHom_def]
-  exact lift_mul_eq_mul_lift_freeHalfScale (torusScale D q y)
+  exact lift_mul_eq_mul_lift_diagScale (torusScale D q y)
     (fun i => by rw [e_mul_k, torusScale_apply]) z
 
 /-- **The commutator formula for a word in the `Eᵢ` and a lowering generator**:

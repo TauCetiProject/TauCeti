@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Distribution.TestFunction.Translation
 public import TauCeti.Topology.Algebra.Module.Trace
+public import TauCeti.Analysis.Calculus.FDeriv.Smul
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Analysis.InnerProductSpace.Trace
@@ -54,9 +55,6 @@ total variation of a function and the perimeter of a set are suprema of the pair
   almost everywhere on `Ω`.
 * `TauCeti.smulTestField`: a scalar test function times a vector field smooth on `Ω`.
 * `TauCeti.divergenceCLM_smulTestField`: the divergence product rule for this test field.
-* `TauCeti.trace_fderiv_smul` and `TauCeti.trace_fderiv_smul_const`: the Leibniz rule
-  `div (χ φ) = χ div φ + Dχ φ` for the divergence `tr (D ·)` of a vector field multiplied by a
-  scalar function.
 * `TauCeti.trace_fderiv_eq_sum_fderiv_apply_single`: on `EuclideanSpace ℝ ι`, the divergence
   `tr (D f)` is the sum `∑ⱼ ∂ⱼ fⱼ` of the coordinate derivatives.
 * `TauCeti.trace_fderiv_exp_neg_smul`: the weighted divergence
@@ -232,19 +230,6 @@ theorem divergenceCLM_translateTestFunction (hVO : MapsTo (· + h) V Ω) (φ : �
       translateTestFunction hVO (divergenceCLM φ) := by
   ext y
   simp only [divergenceCLM_apply, fderiv_translateTestFunction, translateTestFunction_apply]
-
-/-- **Leibniz rule for the divergence**: `div (χ φ) = χ div φ + Dχ φ`, where the divergence of a
-vector field is the trace of its Fréchet derivative. -/
-theorem trace_fderiv_smul {χ : E → ℝ} {φ : E → E} {x : E} (hχ : DifferentiableAt ℝ χ x)
-    (hφ : DifferentiableAt ℝ φ x) :
-    LinearMap.trace ℝ E (fderiv ℝ (fun y => χ y • φ y) x : E →ₗ[ℝ] E) =
-      χ x * LinearMap.trace ℝ E (fderiv ℝ φ x : E →ₗ[ℝ] E) + fderiv ℝ χ x (φ x) := by
-  simp [fderiv_fun_smul hχ hφ, LinearMap.trace_smulRight]
-
-/-- **Divergence of a scalar function times a constant vector**: `div (χ v) = Dχ v`. -/
-theorem trace_fderiv_smul_const {χ : E → ℝ} {x : E} (hχ : DifferentiableAt ℝ χ x) (v : E) :
-    LinearMap.trace ℝ E (fderiv ℝ (fun y => χ y • v) x : E →ₗ[ℝ] E) = fderiv ℝ χ x v := by
-  simpa using trace_fderiv_smul hχ (differentiableAt_const v)
 
 /-- **The divergence in Euclidean coordinates**: the trace of the derivative of a map
 `f : ℝⁿ → ℝⁿ` is `∑ⱼ ∂ⱼ fⱼ`, the sum of the derivatives of its coordinates in the coordinate

@@ -367,7 +367,8 @@ theorem memSobolev_of_ae_eq_of_hasCompactSupport {s : ℝ} {p : ENNReal} [Fact (
     {v : Lp F p (volume : Measure E)} (hv : v =ᵐ[volume] u) : MemSobolev s p (v : 𝓢'(E, F)) := by
   have hv' : v = (hc.toSchwartzMap hu).toLp p := by
     refine Lp.ext (hv.trans ?_)
-    filter_upwards [(hc.toSchwartzMap hu).coeFn_toLp p] with x hx
+    filter_upwards [(hc.toSchwartzMap hu).coeFn_toLp
+      (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'] with x hx
     simp [hx]
   rw [hv', Lp.toTemperedDistribution_toLp_eq (p := p)]
   exact (hc.toSchwartzMap hu).memSobolev
@@ -560,7 +561,8 @@ theorem memSobolev_natCast_add_one_iff (hp : 1 < p) (hp_top : p ≠ ∞) {k : �
 theorem memSobolev_zero_smulLeftCLM_of_ae_eq {u : Lp F 2 (volume : Measure E)}
     {g : E → F} (hg : MemLp g ∞ volume) (hug : u =ᵐ[volume] g) (ψ : 𝓢(E, ℂ)) :
     MemSobolev 0 p (smulLeftCLM F (ψ : E → ℂ) (u : 𝓢'(E, F))) := by
-  have hmem : MemLp (fun x ↦ ψ x • g x) p volume := (ψ.memLp p).smul hg
+  have hmem : MemLp (fun x ↦ ψ x • g x) p volume :=
+    (ψ.memLp p (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne').smul hg
   refine memSobolev_zero_iff.2 ⟨hmem.toLp _, ?_⟩
   ext φ
   rw [Lp.smulLeftCLM_toTemperedDistribution_apply ψ.hasTemperateGrowth,

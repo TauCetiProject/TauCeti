@@ -76,7 +76,8 @@ the `a = 1` cases of the Gamma results in `TauCeti.Probability.Distributions.Gam
 * `hasLaw_min_iid_expMeasure` — minimum of `d` i.i.d. exponentials of rate `r` is exponential of
   rate `d * r`.
 * `nnrealExpMeasure`, `hasLaw_nnrealExpMeasure_iff` — the exponential measure transported to `ℝ≥0`
-  and its law equivalence with `expMeasure`; `lintegral_coe_nnrealExpMeasure` — its mean `r⁻¹`.
+  and its law equivalence with `expMeasure`; `lintegral_coe_nnrealExpMeasure` — its mean `r⁻¹`;
+  `nnrealExpMeasure_setOf_lt` — its tail probabilities.
 
 ## References
 
@@ -612,6 +613,16 @@ theorem nnrealExpMeasure_map_coe (r : ℝ) :
       filter_upwards [ae_pos_expMeasure r] with x hx
       exact Real.coe_toNNReal x hx.le
     _ = expMeasure r := Measure.map_id
+
+/-- The tail probability of the exponential law of positive rate on `ℝ≥0`, above a real
+threshold: it is the tail `measure_Ioi_expMeasure` of the exponential law on `ℝ`. -/
+@[simp]
+theorem nnrealExpMeasure_setOf_lt {r : ℝ} (hr : 0 < r) (t : ℝ) :
+    nnrealExpMeasure r {u | t < (u : ℝ)} =
+      ENNReal.ofReal (if 0 ≤ t then exp (-(r * t)) else 1) := by
+  rw [← measure_Ioi_expMeasure hr, ← nnrealExpMeasure_map_coe,
+    Measure.map_apply measurable_coe_nnreal_real measurableSet_Ioi]
+  simp only [preimage, mem_Ioi]
 
 /-- Coercing `nnrealExpMeasure r` to `ℝ≥0∞` agrees with pushing `expMeasure r` forward by
 `ENNReal.ofReal`, for every rate `r`. -/

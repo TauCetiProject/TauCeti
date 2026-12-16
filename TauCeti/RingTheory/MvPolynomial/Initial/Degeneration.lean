@@ -94,7 +94,7 @@ variable {I : Ideal (MvPolynomial σ R)} {w : σ → ℕ}
 `weightReesHom` lies in `I`. -/
 theorem mem_weightReesIdeal_iff {f : (MvPolynomial σ R)[X]} :
     f ∈ I.weightReesIdeal w ↔ ∀ n, (weightReesHom R w f).coeff n ∈ I := by
-  rw [weightReesIdeal_def, mem_comap, mem_map_C_iff]
+  rw [weightReesIdeal_def, mem_comap, RingHom.coe_coe, mem_map_C_iff]
 
 /-- The homogenization in degree `n` of a member of `I` of weight at most `n` lies in the Rees
 ideal. -/
@@ -168,7 +168,8 @@ variable {R : Type*} [CommRing R] {I : Ideal (MvPolynomial σ R)}
 modulo `I`. -/
 theorem mem_weightReesIdeal_iff_map_mk {f : (MvPolynomial σ R)[X]} :
     f ∈ I.weightReesIdeal w ↔ (weightReesHom R w f).map (Quotient.mk I) = 0 := by
-  rw [weightReesIdeal_def, mem_comap, ← Polynomial.coe_mapRingHom, ← RingHom.mem_ker,
+  rw [weightReesIdeal_def, mem_comap, RingHom.coe_coe,
+    ← Polynomial.coe_mapRingHom, ← RingHom.mem_ker,
     Polynomial.ker_mapRingHom, mk_ker]
 
 /-- The Rees ideal is saturated with respect to every `r ∈ R[t]` whose leading coefficient is a
@@ -226,9 +227,12 @@ variable {σ ι R : Type*} [CommSemiring R]
 for any family `c` and generator weights `d`, the kernel of `weightReesAeval c d` is the weight
 Rees ideal of the presentation kernel `RingHom.ker (aeval c)` for the weights `d`. -/
 theorem ker_weightReesAeval_eq_weightReesIdeal (c : ι → MvPolynomial σ R) (d : ι → ℕ) :
-    RingHom.ker (weightReesAeval c d) = (RingHom.ker (aeval (R := R) c)).weightReesIdeal d := by
+    RingHom.ker (weightReesAeval c d : (MvPolynomial ι R)[X] →+* (MvPolynomial σ R)[X]) =
+      Ideal.weightReesIdeal
+        (RingHom.ker (aeval (R := R) c : MvPolynomial ι R →+* MvPolynomial σ R)) d := by
   ext f
-  rw [RingHom.mem_ker, Ideal.mem_weightReesIdeal_iff, weightReesAeval_eq_comp, AlgHom.comp_apply]
+  rw [RingHom.mem_ker, Ideal.mem_weightReesIdeal_iff, RingHom.coe_coe, weightReesAeval_eq_comp,
+    AlgHom.comp_apply]
   refine ⟨fun h n ↦ ?_, fun h ↦ AddMonoidAlgebra.ext <| Finsupp.ext fun n ↦ ?_⟩
   · simpa [RingHom.mem_ker, Polynomial.coeff_mapAlgHom_apply] using
       congrArg (fun p : (MvPolynomial σ R)[X] ↦ p.coeff n) h

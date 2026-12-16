@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Geometry.Convex.PolyhedralCochain.Basic
 public import TauCeti.Analysis.Convex.Polyhedron.Rational.Face
+public import TauCeti.Geometry.Convex.PolyhedralComplex.Basic
 public import TauCeti.LinearAlgebra.Alternating.Conormal.Wedge
-import TauCeti.Analysis.Convex.Exposed
 import TauCeti.Analysis.Convex.Polyhedron.Facet
 
 /-!
@@ -33,6 +33,9 @@ Adapted from `Mei/Geometry/Convex/PolyhedralCochain/Facet.lean`,
 `Mei/Analysis/Convex/Exposed/Orientation.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
 commit `b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0).
+The complex membership and presentation support lemmas are adapted from
+`Mei/Geometry/Convex/PolyhedralCochain/Stokes/Facet.lean` and
+`Mei/Geometry/Convex/PolyhedralCochain/Stokes/Joint.lean` at the same commit.
 Original author: Codex. Original copyright: Mei contributors.
 -/
 
@@ -386,6 +389,17 @@ theorem intrinsicFrontier_eq_biUnion_boundaryFacets (σ : OrientedCell h k) :
     obtain ⟨F, hF, _, hd, rfl⟩ := (σ.mem_boundaryFacets τ).mp hτ
     exact ⟨F, hF, by simpa only [boundaryFacet_carrier] using hx, hd⟩
 
+/-- A signed boundary facet is a cell of the complex whenever its parent is. -/
+theorem mem_cellsOfCodimension_of_mem_boundaryFacets (σ : OrientedCell h k)
+    (C : FinitePolyhedralComplex h) (hσ : σ.carrier ∈ C.cells)
+    {τ : OrientedCell h (k + 1)} (hτ : τ ∈ σ.boundaryFacets) :
+    τ.carrier ∈ C.cellsOfCodimension (k + 1) := by
+  obtain ⟨F, hF, hne, hd, rfl⟩ := (σ.mem_boundaryFacets τ).mp hτ
+  rw [FinitePolyhedralComplex.mem_cellsOfCodimension, boundaryFacet_carrier]
+  refine ⟨C.face_closed _ hσ _ ⟨hne, hF⟩, ?_⟩
+  have hdim := (σ.boundaryFacet hF hne hd).finrank_direction_add
+  rwa [boundaryFacet_carrier] at hdim
+
 open Classical in
 /-- Reversing a cell reverses every signed facet. -/
 @[simp]
@@ -471,6 +485,25 @@ theorem coboundaryPresentation_single (σ : OrientedCell h k) (c : E) :
       ∑ τ ∈ σ.boundaryFacets, Finsupp.single τ c := by
   simp only [coboundaryPresentation, Finsupp.lsum_single, LinearMap.sum_apply,
     Finsupp.lsingle_apply]
+
+/-- The boundary presentation sums the oriented facets of each source cell with its coefficient. -/
+theorem coboundaryPresentation_apply (f : OrientedCell h k →₀ E) :
+    coboundaryPresentation (R := R) f =
+      ∑ σ ∈ f.support, ∑ τ ∈ σ.boundaryFacets, Finsupp.single τ (f σ) := by
+  simp only [coboundaryPresentation, Finsupp.lsum_apply, Finsupp.sum, LinearMap.sum_apply,
+    Finsupp.lsingle_apply]
+
+/-- Every cell occurring in the signed boundary presentation is a facet of a source cell
+with nonzero coefficient. -/
+theorem exists_mem_boundaryFacets_of_mem_support_coboundaryPresentation
+    (f : OrientedCell h k →₀ E) {τ : OrientedCell h (k + 1)}
+    (hτ : τ ∈ (coboundaryPresentation (R := R) f).support) :
+    ∃ σ ∈ f.support, τ ∈ σ.boundaryFacets := by
+  classical
+  rw [coboundaryPresentation_apply] at hτ
+  obtain ⟨σ, hσ, hτ'⟩ := Finsupp.mem_support_finsetSum τ hτ
+  obtain ⟨υ, hυ, hτυ⟩ := Finsupp.mem_support_finsetSum τ hτ'
+  exact ⟨σ, hσ, Finset.mem_singleton.mp (Finsupp.support_single_subset hτυ) ▸ hυ⟩
 
 /-- The boundary presentation represents the sum of the signed facet cochains
 of the source cells. -/

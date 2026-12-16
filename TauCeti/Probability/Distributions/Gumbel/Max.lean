@@ -19,8 +19,7 @@ in both product-measure and random-variable forms. The product-measure identity 
 the nonpositive-scale zero-measure branch.
 
 Maxima are taken over a nonempty finite type using `Finset.sup'`, so there is no arbitrary
-empty-maximum convention. The proof specializes `cdf_max_iid` and identifies the resulting cdf
-with the shifted Gumbel cdf.
+empty-maximum convention.
 
 ## References
 
@@ -52,16 +51,10 @@ theorem map_max_pi_gumbelMeasure (m : ℝ) :
   let _ := isProbabilityMeasure_gumbelMeasure hs m
   let _ := isProbabilityMeasure_gumbelMeasure hs (m + s * Real.log (Fintype.card ι))
   have hn : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.mpr Fintype.card_pos
-  have hindep : iIndepFun (fun i (x : ι → ℝ) => x i)
-      (Measure.pi fun _ : ι => gumbelMeasure m s) :=
-    iIndepFun_pi (X := fun _ => (id : ℝ → ℝ)) fun _ => aemeasurable_id
-  have hlaw (i : ι) : HasLaw (fun x : ι → ℝ => x i) (gumbelMeasure m s)
-      (Measure.pi fun _ : ι => gumbelMeasure m s) :=
-    (measurePreserving_eval (fun _ : ι => gumbelMeasure m s) i).hasLaw
   apply Measure.eq_of_cdf
   ext x
-  rw [cdf_max_iid hindep hlaw x, cdf_gumbelMeasure_eq hs, cdf_gumbelMeasure_eq hs,
-    ← Real.exp_natCast_mul]
+  rw [cdf_map_max_pi, Finset.prod_const, Finset.card_univ, cdf_gumbelMeasure_eq hs,
+    cdf_gumbelMeasure_eq hs, ← Real.exp_natCast_mul]
   have hshift : -((x - (m + s * Real.log (Fintype.card ι))) / s) =
       Real.log (Fintype.card ι) + -((x - m) / s) := by
     field_simp

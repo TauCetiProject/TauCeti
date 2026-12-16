@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.FGModuleCat.Basic
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import Mathlib.CategoryTheory.ObjectProperty.Equivalence
+public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 public import TauCeti.Algebra.Coalgebra.Comodule.Convolution.Finite
 public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Preadditive
@@ -251,16 +252,10 @@ defined by its action. -/
 @[expose] def ofModuleCat :
     ModuleCat.{w} A ⥤ ComoduleCat.{u, max u v, w} R (ConvolutionDual R A) where
   obj M :=
-    letI : IsScalarTower R A ((ModuleCat.restrictScalars (algebraMap R A)).obj M) :=
-      .of_algebraMap_smul fun _ _ => rfl
     letI := Comodule.ofAlgebraAction (Algebra.lsmul (A := A) R R
       ((ModuleCat.restrictScalars (algebraMap R A)).obj M))
     of R (ConvolutionDual R A) ((ModuleCat.restrictScalars (algebraMap R A)).obj M)
   map {M N} f :=
-    letI : IsScalarTower R A ((ModuleCat.restrictScalars (algebraMap R A)).obj M) :=
-      .of_algebraMap_smul fun _ _ => rfl
-    letI : IsScalarTower R A ((ModuleCat.restrictScalars (algebraMap R A)).obj N) :=
-      .of_algebraMap_smul fun _ _ => rfl
     letI := Comodule.ofAlgebraAction (Algebra.lsmul (A := A) R R
       ((ModuleCat.restrictScalars (algebraMap R A)).obj M))
     letI := Comodule.ofAlgebraAction (Algebra.lsmul (A := A) R R
@@ -542,8 +537,6 @@ theorem isFG_inverseImage_ofModuleCat :
     (ComoduleCat.isFG.{u, max u v, w} R (ConvolutionDual R A)).inverseImage
         (ComoduleCat.ofModuleCat R A) = ModuleCat.isFG.{w} A := by
   ext M
-  have : IsScalarTower R A ((ModuleCat.restrictScalars (algebraMap R A)).obj M) :=
-    .of_algebraMap_smul fun _ _ => rfl
   -- The `R`-module underlying `(ofModuleCat R A).obj M` is the restriction of scalars of `M`.
   change Module.Finite R ((ModuleCat.restrictScalars (algebraMap R A)).obj M) ↔ Module.Finite A M
   exact ⟨fun _ => Module.Finite.of_restrictScalars_finite R A

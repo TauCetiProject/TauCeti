@@ -40,9 +40,14 @@ Membership in the subring of an additive valuation is equivalent to nonnegativit
 
 * `AddValuation.mem_toValuation_valuationSubring_iff`: additive valuation subring membership.
 
+* `ValuationSubring.comap_comap_algebraMap`: pullback along a tower of fields is transitive.
 * `ValuationSubring.mem_nonunits_comap`: nonunits of a pulled-back valuation subring.
 * `ValuationSubring.pow_mem_iff`, `ValuationSubring.pow_mem_nonunits_iff`: membership in a
   valuation subring and in its nonunits is detected by any nonzero power.
+* `ValuationSubring.valuation_eq_one_iff_mem_and_inv_mem`: a nonzero element has valuation `1`
+  exactly when it and its inverse lie in the valuation subring.
+* `ValuationSubring.exists_mk0_valuation_eq`: every unit of the value group is the valuation of
+  a nonzero element.
 * `Valuation.monotone_iff_valuationSubring`: monotonicity under `v` agrees with monotonicity under
   `v.valuationSubring.valuation`.
 * `Valuation.mulArchimedean_valueGroup_units_valuationSubring`: `MulArchimedean` on `Γ₀ˣ` transfers
@@ -75,9 +80,13 @@ Membership in the subring of an additive valuation is equivalent to nonnegativit
   the action of `g⁻¹`.
 * `ValuationSubring.comap_algebraMap_pointwise_smul`: translates of `A` by automorphisms fixing
   `K` have the same restriction to `K`.
+* `ValuationSubring.valuationSubringValuationEquiv`: the valuation subring of `A.valuation` is
+  `A`, as a ring isomorphism.
 * `ValuationSubring.exists_comap_eq`: any valuation subring extends along a field embedding.
 * `ValuationSubring.integralClosure_toSubring_le_iff`: containment of the integral closure is
   equivalent to containment of the base valuation subring upon restriction.
+* `ValuationSubring.isIntegral_iff_forall_algebraMap_mem`: an element is integral over a ring `R`
+  exactly when it lies in every valuation subring containing the image of `R`.
 * `ValuationSubring.isIntegral_iff_forall_comap_le`: the integral closure is the intersection of
   valuation subrings whose restrictions contain the base valuation subring.
 * `ValuationSubring.algebraMap_integralClosure_mem`: a valuation subring whose restriction
@@ -105,11 +114,20 @@ Membership in the subring of an additive valuation is equivalent to nonnegativit
 * `ValuationSubring.relIndex_leAddSubgroup_eq_card_residueField`: for a uniformizer `ϖ` of `A`,
   the relative index of `{x | A.valuation x ≤ A.valuation ϖ}` in `A` equals
   `Nat.card (IsLocalRing.ResidueField A)`.
+* `ValuationSubring.residue_pow_eq_self_iff`: the residue of `x ∈ A` satisfies `x ^ q = x`
+  exactly when `|x ^ q - x| < 1`.
+* `ValuationSubring.forall_pow_eq_self_residueField_iff`: the identity `x ^ q = x` holds on the
+  residue field of `A` exactly when `|x ^ q - x| < 1` for every `x` with `|x| ≤ 1`.
 
 ## References
 
 * [Stacks Project, Tag 00IA](https://stacks.math.columbia.edu/tag/00IA) (valuation rings
   dominating a local ring).
+* `ValuationSubring.isIntegral_iff_forall_algebraMap_mem` generalizes
+  `New.Variety.isIntegralElem_of_valuationSubring` in
+  `grh/src/Lib/Cohomology/PointClass/NoetherNormalization.lean` of `grh-lean`
+  (https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+  Apache 2.0, Copyright 2026 Anthropic, PBC) to an equivalence.
 -/
 
 public section
@@ -127,6 +145,13 @@ variable {K L : Type*} [Field K] [Field L]
 theorem comap_id (A : ValuationSubring K) : A.comap (RingHom.id K) = A :=
   ext _ _ fun _ ↦ mem_comap
 
+/-- In a tower of fields `L / M / K`, pulling a valuation subring of `L` back to `M` and then to `K`
+gives its pullback to `K`. -/
+theorem comap_comap_algebraMap {M : Type*} [Field M] [Algebra K M] [Algebra M L] [Algebra K L]
+    [IsScalarTower K M L] (A : ValuationSubring L) :
+    (A.comap (algebraMap M L)).comap (algebraMap K M) = A.comap (algebraMap K L) := by
+  rw [comap_comap, ← IsScalarTower.algebraMap_eq]
+
 /-- An element lies in the nonunits of a pulled-back valuation subring exactly when its image
 lies in the nonunits of the original one. -/
 @[simp]
@@ -143,6 +168,19 @@ theorem pow_mem_iff (A : ValuationSubring K) {x : K} {n : ℕ} (hn : n ≠ 0) :
 theorem pow_mem_nonunits_iff (A : ValuationSubring K) {x : K} {n : ℕ} (hn : n ≠ 0) :
     x ^ n ∈ A.nonunits ↔ x ∈ A.nonunits := by
   rw [mem_nonunits_iff, mem_nonunits_iff, map_pow, pow_lt_one_iff hn]
+
+/-- A nonzero element has valuation `1` exactly when it and its inverse both lie in the valuation
+subring. -/
+theorem valuation_eq_one_iff_mem_and_inv_mem (A : ValuationSubring K) {x : K} (hx : x ≠ 0) :
+    A.valuation x = 1 ↔ x ∈ A ∧ x⁻¹ ∈ A := by
+  rw [← A.valuation_le_one_iff, ← A.valuation_le_one_iff, map_inv₀,
+    inv_le_one₀ ((Valuation.pos_iff _).mpr hx), le_antisymm_iff]
+
+/-- Every unit of the value group of `R` is the valuation `|x|` of some nonzero `x`. -/
+theorem exists_mk0_valuation_eq {R : ValuationSubring K} (γ : R.ValueGroupˣ) :
+    ∃ x : K, ∃ hx : x ≠ 0, Units.mk0 (R.valuation x) (by simpa using hx) = γ := by
+  obtain ⟨x, hx⟩ := R.valuation_surjective γ
+  exact ⟨x, (Valuation.ne_zero_iff _).mp (hx ▸ γ.ne_zero), Units.ext hx⟩
 
 /-- Units of `O` are sent to units of every valuation subring `W` of `L` whose pullback along
 `f : K →+* L` contains `O`. -/
@@ -368,6 +406,24 @@ namespace ValuationSubring
 
 variable {K L : Type*} [Field K] [Field L]
 
+/-- The valuation subring of `A.valuation` is `A` (Mathlib's
+`ValuationSubring.valuationSubring_valuation`), as a ring isomorphism. -/
+noncomputable def valuationSubringValuationEquiv (A : ValuationSubring K) :
+    A.valuation.valuationSubring ≃+* A :=
+  RingEquiv.subringCongr (congrArg ValuationSubring.toSubring A.valuationSubring_valuation)
+
+@[simp]
+theorem coe_valuationSubringValuationEquiv_apply (A : ValuationSubring K)
+    (x : A.valuation.valuationSubring) : (A.valuationSubringValuationEquiv x : K) = x := by
+  rw [valuationSubringValuationEquiv]
+  exact RingEquiv.coe_subringCongr_apply _ x
+
+@[simp]
+theorem coe_valuationSubringValuationEquiv_symm_apply (A : ValuationSubring K) (x : A) :
+    (A.valuationSubringValuationEquiv.symm x : K) = x := by
+  rw [valuationSubringValuationEquiv, RingEquiv.subringCongr_symm]
+  exact RingEquiv.coe_subringCongr_apply _ x
+
 /-- A valuation subring of `K` extends along any embedding into a field `L`. -/
 theorem exists_comap_eq (A : ValuationSubring K) (f : K →+* L) :
     ∃ B : ValuationSubring L, B.comap f = A := by
@@ -390,15 +446,24 @@ theorem integralClosure_toSubring_le_iff [Algebra K L] (B : ValuationSubring L)
   simp only [mem_toSubring, IsScalarTower.algebraMap_apply A K L, algebraMap_apply, ← mem_comap,
     Subtype.forall, IsMemLE.le_iff_mem_imp_mem]
 
+/-- An element of `L` is integral over a ring `R` exactly when it lies in every valuation subring
+of `L` containing the image of `R`: the integral closure of `R` in `L` is the intersection of these
+valuation subrings. -/
+theorem isIntegral_iff_forall_algebraMap_mem {R : Type*} [CommRing R] [Algebra R L] {x : L} :
+    IsIntegral R x ↔ ∀ V : ValuationSubring L, (∀ a : R, algebraMap R L a ∈ V) → x ∈ V := by
+  refine ⟨fun hx V hV ↦ ?_, fun h ↦ ?_⟩
+  · have : IsIntegrallyClosedIn V.toSubring L := inferInstanceAs (IsIntegrallyClosedIn V L)
+    exact Subring.integralClosure_le_iff.mpr hV hx
+  · refine (integralClosure R L).toSubring.eq_iInf_of_isIntegrallyClosedIn.ge ?_
+    simpa using fun V hV ↦ h V fun a ↦ hV isIntegral_algebraMap
+
 /-- An element is integral over the base valuation subring exactly when it belongs to every
 valuation subring whose restriction contains the base. -/
 theorem isIntegral_iff_forall_comap_le [Algebra K L] (A : ValuationSubring K) {x : L} :
-    IsIntegral A x ↔ ∀ B : ValuationSubring L, A ≤ B.comap (algebraMap K L) → x ∈ B := by
-  rw [← mem_integralClosure_iff, ← Subalgebra.mem_toSubring,
-    Subring.eq_iInf_of_isIntegrallyClosedIn (R := (integralClosure A L).toSubring),
-    Subring.mem_iInf]
-  exact ⟨fun h B hB ↦ (B.mem_toSubring x).mp (h ⟨B, B.integralClosure_toSubring_le_iff.mpr hB⟩),
-    fun h ⟨B, hB⟩ ↦ (B.mem_toSubring x).mpr (h B (B.integralClosure_toSubring_le_iff.mp hB))⟩
+    IsIntegral A x ↔ ∀ B : ValuationSubring L, A ≤ B.comap (algebraMap K L) → x ∈ B :=
+  isIntegral_iff_forall_algebraMap_mem.trans <| forall_congr' fun B ↦ by
+    simp only [IsScalarTower.algebraMap_apply A K L, algebraMap_apply, ← mem_comap,
+      Subtype.forall, IsMemLE.le_iff_mem_imp_mem]
 
 /-- Every valuation subring of `L` whose restriction to `K` contains `O` contains the integral
 closure of `O` in `L`. -/
@@ -482,6 +547,35 @@ theorem mem_valuationSubring_of_add_mul_mem {v : Valuation K Γ₀} {τ : K →+
   exact (mem_valuationSubring_iff _ _).2 h₂
 
 end Valuation
+
+namespace ValuationSubring
+
+section Pointwise
+
+open scoped Pointwise
+
+variable {L : Type*} [Field L] {G : Type*} [Group G] [MulSemiringAction G L]
+
+/-- For `g` acting on `L` by ring automorphisms, the valuation of `g • A` pulled back along `g`
+is equivalent to the valuation of `A`. -/
+theorem isEquiv_comap_valuation_pointwise_smul (A : ValuationSubring L) (g : G) :
+    ((g • A).valuation.comap (MulSemiringAction.toRingHom G L g)).IsEquiv A.valuation := by
+  rw [Valuation.isEquiv_iff_valuationSubring, Valuation.valuationSubring_comap,
+    valuationSubring_valuation, valuationSubring_valuation]
+  ext x
+  rw [mem_comap, MulSemiringAction.toRingHom_apply, smul_mem_pointwise_smul_iff]
+
+/-- **Translation preserves comparisons of valuations.** For `g` acting on `L` by ring
+automorphisms, `g • a` and `g • b` have the same valuation for `g • A` exactly when `a` and `b`
+have the same valuation for `A`. -/
+@[simp]
+theorem valuation_pointwise_smul_smul_eq_iff (A : ValuationSubring L) (g : G) {a b : L} :
+    (g • A).valuation (g • a) = (g • A).valuation (g • b) ↔ A.valuation a = A.valuation b :=
+  (isEquiv_comap_valuation_pointwise_smul A g).eq_iff (r := a) (s := b)
+
+end Pointwise
+
+end ValuationSubring
 
 namespace TauCeti
 
@@ -579,6 +673,21 @@ theorem relIndex_leAddSubgroup_eq_card_residueField {K : Type*} [Field K] (A : V
   exact Nat.card_congr
     (QuotientAddGroup.quotientKerEquivOfSurjective (IsLocalRing.residue A).toAddMonoidHom
       IsLocalRing.residue_surjective).toEquiv
+
+/-- The residue of `x ∈ A` satisfies `x ^ q = x` exactly when `|x ^ q - x| < 1`. -/
+theorem residue_pow_eq_self_iff {K : Type*} [Field K] (A : ValuationSubring K) (x : A) (q : ℕ) :
+    residue A x ^ q = residue A x ↔ A.valuation ((x : K) ^ q - x) < 1 := by
+  rw [← map_pow, ← sub_eq_zero, ← map_sub, residue_eq_zero_iff, A.valuation_lt_one_iff]
+  simp
+
+/-- Every element `x` of the residue field of `A` satisfies `x ^ q = x` exactly when
+`|x ^ q - x| < 1` for every `x : K` with `|x| ≤ 1`. -/
+theorem forall_pow_eq_self_residueField_iff {K : Type*} [Field K] (A : ValuationSubring K)
+    (q : ℕ) : (∀ x : ResidueField A, x ^ q = x) ↔
+      ∀ x : K, A.valuation x ≤ 1 → A.valuation (x ^ q - x) < 1 := by
+  rw [residue_surjective.forall]
+  simp only [residue_pow_eq_self_iff]
+  exact ⟨fun h x hx ↦ h ⟨x, (A.valuation_le_one_iff x).1 hx⟩, fun h x ↦ h x (A.valuation_le_one x)⟩
 
 /-- The inclusion between two valuation subrings `R ≤ S` commutes with coercion to the ambient
 field `K`. -/

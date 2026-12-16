@@ -37,6 +37,8 @@ when `X` shifts both gradings by the same integer, without a sign condition on t
   on which `X` lowers degree has no nonzero homogeneous elements above some degree.
 * `TauCeti.InternalGrading.coe_decompose_smul_of_mem`: when `X` lowers degree by a nonzero `d`, the
   homogeneous components of `a • x`, for `x` homogeneous, are the terms `a.coeff n • X ^ n • x`.
+* `TauCeti.InternalGrading.coe_decompose_smul_eq_sum_of_mem`: for any `d`, the component of
+  `a • x` in degree `q` is the sum of the terms `a.coeff n • X ^ n • x` lying in degree `q`.
 * `TauCeti.InternalGrading.coe_decompose_X_pow_smul`: multiplication by `X ^ n` shifts every
   homogeneous component down by `n * d`.
 * `TauCeti.InternalGrading.coe_decompose_smul_of_support_le`: at an upper bound for the support,
@@ -126,6 +128,26 @@ theorem bddAbove_setOf_piece_ne_bot [Module.Finite k[X] M]
   refine (iSup_le fun q ↦ ?_ : L ≤ ⨆ j, ⨆ (_ : j ≠ p), G.piece j) (hL x)
   exact le_iSup₂_of_le (q : ℤ) (q.property.trans_lt hDp).ne le_rfl
 
+/-- If `X` lowers degree by `d`, the component of `a • x` in degree `q`, for `x` homogeneous of
+degree `p`, is the sum of the terms `a.coeff n • X ^ n • x` with `p - n * d = q`. In particular it
+vanishes unless `q = p - n * d` for some `n`. When `d ≠ 0` at most one term survives
+(`coe_decompose_smul_of_mem`). -/
+theorem coe_decompose_smul_eq_sum_of_mem
+    (hX : ∀ ⦃p : ℤ⦄ ⦃x : M⦄, x ∈ G.piece p → (X : k[X]) • x ∈ G.piece (p - d))
+    {p : ℤ} {x : M} (hx : x ∈ G.piece p) (a : k[X]) (q : ℤ) :
+    (DirectSum.decompose G.piece (a • x) q : M) =
+      ∑ n ∈ a.support with p - ((n : ℕ) : ℤ) * d = q, a.coeff n • (X ^ n : k[X]) • x := by
+  classical
+  have hmem : ∀ l : ℕ, a.coeff l • (X ^ l : k[X]) • x ∈ G.piece (p - l * d) :=
+    fun l ↦ Submodule.smul_mem _ _ (X_pow_smul_mem_piece hX l hx)
+  conv_lhs => rw [a.as_sum_support_C_mul_X_pow, Finset.sum_smul, DirectSum.coe_decompose_sum]
+  rw [Finset.sum_filter]
+  refine Finset.sum_congr rfl fun l _ ↦ ?_
+  rw [mul_smul, ← algebraMap_eq, algebraMap_smul]
+  split_ifs with h
+  · exact h ▸ DirectSum.decompose_of_mem_same _ (hmem l)
+  · exact DirectSum.decompose_of_mem_ne _ (hmem l) h
+
 /-- If `X` lowers degree by `d ≠ 0`, the terms `a.coeff n • X ^ n • x` of `a • x`, for `x`
 homogeneous of degree `p`, lie in the pairwise distinct degrees `p - n * d`; so the component of
 `a • x` in degree `p - n * d` is the `n`-th of them. -/
@@ -133,23 +155,15 @@ theorem coe_decompose_smul_of_mem (hd : d ≠ 0)
     (hX : ∀ ⦃p : ℤ⦄ ⦃x : M⦄, x ∈ G.piece p → (X : k[X]) • x ∈ G.piece (p - d))
     {p : ℤ} {x : M} (hx : x ∈ G.piece p) (a : k[X]) (n : ℕ) :
     (DirectSum.decompose G.piece (a • x) (p - n * d) : M) = a.coeff n • (X ^ n : k[X]) • x := by
-  classical
-  have hterm : ∀ l : ℕ, (C (a.coeff l) * X ^ l) • x = a.coeff l • (X ^ l : k[X]) • x := by
-    intro l
-    rw [mul_smul, ← algebraMap_eq, algebraMap_smul]
-  have hmem : ∀ l : ℕ, a.coeff l • (X ^ l : k[X]) • x ∈ G.piece (p - l * d) :=
-    fun l ↦ Submodule.smul_mem _ _ (X_pow_smul_mem_piece hX l hx)
-  conv_lhs => rw [a.as_sum_support_C_mul_X_pow, Finset.sum_smul, DirectSum.coe_decompose_sum]
-  simp only [hterm]
-  rw [Finset.sum_eq_single n]
-  · exact DirectSum.decompose_of_mem_same _ (hmem n)
-  · intro l _ hl
-    refine DirectSum.decompose_of_mem_ne _ (hmem l) fun h ↦ hl ?_
+  have hinj (l : ℕ) : p - (l : ℤ) * d = p - n * d ↔ l = n := by
+    refine ⟨fun h ↦ ?_, fun h ↦ h ▸ rfl⟩
     have : (l : ℤ) * d = n * d := by omega
-    exact_mod_cast mul_right_cancel₀ (by exact_mod_cast hd) this
-  · intro hn
-    rw [notMem_support_iff.mp hn, zero_smul, DirectSum.decompose_zero, DirectSum.zero_apply,
-      ZeroMemClass.coe_zero]
+    exact_mod_cast mul_right_cancel₀ (by exact_mod_cast hd : (d : ℤ) ≠ 0) this
+  rw [coe_decompose_smul_eq_sum_of_mem hX hx, Finset.sum_filter]
+  simp only [hinj, Finset.sum_ite_eq']
+  split_ifs with h
+  · rfl
+  · rw [notMem_support_iff.mp h, zero_smul]
 
 omit [IsScalarTower k k[X] M] in
 /-- If `X` lowers degree by `d`, the component of `X ^ n • x` in degree `p` is `X ^ n` times the

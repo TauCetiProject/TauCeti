@@ -139,7 +139,7 @@ theorem singleSiteLaw_eq_smul (i : I) (ω : I → E) :
       ρ.withDensity fun y ↦ ENNReal.ofReal (Real.exp (-Φ.hamiltonian {i} (update ω i y))) := by
   set Z := Φ.partitionFunctionWith ρ {i} ω with hZ
   ext A hA
-  rw [singleSiteLaw_def, smul_apply, withDensity_apply _ hA, withDensity_apply _ hA,
+  rw [singleSiteLaw_def, _root_.smul_apply, withDensity_apply _ hA, withDensity_apply _ hA,
     smul_eq_mul]
   rcases eq_or_ne Z ∞ with hZtop | hZtop
   · simp [singleSiteDensity_def, ← hZ, hZtop]
@@ -160,7 +160,7 @@ theorem isProbabilityMeasure_singleSiteLaw {i : I} {ω : I → E}
     (h₀ : Φ.partitionFunctionWith ρ {i} ω ≠ 0) (h : Φ.partitionFunctionWith ρ {i} ω ≠ ∞) :
     IsProbabilityMeasure (Φ.singleSiteLaw ρ i ω) := by
   constructor
-  rw [singleSiteLaw_eq_smul, smul_apply, withDensity_apply _ MeasurableSet.univ,
+  rw [singleSiteLaw_eq_smul, _root_.smul_apply, withDensity_apply _ MeasurableSet.univ,
     Measure.restrict_univ, ← partitionFunctionWith_singleton, smul_eq_mul]
   exact ENNReal.inv_mul_cancel h₀ h
 
@@ -172,7 +172,7 @@ theorem map_eval_gibbsDistributionWith_singleton (i : I) (ω : I → E) :
   ext A hA
   rw [Measure.map_apply (measurable_pi_apply i) hA,
     gibbsDistributionWith_apply _ _ _ _ (measurable_pi_apply i hA), singleSiteLaw_eq_smul,
-    smul_apply, smul_eq_mul, withDensity_apply _ hA, ← lintegral_indicator hA]
+    _root_.smul_apply, smul_eq_mul, withDensity_apply _ hA, ← lintegral_indicator hA]
   congr 1
   -- The product integral is `lmarginal` by definition; expose it to use `lmarginal_singleton`.
   change lmarginal (fun _ ↦ ρ) {i} _ ω = _

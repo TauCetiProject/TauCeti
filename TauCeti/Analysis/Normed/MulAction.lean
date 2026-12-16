@@ -18,7 +18,8 @@ A bounded scalar action by an element of norm at most one does not increase norm
 `x` into the closed ball of radius `Δ ≥ 0` (`TauCeti.norm_smul_le_of_norm_le_div`). Scaling a unit
 vector by a nonnegative real `r` gives a vector of norm `r` (`TauCeti.norm_smul_of_mem_sphere`):
 this is the norm of the point at radius `r` on a ray from the origin, as used in polar
-coordinates.
+coordinates. Scaling a vector of norm `s > 0` by a real `t > 1` gives a vector of norm greater than
+`s` (`TauCeti.lt_norm_smul_of_norm_eq`).
 
 If acting by `u` turns the weighted norm `‖e‖ * r` into `‖u • e‖ * s` for every `e`, then
 acting by `u ^ n` turns `‖e‖ * r ^ n` into `‖u ^ n • e‖ * s ^ n`. Only a monoid action and a
@@ -34,6 +35,7 @@ every `x` and `‖u‖ * s = r`.
 * `TauCeti.norm_smul_le_of_norm_le_one`: `‖r • x‖ ≤ ‖x‖` whenever `‖r‖ ≤ 1`.
 * `TauCeti.norm_smul_le_of_norm_le_div`: `‖r • x‖ ≤ Δ` whenever `0 ≤ Δ` and `‖r‖ ≤ Δ / ‖x‖`.
 * `TauCeti.norm_smul_of_mem_sphere`: `‖r • u‖ = r` for `0 ≤ r` and `u` on the unit sphere.
+* `TauCeti.lt_norm_smul_of_norm_eq`: `s < ‖t • x‖` for `‖x‖ = s > 0` and `1 < t`.
 * `TauCeti.norm_smul_mul_of_norm_mul`: `‖u • e‖ * s = ‖e‖ * r` for left multiplication by `u`
   whenever `‖u * x‖ = ‖u‖ * ‖x‖` for every `x` and `‖u‖ * s = r`.
 * `TauCeti.norm_pow_smul_mul_pow`: `‖u ^ n • e‖ * s ^ n = ‖e‖ * r ^ n` whenever
@@ -67,6 +69,13 @@ theorem norm_smul_of_mem_sphere {E : Type*} [SeminormedAddGroup E] [SMul ℝ E]
     [NormSMulClass ℝ E] {r : ℝ} (hr : 0 ≤ r) (u : Metric.sphere (0 : E) 1) :
     ‖r • (u : E)‖ = r := by
   rw [norm_smul, norm_eq_of_mem_sphere u, mul_one, Real.norm_of_nonneg hr]
+
+/-- For `‖x‖ = s > 0` and a real `t > 1`, the vector `t • x` has norm greater than `s`. -/
+theorem lt_norm_smul_of_norm_eq {E : Type*} [SeminormedAddGroup E] [SMul ℝ E]
+    [NormSMulClass ℝ E] {x : E} {s t : ℝ} (hs : 0 < s) (hxs : ‖x‖ = s) (ht : 1 < t) :
+    s < ‖t • x‖ := by
+  rw [norm_smul, Real.norm_of_nonneg (zero_le_one.trans ht.le), hxs]
+  exact lt_mul_left hs ht
 
 /-- If left multiplication by `u` scales every norm by `‖u‖` and `‖u‖ * s = r`, then acting by `u`
 on its own type changes the weighted norm `‖e‖ * r` into `‖u • e‖ * s`. This is the one-step

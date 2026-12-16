@@ -14,7 +14,7 @@ import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 import Mathlib.FieldTheory.IsAlgClosed.Basic
 import TauCeti.NumberTheory.DirichletCharacter.Basic
 import TauCeti.NumberTheory.LSeries.HurwitzZeta.Values
-import TauCeti.NumberTheory.MulChar.GaloisOrbit
+import TauCeti.NumberTheory.MulChar.Galois.Orbit
 
 /-!
 # Dirichlet L-values at the nonpositive integers

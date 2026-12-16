@@ -89,6 +89,8 @@ is used in the affine Dynkin classification.
 * `Matrix.PosSemidef.mulVec_eq_zero_of_posSemidef_sub`: null vectors of `B` are null vectors of
   `A` when `A` and `B - A` are positive semidefinite.
 * `Matrix.PosSemidef.sum_sum_le_card_mul_trace`: `∑ i, ∑ j, A i j ≤ card n * trace A`.
+* `Matrix.PosSemidef.posDef_of_det_ne_zero`: over a linearly ordered commutative ring with
+  trivial star, a positive semidefinite matrix with nonzero determinant is positive definite.
 * `Matrix.PosSemidef.posDef_add_smul_one`: adding `t • 1` with `t > 0` to a positive-semidefinite
   matrix makes it positive definite.
 * `Matrix.posSemidef_fromBlocks_zero₁₂_zero₂₁_iff`: positivity of a block diagonal matrix.
@@ -442,6 +444,19 @@ theorem mulVec_eq_zero_of_posSemidef_sub [Fintype ι] {A B : Matrix ι ι R} (hA
   have h := hBA.dotProduct_mulVec_nonneg x
   rw [sub_mulVec, dotProduct_sub, hx, dotProduct_zero, zero_sub, neg_nonneg] at h
   exact hA.dotProduct_mulVec_zero_iff.1 (le_antisymm h (hA.dotProduct_mulVec_nonneg x))
+
+/-- Over a linearly ordered commutative ring with trivial star, a positive semidefinite matrix
+with nonzero determinant is positive definite. -/
+theorem posDef_of_det_ne_zero {n R : Type*} [Fintype n] [CommRing R] [LinearOrder R]
+    [IsStrictOrderedRing R] [StarRing R] [TrivialStar R] [DecidableEq n]
+    {A : Matrix n n R} (hA : A.PosSemidef) (hdet : A.det ≠ 0) : A.PosDef := by
+  have hs := isSymm_toBilin'_iff_isSymm.mpr hA.isHermitian.isSymm
+  have hq (x : n → R) : 0 ≤ A.toBilin' x x := by
+    simpa only [toBilin'_apply', star_trivial] using hA.dotProduct_mulVec_nonneg x
+  have hnd := LinearMap.BilinForm.nondegenerate_toBilin'_of_det_ne_zero' A hdet
+  refine PosDef.of_dotProduct_mulVec_pos hA.isHermitian fun x hx ↦ ?_
+  simpa only [toBilin'_apply', star_trivial] using
+    (A.toBilin'.nondegenerate_iff' hq (LinearMap.BilinForm.isSymm_iff.mp hs)).mp hnd x hx
 
 /-- Adding a positive multiple of the identity to a positive-semidefinite matrix gives a
 positive-definite matrix. -/

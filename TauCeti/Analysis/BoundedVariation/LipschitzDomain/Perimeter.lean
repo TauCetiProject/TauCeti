@@ -12,7 +12,7 @@ import TauCeti.Analysis.BoundedVariation.DeGiorgi
 import TauCeti.Analysis.BoundedVariation.EssentialBoundary
 import TauCeti.Analysis.BoundedVariation.FrontierCriterion
 import TauCeti.Analysis.Sobolev.LipschitzDomain.EssentialBoundary
-import TauCeti.Analysis.Sobolev.LipschitzDomain.SurfaceMeasure
+import TauCeti.Analysis.Sobolev.LipschitzDomain.SurfaceMeasure.Basic
 import TauCeti.Geometry.Euclidean.Volume.Measure
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
@@ -33,7 +33,7 @@ surface area of a Lipschitz domain, defined measure-theoretically as its perimet
 Hausdorff area of its boundary, and `Hⁿ⁻¹`-almost every frontier point lies in the reduced
 boundary (`Set.IsLipschitzDomain.frontier_inter_ae_eq_reducedBoundary`). The frontier has locally
 finite `Hⁿ⁻¹`-measure (`Set.IsLipschitzDomain.euclideanHausdorffMeasure_frontier_inter_lt_top` in
-`TauCeti.Analysis.Sobolev.LipschitzDomain.SurfaceMeasure`), so a bounded Lipschitz domain has
+`TauCeti.Analysis.Sobolev.LipschitzDomain.SurfaceMeasure.Basic`), so a bounded Lipschitz domain has
 finite perimeter (`Set.IsLipschitzDomain.perimeter_lt_top`).
 
 The proof combines three facts, as for convex sets in

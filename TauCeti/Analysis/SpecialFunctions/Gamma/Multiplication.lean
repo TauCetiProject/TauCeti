@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 public import TauCeti.Analysis.SpecialFunctions.Gamma.LogConvex
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.FiniteProduct
+import Mathlib.Analysis.Analytic.IsolatedZeros
+import Mathlib.Analysis.Calculus.Deriv.Pow
 
 /-!
 # Gauss's multiplication formula for the Gamma function

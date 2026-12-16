@@ -13,6 +13,7 @@ public import Mathlib.GroupTheory.GroupAction.Defs
 public import Mathlib.GroupTheory.GroupAction.IterateAct
 public import TauCeti.Algebra.Group.Action.Basic
 public import TauCeti.Dynamics.ForwardOrbit
+import Mathlib.GroupTheory.GroupAction.Basic
 
 /-!
 # Invariant-and-witness orbit criteria
@@ -51,6 +52,7 @@ the orbit under `Subgroup.zpowers g` consists of the points `g ^ n • x`, `n : 
   group.
 * `MulAction.orbit_submonoid_mono`, `MulAction.orbit_subgroup_mono`: orbits grow with the
   acting submonoid or subgroup.
+* `MulAction.orbit_subgroupOf`: the orbit under `H.subgroupOf K` is the orbit under `H ⊓ K`.
 * `MulAction.orbit_subgroup_map`: the orbit under the image `Γ.map f` of a subgroup is the orbit
   under `Γ` acting through `f`.
 * `MulAction.minimalPeriod_conj_smul`: minimal periods of actions are invariant under
@@ -134,6 +136,13 @@ larger additive subgroup. -/]
 theorem orbit_subgroup_mono {G α : Type*} [Group G] [MulAction G α] {L H : Subgroup G}
     (hLH : L ≤ H) (a : α) : orbit L a ⊆ orbit H a :=
   orbit_submonoid_mono (S := L.toSubmonoid) (T := H.toSubmonoid) hLH a
+
+/-- The orbit of a point under `H.subgroupOf K` is its orbit under `H ⊓ K`. -/
+@[to_additive /-- The orbit of a point under `H.addSubgroupOf K` is its orbit under `H ⊓ K`. -/]
+theorem orbit_subgroupOf {G α : Type*} [Group G] [MulAction G α] (H K : Subgroup G) (a : α) :
+    orbit (H.subgroupOf K) a = orbit (H ⊓ K : Subgroup G) a := by
+  ext b
+  rw [← orbitRel_apply, ← orbitRel_apply, orbitRel_subgroupOf]
 
 /-- The orbit of a point under the image `Γ.map f` of a subgroup is its orbit under `Γ` acting
 through `f`. -/

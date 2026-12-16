@@ -79,16 +79,10 @@ theorem residueTraceDualityHom_residueTraceDualityEquiv_symm (F : X.Modules) [F.
 theorem residueTraceDualityEquiv_symm_comp {F G : X.Modules} [F.IsQuasicoherent]
     [G.IsQuasicoherent] (α : F ⟶ G) (ℓ : Module.Dual k (Scheme.Modules.Cohomology G 1)) :
     (residueTraceDualityEquiv hk F).symm (ℓ.comp (cohomologyMapBaseLinear k X α 1)) =
-      α ≫ (residueTraceDualityEquiv hk G).symm ℓ := by
-  apply (bijective_residueTraceDualityHom_of_isQuasicoherent hk F).injective
-  rw [residueTraceDualityHom_residueTraceDualityEquiv_symm]
-  symm
-  calc
-    residueTraceDualityHomOfIsCurveOver hk F (α ≫ (residueTraceDualityEquiv hk G).symm ℓ) =
-        (residueTraceDualityHomOfIsCurveOver hk G ((residueTraceDualityEquiv hk G).symm ℓ)).comp
-          (cohomologyMapBaseLinear k X α 1) :=
-      cohomologyFunctionalHom_comp _ α _
-    _ = _ := by rw [residueTraceDualityHom_residueTraceDualityEquiv_symm]
+      α ≫ (residueTraceDualityEquiv hk G).symm ℓ :=
+  cohomologyFunctionalHom_ofBijective_symm_comp _
+    (bijective_residueTraceDualityHom_of_isQuasicoherent hk F)
+    (bijective_residueTraceDualityHom_of_isQuasicoherent hk G) α ℓ
 
 end
 

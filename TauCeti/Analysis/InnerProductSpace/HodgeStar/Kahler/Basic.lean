@@ -61,6 +61,7 @@ In the namespace `TauCeti.AlmostComplexStructure`:
 * `sum_ιMulti_apply_eq_two_smul_kahlerForm`: `∑ᵢ bᵢ ∧ J bᵢ = 2 ω` in every orthonormal basis.
 * `coe_kahlerForm`: `ω = (1/2) ∑ᵢ bᵢ ∧ J bᵢ` in the exterior algebra, for every orthonormal
   basis `b`.
+* `commute_kahlerForm`: `ω` is central in the exterior algebra, `ω ∧ x = x ∧ ω`.
 * `inner_apply_left`: an orthogonal `J` is skew-adjoint.
 * `inner_kahlerForm_ιMulti`: `⟪ω, u ∧ w⟫ = ⟪J u, w⟫`, so `⟪ω, v ∧ J v⟫ = ‖v‖²`
   (`inner_kahlerForm_ιMulti_self`).
@@ -162,6 +163,13 @@ theorem coe_kahlerForm (J : AlmostComplexStructure V) {ι : Type*} [Fintype ι]
   have h := congrArg (fun x : ⋀[ℝ]^2 V ↦ (2⁻¹ : ℝ) • (x : ExteriorAlgebra ℝ V))
     (J.sum_ιMulti_apply_eq_two_smul_kahlerForm b)
   simpa [ExteriorAlgebra.ιMulti_apply, smul_smul] using h.symm
+
+/-- **The Kähler two-vector is central in the exterior algebra**: being of even degree, `ω`
+commutes with every multivector, `ω ∧ x = x ∧ ω`. -/
+theorem commute_kahlerForm (J : AlmostComplexStructure V) (x : ExteriorAlgebra ℝ V) :
+    Commute (J.kahlerForm : ExteriorAlgebra ℝ V) x :=
+  Subalgebra.mem_center_iff.1 (TauCeti.ExteriorAlgebra.mem_center_of_mem_of_even
+    J.kahlerForm.property even_two) x |>.symm
 
 /-! ### The derivation action of `J` on two-vectors -/
 

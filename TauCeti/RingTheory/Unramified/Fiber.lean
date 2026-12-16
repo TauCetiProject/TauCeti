@@ -56,7 +56,7 @@ theorem IsUnramifiedIn.formallyUnramified_fiber {p : Ideal R} [p.IsPrime]
   have : IsUnramifiedAt R Q := h Q inferInstance inferInstance
   apply IsUnramifiedAt.residueField p Q q.asIdeal
   dsimp only [Q]
-  rw [Ideal.under_def, TensorProduct.algebraMap_eq_includeRight, AlgHom.toRingHom_eq_coe]
+  rw [Ideal.under_def, TensorProduct.algebraMap_eq_includeRight]
 
 /-- An algebra with finitely generated Kähler differentials (for instance, one essentially of
 finite type) is formally unramified if its fibre over every prime is formally unramified. No

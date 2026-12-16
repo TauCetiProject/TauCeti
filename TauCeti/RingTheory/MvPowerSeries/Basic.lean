@@ -18,7 +18,8 @@ import Mathlib.Algebra.MvPolynomial.Coeff
 through the coercion to multivariate power series. It lets coefficient computations for such
 products use the polynomial API, for example when substituting polynomials into power series.
 `MvPolynomial.constantCoeff_coe` identifies the constant coefficient before and after coercion
-using Mathlib's `MvPolynomial.coeff_coe`.
+using Mathlib's `MvPolynomial.coeff_coe`. `MvPolynomial.coe_sum_smul_X` writes a finite linear
+combination of polynomial variables as a sum of constant multiples of power-series variables.
 The coefficient semiring need only be commutative; no norm or topology is required.
 
 `MvPowerSeries.isScalarTower_right` records that coefficientwise left scalar multiplication on
@@ -30,7 +31,9 @@ records that every coordinate variable `X s` is nonzero over a nontrivial semiri
 `support_zero`, `support_add`, `support_smul_subset`, `support_neg`, and `support_sub` relate the
 support to the additive operations and scalar multiplication, for any additive coefficients and
 any scalar semiring;
-`MvPowerSeries.constantCoeff_eq_zero_of_degree_ne_zero` detects a vanishing constant coefficient.
+`MvPowerSeries.constantCoeff_eq_zero_of_degree_ne_zero` detects a vanishing constant coefficient,
+and `MvPowerSeries.constantCoeffAlgHom A` is the constant coefficient as an `A`-algebra
+homomorphism.
 `MvPowerSeries.coeff_map_mul_mem` shows that left
 multiplication by a scalar power series preserves membership of coefficients in a submodule.
 The instances `MvPowerSeries.instCharP` and `MvPowerSeries.instExpChar` give `R⟦X_σ⟧` the
@@ -57,6 +60,13 @@ theorem coe_finsuppProd_pow (a : σ → MvPolynomial τ R) (d : σ →₀ ℕ) :
       d.prod fun s n ↦ (a s : MvPowerSeries τ R) ^ n := by
   simpa only [map_pow, coeToMvPowerSeries.ringHom_apply] using
     map_finsuppProd (coeToMvPowerSeries.ringHom (σ := τ) (R := R)) d (fun s n ↦ a s ^ n)
+
+/-- A finite linear combination of polynomial variables, viewed as a power series. -/
+theorem coe_sum_smul_X {ι : Type*} (s : Finset ι) (c : ι → R) (v : ι → σ) :
+    ((∑ i ∈ s, c i • X (v i) : MvPolynomial σ R) : MvPowerSeries σ R) =
+      ∑ i ∈ s, MvPowerSeries.C (c i) * MvPowerSeries.X (v i) := by
+  rw [← coeToMvPowerSeries.ringHom_apply, map_sum]
+  simp only [coeToMvPowerSeries.ringHom_apply, coe_smul, coe_X, MvPowerSeries.smul_eq_C_mul]
 
 end MvPolynomial
 
@@ -152,5 +162,25 @@ theorem coeff_map_mul_mem {σ R A : Type*} [CommSemiring R] [Semiring A] [Algebr
   refine E.sum_mem fun uv _ ↦ ?_
   rw [coeff_map, ← Algebra.smul_def]
   exact E.smul_mem _ (hU uv.2)
+
+section ConstantCoeff
+
+variable (A : Type*) {σ S : Type*} [CommSemiring A] [Semiring S] [Algebra A S]
+
+/-- The constant coefficient `MvPowerSeries σ S → S`, that is, evaluation at `0`, as a
+homomorphism of `A`-algebras. -/
+noncomputable def constantCoeffAlgHom : MvPowerSeries σ S →ₐ[A] S where
+  toRingHom := constantCoeff
+  commutes' r := by rw [RingHom.toFun_eq_coe, algebraMap_apply, constantCoeff_C]
+
+variable {A}
+
+/-- `MvPowerSeries.constantCoeffAlgHom A` evaluates to the constant coefficient. -/
+@[simp]
+theorem constantCoeffAlgHom_apply (f : MvPowerSeries σ S) :
+    constantCoeffAlgHom A f = constantCoeff f :=
+  (rfl)
+
+end ConstantCoeff
 
 end MvPowerSeries

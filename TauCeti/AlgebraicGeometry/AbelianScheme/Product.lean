@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AbelianScheme.RelativeDimension
 import Mathlib.CategoryTheory.Monoidal.Cartesian.Mon
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
 
 /-!
 # Products of abelian schemes
@@ -32,6 +33,10 @@ with the identity abelian scheme is canonically the other factor.
   limit cone, so abelian schemes over `S` have finite products.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.identityIsTerminal`: the identity abelian scheme is
   terminal.
+* `TauCeti.AlgebraicGeometry.AbelianScheme.prodPointsAddEquiv`: the points of `A ×_S B` are the
+  pairs of points of `A` and `B`.
+* `TauCeti.AlgebraicGeometry.AbelianScheme.pow`: the fibre power `Aⁿ`, with its projections
+  `TauCeti.AlgebraicGeometry.AbelianScheme.powProj`.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.baseChangeProdIso`: `(A ×_S B)_T ≅ A_T ×_T B_T`.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.relativeDimension_prod`: relative dimensions add.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.prodIdentityIso` and
@@ -187,11 +192,85 @@ def identityIsTerminal : IsTerminal (identity S) :=
   IsTerminal.ofUniqueHom (fun A ↦ homMk (toUnit A.toOver) (IsMonHom.one_hom (toUnit A.toOver))
     (IsMonHom.mul_hom (toUnit A.toOver))) fun _ _ ↦ toOverHom_injective (toUnit_unique _ _)
 
+/-- An `S`-scheme has exactly one point in the identity abelian scheme `S`, its structure
+morphism: the group of points of the identity abelian scheme is trivial. -/
+instance subsingleton_hom_identity_toOver (T : Over S) :
+    Subsingleton (T ⟶ (identity S).toOver) :=
+  ⟨toUnit_unique (C := Over S)⟩
+
 instance hasTerminal : HasTerminal (AbelianScheme S) :=
   identityIsTerminal.hasTerminal
 
 instance hasFiniteProducts : HasFiniteProducts (AbelianScheme S) :=
   hasFiniteProducts_of_has_binary_and_terminal
+
+/-! ### Points of products -/
+
+/-- The points of `A ×_S B` with values in an `S`-scheme `T`, written additively, are the pairs
+of points of `A` and `B`: a point goes to its two projections. -/
+def prodPointsAddEquiv (A B : AbelianScheme S) (T : Over S) :
+    Additive (T ⟶ (A.prod B).toOver) ≃+ Additive (T ⟶ A.toOver) × Additive (T ⟶ B.toOver) :=
+  (homMulEquivToProd T A.toOver B.toOver).toAdditive.trans (AddEquiv.prodAdditive _ _)
+
+/-- A point of `A ×_S B` corresponds to its two projections. -/
+@[simp]
+lemma prodPointsAddEquiv_apply (A B : AbelianScheme S) (T : Over S)
+    (x : Additive (T ⟶ (A.prod B).toOver)) :
+    prodPointsAddEquiv A B T x =
+      (.ofMul (x.toMul ≫ fst A.toOver B.toOver), .ofMul (x.toMul ≫ snd A.toOver B.toOver)) := by
+  simp [prodPointsAddEquiv]
+
+/-- A pair of points of `A` and `B` corresponds to the point of `A ×_S B` that they lift to. -/
+@[simp]
+lemma prodPointsAddEquiv_symm_apply (A B : AbelianScheme S) (T : Over S)
+    (p : Additive (T ⟶ A.toOver) × Additive (T ⟶ B.toOver)) :
+    (prodPointsAddEquiv A B T).symm p = .ofMul (lift p.1.toMul p.2.toMul) := by
+  simp [prodPointsAddEquiv]
+
+/-! ### Fibre powers -/
+
+/-- The **`n`-fold fibre power** `Aⁿ = A ×_S ⋯ ×_S A` of an abelian scheme: the identity abelian
+scheme `S` for `n = 0`, and `A ×_S Aⁿ` for `n + 1`. -/
+-- Exposed so that `A.pow (n + 1)` unfolds to `A.prod (A.pow n)` in the statements about it.
+@[expose] def pow (A : AbelianScheme S) : ℕ → AbelianScheme S
+  | 0 => identity S
+  | n + 1 => A.prod (A.pow n)
+
+/-- The `i`-th projection `Aⁿ ⟶ A` of the fibre power, a homomorphism of abelian schemes: the
+first projection of `A ×_S Aⁿ` for `i = 0`, and the second projection followed by the `j`-th
+projection of `Aⁿ` for `i = j + 1`. -/
+def powProj (A : AbelianScheme S) : {n : ℕ} → Fin n → (A.pow n ⟶ A)
+  | n + 1, i => Fin.cases (motive := fun _ ↦ A.pow (n + 1) ⟶ A) (prod.fst A (A.pow n))
+      (fun j ↦ prod.snd A (A.pow n) ≫ A.powProj j) i
+
+@[simp]
+lemma powProj_zero (A : AbelianScheme S) (n : ℕ) :
+    A.powProj (0 : Fin (n + 1)) = prod.fst A (A.pow n) :=
+  (rfl)
+
+@[simp]
+lemma powProj_succ (A : AbelianScheme S) {n : ℕ} (j : Fin n) :
+    A.powProj j.succ = prod.snd A (A.pow n) ≫ A.powProj j :=
+  (rfl)
+
+/-- On underlying morphisms over `S`, the first projection of `Aⁿ⁺¹ = A ×_S Aⁿ` is the cartesian
+first projection. -/
+lemma toOverHom_powProj_zero (A : AbelianScheme S) (n : ℕ) :
+    toOverHom (A.powProj (0 : Fin (n + 1))) =
+      CartesianMonoidalCategory.fst A.toOver (A.pow n).toOver := by
+  rw [powProj_zero]
+  exact prod.toOverHom_fst A (A.pow n)
+
+/-- On underlying morphisms over `S`, the `(j + 1)`-th projection of `Aⁿ⁺¹ = A ×_S Aⁿ` is the
+cartesian second projection followed by the `j`-th projection of `Aⁿ`. -/
+lemma toOverHom_powProj_succ (A : AbelianScheme S) {n : ℕ} (j : Fin n) :
+    toOverHom (A.powProj j.succ) =
+      CartesianMonoidalCategory.snd A.toOver (A.pow n).toOver ≫ toOverHom (A.powProj j) := by
+  -- `A.pow (n + 1)` and `A.prod (A.pow n)` agree only after unfolding `pow`, so `toOverHom_comp`
+  -- cannot be rewritten in the goal and is applied as a term.
+  rw [powProj_succ]
+  exact (toOverHom_comp _ _).trans
+    (congrArg (· ≫ toOverHom (A.powProj j)) (prod.toOverHom_snd A (A.pow n)))
 
 /-! ### Base change of products -/
 

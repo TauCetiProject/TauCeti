@@ -101,10 +101,10 @@ private theorem rationalDomain_nonempty_of_surjective {B : Type*} [NormedCommRin
     (φ : B →A[K] A) (hφ : Function.Surjective φ) (h0 : IsClosed ({0} : Set A))
     (hv : v.IsContinuous) (hg : v g ≠ 0) (hf : ∀ i, v (f i) ≤ v g) :
     (rationalDomain K g f).Nonempty := by
-  have : IsClosed ((RingHom.ker (φ : B →ₐ[K] A) : Ideal B) : Set B) := by
+  have : IsClosed ((RingHom.ker ((φ : B →ₐ[K] A) : B →+* A) : Ideal B) : Set B) := by
     simpa [RingHom.ker_eq] using h0.preimage φ.continuous
   let e := Ideal.quotientKerAlgEquivOfSurjective (f := (φ : B →ₐ[K] A)) hφ
-  have hC := hB.quotient (RingHom.ker (φ : B →ₐ[K] A))
+  have hC := hB.quotient (RingHom.ker ((φ : B →ₐ[K] A) : B →+* A))
   obtain ⟨y, hy⟩ := hC.rationalDomain_nonempty_of_isContinuous (g := e.symm g)
     (f := fun i ↦ e.symm (f i)) (v := v.comap e.toRingEquiv.toRingHom)
     (hv.comap (ContinuousAlgHom.continuous_quotientKerAlgEquivOfSurjective φ hφ))

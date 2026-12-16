@@ -333,7 +333,8 @@ private theorem isClosed_setOf_aestronglyMeasurable_curryLp [Fact (1 ≤ p)] [SF
     rw [TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm (hsub n).aestronglyMeasurable]
     refine eLpNorm_congr_eNorm_ae (hg n).aemeasurable.ennreal_toReal.aestronglyMeasurable (hg n) ?_
     filter_upwards [(hsub n).ae_memLp_prod_right] with x hx
-    rw [Real.eNorm_of_nonneg ENNReal.toReal_nonneg, ENNReal.ofReal_toReal hx.ne, eNorm_eq_self]
+    rw [Real.eNorm_of_nonneg ENNReal.toReal_nonneg, ENNReal.ofReal_toReal hx.eLpNorm_ne_top,
+      eNorm_eq_self]
   have hr : TendstoInMeasure μ (fun n x ↦ (g n x).toReal) atTop 0 :=
     tendstoInMeasure_of_tendsto_eLpNorm hp0 (by
       simpa only [sub_zero, hnorm] using (Lp.tendsto_Lp_iff_tendsto_eLpNorm' _ _).1 hlim)
@@ -374,7 +375,8 @@ theorem MemLp.eLpNorm_curryLp [Fact (1 ≤ p)] [SFinite ν] {f : α × β → E}
 of `Lᵖ(μ; Lᵖ(ν; E))`. -/
 theorem MemLp.memLp_curryLp [Fact (1 ≤ p)] (hp : p ≠ ∞) [SigmaFinite ν] {f : α × β → E}
     (hf : MemLp f p (μ.prod ν)) : MemLp (curryLp p ν f) p μ := by
-  rw [memLp_iff, hf.eLpNorm_curryLp (hf.aestronglyMeasurable_curryLp hp)]
+  rw [memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne',
+    hf.eLpNorm_curryLp (hf.aestronglyMeasurable_curryLp hp)]
   exact hf.eLpNorm_lt_top
 
 end Measurability
@@ -464,7 +466,7 @@ private theorem indicatorConstLp_mem_range_curryₗᵢ (hp : p ≠ ∞) {s : Set
         s.indicator fun _ ↦ eLpNorm g p ν := by
       ext1 x
       by_cases hx : x ∈ s <;> simp [f, hx]
-    rw [memLp_iff, TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm hf, hsec,
+    rw [memLp_iff_eLpNorm_of_ne_zero hp0, TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm hf, hsec,
       eLpNorm_indicator_const hs.nullMeasurableSet hp0 hp, eNorm_eq_self]
     exact ENNReal.mul_lt_top (Lp.eLpNorm_lt_top g)
       (ENNReal.rpow_lt_top_of_nonneg (by positivity) hμs)

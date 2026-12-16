@@ -59,7 +59,8 @@ The multiplier has a section: the Siegel cocharacter `μ(r) = diag(1, …, 1, r,
   determinant (`TauCeti.SymplecticSimilitude.det_pointsMulEquivGLTwo`), natural in the value
   algebra (`TauCeti.SymplecticSimilitude.pointsMulEquivGLTwo_mapValue`).
 * `TauCeti.SymplecticSimilitude.siegelCocharacterPoints`: the section `r ↦ (μ(r), r)` of the
-  multiplier on points, with `multiplierPoints_siegelCocharacterPoints`.
+  multiplier on points, with `multiplierPoints_siegelCocharacterPoints`; hence the multiplier
+  `GSp₂ₘ(A) → Aˣ` is surjective (`TauCeti.SymplecticSimilitude.multiplierPoints_surjective`).
 
 ## References
 
@@ -290,6 +291,11 @@ theorem coe_siegelCocharacterPoints (r : Aˣ) :
 theorem multiplierPoints_siegelCocharacterPoints (r : Aˣ) :
     multiplierPoints R m A (siegelCocharacterPoints R m A r) = r := by
   rw [multiplierPoints_apply, coe_siegelCocharacterPoints]
+
+variable (R m A) in
+/-- **The multiplier `GSp₂ₘ(A) → Aˣ` is surjective**: the Siegel cocharacter is a section. -/
+theorem multiplierPoints_surjective : Function.Surjective (multiplierPoints R m A) :=
+  Function.RightInverse.surjective multiplierPoints_siegelCocharacterPoints
 
 end SectionPoints
 

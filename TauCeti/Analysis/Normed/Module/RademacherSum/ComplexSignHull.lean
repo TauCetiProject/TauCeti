@@ -68,6 +68,20 @@ open scoped Real Topology
 
 namespace TauCeti
 
+/-- A decomposition of complex coefficients into real sign vectors transports to any
+family in a complex module. -/
+theorem sum_smul_eq_sum_smul_sum_units_smul {ι E : Type*} [Fintype ι] [DecidableEq ι]
+    [AddCommGroup E] [Module ℂ E] (c : ι → ℂ) (w : (ι → ℤˣ) → ℂ)
+    (hw : ∀ i, ∑ ε, ε i • w ε = c i) (f : ι → E) :
+    ∑ i, c i • f i = ∑ ε, w ε • ∑ i, ε i • f i := by
+  classical
+  simp_rw [Finset.smul_sum]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [← hw i, Finset.sum_smul]
+  refine Finset.sum_congr rfl fun ε _ ↦ ?_
+  rw [smul_assoc, smul_comm]
+
 /-- **Points of the torus.** Every vector `i ↦ exp (β i * I)` of unit complex numbers is a
 combination `∑ ε, w ε • ε` of the real sign vectors `ε : ι → ℤˣ` with complex weights of total mass
 `∑ ε, ‖w ε‖ ≤ π / 2`. -/

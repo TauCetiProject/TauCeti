@@ -127,9 +127,12 @@ private theorem exists_hypersurface_critical [Nonempty σ] (P : Presentation R S
   have : Algebra.FormallyUnramified R (H ⧸ fittingIdeal H Ω[H⁄R] (Fintype.card (Fin 2) - 1)) :=
     .of_equiv (Ideal.quotientEquivAlg _ _ e hfitH).symm
   have hle : (fittingIdeal H Ω[H⁄R] (Fintype.card (Fin 2) - 1)).comap (Ideal.Quotient.mk _) ≤
-      (qa.comap e).comap (Ideal.Quotient.mk _) := fun x hx ↦
-    (hfitSa ▸ Ideal.map_mono hq :) (hfitH ▸ Ideal.mem_map_of_mem e hx)
-  refine ⟨W, inferInstance, inferInstance, inferInstance, bW, f, a, e, qa.comap e, inferInstance,
+      (qa.comap (e : H →+* Sa)).comap (Ideal.Quotient.mk _) := fun x hx ↦ by
+    have hx' : e (Ideal.Quotient.mk _ x) ∈ (fittingIdeal H Ω[H⁄R] 1).map (e : H →+* Sa) :=
+      Ideal.mem_map_of_mem (e : H →+* Sa) hx
+    exact (hfitSa ▸ Ideal.map_mono hq :) (hfitH ▸ hx')
+  refine ⟨W, inferInstance, inferInstance, inferInstance, bW, f, a, e, qa.comap (e : H →+* Sa),
+    inferInstance,
     ?_, bW.forall_mem_and_det_hessian_notMem_of_formallyUnramified f _ hle⟩
   nth_rw 1 [← IsLocalization.under_map_of_isPrime_disjoint (.powers a) Sa ‹q.IsPrime› hdisj]
   ext x
@@ -193,7 +196,8 @@ private theorem exists_etale_nodeAlgebra_hom_tensorProduct {R₁ T₁ : Type u} 
       (φ : NodeAlgebra R' (algebraMap R₁ R' h) →ₐ[R'] R' ⊗[R₁] T₁),
       (algebraMap T₁ (R' ⊗[R₁] T₁)).Etale ∧ Q.comap (algebraMap T₁ _) = Q₁ ∧
         Q.comap (algebraMap R' _) = maximalIdeal R' ∧ algebraMap R₁ R' h ∈ maximalIdeal R' ∧
-        Ideal.map φ (NodeAlgebra.jacobianIdeal _) ≤ Q ∧ φ.toRingHom.Etale := by
+        Ideal.map (φ : NodeAlgebra R' (algebraMap R₁ R' h) →+* R' ⊗[R₁] T₁)
+          (NodeAlgebra.jacobianIdeal _) ≤ Q ∧ φ.toRingHom.Etale := by
   set p := Q₁.comap (algebraMap R₁ T₁)
   have : Q₁.LiesOver p := ⟨rfl⟩
   -- `T = R' ⊗[R₁] T₁` is the localization of `T₁` at the complement of `p`; `Q₁` survives in it.
@@ -214,11 +218,12 @@ private theorem exists_etale_nodeAlgebra_hom_tensorProduct {R₁ T₁ : Type u} 
   -- The base-changed chart is étale and maps the coordinates into `Q`.
   let φ : NodeAlgebra R' (algebraMap R₁ R' h) →ₐ[R'] T :=
     (Algebra.TensorProduct.map (AlgHom.id R' R') φ₁).comp (NodeAlgebra.baseChange h).symm.toAlgHom
-  have hJ : Ideal.map φ (NodeAlgebra.jacobianIdeal (algebraMap R₁ R' h)) ≤ Q := by
+  have hJ : Ideal.map (φ : NodeAlgebra R' (algebraMap R₁ R' h) →+* T)
+      (NodeAlgebra.jacobianIdeal (algebraMap R₁ R' h)) ≤ Q := by
     rw [Ideal.map_le_iff_le_comap, NodeAlgebra.jacobianIdeal_def, Ideal.span_le,
       Set.pair_subset_iff]
     refine ⟨?_, ?_⟩ <;>
-    · simp only [SetLike.mem_coe, Ideal.mem_comap, φ, AlgHom.comp_apply,
+    · simp only [SetLike.mem_coe, Ideal.mem_comap, RingHom.coe_coe, φ, AlgHom.comp_apply,
         AlgEquiv.coe_toAlgHom, NodeAlgebra.baseChange_symm_coord, Algebra.TensorProduct.map_tmul,
         map_one]
       rw [← Algebra.TensorProduct.right_algebraMap_apply]
@@ -280,10 +285,10 @@ theorem exists_etale_nodeAlgebra_hom_of_isDiscreteValuationRing (P : Presentatio
   -- Over the discrete valuation ring `R'`, the parameter becomes `0` or a power of `π`.
   obtain ⟨b, e, hb, he⟩ := NodeAlgebra.exists_equiv_zero_or_pow (hunif π hπ) hh
   have hcoord (i : Fin 2) : φ (e.symm (NodeAlgebra.coord b i)) ∈ Q := by
-    obtain ⟨x, hx, hxe⟩ := (Ideal.mem_map_of_equiv e _).1
+    obtain ⟨x, hx, hxe⟩ := (Ideal.mem_map_iff_of_surjective _ e.surjective).1
       (he ▸ NodeAlgebra.coord_mem_jacobianIdeal b i)
-    rw [← hxe, e.symm_apply_apply]
-    exact hJ (Ideal.mem_map_of_mem _ hx)
+    rw [← hxe, RingHom.coe_coe, e.symm_apply_apply]
+    exact hJ (Ideal.mem_map_of_mem (φ : NodeAlgebra R' (algebraMap R₁ R' h) →+* T) hx)
   refine ⟨R', inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
     inferInstance, T, inferInstance, inferInstance,
     RingHom.etale_algebraMap.1 (RingHom.Etale.stableUnderComposition _ _

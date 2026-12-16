@@ -175,7 +175,7 @@ private theorem signedPerm_not
         (mem_diagonalTorus_iff_exists_diagonal.mpr ⟨t, rfl⟩))
     have hconj := coe_diagonalNormalizer_mul_diagonal_mul_inv u hu g⁻¹ t
     rw [← ht', coe_diagonal, map_inv, Equiv.Perm.inv_def, Equiv.symm_symm] at hconj
-    exact ⟨t', fun y ↦ (congrFun (diagGL_injective hconj) y).symm⟩
+    exact ⟨t', fun y ↦ (congrFun (GeneralLinearGroup.diagonal_injective hconj) y).symm⟩
   refine eq_not_of_forall_diagonalCoordinates_eq_inv u hu fun t ↦ ?_
   obtain ⟨t', ht'⟩ := hentry t
   rw [signedPerm_apply, signedPerm_apply, e.apply_symm_apply, e.apply_symm_apply, ht', ht',
@@ -196,7 +196,7 @@ private theorem signedPerm_eq_of_forall
         diagonalCoordinates t (signedCoordinateEquiv m x) := by
     have hconj := coe_diagonalNormalizer_mul_diagonal_mul_inv u hu g t
     rw [hf, coe_diagonal] at hconj
-    rw [← congrFun (diagGL_injective hconj), hτ]
+    rw [← congrFun (GeneralLinearGroup.diagonal_injective hconj), hτ]
   have hsymm (x : Fin m × Bool) :
       (diagonalNormalizerPerm u hu g).symm (signedCoordinateEquiv m (τ x)) =
         signedCoordinateEquiv m x := by

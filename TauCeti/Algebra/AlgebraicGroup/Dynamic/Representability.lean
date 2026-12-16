@@ -57,6 +57,19 @@ theorem coeff_conjugate (l : H →ₐc[R] LaurentPolynomial R)
     (p.ofConv h).coeff n) heq
   simpa only [AddMonoidAlgebra.coeff_mapAlgHom, AlgHom.comp_apply, conjugationAlgHom] using hc.symm
 
+/-- The `j`-th coefficient of universal conjugation by a cocharacter, as a linear map: the
+function `g ↦ cⱼ(h)(g)` on the group is the coefficient of `tʲ` in `h(l(t) g l(t)⁻¹)`. -/
+noncomputable def conjugationCoeff (l : H →ₐc[R] LaurentPolynomial R) (j : ℤ) : H →ₗ[R] H :=
+  Finsupp.lapply j ∘ₗ (AddMonoidAlgebra.coeffLinearEquiv R).toLinearMap ∘ₗ
+    (conjugationAlgHom l).toLinearMap
+
+/-- The linear map `conjugationCoeff l j` takes the `j`-th coefficient of universal
+conjugation. -/
+@[simp]
+theorem conjugationCoeff_apply (l : H →ₐc[R] LaurentPolynomial R) (j : ℤ) (h : H) :
+    conjugationCoeff l j h = (conjugationAlgHom l h).coeff j :=
+  (rfl)
+
 /-- **The coefficients of universal conjugation are weight vectors.** Conjugating the `n`-th
 coefficient of `h` produces only the monomial of degree `n`, whose coefficient is that same
 coefficient. -/
@@ -84,7 +97,7 @@ private def negativeCoefficientIdeal (l : H →ₐc[R] LaurentPolynomial R) : Id
 
 private theorem negativeCoefficientIdeal_le_ker_iff
     (l : H →ₐc[R] LaurentPolynomial R) (g : WithConv (H →ₐ[R] A)) :
-    negativeCoefficientIdeal l ≤ RingHom.ker g.ofConv ↔ g ∈ parabolic A l := by
+    negativeCoefficientIdeal l ≤ RingHom.ker (g.ofConv : H →+* A) ↔ g ∈ parabolic A l := by
   rw [negativeCoefficientIdeal, Ideal.span_le, mem_parabolic_iff_forall_coeff_conjugate_eq_zero]
   constructor
   · intro hg h n hn
@@ -131,8 +144,9 @@ theorem quotientPointsSubgroup_parabolicDefiningHopfIdeal
   ext g
   rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
   have hker : (∀ x ∈ parabolicDefiningHopfIdeal l, g.ofConv x = 0) ↔
-      (parabolicDefiningHopfIdeal l).toIdeal ≤ RingHom.ker g.ofConv := by
-    simp only [IsMemLE.le_iff_mem_imp_mem, HopfIdeal.mem_toIdeal, RingHom.mem_ker]
+      (parabolicDefiningHopfIdeal l).toIdeal ≤ RingHom.ker (g.ofConv : H →+* A) := by
+    simp only [IsMemLE.le_iff_mem_imp_mem, HopfIdeal.mem_toIdeal, RingHom.mem_ker,
+      RingHom.coe_coe]
   rw [hker, parabolicDefiningHopfIdeal_toIdeal]
   exact negativeCoefficientIdeal_le_ker_iff l g
 
