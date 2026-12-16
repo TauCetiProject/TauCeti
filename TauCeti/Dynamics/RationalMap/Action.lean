@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Projectivization.Action
-public import TauCeti.Algebra.Group.Action.End
+public import TauCeti.Algebra.Group.End
 public import TauCeti.Dynamics.RationalMap.Basic
 
 import Mathlib.FieldTheory.Finite.Basic
