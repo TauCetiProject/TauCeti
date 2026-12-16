@@ -44,8 +44,11 @@ theorem isRealPoint_iff {z : Point} :
   Iff.rfl
 
 theorem isRealPoint_generator_pow (n : ℕ) : IsRealPoint (generator ^ n) := by
-  constructor <;> simp only [generator_pow_fst, Units.coe_star, Complex.star_def, map_pow,
-    generator_pow_snd, map_natCast, forall_const]
+  constructor
+  · intro a
+    rw [generator_pow_fst, generator_pow_fst]
+    simp
+  · simp
 
 private theorem Regular.conjugate {f : Point → ℂ} (hf : Regular f) :
     ∃ g : Point → ℂ, Regular g ∧ ∀ z, IsRealPoint z → g z = conj (f z) := by
@@ -130,10 +133,7 @@ def phase : Point := (TauCeti.complexAngularCharacter.toMonoidHom, 1)
 theorem phase_mul_dilation_one_mul_translation_one :
     phase * (dilation 1 * translation 1) = generator := by
   refine Point.ext (fun a ↦ ?_) ?_
-  · simp only [Prod.fst_mul, MonoidHom.mul_apply, Units.val_mul, coe_dilation_fst_apply,
-      coe_translation_fst_apply, Real.rpow_one, mul_one, coe_phase_fst_apply, generator_fst,
-      MonoidHom.id_apply]
-    exact div_mul_cancel₀ _ (Complex.ofReal_ne_zero.mpr (norm_pos_iff.mpr a.ne_zero).ne')
+  · simp [coe_dilation_fst_apply]
   · simp
 
 /-- Every value of the phase character has norm one. -/

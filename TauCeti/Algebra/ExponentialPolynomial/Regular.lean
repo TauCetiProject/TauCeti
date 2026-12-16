@@ -101,8 +101,7 @@ theorem translate (hf : Regular f) (w : Point) : Regular (fun z ↦ f (z * w)) :
   | atom a p =>
     convert (atom a (taylor w.2.toAdd p)).mul (const (w.1 a : ℂ)) using 1
     funext z
-    simp only [Prod.fst_mul, Prod.snd_mul, MonoidHom.mul_apply, Units.val_mul, taylor_eval,
-      toAdd_mul]
+    simp [taylor_eval]
     ring
 
 private theorem grouped (hf : Regular f) :
@@ -121,8 +120,8 @@ private theorem grouped (hf : Regular f) :
     obtain ⟨s, p, hp⟩ := ih
     obtain ⟨t, q, hq⟩ := jh
     refine ⟨s ∪ t, fun a ↦ p a + q a, fun u hu z ↦ ?_⟩
-    simp only [hp u (Finset.union_subset_iff.mp hu).1, hq u (Finset.union_subset_iff.mp hu).2,
-      eval_add, mul_add, Finset.sum_add_distrib]
+    obtain ⟨hs, ht⟩ := Finset.union_subset_iff.mp hu
+    simp [hp u hs, hq u ht, mul_add, Finset.sum_add_distrib]
 
 /-- The natural samples determine a regular function. -/
 theorem eq_zero_of_forall_generator_pow (hf : Regular f)
