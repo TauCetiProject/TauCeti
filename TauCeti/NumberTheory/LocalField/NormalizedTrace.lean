@@ -16,6 +16,9 @@ import TauCeti.NumberTheory.Padics.Basic
 /-!
 # Bounds for normalized traces of local fields
 
+For the norm bounds, the embedding of `K` into `E` is isometric and the norm on `E`
+extends the usual norm on `ℚ_[p]`, so `‖p‖ = 1 / p` in both fields.
+
 Write `D = [E : K]`, `e = ord_K(p)`, `δ = ord_K(disc(E/K))` and let `f` be the inertia
 degree. If `(e · vₚ(D) + 1) · D ≤ δ + f + B · e · D`, the normalized trace has norm
 at most `p^B`. The term `D - f` accounts for rounding in the trace of a fractional
@@ -105,8 +108,10 @@ theorem valuation_normalizedTrace_le_of_discriminantExponent (B : ℕ) :
       ((B * (ramificationIndex K E * absoluteRamificationIndex K p) : ℕ) :
         WithTop ℝ) := by
     rw [← map_natCast (algebraMap K E), AddValuation.map_pow, hmap _ (Fact.out : p.Prime).ne_zero,
-      Nat.padicValNat_def, Nat.Prime.multiplicity_self, mul_one, ← nsmul_one,
-      ← mul_smul, nsmul_one]
+      Nat.padicValNat_def, Nat.Prime.multiplicity_self, mul_one]
+    simpa only [smul_eq_mul, Nat.coe_castAddMonoidHom] using
+      (map_nsmul (Nat.castAddMonoidHom (WithTop ℝ)) B
+        (ramificationIndex K E * absoluteRamificationIndex K p)).symm
   have hD : finrank K E ≠ 0 := finrank_pos.ne'
   have ht : Algebra.trace K E x = (finrank K E : K) * Algebra.normalizedTrace K E x := by
     rw [Algebra.normalizedTrace_eq_of_finiteDimensional_apply, smul_eq_mul, ← mul_assoc,
@@ -119,10 +124,10 @@ theorem valuation_normalizedTrace_le_of_discriminantExponent (B : ℕ) :
     (z := (differentExponent K E : WithTop ℝ)) (by simp)).mp
   have hcast := (Nat.cast_le (α := WithTop ℝ)).mpr hb
   rw [Nat.cast_add, Nat.cast_add] at hcast
-  exact hv.trans (by
-    rw [add_right_comm, add_right_comm _ _ (differentExponent K E : WithTop ℝ),
-      add_comm _ (differentExponent K E : WithTop ℝ)]
-    exact add_le_add hcast le_rfl)
+  apply hv.trans
+  have ht' := add_le_add hcast (le_refl ((valuation E).normalizedRealAddVal
+    (algebraMap K E (Algebra.normalizedTrace K E x))))
+  convert ht' using 1 <;> ac_rfl
 
 end Valuation
 
@@ -137,7 +142,8 @@ variable (p : ℕ) [Fact p.Prime] (K E : Type*) [NormedField K] [NormedField E]
 
 /-- The normalized trace has norm at most `p^B` if `vₚ([E:K])` is bounded by the
 discriminant per degree after subtracting the inertia contribution, in the `p`-normalization,
-plus `B`. No Galois assumption is needed. -/
+plus `B`. The norms agree on `K` and satisfy `‖p‖ = 1 / p` by compatibility with `ℚ_[p]`.
+No Galois assumption is needed. -/
 theorem norm_normalizedTrace_le_of_discriminantExponent (B : ℕ) :
     letI := FinitePadicExtension.charZero K p
     letI := ValuativeExtension.of_continuous_algebraMap (continuous_algebraMap K E)
@@ -147,6 +153,8 @@ theorem norm_normalizedTrace_le_of_discriminantExponent (B : ℕ) :
     ∀ x : E, ‖Algebra.normalizedTrace K E x‖ ≤ (p : ℝ) ^ B * ‖x‖ := by
   have := FinitePadicExtension.charZero K p
   have := ValuativeExtension.of_continuous_algebraMap (continuous_algebraMap K E)
+  -- Use the algebra structure of the given normed extension. Searching for
+  -- `Algebra ℚ_[p] E` at `continuous_algebraMap` otherwise times out.
   let : Algebra ℚ_[p] E := hE.toAlgebra
   have := ValuativeExtension.of_continuous_algebraMap (continuous_algebraMap ℚ_[p] E)
   have : Module.Finite ℚ_[p] E := finite_of_valuativeExtension ℚ_[p] E
@@ -163,7 +171,8 @@ theorem norm_normalizedTrace_le_of_discriminantExponent (B : ℕ) :
 
 /-- Suppose the upper group at `e * j` has size at least `p^(N-j)` for `0 < j < N`,
 where `e = ord_K(p)`, and `vₚ([E:K]) ≤ N + C`. The normalized trace then has norm at
-most `p^(C+2)`, independently of the depth `N` and the degree of the Galois extension. -/
+most `p^(C+2)`, independently of the depth `N` and the degree of the Galois extension.
+The norm on `E` extends the norms on `K` and `ℚ_[p]`, so `‖p‖ = 1 / p` in both fields. -/
 theorem norm_normalizedTrace_le_of_card_upperRamificationGroup [IsGalois K E] (N C : ℕ) :
     letI := FinitePadicExtension.charZero K p
     letI := ValuativeExtension.of_continuous_algebraMap (continuous_algebraMap K E)

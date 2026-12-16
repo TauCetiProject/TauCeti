@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LocalField.Discriminant.Integral
-import TauCeti.Algebra.Order.BigOperators.Sum.Geometric
+import TauCeti.Algebra.Order.Ring.GeomSum
 import TauCeti.Analysis.SumIntegralComparisons
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
