@@ -13,7 +13,6 @@ import Mathlib.Analysis.Normed.Module.HahnBanach
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Fredholm.LevelSet.FiniteDimensional
 import TauCeti.Geometry.Manifold.Boundary.Basic
-import TauCeti.Geometry.Manifold.Flow.Persistence
 
 /-!
 # The closed-orbit equation on a transverse section
@@ -475,7 +474,7 @@ theorem fderiv_equation_zero_inr_apply (hℓ : ℓ (V 0 p) ≠ 0)
     (by rw [hp]; exact mem_extChartAt_source p) ρ).differentiableAt one_ne_zero
   rw [heq.fderiv_eq, fderiv_comp _ L.differentiableAt hd, L.fderiv,
     ContinuousLinearMap.comp_apply, fderiv_equation_projKerAlong_zero_inr_apply hV hP hp hℓ hD]
-  rfl
+  simp only [L, ρ, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply]
 
 /-- **Surjectivity of the differential at the origin.** If the range of the parameter derivative
 `D` of `w ↦ Φ^{V w}_{T₀}(p)` and the field `V 0 p` span the tangent space and `π` maps `ker ℓ` onto
@@ -821,10 +820,11 @@ theorem exists_ae_not_hasEigenvalue_returnDerivative_flowOf_of_range_sup_span_eq
       ∀ᵐ w ∂μ, ∀ t x, (w, t, x) ∈ U → flowOf (V w) t x = x →
       ∀ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g x → mvfderiv I g x (V w x) ≠ 0 →
         ¬(returnDerivative (V w) g t x).HasEigenvalue 1 := by
-  have : FiniteDimensional ℝ E := by
-    change Module.Finite ℝ (TangentSpace I (flowOf (V 0) T₀ p))
+  have : Module.Finite ℝ (TangentSpace I (flowOf (V 0) T₀ p)) := by
     rw [Module.finite_def, ← hDrange, ← Module.Finite.iff_fg]
     infer_instance
+  have : FiniteDimensional ℝ E :=
+    (tangentSpaceCastModel I (flowOf (V 0) T₀ p)).toLinearEquiv.finiteDimensional
   -- A linear form `ℓ` with `ℓ (V 0 p) ≠ 0` cuts out a section `{ℓ ∘ φ = ℓ (φ p)}` through `p`.
   obtain ⟨ℓ, hℓ⟩ : ∃ ℓ : StrongDual ℝ E, ℓ (V 0 p) ≠ 0 := SeparatingDual.exists_ne_zero hp0
   set π := ℓ.projKerAlong (V 0 p) hℓ

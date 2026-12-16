@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Flow.ReturnFixedPoint
+public import TauCeti.Geometry.Manifold.Flow.Return.FixedPoint
 import TauCeti.Dynamics.Flow.PeriodBound
 import TauCeti.Geometry.Manifold.Flow.LeastPeriod
 import TauCeti.Geometry.Manifold.Flow.Persistence
@@ -33,7 +33,7 @@ whose unknown and target both have the dimension of the section. Nondegeneracy s
 `v p` and maps into `ker dg_p`, so `DP_p - 1` is injective on all of `T_pM` as soon as its
 restriction to `ker dg_p` is.
 
-The fixed-point criterion in `Flow.ReturnFixedPoint` works for arbitrary level functions,
+The fixed-point criterion in `Flow.Return.FixedPoint` works for arbitrary level functions,
 even in the constant-time case. For closed-orbit isolation we specialize
 `TauCeti.eventually_fst_eq_and_exists_flowOf_eq_snd_param` to the constant family over `ℝ`.
 The isolation and finiteness results assume finite dimension. In this setting nondegenerate

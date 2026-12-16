@@ -7,10 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.Flow.VectorFieldSpace
 import TauCeti.Geometry.Manifold.Flow.Complete
-import TauCeti.Geometry.Manifold.Flow.FlowOut
 import TauCeti.Geometry.Manifold.Flow.IteratePerturbation
 import TauCeti.Geometry.Manifold.Flow.KupkaSmale
-import TauCeti.Geometry.Manifold.Flow.RestPoint
 import TauCeti.Geometry.Manifold.VectorBundle.Section.CompletelyMetrizable
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Smoothing
 import Mathlib.Topology.Algebra.Module.Cardinality
@@ -145,7 +143,7 @@ private theorem isClosed_setOf_not_isNondegenerateReturn {X : (x : M) → Tangen
 
 /-- When the short covers are nondegenerate, all remaining degenerate returns up to `2 T`
 in the velocity window lie in a compact set of least-period returns. -/
-private theorem exists_isCompact_leastPeriod_of_nondegenerate_covers
+private theorem exists_isCompact_leastPeriod
     {Y : (x : M) → TangentSpace I x} (hY1 : CMDiff 1 (fun x ↦ (⟨x, Y x⟩ : TangentBundle I M)))
     {L : Set (TangentBundle I M)} (hL : IsClosed L) {T : ℝ}
     (hcov : ∀ x, ∀ s ∈ Ioc 0 T, flowOf Y s x = x → (⟨x, Y x⟩ : TangentBundle I M) ∈ L →
@@ -258,15 +256,13 @@ private theorem exists_smooth_forall_isNondegenerateReturn_two_mul
   let := finiteAtlasNormedSpace (𝕜 := ℝ) k e U hU hK
   intro 𝒰 h𝒰
   have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
-  obtain ⟨S, hS, hSv, hdeg⟩ :=
-    exists_isCompact_leastPeriod_of_nondegenerate_covers (hY.of_le (by simp)) hL hcov
+  obtain ⟨S, hS, hSv, hdeg⟩ := exists_isCompact_leastPeriod (hY.of_le (by simp)) hL hcov
   obtain ⟨n, W, hW, -, U', hU', hdense⟩ :=
     exists_dense_not_hasEigenvalue_returnDerivative_flowOf_add_of_isCompact hY hS hSv
       (N := univ) univ_mem
   rw [isCompact_singleton.nhdsSet_prod_eq hS, nhdsSet_singleton] at hU'
   obtain ⟨B, hB, V, hV, hBV⟩ := mem_prod_iff.1 hU'
   have hSV : S ⊆ interior V := subset_interior_iff_mem_nhdsSet.2 hV
-  -- Outside `interior V`, nondegeneracy persists along the family `w ↦ Y + W · w`.
   set Q : Set (ℝ × M) := Icc 0 (2 * T) ×ˢ univ \ interior V
   have hQ : IsCompact Q := (isCompact_Icc.prod isCompact_univ).diff isOpen_interior
   have hfam : ContMDiff (𝓘(ℝ, Fin n → E).prod I) I.tangent 1
@@ -294,7 +290,9 @@ private theorem exists_smooth_forall_isNondegenerateReturn_two_mul
   obtain ⟨O, hOG, hO, h0O⟩ := mem_nhds_iff.1 (inter_mem (inter_mem hpersist (hWsec h𝒰)) hB)
   obtain ⟨w, hwO, hwD⟩ := hdense.inter_open_nonempty O hO ⟨0, h0O⟩
   obtain ⟨⟨hwQ, hw𝒰⟩, hwB⟩ := hOG hwO
-  have hZ : ⇑(Y + Wsec w) = fun y ↦ Y y + W y w := rfl
+  have hZ : ⇑(Y + Wsec w) = fun y ↦ Y y + W y w := by
+    ext y
+    simp [Wsec]
   refine ⟨Y + Wsec w, hw𝒰, hZ ▸ hY.add_section (hW w), fun x t ht hper hxL ↦ ?_⟩
   rw [hZ] at hper hxL ⊢
   by_cases htx : (t, x) ∈ interior V

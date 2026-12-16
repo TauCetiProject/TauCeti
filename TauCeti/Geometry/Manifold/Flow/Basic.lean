@@ -46,8 +46,8 @@ compact set.
   crosses a level transverse to the field only in the direction of the field.
 * `TauCeti.flowOf_add`: the domain-aware group law, and `TauCeti.mem_flowDomain_flowOf_iff`, the
   times of the flow through a point of a trajectory.
-* `TauCeti.mem_flowDomain_flowOf_and_flowOf_eq_add`: restarting a trajectory at a time
-  in its domain.
+* `TauCeti.mem_flowDomain_flowOf_and_flowOf_eq_add`: splitting a trajectory at an intermediate
+  time. More generally, one can restart at any time in the flow domain.
 * `TauCeti.flowOf_neg_flowOf`: flowing backwards undoes flowing forwards.
 * `TauCeti.mem_flowDomain_of_flowOf_eq_of_ne_zero`: a trajectory with a nonzero return time is
   defined for all real time, and (`TauCeti.periodic_flowOf_of_flowOf_eq`) is periodic with that
@@ -87,6 +87,7 @@ compact set.
   transverse to them.
 * `TauCeti.mfderiv_flowOf_apply_self`: the differential of the time-`t` map carries the field to
   itself.
+* `TauCeti.flowOf_comp_eventuallyEq`: composition of the germs of two local flow maps.
 * `TauCeti.mfderiv_flowOf_add_apply`: the differential of the composition of two local flow maps.
 * `TauCeti.mfderiv_flowOf_neg_mfderiv_flowOf_apply`,
   `TauCeti.mfderiv_flowOf_mfderiv_flowOf_neg_apply`: the differential of the time-`(-t)` map at
@@ -351,12 +352,13 @@ From `flowOf v σ x`, the trajectory is defined for every `s` between `0` and `T
 it agrees with the original trajectory at time `σ + s`. The times can have either order. -/
 theorem mem_flowDomain_flowOf_and_flowOf_eq_add
     (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {T σ s : ℝ} {x : M}
-    (hT : (T, x) ∈ flowDomain v) (hσ : (σ, x) ∈ flowDomain v) (hs : s ∈ uIcc 0 (T - σ)) :
+    (hT : (T, x) ∈ flowDomain v) (hσdom : (σ, x) ∈ flowDomain v)
+    (hs : s ∈ uIcc 0 (T - σ)) :
     (s, flowOf v σ x) ∈ flowDomain v ∧ flowOf v s (flowOf v σ x) = flowOf v (σ + s) x := by
   have hleg : (T - σ, flowOf v σ x) ∈ flowDomain v := by
-    rwa [mem_flowDomain_flowOf_iff hv hσ, add_sub_cancel]
+    rwa [mem_flowDomain_flowOf_iff hv hσdom, add_sub_cancel]
   have hd := uIcc_subset_setOf_mem_flowDomain hleg hs
-  exact ⟨hd, (flowOf_add hv hσ hd).2⟩
+  exact ⟨hd, (flowOf_add hv hσdom hd).2⟩
 
 /-- **A flow sweeping out the levels of a function translates it.** Let `B` be a set of times and
 suppose that the maximal flow `φ` of `v` sweeps the band `f ∈ B` out of a map `ι`: for `t ∈ B`,
@@ -835,6 +837,19 @@ theorem mfderiv_flowOf_apply_self
   rw [hvel] at key
   exact key.symm.trans hvel'
 
+/-- Fixed-time flow maps compose as germs along any pair of defined trajectory legs. -/
+theorem flowOf_comp_eventuallyEq
+    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {s t : ℝ} {p q : M}
+    (hs : (s, p) ∈ flowDomain v) (hq : flowOf v s p = q) (ht : (t, q) ∈ flowDomain v) :
+    (flowOf v t ∘ flowOf v s) =ᶠ[𝓝 p] flowOf v (s + t) := by
+  have h₁ : ∀ᶠ z in 𝓝 p, (s, z) ∈ flowDomain v :=
+    (isOpen_setOf_mem_flowDomain hv continuous_const continuous_id).mem_nhds hs
+  have h₂ : ∀ᶠ z in 𝓝 p, (t, flowOf v s z) ∈ flowDomain v :=
+    (mdifferentiableAt_flowOf_apply hv hs).continuousAt.preimage_mem_nhds
+      ((isOpen_setOf_mem_flowDomain hv continuous_const continuous_id).mem_nhds (hq ▸ ht))
+  filter_upwards [h₁, h₂] with z hsz htz
+  exact (flowOf_add hv hsz htz).2
+
 /-- **Differential of the composition of two local flow maps.** Along a trajectory of a `C¹`
 vector field, applying the differential of the time-`s` map at `p` and then the differential of
 the time-`t` map at `q = flowOf v s p` equals the differential of the time-`(s + t)` map at
@@ -848,14 +863,7 @@ theorem mfderiv_flowOf_add_apply
       (mfderiv I I (flowOf v (s + t)) p w) := by
   have hΦs := mdifferentiableAt_flowOf_apply hv hs
   have hΦt := mdifferentiableAt_flowOf_apply hv ht
-  have hev : (flowOf v t ∘ flowOf v s) =ᶠ[𝓝 p] flowOf v (s + t) := by
-    have h₁ : ∀ᶠ z in 𝓝 p, (s, z) ∈ flowDomain v :=
-      (isOpen_setOf_mem_flowDomain hv continuous_const continuous_id).mem_nhds hs
-    have h₂ : ∀ᶠ z in 𝓝 p, (t, flowOf v s z) ∈ flowDomain v :=
-      hΦs.continuousAt.preimage_mem_nhds
-        ((isOpen_setOf_mem_flowDomain hv continuous_const continuous_id).mem_nhds (hq ▸ ht))
-    filter_upwards [h₁, h₂] with z hsz htz
-    exact (flowOf_add hv hsz htz).2
+  have hev := flowOf_comp_eventuallyEq hv hs hq ht
   exact (mfderiv_comp_apply_of_eq p hΦt hΦs hq w).symm.trans (DFunLike.congr_fun hev.mfderiv_eq w)
 
 /-- Flowing back for time `-t` undoes the differential of the time-`t` map of a local flow:
@@ -909,9 +917,9 @@ private def flowOfPeriods
     have hneg := flowOf_neg_flowOf hv ht
     rwa [htfix] at hneg
 
-/-- Near a point where a `C¹` field does not vanish, positive return times are uniformly
-bounded away from zero. The bound also excludes spurious short returns of the totalized
-flow, since the flow domain contains a product neighbourhood of `(0, x)`. -/
+/-- Near a point where a `C¹` field does not vanish, positive return times in its maximal
+flow domain are uniformly bounded away from zero. The bound also covers the totalized flow,
+since the flow domain contains a product neighbourhood of `(0, x)`. -/
 theorem exists_pos_period_le_nhds_flowOf
     (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {x : M} (hx : v x ≠ 0) :
     ∃ ε > 0, ∃ U ∈ 𝓝 x, ∀ y ∈ U, ∀ T > 0,

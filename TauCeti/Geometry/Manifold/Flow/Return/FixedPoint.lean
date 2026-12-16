@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Flow.ReturnDerivative
+public import TauCeti.Geometry.Manifold.Flow.Return.Derivative
 public import TauCeti.Geometry.Manifold.MFDeriv.FixedPoint
 
 /-!
@@ -47,9 +47,7 @@ theorem isNondegenerateFixedPt_flowTransition_iff [CompleteSpace E] :
       ¬(returnDerivative v g T₀ p).HasEigenvalue 1 := by
   have hfix : IsFixedPt (flowTransition v g T₀ p) p := by
     rw [IsFixedPt, flowTransition_self, hp]
-  have hD : returnDerivative v g T₀ p = (mfderiv I I (flowTransition v g T₀ p) p).toLinearMap :=
-    LinearMap.ext (returnDerivative_apply ·)
-  rw [hD]
+  rw [returnDerivative_def]
   exact isNondegenerateFixedPt_iff_not_hasEigenvalue_one hfix
     (mdifferentiableAt_flowTransition hv hP)
 

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Flow.ReturnDerivative
+public import TauCeti.Geometry.Manifold.Flow.Return.Derivative
 public import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 public import TauCeti.LinearAlgebra.Projection.SplittingEquiv
 import TauCeti.Geometry.Manifold.Flow.Locality
@@ -24,7 +24,7 @@ restriction to `ker dg_p` is the normal return derivative
 `N = TauCeti.normalReturnDerivative v g T₀ p h`, the linearization of the return map of the
 section. In finite dimension the characteristic polynomial of the monodromy is that of `N`
 times `X - 1`, so `N` has eigenvalue `1` exactly when `1` is a multiple Floquet multiplier.
-`TauCeti.Geometry.Manifold.Flow.ReturnDerivative` shows that the eigenvalues of `N` are
+`TauCeti.Geometry.Manifold.Flow.Return.Derivative` shows that the eigenvalues of `N` are
 independent of the section and base point. This file relates `N` to `DP_p` and to the
 monodromy of the orbit. The conjugacy
 formulas need only `dg_p (v p) ≠ 0` and the range inclusion defining `N`, once the field and
@@ -69,7 +69,7 @@ The main results are:
   fields that reach the same point at possibly different times, then agree near the remaining
   trajectory back to `p` (`TauCeti.mfderiv_flowOf_add_eq_of_eqOn`).
 
-As in `TauCeti.Geometry.Manifold.Flow.ReturnDerivative`, `T₀` need not be the least period, and the
+As in `TauCeti.Geometry.Manifold.Flow.Return.Derivative`, `T₀` need not be the least period, and the
 return branch need not be the first return to the section.
 
 ## References
@@ -239,6 +239,7 @@ fixed-time flow modulo the velocity line, for every level function. -/
 theorem returnDerivative_sub_mfderiv_flowOf_mem_span [CompleteSpace E]
     (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)))
     (hP : (T₀, p) ∈ flowDomain v) (hp : flowOf v T₀ p = p) (ξ : TangentSpace I p) :
+    -- Both endpoint tangent spaces have model `E`, and `hp` identifies the endpoint with `p`.
     returnDerivative v g T₀ p ξ -
       (show TangentSpace I p from mfderiv I I (flowOf v T₀) p ξ) ∈ ℝ ∙ v p := by
   have h := mfderiv_flowTransition_apply (g := g) hv hP ξ
@@ -348,7 +349,10 @@ theorem hasEigenvalue_normalReturnDerivative_iff_hasEigenvalue_mfderiv_flowOf [C
     hv hP hp hgv μ (hL := hL)]
   symm
   have hu := isUnit_iff_ne_zero.2 (sub_ne_zero.2 hμ)
-  refine hasEigenvalue_iff_of_ker_le_eigenspace (ℝ ∙ v p).mkQ_surjective (fun _ ↦ rfl)
+  refine hasEigenvalue_iff_of_ker_le_eigenspace (ℝ ∙ v p).mkQ_surjective
+    (fun x ↦ by
+      rw [Submodule.mkQ_apply, Submodule.mkQ_apply]
+      exact (Submodule.mapQ_apply _ _ _ x).symm)
     ?_ (hu.isSMulRegular _) (hu.isSMulRegular _)
   rw [Submodule.ker_mkQ, Submodule.span_singleton_le_iff_mem]
   refine Module.End.mem_eigenspace_iff.2 ?_
@@ -407,6 +411,8 @@ theorem returnDerivative_eq_smul_of_mfderiv_flowOf_sub_smul_mem_span [CompleteSp
     {w : (x : M) → TangentSpace I x} {S : ℝ}
     (hw : CMDiff 1 (fun y ↦ (⟨y, w y⟩ : TangentBundle I M))) (hPw : (S, p) ∈ flowDomain w)
     (hpw : flowOf w S p = p) (hwv : ℝ ∙ w p = ℝ ∙ v p) {c : ℝ}
+    -- Both returns end at `p`. Their target tangent spaces are definitionally the same model
+    -- space `E`, so we read both differentials as endomorphisms of the tangent space at `p`.
     (hM : ∀ ξ : TangentSpace I p,
       (show TangentSpace I p from mfderiv I I (flowOf w S) p ξ) -
         c • (show TangentSpace I p from mfderiv I I (flowOf v T₀) p ξ) ∈ ℝ ∙ v p) :

@@ -118,7 +118,7 @@ private theorem eventually_not_hasEigenvalue_returnDerivative_of_eqOn [IsManifol
     (hw : CMDiff 1 (fun y ↦ (⟨y, w y⟩ : TangentBundle I M))) {U : Set M} (hU : IsOpen U)
     (hVw : EqOn w V U) {T : ℝ} {p : M} (hT : 0 < T) (hP : (T, p) ∈ flowDomain V)
     (hp : flowOf V T p = p) (hmin : ∀ t ∈ Ioo 0 T, flowOf V t p ≠ p) (hpU : ∀ t, flowOf V t p ∈ U)
-    {g : M → ℝ} (hg : ContMDiffAt I 𝓘(ℝ) 1 g p) (hgV : mvfderiv I g p (V p) ≠ 0)
+    {g : M → ℝ}
     (hpow : ∀ m ≠ 0, ¬(returnDerivative w g T p ^ m).HasEigenvalue 1) (B s : ℝ) :
     ∀ᶠ z in 𝓝 (flowOf V s p), ∀ t ∈ Ioc 0 B, flowOf V t z = z →
       ∀ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g z → mvfderiv I g z (V z) ≠ 0 →
@@ -126,6 +126,10 @@ private theorem eventually_not_hasEigenvalue_returnDerivative_of_eqOn [IsManifol
   have hdom := mem_flowDomain_of_flowOf_eq_of_ne_zero hV hP hp hT.ne'
   have hret : returnDerivative w g T p = returnDerivative V g T p :=
     returnDerivative_eq_of_eqOn hV hw hU hVw hP (fun t _ ↦ hpU t)
+  have hnd := hpow 1 one_ne_zero
+  rw [pow_one, hret] at hnd
+  obtain ⟨hg, hgV⟩ := transverse_of_not_hasEigenvalue_returnDerivative hV hP hp
+    (apply_ne_zero_of_forall_flowOf_ne hV hT hmin) hnd
   -- Every return of a point of the orbit is a return of `p`, at a multiple `k * T` of the least
   -- period, where the linearized return map is a power of the one at time `T`.
   refine eventually_forall_mem_Ioc_not_hasEigenvalue_returnDerivative hV
@@ -223,13 +227,12 @@ theorem exists_contMDiff_forall_eventually_not_hasEigenvalue_returnDerivative_ad
     -- Unfold the local definition `V` and beta-reduce the summed field at `x`.
     change v x + a • W j x = v x + a • (∑ i, W i x)
     rw [Finset.sum_eq_single j h0 (fun h ↦ absurd (Finset.mem_univ j) h)]
-  have hWp i : W i (p j) = 0 := (flowOf_zero v (p j)) ▸ hWorb' i j 0
   rw [show flowOf v s (p j) = flowOf V s (p j) from ((htraj s).2).symm]
   refine eventually_not_hasEigenvalue_returnDerivative_of_eqOn hV
     ((hv.add_section (hW j).const_smul_section).of_le (by simp))
     ((toFinite _).isCompact_biUnion fun i _ ↦ hK i).isClosed.isOpen_compl hVU (hT j) (htraj _).1
     ((htraj _).2.trans (hp j)) (fun t ht ↦ by rw [(htraj t).2]; exact hmin j t ht) (fun t h ↦ ?_)
-    (hg j) (by simpa [V, hWp] using hgv j) (fun m hm h ↦ ha (mem_iUnion.2 ⟨j, m, hm, h⟩)) B s
+    (g := g j) (fun m hm h ↦ ha (mem_iUnion.2 ⟨j, m, hm, h⟩)) B s
   obtain ⟨i, hij, hi⟩ := mem_iUnion₂.1 h
   exact (hKN i hi).2 j (mem_compl_singleton_iff.1 hij).symm t (htraj t).2.symm
 

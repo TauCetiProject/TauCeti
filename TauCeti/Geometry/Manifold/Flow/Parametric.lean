@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Flow.ReturnFixedPoint
+public import TauCeti.Geometry.Manifold.Flow.Return.FixedPoint
 public import TauCeti.Geometry.Manifold.MFDeriv.Parametric.FixedPoint
 public import TauCeti.Geometry.Manifold.VectorField.Regularity
 import TauCeti.Analysis.Calculus.FDeriv.Prod
@@ -71,8 +71,6 @@ orbits of bounded period in a compact window is an open condition on the vector 
 * `TauCeti.maximalIntegralCurveInterval_verticalField`, `TauCeti.mem_flowDomain_verticalField_iff`,
   `TauCeti.flowOf_verticalField`: the flow of the vertical field is the flow of the fields of the
   family, with the parameter fixed.
-* `TauCeti.contMDiffAt_comp_snd_flowOf_verticalField` transports regularity at a flow endpoint
-  to the corresponding endpoint in the product.
 * `ContMDiff.apply_param`: the fields of a `C^n` family are `C^n`.
 * `ContMDiff.add_clm_apply_param`: a field perturbed by a linear family of fields, indexed by a
   finite-dimensional space, is a `C^n` family.
@@ -83,10 +81,13 @@ orbits of bounded period in a compact window is an open condition on the vector 
   `C^n` family is defined on an open set of parameters, times and points, and is `C^n` there.
 * `TauCeti.hasFDerivAt_extChartAt_flowOf_param` computes the joint parameter and time derivative
   in the chart at the endpoint.
+* `TauCeti.eventually_flowOf_ne`: non-return persists as the parameter, time and point vary.
+* `TauCeti.exists_eventually_flowOf_mem_level_and_tendsto`: nearby points flow into a transverse
+  section, uniformly in the parameter.
 * `TauCeti.eventually_flowOf_ne_self_of_ne_zero`: near a point of nonzero velocity there are no
   short nonzero returns, uniformly in the parameter.
-* `TauCeti.eventually_contMDiffAt_curry_and_mvfderiv_apply_ne_zero`: transversality to a moving
-  level persists on nearby parameter slices.
+* `TauCeti.eventually_contMDiffAt_curry_and_mvfderiv_apply_ne_zero`: a nonzero derivative along the
+  field persists on nearby slices. For real-valued levels this expresses transversality.
 * `TauCeti.flowTransition_verticalField` computes a vertical transition at a fixed parameter.
   `TauCeti.contMDiffAt_flowHittingTime_verticalField` and
   `TauCeti.contMDiffAt_flowTransition_verticalField` give joint regularity.
@@ -314,20 +315,6 @@ theorem flowOf_verticalField [T2Space M] [IsManifold I 1 M] [BoundarylessManifol
     rw [flowOf_apply, flowOf_apply, maximalIntegralCurve_eq_of_not_mem h,
       maximalIntegralCurve_eq_of_not_mem (by rwa [maximalIntegralCurveInterval_verticalField])]
 
-/-- A function regular at the endpoint for `v a` pulls back along the second projection to
-a function of the same regularity at the endpoint for the vertical field. Only the individual
-field `v a` needs to be `C¹`. -/
-theorem contMDiffAt_comp_snd_flowOf_verticalField [T2Space M] [IsManifold I 1 M]
-    [BoundarylessManifold I M] [IsManifold J 1 N] {v : N → (x : M) → TangentSpace I x}
-    {a : N} {t : ℝ} {x : M} {n : ℕ∞ω}
-    {E' H' M' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
-    {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace M'] [ChartedSpace H' M'] {g : M → M'}
-    (hv : CMDiff 1 (fun y ↦ (⟨y, v a y⟩ : TangentBundle I M)))
-    (hg : ContMDiffAt I I' n g (flowOf (v a) t x)) :
-    ContMDiffAt (J.prod I) I' n (g ∘ Prod.snd) (flowOf (verticalField J v) t (a, x)) := by
-  rw [flowOf_verticalField hv]
-  exact hg.comp (a, flowOf (v a) t x) contMDiffAt_snd
-
 /-- The derivative of a function of the second coordinate along the vertical field at `(a, x)` is
 its derivative along `v a` at `x`. -/
 theorem mvfderiv_comp_snd_verticalField {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F']
@@ -335,8 +322,9 @@ theorem mvfderiv_comp_snd_verticalField {F' : Type*} [NormedAddCommGroup F'] [No
     mvfderiv (J.prod I) (g ∘ Prod.snd) z (verticalField J v z) = mvfderiv I g z.2 (v z.1 z.2) := by
   rw [mvfderiv_comp_snd_apply, verticalField_snd]
 
-/-- A moving level remains transverse on nearby parameter slices. The field need only be
-continuous at the base point in the product tangent bundle. -/
+/-- A nonzero derivative of the slice along the field remains nonzero on nearby slices.
+For a real-valued function this means transversality to the level persists. The field
+need only be continuous at the base point in the product tangent bundle. -/
 theorem eventually_contMDiffAt_curry_and_mvfderiv_apply_ne_zero
     [IsManifold I 1 M] [IsManifold J 1 N] {F' : Type*} [NormedAddCommGroup F']
     [NormedSpace ℝ F'] {v : N → (x : M) → TangentSpace I x} {G : N × M → F'} {a₀ : N} {q : M}
@@ -453,6 +441,23 @@ theorem hasFDerivAt_extChartAt_flowOf_param {Λ : Type*} [NormedAddCommGroup Λ]
   rw [← hΨw.fderiv, ← hΨt.fderiv, fderiv_slice_left hΨ, fderiv_slice_right hΨ,
     ContinuousLinearMap.coprod_comp_inl_inr]
   exact hΨ.hasFDerivAt
+
+/-- If `x` does not return to itself at time `t` under the flow of `v a₀`, then by continuity of
+the flow, nearby points do not return to themselves at nearby times under nearby fields. -/
+theorem eventually_flowOf_ne
+    (hv : ContMDiff (J.prod I) I.tangent 1
+      (fun z : N × M ↦ (⟨z.2, v z.1 z.2⟩ : TangentBundle I M)))
+    (hper : flowOf (v a₀) t x ≠ x) :
+    ∀ᶠ z : N × (ℝ × M) in 𝓝 (a₀, (t, x)), flowOf (v z.1) z.2.1 z.2.2 ≠ z.2.2 := by
+  have hD : (t, x) ∈ flowDomain (v a₀) := by
+    by_contra h
+    exact hper (flowOf_of_notMem h)
+  have hcont : ContinuousAt (fun z : N × (ℝ × M) ↦ (flowOf (v z.1) z.2.1 z.2.2, z.2.2))
+      (a₀, (t, x)) :=
+    (contMDiffAt_flowOf_param le_rfl hv hD).continuousAt.prodMk continuous_snd.snd.continuousAt
+  filter_upwards [hcont.eventually ((isClosed_diagonal (X := M)).isOpen_compl.mem_nhds
+    (mt mem_diagonal_iff.1 hper))] with z hz
+  exact fun h ↦ hz (mem_diagonal_iff.2 h)
 
 /-- **No short returns near a point of nonzero velocity.** Let `v` be a jointly `C¹` family of
 vector fields with `v a₀ x ≠ 0`. For `(a, t, x')` close to `(a₀, 0, x)` with `t ≠ 0`,
@@ -657,6 +662,27 @@ theorem eventually_eventuallyEq_snd_flowTransition_verticalField_at_hittingTime 
   exact h hz.2
 
 end VerticalTransition
+
+/-- **Flowing into a transverse section, uniformly in the parameter.** Let `v` be a jointly `C¹`
+family of vector fields, and let `G` be `C¹` at `(a₀, p)` with transverse slice `curry G a₀`.
+The level `{y | G (a, y) = G (a₀, p)}` moves with `a`. At `a₀` this level
+is a local section through `p` transverse to `v a₀`. Then each `x` near `p` reaches the section
+under the flow of each `v a` with `a` near `a₀`, at a time `σ (a, x)`, and the point reached tends
+to `p` as `(a, x)` tends to `(a₀, p)`. -/
+theorem exists_eventually_flowOf_mem_level_and_tendsto [CompleteSpace E]
+    [IsManifold I 1 M] [IsManifold J 1 N]
+    (hv : ContMDiff (J.prod I) I.tangent 1
+      (fun z : N × M ↦ (⟨z.2, v z.1 z.2⟩ : TangentBundle I M)))
+    (hg : ContMDiffAt (J.prod I) 𝓘(ℝ) 1 G (a₀, p)) (hgv : mvfderiv I (curry G a₀) p (v a₀ p) ≠ 0) :
+    ∃ σ : N × M → ℝ, (∀ᶠ z in 𝓝 (a₀, p), (σ z, z.2) ∈ flowDomain (v z.1) ∧
+      G (z.1, flowOf (v z.1) (σ z) z.2) = G (a₀, p)) ∧
+      Tendsto (fun z : N × M ↦ flowOf (v z.1) (σ z) z.2) (𝓝 (a₀, p)) (𝓝 p) := by
+  have h0 := mem_flowDomain_zero ((hv.apply_param a₀) p)
+  have hlev := eventually_flowHittingTime_verticalField (G := G) hv h0
+    (by rwa [flowOf_zero]) (by rwa [flowOf_zero])
+  have hlim := tendsto_flowOf_flowHittingTime_verticalField (G := G) hv h0
+  rw [flowOf_zero] at hlev hlim
+  exact ⟨flowHittingTime (verticalField J v) G 0 (a₀, p), hlev, hlim⟩
 
 /-! ### Continuation of nondegenerate closed orbits -/
 

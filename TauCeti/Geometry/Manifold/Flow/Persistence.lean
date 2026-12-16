@@ -19,14 +19,16 @@ closed orbit of `v a` through `p` with return time `T` is *nondegenerate* when, 
 section `{g = g p}` transverse to `v a` at `p`, `1` is not an eigenvalue of the linearized return
 map `TauCeti.returnDerivative (v a) g T p`; by `TauCeti.hasEigenvalue_returnDerivative_iff` this
 does not depend on the section or on the point of the orbit. This file proves that nondegeneracy
-of the closed orbits in a compact window is an open condition on the parameter. The results on
-excluding returns and transferring a local property of returns to a compact window also work
-for Banach models of `M`.
+of the closed orbits in a compact window is an open condition on the parameter.
+The results on excluding returns and transferring a local property of returns to a compact window
+also work for Banach models of `M`.
 
-* **Local persistence.** Allow a moving section defined by `G : N × M → ℝ`. If the closed orbit
-  of `v a₀` through `p` with return time `T₀` is nondegenerate for the section defined by the
-  slice `curry G a₀`, nearby closed orbits of `v a` through `x` are nondegenerate for the level
-  of `curry G a` through `x` (`TauCeti.eventually_not_hasEigenvalue_returnDerivative_of_flowOf_eq`).
+* **Local persistence.** Suppose `G : N × M → ℝ` is jointly `C¹` at `(a₀, p)`. If the closed orbit
+  of `v a₀` through `p` with return time `T₀` is nondegenerate for the section cut out by
+  `curry G a₀`, then every closed orbit of `v a` through a point `x`
+  with return time `t`, for `(a, t, x)` close to `(a₀, T₀, p)`, is nondegenerate for the section
+  through `x` cut out by `curry G a`
+  (`TauCeti.eventually_not_hasEigenvalue_returnDerivative_of_flowOf_eq`).
   Flowing `x` for a short time into the section `{y | G (a, y) = G (a₀, p)}`
   (`TauCeti.exists_eventually_flowOf_mem_level_and_tendsto`) lands on a closed orbit of `v a`
   through that section with return time `t`. Near `(a₀, T₀, p)` these are the continued orbits of
@@ -72,8 +74,6 @@ of closed orbits in the window.
 
 ## Main results
 
-* `TauCeti.exists_eventually_flowOf_mem_level_and_tendsto`: nearby points flow into a transverse
-  section, uniformly in the parameter.
 * `TauCeti.exists_eventually_flowOf_eq_continuation`: uniqueness on the moving section
   identifies every nearby return up to a flow time.
 * `TauCeti.eventually_not_hasEigenvalue_returnDerivative_of_flowOf_eq`: closed orbits near a
@@ -131,24 +131,6 @@ variable {E H M F H' N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topo
 variable (hv : ContMDiff (J.prod I) I.tangent 1
   (fun z : N × M ↦ (⟨z.2, v z.1 z.2⟩ : TangentBundle I M)))
 include hv
-
-/-- **Flowing into a transverse section, uniformly in the parameter.** Let `v` be a jointly `C¹`
-family of vector fields, and let `G` be `C¹` at `(a₀, p)` with transverse slice `curry G a₀`.
-The level `{y | G (a, y) = G (a₀, p)}` moves with `a`. At `a₀` this level
-is a local section through `p` transverse to `v a₀`. Then each `x` near `p` reaches the section
-under the flow of each `v a` with `a` near `a₀`, at a time `σ (a, x)`, and the point reached tends
-to `p` as `(a, x)` tends to `(a₀, p)`. -/
-theorem exists_eventually_flowOf_mem_level_and_tendsto [CompleteSpace E] {G : N × M → ℝ} {p : M}
-    (hg : ContMDiffAt (J.prod I) 𝓘(ℝ) 1 G (a₀, p)) (hgv : mvfderiv I (curry G a₀) p (v a₀ p) ≠ 0) :
-    ∃ σ : N × M → ℝ, (∀ᶠ z in 𝓝 (a₀, p), (σ z, z.2) ∈ flowDomain (v z.1) ∧
-      G (z.1, flowOf (v z.1) (σ z) z.2) = G (a₀, p)) ∧
-      Tendsto (fun z : N × M ↦ flowOf (v z.1) (σ z) z.2) (𝓝 (a₀, p)) (𝓝 p) := by
-  have h0 := mem_flowDomain_zero ((hv.apply_param a₀) p)
-  have hlev := eventually_flowHittingTime_verticalField (G := G) hv h0
-    (by rwa [flowOf_zero]) (by rwa [flowOf_zero])
-  have hlim := tendsto_flowOf_flowHittingTime_verticalField (G := G) hv h0
-  rw [flowOf_zero] at hlev hlim
-  exact ⟨flowHittingTime (verticalField J v) G 0 (a₀, p), hlev, hlim⟩
 
 omit hv in
 /-- The pair `y = (t, x)` lies in the flow domain of `w`, and if `x` returns to itself at time `t`
@@ -271,21 +253,6 @@ theorem eventually_fst_eq_and_exists_flowOf_eq_snd_param {g : M → ℝ} {T₀ :
     rwa [hx'p] at h
 
 end Local
-
-/-- If `x` does not return to itself at time `t` under the flow of `v a₀`, then by continuity of
-the flow, nearby points do not return to themselves at nearby times under nearby fields. -/
-private theorem eventually_flowOf_ne [CompleteSpace E] {t : ℝ} {x : M}
-    (hper : flowOf (v a₀) t x ≠ x) :
-    ∀ᶠ z : N × (ℝ × M) in 𝓝 (a₀, (t, x)), flowOf (v z.1) z.2.1 z.2.2 ≠ z.2.2 := by
-  have hD : (t, x) ∈ flowDomain (v a₀) := by
-    by_contra h
-    exact hper (flowOf_of_notMem h)
-  have hcont : ContinuousAt (fun z : N × (ℝ × M) ↦ (flowOf (v z.1) z.2.1 z.2.2, z.2.2))
-      (a₀, (t, x)) :=
-    (contMDiffAt_flowOf_param le_rfl hv hD).continuousAt.prodMk continuous_snd.snd.continuousAt
-  filter_upwards [hcont.eventually ((isClosed_diagonal (X := M)).isOpen_compl.mem_nhds
-    (mt mem_diagonal_iff.1 hper))] with z hz
-  exact fun h ↦ hz (mem_diagonal_iff.2 h)
 
 variable {S : Set (ℝ × M)}
 

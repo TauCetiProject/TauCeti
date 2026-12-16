@@ -29,7 +29,8 @@ At time zero, the transition fixes nearby points in its base level
 transition therefore gives a local inverse on the sections
 (`TauCeti.eventually_flowTransition_neg_flowTransition`,
 `TauCeti.eventually_flowTransition_flowTransition_neg`). A transition to a transverse section
-is constant along the base trajectory (`TauCeti.eventually_flowTransition_flowOf`).
+is constant along the base trajectory for sufficiently small times from the base point
+(`TauCeti.eventually_flowTransition_flowOf`).
 
 If `p` returns to itself at time `T₀`, the transition `h` to a transverse section at `q` satisfies
 `h ∘ P_p = P_q ∘ h` near `p`, where `P_p` and `P_q` are the corresponding time-`T₀` transitions
@@ -58,7 +59,7 @@ the Kupka–Smale theorem.
 * `TauCeti.flowHittingTime_add_flowHittingTime_eventuallyEq`: hitting times add.
 * `TauCeti.flowTransition_comp_eventuallyEq`: transitions compose.
 * `TauCeti.eventually_flowTransition_flowOf`: a transition to a transverse section is constant
-  along the trajectory through its base point.
+  along the trajectory through its base point for sufficiently small flow times.
 * `TauCeti.eventually_flowTransition_neg_flowTransition`,
   `TauCeti.eventually_flowTransition_flowTransition_neg`: the reverse transition is the inverse of
   the transition between two sections.
@@ -191,17 +192,9 @@ theorem flowTransition_comp_eventuallyEq_of_flowOf_eq (hT : (T, p) ∈ flowDomai
     subst hq
     exact (flowOf_add hv hT hT').2.symm.trans hr
   rw [hconst hq, hconst hr, hconst hsum]
-  have ht : Tendsto (flowOf v T) (𝓝 p) (𝓝 q) := by
-    rw [← hq]
-    exact (mdifferentiableAt_flowOf_apply hv hT).continuousAt.tendsto
-  have hdom {t : ℝ} {x : M} (hx : (t, x) ∈ flowDomain v) :
-      ∀ᶠ y in 𝓝 x, (t, y) ∈ flowDomain v :=
-    (continuousAt_const.prodMk continuousAt_id).preimage_mem_nhds
-      ((isOpen_flowDomain hv).mem_nhds hx)
-  filter_upwards [hdom hT, ht.eventually (hdom hT')] with z hz hz'
-  exact (flowOf_add hv hz hz').2
+  exact flowOf_comp_eventuallyEq hv hT hq hT'
 
-/-- **A transition is constant along the trajectory through `p`.** For `s` near `0`, the point
+/-- **Local constancy along a trajectory.** For `s` near `0`, the point
 `flowOf v s p` is carried to `flowOf v T p`, its hitting time being `T - s`. -/
 theorem eventually_flowTransition_flowOf (hT : (T, p) ∈ flowDomain v)
     (hg : ContMDiffAt I 𝓘(ℝ) 1 g (flowOf v T p))

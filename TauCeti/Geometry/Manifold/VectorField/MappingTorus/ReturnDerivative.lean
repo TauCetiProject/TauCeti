@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Flow.Complete
-public import TauCeti.Geometry.Manifold.Flow.ReturnDerivative
+public import TauCeti.Geometry.Manifold.Flow.Return.Derivative
 public import TauCeti.Geometry.Manifold.VectorField.MappingTorus.Linearization
 import TauCeti.Geometry.Manifold.Flow.Monodromy
 import TauCeti.LinearAlgebra.Eigenspace.Transport

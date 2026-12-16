@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.Flow.Persistence
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Evaluation
 public import TauCeti.Topology.VectorBundle.ZeroSection
 import TauCeti.Geometry.Manifold.Flow.Complete
-import TauCeti.Geometry.Manifold.Flow.RestPoint
 import TauCeti.Geometry.Manifold.VectorBundle.Section.CompletelyMetrizable
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.ZeroSectionCompl
 import TauCeti.Topology.FiberBundle.Separation
