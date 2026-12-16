@@ -11,6 +11,7 @@ import Mathlib.Analysis.SpecificLimits.Normed
 import TauCeti.Analysis.Normed.Group.Tannery
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 import TauCeti.RingTheory.Polynomial.Laguerre.Recurrence
 
 /-!
@@ -83,10 +84,8 @@ private theorem cpow_neg_mul_eval_laguerre_eq_tsum (α : ℂ) (n : ℕ) (z : ℂ
 private theorem regularizedHGFun_neg_eq_tsum (α z : ℂ) :
     Complex.regularizedHGFun 0 {α + 1} (-z) =
       ∑' k, (-1) ^ k * Complex.regularizedHGFunCoeff 0 {α + 1} k * z ^ k := by
-  simp only [Complex.regularizedHGFun, FormalMultilinearSeries.sum,
-    Complex.regularizedHGFunSeries, FormalMultilinearSeries.ofScalars_apply_eq, smul_eq_mul,
-    neg_pow z]
-  exact tsum_congr fun k ↦ by ring
+  rw [Complex.regularizedHGFun_eq_tsum]
+  exact tsum_congr fun k ↦ by rw [neg_pow]; ring
 
 /-- For fixed `k`, the coefficients `mehlerHeineCoeff α n k` tend to `(-1)ᵏ / (k! Γ(α + 1 + k))`,
 the coefficient of `zᵏ` in `₀F₁(; α + 1; -z)`. -/
@@ -100,9 +99,7 @@ private theorem tendsto_mehlerHeineCoeff (α : ℂ) (k : ℕ) :
   have h := (hE.mul hR).const_mul ((-1) ^ k / (k ! : ℂ))
   rw [mul_one] at h
   convert h.congr' ?_ using 2
-  · simp only [Complex.regularizedHGFunCoeff, Multiset.map_zero, Multiset.prod_zero,
-      Multiset.map_singleton, Multiset.prod_singleton, s]
-    rw [add_right_comm α 1 (k : ℂ)]
+  · rw [Complex.regularizedHGFunCoeff_zero_singleton, add_right_comm α 1 (k : ℂ)]
     ring
   filter_upwards [eventually_ge_atTop (k + 1)] with n hn
   have hn0 : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
