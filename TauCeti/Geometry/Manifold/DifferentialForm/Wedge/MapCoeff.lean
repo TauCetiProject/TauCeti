@@ -34,6 +34,10 @@ moves such scalars out of either factor.
   absorbed into the pairing by postcomposition.
 * `TauCeti.SmoothForm.wedgeWith_mapCoeff_smulRight`: pairing with a real form times a fixed vector
   `z` is the real wedge with the component `μ(φ, z)`.
+* `TauCeti.SmoothForm.mapCoeff_reCLM_wedgeWith_mul`,
+  `TauCeti.SmoothForm.mapCoeff_imCLM_wedgeWith_mul`: the real and imaginary parts of the wedge of
+  complex-valued forms, `Re (φ ∧ ψ) = Re φ ∧ Re ψ - Im φ ∧ Im ψ` and
+  `Im (φ ∧ ψ) = Re φ ∧ Im ψ + Im φ ∧ Re ψ`.
 * `TauCeti.RoughForm.wedgeWith_bilinearRestrictScalars_smul_left`,
   `TauCeti.RoughForm.wedgeWith_bilinearRestrictScalars_smul_right`, and their `SmoothForm`
   versions: the paired wedge for a
@@ -184,6 +188,32 @@ theorem wedgeWith_mapCoeff_smulRight (μ : F₁ →L[ℝ] F₂ →L[ℝ] ℝ) (z
     ext a
     simp [mul_comm]
   rw [wedge_def, wedgeWith_mapCoeff_right, wedgeWith_mapCoeff_left, hμ]
+
+/-- **The real part of a wedge of complex-valued forms**: for the wedge given by complex
+multiplication, `Re (φ ∧ ψ) = Re φ ∧ Re ψ - Im φ ∧ Im ψ`. This is not a simp lemma: `simp`
+absorbs the real part into the pairing through `mapCoeff_wedgeWith_eq_postcomp`. -/
+theorem mapCoeff_reCLM_wedgeWith_mul (φ : SmoothForm I M ℂ k) (ψ : SmoothForm I M ℂ l) :
+    mapCoeff Complex.reCLM (wedgeWith (ContinuousLinearMap.mul ℝ ℂ) φ ψ) =
+      wedge (mapCoeff Complex.reCLM φ) (mapCoeff Complex.reCLM ψ) -
+        wedge (mapCoeff Complex.imCLM φ) (mapCoeff Complex.imCLM ψ) := by
+  ext x v
+  rw [coe_mapCoeff, RoughForm.mapCoeff_apply, wedgeWith_apply, Submodule.coe_sub, Pi.sub_apply,
+    sub_apply, wedge_apply, wedge_apply]
+  simp only [Units.smul_def, zsmul_eq_mul, smul_eq_mul, ← mul_sub, ← Finset.sum_sub_distrib]
+  simp [Complex.re_sum, mul_sub]
+
+/-- **The imaginary part of a wedge of complex-valued forms**: for the wedge given by complex
+multiplication, `Im (φ ∧ ψ) = Re φ ∧ Im ψ + Im φ ∧ Re ψ`. This is not a simp lemma: `simp`
+absorbs the imaginary part into the pairing through `mapCoeff_wedgeWith_eq_postcomp`. -/
+theorem mapCoeff_imCLM_wedgeWith_mul (φ : SmoothForm I M ℂ k) (ψ : SmoothForm I M ℂ l) :
+    mapCoeff Complex.imCLM (wedgeWith (ContinuousLinearMap.mul ℝ ℂ) φ ψ) =
+      wedge (mapCoeff Complex.reCLM φ) (mapCoeff Complex.imCLM ψ) +
+        wedge (mapCoeff Complex.imCLM φ) (mapCoeff Complex.reCLM ψ) := by
+  ext x v
+  rw [coe_mapCoeff, RoughForm.mapCoeff_apply, wedgeWith_apply, Submodule.coe_add, Pi.add_apply,
+    add_apply, wedge_apply, wedge_apply]
+  simp only [Units.smul_def, zsmul_eq_mul, smul_eq_mul, ← mul_add, ← Finset.sum_add_distrib]
+  simp [Complex.im_sum, mul_add]
 
 section RestrictScalars
 
