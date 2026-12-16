@@ -34,9 +34,8 @@ for the signs `(w, i) ↦ s_i` (`TauCeti.fockBlockUnitary`).
 * `TauCeti.coe_fockUnitaryAt`: the transport does not change the matrix.
 * `TauCeti.continuous_fockUnitaryAt`: the component is continuous.
 * `TauCeti.fockUnitaryAt_ofPlaces`: the Fock unitary component of `Φ.ofPlaces s p` at `w`.
-* `TauCeti.fockUnitaryEquiv_apply`, `TauCeti.fockUnitaryEquiv_symm_apply`,
-  `TauCeti.fockUnitaryAt_fockUnitaryEquiv_symm`: evaluating `fockUnitaryEquiv Φ s` and its
-  inverse on components.
+* `TauCeti.fockUnitaryEquiv_apply`, `TauCeti.fockUnitaryEquiv_symm_apply`: evaluating
+  `fockUnitaryEquiv Φ s` and its inverse on components.
 * `TauCeti.multiplier_fockBlockUnitary`: the Fock multiplier of `(Φ_w g_w)_w` is
   `∏_w Δ_∞(Φ_w g_w)`.
 
@@ -114,12 +113,6 @@ theorem fockUnitaryEquiv_symm_apply (Φ : CMType E) (s : ι → ℤˣ)
   apply (fockUnitaryEquiv Φ s).injective
   funext w
   rw [ContinuousMulEquiv.apply_symm_apply]
-  simp
-
-/-- Reading `(fockUnitaryEquiv Φ s).symm h` at an infinite place `w` recovers `h w`. -/
-theorem fockUnitaryAt_fockUnitaryEquiv_symm (Φ : CMType E) (w : InfinitePlace E) (s : ι → ℤˣ)
-    (h : InfinitePlace E → Fock.unitaryGroup s) :
-    fockUnitaryAt Φ w s ((fockUnitaryEquiv Φ s).symm h) = h w := by
   simp
 
 end Component

@@ -304,11 +304,11 @@ theorem norm_le_mul_exp_of_firstMinimum_lt (Φ : CMType E) {o : ι → ℤ}
   exact hbound.trans <|
     mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr hexp) ((norm_nonneg (F g)).trans (hC g))
 
-/-- **Peaks of a holomorphic form lie away from the cusps** (Poor–Yuen, Theorem 1.3): at every
-peak `g` of a bounded, `Γ_V`-left-invariant, `K(p)`-right-invariant function `F : G(s) → ℂ`
-whose archimedean translate at `g` is holomorphic of weight `u` (gap `1`, `|u_{w,i}| ≤ A`,
-`2 ≤ A`, `1 ≤ A A'`) for a purely imaginary `p ∈ 𝓞_E` with `0 < Im Φ_w(p) ≤ A'`, the first
-minimum of `V · g` is at least `(A A')⁻¹/²`. -/
+/-- **Peaks of a holomorphic form lie away from the cusps** (adapted from Siegel's argument,
+cf. Poor–Yuen, Theorem 1.3): at every peak `g` of a bounded, `Γ_V`-left-invariant,
+`K(p)`-right-invariant function `F : G(s) → ℂ` whose archimedean translate at `g` is holomorphic
+of weight `u` (gap `1`, `|u_{w,i}| ≤ A`, `2 ≤ A`, `1 ≤ A A'`) for a purely imaginary `p ∈ 𝓞_E`
+with `0 < Im Φ_w(p) ≤ A'`, the first minimum of `V · g` is at least `(A A')⁻¹/²`. -/
 theorem le_firstMinimum_of_isPeak (Φ : CMType E) {o : ι → ℤ}
     {u : InfinitePlace E → ι → ℤ} {F : adelicUnitaryGroup E s → ℂ} {g : adelicUnitaryGroup E s}
     (hg : IsPeak F g) {A A' : ℝ} {p : 𝓞 E}
