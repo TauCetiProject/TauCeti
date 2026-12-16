@@ -154,15 +154,15 @@ private lemma exists_liouvilleGreen_volterra {ξ : ℝ → ℝ} {Φ : ℝ → �
       (∀ x ∈ Ioi a, ε x = ∫ v in Ioi x,
         (((Real.exp (2 * (ξ x - ξ v)) - 1) / 2 : ℝ) : ℂ) * (Φ v * (1 + ε v))) ∧
       ∀ x ∈ Ioi a, ‖ε x‖ ≤ Real.exp ((∫ v in Ioi x, ‖Φ v‖) / 2) - 1 := by
-  set S : Set (ℝ × ℝ) := {p | a < p.1 ∧ p.1 < p.2}
-  have h1 : ContinuousOn (fun p : ℝ × ℝ ↦ ξ p.1) S := hξc.comp continuousOn_fst fun p hp ↦ hp.1
-  have h2 : ContinuousOn (fun p : ℝ × ℝ ↦ ξ p.2) S :=
-    hξc.comp continuousOn_snd fun p hp ↦ hp.1.trans hp.2
-  have hK : ContinuousOn (Function.uncurry fun x v ↦
-      (((Real.exp (2 * (ξ x - ξ v)) - 1) / 2 : ℝ) : ℂ)) S :=
-    Complex.continuous_ofReal.comp_continuousOn
-      (((Real.continuous_exp.comp_continuousOn (continuousOn_const.mul (h1.sub h2))).sub
-        continuousOn_const).div_const 2)
+  let K (x v : ℝ) := (((Real.exp (2 * (ξ x - ξ v)) - 1) / 2 : ℝ) : ℂ)
+  have hKm (x : ℝ) (hx : a < x) : AEStronglyMeasurable (K x) (volume.restrict (Ioi x)) := by
+    have h : ContinuousOn ξ (Ioi x) := hξc.mono (Ioi_subset_Ioi hx.le)
+    have hcont : ContinuousOn (K x) (Ioi x) := by unfold K; fun_prop
+    exact hcont.aestronglyMeasurable measurableSet_Ioi
+  have hKc (x : ℝ) (hx : a < x) :
+      ∀ᵐ v ∂volume.restrict (Ioi x), ContinuousAt (fun y ↦ K y v) x := by
+    have h := hξc.continuousAt (Ioi_mem_nhds hx)
+    exact ae_of_all _ fun v ↦ by unfold K; fun_prop
   have hΦi' (x : ℝ) (hx : x ∈ Ioi a) : IntegrableOn (fun v ↦ 1 / 2 * ‖Φ v‖) (Ioi x) :=
     (hΦi x hx).norm.const_mul _
   have hΦloc : LocallyIntegrableOn Φ (Ioi a) := by
@@ -171,7 +171,7 @@ private lemma exists_liouvilleGreen_volterra {ξ : ℝ → ℝ} {Φ : ℝ → �
     exact ⟨Ioi c, mem_nhdsWithin_of_mem_nhds (Ioi_mem_nhds hcx), hΦi c hc⟩
   have hΦm := hΦloc.aestronglyMeasurable
   obtain ⟨ε, hεc, hεeq, hεle⟩ := exists_volterra_solution_exp_sub_one
-    (Q := fun _ ↦ 1 / 2) hK hΦm hΦm aestronglyMeasurable_const
+    (Q := fun _ ↦ 1 / 2) hKm hKc hΦm hΦm aestronglyMeasurable_const
     (fun _ hx ↦ ae_restrict_of_forall_mem measurableSet_Ioi fun _ hxv ↦
       norm_liouvilleGreen_kernel_le hξm hx (le_of_lt hxv))
     (ae_of_all _ fun _ ↦ le_rfl) hΦi'

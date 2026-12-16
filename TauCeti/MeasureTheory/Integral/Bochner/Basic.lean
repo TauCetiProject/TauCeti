@@ -252,18 +252,18 @@ theorem MeasureTheory.norm_integral_smul_le_of_support_subset {α 𝕜 E : Type*
 
 namespace TauCeti
 
-/-- A kernel slice times a vector-valued factor is integrable on any set when both are
-almost everywhere strongly measurable, `‖k v‖ ≤ C * Q v` almost everywhere on the set, and
-the weighted norm `Q v * ‖F v‖` is integrable there. -/
+/-- A kernel slice times a vector-valued factor is integrable on any set when the product
+is almost everywhere strongly measurable, `‖k v‖ ≤ C * Q v` almost everywhere on the set,
+and the weighted norm `Q v * ‖F v‖` is integrable there. -/
 theorem integrableOn_kernel_smul {α 𝕜 E : Type*} [MeasurableSpace α]
     [SeminormedAddGroup 𝕜] [SeminormedAddGroup E] [SMulZeroClass 𝕜 E] [IsBoundedSMul 𝕜 E]
     {μ : Measure α} {s : Set α}
     {k : α → 𝕜} {F : α → E} {C : ℝ} {Q : α → ℝ}
-    (hk : AEStronglyMeasurable k (μ.restrict s)) (hk_le : ∀ᵐ v ∂μ.restrict s, ‖k v‖ ≤ C * Q v)
-    (hF : AEStronglyMeasurable F (μ.restrict s))
+    (hm : AEStronglyMeasurable (fun v ↦ k v • F v) (μ.restrict s))
+    (hk_le : ∀ᵐ v ∂μ.restrict s, ‖k v‖ ≤ C * Q v)
     (hFint : IntegrableOn (fun v ↦ Q v * ‖F v‖) s μ) :
     IntegrableOn (fun v ↦ k v • F v) s μ := by
-  refine Integrable.mono_eNorm (hFint.const_mul C) (hk.smul hF) ?_
+  refine Integrable.mono_eNorm (hFint.const_mul C) hm ?_
   filter_upwards [hk_le] with v hv
   exact eNorm_le_iff_norm_le.mpr
     ((norm_smul_le_of_norm_le_mul hv _).trans (Real.le_norm_self _))
