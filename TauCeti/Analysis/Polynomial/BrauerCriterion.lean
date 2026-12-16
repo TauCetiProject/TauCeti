@@ -125,8 +125,8 @@ private theorem eval_ne_zero_of_norm_eq_one {d : ℕ → ℝ} {n : ℕ} (hn : 2 
   have hrd : r = d (n - 1) := by
     rw [← hE', ← hrE, norm_smul, hx, mul_one, Real.norm_of_nonneg hr]
   -- Hence `(1 + dₙ₋₁) wⁿ = (1 + dₙ₋₁) wⁿ⁺¹`, so `w = 1`.
-  have hpos : (1 + d (n - 1) : ℂ) ≠ 0 := by
-    exact_mod_cast (show (0 : ℝ) < 1 + d (n - 1) by linarith).ne'
+  have hpos' : (0 : ℝ) < 1 + d (n - 1) := by linarith
+  have hpos : (1 + d (n - 1) : ℂ) ≠ 0 := by exact_mod_cast hpos'.ne'
   have hw1 : w = 1 := by
     rw [← hrE, hrd, Complex.real_smul] at hid
     have h : (1 + (d (n - 1) : ℂ)) * w ^ n * (w - 1) = 0 := by
@@ -169,8 +169,8 @@ private theorem exists_radius (p : ℂ[X]) {b : ℝ} (hb : 0 < b) :
     ∃ R : ℝ, 1 < R ∧ R * (R - 1) < b ∧ ∀ w ∈ p.roots, 1 < ‖w‖ → R < ‖w‖ := by
   have h1 : ∀ᶠ R in 𝓝[>] (1 : ℝ), 1 < R := self_mem_nhdsWithin
   have h2 : ∀ᶠ R in 𝓝[>] (1 : ℝ), R * (R - 1) < b := by
-    have hcont : Tendsto (fun R : ℝ ↦ R * (R - 1)) (𝓝 1) (𝓝 0) :=
-      (show Continuous fun R : ℝ ↦ R * (R - 1) by fun_prop).tendsto' 1 0 (by norm_num)
+    have hc : Continuous fun R : ℝ ↦ R * (R - 1) := by fun_prop
+    have hcont : Tendsto (fun R : ℝ ↦ R * (R - 1)) (𝓝 1) (𝓝 0) := hc.tendsto' 1 0 (by norm_num)
     exact nhdsWithin_le_nhds (hcont.eventually (eventually_lt_nhds hb))
   have h3 : ∀ᶠ R in 𝓝[>] (1 : ℝ), ∀ w ∈ p.roots.toFinset, 1 < ‖w‖ → R < ‖w‖ := by
     rw [eventually_all_finset]
@@ -216,19 +216,19 @@ private theorem card_filter_roots_mem_ball {d : ℕ → ℝ} {n : ℕ} (hn : 2 �
     refine (norm_add_le _ _).trans_lt ?_
     rw [norm_pow, hz]
     obtain ⟨m, rfl⟩ : ∃ m, n = m + 2 := ⟨n - 2, by omega⟩
-    simp only [show m + 2 - 1 = m + 1 by omega, show m + 2 + 1 = m + 3 by omega] at hE hd1 ⊢
+    have hm : m + 2 - 1 = m + 1 ∧ m + 2 + 1 = m + 3 := ⟨by omega, by omega⟩
+    simp only [hm.1, hm.2] at hE hd1 ⊢
     rw [hz] at hE
     have := pow_add_add_lt m hd1 hR1 hR
     linarith
-  have hR0 : 0 < R := by linarith
-  have hne : -(1 + (d (n - 1) : ℂ)) ≠ 0 :=
-    neg_ne_zero.2 (by exact_mod_cast (show (1 + d (n - 1) : ℝ) ≠ 0 by linarith))
+  have hne' : (1 + d (n - 1) : ℝ) ≠ 0 := by linarith
+  have hne : -(1 + (d (n - 1) : ℂ)) ≠ 0 := neg_ne_zero.2 (by exact_mod_cast hne')
   have hp₀ : (p₀.roots.filter (· ∈ ball (0 : ℂ) R)).card = n := by
     rw [roots_C_mul_X_pow hne, Multiset.filter_eq_self.2, Multiset.card_nsmul,
       Multiset.card_singleton, mul_one]
     intro z hz
     rw [Multiset.mem_singleton.1 (Multiset.mem_nsmul.1 hz).2]
-    exact mem_ball_self hR0
+    exact mem_ball_self (by linarith)
   have h1 : (({1} : Multiset ℂ).filter (· ∈ ball (0 : ℂ) R)).card = 1 := by
     rw [Multiset.filter_eq_self.2 (by simpa using hR1), Multiset.card_singleton]
   have hcount := Polynomial.card_filter_roots_add_eq_of_norm_lt hdom

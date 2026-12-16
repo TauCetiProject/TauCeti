@@ -196,7 +196,7 @@ end ProdXSubCPow
 
 section XPowSubSum
 
-variable {R : Type*} [CommRing R]
+variable {R : Type*} [Ring R]
 
 /-- The polynomial `Xⁿ - d₀ - d₁X - ⋯ - dₙ₋₁Xⁿ⁻¹` is monic. -/
 theorem monic_X_pow_sub_sum (d : ℕ → R) (n : ℕ) :
