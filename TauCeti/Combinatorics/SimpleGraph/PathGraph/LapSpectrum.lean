@@ -32,6 +32,8 @@ polynomial, and which has as many elements as the vertex count, is the whole Lap
 - `SimpleGraph.lapMatrix_pathGraph_mulVec_pathCosVec` : the cosine vectors are eigenvectors.
 - `SimpleGraph.lapSpectrum_pathGraph` : `L(Pₙ)` has spectrum `{2 - 2 cos (π j / n) | j < n}`.
 - `SimpleGraph.algebraicConnectivity_pathGraph` : `a(Pₙ) = 2 - 2 cos (π / n)` for `n ≥ 2`.
+- `SimpleGraph.card_filter_lapEigenvalues_pathGraph_lt` : exactly `j` Laplacian eigenvalues of
+  `Pₙ` lie below `2 - 2 cos (π j / n)`, for `j < n`.
 - `SimpleGraph.ncard_isWeakNodalDomain_pathCosVec_one` : for `n ≥ 2`, the Fiedler vector
   `pathCosVec n 1` has exactly two weak nodal domains, attaining the Davies–Leydold–Stadler weak
   nodal domain bound `#{i | νᵢ < a(Pₙ)} + 1 = 2`.
@@ -441,8 +443,8 @@ private lemma filter_range_lapPathValue_lt {n j : ℕ} (hj : j < n) :
       (strictMonoOn_lapPathValue.lt_iff_lt (Set.mem_Iio.2 (hk.trans hj)) (Set.mem_Iio.2 hj)).2 hk⟩
 
 /-- Exactly `j` Laplacian eigenvalues of `Pₙ` lie strictly below the `j`-th one,
-`2 - 2 cos (π j / n)`. -/
-private lemma card_filter_lapEigenvalues_pathGraph_lt {n j : ℕ} (hj : j < n) :
+`2 - 2 cos (π j / n)`: the count `#{i | νᵢ < θ}` at `θ = ν_j`, for every `j < n`. -/
+theorem card_filter_lapEigenvalues_pathGraph_lt {n j : ℕ} (hj : j < n) :
     #{i | (pathGraph n).lapEigenvalues i < 2 - 2 * cos (π * j / n)} = j := by
   calc #{i | (pathGraph n).lapEigenvalues i < 2 - 2 * cos (π * j / n)}
       = ((Finset.univ.val.map (pathGraph n).lapEigenvalues).filter
