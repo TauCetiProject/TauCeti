@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.TensorAlgebra.RelativeQuadratic.Congr
 public import TauCeti.LinearAlgebra.TensorAlgebra.RelativeQuadratic.Grading
-import TauCeti.Algebra.DirectSum.Internal
+import TauCeti.Algebra.GradedFunLike
 
 /-!
 # Tensor length under ring maps
@@ -15,7 +15,8 @@ import TauCeti.Algebra.DirectSum.Internal
 For an injective additive and multiplicative map from a relative quadratic algebra,
 the degrees of the base and generators suffice to identify length with degree. In particular
 a change of bimodule generators identifying the relations preserves length.
-The homogeneous projections commute with the map by `TauCeti.DirectSum.map_decompose_restrict`.
+The reflection argument is shared with `Graded.map_mem_iff_of_injective` through
+`Graded.map_mem_iff_of_injective_of_map_mem`.
 -/
 
 public section
@@ -38,23 +39,19 @@ theorem map_mem_iff_of_injective {C σ : Type*} [NonUnitalNonAssocSemiring C] [S
     (f : F) (hf : Function.Injective f)
     (hb : ∀ s, f (base R s) ∈ 𝒞 0) (hg : ∀ v, f (ι R v) ∈ 𝒞 1)
     {n : ℕ} {x : RelativeQuadraticAlgebra R} : f x ∈ 𝒞 n ↔ x ∈ lengthPiece R n := by
-  have he {i : ℕ} {y : RelativeQuadraticAlgebra R} (hy : y ∈ lengthPiece R i) : f y ∈ 𝒞 i := by
-    rw [mem_lengthPiece] at hy
-    induction hy with
-    | base s => exact hb s
-    | gen v => exact hg v
-    | zero i => rw [map_zero]; exact zero_mem _
-    | add _ _ ha hb => rw [map_add]; exact add_mem ha hb
-    | smul c _ ha =>
-      -- Ground scalars come from the base, so the target needs no algebra structure.
-      rw [Algebra.smul_def, ← (base R).commutes c, map_mul]
-      simpa only [zero_add] using SetLike.mul_mem_graded (hb (algebraMap k S c)) ha
-    | mul _ _ ha hb => rw [map_mul]; exact SetLike.mul_mem_graded ha hb
-  refine ⟨fun h ↦ ?_, he⟩
-  -- The map commutes with homogeneous projections, even without a target algebra structure.
-  rw [← hf ((TauCeti.DirectSum.map_decompose_restrict 𝒞 (lengthPiece R) f
-    (fun _ _ ↦ he) n x).trans (DirectSum.decompose_of_mem_same 𝒞 h))]
-  exact SetLike.coe_mem _
+  refine Graded.map_mem_iff_of_injective_of_map_mem (lengthPiece R) 𝒞 f hf ?_
+  intro i y hy
+  rw [mem_lengthPiece] at hy
+  induction hy with
+  | base s => exact hb s
+  | gen v => exact hg v
+  | zero i => rw [map_zero]; exact zero_mem _
+  | add _ _ ha hb => rw [map_add]; exact add_mem ha hb
+  | smul c _ ha =>
+    -- Ground scalars come from the base, so the target needs no algebra structure.
+    rw [Algebra.smul_def, ← (base R).commutes c, map_mul]
+    simpa only [zero_add] using SetLike.mul_mem_graded (hb (algebraMap k S c)) ha
+  | mul _ _ ha hb => rw [map_mul]; exact SetLike.mul_mem_graded ha hb
 
 variable {W : Type*} [AddCommGroup W] [Module k W] [Module S W] [Module Sᵐᵒᵖ W]
   [IsScalarTower k S W] [IsScalarTower k Sᵐᵒᵖ W] [SMulCommClass S Sᵐᵒᵖ W]
