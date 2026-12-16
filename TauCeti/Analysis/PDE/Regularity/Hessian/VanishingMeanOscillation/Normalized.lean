@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Regularity.Hessian.ZeroOrderShift
 import TauCeti.Analysis.Matrix.EuclideanLin.BoundedMeanOscillation
+import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.MeasureTheory.Measure.Restrict
 
@@ -116,11 +117,8 @@ variable {X E : Type*} [MeasurableSpace X] {μ : Measure X} [NormedAddCommGroup 
 
 /-- A drift bound `r ‖b‖ ≤ B λ` becomes `r ‖λ⁻¹ • b‖ ≤ B` once `b` is divided by `λ > 0`. -/
 private theorem ae_mul_norm_inv_smul_le {b : X → E} {lam r B : ℝ} (hlam : 0 < lam)
-    (h : ∀ᵐ x ∂μ, r * ‖b x‖ ≤ B * lam) : ∀ᵐ x ∂μ, r * ‖(lam⁻¹ • b) x‖ ≤ B := by
-  have hlam' : 0 ≤ lam⁻¹ := inv_nonneg.2 hlam.le
-  filter_upwards [h] with x hx
-  rw [Pi.smul_apply, norm_smul, Real.norm_of_nonneg hlam', mul_left_comm]
-  exact (mul_le_mul_of_nonneg_left hx hlam').trans_eq (by field_simp)
+    (h : ∀ᵐ x ∂μ, r * ‖b x‖ ≤ B * lam) : ∀ᵐ x ∂μ, r * ‖(lam⁻¹ • b) x‖ ≤ B :=
+  h.mono fun _ hx => (mul_norm_inv_smul_le_iff hlam).2 hx
 
 /-- A potential bound `r |c| ≤ G λ` becomes `r |λ⁻¹ c| ≤ G` once `c` is divided by `λ > 0`. -/
 private theorem ae_mul_abs_inv_mul_le {c : X → ℝ} {lam r G : ℝ} (hlam : 0 < lam)
