@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.Notation
+public import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 
 /-!
 # The transfer matrix of a single `ℤ/2` link and the string tension
@@ -58,16 +59,13 @@ noncomputable def stringTension (β : ℝ) : ℝ := -log (tanh β)
 theorem stringTension_def (β : ℝ) : stringTension β = -log (tanh β) :=
   (rfl)
 
-/-- `tanh` is positive on positive reals. -/
-private theorem tanh_pos_of_pos {β : ℝ} (hβ : 0 < β) : 0 < tanh β := by
-  rw [tanh_eq_sinh_div_cosh]
-  exact div_pos (sinh_pos_iff.mpr hβ) (cosh_pos β)
-
 /-- Diagonal entries of `T_β`. -/
+@[simp]
 theorem z2Transfer_diag (β : ℝ) (i : Fin 2) : z2Transfer β i i = exp β := by
   fin_cases i <;> simp [z2Transfer]
 
 /-- Off-diagonal entries of `T_β`. -/
+@[simp]
 theorem z2Transfer_off_diag {β : ℝ} {i j : Fin 2} (h : i ≠ j) :
     z2Transfer β i j = exp (-β) := by
   fin_cases i <;> fin_cases j <;> simp_all [z2Transfer]
@@ -92,14 +90,14 @@ theorem z2Transfer_mulVec_minus (β : ℝ) :
 /-- The string tension is positive for `0 < β`, since `0 < tanh β < 1`. -/
 theorem stringTension_pos {β : ℝ} (hβ : 0 < β) : 0 < stringTension β := by
   rw [stringTension_def, neg_pos]
-  exact log_neg (tanh_pos_of_pos hβ) (tanh_lt_one β)
+  exact log_neg (tanh_pos_iff.2 hβ) (tanh_lt_one β)
 
 /-- The exponential of the negated string tension recovers `tanh β`; this is the bridge
 used by the area law to write `tanh β ^ |S|` as `exp (-stringTension β * |S|)`. -/
 theorem exp_neg_stringTension {β : ℝ} (hβ : 0 < β) :
     exp (-stringTension β) = tanh β := by
   rw [stringTension_def, neg_neg]
-  exact exp_log (tanh_pos_of_pos hβ)
+  exact exp_log (tanh_pos_iff.2 hβ)
 
 /-- The log-ratio of the two eigenvalues of `T_β` is the string tension. -/
 theorem log_cosh_div_sinh_eq_stringTension (β : ℝ) :
