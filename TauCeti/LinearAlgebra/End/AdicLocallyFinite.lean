@@ -48,6 +48,13 @@ submodules of a module killed by a power of `I`, and it is detected modulo `I`.
 * `Module.End.isLocallyFinite_of_finite`, `Module.End.isLocallyFinite_of_range_le_smul_top`:
   every endomorphism of a finite module, and every endomorphism with range in `I • ⊤`, is locally
   finite.
+* `Module.End.isLocallyFinite_of_forall_exists_pow_apply_eq_zero`: a locally nilpotent
+  endomorphism is locally finite.
+* `Module.End.isLocallyFinite_bot_iff`: over a noetherian ring, `T` is locally finite for the zero
+  ideal exactly when every vector lies in a finitely generated `T`-stable submodule.
+* `Module.End.IsLocallyFinite.exists_fg_mem_invtSubmodule_of_commute`: two commuting
+  endomorphisms which are locally finite for the zero ideal have a common finitely generated
+  stable submodule around every finitely generated submodule.
 * `Polynomial.not_isLocallyFinite_mulLeft_X`: multiplication by `X` on `R[X]` is not locally
   finite for the zero ideal.
 * `Module.End.IsLocallyFinite.of_surjective`, `Module.End.IsLocallyFinite.of_exact`,
@@ -130,6 +137,18 @@ theorem isLocallyFinite_of_forall_exists_fg_le_comap
 @[simp]
 theorem isLocallyFinite_of_finite [Module.Finite R M] : T.IsLocallyFinite I :=
   fun _ _ ↦ ⟨⊤, Module.Finite.fg_top, fun _ ↦ mem_sup_left mem_top⟩
+
+/-- A locally nilpotent endomorphism is locally finite: the orbit of a vector killed by `T ^ k`
+is spanned by its first `k` vectors. -/
+theorem isLocallyFinite_of_forall_exists_pow_apply_eq_zero (hT : ∀ v : M, ∃ k : ℕ, (T ^ k) v = 0) :
+    T.IsLocallyFinite I := fun _ v ↦ by
+  obtain ⟨k, hk⟩ := hT v
+  refine ⟨span R ((fun i ↦ (T ^ i) v) '' Set.Iio k), fg_span ((Set.finite_Iio k).image _),
+    fun i ↦ mem_sup_left ?_⟩
+  rcases lt_or_ge i k with hi | hi
+  · exact subset_span ⟨i, hi, rfl⟩
+  · rw [pow_map_zero_of_le hi hk]
+    exact zero_mem _
 
 /-- An endomorphism whose range lies in `I • ⊤` is locally finite: `T ^ k` maps into
 `I ^ k • ⊤`, so modulo `I ^ n • ⊤` each orbit is spanned by its first `n` vectors. -/
@@ -260,6 +279,51 @@ theorem isLocallyFinite_iff_exists_fg_le_comap [IsNoetherianRing R] :
   refine ⟨fun hT n v ↦ ?_, isLocallyFinite_of_forall_exists_fg_le_comap⟩
   obtain ⟨P, hP, hvP, hPT⟩ := hT.exists_fg_le_comap n (fg_span_singleton v)
   exact ⟨P, hP, (span_singleton_le_iff_mem _ _).1 hvP, hPT⟩
+
+/-! ### Local finiteness for the zero ideal -/
+
+/-- Over a noetherian ring, an endomorphism `T` which is locally finite for the zero ideal maps
+every finitely generated submodule into a finitely generated `T`-stable submodule. -/
+theorem IsLocallyFinite.exists_fg_mem_invtSubmodule [IsNoetherianRing R]
+    (hT : T.IsLocallyFinite ⊥) {N : Submodule R M} (hN : N.FG) :
+    ∃ P ∈ T.invtSubmodule, P.FG ∧ N ≤ P := by
+  obtain ⟨P, hP, hNP, hPT⟩ := hT.exists_fg_le_comap 1 hN
+  rw [pow_one, bot_smul, sup_bot_eq] at hPT
+  exact ⟨P, hPT, hP, hNP⟩
+
+/-- Over a noetherian ring, an endomorphism is locally finite for the zero ideal exactly when
+every vector lies in a finitely generated stable submodule. -/
+theorem isLocallyFinite_bot_iff [IsNoetherianRing R] :
+    T.IsLocallyFinite ⊥ ↔ ∀ v : M, ∃ P ∈ T.invtSubmodule, P.FG ∧ v ∈ P := by
+  refine ⟨fun hT v ↦ ?_, fun h ↦ isLocallyFinite_of_forall_exists_fg_le_comap fun n v ↦ ?_⟩
+  · obtain ⟨P, hPT, hP, hv⟩ := hT.exists_fg_mem_invtSubmodule (fg_span_singleton v)
+    exact ⟨P, hPT, hP, (span_singleton_le_iff_mem _ _).1 hv⟩
+  · obtain ⟨P, hPT, hP, hv⟩ := h v
+    exact ⟨P, hP, hv, ((mem_invtSubmodule T).1 hPT).trans (comap_mono le_sup_left)⟩
+
+/-- Over a noetherian ring, two commuting endomorphisms which are locally finite for the zero
+ideal map every finitely generated submodule into a finitely generated submodule stable under
+both. -/
+theorem IsLocallyFinite.exists_fg_mem_invtSubmodule_of_commute [IsNoetherianRing R]
+    {T₁ T₂ : Module.End R M} (h : Commute T₁ T₂) (h₁ : T₁.IsLocallyFinite ⊥)
+    (h₂ : T₂.IsLocallyFinite ⊥) {N : Submodule R M} (hN : N.FG) :
+    ∃ P ∈ T₁.invtSubmodule, P ∈ T₂.invtSubmodule ∧ P.FG ∧ N ≤ P := by
+  obtain ⟨P₁, hP₁T, hP₁, hNP₁⟩ := h₁.exists_fg_mem_invtSubmodule hN
+  obtain ⟨P₂, hP₂T, hP₂, hP₁P₂⟩ := h₂.exists_fg_mem_invtSubmodule hP₁
+  -- The span of the `T₂`-orbits of `P₁` is stable under both maps and lies in `P₂`.
+  have h0 : P₁.map (T₂ ^ 0) = P₁ := by rw [pow_zero, one_eq_id, Submodule.map_id]
+  refine ⟨⨆ i : ℕ, P₁.map (T₂ ^ i), ?_, ?_, ?_, hNP₁.trans (le_iSup_of_le 0 h0.ge)⟩
+  · refine (mem_invtSubmodule T₁).2 (iSup_le fun i ↦ ?_)
+    rintro _ ⟨x, hx, rfl⟩
+    rw [mem_comap, ← mul_apply_eq_comp, (h.pow_right i).eq, mul_apply_eq_comp]
+    exact mem_iSup_of_mem i (mem_map_of_mem ((mem_invtSubmodule T₁).1 hP₁T hx))
+  · refine (mem_invtSubmodule T₂).2 (iSup_le fun i ↦ ?_)
+    rintro _ ⟨x, hx, rfl⟩
+    rw [mem_comap, ← mul_apply_eq_comp, ← pow_succ']
+    exact mem_iSup_of_mem (i + 1) (mem_map_of_mem hx)
+  · have : IsNoetherian R P₂ := isNoetherian_of_fg_of_noetherian _ hP₂
+    exact FG.of_le_of_isNoetherian (T := P₂) (iSup_le fun i ↦ map_le_iff_le_comap.2
+      (hP₁P₂.trans (P₂.le_comap_pow_of_le_comap ((mem_invtSubmodule T₂).1 hP₂T) i)))
 
 /-- Every endomorphism of a module whose quotients `M ⧸ I ^ n • ⊤` are finitely generated is
 locally finite; for instance, when all these quotients are finite sets. -/

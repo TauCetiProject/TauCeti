@@ -24,7 +24,8 @@ coaction has a unique lift to `N ⊗ C`.
 * `TauCeti.Subcomodule.coact_coe_eq_tmul_one`: a fixed vector of a subcomodule is fixed in the
   ambient comodule.
 * `TauCeti.Subcomodule.subtype`: the inclusion as a comodule morphism, which is injective by
-  `TauCeti.Subcomodule.subtype_injective`.
+  `TauCeti.Subcomodule.subtype_injective`, and stays injective after a flat scalar extension by
+  `TauCeti.Subcomodule.baseChange_subtype_injective`.
 * `TauCeti.Subcomodule.inclusion`: the comodule morphism between nested subcomodules.
 * `TauCeti.Comodule.Hom.codRestrict`: a comodule morphism corestricted to a
   subcomodule containing its image.
@@ -140,6 +141,12 @@ theorem subtype_injective : Function.Injective (Subcomodule.subtype N) := by
   intro a b h
   rw [subtype_apply, subtype_apply] at h
   exact Subtype.ext h
+
+/-- The scalar extension of the subcomodule inclusion along a flat algebra is injective. -/
+theorem baseChange_subtype_injective (A : Type*) [Semiring A] [Algebra R A] [Module.Flat R A] :
+    Function.Injective ((Subcomodule.subtype N).toLinearMap.baseChange A) := by
+  rw [LinearMap.baseChange_eq_lTensor]
+  exact Module.Flat.lTensor_preserves_injective_linearMap _ (subtype_injective N)
 
 /-- The range of the subcomodule inclusion is its underlying submodule. -/
 theorem range_subtype_toLinearMap : LinearMap.range N.subtype.toLinearMap = N.toSubmodule := by
