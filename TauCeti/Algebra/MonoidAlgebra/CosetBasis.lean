@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.MonoidAlgebra.Module
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.RingTheory.Finiteness.Basic
+public import TauCeti.Algebra.MonoidAlgebra.Finite
 public import TauCeti.GroupTheory.Coset.Basic
 import Mathlib.Algebra.MonoidAlgebra.Basic
 import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
@@ -103,33 +104,21 @@ def basisCosets (p : M →* N) (hp : Function.Injective p) :
 
 /-- The target group algebra is finite over the source group algebra through
 `mapDomainRingHom R p` when the quotient by `p.range` is finite: the monomials at the inverses
-of the coset representatives span. Injectivity of `p` is not needed. -/
+of the coset representatives span, by
+`TauCeti.MonoidAlgebra.span_range_single_eq_top_of_forall_exists_mul`. Injectivity of `p` is
+not needed. -/
 theorem moduleFinite_mapDomainRingHom (p : M →* N) [Finite (N ⧸ p.range)] :
     letI := (mapDomainRingHom R p).toModule
     Module.Finite R[M] R[N] :=
   letI := (mapDomainRingHom R p).toModule
-  ⟨by
-    classical
-    have := Fintype.ofFinite (N ⧸ p.range)
-    refine ⟨Finset.univ.image fun q : N ⧸ p.range => single q.out⁻¹ (1 : R), ?_⟩
-    rw [eq_top_iff]
-    intro x _
-    induction x using induction_linear with
-    | zero => exact zero_mem _
-    | add a b ha hb => exact add_mem (ha Submodule.mem_top) (hb Submodule.mem_top)
-    | single n r =>
-      obtain ⟨m, hm⟩ : ∃ m, p m = n * (QuotientGroup.mk n⁻¹ : N ⧸ p.range).out := by
-        have h := QuotientGroup.eq.mp (QuotientGroup.out_eq' (QuotientGroup.mk n⁻¹ :
-          N ⧸ p.range)).symm
-        simpa using h
-      have h : single n r = (single m r : R[M]) •
-          single (QuotientGroup.mk n⁻¹ : N ⧸ p.range).out⁻¹ (1 : R) := by
-        rw [RingHom.toModule_smul, mapDomainRingHom_apply, mapDomain_single, single_mul_single,
-          mul_one, hm, mul_inv_cancel_right]
-      rw [h]
-      exact Submodule.smul_mem _ _ (Submodule.subset_span
-        (Finset.mem_coe.mpr (Finset.mem_image.mpr
-          ⟨QuotientGroup.mk n⁻¹, Finset.mem_univ _, rfl⟩)))⟩
+  Module.Finite.of_fg_top (Submodule.fg_def.mpr
+    ⟨Set.range fun q : N ⧸ p.range => single q.out⁻¹ (1 : R), Set.finite_range _,
+      span_range_single_eq_top_of_forall_exists_mul R p (fun q : N ⧸ p.range => q.out⁻¹)
+        fun n ↦ by
+          obtain ⟨h, hh⟩ := QuotientGroup.mk_out_eq_mul p.range n⁻¹
+          obtain ⟨m, hm⟩ := h.property
+          refine ⟨QuotientGroup.mk n⁻¹, m, ?_⟩
+          rw [hh, mul_inv_rev, inv_inv, ← mul_assoc, ← hm, mul_inv_cancel, one_mul]⟩)
 
 /-- The target group algebra is projective over the source group algebra through
 `mapDomainRingHom R p`: the coset basis makes it free. -/

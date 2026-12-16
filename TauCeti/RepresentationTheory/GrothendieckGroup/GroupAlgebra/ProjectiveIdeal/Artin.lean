@@ -7,9 +7,9 @@ module
 
 public import TauCeti.RepresentationTheory.GrothendieckGroup.Cartan.Basic
 public import TauCeti.RepresentationTheory.GrothendieckGroup.Cartan.ProjectiveCover
-public import TauCeti.RepresentationTheory.GrothendieckGroup.ProjectiveIdeal.Basic
+public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.ProjectiveIdeal.Basic
 
-import TauCeti.RepresentationTheory.GrothendieckGroup.ProjectiveIdeal.Induction
+import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.ProjectiveIdeal.Induction
 import TauCeti.RepresentationTheory.Induction.Artin.Spanning
 
 /-!
@@ -99,7 +99,7 @@ theorem natCard_nsmul_mem_range_cartanMap (x : ExactK0.{u} (finiteModulesExactSt
 `G₀(k[G])` there is an integer linear map `L` from `G₀(k[G])` to `K₀(proj k[G])` whose composite
 with the Cartan homomorphism is `|G| • id`, since `|G|` annihilates the cokernel of the Cartan
 map (every `|G| • x` lies in the range of the Cartan map). -/
-private theorem exists_linearMap_comp_cartanMap_eq_smul_id {I : Type v}
+private theorem exists_cartanMap_comp_linearMap_eq_smul_id {I : Type v}
     (bS : Module.Basis I ℤ (ExactK0.{u} (finiteModulesExactStructure k[G]))) :
     ∃ L : (ExactK0.{u} (finiteModulesExactStructure k[G])) →ₗ[ℤ]
         ExactK0.{u} (finiteProjectiveModulesExactStructure k[G]),
@@ -110,7 +110,7 @@ private theorem exists_linearMap_comp_cartanMap_eq_smul_id {I : Type v}
 /-- **Cartan determinant divisibility for finite group algebras**: over every field `k`, for any
 exhaustive pairwise-nonisomorphic families of indecomposable projectives `P` and simples `S` of
 `k[G]` indexed by `I`, `det C` divides `|G| ^ |I|` in `ℤ`. -/
-theorem det_cartanMatrix_dvd_natCard_pow [IsArtinianRing k[G]] {I : Type v} [Fintype I]
+theorem det_cartanMatrix_dvd_natCard_pow {I : Type v} [Fintype I]
     [DecidableEq I]
     (P : I → (finiteProjectiveModules k[G]).FullSubcategory)
     (S : I → FGModuleCat.{u} k[G]) [∀ i, IsSimpleModule k[G] (S i)]
@@ -119,11 +119,15 @@ theorem det_cartanMatrix_dvd_natCard_pow [IsArtinianRing k[G]] {I : Type v} [Fin
     (hPexhaustive : IsExhaustiveIndecomposableProjectiveFamily P)
     (hSnoniso : Pairwise fun i j ↦ IsEmpty ((S i : Type u) ≃ₗ[k[G]] S j))
     (hSexhaustive : IsExhaustiveSimpleFamily S) :
+    letI : IsArtinianRing k[G] := IsArtinianRing.of_finite k k[G]
     (cartanMatrix P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive).det ∣
       (Nat.card G : ℤ) ^ Fintype.card I := by
+  let : IsArtinianRing k[G] := IsArtinianRing.of_finite k k[G]
+  change (cartanMatrix P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive).det ∣
+    (Nat.card G : ℤ) ^ Fintype.card I
   let bP := indecomposableProjectiveClassBasis P hind hPnoniso hPexhaustive
   let bS := simpleClassBasis S hSnoniso hSexhaustive
-  obtain ⟨L, hCL⟩ := exists_linearMap_comp_cartanMap_eq_smul_id bS
+  obtain ⟨L, hCL⟩ := exists_cartanMap_comp_linearMap_eq_smul_id bS
   have hmat := congrArg (LinearMap.toMatrix bS bS) hCL
   rw [LinearMap.toMatrix_comp bS bP bS, ← cartanMatrix_eq_toMatrix, map_smul,
     LinearMap.toMatrix_id] at hmat
@@ -132,7 +136,7 @@ theorem det_cartanMatrix_dvd_natCard_pow [IsArtinianRing k[G]] {I : Type v} [Fin
   exact ⟨(LinearMap.toMatrix bS bP L).det, hdet.symm⟩
 
 /-- **Nonvanishing of the Cartan determinant of a finite group algebra** over every field `k`. -/
-theorem det_cartanMatrix_ne_zero [IsArtinianRing k[G]] {I : Type v} [Fintype I] [DecidableEq I]
+theorem det_cartanMatrix_ne_zero {I : Type v} [Fintype I] [DecidableEq I]
     (P : I → (finiteProjectiveModules k[G]).FullSubcategory)
     (S : I → FGModuleCat.{u} k[G]) [∀ i, IsSimpleModule k[G] (S i)]
     (hind : ∀ i, IsIndecomposableModule k[G] (P i).obj)
@@ -140,10 +144,15 @@ theorem det_cartanMatrix_ne_zero [IsArtinianRing k[G]] {I : Type v} [Fintype I] 
     (hPexhaustive : IsExhaustiveIndecomposableProjectiveFamily P)
     (hSnoniso : Pairwise fun i j ↦ IsEmpty ((S i : Type u) ≃ₗ[k[G]] S j))
     (hSexhaustive : IsExhaustiveSimpleFamily S) :
+    letI : IsArtinianRing k[G] := IsArtinianRing.of_finite k k[G]
     (cartanMatrix P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive).det ≠ 0 := by
+  let : IsArtinianRing k[G] := IsArtinianRing.of_finite k k[G]
+  change (cartanMatrix P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive).det ≠ 0
   intro hzero
-  have hdvd := det_cartanMatrix_dvd_natCard_pow P S hind hPnoniso hPexhaustive hSnoniso
-    hSexhaustive
+  have hdvd : (cartanMatrix P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive).det ∣
+      (Nat.card G : ℤ) ^ Fintype.card I :=
+    det_cartanMatrix_dvd_natCard_pow P S hind hPnoniso hPexhaustive hSnoniso
+      hSexhaustive
   rw [hzero, zero_dvd_iff] at hdvd
   exact pow_ne_zero _ (Nat.cast_ne_zero.mpr Nat.card_pos.ne') hdvd
 

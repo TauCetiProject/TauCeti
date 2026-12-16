@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.GrothendieckGroup.ProjectiveIdeal.Basic
-public import TauCeti.RepresentationTheory.GrothendieckGroup.ProjectiveIdeal.Induction
+public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.ProjectiveIdeal.Basic
+public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.ProjectiveIdeal.Induction
 
-import TauCeti.RepresentationTheory.GrothendieckGroup.ProjectiveIdeal.Artin
+import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.ProjectiveIdeal.Artin
 
 /-!
 # Projective projection formulas

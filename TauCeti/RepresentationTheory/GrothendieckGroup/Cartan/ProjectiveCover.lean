@@ -15,7 +15,7 @@ import TauCeti.RingTheory.Semisimple.Schur
 /-!
 # Families of projective covers of simple modules
 
-Over a semiprimary ring `A`, projective covers of the members of an exhaustive family of pairwise
+Over any ring `A`, projective covers of the members of an exhaustive family of pairwise
 nonisomorphic simple modules form an exhaustive family of pairwise nonisomorphic indecomposable
 projectives. Over an Artinian ring this yields matched indexed families of both kinds over the
 same `Fin n`, together with their cover maps, the input to the projective-simple basis and Cartan
@@ -60,26 +60,43 @@ theorem pairwise_isEmpty_linearEquiv_of_isProjectiveCover {A : Type u} [Ring A] 
   rw [TauCeti.hom_eq_zero_of_isEmpty_linearEquiv (hSnoniso hij) ψ, LinearMap.zero_comp] at hψ
   exact LinearMap.ne_zero_of_surjective hsurj hψ.symm
 
-/-- Over a semiprimary ring, projective covers of an exhaustive family of simple modules form an
-exhaustive family of indecomposable projectives. -/
+/-- Projective covers of an exhaustive family of simple modules form an exhaustive family of
+indecomposable projectives, over any ring: a finitely generated indecomposable projective
+`X` has a simple quotient, which is some `S i`; the surjection of `X` onto the cover `P i`
+and a lift of the cover map back to `X` compose to a bijective endomorphism of `P i` by
+minimality of the cover, and indecomposability of `X` then makes the lift itself
+bijective. -/
 theorem isExhaustiveIndecomposableProjectiveFamily_of_isProjectiveCover {A : Type u}
-    [Ring A] [IsSemiprimaryRing A] {I : Type*}
+    [Ring A] {I : Type*}
     {P : I → (finiteProjectiveModules A).FullSubcategory}
     {S : I → FGModuleCat.{u} A} {π : ∀ i, (P i).obj →ₗ[A] (S i).obj}
     (hπ : ∀ i, IsProjectiveCover (π i)) (hSexhaustive : IsExhaustiveSimpleFamily S) :
     IsExhaustiveIndecomposableProjectiveFamily P := by
   rw [isExhaustiveIndecomposableProjectiveFamily_iff]
   intro X hX
-  have hhead : IsSimpleModule A (X.obj ⧸ Ring.jacobson A • (⊤ : Submodule A X.obj)) :=
-    isIndecomposableModule_iff_isSimpleModule_quotient_jacobson_smul_top.mp hX
+  have hfin : Module.Finite A X.obj := (finiteProjectiveModules_iff.mp X.property).1
+  have hproj : Module.Projective A X.obj := (finiteProjectiveModules_iff.mp X.property).2
+  have hnt : Nontrivial X.obj := hX.nontrivial
+  obtain ⟨N, hN, -⟩ := (eq_top_or_exists_le_coatom (⊥ : Submodule A X.obj)).resolve_left
+    bot_ne_top
+  have hsimple : IsSimpleModule A (X.obj ⧸ N) := isSimpleModule_iff_isCoatom.mpr hN
   obtain ⟨i, ⟨eS⟩⟩ := (isExhaustiveSimpleFamily_iff S).mp hSexhaustive
-    (FGModuleCat.of A (X.obj ⧸ Ring.jacobson A • (⊤ : Submodule A X.obj))) hhead
-  have hmkQ : IsProjectiveCover (Ring.jacobson A • (⊤ : Submodule A X.obj)).mkQ :=
-    isProjectiveCover_mkQ_smul_top_of_isNilpotent IsSemiprimaryRing.isNilpotent
-  have heS_ker : IsSuperfluous (LinearMap.ker eS.toLinearMap) := by
-    rw [LinearEquiv.ker]; exact isSuperfluous_bot
-  obtain ⟨eP, -⟩ := (hmkQ.comp eS.surjective heS_ker).exists_linearEquiv (hπ i)
-  exact ⟨i, ⟨eP⟩⟩
+    (FGModuleCat.of A (X.obj ⧸ N)) hsimple
+  let q' : X.obj →ₗ[A] (S i).obj := eS.toLinearMap ∘ₗ N.mkQ
+  have hq' : Function.Surjective q' :=
+    eS.surjective.comp (Submodule.mkQ_surjective (p := N))
+  have hprojP : Module.Projective A (P i).obj := (hπ i).projective
+  obtain ⟨t, ht⟩ := Module.projective_lifting_property q' (π i) hq'
+  obtain ⟨h, hh, -⟩ := (hπ i).exists_surjective hq'
+  have hht : Function.Bijective (h ∘ₗ t) := by
+    apply (hπ i).bijective_of_comp_eq (hπ i)
+    rw [← LinearMap.comp_assoc, hh, ht]
+  have hSi : IsSimpleModule A (S i).obj := eS.isSimpleModule_iff.mp hsimple
+  have hntP : Nontrivial (P i).obj := by
+    have : Nontrivial (S i).obj := IsSimpleModule.nontrivial A (S i).obj
+    exact (hπ i).surjective.nontrivial
+  have htbij : Function.Bijective t := hX.bijective_of_bijective_comp hht
+  exact ⟨i, ⟨(LinearEquiv.ofBijective t htbij).symm⟩⟩
 
 /-- An Artinian ring has exhaustive, pairwise nonisomorphic families of indecomposable
 projectives and of simple modules, indexed by the same `Fin n`, together with projective cover

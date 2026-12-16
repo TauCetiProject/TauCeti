@@ -231,7 +231,7 @@ theorem cartanMap_projIndK0 [Finite G] (H : Subgroup G)
   exact ExactK0.of_congr (ObjectProperty.isoMk _
     (eqToIso ((MonoidAlgebra.mapDomainRingHom k H.subtype
       ).finiteProjectiveModulesExtendScalars_obj_obj Q) ≪≫
-      (balancedExtensionEquivIndAsModule k Q.obj).toModuleIso))
+      (balancedExtensionEquivIndAsModule k H.subtype Q.obj).toModuleIso))
 
 end RepresentationInduction
 
