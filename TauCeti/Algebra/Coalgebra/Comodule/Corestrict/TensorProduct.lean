@@ -1,0 +1,70 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+-/
+module
+
+public import TauCeti.Algebra.Bialgebra.Hom.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
+public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct
+public import TauCeti.Algebra.Coalgebra.Comodule.Trivial
+
+/-!
+# Corestriction of trivial and diagonal coactions
+
+A bialgebra map over a commutative semiring preserves the unit and multiplication
+of coefficients. This gives the coaction identities for the unit and tensor comparisons
+of monoidal corestriction, without a finite generation hypothesis.
+
+## Main results
+
+* `TauCeti.Comodule.trivialCoact_corestrict`: corestriction preserves the trivial coaction.
+* `TauCeti.Comodule.tensorCoact_corestrict`: corestriction preserves the diagonal coaction.
+
+## References
+
+* `TauCeti.Comodule.lTensor_comp_tensorCombine` moves the map through multiplication.
+-/
+
+public section
+
+open scoped TensorProduct
+
+namespace TauCeti.Comodule
+
+variable {R : Type*} [CommSemiring R] {C : Type*} {D : Type*}
+  [Semiring C] [Bialgebra R C] [Semiring D] [Bialgebra R D] (f : C →ₐc[R] D)
+  {M : Type*} [AddCommMonoid M] [Module R M]
+
+/-- Corestricting the trivial coaction gives the trivial coaction on the same module. -/
+theorem trivialCoact_corestrict :
+    letI : Comodule R C M := trivial
+    letI : Comodule R D M := trivial
+    corestrictCoact (M := M) f.toCoalgHom = coact (R := R) (C := D) (M := M) := by
+  apply LinearMap.ext
+  intro m
+  simp only [corestrictCoact_apply, trivial_coact_apply, TensorProduct.map_tmul,
+    LinearMap.id_apply, CoalgHom.toLinearMap_eq_ofClass, CoalgHom.coe_linearMapOfClass,
+    _root_.BialgHom.toCoalgHom_apply, map_one]
+
+/-- The diagonal coaction of two corestrictions is the corestricted diagonal coaction. -/
+theorem tensorCoact_corestrict [Comodule R C M]
+    {N : Type*} [AddCommMonoid N] [Module R N] [Comodule R C N] :
+    letI : Comodule R D M := Corestrict f.toCoalgHom
+    letI : Comodule R D N := Corestrict f.toCoalgHom
+    tensorCoact (R := R) (C := D) (M := M) (N := N) =
+      f.toCoalgHom.toLinearMap.lTensor (M ⊗[R] N) ∘ₗ
+        tensorCoact (R := R) (C := C) (M := M) (N := N) := by
+  have hf : f.toCoalgHom.toLinearMap = f.toAlgHom.toLinearMap :=
+    (CoalgHom.toLinearMap_eq_ofClass f.toCoalgHom).trans
+      ((_root_.BialgHom.toCoalgHom_toLinearMap f).trans
+        (_root_.BialgHom.toAlgHom_toLinearMap f).symm)
+  apply TensorProduct.ext'
+  intro m n
+  have h := LinearMap.congr_fun
+    (lTensor_comp_tensorCombine (M := M) (N := N) f.toAlgHom).symm
+    (coact (R := R) (C := C) m ⊗ₜ[R] coact (R := R) (C := C) n)
+  simpa only [tensorCoact_tmul, corestrict_coact_apply, hf, LinearMap.lTensor_def,
+    LinearMap.comp_apply, TensorProduct.map_tmul] using h
+
+end TauCeti.Comodule

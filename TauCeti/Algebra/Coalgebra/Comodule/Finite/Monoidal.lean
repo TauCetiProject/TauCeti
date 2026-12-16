@@ -230,6 +230,18 @@ theorem tensorHom_toLinearMap (f : M ⟶ M') (g : N ⟶ N') : (f ⊗ₘ g).hom.t
       TensorProduct.map f.hom.toLinearMap g.hom.toLinearMap :=
   rfl
 
+/-- Right whiskering tensors the underlying linear map with the identity on the right. -/
+@[simp]
+theorem whiskerRight_toLinearMap (f : M ⟶ M') (P : FGComoduleCat.{u, v, u} R C) :
+    (f ▷ P).hom.toLinearMap = TensorProduct.map f.hom.toLinearMap LinearMap.id := by
+  rw [← tensorHom_id, tensorHom_toLinearMap, toLinearMap_id]
+
+/-- Left whiskering tensors the underlying linear map with the identity on the left. -/
+@[simp]
+theorem whiskerLeft_toLinearMap (P : FGComoduleCat.{u, v, u} R C) (f : M ⟶ M') :
+    (P ◁ f).hom.toLinearMap = TensorProduct.map LinearMap.id f.hom.toLinearMap := by
+  rw [← id_tensorHom, tensorHom_toLinearMap, toLinearMap_id]
+
 /-- The monoidal tensor product of finite-comodule morphisms acts componentwise on pure
 tensors. -/
 @[simp]
@@ -254,7 +266,7 @@ theorem rightUnitor_hom_apply (m : M) (r : R) : (ρ_ M).hom (m ⊗ₜ[R] r) = r 
 
 /-- The inverse right unitor sends `m` to `m ⊗ 1`. -/
 @[simp]
-theorem rightUnitor_inv_apply (m : M) : (ρ_ M).inv m = m ⊗ₜ[R] 1 :=
+theorem rightUnitor_inv_apply (m : M) (r : R) : (ρ_ M).inv m = m ⊗ₜ[R] 1 :=
   TensorProduct.rid_symm_apply m
 
 /-- The associator sends `(m ⊗ n) ⊗ p` to `m ⊗ (n ⊗ p)`. -/
@@ -320,7 +332,7 @@ theorem rightUnitor_inv_toLinearMap :
   exact rightUnitor_inv_apply m
 
 /-- The endomorphisms of the tensor unit of finitely generated comodules over a bialgebra are the
-scalars: `r ↦ r • 𝟙 (𝟙_ _)` is a bijection from `R` onto the endomorphisms of `𝟙_ _`. -/
+scalars: `r ↦ r • 𝟙 (𝟙_ _)` is a bijection from `R` onto `End (𝟙_ _)`. -/
 theorem smul_id_tensorUnit_bijective :
     Function.Bijective (fun r : R => r • 𝟙 (𝟙_ (FGComoduleCat.{u, v, u} R C))) := by
   -- An endomorphism `f` of the trivial comodule `R` is determined by the scalar `f 1`.
