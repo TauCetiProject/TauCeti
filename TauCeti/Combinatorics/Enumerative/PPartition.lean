@@ -64,6 +64,7 @@ Two further facts:
 * `TauCeti.setOf_isPPartition_eq_iUnion`, `TauCeti.pairwise_disjoint_setOf_isPPartition_comp`:
   the decomposition of the set of `(P, γ)`-partitions over the linear extensions, and
   `TauCeti.sum_filter_isPPartition_eq_sum_comp`, the resulting splitting of finite sums.
+* `TauCeti.isPPartition_orderDual_iff`: the P-partitions of the dual poset.
 * `TauCeti.isPPartition_iff_covBy`, `TauCeti.isPPartition_congr_label`: only covering pairs
   matter.
 * `TauCeti.isPPartition_fin_iff`: the P-partitions of a labelled chain `Fin (n + 1)`.
@@ -120,6 +121,24 @@ theorem isPPartition_comp_iff {τ : Type*} [Preorder τ] (e : τ ↪o σ) {g : P
   ⟨fun h => ⟨fun _ _ hst => e.le_iff_le.mp (h.monotone hst),
       fun _ _ hst hγ => e.lt_iff_lt.mp (h.lt hst hγ)⟩,
     fun h => ⟨e.monotone.comp h.monotone, fun _ _ hst hγ => e.strictMono (h.lt hst hγ)⟩⟩
+
+/-- **P-partitions of the dual poset**: reversing the orders of the poset, of the labels and of the
+values preserves the P-partitions. So the partitions of the dual poset `Pᵒᵈ`, with the labels
+compared in the reversed order, are the order-reversing functions on `P` that strictly decrease
+along the pairs `s < t` with `γ t < γ s`. -/
+@[simp]
+theorem isPPartition_orderDual_iff :
+    IsPPartition (OrderDual.toDual ∘ γ ∘ OrderDual.ofDual : Pᵒᵈ → Lᵒᵈ)
+        (OrderDual.toDual ∘ f ∘ OrderDual.ofDual : Pᵒᵈ → σᵒᵈ) ↔
+      IsPPartition γ f := by
+  have hmono : Monotone (OrderDual.toDual ∘ f ∘ OrderDual.ofDual : Pᵒᵈ → σᵒᵈ) ↔ Monotone f := by
+    rw [monotone_toDual_comp_iff, antitone_comp_ofDual_iff]
+  refine ⟨fun h => ⟨hmono.mp h.monotone, fun s t hst hγ => ?_⟩,
+    fun h => ⟨hmono.mpr h.monotone, fun s t hst hγ => ?_⟩⟩
+  · exact OrderDual.toDual_lt_toDual.mp
+      (h.lt (OrderDual.toDual_lt_toDual.mpr hst) (OrderDual.toDual_lt_toDual.mpr hγ))
+  · exact OrderDual.toDual_lt_toDual.mpr
+      (h.lt (OrderDual.ofDual_lt_ofDual.mpr hst) (OrderDual.toDual_lt_toDual.mp hγ))
 
 /-- **P-partitions of a disjoint union**: on the disjoint union `P ⊕ Q` of two posets, with no
 relations between the two parts, `f` is a partition for the labelling `Sum.elim γ δ` exactly
