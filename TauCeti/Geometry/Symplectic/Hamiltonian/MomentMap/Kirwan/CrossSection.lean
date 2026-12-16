@@ -88,6 +88,8 @@ The remaining results are in the namespace `TauCeti.IsRootPlaneDecomposition`.
 * `chamberMap_eq_of_apply_eq`, `chamberMap_mem_openChamber_of_apply_eq`,
   `chamberMap_mem_openChamber_iff`, `isOpen_setOf_chamberMap_mem_openChamber`: the saturation of
   `Y` is the open set `μ₊⁻¹(C°)`.
+* `isOpen_univ_smul_inter_setOf_exists_mem_openChamber_apply_eq`: the saturation of every
+  relatively open piece of `Y` is open in `M`.
 * `isOpen_setOf_forall_apply_chamberMap_ne_zero`: the points over the open star of `p` form an open
   set.
 
@@ -106,7 +108,7 @@ noncomputable section
 
 open Module (Dual finrank)
 open Set
-open scoped Manifold ContDiff
+open scoped Manifold ContDiff Pointwise
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
@@ -334,6 +336,78 @@ theorem isOpen_setOf_forall_apply_chamberMap_ne_zero [TopologicalSpace M]
         isOpen_ne_fun (LinearMap.continuous_of_finiteDimensional (α i)) continuous_const
   exact hs.preimage
     (continuous_subtypeVal.comp (hD.continuous_chamberMap hT hB hsep hF ht hX hμ))
+
+/-! ### The saturation of an open piece of the principal cross-section -/
+
+section Saturation
+
+variable [MulAction G M]
+
+/-- In the preimage of the open chamber, the translates of a piece `O ∩ Y` of the principal
+cross-section `Y` avoid precisely the orbits meeting `Y` outside `T • O`. -/
+private theorem univ_smul_inter_setOf_exists_mem_openChamber_apply_eq_eq
+    (hμ : ∀ (g : G) (x : M), μ (g • x) = coadjointRepresentation ℝ I G g (μ x)) (O : Set M) :
+    (univ : Set G) • (O ∩ {y | ∃ p ∈ openChamber α X, μ y = B p}) =
+      {x | ((hD.chamberMap hT hB hsep hF ht hX μ x : closedChamber α X) : t) ∈ openChamber α X} ∩
+        ((univ : Set G) • ({y | μ y = B (hD.chamberMap hT hB hsep hF ht hX μ y : t)} ∩
+          ((T : Set G) • O)ᶜ))ᶜ := by
+  ext x
+  simp only [Set.mem_smul (s := (univ : Set G)), mem_univ, true_and, mem_inter_iff,
+    mem_compl_iff, not_exists, not_and]
+  constructor
+  · rintro ⟨g, y, ⟨hyO, p, hp, hyp⟩, rfl⟩
+    refine ⟨?_, fun h z ⟨hz, hzO⟩ hzx ↦ hzO ?_⟩
+    · rw [mem_ofPred_eq, hD.chamberMap_smul hT hB hsep hF ht hX hμ]
+      exact hD.chamberMap_mem_openChamber_of_apply_eq hT hB hsep hF ht hX hp hyp
+    · -- `z` lies in the principal cross-section, and `h • z = g • y` forces `z ∈ T • O`.
+      have hzc : (hD.chamberMap hT hB hsep hF ht hX μ z : t) ∈ openChamber α X := by
+        rw [← hD.chamberMap_smul hT hB hsep hF ht hX hμ h, hzx,
+          hD.chamberMap_smul hT hB hsep hF ht hX hμ]
+        exact hD.chamberMap_mem_openChamber_of_apply_eq hT hB hsep hF ht hX hp hyp
+      have hgh := hD.inv_mul_mem_torus_of_smul_eq_smul hT hB hsep hF ht hX hμ hzc hp hz hyp hzx
+      exact Set.mem_smul.mpr ⟨(g⁻¹ * h)⁻¹, T.inv_mem hgh, y, hyO, by
+        rw [mul_inv_rev, inv_inv, mul_smul, ← hzx, inv_smul_smul]⟩
+  · rintro ⟨hx, hxC⟩
+    -- A translate of `x` lies over the open chamber and must belong to `T • O`.
+    obtain ⟨g, q, hq, hgx⟩ :=
+      (hD.chamberMap_mem_openChamber_iff hT hB hsep hF ht hX hμ).mp hx
+    have hgxO : g • x ∈ (T : Set G) • O := by
+      by_contra hO'
+      refine hxC g⁻¹ (g • x) ⟨?_, hO'⟩ (inv_smul_smul g x)
+      rw [mem_ofPred_eq, hD.chamberMap_eq_of_apply_eq hT hB hsep hF ht hX
+        (openChamber_subset_closedChamber hq) hgx]
+      exact hgx
+    obtain ⟨k, hk, y, hy, hyx⟩ := Set.mem_smul.mp hgxO
+    have hyq := (apply_smul_eq_of_mem_torus hB ht hμ (T.inv_mem hk) hgx).trans hgx
+    rw [← hyx, inv_smul_smul] at hyq
+    exact ⟨g⁻¹ * k, y, ⟨hy, q, hq, hyq⟩, by rw [mul_smul, hyx, inv_smul_smul]⟩
+
+variable [TopologicalSpace M] [ContinuousSMul G M]
+  [TopologicalSpace (Dual ℝ (GroupLieAlgebra I G))]
+  [IsModuleTopology ℝ (Dual ℝ (GroupLieAlgebra I G))]
+
+omit [IsMulCommutative T] [Finite ι] in
+include hD hT hB hsep hF ht in
+/-- **Saturations of open pieces of the principal cross-section are open.** The trace of
+an open set `O` on the principal cross-section has open saturation under `G`. The trace
+need not be invariant under the maximal torus. For singular `X` the chamber is empty. -/
+theorem isOpen_univ_smul_inter_setOf_exists_mem_openChamber_apply_eq (hμc : Continuous μ)
+    (hμ : ∀ (g : G) (x : M), μ (g • x) = coadjointRepresentation ℝ I G g (μ x))
+    {O : Set M} (hO : IsOpen O) :
+    IsOpen ((univ : Set G) • (O ∩ {y | ∃ p ∈ openChamber α X, μ y = B p})) := by
+  rcases (openChamber α X).eq_empty_or_nonempty with hempty | ⟨p, hp⟩
+  · simp [hempty]
+  have hX := apply_ne_zero_of_mem_openChamber_base hp
+  have := hT.isTorus.isMulCommutative
+  have : Finite ι := WellFoundedGT.finite_of_iSupIndep hD.iSupIndep fun i ↦
+    Submodule.one_le_finrank_iff.mp (one_le_two.trans (hF i).ge)
+  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
+  rw [hD.univ_smul_inter_setOf_exists_mem_openChamber_apply_eq_eq hT hB hsep hF ht hX hμ O]
+  exact (hD.isOpen_setOf_chamberMap_mem_openChamber hT hB hsep hF ht hX hμc).inter
+    (((hD.isClosed_setOf_apply_eq_chamberMap hT hB hsep hF ht hX hμc).inter
+      hO.smul_left.isClosed_compl).smul_left_of_isCompact isCompact_univ).isOpen_compl
+
+end Saturation
 
 /-! ### Regular values over the open chamber -/
 

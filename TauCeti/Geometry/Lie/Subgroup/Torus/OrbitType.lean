@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.Coadjoint.Height.TangentModel
 public import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Stabilizer
 public import TauCeti.Geometry.Lie.Adjoint.Representation.Stabilizer
+public import TauCeti.Geometry.Lie.Subgroup.Differential
 public import TauCeti.Geometry.Lie.Subgroup.Torus
 public import TauCeti.RepresentationTheory.OrbitSpace
 import TauCeti.Algebra.Lie.Coadjoint
@@ -108,6 +109,9 @@ starting with `IsRootPlane.` are in the namespace `TauCeti`.
   on the points of `t` whose covectors lie in one coadjoint orbit.
 * `le_stabilizer_coadjointRepresentation_of_mem_dualAnnihilator`: the torus fixes the covectors
   vanishing on the root planes.
+* `exists_continuousLinearEquiv_comp_groupLieAlgebraMap`:
+  the invariant form identifies `t` with the dual of the Lie algebra of an embedded subgroup
+  via restriction of covectors.
 
 ## References
 
@@ -520,6 +524,55 @@ theorem le_stabilizer_coadjointRepresentation_of_mem_dualAnnihilator {T : Subgro
   obtain ⟨p, rfl⟩ := hD.exists_eq_of_mem_dualAnnihilator
     (lieInvariant_of_isInvariantForm_adjointRepresentation hB) hsep hα hν
   exact Lie.le_stabilizer_coadjointRepresentation_apply hB ht p
+
+/-- **Restricting covectors to an embedded subgroup.** Decompose the ambient Lie algebra into
+the Lie algebra `t` of `T` and root planes with nonzero roots for a separating Lie-invariant
+form `B`. Then `p ↦ (B p) ∘ dι`, with `dι` the differential of the inclusion, identifies `t`
+with the continuous dual of the model space of `T`. -/
+theorem exists_continuousLinearEquiv_comp_groupLieAlgebraMap {T : Subgroup G}
+    {B : LinearMap.BilinForm ℝ (GroupLieAlgebra I G)} {t : Submodule ℝ (GroupLieAlgebra I G)}
+    {ι : Type*} {α : ι → Dual ℝ t} {V : ι → Submodule ℝ (GroupLieAlgebra I G)}
+    {J : (i : ι) → Module.End ℝ (V i)}
+    (ht : t = (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
+      (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+        BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap)
+    (hD : IsRootPlaneDecomposition B t α V J) (hB : B.lieInvariant (GroupLieAlgebra I G))
+    (hsep : B.SeparatingLeft) (hα : ∀ i, α i ≠ 0)
+    {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F']
+    (d : EmbeddedLieSubgroupData I T F') :
+    letI := d.chartedSpace
+    letI := d.finiteDimensional
+    ∃ Ψ : t ≃L[ℝ] StrongDual ℝ F', ∀ p : t,
+      Ψ p = LinearMap.toContinuousLinearMap
+        ((B p).comp (T.subtype.groupLieAlgebraMap 𝓘(ℝ, F') I).toLinearMap) := by
+  let := d.chartedSpace
+  have := d.finiteDimensional
+  set dι := (T.subtype.groupLieAlgebraMap 𝓘(ℝ, F') I).toLinearMap
+  have hrange : LinearMap.range dι = t := by
+    rw [ht]
+    exact d.range_groupLieAlgebraMap_subtype
+  let Ψ : t →ₗ[ℝ] StrongDual ℝ F' :=
+    (LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := F') (F' := ℝ)).toLinearMap ∘ₗ dι.dualMap ∘ₗ
+      B ∘ₗ t.subtype
+  have hinj : Function.Injective Ψ := by
+    rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
+    intro p hp
+    apply Subtype.val_injective
+    change (p : GroupLieAlgebra I G) = 0
+    by_contra hp0
+    obtain ⟨H, hH, hne⟩ := hD.exists_mem_apply_ne_zero hB hsep hα p.property hp0
+    rw [← hrange] at hH
+    obtain ⟨ξ, rfl⟩ := hH
+    exact hne ((DFunLike.congr_fun hp ξ).trans (zero_apply _))
+  have hdim : finrank ℝ t = finrank ℝ (StrongDual ℝ F') := by
+    rw [← (LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := F') (F' := ℝ)).finrank_eq,
+      Subspace.dual_finrank_eq, ← hrange,
+      LinearMap.finrank_range_of_inj d.injective_groupLieAlgebraMap_subtype]
+    -- `GroupLieAlgebra 𝓘(ℝ, F') T` is the abbreviation `TangentSpace 𝓘(ℝ, F') 1`, which is `F'`.
+    rfl
+  -- `Ψ.linearEquivOfInjective hinj hdim p` is `Ψ p` by `LinearMap.linearEquivOfInjective_apply`,
+  -- and `Ψ p` is the stated map by the definitions of `∘ₗ` and `LinearMap.dualMap`.
+  exact ⟨(Ψ.linearEquivOfInjective hinj hdim).toContinuousLinearEquiv, fun p ↦ rfl⟩
 
 end IsRootPlaneDecomposition
 
