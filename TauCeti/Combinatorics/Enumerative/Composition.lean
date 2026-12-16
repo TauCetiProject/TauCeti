@@ -779,22 +779,11 @@ that is, when `i + 1` is a boundary. -/
 theorem mem_compositionAsSetEquiv_iff_index_ne (c : Composition n) (i : Fin (n - 1)) :
     i ∈ compositionAsSetEquiv n c.toCompositionAsSet ↔
       c.index ⟨i, by omega⟩ ≠ c.index ⟨i + 1, by omega⟩ := by
-  rw [CompositionAsSet.mem_compositionAsSetEquiv_iff, toCompositionAsSet_boundaries]
-  simp only [boundaries, boundary, Finset.mem_map, Finset.mem_univ, true_and,
-    RelEmbedding.coe_toEmbedding, OrderEmbedding.coe_ofStrictMono, Fin.ext_iff]
-  constructor
-  · rintro ⟨k, hk⟩ h
-    have h₁ := (c.index_lt_iff ⟨i, by omega⟩ k).mpr (by simp only; omega)
-    have h₂ := mt (c.index_lt_iff ⟨i + 1, by omega⟩ k).mp (by simp only; omega)
-    rw [h] at h₁
-    exact h₂ h₁
-  · intro h
-    have hi : (⟨i, by omega⟩ : Fin n) ≤ ⟨i + 1, by omega⟩ := Fin.mk_le_mk.mpr (Nat.le_succ _)
-    have hlt := (c.index_lt_iff ⟨i, by omega⟩ (c.index ⟨i + 1, by omega⟩)).mp
-      (Fin.lt_def.mp (lt_of_le_of_ne (c.index_mono hi) h))
-    have := c.sizeUpTo_index_le ⟨i + 1, by omega⟩
-    dsimp only at hlt this
-    exact ⟨(c.index ⟨i + 1, by omega⟩).castSucc, by rw [Fin.val_castSucc]; omega⟩
+  have hk : (⟨1 + i, by omega⟩ : Fin (n + 1)) = (⟨i + 1, by omega⟩ : Fin n).castSucc :=
+    Fin.ext (Nat.add_comm _ _)
+  rw [CompositionAsSet.mem_compositionAsSetEquiv_iff, toCompositionAsSet_boundaries, hk,
+    ← c.index_lt_index_iff_castSucc_mem_boundaries (i := ⟨i, by omega⟩) rfl]
+  exact (c.index_mono (Fin.mk_le_mk.mpr (Nat.le_succ _))).lt_iff_ne
 
 /-! ### Words with a given descent composition -/
 
