@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.DirectSum.Algebra
 public import TauCeti.LinearAlgebra.Finsupp.VectorSpace
+public import TauCeti.RingTheory.MvPolynomial.Homogeneous.DirectSum
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Basic
 
 /-!
@@ -270,17 +271,9 @@ theorem aeval_snoc_zero_specialization (d : ℕ) (x : SymmetricFunction R) :
 the first `d` of `e ≥ d` variables (setting the others to zero) turns the specialization to `e`
 variables into the specialization to `d` variables. -/
 theorem killCompl_specialization {d e : ℕ} (h : d ≤ e) (x : SymmetricFunction R) :
-    killCompl (Fin.castLE_injective h) (specialization R e x) = specialization R d x := by
-  induction e, h using Nat.le_induction with
-  | base =>
-    ext s
-    rw [coeff_killCompl, Fin.castLE_rfl, Finsupp.mapDomain_id]
-  | succ e hde ih =>
-    rw [← ih, ← aeval_snoc_zero_specialization e x, aeval_snoc_X_zero_eq_killCompl]
-    have hcomp : Fin.castSucc ∘ Fin.castLE hde = Fin.castLE (hde.trans e.le_succ) :=
-      funext fun i => Fin.ext (by simp)
-    ext s
-    rw [coeff_killCompl, coeff_killCompl, coeff_killCompl, ← Finsupp.mapDomain_comp, hcomp]
+    killCompl (Fin.castLE_injective h) (specialization R e x) = specialization R d x :=
+  killCompl_castLE_eq_of_aeval_snoc_zero (p := (specialization R · x))
+    (fun d => aeval_snoc_zero_specialization d x) h
 
 /-- **A specialization of a symmetric function is a symmetric polynomial.** -/
 theorem isSymmetric_specialization (d : ℕ) (x : SymmetricFunction R) :
@@ -295,17 +288,11 @@ theorem isSymmetric_specialization (d : ℕ) (x : SymmetricFunction R) :
 /-- **The homogeneous component of degree `n` of a specialization** is the specialization of the
 component of degree `n`. -/
 theorem homogeneousComponent_specialization (n d : ℕ) (x : SymmetricFunction R) :
-    homogeneousComponent n (specialization R d x) = stableSymmetricProj R n d (x n) := by
-  induction x using DirectSum.induction_on with
-  | zero => simp
-  | of m f =>
-    rw [specialization_of, homogeneousComponent_of_mem
-      (mem_symmetricHomogeneousSubmodule.mp (Subtype.prop _)).2]
-    obtain rfl | hmn := eq_or_ne n m
-    · simp
-    · simp [hmn, DirectSum.of_eq_of_ne _ _ _ hmn]
-  | add x y hx hy =>
-    rw [map_add, map_add, hx, hy, DirectSum.add_apply, map_add, Submodule.coe_add]
+    homogeneousComponent n (specialization R d x) = stableSymmetricProj R n d (x n) :=
+  (homogeneousComponent_addMonoidHom_directSum (specialization R d).toAddMonoidHom
+    (fun m f => by
+      simpa using (mem_symmetricHomogeneousSubmodule.mp (stableSymmetricProj R m d f).prop).2)
+    n x).trans (specialization_of d (x n))
 
 /-- **A symmetric function is determined by its specializations to all finite alphabets.** -/
 theorem ext_specialization {x y : SymmetricFunction R}
