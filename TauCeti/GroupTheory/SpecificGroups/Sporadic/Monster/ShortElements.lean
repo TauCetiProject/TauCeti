@@ -52,6 +52,7 @@ standard automorphisms of the Parker loop belong to it as well
 ## Main results
 
 * `TauCeti.BinaryGolay.ncard_shortElements`: there are `196560` short elements.
+* `TauCeti.BinaryGolay.notMem_center_of_mem_shortElements`: a short element is not central.
 * `TauCeti.BinaryGolay.finrank_shortModule`: the module `98280_x` is free of rank `98280`.
 * `TauCeti.BinaryGolay.conj_mem_shortAut`, `TauCeti.BinaryGolay.toMulAut_mem_shortAut`: the inner
   automorphisms of `Q_x` and the standard automorphisms of the Parker loop preserve the short
@@ -122,6 +123,17 @@ theorem smul_mem_shortElements_iff (p : standardAut θ) {x : DiagonalExtension �
     p • x ∈ shortElements θ ↔ x ∈ shortElements θ := by
   rw [mem_shortElements_iff, leechModTwoHom_smul, toAdd_ofAdd,
     Co1.smul_mem_normClassesModTwo_four_iff, mem_shortElements_iff]
+
+/-- **A short element of `Q_x` is not central**: the centre of `Q_x` is the kernel of the
+homomorphism onto the Leech lattice modulo two, and the class of a minimal vector is not zero. -/
+theorem notMem_center_of_mem_shortElements {x : DiagonalExtension θ} (hx : x ∈ shortElements θ) :
+    x ∉ Subgroup.center (DiagonalExtension θ) := fun hc ↦ by
+  rw [← ker_leechModTwoHom, MonoidHom.mem_ker] at hc
+  rw [mem_shortElements_iff, hc, toAdd_one] at hx
+  have h0 : (0 : QuotSMulTop (2 : ℤ) leechLattice) ∈ leechLattice.normClassesModTwo 0 :=
+    leechLattice.mem_normClassesModTwo.mpr ⟨0, by simp, Submodule.Quotient.mk_zero _⟩
+  exact Set.disjoint_left.mp
+    (disjoint_normClassesModTwo_leechLattice (by norm_num) (by norm_num)) h0 hx
 
 variable (θ) in
 /-- **Conway's group `Q_x` has `196560` short elements**, two above each of the `98280` classes
