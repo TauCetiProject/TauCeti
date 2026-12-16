@@ -293,8 +293,7 @@ theorem convolutionL1_toL1_ae_eq {f g : G → A} (hf : Integrable f μ) (hg : In
   have hm0 : Tendsto m atTop (𝓝 0) := by
     refine squeeze_zero_norm hm ?_
     have hclass (a : C_c(G, A)) : i a = a.integrable.toL1 a :=
-      Lp.ext ((CompactlySupportedContinuousMap.coeFn_toLp ℂ a).trans
-        a.integrable.coeFn_toL1.symm)
+      CompactlySupportedContinuousMap.toLp_apply ℂ a
     simpa only [hclass, sub_self, norm_zero, zero_mul, mul_zero, add_zero] using
       (((hlim'.fst_nhds.sub (tendsto_const_nhds (x := hf.toL1 f))).norm.mul hlim'.snd_nhds.norm).add
         ((hlim'.snd_nhds.sub (tendsto_const_nhds (x := hg.toL1 g))).norm.const_mul ‖hf.toL1 f‖))

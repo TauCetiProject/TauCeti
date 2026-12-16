@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.CStarAlgebra.Representation.Integrated
 public import TauCeti.MeasureTheory.Function.Lp.CompactlySupported
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
+import TauCeti.Analysis.CStarAlgebra.Hom
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.InnerRegular
 import TauCeti.MeasureTheory.Integral.Bochner.Orbit
 
@@ -51,11 +52,11 @@ include hU hbound in
 /-- Integrable coefficients give integrable vector orbits without separability assumptions. -/
 theorem integrable_integrand_of_integrable {f : X → A} (hf : Integrable f μ) (v : H) :
     Integrable (fun x => π (f x) (U x v)) μ := by
-  let L : H →L[ℂ] A →L[ℂ] H :=
-    ({ toLinearMap := (π : A →ₗ[ℂ] H →L[ℂ] H)
-       cont := map_continuous π } : A →L[ℂ] H →L[ℂ] H).flip
-  have hmeas : AEStronglyMeasurable (fun x => L (U x v) (f x)) μ :=
-    hf.aefinStronglyMeasurable.aestronglyMeasurable_clm_apply (L.continuous.comp (hU v))
+  have hmeas : AEStronglyMeasurable (fun x => π (f x) (U x v)) μ := by
+    simpa only [Function.comp_apply, ContinuousLinearMap.flip_apply,
+      coe_toContinuousLinearMap] using
+      hf.aefinStronglyMeasurable.aestronglyMeasurable_clm_apply
+        (π.toContinuousLinearMap.flip.continuous.comp (hU v))
   exact (hf.norm.mul_const ‖v‖).mono' hmeas
     (.of_forall fun x => π.norm_integrand_le hbound _ x v)
 
@@ -110,10 +111,8 @@ theorem integratedOperatorBochnerL1_toLp [IsFiniteMeasureOnCompacts μ] (f : C_c
     π.integratedOperatorBochnerL1 U hU hbound μ (CompactlySupportedContinuousMap.toLp 1 μ ℂ f) =
       π.integratedOperator U hU ⟨1, hbound⟩ μ f := by
   ext v
-  rw [integratedOperatorBochnerL1_apply, integratedOperator_apply]
-  refine integral_congr_ae ?_
-  filter_upwards [CompactlySupportedContinuousMap.coeFn_toLp (p := 1) (μ := μ) ℂ f] with x hx
-  rw [hx]
+  rw [CompactlySupportedContinuousMap.toLp_apply, integratedOperator_apply]
+  exact π.integratedOperatorBochnerL1_toL1_apply hU hbound f.integrable v
 
 variable (μ) in
 /-- Integration against contractions has operator norm at most one. -/
