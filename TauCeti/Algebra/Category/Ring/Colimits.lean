@@ -32,10 +32,10 @@ colimits on underlying sets (Borger–Jun, *Facets of module theory over semirin
 * `CommSemiRingCat.hasColimits`: combining the above with the coequalizers of
   `CommSemiRingCat.hasCoequalizers`, finite coproducts become arbitrary coproducts as filtered
   colimits of finite ones, and every small diagram has a colimit.
-* `CommSemiRingCat.forget₂_preservesPushouts` and
-  `CommSemiRingCat.forget₂_preservesFilteredColimits`: the forgetful functor from commutative
-  rings preserves pushouts and filtered colimits. It does not preserve the initial object, since
-  `ℤ` is initial among rings and `ℕ` among semirings.
+* `CommRingCat.forget₂CommSemiRing_preservesPushouts` and
+  `CommRingCat.forget₂CommSemiRing_preservesFilteredColimits`: the forgetful functor from
+  commutative rings preserves pushouts and filtered colimits. It does not preserve the initial
+  object, since `ℤ` is initial among rings and `ℕ` among semirings.
 -/
 
 public section
@@ -217,24 +217,27 @@ instance hasColimits : HasColimits CommSemiRingCat.{u} :=
 
 end Colimits
 
-section Forget
+end CommSemiRingCat
+
+namespace CommRingCat
 
 /-- The forgetful functor from commutative rings to commutative semirings preserves pushouts:
 both are computed by the tensor product. -/
-instance forget₂_preservesPushouts :
+instance forget₂CommSemiRing_preservesPushouts :
     PreservesColimitsOfShape WalkingSpan (forget₂ CommRingCat CommSemiRingCat.{u}) where
   preservesColimit {K} := by
     let := (K.map WalkingSpan.Hom.fst).hom.toAlgebra
     let := (K.map WalkingSpan.Hom.snd).hom.toAlgebra
     have : PreservesColimit (span (K.map WalkingSpan.Hom.fst) (K.map WalkingSpan.Hom.snd))
         (forget₂ CommRingCat CommSemiRingCat) :=
-      preservesColimit_of_preserves_colimit_cocone (CommRingCat.pushoutCoconeIsColimit _ _ _)
-        ((isColimitMapCoconePushoutCoconeEquiv _ _).symm (pushoutCoconeIsColimit _ _ _))
+      preservesColimit_of_preserves_colimit_cocone (pushoutCoconeIsColimit _ _ _)
+        ((isColimitMapCoconePushoutCoconeEquiv _ _).symm
+          (CommSemiRingCat.pushoutCoconeIsColimit _ _ _))
     exact preservesColimit_of_iso_diagram _ (diagramIsoSpan K).symm
 
 /-- The forgetful functor from commutative rings to commutative semirings preserves filtered
 colimits: after forgetting commutativity, this is `RingCat.FilteredColimits`. -/
-instance forget₂_preservesFilteredColimits :
+instance forget₂CommSemiRing_preservesFilteredColimits :
     PreservesFilteredColimits (forget₂ CommRingCat CommSemiRingCat.{u}) where
   preserves_filtered_colimits J _ _ :=
     -- Both composites send a ring to its underlying semiring, so they agree definitionally.
@@ -244,6 +247,4 @@ instance forget₂_preservesFilteredColimits :
         (Iso.refl (forget₂ CommRingCat RingCat ⋙ forget₂ RingCat SemiRingCat))
     preservesColimitsOfShape_of_reflects_of_preserves _ (forget₂ CommSemiRingCat SemiRingCat)
 
-end Forget
-
-end CommSemiRingCat
+end CommRingCat
