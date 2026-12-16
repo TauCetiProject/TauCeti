@@ -16,30 +16,31 @@ import TauCeti.LinearAlgebra.TensorProduct.Hom
 # Residually absolutely irreducible representations
 
 Let `A` be a commutative local ring with residue field `κ` and `ρ` a representation of a monoid
-`G` on a finite free `A`-module `V`. The representation is *residually absolutely irreducible* when
-its reduction `κ ⊗_A V` is absolutely irreducible
+`G` on an `A`-module `V`. The representation is *residually absolutely irreducible* when its
+reduction `κ ⊗_A V` is absolutely irreducible
 (`(ρ.baseChange (ResidueField A)).IsAbsolutelyIrreducible`).
 
-By Nakayama's lemma, the operators `ρ g` then span `End_A(V)` over `A`, because their reductions
-span `End_κ(κ ⊗_A V) ≅ κ ⊗_A End_A(V)`. Consequently every endomorphism of `V` commuting with `ρ`
-is a scalar. No completeness or Henselian hypothesis is needed.
-
-Without freeness, the reduction still controls `V` modulo `𝔪 V`. If `κ ⊗_A V` is irreducible and `V`
-is finite, a subrepresentation not contained in `𝔪 V` reduces to a nonzero subrepresentation, so it
-is all of `V` by Nakayama's lemma. If `κ ⊗_A V` is absolutely irreducible, every endomorphism of
-`V` commuting with `ρ` agrees with a scalar modulo `𝔪 V`.
-
-Schur's lemma for the reduction modulo an element `ϖ` lifts to a module `V` killed by a power of
-`ϖ`, provided every subrepresentation not inside `ϖ V` is all of `V`. An endomorphism `ψ` with
-image in `ϖ ^ j V` induces, after dividing by `ϖ ^ j`, an endomorphism of `V / ϖ V`, which is a
-scalar `b`, so `ψ - ϖ ^ j b` has image in `ϖ ^ (j + 1) V`; subtracting one scalar per power of `ϖ`
-reaches `ϖ ^ n V = 0`. This needs neither a local ring nor freeness.
-
-This is the hypothesis under which Skinner and Urban's polarizations of the middle constituent of
-their lattice construction are unique up to a scalar and symmetric or skew-symmetric
+When `V` is finite free, Nakayama's lemma shows that the operators `ρ g` then span `End_A(V)` over
+`A`, because their reductions span `End_κ(κ ⊗_A V) ≅ κ ⊗_A End_A(V)`. Consequently every
+endomorphism of `V` commuting with `ρ` is a scalar. No completeness or Henselian hypothesis is
+needed. Residual absolute irreducibility of a finite free `V` is the hypothesis under which Skinner
+and Urban's polarizations of the middle constituent of their lattice construction are unique up to
+a scalar and symmetric or skew-symmetric
 (`Representation.IsPolarization.exists_eq_smul_of_isIntertwiningMap`,
 `Representation.IsPolarization.flip_eq_or_flip_eq_neg`), which take the surjectivity of
 `algebraMap A (IntertwiningMap ρ ρ)` as a hypothesis.
+
+The remaining results drop freeness. The reduction still controls `V` modulo `𝔪 V`. If
+`κ ⊗_A V` is irreducible and `V` is finite, a subrepresentation not contained in `𝔪 V` reduces to
+a nonzero subrepresentation, so it is all of `V` by Nakayama's lemma. If `κ ⊗_A V` is absolutely
+irreducible, every endomorphism of `V` commuting with `ρ` agrees with a scalar modulo `𝔪 V`.
+
+Finally, over an arbitrary commutative ring `A`, Schur's lemma for the reduction modulo an element
+`ϖ` lifts to a module `V` killed by a power of `ϖ`, provided every subrepresentation not inside
+`ϖ V` is all of `V`. An endomorphism `ψ` with image in `ϖ ^ j V` induces, after dividing by
+`ϖ ^ j`, an endomorphism of `V / ϖ V`, which is a scalar `b`, so `ψ - ϖ ^ j b` has image in
+`ϖ ^ (j + 1) V`; subtracting one scalar per power of `ϖ` reaches `ϖ ^ n V = 0`. This needs no
+freeness either.
 
 ## Main results
 
@@ -180,9 +181,9 @@ theorem algebraMap_intertwiningMap_surjective_of_isTorsionBy {n : ℕ}
       exact ⟨a + ϖ ^ j * b, fun x ↦ by simpa [add_smul, sub_sub] using hb x⟩
   obtain ⟨a, ha⟩ := key n
   refine ⟨a, IntertwiningMap.ext (LinearMap.ext fun x ↦ ?_)⟩
-  obtain ⟨y, -, hy⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp (ha x)
-  rw [hn (x := y)] at hy
-  simpa using (sub_eq_zero.mp hy.symm).symm
+  have hx := ha x
+  rw [hn.smul_top_eq_bot, Submodule.mem_bot, sub_eq_zero] at hx
+  simpa using hx.symm
 
 end Lifting
 

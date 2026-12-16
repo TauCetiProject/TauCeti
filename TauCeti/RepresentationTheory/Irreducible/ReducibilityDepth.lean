@@ -124,11 +124,7 @@ theorem reducibilityDepth_eq_top_iff :
 every endomorphism of a quotient of `R`. -/
 theorem isReducibilityDepthBound_of_isTorsionBy {n : ℕ}
     (hn : Module.IsTorsionBy O R (ϖ ^ n)) : ρ.IsReducibilityDepthBound ϖ n where
-  pow_smul_top_le W _ := by
-    rintro _ hx
-    obtain ⟨y, -, rfl⟩ := Submodule.mem_smul_pointwise_iff_exists _ _ _ |>.mp hx
-    rw [hn (x := y)]
-    exact W.toSubmodule.zero_mem
+  pow_smul_top_le W _ := hn.smul_top_eq_bot.trans_le bot_le
   exists_pow_smul_eq_algebraMap m f := by
     refine ⟨0, IntertwiningMap.ext (LinearMap.ext fun x ↦ ?_)⟩
     obtain ⟨y, hy⟩ := Submodule.Quotient.mk_surjective _ (f x)
@@ -189,10 +185,10 @@ theorem reducibilityDepth_eq_zero_of_isAbsolutelyIrreducible_baseChange [IsLocal
     obtain ⟨a, ha⟩ :=
       IntertwiningMap.exists_sub_smul_mem_of_isAbsolutelyIrreducible_baseChange hσ' θ
     refine ⟨a, IntertwiningMap.ext (LinearMap.ext fun v ↦ ?_)⟩
-    obtain ⟨y, -, hy⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp
-      (hsmul (QuotSMulTop ϖ (QuotSMulTop (ϖ ^ m) R)) ▸ ha v)
-    rw [Module.isTorsionBy_quotient_element_smul (QuotSMulTop (ϖ ^ m) R) ϖ (x := y), eq_comm,
-      sub_eq_zero] at hy
-    simpa using hy.symm
+    have hv := ha v
+    rw [hsmul,
+      (Module.isTorsionBy_quotient_element_smul (QuotSMulTop (ϖ ^ m) R) ϖ).smul_top_eq_bot,
+      Submodule.mem_bot, sub_eq_zero] at hv
+    simpa using hv.symm
 
 end Representation
