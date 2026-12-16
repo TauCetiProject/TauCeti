@@ -72,12 +72,14 @@ theorem DyadicLevel.memLp {Ω E : Type*} [NormedAddCommGroup E] {a m : Measurabl
   obtain ⟨g, hg, hfg⟩ := hf
   obtain ⟨s, hs⟩ := h.exists_finset_univ_ae_subset (A := fun l : ℕ ↦ (‖g ·‖) ⁻¹' Iic (l : ℝ))
     (fun _ ↦ hg.norm.measurable measurableSet_Iic)
-    (eq_univ_of_forall fun ω ↦ mem_iUnion.2 (exists_nat_ge ‖g ω‖))
+    (eq_univ_of_forall fun ω ↦ by
+      simpa only [mem_iUnion, mem_preimage, mem_Iic] using exists_nat_ge ‖g ω‖)
   refine ((memLp_top_of_bound (hg.mono ha).aestronglyMeasurable (s.sup id : ℕ) ?_).mono_exponent
     le_top).ae_eq hfg.symm
   filter_upwards [hs] with ω hω
   obtain ⟨l, hl, hωl⟩ := mem_iUnion₂.1 (hω (mem_univ ω))
-  exact (show ‖g ω‖ ≤ l from hωl).trans (mod_cast Finset.le_sup (f := id) hl)
+  rw [mem_preimage, mem_Iic] at hωl
+  exact hωl.trans (mod_cast Finset.le_sup (f := id) hl)
 
 variable {Ω E : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
