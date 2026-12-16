@@ -239,25 +239,27 @@ private theorem relNorm_extendFamily (hcof : ∀ E : FiniteSubextension K L, ∃
   rw [extendFamily, ← isNormCompatible_iff.1 hβ (le_sup_left.trans hk),
     ← isNormCompatible_iff.1 hβ (le_sup_right.trans hk), relNorm_relNorm, relNorm_relNorm]
 
+/-- The restriction of an element of `X_K(L)` to a family `f` of finite subextensions is
+norm-compatible. -/
+theorem isNormCompatible_restrict (α : fieldOfNorms K L) :
+    IsNormCompatible f fun i ↦ (α : ∀ E : FiniteSubextension K L, E.val) ⟨f i, inferInstance⟩ :=
+  isNormCompatible_iff.2 fun i j h ↦
+    mem_fieldOfNorms.1 α.property (E := ⟨f i, inferInstance⟩) (E' := ⟨f j, inferInstance⟩) h
+
 /-- **Only cofinal systems matter**: for a family `f` of finite subextensions of `L / K` that is
 cofinal among all finite subextensions, restriction is an isomorphism from `X_K(L)` onto the
 norm-compatible families over `f`. -/
 noncomputable def restrictEquiv (hcof : ∀ E : FiniteSubextension K L, ∃ i, E.val ≤ f i) :
     fieldOfNorms K L ≃* normCompatibleFamilies f where
   toFun α := ⟨fun i ↦ (α : ∀ E : FiniteSubextension K L, E.val) ⟨f i, inferInstance⟩,
-    mem_normCompatibleFamilies.2 <| isNormCompatible_iff.2 fun i j h ↦
-      mem_fieldOfNorms.1 α.property (E := ⟨f i, inferInstance⟩) (E' := ⟨f j, inferInstance⟩) h⟩
+    mem_normCompatibleFamilies.2 (isNormCompatible_restrict α)⟩
   invFun β := ⟨extendFamily hcof β, mem_fieldOfNorms.2 fun E E' h ↦ by
     have hβ := mem_normCompatibleFamilies.1 β.property
     rw [← relNorm_extendFamily hcof hβ (hcof E').choose_spec, relNorm_relNorm,
       relNorm_extendFamily hcof hβ]⟩
   left_inv α := ext fun E ↦ by
-    have hα : IsNormCompatible f fun i ↦
-        (α : ∀ E : FiniteSubextension K L, E.val) ⟨f i, inferInstance⟩ :=
-      isNormCompatible_iff.2 fun i j h ↦ mem_fieldOfNorms.1 α.property
-        (E := ⟨f i, inferInstance⟩) (E' := ⟨f j, inferInstance⟩) h
     obtain ⟨i, hi⟩ := hcof E
-    exact (relNorm_extendFamily hcof hα hi).symm.trans
+    exact (relNorm_extendFamily hcof (isNormCompatible_restrict α) hi).symm.trans
       (mem_fieldOfNorms.1 α.property (E' := ⟨f i, inferInstance⟩) hi)
   right_inv β := Subtype.ext <| funext fun i ↦ by
     simp [← relNorm_extendFamily hcof (mem_normCompatibleFamilies.1 β.property)

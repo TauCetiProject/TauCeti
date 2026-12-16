@@ -72,15 +72,10 @@ theorem relNorm_relNorm (h : E ≤ E') (h' : E' ≤ E'') (x : E'') :
 theorem relNorm_self (h : E ≤ E) (x : E) : relNorm h x = x := by
   rw [relNorm_eq_norm h (fun y ↦ by simp), Algebra.norm_self, MonoidHom.id_apply]
 
-/-- The relative norm of a nonzero element is nonzero. No finiteness is needed: over an
-infinite-dimensional extension the norm is `1`. -/
-theorem relNorm_ne_zero (h : E ≤ E') {x : E'} (hx : x ≠ 0) : relNorm h x ≠ 0 := by
-  let : Algebra E E' := (inclusion h).toRingHom.toAlgebra
-  rw [relNorm_eq_norm h (fun _ ↦ rfl)]
-  by_cases hfin : Module.Finite E E'
-  · exact Algebra.norm_ne_zero_iff.2 hx
-  · rw [Algebra.norm_eq_one_of_not_module_finite hfin]
-    exact one_ne_zero
+/-- The relative norm of a nonzero element is nonzero. No finiteness is needed: as a monoid
+homomorphism, the relative norm sends units to units. -/
+theorem relNorm_ne_zero (h : E ≤ E') {x : E'} (hx : x ≠ 0) : relNorm h x ≠ 0 :=
+  (hx.isUnit.map (relNorm h)).ne_zero
 
 /-- The relative norm of `0` is `0` when `E'` is finite over `E`. -/
 theorem relNorm_zero (h : E ≤ E')
@@ -106,13 +101,11 @@ theorem finite_of_le [FiniteDimensional K E'] (h : E ≤ E') :
 /-- The relative norm commutes with inversion. -/
 @[simp]
 theorem relNorm_inv (h : E ≤ E') (x : E') : relNorm h x⁻¹ = (relNorm h x)⁻¹ := by
-  rcases eq_or_ne x 0 with rfl | hx
-  · let : Algebra E E' := (inclusion h).toRingHom.toAlgebra
-    rw [inv_zero, relNorm_eq_norm h (fun _ ↦ rfl)]
-    by_cases hfin : Module.Finite E E'
-    · rw [Algebra.norm_zero, inv_zero]
-    · rw [Algebra.norm_eq_one_of_not_module_finite hfin, inv_one]
-  · exact eq_inv_of_mul_eq_one_right (by rw [← map_mul, mul_inv_cancel₀ hx, map_one])
+  let : Algebra E E' := (inclusion h).toRingHom.toAlgebra
+  rw [relNorm_eq_norm h (fun _ ↦ rfl), relNorm_eq_norm h (fun _ ↦ rfl)]
+  by_cases hfin : Module.Finite E E'
+  · exact Algebra.norm_inv x
+  · simp [Algebra.norm_eq_one_of_not_module_finite hfin]
 
 end TauCeti.IntermediateField
 
