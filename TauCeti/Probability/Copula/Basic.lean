@@ -249,9 +249,9 @@ theorem isCopulaOf_comonotoneLaw_uniform [Finite ι] :
   simp only [map_eval_comonotoneLaw, measureReal_comonotoneLaw_Iic,
     Probability.cdf_volume_restrict_Icc_zero_one ⟨cdf_nonneg _ _, cdf_le_one _ _⟩]
 
-/-- **The countermonotone law attains the lower bound in two coordinates.** The joint law of the
-quantiles of `U` and `1 - U`, for `U` uniform on the open unit interval, has joint distribution
-function `max (cdf μ₁ x₀ + cdf μ₂ x₁ - 1) 0`. -/
+/-- **Joint distribution function of the quantiles of `U` and `1 - U`.** For any measures `μ₁` and
+`μ₂` on `ℝ`, the joint law of `μ₁.quantile U` and `μ₂.quantile (1 - U)`, for `U` uniform on the
+open unit interval, has joint distribution function `max (cdf μ₁ x₀ + cdf μ₂ x₁ - 1) 0`. -/
 theorem _root_.MeasureTheory.Measure.measureReal_map_quantile_one_sub_Iic (μ₁ μ₂ : Measure ℝ)
     (x : Fin 2 → ℝ) :
     ((volume.restrict (Ioo (0 : ℝ) 1)).map fun t ↦ ![μ₁.quantile t, μ₂.quantile (1 - t)]).real
