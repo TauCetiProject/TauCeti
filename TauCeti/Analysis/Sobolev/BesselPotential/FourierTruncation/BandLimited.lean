@@ -61,17 +61,30 @@ omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [Bo
 /-- For `M ≤ N` the truncation symbol of level `N` times that of level `M` is that of level `M`. -/
 theorem truncationSymbol_mul_truncationSymbol_of_le {M N : ℝ} (h : M ≤ N) (a b : ℝ) (ξ : E) :
     truncationSymbol N a ξ * truncationSymbol M b ξ = truncationSymbol M (a + b) ξ := by
-  rw [truncationSymbol_mul_truncationSymbol_min, min_eq_right h]
+  by_cases hξ : ξ ∈ Metric.closedBall (0 : E) M
+  · rw [truncationSymbol_of_mem (Metric.closedBall_subset_closedBall h hξ),
+      truncationSymbol_of_mem hξ, truncationSymbol_of_mem hξ, ← Complex.ofReal_mul,
+      ← Real.rpow_add (by positivity), add_div]
+  · rw [truncationSymbol_of_notMem hξ, truncationSymbol_of_notMem hξ, mul_zero]
 
 /-- **Truncation at two levels**: for `M ≤ N`, `P_N P_M = P_M`. -/
 theorem truncationCLM_truncationCLM_of_le {M N : ℝ} (h : M ≤ N) (u : H^{t}(E, F)) :
     truncationCLM N r s (truncationCLM M s t u) = truncationCLM M r t u := by
-  rw [truncationCLM_truncationCLM_min, min_eq_right h]
+  refine ext_of_fourier_toLp_ae_eq ?_
+  filter_upwards [coeFn_fourier_toLp_truncationCLM (r := r) N (truncationCLM M s t u),
+    coeFn_fourier_toLp_truncationCLM (r := s) M u, coeFn_fourier_toLp_truncationCLM (r := r) M u]
+    with ξ h₁ h₂ h₃
+  rw [h₁, h₂, h₃, smul_smul, truncationSymbol_mul_truncationSymbol_of_le h, sub_add_sub_cancel]
 
 /-- **Truncation at two levels**: for `M ≤ N`, `P_M P_N = P_M`. -/
 theorem truncationCLM_truncationCLM_of_le' {M N : ℝ} (h : M ≤ N) (u : H^{t}(E, F)) :
     truncationCLM M r s (truncationCLM N s t u) = truncationCLM M r t u := by
-  rw [truncationCLM_truncationCLM_min, min_eq_left h]
+  refine ext_of_fourier_toLp_ae_eq ?_
+  filter_upwards [coeFn_fourier_toLp_truncationCLM (r := r) M (truncationCLM N s t u),
+    coeFn_fourier_toLp_truncationCLM (r := s) N u, coeFn_fourier_toLp_truncationCLM (r := r) M u]
+    with ξ h₁ h₂ h₃
+  rw [h₁, h₂, h₃, smul_smul, mul_comm, truncationSymbol_mul_truncationSymbol_of_le h,
+    sub_add_sub_cancel']
 
 /-- A field band-limited at level `M` is band-limited at every level `N ≥ M`. -/
 theorem truncationCLM_eq_of_le {M N : ℝ} (h : M ≤ N) {u : H^{s}(E, F)}
@@ -103,8 +116,12 @@ theorem truncationCLM_inclusion (h : s ≤ t) (N : ℝ) (u : H^{t}(E, F)) :
 /-- The truncated Laplacian commutes with the inclusions. -/
 theorem inclusion_laplacianTruncationCLM (h : r ≤ s) (N : ℝ) (u : H^{s}(E, F)) :
     inclusion h (laplacianTruncationCLM N s u) = laplacianTruncationCLM N r (inclusion h u) := by
-  simp only [laplacianTruncationCLM_def, neg_apply, ContinuousLinearMap.comp_apply, map_neg,
-    sqrtNegLaplacianTruncationCLM_def, inclusion_fourierMultiplierLinftyCLM]
+  refine ext_of_fourier_toLp_ae_eq ?_
+  filter_upwards [coeFn_fourier_toLp_inclusion h (laplacianTruncationCLM N s u),
+    coeFn_fourier_toLp_laplacianTruncationCLM N u,
+    coeFn_fourier_toLp_laplacianTruncationCLM N (inclusion h u),
+    coeFn_fourier_toLp_inclusion h u] with ξ h₁ h₂ h₃ h₄
+  rw [h₁, h₂, h₃, h₄, smul_comm]
 
 /-! ### The Fourier transform of band-limited fields -/
 

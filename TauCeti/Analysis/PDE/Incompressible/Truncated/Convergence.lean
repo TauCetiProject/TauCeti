@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.Incompressible.Truncated.Stability
 import TauCeti.Algebra.Order.Ring.TimeStep
 import TauCeti.Analysis.Sobolev.BesselPotential.Ehrling
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Bounds
+import TauCeti.Topology.MetricSpace.Pseudo.Basic
 
 /-!
 # Convergence of the Fourier-truncated Navier–Stokes equations
@@ -527,14 +528,11 @@ theorem exists_tendstoUniformlyOn_inclusionLp_of_isTruncatedNavierStokesSolution
         (mul_le_mul_of_nonneg_right ?_ (Real.exp_pos _).le)
       rw [dist_comm]
       linarith [hc0 n]
-  have hcauchy : UniformCauchySeqOn (fun n t ↦ L (u n t)) atTop (Icc 0 T) := by
-    intro V hV
-    obtain ⟨ε, hε, hεV⟩ := Metric.mem_uniformity_dist.1 hV
-    filter_upwards [hδ.eventually (gt_mem_nhds hε)] with p hp t ht
-    exact hεV ((hdist' ht).trans_lt hp)
+  have hcauchy : UniformCauchySeqOn (fun n t ↦ L (u n t)) atTop (Icc 0 T) :=
+    uniformCauchySeqOn_of_dist_le hδ (.of_forall fun p t ht ↦ hdist' ht)
   set w : ℝ → Lp E_ℂ 2 (volume : Measure E) := fun t ↦ limUnder atTop fun n ↦ L (u n t)
   have hunif := hcauchy.tendstoUniformlyOn_of_tendsto (f := w) fun t ht ↦
-    tendsto_nhds_limUnder (cauchySeq_tendsto_of_complete (hcauchy.cauchySeq ht))
+    (hcauchy.cauchySeq ht).tendsto_limUnder
   refine ⟨w, hunif.continuousOn (Frequently.of_forall fun n ↦ ?_), hu₀.limUnder_eq, hunif⟩
   exact L.continuous.comp_continuousOn fun t ht ↦ ((hu n).hasDerivWithinAt t ht).continuousWithinAt
 

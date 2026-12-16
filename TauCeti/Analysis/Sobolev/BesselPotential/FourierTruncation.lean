@@ -23,9 +23,7 @@ and `Hʳ` onto `L²`, is a bounded operator `Hˢ → Hʳ`
 transform `⟨ξ⟩ ^ s û(ξ)` of `u ∈ Hˢ`, an `L²` function, by `m ξ`; so on the tempered
 distributions of `Hˢ` (not on arbitrary ones) it multiplies the function `û` by
 `m ξ ⟨ξ⟩ ^ (s - r)`. It commutes with every operator-valued Fourier multiplier, such as the Leray
-projection, with the inclusions `Hˢ ⊆ Hʳ` when it preserves the order
-(`BesselPotentialSpace.inclusion_fourierMultiplierLinftyCLM`), and with the conjugation of the
-values when `m (-ξ) = conj (m ξ)`.
+projection, and with the conjugation of the values when `m (-ξ) = conj (m ξ)`.
 
 The **Fourier truncation** `P_N` to the frequencies `‖ξ‖ ≤ N` has the symbol
 `1_{‖ξ‖ ≤ N} ⟨ξ⟩ ^ (r - s)` on the weighted `L²` Fourier representatives, from `Hˢ` to `Hʳ`
@@ -159,17 +157,6 @@ theorem fourierOperatorMultiplierCLM_fourierMultiplierLinftyCLM
     coeFn_fourier_toLp_fourierOperatorMultiplierCLM p u] with ξ h₁ h₂ h₃ h₄
   rw [h₁, h₂, h₃, h₄, map_smul]
 
-/-- **Scalar multipliers commute with the inclusions** `Hˢ ⊆ Hʳ`, `r ≤ s`. -/
-theorem inclusion_fourierMultiplierLinftyCLM (h : r ≤ s) (u : H^{s}(E, F)) :
-    inclusion h (fourierMultiplierLinftyCLM s s m u) =
-      fourierMultiplierLinftyCLM r r m (inclusion h u) := by
-  refine ext_of_fourier_toLp_ae_eq ?_
-  filter_upwards [coeFn_fourier_toLp_inclusion h (fourierMultiplierLinftyCLM s s m u),
-    coeFn_fourier_toLp_fourierMultiplierLinftyCLM (r := s) m u,
-    coeFn_fourier_toLp_fourierMultiplierLinftyCLM (r := r) m (inclusion h u),
-    coeFn_fourier_toLp_inclusion h u] with ξ h₁ h₂ h₃ h₄
-  rw [h₁, h₂, h₃, h₄, smul_comm]
-
 /-- **Conjugation.** If `m (-ξ) = conj (m ξ)`, the scalar multiplier with symbol `m` commutes with
 a conjugate-linear map applied to the values. -/
 theorem fourierMultiplierLinftyCLM_conjPostcomp {m : Lp ℂ ∞ (volume : Measure E)}
@@ -205,23 +192,15 @@ theorem measurable_truncationSymbol (N a : ℝ) : Measurable (truncationSymbol (
   Measurable.indicator (by fun_prop) Metric.isClosed_closedBall.measurableSet
 
 omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- Cutting off to the balls `‖ξ‖ ≤ M` and `‖ξ‖ ≤ N` is cutting off to the smaller one. -/
-theorem truncationSymbol_mul_truncationSymbol_min (M N a b : ℝ) (ξ : E) :
-    truncationSymbol M a ξ * truncationSymbol N b ξ = truncationSymbol (min M N) (a + b) ξ := by
-  have h : Metric.closedBall (0 : E) (min M N) = Metric.closedBall 0 M ∩ Metric.closedBall 0 N := by
-    ext
-    simp
-  unfold truncationSymbol
-  rw [h, ← Set.inter_indicator_mul]
-  congr 1
-  ext η
-  rw [← Complex.ofReal_mul, ← Real.rpow_add (by positivity), add_div]
-
-omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 @[simp]
 theorem truncationSymbol_mul_truncationSymbol (N a b : ℝ) (ξ : E) :
     truncationSymbol N a ξ * truncationSymbol N b ξ = truncationSymbol N (a + b) ξ := by
-  rw [truncationSymbol_mul_truncationSymbol_min, min_self]
+  unfold truncationSymbol
+  by_cases hξ : ξ ∈ Metric.closedBall (0 : E) N
+  · rw [Set.indicator_of_mem hξ, Set.indicator_of_mem hξ, Set.indicator_of_mem hξ,
+      ← Complex.ofReal_mul, ← Real.rpow_add (by positivity), add_div]
+  · rw [Set.indicator_of_notMem hξ, Set.indicator_of_notMem hξ, Set.indicator_of_notMem hξ,
+      zero_mul]
 
 omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 theorem weight_mul_truncationSymbol (N a b : ℝ) (ξ : E) :
@@ -342,22 +321,16 @@ theorem toDistr_truncationCLM_eq_of_eq {N : ℝ} {u : H^{s}(E, F)} (h : truncati
   conv_rhs => rw [← h]
   exact toDistr_truncationCLM_eq_of_toDistr_eq N rfl
 
-/-- **Composition of truncations.** Truncating to the frequencies `‖ξ‖ ≤ N` and then to `‖ξ‖ ≤ M`
-is truncating to `‖ξ‖ ≤ min M N`. -/
-theorem truncationCLM_truncationCLM_min (M N : ℝ) (u : H^{t}(E, F)) :
-    truncationCLM M r s (truncationCLM N s t u) = truncationCLM (min M N) r t u := by
-  refine ext_of_fourier_toLp_ae_eq ?_
-  filter_upwards [coeFn_fourier_toLp_truncationCLM (r := r) M (truncationCLM N s t u),
-    coeFn_fourier_toLp_truncationCLM (r := s) N u,
-    coeFn_fourier_toLp_truncationCLM (r := r) (min M N) u] with ξ h₁ h₂ h₃
-  rw [h₁, h₂, h₃, smul_smul, truncationSymbol_mul_truncationSymbol_min, sub_add_sub_cancel]
-
-/-- **Composition of truncations** with the same cutoff. In particular the truncation `P_N` on `Hˢ`
-is idempotent. -/
+/-- **Composition of truncations.** In particular the truncation `P_N` on `Hˢ` is idempotent. -/
 @[simp]
 theorem truncationCLM_truncationCLM (N : ℝ) (u : H^{t}(E, F)) :
     truncationCLM N r s (truncationCLM N s t u) = truncationCLM N r t u := by
-  rw [truncationCLM_truncationCLM_min, min_self]
+  refine ext_of_fourier_toLp_ae_eq ?_
+  filter_upwards [coeFn_fourier_toLp_truncationCLM (r := r) N (truncationCLM N s t u),
+    coeFn_fourier_toLp_truncationCLM (r := s) N u, coeFn_fourier_toLp_truncationCLM (r := r) N u]
+    with ξ h₁ h₂ h₃
+  rw [h₁, h₂, h₃, smul_smul, truncationSymbol_mul_truncationSymbol,
+    show r - s + (s - t) = r - t by ring]
 
 /-- **The truncation gains as many derivatives as wanted**, at the cost `⟨N⟩ ^ (r - s)`: for
 `s ≤ r`, `‖P_N u‖_{Hʳ} ≤ (1 + N²) ^ ((r - s) / 2) ‖u‖_{Hˢ}`. -/
