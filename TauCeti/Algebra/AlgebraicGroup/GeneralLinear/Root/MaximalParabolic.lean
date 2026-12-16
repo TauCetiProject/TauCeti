@@ -147,6 +147,7 @@ theorem rationalWeylGroupEquiv_leviLongestElement_last :
     Fin.revPerm_apply, Fin.rev_zero]
 
 /-- `w₀,M` lies in the Weyl group of `M`. -/
+@[simp]
 theorem leviLongestElement_mem_parabolic :
     leviLongestElement.{u} n ∈
       (weylCoxeterSystem _ (rationalRootBase.{u} n)).parabolic (leviSupport n) :=
@@ -355,7 +356,7 @@ theorem leviLongestElement_mul_kostantRep_mul_longestElement (r : Fin (n + 1)) :
   apply (rationalWeylGroupEquiv.{u} n).injective
   ext a : 1
   induction a using Fin.lastCases with
-  | last => simp [rationalWeylGroupEquiv_longestElement]
-  | cast k => simp [rationalWeylGroupEquiv_longestElement, Fin.rev_succAbove]
+  | last => simp
+  | cast k => simp [Fin.rev_succAbove]
 
 end TauCeti.GeneralLinear.MaximalParabolic

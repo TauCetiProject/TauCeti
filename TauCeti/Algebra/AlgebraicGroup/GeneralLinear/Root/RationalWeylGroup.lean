@@ -110,32 +110,27 @@ variable {n}
 /-- The integral weight `x ∈ ℤ^(n+1)` of the diagonal torus of `GL_(n+1)`, as the rational weight
 `1 ⊗ x`. -/
 noncomputable def integralWeight :
-    (Fin (n + 1) → ℤ) →ₗ[ℤ] ℚ ⊗[ℤ] (ULift.{u} (Fin (n + 1)) →₀ ℤ) where
-  toFun x := 1 ⊗ₜ Finsupp.equivFunOnFinite.symm fun a ↦ x a.down
-  map_add' x y := by
-    rw [← TensorProduct.tmul_add]
-    congr 1
-    ext a
-    simp
-  map_smul' c x := by
-    rw [RingHom.id_apply, ← TensorProduct.tmul_smul]
-    congr 1
-    ext a
-    simp
+    (Fin (n + 1) → ℤ) →ₗ[ℤ] ℚ ⊗[ℤ] (ULift.{u} (Fin (n + 1)) →₀ ℤ) :=
+  -- Composed as additive maps: `TensorProduct.mk ℤ ℚ _ 1` lands in `TensorProduct.instModule`,
+  -- while this type carries `AddCommGroup.toIntModule`, so `LinearMap.comp_apply` cannot fire.
+  ((TensorProduct.mk ℤ ℚ _ 1).toAddMonoidHom.comp
+    ((LinearEquiv.funCongrLeft ℤ ℤ Equiv.ulift).trans
+      (Finsupp.linearEquivFunOnFinite ℤ ℤ _).symm).toLinearMap.toAddMonoidHom).toIntLinearMap
 
 /-- The integral weight `x` is `1 ⊗ x`. -/
 theorem integralWeight_apply (x : Fin (n + 1) → ℤ) :
     integralWeight.{u} x = 1 ⊗ₜ Finsupp.equivFunOnFinite.symm fun a ↦ x a.down := by
-  rw [integralWeight, LinearMap.coe_mk, AddHom.coe_mk]
+  simp only [integralWeight, AddMonoidHom.coe_toIntLinearMap, AddMonoidHom.coe_comp,
+    LinearMap.toAddMonoidHom_coe, LinearEquiv.coe_toLinearMap, Function.comp_apply,
+    LinearEquiv.trans_apply, LinearEquiv.funCongrLeft_apply, TensorProduct.mk_apply]
+  refine congrArg (1 ⊗ₜ[ℤ] ·) (Finsupp.ext fun a ↦ ?_)
+  simp
 
 /-- Distinct integral weights are distinct rational weights. -/
-theorem integralWeight_injective : Function.Injective (integralWeight.{u} (n := n)) := by
-  intro x y h
-  rw [integralWeight_apply, integralWeight_apply] at h
-  have h' := Finsupp.equivFunOnFinite.symm.injective
-    (tensorProduct_mk_injective (diagonalRootDatum.{u} (n + 1)) ℚ h)
-  funext a
-  exact congr_fun h' ⟨a⟩
+theorem integralWeight_injective : Function.Injective (integralWeight.{u} (n := n)) :=
+  (tensorProduct_mk_injective (diagonalRootDatum.{u} (n + 1)) ℚ).comp
+    ((LinearEquiv.funCongrLeft ℤ ℤ Equiv.ulift).trans
+      (Finsupp.linearEquivFunOnFinite ℤ ℤ _).symm).injective
 
 /-- The coroot of `e_a - e_b` takes the integral weight `x` to `x_a - x_b`. -/
 theorem coroot'_integralWeight (p : DiagonalRootIndex.{u} (n + 1)) (x : Fin (n + 1) → ℤ) :
@@ -286,6 +281,7 @@ theorem length_rationalWeylGroup (w : (rationalRootPairing.{u} n).weylGroup) :
   exact ncard_inversions_eq_card_typeAWeylGroupEquiv _ _ _ (cartanMatrix_rationalRootBase n) w
 
 /-- **The longest element of the Weyl group of `GL_(n+1)` reverses the coordinates.** -/
+@[simp]
 theorem rationalWeylGroupEquiv_longestElement :
     rationalWeylGroupEquiv n
       (longestElement (rationalRootPairing.{u} n) (rationalRootBase n)) = Fin.revPerm := by

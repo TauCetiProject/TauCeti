@@ -164,8 +164,8 @@ variable [Finite ι] [CharZero R] [IsDomain R] [P.IsCrystallographic] [P.IsReduc
   [Invertible (2 : R)] (b : P.Base)
 
 /-- **The longest element negates the Weyl vector**: `w₀ ρ = -ρ`. This is
-`TauCeti.smul_weylVector_eq_twoParabolicWeylVector_sub` for the whole Weyl group, whose unipotent
-radical has no roots. -/
+`TauCeti.smul_weylVector_eq_twoParabolicWeylVector_sub` for `J = Set.univ`, whose standard
+parabolic is the whole group, so its unipotent radical has no roots and `2ρ_J^u = 0`. -/
 @[simp]
 theorem longestElement_smul_weylVector :
     longestElement P b • weylVector P b = -weylVector P b := by
