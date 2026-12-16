@@ -27,8 +27,8 @@ affine group these are the absolutely simple rational representations.
 This file proves that a simple comodule whose comodule endomorphisms are the scalars is absolutely
 simple, and that its base changes again have only scalar endomorphisms. The convolution dual of `C`
 acts on `M`. By the double commutant theorem, `M` is simple with only scalar endomorphisms if and
-only if this representation is absolutely irreducible in Burnside's sense, that is, the
-convolution dual acts as every linear endomorphism of `M`
+only if this representation is absolutely irreducible in Burnside's sense, that is, `M` is nonzero
+and finite-dimensional and the convolution dual acts as every linear endomorphism of `M`
 (`TauCeti.Comodule.isAbsolutelyIrreducible_convolutionAction_iff`). Burnside's criterion passes to
 extensions of scalars, because the base change of a functional on `C` acts on `K ⊗[k] M` as the
 base change of its action on `M`

@@ -9,15 +9,15 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Convolution.Basic
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Basic
 public import TauCeti.RepresentationTheory.Irreducible
 public import Mathlib.Algebra.Module.Projective
-import TauCeti.LinearAlgebra.TensorProduct.Basis
+import TauCeti.Algebra.Coalgebra.Comodule.Convolution.Module
 
 /-!
 # Simple comodules and the convolution action
 
 Let `C` be a coalgebra that is projective over a commutative ring `R`, for instance any coalgebra
 over a field. Stability under every contraction of a coaction is then equivalent to being a
-subcomodule. So the subcomodules of a comodule are exactly the subrepresentations of the
-multiplicative monoid of the convolution dual
+subcomodule (`TauCeti.Subcomodule.convolutionSubmoduleOrderIso`). So the subcomodules of a comodule
+are exactly the subrepresentations of the multiplicative monoid of the convolution dual
 (`TauCeti.Subcomodule.convolutionSubrepresentationOrderIso`), and over a field a comodule is
 simple if and only if it is irreducible as such a representation
 (`TauCeti.Comodule.isIrreducible_convolutionAction_iff`).
@@ -45,9 +45,12 @@ variable {R C M : Type*} [CommRing R]
   [AddCommGroup C] [Module R C] [Coalgebra R C] [Module.Projective R C]
   [AddCommGroup M] [Module R M] [Comodule R C M]
 
+attribute [local instance] convolutionModule in
 /-- The subcomodules of a comodule over a projective coalgebra are the subrepresentations of the
-multiplicative monoid of the convolution dual, with the same underlying submodules. -/
-def convolutionSubrepresentationOrderIso :
+multiplicative monoid of the convolution dual, with the same underlying submodules. Both directions
+pass through the submodules for the convolution-dual action
+(`TauCeti.Subcomodule.toConvolutionSubmodule` and `Submodule.toSubcomodule`). -/
+noncomputable def convolutionSubrepresentationOrderIso :
     Subcomodule R C M ≃o
       Subrepresentation
         (convolutionAction (R := R) (C := C) (M := M) : WithConv (C →ₗ[R] R) →* Module.End R M)
@@ -55,16 +58,16 @@ def convolutionSubrepresentationOrderIso :
   toFun N :=
     { toSubmodule := N.toSubmodule
       apply_mem_toSubmodule := fun g v hv ↦ by
-        simp only [AlgHom.coe_toMonoidHom, convolutionAction_apply,
-          LinearMap.tensorComponent_def, LinearMap.comp_apply]
-        exact N.rid_lTensor_coact_mem g.ofConv hv }
-  invFun S := ofSubmodule S.toSubmodule fun m hm ↦
-    (S.toSubmodule.tensor_mem_range_iff_forall_tensorComponent_mem (coact (C := C) m)).mpr
-      fun f ↦ by
-        simpa only [AlgHom.coe_toMonoidHom, convolutionAction_apply, WithConv.ofConv_toConv] using
-          S.apply_mem_toSubmodule (WithConv.toConv f) hm
-  left_inv _ := ext fun _ ↦ Iff.rfl
-  right_inv _ := Subrepresentation.toSubmodule_injective rfl
+        rw [AlgHom.coe_toMonoidHom, convolutionAction_apply, ← convolutionModule_smul]
+        exact (N.mem_toConvolutionSubmodule _).mp
+          (N.toConvolutionSubmodule.smul_mem g ((N.mem_toConvolutionSubmodule v).mpr hv)) }
+  invFun S := Submodule.toSubcomodule
+    { S.toSubmodule with
+      smul_mem' := fun g v hv ↦ by
+        rw [convolutionModule_smul, ← convolutionAction_apply]
+        exact S.apply_mem_toSubmodule g hv }
+  left_inv _ := ext fun m ↦ Submodule.mem_toSubcomodule _ m
+  right_inv _ := SetLike.ext fun m ↦ Submodule.mem_toSubcomodule _ m
   map_rel_iff' := Iff.rfl
 
 /-- The subrepresentation of a subcomodule has the same underlying submodule. -/
@@ -73,16 +76,46 @@ theorem convolutionSubrepresentationOrderIso_toSubmodule (N : Subcomodule R C M)
     (convolutionSubrepresentationOrderIso N).toSubmodule = N.toSubmodule :=
   (rfl)
 
+/-- Passing a subcomodule to the subrepresentations of the convolution dual does not change
+membership. -/
+@[simp]
+theorem mem_convolutionSubrepresentationOrderIso (N : Subcomodule R C M) (m : M) :
+    m ∈ convolutionSubrepresentationOrderIso N ↔ m ∈ N :=
+  Iff.rfl
+
+end Subcomodule
+
+end TauCeti
+
+namespace Subrepresentation
+
+open TauCeti Comodule
+
+variable {R C M : Type*} [CommRing R]
+  [AddCommGroup C] [Module R C] [Coalgebra R C] [Module.Projective R C]
+  [AddCommGroup M] [Module R M] [Comodule R C M]
+
+/-- Passing a subrepresentation of the convolution dual to the subcomodules does not change
+membership. -/
+@[simp]
+theorem mem_convolutionSubrepresentationOrderIso_symm
+    (S : Subrepresentation
+      (convolutionAction (R := R) (C := C) (M := M) : WithConv (C →ₗ[R] R) →* Module.End R M))
+    (m : M) : m ∈ Subcomodule.convolutionSubrepresentationOrderIso.symm S ↔ m ∈ S :=
+  Submodule.mem_toSubcomodule _ m
+
 /-- The subcomodule of a subrepresentation of the convolution dual has the same underlying
 submodule. -/
 @[simp]
 theorem convolutionSubrepresentationOrderIso_symm_toSubmodule
     (S : Subrepresentation
       (convolutionAction (R := R) (C := C) (M := M) : WithConv (C →ₗ[R] R) →* Module.End R M)) :
-    (convolutionSubrepresentationOrderIso.symm S).toSubmodule = S.toSubmodule :=
-  (rfl)
+    (Subcomodule.convolutionSubrepresentationOrderIso.symm S).toSubmodule = S.toSubmodule :=
+  Submodule.ext fun m ↦ S.mem_convolutionSubrepresentationOrderIso_symm m
 
-end Subcomodule
+end Subrepresentation
+
+namespace TauCeti
 
 namespace Comodule
 
