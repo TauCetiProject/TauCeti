@@ -46,8 +46,8 @@ uses divided powers of `T` instead, so the definition is meant for `ℚ`-algebra
   form `a₍₋ₖ₋₁₎|0⟩ = Tᵏ a / k!` over `ℚ`, the creation identity `Y(a,z)|0⟩ = e^{zT} a`.
 * `VertexOperator.eq_of_ncoeff_apply_vacuum_eq`: Goddard's uniqueness theorem for any
   creating field family, without requiring a preassembled formal vertex algebra.
-* `TauCeti.FormalVertexAxioms.eq_field_of_ncoeff_apply_vacuum_eq`: such a field `B` with
-  `B(z)|0⟩ = Y(b,z)|0⟩` is `Y(b,z)`.
+* `TauCeti.FormalVertexAxioms.eq_field_of_ncoeff_apply_vacuum_eq`: a field `B` local with
+  every `Y(a,z)` and satisfying `B(z)|0⟩ = Y(b,z)|0⟩` is `Y(b,z)`.
 * `TauCeti.FormalVertexAxioms.eq_field_of_lie_translation`: if `V` has unique divisibility, a
   translation covariant field `B` local with every `Y(a,z)` is `Y(B₍₋₁₎|0⟩, z)`.
 

@@ -280,14 +280,7 @@ theorem eq_of_ncoeff_apply_vacuum_eq
   have hl : (A - B).IsLocalOfOrder (F a) (max NA NB) := by
     have hh := (hNA.mono (le_max_left NA NB)).add_left
       ((hNB.mono (le_max_right NA NB)).smul_left (-1 : R))
-    have hneg : (-1 : R) • B = -B := by
-      apply VertexOperator.ext_ncoeff
-      intro m
-      apply LinearMap.ext
-      intro v
-      simp only [map_smul, map_neg, Pi.smul_apply, Pi.neg_apply,
-        LinearMap.neg_apply, neg_smul, one_smul]
-    rw [hneg] at hh
+    rw [neg_one_smul R B] at hh
     simpa only [sub_eq_add_neg] using hh
   have hz : ∀ m : ℤ, ((A - B)[[m]]) vac = 0 := by
     intro m

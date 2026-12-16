@@ -192,3 +192,52 @@ theorem hasseDeriv (h : A.IsLocalOfOrder B N) (k l : ℕ) :
 end IsLocalOfOrder
 
 end VertexOperator
+
+namespace TauCeti.StateField
+
+open VertexOperator
+
+variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
+
+/-- Creation and state differentiation give the division-free negative vacuum series. -/
+theorem factorial_smul_ncoeff_apply_of_state_derivative
+    (F : V → VertexOperator R V) (vac : V) (T : Module.End R V)
+    (hc : ∀ a : V, ((F a)[[-1]]) vac = a)
+    (hd : ∀ a : V, F (T a) = derivative (F a)) (a : V) (k : ℕ) :
+    k.factorial • ((F a)[[-(k : ℤ) - 1]]) vac = (T ^ k) a := by
+  have hs : Function.Semiconj F T derivative := hd
+  rw [Module.End.pow_apply_eq_iterate, ← hc (T^[k] a), hs.iterate_right k a,
+    iterate_derivative_eq_factorial_smul_hasseDeriv, map_nsmul, Pi.smul_apply,
+    ncoeff_neg_one_hasseDeriv, LinearMap.smul_apply]
+
+/-- When the displayed factorial is a unit, state differentiation gives its inverse-action
+creation coefficient. No field or characteristic-zero hypothesis is needed. -/
+theorem ncoeff_apply_vacuum_neg_of_state_derivative
+    (F : V → VertexOperator R V) (vac : V) (T : Module.End R V)
+    (hc : ∀ a : V, ((F a)[[-1]]) vac = a)
+    (hd : ∀ a : V, F (T a) = derivative (F a)) (a : V) (k : ℕ)
+    {S : Type*} [Semiring S] [Module S V]
+    (u : Sˣ) (hu : (u : S) = (k.factorial : S)) :
+    ((F a)[[-(k : ℤ) - 1]]) vac = u⁻¹ • (T ^ k) a := by
+  apply eq_inv_smul_iff.mpr
+  rw [Units.smul_def, hu, Nat.cast_smul_eq_nsmul]
+  exact factorial_smul_ncoeff_apply_of_state_derivative F vac T hc hd a k
+
+/-- With injective positive-integer actions, state differentiation intertwines translation
+with every vacuum coefficient. -/
+theorem apply_ncoeff_apply_vacuum_of_state_derivative [HasUniqueDiv V]
+    (F : V → VertexOperator R V) (vac : V) (T : Module.End R V)
+    (hc : ∀ a : V, ((F a)[[-1]]) vac = a)
+    (hn : ∀ (a : V) (n : ℤ), 0 ≤ n → ((F a)[[n]]) vac = 0)
+    (hd : ∀ a : V, F (T a) = derivative (F a)) (a : V) (n : ℤ) :
+    T (((F a)[[n]]) vac) = ((F (T a))[[n]]) vac := by
+  rcases lt_or_ge n 0 with hlt | hge
+  · obtain ⟨k, rfl⟩ : ∃ k : ℕ, n = -(k : ℤ) - 1 :=
+      ⟨(-n - 1).toNat, by omega⟩
+    apply (nsmul_right_inj k.factorial_ne_zero).mp
+    rw [← map_nsmul, factorial_smul_ncoeff_apply_of_state_derivative F vac T hc hd,
+      factorial_smul_ncoeff_apply_of_state_derivative F vac T hc hd]
+    rw [← mul_apply_eq_comp, ← mul_apply_eq_comp, ← pow_succ', ← pow_succ]
+  · rw [hn a n hge, hn (T a) n hge, map_zero]
+
+end TauCeti.StateField
