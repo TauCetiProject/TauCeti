@@ -18,7 +18,7 @@ import TauCeti.LinearAlgebra.Matrix.DotProduct.Card
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.OneSubVecMulVec
-import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Minuscule
+import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.SetTheory.Cardinal.Finite
 

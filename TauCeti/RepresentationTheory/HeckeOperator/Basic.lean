@@ -13,6 +13,7 @@ public import TauCeti.RepresentationTheory.WeightSpace
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.GroupTheory.DoubleCoset.Basic
+import TauCeti.RepresentationTheory.Basic
 import TauCeti.RepresentationTheory.Coset
 
 /-!
@@ -44,7 +45,9 @@ back along homomorphisms with commuting images on supports commute
 (`Representation.heckeOperator_apply_mem_weightSpace`), and intertwiners carry the Hecke operators
 of one representation to those of another (`Representation.heckeOperator_apply_map`), with
 `σ`-semilinear intertwiners carrying `ρ(f)` to `ρ'(σ ∘ f)`
-(`Representation.heckeOperator_apply_map_semilinear`).
+(`Representation.heckeOperator_apply_map_semilinear`). The operator of the indicator of a union of
+left cosets of `K` meeting infinitely many of them is `0`
+(`Representation.heckeOperator_indicator_eq_zero_of_infinite`).
 For any subgroup `K` and `g ∈ G`, the double coset operator `[K g K]`, the operator of the
 indicator of `K g K`, preserves `W^K` (`Representation.doubleCosetOperator_apply_mem_weightSpace`).
 On `W^K` it is Lean's `finsum` of the translates `ρ(q g)` over representatives `q` of
@@ -327,6 +330,24 @@ theorem heckeOperator_apply_map {W' : Type*} [AddCommMonoid W'] [Module A W']
     L (ρ.heckeOperator K f v) = ρ'.heckeOperator K f (L v) :=
   heckeOperator_apply_map_semilinear hf_fin L hL v
 
+/-- **The indicator of a set meeting infinitely many cosets.** If `S` is a union of left cosets
+of `K` (`S K ⊆ S`) meeting infinitely many of them, the Hecke operator of its indicator is `0`,
+the value of the sum `∑_{q K ⊆ S} ρ(q)` with infinitely many nonzero terms. -/
+theorem heckeOperator_indicator_eq_zero_of_infinite {S : Set G}
+    (hS : ∀ x ∈ S, ∀ k ∈ K, x * k ∈ S) (hinf : (QuotientGroup.mk '' S : Set (G ⧸ K)).Infinite) :
+    ρ.heckeOperator K (S.indicator 1) = 0 := by
+  classical
+  rcases subsingleton_or_nontrivial W with hW | hW
+  · exact Subsingleton.elim _ _
+  -- each coset `q K ⊆ S` contributes the term `ρ(q) ≠ 0`
+  refine finsum_of_infinite_support (hinf.mono fun q hq ↦ ?_)
+  have hq' : (q.out : G) ∈ S := by
+    rw [← QuotientGroup.out_eq' q] at hq
+    exact (Subgroup.mk_mem_image_iff_of_forall_mul_mem hS).mp hq
+  rw [mem_support, Set.indicator_of_mem hq', Pi.one_apply, one_smul]
+  obtain ⟨w, hw⟩ := exists_ne (0 : W)
+  exact fun h0 ↦ ρ.apply_ne_zero q.out hw (LinearMap.congr_fun h0 w)
+
 variable (ρ K) in
 /-- **The double coset operator** `[K g K]`: the Hecke operator of the indicator of `K g K`, given
 by Lean's `finsum` of `ρ(h)` over the chosen representatives `h` of the cosets `h K` making up
@@ -345,26 +366,11 @@ that is `[K : K ∩ g K g⁻¹]` is infinite, the double coset operator `[K g K]
 the sum `∑_{q K ⊆ K g K} ρ(q)` with infinitely many nonzero terms. -/
 theorem doubleCosetOperator_eq_zero_of_relIndex_eq_zero {g : G}
     (h : (ConjAct.toConjAct g • K).relIndex K = 0) : ρ.doubleCosetOperator K g = 0 := by
-  classical
-  rcases subsingleton_or_nontrivial W with hW | hW
-  · exact Subsingleton.elim _ _
-  have : Nontrivial A := Module.nontrivial A W
-  set D := DoubleCoset.doubleCoset g (K : Set G) K
-  -- `K g K` meets infinitely many left cosets of `K`
-  have hinf : (QuotientGroup.mk '' D : Set (G ⧸ K)).Infinite := fun hfin ↦ by
-    have := (Subgroup.isCosetSystem_out_mul K K g).finite_iff.mpr hfin
-    exact Nat.card_pos.ne' h
-  -- each of them contributes the nonzero term `ρ(q)`
-  refine finsum_of_infinite_support (hinf.mono fun q hq ↦ ?_)
-  have hD : ∀ x ∈ D, ∀ k ∈ K, x * k ∈ D := fun _ hx _ hk ↦
-    DoubleCoset.mul_mem_doubleCoset_of_mem_right hx hk
-  have hq' : (q.out : G) ∈ D := by
-    rw [← QuotientGroup.out_eq' q] at hq
-    exact (Subgroup.mk_mem_image_iff_of_forall_mul_mem hD).mp hq
-  rw [mem_support, Set.indicator_of_mem hq', Pi.one_apply, one_smul]
-  intro h0
-  obtain ⟨w, hw⟩ := exists_ne (0 : W)
-  exact hw (by simpa [h0] using (ρ.inv_self_apply q.out w).symm)
+  refine heckeOperator_indicator_eq_zero_of_infinite
+    (fun _ hx _ hk ↦ DoubleCoset.mul_mem_doubleCoset_of_mem_right hx hk) fun hfin ↦ ?_
+  -- finitely many cosets of `K` in `K g K` would make `[K : K ∩ g K g⁻¹]` nonzero
+  have := (Subgroup.isCosetSystem_out_mul K K g).finite_iff.mpr hfin
+  exact Nat.card_pos.ne' h
 
 open Pointwise in
 /-- On `W^K`, the double coset operator `[K g K]` is the sum of the translates `ρ(q g) v` over
@@ -396,8 +402,7 @@ theorem doubleCosetOperator_apply_eq_finsum (g : G) (hv : v ∈ weightSpace (ρ.
       LinearMap.zero_apply]
     rcases eq_or_ne v 0 with rfl | hv0
     · simp
-    have hne (x : G) : ρ x v ≠ 0 := fun h0 ↦ hv0 (by simpa [h0] using (ρ.inv_self_apply x v).symm)
-    exact (finsum_of_infinite_support (Set.infinite_univ.mono fun q _ ↦ hne _)).symm
+    exact (finsum_of_infinite_support (Set.infinite_univ.mono fun q _ ↦ ρ.apply_ne_zero _ hv0)).symm
 
 /-- On a `K`-fixed vector, the double coset operator is Lean's `finsum` of translates over any
 system of representatives of the left cosets of `K` in `K g K` (hence `0` when the index is
@@ -456,23 +461,16 @@ theorem heckeOperator_indicator_apply {K' : Subgroup G} (hKK' : K ≤ K')
   classical
   cases finite_or_infinite (K' ⧸ K.subgroupOf K') with
   | inr hinf =>
-    -- for `v ≠ 0` both sums have infinitely many nonzero terms, as each `ρ(x)` is injective
-    rcases eq_or_ne v 0 with rfl | hv0
-    · simp
-    have hne (x : G) : ρ x v ≠ 0 := fun h0 ↦ hv0 (by simpa [h0] using (ρ.inv_self_apply x v).symm)
-    -- the cosets `q K`, `q ∈ K'`, are distinct cosets of `K` on which the indicator is `1`
+    -- `K'` meets infinitely many cosets of `K`, namely the distinct cosets `q K` for `q ∈ K'`
     have hinj : Injective fun q : K' ⧸ K.subgroupOf K' ↦ ((q.out : G) : G ⧸ K) := fun q q' h ↦
       QuotientGroup.eq_of_out_inv_mul_out_mem (QuotientGroup.eq.mp h)
-    rw [finsum_of_infinite_support (Set.infinite_univ.mono fun q _ ↦ hne _), heckeOperator_def,
-      finsum_of_infinite_support ((Set.infinite_range_of_injective hinj).mono ?_),
-      LinearMap.zero_apply]
-    rintro _ ⟨q, rfl⟩
-    have hmem : ((((q.out : G) : G ⧸ K).out : G) ∈ (K' : Set G)) := by
-      obtain ⟨k, hk⟩ := QuotientGroup.mk_out_eq_mul K (q.out : G)
-      rw [hk]
-      exact K'.mul_mem q.out.property (hKK' k.property)
-    rw [mem_support, Set.indicator_of_mem hmem, Pi.one_apply, one_smul]
-    exact fun h0 ↦ hne _ (LinearMap.congr_fun h0 v)
+    rw [heckeOperator_indicator_eq_zero_of_infinite (fun _ hx _ hk ↦ K'.mul_mem hx (hKK' hk))
+      ((Set.infinite_range_of_injective hinj).mono (Set.range_subset_iff.mpr fun q ↦
+        Set.mem_image_of_mem _ q.out.property)), LinearMap.zero_apply]
+    -- for `v ≠ 0` the right sum has infinitely many nonzero terms
+    rcases eq_or_ne v 0 with rfl | hv0
+    · simp
+    exact (finsum_of_infinite_support (Set.infinite_univ.mono fun q _ ↦ ρ.apply_ne_zero _ hv0)).symm
   | inl hfin =>
   have := Fintype.ofFinite (K' ⧸ K.subgroupOf K')
   rw [finsum_eq_sum_of_fintype, heckeOperator_apply_eq_sum (s := Finset.univ)
