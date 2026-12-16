@@ -27,7 +27,7 @@ With `N = ⌊x⌋` and `x - ⌊x⌋ = {x}` the fractional part, the right side i
 
 * `TauCeti.bernoulliFun_three`, `TauCeti.bernoulliFun_four`: `B₃(x) = x³ - (3/2) x² + x/2` and
   `B₄(x) = x⁴ - 2x³ + x² - 1/30`.
-* `TauCeti.bernoulliFun_add_one`: `Bₖ(x + 1) = Bₖ(x) + k x^{k-1}`.
+* `TauCeti.bernoulliFun_eval_add_one`: `Bₖ(x + 1) = Bₖ(x) + k x^{k-1}`.
 * `TauCeti.sum_Icc_mul_sub_pow_eq_bernoulliFun_sub`:
   `∑_{n=1}^N k (x - n)^{k-1} = Bₖ(x) - Bₖ(x - N)`.
 -/
@@ -51,7 +51,7 @@ theorem bernoulliFun_four (x : ℝ) : bernoulliFun 4 x = x ^ 4 - 2 * x ^ 3 + x ^
   ring
 
 /-- The real Bernoulli function has unit steps `Bₖ(x + 1) = Bₖ(x) + k x^{k-1}`. -/
-theorem bernoulliFun_add_one (k : ℕ) (x : ℝ) :
+theorem bernoulliFun_eval_add_one (k : ℕ) (x : ℝ) :
     bernoulliFun k (x + 1) = bernoulliFun k x + k * x ^ (k - 1) := by
   have h := congrArg (fun p ↦ (p.map (algebraMap ℚ ℝ)).eval x)
     (Polynomial.bernoulli_comp_one_add_X k)
@@ -65,7 +65,7 @@ theorem sum_Icc_mul_sub_pow_eq_bernoulliFun_sub (k N : ℕ) (x : ℝ) :
   | zero => simp
   | succ N ih =>
     rw [sum_Icc_succ_top (by omega), ih, Nat.cast_succ]
-    have h := bernoulliFun_add_one k (x - (N + 1))
+    have h := bernoulliFun_eval_add_one k (x - (N + 1))
     rw [show x - (N + 1) + 1 = x - N by ring] at h
     linarith
 

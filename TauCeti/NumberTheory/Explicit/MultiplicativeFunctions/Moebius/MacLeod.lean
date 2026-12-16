@@ -50,6 +50,8 @@ Because `0 ≤ ε₁'(t) ≤ 1/t²`, this carries explicit bounds for `M` over t
   `∑_{n ≤ x} μ(n) ε₁(x / n) = x m(x) - M(x) - 4 (1 - 1/x)² + (4/3) (1 - 1/x)³`.
 * `TauCeti.balazardEpsilonDeriv`, `TauCeti.hasDerivAt_balazardEpsilon`: the derivative `ε₁'`,
   with `TauCeti.balazardEpsilonDeriv_nonneg` and `TauCeti.balazardEpsilonDeriv_le`.
+* `TauCeti.abs_two_mul_fract_sub_one_mul_add_le`: Balazard's Proposition 2,
+  `|(2{t} - 1) t + {t} - {t}²| ≤ |t|`, which gives `ε₁'(t) ≤ 1/t²`.
 * `TauCeti.moebiusDivSum_eq_add_integral_balazardEpsilonDeriv`: Balazard's identity.
 
 ## References
@@ -169,6 +171,13 @@ theorem balazardEpsilon_intCast (n : ℤ) : balazardEpsilon n = 1 / 3 - 1 / (3 *
 theorem balazardEpsilon_natCast (n : ℕ) : balazardEpsilon n = 1 / 3 - 1 / (3 * n) := by
   simpa using balazardEpsilon_intCast n
 
+/-- At a numeric literal `n ≥ 2`, Balazard's function is `ε₁(n) = 1/3 - 1/(3n)`; for instance
+`ε₁(2) = 1/6`. -/
+@[simp]
+theorem balazardEpsilon_ofNat (n : ℕ) [n.AtLeastTwo] :
+    balazardEpsilon ofNat(n) = 1 / 3 - 1 / (3 * ofNat(n)) :=
+  balazardEpsilon_natCast n
+
 @[simp]
 theorem balazardEpsilon_one : balazardEpsilon 1 = 0 := by
   simpa using balazardEpsilon_natCast 1
@@ -285,8 +294,10 @@ theorem hasDerivAt_balazardEpsilon {t : ℝ} (ht : t ≠ 0) :
 
 theorem balazardEpsilonDeriv_nonneg (t : ℝ) : 0 ≤ balazardEpsilonDeriv t := sq_nonneg _
 
-/-- Balazard's Proposition 2: `|(2{t} - 1) t + {t} - {t}²| ≤ |t|` for every real `t`. -/
-private theorem abs_two_mul_fract_sub_one_mul_add_le (t : ℝ) :
+/-- **Balazard's Proposition 2**: `|(2{t} - 1) t + {t} - {t}²| ≤ |t|` for every real `t`, where
+`{t} = Int.fract t`. The left side is `t²` times the square root of `ε₁'(t)`, so this gives
+`ε₁'(t) ≤ 1/t²` (`TauCeti.balazardEpsilonDeriv_le`). -/
+theorem abs_two_mul_fract_sub_one_mul_add_le (t : ℝ) :
     |(2 * Int.fract t - 1) * t + Int.fract t - Int.fract t ^ 2| ≤ |t| := by
   have hf₀ := Int.fract_nonneg t
   have hf₁ := Int.fract_lt_one t
