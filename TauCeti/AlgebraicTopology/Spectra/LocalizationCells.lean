@@ -55,22 +55,39 @@ def stabilizationCells : MorphismProperty SymmetricSpectrum :=
 def localizationCells : MorphismProperty SymmetricSpectrum :=
   freeCells J.{0} ⊔ stabilizationCells
 
+lemma stabilizationCells_iff {X Y : SymmetricSpectrum} (f : X ⟶ Y) :
+    stabilizationCells f ↔ ∃ m n : ℕ,
+      CategoryTheory.Arrow.mk f = CategoryTheory.Arrow.mk
+      (Functor.PushoutObjObj.ofHasPushout simplicialTensor (SSet.boundary m).ι
+        (stabilizationCylinder n).i).ι := by
+  rw [stabilizationCells, ofHoms_iff, Prod.exists]
+
+lemma map_mem_stabilizationCells (m n : ℕ) :
+    stabilizationCells (Functor.PushoutObjObj.ofHasPushout simplicialTensor
+      (SSet.boundary m).ι (stabilizationCylinder n).i).ι :=
+  (stabilizationCells_iff _).2 ⟨m, n, rfl⟩
+
+lemma localizationCells_iff {X Y : SymmetricSpectrum} (f : X ⟶ Y) :
+    localizationCells f ↔ freeCells J.{0} f ∨ stabilizationCells f := Iff.rfl
+
+instance : IsSmall.{0} stabilizationCells := by
+  unfold stabilizationCells
+  infer_instance
+
 instance : IsSmall.{0} localizationCells := by
-  rw [localizationCells, sup_eq_iSup]
-  have (b : Bool) : IsSmall.{0} (bif b then freeCells J.{0} else stabilizationCells) := by
-    cases b <;> simp only [Bool.cond_true, Bool.cond_false, stabilizationCells] <;> infer_instance
+  unfold localizationCells
   infer_instance
 
 /-- Every localization cell, free horn or stabilization cell, is a projective cofibration. -/
 theorem localizationCells_le_projectiveCofibrations :
     localizationCells ≤ projectiveCofibrations := by
-  rw [localizationCells]
-  apply sup_le
-  · exact (le_llp_rlp (freeCells J.{0})).trans
+  intro X Y f hf
+  rcases (localizationCells_iff f).1 hf with h | h
+  · exact ((le_llp_rlp (freeCells J.{0})).trans
       ((congrArg MorphismProperty.llp rlp_freeCells_J).le.trans
-        llp_levelFibrations_le_projectiveCofibrations)
-  · rw [stabilizationCells]
-    rintro _ _ _ ⟨⟨m, n⟩⟩
+        llp_levelFibrations_le_projectiveCofibrations)) f h
+  · obtain ⟨m, n, e⟩ := (stabilizationCells_iff f).1 h
+    cases e
     exact projectiveCofibrations_simplicialTensor_pushoutObjObjι
       (stabilizationCylinder n).hi
       (Functor.PushoutObjObj.ofHasPushout simplicialTensor (SSet.boundary m).ι _)
@@ -92,7 +109,7 @@ theorem rlp_localizationCells_iff {E F : SymmetricSpectrum} (p : E ⟶ F)
   conv_rhs =>
     lhs
     rw [← rlp_freeCells_J]
-  rw [localizationCells, stabilizationCells, SSet.rlp_monomorphisms]
+  rw [SSet.rlp_monomorphisms]
   have corner (m n : ℕ) :
       HasLiftingProperty (Functor.PushoutObjObj.ofHasPushout simplicialTensor
         (SSet.boundary m).ι (stabilizationCylinder n).i).ι p ↔
@@ -102,11 +119,15 @@ theorem rlp_localizationCells_iff {E F : SymmetricSpectrum} (p : E ⟶ F)
         (stabilizationCylinder n).i).flip (P n)
   constructor
   · intro hp
-    refine ⟨fun _ _ i hi ↦ hp i (Or.inl hi), ?_⟩
+    refine ⟨fun _ _ i hi ↦ hp i ((localizationCells_iff i).2 (Or.inl hi)), ?_⟩
     rintro n _ _ _ ⟨m⟩
-    exact (corner m n).1 (hp _ (Or.inr ⟨(m, n)⟩))
-  · rintro ⟨hp, h⟩ A B i (hi | ⟨⟨m, n⟩⟩)
+    exact (corner m n).1
+      (hp _ ((localizationCells_iff _).2 (Or.inr (map_mem_stabilizationCells m n))))
+  · rintro ⟨hp, h⟩ A B i hi
+    rcases (localizationCells_iff i).1 hi with hi | hi
     · exact hp i hi
+    obtain ⟨m, n, e⟩ := (stabilizationCells_iff i).1 hi
+    cases e
     exact (corner m n).2 (h n (SSet.boundary m).ι ⟨m⟩)
 
 /-- The terminal map lifts against the localization cells precisely for Kan levels on which

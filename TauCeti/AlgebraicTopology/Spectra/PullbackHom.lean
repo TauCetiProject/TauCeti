@@ -417,11 +417,14 @@ noncomputable def projectiveMappingCylinder {X Y : SymmetricSpectrum} (f : X ⟶
   let a := coprodComparison F U U ≫ F.map j
   let b := coprod.map g (𝟙 (F.obj U))
   have hab : a ≫ F.map p ≫ g = b ≫ coprod.desc (𝟙 Y) g := by
-    apply coprod.hom_ext <;>
-      simp only [a, b, Category.assoc, inl_coprodComparison_assoc, inr_coprodComparison_assoc,
-        ← F.map_comp_assoc, w, coprod.inl_map_assoc, coprod.inr_map_assoc, coprod.inl_desc,
-        coprod.inr_desc, Category.id_comp, Category.comp_id] <;>
-      rw [F.map_id, Category.id_comp]
+    have fold : a ≫ F.map p = coprod.desc (𝟙 (F.obj U)) (𝟙 (F.obj U)) := by
+      unfold a
+      rw [Category.assoc, ← F.map_comp, w]
+      apply coprod.hom_ext <;>
+        simp only [inl_coprodComparison_assoc, inr_coprodComparison_assoc, ← F.map_comp,
+          coprod.inl_desc, coprod.inr_desc] <;> rw [F.map_id]
+    rw [← Category.assoc, fold]
+    apply coprod.hom_ext <;> simp [b]
   have sq := IsPushout.of_hasPushout a b
   refine ⟨{ Z := pushout a b
             i := e.inv ≫ coprod.inr ≫ pushout.inr a b

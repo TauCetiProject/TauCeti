@@ -16,7 +16,6 @@ import Mathlib.AlgebraicTopology.SimplicialSet.Presentable
 import Mathlib.CategoryTheory.Filtered.Connected
 import Mathlib.CategoryTheory.Limits.Constructions.Over.Connected
 import Mathlib.CategoryTheory.Presentable.Adjunction
-import TauCeti.CategoryTheory.Monoidal.Mod.Basic
 
 /-!
 # Colimits of symmetric spectra
@@ -111,58 +110,6 @@ instance SymmetricSpectrum.isFinitelyPresentable_free_obj_addBasepoint (n : ℕ)
 namespace SymmetricSpectrum
 
 open PointedSSet
-
-/-- Maps from the free spectrum on a based simplex represent the simplices of each level. -/
-noncomputable def freeSimplexHomEquiv (n : ℕ) (m : SimplexCategory) (E : SymmetricSpectrum) :
-    ((free n).obj (addBasepoint.obj (SSet.stdSimplex.obj m)) ⟶ E) ≃
-      ((evaluation n).obj E).right.obj (Opposite.op m) :=
-  ((freeAddBasepointAdjunction n).homEquiv _ E).trans SSet.yonedaEquiv
-
-/-- Postcomposition out of a free simplex acts by the corresponding map on simplices. -/
-lemma freeSimplexHomEquiv_comp (n : ℕ) (m : SimplexCategory) {E F : SymmetricSpectrum}
-    (a : (free n).obj (addBasepoint.obj (SSet.stdSimplex.obj m)) ⟶ E) (g : E ⟶ F) :
-    freeSimplexHomEquiv n m F (a ≫ g) =
-      ((evaluation n).map g).right.app _ (freeSimplexHomEquiv n m E a) := by
-  simp only [freeSimplexHomEquiv, Equiv.trans_apply, Adjunction.homEquiv_naturality_right,
-    SSet.yonedaEquiv_comp]
-  -- The right adjoint is level evaluation followed by forgetting the basepoint.
-  rfl
-
-/-- A map of symmetric spectra is invertible exactly when it is bijective on all simplices
-of all levels. -/
-theorem isIso_iff_bijective_levels {X Y : SymmetricSpectrum} (f : X ⟶ Y) :
-    IsIso f ↔ ∀ (n : ℕ) (m : SimplexCategoryᵒᵖ),
-      Function.Bijective (((evaluation n).map f).right.app m) := by
-  constructor
-  · intro _ n m
-    rw [← isIso_iff_bijective]
-    exact (forgetBasepoint.mapIso ((evaluation n).mapIso (asIso f))).app m |>.isIso_hom
-  · intro h
-    have : IsIso f.hom := by
-      rw [← isIso_iff_of_reflects_iso _ (DayFunctor.equiv FiniteBijection PointedSSet.{0}).functor,
-        NatTrans.isIso_iff_isIso_app]
-      rintro ⟨n⟩
-      rw [← isIso_iff_of_reflects_iso _ forgetBasepoint, NatTrans.isIso_iff_isIso_app]
-      exact fun m ↦ (isIso_iff_bijective _).2 (h n m)
-    have : IsModHom SymmetricSequence.sphere (asIso f.hom).hom := f.isModHom
-    let e := Mod.mkIso' (M := X) (N := Y) (asIso f.hom)
-    have : e.hom = f := by
-      apply Mod.Hom.ext
-      exact Mod.mkIso'_hom_hom _
-    rw [← this]
-    infer_instance
-
-/-- Maps of spectra agree if they agree on every simplex in every level. -/
-lemma hom_ext_of_levels {X Y : SymmetricSpectrum} {f g : X ⟶ Y}
-    (h : ∀ (n : ℕ) (m : SimplexCategoryᵒᵖ) (x : ((evaluation n).obj X).right.obj m),
-      ((evaluation n).map f).right.app m x = ((evaluation n).map g).right.app m x) :
-    f = g := by
-  apply Mod.Hom.ext
-  apply DayFunctor.hom_ext
-  ext k : 2
-  obtain ⟨n⟩ := k
-  ext m x
-  exact h n m x
 
 /-- The free spectra on simplices with disjoint basepoint, taken in every degree, form a
 strong generator. They detect both equality and invertibility on the underlying simplices. -/
