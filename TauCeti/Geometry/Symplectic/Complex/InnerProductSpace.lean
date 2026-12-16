@@ -17,9 +17,9 @@ inner product `⟨v,w⟩ = ⟪v,w⟫_ℝ + i ⟪J v,w⟫_ℝ` on `J.complexModul
 The construction preserves the original norm and real scalar action. It is a named choice of
 structure rather than a global instance, since it depends on `J`.
 
-A real linear isometry squaring to negation gives an orthogonal almost complex structure
-via `TauCeti.AlmostComplexStructure.ofLinearIsometry`. No inverse needs to be supplied. Both the
-construction and its orthogonality theorem work with a seminorm.
+When the map in `TauCeti.AlmostComplexStructure.ofLinearMap` is a linear isometry, the resulting
+almost complex structure is orthogonal even on a seminormed space
+(`TauCeti.AlmostComplexStructure.real_inner_ofLinearMap_ofLinearMap`).
 
 `TauCeti.AlmostComplexStructure.norm_apply` supplies norm preservation from preservation of the
 real inner product, and `TauCeti.AlmostComplexStructure.inner_apply_apply_of_norm_apply` the
@@ -60,23 +60,6 @@ namespace TauCeti.AlmostComplexStructure
 
 open scoped RealInnerProductSpace
 
-section OfLinearIsometry
-
-variable {V F : Type*} [SeminormedAddCommGroup V] [Module ℝ V]
-  [FunLike F V V] [LinearIsometryClass F ℝ V V] (T : F) (hT : ∀ v, T (T v) = -v)
-
-/-- A real linear isometry squaring to negation, viewed as an almost complex structure. -/
-def ofLinearIsometry : AlmostComplexStructure V where
-  toLinearMap := T
-  square_neg := LinearMap.ext hT
-
-/-- The induced almost complex structure acts by the given isometry. -/
-@[simp]
-theorem ofLinearIsometry_apply (v : V) : ofLinearIsometry T hT v = T v :=
-  (rfl)
-
-end OfLinearIsometry
-
 section Orthogonality
 
 variable {V : Type*} [SeminormedAddCommGroup V] [InnerProductSpace ℝ V]
@@ -94,11 +77,11 @@ theorem inner_apply_apply_of_norm_apply {J : AlmostComplexStructure V}
   (LinearMap.norm_map_iff_inner_map_map J.toLinearMap).mp hJ v w
 
 /-- The almost complex structure induced by a linear isometry is orthogonal. -/
-theorem real_inner_ofLinearIsometry_ofLinearIsometry {F : Type*} [FunLike F V V]
+theorem real_inner_ofLinearMap_ofLinearMap {F : Type*} [FunLike F V V]
     [LinearIsometryClass F ℝ V V] (T : F) (hT : ∀ v, T (T v) = -v) (v w : V) :
-    ⟪ofLinearIsometry T hT v, ofLinearIsometry T hT w⟫ = ⟪v, w⟫ :=
+    ⟪ofLinearMap T hT v, ofLinearMap T hT w⟫ = ⟪v, w⟫ :=
   inner_apply_apply_of_norm_apply (fun u ↦ by
-    rw [ofLinearIsometry_apply, SemilinearIsometryClass.norm_map]) v w
+    rw [ofLinearMap_apply, SemilinearIsometryClass.norm_map]) v w
 
 end Orthogonality
 

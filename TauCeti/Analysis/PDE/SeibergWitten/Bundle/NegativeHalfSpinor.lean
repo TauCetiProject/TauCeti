@@ -392,7 +392,7 @@ end Equivalences
 /-- **The Clifford pairing is `‖u‖² / 2` times the covector pairing**. In every
 orthonormal basis `f` of `E x`, `2 ⟪c(v) u₀, c(w) u₀⟫ = (∑ᵢ conj (v♭ fᵢ) w♭ fᵢ) ‖u‖²`, the
 Hilbert–Schmidt pairing of the `(0,1)`-covectors `v♭` and `w♭`. One can take
-`K = TauCeti.AlmostComplexStructure.ofLinearIsometry (J x) (hJ₂ x)`. -/
+`K = TauCeti.AlmostComplexStructure.ofLinearMap (J x) (hJ₂ x)`. -/
 theorem two_mul_inner_cliffordMul_canonicalSpinor {x : X} {ι : Type*} [Fintype ι]
     {K : AlmostComplexStructure (E x)} (hK : ∀ v, K v = J x v)
     (f : OrthonormalBasis ι ℝ (E x)) (v w : E x) :
@@ -423,16 +423,16 @@ theorem sum_smul_cliffordMul_canonicalSpinor_eq_cliffordMul {x : X}
         (canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ u x) =
       (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).cliffordMul o hQ b ρ hρ (ε' := -1) rfl x v
         (canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ u x) := by
-  have hK := AlmostComplexStructure.real_inner_ofLinearIsometry_ofLinearIsometry
+  have hK := AlmostComplexStructure.real_inner_ofLinearMap_ofLinearMap
     (J x) (hJ₂ x)
   let T := ((canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).cliffordMul o hQ b ρ hρ
     (ε' := -1) rfl x).flip (canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ u x)
   refine AlmostComplexStructure.sum_smul_apply_eq_apply_of_inner_eq_re hK f T ?_ L ?_
   · intro w
-    simp only [T, LinearMap.flip_apply, AlmostComplexStructure.ofLinearIsometry_apply]
+    simp only [T, LinearMap.flip_apply, AlmostComplexStructure.ofLinearMap_apply]
     exact cliffordMul_apply_apply_canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu w
   · intro w
-    rw [AlmostComplexStructure.ofLinearIsometry_apply, hv]
+    rw [AlmostComplexStructure.ofLinearMap_apply, hv]
 
 /-- **The norm of the Dirac symbol on the canonical spinor**: if `D v = (L v + i L (J v)) / 2` is
 the complex-antilinear part of a real-linear `L : E x → ℂ`, then in every orthonormal basis `f` of
@@ -443,10 +443,10 @@ theorem norm_sum_smul_cliffordMul_canonicalSpinor {x : X} (f : OrthonormalBasis 
         (ε' := -1) rfl x (f i)
         (canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ u x)‖ =
       2 * ‖D‖ * ‖u‖ := by
-  have hK := AlmostComplexStructure.real_inner_ofLinearIsometry_ofLinearIsometry
+  have hK := AlmostComplexStructure.real_inner_ofLinearMap_ofLinearMap
     (J x) (hJ₂ x)
   obtain ⟨g, p, hre, him⟩ := f.exists_inner_eq_re_and_inner_eq_im L
-  let K := AlmostComplexStructure.ofLinearIsometry (J x) (hJ₂ x)
+  let K := AlmostComplexStructure.ofLinearMap (J x) (hJ₂ x)
   have hKJ (w : E x) : K w = J x w := by simp [K]
   have hv (w : E x) : ⟪g + K p, w⟫ = (L w + Complex.I * L (J x w)).re := by
     rw [← AlmostComplexStructure.re_zeroOneFlat_apply_apply (J := K),
@@ -485,7 +485,7 @@ theorem sum_smul_cliffordMul_canonicalSpinor_eq_zero_iff (hu₀ : u ≠ 0) {x : 
         (ε' := -1) rfl x (f i)
         (canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ u x) = 0 ↔
       ∀ w, L (J x w) = Complex.I * L w := by
-  let K := AlmostComplexStructure.ofLinearIsometry (J x) (hJ₂ x)
+  let K := AlmostComplexStructure.ofLinearMap (J x) (hJ₂ x)
   have hK (v : E x) : ‖K v‖ = ‖v‖ := by simp [K]
   let := K.complexInnerProductSpace hK
   let := K.complexInnerProductSpace_isScalarTower hK

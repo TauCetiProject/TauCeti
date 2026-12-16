@@ -32,6 +32,8 @@ on tangent fibers rather than restating the linear algebra.
 ## Main declarations
 
 * `TauCeti.AlmostComplexStructure`: a real-linear endomorphism `J` with `J^2 = -1`.
+* `TauCeti.AlmostComplexStructure.ofLinearMap`: bundle a real-linear map satisfying
+  `T (T v) = -v` for all `v` as an almost complex structure.
 * `TauCeti.IsComplexLinearMap`: a real-linear map intertwining two almost complex structures.
 * `TauCeti.SymplecticForm`: an alternating, nondegenerate real bilinear form.
 * `TauCeti.SymplecticForm.apply_smul_add_smul`: evaluation of a symplectic form on the plane
@@ -184,6 +186,28 @@ theorem toLinearMap_injective :
 
 instance : CoeFun (AlmostComplexStructure V) fun _ => V → V :=
   ⟨fun J => J.toLinearMap⟩
+
+section OfLinearMap
+
+variable {F : Type*} [FunLike F V V] [LinearMapClass F ℝ V V]
+  (T : F) (hT : ∀ v, T (T v) = -v)
+
+/-- A real-linear endomorphism squaring to negation, viewed as an almost complex structure. -/
+def ofLinearMap : AlmostComplexStructure V where
+  toLinearMap := T
+  square_neg := LinearMap.ext hT
+
+/-- The underlying endomorphism of the induced almost complex structure is the given map. -/
+@[simp]
+theorem ofLinearMap_toLinearMap : (ofLinearMap T hT).toLinearMap = LinearMap.ofClass T :=
+  (rfl)
+
+/-- The induced almost complex structure acts by the given map. For automatic simplification,
+`ofLinearMap_toLinearMap` and `LinearMap.coe_ofClass` already reduce this application. -/
+theorem ofLinearMap_apply (v : V) : ofLinearMap T hT v = T v :=
+  (rfl)
+
+end OfLinearMap
 
 /-- An almost complex structure preserves addition. -/
 @[simp]
