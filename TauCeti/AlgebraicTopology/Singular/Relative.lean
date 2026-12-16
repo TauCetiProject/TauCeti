@@ -977,6 +977,7 @@ lemma singularHomologyCoefficientMap_comp {R'' : C} (φ' : R' ⟶ R'') (P : TopP
 
 /-- The map of relative singular homology induced by a morphism of coefficients is additive in
 the morphism. -/
+@[simp]
 lemma singularHomologyCoefficientMap_add (ψ : R ⟶ R') (P : TopPair.{w}) (n : ℕ) :
     P.singularHomologyCoefficientMap (φ + ψ) n =
       P.singularHomologyCoefficientMap φ n + P.singularHomologyCoefficientMap ψ n := by

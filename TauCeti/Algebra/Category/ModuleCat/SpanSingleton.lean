@@ -95,6 +95,7 @@ lemma uliftIntHom_apply {N : ModuleCat.{u} ℤ} (a : N) (n : ModuleCat.of ℤ (U
     Function.comp_apply, ULift.moduleEquiv_apply, LinearMap.toSpanSingleton_apply]
   exact Int.cast_smul_eq_zsmul ℤ n.down a
 
+@[simp]
 lemma uliftIntHom_add {N : ModuleCat.{u} ℤ} (a b : N) :
     uliftIntHom (a + b) = uliftIntHom a + uliftIntHom b := by
   ext n
