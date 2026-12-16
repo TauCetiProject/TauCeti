@@ -12,7 +12,6 @@ import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.LinearAlgebra.Projectivization.Independence
 import TauCeti.Analysis.LocallyConvex.SeparatingDual
-import TauCeti.LinearAlgebra.Dual.Lemmas
 
 /-!
 # Regularizing Arthur families from simple coroot bases
@@ -33,8 +32,9 @@ in the same transverse direction. No choices of equations or transverse directio
 in the resulting sum.
 
 `TauCeti.ArthurFamily.IsCorootFamily.restrict` applies the construction on a face with
-the corresponding smaller coroot bases. In relative rank one the zero value of a product
-splits by the derivative product rule, including for noncommuting operator families.
+the corresponding smaller coroot bases. In relative rank one, if each family has a common
+value at zero across all chambers, the zero value of their product splits by the derivative
+product rule, including for noncommuting operator families.
 
 ## References
 
@@ -65,7 +65,8 @@ structure IsCorootFamily [NormedAddCommGroup F] [NormedSpace ℝ F]
   neg : ∀ u, (b u.1).repr (b (τ u).1 (τ u).2) u.2 < 0
   /-- Each member is smooth. -/
   smooth : ∀ p, ContDiff ℝ ∞ (c p)
-  /-- Adjacent members agree on the entire hyperplane spanned by the facet. -/
+  /-- Adjacent members agree on the entire hyperplane in the ambient dual annihilating the
+  distinguished coroot, including the central directions. -/
   wall : ∀ u (x : StrongDual ℝ E), x (b u.1 u.2) = 0 → c (τ u).1 x = c u.1 x
 
 namespace IsCorootFamily
@@ -111,7 +112,7 @@ theorem restrict (h : IsCorootFamily b τ c) (η : V →ₗ[ℝ] ℝ) {W : Submo
       apply Submodule.inclusion_injective hW
       rw [map_smul, hd, hd]
       exact (b u.1.val).eq_smul_of_dualFacet_subset _ (he u).subset
-    change (d u.1).repr (d (σ u).1 (σ u).2) u.2 < 0
+    dsimp only [σ] at hr
     rw [hr, map_smul, Basis.repr_self, Finsupp.smul_apply, Finsupp.single_eq_same,
       smul_eq_mul, mul_one]
     have hn := h.neg ⟨u.1.val, u.2.val⟩
@@ -120,7 +121,7 @@ theorem restrict (h : IsCorootFamily b τ c) (η : V →ₗ[ℝ] ℝ) {W : Submo
   · have hw := h.wall ⟨u.1.val, u.2.val⟩ x
     rw [← hσ] at hw
     apply hw
-    change x (b u.1.val u.2.val) = 0
+    dsimp only
     rw [← hd u.1 u.2, Submodule.coe_inclusion]
     exact hx
 
@@ -147,30 +148,15 @@ private def wallEmbedding (p : P) : ι p ↪ Wall b where
 private def equation (w : Wall b) : StrongDual ℝ E →L[ℝ] ℝ :=
   ContinuousLinearMap.apply ℝ ℝ (w.val.rep : E)
 
--- Containment of kernels forces proportionality of the evaluation forms, hence
--- proportionality of the two normals since the continuous dual separates points.
-private theorem separates (w z : Wall b) (hne : w ≠ z) :
-    ∃ x, equation b w x = 0 ∧ equation b z x ≠ 0 := by
-  by_contra! h
-  have hker : LinearMap.ker (equation b w).toLinearMap ≤
-      LinearMap.ker (equation b z).toLinearMap := fun x hx ↦ h x hx
-  obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.mp
-    (Dual.mem_span_singleton_of_ker_le_ker hker)
-  apply hne
-  apply Subtype.ext
-  symm
-  rw [← z.val.mk_rep, ← w.val.mk_rep, Projectivization.mk_eq_mk_iff']
-  refine ⟨a, Subtype.ext ?_⟩
-  apply (SeparatingDual.eq_iff_forall_dual_eq (R := ℝ)).mpr
-  intro x
-  rw [Submodule.coe_smul_of_tower, map_smul]
-  exact LinearMap.congr_fun ha x
+private theorem equation_apply (w : Wall b) (x : StrongDual ℝ E) :
+    equation b w x = x w.val.rep :=
+  ContinuousLinearMap.apply_apply (w.val.rep : E) x
 
 private theorem apply_eq_zero_iff (p : P) (i : ι p) (x : StrongDual ℝ E) :
     equation b (wallEmbedding b p i) x = 0 ↔ x (b p i) = 0 := by
   obtain ⟨a, ha⟩ := Projectivization.exists_smul_eq_mk_rep ℝ (b p i) ((b p).ne_zero i)
-  change x ((Projectivization.mk ℝ (b p i) _).rep : E) = 0 ↔ _
-  rw [← ha, Units.smul_def]
+  simp only [equation_apply, wallEmbedding, Function.Embedding.coeFn_mk, normalLine, ← ha,
+    Units.smul_def]
   simp
 
 private theorem regular_iff (x : StrongDual ℝ E) :
@@ -210,7 +196,7 @@ private theorem exists_perm (he : ∀ u, normalLine b (τ u) = normalLine b u) (
   let e := flagEquiv b w
   let f : Equiv.Perm {u // normalLine b u = w.val} :=
     τ.subtypeEquiv fun u ↦ by rw [he]
-  refine ⟨e.trans (f.trans e.symm), fun p ↦ ?_⟩
+  refine ⟨e.symm.permCongr f, fun p ↦ ?_⟩
   exact congrArg Subtype.val (e.apply_symm_apply (f (e p)))
 
 end Walls
@@ -230,9 +216,8 @@ private theorem exists_factors (p : P) :
     exact congrArg Subtype.val (wallEquiv_symm b p k)
   choose a ha using h
   refine ⟨fun k ↦ Complex.I * a k, fun x k ↦ ?_⟩
-  rw [← ha, Submodule.imaginaryRestriction_apply, Submodule.coe_smul_of_tower, map_smul,
-    smul_eq_mul, Complex.ofReal_mul, ← mul_assoc]
-  rfl
+  simp only [← ha, map_smul, Submodule.imaginaryRestriction_apply, ContinuousLinearMap.coe_coe,
+    equation_apply, Complex.real_smul, mul_assoc, mul_left_comm (a k : ℂ) Complex.I]
 
 variable [MeasurableSpace V] [BorelSpace V] (μ : Measure V)
   [μ.IsAddLeftInvariant] [IsFiniteMeasureOnCompacts μ]
@@ -283,17 +268,23 @@ private theorem exists_compatible (h : IsCorootFamily b τ c) :
   choose σ hσ using exists_perm b he
   have hzero (w) (p : {p // w ∈ walls b p}) (x : StrongDual ℝ E) (hx : equation b w x = 0) :
       x (b (flagEquiv b w p).val.1 (flagEquiv b w p).val.2) = 0 := by
-    apply (apply_eq_zero_iff b p.val _ x).mp
-    change equation b (wallEmbedding b p.val ((wallEquiv b p.val).symm ⟨w, p.property⟩)) x = 0
-    rw [wallEquiv_symm]
+    let u := (flagEquiv b w p).val
+    have hw : wallEmbedding b u.1 u.2 = w := Subtype.ext (flagEquiv b w p).property
+    apply (apply_eq_zero_iff b u.1 u.2 x).mp
+    rw [hw]
     exact hx
-  have htrans (w : Wall b) : ∃ x, equation b w x = 1 :=
-    SeparatingDual.exists_eq_one (R := ℝ) (x := (w.val.rep : E))
+  have htrans (w : Wall b) : ∃ x, equation b w x = 1 := by
+    simp only [equation_apply]
+    exact SeparatingDual.exists_eq_one (R := ℝ) (x := (w.val.rep : E))
       (fun hz ↦ w.val.rep_ne_zero (Subtype.ext hz))
-  refine ⟨a, σ, ⟨?_, separates b, ?_, h.smooth, ?_⟩, ha⟩
+  refine ⟨a, σ, ⟨?_, ?_, ?_, h.smooth, ?_⟩, ha⟩
   · intro w hw
     obtain ⟨x, hx⟩ := htrans w
     simp [hw] at hx
+  · intro w z hne
+    simp only [equation_apply]
+    exact Projectivization.exists_strongDual_apply_eq_zero_and_apply_ne_zero
+      (Subtype.val_injective.ne hne)
   · intro w p x hx
     obtain ⟨y, hy⟩ := htrans w
     let R := fun u : Σ p, ι p ↦ V.imaginaryRestriction y (b u.1 u.2) *
