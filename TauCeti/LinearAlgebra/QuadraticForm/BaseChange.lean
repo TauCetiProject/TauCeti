@@ -420,11 +420,12 @@ theorem not_anisotropic_baseChange [FaithfulSMul R A] [Module.Flat R M]
 theorem _root_.QuadraticMap.IsTotallyIsotropic.baseChange {Q : QuadraticForm R M}
     {W : Submodule R M} (hW : Q.IsTotallyIsotropic W) :
     (Q.baseChange A).IsTotallyIsotropic (W.baseChange A) := by
-  let f : Q.restrict W →qᵢ Q := ⟨W.subtype, fun _ ↦ rfl⟩
+  let f := Q.subtypeIsometry W
   have h := (QuadraticMap.Isometry.baseChange f A).isTotallyIsotropic_map_iff (T := ⊤) |>.mpr
     (by simp [QuadraticMap.isTotallyIsotropic_iff_restrict_eq_zero.mp hW,
       QuadraticMap.isTotallyIsotropic_iff])
-  rw [← LinearMap.range_eq_map, QuadraticMap.Isometry.baseChange_toLinearMap] at h
+  rw [← LinearMap.range_eq_map, QuadraticMap.Isometry.baseChange_toLinearMap,
+    QuadraticMap.subtypeIsometry_toLinearMap] at h
   rwa [Submodule.baseChange]
 
 /-- A quadratic form taking a unit value still takes a unit value after base change. -/

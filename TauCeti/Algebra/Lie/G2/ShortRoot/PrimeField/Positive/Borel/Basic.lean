@@ -136,7 +136,8 @@ theorem generatedPositiveDefiningIdeal_le_of_upperTriangular_le {l : k}
       (CommAlgCat.of (ZMod 3) Q) := by
     refine (hmem _).mpr fun y hy ↦ ?_
     have h0 : (generatedCoordinateMap k).hom (eGL.hom.hom y) = 0 := by
-      rw [← RingHom.mem_ker, generatedCoordinateMap_ker, HopfIdeal.mem_toIdeal,
+      refine (RingHom.mem_ker (f := RingHomClass.toRingHom (generatedCoordinateMap k).hom)).mp ?_
+      rw [generatedCoordinateMap_ker, HopfIdeal.mem_toIdeal,
         ← baseChangeDefiningIdeal_eq_generatedDefiningIdeal, baseChangeDefiningIdeal_def,
         HopfIdeal.mem_comapOfSurjective]
       exact (_root_.CommHopfAlgCat.inv_hom_apply eGL y).symm ▸ hy

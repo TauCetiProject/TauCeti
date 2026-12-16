@@ -85,7 +85,7 @@ theorem not_exists_eLpNorm_w1p_value_top_le_of_finrank_eq_two (hE : finrank ℝ 
     rw [Opens.coe_top, Measure.restrict_univ]
   have hv := (Lp.memLp (W1p.value u)).mono_measure hμ
   have hg := (Lp.memLp (W1p.gradient u)).mono_measure hμ
-  refine hu ((h u).trans_lt ?_)
+  refine hu ((memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero).2 ((h u).trans_lt ?_))
   exact ENNReal.mul_lt_top ENNReal.coe_lt_top (ENNReal.mul_lt_top
     (ENNReal.rpow_lt_top_of_nonneg (by linarith) hv.eLpNorm_ne_top)
     (ENNReal.rpow_lt_top_of_nonneg hθ0 hg.eLpNorm_ne_top))

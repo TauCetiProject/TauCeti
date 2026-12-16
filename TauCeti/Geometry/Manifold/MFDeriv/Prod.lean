@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 public import TauCeti.Geometry.Manifold.IsManifold.Prod
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.LeftInverse
 import TauCeti.Geometry.Manifold.ExtChartAt
+import TauCeti.Geometry.Manifold.ExtChartAt.Prod
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
@@ -74,6 +75,9 @@ fields on a product manifold.
   `TauCeti.mfderiv_extChartAt_symm_prod_apply` is the same for `mfderiv` without boundary.
 * `TauCeti.mfderiv_extChartAt_symm_prod_modelSpace_apply`: when the second factor is a model
   space, the derivative of the inverse product chart is the identity on that factor.
+* `TauCeti.mdifferentiableOn_modelSpace_prod_iff_differentiableOn`: on a product with a model
+  space, differentiability on a product set inside a chart source is equivalent to Fréchet
+  differentiability of the chart expression.
 * `MDifferentiableAt.hasLeftInverse_mfderiv_fst_prod_iff`: the differential of a
   parameter-preserving map splits exactly when the differential of its slice splits.
 * `MDifferentiableAt.injective_mfderiv_fst_prod_iff`: the differential of a
@@ -592,6 +596,29 @@ theorem mfderiv_extChartAt_symm_prod_modelSpace_apply [IsManifold I 1 M] [I.Boun
   -- unfolding, so `ContinuousLinearMap.id_apply` does not match syntactically; it holds by `rfl`.
   rfl
 
+/-- **Differentiability on a product with a model-space factor, read in a chart.** A map
+`f : E × N → F` from the product of a normed space `E` and a `C¹` manifold `N` into a normed space
+`F` is differentiable on `u ×ˢ v`, for `v` inside the source of the preferred extended chart at
+`y`, if and only if its expression `(x, w) ↦ f (x, (extChartAt J y).symm w)` is Fréchet
+differentiable on `u ×ˢ (extChartAt J y '' v)`. -/
+theorem mdifferentiableOn_modelSpace_prod_iff_differentiableOn [IsManifold J 1 N]
+    {y : N} {u : Set E} {v : Set N} (hv : v ⊆ (extChartAt J y).source) {f : E × N → F} :
+    MDifferentiableOn (𝓘(𝕜, E).prod J) 𝓘(𝕜, F) f (u ×ˢ v) ↔
+      DifferentiableOn 𝕜 (fun p : E × E' ↦ f (p.1, (extChartAt J y).symm p.2))
+        (u ×ˢ (extChartAt J y '' v)) := by
+  have hsub : u ×ˢ v ⊆ (extChartAt (𝓘(𝕜, E).prod J) ((0 : E), y)).source := fun _ hp ↦ by
+    simpa only [extChartAt_prod, PartialEquiv.prod_source, extChartAt_model_space_eq_id,
+      PartialEquiv.refl_source, mem_prod, mem_univ, true_and] using hv hp.2
+  have himg : extChartAt (𝓘(𝕜, E).prod J) ((0 : E), y) '' (u ×ˢ v) =
+      u ×ˢ (extChartAt J y '' v) := by
+    rw [extChartAt_prod_image_prod, extChartAt_model_space_eq_id, PartialEquiv.refl_coe,
+      Set.image_id]
+  rw [mdifferentiableOn_iff_of_subset_source' (y := (0 : F)) hsub
+    (fun _ _ ↦ by simp only [extChartAt_model_space_eq_id, PartialEquiv.refl_source, mem_univ]),
+    himg]
+  simp only [Function.comp_def, extChartAt_prod_symm_apply, extChartAt_model_space_eq_id,
+    PartialEquiv.refl_symm, PartialEquiv.refl_coe, id_eq]
+
 end ExtChartAt
 
 end TauCeti
@@ -712,18 +739,18 @@ theorem MDifferentiableAt.mfderiv_apply_inl_eq_of_eventuallyEq {τ : M × M' →
 /-- The differentials of two families inverse to each other at each parameter: if
 `ψ x (φ x y) = y` for all `x` and `y`, then the differential of `(x, w) ↦ ψ x w` at
 `(x, φ x y)` undoes that of `(x, y) ↦ φ x y` at `(x, y)`, keeping the parameter direction `μ`. -/
-theorem MDifferentiableAt.mfderiv_uncurry_apply_mfderiv_uncurry_apply {φ ψ : M → M' → M'}
-    {w : M'} (hψ : MDifferentiableAt (I.prod I') I' (Function.uncurry ψ) (x, w))
-    (hφ : MDifferentiableAt (I.prod I') I' (Function.uncurry φ) (x, y))
+theorem MDifferentiableAt.mfderiv_uncurry_apply_mfderiv_uncurry_apply {φ : M → M' → N}
+    {ψ : M → N → M'} {w : N} (hψ : MDifferentiableAt (I.prod J) I' (Function.uncurry ψ) (x, w))
+    (hφ : MDifferentiableAt (I.prod I') J (Function.uncurry φ) (x, y))
     (hψφ : ∀ x y, ψ x (φ x y) = y) (hw : φ x y = w) (μ : TangentSpace I x)
     (v : TangentSpace I' y) :
-    mfderiv (I.prod I') I' (Function.uncurry ψ) (x, w)
-      (μ, mfderiv (I.prod I') I' (Function.uncurry φ) (x, y) (μ, v)) = v := by
+    mfderiv (I.prod J) I' (Function.uncurry ψ) (x, w)
+      (μ, mfderiv (I.prod I') J (Function.uncurry φ) (x, y) (μ, v)) = v := by
   subst hw
   -- `uncurry ψ ∘ (x, y) ↦ (x, φ x y)` is the second projection; compare their derivatives.
-  have hG : HasMFDerivAt (I.prod I') (I.prod I') (fun p : M × M' ↦ (p.1, φ p.1 p.2)) (x, y)
+  have hG : HasMFDerivAt (I.prod I') (I.prod J) (fun p : M × M' ↦ (p.1, φ p.1 p.2)) (x, y)
       ((ContinuousLinearMap.fst 𝕜 (TangentSpace I x) (TangentSpace I' y)).prod
-        (mfderiv (I.prod I') I' (Function.uncurry φ) (x, y))) :=
+        (mfderiv (I.prod I') J (Function.uncurry φ) (x, y))) :=
     (hasMFDerivAt_fst _).prodMk hφ.hasMFDerivAt
   have hc := hψ.hasMFDerivAt.comp (x, y) hG
   rw [show Function.uncurry ψ ∘ (fun p : M × M' ↦ (p.1, φ p.1 p.2)) = Prod.snd from

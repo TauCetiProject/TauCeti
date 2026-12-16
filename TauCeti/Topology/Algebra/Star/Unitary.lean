@@ -39,6 +39,7 @@ from; see `TauCeti/Geometry/Lie/Subgroup/Unitary/Basic.lean`.
   isomorphic, as a topological group, to the unitary elements;
   `TauCeti.unitarySubgroupUnitsContinuousMulEquiv_apply` and
   `TauCeti.unitarySubgroupUnitsContinuousMulEquiv_symm_apply` identify its maps.
+* `TauCeti.continuous_unitaryEquivOfEq`, `TauCeti.continuous_unitaryEquivOfEq_symm`: continuity.
 * `Unitary.continuous_toUnits`: the unitary-to-units homomorphism is continuous.
 * `TauCeti.mem_unitary_units_iff`: a unit is unitary exactly when its underlying element is.
 * `TauCeti.isClosed_unitarySubgroup_units`: the unitary subgroup of `Mˣ` is closed.
@@ -103,6 +104,18 @@ theorem unitarySubgroupUnitsContinuousMulEquiv_symm_apply {M : Type*} [Monoid M]
     [TopologicalSpace M] [ContinuousStar M] (u : unitary M) :
     (unitarySubgroupUnitsContinuousMulEquiv M).symm u = unitarySubgroupUnitsEquiv.symm u := by
   rfl
+
+/-- The identification `TauCeti.unitaryEquivOfEq` of `H` with `unitary M` is continuous. -/
+theorem continuous_unitaryEquivOfEq {M : Type*} [Monoid M] [StarMul M] [TopologicalSpace M]
+    {H : Subgroup Mˣ} (h : H = unitarySubgroup Mˣ) : Continuous (unitaryEquivOfEq h) := by
+  simp only [continuous_induced_rng, Function.comp_def, coe_unitaryEquivOfEq]; fun_prop
+
+/-- The inverse of `TauCeti.unitaryEquivOfEq`, from `unitary M` onto `H`, is continuous. -/
+theorem continuous_unitaryEquivOfEq_symm {M : Type*} [Monoid M] [StarMul M] [TopologicalSpace M]
+    [ContinuousStar M] {H : Subgroup Mˣ} (h : H = unitarySubgroup Mˣ) :
+    Continuous (unitaryEquivOfEq h).symm := by
+  subst h
+  exact (unitarySubgroupUnitsContinuousMulEquiv M).symm.continuous.congr fun _ ↦ by ext; simp
 
 /-- A unit of a star monoid is unitary exactly when its underlying element is unitary. -/
 @[simp]

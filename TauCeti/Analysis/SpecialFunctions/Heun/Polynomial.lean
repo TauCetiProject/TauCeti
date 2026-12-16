@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.SpecialFunctions.Heun.FHomotopic
 public import TauCeti.Analysis.SpecialFunctions.Heun.LocalSolution
 public import TauCeti.RingTheory.Polynomial.ThreeTermRecurrence
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Analysis.Matrix.Eigenvalues.Jacobi
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
@@ -29,6 +31,17 @@ of `Mₙ` are positive, and the `n + 1` eigenvalues are real and simple. For rea
 `β > 0` and real `γ` the same follows from the case `1 - a < 0`: `Mₙ` is the matrix of Heun's
 operator on the polynomials of degree at most `n`, and the reflection `z ↦ 1 - z` carries the
 polynomial solutions with `(a, q; -n, β, γ, δ)` to those with `(1 - a, αβ - q; -n, β, δ, γ)`.
+
+The same matrix governs every polynomial solution, not only `Hl`: Heun's equation has a nonzero
+polynomial solution of degree `n` only if `α = -n` or `β = -n` (its exponent `-n` at `∞` is one
+of `α`, `β`). It has a nonzero polynomial solution exactly when, for some `n` with `α = -n` or
+`β = -n`, `q` is moreover an eigenvalue of `Mₙ`, with no condition on `a` or `γ`; the eigenvalue
+condition only gives a solution of degree at most `n`, since for resonant parameters (`α` or `β`
+also in `{0, -1, …, -(n - 1)}`) the degree can be smaller. Multiplying by the powers
+`z ^ (1 - γ)`, `(z - 1) ^ (1 - δ)` and `(z - a) ^ (1 - ε)` (the F-homotopic transformations)
+gives Ronveaux's eight classes of solutions `z ^ σ₀ (z - 1) ^ σ₁ (z - a) ^ σ_a p(z)` with `p` a
+polynomial: each class is the polynomial problem for transformed parameters, and its solutions
+have exponent `-(σ₀ + σ₁ + σ_a + n)` at `∞`, which must be `α` or `β`.
 
 ## Main definitions
 
@@ -58,11 +71,27 @@ polynomial solutions with `(a, q; -n, β, γ, δ)` to those with `(1 - a, αβ -
   `δ`, the characteristic polynomial of `Mₙ` with `α = -n` has `n + 1` real simple roots.
 * `TauCeti.heunPolyMatrix_eigenvalues_real_of_one_lt`: the same for real `a > 1`, `δ > 0`,
   `β > 0` and real `γ`.
+* `TauCeti.IsHeunSolutionOn.eq_neg_natDegree_or_eq_neg_natDegree`: a nonzero polynomial
+  solution of degree `n` has `α = -n` or `β = -n`.
+* `TauCeti.exists_isHeunSolutionOn_eval_iff`: Heun's equation has a nonzero polynomial solution
+  if and only if `α = -n` or `β = -n` and `det(q - Mₙ) = 0` for some `n`.
+* `TauCeti.eval_charpoly_heunPolyMatrix_eq_zero_iff_exists_isHeunSolutionOn`: for `α = -n` or
+  `β = -n`, `det(q - Mₙ) = 0` if and only if there is a nonzero polynomial solution of degree at
+  most `n`.
+* `TauCeti.isHeunSolutionOn_one_iff`: the constant `1` is a solution if and only if `q = 0` and
+  `αβ = 0`.
+* `TauCeti.exists_isHeunSolutionOn_fHomotopicComp_eval_iff`: the eight classes, each the
+  polynomial problem for the parameters of an F-homotopic transformation.
+* `TauCeti.eval_charpoly_heunPolyMatrix_eq_zero_iff_exists_isHeunSolutionOn_fHomotopicComp`: the
+  same for a given `n`, with the degree bound.
+* `TauCeti.IsHeunSolutionOn.eq_neg_or_eq_neg_of_fHomotopicComp`: the exponent
+  `-(σ₀ + σ₁ + σ_a + n)` at `∞` of a solution of class `σ` is `α` or `β` (Ronveaux's table
+  (3.6.9)).
 
 ## References
 
 * A. Ronveaux (ed.), *Heun's Differential Equations*, Oxford University Press, 1995, Part A,
-  §3.3, (3.3.10)–(3.3.11), p. 36, and §3.6, (3.6.1)–(3.6.6), pp. 41–43.
+  §3.3, (3.3.10)–(3.3.11), p. 36, and §3.6, (3.6.1)–(3.6.9), pp. 41–44.
 * G. Kristensson, *Second Order Differential Equations*, Springer, 2010, (8.7) and §8.3, p. 146.
 * *NIST Digital Library of Mathematical Functions*, 31.3.6, 31.5.1–31.5.2 and 31.10.4.
 
@@ -182,9 +211,7 @@ theorem heunLocalCoeff_eq_zero_of_lt {n : ℕ} (hγ : ∀ j ≤ n, γ ≠ -(j : 
   · obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_lt hj
     exact heunLocalCoeff_zero_left_succ _
   have h₁ := (eval_charpoly_heunPolyMatrix_eq_zero_iff ha hγ).1 hq
-  have hP : heunP α β (n + 1) = 0 := by
-    rw [heunP_add_one]
-    rcases hαβ with rfl | rfl <;> simp
+  have hP : heunP α β (n + 1) = 0 := (heunP_add_one_eq_zero_iff α β n).2 hαβ
   refine heunLocalCoeff_eq_zero_of_le h₁ ?_ hj
   rw [heunLocalCoeff_add_two, h₁, hP]
   simp
@@ -224,8 +251,7 @@ theorem heunLocal_polynomial_iff (ha : a ≠ 0) (hγ : ∀ n : ℕ, γ ≠ -n) :
       · exact hn j hj
   have hP := (mul_eq_zero.1 (heunP_mul_heunLocalCoeff_eq_zero (heunR_ne_zero ha (hγ (n + 1)))
     (hn _ (by omega)) (hn _ (by omega)))).resolve_right hcn
-  rw [heunP_add_one, mul_eq_zero] at hP
-  exact ⟨n, hP.imp (fun h ↦ by linear_combination h) (fun h ↦ by linear_combination h),
+  exact ⟨n, (heunP_add_one_eq_zero_iff α β n).1 hP,
     (eval_charpoly_heunPolyMatrix_eq_zero_iff ha fun j _ ↦ hγ j).2 (hn _ n.lt_succ_self)⟩
 
 /-- Two consecutive coefficients `cₘ`, `cₘ₊₁` of `Hl` do not both vanish when `R₁, …, Rₘ` and
@@ -394,9 +420,7 @@ with `(a, q; α, β, γ, δ)` gives the polynomial solution `p(1 - z)` with
 theorem eval_charpoly_heunPolyMatrix_one_sub_eq_zero_iff {n : ℕ} (hαβ : α = -n ∨ β = -n)
     (q : ℂ) : (heunPolyMatrix (1 - a) α β δ γ n).charpoly.eval (α * β - q) = 0 ↔
       (heunPolyMatrix a α β γ δ n).charpoly.eval q = 0 := by
-  have hP : heunP α β (n + 1) = 0 := by
-    rw [heunP_add_one]
-    rcases hαβ with rfl | rfl <;> simp
+  have hP : heunP α β (n + 1) = 0 := (heunP_add_one_eq_zero_iff α β n).2 hαβ
   rw [eval_charpoly_heunPolyMatrix_eq_zero_iff_exists hP,
     eval_charpoly_heunPolyMatrix_eq_zero_iff_exists hP]
   refine ⟨exists_heunPolyOp_eq_of_one_sub, fun h ↦ ?_⟩
@@ -468,5 +492,184 @@ theorem heunPolyMatrix_eigenvalues_real_of_one_lt {a β δ : ℝ} (γ : ℝ) (ha
     hmono.injective (Complex.ofReal_injective h)
   exact eq_prod_X_sub_C_of_monic_of_isRoot (s := univ) (Matrix.charpoly_monic _)
     (by simp [Matrix.charpoly_natDegree_eq_dim]) hinj.injOn fun i _ ↦ hroot i
+
+/-! ### Polynomial solutions and the eight classes -/
+
+/-- On a set avoiding `0`, `1` and `a`, a polynomial `p` solves Heun's equation exactly where
+`D_z p - q p` vanishes: Heun's equation multiplied by `z(z - 1)(z - a)` is `D_z p = q p`. -/
+private theorem isHeunSolutionOn_eval_iff_forall {p : ℂ[X]} {U : Set ℂ} (h₀ : 0 ∉ U)
+    (h₁ : 1 ∉ U) (ha : a ∉ U) :
+    IsHeunSolutionOn a q α β γ δ (fun z ↦ p.eval z) U ↔
+      ∀ z ∈ U, (heunPolyOp a α β γ δ p - C q * p).eval z = 0 := by
+  have hd : deriv (fun z ↦ p.eval z) = fun z ↦ p.derivative.eval z := funext fun _ ↦ p.deriv
+  rw [isHeunSolutionOn_iff, and_iff_right p.differentiable.differentiableOn, hd]
+  refine forall₂_congr fun z hz ↦ ?_
+  have hz₀ : z ≠ 0 := ne_of_mem_of_not_mem hz h₀
+  have hz₁ : z - 1 ≠ 0 := sub_ne_zero.2 (ne_of_mem_of_not_mem hz h₁)
+  have hza : z - a ≠ 0 := sub_ne_zero.2 (ne_of_mem_of_not_mem hz ha)
+  have key : p.derivative.derivative.eval z + (γ / z + δ / (z - 1) + heunEps α β γ δ / (z - a))
+      * p.derivative.eval z + (α * β * z - q) / (z * (z - 1) * (z - a)) * p.eval z =
+      (heunPolyOp a α β γ δ p - C q * p).eval z / (z * (z - 1) * (z - a)) := by
+    simp only [heunPolyOp, eval_sub, eval_add, eval_mul, eval_C, eval_X, eval_one]
+    field_simp
+    ring
+  rw [Polynomial.deriv, key, div_eq_zero_iff, or_iff_left (by simp [hz₀, hz₁, hza])]
+
+/-- On an infinite set avoiding `0`, `1` and `a`, a polynomial `p` solves Heun's equation if and
+only if `D_z p = q p`. -/
+private theorem isHeunSolutionOn_eval_iff {p : ℂ[X]} {U : Set ℂ} (hU : U.Infinite) (h₀ : 0 ∉ U)
+    (h₁ : 1 ∉ U) (ha : a ∉ U) :
+    IsHeunSolutionOn a q α β γ δ (fun z ↦ p.eval z) U ↔ heunPolyOp a α β γ δ p = C q * p := by
+  rw [isHeunSolutionOn_eval_iff_forall h₀ h₁ ha, ← sub_eq_zero]
+  exact ⟨fun h ↦ eq_zero_of_infinite_isRoot _ (hU.mono fun y hy ↦ h y hy),
+    fun h z _ ↦ by rw [h, eval_zero]⟩
+
+/-- If `D_z p = q p` for a nonzero polynomial `p` of degree `n`, then `Pₙ₊₁ = 0`: the coefficient
+of `Xⁿ⁺¹` in `D_z p - q p` is `Pₙ₊₁` times the leading coefficient of `p`. -/
+private theorem heunP_natDegree_add_one_eq_zero {p : ℂ[X]} (hp : p ≠ 0)
+    (h : heunPolyOp a α β γ δ p = C q * p) : heunP α β (p.natDegree + 1) = 0 := by
+  have hc := congrArg (fun r : ℂ[X] ↦ r.coeff (p.natDegree + 1)) h
+  have h₂ : p.coeff (p.natDegree + 2) = 0 := coeff_eq_zero_of_natDegree_lt (by omega)
+  simp only [coeff_heunPolyOp_succ, coeff_C_mul, coeff_natDegree_succ_eq_zero, h₂] at hc
+  simpa [leadingCoeff_ne_zero.2 hp] using hc
+
+/-- **The exponent at `∞` of a polynomial solution** (Ronveaux Part A, §3.6): if a nonzero
+polynomial `p` of degree `n` solves Heun's equation on an infinite set avoiding `0`, `1` and `a`,
+then `α = -n` or `β = -n`. Since `p(z)` behaves like `z ^ n = z ^ (-(-n))` at `∞`, this says
+that `-n` is one of the exponents `α`, `β` there. -/
+theorem IsHeunSolutionOn.eq_neg_natDegree_or_eq_neg_natDegree {p : ℂ[X]} {U : Set ℂ}
+    (h : IsHeunSolutionOn a q α β γ δ (fun z ↦ p.eval z) U) (hU : U.Infinite) (h₀ : 0 ∉ U)
+    (h₁ : 1 ∉ U) (ha : a ∉ U) (hp : p ≠ 0) :
+    α = -p.natDegree ∨ β = -p.natDegree :=
+  (heunP_add_one_eq_zero_iff α β _).1
+    (heunP_natDegree_add_one_eq_zero hp ((isHeunSolutionOn_eval_iff hU h₀ h₁ ha).1 h))
+
+/-- **Polynomial solutions of degree at most `n`** (Ronveaux Part A, §3.6, (3.6.1)–(3.6.5)): if
+`α = -n` or `β = -n`, then `q` is an eigenvalue of `Mₙ` if and only if Heun's equation with
+`(a, q; α, β, γ, δ)` has a nonzero polynomial solution of degree at most `n` on an infinite set
+avoiding `0`, `1` and `a`. There is no hypothesis on `a` or `γ`. -/
+theorem eval_charpoly_heunPolyMatrix_eq_zero_iff_exists_isHeunSolutionOn {n : ℕ} {U : Set ℂ}
+    (hαβ : α = -n ∨ β = -n) (hU : U.Infinite) (h₀ : 0 ∉ U) (h₁ : 1 ∉ U) (ha : a ∉ U) :
+    (heunPolyMatrix a α β γ δ n).charpoly.eval q = 0 ↔
+      ∃ p : ℂ[X], p ≠ 0 ∧ p.natDegree ≤ n ∧ IsHeunSolutionOn a q α β γ δ (fun z ↦ p.eval z) U := by
+  simp_rw [isHeunSolutionOn_eval_iff hU h₀ h₁ ha]
+  exact eval_charpoly_heunPolyMatrix_eq_zero_iff_exists
+    ((heunP_add_one_eq_zero_iff α β n).2 hαβ) q
+
+/-- **Polynomial solutions of Heun's equation** (Ronveaux Part A, §3.6, (3.6.1)–(3.6.5)): on an
+infinite set avoiding `0`, `1` and `a`, Heun's equation with `(a, q; α, β, γ, δ)` has a nonzero
+polynomial solution if and only if `α` or `β` is a nonpositive integer `-n` and `q` is an
+eigenvalue of `Mₙ`. This equivalence does not record the degree; for a given `n`,
+`TauCeti.eval_charpoly_heunPolyMatrix_eq_zero_iff_exists_isHeunSolutionOn` gives a solution of
+degree at most `n` (not necessarily exactly `n`). Unlike `TauCeti.heunLocal_polynomial_iff`,
+which is about the local solution `Hl` and needs `a ≠ 0` and `γ ∉ {0, -1, -2, …}`, there is no
+hypothesis on the parameters, and the polynomial need not be normalized at `0`. -/
+theorem exists_isHeunSolutionOn_eval_iff {U : Set ℂ} (hU : U.Infinite) (h₀ : 0 ∉ U) (h₁ : 1 ∉ U)
+    (ha : a ∉ U) :
+    (∃ p : ℂ[X], p ≠ 0 ∧ IsHeunSolutionOn a q α β γ δ (fun z ↦ p.eval z) U) ↔
+      ∃ n : ℕ, (α = -n ∨ β = -n) ∧ (heunPolyMatrix a α β γ δ n).charpoly.eval q = 0 := by
+  simp_rw [isHeunSolutionOn_eval_iff hU h₀ h₁ ha]
+  constructor
+  · rintro ⟨p, hp, hL⟩
+    have hP := heunP_natDegree_add_one_eq_zero hp hL
+    exact ⟨p.natDegree, (heunP_add_one_eq_zero_iff α β _).1 hP,
+      (eval_charpoly_heunPolyMatrix_eq_zero_iff_exists hP q).2 ⟨p, hp, le_rfl, hL⟩⟩
+  · rintro ⟨n, hαβ, hq⟩
+    obtain ⟨p, hp, -, hL⟩ := (eval_charpoly_heunPolyMatrix_eq_zero_iff_exists
+      ((heunP_add_one_eq_zero_iff α β n).2 hαβ) q).1 hq
+    exact ⟨p, hp, hL⟩
+
+/-- The constant `1` solves Heun's equation on an infinite set avoiding `0`, `1` and `a` if and
+only if `q = 0` and `αβ = 0`: the case `n = 0` of the polynomial problem, where `M₀ = (0)`. -/
+theorem isHeunSolutionOn_one_iff {U : Set ℂ} (hU : U.Infinite) (h₀ : 0 ∉ U) (h₁ : 1 ∉ U)
+    (ha : a ∉ U) :
+    IsHeunSolutionOn a q α β γ δ (fun _ ↦ 1) U ↔ q = 0 ∧ α * β = 0 := by
+  have h := isHeunSolutionOn_eval_iff (p := 1) (q := q) (α := α) (β := β) (γ := γ) (δ := δ) hU
+    h₀ h₁ ha
+  simp only [eval_one, heunPolyOp, derivative_one, derivative_zero, mul_zero, zero_add, add_zero,
+    mul_one] at h
+  rw [h]
+  refine ⟨fun h ↦ ⟨?_, ?_⟩, fun ⟨hq, hαβ⟩ ↦ by simp [hq, hαβ]⟩
+  · simpa using (congrArg (fun r : ℂ[X] ↦ r.coeff 0) h).symm
+  · simpa using congrArg (fun r : ℂ[X] ↦ r.coeff 1) h
+
+/-- **The eight classes of polynomial-type solutions** (Ronveaux Part A, §3.6, (3.6.2) and the
+table (3.6.9)). Let `(q', α', β', γ', δ') = TauCeti.heunFHomotopicComp a b (q, α, β, γ, δ)` be the
+parameters of the F-homotopic transformation selected by `b = (b₀, b₁, b_a)`, and let `U` be a
+nonempty open set avoiding `0`, `1` and `a`, on which `z` lies in the slit plane if `b₀`, `z - 1`
+does if `b₁` and `z - a` does if `b_a`. Heun's equation with `(a, q; α, β, γ, δ)` has a solution on
+`U` of the form `z ^ σ₀ (z - 1) ^ σ₁ (z - a) ^ σ_a p(z)` with `p` a nonzero polynomial and the
+exponent `σ₀ = 1 - γ` if `b₀` and `σ₀ = 0` otherwise (likewise `σ₁ ∈ {1 - δ, 0}`,
+`σ_a ∈ {1 - ε, 0}`) if and only if `α'` or `β'` is a nonpositive integer `-n` and `q'` is an
+eigenvalue of `Mₙ(a; α', β', γ', δ')`: each class is the polynomial problem for the transformed
+parameters. For a given `n`, the degree bound `p.natDegree ≤ n` is
+`TauCeti.eval_charpoly_heunPolyMatrix_eq_zero_iff_exists_isHeunSolutionOn_fHomotopicComp`. -/
+theorem exists_isHeunSolutionOn_fHomotopicComp_eval_iff (b : Bool × Bool × Bool) {U : Set ℂ}
+    (hU : IsOpen U) (hne : U.Nonempty) (h₀ : 0 ∉ U) (h₁ : 1 ∉ U) (ha : a ∉ U)
+    (hs₀ : b.1 → U ⊆ Complex.slitPlane) (hs₁ : b.2.1 → ∀ z ∈ U, z - 1 ∈ Complex.slitPlane)
+    (hsa : b.2.2 → ∀ z ∈ U, z - a ∈ Complex.slitPlane) :
+    (∃ p : ℂ[X], p ≠ 0 ∧ IsHeunSolutionOn a q α β γ δ (fun z ↦ (if b.1 then z ^ (1 - γ) else 1)
+        * (if b.2.1 then (z - 1) ^ (1 - δ) else 1)
+        * (if b.2.2 then (z - a) ^ (1 - heunEps α β γ δ) else 1) * p.eval z) U) ↔
+      ∃ n : ℕ, ((heunFHomotopicComp a b (q, α, β, γ, δ)).2.1 = -n ∨
+          (heunFHomotopicComp a b (q, α, β, γ, δ)).2.2.1 = -n) ∧
+        (heunPolyMatrix a (heunFHomotopicComp a b (q, α, β, γ, δ)).2.1
+          (heunFHomotopicComp a b (q, α, β, γ, δ)).2.2.1
+          (heunFHomotopicComp a b (q, α, β, γ, δ)).2.2.2.1
+          (heunFHomotopicComp a b (q, α, β, γ, δ)).2.2.2.2 n).charpoly.eval
+          (heunFHomotopicComp a b (q, α, β, γ, δ)).1 = 0 := by
+  simp_rw [isHeunSolutionOn_fHomotopicComp_iff (w := fun z ↦ eval z _) b hU h₀ h₁ ha hs₀ hs₁ hsa]
+  exact exists_isHeunSolutionOn_eval_iff (infinite_of_mem_nhds _ (hU.mem_nhds hne.some_mem))
+    h₀ h₁ ha
+
+/-- **The eight classes, with a degree bound**: with `(q', α', β', γ', δ')`, `b` and `U` as in
+`TauCeti.exists_isHeunSolutionOn_fHomotopicComp_eval_iff`, if `α' = -n` or `β' = -n`, then `q'` is
+an eigenvalue of `Mₙ(a; α', β', γ', δ')` if and only if Heun's equation with
+`(a, q; α, β, γ, δ)` has a solution `z ^ σ₀ (z - 1) ^ σ₁ (z - a) ^ σ_a p(z)` on `U` with `p` a
+nonzero polynomial of degree at most `n`. -/
+theorem eval_charpoly_heunPolyMatrix_eq_zero_iff_exists_isHeunSolutionOn_fHomotopicComp
+    (b : Bool × Bool × Bool) {n : ℕ} {U : Set ℂ}
+    (hαβ : (heunFHomotopicComp a b (q, α, β, γ, δ)).2.1 = -n ∨
+      (heunFHomotopicComp a b (q, α, β, γ, δ)).2.2.1 = -n)
+    (hU : IsOpen U) (hne : U.Nonempty) (h₀ : 0 ∉ U) (h₁ : 1 ∉ U) (ha : a ∉ U)
+    (hs₀ : b.1 → U ⊆ Complex.slitPlane) (hs₁ : b.2.1 → ∀ z ∈ U, z - 1 ∈ Complex.slitPlane)
+    (hsa : b.2.2 → ∀ z ∈ U, z - a ∈ Complex.slitPlane) :
+    (heunPolyMatrix a (heunFHomotopicComp a b (q, α, β, γ, δ)).2.1
+        (heunFHomotopicComp a b (q, α, β, γ, δ)).2.2.1
+        (heunFHomotopicComp a b (q, α, β, γ, δ)).2.2.2.1
+        (heunFHomotopicComp a b (q, α, β, γ, δ)).2.2.2.2 n).charpoly.eval
+        (heunFHomotopicComp a b (q, α, β, γ, δ)).1 = 0 ↔
+      ∃ p : ℂ[X], p ≠ 0 ∧ p.natDegree ≤ n ∧
+        IsHeunSolutionOn a q α β γ δ (fun z ↦ (if b.1 then z ^ (1 - γ) else 1)
+          * (if b.2.1 then (z - 1) ^ (1 - δ) else 1)
+          * (if b.2.2 then (z - a) ^ (1 - heunEps α β γ δ) else 1) * p.eval z) U := by
+  simp_rw [isHeunSolutionOn_fHomotopicComp_iff (w := fun z ↦ eval z _) b hU h₀ h₁ ha hs₀ hs₁ hsa]
+  exact eval_charpoly_heunPolyMatrix_eq_zero_iff_exists_isHeunSolutionOn hαβ
+    (infinite_of_mem_nhds _ (hU.mem_nhds hne.some_mem)) h₀ h₁ ha
+
+/-- **The exponent at `∞` of a solution of polynomial type** (Ronveaux Part A, (3.6.2) and the
+table (3.6.9)): if `z ^ σ₀ (z - 1) ^ σ₁ (z - a) ^ σ_a p(z)`, with `p` a nonzero polynomial of degree
+`n` and each `σ` one of the two exponents `0` and `1 - γ`, `1 - δ`, `1 - ε` at its singular point
+(`σ` is the second exponent, which may also be zero, if `b` selects that point), solves Heun's
+equation on a set `U` as in `TauCeti.exists_isHeunSolutionOn_fHomotopicComp_eval_iff`, then `α` or
+`β` equals `-(σ₀ + σ₁ + σ_a + n)`, the exponent of the solution at `∞`. For instance a solution
+`z ^ (1 - γ) p(z)` (class II) needs `γ - α = n + 1` or `γ - β = n + 1`. -/
+theorem IsHeunSolutionOn.eq_neg_or_eq_neg_of_fHomotopicComp (b : Bool × Bool × Bool)
+    {p : ℂ[X]} {U : Set ℂ}
+    (h : IsHeunSolutionOn a q α β γ δ (fun z ↦ (if b.1 then z ^ (1 - γ) else 1)
+        * (if b.2.1 then (z - 1) ^ (1 - δ) else 1)
+        * (if b.2.2 then (z - a) ^ (1 - heunEps α β γ δ) else 1) * p.eval z) U)
+    (hU : IsOpen U) (hne : U.Nonempty) (h₀ : 0 ∉ U) (h₁ : 1 ∉ U) (ha : a ∉ U)
+    (hs₀ : b.1 → U ⊆ Complex.slitPlane) (hs₁ : b.2.1 → ∀ z ∈ U, z - 1 ∈ Complex.slitPlane)
+    (hsa : b.2.2 → ∀ z ∈ U, z - a ∈ Complex.slitPlane) (hp : p ≠ 0) :
+    α = -((if b.1 then 1 - γ else 0) + (if b.2.1 then 1 - δ else 0)
+        + (if b.2.2 then 1 - heunEps α β γ δ else 0) + p.natDegree) ∨
+      β = -((if b.1 then 1 - γ else 0) + (if b.2.1 then 1 - δ else 0)
+        + (if b.2.2 then 1 - heunEps α β γ δ else 0) + p.natDegree) := by
+  have h' := ((isHeunSolutionOn_fHomotopicComp_iff (w := fun z ↦ eval z p) b hU h₀ h₁ ha hs₀ hs₁
+    hsa).1 h).eq_neg_natDegree_or_eq_neg_natDegree
+      (infinite_of_mem_nhds _ (hU.mem_nhds hne.some_mem)) h₀ h₁ ha hp
+  rw [heunFHomotopicComp_snd_fst, heunFHomotopicComp_snd_snd_fst] at h'
+  exact h'.imp (fun h ↦ by linear_combination h) fun h ↦ by linear_combination h
 
 end TauCeti

@@ -182,7 +182,6 @@ private lemma twistedHomologyπ_comp_coefficientMap_comp_twistedCellularCyclesι
   erw [TopPair.twistedHomologyπ_comp_twistedHomologyCoefficientMap_assoc,
     twistedHomologyπ_comp_twistedCellularCyclesι,
     TopPair.twistedHomologyπ_comp_twistedHomologyCoefficientMap]
-  rfl
 
 /-- **The cellular differential factors through the base pair**: it is the connecting morphism
 `Hₙ₊₁(Xⁿ⁺¹, Xⁿ; L) ⟶ Hₙ(Xⁿ, X⁻¹; L)` of the triple `(Xⁿ⁺¹, Xⁿ, X⁻¹)` followed by the map

@@ -8,7 +8,10 @@ module
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.RingTheory.PowerSeries.WeierstrassPreparation
+public import TauCeti.RingTheory.Localization.Away.Units
 public import TauCeti.RingTheory.PowerSeries.Dvd
+
+import TauCeti.RingTheory.PowerSeries.Ideal
 
 /-!
 # Weierstrass preparation with a uniformiser power over a discrete valuation ring
@@ -42,7 +45,10 @@ valuation ring of a normed field; the valuation ring of a complete discretely va
 special case `O = Valuation.integer v`.
 
 Both invariants are additive on products of nonzero series: after dividing out the uniformiser
-powers, this is additivity of the order on the domain `k⟦X⟧`.
+powers, this is additivity of the order on the domain `k⟦X⟧`. In particular they are invariant
+under multiplication by units. The μ-invariant is the multiplicity of the prime `C π`, so two
+series are associated exactly when they have the same μ-invariant and become associated after
+inverting `π`: the units gained by inverting `π` are its powers, which shift the μ-invariant.
 
 ## Main definitions
 
@@ -60,6 +66,9 @@ powers, this is additivity of the order on the domain `k⟦X⟧`.
 * `PowerSeries.C_pow_mul_unit_mul_inj`: uniqueness of the exponent, the unit and the distinguished
   polynomial.
 * `PowerSeries.muInvariant_mul`, `PowerSeries.lambdaInvariant_mul`: additivity on products.
+* `PowerSeries.emultiplicity_C_eq_muInvariant`: `μ(f)` is the multiplicity of `C π` in `f`.
+* `PowerSeries.associated_iff_associated_algebraMap_and_muInvariant_eq`: `f` and `g` are
+  associated exactly when they are associated in `O⟦X⟧[1/π]` and `μ(f) = μ(g)`.
 
 ## References
 
@@ -292,5 +301,42 @@ theorem lambdaInvariant_mul {f g : O⟦X⟧} (hf : f ≠ 0) (hg : g ≠ 0) :
     rw [← order_map_residue_eq_lambdaInvariant hfg₀, ← order_map_residue_eq_lambdaInvariant hf₀,
       ← order_map_residue_eq_lambdaInvariant hg₀, map_mul, order_mul]
   exact_mod_cast key
+
+/-- Associated power series have the same μ-invariant. -/
+theorem _root_.Associated.muInvariant_eq {f g : O⟦X⟧} (h : Associated f g) :
+    f.muInvariant = g.muInvariant := by
+  obtain ⟨u, rfl⟩ := h
+  rw [muInvariant_mul, muInvariant_eq_zero_of_isUnit u.isUnit, add_zero]
+
+/-- Associated power series have the same λ-invariant. -/
+theorem _root_.Associated.lambdaInvariant_eq {f g : O⟦X⟧} (h : Associated f g) :
+    f.lambdaInvariant = g.lambdaInvariant := by
+  obtain ⟨u, rfl⟩ := h
+  rcases eq_or_ne f 0 with rfl | hf
+  · rw [zero_mul]
+  rw [lambdaInvariant_mul hf u.ne_zero, lambdaInvariant_eq_zero_of_isUnit u.isUnit, add_zero]
+
+/-- For a uniformiser `π`, the μ-invariant of `f` is the multiplicity of the prime `C π` in `f`. -/
+theorem emultiplicity_C_eq_muInvariant {π : O} (hπ : Irreducible π) (f : O⟦X⟧) :
+    emultiplicity (C π) f = f.muInvariant :=
+  ENat.eq_of_forall_natCast_le_iff fun n ↦ by
+    rw [← pow_dvd_iff_le_emultiplicity, ← map_pow, C_pow_dvd_iff_le_muInvariant hπ]
+
+/-- Two power series over a discrete valuation ring are associated exactly when they become
+associated after inverting a uniformiser `π` and have the same μ-invariant. -/
+theorem associated_iff_associated_algebraMap_and_muInvariant_eq {π : O} (hπ : Irreducible π)
+    (S : Type*) [CommSemiring S] [Algebra O⟦X⟧ S] [IsLocalization.Away (C π) S] {f g : O⟦X⟧} :
+    Associated f g ↔ Associated (algebraMap O⟦X⟧ S f) (algebraMap O⟦X⟧ S g) ∧
+      f.muInvariant = g.muInvariant := by
+  rcases eq_or_ne f 0 with rfl | hf
+  · refine ⟨fun h ↦ ⟨h.map _, h.muInvariant_eq⟩, fun ⟨_, h⟩ ↦ ?_⟩
+    rw [muInvariant_zero, eq_comm, muInvariant_eq_top_iff] at h
+    rw [h]
+  have hfin : FiniteMultiplicity (C π) f := by
+    rw [← emultiplicity_lt_top, emultiplicity_C_eq_muInvariant hπ, lt_top_iff_ne_top,
+      Ne, muInvariant_eq_top_iff]
+    exact hf
+  rw [(prime_C_iff.2 hπ.prime).associated_iff_associated_algebraMap_and_emultiplicity_eq S hfin,
+    emultiplicity_C_eq_muInvariant hπ, emultiplicity_C_eq_muInvariant hπ]
 
 end PowerSeries

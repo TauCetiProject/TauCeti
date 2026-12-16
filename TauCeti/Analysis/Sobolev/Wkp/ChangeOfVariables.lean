@@ -546,8 +546,9 @@ private theorem exists_comp_of_contDiffOn (h : IsChangeOfVariables k U V Φ L c)
       ‖w‖ ≤ compLBound p k L c * ‖u‖ := by
   have hfΦ : ContDiffOn ℝ k (f ∘ Φ) U := hf.comp h.contDiffOn h.mapsTo
   have hbound := fun i (hi : i ≤ k) => eLpNorm_iteratedFDeriv_comp_le_norm h u hf hu hi
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
   have hmem : ∀ i ≤ k, MemLp (iteratedFDeriv ℝ i (f ∘ Φ)) p (mu.restrict U) := fun i hi =>
-    (hbound i hi).trans_lt ENNReal.ofReal_lt_top
+    (memLp_iff_eLpNorm_of_ne_zero hp0).2 ((hbound i hi).trans_lt ENNReal.ofReal_lt_top)
   obtain ⟨w, hw⟩ := exists_value_ae_eq_of_contDiffOn k hfΦ hmem
   refine ⟨w, ?_, ?_⟩
   · filter_upwards [hw, h.ae_comp hu] with x hx hux

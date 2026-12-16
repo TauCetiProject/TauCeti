@@ -506,7 +506,9 @@ private theorem TorusBound.eLpNorm_fourier_le_of_forall_lt_norm [p.HolderConjuga
   have hkp : MemLp (fun y ↦ g (c • y)) p volume := by
     have hk := Measure.eLpNorm_comp_inv_smul volume g (inv_ne_zero hc.ne') p
     simp only [inv_inv] at hk
-    exact memLp_iff.2 (hk ▸ ENNReal.mul_lt_top ENNReal.ofReal_lt_top (hgf ▸ hfp.eLpNorm_lt_top))
+    have hp0 : p ≠ 0 := (zero_lt_one.trans_le (ENNReal.HolderConjugate.one_le p q)).ne'
+    exact (memLp_iff_eLpNorm_of_ne_zero hp0).2
+      (hk ▸ ENNReal.mul_lt_top ENNReal.ofReal_lt_top (hgf ▸ hfp.eLpNorm_lt_top))
   have hk := h.eLpNorm_fourier_le_of_forall_notMem_cube hq0 (hgi.comp_smul hc.ne') hkp
     (forall_notMem_cube_comp_smul_sub hR hsupp)
   -- Undo the dilation, then the translation, which does not change `‖𝓕 g‖`.

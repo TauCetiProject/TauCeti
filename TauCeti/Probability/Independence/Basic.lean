@@ -29,6 +29,8 @@ Two independent functions force a finite measure to be zero or a probability mea
 mass all their measurable cells and preimages have real mass zero
 (`ProbabilityTheory.IndepFun.measureReal_inter_preimage_eq_zero_of_measure_univ_eq_top`,
 `ProbabilityTheory.IndepFun.measureReal_preimage_eq_zero_of_measure_univ_eq_top`).
+A function into a nonempty countably separated measurable space that is independent of itself is
+almost everywhere constant, under any measure (`ProbabilityTheory.IndepFun.exists_ae_eq_const`).
 
 An independent, identically distributed family admits a measurable version agreeing almost
 everywhere at each index, preserving independence and identical distribution
@@ -285,6 +287,20 @@ theorem IndepFun.measureReal_preimage_eq_zero_of_measure_univ_eq_top {Ω γ : Ty
     (h : IndepFun f g μ) (hμ : μ univ = ∞) {s : Set β} (hs : MeasurableSet s) :
     μ.real (f ⁻¹' s) = 0 := by
   simpa using h.measureReal_inter_preimage_eq_zero_of_measure_univ_eq_top hμ hs .univ
+
+/-- A function into a nonempty countably separated measurable space that is independent of itself
+is almost everywhere constant. No measurability of the function and no finiteness of the measure
+are needed: for a measurable `U`, independence gives `μ (f ⁻¹' U) * μ (f ⁻¹' Uᶜ) = 0`. -/
+theorem IndepFun.exists_ae_eq_const {Ω : Type*} {mΩ : MeasurableSpace Ω} [Nonempty β]
+    [MeasurableSpace.CountablySeparated β] {μ : Measure Ω} {f : Ω → β} (h : IndepFun f f μ) :
+    ∃ c, f =ᵐ[μ] fun _ ↦ c := by
+  refine Filter.exists_eventuallyEq_const_of_forall_separating MeasurableSet fun U hU ↦ ?_
+  have h0 : μ (f ⁻¹' U) * μ (f ⁻¹' Uᶜ) = 0 := by
+    rw [← h.measure_inter_preimage_eq_mul U Uᶜ hU hU.compl, preimage_compl, inter_compl_self,
+      measure_empty]
+  rcases mul_eq_zero.1 h0 with h0 | h0
+  · exact .inr (measure_eq_zero_iff_ae_notMem.1 h0)
+  · exact .inl ((measure_eq_zero_iff_ae_notMem.1 h0).mono fun _ hx ↦ not_not.1 hx)
 
 end ProbabilityTheory
 
