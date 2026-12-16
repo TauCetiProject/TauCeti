@@ -237,17 +237,33 @@ theorem classicalPrincipalSymbol_eq_rpow_neg_of_negPow_of_forall_lt_one
   push_cast
   ring
 
-include hpos in
-/-- If every smooth function lies in the reduced domain of a power with positive exponent,
-the domain is dense, forcing the kernel to vanish. -/
-private theorem ker_eq_bot_of_forall_toL2_mem_domain_posPow {σ : ℝ≥0} (hσ : 0 < σ)
+/-- If every smooth function lies in the reduced domain, the Green power has dense range.
+This forces nonnegativity, and for a positive exponent it forces the kernel to vanish. -/
+private theorem nonneg_and_ker_eq_bot_of_forall_toL2_mem_domain_posPow {σ : ℝ≥0}
     (hd : ∀ u, ContMDiffMap.toL2 (I := 𝓘(ℝ, CoordinateSpace n)) μ u ∈
-      ((𝒜).posPow hA h σ).domain) : (𝒜).ker = ⊥ := by
+      ((𝒜).posPow hA h σ).domain) :
+    (∀ u : (𝒜).domain, 0 ≤ RCLike.re ⟪(𝒜) u, (u : Lp ℂ 2 μ)⟫_ℂ) ∧ (0 < σ → (𝒜).ker = ⊥) := by
   have hσd : DenseRange ((𝒜).negPow hA h σ) := by
     refine Dense.mono (Set.range_subset_iff.2 fun u ↦ ?_)
       (ContMDiffMap.denseRange_toL2 (I := 𝓘(ℝ, CoordinateSpace n)) μ)
     rw [LinearPMap.posPow_domain] at hd
     exact hd u
+  -- If the Green operator were not nonnegative, its real power would vanish.
+  have hG : 0 ≤ (𝒜).greenOperator hA h := by
+    by_contra hG
+    have hz : (𝒜).negPow hA h σ = 0 := by
+      rw [LinearPMap.negPow_def, CFC.rpow_def, cfc_apply_of_not_predicate _ hG]
+    have hall (f : Lp ℂ 2 μ) : f = 0 := by
+      refine hσd.induction_on f (isClosed_eq continuous_id continuous_const) fun g ↦ ?_
+      rw [hz, zero_apply]
+    exact hG (le_of_eq (ContinuousLinearMap.ext fun f ↦ (hall _).symm))
+  have hpos (u : (𝒜).domain) : 0 ≤ RCLike.re ⟪(𝒜) u, (u : Lp ℂ 2 μ)⟫_ℂ := by
+    have := h.hasOrthogonalProjection_ker
+    have hu := (ContinuousLinearMap.nonneg_iff_isPositive.mp hG).re_inner_nonneg_right ((𝒜) u)
+    rwa [LinearPMap.greenOperator_apply_apply, inner_sub_right,
+      Submodule.inner_left_of_mem_orthogonal ((𝒜).ker.starProjection_apply_mem _)
+        (hA.isFormalAdjoint.apply_mem_orthogonal_ker u), sub_zero] at hu
+  refine ⟨hpos, fun hσ ↦ ?_⟩
   have hnd (n : ℕ) : DenseRange ((𝒜).negPow hA h (n * σ)) := by
     induction n with
     | zero =>
@@ -267,15 +283,19 @@ private theorem ker_eq_bot_of_forall_toL2_mem_domain_posPow {σ : ℝ≥0} (hσ 
   rw [LinearPMap.posPow_domain, LinearPMap.negPow_one hpos, LinearPMap.range_greenOperator] at hmem
   exact hmem.2
 
-include hpos in
 /-- **The principal symbols of the positive powers.** Let the realization `A` of `P` be
-nonnegative and self-adjoint with compact resolvent.
+self-adjoint with compact resolvent and Green operator `G`. Interpret `A^{-τ}`
+as the Green power `G^τ` (`LinearPMap.negPow`) and `A^σ` as `LinearPMap.posPow` with reduced
+domain `ran(G^σ)`.
+
 Fix a covector `ξ ∈ T*ₓM` at which the principal symbol of order `m` of `P` is a real `r > 0`.
 Suppose that for every `0 < τ < 1` some operator acting as `A^{-τ}` on smooth functions has
 principal symbol `r ^ (-τ)` of order `-m τ` at `ξ`. As the symbol is nonzero, the operator is
-automatically classical of that order. For every real `σ ≥ 0`, if `A^σ` acts on all smooth
-functions as `T`, then `T` has principal symbol `r ^ σ` of order `m σ` at `ξ`. For `σ > 0` this
-domain assumption already implies injectivity. -/
+automatically classical of that order. For every real `σ ≥ 0`, if all smooth functions lie in
+`ran(G^σ)` and `A^σ` acts on them as `T`, then `T` has principal symbol `r ^ σ` of order `m σ`
+at `ξ`. This domain assumption forces `A` to be nonnegative since `G^σ` has dense range.
+For `σ > 0` the reduced domain is orthogonal to `ker A`, so containing all smooth functions
+forces injectivity by density. The full spectral-power domain includes the kernel. -/
 theorem classicalPrincipalSymbol_eq_rpow_of_posPow_of_forall_lt_one
     {x : M} {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ}
     {r : ℝ} (hr : 0 < r) (hPr : classicalPrincipalSymbol m P x ξ = r)
@@ -309,12 +329,14 @@ theorem classicalPrincipalSymbol_eq_rpow_of_posPow_of_forall_lt_one
     exact (Real.rpow_pos_of_pos hr (-(τ : ℝ))).ne' <| Complex.ofReal_eq_zero.mp <|
       hSξ.symm.trans (classicalPrincipalSymbol_of_notMem h x ξ)
   have hinj := ContMDiffMap.toL2_injective (I := 𝓘(ℝ, CoordinateSpace n)) μ
+  obtain ⟨hpos, hker⟩ := nonneg_and_ker_eq_bot_of_forall_toL2_mem_domain_posPow hA h
+    (σ := σ) (fun u ↦ (hT u).1)
   rcases eq_zero_or_pos σ with rfl | hσ
   · obtain rfl : T = LinearMap.id := LinearMap.ext fun u ↦ hinj <| by
       rw [LinearPMap.posPow_zero hpos] at hT
       exact (hT u).2.symm
     simp [classicalPrincipalSymbol_id x hξ]
-  have hker := ker_eq_bot_of_forall_toL2_mem_domain_posPow hA h hpos hσ (fun u ↦ (hT u).1)
+  specialize hker hσ
   -- `T = P^k ∘ T'` for `k = ⌈σ⌉` and `T'` describing `A^{-(k - σ)}`.
   have hσk : σ ≤ ⌈σ⌉₊ := Nat.le_ceil σ
   obtain ⟨T', hT', hT'u⟩ :=
