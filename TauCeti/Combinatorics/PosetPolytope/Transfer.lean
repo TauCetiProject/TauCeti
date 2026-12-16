@@ -20,8 +20,9 @@ import TauCeti.Order.Chain
 
 For a partial order `P`, Stanley's *transfer map* sends `f : P → ℝ` to
 `TauCeti.transfer f`, whose value at `x` is `f x` minus the supremum of `0` and the values `f y` at
-the elements `y < x`. Its inverse `TauCeti.inverseTransfer` sends `g` to the function whose value
-at `x` is the supremum of the sums of `g` over the finite chains whose greatest element is `x`.
+the elements `y < x`. This definition needs only the relation `<`. The inverse
+`TauCeti.inverseTransfer` sends `g` to the function whose value at `x` is the supremum of the sums
+of `g` over the finite chains whose greatest element is `x`.
 When `P` is finite both suprema are maxima; in general they are taken in the conditionally
 complete lattice `ℝ`, so they are the junk value `0` when the values are unbounded above.
 
@@ -29,6 +30,15 @@ The value `0` in the definition of `transfer` is essential: it makes `transfer f
 minimal element `x`, where the set of values below `x` is empty.
 
 ## Main results
+
+For any relation `<` on `P`:
+
+* `TauCeti.transfer_le`: `transfer f x ≤ f x`.
+* `TauCeti.transfer_injective`: the transfer map is injective when `<` is well-founded.
+* `TauCeti.transfer_le_sub_of_bddAbove`: `transfer f x ≤ f x - f y` for `y < x`, when `f` is
+  bounded above below `x`; `TauCeti.transfer_le_sub` is the form for finite `P`.
+* `TauCeti.transfer_eq_or_exists`: for finite `P`, `transfer f x` is `f x` or `f x - f y` for some
+  `y < x`.
 
 For a finite partial order `P`:
 
@@ -56,13 +66,70 @@ namespace TauCeti
 
 open Finset
 
-variable {P : Type*} [PartialOrder P]
+variable {P : Type*}
+
+section LT
+
+variable [LT P]
 
 /-- Stanley's *transfer map*: `transfer f x` is `f x` minus the supremum of `0` and the values of
 `f` strictly below `x`. This supremum is the largest such value when `P` is finite, and the junk
 value `0` when the values are unbounded above. -/
 noncomputable def transfer (f : P → ℝ) (x : P) : ℝ :=
-  f x - sSup (insert 0 (f '' Set.Iio x))
+  f x - sSup (insert 0 (f '' {y | y < x}))
+
+theorem transfer_apply (f : P → ℝ) (x : P) :
+    transfer f x = f x - sSup (insert 0 (f '' {y | y < x})) :=
+  (rfl)
+
+/-- The transfer map is at most the value: `transfer f x ≤ f x`. -/
+theorem transfer_le (f : P → ℝ) (x : P) : transfer f x ≤ f x := by
+  rw [transfer_apply, sub_le_self_iff]
+  exact Real.sSup_nonneg' ⟨0, Set.mem_insert 0 _, le_rfl⟩
+
+/-- The transfer map is injective when `<` is well-founded: `f x` is recovered from
+`transfer f x` and the values of `f` below `x`, by well-founded induction. For finite `P` this is
+also the injectivity of `TauCeti.transferEquiv`. -/
+theorem transfer_injective [WellFoundedLT P] :
+    Function.Injective (transfer : (P → ℝ) → P → ℝ) := by
+  intro f₁ f₂ h
+  funext x
+  induction x using WellFoundedLT.induction with
+  | _ x ih =>
+  have hx := congr_fun h x
+  rwa [transfer_apply, transfer_apply, Set.image_congr fun y hy ↦ ih y hy, sub_left_inj] at hx
+
+/-- Below `x`, the transfer map is bounded by differences: if the values of `f` below `x` are
+bounded above, then `transfer f x ≤ f x - f y` for `y < x`. -/
+theorem transfer_le_sub_of_bddAbove {f : P → ℝ} {x y : P} (hf : BddAbove (f '' {y | y < x}))
+    (h : y < x) : transfer f x ≤ f x - f y := by
+  rw [transfer_apply]
+  gcongr
+  exact le_csSup (hf.insert 0) (Set.mem_insert_of_mem 0 ⟨y, h, rfl⟩)
+
+/-- For finite `P`, the transfer map is bounded by differences: `transfer f x ≤ f x - f y` for
+`y < x`. -/
+theorem transfer_le_sub [Finite P] (f : P → ℝ) {x y : P} (h : y < x) :
+    transfer f x ≤ f x - f y :=
+  transfer_le_sub_of_bddAbove (Set.toFinite _).bddAbove h
+
+/-- For finite `P`, the maximum in the transfer map is attained: `transfer f x` is `f x` or
+`f x - f y` for some `y < x`. -/
+theorem transfer_eq_or_exists [Finite P] (f : P → ℝ) (x : P) :
+    transfer f x = f x ∨ ∃ y < x, transfer f x = f x - f y := by
+  rw [transfer_apply]
+  rcases (Set.insert_nonempty 0 (f '' {y | y < x})).csSup_mem (Set.toFinite _) with h | ⟨y, hy, h⟩
+  · exact .inl (by rw [h, sub_zero])
+  · exact .inr ⟨y, hy, by rw [← h]⟩
+
+end LT
+
+/-- At a minimal element the transfer map does not change the value. -/
+theorem transfer_apply_of_isMin [Preorder P] (f : P → ℝ) {x : P} (hx : IsMin x) :
+    transfer f x = f x := by
+  simp [transfer_apply, Set.Iio_def, hx.Iio_eq]
+
+variable [PartialOrder P]
 
 /-- The sums of `g` over the finite chains whose greatest element is `x`. -/
 private def chainSums (g : P → ℝ) (x : P) : Set ℝ :=
@@ -81,35 +148,10 @@ sums are unbounded above. -/
 noncomputable def inverseTransfer (g : P → ℝ) (x : P) : ℝ :=
   sSup (chainSums g x)
 
-theorem transfer_apply (f : P → ℝ) (x : P) :
-    transfer f x = f x - sSup (insert 0 (f '' Set.Iio x)) :=
-  (rfl)
-
 theorem inverseTransfer_apply (g : P → ℝ) (x : P) :
     inverseTransfer g x = sSup {r | ∃ s : Finset P, x ∈ s ∧ IsChain (· ≤ ·) (s : Set P) ∧
       (∀ y ∈ s, y ≤ x) ∧ ∑ y ∈ s, g y = r} :=
   (rfl)
-
-/-- At a minimal element the transfer map does not change the value. -/
-theorem transfer_apply_of_isMin (f : P → ℝ) {x : P} (hx : IsMin x) : transfer f x = f x := by
-  simp [transfer_apply, hx.Iio_eq]
-
-/-- The transfer map is at most the value: `transfer f x ≤ f x`. -/
-theorem transfer_le (f : P → ℝ) (x : P) : transfer f x ≤ f x := by
-  rw [transfer_apply, sub_le_self_iff]
-  exact Real.sSup_nonneg' ⟨0, Set.mem_insert 0 _, le_rfl⟩
-
-/-- The transfer map is injective when `<` is well-founded: `f x` is recovered from
-`transfer f x` and the values of `f` below `x`, by well-founded induction. For finite `P` this is
-also the injectivity of `TauCeti.transferEquiv`. -/
-theorem transfer_injective [WellFoundedLT P] :
-    Function.Injective (transfer : (P → ℝ) → P → ℝ) := by
-  intro f₁ f₂ h
-  funext x
-  induction x using WellFoundedLT.induction with
-  | _ x ih =>
-  have hx := congr_fun h x
-  rwa [transfer_apply, transfer_apply, Set.image_congr fun y hy ↦ ih y hy, sub_left_inj] at hx
 
 /-- A sum of `transfer f` over a finite chain is at most every nonnegative upper bound of `f` on
 the chain, as long as `f` is bounded above below every element: the sum telescopes. -/
@@ -130,7 +172,7 @@ private theorem sum_transfer_le {f : P → ℝ} (hf : ∀ x, BddAbove (f '' Set.
     ih _ (erase_ssubset has) (hs.mono (coe_subset.mpr (erase_subset a s)))
       (le_csSup hbdd (Set.mem_insert 0 _))
       fun y hy ↦ le_csSup hbdd (Set.mem_insert_of_mem 0 ⟨y, hlt y hy, rfl⟩)
-  rw [← add_sum_erase s _ has, transfer_apply]
+  rw [← add_sum_erase s _ has, transfer_apply, Set.Iio_def]
   linarith [hfc a has]
 
 /-- Transfer sends the order polytope into the chain polytope. -/
@@ -181,22 +223,6 @@ theorem inverseTransfer_mem_orderPolytope {g : P → ℝ} (hg : g ∈ chainPolyt
 section Finite
 
 variable [Finite P]
-
-/-- Below `x`, the transfer map is bounded by differences: `transfer f x ≤ f x - f y` for
-`y < x`. -/
-theorem transfer_le_sub (f : P → ℝ) {x y : P} (h : y < x) : transfer f x ≤ f x - f y := by
-  rw [transfer_apply]
-  gcongr
-  exact le_csSup (Set.toFinite _).bddAbove (Set.mem_insert_of_mem 0 ⟨y, h, rfl⟩)
-
-/-- The maximum in the transfer map is attained: `transfer f x` is `f x` or `f x - f y` for some
-`y < x`. -/
-theorem transfer_eq_or_exists (f : P → ℝ) (x : P) :
-    transfer f x = f x ∨ ∃ y < x, transfer f x = f x - f y := by
-  rw [transfer_apply]
-  rcases (Set.insert_nonempty 0 (f '' Set.Iio x)).csSup_mem (Set.toFinite _) with h | ⟨y, hy, h⟩
-  · exact .inl (by rw [h, sub_zero])
-  · exact .inr ⟨y, hy, by rw [← h]⟩
 
 private theorem finite_chainSums (g : P → ℝ) (x : P) : (chainSums g x).Finite := by
   have : Finite (Finset P) := Finite.of_injective _ coe_injective
@@ -257,7 +283,7 @@ theorem inverseTransfer_apply_of_isMin (g : P → ℝ) {x : P} (hx : IsMin x) :
 @[simp]
 theorem transfer_inverseTransfer (g : P → ℝ) : transfer (inverseTransfer g) = g := by
   funext x
-  rw [transfer_apply, inverseTransfer_eq_add g x, add_sub_cancel_right]
+  rw [transfer_apply, Set.Iio_def, inverseTransfer_eq_add g x, add_sub_cancel_right]
 
 /-- Inverse transfer undoes transfer, on all of `P → ℝ`. -/
 @[simp]
@@ -265,7 +291,8 @@ theorem inverseTransfer_transfer (f : P → ℝ) : inverseTransfer (transfer f) 
   funext x
   induction x using WellFoundedLT.induction with
   | _ x ih =>
-  rw [inverseTransfer_eq_add, Set.image_congr fun y hy ↦ ih y hy, transfer_apply, sub_add_cancel]
+  rw [inverseTransfer_eq_add, Set.image_congr fun y hy ↦ ih y hy, transfer_apply, Set.Iio_def,
+    sub_add_cancel]
 
 /-- Stanley's transfer map as a self-equivalence of `P → ℝ`. -/
 noncomputable def transferEquiv : (P → ℝ) ≃ (P → ℝ) where
@@ -313,7 +340,7 @@ number `m` this matches the lattice points of the `m`-th dilates of the two poly
 theorem transfer_integral (m : ℝ) (f : P → ℝ) :
     (∀ x, ∃ z : ℤ, m * f x = z) ↔ ∀ x, ∃ z : ℤ, m * transfer f x = z := by
   -- The subtracted maximum is either `0` or a value `f y` with `y < x`.
-  have hmem (x : P) : sSup (insert 0 (f '' Set.Iio x)) ∈ insert 0 (f '' Set.Iio x) :=
+  have hmem (x : P) : sSup (insert 0 (f '' {y | y < x})) ∈ insert 0 (f '' {y | y < x}) :=
     (Set.insert_nonempty 0 _).csSup_mem (Set.toFinite _)
   constructor
   · intro h x
