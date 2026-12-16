@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Dynamics.Flow.Interval
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Basic
+import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Pushforward
 
 /-!
 # Sampling error for flows
@@ -66,16 +67,9 @@ theorem wassersteinEDist_map_flow_le (hφ : IsFlowOn u φ a b) (hψ : IsFlowOn w
   have hφb : Measurable (φ b) := hφm.comp (measurable_const.prodMk measurable_id)
   have hψb := (hψ.lipschitzWith hLip (right_mem_Icc.mpr hab)).continuous.measurable
   calc wassersteinEDist p (μ.map (φ b)) (μ.map (ψ b))
-      ≤ eLpNorm (fun z : E × E ↦ edist z.1 z.2) p
-          (μ.map fun x ↦ (φ b x, ψ b x)) :=
-        wassersteinEDist_le (isCoupling_map_prodMk_of_measurePreserving
-          ⟨hφb, rfl⟩ ⟨hψb, rfl⟩) p
-    _ = eLpNorm (fun x ↦ dist (φ b x) (ψ b x)) p μ := by
-        rw [eLpNorm_map_measure measurable_edist.aestronglyMeasurable
-          (hφb.prodMk hψb).aemeasurable]
-        exact eLpNorm_congr_eNorm_ae (hφb.edist hψb).aestronglyMeasurable
-          (hφb.dist hψb).aestronglyMeasurable (.of_forall fun x ↦ by
-            simp [edist_dist, Real.eNorm_of_nonneg dist_nonneg])
+      ≤ eLpNorm (fun x ↦ dist (φ b x) (ψ b x)) p μ :=
+        wassersteinEDist_map_le_eLpNorm_of_norm_sub_le hφb.aestronglyMeasurable
+          hψb.aestronglyMeasurable fun x ↦ (dist_eq_norm _ _).ge
     _ ≤ _ := (hφ.eLpNorm_dist_le_lintegral hψ hu hw hLip hφm hab hp hp_top).trans_eq (by
         refine setLIntegral_congr_fun measurableSet_Ioo fun t ht ↦ ?_
         have hut : Continuous (u t) := hu.comp_continuous
