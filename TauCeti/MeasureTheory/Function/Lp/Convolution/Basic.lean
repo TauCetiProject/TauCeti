@@ -82,6 +82,8 @@ is in `TauCeti.MeasureTheory.Integral.Dilation`.
   integrable kernel, so Young's inequality also bounds the distance
   between two convolution operators by the `L¹` distance of their kernels.
 * `TauCeti.convolutionLp_comp_comm`: convolution operators commute.
+* `MeasureTheory.Lp.addConvolutionL_comm`: scalar L¹ convolution is commutative on additive
+  commutative groups.
 * `TauCeti.adjoint_convolutionLp`: on `L²`, the adjoint of convolution with `k` is convolution with
   the reflected kernel `k(-·)`.
 * `TauCeti.integral_smul_translateLp_ae_eq_convolution`: for a real or complex kernel, the
@@ -98,6 +100,8 @@ is in `TauCeti.MeasureTheory.Integral.Dilation`.
 * `ContinuousLinearMap.map_convolutionLp`: a bounded operator `Lᵖ → Lᵠ` that commutes with
   translations commutes with convolutions; `TauCeti.compLpL_convolutionLp` is the case of
   postcomposition by a continuous linear map between Banach spaces.
+* `ContinuousLinearMap.map_addConvolutionL`: a bounded scalar-linear operator `Lᵖ → Lᵠ`, with
+  `p, q < ∞`, that commutes with translations commutes with convolution by any scalar L¹ kernel.
 * `TauCeti.tendsto_integral_comp_inv_smul_smul_translateLp`: for an integrable real or complex
   kernel `k`, the averages `∫ y, k_ε(y) • f(· - y) dμ(y)` converge to `(∫ k) • f` in `Lᵖ`.
 * `TauCeti.tendsto_addConvolutionL_comp_inv_smul`: for an integrable real or complex kernel,
@@ -272,13 +276,11 @@ section CommGroup
 
 variable {H 𝕜 : Type*} [AddCommGroup H] [MeasurableSpace H]
   [MeasurableAdd₂ H] [MeasurableNeg H] [RCLike 𝕜]
-  {ν : Measure H} [SFinite ν] [ν.IsAddRightInvariant] [ν.IsNegInvariant]
+  {ν : Measure H} [SFinite ν] [ν.IsAddLeftInvariant] [ν.IsNegInvariant]
 
 /-- Scalar L¹ convolution on an additive commutative group is commutative. -/
 theorem addConvolutionL_comm (f g : Lp 𝕜 1 ν) :
     addConvolutionL ν 1 f g = addConvolutionL ν 1 g f := by
-  let : ν.IsAddLeftInvariant := ⟨fun h ↦ by
-    simpa only [add_comm h] using Measure.IsAddRightInvariant.map_add_right_eq_self (μ := ν) h⟩
   apply Lp.ext
   have hsymm : (ContinuousLinearMap.lsmul 𝕜 𝕜 : 𝕜 →L[𝕜] 𝕜 →L[𝕜] 𝕜).flip =
       ContinuousLinearMap.lsmul 𝕜 𝕜 := by
@@ -631,9 +633,8 @@ theorem _root_.ContinuousLinearMap.map_convolutionLp {G : Type*} [NormedAddCommG
     (k : E → ℝ) (f : Lp F p μ) :
     T (convolutionLp hp k μ f) = convolutionLp hq k μ (T f) := by
   by_cases hk : Integrable k μ
-  · rw [convolutionLp_apply hp hk, convolutionLp_apply hq hk,
-      ← T.integral_comp_comm (integrable_smul_translateLp hp hk f)]
-    simp only [map_smul, hT]
+  · rw [convolutionLp_eq_addConvolutionL hp hk, convolutionLp_eq_addConvolutionL hq hk]
+    exact T.map_addConvolutionL hT hp hq _ f
   · simp only [convolutionLp_of_not_integrable _ hk, _root_.zero_apply, map_zero]
 
 /-- Convolution commutes with postcomposition by a continuous linear map between Banach spaces:

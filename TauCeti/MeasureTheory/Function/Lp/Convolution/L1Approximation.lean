@@ -45,8 +45,8 @@ variable {E 𝕜 : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 include hT
 
-/-- For a translation-invariant scalar L¹ operator, applying the operator to either
-convolution factor gives the same output. -/
+/-- For a translation-invariant scalar L¹ operator `T`, convolving with `T k` equals
+applying `T` to the convolution with `k`: `(T k) ⋆ f = T (k ⋆ f)`. -/
 theorem addConvolutionL_apply_eq_apply_addConvolutionL (k f : Lp 𝕜 1 μ) :
     Lp.addConvolutionL μ 1 (T k) f = T (Lp.addConvolutionL μ 1 k f) := by
   rw [Lp.addConvolutionL_comm, ← T.map_addConvolutionL hT ENNReal.one_ne_top
@@ -120,8 +120,7 @@ theorem exists_addConvolutionL_approximation :
   have hk : Integrable k μ := (RCLike.ofRealCLM : ℝ →L[ℝ] 𝕜).integrable_comp
     b.integrable_normed
   have hk1 : ∫ x, k x ∂μ = 1 := by
-    simpa only [k, RCLike.ofRealCLM_apply, b.integral_normed (μ := μ), RCLike.ofReal_one] using
-      (RCLike.ofRealCLM : ℝ →L[ℝ] 𝕜).integral_comp_comm (b.integrable_normed (μ := μ))
+    simp only [k, integral_ofReal, b.integral_normed, RCLike.ofReal_one]
   have hknorm : ∫ x, ‖k x‖ ∂μ = 1 := by
     simpa only [k, RCLike.norm_ofReal, abs_of_nonneg (b.nonneg_normed _)] using
       b.integral_normed (μ := μ)
