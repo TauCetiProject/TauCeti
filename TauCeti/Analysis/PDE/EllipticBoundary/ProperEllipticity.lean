@@ -231,6 +231,17 @@ line through `(ξ, 0)` in the direction `(0, 1)`
 noncomputable def bitsadzeNormalSymbol (ξ : ℝ) : ℂ[X] :=
   C (1 / 4 : ℂ) * (X - C (Complex.I * ξ)) ^ 2
 
+/-- Unfolding `TauCeti.bitsadzeNormalSymbol`. -/
+theorem bitsadzeNormalSymbol_def (ξ : ℝ) :
+    bitsadzeNormalSymbol ξ = C (1 / 4 : ℂ) * (X - C (Complex.I * ξ)) ^ 2 :=
+  (rfl)
+
+/-- The value of Bitsadze's normal symbol at `z` is `(z - iξ)² / 4`. -/
+@[simp]
+theorem eval_bitsadzeNormalSymbol (ξ : ℝ) (z : ℂ) :
+    (bitsadzeNormalSymbol ξ).eval z = (z - Complex.I * ξ) ^ 2 / 4 := by
+  simp [bitsadzeNormalSymbol_def, div_eq_inv_mul]
+
 /-- Restricting Bitsadze's symbol to the line through `(ξ, 0)` in the direction `(0, 1)` gives
 `(τ - iξ)² / 4 = -(ξ + iτ)² / 4`. -/
 theorem aeval_bitsadzeSymbol_eq_bitsadzeNormalSymbol (ξ : ℝ) :

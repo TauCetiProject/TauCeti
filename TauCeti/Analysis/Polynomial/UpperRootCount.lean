@@ -70,12 +70,22 @@ theorem upperRootCount_zero : (0 : ℂ[X]).upperRootCount = 0 := by
 theorem upperRootCount_C (a : ℂ) : (C a).upperRootCount = 0 := by
   simp [upperRootCount_def]
 
+/-- The constant polynomial `1` has no roots. -/
+@[simp]
+theorem upperRootCount_one : (1 : ℂ[X]).upperRootCount = 0 := by
+  simpa using upperRootCount_C 1
+
 /-- The root `z` of `X - C z` counts exactly when it lies in the upper half-plane. -/
 @[simp]
 theorem upperRootCount_X_sub_C (z : ℂ) :
     (X - C z).upperRootCount = if 0 < z.im then 1 else 0 := by
   rw [upperRootCount_def, roots_X_sub_C]
   split_ifs with h <;> simp [Multiset.countP_eq_card_filter, Multiset.filter_singleton, h]
+
+/-- The root `0` of `X` is on the real axis. -/
+@[simp]
+theorem upperRootCount_X : (X : ℂ[X]).upperRootCount = 0 := by
+  simpa using upperRootCount_X_sub_C 0
 
 /-- The roots of a product of nonzero polynomials are those of the factors, with multiplicity. -/
 theorem upperRootCount_mul {p q : ℂ[X]} (hp : p ≠ 0) (hq : q ≠ 0) :
@@ -118,12 +128,22 @@ theorem lowerRootCount_zero : (0 : ℂ[X]).lowerRootCount = 0 := by
 theorem lowerRootCount_C (a : ℂ) : (C a).lowerRootCount = 0 := by
   simp [lowerRootCount_def]
 
+/-- The constant polynomial `1` has no roots. -/
+@[simp]
+theorem lowerRootCount_one : (1 : ℂ[X]).lowerRootCount = 0 := by
+  simpa using lowerRootCount_C 1
+
 /-- The root `z` of `X - C z` counts exactly when it lies in the lower half-plane. -/
 @[simp]
 theorem lowerRootCount_X_sub_C (z : ℂ) :
     (X - C z).lowerRootCount = if z.im < 0 then 1 else 0 := by
   rw [lowerRootCount_def, roots_X_sub_C]
   split_ifs with h <;> simp [Multiset.countP_eq_card_filter, Multiset.filter_singleton, h]
+
+/-- The root `0` of `X` is on the real axis. -/
+@[simp]
+theorem lowerRootCount_X : (X : ℂ[X]).lowerRootCount = 0 := by
+  simpa using lowerRootCount_X_sub_C 0
 
 /-- The roots of a product of nonzero polynomials are those of the factors, with multiplicity. -/
 theorem lowerRootCount_mul {p q : ℂ[X]} (hp : p ≠ 0) (hq : q ≠ 0) :
