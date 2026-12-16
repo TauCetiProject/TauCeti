@@ -14,7 +14,8 @@ import TauCeti.NumberTheory.Padics.PadicInt.Basic
 /-!
 # Relative indices of localized lattices
 
-For two full integer lattices `L` and `M` in the same rational vector space, the map
+For a full integer lattice `L` and a finitely generated `ℤ`-submodule `M` of the same
+rational vector space, the map
 `x ↦ 1 ⊗ x` identifies the `p`-primary component of `M / (L ∩ M)` with the quotient
 of `Mₚ` by `Lₚ ∩ Mₚ` inside the completed space. In particular the local relative
 index is exactly the `p`-part of the global one. Taking `M` to be a dual lattice
@@ -65,12 +66,21 @@ theorem mem_of_one_tmul_mem_padicLocalization_of_pow_smul_mem {x : V} {k : ℕ}
   rw [TensorProduct.tmul_smul, ← Nat.cast_smul_eq_nsmul ℤ_[q], Nat.cast_pow] at hq
   exact (smul_mem_iff_of_isUnit _ (hu.pow k)).mp hq
 
-variable [M.IsFullLattice ℚ]
+variable [M.IsLattice ℚ]
+
+-- The sum is full even when M has smaller rank. Its localization contains Mₚ.
+local instance : (L ⊔ M).IsFullLattice ℚ :=
+  IsFullLattice.of_le ℚ le_sup_left
+
+local instance : L.toAddSubgroup.IsFiniteRelIndex M.toAddSubgroup where
+  relIndex_ne_zero := by
+    rw [← AddSubgroup.relIndex_sup_left, ← sup_toAddSubgroup]
+    exact IsFullLattice.relIndex_ne_zero
 
 -- Use the relative index for finiteness both when lifting primary classes and when counting them.
 local instance : Finite (M ⧸ (L.submoduleOf M).toAddSubgroup) :=
   Nat.finite_of_card_ne_zero ((L.natCard_quotient_submoduleOf M).trans_ne
-    IsFullLattice.relIndex_ne_zero)
+    AddSubgroup.relIndex_ne_zero)
 
 /-- Restricting the map to the `p`-primary component gives an isomorphism onto the
 entire local quotient. Neither lattice has to contain the other. -/
@@ -92,7 +102,8 @@ noncomputable def primaryComponentEquivPadicLocalizationQuotient :
       (L.mem_of_one_tmul_mem_padicLocalization_of_pow_smul_mem p (k := k) hx hk))
   · -- Approximate a local representative to a precision that kills the quotient.
     obtain ⟨k, hk⟩ := IsFullLattice.exists_forall_pow_smul_mem p (L.padicLocalization p)
-      (IsLattice.fg (A := ℚ_[p]) (M := M.padicLocalization p))
+      ((IsLattice.fg ℚ_[p] ((L ⊔ M).padicLocalization p)).of_le
+        (padicLocalization_mono le_sup_right))
     intro u
     obtain ⟨y, rfl⟩ := QuotientAddGroup.mk_surjective u
     obtain ⟨x, hx, t, ht, hy⟩ := exists_eq_one_tmul_add_pow_smul y.property k
@@ -134,6 +145,6 @@ theorem padicLocalization_le_iff_not_dvd_relIndex :
       ¬p ∣ L.toAddSubgroup.relIndex M.toAddSubgroup := by
   rw [← toAddSubgroup_le, ← AddSubgroup.relIndex_eq_one, relIndex_padicLocalization]
   have hp : p.Prime := Fact.out
-  simp [hp.ne_one, hp, IsFullLattice.relIndex_ne_zero]
+  simp [hp.ne_one, hp, AddSubgroup.relIndex_ne_zero]
 
 end Submodule

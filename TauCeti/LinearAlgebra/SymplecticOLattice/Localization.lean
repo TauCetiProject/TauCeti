@@ -8,6 +8,8 @@ module
 public import TauCeti.LinearAlgebra.SymplecticOLattice.Basic
 public import TauCeti.NumberTheory.Padics.LatticeIndex
 import TauCeti.LinearAlgebra.BilinearForm.Dual.BaseChange
+-- The defining equation of `dualIndex` as a relative index is private to Basic.
+import all TauCeti.LinearAlgebra.SymplecticOLattice.Basic
 
 /-!
 # Local self-duality of symplectic order-lattices
@@ -60,14 +62,12 @@ theorem isSelfDualAt_iff_dualSubmodule_eq :
 theorem isSelfDualAt_iff_not_dvd_dualIndex : L.IsSelfDualAt p ↔ ¬p ∣ L.dualIndex := by
   have h : L.lattice ≤ L.dual.restrictScalars ℤ :=
     fun _ hx ↦ L.le_dual (L.mem_lattice.mp hx)
+  have hdual : (L.dual.restrictScalars ℤ).toAddSubgroup = L.dual.toAddSubgroup := by
+    ext x
+    exact Submodule.restrictScalars_mem ℤ L.dual x
+  unfold dualIndex
   rw [isSelfDualAt_def, le_antisymm_iff, and_iff_right (Submodule.padicLocalization_mono h),
-    Submodule.padicLocalization_le_iff_not_dvd_relIndex, L.dualIndex_eq_natCard]
-  have hL : L.lattice.toAddSubgroup = L.toSubmodule.toAddSubgroup := by
-    ext
-    exact L.mem_lattice
-  rw [hL]
-  -- Restricting scalars preserves the additive subgroup and the underlying quotient.
-  exact Iff.rfl
+    Submodule.padicLocalization_le_iff_not_dvd_relIndex, hdual]
 
 /-- Self-duality at every prime is equivalent to integral self-duality. -/
 @[simp]
