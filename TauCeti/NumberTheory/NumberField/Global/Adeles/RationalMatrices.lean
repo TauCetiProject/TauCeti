@@ -229,4 +229,15 @@ theorem prodEquiv_map_algebraMap (A : Matrix m n K) :
   Prod.ext (Matrix.ext fun i j ↦ by simp [AdeleRing.algebraMap_fst_def])
     (Matrix.ext fun i j ↦ by simp [AdeleRing.algebraMap_snd_def])
 
+/-- Splitting the image of an invertible rational matrix in `GL_m(𝔸)` into its archimedean and
+finite components. -/
+theorem prodEquiv_map_algebraMap_generalLinearGroup [Fintype m] [DecidableEq m] (y : GL m K) :
+    Matrix.GeneralLinearGroup.prodEquiv m (InfiniteAdeleRing K) 𝔸ᶠ[K]
+        (Matrix.GeneralLinearGroup.map (algebraMap K 𝔸[K]) y) =
+      (Matrix.GeneralLinearGroup.map (algebraMap K (InfiniteAdeleRing K)) y,
+        Matrix.GeneralLinearGroup.map (algebraMap K 𝔸ᶠ[K]) y) :=
+  Prod.ext
+    (Units.ext (Matrix.ext fun i j ↦ by simp [AdeleRing.algebraMap_fst_def]))
+    (Units.ext (Matrix.ext fun i j ↦ by simp [AdeleRing.algebraMap_snd_def]))
+
 end TauCeti.GlobalNumberFields
