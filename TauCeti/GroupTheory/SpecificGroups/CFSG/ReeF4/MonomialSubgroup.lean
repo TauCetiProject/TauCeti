@@ -7,7 +7,8 @@ module
 
 public import TauCeti.GroupTheory.SpecificGroups.CFSG.ReeF4.Weyl
 public import TauCeti.GroupTheory.SpecificGroups.Dihedral.Basic
-import TauCeti.GroupTheory.Subgroup.CyclicExtension
+import TauCeti.GroupTheory.OrderOfElement.Basic
+import TauCeti.GroupTheory.QuotientGroup.Subquotient
 
 /-!
 # The monomial subgroup and the Weyl group of the Ree F₄ fixed-point group
@@ -15,9 +16,10 @@ import TauCeti.GroupTheory.Subgroup.CyclicExtension
 Let `H` be the Ree F₄ fixed-point group for the parameter `q = 2^(2m+1)`: the fixed points of
 the Steinberg endomorphism on the short-root carrier of type `F₄` over the algebraic closure of
 the field with two elements. Its torus `T` is the range of
-`TauCeti.ReeF4LieIndex.fixedTorus`, of order `(q - 1)²`, and it contains the two Weyl
+`TauCeti.ReeF4LieIndex.fixedTorus`, of order `(q - 1)²`. The group `H` contains the two Weyl
 representatives `n₁ = TauCeti.ReeF4LieIndex.fixedEndWeylRepresentative` and
-`n₂ = TauCeti.ReeF4LieIndex.fixedMiddleWeylRepresentative`, involutions that normalize `T`.
+`n₂ = TauCeti.ReeF4LieIndex.fixedMiddleWeylRepresentative`, involutions outside `T` that
+normalize `T`.
 
 This file forms the *monomial subgroup* `N = ⟨T, n₁, n₂⟩` and its quotient `W = N / T`, the Weyl
 group of the pair `(N, T)`. The torus is normal in `N`. The classes `r₁` and `r₂` of `n₁` and
@@ -195,20 +197,19 @@ theorem fixedEndReflection_mul_fixedMiddleReflection :
     d.fixedEndReflection * d.fixedMiddleReflection = QuotientGroup.mk
       ⟨d.fixedCoxeterWeylRepresentative,
         d.fixedCoxeterWeylRepresentative_mem_fixedMonomialSubgroup⟩ := by
-  rw [fixedEndReflection_def, fixedMiddleReflection_def, ← QuotientGroup.mk_mul]
-  exact congrArg _ (Subtype.ext d.fixedCoxeterWeylRepresentative_def.symm)
+  rw [fixedEndReflection_def, fixedMiddleReflection_def, ← QuotientGroup.mk_mul,
+    MulMemClass.mk_mul_mk]
+  simp only [fixedCoxeterWeylRepresentative_def]
 
 /-- **The product of the two reflections of the Weyl group of the Ree F₄ fixed-point group has
 order eight**: a power of the Coxeter representative lies in the torus exactly when the exponent
 is a multiple of eight. -/
 theorem orderOf_fixedEndReflection_mul_fixedMiddleReflection :
     orderOf (d.fixedEndReflection * d.fixedMiddleReflection) = 8 := by
-  have h (n : ℕ) : (d.fixedEndReflection * d.fixedMiddleReflection) ^ n = 1 ↔ 8 ∣ n := by
-    rw [fixedEndReflection_mul_fixedMiddleReflection, ← QuotientGroup.mk_pow,
-      QuotientGroup.eq_one_iff, Subgroup.mem_subgroupOf, Subgroup.coe_pow]
-    exact d.fixedCoxeterWeylRepresentative_pow_mem_range_fixedTorus_iff n
-  exact Nat.dvd_antisymm (orderOf_dvd_of_pow_eq_one ((h 8).mpr dvd_rfl))
-    ((h _).mp (pow_orderOf_eq_one _))
+  refine Nat.dvd_right_iff_eq.mp fun n ↦ ?_
+  rw [fixedEndReflection_mul_fixedMiddleReflection, QuotientGroup.orderOf_mk_dvd_iff_pow_mem,
+    Subgroup.mem_subgroupOf, Subgroup.coe_pow]
+  exact d.fixedCoxeterWeylRepresentative_pow_mem_range_fixedTorus_iff n
 
 /-- **The two reflections generate the Weyl group of the Ree F₄ fixed-point group.** -/
 theorem closure_fixedEndReflection_fixedMiddleReflection :
@@ -248,13 +249,10 @@ theorem dihedralGroupMulEquivFixedWeylGroup_sr (i : ZMod 8) :
     ← ZMod.natCast_val, zpow_natCast]
 
 /-- The dihedral description of the Weyl group of the Ree F₄ fixed-point group sends the
-reflection `sr 0` to `r₁`. -/
-theorem dihedralGroupMulEquivFixedWeylGroup_sr_zero :
-    d.dihedralGroupMulEquivFixedWeylGroup (.sr 0) = d.fixedEndReflection := by
-  rw [dihedralGroupMulEquivFixedWeylGroup, dihedralGroupMulEquiv_apply, dihedralHom_sr_zero]
-
-/-- The dihedral description of the Weyl group of the Ree F₄ fixed-point group sends the
-reflection `sr 1` to `r₂`. -/
+reflection `sr 1` to `r₂`. It has high simp priority so that it fires before
+`TauCeti.ReeF4LieIndex.dihedralGroupMulEquivFixedWeylGroup_sr`, which would leave the product
+`r₁ (r₁ r₂) ^ 1`. -/
+@[simp high]
 theorem dihedralGroupMulEquivFixedWeylGroup_sr_one :
     d.dihedralGroupMulEquivFixedWeylGroup (.sr 1) = d.fixedMiddleReflection := by
   rw [dihedralGroupMulEquivFixedWeylGroup, dihedralGroupMulEquiv_apply, dihedralHom_sr_one]
@@ -295,13 +293,18 @@ theorem mem_fixedMonomialSubgroup_iff {g : d.FixedPoints} :
     rcases x with i | i
     · refine ⟨i.val, ZMod.val_lt i, ?_⟩
       rw [dihedralGroupMulEquivFixedWeylGroup_r, fixedEndReflection_mul_fixedMiddleReflection,
-        ← QuotientGroup.mk_pow, QuotientGroup.eq, Subgroup.mem_subgroupOf] at hx
+        ← QuotientGroup.mk_pow, QuotientGroup.eq, Subgroup.mem_subgroupOf, Subgroup.coe_mul,
+        Subgroup.coe_inv, Subgroup.coe_pow, Subgroup.coe_mk d.fixedMonomialSubgroup,
+        Subgroup.coe_mk d.fixedMonomialSubgroup, MonoidHom.mem_range] at hx
       obtain ⟨t, ht⟩ := hx
       exact ⟨t, Or.inl (eq_mul_of_inv_mul_eq ht.symm)⟩
     · refine ⟨i.val, ZMod.val_lt i, ?_⟩
       rw [dihedralGroupMulEquivFixedWeylGroup_sr, fixedEndReflection_mul_fixedMiddleReflection,
         fixedEndReflection_def, ← QuotientGroup.mk_pow, ← QuotientGroup.mk_mul, QuotientGroup.eq,
-        Subgroup.mem_subgroupOf] at hx
+        Subgroup.mem_subgroupOf, Subgroup.coe_mul, Subgroup.coe_inv, Subgroup.coe_mul,
+        Subgroup.coe_pow, Subgroup.coe_mk d.fixedMonomialSubgroup,
+        Subgroup.coe_mk d.fixedMonomialSubgroup, Subgroup.coe_mk d.fixedMonomialSubgroup,
+        MonoidHom.mem_range] at hx
       obtain ⟨t, ht⟩ := hx
       exact ⟨t, Or.inr (eq_mul_of_inv_mul_eq ht.symm)⟩
   · have hc := d.fixedCoxeterWeylRepresentative_mem_fixedMonomialSubgroup
