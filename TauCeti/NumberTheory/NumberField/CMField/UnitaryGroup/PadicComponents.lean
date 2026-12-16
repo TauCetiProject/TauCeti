@@ -146,7 +146,7 @@ theorem weylGauge_padicComponents_finiteRationalEmbedding_mul (φ : T → E →+
     rw [padicComponents_finiteRationalEmbedding_standard, GeneralLinearGroup.map_comp,
       MonoidHom.comp_apply]
   refine weylGauge_mul_apply_of_comp_eq (N := fun _ ↦ n) _ g ?_
-  rw [h, prodSchurRep_map (N := fun _ ↦ n)]
+  rw [h, prodSchurRep_map (N := fun _ ↦ n), GeneralLinearGroup.val_map_apply]
   exact funext fun A ↦ RingHom.map_mulVec j _ ξ A
 
 end TauCeti.finiteAdelicUnitaryGroup
