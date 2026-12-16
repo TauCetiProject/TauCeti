@@ -97,6 +97,8 @@ compact set.
 * `TauCeti.exists_mem_Ioc_flowOf_eq_and_forall_mem_Ioo_flowOf_ne`: a point of nonzero velocity
   that returns to itself has a least positive return time.
 * `TauCeti.eventually_flowOf_notMem`: escape from compact sets at a finite right endpoint.
+* `TauCeti.mem_flowDomain_of_isCompact_of_mapsTo`: a trajectory that stays in a compact set on
+  `[0, t)` is defined at time `t`.
 
 ## References
 
@@ -959,6 +961,17 @@ theorem eventually_flowOf_notMem
     Set.ext fun _ ↦ mem_flowDomain
   simpa only [flowOf_apply] using
     eventually_notMem_nhdsLT_maximalIntegralCurve hv (hdomain ▸ hb) hK
+
+/-- **The escape criterion for the flow, forwards in time.** If the trajectory through `x` lies in
+a compact set `K` at every time of `[0, t)` at which it is defined, with `0 ≤ t`, then it is defined
+at time `t`. -/
+theorem mem_flowDomain_of_isCompact_of_mapsTo
+    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {K : Set M} (hK : IsCompact K)
+    {t : ℝ} {x : M} (ht : 0 ≤ t)
+    (hmem : MapsTo (fun s ↦ flowOf v s x) ({s | (s, x) ∈ flowDomain v} ∩ Ico 0 t) K) :
+    (t, x) ∈ flowDomain v :=
+  mem_flowDomain.2 (mem_maximalIntegralCurveInterval_of_isCompact_of_mapsTo_Ico hv hK ht
+    fun _ hs ↦ hmem ⟨mem_flowDomain.2 hs.1, hs.2⟩)
 
 end C1
 
