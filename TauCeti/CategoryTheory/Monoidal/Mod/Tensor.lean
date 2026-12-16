@@ -147,16 +147,17 @@ theorem toBimod_ε : Functor.LaxMonoidal.ε (toBimod (A := A)) = toBimodRegularI
 theorem toBimod_η : Functor.OplaxMonoidal.η (toBimod (A := A)) = toBimodRegularIso.hom :=
   (rfl)
 
-/-- The quotient map `M ⊗ N ⟶ M ⊗_A N` onto the balanced tensor product. -/
+/-- The quotient map `M ⊗ N ⟶ M ⊗_A N` onto the balanced tensor product: the quotient map
+`Bimod.tensorπ` of the associated bimodules. -/
 noncomputable def tensorπ (M N : Mod C A) : M.X ⊗ N.X ⟶ (M ⊗ N).X :=
-  coequalizer.π _ _
+  Bimod.tensorπ (toBimod.obj M) (toBimod.obj N)
 
 /-- The quotient map onto `M ⊗_A N` identifies the action of `A` on `M` with that on `N`. -/
 @[reassoc]
 theorem tensorπ_condition (M N : Mod C A) :
     ((β_ A M.X).inv ≫ γ[A, M.X]) ▷ N.X ≫ tensorπ M N =
       (α_ M.X A N.X).hom ≫ M.X ◁ γ[A, N.X] ≫ tensorπ M N :=
-  (coequalizer.condition _ _).trans (Category.assoc _ _ _)
+  Bimod.tensorπ_condition (toBimod.obj M) (toBimod.obj N)
 
 /-- In `M ⊗_A N`, a scalar acting on `M` may be moved, through the braiding, to act on `N`. -/
 @[reassoc]
@@ -166,37 +167,37 @@ theorem smul_whiskerRight_tensorπ (M N : Mod C A) :
   rw [← tensorπ_condition, ← comp_whiskerRight_assoc, Iso.hom_inv_id_assoc]
 
 instance (M N : Mod C A) : Epi (tensorπ M N) :=
-  inferInstanceAs (Epi (coequalizer.π _ _))
+  inferInstanceAs (Epi (Bimod.tensorπ _ _))
 
 /-- Tensoring on the right preserves the coequalizer defining `M ⊗_A N`, so the whiskered quotient
 map is still an epimorphism. -/
 instance (M N : Mod C A) (X : C) : Epi (tensorπ M N ▷ X) :=
-  inferInstanceAs (Epi ((MonoidalCategory.tensorRight X).map (coequalizer.π _ _)))
+  inferInstanceAs (Epi (Bimod.tensorπ (toBimod.obj M) (toBimod.obj N) ▷ X))
 
 /-- Tensoring on the left preserves the coequalizer defining `M ⊗_A N`, so the whiskered quotient
 map is still an epimorphism. -/
 instance (M N : Mod C A) (X : C) : Epi (X ◁ tensorπ M N) :=
-  inferInstanceAs (Epi ((tensorLeft X).map (coequalizer.π _ _)))
+  inferInstanceAs (Epi (X ◁ Bimod.tensorπ (toBimod.obj M) (toBimod.obj N)))
 
 /-- Morphisms out of `M ⊗_A N` are determined by their composites with the quotient map. -/
 @[ext]
 theorem tensor_hom_ext {M N : Mod C A} {Z : C} {f g : (M ⊗ N).X ⟶ Z}
     (h : tensorπ M N ≫ f = tensorπ M N ≫ g) : f = g :=
-  (cancel_epi _).1 h
+  Bimod.tensor_hom_ext h
 
 /-- A morphism out of `M ⊗ N` identifying the actions of `A` on `M` and on `N` factors through
 the balanced tensor product. -/
 noncomputable def tensorDesc {M N : Mod C A} {Z : C} (f : M.X ⊗ N.X ⟶ Z)
     (hf : ((β_ A M.X).inv ≫ γ[A,M.X]) ▷ N.X ≫ f = (α_ M.X A N.X).hom ≫ M.X ◁ γ[A,N.X] ≫ f) :
     (M ⊗ N).X ⟶ Z :=
-  coequalizer.desc f (by simpa using hf)
+  Bimod.tensorDesc f hf
 
 /-- The factorization through the balanced tensor product restricts to the given morphism. -/
 @[reassoc (attr := simp)]
 theorem tensorπ_tensorDesc {M N : Mod C A} {Z : C} (f : M.X ⊗ N.X ⟶ Z)
     (hf : ((β_ A M.X).inv ≫ γ[A,M.X]) ▷ N.X ≫ f = (α_ M.X A N.X).hom ≫ M.X ◁ γ[A,N.X] ≫ f) :
     tensorπ M N ≫ tensorDesc f hf = f :=
-  coequalizer.π_desc _ _
+  Bimod.tensorπ_tensorDesc (P := toBimod.obj M) (Q := toBimod.obj N) f hf
 
 /-- The factorization through the balanced tensor product, whiskered on the left, restricts to the
 whiskered morphism. -/
@@ -218,25 +219,21 @@ theorem tensorπ_tensorDesc_whiskerRight {M N : Mod C A} {Z : C} (f : M.X ⊗ N.
 @[reassoc (attr := simp)]
 theorem whiskerLeft_tensorπ_smul (M N : Mod C A) :
     A ◁ tensorπ M N ≫ γ[A, (M ⊗ N).X] = (α_ A M.X N.X).inv ≫ γ[A, M.X] ▷ N.X ≫ tensorπ M N :=
-  Bimod.TensorBimod.whiskerLeft_π_actLeft (toBimod.obj M) (toBimod.obj N)
+  Bimod.whiskerLeft_tensorπ_actLeft (toBimod.obj M) (toBimod.obj N)
 
 /-- The comparison `toBimodTensorObjIso` carries the quotient map onto `M ⊗_A N` to the quotient
 map onto the tensor product of bimodules. -/
 theorem tensorπ_toBimodTensorObjIso_inv_hom (M N : Mod C A) :
     tensorπ M N ≫ (toBimodTensorObjIso M N).inv.hom =
-      coequalizer.π ((toBimod.obj M).actRight ▷ (toBimod.obj N).X)
-        ((α_ (toBimod.obj M).X (Mon.mk A).X (toBimod.obj N).X).hom ≫
-          (toBimod.obj M).X ◁ (toBimod.obj N).actLeft) := by
+      Bimod.tensorπ (toBimod.obj M) (toBimod.obj N) := by
   -- The comparison is the identity on the common carrier.
   simp only [toBimodTensorObjIso, Iso.symm_inv, Bimod.toLeftModToBimodIsoOfActRightEq_hom_hom]
   exact Category.comp_id _
 
 /-- The comparison `toBimodTensorObjIso` carries the quotient map onto the tensor product of
 bimodules to the quotient map onto `M ⊗_A N`. -/
-theorem π_toBimodTensorObjIso_hom_hom (M N : Mod C A) :
-    coequalizer.π ((toBimod.obj M).actRight ▷ (toBimod.obj N).X)
-        ((α_ (toBimod.obj M).X (Mon.mk A).X (toBimod.obj N).X).hom ≫
-          (toBimod.obj M).X ◁ (toBimod.obj N).actLeft) ≫ (toBimodTensorObjIso M N).hom.hom =
+theorem tensorπ_toBimodTensorObjIso_hom_hom (M N : Mod C A) :
+    Bimod.tensorπ (toBimod.obj M) (toBimod.obj N) ≫ (toBimodTensorObjIso M N).hom.hom =
       tensorπ M N := by
   -- The comparison is the identity on the common carrier.
   simp only [toBimodTensorObjIso, Iso.symm_hom, Bimod.toLeftModToBimodIsoOfActRightEq_inv_hom]
@@ -247,20 +244,22 @@ theorem π_toBimodTensorObjIso_hom_hom (M N : Mod C A) :
 theorem tensorπ_whiskerLeft_hom (M : Mod C A) {N N' : Mod C A} (g : N ⟶ N') :
     tensorπ M N ≫ (M ◁ g).hom = M.X ◁ g.hom ≫ tensorπ M N' := by
   have h : (M ◁ g).hom = (toBimodTensorObjIso M N).inv.hom ≫
-      (toBimod.obj M ◁ toBimod.map g).hom ≫ (toBimodTensorObjIso M N').hom.hom :=
+      (Bimod.whiskerLeft (toBimod.obj M) (toBimod.map g)).hom ≫
+        (toBimodTensorObjIso M N').hom.hom :=
     congrArg Bimod.Hom.hom (inducingFunctorData.whiskerLeft_eq M g)
-  rw [h, ← Category.assoc, tensorπ_toBimodTensorObjIso_inv_hom, Bimod.π_whiskerLeft_hom_assoc,
-    π_toBimodTensorObjIso_hom_hom, toBimod_map_hom]
+  rw [h, ← Category.assoc, tensorπ_toBimodTensorObjIso_inv_hom,
+    Bimod.tensorπ_whiskerLeft_hom_assoc, tensorπ_toBimodTensorObjIso_hom_hom, toBimod_map_hom]
 
 /-- Whiskering `f : M ⟶ M'` on the right by `N` acts on representatives as `f.hom ▷ N.X`. -/
 @[reassoc (attr := simp)]
 theorem tensorπ_whiskerRight_hom {M M' : Mod C A} (f : M ⟶ M') (N : Mod C A) :
     tensorπ M N ≫ (f ▷ N).hom = f.hom ▷ N.X ≫ tensorπ M' N := by
   have h : (f ▷ N).hom = (toBimodTensorObjIso M N).inv.hom ≫
-      (toBimod.map f ▷ toBimod.obj N).hom ≫ (toBimodTensorObjIso M' N).hom.hom :=
+      (Bimod.whiskerRight (toBimod.map f) (toBimod.obj N)).hom ≫
+        (toBimodTensorObjIso M' N).hom.hom :=
     congrArg Bimod.Hom.hom (inducingFunctorData.whiskerRight_eq f N)
-  rw [h, ← Category.assoc, tensorπ_toBimodTensorObjIso_inv_hom, Bimod.π_whiskerRight_hom_assoc,
-    π_toBimodTensorObjIso_hom_hom, toBimod_map_hom]
+  rw [h, ← Category.assoc, tensorπ_toBimodTensorObjIso_inv_hom,
+    Bimod.tensorπ_whiskerRight_hom_assoc, tensorπ_toBimodTensorObjIso_hom_hom, toBimod_map_hom]
 
 /-- The tensor product of `f : M ⟶ M'` and `g : N ⟶ N'` acts on representatives as
 `f.hom ⊗ₘ g.hom`. -/
@@ -284,15 +283,20 @@ theorem tensorπ_associator_hom_hom (M N P : Mod C A) :
     simp [inducingFunctorData]
   replace h := congrArg Bimod.Hom.hom h
   rw [toBimod_map_hom, Bimod.comp_hom', Bimod.comp_hom', Bimod.comp_hom', Bimod.comp_hom'] at h
+  -- Spell the monoidal whiskerings of bimodules as `Bimod.whiskerRight` and `Bimod.whiskerLeft`,
+  -- which they are by definition, so that the lemmas about `Bimod.tensorπ` rewrite them.
+  replace h : (α_ M N P).hom.hom = _ ≫ (Bimod.whiskerRight _ _).hom ≫ _ ≫
+      (Bimod.whiskerLeft _ _).hom ≫ _ := h
   rw [h, ← Category.assoc (tensorπ _ _), tensorπ_toBimodTensorObjIso_inv_hom,
-    Bimod.π_whiskerRight_hom_assoc, ← comp_whiskerRight_assoc, tensorπ_toBimodTensorObjIso_inv_hom,
-    Bimod.π_associator_hom_hom_assoc (toBimod.obj M) (toBimod.obj N) (toBimod.obj P),
-    Bimod.π_whiskerLeft_hom_assoc, ← whiskerLeft_comp_assoc,
-    π_toBimodTensorObjIso_hom_hom]
+    Bimod.tensorπ_whiskerRight_hom_assoc, ← comp_whiskerRight_assoc,
+    tensorπ_toBimodTensorObjIso_inv_hom,
+    Bimod.tensorπ_associator_hom_hom_assoc (toBimod.obj M) (toBimod.obj N) (toBimod.obj P),
+    Bimod.tensorπ_whiskerLeft_hom_assoc, ← whiskerLeft_comp_assoc,
+    tensorπ_toBimodTensorObjIso_hom_hom]
   -- The remaining quotient map is that of `M ⊗_A (N ⊗_A P)`, written through `tensorObj N P`
   -- rather than `N ⊗ P`, which `rw` does not unfold.
   exact congrArg (fun f ↦ (α_ M.X N.X P.X).hom ≫ M.X ◁ tensorπ N P ≫ f)
-    (π_toBimodTensorObjIso_hom_hom M (N ⊗ P))
+    (tensorπ_toBimodTensorObjIso_hom_hom M (N ⊗ P))
 
 /-- The inverse associator of `M ⊗_A (N ⊗_A P)` acts on representatives in `M.X ⊗ N.X ⊗ P.X` as
 the inverse associator of the underlying objects. -/
@@ -319,8 +323,11 @@ theorem tensorπ_leftUnitor_hom_hom (M : Mod C A) :
     simp [inducingFunctorData]
   replace h := congrArg Bimod.Hom.hom h
   rw [toBimod_map_hom, Bimod.comp_hom', Bimod.comp_hom'] at h
-  rw [h, ← Category.assoc, tensorπ_toBimodTensorObjIso_inv_hom, Bimod.π_whiskerRight_hom_assoc,
-    Bimod.π_leftUnitor_hom_hom, toBimodRegularIso_hom_hom_eq_id]
+  -- As for the associator, spell the monoidal whiskering as the bimodule whiskering.
+  replace h : (λ_ M).hom.hom = _ ≫ (Bimod.whiskerRight _ _).hom ≫ _ := h
+  rw [h, ← Category.assoc, tensorπ_toBimodTensorObjIso_inv_hom,
+    Bimod.tensorπ_whiskerRight_hom_assoc, Bimod.tensorπ_leftUnitor_hom_hom,
+    toBimodRegularIso_hom_hom_eq_id]
   -- This identity of `A` is typed by the carriers of the unit module and of the regular bimodule,
   -- which are `A` only after unfolding, so `id_whiskerRight` is applied up to unfolding.
   exact (congrArg (· ≫ γ[A, M.X]) (id_whiskerRight A M.X)).trans (Category.id_comp _)
@@ -336,8 +343,11 @@ theorem tensorπ_rightUnitor_hom_hom (M : Mod C A) :
     simp [inducingFunctorData]
   replace h := congrArg Bimod.Hom.hom h
   rw [toBimod_map_hom, Bimod.comp_hom', Bimod.comp_hom'] at h
-  rw [h, ← Category.assoc, tensorπ_toBimodTensorObjIso_inv_hom, Bimod.π_whiskerLeft_hom_assoc,
-    Bimod.π_rightUnitor_hom_hom, toBimodRegularIso_hom_hom_eq_id]
+  -- As for the associator, spell the monoidal whiskering as the bimodule whiskering.
+  replace h : (ρ_ M).hom.hom = _ ≫ (Bimod.whiskerLeft _ _).hom ≫ _ := h
+  rw [h, ← Category.assoc, tensorπ_toBimodTensorObjIso_inv_hom,
+    Bimod.tensorπ_whiskerLeft_hom_assoc, Bimod.tensorπ_rightUnitor_hom_hom,
+    toBimodRegularIso_hom_hom_eq_id]
   -- As for the left unitor, `whiskerLeft_id` is applied up to unfolding the carriers.
   exact (congrArg (· ≫ (β_ A M.X).inv ≫ γ[A, M.X]) (whiskerLeft_id M.X A)).trans
     (Category.id_comp _)
