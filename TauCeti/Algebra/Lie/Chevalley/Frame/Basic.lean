@@ -281,13 +281,14 @@ theorem rootCoordinate_toDerivedLieHom (z : A) (i : ι) :
       (hx.toDerivedLieHom P e he b z) (.inl (e i)) = (baseChangeEquiv C K z).2 i := by
   classical
   let B := hx.toIsSl2System.rootSimpleCorootFieldBasis b
-  let f := (Finsupp.lapply (.inl (e i))).comp B.repr.toLinearMap
+  let f := (FunLike.evalLinearMap K _ (.inl (e i))).comp B.repr.toLinearMap
   have h : f.comp H.incl.toLinearMap = 0 := b.toCoweightBasis.ext fun j ↦ by
     have hj : B.repr (coroot (j : Weight K H L) : L) = Finsupp.single (.inr j) 1 := by
       rw [← hx.toIsSl2System.rootSimpleCorootFieldBasis_inr b j, Basis.repr_self]
     simp [f, hj]
   have h' : f.comp (hx.toDerivedLieHom P e he b).toLinearMap =
-      (Finsupp.lapply i).comp ((LinearMap.snd K _ _).comp (baseChangeEquiv C K).toLinearMap) := by
+      (FunLike.evalLinearMap K _ i).comp
+        ((LinearMap.snd K _ _).comp (baseChangeEquiv C K).toLinearMap) := by
     apply baseChange_linearMap_ext
     · intro y
       simpa using LinearMap.congr_fun h (P.cartanOfSimpleRoots e b (1 ⊗ₜ[ℤ] y))
