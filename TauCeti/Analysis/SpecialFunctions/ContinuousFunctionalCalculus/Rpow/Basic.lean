@@ -18,6 +18,8 @@ positively homogeneous families of operators again positively homogeneous.
 In particular the image `algebraMap ℝ≥0 A r = (r : ℝ) • 1` of a nonnegative real
 (`TauCeti.algebraMap_nnreal_eq_smul_one`) has the scalar powers
 `(algebraMap ℝ≥0 A r) ^ y = (r : ℝ) ^ y • 1` (`CFC.rpow_algebraMap_eq_smul_one`).
+
+For nonnegative `a`, possibly not invertible, `CFC.rpow_rpow_inv_of_pos` inverts a positive power.
 -/
 
 public section
@@ -71,5 +73,12 @@ theorem smul_rpow [IsSemitopologicalRing A] [T2Space A] {c : ℝ} (hc : 0 ≤ c)
 theorem rpow_algebraMap_eq_smul_one (r : ℝ≥0) (y : ℝ) :
     algebraMap ℝ≥0 A r ^ y = ((r : ℝ) ^ y) • (1 : A) := by
   rw [rpow_algebraMap, TauCeti.algebraMap_nnreal_eq_smul_one, NNReal.coe_rpow]
+
+/-- For nonnegative `a` and `0 < x`, the power `x⁻¹` inverts the power `x`. Mathlib's
+`CFC.rpow_rpow_inv` allows negative `x` for strictly positive `a`. -/
+theorem rpow_rpow_inv_of_pos [IsSemitopologicalRing A] [T2Space A] {a : A} {x : ℝ} (hx : 0 < x)
+    (ha : 0 ≤ a := by cfc_tac) : (a ^ x) ^ x⁻¹ = a := by
+  rw [rpow_rpow_of_exponent_nonneg a x x⁻¹ hx.le (by positivity) ha, mul_inv_cancel₀ hx.ne',
+    rpow_one a ha]
 
 end CFC
