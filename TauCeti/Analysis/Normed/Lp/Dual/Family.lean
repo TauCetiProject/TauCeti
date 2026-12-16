@@ -163,7 +163,7 @@ def strongDualEquiv (hq : q ≠ ∞) :
       (g := fun f ↦ ⟨fun i ↦ f.comp (singleContinuousLinearMap 𝕜 E q i),
         f.memℓp_comp_lp_single⟩) fun f ↦ ?_)
   exact ext_continuousLinearMap hq fun i ↦ ContinuousLinearMap.ext fun x ↦ by
-    simp only [ContinuousLinearMap.comp_apply, singleContinuousLinearMap_apply,
+    simp only [lp.coe_mk, ContinuousLinearMap.comp_apply, singleContinuousLinearMap_apply,
       strongDualPairing_apply_single]
 
 /-- The duality equivalence acts by the bilinear series of coordinate evaluations. -/

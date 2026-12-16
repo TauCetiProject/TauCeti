@@ -114,7 +114,7 @@ private theorem not_exists_bound_add {d : E →L[R] E}
   let k := max N m
   let x := Finsupp.single (2 * k) (1 : R)
   have hcoord : (halveIndex + d) x k = 1 := by
-    simp only [x, add_apply, Finsupp.add_apply, halveIndex_single, Nat.mul_div_cancel_left k
+    simp only [x, add_apply, add_apply, halveIndex_single, Nat.mul_div_cancel_left k
       (by norm_num : 0 < 2), Finsupp.single_eq_same, hN k (le_max_left _ _), add_zero]
   have hratio : C * (weight k : ℝ) < 1 := by
     have hk : C < (2 : ℝ) ^ k := hm.trans_le (pow_le_pow_right₀ (by norm_num) (le_max_right _ _))
@@ -154,7 +154,7 @@ theorem one_le_ringOpNorm_id_sub {g : E →L[R] E} (hg : (g : E →ₗ[R] E).IsF
         using (norm_sub_le x (g x)).trans (add_le_add_right (hg_bound x) _)⟩
   let x := Finsupp.single N (1 : R)
   have hcoord : ((ContinuousLinearMap.id R E - g) x) N = 1 := by
-    simp only [sub_apply, ContinuousLinearMap.id_apply, Finsupp.sub_apply,
+    simp only [sub_apply, ContinuousLinearMap.id_apply, sub_apply,
       hN x N le_rfl, sub_zero]
     exact Finsupp.single_eq_same
   have hx : ‖x‖ = weight N := norm_single_one _
@@ -175,11 +175,11 @@ theorem exists_add_eq_id_ringOpNorm_eq_zero :
       obtain ⟨g, hg, hC⟩ := ContinuousLinearMap.isCompletelyContinuous_iff.mp h 1 one_pos
       obtain ⟨N, hN⟩ := exists_cutoff_of_isFiniteRank hg
       refine not_exists_bound_add (d := d - g) ⟨N + 1, fun k hk ↦ ?_⟩ ⟨1, fun x ↦ ?_⟩
-      · simp only [sub_apply, Finsupp.sub_apply, hd k (by lia), hN _ k (by lia), sub_zero]
+      · simp only [sub_apply, sub_apply, hd k (by lia), hN _ k (by lia), sub_zero]
       · simpa only [sub_apply, add_apply, add_sub_assoc] using hC x
   have hzero := key 0 (by simp)
   have hid := key (-ContinuousLinearMap.id R E) (fun k hk ↦ by
-    simp only [neg_apply, ContinuousLinearMap.id_apply, Finsupp.neg_apply, neg_eq_zero]
+    simp only [neg_apply, ContinuousLinearMap.id_apply, neg_apply, neg_eq_zero]
     exact Finsupp.single_eq_of_ne (by lia))
   rw [add_zero] at hzero
   rw [← sub_eq_add_neg, ← neg_sub, ContinuousLinearMap.ringOpNorm_neg,

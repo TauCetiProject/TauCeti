@@ -379,7 +379,7 @@ theorem weight_ite_eq_mapDomain_apply {σ τ R : Type*} [DecidableEq τ] [Semiri
     weight (fun j ↦ if b j = h then (1 : R) else 0) e = e.mapDomain b h := by
   induction e using Finsupp.induction_linear with
   | zero => simp
-  | add f g hf hg => simp only [map_add, hf, hg, mapDomain_add, Finsupp.add_apply]
+  | add f g hf hg => simp only [map_add, hf, hg, mapDomain_add, add_apply]
   | single j n => by_cases hj : b j = h <;> simp [weight_single, mapDomain_single, hj]
 
 /-- The indicator weight of block `b` of a finitely supported function on `ι × κ` is the sum of
@@ -389,7 +389,7 @@ theorem weight_ite_fst_eq_sum {ι κ R : Type*} [Fintype κ] [DecidableEq ι] [S
     weight (fun p : ι × κ ↦ if p.1 = b then (1 : R) else 0) e = ∑ l, e (b, l) := by
   induction e using Finsupp.induction_linear with
   | zero => simp
-  | add f g hf hg => simp only [map_add, hf, hg, Finsupp.add_apply, Finset.sum_add_distrib]
+  | add f g hf hg => simp only [map_add, hf, hg, add_apply, Finset.sum_add_distrib]
   | single p n =>
     obtain ⟨h, l⟩ := p
     by_cases hb : h = b
@@ -432,7 +432,7 @@ theorem weight_pi_single_snd_apply {ι κ R : Type*} [Fintype ι] [DecidableEq �
     weight (fun p : ι × κ ↦ (Pi.single p.2 1 : κ → R)) e l = ∑ a, e (a, l) := by
   induction e using Finsupp.induction_linear with
   | zero => simp
-  | add f g hf hg => simp only [map_add, Pi.add_apply, hf, hg, Finsupp.add_apply,
+  | add f g hf hg => simp only [map_add, Pi.add_apply, hf, hg, add_apply,
       Finset.sum_add_distrib]
   | single p n =>
     obtain ⟨b, h⟩ := p

@@ -181,7 +181,7 @@ variable (ℬ : Module.Basis ι R M)
 theorem equivFinsuppOfBasisLeft_lTensor_apply (g : N →ₗ[R] P) (x : M ⊗[R] N) (i : ι) :
     equivFinsuppOfBasisLeft ℬ (g.lTensor M x) i = g (equivFinsuppOfBasisLeft ℬ x i) := by
   induction x using TensorProduct.inductionOn with
-  | add x y hx hy => simp only [map_add, Finsupp.add_apply, hx, hy]
+  | add x y hx hy => simp only [map_add, add_apply, hx, hy]
   | tmul m n => simp
 
 /-- Over a basis of the left factor, a map of the right factor kills an element of the tensor
@@ -329,7 +329,7 @@ theorem baseChange_repr_symm_single (b : Basis ι R M) (i : ι) (s : S) :
       (b.baseChange T).repr
         (TensorProduct.map φ LinearMap.id z) i := by
   induction z using TensorProduct.inductionOn with
-  | add x y hx hy => simp only [map_add, Finsupp.add_apply, hx, hy]
+  | add x y hx hy => simp only [map_add, add_apply, hx, hy]
   | tmul s m => simp
 
 /-- Over a basis with at most one index, every element of a scalar extension is the pure tensor

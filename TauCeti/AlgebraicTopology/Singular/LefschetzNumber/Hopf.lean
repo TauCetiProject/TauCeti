@@ -257,8 +257,8 @@ private theorem det_coordMatrix_ne_zero : (coordMatrix c h d).det ≠ 0 := by
     fun i j hij ↦ d.vertexEmbedding.injective (congrArg Subtype.val hij)
   refine hv (funext (Fintype.linearIndependent_iff.1 hli v ?_))
   ext u
-  simp only [Function.comp_apply, Finsupp.coe_finsetSum, Finset.sum_apply, Finsupp.coe_smul,
-    Pi.smul_apply, smul_eq_mul, Finsupp.coe_zero, Pi.zero_apply]
+  simp only [Function.comp_apply, FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul,
+    Pi.smul_apply, smul_eq_mul, FunLike.coe_zero, Pi.zero_apply]
   by_cases hu : u ∈ c.val.val
   · obtain ⟨j, -, rfl⟩ := Finset.mem_image.1 (c.image_vertexEmbedding ▸ hu)
     exact congrFun hvH j
@@ -719,7 +719,7 @@ theorem intCast_hopfSimplexIndex_realizationMap [Finite ι] {R : Type*} [Ring R]
   have hone : (Matrix.of fun i j ↦ (e (vertex K (c.vertexEmbedding i)) : ι →₀ ℝ)
       (c.vertexEmbedding j)) = 1 := by
     ext i j
-    simp [e, Matrix.one_apply, Finsupp.single_apply, c.vertexEmbedding.injective.eq_iff]
+    simp [e, Matrix.one_apply, Finsupp.single_apply, c.vertexEmbedding.injective.eq_iff, eq_comm]
   rw [← hf, intCast_hopfSimplexIndex_realizationMap_comp_symm hh f hε₀ hε c, hfilter,
     Finset.sum_singleton, hone, Matrix.det_one, sign_one, SignType.coe_one, one_mul]
 
