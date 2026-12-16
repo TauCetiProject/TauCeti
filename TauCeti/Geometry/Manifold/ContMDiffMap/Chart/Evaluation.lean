@@ -20,7 +20,9 @@ each point, so a coordinate derivative of a map is continuous jointly in the map
 point: `ContMDiffMap.tendsto_iteratedFDerivWithin_extChartAt`. In order zero this is the
 continuity of evaluation jointly in the map and the source point, which is what the natural
 action of the diffeomorphism group on its manifold needs. It also gives the continuous forgetful
-map `ContMDiffMap.forgetManifoldWeakWhitney` to the compact-open topology. In higher order it is
+map `ContMDiffMap.forgetManifoldWeakWhitney` to the compact-open topology, so that the maps sending
+a compact set into an open set form a neighbourhood of each of them
+(`ContMDiffMap.eventually_mapsTo`). In higher order it is
 the input for continuity of composition. On compact subsets of a chart target the convergence is
 uniform (`ContMDiffMap.tendstoUniformlyOn_iteratedFDerivWithin_extChartAt`, which needs no local
 compactness): every chartwise `C^m` neighbourhood of a map on a compact coordinate set, for
@@ -256,6 +258,13 @@ theorem forgetManifoldWeakWhitney_apply (f : C^n⟮I, M; J, N⟯) (x : M) :
 theorem forgetManifoldWeakWhitney_const (x : N) :
     forgetManifoldWeakWhitney (const x : C^n⟮I, M; J, N⟯) = ContinuousMap.const M x :=
   ContinuousMap.ext fun a ↦ forgetManifoldWeakWhitney_apply (const x) a
+
+/-- The maps sending a compact set into an open set form a neighbourhood, for the manifold weak
+Whitney topology, of each map that does. -/
+theorem eventually_mapsTo {f₀ : C^n⟮I, M; J, N⟯} {K : Set M} (hK : IsCompact K) {W : Set N}
+    (hW : IsOpen W) (h₀ : MapsTo f₀ K W) : ∀ᶠ f : C^n⟮I, M; J, N⟯ in 𝓝 f₀, MapsTo f K W :=
+  (forgetManifoldWeakWhitney.continuous.tendsto f₀).eventually
+    (ContinuousMap.eventually_mapsTo hK hW h₀)
 
 /-- Uniform closeness of values on a compact set, up to a continuous tolerance which is positive
 there, is a neighbourhood condition for the manifold weak Whitney topology. -/

@@ -21,26 +21,30 @@ Zero inputs, repeated factors, constant families, and empty tuples are included.
 of the recovered BKR sample counts. These counts count sample points, not all points of
 the real line; no assertion of finite cardinality for an interval is made.
 
-Beyond the roots of `sampleProduct Q` every member of the family has its sign at `+∞` or at
-`-∞` (`sign_eval_eq_sign_leadingCoeff_of_forall_lt`,
-`sign_eval_eq_sign_leadingCoeff_mul_of_forall_gt`). Hence a sign condition is realized on the
-line exactly when it is realized at a root of `C * C'`, with `C = sampleProduct Q`, or it is the
-sign condition of the family at `+∞` or at `-∞` (`exists_sign_eval_eq_iff`). Positivity of
-the BKR inverse applied to Tarski queries of `C * C'` decides the root clause
-(`exists_sign_eval_eq_iff_tarskiQuery`). Unlike the sample counts above, these Tarski queries
-involve only the polynomial `C * C'` and products of members of the family, not sample points.
+Beyond every root of `sampleProduct Q`, each input has the sign of its leading coefficient
+(`sign_eval_eq_sign_leadingCoeff_of_forall_lt`); below every root, it has the sign of
+`leadingCoeff * (-1) ^ natDegree` (`sign_eval_eq_sign_leadingCoeff_mul_of_forall_gt`).
+`exists_sign_eval_eq_iff` states that a sign condition is realized on the line exactly when it
+is realized at a root of `C * derivative C`, with `C = sampleProduct Q`, or it is the sign
+condition of the inputs at `+∞` or at `-∞`. `exists_sign_eval_eq_iff_tarskiQuery` replaces the
+root clause by the positivity of an entry of `fullInverse` applied to the Tarski queries of
+`C * derivative C`.
 
 ## References
 
 S. Basu, R. Pollack, and M.-F. Roy,
 [*Algorithms in Real Algebraic Geometry*, second edition](https://doi.org/10.1007/3-540-33099-2),
-Chapter 10, for univariate sign determination by roots and complementary intervals;
-Corollary 2.73 and Lemma 2.75 (stated for strict sign conditions and the product of all members)
-for realizability at roots of `C * C'` and at infinity.
+Chapter 10, for univariate sign determination by roots and complementary intervals.
+`exists_sign_eval_eq_iff` is adapted from Lemma 2.75 (p. 67) there, which treats strict sign
+conditions, and `exists_sign_eval_eq_iff_tarskiQuery` from Corollary 2.73 (p. 66) and
+Lemma 2.75. `exists_sign_eval_eq_iff` is also adapted from C. Cohen, A. Mahboubi,
+[Formal proofs in real algebraic geometry: from ordered fields to quantifier elimination]
+(https://doi.org/10.2168/LMCS-8(1:2)2012), LMCS 8(1), 2012, §6.2.1, formula (6.2), p. 31,
+which treats a conjunction of strict inequalities.
 
-C. Cohen and A. Mahboubi, Formal proofs in real algebraic geometry: from ordered fields to
-quantifier elimination, *Logical Methods in Computer Science* 8 (1:02), 2012, §6.2.1, for the
-same witnesses for a conjunction of strict inequalities.
+A prior Lean formalization of the signs near infinity and of realizability on the line with
+its Tarski-query form is `POLY/Semialgebraic/Realizable.lean` in B. Braams's `lean-POLY`
+(<https://github.com/bjbraams/lean-POLY>), commit ee86ee8.
 -/
 
 public section
@@ -94,13 +98,11 @@ section Roots
 
 variable {R J : Type*} [CommRing R] [IsDomain R] [Fintype J]
 
-/-- Every root of a member of the family is a root of the sampling polynomial, with at least
-the same multiplicity. -/
-theorem roots_le_roots_sampleProduct (Q : J → R[X]) (j : J) :
-    (Q j).roots ≤ (sampleProduct Q).roots := by
-  rcases eq_or_ne (Q j) 0 with hj | hj
-  · simp [hj]
-  exact roots.le_of_dvd (sampleProduct_ne_zero Q) (dvd_sampleProduct Q hj)
+/-- A root of a nonzero input is a root of the sampling polynomial. -/
+theorem mem_roots_sampleProduct (Q : J → R[X]) {j : J} (hj : Q j ≠ 0) {z : R}
+    (hz : (Q j).eval z = 0) : z ∈ (sampleProduct Q).roots := by
+  rw [mem_roots (sampleProduct_ne_zero Q), IsRoot.def]
+  exact eval_eq_zero_of_dvd_of_eval_eq_zero (dvd_sampleProduct Q hj) hz
 
 end Roots
 
@@ -145,76 +147,75 @@ theorem fullInverse_mulVec_signSum_pos_iff [DecidableEq J]
   rw [fullInverse_mulVec_signSum]
   simp only [Nat.cast_pos, signCount_signSamples_pos_iff]
 
-/-- To the right of every root of the sampling polynomial, every member of the family has the
-sign of its leading coefficient, its sign at `+∞`. -/
+/-- To the right of every root of the sampling polynomial, every input has the sign of its
+leading coefficient. -/
 theorem sign_eval_eq_sign_leadingCoeff_of_forall_lt (Q : J → R[X]) {b : R}
     (hb : ∀ r ∈ (sampleProduct Q).roots.toFinset, r < b) (j : J) :
-    sign ((Q j).eval b) = sign (Q j).leadingCoeff :=
-  (Q j).sign_eval_eq_sign_leadingCoeff_of_forall_mem_roots_lt fun x hx =>
-    hb x (Multiset.mem_toFinset.mpr (Multiset.mem_of_le (roots_le_roots_sampleProduct Q j) hx))
+    sign ((Q j).eval b) = sign (Q j).leadingCoeff := by
+  by_cases hj : Q j = 0
+  · simp [hj]
+  exact (Q j).sign_eval_eq_sign_leadingCoeff_of_forall_mem_Ici fun z hz hz0 =>
+    (hb z (Multiset.mem_toFinset.mpr (mem_roots_sampleProduct Q hj hz0))).not_ge
+      (Set.mem_Ici.mp hz)
 
-/-- To the left of every root of the sampling polynomial, every member `Q j` of the family has
-the sign of `(Q j).leadingCoeff * (-1) ^ (Q j).natDegree`, its sign at `-∞`. -/
+/-- To the left of every root of the sampling polynomial, every input `Q j` has the sign of
+`(Q j).leadingCoeff * (-1) ^ (Q j).natDegree`. -/
 theorem sign_eval_eq_sign_leadingCoeff_mul_of_forall_gt (Q : J → R[X]) {b : R}
     (hb : ∀ r ∈ (sampleProduct Q).roots.toFinset, b < r) (j : J) :
-    sign ((Q j).eval b) = sign ((Q j).leadingCoeff * (-1) ^ (Q j).natDegree) :=
-  (Q j).sign_eval_eq_sign_leadingCoeff_mul_of_forall_mem_roots_gt fun x hx =>
-    hb x (Multiset.mem_toFinset.mpr (Multiset.mem_of_le (roots_le_roots_sampleProduct Q j) hx))
+    sign ((Q j).eval b) = sign ((Q j).leadingCoeff * (-1) ^ (Q j).natDegree) := by
+  by_cases hj : Q j = 0
+  · simp [hj]
+  exact (Q j).sign_eval_eq_sign_leadingCoeff_mul_of_forall_mem_Iic fun z hz hz0 =>
+    (hb z (Multiset.mem_toFinset.mpr (mem_roots_sampleProduct Q hj hz0))).not_ge
+      (Set.mem_Iic.mp hz)
 
-/-- **Realizability on the line.** A sign condition `σ` on a finite family `Q` is realized at a
-point of `R` if and only if it is realized at a root of `C * C'`, where `C = sampleProduct Q`, or
-it is the sign condition of the family at `+∞`, or the one at `-∞`. Zero members and equalities
-are allowed; the signs at `±∞` are those of the leading coefficients, the latter twisted by
-`(-1) ^ natDegree`. -/
-theorem exists_sign_eval_eq_iff (Q : J → R[X]) (σ : J → SignType) :
-    (∃ x : R, ∀ j, sign ((Q j).eval x) = σ j) ↔
+/-- A sign condition `τ` is realized at a point of `R` if and only if it is realized at a root
+of `C * derivative C`, with `C = sampleProduct Q`, or it is the sign condition of the inputs at
+`+∞` (the signs of the leading coefficients) or at `-∞` (the signs of
+`leadingCoeff * (-1) ^ natDegree`). -/
+theorem exists_sign_eval_eq_iff (Q : J → R[X]) (τ : J → SignType) :
+    (∃ x : R, ∀ j, sign ((Q j).eval x) = τ j) ↔
       (∃ r ∈ (sampleProduct Q * derivative (sampleProduct Q)).roots.toFinset,
-          ∀ j, sign ((Q j).eval r) = σ j) ∨
-        (∀ j, sign (Q j).leadingCoeff = σ j) ∨
-        (∀ j, sign ((Q j).leadingCoeff * (-1) ^ (Q j).natDegree) = σ j) := by
-  set C := sampleProduct Q
-  have hC : C ≠ 0 := sampleProduct_ne_zero Q
-  -- The outer points of `C.signSamples` lie beyond every root of `C`.
-  set b : R := (∑ y ∈ C.roots.toFinset, |y|) + 1
-  have hlt (r : R) (hr : r ∈ C.roots.toFinset) : r < b :=
-    (abs_lt.mp (C.abs_lt_sum_abs_roots_add_one hr)).2
-  have hgt (r : R) (hr : r ∈ C.roots.toFinset) : -b < r :=
-    (abs_lt.mp (C.abs_lt_sum_abs_roots_add_one hr)).1
+          ∀ j, sign ((Q j).eval r) = τ j) ∨
+        (∀ j, sign (Q j).leadingCoeff = τ j) ∨
+        (∀ j, sign ((Q j).leadingCoeff * (-1) ^ (Q j).natDegree) = τ j) := by
+  -- The outer samples lie strictly beyond every root of the sampling polynomial.
+  have hpos := sign_eval_eq_sign_leadingCoeff_of_forall_lt Q
+    fun r hr => (abs_lt.mp ((sampleProduct Q).abs_lt_sum_abs_roots_add_one hr)).2
+  have hneg := sign_eval_eq_sign_leadingCoeff_mul_of_forall_gt Q
+    fun r hr => (abs_lt.mp ((sampleProduct Q).abs_lt_sum_abs_roots_add_one hr)).1
+  have hroots : (sampleProduct Q).roots.toFinset ∪
+      (derivative (sampleProduct Q)).roots.toFinset ⊆
+        (sampleProduct Q * derivative (sampleProduct Q)).roots.toFinset := by
+    rcases eq_or_ne (derivative (sampleProduct Q)) 0 with h | h
+    · rw [h, eq_C_of_derivative_eq_zero h]
+      simp
+    · rw [roots_mul (mul_ne_zero (sampleProduct_ne_zero Q) h), Multiset.toFinset_add]
   constructor
   · rintro ⟨x, hx⟩
-    obtain ⟨y, hy, hyx⟩ := exists_mem_signSamples_sign_eq Q x
-    have hσ (j : J) : sign ((Q j).eval y) = σ j := (hyx j).trans (hx j)
-    rcases (C.mem_signSamples y).mp hy with hy | hy | rfl | rfl
-    · -- A root of `C` is a root of `C * C'`; `C` is then nonconstant, so `C' ≠ 0`.
-      have hroot := (mem_roots hC).mp (Multiset.mem_toFinset.mp hy)
-      have hD : derivative C ≠ 0 :=
-        derivative_ne_zero.mpr (natDegree_pos_iff_degree_pos.mpr (degree_pos_of_root hC hroot)).ne'
-      refine Or.inl ⟨y, ?_, hσ⟩
-      simp [mem_roots (mul_ne_zero hC hD), hroot.eq_zero]
-    · -- A root of `C'` is a root of `C * C'`.
-      obtain ⟨hD, hroot⟩ := mem_roots'.mp (Multiset.mem_toFinset.mp hy)
-      refine Or.inl ⟨y, ?_, hσ⟩
-      simp [mem_roots (mul_ne_zero hC hD), hroot.eq_zero]
-    · exact Or.inr (Or.inr fun j =>
-        (sign_eval_eq_sign_leadingCoeff_mul_of_forall_gt Q hgt j).symm.trans (hσ j))
-    · exact Or.inr (Or.inl fun j =>
-        (sign_eval_eq_sign_leadingCoeff_of_forall_lt Q hlt j).symm.trans (hσ j))
+    obtain ⟨y, hy, hsign⟩ := exists_mem_signSamples_sign_eq Q x
+    have hyτ (j : J) : sign ((Q j).eval y) = τ j := (hsign j).trans (hx j)
+    rcases (mem_signSamples _ y).mp hy with hy | hy | rfl | rfl
+    · exact Or.inl ⟨y, hroots (mem_union_left _ hy), hyτ⟩
+    · exact Or.inl ⟨y, hroots (mem_union_right _ hy), hyτ⟩
+    · exact Or.inr <| Or.inr fun j => (hneg j).symm.trans (hyτ j)
+    · exact Or.inr <| Or.inl fun j => (hpos j).symm.trans (hyτ j)
   · rintro (⟨r, -, hr⟩ | h | h)
     · exact ⟨r, hr⟩
-    · exact ⟨b, fun j => (sign_eval_eq_sign_leadingCoeff_of_forall_lt Q hlt j).trans (h j)⟩
-    · exact ⟨-b, fun j => (sign_eval_eq_sign_leadingCoeff_mul_of_forall_gt Q hgt j).trans (h j)⟩
+    · exact ⟨_, fun j => (hpos j).trans (h j)⟩
+    · exact ⟨_, fun j => (hneg j).trans (h j)⟩
 
-/-- **Realizability by Tarski queries.** In `exists_sign_eval_eq_iff` the root clause is the
-positivity of the `σ`-entry of the BKR inverse `fullInverse J` applied to the Tarski queries of
-`C * C'` against the products `∏ j, Q j ^ e j`, `e : J → Fin 3`, where `C = sampleProduct Q`.
-That entry is the number of distinct roots of `C * C'` at which `σ` holds. -/
-theorem exists_sign_eval_eq_iff_tarskiQuery [DecidableEq J] (Q : J → R[X]) (σ : J → SignType) :
-    (∃ x : R, ∀ j, sign ((Q j).eval x) = σ j) ↔
+/-- A sign condition `τ` is realized at a point of `R` if and only if the `τ`-entry of
+`fullInverse J` applied to the Tarski queries of `C * derivative C` against the products
+`∏ j, Q j ^ e j`, `e : J → Fin 3`, is positive, with `C = sampleProduct Q`, or `τ` is the sign
+condition of the inputs at `+∞` or at `-∞`. -/
+theorem exists_sign_eval_eq_iff_tarskiQuery [DecidableEq J] (Q : J → R[X]) (τ : J → SignType) :
+    (∃ x : R, ∀ j, sign ((Q j).eval x) = τ j) ↔
       0 < (fullInverse J *ᵥ fun e : J → Fin 3 =>
           (tarskiQuery (sampleProduct Q * derivative (sampleProduct Q))
-            (∏ j, Q j ^ (e j).val) : ℚ)) σ ∨
-        (∀ j, sign (Q j).leadingCoeff = σ j) ∨
-        (∀ j, sign ((Q j).leadingCoeff * (-1) ^ (Q j).natDegree) = σ j) := by
+            (∏ j, Q j ^ (e j).val) : ℚ)) τ ∨
+        (∀ j, sign (Q j).leadingCoeff = τ j) ∨
+        (∀ j, sign ((Q j).leadingCoeff * (-1) ^ (Q j).natDegree) = τ j) := by
   rw [exists_sign_eval_eq_iff, fullInverse_mulVec_tarskiQuery, Nat.cast_pos, signCount_pos]
 
 end TauCeti.SignDetermination
