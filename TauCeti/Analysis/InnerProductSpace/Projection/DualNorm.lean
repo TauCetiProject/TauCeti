@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
+import TauCeti.Analysis.InnerProductSpace.UnitVector
 
 /-!
 # Dual norm of a restricted inner product
@@ -90,17 +91,15 @@ theorem iSup_inner_inter_sphere (L : Submodule ℝ F) [L.HasOrthogonalProjection
       simp
     · have hp' : (p : F) ≠ 0 := by simpa using hp
       refine ⟨‖(p : F)‖⁻¹ • (p : F), L.smul_mem _ p.property, norm_smul_inv_norm hp', ?_⟩
-      rw [hinner _ (L.smul_mem _ p.property), inner_smul_right, real_inner_self_eq_norm_sq,
-        norm_coe]
-      field_simp
-  have : Nonempty ((L : Set F) ∩ Metric.sphere 0 1 : Set F) :=
-    ⟨⟨u₀, hu₀L, by simpa using hu₀.1⟩⟩
-  refine ciSup_eq_of_forall_le_of_forall_lt_exists_gt (fun u ↦ ?_) fun w hw ↦
-    ⟨⟨u₀, hu₀L, by simpa using hu₀.1⟩, hu₀.2 ▸ hw⟩
-  obtain ⟨u, huL, hu⟩ := u
-  rw [hinner u huL]
-  calc ⟪(p : F), u⟫ ≤ ‖(p : F)‖ * ‖u‖ := real_inner_le_norm _ _
-    _ = ‖p‖ := by rw [mem_sphere_zero_iff_norm.1 hu, mul_one, norm_coe]
+      rw [hinner _ (L.smul_mem _ p.property), real_inner_comm,
+        TauCeti.real_inner_inv_norm_smul_self, norm_coe]
+  have hmax : IsMaxOn (fun u ↦ ⟪g, u⟫) ((L : Set F) ∩ Metric.sphere 0 1) u₀ := by
+    rintro u ⟨huL, hu⟩
+    calc ⟪g, u⟫ = ⟪(p : F), u⟫ := hinner u huL
+      _ ≤ ‖(p : F)‖ * ‖u‖ := real_inner_le_norm _ _
+      _ = ⟪g, u₀⟫ := by rw [mem_sphere_zero_iff_norm.1 hu, mul_one, norm_coe, hu₀.2]
+  have hmem : u₀ ∈ (L : Set F) ∩ Metric.sphere 0 1 := ⟨hu₀L, mem_sphere_zero_iff_norm.2 hu₀.1⟩
+  exact (hmax.iSup_eq hmem).trans hu₀.2
 
 end Real
 

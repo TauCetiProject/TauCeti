@@ -17,7 +17,7 @@ import TauCeti.Probability.Moments.SubGaussian.Gaussian.Multivariate
 
 The *Gaussian width* of a set `K` in a finite-dimensional real inner product space `E` is
 `w(K) = E sup_{u ∈ K} ⟪g, u⟫` for a standard Gaussian vector `g` of `E`
-(`TauCeti.Probability.gaussianWidth`). The supremum is over the subtype `K`. It is used for
+(`Set.gaussianWidth`). The supremum is over the subtype `K`. It is used for
 nonempty sets in the unit sphere or ball, where it is bounded; for empty `K` the width is `0`.
 
 The mean `a(k) = E ‖g‖` of the chi law with `k ≥ 1` degrees of freedom lies strictly between
@@ -30,14 +30,13 @@ vector of `L`, so the width is `a(dim L)`. For a finite set in the unit ball, `g
 sub-Gaussian vector with variance proxy `1`
 (`ProbabilityTheory.HasLaw.isSubgaussianVector_stdGaussian`), so each `⟪g, u⟫` has variance proxy
 `‖u‖² ≤ 1`, and the maximal inequality for sub-Gaussian variables
-(`TauCeti.Probability.integral_sup'_le_of_hasSubgaussianMGF`) bounds the width by
-`√(2 log #K)`.
+(`TauCeti.integral_sup'_le_of_hasSubgaussianMGF`) bounds the width by `√(2 log #K)`.
 
 ## Main results
 
-* `TauCeti.Probability.gaussianWidth`: the Gaussian width.
-* `TauCeti.Probability.gaussianWidth_inter_sphere`: the width of the unit sphere of a subspace.
-* `TauCeti.Probability.gaussianWidth_le_sqrt_two_log_card`: the width of a finite set in the
+* `Set.gaussianWidth`: the Gaussian width.
+* `Submodule.gaussianWidth_inter_sphere`: the width of the unit sphere of a subspace.
+* `Finset.gaussianWidth_le_sqrt_two_log_card`: the width of a finite set in the
   unit ball is at most `√(2 log #K)`.
 
 ## References
@@ -52,13 +51,13 @@ public section
 
 noncomputable section
 
-open MeasureTheory ProbabilityTheory Real Module
+open MeasureTheory ProbabilityTheory Real Module TauCeti TauCeti.Probability
 open scoped RealInnerProductSpace
-
-namespace TauCeti.Probability
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
+
+namespace Set
 
 /-- The *Gaussian width* `w(K) = E sup_{u ∈ K} ⟪g, u⟫` of a set `K`, for `g` a standard Gaussian
 vector of `E`. The supremum is over the subtype `K`; for empty `K` it is `0`. -/
@@ -68,7 +67,7 @@ def gaussianWidth (K : Set E) : ℝ :=
 omit [BorelSpace E] in
 /-- Unfolding `gaussianWidth`. -/
 theorem gaussianWidth_def (K : Set E) :
-    gaussianWidth K = ∫ g, ⨆ u : K, ⟪g, (u : E)⟫ ∂stdGaussian E :=
+    K.gaussianWidth = ∫ g, ⨆ u : K, ⟪g, (u : E)⟫ ∂stdGaussian E :=
   (rfl)
 
 omit [BorelSpace E] in
@@ -77,12 +76,14 @@ omit [BorelSpace E] in
 theorem gaussianWidth_empty : gaussianWidth (∅ : Set E) = 0 := by
   simp [gaussianWidth_def]
 
+end Set
+
 /-- **The width of a subspace sphere.** The Gaussian width of the unit sphere of a subspace `L` is
 the mean norm of a standard Gaussian vector in dimension `dim L`. -/
-theorem gaussianWidth_inter_sphere (L : Submodule ℝ E) :
-    gaussianWidth ((L : Set E) ∩ Metric.sphere 0 1) =
+theorem Submodule.gaussianWidth_inter_sphere (L : Submodule ℝ E) :
+    ((L : Set E) ∩ Metric.sphere 0 1).gaussianWidth =
       ∫ g, ‖g‖ ∂stdGaussian (EuclideanSpace ℝ (Fin (finrank ℝ L))) := by
-  rw [gaussianWidth_def]
+  rw [Set.gaussianWidth_def]
   simp only [L.iSup_inner_inter_sphere]
   rw [← integral_map (φ := L.orthogonalProjectionOnto) (f := fun x : L ↦ ‖x‖) (by fun_prop)
       (by fun_prop), L.map_orthogonalProjectionOnto_stdGaussian, integral_norm_stdGaussian,
@@ -90,13 +91,13 @@ theorem gaussianWidth_inter_sphere (L : Submodule ℝ E) :
 
 /-- **The width of a finite set.** A finite set in the unit ball has Gaussian width at most
 `√(2 log #K)`. -/
-theorem gaussianWidth_le_sqrt_two_log_card (K : Finset E) (hK₁ : ∀ u ∈ K, ‖u‖ ≤ 1) :
-    gaussianWidth (K : Set E) ≤ √(2 * Real.log K.card) := by
+theorem Finset.gaussianWidth_le_sqrt_two_log_card (K : Finset E) (hK₁ : ∀ u ∈ K, ‖u‖ ≤ 1) :
+    (K : Set E).gaussianWidth ≤ √(2 * Real.log K.card) := by
   rcases K.eq_empty_or_nonempty with rfl | hK
   · simp
   have hsup (g : E) : ⨆ u : (K : Set E), ⟪g, (u : E)⟫ = K.sup' hK fun u ↦ ⟪g, u⟫ := by
     rw [Finset.sup'_eq_csSup_image, Set.image_eq_range, ← sSup_range]
-  rw [gaussianWidth_def]
+  rw [Set.gaussianWidth_def]
   simp only [hsup]
   have hg := (HasLaw.id (μ := stdGaussian E)).isSubgaussianVector_stdGaussian
   have h := integral_sup'_le_of_hasSubgaussianMGF (μ := stdGaussian E) (c := 1) hK
@@ -108,5 +109,3 @@ theorem gaussianWidth_le_sqrt_two_log_card (K : Finset E) (hK₁ : ∀ u ∈ K, 
       rw [← NNReal.coe_le_coe, coe_nnNorm]
       simpa using hK₁ u hu
   simpa using h
-
-end TauCeti.Probability
