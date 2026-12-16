@@ -173,8 +173,9 @@ theorem minimum_sub_div_four_le_eval_schurComplement (A : PosDefForm (n + 1)) {y
   rw [intCast_cons, eval_cons] at hle
   nlinarith
 
-/-- The minimum of the Schur complement is at least `min A - a / 4`. When `a = min A`, as after
-moving a minimal vector to the first basis vector, this is `(3 / 4) min A`. -/
+/-- If the Schur complement has positive rank, its minimum is at least `min A - a / 4`. When
+`a = min A`, as after moving a minimal vector to the first basis vector, this is `(3 / 4) min A`.
+In rank zero the minimum of the Schur complement is `0` and the bound can fail. -/
 theorem minimum_sub_div_four_le_minimum_schurComplement [NeZero n] (A : PosDefForm (n + 1)) :
     A.minimum - A.val 0 0 / 4 ≤ A.schurComplement.minimum :=
   A.schurComplement.le_minimum_iff.2 fun _ ↦ A.minimum_sub_div_four_le_eval_schurComplement
@@ -217,8 +218,8 @@ theorem three_pow_mul_minimum_pow_le_four_pow_mul_det (A : PosDefForm n) :
       _ = 4 ^ (n + n.choose 2) * (B.minimum * S.val.det) := by ring
 
 /-- **Hermite's inequality** for positive definite real forms:
-`min A ≤ (4 / 3) ^ ((n - 1) / 2) · (det A) ^ (1 / n)`. In rank zero both sides are trivial, the
-minimum being `0`. The roots are taken by
+`min A ≤ (4 / 3) ^ ((n - 1) / 2) · (det A) ^ (1 / n)`. In rank zero the minimum is `0`, so the
+bound holds trivially. The roots are taken by
 `Real.le_div_rpow_mul_rpow_of_pow_choose_two_mul_pow_le`, as in the integral version
 `TauCeti.IntegralLattice.IsPosDef.minimum_le_rpow_mul_determinant_rpow`. -/
 theorem minimum_le_rpow_mul_det_rpow (A : PosDefForm n) :
