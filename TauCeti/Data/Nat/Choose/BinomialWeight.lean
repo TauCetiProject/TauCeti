@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Ring.Defs
+import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.Data.Nat.Choose.Basic
 import Mathlib.Tactic.LinearCombination
@@ -18,7 +19,7 @@ import TauCeti.Data.Nat.Choose.Cast
 
 The binomial weights `b_j = p ^ j (1 - p) ^ (n - j) C(n, j)` are the probabilities of `j`
 successes in `n` trials of rate `p`; they sum to `1` by the binomial theorem (`add_pow`).
-Consecutive weights satisfy `b_{j+1} (j + 1) (1 - p) = b_j (n - j) p` in any commutative ring, so
+Consecutive weights satisfy `b_{j+1} (j + 1) (1 - p) = b_j (n - j) p` in any ring, so
 in an ordered ring, for a rate in `[0, 1)`, the weights increase from `j` to `j + 1` when
 `(j + 1) (1 - p) ≤ (n - j) p` and decrease when the reverse inequality holds. Beyond `n` all
 weights vanish.
@@ -34,10 +35,8 @@ public section
 
 namespace Nat
 
-/-- **Consecutive binomial weights**: with `q = 1 - p`,
-`b_{j+1} (j + 1) q = b_j (n - j) p`, where `b_j = p ^ j q ^ (n - j) C(n, j)`. Beyond `n` both sides
-vanish. -/
-theorem binomial_succ_right_mul {R : Type*} [CommRing R] (n j : ℕ) (p : R) :
+/-- The recurrence in a commutative ring, from which the general form is transported. -/
+private theorem binomial_succ_right_mul_of_comm {R : Type*} [CommRing R] (n j : ℕ) (p : R) :
     p ^ (j + 1) * (1 - p) ^ (n - (j + 1)) * n.choose (j + 1) * ((j + 1) * (1 - p)) =
       p ^ j * (1 - p) ^ (n - j) * n.choose j * ((n - j) * p) := by
   have hc := Nat.cast_choose_mul_sub (R := R) n j
@@ -47,6 +46,16 @@ theorem binomial_succ_right_mul {R : Type*} [CommRing R] (n j : ℕ) (p : R) :
     linear_combination (-(p ^ j * p * (1 - p) ^ (n - (j + 1)) * (1 - p))) * hc
   · rw [Nat.choose_eq_zero_of_lt (by omega : n < j + 1), Nat.cast_zero, mul_zero] at hc ⊢
     linear_combination (-(p ^ j * (1 - p) ^ (n - j) * p)) * hc
+
+/-- **Consecutive binomial weights**: with `q = 1 - p`,
+`b_{j+1} (j + 1) q = b_j (n - j) p`, where `b_j = p ^ j q ^ (n - j) C(n, j)`. Beyond `n` both sides
+vanish. The ring need not be commutative, since `p`, `1 - p` and the casts commute. -/
+theorem binomial_succ_right_mul {R : Type*} [Ring R] (n j : ℕ) (p : R) :
+    p ^ (j + 1) * (1 - p) ^ (n - (j + 1)) * n.choose (j + 1) * ((j + 1) * (1 - p)) =
+      p ^ j * (1 - p) ^ (n - j) * n.choose j * ((n - j) * p) := by
+  -- evaluate the identity for the indeterminate of `ℤ[X]` at `p`
+  simpa using congrArg (Polynomial.aeval p)
+    (binomial_succ_right_mul_of_comm n j (Polynomial.X : Polynomial ℤ))
 
 end Nat
 

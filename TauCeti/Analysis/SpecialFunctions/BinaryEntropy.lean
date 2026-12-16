@@ -94,12 +94,15 @@ theorem choose_le_exp_mul_binEntropy (n k : ℕ) :
     exact (exp_pos _).le
   have hq : (0 : ℝ) ≤ 1 - k / n :=
     sub_nonneg.2 (div_le_one_of_le₀ (by exact_mod_cast hkn) n.cast_nonneg)
-  -- the binomial probability `exp (-n H(k / n)) C(n, k)` of `k` is at most `1`
-  have h := single_le_sum (s := range (n + 1)) (f := fun j ↦ ((k : ℝ) / n) ^ j *
-    (1 - (k : ℝ) / n) ^ (n - j) * (n.choose j : ℝ)) (fun j _ ↦ by positivity)
-    (mem_range.2 (Nat.lt_succ_of_le hkn))
-  rwa [← add_pow, add_sub_cancel, one_pow, pow_mul_one_sub_pow_eq_exp_neg_mul_binEntropy hkn,
-    exp_neg, inv_mul_le_iff₀ (exp_pos _), mul_one] at h
+  -- the binomial probability of `k` at rate `k / n` is at most the total, `1`
+  have h : ((k : ℝ) / n) ^ k * (1 - k / n) ^ (n - k) * n.choose k ≤ 1 := by
+    have h := single_le_sum (s := range (n + 1)) (f := fun j ↦ ((k : ℝ) / n) ^ j *
+      (1 - (k : ℝ) / n) ^ (n - j) * (n.choose j : ℝ)) (fun j _ ↦ by positivity)
+      (mem_range.2 (Nat.lt_succ_of_le hkn))
+    rwa [← add_pow, add_sub_cancel, one_pow] at h
+  -- that probability is `exp (-n H(k / n)) C(n, k)`
+  rwa [pow_mul_one_sub_pow_eq_exp_neg_mul_binEntropy hkn, exp_neg, inv_mul_le_iff₀ (exp_pos _),
+    mul_one] at h
 
 /-- **Lower binomial–entropy bound**: `exp (n H(k / n)) / (n + 1) ≤ C(n, k)` for `k ≤ n`. -/
 theorem exp_mul_binEntropy_div_le_choose {n k : ℕ} (hk : k ≤ n) :

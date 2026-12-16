@@ -21,12 +21,14 @@ import Mathlib.Tactic.Positivity
 The binomial probabilities `b_j = p ^ j (1 - p) ^ (n - j) C(n, j)` of `j` successes in `n` trials
 of rate `p` sum to `1` (`add_pow`). Consecutive probabilities satisfy
 `b_{j+1} (j + 1) (1 - p) = b_j (n - j) p` (`Nat.binomial_succ_right_mul`), so for `j < n` and a
-rate in `[0, 1)` the probability does not decrease from `j` to `j + 1` exactly when
-`j + 1 ≤ (n + 1) p`. Hence for `s ≤ n` with `s ≤ (n + 1) p ≤ s + 1`, that is at a **mode** `s`,
+rate in `(0, 1)` the probability does not decrease from `j` to `j + 1` exactly when
+`j + 1 ≤ (n + 1) p`. At the rate `0` the law is the point mass at `0`, and at the rate `1` the
+point mass at `n`. Hence for `s ≤ n` with `s ≤ (n + 1) p ≤ s + 1`, that is at a **mode** `s`,
 the probability `b_s` is the largest, and then `1 ≤ (n + 1) b_s`: the largest of `n + 1` numbers
 summing to `1` is at least their average.
 
-When `n p` is a natural number `s`, or when `p = s / n`, the number `s` is a mode. In these
+When `n p` is a natural number `s ≤ n`, for instance when `0 < n` and `p = s / n` with `s ≤ n`,
+the number `s` is a mode; with no trials, `n = 0`, the mode is `s = 0` at every rate. In these
 forms the bound compares sampling a fixed number of elements with independent sampling:
 conditioning independent sampling at rate `p` on having `s` elements costs at most a factor
 `n + 1`.
@@ -87,8 +89,10 @@ theorem binomial_le_binomial_of_mem_Icc {n s : ℕ} {p : R} (hsn : s ≤ n)
 theorem one_le_add_one_mul_binomial_of_mem_Icc {n s : ℕ} {p : R} (hsn : s ≤ n)
     (hmode : ((n : R) + 1) * p ∈ Set.Icc (s : R) (s + 1)) :
     1 ≤ ((n : R) + 1) * (p ^ s * (1 - p) ^ (n - s) * n.choose s) := by
+  -- the largest of the `n + 1` probabilities is at least their average, and they sum to `1`
   have h := sum_le_card_nsmul (range (n + 1)) _ _ fun j _ ↦
     binomial_le_binomial_of_mem_Icc hsn hmode j
-  rwa [← add_pow, add_sub_cancel, one_pow, card_range, nsmul_eq_mul, Nat.cast_add_one] at h
+  rw [← add_pow, add_sub_cancel, one_pow] at h
+  simpa [Nat.cast_add_one] using h
 
 end TauCeti
