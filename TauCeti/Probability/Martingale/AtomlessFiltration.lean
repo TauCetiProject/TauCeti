@@ -141,23 +141,30 @@ theorem exists_filtration_prod_forall_noAtoms_trim {ι : Type*} [Preorder ι]
         hf.martingaleOnCover.comp_measurePreserving hfst fun j ↦ F.comap_apply measurable_fst j
   -- The level at time `j` is the product σ-algebra of `F j` and `mT`.
   let G : Filtration ι (inferInstance : MeasurableSpace (Ω × T)) :=
-    { seq := fun j ↦ @Prod.instMeasurableSpace Ω T (F j) mT
-      mono' := fun _ _ hij ↦ MeasurableSpace.prod_mono (F.mono hij) le_rfl
-      le' := fun j ↦ MeasurableSpace.prod_mono (F.le j) le_rfl }
+    F.comap measurable_fst ⊔ Filtration.const ι (mT.comap Prod.snd) measurable_snd.comap_le
+  have hG (j : ι) : G j = @Prod.instMeasurableSpace Ω T (F j) mT := by
+    simp only [G, Filtration.coeFn_sup, Pi.sup_apply, Filtration.comap_apply,
+      Filtration.const_apply]
+    rfl
   have hind : Indep (m.comap Prod.fst) (mT.comap Prod.snd) (μ.prod ρ) :=
     (IndepFun_iff_Indep _ _ _).1 (indepFun_prod (μ := μ) (ν := ρ) measurable_id measurable_id)
-  refine ⟨G, ⟨fun j ↦ (hlift.1 j).mono ((F.comap_apply measurable_fst j).trans_le le_sup_left),
+  refine ⟨G, ⟨fun j ↦ (hlift.1 j).mono ((le_sup_left : F.comap measurable_fst ≤ G) j),
     fun i j hij ↦ ?_⟩, fun j ↦ ?_⟩
   · -- The second factor is independent of the first, so it drops out of the conditioning.
     have h := hlift.2 i j hij
     rw [F.comap_apply] at h
+    rw [hG]
     exact (hind.condExp_sup_eq (MeasurableSpace.comap_mono (F.le i)) measurable_fst.comap_le
       measurable_snd.comap_le ((hlift.1 j).mono ((F.comap_apply measurable_fst j).trans_le
         (MeasurableSpace.comap_mono (F.le j)))).aestronglyMeasurable).trans h
   · -- On the level at time `j`, the product measure is the product of its trim to `F j` and `ρ`.
-    have : (μ.prod ρ).trim (G.le j) = @Measure.prod Ω T (F j) mT (μ.trim (F.le j)) ρ :=
+    generalize G.le j = hm'
+    revert hm'
+    rw [hG j]
+    intro hm'
+    have : (μ.prod ρ).trim hm' = @Measure.prod Ω T (F j) mT (μ.trim (F.le j)) ρ :=
       (@Measure.prod_eq Ω T (F j) mT (μ.trim (F.le j)) _ ρ _ _ fun s t hs ht ↦ by
-        rw [trim_measurableSet_eq (G.le j) (hs.prod ht), trim_measurableSet_eq (F.le j) hs,
+        rw [trim_measurableSet_eq hm' (hs.prod ht), trim_measurableSet_eq (F.le j) hs,
           Measure.prod_prod]).symm
     rw [this]
     exact @Measure.prod.instNoAtoms_snd Ω T (F j) mT _ ρ _ _ _
