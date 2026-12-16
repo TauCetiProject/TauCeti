@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Martingale.Transform.Maximal.PredictableJumps
 public import TauCeti.Probability.Martingale.Transform.OperatorField.Basic
+import TauCeti.Analysis.Normed.Module.Dual.Functoriality
 import TauCeti.Probability.Martingale.OnCover.TwoSidedStopping
 import TauCeti.Probability.Martingale.Transform.Normalization
 import TauCeti.Probability.Martingale.Transform.OperatorField.DualBound
@@ -38,9 +39,6 @@ finite test on the windows `[0, k]`, which is what the two duality theorems need
 
 ## Main results
 
-* `TauCeti.IsPaleyWalshFiltration.integrable_zero_of_martingaleOnCover`,
-  `TauCeti.IsPaleyWalshFiltration.ae_eq_of_nonpos`: a martingale on a cover for a Paley–Walsh
-  filtration is integrable at time zero and does not move before time zero.
 * `TauCeti.IsPaleyWalshFiltration.eLpNorm_martingaleTransform_le_min`: a strong bound `K` at `q`
   on finite tests bounds the transform at `p` by the minimum of the direct and the adjoint binary
   factors, times `K`.
@@ -62,43 +60,6 @@ variable {Ω : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω} {F : Filtration
   {r : ℕ → Ω → Bool}
 
 namespace IsPaleyWalshFiltration
-
-section Nonpositive
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-
-omit [CompleteSpace E] in
-/-- A martingale on a cover for a Paley–Walsh filtration is integrable at time zero, since the
-level at time zero is trivial up to null sets. -/
-theorem integrable_zero_of_martingaleOnCover (hF : IsPaleyWalshFiltration μ F r)
-    {f : ℤ → Ω → E} (hf : MartingaleOnCover f F μ) : Integrable (f 0) μ := by
-  have := hF.iIndepFun.isProbabilityMeasure
-  obtain ⟨A, hA, hAU, hAi⟩ := sigmaIntegrable_def.1 (hf.sigmaIntegrable (le_refl (0 : ℤ)))
-  obtain ⟨k, hk⟩ : ∃ k, μ (A k) ≠ 0 := by
-    by_contra! h
-    simpa [hAU] using measure_iUnion_null h
-  -- A set of the level at time zero agrees almost everywhere with `∅` or with the whole space.
-  obtain ⟨t, ⟨s, -, rfl⟩, hAt⟩ := hF.exists_ae_eq_comap 0 (A k) (hA k)
-  rcases (bitPrefix r (0 : ℤ).toNat ⁻¹' s).eq_empty_or_nonempty with he | ⟨ω, hω⟩
-  · exact absurd (by rw [measure_congr hAt, he, measure_empty]) hk
-  · have huniv : bitPrefix r (0 : ℤ).toNat ⁻¹' s = Set.univ := Set.eq_univ_of_forall fun ω' ↦ by
-      have : bitPrefix r (0 : ℤ).toNat ω' = bitPrefix r (0 : ℤ).toNat ω :=
-        funext fun i ↦ absurd i.isLt (by simp)
-      rwa [Set.mem_preimage, this]
-    rw [huniv] at hAt
-    exact integrableOn_univ.1 ((hAi k).congr_set_ae hAt.symm)
-
-/-- A martingale on a cover for a Paley–Walsh filtration is almost everywhere constant up to
-time zero. -/
-theorem ae_eq_of_nonpos (hF : IsPaleyWalshFiltration μ F r) {f : ℤ → Ω → E}
-    (hf : MartingaleOnCover f F μ) {j : ℤ} (hj : j ≤ 0) : f j =ᵐ[μ] f 0 := by
-  have := hF.iIndepFun.isProbabilityMeasure
-  have h0 := hF.integrable_zero_of_martingaleOnCover hf
-  exact ((hf.isRelativeCondExp hj).ae_eq_condExp h0).trans <|
-    (hF.condExp_ae_eq_condExp_zero hj _).trans <| .of_eq <|
-      condExp_of_stronglyMeasurable (F.le 0) (hf.stronglyAdapted 0) h0
-
-end Nonpositive
 
 section Comparison
 
@@ -160,9 +121,7 @@ private theorem eLorentzNorm_sum_le_of_window (hF : IsPaleyWalshFiltration μ F 
       hwin b' (le_min hb (by positivity)) (min_le_right _ _) u hu hub'
     _ ≤ K * eLpNorm (runningMax u b) (.ofReal q) μ := by
       gcongr
-      exact eLpNorm_mono_eNorm hub'.aestronglyMeasurable fun ω ↦ by
-        rw [eNorm_eq_self]
-        exact eNorm_le_runningMax (min_le_left _ _)
+      exact eLpNorm_le_eLpNorm_runningMax (min_le_left _ _) hub'.aestronglyMeasurable
 
 omit [CompleteSpace Y] in
 /-- The binary estimate for coefficients bounded by `K` in operator norm and supported in the
@@ -257,8 +216,7 @@ private theorem exists_adjoint_coefficients_window (hF : IsPaleyWalshFiltration 
   -- The normalized orbits are bounded by `K`.
   have hL := hbd q K hq hqt fun a b hab g hg hga hgb hgq ↦ (hK hab hg hga hgb hgq).trans <| by
     gcongr
-    exact eLpNorm_mono_eNorm hgq.aestronglyMeasurable fun ω ↦ by
-      rw [eNorm_eq_self]; exact eNorm_le_runningMax le_rfl
+    exact eLpNorm_le_eLpNorm_runningMax le_rfl hgq.aestronglyMeasurable
   have hnorm {y : Y} {x : E} (h : ‖y‖ₑ ≤ K * ‖x‖ₑ) : ‖y‖ ≤ K * ‖x‖ := by
     rw [eNorm_eq_nnNorm, eNorm_eq_nnNorm, ← ENNReal.coe_mul, ENNReal.coe_le_coe] at h
     exact_mod_cast h
@@ -369,12 +327,6 @@ private theorem eLpNorm_martingaleTransform_le_of_adjoint_window
     (ContinuousLinearMap.apply ℝ (StrongDual ℝ E) l).continuous.comp_stronglyMeasurable hz'
   have hv'x (j : ℤ) (l : StrongDual ℝ Y) : StronglyMeasurable[F (j - 1)] fun ω ↦ l.comp (v j ω) :=
     (ContinuousLinearMap.apply ℝ (StrongDual ℝ E) l).continuous.comp_stronglyMeasurable (hv' j)
-  -- Precomposition with an operator does not increase its norm.
-  have hprec (L : E →L[ℝ] Y) (hL : ‖L‖ ≤ K) :
-      ‖(ContinuousLinearMap.precomp ℝ L : StrongDual ℝ Y →L[ℝ] StrongDual ℝ E)‖ ≤ K :=
-    ContinuousLinearMap.opNorm_le_bound _ K.coe_nonneg fun l ↦ by
-      rw [ContinuousLinearMap.precomp_apply, mul_comm]
-      exact (l.opNorm_comp_le L).trans (by gcongr)
   -- The adjoint transform has the strong bound `K` at `q'` on the windows `[0, k]` ...
   have hwin' (k : ℤ) (hk : 0 ≤ k) (hkn : k ≤ n) (g : ℤ → Ω → StrongDual ℝ Y)
       (hg : MartingaleOnCover g F μ) (hgk : MemLp (g k) (.ofReal (q / (q - 1))) μ) :
@@ -390,7 +342,8 @@ private theorem eLpNorm_martingaleTransform_le_of_adjoint_window
     (q := .ofReal (p / (p - 1))) (by positivity : (0 : ℤ) ≤ n) hzx hzC (fun j _ x ↦ hvx j x)
     (fun j _ ↦ hvC j)
     (fun g hg hgn ↦ eLpNorm_martingaleTransform_le_of_window hF hz'x hv'x
-      (fun ω ↦ hprec _ (hzK ω)) (fun j ω ↦ hprec _ (hvK j ω))
+      (fun ω ↦ (ContinuousLinearMap.norm_precomp (z ω)).trans_le (hzK ω))
+      (fun j ω ↦ (ContinuousLinearMap.norm_precomp (v j ω)).trans_le (hvK j ω))
       (fun j hj ↦ by ext ω l x; simp [hsupp j hj]) hqc.symm.lt.le hwin' hpc.symm.lt hg hgn) hf hfn
   rwa [show p / (p - 1) / (p / (p - 1) - 1) = p from hpc.symm.conjExponent_eq] at h
 

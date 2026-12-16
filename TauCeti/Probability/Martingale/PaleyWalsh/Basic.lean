@@ -11,6 +11,7 @@ public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.Martingale.Basic
 public import Mathlib.Probability.UniformOn
 public import TauCeti.MeasureTheory.Measure.DyadicLevel
+public import TauCeti.Probability.Martingale.OnCover
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables
 import TauCeti.Probability.Martingale.Basic
@@ -75,6 +76,9 @@ Conversely every such process is a martingale for the binary filtration.
   martingale at time `n + 1` is almost everywhere strongly measurable for the level `F n`, so an
   `F n`-strongly measurable version of it is a predictable majorant of the differences almost
   everywhere.
+* `TauCeti.IsPaleyWalshFiltration.integrable_zero_of_martingaleOnCover`,
+  `TauCeti.IsPaleyWalshFiltration.ae_eq_of_nonpos`: a martingale on a cover for a Paley–Walsh
+  filtration is integrable at time zero and does not move before time zero.
 * `TauCeti.martingale_paleyWalshProcess`: conversely, every Paley–Walsh process is a martingale
   for the binary filtration.
 * `TauCeti.paleyWalshProcess_eq_comp_bitPrefix`: at time `j` a Paley–Walsh process equals
@@ -971,6 +975,36 @@ theorem aestronglyMeasurable_norm_sub [CompleteSpace E] (hF : IsPaleyWalshFiltra
   filter_upwards [hv (n + 1), hv n] with ω h₁ h₂
   rw [h₁, h₂, paleyWalshProcess_natCast_add_one, add_sub_cancel_left, Int.toNat_natCast]
   split_ifs <;> simp
+
+/-- A martingale on a cover for a Paley–Walsh filtration is integrable at time zero, since the
+level at time zero is trivial up to null sets. -/
+theorem integrable_zero_of_martingaleOnCover (hF : IsPaleyWalshFiltration μ F r)
+    (hf : MartingaleOnCover f F μ) : Integrable (f 0) μ := by
+  have := hF.iIndepFun.isProbabilityMeasure
+  obtain ⟨A, hA, hAU, hAi⟩ := sigmaIntegrable_def.1 (hf.sigmaIntegrable (le_refl (0 : ℤ)))
+  obtain ⟨k, hk⟩ : ∃ k, μ (A k) ≠ 0 := by
+    by_contra! h
+    simpa [hAU] using measure_iUnion_null h
+  -- A set of the level at time zero agrees almost everywhere with `∅` or with the whole space.
+  obtain ⟨t, ⟨s, -, rfl⟩, hAt⟩ := hF.exists_ae_eq_comap 0 (A k) (hA k)
+  rcases (bitPrefix r (0 : ℤ).toNat ⁻¹' s).eq_empty_or_nonempty with he | ⟨ω, hω⟩
+  · exact absurd (by rw [measure_congr hAt, he, measure_empty]) hk
+  · have huniv : bitPrefix r (0 : ℤ).toNat ⁻¹' s = Set.univ := Set.eq_univ_of_forall fun ω' ↦ by
+      have : bitPrefix r (0 : ℤ).toNat ω' = bitPrefix r (0 : ℤ).toNat ω :=
+        funext fun i ↦ absurd i.isLt (by simp)
+      rwa [Set.mem_preimage, this]
+    rw [huniv] at hAt
+    exact integrableOn_univ.1 ((hAi k).congr_set_ae hAt.symm)
+
+/-- A martingale on a cover for a Paley–Walsh filtration is almost everywhere constant up to
+time zero. -/
+theorem ae_eq_of_nonpos [CompleteSpace E] (hF : IsPaleyWalshFiltration μ F r)
+    (hf : MartingaleOnCover f F μ) {j : ℤ} (hj : j ≤ 0) : f j =ᵐ[μ] f 0 := by
+  have := hF.iIndepFun.isProbabilityMeasure
+  have h0 := hF.integrable_zero_of_martingaleOnCover hf
+  exact ((hf.isRelativeCondExp hj).ae_eq_condExp h0).trans <|
+    (hF.condExp_ae_eq_condExp_zero hj _).trans <| .of_eq <|
+      condExp_of_stronglyMeasurable (F.le 0) (hf.stronglyAdapted 0) h0
 
 end IsPaleyWalshFiltration
 

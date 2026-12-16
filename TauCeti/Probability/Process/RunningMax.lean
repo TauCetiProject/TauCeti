@@ -34,6 +34,7 @@ maximum.
 * `TauCeti.lt_runningMax_iff`: it exceeds `c` iff some earlier norm does.
 * `TauCeti.runningMax_eq_max`: `runningMax f n = max (runningMax f (n - 1)) ‖f n‖ₑ`.
 * `TauCeti.measurable_runningMax`: for a strongly adapted process it is measurable at time `n`.
+* `TauCeti.eLpNorm_le_eLpNorm_runningMax`: it bounds the `Lᵖ` norm of every earlier value.
 * `TauCeti.tendsto_runningMax_atBot`: along a path tending to `l` at `-∞` it tends to `‖l‖ₑ`.
 * `TauCeti.runningMax_ne_top`: along such a path it is finite at every time.
 * `TauCeti.eNorm_add_tsum_runningMax_sub`: along such a path,
@@ -100,6 +101,13 @@ theorem measurable_runningMax {m : MeasurableSpace Ω} {F : Filtration ℤ m}
     (hf : StronglyAdapted F f) (n : ℤ) : Measurable[F n] (runningMax f n) := by
   simp_rw [funext (runningMax_def f n)]
   exact Measurable.iSup fun j ↦ ((hf j).mono (F.mono j.property)).eNorm
+
+/-- Every `Lᵖ` norm up to time `n` is bounded by the `Lᵖ` norm of the running maximum at time
+`n`. -/
+theorem eLpNorm_le_eLpNorm_runningMax [MeasurableSpace Ω] {μ : Measure Ω} {p : ℝ≥0∞}
+    {n j : ℤ} (hj : j ≤ n) (hf : AEStronglyMeasurable (f j) μ) :
+    eLpNorm (f j) p μ ≤ eLpNorm (runningMax f n) p μ :=
+  eLpNorm_mono_eNorm hf fun _ ↦ (eNorm_le_runningMax hj).trans_eq (eNorm_eq_self _).symm
 
 /-- Along a path tending to `l` at `-∞`, the running maximum tends to `‖l‖ₑ` at `-∞`. -/
 theorem tendsto_runningMax_atBot (hl : Tendsto (fun n ↦ f n ω) atBot (𝓝 l)) :
