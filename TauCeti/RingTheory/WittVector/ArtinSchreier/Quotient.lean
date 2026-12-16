@@ -55,11 +55,11 @@ built.
 
 * `TauCeti.ker_artinSchreierWitt`: over a domain of characteristic `p`, the kernel of `℘` is the
   image of the `p`-adic constants `ℤ_p = W(𝔽_p)`.
-* `TauCeti.artinSchreierWitt_surjective`: `℘` is onto over a perfect ring of characteristic `p`
-  in which every monic polynomial of positive degree has a root, for instance an algebraically
-  closed field; then every `Q_n` vanishes (`TauCeti.aswQuotient.subsingleton`).
 * `TauCeti.artinSchreierWitt_surjective_of_surjective_pow_sub_self`: in characteristic `p`, `℘`
   is onto as soon as `x ↦ x ^ p - x` is onto the coefficient ring, perfect or not.
+* `TauCeti.artinSchreierWitt_surjective`: `℘` is onto over a ring of characteristic `p` in which
+  every monic polynomial of positive degree has a root, for instance an algebraically closed
+  field; then every `Q_n` vanishes (`TauCeti.aswQuotient.subsingleton`).
 * `TauCeti.artinSchreierWitt_verschiebung`: `℘ (V x) = p x - V x`, so multiplication by `p` on
   `Q_n(R)` is induced by the Verschiebung (`TauCeti.aswQuotient.pow_nsmul_mk`) and `Q_n(R)` is
   killed by `p ^ n` (`TauCeti.aswQuotient.pow_nsmul_eq_zero`).
@@ -127,15 +127,6 @@ theorem ker_artinSchreierWitt [CharP R p] [IsDomain R] :
   ext x
   simp [artinSchreierWitt_apply, sub_eq_zero, WittVector.frobenius_eq_self_iff]
 
-/-- Over a perfect ring of characteristic `p` in which every monic polynomial of positive degree
-has a root, for instance an algebraically closed field of characteristic `p`, the
-Artin–Schreier–Witt operator is surjective. -/
-theorem artinSchreierWitt_surjective [CharP R p] [PerfectRing R p]
-    [IsAbsolutelyIntegrallyClosed R] :
-    Function.Surjective (artinSchreierWitt p R) := fun a ↦ by
-  obtain ⟨y, hy⟩ := _root_.WittVector.surjective_frobenius_sub_mul (p := p) (k := R) 1 a
-  exact ⟨y, by simpa [artinSchreierWitt_apply] using hy⟩
-
 /-- In characteristic `p`, the Artin–Schreier–Witt operator commutes with the Verschiebung:
 `V (℘ x) = ℘ (V x)`. -/
 theorem verschiebung_artinSchreierWitt [CharP R p] (x : 𝕎 p R) :
@@ -194,6 +185,26 @@ theorem artinSchreierWitt_surjective_of_surjective_pow_sub_self [CharP R p]
   refine fun a ↦ ⟨sol a, _root_.WittVector.ext fun k ↦ ?_⟩
   simpa only [_root_.WittVector.coeff_truncate] using
     congrArg (TruncatedWittVector.coeff ⟨k, k.lt_succ_self⟩) (key (k + 1) a)
+
+open Polynomial in
+/-- Over a ring of characteristic `p` in which every monic polynomial of positive degree has a
+root, for instance an algebraically closed field of characteristic `p`, the Artin–Schreier–Witt
+operator is surjective. No perfectness is assumed. -/
+theorem artinSchreierWitt_surjective [CharP R p] [IsAbsolutelyIntegrallyClosed R] :
+    Function.Surjective (artinSchreierWitt p R) :=
+  artinSchreierWitt_surjective_of_surjective_pow_sub_self fun c ↦ by
+    -- A root of the monic polynomial `X ^ p - (X + c)` of degree `p`.
+    have hp := (Fact.out : p.Prime).one_lt
+    have : Nontrivial R := CharP.nontrivial_of_char_ne_one hp.ne'
+    have hdeg : (X ^ p - (X + C c) : R[X]).natDegree = p := by
+      rw [natDegree_sub_eq_left_of_natDegree_lt, natDegree_X_pow]
+      rwa [natDegree_X_pow, natDegree_X_add_C]
+    obtain ⟨x, hx⟩ := IsAbsolutelyIntegrallyClosed.exists_root (X ^ p - (X + C c) : R[X])
+      ((monic_X_pow p).sub_of_left (by
+        rw [degree_X_pow, degree_X_add_C]
+        exact_mod_cast hp))
+      (hdeg ▸ zero_lt_one.trans hp)
+    exact ⟨x, by simpa [sub_sub, sub_eq_iff_eq_add'] using hx⟩
 
 end Operator
 
@@ -404,10 +415,10 @@ theorem subsingleton_of_surjective (h : Function.Surjective (artinSchreierWitt p
     induction b using QuotientAddGroup.induction_on with | H y =>
     exact QuotientAddGroup.eq.2 <| AddSubgroup.mem_sup_left (AddMonoidHom.mem_range.2 (h _))
 
-/-- Over a perfect ring of characteristic `p` in which every monic polynomial of positive degree
-has a root, for instance an algebraically closed field of characteristic `p`, every
+/-- Over a ring of characteristic `p` in which every monic polynomial of positive degree has a
+root, for instance an algebraically closed field of characteristic `p`, every
 Artin–Schreier–Witt group vanishes. -/
-theorem subsingleton [CharP R p] [PerfectRing R p] [IsAbsolutelyIntegrallyClosed R] :
+theorem subsingleton [CharP R p] [IsAbsolutelyIntegrallyClosed R] :
     Subsingleton (aswQuotient p R n) :=
   subsingleton_of_surjective artinSchreierWitt_surjective
 

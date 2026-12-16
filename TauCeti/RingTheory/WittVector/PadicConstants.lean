@@ -230,8 +230,13 @@ theorem truncate_padicConstants_eq_iff (n : ℕ) {z z' : ℤ_[p]} :
   have : Nontrivial k := CharP.nontrivial_of_char_ne_one (Fact.out : p.Prime).ne_one
   have key (w : ℤ_[p]) : PadicInt.toZModPow n w =
       (TruncatedWittVector.zmodEquivTrunc p n).symm (truncate n ((equiv p).symm w)) := by
-    conv_lhs => rw [← (equiv p).apply_symm_apply w]
-    exact RingHom.congr_fun (PadicInt.lift_spec (toZModPow_compat p) n) _
+    -- `equiv p` is `toPadicInt p = PadicInt.lift (toZModPow_compat p)`, and `toZModPow p n` is
+    -- `(zmodEquivTrunc p n).symm` composed with `truncate n`.
+    obtain ⟨v, rfl⟩ := (equiv p).surjective w
+    rw [RingEquiv.symm_apply_apply]
+    simp only [equiv, RingEquiv.coe_mk, Equiv.coe_fn_mk]
+    rw [toPadicInt, ← RingHom.comp_apply, PadicInt.lift_spec, toZModPow, RingHom.comp_apply,
+      RingEquiv.toRingHom_eq_coe, RingHom.coe_coe]
   simp only [key, (TruncatedWittVector.zmodEquivTrunc p n).symm.injective.eq_iff,
     padicConstants_apply, ← TruncatedWittVector.map_wittVector_truncate,
     (TruncatedWittVector.map_injective n _ (ZMod.castHom dvd_rfl k).injective).eq_iff]

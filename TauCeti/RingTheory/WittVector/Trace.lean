@@ -37,6 +37,15 @@ noncomputable section
 namespace WittVector
 
 variable {p : ℕ} [Fact p.Prime]
+
+/-- An `R`-algebra automorphism of `S` fixes the Witt vectors coming from `R`. -/
+@[simp]
+theorem map_map_algebraMap {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    (σ : S ≃ₐ[R] S) (a : WittVector p R) :
+    map (σ : S →+* S) (map (algebraMap R S) a) = map (algebraMap R S) a := by
+  ext n
+  simp
+
 variable (K L : Type*) [Field K] [Field L] [Algebra K L]
   [FiniteDimensional K L] [IsGalois K L]
 
@@ -153,6 +162,15 @@ end WittVector
 namespace TruncatedWittVector
 
 variable {p : ℕ} [Fact p.Prime]
+
+/-- An `R`-algebra automorphism of `S` fixes the truncated Witt vectors coming from `R`. -/
+@[simp]
+theorem map_map_algebraMap {R S : Type*} [CommRing R] [CommRing S] [Algebra R S] (n : ℕ)
+    (σ : S ≃ₐ[R] S) (a : TruncatedWittVector p n R) :
+    map n (σ : S →+* S) (map n (algebraMap R S) a) = map n (algebraMap R S) a := by
+  ext i
+  simp
+
 variable (K L : Type*) [Field K] [Field L] [Algebra K L]
   [FiniteDimensional K L] [IsGalois K L]
 
@@ -164,8 +182,7 @@ theorem mem_range_map_algebraMap_iff (n : ℕ) (x : TruncatedWittVector p n L) :
       ∀ σ : L ≃ₐ[K] L, map n (σ : L →+* L) x = x := by
   constructor
   · rintro ⟨y, rfl⟩ σ
-    ext i
-    simp
+    exact map_map_algebraMap n σ y
   · intro hx
     have hcoeff (i : Fin n) : x.coeff i ∈ Set.range (algebraMap K L) := by
       apply (InfiniteGalois.mem_range_algebraMap_iff_fixed _).mpr

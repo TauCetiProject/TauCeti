@@ -41,9 +41,10 @@ theorem orderOf_eq_card_range {G H : Type*} [Group G] [CommGroup H] [IsCyclic H]
   obtain ⟨g, hg⟩ := f.exists_range_eq_zpowers
   rw [hg, Nat.card_zpowers, orderOf_eq_orderOf_iff]
   refine fun n ↦ ⟨fun h ↦ by rw [← pow_apply, h, one_apply], fun h ↦ ext fun x ↦ ?_⟩
+  -- `f x` is a power of `f g`, so its order divides that of `f g`, which divides `n`.
   have hx : f x ∈ Subgroup.zpowers (f g) := hg ▸ f.mem_range.mpr ⟨x, rfl⟩
-  obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.mp hx
-  rw [pow_apply, one_apply, ← hk, ← zpow_natCast, ← zpow_mul, mul_comm, zpow_mul, zpow_natCast, h,
-    one_zpow]
+  rw [pow_apply, one_apply]
+  exact orderOf_dvd_iff_pow_eq_one.mp
+    ((orderOf_dvd_of_mem_zpowers hx).trans (orderOf_dvd_of_pow_eq_one h))
 
 end MonoidHom
