@@ -42,16 +42,25 @@ theorem tendstoDistZero_iff : TendstoDistZero l x z ↔ ∀ ε > 0, ∀ᶠ i in 
   rw [TendstoDistZero, Metric.tendsto_nhds]
   simp only [Real.dist_eq, sub_zero, abs_of_nonneg dist_nonneg]
 
+@[refl]
 theorem TendstoDistZero.refl (l : Filter ι) (x : ∀ i, M i) : TendstoDistZero l x x := by
   simp only [TendstoDistZero, dist_self, tendsto_const_nhds]
 
+@[symm]
 theorem TendstoDistZero.symm (h : TendstoDistZero l x z) : TendstoDistZero l z x := by
   simpa only [TendstoDistZero, dist_comm] using h
 
+@[trans]
 theorem TendstoDistZero.trans (h₁ : TendstoDistZero l x y) (h₂ : TendstoDistZero l y z) :
     TendstoDistZero l x z :=
   squeeze_zero (fun _ ↦ dist_nonneg) (fun i ↦ dist_triangle (x i) (y i) (z i))
     (by simpa only [add_zero] using h₁.add h₂)
+
+/-- Having distances tending to zero along a filter is an equivalence relation on families of
+points. -/
+theorem TendstoDistZero.equivalence (l : Filter ι) :
+    Equivalence (TendstoDistZero (M := M) l) :=
+  ⟨.refl l, .symm, .trans⟩
 
 /-- Families which eventually coincide are asymptotic. -/
 theorem TendstoDistZero.of_eventually_eq (h : ∀ᶠ i in l, x i = z i) : TendstoDistZero l x z :=
@@ -62,8 +71,7 @@ theorem exists_eventually_le_dist_of_not_tendstoDistZero {𝒰 : Ultrafilter ι}
     (h : ¬TendstoDistZero 𝒰 x z) : ∃ ε > 0, ∀ᶠ i in 𝒰, ε ≤ dist (x i) (z i) := by
   rw [tendstoDistZero_iff] at h
   push Not at h
-  obtain ⟨ε, hε, hne⟩ := h
-  exact ⟨ε, hε, hne⟩
+  exact h
 
 end TendstoDistZero
 

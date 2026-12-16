@@ -13,16 +13,15 @@ public import TauCeti.Topology.MetricSpace.TendstoDistZero
 # Limits of metric spaces with uniform charts along an ultrafilter
 
 Let `M i` be metric spaces and `𝒰` an ultrafilter on the index type. Two families of points
-`x i, z i ∈ M i` are *asymptotic* along `𝒰` if `dist (x i) (z i)` tends to zero.
-The construction identifies
-admissible families of points under this asymptotic equivalence.
+`x i, z i ∈ M i` are *asymptotic* along `𝒰` if `dist (x i) (z i)` tends to zero; this is the
+relation `TauCeti.TendstoDistZero`, imported from `TauCeti.Topology.MetricSpace.TendstoDistZero`.
+The construction identifies admissible families of points under this asymptotic equivalence.
 
 A *bi-Lipschitz chart on a ball* of radius `ρ` and constant `C` in a metric space is a map `σ`
 from a normed group which is bi-Lipschitz with constant `C` on the ball `B_ρ(0)` and whose image
-contains the
-ball of radius `δ` about `σ y` whenever `‖y‖ + C δ ≤ ρ`. An `UltralimitAtlas` is a set of
+contains the ball of radius `δ` about `σ y` whenever `‖y‖ + C δ ≤ ρ`. An `UltralimitAtlas` is a set of
 admissible families of points, each of which is, for `𝒰`-almost every index, the centre of a
-Lipschitz chart with radius and constant not depending on the index. The classes of the admissible
+bi-Lipschitz chart with radius and constant not depending on the index. The classes of the admissible
 families then form a Hausdorff charted space modelled on `V`: the parametrization `chartMap x`
 sends a parameter `y` to the class of the family `i ↦ σ i y`, and the chart about `x` is its
 inverse on the ball. The limit along `𝒰` of the parameters of a family of points exists by
@@ -30,9 +29,9 @@ compactness, so no subsequence is chosen.
 
 ## Main definitions
 
-* `TauCeti.IsBiLipschitzChartOnBall`: Lipschitz charts of a metric space.
-* `TauCeti.TendstoDistZero`: families of points whose distances tend to zero along a filter.
-* `TauCeti.UltralimitAtlas`: admissible families of points with uniform Lipschitz charts.
+* `TauCeti.IsBiLipschitzChartOnBall`: bi-Lipschitz charts of a metric space.
+* `TauCeti.UltralimitAtlas`: admissible families of points with uniform bi-Lipschitz charts.
+* `TauCeti.UltralimitAtlas.ofParam`: the atlas given by charts defined on the whole normed group.
 * `TauCeti.UltralimitAtlas.Limit`: the classes of admissible families. It is a Hausdorff charted
   space modelled on the parameter space.
 * `TauCeti.UltralimitAtlas.chartMap`: the parametrization of the limit about an admissible family.
@@ -54,7 +53,7 @@ namespace TauCeti
 
 variable {V : Type*} [NormedAddCommGroup V]
 
-/-- A map `σ` from a normed group to a metric space is a Lipschitz chart of radius `ρ` and
+/-- A map `σ` from a normed group to a metric space is a bi-Lipschitz chart of radius `ρ` and
 constant `C` if it is bi-Lipschitz with constant `C` on the ball `B_ρ(0)` and its image contains
 the ball of radius `δ` about `σ y` whenever `‖y‖ + C δ ≤ ρ`. -/
 structure IsBiLipschitzChartOnBall {M : Type*} [PseudoMetricSpace M] (σ : V → M)
@@ -69,8 +68,9 @@ structure IsBiLipschitzChartOnBall {M : Type*} [PseudoMetricSpace M] (σ : V →
   ball_subset : ∀ ⦃y : V⦄ ⦃δ : ℝ⦄, ‖y‖ + C * δ ≤ ρ → ball (σ y) δ ⊆ σ '' ball 0 ρ
 
 /-- A set of admissible families of points in a family of metric spaces, each of which is, for
-almost every index of an ultrafilter, the centre of a Lipschitz chart whose radius and constant do
-not depend on the index. -/
+almost every index of an ultrafilter, the centre of a bi-Lipschitz chart whose radius and
+constant do not depend on the index. The charts are only given on their parameter balls; see
+`UltralimitAtlas.ofParam` to construct an atlas from charts defined on the whole normed group. -/
 structure UltralimitAtlas {ι : Type*} (𝒰 : Ultrafilter ι) (M : ι → Type*)
     [∀ i, PseudoMetricSpace (M i)] (V : Type*) [NormedAddCommGroup V] where
   /-- The admissible families of points. -/
@@ -79,22 +79,28 @@ structure UltralimitAtlas {ι : Type*} (𝒰 : Ultrafilter ι) (M : ι → Type*
   radius : carrier → ℝ
   /-- The radius is positive. -/
   radius_pos : ∀ x, 0 < radius x
-  /-- The common Lipschitz constant of the charts about an admissible family. -/
+  /-- The common bi-Lipschitz constant of the charts about an admissible family. -/
   const : carrier → ℝ
-  /-- The Lipschitz constant is positive. -/
+  /-- The bi-Lipschitz constant is positive. -/
   const_pos : ∀ x, 0 < const x
   /-- The charts about an admissible family. -/
   paramWithin : (x : carrier) → ∀ i, ball (0 : V) (radius x) → M i
   /-- The charts are eventually centred at the family. -/
   eventually_centered : ∀ x : carrier, ∀ᶠ i in 𝒰,
-    extend Subtype.val (paramWithin x i) (fun _ ↦ x.val i) 0 = x.val i
-  /-- The charts are eventually Lipschitz charts with the common radius and constant. -/
-  eventually_chart : ∀ x : carrier, ∀ᶠ i in 𝒰,
-    IsBiLipschitzChartOnBall (extend Subtype.val (paramWithin x i) (fun _ ↦ x.val i))
-      (radius x) (const x)
+    paramWithin x i ⟨0, mem_ball_self (radius_pos x)⟩ = x.val i
+  /-- The parameters are eventually controlled by the distance of the image points. -/
+  eventually_norm_sub_le_paramWithin : ∀ x : carrier, ∀ᶠ i in 𝒰, ∀ y y' : ball (0 : V) (radius x),
+    ‖(y : V) - y'‖ ≤ const x * dist (paramWithin x i y) (paramWithin x i y')
+  /-- The charts are eventually Lipschitz with the common constant. -/
+  eventually_dist_paramWithin_le : ∀ x : carrier, ∀ᶠ i in 𝒰, ∀ y y' : ball (0 : V) (radius x),
+    dist (paramWithin x i y) (paramWithin x i y') ≤ const x * ‖(y : V) - y'‖
+  /-- The images of the charts eventually contain a ball of definite size about each of their
+  points. -/
+  eventually_ball_subset_range : ∀ x : carrier, ∀ᶠ i in 𝒰, ∀ (y : ball (0 : V) (radius x)) (δ : ℝ),
+    ‖(y : V)‖ + const x * δ ≤ radius x → ball (paramWithin x i y) δ ⊆ range (paramWithin x i)
   /-- The points of the charts with a common parameter form an admissible family. -/
-  paramWithin_mem : ∀ x : carrier, ∀ y ∈ ball (0 : V) (radius x),
-    (fun i ↦ extend Subtype.val (paramWithin x i) (fun _ ↦ x.val i) y) ∈ carrier
+  paramWithin_mem : ∀ (x : carrier) (y : ball (0 : V) (radius x)),
+    (fun i ↦ paramWithin x i y) ∈ carrier
 
 namespace UltralimitAtlas
 
@@ -123,23 +129,72 @@ theorem param_of_notMem (x : A.carrier) (i : ι) {y : V}
 
 /-- The extended charts are eventually centred at their family. -/
 theorem eventually_param_zero (x : A.carrier) : ∀ᶠ i in 𝒰, A.param x i 0 = x.val i :=
-  A.eventually_centered x
+  (A.eventually_centered x).mono fun i hi ↦
+    (A.param_apply x i ⟨0, mem_ball_self (A.radius_pos x)⟩).trans hi
 
-/-- The extended charts eventually satisfy the common Lipschitz bounds. -/
+/-- The extended charts are eventually bi-Lipschitz charts with the common radius and constant. -/
 theorem eventually_isBiLipschitzChartOnBall (x : A.carrier) :
-    ∀ᶠ i in 𝒰, IsBiLipschitzChartOnBall (A.param x i) (A.radius x) (A.const x) :=
-  A.eventually_chart x
+    ∀ᶠ i in 𝒰, IsBiLipschitzChartOnBall (A.param x i) (A.radius x) (A.const x) := by
+  filter_upwards [A.eventually_norm_sub_le_paramWithin x, A.eventually_dist_paramWithin_le x,
+    A.eventually_ball_subset_range x] with i h₁ h₂ h₃
+  refine ⟨fun y hy y' hy' ↦ ?_, fun y hy y' hy' ↦ ?_, fun y δ hδ p hp ↦ ?_⟩
+  · rw [A.param_apply x i ⟨y, hy⟩, A.param_apply x i ⟨y', hy'⟩]
+    exact h₁ ⟨y, hy⟩ ⟨y', hy'⟩
+  · rw [A.param_apply x i ⟨y, hy⟩, A.param_apply x i ⟨y', hy'⟩]
+    exact h₂ ⟨y, hy⟩ ⟨y', hy'⟩
+  · have hy : y ∈ ball (0 : V) (A.radius x) := by
+      rw [mem_ball_zero_iff]
+      linarith [mul_pos (A.const_pos x) (pos_of_mem_ball hp)]
+    rw [A.param_apply x i ⟨y, hy⟩] at hp
+    obtain ⟨z, rfl⟩ := h₃ ⟨y, hy⟩ δ hδ hp
+    exact ⟨z, z.property, A.param_apply x i z⟩
 
 /-- A common parameter in the chart ball gives an admissible family. -/
 theorem param_mem (x : A.carrier) (y : V) (hy : y ∈ ball (0 : V) (A.radius x)) :
-    (fun i ↦ A.param x i y) ∈ A.carrier :=
-  A.paramWithin_mem x y hy
+    (fun i ↦ A.param x i y) ∈ A.carrier := by
+  simpa only [← A.param_apply x _ ⟨y, hy⟩] using A.paramWithin_mem x ⟨y, hy⟩
+
+section ofParam
+
+variable (carrier : Set (∀ i, M i)) (radius : carrier → ℝ) (radius_pos : ∀ x, 0 < radius x)
+  (const : carrier → ℝ) (const_pos : ∀ x, 0 < const x) (σ : carrier → ∀ i, V → M i)
+  (eventually_zero : ∀ x : carrier, ∀ᶠ i in 𝒰, σ x i 0 = x.val i)
+  (eventually_chart : ∀ x : carrier, ∀ᶠ i in 𝒰,
+    IsBiLipschitzChartOnBall (σ x i) (radius x) (const x))
+  (mem : ∀ x : carrier, ∀ y ∈ ball (0 : V) (radius x), (fun i ↦ σ x i y) ∈ carrier)
+
+/-- The atlas given by charts `σ x i` defined on the whole normed group, which are eventually
+centred at the family `x` and bi-Lipschitz charts on the ball of radius `radius x`. Only their
+values on this ball are used. -/
+@[expose, simps]
+def ofParam : UltralimitAtlas 𝒰 M V where
+  carrier := carrier
+  radius := radius
+  radius_pos := radius_pos
+  const := const
+  const_pos := const_pos
+  paramWithin x i y := σ x i y
+  eventually_centered := eventually_zero
+  eventually_norm_sub_le_paramWithin x :=
+    (eventually_chart x).mono fun _ h y y' ↦ h.norm_sub_le y.property y'.property
+  eventually_dist_paramWithin_le x :=
+    (eventually_chart x).mono fun _ h y y' ↦ h.dist_le y.property y'.property
+  eventually_ball_subset_range x := (eventually_chart x).mono fun i h y δ hδ ↦ by
+    simpa only [image_eq_range] using h.ball_subset hδ
+  paramWithin_mem x y := mem x y y.property
+
+/-- The charts of `UltralimitAtlas.ofParam` agree with the given maps on the parameter ball. -/
+theorem param_ofParam (x : carrier) (i : ι) {y : V} (hy : y ∈ ball (0 : V) (radius x)) :
+    (ofParam carrier radius radius_pos const const_pos σ eventually_zero eventually_chart
+      mem).param x i y = σ x i y :=
+  param_apply _ x i ⟨y, hy⟩
+
+end ofParam
 
 /-- Admissible families are identified when they are asymptotic along the ultrafilter. -/
 def setoid : Setoid A.carrier where
   r x z := TendstoDistZero (𝒰 : Filter ι) x.val z.val
-  iseqv := ⟨fun x ↦ TendstoDistZero.refl (𝒰 : Filter ι) x.val, fun h ↦ TendstoDistZero.symm h,
-    fun h₁ h₂ ↦ TendstoDistZero.trans h₁ h₂⟩
+  iseqv := (TendstoDistZero.equivalence (𝒰 : Filter ι)).comap Subtype.val
 
 /-- The limit of an atlas: the admissible families of points up to asymptotic equivalence. -/
 def Limit : Type _ := Quotient A.setoid
@@ -286,7 +341,7 @@ theorem chart_mem_ball (x : A.carrier) {q : A.Limit}
     (hq : q ∈ A.chartMap x '' ball 0 (A.radius x)) : A.chart x q ∈ ball (0 : V) (A.radius x) :=
   (A.chart x).map_source hq
 
-theorem trans_chart_source (x x' : A.carrier) :
+theorem chart_symm_trans_chart_source (x x' : A.carrier) :
     ((A.chart x).symm.trans (A.chart x')).source =
       ball 0 (A.radius x) ∩ A.chartMap x ⁻¹' (A.chartMap x' '' ball 0 (A.radius x')) := by rfl
 
@@ -348,7 +403,7 @@ theorem exists_proj_eq_chartMap (x : A.carrier) {y₀ : V} {δ δ' : ℝ}
   rw [point_apply (hsub hy), ← hwi.2]
   exact hi.dist_le (hsub hwi.1) (hsub hy)
 
-private theorem isOpen_trans_chart_source (x x' : A.carrier) :
+private theorem isOpen_chart_symm_trans_chart_source (x x' : A.carrier) :
     IsOpen (ball (0 : V) (A.radius x) ∩
       A.chartMap x ⁻¹' (A.chartMap x' '' ball 0 (A.radius x'))) := by
   rw [Metric.isOpen_iff]
@@ -361,19 +416,15 @@ private theorem isOpen_trans_chart_source (x x' : A.carrier) :
     simp only [δ]
     rw [mul_div_cancel₀ _ hC'.ne']
     linarith
-  let η := min (A.radius x - ‖y₀‖) (δ / (2 * A.const x))
+  let η := min (A.radius x - ‖y₀‖) (δ / 2 / A.const x)
   have hη : 0 < η := lt_min (sub_pos.2 (mem_ball_zero_iff.1 hy₀)) (by positivity)
   refine ⟨η, hη, fun y hy ↦ ?_⟩
   have hyb : y ∈ ball (0 : V) (A.radius x) := by
     apply ball_subset_ball' (x := y₀) (ε₁ := η) ?_ hy
     rw [dist_zero_right]
-    linarith [min_le_left (A.radius x - ‖y₀‖) (δ / (2 * A.const x))]
-  have hCη : A.const x * ‖y - y₀‖ < δ / 2 := by
-    have h : ‖y - y₀‖ < δ / (2 * A.const x) := by
-      rw [← dist_eq_norm]
-      exact (mem_ball.1 hy).trans_le (min_le_right _ _)
-    have h' := (lt_div_iff₀ (mul_pos (by norm_num) hC)).1 h
-    linarith
+    linarith [min_le_left (A.radius x - ‖y₀‖) (δ / 2 / A.const x)]
+  have hCη : A.const x * ‖y - y₀‖ < δ / 2 :=
+    (lt_div_iff₀' hC).1 ((mem_ball_iff_norm.1 hy).trans_le (min_le_right _ _))
   have hev : ∀ᶠ i in 𝒰, dist ((A.point x y).val i) (A.param x' i z₀) < 3 * δ / 4 := by
     filter_upwards [eventually_dist_point_le x hyb hy₀,
       tendstoDistZero_iff.1 (proj_eq_proj.1 hzy.symm) (δ / 4) (by positivity)] with i h₁ h₂
@@ -386,7 +437,7 @@ private theorem isOpen_trans_chart_source (x x' : A.carrier) :
   nlinarith [mul_pos hC' hδ]
 
 omit [ProperSpace V] in
-private theorem continuousOn_trans_chart (x x' : A.carrier) :
+private theorem continuousOn_chart_symm_trans_chart (x x' : A.carrier) :
     ContinuousOn ((A.chart x).symm.trans (A.chart x'))
       (ball (0 : V) (A.radius x) ∩ A.chartMap x ⁻¹' (A.chartMap x' '' ball 0 (A.radius x'))) := by
   have hC := A.const_pos x
@@ -427,13 +478,15 @@ def core (A : UltralimitAtlas 𝒰 M V) : ChartedSpaceCore V A.Limit where
   chart_mem_atlas q := mem_range_self _
   open_source := by
     rintro _ _ ⟨x, rfl⟩ ⟨x', rfl⟩
-    rw [trans_chart_source]
-    exact isOpen_trans_chart_source x x'
+    rw [chart_symm_trans_chart_source]
+    exact isOpen_chart_symm_trans_chart_source x x'
   continuousOn_toFun := by
     rintro _ _ ⟨x, rfl⟩ ⟨x', rfl⟩
-    rw [trans_chart_source]
-    exact continuousOn_trans_chart x x'
+    rw [chart_symm_trans_chart_source]
+    exact continuousOn_chart_symm_trans_chart x x'
 
+/-- The limit carries the topology generated by the charts `A.chart x` about the admissible
+families, in which the sources of the charts are open. It is not defined as a quotient topology. -/
 instance instTopologicalSpace (A : UltralimitAtlas 𝒰 M V) : TopologicalSpace A.Limit :=
   A.core.toTopologicalSpace
 
@@ -509,7 +562,7 @@ instance instT2Space (A : UltralimitAtlas 𝒰 M V) : T2Space A.Limit := by
     (fun h ↦ hne (proj_eq_proj.2 h))
   have hC := A.const_pos x
   have hC' := A.const_pos x'
-  let η := min (min (A.radius x) (A.radius x')) (min (ε / (3 * A.const x)) (ε / (3 * A.const x')))
+  let η := min (min (A.radius x) (A.radius x')) (min (ε / 3 / A.const x) (ε / 3 / A.const x'))
   have hη : 0 < η := lt_min (lt_min (A.radius_pos x) (A.radius_pos x'))
     (lt_min (by positivity) (by positivity))
   have hηx : ball (0 : V) η ⊆ ball 0 (A.radius x) :=
@@ -521,16 +574,10 @@ instance instT2Space (A : UltralimitAtlas 𝒰 M V) : T2Space A.Limit := by
     ⟨0, mem_ball_self hη, chartMap_zero x⟩, ⟨0, mem_ball_self hη, chartMap_zero x'⟩, ?_⟩
   rw [Set.disjoint_left]
   rintro _ ⟨y, hy, rfl⟩ ⟨y', hy', heq⟩
-  have hCy : A.const x * ‖y‖ < ε / 3 := by
-    have h : ‖y‖ < ε / (3 * A.const x) := (mem_ball_zero_iff.1 hy).trans_le
-      ((min_le_right _ _).trans (min_le_left _ _))
-    have h' := (lt_div_iff₀ (mul_pos (by norm_num) hC)).1 h
-    linarith
-  have hCy' : A.const x' * ‖y'‖ < ε / 3 := by
-    have h : ‖y'‖ < ε / (3 * A.const x') := (mem_ball_zero_iff.1 hy').trans_le
-      ((min_le_right _ _).trans (min_le_right _ _))
-    have h' := (lt_div_iff₀ (mul_pos (by norm_num) hC')).1 h
-    linarith
+  have hCy : A.const x * ‖y‖ < ε / 3 := (lt_div_iff₀' hC).1
+    ((mem_ball_zero_iff.1 hy).trans_le ((min_le_right _ _).trans (min_le_left _ _)))
+  have hCy' : A.const x' * ‖y'‖ < ε / 3 := (lt_div_iff₀' hC').1
+    ((mem_ball_zero_iff.1 hy').trans_le ((min_le_right _ _).trans (min_le_right _ _)))
   obtain ⟨i, hi, hi₁, hi₂, hi₃⟩ := (hsep.and ((eventually_dist_point_self_le x (hηx hy)).and
     ((eventually_dist_point_self_le x' (hηx' hy')).and
       (tendstoDistZero_iff.1 (proj_eq_proj.1 heq.symm) (ε / 3) (by positivity))))).exists
