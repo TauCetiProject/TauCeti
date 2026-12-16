@@ -22,6 +22,10 @@ Under `τ = s²` and `γ = α ∘ sqrt`, it equals the regularized action
 `∫ [g(T - s²)(α', α') / 2 + 2s² Scal_(g(T - s²))(α)] ds`.
 This law permits initial square time zero; it uses differentiability only in the open segment.
 
+Agreement of two curves outside a modified subinterval preserves integrability
+whenever the replacement density is integrable there, and bounds the absolute
+action difference using only the two densities on that subinterval.
+
 The first variation has endpoint momentum `g(V, α')` and the interior
 `regularizedReducedMetricEulerPairing`, which uses the square-time metric derivative
 evaluated on the fixed central point, variation vector and velocity. The fixed-endpoint
@@ -166,6 +170,52 @@ variable (I g) in
       ∫ s in a..b, regularizedReducedActionDensity g T α s :=
   (rfl)
 
+/-- Replacing a curve on a subinterval changes its action by at most the absolute
+replacement integral plus the integral of the original absolute density there.
+Integrability of the replacement density on the modified interval suffices for
+integrability on the entire interval. -/
+theorem intervalIntegrable_and_abs_regularizedReducedAction_sub_le_of_eqOn_Icc
+    {α α' : ℝ → M} {T a t u b : ℝ} (hat : a ≤ t) (htu : t ≤ u) (hub : u ≤ b)
+    (hαint : IntervalIntegrable (regularizedReducedActionDensity g T α) volume a b)
+    (hnewint : IntervalIntegrable (regularizedReducedActionDensity g T α') volume t u)
+    (hleft : EqOn α' α (Icc a t)) (hright : EqOn α' α (Icc u b)) :
+    IntervalIntegrable (regularizedReducedActionDensity g T α') volume a b ∧
+      |regularizedReducedAction I g T α' a b - regularizedReducedAction I g T α a b| ≤
+        |∫ s in t..u, regularizedReducedActionDensity g T α' s| +
+          ∫ s in t..u, |regularizedReducedActionDensity g T α s| := by
+  have hab := hat.trans (htu.trans hub)
+  have hol (x y : ℝ) (hxy : x ≤ y) (hax : a ≤ x) (hyb : y ≤ b) :
+      IntervalIntegrable (regularizedReducedActionDensity g T α) volume x y :=
+    hαint.mono_set (by rw [uIcc_of_le hab, uIcc_of_le hxy]; exact Icc_subset_Icc hax hyb)
+  have holdleft := hol a t hat le_rfl (htu.trans hub)
+  have holdmid := hol t u htu hat hub
+  have holdright := hol u b hub (hat.trans htu) le_rfl
+  have hleft' : EqOn α' α (uIcc a t) := uIcc_of_le hat ▸ hleft
+  have hright' : EqOn α' α (uIcc u b) := uIcc_of_le hub ▸ hright
+  have hnewleft := holdleft.regularizedReducedActionDensity_congr_uIcc hleft'.symm
+  have hnewright := holdright.regularizedReducedActionDensity_congr_uIcc hright'.symm
+  refine ⟨(hnewleft.trans hnewint).trans hnewright, ?_⟩
+  have hdiff : regularizedReducedAction I g T α' a b - regularizedReducedAction I g T α a b =
+      (∫ s in t..u, regularizedReducedActionDensity g T α' s) -
+        ∫ s in t..u, regularizedReducedActionDensity g T α s := by
+    simp only [regularizedReducedAction_def]
+    rw [← intervalIntegral.integral_add_adjacent_intervals (hnewleft.trans hnewint) hnewright,
+      ← intervalIntegral.integral_add_adjacent_intervals (holdleft.trans holdmid) holdright,
+      ← intervalIntegral.integral_add_adjacent_intervals hnewleft hnewint,
+      ← intervalIntegral.integral_add_adjacent_intervals holdleft holdmid,
+      intervalIntegral.integral_congr_Ioo_of_le hat (fun s hs ↦
+        regularizedReducedActionDensity_congr g
+          (hleft.eventuallyEq_of_mem (Icc_mem_nhds hs.1 hs.2))),
+      intervalIntegral.integral_congr_Ioo_of_le hub (fun s hs ↦
+        regularizedReducedActionDensity_congr g
+          (hright.eventuallyEq_of_mem (Icc_mem_nhds hs.1 hs.2)))]
+    ring
+  rw [hdiff]
+  have hold := intervalIntegral.norm_integral_le_integral_norm (μ := volume)
+    (f := regularizedReducedActionDensity g T α) htu
+  simp only [Real.norm_eq_abs] at hold
+  exact (abs_sub _ _).trans (add_le_add_right hold _)
+
 variable (I g) in
 /-- The regularized reduced action is the moving-metric action at backward square time,
 with scalar potential weighted by twice square time. -/
@@ -178,7 +228,7 @@ theorem regularizedReducedAction_eq_movingMetricAction (T : ℝ) (α : ℝ → M
     movingMetricAction_def]
 
 /-- Agreement of spatial curves on the closed interval gives equal square-time actions. -/
-theorem regularizedReducedAction_congr_uIcc {T a b : ℝ} {γ δ : ℝ → M}
+theorem _root_.Set.EqOn.regularizedReducedAction_congr_uIcc {T a b : ℝ} {γ δ : ℝ → M}
     (h : EqOn γ δ (uIcc a b)) :
     regularizedReducedAction I g T γ a b = regularizedReducedAction I g T δ a b := by
   simp only [regularizedReducedAction_def]
