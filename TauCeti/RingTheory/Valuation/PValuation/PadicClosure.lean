@@ -193,10 +193,8 @@ private theorem isPadicallyClosed_of_forall_prolongs [IsAlgClosed Ω] {x : Pair 
   -- An embedding `φ` of `L` into `Ω` over `M`, and the copy `φ(L)` of `(L, W)` in `Ω`.
   let φ : L →ₐ[K] Ω := (IsAlgClosed.lift : L →ₐ[M] Ω).restrictScalars K
   have hφ (z : M) : φ (algebraMap M L z) = z := (IsAlgClosed.lift : L →ₐ[M] Ω).commutes z
-  -- `AlgEquiv.ofInjectiveField φ` lands in `φ.range`, whose underlying type is that of
-  -- `φ.fieldRange`, as in Mathlib's `FieldTheory.AlgebraicClosure`.
-  let e : L ≃ₐ[K] φ.fieldRange := AlgEquiv.ofInjectiveField φ
-  have he (l : L) : (e l : Ω) = φ l := AlgEquiv.ofInjective_apply φ _ l
+  let e : L ≃ₐ[K] φ.fieldRange := φ.equivFieldRange
+  have he (l : L) : (e l : Ω) = φ l := φ.equivFieldRange_apply_coe l
   have hle : M ≤ φ.fieldRange := fun z hz ↦ ⟨algebraMap M L ⟨z, hz⟩, hφ _⟩
   have hcomp : (e.symm : φ.fieldRange →+* L).comp (inclusion hle) = algebraMap M L := by
     ext z
