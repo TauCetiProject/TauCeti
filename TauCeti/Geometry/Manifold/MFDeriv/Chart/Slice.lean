@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.ImmersionDiff
+public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 public import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 
@@ -17,7 +18,16 @@ the *chart slice* through `x` in the direction of `L` is the map `v ↦ φ⁻¹(
 is the preferred extended chart at `x`. Slices are the local curves and surfaces along which
 inverse-function-theorem arguments on manifolds are run.
 
+The map `TauCeti.extChartAtSymmAdd I x` is the slice in the identity direction.
+Composition with `L` gives the general slice (`TauCeti.extChartAtSymmAdd_comp`).
+
 ## Main results
+
+* `TauCeti.extChartAt_extChartAtSymmAdd` reads off the displaced coordinates.
+* `TauCeti.extChartAtSymmAdd_extChartAt_sub` recovers a point from its displacement.
+* `TauCeti.continuousAt_extChartAtSymmAdd_zero` gives continuity at zero displacement.
+* `TauCeti.eventually_extChartAt_add_mem_target` shows that small displacements from an
+  interior point stay in the chart target.
 
 * `TauCeti.isOpen_setOf_extChartAt_add_mem_target` and
   `TauCeti.zero_mem_setOf_extChartAt_add_mem_target`: without boundary, the slice parameters
@@ -36,6 +46,7 @@ inverse-function-theorem arguments on manifolds are run.
 
 public section
 
+open Filter Topology
 open scoped Manifold
 
 namespace TauCeti
@@ -45,6 +56,81 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
   {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
+
+section Displacement
+
+variable {p x : M} {y : E}
+
+variable (I) in
+/-- Apply the inverse of the extended chart `φ` at `p` to `φ p + y`. -/
+noncomputable def extChartAtSymmAdd (p : M) (y : E) : M :=
+  (extChartAt I p).symm (extChartAt I p p + y)
+
+/-- Evaluate the displacement map in the preferred extended chart. -/
+theorem extChartAtSymmAdd_apply :
+    extChartAtSymmAdd I p y = (extChartAt I p).symm (extChartAt I p p + y) := by
+  rw [extChartAtSymmAdd]
+
+/-- Composing the displacement map with a continuous linear map gives the corresponding
+chart slice. The identity direction recovers the full displacement map. -/
+theorem extChartAtSymmAdd_comp (L : E' →L[𝕜] E) :
+    extChartAtSymmAdd I p ∘ L = fun v ↦ (extChartAt I p).symm (extChartAt I p p + L v) := by
+  funext v
+  exact extChartAtSymmAdd_apply
+
+/-- Zero displacement gives the base point. -/
+@[simp]
+theorem extChartAtSymmAdd_zero : extChartAtSymmAdd I p 0 = p := by
+  simp [extChartAtSymmAdd_apply]
+
+/-- A displacement landing in the chart target gives a point of the source. -/
+theorem extChartAtSymmAdd_mem_source (hy : extChartAt I p p + y ∈ (extChartAt I p).target) :
+    extChartAtSymmAdd I p y ∈ (extChartAt I p).source := by
+  rw [extChartAtSymmAdd_apply]
+  exact (extChartAt I p).map_target hy
+
+/-- Reading a point in the chart recovers its prescribed coordinates on the target. -/
+theorem extChartAt_extChartAtSymmAdd (hy : extChartAt I p p + y ∈ (extChartAt I p).target) :
+    extChartAt I p (extChartAtSymmAdd I p y) = extChartAt I p p + y := by
+  rw [extChartAtSymmAdd_apply, (extChartAt I p).right_inv hy]
+
+/-- A point of the chart source is recovered from its displacement from the base point. -/
+theorem extChartAtSymmAdd_extChartAt_sub (hx : x ∈ (extChartAt I p).source) :
+    extChartAtSymmAdd I p (extChartAt I p x - extChartAt I p p) = x := by
+  rw [extChartAtSymmAdd_apply, add_sub_cancel, (extChartAt I p).left_inv hx]
+
+/-- Simplifier form of the right inverse law, with chart target membership expanded into
+membership in the model range and in the ordinary chart target. -/
+@[simp]
+theorem apply_chartAt_extChartAtSymmAdd
+    (hy : (∃ u, I u = I (chartAt H p p) + y) ∧
+      I.symm (I (chartAt H p p) + y) ∈ (chartAt H p).target) :
+    I (chartAt H p (extChartAtSymmAdd I p y)) = I (chartAt H p p) + y :=
+  extChartAt_extChartAtSymmAdd (I := I) (p := p) (y := y) (by simpa using hy)
+
+/-- Simplifier form of the left inverse law, using the source of the ordinary chart. -/
+@[simp]
+theorem extChartAtSymmAdd_apply_chartAt_sub (hx : x ∈ (chartAt H p).source) :
+    extChartAtSymmAdd I p (I (chartAt H p x) - I (chartAt H p p)) = x :=
+  extChartAtSymmAdd_extChartAt_sub (I := I) (p := p) (x := x) (by simpa using hx)
+
+/-- The displacement map is continuous wherever the displaced coordinates lie in the target. -/
+theorem continuousAt_extChartAtSymmAdd (hy : extChartAt I p p + y ∈ (extChartAt I p).target) :
+    ContinuousAt (extChartAtSymmAdd I p) y :=
+  (continuousAt_extChartAt_symm'' hy).comp (f := fun z ↦ extChartAt I p p + z)
+    (continuousAt_const.add continuousAt_id)
+
+/-- The displacement map is continuous at zero, including at a boundary point. -/
+theorem continuousAt_extChartAtSymmAdd_zero : ContinuousAt (extChartAtSymmAdd I p) 0 :=
+  continuousAt_extChartAtSymmAdd (by simp)
+
+/-- All sufficiently small displacements from an interior point stay in the chart target. -/
+theorem eventually_extChartAt_add_mem_target (hp : I.IsInteriorPoint p) :
+    ∀ᶠ y : E in 𝓝 0, extChartAt I p p + y ∈ (extChartAt I p).target := by
+  have ht := mem_interior_iff_mem_nhds.1 (I.isInteriorPoint_iff.1 hp)
+  exact ((continuous_const.add continuous_id).tendsto' _ _ (add_zero _)).eventually ht
+
+end Displacement
 
 /-- Without boundary, the parameters `v` of the slice `v ↦ φ⁻¹(φ x + L v)` through `x`, in the
 preferred extended chart `φ` at `x`, for which `φ x + L v` lies in the chart target form an open
