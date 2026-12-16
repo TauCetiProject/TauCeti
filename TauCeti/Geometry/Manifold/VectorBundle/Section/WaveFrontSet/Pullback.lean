@@ -245,7 +245,11 @@ end TauCeti.BundleTest
 
 namespace TauCeti.BundleDistribution
 
-variable {T : BundleDistribution J Y ℝ (Trivial Y ℝ)} {f : C^∞⟮I, X; J, Y⟯}
+variable {T : BundleDistribution J Y ℝ (Trivial Y ℝ)}
+
+section ChartReadings
+
+variable {n : ℕ∞ω} {f : C^n⟮I, X; J, Y⟯}
 
 /-! ### Covectors read in a chart -/
 
@@ -256,7 +260,8 @@ omit [T2Space X] [T2Space Y]
 /-- **Covectors pulled back along `f`, read in charts.** At a point `x` of the source of the
 preferred chart `c_α` with `f x` in the source of the preferred chart `c_β`, the transpose of the
 derivative of the coordinate expression `c_β ∘ f ∘ c_α⁻¹` sends a covector `η` at `f x` read in
-`c_β` to `η ∘ D f(x)` read in `c_α`. -/
+`c_β` to `η ∘ D f(x)` read in `c_α`. For continuous maps that fail to be differentiable at `x`,
+both derivatives are zero by convention. -/
 theorem adjoint_fderiv_toDual_symm_comp_mfderiv_symm_chart {α x : X} {β : Y}
     (hx : x ∈ (scalarDensityChart I α).source) (hfx : f x ∈ (scalarDensityChart J β).source)
     (η : TangentSpace J (f x) →L[ℝ] ℝ) :
@@ -264,14 +269,29 @@ theorem adjoint_fderiv_toDual_symm_comp_mfderiv_symm_chart {α x : X} {β : Y}
         (scalarDensityChart I α x)).adjoint ((toDual ℝ E').symm (η ∘L mfderiv 𝓘(ℝ, E') J
           (scalarDensityChart J β).symm (scalarDensityChart J β (f x)))) =
       (toDual ℝ E).symm ((η ∘L mfderiv I J f x) ∘L
-        mfderiv 𝓘(ℝ, E) I (scalarDensityChart I α).symm (scalarDensityChart I α x)) :=
-  OpenPartialHomeomorph.adjoint_fderiv_toDual_symm_comp_mfderiv_symm hx hfx
-    ((mdifferentiable_scalarDensityChart α).symm.mdifferentiableAt
-      ((scalarDensityChart I α).map_source hx))
-    (f.contMDiff.mdifferentiableAt (by simp))
-    ((mdifferentiable_scalarDensityChart β).mdifferentiableAt hfx)
-    ((mdifferentiable_scalarDensityChart β).symm.mdifferentiableAt
-      ((scalarDensityChart J β).map_source hfx)) η
+        mfderiv 𝓘(ℝ, E) I (scalarDensityChart I α).symm (scalarDensityChart I α x)) := by
+  set c := scalarDensityChart I α
+  set d := scalarDensityChart J β
+  have hc := mdifferentiable_scalarDensityChart (I := I) α
+  have hd := mdifferentiable_scalarDensityChart (I := J) β
+  have hds := hd.symm.mdifferentiableAt (d.map_source hfx)
+  by_cases hf : MDifferentiableAt I J f x
+  · exact OpenPartialHomeomorph.adjoint_fderiv_toDual_symm_comp_mfderiv_symm hx hfx
+      (hc.symm.mdifferentiableAt (c.map_source hx)) hf (hd.mdifferentiableAt hfx) hds η
+  -- Differentiability in coordinates would give differentiability of `f` by the inverse charts.
+  have hΦ : ¬ DifferentiableAt ℝ (d ∘ f ∘ c.symm) (c x) := by
+    intro h
+    apply hf
+    have h₁ := h.mdifferentiableAt.comp x (hc.mdifferentiableAt hx)
+    have h₂ : MDifferentiableAt 𝓘(ℝ, E') J d.symm ((d ∘ f ∘ c.symm) (c x)) := by
+      simpa only [Function.comp_apply, c.left_inv hx] using hds
+    apply (h₂.comp x h₁).congr_of_eventuallyEq
+    filter_upwards [c.open_source.mem_nhds hx,
+      f.contMDiff.continuous.continuousAt (d.open_source.mem_nhds hfx)] with y hy hfy
+    simp only [Function.comp_apply, c.left_inv hy, d.left_inv hfy]
+  rw [mfderiv_zero_of_not_mdifferentiableAt hf, fderiv_zero_of_not_differentiableAt hΦ]
+  simp only [map_zero, zero_apply, comp_zero]
+  exact ((congrArg _ (zero_comp _)).trans (map_zero _)).symm
 
 variable (J) in
 /-- The reading `ξ ∘ D(c_α⁻¹)(c_α y)` of a covector `ξ` at `y` in the preferred chart `c_α`,
@@ -458,8 +478,11 @@ theorem adjoint_fderiv_apply_ne_zero_chartReading
   fun z hz η hη ↦ adjoint_fderiv_apply_ne_zero_of_mem_chartCone h β α z hz η
     (waveFrontSet_chartReading_subset_chartCone T α hη)
 
+end ChartReadings
+
 /-! ### Constructing the pullback -/
 
+variable {f : C^∞⟮I, X; J, Y⟯}
 variable [MeasurableSpace E] [BorelSpace E] [MeasurableSpace E'] [BorelSpace E']
 
 section Pullback
@@ -950,7 +973,7 @@ end ScalarDistributions
 
 namespace TauCeti
 
-/-! ### Admissibility under submersions and composition -/
+/-! ### Admissibility under composition -/
 
 section Admissibility
 
@@ -959,22 +982,6 @@ variable {E H X E' H' Y : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup E'] [InnerProductSpace ℝ E'] [FiniteDimensional ℝ E']
   [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [J.Boundaryless]
   [TopologicalSpace Y] [ChartedSpace H' Y] [T2Space Y] [IsManifold J ∞ Y]
-
-omit [J.Boundaryless] in
-/-- A map with surjective differential satisfies the wave front hypothesis for any
-continuous linear functional on bundle tests. For a scalar distribution and a smooth map
-under the hypotheses of `TauCeti.BundleDistribution.pullback`, this gives its pullback. -/
-theorem BundleTest.comp_mfderiv_ne_zero_of_surjective
-    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-    {V : Y → Type*} [∀ y, AddCommGroup (V y)] [∀ y, Module ℝ (V y)]
-    [∀ y, TopologicalSpace (V y)] [TopologicalSpace (TotalSpace F V)]
-    [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V J]
-    {T : BundleTest J F V →L_c[ℝ] ℝ} {f : X → Y} (hf : ∀ x, Surjective (mfderiv I J f x)) :
-    ∀ p ∈ BundleTest.waveFrontSet J T, ∀ x, f x = p.proj → p.snd ∘L mfderiv I J f x ≠ 0 := by
-  rintro ⟨y, η⟩ hp x rfl hη
-  refine (BundleTest.mem_waveFrontSet_iff.1 hp).1 (ContinuousLinearMap.ext fun v ↦ ?_)
-  obtain ⟨u, rfl⟩ := hf x v
-  exact congr($hη u)
 
 variable [MeasurableSpace E'] [BorelSpace E']
 variable {E'' H'' Z : Type*} [NormedAddCommGroup E''] [InnerProductSpace ℝ E'']
@@ -994,7 +1001,7 @@ theorem _root_.ContMDiffMap.comp_mfderiv_ne_zero_of_comp_pullback
       p.snd ∘L mfderiv I K (g.comp f) x ≠ 0) :
     ∀ p ∈ BundleTest.waveFrontSet J (T.pullback g hg), ∀ x, f x = p.proj →
       p.snd ∘L mfderiv I J f x ≠ 0 :=
-  fun p hp ↦ g.comp_mfderiv_ne_zero_of_comp f hgf p
+  fun p hp ↦ g.comp_mfderiv_ne_zero_of_comp (by simp) f hgf p
     (BundleDistribution.waveFrontSet_pullback_subset hg hp)
 
 end Admissibility

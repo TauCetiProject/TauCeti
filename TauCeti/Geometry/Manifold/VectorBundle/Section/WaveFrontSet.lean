@@ -14,6 +14,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.SmulLeft
 public import TauCeti.Topology.VectorBundle.ZeroSection
 import TauCeti.Analysis.Distribution.WaveFrontSet.Localization
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
+import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Pullback
 import TauCeti.Geometry.Manifold.VectorBundle.Section.ChartLocalization
 import TauCeti.Topology.VectorBundle.Trivialization
 
@@ -259,6 +260,18 @@ theorem waveFrontSet_eq_microlocalSingularSet (T : BundleTest I F V →L_c[ℝ] 
 theorem mem_waveFrontSet_iff {T : BundleTest I F V →L_c[ℝ] ℝ} {p : CotangentBundle I M} :
     p ∈ waveFrontSet I T ↔ p.snd ≠ 0 ∧ ¬ IsMicrolocallySmoothAt T p.proj p.snd :=
   mem_microlocalSingularSet_iff
+
+/-- A map with surjective differential satisfies the wave front hypothesis for every
+continuous real linear functional on bundle tests. Every wave front covector is nonzero
+and stays nonzero under pullback by a surjective differential. -/
+theorem comp_mfderiv_ne_zero_of_surjective
+    {D A X : Type*} [NormedAddCommGroup D] [NormedSpace ℝ D]
+    [TopologicalSpace A] {J : ModelWithCorners ℝ D A} [TopologicalSpace X] [ChartedSpace A X]
+    {T : BundleTest I F V →L_c[ℝ] ℝ} {f : X → M}
+    (hf : ∀ x, Function.Surjective (mfderiv J I f x)) :
+    ∀ p ∈ waveFrontSet I T, ∀ x, f x = p.proj → p.snd ∘L mfderiv J I f x ≠ 0 := by
+  rintro ⟨y, η⟩ hp x rfl
+  exact CotangentBundle.comp_mfderiv_ne_zero_of_surjective (hf x) (mem_waveFrontSet_iff.mp hp).1
 
 /-- On a manifold without boundary, the zero functional has empty wave front set. -/
 @[simp]
