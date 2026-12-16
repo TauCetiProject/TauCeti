@@ -8,6 +8,7 @@ module
 public import TauCeti.Data.Real.Truncation
 public import TauCeti.Probability.IndependentSeries.TwoSeries
 import Mathlib.MeasureTheory.Measure.LevyConvergence
+import Mathlib.Probability.Independence.InfinitePi
 import TauCeti.Probability.CentralLimitTheorem.Lindeberg
 import TauCeti.Probability.Independence.BorelCantelli
 
@@ -35,8 +36,9 @@ The resulting Gaussian limit for a sequence of constants is impossible.
 * `ThreeSeries X c μ` requires summable exceedance probabilities, convergence of the series
   of truncated means in order, and summable variances of the truncated variables.
 * `ae_exists_tendsto_partialSum_iff_threeSeries` characterizes almost sure convergence by
-  `ThreeSeries X c μ` for any positive `c`. In particular, the criterion is independent of the
-  positive truncation level.
+  `ThreeSeries X c μ` for any positive `c`.
+* `threeSeries_iff_threeSeries`: the three conditions are independent of the positive truncation
+  level, even without independence of the summands.
 
 ## References
 
@@ -167,5 +169,34 @@ theorem ae_exists_tendsto_partialSum_iff_threeSeries (X : ℕ → Ω → ℝ)
     exact ⟨hsmall, (hsmall.and h).mono fun ω hω ↦ (hcongr ω hω.1).mp hω.2⟩
   · rintro ⟨hsmall, h⟩
     exact (hsmall.and h).mono fun ω hω ↦ (hcongr ω hω.1).mpr hω.2
+
+/-- Kolmogorov's three conditions only depend on the laws of the summands. -/
+private theorem threeSeries_iff_map {X : ℕ → Ω → ℝ} (hX : ∀ i, AEMeasurable (X i) μ) {c : ℝ} :
+    ThreeSeries X c μ ↔
+      (Summable fun i ↦ (μ.map (X i)).real {x | c < |x|}) ∧
+        (∃ m, Tendsto (fun n ↦ ∑ i ∈ range n, ∫ x, truncate c x ∂μ.map (X i)) atTop (𝓝 m)) ∧
+          Summable fun i ↦ variance (truncate c) (μ.map (X i)) := by
+  have hS : MeasurableSet {x : ℝ | c < |x|} :=
+    measurableSet_lt measurable_const continuous_abs.measurable
+  simp only [threeSeries_iff, measureReal_def, Measure.map_apply_of_aemeasurable (hX _) hS,
+    integral_map (hX _) (measurable_truncate c).aestronglyMeasurable,
+    variance_map (measurable_truncate c).aemeasurable (hX _), Function.comp_def,
+    Set.preimage_ofPred_eq]
+
+/-- Kolmogorov's three conditions hold at one positive level if and only if they hold at any other
+positive level. Independence is not needed: the conditions only depend on the laws of the `X i`,
+which independent coordinates on a product space realize. -/
+theorem threeSeries_iff_threeSeries [IsProbabilityMeasure μ] (X : ℕ → Ω → ℝ)
+    (hX : ∀ i, AEMeasurable (X i) μ) {c d : ℝ} (hc : 0 < c) (hd : 0 < d) :
+    ThreeSeries X c μ ↔ ThreeSeries X d μ := by
+  let ν := Measure.infinitePi fun i ↦ μ.map (X i)
+  let Y (i : ℕ) (x : ℕ → ℝ) := x i
+  have hYm (i : ℕ) : AEMeasurable (Y i) ν := (measurable_pi_apply i).aemeasurable
+  have hind : iIndepFun Y ν := iIndepFun_infinitePi (X := fun _ ↦ id) fun _ ↦ measurable_id
+  have key (c : ℝ) : ThreeSeries X c μ ↔ ThreeSeries Y c ν := by
+    rw [threeSeries_iff_map hX, threeSeries_iff_map hYm]
+    simp only [Y, ν, Measure.infinitePi_map_eval]
+  rw [key, key, ← ae_exists_tendsto_partialSum_iff_threeSeries Y hind hYm hc,
+    ae_exists_tendsto_partialSum_iff_threeSeries Y hind hYm hd]
 
 end TauCeti.Probability

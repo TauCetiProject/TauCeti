@@ -79,8 +79,6 @@ From these axioms this file derives:
 * `TauCeti.IsLieGroupoid.inverseDiffeomorph`: groupoid inversion as a `C^∞` diffeomorphism.
 * `TauCeti.IsLieGroupoid.composablePairsChartedSpace`: transverse fibre-product manifold atlas on
   composable pairs.
-* `TauCeti.IsLieGroupoid.sameSourcePairsChartedSpace`: transverse fibre-product manifold atlas on
-  pairs of arrows with equal source.
 * `TauCeti.IsLieGroupoid.shearLeftDiffeomorph`: left-division diffeomorphism `(a, b) ↦ (a, a ≫ b)`
   from composable pairs onto same-source pairs.
 
@@ -457,64 +455,17 @@ theorem contMDiff_composablePairs_iff {F G X : Type*} [NormedAddCommGroup F] [No
   rw [← contMDiffOn_univ, contMDiffOn_composablePairs_iff I J C hn, contMDiffOn_univ,
     contMDiffOn_univ]
 
-/-- The smooth manifold atlas on pairs of arrows `{p : Quiver.Total C × Quiver.Total C //
-p.1.left = p.2.left}` sharing a source, constructed as the self-fibre-product of source. -/
-@[expose, instance_reducible]
-def sameSourcePairsChartedSpace :
-    ChartedSpace (Fin (finrank ℝ E' + finrank ℝ E' - finrank ℝ E) → ℝ)
-      {p : Quiver.Total C × Quiver.Total C // p.1.left = p.2.left} :=
-  transverseFiberProductChartedSpace (n := ∞) (by simp)
-    (contMDiff_source I J C) (contMDiff_source I J C)
-    (fun p _ ↦ transverse_of_isSubmersion_right (by simp)
-      (isSubmersion_source (I := I) (J := J) (C := C)) p)
-
-/-- Pairs of arrows with equal source form a smooth manifold. -/
-theorem isManifold_sameSourcePairs :
-    letI := sameSourcePairsChartedSpace I J C
-    IsManifold 𝓘(ℝ, Fin (finrank ℝ E' + finrank ℝ E' - finrank ℝ E) → ℝ) ∞
-      {p : Quiver.Total C × Quiver.Total C // p.1.left = p.2.left} :=
-  isManifold_transverseFiberProduct (n := ∞) (by simp)
-    (contMDiff_source I J C) (contMDiff_source I J C)
-    (fun p _ ↦ transverse_of_isSubmersion_right (by simp)
-      (isSubmersion_source (I := I) (J := J) (C := C)) p)
-
-/-- The inclusion of same-source arrow pairs into `Quiver.Total C × Quiver.Total C` is a smooth
-embedding. -/
-theorem isSmoothEmbedding_coe_sameSourcePairs :
-    letI := sameSourcePairsChartedSpace I J C
-    Manifold.IsSmoothEmbedding
-      𝓘(ℝ, Fin (finrank ℝ E' + finrank ℝ E' - finrank ℝ E) → ℝ) (J.prod J) ∞
-      (Subtype.val :
-        {p : Quiver.Total C × Quiver.Total C // p.1.left = p.2.left} →
-          Quiver.Total C × Quiver.Total C) :=
-  isSmoothEmbedding_coe_transverseFiberProduct (n := ∞) (by simp)
-    (contMDiff_source I J C) (contMDiff_source I J C)
-    (fun p _ ↦ transverse_of_isSubmersion_right (by simp)
-      (isSubmersion_source (I := I) (J := J) (C := C)) p)
-
-/-- The second projection from same-source arrow pairs is a smooth submersion. -/
-theorem isSubmersion_snd_sameSourcePairs :
-    letI := sameSourcePairsChartedSpace I J C
-    Manifold.IsSubmersion
-      𝓘(ℝ, Fin (finrank ℝ E' + finrank ℝ E' - finrank ℝ E) → ℝ) J ∞
-      (fun p : {p : Quiver.Total C × Quiver.Total C // p.1.left = p.2.left} ↦ p.val.2) :=
-  isSubmersion_snd_transverseFiberProduct (n := ∞) (by simp)
-    (contMDiff_source I J C) (contMDiff_source I J C)
-    (fun p _ ↦ transverse_of_isSubmersion_right (by simp)
-      (isSubmersion_source (I := I) (J := J) (C := C)) p)
-    (isSubmersion_source (I := I) (J := J) (C := C))
-
 /-- The **left-shear diffeomorphism** `(a, b) ↦ (a, a ≫ b)` from composable pairs onto pairs of
 arrows with equal source, with smooth inverse `(a, c) ↦ (a, a⁻¹ ≫ c)`. -/
 def shearLeftDiffeomorph :
     letI := composablePairsChartedSpace I J C
-    letI := sameSourcePairsChartedSpace I J C
+    letI := (isSubmersion_source (I := I) (J := J) (C := C)).fiberPairsChartedSpace (by simp)
     {p : Quiver.Total C × Quiver.Total C // p.1.right = p.2.left} ≃ₘ^∞⟮
       𝓘(ℝ, Fin (finrank ℝ E' + finrank ℝ E' - finrank ℝ E) → ℝ),
       𝓘(ℝ, Fin (finrank ℝ E' + finrank ℝ E' - finrank ℝ E) → ℝ)⟯
       {p : Quiver.Total C × Quiver.Total C // p.1.left = p.2.left} :=
   letI := composablePairsChartedSpace I J C
-  letI := sameSourcePairsChartedSpace I J C
+  letI := (isSubmersion_source (I := I) (J := J) (C := C)).fiberPairsChartedSpace (by simp)
   { toFun := fun p ↦ ⟨(p.val.1, p.val.1.comp p.val.2 p.property),
       (Quiver.Total.comp_left p.val.1 p.val.2 p.property).symm⟩
     invFun := fun q ↦
@@ -529,9 +480,10 @@ def shearLeftDiffeomorph :
     right_inv := fun q ↦
       Subtype.ext (Prod.ext rfl (Quiver.Total.comp_inv_comp q.val.1 q.val.2 q.property _))
     contMDiff_toFun := by
+      have hs := isSubmersion_source (I := I) (J := J) (C := C)
       have := isManifold_composablePairs I J C
-      have := isManifold_sameSourcePairs I J C
-      exact ((isSmoothEmbedding_coe_sameSourcePairs I J C).contMDiff_iff_comp
+      have := hs.isManifold_fiberPairs (by simp)
+      exact ((hs.isSmoothEmbedding_coe_fiberPairs (by simp)).contMDiff_iff_comp
         (f := fun p : {p : Quiver.Total C × Quiver.Total C // p.1.right = p.2.left} ↦
           (⟨(p.val.1, p.val.1.comp p.val.2 p.property),
               (Quiver.Total.comp_left p.val.1 p.val.2 p.property).symm⟩ :
@@ -539,10 +491,11 @@ def shearLeftDiffeomorph :
         ((isSmoothEmbedding_coe_composablePairs I J C).contMDiff.fst.prodMk
           (contMDiff_comp (I := I) (J := J) (C := C)))
     contMDiff_invFun := by
+      have hs := isSubmersion_source (I := I) (J := J) (C := C)
       have := isManifold_composablePairs I J C
-      have := isManifold_sameSourcePairs I J C
+      have := hs.isManifold_fiberPairs (by simp)
       have hemb₁ := isSmoothEmbedding_coe_composablePairs I J C
-      have hemb₂ := isSmoothEmbedding_coe_sameSourcePairs I J C
+      have hemb₂ := hs.isSmoothEmbedding_coe_fiberPairs (by simp)
       let divMap :
           {p : Quiver.Total C × Quiver.Total C // p.1.left = p.2.left} →
             {p : Quiver.Total C × Quiver.Total C // p.1.right = p.2.left} :=
@@ -568,10 +521,24 @@ def shearLeftDiffeomorph :
 theorem shearLeftDiffeomorph_apply
     (p : {p : Quiver.Total C × Quiver.Total C // p.1.right = p.2.left}) :
     letI := composablePairsChartedSpace I J C
-    letI := sameSourcePairsChartedSpace I J C
+    letI := (isSubmersion_source (I := I) (J := J) (C := C)).fiberPairsChartedSpace (by simp)
     shearLeftDiffeomorph I J C p =
       ⟨(p.val.1, p.val.1.comp p.val.2 p.property),
         (Quiver.Total.comp_left p.val.1 p.val.2 p.property).symm⟩ :=
+  (rfl)
+
+@[simp]
+theorem shearLeftDiffeomorph_symm_apply
+    (q : {p : Quiver.Total C × Quiver.Total C // p.1.left = p.2.left}) :
+    letI := composablePairsChartedSpace I J C
+    letI := (isSubmersion_source (I := I) (J := J) (C := C)).fiberPairsChartedSpace (by simp)
+    (shearLeftDiffeomorph I J C).symm q =
+      ⟨(q.val.1,
+          (⟨q.val.1.right, q.val.1.left, inv q.val.1.hom⟩ : Quiver.Total C).comp q.val.2
+            q.property),
+        (Quiver.Total.comp_left
+          (⟨q.val.1.right, q.val.1.left, inv q.val.1.hom⟩ : Quiver.Total C) q.val.2
+            q.property).symm⟩ :=
   (rfl)
 
 /-- Groupoid composition on composable pairs is a smooth submersion: it factors as the left-shear
@@ -582,14 +549,15 @@ theorem isSubmersion_comp :
       𝓘(ℝ, Fin (finrank ℝ E' + finrank ℝ E' - finrank ℝ E) → ℝ) J ∞
       (fun p : {p : Quiver.Total C × Quiver.Total C // p.1.right = p.2.left} ↦
         p.val.1.comp p.val.2 p.property) := by
+  have hs := isSubmersion_source (I := I) (J := J) (C := C)
   let := composablePairsChartedSpace I J C
-  let := sameSourcePairsChartedSpace I J C
+  let := hs.fiberPairsChartedSpace (by simp)
   have := isManifold_composablePairs I J C
-  have := isManifold_sameSourcePairs I J C
+  have := hs.isManifold_fiberPairs (by simp)
   refine ((contMDiff_comp (I := I) (J := J) (C := C)).isSubmersionOfComplement_of_surjective_mfderiv
     (by simp) fun p ↦ ?_).isSubmersion
   exact (((shearLeftDiffeomorph I J C).isLocalDiffeomorph p).isSubmersionAt_comp_iff.2
-    ((isSubmersion_snd_sameSourcePairs I J C).isSubmersionAt
+    ((hs.isSubmersion_snd_fiberPairs (by simp)).isSubmersionAt
       (shearLeftDiffeomorph I J C p))).surjective_mfderiv (by simp)
 
 /-! ### Differentials of unit, composition, and inversion along the identity section -/
