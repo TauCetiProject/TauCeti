@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Boundary.Charts
 public import TauCeti.Geometry.Manifold.Boundary.HalfSpaceChart
 public import TauCeti.Geometry.Manifold.ExtChartAt
 public import TauCeti.Geometry.Manifold.RegularValue.Scalar.Submersion
+import Mathlib.Topology.Order.IntermediateValue
 
 /-!
 # Sublevels and bands at regular values are manifolds with boundary
@@ -68,6 +69,10 @@ as above.
 * `TauCeti.isManifold_scalarRegularSublevel`: the sublevel is a `C^m` manifold with boundary.
 * `TauCeti.boundary_scalarRegularSublevel` and `TauCeti.interior_scalarRegularSublevel`: its
   manifold boundary is the level `f⁻¹(a)`, and its manifold interior is `{x | f x < a}`.
+* `TauCeti.isManifold_boundary_scalarRegularSublevel`: the boundary is a manifold of one lower
+  dimension.
+* `TauCeti.nonempty_boundary_scalarRegularSublevel`: a nonempty proper regular sublevel of a
+  preconnected manifold has nonempty boundary.
 * `TauCeti.contMDiff_subtypeVal_scalarRegularSublevel` and
   `TauCeti.isInvertible_mfderiv_subtypeVal_scalarRegularSublevel`: its inclusion into `M` is
   smooth, with invertible derivative at every point, also on the level `f⁻¹(a)`.
@@ -673,6 +678,17 @@ theorem isManifold_scalarRegularSublevel {m : ℕ∞ω} [IsManifold I m M] (hm :
   isManifold_of_forall_mem_atlas_halfSpaceChart (I := I)
     (forall_mem_atlas_scalarRegularSublevel hreg hn hm hfm)
 
+/-- **The boundary of a regular sublevel is a manifold.** If `f` is `C^m`, `m ≥ 1`, `a` is a
+regular value and `n + 1 = dim E`, then the manifold boundary of `{f ≤ a}` with its sublevel atlas
+is a `C^m` `n`-manifold modelled on `EuclideanSpace ℝ (Fin n)`. -/
+theorem isManifold_boundary_scalarRegularSublevel {m : ℕ∞ω} [IsManifold I m M] (hm : 1 ≤ m)
+    (hfm : ContMDiff I 𝓘(ℝ) m f) :
+    letI := scalarRegularSublevelChartedSpace (hfm.of_le hm) hreg hn
+    IsManifold 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) m ((𝓡∂ (n + 1)).boundary {x | f x ≤ a}) := by
+  let := scalarRegularSublevelChartedSpace (hfm.of_le hm) hreg hn
+  have := isManifold_scalarRegularSublevel hreg hn hm hfm
+  exact isManifold_boundary (n := n) (k := m) (M := {x | f x ≤ a})
+
 /-- The inclusion of a sublevel at a regular value of a `C^m` function, `m ≥ 1`, into `M` is
 `C^m` for the preferred atlas of the sublevel. -/
 theorem contMDiff_subtypeVal_scalarRegularSublevel {m : ℕ∞ω} [IsManifold I m M] (hm : 1 ≤ m)
@@ -742,6 +758,24 @@ theorem boundary_scalarRegularSublevel {m : ℕ∞ω} [IsManifold I m M] (hm : 1
   · rw [scalarRegularSublevelChartAt_apply_zero_of_eq _ hreg hn hx
       (mem_scalarRegularSublevelChartAt_source _ hreg hn x), hx, sub_self]
     exact iff_of_true rfl rfl
+
+/-- **A nonempty proper regular sublevel has nonempty boundary.** On a preconnected manifold, if
+`{f ≤ a}` is nonempty and not everything, then its manifold boundary is nonempty. By the
+intermediate value theorem there is a point of the level, and its preferred face chart shows that
+it lies on the boundary. -/
+theorem nonempty_boundary_scalarRegularSublevel [PreconnectedSpace M]
+    (hne : ({x | f x ≤ a} : Set M).Nonempty) (hproper : {x | f x ≤ a} ≠ univ) :
+    letI := scalarRegularSublevelChartedSpace hf hreg hn
+    ((𝓡∂ (n + 1)).boundary {x | f x ≤ a}).Nonempty := by
+  let := scalarRegularSublevelChartedSpace hf hreg hn
+  obtain ⟨y, hy⟩ := (Set.ne_univ_iff_exists_notMem _).mp hproper
+  obtain ⟨x, hx⟩ := mem_range_of_exists_le_of_exists_ge hf.continuous hne
+    ⟨y, (lt_of_not_ge hy).le⟩
+  refine ⟨⟨x, hx.le⟩, ?_⟩
+  rw [ModelWithCorners.mem_boundary_euclideanHalfSpace_iff (mem_chart_source _ _),
+    scalarRegularSublevelChartedSpace_chartAt]
+  rw [scalarRegularSublevelChartAt_apply_zero_of_eq hf hreg hn hx
+      (mem_scalarRegularSublevelChartAt_source hf hreg hn _), hx, sub_self]
 
 /-- The manifold interior of the sublevel `{x | f x ≤ a}` at a regular value `a` of a `C^m`
 function, `m ≥ 1`, for its preferred atlas, is the strict sublevel `{x | f x < a}`. -/
