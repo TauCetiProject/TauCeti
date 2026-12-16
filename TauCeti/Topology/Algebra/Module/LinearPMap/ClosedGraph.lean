@@ -28,34 +28,6 @@ variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F]
 
-/-- Converting a full-domain partial linear map to a linear map and back retains its domain
-and action. -/
-@[simp]
-theorem toLinearMap_toPMap_top (T : E →ₗ.[𝕜] F) (h : T.domain = ⊤) :
-    (T.toLinearMap h).toPMap ⊤ = T := by
-  symm
-  apply LinearPMap.ext h
-  intro x hx hL
-  simpa only [LinearMap.toPMap_apply] using
-    (T.toLinearMap_apply_eq h (x := x)).symm
-
-/-- A full-domain partial linear map and its associated linear map have the same graph. -/
-theorem graph_toLinearMap (T : E →ₗ.[𝕜] F) (h : T.domain = ⊤) :
-    (T.toLinearMap h).graph = T.graph := by
-  ext z
-  rw [LinearMap.mem_graph_iff, LinearPMap.mem_graph_iff]
-  constructor
-  · intro hz
-    refine ⟨⟨z.1, ?_⟩, rfl, ?_⟩
-    · rw [h]
-      exact Submodule.mem_top
-    · exact (T.toLinearMap_apply_eq h (x := z.1)).symm.trans hz.symm
-  · rintro ⟨x, hx, hTx⟩
-    calc
-      z.2 = T x := hTx.symm
-      _ = T.toLinearMap h x := (T.toLinearMap_apply_eq h (x := x)).symm
-      _ = T.toLinearMap h z.1 := congrArg (T.toLinearMap h) hx
-
 variable [CompleteSpace E] [CompleteSpace F]
 
 /-- A closed full-domain partial linear map between Banach spaces equals the entire partial
