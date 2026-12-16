@@ -7,9 +7,10 @@ module
 
 public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
-public import TauCeti.Order.Fin.Basic
+public import TauCeti.Order.Interval.Set.Fin
 import Mathlib.Order.Fin.InsertNth
 import TauCeti.LinearAlgebra.Matrix.Determinant.DesnanotJacobi
+import TauCeti.Order.Fin.Basic
 
 /-!
 # The Fekete–Schoenberg criterion

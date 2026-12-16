@@ -46,10 +46,8 @@ and records that the embedded indices `Fin.castLE` form an initial segment.
 * `Fin.isLowerSet_range_castLE`: the image of `Fin.castLE` is an initial segment.
 * `Fin.isLowerSet_iff_exists_eq_setOf_val_lt`: the lower sets of `Fin n` are the initial
   segments `{i | i < m}`.
-* `Fin.intervalIndex`: the run of `m` consecutive indices of `Fin n` starting at `i₀`;
-  `Fin.exists_eq_intervalIndex` recognizes such a run, and
-  `Fin.exists_val_castSucc_add_one_lt_val_succ` finds a skipped index in a strictly increasing
-  tuple that is not one.
+* `Fin.exists_val_castSucc_add_one_lt_val_succ`: a strictly increasing tuple that is not a run of
+  consecutive indices (`Fin.intervalIndex`) skips an index.
 -/
 
 public section
@@ -193,36 +191,7 @@ theorem isLowerSet_iff_exists_eq_setOf_val_lt {n : ℕ} {s : Set (Fin n)} :
   · rintro ⟨m, rfl⟩ i j hji hi
     exact (le_def.1 hji).trans_lt hi
 
-/-! ### Runs of consecutive indices -/
-
-/-- The `m` consecutive indices `i₀, i₀ + 1, …, i₀ + m - 1` of `Fin n`. -/
-def intervalIndex {m n : ℕ} (i₀ : ℕ) (h : i₀ + m ≤ n) : Fin m → Fin n :=
-  fun r ↦ castLE h (natAdd i₀ r)
-
-/-- The defining formula for `Fin.intervalIndex`. -/
-theorem intervalIndex_def {m n : ℕ} (i₀ : ℕ) (h : i₀ + m ≤ n) :
-    intervalIndex i₀ h = fun r ↦ castLE h (natAdd i₀ r) :=
-  (rfl)
-
-/-- The value of the index at position `r` of the run starting at `i₀` is `i₀ + r`. -/
-@[simp]
-theorem val_intervalIndex {m n : ℕ} (i₀ : ℕ) (h : i₀ + m ≤ n) (r : Fin m) :
-    (intervalIndex i₀ h r : ℕ) = i₀ + r := by
-  simp [intervalIndex_def]
-
-/-- A run of consecutive indices is strictly increasing. -/
-theorem strictMono_intervalIndex {m n : ℕ} (i₀ : ℕ) (h : i₀ + m ≤ n) :
-    StrictMono (intervalIndex i₀ h) := fun a b hab ↦ by
-  simp only [lt_def, val_intervalIndex] at hab ⊢
-  omega
-
-/-- A nonempty tuple with values `i₀, i₀ + 1, …` is the `Fin.intervalIndex` starting at `i₀`. -/
-theorem exists_eq_intervalIndex {m n i₀ : ℕ} {f : Fin (m + 1) → Fin n}
-    (h : ∀ i, (f i : ℕ) = i₀ + i) :
-    ∃ hi : i₀ + (m + 1) ≤ n, f = intervalIndex i₀ hi := by
-  have hl := h (last m)
-  rw [val_last] at hl
-  exact ⟨by omega, funext fun i ↦ Fin.ext (by rw [h i, val_intervalIndex])⟩
+/-! ### Gaps of strictly increasing tuples -/
 
 /-- A strictly increasing tuple of indices that is not a run of consecutive indices skips an index
 between two neighbouring entries. -/

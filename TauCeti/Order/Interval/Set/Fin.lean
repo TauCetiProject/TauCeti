@@ -17,14 +17,19 @@ the preimage of the corresponding interval of `ℕ`; `Fin.mem_uIoo_iff_val` unfo
 strict inequalities against the minimum and maximum of the values of the endpoints, the form
 consumed by `omega`.
 
-A closed interval also carries the order embedding from the finite type of its consecutive
-indices. The strict-endpoint form records its first and last indices separately.
+A block of consecutive indices also carries the order embedding `Fin.intervalOrderEmb` from the
+finite type of its positions, for every length, including `0`; its range is a closed interval when
+the length is positive. The underlying index map is `Fin.intervalIndex`. The strict-endpoint form
+records the first and last indices of the interval separately.
 
 ## Main results
 
 * `Fin.mem_uIoo_iff_val`: a point of `Fin n` lies strictly between `a` and `b` exactly when its
   value lies strictly between theirs.
-* `Fin.intervalOrderEmb` and `Fin.intervalOrderEmbOfLt`: order embeddings onto closed intervals.
+* `Fin.intervalOrderEmb` and `Fin.intervalOrderEmbOfLt`: order embeddings onto blocks of
+  consecutive indices and onto closed intervals.
+* `Fin.intervalIndex`: the run of `m` consecutive indices of `Fin n` starting at `i₀`, the index map
+  of `Fin.intervalOrderEmb`; `Fin.exists_eq_intervalIndex` recognizes such a run.
 -/
 
 public section
@@ -37,39 +42,68 @@ theorem mem_uIoo_iff_val {n : ℕ} {a b x : Fin n} :
     x ∈ Set.uIoo a b ↔ min (a : ℕ) b < x ∧ (x : ℕ) < max (a : ℕ) b := by
   rw [← Set.Ioo_min_max, Set.mem_Ioo, Fin.lt_def, Fin.lt_def, Fin.val_min, Fin.val_max]
 
-/-- Embed a consecutive block of `d + 1` indices starting at `a` into `Fin m`. -/
-def intervalOrderEmb {m d : ℕ} (a : ℕ) (h : a + (d + 1) ≤ m) :
-    Fin (d + 1) ↪o Fin m :=
+/-- Embed a consecutive block of `d` indices starting at `a` into `Fin m`. -/
+def intervalOrderEmb {m d : ℕ} (a : ℕ) (h : a + d ≤ m) : Fin d ↪o Fin m :=
   (Fin.natAddOrderEmb a).trans (Fin.castLEOrderEmb h)
 
 /-- The value of an embedded interval index is shifted by `a`. -/
 @[simp]
-theorem intervalOrderEmb_apply_val {m d : ℕ} (a : ℕ) (h : a + (d + 1) ≤ m)
-    (k : Fin (d + 1)) : (intervalOrderEmb a h k).val = a + k.val := by
+theorem intervalOrderEmb_apply_val {m d : ℕ} (a : ℕ) (h : a + d ≤ m)
+    (k : Fin d) : (intervalOrderEmb a h k).val = a + k.val := by
   simp [intervalOrderEmb]
 
 /-- Membership in the consecutive index block is a pair of bounds. -/
-theorem mem_range_intervalOrderEmb {m d : ℕ} (a : ℕ) (h : a + (d + 1) ≤ m)
-    (k : Fin m) : k ∈ Set.range (intervalOrderEmb a h) ↔ a ≤ k.val ∧ k.val ≤ a + d := by
+theorem mem_range_intervalOrderEmb {m d : ℕ} (a : ℕ) (h : a + d ≤ m)
+    (k : Fin m) : k ∈ Set.range (intervalOrderEmb a h) ↔ a ≤ k.val ∧ k.val < a + d := by
   constructor
   · rintro ⟨t, rfl⟩
     simp only [intervalOrderEmb_apply_val]
     have ht := t.isLt
     omega
   · intro hk
-    let t : Fin (d + 1) := ⟨k.val - a, by omega⟩
+    let t : Fin d := ⟨k.val - a, by omega⟩
     refine ⟨t, Fin.ext ?_⟩
     simp only [intervalOrderEmb_apply_val]
     dsimp only [t]
     omega
 
-/-- The consecutive index block is the closed interval between its endpoints. -/
+/-- A nonempty consecutive index block is the closed interval between its endpoints. -/
 theorem range_intervalOrderEmb {m d : ℕ} (a : ℕ) (h : a + (d + 1) ≤ m) :
     Set.range (intervalOrderEmb a h) =
       Set.Icc (intervalOrderEmb a h 0) (intervalOrderEmb a h (Fin.last d)) := by
   ext k
   simp only [mem_range_intervalOrderEmb, Set.mem_Icc, Fin.le_iff_val_le_val,
-    intervalOrderEmb_apply_val, Fin.val_zero, Fin.val_last, Nat.add_zero]
+    intervalOrderEmb_apply_val, Fin.val_zero, Fin.val_last, Nat.add_zero, ← Nat.add_assoc,
+    Nat.lt_succ_iff]
+
+/-- The `m` consecutive indices `i₀, i₀ + 1, …, i₀ + m - 1` of `Fin n`, as a function: the index map
+of `Fin.intervalOrderEmb`. -/
+def intervalIndex {m n : ℕ} (i₀ : ℕ) (h : i₀ + m ≤ n) : Fin m → Fin n :=
+  intervalOrderEmb i₀ h
+
+/-- The index map `Fin.intervalIndex` is the order embedding `Fin.intervalOrderEmb`. -/
+theorem intervalIndex_def {m n : ℕ} (i₀ : ℕ) (h : i₀ + m ≤ n) :
+    intervalIndex i₀ h = intervalOrderEmb i₀ h :=
+  (rfl)
+
+/-- The value of the index at position `r` of the run starting at `i₀` is `i₀ + r`. -/
+@[simp]
+theorem val_intervalIndex {m n : ℕ} (i₀ : ℕ) (h : i₀ + m ≤ n) (r : Fin m) :
+    (intervalIndex i₀ h r : ℕ) = i₀ + r :=
+  intervalOrderEmb_apply_val i₀ h r
+
+/-- A run of consecutive indices is strictly increasing. -/
+theorem strictMono_intervalIndex {m n : ℕ} (i₀ : ℕ) (h : i₀ + m ≤ n) :
+    StrictMono (intervalIndex i₀ h) :=
+  (intervalOrderEmb i₀ h).strictMono
+
+/-- A nonempty tuple with values `i₀, i₀ + 1, …` is the `Fin.intervalIndex` starting at `i₀`. -/
+theorem exists_eq_intervalIndex {m n i₀ : ℕ} {f : Fin (m + 1) → Fin n}
+    (h : ∀ i, (f i : ℕ) = i₀ + i) :
+    ∃ hi : i₀ + (m + 1) ≤ n, f = intervalIndex i₀ hi := by
+  have hl := h (last m)
+  rw [val_last] at hl
+  exact ⟨by omega, funext fun i ↦ Fin.ext (by rw [h i, val_intervalIndex])⟩
 
 /-- Embed the interval between distinct endpoints, with at least two indices. -/
 def intervalOrderEmbOfLt {m : ℕ} (i j : Fin m) (hij : i < j) :
