@@ -429,10 +429,9 @@ at `t`. -/
 @[simp]
 theorem eval_aeval_X_one {R : Type*} [CommSemiring R] (F : MvPolynomial (Fin 2) R) (t : R) :
     (aeval ![Polynomial.X, 1] F : Polynomial R).eval t = eval ![t, 1] F := by
-  induction F using MvPolynomial.induction_on with
-  | C a => simp
-  | add p q hp hq => simp [hp, hq]
-  | mul_X p i hp => fin_cases i <;> simp [hp]
+  rw [← Polynomial.coe_aeval_eq_eval, comp_aeval_apply, ← coe_aeval_eq_eval]
+  refine congrArg (aeval · F) (funext fun i ↦ ?_)
+  fin_cases i <;> simp
 
 /-- The constant coefficient of the dehomogenization `F(X, 1)` of a binary form is its value
 `F(0, 1)`. -/

@@ -11,6 +11,7 @@ public import TauCeti.Dynamics.RationalMap.Basic
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.Topology.Compactification.OnePoint.ProjectiveLine
 import TauCeti.LinearAlgebra.Projectivization.Basic
+import TauCeti.LinearAlgebra.Projectivization.Forms
 
 /-!
 # The action of a rational map on the points of the projective line
@@ -73,14 +74,15 @@ variable {K : Type*} [Field K] {d e : ℕ}
 /-- The self-map `[x] ↦ [F(x)]` of `ℙ¹(K)` induced by a homogeneous lift `F`. -/
 private noncomputable def pointMap (F : HomogeneousLift K d) :
     ℙ K (Fin 2 → K) → ℙ K (Fin 2 → K) :=
-  Projectivization.lift (fun v ↦ Projectivization.mk K (F.eval v) (F.eval_ne_zero v.property)) <| by
-    rintro ⟨v, hv⟩ ⟨w, hw⟩ t (rfl : v = t • w)
-    exact (Projectivization.mk_eq_mk_iff' K _ _ _ _).mpr ⟨t ^ d, (F.eval_smul t w).symm⟩
+  projectiveFormsMap F.forms F.isHomogeneous_forms fun x hx ↦
+    funext (F.eval_apply x) ▸ F.eval_ne_zero hx
 
 private theorem pointMap_mk (F : HomogeneousLift K d) {x : Fin 2 → K} (hx : x ≠ 0) :
     pointMap F (Projectivization.mk K x hx) =
-      Projectivization.mk K (F.eval x) (F.eval_ne_zero hx) :=
-  (rfl)
+      Projectivization.mk K (F.eval x) (F.eval_ne_zero hx) := by
+  rw [pointMap, projectiveFormsMap_mk]
+  congr 1
+  exact (funext (F.eval_apply x)).symm
 
 /-- Scaling a lift does not change its map of `ℙ¹(K)`. -/
 private theorem pointMap_smul (c : Kˣ) (F : HomogeneousLift K d) :
@@ -128,7 +130,7 @@ noncomputable def toEnd : RationalMap K →* Function.End (ℙ K (Fin 2 → K)) 
 theorem toEnd_mk (F : HomogeneousLift K d) {x : Fin 2 → K} (hx : x ≠ 0) :
     toEnd (mk F) (Projectivization.mk K x hx) =
       Projectivization.mk K (F.eval x) (F.eval_ne_zero hx) :=
-  congrFun (toEndFun_mk F) _
+  (congrFun (toEndFun_mk F) _).trans (pointMap_mk F hx)
 
 /-- The action of a composite `f * g` is the composite of the actions: first `g`, then `f`. -/
 theorem toEnd_mul_apply (f g : RationalMap K) (P : ℙ K (Fin 2 → K)) :
@@ -140,16 +142,8 @@ theorem toEnd_one_apply (P : ℙ K (Fin 2 → K)) : toEnd (1 : RationalMap K) P 
   congrFun toEndFun_one P
 
 /-- **The `n`-th power of a rational map acts by the `n`-th iterate of its action.** -/
-theorem toEnd_pow (f : RationalMap K) (n : ℕ) : toEnd (f ^ n) = (toEnd f)^[n] := by
-  induction n with
-  | zero =>
-    -- The unit of `Function.End` is `id` (`Function.End.one_def`), the zeroth iterate.
-    rw [pow_zero, map_one]
-    exact Function.End.one_def
-  | succ n ih =>
-    -- Multiplication in `Function.End` is composition (`Function.End.mul_def`).
-    rw [pow_succ', map_mul, ih]
-    exact (Function.iterate_succ' (toEnd f) n).symm
+theorem toEnd_pow (f : RationalMap K) (n : ℕ) : toEnd (f ^ n) = (toEnd f)^[n] :=
+  map_pow toEnd f n
 
 /-- The constant map with value `[c]` sends every point of `ℙ¹(K)` to `[c]`. -/
 @[simp]
@@ -179,6 +173,7 @@ theorem toEnd_ofPolynomial_mk (p : K[X]) (x : K) :
   exact HomogeneousLift.eval_ofPolynomial p x
 
 /-- A polynomial map `z ↦ p(z)` of positive degree fixes `∞ = [1 : 0]`. -/
+@[simp]
 theorem toEnd_ofPolynomial_mk_one_zero {p : K[X]} (hp : p.natDegree ≠ 0) :
     toEnd (ofPolynomial p) (Projectivization.mk K ![1, 0] (by simp)) =
       Projectivization.mk K ![1, 0] (by simp) := by
