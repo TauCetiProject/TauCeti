@@ -19,6 +19,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.SMul
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ZeroOneForm.ExtendByZero
 import TauCeti.Analysis.Normed.Module.Annihilator
 import TauCeti.Analysis.Normed.Module.Dual.Adjoint
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Precomp
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Cokernel
 
@@ -476,12 +477,9 @@ private theorem kerFormalAdjointToDual_mem_ker_precomp
         StrongDual ℝ (zeroOneSobolevSections A volume p 0) →L[ℝ]
           StrongDual ℝ (SobolevSection A volume p 1)).ker := by
   obtain ⟨hη, hη01, hDη⟩ := (hD.mem_kerFormalAdjoint cov).1 η.property
-  rw [kerFormalAdjointToDual_apply]
-  refine LinearMap.mem_ker.2 (ContinuousLinearMap.ext fun w ↦ ?_)
-  rw [ContinuousLinearMap.coe_coe, ContinuousLinearMap.precomp_apply,
-    ContinuousLinearMap.comp_apply, _root_.zero_apply]
+  rw [ContinuousLinearMap.mem_ker_precomp_iff, kerFormalAdjointToDual_apply]
   exact (annihilator_iff_exists_zeroOneHilbertSchmidtL_eq A hD hDs cov hp_top hcov hJ hV _).2
-    ⟨η, hη, hη01, hDη, rfl⟩ w
+    ⟨η, hη, hη01, hDη, rfl⟩
 
 /-- The `L²` pairing is a bijection from smooth solutions of `D* η = 0` onto the annihilator of the
 range of `D`: one-to-one by `∫ ⟪η, η⟫ dV`, onto by
@@ -495,12 +493,7 @@ private theorem bijective_codRestrict_kerFormalAdjointToDual :
     refine eq_zero_of_zeroOneHilbertSchmidtL_kerFormalAdjointToZeroOne A hD cov (p := p) η ?_
     rw [h', _root_.zero_apply],
     fun Λ ↦ by
-      have hΛ (w : SobolevSection A volume p 1) :
-          (Λ : StrongDual ℝ (zeroOneSobolevSections A volume p 0))
-            (hD.sobolevL A hDs volume p w) = 0 := by
-        have h := DFunLike.congr_fun (LinearMap.mem_ker.1 Λ.property) w
-        rwa [ContinuousLinearMap.coe_coe, ContinuousLinearMap.precomp_apply,
-          ContinuousLinearMap.comp_apply, _root_.zero_apply] at h
+      have hΛ := ContinuousLinearMap.mem_ker_precomp_iff.1 Λ.property
       obtain ⟨η, hη, hη01, hDη, hηΛ⟩ := exists_zeroOneHilbertSchmidtL_eq_of_annihilator A hD hDs
         cov hp_top hcov hJ hV _ hΛ
       refine ⟨⟨η, (hD.mem_kerFormalAdjoint cov).2 ⟨hη, hη01, hDη⟩⟩, Subtype.ext ?_⟩
