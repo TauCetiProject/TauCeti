@@ -5,16 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Euclidean.Volume.Measure
 public import TauCeti.Analysis.Normed.Affine.Simplex
 public import TauCeti.MeasureTheory.Measure.Hausdorff
 import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 import Mathlib.Analysis.Convex.Topology
+import TauCeti.Geometry.Euclidean.Volume.Measure
 
 /-!
 # Hausdorff measure of a simplex
 
 A closed simplex has finite Hausdorff measure in its intrinsic dimension and above
 (`Affine.Simplex.hausdorffMeasure_closedInterior_lt_top`), even in an infinite-dimensional space.
+Two distinct closed facets meet in a null set for the Hausdorff measure of the facet dimension, as
+they share only a face of one dimension less, or no point if the simplex is a segment
+(`Affine.Simplex.euclideanHausdorffMeasure_inter_closedInterior_faceOpposite_eq_zero`).
 -/
 
 public section
@@ -49,5 +54,34 @@ theorem hausdorffMeasure_closedInterior_lt_top [MeasurableSpace P] [BorelSpace P
       (hf.antilipschitzWith.isBounded_preimage K.isCompact_closedInterior.isBounded)
   rw [himage, hW] at hlt
   exact (hausdorffMeasure_mono hs _).trans_lt hlt
+
+/-- Two distinct closed facets of a simplex meet in a set that is null for the Hausdorff measure
+of the facet dimension. -/
+theorem euclideanHausdorffMeasure_inter_closedInterior_faceOpposite_eq_zero [MeasurableSpace P]
+    [BorelSpace P] {n : ℕ} (K : Simplex ℝ P (n + 1)) {i j : Fin (n + 2)} (hij : i ≠ j) :
+    μHE[n] ((K.faceOpposite i).closedInterior ∩ (K.faceOpposite j).closedInterior) = 0 := by
+  classical
+  obtain _ | n := n
+  · -- The facets of a segment are its endpoints, which are distinct.
+    simp only [closedInterior_eq_singleton, faceOpposite_point_eq_point_rev]
+    rw [singleton_inter_eq_empty.2 fun h ↦ hij (Fin.rev_injective (K.independent.injective h)),
+      measure_empty]
+  -- Both omitted vertices have weight zero, so the intersection lies in the common n-face.
+  have hc : ({i, j}ᶜ : Finset (Fin (n + 3))).card = n + 1 := by
+    simp [Finset.card_compl, hij]
+  have hsub : (K.faceOpposite i).closedInterior ∩ (K.faceOpposite j).closedInterior ⊆
+      (K.face hc).closedInterior := by
+    rintro x ⟨hi, hj⟩
+    obtain ⟨w, hw, rfl⟩ := eq_affineCombination_of_mem_affineSpan_of_fintype
+      (K.closedInterior_subset_affineSpan
+        (K.closedInterior_faceOpposite_subset_closedInterior i hi))
+    simp only [faceOpposite, affineCombination_mem_closedInterior_face_iff_nonneg _ _ hw,
+      Finset.mem_compl, Finset.mem_insert, Finset.mem_singleton, not_not] at hi hj ⊢
+    grind
+  apply Measure.euclideanHausdorffMeasure_eq_zero_iff.mpr
+  refine measure_mono_null hsub ?_
+  refine (Measure.hausdorffMeasure_zero_or_top (d₁ := n) ?_ _).resolve_right
+    ((K.face hc).hausdorffMeasure_closedInterior_lt_top le_rfl).ne
+  exact_mod_cast Nat.lt_succ_self n
 
 end Affine.Simplex

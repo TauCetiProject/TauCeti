@@ -15,8 +15,8 @@ import TauCeti.Analysis.Calculus.ParametricIntegral.Segment
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Simplex
 import TauCeti.Geometry.Euclidean.Volume.Measure
 import TauCeti.LinearAlgebra.Trace.Basic
+import TauCeti.MeasureTheory.Integral.Simplex
 import TauCeti.MeasureTheory.Measure.Simplex
-import Mathlib.Analysis.Convex.Between
 
 /-!
 # The divergence theorem on a simplex
@@ -32,26 +32,20 @@ measure, with the outward unit normal `Affine.Simplex.facetNormal`.
   simplex spanning the space, near a point of a closed facet lying on no other closed facet, the
   open simplex is the open half-space bounded by the facet's hyperplane on the side opposite the
   facet normal.
-* `Affine.Simplex.euclideanHausdorffMeasure_inter_closedInterior_faceOpposite_eq_zero`: in a
-  simplex of dimension at least two, two distinct closed facets meet
-  in a null set for the Hausdorff measure of the facet dimension.
 * `Affine.Simplex.ae_outerNormal_interior_closedInterior_eq_facetNormal`: for a simplex of
   dimension at least two spanning the space, at almost every point of a closed facet, the
   measure-theoretic outer normal of the open simplex is the facet normal.
-* `Affine.Simplex.setIntegral_closedInterior_eq_dist_smul_intervalIntegral`: integration over a
-  segment in a one-dimensional space along its affine parametrization.
-* `Affine.Simplex.setIntegral_closedInterior_faceOpposite_euclideanHausdorffMeasure_zero`: the
-  integral over a facet of a segment against `μHE[0]` is the value at the endpoint.
 * `Affine.Simplex.integral_div_eq_sum_facet`: the divergence theorem on a simplex.
 
 In dimension at least two, the proof multiplies `u` by a smooth cutoff equal to one near the
 simplex and applies the divergence theorem on a Lipschitz domain,
 `Set.IsLipschitzDomain.setIntegral_trace_fderiv_eq_setIntegral_inner_outerNormal`, to the open
-simplex. Its frontier is the union of the closed facets, which overlap in null sets; almost every
-point of a facet lies on no other facet and in the reduced boundary, where the outer normal is the
-facet normal by `TauCeti.outerNormal_eq_of_eventually_mem_iff_inner_lt`. In dimension one the
-facets are the endpoints, `μHE[0]` is counting measure, and the statement is the fundamental
-theorem of calculus along the segment.
+simplex. Its frontier is the union of the closed facets, which overlap in null sets
+(`Affine.Simplex.euclideanHausdorffMeasure_inter_closedInterior_faceOpposite_eq_zero`);
+almost every point of a facet lies on no other facet and in the reduced boundary, where the outer
+normal is the facet normal by `TauCeti.outerNormal_eq_of_eventually_mem_iff_inner_lt`. In
+dimension one the facets are the endpoints, `μHE[0]` is counting measure, and the statement is the
+fundamental theorem of calculus along the segment.
 
 ## References
 
@@ -102,30 +96,6 @@ theorem eventually_mem_interior_closedInterior_iff_inner_facetNormal_lt {n : ℕ
   · exact hz k hk
 
 variable [MeasurableSpace F] [BorelSpace F]
-
-/-- In a simplex of dimension at least two, two distinct
-closed facets meet in a set that is null for the Hausdorff measure of the facet dimension. -/
-theorem euclideanHausdorffMeasure_inter_closedInterior_faceOpposite_eq_zero {n : ℕ}
-    (K : Simplex ℝ F (n + 2)) {i j : Fin (n + 3)} (hij : i ≠ j) :
-    μHE[n + 1] ((K.faceOpposite i).closedInterior ∩ (K.faceOpposite j).closedInterior) = 0 := by
-  classical
-  -- Both omitted vertices have weight zero, so the intersection lies in the common n-face.
-  have hc : ({i, j}ᶜ : Finset (Fin (n + 3))).card = n + 1 := by
-    simp [Finset.card_compl, hij]
-  have hsub : (K.faceOpposite i).closedInterior ∩ (K.faceOpposite j).closedInterior ⊆
-      (K.face hc).closedInterior := by
-    rintro x ⟨hi, hj⟩
-    obtain ⟨w, hw, rfl⟩ := eq_affineCombination_of_mem_affineSpan_of_fintype
-      (K.closedInterior_subset_affineSpan
-        (K.closedInterior_faceOpposite_subset_closedInterior i hi))
-    simp only [faceOpposite, affineCombination_mem_closedInterior_face_iff_nonneg _ _ hw,
-      Finset.mem_compl, Finset.mem_insert, Finset.mem_singleton, not_not] at hi hj ⊢
-    grind
-  apply Measure.euclideanHausdorffMeasure_eq_zero_iff.mpr
-  refine measure_mono_null hsub ?_
-  refine (Measure.hausdorffMeasure_zero_or_top (d₁ := n) ?_ _).resolve_right
-    ((K.face hc).hausdorffMeasure_closedInterior_lt_top le_rfl).ne
-  exact_mod_cast Nat.lt_succ_self n
 
 /-- **The outer normal of a simplex is the facet normal.** Let `K` be a simplex of dimension
 `n + 2 ≥ 2` spanning a space of the same dimension and let `μ` be an additive Haar measure. At
@@ -211,46 +181,6 @@ private theorem integral_div_eq_sum_facet_of_two_le [FiniteDimensional ℝ F] {n
       (fun i j hij ↦ K.euclideanHausdorffMeasure_inter_closedInterior_faceOpposite_eq_zero hij)
       (integrableOn_finite_iUnion.2 fun i ↦ (hint i).congr (hae i).symm), tsum_fintype]
   exact Finset.sum_congr rfl fun i _ ↦ integral_congr_ae (hae i)
-
-/-- On a one-dimensional simplex `[v₀, v₁]` spanning a one-dimensional space, the integral
-against volume is the length `dist v₀ v₁` times the integral over `[0, 1]` along the affine
-parametrization `t ↦ AffineMap.lineMap v₀ v₁ t`. -/
-theorem setIntegral_closedInterior_eq_dist_smul_intervalIntegral [FiniteDimensional ℝ F]
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (K : Simplex ℝ F 1)
-    (hF : finrank ℝ F = 1) (g : F → E) :
-    ∫ x in K.closedInterior, g x =
-      dist (K.points 0) (K.points 1) •
-        ∫ t in (0 : ℝ)..1, g (AffineMap.lineMap (K.points 0) (K.points 1) t) := by
-  set v := K.points 1 - K.points 0
-  have hvd : ‖v‖ = dist (K.points 0) (K.points 1) := (dist_eq_norm' _ _).symm
-  have hv : v ≠ 0 := norm_pos_iff.1 (hvd ▸ K.dist_points_pos zero_ne_one)
-  set f : ℝ → F := ⇑(AffineMap.lineMap (k := ℝ) (K.points 0) (K.points 1))
-  have hf_def : f = (· + K.points 0) ∘ (· • v) := by
-    ext t
-    simp only [f, AffineMap.lineMap_apply, vsub_eq_sub, vadd_eq_add, Function.comp_apply, v]
-  have hf : Topology.IsClosedEmbedding f := hf_def ▸
-    (Homeomorph.addRight (K.points 0)).isClosedEmbedding.comp (isClosedEmbedding_smul_left hv)
-  -- The segment is the image of `[0, 1]` under `f`, which carries `‖v‖` times Lebesgue measure to
-  -- the volume of `F`.
-  have hS : K.closedInterior = f '' Icc 0 1 := K.closedInterior_eq_affineSegment
-  have hvol : (volume : Measure F) = ‖v‖ₑ • volume.map f := by
-    rw [← (measurePreserving_add_right volume (K.points 0)).map_eq,
-      volume_eq_of_finrank_eq_one hF hv, Measure.map_smul, Measure.map_map (measurable_add_const _)
-      (by fun_prop : Measurable fun t : ℝ ↦ t • v), ← hf_def]
-    exact (measurable_add_const _).aemeasurable
-  rw [hS, hvol, Measure.restrict_smul, integral_smul_measure,
-    hf.measurableEmbedding.setIntegral_map, hf.injective.preimage_image,
-    integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le zero_le_one, toReal_eNorm, hvd]
-
-/-- The facet of a segment opposite `vᵢ` is the other endpoint, and the integral over it against the
-zero-dimensional Hausdorff measure, which is counting measure, is the value there. -/
-theorem setIntegral_closedInterior_faceOpposite_euclideanHausdorffMeasure_zero
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-    (K : Simplex ℝ F 1) (i : Fin 2) (g : F → E) :
-    ∫ x in (K.faceOpposite i).closedInterior, g x ∂μHE[0] = g (K.points i.rev) := by
-  rw [closedInterior_eq_singleton, faceOpposite_point_eq_point_rev,
-    Measure.euclideanHausdorffMeasure_zero, hausdorffMeasure_zero_eq_count, integral_singleton,
-    measureReal_def, Measure.count_singleton, ENNReal.toReal_one, one_smul]
 
 /-- The divergence theorem on a segment, from the fundamental theorem of calculus. -/
 private theorem integral_div_eq_sum_facet_of_eq_one [FiniteDimensional ℝ F] (K : Simplex ℝ F 1)
