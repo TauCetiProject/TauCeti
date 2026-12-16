@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 public import Mathlib.RingTheory.MvPolynomial.Ideal
+public import TauCeti.RingTheory.LocalRing.NilMaximalIdeal
 public import TauCeti.RingTheory.MvPolynomial.Ideal
 
 /-!
@@ -61,14 +62,11 @@ prime ideal. -/
 theorem isLocalRing_quotient_of_le_idealOfVars (hI : I ≤ idealOfVars σ K)
     (hX : ∀ i, ∃ n : ℕ, X i ^ n ∈ I) :
     IsLocalRing (MvPolynomial σ K ⧸ I) := by
-  refine .of_unique_max_ideal ⟨_, isMaximal_map_idealOfVars_quotient hI, fun M hM ↦ ?_⟩
-  refine ((isMaximal_map_idealOfVars_quotient hI).eq_of_le hM.ne_top ?_).symm
+  refine (isMaximal_map_idealOfVars_quotient hI).isLocalRing_of_le_nilradical ?_
   rw [Ideal.map_le_iff_le_comap, Ideal.span_le]
   rintro _ ⟨i, rfl⟩
   obtain ⟨n, hn⟩ := hX i
-  refine hM.isPrime.mem_of_pow_mem n ?_
-  rw [← map_pow, Ideal.Quotient.eq_zero_iff_mem.mpr hn]
-  exact M.zero_mem
+  exact mem_nilradical.mpr ⟨n, by rw [← map_pow, Ideal.Quotient.eq_zero_iff_mem.mpr hn]⟩
 
 /-- Over a field, if a quotient `K[X_i : i ∈ σ] ⧸ I` with `I ≤ (X_i : i ∈ σ)` is a local ring (for
 instance by `MvPolynomial.isLocalRing_quotient_of_le_idealOfVars`), then its maximal ideal is the
