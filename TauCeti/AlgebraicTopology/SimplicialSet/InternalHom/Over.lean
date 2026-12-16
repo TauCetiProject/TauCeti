@@ -47,21 +47,12 @@ open SSet SSet.ihomOver
 
 variable {S : SSet.{u}}
 
-/-- Arrows in the slice correspond to global elements of its relative function complexes. -/
-noncomputable def homEquivIhomOver (X Y : Over S) :
-    (X ⟶ Y) ≃ (𝟙_ SSet ⟶ (ihomOver Y.hom X.hom : SSet)) :=
-  let arrows : (X ⟶ Y) ≃ {g : X.left ⟶ Y.left // g ≫ Y.hom = X.hom} :=
-    { toFun f := ⟨f.left, f.w⟩
-      invFun f := Over.homMk f.val f.property
-      left_inv _ := Over.homMk_eta _ _
-      right_inv _ := Subtype.ext rfl }
-  arrows.trans (obj₀Equiv.symm.trans (unitHomEquiv _).symm)
-
-private lemma homEquivIhomOver_ι {X Y : Over S} (f : X ⟶ Y) :
-    homEquivIhomOver X Y f ≫ (ihomOver Y.hom X.hom).ι = eHomEquiv SSet f.left := by
+private lemma globalElement_ι {X Y : Over S} (f : X ⟶ Y) :
+    (unitHomEquiv _).symm
+      ((obj₀Equiv (p := Y.hom) (f := X.hom)).symm ⟨f.left, f.w⟩) ≫
+        (ihomOver Y.hom X.hom).ι = eHomEquiv SSet f.left := by
   apply (unitHomEquiv _).injective
-  rw [unitHomEquiv_comp, homEquivIhomOver, Equiv.trans_apply, Equiv.trans_apply,
-    Equiv.apply_symm_apply]
+  rw [unitHomEquiv_comp, Equiv.apply_symm_apply]
   exact (obj₀Equiv_symm_apply_coe (p := Y.hom) (f := X.hom) ⟨f.left, f.w⟩).trans
     (ihomObj₀Equiv_symm_eq_unitHomEquiv f.left)
 
@@ -75,15 +66,27 @@ lemma eComp_ι (X Y Z : Over S) :
   exact comp_ι _ _ _
 
 noncomputable instance simplicialCategoryOver (S : SSet.{u}) : SimplicialCategory (Over S) where
-  homEquiv {X Y} := homEquivIhomOver X Y
+  homEquiv {X Y} :=
+    let arrows : (X ⟶ Y) ≃ {g : X.left ⟶ Y.left // g ≫ Y.hom = X.hom} :=
+      { toFun f := ⟨f.left, f.w⟩
+        invFun f := Over.homMk f.val f.property
+        left_inv _ := Over.homMk_eta _ _
+        right_inv _ := Subtype.ext rfl }
+    arrows.trans (obj₀Equiv.symm.trans (unitHomEquiv _).symm)
   homEquiv_id X := by
-    rw [← cancel_mono (ihomOver X.hom X.hom).ι, homEquivIhomOver_ι]
+    rw [← cancel_mono (ihomOver X.hom X.hom).ι]
+    refine (globalElement_ι (𝟙 X)).trans ?_
     exact (eHomEquiv_id SSet X.left).trans (id_ι X.hom).symm
   homEquiv_comp {X Y Z} f g := by
     rw [← cancel_mono (ihomOver Z.hom X.hom).ι, Category.assoc, Category.assoc, eComp_ι]
-    -- The enriched hom of simplicial sets is definitionally their internal hom.
-    erw [tensorHom_comp_tensorHom_assoc, homEquivIhomOver_ι, homEquivIhomOver_ι, homEquivIhomOver_ι]
-    exact eHomEquiv_comp SSet f.left g.left
+    refine (globalElement_ι (f ≫ g)).trans ?_
+    rw [Over.comp_left, eHomEquiv_comp]
+    -- Compare the tensors first, before composing with the absolute enriched composition.
+    apply congrArg ((λ_ (𝟙_ SSet.{u})).inv ≫ ·)
+    symm
+    refine (tensorHom_comp_tensorHom_assoc _ _ _ _ _).trans ?_
+    exact congrArg (· ≫ eComp SSet X.left Y.left Z.left)
+      (congrArg₂ (· ⊗ₘ ·) (globalElement_ι f) (globalElement_ι g))
 
 /-- The mapping spaces of the slice are relative function complexes. -/
 lemma sHom_eq (X Y : Over S) : sHom X Y = (ihomOver Y.hom X.hom : SSet) := rfl
@@ -96,17 +99,28 @@ open CategoryTheory.Over
 
 variable {S : SSet.{u}}
 
-lemma homEquiv'_eq {X Y : Over S} (f : X ⟶ Y) :
-    homEquiv' X Y f = unitHomEquiv _ (homEquivIhomOver X Y f) := (rfl)
+private lemma eHomEquiv_eq_unitHomEquiv_symm {X Y : Over S} (f : X ⟶ Y) :
+    eHomEquiv SSet f = (unitHomEquiv _).symm
+      ((obj₀Equiv (p := Y.hom) (f := X.hom)).symm ⟨f.left, f.w⟩) := rfl
+
+private lemma homEquiv'_eq {X Y : Over S} (f : X ⟶ Y) :
+    homEquiv' X Y f = (obj₀Equiv (p := Y.hom) (f := X.hom)).symm ⟨f.left, f.w⟩ := by
+  exact (unitHomEquiv (ihomOver Y.hom X.hom : SSet)).apply_symm_apply
+    ((obj₀Equiv (p := Y.hom) (f := X.hom)).symm ⟨f.left, f.w⟩)
 
 /-- The vertex in the mapping space associated to a morphism in the slice is its underlying
 map of simplicial sets, equipped with the commuting triangle. -/
 @[simp]
 lemma obj₀Equiv_homEquiv' {X Y : Over S} (f : X ⟶ Y) :
     dsimp% obj₀Equiv (p := Y.hom) (f := X.hom) (homEquiv' X Y f) = ⟨f.left, f.w⟩ := by
-  rw [homEquiv'_eq, homEquivIhomOver, Equiv.trans_apply, Equiv.trans_apply, Equiv.apply_symm_apply,
-    Equiv.apply_symm_apply]
-  rfl
+  rw [homEquiv'_eq, Equiv.apply_symm_apply]
+
+/-- The slice arrow represented by a vertex has the corresponding underlying map. -/
+@[simp]
+lemma homEquiv'_symm_left {X Y : Over S} (v : (ihomOver Y.hom X.hom : SSet) _⦋0⦌) :
+    ((homEquiv' X Y).symm v).left = (obj₀Equiv (p := Y.hom) (f := X.hom) v).val := by
+  obtain ⟨f, rfl⟩ := (homEquiv' X Y).surjective v
+  simp
 
 end SSet.ihomOver
 
@@ -127,8 +141,9 @@ noncomputable def enrichedForget (S : SSet.{u}) : EnrichedFunctor SSet (Over S) 
 /-- The simplicial forgetful functor acts on arrows by the ordinary forgetful functor. -/
 @[reassoc (attr := simp)]
 lemma eHomEquiv_enrichedForget_map {X Y : Over S} (f : X ⟶ Y) :
-    eHomEquiv SSet f ≫ (ihomOver Y.hom X.hom).ι = eHomEquiv SSet f.left :=
-  homEquivIhomOver_ι f
+    eHomEquiv SSet f ≫ (ihomOver Y.hom X.hom).ι = eHomEquiv SSet f.left := by
+  rw [eHomEquiv_eq_unitHomEquiv_symm]
+  exact globalElement_ι f
 
 /-- Taking fibres at a vertex of the base is a simplicial functor. -/
 @[expose, simps]
@@ -140,6 +155,12 @@ noncomputable def fiberFunctor (s : S _⦋0⦌) : EnrichedFunctor SSet (Over S) 
     rw [eComp_eq_comp]
     exact comp_evalFiber X.hom Y.hom Z.hom s
 
+private lemma homEquiv'_eq_eHomEquiv {X Y : Over S} (f : X ⟶ Y) :
+    homEquiv' X Y f = unitHomEquiv _ (eHomEquiv SSet f) := rfl
+
+private lemma eHomEquiv_eq_curry' {X Y : SSet.{u}} (g : X ⟶ Y) :
+    eHomEquiv SSet g = curry' g := rfl
+
 /-- On arrows the simplicial fibre functor gives the usual restriction to fibres. -/
 @[reassoc (attr := simp)]
 lemma eHomEquiv_fiberFunctor_map {X Y : Over S} (f : X ⟶ Y) (s : S _⦋0⦌) :
@@ -148,9 +169,7 @@ lemma eHomEquiv_fiberFunctor_map {X Y : Over S} (f : X ⟶ Y) (s : S _⦋0⦌) :
   apply (unitHomEquiv _).injective
   rw [unitHomEquiv_comp]
   apply (ihomObj₀Equiv _ _).injective
-  -- At the unit, slice arrows are vertices via homEquiv' and absolute arrows via curry'.
-  change ihomObj₀Equiv _ _ ((evalFiber X.hom Y.hom s).app _ (homEquiv' X Y f)) =
-    ihomObj₀Equiv _ _ (unitHomEquiv _ (curry' (fiber.map f.left f.w s)))
+  rw [eHomEquiv_eq_curry', ← homEquiv'_eq_eHomEquiv]
   rw [ihomObj₀Equiv_evalFiber_app, obj₀Equiv_homEquiv', ihomObj₀Equiv_unitHomEquiv,
     uncurry'_curry']
 
