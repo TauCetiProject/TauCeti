@@ -157,8 +157,8 @@ private theorem eLpNorm_inner_weakFDeriv_le {p : ℝ≥0∞} (hp : 1 ≤ p) {C :
     hU₂.eLpNorm_compLp_sub_compLp_le he (b.norm_eq_one k) p
   have hR (k : ι) : eLpNorm (rieszTransform ℂ v (rieszTransform ℂ (b k) (ω k))) p volume ≤
       C * C * eLpNorm Ω p volume := by
-    have hv' : ‖v‖₊ = 1 := Subtype.ext hv
-    have hb' : ‖b k‖₊ = 1 := Subtype.ext (b.norm_eq_one k)
+    have hv' : ‖v‖₊ = 1 := NNReal.eq hv
+    have hb' : ‖b k‖₊ = 1 := NNReal.eq (b.norm_eq_one k)
     calc _ ≤ C * ‖v‖₊ * (C * ‖b k‖₊ * eLpNorm (ω k) p volume) :=
           (hC v _).trans (by gcongr; exact hC (b k) (ω k))
       _ ≤ C * C * eLpNorm Ω p volume := by

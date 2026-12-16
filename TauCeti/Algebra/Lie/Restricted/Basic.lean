@@ -147,14 +147,18 @@ theorem pMap_zero : pMap R p (0 : L) = 0 := by
     exact Subsingleton.elim _ _
   · simpa [zero_pow hp] using pMap_smul (R := R) (p := p) (0 : R) (0 : L)
 
-/-- `x^[p]` commutes with `x`. -/
-@[simp]
-theorem pMap_lie_self (x : L) : ⁅pMap R p x, x⁆ = 0 := by
+/-- If `x` commutes with `y`, so does `x^[p]`, since `ad (x^[p]) = (ad x) ^ p`. -/
+theorem pMap_lie_eq_zero_of_lie_eq_zero {x y : L} (h : ⁅x, y⁆ = 0) : ⁅pMap R p x, y⁆ = 0 := by
   rcases eq_or_ne p 0 with hp | hp
   · have := subsingleton_of_eq_zero (L := L) R hp
     exact Subsingleton.elim _ _
   · obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hp
-    simp [pMap_lie, pow_succ]
+    simp [pMap_lie, pow_succ, h]
+
+/-- `x^[p]` commutes with `x`. -/
+@[simp]
+theorem pMap_lie_self (x : L) : ⁅pMap R p x, x⁆ = 0 :=
+  pMap_lie_eq_zero_of_lie_eq_zero (lie_self x)
 
 /-- `(-x)^[p] = (-1) ^ p • x^[p]`. -/
 theorem pMap_neg (x : L) : pMap R p (-x) = (-1 : R) ^ p • pMap R p x := by

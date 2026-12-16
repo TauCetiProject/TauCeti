@@ -78,7 +78,9 @@ change from `t` to `t'` applied to `w`
 In a chart `e` whose source lies in the base set of `t`, a Schwartz function `u` on the model space
 and a cutoff `ψ` with compact support in the chart target give the **chart cut-off section**
 `x ↦ t⁻¹ₓ (ψ(e x) u(e x))` (`Bundle.Trivialization.chartCutoffSection`), on which chart
-compressions of operators between bundles are evaluated. In terms of cut-off frames, it is the sum
+compressions of operators between bundles are evaluated. It is complex-linear in `u`
+(`Bundle.Trivialization.chartCutoffSection_add`, `Bundle.Trivialization.chartCutoffSection_smul`
+and the companion lemmas for `0`, `-u` and `u - v`). In terms of cut-off frames, it is the sum
 of the cut-off frame sections `ρ t⁻¹ bᵢ` with the pulled back coefficients `(ψ bᵢ*(u)) ∘ e`
 (`Bundle.Trivialization.chartCutoffSection_eq_sum`). A cutoff `τ` read on `M` absorbs the chart
 cut-off section by a cutoff equal to `1` on the support of `τ`
@@ -563,6 +565,60 @@ theorem chartCutoffSection_apply_of_notMem (ψ : 𝓓(⟨e.target, e.open_target
     (u : 𝓢(EM, F)) {x : M} (hx : x ∉ e.source) :
     t.chartCutoffSection he hE ψ u x = 0 :=
   t.chartTestSection_apply_of_notMem (n := ⊤) e _ hE _ hx
+
+omit [∀ x, Module ℂ (V x)] [VectorBundle ℂ F V] in
+/-- The chart cut-off section of `0` is `0`. -/
+@[simp]
+theorem chartCutoffSection_zero (ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) :
+    t.chartCutoffSection he hE ψ 0 = 0 := by
+  ext x
+  by_cases hx : x ∈ e.source
+  · simp [t.chartCutoffSection_apply_of_mem he hE _ _ hx, ← t.symmL_apply (R := ℝ) (hE hx)]
+  · simp [t.chartCutoffSection_apply_of_notMem he hE _ _ hx]
+
+omit [∀ x, Module ℂ (V x)] [VectorBundle ℂ F V] in
+/-- The chart cut-off section of a sum is the sum of the chart cut-off sections. -/
+@[simp]
+theorem chartCutoffSection_add (ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (u v : 𝓢(EM, F)) :
+    t.chartCutoffSection he hE ψ (u + v) =
+      t.chartCutoffSection he hE ψ u + t.chartCutoffSection he hE ψ v := by
+  ext x
+  by_cases hx : x ∈ e.source
+  · simp [t.chartCutoffSection_apply_of_mem he hE _ _ hx, ← t.symmL_apply (R := ℝ) (hE hx),
+      smul_add]
+  · simp [t.chartCutoffSection_apply_of_notMem he hE _ _ hx]
+
+omit [∀ x, Module ℂ (V x)] [VectorBundle ℂ F V] in
+/-- The chart cut-off section of a negation is the negation of the chart cut-off section. -/
+@[simp]
+theorem chartCutoffSection_neg (ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (u : 𝓢(EM, F)) :
+    t.chartCutoffSection he hE ψ (-u) = -t.chartCutoffSection he hE ψ u := by
+  ext x
+  by_cases hx : x ∈ e.source
+  · simp [t.chartCutoffSection_apply_of_mem he hE _ _ hx, ← t.symmL_apply (R := ℝ) (hE hx)]
+  · simp [t.chartCutoffSection_apply_of_notMem he hE _ _ hx]
+
+omit [∀ x, Module ℂ (V x)] [VectorBundle ℂ F V] in
+/-- The chart cut-off section of a difference is the difference of the chart cut-off sections. -/
+@[simp]
+theorem chartCutoffSection_sub (ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (u v : 𝓢(EM, F)) :
+    t.chartCutoffSection he hE ψ (u - v) =
+      t.chartCutoffSection he hE ψ u - t.chartCutoffSection he hE ψ v := by
+  ext x
+  by_cases hx : x ∈ e.source
+  · simp [t.chartCutoffSection_apply_of_mem he hE _ _ hx, ← t.symmL_apply (R := ℝ) (hE hx),
+      smul_sub]
+  · simp [t.chartCutoffSection_apply_of_notMem he hE _ _ hx]
+
+/-- The chart cut-off section commutes with complex scalars on the Schwartz function. -/
+@[simp]
+theorem chartCutoffSection_smul (ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (c : ℂ) (u : 𝓢(EM, F)) :
+    t.chartCutoffSection he hE ψ (c • u) = c • t.chartCutoffSection he hE ψ u := by
+  ext x
+  by_cases hx : x ∈ e.source
+  · simp [t.chartCutoffSection_apply_of_mem he hE _ _ hx, ← t.symmL_apply (R := ℂ) (hE hx),
+      smul_comm (ψ (e x)) c]
+  · simp [t.chartCutoffSection_apply_of_notMem he hE _ _ hx]
 
 omit [∀ x, Module ℂ (V x)] [VectorBundle ℂ F V] in
 /-- **A chart test along a vector as a chart cut-off section.** The chart cut-off section by `χ`

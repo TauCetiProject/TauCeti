@@ -93,7 +93,7 @@ theorem coeff_frobenius_congr {x y : WittVector p R} {i : ℕ}
     intro j hj
     obtain ⟨k, hk, hj⟩ := mem_vars_aeval _ _ hj
     have hk' := mem_range.mp (xInTermsOfW_vars_subset p i hk)
-    have hj' := mem_range.mp (wittPolynomial_vars_subset p ℚ (k + 1) hj)
+    have hj' := mem_range.mp (vars_wittPolynomial_subset p ℚ (k + 1) hj)
     exact mem_range.mpr (by omega)
   rw [coeff_frobenius, coeff_frobenius]
   exact eval₂Hom_congr' rfl (fun j hj _ ↦ h j (by
