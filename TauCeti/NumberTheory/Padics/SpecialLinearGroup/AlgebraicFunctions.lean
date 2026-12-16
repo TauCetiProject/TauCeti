@@ -246,7 +246,12 @@ theorem comp_mul_mul_mem_algebraicFunctionsDegreeLE (g₁ g₂ : G) {m : ℕ} {f
     · have hm : (A g₁).map (algebraMap K K) * A g * (A g₂).map (algebraMap K K) =
           A (g₁ * g * g₂) := by simp [A, Matrix.map_id]
       simp only [c, ← aeval_eq_eval, aeval_mvPolynomialSubst, hm, aeval_X]
-  have h := comp_mem_polynomialsDegLEVia (c := c) hf (fun g ↦ g₁ * g * g₂) hlin
+  have hc : c = fun (g : G) (ij : n × n) ↦
+      algebraMap ℚ_[p] K ((g : SpecialLinearGroup n ℤ_[p]) ij.1 ij.2 : ℚ_[p]) := by
+    funext g ij
+    simp [c, A, ι, RingHom.mapMatrix_apply]
+  rw [hc] at hlin
+  have h := comp_mem_polynomialsDegLEVia hf (fun g ↦ g₁ * g * g₂) hlin
   rw [Nat.mul_one] at h
   exact h
 

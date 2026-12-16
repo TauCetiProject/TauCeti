@@ -317,8 +317,7 @@ theorem comp_mem_polynomialsDegLE {m d : ℕ} {q : EuclideanSpace ℝ κ → ℝ
   refine comp_mem_polynomialsDegLEVia hq F ?_
   intro j
   rw [polynomialsDegLE_eq_polynomialsDegLEVia] at hF
-  -- The coordinate equivalence of Euclidean space is definitionally the underlying function.
-  exact hF j
+  simpa using hF j
 
 /-- Each coordinate of an affine map between Euclidean spaces is a polynomial function of total
 degree at most `1`. -/
