@@ -302,8 +302,8 @@ private theorem connectedSpace_parabolic_oppositeCocharacter_of_isAlgClosed
   let : Nontrivial (U ⊗[k] P) := Bialgebra.nontrivial (A := U ⊗[k] P) k
   let : IrreducibleSpace X :=
     { toNonempty := inferInstanceAs (Nonempty (Spec (CommRingCat.of (U ⊗[k] P))))
-      isPreirreducible_univ := isPreirreducible_univ_of_injective_of_dense_interior_image
-        m.injective fun V hV hVne ↦
+      isPreirreducible_univ := m.injective.isPreirreducible_univ_of_dense_interior_image
+        fun V hV hVne ↦
           l.dense_interior_image_specMap_bigCellCoordinateMap ⟨V, hV⟩ hVne }
   let : ConnectedSpace (PrimeSpectrum (U ⊗[k] P)) := inferInstanceAs (ConnectedSpace X)
   exact RingHom.connectedSpace_primeSpectrum_of_injective

@@ -35,7 +35,7 @@ vertex maps compose when the outer map is continuous.
 Under a map with discrete fibres, a preirreducible set is a single point at most exactly when its
 image is (`IsPreirreducible.subsingleton_image_iff`). A space is preirreducible when it injects
 into a space in which the image of every nonempty open set has dense interior
-(`isPreirreducible_univ_of_injective_of_dense_interior_image`).
+(`Function.Injective.isPreirreducible_univ_of_dense_interior_image`).
 -/
 
 public section
@@ -252,7 +252,7 @@ theorem IsPreirreducible.subsingleton_image_iff {f : X → Y} {s : Set X} (hs : 
 
 /-- A space is preirreducible when it injects into a space in which the image of every nonempty
 open set has dense interior: the images of two nonempty open sets then meet. -/
-theorem isPreirreducible_univ_of_injective_of_dense_interior_image {f : X → Y}
+theorem Function.Injective.isPreirreducible_univ_of_dense_interior_image {f : X → Y}
     (hf : Function.Injective f)
     (h : ∀ V : Set X, IsOpen V → V.Nonempty → Dense (interior (f '' V))) :
     IsPreirreducible (univ : Set X) := by
