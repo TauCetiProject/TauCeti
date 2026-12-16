@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.Basis.NonnegRepr.Facet
 public import TauCeti.RepresentationTheory.Automorphic.ChamberExpansion
-import TauCeti.Data.Finset.Equiv
 import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
 
 /-!
@@ -46,19 +45,6 @@ variable {E F ι κ : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   (b : Basis ι ℝ W) (c : Basis κ ℝ W) (e : ι ≃ κ) {r : ι → ℝ} {t : Finset ι}
   [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
 
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- If each omitted coroot of the second system is in the span of the omitted coroots
-of the first, the face projections coincide. -/
-theorem faceProjection_eq_of_mem_span_image
-    (h : ∀ i ∈ tᶜ, c (e i) ∈ span ℝ (b '' (↑(tᶜ) : Set ι))) :
-    faceProjection (fun i ↦ (b i : E)) t =
-      faceProjection (fun i ↦ (c i : E)) (e.finsetCongr t) := by
-  rw [faceProjection_def, faceProjection_def]
-  congr! 2
-  rw [← b.span_eq_of_mem_span_image c e h, e.compl_finsetCongr,
-    Set.range_comp (fun i ↦ (c i : E)), Subtype.range_coe, image_coe_map_equiv]
-  simp only [Function.comp_def]
-
 variable [NormedAddCommGroup F] [NormedSpace ℂ F]
   {d d' : E → F} {q : Finset ι → E → F} {q' : Finset κ → E → F}
 
@@ -81,8 +67,11 @@ theorem eqOn_iff_forall_eq_of_isCorootExpansion
     have hk : span ℝ (b '' (↑(tᶜ) : Set ι)) ≤ LinearMap.ker ((innerₗ E x).comp W.subtype) := by
       refine span_le.mpr ?_
       rintro _ ⟨j, hj, rfl⟩
-      exact (real_inner_comm _ _).trans (hx j (mem_compl.mp hj))
+      rw [SetLike.mem_coe, LinearMap.mem_ker, LinearMap.comp_apply, subtype_apply,
+        innerₗ_apply_apply, real_inner_comm]
+      exact hx j (mem_compl.mp hj)
     have hz := LinearMap.mem_ker.mp (hk (h i))
+    rw [LinearMap.comp_apply, subtype_apply, innerₗ_apply_apply] at hz
     simpa [real_inner_comm x, real_inner_smul_right, inner_sub_right, sub_eq_zero] using hz
   have hface (x : E) (hx : ∀ i ∉ t, ⟪(b i : E), x⟫ = 0) (i : ι) (hi : i ∉ t) :
       ⟪(c (e i) : E), x⟫ = 0 := by rw [hval x hx, hx i hi, mul_zero]
@@ -103,12 +92,17 @@ theorem eqOn_iff_forall_eq_of_isCorootExpansion
     dsimp only [a, a']
     rw [Equiv.finsetCongr_apply e ∅, map_empty, compl_empty, compl_empty, he]
   have hc' := hc.reindex e
+  simp only [← innerSL_apply_apply] at hface hθ ⊢
   constructor
-  · exact fun hd ↦ hb.eq_of_eqOn hc'
+  · intro hd
+    refine hb.eq_of_eqOn hc'
       (fun u _ ↦ b.linearIndependent_coe_basis.innerSL_comp_faceProjection_eq_zero_iff u)
-      (fun u hut ↦ b.faceProjection_eq_of_mem_span_image c e fun i hi ↦
-        (sub_mem_iff_left _ (smul_mem _ (r i) (subset_span (Set.mem_image_of_mem b hi)))).mp
-          (hu u hut i)) hface hθ hd
+      ?_ hface hθ hd
+    intro u hut
+    refine LinearIndependent.faceProjection_eq_of_mem_span_image (e := e) (t := u)
+      (v := fun i ↦ (c i : E)) (c.linearIndependent_coe_basis.comp _
+        (e.injective.comp Subtype.val_injective)) ?_
+    exact fun i hi ↦ W.coe_mem_span_image_of_sub_smul_mem_span_image hi (hu u hut i)
   · intro hq x hx
     rw [hb.eq_sum_powerset (t := t) hx, hc'.eq_sum_powerset (t := t) (hface x hx)]
     exact sum_congr rfl fun u hu ↦ congrArg₂ (· • ·)
