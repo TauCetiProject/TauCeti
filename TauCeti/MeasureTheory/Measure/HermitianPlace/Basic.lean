@@ -14,6 +14,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.DistribChar
 public import Mathlib.MeasureTheory.Measure.Prod
 import Mathlib.Topology.Instances.Matrix
+import TauCeti.Topology.Algebra.Star.SkewAdjoint
 
 /-!
 # Places for hermitian analysis
@@ -43,8 +44,9 @@ data make sense at non-archimedean places.
 
 The structure only records the data and their laws. It is stated over a locally compact
 topological ring, on which the modulus is defined; the remaining topological hypotheses on `A`
-(second countability, a continuous involution, and `volume` an additive Haar measure) are
-typeclass assumptions of the results that use them.
+(Hausdorffness, second countability, Borel measurability, and a continuous involution) are
+typeclass assumptions of the results that use them, and under them `volume` is an additive Haar
+measure by `TauCeti.HermitianPlace.isAddHaarMeasure_volume`.
 
 ## Main definitions
 
@@ -52,6 +54,8 @@ typeclass assumptions of the results that use them.
 
 ## Main results
 
+* `TauCeti.HermitianPlace.isAddHaarMeasure_volume`: on a Hausdorff second-countable Borel place
+  with continuous `star`, `volume` is an additive Haar measure.
 * `TauCeti.HermitianPlace.map_mulVec_volume`: a matrix with unit determinant, on `A^ι` for any
   finite type `ι`, scales Haar measure by the inverse modulus of its determinant.
 * `TauCeti.HermitianPlace.exists_seq_units_tendsto_zero`: there is a sequence of units tending
@@ -204,6 +208,47 @@ theorem exists_seq_units_tendsto_zero [FirstCountableTopology A] [OpensMeasurabl
     exact ⟨hxu.unit, hUt hxU⟩
   obtain ⟨u, hu⟩ := exists_seq_tendsto (comap ((↑) : Aˣ → A) (𝓝 0))
   exact ⟨u, tendsto_comap_iff.mp hu⟩
+
+include P in
+/-- On a second-countable Hausdorff Borel space with continuous `star`, `volume` is an additive
+Haar measure, since `P.map_prod_ν` transports `P.ν.prod P.ν` along the topological additive
+equivalence `(a, b) ↦ P.τ * P.δ⁻¹ * a + b` from `skewAdjoint A × skewAdjoint A` to `A`. -/
+theorem isAddHaarMeasure_volume [ContinuousStar A] [T2Space A] [SecondCountableTopology A]
+    [BorelSpace A] : (volume : Measure A).IsAddHaarMeasure := by
+  have h1 (x : A) : P.δ * (x + star x) ∈ skewAdjoint A := by
+    rw [skewAdjoint.mem_iff, star_mul', star_add, star_star, P.star_δ]; ring
+  have h2 (x : A) : x - P.τ * (x + star x) ∈ skewAdjoint A := by
+    rw [skewAdjoint.mem_iff, star_sub, star_mul', star_add, star_star, P.star_τ]; ring
+  let φ : skewAdjoint A × skewAdjoint A ≃ₜ+ A :=
+    { toFun := fun p ↦ P.τ * ↑P.δ⁻¹ * (p.1 : A) + (p.2 : A)
+      invFun := fun x ↦ (⟨P.δ * (x + star x), h1 x⟩, ⟨x - P.τ * (x + star x), h2 x⟩)
+      left_inv := fun ⟨⟨a, ha⟩, ⟨b, hb⟩⟩ ↦ by
+        rw [skewAdjoint.mem_iff] at ha hb
+        have hsum : (P.τ * ↑P.δ⁻¹ * a + b) + star (P.τ * ↑P.δ⁻¹ * a + b) = ↑P.δ⁻¹ * a := by
+          rw [star_add, star_mul', star_mul', ha, hb, P.star_δ_inv, P.star_τ]
+          ring
+        refine Prod.ext (Subtype.ext ?_) (Subtype.ext ?_)
+        · dsimp only
+          rw [hsum, ← mul_assoc, Units.mul_inv, one_mul]
+        · dsimp only
+          rw [hsum]
+          ring
+      right_inv := fun x ↦ by
+        dsimp only
+        rw [mul_assoc P.τ, ← mul_assoc (↑P.δ⁻¹ : A), Units.inv_mul, one_mul]
+        ring
+      map_add' := fun p q ↦ by
+        simp only [Prod.fst_add, Prod.snd_add, AddSubgroup.coe_add]
+        ring
+      continuous_toFun :=
+        (continuous_const.mul (continuous_subtypeVal.comp continuous_fst)).add
+          (continuous_subtypeVal.comp continuous_snd)
+      continuous_invFun := Continuous.prodMk
+        (Continuous.subtype_mk (continuous_const.mul (continuous_id.add continuous_star)) h1)
+        (Continuous.subtype_mk
+          (continuous_id.sub (continuous_const.mul (continuous_id.add continuous_star))) h2) }
+  rw [← P.map_prod_ν]
+  exact φ.isAddHaarMeasure_map (P.ν.prod P.ν)
 
 end HermitianPlace
 

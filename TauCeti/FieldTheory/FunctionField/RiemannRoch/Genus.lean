@@ -253,6 +253,23 @@ theorem Divisor.degree_add_one_sub_genus_le_dim (hF : IsFunctionField k F) (D : 
   have h := Divisor.degree_add_one_sub_dim_le_genus hF D
   linarith
 
+/-- For a transcendental function `u`, adding a sufficiently large multiple of its pole
+divisor to `C - A` gives a nonzero Riemann–Roch space. This allows comparison of the
+degree-dimension defects of `A` and `n (u)∞ + C`. -/
+theorem exists_riemannRochSpace_nsmul_poles_add_sub_ne_bot
+    (hF : IsFunctionField k F) {u : Fˣ}
+    (hu : Transcendental k (u : F)) (A C : Divisor k F) :
+    ∃ n : ℕ, riemannRochSpace (n • Divisor.poles hF u + C - A) ≠ ⊥ := by
+  have := hF.finiteDimensional_adjoin hu
+  let n := (Divisor.degree A + genus k F - Divisor.degree C).toNat
+  refine ⟨n, (Divisor.one_le_dim_iff_riemannRochSpace_ne_bot hF _).mp ?_⟩
+  have hgap := Divisor.degree_add_one_sub_genus_le_dim hF (n • Divisor.poles hF u + C - A)
+  rw [Divisor.degree_sub, Divisor.degree_add, map_nsmul, nsmul_eq_mul,
+    Divisor.degree_poles hF u hu] at hgap
+  have hn : (n : ℤ) ≤ n * (Module.finrank k⟮(u : F)⟯ F : ℤ) :=
+    le_mul_of_one_le_right (by positivity) (by exact_mod_cast Module.finrank_pos)
+  omega
+
 /-- A positive genus is attained: if `g > 0`, some divisor has `deg D + 1 - ℓ(D) = g`.  No
 hypothesis on the constant field is needed, because a positive value of the supremum is not a
 truncation artefact. -/
