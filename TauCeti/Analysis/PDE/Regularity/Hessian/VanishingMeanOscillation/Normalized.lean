@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Regularity.Hessian.ZeroOrderShift
+import TauCeti.Analysis.Matrix.EuclideanLin.BoundedMeanOscillation
 import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.MeasureTheory.Measure.Restrict
 
@@ -25,11 +26,11 @@ ellipticity constants `λ` and `Λ` are fixed. This file states them with consta
 Dividing `a`, `b`, `c`, the shift `μ` and the datum `f` by `λ` does not change the solutions. It
 turns the ellipticity constants `λ ≤ Λ ≤ ratio · λ` into `1 ≤ Λ / λ ≤ ratio`
 (`TauCeti.PDE.UniformlyEllipticOn.inv_smul_of_le_mul`) and the VMO modulus `η_a` into `η_a / λ`
-(`TauCeti.vmoModulus_const_smul`). So each estimate below is its counterpart at the constants
-`(1, ratio)` applied to the rescaled equation. In the normalized statements the VMO threshold
-reads `η_a(16 r₀) ≤ λ δ`, the lower-order bounds read `r₀ ‖b‖ ≤ B λ` and `r₀² |c| ≤ G λ`, and the
-datum enters as `‖f‖ / λ`. For the shifted equation the threshold reads `μ ≥ K λ r₀⁻²` and the
-estimate is `μ ‖u‖ + √(λ μ) ‖∇u‖ + λ ‖D²u‖ ≤ C ‖f‖`.
+(`Matrix.vmoModulus_toEuclideanCLM_inv_smul_le`). So each estimate below is its counterpart at
+the constants `(1, ratio)` applied to the rescaled equation. In the normalized statements the VMO
+threshold reads `η_a(16 r₀) ≤ λ δ`, the lower-order bounds read `r₀ ‖b‖ ≤ B λ` and
+`r₀² |c| ≤ G λ`, and the datum enters as `‖f‖ / λ`. For the shifted equation the threshold reads
+`μ ≥ K λ r₀⁻²` and the estimate is `μ ‖u‖ + √(λ μ) ‖∇u‖ + λ ‖D²u‖ ≤ C ‖f‖`.
 
 ## Main declarations
 
@@ -69,6 +70,8 @@ namespace TauCeti
 namespace PDE
 
 open MeasureTheory TopologicalSpace Metric Set
+open Matrix (toEuclideanCLM_smul_apply locallyIntegrable_toEuclideanCLM_smul
+  vmoModulus_toEuclideanCLM_inv_smul_le)
 open scoped ENNReal NNReal InnerProductSpace
 
 variable {n : ℕ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
@@ -82,38 +85,6 @@ private theorem sum_inv_smul_mul_eq (lam : ℝ) (a : X → Matrix ι ι ℝ) (x 
     (g : ι → ι → ℝ) :
     ∑ i, ∑ j, (lam⁻¹ • a) x i j * g i j = lam⁻¹ * ∑ i, ∑ j, a x i j * g i j := by
   simp only [Pi.smul_apply, Matrix.smul_apply, smul_eq_mul, Finset.mul_sum, mul_assoc]
-
-variable [DecidableEq ι]
-
-/-- The operators of a scaled coefficient field are the scaled operators. -/
-private theorem toEuclideanCLM_smul_apply (c : ℝ) (a : X → Matrix ι ι ℝ) :
-    (fun x => Matrix.toEuclideanCLM (𝕜 := ℝ) ((c • a) x)) =
-      c • fun x => Matrix.toEuclideanCLM (𝕜 := ℝ) (a x) := by
-  funext x
-  simp only [Pi.smul_apply, map_smul]
-
-variable [MeasurableSpace X] [PseudoMetricSpace X] {μ : Measure X}
-
-/-- Scaling a coefficient field keeps its operators locally integrable. -/
-private theorem locallyIntegrable_toEuclideanCLM_smul {a : X → Matrix ι ι ℝ}
-    (hloc : LocallyIntegrable (fun x => Matrix.toEuclideanCLM (𝕜 := ℝ) (a x)) μ) (c : ℝ) :
-    LocallyIntegrable (fun x => Matrix.toEuclideanCLM (𝕜 := ℝ) ((c • a) x)) μ := by
-  rw [toEuclideanCLM_smul_apply]
-  exact hloc.smul c
-
-/-- A VMO modulus at most `λ δ` becomes at most `δ` once the field is divided by `λ > 0`. -/
-private theorem vmoModulus_toEuclideanCLM_inv_smul_le {a : X → Matrix ι ι ℝ} {lam δ r : ℝ}
-    (hlam : 0 < lam)
-    (hη : vmoModulus (fun x => Matrix.toEuclideanCLM (𝕜 := ℝ) (a x)) μ r ≤
-      ENNReal.ofReal (lam * δ)) :
-    vmoModulus (fun x => Matrix.toEuclideanCLM (𝕜 := ℝ) ((lam⁻¹ • a) x)) μ r ≤
-      ENNReal.ofReal δ := by
-  have hlam' : 0 ≤ lam⁻¹ := (inv_pos.2 hlam).le
-  rw [toEuclideanCLM_smul_apply, vmoModulus_const_smul, Real.eNorm_of_nonneg hlam']
-  calc ENNReal.ofReal lam⁻¹ * vmoModulus (fun x => Matrix.toEuclideanCLM (𝕜 := ℝ) (a x)) μ r
-      ≤ ENNReal.ofReal lam⁻¹ * ENNReal.ofReal (lam * δ) := by gcongr
-    _ = ENNReal.ofReal δ := by
-      rw [← ENNReal.ofReal_mul hlam', inv_mul_cancel_left₀ hlam.ne']
 
 end Rescaling
 
