@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.LocallyConvex.Polar
+public import Mathlib.Analysis.LocallyConvex.WeakDual
 public import Mathlib.Analysis.LocallyConvex.WithSeminorms
-public import TauCeti.Analysis.LocallyConvex.IsWeak
 public import TauCeti.Topology.Algebra.Module.Orthogonal
 
 /-!
@@ -28,7 +28,8 @@ The same holds for an arbitrary pairing `B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜`
 assumption (`LinearMap.flip_polar_polar`): when `E` carries the weak topology `σ(E, F)`
 (`LinearMap.IsWeak`), the bipolar `B.flip.polar (B.polar s)` is the closed absolutely convex
 hull of `insert 0 s`. This is the case of a locally convex space and its dual, since the
-continuous functionals of `σ(E, F)` are the `x ↦ B x y` (`LinearMap.IsWeak.eval_surjective`).
+continuous functionals of `σ(E, F)` are the `x ↦ B x y` (Mathlib's instance
+`LinearMap.IsWeak.isCompatibleDual` and `LinearMap.IsCompatibleDual.toStrongDual_surjective`).
 
 The pairing and both polars are Mathlib's `topDualPairing`, `StrongDual.polar`, and
 `LinearMap.polar`; no separate bipolar carrier is introduced. The separation argument
@@ -173,11 +174,12 @@ theorem flip_polar_polar (B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜) [B.IsWeak] (s 
   have := IsWeak.continuousSMul B
   have : LocallyConvexSpace ℝ E := (IsWeak.withSeminorms B).toLocallyConvexSpace
   rw [← StrongDual.bipolar_eq_closedAbsConvexHull 𝕜 s]
-  have hpolar (y : F) : IsWeak.eval B y ∈ StrongDual.polar 𝕜 s ↔ y ∈ B.polar s := by
+  have hpolar (y : F) :
+      IsCompatibleDual.toStrongDual B y ∈ StrongDual.polar 𝕜 s ↔ y ∈ B.polar s := by
     simp [StrongDual.mem_polar_iff, polar_mem_iff]
   ext x
   refine ⟨fun hx f hf ↦ ?_, fun hx y hy ↦ by simpa using hx _ ((hpolar y).mpr hy)⟩
-  obtain ⟨y, rfl⟩ := IsWeak.eval_surjective B f
+  obtain ⟨y, rfl⟩ := IsCompatibleDual.toStrongDual_surjective B f
   simpa using hx y ((hpolar y).mp hf)
 
 end LinearMap
