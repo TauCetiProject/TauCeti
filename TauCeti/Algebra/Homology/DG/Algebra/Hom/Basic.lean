@@ -63,14 +63,14 @@ specified differentials. No separate surjectivity hypothesis on the graded piece
 theorem of_surjective (h : IsDGAlgebra 𝒜 dA) (φ : 𝒜 →ₐᵍ[R] ℬ)
     (hφ : Function.Surjective φ) (hd : ∀ a, dB (φ a) = φ (dA a)) : IsDGAlgebra ℬ dB where
   map_mem {p} {b} hb := by
-    obtain ⟨a, ha, rfl⟩ := φ.exists_mem_eq_of_surjective hφ hb
+    obtain ⟨a, ha, rfl⟩ := GradedFunLike.exists_mem_eq_of_surjective φ hφ hb
     rw [hd]
     exact φ.map_mem (h.map_mem ha)
   sq_zero b := by
     obtain ⟨a, rfl⟩ := hφ b
     rw [hd, hd, h.sq_zero, map_zero]
   leibniz {p} {b} hb c := by
-    obtain ⟨a, ha, rfl⟩ := φ.exists_mem_eq_of_surjective hφ hb
+    obtain ⟨a, ha, rfl⟩ := GradedFunLike.exists_mem_eq_of_surjective φ hφ hb
     obtain ⟨c, rfl⟩ := hφ c
     rw [← map_mul, hd, h.leibniz ha]
     simp only [map_add, map_mul, Units.smul_def, map_zsmul, ← hd]

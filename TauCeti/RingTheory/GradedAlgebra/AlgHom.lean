@@ -16,18 +16,49 @@ linear map is homogeneous of degree zero. For `ℤ`-graded algebras it therefore
 every Koszul twist `a ↦ (-1) ^ (q * |a|) a`, the sign bookkeeping of differential graded
 algebras.
 
-A surjective graded algebra map is surjective on each piece, for any additive grading
-monoid, so that graded quotient properties can be checked on homogeneous preimages.
+A surjective graded additive map is surjective on each piece, for any grading index, so that
+graded quotient properties can be checked on homogeneous preimages.
 
 ## Main results
 
 * `GradedAlgHom.isHomogeneous_toLinearMap`: the linear map underlying a graded algebra map is
   homogeneous of degree zero.
-* `GradedAlgHom.exists_mem_eq_of_surjective`: homogeneous elements have homogeneous preimages.
+* `GradedFunLike.exists_mem_eq_of_surjective`: homogeneous elements have homogeneous preimages
+  under any surjective graded additive map.
 * `GradedAlgHom.map_koszulTwist`: a graded algebra map commutes with the Koszul twists.
 -/
 
 public section
+
+namespace GradedFunLike
+
+variable {ι A B σ τ F : Type*} [DecidableEq ι] [AddCommMonoid A] [AddCommMonoid B]
+  [SetLike σ A] [SetLike τ B] [AddSubmonoidClass σ A] [AddSubmonoidClass τ B]
+  {𝒜 : ι → σ} {ℬ : ι → τ} [DirectSum.Decomposition 𝒜] [DirectSum.Decomposition ℬ]
+  [FunLike F A B] [GradedFunLike F 𝒜 ℬ] [AddMonoidHomClass F A B]
+
+/-- Every homogeneous target element has a homogeneous preimage under a surjective graded
+additive map. Neither multiplication nor a shared scalar ring is needed. -/
+theorem exists_mem_eq_of_surjective (f : F) (hf : Function.Surjective f) {p : ι} {b : B}
+    (hb : b ∈ ℬ p) : ∃ a ∈ 𝒜 p, f a = b := by
+  obtain ⟨a, rfl⟩ := hf b
+  refine ⟨(DirectSum.decompose 𝒜 a p : A), (DirectSum.decompose 𝒜 a p).property, ?_⟩
+  rw [← DirectSum.decompose_of_mem_same ℬ hb]
+  clear hb
+  induction a using DirectSum.Decomposition.inductionOn 𝒜 with
+  | zero => simp
+  | @homogeneous i m =>
+    have hm := map_mem f m.property
+    by_cases h : i = p
+    · subst h
+      rw [DirectSum.decompose_of_mem_same 𝒜 m.property, DirectSum.decompose_of_mem_same ℬ hm]
+    · rw [DirectSum.decompose_of_mem_ne 𝒜 m.property h, DirectSum.decompose_of_mem_ne ℬ hm h,
+        map_zero]
+  | add x y hx hy =>
+    simp only [DirectSum.decompose_add, DirectSum.add_apply, AddMemClass.coe_add, map_add]
+    rw [hx, hy]
+
+end GradedFunLike
 
 namespace GradedAlgHom
 
@@ -54,14 +85,6 @@ theorem piece_eq_bot_of_surjective (f : 𝒜 →ₐᵍ[R] ℬ) (hf : Function.Su
   obtain ⟨a, rfl⟩ := hf x
   have ha := (Submodule.eq_bot_iff _).mp hp _ (DirectSum.decompose 𝒜 a p).property
   rw [← DirectSum.decompose_of_mem_same ℬ hx, ← map_directSumDecompose 𝒜, ha, map_zero]
-
-/-- Every homogeneous target element has a homogeneous preimage under a surjective graded map. -/
-theorem exists_mem_eq_of_surjective (φ : 𝒜 →ₐᵍ[R] ℬ) (hφ : Function.Surjective φ)
-    {p : ι} {b : B} (hb : b ∈ ℬ p) : ∃ a ∈ 𝒜 p, φ a = b := by
-  obtain ⟨a, rfl⟩ := hφ b
-  refine ⟨(DirectSum.decompose 𝒜 a p : A), (DirectSum.decompose 𝒜 a p).property, ?_⟩
-  rw [map_directSumDecompose 𝒜 ℬ φ]
-  exact DirectSum.decompose_of_mem_same ℬ hb
 
 end AddMonoid
 

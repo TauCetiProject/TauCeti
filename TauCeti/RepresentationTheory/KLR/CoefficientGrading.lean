@@ -279,15 +279,12 @@ algebra elements. Neither parameter homogeneity nor a decomposition is needed fo
 theorem map_mem_totalGradedPiece (f : B →+* C) (hP : P.map f = P')
     (hf : ∀ a, ∀ b ∈ 𝓑 a, f b ∈ 𝒞 a) {d : ℤ} {x : QuiverHeckeAlgebra P n}
     (hx : x ∈ totalGradedPiece P 𝓑 n d) :
-    map f hP x ∈ totalGradedPiece P' 𝒞 n d := by
-  induction hx using AddSubgroup.closure_induction with
-  | mem x hx =>
-    obtain ⟨a, b, hb, l, hl, rfl⟩ := hx
-    simpa only [map_smul, _root_.map_list_prod, List.map_map, Function.comp_def,
-      map_coloredGenerator] using smul_prod_mem_totalGradedPiece (P := P') (hf a b hb) hl
-  | zero => simp
-  | add x y _ _ hx hy => simpa only [map_add] using add_mem hx hy
-  | neg x _ hx => simpa only [map_neg] using neg_mem hx
+    map f hP x ∈ totalGradedPiece P' 𝒞 n d :=
+  (totalGradedPiece_le_iff d ((totalGradedPiece P' 𝒞 n d).comap (map f hP).toAddMonoidHom)).mpr
+    (fun a b hb l hl => by
+      simpa only [AddSubgroup.mem_comap, RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass,
+        map_smul, _root_.map_list_prod, List.map_map, Function.comp_def,
+        map_coloredGenerator] using smul_prod_mem_totalGradedPiece (P := P') (hf a b hb) hl) hx
 
 /-- Graded coefficient change on the total gradings of quiver Hecke algebras. -/
 def mapTotalGradedRingHom (f : B →+* C) (hP : P.map f = P')

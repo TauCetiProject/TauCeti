@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.KLR.Cyclotomic.HomogeneousFibre.Basic
+public import TauCeti.Algebra.Module.GradedModule.Trivial
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.CoefficientGrading
+public import TauCeti.RepresentationTheory.KLR.Cyclotomic.HomogeneousFibre.Basic
 public import TauCeti.RepresentationTheory.KLR.Parameters.Universal.Grading
+public import TauCeti.RingTheory.GradedAlgebra.AlgHom
 
 /-!
 # The grading of the homogeneous cyclotomic fibre
@@ -42,26 +44,24 @@ def homogeneousReductionGradedRingHom :
       n Λ →+*ᵍ gradedPiece (Parameters.universalHomogeneous A) n Λ where
   __ := map (HomogeneousCoefficients.project A) (Parameters.map_universalFiltered_project A)
   map_mem {d x} hx := by
-    let 𝒞 : ℤ → AddSubgroup (HomogeneousCoefficients A) := fun a => if a = 0 then ⊤ else ⊥
     have hf (a : ℤ) (b : FilteredCoefficients A)
         (hb : b ∈ FilteredCoefficients.integerGradedPiece A a) :
-        HomogeneousCoefficients.project A b ∈ 𝒞 a := by
-      by_cases ha : a = 0
-      · simp [𝒞, ha]
-      · suffices HomogeneousCoefficients.project A b = 0 by simpa [𝒞, ha]
-        by_cases hneg : a < 0
-        · have hb0 : b = 0 := by
-            simpa [FilteredCoefficients.integerGradedPiece,
-              Graded.extendByZero_of_neg _ hneg] using hb
-          simp [hb0]
-        · lift a to ℕ using (by omega : 0 ≤ a)
-          exact FilteredCoefficients.project_eq_zero_of_mem_gradedPiece A
-            (by exact_mod_cast ha) (by simpa using hb)
-    have h := (mapTotalGradedRingHom (𝒞 := 𝒞) (n := n) (Λ := Λ)
-      (HomogeneousCoefficients.project A)
+        HomogeneousCoefficients.project A b ∈
+          trivialGrading (HomogeneousCoefficients A) (HomogeneousCoefficients A) a := by
+      rw [mem_trivialGrading_iff, or_iff_not_imp_left]
+      intro ha
+      by_cases hneg : a < 0
+      · have hb0 : b = 0 := by
+          simpa [FilteredCoefficients.integerGradedPiece,
+            Graded.extendByZero_of_neg _ hneg] using hb
+        simp [hb0]
+      · lift a to ℕ using (by omega : 0 ≤ a)
+        exact FilteredCoefficients.project_eq_zero_of_mem_gradedPiece A
+          (by exact_mod_cast ha) (by simpa using hb)
+    have h := (mapTotalGradedRingHom (n := n) (Λ := Λ) (HomogeneousCoefficients.project A)
       (Parameters.map_universalFiltered_project A) hf).map_mem hx
-    rw [← toAddSubgroup_gradedPiece (Parameters.universalHomogeneous A) 𝒞 n Λ
-      (fun a b => by by_cases ha : a = 0 <;> simp [𝒞, ha])] at h
+    rw [← toAddSubgroup_gradedPiece (Parameters.universalHomogeneous A) _ n Λ
+      (fun _ _ => mem_trivialGrading_iff _ _)] at h
     simpa using h
 
 /-- The underlying homomorphism of graded reduction is coefficient reduction. -/
@@ -95,22 +95,18 @@ theorem exists_mem_totalGradedPiece_map_project_eq {d : ℤ}
     ∃ x ∈ totalGradedPiece (Parameters.universalFiltered A)
       (FilteredCoefficients.integerGradedPiece A) n Λ d,
       map (HomogeneousCoefficients.project A)
-        (Parameters.map_universalFiltered_project A) x = y := by
-  obtain ⟨x, rfl⟩ := map_project_surjective A n Λ y
-  refine ⟨(DirectSum.decompose (totalGradedPiece (Parameters.universalFiltered A)
-    (FilteredCoefficients.integerGradedPiece A) n Λ) x d : _),
-    (DirectSum.decompose _ x d).property, ?_⟩
-  rw [← homogeneousReductionGradedRingHom_apply, GradedRingHom.map_directSumDecompose,
-    homogeneousReductionGradedRingHom_apply]
-  exact DirectSum.decompose_of_mem_same _ hy
+        (Parameters.map_universalFiltered_project A) x = y :=
+  GradedFunLike.exists_mem_eq_of_surjective (homogeneousReductionGradedRingHom A n Λ)
+    (map_project_surjective A n Λ) hy
 
 /-- The image of each total-degree piece under homogeneous reduction is exactly the
 corresponding homogeneous cyclotomic piece. -/
+@[simp]
 theorem map_project_totalGradedPiece (d : ℤ) :
     (totalGradedPiece (Parameters.universalFiltered A)
       (FilteredCoefficients.integerGradedPiece A) n Λ d).map
-        (map (HomogeneousCoefficients.project A)
-          (Parameters.map_universalFiltered_project A)).toAddMonoidHom =
+        (map (n := n) (Λ := Λ) (HomogeneousCoefficients.project A)
+          (Parameters.map_universalFiltered_project A) : _ →+ _) =
       (gradedPiece (Parameters.universalHomogeneous A) n Λ d).toAddSubgroup := by
   ext y
   constructor
