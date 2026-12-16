@@ -34,6 +34,12 @@ The main results are:
 * `TauCeti.charpoly_mfderiv_flowOf_eq_X_sub_one_mul_charpoly_mapQ`,
   `TauCeti.charpoly_mfderiv_flowOf_eq_X_sub_one_mul_of_isCompl`: section-free and
   invariant-complement splittings `charpoly DΦ_{T₀} = (X - 1) * charpoly (DΦ_{T₀} / (ℝ ∙ v p))`.
+* `TauCeti.eigenspace_mfderiv_flowOf_one_of_isCompl`,
+  `TauCeti.finrank_eigenspace_mfderiv_flowOf_one_of_isCompl`: since `DΦ_{T₀}` fixes `v p`
+  (`TauCeti.mfderiv_flowOf_apply_self_of_flowOf_eq`), its eigenspace for `1` is that of its
+  restriction to an invariant complement `ξ` of `ℝ ∙ v p`, plus the line of `v p`; so it is that
+  line exactly when `1` is not an eigenvalue of the restriction
+  (`TauCeti.eigenspace_mfderiv_flowOf_one_eq_span_iff_of_isCompl`).
 * `TauCeti.charpoly_mfderiv_flowOf_eq_X_sub_one_mul`: the derivative `DΦ_{T₀}` of the time-`T₀`
   map of the flow at `p`, the monodromy of the first variational equation along the orbit, has
   characteristic polynomial `(X - 1) * charpoly N`; the factor `X - 1` comes from `DΦ_{T₀}` fixing
@@ -111,17 +117,22 @@ variable (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)))
 include hv hP hp
 
 omit [FiniteDimensional ℝ E] in
+/-- **The monodromy fixes the field.** At a periodic point `p` with `flowOf v T₀ p = p`, the
+monodromy `DΦ_{T₀}` fixes `v p`. -/
+theorem mfderiv_flowOf_apply_self_of_flowOf_eq [CompleteSpace E] :
+    mfderiv I I (flowOf v T₀) p (v p) = v p :=
+  -- The tangent spaces at `flowOf v T₀ p` and at `p` are both the model space `E`, so
+  -- `congrArg v hp` is a well-typed equation of vectors in `E`.
+  (mfderiv_flowOf_apply_self hv hP).trans (congrArg v hp)
+
+omit [FiniteDimensional ℝ E] in
 /-- At a periodic point `p` with `flowOf v T₀ p = p`, the flow line `ℝ ∙ v p` is invariant under
 the monodromy `DΦ_{T₀}`. -/
 theorem span_singleton_le_comap_mfderiv_flowOf [CompleteSpace E] :
     (ℝ ∙ v p) ≤ (ℝ ∙ v p).comap (mfderiv I I (flowOf v T₀) p).toLinearMap := by
-  -- The tangent spaces at `flowOf v T₀ p` and at `p` are both the model space `E`, so
-  -- `congrArg v hp` is a well-typed equation of vectors in `E`.
-  have hfix : mfderiv I I (flowOf v T₀) p (v p) = v p :=
-    (mfderiv_flowOf_apply_self hv hP).trans (congrArg v hp)
   rw [Submodule.span_singleton_le_iff_mem]
   exact Submodule.mem_comap.2 <| by
-    rw [ContinuousLinearMap.coe_coe, hfix]
+    rw [ContinuousLinearMap.coe_coe, mfderiv_flowOf_apply_self_of_flowOf_eq hv hP hp]
     exact Submodule.mem_span_singleton_self (v p)
 
 /-- **Section-free characteristic polynomial of the monodromy.** If `p` returns to itself at time
@@ -133,7 +144,7 @@ theorem charpoly_mfderiv_flowOf_eq_X_sub_one_mul_charpoly_mapQ (hv0 : v p ≠ 0)
       (X - 1) *
         ((ℝ ∙ v p).mapQ (ℝ ∙ v p) (mfderiv I I (flowOf v T₀) p).toLinearMap hL).charpoly := by
   let Mo : Module.End ℝ (TangentSpace I p) := (mfderiv I I (flowOf v T₀) p).toLinearMap
-  have hfix : Mo (v p) = v p := (mfderiv_flowOf_apply_self hv hP).trans (congrArg v hp)
+  have hfix : Mo (v p) = v p := mfderiv_flowOf_apply_self_of_flowOf_eq hv hP hp
   simpa using LinearMap.charpoly_eq_X_sub_C_mul_charpoly_mapQ (T := Mo) (a := 1)
     ⟨Module.End.mem_eigenspace_iff.2 (by rw [hfix, one_smul]), hv0⟩ hL
 
@@ -148,6 +159,70 @@ theorem charpoly_mfderiv_flowOf_eq_X_sub_one_mul_of_isCompl (hv0 : v p ≠ 0)
   have hL := span_singleton_le_comap_mfderiv_flowOf hv hP hp
   rw [charpoly_mfderiv_flowOf_eq_X_sub_one_mul_charpoly_mapQ hv hP hp hv0 (hL := hL),
     ← Submodule.quotientEquivOfIsCompl_conj_mapQ hξ hL hR, LinearEquiv.charpoly_conj]
+
+omit [FiniteDimensional ℝ E] in
+/-- **The eigenspace of the monodromy for `1` on an invariant complement.** If `p` returns to
+itself at time `T₀`, `ξ` is a complement of `ℝ ∙ v p`, and `R : Module.End ℝ ξ` agrees with
+`DΦ_{T₀}` on `ξ`, the vectors fixed by `DΦ_{T₀}` are the vectors of `ξ` fixed by `R`, plus the
+multiples of `v p`. -/
+theorem eigenspace_mfderiv_flowOf_one_of_isCompl [CompleteSpace E]
+    {ξ : Submodule ℝ (TangentSpace I p)} (hξ : IsCompl ξ (ℝ ∙ v p))
+    {R : Module.End ℝ ξ} (hR : ∀ w : ξ, (R w : TangentSpace I p) = mfderiv I I (flowOf v T₀) p w) :
+    Module.End.eigenspace (mfderiv I I (flowOf v T₀) p).toLinearMap 1 =
+      (Module.End.eigenspace R 1).map ξ.subtype ⊔ (ℝ ∙ v p) := by
+  set D : Module.End ℝ (TangentSpace I p) := (mfderiv I I (flowOf v T₀) p).toLinearMap
+  have hfix : D (v p) = v p := mfderiv_flowOf_apply_self_of_flowOf_eq hv hP hp
+  refine le_antisymm (fun w hw ↦ ?_) (sup_le ?_ ?_)
+  · -- Split `w = u + c • v p` along `T_p M = ξ ⊕ ℝ ∙ v p`; then `D u = u`.
+    have hw' : w ∈ ξ ⊔ (ℝ ∙ v p) := by
+      rw [hξ.sup_eq_top]
+      exact Submodule.mem_top
+    obtain ⟨u, hu, w, hw'', rfl⟩ := Submodule.mem_sup.1 hw'
+    obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hw''
+    rw [Module.End.mem_eigenspace_iff, one_smul, map_add, map_smul, hfix] at hw
+    refine Submodule.add_mem_sup ⟨⟨u, hu⟩, ?_, rfl⟩
+      (Submodule.smul_mem _ c (Submodule.mem_span_singleton_self _))
+    rw [SetLike.mem_coe, Module.End.mem_eigenspace_iff, one_smul]
+    exact Subtype.ext ((hR ⟨u, hu⟩).trans (add_right_cancel hw))
+  · rintro _ ⟨u, hu, rfl⟩
+    rw [SetLike.mem_coe, Module.End.mem_eigenspace_iff, one_smul] at hu
+    rw [Module.End.mem_eigenspace_iff, one_smul]
+    exact (hR u).symm.trans (congrArg Subtype.val hu)
+  · rw [Submodule.span_singleton_le_iff_mem, Module.End.mem_eigenspace_iff, one_smul]
+    exact hfix
+
+/-- **Dimension of the eigenspace of the monodromy for `1`.** If `p` returns to itself at time
+`T₀` with `v p ≠ 0`, `ξ` is a complement of `ℝ ∙ v p`, and `R : Module.End ℝ ξ` agrees with
+`DΦ_{T₀}` on `ξ`, the eigenspace of `DΦ_{T₀}` for `1` has one more dimension than that of `R`, the
+extra direction being `v p`. -/
+theorem finrank_eigenspace_mfderiv_flowOf_one_of_isCompl (hv0 : v p ≠ 0)
+    {ξ : Submodule ℝ (TangentSpace I p)} (hξ : IsCompl ξ (ℝ ∙ v p))
+    {R : Module.End ℝ ξ} (hR : ∀ w : ξ, (R w : TangentSpace I p) = mfderiv I I (flowOf v T₀) p w) :
+    Module.finrank ℝ (Module.End.eigenspace (mfderiv I I (flowOf v T₀) p).toLinearMap 1) =
+      Module.finrank ℝ (Module.End.eigenspace R 1) + 1 := by
+  have hdisj : (Module.End.eigenspace R 1).map ξ.subtype ⊓ (ℝ ∙ v p) = ⊥ :=
+    (hξ.disjoint.mono_left (Submodule.map_subtype_le _ _)).eq_bot
+  have hsum := Submodule.finrank_sup_add_finrank_inf_eq
+    ((Module.End.eigenspace R 1).map ξ.subtype) (ℝ ∙ v p)
+  rw [hdisj, finrank_bot, add_zero, Submodule.finrank_map_subtype_eq,
+    finrank_span_singleton hv0] at hsum
+  rw [eigenspace_mfderiv_flowOf_one_of_isCompl hv hP hp hξ hR, hsum]
+
+omit [FiniteDimensional ℝ E] in
+/-- **Nondegeneracy through the monodromy.** If `p` returns to itself at time `T₀`, `ξ` is a
+complement of `ℝ ∙ v p`, and `R : Module.End ℝ ξ` agrees with `DΦ_{T₀}` on `ξ`, the eigenspace of
+`DΦ_{T₀}` for `1` is the line of `v p` exactly when `1` is not an eigenvalue of `R`. -/
+theorem eigenspace_mfderiv_flowOf_one_eq_span_iff_of_isCompl [CompleteSpace E]
+    {ξ : Submodule ℝ (TangentSpace I p)} (hξ : IsCompl ξ (ℝ ∙ v p))
+    {R : Module.End ℝ ξ} (hR : ∀ w : ξ, (R w : TangentSpace I p) = mfderiv I I (flowOf v T₀) p w) :
+    Module.End.eigenspace (mfderiv I I (flowOf v T₀) p).toLinearMap 1 = (ℝ ∙ v p) ↔
+      ¬R.HasEigenvalue 1 := by
+  rw [Module.End.hasEigenvalue_iff, not_not,
+    eigenspace_mfderiv_flowOf_one_of_isCompl hv hP hp hξ hR]
+  refine ⟨fun heq ↦ (Submodule.eq_bot_iff _).2 fun u hu ↦ Subtype.ext ?_, fun hbot ↦ ?_⟩
+  · have hu' : (u : TangentSpace I p) ∈ ℝ ∙ v p := heq ▸ Submodule.mem_sup_left ⟨u, hu, rfl⟩
+    exact Submodule.disjoint_def.1 hξ.disjoint _ u.property hu'
+  · rw [hbot, Submodule.map_bot, bot_sup_eq]
 
 end InvariantComplement
 
@@ -302,8 +377,7 @@ theorem returnDerivative_eq_smul_of_mfderiv_flowOf_eq {w : (x : M) → TangentSp
   -- All tangent spaces are the model space `E`, in which the computation takes place.
   set α := mvfderiv I (flowHittingTime w g T₀ p) p ξ
   set β := mvfderiv I (flowHittingTime v g T₀ p) p ξ
-  have hfix : mfderiv I I (flowOf v T₀) p (v p) = v p :=
-    (mfderiv_flowOf_apply_self hv hP).trans (congrArg v hp)
+  have hfix := mfderiv_flowOf_apply_self_of_flowOf_eq hv hP hp
   let V : E := v p
   let A : E := mfderiv I I (flowOf v T₀) p ξ
   let B : E := mfderiv I I (flowOf v T₀) p (D ξ)

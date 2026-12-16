@@ -107,6 +107,10 @@ The convergence hypotheses follow from uniform convergence of the end loops to c
 * `TauCeti.Floer.SphericalCapClass.pantsGlue_pairOfPantsHom`: gluing caps along the seamed pair
   of pants of `u` is lifting them along the input ends, gluing them at `u(1/2)` and lifting the
   result along the core and the output end.
+* `TauCeti.Floer.SphericalCapClass.pantsGlue_pairOfPantsHom_congr`,
+  `TauCeti.Floer.OrbitCapClass.pantsGlue_pairOfPantsHom_congr`: gluing caps along the seamed
+  pairs of pants of equal maps gives the same result, whatever the proofs of continuity and
+  convergence.
 * `TauCeti.Floer.continuous_pairOfPantsInputLoop_family`,
   `TauCeti.Floer.continuous_pairOfPantsInputHomotopy_family`,
   `TauCeti.Floer.continuous_pairOfPantsOutputHomotopy_family`: the input loops and the input and
@@ -615,6 +619,26 @@ theorem pantsGlue_pairOfPantsHom (hu : ContinuousOn u thricePuncturedSphereReal)
   unfold pairOfPantsSeam
   rfl
 
+/-- Gluing cap classes along the seamed pairs of pants of two equal maps gives the same cap class,
+whatever the proofs of their continuity and convergence. -/
+theorem pantsGlue_pairOfPantsHom_congr {v : ℝ × ℝ → X} (h : u = v)
+    (hu : ContinuousOn u thricePuncturedSphereReal)
+    (hγ₀ : ∀ t : I, Tendsto (u ∘ endChart .zero) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₀ t)))
+    (hγ₁ : ∀ t : I, Tendsto (u ∘ endChart .one) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t)))
+    (hγ : ∀ t : I, Tendsto (u ∘ endChart .inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
+    (hv : ContinuousOn v thricePuncturedSphereReal)
+    (hvγ₀ : ∀ t : I, Tendsto (v ∘ endChart .zero) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₀ t)))
+    (hvγ₁ : ∀ t : I, Tendsto (v ∘ endChart .one) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t)))
+    (hvγ : ∀ t : I, Tendsto (v ∘ endChart .inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
+    (q₀ : SphericalCapClass ω c γ₀) (q₁ : SphericalCapClass ω c γ₁) :
+    pantsGlue (pairOfPantsHom hu hγ₀ hγ₁ hγ) (transport (pairOfPantsSeam hu (by decide) hγ₀ hγ) q₀)
+        (transport (pairOfPantsSeam hu (by decide) hγ₁ hγ) q₁) =
+      pantsGlue (pairOfPantsHom hv hvγ₀ hvγ₁ hvγ)
+        (transport (pairOfPantsSeam hv (by decide) hvγ₀ hvγ) q₀)
+        (transport (pairOfPantsSeam hv (by decide) hvγ₁ hvγ) q₁) := by
+  subst h
+  rfl
+
 /-- **The glued cap class is constant along a continuous family of maps** of the pair of pants with
 fixed asymptotic loops. Let `u μ`, for `μ ∈ [0, 1]`, be maps of the pair of pants, continuous
 jointly in `μ` and the point, whose loops along the input ends `0` and `1` converge to `γ₀` and
@@ -718,6 +742,24 @@ theorem pantsGlue_pairOfPantsHom_eq_of_continuous {u : I → ℝ × ℝ → M}
   rw [toSphericalCapClass_pantsGlue, toSphericalCapClass_pantsGlue]
   exact SphericalCapClass.pantsGlue_pairOfPantsHom_eq_of_continuous hU Hx₀ Hx₁ Hx
     hu₀ h₀x₀ h₀x₁ h₀x hu₁ h₁x₀ h₁x₁ h₁x _ _
+
+/-- The gluing maps of orbit cap classes along the seamed pairs of pants of two equal maps agree,
+whatever the proofs of their continuity and convergence. -/
+theorem pantsGlue_pairOfPantsHom_congr {u v : ℝ × ℝ → M} (h : u = v)
+    (hu : ContinuousOn u thricePuncturedSphereReal)
+    (hx₀ : ∀ t : I, Tendsto (u ∘ endChart .zero) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (orbitLoop x₀ t)))
+    (hx₁ : ∀ t : I, Tendsto (u ∘ endChart .one) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (orbitLoop x₁ t)))
+    (hx : ∀ t : I, Tendsto (u ∘ endChart .inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (orbitLoop x t)))
+    (hv : ContinuousOn v thricePuncturedSphereReal)
+    (hvx₀ : ∀ t : I, Tendsto (v ∘ endChart .zero) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (orbitLoop x₀ t)))
+    (hvx₁ : ∀ t : I, Tendsto (v ∘ endChart .one) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (orbitLoop x₁ t)))
+    (hvx : ∀ t : I, Tendsto (v ∘ endChart .inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (orbitLoop x t))) :
+    pantsGlue (ω := ω) (c := c) (pairOfPantsSeam hu (by decide) hx₀ hx)
+        (pairOfPantsSeam hu (by decide) hx₁ hx) (pairOfPantsHom hu hx₀ hx₁ hx) =
+      pantsGlue (pairOfPantsSeam hv (by decide) hvx₀ hvx)
+        (pairOfPantsSeam hv (by decide) hvx₁ hvx) (pairOfPantsHom hv hvx₀ hvx₁ hvx) := by
+  subst h
+  rfl
 
 end OrbitCapClass
 
