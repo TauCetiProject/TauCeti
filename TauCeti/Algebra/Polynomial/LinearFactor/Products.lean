@@ -17,7 +17,7 @@ import TauCeti.Algebra.BigOperators.Intervals
 # Linear independence of products of linear factors
 
 Over an integral domain, take left roots `a 0, …, a (k - 1)` and right roots `b 0, …, b (k - 1)`,
-with no left root equal to a right root. Then the `k + 1` products
+with `a p ≠ b m` whenever `m ≤ p < k`. Then the `k + 1` products
 `(X - a r) ⋯ (X - a (k - 1)) (X - b 0) ⋯ (X - b (r - 1))`, `r ≤ k`, are linearly independent:
 evaluating a vanishing combination at `b 0` kills every product but the first, and dividing by
 `X - b 0` reduces `k`. With the roots taken from a nondecreasing knot sequence, these products are
@@ -39,10 +39,10 @@ namespace Polynomial
 variable {R : Type*} [CommRing R] [IsDomain R]
 
 /-- Products of linear factors with left roots `a r, …, a (k - 1)` and right roots
-`b 0, …, b (r - 1)`, for `r ≤ k`, are linearly independent when no left root `a p`, `p < k`, is a
-right root `b m`, `m < k`. -/
+`b 0, …, b (r - 1)`, for `r ≤ k`, are linearly independent when `a p ≠ b m` for all
+`m ≤ p < k`. -/
 theorem eq_zero_of_sum_C_mul_prod_eq_zero (k : ℕ) (a b : ℕ → R)
-    (hab : ∀ p < k, ∀ m < k, a p ≠ b m) (c : ℕ → R)
+    (hab : ∀ p < k, ∀ m ≤ p, a p ≠ b m) (c : ℕ → R)
     (h : ∑ r ∈ range (k + 1), C (c r) *
       ((∏ m ∈ range (k - r), (X - C (a (r + m)))) * ∏ m ∈ range r, (X - C (b m))) = 0) :
     ∀ r < k + 1, c r = 0 := by
@@ -61,7 +61,7 @@ theorem eq_zero_of_sum_C_mul_prod_eq_zero (k : ℕ) (a b : ℕ → R)
         prod_range_zero, mul_one, eval_zero, eval_prod, Nat.sub_zero] at he
       refine (mul_eq_zero.1 he).resolve_right ?_
       exact prod_ne_zero_iff.2 fun m hm =>
-        sub_ne_zero.2 (hab m (by simpa using hm) 0 k.succ_pos).symm
+        sub_ne_zero.2 (hab m (by simpa using hm) 0 m.zero_le).symm
     rw [h0, map_zero, zero_mul, add_zero, mul_eq_zero] at h
     have h' := h.resolve_left (X_sub_C_ne_zero _)
     have hrest := ih (fun p => a (p + 1)) (fun m => b (m + 1))
