@@ -524,7 +524,8 @@ theorem TauCeti.strongConcaveOn_iff_fderiv_fderiv_self_le {f : E → ℝ} {U : S
   have key := hgc.2 h0 h1 ha hb hab
   simp only [g, A, v, smul_eq_mul, mul_zero, mul_one, zero_add, add_zero, zero_smul, one_smul,
     add_sub_cancel, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, one_pow] at key
-  have hAb : x + b • (y - x) = a • x + b • y := by rw [show a = 1 - b by linarith]; module
+  have ha' : a = 1 - b := by linarith
+  have hAb : x + b • (y - x) = a • x + b • y := by rw [ha']; module
   rw [hAb] at key
   rw [norm_sub_rev, smul_eq_mul, smul_eq_mul]
   linear_combination key + (m * ‖y - x‖ ^ 2 * b / 2) * hab
