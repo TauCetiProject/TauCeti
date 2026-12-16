@@ -5,9 +5,14 @@ Authors: Bastiaan J Braams
 -/
 module
 
+public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Complex.Trigonometric
 public import Mathlib.Analysis.Normed.Group.Bounded
+import Mathlib.Analysis.Calculus.Deriv.Add
+import Mathlib.Analysis.Calculus.Deriv.Comp
+import Mathlib.Analysis.Calculus.Deriv.Linear
+import Mathlib.Analysis.Calculus.Deriv.Mul
 
 /-!
 # Vertical lines and closed vertical strips
@@ -19,6 +24,8 @@ Facts about the points `σ + iy` of a vertical line `Re z = σ`, and about the c
 
 * `Complex.continuous_comp_ofReal_add_mul_I`: a function continuous at every point of the line
   `Re z = σ` is continuous along it.
+* `Complex.iteratedDeriv_comp_ofReal_add_mul_I`: the derivatives of `y ↦ G(σ + iy)` are
+  `iʲ G⁽ʲ⁾(σ + iy)` if `G` is holomorphic at every point of the line.
 * `Complex.tendsto_add_mul_I_cocompact_prod`: the points `x + iT` with `x` between `d` and `e`
   tend to infinity in the closed strip as `|T| → ∞`, uniformly in `x`.
 * `Complex.tendsto_ofReal_add_mul_I_cocompact`: along the line `Re z = σ` with `c ≤ σ`, `σ + iy`
@@ -45,6 +52,26 @@ theorem continuous_comp_ofReal_add_mul_I {E : Type*} [TopologicalSpace E] {F : �
     (hF : ∀ y : ℝ, ContinuousAt F (σ + y * I)) : Continuous fun y : ℝ => F (σ + y * I) :=
   continuous_iff_continuousAt.mpr fun y => ContinuousAt.comp (g := F)
     (f := fun y : ℝ => (σ : ℂ) + y * I) (hF y) (by fun_prop)
+
+/-- If `G` is holomorphic at every point `σ + iy` of the vertical line `Re z = σ`, then the `j`-th
+derivative of `y ↦ G(σ + iy)` is `iʲ G⁽ʲ⁾(σ + iy)`. -/
+theorem iteratedDeriv_comp_ofReal_add_mul_I {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    [CompleteSpace E] {G : ℂ → E} {σ : ℝ} (hG : ∀ y : ℝ, AnalyticAt ℂ G (σ + y * I)) (j : ℕ) :
+    iteratedDeriv j (fun y : ℝ => G (σ + y * I)) =
+      fun y : ℝ => I ^ j • iteratedDeriv j G (σ + y * I) := by
+  induction j with
+  | zero => simp
+  | succ j ih =>
+    funext y
+    have hGj : AnalyticAt ℂ (iteratedDeriv j G) (σ + y * I) := by
+      rw [iteratedDeriv_eq_iterate]
+      exact (hG y).iterated_deriv j
+    have hl : HasDerivAt (fun y : ℝ => (σ : ℂ) + y * I) I y := by
+      simpa using ((ofRealCLM.hasDerivAt (x := y)).mul_const I).const_add (σ : ℂ)
+    have hd := (HasDerivAt.scomp (h := fun y : ℝ => (σ : ℂ) + y * I) y
+      hGj.differentiableAt.hasDerivAt hl).const_smul (I ^ j)
+    rw [iteratedDeriv_succ, ih, iteratedDeriv_succ, pow_succ, mul_smul]
+    exact hd.deriv
 
 /-- The points `x + iT` with `x` between `d` and `e` tend to infinity in the closed strip between
 `Re z = d` and `Re z = e` as `|T| → ∞`, uniformly in `x`. -/

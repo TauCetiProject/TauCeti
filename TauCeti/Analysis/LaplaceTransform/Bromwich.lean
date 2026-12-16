@@ -50,6 +50,8 @@ The Bromwich integrals are written with the path `z = σ + iy`, `dz = i dy`, as
   `t^{α-1}/Γ(α)` for `Re α > 0`.
 * `TauCeti.tendsto_inverseLaplace_sub`: Bromwich integrals of a function tending to `0` at
   infinity in a half-plane do not depend on the line.
+* `TauCeti.tendsto_inverseLaplace_of_integrable`: on a line along which the integrand is
+  integrable, the Bromwich integral is an absolutely convergent integral.
 * `TauCeti.exists_inverseLaplace_isBigO_of_one_lt`,
   `TauCeti.exists_inverseLaplace_isBigO_of_deriv`: a function with power decay of order greater
   than `1`, or of positive order together with its derivative, has a Bromwich integral
@@ -190,7 +192,7 @@ theorem tendsto_inverseLaplace_sub {R : ℂ → ℂ} {c d e : ℝ} (t : ℝ) (hd
 
 /-- The truncated Bromwich integrals on a line along which the integrand is integrable tend to the
 full integral. -/
-private theorem tendsto_inverseLaplace_of_integrable {R : ℂ → ℂ} {σ t : ℝ}
+theorem tendsto_inverseLaplace_of_integrable {R : ℂ → ℂ} {σ t : ℝ}
     (h : Integrable fun y : ℝ => cexp (t * (σ + y * I)) * R (σ + y * I)) :
     Tendsto (fun η : ℝ => (2 * π * I)⁻¹ *
         ∫ y in -η..η, cexp (t * (σ + y * I)) * R (σ + y * I) * I)
