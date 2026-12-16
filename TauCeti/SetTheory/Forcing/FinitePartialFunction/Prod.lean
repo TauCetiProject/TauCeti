@@ -14,9 +14,11 @@ public import TauCeti.SetTheory.Forcing.FinitePartialFunction.Restrict
 Forcing with finite partial functions over a disjoint union of coordinate sets is the product of
 the forcings over the pieces: a condition is the same thing as a pair of conditions, one for each
 piece. For Cohen forcing this is the decomposition of `Fn(J ∪ K, 2)`, for disjoint sets `J` and
-`K` of coordinates, as the product `Fn(J, 2) × Fn(K, 2)`, through which adding the Cohen reals
-indexed by `J ∪ K` at once is compared with adding those indexed by `J` and those indexed by
-`K`.
+`K` of coordinates, as the product `Fn(J, 2) × Fn(K, 2)`: a generic assignment of bits to the
+coordinates in `J ∪ K` is the same as a pair of generic assignments of bits, one to the
+coordinates in `J` and one to those in `K`. Taking the coordinates `(J ∪ K) × ℕ`, each index in
+`J ∪ K` carries a whole Cohen real, and the decomposition compares adding the Cohen reals indexed
+by `J ∪ K` at once with adding those indexed by `J` and those indexed by `K`.
 
 The pieces are given by injective maps `f : κ ↪ ι` and `g : κ' ↪ ι` of coordinates whose ranges
 are complementary, for instance the inclusions of a set of coordinates and of its complement, or
@@ -49,6 +51,10 @@ over the pieces.
   of a pullback.
 * `TauCeti.Forcing.FinitePartialFunction.comap_map`, `map_comap`: pullback inverts transport on
   the left, and transport inverts pullback up to restriction to the range.
+* `TauCeti.Forcing.FinitePartialFunction.comap_le_iff_le_map`, `gc_comap_map`: pullback and
+  transport form a Galois connection.
+* `TauCeti.Forcing.FinitePartialFunction.exists_le_comap_eq_iff`: lifting along the pullback, the
+  pullbacks of the strengthenings of `p` are exactly the strengthenings of the pullback of `p`.
 * `TauCeti.Forcing.FinitePartialFunction.le_iff_comap_le_and_comap_le`: the forcing order splits
   along two maps of coordinates whose ranges cover the coordinates.
 * `TauCeti.Forcing.FinitePartialFunction.lookup_union_map_map_left`, `lookup_union_map_map_right`:
@@ -131,6 +137,48 @@ theorem map_comap {t : Set ι} [DecidablePred (· ∈ t)] (ht : Set.range f = t)
       lookup_restrict_of_mem (Set.mem_range_self j)]
   · rw [lookup_map_eq_none_of_notMem_range f _ _ hi, lookup_restrict_of_notMem hi]
 
+/-- **Pullback is left adjoint to transport.** The pullback of `p` along `f` strengthens `x`
+exactly when `p` strengthens the transport of `x` along `f`. -/
+theorem comap_le_iff_le_map {x : FinitePartialFunction fun j => β (f j)} :
+    p.comap f ≤ x ↔ p ≤ x.map f fun _ => id := by
+  refine ⟨fun h => le_def.2 fun i b hb => ?_, fun h => le_def.2 fun j b hb => ?_⟩
+  · by_cases hi : i ∈ Set.range f
+    · obtain ⟨j, rfl⟩ := hi
+      rw [lookup_map_apply, Option.map_id_apply] at hb
+      simpa only [lookup_comap] using le_def.1 h hb
+    · rw [lookup_map_eq_none_of_notMem_range f _ _ hi] at hb
+      cases hb
+  · rw [lookup_comap]
+    exact le_def.1 h (by rw [lookup_map_apply, hb, Option.map_some, id])
+
+/-- Pullback along `f` and transport along `f` form a Galois connection. -/
+theorem gc_comap_map : GaloisConnection (comap (β := β) f) (map f fun _ => id) :=
+  fun _ _ => comap_le_iff_le_map f
+
+/-- **Lifting along the pullback.** The pullbacks along `f` of the strengthenings of `p` are
+exactly the strengthenings of the pullback of `p`. A strengthening `x` of `p.comap f` is the
+pullback of the union of `x` transported along `f` and `p`. -/
+theorem exists_le_comap_eq_iff {x : FinitePartialFunction fun j => β (f j)} :
+    (∃ q ≤ p, q.comap f = x) ↔ x ≤ p.comap f := by
+  refine ⟨fun ⟨q, hq, hx⟩ => hx ▸ comap_mono f hq,
+    fun h => ⟨(x.map f fun _ => id).union p, union_le_right_of_agree ?_, ext fun j => ?_⟩⟩
+  · refine agree_iff.2 fun i b b' hb hb' => ?_
+    by_cases hi : i ∈ Set.range f
+    · obtain ⟨j, rfl⟩ := hi
+      rw [lookup_map_apply, Option.map_id_apply] at hb
+      exact Option.some.inj (hb.symm.trans (le_def.1 h (by rwa [lookup_comap])))
+    · rw [lookup_map_eq_none_of_notMem_range f _ _ hi] at hb
+      cases hb
+  · rw [lookup_comap]
+    by_cases hj : f j ∈ (x.map f fun _ => id).keys
+    · rw [lookup_union_of_mem hj, lookup_map_apply, Option.map_id_apply]
+    · have hx : x.lookup j = none := by
+        rwa [lookup_eq_none_iff, ← Finset.mem_map' f, ← keys_map f fun _ => id]
+      rw [lookup_union_of_notMem hj, hx]
+      cases hp : p.lookup (f j) with
+      | none => rfl
+      | some b => simpa only [hx, reduceCtorEq] using le_def.1 h (i := j) (by rwa [lookup_comap])
+
 /-- **The forcing order splits along a cover of the coordinates.** If the ranges of `f` and `g`
 cover the coordinates, a condition strengthens another exactly when its pullbacks along `f` and
 along `g` strengthen those of the other. -/
@@ -154,12 +202,9 @@ theorem lookup_union_map_map_left {γ : κ → Type*} {γ' : κ' → Type*}
     (h : Disjoint (Set.range f) (Set.range g)) (u : ∀ j, γ j → β (f j))
     (v : ∀ j, γ' j → β (g j)) (x : FinitePartialFunction γ) (y : FinitePartialFunction γ')
     (j : κ) : ((x.map f u).union (y.map g v)).lookup (f j) = (x.lookup j).map (u j) := by
-  by_cases hj : f j ∈ (x.map f u).keys
-  · rw [lookup_union_of_mem hj, lookup_map_apply]
-  · rw [lookup_union_of_notMem hj,
-      lookup_map_eq_none_of_notMem_range g _ _ (Set.disjoint_left.1 h ⟨j, rfl⟩), eq_comm,
-      Option.map_eq_none_iff, lookup_eq_none_iff]
-    rwa [keys_map, Finset.mem_map' f] at hj
+  rw [lookup_union_of_notMem_right (lookup_eq_none_iff.1
+    (lookup_map_eq_none_of_notMem_range g _ y (Set.disjoint_left.1 h ⟨j, rfl⟩))),
+    lookup_map_apply]
 
 omit [DecidableEq κ] in
 /-- If the ranges of `f` and `g` are disjoint, the union of conditions transported along `f` and
@@ -183,12 +228,10 @@ noncomputable def orderIsoProdOfIsCompl (h : IsCompl (Set.range f) (Set.range g)
       FinitePartialFunction (fun j => β (f j)) × FinitePartialFunction fun j => β (g j) where
   toFun p := (p.comap f, p.comap g)
   invFun x := (x.1.map f fun _ => id).union (x.2.map g fun _ => id)
-  left_inv p := ext fun i => by
-    have hi : i ∈ Set.range f ∪ Set.range g :=
-      (codisjoint_iff.1 h.codisjoint).symm ▸ Set.mem_univ i
-    rcases hi with ⟨j, rfl⟩ | ⟨j, rfl⟩
-    · rw [lookup_union_map_map_left h.disjoint, lookup_comap, Option.map_id_apply]
-    · rw [lookup_union_map_map_right h.disjoint, lookup_comap, Option.map_id_apply]
+  left_inv p := by
+    classical
+    dsimp only
+    rw [map_comap f rfl p, map_comap g h.compl_eq.symm p, union_restrict_compl]
   right_inv x := Prod.ext
     (ext fun j => by rw [lookup_comap, lookup_union_map_map_left h.disjoint, Option.map_id_apply])
     (ext fun j => by rw [lookup_comap, lookup_union_map_map_right h.disjoint, Option.map_id_apply])

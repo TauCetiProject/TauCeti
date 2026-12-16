@@ -61,7 +61,7 @@ noncomputable example {ι κ : Type*} [DecidableEq ι] [DecidableEq κ] :
 
 -- The product of Cohen forcing on a set of coordinates and on its complement has the Knaster
 -- property, transported from the Knaster property of `Fn(ℕ, 2)`.
-example (s : Set ℕ) [DecidablePred (· ∈ s)] :
+example (s : Set ℕ) :
     IsKnaster
       (FinitePartialFunction (fun _ : s => Bool) × FinitePartialFunction fun _ : ↥sᶜ => Bool) := by
   refine (orderIsoProdOfIsCompl (β := fun _ : ℕ => Bool) (f := .subtype _) (g := .subtype _)
