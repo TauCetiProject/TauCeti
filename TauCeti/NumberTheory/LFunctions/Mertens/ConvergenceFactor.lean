@@ -31,6 +31,8 @@ Mertens' product `∏_{N𝔭 ≤ x} (1 - N𝔭⁻¹)⁻¹ ~ e^γ κ_K log x`
   `∏_{N𝔭 ≤ x} (1 - N𝔭⁻¹)⁻¹` of `ζ_K` at `s = 1` tend to infinity.
 * `TauCeti.LFunctions.tendsto_prod_one_sub_inv_absNorm_nhds_zero`: the partial products
   `∏_{N𝔭 ≤ x} (1 - N𝔭⁻¹)` tend to `0`.
+* `TauCeti.LFunctions.hasProd_one_sub_inv_absNorm_zero`: the same limit holds over all finite
+  subsets of primes.
 -/
 
 public section
@@ -68,5 +70,24 @@ theorem tendsto_prod_one_sub_inv_absNorm_nhds_zero :
   refine (tendsto_prod_one_sub_inv_absNorm_inv_atTop K).inv_tendsto_atTop.congr fun x ↦ ?_
   rw [Pi.inv_apply, ← finprod_inv_distrib]
   exact finprod_congr fun 𝔭 ↦ by split_ifs <;> simp
+
+open scoped ENNReal in
+/-- The unordered product of `1 - (N v)⁻¹` over the finite places of `K` is zero in `ℝ≥0∞`. -/
+theorem hasProd_one_sub_inv_absNorm_zero :
+    HasProd (fun v : HeightOneSpectrum (𝓞 K) ↦ 1 - (Ideal.absNorm v.asIdeal : ℝ≥0∞)⁻¹) 0 := by
+  let N := fun v : HeightOneSpectrum (𝓞 K) ↦ Ideal.absNorm v.asIdeal
+  have hle (v) : 1 - (N v : ℝ≥0∞)⁻¹ ≤ 1 := tsub_le_self
+  have hfin (s : Finset (HeightOneSpectrum (𝓞 K))) :
+      (∏ v ∈ s, (1 - (N v : ℝ≥0∞)⁻¹)) ≠ ∞ :=
+    ne_top_of_le_ne_top ENNReal.one_ne_top (Finset.prod_le_one fun v _ ↦ hle v)
+  refine (ENNReal.tendsto_toReal_zero_iff hfin).mp ?_
+  refine (tendsto_iff_tendsto_subseq_of_antitone ?_ (tendsto_normLE_atTop N)).mpr ?_
+  · exact fun s _ h ↦ ENNReal.toReal_mono (hfin s) (Finset.prod_anti_set_of_le_one hle h)
+  refine (tendsto_prod_one_sub_inv_absNorm_nhds_zero K).congr fun x ↦ ?_
+  rw [finprod_ite_le_eq_prod_normLE N (fun v ↦ 1 - (N v : ℝ)⁻¹)]
+  simp only [Function.comp_apply, ENNReal.toReal_prod]
+  refine Finset.prod_congr rfl fun v _ ↦ ?_
+  have hN : 1 ≤ (N v : ℝ≥0∞) := by exact_mod_cast v.one_lt_absNorm.le
+  simp [ENNReal.toReal_sub_of_le (ENNReal.inv_le_one.mpr hN)]
 
 end TauCeti.LFunctions

@@ -217,6 +217,10 @@ variable {n : ℕ}
 
 local notation "E" => EuclideanSpace ℝ (Fin (n + 1))
 
+-- The Laplacian takes the normed structure of the Euclidean space from its inner product. Use
+-- the same instance for the submodule of `C^{2,α}(Ω)` so that the statement does not mix two
+-- instance paths, whose comparison unfolds the Hölder space and exceeds the heartbeat budget.
+attribute [local instance high] InnerProductSpace.toNormedSpace in
 /-- **Kellogg's theorem.** Let `0 < α < 1` and let `Ω ⊆ ℝ^{n+1}` be a bounded open set with
 `C^{2,α}` boundary. Then the Laplacian maps the elements of `C^{2,α}(Ω)` vanishing on `∂Ω` onto
 `C^{0,α}(Ω)`: the Dirichlet problem `Δu = f` in `Ω`, `u = 0` on `∂Ω`, has a solution

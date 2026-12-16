@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Sheaves.SheafCondition.Sites
 public import TauCeti.Topology.Sheaves.Cech.Splitting
 
 /-!
@@ -30,8 +31,9 @@ arbitrary point of `X` otherwise. Since `f` is inducing, the inverse image of
 of `TopCat.Hom.CechPullbackSplitting`, and the pullback is an isomorphism by
 `TopCat.Hom.isIso_cechCohomologyPullback_of_forall_exists_splitting`.
 
-The space `X` must be nonempty: if `X` is empty and `Y` is a point, the degree `0` Čech cohomology
-of `f_* Q` is `Q(∅)`, while every Čech cohomology group on the empty space vanishes.
+For arbitrary presheaves the nonemptiness assumption matters. If `X` is empty and `Y` is a
+point, the degree `0` Čech cohomology of `f_* Q` is `Q(∅)`, while every Čech cohomology group
+on the empty space vanishes. For a sheaf, `Q(∅)` is zero and the comparison holds for all `X`.
 
 ## Main results
 
@@ -40,6 +42,7 @@ of `f_* Q` is `Q(∅)`, while every Čech cohomology group on the empty space va
   `Hⁿ(Y, P) ⟶ Hⁿ(X, Q)` is an isomorphism.
 * `TauCeti.Topology.cechCohomologyPushforwardIso`: the isomorphism `Hⁿ(Y, f_* Q) ≅ Hⁿ(X, Q)`,
   natural in `Q` (`TauCeti.Topology.cechCohomologyPushforwardIso_naturality`).
+* `TauCeti.Topology.cechCohomologyPushforwardIsoOfSheaf` allows an empty source for sheaves.
 
 ## References
 
@@ -101,6 +104,8 @@ end TopCat.Hom
 
 namespace TauCeti.Topology
 
+section Presheaf
+
 variable [CategoryWithHomology A] [HasColimitsOfShape (PointOpenCover X) A]
   [HasColimitsOfShape (PointOpenCover Y) A] {f : X ⟶ Y} (hf : IsInducing f)
   (hr : IsClosed (Set.range f)) [Nonempty X] (n : ℕ) (Q : X.Presheaf A)
@@ -132,5 +137,61 @@ theorem cechCohomologyPushforwardIso_naturality {Q' : X.Presheaf A} (γ : Q ⟶ 
       (cechCohomologyPushforwardIso hf hr n Q).hom ≫ (cechCohomology X A n).map γ := by
   rw [cechCohomologyPushforwardIso_hom, cechCohomologyPushforwardIso_hom]
   exact TopCat.Hom.cechCohomologyPullback_naturality f n (𝟙 _) (𝟙 _) _ γ (by simp)
+
+end Presheaf
+
+section Sheaf
+
+variable [CategoryWithHomology A] [HasColimitsOfShape (PointOpenCover X) A]
+  [HasColimitsOfShape (PointOpenCover Y) A] {f : X ⟶ Y} (hf : IsInducing f)
+  (hr : IsClosed (Set.range f)) (n : ℕ) (Q : TopCat.Sheaf A X)
+
+include hf hr in
+/-- Pullback along an inducing map with closed range identifies the Čech cohomology of a
+pushforward sheaf with that of the original sheaf, even when the source is empty. -/
+def cechCohomologyPushforwardIsoOfSheaf :
+    (cechCohomology Y A n).obj ((TopCat.Presheaf.pushforward A f).obj Q.obj) ≅
+      (cechCohomology X A n).obj Q.obj := by
+  have : IsIso (TopCat.Hom.cechCohomologyPullback f n
+      (𝟙 ((TopCat.Presheaf.pushforward A f).obj Q.obj))) := by
+    cases isEmpty_or_nonempty X with
+    | inr _ =>
+      exact TopCat.Hom.isIso_cechCohomologyPullback_of_isInducing_of_isClosed_range n
+        (𝟙 ((TopCat.Presheaf.pushforward A f).obj Q.obj)) hf hr
+    | inl _ =>
+      refine IsZero.isIso (isZero_cechCohomology_obj_of_isZero Y A n _ ?_)
+        (isZero_cechCohomology_obj_of_isEmpty X A n Q.obj) _
+      intro U
+      have hU : (Opens.map f).obj U.unop = ⊥ := Subsingleton.elim _ _
+      exact (Q.isTerminalOfEqEmpty hU).isZero
+  exact asIso (TopCat.Hom.cechCohomologyPullback f n (𝟙 _))
+
+/-- The comparison on sheaves is given by Čech pullback. -/
+@[simp]
+theorem cechCohomologyPushforwardIsoOfSheaf_hom :
+    (cechCohomologyPushforwardIsoOfSheaf hf hr n Q).hom =
+      TopCat.Hom.cechCohomologyPullback f n (𝟙 _) :=
+  (rfl)
+
+/-- The closed-embedding comparison is natural in the coefficient sheaf. -/
+@[reassoc]
+theorem cechCohomologyPushforwardIsoOfSheaf_naturality {Q' : TopCat.Sheaf A X}
+    (γ : Q.obj ⟶ Q'.obj) :
+    (cechCohomology Y A n).map ((TopCat.Presheaf.pushforward A f).map γ) ≫
+        (cechCohomologyPushforwardIsoOfSheaf hf hr n Q').hom =
+      (cechCohomologyPushforwardIsoOfSheaf hf hr n Q).hom ≫ (cechCohomology X A n).map γ := by
+  rw [cechCohomologyPushforwardIsoOfSheaf_hom, cechCohomologyPushforwardIsoOfSheaf_hom]
+  exact TopCat.Hom.cechCohomologyPullback_naturality f n (𝟙 _) (𝟙 _) _ γ (by simp)
+
+/-- The inverse of the closed-embedding comparison is natural in the coefficient sheaf. -/
+@[reassoc]
+theorem cechCohomologyPushforwardIsoOfSheaf_inv_naturality {Q' : TopCat.Sheaf A X}
+    (γ : Q.obj ⟶ Q'.obj) :
+    (cechCohomology X A n).map γ ≫ (cechCohomologyPushforwardIsoOfSheaf hf hr n Q').inv =
+      (cechCohomologyPushforwardIsoOfSheaf hf hr n Q).inv ≫
+        (cechCohomology Y A n).map ((TopCat.Presheaf.pushforward A f).map γ) :=
+  (CommSq.vert_inv ⟨cechCohomologyPushforwardIsoOfSheaf_naturality hf hr n Q γ⟩).w
+
+end Sheaf
 
 end TauCeti.Topology

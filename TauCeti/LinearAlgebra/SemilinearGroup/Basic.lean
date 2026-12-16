@@ -169,7 +169,7 @@ omit [Nontrivial V] in
   intro c v
   apply b.repr.injective
   ext i
-  simp only [Module.Basis.repr_semilinearSection, map_smul, Finsupp.coe_smul, Pi.smul_apply,
+  simp only [Module.Basis.repr_semilinearSection, map_smul, FunLike.coe_smul, Pi.smul_apply,
     smul_eq_mul, map_mul]
 
 /-- Every scalar automorphism occurs as a companion. -/

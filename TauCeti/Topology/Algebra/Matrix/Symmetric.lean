@@ -8,14 +8,19 @@ module
 public import Mathlib.Analysis.Convex.PathConnected
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
 public import Mathlib.Topology.Instances.Matrix
+import Mathlib.Tactic.Abel
+import TauCeti.Topology.Instances.Matrix
 
 /-!
-# Paths of symmetric matrices
+# Paths and limits of symmetric matrices
 
 The catenation and the reversal of paths of symmetric matrices consist of symmetric matrices
 (`Matrix.isSymm_path_trans`, `Matrix.isSymm_path_symm`), and so does the straight-line path between
 two symmetric matrices with entries in a real topological vector space
 (`Matrix.isSymm_segment`).
+
+For eventually symmetric matrices, finitely many quadratic evaluations determine the limit
+(`Matrix.tendsto_of_isSymm_of_tendsto_dotProduct_mulVec_add_sub`).
 -/
 
 public section
@@ -46,5 +51,29 @@ theorem isSymm_segment {α : Type*} [AddCommGroup α] [Module ℝ α] [Topologic
     (hS₁ : S₁.IsSymm) (t : I) : (Path.segment S₀ S₁ t).IsSymm := by
   rw [Path.segment_apply, AffineMap.lineMap_apply_module]
   exact (hS₀.smul _).add (hS₁.smul _)
+
+open Filter Topology in
+/-- Recover the limit of eventually symmetric matrices from the limits of their quadratic
+forms on the half-sums and half-differences of coordinate vectors. Their difference gives
+the corresponding entry even over a noncommutative ring. Only subtraction needs to be continuous. -/
+theorem tendsto_of_isSymm_of_tendsto_dotProduct_mulVec_add_sub {α R : Type*}
+    [Fintype n] [DecidableEq n] [Ring R] [Invertible (2 : R)] [TopologicalSpace R]
+    [ContinuousSub R] {l : Filter α} {V : α → Matrix n n R} {P Q : Matrix n n R}
+    (hV : ∀ᶠ k in l, (V k).IsSymm)
+    (hp : ∀ i j, let x : n → R := Pi.single i (⅟2) + Pi.single j (⅟2)
+      Tendsto (fun k => x ⬝ᵥ V k *ᵥ x) l (𝓝 (P i j)))
+    (hq : ∀ i j, let x : n → R := Pi.single i (⅟2) - Pi.single j (⅟2)
+      Tendsto (fun k => x ⬝ᵥ V k *ᵥ x) l (𝓝 (Q i j))) :
+    Tendsto V l (𝓝 (P - Q)) := by
+  refine tendsto_iff_tendsto_apply.mpr fun i j => ((hp i j).sub (hq i j)).congr' ?_
+  filter_upwards [hV] with k hk
+  rw [mulVec_add, mulVec_sub, add_dotProduct, sub_dotProduct]
+  simp only [dotProduct_add, dotProduct_sub]
+  simp only [single_dotProduct, mulVec, dotProduct_single]
+  rw [hk.apply i j]
+  -- Each cross term has a half on either side of the entry.
+  calc
+    _ = 2 * (⅟2 * (V k i j * ⅟2)) * 2 := by rw [two_mul, mul_two]; abel
+    _ = V k i j := by rw [mul_invOf_cancel_left, invOf_mul_cancel_right]
 
 end Matrix

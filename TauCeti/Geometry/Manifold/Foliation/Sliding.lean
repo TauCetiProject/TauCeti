@@ -25,7 +25,10 @@ Each sliding joins `ι₀ z` and `ι₁ (h z)` by a leafwise path, so these poin
 When `ι₁` is an inducing map, the endpoint map is continuous; when `ι₁` is injective, it takes
 `z₀` to the point of `ι₁` at which `γ` ends. Transversals are both. A sliding restricts to smaller
 open neighbourhoods of `z₀`, and the constant path at a point of a continuous `ι` slides from
-`ι` to itself with the identity as endpoint map.
+`ι` to itself with the identity as endpoint map. Slidings of two consecutive leafwise paths
+concatenate, when the first endpoint map is continuous, to a sliding of the concatenated path
+whose endpoint map is the composite of the two endpoint maps; this is the functoriality of
+holonomy, `hol(γ₂ · γ₁) = hol(γ₂) ∘ hol(γ₁)`, at the level of slidings.
 
 For the foliation of a normed space by the translates of a subspace `S`, a straight leafwise
 path slides between two parallel affine transversals by translating it, and the endpoint map is a
@@ -45,6 +48,8 @@ from the vertical axis to the line `{1} × ℝ` as `v ↦ v + θ`
   continuous.
 * `TauCeti.Foliation.IsSliding.apply_eq_of_injective`: the endpoint map of a sliding into an
   injective map sends `z₀` to the point at which `γ` ends.
+* `TauCeti.Foliation.IsSliding.trans`: slidings of two consecutive leafwise paths concatenate to a
+  sliding of the concatenated path, whose endpoint map is the composite of the two endpoint maps.
 * `TauCeti.Foliation.IsSliding.eventually_apply_mem`: at a fixed time, the slid path stays in any
   given neighbourhood of the base path's point for parameters near `z₀`.
 * `TauCeti.Foliation.IsSliding.eventually_snd_eq`: near a time when the base path lies in a
@@ -153,6 +158,39 @@ theorem mono (hs : F.IsSliding ι₀ ι₁ γ z₀ U Γ h) {V : Set N₀} (hV : 
   apply_zero z hz := hs.apply_zero z (hVU hz)
   apply_one z hz := hs.apply_one z (hVU hz)
   eqOn := hs.eqOn
+
+/-- **Slidings compose.** Let `Γ` slide the leafwise path `γ` from `ι₀` to `ι₁` over `U` with
+endpoint map `h`, and let `Γ₂` slide `γ₂` from `ι₁`, starting at the point `h z₀` where `γ` ends, to
+`ι₂` with endpoint map `h₂`. If `h` is continuous on `U`, which holds when `ι₁` is an inducing map
+such as a transversal (`TauCeti.Foliation.IsSliding.continuousOn`), then the concatenations
+`TauCeti.curveConcatIcc (Γ z) (Γ₂ (h z))` slide the concatenation `TauCeti.curveConcatIcc γ γ₂`
+from `ι₀` to `ι₂` over `U ∩ h ⁻¹' U₂`, with the composite `h₂ ∘ h` as endpoint map. Once holonomy
+germs are known not to depend on the sliding, this is the functoriality of holonomy,
+`hol(γ₂ · γ) = hol(γ₂) ∘ hol(γ)`. -/
+theorem trans {N₂ : Type*} [TopologicalSpace N₁] {ι₂ : N₂ → M} {γ₂ : ℝ → M} {U₂ : Set N₁}
+    {Γ₂ : N₁ → ℝ → M} {h₂ : N₁ → N₂} (hs₁ : F.IsSliding ι₀ ι₁ γ z₀ U Γ h)
+    (hs₂ : F.IsSliding ι₁ ι₂ γ₂ (h z₀) U₂ Γ₂ h₂) (hh : ContinuousOn h U) :
+    F.IsSliding ι₀ ι₂ (curveConcatIcc γ γ₂) z₀ (U ∩ h ⁻¹' U₂)
+      (fun z ↦ curveConcatIcc (Γ z) (Γ₂ (h z))) (h₂ ∘ h) := by
+  have hjoin (z : N₀) (hz : z ∈ U ∩ h ⁻¹' U₂) : Γ z 1 = Γ₂ (h z) 0 :=
+    (hs₁.apply_one z hz.1).trans (hs₂.apply_zero (h z) hz.2).symm
+  -- The second family, with parameter `z`, is the composite of `Γ₂` with `(z, t) ↦ (h z, t)`.
+  have hΓ₂ : ContinuousOn (Function.uncurry fun z ↦ Γ₂ (h z)) ((U ∩ h ⁻¹' U₂) ×ˢ Icc 0 1) :=
+    hs₂.continuousOn_uncurry.comp
+      (((hh.mono inter_subset_left).comp continuousOn_fst mapsTo_fst_prod).prodMk
+        continuousOn_snd)
+      fun _ hp ↦ ⟨hp.1.2, hp.2⟩
+  exact
+    { isOpen := hh.isOpen_inter_preimage hs₁.isOpen hs₂.isOpen
+      mem := ⟨hs₁.mem, hs₂.mem⟩
+      continuousOn_uncurry :=
+        ((hs₁.continuousOn_uncurry.mono (prod_mono inter_subset_left subset_rfl)).curveConcatIcc
+          hΓ₂ hjoin).mono (prod_mono subset_rfl (subset_univ _))
+      isLeafwisePath z hz := (hs₁.isLeafwisePath z hz.1).curveConcatIcc
+        (hs₂.isLeafwisePath (h z) hz.2) (hjoin z hz)
+      apply_zero z hz := by rw [curveConcatIcc_zero, hs₁.apply_zero z hz.1]
+      apply_one z hz := by rw [curveConcatIcc_one, hs₂.apply_one (h z) hz.2, Function.comp_apply]
+      eqOn := by rw [curveConcatIcc_congr hs₁.eqOn hs₂.eqOn]; exact eqOn_refl _ _ }
 
 -- The sliding locality lemmas below adapt the argument in Tau Ceti PR #56723:
 -- https://github.com/TauCetiProject/TauCeti/pull/56723

@@ -58,6 +58,8 @@ sees, against an element of degree `l`, only the component of degree `i` with `i
   where `i + l = d`.
 * `TauCeti.GradedAlgebra.isScalarTower_gradeZero`: the scalars act on a graded algebra through its
   degree-zero part.
+* `SetLike.GradeZero.isIdempotentElem_coe`: an element of the degree-zero part is idempotent there
+  exactly when it is idempotent in the ambient ring.
 -/
 
 public section
@@ -76,6 +78,17 @@ theorem mul_le_grade_add (i j : ι) : 𝒜 i * 𝒜 j ≤ 𝒜 (i + j) :=
   Submodule.mul_le.mpr fun _ ha _ hb ↦ SetLike.mul_mem_graded ha hb
 
 end Mul
+
+/-- The images of a multiplicative family of submodules under an algebra homomorphism again form
+a multiplicative family. -/
+theorem gradedMonoid_map {ι R A B : Type*} [AddMonoid ι] [CommSemiring R] [Semiring A]
+    [Semiring B] [Algebra R A] [Algebra R B] (𝒜 : ι → Submodule R A) [SetLike.GradedMonoid 𝒜]
+    (f : A →ₐ[R] B) : SetLike.GradedMonoid fun i ↦ (𝒜 i).map f.toLinearMap where
+  one_mem := Submodule.mem_map.mpr ⟨1, SetLike.one_mem_graded 𝒜, map_one f⟩
+  mul_mem _ _ _ _ ha hb := by
+    obtain ⟨a, ha', rfl⟩ := Submodule.mem_map.mp ha
+    obtain ⟨b, hb', rfl⟩ := Submodule.mem_map.mp hb
+    exact Submodule.mem_map.mpr ⟨a * b, SetLike.mul_mem_graded ha' hb', map_mul f a b⟩
 
 section Nonneg
 
@@ -310,3 +323,16 @@ instance isScalarTower_gradeZero : IsScalarTower R (𝒜 0) A :=
 end GradeZero
 
 end TauCeti.GradedAlgebra
+
+namespace SetLike.GradeZero
+
+variable {ι R σ : Type*} [Semiring R] [AddMonoid ι] [SetLike σ R] [AddSubmonoidClass σ R]
+  {A : ι → σ} [SetLike.GradedMonoid A]
+
+/-- An element of the degree-zero part is idempotent in the ambient semiring exactly when it is
+idempotent in the degree-zero part. -/
+@[simp, norm_cast]
+theorem isIdempotentElem_coe {x : A 0} : IsIdempotentElem (x : R) ↔ IsIdempotentElem x := by
+  rw [IsIdempotentElem, IsIdempotentElem, Subtype.ext_iff, coe_mul]
+
+end SetLike.GradeZero

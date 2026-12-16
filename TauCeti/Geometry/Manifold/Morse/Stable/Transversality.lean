@@ -58,6 +58,7 @@ by the local uniqueness of hitting times of a transverse section
   is tangent to every invariant set containing it, such as `W^u(a) ∩ W^s(b)`.
 * `TauCeti.IsAdaptedPseudoGradient.mfderiv_ne_zero_of_mem_unstableSet_inter_stableSet`: a trajectory
   joining distinct critical points meets no critical point.
+* `TauCeti.IsAdaptedPseudoGradient.exists_flow_ne`: the flow moves the points of such a trajectory.
 * `TauCeti.IsAdaptedPseudoGradient.exists_unstableSet_inter_stableSet_chart`: a transverse
   intersection of an unstable and a stable manifold is flattened by a chart of the maximal atlas
   onto the intersection of their tangent spaces.
@@ -215,6 +216,16 @@ theorem mfderiv_ne_zero_of_mem_unstableSet_inter_stableSet (hab : a ≠ b)
   -- This is the Morse–Bott statement for the disjoint pieces `{a}` and `{b}`.
   hX.isBottAdaptedPseudoGradient.mfderiv_ne_zero_of_mem_biUnion_unstableSet_inter_biUnion_stableSet
     (Set.disjoint_singleton.2 hab) (by simpa [hX.isBottAdaptedPseudoGradient_flow] using hy)
+
+/-- **A trajectory between two different critical points is not stationary.** The flow moves every
+point `y` on a trajectory from a critical point `a` to a different critical point `b`. -/
+theorem exists_flow_ne (hab : a ≠ b) (hy : y ∈ hX.flow.unstableSet a ∩ hX.flow.stableSet b) :
+    ∃ s, hX.flow s y ≠ y := by
+  refine ⟨1, fun h ↦ ?_⟩
+  -- `f` strictly decreases along the orbit, so `φ_1 y` and `φ_0 y = y` are different.
+  have h01 := hX.strictAnti_flow_of_mfderiv_ne_zero
+    (hX.mfderiv_ne_zero_of_mem_unstableSet_inter_stableSet hab hy) (zero_lt_one' ℝ)
+  simp only [h, Flow.map_zero_apply, lt_self_iff_false] at h01
 
 omit hX in
 /-- **Transverse unstable and stable manifolds meet in an embedded submanifold.** Let `X₀` and

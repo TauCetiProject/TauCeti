@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
+import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.IntegrableOn
 import TauCeti.MeasureTheory.Measure.Portmanteau
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Map
+import TauCeti.Topology.ContinuousMap.Bounded.LipschitzApprox
 
 /-!
 # Filter operations for convergence in distribution
@@ -34,6 +36,8 @@ distribution is preserved by maps continuous at almost every point of the limit 
   spaces).
 * `MeasureTheory.TendstoInDistribution.congr'` — replace random variables eventually almost
   everywhere along the index filter.
+* `MeasureTheory.TendstoInDistribution.of_forall_lipschitzWith_integral_tendsto` — convergence in
+  distribution on varying spaces, along any filter, from bounded Lipschitz test functions.
 * `MeasureTheory.TendstoInDistribution.congr_dist_integral` — transfer convergence in distribution
   to random variables, possibly on other probability spaces, whose expectations of bounded
   Lipschitz test functions are asymptotically those of the original ones.
@@ -53,7 +57,7 @@ distribution is preserved by maps continuous at almost every point of the limit 
 
 public section
 
-open Filter
+open Filter BoundedContinuousFunction
 open scoped ENNReal NNReal Topology
 
 namespace MeasureTheory
@@ -116,6 +120,43 @@ protected theorem TendstoInDistribution.congr' {l : Filter ι}
     TendstoInDistribution Y l T μ μ' :=
   h.congr_map hY (h.aemeasurable_limit.congr hZT)
     (hXY.mono fun _ hi ↦ Measure.map_congr hi) (Measure.map_congr hZT)
+
+/-- **Convergence in distribution from bounded Lipschitz test functions**, along any filter and on
+varying spaces. If every `Y i` and `Z` are almost everywhere measurable and the integrals of every
+bounded Lipschitz function along `Y i` converge to its integral along `Z`, then `Y i → Z` in
+distribution. -/
+theorem TendstoInDistribution.of_forall_lipschitzWith_integral_tendsto
+    {E : Type*} [PseudoMetricSpace E] [MeasurableSpace E] [OpensMeasurableSpace E]
+    {l : Filter ι} {Y : ∀ i, Ω i → E}
+    {Z : Ω' → E} (hY : ∀ i, AEMeasurable (Y i) (μ i)) (hZ : AEMeasurable Z μ')
+    (h : ∀ (g : E →ᵇ ℝ) (K : ℝ≥0), LipschitzWith K g →
+      Tendsto (fun i ↦ ∫ ω, g (Y i ω) ∂μ i) l (𝓝 (∫ ω, g (Z ω) ∂μ'))) :
+    TendstoInDistribution Y l Z μ μ' := by
+  rw [tendstoInDistribution_iff_forall_integral_rclike_tendsto ℝ hY hZ]
+  -- the lower bound, through Lipschitz approximations from below
+  have key (f : E →ᵇ ℝ) (ε : ℝ) (hε : 0 < ε) :
+      ∀ᶠ i in l, ∫ ω, f (Z ω) ∂μ' - ε < ∫ ω, f (Y i ω) ∂μ i := by
+    obtain ⟨g, hglip, hgf, hglow, hgt⟩ := f.exists_seq_lipschitzWith_le_tendsto
+    have hconv : Tendsto (fun n ↦ ∫ ω, g n (Z ω) ∂μ') atTop (𝓝 (∫ ω, f (Z ω) ∂μ')) :=
+      tendsto_integral_of_dominated_convergence (fun _ ↦ ‖f‖)
+        (fun n ↦ ((g n).continuous.measurable.comp_aemeasurable hZ).aestronglyMeasurable)
+        (integrable_const _) (fun n ↦ ae_of_all _ fun ω ↦ by
+          rw [Real.norm_eq_abs]
+          exact abs_le.2 ⟨hglow n _, (hgf n _).trans (f.apply_le_norm _)⟩)
+        (ae_of_all _ fun ω ↦ hgt (Z ω))
+    obtain ⟨n, hn⟩ := (hconv.eventually (lt_mem_nhds (sub_lt_self _ (half_pos hε)))).exists
+    filter_upwards [(h (g n) _ (hglip n)).eventually
+      (lt_mem_nhds (sub_lt_self _ (half_pos hε)))] with i hi
+    have : ∫ ω, g n (Y i ω) ∂μ i ≤ ∫ ω, f (Y i ω) ∂μ i :=
+      integral_mono ((g n).integrable _ |>.comp_aemeasurable (hY i))
+        ((f.integrable _).comp_aemeasurable (hY i)) fun ω ↦ hgf n _
+    linarith
+  refine fun f ↦ tendsto_order.2 ⟨fun a ha ↦ ?_, fun a ha ↦ ?_⟩
+  · filter_upwards [key f _ (sub_pos.2 ha)] with i hi
+    linarith
+  · filter_upwards [key (-f) _ (sub_pos.2 ha)] with i hi
+    simp only [FunLike.coe_neg, Pi.neg_apply, integral_neg] at hi
+    linarith
 
 /-- **Transfer by asymptotically equal Lipschitz expectations.** Along a countably generated
 filter, if `X i` converges in distribution to `Z` and, for every bounded Lipschitz test function

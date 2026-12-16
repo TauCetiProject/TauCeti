@@ -129,7 +129,7 @@ private theorem fderiv_fderiv_residual_apply (W : Submodule ℝ E) (ν : E) (w :
     (quadPart W w).contDiff.clm_apply contDiff_id
   rw [hu, fderiv_fderiv_add (by fun_prop) hq.contDiffAt, hlin, fderiv_fun_const,
     ContinuousLinearMap.fderiv_fderiv_apply_self]
-  simp only [Pi.zero_apply, zero_add, add_apply, ContinuousLinearMap.flip_apply, quadPart_apply,
+  simp only [zero_add, add_apply, ContinuousLinearMap.flip_apply, quadPart_apply,
     real_inner_self_eq_norm_sq, ← Finset.sum_add_distrib, ← add_smul, two_mul]
 
 /-- At a vector `c ⊥ W`, the residual difference pairs only with the weights:

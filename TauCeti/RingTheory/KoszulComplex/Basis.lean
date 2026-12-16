@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.ExteriorPower.Basis
+public import TauCeti.Data.Set.PowersetCard
 public import TauCeti.RingTheory.KoszulComplex.Basic
 import TauCeti.RingTheory.Ideal.Operations
 
@@ -70,13 +71,12 @@ theorem koszulDifferential_coord_exteriorPower_basis_of_mem {i : ι}
     {s : Set.powersetCard ι (n + 1)} (h : i ∈ s.val) :
     koszulDifferential (b.coord i) n (b.exteriorPower (n + 1) s) =
       ExteriorAlgebra.basisEraseSign i s.val •
-        b.exteriorPower n (Set.powersetCard.ofCard (s := s.val.erase i)
-          (by simp [Finset.card_erase_of_mem h, Set.powersetCard.card_eq])) := by
+        b.exteriorPower n (Set.powersetCard.eraseOfMem s h) := by
   apply Subtype.ext
   rw [coe_koszulDifferential_apply, ← _root_.ExteriorAlgebra.basis_eq_coe_basis,
     ExteriorAlgebra.contractLeft_coord_basis]
   simp only [h, ↓reduceIte, Submodule.coe_smul_of_tower]
-  rw [← _root_.ExteriorAlgebra.basis_eq_coe_basis, Set.powersetCard.val_ofCard]
+  rw [← _root_.ExteriorAlgebra.basis_eq_coe_basis, Set.powersetCard.val_eraseOfMem]
 
 /-- Contraction by the coordinate `bᵢ*` kills an exterior-basis vector whose index set does not
 contain `i`. -/
@@ -93,12 +93,10 @@ coordinate of `z` at `s`, up to the shuffle sign moving `i` to the front of `s`.
 theorem exteriorPower_basis_repr_koszulDifferential_coord (z : ⋀[R]^(n + 1) M)
     {i : ι} {s : Set.powersetCard ι (n + 1)} (h : i ∈ s.val) :
     (b.exteriorPower n).repr (koszulDifferential (b.coord i) n z)
-        (Set.powersetCard.ofCard (s := s.val.erase i)
-          (by simp [Finset.card_erase_of_mem h, Set.powersetCard.card_eq])) =
+        (Set.powersetCard.eraseOfMem s h) =
       ExteriorAlgebra.basisEraseSign i s.val • (b.exteriorPower (n + 1)).repr z s := by
   -- Both sides are linear in `z`; compare them on the exterior basis.
-  let t' : Set.powersetCard ι n := Set.powersetCard.ofCard (s := s.val.erase i)
-    (by simp [Finset.card_erase_of_mem h, Set.powersetCard.card_eq])
+  let t' : Set.powersetCard ι n := Set.powersetCard.eraseOfMem s h
   suffices hcoord : (b.exteriorPower n).coord t' ∘ₗ koszulDifferential (b.coord i) n =
       ExteriorAlgebra.basisEraseSign i s.val • (b.exteriorPower (n + 1)).coord s by
     simpa only [LinearMap.comp_apply, LinearMap.smul_apply, Module.Basis.coord_apply] using
@@ -108,17 +106,16 @@ theorem exteriorPower_basis_repr_koszulDifferential_coord (z : ⋀[R]^(n + 1) M)
     Module.Basis.repr_self, Finsupp.single_apply]
   by_cases hit : i ∈ t.val
   · rw [koszulDifferential_coord_exteriorPower_basis_of_mem b hit, map_zsmul_unit,
-      Module.Basis.repr_self, Finsupp.smul_apply, Finsupp.single_apply]
+      Module.Basis.repr_self, smul_apply, Finsupp.single_apply]
     -- Erasing `i` is injective on the index sets containing `i`.
-    have heq : (Set.powersetCard.ofCard (s := t.val.erase i)
-        (by simp [Finset.card_erase_of_mem hit, Set.powersetCard.card_eq]) = t') ↔ t = s := by
-      simp only [Subtype.ext_iff, t', Set.powersetCard.val_ofCard]
-      exact ⟨fun he ↦ Finset.erase_injOn' i hit h he, fun he ↦ by rw [he]⟩
+    have heq : t' = Set.powersetCard.eraseOfMem t hit ↔ s = t := by
+      simp only [Subtype.ext_iff, t', Set.powersetCard.val_eraseOfMem]
+      exact ⟨fun he ↦ (Finset.erase_injOn' i hit h he.symm).symm, fun he ↦ by rw [he]⟩
     by_cases hts : t = s
     · subst hts
       simp [t']
-    · simp [heq.not.mpr hts, hts]
-  · have hts : t ≠ s := fun hts ↦ hit (hts ▸ h)
+    · simp [heq.not.mpr (Ne.symm hts), Ne.symm hts]
+  · have hts : s ≠ t := fun hts ↦ hit (hts ▸ h)
     rw [koszulDifferential_coord_exteriorPower_basis_of_notMem b hit]
     simp [hts]
 
@@ -138,8 +135,7 @@ theorem mem_smul_top_iff_forall_koszulDifferential_coord_mem (b : Module.Basis �
   intro s
   obtain ⟨i, hi⟩ : s.val.Nonempty := Finset.card_pos.mp (by simp [Set.powersetCard.card_eq])
   have hmem := (b.exteriorPower n).mem_smul_top_iff.mp (h i)
-    (Set.powersetCard.ofCard (s := s.val.erase i) (by simp [Finset.card_erase_of_mem hi,
-      Set.powersetCard.card_eq]))
+    (Set.powersetCard.eraseOfMem s hi)
   rw [b.exteriorPower_basis_repr_koszulDifferential_coord z hi] at hmem
   -- The sign is a unit of `ℤ`, so it can be cancelled.
   have hsign := I.toAddSubgroup.zsmul_mem hmem (ExteriorAlgebra.basisEraseSign i s.val : ℤ)

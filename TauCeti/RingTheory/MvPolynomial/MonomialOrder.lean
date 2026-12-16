@@ -210,6 +210,17 @@ theorem toWithBotSyn_withBotDegree_le_toSyn_degree [CommSemiring R] (p : MvPolyn
   rw [withBotDegree_eq]
   split_ifs <;> simp [toWithBotSyn_apply_coe]
 
+/-- If two polynomials have distinct leading exponents, the `WithBot` degree of their
+difference bounds both of their `WithBot` degrees. -/
+theorem sup_withBotDegree_le_withBotDegree_sub_of_degree_ne [CommRing R]
+    {f g : MvPolynomial σ R} (hne : m.degree f ≠ m.degree g) :
+    m.toWithBotSyn (m.withBotDegree f) ⊔ m.toWithBotSyn (m.withBotDegree g) ≤
+      m.toWithBotSyn (m.withBotDegree (f - g)) := by
+  have hdiff := sub_ne_zero.mpr (ne_of_apply_ne m.degree hne)
+  simp only [sup_le_iff, m.withBotDegree_le_withBotDegree_iff_of_ne_zero _ hdiff]
+  rw [sub_eq_add_neg f g, m.degree_add_of_ne (by simpa using hne), degree_neg]
+  exact ⟨le_sup_left, le_sup_right⟩
+
 /-- If `q` has degree at most that of `f ≠ 0` and the same coefficient of `X^(deg f)`, then
 `f - q` has smaller degree than `f`. -/
 theorem withBotDegree_sub_lt [CommRing R] {f q : MvPolynomial σ R} (hf : f ≠ 0)

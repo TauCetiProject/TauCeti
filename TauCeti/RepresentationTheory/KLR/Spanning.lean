@@ -226,6 +226,28 @@ theorem iSup_crossingFiltration : ⨆ m, crossingFiltration P n m = ⊤ := by
     obtain ⟨j, hj⟩ := hb
     exact ⟨i + j, mul_mem_crossingFiltration hi hj⟩
 
+/-- A crossing word lies in the piece of the crossing filtration given by its length. -/
+theorem psi_prod_mem_crossingFiltration (ω : List (Fin (n - 1))) :
+    (ω.map (psi (P := P))).prod ∈ crossingFiltration P n ω.length := by
+  simpa using SetLike.list_prod_map_mem_graded (A := crossingFiltration P n) ω
+    (fun _ => 1) psi fun r _ => psi_mem_crossingFiltration r
+
+/-- Polynomials in the dots have no crossings. -/
+theorem orderedProdEval_y_mem_crossingFiltration (p : MvPolynomial (Fin n) k) :
+    orderedProdEval (y (P := P)) p ∈ crossingFiltration P n 0 :=
+  orderedProdEval_mem_of_weight_le (crossingFiltration P n) crossingFiltration_mono (w := 0)
+    (fun r => y_mem_crossingFiltration r) fun d _ => by simp [Finsupp.weight_apply]
+
+/-- A normal-form word `ψ_ω p(y) e(i)` lies in the piece of the crossing filtration given by
+the length of `ω`. -/
+theorem psi_prod_mul_orderedProdEval_mul_e_mem_crossingFiltration (ω : List (Fin (n - 1)))
+    (p : MvPolynomial (Fin n) k) (i : Fin n → I) :
+    (ω.map (psi (P := P))).prod * orderedProdEval y p * e i ∈
+      crossingFiltration P n ω.length := by
+  simpa using mul_mem_crossingFiltration (mul_mem_crossingFiltration
+    (psi_prod_mem_crossingFiltration ω) (orderedProdEval_y_mem_crossingFiltration p))
+    (e_mem_crossingFiltration i)
+
 /-! ### Normal-form words
 
 `normalSpan P n m` is spanned by the words `ψ_ω y^a e(i)` with at most `m` crossings, with every
@@ -420,6 +442,33 @@ private theorem psi_prod_mul_sub_mem_of_isReduced {ω ω' : List (Fin (n - 1))}
       (fun r _ _ hx => psi_mul_mem_normalSpan r hx) braidWord_lmul_psi_sub_mem_normalSpan hω hω'
       hprod hx
 
+private theorem normalSpan_le_crossingFiltration (m : ℕ) :
+    normalSpan P n m ≤ crossingFiltration P n m := by
+  refine Submodule.span_le.mpr ?_
+  rintro _ ⟨ω, hω, a, i, rfl⟩
+  exact crossingFiltration_mono hω
+    (psi_prod_mul_orderedProdEval_mul_e_mem_crossingFiltration ω _ i)
+
+/-- A non-reduced word of `m + 1` crossings lies in the `m`-th piece of the crossing
+filtration. -/
+theorem psi_prod_mem_crossingFiltration_of_not_isReduced {ω : List (Fin (n - 1))}
+    (hω : ¬(permCoxeterSystem n).IsReduced ω) {m : ℕ} (hm : ω.length = m + 1) :
+    (ω.map (psi (P := P))).prod ∈ crossingFiltration P n m := by
+  have h := psi_prod_mul_mem_of_not_isReduced (P := P) hω one_mem_normalSpan
+  rw [mul_one, hm, Nat.add_sub_cancel] at h
+  exact normalSpan_le_crossingFiltration m h
+
+/-- Two reduced words of `m + 1` crossings for the same permutation agree up to the `m`-th
+piece of the crossing filtration. -/
+theorem psi_prod_sub_psi_prod_mem_crossingFiltration_of_isReduced {ω ω' : List (Fin (n - 1))}
+    (hω : (permCoxeterSystem n).IsReduced ω) (hω' : (permCoxeterSystem n).IsReduced ω')
+    (hprod : (permCoxeterSystem n).wordProd ω = (permCoxeterSystem n).wordProd ω')
+    {m : ℕ} (hm : ω.length = m + 1) :
+    (ω.map (psi (P := P))).prod - (ω'.map psi).prod ∈ crossingFiltration P n m := by
+  have h := psi_prod_mul_sub_mem_of_isReduced (P := P) hω hω' hprod one_mem_normalSpan
+  rw [mul_one, mul_one, hm, Nat.add_sub_cancel] at h
+  exact normalSpan_le_crossingFiltration m h
+
 variable (P) in
 /-- The span of the words `ψ_(ω w) y^a e(i)` with `ℓ(w) ≤ m`. -/
 private def reducedSpan (ω : Equiv.Perm (Fin n) → List (Fin (n - 1))) (m : ℕ) :
@@ -496,18 +545,9 @@ theorem crossingFiltration_eq_span (ω : Equiv.Perm (Fin n) → List (Fin (n - 1
   refine le_antisymm ((crossingFiltration_le_normalSpan m).trans
     (normalSpan_le_reducedSpan ω hω hprod m)) (Submodule.span_le.mpr ?_)
   rintro _ ⟨w, hw, a, i, rfl⟩
-  have hψ : ((ω w).map (psi (P := P))).prod ∈ crossingFiltration P n (ω w).length := by
-    simpa using SetLike.list_prod_map_mem_graded (A := crossingFiltration P n) (ω w)
-      (fun _ => 1) psi fun r _ => psi_mem_crossingFiltration r
-  have hy : orderedProdEval (y (P := P)) (monomial a (1 : k)) ∈ crossingFiltration P n 0 := by
-    rw [orderedProdEval_monomial, one_smul]
-    simpa using SetLike.list_prod_ofFn_mem_graded (A := crossingFiltration P n) (fun _ => 0)
-      (fun r => y (P := P) r ^ a r) fun r => by
-        simpa using SetLike.pow_mem_graded (a r) (y_mem_crossingFiltration (P := P) r)
-  have hmem := mul_mem_crossingFiltration (mul_mem_crossingFiltration hψ hy)
-    (e_mem_crossingFiltration i)
-  refine crossingFiltration_mono ?_ hmem
-  rw [add_zero, add_zero, ← hω w, hprod]
+  refine crossingFiltration_mono ?_ (psi_prod_mul_orderedProdEval_mul_e_mem_crossingFiltration
+    (ω w) _ i)
+  rw [← hω w, hprod]
   exact hw
 
 /-- **Spanning.** For any choice of reduced expressions `ω w`, the elements
