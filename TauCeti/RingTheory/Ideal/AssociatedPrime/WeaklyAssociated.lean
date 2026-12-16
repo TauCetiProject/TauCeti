@@ -24,17 +24,17 @@ and it contains every element killing `x`.
 
 ## Main definitions
 
-* `IsWeaklyAssociatedPrime I M`: the ideal `I` is minimal among the primes containing the
+* `TauCeti.IsWeaklyAssociatedPrime I M`: the ideal `I` is minimal among the primes containing the
   annihilator of some element of `M`.
 
 ## Main results
 
-* `IsWeaklyAssociatedPrime.isPrime`: a weakly associated ideal is prime.
+* `TauCeti.IsWeaklyAssociatedPrime.isPrime`: a weakly associated ideal is prime.
 * `IsAssociatedPrime.isWeaklyAssociatedPrime`: associated primes are weakly associated.
-* `isWeaklyAssociatedPrime_iff_isAssociatedPrime`: over a Noetherian ring, the weakly associated
-  primes are the associated primes.
-* `eq_zero_of_forall_isWeaklyAssociatedPrime`: an element killed by some element outside each
-  weakly associated prime is zero.
+* `TauCeti.isWeaklyAssociatedPrime_iff_isAssociatedPrime`: over a Noetherian ring, the weakly
+  associated primes are the associated primes.
+* `TauCeti.eq_zero_of_forall_isWeaklyAssociatedPrime`: an element killed by some element outside
+  each weakly associated prime is zero.
 
 ## References
 
@@ -46,6 +46,8 @@ and it contains every element killing `x`.
 -/
 
 public section
+
+namespace TauCeti
 
 variable {R : Type*} [CommSemiring R] (I : Ideal R) (M : Type*) [AddCommMonoid M] [Module R M]
 
@@ -67,7 +69,7 @@ theorem IsWeaklyAssociatedPrime.isPrime (h : IsWeaklyAssociatedPrime I M) : I.Is
   exact hx.1.1
 
 /-- Every associated prime is weakly associated (Stacks, Tag 0589). -/
-theorem IsAssociatedPrime.isWeaklyAssociatedPrime (h : IsAssociatedPrime I M) :
+theorem _root_.IsAssociatedPrime.isWeaklyAssociatedPrime (h : IsAssociatedPrime I M) :
     IsWeaklyAssociatedPrime I M := by
   obtain ⟨x, hx⟩ := h.eq_radical_colon
   have := h.toIsPrime
@@ -95,3 +97,5 @@ theorem eq_zero_of_forall_isWeaklyAssociatedPrime {x : M}
   obtain ⟨⟨I, hI⟩⟩ := Ideal.nonempty_minimalPrimes hne
   obtain ⟨s, hsI, hs⟩ := h I ⟨x, hI⟩
   exact hsI (hI.1.2 (Submodule.mem_colon_singleton.mpr ((Submodule.mem_bot R).mpr hs)))
+
+end TauCeti
