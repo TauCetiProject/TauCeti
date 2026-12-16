@@ -553,6 +553,12 @@ theorem ConnectedPointedCoverClass.forgetPoint_mk (c : ConnectedPointedCover x n
     (mk c).forgetPoint = ConnectedCoverClass.mk c.forgetPoint :=
   (rfl)
 
+/-- Marking the label `i` of a chosen numbering of `c` and then forgetting the point, on
+isomorphism classes, gives back the class of `c`. -/
+theorem ConnectedPointedCoverClass.forgetPoint_mk_markLabel (c : ConnectedCover x n) (i : Fin n) :
+    (mk (c.numbering.markLabel i)).forgetPoint = ConnectedCoverClass.mk c :=
+  (rfl)
+
 /-- The forgetful triangle commutes: marking a label and then forgetting the point is forgetting
 the numbering. -/
 @[simp]
