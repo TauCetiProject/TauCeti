@@ -50,9 +50,10 @@ variable {p k}
 /-- `padicMap` extends the `p`-adic constants `ℤ_[p] → W(k)`. -/
 @[simp]
 theorem padicMap_algebraMap (z : ℤ_[p]) :
-    padicMap p k (algebraMap ℤ_[p] ℚ_[p] z) =
-      algebraMap (WittVector p k) K(p, k) (padicConstants p k z) :=
-  IsFractionRing.lift_algebraMap _ z
+    padicMap p k (z : ℚ_[p]) =
+      algebraMap (WittVector p k) K(p, k) (padicConstants p k z) := by
+  rw [← PadicInt.algebraMap_apply]
+  exact IsFractionRing.lift_algebraMap _ z
 
 variable [PerfectRing k p]
 
@@ -60,7 +61,8 @@ variable [PerfectRing k p]
 @[simp]
 theorem frobenius_padicMap (q : ℚ_[p]) : φ(p, k) (padicMap p k q) = padicMap p k q := by
   obtain ⟨a, b, -, rfl⟩ := IsFractionRing.div_surjective (A := ℤ_[p]) q
-  simp only [map_div₀, padicMap_algebraMap, frobenius_algebraMap, frobenius_padicConstants]
+  simp only [map_div₀, PadicInt.algebraMap_apply, padicMap_algebraMap, frobenius_algebraMap,
+    frobenius_padicConstants]
 
 end Domain
 
@@ -97,7 +99,7 @@ theorem frobenius_eq_self_iff_mem_range_padicMap {x : K(p, k)} :
   obtain ⟨z, hz⟩ := TauCeti.WittVector.frobenius_eq_self_iff.mp
     (hι (mul_left_cancel₀ (zpow_ne_zero _ hp0) h))
   exact ⟨(p : ℚ_[p]) ^ ((i : ℤ) - j) * algebraMap ℤ_[p] ℚ_[p] z, by
-    rw [map_mul, map_zpow₀, map_natCast, padicMap_algebraMap, hz]⟩
+    rw [map_mul, map_zpow₀, map_natCast, PadicInt.algebraMap_apply, padicMap_algebraMap, hz]⟩
 
 end Field
 
