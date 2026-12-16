@@ -115,7 +115,7 @@ theorem IsBipartite.neg_mem_spectrum (h : G.IsBipartite) {K : Type*} [CommRing K
   have h1 : spectrum K (-(G.adjMatrix K)) = spectrum K (G.adjMatrix K) := by
     have hu : (⟨D, D, hD, hD⟩ : (Matrix V V K)ˣ) * G.adjMatrix K *
         (⟨D, D, hD, hD⟩ : (Matrix V V K)ˣ)⁻¹ = -G.adjMatrix K := by
-      rw [Units.inv_mk, Units.val_mk, Units.val_mk]
+      rw [Units.inv_mk, Units.val_mk]
       exact hconj
     rw [← hu, spectrum.units_conjugate]
   have h2 : -μ ∈ spectrum K (-(G.adjMatrix K)) := by
@@ -152,7 +152,7 @@ private lemma sign_same_of_adjMatrix_mulVec_abs_eq {r : ℝ} {z : V → ℝ}
   classical
   have habs : ∑ u ∈ G.neighborFinset v, |z u|
       = |∑ u ∈ G.neighborFinset v, z u| := by
-          have h1 : ∑ u ∈ G.neighborFinset v, |z u| = r * |z v| :=
+    have h1 : ∑ u ∈ G.neighborFinset v, |z u| = r * |z v| :=
       sum_neighborFinset_eq_of_mulVec_eq_smul hAy v
     have hnn : 0 ≤ r * |z v| := nonneg_mul_abs_of_adjMatrix_mulVec_abs_eq hAy v
     have hr' : r * |z v| = |r| * |z v| := by rw [← abs_of_nonneg hnn, abs_mul, abs_abs]
