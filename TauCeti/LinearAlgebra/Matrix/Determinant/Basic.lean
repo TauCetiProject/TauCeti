@@ -58,6 +58,8 @@ changes the system matrix to `σ.mapMatrix G * A * G⁻¹`. Its determinant is m
   determinant.
 * `Matrix.det_eq_det_of_col_zero_eq_one`: a square matrix whose first column is constant `1` has
   the determinant of its consecutive row differences on the remaining columns.
+* `Matrix.det_eq_det_of_sum_row_eq_one`: a square matrix whose rows sum to `1` has the determinant
+  of the differences of its rows with the first row on the remaining columns.
 * `Matrix.det_of_sum_rows`: the determinant of a matrix whose rows are sums over finite sets is the
   sum, over the choices of one summand in each row, of the determinants of the resulting matrices.
 * `Matrix.det_submatrix_ne_zero_of_map`: a minor whose image under a ring homomorphism is nonzero
@@ -164,6 +166,31 @@ theorem det_eq_det_of_col_zero_eq_one (N : Matrix (Fin (n + 1)) (Fin (n + 1)) R)
     (B := of (Fin.cons (N 0) fun i => N i.succ - N i.castSucc)) (fun _ => 1) (fun _ => rfl)
     (fun _ _ => by simp), det_succ_column_zero, Fin.sum_univ_succ]
   simp [hN, submatrix]
+
+/-- **Subtracting the first row from the others.** If every row of a square matrix `N` sums to
+`1`, then `det N` is the determinant of the matrix of differences `N (i + 1) (j + 1) - N 0 (j + 1)`
+of its rows with the first row, on the remaining columns.
+
+After subtracting the first row from the others, the rows `1, …, n` sum to `0`. Replacing the first
+column by the sum of all columns then leaves `1` as the only nonzero entry of that column, in the
+first row, and the minor of that entry is the matrix of differences. -/
+theorem det_eq_det_of_sum_row_eq_one (N : Matrix (Fin (n + 1)) (Fin (n + 1)) R)
+    (hN : ∀ i, ∑ j, N i j = 1) :
+    N.det = (of fun i j : Fin n => N i.succ j.succ - N 0 j.succ).det := by
+  set B : Matrix (Fin (n + 1)) (Fin (n + 1)) R :=
+    of fun i j => Fin.cases (N 0 j) (fun l => N l.succ j - N 0 j) i
+  have hNB : N.det = B.det := by
+    refine det_eq_of_forall_row_eq_smul_add_const (Fin.cases 0 fun _ => 1) 0 rfl fun i j => ?_
+    induction i using Fin.cases <;> simp [B]
+  have hcol : (fun i => ∑ j, (1 : R) • B i j) = Pi.single 0 1 := by
+    funext i
+    induction i using Fin.cases with
+    | zero => simp [B, hN]
+    | succ l => simp [B, Finset.sum_sub_distrib, hN]
+  have hT := det_updateCol_sum B 0 fun _ => 1
+  rw [hcol, one_smul] at hT
+  rw [hNB, ← hT, det_succ_column_zero, Fin.sum_univ_succ]
+  simp [submatrix, B]
 
 end Matrix
 

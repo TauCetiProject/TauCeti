@@ -61,6 +61,8 @@ the coordinate `u` makes the form negative.
 * `TauCeti.dotProduct_mem`: a dot product of vectors with coordinates in a subsemiring lies in it.
 * `TauCeti.mul_dotProduct_eq_of_mulVec_eq_smul`: if `A *ᵥ x = a • x'` and `Aᵀ *ᵥ y' = b • y`,
   then `a * (x' ⬝ᵥ y') = b * (x ⬝ᵥ y)`.
+* `Matrix.dotProduct_smul_transpose_mul_self_mulVec`: the quadratic form of `a • (Xᵀ * X)`
+  is `a` times the sum of squares of the entries of `X *ᵥ v`.
 * `Matrix.star_smul_dotProduct_smul`: `(c x)* (c y) = c c* (x* y)`.
 * `Matrix.conjTranspose_mul_mul_apply`: an entry of `Aᴴ * M * B` pairs columns of `A` and `B`
   through `M`.
@@ -73,6 +75,8 @@ the coordinate `u` makes the form negative.
   `B - Gᴴ * A * G` is that of `B` minus that of `A` pulled back along `G`.
 * `Matrix.star_dotProduct_conjTranspose_mul_mulVec`: the sesquilinear form of `Aᴴ * B` pulls back
   the standard form along `A` and `B`.
+* `Matrix.star_mulVec_dotProduct`: moving a matrix across `⟨x, y⟩ = star x ⬝ᵥ y` replaces it
+  by its conjugate transpose.
 * `Matrix.star_mulVec_dotProduct_mulVec_of_conjTranspose_mul_eq`: if `Sᴴ * G₁ = G₂ * T`, then
   `star (S *ᵥ ξ) ⬝ᵥ (G₁ *ᵥ η) = star ξ ⬝ᵥ (G₂ *ᵥ (T *ᵥ η))`.
 * `Matrix.IsHermitian.star_dotProduct_mulVec_eq_mul_conjTranspose_of_mul_eq_smul_one`: if `G₂` is
@@ -149,6 +153,14 @@ theorem TauCeti.mul_dotProduct_eq_of_mulVec_eq_smul {m n R : Type*} [Fintype m] 
   rwa [hx, hy, dotProduct_comm x, dotProduct_comm y', smul_dotProduct, smul_dotProduct,
     dotProduct_comm y, eq_comm] at key
 
+/-- The quadratic form of a scaled column Gram matrix is the scaled sum of squares of the
+coordinates of the image vector. -/
+theorem Matrix.dotProduct_smul_transpose_mul_self_mulVec {m n R : Type*} [Fintype m] [Fintype n]
+    [CommSemiring R] (X : Matrix m n R) (a : R) (v : n → R) :
+    v ⬝ᵥ (a • (Xᵀ * X)) *ᵥ v = a * ∑ i, (X *ᵥ v) i ^ 2 := by
+  rw [smul_mulVec, dotProduct_smul, ← mulVec_mulVec, dotProduct_transpose_mulVec]
+  simp [dotProduct, sq]
+
 /-! ### Sesquilinear and star identities -/
 
 /-- Scaling both arguments of the sesquilinear form `(x, y) ↦ star x ⬝ᵥ y` by `c` multiplies it
@@ -205,6 +217,13 @@ theorem Matrix.star_dotProduct_conjTranspose_mul_mulVec {k l₁ l₂ α : Type*}
     (B : Matrix k l₂ α) (x : l₁ → α) (y : l₂ → α) :
     star x ⬝ᵥ (Aᴴ * B) *ᵥ y = star (A *ᵥ x) ⬝ᵥ B *ᵥ y := by
   rw [← mulVec_mulVec, dotProduct_mulVec, star_mulVec]
+
+/-- Moving a matrix across the form `⟨x, y⟩ = star x ⬝ᵥ y` replaces it by its conjugate transpose:
+`star (M *ᵥ x) ⬝ᵥ y = star x ⬝ᵥ (Mᴴ *ᵥ y)`. -/
+theorem Matrix.star_mulVec_dotProduct {m n α : Type*} [Fintype m] [Fintype n]
+    [NonUnitalSemiring α] [StarRing α] (M : Matrix m n α) (x : n → α) (y : m → α) :
+    star (M *ᵥ x) ⬝ᵥ y = star x ⬝ᵥ (Mᴴ *ᵥ y) := by
+  rw [star_mulVec, ← dotProduct_mulVec]
 
 /-- If `Sᴴ * G₁ = G₂ * T`, then `T` is the right adjoint of `S` between the sesquilinear forms of
 `G₁` and `G₂`: `star (S *ᵥ ξ) ⬝ᵥ (G₁ *ᵥ η) = star ξ ⬝ᵥ (G₂ *ᵥ (T *ᵥ η))`. -/

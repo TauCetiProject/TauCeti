@@ -37,6 +37,8 @@ smoothness, Hölder, and Lipschitz regularity of coefficient fields live in
   its members have `λ ≤ Λ`; `TauCeti.PDE.toEuclideanCLM_mem_ellipticCLMSet_iff` and
   `TauCeti.PDE.uniformlyEllipticOn_of_forall_toEuclideanCLM_mem` relate it to uniform ellipticity.
 * `TauCeti.PDE.UniformlyEllipticOn.mono_constants`: weakening constants preserves the predicate.
+* `TauCeti.PDE.UniformlyEllipticOn.inv_smul_of_le_mul`: dividing the coefficient field by `λ`
+  normalizes the ellipticity constants to `1` and `Λ / λ`.
 * `TauCeti.PDE.UniformlyEllipticOn.mono_set`: restriction to a smaller domain preserves the
   predicate.
 * `TauCeti.PDE.UniformlyEllipticOn.congr`: replace a coefficient field by one that agrees

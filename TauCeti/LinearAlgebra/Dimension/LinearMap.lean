@@ -17,6 +17,8 @@ import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 
 * `LinearMap.rank_equiv_comp_comp`: composing a linear map `f : M →ₗ[R] N` with linear
   equivalences on either side does not change its rank.
+* `LinearMap.lift_rank_semilinearEquiv_comp_comp`: the same for semilinear equivalences, for a
+  ring automorphism `σ` and its inverse `σ'`, across universes.
 * `LinearMap.exists_smul_mem_range_of_rank_eq`: over an integral domain `R`, a linear map
   `f : M →ₗ[R] N` into a finite-rank module `N` (`Module.rank R N < Cardinal.aleph0`) whose range
   has full rank (`Module.rank R (LinearMap.range f) = Module.rank R N`) has torsion cokernel, i.e.,
@@ -35,11 +37,31 @@ variable {R M M' : Type*} {N N' : Type v} [Semiring R] [AddCommMonoid M] [Module
   [AddCommMonoid M'] [Module R M'] [AddCommMonoid N] [Module R N] [AddCommMonoid N']
   [Module R N']
 
+section Semilinear
+
+universe u₁ u₂
+
+variable {N₁ : Type u₁} {N₂ : Type u₂} [AddCommMonoid N₁] [Module R N₁] [AddCommMonoid N₂]
+  [Module R N₂] {σ σ' : R →+* R} [RingHomInvPair σ σ'] [RingHomInvPair σ' σ]
+
+/-- Composing a linear map with semilinear equivalences on both sides, for a ring automorphism `σ`
+and its inverse `σ'`, does not change its rank, even across universes. -/
+theorem lift_rank_semilinearEquiv_comp_comp (e₁ : M' ≃ₛₗ[σ] M) (e₂ : N₁ ≃ₛₗ[σ'] N₂)
+    (f : M →ₗ[R] N₁) :
+    Cardinal.lift.{u₁} (e₂.toLinearMap ∘ₛₗ f ∘ₛₗ e₁.toLinearMap).rank =
+      Cardinal.lift.{u₂} f.rank := by
+  rw [rank, rank, range_comp, range_comp_of_range_eq_top _ e₁.range]
+  let e := e₂.submoduleMap (range f)
+  exact (lift_rank_eq_of_equiv_equiv σ' e.toAddEquiv
+    (Function.bijective_iff_has_inverse.2 ⟨σ, fun _ ↦ RingHomInvPair.comp_apply_eq₂,
+      fun _ ↦ RingHomInvPair.comp_apply_eq⟩) fun r m ↦ map_smulₛₗ e r m).symm
+
+end Semilinear
+
 /-- Composing a linear map with linear equivalences on both sides does not change its rank. -/
 theorem rank_equiv_comp_comp (e₁ : M' ≃ₗ[R] M) (e₂ : N ≃ₗ[R] N') (f : M →ₗ[R] N) :
     (e₂.toLinearMap ∘ₗ f ∘ₗ e₁.toLinearMap).rank = f.rank := by
-  rw [rank, rank, range_comp, range_comp_of_range_eq_top _ e₁.range]
-  exact e₂.rank_map_eq _
+  simpa using lift_rank_semilinearEquiv_comp_comp e₁ e₂ f
 
 /-- Over an integral domain `R`, if `f : M →ₗ[R] N` is a linear map into a finite-rank module `N`
 (`Module.rank R N < Cardinal.aleph0`) with `Module.rank R (LinearMap.range f) = Module.rank R N`,
