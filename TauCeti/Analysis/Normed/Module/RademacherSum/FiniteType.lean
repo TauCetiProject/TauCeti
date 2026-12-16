@@ -127,8 +127,10 @@ theorem finiteTypeTwoConstant_monotone : Monotone (finiteTypeTwoConstant E) := b
   let f : Fin m → Fin n := Fin.castLE hmn
   have hf : Function.Injective f := Fin.castLE_injective hmn
   have he : ‖WithLp.toLp 2 (Function.extend f y 0)‖ = ‖WithLp.toLp 2 y‖ := by
-    exact (LinearIsometry.piLpExtendByZero 2 ℤ E (Fin.castLEEmb hmn)).norm_map
-      (WithLp.toLp 2 y)
+    simpa [LinearIsometry.piLpExtendByZero, LinearMap.coe_withLpMap,
+      WithLp.map, Function.ExtendByZero.linearMap, Function.ExtendByZero.hom, f] using
+      (LinearIsometry.piLpExtendByZero 2 ℤ E (Fin.castLEEmb hmn)).norm_map
+        (WithLp.toLp 2 y)
   have h := rademacherSecondMoment_le_finiteTypeTwoConstant_mul (Function.extend f y 0)
   rwa [rademacherSecondMoment_extend_zero hf y, he] at h
 
