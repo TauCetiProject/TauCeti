@@ -165,6 +165,12 @@ theorem mem_smulStabilizer {g : G} :
     g ∈ μ.smulStabilizer G ↔ MeasurePreserving (g • ·) μ μ :=
   Iff.rfl
 
+/-- Membership in the stabilizer in terms of the pushforward by the action. -/
+theorem mem_smulStabilizer_iff_map_eq {g : G} :
+    g ∈ μ.smulStabilizer G ↔ μ.map (g • ·) = μ := by
+  rw [mem_smulStabilizer]
+  exact ⟨fun hg ↦ hg.map_eq, fun hg ↦ ⟨measurable_const_smul g, hg⟩⟩
+
 /-- A subgroup lies in the stabilizer exactly when it preserves the measure. -/
 theorem le_smulStabilizer_iff {U : Subgroup G} :
     U ≤ μ.smulStabilizer G ↔ SMulInvariantMeasure U X μ := by
@@ -221,8 +227,7 @@ theorem isClosed_smulStabilizer [TopologicalSpace G] [FirstCountableTopology G]
     [IsFiniteMeasure μ] : IsClosed (μ.smulStabilizer G : Set G) := by
   have h : (μ.smulStabilizer G : Set G) = {g : G | μ.map (g • ·) = μ} := by
     ext g
-    rw [SetLike.mem_coe, mem_smulStabilizer, Set.mem_ofPred_eq]
-    exact ⟨fun hg ↦ hg.map_eq, fun hg ↦ ⟨(continuous_const_smul g).measurable, hg⟩⟩
+    exact mem_smulStabilizer_iff_map_eq
   rw [h]
   exact μ.isClosed_setOf_map_smul_eq_self
 

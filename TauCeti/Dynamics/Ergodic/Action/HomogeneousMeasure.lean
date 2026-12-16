@@ -52,7 +52,7 @@ section DenseOrbit
 
 variable (G) [OpensMeasurableSpace X] [ContinuousConstSMul G X] [ErgodicSMul G X μ]
 
-/-- Almost every orbit meets a given open set of positive measure. -/
+/-- For an ergodic action, almost every orbit meets a given open set of positive measure. -/
 theorem MeasureTheory.ae_exists_smul_mem_of_isOpen {s : Set X} (hs : IsOpen s)
     (hμs : μ s ≠ 0) : ∀ᵐ x ∂μ, ∃ g : G, g • x ∈ s := by
   let A := {x : X | ∃ g : G, g • x ∈ s}
@@ -73,7 +73,8 @@ theorem MeasureTheory.ae_exists_smul_mem_of_isOpen {s : Set X} (hs : IsOpen s)
   exact fun x hx ↦ ⟨1, by rwa [one_smul]⟩
 
 open TopologicalSpace in
-/-- For a second-countable space, almost every orbit has closure equal to the support.
+/-- For an ergodic action with continuous translations on a second-countable space,
+almost every orbit has closure equal to the support.
 The acting group need not be countable. -/
 theorem MeasureTheory.ae_closure_orbit_eq_support [SecondCountableTopology X] :
     ∀ᵐ x ∂μ, closure (orbit G x) = μ.support := by
@@ -148,7 +149,7 @@ theorem MeasureTheory.Measure.HasClosedHomogeneousOrbit.ae_orbit_connectedSmulSt
     ∀ᵐ y ∂μ, orbit (μ.connectedSmulStabilizer G) y = μ.support := by
   obtain ⟨L, x, -, -, hL, hc, hμ, hp⟩ := Measure.hasClosedHomogeneousOrbit_def.mp h
   have : SMulInvariantMeasure L X μ :=
-    ⟨fun g _ hs ↦ (hp g).measure_preimage hs.nullMeasurableSet⟩
+    Measure.le_smulStabilizer_iff.mp fun g hg ↦ Measure.mem_smulStabilizer.mpr (hp ⟨g, hg⟩)
   have hle := Measure.le_connectedSmulStabilizer (μ := μ) (U := L)
   exact Measure.ae_orbit_eq_support_of_support_subset_orbit hle
     (Measure.support_subset_of_isClosed hc (μ := μ) hμ)
@@ -240,11 +241,12 @@ theorem HasClosedHomogeneousOrbit.of_measure_singleton_ne_zero [T1Space X]
   have hU : IsConnected (U : Set G) := isConnected_iff_connectedSpace.mpr inferInstance
   refine Measure.hasClosedHomogeneousOrbit_def.mpr ⟨U.topologicalClosure, x,
     U.le_topologicalClosure, U.isClosed_topologicalClosure,
-    isConnected_iff_connectedSpace.mp hU.closure, ?_, ?_, ?_⟩
+    isConnected_iff_connectedSpace.mp (by rw [Subgroup.topologicalClosure_coe]; exact hU.closure),
+    ?_, ?_, ?_⟩
   · rw [ho]
     exact isClosed_singleton
   · rw [ho]
-    exact mem_ae_iff.mp ha
+    exact mem_ae_iff.mp (show ({x} : Set X) ∈ ae μ from ha)
   · intro g
     refine (MeasurePreserving.id μ).congr (measurable_const_smul g) ?_
     filter_upwards [ha] with y hy
