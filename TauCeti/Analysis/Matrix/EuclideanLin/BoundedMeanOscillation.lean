@@ -155,11 +155,7 @@ theorem vmoModulus_toEuclideanCLM_inv_smul_le {a : X → Matrix ι ι ℝ} {lam 
     (hlam : 0 < lam)
     (h : vmoModulus (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) μ r ≤ ENNReal.ofReal (lam * δ)) :
     vmoModulus (fun x => toEuclideanCLM (𝕜 := ℝ) ((lam⁻¹ • a) x)) μ r ≤ ENNReal.ofReal δ := by
-  have hlam' : 0 ≤ lam⁻¹ := (inv_pos.2 hlam).le
-  rw [toEuclideanCLM_smul_apply, vmoModulus_const_smul, Real.eNorm_of_nonneg hlam']
-  calc ENNReal.ofReal lam⁻¹ * vmoModulus (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) μ r
-      ≤ ENNReal.ofReal lam⁻¹ * ENNReal.ofReal (lam * δ) := by gcongr
-    _ = ENNReal.ofReal δ := by
-      rw [← ENNReal.ofReal_mul hlam', inv_mul_cancel_left₀ hlam.ne']
+  rw [toEuclideanCLM_smul_apply]
+  exact vmoModulus_inv_smul_le hlam (h.trans_eq (ENNReal.ofReal_mul hlam.le))
 
 end Matrix
