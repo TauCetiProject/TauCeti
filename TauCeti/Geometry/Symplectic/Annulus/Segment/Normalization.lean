@@ -13,6 +13,7 @@ import Mathlib.Analysis.Calculus.ContDiff.Operations
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Stage
 import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Calculus.Splice
+import TauCeti.Geometry.Symplectic.Annulus.Collar.Normalization
 import TauCeti.Geometry.Symplectic.Annulus.Segment.JetRemoval
 import TauCeti.Geometry.Symplectic.Annulus.Segment.Straightening
 import TauCeti.Geometry.Symplectic.Annulus.Strip.Normalization
@@ -54,6 +55,13 @@ collars pointwise, injective on the strip with invertible differential there; su
 map maps the strip onto itself (`TauCeti.bijOn_univ_prod_Icc_of_add_int_of_injOn`) and the square
 onto itself.
 
+Preceded by `TauCeti.exists_isotopy_eq_self_on_strip_collars`, whose deformation keeps the segment
+fixed, this deforms a diffeomorphism of the strip fixing both boundary lines and the segment
+`{0} × [0, 1]` pointwise, that is a diffeomorphism of the square fixing its boundary pointwise,
+into one equal to the identity near the boundary of the square, through maps fixing the boundary
+of the square pointwise (`TauCeti.exists_isotopy_eq_self_near_strip_collars_and_segments`). The
+two families are joined by `TauCeti.exists_contDiff_join_three`, with a constant middle stage.
+
 In the proof that a diffeomorphism of the closed annulus preserving orientation and each boundary
 component is isotopic to the identity, this is the step between
 `TauCeti.exists_isotopy_eq_self_on_strip_collars`, which makes the map the identity near the
@@ -66,6 +74,9 @@ which applies to diffeomorphisms of the square equal to the identity near the bo
   diffeomorphism of the strip fixing the collars and the segment `{0} × [0, 1]` into one equal to
   the identity near the segments and the collars, through maps restricting to bijections of the
   square.
+* `TauCeti.exists_isotopy_eq_self_near_strip_collars_and_segments`: the deformation of a
+  diffeomorphism of the strip fixing both boundary lines and the segment `{0} × [0, 1]` into one
+  equal to the identity near them, an isotopy of the square relative to its boundary.
 
 ## References
 
@@ -243,5 +254,89 @@ theorem exists_isotopy_eq_self_near_strip_segments_of_eq_self_on_collars {n : �
   · -- At time `1` both stages are complete.
     simp only [stageTime_one (by norm_num : 0 < 2), stageTime_one (by norm_num : 1 < 2)]
     exact stripSegmentStraightening_one_of_eq_one (spliceCutoff_div_eq_one hε hp)
+
+/-! ### Normalizing near the collars and the segments -/
+
+/-- The maps through which the combined deformation runs: maps of the plane commuting with the
+deck translations, fixing both boundary lines of the strip and the segment `{0} × [0, 1]`
+pointwise, mapping the strip bijectively onto itself, with invertible differential at every point
+of the strip. -/
+private structure IsSquareMap (f : ℝ × ℝ → ℝ × ℝ) : Prop where
+  add_int : ∀ (p : ℝ × ℝ) (k : ℤ), f (p + ((k : ℝ), 0)) = f p + ((k : ℝ), 0)
+  mk_zero : ∀ x : ℝ, f (x, 0) = (x, 0)
+  mk_one : ∀ x : ℝ, f (x, 1) = (x, 1)
+  zero_mk : ∀ y ∈ Icc (0 : ℝ) 1, f (0, y) = (0, y)
+  bijOn : BijOn f (univ ×ˢ Icc 0 1) (univ ×ˢ Icc 0 1)
+  isInvertible : ∀ p ∈ univ ×ˢ Icc (0 : ℝ) 1, (fderiv ℝ f p).IsInvertible
+
+/-- **Normalizing a diffeomorphism of the strip near the boundary of the square.** Let `h` be a
+`C^(n + 2)` map of the plane, `n ≥ 1`, commuting with the deck translations `(x, y) ↦ (x + k, y)`,
+fixing both boundary lines `y = 0` and `y = 1` of the strip `ℝ × [0, 1]` and the segment
+`{0} × [0, 1]` pointwise, mapping the strip injectively into itself, with invertible differential
+at every point of the strip. For every `η > 0` there is a family `H_t` of maps, jointly `C^n` in
+the time and the point, from `H_0 = h` to a map `H_1` which is the identity at the points of the
+strip in the collars `y ≤ δ` and `y ≥ 1 - δ` and in the bands `|x - round x| ≤ δ` around the
+segments `ℤ × [0, 1]`, for some `δ > 0`, such that every `H_t`, `t ∈ [0, 1]`, commutes with the
+deck translations, fixes both lines and the segment `{0} × [0, 1]` pointwise, maps the strip
+bijectively onto itself with invertible differential at every point of the strip, and agrees with
+`h` at the points `(x, y)` with `η ≤ y ≤ 1 - η` and `|x - round x| ≥ η`. -/
+theorem exists_isotopy_eq_self_near_strip_collars_and_segments {n : ℕ∞} (hn : 1 ≤ n)
+    {h : ℝ × ℝ → ℝ × ℝ} (hh : ContDiff ℝ (n + 2) h)
+    (hper : ∀ (p : ℝ × ℝ) (k : ℤ), h (p + ((k : ℝ), 0)) = h p + ((k : ℝ), 0))
+    (h₀ : ∀ x : ℝ, h (x, 0) = (x, 0)) (h₁ : ∀ x : ℝ, h (x, 1) = (x, 1))
+    (hseg : ∀ y ∈ Icc (0 : ℝ) 1, h (0, y) = (0, y))
+    (hmaps : MapsTo h (univ ×ˢ Icc 0 1) (univ ×ˢ Icc 0 1)) (hinj : InjOn h (univ ×ˢ Icc 0 1))
+    (hinv : ∀ p ∈ univ ×ˢ Icc (0 : ℝ) 1, (fderiv ℝ h p).IsInvertible) {η : ℝ} (hη : 0 < η) :
+    ∃ (H : ℝ → ℝ × ℝ → ℝ × ℝ) (δ : ℝ), 0 < δ ∧ (ContDiff ℝ n fun q : ℝ × ℝ × ℝ ↦ H q.1 q.2) ∧
+      H 0 = h ∧
+      (∀ t ∈ Icc (0 : ℝ) 1,
+        (∀ (p : ℝ × ℝ) (k : ℤ), H t (p + ((k : ℝ), 0)) = H t p + ((k : ℝ), 0)) ∧
+        (∀ x : ℝ, H t (x, 0) = (x, 0)) ∧ (∀ x : ℝ, H t (x, 1) = (x, 1)) ∧
+        (∀ y ∈ Icc (0 : ℝ) 1, H t (0, y) = (0, y)) ∧
+        BijOn (H t) (univ ×ˢ Icc 0 1) (univ ×ˢ Icc 0 1) ∧
+        (∀ p ∈ univ ×ˢ Icc (0 : ℝ) 1, (fderiv ℝ (H t) p).IsInvertible) ∧
+        ∀ p : ℝ × ℝ, η ≤ p.2 → p.2 ≤ 1 - η → η ≤ |p.1 - round p.1| → H t p = h p) ∧
+      ∀ p ∈ (univ ×ˢ Icc 0 1 : Set (ℝ × ℝ)),
+        p.2 ≤ δ ∨ 1 - δ ≤ p.2 ∨ |p.1 - round p.1| ≤ δ → H 1 p = p := by
+  have hn1 : ((n + 1 : ℕ∞) : WithTop ℕ∞) = n + 1 := by norm_cast
+  have h1 : (1 : ℝ) ∈ Icc (0 : ℝ) 1 := right_mem_Icc.2 zero_le_one
+  -- First make `h` the identity on collars of the two lines, keeping the segment fixed.
+  obtain ⟨A, δ₁, hδ₁, hAc, hA0, hA, hA1⟩ := exists_isotopy_eq_self_on_strip_collars
+    (n := n + 1) le_add_self (by rwa [hn1, add_assoc, one_add_one_eq_two]) hper h₀ h₁ hmaps
+    hinj hinv hη
+  rw [hn1] at hAc
+  have hQA (s : ℝ) (hs : s ∈ Icc (0 : ℝ) 1) : IsSquareMap (A s) ∧
+      ∀ p : ℝ × ℝ, η ≤ p.2 → p.2 ≤ 1 - η → η ≤ |p.1 - round p.1| → A s p = h p := by
+    obtain ⟨hper', h₀', h₁', hbij, hinv', hband, hfix⟩ := hA s hs
+    exact ⟨⟨hper', h₀', h₁', hfix 0 hseg, hbij, hinv'⟩, fun p hp₁ hp₂ _ ↦ hband p hp₁ hp₂⟩
+  obtain ⟨hs₁, -⟩ := hQA 1 h1
+  -- Then make `A 1` the identity near the segments, keeping the collars fixed.
+  obtain ⟨C, δ₂, hδ₂, hCc, hC0, hC, hC1⟩ :=
+    exists_isotopy_eq_self_near_strip_segments_of_eq_self_on_collars hn
+      (hAc.uncurry_left (f := A) 1) hs₁.add_int hs₁.zero_mk hδ₁ hA1 hs₁.bijOn.mapsTo
+      hs₁.bijOn.injOn hs₁.isInvertible hη
+  -- The second family fixes the collars, hence both lines, and agrees with `A 1` far from the
+  -- segments.
+  have hQC (s : ℝ) (hs : s ∈ Icc (0 : ℝ) 1) : IsSquareMap (C s) ∧
+      ∀ p : ℝ × ℝ, η ≤ p.2 → p.2 ≤ 1 - η → η ≤ |p.1 - round p.1| → C s p = h p := by
+    obtain ⟨hper', hseg', hcol, hbij, -, hinv', hfar⟩ := hC s hs
+    exact ⟨⟨hper', fun x ↦ hcol _ ⟨mem_univ _, le_rfl, zero_le_one⟩ (Or.inl hδ₁.le),
+      fun x ↦ hcol _ ⟨mem_univ _, zero_le_one, le_rfl⟩ (Or.inr (sub_le_self _ hδ₁.le)), hseg',
+      hbij, hinv'⟩, fun p hp₁ hp₂ hp₃ ↦ by rw [hfar p hp₃, (hQA 1 h1).2 p hp₁ hp₂ hp₃]⟩
+  -- Join the two families, through the constant family at `A 1`.
+  obtain ⟨H, hHc, hH0, hH1, hH⟩ := exists_contDiff_join_three (B := fun _ ↦ A 1)
+    (Q := fun f ↦ IsSquareMap f ∧
+      ∀ p : ℝ × ℝ, η ≤ p.2 → p.2 ≤ 1 - η → η ≤ |p.1 - round p.1| → f p = h p)
+    (hAc.of_le le_self_add)
+    ((hAc.comp (contDiff_const.prodMk contDiff_snd)).of_le le_self_add) hCc rfl hC0.symm
+    hQA (fun _ _ ↦ hQA 1 h1) hQC
+  refine ⟨H, min δ₁ δ₂, lt_min hδ₁ hδ₂, hHc, hH0.trans hA0, fun t _ ↦ ?_, fun p hp hpδ ↦ ?_⟩
+  · obtain ⟨hs, hfar⟩ := hH t
+    exact ⟨hs.add_int, hs.mk_zero, hs.mk_one, hs.zero_mk, hs.bijOn, hs.isInvertible, hfar⟩
+  · rw [hH1]
+    rcases hpδ with hpδ | hpδ | hpδ
+    · exact (hC 1 h1).2.2.1 p hp (Or.inl (hpδ.trans (min_le_left _ _)))
+    · exact (hC 1 h1).2.2.1 p hp (Or.inr ((sub_le_sub_left (min_le_left _ _) 1).trans hpδ))
+    · exact hC1 p hp (hpδ.trans (min_le_right _ _))
 
 end TauCeti
