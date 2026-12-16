@@ -8,7 +8,6 @@ module
 public import TauCeti.Combinatorics.TopologicalCombinatorics.Cells
 import TauCeti.Data.Fin.Tuple.Spacing
 import Mathlib.Data.Fin.Tuple.Sort
-import Mathlib.Data.Fintype.BigOperators
 
 /-!
 # Counting Kuhn cells
