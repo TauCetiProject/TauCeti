@@ -11,10 +11,15 @@ public import Mathlib.Order.Minimal
 /-!
 # Maximal connected unipotent subgroups
 
-In the unit group of a finite-dimensional real normed algebra, a strict inclusion
-of closed connected subgroups gives a strict inclusion of Lie algebras.
-Finite dimension bounds the length of such a chain. Hence every closed connected
-unipotent subgroup of a subgroup `L` lies in a maximal one, even if `L` is not closed.
+Let `ρ` represent a group `G` in the units of a real normed algebra. Unipotence
+means that each image under `ρ` is unipotent. For the existence theorem, `ρ`
+is a closed embedding and the algebra is finite-dimensional. Then strict inclusion
+of closed connected subgroups induces strict inclusion of the Lie algebras of
+their images. The dimension bounds the length of any such chain.
+
+`Subgroup.exists_maximalUnipotent` extends a closed connected unipotent subgroup
+to a maximal one inside `L`, even if `L` is not closed.
+`Subgroup.MaximalUnipotent.map` carries maximality to the image subgroup.
 -/
 
 public section
@@ -43,7 +48,8 @@ structure IsClosedConnectedUnipotent (V : Subgroup G) (ρ : G →* Rˣ) (L : Sub
 abbrev MaximalUnipotent (V : Subgroup G) (ρ : G →* Rˣ) (L : Subgroup G) : Prop :=
   Maximal (fun W : Subgroup G ↦ W.IsClosedConnectedUnipotent ρ L) V
 
-/-- Every closed connected unipotent subgroup of `L` lies in a maximal one. -/
+/-- If `ρ` is a closed embedding into the units of a finite-dimensional real normed
+algebra, every closed connected `ρ`-unipotent subgroup of `L` lies in a maximal one. -/
 theorem exists_maximalUnipotent {A : Type*} [NormedRing A] [NormedAlgebra ℝ A]
     [FiniteDimensional ℝ A] {ρ : G →* Aˣ} (U : Subgroup G) [ConnectedSpace U]
     (hρ : IsClosedEmbedding ρ) (hUL : U ≤ L)
