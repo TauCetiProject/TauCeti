@@ -489,6 +489,9 @@ lemma trans_B : (P.trans Q).B = P.preimage Q.B := (rfl)
 @[simp]
 lemma trans_Z : (P.trans Q).Z = P.preimage Q.Z := (rfl)
 
+/-- The larger subobject of a composite presentation lies below that of the outer one. -/
+lemma trans_Z_le : (P.trans Q).Z ≤ P.Z := P.preimage_le_Z Q.Z
+
 @[simp]
 lemma π_trans : (P.trans Q).π = P.preimageπ Q.Z ≫ Q.π := π_ofEpi _ _ _
 
