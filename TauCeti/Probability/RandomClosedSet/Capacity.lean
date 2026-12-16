@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
-public import TauCeti.MeasureTheory.Constructions.BorelSpace.Fell
+public import TauCeti.MeasureTheory.Constructions.BorelSpace.Fell.Basic
 import Mathlib.MeasureTheory.Measure.Real
 
 /-!

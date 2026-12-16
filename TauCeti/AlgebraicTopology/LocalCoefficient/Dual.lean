@@ -42,6 +42,8 @@ transpose of the twisted Morse boundary of `f` with coefficients in `L` on an or
   reversed path is the dual map of transport along the path.
 * `TauCeti.LocalCoefficientSystem.eval_transport_transport_dual`: transport in the dual system and
   in `L` preserve the evaluation pairing.
+* `TauCeti.LocalCoefficientSystem.dual_map_hom_apply`: a morphism `γ` of the fundamental groupoid
+  acts on a linear form by precomposition with the action of `γ⁻¹` on `L`.
 
 ## References
 
@@ -113,5 +115,16 @@ theorem eval_transport_transport_dual {x y : X} (γ : Path.Homotopic.Quotient x 
   rw [transport_dual]
   -- The transported form evaluates `φ` on transport of `transport L γ a` back along `γ`.
   exact congrArg (Module.Dual.eval R _ · φ) ((transport L γ).symm_apply_apply a)
+
+/-- A morphism `γ` of the fundamental groupoid acts on the dual system by precomposition with the
+action of its inverse on `L`. -/
+theorem dual_map_hom_apply {x y : FundamentalGroupoid X} (γ : x ⟶ y)
+    (φ : Module.Dual R (L.obj x)) :
+    (L.dual.map γ).hom φ = φ ∘ₗ (L.map (CategoryTheory.inv γ)).hom := by
+  -- The reversed path class is a right inverse of `γ` (`Path.Homotopic.Quotient.trans_symm`),
+  -- hence its groupoid inverse.
+  rw [CategoryTheory.IsIso.inv_eq_of_hom_inv_id (Path.Homotopic.Quotient.trans_symm γ), dual_map]
+  exact LinearMap.ext fun a ↦
+    (LinearMap.dualMap_apply _ φ a).trans (congrArg φ (transport_apply L _ a))
 
 end TauCeti.LocalCoefficientSystem
