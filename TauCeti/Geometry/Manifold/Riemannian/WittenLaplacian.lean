@@ -85,8 +85,8 @@ boundaryless manifold the Witten-harmonic functions are exactly the multiples of
 oscillator.
 
 The realization of `Δ_t` as a self-adjoint operator on square-integrable forms is in
-`TauCeti.Geometry.Manifold.Riemannian.L2Form.Laplacian.Witten`, for which this file also provides
-`d_t^*` and `Δ_t` on compactly supported forms
+`TauCeti.Geometry.Manifold.Riemannian.L2Form.Laplacian.Witten.Basic`, for which this file also
+provides `d_t^*` and `Δ_t` on compactly supported forms
 (`TauCeti.compactlySupportedForms.wittenCodifferential`,
 `TauCeti.compactlySupportedForms.wittenLaplacian`); its spectral analysis as `t → ∞` is not
 treated here.

@@ -157,7 +157,8 @@ def diagonalPMap : E →ₗ.[𝕜] E where
         rw [← _root_.map_add]
         congr 1
         ext i
-        simp only [lp.coeFn_add, Pi.add_apply, Submodule.coe_add, inner_add_right, mul_add]
+        simp only [FunLike.coe_add, Pi.add_apply, lp.coe_mk, Submodule.coe_add, inner_add_right,
+          mul_add]
       map_smul' a x := by
         rw [RingHom.id_apply, ← _root_.map_smul]
         congr 1
@@ -193,6 +194,7 @@ theorem mem_diagonalPMap_domain_of_hasFiniteSupport {x : E}
 theorem repr_diagonalPMap_apply (x : (b.diagonalPMap c).domain) (i : ι) :
     b.repr (b.diagonalPMap c x) i = c i * ⟪b i, (x : E)⟫_𝕜 := by
   rw [diagonalPMap_apply_eq_repr_symm, LinearIsometryEquiv.apply_symm_apply]
+  rfl
 
 /-- Pairing `b.diagonalPMap c x` with the basis vector `b i` gives `c i * ⟪b i, x⟫`. -/
 @[simp]

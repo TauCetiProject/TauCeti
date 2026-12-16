@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 public import TauCeti.Geometry.Manifold.Morse.Bott.Basic
+public import TauCeti.Topology.Connected.ComponentFamily
 public import TauCeti.Topology.ConnectedComponents
 import Mathlib.GroupTheory.GroupAction.Blocks
 import TauCeti.Geometry.Manifold.Morse.Bott.Lemma
@@ -37,7 +38,9 @@ The index set is what the Morse–Bott inequalities sum over: each critical comp
 the Poincaré polynomial of its piece, with coefficients twisted by the orientation of its negative
 normal bundle, multiplied by `t` to the power of its index.
 
-So the pieces are pairwise disjoint and cover the critical set
+So the images of the pieces are the family of connected components of the critical set
+(`TauCeti.IsMorseBottFamily.isComponentFamily`, see `TauCeti.IsComponentFamily`): the pieces are
+pairwise disjoint and cover the critical set
 (`TauCeti.IsMorseBottFamily.pairwise_disjoint_range`, `TauCeti.IsMorseBottFamily.iUnion_range`),
 each critical point lies on exactly one of them
 (`TauCeti.IsMorseBottFamily.existsUnique_mem_range`), so pieces through a common point have the
@@ -155,20 +158,27 @@ theorem range_subset_criticalPoints (a : ι) : range (i a) ⊆ criticalPoints I 
   rintro _ ⟨s, rfl⟩
   exact (h.isNondegenerateCriticalSubmanifold a).mem_criticalPoints s
 
-/-- The pieces cover exactly the critical set. -/
-theorem iUnion_range : ⋃ a, range (i a) = criticalPoints I f :=
-  (iUnion_subset h.range_subset_criticalPoints).antisymm h.criticalPoints_subset_iUnion_range
-
-/-- A point is critical exactly when it lies on some piece. -/
-theorem mem_criticalPoints_iff : x ∈ criticalPoints I f ↔ ∃ a, x ∈ range (i a) := by
-  rw [← h.iUnion_range, mem_iUnion]
-
 /-- The image of a piece is the connected component of the critical set through any of its
 points. -/
 theorem range_eq_connectedComponentIn_of_mem (a : ι) (hx : x ∈ range (i a)) :
     range (i a) = connectedComponentIn (criticalPoints I f) x := by
   obtain ⟨s, rfl⟩ := hx
   exact h.range_eq_connectedComponentIn a s
+
+/-- The images of the pieces are the family of connected components of the critical set. -/
+theorem isComponentFamily : IsComponentFamily (criticalPoints I f) fun a ↦ range (i a) where
+  nonempty a := have := h.nonempty a; range_nonempty (i a)
+  eq_connectedComponentIn a _ hx := h.range_eq_connectedComponentIn_of_mem a hx
+  injective := h.range_injective
+  subset_iUnion := h.criticalPoints_subset_iUnion_range
+
+/-- The pieces cover exactly the critical set. -/
+theorem iUnion_range : ⋃ a, range (i a) = criticalPoints I f :=
+  h.isComponentFamily.iUnion_eq
+
+/-- A point is critical exactly when it lies on some piece. -/
+theorem mem_criticalPoints_iff : x ∈ criticalPoints I f ↔ ∃ a, x ∈ range (i a) := by
+  rw [← h.iUnion_range, mem_iUnion]
 
 /-- Every connected component of the critical set is the image of a piece. -/
 theorem exists_range_eq_connectedComponentIn (hx : x ∈ criticalPoints I f) :
@@ -177,23 +187,16 @@ theorem exists_range_eq_connectedComponentIn (hx : x ∈ criticalPoints I f) :
   exact ⟨a, h.range_eq_connectedComponentIn_of_mem a ha⟩
 
 /-- Distinct pieces are disjoint. -/
-theorem pairwise_disjoint_range : Pairwise (Disjoint on fun a ↦ range (i a)) := by
-  intro a b hab
-  exact disjoint_left.2 fun x hxa hxb ↦ hab (h.range_injective
-    ((h.range_eq_connectedComponentIn_of_mem a hxa).trans
-      (h.range_eq_connectedComponentIn_of_mem b hxb).symm))
+theorem pairwise_disjoint_range : Pairwise (Disjoint on fun a ↦ range (i a)) :=
+  h.isComponentFamily.pairwise_disjoint
 
 /-- Each critical point lies on exactly one piece. -/
-theorem existsUnique_mem_range (hx : x ∈ criticalPoints I f) : ∃! a, x ∈ range (i a) := by
-  obtain ⟨a, ha⟩ := h.mem_criticalPoints_iff.1 hx
-  refine ⟨a, ha, fun b hb ↦ ?_⟩
-  by_contra hba
-  exact disjoint_left.1 (h.pairwise_disjoint_range hba) hb ha
+theorem existsUnique_mem_range (hx : x ∈ criticalPoints I f) : ∃! a, x ∈ range (i a) :=
+  h.isComponentFamily.existsUnique_mem hx
 
 /-- Two pieces passing through the same point have the same index. -/
-theorem eq_of_apply_eq {a b : ι} {s : S a} {s' : S b} (hss' : i a s = i b s') : a = b := by
-  by_contra hab
-  exact disjoint_left.1 (h.pairwise_disjoint_range hab) (mem_range_self s) ⟨s', hss'.symm⟩
+theorem eq_of_apply_eq {a b : ι} {s : S a} {s' : S b} (hss' : i a s = i b s') : a = b :=
+  h.isComponentFamily.eq_of_mem (mem_range_self s) ⟨s', hss'.symm⟩
 
 /-- On a compact manifold a Morse–Bott family has finitely many pieces. -/
 theorem finite [CompactSpace M] : Finite ι :=
@@ -202,10 +205,8 @@ theorem finite [CompactSpace M] : Finite ι :=
     range_nonempty (i a)
 
 /-- Each piece is closed, as a connected component of the closed critical set. -/
-theorem isClosed_range [IsManifold I 1 M] (a : ι) : IsClosed (range (i a)) := by
-  obtain ⟨s⟩ := h.nonempty a
-  rw [h.range_eq_connectedComponentIn a s]
-  exact (isClosed_criticalPoints (h.contMDiff.of_le (by simp))).connectedComponentIn
+theorem isClosed_range [IsManifold I 1 M] (a : ι) : IsClosed (range (i a)) :=
+  h.isComponentFamily.isClosed (isClosed_criticalPoints (h.contMDiff.of_le (by simp))) a
 
 /-- Each piece is preconnected, since its image is a connected component of the critical set. -/
 theorem preconnectedSpace (a : ι) : PreconnectedSpace (S a) := by

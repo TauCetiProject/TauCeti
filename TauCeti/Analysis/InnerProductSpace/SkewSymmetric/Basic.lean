@@ -49,9 +49,10 @@ finite dimension a skew-symmetric linear map `f` has a nonzero kernel vector, si
   `P s = ⟪u, s⟫ u + ⟪v, s⟫ v` is symmetric.
 * `TauCeti.apply_eq_self_of_apply_eq_inner_smul_add`,
   `TauCeti.apply_apply_eq_apply_of_apply_eq_inner_smul_add`,
-  `TauCeti.comp_eq_comp_of_apply_eq_inner_smul_add`: for a skew-symmetric `J`, the projection
-  `P s = ⟪u, s⟫ u + ⟪J u, s⟫ J u` onto the complex line of a unit vector `u` fixes `u`, and when
-  `J² = -1` it is idempotent and commutes with `J`.
+  `TauCeti.comp_eq_comp_of_apply_eq_inner_smul_add`,
+  `TauCeti.apply_smul_add_smul_eq_self_of_apply_eq_inner_smul_add`: for a skew-symmetric `J`, the
+  projection `P s = ⟪u, s⟫ u + ⟪J u, s⟫ J u` onto the complex line of a unit vector `u` fixes `u`,
+  and when `J² = -1` it is idempotent, commutes with `J` and fixes every `p u + q J u`.
 * `OrthonormalBasis.sum_smul_apply_eq_neg_sum_smul`: a skew-symmetric linear map `A` moves across
   a sum over an orthonormal basis, `∑ₖ G(bₖ) • Φ(A bₖ) = -∑ₖ G(A bₖ) • Φ(bₖ)`.
 
@@ -265,7 +266,7 @@ Let `J` be a skew-adjoint endomorphism of a real inner product space, for instan
 by `i` read through a real isometry onto a complex inner product space, and `u` a unit vector. The
 projection onto the line `ℂ u = ℝ u ⊕ ℝ J u` is `P s = ⟪u, s⟫ u + ⟪J u, s⟫ J u`; it is symmetric
 (`TauCeti.inner_apply_eq_inner_apply_of_apply_eq_inner_smul_add`) and fixes `u`, and when
-`J² = -1` it is idempotent and commutes with `J`. -/
+`J² = -1` it is idempotent, commutes with `J` and fixes the whole line. -/
 
 variable {J : E →L[ℝ] E} (hJ : ∀ a b, ⟪J a, b⟫_ℝ = -⟪a, J b⟫_ℝ) {u : E} {P : E →L[ℝ] E}
   (hP : ∀ s, P s = ⟪u, s⟫_ℝ • u + ⟪J u, s⟫_ℝ • J u)
@@ -298,6 +299,16 @@ theorem comp_eq_comp_of_apply_eq_inner_smul_add (hJJ : ∀ s, J (J s) = -s) :
   rw [hJ, hJ, hJJ]
   simp only [inner_neg_right]
   module
+
+/-- The projection `P s = ⟪u, s⟫ u + ⟪J u, s⟫ J u` onto the complex line of a unit vector `u`, for
+a skew-adjoint `J` with `J² = -1`, fixes every vector `p u + q J u` of that line. -/
+theorem apply_smul_add_smul_eq_self_of_apply_eq_inner_smul_add (hJJ : ∀ s, J (J s) = -s)
+    (hu : ‖u‖ = 1) (p q : ℝ) : P (p • u + q • J u) = p • u + q • J u := by
+  have hPu := apply_eq_self_of_apply_eq_inner_smul_add hJ hP hu
+  have hPJu : P (J u) = J u := by
+    rw [← ContinuousLinearMap.comp_apply, comp_eq_comp_of_apply_eq_inner_smul_add hJ hP hJJ,
+      ContinuousLinearMap.comp_apply, hPu]
+  rw [map_add, map_smul, map_smul, hPu, hPJu]
 
 end ComplexLine
 

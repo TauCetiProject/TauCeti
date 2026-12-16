@@ -41,6 +41,8 @@ those of `TauCeti.gradedStringGram m N`.
 * `Matrix.Grading.map`: the image of a grading under a ring homomorphism.
 * `Matrix.Grading.unitaryGroupEquiv`: `U(J)` read in the coordinates of the grading, as the
   unitary group of the graded Gram matrix.
+* `TauCeti.splitGramGrading`: the canonical grading of `splitGram ϱ (middleGram N)` by
+  `(X, 2ϱ + 1, N, 0)` along `(gradedSplitEquiv X ϱ).symm`.
 
 ## Main results
 
@@ -299,3 +301,22 @@ end Unitary
 end Grading
 
 end Matrix
+
+namespace TauCeti
+
+/-- For an odd string length `2 * ϱ + 1`, the split Gram matrix
+`splitGram ϱ (middleGram (κ := X) N)` carries a canonical grading by `(X, 2 * ϱ + 1, N, 0)` along
+`(gradedSplitEquiv X ϱ).symm`. -/
+def splitGramGrading {R : Type*} [Zero R] [One R] [Neg R] (X : Type*) [DecidableEq X] (ϱ : ℕ)
+    (N : R) :
+    (splitGram ϱ (middleGram (κ := X) N)).Grading X (2 * ϱ + 1) N 0 where
+  indexEquiv := (gradedSplitEquiv X ϱ).symm
+  gram_eq := by
+    rw [← reindex_gradedGram (R := R) (X := X) ϱ N, Matrix.reindex_apply]
+
+/-- The index identification of `splitGramGrading` is `(gradedSplitEquiv X ϱ).symm`. -/
+@[simp] theorem splitGramGrading_indexEquiv {R : Type*} [Zero R] [One R] [Neg R]
+    (X : Type*) [DecidableEq X] (ϱ : ℕ) (N : R) :
+    (splitGramGrading X ϱ N).indexEquiv = (gradedSplitEquiv X ϱ).symm := (rfl)
+
+end TauCeti

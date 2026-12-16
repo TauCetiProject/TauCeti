@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.IsoLocus
 import TauCeti.AlgebraicGeometry.Blowup.Point.ExceptionalCurve
 import TauCeti.AlgebraicGeometry.Blowup.Regular
 import TauCeti.AlgebraicGeometry.Blowup.Restriction
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.DivisorialPart
 import TauCeti.AlgebraicGeometry.IdealSheaf.FiniteLength
 import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
 import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
@@ -26,9 +27,11 @@ closed points, each regular of dimension two, makes `I` invertible: there is a r
 (`AlgebraicGeometry.Scheme.IdealSheafData.exists_isRegularPointTower_isEffectiveCartier_comap`).
 
 This is Zariski's principalization of ideals on a regular surface by quadratic transformations.
-By the universal property of blowing up, the top of such a tower maps to the blowup of `X` along
-`I`; this is how blowups of a regular surface in ideals cosupported at closed points are dominated
-by successive point blowups, as in the construction of common resolutions of regular models.
+On a regular Noetherian integral scheme of dimension at most two, a nonzero ideal sheaf is the
+product of an effective Cartier divisor and an ideal sheaf supported at finitely many regular
+surface points. Applying the finite-support result to the second factor principalizes the whole
+ideal. The universal property of blowing up then gives a map from the top of the tower to the
+blowup along the original ideal, as needed in constructing common resolutions of regular models.
 
 ## Implementation notes
 
@@ -53,6 +56,11 @@ effective Cartier (`TauCeti.AlgebraicGeometry.BlowupTower.isEffectiveCartier_com
 * `AlgebraicGeometry.Scheme.IdealSheafData.exists_isRegularPointTower_isEffectiveCartier_comap`:
   finitely many blowups at regular surface points make an ideal cosupported at finitely many such
   points invertible.
+* `exists_isRegularPointTower_isEffectiveCartier_comap_of_topologicalKrullDim_le_two`:
+  principalization of nonzero ideal sheaves on regular Noetherian integral schemes of dimension
+  at most two.
+* `AlgebraicGeometry.Scheme.IdealSheafData.exists_isRegularPointTower_factor_blowup`:
+  the blowup along such an ideal is dominated by a finite tower of regular point blowups.
 
 ## References
 
@@ -62,6 +70,10 @@ effective Cartier (`TauCeti.AlgebraicGeometry.BlowupTower.isEffectiveCartier_com
   factorization*, Publ. Math. IHÉS 36 (1969), Lemma 21.2.
 * C. Huneke, I. Swanson, *Integral Closure of Ideals, Rings, and Modules*, London Math. Soc.
   Lecture Note Ser. 336, Cambridge University Press, 2006, Chapter 14.
+* [The Stacks Project, Lemma 54.4.3](https://stacks.math.columbia.edu/tag/0C5H), principalization
+  on regular surfaces.
+* [The Stacks Project, Lemma 54.17.1](https://stacks.math.columbia.edu/tag/0C5R), factoring
+  modifications via principalization.
 -/
 
 public section
@@ -320,5 +332,40 @@ theorem exists_isRegularPointTower_isEffectiveCartier_comap [IsLocallyNoetherian
     rw [← ENat.natCast_toNat (hlen x).ne]
     exact Nat.cast_le.mpr (hN ⟨x, hx, rfl⟩)
   exact isPrincipalizable_of_ncard_le N _ I hI hN le_rfl
+
+/-- On a regular Noetherian integral scheme of dimension at most two, the pullback of a nonzero
+ideal sheaf along some finite tower of closed regular point blowups is an effective Cartier
+divisor. -/
+theorem exists_isRegularPointTower_isEffectiveCartier_comap_of_topologicalKrullDim_le_two
+    [IsIntegral X] [IsNoetherian X] [IsRegular X]
+    (hX : topologicalKrullDim X ≤ 2) {I : X.IdealSheafData} (hI : I ≠ ⊥) :
+    ∃ (n : ℕ) (Y : Scheme.{u}) (T : BlowupTower X n Y),
+      BlowupTower.IsRegularPointTower X T ∧ (I.comap T.toBase).IsEffectiveCartier := by
+  obtain ⟨D, J, hD, rfl, hcodim⟩ := exists_isEffectiveCartier_mul_eq hI
+  have hdim (p : X) (hp : p ∈ J.support) : ringKrullDim (X.presheaf.stalk p) = 2 := by
+    have hco : Order.coheight p = 2 := le_antisymm
+      (WithBot.coe_le_coe.mp ((TauCeti.coheight_le_topologicalKrullDim p).trans hX)) (hcodim p hp)
+    rw [ringKrullDim_stalk_eq_coheight, hco]
+    norm_num
+  have hfin : (J.support : Set X).Finite :=
+    J.support.isClosed.finite_of_subset_closedPoints fun _ hp ↦
+      Scheme.isClosed_singleton_of_ringKrullDim_stalk_eq J.support.isClosed (n := 2)
+        (by decide) hdim hp
+  obtain ⟨n, Y, T, hT, hJ⟩ :=
+    J.exists_isRegularPointTower_isEffectiveCartier_comap hfin (fun _ _ ↦ inferInstance) hdim
+  refine ⟨n, Y, T, hT, ?_⟩
+  rw [comap_mul]
+  exact TauCeti.isEffectiveCartier_mul (T.isEffectiveCartier_comap_toBase hD) hJ
+
+/-- Every blowup along a nonzero ideal sheaf on a regular Noetherian integral scheme of dimension
+at most two is dominated by a finite tower of closed regular point blowups. -/
+theorem exists_isRegularPointTower_factor_blowup
+    [IsIntegral X] [IsNoetherian X] [IsRegular X]
+    (hX : topologicalKrullDim X ≤ 2) {I : X.IdealSheafData} (hI : I ≠ ⊥) :
+    ∃ (n : ℕ) (Y : Scheme.{u}) (T : BlowupTower X n Y) (h : Y ⟶ I.blowup),
+      BlowupTower.IsRegularPointTower X T ∧ h ≫ I.blowupToBase = T.toBase := by
+  obtain ⟨n, Y, T, hT, hcart⟩ :=
+    exists_isRegularPointTower_isEffectiveCartier_comap_of_topologicalKrullDim_le_two hX hI
+  exact ⟨n, Y, T, I.blowupLift T.toBase hcart, hT, I.blowupLift_blowupToBase T.toBase hcart⟩
 
 end AlgebraicGeometry.Scheme.IdealSheafData

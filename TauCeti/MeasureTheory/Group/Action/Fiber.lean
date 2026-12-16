@@ -12,7 +12,9 @@ public import Mathlib.MeasureTheory.Measure.Prod
 
 Integrate the measure of the parameters that send each point into a fixed set.
 A uniform bound on those fibers gives a bound for the product of two measures.
-Only the set of pairs that enter the fixed set needs to be measurable.
+The fixed set `S`, the parameter set `D` and the set of pairs that enter `S` must
+be measurable. The bounds also require measurability of `B`. The action itself
+need not be jointly measurable.
 -/
 
 public section

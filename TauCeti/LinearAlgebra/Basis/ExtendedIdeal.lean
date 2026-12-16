@@ -52,6 +52,8 @@ determinant of an `A`-valued matrix coordinatewise.
 
 * `LinearMap.apply_sum_smul_mem_map_algebraMap_iff`: `φ (∑ j, x j • v j) ∈ J A` exactly when every
   row of the coefficient matrix applied to `x` lies in `J`.
+* `LinearMap.range_le_smul_top_iff_forall_toMatrix_mem`: a linear map between modules with finite
+  bases takes values in `J M` exactly when its coefficient matrix has entries in `J`.
 * `Module.Basis.notMem_span_algebraMap_of_repr_eq_one`: an element with a coordinate equal to `1`
   is not a multiple of the image of a nonunit scalar.
 * `Module.Basis.quotient_repr_mk`: the coordinates of a class are the classes of the coordinates.
@@ -98,6 +100,17 @@ theorem apply_sum_smul_mem_map_algebraMap_iff (v : Basis κ R V) (b : Basis ι R
     (φ : V →ₗ[R] A) (J : Ideal R) (x : κ → R) :
     φ (∑ j, x j • v j) ∈ J.map (algebraMap R A) ↔ ∀ i, (toMatrix v b φ *ᵥ x) i ∈ J := by
   rw [Ideal.mem_map_algebraMap_iff, b.mem_smul_top_iff, toMatrix_mulVec_eq_repr]
+
+/-- **Values in `J M` through the coefficient matrix.** For bases `v` of `V` and `b` of `M` and an
+ideal `J` of `R`, a linear map `φ : V →ₗ[R] M` takes values in `J M` exactly when every entry of
+its coefficient matrix `LinearMap.toMatrix v b φ` lies in `J`. -/
+theorem range_le_smul_top_iff_forall_toMatrix_mem {M : Type*} [AddCommMonoid M] [Module R M]
+    (v : Basis κ R V) (b : Basis ι R M) (φ : V →ₗ[R] M) (J : Ideal R) :
+    range φ ≤ J • (⊤ : Submodule R M) ↔ ∀ i j, toMatrix v b φ i j ∈ J := by
+  rw [range_eq_map, ← v.span_eq, Submodule.map_span, Submodule.span_le, ← Set.range_comp,
+    Set.range_subset_iff]
+  simp only [Function.comp_apply, SetLike.mem_coe, b.mem_smul_top_iff, toMatrix_apply]
+  exact forall_comm
 
 end Coordinates
 
