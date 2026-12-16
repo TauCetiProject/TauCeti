@@ -190,6 +190,7 @@ theorem groupAlgebraBaseChangeK0_exactK0OfFamily (i : I) :
   rw [h1]
   exact groupAlgebraBaseChangeK0_of_ofModule
 
+omit [PerfectField k] in
 /-- **The members of the base-changed family are simple.** Each `S i` is a
 Schurian simple module over the perfect field `k`, so its scalar extension is
 simple by absolute simplicity
@@ -207,7 +208,7 @@ theorem isSimpleModule_baseChangeSimpleFamily
   have hsi : IsSimpleModule k[G] (repOfSimple S i).asModule :=
     IsSimpleModule.congr (ofModuleAsModuleLinearEquiv (k := k) (G := G) (S i : Type u))
   exact @Representation.isSimpleModule_asModule_baseChange_of_finrank_end_eq_one
-    k L G (RestrictScalars k k[G] (S i : Type u)) _ _ _ _ _ _
+    k L G (RestrictScalars k k[G] (S i : Type u)) _ _ _ _ _
     (RestrictScalars.module k k[G] (S i : Type u)) hfin (repOfSimple S i) hsi (hEnd i)
 
 omit [PerfectField k] [∀ (i : I), IsSimpleModule k[G] (S i : Type u)] in
@@ -294,16 +295,18 @@ theorem finrank_intertwiningMap_baseChange_repOfSimple_eq_zero
     Module.finrank L (Representation.IntertwiningMap
         (Representation.baseChange L (repOfSimple S i))
         (Representation.baseChange L (repOfSimple S j))) = 0 := by
-  have hfin_src : @Module.Finite k (RestrictScalars k k[G] (S i : Type u)) _ _
+  have _hfin_src : @Module.Finite k (RestrictScalars k k[G] (S i : Type u)) _ _
       (RestrictScalars.module k k[G] (S i : Type u)) :=
     @Module.Finite.trans k k[G] (S i : Type u) _ _ _ _
       (Module.restrictScalars k k[G] (S i : Type u)) _
       (IsScalarTower.restrictScalars k k[G] (S i : Type u)) _ _
   have hbc := @Representation.finrank_intertwiningMap_baseChange k L G
     (RestrictScalars k k[G] (S i : Type u)) (RestrictScalars k k[G] (S j : Type u))
-    _ _ _ _ _ _ (RestrictScalars.module k k[G] (S i : Type u)) hfin_src _
+    _ _ _ _ _ _ (RestrictScalars.module k k[G] (S i : Type u)) _
     (RestrictScalars.module k k[G] (S j : Type u))
     (repOfSimple S i) (repOfSimple S j)
+    (inferInstanceAs (Module.Finite k[G]
+      (Representation.ofModule (k := k) (G := G) (S i : Type u)).asModule))
   exact hbc.trans (finrank_intertwiningMap_repOfSimple_eq_zero S hnoniso hij)
 
 omit [PerfectField k] in
@@ -342,6 +345,7 @@ theorem intertwiningMap_baseChange_repOfSimple_eq_zero
   rw [hfin] at hpos
   exact lt_irrefl 0 hpos
 
+omit [PerfectField k] in
 /-- **Distinct members of the base-changed family stay nonisomorphic.**
 Intertwiner dimensions are unchanged by scalar extension
 (`Representation.finrank_intertwiningMap_baseChange`), and intertwiners
@@ -396,6 +400,7 @@ local instance : IsArtinianRing k[G] := IsArtinianRing.of_finite k k[G]
 finite-dimensional algebra over a field. -/
 local instance : IsArtinianRing L[G] := IsArtinianRing.of_finite L L[G]
 
+omit [PerfectField k] in
 /-- The coordinate functionals are compatible with scalar extension: the
 `L`-coordinate at a base-changed simple, composed with the base-change map
 on `G₀`, is the `k`-coordinate at the original simple. Both sides agree on
@@ -431,6 +436,7 @@ theorem toIntLinearMap_jordanHolderCoordinate_comp_baseChange
       hSimple _ hpair i j
   rw [hcoordL, jordanHolderCoordinate_exactK0OfFamily S hnoniso i j]
 
+omit [PerfectField k] in
 /-- **Scalar extension preserves Jordan--Hölder coordinates.** For every
 class `x` of `G₀(k[G])`, the multiplicity of the base-changed simple
 `L ⊗[k] S i` in the scalar extension of `x` equals the multiplicity of
@@ -504,6 +510,7 @@ theorem jordanHolderCoordinate_of_fgModuleCatOfBaseChangeModule
   intro i _
   rw [map_zsmul, map_zsmul, groupAlgebraBaseChangeK0_exactK0OfFamily, exactK0OfFamily_apply]
 
+omit [PerfectField k] in
 /-- **A simple module receiving a surjection from a scalar extension of a
 `k[G]`-module is isomorphic to a member of the base-changed family.**
 The class of the scalar extension has Jordan--Hölder coordinate at least
@@ -920,6 +927,7 @@ theorem exists_baseChange_surjective_of_isSimpleModule
   exists_baseChange_surjective_of_isSimpleModule_aux hT (fun _x _y ↦ rfl) (fun _a _z ↦ rfl)
 
 
+omit [PerfectField k] in
 /-- **Scalar extension preserves exhaustive simple families**: the scalar
 extension of an exhaustive Schurian simple family over a perfect field is
 an exhaustive simple family over any extension field. -/
@@ -934,6 +942,7 @@ theorem isExhaustiveSimpleFamily_baseChangeSimpleFamily
   exact exists_linearEquiv_baseChangeSimpleFamily_of_surjective S hnoniso hexh hEnd hT
     N₀ Φ hΦ
 
+omit [PerfectField k] in
 /-- **The §2.3 bijection over the algebraic closure**: the scalar extension
 of an exhaustive Schurian simple family over a perfect field `k` to the
 algebraic closure of `k` is again an exhaustive simple family, hence (with
