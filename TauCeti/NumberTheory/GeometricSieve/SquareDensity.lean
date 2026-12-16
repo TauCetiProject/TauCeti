@@ -26,7 +26,7 @@ Then there is a constant `C`, depending only on `f`, such that for every prime `
 estimate that makes the Euler products `∏_p (1 - μ_p(p² ∣ f))` of squarefree sieves converge. It
 is applied to the discriminants of binary quartic and binary cubic forms in
 `TauCeti.NumberTheory.BinaryQuartic.DiscriminantDensity` and
-`TauCeti.NumberTheory.ArithmeticStatistics.CubicDiscriminantDensity`.
+`TauCeti.NumberTheory.ArithmeticStatistics.Cubic.DiscriminantDensity`.
 
 Sort the zeros of `f` modulo `p²` by their reductions `a` modulo `p`: those above `a` are the zero
 lifts `MvPolynomial.zeroLifts f p 1 a`, and there are none unless `f(a) ≡ 0 (mod p)`. The zeros
