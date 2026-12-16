@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Manifold.CurvePairing
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
 import TauCeti.Geometry.Manifold.ChartedSpace
+import TauCeti.Geometry.Symplectic.Manifold.AreaHom
 import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Regularity
 import TauCeti.Topology.Perfect
 
@@ -192,18 +193,9 @@ theorem exists_addMonoidHom_forall_pos_embeddedCurveClass (hσ : SmoothTwoForm.T
         closedFormHomologyPeriod σ ((uliftIntHomologyIso (TopCat.of X) 2).hom.hom A) = 0 →
         area A = 0) ∧
       ∀ S : Set X, IsEmbeddedPseudoholomorphicImage J S → 0 < area (embeddedCurveClass J S) := by
-  let φ : secondHomology X →+ ((singularChains ℤ).obj (TopCat.of X)).homology 2 :=
-    (uliftIntHomologyIso (TopCat.of X) 2).hom.hom.toAddMonoidHom
-  let area : secondHomology X →+ ℝ := -(closedFormHomologyPeriod σ).comp φ
-  -- The codomain of `uliftIntHomologyIso` is `((singularChains ℤ).obj X).homology 2` only up to
-  -- unfolding, so `AddMonoidHom.comp_apply` does not fire; the value of `area` is unfolded here,
-  -- once, by definition of the negation and the composite.
-  have harea (A : secondHomology X) :
-      area A = -closedFormHomologyPeriod σ ((uliftIntHomologyIso (TopCat.of X) 2).hom.hom A) :=
-    rfl
-  refine ⟨area, fun A hA ↦ ?_, fun S hS ↦ ?_⟩
-  · rw [harea, hA, neg_zero]
-  · rw [harea, neg_pos]
+  refine ⟨areaHom σ, fun A hA ↦ ?_, fun S hS ↦ ?_⟩
+  · rw [areaHom_apply, hA, neg_zero]
+  · rw [areaHom_apply, neg_pos]
     exact closedFormHomologyPeriod_embeddedCurveClass_neg hσ hS
 
 /-- **The empty configuration is the only one in class zero.** If a closed two-form tames `J`, a
