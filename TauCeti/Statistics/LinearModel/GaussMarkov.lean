@@ -7,8 +7,11 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.LeastSquares.Basic
 public import TauCeti.Statistics.LinearModel.Aitken
+import TauCeti.Analysis.InnerProductSpace.Adjoint
 import TauCeti.Analysis.InnerProductSpace.LeastSquares.Estimable
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
+import TauCeti.Analysis.InnerProductSpace.Projection.CompAdjoint
+import TauCeti.Probability.Moments.Covariance.Basic
 
 /-!
 # The Gauss–Markov theorem
@@ -21,25 +24,31 @@ and the least-squares estimator `⟪a, P_L Y⟫ = ⟪P_L a, Y⟫` is one of them
 theorem, here in the form of an identity, says that the variance of `⟪b, Y⟫` is that of the
 least-squares estimator plus `σ² ‖b - P_L a‖²`. It is the white-noise case of Aitken's theorem.
 
-For a linear map `B` agreeing with `A` on `L` the same holds for covariance operators: that of
-`B Y` is that of `A P_L Y` plus `σ² C C†` with `C = B - A P_L`.
+For a linear map `B` agreeing with `A` on `L`, between finite-dimensional spaces, the same holds
+for covariance operators: that of `B Y` is that of `A P_L Y` plus `σ² C C†` with `C = B - A P_L`,
+and the two are equal exactly when `σ = 0` or `B = A P_L`.
 
-For a design `X : E →ₗ[ℝ] F` of any rank and `Y = X β + ε`, a functional `⟪c, β⟫` of the
-parameter has an unbiased affine estimator exactly when it is estimable, `c = X† b` for some `b`.
-Its value `⟪c, bh⟫` at any least-squares solution `bh` is then the best unbiased estimator. When
-`X† X` is invertible, `bh - β` is centred with covariance operator `σ² (X† X)⁻¹`.
+For a design `X : E →ₗ[ℝ] F` between finite-dimensional spaces, of any rank, and
+`Y = X β + ε`, a functional `⟪c, β⟫` of the parameter has an unbiased affine estimator exactly
+when it is estimable, `c = X† b` for some `b`. Its value `⟪c, bh⟫` at any least-squares
+solution `bh` is then the best linear unbiased estimator, and for `c = X† a`, `c' = X† a'` the
+covariance of `⟪c, bh⟫` and `⟪c', bh⟫` is `σ² ⟪P a, P a'⟫`, where `P` is the projection onto the
+range of `X`. When `X† X` is invertible, `bh - β` is centred with covariance operator
+`σ² (X† X)⁻¹`. The least-squares solution only needs to be one almost surely.
 
 ## Main results
 
 * `TauCeti.IsCenteredWithCovariance.variance_inner_eq_variance_inner_starProjection_add`: the
   Gauss–Markov identity, with the inequality `variance_inner_starProjection_le` and the equality
   case `variance_inner_eq_variance_inner_starProjection_iff`.
-* `LinearMap.comp_adjoint_eq_add_of_eqOn`, `TauCeti.IsCenteredWithCovariance.comp_of_eqOn`: the
-  operator form.
+* `TauCeti.IsCenteredWithCovariance.comp_of_eqOn`: the operator form, with the equality case
+  `TauCeti.IsCenteredWithCovariance.comp_iff_of_eqOn`.
 * `TauCeti.IsCenteredWithCovariance.exists_forall_integral_inner_add_const_eq_iff`: only
   estimable functionals have unbiased affine estimators.
 * `TauCeti.IsCenteredWithCovariance.variance_inner_eq_variance_inner_isLeastSquares_add`: the
   Gauss–Markov identity for a design.
+* `TauCeti.IsCenteredWithCovariance.covariance_inner_adjoint_isLeastSquares`: covariances of
+  least-squares estimators.
 * `TauCeti.IsCenteredWithCovariance.isLeastSquares_sub`: the covariance operator of the
   least-squares solution.
 
@@ -54,36 +63,6 @@ public section
 
 open MeasureTheory ProbabilityTheory
 open scoped RealInnerProductSpace InnerProductSpace
-
-namespace LinearMap
-
-variable {𝕜 F G : Type*} [RCLike 𝕜] [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
-  [FiniteDimensional 𝕜 F] [NormedAddCommGroup G] [InnerProductSpace 𝕜 G] [FiniteDimensional 𝕜 G]
-
-/-- If the linear maps `A` and `B` agree on the subspace `L`, then
-`B B† = (A P_L) (A P_L)† + (B - A P_L) (B - A P_L)†`. -/
-theorem comp_adjoint_eq_add_of_eqOn {A B : F →ₗ[𝕜] G} {L : Submodule 𝕜 F}
-    (hAB : Set.EqOn B A L) :
-    B ∘ₗ B.adjoint =
-      (A ∘ₗ L.starProjection.toLinearMap) ∘ₗ (A ∘ₗ L.starProjection.toLinearMap).adjoint +
-        (B - A ∘ₗ L.starProjection.toLinearMap) ∘ₗ
-          (B - A ∘ₗ L.starProjection.toLinearMap).adjoint := by
-  set p : F →ₗ[𝕜] F := L.starProjection.toLinearMap
-  have hpp : p ∘ₗ p = p := L.starProjection_toLinearMap_comp_self
-  have hpa : p.adjoint = p := L.starProjection_isSymmetric.adjoint_eq
-  have hBp : B ∘ₗ p = A ∘ₗ p :=
-    LinearMap.ext fun x ↦ hAB (L.starProjection_apply_mem x)
-  -- The cross terms vanish: `B p B† = A p A† = A p B† = B p A†`.
-  have hpB : p ∘ₗ B.adjoint = p ∘ₗ A.adjoint := by
-    simpa only [adjoint_comp, hpa] using congrArg LinearMap.adjoint hBp
-  have h₁ : A ∘ₗ p ∘ₗ p ∘ₗ A.adjoint = A ∘ₗ p ∘ₗ A.adjoint := by
-    rw [← comp_assoc A.adjoint p p, hpp]
-  have h₂ : B ∘ₗ p ∘ₗ A.adjoint = A ∘ₗ p ∘ₗ A.adjoint := by
-    rw [← comp_assoc, hBp, comp_assoc]
-  simp only [map_sub, adjoint_comp, hpa, comp_sub, sub_comp, comp_assoc, hpB, h₁, h₂]
-  abel
-
-end LinearMap
 
 namespace TauCeti.IsCenteredWithCovariance
 
@@ -146,8 +125,27 @@ theorem comp_of_eqOn {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℝ G
         σ ^ 2 • ((B - A ∘ₗ L.starProjection.toLinearMap) ∘ₗ
           (B - A ∘ₗ L.starProjection.toLinearMap).adjoint)) P := by
   have hB := h.comp B
-  rwa [LinearMap.smul_comp, LinearMap.id_comp, LinearMap.comp_smul,
-    LinearMap.comp_adjoint_eq_add_of_eqOn hAB, smul_add] at hB
+  rwa [LinearMap.smul_comp, LinearMap.id_comp, LinearMap.comp_smul, hAB.comp_adjoint_eq_add,
+    smul_add] at hB
+
+/-- **The equality case of the operator form.** Let `ε` be white noise of variance `σ²`, and let
+the linear maps `A` and `B` agree on the subspace `L`. Then `B ε` has the covariance operator
+`σ² (A P_L) (A P_L)†` of `A P_L ε` exactly when `σ = 0` or `B = A P_L`. -/
+theorem comp_iff_of_eqOn {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℝ G]
+    [FiniteDimensional ℝ F] [FiniteDimensional ℝ G]
+    (h : IsCenteredWithCovariance ε (σ ^ 2 • LinearMap.id) P) {A B : F →ₗ[ℝ] G}
+    {L : Submodule ℝ F} (hAB : Set.EqOn B A L) :
+    IsCenteredWithCovariance (fun ω ↦ B (ε ω))
+        (σ ^ 2 • ((A ∘ₗ L.starProjection.toLinearMap) ∘ₗ
+          (A ∘ₗ L.starProjection.toLinearMap).adjoint)) P ↔
+      σ = 0 ∨ B = A ∘ₗ L.starProjection.toLinearMap := by
+  have hB := h.comp B
+  rw [LinearMap.smul_comp, LinearMap.id_comp, LinearMap.comp_smul] at hB
+  refine ⟨fun h' ↦ or_iff_not_imp_left.2 fun hσ ↦ ?_, ?_⟩
+  · exact hAB.comp_adjoint_eq_iff.1 ((smul_right_inj (pow_ne_zero 2 hσ)).1 (hB.unique h'))
+  · rintro (rfl | rfl)
+    · simpa using hB
+    · exact hB
 
 /-! ### Linear models given by a design -/
 
@@ -162,81 +160,87 @@ when `c` lies in the range of the adjoint of `X`. -/
 theorem exists_forall_integral_inner_add_const_eq_iff [IsProbabilityMeasure P] {S : F →ₗ[ℝ] F}
     (h : IsCenteredWithCovariance ε S P) {c : E} :
     (∃ (b : F) (t : ℝ), ∀ β, ∫ ω, (⟪b, X β + ε ω⟫ + t) ∂P = ⟪c, β⟫) ↔ c ∈ X.adjoint.range := by
-  simp_rw [h.integral_inner_add_add_const, ← LinearMap.adjoint_inner_left X]
+  simp_rw [h.integral_inner_add_add_const, X.mem_range_adjoint_iff_exists_inner_apply_eq c]
   constructor
   · rintro ⟨b, t, H⟩
     have ht : t = 0 := by simpa using H 0
-    exact ⟨b, ext_inner_right ℝ fun β ↦ by simpa [ht] using H β⟩
-  · rintro ⟨b, rfl⟩
-    exact ⟨b, 0, fun β ↦ add_zero _⟩
+    exact ⟨b, fun β ↦ by simpa [ht] using H β⟩
+  · rintro ⟨b, H⟩
+    exact ⟨b, 0, fun β ↦ by rw [add_zero, H]⟩
 
-/-- **The least-squares estimator is unbiased.** If `bh` is a least-squares solution for the
-observation `Y = X β + ε`, with `ε` centred, then the mean of the estimable functional `⟪X† a, bh⟫`
-is `⟪X† a, β⟫`. The covariance operator of the errors is arbitrary. -/
+/-- **The least-squares estimator is unbiased.** If `bh` is almost surely a least-squares solution
+for the observation `Y = X β + ε`, with `ε` centred, then the mean of the estimable functional
+`⟪X† a, bh⟫` is `⟪X† a, β⟫`. The covariance operator of the errors is arbitrary. -/
 theorem integral_inner_adjoint_isLeastSquares [IsProbabilityMeasure P] {S : F →ₗ[ℝ] F}
-    (h : IsCenteredWithCovariance ε S P) (hbh : ∀ ω, X.IsLeastSquares (X β + ε ω) (bh ω)) (a : F) :
-    ∫ ω, ⟪X.adjoint a, bh ω⟫ ∂P = ⟪X.adjoint a, β⟫ := by
-  simp_rw [fun ω ↦ (hbh ω).inner_adjoint_eq_inner_starProjection a]
-  rw [h.integral_inner_add, Submodule.inner_starProjection_left_eq_right,
+    (h : IsCenteredWithCovariance ε S P) (hbh : ∀ᵐ ω ∂P, X.IsLeastSquares (X β + ε ω) (bh ω))
+    (a : F) : ∫ ω, ⟪X.adjoint a, bh ω⟫ ∂P = ⟪X.adjoint a, β⟫ := by
+  rw [integral_congr_ae (hbh.mono fun ω hω ↦ hω.inner_adjoint_eq_inner_starProjection a),
+    h.integral_inner_add, Submodule.inner_starProjection_left_eq_right,
     X.range.starProjection_eq_self_iff.2 ⟨β, rfl⟩, LinearMap.adjoint_inner_left]
 
 /-- **The Gauss–Markov theorem for a design.** Let `Y = X β + ε` with `ε` white noise of variance
-`σ²` and a design `X` of any rank, and let `bh` be a least-squares solution for `Y`. The linear
-estimators that are unbiased for an estimable functional `⟪c, β⟫` are the `⟪b, Y⟫` with
+`σ²` and a design `X` of any rank, and let `bh` be almost surely a least-squares solution for `Y`.
+The linear estimators that are unbiased for an estimable functional `⟪c, β⟫` are the `⟪b, Y⟫` with
 `X† b = c`, and the variance of each is that of the least-squares estimator `⟪c, bh⟫` plus
 `σ² ‖b - P b‖²`, where `P` is the projection onto the range of `X`. -/
 theorem variance_inner_eq_variance_inner_isLeastSquares_add [IsProbabilityMeasure P]
     (h : IsCenteredWithCovariance ε (σ ^ 2 • LinearMap.id) P)
-    (hbh : ∀ ω, X.IsLeastSquares (X β + ε ω) (bh ω)) (b : F) :
+    (hbh : ∀ᵐ ω ∂P, X.IsLeastSquares (X β + ε ω) (bh ω)) (b : F) :
     Var[fun ω ↦ ⟪b, X β + ε ω⟫; P] =
       Var[fun ω ↦ ⟪X.adjoint b, bh ω⟫; P] + σ ^ 2 * ‖b - X.range.starProjection b‖ ^ 2 := by
-  simp_rw [fun ω ↦ (hbh ω).inner_adjoint_eq_inner_starProjection b]
+  rw [variance_congr (hbh.mono fun ω hω ↦ hω.inner_adjoint_eq_inner_starProjection b)]
   exact h.variance_inner_eq_variance_inner_starProjection_add (by simp) (X β)
 
 /-- **Covariances of least-squares estimators.** Let `Y = X β + ε` with `ε` white noise of variance
-`σ²`, and let `bh` be a least-squares solution for `Y`. The covariance of the estimable functionals
-`⟪X† a, bh⟫` and `⟪X† a', bh⟫` is `σ² ⟪X† a, g⟫` for every solution `g` of `X† X g = X† a'`. -/
+`σ²`, and let `bh` be almost surely a least-squares solution for `Y`. The covariance of the
+estimable functionals `⟪X† a, bh⟫` and `⟪X† a', bh⟫` is `σ² ⟪P a, P a'⟫`, where `P` is the
+projection onto the range of `X`. -/
 theorem covariance_inner_adjoint_isLeastSquares [IsProbabilityMeasure P]
     (h : IsCenteredWithCovariance ε (σ ^ 2 • LinearMap.id) P)
-    (hbh : ∀ ω, X.IsLeastSquares (X β + ε ω) (bh ω)) (a : F) {a' : F} {g : E}
+    (hbh : ∀ᵐ ω ∂P, X.IsLeastSquares (X β + ε ω) (bh ω)) (a a' : F) :
+    cov[fun ω ↦ ⟪X.adjoint a, bh ω⟫, fun ω ↦ ⟪X.adjoint a', bh ω⟫; P] =
+      σ ^ 2 * ⟪X.range.starProjection a, X.range.starProjection a'⟫ := by
+  rw [TauCeti.covariance_congr_ae
+      (hbh.mono fun ω hω ↦ hω.inner_adjoint_eq_inner_starProjection a)
+      (hbh.mono fun ω hω ↦ hω.inner_adjoint_eq_inner_starProjection a'),
+    h.covariance_inner_add, LinearMap.smul_apply, LinearMap.id_apply, real_inner_smul_right]
+
+/-- **Covariances of least-squares estimators, by the normal equations.** Let `Y = X β + ε` with
+`ε` white noise of variance `σ²`, and let `bh` be almost surely a least-squares solution for `Y`.
+The covariance of the estimable functionals `⟪X† a, bh⟫` and `⟪X† a', bh⟫` is `σ² ⟪X† a, g⟫` for
+every solution `g` of `X† X g = X† a'`. -/
+theorem covariance_inner_adjoint_isLeastSquares_of_adjoint_apply_eq [IsProbabilityMeasure P]
+    (h : IsCenteredWithCovariance ε (σ ^ 2 • LinearMap.id) P)
+    (hbh : ∀ᵐ ω ∂P, X.IsLeastSquares (X β + ε ω) (bh ω)) (a : F) {a' : F} {g : E}
     (hg : X.adjoint (X g) = X.adjoint a') :
     cov[fun ω ↦ ⟪X.adjoint a, bh ω⟫, fun ω ↦ ⟪X.adjoint a', bh ω⟫; P] =
       σ ^ 2 * ⟪X.adjoint a, g⟫ := by
-  simp_rw [fun a ω ↦ (hbh ω).inner_adjoint_eq_inner_starProjection a]
-  rw [h.covariance_inner_add, LinearMap.smul_apply, LinearMap.id_apply, real_inner_smul_right,
+  rw [h.covariance_inner_adjoint_isLeastSquares hbh,
     ← LinearMap.isLeastSquares_iff_apply_eq_starProjection.1
       (LinearMap.isLeastSquares_iff_adjoint_apply.2 hg),
     Submodule.inner_starProjection_left_eq_right, X.range.starProjection_eq_self_iff.2 ⟨g, rfl⟩,
     LinearMap.adjoint_inner_left]
 
 /-- **The covariance operator of the least-squares solution.** Let `Y = X β + ε` with `ε` white
-noise of variance `σ²`, let `bh` be a least-squares solution for `Y`, and let `T` be the inverse
-of `X† X`, which exists exactly when `X` is injective. Then `bh - β` is centred with covariance
-operator `σ² T`. In particular `bh` is unbiased for `β`. -/
+noise of variance `σ²`, let `bh` be almost surely a least-squares solution for `Y`, and let `T` be
+the inverse of `X† X`, which exists exactly when `X` is injective. Then `bh - β` is centred with
+covariance operator `σ² T`. In particular `bh` is unbiased for `β`. -/
 theorem isLeastSquares_sub (h : IsCenteredWithCovariance ε (σ ^ 2 • LinearMap.id) P)
-    (hbh : ∀ ω, X.IsLeastSquares (X β + ε ω) (bh ω)) {T : E →ₗ[ℝ] E}
+    (hbh : ∀ᵐ ω ∂P, X.IsLeastSquares (X β + ε ω) (bh ω)) {T : E →ₗ[ℝ] E}
     (hT : T ∘ₗ X.adjoint ∘ₗ X = LinearMap.id) :
     IsCenteredWithCovariance (fun ω ↦ bh ω - β) (σ ^ 2 • T) P := by
   -- The error of the least-squares solution is `T X† ε`.
-  have hbh' : (fun ω ↦ bh ω - β) = fun ω ↦ (T ∘ₗ X.adjoint) (ε ω) := by
-    funext ω
-    have hn := LinearMap.isLeastSquares_iff_adjoint_apply.1 (hbh ω)
+  have hbh' : (fun ω ↦ (T ∘ₗ X.adjoint) (ε ω)) =ᵐ[P] fun ω ↦ bh ω - β := by
+    filter_upwards [hbh] with ω hω
+    have hn := LinearMap.isLeastSquares_iff_adjoint_apply.1 hω
     rw [map_add, ← sub_eq_iff_eq_add', ← map_sub, ← map_sub] at hn
     rw [LinearMap.comp_apply, ← hn]
-    exact (LinearMap.congr_fun hT _).symm
-  -- Its covariance operator is `σ² T X† X T†`, and `T X† X = 1`, `T† = T`.
-  have hT' : (X.adjoint ∘ₗ X) ∘ₗ T = LinearMap.id := (LinearMap.comp_eq_id_comm ℝ E).1 hT
-  have hTa : T.adjoint = T := by
-    have hadj : (X.adjoint ∘ₗ X) ∘ₗ T.adjoint = LinearMap.id := by
-      simpa [LinearMap.adjoint_comp, LinearMap.comp_assoc] using congrArg LinearMap.adjoint hT
-    calc T.adjoint = (T ∘ₗ X.adjoint ∘ₗ X) ∘ₗ T.adjoint := by rw [hT, LinearMap.id_comp]
-      _ = T := by rw [LinearMap.comp_assoc, hadj, LinearMap.comp_id]
-  have hcomp := h.comp (T ∘ₗ X.adjoint)
-  rw [← hbh'] at hcomp
-  convert hcomp using 1
-  rw [LinearMap.smul_comp, LinearMap.id_comp, LinearMap.comp_smul, LinearMap.adjoint_comp,
-    LinearMap.adjoint_adjoint, hTa, LinearMap.comp_assoc, ← LinearMap.comp_assoc T X, hT',
-    LinearMap.comp_id]
+    exact LinearMap.congr_fun hT _
+  -- Its covariance operator is `σ² T X† X T†`, and `X† X T† = 1`.
+  have hadj : X.adjoint ∘ₗ X ∘ₗ T.adjoint = LinearMap.id := by
+    simpa [LinearMap.adjoint_comp, LinearMap.comp_assoc] using congrArg LinearMap.adjoint hT
+  simpa [LinearMap.smul_comp, LinearMap.comp_smul, LinearMap.comp_assoc, hadj] using
+    (h.comp (T ∘ₗ X.adjoint)).congr_ae hbh'
 
 end Design
 

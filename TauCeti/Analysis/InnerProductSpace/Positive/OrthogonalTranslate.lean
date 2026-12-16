@@ -13,13 +13,16 @@ import TauCeti.Analysis.InnerProductSpace.Positive.Basic
 # The quadratic form of a positive operator on a translate of an orthogonal complement
 
 Let `S` be a symmetric endomorphism of an inner product space `E`, `L` a subspace and `a : E`.
-The vectors `b` with `b - a ∈ Lᗮ` form a translate of `Lᗮ`. On it the quadratic form
-`b ↦ ⟪b, S b⟫` has the first-order condition `S b₀ ∈ L`: if it holds at `b₀`, the form at any `b`
-of the translate is its value at `b₀` plus `⟪b - b₀, S (b - b₀)⟫`.
+The vectors `b` with `b - a ∈ Lᗮ` form a translate of `Lᗮ`. On it the condition `S b₀ ∈ L` is
+sufficient for `b₀` to minimise the quadratic form `b ↦ ⟪b, S b⟫` of a positive `S`: if it holds
+at `b₀`, the form at any `b` of the translate is its value at `b₀` plus `⟪b - b₀, S (b - b₀)⟫`.
+Stationarity of the form at `b₀` means `S b₀ ∈ (Lᗮ)ᗮ`, so the two conditions agree when
+`L = (Lᗮ)ᗮ`, for instance when `E` is finite-dimensional.
 
 When `S` is positive and `E` is finite-dimensional, a point `b₀` satisfying the condition exists
 in every translate, also when `S` is singular, and `S b₀` does not depend on the choice of `b₀`.
-When moreover `S` is injective, the point itself is unique.
+When moreover the kernel of `S` meets `Lᗮ` only in zero, for instance when `S` is injective, the
+point itself is unique.
 
 In statistics `S` is the covariance operator of the errors of a linear model with mean space
 `L`, the translate consists of the coefficient vectors of the unbiased linear estimators of a
@@ -32,7 +35,7 @@ linear functional of the mean, and the form is their variance.
 * `LinearMap.IsPositive.exists_sub_mem_orthogonal_apply_mem`: existence of such a point.
 * `LinearMap.IsPositive.apply_eq_of_sub_mem_orthogonal`,
   `LinearMap.IsPositive.existsUnique_sub_mem_orthogonal_apply_mem`: uniqueness of its image
-  under `S`, and of the point when `S` is injective.
+  under `S`, and of the point when the kernel of `S` meets `Lᗮ` only in zero.
 -/
 
 public section
@@ -76,14 +79,13 @@ theorem IsPositive.exists_sub_mem_orthogonal_apply_mem (hS : S.IsPositive) (L : 
   have hpS : p.IsSymmetric := Lᗮ.starProjection_isSymmetric
   -- With `p` the projection onto `Lᗮ`, solve `p S p x = p S a`: the right-hand side is orthogonal
   -- to the kernel of `p S p`, which is the kernel of `S p`.
-  have hsymm : (p * S * p).IsSymmetric := fun x y ↦ by
-    simp only [mul_apply_eq_comp, hpS _, hS.isSymmetric _]
+  have hsymm : (p * S * p).IsSymmetric := by
+    simpa only [hpS.adjoint_eq, Module.End.mul_eq_comp, comp_assoc] using
+      hS.isSymmetric.conj_adjoint p
   have hmem : p (S a) ∈ (p * S * p).range := by
-    rw [← hsymm.adjoint_eq, ← orthogonal_ker, hpS.ker_mul_mul_of_isPositive hS,
-      Submodule.mem_orthogonal]
-    intro x hx
-    rw [mem_ker, mul_apply_eq_comp] at hx
-    rw [← hpS, ← hS.isSymmetric, hx, inner_zero_left]
+    rw [← hsymm.adjoint_eq, ← orthogonal_ker, hpS.ker_mul_mul_of_isPositive hS, orthogonal_ker,
+      Module.End.mul_eq_comp, adjoint_comp, hS.isSymmetric.adjoint_eq, hpS.adjoint_eq]
+    exact ⟨a, rfl⟩
   obtain ⟨x, hx⟩ := hmem
   refine ⟨a - p x, ?_, ?_⟩
   · rw [sub_sub_cancel_left]
@@ -92,13 +94,17 @@ theorem IsPositive.exists_sub_mem_orthogonal_apply_mem (hS : S.IsPositive) (L : 
       sub_eq_zero]
     simpa only [p, mul_apply_eq_comp, ContinuousLinearMap.coe_coe] using hx.symm
 
-/-- For a positive injective endomorphism `S` of a finite-dimensional inner product space, a
-subspace `L` and a vector `a`, exactly one `b₀` in the translate `a + Lᗮ` satisfies `S b₀ ∈ L`. -/
+/-- For a positive endomorphism `S` of a finite-dimensional inner product space and a subspace
+`L` such that the kernel of `S` meets `Lᗮ` only in zero, for instance an injective `S`, exactly one
+`b₀` in each translate `a + Lᗮ` satisfies `S b₀ ∈ L`. -/
 theorem IsPositive.existsUnique_sub_mem_orthogonal_apply_mem (hS : S.IsPositive)
-    (hinj : Function.Injective S) (L : Submodule 𝕜 E) (a : E) :
+    {L : Submodule 𝕜 E} (hL : Disjoint Lᗮ S.ker) (a : E) :
     ∃! b₀, b₀ - a ∈ Lᗮ ∧ S b₀ ∈ L := by
   obtain ⟨b₀, h₀, h₁⟩ := hS.exists_sub_mem_orthogonal_apply_mem L a
-  refine ⟨b₀, ⟨h₀, h₁⟩, fun b hb ↦ hinj (hS.apply_eq_of_sub_mem_orthogonal hb.2 h₁ ?_)⟩
-  simpa using Lᗮ.sub_mem hb.1 h₀
+  refine ⟨b₀, ⟨h₀, h₁⟩, fun b hb ↦ ?_⟩
+  have hsub : b - b₀ ∈ Lᗮ := by simpa using Lᗮ.sub_mem hb.1 h₀
+  rw [← sub_eq_zero]
+  refine (Submodule.disjoint_def.1 hL) _ hsub ?_
+  rw [mem_ker, map_sub, hS.apply_eq_of_sub_mem_orthogonal hb.2 h₁ hsub, sub_self]
 
 end LinearMap
