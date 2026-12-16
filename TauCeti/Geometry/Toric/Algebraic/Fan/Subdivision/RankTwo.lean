@@ -25,8 +25,8 @@ This file builds the two-dimensional star-subdivision API:
 * **Star subdivision steps (`TauCeti.Toric.Fan.IsStarSubdivisionStep` and
   `TauCeti.Toric.Fan.isStarSubdivisionStep_iff`)**: elementary steps consisting of star
   subdivision along a two-dimensional cone of a regular fan, preserving regularity and fan
-  support, with `TauCeti.Toric.Fan.starSubdivisionAlong_hull_basis_pair` describing the two
-  resulting cones and the new ray for a basis pair.
+  support, with `TauCeti.Toric.Fan.hull_basis_pair_mem_starSubdivisionAlong_cones` showing that
+  the two subdivided cones and the new ray belong to the star subdivision.
 * **Single-ray insertion (`TauCeti.Toric.Fan.exists_reflTransGen_isStarSubdivisionStep_ray_mem`)**:
   every primitive lattice vector in the support of a rank-two regular fan appears as a ray after
   finitely many star subdivisions along two-dimensional cones.
@@ -114,7 +114,7 @@ private theorem isFaceOf_hull_basis_singleton (hi : IsIntegralLattice i)
 /-- Star subdividing a regular fan along a cone spanned by an integral basis pair `(b 0, b 1)`
 produces the cones spanned by `(b 0, b 0 + b 1)` and `(b 0 + b 1, b 1)`, together with the
 new ray through `b 0 + b 1`. -/
-theorem Fan.starSubdivisionAlong_hull_basis_pair
+theorem Fan.hull_basis_pair_mem_starSubdivisionAlong_cones
     {Φ : Fan i} (hΦ : Φ.IsRegular) {τ : PointedCone ℝ V} (hτ : τ ∈ Φ.cones)
     (b : Module.Basis (Fin 2) ℤ N) (hτ_eq : τ = PointedCone.hull ℝ {i (b 0), i (b 1)}) :
     PointedCone.hull ℝ {i (b 0), i (b 0 + b 1)} ∈ (Φ.starSubdivisionAlong hΦ hτ).cones ∧
@@ -281,7 +281,7 @@ private theorem exists_reflTransGen_ray_mem_of_mem_finrank_two
     · rw [hc1, Nat.coprime_zero_right] at hcop
       exact ⟨Φ, .refl, (by simpa [hc1, hcop] using hsum_w.symm : w = b 0) ▸
         Φ.mem_of_isFaceOf hτ (hτ_eq ▸ isFaceOf_hull_basis_singleton Φ.lattice b 0)⟩
-    obtain ⟨h0c, h1c, hrayc⟩ := Φ.starSubdivisionAlong_hull_basis_pair hΦ hτ b hτ_eq
+    obtain ⟨h0c, h1c, hrayc⟩ := Φ.hull_basis_pair_mem_starSubdivisionAlong_cones hΦ hτ b hτ_eq
     have hstep : Fan.IsStarSubdivisionStep (Φ.starSubdivisionAlong hΦ hτ) Φ :=
       Fan.isStarSubdivisionStep_starSubdivisionAlong hΦ hτ
         (hτ_eq ▸ finrank_span_hull_basis_eq_two Φ.lattice b)
