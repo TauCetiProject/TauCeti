@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Combinatorics.NoncrossingPartition.PowerSeries
 public import TauCeti.Probability.FreeProbability.Cumulant.Free
-public import TauCeti.RingTheory.PowerSeries.Subst.Inv
+public import TauCeti.RingTheory.PowerSeries.Subst.Inv.Basic
 import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!

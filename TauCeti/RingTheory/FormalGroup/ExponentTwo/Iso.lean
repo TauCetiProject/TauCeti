@@ -9,7 +9,7 @@ public import TauCeti.RingTheory.FormalGroup.BaseChange
 public import TauCeti.RingTheory.FormalGroup.ExponentTwo.Basic
 public import TauCeti.RingTheory.FormalGroup.Hom.Basic
 public import TauCeti.RingTheory.FormalGroup.NSMul.BaseChange
-import TauCeti.RingTheory.PowerSeries.Subst.Inv
+import TauCeti.RingTheory.PowerSeries.Subst.Inv.Basic
 
 /-!
 # The normalised strict isomorphism of a formal group law of exponent two

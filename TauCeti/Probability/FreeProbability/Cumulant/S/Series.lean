@@ -10,8 +10,8 @@ public import TauCeti.Probability.FreeProbability.Cumulant.S.Free
 public import TauCeti.RingTheory.PowerSeries.Coordinate.Basic
 import Mathlib.RingTheory.PowerSeries.WellKnown
 import TauCeti.Probability.FreeProbability.Cumulant.Realization
-import TauCeti.RingTheory.PowerSeries.Subst.Inv
-import TauCeti.RingTheory.PowerSeries.Subst.InvAddC
+import TauCeti.RingTheory.PowerSeries.Subst.Inv.Basic
+import TauCeti.RingTheory.PowerSeries.Subst.Inv.AddC
 import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!

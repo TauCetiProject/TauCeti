@@ -14,7 +14,7 @@ public import TauCeti.RingTheory.FormalGroup.Hom.Basic
 import Mathlib.RingTheory.PowerSeries.WellKnown
 import TauCeti.RingTheory.PowerSeries.Derivative
 import TauCeti.RingTheory.PowerSeries.Primitive
-import TauCeti.RingTheory.PowerSeries.Subst.Inv
+import TauCeti.RingTheory.PowerSeries.Subst.Inv.Basic
 
 /-!
 # The invariant differential and the logarithm of a formal group law
