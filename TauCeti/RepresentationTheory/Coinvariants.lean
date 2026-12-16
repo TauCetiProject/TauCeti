@@ -219,11 +219,11 @@ theorem map_coinvariantsKer_of_surjective (f : IntertwiningMap ρ σ) (hf : Func
 theorem ker_coinvariantsMap_of_surjective (f : IntertwiningMap ρ σ) (hf : Function.Surjective f) :
     LinearMap.ker (Coinvariants.map ρ σ f) =
       (LinearMap.ker f.toLinearMap).map (Coinvariants.mk ρ) := by
-  -- The coinvariant type and its instances unfold to the submodule quotient for `ker_liftQ`.
-  erw [Coinvariants.map, Coinvariants.lift, Submodule.ker_liftQ, LinearMap.ker_comp,
-    Submodule.ker_mkQ]
-  simp only [ofClass_eq_toLinearMap, Coinvariants.mk,
-    ← f.map_coinvariantsKer_of_surjective hf, Submodule.comap_map_eq, Submodule.map_sup,
+  have h := f.map_coinvariantsKer_of_surjective hf
+  -- `Coinvariants.map` is definitionally `mapQ` on the two augmentation submodules.
+  refine (Submodule.ker_mapQ (Coinvariants.ker ρ) (Coinvariants.ker σ) f.toLinearMap
+    (Submodule.map_le_iff_le_comap.mp h.le)).trans ?_
+  simp only [Coinvariants.mk, ← h, Submodule.comap_map_eq, Submodule.map_sup,
     Submodule.mkQ_map_self, bot_sup_eq]
   rfl
 

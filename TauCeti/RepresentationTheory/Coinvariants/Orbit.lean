@@ -9,6 +9,7 @@ public import Mathlib.Data.Set.Card
 public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.RepresentationTheory.Coinvariants
 public import Mathlib.RepresentationTheory.Subrepresentation
+import TauCeti.GroupTheory.GroupAction.Orbit.Finsum
 
 /-!
 # Finite orbit sums and coinvariants
@@ -28,15 +29,11 @@ variable {k G V : Type*} [CommRing k] [Group G] [AddCommGroup V] [Module k V]
 theorem sum_range_apply_mem_invariants (x : V)
     (h : (Set.range fun g ↦ ρ g x).Finite) :
     ∑ y ∈ h.toFinset, y ∈ ρ.invariants := by
-  have stable (g : G) : Set.MapsTo (ρ g) ↑h.toFinset ↑h.toFinset := by
-    simp only [Set.Finite.coe_toFinset]
-    rintro _ ⟨a, rfl⟩
-    exact ⟨g * a, by simp⟩
+  let : MulAction G V := MulAction.compHom V ρ
   rw [mem_invariants]
   intro g
-  rw [map_sum]
-  exact Finset.sum_nbij' (ρ g) (ρ g⁻¹) (stable g) (stable g⁻¹)
-    (fun y _ ↦ ρ.inv_self_apply g y) (fun y _ ↦ ρ.self_inv_apply g y) fun _ _ ↦ rfl
+  rw [map_sum, ← finsum_mem_eq_finite_toFinset_sum _ h, ← finsum_mem_eq_finite_toFinset_sum _ h]
+  exact TauCeti.MulAction.finsum_mem_orbit_smul g x id
 
 /-- In a subrepresentation without fixed vectors, the size of the orbit of `x` kills its
 class in the ambient coinvariants. For an infinite orbit the cardinal here is zero. -/

@@ -21,9 +21,9 @@ namespace TauCeti
 
 open LieAlgebra _root_.LieModule Module
 
-variable {K L : Type*} [Field K] [CharZero K] [IsAlgClosed K]
+variable {K L : Type*} [Field K] [CharZero K]
   [LieRing L] [LieAlgebra K L] [IsKilling K L] [FiniteDimensional K L]
-  {H : LieSubalgebra K L} [H.IsCartanSubalgebra]
+  {H : LieSubalgebra K L} [H.IsCartanSubalgebra] [IsTriangularizable K H L]
 
 /-- A highest weight in the root lattice places every weight of the generated module
 in that lattice. Thus every finite labelling of the lattice gives total mass one. -/
@@ -36,6 +36,8 @@ theorem sum_normalizedWeightPushforward_of_isHighestWeightVector
     (φ : AddSubgroup.closure (Set.range (IsKilling.rootSystem H).root) → A) :
     ∑ a, normalizedWeightPushforward M φ a = 1 := by
   have : Nontrivial M := ⟨v, 0, hv.ne_zero⟩
+  have : IsTriangularizable K H M :=
+    isTriangularizable_of_isHighestWeightVector_of_lieSpan_eq_top hv hgen
   refine sum_normalizedWeightPushforward M φ fun χ hχ ↦ ?_
   have hμ := (not_congr formalCharacter_coeff_eq_zero_iff).mp (Finsupp.mem_support_iff.mp hχ)
   exact (hv.map_mem_iff_of_lieSpan_eq_top hgen (AddMonoidHom.id _) _
