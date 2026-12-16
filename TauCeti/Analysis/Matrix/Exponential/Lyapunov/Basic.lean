@@ -213,7 +213,7 @@ theorem _root_.TauCeti.Matrix.lyapunov_eq_neg_iff_eq_integral {A : Matrix n n �
   rw [Complex.coe_algebraMap] at ht
   have h := (lyapunovIntegral_spec ht (Q.map ((↑) : ℝ → ℂ))).2
   simp only [conjTranspose_map_ofReal_transpose] at h
-  rw [TauCeti.Matrix.map_ofReal_lyapunov_iff, conjTranspose_map_ofReal, ← transpose_map]
+  rw [← TauCeti.Matrix.map_ofReal_lyapunov_iff, conjTranspose_map_ofReal, ← transpose_map]
   constructor
   · intro he
     apply map_injective Complex.ofReal_injective

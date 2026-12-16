@@ -126,7 +126,7 @@ theorem _root_.TauCeti.Matrix.map_lyapunov_iff {S F : Type*}
     [NonUnitalNonAssocRing R] [Star R] [NonUnitalNonAssocRing S] [Star S]
     [FunLike F R S] [NonUnitalRingHomClass F R S] (f : F) (hf : Function.Injective f)
     (hstar : Function.Semiconj f star star) {A P Q : Matrix n n R} :
-    Aᴴ * P + P * A = -Q ↔ (A.map f)ᴴ * P.map f + P.map f * A.map f = -(Q.map f) := by
+    (A.map f)ᴴ * P.map f + P.map f * A.map f = -(Q.map f) ↔ Aᴴ * P + P * A = -Q := by
   have hinj : Function.Injective (fun M : Matrix n n R ↦ M.map f) :=
     _root_.Matrix.map_injective hf
   rw [← hinj.eq_iff]
@@ -136,9 +136,9 @@ theorem _root_.TauCeti.Matrix.map_lyapunov_iff {S F : Type*}
 /-- Complexification takes the real Lyapunov equation to the adjoint equation and reflects
 solutions, with no symmetry or stability assumptions. -/
 theorem _root_.TauCeti.Matrix.map_ofReal_lyapunov_iff {A P Q : Matrix n n ℝ} :
-    Aᵀ * P + P * A = -Q ↔
-      (A.map ((↑) : ℝ → ℂ))ᴴ * P.map ((↑) : ℝ → ℂ) +
-        P.map ((↑) : ℝ → ℂ) * A.map ((↑) : ℝ → ℂ) + Q.map ((↑) : ℝ → ℂ) = 0 := by
+    (A.map ((↑) : ℝ → ℂ))ᴴ * P.map ((↑) : ℝ → ℂ) +
+      P.map ((↑) : ℝ → ℂ) * A.map ((↑) : ℝ → ℂ) + Q.map ((↑) : ℝ → ℂ) = 0 ↔
+        Aᵀ * P + P * A = -Q := by
   have hcoe : (Complex.ofRealHom : ℝ → ℂ) = ((↑) : ℝ → ℂ) := funext Complex.ofRealHom_eq_coe
   have hinj : Function.Injective (Complex.ofRealHom : ℝ → ℂ) := by
     rw [hcoe]

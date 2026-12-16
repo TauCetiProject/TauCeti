@@ -18,7 +18,7 @@ positive definite solution `P` for a fixed positive definite `Q`
 * Every positive definite `Q` admits a positive definite solution
   (`Matrix.isHurwitz_iff_forall_posDef_exists_posDef`).
 * Some positive definite `P` makes `-(Aᵀ P + P A)` positive definite
-  (`Matrix.isHurwitz_iff_exists_posDef`).
+  (`Matrix.isHurwitz_iff_exists_posDef_and_neg_lyapunov_posDef`).
 
 ## References
 
@@ -51,7 +51,7 @@ theorem isHurwitz_iff_exists_posDef_lyapunov (A : Matrix n n ℝ) (hQ : Q.PosDef
     obtain ⟨v, hv, hev⟩ := mem_spectrum_iff_exists_mulVec_eq_smul.mp hμ
     rw [← RCLike.re_eq_complex_re]
     apply hP.map_ofReal.posSemidef.re_neg_of_lyapunov hev
-    have he := add_eq_zero_iff_eq_neg.mp (TauCeti.Matrix.map_ofReal_lyapunov_iff.mp h)
+    have he := add_eq_zero_iff_eq_neg.mp (TauCeti.Matrix.map_ofReal_lyapunov_iff.mpr h)
     rw [he, neg_mulVec, dotProduct_neg, map_neg]
     exact neg_neg_of_pos (Complex.pos_iff.mp (hQ.map_ofReal.dotProduct_mulVec_pos hv)).1
 
@@ -64,7 +64,7 @@ theorem isHurwitz_iff_forall_posDef_exists_posDef (A : Matrix n n ℝ) :
     fun h => (isHurwitz_iff_exists_posDef_lyapunov A PosDef.one).mpr (h 1 PosDef.one)⟩
 
 /-- Stability is equivalent to strict decrease of some positive definite quadratic form. -/
-theorem isHurwitz_iff_exists_posDef (A : Matrix n n ℝ) :
+theorem isHurwitz_iff_exists_posDef_and_neg_lyapunov_posDef (A : Matrix n n ℝ) :
     A.IsHurwitz ↔
       ∃ P : Matrix n n ℝ, P.PosDef ∧ (-(Aᵀ * P + P * A)).PosDef := by
   constructor
