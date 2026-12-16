@@ -5,21 +5,25 @@ Authors: Eduardo Nava-Hernández, The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.Analysis.Normed.Module.Normalize
 public import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum
 
 /-!
 # The finite open tight-binding chain: observables and fundamental mode
 
-This file defines the finite open tight-binding chain on `ℓ²(Fin N)` under `TauCeti.OpenChain`:
+This file defines the finite open tight-binding chain on `ℓ²(Fin N)` under `TauCeti.OpenChain`
+and matrix observable helpers under `Matrix`:
+- `Matrix.expectation` and `Matrix.variance` : quadratic-form expectation `A.expectation ψ` and
+  variance `A.variance ψ` on `EuclideanSpace ℝ (Fin N)`. Both evaluate the algebraic formulas
+  without normalizing `ψ`; their quantum-mechanical interpretation requires a unit vector `ψ` and
+  a Hermitian observable `A`.
 - `openChainAdj N` : the real adjacency matrix `A(P_N)` of the `N`-vertex path graph.
 - `openHamiltonian t N` : the tight-binding Hamiltonian `H = -t · A(P_N)`.
 - `positionOp a N` : the diagonal position observable `(X ψ)_i = a (i + 1) ψ_i`.
-- `expectation A ψ` and `variance A ψ` : quantum expectation and variance.
-- `modeOneState d` : the normalized fundamental transport mode `pathSinVec d 1`.
+- `modeOneState d` : the fundamental transport mode `pathSinVec d 1`, normalized to unit norm
+  when `1 ≤ d` and equal to `0` when `d = 0`.
 
-It proves symmetry (`IsHermitian`) of `openChainAdj`, `openHamiltonian`, and `positionOp`, and
-the golden-ratio identity `2 * cos (π / 5) = φ` for the `N = 4` chain.
+It proves symmetry (`IsHermitian`) of `openChainAdj`, `openHamiltonian`, and `positionOp`.
 
 ## References
 
@@ -32,74 +36,100 @@ public section
 open Matrix Real
 open scoped InnerProductSpace
 
+namespace Matrix
+
+/-- Expectation value `⟪ψ, A.toEuclideanLin ψ⟫_ℝ` of an observable `A` in `ψ`.
+Evaluates the formula directly without normalizing `ψ`; its quantum-mechanical interpretation
+requires `ψ` to be a unit vector and `A` to be Hermitian. -/
+noncomputable def expectation {N : ℕ} (A : Matrix (Fin N) (Fin N) ℝ)
+    (ψ : EuclideanSpace ℝ (Fin N)) : ℝ :=
+  ⟪ψ, A.toEuclideanLin ψ⟫_ℝ
+
+/-- Variance `(A ^ 2).expectation ψ - (A.expectation ψ) ^ 2` of an observable `A` in `ψ`.
+Evaluates the displayed formula directly without normalizing `ψ`; its quantum-mechanical
+interpretation requires `ψ` to be a unit vector and `A` to be Hermitian. -/
+noncomputable def variance {N : ℕ} (A : Matrix (Fin N) (Fin N) ℝ)
+    (ψ : EuclideanSpace ℝ (Fin N)) : ℝ :=
+  (A ^ 2).expectation ψ - (A.expectation ψ) ^ 2
+
+/-- `A.expectation ψ = ⟪ψ, A.toEuclideanLin ψ⟫_ℝ`. -/
+theorem expectation_def {N : ℕ} (A : Matrix (Fin N) (Fin N) ℝ) (ψ : EuclideanSpace ℝ (Fin N)) :
+    A.expectation ψ = ⟪ψ, A.toEuclideanLin ψ⟫_ℝ :=
+  (rfl)
+
+/-- `A.variance ψ = (A ^ 2).expectation ψ - (A.expectation ψ) ^ 2`. -/
+theorem variance_def {N : ℕ} (A : Matrix (Fin N) (Fin N) ℝ) (ψ : EuclideanSpace ℝ (Fin N)) :
+    A.variance ψ = (A ^ 2).expectation ψ - (A.expectation ψ) ^ 2 :=
+  (rfl)
+
+end Matrix
+
 namespace TauCeti.OpenChain
 
 /-- The real adjacency matrix `A(P_N)` of the open `N`-site chain on `ℓ²(Fin N)`. -/
 noncomputable def openChainAdj (N : ℕ) : Matrix (Fin N) (Fin N) ℝ :=
-  letI := Classical.decRel (SimpleGraph.pathGraph N).Adj
   (SimpleGraph.pathGraph N).adjMatrix ℝ
+
+/-- `openChainAdj N = (SimpleGraph.pathGraph N).adjMatrix ℝ`. -/
+theorem openChainAdj_def (N : ℕ) : openChainAdj N = (SimpleGraph.pathGraph N).adjMatrix ℝ :=
+  (rfl)
 
 /-- The open tight-binding Hamiltonian `H = -t · A(P_N)` with hopping amplitude `t`. -/
 noncomputable def openHamiltonian (t : ℝ) (N : ℕ) : Matrix (Fin N) (Fin N) ℝ :=
   (-t) • openChainAdj N
 
-/-- Position observable `X` on `ℓ²(Fin N)` with lattice spacing `a`: `(X ψ)_i = a (i + 1) ψ_i`. -/
-noncomputable def positionOp (a : ℝ) (N : ℕ) : Matrix (Fin N) (Fin N) ℝ :=
-  Matrix.diagonal fun i : Fin N => a * ((i : ℝ) + 1)
-
-/-- Expectation value `⟨ψ, A ψ⟩` of an observable `A` in a state `ψ : EuclideanSpace ℝ (Fin N)`. -/
-noncomputable def expectation {N : ℕ} (A : Matrix (Fin N) (Fin N) ℝ)
-    (ψ : EuclideanSpace ℝ (Fin N)) : ℝ :=
-  ⟪ψ, WithLp.toLp 2 (A *ᵥ ψ.ofLp)⟫_ℝ
-
-/-- Variance `⟨ψ, A² ψ⟩ - ⟨ψ, A ψ⟩²` of an observable `A` in a state `ψ`. -/
-noncomputable def variance {N : ℕ} (A : Matrix (Fin N) (Fin N) ℝ)
-    (ψ : EuclideanSpace ℝ (Fin N)) : ℝ :=
-  expectation (A ^ 2) ψ - (expectation A ψ) ^ 2
-
-/-- Normalized fundamental transport mode `pathSinVec d 1` on the `d`-site open chain. -/
-noncomputable def modeOneState (d : ℕ) : EuclideanSpace ℝ (Fin d) :=
-  (‖WithLp.toLp 2 (pathSinVec d 1)‖⁻¹ : ℝ) • WithLp.toLp 2 (pathSinVec d 1)
-
 /-- `H = -t · A(P_N)`. -/
 theorem openHamiltonian_def (t : ℝ) (N : ℕ) : openHamiltonian t N = (-t) • openChainAdj N :=
   (rfl)
 
+/-- Position observable `X` on `ℓ²(Fin N)` with lattice spacing `a`: `(X ψ)_i = a (i + 1) ψ_i`. -/
+noncomputable def positionOp (a : ℝ) (N : ℕ) : Matrix (Fin N) (Fin N) ℝ :=
+  Matrix.diagonal fun i : Fin N => a * ((i : ℝ) + 1)
+
+/-- `positionOp a N = Matrix.diagonal fun i : Fin N => a * ((i : ℝ) + 1)`. -/
+theorem positionOp_def (a : ℝ) (N : ℕ) :
+    positionOp a N = Matrix.diagonal fun i : Fin N => a * ((i : ℝ) + 1) :=
+  (rfl)
+
+/-- Diagonal entries of `positionOp a N`: `positionOp a N i i = a * ((i : ℝ) + 1)`. -/
+@[simp]
+theorem positionOp_apply_same (a : ℝ) (N : ℕ) (i : Fin N) :
+    positionOp a N i i = a * ((i : ℝ) + 1) := by
+  simp [positionOp_def]
+
+/-- Off-diagonal entries of `positionOp a N` vanish. -/
+@[simp]
+theorem positionOp_apply_ne (a : ℝ) (N : ℕ) {i j : Fin N} (h : i ≠ j) :
+    positionOp a N i j = 0 := by
+  simp [positionOp_def, Matrix.diagonal_apply_ne _ h]
+
 /-- The entries of the position observable: `a (i + 1)` on the diagonal, `0` off it. -/
 theorem positionOp_apply (a : ℝ) (N : ℕ) (i j : Fin N) :
     positionOp a N i j = if i = j then a * ((i : ℝ) + 1) else 0 := by
-  simp [positionOp, Matrix.diagonal_apply]
+  simp [positionOp_def, Matrix.diagonal_apply]
 
-/-- `⟨ψ, A ψ⟩`. -/
-theorem expectation_def {N : ℕ} (A : Matrix (Fin N) (Fin N) ℝ) (ψ : EuclideanSpace ℝ (Fin N)) :
-    expectation A ψ = ⟪ψ, WithLp.toLp 2 (A *ᵥ ψ.ofLp)⟫_ℝ :=
-  (rfl)
+/-- Fundamental transport mode `pathSinVec d 1` on the `d`-site open chain, normalized to unit
+norm for `1 ≤ d` and equal to `0` for `d = 0`. -/
+noncomputable def modeOneState (d : ℕ) : EuclideanSpace ℝ (Fin d) :=
+  NormedSpace.normalize (WithLp.toLp 2 (pathSinVec d 1))
 
-/-- `⟨ψ, A² ψ⟩ - ⟨ψ, A ψ⟩²`. -/
-theorem variance_def {N : ℕ} (A : Matrix (Fin N) (Fin N) ℝ) (ψ : EuclideanSpace ℝ (Fin N)) :
-    variance A ψ = expectation (A ^ 2) ψ - (expectation A ψ) ^ 2 :=
+/-- `modeOneState d = NormedSpace.normalize (WithLp.toLp 2 (pathSinVec d 1))`. -/
+theorem modeOneState_def (d : ℕ) :
+    modeOneState d = NormedSpace.normalize (WithLp.toLp 2 (pathSinVec d 1)) :=
   (rfl)
 
 /-- The adjacency matrix `openChainAdj N` is symmetric (`IsHermitian`). -/
-theorem openChainAdj_isHermitian (N : ℕ) : (openChainAdj N).IsHermitian := by
-  let _ := Classical.decRel (SimpleGraph.pathGraph N).Adj
-  exact (SimpleGraph.pathGraph N).isHermitian_adjMatrix ℝ
+theorem isHermitian_openChainAdj (N : ℕ) : (openChainAdj N).IsHermitian :=
+  (SimpleGraph.pathGraph N).isHermitian_adjMatrix ℝ
 
 /-- The open tight-binding Hamiltonian `openHamiltonian t N` is symmetric (`IsHermitian`). -/
-theorem openHamiltonian_isHermitian (t : ℝ) (N : ℕ) : (openHamiltonian t N).IsHermitian := by
+theorem isHermitian_openHamiltonian (t : ℝ) (N : ℕ) : (openHamiltonian t N).IsHermitian := by
   unfold openHamiltonian
-  exact (openChainAdj_isHermitian N).smul (IsSelfAdjoint.all (-t))
+  exact (isHermitian_openChainAdj N).smul (IsSelfAdjoint.all (-t))
 
 /-- The position observable `positionOp a N` is symmetric (`IsHermitian`). -/
-theorem positionOp_isHermitian (a : ℝ) (N : ℕ) : (positionOp a N).IsHermitian := by
+theorem isHermitian_positionOp (a : ℝ) (N : ℕ) : (positionOp a N).IsHermitian := by
   unfold positionOp
   exact Matrix.isHermitian_diagonal _
-
-/-- At `N = 4`, the fundamental cosine factor `2 cos (π / 5)` equals the golden ratio `φ`. -/
-theorem two_mul_cos_pi_div_five_eq_goldenRatio :
-    2 * Real.cos (Real.pi / 5) = Real.goldenRatio := by
-  rw [Real.goldenRatio]
-  norm_num [Real.cos_pi_div_five]
-  ring
 
 end TauCeti.OpenChain
