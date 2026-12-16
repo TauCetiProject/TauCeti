@@ -88,7 +88,7 @@ theorem signedArthurInvHatTheta_eq_div_prod (h : I ⊆ J) :
           nondegenerate_inner (b.relativeBasis h) i)) := by
   rw [signedArthurInvHatTheta_apply _ _ h, arthurTheta_eq_prod_div_covolume, inv_div,
     ← dual_span_basis, covolume_dual, map_inv₀]
-  rfl
+  simp only [LinearMap.comp_apply, Submodule.subtype_apply]
 
 @[simp]
 theorem arthurInvTheta_self (I : Finset ι) : b.arthurInvTheta ξ I I = 1 := by
@@ -132,7 +132,7 @@ private theorem arthurInvTheta_mul_term (h₁ : I ⊆ M) (h₂ : M ⊆ J)
           ∏ i ∈ J \ I, y i) =
       (-1) ^ (#(J \ I) - #(M \ I)) * (b.arthurScaledGram ξ I y).principalMinor (M \ I) := by
   have hs : M \ I ⊆ J \ I := sdiff_subset_sdiff h₂ Subset.rfl
-  have hd : (J \ I) \ (M \ I) = J \ M := by grind
+  have hd : (J \ I) \ (M \ I) = J \ M := sdiff_sdiff_sdiff_cancel_right h₁
   have hv : algebraMap ℝ K (covolume (span ℤ (Set.range (b.relativeBasis h₂)))) ≠ 0 :=
     (map_ne_zero _).mpr (covolume_ne_zero _ _)
   unfold arthurScaledGram
@@ -199,9 +199,7 @@ theorem arthurInvTheta_mul_signedArthurInvHatTheta_apply (hx : b.arthurInvTheta 
     · exact fun s hs ↦ mem_Icc.mpr ⟨subset_union_left,
         union_subset h ((mem_powerset.mp hs).trans sdiff_subset)⟩
     · exact fun M hM ↦ union_sdiff_of_subset (mem_Icc.mp hM).1
-    · intro s hs
-      have := mem_powerset.mp hs
-      grind
+    · exact fun s hs ↦ union_sdiff_cancel_left (disjoint_sdiff.mono_right (mem_powerset.mp hs))
     · intro M hM
       obtain ⟨h₁, h₂⟩ := mem_Icc.mp hM
       refine b.arthurInvTheta_mul_term ξ h₁ h₂ y ?_ (prod_ne_zero_iff.mpr
@@ -245,12 +243,11 @@ theorem signedArthurInvHatTheta_ne_zero_iff_forall_erase (h : I ⊆ J) :
 theorem arthurInvTheta_mul_signedArthurInvHatTheta
     (hξ : ∀ I J, I ⊆ J → b.arthurInvTheta ξ I J ≠ 0) :
     b.arthurInvTheta ξ * b.signedArthurInvHatTheta ξ = 1 := by
-  ext I J
-  by_cases h : I ⊆ J
-  · exact b.arthurInvTheta_mul_signedArthurInvHatTheta_apply ξ (hξ I J h)
-      ((b.signedArthurInvHatTheta_ne_zero_iff_forall_erase ξ h).mpr
-        fun i _ ↦ hξ _ _ (erase_subset i J))
-  · rw [IncidenceAlgebra.apply_eq_zero_of_not_le h, IncidenceAlgebra.apply_eq_zero_of_not_le h]
+  ext I J h
+  rw [IncidenceAlgebra.one_apply]
+  exact b.arthurInvTheta_mul_signedArthurInvHatTheta_apply ξ (hξ I J h)
+    ((b.signedArthurInvHatTheta_ne_zero_iff_forall_erase ξ h).mpr
+      fun i _ ↦ hξ _ _ (erase_subset i J))
 
 /-- The reverse inversion, with the dual denominator and sign on the lower interval. -/
 theorem signedArthurInvHatTheta_mul_arthurInvTheta

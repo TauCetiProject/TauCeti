@@ -52,17 +52,18 @@ theorem principalMinor_gram_eq_mul_covolume_relativeBasis_sq (h : I ⊆ J) :
     (gram ℝ b).principalMinor J =
       (gram ℝ b).principalMinor I * covolume (span ℤ (Set.range (b.relativeBasis h))) ^ 2 := by
   let e : ↥I ⊕ ↥(J \ I) ≃ ↥J :=
-    ((Equiv.refl ↥I).sumCongr (Equiv.subtypeEquivRight fun _ ↦ Finset.mem_sdiff)).trans
-      (Equiv.Set.sumDiffSubset (coe_subset.mpr h))
-  have hu : span ℝ (Set.range fun i : I ↦ b i.val) = span ℝ (b '' (I : Set ι)) := by
-    rw [Set.image_eq_range]
-    rfl
+    (Equiv.Finset.union I (J \ I) disjoint_sdiff).trans
+      (Finset.equivOfEq (union_sdiff_of_subset h))
+  have hu : span ℝ (Set.range fun i : I ↦ b i.val) = span ℝ (b '' (I : Set ι)) :=
+    congrArg (span ℝ) (Set.image_eq_range b (I : Set ι)).symm
   rw [covolume_relativeBasis_sq, principalMinor_def, ← det_submatrix_equiv_self e,
     principalMinor_def, principalMinor_def]
+  simp only [submatrix_gram]
   refine Eq.trans ?_ (det_gram_sumElim_eq_mul_det_gram_starProjection
     (fun i : I ↦ b i.val) (fun j : ↥(J \ I) ↦ b j.val) hu)
-  congr 1
-  ext (i | i) (j | j) <;> rfl
+  congr 2
+  funext i
+  cases i <;> simp [e]
 
 /-- The relative lattice covolume is multiplicative along a flag of coordinate subspaces. -/
 theorem covolume_relativeBasis_mul (h : I ⊆ M) (h' : M ⊆ J) :
