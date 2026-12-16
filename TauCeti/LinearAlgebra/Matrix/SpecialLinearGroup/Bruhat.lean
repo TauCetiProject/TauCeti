@@ -14,7 +14,9 @@ import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ModularGroup
 
 The big cell of `SL₂(R)` has unique coordinates `u(x) S b`, where `u(x)` is upper
 unipotent, `S = !![0, -1; 1, 0]`, and `b` is upper triangular. These coordinates work over
-any commutative ring, with the big cell detected by an invertible lower-left entry.
+any commutative ring, with the big cell detected by an invertible lower-left entry. Moving the
+Weyl representative to the right, a matrix is the product of an upper unipotent matrix and a lower
+triangular one exactly when its lower-right entry is a unit.
 
 The coordinate map commutes with every ring homomorphism. In particular, a matrix in the big
 cell is fixed by an entrywise ring endomorphism exactly when both factors are fixed. This gives
@@ -104,6 +106,40 @@ theorem exists_bruhat_iff (g : SL(2, R)) :
     refine ⟨(g 0 0 * (↑(c⁻¹) : R), mk c (g 1 1)), ?_⟩
     rw [bruhat_def]
     exact mk_mul_modularGroup_S_mul_mk g c hc
+
+/-- A matrix is the product of an upper unipotent matrix and a lower triangular one exactly when
+its lower-right entry is a unit. -/
+theorem exists_upperUnipotent_mul_lowerTriangular_eq_iff_isUnit (g : SL(2, R)) :
+    (∃ (b : R) (p : SL(2, R)), p 0 1 = 0 ∧ !![1, b; 0, 1] * (p : Matrix (Fin 2) (Fin 2) R) = g) ↔
+      IsUnit (g 1 1) := by
+  constructor
+  · rintro ⟨b, p, hp, h⟩
+    have h₁₁ : p 1 1 = g 1 1 := by
+      simpa [Matrix.mul_apply, Fin.sum_univ_two] using congrFun (congrFun h 1) 1
+    have hdet := p.property
+    rw [Matrix.det_fin_two, hp, zero_mul, sub_zero] at hdet
+    exact h₁₁ ▸ IsUnit.of_mul_eq_one_right _ hdet
+  · intro hg
+    -- Right multiplication by the Weyl representative moves the lower right entry into
+    -- the lower left position, where the normalized Bruhat factorization applies.
+    let w : SL(2, R) := (ModularGroup.S : _)
+    have hw : (w : Matrix (Fin 2) (Fin 2) R) = !![0, -1; 1, 0] :=
+      TauCeti.Matrix.SpecialLinearGroup.coe_modularGroup_S
+    have hwInv : ((w⁻¹ : SL(2, R)) : Matrix (Fin 2) (Fin 2) R) = !![0, 1; -1, 0] := by
+      rw [Matrix.SpecialLinearGroup.coe_inv, hw, Matrix.adjugate_fin_two_of]
+      simp
+    have hwg : (g * w) 1 0 = g 1 1 := by
+      simp [Matrix.SpecialLinearGroup.coe_mul, hw, Matrix.mul_apply, Fin.sum_univ_two]
+    obtain ⟨⟨b, B⟩, hb⟩ := (exists_bruhat_iff (g * w)).mpr (hwg.symm ▸ hg)
+    let p := w * (B : SL(2, R)) * w⁻¹
+    have hB : (B : SL(2, R)) 1 0 = 0 := mem_iff.mp B.property
+    refine ⟨b, p, ?_, ?_⟩
+    · simp [p, Matrix.SpecialLinearGroup.coe_mul, hw, hwInv, Matrix.mul_apply,
+        Matrix.vecMul_apply_eq_sum, Fin.sum_univ_two, hB]
+    · have hfactor : (mk 1 b : SL(2, R)) * p = g := by
+        apply mul_right_cancel (b := w)
+        simpa [p, mul_assoc, bruhat_def, w] using hb
+      simpa [Matrix.SpecialLinearGroup.coe_mul, coe_mk] using congrArg Subtype.val hfactor
 
 /-- Every matrix in the big cell has exactly one normalized pair of Bruhat factors. -/
 theorem existsUnique_bruhat (g : SL(2, R)) (hg : IsUnit (g 1 0)) :
