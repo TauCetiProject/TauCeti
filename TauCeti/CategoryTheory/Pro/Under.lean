@@ -69,18 +69,18 @@ object `Under.mk (𝟙 c)`. It is natural because that constant pro-object is in
 def underPoint :
     (Functor.const (Pro (Under c))).obj (const.obj c) ⟶ (Under.forget c).mapPro where
   app X := ((Under.forget c).constCompMapProIso.inv.app (Under.mk (𝟙 c)) :
-      const.obj c ⟶ _) ≫ (Under.forget c).mapPro.map ((isInitialConst Under.mkIdInitial).to X)
+      const.obj c ⟶ _) ≫ (Under.forget c).mapPro.map (Under.mkIdInitial.proConst.to X)
   naturality X Y f := by
     simp only [Functor.const_obj_obj, Functor.const_obj_map, Category.id_comp, Category.assoc,
       ← Functor.map_comp]
     congr 2
-    exact (isInitialConst Under.mkIdInitial).hom_ext _ _
+    exact Under.mkIdInitial.proConst.hom_ext _ _
 
 /-- The components of `underPoint` are images of the morphisms out of the initial constant
 pro-object. -/
 theorem underPoint_app (X : Pro (Under c)) :
     (underPoint c).app X = ((Under.forget c).constCompMapProIso.inv.app (Under.mk (𝟙 c)) :
-      const.obj c ⟶ _) ≫ (Under.forget c).mapPro.map ((isInitialConst Under.mkIdInitial).to X) :=
+      const.obj c ⟶ _) ≫ (Under.forget c).mapPro.map (Under.mkIdInitial.proConst.to X) :=
   (rfl)
 
 /-- On a presented pro-object, the point `underPoint` reads, at each stage, as the structure map
@@ -90,8 +90,8 @@ theorem underPoint_app_mk_π (F : I ⥤ Under c) (i : I) :
     (underPoint c).app (mk F) ≫ (Under.forget c).mapPro.map (π F i) ≫
         (Under.forget c).constCompMapProIso.hom.app (F.obj i) =
       const.map (F.obj i).hom := by
-  have h : (isInitialConst Under.mkIdInitial).to (mk F) ≫ π F i =
-      const.map (Under.mkIdInitial.to (F.obj i)) := (isInitialConst Under.mkIdInitial).hom_ext _ _
+  have h : Under.mkIdInitial.proConst.to (mk F) ≫ π F i =
+      const.map (Under.mkIdInitial.to (F.obj i)) := Under.mkIdInitial.proConst.hom_ext _ _
   have hn := (Under.forget c).constCompMapProIso.hom.naturality (Under.mkIdInitial.to (F.obj i))
   dsimp only [Functor.comp_obj, Functor.comp_map] at hn
   rw [underPoint_app, Category.assoc, ← Functor.map_comp_assoc, h, hn,
