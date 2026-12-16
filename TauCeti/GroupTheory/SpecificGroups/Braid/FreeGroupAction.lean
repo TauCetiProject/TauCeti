@@ -16,17 +16,22 @@ import Mathlib.Tactic.Group
 /-!
 # Half twists and the action of the braid group on the free group
 
-Let `x_0, ..., x_(n-1)` be the free generators of `F_n = FreeGroup (Fin n)`, the meridians about
-the marked points of a disc read from a base point on the boundary below the points. The
-counterclockwise half twist exchanging the marked points `i` and `i + 1` acts on `F_n` by the
-endomorphism `halfTwistHom i`:
+Let `x_0, ..., x_(n-1)` be the free generators of `F_n = FreeGroup (Fin n)`. The algebraic half
+twist at the index `i` is the endomorphism `halfTwistHom i` of `F_n`:
 
 `x_i ↦ x_(i+1)`, `x_(i+1) ↦ x_(i+1) x_i x_(i+1)⁻¹`, `x_j ↦ x_j` for `j ≠ i, i + 1`.
 
 These endomorphisms are automorphisms and satisfy the braid relations, so `σ_i ↦ halfTwistHom i`
 defines a homomorphism `halfTwistRep n : BraidGroup n →* MulAut (FreeGroup (Fin n))`. Every braid
 fixes the boundary word `x_(n-1) ⋯ x_0`, and on `F_2` the square of the half twist is the
-conjugation by `x_1 x_0`, the action of the twist about the boundary of the disc.
+conjugation by `x_1 x_0`.
+
+The intended geometric interpretation is as follows. The generators are the meridians about the
+marked points of a disc, read from a base point on the boundary below the points, and
+`halfTwistHom i` is the action of the counterclockwise half twist that exchanges the marked points
+`i` and `i + 1`. Then the conjugation by `x_1 x_0` on `F_2` is the action of the twist about the
+boundary of the disc. This file does not prove this identification: it proves only the algebraic
+statements below.
 
 The relations come from the Hurwitz action of `TauCeti.BraidGroup.Hurwitz`: precomposition with
 `halfTwistHom i`, on homomorphisms out of `F_n` written as `FreeGroup.lift (s ∘ Fin.rev)`, is the
@@ -65,10 +70,12 @@ namespace BraidGroup
 
 variable {n : ℕ}
 
-/-- The endomorphism of the free group `F_n` induced by the counterclockwise half twist `H_i`
-exchanging the marked points `i` and `i + 1` of the disc (base point on the boundary below the
-marked points, counterclockwise meridians, words read as paths from left to right):
-`x_i ↦ x_(i+1)`, `x_(i+1) ↦ x_(i+1) x_i x_(i+1)⁻¹`, other generators fixed. -/
+/-- The algebraic half twist at the index `i`: the endomorphism of the free group `F_n` with
+`x_i ↦ x_(i+1)`, `x_(i+1) ↦ x_(i+1) x_i x_(i+1)⁻¹`, other generators fixed. Its intended
+geometric interpretation, which this file does not prove, is the action of the counterclockwise
+half twist `H_i` that exchanges the marked points `i` and `i + 1` of a disc (base point on the
+boundary below the marked points, counterclockwise meridians, words read as paths from left to
+right). -/
 def halfTwistHom {n : ℕ} (i : Fin (n - 1)) : FreeGroup (Fin n) →* FreeGroup (Fin n) :=
   FreeGroup.lift fun j =>
     if j.val = i.val then FreeGroup.of ⟨i.val + 1, by omega⟩
