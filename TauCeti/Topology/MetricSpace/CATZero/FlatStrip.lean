@@ -23,7 +23,8 @@ two lines are parallel lines of a Euclidean plane as far as their mutual distanc
 
 The distance between two geodesic lines is a convex function of the parameter
 (`Isometry.convexOn_dist_of_isCATZeroSpace`), and a convex function on `ℝ` bounded above is
-constant, so lines at bounded distance are equidistant (`Isometry.dist_eq_dist_of_bddAbove`).
+constant, so lines at bounded distance are equidistant
+(`Isometry.dist_eq_dist_of_bddAbove_of_isCATZeroSpace`).
 Shifting the parameter of `c'` to minimize that distance makes `c t` a nearest point of `c` to
 `c' (t + a)`, and the Pythagoras inequality for nearest points on a geodesic line
 (`Isometry.dist_sq_add_sq_le_of_isMinOn`) bounds `d(c s, c' (t + a))²` below by `D² + (s - t)²`.
@@ -33,9 +34,9 @@ two diagonals. No angles are used.
 
 ## Main statements
 
-* `Isometry.dist_eq_dist_of_bddAbove`: two geodesic lines at bounded distance in a CAT(0) space
-  are at constant distance.
-* `Isometry.exists_dist_sq_eq_of_bddAbove`: the flat strip theorem.
+* `Isometry.dist_eq_dist_of_bddAbove_of_isCATZeroSpace`: two geodesic lines at bounded distance
+  in a CAT(0) space are at constant distance.
+* `Isometry.exists_dist_sq_eq_of_bddAbove_of_isCATZeroSpace`: the flat strip theorem.
 
 ## References
 
@@ -52,15 +53,15 @@ variable {X : Type*} [PseudoMetricSpace X] [IsCATZeroSpace X] {c c' : ℝ → X}
 
 /-- **Geodesic lines at bounded distance are equidistant.** In a CAT(0) space, if two geodesic
 lines `c, c' : ℝ → X` have `t ↦ d(c t, c' t)` bounded above, then this distance is constant. -/
-theorem Isometry.dist_eq_dist_of_bddAbove (hc : Isometry c) (hc' : Isometry c')
-    (hb : BddAbove (range fun t ↦ dist (c t) (c' t))) (s t : ℝ) :
+theorem Isometry.dist_eq_dist_of_bddAbove_of_isCATZeroSpace (hc : Isometry c)
+    (hc' : Isometry c') (hb : BddAbove (range fun t ↦ dist (c t) (c' t))) (s t : ℝ) :
     dist (c s) (c' s) = dist (c t) (c' t) :=
   (hc.convexOn_dist_of_isCATZeroSpace hc').eq_of_bddAbove hb s t
 
 /-- Two geodesic lines at bounded distance in a CAT(0) space stay at bounded distance after a
 shift of the parameter of one of them, so `d(c s, c' (s + a)) = d(c 0, c' a)` for all `s`. -/
-private theorem Isometry.dist_apply_add_eq_of_bddAbove (hc : Isometry c) (hc' : Isometry c')
-    (hb : BddAbove (range fun t ↦ dist (c t) (c' t))) (a s : ℝ) :
+private theorem Isometry.dist_apply_add_eq_of_bddAbove_of_isCATZeroSpace (hc : Isometry c)
+    (hc' : Isometry c') (hb : BddAbove (range fun t ↦ dist (c t) (c' t))) (a s : ℝ) :
     dist (c s) (c' (s + a)) = dist (c 0) (c' a) := by
   have hca : Isometry fun t ↦ c' (t + a) := hc'.comp (IsometryEquiv.addRight a).isometry
   obtain ⟨B, hB⟩ := hb
@@ -71,20 +72,20 @@ private theorem Isometry.dist_apply_add_eq_of_bddAbove (hc : Isometry c) (hc' : 
     have hct : dist (c' t) (c' (t + a)) = |a| := by
       rw [hc'.dist_eq, Real.dist_eq, sub_add_cancel_left, abs_neg]
     linarith [hB (mem_range_self t), dist_triangle (c t) (c' t) (c' (t + a))]
-  simpa using hc.dist_eq_dist_of_bddAbove hca hba s 0
+  simpa using hc.dist_eq_dist_of_bddAbove_of_isCATZeroSpace hca hba s 0
 
 /-- **The flat strip theorem.** In a CAT(0) space, let `c, c' : ℝ → X` be geodesic lines
 (isometries) with `t ↦ d(c t, c' t)` bounded above. Then there are a shift `a` and a width `D ≥ 0`
 with `d(c s, c' (t + a))² = D² + (s - t)²` for all `s, t`: the points of the two lines are at the
 distances of the points `(s, 0)` and `(t, D)` of the Euclidean plane (Bridson–Haefliger,
 Theorem II.2.13; Poulsen, Thm 3.4.7). The width may be `0`, for instance when `c' = c`. -/
-theorem Isometry.exists_dist_sq_eq_of_bddAbove (hc : Isometry c) (hc' : Isometry c')
-    (hb : BddAbove (range fun t ↦ dist (c t) (c' t))) :
+theorem Isometry.exists_dist_sq_eq_of_bddAbove_of_isCATZeroSpace (hc : Isometry c)
+    (hc' : Isometry c') (hb : BddAbove (range fun t ↦ dist (c t) (c' t))) :
     ∃ a D, 0 ≤ D ∧ ∀ s t, dist (c s) (c' (t + a)) ^ 2 = D ^ 2 + (s - t) ^ 2 := by
   -- `Δ a = d(c 0, c' a)` is the constant distance between `c` and `c' (· + a)`.
   set Δ : ℝ → ℝ := fun a ↦ dist (c 0) (c' a)
   have hshift (u t : ℝ) : dist (c u) (c' t) = Δ (t - u) := by
-    have h := hc.dist_apply_add_eq_of_bddAbove hc' hb (t - u) u
+    have h := hc.dist_apply_add_eq_of_bddAbove_of_isCATZeroSpace hc' hb (t - u) u
     rwa [add_sub_cancel] at h
   -- `Δ` is continuous and `Δ a ≥ |a| - Δ 0`, so it attains its minimum at some `a₀`.
   have hlim : Tendsto Δ (cocompact ℝ) atTop := by
@@ -108,8 +109,12 @@ theorem Isometry.exists_dist_sq_eq_of_bddAbove (hc : Isometry c) (hc' : Isometry
   -- Reshetnyak's inequality for `(c s, c t, c' (t + a₀), c' (s + a₀))` bounds the sum of the two
   -- squared diagonals by `2 Δ(a₀)² + 2 (s - t)²`, so both Pythagoras inequalities are equalities.
   have h := IsCATZeroSpace.dist_sq_add_dist_sq_le (c s) (c t) (c' (t + a₀)) (c' (s + a₀))
-  rw [hD, dist_comm (c' (s + a₀)) (c s), hD, hc.dist_eq, hc'.dist_eq, Real.dist_eq,
-    Real.dist_eq, add_sub_add_right_eq_sub] at h
-  have hst : |s - t| * |t - s| = (s - t) ^ 2 := by
-    rw [abs_sub_comm t s, ← sq, sq_abs]
-  nlinarith [hpy s t, hpy t s]
+  -- The four sides of the quadrilateral.
+  have h₁₂ : dist (c s) (c t) = |s - t| := by
+    rw [hc.dist_eq, Real.dist_eq]
+  have h₂₃ : dist (c t) (c' (t + a₀)) = Δ a₀ := hD t
+  have h₃₄ : dist (c' (t + a₀)) (c' (s + a₀)) = |s - t| := by
+    rw [hc'.dist_eq, Real.dist_eq, abs_sub_comm, add_sub_add_right_eq_sub]
+  have h₄₁ : dist (c' (s + a₀)) (c s) = Δ a₀ := (dist_comm _ _).trans (hD s)
+  rw [h₁₂, h₂₃, h₃₄, h₄₁] at h
+  nlinarith [hpy s t, hpy t s, abs_mul_abs_self (s - t)]
