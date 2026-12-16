@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Combinatorics.CombinatorialMap.Basic
 public import TauCeti.Combinatorics.PermutationTriple.EulerCharacteristic
-import TauCeti.Algebra.Group.Subgroup.Map
-import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 import TauCeti.Combinatorics.PermutationTriple.ComputedInvariants
 import TauCeti.Combinatorics.PermutationTriple.Decidable
 import TauCeti.GroupTheory.Perm.PermCongr
@@ -147,18 +145,6 @@ theorem monodromyGroup_toPermutationTriple :
   rw [toPermutationTriple_eq_ofTwo]
   exact PermutationTriple.monodromyGroup_ofTwo_map e.permCongrHom.toMonoidHom M.σ M.α
 
-/-- The numbering carries the cartographic group of a map onto the monodromy group of its triple.
--/
-private def cartographicGroupEquiv :
-    M.cartographicGroup ≃* (M.toPermutationTriple e).monodromyGroup :=
-  Subgroup.congrOfMapEq e.permCongrHom (M.monodromyGroup_toPermutationTriple e).symm
-
-/-- The numbering intertwines the action of the cartographic group with the monodromy action. -/
-private def dartEquivMonodromy : D →ₑ[M.cartographicGroupEquiv e] Fin n where
-  toFun := e
-  map_smul' g d := by
-    simp [cartographicGroupEquiv, MulAction.subgroup_smul_def, Perm.smul_def]
-
 /-- **Connectedness of the triple.** The triple of a map is connected iff the map is. -/
 @[simp]
 theorem isConnected_toPermutationTriple_iff :
@@ -172,9 +158,9 @@ theorem isConnected_toPermutationTriple_iff :
 /-- The triple of a map has as many monodromy orbits as the map has connected components. -/
 theorem card_monodromyOrbits_toPermutationTriple :
     Nat.card (MulAction.orbitRel.Quotient (M.toPermutationTriple e).monodromyGroup (Fin n)) =
-      Nat.card M.ConnectedComponent :=
-  (Nat.card_congr (MulAction.orbitRelQuotientCongr (M.cartographicGroupEquiv e) e
-    (M.dartEquivMonodromy e).map_smul')).symm
+      Nat.card M.ConnectedComponent := by
+  rw [M.monodromyGroup_toPermutationTriple e]
+  exact e.card_orbitRelQuotient_map_permCongrHom M.cartographicGroup
 
 /-- For every numbering, the Euler characteristic of the triple of a map is `V − E + F`. -/
 private theorem eulerChar_toPermutationTriple_eq :
