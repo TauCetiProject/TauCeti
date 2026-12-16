@@ -49,8 +49,8 @@ theorem indecomposable_obj_of_lifts_retract (G : A ⥤ B) {X : A} (hX : Indecomp
   have orth {P Q} (a : Retract P X) (b : Retract Q X)
       (h : G.map (a.r ≫ a.i) ≫ G.map (b.r ≫ b.i) = 0) : a.i ≫ b.r = 0 := by
     refine (cancel_epi a.r).mp ((cancel_mono b.i).mp (hinj ?_))
-    rw [Category.assoc, Category.assoc, ← Category.assoc a.r, G.map_comp, h, comp_zero,
-      zero_comp, hzero]
+    rw [← G.map_comp] at h
+    simpa only [Category.assoc, comp_zero, zero_comp, hzero] using h
   have hrs := orth r' s' (by rw [hr, hs]; simp [r, s])
   have hsr := orth s' r' (by rw [hs, hr]; simp [r, s])
   let m := biprod.lift r'.r s'.r
