@@ -32,9 +32,6 @@ It gives coordinates for the positive factor in Bruhat and big-cell factorizatio
 not identify the entire point group with its elementary subgroup, or assert a
 scheme-theoretic factorization.
 
-`ChevalleyDatum.mem_positivePoints_iff_exists_list_prod` states the existence of the product
-representation for a list of root indices, with parameters indexed by all roots.
-
 ## References
 
 * R. Steinberg, *Lectures on Chevalley Groups*, Chapter 3, Lemma 17 and Corollary.
@@ -179,37 +176,6 @@ theorem mem_positivePoints_iff_exists_prod
     exact ⟨u, congrArg Subtype.val hu⟩
   · rintro ⟨u, rfl⟩
     exact (D.positiveRootProduct l A u).property
-
-/-- A datum point is positive exactly when it is an ordered product of root elements along any
-list of root indices enumerating the positive roots exactly once. This is
-`mem_positivePoints_iff_exists_prod` for a list of root indices in place of a list of positive
-roots, with parameters indexed by all roots. -/
-theorem mem_positivePoints_iff_exists_list_prod
-    (A : Type v) [CommRing A] {l : List (Fin t.numRoots)} (hl : l.Nodup)
-    (hmem : ∀ γ, γ ∈ l ↔ γ ∈ posRoots (t.rationalRootSystem ht) (t.rationalBase ht))
-    (g : D.points A) :
-    g ∈ D.positivePoints A ↔
-      ∃ u : Fin t.numRoots → A,
-        (l.map fun γ => D.rootSubgroupPoints γ A (ofAdd (u γ))).prod = g := by
-  classical
-  constructor
-  · intro hg
-    -- The same list, with each root index carrying its positivity.
-    let l' : List PositiveRoot := l.attach.map fun γ => ⟨γ.val, (hmem γ.val).mp γ.property⟩
-    have hl' : l'.Nodup := (List.nodup_attach.mpr hl).map fun γ δ h =>
-      Subtype.ext (Subtype.mk.inj h)
-    have hall (γ : PositiveRoot) : γ ∈ l' :=
-      List.mem_map.mpr ⟨⟨γ.val, (hmem γ.val).mpr γ.property⟩, List.mem_attach _ _, rfl⟩
-    obtain ⟨u, rfl⟩ := (D.mem_positivePoints_iff_exists_prod A hl' hall g).mp hg
-    refine ⟨fun γ => if h : γ ∈ posRoots (t.rationalRootSystem ht) (t.rationalBase ht)
-      then u ⟨γ, h⟩ else 0, ?_⟩
-    rw [List.map_map, ← List.attach_map_val]
-    exact congrArg List.prod (List.map_congr_left fun γ _ => by
-      simp [(hmem γ.val).mp γ.property])
-  · rintro ⟨u, rfl⟩
-    exact Subgroup.list_prod_mem _ fun x hx => by
-      obtain ⟨γ, hγ, rfl⟩ := List.mem_map.mp hx
-      exact D.rootSubgroupPoints_mem_positivePoints A ((hmem γ).mp hγ) _
 
 /-- For any Chevalley datum, an ordered product along any duplicate-free list of positive roots
 determines all coordinates occurring in the list. The value ring is arbitrary. -/

@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Endomorphism.TwistedRoot.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Positive.Basic
-import TauCeti.Algebra.AlgebraicGroup.Chevalley.Positive.Coordinates
+import TauCeti.Algebra.AlgebraicGroup.Chevalley.OrderedProduct
+import TauCeti.Algebra.AlgebraicGroup.Chevalley.Presentation.Subsystem
 import TauCeti.GroupTheory.Perm.Cycle.PeriodicOrbit
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.WeightDegree
 
@@ -154,7 +155,9 @@ theorem mem_fixedSubgroup_inf_positivePoints_iff_exists_list_prod {g : D.points 
   have hiff (u : Fin t.numRoots → A) :=
     D.list_prod_map_flatten_rootSubgroupPoints_mem_fixedSubgroup_iff hF hL (t.weightDegree ht)
       (fun γ hγ => t.weightDegree_root_pos ht ((hpos γ).mp hγ)) (u := u)
-  rw [Subgroup.mem_inf, D.mem_positivePoints_iff_exists_list_prod A hL hpos]
+  rw [Subgroup.mem_inf, D.positivePoints_def,
+    D.mem_subsystemPoints_iff_exists_list_prod_of_degree (t.weightDegree ht)
+      (fun _ => t.weightDegree_root_pos_iff ht) hL hpos]
   constructor
   · rintro ⟨hfix, u, rfl⟩
     exact ⟨u, (hiff u).mp hfix, rfl⟩
