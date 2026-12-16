@@ -23,8 +23,7 @@ power is a pure tensor.
   annihilates every element of the indexed tensor product.
 * `PiTensorProduct.reindex_perm_comp`: composing permutation reindexings of a constant family.
 * `TauCeti.PiTensorProduct.exists_eq_tprod_of_subsingleton`: over a single index, every element
-  of a tensor power is a pure tensor. Reindexing a constant tensor family by two permutations
-in succession is reindexing by their product.
+  of a tensor power is a pure tensor.
 -/
 
 public section
