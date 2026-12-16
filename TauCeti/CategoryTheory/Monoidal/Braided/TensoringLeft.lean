@@ -54,6 +54,7 @@ variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [BraidedCategory C]
       congr_app (Functor.Monoidal.transport_ε (curriedBraidingNatIso C).symm) Z
     _ = _ := by
       rw [← leftUnitor_inv_braiding Z, Category.assoc, Iso.hom_inv_id, Category.comp_id]
+      rfl
 
 /-- The inverse unit map for left tensoring is the left unitor natural transformation. -/
 @[simp] lemma tensoringLeft_η :
@@ -68,14 +69,16 @@ variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [BraidedCategory C]
 @[simp] lemma tensoringLeft_μ (X Y Z : C) :
     (μ (tensoringLeft C) X Y).app Z =
       ((β_ Y (X ⊗ Z)).hom ≫ (β_ X Z).hom ▷ Y) ≫
-        (α_ Z X Y).hom ≫ (β_ (X ⊗ Y) Z).inv :=
-  congr_app (Functor.Monoidal.transport_μ (curriedBraidingNatIso C).symm X Y) Z
+        (α_ Z X Y).hom ≫ (β_ (X ⊗ Y) Z).inv := by
+  simpa only [NatTrans.comp_app, endofunctorMonoidalCategory_tensorMap_app] using!
+    congr_app (Functor.Monoidal.transport_μ (curriedBraidingNatIso C).symm X Y) Z
 
 /-- The inverse tensor map for left tensoring, expressed using the associator and braiding. -/
 @[simp] lemma tensoringLeft_δ (X Y Z : C) :
     (δ (tensoringLeft C) X Y).app Z =
       (β_ (X ⊗ Y) Z).hom ≫ (α_ Z X Y).inv ≫
-        (β_ Y (Z ⊗ X)).inv ≫ Y ◁ (β_ X Z).inv :=
-  congr_app (Functor.Monoidal.transport_δ (curriedBraidingNatIso C).symm X Y) Z
+        (β_ Y (Z ⊗ X)).inv ≫ Y ◁ (β_ X Z).inv := by
+  simpa only [NatTrans.comp_app, endofunctorMonoidalCategory_tensorMap_app] using!
+    congr_app (Functor.Monoidal.transport_δ (curriedBraidingNatIso C).symm X Y) Z
 
 end CategoryTheory.MonoidalCategory
