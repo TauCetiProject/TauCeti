@@ -45,8 +45,8 @@ set, and two supports of locally finite area with positive limit zero charges co
 (`TauCeti.IsZeroChargeLimit.eq_of_isZeroChargeLimit`,
 `TauCeti.IsSectionZeroChargeLimit.eq_of_isSectionZeroChargeLimit`). The input is the vacuum off
 `Z'`, under which the limit zero charges along `Z` of a disc missing `Z'` vanish
-(`TauCeti.IsZeroChargeLimit.limitZeroCharge_eq_zero_of_forall_notMem`,
-`TauCeti.IsSectionZeroChargeLimit.limitSectionZeroCharge_eq_zero_of_forall_notMem`).
+(`TauCeti.IsZeroChargeLimit.limitZeroCharge_eq_zero_of_eventually_ne_zero`,
+`TauCeti.IsSectionZeroChargeLimit.limitSectionZeroCharge_eq_zero_of_eventually_ne_zero`).
 
 ## Main results
 
@@ -184,7 +184,7 @@ theorem subset_of_eventually_ne_zero (h : IsZeroChargeLimit l α Z)
   ((PositiveCohomologyAssignment.ofIsZeroChargeLimit h hpos).subset_iff_forall_charge_eq_zero hE
     hZc hZ hZ'c).2 fun σ hσ hσ' ↦ by
     rw [PositiveCohomologyAssignment.charge_ofIsZeroChargeLimit]
-    exact h.limitZeroCharge_eq_zero_of_forall_notMem hne hσ hσ'
+    exact h.limitZeroCharge_eq_zero_of_eventually_ne_zero hne hσ hσ'
 
 /-- **The positive support of a zero-charge limit is unique.** On an almost complex manifold
 without boundary, modelled on a finite-dimensional space of dimension at least `4`, let `α` be a
@@ -235,7 +235,7 @@ theorem subset_of_eventually_ne_zero (h : IsSectionZeroChargeLimit l s Z)
   ((PositiveCohomologyAssignment.ofIsSectionZeroChargeLimit h hpos).subset_iff_forall_charge_eq_zero
     hE hZc hZ hZ'c).2 fun σ hσ hσ' ↦ by
     rw [PositiveCohomologyAssignment.charge_ofIsSectionZeroChargeLimit]
-    exact h.limitSectionZeroCharge_eq_zero_of_forall_notMem hne hσ hσ'
+    exact h.limitSectionZeroCharge_eq_zero_of_eventually_ne_zero hne hσ hσ'
 
 /-- **The positive support of a section zero-charge limit is unique.** On an almost complex
 manifold without boundary, modelled on a finite-dimensional space of dimension at least `4`, let
