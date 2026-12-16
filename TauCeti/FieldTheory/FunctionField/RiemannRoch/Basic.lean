@@ -534,6 +534,20 @@ theorem Divisor.dim_mono (hF : IsFunctionField k F) {D E : Divisor k F} (h : D �
   have := finiteDimensional_riemannRochSpace hF E
   exact Submodule.finrank_mono (riemannRochSpace_mono h)
 
+/-- `ℓ` strictly increases along a strict inclusion of Riemann–Roch spaces. -/
+theorem Divisor.dim_lt_dim_of_riemannRochSpace_lt (hF : IsFunctionField k F) {D E : Divisor k F}
+    (h : riemannRochSpace D < riemannRochSpace E) : Divisor.dim D < Divisor.dim E := by
+  have := finiteDimensional_riemannRochSpace hF E
+  rw [Divisor.dim_def, Divisor.dim_def]
+  exact Submodule.finrank_lt_finrank_of_lt h
+
+/-- For nested Riemann–Roch spaces, `ℓ` drops strictly exactly when the inclusion is strict. -/
+theorem Divisor.dim_lt_dim_iff_riemannRochSpace_lt (hF : IsFunctionField k F)
+    {D E : Divisor k F} (h : riemannRochSpace D ≤ riemannRochSpace E) :
+    Divisor.dim D < Divisor.dim E ↔ riemannRochSpace D < riemannRochSpace E :=
+  ⟨fun hlt ↦ h.lt_of_ne fun heq ↦ hlt.ne (by rw [Divisor.dim_def, Divisor.dim_def, heq]),
+    Divisor.dim_lt_dim_of_riemannRochSpace_lt hF⟩
+
 /-- **Stichtenoth, Lemma 1.4.8**: enlarging a divisor raises `ℓ` by at most the increase in
 degree.  Stichtenoth states this as `dim (L(E)/L(D)) ≤ deg E - deg D`; the two forms agree
 because `L(D)` is finite-dimensional. -/

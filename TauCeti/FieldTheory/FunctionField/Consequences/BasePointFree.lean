@@ -83,14 +83,10 @@ order `D(P)` at `P`, that is, when `P` is not a base point of `|D|`. -/
 theorem dim_sub_ofPoint_lt_iff (hF : IsFunctionField k F) (P : Place k F) :
     dim (D - WeilDivisor.ofPoint P) < dim D ↔
       ∃ f ∈ riemannRochSpace D, f ≠ 0 ∧ P.ord f = -D.coeff P := by
-  have := finiteDimensional_riemannRochSpace hF D
   have hle : riemannRochSpace (D - WeilDivisor.ofPoint P) ≤ riemannRochSpace D :=
     riemannRochSpace_mono (sub_le_self _ (WeilDivisor.ofPoint_nonneg P))
-  have hlt : dim (D - WeilDivisor.ofPoint P) < dim D ↔
-      riemannRochSpace (D - WeilDivisor.ofPoint P) < riemannRochSpace D :=
-    ⟨fun h ↦ hle.lt_of_ne fun heq ↦ h.ne (by rw [dim_def, dim_def, heq]),
-      fun h ↦ by rw [dim_def, dim_def]; exact Submodule.finrank_lt_finrank_of_lt h⟩
-  rw [hlt, lt_iff_le_and_exists_mem_notMem, and_iff_right hle]
+  rw [dim_lt_dim_iff_riemannRochSpace_lt hF hle, lt_iff_le_and_exists_mem_notMem,
+    and_iff_right hle]
   refine exists_congr fun f ↦ ⟨fun ⟨hfD, hfP⟩ ↦ ?_, fun ⟨hfD, hf, hord⟩ ↦ ⟨hfD, ?_⟩⟩
   · exact ⟨hfD, fun h ↦ hfP (h ▸ Submodule.zero_mem _),
       ord_eq_neg_coeff_of_not_mem_sub_ofPoint hfD hfP⟩
