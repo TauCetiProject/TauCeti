@@ -123,14 +123,12 @@ theorem DyadicLevel.exists_finset_univ_ae_subset {ι : Type*} [Countable ι] (h 
     ∃ s : Finset ι, univ ≤ᵐ[μ] ⋃ l ∈ s, A l := by
   classical
   obtain ⟨k, D, hD, hdisj, hcover, hae⟩ := dyadicLevel_iff.1 h
-  have hcover' : (⋃ l, A l) =ᵐ[μ] univ :=
-    eventuallyEqSet_iff.2 (hAU.mono fun ω hω ↦ ⟨fun _ ↦ mem_univ ω, fun _ ↦ hω (mem_univ ω)⟩)
-  choose l hl using fun i : Fin (2 ^ k) ↦ exists_ae_subset_of_forall_ae_eq_biUnion hcover' hdisj
-    (fun l ↦ hae (A l) (hA l)) (j := i) (by simp [(hD i).2])
+  choose l hl using fun i : Fin (2 ^ k) ↦ exists_ae_subset_of_forall_ae_eq_biUnion
+    ((subset_univ _).eventuallySubset.antisymm hAU) hdisj (fun l ↦ hae (A l) (hA l)) (j := i)
+    (by simp [(hD i).2])
   refine ⟨Finset.univ.image l, ?_⟩
-  filter_upwards [ae_all_iff.2 hl] with ω hω _
-  obtain ⟨i, hi⟩ := mem_iUnion.1 (hcover.symm ▸ mem_univ ω)
-  exact mem_iUnion₂.2 ⟨l i, Finset.mem_image_of_mem l (Finset.mem_univ i), hω i hi⟩
+  simpa only [hcover, Finset.set_biUnion_finset_image, Finset.mem_univ, iUnion_true] using
+    EventuallySubset.iUnion (t := fun i ↦ A (l i)) hl
 
 /-- The trivial σ-algebra is a dyadic level of a probability measure, with the single cell
 `univ`. -/
