@@ -33,7 +33,8 @@ every real exponent before any finiteness is imposed.
 
 * `TauCeti.eVerticalStripSeminorm M r μ`: the extended seminorm `p_{M,r}(μ)`.
 * `TauCeti.eVerticalStripSeminorm_le_iff`, `TauCeti.eVerticalStripSeminorm_le_ofReal_iff`: a bound
-  on `p_{M,r}(μ)` is a pointwise bound on the strip.
+  on `p_{M,r}(μ)` is a pointwise bound on the strip; for the exponent `-k`, `k : ℕ`, it is a
+  polynomial bound (`TauCeti.eVerticalStripSeminorm_neg_natCast_le_ofReal_iff`).
 * `TauCeti.eVerticalStripSeminorm_mono`: `p_{M,r}` increases with the width and the exponent.
 * `TauCeti.eVerticalStripSeminorm_add_le`, `TauCeti.eVerticalStripSeminorm_const_mul`: `p_{M,r}`
   is an extended seminorm.
@@ -86,6 +87,15 @@ theorem eVerticalStripSeminorm_le_ofReal_iff {C : ℝ} (hC : 0 ≤ C) :
     eVerticalStripSeminorm M r μ ≤ ENNReal.ofReal C ↔
       ∀ z : ι → ℂ, ‖fun i ↦ (z i).re‖ ≤ M → ‖μ z‖ * (1 + ‖z‖) ^ r ≤ C := by
   simp only [eVerticalStripSeminorm_le_iff, ENNReal.ofReal_le_ofReal_iff hC]
+
+/-- For a real bound `C ≥ 0` and a natural number `k`, `p_{M,-k}(μ) ≤ C` means the polynomial
+bound `‖μ z‖ ≤ C (1 + ‖z‖) ^ k` on the strip. -/
+theorem eVerticalStripSeminorm_neg_natCast_le_ofReal_iff {C : ℝ} (hC : 0 ≤ C) {k : ℕ} :
+    eVerticalStripSeminorm M (-k) μ ≤ ENNReal.ofReal C ↔
+      ∀ z : ι → ℂ, ‖fun i ↦ (z i).re‖ ≤ M → ‖μ z‖ ≤ C * (1 + ‖z‖) ^ k := by
+  refine (eVerticalStripSeminorm_le_ofReal_iff hC).trans (forall₂_congr fun z _ ↦ ?_)
+  have hw : 0 < 1 + ‖z‖ := by positivity
+  rw [Real.rpow_neg hw.le, Real.rpow_natCast, ← div_eq_mul_inv, div_le_iff₀ (by positivity)]
 
 /-- A finite seminorm bounds the weighted function pointwise on the strip. -/
 theorem norm_mul_rpow_le_toReal_eVerticalStripSeminorm (h : eVerticalStripSeminorm M r μ ≠ ∞)

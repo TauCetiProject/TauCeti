@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import TauCeti.LinearAlgebra.Matrix.DetDescent
@@ -44,6 +45,8 @@ real and imaginary parts `X` and `Y` of a unitary matrix `X + i Y` satisfy `Xᵀ
   preserves the identity and commutes with the trace.
 * `Matrix.mulVec_re`, `Matrix.mulVec_im`: a real matrix acts on the real and imaginary parts of a
   complex vector separately.
+* `Matrix.norm_re_map_ofReal_mulVec_le`: for the `L∞` operator norm, a real matrix `A` scales the
+  sup norm of the real parts of a complex vector by at most `‖A‖`.
 * `Matrix.im_dotProduct_map_ofReal_mulVec_star`: the imaginary part of `zᵀ X (conj w)` for a real
   matrix `X`, in terms of the real and imaginary parts of `z` and `w`.
 * `Matrix.isUnit_map_ofReal_iff`: a real matrix is invertible exactly when it is invertible as a
@@ -169,6 +172,20 @@ theorem mulVec_im [Fintype n] (X : Matrix m n ℝ) (z : n → ℂ) :
     X *ᵥ (fun j ↦ (z j).im) = fun i ↦ ((X.map ((↑) : ℝ → ℂ) *ᵥ z) i).im := by
   ext i
   simp [mulVec, dotProduct, Complex.im_sum]
+
+section linftyOp
+
+open scoped Matrix.Norms.Operator
+
+/-- The complexification `z ↦ A *ᵥ z` of a real matrix `A` sends the vertical strip of width `M`
+into the vertical strip of width `‖A‖ M`, for the `L∞` operator norm of `A`: the real part of
+`A *ᵥ z` is `A` applied to the real part of `z` (`Matrix.mulVec_re`). -/
+theorem norm_re_map_ofReal_mulVec_le [Fintype m] [Fintype n] (A : Matrix m n ℝ) {z : n → ℂ}
+    {M : ℝ} (hz : ‖fun i ↦ (z i).re‖ ≤ M) : ‖fun k ↦ (A.map (↑) *ᵥ z) k |>.re‖ ≤ ‖A‖ * M := by
+  rw [← mulVec_re]
+  exact (linfty_opNorm_mulVec A _).trans (mul_le_mul_of_nonneg_left hz (norm_nonneg A))
+
+end linftyOp
 
 /-- For a real matrix `X` and complex vectors `z = x + i y` and `w = u + i v`, the imaginary part
 of the sesquilinear expression `zᵀ X (conj w)` is `yᵀ X u - xᵀ X v`. -/
