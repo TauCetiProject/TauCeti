@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import TauCeti.Analysis.Fourier.ZMod.Matrix
+import TauCeti.Analysis.Matrix.UnitaryGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 
 /-!
@@ -57,10 +58,6 @@ theorem fourierMatrix2_apply (r u : ZMod n) (t v : ZMod n') :
     fourierMatrix2 n n' (r, t) (u, v) = ZMod.stdAddChar (u * r) * ZMod.stdAddChar (v * t) := by
   simp only [fourierMatrix2, kroneckerMap_apply, conjTranspose_dftMatrix_apply]
 
-/-- The scalar `n n'` is a nonzero complex number. -/
-private theorem natCast_mul_ne_zero : ((n * n' : ℕ) : ℂ) ≠ 0 :=
-  Nat.cast_ne_zero.2 (mul_ne_zero (NeZero.ne n) (NeZero.ne n'))
-
 /-- The columns of the two-dimensional Fourier matrix are orthogonal, each of squared norm
 `n n'`. -/
 @[simp]
@@ -76,7 +73,7 @@ theorem conjTranspose_fourierMatrix2_mul_fourierMatrix2 :
 @[simp]
 theorem fourierMatrix2_mul_conjTranspose_fourierMatrix2 :
     fourierMatrix2 n n' * (fourierMatrix2 n n')ᴴ = ((n * n' : ℕ) : ℂ) • 1 :=
-  (mul_eq_smul_one_comm (mem_nonZeroDivisors_of_ne_zero natCast_mul_ne_zero)).mp
+  (mul_eq_smul_one_comm (mem_nonZeroDivisors_of_ne_zero (NeZero.natCast_ne (n * n') ℂ))).mp
     conjTranspose_fourierMatrix2_mul_fourierMatrix2
 
 variable (ι : Type*) [Fintype ι] [DecidableEq ι]
@@ -96,20 +93,15 @@ of channels, are orthogonal, each of squared norm `n n'`. -/
 theorem one_kronecker_fourierMatrix2_mul_conjTranspose_one_kronecker_fourierMatrix2 :
     ((1 : Matrix ι ι ℂ) ⊗ₖ fourierMatrix2 n n') * ((1 : Matrix ι ι ℂ) ⊗ₖ fourierMatrix2 n n')ᴴ =
       ((n * n' : ℕ) : ℂ) • 1 :=
-  (mul_eq_smul_one_comm (mem_nonZeroDivisors_of_ne_zero natCast_mul_ne_zero)).mp
+  (mul_eq_smul_one_comm (mem_nonZeroDivisors_of_ne_zero (NeZero.natCast_ne (n * n') ℂ))).mp
     (conjTranspose_one_kronecker_fourierMatrix2_mul_one_kronecker_fourierMatrix2 ι)
 
 /-- The channelwise two-dimensional Fourier matrix `1 ⊗ F`, for any finite type `ι` of channels,
 divided by `√(n n')` is unitary. -/
 theorem inv_sqrt_smul_one_kronecker_fourierMatrix2_mem_unitaryGroup :
     ((√(n * n' : ℕ) : ℝ) : ℂ)⁻¹ • ((1 : Matrix ι ι ℂ) ⊗ₖ fourierMatrix2 n n') ∈
-      unitaryGroup (ι × (ZMod n × ZMod n')) ℂ := by
-  have h : ((√(n * n' : ℕ) : ℝ) : ℂ) ^ 2 = ((n * n' : ℕ) : ℂ) := by
-    exact_mod_cast Real.sq_sqrt (n * n' : ℕ).cast_nonneg
-  rw [mem_unitaryGroup_iff, star_eq_conjTranspose, conjTranspose_smul, smul_mul_smul_comm,
-    one_kronecker_fourierMatrix2_mul_conjTranspose_one_kronecker_fourierMatrix2, smul_smul]
-  convert one_smul ℂ (1 : Matrix (ι × (ZMod n × ZMod n')) (ι × (ZMod n × ZMod n')) ℂ)
-  simp only [Complex.star_def, map_inv₀, Complex.conj_ofReal, ← sq, inv_pow, h]
-  exact inv_mul_cancel₀ natCast_mul_ne_zero
+      unitaryGroup (ι × (ZMod n × ZMod n')) ℂ :=
+  inv_sqrt_smul_mem_unitaryGroup_of_mul_conjTranspose_eq
+    (one_kronecker_fourierMatrix2_mul_conjTranspose_one_kronecker_fourierMatrix2 ι)
 
 end TauCeti

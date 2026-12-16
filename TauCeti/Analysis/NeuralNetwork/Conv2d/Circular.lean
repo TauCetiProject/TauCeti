@@ -197,11 +197,18 @@ theorem conjTranspose_mul_circularConvMatrix_conj_kronecker_fourier
         ((1 : Matrix (Fin C) (Fin C) ℂ) ⊗ₖ fourierMatrix2 n n') =
       ((n * n' : ℕ) : ℂ) • blockDiagonal fun f : ZMod n × ZMod n' ↦
         (convSymbol K f.1 f.2)ᴴ * convSymbol K f.1 f.2 := by
-  rw [← Matrix.mul_assoc, ← conjTranspose_mul, Matrix.mul_assoc,
-    circularConvMatrix_mul_kronecker_fourier, conjTranspose_mul, Matrix.mul_assoc,
-    ← Matrix.mul_assoc _ _ (blockDiagonal _),
-    conjTranspose_one_kronecker_fourierMatrix2_mul_one_kronecker_fourierMatrix2, Matrix.smul_mul,
-    Matrix.one_mul, Matrix.mul_smul, blockDiagonal_conjTranspose, ← blockDiagonal_mul]
+  set M := (circularConvMatrix K).map (algebraMap ℝ ℂ)
+  set A := (1 : Matrix (Fin C) (Fin C) ℂ) ⊗ₖ fourierMatrix2 n n'
+  set B := (1 : Matrix (Fin O) (Fin O) ℂ) ⊗ₖ fourierMatrix2 n n'
+  set D := blockDiagonal fun f : ZMod n × ZMod n' ↦ convSymbol K f.1 f.2
+  calc Aᴴ * (Mᴴ * M) * A = (M * A)ᴴ * (M * A) := by
+        simp only [conjTranspose_mul, Matrix.mul_assoc]
+    _ = (B * D)ᴴ * (B * D) := by rw [circularConvMatrix_mul_kronecker_fourier]
+    _ = Dᴴ * (Bᴴ * B) * D := by simp only [conjTranspose_mul, Matrix.mul_assoc]
+    _ = ((n * n' : ℕ) : ℂ) • (Dᴴ * D) := by
+        rw [conjTranspose_one_kronecker_fourierMatrix2_mul_one_kronecker_fourierMatrix2,
+          Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul]
+    _ = _ := by rw [blockDiagonal_conjTranspose, ← blockDiagonal_mul]
 
 /-- **The singular values of the circular convolution** (Sedghi, Gupta and Long, Theorem 6). The
 characteristic polynomial of `Mᵀ M`, for the circular convolution matrix `M` of a real kernel `K`,
@@ -215,7 +222,7 @@ theorem charpoly_transpose_mul_circularConvMatrix (K : Fin O → Fin C → ZMod 
   set M := (circularConvMatrix K).map (algebraMap ℝ ℂ)
   set A := (1 : Matrix (Fin C) (Fin C) ℂ) ⊗ₖ fourierMatrix2 n n'
   set N : ℂ := ((n * n' : ℕ) : ℂ)
-  have hN : N ≠ 0 := Nat.cast_ne_zero.2 (mul_ne_zero (NeZero.ne n) (NeZero.ne n'))
+  have hN : N ≠ 0 := NeZero.natCast_ne (n * n') ℂ
   -- `N⁻¹ • Aᴴ` is a right inverse of `A`.
   have hA : A * (N⁻¹ • Aᴴ) = 1 := by
     rw [Matrix.mul_smul,

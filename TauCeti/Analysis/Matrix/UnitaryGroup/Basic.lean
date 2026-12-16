@@ -33,6 +33,8 @@ unitary group. Rescaling by a scalar of modulus one keeps a matrix unitary, so n
   `Aᴴ A` is a scalar matrix and `‖det A‖ = 1` is unitary. This turns conditions that determine a
   matrix only up to a scalar factor, such as those coming from its action on a projective space,
   into unitarity.
+* `Matrix.inv_sqrt_smul_mem_unitaryGroup_of_mul_conjTranspose_eq`: a complex matrix `A` with
+  `A Aᴴ = N • 1` for a nonzero natural number `N` becomes unitary after division by `√N`.
 * `Matrix.forall_sq_norm_add_sq_norm_eq_iff_mem_unitaryGroup`: a complex `2 × 2` matrix is
   unitary exactly when it preserves the Hermitian norm of every vector `(z, 1)`.
 * `Matrix.mem_unitaryGroup_iff_of_unique`: a `1 × 1` matrix over `ℝ` or `ℂ` is unitary exactly
@@ -90,6 +92,17 @@ theorem mem_unitaryGroup_of_star_mul_self_eq_scalar {𝕜 : Type*} [RCLike 𝕜]
     (Finset.sum_nonneg fun _ _ => sq_nonneg _)
     Fintype.card_ne_zero).mp hpow]
   simp
+
+/-- **Normalizing a matrix with orthogonal rows of a common length.** If `A Aᴴ = N • 1` for a
+nonzero natural number `N`, then `A / √N` is unitary. -/
+theorem inv_sqrt_smul_mem_unitaryGroup_of_mul_conjTranspose_eq {A : Matrix n n ℂ} {N : ℕ}
+    [NeZero N] (h : A * Aᴴ = (N : ℂ) • 1) : ((√N : ℝ) : ℂ)⁻¹ • A ∈ unitaryGroup n ℂ := by
+  have hN : ((√N : ℝ) : ℂ) ^ 2 = N := by exact_mod_cast Real.sq_sqrt N.cast_nonneg
+  rw [mem_unitaryGroup_iff, star_eq_conjTranspose, conjTranspose_smul, smul_mul_smul_comm, h,
+    smul_smul]
+  convert one_smul ℂ (1 : Matrix n n ℂ)
+  simp only [Complex.star_def, map_inv₀, Complex.conj_ofReal, ← sq, inv_pow, hN]
+  exact inv_mul_cancel₀ (NeZero.natCast_ne N ℂ)
 
 open ComplexConjugate in
 /-- **Recognizing `2 × 2` unitary matrices.** A complex matrix `!![a, b; c, d]` is unitary exactly
