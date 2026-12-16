@@ -47,9 +47,17 @@ u(t, s) u(t', s') = u(t + t', s + s' + t t'^(2θ)),
 the group law of a Sylow `2`-subgroup of the Suzuki group `²B₂(q)`. Its elements `u(0, s)` are
 the identity and the involutions, and every other element has order four.
 
-The twisted root groups of the remaining positive root classes, the unipotent radical, the action
-of the torus on these groups, and the Bruhat decomposition of the fixed-point group are not
-constructed here.
+The torus of the fixed-point group normalizes the twisted root group: its element `h(a, b)`, with
+ambient fundamental-weight coordinates `(a, b, b^θ, a^θ)`, acts by
+
+```text
+h(a, b) u(t, s) h(a, b)⁻¹ = u(b^(2θ) / (a^θ b) · t, b / a^(θ + 1) · s),
+```
+
+the two factors being the values of the roots `α₂` and `α₁ + α₂`.
+
+The twisted root groups of the remaining positive root classes, the unipotent radical and the
+Bruhat decomposition of the fixed-point group are not constructed here.
 
 ## Main declarations
 
@@ -68,6 +76,10 @@ constructed here.
 * `TauCeti.ReeF4LieIndex.natCard_fixedMiddleUnipotentSubgroup` and
   `TauCeti.ReeF4LieIndex.isPGroup_fixedMiddleUnipotentSubgroup`: it has order `q²`, so it is a
   `2`-group.
+* `TauCeti.ReeF4LieIndex.fixedTorus_conj_fixedMiddleUnipotent`,
+  `TauCeti.ReeF4LieIndex.commutatorElement_fixedTorus_fixedMiddleUnipotent` and
+  `TauCeti.ReeF4LieIndex.range_fixedTorus_le_normalizer_fixedMiddleUnipotentSubgroup`: the action
+  of the torus.
 
 ## References
 
@@ -78,6 +90,8 @@ constructed here.
 -/
 
 public section
+
+open scoped commutatorElement
 
 namespace TauCeti.ReeF4LieIndex
 
@@ -337,6 +351,58 @@ theorem natCard_fixedMiddleUnipotentSubgroup :
 theorem isPGroup_fixedMiddleUnipotentSubgroup : IsPGroup 2 d.fixedMiddleUnipotentSubgroup :=
   IsPGroup.of_card (n := d.val.fieldExponent * 2) <| by
     rw [natCard_fixedMiddleUnipotentSubgroup, d.fieldOrder_eq_two_pow, pow_mul]
+
+/-! ### The action of the torus -/
+
+/-- **The torus of the Ree F₄ fixed-point group acts on the twisted root group at the orbit
+`{α₁, α₂}`**: with `θ = 2^m` for the parameter `q = 2^(2m+1)`, the torus element of parameters
+`(a, b)` sends `u(t, s)` to `u(b^(2θ) / (a^θ b) · t, b / a^(θ + 1) · s)`. -/
+@[simp]
+theorem fixedTorus_conj_fixedMiddleUnipotent (h : d.val.fixedFieldˣ × d.val.fixedFieldˣ)
+    (t s : d.val.fixedField) :
+    d.fixedTorus h * d.fixedMiddleUnipotent t s * (d.fixedTorus h)⁻¹ =
+      d.fixedMiddleUnipotent
+        (↑(h.2 ^ 2 ^ (d.toSuzukiReeIndex.halfExponent + 1) /
+          (h.1 ^ 2 ^ d.toSuzukiReeIndex.halfExponent * h.2)) * t)
+        (↑(h.2 / h.1 ^ (2 ^ d.toSuzukiReeIndex.halfExponent + 1)) * s) := by
+  obtain ⟨hb, hc, hg⟩ := d.exists_eq_fixedMiddleUnipotent
+    (g := d.fixedTorus h * d.fixedMiddleUnipotent t s * (d.fixedTorus h)⁻¹) (by
+      simp only [Subgroup.coe_mul, Subgroup.coe_inv, coe_fixedTorus, coe_fixedMiddleUnipotent]
+      exact weightTorusPoints_conj_doubleBondUnipotentPoints _ _ _ _ _ _)
+  rw [hg, fixedMiddleUnipotent_inj]
+  -- The two parameters are the values of the roots `α₂` and `α₁ + α₂` at `(a, b, b^θ, a^θ)`.
+  refine ⟨Subtype.ext ?_, Subtype.ext ?_⟩
+  · simp [pow_succ, pow_mul, mul_comm, mul_pow]
+  · simp [pow_succ, mul_comm]
+
+/-- The commutator of a torus element of the Ree F₄ fixed-point group with an element of the
+twisted root group at the orbit `{α₁, α₂}`: with `θ = 2^m` for the parameter `q = 2^(2m+1)`, and
+`λ` and `μ` the two factors by which the torus element scales the parameters, the commutator
+with `u(t, s)` is `u((λ + 1) t, (μ + 1) s + (λ + 1) t^(2θ + 1))`. -/
+@[simp]
+theorem commutatorElement_fixedTorus_fixedMiddleUnipotent
+    (h : d.val.fixedFieldˣ × d.val.fixedFieldˣ) (t s : d.val.fixedField) :
+    ⁅d.fixedTorus h, d.fixedMiddleUnipotent t s⁆ =
+      d.fixedMiddleUnipotent
+        ((↑(h.2 ^ 2 ^ (d.toSuzukiReeIndex.halfExponent + 1) /
+          (h.1 ^ 2 ^ d.toSuzukiReeIndex.halfExponent * h.2)) + 1) * t)
+        ((↑(h.2 / h.1 ^ (2 ^ d.toSuzukiReeIndex.halfExponent + 1)) + 1) * s +
+          (↑(h.2 ^ 2 ^ (d.toSuzukiReeIndex.halfExponent + 1) /
+            (h.1 ^ 2 ^ d.toSuzukiReeIndex.halfExponent * h.2)) + 1) *
+              t ^ (2 ^ (d.toSuzukiReeIndex.halfExponent + 1) + 1)) := by
+  rw [commutatorElement_def, fixedTorus_conj_fixedMiddleUnipotent, fixedMiddleUnipotent_inv,
+    fixedMiddleUnipotent_mul_fixedMiddleUnipotent, fixedMiddleUnipotent_inj]
+  exact ⟨by ring, by ring⟩
+
+/-- **The torus of the Ree F₄ fixed-point group normalizes the twisted root group at the orbit
+`{α₁, α₂}`.** -/
+theorem range_fixedTorus_le_normalizer_fixedMiddleUnipotentSubgroup :
+    d.fixedTorus.range ≤ Subgroup.normalizer d.fixedMiddleUnipotentSubgroup := by
+  rw [Subgroup.le_normalizer_iff]
+  rintro _ ⟨h, rfl⟩ _ hu
+  obtain ⟨t, s, rfl⟩ := mem_fixedMiddleUnipotentSubgroup_iff_exists.mp hu
+  rw [fixedTorus_conj_fixedMiddleUnipotent]
+  exact d.fixedMiddleUnipotent_mem_fixedMiddleUnipotentSubgroup _ _
 
 end
 
