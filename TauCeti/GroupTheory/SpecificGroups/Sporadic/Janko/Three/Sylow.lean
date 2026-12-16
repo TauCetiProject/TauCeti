@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Janko.Three.Basic
-import TauCeti.Data.Nat.BitField
+import TauCeti.Data.Nat.Bit.Field
 import TauCeti.Data.Nat.Bitwise
 import TauCeti.Data.Set.Card
 import TauCeti.GroupTheory.GroupAction.Closure
@@ -401,8 +401,7 @@ private theorem joined_iff (y z : Fin 6156) :
       w < 6156 ∧ (mask y).testBit w = true ∧ (mask z).testBit w = true := by
     rw [Nat.testBit_bitField, Nat.mul_zero, Nat.zero_add, Nat.land_eq, Nat.testBit_and,
       Bool.and_eq_true, Bool.and_eq_true, decide_eq_true_eq]
-  rw [joined, Bool.not_eq_true', ← Bool.not_eq_true, Nat.beq_eq, Nat.readField_eq_bitField,
-    ← ne_eq, Nat.ne_zero_iff_exists_testBit]
+  rw [joined, Nat.not_beq_zero_eq_true_iff_exists_testBit, Nat.readField_eq_bitField]
   exact ⟨fun ⟨w, hw⟩ ↦ ⟨⟨w, ((hbit w).mp hw).1⟩, ((hbit w).mp hw).2⟩,
     fun ⟨w, hw⟩ ↦ ⟨w, (hbit w).mpr ⟨w.isLt, hw⟩⟩⟩
 
@@ -462,8 +461,7 @@ private theorem linkTest_iff (D z : ℕ) :
     rw [Nat.land_eq, Nat.xor_eq, Nat.land_eq, Nat.testBit_and, Nat.testBit_xor, Nat.testBit_and]
     exact hbool _ _ _
   rw [linkTest, Nat.force_eq, Nat.force_eq, Bool.or_eq_true, Nat.beq_land_one_shiftRight_zero,
-    Bool.not_not, Bool.not_eq_true', ← Bool.not_eq_true, Nat.beq_eq, ← ne_eq,
-    Nat.ne_zero_iff_exists_testBit]
+    Bool.not_not, Nat.not_beq_zero_eq_true_iff_exists_testBit]
   exact or_congr Iff.rfl (exists_congr hbit)
 
 /-- The bits of `next D` are the points that pass `linkTest`. -/

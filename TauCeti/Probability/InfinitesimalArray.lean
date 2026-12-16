@@ -26,7 +26,7 @@ and `tendsto_iSup_measure_norm_gt_of_tendsto_iSup_norm_one_sub_charFun` through 
 tail bound `measureReal_abs_inner_gt_le_integral_charFun` and dominated convergence. A row may be
 empty, and then both maxima are `0`.
 
-The truncation `x 1{|x| ≤ 1}` used with infinitesimal arrays is `Real.truncOne`, in
+The truncation `x 1{|x| ≤ 1}` used with infinitesimal arrays is `Real.truncate 1`, in
 `TauCeti.Data.Real.Truncation`.
 
 ## Main definitions

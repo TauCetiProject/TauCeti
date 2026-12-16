@@ -312,6 +312,22 @@ theorem coe_cappedOutputFarEndTransfer (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) (x : 
         (fun z ↦ endCutoff inf 1 (z - (c, 0))) (x : Lp (V × V × V) 2 stripMeasure) :=
   ConformalBandChart.coe_transferH1 _ _ _ _ _ x
 
+/-- Beyond the height `0` of the output end recentred at `c ∈ [0, 1]`, the jet coefficient of the
+transfer along the recentred chart of the capped surface, for its cylindrical weight, is that along
+the recentred output end chart of the pair of pants, for the cylindrical weight of the pair of
+pants. -/
+theorem transferCoeff_cappedOutputBandChart_eq_positiveEndBandChart_translate (hc₀ : 0 ≤ c)
+    (hc₁ : c ≤ 1) {ζ : ℝ × ℝ} (hζ : 0 ≤ ζ.1) (β : ℝ × ℝ → ℝ) :
+    (cappedOutputBandChart c).transferCoeff (V := V) cappedCylindricalWeight β ζ =
+      ((positiveEndBandChart inf).translate (c, 0)).transferCoeff cylindricalWeight β ζ := by
+  -- The two charts are the same map; only the weights differ, and they agree beyond the height `0`.
+  refine ContinuousLinearMap.ext fun w ↦ ?_
+  rw [(cappedOutputBandChart c).transferCoeff_apply,
+    ((positiveEndBandChart inf).translate (c, 0)).transferCoeff_apply, cappedOutputBandChart_chart,
+    cappedOutputBandChart_scale, positiveEndBandChart_translate_chart,
+    ConformalBandChart.translate_scale, positiveEndBandChart_scale,
+    cappedCylindricalWeight_positiveEndChart_inf_add hc₀ hc₁ hζ]
+
 end Transfer
 
 /-! ### Gluing at the recentred output end -/

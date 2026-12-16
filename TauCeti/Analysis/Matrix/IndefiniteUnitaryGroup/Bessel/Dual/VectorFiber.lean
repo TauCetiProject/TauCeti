@@ -1,0 +1,346 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.FloorHeisenberg
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.DualPoint
+public import TauCeti.MeasureTheory.Measure.FiberMeasure
+import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.MeasurePreserving
+import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Group.Prod
+import TauCeti.MeasureTheory.Measure.Prod
+import TauCeti.Topology.Algebra.Module.ExtendByZero
+
+/-!
+# Dual-vector fiber measure bound at `ℂ`
+
+Let `T` be a Hermitian matrix on a finite index set `μ` over `ℂ`, and let
+`G_T = Matrix.unitaryGroupOf (TauCeti.splitGram ϱ T)` be the unitary group of the split Hermitian
+form `h(v, w) = star v ⬝ᵥ splitGram ϱ T *ᵥ w` on `TauCeti.SplitIndex ϱ μ`. For a floor `a : Fin ϱ`,
+this file proves the dual-vector fiber bound at `ℂ` (`TauCeti.isLeFiberMeasure_dualVector`): half
+the pushforward of `TauCeti.floorHeisenbergMeasure hT a` under `u ↦ u e*_a` is at most the fiber
+measure of `y ↦ ((h(e_i, y))_{floor(i) < a ∨ i = e_a}, Re h(y, y))` over its value at `e*_a`.
+
+The proof factors into two steps via `TauCeti.dualPoint a (c, v) = e*_a + v + c e_a`:
+`TauCeti.isLeFiberMeasure_dualPoint` (linear pairings) composed with
+`TauCeti.isLeFiberMeasure_floorHeisenbergMeasure` (real part of `h(y, y)` on
+`volume.map (dualPoint a)`).
+
+## Main results
+
+* `TauCeti.continuous_dualPoint`: continuity of `TauCeti.dualPoint a` over any topological
+  semiring `R`.
+* `TauCeti.re_star_dualPoint_dotProduct_splitGram_mulVec`: real part `2 Re c + Re h(v, v)` of the
+  split-form pairing of `e*_a + v + c e_a` with itself over `ℂ`.
+* `TauCeti.isLeFiberMeasure_dualPoint`, `TauCeti.isLeFiberMeasure_floorHeisenbergMeasure`,
+  `TauCeti.isLeFiberMeasure_dualVector`: the linear, quadratic, and combined fiber bounds at `ℂ`.
+
+## Provenance
+
+Adapted from `lsernau/grh-lean` at commit `72fead102f663d5c7a407964a13dc0cf9d977207`
+(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), file
+`grh/src/Lib/DiscreteSeries/Bruhat/FloorFibre.lean` (`New.Floors.leFibreMeasure_dualVector`),
+generalized from `T = diag(1_κ, -1)` to an arbitrary Hermitian middle block `T` on
+`SplitIndex ϱ μ`.
+-/
+
+public section
+
+open Matrix MeasureTheory Measure
+open scoped ENNReal
+
+namespace TauCeti
+
+private lemma not_floor_lt_and_ne_iff_succ_le {ϱ : ℕ} {μ : Type*} (a : Fin ϱ)
+    (i : SplitIndex ϱ μ) :
+    (¬(splitFloor i < a ∨ i = .inr (.inr a)) ∧ i ≠ .inl a) ↔ a + 1 ≤ splitFloor i := by
+  rcases i with b | j | b
+  · simp only [splitFloor_inl, not_or, not_lt, ne_eq, Sum.inl.injEq, Fin.ext_iff,
+      reduceCtorEq, not_false_eq_true, and_true]
+    omega
+  · simp [a.isLt]
+  · simp only [splitFloor_eStar, not_or, not_lt, Sum.inr.injEq, Fin.ext_iff,
+      ne_eq, reduceCtorEq, not_false_eq_true, and_true]
+    omega
+
+/-- `TauCeti.dualPoint a` is continuous over any topological semiring. -/
+@[fun_prop]
+theorem continuous_dualPoint {R : Type*} [Semiring R] [TopologicalSpace R] {ϱ : ℕ} {μ : Type*}
+    [DecidableEq μ] (a : Fin ϱ) : Continuous (dualPoint (R := R) (ϱ := ϱ) (μ := μ) a) := by
+  refine continuous_pi fun i ↦ ?_
+  by_cases hi1 : i = .inl a
+  · subst hi1; simp_rw [dualPoint_inl_self]; exact continuous_fst
+  · by_cases hi2 : i = .inr (.inr a)
+    · subst hi2; simp_rw [dualPoint_eStar_self]; exact continuous_const
+    · by_cases hle : a + 1 ≤ splitFloor i
+      · simp_rw [dualPoint_of_le a _ hle]
+        exact (continuous_apply (⟨i, hle⟩ : {j : SplitIndex ϱ μ // a + 1 ≤ splitFloor j})).comp
+          continuous_snd
+      · have hlt : splitFloor i < a := by
+          by_contra hnot
+          exact hle ((not_floor_lt_and_ne_iff_succ_le a i).1 ⟨by simp [hnot, hi2], hi1⟩)
+        simp_rw [dualPoint_of_lt a _ hlt]; exact continuous_const
+
+variable {ϱ : ℕ} {μ : Type*} [Fintype μ] [DecidableEq μ] {T : Matrix μ μ ℂ}
+
+/-- The real part of the split-form pairing of `e*_a + v + c e_a` with itself is
+`2 Re c + Re h(v, v)`. -/
+theorem re_star_dualPoint_dotProduct_splitGram_mulVec (a : Fin ϱ)
+    (c : ℂ) (v : {i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → ℂ) :
+    (star (dualPoint a (c, v)) ⬝ᵥ splitGram ϱ T *ᵥ dualPoint a (c, v)).re =
+      2 * c.re +
+        (star (Function.extend Subtype.val v 0) ⬝ᵥ
+          splitGram ϱ T *ᵥ Function.extend Subtype.val v 0).re := by
+  simpa [Complex.add_re, two_mul] using
+    congrArg Complex.re (star_dualPoint_dotProduct_splitGram_mulVec (T := T) a c v)
+
+omit [DecidableEq μ] in
+private lemma splitGram_mulVec_apply_of_floor_lt_or_inl (a : Fin ϱ)
+    (i : {i : SplitIndex ϱ μ // splitFloor i < a ∨ i = .inl a}) (y : SplitIndex ϱ μ → ℂ) :
+    (splitGram ϱ T *ᵥ y) i.val = y (oppositeSplitIndex i.val) := by
+  rcases i with ⟨b | j | b, hi⟩
+  · simpa only [oppositeSplitIndex_inl] using splitGram_mulVec_apply_inl T b y
+  · rcases hi with h | h
+    · simp only [splitFloor_middle] at h; exact absurd h (not_lt.mpr a.isLt.le)
+    · exact absurd h (by simp)
+  · simpa only [oppositeSplitIndex_eStar] using splitGram_mulVec_apply_eStar T b y
+
+omit [Fintype μ] [DecidableEq μ] in
+private def dualLowerEquiv (a : Fin ϱ) :
+    {i : SplitIndex ϱ μ // splitFloor i < a ∨ i = .inr (.inr a)} ≃
+      {i : SplitIndex ϱ μ // splitFloor i < a ∨ i = .inl a} :=
+  (oppositeSplitIndex_involutive.toPerm oppositeSplitIndex).subtypeEquiv fun i ↦ by
+    simp only [Function.Involutive.coe_toPerm, splitFloor_oppositeSplitIndex]
+    rw [oppositeSplitIndex_involutive.eq_iff, oppositeSplitIndex_inl]
+
+omit [Fintype μ] [DecidableEq μ] in
+private def dualUpperEquiv (a : Fin ϱ) :
+    {j : {i : SplitIndex ϱ μ // ¬(splitFloor i < a ∨ i = .inr (.inr a))} //
+      j ≠ ⟨.inl a, by simp⟩} ≃ {i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} :=
+  (Equiv.subtypeEquivRight (fun j ↦ by simp [Subtype.ext_iff])).trans
+    ((Equiv.subtypeSubtypeEquivSubtypeInter
+        (p := fun i : SplitIndex ϱ μ ↦ ¬(splitFloor i < a ∨ i = .inr (.inr a)))
+        (q := fun i : SplitIndex ϱ μ ↦ i ≠ .inl a)).trans
+      (Equiv.subtypeEquivRight (not_floor_lt_and_ne_iff_succ_le a)))
+
+omit [Fintype μ] in
+private noncomputable def dualCoordEquiv (a : Fin ϱ) :
+    (SplitIndex ϱ μ → ℂ) ≃ᵐ
+      ({i : SplitIndex ϱ μ // splitFloor i < a ∨ i = .inl a} → ℂ) ×
+        (ℂ × ({i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → ℂ)) :=
+  (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : SplitIndex ϱ μ ↦ ℂ)
+      (fun i ↦ splitFloor i < a ∨ i = .inr (.inr a))).trans
+    ((MeasurableEquiv.piCongrLeft (fun _ ↦ ℂ) (dualLowerEquiv (ϱ := ϱ) (μ := μ) a)).prodCongr
+      ((MeasurableEquiv.piSplitAt
+          (⟨.inl a, by simp⟩ : {i : SplitIndex ϱ μ // ¬(splitFloor i < a ∨ i = .inr (.inr a))})
+          (fun _ ↦ ℂ)).trans
+        ((MeasurableEquiv.refl ℂ).prodCongr
+          (MeasurableEquiv.piCongrLeft (fun _ ↦ ℂ) (dualUpperEquiv (ϱ := ϱ) (μ := μ) a)))))
+
+private lemma measurePreserving_dualCoordEquiv_symm (a : Fin ϱ) :
+    MeasurePreserving (dualCoordEquiv (ϱ := ϱ) (μ := μ) a).symm (volume.prod volume) volume := by
+  have h1 := MeasureTheory.volume_preserving_piEquivPiSubtypeProd
+    (fun _ : SplitIndex ϱ μ ↦ ℂ) (fun i ↦ splitFloor i < a ∨ i = .inr (.inr a))
+  have h2 := MeasureTheory.volume_measurePreserving_piCongrLeft (fun _ ↦ ℂ)
+    (dualLowerEquiv (ϱ := ϱ) (μ := μ) a)
+  have h3 := TauCeti.measurePreserving_piSplitAt
+    (fun _ : {i : SplitIndex ϱ μ // ¬(splitFloor i < a ∨ i = .inr (.inr a))} ↦ (volume : Measure ℂ))
+    ⟨.inl a, by simp⟩
+  have h4 := MeasureTheory.volume_measurePreserving_piCongrLeft (fun _ ↦ ℂ)
+    (dualUpperEquiv (ϱ := ϱ) (μ := μ) a)
+  have h_inner : MeasurePreserving
+      ((MeasurableEquiv.piSplitAt
+          (⟨.inl a, by simp⟩ : {i : SplitIndex ϱ μ // ¬(splitFloor i < a ∨ i = .inr (.inr a))})
+          (fun _ ↦ ℂ)).trans
+        ((MeasurableEquiv.refl ℂ).prodCongr
+          (MeasurableEquiv.piCongrLeft (fun _ ↦ ℂ) (dualUpperEquiv (ϱ := ϱ) (μ := μ) a)))).symm
+      volume volume := by
+    rw [Measure.volume_eq_prod]
+    exact h3.symm.comp ((MeasurePreserving.id volume).prod h4.symm)
+  exact h1.symm.comp (h2.symm.prod h_inner)
+
+omit [Fintype μ] in
+private lemma dualCoordEquiv_symm_apply_of_lower (a : Fin ϱ)
+    (t : {i : SplitIndex ϱ μ // splitFloor i < a ∨ i = .inl a} → ℂ)
+    (x : ℂ × ({i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → ℂ))
+    {i : SplitIndex ϱ μ} (hp : splitFloor i < a ∨ i = .inr (.inr a)) :
+    (dualCoordEquiv a).symm (t, x) i = t (dualLowerEquiv a ⟨i, hp⟩) := by
+  simp [dualCoordEquiv, MeasurableEquiv.prodCongr, MeasurableEquiv.piCongrLeft, hp,
+    MeasurableEquiv.piEquivPiSubtypeProd_symm_apply, Equiv.piCongrLeft_symm_apply]
+
+omit [Fintype μ] in
+private lemma dualCoordEquiv_symm_apply_inl (a : Fin ϱ)
+    (t : {i : SplitIndex ϱ μ // splitFloor i < a ∨ i = .inl a} → ℂ)
+    (x : ℂ × ({i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → ℂ)) :
+    (dualCoordEquiv a).symm (t, x) (.inl a) = x.1 := by
+  simp [dualCoordEquiv, MeasurableEquiv.prodCongr, MeasurableEquiv.piEquivPiSubtypeProd_symm_apply]
+
+omit [Fintype μ] in
+private lemma dualCoordEquiv_symm_apply_of_upper (a : Fin ϱ)
+    (t : {i : SplitIndex ϱ μ // splitFloor i < a ∨ i = .inl a} → ℂ)
+    (x : ℂ × ({i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → ℂ))
+    {i : SplitIndex ϱ μ} (hi : a + 1 ≤ splitFloor i) :
+    (dualCoordEquiv a).symm (t, x) i = x.2 ⟨i, hi⟩ := by
+  obtain ⟨hp, hne⟩ := (not_floor_lt_and_ne_iff_succ_le a i).2 hi
+  simp [dualCoordEquiv, MeasurableEquiv.prodCongr, MeasurableEquiv.piCongrLeft, hp, hne,
+    MeasurableEquiv.piEquivPiSubtypeProd_symm_apply, Equiv.piCongrLeft_symm_apply, dualUpperEquiv]
+  rfl
+
+omit [Fintype μ] in
+private lemma dualCoordEquiv_symm_base (a : Fin ϱ) :
+    (fun x : ℂ × ({i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → ℂ) ↦
+      (dualCoordEquiv a).symm (fun i ↦ splitGram ϱ T i.val (.inr (.inr a)), x)) =
+      dualPoint a := by
+  funext ⟨c, v⟩
+  ext i
+  by_cases hp : splitFloor i < a ∨ i = .inr (.inr a)
+  · rw [dualCoordEquiv_symm_apply_of_lower a _ _ hp]
+    rcases hp with hlt | rfl
+    · rw [dualPoint_of_lt a _ hlt]
+      rcases i with b | j | b
+      · simp [dualLowerEquiv]
+      · simp only [splitFloor_middle] at hlt; exact absurd hlt (not_lt.mpr a.isLt.le)
+      · have hne : b ≠ a := fun h ↦ by subst h; simp at hlt
+        simp [dualLowerEquiv, hne]
+    · simp [dualLowerEquiv]
+  · by_cases hq : i = .inl a
+    · subst hq; rw [dualCoordEquiv_symm_apply_inl, dualPoint_inl_self]
+    · have hhi : a + 1 ≤ splitFloor i := (not_floor_lt_and_ne_iff_succ_le a i).1 ⟨hp, hq⟩
+      rw [dualCoordEquiv_symm_apply_of_upper a _ _ hhi, dualPoint_of_le a _ hhi]
+
+/-- For the linear map recording the pairings `(h(e_i, y))` on floors `< a` and at `e_a`,
+the image of `dc dv` under `dualPoint a (c, v) = e*_a + v + c e_a` is at most the fiber measure
+over the value at `e*_a`. -/
+theorem isLeFiberMeasure_dualPoint (a : Fin ϱ) :
+    IsLeFiberMeasure (volume : Measure (SplitIndex ϱ μ → ℂ)) volume
+      (fun (y : SplitIndex ϱ μ → ℂ)
+        (i : {i : SplitIndex ϱ μ // splitFloor i < a ∨ i = .inl a}) ↦
+          (splitGram ϱ T *ᵥ y) i.val)
+      (fun i : {i : SplitIndex ϱ μ // splitFloor i < a ∨ i = .inl a} ↦
+        splitGram ϱ T i.val (.inr (.inr a)))
+      (volume.map (dualPoint a)) := by
+  have hfiber (t : {i : SplitIndex ϱ μ // splitFloor i < a ∨ i = .inl a} → ℂ)
+      (x : ℂ × ({i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → ℂ)) :
+      (fun i ↦ (splitGram ϱ T *ᵥ (dualCoordEquiv a).symm (t, x)) i.val) = t := by
+    funext i
+    rw [splitGram_mulVec_apply_of_floor_lt_or_inl a i]
+    have hmem : splitFloor (oppositeSplitIndex i.val) < a ∨
+        oppositeSplitIndex i.val = .inr (.inr a) :=
+      ((dualLowerEquiv (ϱ := ϱ) (μ := μ) a).symm i).prop
+    rw [dualCoordEquiv_symm_apply_of_lower a t x hmem]
+    exact congrArg t ((dualLowerEquiv a).apply_symm_apply i)
+  have hcont (x : ℂ × ({i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → ℂ)) :
+      Continuous fun t ↦ (dualCoordEquiv a).symm (t, x) :=
+    (Homeomorph.piEquivPiSubtypeProd
+      (fun i : SplitIndex ϱ μ ↦ splitFloor i < a ∨ i = .inr (.inr a))
+      (fun _ : SplitIndex ϱ μ ↦ ℂ)).symm.continuous.comp
+      ((Pi.continuous_precomp (dualLowerEquiv (ϱ := ϱ) (μ := μ) a)).prodMk continuous_const)
+  rw [← dualCoordEquiv_symm_base (T := T) a]
+  exact (measurePreserving_dualCoordEquiv_symm a).isLeFiberMeasure (by fun_prop)
+    (Measure.finiteAt_nhds volume _) (fun t ↦ .of_forall fun x ↦ hfiber t x)
+    (.of_forall fun x ↦ (hcont x).continuousAt)
+
+private lemma measurePreserving_dualPoint_shift (a : Fin ϱ)
+    (q : ({i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → ℂ) → ℂ) (hq : Measurable q) :
+    MeasurePreserving
+      (fun p : ℝ × (({i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → ℂ) × ℝ) ↦
+        dualPoint a ((p.1 / 2 : ℂ) + (p.2.2 : ℂ) * Complex.I - q p.2.1, p.2.1))
+      (volume.prod ((2 : ℝ≥0∞)⁻¹ • volume)) (volume.map (dualPoint a)) := by
+  let S := {i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i}
+  let μ_half : Measure ℝ := (2 : ℝ≥0∞)⁻¹ • volume
+  have h_half_I : MeasurePreserving (fun p : ℝ × ℝ ↦ (p.1 / 2 : ℂ) + (p.2 : ℂ) * Complex.I)
+      (μ_half.prod volume) volume := by
+    have h_half : MeasurePreserving (fun t : ℝ ↦ t / 2) μ_half volume := by
+      refine ⟨by fun_prop, ?_⟩
+      simp (disch := fun_prop) only [μ_half, Measure.map_smul, div_eq_mul_inv]
+      simpa using Real.smul_map_volume_mul_right (by norm_num : (2⁻¹ : ℝ) ≠ 0)
+    have h_eq : (fun p : ℝ × ℝ ↦ (p.1 / 2 : ℂ) + (p.2 : ℂ) * Complex.I) =
+        Complex.measurableEquivRealProd.symm ∘ Prod.map (fun t : ℝ ↦ t / 2) id := by
+      funext ⟨t, r⟩; apply Complex.ext <;> simp
+    rw [h_eq]
+    exact Complex.volume_preserving_equiv_real_prod.symm.comp (h_half.prod (.id _))
+  have h_param : MeasurePreserving
+      (fun p : ℝ × ((S → ℂ) × ℝ) ↦ (p.2.1, (p.1 / 2 : ℂ) + (p.2.2 : ℂ) * Complex.I))
+      (μ_half.prod (volume.prod volume)) (volume.prod volume) :=
+    (h_half_I.prod_param (volume : Measure (S → ℂ))).comp
+      (measurePreserving_prodAssoc μ_half (volume : Measure (S → ℂ)) volume).symm
+  have h_shift : MeasurePreserving (fun p : (S → ℂ) × ℂ ↦ (p.1, p.2 - q p.1))
+      (volume.prod volume) (volume.prod volume) := by
+    simpa [sub_eq_add_neg] using
+      measurePreserving_skew_add_right volume volume (0 : S → ℂ) (g := fun v ↦ -q v) (by fun_prop)
+  have h_mp : MeasurePreserving
+      (fun p : ℝ × ((S → ℂ) × ℝ) ↦ ((p.1 / 2 : ℂ) + (p.2.2 : ℂ) * Complex.I - q p.2.1, p.2.1))
+      (volume.prod ((2 : ℝ≥0∞)⁻¹ • volume)) volume := by
+    have hmeas : μ_half.prod (volume.prod volume : Measure ((S → ℂ) × ℝ)) =
+        volume.prod ((2 : ℝ≥0∞)⁻¹ • volume) := by
+      rw [← Measure.volume_eq_prod, Measure.prod_smul_left, ← Measure.prod_smul_right]
+    rw [← hmeas, Measure.volume_eq_prod]
+    exact Measure.measurePreserving_swap.comp (h_shift.comp h_param)
+  exact ((continuous_dualPoint a).measurable.measurePreserving volume).comp h_mp
+
+/-- On the image of `dc dv` under `dualPoint a`, half the pushforward of `floorHeisenbergMeasure`
+under `u ↦ u e*_a` is at most the fiber measure of `y ↦ Re h(y, y)` over `0`. -/
+theorem isLeFiberMeasure_floorHeisenbergMeasure (hT : T.IsHermitian) (a : Fin ϱ) :
+    IsLeFiberMeasure (volume.map (dualPoint (ϱ := ϱ) (μ := μ) a)) volume
+      (fun y : SplitIndex ϱ μ → ℂ ↦ (star y ⬝ᵥ splitGram ϱ T *ᵥ y).re) 0
+      ((2 : ℝ≥0∞)⁻¹ • (floorHeisenbergMeasure hT a).map
+        fun u : unitaryGroupOf (splitGram ϱ T) ↦
+          ((u : GL (SplitIndex ϱ μ) ℂ) : Matrix (SplitIndex ϱ μ) (SplitIndex ϱ μ) ℂ) *ᵥ
+            Pi.single (.inr (.inr a)) 1) := by
+  let S := {i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i}
+  let q (v : S → ℂ) : ℂ :=
+    (2 : ℂ)⁻¹ * (star (Function.extend Subtype.val v 0) ⬝ᵥ
+      splitGram ϱ T *ᵥ Function.extend Subtype.val v 0)
+  have h_ext : Continuous (fun v : S → ℂ ↦ Function.extend Subtype.val v 0) :=
+    Function.ExtendByZero.continuous_linearMap ℂ (Subtype.val : S → _)
+  have hq : Continuous q := by unfold q; fun_prop
+  let ψ (t : ℝ) (p : (S → ℂ) × ℝ) : SplitIndex ϱ μ → ℂ :=
+    dualPoint a ((t / 2 : ℂ) + (p.2 : ℂ) * Complex.I - q p.1, p.1)
+  have hψ : Continuous ψ.uncurry := by unfold ψ; fun_prop
+  have h_zero : ψ 0 = (fun u : unitaryGroupOf (splitGram ϱ T) ↦
+      ((u : GL (SplitIndex ϱ μ) ℂ) : Matrix (SplitIndex ϱ μ) (SplitIndex ϱ μ) ℂ) *ᵥ
+        Pi.single (.inr (.inr a)) 1) ∘ floorHeisenbergParam hT a := by
+    funext ⟨v, r⟩
+    simp only [ψ, q, Function.comp_apply, floorHeisenbergParam_mulVec_single_eStar, dualPoint_def,
+      Complex.ofReal_zero, zero_div, zero_add]
+  have h_norm (t : ℝ) (p : (S → ℂ) × ℝ) : (star (ψ t p) ⬝ᵥ splitGram ϱ T *ᵥ ψ t p).re = t := by
+    have h_re : ((t / 2 : ℂ) + (p.2 : ℂ) * Complex.I - q p.1).re =
+        t / 2 - (star (Function.extend Subtype.val p.1 0) ⬝ᵥ
+          splitGram ϱ T *ᵥ Function.extend Subtype.val p.1 0).re / 2 := by
+      simp [q, div_eq_inv_mul]
+    rw [re_star_dualPoint_dotProduct_splitGram_mulVec, h_re]; ring
+  have h_meas_eval : Measurable fun u : unitaryGroupOf (splitGram ϱ T) ↦
+      ((u : GL (SplitIndex ϱ μ) ℂ) : Matrix (SplitIndex ϱ μ) (SplitIndex ϱ μ) ℂ) *ᵥ
+        Pi.single (.inr (.inr a)) 1 :=
+    Matrix.unitaryGroupOf.measurable_mulVec_uncurry.comp (measurable_id.prodMk measurable_const)
+  rw [floorHeisenbergMeasure_def,
+    Measure.map_map h_meas_eval (continuous_floorHeisenbergParam hT a).measurable, ← h_zero]
+  simp (disch := fun_prop) only [← Measure.map_smul]
+  exact (measurePreserving_dualPoint_shift a q hq.measurable).isLeFiberMeasure (by fun_prop)
+    (Measure.finiteAt_nhds volume _) (fun t ↦ .of_forall fun p ↦ h_norm t p)
+    (.of_forall fun p ↦ (hψ.comp (continuous_id.prodMk continuous_const)).continuousAt)
+
+/-- **Dual-vector fiber bound at `ℂ`.** For a floor `a : Fin ϱ`, half the pushforward of
+`TauCeti.floorHeisenbergMeasure` under `u ↦ u e*_a` is at most the fiber measure of the map
+recording the pairings `h(e_i, y)` with basis vectors of floor `< a` and with `e_a`, together with
+`Re h(y, y)`, over its value at `e*_a`. -/
+theorem isLeFiberMeasure_dualVector (hT : T.IsHermitian) (a : Fin ϱ) :
+    IsLeFiberMeasure (volume : Measure (SplitIndex ϱ μ → ℂ)) volume
+      (fun y : SplitIndex ϱ μ → ℂ ↦
+        (fun i : {i : SplitIndex ϱ μ // splitFloor i < a ∨ i = .inl a} ↦
+          (splitGram ϱ T *ᵥ y) i.val,
+         (star y ⬝ᵥ splitGram ϱ T *ᵥ y).re))
+      (fun i : {i : SplitIndex ϱ μ // splitFloor i < a ∨ i = .inl a} ↦
+        splitGram ϱ T i.val (.inr (.inr a)), 0)
+      ((2 : ℝ≥0∞)⁻¹ • (floorHeisenbergMeasure hT a).map
+        fun u : unitaryGroupOf (splitGram ϱ T) ↦
+          ((u : GL (SplitIndex ϱ μ) ℂ) : Matrix (SplitIndex ϱ μ) (SplitIndex ϱ μ) ℂ) *ᵥ
+            Pi.single (.inr (.inr a)) 1) := by
+  rw [Measure.volume_eq_prod]
+  exact (isLeFiberMeasure_dualPoint a).trans
+    (isLeFiberMeasure_floorHeisenbergMeasure hT a) (by fun_prop)
+
+end TauCeti

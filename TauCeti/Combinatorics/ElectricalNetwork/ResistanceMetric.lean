@@ -35,6 +35,7 @@ energy of a fixed potential does not decrease when the conductances increase, wh
 * `TauCeti.ElectricalNetwork.effResistance_comm`: effective resistance is symmetric.
 * `TauCeti.ElectricalNetwork.voltage_eq_effResistance`: the voltage at a third vertex through
   three effective resistances.
+* `TauCeti.ElectricalNetwork.voltage_sub_voltage_comm`: the four-point reciprocity of voltages.
 * `TauCeti.ElectricalNetwork.effResistance_triangle`: the triangle inequality.
 * `TauCeti.ElectricalNetwork.effResistance_le_of_cond_le`: **Rayleigh's monotonicity law**.
 
@@ -93,6 +94,16 @@ theorem voltage_eq_effResistance (a z x : V) :
   rw [voltage_self, Pi.zero_apply, N.voltage_apply_comm x z a] at h₂
   simp only [effResistance_def]
   linarith
+
+/-- **Reciprocity of voltages**, four-point form: the voltage drop from `x` to `y` of the unit
+current from `a` to `b` is the voltage drop from `a` to `b` of the unit current from `x` to `y`.
+No connectivity is assumed: on a disconnected network both sides are `0`. -/
+theorem voltage_sub_voltage_comm (a b x y : V) :
+    N.voltage a b x - N.voltage a b y = N.voltage x y a - N.voltage x y b := by
+  rw [N.voltage_eq_effResistance a b x, N.voltage_eq_effResistance a b y,
+    N.voltage_eq_effResistance x y a, N.voltage_eq_effResistance x y b,
+    N.effResistance_comm x a, N.effResistance_comm b y]
+  ring
 
 /-- **The triangle inequality for effective resistance.** No connectivity is assumed: on a
 disconnected network every effective resistance is `0`. -/

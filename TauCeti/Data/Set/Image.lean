@@ -109,4 +109,15 @@ theorem exists_superset_disjoint_preimage (hf : Involutive f) {S : Set α}
     rw [hf a] at this
     grind
 
+/-- For an involution `f`, the union of `{a}` with its preimage under `f` is `{a, f a}`. -/
+theorem singleton_union_preimage (hf : Involutive f) (a : α) :
+    ({a} ∪ f ⁻¹' {a} : Set α) = {a, f a} := by
+  rw [← hf.image_eq_preimage_symm, Set.image_singleton, Set.singleton_union]
+
+/-- For an involution `f`, if `a ∉ s ∪ f ⁻¹' s`, then `{a, f a} ⊆ (s ∪ f ⁻¹' s)ᶜ`. -/
+theorem pair_subset_compl_union_preimage (hf : Involutive f) {s : Set α} {a : α}
+    (ha : a ∉ s ∪ f ⁻¹' s) : ({a, f a} : Set α) ⊆ (s ∪ f ⁻¹' s)ᶜ :=
+  Set.pair_subset ha fun h ↦
+    ha (by rwa [← mem_preimage, hf.preimage_union_preimage s] at h)
+
 end Function.Involutive

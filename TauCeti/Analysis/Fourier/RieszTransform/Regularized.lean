@@ -14,6 +14,8 @@ The symbol `-i ⟪ξ, v⟫ / sqrt(a + ‖ξ‖²)`, with `a ≥ 0`, is bounded b
 recovers the homogeneous Riesz symbol at `a = 0`. Its high-frequency dilation limit is the
 homogeneous symbol. This limit is useful for comparing regularized and homogeneous Riesz
 multiplier norms, without any assumptions on the Banach space on which the multipliers act.
+Freezing an extra frequency of a homogeneous Riesz symbol at `sqrt(a)` also gives the
+regularized symbol, as a pointwise limit of invertible affine frequency changes.
 
 ## References
 
@@ -130,5 +132,37 @@ theorem tendsto_regularizedRieszSymbol_natCast_smul (a : ℝ≥0) (v ξ : V) :
       regularizedRieszSymbol_apply, NNReal.coe_div, NNReal.coe_pow,
       Function.comp_apply] using he
   · rw [rieszSymbol_apply]
+
+/-- Restricting the extra frequency of a homogeneous Riesz symbol to `sqrt(a)` gives
+the regularized Riesz symbol. The product carries its Euclidean norm. -/
+theorem regularizedRieszSymbol_eq_rieszSymbol_prod (a : ℝ≥0) (v ξ : V) :
+    regularizedRieszSymbol a v ξ =
+      rieszSymbol (WithLp.toLp 2 (v, (0 : ℝ))) (WithLp.toLp 2 (ξ, Real.sqrt a)) := by
+  rw [rieszSymbol_apply, regularizedRieszSymbol_apply,
+    WithLp.prod_norm_eq_of_L2]
+  simp [WithLp.prod_inner_apply, Real.sq_sqrt a.coe_nonneg, add_comm]
+
+/-- Freezing the extra frequency gives the lifted regularized symbol pointwise, including
+at the singular origin when the regularization parameter is zero. -/
+theorem tendsto_rieszSymbol_prod_sqrt_add_mul (a : ℝ≥0) (v ξ : V) (s : ℝ) :
+    Tendsto (fun ε : ℝ ↦ rieszSymbol (WithLp.toLp 2 (v, (0 : ℝ)))
+      (WithLp.toLp 2 (ξ, Real.sqrt a + ε * s))) (𝓝 0)
+      (𝓝 (regularizedRieszSymbol a v ξ)) := by
+  by_cases hξ : ξ = 0
+  · subst ξ
+    simp [rieszSymbol_apply, WithLp.prod_inner_apply]
+  have hz : WithLp.toLp 2 (ξ, Real.sqrt (a : ℝ)) ≠ 0 := by
+    intro h
+    have := congrArg WithLp.fst h
+    exact hξ (by simpa using this)
+  have hc := (contDiffOn_rieszSymbol (WithLp.toLp 2 (v, (0 : ℝ)))).continuousOn.continuousAt
+    (isOpen_compl_singleton.mem_nhds hz)
+  have ht : Tendsto (fun ε : ℝ ↦ WithLp.toLp 2 (ξ, Real.sqrt (a : ℝ) + ε * s))
+      (𝓝 0) (𝓝 (WithLp.toLp 2 (ξ, Real.sqrt (a : ℝ)))) := by
+    have h : Continuous (fun ε : ℝ ↦ WithLp.toLp 2 (ξ, Real.sqrt (a : ℝ) + ε * s)) := by
+      fun_prop
+    simpa only [zero_mul, add_zero] using h.continuousAt.tendsto (x := 0)
+  simpa only [Function.comp_def, ← regularizedRieszSymbol_eq_rieszSymbol_prod] using
+    hc.tendsto.comp ht
 
 end NNReal

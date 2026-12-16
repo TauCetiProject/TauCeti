@@ -12,6 +12,7 @@ public import Mathlib.Data.Int.Interval
 public import Mathlib.Data.Int.ModEq
 public import Mathlib.Data.Set.Card
 public import Mathlib.Order.Lattice.Nat
+import Mathlib.Algebra.Order.Interval.Finset.SuccPred
 import Mathlib.Algebra.Order.Group.Defs
 import Mathlib.Algebra.Order.Group.Int
 import Mathlib.Data.Finset.Max
@@ -26,6 +27,8 @@ The symmetric interval `[-n, n]` has `2 n + 1` elements (`Int.card_Icc_neg_natCa
 every member `k` of `[c - n, c + n]` satisfies `|k| ≤ |c| + n` (`Int.natAbs_le_of_mem_Icc_sub_add`).
 Likewise the window `[k - L, k + L)` has `2 L` elements (`Int.card_Ico_sub_add`), each at distance
 at most `L` from `k` (`Int.abs_sub_le_of_mem_Ico`).
+A property holding at `a` and at every `j ∈ (a, n]` also holds at each predecessor `j - 1`
+(`TauCeti.forall_mem_Ioc_sub_one`).
 For `0 < n`, reduction modulo `n` lands in `[0, n)` (`Int.mapsTo_emod_Ico`). For `k ≤ n` and a
 predicate `P`, some `m ∈ [k, n]` is the first index from `k` on at which `P` fails, or `n` if `P`
 holds on all of `[k, n)` (`Int.exists_forall_Ico_and_not`). For `0 < d`, the
@@ -242,6 +245,23 @@ theorem Finset.cast_card_le_div_add_one_of_le_sub {K : Type*} [Field K] [LinearO
     _ ≤ D / A + 1 := add_le_add_left (Nat.floor_le hDA) 1
 
 namespace TauCeti
+
+/-- The predecessor of an integer in `(a, n]` lies in `[a, n]`. -/
+theorem sub_one_mem_Icc_of_mem_Ioc {a n j : ℤ} (hj : j ∈ Ioc a n) :
+    j - 1 ∈ Icc a n :=
+  mem_Icc.2 ⟨Int.le_sub_one_of_lt (mem_Ioc.1 hj).1,
+    (Order.sub_one_wcovBy j).le.trans (mem_Ioc.1 hj).2⟩
+
+/-- If `P` holds at `a` and at every `j ∈ (a, n]`, then it holds at `j - 1` for every
+`j ∈ (a, n]`. -/
+theorem forall_mem_Ioc_sub_one {P : ℤ → Prop} {a n : ℤ} (ha : P a) (h : ∀ j ∈ Ioc a n, P j) :
+    ∀ j ∈ Ioc a n, P (j - 1) := by
+  intro j hj
+  have hP : ∀ k ∈ Icc a n, P k := by
+    rw [← Ioc_sub_one_left_eq_Icc, ← insert_Ioc_left_eq_Ioc_sub_one
+      ((mem_Ioc.1 hj).1.le.trans (mem_Ioc.1 hj).2)]
+    simpa only [forall_mem_insert] using And.intro ha h
+  exact hP _ (sub_one_mem_Icc_of_mem_Ioc hj)
 
 /-- A function on the integers which is invariant under the step `a ↦ a + 1` throughout the
 window `[lo, hi]` is constant on that window. -/
