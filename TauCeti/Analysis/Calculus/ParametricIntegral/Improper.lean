@@ -7,15 +7,15 @@ module
 
 public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 public import TauCeti.Analysis.Normed.MulAction
+public import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 
 /-!
 # Improper integrals with a moving lower endpoint
 
-`TauCeti.integrableOn_kernel_smul` gives integrability of a product `k v • F v` on any set under
-an almost everywhere separable bound.
-`TauCeti.integrableOn_kernel_smul_of_continuousOn` applies it to slices
-of a continuous kernel on a ray.
+`TauCeti.integrableOn_kernel_smul_of_continuousOn` applies the general multiplier estimate
+`TauCeti.integrableOn_kernel_smul` from `TauCeti.MeasureTheory.Integral.Bochner.Basic` to
+slices of a continuous kernel on a ray.
 
 For a kernel continuous on `a < x < v` with `‖K x v‖ ≤ P x * Q v` for each `x > a` and almost
 every `v > x`, and `P` bounded on compact intervals in `(a, ∞)`,
@@ -47,20 +47,6 @@ section Integrability
 
 variable {𝕜 E : Type*} [SeminormedAddGroup 𝕜] [SeminormedAddGroup E]
   [SMulZeroClass 𝕜 E] [IsBoundedSMul 𝕜 E]
-
-/-- A kernel slice times a vector-valued factor is integrable on any set when both are
-almost everywhere strongly measurable, `‖k v‖ ≤ C * Q v` almost everywhere on the set, and
-the weighted norm `Q v * ‖F v‖` is integrable there. -/
-theorem integrableOn_kernel_smul {α : Type*} [MeasurableSpace α] {μ : Measure α} {s : Set α}
-    {k : α → 𝕜} {F : α → E} {C : ℝ} {Q : α → ℝ}
-    (hk : AEStronglyMeasurable k (μ.restrict s)) (hk_le : ∀ᵐ v ∂μ.restrict s, ‖k v‖ ≤ C * Q v)
-    (hF : AEStronglyMeasurable F (μ.restrict s))
-    (hFint : IntegrableOn (fun v ↦ Q v * ‖F v‖) s μ) :
-    IntegrableOn (fun v ↦ k v • F v) s μ := by
-  refine Integrable.mono_eNorm (hFint.const_mul C) (hk.smul hF) ?_
-  filter_upwards [hk_le] with v hv
-  exact eNorm_le_iff_norm_le.mpr
-    ((norm_smul_le_of_norm_le_mul hv _).trans (Real.le_norm_self _))
 
 variable {ι : Type*} {a : ι} {K : ι → ι → 𝕜} {P Q : ι → ℝ} {F : ι → E}
 
@@ -96,18 +82,6 @@ section Integration
 variable {𝕜 E : Type*} [SeminormedAddGroup 𝕜] [NormedAddCommGroup E]
   [SMulZeroClass 𝕜 E] [IsBoundedSMul 𝕜 E] [NormedSpace ℝ E]
   {a : ℝ} {K : ℝ → ℝ → 𝕜} {P Q : ℝ → ℝ} {F : ℝ → E}
-
-/-- Under an a.e. separable bound on a kernel slice, the norm of its integral against `F` is
-bounded by the integral of the weighted norm of `F` times the constant in the bound. -/
-theorem norm_integral_kernel_smul_le {α : Type*} [MeasurableSpace α] {μ : Measure α}
-    {s : Set α} {k : α → 𝕜} {F : α → E} {C : ℝ} {Q : α → ℝ}
-    (hk_le : ∀ᵐ v ∂μ.restrict s, ‖k v‖ ≤ C * Q v)
-    (hFint : IntegrableOn (fun v ↦ Q v * ‖F v‖) s μ) :
-    ‖∫ v in s, k v • F v ∂μ‖ ≤ C * ∫ v in s, Q v * ‖F v‖ ∂μ := by
-  rw [← integral_const_mul]
-  refine norm_integral_le_of_norm_le (hFint.const_mul C) ?_
-  filter_upwards [hk_le] with v hv
-  exact norm_smul_le_of_norm_le_mul hv _
 
 /-- For measures vanishing on singletons, the tail integral of a continuous kernel against an almost
 everywhere strongly measurable factor is continuous if each kernel slice has an a.e. bound
@@ -203,9 +177,9 @@ private lemma integrable_indicator_kernel_smul_prod
     have h := (ae_restrict_iff' measurableSet_Ioi).1 (hK₁le s (hc.trans hs.1))
     filter_upwards [ae_restrict_of_ae h] with v hv
     by_cases hp : (s, v) ∈ {p : ℝ × ℝ | a < p.1 ∧ p.1 < p.2}
-    · rw [show G (s, v) = K₁ s v • F v from indicator_of_mem hp _]
+    · simp only [G, indicator_of_mem hp]
       exact norm_kernel_smul_le_of_bound (hv hp.2) (hM s ⟨hs.1.le, hs.2⟩)
-    · rw [show G (s, v) = 0 from indicator_of_notMem hp _, norm_zero]
+    · simp only [G, indicator_of_notMem hp, norm_zero]
       exact mul_nonneg hM0 (norm_nonneg _)
   refine (integrable_prod_iff hG).2 ⟨?_, ?_⟩
   · filter_upwards [hle, hG.prodMk_left] with s hs hm using hB.mono' hm hs
@@ -234,8 +208,8 @@ private lemma integral_Ioc_indicator_kernel_smul [CompleteSpace E]
   -- Fubini supplies interval integrability even when the derivative has no diagonal limit.
   have hinterval : IntervalIntegrable (fun s ↦ K₁ s v • F v) volume c (y ⊓ v) := by
     rw [intervalIntegrable_iff_integrableOn_Ioo_of_le hm.le]
-    refine (hint.mono_set (show Ioo c (y ⊓ v) ⊆ Ioc c y from
-      fun s hs ↦ ⟨hs.1, hs.2.le.trans inf_le_left⟩)).congr_fun ?_ measurableSet_Ioo
+    have hsub : Ioo c (y ⊓ v) ⊆ Ioc c y := fun _ hs ↦ ⟨hs.1, hs.2.le.trans inf_le_left⟩
+    refine (hint.mono_set hsub).congr_fun ?_ measurableSet_Ioo
     intro s hs
     have hs' : (s, v) ∈ {p : ℝ × ℝ | a < p.1 ∧ p.1 < p.2} := ⟨hc.trans hs.1, hs.2.trans_le hmv⟩
     exact indicator_of_mem hs' (fun p ↦ K₁ p.1 p.2 • F p.2)

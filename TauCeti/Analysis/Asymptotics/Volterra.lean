@@ -13,6 +13,7 @@ import Mathlib.Analysis.SpecificLimits.Normed
 import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.Calculus.ParametricIntegral.Improper
 import TauCeti.Analysis.ODE.Gronwall.Tail
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.Asymptotics
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
@@ -328,24 +329,6 @@ theorem integrableOn_volterra_of_isBigO
   exact (norm_smul_le_of_norm_le_mul (hv.trans_eq (kernel_weight_eq hv).symm) _).trans
     (mul_le_mul_of_nonneg_left hMv (norm_nonneg _))
 
-/-- A continuous factor preserves local integrability of the coefficient weight, even for
-discontinuous `Q` and `ψ`. -/
-private lemma locallyIntegrableOn_weight_smul
-    (hψ : AEStronglyMeasurable ψ (volume.restrict (Ioi a)))
-    (hQ : AEStronglyMeasurable Q (volume.restrict (Ioi a)))
-    (hcoeff : LocallyIntegrableOn (fun v ↦ Q v * ‖ψ v‖) (Ioi a))
-    {F : ℝ → E} (hF : ContinuousOn F (Ioi a)) :
-    LocallyIntegrableOn (fun v ↦ ‖Q v‖ * ‖ψ v • F v‖) (Ioi a) := by
-  have hB := hcoeff.norm.mul_continuousOn hF.norm isOpen_Ioi.isLocallyClosed
-  rw [locallyIntegrableOn_iff isOpen_Ioi.isLocallyClosed] at hB ⊢
-  intro s hs hc
-  refine Integrable.mono' (hB s hs hc)
-    ((hQ.norm.mul (hψ.smul (hF.aestronglyMeasurable measurableSet_Ioi)).norm).mono_set hs) ?_
-  refine ae_of_all _ fun v ↦ ?_
-  rw [Real.norm_of_nonneg (mul_nonneg (norm_nonneg _) (norm_nonneg _)), norm_mul, norm_norm,
-    mul_assoc]
-  exact mul_le_mul_of_nonneg_left (norm_smul_le _ _) (norm_nonneg _)
-
 /-- If `F` is continuous on `(a, ∞)` and `O(P)` at infinity, then the weight
 `‖Q‖ * ‖J + ψ • F‖` of the Volterra integrand is integrable on `(x, ∞)` for every `x > a`. -/
 private lemma integrableOn_weight_add_of_isBigO
@@ -357,7 +340,10 @@ private lemma integrableOn_weight_add_of_isBigO
     (hΨ : ∀ x ∈ Ioi a, IntegrableOn (fun v ↦ P v * Q v * ‖ψ v‖) (Ioi x)) {F : ℝ → E}
     (hF : ContinuousOn F (Ioi a)) (hFP : F =O[atTop] P) {x : ℝ} (hx : a < x) :
     IntegrableOn (fun v ↦ ‖Q v‖ * ‖J v + ψ v • F v‖) (Ioi x) := by
-  have hloc := (locallyIntegrableOn_weight_smul hψ hQ hcoeff hF).mono_set (Ici_subset_Ioi.2 hx)
+  have hloc := (hcoeff.norm_mul_norm_smul_of_locally_ae_bounded
+    (hQ.norm.mul (hψ.smul (hF.aestronglyMeasurable measurableSet_Ioi)).norm)
+    fun y hy ↦ (hF.norm y hy).tendsto.isBoundedUnder_le.mono inf_le_left).mono_set
+    (Ici_subset_Ioi.2 hx)
   have hint := hFP.integrableOn_mul_norm_smul_atTop hloc
     ⟨Ioi x, Ioi_mem_atTop x, hΨ x hx⟩
   refine Integrable.mono'
@@ -1138,7 +1124,9 @@ theorem norm_deriv_volterra_solution_le
       P₁ x * (∫ v in Ioi x, Q v * ‖J v‖) * Real.exp (∫ v in Ioi x, P v * Q v * ‖ψ v‖) := by
   have hx' : a < x := hx
   have hFint := integrableOn_weight_add_of_isBigO hJ hψ hQ hcoeff hΦ hΨ h_cont h_isBigO hx'
-  have hloc := (locallyIntegrableOn_weight_smul hψ hQ hcoeff h_cont).mono_set
+  have hloc := (hcoeff.norm_mul_norm_smul_of_locally_ae_bounded
+    (hQ.norm.mul (hψ.smul (h_cont.aestronglyMeasurable measurableSet_Ioi)).norm)
+    fun y hy ↦ (h_cont.norm y hy).tendsto.isBoundedUnder_le.mono inf_le_left).mono_set
     (Ici_subset_Ioi.2 hx')
   have hψh := (h_isBigO.integrableOn_mul_norm_smul_atTop hloc
     ⟨Ioi x, Ioi_mem_atTop x, hΨ x hx⟩).mono_set Ioi_subset_Ici_self
