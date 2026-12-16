@@ -98,8 +98,11 @@ noncomputable def centralizerEvalEquiv
 @[simp]
 theorem centralizerEvalEquiv_apply
     (hx : span R (Set.range fun n : ℕ ↦ (T ^ n) x) = ⊤) (f : Z) :
-    centralizerEvalEquiv (T := T) (x := x) hx f = f.val x :=
-  (rfl)
+    centralizerEvalEquiv (T := T) (x := x) hx f = f.val x := by
+  rw [centralizerEvalEquiv]
+  -- Matching the pair of proofs requires unfolding `Function.Bijective`. The underlying
+  -- map first includes `f` in the endomorphism algebra, then evaluates it at `x`.
+  erw [LinearEquiv.ofBijective_apply]
 
 /-- The inverse equivalence sends `y` to the commuting endomorphism carrying `x` to `y`. -/
 @[simp]
