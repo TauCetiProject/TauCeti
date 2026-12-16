@@ -148,6 +148,7 @@ theorem _root_.ContinuousLinearMap.hasFDerivAt_apply_self_div_two_of_symm [CharZ
 
 /-- For a symmetric continuous bilinear form `B` over a field of characteristic zero, the
 differential of `z ↦ B z z / 2` at `y` is `B y`. -/
+@[simp]
 theorem _root_.ContinuousLinearMap.fderiv_apply_self_div_two_of_symm [CharZero 𝕜]
     (B : E →L[𝕜] E →L[𝕜] 𝕜) (hB : ∀ v w, B v w = B w v) (y : E) :
     fderiv 𝕜 (fun z ↦ B z z / 2) y = B y :=
