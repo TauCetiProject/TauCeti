@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.Order.GroupWithZero.Defs
 public import Mathlib.Logic.Equiv.Fin.Basic
 public import Mathlib.Algebra.Order.Monoid.Defs
+public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.Algebra.Order.ZeroLEOne
 public import Mathlib.Order.Monotone.Monovary
 import Mathlib.Algebra.Order.GroupWithZero.Basic
@@ -36,12 +37,17 @@ least `k` terms is at most `B`.
 Padding two samples with the same observations adds the same amount to both sums, so
 monovariance of the sums of two functions over samples of one size passes to all smaller sizes.
 
+The initial sum of a sequence with `B kᵢ ≤ kᵢ₊₁` satisfies
+`(B - 1) ∑_{i < j} kᵢ ≤ kⱼ - k₀`, without sign assumptions. Retaining `k₀`
+gives strict separation for positive lacunary frequencies.
+
 ## Main results
 
 * `Fin.sum_le_two_pow_of_le`: if `rₙ ≤ δₙᵢ + ∑_{k < n} r_k` for every `n`, then
   `∑ₖ r_k ≤ 2^(M−1−i)` (the column bound for inverses of unit lower triangular matrices).
 * `Fin.sum_le_two_mul_of_two_mul_succ_le`: if `0 ≤ rᵢ` and `2 rᵢ₊₁ ≤ rᵢ`, then
   `∑ᵢ rᵢ ≤ 2 r₀`.
+* `Fin.sub_one_mul_sum_Iio_le_sub`: the initial-sum bound from successive ratio inequalities.
 * `Fin.monotone_partialProd`, `Fin.monotone_partialSum`: the partial products of entries at least
   `1` (the partial sums of nonnegative entries) are monotone.
 * `Fin.strictMono_partialProd`, `Fin.strictMono_partialSum`: the partial products of entries
@@ -84,6 +90,31 @@ theorem sum_le_two_mul_of_two_mul_succ_le {R : Type*} [NonAssocSemiring R] [Preo
     rw [sum_univ_succ, two_mul]
     gcongr
     exact hs.trans h0
+
+/-- Telescoping the inequalities `B * kᵢ ≤ kᵢ₊₁` bounds an initial sum, retaining the
+initial term. Neither `B` nor the sequence needs to be positive. -/
+theorem sub_one_mul_sum_Iio_le_sub {R : Type*} [Ring R] [Preorder R]
+    [IsOrderedAddMonoid R] {n : ℕ} (k : Fin (n + 1) → R) {B : R}
+    (hB : ∀ i : Fin n, B * k i.castSucc ≤ k i.succ) (j : Fin (n + 1)) :
+    (B - 1) * ∑ i ∈ Finset.Iio j, k i ≤ k j - k 0 := by
+  induction j using Fin.induction with
+  | zero =>
+    have he : Finset.Iio (0 : Fin (n + 1)) = ∅ := by
+      ext i
+      simp
+    simp [he]
+  | succ j ih =>
+    have he : Finset.Iio j.succ = insert j.castSucc (Finset.Iio j.castSucc) := by
+      ext i
+      simp only [Finset.mem_Iio, Finset.mem_insert, Fin.lt_def, Fin.ext_iff,
+        Fin.val_castSucc, Fin.val_succ]
+      omega
+    rw [he, Finset.sum_insert (by simp), mul_add]
+    calc
+      _ ≤ (B - 1) * k j.castSucc + (k j.castSucc - k 0) := by gcongr
+      _ = B * k j.castSucc - k 0 := by
+        rw [sub_mul, one_mul, sub_add_sub_cancel]
+      _ ≤ _ := sub_le_sub_right (hB j) _
 
 /-- Selecting `k` terms of a nonnegative monotone sequence of length `D * k`, the `j`-th at
 position at most `D * j`, the product of the selected terms raised to the power `D` is at most the
