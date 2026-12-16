@@ -10,7 +10,6 @@ public import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Basic
 -- over a domain, used only in the proof.
 import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Domain
 import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Embedding
-import TauCeti.Algebra.WordFiltration.Domain
 
 /-!
 # Powers of a generator in the PBW filtration
