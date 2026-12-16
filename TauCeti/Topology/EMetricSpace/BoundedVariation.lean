@@ -68,7 +68,7 @@ theorem ContinuousMap.lowerSemicontinuous_eVariationOn
     (fun x _ => (continuous_eval_const x).continuousAt) hv
 
 open Filter Set
-open scoped ENNReal NNReal
+open scoped ENNReal NNReal unitInterval
 
 namespace TauCeti
 
@@ -98,8 +98,6 @@ theorem eVariationOn_le_liminf_of_eventually_le {ι : Type*} {l : Filter ι} {s 
   intro v hv
   filter_upwards [eVariationOn.lowerSemicontinuous_aux hf hv, hu] with i hi hui
   exact hi.trans_le hui
-
-open scoped unitInterval
 
 /-- The inclusion of the unit interval into `ℝ` has total variation `1`. This is the simp-normal
 form of `TauCeti.eVariationOn_id_unitInterval`. -/
@@ -138,6 +136,8 @@ theorem eVariationOn_id_Icc_unitInterval (a b : I) :
     _ = eVariationOn (id : ℝ → ℝ) (Icc (a : ℝ) (b : ℝ)) := by rw [himage]
     _ = ENNReal.ofReal ((b : ℝ) - (a : ℝ)) := eVariationOn_id_Icc (a : ℝ) (b : ℝ)
 
+end TauCeti
+
 /-- A `C`-Lipschitz map on the unit interval has total variation at most `C * (b - a)` on every
 subinterval `[a, b]`. -/
 theorem LipschitzOnWith.eVariationOn_Icc_unitInterval_le {X : Type*} [PseudoEMetricSpace X]
@@ -148,7 +148,9 @@ theorem LipschitzOnWith.eVariationOn_Icc_unitInterval_le {X : Type*} [PseudoEMet
         simpa [Function.comp_def] using
           hf.comp_eVariationOn_le (g := id) (s := Icc a b) (by intro x _; exact mem_univ x)
     _ = C * ENNReal.ofReal ((b : ℝ) - (a : ℝ)) := by
-        rw [eVariationOn_id_Icc_unitInterval]
+        rw [TauCeti.eVariationOn_id_Icc_unitInterval]
+
+namespace TauCeti
 
 /-- For `s ≤ t`, the variation on the unit interval splits at `s` and `t`. -/
 theorem eVariationOn_unitInterval_Icc_add_Icc_add_Icc {X : Type*} [PseudoEMetricSpace X]
