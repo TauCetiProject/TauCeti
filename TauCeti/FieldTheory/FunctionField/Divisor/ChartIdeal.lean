@@ -144,6 +144,16 @@ supported on the chart. -/
 theorem chartIdeal_surjective : Function.Surjective (chartIdeal (k := k) (F := F) R) :=
   fun I ↦ ⟨_, chartIdeal_pushforward_fractionalIdealDivisor I⟩
 
+/-- On a divisor supported on the chart of `R`, the chart ideal is the fractional ideal given by
+`TauCeti.Divisor.finiteChartEquivFractionalIdeal`. -/
+@[simp]
+theorem chartIdeal_coe_finiteChartEquivFractionalIdeal
+    (D : Finsupp.supported ℤ ℤ {P : Place k F | ∀ r : R, algebraMap R F r ∈ P.integers}) :
+    chartIdeal R (D : Divisor k F) = finiteChartEquivFractionalIdeal R D :=
+  (fractionalIdealDivisorAddEquiv R F).injective <| by
+    rw [fractionalIdealDivisorAddEquiv_apply, fractionalIdealDivisorAddEquiv_apply,
+      fractionalIdealDivisor_chartIdeal, fractionalIdealDivisor_finiteChartEquivFractionalIdeal]
+
 /-- **Membership in the inverse of a chart ideal** is the Riemann–Roch condition `v_P f ≤ exp (D P)`
 at the places `P` of the chart. In additive form, a nonzero `f` lies in `(D_R)⁻¹` exactly when
 `ord_P f ≥ -D P` at every place of the chart. -/
@@ -313,8 +323,8 @@ wherever `x` is (the integral closure `R_x` of `k[x]`) and on the functions regu
 `x`. The instance arguments are supplied, for `x` transcendental over `k`, by
 `TauCeti.isDedekindDomain_holomorphyRing_setOf_mem`,
 `TauCeti.isFractionRing_holomorphyRing_setOf_mem`,
-`TauCeti.isDedekindDomain_holomorphyRing_of_finite` and
-`TauCeti.isFractionRing_holomorphyRing_compl_setOf_mem`. -/
+`TauCeti.isPrincipalIdealRing_holomorphyRing` (the poles of `x` are finitely many, and a principal
+ideal domain is a Dedekind domain) and `TauCeti.isFractionRing_holomorphyRing_compl_setOf_mem`. -/
 noncomputable def Divisor.twoChartIdealEquiv :
     Divisor k F ≃+
       Additive (FractionalIdeal (holomorphyRing {P : Place k F | (x : F) ∈ P.integers})⁰ F)ˣ ×
