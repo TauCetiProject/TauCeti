@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Probability.IdentDistribIndep
+public import TauCeti.Probability.Independence.Sign
 import TauCeti.MeasureTheory.Function.LpSeminorm.ComplexSign
 
 /-!
@@ -39,55 +39,11 @@ variable {Ω ι E : Type*} [MeasurableSpace Ω] [Fintype ι]
   [NormedAddCommGroup E] [MeasurableSpace E] [BorelSpace E]
   {μ : Measure Ω} {Z : ι → Ω → E}
 
-/-- Sign changes preserve the extended `Lᵖ` norm of a sum of independent random vectors
-when all but one of their laws are invariant under negation. This holds for every exponent,
-including those below one and infinity, and does not require finite moments. -/
-theorem iIndepFun.eLpNorm_sum_units_smul_eq_of_symmetric_except_one
-    (hind : iIndepFun Z μ) (hZ : ∀ i, AEStronglyMeasurable (Z i) μ)
-    (j : ι) (hsymm : ∀ i, i ≠ j → (μ.map (Z i)).IsNegInvariant)
-    (ε : ι → ℤˣ) (p : ℝ≥0∞) :
-    eLpNorm (fun ω ↦ ∑ i, ε i • Z i ω) p μ = eLpNorm (fun ω ↦ ∑ i, Z i ω) p μ := by
-  have := hind.isProbabilityMeasure
-  have hmeas (δ : ℤˣ) : Measurable (δ • · : E → E) := by
-    rcases Int.units_eq_one_or δ with rfl | rfl <;> fun_prop
-  let δ : ι → ℤˣ := fun i ↦ (ε j)⁻¹ * ε i
-  have hid (i : ι) : IdentDistrib (Z i) (fun ω ↦ δ i • Z i ω) μ μ := by
-    refine ⟨(hZ i).aemeasurable, (hmeas _).comp_aemeasurable (hZ i).aemeasurable, ?_⟩
-    by_cases hij : i = j
-    · subst i
-      simp [δ]
-    have := hsymm i hij
-    rcases Int.units_eq_one_or (δ i) with h | h
-    · simp [h]
-    · simp only [h, Units.neg_smul, one_smul]
-      simpa only [Function.comp_def] using
-        ((AEMeasurable.map_map_of_aemeasurable measurable_neg.aemeasurable
-          (hZ i).aemeasurable).symm.trans (Measure.map_neg_eq_self _)).symm
-  have hidJoint := IdentDistrib.pi hid hind (hind.comp _ fun i ↦ hmeas (δ i))
-  -- Marginal strong measurability makes summation measurable for this law, even when the
-  -- ambient space is not second countable.
-  have hsum : AEStronglyMeasurable (fun z : ι → E ↦ ∑ i, z i)
-      (μ.map fun ω i ↦ Z i ω) := by
-    rw [hind.map_fun_eq_pi_map (fun i ↦ (hZ i).aemeasurable)]
-    exact Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦
-      (hZ i).aestronglyMeasurable_id_map.comp_quasiMeasurePreserving
-        (measurePreserving_eval (fun i ↦ μ.map (Z i)) i).quasiMeasurePreserving
-  have heq := (hidJoint.comp_of_aemeasurable hsum.aemeasurable).eLpNorm_eq p
-  have hfactor : (fun ω ↦ ∑ i, ε i • Z i ω) =
-      ε j • (fun ω ↦ ∑ i, δ i • Z i ω) := by
-    ext ω
-    simp only [Pi.smul_apply, Finset.smul_sum, smul_smul, δ, ← mul_assoc, mul_inv_cancel,
-      one_mul]
-  rw [hfactor]
-  rcases Int.units_eq_one_or (ε j) with h | h
-  · simpa [h, Function.comp_def] using heq.symm
-  · simpa [h, Units.neg_smul, Function.comp_def] using heq.symm
-
 /-- **Complex contraction with one arbitrary summand.** For independent random vectors whose
 laws, except possibly at `j`, are invariant under negation, coefficients bounded by `M` give
 an extended `Lᵖ` bound with factor `(π / 2) * M`, for `1 ≤ p ≤ ∞`. The exceptional coefficient
 is subject to the same modulus bound; its random vector need not be symmetric. -/
-theorem iIndepFun.eLpNorm_sum_smul_le_pi_div_two_mul_of_symmetric_except_one
+theorem iIndepFun.eLpNorm_sum_smul_le_pi_div_two_mul_of_isNegInvariant_of_ne
     [NormedSpace ℂ E] (hind : iIndepFun Z μ)
     (hZ : ∀ i, AEStronglyMeasurable (Z i) μ) (j : ι)
     (hsymm : ∀ i, i ≠ j → (μ.map (Z i)).IsNegInvariant)
@@ -108,7 +64,7 @@ theorem iIndepFun.eLpNorm_sum_smul_le_pi_div_two_mul_of_symmetric_except_one
     (s := Finset.univ) hp Z
     (fun ε ↦ by
       simpa only [Finset.sum_fn, Pi.smul_apply] using
-        (hind.eLpNorm_sum_units_smul_eq_of_symmetric_except_one hZ j hsymm ε p).le)
+        (hind.eLpNorm_sum_units_smul_eq_of_isNegInvariant_of_ne hZ j hsymm ε p).le)
     hnormalized
   have hfactor : (fun ω ↦ ∑ i, c i • Z i ω) =
       (M : ℂ) • (∑ i, ((M : ℂ)⁻¹ * c i) • Z i) := by
