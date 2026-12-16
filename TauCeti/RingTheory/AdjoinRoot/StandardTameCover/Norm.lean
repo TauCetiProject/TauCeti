@@ -137,11 +137,7 @@ theorem prod_classGroupMulEquiv_standardTameCover_eq_one [NeZero e] [IsDomain A]
   simp only [ClassGroup.mulEquiv_mk0]
   rw [← map_prod, ClassGroup.mk0_eq_one_iff, Submonoid.coe_finsetProd]
   -- the class of `∏ σ ^ i (I)` is that of the extension of the principal ideal `relNorm A I`
-  have key : ∀ i, Ideal.map (↑(σ ^ i).toRingEquiv : _ →+* standardTameCover A f e)
-      (I : Ideal (standardTameCover A f e)) =
-      Ideal.map (↑(σ ^ i) : _ →+* standardTameCover A f e)
-        (I : Ideal (standardTameCover A f e)) := fun _ ↦ rfl
-  simp only [key]
+  simp only [AlgEquiv.toRingEquiv_toRingHom]
   rw [prod_map_standardTameCover_eq_map_relNorm hζ hf hσ]
   have : (Ideal.relNorm A (I : Ideal (standardTameCover A f e))).IsPrincipal :=
     IsPrincipalIdealRing.principal _

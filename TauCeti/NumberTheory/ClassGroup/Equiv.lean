@@ -205,7 +205,7 @@ noncomputable def mulEquivHom : (R ≃+* R) →* MulAut (ClassGroup R) where
 
 /-- The `n`-th power of a ring automorphism induces the `n`-th power of its class-group
 automorphism. -/
-theorem mulEquiv_pow (f : R ≃+* R) (n : ℕ) :
+@[simp] theorem mulEquiv_pow (f : R ≃+* R) (n : ℕ) :
     ClassGroup.mulEquiv (f ^ n) = ClassGroup.mulEquiv f ^ n := by
   rw [← mulEquivHom_apply, map_pow, mulEquivHom_apply]
 

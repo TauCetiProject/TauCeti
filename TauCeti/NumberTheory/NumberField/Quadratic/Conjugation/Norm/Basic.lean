@@ -142,10 +142,8 @@ product `I · σI` is the extension to `𝓞 K` of the relative norm ideal `relN
     (fun x ↦ by
       rw [Fin.prod_univ_two, algebraMap_intNorm_eq hmin hgen]
       simp [ringOfIntegersQuadraticConjₐ]) I
-  -- the coercion of `AlgEquiv.refl` to a ring homomorphism is `RingHom.id` by definition
-  have hrefl : I.map (AlgEquiv.refl : 𝓞 K ≃ₐ[ℤ] 𝓞 K) = I := Ideal.map_id I
   rwa [Fin.prod_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one,
-    hrefl, map_ringOfIntegersQuadraticConjₐ] at h
+    AlgEquiv.refl_toRingHom, Ideal.map_id, map_ringOfIntegersQuadraticConjₐ] at h
 
 /-- **Norm-principality (Lemma A).** For quadratic conjugation `σ = ringOfIntegersQuadraticConj`,
 the product `I · σI` is a principal ideal, for every ideal `I` of `𝓞 K`. This is the
