@@ -10,19 +10,17 @@ public import Mathlib.Analysis.Real.Pi.Bounds
 /-!
 # The squared uncertainty ratio `C_N(d)²` of the open tight-binding chain exceeds one from `d = 4`
 
-Source and credit: this is the constant `CNava` of Physlib PR #1723 (PhyslibAlpha,
-`TightBindingChain/ElementalUncertainty.lean`, author naype888-cloud), which also gives
-`1 < CNava` from four sites on. The cube form is Physlib PR #1725. The Tau Ceti statement
-is the same theorem, proved here with trigonometric bounds.
+Source and credit: this is the squared uncertainty ratio `uncertaintyRatio_sq_eq` and lower
+bound `one_lt_uncertaintyRatio` formalised in `leanprover-community/physlib` at commit
+`7e0bd142f6` (`MaxCurrentState/Variances.lean` and `MaxCurrentState/UncertaintyRatio.lean`,
+author naype888-cloud). The Tau Ceti statement is the same theorem, proved here with
+trigonometric bounds.
 
 `C_N(d)²` is a closed form in `θ = π / (d + 1)` that depends on the size `d` only. For at least
 two sites and nonzero hopping it is the squared energy–position uncertainty ratio of the
 maximal-current state on the `d`-site open chain. It equals `1` at `d = 2, 3` and is
 strictly greater than `1` for every `d ≥ 4`: `d = 4, 5` in closed form, `d ≥ 6` by certified
-Taylor bounds on `sin` and `cos` and `Real.pi_gt_d2`. The same statement is
-`TightBindingChain.one_lt_uncertaintyRatio` in physlib. The cosine threshold driving the
-`d ≥ 6` case is an internal device (`thresholdCoherenceConstant` is private); the exported
-API is the values at `d = 2, 3, 4, 5` and `one_lt_coherenceConstantSq`.
+Taylor bounds on `sin` and `cos` and `Real.pi_gt_d2`.
 
 ## Main results
 
@@ -45,7 +43,6 @@ namespace TauCeti.TightBinding
 noncomputable def theta (d : ℕ) : ℝ := π / ((d : ℝ) + 1)
 
 /-- Evaluation of `theta d`. -/
-@[simp]
 theorem theta_def (d : ℕ) : theta d = π / ((d : ℝ) + 1) := by
   rfl
 

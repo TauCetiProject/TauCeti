@@ -6,23 +6,19 @@ Authors: Eduardo Nava-Hernández, The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.SimpleGraph.PathGraph.ChainSpectralGap
-public import TauCeti.Combinatorics.SimpleGraph.PathGraph.TightBindingCoherencePos
+public import TauCeti.Analysis.SpecialFunctions.Trigonometric.TightBinding.CoherenceConstant
 
 /-!
-# Lattice spectral gap, dimensionless mass constant, and unified lattice gap
+# Dimensionless mass constant, unified lattice gap, and Mandelstam–Tamm ratio
 
-On the open `N`-site tight-binding chain with `2 ≤ N` the two lowest levels of `H = -t · A(P_N)`
-(`t > 0`) are `-2 t cos (π / (N + 1))` and `-2 t cos (2π / (N + 1))` (Brouwer–Haemers, *Spectra
-of Graphs*, Springer Universitext (2012), §1.4.4, p. 9), so their difference in units of `t` is
-`chainSpectralGap N`. The dimensionless mass constant is `massConstantSq d = C_N(d)² - 1`, where
-`coherenceConstantSq d` is a closed form in the size `d` only; for `2 ≤ d` and nonzero hopping it
-is the squared energy–position uncertainty ratio of the maximal-current state on the `d`-site open
-chain. The unified lattice gap is the smaller of the two. The chain-gap API it couples
-(`chainSpectralGap_pos`, `chainSpectralGap_four`) lives in `ChainSpectralGap.lean`, next to
-the path spectrum it uses.
+The dimensionless mass constant is `massConstantSq d = C_N(d)² - 1`, where `coherenceConstantSq d`
+is a closed form in the size `d` only; for `2 ≤ d` and nonzero hopping it is the squared
+energy–position uncertainty ratio of the maximal-current state on the `d`-site open chain. The
+unified lattice gap is `min (chainSpectralGap N) (massConstantSq d)`, coupling the spectral gap
+`chainSpectralGap` of `H = -t · A(P_N)` with `massConstantSq`.
 
 Positivity `1 < C_N(d)²` for `4 ≤ d` is `one_lt_coherenceConstantSq`
-(`TightBindingCoherencePos`).
+(`CoherenceConstant`).
 
 ## Main results
 

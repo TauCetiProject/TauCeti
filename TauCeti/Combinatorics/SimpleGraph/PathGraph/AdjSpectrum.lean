@@ -40,7 +40,7 @@ exhaust the spectrum.
 - `SimpleGraph.largestEigenvalue_pathGraph_four` : the largest eigenvalue of `P₄` is the golden
   ratio.
 - `SimpleGraph.le_two_mul_cos_two_pi_div_pathGraph_of_mem_adjSpectrum_of_lt_largestEigenvalue` :
-  for `2 ≤ N`, every eigenvalue of `A(P_N)` strictly below `λ₁(P_N)` is at most
+  for `[Nonempty (Fin N)]`, every eigenvalue of `A(P_N)` strictly below `λ₁(P_N)` is at most
   `2 cos (2π / (N + 1))`.
 - `SimpleGraph.two_mul_cos_two_pi_div_mem_adjSpectrum_pathGraph` : for `2 ≤ N`, that bound is
   attained: `2 cos (2π / (N + 1))` is the `j = 1` eigenvalue of `A(P_N)`.
