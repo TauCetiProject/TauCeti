@@ -39,6 +39,8 @@ subdominant subspace is `0`. The two subspaces are in general not orthogonal: fo
   both subspaces are invariant under every endomorphism commuting with `T`, in particular under
   `T` itself.
 * `Module.End.disjoint_dominantSubspace_subdominantSubspace`: the two subspaces meet only in `0`.
+* `Module.End.dominantSubspace_eq_span_image`: from a spanning family of eigenvectors, those
+  with eigenvalue modulus at least `α` span the dominant subspace.
 * `Module.End.dominantSubspace_sup_subdominantSubspace`: together they span the sum of all
   generalized eigenspaces of `T`.
 * `Module.End.isCompl_dominantSubspace_subdominantSubspace`: over an algebraically closed field in
@@ -127,6 +129,26 @@ theorem disjoint_dominantSubspace_subdominantSubspace (T : End K V) (α : ℝ) :
     Disjoint (T.dominantSubspace α) (T.subdominantSubspace α) :=
   T.independent_maxGenEigenspace.disjoint_biSup_biSup (s := {μ | α ≤ ‖μ‖}) (t := {μ | ‖μ‖ < α})
     (disjoint_left.2 fun _ h₁ h₂ ↦ lt_irrefl α (lt_of_le_of_lt h₁ h₂))
+
+/-- Given a spanning family of eigenvectors, the dominant subspace is spanned by those
+whose eigenvalues have modulus at least the threshold. -/
+theorem dominantSubspace_eq_span_image {ι : Type*} (T : End K V) {b : ι → V}
+    (hspan : Submodule.span K (range b) = ⊤) {d : ι → K} (hbd : ∀ i, T (b i) = d i • b i)
+    (α : ℝ) : T.dominantSubspace α = Submodule.span K (b '' {i | α ≤ ‖d i‖}) := by
+  let s := {i | α ≤ ‖d i‖}
+  have heig (i : ι) : b i ∈ T.maxGenEigenspace (d i) :=
+    eigenspace_le_maxGenEigenspace (mem_eigenspace_iff.mpr (hbd i))
+  -- The remaining vectors span a subspace disjoint from the dominant subspace.
+  have hsub : Submodule.span K (b '' sᶜ) ≤ T.subdominantSubspace α :=
+    Submodule.span_le.mpr (image_subset_iff.mpr fun i hi ↦
+      T.maxGenEigenspace_le_subdominantSubspace (lt_of_not_ge hi) (heig i))
+  have hd := (T.disjoint_dominantSubspace_subdominantSubspace α).symm.mono_left hsub
+  have hcover := Submodule.codisjoint_span_image_of_codisjoint hspan (s := s)
+    isCompl_compl.codisjoint
+  symm
+  apply (le_iff_eq_of_codisjoint_of_disjoint hcover hd).mp
+  exact Submodule.span_le.mpr (image_subset_iff.mpr fun i hi ↦
+    T.maxGenEigenspace_le_dominantSubspace hi (heig i))
 
 /-- Together, the dominant and subdominant subspaces span the sum of all generalized eigenspaces
 of `T`. -/

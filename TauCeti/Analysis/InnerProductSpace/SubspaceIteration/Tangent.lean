@@ -25,6 +25,8 @@ and a singular operator that lowers the dimension of the iterated subspace.
 
 * Peter Arbenz, *Lecture Notes on Solving Large Scale Eigenvalue Problems*, ETH Zürich
   (2016), Theorem 8.6, p. 149, for the equal-dimensional Hermitian case.
+* [TauCetiProject/TauCeti#56744](https://github.com/TauCetiProject/TauCeti/pull/56744)
+  introduced the pointwise directed-gap argument used here.
 -/
 
 public section
@@ -35,28 +37,6 @@ namespace Module.End
 
 variable {𝕜 E ι : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
   [Fintype ι]
-
-/-- In an orthonormal eigenbasis, the dominant subspace is spanned by exactly the basis
-vectors whose eigenvalues have modulus at least the threshold. -/
-theorem dominantSubspace_eq_spanIndices (T : End 𝕜 E) (b : OrthonormalBasis ι 𝕜 E)
-    {d : ι → 𝕜} (hbd : ∀ i, T (b i) = d i • b i) (α : ℝ) :
-    T.dominantSubspace α = b.spanIndices {i | α ≤ ‖d i‖} := by
-  have := Module.Finite.of_basis b.toBasis
-  let s := {i | α ≤ ‖d i‖}
-  have heig (i : ι) : b i ∈ T.maxGenEigenspace (d i) :=
-    eigenspace_le_maxGenEigenspace (mem_eigenspace_iff.mpr (hbd i))
-  -- The complementary coordinate span lies in the subdominant subspace, so the dominant
-  -- subspace cannot strictly contain the selected span.
-  have hperp : (b.spanIndices s)ᗮ ≤ T.subdominantSubspace α := by
-    rw [b.orthogonal_spanIndices, b.spanIndices_eq_span]
-    exact Submodule.span_le.mpr (Set.image_subset_iff.mpr fun i hi ↦
-      T.maxGenEigenspace_le_subdominantSubspace (lt_of_not_ge hi) (heig i))
-  have hd := (T.disjoint_dominantSubspace_subdominantSubspace α).symm.mono_left hperp
-  symm
-  apply (le_iff_eq_of_codisjoint_of_disjoint (b.spanIndices s).isCompl_orthogonal.codisjoint hd).mp
-  rw [b.spanIndices_eq_span]
-  exact Submodule.span_le.mpr (Set.image_subset_iff.mpr fun i hi ↦
-    T.maxGenEigenspace_le_dominantSubspace hi (heig i))
 
 /-- **Subspace iteration, tangent bound.** Suppose `T` has an orthonormal eigenbasis and every
 eigenvalue of modulus below `α` has modulus at most `ρ * α`. The largest principal tangent from
@@ -74,7 +54,9 @@ theorem directedProjectionGap_map_pow_mul_sqrt_le (T : End 𝕜 E) (b : Orthonor
   have := Module.Finite.of_basis b.toBasis
   let s := {i | α ≤ ‖d i‖}
   dsimp only
-  rw [T.dominantSubspace_eq_spanIndices b hbd]
+  have hspan := b.toBasis.span_eq
+  rw [b.coe_toBasis] at hspan
+  rw [T.dominantSubspace_eq_span_image hspan hbd, ← b.spanIndices_eq_span]
   set U := b.spanIndices s
   by_cases hall : ∀ i, α ≤ ‖d i‖
   · have hzero (Z : Submodule 𝕜 E) : Z.directedProjectionGap U = 0 :=
@@ -91,7 +73,7 @@ theorem directedProjectionGap_map_pow_mul_sqrt_le (T : End 𝕜 E) (b : Orthonor
   have hstart := (W.directedProjectionGap_mul_le_mul_sqrt_iff U
     (a := √(1 - W.directedProjectionGap U ^ 2)) hs).mp le_rfl x hx
   have hpow (i : ι) : (T ^ k) (b i) = d i ^ k • b i :=
-    HasEigenvector.pow_apply ⟨mem_eigenspace_iff.mpr (hbd i), b.toBasis.ne_zero i⟩ k
+    HasEigenvector.pow_apply ⟨mem_eigenspace_iff.mpr (hbd i), b.orthonormal.ne_zero i⟩ k
   have hcoord (i : ι) : ‖⟪b i, (T ^ k) x⟫_𝕜‖ = ‖d i‖ ^ k * ‖⟪b i, x⟫_𝕜‖ := by
     simp only [← b.repr_apply_apply, b.repr_apply_of_eigenbasis _ hpow, norm_mul, norm_pow]
   -- Apply Parseval to the selected indices for the lower bound and the rest for the upper.
