@@ -6,8 +6,10 @@ Authors: Bastiaan J Braams
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
-public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.Analysis.MellinTransform
 import Mathlib.Analysis.Complex.Convex
+import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.Analysis.MellinTransform.StripBounds
 import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Basic
@@ -25,12 +27,20 @@ Mellin inversion for `Γ` (`Complex.integral_cpow_neg_mul_Gamma`). Since
 vertical lines dominates the integrand locally uniformly in `w`, so the integral is holomorphic
 on the right half-plane, and the identity theorem extends the formula from the positive reals.
 
+Inserting this integral for `e^{-qx}` into a Mellin integral shows that multiplication by `e^{-qx}`,
+`Re q > 0`, becomes, under the Mellin transform, convolution with `Γ(z) q^{-z}` along a vertical
+line.
+
 ## Main results
 
 * `Asymptotics.integrable_Gamma_mul_cpow_neg`: the Cahen–Mellin integrand is integrable for
   `Re w > 0` on every vertical line `Re s = c` avoiding the poles of `Γ`.
 * `Asymptotics.integral_Gamma_mul_cpow_neg`: for `c > 0` the Cahen–Mellin integral equals
   `2π e^{-w}`.
+* `MellinConvergent.mellin_exp_neg_mul_smul`: the Mellin transform of `e^{-qx} f(x)` at `w` is
+  `(2π)⁻¹ ∫ Γ(w - z) q^{z - w} 𝓜f(z) ds` along a line `z = c + is`, `c < Re w`, on which the Mellin
+  integral of `f` converges absolutely.
+* `integrable_Gamma_sub_mul_cpow_smul_mellin`: the integrand of that formula is integrable.
 
 ## References
 
@@ -38,9 +48,10 @@ on the right half-plane, and the identity theorem extends the formula from the p
   `e^{-t}`.
 * [DLMF §2.5](https://dlmf.nist.gov/2.5): Mellin transform methods, which use this kernel.
 
-The proof is adapted from the lean-DLMF project (<https://github.com/bjbraams/lean-DLMF>), file
-`DLMF/Gamma/Integrals/ExponentialMellin.lean`, which goes through a Fourier–Laplace integral in
-`log w` on a horizontal strip instead of working on the right half-plane.
+The proof of the Cahen–Mellin integral is adapted from the lean-DLMF project
+(<https://github.com/bjbraams/lean-DLMF>), file `DLMF/Gamma/Integrals/ExponentialMellin.lean`, which
+goes through a Fourier–Laplace integral in `log w` on a horizontal strip instead of working on the
+right half-plane.
 -/
 
 public section
@@ -147,3 +158,101 @@ theorem integral_Gamma_mul_cpow_neg {c : ℝ} (hc : 0 < c) {w : ℂ} (hw : 0 < w
   rw [integral_cpow_neg_mul_Gamma hc hx, ofReal_exp, ofReal_neg]
 
 end Asymptotics
+
+/-! ### Multiplication by an exponential in the Mellin realization -/
+
+/-- The Cahen–Mellin integral of `e^{-q}` along the line `Re z = c`, in the variable `w - z`. -/
+private theorem integral_Gamma_sub_mul_cpow {c : ℝ} {w q : ℂ} (hc : c < w.re) (hq : 0 < q.re) :
+    Integrable (fun s : ℝ ↦ Gamma (w - (c + s * I)) * q ^ ((c + s * I) - w)) ∧
+      ∫ s : ℝ, Gamma (w - (c + s * I)) * q ^ ((c + s * I) - w) = 2 * π * cexp (-q) := by
+  have h := Asymptotics.integral_Gamma_mul_cpow_neg (sub_pos.2 hc) hq
+  set F : ℝ → ℂ := fun y ↦ Gamma (((w.re - c : ℝ) : ℂ) + y * I) *
+    q ^ (-(((w.re - c : ℝ) : ℂ) + y * I)) with hF
+  have hs (s : ℝ) : Gamma (w - (c + s * I)) * q ^ ((c + s * I) - w) = F (w.im - s) := by
+    have hs : w - (c + s * I) = ((w.re - c : ℝ) : ℂ) + ((w.im - s : ℝ) : ℂ) * I := by
+      apply Complex.ext <;> simp
+    simp only [hF, ← hs, neg_sub]
+  simp only [hs]
+  exact ⟨h.1.comp_sub_left w.im, (integral_sub_left_eq_self F volume w.im).trans h.2⟩
+
+namespace MellinConvergent
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {f : ℝ → E} {c : ℝ}
+
+/-- If the Mellin integral of `f` converges absolutely on the line `Re z = c` and `K` is integrable
+on that line, then `K(s) x^{c + is - 1} f(x)` is integrable on `(0, ∞) × ℝ`. -/
+private theorem integrable_smul_cpow_smul (hf : MellinConvergent f c) {K : ℝ → ℂ}
+    (hK : Integrable K) :
+    Integrable (fun p : ℝ × ℝ ↦ K p.2 • ((p.1 : ℂ) ^ (c + p.2 * I - 1 : ℂ) • f p.1))
+      ((volume.restrict (Ioi 0)).prod volume) := by
+  have h : Integrable (fun p : ℝ × ℝ ↦ K p.2 • ((p.1 : ℂ) ^ ((c : ℂ) - 1) • f p.1))
+      ((volume.restrict (Ioi 0)).prod volume) := (hK.smul_prod hf).swap
+  have hm : Measurable fun p : ℝ × ℝ ↦ (p.1 : ℂ) ^ (p.2 * I) := by fun_prop
+  have hpos : ∀ᵐ p : ℝ × ℝ ∂(volume.restrict (Ioi 0)).prod volume, 0 < p.1 :=
+    Measure.quasiMeasurePreserving_fst.ae (ae_restrict_mem measurableSet_Ioi)
+  -- the factor `x^{is}` has modulus one
+  refine (h.bdd_smul 1 hm.aestronglyMeasurable (hpos.mono fun p hp ↦ ?_)).congr
+    (hpos.mono fun p hp ↦ ?_)
+  · simp [norm_cpow_eq_rpow_re_of_pos hp]
+  · simp only [Pi.smul_apply']
+    rw [smul_comm (K p.2), smul_smul ((p.1 : ℂ) ^ (p.2 * I)),
+      ← cpow_add _ _ (ofReal_ne_zero.2 hp.ne'), smul_comm (K p.2),
+      show p.2 * I + ((c : ℂ) - 1) = c + p.2 * I - 1 by ring]
+
+/-- The Mellin transform at `c + is`, with a scalar factor inside the integral. -/
+private theorem smul_mellin_eq_integral (k z : ℂ) :
+    k • mellin f z = ∫ x in Ioi (0 : ℝ), k • ((x : ℂ) ^ (z - 1) • f x) := by
+  rw [mellin, integral_smul]
+
+/-- For `Re q > 0` and `c < Re w` the integrand `Γ(w - z) q^{z - w} 𝓜f(z)` of
+`MellinConvergent.mellin_exp_neg_mul_smul` is integrable on the line `Re z = c`. This holds for
+every `f`: if the Mellin integral of `f` does not converge absolutely on that line, then it has the
+value `0` there. -/
+theorem _root_.integrable_Gamma_sub_mul_cpow_smul_mellin (f : ℝ → E) {w q : ℂ} (hc : c < w.re)
+    (hq : 0 < q.re) :
+    Integrable fun s : ℝ ↦ (Gamma (w - (c + s * I)) * q ^ ((c + s * I) - w)) •
+      mellin f (c + s * I) := by
+  by_cases hf : MellinConvergent f c
+  · simp only [smul_mellin_eq_integral]
+    exact (hf.integrable_smul_cpow_smul (integral_Gamma_sub_mul_cpow hc hq).1).integral_prod_right
+  -- absolute convergence of the Mellin integral depends on the real part only
+  have hf' (s : ℝ) : ¬MellinConvergent f (c + s * I) := fun hs ↦ hf <| by
+    have h := MellinConvergent.cpow_smul.2 hs
+    simpa using MellinConvergent.cpow_smul.1 (h.of_re_mem_Icc h (s := c - s * I) (by simp))
+  refine (integrable_zero ℝ E volume).congr (.of_forall fun s ↦ ?_)
+  have h₀ : mellin f (c + s * I) = 0 := integral_undef (hf' s)
+  simp [h₀]
+
+/-- **Multiplication by `e^{-qx}` in the Mellin realization.** If the Mellin integral of `f`
+converges absolutely on the line `Re z = c`, then for `Re q > 0` and `c < Re w` the Mellin transform
+of `e^{-qx} f(x)` at `w` is `(2π)⁻¹ ∫ Γ(w - z) q^{z - w} 𝓜f(z) ds`, `z = c + is`, with the principal
+power. -/
+theorem mellin_exp_neg_mul_smul (hf : MellinConvergent f c) {w q : ℂ} (hc : c < w.re)
+    (hq : 0 < q.re) :
+    mellin (fun x : ℝ ↦ cexp (-(q * x)) • f x) w = (2 * π : ℂ)⁻¹ •
+      ∫ s : ℝ, (Gamma (w - (c + s * I)) * q ^ ((c + s * I) - w)) • mellin f (c + s * I) := by
+  by_cases hE : CompleteSpace E
+  swap
+  · -- without completeness every Bochner integral is `0`
+    simp [mellin, integral_of_not_completeSpace hE]
+  simp only [smul_mellin_eq_integral]
+  rw [← integral_integral_swap
+      (hf.integrable_smul_cpow_smul (integral_Gamma_sub_mul_cpow hc hq).1),
+    ← integral_smul, mellin]
+  refine setIntegral_congr_fun measurableSet_Ioi fun x (hx : 0 < x) ↦ ?_
+  have hx0 : (x : ℂ) ≠ 0 := ofReal_ne_zero.2 hx.ne'
+  have hqx : 0 < (q * x).re := by simpa using mul_pos hq hx
+  have hpi : (2 * π : ℂ) ≠ 0 := by simp [Real.pi_ne_zero]
+  -- the factor `x ^ (c + i s - 1)` is absorbed in the power of `q x`
+  have hpow (s : ℝ) : (Gamma (w - (c + s * I)) * q ^ ((c + s * I) - w)) •
+      ((x : ℂ) ^ ((c : ℂ) + s * I - 1) • f x) =
+      (Gamma (w - (c + s * I)) * (q * x) ^ ((c + s * I) - w)) • ((x : ℂ) ^ (w - 1) • f x) := by
+    rw [mul_ofReal_cpow _ hx.le, smul_smul, smul_smul,
+      show (c : ℂ) + s * I - 1 = ((c + s * I) - w) + (w - 1) by ring, cpow_add _ _ hx0]
+    congr 1
+    ring
+  simp only [hpow]
+  rw [integral_smul_const, (integral_Gamma_sub_mul_cpow hc hqx).2, smul_smul, smul_smul, smul_smul,
+    ← mul_assoc, inv_mul_cancel₀ hpi, one_mul, mul_comm]
+
+end MellinConvergent
