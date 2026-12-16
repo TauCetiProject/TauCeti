@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Submodule.CompleteFiltration
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Factorial.Expansion
+public import TauCeti.RingTheory.Polynomial.Cyclotomic.Factorial.DigitBasis
 
 import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Factorial.Series
@@ -53,6 +54,9 @@ constrains `a_0, …, a_{N-2}`.
   neighborhood basis of zero.
 * `TauCeti.CycloCompletion.quotientFactorialIdealAlgEquiv_mk_eq_sum`: the class of `x` modulo
   `H_{R,N}` is the class of its factorial truncation `∑_{n < N - 1} a_n P_n` modulo `P_{N-1}`.
+* `TauCeti.CycloCompletion.factorialDigitBasis_repr_quotientFactorialIdealAlgEquiv_mk`: the
+  coordinates of the class of `x` modulo `H_{R,N}` in the digit basis of `R[q]/(P_{N-1})` are the
+  coefficients of the factorial digits of `x`.
 * `TauCeti.CycloCompletion.quotientFactorialIdealAlgEquiv_factorₐ`: for `M ≤ N`, reduction from
   `H_{R,N}` to `H_{R,M}` is reduction from `P_{N-1}` to `P_{M-1}`.
 * `TauCeti.CycloCompletion.fromPoly_factorialPoly_mem_factorialIdeal`,
@@ -227,6 +231,18 @@ theorem quotientFactorialIdealAlgEquiv_mk_eq_sum (N : ℕ) (x : CycloCompletion 
     quotientFactorialIdealAlgEquiv R N (Ideal.Quotient.mk _ x) =
       AdjoinRoot.mk _ (∑ n ∈ range (N - 1), x.factorialDigit n * factorialPoly R n) :=
   quotientFactorialIdealAlgEquiv_mk_of_proj_eq (proj_factorialIndex x (N - 1))
+
+/-- The coordinate of index `(n, k)` of the class of `x` modulo `H_{R,N}`, in the digit basis of
+`R[q]/(P_{N-1})`, is the coefficient of `q ^ k` in the `n`th factorial digit of `x`. -/
+@[simp]
+theorem factorialDigitBasis_repr_quotientFactorialIdealAlgEquiv_mk (N : ℕ)
+    (x : CycloCompletion R {n | 0 < n}) (c : Σ n : Fin (N - 1), Fin (n + 1)) :
+    (factorialDigitBasis R (N - 1)).repr
+      (quotientFactorialIdealAlgEquiv R N (Ideal.Quotient.mk _ x)) c =
+        (x.factorialDigit c.1).coeff c.2 := by
+  obtain ⟨p, hp⟩ := AdjoinRoot.mk_surjective (proj (factorialIndex R (N - 1)) x)
+  rw [quotientFactorialIdealAlgEquiv_mk_of_proj_eq hp.symm, factorialDigitBasis_repr_mk,
+    factorialDigit_eq_of_proj_eq_mk hp.symm c.1.isLt]
 
 /-- The quotient equivalence keeps polynomial representatives. -/
 @[simp]
