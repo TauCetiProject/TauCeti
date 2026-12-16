@@ -54,9 +54,9 @@ ring, `TauCeti.norm_inv_natCast_le` states `‖1 / n‖ ≤ n`).
 
 In such an algebra a natural number prime to `p` has norm `1`
 (`TauCeti.norm_natCast_eq_one_of_not_dvd`), and natural numbers congruent modulo `p ^ m` are within
-`p ^ (-m)` (`TauCeti.norm_natCast_sub_natCast_le_of_modEq`). In a normed division algebra the
+`p ^ (-m)` (`Nat.ModEq.norm_natCast_sub_natCast_le`). In a normed division algebra the
 same holds for their integer powers when they are prime to `p`
-(`TauCeti.norm_natCast_zpow_sub_natCast_zpow_le_of_modEq`).
+(`Nat.ModEq.norm_natCast_zpow_sub_natCast_zpow_le`).
 
 In any seminormed `ℚ_p`-algebra, `‖p‖` is a lower bound for the norm of a positive natural number
 below `p²` (`TauCeti.norm_natCast_p_le_of_lt_sq`) and for the norm of a product of positive
@@ -245,7 +245,7 @@ theorem norm_natCast_eq_one_of_not_dvd [NormOneClass K] {n : ℕ} (hn : ¬ p ∣
 
 /-- Natural numbers congruent modulo `p ^ m` are within `p ^ (-m)` in a seminormed `ℚ_p`-algebra
 with `‖1‖ = 1`. -/
-theorem norm_natCast_sub_natCast_le_of_modEq [NormOneClass K] {a b m : ℕ}
+theorem _root_.Nat.ModEq.norm_natCast_sub_natCast_le [NormOneClass K] {a b m : ℕ}
     (h : a ≡ b [MOD p ^ m]) : ‖(a : K) - (b : K)‖ ≤ ((p : ℝ)⁻¹) ^ m := by
   have hdvd : ((p ^ m : ℕ) : ℤ) ∣ (a : ℤ) - b := Nat.modEq_iff_dvd.mp h.symm
   have hle := (Padic.norm_int_le_pow_iff_dvd (p := p) ((a : ℤ) - b) m).mpr (by exact_mod_cast hdvd)
@@ -255,12 +255,12 @@ theorem norm_natCast_sub_natCast_le_of_modEq [NormOneClass K] {a b m : ℕ}
 
 /-- For natural numbers prime to `p` and congruent modulo `p ^ m`, the `k`-th powers are within
 `p ^ (-m)` for every integer `k`. -/
-theorem norm_natCast_zpow_sub_natCast_zpow_le_of_modEq {L : Type*} [NormedDivisionRing L]
+theorem _root_.Nat.ModEq.norm_natCast_zpow_sub_natCast_zpow_le {L : Type*} [NormedDivisionRing L]
     [NormedAlgebra ℚ_[p] L] {a b m : ℕ} (h : a ≡ b [MOD p ^ m]) (ha : ¬ p ∣ a) (hb : ¬ p ∣ b)
     (k : ℤ) : ‖(a : L) ^ k - (b : L) ^ k‖ ≤ ((p : ℝ)⁻¹) ^ m :=
   have : IsUltrametricDist L := .of_normedAlgebra ℚ_[p]
   (norm_zpow_sub_zpow_le_norm_sub (norm_natCast_eq_one_of_not_dvd ha)
-    (norm_natCast_eq_one_of_not_dvd hb) k).trans (norm_natCast_sub_natCast_le_of_modEq h)
+    (norm_natCast_eq_one_of_not_dvd hb) k).trans h.norm_natCast_sub_natCast_le
 
 /-- Every positive natural number strictly below `p²` has norm at least `‖(p : K)‖` in a
 seminormed `ℚ_p`-algebra `K`. -/

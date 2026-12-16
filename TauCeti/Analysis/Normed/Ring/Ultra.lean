@@ -116,12 +116,14 @@ In an ultrametric ring with multiplicative seminorm, if `‖x + y‖ ≤ 1` and 
   Apache 2.0, Copyright 2026 Anthropic, PBC).
 * `TauCeti.norm_zpow_sub_zpow_le_norm_sub`: integer powers of elements of norm one are no farther
   apart than the elements.
-* `TauCeti.norm_inv_sub_one_eq`: inversion preserves distance less than one from `1`.
+* `TauCeti.norm_inv_sub_one_eq`: inversion preserves distance less than one from `1`;
+  `TauCeti.one_le_norm_inv_sub_one`: it also preserves the region `1 ≤ ‖x - 1‖`.
 * `TauCeti.norm_pow_sub_one_le_norm_sub_one`: a power of an element `x` of norm at most one is
   no farther from `1` than `x`.
 * `TauCeti.norm_pow_sub_one_lt_one`: powers of principal units are principal units.
 * `TauCeti.norm_pow_sub_pow_sub_mul_le_sq`: on the closed unit ball the first-order Taylor expansion
-  of a power has a quadratic error bound independent of the exponent.
+  of a power has a quadratic error bound independent of the exponent;
+  `TauCeti.norm_mul_pow_sub_pow_sub_mul_le_sq` is the form multiplied by the base point.
 * `TauCeti.norm_prod_sub_prod_le`, `TauCeti.norm_prod_sub_prod_le_mul_prod`, and
   `TauCeti.norm_pow_sub_pow_le_mul_pow`: uniform and weighted perturbation bounds for finite
   products and powers.
@@ -584,6 +586,15 @@ theorem norm_inv_sub_one_eq {K : Type*} [NormedDivisionRing K] [IsUltrametricDis
   norm_inv_sub_one_eq_of_norm_eq_one
     (norm_eq_one_of_norm_one_sub_lt_one ((norm_sub_rev _ _).trans_lt hx))
 
+/-- In an ultrametric normed division ring, the region `1 ≤ ‖x - 1‖`, the complement of the open
+unit ball about `1`, is stable under inversion. -/
+theorem one_le_norm_inv_sub_one {K : Type*} [NormedDivisionRing K] [IsUltrametricDist K] {x : K}
+    (hx : 1 ≤ ‖x - 1‖) : 1 ≤ ‖x⁻¹ - 1‖ := by
+  by_contra! h
+  have heq := norm_inv_sub_one_eq h
+  rw [inv_inv] at heq
+  exact (heq.trans_lt h).not_ge hx
+
 /-- In an ultrametric seminormed ring, a power of an element `x` of norm at most
 one is no farther from `1` than `x` is: `‖x ^ n - 1‖ ≤ ‖x - 1‖`. -/
 theorem norm_pow_sub_one_le_norm_sub_one {R : Type*} [SeminormedRing R] [IsUltrametricDist R]
@@ -603,17 +614,6 @@ theorem norm_pow_sub_one_lt_one {R : Type*} [SeminormedRing R] [NormOneClass R]
     [IsUltrametricDist R] {x : R} (hx : ‖x - 1‖ < 1) (n : ℕ) : ‖x ^ n - 1‖ < 1 :=
   (norm_pow_sub_one_le_norm_sub_one
     (norm_eq_one_of_norm_one_sub_lt_one (by rwa [norm_sub_rev])).le n).trans_lt hx
-
-/-- In an ultrametric normed division ring, `‖a‖ = 1` implies `‖a ^ k - 1‖ ≤ ‖a - 1‖` for every
-`k : ℤ`. -/
-theorem norm_zpow_sub_one_le_norm_sub_one {K : Type*} [NormedDivisionRing K]
-    [IsUltrametricDist K] {a : K} (ha : ‖a‖ = 1) (k : ℤ) :
-    ‖a ^ k - 1‖ ≤ ‖a - 1‖ := by
-  obtain ⟨n, rfl | rfl⟩ := k.eq_nat_or_neg
-  · simpa using norm_pow_sub_one_le_norm_sub_one ha.le n
-  · have hinv : ‖(a ^ n)⁻¹ - 1‖ = ‖a ^ n - 1‖ :=
-      norm_inv_sub_one_eq_of_norm_eq_one (by simp [ha])
-    simpa [zpow_neg, zpow_natCast, hinv] using norm_pow_sub_one_le_norm_sub_one ha.le n
 
 /-- In an ultrametric seminormed ring with `‖1‖ = 1`, if `‖a‖ = 1` and `‖a - b‖ < ‖b - 1‖`, then
 `‖b‖ = 1`. -/
@@ -788,6 +788,13 @@ theorem norm_zpow_sub_zpow_le_norm_sub {K : Type*} [NormedDivisionRing K] [IsUlt
       norm_inv_sub_inv_of_norm_eq_one (by simp [ha]) (by simp [hb])]
     exact hpow n
 
+/-- In an ultrametric normed division ring, `‖a‖ = 1` implies `‖a ^ k - 1‖ ≤ ‖a - 1‖` for every
+`k : ℤ`. -/
+theorem norm_zpow_sub_one_le_norm_sub_one {K : Type*} [NormedDivisionRing K]
+    [IsUltrametricDist K] {a : K} (ha : ‖a‖ = 1) (k : ℤ) :
+    ‖a ^ k - 1‖ ≤ ‖a - 1‖ := by
+  simpa using norm_zpow_sub_zpow_le_norm_sub ha (norm_one : ‖(1 : K)‖ = 1) k
+
 /-- In an ultrametric commutative ring, the first-order Taylor expansion of `x ^ n` at a point `y`
 of the closed unit ball has error at most `‖x - y‖ ^ 2` on that ball, uniformly in `n`. -/
 theorem norm_pow_sub_pow_sub_mul_le_sq {R : Type*} [SeminormedCommRing R] [IsUltrametricDist R]
@@ -808,6 +815,20 @@ theorem norm_pow_sub_pow_sub_mul_le_sq {R : Type*} [SeminormedCommRing R] [IsUlt
     · rw [sq]
       exact (norm_mul_le _ _).trans
         (mul_le_mul_of_nonneg_right (norm_pow_sub_pow_le_norm_sub hx hy _) (norm_nonneg _))
+
+/-- In an ultrametric commutative ring, `y * (x ^ n - y ^ n)` differs from `n * y ^ n * (x - y)` by
+at most `‖x - y‖ ^ 2` on the closed unit ball, uniformly in `n`. This is
+`TauCeti.norm_pow_sub_pow_sub_mul_le_sq` multiplied by `y`, which avoids the exponent `n - 1`. -/
+theorem norm_mul_pow_sub_pow_sub_mul_le_sq {R : Type*} [SeminormedCommRing R]
+    [IsUltrametricDist R] {x y : R} (hx : ‖x‖ ≤ 1) (hy : ‖y‖ ≤ 1) (n : ℕ) :
+    ‖y * (x ^ n - y ^ n) - n * y ^ n * (x - y)‖ ≤ ‖x - y‖ ^ 2 := by
+  obtain _ | n := n
+  · simp
+  have heq : y * (x ^ (n + 1) - y ^ (n + 1)) - (n + 1 : ℕ) * y ^ (n + 1) * (x - y) =
+      y * (x ^ (n + 1) - y ^ (n + 1) - (n + 1 : ℕ) * y ^ n * (x - y)) := by ring
+  rw [heq]
+  exact (norm_mul_le _ _).trans ((mul_le_of_le_one_left (norm_nonneg _) hy).trans
+    (norm_pow_sub_pow_sub_mul_le_sq hx hy n))
 
 /-- **Monomials in close families of a bounded subring are close.** In an ultrametric seminormed
 commutative ring, let `b` and `y` be families whose members indexed by a finset `s` lie in a

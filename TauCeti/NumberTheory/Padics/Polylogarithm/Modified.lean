@@ -10,18 +10,17 @@ public import Mathlib.NumberTheory.Padics.PadicNumbers
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.CharP.Algebra
-import Mathlib.Algebra.Field.GeomSum
-import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Normed.Algebra.Ultra
-import Mathlib.Analysis.SpecificLimits.Normed
-import Mathlib.Topology.UniformSpace.UniformApproximation
 import TauCeti.Algebra.BigOperators.Finset.Range
+import TauCeti.Analysis.Normed.Field.Basic
 import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.NumberTheory.Padics.Basic
+import TauCeti.NumberTheory.Padics.PrimePowerDenominator
 import TauCeti.RingTheory.RootsOfUnity.Orthogonality
+import TauCeti.Topology.MetricSpace.Pseudo.Basic
 
 /-!
 # The modified `p`-adic polylogarithm
@@ -38,10 +37,11 @@ which converge uniformly, with error at most `p ^ (-m)`, on the whole region `1 
 complement in `K` of the residue disc of `1`. The limit `TauCeti.modPolylogLimit p k` extends
 `ℓ_k` to that region and is bounded by `1` there.
 
-For the Coleman polylogarithm `Li_k` one has `ℓ_k(z) = Li_k(z) - p ^ (-k) * Li_k(z ^ p)`. At a root
-of unity `ζ ≠ 1` of order prime to `p` this relation determines `Li_k(ζ)` from the values of `ℓ_k`
-at the powers of `ζ`, and the case `m = 1` of the error bound then computes `p ^ (-k) * Li_k(ζ)`
-modulo `p` by the finite polylogarithm `∑_{0 < b < p} z ^ b / b ^ k`.
+For `k ≥ 0` the Coleman polylogarithm `Li_k` satisfies `ℓ_k(z) = Li_k(z) - p ^ (-k) * Li_k(z ^ p)`.
+Let `k ≥ 1` and let `ζ ≠ 1` be a root of unity of order prime to `p`. This relation then determines
+`Li_k(ζ)` from the values of `ℓ_k` at the powers of `ζ`, and the case `m = 1` of the error bound
+computes `p ^ (-k) * Li_k(ζ)` modulo `p` as `-li_k(σ(ζ)) / (1 - ζ)`. Here `σ(ζ)` is the power of `ζ`
+with `σ(ζ) ^ p = ζ`, and `li_k(x) = ∑_{0 < b < p} x ^ b / b ^ k` is the finite polylogarithm.
 
 ## Main definitions
 
@@ -55,11 +55,14 @@ All of these hold on the region `1 ≤ ‖z - 1‖`, unless another one is given
 * `TauCeti.norm_modPolylogLimit_sub_approx_le`: `‖ℓ_k(z) - f_{k,m}(z)‖ ≤ p ^ (-m)`.
 * `TauCeti.norm_modPolylogLimit_le_one`: `‖ℓ_k(z)‖ ≤ 1`.
 * `TauCeti.continuousOn_modPolylogLimit`: `ℓ_k` is continuous.
-* `TauCeti.modPolylogLimit_eq_tsum`: `ℓ_k(z) = ∑_{p ∤ b} z ^ b / b ^ k` for `‖z‖ < 1`.
+* `TauCeti.hasSum_modPolylogLimit`, `TauCeti.modPolylogLimit_eq_tsum`:
+  `ℓ_k(z) = ∑_{p ∤ b} z ^ b / b ^ k` for `‖z‖ < 1`.
+* `TauCeti.norm_modPolylogApprox_inv_sub_le`: `f_{k,m}(z⁻¹)` and
+  `(-1) ^ (k + 1) * f_{k,m}(z)` differ by at most `p ^ (-m)`.
 * `TauCeti.modPolylogLimit_inv`: `ℓ_k(z⁻¹) = (-1) ^ (k + 1) * ℓ_k(z)`.
 * `TauCeti.tendsto_modPolylogLimit_cobounded`: `ℓ_k(z) → 0` as `‖z‖ → ∞`.
 * `TauCeti.modPolylogLimit_weight_zero`: `ℓ_0(z) = z / (1 - z) - z ^ p / (1 - z ^ p)`.
-* `TauCeti.hasDerivAt_modPolylogLimit`: `z * ℓ_{k+1}'(z) = ℓ_k(z)`.
+* `TauCeti.hasDerivAt_modPolylogLimit`: `z * ℓ_{k+1}'(z) = ℓ_k(z)` for `z ≠ 0`.
 * `TauCeti.norm_modPolylogLimit_sub_div_le`: the reduction of `ℓ_k(z)` modulo `p`.
 * `TauCeti.sum_modPolylogLimit_pow_mul`: the distribution relation
   `∑_{i < d} ℓ_k(ζ ^ i * z) = d ^ (1 - k) * ℓ_k(z ^ d)` for a primitive `d`-th root of unity `ζ`,
@@ -110,10 +113,21 @@ theorem modPolylogApprox_zero [Field K] (k : ℤ) (m : ℕ) : modPolylogApprox p
     simp [hb₀]
 
 /-- The modified `p`-adic polylogarithm of weight `k`, the limit of the rational approximants
-`TauCeti.modPolylogApprox p k m z`. When `K` is complete the limit exists for `1 ≤ ‖z - 1‖`
-(`TauCeti.tendsto_modPolylogApprox`); where it does not exist the value is unspecified. -/
+`TauCeti.modPolylogApprox p k m z`. When `p` is prime and `K` is a complete normed field extension
+of `ℚ_[p]`, the limit exists for `1 ≤ ‖z - 1‖` (`TauCeti.tendsto_modPolylogApprox`); where it does
+not exist the value is unspecified. -/
 noncomputable def modPolylogLimit [NormedField K] (k : ℤ) (z : K) : K :=
   limUnder atTop fun m ↦ modPolylogApprox p k m z
+
+theorem modPolylogLimit_def [NormedField K] (k : ℤ) (z : K) :
+    modPolylogLimit p k z = limUnder atTop fun m ↦ modPolylogApprox p k m z :=
+  (rfl)
+
+/-- The modified polylogarithm vanishes at `0`. -/
+@[simp]
+theorem modPolylogLimit_zero [NormedField K] (k : ℤ) : modPolylogLimit p k (0 : K) = 0 := by
+  rw [modPolylogLimit_def]
+  exact Tendsto.limUnder_eq (by simp)
 
 /-! ### Approximants of arbitrary period -/
 
@@ -150,29 +164,33 @@ private theorem periodApprox_eq_mod [Field K] (k : ℤ) (z : K) (M r : ℕ)
   rw [Nat.mul_add_mod, Nat.mod_eq_of_lt (mem_range.mp hb), pow_add, pow_mul]
   ring
 
+/-- Clearing negative powers in the approximant at `z⁻¹` reverses the order of the coefficients. -/
+private theorem periodApprox_inv [Field K] (k : ℤ) {z : K} (hz : z ≠ 0) {N : ℕ} (hN : p ∣ N) :
+    periodApprox p k N z⁻¹ =
+      -((∑ b ∈ range N, coeffAux p K k (N - b) * z ^ b) / (1 - z ^ N)) := by
+  have hnum : (∑ b ∈ range N, coeffAux p K k b * z⁻¹ ^ b) * z ^ N =
+      ∑ b ∈ range N, coeffAux p K k (N - b) * z ^ b := by
+    have h := sum_flip (n := N) fun b ↦ coeffAux p K k (N - b) * z ^ b
+    -- The terms at the two endpoints vanish, since `p` divides `0` and `N`.
+    have h₀ : coeffAux p K k 0 = 0 := by simp [coeffAux]
+    have hN₀ : coeffAux p K k N = 0 := by simp [coeffAux, hN]
+    simp only [sum_range_succ, Nat.sub_self, Nat.sub_zero, h₀, hN₀, zero_mul, add_zero] at h
+    rw [← h, sum_mul]
+    refine sum_congr rfl fun b hb ↦ ?_
+    have hb' := (mem_range.mp hb).le
+    rw [Nat.sub_sub_self hb', pow_sub₀ z hz hb', inv_pow]
+    ring
+  have hden : (1 - z⁻¹ ^ N) * z ^ N = -(1 - z ^ N) := by
+    rw [sub_mul, ← mul_pow, inv_mul_cancel₀ hz, one_pow, one_mul, neg_sub]
+  rw [periodApprox, ← mul_div_mul_right _ _ (pow_ne_zero N hz), hnum, hden, div_neg]
+
 end Period
-
-/-- The open unit disc lies in the region `1 ≤ ‖z - 1‖`. -/
-private theorem one_le_norm_sub_one [NormedField K] [IsUltrametricDist K] {z : K} (hz : ‖z‖ < 1) :
-    1 ≤ ‖z - 1‖ := by
-  rw [norm_sub_rev, norm_one_sub_of_norm_lt_one hz]
-
-/-- The region `1 ≤ ‖z - 1‖` is stable under inversion. -/
-private theorem one_le_norm_inv_sub_one [NormedField K] [IsUltrametricDist K] {z : K}
-    (hz : 1 ≤ ‖z - 1‖) (hz₀ : z ≠ 0) : 1 ≤ ‖z⁻¹ - 1‖ := by
-  have h := IsUltrametricDist.norm_add_le_max (z - 1) 1
-  rw [sub_add_cancel, norm_one, max_eq_left hz] at h
-  have heq : z⁻¹ - 1 = (1 - z) / z := by field_simp
-  rwa [heq, norm_div, one_le_div (norm_pos_iff.mpr hz₀), norm_sub_rev]
 
 variable [hp : Fact p.Prime]
 
 section NormedField
 
 variable [NormedField K] [NormedAlgebra ℚ_[p] K]
-
-private theorem tendsto_inv_prime_pow : Tendsto (fun m : ℕ ↦ ((p : ℝ)⁻¹) ^ m) atTop (𝓝 0) :=
-  tendsto_pow_atTop_nhds_zero_of_lt_one (by positivity) (inv_lt_one_of_one_lt₀ one_lt_natCast_p)
 
 /-! ### Norm estimates -/
 
@@ -193,7 +211,7 @@ private theorem norm_coeffAux_sub_le (k : ℤ) {a b m : ℕ} (h : a ≡ b [MOD p
   by_cases hb : p ∣ b
   · simp [coeffAux, hb, hdvd.mpr hb]
   · simpa only [coeffAux, hb, hdvd, ite_false] using
-      norm_natCast_zpow_sub_natCast_zpow_le_of_modEq (L := K) h (hdvd.not.mpr hb) hb (-k)
+      h.norm_natCast_zpow_sub_natCast_zpow_le (L := K) (hdvd.not.mpr hb) hb (-k)
 
 /-- The coefficients at `b` and `p ^ m - b` agree up to the sign `(-1) ^ k`, modulo `p ^ m`. -/
 private theorem norm_coeffAux_prime_pow_sub_sub_le (k : ℤ) {b m : ℕ} (hm : m ≠ 0)
@@ -211,65 +229,24 @@ private theorem norm_coeffAux_prime_pow_sub_sub_le (k : ℤ) {b m : ℕ} (hm : m
     (by rw [norm_neg, norm_natCast_eq_one_of_not_dvd hpb]) _).trans ?_
   rw [sub_neg_eq_add, Nat.cast_sub hb, sub_add_cancel, Nat.cast_pow, norm_pow, norm_natCast_p]
 
-/-- On the region `1 ≤ ‖z ^ d - 1‖` the denominator `1 - z ^ (d * p ^ m)` dominates every power of
-`z` up to its degree. -/
-private theorem norm_pow_le_norm_one_sub_pow {z : K} {d : ℕ} (hz : 1 ≤ ‖z ^ d - 1‖) (m : ℕ)
-    {b : ℕ} (hb : b ≤ d * p ^ m) : ‖z ^ b‖ ≤ ‖1 - z ^ (d * p ^ m)‖ := by
-  have : IsUltrametricDist K := .of_normedAlgebra ℚ_[p]
-  have hpK : ‖(p : K)‖ < 1 := by
-    rw [norm_natCast_p]
-    exact inv_lt_one_of_one_lt₀ one_lt_natCast_p
-  have hden : ‖1 - z ^ (d * p ^ m)‖ = ‖z ^ d - 1‖ ^ p ^ m := by
-    rw [norm_sub_rev, pow_mul]
-    simpa only [add_sub_cancel] using
-      norm_one_add_pow_prime_pow_sub_one (fun x n _ ↦ norm_pow x n) hp.out hpK hz m
-  rw [hden, norm_pow]
-  obtain hz₁ | hz₁ := le_total ‖z‖ 1
-  · exact (pow_le_one₀ (norm_nonneg _) hz₁).trans (one_le_pow₀ hz)
-  · have hzd : ‖z‖ ^ d ≤ ‖z ^ d - 1‖ := by
-      have h := IsUltrametricDist.norm_add_le_max (z ^ d - 1) 1
-      rwa [sub_add_cancel, norm_one, max_eq_left hz, norm_pow] at h
-    calc ‖z‖ ^ b ≤ ‖z‖ ^ (d * p ^ m) := pow_le_pow_right₀ hz₁ hb
-      _ = (‖z‖ ^ d) ^ p ^ m := pow_mul _ _ _
-      _ ≤ _ := by gcongr
-
-private theorem one_le_norm_one_sub_pow {z : K} {d : ℕ} (hz : 1 ≤ ‖z ^ d - 1‖) (m : ℕ) :
-    1 ≤ ‖1 - z ^ (d * p ^ m)‖ := by
-  have h := norm_pow_le_norm_one_sub_pow p hz m (Nat.zero_le _)
-  rwa [pow_zero, norm_one] at h
-
-private theorem one_sub_pow_ne_zero {z : K} {d : ℕ} (hz : 1 ≤ ‖z ^ d - 1‖) (m : ℕ) :
-    1 - z ^ (d * p ^ m) ≠ 0 :=
-  norm_pos_iff.mp (zero_lt_one.trans_le (one_le_norm_one_sub_pow p hz m))
-
-/-- A quotient by `1 - z ^ (d * p ^ m)` of a polynomial of smaller degree with coefficients of norm
-at most `C` has norm at most `C`. -/
-private theorem norm_sum_div_le {z : K} {d : ℕ} (hz : 1 ≤ ‖z ^ d - 1‖) (m : ℕ) {a : ℕ → K}
-    {C : ℝ} (hC : 0 ≤ C) (ha : ∀ b < d * p ^ m, ‖a b‖ ≤ C) :
-    ‖(∑ b ∈ range (d * p ^ m), a b * z ^ b) / (1 - z ^ (d * p ^ m))‖ ≤ C := by
-  have : IsUltrametricDist K := .of_normedAlgebra ℚ_[p]
-  rw [norm_div, div_le_iff₀ (norm_pos_iff.mpr (one_sub_pow_ne_zero p hz m))]
-  refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (by positivity) fun b hb ↦ ?_
-  rw [norm_mul]
-  exact mul_le_mul (ha b (mem_range.mp hb))
-    (norm_pow_le_norm_one_sub_pow p hz m (mem_range.mp hb).le) (norm_nonneg _) hC
-
 /-- Refining the period `p ^ m` to `d * p ^ n` changes the approximant by at most `p ^ (-m)`. -/
 private theorem norm_periodApprox_sub_le (k : ℤ) {z : K} {d : ℕ} (hz : 1 ≤ ‖z ^ d - 1‖)
     {m n : ℕ} (hmn : m ≤ n) :
     ‖periodApprox p k (d * p ^ n) z - periodApprox p k (p ^ m) z‖ ≤ ((p : ℝ)⁻¹) ^ m := by
   have hN : d * p ^ n = p ^ m * (d * p ^ (n - m)) := by
     rw [mul_left_comm, ← pow_add, Nat.add_sub_cancel' hmn]
-  rw [periodApprox_eq_mod p k z (p ^ m) (d * p ^ (n - m)) (hN ▸ one_sub_pow_ne_zero p hz n), ← hN,
-    periodApprox, ← sub_div, ← sum_sub_distrib]
+  have hden : 1 - z ^ (p ^ m * (d * p ^ (n - m))) ≠ 0 :=
+    hN ▸ one_sub_pow_mul_prime_pow_ne_zero p hz n
+  rw [periodApprox_eq_mod p k z (p ^ m) (d * p ^ (n - m)) hden, ← hN, periodApprox,
+    ← sub_div, ← sum_sub_distrib]
   simp only [← sub_mul]
-  exact norm_sum_div_le p hz n (by positivity) fun b _ ↦
+  exact norm_sum_div_one_sub_pow_mul_prime_pow_le p hz n (by positivity) fun b _ ↦
     norm_coeffAux_sub_le p k (Nat.mod_modEq b (p ^ m)).symm
 
 /-- The approximants are bounded by `1` off the residue disc of `1`. -/
 theorem norm_modPolylogApprox_le_one (k : ℤ) (m : ℕ) {z : K} (hz : 1 ≤ ‖z - 1‖) :
     ‖modPolylogApprox p k m z‖ ≤ 1 := by
-  have h := norm_sum_div_le p (d := 1) (by simpa using hz) m zero_le_one
+  have h := norm_sum_div_one_sub_pow_mul_prime_pow_le p (d := 1) (by simpa using hz) m zero_le_one
     fun b _ ↦ norm_coeffAux_le_one (K := K) p k b
   simpa only [modPolylogApprox_eq_periodApprox, periodApprox, one_mul] using h
 
@@ -280,41 +257,25 @@ theorem norm_modPolylogApprox_sub_le (k : ℤ) {z : K} (hz : 1 ≤ ‖z - 1‖) 
   simpa only [modPolylogApprox_eq_periodApprox, one_mul] using
     norm_periodApprox_sub_le p k (d := 1) (by simpa using hz) hmn
 
-/-- The symmetry `z ↦ z⁻¹` of the approximants, to the precision of their level. -/
-private theorem norm_modPolylogApprox_inv_sub_le (k : ℤ) (m : ℕ) {z : K} (hz : 1 ≤ ‖z - 1‖)
-    (hz₀ : z ≠ 0) :
+/-- The symmetry `z ↦ z⁻¹` of the approximants off the residue disc of `1`, to the precision of
+their level. -/
+theorem norm_modPolylogApprox_inv_sub_le (k : ℤ) (m : ℕ) {z : K} (hz : 1 ≤ ‖z - 1‖) :
     ‖modPolylogApprox p k m z⁻¹ - (-1) ^ (k + 1) * modPolylogApprox p k m z‖ ≤
       ((p : ℝ)⁻¹) ^ m := by
+  obtain rfl | hz₀ := eq_or_ne z 0
+  · simp
   obtain rfl | hm := eq_or_ne m 0
   · simp
-  have hcoeff (n : ℕ) (hn : p ∣ n) : coeffAux p K k n = 0 := by simp [coeffAux, hn]
-  -- Clearing negative powers reverses the order of the coefficients.
-  have hnum : (∑ b ∈ range (p ^ m), coeffAux p K k b * z⁻¹ ^ b) * z ^ p ^ m =
-      ∑ b ∈ range (p ^ m), coeffAux p K k (p ^ m - b) * z ^ b := by
-    have h := sum_flip (n := p ^ m) fun b ↦ coeffAux p K k (p ^ m - b) * z ^ b
-    rw [sum_range_succ, sum_range_succ, Nat.sub_self, hcoeff 0 (dvd_zero p), Nat.sub_zero,
-      hcoeff _ (dvd_pow_self p hm), zero_mul, zero_mul, add_zero, add_zero] at h
-    rw [← h, sum_mul]
-    refine sum_congr rfl fun b hb ↦ ?_
-    have hb' := (mem_range.mp hb).le
-    rw [Nat.sub_sub_self hb', mul_assoc, inv_pow, pow_sub₀ _ hz₀ hb', mul_comm (z ^ b)⁻¹]
-  have hden : (1 - z⁻¹ ^ p ^ m) * z ^ p ^ m = -(1 - z ^ p ^ m) := by
-    rw [sub_mul, ← mul_pow, inv_mul_cancel₀ hz₀, one_pow, one_mul, neg_sub]
-  have hz' : 1 ≤ ‖z ^ 1 - 1‖ := by rwa [pow_one]
   have heq : modPolylogApprox p k m z⁻¹ - (-1) ^ (k + 1) * modPolylogApprox p k m z =
-      (∑ b ∈ range (1 * p ^ m), -(coeffAux p K k (p ^ m - b) - (-1) ^ k * coeffAux p K k b) *
-        z ^ b) / (1 - z ^ (1 * p ^ m)) := by
-    simp only [modPolylogApprox_eq_periodApprox, periodApprox, one_mul]
-    rw [← mul_div_mul_right _ _ (pow_ne_zero (p ^ m) hz₀), hnum, hden, div_neg, ← neg_div,
-      ← mul_div_assoc, ← sub_div, mul_sum, ← sum_neg_distrib, ← sum_sub_distrib]
-    congr 1
-    refine sum_congr rfl fun b _ ↦ ?_
-    rw [zpow_add_one₀ (neg_ne_zero.mpr one_ne_zero)]
+      -((∑ b ∈ range (1 * p ^ m), (coeffAux p K k (p ^ m - b) - (-1) ^ k * coeffAux p K k b) *
+        z ^ b) / (1 - z ^ (1 * p ^ m))) := by
+    simp only [modPolylogApprox_eq_periodApprox, periodApprox_inv p k hz₀ (dvd_pow_self p hm),
+      one_mul, sub_mul, sum_sub_distrib, mul_assoc, ← mul_sum]
+    rw [periodApprox, zpow_add_one₀ (neg_ne_zero.mpr one_ne_zero)]
     ring
-  rw [heq]
-  refine norm_sum_div_le p hz' m (by positivity) fun b hb ↦ ?_
-  rw [norm_neg]
-  exact norm_coeffAux_prime_pow_sub_sub_le p k hm (by omega)
+  rw [heq, norm_neg]
+  exact norm_sum_div_one_sub_pow_mul_prime_pow_le p (by rwa [pow_one]) m (by positivity)
+    fun b hb ↦ norm_coeffAux_prime_pow_sub_sub_le p k hm (by omega)
 
 omit [NormedAlgebra ℚ_[p] K] in
 /-- The distribution relation for the approximants of period `d * p ^ m`. -/
@@ -344,6 +305,34 @@ private theorem sum_periodApprox_pow_mul [CharZero K] (k : ℤ) {d : ℕ} (hd : 
 
 /-! ### The limit -/
 
+/-- In weight zero the modified polylogarithm is the rational function
+`z / (1 - z) - z ^ p / (1 - z ^ p)`. The approximants of positive level are all equal to it, so `K`
+need not be complete. -/
+theorem modPolylogLimit_weight_zero {z : K} (hz : 1 ≤ ‖z - 1‖) :
+    modPolylogLimit p 0 z = z / (1 - z) - z ^ p / (1 - z ^ p) := by
+  rw [modPolylogLimit_def]
+  refine ((tendsto_add_atTop_iff_nat 1).mp (tendsto_const_nhds.congr fun m ↦ ?_)).limUnder_eq
+  have hz' : 1 ≤ ‖z ^ 1 - 1‖ := by rwa [pow_one]
+  have h₁ : 1 - z ≠ 0 := by simpa using one_sub_pow_mul_prime_pow_ne_zero p hz' 0
+  have hp₁ : 1 - z ^ p ≠ 0 := by simpa using one_sub_pow_mul_prime_pow_ne_zero p hz' 1
+  have hm : 1 - z ^ (p * p ^ m) ≠ 0 := by
+    simpa [pow_succ'] using one_sub_pow_mul_prime_pow_ne_zero p hz' (m + 1)
+  -- The numerator is a geometric sum from which the multiples of `p` are removed.
+  have hsum : ∑ b ∈ range (p * p ^ m), (if p ∣ b then 0 else (b : K) ^ (-(0 : ℤ)) * z ^ b) =
+      ∑ b ∈ range (p * p ^ m), z ^ b - ∑ j ∈ range (p ^ m), (z ^ p) ^ j := by
+    simp_rw [← pow_mul]
+    rw [← sum_range_mul_ite_dvd (fun b ↦ z ^ b) hp.out.pos, ← sum_sub_distrib]
+    refine sum_congr rfl fun b _ ↦ ?_
+    split_ifs <;> simp
+  have hgeom {x : K} {n : ℕ} (hx : 1 - x ≠ 0) (hn : 1 - x ^ n ≠ 0) :
+      (∑ b ∈ range n, x ^ b) / (1 - x ^ n) = 1 / (1 - x) := by
+    rw [div_eq_div_iff hn hx, geom_sum_mul_neg, one_mul]
+  have hgeom' := hgeom hp₁ (n := p ^ m) (by rwa [← pow_mul])
+  rw [← pow_mul] at hgeom'
+  rw [modPolylogApprox_def, pow_succ', hsum, sub_div, hgeom h₁ hm, hgeom']
+  field_simp
+  ring
+
 variable [CompleteSpace K]
 
 /-- Off the residue disc of `1` the rational approximants converge to the modified
@@ -351,7 +340,7 @@ polylogarithm. -/
 theorem tendsto_modPolylogApprox (k : ℤ) {z : K} (hz : 1 ≤ ‖z - 1‖) :
     Tendsto (fun m ↦ modPolylogApprox p k m z) atTop (𝓝 (modPolylogLimit p k z)) := by
   refine (cauchySeq_of_le_tendsto_0' _ (fun m n hmn ↦ ?_)
-    (tendsto_inv_prime_pow p)).tendsto_limUnder
+    (tendsto_inv_natCast_p_pow p)).tendsto_limUnder
   rw [dist_comm, dist_eq_norm]
   exact norm_modPolylogApprox_sub_le p k hz hmn
 
@@ -372,11 +361,9 @@ of `1`. -/
 theorem tendstoUniformlyOn_modPolylogApprox (k : ℤ) :
     TendstoUniformlyOn (fun m (z : K) ↦ modPolylogApprox p k m z) (modPolylogLimit p k) atTop
       {z | 1 ≤ ‖z - 1‖} := by
-  rw [Metric.tendstoUniformlyOn_iff]
-  intro ε hε
-  filter_upwards [(tendsto_inv_prime_pow p).eventually_lt_const hε] with m hm z hz
-  rw [dist_eq_norm]
-  exact (norm_modPolylogLimit_sub_approx_le p k hz m).trans_lt hm
+  refine tendstoUniformlyOn_of_dist_le (tendsto_inv_natCast_p_pow p) (.of_forall fun m z hz ↦ ?_)
+  rw [dist_comm, dist_eq_norm]
+  exact norm_modPolylogLimit_sub_approx_le p k hz m
 
 /-- The modified polylogarithm is continuous off the residue disc of `1`. -/
 theorem continuousOn_modPolylogLimit (k : ℤ) :
@@ -385,17 +372,12 @@ theorem continuousOn_modPolylogLimit (k : ℤ) :
   simp only [modPolylogApprox_def]
   refine ContinuousOn.div (continuousOn_finsetSum _ fun b _ ↦ ?_) (by fun_prop) fun z hz ↦ ?_
   · split_ifs <;> fun_prop
-  · simpa using one_sub_pow_ne_zero p (d := 1) (by simpa using hz) m
+  · simpa using one_sub_pow_mul_prime_pow_ne_zero p (d := 1) (by simpa using hz) m
 
-/-- The modified polylogarithm vanishes at `0`. -/
-@[simp]
-theorem modPolylogLimit_zero (k : ℤ) : modPolylogLimit p k (0 : K) = 0 :=
-  tendsto_nhds_unique (tendsto_modPolylogApprox p k (by simp)) (by simp)
-
-/-- On the open unit disc the modified polylogarithm is the polylogarithm series with the
-exponents divisible by `p` removed. -/
-theorem modPolylogLimit_eq_tsum (k : ℤ) {z : K} (hz : ‖z‖ < 1) :
-    modPolylogLimit p k z = ∑' b : ℕ, if p ∣ b then 0 else (b : K) ^ (-k) * z ^ b := by
+/-- On the open unit disc the polylogarithm series with the exponents divisible by `p` removed
+converges to the modified polylogarithm. -/
+theorem hasSum_modPolylogLimit (k : ℤ) {z : K} (hz : ‖z‖ < 1) :
+    HasSum (fun b : ℕ ↦ if p ∣ b then 0 else (b : K) ^ (-k) * z ^ b) (modPolylogLimit p k z) := by
   have : IsUltrametricDist K := .of_normedAlgebra ℚ_[p]
   have hsum : Summable fun b : ℕ ↦ if p ∣ b then 0 else (b : K) ^ (-k) * z ^ b := by
     refine (summable_geometric_of_lt_one (norm_nonneg _) hz).of_norm_bounded fun b ↦ ?_
@@ -407,20 +389,26 @@ theorem modPolylogLimit_eq_tsum (k : ℤ) {z : K} (hz : ‖z‖ < 1) :
   have h := (hsum.hasSum.tendsto_sum_nat.comp hlevel).div
     (((tendsto_pow_atTop_nhds_zero_of_norm_lt_one hz).comp hlevel).const_sub 1) (by simp)
   rw [sub_zero, div_one] at h
-  exact tendsto_nhds_unique (tendsto_modPolylogApprox p k (one_le_norm_sub_one hz)) h
+  have hz₁ : 1 ≤ ‖z - 1‖ := by rw [norm_sub_rev, norm_one_sub_of_norm_lt_one hz]
+  rw [tendsto_nhds_unique (tendsto_modPolylogApprox p k hz₁) h]
+  exact hsum.hasSum
+
+/-- On the open unit disc the modified polylogarithm is the polylogarithm series with the
+exponents divisible by `p` removed. -/
+theorem modPolylogLimit_eq_tsum (k : ℤ) {z : K} (hz : ‖z‖ < 1) :
+    modPolylogLimit p k z = ∑' b : ℕ, if p ∣ b then 0 else (b : K) ^ (-k) * z ^ b :=
+  (hasSum_modPolylogLimit p k hz).tsum_eq.symm
 
 /-- **Inversion.** Off the residue disc of `1` the modified polylogarithm of weight `k` satisfies
 `ℓ_k(z⁻¹) = (-1) ^ (k + 1) * ℓ_k(z)`. -/
 theorem modPolylogLimit_inv (k : ℤ) {z : K} (hz : 1 ≤ ‖z - 1‖) :
     modPolylogLimit p k z⁻¹ = (-1) ^ (k + 1) * modPolylogLimit p k z := by
   have : IsUltrametricDist K := .of_normedAlgebra ℚ_[p]
-  obtain rfl | hz₀ := eq_or_ne z 0
-  · simp
   refine sub_eq_zero.mp (tendsto_nhds_unique
-    ((tendsto_modPolylogApprox p k (one_le_norm_inv_sub_one hz hz₀)).sub
+    ((tendsto_modPolylogApprox p k (one_le_norm_inv_sub_one hz)).sub
       ((tendsto_modPolylogApprox p k hz).const_mul _)) ?_)
-  exact squeeze_zero_norm (fun m ↦ norm_modPolylogApprox_inv_sub_le p k m hz hz₀)
-    (tendsto_inv_prime_pow p)
+  exact squeeze_zero_norm (fun m ↦ norm_modPolylogApprox_inv_sub_le p k m hz)
+    (tendsto_inv_natCast_p_pow p)
 
 /-- The modified polylogarithm tends to `0` at infinity. -/
 theorem tendsto_modPolylogLimit_cobounded (k : ℤ) :
@@ -429,44 +417,16 @@ theorem tendsto_modPolylogLimit_cobounded (k : ℤ) :
   -- Near `0` the function is continuous, and inversion exchanges `0` and infinity.
   have hmem : {z : K | 1 ≤ ‖z - 1‖} ∈ 𝓝 0 := by
     filter_upwards [Metric.ball_mem_nhds (0 : K) one_pos] with z hz
-    exact one_le_norm_sub_one (mem_ball_zero_iff.mp hz)
+    rw [norm_sub_rev, norm_one_sub_of_norm_lt_one (mem_ball_zero_iff.mp hz)]
   have hcont := ((continuousOn_modPolylogLimit (K := K) p k).continuousAt hmem).tendsto
   rw [modPolylogLimit_zero] at hcont
   have h := ((hcont.comp tendsto_inv₀_cobounded).const_mul ((-1 : K) ^ (k + 1)))
   rw [mul_zero] at h
   refine h.congr' ?_
   filter_upwards [tendsto_norm_cobounded_atTop.eventually_gt_atTop 1] with z hz
-  have hz₁ : 1 ≤ ‖z⁻¹ - 1‖ :=
-    one_le_norm_sub_one (by rw [norm_inv]; exact inv_lt_one_of_one_lt₀ hz)
+  have hz₁ : 1 ≤ ‖z⁻¹ - 1‖ := by
+    rw [norm_sub_rev, norm_one_sub_of_norm_lt_one (norm_inv_lt_one_of_one_lt_norm hz)]
   simpa using (modPolylogLimit_inv p k hz₁).symm
-
-/-- In weight zero the modified polylogarithm is the rational function
-`z / (1 - z) - z ^ p / (1 - z ^ p)`. -/
-theorem modPolylogLimit_weight_zero {z : K} (hz : 1 ≤ ‖z - 1‖) :
-    modPolylogLimit p 0 z = z / (1 - z) - z ^ p / (1 - z ^ p) := by
-  have hz' : 1 ≤ ‖z ^ 1 - 1‖ := by rwa [pow_one]
-  have h₁ : 1 - z ≠ 0 := by simpa using one_sub_pow_ne_zero p hz' 0
-  have hp₁ : 1 - z ^ p ≠ 0 := by simpa using one_sub_pow_ne_zero p hz' 1
-  refine tendsto_nhds_unique ((tendsto_modPolylogApprox p 0 hz).comp (tendsto_add_atTop_nat 1))
-    (tendsto_const_nhds.congr fun m ↦ ?_)
-  have hm : 1 - z ^ (p * p ^ m) ≠ 0 := by
-    simpa [pow_succ'] using one_sub_pow_ne_zero p hz' (m + 1)
-  -- The numerator is a geometric sum from which the multiples of `p` are removed.
-  have hsum : ∑ b ∈ range (p * p ^ m), (if p ∣ b then 0 else (b : K) ^ (-(0 : ℤ)) * z ^ b) =
-      ∑ b ∈ range (p * p ^ m), z ^ b - ∑ j ∈ range (p ^ m), (z ^ p) ^ j := by
-    simp_rw [← pow_mul]
-    rw [← sum_range_mul_ite_dvd (fun b ↦ z ^ b) hp.out.pos, ← sum_sub_distrib]
-    refine sum_congr rfl fun b _ ↦ ?_
-    split_ifs <;> simp
-  have hgeom : (∑ b ∈ range (p * p ^ m), z ^ b) * (1 - z) = 1 - z ^ (p * p ^ m) :=
-    geom_sum_mul_neg _ _
-  have hgeom' : (∑ j ∈ range (p ^ m), (z ^ p) ^ j) * (1 - z ^ p) = 1 - z ^ (p * p ^ m) := by
-    rw [geom_sum_mul_neg, pow_mul]
-  rw [Function.comp_apply, modPolylogApprox_def, pow_succ', hsum, sub_div,
-    ← hgeom, div_mul_cancel_left₀ (left_ne_zero_of_mul (hgeom ▸ hm)), hgeom, ← hgeom',
-    div_mul_cancel_left₀ (left_ne_zero_of_mul (hgeom' ▸ hm))]
-  field_simp
-  ring
 
 /-- **Reduction modulo `p`.** Off the residue disc of `1` the modified polylogarithm of weight `k`
 is congruent modulo `p` to the finite polylogarithm `∑_{0 < b < p} b ^ (-k) * z ^ b` divided by
@@ -499,7 +459,7 @@ theorem sum_modPolylogLimit_pow_mul (k : ℤ) {d : ℕ} (hd : ¬ p ∣ d) {ζ : 
     have hz₁ : 1 ≤ ‖ζ ^ i * z - 1‖ :=
       not_lt.mp fun h ↦ hz'.not_gt (norm_pow_sub_one_lt_one h d)
     have h := squeeze_zero_norm (fun m ↦ norm_periodApprox_sub_le p k hz' (le_refl m))
-      (tendsto_inv_prime_pow p)
+      (tendsto_inv_natCast_p_pow p)
     simpa [modPolylogApprox_eq_periodApprox] using h.add (tendsto_modPolylogApprox p k hz₁)
   refine tendsto_nhds_unique (tendsto_finsetSum _ fun i _ ↦ hlim i) ?_
   have : CharZero K := charZero_of_injective_algebraMap (algebraMap ℚ_[p] K).injective
@@ -513,18 +473,6 @@ end NormedField
 section Derivative
 
 variable [NontriviallyNormedField K] [NormedAlgebra ℚ_[p] K]
-
-omit [NormedAlgebra ℚ_[p] K] in
-/-- On the closed unit ball `z * (w ^ n - z ^ n)` is `n * z ^ n * (w - z)` up to a quadratic
-error. -/
-private theorem norm_mul_pow_sub_pow_sub_le [IsUltrametricDist K] {w z : K} (hw : ‖w‖ ≤ 1)
-    (hz : ‖z‖ ≤ 1) (n : ℕ) : ‖z * (w ^ n - z ^ n) - n * z ^ n * (w - z)‖ ≤ ‖w - z‖ ^ 2 := by
-  obtain _ | n := n
-  · simp
-  have heq : z * (w ^ (n + 1) - z ^ (n + 1)) - (n + 1 : ℕ) * z ^ (n + 1) * (w - z) =
-      z * (w ^ (n + 1) - z ^ (n + 1) - (n + 1 : ℕ) * z ^ n * (w - z)) := by ring
-  rw [heq, norm_mul]
-  exact (mul_le_of_le_one_left (norm_nonneg _) hz).trans (norm_pow_sub_pow_sub_mul_le_sq hw hz n)
 
 /-- The numerators of the approximants of weights `k + 1` and `k` satisfy the differential recursion
 up to a quadratic error. -/
@@ -551,35 +499,22 @@ private theorem norm_mul_sum_sub_sum_sub_le [IsUltrametricDist K] (k : ℤ) (N :
     ring
   rw [heq, norm_mul]
   exact (mul_le_of_le_one_left (norm_nonneg _) (norm_coeffAux_le_one p _ b)).trans
-    (norm_mul_pow_sub_pow_sub_le hw hz b)
+    (norm_mul_pow_sub_pow_sub_mul_le_sq hw hz b)
 
-/-- The power `z ^ p ^ m` has derivative zero to precision `p ^ (-m)`, up to a quadratic error. -/
-private theorem norm_mul_pow_prime_pow_sub_le [IsUltrametricDist K] (m : ℕ) {w z : K}
-    (hw : ‖w‖ ≤ 1) (hz : ‖z‖ ≤ 1) :
-    ‖z * (w ^ p ^ m - z ^ p ^ m)‖ ≤ max (‖w - z‖ ^ 2) (((p : ℝ)⁻¹) ^ m) := by
-  have h := IsUltrametricDist.norm_add_le_max
-    (z * (w ^ p ^ m - z ^ p ^ m) - (p ^ m : ℕ) * z ^ p ^ m * (w - z))
-    ((p ^ m : ℕ) * z ^ p ^ m * (w - z))
-  rw [sub_add_cancel] at h
-  refine h.trans (max_le_max (norm_mul_pow_sub_pow_sub_le hw hz _) ?_)
-  rw [mul_assoc, norm_mul, Nat.cast_pow, norm_pow, norm_natCast_p, norm_mul, norm_pow]
-  exact mul_le_of_le_one_right (by positivity)
-    ((mul_le_of_le_one_left (norm_nonneg _) (pow_le_one₀ (norm_nonneg _) hz)).trans
-      ((IsUltrametricDist.norm_sub_le_max _ _).trans (max_le hw hz)))
-
-/-- Up to an error which is quadratic in `w - z` uniformly in `m`, and up to precision `p ^ (-m)`,
-the approximant `f_{k+1,m}` has derivative `f_{k,m}(z) / z` at `z`. -/
+/-- The scaled first-order remainder
+`z * (f_{k+1,m}(w) - f_{k+1,m}(z)) - f_{k,m}(z) * (w - z)` of the approximants is bounded by the
+larger of `‖w - z‖ ^ 2` and `p ^ (-m)` on the closed unit ball. -/
 private theorem norm_mul_modPolylogApprox_sub_sub_le (k : ℤ) (m : ℕ) {w z : K} (hw : ‖w‖ ≤ 1)
     (hz : ‖z‖ ≤ 1) (hw₁ : 1 ≤ ‖w - 1‖) (hz₁ : 1 ≤ ‖z - 1‖) :
     ‖z * (modPolylogApprox p (k + 1) m w - modPolylogApprox p (k + 1) m z) -
         modPolylogApprox p k m z * (w - z)‖ ≤ max (‖w - z‖ ^ 2) (((p : ℝ)⁻¹) ^ m) := by
   have : IsUltrametricDist K := .of_normedAlgebra ℚ_[p]
   have hDw : 1 - w ^ p ^ m ≠ 0 := by
-    simpa using one_sub_pow_ne_zero p (d := 1) (by simpa using hw₁) m
+    simpa using one_sub_pow_mul_prime_pow_ne_zero p (d := 1) (by simpa using hw₁) m
   have hDz : 1 - z ^ p ^ m ≠ 0 := by
-    simpa using one_sub_pow_ne_zero p (d := 1) (by simpa using hz₁) m
+    simpa using one_sub_pow_mul_prime_pow_ne_zero p (d := 1) (by simpa using hz₁) m
   have hDw₁ : 1 ≤ ‖1 - w ^ p ^ m‖ := by
-    simpa using one_le_norm_one_sub_pow p (d := 1) (by simpa using hw₁) m
+    simpa using one_le_norm_one_sub_pow_mul_prime_pow p (d := 1) (by simpa using hw₁) m
   have hcross : ‖(w - z) * (w ^ p ^ m - z ^ p ^ m)‖ ≤ ‖w - z‖ ^ 2 := by
     rw [norm_mul, sq]
     gcongr
@@ -604,7 +539,8 @@ private theorem norm_mul_modPolylogApprox_sub_sub_le (k : ℤ) (m : ℕ) {w z : 
   · exact (mul_le_of_le_one_left (norm_nonneg _) (norm_modPolylogApprox_le_one p _ m hz₁)).trans
       (hcross.trans (le_max_left _ _))
   · exact (mul_le_of_le_one_left (norm_nonneg _) (norm_modPolylogApprox_le_one p _ m hz₁)).trans
-      (norm_mul_pow_prime_pow_sub_le p m hw hz)
+      ((norm_mul_le _ _).trans ((mul_le_of_le_one_left (norm_nonneg _) hz).trans
+        (norm_pow_prime_pow_sub_pow_prime_pow_le p (.all w z) hw hz m)))
 
 variable [CompleteSpace K]
 
@@ -628,7 +564,7 @@ private theorem hasDerivAt_modPolylogLimit_of_norm_le_one (k : ℤ) {z : K} (hz�
     have hlim := ((((tendsto_modPolylogApprox p (k + 1) hw₁).sub
       (tendsto_modPolylogApprox p (k + 1) hz₁)).const_mul z).sub
       ((tendsto_modPolylogApprox p k hz₁).mul_const (w - z))).norm
-    have hbound := (tendsto_const_nhds (x := ‖w - z‖ ^ 2)).max (tendsto_inv_prime_pow p)
+    have hbound := (tendsto_const_nhds (x := ‖w - z‖ ^ 2)).max (tendsto_inv_natCast_p_pow p)
     rw [max_eq_left (by positivity)] at hbound
     exact le_of_tendsto_of_tendsto' hlim hbound fun m ↦
       norm_mul_modPolylogApprox_sub_sub_le p k m hw' hz hw₁ hz₁
@@ -649,14 +585,14 @@ theorem hasDerivAt_modPolylogLimit (k : ℤ) {z : K} (hz : 1 ≤ ‖z - 1‖) (h
   obtain hz₁ | hz₁ := le_or_gt ‖z‖ 1
   · exact hasDerivAt_modPolylogLimit_of_norm_le_one p k hz hz₁ hz₀
   -- Outside the closed unit ball, transport the closed-ball case along `z ↦ z⁻¹`.
-  have hlt {w : K} (hw : 1 < ‖w‖) : ‖w⁻¹‖ < 1 := by
-    rw [norm_inv]
-    exact inv_lt_one_of_one_lt₀ hw
-  have hder := ((hasDerivAt_modPolylogLimit_of_norm_le_one p k (one_le_norm_inv_sub_one hz hz₀)
-    (hlt hz₁).le (inv_ne_zero hz₀)).comp z (hasDerivAt_inv hz₀)).const_mul ((-1 : K) ^ (k + 1 + 1))
+  have hder := ((hasDerivAt_modPolylogLimit_of_norm_le_one p k (one_le_norm_inv_sub_one hz)
+    (norm_inv_lt_one_of_one_lt_norm hz₁).le (inv_ne_zero hz₀)).comp z
+      (hasDerivAt_inv hz₀)).const_mul ((-1 : K) ^ (k + 1 + 1))
   refine (hder.congr_of_eventuallyEq ?_).congr_deriv ?_
   · filter_upwards [continuous_norm.continuousAt.eventually_const_lt hz₁] with w hw
-    simpa using modPolylogLimit_inv p (k + 1) (one_le_norm_sub_one (hlt hw))
+    have hw₁ : 1 ≤ ‖w⁻¹ - 1‖ := by
+      rw [norm_sub_rev, norm_one_sub_of_norm_lt_one (norm_inv_lt_one_of_one_lt_norm hw)]
+    simpa using modPolylogLimit_inv p (k + 1) hw₁
   · have hsign : (-1 : K) ^ (k + 1 + 1) * (-1) ^ (k + 1) = -1 := by
       rw [zpow_add_one₀ (neg_ne_zero.mpr one_ne_zero), mul_right_comm, ← mul_zpow]
       simp
