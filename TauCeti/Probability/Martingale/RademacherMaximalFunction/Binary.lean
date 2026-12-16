@@ -39,9 +39,10 @@ binary generations `g 1, g 2, g 4, …, g (2 ^ N)` of every martingale `g` for t
 The full binary generations of a dyadic martingale on the unit interval are a martingale whose
 values are functions of finitely many digits, hence lie in every `Lᵖ`. So an RMF bound
 (`TauCeti.RMFBound`) implies the bound on binary models with the same constant
-(`TauCeti.RMFBound.binaryRMFBound`). Conversely, binary models test every martingale whose levels
-are dyadic, again with the same constant (`TauCeti.BinaryRMFBound.eLpNorm_le_of_dyadicLevel`): such
-a martingale is sampled exactly by a binary model at possibly repeated generations, and repeating
+(`TauCeti.RMFBound.binaryRMFBound`). Conversely, for a complete space over `ℝ` or `ℂ`, binary
+models test every martingale whose levels up to the horizon are dyadic, again with the same constant
+(`TauCeti.BinaryRMFBound.eLpNorm_le_of_dyadicLevel`): up to the horizon, such a martingale agrees
+almost everywhere with a binary model sampled at possibly repeated generations, and repeating
 members of a path does not increase its Rademacher maximal norm. Reaching all martingales on
 finite probability spaces needs, in addition, their approximation by martingales on dyadic
 levels.
@@ -57,8 +58,9 @@ levels.
   interval test the same constants.
 * `TauCeti.RMFBound.binaryRMFBound`: an RMF bound with exponent `p ≥ 1`, tested on finite
   probability spaces, holds with the same constant on binary models.
-* `TauCeti.BinaryRMFBound.eLpNorm_le_of_dyadicLevel`: a bound on binary models holds with the same
-  constant for martingales whose levels up to the horizon are dyadic.
+* `TauCeti.BinaryRMFBound.eLpNorm_le_of_dyadicLevel`: for a complete space over `ℝ` or `ℂ`, a bound
+  on binary models holds with the same constant for martingales whose levels up to the horizon are
+  dyadic.
 
 ## References
 
@@ -236,11 +238,11 @@ section DyadicLevel
 variable {𝕜 X : Type*} [RCLike 𝕜] [NormedAddCommGroup X] [NormedSpace ℝ X] [NormedSpace 𝕜 X]
   [CompleteSpace X] {p : ℝ} {C : ℝ≥0}
 
-/-- **Binary models test martingales on dyadic levels.** If `X` satisfies the RMF bound on binary
-models with exponent `p` and constant `C`, then so does every martingale `f` whose levels
-`ℱ 0, …, ℱ n` are dyadic levels (`TauCeti.DyadicLevel`), with the same constant:
-`‖R_n f‖_{Lᵖ} ≤ C ‖f n‖_{Lᵖ}`. -/
-theorem BinaryRMFBound.eLpNorm_le_of_dyadicLevel (h : BinaryRMFBound 𝕜 X p C) {Ω : Type}
+/-- **Binary models test martingales on dyadic levels.** If a complete space `X` over `𝕜 = ℝ` or
+`ℂ` satisfies the RMF bound on binary models with exponent `p` and constant `C`, then so does every
+martingale `f` whose levels `ℱ 0, …, ℱ n` are dyadic levels (`TauCeti.DyadicLevel`), with the same
+constant: `‖R_n f‖_{Lᵖ} ≤ C ‖f n‖_{Lᵖ}`. -/
+theorem BinaryRMFBound.eLpNorm_le_of_dyadicLevel (h : BinaryRMFBound 𝕜 X p C) {Ω : Type*}
     {m : MeasurableSpace Ω} {μ : Measure Ω} {F : Filtration ℕ m} {f : ℕ → Ω → X}
     (hf : Martingale f F μ) {n : ℕ} (hdy : ∀ j ≤ n, DyadicLevel μ (F j)) :
     eLpNorm (rademacherMaximalFunction 𝕜 f n) (.ofReal p) μ ≤ C * eLpNorm (f n) (.ofReal p) μ := by
@@ -262,7 +264,11 @@ theorem BinaryRMFBound.eLpNorm_le_of_dyadicLevel (h : BinaryRMFBound 𝕜 X p C)
       ≤ eLpNorm (rademacherMaximalFunction 𝕜 g N) (.ofReal p) μ :=
         eLpNorm_mono_ae (aestronglyMeasurable_rademacherMaximalFunction fun j _ ↦
           (hf.integrable j).aestronglyMeasurable) hR
-    _ ≤ C * eLpNorm (g N) (.ofReal p) μ := h.eLpNorm_le hg
+    _ ≤ C * eLpNorm (g N) (.ofReal p) μ := by
+        -- Transfer through the unit interval, which allows `Ω` in any universe.
+        obtain ⟨f', hf', hR', hN'⟩ := hg.exists_martingale_dyadicFiltration (𝕜 := 𝕜) (.ofReal p)
+        rw [← hR', ← hN']
+        exact binaryRMFBound_iff_interval.1 h f' hf' N
     _ = C * eLpNorm (f n) (.ofReal p) μ := by rw [eLpNorm_congr_ae hterm]
 
 end DyadicLevel

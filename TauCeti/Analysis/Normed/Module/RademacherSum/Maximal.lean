@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Module.RademacherSum.Basic
+import Mathlib.Analysis.Normed.Module.RCLike.Basic
 
 /-!
 # The Rademacher maximal norm of a finite family
@@ -35,7 +36,7 @@ classical maximal quantities: every member satisfies `‖xᵢ‖ ≤ R(x)`, whil
   `ℓ²` norm of the members.
 * `TauCeti.rademacherMaximalNorm_add_le`, `TauCeti.rademacherMaximalNorm_smul` and
   `TauCeti.continuous_rademacherMaximalNorm`: `R` is a continuous seminorm on `ι → E`.
-* `TauCeti.rademacherMaximalNorm_comp_le_of_injective` and
+* `Function.Injective.rademacherMaximalNorm_comp_le` and
   `TauCeti.rademacherMaximalNorm_comp_equiv`: passing to a subfamily can only decrease `R`, and
   reindexing preserves it.
 * `TauCeti.rademacherSecondMoment_smul_le_sqrt_mul_rademacherMaximalNorm`: `R₂(a₀ x₀, …, aₙ xₙ)` is
@@ -225,8 +226,8 @@ theorem continuous_rademacherMaximalNorm :
 
 /-- Passing to a subfamily along an injection does not increase the Rademacher maximal norm. Over
 `ℝ` and `ℂ` injectivity is not needed: see `TauCeti.rademacherMaximalNorm_comp_le`. -/
-theorem rademacherMaximalNorm_comp_le_of_injective {e : κ → ι} (he : Function.Injective e)
-    (x : ι → E) :
+theorem _root_.Function.Injective.rademacherMaximalNorm_comp_le {e : κ → ι}
+    (he : Function.Injective e) (x : ι → E) :
     rademacherMaximalNorm 𝕜 (x ∘ e) ≤ rademacherMaximalNorm 𝕜 x := by
   refine rademacherMaximalNorm_le_iff.2 fun a ha ↦ ?_
   set b : ι → 𝕜 := Function.extend e a 0
@@ -250,9 +251,9 @@ theorem rademacherMaximalNorm_comp_le_of_injective {e : κ → ι} (he : Functio
 /-- Reindexing a family along an equivalence preserves its Rademacher maximal norm. -/
 theorem rademacherMaximalNorm_comp_equiv (e : κ ≃ ι) (x : ι → E) :
     rademacherMaximalNorm 𝕜 (x ∘ e) = rademacherMaximalNorm 𝕜 x := by
-  refine le_antisymm (rademacherMaximalNorm_comp_le_of_injective e.injective x) ?_
+  refine le_antisymm (e.injective.rademacherMaximalNorm_comp_le x) ?_
   simpa [Function.comp_assoc] using
-    rademacherMaximalNorm_comp_le_of_injective (𝕜 := 𝕜) e.symm.injective (x ∘ e)
+    e.symm.injective.rademacherMaximalNorm_comp_le (𝕜 := 𝕜) (x ∘ e)
 
 end NormedSpace
 
@@ -265,26 +266,21 @@ coefficients times the Rademacher maximal norm of `x`. -/
 theorem rademacherSecondMoment_smul_le_sqrt_mul_rademacherMaximalNorm (a : ι → 𝕜) (x : ι → E) :
     rademacherSecondMoment (fun i ↦ a i • x i) ≤
       √(∑ i, ‖a i‖ ^ 2) * rademacherMaximalNorm 𝕜 x := by
-  have hsq : 0 ≤ ∑ i, ‖a i‖ ^ 2 := sum_nonneg fun i _ ↦ sq_nonneg ‖a i‖
-  rcases (Real.sqrt_nonneg (∑ i, ‖a i‖ ^ 2)).eq_or_lt with hs | hs
-  · have ha : a = 0 := by
-      ext i
-      have hsum := (Real.sqrt_eq_zero hsq).1 hs.symm
-      simpa using (sum_eq_zero_iff_of_nonneg fun i _ ↦ sq_nonneg ‖a i‖).1 hsum i (mem_univ i)
-    simp [ha, ← Pi.zero_def]
-  set s := √(∑ i, ‖a i‖ ^ 2)
-  have hs0 : (s : 𝕜) ≠ 0 := RCLike.ofReal_ne_zero.2 hs.ne'
-  have hb : ∑ i, ‖(s : 𝕜)⁻¹ * a i‖ ^ 2 ≤ 1 := by
-    have hs2 : s ^ 2 = ∑ i, ‖a i‖ ^ 2 := Real.sq_sqrt hsq
-    simp_rw [norm_mul, norm_inv, RCLike.norm_ofReal, abs_of_pos hs, mul_pow, ← mul_sum, inv_pow,
-      ← hs2]
-    exact (inv_mul_cancel₀ (pow_ne_zero 2 hs.ne')).le
-  have hax : (fun i ↦ a i • x i) = fun i ↦ (s : 𝕜) • (((s : 𝕜)⁻¹ * a i) • x i) := by
+  rcases eq_or_ne a 0 with rfl | ha
+  · simp [← Pi.zero_def]
+  -- Normalize `a` as a vector of `ℓ²`.
+  set v := WithLp.toLp 2 a
+  have hv : v ≠ 0 := (WithLp.toLp_eq_zero 2).not.2 ha
+  have hb : ∑ i, ‖(‖v‖ : 𝕜)⁻¹ * a i‖ ^ 2 ≤ 1 := by
+    have h := norm_smul_inv_norm (𝕜 := 𝕜) hv
+    rw [PiLp.norm_eq_of_L2] at h
+    simpa using Real.sqrt_le_one.mp h.le
+  have hax : (fun i ↦ a i • x i) = fun i ↦ (‖v‖ : 𝕜) • (((‖v‖ : 𝕜)⁻¹ * a i) • x i) := by
     ext i
-    rw [smul_smul, mul_inv_cancel_left₀ hs0]
-  rw [hax, rademacherSecondMoment_smul, RCLike.norm_ofReal, abs_of_pos hs]
+    rw [smul_smul, mul_inv_cancel_left₀ (RCLike.ofReal_ne_zero.2 (norm_ne_zero_iff.2 hv))]
+  rw [hax, rademacherSecondMoment_smul, RCLike.norm_ofReal, abs_norm, ← PiLp.norm_eq_of_L2 v]
   exact mul_le_mul_of_nonneg_left (rademacherSecondMoment_smul_le_rademacherMaximalNorm x hb)
-    hs.le
+    (norm_nonneg v)
 
 /-- **Repeating members does not increase the Rademacher maximal norm.** For every map
 `e : κ → ι`, not necessarily injective, the family `x ∘ e` has Rademacher maximal norm at most
@@ -296,9 +292,9 @@ theorem rademacherMaximalNorm_comp_le (e : κ → ι) (x : ι → E) :
     rademacherSecondMoment_le_of_sq_le (rademacherMaximalNorm_nonneg x) ?_
   set R := rademacherMaximalNorm 𝕜 x
   -- The members with a common index `i` contribute `ηᵢ xᵢ`, where `ηᵢ = ∑_(e k = i) εₖ aₖ`.
-  -- Flipping all the signs with `e k = i` together flips `ηᵢ`, so the second moment is the
-  -- average over `ε` of the second moments of `(ηᵢ xᵢ)ᵢ`. Each is at most `‖η‖₂ R`, and `‖η‖₂²`
-  -- has average `‖a‖₂²`.
+  -- Flipping all the signs with `e k = i` together flips `ηᵢ`, so the squared second moment is
+  -- the average over `ε` of the squared second moments of `(ηᵢ xᵢ)ᵢ`. Each of these is at most
+  -- `‖η‖₂² R²`, and `‖η‖₂²` has average `‖a‖₂²`.
   let y : ι → κ → 𝕜 := fun i k ↦ if e k = i then a k else 0
   let η : (κ → ℤˣ) → ι → 𝕜 := fun ε i ↦ ∑ k, ε k • y i k
   have hsum (ε : κ → ℤˣ) : ∑ k, ε k • (a k • (x ∘ e) k) = ∑ i, η ε i • x i := by
