@@ -68,28 +68,13 @@ adjoint action of `x`, every generator acting by conjugation by an entry of `x`.
 theorem isInvariantForm_reTraceForm_adjointRepresentation (x : relationSet r ζ g) :
     Representation.IsInvariantForm (adjointRepresentation x)
       (specialUnitaryLieAlgebra (Fin r)).reTraceForm := by
-  have key (U : specialUnitaryGroup (Fin r) ℂ) (X Y : specialUnitaryLieAlgebra (Fin r)) :
-      (specialUnitaryLieAlgebra (Fin r)).reTraceForm
-          (specialUnitaryGroupAdjointRepresentation (Fin r) U X)
-          (specialUnitaryGroupAdjointRepresentation (Fin r) U Y) =
-        (specialUnitaryLieAlgebra (Fin r)).reTraceForm X Y := by
-    -- The adjoint representation of `SU(r)` is the restriction of that of `U(r)`; its definition
-    -- is not exposed to this module, so compare the two on matrices.
-    have h : specialUnitaryGroupAdjointRepresentation (Fin r) U =
-        specialUnitaryAdjointRepresentation (Fin r)
-          (Submonoid.inclusion specialUnitaryGroup_le_unitaryGroup U) :=
-      LinearMap.ext fun Z ↦ Subtype.ext <| by
-        rw [coe_specialUnitaryGroupAdjointRepresentation_apply,
-          coe_specialUnitaryAdjointRepresentation_apply, Submonoid.coe_inclusion]
-    rw [h]
-    exact (isIsometry_reTraceForm_specialUnitaryAdjointRepresentation _).apply X Y
   rw [Representation.isInvariantForm_iff_of_closure_eq_top (PresentedGroup.closure_range_of _)]
   rintro _ ⟨s, rfl⟩ X Y
   rcases s with j | j | j
   · rw [← Orientable.a_def, adjointRepresentation_a]
-    exact key _ X Y
+    exact (isIsometry_reTraceForm_specialUnitaryGroupAdjointRepresentation _).apply X Y
   · rw [← Orientable.b_def, adjointRepresentation_b]
-    exact key _ X Y
+    exact (isIsometry_reTraceForm_specialUnitaryGroupAdjointRepresentation _).apply X Y
   · exact j.elim0
 
 /-- **Goldman's symplectic form on the first deformation cohomology.** For a point `x` of a twisted

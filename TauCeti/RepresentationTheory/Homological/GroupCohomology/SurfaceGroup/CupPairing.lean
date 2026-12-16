@@ -485,13 +485,14 @@ theorem nondegenerate_orientableCupPairing [FiniteDimensional k V]
     | succ n ih =>
       obtain ⟨hq, hprev⟩ := ih (by omega)
       set i : Fin g := ⟨n, by omega⟩
+      have hi : (i : ℕ) = n := Fin.val_mk _
       have h₁ := hcoef fun y ↦ (orientableCupPairing_single_a v i y).symm.trans (hv _)
       have h₂ := hcoef fun y ↦ (orientableCupPairing_single_b v i y).symm.trans (hv _)
       obtain ⟨ha, hb, hnext⟩ := cup_handle_eq_zero (c := fun w ↦ foxMap σ w v)
         (fun w w' ↦ foxMap_mul σ w w' v) (fun w ↦ foxMap_inv σ w v) (handlePrefix g i)
         (of (.a i)) (of (.b i)) hq h₁ h₂
       refine ⟨?_, fun j hj ↦ ?_⟩
-      · rw [show n + 1 = (i : ℕ) + 1 from rfl, handlePrefix_succ, orientableHandle_def]
+      · rw [← hi, handlePrefix_succ, orientableHandle_def]
         simpa only [mul_assoc] using hnext
       · rcases Nat.lt_succ_iff_lt_or_eq.1 hj with hj | hj
         · exact hprev j hj
