@@ -55,6 +55,8 @@ the Hermitian metric of its half-spinor bundle (`TauCeti.AssociatedBundle.mvfder
 
 ## Main definitions
 
+* `TauCeti.SpinCStructure.cliffordMulL`: Clifford multiplication `c(v) : W^ε_x → W^{-ε}_x` as a
+  continuous real-bilinear map.
 * `TauCeti.SpinCStructure.spinorCliffordMul`: Clifford multiplication
   `E x → End_ℝ (W⁺_x × W⁻_x)` on the spinor bundle, exchanging the half-spinor bundles.
 * `TauCeti.SpinCStructure.spinorCovariantDerivative`: the `Spinᶜ` connection `∇^ω ⊕ ∇^ω` on `W`.
@@ -108,13 +110,30 @@ variable {X : Type*} [TopologicalSpace X] {F : Type*} {E : X → Type w}
   [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℝ (E x)]
 
 variable (o hQ b ρ hρ) in
+/-- **Clifford multiplication** `c(v) : W^ε_x → W^{ε'}_x` between the half-spinor bundles, for
+`ε' = -ε`, as a continuous real-bilinear map of `v ∈ E x` and the half-spinor: the descended bundle
+map `TauCeti.SpinCStructure.cliffordMulVectorBundle` read through the isometry
+`TauCeti.SpinCStructure.vectorEquiv`. It is `TauCeti.SpinCStructure.cliffordMul`
+(`TauCeti.SpinCStructure.cliffordMulL_apply_apply`). -/
+def cliffordMulL (s : SpinCStructure F E 4) {ε ε' : ℂ} (hε : ε' = -ε) (x : X) :
+    E x →L[ℝ] s.halfSpinorBundle o hQ b ρ hρ ε x →L[ℝ] s.halfSpinorBundle o hQ b ρ hρ ε' x :=
+  (s.cliffordMulVectorBundle o hQ b ρ hρ hε x).comp
+    (s.vectorEquiv hQ b x).toContinuousLinearEquiv.toContinuousLinearMap
+
+/-- The continuous bilinear Clifford multiplication is `c(v) ψ`. -/
+@[simp]
+theorem cliffordMulL_apply_apply (s : SpinCStructure F E 4) {ε ε' : ℂ} (hε : ε' = -ε) {x : X}
+    (v : E x) (ψ : s.halfSpinorBundle o hQ b ρ hρ ε x) :
+    s.cliffordMulL o hQ b ρ hρ hε x v ψ = s.cliffordMul o hQ b ρ hρ hε x v ψ :=
+  cliffordMulVectorBundle_vectorEquiv s hε v ψ
+
+variable (o hQ b ρ hρ) in
 /-- **Clifford multiplication on the spinor bundle** `W = W⁺ ⊕ W⁻` of a `Spinᶜ` structure of rank
 four: a vector `v ∈ E x` acts on `W_x = W⁺_x × W⁻_x` by exchanging the half-spinors,
 `c(v) (ψ⁺, ψ⁻) = (c(v) ψ⁻, c(v) ψ⁺)` (`TauCeti.SpinCStructure.spinorCliffordMul_apply`), where
 `c(v) : W^ε_x → W^{-ε}_x` is Clifford multiplication between the half-spinor bundles
 (`TauCeti.SpinCStructure.cliffordMul`). It is a continuous real-bilinear map, assembled from the
-descended bundle maps `TauCeti.SpinCStructure.cliffordMulVectorBundle` through the isometry
-`TauCeti.SpinCStructure.vectorEquiv` of `E x` with the fibre of the vector bundle of `s`. -/
+two pieces `TauCeti.SpinCStructure.cliffordMulL`. -/
 def spinorCliffordMul (s : SpinCStructure F E 4) (x : X) :
     E x →L[ℝ] (s.halfSpinorBundle o hQ b ρ hρ 1 x × s.halfSpinorBundle o hQ b ρ hρ (-(1 : ℂ)) x)
       →L[ℝ] (s.halfSpinorBundle o hQ b ρ hρ 1 x × s.halfSpinorBundle o hQ b ρ hρ (-(1 : ℂ)) x) :=
@@ -122,10 +141,8 @@ def spinorCliffordMul (s : SpinCStructure F E 4) (x : X) :
       (ContinuousLinearEquiv.prodComm ℝ (s.halfSpinorBundle o hQ b ρ hρ 1 x)
         (s.halfSpinorBundle o hQ b ρ hρ (-(1 : ℂ)) x) : _ →L[ℝ] _) ∘L
     ContinuousLinearMap.prodMapL ℝ _ _ _ _ ∘L
-      (((s.cliffordMulVectorBundle o hQ b ρ hρ (neg_neg (1 : ℂ)).symm x).comp
-          (s.vectorEquiv hQ b x).toContinuousLinearEquiv.toContinuousLinearMap).prod
-        ((s.cliffordMulVectorBundle o hQ b ρ hρ (ε := 1) rfl x).comp
-          (s.vectorEquiv hQ b x).toContinuousLinearEquiv.toContinuousLinearMap))
+      ((s.cliffordMulL o hQ b ρ hρ (neg_neg (1 : ℂ)).symm x).prod
+        (s.cliffordMulL o hQ b ρ hρ (ε := 1) rfl x))
 
 /-- **Clifford multiplication on `W` exchanges the half-spinors**:
 `c(v) (ψ⁺, ψ⁻) = (c(v) ψ⁻, c(v) ψ⁺)`. -/
@@ -142,7 +159,7 @@ theorem spinorCliffordMul_apply (s : SpinCStructure F E 4) {x : X} (v : E x)
     ContinuousLinearMap.compL_apply, ContinuousLinearMap.prodMapL_apply,
     ContinuousLinearMap.prod_apply, ContinuousLinearMap.coe_prodMap', ContinuousLinearEquiv.coe_coe,
     ContinuousLinearEquiv.prodComm_apply, Prod.swap_prod_mk, Prod.map_apply,
-    LinearIsometryEquiv.coe_toContinuousLinearEquiv, cliffordMulVectorBundle_vectorEquiv]
+    cliffordMulL_apply_apply]
 
 /-- **The Clifford relation on `W`**: `c(v) c(v) = -⟪v, v⟫` for every vector `v ∈ E x`. -/
 theorem spinorCliffordMul_spinorCliffordMul (s : SpinCStructure F E 4) {x : X} (v : E x)
@@ -179,8 +196,7 @@ of `W⁺_x × W⁻_x`. -/
 theorem norm_spinorCliffordMul (s : SpinCStructure F E 4) {x : X} (v : E x)
     (ψ : s.halfSpinorBundle o hQ b ρ hρ 1 x × s.halfSpinorBundle o hQ b ρ hρ (-(1 : ℂ)) x) :
     ‖s.spinorCliffordMul o hQ b ρ hρ x v ψ‖ = ‖v‖ * ‖ψ‖ := by
-  rw [spinorCliffordMul_apply, Prod.norm_mk, Prod.norm_def, norm_cliffordMul, norm_cliffordMul,
-    max_comm, mul_max_of_nonneg _ _ (norm_nonneg v)]
+  simp [Prod.norm_def, norm_cliffordMul, mul_max_of_nonneg _ _ (norm_nonneg v), max_comm]
 
 /-- **Clifford multiplication anticommutes with the chirality** `Γ (ψ⁺, ψ⁻) = (ψ⁺, -ψ⁻)` of `W`:
 `c(v) (Γ ψ) = -Γ (c(v) ψ)`. -/
@@ -262,25 +278,12 @@ theorem isCliffordCompatible_spinorCovariantDerivative
     (hcov : cov.IsMetricCompatible) (hA' : IsConnectionForm A') :
     (s.spinorCovariantDerivative o hQ b ρ hρ hs A' cov hcov).IsCliffordCompatible cov
       (s.spinorCliffordMul o hQ b ρ hρ) := by
-  -- The two pieces of `c`, as continuous bilinear maps: `c(v) : W⁻ → W⁺` and `c(v) : W⁺ → W⁻`.
-  have hc₁ : ∀ y (w : E y) (ψ : s.halfSpinorBundle o hQ b ρ hρ (-(1 : ℂ)) y),
-      ((s.cliffordMulVectorBundle o hQ b ρ hρ (neg_neg (1 : ℂ)).symm y).comp
-        (s.vectorEquiv hQ b y).toContinuousLinearEquiv.toContinuousLinearMap) w ψ =
-        s.cliffordMul o hQ b ρ hρ (neg_neg (1 : ℂ)).symm y w ψ := fun y w ψ ↦
-    cliffordMulVectorBundle_vectorEquiv s _ w ψ
-  have hc₂ : ∀ y (w : E y) (ψ : s.halfSpinorBundle o hQ b ρ hρ 1 y),
-      ((s.cliffordMulVectorBundle o hQ b ρ hρ (ε := 1) rfl y).comp
-        (s.vectorEquiv hQ b y).toContinuousLinearEquiv.toContinuousLinearMap) w ψ =
-        s.cliffordMul o hQ b ρ hρ rfl y w ψ := fun y w ψ ↦
-    cliffordMulVectorBundle_vectorEquiv s _ w ψ
   rw [spinorCovariantDerivative]
   refine CovariantDerivative.isCliffordCompatible_prod
-    (fun y w ψ ↦ by rw [spinorCliffordMul_apply, hc₁, hc₂]) ?_ ?_
+    (c₁ := s.cliffordMulL o hQ b ρ hρ (neg_neg (1 : ℂ)).symm) (c₂ := s.cliffordMulL o hQ b ρ hρ rfl)
+    (fun y w ψ ↦ by simp only [spinorCliffordMul_apply, cliffordMulL_apply_apply]) ?_ ?_ <;>
   · intro Y ψ x hY hψ X
-    simp only [hc₁]
-    exact covariantDerivative_cliffordMul_connectionForm s hs A' cov hcov hA' _ hY hψ X
-  · intro Y ψ x hY hψ X
-    simp only [hc₂]
+    simp only [cliffordMulL_apply_apply]
     exact covariantDerivative_cliffordMul_connectionForm s hs A' cov hcov hA' _ hY hψ X
 
 end Connection
