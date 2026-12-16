@@ -91,6 +91,30 @@ theorem haarBlockGenerator_one_neg_one_pow (n : ℕ) (x : I) :
   simp only [haarBlockGenerator_one_depth, pow_mul, neg_one_sq, one_pow, pow_add,
     pow_one, one_mul, neg_one_mul, sub_eq_add_neg]
 
+/-- A Haar block generator is measurable once all its descendants have been revealed. -/
+theorem measurable_haarBlockGenerator_dyadicFiltration (r : ℕ) (a : ℕ → ℝ) (n : ℕ) :
+    Measurable[dyadicFiltration (2 ^ r * (n + 2))] (haarBlockGenerator r a n) := by
+  unfold haarBlockGenerator
+  apply Finset.measurable_fun_sum
+  intro j hj
+  exact measurable_const.mul ((measurable_haarFun_dyadicFiltration j).mono
+    (dyadicFiltration.mono (Finset.mem_Ico.mp hj).2) le_rfl)
+
+/-- A Haar block generator has zero integral on any event measurable before its first
+child is revealed. -/
+theorem setIntegral_haarBlockGenerator_eq_zero (r : ℕ) (a : ℕ → ℝ) (n : ℕ)
+    {k : ℕ} (hk : k ≤ 2 ^ r * (n + 1)) {A : Set I}
+    (hA : MeasurableSet[dyadicFiltration k] A) :
+    ∫ x in A, haarBlockGenerator r a n x = 0 := by
+  simp only [haarBlockGenerator_def]
+  rw [integral_finsetSum _ (fun j _ ↦
+    (((memLp_haarFun 1 j).integrable le_rfl).const_mul (a j)).integrableOn)]
+  apply Finset.sum_eq_zero
+  intro j hj
+  rw [integral_const_mul, setIntegral_haarFun_eq_zero
+    (lt_of_lt_of_le (by positivity : 0 < 2 ^ r * (n + 1)) (Finset.mem_Ico.mp hj).1)
+    (hk.trans (Finset.mem_Ico.mp hj).1) hA, mul_zero]
+
 /-- Haar block generators are measurable. -/
 @[fun_prop]
 theorem measurable_haarBlockGenerator (r : ℕ) (a : ℕ → ℝ) (n : ℕ) :
