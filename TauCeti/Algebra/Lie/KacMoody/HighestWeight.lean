@@ -175,17 +175,21 @@ theorem lie_positiveGenerator_pow_negativeGenerator_of_ne
 /-- When `λ(hᵢ) = n`, a raising generator that kills `v` also kills `fᵢ^(n+1) v`. -/
 theorem lie_positiveGenerator_pow_negativeGenerator {lam : Module.Dual K H} {v : M}
     {i : I} {n : ℕ} (hdiag : A i i = 2)
-    (hi : cartanElement R (R.coroot i) ≠ 0)
     (hv0 : v ≠ 0) (hv : v ∈ weightSpace R M lam)
     (hn : lam (R.coroot i) = (n : K)) (j : I) (hpos : ⁅positiveGenerator R j, v⁆ = 0) :
     ⁅positiveGenerator R j,
       (toEnd K (PresentedLieAlgebra R) M (negativeGenerator R i) ^ (n + 1)) v⁆ = 0 := by
   by_cases hji : j = i
   · subst j
-    have P : (isSl2Triple_generators hdiag hi).HasPrimitiveVectorWith v (n : K) :=
-      ⟨hv0, hn ▸ mem_weightSpace_iff.mp hv (R.coroot i), hpos⟩
-    rw [P.lie_e_pow_succ_toEnd_f]
-    simp
+    by_cases hi : cartanElement R (R.coroot i) = 0
+    · simpa using TauCeti.lie_pow_toEnd_eq_smul
+        (x := positiveGenerator R i) (f := negativeGenerator R i) (v := v)
+        (a := (0 : K)) (c := (0 : K)) (by simpa using hpos)
+        (by simp [lie_positiveGenerator_negativeGenerator_self, hi]) (n + 1)
+    · have P : (isSl2Triple_generators hdiag hi).HasPrimitiveVectorWith v (n : K) :=
+        ⟨hv0, hn ▸ mem_weightSpace_iff.mp hv (R.coroot i), hpos⟩
+      rw [P.lie_e_pow_succ_toEnd_f]
+      simp
   · exact lie_positiveGenerator_pow_negativeGenerator_of_ne hpos hji _
 
 /-- The sum of the weight spaces of a `𝔤`-module is stable under `𝔤`, since `𝔤` is the sum of its

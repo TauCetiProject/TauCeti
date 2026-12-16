@@ -66,9 +66,8 @@ variable {lam : Module.Dual K H} {v : M}
 section HighestWeight
 
 variable [CharZero K] {i : I} (hdiag : A i i = 2)
-  (hi : cartanElement R (R.coroot i) ≠ 0)
   (hv0 : v ≠ 0) (hv : v ∈ weightSpace R M lam)
-include hdiag hi hv0 hv
+include hdiag hv0 hv
 
 /-- In a simple highest-weight module of weight `λ` with `λ(hᵢ) = n`, the relation
 `fᵢ^(n+1) v = 0` holds. Simplicity is over the full Kac–Moody algebra. -/
@@ -81,7 +80,7 @@ theorem pow_negativeGenerator_eq_zero_of_isIrreducible
   have hvgen := lieSpan_singleton_eq_top_of_ne_zero (R := K) (L := PresentedLieAlgebra R) hv0
   have hwgen := lieSpan_singleton_eq_top_of_ne_zero (R := K) (L := PresentedLieAlgebra R) hw
   have hwmem := pow_negativeGenerator_mem_weightSpace hv i (n + 1)
-  have hwpos := fun j => lie_positiveGenerator_pow_negativeGenerator hdiag hi hv0 hv hn j (hpos j)
+  have hwpos := fun j => lie_positiveGenerator_pow_negativeGenerator hdiag hv0 hv hn j (hpos j)
   have hvbot : weightSpace R M lam ≠ ⊥ := (Submodule.ne_bot_iff _).mpr ⟨v, hv, hv0⟩
   have hwbot : weightSpace R M (lam - (n + 1) • R.root i) ≠ ⊥ :=
     (Submodule.ne_bot_iff _).mpr ⟨_, hwmem, hw⟩
@@ -99,9 +98,14 @@ theorem exists_nat_apply_coroot_of_pow_negativeGenerator_eq_zero
     (hpos : ⁅positiveGenerator R i, v⁆ = 0) {k : ℕ}
     (hk : (toEnd K (PresentedLieAlgebra R) M (negativeGenerator R i) ^ k) v = 0) :
     ∃ n : ℕ, lam (R.coroot i) = (n : K) := by
-  have P : (isSl2Triple_generators hdiag hi).HasPrimitiveVectorWith v
-      (lam (R.coroot i)) := ⟨hv0, mem_weightSpace_iff.mp hv _, hpos⟩
-  exact P.exists_nat_of_pow_toEnd_f_eq_zero hk
+  by_cases hi : cartanElement R (R.coroot i) = 0
+  · refine ⟨0, ?_⟩
+    have hw := mem_weightSpace_iff.mp hv (R.coroot i)
+    simpa only [Nat.cast_zero] using
+      (smul_eq_zero.mp (by simpa [hi] using hw.symm)).resolve_right hv0
+  · have P : (isSl2Triple_generators hdiag hi).HasPrimitiveVectorWith v
+        (lam (R.coroot i)) := ⟨hv0, mem_weightSpace_iff.mp hv _, hpos⟩
+    exact P.exists_nat_of_pow_toEnd_f_eq_zero hk
 
 end HighestWeight
 
@@ -132,7 +136,7 @@ end LocalNilpotence
 nonnegative integral values on all simple coroots. -/
 theorem isIntegrable_iff_of_isIrreducible [CharZero K]
     [LieModule.IsIrreducible K (PresentedLieAlgebra R) M]
-    (hdiag : ∀ i, A i i = 2) (hne : ∀ i, cartanElement R (R.coroot i) ≠ 0)
+    (hdiag : ∀ i, A i i = 2)
     (hv0 : v ≠ 0) (hv : v ∈ weightSpace R M lam)
     (hpos : ∀ i, ⁅positiveGenerator R i, v⁆ = 0) :
     IsIntegrable R M ↔ ∀ i, ∃ n : ℕ, lam (R.coroot i) = (n : K) := by
@@ -140,12 +144,12 @@ theorem isIntegrable_iff_of_isIrreducible [CharZero K]
   refine ⟨fun h i => ?_, fun h => ?_⟩
   · obtain ⟨k, hk⟩ := h.2.2 i v
     exact exists_nat_apply_coroot_of_pow_negativeGenerator_eq_zero
-      (hdiag i) (hne i) hv0 hv (hpos i) hk
+      (hdiag i) hv0 hv (hpos i) hk
   · refine ⟨iSup_weightSpace_eq_top hv hgen,
       fun i => locallyNilpotent_positiveGenerator_of_highestWeight hgen (hpos i), fun i m => ?_⟩
     obtain ⟨n, hn⟩ := h i
     exact locallyNilpotent_negativeGenerator_of_pow_eq_zero hgen
-      (pow_negativeGenerator_eq_zero_of_isIrreducible (hdiag i) (hne i) hv0 hv hpos hn) m
+      (pow_negativeGenerator_eq_zero_of_isIrreducible (hdiag i) hv0 hv hpos hn) m
 
 /-- **Integrability of `L(λ)`.** For a generalized Cartan matrix, the simple highest-weight
 module is integrable exactly for dominant integral highest weights. -/
@@ -154,7 +158,7 @@ theorem isIntegrable_irreducibleModule_iff [CharZero K] (lam : Module.Dual K H)
     (hzero : ∀ i j, A i j = 0 → A j i = 0) :
     IsIntegrable R (IrreducibleModule R lam) ↔ ∀ i, ∃ n : ℕ, lam (R.coroot i) = (n : K) := by
   let := isIrreducible_irreducibleModule (R := R) lam hdiag hneg hzero
-  exact isIntegrable_iff_of_isIrreducible hdiag (cartanElement_coroot_ne_zero hdiag hneg hzero)
+  exact isIntegrable_iff_of_isIrreducible hdiag
     (irreducibleGenerator_ne_zero lam hdiag hneg hzero)
     (irreducibleGenerator_mem_weightSpace R lam) (lie_positiveGenerator_irreducibleGenerator R lam)
 
