@@ -10,19 +10,26 @@ v4.34.0 can check out `v4.34.0` here and get a tree that builds.
 requirement under [What a tag promises](#what-a-tag-promises).**
 
 The co-import check asks whether a downstream project can import Tau Ceti and Mathlib together.
-At the candidate commit, with caches only, it elaborates a file containing `import TauCeti` and
-`import Mathlib`:
+At the candidate commit, with caches only, it elaborates one file that imports `Mathlib` and every
+`TauCeti.*` module. The root `TauCeti.lean` imports almost nothing, so `import TauCeti` alone would
+not test the library:
 
 ```bash
 lake exe cache get                                       # Mathlib's oleans
+export LAKE_CACHE_DIR=$PWD/.lake/cache
 LAKE_CACHE_MAX_REVS=1 bash scripts/lake-cache-get.sh .   # this commit's own Tau Ceti oleans
-printf 'import TauCeti\nimport Mathlib\n' > .lake/CoImport.lean
+LAKE_ARTIFACT_CACHE=true LAKE_NO_CACHE=true lake build --no-build   # unpack them; compile nothing
+{ echo "import Mathlib"; git ls-files 'TauCeti/*.lean' | sed 's|\.lean$||; s|/|.|g; s|^|import |'; } \
+  > .lake/CoImport.lean
 lake env lean .lake/CoImport.lean
 ```
 
-`lake env lean` builds nothing, so a missing olean fails the check rather than compiling Mathlib
-or Tau Ceti from source. Tau Ceti's own CI never imports all of Mathlib, so it does not catch a
-declaration that both libraries define. That is what happened at `c7c4564a`, the first
+`lake build --no-build` and `lake env lean` compile nothing, so a missing olean fails the check
+rather than compiling Mathlib or Tau Ceti from source. On `v4.37.0-rc2` the check takes about
+30 seconds and 21 GB of memory, after a download of several gigabytes.
+
+Tau Ceti's own CI never imports all of Mathlib, so it does not catch a declaration that both
+libraries define. That is what happened at `c7c4564a`, the first
 `v4.37.0-rc2` commit: Mathlib `a7bad5ae` had added `HasDerivWithinAt.mem_posTangentConeAt`,
 which Tau Ceti also declared until `72c256cf`.
 
