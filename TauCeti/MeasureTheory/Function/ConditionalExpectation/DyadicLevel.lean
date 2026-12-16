@@ -59,7 +59,7 @@ theorem SigmaIntegrable.integrable_of_dyadicLevel {Ω E : Type*} [NormedAddCommG
     {a m : MeasurableSpace Ω} {μ : Measure Ω} {f : Ω → E} (hf : SigmaIntegrable a f μ)
     (ha : DyadicLevel μ a) : Integrable f μ := by
   obtain ⟨A, hA, hAU, hAi⟩ := sigmaIntegrable_def.1 hf
-  obtain ⟨s, hs⟩ := ha.exists_finset_univ_ae_subset hA hAU
+  obtain ⟨s, hs⟩ := ha.exists_finset_univ_ae_subset hA (.of_forall fun ω _ ↦ hAU ▸ mem_univ ω)
   exact integrableOn_univ.1 <| (integrableOn_finset_iUnion.2 fun l _ ↦ hAi l).mono_set_ae hs
 
 /-- A function almost everywhere strongly measurable for a dyadic level is in every `Lᵖ`, including
@@ -72,7 +72,7 @@ theorem DyadicLevel.memLp {Ω E : Type*} [NormedAddCommGroup E] {a m : Measurabl
   obtain ⟨g, hg, hfg⟩ := hf
   obtain ⟨s, hs⟩ := h.exists_finset_univ_ae_subset (A := fun l : ℕ ↦ (‖g ·‖) ⁻¹' Iic (l : ℝ))
     (fun _ ↦ hg.norm.measurable measurableSet_Iic)
-    (eq_univ_of_forall fun ω ↦ by
+    (.of_forall fun ω _ ↦ by
       simpa only [mem_iUnion, mem_preimage, mem_Iic] using exists_nat_ge ‖g ω‖)
   refine ((memLp_top_of_bound (hg.mono ha).aestronglyMeasurable (s.sup id : ℕ) ?_).mono_exponent
     le_top).ae_eq hfg.symm
