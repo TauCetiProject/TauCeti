@@ -12,6 +12,7 @@ public import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 import Mathlib.Geometry.Manifold.MFDeriv.FDeriv
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Data.Set.Pairwise
+import TauCeti.Logic.Equiv.Set
 
 /-!
 # Transverse target cuts along families of sphere maps
@@ -168,9 +169,11 @@ private theorem isTransverseCutAt_and_exists_equiv {v : ℂ → X} {Z : Set ℂ}
     hdisj.bijOn (fun z hz ↦ (hψmem z hz).1) (fun z hz ↦ (hψmem z hz).2) (fun z hz w hw hwz ↦ by
       rw [← mem_singleton_iff, ← hψ z hz]
       exact ⟨hw, hwz⟩) hcover
-  refine ⟨fun w hw ↦ ?_, hbij.equiv ψ, fun z ↦ mem_closedBall.1 (hψmem z z.property).2⟩
-  obtain ⟨z, hz, rfl⟩ := hbij.surjOn hw
-  exact htr z hz
+  refine ⟨fun w hw ↦ ?_, hbij.equiv ψ, fun z ↦ ?_⟩
+  · obtain ⟨z, hz, rfl⟩ := hbij.surjOn hw
+    exact htr z hz
+  · rw [BijOn.equiv_apply]
+    exact mem_closedBall.1 (hψmem z z.property).2
 
 /-- **Transverse target cuts persist along families of sphere maps.** Let `u p : ℂ → X` be maps,
 continuous jointly in `(p, z)` for `p ∈ s`, that for `p` near `p₀` do not meet the closed set `D`

@@ -13,6 +13,7 @@ public import TauCeti.Topology.Compactness.Compact
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Data.Set.Card
 import TauCeti.Data.Set.Pairwise
+import TauCeti.Logic.Equiv.Set
 
 /-!
 # Persistence and count of nondegenerate zeros
@@ -190,7 +191,7 @@ private theorem nondegenerate_and_exists_equiv_of_closedBall {g : E → F} {r : 
       (fun z hz ↦ ⟨interior_subset (hball z hz (ha z hz)), ha0 z hz⟩) ha
       (fun z hz y hy hyz ↦ huniq z hz y hyz hy.2) fun y hy ↦ hcover y hy.1 hy.2
   refine ⟨hbij.equiv a, fun z ↦ ?_⟩
-  rw [BijOn.equiv, Equiv.ofBijective_apply, MapsTo.val_restrict_apply]
+  rw [BijOn.equiv_apply]
   exact mem_closedBall.1 (ha z z.property)
 
 /-- **Nondegenerate zeros persist, in bijection, under `C¹`-small perturbations.**

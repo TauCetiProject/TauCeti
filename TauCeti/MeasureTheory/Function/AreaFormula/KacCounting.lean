@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import TauCeti.Analysis.Calculus.FDeriv.EuclideanMatrix
 public import TauCeti.MeasureTheory.Function.AreaFormula.Multiplicity
+import TauCeti.Analysis.Calculus.ContDiff.IsOpen
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem.Zeros
 
 /-!
@@ -58,14 +59,6 @@ section Stability
 variable {E Y : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace Y] {F : E → E}
   {g : E → Y} {T : Set E} {B : Set Y} {u : E}
 
-/-- For `F` of class `C¹` on the interior of `T`, the points of the interior at which the derivative
-of `F` is nonsingular form an open set. -/
-private theorem isOpen_interior_inter_det_fderiv_ne_zero (hF : ContDiffOn ℝ 1 F (interior T)) :
-    IsOpen (interior T ∩ {t | (fderiv ℝ F t).det ≠ 0}) :=
-  (ContinuousLinearMap.continuous_det.comp_continuousOn
-    (hF.continuousOn_fderiv_of_isOpen isOpen_interior le_rfl)).isOpen_inter_preimage
-      isOpen_interior isOpen_ne
-
 /-- The stability step of Kac's counting formula: under its hypotheses the solutions of `F t = u`
 in `T` are finitely many, and for some `ε₀ > 0` every level `v` in the ball `B(u, ε₀)` has as many
 solutions in `T` with mark in `B` as `u`, and only solutions in `T` satisfying the regularity
@@ -91,11 +84,14 @@ private theorem finite_and_exists_pos_forall_mem_ball (hT : IsCompact T) (hFc : 
         hinv t htT ht⟩
   -- The points satisfying the regularity hypothesis form an open set `O`, so `F` maps the rest of
   -- the compact set `T` to a compact set, which misses `u`.
-  set O := interior T ∩ g ⁻¹' (frontier B)ᶜ ∩ (interior T ∩ {t | (fderiv ℝ F t).det ≠ 0})
+  set O := interior T ∩ g ⁻¹' (frontier B)ᶜ ∩
+    (interior T ∩ fderiv ℝ F ⁻¹' {L : E →L[ℝ] E | L.det ≠ 0})
   have hO : IsOpen O :=
     ((hg.mono interior_subset).isOpen_inter_preimage isOpen_interior
       isClosed_frontier.isOpen_compl).inter
-      (isOpen_interior_inter_det_fderiv_ne_zero hF)
+      (isOpen_inter_preimage_fderiv isOpen_interior le_rfl
+        (fun t ht ↦ hF.contDiffAt (isOpen_interior.mem_nhds ht))
+        (isOpen_ne.preimage ContinuousLinearMap.continuous_det))
   have hrest : (F '' (T \ O))ᶜ ∈ 𝓝 u :=
     ((hT.diff hO).image_of_continuousOn (hFc.mono sdiff_subset)).isClosed.compl_mem_nhds
       fun ⟨t, ⟨htT, htO⟩, ht⟩ ↦
@@ -160,9 +156,12 @@ theorem integral_bump_abs_det_fderiv_eq_ncard_levelSet (hT : IsCompact T)
   set N := {t ∈ T | F t = u ∧ g t ∈ B}.ncard
   set G : E → ℝ := (ball u ε).indicator fun _ ↦ 1
   -- The regular points of `T` with mark in the interior of `B`.
-  set S := interior T ∩ g ⁻¹' interior B ∩ (interior T ∩ {t | (fderiv ℝ F t).det ≠ 0})
+  set S := interior T ∩ g ⁻¹' interior B ∩
+    (interior T ∩ fderiv ℝ F ⁻¹' {L : E →L[ℝ] E | L.det ≠ 0})
   have hS : MeasurableSet S := (((hg.mono interior_subset).isOpen_inter_preimage isOpen_interior
-    isOpen_interior).inter (isOpen_interior_inter_det_fderiv_ne_zero hF)).measurableSet
+    isOpen_interior).inter (isOpen_inter_preimage_fderiv isOpen_interior le_rfl
+      (fun t ht ↦ hF.contDiffAt (isOpen_interior.mem_nhds ht))
+      (isOpen_ne.preimage ContinuousLinearMap.continuous_det))).measurableSet
   have hST : S ⊆ T := fun t ht ↦ interior_subset ht.1.1
   -- Over the ball, `S` contains all solutions with mark in `B`.
   have hmem (t : E) (htT : t ∈ T) (hFt : F t ∈ ball u ε) (hgB : g t ∈ B) : t ∈ S := by
