@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.PowerSeries.Inverse
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Congruence
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Borel
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.UnipotentCharts
+import TauCeti.GroupTheory.DoubleCoset.Map
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 
 /-!
@@ -258,16 +259,13 @@ theorem mem_doubleCoset_modularGroup_S_iff {g : SL(2, R⟦X⟧)} :
       IsUnit ((g : Matrix (Fin 2) (Fin 2) R⟦X⟧) 1 0) := by
   refine ⟨fun hg ↦ ?_, fun hg ↦ ?_⟩
   · -- Reduction modulo `u` sends `I(R) S I(R)` into the big cell `B S B` of `SL₂(R)`.
-    obtain ⟨x, hx, y, hy, rfl⟩ := DoubleCoset.mem_doubleCoset.mp hg
-    have hred : Matrix.SpecialLinearGroup.map constantCoeff
-        (x * ((ModularGroup.S : SL(2, ℤ)) : SL(2, R⟦X⟧)) * y) ∈
-        DoubleCoset.doubleCoset (((ModularGroup.S : SL(2, ℤ)) : SL(2, R)))
-          (SL2Borel R : Set SL(2, R)) (SL2Borel R : Set SL(2, R)) := by
-      rw [map_mul, map_mul, map_intCast_coe]
-      rw [SL2Iwahori_def] at hx hy
-      exact DoubleCoset.mem_doubleCoset.mpr ⟨_, Subgroup.mem_comap.mp hx, _,
-        Subgroup.mem_comap.mp hy, rfl⟩
-    rw [SL2Borel.mem_doubleCoset_modularGroup_S_iff, map_apply_coe, Matrix.map_apply] at hred
+    rw [SL2Iwahori_def] at hg
+    have hred := DoubleCoset.map_mem_doubleCoset
+      (Matrix.SpecialLinearGroup.map (constantCoeff (R := R)))
+      (s' := (SL2Borel R : Set SL(2, R))) (t' := (SL2Borel R : Set SL(2, R)))
+      (fun _ hx ↦ Subgroup.mem_comap.mp hx) (fun _ hy ↦ Subgroup.mem_comap.mp hy) hg
+    rw [map_intCast_coe, SL2Borel.mem_doubleCoset_modularGroup_S_iff, map_apply_coe,
+      Matrix.map_apply] at hred
     exact isUnit_iff_constantCoeff.mpr hred
   · obtain ⟨x, hx, y, hy, rfl⟩ := DoubleCoset.mem_doubleCoset.mp
       (SL2Borel.mem_doubleCoset_modularGroup_S_iff.mpr hg)
