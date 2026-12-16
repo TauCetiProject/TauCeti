@@ -103,39 +103,42 @@ integrable. Neither separability of `H` or `A` nor σ-finiteness of `μ` is assu
 theorem integrable_integrand_of_integrable {μ : Measure G} [μ.InnerRegularCompactLTTop]
     {f : G → A} (hf : Integrable f μ) (v : H) :
     Integrable (fun g => P.coefficient (f g) (P.group g v)) μ :=
-  P.coefficient.integrable_integrand_of_integrable P.continuous_orbit P.isUnitary.norm_le_one hf v
+  P.coefficient.integrable_integrand_of_integrable
+    P.continuous_orbit P.isUnitary.exists_norm_le hf v
 
 /-- **Vector-valued `L¹` integrated form** of a covariant representation on `Lp A 1 μ`, sending
 `f` to the bounded operator `v ↦ ∫ g, P.coefficient (f g) (P.group g v) ∂μ`. -/
 def integratedOperatorBochnerL1 (μ : Measure G) [μ.InnerRegularCompactLTTop] :
     Lp A 1 μ →L[ℂ] (H →L[ℂ] H) :=
   P.coefficient.integratedOperatorBochnerL1 (fun g => P.group g)
-    P.continuous_orbit P.isUnitary.norm_le_one μ
+    P.continuous_orbit P.isUnitary.exists_norm_le μ
 
 /-- The defining Hilbert-space vector integral for `P.integratedOperatorBochnerL1 μ`. -/
 theorem integratedOperatorBochnerL1_apply {μ : Measure G} [μ.InnerRegularCompactLTTop]
     (f : Lp A 1 μ) (v : H) :
     P.integratedOperatorBochnerL1 μ f v = ∫ g, P.coefficient (f g) (P.group g v) ∂μ :=
-  P.coefficient.integratedOperatorBochnerL1_apply P.continuous_orbit P.isUnitary.norm_le_one f v
+  P.coefficient.integratedOperatorBochnerL1_apply P.continuous_orbit P.isUnitary.exists_norm_le f v
 
 @[simp]
 theorem integratedOperatorBochnerL1_toL1_apply {μ : Measure G} [μ.InnerRegularCompactLTTop]
     {f : G → A} (hf : Integrable f μ) (v : H) :
     P.integratedOperatorBochnerL1 μ (hf.toL1 f) v = ∫ g, P.coefficient (f g) (P.group g v) ∂μ :=
   P.coefficient.integratedOperatorBochnerL1_toL1_apply
-    P.continuous_orbit P.isUnitary.norm_le_one hf v
+    P.continuous_orbit P.isUnitary.exists_norm_le hf v
 
 /-- The `L¹` integrated form is a contraction on each element: `‖(π ⋊ U)(f)‖ ≤ ‖f‖₁`. -/
 theorem norm_integratedOperatorBochnerL1_apply_le {μ : Measure G} [μ.InnerRegularCompactLTTop]
-    (f : Lp A 1 μ) : ‖P.integratedOperatorBochnerL1 μ f‖ ≤ ‖f‖ :=
-  P.coefficient.norm_integratedOperatorBochnerL1_apply_le
-    P.continuous_orbit P.isUnitary.norm_le_one f
+    (f : Lp A 1 μ) : ‖P.integratedOperatorBochnerL1 μ f‖ ≤ ‖f‖ := by
+  simpa only [integratedOperatorBochnerL1, one_mul] using
+    P.coefficient.norm_integratedOperatorBochnerL1_apply_le
+      P.continuous_orbit P.isUnitary.exists_norm_le P.isUnitary.norm_le_one f
 
 /-- The operator norm of `P.integratedOperatorBochnerL1 μ` is at most `1`, including zero algebras
 and zero Hilbert spaces. -/
 theorem norm_integratedOperatorBochnerL1_le (μ : Measure G) [μ.InnerRegularCompactLTTop] :
     ‖P.integratedOperatorBochnerL1 μ‖ ≤ 1 :=
-  P.coefficient.norm_integratedOperatorBochnerL1_le P.continuous_orbit P.isUnitary.norm_le_one μ
+  P.coefficient.norm_integratedOperatorBochnerL1_le P.continuous_orbit P.isUnitary.exists_norm_le μ
+    zero_le_one P.isUnitary.norm_le_one
 
 /-- **Integrated operator of an integrable coefficient function**: for every Bochner-integrable
 `f : G → A`, the vector integrals `ξ ↦ ∫ g, P.coefficient (f g) (P.group g ξ) ∂μ` assemble to a

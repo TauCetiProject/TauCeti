@@ -370,18 +370,18 @@ variable [R1Space G] [μ.InnerRegularCompactLTTop]
 /-- Integrable coefficients give integrable Hilbert-space orbits for a twisted covariant pair. -/
 theorem integrable_integrand_of_integrable {f : G → A} (hf : Integrable f μ) (v : H) :
     Integrable (fun s => P.pi (f s) ((P.unitaryMap s : H →L[ℂ] H) v)) μ :=
-  P.pi.integrable_integrand_of_integrable P.strong_continuous P.norm_unitaryMap_le_one hf v
+  P.pi.integrable_integrand_of_integrable P.strong_continuous P.exists_norm_unitaryMap_le hf v
 
 variable (μ) in
 /-- The integrated operator on Bochner L¹, defined by integrating each Hilbert-space orbit. -/
 def integratedOperatorBochnerL1 : Lp A 1 μ →L[ℂ] (H →L[ℂ] H) :=
   P.pi.integratedOperatorBochnerL1 (fun s => (P.unitaryMap s : H →L[ℂ] H))
-    P.strong_continuous P.norm_unitaryMap_le_one μ
+    P.strong_continuous P.exists_norm_unitaryMap_le μ
 
 /-- The action of the integrated representation is given by a vector integral. -/
 theorem integratedOperatorBochnerL1_apply (f : Lp A 1 μ) (v : H) :
     P.integratedOperatorBochnerL1 μ f v = ∫ s, P.pi (f s) ((P.unitaryMap s : H →L[ℂ] H) v) ∂μ :=
-  P.pi.integratedOperatorBochnerL1_apply P.strong_continuous P.norm_unitaryMap_le_one f v
+  P.pi.integratedOperatorBochnerL1_apply P.strong_continuous P.exists_norm_unitaryMap_le f v
 
 @[simp]
 theorem integratedOperatorBochnerL1_toLp [IsFiniteMeasureOnCompacts μ] (f : C_c(G, A)) :
@@ -396,17 +396,20 @@ theorem integratedOperatorBochnerL1_toLp [IsFiniteMeasureOnCompacts μ] (f : C_c
 theorem integratedOperatorBochnerL1_toL1_apply {f : G → A} (hf : Integrable f μ) (v : H) :
     P.integratedOperatorBochnerL1 μ (hf.toL1 f) v =
       ∫ s, P.pi (f s) ((P.unitaryMap s : H →L[ℂ] H) v) ∂μ :=
-  P.pi.integratedOperatorBochnerL1_toL1_apply P.strong_continuous P.norm_unitaryMap_le_one hf v
+  P.pi.integratedOperatorBochnerL1_toL1_apply P.strong_continuous P.exists_norm_unitaryMap_le hf v
 
 variable (μ) in
 /-- The integrated representation has operator norm at most one. -/
 theorem norm_integratedOperatorBochnerL1_le : ‖P.integratedOperatorBochnerL1 μ‖ ≤ 1 :=
-  P.pi.norm_integratedOperatorBochnerL1_le P.strong_continuous P.norm_unitaryMap_le_one μ
+  P.pi.norm_integratedOperatorBochnerL1_le P.strong_continuous P.exists_norm_unitaryMap_le μ
+    zero_le_one P.norm_unitaryMap_le_one
 
 /-- The integrated operator is contractive for the Bochner L¹ norm. -/
 theorem norm_integratedOperatorBochnerL1_apply_le (f : Lp A 1 μ) :
-    ‖P.integratedOperatorBochnerL1 μ f‖ ≤ ‖f‖ :=
-  P.pi.norm_integratedOperatorBochnerL1_apply_le P.strong_continuous P.norm_unitaryMap_le_one f
+    ‖P.integratedOperatorBochnerL1 μ f‖ ≤ ‖f‖ := by
+  simpa only [integratedOperatorBochnerL1, one_mul] using
+    P.pi.norm_integratedOperatorBochnerL1_apply_le
+      P.strong_continuous P.exists_norm_unitaryMap_le P.norm_unitaryMap_le_one f
 
 /-- At the trivial cocycle the ordinary and twisted L¹ representations coincide. -/
 @[simp]
