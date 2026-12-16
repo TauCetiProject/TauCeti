@@ -76,18 +76,6 @@ theorem Algebra.TensorProduct.comm_smul_left {R A B : Type*} [CommSemiring R] [S
 
 namespace Algebra.TensorProduct
 
-/-- A pure tensor of central elements is central in the tensor product algebra. -/
-theorem tmul_mem_center {R A B : Type*} [CommSemiring R] [Semiring A] [Semiring B]
-    [Algebra R A] [Algebra R B] {a : A} {b : B}
-    (ha : a ∈ Subalgebra.center R A) (hb : b ∈ Subalgebra.center R B) :
-    a ⊗ₜ[R] b ∈ Subalgebra.center R (A ⊗[R] B) := by
-  refine Subalgebra.mem_center_iff.mpr fun z ↦ ?_
-  induction z using TensorProduct.inductionOn with
-  | tmul x y =>
-    simp only [tmul_mul_tmul, Subalgebra.mem_center_iff.mp ha x,
-      Subalgebra.mem_center_iff.mp hb y]
-  | add x y hx hy => simp only [add_mul, mul_add, hx, hy]
-
 section Idempotents
 
 variable {R A B T U : Type*} [CommSemiring R] [Semiring A] [Algebra R A] [Semiring B]

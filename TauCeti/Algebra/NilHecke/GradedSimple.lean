@@ -132,7 +132,8 @@ private theorem exists_lowest_piece [Simple M] :
 symmetric augmentation ideal on a bounded-below graded simple module. -/
 theorem polynomialMap_smul_eq_zero_of_homogeneous
     {B : Type v} [Ring B] [Algebra R B] {ℬ : ℤ → Submodule R B}
-    [GradedAlgebra ℬ] {N : GradedModuleCat.{v} ℬ} [Simple N] {e₀ : ℤ}
+    [DirectSum.Decomposition ℬ] [SetLike.GradedMul ℬ]
+    {N : GradedModuleCat.{v} ℬ} [Simple N] {e₀ : ℤ}
     (hlow : ∀ p < e₀, N.grading.piece p = ⊥)
     (f : NilHeckeAlgebra R n →ₐ[R] B)
     (hf : LinearMap.IsHomogeneous f.toLinearMap (gradedPiece R n) ℬ 0)
@@ -179,8 +180,7 @@ theorem exists_iso_shiftObj_coinvariantModule (M : GradedModuleCat.{u} (gradedPi
       (hs₀ : constantCoeff s = 0) : polynomialMap K n s • m = 0 := by
     simpa only [AlgHom.id_apply] using
       polynomialMap_smul_eq_zero_of_homogeneous hlow (AlgHom.id K _)
-        (LinearMap.isHomogeneous_def.mpr fun _ _ ha ↦ by
-          simpa only [AlgHom.toLinearMap_apply, AlgHom.id_apply, add_zero] using ha)
+        (LinearMap.isHomogeneous_id (gradedPiece K n))
         (fun _ hs ↦ by simpa only [AlgHom.id_apply] using polynomialMap_mem_center hs) hs hs₀ m
   let φ := coinvariantLift n m hd hs
   have hφ : φ 1 = m := by simpa using coinvariantLift_mk m hd _ 1

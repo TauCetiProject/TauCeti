@@ -196,8 +196,9 @@ theorem tensorProduct_piece_le {ι : Type*} [DecidableEq ι] [AddCommGroup ι]
   exact iSup_le fun p ↦ Submodule.map₂_le.2 fun x hx y hy ↦ h p x hx y hy
 
 /-- Tensor products of gradings bounded below are bounded below by the sum of the bounds. -/
-theorem tensorProduct_piece_eq_bot_of_lt (G : InternalGrading R M ℤ)
-    (H : InternalGrading R N ℤ) {a b d : ℤ}
+theorem tensorProduct_piece_eq_bot_of_lt {ι : Type*} [LinearOrder ι] [Add ι]
+    [AddLeftMono ι] [AddRightMono ι] (G : InternalGrading R M ι)
+    (H : InternalGrading R N ι) {a b d : ι}
     (hG : ∀ p < a, G.piece p = ⊥) (hH : ∀ q < b, H.piece q = ⊥)
     (hd : d < a + b) : (G.tensorProduct H).piece d = ⊥ := by
   apply le_bot_iff.mp
@@ -205,7 +206,9 @@ theorem tensorProduct_piece_eq_bot_of_lt (G : InternalGrading R M ℤ)
   by_cases hp : p < a
   · rw [hG p hp, Submodule.mem_bot] at hx
     simp [hx]
-  · have hq : q < b := by omega
+  · have hq : q < b := by
+      by_contra hq
+      exact (hd.trans_le (hpq ▸ add_le_add (le_of_not_gt hp) (le_of_not_gt hq))).false
     rw [hH q hq, Submodule.mem_bot] at hy
     simp [hy]
 

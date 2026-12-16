@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.NilHecke.GradedSimple
 public import TauCeti.RingTheory.GradedAlgebra.TensorProduct
-import TauCeti.RingTheory.TensorProduct.Basic
+import Mathlib.Algebra.Central.TensorProduct
 
 /-!
 # Symmetric augmentation on graded simple parabolic nilHecke modules
@@ -74,14 +74,15 @@ theorem polynomialMap_tmul_one_smul_eq_zero_of_simple
     {s : MvPolynomial (Fin n) R} (hs : s.IsSymmetric) (hs₀ : constantCoeff s = 0) (y : M) :
     (polynomialMap R n s ⊗ₜ[R] (1 : NilHeckeAlgebra R m)) • y = 0 := by
   obtain ⟨c, hc⟩ := exists_piece_eq_bot_of_lt_of_simple_tensorProduct M
-  exact polynomialMap_smul_eq_zero_of_homogeneous hc
-    Algebra.TensorProduct.includeLeft
-    (LinearMap.isHomogeneous_def.mpr fun p a ha ↦ by
-      simpa using InternalGrading.tmul_mem_tensorProduct_ofDecomposition
-        (gradedPiece R n) (gradedPiece R m) ha
-        (SetLike.one_mem_graded (gradedPiece R m)))
-    (fun _ h ↦ Algebra.TensorProduct.tmul_mem_center (polynomialMap_mem_center h)
-      (Subalgebra.one_mem _)) hs hs₀ y
+  simpa only [Algebra.TensorProduct.includeLeft_apply] using
+    polynomialMap_smul_eq_zero_of_homogeneous hc
+      Algebra.TensorProduct.includeLeft
+      (LinearMap.isHomogeneous_def.mpr fun p a ha ↦ by
+        simpa using InternalGrading.tmul_mem_tensorProduct_ofDecomposition
+          (gradedPiece R n) (gradedPiece R m) ha
+          (SetLike.one_mem_graded (gradedPiece R m)))
+      (fun _ h ↦ Algebra.TensorProduct.includeLeft_map_center_le R _ _
+        ⟨_, polynomialMap_mem_center h, rfl⟩) hs hs₀ y
 
 /-- Positive symmetric polynomials of the second block annihilate every graded simple
 parabolic nilHecke module. -/
@@ -90,13 +91,14 @@ theorem one_tmul_polynomialMap_smul_eq_zero_of_simple
     {s : MvPolynomial (Fin m) R} (hs : s.IsSymmetric) (hs₀ : constantCoeff s = 0) (y : M) :
     ((1 : NilHeckeAlgebra R n) ⊗ₜ[R] polynomialMap R m s) • y = 0 := by
   obtain ⟨c, hc⟩ := exists_piece_eq_bot_of_lt_of_simple_tensorProduct M
-  exact polynomialMap_smul_eq_zero_of_homogeneous hc
-    Algebra.TensorProduct.includeRight
-    (LinearMap.isHomogeneous_def.mpr fun p a ha ↦ by
-      simpa using InternalGrading.tmul_mem_tensorProduct_ofDecomposition
-        (gradedPiece R n) (gradedPiece R m)
-        (SetLike.one_mem_graded (gradedPiece R n)) ha)
-    (fun _ h ↦ Algebra.TensorProduct.tmul_mem_center (Subalgebra.one_mem _)
-      (polynomialMap_mem_center h)) hs hs₀ y
+  simpa only [Algebra.TensorProduct.includeRight_apply] using
+    polynomialMap_smul_eq_zero_of_homogeneous hc
+      Algebra.TensorProduct.includeRight
+      (LinearMap.isHomogeneous_def.mpr fun p a ha ↦ by
+        simpa using InternalGrading.tmul_mem_tensorProduct_ofDecomposition
+          (gradedPiece R n) (gradedPiece R m)
+          (SetLike.one_mem_graded (gradedPiece R n)) ha)
+      (fun _ h ↦ Algebra.TensorProduct.includeRight_map_center_le R _ _
+        ⟨_, polynomialMap_mem_center h, rfl⟩) hs hs₀ y
 
 end TauCeti.NilHeckeAlgebra
