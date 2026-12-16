@@ -78,13 +78,16 @@ theorem cellEquiv_representation_vId {a b : B} (p : a ⟶ b) :
   -- with the empty path: both evaluate to `Adj.Hom.mk (Adjunction.id x)` by
   -- `Path.evalAdjunction_toPath`, `verticalRepresentation_unit` and `Path.evalAdjunction_nil`.
   -- The unit comparisons are the recursive comparisons of the empty path
-  -- (`HorizontalRepresentation.repIso_nil`, `rfl`).
+  -- (`HorizontalRepresentation.repIso_nil`).
+  have hb := verticalCellEquiv_verticalRepresentation_repIso_hom
+    (@Path.nil B (adjunctionQuiver B) b)
+  have ha := verticalCellEquiv_verticalRepresentation_repIso_inv
+    (@Path.nil B (adjunctionQuiver B) a)
+  rw [HorizontalRepresentation.repIso_nil] at hb ha
   refine (cellEquiv_changeRight_heq_of_hom_eq ((representation B).vertical.unitIso b) rfl
-    (verticalCellEquiv_verticalRepresentation_repIso_hom
-      (@Path.nil B (adjunctionQuiver B) b)) _).trans ?_
+    hb _).trans ?_
   refine (cellEquiv_changeLeft_heq_of_inv_eq ((representation B).vertical.unitIso a) rfl
-    (verticalCellEquiv_verticalRepresentation_repIso_inv
-      (@Path.nil B (adjunctionQuiver B) a)) _).trans ?_
+    ha _).trans ?_
   exact heq_of_eq (cellEquiv_vId _)
 
 /-- Represented horizontal pasting evaluates to the usual pasting, with no remaining
