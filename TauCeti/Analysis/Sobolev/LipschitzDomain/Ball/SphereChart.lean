@@ -196,6 +196,7 @@ theorem unitSphereChart_apply_self (ν : E) (hν : ‖ν‖ = 1) : unitSphereCha
   simp [unitSphereChart]
 
 /-- The first coordinate of `z` in the rigid coordinates at `ν` is `1 - ⟪z, ν⟫`. -/
+@[simp]
 theorem unitSphereChart_apply_fst (ν : E) (hν : ‖ν‖ = 1) (z : E) :
     (unitSphereChart ν hν z).fst = 1 - ⟪z, ν⟫_ℝ := by
   have h := congrArg (⟪·, ν⟫_ℝ) ((unitSphereChart ν hν).symm_apply_apply z)
@@ -206,6 +207,7 @@ theorem unitSphereChart_apply_fst (ν : E) (hν : ‖ν‖ = 1) (z : E) :
   linarith
 
 /-- The linear part of the rigid coordinates at `ν` sends `ν` to `(-1, 0)`. -/
+@[simp]
 theorem unitSphereChart_linearIsometryEquiv_apply_self (ν : E) (hν : ‖ν‖ = 1) :
     (unitSphereChart ν hν).linearIsometryEquiv ν = WithLp.toLp 2 ((-1 : ℝ), 0) := by
   set e := unitSphereChart ν hν
