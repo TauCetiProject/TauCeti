@@ -7,15 +7,22 @@ module
 
 public import Mathlib.Basic.Real.Sign
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
+public import Mathlib.MeasureTheory.Integral.IntegrableOn
+import Mathlib.MeasureTheory.Group.Integral
 
 /-!
-# Measurability of the real sign function
+# Measurability of the real sign function and integrability of odd extensions
 
 The real sign function is measurable, so it can be composed with measurable real-valued
 parameters even at their zeros.
+
+The odd extension `x ↦ sign x • f |x|` of a function `f` that is integrable on `(0, ∞)` is
+integrable on the real line (`MeasureTheory.IntegrableOn.sign_smul_comp_abs`).
 -/
 
 public section
+
+open MeasureTheory Set
 
 namespace TauCeti
 
@@ -27,3 +34,16 @@ theorem measurable_real_sign : Measurable Real.sign := by
     (Measurable.ite (by measurability) measurable_const measurable_const)
 
 end TauCeti
+
+/-- The odd extension `x ↦ sign x • f |x|` of a function that is integrable on the positive
+half-line is integrable on the whole real line, for any reflection-invariant measure. The value
+at `0` is `0`, so an atom at the origin does no harm. -/
+theorem MeasureTheory.IntegrableOn.sign_smul_comp_abs {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {μ : Measure ℝ} [μ.IsNegInvariant] {f : ℝ → E}
+    (hf : IntegrableOn f (Ioi 0) μ) : Integrable (fun x : ℝ ↦ Real.sign x • f |x|) μ := by
+  have hi : Integrable ((Ioi 0).indicator f) μ := hf.integrable_indicator measurableSet_Ioi
+  refine (hi.sub hi.comp_neg).congr (.of_forall fun x ↦ ?_)
+  rcases lt_trichotomy x 0 with hx | rfl | hx
+  · simp [hx, hx.not_gt, Real.sign_of_neg hx, abs_of_neg hx]
+  · simp
+  · simp [hx, hx.not_gt, Real.sign_of_pos hx, abs_of_pos hx]
