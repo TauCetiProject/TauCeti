@@ -247,18 +247,16 @@ theorem d_mod_eight : P.d % 8 = 7 := by
 /-- `d` is odd. -/
 theorem odd_d : Odd P.d := Nat.odd_iff.2 (by have := P.d_mod_eight; omega)
 
-/-- `d > 64`: indeed `1680 ≤ q₀ ≤ 2 (d + 1)`. -/
-theorem sixty_four_lt_d : 64 < P.d := by
-  have h₁ := P.le_q₀
-  have h₂ := Nat.le_of_dvd (by omega) P.q₀_dvd_two_mul_d_add_one
-  omega
-
 /-- `d ≥ 839`: indeed `1680 ≤ q₀ ≤ 2 (d + 1)`, so `d + 1 ≥ 840`. This is the sharp form of
 `sixty_four_lt_d` at the widened modulus `1680`; equality holds at `q₀ = 1680`, `d = 839`. -/
 theorem eight_hundred_thirty_nine_le_d : 839 ≤ P.d := by
   have h₁ := P.le_q₀
   have h₂ := Nat.le_of_dvd (by omega) P.q₀_dvd_two_mul_d_add_one
   omega
+
+/-- `d > 64`: indeed `1680 ≤ q₀ ≤ 2 (d + 1)`. -/
+theorem sixty_four_lt_d : 64 < P.d :=
+  (by decide : 64 < 839).trans_le P.eight_hundred_thirty_nine_le_d
 
 /-- `2 ^ (s + 1) ∣ q₁ s`. -/
 theorem two_pow_succ_dvd_q₁ (s : ℕ) : 2 ^ (s + 1) ∣ P.q₁ s := by
@@ -365,8 +363,7 @@ theorem thirteen_le_of_legendreSym_ne_one (h₁₁ : legendreSym P.d 11 = 1) {n 
   have hle := P.eleven_le_of_legendreSym_ne_one hn hχ
   obtain rfl | rfl : n = 11 ∨ n = 12 := by omega
   · exact hχ (by exact_mod_cast h₁₁)
-  · exact hχ (P.legendreSym_eq_one_of_dvd_q₁
-      ((by decide : 12 ∣ 5040).trans (P.five_thousand_forty_dvd_q₁ 0)))
+  · exact hχ (P.legendreSym_eq_one_of_dvd_q₁ (P.twelve_dvd_q₁ 0))
 
 /-- `q₁ s` is prime to `d`. -/
 theorem coprime_q₁_d (s : ℕ) : (P.q₁ s).Coprime P.d := by
