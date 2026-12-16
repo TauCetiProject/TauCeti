@@ -15,11 +15,11 @@ public import TauCeti.LinearAlgebra.IntegralLattice.RankOne.Basic
 public import TauCeti.LinearAlgebra.IntegralLattice.Rationalization
 public import TauCeti.LinearAlgebra.IntegralLattice.Unimodular
 public import TauCeti.LinearAlgebra.IntegralLattice.Unit
-import Mathlib.LinearAlgebra.FreeModule.PID
 import TauCeti.AlgebraicGeometry.Modules.Differentials.ProjectiveSpace
+import TauCeti.LinearAlgebra.Dimension.Prod
 
 /-!
-# The Picard lattice of a surface and rational surfaces
+# Picard lattices of the projective plane and point blow-up towers
 
 On an integral projective scheme `X` of dimension at most two over a field `k` with factorial
 local rings whose Picard group `Additive (LineBundleClass X)` is finite and free over `ℤ`, the
@@ -38,11 +38,6 @@ surface intersection pairing defines the **Picard lattice** `picardLattice k hdi
 * `TauCeti.AlgebraicGeometry.Chow.picardLatticeBlowupTowerRationalIsometry`,
   `TauCeti.AlgebraicGeometry.Chow.finrank_picard_add_canonical_self_of_isRegularPointTower`:
   point blow-ups yield `Pic(Y) ≅ Pic(X) ⊕ -I_n` and preserve `rank Pic + K²`.
-* `TauCeti.AlgebraicGeometry.Chow.isUnimodular_picardLattice_of_commonRegularPointTower`,
-  `TauCeti.AlgebraicGeometry.Chow.signature_picardLattice_of_commonRegularPointTower`,
-  `TauCeti.AlgebraicGeometry.Chow.finrank_picard_add_canonical_self_of_commonRegularPointTower`:
-  rational surfaces have unimodular `Pic(Y)` of signature `(1, 0, rank - 1)` and
-  `rank Pic(Y) + K_Y² = 10`.
 -/
 
 public section
@@ -253,16 +248,20 @@ theorem moduleFinite_picard_of_isRegularPointTower {X Y : Scheme.{u}} {n : ℕ} 
     Module.Finite ℤ (Additive (LineBundleClass Y)) :=
   Module.Finite.equiv hT.picardEquiv.toIntLinearEquiv
 
-/-- A regular point tower of length `n` increases the Picard rank by `n`. -/
+/-- A regular point tower of length `n` increases the rank of a finitely generated base Picard
+group by `n`. -/
 theorem finrank_picard_of_isRegularPointTower {X Y : Scheme.{u}} {n : ℕ} [IsIntegral X]
     [IsNoetherian X] [IsRegular X] {T : BlowupTower X n Y}
-    (hT : BlowupTower.IsRegularPointTower X T) [Module.Free ℤ (Additive (LineBundleClass X))]
+    (hT : BlowupTower.IsRegularPointTower X T)
     [Module.Finite ℤ (Additive (LineBundleClass X))] :
     Module.finrank ℤ (Additive (LineBundleClass Y)) =
       Module.finrank ℤ (Additive (LineBundleClass X)) + n := by
-  have := moduleFree_picard_of_isRegularPointTower hT
-  have := moduleFinite_picard_of_isRegularPointTower hT
-  rw [← hT.picardEquiv.toIntLinearEquiv.finrank_eq, Module.finrank_prod, Module.finrank_fin_fun]
+  let e : ULift.{u + 1} (Fin n → ℤ) ≃ₗ[ℤ] (Fin n → ℤ) := ULift.moduleEquiv
+  rw [← hT.picardEquiv.toIntLinearEquiv.finrank_eq,
+    ← ((LinearEquiv.refl ℤ (Additive (LineBundleClass X))).prodCongr e).finrank_eq,
+    Module.finrank_prod_of_hasRankNullity (Module.rank_lt_aleph0 ℤ (Additive (LineBundleClass X)))
+      (Module.rank_lt_aleph0 ℤ (ULift.{u + 1} (Fin n → ℤ))),
+    e.finrank_eq, Module.finrank_fin_fun]
 
 private lemma towerFacts {k : Type u} [Field k] {X Y : Scheme.{u}} {n : ℕ}
     [X.Over (Spec (.of k))] [X.IsProjectiveOver k] [IsIntegral X] [IsRegular X]
@@ -355,7 +354,7 @@ theorem signature_picardLattice_of_isRegularPointTower
 /-- **Invariance of `rank Pic + K²` under rational-centre point blow-ups.** -/
 theorem finrank_picard_add_canonical_self_of_isRegularPointTower
     [SmoothOfRelativeDimension 2 (X ↘ Spec (.of k))]
-    [Module.Free ℤ (Additive (LineBundleClass X))] [Module.Finite ℤ (Additive (LineBundleClass X))]
+    [Module.Finite ℤ (Additive (LineBundleClass X))]
     (hdeg : ∀ i, hT.centreResidueDegree k i = 1) :
     haveI := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
     haveI := T.isProjectiveOver k; haveI := hT.isIntegral; haveI := hT.isRegular
@@ -372,122 +371,5 @@ theorem finrank_picard_add_canonical_self_of_isRegularPointTower
     hT.classIntersectionNumber_canonicalBundle_self_of_centreResidueDegree_eq_one k hdeg]; ring
 
 end BlowupTower
-
-section CommonResolution
-
-variable {k V : Type u} [Field k] [AddCommGroup V] [Module k V] (hV : Module.finrank k V = 3)
-  {Y Z : Scheme.{u}} {m n : ℕ}
-  [Y.Over (Spec (.of k))] [Y.IsProjectiveOver k] [IsIntegral Y] [IsRegular Y]
-  {TY : BlowupTower Y m Z} (hTY : BlowupTower.IsRegularPointTower Y TY)
-  {TP : BlowupTower (Proj (homogeneousSubmodule k V)) n Z}
-  (hTP : BlowupTower.IsRegularPointTower (Proj (homogeneousSubmodule k V)) TP)
-
-include hV hTY hTP
-
-/-- A surface with a common regular point-blowup resolution with `ℙ²` has finite `Pic(Y)`. -/
-theorem moduleFinite_picard_of_commonRegularPointTower :
-    Module.Finite ℤ (Additive (LineBundleClass Y)) := by
-  obtain ⟨_, _, _, _, _, _⟩ := projFacts (k := k) hV
-  have := isNoetherian_of_finiteType (Proj (homogeneousSubmodule k V) ↘ Spec (.of k))
-  have := moduleFinite_picard_of_isRegularPointTower hTP
-  have := isNoetherian_of_finiteType (Y ↘ Spec (.of k))
-  let f : Additive (LineBundleClass Z) →ₗ[ℤ] Additive (LineBundleClass Y) :=
-    (LinearMap.fst ℤ (Additive (LineBundleClass Y)) (Fin m → ℤ)).comp
-      hTY.picardEquiv.symm.toIntLinearEquiv.toLinearMap
-  exact Module.Finite.of_surjective f fun y ↦ ⟨hTY.picardEquiv (y, 0), by
-    simp only [f, LinearMap.coe_comp, LinearMap.fst_apply, LinearEquiv.coe_toLinearMap,
-      AddEquiv.coe_toIntLinearEquiv, Function.comp_apply, AddEquiv.symm_apply_apply]⟩
-
-/-- A surface with a common regular point-blowup resolution with `ℙ²` has free `Pic(Y)`. -/
-theorem moduleFree_picard_of_commonRegularPointTower :
-    Module.Free ℤ (Additive (LineBundleClass Y)) := by
-  obtain ⟨_, _, _, _, _, _⟩ := projFacts (k := k) hV
-  have := isNoetherian_of_finiteType (Proj (homogeneousSubmodule k V) ↘ Spec (.of k))
-  have := moduleFree_picard_of_isRegularPointTower hTP
-  have := moduleFinite_picard_of_commonRegularPointTower hV hTY hTP
-  have : IsNoetherian Y := isNoetherian_of_finiteType (Y ↘ Spec (.of k))
-  let g : Additive (LineBundleClass Y) →ₗ[ℤ] Additive (LineBundleClass Z) :=
-    hTY.picardEquiv.toIntLinearEquiv.toLinearMap.comp
-      (LinearMap.inl ℤ (Additive (LineBundleClass Y)) (Fin m → ℤ))
-  have hg : Function.Injective g := fun a b hab ↦
-    (Prod.ext_iff.mp (hTY.picardEquiv.injective hab)).1
-  have : Module.IsTorsionFree ℤ (Additive (LineBundleClass Y)) :=
-    ⟨fun {c hc a b hab} ↦ hg (smul_right_injective (Additive (LineBundleClass Z)) hc.ne_zero
-      (by simpa only [map_smul] using congrArg g hab))⟩
-  exact Module.free_of_finite_type_torsion_free'
-
-private lemma commonFacts : Module.Free ℤ (Additive (LineBundleClass Y)) ∧
-    Module.Finite ℤ (Additive (LineBundleClass Y)) :=
-  ⟨moduleFree_picard_of_commonRegularPointTower hV hTY hTP,
-    moduleFinite_picard_of_commonRegularPointTower hV hTY hTP⟩
-
-variable [Z.Over (Spec (.of k))] [TY.toBase.IsOver (Spec (.of k))] [TP.toBase.IsOver (Spec (.of k))]
-
-/-- **Unimodularity of the Picard lattice of a rational surface.** -/
-theorem isUnimodular_picardLattice_of_commonRegularPointTower (hdimY : topologicalKrullDim Y ≤ 2)
-    (hdegY : ∀ i, hTY.centreResidueDegree k i = 1)
-    (hdegP : ∀ i, hTP.centreResidueDegree k i = 1) :
-    haveI := moduleFree_picard_of_commonRegularPointTower hV hTY hTP
-    haveI := moduleFinite_picard_of_commonRegularPointTower hV hTY hTP
-    (picardLattice k hdimY).IsUnimodular := by
-  obtain ⟨_, _, _, _, _, _⟩ := projFacts (k := k) hV; obtain ⟨_, _⟩ := commonFacts hV hTY hTP
-  have := hTP.isIntegral
-  have := hTP.smoothOfRelativeDimension_of_centreResidueDegree_eq_one k hdegP
-  have hdimZ : topologicalKrullDim Z ≤ 2 :=
-    (topologicalKrullDim_eq_of_smoothOfRelativeDimension (Z ↘ Spec (.of k))).le
-  rw [← isUnimodular_picardLattice_iff_of_isRegularPointTower hTY hdimY hdimZ hdegY,
-    isUnimodular_picardLattice_iff_of_isRegularPointTower hTP
-      (topologicalKrullDim_proj_le_of_finrank_eq_succ hV) hdimZ hdegP]
-  exact isUnimodular_picardLattice_projectivePlane hV
-
-/-- **Hodge-index signature of a rational surface.** Signature is `(1, 0, rank Pic(Y) - 1)`. -/
-theorem signature_picardLattice_of_commonRegularPointTower (hdimY : topologicalKrullDim Y ≤ 2)
-    (hdegY : ∀ i, hTY.centreResidueDegree k i = 1)
-    (hdegP : ∀ i, hTP.centreResidueDegree k i = 1) :
-    haveI := moduleFree_picard_of_commonRegularPointTower hV hTY hTP
-    haveI := moduleFinite_picard_of_commonRegularPointTower hV hTY hTP
-    (picardLattice k hdimY).signature =
-      (1, 0, Module.finrank ℤ (Additive (LineBundleClass Y)) - 1) := by
-  obtain ⟨_, _, _, _, _, _⟩ := projFacts (k := k) hV; obtain ⟨_, _⟩ := commonFacts hV hTY hTP
-  have := hTP.isIntegral
-  have := hTP.smoothOfRelativeDimension_of_centreResidueDegree_eq_one k hdegP
-  have hdimZ : topologicalKrullDim Z ≤ 2 :=
-    (topologicalKrullDim_eq_of_smoothOfRelativeDimension (Z ↘ Spec (.of k))).le
-  have hZ1 := signature_picardLattice_of_isRegularPointTower hTY hdimY hdimZ hdegY
-  have hZ2 := signature_picardLattice_of_isRegularPointTower hTP
-    (topologicalKrullDim_proj_le_of_finrank_eq_succ hV) hdimZ hdegP
-  have hP := signature_picardLattice_projectivePlane hV
-  have hsum := (picardLattice k hdimY).signature_sum_eq_finrank
-  rw [← (picardLattice k hdimY).finrank_carrier, finrank_picardLattice] at hsum
-  simp only [IntegralLattice.signature, Prod.mk.injEq] at hZ1 hZ2 hP ⊢; omega
-
-/-- Every surface admitting a common rational-centre regular point-blowup resolution with `ℙ²`
-has positive Picard rank. -/
-theorem one_le_finrank_picard_of_commonRegularPointTower (hdimY : topologicalKrullDim Y ≤ 2)
-    (hdegY : ∀ i, hTY.centreResidueDegree k i = 1)
-    (hdegP : ∀ i, hTP.centreResidueDegree k i = 1) :
-    1 ≤ Module.finrank ℤ (Additive (LineBundleClass Y)) := by
-  obtain ⟨_, _⟩ := commonFacts hV hTY hTP
-  have hsig := signature_picardLattice_of_commonRegularPointTower hV hTY hTP hdimY hdegY hdegP
-  have hpos : (picardLattice k hdimY).sigPos = 1 := by
-    simpa [IntegralLattice.signature] using congrArg Prod.fst hsig
-  have hsum := (picardLattice k hdimY).signature_sum_eq_finrank
-  rw [← (picardLattice k hdimY).finrank_carrier, finrank_picardLattice, hpos] at hsum; omega
-
-/-- **Noether's formula on a rational surface.** Every smooth surface admitting a common
-rational-centre regular point-blowup resolution with `ℙ²` satisfies `rank Pic(Y) + K_Y² = 10`. -/
-theorem finrank_picard_add_canonical_self_of_commonRegularPointTower
-    [SmoothOfRelativeDimension 2 (Y ↘ Spec (.of k))]
-    (hdegY : ∀ i, hTY.centreResidueDegree k i = 1)
-    (hdegP : ∀ i, hTP.centreResidueDegree k i = 1) :
-    (Module.finrank ℤ (Additive (LineBundleClass Y)) : ℤ) +
-      classIntersectionNumber k Y (LineBundleClass.mk (Y.canonicalBundle k 2))
-        (LineBundleClass.mk (Y.canonicalBundle k 2)) = 10 := by
-  obtain ⟨_, _, _, _, _, _⟩ := projFacts (k := k) hV; obtain ⟨_, _⟩ := commonFacts hV hTY hTP
-  have h1 := finrank_picard_add_canonical_self_of_isRegularPointTower hTY hdegY
-  have h2 := finrank_picard_add_canonical_self_of_isRegularPointTower hTP hdegP
-  have h3 := finrank_picard_add_canonical_self_projectivePlane hV; omega
-
-end CommonResolution
 
 end TauCeti.AlgebraicGeometry.Chow

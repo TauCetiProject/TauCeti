@@ -21,11 +21,12 @@ import TauCeti.AlgebraicGeometry.RationalPoint.AlgClosed
 
 For a regular point tower `T : BlowupTower X n Y` on a Noetherian regular integral scheme `X`:
 
-* `IsRegularPointTower.picardEquiv` gives `Pic(Y) ≃+ Pic(X) × ℤⁿ` via
+* `IsRegularPointTower.picardEquiv` gives `Pic(X) × ℤⁿ ≃+ Pic(Y)` via
   `(a, c) ↦ T.toBase^* a + ∑ i, c i • Eᵢ`;
-* over a field `k` with `X` projective over `k`, `classIntersectionNumber_picardHom` identifies the
-  intersection form on `Y` with the orthogonal sum of the form on `X` and `n` diagonal summands
-  `-[κ(pᵢ) : k]`;
+* over a field `k` with `X` projective over `k`, `classIntersectionNumber_picardHom` compares the
+  truncated Euler-characteristic expressions on `X` and `Y`. When both schemes have dimension at
+  most two, this identifies the intersection form on `Y` with the orthogonal sum of the form on
+  `X` and `n` diagonal summands `-[κ(pᵢ) : k]`;
 * when every centre has residue degree one (`centreResidueDegree_eq_one_of_isAlgClosed` when `k` is
   algebraically closed), `Y` stays smooth of relative dimension two,
   `K_Y = T.toBase^* K_X + ∑ i, Eᵢ`, and `K_Y² = K_X² - n`.
@@ -126,7 +127,7 @@ private theorem eq_of_vanishingIdeal_closure_singleton_eq {p q : Y}
   exact Set.singleton_eq_singleton_iff.mp hsup
 
 /-- The residue degree `[κ(pᵢ) : k]` of the `i`-th centre of a regular point tower over a
-field `k`. -/
+field `k`, with value zero for an infinite residue-field extension. -/
 noncomputable def centreResidueDegree (k : Type u) [Field k] [X.Over (Spec (.of k))] :
     {n : ℕ} → {Y : Scheme.{u}} → {T : BlowupTower X n Y} → IsRegularPointTower X T → Fin n → ℕ
   | _, _, .nil, _ => Fin.elim0
@@ -145,7 +146,8 @@ theorem centreResidueDegree_snoc_castSucc (k : Type u) [Field k] [X.Over (Spec (
   Fin.snoc_castSucc _ _ i
 
 /-- On a `snoc` regular point tower, the last centre residue degree is the residue degree of
-the final blown-up closed point over `k`. -/
+the final blown-up closed point over `k`, with value zero for an infinite residue-field
+extension. -/
 @[simp]
 theorem centreResidueDegree_snoc_last (k : Type u) [Field k] [X.Over (Spec (.of k))]
     {T : BlowupTower X n Y} (hT : IsRegularPointTower X T) {p : Y} (hp : IsClosed ({p} : Set Y))
@@ -184,10 +186,6 @@ private def prodSnocEquiv (A : Type*) (n : ℕ) :
     exact Prod.ext (Prod.ext rfl (funext fun i ↦ by
       simpa only [Function.comp_apply] using Fin.snoc_castSucc _ _ i)) (by simp)
 
-private theorem ker_fromSpecResidueField_eq_vanishingIdeal {p : Y} :
-    (Y.fromSpecResidueField p).ker = vanishingIdeal ⟨closure {p}, isClosed_closure⟩ := by
-  rw [Scheme.Hom.ker_eq_vanishingIdeal_closure_range, Scheme.range_fromSpecResidueField]; rfl
-
 private theorem bijective_picardHom_snoc_of_ker [IsIntegral Y] [IsNoetherian Y] [IsRegular Y]
     (T : BlowupTower X n Y) (ih : Function.Bijective T.picardHom) {p : Y}
     (hp : IsClosed ({p} : Set Y)) (hdim : ringKrullDim (Y.presheaf.stalk p) = 2)
@@ -215,10 +213,11 @@ theorem bijective_picardHom [IsIntegral X] [IsNoetherian X] [IsRegular X]
   | @snoc n Y T hT p hp _ hdim ih =>
     have := hT.isIntegral; have := hT.isRegular
     have : IsNoetherian Y := isNoetherian_of_finiteType T.toBase
-    exact bijective_picardHom_snoc_of_ker T ih hp hdim _ ker_fromSpecResidueField_eq_vanishingIdeal
+    exact bijective_picardHom_snoc_of_ker T ih hp hdim _
+      (Scheme.ker_fromSpecResidueField_eq_vanishingIdeal p)
 
 /-- **The Picard equivalence of a regular point tower.** On a Noetherian regular integral
-scheme `X`, `Pic(Y) ≃+ Pic(X) × ℤⁿ` via `(a, c) ↦ T.toBase^* a + ∑ i, c i • Eᵢ`. -/
+scheme `X`, `Pic(X) × ℤⁿ ≃+ Pic(Y)` via `(a, c) ↦ T.toBase^* a + ∑ i, c i • Eᵢ`. -/
 def picardEquiv [IsIntegral X] [IsNoetherian X] [IsRegular X] {T : BlowupTower X n Y}
     (hT : IsRegularPointTower X T) :
     Additive (LineBundleClass X) × (Fin n → ℤ) ≃+ Additive (LineBundleClass Y) :=
@@ -261,9 +260,10 @@ private theorem classIntersectionNumber_snoc_of_ker [Y.Over (Spec (.of k))]
   subst hI
   exact Chow.classIntersectionNumber_pointBlowup k hp hdim u v c d
 
-/-- **Intersection form of a regular point tower.** Over a field `k`, for a regular point tower
-`T : BlowupTower X n Y` on a projective regular integral scheme `X`, the surface intersection
-form on `Y` is the orthogonal sum of the form on `X` and `n` diagonal summands `-[κ(pᵢ) : k]`. -/
+/-- The truncated Euler-characteristic expression on `Y` in the coordinates of `T.picardHom`
+is the expression on `X` minus the diagonal contribution weighted by the centre residue degrees.
+When `X` and `Y` have dimension at most two, this gives the orthogonal sum formula for their
+intersection forms. -/
 theorem classIntersectionNumber_picardHom [X.IsProjectiveOver k] [IsIntegral X] [IsRegular X]
     {T : BlowupTower X n Y} (hT : IsRegularPointTower X T)
     [hY : Y.Over (Spec (.of k))] [T.toBase.IsOver (Spec (.of k))]
@@ -287,7 +287,7 @@ theorem classIntersectionNumber_picardHom [X.IsProjectiveOver k] [IsIntegral X] 
     have hcomp : (vanishingIdeal ⟨closure {p}, isClosed_closure⟩).blowupToBase.IsOver
         (Spec (.of k)) := ⟨by rw [← h.comp_over, toBase_snoc, Category.assoc]; rfl⟩
     have hstep := classIntersectionNumber_snoc_of_ker k hp hdim _
-      ker_fromSpecResidueField_eq_vanishingIdeal
+      (Scheme.ker_fromSpecResidueField_eq_vanishingIdeal p)
       (T.picardHom (a.1, a.2 ∘ Fin.castSucc)).toMul
       (T.picardHom (b.1, b.2 ∘ Fin.castSucc)).toMul (a.2 (Fin.last n)) (b.2 (Fin.last n))
     rw [← picardHom_snoc_toMul, ← picardHom_snoc_toMul] at hstep
@@ -296,7 +296,8 @@ theorem classIntersectionNumber_picardHom [X.IsProjectiveOver k] [IsIntegral X] 
     simp only [centreResidueDegree, Fin.snoc_castSucc, Function.comp_apply]
     exact (sub_add_eq_sub_sub _ _ _).symm
 
-/-- The intersection pairing of `Y` read through `hT.picardEquiv`. -/
+/-- The truncated Euler-characteristic expression on `Y` read through `hT.picardEquiv`.
+In dimension at most two this is the orthogonal sum formula for the intersection forms. -/
 theorem classIntersectionNumber_picardEquiv [X.IsProjectiveOver k] [IsIntegral X] [IsRegular X]
     {T : BlowupTower X n Y} (hT : IsRegularPointTower X T)
     [Y.Over (Spec (.of k))] [T.toBase.IsOver (Spec (.of k))]
@@ -390,7 +391,7 @@ theorem smoothOfRelativeDimension_of_centreResidueDegree_eq_one
       change (T.toBase ≫ X ↘ Spec (.of k)).residueDegree p = 1
       rw [← centreResidueDegree_snoc_last k hT hp hreg hdim]; exact hdeg (Fin.last n)
     have hsm := smoothOfRelativeDimension_snoc_of_ker k (Y ↘ Spec (.of k)) hp hlast _
-      ker_fromSpecResidueField_eq_vanishingIdeal
+      (Scheme.ker_fromSpecResidueField_eq_vanishingIdeal p)
     have heq := h.comp_over; rw [toBase_snoc, Category.assoc] at heq
     rw [← heq]; exact hsm
 
@@ -402,7 +403,7 @@ private lemma canonicalBundle_snoc_aux {Z : Scheme.{u}} [Z.Over (Spec (.of k))]
     letI : SmoothOfRelativeDimension 2 (I.blowup ↘ Spec (.of k)) := by
       rw [← hOver.comp_over]
       exact smoothOfRelativeDimension_snoc_of_ker k (Z ↘ Spec (.of k)) hp hdeg I
-        (hI ▸ ker_fromSpecResidueField_eq_vanishingIdeal)
+        (hI ▸ Scheme.ker_fromSpecResidueField_eq_vanishingIdeal p)
     LineBundleClass.mk (I.blowup.canonicalBundle k 2) =
       LineBundleClass.pullback I.blowupToBase (LineBundleClass.mk (Z.canonicalBundle k 2)) *
         I.blowupExceptionalClass := by
@@ -413,7 +414,7 @@ private lemma canonicalBundle_snoc_aux {Z : Scheme.{u}} [Z.Over (Spec (.of k))]
       ⟨closure (Set.singleton p), isClosed_closure⟩).blowup ↘ Spec (.of k)) := by
     rw [← hOver.comp_over]
     exact smoothOfRelativeDimension_snoc_of_ker k (Z ↘ Spec (.of k)) hp hdeg _
-      ker_fromSpecResidueField_eq_vanishingIdeal
+      (Scheme.ker_fromSpecResidueField_eq_vanishingIdeal p)
   have hram := ramificationIdealSheaf_blowupToBase_of_smoothOfRelativeDimension (p := p) k hp
   let hE := (vanishingIdeal
     ⟨closure (Set.singleton p), isClosed_closure⟩).isEffectiveCartier_comap_blowupToBase
