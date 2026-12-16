@@ -45,8 +45,7 @@ At the zeros of `θ_n`, `Z` and `ℰ` take Lean's junk values (`Z = 0` there); f
 
 ## Main results
 
-* `TauCeti.jacobiZetaTau_eq`: `Z(u|τ) = θ₄′(ζ)/(θ₃²(0)θ₄(ζ))`, `ζ = u/θ₃²(0|τ)`;
-  `TauCeti.nevilleTheta_n_ne_zero_iff`: `θ_n(u|τ) ≠ 0 ↔ θ₄(ζ|τ) ≠ 0`.
+* `TauCeti.jacobiZetaTau_eq`: `Z(u|τ) = θ₄′(ζ)/(θ₃²(0)θ₄(ζ))`, `ζ = u/θ₃²(0|τ)`.
 * `TauCeti.deriv_jacobiZetaTau_zero`: `Z′(0) = θ₄′′(0)/(θ₃⁴(0)θ₄(0))`;
   `TauCeti.hasDerivAt_jacobiZetaTau`: `Z′(u) = Z′(0) - k² sn²(u)` where `θ_n(u|τ) ≠ 0`.
 * `TauCeti.jacobiZetaTau_zero`, `TauCeti.jacobiEpsilonTau_zero`, `TauCeti.jacobiZetaTau_jacobiK`:
@@ -137,13 +136,6 @@ theorem jacobiZetaTau_eq (τ u : ℂ) :
       ((hasDerivAt_id u).div_const c)).div_const _
   rw [jacobiZetaTau_def, logDeriv_apply, hd.deriv, nevilleTheta_n,
     div_div_div_cancel_right₀ h4, mul_one_div, div_div, mul_comm c]
-
-/-- `θ_n(u|τ) ≠ 0` if and only if `θ₄(u/θ₃²(0|τ)|τ) ≠ 0`, for all `τ` and `u`. -/
-theorem nevilleTheta_n_ne_zero_iff (τ u : ℂ) :
-    nevilleTheta .n τ u ≠ 0 ↔ jacobiThetaFour (u / jacobiThetaThree 0 τ ^ 2) τ ≠ 0 := by
-  rcases le_or_gt τ.im 0 with hτ | hτ
-  · simp [nevilleTheta_undef _ hτ, jacobiThetaFour_undef _ hτ]
-  rw [nevilleTheta_n, div_ne_zero_iff, and_iff_left (jacobiThetaFour_zero_ne_zero hτ)]
 
 /-! ### The derivative of `Z` and of `ℰ` -/
 
