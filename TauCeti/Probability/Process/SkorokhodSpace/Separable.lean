@@ -8,7 +8,6 @@ module
 public import TauCeti.Probability.Process.SkorokhodSpace.StepPath
 public import TauCeti.Probability.Process.SkorokhodSpace.Topology
 
-import TauCeti.Topology.EMetricSpace.Truncated
 import TauCeti.Topology.Order.Cadlag.Jumps
 
 /-!
@@ -19,10 +18,11 @@ family that is dense for the Ethier–Kurtz J1 distance `TauCeti.Cadlag.j1EDist`
 this family from the step paths with finitely many jumps, at times of a countable dense subset of
 `ℝ≥0`, with values in a countable dense subset of `E`; an extended distance is first truncated at
 `1` (`TauCeti.PseudoEMetricSpace.truncatedPseudoMetricSpace`), which induces the same topology and
-leaves `j1EDist` unchanged. The countable dense family gives a `SeparableSpace` instance; together
-with pseudometrizability, it also gives second countability by typeclass inference. Completeness
-of `E` is not needed. This is the separability half of the statement that the Skorokhod space of a
-complete separable extended metric space is Polish.
+leaves `j1EDist` unchanged by `TauCeti.Cadlag.j1EDist_truncatedPseudoMetricSpace`. The countable
+dense family gives a `SeparableSpace` instance; together with pseudometrizability, it also gives
+second countability by typeclass inference. Completeness of `E` is not needed. This is the
+separability half of the statement that the Skorokhod space of a complete separable extended
+metric space is Polish.
 
 A path `x` is approximated as follows. Billingsley's partition lemma cuts `[0, T + 1]` into
 finitely many cells on which `x` varies little; a time change of small log-slope moves the cut
@@ -205,31 +205,6 @@ private theorem exists_countable_forall_exists_j1EDist_lt_of_pseudoMetricSpace
   exact ⟨_, mem_iUnion.2 ⟨v, (fun j ↦ ⟨r j, hr j⟩, fun k ↦ ⟨a k, ha k⟩), rfl⟩, hx.trans_lt hηε⟩
 
 end Approximation
-
-/-- The J1 distance computed from `truncatedPseudoMetricSpace E` agrees with the original one:
-both truncate the state distance before taking the supremum. -/
-private theorem j1EDist_truncatedPseudoMetricSpace [instE : PseudoEMetricSpace E] (x y : Cadlag E) :
-    @j1EDist E (PseudoEMetricSpace.truncatedPseudoMetricSpace E).toPseudoEMetricSpace x y =
-      j1EDist x y := by
-  let tE := PseudoEMetricSpace.truncatedPseudoMetricSpace E
-  have hdist (a b : E) :
-      @edist E tE.toPseudoEMetricSpace.toEDist a b = min (edist a b) 1 := by
-    let _ : PseudoMetricSpace E := tE
-    rw [edist_dist, PseudoEMetricSpace.truncatedPseudoMetricSpace_dist,
-      ENNReal.ofReal_toReal (by simp)]
-  have hmin (d : ℝ≥0∞) : min 1 (min d 1) = min 1 d := by
-    rw [min_comm d 1, ← min_assoc, min_self]
-  have hstop (l : ℝ≥0 ≃o ℝ≥0) (u : ℝ≥0) :
-      @stoppedEDist E tE.toPseudoEMetricSpace x y l u = stoppedEDist x y l u := by
-    have heq (t : ℝ≥0) :
-        min 1 (@edist E tE.toPseudoEMetricSpace.toEDist (x (min t u)) (y (min (l t) u))) =
-          min 1 (edist (x (min t u)) (y (min (l t) u))) := by rw [hdist, hmin]
-    apply le_antisymm
-    · exact (@stoppedEDist_le_iff E tE.toPseudoEMetricSpace x y l u _).2 fun t ↦
-        (heq t).le.trans (min_one_edist_le_stoppedEDist x y l u t)
-    · exact (@stoppedEDist_le_iff E instE x y l u _).2 fun t ↦
-        (heq t).ge.trans (@min_one_edist_le_stoppedEDist E tE.toPseudoEMetricSpace x y l u t)
-  simp only [j1EDist_def, hstop]
 
 /-- **Separability of the Skorokhod space.** For a separable extended pseudometric space `E`, some
 countable family of càdlàg paths `ℝ≥0 → E` is dense for the Ethier–Kurtz J1 distance: every path
