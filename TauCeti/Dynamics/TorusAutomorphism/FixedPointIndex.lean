@@ -17,8 +17,7 @@ import TauCeti.Topology.Instances.AddCircle.Torus
 
 Let `p > 0` and let an integer matrix `A` act on the torus `Tⁿ = ι → AddCircle p` by
 `x ↦ A • x` (`Matrix.smulVecHom`). This file computes Dold's fixed-point index
-`ContinuousMap.globalFixedPointIndex` of this map and of its iterates, degenerate ones included,
-and identifies the fixed-point index zeta function of `x ↦ A • x` with its Lefschetz zeta function.
+`ContinuousMap.globalFixedPointIndex` of this map and of its iterates, degenerate ones included.
 
 **Degenerate maps.** If `det (1 - A) = 0`, the map induced by `1 - A` is not surjective
 (`Matrix.smulVecHom_addCircle_surjective_iff`); for a point `c` outside its image, the affine map
