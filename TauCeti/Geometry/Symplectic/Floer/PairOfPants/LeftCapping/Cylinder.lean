@@ -133,6 +133,23 @@ theorem two_pi_le_cappedBandChart_scale_mul_sqrt (ζ : ℝ × ℝ) :
   rw [cappedBandChart_scale, cappedBandChart_chart, positiveEndChartScale_apply, endCenter_one]
   nlinarith [Real.pi_pos]
 
+/-- **The chart of the capped surface leaves every compact subset as `s → +∞`.** For a compact
+subset `K` of the capped surface there is an `N` such that `φ'_1` misses `K` wherever `s ≥ N`; this
+is the half of `TauCeti.Floer.exists_forall_le_abs_cappedBandChart_chart_notMem` taken by the
+gluing theorems at the input end. -/
+theorem exists_forall_le_fst_cappedBandChart_chart_notMem {K : Set (ℝ × ℝ)}
+    (hKU : K ⊆ cappedDomain) (hK : IsCompact K) :
+    ∃ N, ∀ ζ : ℝ × ℝ, N ≤ ζ.1 → cappedBandChart.chart ζ ∉ K := by
+  obtain ⟨N, hN⟩ := exists_forall_le_abs_cappedBandChart_chart_notMem hKU hK
+  exact ⟨N, fun ζ hζ ↦ hN ζ (hζ.trans (le_abs_self ζ.1))⟩
+
+/-- Read along the chart of the capped surface, the cylindrical weight `ρ` satisfies `1 ≤ r √ρ`,
+for the conformal scale `r = 2π |w - 1|`, since `2π ≤ r √ρ`
+(`TauCeti.Floer.two_pi_le_cappedBandChart_scale_mul_sqrt`). -/
+theorem one_le_cappedBandChart_scale_mul_sqrt (ζ : ℝ × ℝ) :
+    1 ≤ cappedBandChart.scale ζ * √(cappedCylindricalWeight (cappedBandChart.chart ζ)) := by
+  linarith [two_pi_le_cappedBandChart_scale_mul_sqrt ζ, Real.two_le_pi]
+
 /-- Read along the chart of the capped surface, the cylindrical weight `ρ` satisfies
 `r √ρ ≤ 8π`, for the conformal scale `r = 2π |w - 1|`: `|w - 1|² ρ ≤ 10`. -/
 theorem cappedBandChart_scale_mul_sqrt_le (ζ : ℝ × ℝ) :
