@@ -230,14 +230,20 @@ theorem isFractionRing_holomorphyRing_setOf_mem (hF : IsFunctionField k F) {x : 
   exact isFractionRing_holomorphyRing hF
     ⟨P, fun h ↦ (P.mem_integers_iff_ord_nonneg.mp h).not_gt hP⟩
 
-/-- **`F` is the field of fractions of the semilocal ring at the poles of `x`**, for `x`
-transcendental over `k`: the functions regular at every pole of `x` have `F` as fraction field,
-since `x` has a zero, which lies outside the poles of `x`. -/
-theorem isFractionRing_holomorphyRing_compl_setOf_mem (hF : IsFunctionField k F) {x : F}
-    (hx : Transcendental k x) :
+/-- **`F` is the field of fractions of the semilocal ring at the poles of `x`**: the functions
+regular at every pole of `x` have `F` as fraction field, since `x` is regular at some place. For
+`x` transcendental over `k` that place is a zero of `x`; for `x` algebraic, `x` is regular at every
+place. -/
+theorem isFractionRing_holomorphyRing_compl_setOf_mem (hF : IsFunctionField k F) {x : F} :
     IsFractionRing ↥(holomorphyRing {P : Place k F | x ∈ P.integers}ᶜ) F := by
-  obtain ⟨P, hP⟩ := Place.exists_ord_pos hF hx
-  exact isFractionRing_holomorphyRing hF ⟨P, by simpa using P.mem_integers_iff_ord_nonneg.mpr hP.le⟩
+  refine isFractionRing_holomorphyRing hF ?_
+  rw [compl_compl]
+  by_cases hx : Transcendental k x
+  · obtain ⟨P, hP⟩ := Place.exists_ord_pos hF hx
+    exact ⟨P, P.mem_integers_iff_ord_nonneg.mpr hP.le⟩
+  · obtain ⟨P⟩ := Place.nonempty hF
+    exact ⟨P, P.mem_integers_of_isIntegral P.algebraMap_mem_integers
+      (not_not.mp hx).isIntegral⟩
 
 /-! ### Clearing poles by a power of a function -/
 
