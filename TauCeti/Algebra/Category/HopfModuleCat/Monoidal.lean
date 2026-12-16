@@ -40,6 +40,8 @@ form a full monoidal subcategory, whose structure is installed in
   monomorphisms.
 * `TauCeti.HopfModuleCat.tensor_ext`, `tensorHom_tmul`, `associator_hom_tmul`,
   `leftUnitor_hom_tmul`, `rightUnitor_hom_tmul`: the monoidal structure on pure tensors.
+* `TauCeti.HopfModuleCat.tensorEquiv_whiskerLeft_hom`, `tensorEquiv_whiskerRight_hom`: under
+  `BialgebraModule.tensorEquiv`, whiskering is `LinearMap.lTensor` or `LinearMap.rTensor` over `k`.
 
 ## References
 
@@ -96,6 +98,20 @@ theorem whiskerLeft_hom (g : N ⟶ N') :
 /-- Right whiskering tensors the underlying intertwiner with the identity on the right. -/
 theorem whiskerRight_hom (f : M ⟶ M') :
     (f ▷ N).hom = tensorMap k H f.hom LinearMap.id := (rfl)
+
+/-- Under `tensorEquiv`, left whiskering is `LinearMap.lTensor` over `k`. -/
+@[simp]
+theorem tensorEquiv_whiskerLeft_hom (g : N ⟶ N') (x : Tensor k H M N) :
+    tensorEquiv k H M N' ((M ◁ g).hom x) =
+      (g.hom.restrictScalars k).lTensor M (tensorEquiv k H M N x) := by
+  rw [whiskerLeft_hom, tensorEquiv_tensorMap, LinearMap.lTensor_def, LinearMap.restrictScalars_id]
+
+/-- Under `tensorEquiv`, right whiskering is `LinearMap.rTensor` over `k`. -/
+@[simp]
+theorem tensorEquiv_whiskerRight_hom (f : M ⟶ M') (x : Tensor k H M N) :
+    tensorEquiv k H M' N ((f ▷ N).hom x) =
+      (f.hom.restrictScalars k).rTensor N (tensorEquiv k H M N x) := by
+  rw [whiskerRight_hom, tensorEquiv_tensorMap, LinearMap.rTensor_def, LinearMap.restrictScalars_id]
 
 /-- The associator is the reassociation equivalence `BialgebraModule.assoc`. -/
 theorem associator_hom_hom : (α_ M N P).hom.hom = (assoc k H M N P).toLinearMap := (rfl)
@@ -243,14 +259,11 @@ instance preservesMonomorphisms_tensorLeft (M : HopfModuleCat k H) :
     (tensorLeft M).PreservesMonomorphisms where
   preserves {X Y} f hf := by
     rw [ModuleCat.mono_iff_injective] at hf ⊢
-    -- Under `tensorEquiv`, the map `M ◁ f` is `M ⊗ f` over `k`.
-    have key (z : Tensor k H M X) : tensorEquiv k H M Y ((M ◁ f).hom z) =
-        (f.hom.restrictScalars k).lTensor M (tensorEquiv k H M X z) :=
-      by rw [whiskerLeft_hom, tensorEquiv_tensorMap]; rfl
     intro x y hxy
     refine (tensorEquiv k H M X).injective ?_
     exact Module.Flat.lTensor_preserves_injective_linearMap _ hf
-      ((key x).symm.trans ((congrArg _ hxy).trans (key y)))
+      ((tensorEquiv_whiskerLeft_hom f x).symm.trans
+        ((congrArg _ hxy).trans (tensorEquiv_whiskerLeft_hom f y)))
 
 /-- Tensoring on the right with a module preserves monomorphisms, since every module is flat over
 the field `k`. -/
@@ -258,14 +271,11 @@ instance preservesMonomorphisms_tensorRight (M : HopfModuleCat k H) :
     (tensorRight M).PreservesMonomorphisms where
   preserves {X Y} f hf := by
     rw [ModuleCat.mono_iff_injective] at hf ⊢
-    -- Under `tensorEquiv`, the map `f ▷ M` is `f ⊗ M` over `k`.
-    have key (z : Tensor k H X M) : tensorEquiv k H Y M ((f ▷ M).hom z) =
-        (f.hom.restrictScalars k).rTensor M (tensorEquiv k H X M z) :=
-      by rw [whiskerRight_hom, tensorEquiv_tensorMap]; rfl
     intro x y hxy
     refine (tensorEquiv k H X M).injective ?_
     exact Module.Flat.rTensor_preserves_injective_linearMap _ hf
-      ((key x).symm.trans ((congrArg _ hxy).trans (key y)))
+      ((tensorEquiv_whiskerRight_hom f x).symm.trans
+        ((congrArg _ hxy).trans (tensorEquiv_whiskerRight_hom f y)))
 
 end HopfModuleCat
 
