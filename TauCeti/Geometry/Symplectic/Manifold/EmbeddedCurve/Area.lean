@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 public import TauCeti.Geometry.Manifold.SmoothSingular.FundamentalClass
 public import TauCeti.Geometry.Symplectic.Manifold.ComassBound
 public import TauCeti.Geometry.Symplectic.Manifold.CurvePairing
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
 import TauCeti.Geometry.Manifold.ChartedSpace
+import TauCeti.Geometry.Manifold.Immersion.Differential
 import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Regularity
 import TauCeti.Topology.Perfect
 
@@ -28,7 +30,8 @@ function. This file supplies that area for the actual embedded curves.
 
 * **Regularity.** The parametrization of an embedded pseudoholomorphic curve is only assumed to be
   a `C¹` immersion; by elliptic regularity it is smooth
-  (`TauCeti.EmbeddedPseudoholomorphicCurve.contMDiff`).
+  (`TauCeti.EmbeddedPseudoholomorphicCurve.contMDiff`), so it is a smooth embedding
+  (`TauCeti.EmbeddedPseudoholomorphicCurve.toSmoothEmbedding`).
 * **The area integral is positive.** Since the frames `(e, i e)` of `Σ` are positive for its
   complex orientation, and `u^* σ(e, i e) = σ(du e, J du e) > 0` because `u` is a
   `J`-holomorphic immersion, the integral `∫_Σ u^* σ` over the complex-oriented surface is
@@ -99,6 +102,33 @@ pseudoholomorphic curve, a `C¹` immersion which is holomorphic for the smooth a
 structure `J`, is smooth, by elliptic regularity. -/
 theorem contMDiff : ContMDiff 𝓘(ℝ, ℂ) I ∞ C.toFun :=
   C.isPseudoholomorphic.contMDiff C.isImmersion.contMDiff
+
+section SmoothEmbedding
+
+variable [T2Space X]
+
+/-- **An embedded pseudoholomorphic curve is a smooth embedding.** Its parametrization, a `C¹`
+embedding which is smooth by elliptic regularity, as a smooth embedding of the underlying real
+surface. -/
+def toSmoothEmbedding : SmoothEmbedding 𝓘(ℝ, ℂ) I ∞ C.carrier X where
+  toContMDiffMap := ⟨C.toFun, C.contMDiff⟩
+  isSmoothEmbedding_toFun :=
+    -- The parametrizing Riemann surface, as a real smooth surface.
+    haveI := IsManifold.restrictScalars ℝ C.isManifold
+    ⟨C.contMDiff.isImmersion_of_injective_mfderiv (by simp)
+      (C.isImmersion.mfderiv_injective one_ne_zero), C.isSmoothEmbedding.isEmbedding⟩
+
+@[simp]
+theorem coe_toSmoothEmbedding : ⇑C.toSmoothEmbedding = C.toFun := (rfl)
+
+/-- The smooth embedding of an embedded pseudoholomorphic curve is pseudoholomorphic for the
+complex structure of its Riemann surface. -/
+theorem isPseudoholomorphic_toSmoothEmbedding :
+    IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ C.carrier) J
+      C.toSmoothEmbedding :=
+  C.isPseudoholomorphic
+
+end SmoothEmbedding
 
 /-- **The area integral of an embedded curve is positive.** If the two-form `σ` tames `J`, the
 integral `∫_Σ u^* σ` of its pullback along an embedded pseudoholomorphic curve `u : Σ → X`, over

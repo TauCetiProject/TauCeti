@@ -253,7 +253,6 @@ theorem mem_normalCone_iff_edgeBasis [Finite ι] (hx : IsSmoothVertex i u c x)
     B.ext fun j ↦ by
       rw [ContinuousLinearMap.coe_coe, hB, hx.edgeBasis_apply, Module.Basis.coord_apply, ← hB j,
         Module.Basis.repr_self, Finsupp.single_apply]
-      exact if_congr eq_comm rfl rfl
   have hcone : normalCone i u c x = PointedCone.hull ℝ (range B) := by
     rw [normalCone_def]
     congr 1

@@ -150,7 +150,7 @@ theorem sdRealizationHomeomorph_toTopObjMk {n d : ℕ}
         (faceOrderIso n t) = (StdSimplex.subBarycenter t.finset t.nonempty).weights := by
     ext a
     simp [faceBarycenter_apply, faceOrderIso, StdSimplex.weights_subBarycenter,
-      Finsupp.single_apply, Finset.sum_ite_eq']
+      Finsupp.single_apply]
   apply StdSimplex.ext
   rw [sdRealizationHomeomorph_weights, Finsupp.linearCombination_mapDomain]
   rw [← Finsupp.lmapDomain_apply ℝ ℝ ULift.down,

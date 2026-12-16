@@ -133,7 +133,7 @@ private theorem energyFormH1_eq_setIntegral_inner_smul
   rw [energyFormH1_ofTestFunctionₗ_eq_neg_sub_of_hasWeakLineDerivOn
       (fun i j => (hA i j).of_le (by simp)) hd φ,
     energyFormH1_ofTestFunctionₗ_eq_neg_setIntegral_of_hasWeakLineDerivOn hA hD']
-  simp only [fderiv_fun_const, Pi.zero_apply, zero_apply, zero_mul, zero_add,
+  simp only [fderiv_fun_const, zero_apply, zero_mul, zero_add,
     EuclideanSpace.basisFun_apply]
   -- The energy form with zero coefficients vanishes.
   have h0 : energyFormH1 (fun _ => Matrix.of fun _ _ => (0 : ℝ)) 0 0 (Wkp.lowerOrder 1 u)
