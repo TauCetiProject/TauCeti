@@ -28,6 +28,8 @@ conjugate; Plancherel in the form above is Parseval for `conj f`, whose `L²` no
 
 ## Main results
 
+* `TauCeti.SU2.integrable_matrixElement_mul_conj`: the products `D^j_{m'm} conj D^{j'}_{n'n}`
+  are integrable.
 * `TauCeti.SU2.integral_matrixElement_mul_conj`: Schur orthogonality of the matrix elements.
 * `TauCeti.SU2.hasSum_plancherel`: the Plancherel formula on `SU(2)` in matrix elements.
 
@@ -50,6 +52,18 @@ open scoped InnerProductSpace ComplexConjugate
 namespace TauCeti
 
 namespace SU2
+
+/-- The product of a matrix element of spin `d / 2` and the conjugate of one of spin `d' / 2` is
+integrable for every measure that is finite on compact sets, such as the normalized Haar measure
+`haarProb SU2`. -/
+theorem integrable_matrixElement_mul_conj (d d' : ℕ) (i k : Fin (d + 1))
+    (i' k' : Fin (d' + 1)) (μ : Measure SU2) [IsFiniteMeasureOnCompacts μ] :
+    Integrable (fun g ↦ matrixElement d i k g * conj (matrixElement d' i' k' g)) μ := by
+  have hc : Continuous fun g ↦ matrixElement d i k g * conj (matrixElement d' i' k' g) := by
+    simp only [matrixElement_eq_conj_matrixCoeff, Complex.conj_conj]
+    exact (Complex.continuous_conj.comp (ContinuousMap.continuous _)).mul
+      (ContinuousMap.continuous _)
+  exact hc.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
 
 /-- **Schur orthogonality of the matrix elements of `SU(2)`.** For the normalized Haar measure,
 `∫ D^j_{m'm} conj D^{j'}_{n'n} = δ_{jj'} δ_{m'n'} δ_{mn} / (2j + 1)`, where `j = d / 2`,
