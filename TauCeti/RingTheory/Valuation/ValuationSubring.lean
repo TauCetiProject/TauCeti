@@ -361,7 +361,7 @@ scoped instance isInvariant_comap {G : Type*} [Group G] [MulSemiringAction G L] 
   ⟨fun x hx ↦ by
     obtain ⟨y, hy⟩ := Algebra.IsInvariant.isInvariant (A := K) (G := G) (x : L)
       fun g ↦ by rw [← coe_smul_of_isInvariantSubring, hx g]
-    exact ⟨⟨y, show algebraMap K L y ∈ A from hy ▸ x.property⟩,
+    exact ⟨⟨y, mem_comap.2 (hy ▸ x.property)⟩,
       Subtype.ext <| (coe_algebraMap_comap _).trans hy⟩⟩
 
 /-- A topological group `G` acts continuously on a `G`-invariant valuation subring `A` with the
