@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Fredholm.Prod
 public import TauCeti.Analysis.Fredholm.Shift
 import Mathlib.Analysis.InnerProductSpace.GramSchmidtOrtho
 import TauCeti.Analysis.InnerProductSpace.LinearIsometry
+import TauCeti.LinearAlgebra.LinearIndependent.Sequence
 
 /-!
 # Range of the Fredholm index
@@ -101,13 +102,9 @@ theorem exists_isFredholm_and_index_eq_self (hE : ¬ FiniteDimensional 𝕜 E) (
     ∃ T : E →L[𝕜] E, T.IsFredholm ∧ T.index = n := by
   -- Orthonormalize a countably infinite linearly independent sequence via Gram–Schmidt, embed
   -- `ℓ²(ℕ, 𝕜)` into `E`, and conjugate `S.prodMap id` across `φ.prodOrthogonalRangeEquiv`.
-  have hinf : (Basis.ofVectorSpaceIndex 𝕜 E).Infinite :=
-    fun hfin ↦ hE (FiniteDimensional.of_finite_basis (Basis.ofVectorSpace 𝕜 E) hfin)
-  let e := hinf.natEmbedding (Basis.ofVectorSpaceIndex 𝕜 E)
-  have hv : Orthonormal 𝕜
-      (InnerProductSpace.gramSchmidtNormed 𝕜 fun k ↦ Basis.ofVectorSpace 𝕜 E (e k)) :=
-    InnerProductSpace.gramSchmidtNormed_orthonormal
-      ((Basis.ofVectorSpace 𝕜 E).linearIndependent.comp _ e.injective)
+  obtain ⟨v, hli⟩ := Module.exists_linearIndependent_nat_of_not_finite hE
+  have hv : Orthonormal 𝕜 (InnerProductSpace.gramSchmidtNormed 𝕜 v) :=
+    InnerProductSpace.gramSchmidtNormed_orthonormal hli
   let φ : ℓ²(ℕ, 𝕜) →ₗᵢ[𝕜] E := hv.orthogonalFamily.linearIsometry
   let eE := φ.prodOrthogonalRangeEquiv
   obtain ⟨S, hS, hind⟩ := lp.exists_isFredholm_and_index_eq 𝕜 2 n
