@@ -16,6 +16,7 @@ import Mathlib.RingTheory.HopkinsLevitzki
 import Mathlib.RingTheory.Polynomial.Basic
 import Mathlib.RingTheory.PowerSeries.Trunc
 import TauCeti.Algebra.Algebra.Tower
+import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.Algebra.Module.GradedModule.Finite
 import TauCeti.Algebra.Module.GradedModule.Generated
 import TauCeti.Algebra.Module.GradedModule.HomogeneousGenerators
@@ -53,7 +54,9 @@ annihilator quotient `A ⧸ Module.annihilator A (ℳ N₁)` is Artinian
 (`TauCeti.isArtinianRing_quotient_annihilator`), reducing the tail to the Artinian case, while if
 every sufficiently high piece has infinite length then all sufficiently high `ENat.toNat`
 coefficients are zero. This series coincides with the genuine length Hilbert series whenever every
-piece has finite length (for instance when `A` is Artinian).
+piece has finite length (for instance when `A` is Artinian). For an `ℕ`-graded module, regrading by
+the integers with vanishing pieces in negative degrees gives the same statement for the series
+starting in degree zero (`TauCeti.GradedModule.exists_hilbertSeries_mul_one_sub_X_pow_nat`).
 
 Translating Mathlib's `Polynomial.hilbertPoly` by `d₀` then supplies the eventual rational Hilbert
 polynomial `P : ℚ[X]` of degree strictly less than `e` agreeing with `Module.length A (ℳ d)` for
@@ -83,6 +86,8 @@ polynomial.
 * `TauCeti.GradedModule.exists_hilbertSeries_mul_one_sub_X_pow`: rational form `h / (1 - X)ᵉ` in
   `ℤ⟦X⟧` of the shifted series of `ENat.toNat` length coefficients over any commutative ring and
   from any starting degree.
+* `TauCeti.GradedModule.exists_hilbertSeries_mul_one_sub_X_pow_nat`: the same for an `ℕ`-graded
+  module, starting in degree zero.
 * `TauCeti.GradedModule.hilbertSerre`: the Hilbert–Serre theorem for finitely generated `ℤ`-graded
   modules over `MvPolynomial σ A` for an Artinian ring `A`.
 * `TauCeti.GradedModule.exists_int_eval_of_eventually_eval_length`: degree bound and integer values
@@ -467,6 +472,45 @@ theorem exists_hilbertSeries_mul_one_sub_X_pow {A : Type u} [CommRing A]
         rw [PowerSeries.coeff_mk, hex (d₀ + n) (by omega), ENat.toNat_top, Nat.cast_zero]
     rw [← hser]
     simp
+
+/-- **Rational Hilbert–Serre series**, for an `ℕ`-graded module. For any commutative ring `A` and
+any finitely generated `ℕ`-graded module `M` over `MvPolynomial σ A` (with `σ` finite), the series
+of `ENat.toNat` length coefficients `(Module.length A (ℳ n)).toNat` multiplied by
+`(1 - X) ^ Fintype.card σ` is a polynomial in `ℤ[X]`. As in
+`TauCeti.GradedModule.exists_hilbertSeries_mul_one_sub_X_pow`, infinite-length pieces
+contribute `0`. -/
+theorem exists_hilbertSeries_mul_one_sub_X_pow_nat {A : Type u} [CommRing A]
+    {σ : Type v} [Fintype σ] {M : Type w} [AddCommGroup M] [Module A M]
+    [Module (MvPolynomial σ A) M] [IsScalarTower A (MvPolynomial σ A) M]
+    [Module.Finite (MvPolynomial σ A) M]
+    (ℳ : ℕ → Submodule A M) [DirectSum.Decomposition ℳ]
+    (hgraded : ∀ (i j : ℕ) (p : MvPolynomial σ A),
+      p ∈ MvPolynomial.homogeneousSubmodule σ A i → ∀ m ∈ ℳ j, p • m ∈ ℳ (j + i)) :
+    ∃ h : Polynomial ℤ,
+      (PowerSeries.mk fun n : ℕ ↦ ((Module.length A (ℳ n)).toNat : ℤ)) *
+        (1 - PowerSeries.X) ^ Fintype.card σ = h.toPowerSeries := by
+  classical
+  -- Regrade by the integers, with vanishing pieces in negative degrees.
+  let ℳ' (d : ℤ) : Submodule A M := ⨆ n : ℕ, ⨆ _ : (n : ℤ) = d, ℳ n
+  let := ((DirectSum.Decomposition.isInternal ℳ).iSup_fiber ((↑) : ℕ → ℤ)).chooseDecomposition
+  have hnat (n : ℕ) : ℳ' n = ℳ n := by simp [ℳ']
+  have hneg {d : ℤ} (hd : d < 0) : ℳ' d = ⊥ := by
+    simp only [ℳ', iSup_eq_bot]
+    intro n hn
+    omega
+  obtain ⟨h, hh⟩ := exists_hilbertSeries_mul_one_sub_X_pow (σ := σ) ℳ' (fun i j p hp m hm ↦ by
+    rcases lt_or_ge j 0 with hj | hj
+    · rw [hneg hj, Submodule.mem_bot] at hm
+      rw [hm, smul_zero]
+      exact zero_mem _
+    · lift j to ℕ using hj
+      rw [hnat] at hm
+      rw [← Nat.cast_add, hnat]
+      exact hgraded i j p hp m hm) 0
+  refine ⟨h, ?_⟩
+  rw [← hh]
+  congr 2 with n
+  rw [zero_add, hnat]
 
 end RationalSeries
 
