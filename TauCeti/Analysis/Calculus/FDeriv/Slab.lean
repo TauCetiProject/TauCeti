@@ -21,7 +21,7 @@ partial derivatives `∂ᵢ u(t, x) = wᵢ(t, x)` in space, with `g` and `wᵢ` 
 one-sided at `t = 0` (`TauCeti.contDiffOn_uncurry_Icc_of_eq_add_integral`).
 
 The proof reflects `u` to negative times: `v(t, x) = u(0, x) + ∫₀ᵗ g(|s|, x) ds`, which is
-`2 u(0, x) − u(−t, x)` for `t < 0`. Its partial derivatives `g(|t|, x)` in time and
+`2 u(0, x) − u(−t, x)` for `−T' ≤ t < 0`. Its partial derivatives `g(|t|, x)` in time and
 `wᵢ(max t 0, x) + wᵢ(0, x) − wᵢ(max (−t) 0, x)` in space are continuous on the open slab
 `(−T', T') × ℝⁿ`, so `v` is `C¹` there by continuous partial derivatives
 (`TauCeti.contDiffOn_one_of_hasDerivAt_prod_single`), and `v = u` on `[0, T] × ℝⁿ`. This is how

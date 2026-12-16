@@ -14,7 +14,7 @@ import TauCeti.Examples.Analysis.PDE.SymmetricHyperbolic.Friedrichs.Scheme
 /-!
 # Checks for existence with `A⁰ = 1`
 
-The checks of README §6.2, for transport `∂ₜu + ∂ₓu = 0` (`transportSystem 1`: `A¹ = 1`,
+Checks of the existence theory for transport `∂ₜu + ∂ₓu = 0` (`transportSystem 1`: `A¹ = 1`,
 `B = 0`, `F = 0`) and the mesh ratio `μ = 1`, so `k = h`:
 
 * The scheme is exact at grid points: the iterates are the translates `u^m(j) = u⁰(j − m)`
@@ -24,10 +24,13 @@ The checks of README §6.2, for transport `∂ₜu + ∂ₓu = 0` (`transportSys
 * For Lipschitz `u₀` the space-time interpolants are within `4 K h` of the exact solution
   (`norm_timeInterp_transport_sub_le`), so they converge to it uniformly
   (`tendstoUniformlyOn_timeInterp_transport`). Hence every subsequential uniform limit, as
-  produced by §6.1 and used in §6.2, is the exact solution `u₀(x − t)`
-  (`eq_transportSolution_of_tendstoUniformlyOn`); no uniqueness theorem is needed.
-* The numerical support bound `R + (T + 1)/μ` dominates the true one `R + |a| (T + 1)` under the
-  CFL condition `μ |a| ≤ 1` (`abs_mul_add_one_le_div`).
+  produced by the compactness theorem `exists_strictMono_tendstoUniformlyOn_friedrichsIter`, equals
+  the translate `u₀(x − t)` (`eq_transportSolution_of_tendstoUniformlyOn`); no uniqueness theorem
+  is needed.
+* The numerical propagation distance `(T + 1)/μ` dominates the true one `|a| (T + 1)` under the
+  CFL condition `μ |a| ≤ 1` (`abs_mul_add_one_le_div`). The support radius of the interpolants in
+  the compactness theorem is `R + 3 + (T + 1)/μ` in each coordinate; the additive `3` accounts for
+  the lattice cells at the edge of the support.
 
 The coefficients below are the samples of `transportSystem 1` (`transportSystem_A`,
 `transportSystem_B`): `a = 1 • 1`, `b = 0`, and the sources are the samples `g = 0` of `F = 0`.
@@ -142,9 +145,10 @@ theorem tendstoUniformlyOn_timeInterp_transport {K : ℝ≥0} (hu₀ : Lipschitz
   calc _ ≤ 4 * K * h l := norm_timeInterp_transport_sub_le hf hu₀ (hh l) hp.1 p.2
     _ < ε := by nlinarith [hh l]
 
-/-- **The limit is the exact solution.** Every uniform limit along a subsequence `φ → ∞` of the
-space-time interpolants, as §6.1 produces (with `φ` strictly monotone) and §6.2 shows to be a
-classical solution, is the exact solution `u₀(x − t)` of transport on `[0, T] × ℝ`. -/
+/-- **The limit is the translate.** For Lipschitz `u₀` vanishing outside `[−R, R]`, every uniform
+limit along a subsequence `φ → ∞` of the space-time interpolants (as the compactness theorem
+produces, with `φ` strictly monotone) equals the translated profile `u₀(x − t)` on `[0, T] × ℝ`.
+For `C¹` data this translate is the classical solution of transport. -/
 theorem eq_transportSolution_of_tendstoUniformlyOn {K : ℝ≥0} (hu₀ : LipschitzWith K u₀)
     {h : ℕ → ℝ} (hh : ∀ l, 0 < h l) (hh0 : Tendsto h atTop (𝓝 0)) {T : ℝ} {φ : ℕ → ℕ}
     (hφ : Tendsto φ atTop atTop) {u : ℝ → EuclideanSpace ℝ (Fin 1) → Fin 1 → ℝ}
@@ -159,8 +163,9 @@ theorem eq_transportSolution_of_tendstoUniformlyOn {K : ℝ≥0} (hu₀ : Lipsch
     (((tendstoUniformlyOn_timeInterp_transport hf hu₀ hh hh0 T).tendsto_at
       ⟨ht, mem_univ _⟩).comp hφ)
 
-/-- **Support bounds.** Under the CFL condition `μ |a| ≤ 1` the numerical support bound
-`R + (T + 1)/μ` of §6.1 dominates the true one `R + |a| (T + 1)` of transport with speed `a`. -/
+/-- **Propagation distances.** Under the CFL condition `μ |a| ≤ 1` the numerical propagation
+distance `(T + 1)/μ` dominates the true one `|a| (T + 1)` of transport with speed `a`, so
+`R + |a| (T + 1) ≤ R + (T + 1)/μ`. -/
 theorem abs_mul_add_one_le_div {a μ T : ℝ} (hμ : 0 < μ) (hcfl : μ * |a| ≤ 1) (hT : 0 ≤ T + 1) :
     R + |a| * (T + 1) ≤ R + (T + 1) / μ := by
   rw [add_le_add_iff_left, le_div_iff₀ hμ]

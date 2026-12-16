@@ -19,9 +19,12 @@ Let `v a m` be lattice functions with meshes `h a → 0` and time steps `k a`, l
 the forward difference quotients `D₊ᵢ (v a m)`. If `U_a → u` and `W_{a,i} → wᵢ` uniformly on
 `[0, T] × ℝⁿ`, then:
 
-* the values `v a m (j)` at the lattice points `(m k, h j)` nearest to `(t, x)` from below
-  converge to `u(t, x)` (`tendsto_apply_floor_of_tendstoUniformlyOn_timeInterp`);
-* `u(t, x + s eᵢ) − u(t, x) = ∫₀ˢ wᵢ(t, x + σ eᵢ) dσ`
+* if the meshes are eventually nonzero, the time steps eventually positive with `k a → 0` and the
+  time nodes eventually cover the slab, `T ≤ M a k a`, the values `v a ⌊t/k⌋₊ (⌊x/h⌋)` at the
+  lattice points `(⌊t/k⌋₊ k, h ⌊x/h⌋)` converge to `u(t, x)`; for positive meshes these are the
+  lattice points nearest to `(t, x)` from below
+  (`tendsto_apply_floor_of_tendstoUniformlyOn_timeInterp`);
+* if the meshes are eventually positive, `u(t, x + s eᵢ) − u(t, x) = ∫₀ˢ wᵢ(t, x + σ eᵢ) dσ`
   (`sub_eq_integral_of_tendstoUniformlyOn_timeInterp`), so `wᵢ` is the partial derivative `∂ᵢ u`
   (`hasDerivAt_of_tendstoUniformlyOn_timeInterp`).
 
@@ -29,7 +32,7 @@ The second statement passes to the limit in the shift identity
 `U(t, x + q h eᵢ) − U(t, x) = h ∑_{l < q} Wᵢ(t, x + l h eᵢ)`
 (`timeInterp_add_natCast_mul_smul_single_sub`), whose right side is a Riemann sum
 (`ContinuousOn.tendsto_smul_sum_range_floor`). This identifies the limit of Friedrichs' scheme in
-space (README §6.2 of the SymmetricHyperbolicSystems roadmap).
+space.
 
 ## References
 
@@ -89,8 +92,8 @@ theorem timeInterp_add_natCast_mul_smul_single_sub (h k : ℝ) (M : ℕ)
 
 variable {ι : Type*} {l : Filter ι}
 
-/-- The lower corner `h ⌊x/h⌋` of the lattice cell of `x` tends to `x` as the mesh `h ≠ 0` tends
-to `0`. -/
+/-- The lattice point `h ⌊x/h⌋` (the lower corner of the lattice cell of `x` when `h > 0`) tends
+to `x` as the mesh `h ≠ 0` tends to `0`. -/
 theorem tendsto_gridPoint_interpIndex {h : ι → ℝ} (hh : ∀ᶠ a in l, h a ≠ 0)
     (hh0 : Tendsto h l (𝓝 0)) (x : EuclideanSpace ℝ (Fin n)) :
     Tendsto (fun a ↦ gridPoint (h a) (interpIndex (h a) x)) l (𝓝 x) := by

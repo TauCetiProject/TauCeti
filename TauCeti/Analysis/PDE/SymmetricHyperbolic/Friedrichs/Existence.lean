@@ -25,18 +25,17 @@ Let `A⁰ = 1`, let the `Aʲ` be symmetric, let the coefficients be `C_b^∞` an
 `F` smooth with compact support. Then the system has a classical solution on `[0, T]` with
 `u(0) = u₀` which vanishes outside a ball (`exists_isClassicalSolution_of_A0_eq_one`).
 
-The solution is the limit of Friedrichs' scheme with the meshes `h_l = 1/(l + 1)`, the time steps
-`k_l = μ h_l` and the mesh ratio `μ = 1/(n N C + 1)`, where `C` bounds the entries of the `Aʲ`;
-this `μ` satisfies the CFL condition. The coefficients and data sampled at the lattice points
-satisfy the hypotheses of §6.1 (`exists_strictMono_tendstoUniformlyOn_friedrichsIter`), so along
-a subsequence the space-time interpolants of the iterates and of their difference quotients
-converge uniformly on `[0, T + 1] × ℝⁿ` to `u` and `wᵢ`. The limit satisfies
+The solution is a uniform limit, along a subsequence, of Friedrichs' scheme with the meshes
+`h_l = 1/(l + 1)`, the time steps `k_l = μ h_l` and the mesh ratio `μ = 1/(n N C + 1)`, where `C`
+bounds the entries of the `Aʲ`; this `μ` satisfies the CFL condition. The coefficients and data
+sampled at the lattice points satisfy the hypotheses of the compactness theorem
+`exists_strictMono_tendstoUniformlyOn_friedrichsIter`, so along a subsequence the space-time
+interpolants of the iterates and of their difference quotients converge uniformly on
+`[0, T + 1] × ℝⁿ` to `u` and `wᵢ`. The limit satisfies
 `u(t, x) = u(0, x) + ∫₀ᵗ (F − ∑ᵢ Aⁱ wᵢ − B u)(s, x) ds`
 (`eq_add_integral_of_tendstoUniformlyOn_friedrichsIter`) and `∂ᵢ u = wᵢ`
 (`hasDerivAt_of_tendstoUniformlyOn_timeInterp`), so it is a classical solution
 (`LinearSystem.isClassicalSolution_of_eq_add_integral`).
-
-This is README §6.2 of the SymmetricHyperbolicSystems roadmap.
 
 ## References
 
@@ -288,12 +287,12 @@ private theorem exists_isClassicalSolution_of_bounds (hn : n ≠ 0) {S : LinearS
   exact ⟨u, hcl, hu0, √n * (R + 3 + (T + 1) / μ), fun t _ x hx ↦
     (hsupp t x _ (exists_lt_abs_of_sqrt_mul_lt_norm hx).choose_spec).1⟩
 
-/-- **Existence for `A⁰ = 1`** (README §6.2). For a system with `A⁰ = 1`, symmetric `Aʲ`,
+/-- **Existence for `A⁰ = 1`.** For a system with `n ≥ 1`, `A⁰ = 1`, symmetric `Aʲ`,
 coefficients `C_b^∞` (smooth with bounded derivatives of every order) and smooth compactly
-supported data `u₀` and `F`, there is a classical solution of `L u = F` on `[0, T]` with
-`u(0) = u₀` which vanishes outside a ball. It is the limit of Friedrichs' scheme with the mesh
-ratio `μ = 1/(n N C + 1)`, which satisfies the CFL condition when `C` bounds the entries of the
-`Aʲ`. -/
+supported data `u₀` and `F`, there is a classical solution of `L u = F` on `[0, T]`, `T > 0`, with
+`u(0) = u₀` which vanishes outside a ball. It is constructed as a uniform limit, along a
+subsequence, of Friedrichs' scheme with the mesh ratio `μ = 1/(n N C + 1)`, which satisfies the
+CFL condition when `C` bounds the entries of the `Aʲ`. -/
 theorem exists_isClassicalSolution_of_A0_eq_one [NeZero n] {S : LinearSystem n N}
     (hA0 : ∀ t x, S.A0 t x = 1) (hsymm : ∀ j t x, (S.A j t x).IsSymm)
     (hAs : ∀ j, ContDiff ℝ ∞ fun p : ℝ × EuclideanSpace ℝ (Fin n) =>

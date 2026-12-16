@@ -15,12 +15,15 @@ import TauCeti.MeasureTheory.Integral.IntervalIntegral.RiemannSums
 # The limit of Friedrichs' scheme satisfies the integrated equation
 
 Run Friedrichs' scheme with the coefficients and sources of a linear system sampled at the lattice
-points `(m k, h j)`, `k = μ h`, and let `u` and `wᵢ` be uniform limits on `[0, T] × ℝⁿ` of the
-space-time interpolants of its iterates and of their forward difference quotients, as `h → 0`
-(§6.1). Then `u(t, x) = u(0, x) + ∫₀ᵗ (F − ∑ᵢ Aⁱ wᵢ − B u)(s, x) ds`
-(`eq_add_integral_of_tendstoUniformlyOn_friedrichsIter`).
+points `(m k, h j)`, `k = μ h`, `μ > 0`, where `Aⁱ`, `B` and `F` are continuous on the slab
+`[0, T] × ℝⁿ`. Let `u` and `wᵢ` be uniform limits on `[0, T] × ℝⁿ` of the space-time interpolants
+of its iterates and of their forward difference quotients, as `h → 0`, where the number `M` of
+time steps eventually covers the slab, `T ≤ M k`. Then
+`u(t, x) = u(0, x) + ∫₀ᵗ (F − ∑ᵢ Aⁱ wᵢ − B u)(s, x) ds` for `t ∈ [0, T]`
+(`eq_add_integral_of_tendstoUniformlyOn_friedrichsIter`). For `t > 0` the coverage forces the
+meshes to be eventually positive.
 
-At the lattice point `j = ⌊x/h⌋` the scheme reads (main's `friedrichsOp_eq`)
+At the lattice point `j = ⌊x/h⌋` the scheme reads (`friedrichsOp_eq`)
 `(u^{m+1} − u^m)(j)/k = (2nμ)⁻¹ ∑ᵢ (D₊ᵢu^m(j) − D₊ᵢu^m(j − eᵢ))
   − ∑ᵢ aᵢ ½ (D₊ᵢu^m(j) + D₊ᵢu^m(j − eᵢ)) − b u^m(j) + g^m(j)`.
 Every term is a node value of the interpolants or a sample of a continuous function, so the bracket
@@ -28,9 +31,6 @@ converges to `(F − ∑ᵢ Aⁱ wᵢ − B u)(m k, x)` uniformly in `m`; the fi
 both of its terms tend to `wᵢ`. Summing over `m < ⌊t/k⌋` gives a Riemann sum
 (`ContinuousOn.tendsto_smul_sum_range_floor`) on the right, and `u^{⌊t/k⌋}(j) − u^0(j)` on the left,
 which tends to `u(t, x) − u(0, x)` (`tendsto_apply_floor_of_tendstoUniformlyOn_timeInterp`).
-
-This is the identification of the limit in time of README §6.2 of the SymmetricHyperbolicSystems
-roadmap.
 
 ## References
 
@@ -334,12 +334,13 @@ private theorem tendsto_smul_sum_bracket_sub (hμ : 0 < μ) (hh : ∀ᶠ c in l,
     nlinarith
   exact ((mul_le_mul_of_nonneg_left hsum hkc.le).trans h1).trans_lt h2
 
-/-- **The time identity for the limit of Friedrichs' scheme** (§6.2). Let the scheme be run with
-coefficients and sources sampled from `Aⁱ`, `B`, `F` at the lattice points `(m k, h j)`,
-`k = μ h`, `μ > 0`. If the space-time interpolants of its iterates and of their forward
+/-- **The time identity for the limit of Friedrichs' scheme.** Let `n ≥ 1` and let the scheme be
+run with coefficients and sources sampled from `Aⁱ`, `B`, `F` at the lattice points `(m k, h j)`,
+`k = μ h`, `μ > 0`, where `Aⁱ`, `B` and `F` are continuous on `[0, T] × ℝⁿ`. If the space-time
+interpolants with `M` time steps, where eventually `T ≤ M k`, of its iterates and of their forward
 difference quotients converge uniformly on `[0, T] × ℝⁿ` to `u` and `wᵢ` as `h → 0`, then for
-`t ∈ [0, T]` `u(t, x) = u(0, x) + ∫₀ᵗ (F − ∑ᵢ Aⁱ wᵢ − B u)(s, x) ds`. The meshes are positive as
-soon as `T > 0`, since `T ≤ M k`. -/
+`t ∈ [0, T]` `u(t, x) = u(0, x) + ∫₀ᵗ (F − ∑ᵢ Aⁱ wᵢ − B u)(s, x) ds`. For `t > 0` the meshes
+are eventually positive, since `t ≤ M k`. -/
 theorem eq_add_integral_of_tendstoUniformlyOn_friedrichsIter [l.NeBot] (hn : n ≠ 0)
     (hμ : 0 < μ) (hh0 : Tendsto h l (𝓝 0)) (hM : ∀ᶠ c in l, T ≤ M c * (μ * h c))
     (ha : ∀ c m i j, a c m i j = S.A i (m * (μ * h c)) (gridPoint (h c) j))
