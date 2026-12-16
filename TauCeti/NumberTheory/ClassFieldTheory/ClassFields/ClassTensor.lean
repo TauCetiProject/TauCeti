@@ -52,7 +52,8 @@ theorem classTensorArtinEquiv_apply (t : ℤ_[p] ⊗[ℤ] Additive (ClassGroup (
     simp
   rw [classTensorArtinEquiv, LinearEquiv.trans_apply,
     ← LinearEquiv.coe_toLinearMap (e.toIntLinearEquiv.baseChange ℤ ℤ_[p] _ _)]
-  simp only [LinearEquiv.coe_baseChange, he, padicIntTensorEquivPrimaryComponent_baseChange,
+  simp only [LinearEquiv.coe_baseChange, he,
+    AddMonoidHom.padicIntTensorEquivPrimaryComponent_baseChange,
     AddMonoidHom.coe_primaryComponent_apply]
   simp [e]
 

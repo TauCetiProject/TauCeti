@@ -54,7 +54,7 @@ theorem padicIntTensorEquivPrimaryComponent_cyclotomicClassAction (a : (ZMod m)�
     (t : ℤ_[p] ⊗[ℤ] Additive (ClassGroup (𝓞 K))) :
     padicIntTensorEquivPrimaryComponent p _ (cyclotomicClassAction ℤ_[p] m K a t) =
       cyclotomicPrimaryClassAction p m K a (padicIntTensorEquivPrimaryComponent p _ t) := by
-  rw [cyclotomicClassAction_apply, padicIntTensorEquivPrimaryComponent_baseChange]
+  rw [cyclotomicClassAction_apply, AddMonoidHom.padicIntTensorEquivPrimaryComponent_baseChange]
   simp [cyclotomicPrimaryClassAction]
 
 end TauCeti
