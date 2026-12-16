@@ -11,7 +11,7 @@ public import TauCeti.Probability.MarkovChain.LogSobolev.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic.ExpNegHyperbola
 import TauCeti.MeasureTheory.Integral.Entropy.Finite.Basic
-import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
+import TauCeti.MeasureTheory.Measure.Bool
 import TauCeti.Probability.MarkovChain.DirichletForm
 import TauCeti.Probability.Moments.Variance
 
@@ -364,17 +364,12 @@ namespace MeasureTheory.Measure
 
 variable (π : Measure Bool)
 
-/-- The masses of the two points of `Bool` add up to one under a probability measure. -/
-private theorem measureReal_true_eq_one_sub [IsProbabilityMeasure π] :
-    π.real {true} = 1 - π.real {false} := by
-  linarith [measureReal_singleton_false (μ := π), probReal_univ (μ := π)]
-
 /-- The logarithmic Sobolev inequality of the chain on two points that redraws from `π`: for a
 probability measure `π` on `Bool`, `c(π {false}) Ent_π(f²) ≤ Var_π(f)`, where `c` is the
 two-point constant. -/
 theorem twoPointConstant_mul_entropy_sq_le_variance [IsProbabilityMeasure π] (f : Bool → ℝ) :
     Real.twoPointConstant (π.real {false}) * π.entropy (fun x => f x ^ 2) ≤ Var[f; π] := by
-  have hq := π.measureReal_true_eq_one_sub
+  have hq := probReal_singleton_true_eq_one_sub (μ := π)
   have hp0 : 0 ≤ π.real {false} := measureReal_nonneg
   have hp1 : π.real {false} ≤ 1 := by linarith [(measureReal_nonneg : 0 ≤ π.real {true})]
   rcases hp0.lt_or_eq with hp0 | hp0
@@ -401,7 +396,7 @@ private theorem le_logSobolevConstant_of_dirichletForm_bool (hr : 0 ≤ r)
     (hp : 0 < π.real {false}) (hq : 0 < π.real {true}) :
     r / (2 * π.real {false} * π.real {true}) * Real.twoPointConstant (π.real {false}) ≤
       κ.logSobolevConstant π := by
-  have hq := π.measureReal_true_eq_one_sub
+  have hq := probReal_singleton_true_eq_one_sub (μ := π)
   refine κ.le_logSobolevConstant_of_mul_entropy_sq_le_dirichletForm π
     (π.exists_entropy_sq_ne_zero_of_forall_measureReal_singleton_lt_one
       (Bool.forall_bool.2 ⟨by linarith, by linarith⟩)) fun f => ?_
@@ -429,7 +424,7 @@ private theorem logSobolevConstant_le_of_dirichletForm_bool_of_eq_half
   rw [Measure.variance_bool, hE] at h
   simp only [Bool.false_eq_true, ↓reduceIte, sub_zero, one_pow, mul_one] at h
   have hq2 : π.real {true} = 1 / 2 := by
-    rw [π.measureReal_true_eq_one_sub, hhalf]
+    rw [probReal_singleton_true_eq_one_sub (μ := π), hhalf]
     norm_num
   rw [hhalf, hq2] at h ⊢
   have hr : r / (2 * (1 / 2) * (1 / 2)) * (1 / 2) = r := by ring
@@ -445,7 +440,7 @@ private theorem logSobolevConstant_le_of_dirichletForm_bool_of_ne_half
       r / (2 * π.real {false} * π.real {true}) * Real.twoPointConstant (π.real {false}) := by
   set p := π.real {false} with hpdef
   set q := π.real {true} with hqdef
-  have hpq : q = 1 - p := π.measureReal_true_eq_one_sub
+  have hpq : q = 1 - p := probReal_singleton_true_eq_one_sub (μ := π)
   have hqp : q - p ≠ 0 := fun h => hhalf (by linarith)
   have hlog : Real.log q - Real.log p ≠ 0 := fun h =>
     hqp (sub_eq_zero.2 (Real.log_injOn_pos hq hp (sub_eq_zero.1 h)))
@@ -476,7 +471,7 @@ theorem logSobolevConstant_bool (κ : Kernel Bool Bool) (π : Measure Bool)
       (π.real {false} * (κ false).real {true} + π.real {true} * (κ true).real {false}) /
         (2 * π.real {false} * π.real {true}) * Real.twoPointConstant (π.real {false}) := by
   have hE := dirichletForm_bool κ π
-  have hq := π.measureReal_true_eq_one_sub
+  have hq := probReal_singleton_true_eq_one_sub (μ := π)
   have hp0 : 0 ≤ π.real {false} := measureReal_nonneg
   have hq0 : 0 ≤ π.real {true} := measureReal_nonneg
   by_cases hdeg : π.real {false} = 0 ∨ π.real {true} = 0

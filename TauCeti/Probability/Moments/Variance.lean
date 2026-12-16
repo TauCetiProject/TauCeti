@@ -23,6 +23,7 @@ import TauCeti.MeasureTheory.Integral.Average.InnerProduct
 import TauCeti.MeasureTheory.Integral.Bochner.Fintype
 import TauCeti.MeasureTheory.Integral.Average.Tendsto
 import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
+import TauCeti.MeasureTheory.Measure.Bool
 import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
 import TauCeti.Probability.ConditionalProbability
 import TauCeti.Probability.Moments.Covariance.Basic
@@ -579,10 +580,7 @@ theorem variance_bool [IsProbabilityMeasure π] (f : Bool → ℝ) :
     Var[f; π] = π.real {false} * π.real {true} * (f false - f true) ^ 2 := by
   rw [TauCeti.variance_fintype, integral_fintype Integrable.of_finite]
   simp only [Fintype.sum_bool, smul_eq_mul]
-  -- `{true}` is the complement of `{false}`, so its mass is `1 - π {false}`.
-  have hq := probReal_compl_eq_one_sub (μ := π) (measurableSet_singleton false)
-  rw [Bool.compl_singleton, Bool.not_false] at hq
-  rw [hq]
+  rw [probReal_singleton_true_eq_one_sub]
   ring
 
 end MeasureTheory.Measure
