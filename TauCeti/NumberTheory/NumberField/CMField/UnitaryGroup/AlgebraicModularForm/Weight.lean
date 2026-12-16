@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PlaceProduct
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.InnerProduct
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Product.Rep
 public import TauCeti.RepresentationTheory.DiscreteSeries.RegularParameter.Basic
+public import TauCeti.RepresentationTheory.Intertwining.Transport
 public import TauCeti.RepresentationTheory.OfGL
 
 /-!
@@ -59,7 +60,7 @@ open Matrix NumberField
 
 namespace TauCeti
 
-variable {E : Type} [Field E] [NumberField E] [IsCMField E]
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
 
 /-- The highest weights `μ_{τ,p} = e_τ + ∑_{p<h<n} κ_τ(h)` of the weight `(κ, e)`, with `κ_τ(h)`
 columns of height `h` and the `e_τ`-th power of the determinant at each infinite place `τ`. -/
@@ -113,10 +114,10 @@ def schurWeightRep (Φ : CMType E) (n : ℕ) (μ : InfinitePlace E → YoungDiag
     (e : InfinitePlace E → ℤ) [∀ τ, DecidableEq (BoundedSSYT n (μ τ))] :
     Representation ℂ (infiniteAdelicUnitaryGroup E (1 : Fin n → ℤˣ))
       (DualWeylModule.WeylCoord (fun _ : InfinitePlace E ↦ n) μ) :=
-  ((DualWeylModule.WeylCoord.toCoords _ μ).symm.conjAlgEquiv ℂ).toMonoidHom.comp <|
-    Representation.ofGL <| (DualWeylModule.prodSchurRep (N := fun _ ↦ n) μ e).comp <|
-      MonoidHom.pi fun τ ↦ (GeneralLinearGroup.map (starRingEnd ℂ)).comp
-        ((unitaryGroupOf _).subtype.comp (Φ.unitaryAt τ (1 : Fin n → ℤˣ)))
+  (Representation.ofGL <| (DualWeylModule.prodSchurRep (N := fun _ ↦ n) μ e).comp <|
+    MonoidHom.pi fun τ ↦ (GeneralLinearGroup.map (starRingEnd ℂ)).comp
+      ((unitaryGroupOf _).subtype.comp (Φ.unitaryAt τ (1 : Fin n → ℤˣ)))).transport
+    (DualWeylModule.WeylCoord.toCoords _ μ).symm
 
 /-- `z` acts in `schurWeightRep` on coordinates by the matrix of
 `TauCeti.DualWeylModule.prodSchurRep` at the entrywise conjugates of its components, read through
@@ -130,7 +131,7 @@ theorem coords_schurWeightRep_apply (Φ : CMType E) (n : ℕ) (μ : InfinitePlac
       (DualWeylModule.prodSchurRep (N := fun _ ↦ n) μ e fun τ ↦
         GeneralLinearGroup.map (starRingEnd ℂ) (Φ.unitaryAt τ 1 z : GL (Fin n) ℂ)).val *ᵥ
           ξ.coords := by
-  simp [schurWeightRep, LinearEquiv.conjAlgEquiv_apply, smul_mulVec]
+  simp [schurWeightRep, Representation.transport_apply, smul_mulVec]
 
 end CMType
 
