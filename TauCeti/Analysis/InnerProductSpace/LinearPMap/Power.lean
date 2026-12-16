@@ -57,21 +57,24 @@ contour integral itself is not formalized here.
 
 A parametrix computes the powers up to an explicit correction. If bounded operators `B t` invert
 `A + t` up to remainders `R t`, that is `(A + t) B t = 1 + R t` for `t > 0`, then
-`(A + t)⁻¹ = B t - (A + t)⁻¹ R t`, and for remainders that are measurable and bounded in `t`
+`(A + t)⁻¹ = B t - (A + t)⁻¹ R t`. If `R` is a.e. strongly measurable and essentially bounded in
+operator norm on `(0, ∞)`, then
 
 `A^{-σ} = (sin (π σ) / π) (∫₀^∞ t ^ (-σ) B t dt - ∫₀^∞ t ^ (-σ) (A + t)⁻¹ R t dt)`.
 
-The correction inherits the regularity of the remainders: if `R t = A^{-s} R' t` with `R'` bounded,
-it is `A^{-s}` times a bounded operator, since the resolvents and the powers commute.
+The correction inherits the regularity of the remainders. If `R t = A^{-s} R' t` for `s ≥ 0`,
+with `R'` a.e. strongly measurable and essentially bounded on `(0, ∞)`, the correction is
+`A^{-s}` times a bounded operator since the resolvents and the powers commute.
 
-A parametrix is often available only for large spectral parameters, `t > T`. Below `T` the
+A parametrix is often available only for large spectral parameters `t > T ≥ 0`. Below `T` the
 resolvent is expanded in the integer powers of the Green operator,
 
 `(A + t)⁻¹ = ∑_{k < K} (-t) ^ k A^{-(k + 1)} + (-t) ^ K A^{-K} (A + t)⁻¹`,
 
 so `∫₀^T t ^ (-σ) (A + t)⁻¹ dt` is the combination `∑_{k < K} c_k A^{-(k + 1)}` with
 `c_k = (-1) ^ k T ^ (k + 1 - σ) / (k + 1 - σ)`, up to `A^{-K}` times a bounded operator. For
-remainders `A^{-s} R' t`, `t > T`, and natural `K ≥ s` this gives
+remainders `A^{-s} R' t` with `R'` a.e. strongly measurable and essentially bounded on `(T, ∞)`,
+and natural `K ≥ s`, this gives
 
 `A^{-σ} = (sin (π σ) / π) (∫_T^∞ t ^ (-σ) B t dt + ∑_{k < K} c_k A^{-(k + 1)}) - A^{-s} S`
 

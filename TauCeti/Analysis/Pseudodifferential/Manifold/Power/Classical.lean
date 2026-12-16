@@ -26,8 +26,10 @@ Suppose that for every `0 < τ < 1` there is a classical pseudodifferential oper
 * **Negative powers.** For every real `σ ≥ 0`, `A^{-σ}` is a classical pseudodifferential operator
   of order `-m σ` on smooth functions
   (`TauCeti.exists_mem_classicalPseudodifferentialOperators_negPow_of_forall_lt_one`). Indeed, for
-  `N > σ` the spectral powers satisfy `A^{-σ} = (A^{-σ / N})^N`, so `A^{-σ}` is `T_{σ / N}^N` on
-  smooth functions.
+  `0 < σ < N` the spectral powers satisfy `A^{-σ} = (A^{-σ / N})^N`, so `A^{-σ}` is `T_{σ / N}^N`
+  on smooth functions. At `σ = 0` it is the identity. Under the same hypothesis on the
+  fractional powers, this argument also applies to the Green powers of a nonnegative
+  self-adjoint realization with compact resolvent, even with a nontrivial kernel.
 * **Positive powers.** For every real `σ ≥ 0`, every smooth function lies in the domain of `A^σ`,
   and `A^σ` is a classical pseudodifferential operator of order `m σ` on smooth functions
   (`TauCeti.exists_mem_classicalPseudodifferentialOperators_posPow_of_forall_lt_one`).
@@ -112,12 +114,12 @@ private theorem negPow_natCast_mul_toL2 {τ : ℝ≥0}
       pow_succ, mul_apply_eq_comp]
 
 include hpos in
-/-- **The negative powers are classical once the fractional ones are.** Let `P` be a classical
-pseudodifferential operator of order `m ≥ 0` on a compact manifold whose realization `A` in
-`L²(M, μ)` is self-adjoint, strictly positive and has compact resolvent. Suppose that for every
-`0 < τ < 1` some classical pseudodifferential operator of order `-m τ` is `A^{-τ}` on smooth
-functions. Then for every real `σ ≥ 0` some classical pseudodifferential operator `T` of order
-`-m σ` is `A^{-σ}` on smooth functions: `A^{-σ} u = T u` for every smooth `u`. -/
+/-- **The negative powers are classical once the fractional ones are.** Let the realization
+`A` of `P` in `L²(M, μ)` with domain `H^m(M)`, `m ≥ 0`, be nonnegative and self-adjoint with
+compact resolvent. Interpret `A^{-τ}` as the power `G^τ` of the Green operator, allowing a
+nontrivial kernel. Suppose that for every `0 < τ < 1` some classical pseudodifferential operator
+of order `-m τ` is `A^{-τ}` on smooth functions. Then for every real `σ ≥ 0` some classical
+pseudodifferential operator `T` of order `-m σ` satisfies `A^{-σ} u = T u` for every smooth `u`. -/
 theorem exists_mem_classicalPseudodifferentialOperators_negPow_of_forall_lt_one
     (H : ∀ τ : ℝ≥0, 0 < τ → τ < 1 → ∃ T : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
         C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯,
@@ -246,10 +248,10 @@ private theorem denseRange_negPow_of_forall_toL2_mem_domain_posPow {σ : ℝ≥0
   exact Dense.mono (Set.range_subset_iff.2 hd)
     (ContMDiffMap.denseRange_toL2 (I := 𝓘(ℝ, CoordinateSpace n)) μ)
 
-/-- **The principal symbols of the positive powers.** Let the realization `A` of `P` be
-self-adjoint with compact resolvent and Green operator `G`. Interpret `A^{-τ}`
-as the Green power `G^τ` (`LinearPMap.negPow`) and `A^σ` as `LinearPMap.posPow` with reduced
-domain `ran(G^σ)`.
+/-- **The principal symbols of the positive powers.** Let the realization `A` of `P` in
+`L²(M, μ)` with domain `H^m(M)`, `m ≥ 0`, be self-adjoint with compact resolvent and Green
+operator `G`. Interpret `A^{-τ}` as the Green power `G^τ` (`LinearPMap.negPow`) and `A^σ`
+as `LinearPMap.posPow` with reduced domain `ran(G^σ)`.
 
 Fix a covector `ξ ∈ T*ₓM` at which the principal symbol of order `m` of `P` is a real `r > 0`.
 Suppose that for every `0 < τ < 1` some operator acting as `A^{-τ}` on smooth functions has
