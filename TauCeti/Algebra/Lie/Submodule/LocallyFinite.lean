@@ -46,6 +46,8 @@ annihilated by a power of each simple root vector; see
 * `TauCeti.exists_pow_toEnd_eq_zero_of_isIrreducible`: on an irreducible module, an element whose
   adjoint action is locally nilpotent and which is locally nilpotent at one nonzero vector is
   locally nilpotent everywhere.
+* `TauCeti.exists_pow_toEnd_eq_zero_of_lieSpan_singleton_eq_top`: the same on a cyclic module,
+  from a power of the element annihilating the generator.
 * `TauCeti.locallyFiniteSubmodule_span`: only the span of `S` matters, so the condition may be
   stated against a generating set and consumed against the subalgebra it generates.
 * `TauCeti.locallyFiniteSubmodule_eq_top_of_isIrreducible`: on an irreducible module, a set that
