@@ -43,10 +43,15 @@ interval `[a, b)` with `0 < a` and `b ≤ p ^ k`) counts the multiples of `p ^ i
 `Nat.sum_Ico_factorization_eq_sum_card_filter_pow_dvd`), and summing `c.factorization p` over
 `c ∈ [1, n]` gives `(n !).factorization p` (`Nat.sum_Icc_factorization_eq_factorization_factorial`).
 
-Conversely, a nonzero `n` is coprime to `q` once no prime factor of `n` divides `q`. Thus, for a
-set `S`, the nonzero `n` all of whose prime factors lie in `S` (the `S`-factored numbers) are all
-nonzero `n` when `S` contains every prime, only `1` when `S = ∅`, and the `n` coprime to `q` when
-`S = {p | ¬ p ∣ q}`.
+For `n ≠ 0`, the primes dividing `n` form the set of prime factors of `n`
+(`Nat.setOf_prime_and_dvd`). Conversely, a nonzero `n` is coprime to `q` once no prime factor of
+`n` divides `q`. Thus, for a set `S`, the nonzero `n` all of whose prime factors lie in `S` (the
+`S`-factored numbers) are all nonzero `n` when `S` contains every prime, only `1` when `S = ∅`,
+and the `n` coprime to `q` when `S = {p | ¬ p ∣ q}`.
+
+In a commutative monoid, a product `n.factorization.prod f` over the factorization splits over
+coprime factors, because their factorizations have disjoint supports
+(`TauCeti.Nat.factorization_prod_mul_of_coprime`).
 
 ## Provenance
 
@@ -184,6 +189,12 @@ theorem coprime_iff_forall_mem_primeFactors_not_dvd {n q : ℕ} (hn : n ≠ 0) :
   ⟨fun h _ hp ↦ h.not_dvd_of_mem_primeFactors hp,
     fun h ↦ coprime_of_dvd fun p hp hpn ↦ h p (mem_primeFactors.2 ⟨hp, hpn, hn⟩)⟩
 
+/-- For `n ≠ 0`, the primes dividing `n` are exactly the prime factors of `n`. -/
+theorem setOf_prime_and_dvd {n : ℕ} (hn : n ≠ 0) :
+    {p : ℕ | p.Prime ∧ p ∣ n} = n.primeFactors := by
+  ext p
+  simp [hn]
+
 /-- If `S` contains every prime, every prime factor of every `n` lies in `S`. -/
 theorem forall_mem_primeFactors_mem_of_setOf_prime_subset {S : Set ℕ}
     (hS : {p : ℕ | p.Prime} ⊆ S) (n : ℕ) : ∀ p ∈ n.primeFactors, p ∈ S :=
@@ -305,5 +316,13 @@ theorem finsuppProd_natCast_prime_pow_injective {R ι : Type*} [CommSemiring R] 
   exact Finsupp.mapRange_injective (m * ·) (mul_zero m) (mul_right_injective₀ hm)
     (finsuppProd_prime_pow_injective hp hinj
       (Nat.cast_injective ((hcast d₁).symm.trans (h.trans (hcast d₂)))))
+
+/-- **A factorization product splits over coprime arguments**: for coprime `m` and `n`, the
+product of the blocks `f p (v_p(m n))` is the product over `m` times the product over `n`. -/
+theorem Nat.factorization_prod_mul_of_coprime {M : Type*} [CommMonoid M] (f : ℕ → ℕ → M)
+    {m n : ℕ} (hmn : m.Coprime n) :
+    (m * n).factorization.prod f = m.factorization.prod f * n.factorization.prod f := by
+  rw [Nat.factorization_mul_of_coprime hmn,
+    Finsupp.prod_add_index_of_disjoint hmn.disjoint_primeFactors]
 
 end TauCeti

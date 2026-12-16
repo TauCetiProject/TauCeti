@@ -76,6 +76,10 @@ vertical line `‖`; it is scoped, so it never competes with the `∥` of `Affin
   `N / q ^ v_q(N)`.
 * `TauCeti.Nat.coprime_primePow_prodPrimePow`: `p ^ v_p(N)` is prime to `∏ q ∈ s, q ^ v_q(N)` for
   `p ∉ s`.
+* `TauCeti.Nat.prod_divisors_filter_isExactDivisor`,
+  `TauCeti.Nat.sum_divisors_filter_isExactDivisor`: for `N ≠ 0`, a product, or a sum, over the
+  exact divisors of `N` is a product, or a sum, over the powerset of `N.primeFactors`. Mathlib's
+  `Nat.sum_divisors_filter_squarefree` is the analogue for the squarefree divisors of `N`.
 -/
 
 public section
@@ -270,6 +274,11 @@ exact divisor arises this way (`TauCeti.Nat.IsExactDivisor.prodPrimePow_primeFac
 def prodPrimePow (N : ℕ) (s : Finset ℕ) : ℕ := ∏ p ∈ s, p ^ N.factorization p
 
 variable {s t : Finset ℕ}
+
+/-- `prodPrimePow N s` is the product `∏ p ∈ s, p ^ v_p(N)`. Each member of
+`s ∩ N.primeFactors` contributes its maximal prime power in `N`, and each other member of `s`
+contributes `1`. -/
+theorem prodPrimePow_def : prodPrimePow N s = ∏ p ∈ s, p ^ N.factorization p := (rfl)
 
 /-- The empty set cuts out the exact divisor `1`. -/
 @[simp]
@@ -530,6 +539,27 @@ theorem val_primeFactorsEquiv_symm (s : {s : Finset ℕ // s ⊆ N.primeFactors}
   simp [primeFactorsEquiv]
 
 end ExactDivisor
+
+/-- **A product over the exact divisors of `N ≠ 0` is a product over the subsets of
+`N.primeFactors`**: the subset `s` gives the exact divisor `prodPrimePow N s`. -/
+@[to_additive /-- **A sum over the exact divisors of `N ≠ 0` is a sum over the subsets of
+`N.primeFactors`**: the subset `s` gives the exact divisor `prodPrimePow N s`. -/]
+theorem prod_divisors_filter_isExactDivisor {M : Type*} [CommMonoid M] (hN : N ≠ 0)
+    (f : ℕ → M) :
+    ∏ d ∈ N.divisors with IsExactDivisor d N, f d =
+      ∏ s ∈ N.primeFactors.powerset, f (prodPrimePow N s) := by
+  let e : {d // d ∈ N.divisors.filter (IsExactDivisor · N)} ≃ ExactDivisor N :=
+    { toFun d := ⟨d.val, (Finset.mem_filter.mp d.property).2⟩
+      invFun Q := ⟨Q.val, Finset.mem_filter.mpr
+        ⟨Nat.mem_divisors.mpr ⟨Q.property.dvd, hN⟩, Q.property⟩⟩
+      left_inv _ := rfl
+      right_inv _ := rfl }
+  have he (Q : ExactDivisor N) : (e.symm Q).val = Q.val := rfl
+  rw [← Finset.prod_coe_sort, ← Finset.prod_coe_sort N.primeFactors.powerset]
+  refine (Fintype.prod_equiv ((e.trans (ExactDivisor.primeFactorsEquiv N)).trans
+    (Equiv.subtypeEquivRight fun _ ↦ Finset.mem_powerset.symm)).symm _ _ fun s ↦ ?_).symm
+  simp only [Equiv.symm_trans_apply, he, ExactDivisor.val_primeFactorsEquiv_symm,
+    Equiv.subtypeEquivRight_symm_apply]
 
 end Nat
 

@@ -39,8 +39,8 @@ variable (hfac : ∀ i j, i ≠ j → quantumFactorial (q ^ D.symmetrizer i) (D.
 
 local notation "H" => HalfSerre D q
 local notation "G" => halfSerreGradedPiece D q
-local notation "χ" => cartanBicharacter D q hq
-local notation "C" => halfSerreComul D q χ (cartanBicharacter_single_single D q hq) hfac
+local notation "χ" => cartanBicharacter D.toSymmetrizableDatum (Units.mk0 q hq)
+local notation "C" => halfSerreComul D q χ (cartanBicharacter_mk0_single_single D q hq) hfac
 local notation "U" => ofLinearEquiv G G χ
 local notation "Δ" =>
   LinearMap.comp (LinearEquiv.toLinearMap (LinearEquiv.symm U))
@@ -52,7 +52,7 @@ local notation "θ" => halfSerreGenerator D q
 private theorem halfSerreCoalgebra_coassoc (x : H) :
     TensorProduct.assoc K H H H ((Δ).rTensor H (Δ x)) = (Δ).lTensor H (Δ x) := by
   have h := DFunLike.congr_fun
-    (halfSerreComul_coassoc D q χ (cartanBicharacter_single_single D q hq) hfac) x
+    (halfSerreComul_coassoc D q χ (cartanBicharacter_mk0_single_single D q hq) hfac) x
   have h' := congrArg (fun z => z.toTensorProduct) h
   simp only [GradedAlgHom.comp_apply, toTensorProduct_assocGraded, toTensorProduct_mapGraded,
     GradedAlgHom.id_toAlgHom, AlgHom.toLinearMap_id] at h'
@@ -75,7 +75,7 @@ private theorem halfSerreCoalgebra_counit_left (x : H) :
     | add z w hz hw => simp [hz, hw]
   rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, ofLinearEquiv_symm_apply, he]
   exact DFunLike.congr_fun
-    (augmentLeft_comp_halfSerreComul D q χ (cartanBicharacter_single_single D q hq) hfac) x
+    (augmentLeft_comp_halfSerreComul D q χ (cartanBicharacter_mk0_single_single D q hq) hfac) x
 
 private theorem halfSerreCoalgebra_counit_right (x : H) :
     (TensorProduct.rid K H) ((ε).toLinearMap.lTensor H (Δ x)) = x := by
@@ -88,7 +88,7 @@ private theorem halfSerreCoalgebra_counit_right (x : H) :
     | add z w hz hw => simp [hz, hw]
   rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, ofLinearEquiv_symm_apply, he]
   exact DFunLike.congr_fun
-    (augmentRight_comp_halfSerreComul D q χ (cartanBicharacter_single_single D q hq) hfac) x
+    (augmentRight_comp_halfSerreComul D q χ (cartanBicharacter_mk0_single_single D q hq) hfac) x
 
 /-- The coalgebra underlying the Cartan-braided Serre half, with counit the augmentation. -/
 @[instance_reducible]

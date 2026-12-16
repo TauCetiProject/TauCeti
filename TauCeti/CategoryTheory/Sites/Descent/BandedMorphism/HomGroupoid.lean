@@ -36,6 +36,8 @@ In the namespace `CategoryTheory.Pseudofunctor.BandedMorphism`:
 * `modification_iff`: a modification `η ⟶ θ` relates band preservation of `η` and of `θ`.
 * `HomCategory`: the full subcategory of band-preserving transformations, with `HomCategory.mk`,
   `HomCategory.homMk` and `hom_ext`.
+* `CompatibleHomCategory`: the full subcategory of transformations compatible with a homomorphism
+  of bands.
 * `homIso`, `homIso_hom`, `homIso_inv_app`, `hom_homIso_inv`, `homIso_inv_hom`, `homIso_id`,
   `homIso_comp`, `isGroupoid_homCategory`, `hom_isIso`, `groupoid`, `groupoid_inv`,
   `groupoid_comp_inv`, `groupoid_inv_comp`.
@@ -131,6 +133,28 @@ abbrev HomCategory.mk (η : F ⟶ G) [h : BandPreserving bF bG η] : HomCategory
 
 instance (X : HomCategory bF bG) : BandPreserving bF bG X.obj :=
   X.property
+
+section Compatible
+
+variable {B : Sheaf J AddCommGrpCat.{w}} (φ : A ⟶ B) (bF : F.AbelianBanding J A)
+  (bH : G.AbelianBanding J B)
+
+/-- The property of a strong transformation `F ⟶ G` of being compatible with a homomorphism
+`φ : A ⟶ B` of bands for the bandings `bF`, `bH`. -/
+abbrev bandCompatibleProperty : ObjectProperty (F ⟶ G) :=
+  fun η ↦ BandCompatible φ bF bH η
+
+/-- **The category of transformations compatible with `φ`**: the full subcategory of Mathlib's
+category of strong transformations `F ⟶ G` on those compatible with `φ : A ⟶ B`, with all
+modifications between them. For `φ` the identity of `A` its objects are those of `HomCategory`
+(`bandCompatible_id_iff`). -/
+abbrev CompatibleHomCategory : Type _ :=
+  (bandCompatibleProperty φ bF bH).FullSubcategory
+
+instance (X : CompatibleHomCategory φ bF bH) : BandCompatible φ bF bH X.obj :=
+  X.property
+
+end Compatible
 
 /-- A modification between band-preserving transformations as an arrow of `HomCategory`. -/
 abbrev HomCategory.homMk {X Y : HomCategory bF bG} (m : X.obj ⟶ Y.obj) : X ⟶ Y :=

@@ -91,6 +91,17 @@ theorem weightLatticeEmbedding_coordinateRoot (γ : Fin t.numRoots) :
 theorem weightLatticeEmbedding_injective : Function.Injective D.weightLatticeEmbedding :=
   Subtype.val_injective.comp D.weightLatticeBasis.equivFun.symm.injective
 
+/-- The coordinate roots of the simple roots are linearly independent in the chosen coordinates of
+`Λ(D)`, because the lattice inclusion carries them to the simple roots. -/
+theorem linearIndependent_coordinateRoot_simpleIndex :
+    LinearIndependent ℤ fun i => D.coordinateRoot (t.simpleIndex ht i) :=
+  LinearIndependent.of_comp D.weightLatticeEmbedding (by
+    simpa only [Function.comp_def, weightLatticeEmbedding_coordinateRoot] using
+      (t.simplyConnectedBase ht).linearIndepOn_root.comp
+        (fun i => ⟨t.simpleIndex ht i, by
+          rw [← support_rationalBase]; exact simpleIndex_mem_support i⟩)
+        (fun i j h => t.simpleIndex_injective ht (congrArg Subtype.val h)))
+
 variable (A : Type*) [CommRing A]
 
 /-- Restriction `Hom(P, Aˣ) → Hom(Λ(D), Aˣ)` in the chosen coordinates of the character lattice.

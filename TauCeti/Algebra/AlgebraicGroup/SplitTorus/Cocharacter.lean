@@ -66,7 +66,8 @@ torus.
   the rank-`σ` split torus with `σ → ℤ`, and `TauCeti.SplitTorus.cocharAddEquiv` its bundled
   additive form `Additive (Multiplicative (σ →₀ ℤ) →* Multiplicative ℤ) ≃+ (σ → ℤ)`.
 * `TauCeti.SplitTorus.pairing_ofAdd_eq`: the character–cocharacter pairing is the dot product
-  `⟨ofAdd m, ψ⟩ = ∑ᵢ mᵢ · cocharEquiv ψ i`.
+  `⟨ofAdd m, ψ⟩ = ∑ᵢ mᵢ · cocharEquiv ψ i`; in finite rank, the pairing with the cocharacter
+  of coordinates `c` is `∑ᵢ mᵢ cᵢ` (`TauCeti.SplitTorus.pairing_ofAdd_cocharEquiv_symm`).
 * `TauCeti.SplitTorus.charPoints_comp_cocharPoints_ofAdd`: the dot-product pairing is realized
   on points as the corresponding power endomorphism of `𝔾ₘ`.
 * `TauCeti.SplitTorus.eq_zero_of_forall_pairing_eq_zero`,
@@ -187,6 +188,13 @@ theorem pairing_ofAdd_eq (ψ : Multiplicative (σ →₀ ℤ) →* Multiplicativ
   rw [Finsupp.prod, Finsupp.sum, toAdd_prod]
   refine Finset.sum_congr rfl fun i _ => ?_
   rw [toAdd_zpow, cocharEquiv_apply, freeAbelianCharEquiv_apply, smul_eq_mul]
+
+/-- For a finite-rank split torus, the pairing of the character `ofAdd m` with the cocharacter
+of coordinates `c : σ → ℤ` is the dot product `∑ᵢ mᵢ cᵢ`. -/
+theorem pairing_ofAdd_cocharEquiv_symm [Fintype σ] (m : σ →₀ ℤ) (c : σ → ℤ) :
+    DiagonalizableGroup.pairing (Multiplicative.ofAdd m) (cocharEquiv.symm c) =
+      ∑ i, m i * c i := by
+  rw [pairing_ofAdd_eq, Equiv.apply_symm_apply, Finsupp.sum_fintype _ _ fun _ ↦ zero_mul _]
 
 /-- **The split-torus character–cocharacter pairing as a `ℤ`-bilinear map.** On the character
 lattice `X*(T) = σ →₀ ℤ` and the cocharacter lattice `X_*(T) = σ → ℤ` (via `cocharEquiv`) the

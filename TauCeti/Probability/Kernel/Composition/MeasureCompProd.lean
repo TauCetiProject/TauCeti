@@ -42,6 +42,9 @@ kernel masses of the vertical sections.
   `μ {a}` times the row `κ a` on the fibre over `a`.
 * `MeasureTheory.Measure.map_fst_restrict_compProd_eq_withDensity` — restricting `μ ⊗ₘ κ` to `A`
   and projecting onto the first coordinate gives `μ.withDensity (fun x ↦ κ x (Prod.mk x ⁻¹' A))`.
+* `MeasureTheory.Measure.setLIntegral_compProd_comp_fst_le` — for measurable sets `s` and `V` and
+  a measurable `F : W → ℝ≥0∞`, if `κ a V ≤ M` for almost every `a ∈ s`, the integral of `F (p.1)`
+  over `s ×ˢ V` against `μ ⊗ₘ κ` is at most `M` times that of `F` over `s`.
 * `MeasureTheory.Measure.quasiMeasurePreserving_fst_compProd` — `Prod.fst` is quasi-measure
   preserving from `μ ⊗ₘ κ` to `μ` without finiteness or Markov hypotheses.
 * `MeasureTheory.Measure.fst_compProd_of_ae_apply_univ` — the first marginal of `μ ⊗ₘ κ` is `μ`
@@ -59,6 +62,14 @@ kernel masses of the vertical sections.
 * `ProbabilityTheory.Kernel.const_compProd_prodMkLeft` and
   `ProbabilityTheory.Kernel.const_compProd_prodMkLeft_apply` — bridging `μ ⊗ₘ κ` with
   `Kernel.const γ μ ⊗ₖ Kernel.prodMkLeft γ κ`.
+
+## Provenance
+
+`MeasureTheory.Measure.setLIntegral_compProd_comp_fst_le` is adapted from grh-lean
+(https://github.com/lsernau/grh-lean at commit 72fead102f663d5c7a407964a13dc0cf9d977207,
+Apache 2.0, Copyright 2026 Anthropic, PBC), folder `grh`, file
+`src/Lib/DiscreteSeries/Bruhat/FourierKernels.lean` (`New.Floors.setLIntegral_comp_fst_le`), with
+the mass bound required only for almost every point of `s`.
 -/
 
 public section
@@ -66,6 +77,7 @@ public section
 noncomputable section
 
 open ProbabilityTheory
+open scoped ENNReal
 
 namespace ProbabilityTheory.Kernel
 
@@ -263,6 +275,19 @@ theorem ae_compProd_of_ae_eq_dirac [MeasurableSingletonClass Z]
     simp [Set.indicator_eq_one_iff_mem]
   filter_upwards [h, (quasiMeasurePreserving_fst_compProd μ κ).ae hκ] with x hx hκx
   exact hx _ (Set.mem_range_self x.1) (by simp [hκx])
+
+/-- Let `s` and `V` be measurable sets and `F` a measurable `ℝ≥0∞`-valued function of the first
+variable. If almost every measure `κ a` with `a ∈ s` gives mass at most `M` to `V`, the integral of
+`F (p.1)` over `s ×ˢ V` against `μ ⊗ₘ κ` is at most `M` times the integral of `F` over `s`. -/
+theorem setLIntegral_compProd_comp_fst_le {μ : Measure W} [SFinite μ] {κ : Kernel W Z}
+    [IsSFiniteKernel κ] {s : Set W} {V : Set Z} {M : ℝ≥0∞} {F : W → ℝ≥0∞} (hs : MeasurableSet s)
+    (hV : MeasurableSet V) (hκ : ∀ᵐ a ∂μ, a ∈ s → κ a V ≤ M) (hF : Measurable F) :
+    ∫⁻ p in s ×ˢ V, F p.1 ∂μ ⊗ₘ κ ≤ M * ∫⁻ a in s, F a ∂μ := by
+  rw [Measure.setLIntegral_compProd (by fun_prop) hs hV, ← lintegral_const_mul M hF]
+  refine lintegral_mono_ae (((ae_restrict_iff' hs).mpr hκ).mono fun a ha ↦ ?_)
+  dsimp only
+  rw [setLIntegral_const, mul_comm]
+  exact mul_le_mul_left ha _
 
 end MeasureTheory.Measure
 

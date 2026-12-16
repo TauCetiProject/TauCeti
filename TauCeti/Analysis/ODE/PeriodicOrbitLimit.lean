@@ -270,6 +270,17 @@ theorem tendstoUniformlyOn_sliceDefect_comp_of_eventuallyEq {φ : ℝ × ℝ →
     have h : v ∘ φ =ᶠ[𝓝 (s, t)] u ∘ φ := (hvu (s, t) hs).comp_tendsto hφ.continuousAt
     h.sliceDefect_eq.symm)
 
+/-- A map that is constant `x` near the image under a continuous map `φ` of every point `(s, t)`
+with `s > a`, where the constant `x` solves `x' = X(t, x)`, has loops `t ↦ u(φ(s, t))` converging
+uniformly to `x` as `s → ∞`, with the slice defects of `u ∘ φ` tending uniformly to zero. -/
+theorem tendstoUniformly_and_sliceDefect_comp_of_eventuallyEq_const {x : V}
+    (hx : ∀ t, HasDerivAt (fun _ ↦ x) (X t x) t) {φ : ℝ × ℝ → ℝ × ℝ} (hφ : Continuous φ)
+    (hu : ∀ ζ : ℝ × ℝ, a < ζ.1 → u =ᶠ[𝓝 (φ ζ)] fun _ ↦ x) :
+    TendstoUniformly (fun s t ↦ u (φ (s, t))) (fun _ ↦ x) atTop ∧
+      TendstoUniformly (fun s t ↦ sliceDefect X (u ∘ φ) (s, t)) 0 atTop :=
+  tendstoUniformly_and_sliceDefect_of_eventuallyEq (u := u ∘ φ) hx
+    ((eventually_gt_atTop a).mono fun s hs t ↦ (hu (s, t) hs).comp_tendsto hφ.continuousAt)
+
 /-- The defect of a map that is `C¹` on an open set `U` is continuous on `U`, for a continuous
 vector field. -/
 theorem continuousOn_sliceDefect {U : Set (ℝ × ℝ)} (hU : IsOpen U) (hu : ContDiffOn ℝ 1 u U)
