@@ -13,17 +13,19 @@ public import Mathlib.MeasureTheory.Group.Prod
 Let `μ` be a measure on a group `Z` invariant under left and right translations, `π : Z →* G` a
 measurable homomorphism, and `O ⊆ Z` a measurable set. Suppose every `h : G` has a preimage `g`
 under `π` whose left and right translations preserve `O` (`MonoidHom.HasStableLifts π O`); for
-instance `O` is a subgroup and `π` has a section with values in the normalizer of `O`. Then the
-pushforward `ν = π_*(μ|_O)` is left invariant, and it is determined by the value
-`μ (π ⁻¹' K ∩ O)` at one measurable set `K`: for every s-finite left invariant measure `η` on
-`G`, `η K • ν = μ (π ⁻¹' K ∩ O) • η.inv`. In the commutative case, for `μ` inversion invariant
-and `O` stable under inversion, `η.inv` can be replaced by `η`. No regularity or uniqueness of
+instance `O` is a subgroup with `π '' O = G`, the lifts being taken in `O`. Then the pushforward
+`ν = π_*(μ|_O)` is left invariant. If moreover `μ` is s-finite, then for every s-finite left
+invariant measure `η` on `G` and every measurable `K ⊆ G`,
+`η K • ν = μ (π ⁻¹' K ∩ O) • η.inv`; when `0 < η K < ∞`, this determines `ν` from the single
+value `μ (π ⁻¹' K ∩ O)`. In the commutative case, for `μ` inversion invariant and `O` stable under
+inversion, `η.inv` can be replaced by `η`. No regularity or uniqueness of
 Haar measures is used: the comparison is the computation `MeasureTheory.measure_mul_lintegral_eq`
 of Halmos.
 
 The model case is a ring homomorphism `π : 𝔸_f → F` from the finite adeles to a finite product of
 local fields reading the components at a set of places, with `O` the vectors integral at the other
-places: it carries the Haar measure on `O` to the Haar measure on `F`.
+places: it carries the Haar measure of the finite adelic vectors, restricted to `O`, to a Haar
+measure on the vectors over the product of local fields.
 
 ## Main definitions
 
