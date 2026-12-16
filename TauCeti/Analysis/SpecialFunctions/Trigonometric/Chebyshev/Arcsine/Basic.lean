@@ -106,6 +106,7 @@ theorem mul_integral_pow_add_two_map_arcsineMeasure_four_mul_sub_two (n : ℕ) :
 `∫ x ^ (2k) = C(2k, k)` and the odd moments vanish, for the image of the arcsine law on `[0, 1]`
 under `t ↦ 4 t - 2`, of density `π⁻¹ (4 - x²)^(-1/2)` on `(-2, 2)`
 (`TauCeti.Probability.arcsineMeasure_map_four_mul_sub_two_eq_withDensity`). -/
+@[simp]
 theorem integral_pow_map_arcsineMeasure_four_mul_sub_two (n : ℕ) :
     ∫ x, x ^ n ∂arcsineMeasure.map (fun t ↦ 4 * t - 2) =
       if Even n then ((n / 2).centralBinom : ℝ) else 0 := by

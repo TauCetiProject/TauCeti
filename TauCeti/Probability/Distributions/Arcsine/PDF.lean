@@ -146,6 +146,8 @@ theorem arcsineMeasure_map_four_mul_sub_two_eq_withDensity :
   by_cases hy : y ∈ Ioo (-2 : ℝ) 2
   · have hy' : y / 2 ∈ Ioo (-1 : ℝ) 1 := ⟨by linarith [hy.1], by linarith [hy.2]⟩
     have hval : |(2 : ℝ)|⁻¹ * (π⁻¹ * √(1 - (y / 2) ^ 2)⁻¹) = π⁻¹ * √(4 - y ^ 2)⁻¹ := by
+      -- Extract the squared dilation `2 ^ 2` from the radicand, so that `Real.sqrt_mul` splits
+      -- off a factor `2` cancelling the Jacobian factor `|2|⁻¹`.
       rw [show 4 - y ^ 2 = 2 ^ 2 * (1 - (y / 2) ^ 2) by ring,
         Real.sqrt_inv, Real.sqrt_inv, Real.sqrt_mul (by positivity), Real.sqrt_sq zero_le_two,
         abs_two, mul_inv]
