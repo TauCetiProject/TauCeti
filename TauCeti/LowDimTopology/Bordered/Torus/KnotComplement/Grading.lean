@@ -8,7 +8,7 @@ module
 public import TauCeti.LowDimTopology.Bordered.Torus.KnotComplement.Staircase
 public import TauCeti.LowDimTopology.Bordered.StrandsAlgebra.Grading.Summand
 public import TauCeti.Algebra.Matrix.Grading
-import TauCeti.Algebra.BigOperators.Fin
+import TauCeti.Algebra.BigOperators.Finset.PartialSum
 import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LowDimTopology.Bordered.Torus.Grading
 import TauCeti.LowDimTopology.Bordered.StrandsAlgebra.Grading.Maslov
@@ -531,7 +531,8 @@ private theorem coeffMem_inl_vertChain (a : G) (v : V) (k : Fin (C.vertLength v)
     simp only [typeDGrading_vertChain, typeDGrading_inl, smul_smul]
     rw [𝔤.maslov_vertTarget, 𝔤.alexander_vertTarget]
     congr 1
-    rw [show (C.vertLength v : ℤ) = (k : ℕ) + 1 by omega, ← vert_identity]
+    have hℓ : (C.vertLength v : ℤ) = (k : ℕ) + 1 := by omega
+    rw [hℓ, ← vert_identity]
     group
   · exact zero_mem _
 
@@ -603,9 +604,10 @@ private theorem coeffMem_horizChain (h : H) (k : Fin (C.horizLength h)) (y : C.G
   · rw [typeD_coeff_horizChain_inl]
     split_ifs with hk
     · refine smul_oneStrandChord_mem_iSup R _ _ fun hP ↦ ?_
+      have hℓ : (C.horizLength h : ℤ) = (k : ℕ) + 1 := by omega
       rw [typeDGrading_horizChain, typeDGrading_inl, 𝔤.generatorGrading_of_basisChange_ne_zero hP,
-        𝔤.horizMaslov_horizTarget, 𝔤.horizAlexander_horizTarget,
-        show (C.horizLength h : ℤ) = (k : ℕ) + 1 by omega, smul_smul, smul_smul, smul_smul]
+        𝔤.horizMaslov_horizTarget, 𝔤.horizAlexander_horizTarget, hℓ, smul_smul, smul_smul,
+        smul_smul]
       congr 1
       rw [← horiz_identity k (𝔤.horizMaslov (C.horizSource h))
         (𝔤.horizAlexander (C.horizSource h))]
@@ -719,77 +721,45 @@ section Staircase
 
 variable {m : ℕ} (s : Fin m → ℕ+)
 
-/-- The step lengths of a staircase, extended by `0` to all natural numbers. -/
-private def stepLength (l : ℕ) : ℤ :=
-  if h : l < m then ((s ⟨l, h⟩ : ℕ) : ℤ) else 0
-
-/-- The Maslov grading of `x_j` in the staircase: `-2 (s₀ + ⋯ + s_{i-1})` for `j = 2i`, and that
-minus `2sᵢ - 1` for `j = 2i + 1`. -/
+/-- The Maslov grading of `x_j` in the staircase: `-2 (s₀ + ⋯ + s_{i-1})` for `j = 2i`, and
+`-2 (s₀ + ⋯ + sᵢ) + 1` for `j = 2i + 1`. -/
 private def staircaseMaslov (j : ℕ) : ℤ :=
-  -2 * ∑ l ∈ Finset.range (j / 2), stepLength s l - (j % 2 : ℕ) * (2 * stepLength s (j / 2) - 1)
+  -2 * prefixSum ((j + 1) / 2) (fun l ↦ ((s l : ℕ) : ℤ)) + (j % 2 : ℕ)
 
-/-- The Alexander grading of `x_j` in the staircase: `g` minus the lengths of the steps before it,
-for `g = s₀ + ⋯ + s_{m-1}`. -/
+/-- The Alexander grading of `x_j` in the staircase: `g` minus the lengths of the horizontal steps
+`s₀, …, s_{⌈j/2⌉-1}` and of the vertical steps `s_{m-1}, …, s_{m-⌊j/2⌋}` before it, for
+`g = s₀ + ⋯ + s_{m-1}`. -/
 private def staircaseAlexander (j : ℕ) : ℤ :=
-  ∑ i, ((s i : ℕ) : ℤ) -
-    ∑ l ∈ Finset.range (j / 2), (stepLength s l + stepLength s (m - 1 - l)) -
-      (j % 2 : ℕ) * stepLength s (j / 2)
+  ∑ i, ((s i : ℕ) : ℤ) - prefixSum ((j + 1) / 2) (fun l ↦ ((s l : ℕ) : ℤ)) -
+    prefixSum (j / 2) (fun l ↦ ((s l.rev : ℕ) : ℤ))
 
 /-- The Maslov grading of `x_{2i}` in the staircase. -/
 private theorem staircaseMaslov_two_mul (i : ℕ) :
-    staircaseMaslov s (2 * i) = -2 * ∑ l ∈ Finset.range i, stepLength s l := by
-  simp [staircaseMaslov]
+    staircaseMaslov s (2 * i) = -2 * prefixSum i (fun l ↦ ((s l : ℕ) : ℤ)) := by
+  have hdiv : (2 * i + 1) / 2 = i := by omega
+  simp [staircaseMaslov, hdiv]
 
 /-- The Maslov grading of `x_{2i+1}` in the staircase. -/
 private theorem staircaseMaslov_two_mul_add_one (i : ℕ) :
-    staircaseMaslov s (2 * i + 1) =
-      -2 * ∑ l ∈ Finset.range i, stepLength s l - (2 * stepLength s i - 1) := by
-  rw [staircaseMaslov, show (2 * i + 1) / 2 = i by omega, show (2 * i + 1) % 2 = 1 by omega,
-    Nat.cast_one, one_mul]
+    staircaseMaslov s (2 * i + 1) = -2 * prefixSum (i + 1) (fun l ↦ ((s l : ℕ) : ℤ)) + 1 := by
+  have hdiv : (2 * i + 1 + 1) / 2 = i + 1 := by omega
+  have hmod : (2 * i + 1) % 2 = 1 := by omega
+  rw [staircaseMaslov, hdiv, hmod, Nat.cast_one]
 
 /-- The Alexander grading of `x_{2i}` in the staircase. -/
 private theorem staircaseAlexander_two_mul (i : ℕ) :
-    staircaseAlexander s (2 * i) =
-      ∑ k, ((s k : ℕ) : ℤ) - ∑ l ∈ Finset.range i, (stepLength s l + stepLength s (m - 1 - l)) := by
-  simp [staircaseAlexander]
+    staircaseAlexander s (2 * i) = ∑ k, ((s k : ℕ) : ℤ) -
+      prefixSum i (fun l ↦ ((s l : ℕ) : ℤ)) - prefixSum i (fun l ↦ ((s l.rev : ℕ) : ℤ)) := by
+  have hdiv : (2 * i + 1) / 2 = i := by omega
+  simp [staircaseAlexander, hdiv]
 
 /-- The Alexander grading of `x_{2i+1}` in the staircase. -/
 private theorem staircaseAlexander_two_mul_add_one (i : ℕ) :
-    staircaseAlexander s (2 * i + 1) =
-      ∑ k, ((s k : ℕ) : ℤ) - ∑ l ∈ Finset.range i, (stepLength s l + stepLength s (m - 1 - l)) -
-        stepLength s i := by
-  rw [staircaseAlexander, show (2 * i + 1) / 2 = i by omega, show (2 * i + 1) % 2 = 1 by omega,
-    Nat.cast_one, one_mul]
-
-private theorem stepLength_val (i : Fin m) : stepLength s i = ((s i : ℕ) : ℤ) := by
-  simp [stepLength]
-
-private theorem stepLength_rev (i : Fin m) : stepLength s (m - 1 - i) = ((s i.rev : ℕ) : ℤ) := by
-  have h : m - 1 - (i : ℕ) < m := by omega
-  simp only [stepLength, h, ↓reduceDIte]
-  congr 3
-  ext
-  simp [Fin.val_rev]
-  omega
-
-private theorem sum_range_stepLength :
-    ∑ l ∈ Finset.range m, stepLength s l = ∑ i, ((s i : ℕ) : ℤ) := by
-  rw [← Fin.sum_univ_eq_sum_range]
-  exact Finset.sum_congr rfl fun i _ ↦ stepLength_val s i
-
-private theorem stepLength_of_lt {l : ℕ} (h : l < m) : stepLength s l = ((s ⟨l, h⟩ : ℕ) : ℤ) := by
-  simp [stepLength, h]
-
-private theorem sum_range_stepLength_eq {i : ℕ} (hi : i ≤ m) :
-    ∑ l ∈ Finset.range i, stepLength s l = ∑ l : Fin m with Fin.val l < i, ((s l : ℕ) : ℤ) := by
-  rw [Fin.sum_range_eq_sum_filter_val_lt hi]
-  exact Finset.sum_congr rfl fun l _ ↦ stepLength_val s l
-
-private theorem sum_range_stepLength_add_eq {i : ℕ} (hi : i ≤ m) :
-    ∑ l ∈ Finset.range i, (stepLength s l + stepLength s (m - 1 - l)) =
-      ∑ l : Fin m with Fin.val l < i, (((s l : ℕ) : ℤ) + ((s l.rev : ℕ) : ℤ)) := by
-  rw [Fin.sum_range_eq_sum_filter_val_lt hi]
-  exact Finset.sum_congr rfl fun l _ ↦ by rw [stepLength_val, stepLength_rev]
+    staircaseAlexander s (2 * i + 1) = ∑ k, ((s k : ℕ) : ℤ) -
+      prefixSum (i + 1) (fun l ↦ ((s l : ℕ) : ℤ)) - prefixSum i (fun l ↦ ((s l.rev : ℕ) : ℤ)) := by
+  have hdiv₁ : (2 * i + 1 + 1) / 2 = i + 1 := by omega
+  have hdiv₂ : (2 * i + 1) / 2 = i := by omega
+  rw [staircaseAlexander, hdiv₁, hdiv₂]
 
 variable (R) in
 /-- **The gradings of a staircase**: `x₀` has gradings `(0, g)`, each horizontal step
@@ -804,29 +774,32 @@ def staircaseGrading : (staircase R s).Grading where
   horizAlexander j := staircaseAlexander s j
   maslov_vertTarget i := by
     simp only [val_staircase_vertTarget, val_staircase_vertSource, ← mul_add_one,
-      staircaseMaslov_two_mul, staircaseMaslov_two_mul_add_one, Finset.sum_range_succ]
+      staircaseMaslov_two_mul, staircaseMaslov_two_mul_add_one]
     ring
   alexander_vertTarget i := by
     simp only [val_staircase_vertTarget, val_staircase_vertSource, staircase_vertLength,
       ← mul_add_one, staircaseAlexander_two_mul, staircaseAlexander_two_mul_add_one,
-      Finset.sum_range_succ, stepLength_rev]
+      prefixSum_succ i.isLt, Fin.eta]
     ring
   horizMaslov_horizTarget i := by
     simp only [val_staircase_horizTarget, val_staircase_horizSource, staircase_horizLength,
-      staircaseMaslov_two_mul, staircaseMaslov_two_mul_add_one, stepLength_val]
+      staircaseMaslov_two_mul, staircaseMaslov_two_mul_add_one, prefixSum_succ i.isLt, Fin.eta]
     ring
   horizAlexander_horizTarget i := by
     simp only [val_staircase_horizTarget, val_staircase_horizSource, staircase_horizLength,
-      staircaseAlexander_two_mul, staircaseAlexander_two_mul_add_one, stepLength_val]
+      staircaseAlexander_two_mul, staircaseAlexander_two_mul_add_one, prefixSum_succ i.isLt,
+      Fin.eta]
     ring
   maslov_vertUnpaired := by simp [staircaseMaslov]
   alexander_vertUnpaired := by simp [staircaseAlexander]
   horizMaslov_horizUnpaired := by
-    simp [staircase_horizUnpaired, staircaseMaslov_two_mul, sum_range_stepLength]
+    simp [staircase_horizUnpaired, staircaseMaslov_two_mul, prefixSum_of_le le_rfl]
   horizAlexander_horizUnpaired := by
-    simp only [staircase_horizUnpaired, Fin.val_last, staircase_tau, staircaseAlexander_two_mul]
-    rw [Finset.sum_add_distrib, Finset.sum_range_reflect (stepLength s) m, sum_range_stepLength]
-    simp
+    have hrev : ∑ l : Fin m, ((s l.rev : ℕ) : ℤ) = ∑ l, ((s l : ℕ) : ℤ) :=
+      Equiv.sum_comp Fin.revPerm fun l ↦ ((s l : ℕ) : ℤ)
+    simp only [staircase_horizUnpaired, Fin.val_last, staircase_tau, staircaseAlexander_two_mul,
+      prefixSum_of_le le_rfl, hrev]
+    ring
   basisChange_eq_zero c b h := by
     rw [staircase_basisChange, Units.val_one]
     exact Matrix.one_apply_ne fun hcb ↦ h (hcb ▸ rfl)
@@ -835,18 +808,17 @@ def staircaseGrading : (staircase R s).Grading where
 @[simp]
 theorem staircaseGrading_maslov_two_mul (i : ℕ) (hi : 2 * i < 2 * m + 1) :
     (staircaseGrading R s).maslov ⟨2 * i, hi⟩ =
-      -2 * ∑ l : Fin m with Fin.val l < i, ((s l : ℕ) : ℤ) := by
-  rw [← sum_range_stepLength_eq s (by omega)]
-  exact staircaseMaslov_two_mul s i
+      -2 * ∑ l : Fin m with Fin.val l < i, ((s l : ℕ) : ℤ) :=
+  (staircaseMaslov_two_mul s i).trans (by rw [prefixSum_def])
 
 /-- The Maslov grading of `x_{2i+1}` in a staircase is `-2 (s₀ + ⋯ + s_{i-1}) - (2sᵢ - 1)`. -/
 @[simp]
 theorem staircaseGrading_maslov_two_mul_add_one (i : ℕ) (hi : 2 * i + 1 < 2 * m + 1) :
     (staircaseGrading R s).maslov ⟨2 * i + 1, hi⟩ =
       -2 * ∑ l : Fin m with Fin.val l < i, ((s l : ℕ) : ℤ) -
-        (2 * ((s ⟨i, by omega⟩ : ℕ) : ℤ) - 1) := by
-  rw [← sum_range_stepLength_eq s (by omega), ← stepLength_of_lt s (by omega)]
-  exact staircaseMaslov_two_mul_add_one s i
+        (2 * ((s ⟨i, by omega⟩ : ℕ) : ℤ) - 1) :=
+  (staircaseMaslov_two_mul_add_one s i).trans
+    (by rw [prefixSum_succ (by omega), prefixSum_def]; ring)
 
 /-- The Alexander grading of `x_{2i}` in a staircase is `g` minus the lengths of the `i` horizontal
 steps `s₀, …, s_{i-1}` and of the `i` vertical steps `s_{m-1}, …, s_{m-i}` before it, for
@@ -855,9 +827,9 @@ steps `s₀, …, s_{i-1}` and of the `i` vertical steps `s_{m-1}, …, s_{m-i}`
 theorem staircaseGrading_alexander_two_mul (i : ℕ) (hi : 2 * i < 2 * m + 1) :
     (staircaseGrading R s).alexander ⟨2 * i, hi⟩ =
       ∑ k, ((s k : ℕ) : ℤ) -
-        ∑ l : Fin m with Fin.val l < i, (((s l : ℕ) : ℤ) + ((s l.rev : ℕ) : ℤ)) := by
-  rw [← sum_range_stepLength_add_eq s (by omega)]
-  exact staircaseAlexander_two_mul s i
+        ∑ l : Fin m with Fin.val l < i, (((s l : ℕ) : ℤ) + ((s l.rev : ℕ) : ℤ)) :=
+  (staircaseAlexander_two_mul s i).trans
+    (by rw [Finset.sum_add_distrib, prefixSum_def, prefixSum_def]; ring)
 
 /-- The Alexander grading of `x_{2i+1}` in a staircase is that of `x_{2i}` minus `sᵢ`. -/
 @[simp]
@@ -865,9 +837,9 @@ theorem staircaseGrading_alexander_two_mul_add_one (i : ℕ) (hi : 2 * i + 1 < 2
     (staircaseGrading R s).alexander ⟨2 * i + 1, hi⟩ =
       ∑ k, ((s k : ℕ) : ℤ) -
         ∑ l : Fin m with Fin.val l < i, (((s l : ℕ) : ℤ) + ((s l.rev : ℕ) : ℤ)) -
-          ((s ⟨i, by omega⟩ : ℕ) : ℤ) := by
-  rw [← sum_range_stepLength_add_eq s (by omega), ← stepLength_of_lt s (by omega)]
-  exact staircaseAlexander_two_mul_add_one s i
+          ((s ⟨i, by omega⟩ : ℕ) : ℤ) :=
+  (staircaseAlexander_two_mul_add_one s i).trans (by
+    rw [prefixSum_succ (by omega), Finset.sum_add_distrib, prefixSum_def, prefixSum_def]; ring)
 
 /-- The horizontally simplified basis of a staircase is the vertically simplified one, with the
 same Maslov gradings. -/

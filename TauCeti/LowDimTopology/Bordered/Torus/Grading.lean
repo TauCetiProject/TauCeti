@@ -110,9 +110,13 @@ namespace StrandsAlgebra
 
 open StrandDiagram StrandGradingGroup PointedMatchedCircle
 
-variable (R : Type*) [CommRing R] {T : Type*} [MulAction (StrandGradingGroup (Fin 4)) T]
+variable {T : Type*} [MulAction (StrandGradingGroup (Fin 4)) T]
 
 /-! ### Gradings of the type `D` structures -/
+
+section CommSemiring
+
+variable (R : Type*) [CommSemiring R]
 
 /-- A chord of grading `g` with `g • t' = λ⁻¹ • t` is a coefficient of degree `λ⁻¹` from a
 generator of degree `t` to one of degree `t'`. -/
@@ -137,6 +141,10 @@ theorem smul_oneStrandChord_mem_iSup {u v : Fin 4} (h : u < v) {t t' : T} (c : R
   · rw [hc, zero_smul]
     exact zero_mem _
   · exact Submodule.smul_mem _ c (oneStrandChord_mem_iSup R h (ht hc))
+
+end CommSemiring
+
+variable (R : Type*) [CommRing R]
 
 /-- A one-generator type `D` structure whose arrow is labelled by the chord `ρ_uv` is graded with
 its generator in any degree `t` fixed by `λ gr(ρ_uv)`. -/
