@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
+public import TauCeti.Analysis.SpecialFunctions.Gaussian.Covariance
+import TauCeti.Analysis.Fourier.Continuous
 
 /-!
 # Fourier transforms of Gaussians
@@ -27,6 +29,10 @@ transforming back gives the convolution of `f` with the Gaussian `(π c)^{n/2} e
 As `c → ∞` these convolutions converge to `f` at its points of continuity, by Mathlib's
 `Real.tendsto_integral_gaussian_smul'`.
 
+The Gaussian covariance `ρ exp (-(‖x‖ / α)²)` (`TauCeti.gaussianCovariance`) has, for `α > 0`, the
+Fourier transform `ρ (√π α)^n exp (-(π α ‖ξ‖)²)`; when `ρ ≥ 0` this is the spectral density of the
+covariance.
+
 ## Main declarations
 
 * `TauCeti.fourier_cexp_pi_mul_I_mul_norm_sq_mul`: the Fourier transform of
@@ -35,13 +41,18 @@ As `c → ∞` these convolutions converge to `f` at its points of continuity, b
   the factor `((-i) ^ k * τ ^ k)⁻¹`.
 * `TauCeti.fourierInv_fourier_mul_gaussian`: Gaussian damping on the Fourier side is convolution
   with a Gaussian.
+* `TauCeti.fourier_gaussianCovariance`: the Fourier transform of the Gaussian covariance
+  `ρ exp (-(‖x‖ / α)²)`, `α > 0`, is `ρ (√π α)^n exp (-(π α ‖ξ‖)²)`.
 
-The last result and its proof follow `MSSS/RandomFields/SpaceTime.lean` of B. Braams, `lean-MSSS`
-(<https://github.com/bjbraams/lean-MSSS>).
+The damping identity and its proof follow `MSSS/RandomFields/SpaceTime.lean` of B. Braams,
+`lean-MSSS` (<https://github.com/bjbraams/lean-MSSS>).
 
 ## References
 
 * J.-P. Serre, *A Course in Arithmetic*, Ch. VII §6.
+* F. Lavancier, J. Møller and E. Rubak, *Determinantal point process models and statistical
+  inference*, J. R. Stat. Soc. Ser. B 77 (2015), 853–877, Table 2, p. 863 (the Gaussian covariance
+  and its spectral density).
 -/
 
 public section
@@ -130,5 +141,40 @@ theorem fourierInv_fourier_mul_gaussian {f : E → ℂ} (hf : Integrable f) {c :
       rw [fourier_gaussian_innerProductSpace' hb]
       simp only [ofReal_inv, div_inv_eq_mul, neg_mul]
       ring_nf
+
+/-- **The Fourier transform of the Gaussian covariance**: for `α > 0`, the Fourier transform of
+the Gaussian covariance `ρ exp (-(‖x‖ / α)²)` on a real inner product space of dimension `n` is
+`ρ (√π α)^n exp (-(π α ‖ξ‖)²)`; for `ρ ≥ 0` this is the Gaussian spectral density. -/
+theorem fourier_gaussianCovariance (ρ : ℝ) {α : ℝ} (hα : 0 < α) (ξ : E) :
+    𝓕 (gaussianCovariance ρ α : E → ℂ) ξ =
+      ρ * (√π * α) ^ finrank ℝ E * Real.exp (-(π * α * ‖ξ‖) ^ 2) := by
+  set b : ℝ := α⁻¹ ^ 2
+  have hb : 0 < (b : ℂ).re := by
+    rw [ofReal_re]
+    positivity
+  -- The Gaussian covariance is `ρ` times Mathlib's Gaussian `exp (-b ‖x‖²)`, `b = α⁻²`.
+  have hfun : gaussianCovariance ρ α = (ρ : ℂ) • fun v : E ↦ cexp (-b * ‖v‖ ^ 2) := by
+    funext v
+    rw [gaussianCovariance_def, ofReal_exp, Pi.smul_apply, smul_eq_mul]
+    congr 2
+    push_cast [b]
+    ring
+  -- `(π / b) ^ (n / 2) = (√π α) ^ n`, as complex and real powers of a positive real.
+  have hpow : ((π : ℂ) / b) ^ (finrank ℝ E / 2 : ℂ) =
+      ((√π * α) ^ finrank ℝ E : ℝ) := by
+    have hπb : (π : ℂ) / b = ((√π * α) ^ 2 : ℝ) := by
+      rw [mul_pow, Real.sq_sqrt Real.pi_pos.le]
+      push_cast [b]
+      field_simp
+    have hd : (finrank ℝ E / 2 : ℂ) = ((finrank ℝ E / 2 : ℝ) : ℂ) := by simp
+    rw [hπb, hd, ← ofReal_cpow (by positivity),
+      Real.rpow_div_two_eq_sqrt _ (by positivity), Real.sqrt_sq (by positivity),
+      Real.rpow_natCast]
+  rw [hfun, Real.fourier_const_smul, Pi.smul_apply, smul_eq_mul,
+    fourier_gaussian_innerProductSpace hb, hpow, ofReal_exp, mul_assoc]
+  push_cast
+  congr 3
+  push_cast [b]
+  field_simp
 
 end TauCeti
