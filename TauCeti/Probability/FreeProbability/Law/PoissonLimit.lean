@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.FreeProbability.FreePoisson.Law
+public import TauCeti.Probability.Distributions.FreePoisson
+public import TauCeti.Probability.FreeProbability.Law.AdditiveConvolution
 public import TauCeti.Probability.FreeProbability.Law.Convergence
 public import TauCeti.Probability.FreeProbability.PoissonLimit
 

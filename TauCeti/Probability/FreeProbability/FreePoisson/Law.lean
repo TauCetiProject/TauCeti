@@ -5,46 +5,32 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Distributions.MarchenkoPastur.Basic
+public import TauCeti.Probability.Distributions.FreePoisson
 public import TauCeti.Probability.FreeProbability.FreePoisson.Basic
 public import TauCeti.Probability.FreeProbability.Law.Cumulant
-import TauCeti.Probability.Distributions.Affine
-import TauCeti.Probability.Distributions.MarchenkoPastur.Moments
 
 /-!
-# The free Poisson law
+# Free cumulants of the free Poisson law
 
-For a rate `r ≥ 0` and a jump size `c ∈ ℝ`, the *free Poisson law* `π_{r,c}` is the compactly
-supported probability measure on `ℝ` whose free cumulants are `κ_n = r c ^ n` for `n ≥ 1`. It is
-the dilation by `r c` of the Marchenko–Pastur law of aspect ratio `r⁻¹`; under Lean's convention
-`0⁻¹ = 0` and `marchenkoPastur 0 = δ₁`, the same formula gives `π_{0,c} = δ₀`. Its moments are
-
-`∫ x ^ n dπ_{r,c} = c ^ n ∑_{π ∈ NC(n)} r ^ |π|`,
-
-the moments of the algebraic free Poisson elements of `TauCeti.IsFreePoisson`. Conversely, the
-Marchenko–Pastur law `MP_y` has the free cumulants `κ_n(MP_y) = y ^ (n - 1)`, so its formal
-R-series is the geometric series `∑ y ^ n w ^ n = 1 / (1 - y w)`.
+The free Poisson law `TauCeti.Probability.freePoissonReal r c` of rate `r ≥ 0` and jump size
+`c ∈ ℝ` is the compactly supported probability measure on `ℝ` whose free cumulants are
+`κ_n = r c ^ n` for `n ≥ 1`. Its moments `∫ x ^ n dπ_{r,c} = c ^ n ∑_{π ∈ NC(n)} r ^ |π|` are the
+moments of the algebraic free Poisson elements of `TauCeti.IsFreePoisson`, so a selfadjoint element
+has the law `π_{r,c}` exactly when it is a free Poisson element. Conversely, the Marchenko–Pastur
+law `MP_y` has the free cumulants `κ_n(MP_y) = y ^ (n - 1)`, so its formal R-series is the
+geometric series `∑ y ^ n w ^ n = 1 / (1 - y w)`.
 
 Since free cumulants linearize free additive convolution, free Poisson laws with a common jump size
-form a semigroup, `π_{r,c} ⊞ π_{s,c} = π_{r+s,c}`. The weak free Poisson limit theorems are in
-`TauCeti.Probability.FreeProbability.Law.PoissonLimit`.
-
-## Main definitions
-
-* `TauCeti.Probability.freePoissonReal r c`: the free Poisson law of rate `r` and jump size `c`.
+form a semigroup, `π_{r,c} ⊞ π_{s,c} = π_{r+s,c}`. The law itself, its density, support and
+moments are in `TauCeti.Probability.Distributions.FreePoisson`; the weak free Poisson limit
+theorems are in `TauCeti.Probability.FreeProbability.Law.PoissonLimit`.
 
 ## Main results
 
-* `TauCeti.Probability.freePoissonReal_eq_withDensity`: `π_{r,1}` is the atom
-  `(1 - r)₊ δ₀` plus the density `√((b - t) (t - a)) / (2 π t)` on `[a, b]`,
-  `a = (1 - √r) ²`, `b = (1 + √r) ²`.
-* `TauCeti.Probability.integral_pow_card_freePoissonReal`,
-  `TauCeti.Probability.integral_pow_freePoissonReal`: the moments of `π_{r,c}`.
 * `TauCeti.Probability.freeCumulant_freePoissonReal`: `κ_n(π_{r,c}) = r c ^ n` for `n ≥ 1`.
 * `TauCeti.Probability.freeCumulant_marchenkoPastur`: `κ_n(MP_y) = y ^ (n - 1)`, and
   `TauCeti.Probability.rSeries_marchenkoPastur`: the R-series of `MP_y` is `∑ y ^ n w ^ n`.
 * `TauCeti.Probability.rSeries_freePoissonReal`: the R-series of `π_{r,c}` is `r c / (1 - c w)`.
-* `TauCeti.Probability.marchenkoPastur_eq_freePoissonReal`: `MP_y = π_{y⁻¹,y}` for `y ≠ 0`.
 * `PositiveLinearMap.law_eq_freePoissonReal_iff`: a selfadjoint element has the law `π_{r,c}`
   exactly when it is a free Poisson element of rate `r` and jump size `c`.
 * `TauCeti.Probability.map_sq_semicircleReal`: the square of a centred semicircular variable of
@@ -63,135 +49,10 @@ public section
 
 noncomputable section
 
-open MeasureTheory Filter Topology Finset
+open MeasureTheory Finset
 open scoped NNReal ComplexOrder
 
 namespace TauCeti.Probability
-
-/-- The **free Poisson law** `π_{r,c}` of rate `r ≥ 0` and jump size `c`: the pushforward of the
-Marchenko–Pastur law `marchenkoPastur r⁻¹` along `x ↦ r c x`. Its free cumulants are `r c ^ n`
-(`freeCumulant_freePoissonReal`). For `r = 0` or `c = 0` it is `δ₀`. -/
-def freePoissonReal (r : ℝ≥0) (c : ℝ) : Measure ℝ :=
-  (marchenkoPastur r⁻¹).map (((r : ℝ) * c) * ·)
-
-/-- The free Poisson law is the dilation by `r c` of the Marchenko–Pastur law of ratio `r⁻¹`. -/
-theorem freePoissonReal_def (r : ℝ≥0) (c : ℝ) :
-    freePoissonReal r c = (marchenkoPastur r⁻¹).map (((r : ℝ) * c) * ·) :=
-  (rfl)
-
-instance isProbabilityMeasure_freePoissonReal (r : ℝ≥0) (c : ℝ) :
-    IsProbabilityMeasure (freePoissonReal r c) := by
-  rw [freePoissonReal_def]
-  infer_instance
-
-/-- The free Poisson law has compact support. -/
-theorem isCompact_support_freePoissonReal (r : ℝ≥0) (c : ℝ) :
-    IsCompact (freePoissonReal r c).support := by
-  have hK : IsCompact ((((r : ℝ) * c) * ·) '' Set.Icc 0 ((1 + √((r⁻¹ : ℝ≥0) : ℝ)) ^ 2)) :=
-    isCompact_Icc.image (continuous_const.mul continuous_id)
-  refine hK.of_isClosed_subset Measure.isClosed_support
-    (Measure.support_subset_of_isClosed hK.isClosed ?_)
-  rw [freePoissonReal_def]
-  refine (ae_map_iff (measurable_const_mul _).aemeasurable hK.isClosed.measurableSet).2 ?_
-  filter_upwards [ae_mem_Icc_zero_marchenkoPastur r⁻¹] with x hx
-  exact Set.mem_image_of_mem _ hx
-
-/-- **The density of the free Poisson law.** The free Poisson law of rate `r` and jump size `1` is
-the atom `(1 - r)₊ δ₀` plus the density `√((b - t) (t - a)) / (2 π t)`, where `a = (1 - √r) ²` and
-`b = (1 + √r) ²`. The real square root vanishes outside `[a, b]`, so for `r = 0` the density is
-zero, and the value of the density at `t = 0` is immaterial. -/
-theorem freePoissonReal_eq_withDensity (r : ℝ≥0) :
-    freePoissonReal r 1 = ENNReal.ofReal (1 - r) • Measure.dirac 0 +
-      volume.withDensity fun t ↦ ENNReal.ofReal
-        (√(((1 + √(r : ℝ)) ^ 2 - t) * (t - (1 - √(r : ℝ)) ^ 2)) / (2 * Real.pi * t)) := by
-  rcases eq_or_ne r 0 with rfl | hr0'
-  · -- At rate `0` the radicand `-(1 - t) ²` is nonpositive, so the density vanishes.
-    have h0 (t : ℝ) : √((1 - t) * (t - 1)) = 0 :=
-      Real.sqrt_eq_zero'.2 (by nlinarith [sq_nonneg (t - 1)])
-    simp [h0, freePoissonReal_def]
-  have hr : 0 < r := pos_iff_ne_zero.2 hr0'
-  have hr0 : (r : ℝ) ≠ 0 := NNReal.coe_ne_zero.2 hr0'
-  have hlin : (fun x : ℝ => (r : ℝ) * 1 * x) = fun x => 0 + (r : ℝ) * x := by
-    funext x
-    ring
-  rw [freePoissonReal_def, marchenkoPastur_eq_withDensity (inv_pos.2 hr),
-    Measure.map_add _ _ (measurable_const_mul _),
-    Measure.map_smul _ (measurable_const_mul _).aemeasurable, hlin,
-    map_affine_withDensity_volume _ hr0]
-  congr 2
-  · rw [NNReal.coe_inv]
-    field_simp
-  · simp
-  · funext t
-    rw [affineDensity_apply, ← ENNReal.ofReal_mul (by positivity)]
-    congr 1
-    set s := √(r : ℝ)
-    have hs : 0 < s := Real.sqrt_pos.2 (NNReal.coe_pos.2 hr)
-    have hrs : (r : ℝ) = s ^ 2 := (Real.sq_sqrt r.coe_nonneg).symm
-    have hinv : √((r⁻¹ : ℝ≥0) : ℝ) = s⁻¹ := by rw [NNReal.coe_inv, Real.sqrt_inv]
-    rw [hinv, NNReal.coe_inv, hrs, sub_zero, abs_of_pos (by positivity)]
-    have hprod : ((1 + s⁻¹) ^ 2 - t / s ^ 2) * (t / s ^ 2 - (1 - s⁻¹) ^ 2) =
-        ((1 + s) ^ 2 - t) * (t - (1 - s) ^ 2) / (s ^ 2) ^ 2 := by
-      field_simp
-      ring
-    rw [hprod, Real.sqrt_div' _ (by positivity), Real.sqrt_sq (by positivity)]
-    rcases eq_or_ne t 0 with rfl | ht
-    · simp
-    · field_simp
-
-/-- The free Poisson law of rate `0` is the point mass at `0`. -/
-@[simp]
-theorem freePoissonReal_zero_left (c : ℝ) : freePoissonReal 0 c = Measure.dirac 0 := by
-  simp [freePoissonReal_def]
-
-/-- The free Poisson law of jump size `0` is the point mass at `0`. -/
-@[simp]
-theorem freePoissonReal_zero_right (r : ℝ≥0) : freePoissonReal r 0 = Measure.dirac 0 := by
-  simp [freePoissonReal_def, Measure.map_const]
-
-/-- Dilating the free Poisson law of jump size `c` by `d` gives jump size `d c`. -/
-theorem map_const_mul_freePoissonReal (r : ℝ≥0) (c d : ℝ) :
-    (freePoissonReal r c).map (d * ·) = freePoissonReal r (d * c) := by
-  rw [freePoissonReal_def, freePoissonReal_def,
-    Measure.map_map (measurable_const_mul _) (measurable_const_mul _)]
-  congr 1
-  funext x
-  simp only [Function.comp_apply]
-  ring
-
-/-- A block of size `k ≥ 1` of a noncrossing partition contributes the same weight to the moments
-of `marchenkoPastur r⁻¹` dilated by `r c` as the free cumulant `r c ^ k`. -/
-private theorem mul_pow_mul_inv_pow_sub_one (r : ℝ≥0) (c : ℝ) {k : ℕ} (hk : k ≠ 0) :
-    ((r : ℝ) * c) ^ k * ((r⁻¹ : ℝ≥0) : ℝ) ^ (k - 1) = r * c ^ k := by
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
-  rcases eq_or_ne r 0 with rfl | hr
-  · simp
-  have hr' : (r : ℝ) ≠ 0 := NNReal.coe_ne_zero.2 hr
-  rw [Nat.succ_sub_one, NNReal.coe_inv, inv_pow, mul_pow, pow_succ (r : ℝ)]
-  field_simp
-
-/-- **Moment–cumulant formula for the free Poisson law.** For any finite set `s` in a linear
-order, `∫ x ^ |s| dπ_{r,c}` is the sum over noncrossing partitions `π` of `s` of
-`∏_{B ∈ π} r c ^ |B|`. -/
-theorem integral_pow_card_freePoissonReal {α : Type*} [LinearOrder α] (r : ℝ≥0) (c : ℝ)
-    (s : Finset α) :
-    ∫ x, x ^ #s ∂freePoissonReal r c =
-      ∑ π : NoncrossingPartition s, ∏ B ∈ π.val.parts, (r : ℝ) * c ^ #B := by
-  rw [freePoissonReal_def, integral_map (measurable_const_mul _).aemeasurable (by fun_prop)]
-  simp_rw [mul_pow ((r : ℝ) * c)]
-  rw [integral_const_mul, integral_pow_card_marchenkoPastur_eq_sum_prod, mul_sum]
-  refine sum_congr rfl fun π _ => ?_
-  rw [← π.val.sum_card_parts, ← prod_pow_eq_pow_sum, ← prod_mul_distrib]
-  exact prod_congr rfl fun B hB =>
-    mul_pow_mul_inv_pow_sub_one r c (π.val.nonempty_of_mem_parts hB).card_ne_zero
-
-/-- **The moments of the free Poisson law**:
-`∫ x ^ n dπ_{r,c} = c ^ n ∑_{π ∈ NC(n)} r ^ |π|`. -/
-theorem integral_pow_freePoissonReal (r : ℝ≥0) (c : ℝ) (n : ℕ) :
-    ∫ x, x ^ n ∂freePoissonReal r c =
-      c ^ n * ∑ π : NoncrossingPartition (univ : Finset (Fin n)), (r : ℝ) ^ #π.val.parts := by
-  have h := integral_pow_card_freePoissonReal r c (univ : Finset (Fin n))
-  rwa [NoncrossingPartition.sum_prod_mul_pow_card, card_univ, Fintype.card_fin] at h
 
 /-- **The free cumulants of the Marchenko–Pastur law** are `κ_n(MP_y) = y ^ (n - 1)` for
 `n ≥ 1`; the formula also gives `κ₀ = 1` under truncated subtraction. -/
@@ -213,20 +74,8 @@ theorem freeCumulant_marchenkoPastur (y : ℝ≥0) (n : ℕ) :
 theorem freeCumulant_freePoissonReal (r : ℝ≥0) (c : ℝ) {n : ℕ} (hn : n ≠ 0) :
     (freePoissonReal r c).freeCumulant n = r * c ^ n := by
   rw [freePoissonReal_def, Measure.freeCumulant_map_const_mul, freeCumulant_marchenkoPastur,
-    mul_pow_mul_inv_pow_sub_one r c hn]
-
-/-- The free Poisson law `π_{r,c}` has mean `r c`. -/
-theorem integral_id_freePoissonReal (r : ℝ≥0) (c : ℝ) :
-    ∫ x, x ∂freePoissonReal r c = r * c := by
-  rw [← Measure.freeCumulant_one, freeCumulant_freePoissonReal r c one_ne_zero, pow_one]
-
-/-- The free Poisson law `π_{r,c}` has second moment `r c ² + (r c) ²`, so its variance is
-`r c ²`. -/
-theorem integral_sq_freePoissonReal (r : ℝ≥0) (c : ℝ) :
-    ∫ x, x ^ 2 ∂freePoissonReal r c = r * c ^ 2 + (r * c) ^ 2 := by
-  have h := Measure.freeCumulant_two (freePoissonReal r c)
-  rw [freeCumulant_freePoissonReal r c two_ne_zero, integral_id_freePoissonReal] at h
-  linarith
+    NNReal.coe_inv, mul_pow, inv_pow, mul_right_comm, ← pow_sub_of_lt _ (show n - 1 < n by omega),
+    show n - (n - 1) = 1 by omega, pow_one]
 
 /-- The formal **R-series of the Marchenko–Pastur law** is the geometric series
 `∑_{n ≥ 0} y ^ n w ^ n = 1 / (1 - y w)`. -/
@@ -245,13 +94,6 @@ theorem rSeries_freePoissonReal (r : ℝ≥0) (c : ℝ) :
   ext n
   rw [← coeff_succ_freeCumulantSeries, Measure.coeff_freeCumulantSeries_eq_freeCumulant,
     freeCumulant_freePoissonReal r c n.succ_ne_zero, PowerSeries.coeff_mk]
-
-/-- For a positive aspect ratio `y`, the Marchenko–Pastur law `MP_y` is the free Poisson law of
-rate `y⁻¹` and jump size `y`. -/
-theorem marchenkoPastur_eq_freePoissonReal {y : ℝ≥0} (hy : y ≠ 0) :
-    marchenkoPastur y = freePoissonReal y⁻¹ y := by
-  rw [freePoissonReal_def, inv_inv, NNReal.coe_inv, inv_mul_cancel₀ (NNReal.coe_ne_zero.2 hy)]
-  simp
 
 /-- **Free Poisson laws with a common jump size form a semigroup under free convolution:**
 `π_{r,c} ⊞ π_{s,c} = π_{r+s,c}`. -/
@@ -305,6 +147,7 @@ namespace TauCeti.Probability
 
 /-- **The square of a semicircular variable is free Poisson.** The image of the centred semicircle
 law of variance `v` under `x ↦ x ²` is the free Poisson law of rate `1` and jump size `v`. -/
+@[simp]
 theorem map_sq_semicircleReal (v : ℝ≥0) :
     (semicircleReal 0 v).map (· ^ 2) = freePoissonReal 1 v := by
   obtain ⟨A, _, _, _, φ, a, -, ha, -, hlaw, -⟩ :=
