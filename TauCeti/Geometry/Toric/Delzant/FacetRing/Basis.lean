@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Toric.Delzant.Edge
-public import TauCeti.Geometry.Toric.Delzant.Face
+public import TauCeti.Geometry.Toric.Delzant.Face.Basic
 public import TauCeti.Geometry.Toric.Delzant.FacetRing.Vertex
 public import TauCeti.Geometry.Toric.Delzant.TangentCone
 import TauCeti.Algebra.MvPolynomial.ConstantCoeff
