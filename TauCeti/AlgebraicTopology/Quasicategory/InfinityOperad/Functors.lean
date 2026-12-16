@@ -297,8 +297,8 @@ lemma evalColor_comp_app (x : (fiber p (FinPointed.mk 1).vertex : SSet) _⦋0⦌
     dsimp% (evalColor p r x).app _ ((comp p q r).app _ (f, g)) =
       (evalColor q r ((evalColor p q x).app _ f)).app _ g := by
   apply Subtype.ext
-  rw [coe_evalColor_app, coe_evalColor_app, coe_evalColor_app, obj₀Equiv_comp_app, Hom.comp_hom]
-  rfl
+  rw [coe_evalColor_app, coe_evalColor_app, coe_evalColor_app, obj₀Equiv_comp_app, Hom.comp_hom,
+    NatTrans.comp_app, ConcreteCategory.comp_apply]
 
 /-- Evaluating the identity map of `∞`-operads at a color gives that color. -/
 @[simp]

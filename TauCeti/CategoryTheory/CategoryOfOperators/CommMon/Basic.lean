@@ -89,6 +89,9 @@ lemma isStronglyCocartesian_ofCommMon_map {m n : FinPointed.{w}} {f : m ⟶ n} (
   have h := isStronglyCocartesian_of_isIso_app ((ofCommMon.{w} M).map f) fun j ↦ by
     obtain ⟨i, hi⟩ := hf.exists_fiber_eq_singleton j
     rw [ofCommMon_map_app]
+    -- The goal's morphism type still mentions the fiber of `((ofCommMon M).map f).base`, so
+    -- `rw [hi]` would give an ill-typed motive. The `show` restates it over `f.fiber j`, where
+    -- the source is `listTensor (fun _ ↦ M) (f.fiber j)` and the fiber can be rewritten.
     exact (show IsIso (listTensorMul M (f.fiber j)) by
       rw [hi, listTensorMul_singleton]
       infer_instance)
