@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.KLR.Presentation
+public import TauCeti.RepresentationTheory.KLR.OneStrand
+public import TauCeti.RepresentationTheory.KLR.Symmetries.Basic
 public import Mathlib.Logic.Equiv.Fin.Basic
 public import Mathlib.RingTheory.TensorProduct.Maps
 
@@ -261,6 +262,17 @@ theorem commute_blockMap {a b n n' m : ℕ} (h : a + n ≤ m) (h' : b + n' ≤ m
   · exact (commute_psi_y _ _ (by dsimp; omega) (by dsimp; omega)).symm
   · exact commute_psi (.inr (by dsimp; omega))
 
+/-- Horizontal reflection commutes with placing a block. -/
+@[simp]
+theorem unop_reverseOpEquiv_blockMap (z : QuiverHeckeAlgebra P n) :
+    MulOpposite.unop (reverseOpEquiv P m (blockMap P a n m h z)) =
+      blockMap P a n m h (MulOpposite.unop (reverseOpEquiv P n z)) := by
+  have hcomp : (reverseOpEquiv P m).toAlgHom.comp (blockMap P a n m h) =
+      (AlgHom.op (blockMap P a n m h)).comp (reverseOpEquiv P n).toAlgHom :=
+    hom_ext (fun i ↦ by simp [blockMap_e]) (fun r ↦ by simp)
+      (fun r ↦ by simp)
+  exact congrArg MulOpposite.unop (AlgHom.congr_fun hcomp z)
+
 end Block
 
 section Small
@@ -426,6 +438,40 @@ theorem concat_zeroStrand_tmul_right (n : ℕ) (z : QuiverHeckeAlgebra P n)
     concat P n 0 (z ⊗ₜ[k] w) = z * algebraMap k _ (zeroStrandAlgEquiv P w) := by
   rw [concat_tmul]
   simp
+
+/-- Horizontal reflection preserves the image of concatenation. -/
+theorem unop_reverseOpEquiv_mem_range_concat {n m : ℕ} {c : QuiverHeckeAlgebra P (n + m)}
+    (hc : c ∈ (concat P n m).range) :
+    MulOpposite.unop (reverseOpEquiv P (n + m) c) ∈ (concat P n m).range := by
+  obtain ⟨x, rfl⟩ := (AlgHom.mem_range _).mp hc
+  clear hc
+  induction x using TensorProduct.inductionOn with
+  | tmul z w =>
+    refine (AlgHom.mem_range _).mpr
+      ⟨MulOpposite.unop (reverseOpEquiv P n z) ⊗ₜ MulOpposite.unop (reverseOpEquiv P m w), ?_⟩
+    rw [concat_tmul, concat_tmul, map_mul, MulOpposite.unop_mul, unop_reverseOpEquiv_blockMap,
+      unop_reverseOpEquiv_blockMap]
+    exact (commute_blockMap (P := P) (a := 0) (b := n) (by omega) (by omega) (by omega) _ _).eq
+  | add x x' hx hx' =>
+    rw [map_add, map_add, MulOpposite.unop_add]
+    exact add_mem hx hx'
+
+/-- Placements on the last strand commute with the image of `Rₙ ⊗ R₁`, since `R₁` is
+commutative. -/
+theorem commute_blockMap_last_of_mem_range_concat {n : ℕ} (b : QuiverHeckeAlgebra P 1)
+    {c : QuiverHeckeAlgebra P (n + 1)} (hc : c ∈ (concat P n 1).range) :
+    Commute (blockMap P n 1 (n + 1) (by omega) b) c := by
+  obtain ⟨x, rfl⟩ := (AlgHom.mem_range _).mp hc
+  clear hc
+  induction x using TensorProduct.inductionOn with
+  | tmul z w =>
+    rw [concat_tmul]
+    refine Commute.mul_right (commute_blockMap _ _ (by omega) z b).symm ?_
+    rw [commute_iff_eq, ← map_mul, ← map_mul, (commute_oneStrand b w).eq]
+  | add x x' hx hx' =>
+    rw [map_add]
+    exact hx.add_right hx'
+
 
 end Concat
 

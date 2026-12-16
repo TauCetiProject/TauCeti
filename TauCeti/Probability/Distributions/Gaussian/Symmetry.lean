@@ -130,6 +130,13 @@ theorem measurePreserving_reflection_gaussianReal (θ : ℝ) :
   funext p
   simp [ContinuousLinearMap.rotation_apply, sub_eq_add_neg, add_comm]
 
+/-- A rotated coordinate of two independent standard Gaussians is standard Gaussian. -/
+theorem measurePreserving_rot_fst_gaussianReal (θ : ℝ) :
+    MeasurePreserving (fun p : ℝ × ℝ => cos θ * p.1 + sin θ * p.2)
+      (Measure.prod (gaussianReal 0 1) (gaussianReal 0 1)) (gaussianReal 0 1) :=
+  (measurePreserving_fst (μ := gaussianReal 0 1) (ν := gaussianReal 0 1)).comp
+    (measurePreserving_reflection_gaussianReal θ)
+
 /-- Every linear isometry equivalence between finite-dimensional real inner product spaces
 intertwines scaled standard Gaussian measures; in particular, a linear isometry self-equivalence
 preserves every scaled standard Gaussian measure. -/

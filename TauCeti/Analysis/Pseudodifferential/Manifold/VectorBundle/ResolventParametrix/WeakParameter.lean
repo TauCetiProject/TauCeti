@@ -11,7 +11,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Principa
 public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.OperatorParametrix
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Completion
 import Mathlib.Analysis.Asymptotics.Lemmas
-import TauCeti.Analysis.InnerProductSpace.Complex
+import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 import TauCeti.Analysis.Pseudodifferential.HomogeneousSymbol.LowerBound
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Basic
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Smoothing
@@ -625,7 +625,7 @@ private theorem exists_norm_sectionChartReading_one_sub_smul_le
         C * ‖sectionChartReading hc Φ s₀ ρ₀ hρ₀ b₀ s u‖ := by
   -- Separated Schwartz cutoffs: `κ = (1 - χ) θ`, and `χ₂`, equal to `1` on the support of `φ`.
   obtain ⟨κ, χ₂, hκc, hχ₂c, hκχ₂, hκ, hχ₂φ⟩ :=
-    OpenPartialHomeomorph.exists_disjoint_tsupport_schwartzMap (θ := θ) hχφ
+    TestFunction.exists_disjoint_tsupport_schwartzMap (θ := θ) hχφ
   set K : ℕ := ⌈q - s + m⌉₊
   obtain ⟨B, hB⟩ := Symbol.exists_norm_quantizeSobolev_sharpRemainder_smulLeft_ofSpatial_le
     (a := fun r : R ↦ A.toSymbol r.property) (fun L α β ↦ A.bddAbove_seminorm_toSymbol L α β)

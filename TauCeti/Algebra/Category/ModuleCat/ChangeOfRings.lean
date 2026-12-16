@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import Mathlib.Algebra.Category.ModuleCat.Descent
+public import Mathlib.Algebra.Category.Ring.Basic
 public import Mathlib.Algebra.Module.FinitePresentation
 public import TauCeti.LinearAlgebra.Matrix.BaseChange
 public import Mathlib.RingTheory.IsTensorProduct
@@ -22,7 +23,8 @@ import TauCeti.LinearAlgebra.TensorProduct.Cyclic
 /-!
 # Change of rings
 
-The counit of restriction of scalars along a ring equivalence, and its inverse, act as the
+Restriction of scalars along an isomorphism in `RingCat` is an equivalence of module categories.
+The counit of restriction of scalars along a ring equivalence and its inverse act as the
 identity on the underlying elements.
 
 It also records three facts about Mathlib's extension of scalars `ModuleCat.extendScalars`.
@@ -101,6 +103,11 @@ open CategoryTheory
 open scoped ChangeOfRings
 
 section RestrictScalars
+
+/-- Restriction of scalars along an isomorphism in `RingCat` is an equivalence. -/
+instance restrictScalars_isEquivalence_of_isIso {R S : RingCat.{u}} (f : R ⟶ S) [IsIso f] :
+    (restrictScalars.{v} f.hom).IsEquivalence :=
+  restrictScalars_isEquivalence_of_ringEquiv (asIso f).ringCatIsoToRingEquiv
 
 -- Mathlib's `ModuleCat` and its scalar-restriction equivalence require rings.
 variable {R S : Type*} [Ring R] [Ring S]

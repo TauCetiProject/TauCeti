@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.Multiplier.Duality
 public import TauCeti.Analysis.Fourier.Multiplier.Norm
-import TauCeti.Analysis.Fourier.Multiplier.ChangeOfVariables
+import TauCeti.Analysis.Fourier.Multiplier.AffineChangeOfVariables
 import TauCeti.Analysis.Normed.Module.Dual.Functoriality
 import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp

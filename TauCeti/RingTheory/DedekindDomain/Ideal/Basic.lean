@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 public import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
 import Mathlib.RingTheory.DedekindDomain.Factorization
 import TauCeti.RingTheory.UniqueFactorizationDomain.FactorSet
+import TauCeti.RingTheory.Ideal.Quotient.Coprime
 
 /-!
 # Complements on ideals of a Dedekind domain
@@ -36,6 +37,10 @@ The carrier `IsDedekindDomain.HeightOneSpectrum.primeIdealPow` represents prime 
 ideals over any integral domain, with injectivity in the exponent over a Dedekind domain.
 `Ideal.eventually_isPrimeTo_compl` records that a nonzero ideal is supported on every sufficiently
 large finite set of primes. These constructions use only ideal arithmetic, independently of norms.
+An element is a unit modulo a nonzero ideal `I` exactly when it lies in no nonzero prime (point of
+`HeightOneSpectrum`) containing `I`
+(`Ideal.Quotient.isUnit_mk_iff_forall_heightOneSpectrum_notMem`, in any commutative ring); this is
+the nonzero-ideal case of `Ideal.Quotient.isUnit_mk_iff_forall_isPrime`.
 A nonzero ideal lies in only finitely many height-one primes (`Ideal.finite_heightOneSpectrum_le`),
 and so does a nonzero element (`TauCeti.finite_setOf_mem_asIdeal`);
 their intersection is its radical (`Ideal.iInf_heightOneSpectrum_eq_radical`, in any commutative
@@ -59,8 +64,10 @@ input to the adic-valuation transport in
 [AINTLIB](https://github.com/CBirkbeck/AINTLIB) (Apache-2.0), commit `513e83879e2f`,
 `projects/HasseWeil/HasseWeil/WeilPairing/DivisorGalois.lean`. The inverse transport
 `(equivOfRingEquiv e).symm` is `Ideal.comap e` on underlying ideals
-(`IsDedekindDomain.HeightOneSpectrum.asIdeal_equivOfRingEquiv_symm`). The transport sends the
-identity, inverses and composites to the identity, inverses and composites
+(`IsDedekindDomain.HeightOneSpectrum.asIdeal_equivOfRingEquiv_symm`); a natural number lies in
+the transported prime exactly when it lies in the prime itself
+(`IsDedekindDomain.HeightOneSpectrum.natCast_mem_asIdeal_equivOfRingEquiv_iff`). The transport
+sends the identity, inverses and composites to the identity, inverses and composites
 (`IsDedekindDomain.HeightOneSpectrum.equivOfRingEquiv_refl`,
 `IsDedekindDomain.HeightOneSpectrum.equivOfRingEquiv_symm`,
 `IsDedekindDomain.HeightOneSpectrum.equivOfRingEquiv_trans`), so `equivOfRingEquiv e.symm` carries
@@ -281,6 +288,24 @@ theorem ne_bot_of_comap_ne_bot {R S F : Type*} [Semiring R] [Semiring S] [FunLik
 
 end Injective
 
+section Units
+
+open _root_.IsDedekindDomain
+
+/-- An element is a unit modulo a nonzero ideal `I` exactly when it lies in no nonzero prime
+containing `I`. For `I = (2)` in a Dedekind domain, the units modulo `2` are the elements outside
+every dyadic prime. The hypothesis `I ≠ ⊥` is needed: in a field the zero ideal lies in no nonzero
+prime, but `0` is not a unit. -/
+theorem Quotient.isUnit_mk_iff_forall_heightOneSpectrum_notMem {R : Type*} [CommRing R]
+    {I : Ideal R} (hI : I ≠ ⊥) {x : R} :
+    IsUnit (Quotient.mk I x) ↔ ∀ v : HeightOneSpectrum R, I ≤ v.asIdeal → x ∉ v.asIdeal := by
+  -- every prime containing the nonzero ideal `I` is nonzero
+  rw [Quotient.isUnit_mk_iff_forall_isPrime]
+  exact ⟨fun h v ↦ h v.asIdeal v.isPrime, fun h p hp hIp ↦
+    h ⟨p, hp, fun h0 ↦ hI (le_bot_iff.1 (h0 ▸ hIp))⟩ hIp⟩
+
+end Units
+
 end Ideal
 
 namespace IsDedekindDomain.HeightOneSpectrum
@@ -371,6 +396,14 @@ theorem asIdeal_equivOfRingEquiv (e : R ≃+* R') (v : HeightOneSpectrum R) :
 `((equivOfRingEquiv e).symm w).asIdeal = Ideal.comap e w.asIdeal`. -/
 theorem asIdeal_equivOfRingEquiv_symm (e : R ≃+* R') (w : HeightOneSpectrum R') :
     ((equivOfRingEquiv e).symm w).asIdeal = Ideal.comap e w.asIdeal := rfl
+
+/-- A natural number lies in the transport of `v` along a ring isomorphism `e` exactly when it lies
+in `v`, since `e` fixes the natural numbers: `v` and `equivOfRingEquiv e v` lie over the same
+rational prime. -/
+theorem natCast_mem_asIdeal_equivOfRingEquiv_iff (e : R ≃+* R') (v : HeightOneSpectrum R)
+    (n : ℕ) : (n : R') ∈ (equivOfRingEquiv e v).asIdeal ↔ (n : R) ∈ v.asIdeal := by
+  rw [asIdeal_equivOfRingEquiv]
+  simpa using Ideal.apply_mem_of_equiv_iff (I := v.asIdeal) (f := e) (x := (n : R))
 
 /-- The identity ring isomorphism induces the identity on height one primes. -/
 @[simp]

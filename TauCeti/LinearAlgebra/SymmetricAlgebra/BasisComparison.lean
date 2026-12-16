@@ -37,6 +37,8 @@ another only through the remaining factor.
   degree `d.degree` and multiply by adding exponents.
 * `SymmetricAlgebra.equivMvPolynomial_map`: a linear map carrying basis vectors to basis vectors
   acts on the polynomial rings by renaming variables.
+* `Module.Basis.symmetricAlgebra_reindex`: reindexing a basis reindexes the monomial basis of the
+  symmetric algebra along the induced map on exponent vectors.
 * `SymmetricAlgebra.isRegular_ι_basis`: the generators of basis vectors are nonzerodivisors.
 * `SymmetricAlgebra.ι_basis_pow_dvd_ι_basis_pow_mul_iff`: for distinct basis vectors `b i` and
   `b j`, a power of `b i` divides a power of `b j` times `a` exactly when it divides `a`.
@@ -237,6 +239,20 @@ theorem _root_.SymmetricAlgebra.equivMvPolynomial_map {N : Type*} [AddCommMonoid
       (MvPolynomial.rename e).comp (SymmetricAlgebra.equivMvPolynomial b).toAlgHom :=
     SymmetricAlgebra.algHom_ext <| b.ext fun i ↦ by simp [h i]
   exact AlgHom.congr_fun this x
+
+variable {R M} in
+/-- The monomial basis of the symmetric algebra of a reindexed basis is the monomial basis of the
+original basis, reindexed on exponent vectors. -/
+theorem _root_.Module.Basis.symmetricAlgebra_reindex {ι κ : Type*} (b : Basis ι R M)
+    (e : ι ≃ κ) :
+    (b.reindex e).symmetricAlgebra = b.symmetricAlgebra.reindex (Finsupp.equivCongrLeft e) := by
+  refine Basis.eq_of_apply_eq fun d ↦
+    (SymmetricAlgebra.equivMvPolynomial (b.reindex e)).injective ?_
+  have h := SymmetricAlgebra.equivMvPolynomial_map b (b.reindex e) LinearMap.id e (by simp)
+    (b.symmetricAlgebra ((Finsupp.equivCongrLeft e).symm d))
+  rw [SymmetricAlgebra.map_id, AlgHom.id_apply] at h
+  rw [Module.Basis.equivMvPolynomial_symmetricAlgebra_apply, Basis.reindex_apply, h]
+  simp [MvPolynomial.rename_monomial, Finsupp.equivMapDomain_eq_mapDomain, ← Finsupp.mapDomain_comp]
 
 variable {R M} in
 /-- The generator of a basis vector is a nonzerodivisor in the symmetric algebra: the polynomial

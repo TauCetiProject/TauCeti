@@ -44,9 +44,10 @@ pairing with that path. Restricting the orthogonality condition to degree two is
 ## Implementation notes
 
 `TauCeti.PathAlgebra.pathPairing` is `Module.Basis.toDual` of the path basis with the decidable
-equality of paths fixed classically. Fixing it is what keeps `DecidableEq (Quiver.TotalPath Q)` out
-of the signatures below, which no quiver supplies; the pairing itself does not depend on the
-choice.
+equality of paths fixed classically. The pairing and orthogonal complement require no
+decidability assumptions. The conditional formula
+`TauCeti.PathAlgebra.pathPairing_ofArrow_mul_ofArrow` uses the caller's decidable equality on
+vertices and indexed arrows.
 
 Duality here is taken through the path basis: `R^⊥` is the annihilator of `R` inside the
 degree-two part of `kQ` itself, and the degree-one part of `(kQ)ᵐᵒᵖ` is the span of the dual
@@ -78,6 +79,8 @@ algebra needs.
 * `TauCeti.PathAlgebra.pathPairing_apply_ofPath` and
   `TauCeti.PathAlgebra.pathPairing_ofPath_apply`: pairing with a path reads off the coordinate on
   it.
+* `TauCeti.PathAlgebra.pathPairing_ofArrow_mul_ofArrow` computes the pairing of two products of
+  arrows.
 * `TauCeti.PathAlgebra.mem_quadraticOrthogonal_span_iff`: orthogonality to a spanning set of
   relations suffices.
 
@@ -129,6 +132,37 @@ theorem pathPairing_ofPath_apply (x : Quiver.TotalPath Q) (g : pathAlgebra k Q) 
   let : DecidableEq (Quiver.TotalPath Q) := Classical.decEq _
   simpa only [pathPairing, coe_pathAlgebraBasis] using
     (pathAlgebraBasis k Q).toDual_apply_right x g
+
+variable (k Q)
+
+local notation "J" => Σ i j : Q, i ⟶ j
+
+/-- The pairing of `b * a` with `c * d` is `1` when `a = d`, `b = c`, and `a` ends where `b`
+starts. It is `0` otherwise. The arrow products are written with the later arrow first. -/
+theorem pathPairing_ofArrow_mul_ofArrow [DecidableEq Q] [DecidableEq J] (a b c d : J) :
+    pathPairing k Q (ofArrow b.2.2 * ofArrow a.2.2) (ofArrow c.2.2 * ofArrow d.2.2) =
+      if a = d ∧ b = c ∧ a.2.1 = b.1 then 1 else 0 := by
+  classical
+  obtain ⟨i, j, a⟩ := a
+  obtain ⟨l, m, b⟩ := b
+  obtain ⟨n, o, c⟩ := c
+  obtain ⟨p, q, d⟩ := d
+  by_cases h : j = l
+  · subst l
+    by_cases h' : q = n
+    · subst n
+      -- Compute the path products before expanding the basis elements into singletons.
+      simp only [ofArrow_mul_ofArrow, pathPairing_apply_ofPath]
+      simp only [ofPath_eq_single, pathAlgebraBasis_repr_single, Finsupp.single_apply,
+        Quiver.TotalPath.mk_toPath_cons_eq_mk_toPath_cons_iff, and_true]
+    · have hn : ¬ ((⟨i, j, a⟩ : J) = ⟨p, q, d⟩ ∧
+          (⟨j, m, b⟩ : J) = ⟨n, o, c⟩ ∧ j = j) := by
+        rintro ⟨h₁, h₂, -⟩
+        exact h' ((congrArg (fun z : J ↦ z.2.1) h₁).symm.trans (congrArg Sigma.fst h₂))
+      rw [ofArrow_eq_ofPath c, ofArrow_eq_ofPath d, ofPath_mul_ofPath_of_not_composable h',
+        map_zero, ite_eq_right hn]
+  · rw [ofArrow_eq_ofPath b, ofArrow_eq_ofPath a, ofPath_mul_ofPath_of_not_composable h]
+    simp [h]
 
 end Pairing
 

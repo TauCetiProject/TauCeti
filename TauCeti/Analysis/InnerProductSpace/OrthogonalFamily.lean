@@ -53,11 +53,6 @@ terms `X (j - 1)`, finite Pythagoras telescopes to
 `u` at `+∞`, the squared norms of all increments sum to `‖u‖² - ‖l‖²`
 (`TauCeti.hasSum_norm_sub_sq_of_inner_sub_eq_zero`); applied in `L²`, this is the norm identity
 for the differences of a square-integrable Hilbert-valued martingale.
-
-Orthogonality also gives linear independence: a nonzero vector followed by a linearly independent
-family of vectors orthogonal to it is linearly independent
-(`LinearIndependent.finCons_of_inner_eq_zero`), as for an outward normal followed by a basis of a
-tangent space.
 -/
 
 public section
@@ -343,21 +338,3 @@ theorem orthonormal_inv_norm_smul_of_pairwise_inner_eq_zero {v : ι → E}
   · simp [inner_smul_left, inner_smul_right, hv (Subtype.coe_ne_coe.mpr hij)]
 
 end TauCeti
-
-namespace LinearIndependent
-
-variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
-
-/-- A nonzero vector followed by a linearly independent family of vectors orthogonal to it is
-linearly independent. -/
-theorem finCons_of_inner_eq_zero {n : ℕ} {p : E} (hp : p ≠ 0) {v : Fin n → E}
-    (hv : LinearIndependent 𝕜 v) (horth : ∀ i, inner 𝕜 p (v i) = 0) :
-    LinearIndependent 𝕜 (Fin.cons p v : Fin (n + 1) → E) := by
-  refine hv.finCons fun hmem ↦ hp ?_
-  have hle : Submodule.span 𝕜 (Set.range v) ≤ (𝕜 ∙ p)ᗮ := by
-    rw [Submodule.span_le]
-    rintro _ ⟨i, rfl⟩
-    exact Submodule.mem_orthogonal_singleton_iff_inner_right.2 (horth i)
-  exact inner_self_eq_zero.1 (Submodule.mem_orthogonal_singleton_iff_inner_right.1 (hle hmem))
-
-end LinearIndependent

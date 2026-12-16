@@ -47,10 +47,9 @@ uniformly in `R`, in the namespace `TauCeti.SymplecticForm`:
 These are the statements that `TauCeti.Geometry.Symplectic.Floer.Pregluing.Gluing` proves for
 broken Floer cylinders, here for the cylindrical metric of the pair of pants. The Newton iteration
 reads the derivative of the reference map at every point of the plane, including the two punctures
-of `S`, where `w_R` need not be differentiable; the statements on the pair of pants, such as
-`TauCeti.SymplecticForm.`
-`exists_rightInverse_fderiv_floerConformalSection_of_thricePuncturedSphereReal` and its companions
-in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Newton`, only need
+of `S`, where `w_R` need not be differentiable; the statements off finitely many punctures, such as
+`TauCeti.SymplecticForm.exists_rightInverse_fderiv_floerConformalSection_of_finite_compl` and its
+companions in `TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Newton.Puncture`, only need
 the bound on `ρ^(-1/2) ∂t w_R` on `S`, which
 `TauCeti.Floer.exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnd_apply_le` gives
 uniformly in `R`. The uniform right inverses on `W^{1,p}_0(S)` themselves are a hypothesis here, as

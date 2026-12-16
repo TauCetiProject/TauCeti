@@ -137,7 +137,7 @@ theorem exists_eqOn_mpullback_eq_smul (Ψ : PartialDiffeomorph I K M N ∞) {S :
   have hα₁ : α₁.val = mpullback I I (Subtype.val : U → M) (mpullback I K Ψ β.val) :=
     funext fun z ↦ (SmoothForm.coe_mpullback_comp_subtypeVal_apply hΨU β z).trans
       (mpullback_subtype_val_apply _ z).symm
-  obtain ⟨Θ, hsrc, htgt, hfix, hΘ, hΘS⟩ :=
+  obtain ⟨Θ, hsrc, -, hfix, hΘ, hΘS⟩ :=
     SmoothForm.exists_partialDiffeomorph_mpullback_eq_smul_of_eq_smul (α₀ := α₀) (α₁ := α₁)
       (K := Subtype.val ⁻¹' S) (c := c ∘ Subtype.val)
       (fun z hz ↦ (SmoothForm.isContactFormAt_mpullback_subtype_val_iff α z).2 (hα z hz))
@@ -158,7 +158,7 @@ theorem exists_eqOn_mpullback_eq_smul (Ψ : PartialDiffeomorph I K M N ∞) {S :
           hdβ z hz v (RoughForm.mem_ker.2 hv) w (RoughForm.mem_ker.2 hw)
   -- Read `Θ` in `M`, and correct `Ψ` to `φ = Ψ ∘ Θ`.
   obtain ⟨φ, hφS, hφΨ, hφ⟩ :=
-    Ψ.exists_eqOn_mpullback_apply_eq_of_opens (by simp) hS Θ hsrc htgt hfix
+    Ψ.exists_eqOn_mpullback_apply_eq_of_opens (by simp) hS Θ hsrc hfix
   -- A multiple of `α₀` on `U` read at `y` is the same multiple of `α` at `y`, since the pullback
   -- of `β` along `Ψ` restricted to `U` is `α₁`.
   have hread {x : M} {y : U} (hφy : TauCeti.mpullback I K φ β.val x =

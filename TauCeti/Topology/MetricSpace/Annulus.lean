@@ -72,6 +72,14 @@ def rescaledClosedAnnulus (p : X) (L a b : ℝ) : Set X :=
 @[simp] theorem mem_rescaledClosedAnnulus {L a b : ℝ} {x : X} :
     x ∈ rescaledClosedAnnulus p L a b ↔ a ≤ dist p x / L ∧ dist p x / L ≤ b := Iff.rfl
 
+/-- At positive scale, the zero-inner-radius annulus has the carrier of the source closed ball
+with radius `b * L`. -/
+theorem rescaledClosedAnnulus_zero_eq_closedBall {L : ℝ} (hL : 0 < L) (b : ℝ) :
+    rescaledClosedAnnulus p L 0 b = closedBall p (b * L) := by
+  ext x
+  rw [mem_rescaledClosedAnnulus, mem_closedBall, dist_comm x p,
+    and_iff_right (div_nonneg dist_nonneg hL.le), div_le_iff₀ hL]
+
 /-- The closed source annulus equipped with distances divided by the positive scale `L`. -/
 @[ext] structure RescaledClosedAnnulus (p : X) (L : ℝ) (_ : 0 < L) (a b : ℝ) where
   /-- The underlying source point. -/

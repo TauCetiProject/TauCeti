@@ -529,11 +529,11 @@ theorem antitoneOn_digamma_add_sub_digamma {c : ℝ} (hc : 0 ≤ c) :
     AntitoneOn (fun x ↦ digamma (x + c) - digamma x) (Ioi 0) := by
   intro x hx x' hx' hxx'
   rw [mem_Ioi] at hx hx'
-  have hreg {z : ℝ} (hz : 0 < z) : ∀ m : ℕ, z ≠ -(m : ℝ) := fun m h ↦ by
-    linarith [m.cast_nonneg (α := ℝ)]
   refine hasSum_le (fun n ↦ ?_)
-    (hasSum_digamma_sub_digamma (hreg (by linarith : 0 < x' + c)) (hreg hx'))
-    (hasSum_digamma_sub_digamma (hreg (by linarith : 0 < x + c)) (hreg hx))
+    (hasSum_digamma_sub_digamma
+      (ne_neg_natCast_of_pos (by linarith : 0 < x' + c)) (ne_neg_natCast_of_pos hx'))
+    (hasSum_digamma_sub_digamma
+      (ne_neg_natCast_of_pos (by linarith : 0 < x + c)) (ne_neg_natCast_of_pos hx))
   -- Each term is `1 / t - 1 / (t + c) = c / (t (t + c))` with `t = x + n`, antitone in `t`.
   have e {t : ℝ} (ht : 0 < t) : 1 / t - 1 / (t + c) = c / (t * (t + c)) := by
     field_simp
@@ -573,9 +573,38 @@ theorem hasSum_deriv_digamma {x : ℝ} (hx : ∀ m : ℕ, x ≠ -(m : ℝ)) :
 theorem antitoneOn_deriv_digamma : AntitoneOn (deriv digamma) (Ioi 0) := by
   intro x hx y hy hxy
   rw [mem_Ioi] at hx hy
-  have hreg {z : ℝ} (hz : 0 < z) : ∀ m : ℕ, z ≠ -(m : ℝ) := fun m h ↦ by
-    linarith [m.cast_nonneg (α := ℝ)]
-  refine hasSum_le (fun n ↦ ?_) (hasSum_deriv_digamma (hreg hy)) (hasSum_deriv_digamma (hreg hx))
+  refine hasSum_le (fun n ↦ ?_) (hasSum_deriv_digamma (ne_neg_natCast_of_pos hy))
+    (hasSum_deriv_digamma (ne_neg_natCast_of_pos hx))
   gcongr
+
+/-- On the positive real axis, the derivative of digamma satisfies `ψ′(x + 1) ≤ 1/x`. -/
+theorem deriv_digamma_add_one_le {x : ℝ} (hx : 0 < x) :
+    deriv digamma (x + 1) ≤ 1 / x := by
+  rw [← (hasSum_deriv_digamma (ne_neg_natCast_of_pos (by linarith : 0 < x + 1))).tsum_eq]
+  refine Real.tsum_le_of_sum_range_le (fun n ↦ by positivity) fun N ↦ ?_
+  have htel := Finset.sum_range_sub' (fun n : ℕ ↦ 1 / (x + n)) N
+  have hle (n : ℕ) : 1 / (x + 1 + n) ^ 2 ≤
+      1 / (x + n) - 1 / (x + ((n + 1 : ℕ) : ℝ)) := by
+    have hdiff : 1 / (x + n) - 1 / (x + ((n + 1 : ℕ) : ℝ)) =
+        1 / ((x + n) * (x + 1 + n)) := by
+      push_cast
+      field_simp
+      ring
+    rw [hdiff]
+    exact one_div_le_one_div_of_le (by positivity) (by nlinarith)
+  refine (Finset.sum_le_sum fun n _ ↦ hle n).trans ?_
+  rw [htel, Nat.cast_zero, add_zero]
+  have : (0 : ℝ) ≤ 1 / (x + N) := by positivity
+  linarith
+
+/-- The derivative of real digamma tends to zero at positive infinity. -/
+theorem tendsto_deriv_digamma_atTop : Tendsto (deriv digamma) atTop (𝓝 0) := by
+  refine squeeze_zero' ?_ ?_
+    (tendsto_inv_atTop_zero.comp (tendsto_atTop_add_const_right atTop (-1) tendsto_id))
+  · filter_upwards [eventually_gt_atTop (1 : ℝ)] with x hx
+    exact (deriv_digamma_pos (ne_neg_natCast_of_pos (zero_lt_one.trans hx))).le
+  · filter_upwards [eventually_gt_atTop (1 : ℝ)] with x hx
+    simpa only [Function.comp_apply, id_eq, ← sub_eq_add_neg, sub_add_cancel, one_div] using
+      deriv_digamma_add_one_le (sub_pos.mpr hx)
 
 end Real

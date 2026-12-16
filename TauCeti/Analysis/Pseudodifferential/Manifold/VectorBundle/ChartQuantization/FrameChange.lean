@@ -158,7 +158,8 @@ frames. -/
 theorem contDiff_cutoffCoordChange {ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)}
     (hψ₁ : e.symm '' tsupport ψ ⊆ t₁.baseSet) (hψ₂ : e.symm '' tsupport ψ ⊆ t₂.baseSet) :
     ContDiff ℝ ∞ (e.cutoffCoordChange t₁ t₂ ψ) := by
-  obtain ⟨ρ, hρ, hρψ⟩ := e.exists_tsupport_subset_eq_one he ψ t₁.open_baseSet hψ₁
+  obtain ⟨ρ, hρ, hρψ⟩ := e.exists_tsupport_subset_eq_one he ψ
+    (t₁.open_baseSet.mem_nhdsSet.2 hψ₁)
   set b := Module.finBasis ℂ V
   -- The values on the basis vectors are readings of cut-off frame sections of `t₁`.
   have hval (i : Fin (Module.finrank ℂ V)) (y : CoordinateSpace n) :

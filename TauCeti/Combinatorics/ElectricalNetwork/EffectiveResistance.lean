@@ -54,6 +54,8 @@ disconnected network, even between two vertices of one component.
 
 * `TauCeti.ElectricalNetwork.isUnit_det_groundedLaplacian_iff`: the grounded Laplacian is invertible
   exactly when the network is connected.
+* `TauCeti.ElectricalNetwork.voltage_apply_comm`: reciprocity, the voltage at `x` of a unit current
+  from `a` to `z` is the voltage at `a` of a unit current from `x` to `z`.
 * `TauCeti.ElectricalNetwork.harmonicAt_voltage` and
   `TauCeti.ElectricalNetwork.sum_cond_mul_voltage_sub_eq_one`: the voltage is harmonic away from `a`
   and `z` and sends a unit current out of `a`.
@@ -280,6 +282,17 @@ theorem voltage_eq_zero_of_not_connected (hN : ¬N.graph.Connected) (a z : V) :
     rwa [isUnit_det_groundedLaplacian_iff]
   funext x
   simp [voltage, nonsing_inv_apply_not_isUnit _ h]
+
+/-- **Reciprocity of voltages**: the voltage at `x` of a unit current from `a` to `z` is the voltage
+at `a` of a unit current from `x` to `z`, since the grounded Laplacian at `z`, and with it its
+inverse, is symmetric. No connectivity is assumed. -/
+theorem voltage_apply_comm (a z x : V) : N.voltage a z x = N.voltage x z a := by
+  rcases eq_or_ne a z with rfl | ha
+  · simp
+  rcases eq_or_ne x z with rfl | hx
+  · simp
+  rw [N.voltage_apply_of_ne ha hx, N.voltage_apply_of_ne hx ha]
+  exact (N.isSymm_groundedLaplacian z).inv.apply _ _
 
 /-- The voltage from `a ≠ z` to `z` is the column of `a` of the inverse of the grounded Laplacian,
 extended by `0` at `z`. -/

@@ -57,7 +57,8 @@ with `G(-t)` read in `L²(E, μ)` and `S : L²(E, μ) → H^{s m}(M; E)` bounded
 (`TauCeti.IsSectionClassicalElliptic.exists_negPow_eq_integral_sub_of_sub_smul_eq_add`).
 
 This is the bundle form of the section on negative powers from approximate resolvents in
-`TauCeti.Analysis.Pseudodifferential.Manifold.Power`, for operators on functions, and follows it.
+`TauCeti.Analysis.Pseudodifferential.Manifold.Power.Basic`, for operators on functions, and
+follows it.
 
 ## Main results
 

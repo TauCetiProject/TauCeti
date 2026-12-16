@@ -43,6 +43,10 @@ Membership in the subring of an additive valuation is equivalent to nonnegativit
 * `ValuationSubring.mem_nonunits_comap`: nonunits of a pulled-back valuation subring.
 * `ValuationSubring.pow_mem_iff`, `ValuationSubring.pow_mem_nonunits_iff`: membership in a
   valuation subring and in its nonunits is detected by any nonzero power.
+* `ValuationSubring.valuation_eq_one_iff_mem_and_inv_mem`: a nonzero element has valuation `1`
+  exactly when it and its inverse lie in the valuation subring.
+* `ValuationSubring.exists_mk0_valuation_eq`: every unit of the value group is the valuation of
+  a nonzero element.
 * `Valuation.monotone_iff_valuationSubring`: monotonicity under `v` agrees with monotonicity under
   `v.valuationSubring.valuation`.
 * `Valuation.mulArchimedean_valueGroup_units_valuationSubring`: `MulArchimedean` on `Γ₀ˣ` transfers
@@ -75,6 +79,8 @@ Membership in the subring of an additive valuation is equivalent to nonnegativit
   the action of `g⁻¹`.
 * `ValuationSubring.comap_algebraMap_pointwise_smul`: translates of `A` by automorphisms fixing
   `K` have the same restriction to `K`.
+* `ValuationSubring.valuationSubringValuationEquiv`: the valuation subring of `A.valuation` is
+  `A`, as a ring isomorphism.
 * `ValuationSubring.exists_comap_eq`: any valuation subring extends along a field embedding.
 * `ValuationSubring.integralClosure_toSubring_le_iff`: containment of the integral closure is
   equivalent to containment of the base valuation subring upon restriction.
@@ -107,6 +113,10 @@ Membership in the subring of an additive valuation is equivalent to nonnegativit
 * `ValuationSubring.relIndex_leAddSubgroup_eq_card_residueField`: for a uniformizer `ϖ` of `A`,
   the relative index of `{x | A.valuation x ≤ A.valuation ϖ}` in `A` equals
   `Nat.card (IsLocalRing.ResidueField A)`.
+* `ValuationSubring.residue_pow_eq_self_iff`: the residue of `x ∈ A` satisfies `x ^ q = x`
+  exactly when `|x ^ q - x| < 1`.
+* `ValuationSubring.forall_pow_eq_self_residueField_iff`: the identity `x ^ q = x` holds on the
+  residue field of `A` exactly when `|x ^ q - x| < 1` for every `x` with `|x| ≤ 1`.
 
 ## References
 
@@ -150,6 +160,19 @@ theorem pow_mem_iff (A : ValuationSubring K) {x : K} {n : ℕ} (hn : n ≠ 0) :
 theorem pow_mem_nonunits_iff (A : ValuationSubring K) {x : K} {n : ℕ} (hn : n ≠ 0) :
     x ^ n ∈ A.nonunits ↔ x ∈ A.nonunits := by
   rw [mem_nonunits_iff, mem_nonunits_iff, map_pow, pow_lt_one_iff hn]
+
+/-- A nonzero element has valuation `1` exactly when it and its inverse both lie in the valuation
+subring. -/
+theorem valuation_eq_one_iff_mem_and_inv_mem (A : ValuationSubring K) {x : K} (hx : x ≠ 0) :
+    A.valuation x = 1 ↔ x ∈ A ∧ x⁻¹ ∈ A := by
+  rw [← A.valuation_le_one_iff, ← A.valuation_le_one_iff, map_inv₀,
+    inv_le_one₀ ((Valuation.pos_iff _).mpr hx), le_antisymm_iff]
+
+/-- Every unit of the value group of `R` is the valuation `|x|` of some nonzero `x`. -/
+theorem exists_mk0_valuation_eq {R : ValuationSubring K} (γ : R.ValueGroupˣ) :
+    ∃ x : K, ∃ hx : x ≠ 0, Units.mk0 (R.valuation x) (by simpa using hx) = γ := by
+  obtain ⟨x, hx⟩ := R.valuation_surjective γ
+  exact ⟨x, (Valuation.ne_zero_iff _).mp (hx ▸ γ.ne_zero), Units.ext hx⟩
 
 /-- Units of `O` are sent to units of every valuation subring `W` of `L` whose pullback along
 `f : K →+* L` contains `O`. -/
@@ -374,6 +397,24 @@ end RingEquiv
 namespace ValuationSubring
 
 variable {K L : Type*} [Field K] [Field L]
+
+/-- The valuation subring of `A.valuation` is `A` (Mathlib's
+`ValuationSubring.valuationSubring_valuation`), as a ring isomorphism. -/
+noncomputable def valuationSubringValuationEquiv (A : ValuationSubring K) :
+    A.valuation.valuationSubring ≃+* A :=
+  RingEquiv.subringCongr (congrArg ValuationSubring.toSubring A.valuationSubring_valuation)
+
+@[simp]
+theorem coe_valuationSubringValuationEquiv_apply (A : ValuationSubring K)
+    (x : A.valuation.valuationSubring) : (A.valuationSubringValuationEquiv x : K) = x := by
+  rw [valuationSubringValuationEquiv]
+  exact RingEquiv.coe_subringCongr_apply _ x
+
+@[simp]
+theorem coe_valuationSubringValuationEquiv_symm_apply (A : ValuationSubring K) (x : A) :
+    (A.valuationSubringValuationEquiv.symm x : K) = x := by
+  rw [valuationSubringValuationEquiv, RingEquiv.subringCongr_symm]
+  exact RingEquiv.coe_subringCongr_apply _ x
 
 /-- A valuation subring of `K` extends along any embedding into a field `L`. -/
 theorem exists_comap_eq (A : ValuationSubring K) (f : K →+* L) :
@@ -624,6 +665,21 @@ theorem relIndex_leAddSubgroup_eq_card_residueField {K : Type*} [Field K] (A : V
   exact Nat.card_congr
     (QuotientAddGroup.quotientKerEquivOfSurjective (IsLocalRing.residue A).toAddMonoidHom
       IsLocalRing.residue_surjective).toEquiv
+
+/-- The residue of `x ∈ A` satisfies `x ^ q = x` exactly when `|x ^ q - x| < 1`. -/
+theorem residue_pow_eq_self_iff {K : Type*} [Field K] (A : ValuationSubring K) (x : A) (q : ℕ) :
+    residue A x ^ q = residue A x ↔ A.valuation ((x : K) ^ q - x) < 1 := by
+  rw [← map_pow, ← sub_eq_zero, ← map_sub, residue_eq_zero_iff, A.valuation_lt_one_iff]
+  simp
+
+/-- Every element `x` of the residue field of `A` satisfies `x ^ q = x` exactly when
+`|x ^ q - x| < 1` for every `x : K` with `|x| ≤ 1`. -/
+theorem forall_pow_eq_self_residueField_iff {K : Type*} [Field K] (A : ValuationSubring K)
+    (q : ℕ) : (∀ x : ResidueField A, x ^ q = x) ↔
+      ∀ x : K, A.valuation x ≤ 1 → A.valuation (x ^ q - x) < 1 := by
+  rw [residue_surjective.forall]
+  simp only [residue_pow_eq_self_iff]
+  exact ⟨fun h x hx ↦ h ⟨x, (A.valuation_le_one_iff x).1 hx⟩, fun h x ↦ h x (A.valuation_le_one x)⟩
 
 /-- The inclusion between two valuation subrings `R ≤ S` commutes with coercion to the ambient
 field `K`. -/
