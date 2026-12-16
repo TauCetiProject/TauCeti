@@ -334,6 +334,11 @@ theorem basis_sign : basis .sign = sign :=
 theorem basis_ind (w : ℕ+) : basis (.ind w) = ind w :=
   basis_eq_basisFun (.ind w)
 
+/-- For `w ≠ 0`, `I_w` is the basis vector labelled `ind |w|`. -/
+theorem ind_eq_basis {w : ℤ} (hw : w ≠ 0) :
+    ind w = basis (.ind w.natAbs.toPNat') := by
+  rw [basis_ind, PNat.toPNat'_coe (Int.natAbs_pos.2 hw), ← ind_abs, Int.abs_eq_natAbs]
+
 private theorem basis_repr_eq_coeffs (x : RealWeilRepRing) (i : Irr) :
     basis.repr x i = coeffs x i := by
   have : basis.coord i = LinearMap.proj i ∘ₗ coeffs.toIntLinearMap :=
@@ -365,6 +370,27 @@ theorem basis_repr_ind (x : RealWeilRepRing) (w : ℕ+) :
 the basis `1, e, I_w`. -/
 def effectiveCone : AddSubmonoid RealWeilRepRing :=
   AddSubmonoid.closure (Set.range basis)
+
+/-- The basis vectors `1`, `e` and `I_w` (`w ≥ 1`) are effective. -/
+theorem basis_mem_effectiveCone (i : Irr) : basis i ∈ effectiveCone :=
+  AddSubmonoid.subset_closure (Set.mem_range_self i)
+
+/-- The trivial parameter `1` is effective. -/
+@[simp]
+theorem one_mem_effectiveCone : (1 : RealWeilRepRing) ∈ effectiveCone := by
+  simpa using basis_mem_effectiveCone .one
+
+/-- The sign parameter `e` is effective. -/
+@[simp]
+theorem sign_mem_effectiveCone : sign ∈ effectiveCone := by
+  simpa using basis_mem_effectiveCone .sign
+
+/-- Every `I_w` is effective, including `I₀ = 1 + e`. -/
+@[simp]
+theorem ind_mem_effectiveCone (w : ℤ) : ind w ∈ effectiveCone := by
+  rcases eq_or_ne w 0 with rfl | hw
+  · simpa using add_mem one_mem_effectiveCone sign_mem_effectiveCone
+  · simpa only [ind_eq_basis hw] using basis_mem_effectiveCone _
 
 /-- An element is effective exactly when all its basis coefficients are nonnegative. -/
 theorem mem_effectiveCone_iff {x : RealWeilRepRing} :
