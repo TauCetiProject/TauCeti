@@ -1,0 +1,127 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Module.Projective
+public import TauCeti.Algebra.Module.GradedModule.Nakayama.Basic
+public import TauCeti.Algebra.Module.GradedModule.Quotient
+
+/-!
+# Graded Nakayama for linear maps
+
+A homogeneous map onto a bounded-below graded module is surjective if its image generates
+modulo the positive-degree action. If its target is projective, and its kernel is contained
+in the positive-degree action on a bounded-below source, it is also injective.
+
+The bijectivity criterion applies to comparisons from scalar extensions of a homogeneous
+fibre to a graded deformation: bijectivity on the fibre gives the image and kernel conditions,
+and projectivity of the deformation allows the kernel to be detected by graded Nakayama.
+No finite-generation or Noetherian hypothesis is needed when lower bounds are supplied.
+The final criterion supplies these lower bounds for finite modules over a nonnegatively
+graded ring.
+
+## References
+
+* C. Năstăsescu and F. Van Oystaeyen, *Methods of Graded Rings*, Section 2.3.
+-/
+
+public section
+
+namespace LinearMap.IsHomogeneous
+
+open TauCeti DirectSum
+
+variable {k A M N : Type*} [CommSemiring k] [Semiring A] [Algebra k A]
+  [AddCommGroup M] [Module k M] [Module A M] [IsScalarTower k A M]
+  [AddCommGroup N] [Module k N] [Module A N] [IsScalarTower k A N]
+  {𝒜 : ℤ → Submodule k A} {G : InternalGrading k M ℤ} {H : InternalGrading k N ℤ}
+  [SetLike.GradedSMul 𝒜 G.piece] [SetLike.GradedSMul 𝒜 H.piece]
+  {f : M →ₗ[A] N} {r : ℤ}
+
+omit [IsScalarTower k A M] [SetLike.GradedSMul 𝒜 G.piece] in
+/-- **Graded Nakayama for surjectivity.** A homogeneous map whose image generates modulo the
+positive-degree action on a bounded-below target is surjective. -/
+theorem surjective_of_range_sup_positive_smul_top_eq_top
+    (hf : IsHomogeneous f G.piece H.piece r) (b : ℤ)
+    (hbelow : ∀ p < b, H.piece p = ⊥)
+    (hrange : (range f).restrictScalars k ⊔
+      (⨆ (i : ℤ) (_ : 0 < i), 𝒜 i) • (⊤ : Submodule k N) = ⊤) :
+    Function.Surjective f := by
+  apply range_eq_top.1
+  exact InternalGrading.eq_top_of_piece_le_sup_positive_smul_top 𝒜 (range f)
+    hf.isHomogeneous_range b hbelow (by simp [hrange])
+
+omit [IsScalarTower k A N] [SetLike.GradedSMul 𝒜 H.piece] in
+/-- **Graded Nakayama for a split surjection.** If a homogeneous split surjection has kernel
+contained in the positive-degree action on its bounded-below source, it is injective.
+The section need not be homogeneous. -/
+theorem injective_of_rightInverse_of_ker_le_positive_smul_top
+    (hf : IsHomogeneous f G.piece H.piece r) (b : ℤ)
+    (hbelow : ∀ p < b, G.piece p = ⊥) (s : N →ₗ[A] M) (hs : f.comp s = .id)
+    (hker : (ker f).restrictScalars k ≤
+      (⨆ (i : ℤ) (_ : 0 < i), 𝒜 i) • (⊤ : Submodule k M)) :
+    Function.Injective f := by
+  -- The section gives an A-linear retraction onto the kernel, even without a graded section.
+  let e : M →ₗ[A] ker f := (LinearMap.id - s.comp f).codRestrict (ker f) fun x => by
+    simp only [mem_ker, LinearMap.sub_apply, id_apply, comp_apply, map_sub]
+    have hx := LinearMap.congr_fun hs (f x)
+    simpa using sub_eq_zero.mpr hx.symm
+  have he (x : ker f) : e x = x := by
+    apply Subtype.ext
+    simp [e, mem_ker.mp x.property]
+  have hpositive :
+      (⨆ (i : ℤ) (_ : 0 < i), 𝒜 i) • (⊤ : Submodule k (ker f)) = ⊤ := by
+    apply top_unique
+    intro x _
+    rw [← he x]
+    exact Submodule.smul_induction_on (hker x.property)
+      (fun a ha m _ => by
+        rw [map_smul]
+        exact Submodule.smul_mem_smul ha Submodule.mem_top)
+      (fun x y hx hy => by simpa only [map_add] using add_mem hx hy)
+  let K := G.ker hf
+  let : SetLike.GradedSMul 𝒜 K.piece :=
+    ⟨fun {i j a x} ha hx => (G.mem_ker_piece hf).2
+      (SetLike.GradedSMul.smul_mem ha ((G.mem_ker_piece hf).1 hx))⟩
+  have hK : ∀ p < b, K.piece p = ⊥ := fun p hp => G.ker_piece_eq_bot hf (hbelow p hp)
+  have : Subsingleton (ker f) :=
+    InternalGrading.subsingleton_of_positive_smul_top_eq_top 𝒜 b hK hpositive
+  exact (injective_iff_map_eq_zero f).2 fun x hx =>
+    congrArg Subtype.val (Subsingleton.elim (⟨x, hx⟩ : ker f) 0)
+
+/-- **Graded Nakayama for bijectivity onto a projective module.** A homogeneous map between
+bounded-below modules with projective target is bijective if its image generates modulo the
+positive-degree action and its kernel lies in that action. These conditions hold in particular
+when the induced map modulo the positive-degree ideal is bijective. -/
+theorem bijective_of_range_sup_eq_top_of_ker_le_positive_smul_top [Module.Projective A N]
+    (hf : IsHomogeneous f G.piece H.piece r) (bM bN : ℤ)
+    (hM : ∀ p < bM, G.piece p = ⊥) (hN : ∀ p < bN, H.piece p = ⊥)
+    (hrange : (range f).restrictScalars k ⊔
+      (⨆ (i : ℤ) (_ : 0 < i), 𝒜 i) • (⊤ : Submodule k N) = ⊤)
+    (hker : (ker f).restrictScalars k ≤
+      (⨆ (i : ℤ) (_ : 0 < i), 𝒜 i) • (⊤ : Submodule k M)) :
+    Function.Bijective f := by
+  have hsurj := hf.surjective_of_range_sup_positive_smul_top_eq_top bN hN hrange
+  obtain ⟨s, hs⟩ := Module.projective_lifting_property f LinearMap.id hsurj
+  exact ⟨hf.injective_of_rightInverse_of_ker_le_positive_smul_top bM hM s hs hker, hsurj⟩
+
+variable [DirectSum.Decomposition 𝒜]
+
+/-- The graded Nakayama bijectivity criterion for finite modules over a nonnegatively graded
+ring. Finite generation supplies both lower bounds; the coefficient ring can be arbitrary. -/
+theorem bijective_of_range_sup_eq_top_of_ker_le_positive_smul_top_of_finite
+    [Module.Finite A M] [Module.Finite A N] [Module.Projective A N]
+    (hf : IsHomogeneous f G.piece H.piece r) (h𝒜 : ∀ i < 0, 𝒜 i = ⊥)
+    (hrange : (range f).restrictScalars k ⊔
+      (⨆ (i : ℤ) (_ : 0 < i), 𝒜 i) • (⊤ : Submodule k N) = ⊤)
+    (hker : (ker f).restrictScalars k ≤
+      (⨆ (i : ℤ) (_ : 0 < i), 𝒜 i) • (⊤ : Submodule k M)) :
+    Function.Bijective f := by
+  obtain ⟨bM, hM⟩ := InternalGrading.exists_piece_eq_bot_of_lt_of_moduleFinite 𝒜 h𝒜 (G := G)
+  obtain ⟨bN, hN⟩ := InternalGrading.exists_piece_eq_bot_of_lt_of_moduleFinite 𝒜 h𝒜 (G := H)
+  exact hf.bijective_of_range_sup_eq_top_of_ker_le_positive_smul_top bM bN hM hN hrange hker
+
+end LinearMap.IsHomogeneous

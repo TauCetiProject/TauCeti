@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.GradedModuleCat.Abelian
 import TauCeti.LinearAlgebra.Quotient.Basic
-import TauCeti.Algebra.Module.GradedModule.Nakayama
+import TauCeti.Algebra.Module.GradedModule.Nakayama.Basic
 import TauCeti.Algebra.Module.Submodule.Map
 
 /-!
