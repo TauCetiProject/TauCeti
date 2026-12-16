@@ -28,6 +28,8 @@ variates.
 * `TauCeti.dotProduct_obsCov_mulVec`: `wᵀ𝐊w = Var(∑ wᵢ Z(xᵢ))`.
 * `TauCeti.variance_sub_sum_mul`: `Var(ψ − wᵀY) = Var ψ − 2 wᵀc + wᵀ𝐊w`, with
   `c = (Cov(Yᵢ, ψ))ᵢ`.
+* `TauCeti.variance_sub_sum_mul_eq_add_of_obsCov_mulVec_eq`: completing the square around a
+  solution `v` of `𝐊v = c`, `Var(ψ − wᵀY) = (Var ψ − vᵀc) + (w − v)ᵀ𝐊(w − v)`.
 * `TauCeti.exists_obsCov_mulVec_eq_of_memLp`: `c` lies in the column space of `𝐊`, whatever the
   rank of `𝐊`.
 -/
@@ -85,6 +87,27 @@ theorem variance_sub_sum_mul (hψ : MemLp ψ 2 P) (hY : ∀ i, MemLp (Y i) 2 P) 
   rw [variance_fun_sub hψ (memLp_finsetSum _ fun i _ ↦ hYw i),
     covariance_fun_sum_right hYw hψ, dotProduct_obsCov_mulVec (isSecondOrderField_iff.2 hY)]
   simp [covariance_const_mul_left, covariance_comm ψ, dotProduct]
+
+/-- **Completing the square**: if `𝐊v = c`, then
+`Var(ψ − wᵀY) = (Var ψ − vᵀc) + (w − v)ᵀ𝐊(w − v)`, with `𝐊 = (Cov(Yᵢ, Yⱼ))ᵢⱼ` and
+`c = (Cov(Yᵢ, ψ))ᵢ`. -/
+theorem variance_sub_sum_mul_eq_add_of_obsCov_mulVec_eq (hψ : MemLp ψ 2 P)
+    (hY : ∀ i, MemLp (Y i) 2 P) {v : ι → ℝ} (hv : obsCov P Y id *ᵥ v = fun i ↦ cov[Y i, ψ; P])
+    (w : ι → ℝ) :
+    Var[fun ω ↦ ψ ω - ∑ i, w i * Y i ω; P] =
+      (Var[ψ; P] - v ⬝ᵥ fun i ↦ cov[Y i, ψ; P]) + (w - v) ⬝ᵥ (obsCov P Y id *ᵥ (w - v)) := by
+  -- `vᵀ𝐊w = (𝐊v)ᵀw = cᵀw`, by symmetry of `𝐊`.
+  have hvw : v ⬝ᵥ (obsCov P Y id *ᵥ w) = w ⬝ᵥ fun i ↦ cov[Y i, ψ; P] := by
+    rw [dotProduct_mulVec, ← mulVec_transpose, obsCov_transpose, hv, dotProduct_comm]
+  rw [variance_sub_sum_mul hψ hY, mulVec_sub, sub_dotProduct, dotProduct_sub, dotProduct_sub, hvw,
+    hv]
+  ring
+
+/-- At a solution `v` of `𝐊v = c`, the variance of `ψ − vᵀY` is `Var ψ − vᵀc`. -/
+theorem variance_sub_sum_mul_of_obsCov_mulVec_eq (hψ : MemLp ψ 2 P) (hY : ∀ i, MemLp (Y i) 2 P)
+    {v : ι → ℝ} (hv : obsCov P Y id *ᵥ v = fun i ↦ cov[Y i, ψ; P]) :
+    Var[fun ω ↦ ψ ω - ∑ i, v i * Y i ω; P] = Var[ψ; P] - v ⬝ᵥ fun i ↦ cov[Y i, ψ; P] := by
+  simp [variance_sub_sum_mul_eq_add_of_obsCov_mulVec_eq hψ hY hv]
 
 /-- **The cross-covariance lies in the column space** of the covariance matrix, for
 square-integrable `Y` and `ψ`: `(Cov(Yᵢ, Yⱼ))ᵢⱼ v = (Cov(Yᵢ, ψ))ᵢ` has a solution, whatever the

@@ -18,9 +18,11 @@ coefficients `β` that make this variance least.
 Write `Σ = obsCov P Z id` for the covariance matrix `(Cov(Zᵢ, Zⱼ))ᵢⱼ` of the controls and
 `c = (Cov(Zⱼ, Y))ⱼ` for their covariances with `Y`. Then
 `Var(Y − βᵀZ) = Var Y − 2 βᵀc + βᵀΣβ` (`TauCeti.variance_sub_sum_mul`), a convex quadratic in
-`β`. The system `Σβ = c` always has a solution, and its solutions are exactly the minimizers; for
-positive definite `Σ` the unique minimizer is `Σ⁻¹c` and the least variance is
-`Var Y − cᵀΣ⁻¹c`. With one control `Z` this reads
+`β`, and completing the square around a solution `v` of `Σv = c` gives
+`Var(Y − βᵀZ) = (Var Y − vᵀc) + (β − v)ᵀΣ(β − v)`
+(`TauCeti.variance_sub_sum_mul_eq_add_of_obsCov_mulVec_eq`). The system `Σβ = c` always has a
+solution, and its solutions are exactly the minimizers; for positive definite `Σ` the unique
+minimizer is `Σ⁻¹c` and the least variance is `Var Y − cᵀΣ⁻¹c`. With one control `Z` this reads
 `Var Y − Cov(Y, Z)²/Var Z = (1 − ρ²) Var Y`, attained at `β = Cov(Y, Z)/Var Z`, and it holds also
 when `Var Z = 0` through the convention `x / 0 = 0`.
 
@@ -29,8 +31,6 @@ For a probability measure these are the minimizations of simple kriging
 
 ## Main results
 
-* `TauCeti.variance_sub_sum_mul_eq_add_of_obsCov_mulVec_eq`: completing the square around a
-  solution `v` of `Σv = c`.
 * `TauCeti.isLeast_variance_sub_sum_mul_of_obsCov_mulVec_eq`: for every solution `v` of `Σv = c`,
   the least variance is `Var Y − vᵀc`, attained at `v`.
 * `TauCeti.isMinOn_variance_sub_sum_mul_iff`: `β` minimizes the variance if and only if `Σβ = c`.
@@ -57,26 +57,6 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
 section Several
 
 variable {ι : Type*} [Fintype ι] [IsFiniteMeasure P] {Y : Ω → ℝ} {Z : ι → Ω → ℝ}
-
-/-- **Completing the square**: if `Σv = c`, then
-`Var(Y − βᵀZ) = (Var Y − vᵀc) + (β − v)ᵀΣ(β − v)`. -/
-theorem variance_sub_sum_mul_eq_add_of_obsCov_mulVec_eq (hY : MemLp Y 2 P)
-    (hZ : ∀ j, MemLp (Z j) 2 P) {v : ι → ℝ}
-    (hv : obsCov P Z id *ᵥ v = fun j ↦ cov[Z j, Y; P]) (β : ι → ℝ) :
-    Var[fun ω ↦ Y ω - ∑ j, β j * Z j ω; P] =
-      (Var[Y; P] - v ⬝ᵥ fun j ↦ cov[Z j, Y; P]) + (β - v) ⬝ᵥ (obsCov P Z id *ᵥ (β - v)) := by
-  -- `vᵀΣβ = (Σv)ᵀβ = cᵀβ`, by symmetry of `Σ`.
-  have hvβ : v ⬝ᵥ (obsCov P Z id *ᵥ β) = β ⬝ᵥ fun j ↦ cov[Z j, Y; P] := by
-    rw [dotProduct_mulVec, ← mulVec_transpose, obsCov_transpose, hv, dotProduct_comm]
-  rw [variance_sub_sum_mul hY hZ, mulVec_sub, sub_dotProduct, dotProduct_sub, dotProduct_sub, hvβ,
-    hv]
-  ring
-
-/-- At a solution `v` of `Σv = c`, the variance of `Y − vᵀZ` is `Var Y − vᵀc`. -/
-theorem variance_sub_sum_mul_of_obsCov_mulVec_eq (hY : MemLp Y 2 P) (hZ : ∀ j, MemLp (Z j) 2 P)
-    {v : ι → ℝ} (hv : obsCov P Z id *ᵥ v = fun j ↦ cov[Z j, Y; P]) :
-    Var[fun ω ↦ Y ω - ∑ j, v j * Z j ω; P] = Var[Y; P] - v ⬝ᵥ fun j ↦ cov[Z j, Y; P] := by
-  simp [variance_sub_sum_mul_eq_add_of_obsCov_mulVec_eq hY hZ hv]
 
 /-- **Optimal control variate coefficients, any rank**: for every solution `v` of `Σv = c`, the
 least value of `Var(Y − βᵀZ)` over `β` is `Var Y − vᵀc`, attained at `β = v`. Such a solution

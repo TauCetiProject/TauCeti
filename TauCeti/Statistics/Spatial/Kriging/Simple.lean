@@ -198,13 +198,16 @@ theorem affineMSE_eq_add_of_obsCov_mulVec_eq (hZ : IsSecondOrderField Z P) {v : 
     affineMSE P (fun i ↦ Z (x i)) (Z x₀) c w =
       (P[Z x₀] - c - w ⬝ᵥ fun i ↦ P[Z (x i)]) ^ 2 + (Var[Z x₀; P] - v ⬝ᵥ crossCov P Z x x₀) +
         (w - v) ⬝ᵥ (obsCov P Z x *ᵥ (w - v)) := by
-  -- `vᵀ𝐊w = (𝐊v)ᵀw = 𝐤ᵀw`, by symmetry of `𝐊`.
-  have hvw : v ⬝ᵥ (obsCov P Z x *ᵥ w) = w ⬝ᵥ crossCov P Z x x₀ := by
-    rw [dotProduct_mulVec, ← mulVec_transpose, obsCov_transpose, hv, dotProduct_comm]
-  have hvv : v ⬝ᵥ (obsCov P Z x *ᵥ v) = v ⬝ᵥ crossCov P Z x x₀ := by rw [hv]
-  rw [affineMSE_eq x x₀ hZ, mulVec_sub, sub_dotProduct, dotProduct_sub, dotProduct_sub, hvw, hvv,
-    hv]
-  ring
+  -- Split off the squared bias as in `affineMSE_eq`, and complete the square in the variance;
+  -- `obsCov P Z x` and `crossCov P Z x x₀` are by definition `obsCov P (Z ∘ x) id` and the
+  -- covariances of the observations `Z (x i)` with `Z x₀`.
+  have hY : ∀ i, MemLp (Z (x i)) 2 P := fun i ↦ hZ.memLp (x i)
+  have h : Var[Z x₀; P] - 2 * (w ⬝ᵥ crossCov P Z x x₀) + w ⬝ᵥ (obsCov P Z x *ᵥ w) =
+      (Var[Z x₀; P] - v ⬝ᵥ crossCov P Z x x₀) + (w - v) ⬝ᵥ (obsCov P Z x *ᵥ (w - v)) :=
+    (variance_sub_sum_mul (hZ.memLp x₀) hY w).symm.trans
+      (variance_sub_sum_mul_eq_add_of_obsCov_mulVec_eq (hZ.memLp x₀) hY hv w)
+  rw [affineMSE_eq x x₀ hZ]
+  linarith
 
 /-- At a solution `v` of `𝐊v = 𝐤`, the affine predictor `m(x₀) + vᵀ(𝐙 − 𝐦)` has mean squared
 error `k₀ − vᵀ𝐤`. -/
