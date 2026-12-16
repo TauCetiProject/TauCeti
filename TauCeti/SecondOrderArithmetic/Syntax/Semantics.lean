@@ -84,6 +84,16 @@ theorem coe_mk {s : Set N} (hs : s ∈ M.sets) :
     ((⟨s, hs⟩ : CodedSet M) : Set N) = s :=
   (rfl)
 
+/-- Membership in the underlying `carrier` coincides with `SetLike` membership. -/
+@[simp]
+theorem mem_carrier {X : CodedSet M} {x : N} : x ∈ X.carrier ↔ x ∈ X :=
+  (Iff.rfl)
+
+/-- Coercing an internal set `X : CodedSet M` to `Set N` yields a member of `M.sets`. -/
+@[simp]
+theorem coe_mem_sets (X : CodedSet M) : (X : Set N) ∈ M.sets :=
+  X.mem_sets
+
 end CodedSet
 
 namespace BoundedFormula
@@ -142,8 +152,7 @@ variable {N : Type w} [L.Structure N] {M : Model N}
     {V : β → CodedSet M} {Xs : Fin s → CodedSet M} (t : L.Term (α ⊕ Fin n)) (X : Fin s) :
     (bdMem t X : BoundedFormula L α β n s).Realize M v xs V Xs ↔
       t.realize (Sum.elim v xs) ∈ Xs X := by
-  rw [bdMem_def, realize_mem]
-  rfl
+  simp only [bdMem_def, realize_mem, Sum.elim_inr]
 
 @[simp] theorem realize_imp {n s : ℕ} {v : α → N} {xs : Fin n → N}
     {V : β → CodedSet M} {Xs : Fin s → CodedSet M} {φ ψ : BoundedFormula L α β n s} :
@@ -251,6 +260,20 @@ term under `Sum.elim v xs` in place of the bound-variable valuation. -/
     rw [ih, Term.realize_liftSubst]
   | allS _ ih => simp [ih σ]
 
+/-- Realizing `φ.substBoundN (Fin.snoc σ t)` evaluates `φ` with `t.realize (Sum.elim v xs)`
+appended to the realized prefix substitution `σ`. -/
+theorem realize_substBoundN_snoc {m n s : ℕ} {v : α → N} {xs : Fin n → N}
+    {V : β → CodedSet M} {Xs : Fin s → CodedSet M}
+    (σ : Fin m → L.Term (α ⊕ Fin n)) (t : L.Term (α ⊕ Fin n))
+    (φ : BoundedFormula L α β (m + 1) s) :
+    (φ.substBoundN (Fin.snoc σ t)).Realize M v xs V Xs ↔
+      φ.Realize M v
+        (Fin.snoc (fun i => (σ i).realize (Sum.elim v xs)) (t.realize (Sum.elim v xs)))
+        V Xs := by
+  rw [realize_substBoundN]
+  exact iff_of_eq (congrArg (fun ys => φ.Realize M v ys V Xs)
+    (Fin.comp_snoc (Term.realize (Sum.elim v xs)) σ t))
+
 /-- Realizing `φ.substLast t` evaluates `φ` with `t.realize (Sum.elim v xs)` appended at the
 last bound number position. -/
 @[simp] theorem realize_substLast {n s : ℕ} {v : α → N} {xs : Fin n → N}
@@ -258,13 +281,8 @@ last bound number position. -/
     (φ : BoundedFormula L α β (n + 1) s) :
     (φ.substLast t).Realize M v xs V Xs ↔
       φ.Realize M v (Fin.snoc xs (t.realize (Sum.elim v xs))) V Xs := by
-  rw [substLast_def, realize_substBoundN]
-  have h : (fun i => Term.realize (Sum.elim v xs)
-        (Fin.snoc (α := fun _ => L.Term (α ⊕ Fin n)) (fun i => &i) t i)) =
-      Fin.snoc xs (t.realize (Sum.elim v xs)) := by
-    simpa [Function.comp_def] using
-      Fin.comp_snoc (Term.realize (Sum.elim v xs)) (fun i : Fin n => (&i : L.Term (α ⊕ Fin n))) t
-  rw [h]
+  simp only [substLast_def, realize_substBoundN_snoc, Function.comp_apply,
+    Term.realize_var, Sum.elim_inr]
 
 /-- Realizing `φ.substLastShift t` evaluates `φ` with `fun i => xs i.castSucc` and
 `t.realize (Sum.elim v xs)` appended at the last bound number position. -/
@@ -273,22 +291,16 @@ last bound number position. -/
     (φ : BoundedFormula L α β (n + 1) s) :
     (φ.substLastShift t).Realize M v xs V Xs ↔
       φ.Realize M v (Fin.snoc (fun i => xs i.castSucc) (t.realize (Sum.elim v xs))) V Xs := by
-  rw [substLastShift_def, realize_substBoundN]
-  have h : (fun i => Term.realize (Sum.elim v xs)
-        (Fin.snoc (α := fun _ => L.Term (α ⊕ Fin (n + 1))) (fun i => &(i.castSucc)) t i)) =
-      Fin.snoc (fun i => xs i.castSucc) (t.realize (Sum.elim v xs)) := by
-    simpa [Function.comp_def] using
-      Fin.comp_snoc (Term.realize (Sum.elim v xs))
-        (fun i : Fin n => (&(i.castSucc) : L.Term (α ⊕ Fin (n + 1)))) t
-  rw [h]
+  simp only [substLastShift_def, realize_substBoundN_snoc, Function.comp_apply,
+    Term.realize_var, Sum.elim_inr]
 
 /-- Realizing a number-weakened formula `φ.liftN` drops the last bound number coordinate,
 evaluating `φ` at `fun i => xs i.castSucc`. -/
 @[simp] theorem realize_liftN {n s : ℕ} {v : α → N} {xs : Fin (n + 1) → N}
     {V : β → CodedSet M} {Xs : Fin s → CodedSet M} (φ : BoundedFormula L α β n s) :
     φ.liftN.Realize M v xs V Xs ↔ φ.Realize M v (fun i => xs i.castSucc) V Xs := by
-  rw [liftN_def, realize_substBoundN]
-  rfl
+  simp only [liftN_def, realize_substBoundN, Function.comp_apply, Term.realize_var,
+    Sum.elim_inr]
 
 /-- Realizing a formula after bound set-variable renaming `τ` evaluates `φ` at the reindexed
 set valuation `fun i => Xs (τ i)`. -/
@@ -325,10 +337,9 @@ set valuation `fun i => Xs (τ i)`. -/
   induction n with
   | zero => simp only [allsN_zero, Fin.forall_fin_zero_pi]
   | succ n ih =>
-    rw [allsN_succ, ih]
-    simp only [realize_allN]
-    exact ⟨fun h xs => Fin.snoc_init_self xs ▸ h (Fin.init xs) (xs (Fin.last n)),
-      fun h xs x => h (Fin.snoc xs x)⟩
+    rw [allsN_succ, ih, ← (Fin.snocEquiv fun _ => N).forall_congr_right, Prod.forall]
+    simp only [realize_allN, Fin.snocEquiv_apply]
+    exact forall_comm
 
 /-- Realizing the universal set closure `φ.allsS` holds iff `φ` is realized at every tuple
 `Xs : Fin s → CodedSet M`. -/
@@ -340,10 +351,9 @@ set valuation `fun i => Xs (τ i)`. -/
   induction s with
   | zero => simp only [allsS_zero, Fin.forall_fin_zero_pi]
   | succ s ih =>
-    rw [allsS_succ, ih]
-    simp only [realize_allS]
-    exact ⟨fun h Xs => Fin.snoc_init_self Xs ▸ h (Fin.init Xs) (Xs (Fin.last s)),
-      fun h Xs X => h (Fin.snoc Xs X)⟩
+    rw [allsS_succ, ih, ← (Fin.snocEquiv fun _ => CodedSet M).forall_congr_right, Prod.forall]
+    simp only [realize_allS, Fin.snocEquiv_apply]
+    exact forall_comm
 
 /-- Realizing the full universal closure `φ.alls` holds iff `φ` is realized at all bound number
 and set tuples `xs` and `Xs`. -/
@@ -364,10 +374,9 @@ and set tuples `xs` and `Xs`. -/
   induction n with
   | zero => simp only [exsN_zero, Fin.exists_fin_zero_pi]
   | succ n ih =>
-    rw [exsN_succ, ih]
-    simp only [realize_exN]
-    exact ⟨fun ⟨xs, x, h⟩ => ⟨Fin.snoc xs x, h⟩,
-      fun ⟨xs, h⟩ => ⟨Fin.init xs, xs (Fin.last n), (Fin.snoc_init_self xs).symm ▸ h⟩⟩
+    rw [exsN_succ, ih, ← (Fin.snocEquiv fun _ => N).exists_congr_right, Prod.exists]
+    simp only [realize_exN, Fin.snocEquiv_apply]
+    exact exists_comm
 
 /-- Realizing the existential set closure `φ.exsS` holds iff `φ` is realized at some tuple
 `Xs : Fin s → CodedSet M`. -/
@@ -379,10 +388,9 @@ and set tuples `xs` and `Xs`. -/
   induction s with
   | zero => simp only [exsS_zero, Fin.exists_fin_zero_pi]
   | succ s ih =>
-    rw [exsS_succ, ih]
-    simp only [realize_exS]
-    exact ⟨fun ⟨Xs, X, h⟩ => ⟨Fin.snoc Xs X, h⟩,
-      fun ⟨Xs, h⟩ => ⟨Fin.init Xs, Xs (Fin.last s), (Fin.snoc_init_self Xs).symm ▸ h⟩⟩
+    rw [exsS_succ, ih, ← (Fin.snocEquiv fun _ => CodedSet M).exists_congr_right, Prod.exists]
+    simp only [realize_exS, Fin.snocEquiv_apply]
+    exact exists_comm
 
 /-- Realizing the full existential closure `φ.exs` holds iff `φ` is realized at some bound number
 and set tuples `xs` and `Xs`. -/
@@ -455,14 +463,14 @@ theorem realize_def (M : Model N) (φ : Sentence L) :
     BoundedFormula.realize_not, not_forall, Classical.not_not]
 
 @[simp] theorem realize_allS {φ : BareFormula L 0 1} :
-    (M ⊨ (∀ˢ φ : Sentence L)) ↔
-      ∀ X : CodedSet M, φ.Realize M Fin.elim0 (Fin.snoc Fin.elim0 X) :=
-  BoundedFormula.realize_allS
+    (M ⊨ (∀ˢ φ : Sentence L)) ↔ ∀ X : CodedSet M, φ.Realize M Fin.elim0 ![X] := by
+  simp only [realize_def, BoundedFormula.realize_allS, BareFormula.Realize,
+    Subsingleton.elim (Fin.elim0 : Fin 0 → CodedSet M) ![], Matrix.Fin.snoc_vecEmpty]
 
 @[simp] theorem realize_exS {φ : BareFormula L 0 1} :
-    (M ⊨ (∃ˢ φ : Sentence L)) ↔
-      ∃ X : CodedSet M, φ.Realize M Fin.elim0 (Fin.snoc Fin.elim0 X) :=
-  BoundedFormula.realize_exS
+    (M ⊨ (∃ˢ φ : Sentence L)) ↔ ∃ X : CodedSet M, φ.Realize M Fin.elim0 ![X] := by
+  simp only [BoundedFormula.exS_def, realize_not, realize_allS, BareFormula.Realize,
+    BoundedFormula.realize_not, not_forall, Classical.not_not]
 
 /-- A universally closed bare formula holds in `M` iff its body is realized at all bound number
 and set tuples. -/
@@ -540,12 +548,12 @@ extensional second-order models in minimal universe `max u v`. -/
 def EntailsTheory (T₁ T₂ : Theory L) : Prop :=
   ∀ (N : Type (max u v)) [L.Structure N] (M : SecondOrder.Model N), M ⊨ T₁ → M ⊨ T₂
 
-theorem isSatisfiable_iff {T : Theory L} :
+theorem isSatisfiable_def {T : Theory L} :
     T.IsSatisfiable ↔
       ∃ (N : Type (max u v)) (_ : L.Structure N) (M : SecondOrder.Model N), M ⊨ T :=
   (Iff.rfl)
 
-theorem entails_iff {T : Theory L} {φ : Sentence L} :
+theorem entails_def {T : Theory L} {φ : Sentence L} :
     T.Entails φ ↔
       ∀ (N : Type (max u v)) [L.Structure N] (M : SecondOrder.Model N), M ⊨ T → M ⊨ φ :=
   (Iff.rfl)
@@ -693,8 +701,8 @@ is realized iff the original formula is realized. -/
 
 /-- Along an expansion `g.IsExpansionOn N`, a model `M` satisfies `g.onSecondOrderBoundedFormula φ`
 iff it satisfies `φ`. -/
-@[simp] theorem realize_onSecondOrderSentence (g : L →ᴸ L') {N : Type w} [L.Structure N]
-    [L'.Structure N] [g.IsExpansionOn N] {M : TauCeti.SecondOrder.Model N}
+@[simp] theorem realize_sentence_onSecondOrderBoundedFormula (g : L →ᴸ L') {N : Type w}
+    [L.Structure N] [L'.Structure N] [g.IsExpansionOn N] {M : TauCeti.SecondOrder.Model N}
     (φ : TauCeti.SecondOrder.Sentence L) :
     M ⊨ g.onSecondOrderBoundedFormula φ ↔ M ⊨ φ :=
   g.realize_onSecondOrderBoundedFormula φ

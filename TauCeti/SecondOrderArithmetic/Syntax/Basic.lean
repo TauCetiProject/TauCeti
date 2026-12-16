@@ -474,8 +474,8 @@ def substLast {n s : ℕ} (t : L.Term (α ⊕ Fin n)) (φ : BoundedFormula L α 
     BoundedFormula L α β n s :=
   φ.substBoundN (Fin.snoc (fun i => &i) t)
 
-/-- Embed `0..n-1` into `Fin (n + 1)` via `Fin.castSucc` while substituting `t` for `Fin.last n`.
--/
+/-- Replace the last bound number variable `Fin.last n` of `φ` with `t`, a term over the same
+`n + 1` bound variables, keeping the other bound variables in place. -/
 def substLastShift {n s : ℕ} (t : L.Term (α ⊕ Fin (n + 1)))
     (φ : BoundedFormula L α β (n + 1) s) : BoundedFormula L α β (n + 1) s :=
   φ.substBoundN (Fin.snoc (fun i => &(i.castSucc)) t)

@@ -197,7 +197,7 @@ theorem bExN_def {α : Type u'} {β : Type v'} {n s : ℕ} (t : L2.Term (α ⊕ 
   simp only [ltFormula_def, SecondOrder.BoundedFormula.subst_rel]
   congr 1
   ext i
-  fin_cases i <;> rfl
+  fin_cases i <;> simp only [Fin.zero_eta, Fin.mk_one, Matrix.cons_val_zero, Matrix.cons_val_one]
 
 /-- Bound number-variable substitution commutes with `ltFormula`. -/
 @[simp] theorem substBoundN_ltFormula {α : Type u'} {β : Type v'} {m n s : ℕ}
@@ -208,7 +208,7 @@ theorem bExN_def {α : Type u'} {β : Type v'} {n s : ℕ} (t : L2.Term (α ⊕ 
   simp only [ltFormula_def, SecondOrder.BoundedFormula.substBoundN_rel]
   congr 1
   ext i
-  fin_cases i <;> rfl
+  fin_cases i <;> simp only [Fin.zero_eta, Fin.mk_one, Matrix.cons_val_zero, Matrix.cons_val_one]
 
 /-- Free number-variable substitution commutes with `leFormula`. -/
 @[simp] theorem subst_leFormula {α : Type u'} {α' : Type u''} {β : Type v'} {n s : ℕ}
@@ -234,14 +234,7 @@ substituting into the bound term and into the body. -/
     (bAllN t φ).subst σ =
       bAllN (t.subst (Sum.elim (Term.relabel Sum.inl ∘ σ) (Term.var ∘ Sum.inr)))
         (φ.subst σ) := by
-  simp only [bAllN_def, SecondOrder.BoundedFormula.subst_allN,
-    SecondOrder.BoundedFormula.subst_imp, subst_ltFormula]
-  congr 3
-  rw [Term.liftAt, Term.liftAt, Term.subst_relabel, Term.relabel_subst]
-  congr 1
-  ext (a | i)
-  · simp [Term.relabel_relabel, Function.comp_def]
-  · simp
+  simp [bAllN_def, Term.subst_liftAt]
 
 /-- Bound number-variable substitution commutes with the bounded universal quantifier `bAllN`,
 lifting `σ` via `Term.liftSubst` into the body and substituting `σ` into the bound term. -/
@@ -251,15 +244,7 @@ lifting `σ` via `Term.liftSubst` into the body and substituting `σ` into the b
     (bAllN t φ).substBoundN σ =
       bAllN (t.subst (Sum.elim (Term.var ∘ Sum.inl) σ))
         (φ.substBoundN (Term.liftSubst σ)) := by
-  simp only [bAllN_def, SecondOrder.BoundedFormula.substBoundN_allN,
-    SecondOrder.BoundedFormula.substBoundN_imp, substBoundN_ltFormula]
-  congr 3
-  · simp
-  · rw [Term.liftAt, Term.liftAt, Term.subst_relabel, Term.relabel_subst]
-    congr 1
-    ext (a | i)
-    · simp
-    · simpa [Fin.castSucc] using Term.liftSubst_castSucc σ i
+  simp [bAllN_def, Term.subst_liftAt_one_self_liftSubst]
 
 /-- Free number-variable substitution commutes with the bounded existential quantifier `bExN`,
 substituting into the bound term and into the body. -/
@@ -428,14 +413,12 @@ section RealizeSimp
 @[simp] theorem realize_add {M : Type w} [L2.Structure M] {α : Type*} (v : α → M)
     (t₁ t₂ : L2.Term α) :
     Term.realize (L := L2) v (t₁ + t₂) = add (t₁.realize v) (t₂.realize v) := by
-  rw [term_add_def, Term.realize_functions_apply₂]
-  rfl
+  rw [term_add_def, Term.realize_functions_apply₂, add_def]
 
 @[simp] theorem realize_mul {M : Type w} [L2.Structure M] {α : Type*} (v : α → M)
     (t₁ t₂ : L2.Term α) :
     Term.realize (L := L2) v (t₁ * t₂) = mul (t₁.realize v) (t₂.realize v) := by
-  rw [term_mul_def, Term.realize_functions_apply₂]
-  rfl
+  rw [term_mul_def, Term.realize_functions_apply₂, mul_def]
 
 @[simp] theorem realize_numTerm {M : Type w} [L2.Structure M] {α : Type*} (v : α → M) (n : ℕ) :
     Term.realize (L := L2) v (numTerm n : L2.Term α) = numOfNat n := by
@@ -450,10 +433,10 @@ section RealizeSimp
     (t₁ t₂ : L2.Term (α ⊕ Fin n)) :
     (ltFormula t₁ t₂ : SecondOrder.BoundedFormula L2 α β n s).Realize M v xs V Xs ↔
       lt (t₁.realize (Sum.elim v xs)) (t₂.realize (Sum.elim v xs)) := by
-  rw [ltFormula_def, SecondOrder.BoundedFormula.realize_rel]
+  rw [ltFormula_def, SecondOrder.BoundedFormula.realize_rel, lt_def]
   refine iff_of_eq (congrArg (Structure.RelMap (L := L2) ltRel) ?_)
   ext i
-  fin_cases i <;> rfl
+  fin_cases i <;> simp only [Fin.zero_eta, Fin.mk_one, Matrix.cons_val_zero, Matrix.cons_val_one]
 
 @[simp] theorem realize_leFormula {α : Type u'} {β : Type v'} {N : Type w}
     [L2.Structure N] {M : SecondOrder.Model N} {n s : ℕ} {v : α → N} {xs : Fin n → N}
@@ -462,8 +445,7 @@ section RealizeSimp
     (leFormula t₁ t₂ : SecondOrder.BoundedFormula L2 α β n s).Realize M v xs V Xs ↔
       le (t₁.realize (Sum.elim v xs)) (t₂.realize (Sum.elim v xs)) := by
   rw [leFormula_def, SecondOrder.BoundedFormula.realize_sup, realize_ltFormula,
-    SecondOrder.BoundedFormula.realize_equal]
-  rfl
+    SecondOrder.BoundedFormula.realize_equal, le_def]
 
 @[simp] theorem realize_bAllN {α : Type u'} {β : Type v'} {N : Type w} [L2.Structure N]
     {M : SecondOrder.Model N} {n s : ℕ} {v : α → N} {xs : Fin n → N}
@@ -548,7 +530,7 @@ example :
           (&0 =' (1 : L2.Term (Empty ⊕ Fin 1))) :
           SecondOrder.BareFormula L2 1 0)) : SecondOrder.Sentence L2)} :
         SecondOrder.Theory L2) :=
-  SecondOrder.Theory.isSatisfiable_iff.mpr
+  SecondOrder.Theory.isSatisfiable_def.mpr
     ⟨ℕ, inferInstance, stdModel, (SecondOrder.Theory.model_singleton_iff _ _).mpr
       stdModel_models_forall_lt_two_eq_zero_or_eq_one⟩
 
