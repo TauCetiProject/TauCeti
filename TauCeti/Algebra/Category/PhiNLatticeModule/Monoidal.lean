@@ -9,8 +9,7 @@ public import TauCeti.Algebra.Category.FiniteIsocrystal.Monoidal
 public import TauCeti.Algebra.Category.PhiNLatticeModule.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Lattice
 import TauCeti.Algebra.Module.Submodule.Bilinear
-public import TauCeti.LinearAlgebra.TensorProduct.DistribBaseChange
-import TauCeti.LinearAlgebra.TensorProduct.Tower
+public import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # The tensor product of `(φ, N)`-modules with a lattice
@@ -68,7 +67,7 @@ structure is `Monoidal.induced` along the faithful forgetful functor, here to fi
 and the braiding is transported with `BraidedCategory.ofFaithful`. Only the lattice conditions
 are new: they follow from the compatibility of the product `B ⊗[L] M × B ⊗[L] M' → B ⊗[L] (M ⊗ M')`
 with the associator, unitors and symmetry, proved in
-`TauCeti.LinearAlgebra.TensorProduct.DistribBaseChange`, together with the associativity
+`TauCeti.LinearAlgebra.TensorProduct.Tower`, together with the associativity
 `Submodule.map₂_assoc` of spans of products.
 
 ## References
@@ -102,22 +101,38 @@ variable {E : Type*} [CommRing E] {L : Type u} [Field L] [Algebra E L] {σ : L �
 namespace instMonoidalCategory
 
 /-- Auxiliary definition used to build `TauCeti.PhiNLatticeModule.instMonoidalCategory`: the
-tensor product `M ⊗[L] M'` with Frobenius `φ ⊗ φ'`, monodromy `N ⊗ 1 + 1 ⊗ N'` and the lattice
-spanned by the products of the two lattices, the image of their tensor lattice in
-`(B ⊗[L] M) ⊗[B] (B ⊗[L] M')` under the inverse of `distribBaseChange`. -/
-noncomputable abbrev tensorObj (M M' : PhiNLatticeModule.{u} σ c A B) :
-    PhiNLatticeModule.{u} σ c A B :=
+tensor lattice of `M` and `M'` in `(B ⊗[L] M) ⊗[B] (B ⊗[L] M')`, spanned by the `x ⊗ y` with
+`x ∈ Λ` and `y ∈ Λ'`. -/
+noncomputable abbrev tensorLattice (M M' : PhiNLatticeModule.{u} σ c A B) :
+    Submodule A ((B ⊗[L] M) ⊗[B] (B ⊗[L] M')) :=
+  map₂ ((TensorProduct.mk B (B ⊗[L] M) (B ⊗[L] M')).restrictScalars₁₂ A A) M.lattice M'.lattice
+
+/-- Auxiliary definition used to build `TauCeti.PhiNLatticeModule.instMonoidalCategory`: the
+inverse of `distribBaseChange` identifies `tensorLattice M M'` with its image in
+`B ⊗[L] (M ⊗[L] M')`, the lattice of `M ⊗ M'`. -/
+noncomputable abbrev tensorLatticeEquiv (M M' : PhiNLatticeModule.{u} σ c A B) :
+    tensorLattice M M' ≃ₗ[A]
+      (tensorLattice M M').map ((distribBaseChange L B M M').symm.toLinearMap.restrictScalars A) :=
+  Submodule.equivMapOfInjective ((distribBaseChange L B M M').symm.toLinearMap.restrictScalars A)
+    (distribBaseChange L B M M').symm.injective _
+
+/-- The image of `tensorLattice M M'` in `B ⊗[L] (M ⊗[L] M')` is a full lattice. -/
+theorem isFullLattice_map_tensorLattice (M M' : PhiNLatticeModule.{u} σ c A B) :
+    ((tensorLattice M M').map
+      ((distribBaseChange L B M M').symm.toLinearMap.restrictScalars A)).IsFullLattice B :=
   haveI := isFullLattice_map₂_tensorProductMk_of_isLocalization (K := B) M.lattice M'.lattice
     (nonZeroDivisors A)
-  haveI := IsFullLattice.map (A := B) (V := (B ⊗[L] M) ⊗[B] (B ⊗[L] M'))
-    (W := B ⊗[L] (M ⊗[L] M'))
-    (map₂ ((TensorProduct.mk B (B ⊗[L] M) (B ⊗[L] M')).restrictScalars₁₂ A A)
-      M.lattice M'.lattice) (distribBaseChange L B M M').symm
-  haveI := Module.Free.of_equiv (Submodule.equivMapOfInjective
-    ((distribBaseChange L B M M').symm.toLinearMap.restrictScalars A)
-    (distribBaseChange L B M M').symm.injective
-    (map₂ ((TensorProduct.mk B (B ⊗[L] M) (B ⊗[L] M')).restrictScalars₁₂ A A)
-      M.lattice M'.lattice))
+  IsFullLattice.map (A := B) (V := (B ⊗[L] M) ⊗[B] (B ⊗[L] M')) (W := B ⊗[L] (M ⊗[L] M'))
+    (tensorLattice M M') (distribBaseChange L B M M').symm
+
+/-- Auxiliary definition used to build `TauCeti.PhiNLatticeModule.instMonoidalCategory`: the
+tensor product `M ⊗[L] M'` with Frobenius `φ ⊗ φ'`, monodromy `N ⊗ 1 + 1 ⊗ N'` and the lattice
+spanned by the products of the two lattices, the image of `tensorLattice M M'` under the inverse
+of `distribBaseChange`. -/
+noncomputable abbrev tensorObj (M M' : PhiNLatticeModule.{u} σ c A B) :
+    PhiNLatticeModule.{u} σ c A B :=
+  haveI := isFullLattice_map_tensorLattice M M'
+  haveI := Module.Free.of_equiv (tensorLatticeEquiv M M')
   of σ c (M ⊗[L] M') (TensorProduct.map M.frobenius M'.frobenius)
     (FiniteIsocrystal.map_frobenius_bijective M.toFiniteIsocrystal M'.toFiniteIsocrystal)
     (M.monodromy.rTensor M' + M'.monodromy.lTensor M)
@@ -128,9 +143,7 @@ noncomputable abbrev tensorObj (M M' : PhiNLatticeModule.{u} σ c A B) :
       | add x y hx hy =>
         simp only [map_add, LinearMap.add_apply, smul_add] at hx hy ⊢
         convert congrArg₂ (· + ·) hx hy using 1)
-    ((map₂ ((TensorProduct.mk B (B ⊗[L] M) (B ⊗[L] M')).restrictScalars₁₂ A A)
-      M.lattice M'.lattice).map
-        ((distribBaseChange L B M M').symm.toLinearMap.restrictScalars A))
+    ((tensorLattice M M').map ((distribBaseChange L B M M').symm.toLinearMap.restrictScalars A))
 
 end instMonoidalCategory
 
@@ -140,8 +153,9 @@ open instMonoidalCategory
 the `A`-bilinear product `TensorProduct.AlgebraTensorModule.tmulBaseChange`. -/
 theorem lattice_tensorObj_eq_map₂ (M M' : PhiNLatticeModule.{u} σ c A B) :
     (tensorObj M M').lattice =
-      map₂ ((tmulBaseChange L B M M').restrictScalars₁₂ A A) M.lattice M'.lattice :=
-  map_map₂ _ _ _ _
+      map₂ ((tmulBaseChange L B M M').restrictScalars₁₂ A A) M.lattice M'.lattice := by
+  rw [AlgebraTensorModule.tmulBaseChange_eq]
+  exact map_map₂ _ _ _ _
 
 namespace instMonoidalCategory
 
@@ -164,6 +178,8 @@ noncomputable abbrev tensorHom {M₁ M₂ M₃ M₄ : PhiNLatticeModule.{u} σ c
           (fun x hx y hy => ?_) hw)
       have := apply_mem_map₂ ((tmulBaseChange L B M₂ M₄).restrictScalars₁₂ A A)
         (f.baseChange_mem_lattice hx) (g.baseChange_mem_lattice hy)
+      rw [mem_comap, LinearMap.restrictScalars₁₂_apply_apply,
+        AlgebraTensorModule.tmulBaseChange_apply]
       rwa [LinearMap.restrictScalars₁₂_apply_apply, AlgebraTensorModule.tmulBaseChange_apply,
         AlgebraTensorModule.distribBaseChange_symm_baseChange_tmul_baseChange] at this)
 
@@ -327,14 +343,14 @@ where `b ⊗ m` times `b' ⊗ m'` is `b b' ⊗ (m ⊗ m')`. -/
 theorem lattice_tensorObj_eq_span (M M' : PhiNLatticeModule.{u} σ c A B) :
     (M ⊗ M').lattice = span A (Set.image2
       (fun x y => (distribBaseChange L B M M').symm (x ⊗ₜ[B] y)) M.lattice M'.lattice) :=
-  (lattice_tensorObj_eq_map₂ M M').trans (map₂_eq_span_image2 _ _ _)
+  (lattice_tensorObj_eq_map₂ M M').trans (by simp [map₂_eq_span_image2])
 
 /-- The product of a vector of the lattice of `M` and one of the lattice of `M'` lies in the
 lattice of `M ⊗ M'`. -/
 theorem distribBaseChange_symm_tmul_mem_lattice_tensorObj {M M' : PhiNLatticeModule.{u} σ c A B}
     {x : B ⊗[L] M} {y : B ⊗[L] M'} (hx : x ∈ M.lattice) (hy : y ∈ M'.lattice) :
     (distribBaseChange L B M M').symm (x ⊗ₜ[B] y) ∈ (M ⊗ M').lattice :=
-  lattice_tensorObj_eq_map₂ M M' ▸ apply_mem_map₂ _ hx hy
+  mem_map_of_mem (apply_mem_map₂ _ hx hy)
 
 /-- The unit object is the unit isocrystal `L` with zero monodromy and the lattice `A (1 ⊗ 1)`. -/
 theorem tensorUnit_eq : 𝟙_ (PhiNLatticeModule.{u} σ c A B) = trivialLine σ c A 1 := (rfl)
@@ -401,9 +417,7 @@ end Hom
 `x ⊗ y ↦ x y`. -/
 noncomputable def latticeTensorObjEquiv (M M' : PhiNLatticeModule.{u} σ c A B) :
     M.lattice ⊗[A] M'.lattice ≃ₗ[A] (M ⊗ M').lattice :=
-  (M.lattice.tensorProductEquiv (K := B) M'.lattice).trans
-    (Submodule.equivMapOfInjective ((distribBaseChange L B M M').symm.toLinearMap.restrictScalars A)
-      (distribBaseChange L B M M').symm.injective _)
+  (M.lattice.tensorProductEquiv (K := B) M'.lattice).trans (tensorLatticeEquiv M M')
 
 @[simp]
 theorem coe_latticeTensorObjEquiv_tmul (M M' : PhiNLatticeModule.{u} σ c A B) (x : M.lattice)
@@ -433,9 +447,20 @@ noncomputable instance instMonoidalCategory : MonoidalCategory (PhiNLatticeModul
       whiskerRight_eq _ _ := by ext1; exact TensorProduct.ext' fun _ _ => rfl
       tensorHom_eq _ _ := by ext1; exact TensorProduct.ext' fun _ _ => rfl
       associator_eq _ _ _ := by
-        ext1; exact TensorProduct.ext_threefold fun _ _ _ => by simp; rfl
-      leftUnitor_eq _ := by ext1; exact TensorProduct.ext' fun _ _ => by simp; rfl
-      rightUnitor_eq _ := by ext1; exact TensorProduct.ext' fun _ _ => by simp; rfl }
+        ext1
+        simp only [forgetToFiniteIsocrystal_map_hom, hom_hom_associator, Iso.trans_hom,
+          FiniteIsocrystal.hom_comp, FiniteIsocrystal.hom_hom_associator]
+        exact TensorProduct.ext (TensorProduct.ext rfl)
+      leftUnitor_eq _ := by
+        ext1
+        simp only [forgetToFiniteIsocrystal_map_hom, hom_hom_leftUnitor, Iso.trans_hom,
+          FiniteIsocrystal.hom_comp, FiniteIsocrystal.hom_hom_leftUnitor]
+        exact TensorProduct.ext rfl
+      rightUnitor_eq _ := by
+        ext1
+        simp only [forgetToFiniteIsocrystal_map_hom, hom_hom_rightUnitor, Iso.trans_hom,
+          FiniteIsocrystal.hom_comp, FiniteIsocrystal.hom_hom_rightUnitor]
+        exact TensorProduct.ext rfl }
 
 /-- The forgetful functor to finite isocrystals is monoidal. -/
 noncomputable instance : (forgetToFiniteIsocrystal (σ := σ) (c := c) (A := A) (B := B)).Monoidal :=
