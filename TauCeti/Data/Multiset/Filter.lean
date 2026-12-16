@@ -25,8 +25,11 @@ It also counts the factors of a product of `if p x then a else 1` over a multise
 satisfying `p` is a product over all elements with the others replaced by `1`
 (`Multiset.prod_map_filter`), and the product of a function equal to `1` where `g = c` splits
 into the products over the elements with `g < c` and with `c < g`
-(`Multiset.prod_map_eq_filter_lt_mul_filter_lt`). Finally, filtering a multiset of pairs on the
-second coordinate and projecting to the first recovers the multiplicities of the pairs
+(`Multiset.prod_map_eq_filter_lt_mul_filter_lt`). For a function `d` to `ℕ`, the product of the
+elements with `j < d x` splits into the products of the elements with `j + 1 < d x` and with
+`d x = j + 1` (`Multiset.prod_filter_lt_eq_prod_filter_succ_lt_mul`). Finally,
+filtering a multiset of pairs on the second coordinate and projecting to the first recovers the
+multiplicities of the pairs
 (`Multiset.count_map_fst_filter_snd_eq`). In particular, tagging the elements of a family of
 multisets `μ j` with an injective label `g j` and adding them up, the part with label `g i`
 recovers `μ i` (`Multiset.map_fst_filter_sum_map_prodMk`).
@@ -125,6 +128,16 @@ theorem prod_map_eq_filter_lt_mul_filter_lt {α β M : Type*} [LinearOrder β] [
     · simp [ha, ha.not_gt, ih, mul_assoc]
     · simp [ha, hf a ha, ih]
     · simp [ha, ha.not_gt, ih, mul_left_comm]
+
+/-- For a function `d` to `ℕ`, the product of the elements `x` with `j < d x` is the product of
+the elements with `j + 1 < d x` times the product of the elements with `d x = j + 1`. -/
+theorem prod_filter_lt_eq_prod_filter_succ_lt_mul {M : Type*} [CommMonoid M] (s : Multiset M)
+    (d : M → ℕ) (j : ℕ) :
+    (s.filter (j < d ·)).prod =
+      (s.filter (j + 1 < d ·)).prod * (s.filter (d · = j + 1)).prod := by
+  rw [← prod_filter_mul_prod_filter_not (s := s.filter (j < d ·)) (j + 1 < d ·), filter_filter,
+    filter_filter, filter_congr fun x _ ↦ (show j + 1 < d x ∧ j < d x ↔ j + 1 < d x by omega),
+    filter_congr fun x _ ↦ (show ¬j + 1 < d x ∧ j < d x ↔ d x = j + 1 by omega)]
 
 /-- Filtering a multiset of pairs on the second coordinate `b` and projecting to the first
 coordinate counts `a` as often as the pair `(a, b)` occurs. -/

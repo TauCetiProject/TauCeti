@@ -7,6 +7,9 @@ module
 
 public import Mathlib.FieldTheory.Finite.Basic
 
+import Mathlib.FieldTheory.Finite.GaloisField
+import TauCeti.RingTheory.Polynomial.Roots
+
 /-!
 # The product of the linear factors over a finite field
 
@@ -17,6 +20,8 @@ product of the linear factors `X - a` over all `a : K`.
 ## Main results
 
 * `TauCeti.FiniteField.prod_X_sub_C_eq_X_pow_card_sub_X`: `∏ a : K, (X - a) = X ^ q - X`.
+* `Polynomial.card_roots_toFinset_eq_natDegree_gcd`: for `f ≠ 0`, the number of distinct roots
+  of `f` in `K` is the degree of `gcd (X ^ q - X) f`.
 -/
 
 public section
@@ -39,3 +44,29 @@ theorem prod_X_sub_C_eq_X_pow_card_sub_X :
   rwa [hroots] at h
 
 end TauCeti.FiniteField
+
+namespace Polynomial
+
+variable {K : Type*} [Field K] [DecidableEq K] [Finite K]
+
+/-- For `f ≠ 0` over a field with `q` elements, the number of distinct roots of `f` is the degree
+of `gcd (X ^ q - X) f`. The proof combines Mathlib's `FiniteField.roots_X_pow_card_sub_X` with
+`Polynomial.natDegree_gcd_eq_card_roots_inter_of_splits`. -/
+theorem card_roots_toFinset_eq_natDegree_gcd {f : K[X]} (hf : f ≠ 0) :
+    f.roots.toFinset.card = (gcd (X ^ Nat.card K - X) f).natDegree := by
+  let _ : Fintype K := Fintype.ofFinite K
+  have hX : (X ^ Nat.card K - X : K[X]) ≠ 0 := X_pow_sub_X_ne_zero Finite.one_lt_card
+  have hroots : (X ^ Nat.card K - X : K[X]).roots = Finset.univ.val := by
+    rw [Nat.card_eq_fintype_card]
+    exact _root_.FiniteField.roots_X_pow_card_sub_X K
+  -- The gcd of `GCDMonoid` is the normalization of the Euclidean gcd.
+  have hgcd : gcd (X ^ Nat.card K - X) f =
+      normalize (EuclideanDomain.gcd (X ^ Nat.card K - X) f) :=
+    gcd_greatest (EuclideanDomain.gcd_dvd_left _ _) (EuclideanDomain.gcd_dvd_right _ _)
+      fun _ ↦ EuclideanDomain.dvd_gcd
+  rw [hgcd, natDegree_normalize,
+    natDegree_gcd_eq_card_roots_inter_of_splits hX hf splits_X_pow_nat_card_sub_X, hroots,
+    ← Multiset.toFinset_card_of_nodup (Finset.univ.nodup.inter_left f.roots),
+    Multiset.toFinset_inter, Finset.val_toFinset, Finset.univ_inter]
+
+end Polynomial
