@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.RingTheory.Localization.Integer
 public import Mathlib.Algebra.GroupWithZero.Action.Regular
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Algebra.Subalgebra.Basic
 
 /-!
 # The fraction `t/s` in an away localisation
@@ -167,6 +168,14 @@ recovers the unit the inverse is taken at. The proof is written here directly fr
 -/
 
 public section
+
+/-- Multiplication by `p` is injective on every subalgebra of `A[1/p]`. -/
+theorem Subalgebra.isSMulRegular_natCast_localizationAway (p : ℕ) {A : Type*} [CommSemiring A]
+    (S : Subalgebra A (Localization.Away (p : A))) : IsSMulRegular S (p : S) :=
+  Subalgebra.isSMulRegular_of_coe <| IsUnit.isSMulRegular _ <| by
+    change IsUnit (S.val (p : S))
+    simpa only [map_natCast] using
+      IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (p : A)) (p : A)
 
 namespace TauCeti.Localization
 

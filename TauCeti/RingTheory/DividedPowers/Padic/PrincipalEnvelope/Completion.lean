@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.AdicCompletion.Completeness
 public import Mathlib.RingTheory.AdicCompletion.Topology
 import TauCeti.RingTheory.AdicCompletion.Regular.Basic
 public import TauCeti.RingTheory.Ideal.Maps
+import TauCeti.RingTheory.Localization.Away.Basic
 
 /-!
 # The ordinary completion of the principal Fontaine envelope
@@ -66,7 +67,8 @@ theorem isSMulRegular_natCast :
   have h : IsSMulRegular (periodPDEnvelopeCompletion p A ξ)
       (p : periodPDEnvelope p A ξ) :=
     IsSMulRegular.adicCompletion (R := periodPDEnvelope p A ξ) (M := periodPDEnvelope p A ξ)
-      (fun x y hxy ↦ periodPDEnvelope.isSMulRegular_natCast p A ξ
+      (fun x y hxy ↦ Subalgebra.isSMulRegular_natCast_localizationAway p
+        (periodPDEnvelope p A ξ)
         (by simpa only [smul_eq_mul] using hxy))
   have h' := (isSMulRegular_algebraMap_iff (periodPDEnvelopeCompletion p A ξ)).mpr h
   simpa only [map_natCast] using h'

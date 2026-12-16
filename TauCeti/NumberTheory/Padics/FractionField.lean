@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.Padics.RingHoms
 public import Mathlib.RingTheory.Localization.Away.Basic
 
+import TauCeti.Algebra.Algebra.Subalgebra.Basic
 import TauCeti.RingTheory.Valuation.AdicSeparated
 
 /-!
@@ -95,6 +96,13 @@ theorem ringHom_ext_of_continuous [NonAssocSemiring A] [TopologicalSpace A] [T2S
       (RingHom.ext_int (f.comp (Int.castRingHom ℤ_[p])) (g.comp (Int.castRingHom _)))
 
 end PadicInt
+
+/-- Factorials act injectively on subalgebras of `A[1/p]` for a `ℤ_[p]`-algebra `A`. -/
+theorem Subalgebra.isSMulRegular_factorial_localizationAway (p : ℕ) [Fact p.Prime]
+    {A : Type*} [CommSemiring A] [Algebra ℤ_[p] A]
+    (S : Subalgebra A (Localization.Away (p : A))) (n : ℕ) : IsSMulRegular S (n.factorial : S) :=
+  Subalgebra.isSMulRegular_of_coe
+    ((PadicInt.isUnit_factorial_localizationAway p A n).isSMulRegular _)
 
 namespace Padic
 
