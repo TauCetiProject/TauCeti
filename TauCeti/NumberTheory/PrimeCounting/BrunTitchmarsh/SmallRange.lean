@@ -87,7 +87,7 @@ private theorem card_filter_prime_modEq_lt_of_odd (x : ℝ) {y : ℝ} (hy : 0 �
     rcases hp.eq_two_or_odd with rfl | hpodd
     · exact mem_insert_self _ _
     · exact mem_insert_of_mem (mem_filter.mpr ⟨hpI,
-        Nat.chineseRemainder_modEq_unique hco (by simpa [Nat.ModEq] using hpodd) hpl⟩)
+        Nat.chineseRemainder_modEq_unique hco hpodd hpl⟩)
   have h := Nat.card_Ioc_floor_filter_modEq_lt x hy (by grind : 0 < 2 * k) v
   have hcard := Nat.cast_le (α := ℝ) |>.mpr ((card_le_card hsub).trans (card_insert_le _ _))
   push_cast at h hcard

@@ -141,7 +141,7 @@ private theorem add_mul_log_mul_le {n q : ℝ} (hn : 0 < n) (hq : 115 ≤ q)
   have hM := log_lt_add_four_mul_sqrt hn hq h₂
   set r := √((q + 1) / 116)
   have hr2 : r ^ 2 = (q + 1) / 116 := Real.sq_sqrt (by positivity)
-  have hr1 : 1 ≤ r := by nlinarith [Real.sqrt_nonneg ((q + 1) / 116)]
+  have hr1 : 1 ≤ r := Real.one_le_sqrt.2 (by rw [le_div_iff₀ (by norm_num)]; linarith)
   have hqr : q = 116 * r ^ 2 - 1 := by rw [hr2]; ring
   have hℓℓ : log n * (log n + 0.12) ≤ (6.12 + 4 * r) * (6.24 + 4 * r) :=
     mul_le_mul hM.le (by linarith) (by linarith) (by linarith)
@@ -166,7 +166,10 @@ theorem div_add_primeCounting_le_two_mul_div_log {N Q : ℕ} (hN : 20001 ≤ N)
     (h₁ : 3 * Q ^ 2 ≤ 2 * N) (h₂ : 2 * N < 3 * (Q + 1) ^ 2) :
     (N : ℝ) / ((log 6 + 1.07) / (1 + 9 * Q / N) + log (1 + 9 * Q / N) + log (Q / 12)) +
         Nat.primeCounting Q ≤ 2 * (N - 1) / log (N - 1) := by
-  have hQ : 115 ≤ Q := by nlinarith
+  have hQ : 115 ≤ Q := by
+    by_contra! hQ
+    have := Nat.pow_le_pow_left (show Q + 1 ≤ 115 by omega) 2
+    omega
   have hn : (20001 : ℝ) ≤ N := by exact_mod_cast hN
   have hq : (115 : ℝ) ≤ Q := by exact_mod_cast hQ
   have h₁' : 3 * (Q : ℝ) ^ 2 ≤ 2 * N := by exact_mod_cast h₁
