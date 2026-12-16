@@ -30,9 +30,9 @@ open SSet hiding sd
 
 universe u
 
-namespace SimplexCategory
+namespace TauCeti.SimplexCategory
 
-open TauCeti.SimplexCategory
+open _root_.SimplexCategory
 
 /-- At each position of a chain the enlargement homotopy either keeps the face or
 fills in all vertices up to its maximum. -/
@@ -51,7 +51,15 @@ variable (n : SimplexCategory)
 /-- The initial segment construction is a degreewise section of the comparison. -/
 def sectionMap : stdSimplex.{u}.obj n ⟶ (straighteningSimplex).obj n :=
   (stdSimplex.isoNerve n.len).hom ≫ nerveMap (initialSegment n).monotone.functor ≫
-    projection.app n
+    proj n
+
+/-- After passing to nerves, the comparison sends each face to its largest vertex. -/
+@[reassoc]
+lemma proj_lastVertex_isoNerve :
+    proj.{u} n ≫ lastVertex.app n ≫ (stdSimplex.isoNerve n.len).hom =
+      nerveMap (lastVertexOrderHom n).monotone.functor := by
+  rw [← Category.assoc, proj_lastVertex]
+  exact sdLastVertex_app_comp_isoNerve_hom n
 
 /-- The initial-segment map is a section of the last-vertex comparison. -/
 @[reassoc (attr := simp)]
@@ -66,10 +74,11 @@ lemma sectionMap_lastVertex :
       nerveMap (lastVertexOrderHom ⦋n⦌).monotone.functor = 𝟙 _ :=
     congrArg nerveMap hs
   apply (cancel_mono (stdSimplex.isoNerve n).hom).1
-  simp only [sectionMap, Category.assoc, projection_app, Category.id_comp]
-  -- The nerve of the face poset is the subdivision, with vertices bundled by toPartOrd.
-  erw [Category.assoc, ← Category.assoc (proj ⦋n⦌) (lastVertex.app ⦋n⦌), proj_lastVertex,
-    sdLastVertex_app_comp_isoNerve_hom, hn, Category.comp_id]
+  simp only [sectionMap, Category.assoc, Category.id_comp]
+  refine Eq.trans ?_ (Category.comp_id _)
+  apply congrArg (_ ≫ ·)
+  refine (Category.assoc _ _ _).trans ?_
+  exact (congrArg (_ ≫ ·) (proj_lastVertex_isoNerve ⦋n⦌)).trans hn
 
 private lemma rel_enlargement {d : SimplexCategoryᵒᵖ} (x y : (sd.{u}.obj n).obj d)
     (h : Rel x y) (t : (Δ[1] : SSet.{u}).obj d) :
@@ -91,32 +100,28 @@ private lemma rel_enlargement {d : SimplexCategoryᵒᵖ} (x y : (sd.{u}.obj n).
 
 /-- The homotopy enlarging each face to an initial segment descends to the quotient. -/
 def enlarge : (straighteningSimplex.{u}).obj n ⊗ Δ[1] ⟶ (straighteningSimplex).obj n :=
-  descProd ((enlargement n).nerveHomotopy.h ≫ projection.app n)
+  descProd ((enlargement n).nerveHomotopy.h ≫ proj n)
     (fun _ x y h t ↦ (proj_eq_iff _ _).2 (rel_enlargement n x y h t))
 
 /-- The family on the quotient agrees with enlargement on each representative. -/
 @[reassoc]
 lemma proj_enlarge :
-    projection.{u}.app n ▷ Δ[1] ≫ enlarge n =
-      (enlargement n).nerveHomotopy.h ≫ projection.app n := by
+    proj.{u} n ▷ Δ[1] ≫ enlarge n =
+      (enlargement n).nerveHomotopy.h ≫ proj n := by
   unfold enlarge
-  exact projection_app_descProd _ _
+  exact whiskerRight_proj_descProd _ _
 
 /-- The identity on the quotient is homotopic to the largest-element comparison
 followed by its section, via the inclusions of faces into their initial segments. -/
 def sectionHomotopy :
     Homotopy (𝟙 ((straighteningSimplex.{u}).obj n)) (lastVertex.app n ≫ sectionMap n) := by
   refine Homotopy.mk' (enlarge n) ?_ ?_
-  · rw [← cancel_epi (projection.app n), ← ι₀_comp_assoc, proj_enlarge, Category.comp_id]
+  · rw [← cancel_epi (proj n), ← ι₀_comp_assoc, proj_enlarge, Category.comp_id]
     -- The nerve of the identity functor acts by the identity on chains.
-    exact Homotopy.h₀_assoc (enlargement n).nerveHomotopy (projection.app n)
-  · have hp : projection.{u}.app n ≫ lastVertex.app n = sdLastVertex.app n :=
-      NatTrans.congr_app projection_lastVertex _
-    rw [← cancel_epi (projection.app n), ← Category.assoc (projection.app n) (lastVertex.app n), hp,
-      ← ι₁_comp_assoc, proj_enlarge, sectionMap]
-    -- The terminal end of the nerve homotopy postcomposes chains with the composite functor.
-    erw [sdLastVertex_app_comp_isoNerve_hom_assoc]
-    exact Homotopy.h₁_assoc (enlargement n).nerveHomotopy (projection.app n)
+    exact Homotopy.h₀_assoc (enlargement n).nerveHomotopy (proj n)
+  · rw [← cancel_epi (proj n), ← ι₁_comp_assoc, proj_enlarge, sectionMap,
+      proj_lastVertex_isoNerve_assoc]
+    exact Homotopy.h₁_assoc (enlargement n).nerveHomotopy (proj n)
 
 /-- The largest-element comparison from the cosimplicial quotient is a weak homotopy
 equivalence in each degree. No fibrancy is required of either simplex. -/
@@ -128,4 +133,4 @@ end
 
 end straighteningSimplex
 
-end SimplexCategory
+end TauCeti.SimplexCategory

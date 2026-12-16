@@ -174,8 +174,7 @@ lemma of_homotopy {g : Y ⟶ X} (H₁ : Homotopy (f ≫ g) (𝟙 X)) (H₂ : Hom
     exact H.nonempty_trans H'
 
 /-- A map with a section is a weak homotopy equivalence if the identity on the source
-is homotopic to the map followed by its section. The homotopy can be reversed after
-postcomposition into each Kan test object. -/
+is homotopic to the map followed by its section. -/
 lemma of_section_of_homotopy {g : Y ⟶ X} (hg : g ≫ f = 𝟙 Y)
     (H : Homotopy (𝟙 X) (f ≫ g)) : IsWeakHomotopyEquivalence f := by
   rw [isWeakHomotopyEquivalence_iff_homotopy]

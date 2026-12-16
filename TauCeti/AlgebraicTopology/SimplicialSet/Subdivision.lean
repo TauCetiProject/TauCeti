@@ -81,6 +81,7 @@ lemma mem_initialSegment_iff (n : SimplexCategory) (i j : ULift.{u} (Fin (n.len 
   simp
 
 /-- Initial segments give a section of the last-vertex order map. -/
+@[simp↓]
 lemma lastVertexOrderHom_initialSegment (n : SimplexCategory)
     (i : ULift.{u} (Fin (n.len + 1))) : lastVertexOrderHom n (initialSegment n i) = i := by
   refine le_antisymm ((lastVertexOrderHom_le_iff n _ _).2 fun j hj ↦

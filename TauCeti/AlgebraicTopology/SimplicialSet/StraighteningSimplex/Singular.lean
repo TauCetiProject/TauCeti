@@ -15,8 +15,7 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.StraighteningSimplex.Homot
 The cosimplicial quotient gives a realization–singular adjunction. The singular
 functor is monoidal for the cartesian product. Its tensor map pairs maps out of
 the same quotient and its unit is the unique map to the terminal simplicial set.
-The comparison acts by precomposition. Its monoidality follows from
-`NatTrans.IsMonoidal.of_cartesianMonoidalCategory`.
+The comparison by precomposition preserves products and units.
 
 ## References
 
@@ -31,7 +30,7 @@ open CategoryTheory Simplicial PartialOrder Opposite SimplexCategory SSet Monoid
 
 universe u
 
-namespace SimplexCategory.straighteningSimplex
+namespace TauCeti.SimplexCategory.straighteningSimplex
 
 noncomputable section
 
@@ -42,6 +41,14 @@ def singular : SSet.{u} ⥤ SSet.{u} :=
 /-- Realization using the straightening simplices, extended by colimits. -/
 def realization : SSet.{u} ⥤ SSet.{u} :=
   SSet.stdSimplex.leftKanExtension straighteningSimplex
+
+/-- Realizing a representable gives the corresponding straightening simplex. -/
+def stdSimplex.realizationIso : SSet.stdSimplex ⋙ realization.{u} ≅ straighteningSimplex :=
+  (asIso (uliftYoneda.{u}.leftKanExtensionUnit straighteningSimplex)).symm
+
+instance : realization.{u}.IsLeftKanExtension stdSimplex.realizationIso.inv :=
+  inferInstanceAs (Functor.IsLeftKanExtension _
+    (SSet.stdSimplex.leftKanExtensionUnit straighteningSimplex.{u}))
 
 /-- Realization in the straightening simplices is left adjoint to their singular functor. -/
 def adjunction : realization.{u} ⊣ singular :=
@@ -63,34 +70,6 @@ def simplexEquiv :
     (singular.obj X) _⦋n⦌ ≃ ((straighteningSimplex).obj ⦋n⦌ ⟶ X) :=
   Equiv.ulift
 
-/-- Precomposition with the largest-element comparison in each cosimplicial degree. -/
-def comparison : 𝟭 SSet.{u} ⟶ singular where
-  app X :=
-    { app d := TypeCat.ofHom fun x ↦ ULift.up (lastVertex.app d.unop ≫ yonedaEquiv.symm x)
-      naturality := by
-        intro d e f
-        ext x
-        apply ULift.ext
-        -- In restricted Yoneda the simplex operator precomposes the representing map.
-        -- Remove its universe lift before using naturality of the last-vertex map.
-        change lastVertex.app e.unop ≫ yonedaEquiv.symm (X.map f x) =
-          (straighteningSimplex).map f.unop ≫ lastVertex.app d.unop ≫ yonedaEquiv.symm x
-        erw [← Category.assoc, lastVertex.naturality, Category.assoc,
-          yonedaEquiv_symm_map f.unop (X := X) x] }
-  naturality {X Y} f := by
-    ext d x
-    apply ULift.ext
-    -- On morphisms of targets restricted Yoneda acts by postcomposition.
-    change lastVertex.app d.unop ≫ yonedaEquiv.symm (f.app d x) =
-      (lastVertex.app d.unop ≫ yonedaEquiv.symm x) ≫ f
-    rw [← yonedaEquiv_symm_comp, Category.assoc]
-
-@[simp]
-lemma simplexEquiv_comparison (x : X _⦋n⦌) :
-    dsimp% simplexEquiv ((comparison.app X).app _ x) =
-      lastVertex.app ⦋n⦌ ≫ yonedaEquiv.symm x :=
-  (rfl)
-
 @[simp]
 lemma simplexEquiv_map (f : ⦋m⦌ ⟶ ⦋n⦌) (x : (singular.obj X) _⦋n⦌) :
     simplexEquiv ((singular.obj X).map f.op x) =
@@ -100,6 +79,34 @@ lemma simplexEquiv_map (f : ⦋m⦌ ⟶ ⦋n⦌) (x : (singular.obj X) _⦋n⦌)
 @[simp]
 lemma simplexEquiv_map_app (f : X ⟶ Y) (x : (singular.obj X) _⦋n⦌) :
     simplexEquiv ((singular.map f).app _ x) = simplexEquiv x ≫ f :=
+  (rfl)
+
+/-- Precomposition with the largest-element comparison in each cosimplicial degree. -/
+def comparison : 𝟭 SSet.{u} ⟶ singular where
+  app X :=
+    { app d := TypeCat.ofHom fun x ↦ ULift.up (lastVertex.app d.unop ≫ yonedaEquiv.symm x)
+      naturality := by
+        rintro ⟨⟨n⟩⟩ ⟨⟨m⟩⟩ f
+        ext x
+        apply simplexEquiv.injective
+        refine Eq.trans ?_ (simplexEquiv_map f.unop (X := X)
+          (ULift.up (lastVertex.app ⦋n⦌ ≫ yonedaEquiv.symm x))).symm
+        have h := lastVertex.naturality_assoc f.unop (yonedaEquiv.symm x)
+        exact (lastVertex.app ⦋m⦌ ≫= yonedaEquiv_symm_map f.unop (X := X) x).trans h.symm }
+  naturality {X Y} f := by
+    ext d x
+    induction d using Opposite.rec with | op d
+    induction d using SimplexCategory.rec with | _ n
+    apply simplexEquiv.injective
+    refine Eq.trans ?_ (simplexEquiv_map_app f (n := n)
+      (ULift.up (lastVertex.app ⦋n⦌ ≫ yonedaEquiv.symm x))).symm
+    exact (lastVertex.app ⦋n⦌ ≫= (yonedaEquiv_symm_comp _ _).symm).trans
+      (Category.assoc _ _ _).symm
+
+@[simp]
+lemma simplexEquiv_comparison (x : X _⦋n⦌) :
+    dsimp% simplexEquiv ((comparison.app X).app _ x) =
+      lastVertex.app ⦋n⦌ ≫ yonedaEquiv.symm x :=
   (rfl)
 
 /-- On each simplex the monoidal unit of the singular functor is the unique map
@@ -154,4 +161,4 @@ instance mono_comparison (X : SSet.{u}) : Mono (comparison.app X) := by
 
 end
 
-end SimplexCategory.straighteningSimplex
+end TauCeti.SimplexCategory.straighteningSimplex

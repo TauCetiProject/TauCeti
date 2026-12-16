@@ -27,9 +27,9 @@ universe u
 
 open CategoryTheory Simplicial PartialOrder Opposite MonoidalCategory
 
-namespace SimplexCategory
+namespace TauCeti.SimplexCategory
 
-open TauCeti.SimplexCategory
+open _root_.SimplexCategory
 
 noncomputable section
 
@@ -107,7 +107,7 @@ def setoid (n : SimplexCategory) (d : SimplexCategoryᵒᵖ) : Setoid ((sd.{u}.o
 
 /-- The quotient of the nerve of nonempty subsets of a simplex by the coordinate
 collapses on subcubes containing a given vertex. -/
-def obj (n : SimplexCategory) : SSet.{u} where
+def quotientObj (n : SimplexCategory) : SSet.{u} where
   obj d := Quotient (setoid n d)
   map f := TypeCat.ofHom (Quotient.map ((sd.obj n).map f) (fun _ _ h ↦ Rel.reindex h f))
   map_id d := by
@@ -120,27 +120,17 @@ def obj (n : SimplexCategory) : SSet.{u} where
     | _ s => exact congrArg (Quotient.mk _) (by simp)
 
 /-- The quotient projection from the subdivided simplex. -/
-def proj (n : SimplexCategory) : sd.{u}.obj n ⟶ obj n where
+private def quotientProj (n : SimplexCategory) : sd.{u}.obj n ⟶ quotientObj n where
   app d := TypeCat.ofHom (Quotient.mk (setoid n d))
   naturality _ _ _ := rfl
 
-/-- Simplices of the quotient are classes of chains under coordinate collapse. -/
-def objEquiv (n : SimplexCategory) (d : SimplexCategoryᵒᵖ) :
-    (obj.{u} n).obj d ≃ Quotient (setoid n d) :=
-  Equiv.refl _
-
-/-- The projection takes a chain to its quotient class. -/
-@[simp]
-lemma proj_app_apply (x : (sd.{u}.obj n).obj d) :
-    objEquiv n d ((proj n).app d x) = Quotient.mk (setoid n d) x := (rfl)
-
-instance (n : SimplexCategory) : Epi (proj.{u} n) := by
-  have h (d : SimplexCategoryᵒᵖ) : Epi ((proj.{u} n).app d) :=
+private instance (n : SimplexCategory) : Epi (quotientProj.{u} n) := by
+  have h (d : SimplexCategoryᵒᵖ) : Epi ((quotientProj.{u} n).app d) :=
     (CategoryTheory.epi_iff_surjective _).2 (fun x ↦ Quotient.mk_surjective x)
   exact NatTrans.epi_of_epi_app _
 
 /-- A monotone map of indexing simplices acts on each chain by taking images. -/
-def map (f : n ⟶ m) : obj.{u} n ⟶ obj m where
+def quotientMap (f : n ⟶ m) : quotientObj.{u} n ⟶ quotientObj m where
   app d := TypeCat.ofHom (Quotient.map ((sd.map f).app d) (fun _ _ h ↦ Rel.map h f))
   naturality d e g := by
     ext x
@@ -150,40 +140,63 @@ def map (f : n ⟶ m) : obj.{u} n ⟶ obj m where
         (ConcreteCategory.congr_hom ((sd.map f).naturality g) s)
 
 @[reassoc (attr := simp)]
-lemma proj_map (f : n ⟶ m) : proj.{u} n ≫ map f = sd.map f ≫ proj m := (rfl)
-
-/-- The induced map takes a chain's class to the class of its image. -/
-@[simp]
-lemma map_app_proj_app (f : n ⟶ m) (x : (sd.{u}.obj n).obj d) :
-    (map f).app d ((proj n).app d x) = (proj m).app d ((sd.map f).app d x) := (rfl)
+private lemma quotientProj_map (f : n ⟶ m) :
+    quotientProj.{u} n ≫ quotientMap f = sd.map f ≫ quotientProj m := (rfl)
 
 end straighteningSimplex
 
 /-- The cosimplicial simplicial set of coordinate collapses used in straightening. -/
-@[expose]
 def straighteningSimplex : SimplexCategory ⥤ SSet.{u} where
-  obj := straighteningSimplex.obj
-  map := straighteningSimplex.map
+  obj := straighteningSimplex.quotientObj
+  map := straighteningSimplex.quotientMap
   map_id n := by
-    rw [← cancel_epi (straighteningSimplex.proj n)]
+    rw [← cancel_epi (straighteningSimplex.quotientProj n)]
     simp
   map_comp f g := by
-    rw [← cancel_epi (straighteningSimplex.proj _)]
+    rw [← cancel_epi (straighteningSimplex.quotientProj _)]
     simp
 
 /-- The object of the cosimplicial quotient in degree `n`. -/
 @[simp]
 lemma straighteningSimplex_obj (n : SimplexCategory) :
-    (straighteningSimplex.{u}).obj n = straighteningSimplex.obj n := (rfl)
+    (straighteningSimplex.{u}).obj n = straighteningSimplex.quotientObj n := (rfl)
 
-/-- The action of the cosimplicial quotient on simplex operators. -/
-@[simp]
+/-- The action of the cosimplicial quotient in the quotient coordinates. -/
 lemma straighteningSimplex_map {n m : SimplexCategory} (f : n ⟶ m) :
-    (straighteningSimplex.{u}).map f = straighteningSimplex.map f := (rfl)
+    (straighteningSimplex.{u}).map f = eqToHom (straighteningSimplex_obj n) ≫
+      straighteningSimplex.quotientMap f ≫ eqToHom (straighteningSimplex_obj m).symm := by
+  exact ((Category.id_comp _).trans (Category.comp_id (straighteningSimplex.quotientMap f))).symm
 
 namespace straighteningSimplex
 
 variable {n : SimplexCategory} {d : SimplexCategoryᵒᵖ}
+
+/-- The quotient projection in degree `n`. -/
+def proj (n : SimplexCategory) : sd.{u}.obj n ⟶ straighteningSimplex.obj n :=
+  quotientProj n
+
+@[reassoc (attr := simp)]
+lemma proj_map {m : SimplexCategory} (f : n ⟶ m) :
+    proj.{u} n ≫ straighteningSimplex.map f = sd.map f ≫ proj m := (rfl)
+
+/-- Simplices of the quotient are classes of chains under coordinate collapse. -/
+def objEquiv (n : SimplexCategory) (d : SimplexCategoryᵒᵖ) :
+    (straighteningSimplex.{u}.obj n).obj d ≃ Quotient (setoid n d) :=
+  Equiv.refl _
+
+/-- The projection takes a chain to its quotient class. -/
+@[simp]
+lemma proj_app_apply (x : (sd.{u}.obj n).obj d) :
+    objEquiv n d ((proj n).app d x) = Quotient.mk (setoid n d) x := (rfl)
+
+instance (n : SimplexCategory) : Epi (proj.{u} n) :=
+  inferInstanceAs (Epi (quotientProj n))
+
+/-- The induced map takes a chain's class to the class of its image. -/
+@[simp]
+lemma map_app_proj_app {m : SimplexCategory} (f : n ⟶ m) (x : (sd.{u}.obj n).obj d) :
+    (straighteningSimplex.map f).app d ((proj n).app d x) =
+      (proj m).app d ((sd.map f).app d x) := (rfl)
 
 /-- The projections assemble into a cosimplicial map out of subdivision. -/
 def projection : sd.{u} ⟶ straighteningSimplex where
@@ -234,17 +247,25 @@ def descProd {K X : SSet.{u}} (p : sd.obj n ⊗ K ⟶ X)
     | _ s => exact ConcreteCategory.congr_hom (p.naturality f) ((s, t) : (sd.obj n ⊗ K).obj d)
 
 /-- Precomposing a descended family by the projection recovers the original family. -/
-@[reassoc]
-lemma projection_app_descProd {K X : SSet.{u}} (p : sd.obj n ⊗ K ⟶ X)
+@[reassoc (attr := simp)]
+lemma whiskerRight_proj_descProd {K X : SSet.{u}} (p : sd.obj n ⊗ K ⟶ X)
     (h : ∀ ⦃d⦄ (x y : (sd.obj n).obj d), Rel x y → ∀ t : K.obj d,
       p.app d (x, t) = p.app d (y, t)) :
-    projection.app n ▷ K ≫ descProd p h = p := by
+    proj n ▷ K ≫ descProd p h = p := by
   ext d z
   rfl
 
+/-- Evaluate a descended family on a representative and a parameter. -/
+@[simp↓]
+lemma descProd_app_proj_app {K X : SSet.{u}} (p : sd.obj n ⊗ K ⟶ X)
+    (h : ∀ ⦃d⦄ (x y : (sd.obj n).obj d), Rel x y → ∀ t : K.obj d,
+      p.app d (x, t) = p.app d (y, t)) (x : (sd.obj n).obj d) (t : K.obj d) :
+    (descProd p h).app d ((proj n).app d x, t) = p.app d (x, t) := (rfl)
+
 /-- Identify exactly the chains in each fiber of the projection. -/
+@[simp]
 theorem proj_eq_iff (x y : (sd.{u}.obj n).obj d) :
-    (projection.app n).app d x = (projection.app n).app d y ↔ Rel x y :=
+    (proj n).app d x = (proj n).app d y ↔ Rel x y :=
   Quotient.eq
 
 private theorem max_le_of_rel {x y : (sd.{u}.obj n).obj d} (h : Rel x y)
@@ -279,9 +300,8 @@ theorem Rel.sdLastVertex_app_eq {x y : (sd.{u}.obj n).obj d} (h : Rel x y) :
 def lastVertex : straighteningSimplex.{u} ⟶ SSet.stdSimplex where
   app n := desc (sdLastVertex.app n) fun _ _ _ h ↦ h.sdLastVertex_app_eq
   naturality n m f := by
-    -- Test the two factorizations on representatives in the subdivided simplex.
-    erw [← cancel_epi (proj n), straighteningSimplex_map, proj_map_assoc, proj_desc,
-      ← Category.assoc, proj_desc, sdLastVertex.naturality]
+    rw [← cancel_epi (proj n), proj_map_assoc, proj_desc, proj_desc_assoc]
+    exact sdLastVertex.naturality f
 
 /-- On representatives the quotient comparison is the original last-vertex map. -/
 @[simp, reassoc]
@@ -296,4 +316,4 @@ end straighteningSimplex
 
 end
 
-end SimplexCategory
+end TauCeti.SimplexCategory
