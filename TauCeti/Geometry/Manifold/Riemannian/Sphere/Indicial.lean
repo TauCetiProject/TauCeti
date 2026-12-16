@@ -18,10 +18,10 @@ eigenfunction of the round Laplace–Beltrami operator, `Δ_{Sᵐ} f = -μ f`, h
 
 `Δ (g(r) f) = (g'' + m g' / r - μ g / r²) f`
 
-away from the origin (`TauCeti.laplacian_comp_norm_mul_sphereExtend_of_laplaceBeltrami_eq_neg_mul`):
-on each eigenspace of the sphere the Euclidean Laplacian is an ordinary differential operator in
-the radius. On the power `g(r) = r ^ δ` this operator acts by multiplication by its *indicial
-factor*,
+away from the origin (`TauCeti.laplacian_comp_norm_mul_sphereExtend` with the eigen-equation
+substituted): on each eigenspace of the sphere the Euclidean Laplacian is an ordinary differential
+operator in the radius. On the power `g(r) = r ^ δ` this operator acts by multiplication by its
+*indicial factor*,
 
 `Δ (r ^ δ f) = (δ (δ + m - 1) - μ) r ^ (δ - 2) f`
 
@@ -55,8 +55,6 @@ of weights in which harmonic functions decaying at infinity are studied.
 
 ## Main results
 
-* `TauCeti.laplacian_comp_norm_mul_sphereExtend_of_laplaceBeltrami_eq_neg_mul`: the Laplacian on
-  an eigenspace of the round sphere is the radial operator `g'' + m g' / r - μ g / r²`.
 * `TauCeti.laplacian_norm_rpow_mul_sphereExtend_of_laplaceBeltrami_eq_neg_mul`: the indicial
   factor `δ (δ + m - 1) - μ`.
 * `TauCeti.harmonicOnNhd_norm_rpow_mul_sphereExtend_iff`: `r ^ δ f` is harmonic away from `0`
@@ -95,24 +93,6 @@ section Eigenfunction
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {m : ℕ}
   [Fact (finrank ℝ E = m + 1)] [FiniteDimensional ℝ E]
-
-/-- **The Laplacian on an eigenspace of the round sphere is a radial operator.** If the angular
-factor `f` satisfies `Δ_{Sᵐ} f = -μ f` in the direction of `x ≠ 0`, the Laplacian at `x` of the
-separated function `y ↦ g ‖y‖ * f (y / ‖y‖)` is `g'' + m g' / r - μ g / r²` evaluated at
-`r = ‖x‖`, times the angular factor. -/
-theorem laplacian_comp_norm_mul_sphereExtend_of_laplaceBeltrami_eq_neg_mul {g : ℝ → ℝ}
-    {f : sphere (0 : E) 1 → ℝ} {μ : ℝ} {x : E} (hx : x ≠ 0) (hg : ContDiffAt ℝ 2 g ‖x‖)
-    (hf : ContMDiffAt (𝓡 m) 𝓘(ℝ) 2 f
-      ⟨NormedSpace.normalize x, mem_sphere_zero_iff_norm.2 (NormedSpace.norm_normalize hx)⟩)
-    (heig : Manifold.laplaceBeltrami (𝓡 m) f
-        ⟨NormedSpace.normalize x, mem_sphere_zero_iff_norm.2 (NormedSpace.norm_normalize hx)⟩ =
-      -μ * f ⟨NormedSpace.normalize x,
-        mem_sphere_zero_iff_norm.2 (NormedSpace.norm_normalize hx)⟩) :
-    Δ (fun y : E ↦ g ‖y‖ * sphereExtend f y) x =
-      (deriv (deriv g) ‖x‖ + m * deriv g ‖x‖ / ‖x‖ - μ * g ‖x‖ / ‖x‖ ^ 2) *
-        sphereExtend f x := by
-  rw [laplacian_comp_norm_mul_sphereExtend hx hg hf, heig, sphereExtend_of_ne_zero f hx]
-  ring
 
 /-- **The indicial factor of an eigenfunction.** If the angular factor `f` satisfies
 `Δ_{Sᵐ} f = -μ f` in the direction of `x ≠ 0`, then
