@@ -282,8 +282,9 @@ theorem blockMap_e_mul_e (i : Fin n → I) (l : Fin m → I) :
   apply (reverseOpEquiv P m).injective
   apply MulOpposite.unop_injective
   simp only [map_mul, MulOpposite.unop_mul, reverseOpEquiv_e, MulOpposite.unop_op,
-    unop_reverseOpEquiv_blockMap, e_mul_blockMap_e, apply_ite, map_zero]
-  split_ifs <;> rfl
+    unop_reverseOpEquiv_blockMap, e_mul_blockMap_e, apply_ite, map_zero,
+    MulOpposite.unop_zero]
+  split_ifs <;> simp_all
 
 end Block
 
