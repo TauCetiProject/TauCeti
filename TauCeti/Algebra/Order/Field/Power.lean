@@ -45,11 +45,12 @@ theorem one_sub_le_pow_of_le {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsS
   exact (by linarith : 1 - p ≤ 1 + d * (c - 1)).trans (one_add_mul_sub_le_pow hc d)
 
 /-- For `0 ≤ a < 1` and `c > 0`, a natural power `a ^ d` exceeds `c` only when
-`d ≤ (1 - a)⁻¹ c⁻¹`: by Bernoulli's inequality, `a ^ d (1 + (1 - a) d) ≤ (a (2 - a)) ^ d ≤ 1`. -/
+`d ≤ (1 - a)⁻¹ c⁻¹`. -/
 theorem natCast_le_inv_one_sub_mul_inv_of_lt_pow {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜]
     [IsStrictOrderedRing 𝕜] {a c : 𝕜} (ha₀ : 0 ≤ a) (ha₁ : a < 1) (hc : 0 < c) {d : ℕ}
     (h : c < a ^ d) : (d : 𝕜) ≤ (1 - a)⁻¹ * c⁻¹ := by
   have hb : 0 < 1 - a := sub_pos.2 ha₁
+  -- By Bernoulli's inequality, `a ^ d (1 + (1 - a) d) ≤ (a (2 - a)) ^ d ≤ 1`.
   have hbern : 1 + d * (1 - a) ≤ (1 + (1 - a)) ^ d := one_add_mul_le_pow (by linarith) d
   have hprod : a ^ d * (1 + (1 - a)) ^ d ≤ 1 := by
     rw [← mul_pow]

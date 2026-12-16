@@ -17,9 +17,11 @@ import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 Consider a linear tensor product problem whose univariate operator has the eigenvalues
 `λ₀ ≥ λ₁ ≥ ⋯ ≥ 0` of `S* S`, indexed from `0` (the function `lam`, so `λᵢ = lam i`). The
 eigenvalues of the `d`-variate problem are the products `λ_{j 0} ⋯ λ_{j (d-1)}` over multi-indices
-`j : Fin d → ℕ`, and its absolute-error information complexity on the unit ball with arbitrary
-continuous linear functionals is the number of these products above `ε²`. This file studies that
-count, `tensorComplexity lam d ε`, as a function of the eigenvalues alone.
+`j : Fin d → ℕ`. This file studies the number of these products above `ε²`,
+`tensorComplexity lam d ε`, as a function of an arbitrary real sequence `lam` alone. For the
+eigenvalues of `S* S`, this count is the absolute-error information complexity on the unit ball
+with arbitrary continuous linear functionals (Novak–Wozniakowski, §5.2); that identification with
+an operator is not formalized here.
 
 Two regimes appear. If `λ₀, λ₁ ≥ 1`, the `2^d` multi-indices with entries in `{0, 1}` all count,
 and the problem suffers from the curse of dimensionality. If `λ₀ < 1`, a multi-index can count
@@ -44,11 +46,13 @@ most `ε^{-2τ}` in every dimension.
   `(∑ᵢ λᵢ^τ)^d`, so for `ε ≠ 0` the count is at most `ε^{-2τ} (∑ᵢ λᵢ^τ)^d`.
 * `TauCeti.tensorComplexity_eq_zero_of_pow_le`: no multi-index counts once `λ₀^d ≤ ε²`.
 * `TauCeti.two_pow_le_tensorComplexity`, `TauCeti.not_isWeaklyTractable_tensorComplexity`: if
-  `λ₀, λ₁ ≥ 1`, the count is at least `2^d` and the problem is not weakly tractable.
-* `TauCeti.isPolynomiallyTractable_tensorComplexity_iff`: if `λ₀ < 1`, polynomial tractability is
-  equivalent to strong polynomial tractability.
-* `TauCeti.isStronglyPolynomiallyTractable_tensorComplexity_iff`: if `λ₀ < 1`, strong polynomial
-  tractability holds exactly when `λᵢ ≤ C (i + 1)^{-r}` for some `r > 0`.
+  `λ₀, λ₁ ≥ 1`, the count is at least `2^d` for every `ε` with `ε² < 1`, and the problem is not
+  weakly tractable.
+* `TauCeti.isPolynomiallyTractable_tensorComplexity_iff`: for nonnegative `λ` with `λᵢ ≤ λ₀` and
+  `λ₀ < 1`, polynomial tractability is equivalent to strong polynomial tractability.
+* `TauCeti.isStronglyPolynomiallyTractable_tensorComplexity_iff`: for antitone nonnegative `λ` with
+  `λ₀ < 1`, strong polynomial tractability holds exactly when `λᵢ ≤ C (i + 1)^{-r}` for some
+  `r > 0`.
 
 ## References
 
@@ -66,9 +70,10 @@ open scoped ENNReal
 
 namespace TauCeti
 
-/-- The absolute-error information complexity of the `d`-fold tensor product problem with
-univariate eigenvalues `lam`: the number of multi-indices `j : Fin d → ℕ` with
-`ε² < lam (j 0) ⋯ lam (j (d - 1))`, or `⊤` when there are infinitely many. -/
+/-- The number of multi-indices `j : Fin d → ℕ` with `ε² < lam (j 0) ⋯ lam (j (d - 1))`, or `⊤`
+when there are infinitely many. When `lam` lists the eigenvalues of `S* S` for a univariate
+operator `S`, this is the absolute-error information complexity of the `d`-fold tensor product
+problem (Novak–Wozniakowski, §5.2); that identification is not formalized here. -/
 def tensorComplexity (lam : ℕ → ℝ) (d : ℕ) (ε : ℝ) : ℕ∞ :=
   {j : Fin d → ℕ | ε ^ 2 < ∏ k, lam (j k)}.encard
 

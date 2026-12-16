@@ -97,11 +97,12 @@ theorem tsum_ofReal_mul_natCast_add_one_rpow_lt_top (C : ℝ) {e : ℝ} (he : e 
 open Filter in
 open scoped ENNReal Topology in
 /-- A real sequence below `f 0 < 1` with polynomial decay `f j ≤ C (j + 1)^{-r}`, `r > 0`, has
-`∑ⱼ f j ^ τ ≤ 1` in `ℝ≥0∞` for some `τ ≥ 0`, counting negative terms as `0`. The sum is finite for
-`τ₀ = 2 / r`, and raising the exponent to `τ₀ + m` multiplies it by at most `f 0 ^ m`. -/
+`∑ⱼ f j ^ τ ≤ 1` in `ℝ≥0∞` for some `τ ≥ 0`, counting negative terms as `0`. -/
 theorem exists_tsum_rpow_le_one {f : ℕ → ℝ} (hle : ∀ j, f j ≤ f 0) (h₀ : f 0 < 1) {r C : ℝ}
     (hr : 0 < r) (hC : ∀ j : ℕ, f j ≤ C * ((j : ℝ) + 1) ^ (-r)) :
     ∃ τ : ℝ, 0 ≤ τ ∧ ∑' j, ENNReal.ofReal (f j) ^ τ ≤ 1 := by
+  -- The sum is finite for `τ₀ = 2 / r`, and raising the exponent to `τ₀ + m` multiplies it by
+  -- at most `f 0 ^ m`.
   set τ₀ := 2 / r with hτ₀
   have hτ₀0 : 0 ≤ τ₀ := by positivity
   set C₀ := max C 0
