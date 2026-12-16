@@ -37,7 +37,8 @@ vector of means.
   best affine predictors.
 * `TauCeti.affineMSE_eq`: `E(Z(x₀) − c − wᵀ𝐙)² = (m(x₀) − c − wᵀ𝐦)² + k₀ − 2wᵀ𝐤 + wᵀ𝐊w`.
 * `TauCeti.exists_obsCov_mulVec_eq_crossCov`: `𝐤` lies in the column space of `𝐊`, whatever
-  the rank of `𝐊`.
+  the rank of `𝐊`; `TauCeti.exists_obsCov_mulVec_eq_of_memLp` is the same statement for arbitrary
+  square-integrable observations `Y` and predictand `ψ`.
 * `TauCeti.isBestAffinePredictor_iff`: `(c, w)` is best if and only if `𝐊w = 𝐤` and
   `c = m(x₀) − wᵀ𝐦`; `TauCeti.isBestAffinePredictor_iff_of_memLp` is the same characterization
   for arbitrary square-integrable observations `Y` and predictand `ψ`.
@@ -352,6 +353,18 @@ theorem exists_isBestAffinePredictor_of_memLp {Y : ι → Ω → ℝ} (hY : ∀ 
   -- The same encoding of `(Y, ψ)` as a field on `ι ⊕ Unit` as in
   -- `isBestAffinePredictor_iff_of_memLp`.
   exists_isBestAffinePredictor Sum.inl (Sum.inr ())
+    ((isSecondOrderField_iff.2 hY).sumElim (isSecondOrderField_iff.2 fun _ : Unit ↦ hψ))
+
+omit [IsProbabilityMeasure P] in
+/-- **The cross-covariance lies in the column space** of the covariance matrix, for arbitrary
+square-integrable observations `Y` and predictand `ψ`: `(Cov(Yᵢ, Yⱼ))ᵢⱼ v = (Cov(Yᵢ, ψ))ᵢ` has a
+solution, whatever the rank of the matrix. -/
+theorem exists_obsCov_mulVec_eq_of_memLp [IsFiniteMeasure P] {Y : ι → Ω → ℝ}
+    (hY : ∀ i, MemLp (Y i) 2 P) {ψ : Ω → ℝ} (hψ : MemLp ψ 2 P) :
+    ∃ v, obsCov P Y id *ᵥ v = fun i ↦ cov[Y i, ψ; P] :=
+  -- The same encoding of `(Y, ψ)` as a field on `ι ⊕ Unit` as in
+  -- `isBestAffinePredictor_iff_of_memLp`.
+  exists_obsCov_mulVec_eq_crossCov Sum.inl (Sum.inr ())
     ((isSecondOrderField_iff.2 hY).sumElim (isSecondOrderField_iff.2 fun _ : Unit ↦ hψ))
 
 /-- **The chosen predictor is best**: for square-integrable observations `Y` and predictand
