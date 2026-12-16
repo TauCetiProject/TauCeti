@@ -7,12 +7,13 @@ module
 
 public import TauCeti.NumberTheory.AlgebraicWeight.Representation
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PlaceProduct
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.InnerProduct
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Product.Rep
 public import TauCeti.RepresentationTheory.DiscreteSeries.RegularParameter.Basic
 public import TauCeti.RepresentationTheory.OfGL
 
 /-!
-# The weight representation of a column weight
+# Weight representations of the infinite unitary group
 
 A weight `(κ, e)` of `U(n)` at the infinite places of a CM field `E` lists, at each infinite
 place `τ`, the number `κ_τ(h)` of columns of height `h` and the power `e_τ` of the determinant.
@@ -21,12 +22,16 @@ representation of weight `(κ, e)` is `z ↦ ρ_{κ,e}(conj z)`: at each infinit
 component of `z` read through the embedding `Φ_τ`, conjugated entrywise, acts on the rational
 Weyl module of highest weight `μ_τ`.
 
+A weight can also be given by a Young diagram and a power of the determinant at each infinite place.
+Its representation is stated here on coordinates indexed by bounded semistandard tableaux, the model
+with a rational Gram matrix and integral structure.
+
 ## Main definitions
 
 * `TauCeti.columnEmbeddingWeight n κ e`: the highest weights `μ_{τ,p}` of `(κ, e)`.
 * `TauCeti.CMType.columnWeightRep Φ n κ e`: the representation `z ↦ ρ_{κ,e}(conj z)` of `U(n)^Φ`.
-* `TauCeti.CMType.schurWeightRep Φ n μ e`: the same representation for a weight given by Young
-  diagrams, in the coordinates indexed by bounded semistandard tableaux.
+* `TauCeti.CMType.schurWeightRep Φ n μ e`: the representation `z ↦ ρ_{μ,e}(conj z)` for a weight
+  given by Young diagrams, on the Weyl coordinate space `TauCeti.DualWeylModule.WeylCoord`.
 
 ## Main results
 
@@ -34,8 +39,8 @@ Weyl module of highest weight `μ_τ`.
   `columnHighestWeight`.
 * `TauCeti.CMType.columnWeightRep_apply`: `z` acts through `coefficientRep`, by the entrywise
   conjugates of its components on the Weyl modules.
-* `TauCeti.CMType.schurWeightRep_apply`: `z` acts by the Schur matrix of the entrywise conjugates
-  of its components.
+* `TauCeti.CMType.coords_schurWeightRep_apply`: `z` acts on coordinates by the matrix of
+  `TauCeti.DualWeylModule.prodSchurRep` at the entrywise conjugates of its components.
 
 ## Provenance
 
@@ -100,30 +105,32 @@ theorem columnWeightRep_apply (Φ : CMType E) (n : ℕ) (κ : InfinitePlace E �
 variable [DecidableEq (InfinitePlace E)]
 
 /-- The representation `ρ(z) = ρ_{μ,e}(conj z)` of `U(n)^Φ` of the weight with the Young diagram
-`μ τ` and the `e τ`-th power of the determinant at the infinite place `τ`, in the coordinates
-indexed by the bounded semistandard tableaux of the diagrams: at each `τ`, the component of `z`
-read through the embedding `Φ_τ` of the CM type, conjugated entrywise, acts through
+`μ τ` and the `e τ`-th power of the determinant at the infinite place `τ`, on the coordinate space
+`TauCeti.DualWeylModule.WeylCoord`: at each `τ`, the component of `z` read through the embedding
+`Φ_τ` of the CM type, conjugated entrywise, acts on the coordinates through
 `TauCeti.DualWeylModule.prodSchurRep`. -/
 def schurWeightRep (Φ : CMType E) (n : ℕ) (μ : InfinitePlace E → YoungDiagram)
     (e : InfinitePlace E → ℤ) [∀ τ, DecidableEq (BoundedSSYT n (μ τ))] :
     Representation ℂ (infiniteAdelicUnitaryGroup E (1 : Fin n → ℤˣ))
-      ((∀ τ : InfinitePlace E, BoundedSSYT n (μ τ)) → ℂ) :=
-  .ofGL <| (DualWeylModule.prodSchurRep (N := fun _ ↦ n) μ e).comp <| MonoidHom.pi fun τ ↦
-    (GeneralLinearGroup.map (starRingEnd ℂ)).comp ((unitaryGroupOf _).subtype.comp
-      (Φ.unitaryAt τ (1 : Fin n → ℤˣ)))
+      (DualWeylModule.WeylCoord (fun _ : InfinitePlace E ↦ n) μ) :=
+  ((DualWeylModule.WeylCoord.toCoords _ μ).symm.conjAlgEquiv ℂ).toMonoidHom.comp <|
+    Representation.ofGL <| (DualWeylModule.prodSchurRep (N := fun _ ↦ n) μ e).comp <|
+      MonoidHom.pi fun τ ↦ (GeneralLinearGroup.map (starRingEnd ℂ)).comp
+        ((unitaryGroupOf _).subtype.comp (Φ.unitaryAt τ (1 : Fin n → ℤˣ)))
 
-/-- `z` acts in `schurWeightRep` by the matrix of `TauCeti.DualWeylModule.prodSchurRep` at the
-entrywise conjugates of its components, read through the embeddings of the CM type. -/
+/-- `z` acts in `schurWeightRep` on coordinates by the matrix of
+`TauCeti.DualWeylModule.prodSchurRep` at the entrywise conjugates of its components, read through
+the embeddings of the CM type. -/
 @[simp]
-theorem schurWeightRep_apply (Φ : CMType E) (n : ℕ) (μ : InfinitePlace E → YoungDiagram)
+theorem coords_schurWeightRep_apply (Φ : CMType E) (n : ℕ) (μ : InfinitePlace E → YoungDiagram)
     (e : InfinitePlace E → ℤ) [∀ τ, DecidableEq (BoundedSSYT n (μ τ))]
     (z : infiniteAdelicUnitaryGroup E (1 : Fin n → ℤˣ))
-    (ξ : (∀ τ : InfinitePlace E, BoundedSSYT n (μ τ)) → ℂ) :
-    Φ.schurWeightRep n μ e z ξ =
+    (ξ : DualWeylModule.WeylCoord (fun _ : InfinitePlace E ↦ n) μ) :
+    (Φ.schurWeightRep n μ e z ξ).coords =
       (DualWeylModule.prodSchurRep (N := fun _ ↦ n) μ e fun τ ↦
-        GeneralLinearGroup.map (starRingEnd ℂ) (Φ.unitaryAt τ 1 z : GL (Fin n) ℂ)).val *ᵥ ξ := by
-  rw [schurWeightRep, Representation.ofGL_apply, Matrix.toLin'_apply']
-  rfl
+        GeneralLinearGroup.map (starRingEnd ℂ) (Φ.unitaryAt τ 1 z : GL (Fin n) ℂ)).val *ᵥ
+          ξ.coords := by
+  simp [schurWeightRep, LinearEquiv.conjAlgEquiv_apply, smul_mulVec]
 
 end CMType
 

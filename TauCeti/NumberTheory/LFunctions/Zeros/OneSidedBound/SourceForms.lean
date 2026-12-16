@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Level.ClassCount
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.FreeLevel
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Weight.Source
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.FreeLevel
@@ -21,7 +22,8 @@ whose marked row is congruent to that of the identity modulo the level prime. Th
 one row of length `xb` at each class-one infinite place and no boxes at the other places, and the
 determinant is not twisted.
 
-The source level is free, as it imposes trivial reduction at an auxiliary place. The dimension of
+The source level is free, as it imposes trivial reduction at an auxiliary place, and it has finitely
+many rational classes, as it contains a principal level. The dimension of
 the source forms is therefore the number of rational classes of the level times the number of
 tuples of bounded semistandard tableaux of the source diagrams.
 
@@ -38,12 +40,14 @@ tuples of bounded semistandard tableaux of the source diagrams.
   exactly when it is invariant under right translation by the source level.
 * `TauCeti.OneSidedBound.AdmissibleData.mackeySubgroup_sourceLevel_eq_bot`: the source level is
   free.
+* `TauCeti.OneSidedBound.AdmissibleData.finite_quotient_sourceLevel`: the source level has finitely
+  many rational classes.
 * `TauCeti.OneSidedBound.AdmissibleData.finrank_sourceForms`: the dimension of the source forms.
 
 ## Provenance
 
-The space and its level follow `New.Data.SourceForm`, `New.Data.levelX` and
-`New.Data.classAut_levelX_zero_eq_bot` of
+The space and its level follow `New.Data.SourceForm`, `New.Data.levelX`,
+`New.Data.principalLevel_le_levelX` and `New.Data.classAut_levelX_zero_eq_bot` of
 `grh/src/New/UpperBound/Objects/Columns.lean` in
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean) (Apache 2.0, Copyright 2026 Anthropic, PBC)
 at revision `72fead102f663d5c7a407964a13dc0cf9d977207`.
@@ -52,7 +56,7 @@ at revision `72fead102f663d5c7a407964a13dc0cf9d977207`.
 public section
 noncomputable section
 
-open Ideal Matrix Module NumberField
+open Ideal Module NumberField TauCeti.DualWeylModule
 open scoped NNReal
 
 namespace TauCeti.OneSidedBound.AdmissibleData
@@ -60,22 +64,22 @@ namespace TauCeti.OneSidedBound.AdmissibleData
 variable {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ} (D : AdmissibleData P vacuumBound x)
 
 local notation "E" => P.hostField (22 * D.e)
-local notation "k" => ((3 : ℕ) ^ D.e' + 1 - 2 ^ D.e)
-local notation "X₀" => FramedHermitianSpace.standard (P.hostField (22 * D.e)) (Fin k)
+local notation "n₀" => ((3 : ℕ) ^ D.e' + 1 - 2 ^ D.e)
+local notation "X₀" => FramedHermitianSpace.standard (P.hostField (22 * D.e)) (Fin n₀)
 
 /-! ### The level of the source -/
 
 /-- The marked row of the definite source space: the last one, on which the source level imposes a
 congruence modulo the level prime. -/
-def sourceRow : Fin k := ⟨3 ^ D.e' - 2 ^ D.e, by have := D.chainLength_le_rank; omega⟩
+def sourceRow : Fin n₀ := ⟨3 ^ D.e' - 2 ^ D.e, by have := D.chainLength_le_rank; omega⟩
 
 /-- The marked row is the last index of the source rank. -/
-theorem val_sourceRow : (D.sourceRow : ℕ) = 3 ^ D.e' - 2 ^ D.e := (rfl)
+@[simp] theorem val_sourceRow : (D.sourceRow : ℕ) = 3 ^ D.e' - 2 ^ D.e := (rfl)
 
 /-- The level of the source: the integral points of the definite source space congruent to the
 identity modulo the auxiliary level factor whose marked row is congruent to that of the identity
 modulo the level prime. -/
-def sourceLevel : Subgroup (finiteAdelicUnitaryGroup E (Fin k)) :=
+def sourceLevel : Subgroup (finiteAdelicUnitaryGroup E (Fin n₀)) :=
   rowUnitaryLevel E (span {D.auxiliaryLevelFactor}) (span {D.πN}) D.sourceRow
 
 /-- The source level is the row level of the auxiliary level factor and the level prime at the
@@ -92,15 +96,23 @@ theorem isUnitaryLevel_sourceLevel : IsUnitaryLevel D.sourceLevel :=
 
 /-- **The source level is free**: all its class stabilizers on the definite source space are
 trivial, as it imposes trivial reduction at an auxiliary place. -/
-theorem mackeySubgroup_sourceLevel_eq_bot (g : finiteAdelicUnitaryGroup E (Fin k)) :
-    mackeySubgroup g D.sourceLevel (X₀).finiteRationalPoints = ⊥ := by
-  obtain ⟨v, hv⟩ := D.auxiliaryPrimePlaces_nonempty
-  exact D.mackeySubgroup_eq_bot_of_le_residueLevel_of_mem_auxiliaryPrimePlaces X₀
-    (fun _ : Unit ↦ v) () hv (H := ⊥) (fun a ha ↦ by rw [Subgroup.mem_bot.mp ha, Pi.one_apply])
-    ((rowUnitaryLevel_le_principalUnitaryLevel _ _ D.sourceRow).trans
-      (principalUnitaryLevel_le_residueLevel fun _ ↦
-        (span_singleton_le_iff_mem (I := v.asIdeal)).mpr
-          (D.mem_auxiliaryPrimePlaces_iff.mp hv))) g
+theorem mackeySubgroup_sourceLevel_eq_bot (g : finiteAdelicUnitaryGroup E (Fin n₀)) :
+    mackeySubgroup g D.sourceLevel (X₀).finiteRationalPoints = ⊥ :=
+  D.mackeySubgroup_eq_bot_of_le_principalUnitaryLevel X₀
+    (rowUnitaryLevel_le_principalUnitaryLevel _ _ D.sourceRow) g
+
+/-- The source level contains the principal level of the product of the auxiliary level factor and
+the level prime. -/
+theorem principalUnitaryLevel_le_sourceLevel :
+    principalUnitaryLevel E (Fin n₀) (span {D.auxiliaryLevelFactor * D.πN}) ≤ D.sourceLevel := by
+  rw [← span_singleton_mul_span_singleton]
+  exact principalUnitaryLevel_mul_le_rowUnitaryLevel _ _ D.sourceRow
+
+/-- The source level has finitely many rational classes. -/
+instance finite_quotient_sourceLevel : Finite (DoubleCoset.Quotient
+    ((X₀).finiteRationalPoints : Set (finiteAdelicUnitaryGroup E (Fin n₀))) D.sourceLevel) :=
+  (D.finite_and_natCard_doubleCosetQuotient_standard_le_exp_of_principalUnitaryLevel_le
+    (by simp only [Fintype.card_fin]; omega) D.principalUnitaryLevel_le_sourceLevel).1
 
 /-! ### The source forms -/
 
@@ -109,12 +121,11 @@ variable [DecidableEq (InfinitePlace (P.hostField (22 * D.e)))]
     DecidableEq (BoundedSSYT ((3 : ℕ) ^ D.e' + 1 - 2 ^ D.e) (D.sourceWeightDiagram τ))]
 
 /-- The coefficient representation of the source forms: the source weight, with untwisted
-determinant, in the coordinates indexed by the bounded semistandard tableaux of the source
-diagrams. -/
+determinant, on the Weyl coordinate space of the source diagrams. -/
 abbrev sourceWeightRep :
-    Representation ℂ (infiniteAdelicUnitaryGroup E (1 : Fin k → ℤˣ))
-      ((∀ τ : InfinitePlace E, BoundedSSYT k (D.sourceWeightDiagram τ)) → ℂ) :=
-  (P.hostCMType (22 * D.e)).schurWeightRep k D.sourceWeightDiagram 0
+    Representation ℂ (infiniteAdelicUnitaryGroup E (1 : Fin n₀ → ℤˣ))
+      (WeylCoord (fun _ : InfinitePlace E ↦ n₀) D.sourceWeightDiagram) :=
+  (P.hostCMType (22 * D.e)).schurWeightRep n₀ D.sourceWeightDiagram 0
 
 /-- The **source forms**: the algebraic modular forms of the source weight on the standard definite
 space of the source rank that are invariant under the source level. -/
@@ -128,20 +139,19 @@ open. -/
 theorem mem_sourceForms_iff {φ : Representation.coindV (X₀).finiteRationalEmbedding
     ((X₀).coefficientRep D.sourceWeightRep)} :
     φ ∈ D.sourceForms ↔ ∀ (u : D.sourceLevel) (g), φ.val (g * u) = φ.val g := by
-  rw [FramedHermitianSpace.mem_algebraicModularFormsOfLevel_iff]
-  refine ⟨fun h u g ↦ by simpa using h.2 u g, fun h ↦ ⟨?_, fun u g ↦ by simpa using h u g⟩⟩
-  exact ((X₀).mem_algebraicModularForms_iff _).2
-    ⟨⟨D.sourceLevel, D.isUnitaryLevel_sourceLevel.isOpen⟩, fun u hu g ↦ h ⟨u, hu⟩ g⟩
+  rw [sourceForms,
+    (X₀).algebraicModularFormsOfLevel_one_of_isOpen _ D.isUnitaryLevel_sourceLevel.isOpen,
+    Representation.mem_weightSpace_coind_comp_subtype_iff]
+  simp only [MonoidHom.one_apply, one_smul]
 
 /-- **The dimension of the source forms** is the number of rational classes of the source level
-times the number of tuples of bounded semistandard tableaux of the source diagrams. The class set
-need not be finite: for infinitely many classes both sides are zero. -/
+times the number of tuples of bounded semistandard tableaux of the source diagrams. -/
 theorem finrank_sourceForms : finrank ℂ D.sourceForms =
     Nat.card (DoubleCoset.Quotient
-      ((X₀).finiteRationalPoints : Set (finiteAdelicUnitaryGroup E (Fin k))) D.sourceLevel) *
-      Fintype.card (∀ τ : InfinitePlace E, BoundedSSYT k (D.sourceWeightDiagram τ)) := by
+      ((X₀).finiteRationalPoints : Set (finiteAdelicUnitaryGroup E (Fin n₀))) D.sourceLevel) *
+      Fintype.card (∀ τ : InfinitePlace E, BoundedSSYT n₀ (D.sourceWeightDiagram τ)) := by
   rw [(X₀).finrank_algebraicModularFormsOfLevel_eq_natCard_mul D.sourceWeightRep
     D.isUnitaryLevel_sourceLevel.isOpen D.mackeySubgroup_sourceLevel_eq_bot,
-    finrank_fintype_fun_eq_card]
+    (WeylCoord.toCoords _ _).finrank_eq, finrank_fintype_fun_eq_card]
 
 end TauCeti.OneSidedBound.AdmissibleData
