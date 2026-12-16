@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.UniversalCover.Countable
-public import TauCeti.Geometry.Manifold.Complex.Analytic
+public import TauCeti.AlgebraicTopology.UniversalCover.Compact
+public import TauCeti.Geometry.Manifold.Complex.Topology
 public import TauCeti.Geometry.Manifold.Instances.UniversalCover
-public import TauCeti.Geometry.Manifold.Topology
 
 /-!
 # The complex atlas on the native universal cover
@@ -21,40 +20,46 @@ the same pulled-back charted space, so the real and complex manifolds on the cov
 
 ## Main results
 
-* `TauCeti.ComplexManifold.instLocallyPathConnectedSpace` and
-  `TauCeti.ComplexManifold.instSemilocallySimplyConnectedSpace`: a complex manifold is locally
-  path-connected and semilocally simply connected.
 * `TauCeti.UniversalCover.instChartedSpaceComplex` and
-  `TauCeti.UniversalCover.instIsManifoldComplex`: the universal cover of a complex manifold
-  modelled on a complex normed space `E` is a complex manifold over the same model, with the
-  charts pulled back from the base. These are the complex instances of
-  `TauCeti.UniversalCover.instChartedSpace` and `TauCeti.UniversalCover.instIsManifold`.
-* `TauCeti.UniversalCover.isManifold_real`: the same pulled-back charts make the cover a real
-  manifold; this is the real structure of the universal cover also used by
-  `TauCeti.Geometry.Manifold.Riemannian.Covering.Universal`.
+  `TauCeti.UniversalCover.instIsManifoldComplex`: the universal cover of a space charted over a
+  complex normed space `E` carries the pulled-back complex chart, and the cover of a complex
+  manifold modelled on `E` is a complex manifold over the same model. These are the complex
+  instances of `TauCeti.UniversalCover.instChartedSpace` and
+  `TauCeti.UniversalCover.instIsManifold`.
 * `TauCeti.UniversalCover.mdifferentiable_proj`: the covering projection is holomorphic.
-* `TauCeti.UniversalCover.isLocalBiholomorph_proj`: the covering projection is a local
-  biholomorphism, that is, it is holomorphic and a local diffeomorphism of class `C^ω`.
-* `TauCeti.UniversalCover.mdifferentiable_iff`: a map into the cover is holomorphic exactly when it
-  is continuous and its composite with the projection is holomorphic.
+* `TauCeti.UniversalCover.mdifferentiableAt_iff`: a map from a space charted over a complex normed
+  space into the cover is holomorphic at a point exactly when it is continuous there and its
+  composite with the projection is holomorphic there.
+* `TauCeti.UniversalCover.mdifferentiable_iff`: the global form of the criterion.
 * `TauCeti.UniversalCover.existsUnique_mdifferentiable_lifts`: a holomorphic map from a simply
-  connected complex manifold lifts uniquely to a holomorphic map into the cover.
-* `TauCeti.UniversalCover.instNoncompactSpace`: the universal cover of a preconnected noncompact
-  space is noncompact.
+  connected space charted over a complex normed space lifts to a holomorphic map into the cover,
+  uniquely once the lift of one chosen basepoint is prescribed.
 
 ## Implementation notes
 
-For a complex manifold modelled on `𝓘(ℂ, E)` the chart carrier is `E`, and the pulled-back
-charted-space instance of `TauCeti.UniversalCover.instChartedSpace` has chart carrier `E` as well.
-The instances `instChartedSpaceComplex` and `instIsManifoldComplex` supply the two topological
-hypotheses of the generic construction from the complex charted-space structure, so the complex
-manifold structure on the cover is found by typeclass inference for every complex model `E`, not
-only for `E = ℂ`. For `E = ℂ` the instances of `TauCeti.ComplexManifold` make the local
-path-connectedness and semilocal simple connectedness of the base automatic as well.
+The connectivity instances for spaces charted over `ℂ` live in
+`TauCeti.Geometry.Manifold.Complex.Topology`. For a complex manifold modelled on `𝓘(ℂ, E)` the
+chart carrier is `E`, and the pulled-back charted-space instance of
+`TauCeti.UniversalCover.instChartedSpace` has chart carrier `E` as well. The instances
+`instChartedSpaceComplex` and `instIsManifoldComplex` supply the two topological hypotheses of the
+generic construction from the complex charted-space structure, so the complex manifold structure on
+the cover is found by typeclass inference for every complex model `E`, not only for `E = ℂ`.
 
-The model `E` of the target only needs `[CompleteSpace E]` in
-`TauCeti.UniversalCover.mdifferentiable_iff` and the lifting theorem; a finite-dimensional complex
-normed space is complete by `FiniteDimensional.completeSpace`.
+The holomorphy statements use only the complex charted-space structures on the source and target:
+no completeness or finite-dimensionality assumptions on the models are needed.
+
+The projection is a local biholomorphism in the sense used here because it is holomorphic
+(`mdifferentiable_proj`) and a local diffeomorphism of class `C^ω`
+(`TauCeti.UniversalCover.isLocalDiffeomorph_proj` at the model `𝓘(ℂ, E)` and order `ω`); no
+separate declaration is needed. The real manifold structure on the cover is the same pulled-back
+charted space, and restricting scalars via `IsManifold.restrictScalars` gives the real structure
+used in `TauCeti.Geometry.Manifold.Riemannian.Covering.Universal`.
+
+The general noncompactness results for the universal cover are
+`TauCeti.UniversalCover.noncompactSpace_of_pathConnectedSpace` (under path-connectedness and
+noncompactness of the base) and its locally path-connected preconnected instance
+`TauCeti.UniversalCover.instNoncompactSpace`, both in
+`TauCeti.AlgebraicTopology.UniversalCover.Compact`.
 -/
 
 public section
@@ -64,22 +69,6 @@ open scoped ContDiff Manifold
 
 namespace TauCeti
 
-namespace ComplexManifold
-
-/-- A complex manifold modelled on `ℂ` is locally path-connected. This is the instance form of
-`ModelWithCorners.locallyPathConnectedSpace_of_chartedSpace`. -/
-instance (priority := low) instLocallyPathConnectedSpace {M : Type*} [TopologicalSpace M]
-    [ChartedSpace ℂ M] : LocallyPathConnectedSpace M :=
-  (𝓘(ℂ, ℂ)).locallyPathConnectedSpace_of_chartedSpace M
-
-/-- A complex manifold modelled on `ℂ` is semilocally simply connected. This is the instance form
-of `ModelWithCorners.semilocallySimplyConnectedSpace`. -/
-instance (priority := low) instSemilocallySimplyConnectedSpace {M : Type*} [TopologicalSpace M]
-    [ChartedSpace ℂ M] : TauCeti.SemilocallySimplyConnectedSpace M :=
-  (𝓘(ℂ, ℂ)).semilocallySimplyConnectedSpace M
-
-end ComplexManifold
-
 namespace UniversalCover
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
@@ -87,8 +76,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
 /-! ### The complex structure on the cover -/
 
-/-- The universal cover of a complex manifold modelled on a complex normed space `E` carries the
-charts of the base pulled back along the covering projection. This is the complex specialization of
+/-- The universal cover of a space charted over a complex normed space `E` carries the charts of the
+base pulled back along the covering projection. This is the complex specialization of
 `TauCeti.UniversalCover.instChartedSpace`; the two topological hypotheses of the generic instance
 are derived from the complex charted-space structure. -/
 noncomputable instance (priority := 1100) instChartedSpaceComplex (x₀ : M) :
@@ -97,7 +86,7 @@ noncomputable instance (priority := 1100) instChartedSpaceComplex (x₀ : M) :
     (𝓘(ℂ, E)).locallyPathConnectedSpace_of_chartedSpace M
   letI : TauCeti.SemilocallySimplyConnectedSpace M :=
     (𝓘(ℂ, E)).semilocallySimplyConnectedSpace M
-  exact (isCoveringMap x₀).isLocalHomeomorph.chartedSpaceComap
+  exact instChartedSpace x₀
 
 /-- The universal cover of a `C^n` complex manifold modelled on a complex normed space `E` is a
 `C^n` complex manifold modelled on `E`. This is the complex specialization of
@@ -108,66 +97,75 @@ instance (priority := 1100) instIsManifoldComplex {n : ℕ∞ω} [IsManifold �
     (𝓘(ℂ, E)).locallyPathConnectedSpace_of_chartedSpace M
   let : TauCeti.SemilocallySimplyConnectedSpace M :=
     (𝓘(ℂ, E)).semilocallySimplyConnectedSpace M
-  let : ChartedSpace E (UniversalCover x₀) := instChartedSpaceComplex x₀
   exact instIsManifold x₀
-
-/-- Restricting scalars, the complex manifold structure on the universal cover is the real
-manifold structure of `TauCeti.Geometry.Manifold.Riemannian.Covering.Universal`; both are given
-by the same pulled-back charts. -/
-theorem isManifold_real {n : ℕ∞ω} [IsManifold 𝓘(ℂ, E) n M] (x₀ : M) :
-    IsManifold 𝓘(ℝ, E) n (UniversalCover x₀) :=
-  (inferInstance : IsManifold 𝓘(ℂ, E) n (UniversalCover x₀)).restrictScalars ℝ
 
 /-! ### The projection is holomorphic -/
 
-/-- The covering projection of the universal cover of a complex manifold is holomorphic. -/
+/-- The covering projection of the universal cover of a space charted over a complex normed space
+is holomorphic. -/
 theorem mdifferentiable_proj (x₀ : M) :
     MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ, E) (proj : UniversalCover x₀ → M) := by
   let : LocallyPathConnectedSpace M :=
     (𝓘(ℂ, E)).locallyPathConnectedSpace_of_chartedSpace M
   let : TauCeti.SemilocallySimplyConnectedSpace M :=
     (𝓘(ℂ, E)).semilocallySimplyConnectedSpace M
-  exact (isLocalDiffeomorph_proj (I := 𝓘(ℂ, E)) (n := 1) x₀).contMDiff.mdifferentiable
-    one_ne_zero
-
-/-- **The covering projection is a local biholomorphism.** The projection of the universal cover
-of a complex manifold is holomorphic and a local diffeomorphism of complex-analytic regularity
-`C^ω`; this conjunction is the complex-analytic form of a local biholomorphism. -/
-theorem isLocalBiholomorph_proj (x₀ : M) :
-    MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ, E) (proj : UniversalCover x₀ → M) ∧
-      IsLocalDiffeomorph 𝓘(ℂ, E) 𝓘(ℂ, E) ω (proj : UniversalCover x₀ → M) := by
-  let : LocallyPathConnectedSpace M :=
-    (𝓘(ℂ, E)).locallyPathConnectedSpace_of_chartedSpace M
-  let : TauCeti.SemilocallySimplyConnectedSpace M :=
-    (𝓘(ℂ, E)).semilocallySimplyConnectedSpace M
-  exact ⟨mdifferentiable_proj x₀, isLocalDiffeomorph_proj (I := 𝓘(ℂ, E)) (n := ω) x₀⟩
+  exact (isLocalDiffeomorph_proj (I := 𝓘(ℂ, E)) (n := ω) x₀).mdifferentiable (by simp)
 
 /-! ### Holomorphic maps into the cover -/
 
-/-- A map from a complex manifold into the universal cover of a complex manifold is holomorphic
-exactly when it is continuous and its composite with the projection is holomorphic. -/
-theorem mdifferentiable_iff [CompleteSpace E] {E' : Type*} [NormedAddCommGroup E']
-    [NormedSpace ℂ E'] [FiniteDimensional ℂ E'] {A : Type*} [TopologicalSpace A]
-    [ChartedSpace E' A] [IsManifold 𝓘(ℂ, E') 1 A] [IsManifold 𝓘(ℂ, E) 1 M] (x₀ : M)
+/-- A map from a space charted over a complex normed space into the universal cover of one is
+holomorphic at a point exactly when it is continuous at that point and its composite with the
+projection is holomorphic there. -/
+theorem mdifferentiableAt_iff {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℂ E']
+    {A : Type*} [TopologicalSpace A] [ChartedSpace E' A] (x₀ : M)
+    {f : A → UniversalCover x₀} {a : A} :
+    MDifferentiableAt 𝓘(ℂ, E') 𝓘(ℂ, E) f a ↔
+      ContinuousAt f a ∧ MDifferentiableAt 𝓘(ℂ, E') 𝓘(ℂ, E) (proj ∘ f) a := by
+  have hchart : ∀ z : UniversalCover x₀,
+      extChartAt 𝓘(ℂ, E) (f a) z = extChartAt 𝓘(ℂ, E) (proj (f a)) (proj z) := by
+    intro z
+    let : LocallyPathConnectedSpace M :=
+      (𝓘(ℂ, E)).locallyPathConnectedSpace_of_chartedSpace M
+    let : TauCeti.SemilocallySimplyConnectedSpace M :=
+      (𝓘(ℂ, E)).semilocallySimplyConnectedSpace M
+    simpa only [instChartedSpaceComplex, instChartedSpace] using
+      (isCoveringMap x₀).isLocalHomeomorph.extChartAt_chartedSpaceComap_apply
+        (I := 𝓘(ℂ, E)) (f a) z
+  have hfun : writtenInExtChartAt 𝓘(ℂ, E') 𝓘(ℂ, E) a f =
+      writtenInExtChartAt 𝓘(ℂ, E') 𝓘(ℂ, E) a (proj ∘ f) := by
+    funext z
+    simp only [writtenInExtChartAt, Function.comp_apply]
+    exact hchart _
+  rw [_root_.mdifferentiableAt_iff f a, _root_.mdifferentiableAt_iff (proj ∘ f) a, hfun]
+  constructor
+  · rintro ⟨hcont, hdiff⟩
+    exact ⟨hcont, (continuous_proj x₀).continuousAt.comp hcont, hdiff⟩
+  · rintro ⟨hcont, -, hdiff⟩
+    exact ⟨hcont, hdiff⟩
+
+/-- The global holomorphic criterion: a map from a space charted over a complex normed space into
+the universal cover of one is holomorphic exactly when it is continuous and its composite with the
+projection is holomorphic. -/
+theorem mdifferentiable_iff {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℂ E']
+    {A : Type*} [TopologicalSpace A] [ChartedSpace E' A] (x₀ : M)
     {f : A → UniversalCover x₀} :
     MDifferentiable 𝓘(ℂ, E') 𝓘(ℂ, E) f ↔
       Continuous f ∧ MDifferentiable 𝓘(ℂ, E') 𝓘(ℂ, E) (proj ∘ f) := by
-  let : LocallyPathConnectedSpace M :=
-    (𝓘(ℂ, E)).locallyPathConnectedSpace_of_chartedSpace M
-  let : TauCeti.SemilocallySimplyConnectedSpace M :=
-    (𝓘(ℂ, E)).semilocallySimplyConnectedSpace M
-  rw [← contMDiff_iff_mdifferentiable (n := 1) (f := f) one_ne_zero,
-    TauCeti.UniversalCover.contMDiff_iff,
-    contMDiff_iff_mdifferentiable (n := 1) (f := proj ∘ f) one_ne_zero]
+  constructor
+  · intro hf
+    exact ⟨continuous_iff_continuousAt.mpr fun a ↦ ((mdifferentiableAt_iff x₀).1 (hf a)).1,
+      fun a ↦ ((mdifferentiableAt_iff x₀).1 (hf a)).2⟩
+  · rintro ⟨hcont, hf⟩ a
+    exact (mdifferentiableAt_iff x₀).2 ⟨hcont.continuousAt, hf a⟩
 
-/-- **A holomorphic map from a simply connected complex manifold lifts holomorphically.** Given a
-holomorphic map `f : A → M` from a simply connected complex manifold, a point `a₀ : A` and a
-point `e₀` of the universal cover over `f a₀`, there is a unique holomorphic map
-`F : A → UniversalCover x₀` with `F a₀ = e₀` and `proj ∘ F = f`. -/
-theorem existsUnique_mdifferentiable_lifts [CompleteSpace E] {E' : Type*}
-    [NormedAddCommGroup E'] [NormedSpace ℂ E'] [FiniteDimensional ℂ E'] {A : Type*}
-    [TopologicalSpace A] [ChartedSpace E' A] [IsManifold 𝓘(ℂ, E') 1 A]
-    [SimplyConnectedSpace A] [IsManifold 𝓘(ℂ, E) 1 M] (x₀ : M) {f : A → M}
+/-- **A holomorphic map from a simply connected complex manifold lifts holomorphically once a lift
+of one point is fixed.** Given a holomorphic map `f : A → M` between spaces charted over complex
+normed spaces with `A` simply connected, a point `a₀ : A` and a point `e₀` of the universal cover
+over `f a₀`, there is a unique holomorphic map `F : A → UniversalCover x₀` with `F a₀ = e₀` and
+`proj ∘ F = f`. -/
+theorem existsUnique_mdifferentiable_lifts {E' : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℂ E'] {A : Type*} [TopologicalSpace A] [ChartedSpace E' A]
+    [SimplyConnectedSpace A] (x₀ : M) {f : A → M}
     (hf : MDifferentiable 𝓘(ℂ, E') 𝓘(ℂ, E) f) (a₀ : A) (e₀ : UniversalCover x₀)
     (he : proj e₀ = f a₀) :
     ∃! F : A → UniversalCover x₀,
@@ -187,20 +185,6 @@ theorem existsUnique_mdifferentiable_lifts [CompleteSpace E] {E' : Type*}
   have hGc : Continuous G := hG.1.continuous
   exact congrArg (fun (g : C(A, UniversalCover x₀)) ↦ (g : A → UniversalCover x₀))
     (hFuniq ⟨G, hGc⟩ ⟨hG.2.1, hG.2.2⟩)
-
-/-! ### Noncompactness -/
-
-/-- **Noncompactness of the universal cover.** The universal cover of a preconnected noncompact
-space is noncompact: the projection is surjective and continuous, so a compact universal cover
-would have compact image. -/
-instance instNoncompactSpace {X : Type*} [TopologicalSpace X] [LocallyPathConnectedSpace X]
-    [PreconnectedSpace X] [NoncompactSpace X]
-    (x₀ : X) : NoncompactSpace (UniversalCover x₀) := by
-  refine ⟨fun hcomp ↦ ?_⟩
-  have hXcomp : IsCompact (Set.univ : Set X) := by
-    have h := hcomp.image (continuous_proj x₀)
-    simpa [Set.range_eq_univ.mpr (proj_surjective_of_preconnectedSpace x₀)] using h
-  exact noncompact_univ X hXcomp
 
 end UniversalCover
 
