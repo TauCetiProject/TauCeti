@@ -187,6 +187,37 @@ private theorem mul_pow_mul_exp_le_exp {d₀ d₁ T₀ T₁ : ℕ} {L c₂ A X U
         ring
     _ ≤ Real.exp U := Real.exp_le_exp.2 ((growth_exponent_le hc₂ hA hX0 hX).trans h)
 
+/-- **The term bounds.** On the polydisc of radius `R = c₂ S₁ E`, each exponential monomial of
+the family is bounded by `R ^ (d₀ T₀) exp (T₁ (∑ ‖x‖) R)`, and under `(4.15)` the sum of these
+bounds over the family is at most `exp U`. -/
+private theorem norm_le_and_sum_le_exp {n d₀ d₁ : ℕ} {Λ : Type*} [Fintype Λ]
+    {τ : Λ → Fin n → ℕ} {t : Λ → Fin d₁ → ℕ} {x : Fin d₁ → Fin n → ℂ} {T₀ T₁ S₁ : ℕ}
+    (hτ : ∀ a, ∑ v, τ a v ≤ d₀ * T₀) (ht : ∀ a i, t a i ≤ T₁)
+    (hcard : Fintype.card Λ ≤ (T₀ + 1) ^ d₀ * (T₁ + 1) ^ d₁) (hS₁ : 2 ≤ S₁) {c₂ E U : ℝ}
+    (hc₂ : 2 ≤ c₂) (hE : Real.exp 1 ≤ E)
+    (h415 : c₂ * (d₀ + d₁ + ∑ i, ∑ v, ‖x i v‖) * (T₀ * Real.log (S₁ * E) + T₁ * (S₁ * E)) ≤ U)
+    {R : NNReal} (hR : (R : ℝ) = c₂ * (S₁ * E)) :
+    (∀ a, ∀ z ∈ ball (0 : Fin n → ℂ) R,
+      ‖(∏ v, z v ^ τ a v) * Complex.exp (∑ v, (∑ i, (t a i : ℂ) * x i v) * z v)‖ ≤
+        (R : ℝ) ^ (d₀ * T₀) * Real.exp (T₁ * (∑ i, ∑ v, ‖x i v‖) * R)) ∧
+      ∑ _a : Λ, (R : ℝ) ^ (d₀ * T₀) * Real.exp (T₁ * (∑ i, ∑ v, ‖x i v‖) * R) ≤
+        Real.exp U := by
+  have hS₁R : (2 : ℝ) ≤ S₁ := by exact_mod_cast hS₁
+  have hR1 : 1 ≤ (R : ℝ) := by
+    rw [hR]
+    have : (4 : ℝ) ≤ c₂ * S₁ := by nlinarith
+    nlinarith [(Real.one_le_exp zero_le_one).trans hE]
+  have hX : 1 + Real.log 2 ≤ Real.log (S₁ * E) := by
+    have h := Real.log_le_log (by positivity)
+      (mul_le_mul hS₁R hE (Real.exp_pos 1).le (by linarith))
+    rwa [Real.log_mul two_ne_zero (Real.exp_pos 1).ne', Real.log_exp, add_comm] at h
+  refine ⟨fun a z hz ↦ norm_prod_pow_mul_cexp_le_pow_mul_exp (hτ a)
+    (sum_norm_sum_natCast_mul_le x (ht a)) hR1 (mem_ball_zero_iff.1 hz).le, ?_⟩
+  rw [sum_const, card_univ, nsmul_eq_mul, hR]
+  have hE0 : 0 < E := (Real.exp_pos 1).trans_le hE
+  exact mul_pow_mul_exp_le_exp (by exact_mod_cast hcard) hc₂ (by positivity) (by positivity)
+    hX h415
+
 /-- The terms of the upper bound for a derivative of order `k ≤ n S₀` on the grid are absorbed by
 the matching terms of the left side of `(4.17)`, with the factor `c₁ (n + 1 + log (n + 1))`. -/
 private theorem add_mul_le_mul_mul {n T₀ T₁ S₀ S₁ k : ℕ} {c₁ E : ℝ} (hk : k ≤ n * S₀)
@@ -293,36 +324,18 @@ private theorem exists_ne_zero_int_norm_le_exp_neg {n d₀ d₁ : ℕ} {Λ : Typ
     exact mul_le_mul_of_nonneg_right h6 (by linarith)
   have hN0 : 0 ≤ N := by rw [hN]; exact mul_nonneg hc₄0 (by linarith)
   -- The radii `r = c₂ S₁` and `R = c₂ S₁ E`.
-  have hS₁R : (2 : ℝ) ≤ S₁ := by exact_mod_cast hS₁
   obtain ⟨R, hR⟩ : ∃ R : NNReal, (R : ℝ) = c₂ * (S₁ * E) :=
     ⟨⟨c₂ * (S₁ * E), by positivity⟩, rfl⟩
   have hRr : (R : ℝ) / (c₂ * S₁) = E := by rw [hR]; field_simp
-  have hR1 : 1 ≤ (R : ℝ) := by
-    rw [hR]
-    have : (4 : ℝ) ≤ c₂ * S₁ := by nlinarith
-    nlinarith [(Real.one_le_exp zero_le_one).trans hE]
   -- The terms of the family and their growth on the polydisc of radius `R`.
   have hφ (a : Λ) : ∃ q : FormalMultilinearSeries ℂ (Fin n → ℂ) ℂ,
       HasFPowerSeriesOnBall (fun z : Fin n → ℂ ↦ (∏ v, z v ^ τ a v) *
         Complex.exp (∑ v, (∑ i, (t a i : ℂ) * x i v) * z v)) q 0 R := by
     simpa only [sum_singleton, one_mul] using
       exists_hasFPowerSeriesOnBall_sum_mul_prod_pow_mul_cexp {a} (fun _ ↦ 1) τ
-        (fun a v ↦ ∑ i, (t a i : ℂ) * x i v) 0 (r := R) (by rw [← NNReal.coe_pos]; linarith)
+        (fun a v ↦ ∑ i, (t a i : ℂ) * x i v) 0 (r := R) (by rw [← NNReal.coe_pos, hR]; positivity)
   choose P hP using hφ
-  have hM (a : Λ) (z) (hz : z ∈ ball (0 : Fin n → ℂ) R) :
-      ‖(∏ v, z v ^ τ a v) * Complex.exp (∑ v, (∑ i, (t a i : ℂ) * x i v) * z v)‖ ≤
-        (R : ℝ) ^ (d₀ * T₀) * Real.exp (T₁ * (∑ i, ∑ v, ‖x i v‖) * R) :=
-    norm_prod_pow_mul_cexp_le_pow_mul_exp (hτ a) (sum_norm_sum_natCast_mul_le x (ht a)) hR1
-      (mem_ball_zero_iff.1 hz).le
-  have hX : 1 + Real.log 2 ≤ Real.log (S₁ * E) := by
-    have h := Real.log_le_log (by positivity)
-      (mul_le_mul hS₁R hE (Real.exp_pos 1).le (by linarith))
-    rwa [Real.log_mul two_ne_zero (Real.exp_pos 1).ne', Real.log_exp, add_comm] at h
-  have hMU : ∑ _a : Λ, (R : ℝ) ^ (d₀ * T₀) * Real.exp (T₁ * (∑ i, ∑ v, ‖x i v‖) * R) ≤
-      Real.exp U := by
-    rw [sum_const, card_univ, nsmul_eq_mul, hR]
-    exact mul_pow_mul_exp_le_exp (by exact_mod_cast hcard) hc₂ (by positivity) (by positivity)
-      hX h415
+  obtain ⟨hM, hMU⟩ := norm_le_and_sum_le_exp hτ ht hcard hS₁ hc₂ hE h415 hR
   -- The small-value construction with `r = c₂ S₁`, `R / r = E` and `V = U`.
   obtain ⟨p, hp0, hpN, hsmall⟩ := exists_ne_zero_int_norm_sum_le hP hM hMU (N := N) (V := U)
     (r := c₂ * S₁) (by linarith) (hRr ▸ hE)
