@@ -152,7 +152,7 @@ theorem apply_normalizerHom_apply_mul (T : Subgroup.normalizer (Set.range ρ.asG
     (g : G) :
     ρ (ρ.normalizerHom hρ T g) * ((T : (V →ₗ[k] V)ˣ) : V →ₗ[k] V) =
       ((T : (V →ₗ[k] V)ˣ) : V →ₗ[k] V) * ρ g := by
-  simp only [apply_normalizerHom_apply, mul_assoc, Units.inv_mul, mul_one]
+  simp only [apply_normalizerHom_apply, Units.inv_mul_cancel_right]
 
 /-- The automorphism induced by `T` is the unique automorphism `α` of `G` such that `T`
 intertwines `ρ` with `ρ ∘ α`. -/
@@ -195,10 +195,8 @@ theorem ker_normalizerHom :
       (Subgroup.centralizer (Set.range ρ.asGroupHom)).subgroupOf
         (Subgroup.normalizer (Set.range ρ.asGroupHom)) := by
   rw [normalizerHom, MonoidHom.ker_comp_of_injective _ _ (MulEquiv.injective _),
-    ← MonoidHom.comap_ker, Subgroup.normalizerMonoidHom_ker]
-  ext T
-  rw [Subgroup.mem_comap, Subgroup.mem_subgroupOf, Subgroup.mem_subgroupOf,
-    Subgroup.coe_inclusion, MonoidHom.coe_range]
+    ← MonoidHom.comap_ker, Subgroup.normalizerMonoidHom_ker,
+    Subgroup.comap_inclusion_subgroupOf, MonoidHom.coe_range]
 
 /-- **The kernel of the action of the normalizer**: for a faithful representation whose operators
 span `Module.End k V`, the invertible endomorphisms normalizing the image and inducing the
@@ -233,8 +231,7 @@ theorem normalizerHom_eq_normalizerHom_iff [Algebra.IsCentral k (Module.End k V)
       ∃ c : k, c • ((T : (V →ₗ[k] V)ˣ) : V →ₗ[k] V) = ((T' : (V →ₗ[k] V)ˣ) : V →ₗ[k] V) := by
   rw [← inv_mul_eq_one, ← map_inv, ← map_mul, normalizerHom_eq_one_iff hρ hspan]
   refine exists_congr fun c ↦ ?_
-  rw [← Units.mul_right_inj (T : (V →ₗ[k] V)ˣ)]
-  simp only [mul_smul_comm, mul_one, Subgroup.coe_mul, Subgroup.coe_inv, Units.val_mul,
-    Units.mul_inv_cancel_left]
+  simp only [Subgroup.coe_mul, Subgroup.coe_inv, Units.val_mul, Units.eq_inv_mul_iff_mul_eq,
+    mul_smul_comm, mul_one]
 
 end Representation
