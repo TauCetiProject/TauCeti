@@ -31,8 +31,9 @@ and the sign of `δ'` is forced: with `δ'(1) = +δ_F` the relation would read
 `∂ ν - ν ∂ - 2 δ' δ = 0`. The iterates correspond as
 `δ νᵏ = evaluation at v_Fᵏ δ'_F` and `νᵏ δ'(1) = -δ_F v_Fᵏ`
 (`TauCeti.Instanton.CochainReducibleMaps.dual_δIter`,
-`TauCeti.Instanton.CochainReducibleMaps.dual_δ'Iter`), so the maps `δⱼ` and classes `δ'ⱼ` that
-define the reduced homology of the dual package are the transposes of Frøyshov's iterates.
+`TauCeti.Instanton.CochainReducibleMaps.dual_δ'Iter`). So, of the data defining the reduced
+homology of the dual package, the maps `δⱼ` are the transposes of the iterates `v_Fᵏ δ'_F`, and
+the classes `δ'ⱼ` are the negatives of the transposes of the iterates `δ_F v_Fᵏ`.
 
 The cochain complex and its maps are dualized before homology is taken. The homology of the dual
 complex is not the dual of the cohomology of `CF` over `ℤ`: the two differ by `Ext` terms, and so
