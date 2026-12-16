@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.Homogeneous.H1
 import TauCeti.Analysis.Sobolev.WeakDeriv.PointwiseNorm
+import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Measure.Restrict
 
 /-!
@@ -92,7 +93,7 @@ private theorem norm_le_of_ae_norm_le {w : D1p0 (volume : Measure E) ⊤ 2} {f :
     (h : ∀ᵐ x, ‖(w : Lp E 2 (volume.restrict ((⊤ : Opens E) : Set E))) x‖ ≤ ‖gradient f x‖) :
     ‖w‖ ≤ ‖f‖ := by
   refine (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1 ?_
-  rw [D1p0.norm_sq_eq_integral, norm_sq_eq_integral]
+  rw [← Submodule.norm_coe, ← Lp.integral_norm_sq_eq_norm_sq, norm_sq_eq_integral]
   simp only [Opens.coe_top, Measure.restrict_univ]
   refine integral_mono_of_nonneg (.of_forall fun x ↦ by positivity) ?_
     (h.mono fun x hx ↦ pow_le_pow_left₀ (norm_nonneg _) hx 2)

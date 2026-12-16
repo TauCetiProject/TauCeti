@@ -11,6 +11,7 @@ public import TauCeti.Analysis.PDE.Yamabe.Bubble.SobolevQuotient
 public import TauCeti.Analysis.PDE.Yamabe.SharpSobolev
 public import TauCeti.Analysis.Sobolev.Homogeneous.H1
 import TauCeti.Analysis.Sobolev.Homogeneous.Diamagnetic
+import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
 # The ground state `W` of the energy-critical equations
@@ -490,7 +491,7 @@ theorem rpow_integral_norm_sobolevEmbeddingL_mul_kineticEnergyW_le
         criticalExponent (finrank ℝ E) :=
     integral_congr_ae (hw.mono fun x hx ↦ by simp only [hx, abs_norm])
   have hgrad : ∫ x, ‖w.val x‖ ^ 2 = ‖w‖ ^ 2 := by
-    rw [D1p0.norm_sq_eq_integral]
+    rw [← Submodule.norm_coe, ← Lp.integral_norm_sq_eq_norm_sq]
     simp only [Opens.coe_top, Measure.restrict_univ]
   have hM : 0 ≤ (∫ x, groundStateW E x ^ criticalExponent (finrank ℝ E)) ^
       (2 / criticalExponent (finrank ℝ E)) :=
