@@ -31,7 +31,7 @@ of a Gaussian matrix.
 * `Polynomial.aeval_hermite_card_eq_sum_perfectMatching`: the expansion evaluated in any ring.
 
 The proof groups the subsets `S` by cardinality: a set with `2m` elements has `(2m - 1)‼`
-perfect matchings (`TauCeti.PerfectMatching.card_perfectMatching`), each with `m` edges, and a
+perfect matchings (`TauCeti.card_perfectMatching`), each with `m` edges, and a
 set of odd cardinality has none, which matches the explicit coefficients of `Hₙ`
 (`Polynomial.coeff_hermite_explicit`).
 
