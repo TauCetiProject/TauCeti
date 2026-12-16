@@ -12,6 +12,7 @@ public import Mathlib.GroupTheory.GroupAction.Defs
 public import Mathlib.LinearAlgebra.Trace
 
 import Mathlib.LinearAlgebra.Dimension.Free
+import Mathlib.LinearAlgebra.Matrix.Nonsingular
 import TauCeti.GroupTheory.Perm.Basic
 import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 
@@ -31,6 +32,8 @@ endomorphism mapping a basis into itself, as the number of basis vectors it fixe
 * `TauCeti.LinearMap.trace_eq_zero_of_not_finite`: the trace vanishes on a module that is not
   finite.
 * `LinearMap.trace_eq_zero_of_subsingleton`: the trace vanishes on a subsingleton module.
+* `LinearMap.trace_id_eq_finrank`: the trace of the identity of a finite free module over a
+  commutative semiring is its rank.
 * `LinearMap.trace_list_prod_rotate`, `LinearMap.trace_list_prod_of_isRotated`:
   the trace of a product of endomorphisms is invariant under cyclic rotation of the factors.
 * `LinearMap.trace_list_ofFn_prod_orbit_eq_of_orbitRel`: the trace of the ordered product of
@@ -75,6 +78,17 @@ variable {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
 theorem trace_eq_zero_of_subsingleton [Subsingleton M] (f : M →ₗ[R] M) :
     _root_.LinearMap.trace R M f = 0 := by
   rw [Subsingleton.elim f 0, map_zero]
+
+/-- The trace of the identity endomorphism of a finite free module is its rank. This generalises
+Mathlib's `LinearMap.trace_id` from commutative rings to commutative semirings. -/
+@[simp]
+theorem trace_id_eq_finrank [Module.Free R M] [Module.Finite R M] :
+    _root_.LinearMap.trace R M LinearMap.id = (Module.finrank R M : R) := by
+  classical
+  cases subsingleton_or_nontrivial R
+  · exact Subsingleton.elim _ _
+  rw [_root_.LinearMap.trace_eq_matrix_trace R (Module.Free.chooseBasis R M), toMatrix_id,
+    Matrix.trace_one, Module.finrank_eq_card_chooseBasisIndex]
 
 /-- **Cyclic invariance of the trace of a product.** Rotating the list of factors of a product of
 endomorphisms does not change its trace. -/

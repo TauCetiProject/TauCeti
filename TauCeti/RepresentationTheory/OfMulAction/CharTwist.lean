@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Group.Subgroup.Ker
 public import TauCeti.RepresentationTheory.Character.Twist
 public import TauCeti.RepresentationTheory.OfMulAction
 
@@ -66,6 +67,7 @@ non-zero-divisor in `k`.
 * `TauCeti.mem_charTrivialOrbits_iff`: an orbit is in `charTrivialOrbits` exactly when `χ` is
   trivial on the stabilizer of its chosen representative; this depends only on the orbit
   (`TauCeti.MulAction.stabilizer_smul_le_iff_of_normal`).
+* `TauCeti.charTrivialOrbits_inv`: a character and its inverse are trivial on the same orbits.
 * `TauCeti.twistedOrbitSum_smul`: moving the base point from `x` to `g • x` multiplies the
   twisted orbit sum by `(χ g)⁻¹`.
 * `TauCeti.twistedOrbitSum_mem_invariants`: twisted orbit sums are invariant.
@@ -160,6 +162,14 @@ chosen representative. -/
 theorem mem_charTrivialOrbits_iff {ω : orbitRel.Quotient Γ X} :
     ω ∈ charTrivialOrbits X χ ↔ stabilizer Γ ω.out ≤ χ.ker := by
   rw [← mk_mem_charTrivialOrbits_iff, Quotient.mk''_eq_mk, Quotient.out_eq]
+
+variable (X) in
+/-- A character and its inverse are trivial on the same stabilizers, since they have the same
+kernel. -/
+@[simp]
+theorem charTrivialOrbits_inv : charTrivialOrbits X χ⁻¹ = charTrivialOrbits X χ := by
+  ext ω
+  rw [mem_charTrivialOrbits_iff, mem_charTrivialOrbits_iff, MonoidHom.ker_inv]
 
 /-! ### Twisted orbit sums -/
 

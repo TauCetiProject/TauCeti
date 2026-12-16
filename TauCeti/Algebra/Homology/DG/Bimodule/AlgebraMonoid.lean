@@ -154,15 +154,6 @@ private theorem mulLinearMap_tmul (x y : T) :
     mulLinearMap f (tmul R A x y) = (E).symm (x.val * y.val) := by
   rw [mulLinearMap, LinearMap.coe_mk, AddHom.coe_mk, lift_tmul, mulBilinear_apply]
 
-private instance : SetLike.GradedSMul (InternalGrading.ofDecomposition 𝒜).opposite.piece
-    (InternalGrading.ofDecomposition Γ).piece := by
-  rw [InternalGrading.ofDecomposition_piece]
-  infer_instance
-
-private instance : SetLike.GradedSMul 𝒜 (InternalGrading.ofDecomposition Γ).piece := by
-  rw [InternalGrading.ofDecomposition_piece]
-  infer_instance
-
 /-- Multiplication of the target DG algebra, balanced over its base algebra. -/
 private def algebraBimoduleMul :
     DGBimoduleCat.tensorObj f.algebraBimodule f.algebraBimodule ⟶ f.algebraBimodule := by

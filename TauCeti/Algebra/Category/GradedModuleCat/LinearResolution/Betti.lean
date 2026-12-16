@@ -255,7 +255,6 @@ theorem coeff_bettiPoincarePowerSeries_of_iso_shiftObj [DecidableEq I]
   rw [coeff_bettiPoincarePowerSeries, LaurentK0.of_congr.{uA} _ hiso,
     laurentK0_projective_of_shiftObj P d, ← hbP, map_smul, bP.repr_self,
     Finsupp.smul_single, smul_eq_mul, mul_one, Finsupp.single_apply]
-  simp [eq_comm]
 
 /-- Shifting a resolution to `M{d}` multiplies the class of each resolution term by `qᵈ`. -/
 @[simp]
@@ -625,7 +624,7 @@ theorem IsLinear.coeff_coeff_bettiPoincarePowerSeries_eq_zero_of_ne
       (r.finiteProjectiveTerm n) hgen N hconc i hne)
   rw [GradedModuleCat.smulGradedDimension_eq_C_of_concentrated _ _ hconc, coeff_C_mul,
     ← coeff_bettiPoincarePowerSeries, ← single_eq_C_mul_T, AddMonoidAlgebra.coeff_single,
-    Finsupp.single_apply, ite_eq_right hnp] at hmul
+    Finsupp.single_apply, ite_eq_right hnp.symm] at hmul
   exact (mul_eq_zero.mp hmul).resolve_left hd0
 
 end GradedProjectiveResolution

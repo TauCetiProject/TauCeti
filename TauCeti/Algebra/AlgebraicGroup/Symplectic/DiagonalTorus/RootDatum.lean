@@ -509,18 +509,17 @@ theorem diagonalRootDatum_reflection_difference_apply {i j : Fin m} (hij : i ≠
     (diagonalRootDatum.{u} m).reflection (.difference i j hij) x a =
       x (Equiv.swap (ULift.up i) (ULift.up j) a) := by
   classical
-  have hij' : ULift.up.{u} i ≠ ULift.up j := fun h => hij (congrArg ULift.down h)
   rw [diagonalRootDatum_reflection_apply, diagonalRootDatum_coroot_difference,
     diagonalRootDatum_root_difference]
   simp only [Pi.sub_apply, mul_sub, Finsupp.sum_sub, Pi.single_apply, mul_ite, mul_one, mul_zero,
     Finsupp.sum_ite_eq', Finsupp.mem_support_iff, sub_apply, Finsupp.single_apply]
   rcases eq_or_ne a (ULift.up i) with rfl | hi
-  · simp [hij'.symm]
+  · simp
     split_ifs <;> simp_all
   rcases eq_or_ne a (ULift.up j) with rfl | hj
-  · simp [hij']
+  · simp
     split_ifs <;> simp_all
-  · simp [Equiv.swap_apply_of_ne_of_ne hi hj, Ne.symm hi, Ne.symm hj]
+  · simp [Equiv.swap_apply_of_ne_of_ne hi hj, hi, hj]
 
 /-- Reflection in the short root `eᵢ + eⱼ` transposes the `i`-th and `j`-th coordinates and negates
 both. -/
@@ -531,18 +530,17 @@ theorem diagonalRootDatum_reflection_positiveSum_apply {i j : Fin m} (hij : i < 
       if a = ULift.up i ∨ a = ULift.up j then -x (Equiv.swap (ULift.up i) (ULift.up j) a)
       else x a := by
   classical
-  have hij' : ULift.up.{u} i ≠ ULift.up j := fun h => hij.ne (congrArg ULift.down h)
   rw [diagonalRootDatum_reflection_apply, diagonalRootDatum_coroot_positiveSum,
     diagonalRootDatum_root_positiveSum]
   simp only [Pi.add_apply, mul_add, Finsupp.sum_add, Pi.single_apply, mul_ite, mul_one, mul_zero,
     Finsupp.sum_ite_eq', Finsupp.mem_support_iff, add_apply, Finsupp.single_apply]
   rcases eq_or_ne a (ULift.up i) with rfl | hi
-  · simp [hij'.symm]
+  · simp
     split_ifs <;> simp_all
   rcases eq_or_ne a (ULift.up j) with rfl | hj
-  · simp [hij']
+  · simp
     split_ifs <;> simp_all
-  · simp [Ne.symm hi, Ne.symm hj, hi, hj]
+  · simp [hi, hj]
 
 /-- Reflection in the short root `-(eᵢ + eⱼ)` agrees with reflection in `eᵢ + eⱼ`. -/
 @[simp high]

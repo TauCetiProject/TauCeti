@@ -22,6 +22,12 @@ the splitting coefficient multiplying the two reciprocal denominators. Applying 
 particular chamber requires identifying its coroot rays with those in the concatenation.
 Reindexing and rescaling by positive factors do not affect the result.
 
+`b.arthurThetaReduced μ i ξ` omits the evaluation at `b i` but keeps the full lattice covolume.
+For a chamber indexed by a finite set of walls, the two product formulas in wall
+coordinates use one coefficient for both the full and the reduced product. The coefficient
+contains all the signed conversion factors from the chosen equations to coroot evaluations,
+including the factor at the deleted wall.
+
 ## References
 
 * James Arthur, *An Introduction to the Trace Formula*, Clay Mathematics Proceedings 4
@@ -35,7 +41,11 @@ open MeasureTheory Submodule ZLattice
 namespace Module.Basis
 
 variable {ι κ E K : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
-  [BorelSpace E] [Field K] [Algebra ℝ K] [Fintype ι] (b : Basis ι ℝ E) (μ : Measure E)
+  [BorelSpace E] [Field K] [Algebra ℝ K]
+
+section Full
+
+variable [Fintype ι] (b : Basis ι ℝ E) (μ : Measure E)
 
 section Invariant
 
@@ -140,5 +150,91 @@ theorem arthurTheta_map_prodEquivOfIsCompl [Fintype κ] {p q : Submodule ℝ E}
     Fintype.prod_sum_type, arthurTheta_eq_prod_div_covolume, arthurTheta_eq_prod_div_covolume,
     div_mul_div_comm, ← div_mul_eq_div_div]
   simp [prod_apply, mul_comm]
+
+end Full
+
+open Finset
+
+section Reduced
+
+variable [Fintype ι] [DecidableEq ι]
+  (b : Basis ι ℝ E) (μ : Measure E) [μ.IsAddLeftInvariant] [IsFiniteMeasureOnCompacts μ]
+  (i : ι) (ξ : E →ₗ[ℝ] K)
+
+/-- Arthur's denominator with evaluation at the coroot `b i` omitted from the product.
+This is defined on the wall itself, where division by that evaluation would lose information. -/
+def arthurThetaReduced : K :=
+  (∏ k ∈ univ.erase i, ξ (b k)) / algebraMap ℝ K (μ.addHaarScalarFactor b.addHaar : ℝ)
+
+theorem arthurThetaReduced_def :
+    b.arthurThetaReduced μ i ξ =
+      (∏ k ∈ univ.erase i, ξ (b k)) / algebraMap ℝ K (μ.addHaarScalarFactor b.addHaar : ℝ) :=
+  (rfl)
+
+/-- The deleted factor times the reduced denominator recovers the original denominator. -/
+theorem arthurTheta_eq_mul_arthurThetaReduced :
+    b.arthurTheta μ ξ = ξ (b i) * b.arthurThetaReduced μ i ξ := by
+  rw [arthurTheta_def, arthurThetaReduced_def, ← mul_div_assoc,
+    ← mul_prod_erase _ _ (mem_univ i)]
+
+/-- The lattice used to normalize the reduced product still contains all the coroots. -/
+theorem arthurThetaReduced_eq_prod_div_covolume :
+    b.arthurThetaReduced μ i ξ =
+      (∏ k ∈ univ.erase i, ξ (b k)) / algebraMap ℝ K (covolume (span ℤ (Set.range b)) μ) := by
+  rw [arthurThetaReduced_def, covolume_span_eq_addHaarScalarFactor]
+
+/-- Reordering the coroots transports the deleted index. -/
+@[simp] theorem arthurThetaReduced_reindex [Fintype κ] [DecidableEq κ] (e : ι ≃ κ) (j : κ) :
+    (b.reindex e).arthurThetaReduced μ j ξ = b.arthurThetaReduced μ (e.symm j) ξ := by
+  simp only [arthurThetaReduced_def, addHaar_reindex]
+  exact congrArg (· / _) (prod_equiv e.symm (by simp) fun k _ ↦ by rw [reindex_apply])
+
+/-- In rank one the reduced denominator is the reciprocal covolume, even at zero. -/
+@[simp] theorem arthurThetaReduced_of_subsingleton [Subsingleton ι] :
+    b.arthurThetaReduced μ i ξ = (algebraMap ℝ K (covolume (span ℤ {b i}) μ))⁻¹ := by
+  have : Nonempty ι := ⟨i⟩
+  have hempty : univ.erase i = ∅ := by
+    ext k
+    simp [Subsingleton.elim k i]
+  rw [arthurThetaReduced_eq_prod_div_covolume, hempty, prod_empty, one_div,
+    Set.range_eq_singleton (f := b) (fun k ↦ congrArg b (Subsingleton.elim k i))]
+
+/-- After deletion only the other walls are zeros. -/
+@[simp] theorem arthurThetaReduced_eq_zero_iff [NeZero μ] :
+    b.arthurThetaReduced μ i ξ = 0 ↔ ∃ k, k ≠ i ∧ ξ (b k) = 0 := by
+  have := b.finiteDimensional_of_finite
+  have : μ.IsAddHaarMeasure := .mk
+  rw [arthurThetaReduced_eq_prod_div_covolume]
+  simp [div_eq_zero_iff, prod_eq_zero_iff, covolume_ne_zero]
+
+end Reduced
+
+section WallCoordinates
+
+variable {W : Type*} {s : Finset W} (b : Basis s ℝ E) (μ : Measure E)
+  [μ.IsAddLeftInvariant] [IsFiniteMeasureOnCompacts μ] (ξ : E →ₗ[ℝ] K) {a : s → K} {x : W → K}
+
+/-- Express the denominator using one equation per wall. Here `x` lists their values at
+the spectral parameter, and `a` converts these values into evaluations on coroots. -/
+theorem arthurTheta_eq_mul_prod_of_apply_eq_mul (h : ∀ k, ξ (b k) = a k * x k) :
+    b.arthurTheta μ ξ =
+      ((∏ k, a k) / algebraMap ℝ K (covolume (span ℤ (Set.range b)) μ)) * ∏ k ∈ s, x k := by
+  simp_rw [arthurTheta_eq_prod_div_covolume, h, prod_mul_distrib, prod_coe_sort,
+    div_mul_eq_mul_div]
+
+/-- Delete the common wall equation, retaining its conversion factor. This formula needs
+no relation at `i` and applies even where other equations also vanish. -/
+theorem mul_arthurThetaReduced_eq_mul_prod_erase_of_apply_eq_mul [DecidableEq W] (i : s)
+    (h : ∀ k, k ≠ i → ξ (b k) = a k * x k) :
+    a i * b.arthurThetaReduced μ i ξ =
+      ((∏ k, a k) / algebraMap ℝ K (covolume (span ℤ (Set.range b)) μ)) *
+        ∏ k ∈ s.erase i.val, x k := by
+  have hp : ∏ k ∈ univ.erase i, ξ (b k) = ∏ k ∈ univ.erase i, a k * x k :=
+    prod_congr rfl fun k hk ↦ h k (mem_erase.mp hk).1
+  rw [arthurThetaReduced_eq_prod_div_covolume, hp, prod_mul_distrib, ← mul_div_assoc,
+    ← mul_assoc, mul_prod_erase _ a (mem_univ i), div_mul_eq_mul_div, ← prod_erase_attach x i,
+    attach_eq_univ]
+
+end WallCoordinates
 
 end Module.Basis

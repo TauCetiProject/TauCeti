@@ -567,6 +567,13 @@ theorem toLinearMap_baseChange
     (f.baseChange A).toLinearMap = f.toLinearMap.baseChange A :=
   (rfl)
 
+/-- A base-changed intertwining map has the same underlying function as the base change of the
+underlying linear map. Not `@[simp]`: it would rewrite the left-hand side of
+`Representation.IntertwiningMap.baseChange_tmul`. -/
+theorem coe_baseChange (f : IntertwiningMap ρ σ) (A : Type*) [Semiring A] [Algebra R A] :
+    ⇑(f.baseChange A) = f.toLinearMap.baseChange A :=
+  (rfl)
+
 /-- The `A[G]`-linear map attached to a base-changed intertwining map `f` is `A ⊗ f` on the
 underlying types: `Representation.IntertwiningMap.equivLinearMapAsModule` keeps the
 underlying function (`Representation.IntertwiningMap.equivLinearMapAsModule_apply`). -/

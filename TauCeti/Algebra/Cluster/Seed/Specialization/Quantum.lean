@@ -527,21 +527,16 @@ theorem specializeOneChart_mem_clusterAlgebra [DivisionSemiring F] [Algebra R F]
     specializeOneChart s t ⟨x, s.clusterAlgebra_le_range S hx⟩ ∈ t.clusterAlgebra S := by
   let f := (specializeOneChart s t).comp
     (Subalgebra.inclusion (s.clusterAlgebra_le_range S)).toRingHom
-  refine s.clusterAlgebra_ringHom_mem_of_generators S f (t.clusterAlgebra S).toSubsemiring
-    (fun r ↦ ?_) (fun s' hs' k ↦ ?_) (fun j ↦ ?_) (fun j hj ↦ ?_) ⟨x, hx⟩
+  let t₀ : {u : Seed (CoefficientSystem.trivial R) row 1 F | u.Admissible} := ⟨t, ht⟩
+  refine s.clusterAlgebra_ringHom_mem_clusterAlgebra_of_words t S f
+    (fun {w _} _ ↦ ⟨_, isTotal_admissible.isMutationWord_mutationWord t₀ w⟩)
+    (fun r ↦ ?_) (fun hw_s hw_t i ↦ ?_) ⟨x, hx⟩
   · have h := (t.clusterAlgebra S).algebraMap_mem (laurentEval (1 : Rˣ) r)
     simpa only [f, RingHom.comp_apply, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
-      AlgHom.commutes, specializeOneChart_algebraMap, Subalgebra.mem_toSubsemiring] using h
-  · obtain ⟨w, hw_s⟩ := reachable_iff_exists_isMutationWord.mp hs'
-    let t₀ : {u : Seed (CoefficientSystem.trivial R) row 1 F | u.Admissible} := ⟨t, ht⟩
-    let t' := (isTotal_admissible.mutationWord t₀ w).val
-    have hw_t : t.IsMutationWord w t' := isTotal_admissible.isMutationWord_mutationWord t₀ w
-    obtain ⟨_, heq⟩ := specializeOneChart_isMutationWord_coords hw_s hw_t hstate (row k)
-    exact heq ▸ t.mutable_coordinate_mem_clusterAlgebra hw_t.reachable S k
-  · exact (specializeOneChart_monomial s t _).symm ▸
-      t.frozen_coordinate_mem_clusterAlgebra S j
-  · obtain ⟨_, heq⟩ := specializeOneChart_inv_coordinate s t j.val
-    exact heq ▸ t.inv_frozen_mem_clusterAlgebra S hj
+      AlgHom.commutes, specializeOneChart_algebraMap] using h
+  · obtain ⟨_, heq⟩ := specializeOneChart_isMutationWord_coords hw_s hw_t hstate i
+    simpa only [f, RingHom.comp_apply, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
+      Subalgebra.inclusion_mk] using heq
 
 /-- The `v = 1` specialization ring homomorphism from the quantum cluster algebra
 `s.clusterAlgebra S` to the classical cluster algebra `t.clusterAlgebra S`. -/

@@ -212,7 +212,7 @@ theorem coeff_inftyChart {φ : MvPolynomial (Fin 2) R} {n : ℕ} (hφ : φ.total
       simp
   · refine Finset.sum_eq_zero fun t ht ↦ ite_eq_right_iff.mpr fun h ↦ (hs ?_).elim
     have := (add_le_totalDegree_of_mem_support ht).trans hφ
-    rw [← h]
+    rw [h]
     simp
     omega
 

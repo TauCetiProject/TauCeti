@@ -336,7 +336,7 @@ theorem weightPowerSum_sum_single_smul_mem_span [Fintype (IsKilling.rootSystem H
       refine hy ?_
       simp only [AddMonoidAlgebra.coeff_sum, sum_apply, AddMonoidAlgebra.coeff_single]
       exact Finset.sum_eq_zero fun w _ ↦ by
-        simpa [Finsupp.single_apply] using fun h ↦ hcon ⟨w, h⟩
+        simpa [Finsupp.single_apply] using fun h ↦ hcon ⟨w, h.symm⟩
     rw [formalCharacter_coeff_weylGroup_smul,
       formalCharacter_coeff_eq_one_of_isHighestWeightVector_of_lieSpan_eq_top
         (isHighestWeightVector_irreducibleQuotientGenerator b lam)

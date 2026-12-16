@@ -109,6 +109,16 @@ theorem map_comp (P : IntegralPointsPresentation n I A)
   exact mapHopfIdealPointsSubgroupCongr_comp n I
     P.property Q.property S.property f.toIntAlgHom g.toIntAlgHom
 
+/-- If two ring homomorphisms agree after composition with `f`, their induced point maps
+agree on every point in the image of the map induced by `f`. -/
+theorem map_map_eq_of_comp_eq (P : IntegralPointsPresentation n I A)
+    (Q : IntegralPointsPresentation n I B) (S : IntegralPointsPresentation n I C)
+    {f : A →+* B} {i j : B →+* C} (h : i.comp f = j.comp f) (x : P.val) :
+    Q.map S i (P.map Q f x) = Q.map S j (P.map Q f x) := by
+  have he := congrArg (P.map S) h
+  rw [P.map_comp Q, P.map_comp Q] at he
+  exact DFunLike.congr_fun he x
+
 /-- An injective homomorphism of value rings induces an injective map of presented points. -/
 theorem map_injective (P : IntegralPointsPresentation n I A)
     (Q : IntegralPointsPresentation n I B) {f : A →+* B} (hf : Function.Injective f) :

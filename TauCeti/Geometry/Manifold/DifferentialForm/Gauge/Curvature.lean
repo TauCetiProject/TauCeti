@@ -24,7 +24,9 @@ wedges `SmoothForm.wedgeWith β`. Each statement assumes only the identities of 
   which is `d_A` on functions in degree `0`
   (`TauCeti.gaugeCovariantExtDeriv_eq_gaugeCovariantDeriv`), and the
   curvature `F_A = dA + ½ [A ∧ A]` (`TauCeti.gaugeCurvature`). For a skew-symmetric bracket,
-  `F_A (v, w) = dA (v, w) + [A v, A w]` (`TauCeti.gaugeCurvature_val`).
+  `F_A (v, w) = dA (v, w) + [A v, A w]` (`TauCeti.gaugeCurvature_val`). For any bracket,
+  `F_A (v, w) = dA (v, w)` when `A v = 0`
+  (`TauCeti.gaugeCurvature_val_eq_mextDeriv_of_apply_eq_zero`).
 * Along a line of connections, `F_(A + t b) = F_A + t d_A b + (t² / 2) [b ∧ b]`
   (`TauCeti.gaugeCurvature_add_smul`).
 * The square `d_A (d_A α) = [F_A ∧ α]` and the Bianchi identity `d_A F_A = 0` are in
@@ -174,6 +176,16 @@ theorem gaugeCurvature_val (hβ : ∀ a b, β a b = -β b a) (A : SmoothForm I M
     Pi.smul_apply, _root_.add_apply, _root_.smul_apply,
     mextDerivₗ_apply, SmoothForm.wedgeWith_apply_one_one, hβ (A.val x ![w])]
   module
+
+/-- On a pair of tangent vectors one of which is annihilated by `A`, the curvature is the
+exterior derivative: `F_A (v, w) = dA (v, w)` when `A v = 0`, for any bracket. -/
+theorem gaugeCurvature_val_eq_mextDeriv_of_apply_eq_zero (A : SmoothForm I M 𝔨 1) {x : M}
+    {v : TangentSpace I x} (hv : A.val x ![v] = 0) (w : TangentSpace I x) :
+    (gaugeCurvature β A).val x ![v, w] = mextDeriv A.val x ![v, w] := by
+  simp only [gaugeCurvature_def, Submodule.coe_add, Submodule.coe_smul, Pi.add_apply,
+    Pi.smul_apply, _root_.add_apply, _root_.smul_apply, mextDerivₗ_apply,
+    SmoothForm.wedgeWith_apply_one_one, hv, map_zero, zero_apply, sub_zero,
+    smul_zero, add_zero]
 
 /-- **The curvature along a line of connections.** For a skew-symmetric bracket,
 `F_(A + t b) = F_A + t d_A b + (t² / 2) [b ∧ b]`. -/
