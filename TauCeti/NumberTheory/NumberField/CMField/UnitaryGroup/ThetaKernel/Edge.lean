@@ -24,7 +24,6 @@ built.
 
 ## Main definitions
 
-* `TauCeti.negIf`: negation conditioned on a boolean.
 * `TauCeti.ParamsCorrespond`: corresponding doubled parameters at every infinite place.
 * `TauCeti.jointHarmonicAt`, `TauCeti.jointHarmonic`: the chosen joint harmonic at one place,
   and the product over the infinite places.
@@ -47,7 +46,7 @@ built.
 
 Adapted from grh-lean (https://github.com/lsernau/grh-lean at commit
 72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0, Copyright 2026 Anthropic, PBC), file
-`grh/src/Lib/Weil/Lift.lean`, declarations `New.negIf`, `New.ParamsCorrespond`,
+`grh/src/Lib/Weil/Lift.lean`, declarations `New.ParamsCorrespond`,
 `New.jointHarmonicAt` and `New.jointHarmonic`. Here the block rule is
 `TauCeti.DiscreteSeries.IsBlockRule` with the gap `500 (n + n') ^ 3` made explicit, and the
 joint harmonics are those of `TauCeti.IsJointHarmonic`.
@@ -60,24 +59,6 @@ noncomputable section
 open NumberField
 
 namespace TauCeti
-
-/-! ### Negation conditioned on a boolean -/
-
-/-- `-l` if `d` is true and `l` otherwise: the parameter of the forms of type `l`, or, if `d`
-is true, of their conjugates. -/
-def negIf {α : Type*} [Neg α] (d : Bool) (l : α) : α := match d with
-  | true => -l
-  | false => l
-
-/-- `negIf` at `true` is negation. -/
-@[simp]
-theorem negIf_true {α : Type*} [Neg α] (l : α) : negIf true l = -l := by
-  simp only [negIf]
-
-/-- `negIf` at `false` is the identity. -/
-@[simp]
-theorem negIf_false {α : Type*} [Neg α] (l : α) : negIf false l = l := by
-  simp only [negIf]
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
   {n n' : Type*} [Fintype n] [DecidableEq n] [Fintype n'] [DecidableEq n']
