@@ -142,6 +142,10 @@ theorem char_permutationModule_singletonSecondRow_eq_one_add_char_standardRepres
 
 /-! ### Splitting off the trivial representation when `n+2` is a unit -/
 
+private theorem isUnit_card_fin_of_isUnit {R : Type*} [Monoid R] [NatCast R] {m : ℕ}
+    (h : IsUnit (m : R)) : IsUnit (Fintype.card (Fin m) : R) := by
+  simpa only [Fintype.card_fin] using h
+
 variable {R : Type*} [CommRing R] (n : ℕ) (h : IsUnit ((n + 2 : ℕ) : R))
 
 /-- When `n+2` is a unit in `R`, the constant vectors split off `M^{(n+1,1)}` equivariantly,
@@ -152,7 +156,7 @@ noncomputable def permutationModuleSingletonSecondRowEquivProd :
         (standardRepresentation R (Fin (n + 2)))) :=
   (Representation.equivOfIso (permutationModuleSingletonSecondRowIso (R := R) n)).trans
     ((ofMulActionEquivProdAugmentation R (Equiv.Perm (Fin (n + 2))) (Fin (n + 2))
-        (by simpa only [Fintype.card_fin] using h)).trans
+        (isUnit_card_fin_of_isUnit h)).trans
       (Representation.Equiv.mk (LinearEquiv.refl R _) fun g => by
         rw [toRepresentation_augmentationSubrepresentation]
         simp))
@@ -164,7 +168,7 @@ theorem permutationModuleSingletonSecondRowEquivProd_apply
     (v : (permutationModule (R := R) (Nat.Partition.singletonSecondRow n)).V) :
     permutationModuleSingletonSecondRowEquivProd n h v =
       ofMulActionEquivProdAugmentation R (Equiv.Perm (Fin (n + 2))) (Fin (n + 2))
-        (by simpa only [Fintype.card_fin] using h)
+        (by exact isUnit_card_fin_of_isUnit h)
         ((permutationModuleSingletonSecondRowIso (R := R) n).hom.hom v) :=
   -- `(rfl)`, not `rfl`: the body of `permutationModuleSingletonSecondRowEquivProd` is not
   -- `@[expose]`d, so this must not be inferred `@[defeq]`.
@@ -178,9 +182,13 @@ theorem permutationModuleSingletonSecondRowEquivProd_symm_apply
       (Fin (n + 2))).toSubmodule) :
     (permutationModuleSingletonSecondRowEquivProd n h).symm v =
       (permutationModuleSingletonSecondRowIso (R := R) n).inv.hom
-        (v.1 • permutationSum R (Fin (n + 2)) + (v.2 : MonoidAlgebra R (Fin (n + 2)))) :=
-  congrArg (permutationModuleSingletonSecondRowIso (R := R) n).inv.hom
-    (ofMulActionEquivProdAugmentation_symm_apply R (Equiv.Perm (Fin (n + 2))) (Fin (n + 2))
-      (by simpa only [Fintype.card_fin] using h) v)
+        (v.1 • permutationSum R (Fin (n + 2)) + (v.2 : MonoidAlgebra R (Fin (n + 2)))) := by
+  -- The composite inverts the splitting before the transport. This reduction is definitional
+  -- here, but the body of `permutationModuleSingletonSecondRowEquivProd` is not `@[expose]`d.
+  have hcomp : (permutationModuleSingletonSecondRowEquivProd n h).symm v =
+      (permutationModuleSingletonSecondRowIso (R := R) n).inv.hom
+        ((ofMulActionEquivProdAugmentation R (Equiv.Perm (Fin (n + 2))) (Fin (n + 2))
+          (isUnit_card_fin_of_isUnit h)).symm v) := (rfl)
+  rw [hcomp, ofMulActionEquivProdAugmentation_symm_apply]
 
 end TauCeti
