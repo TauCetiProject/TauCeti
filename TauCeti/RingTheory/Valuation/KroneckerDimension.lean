@@ -100,14 +100,14 @@ private lemma map_prod_ne_of_bot_subset
   have hz0 : 0 < v z := zero_lt_one.trans hz1
   have hn' : n default ≠ 0 := fun h ↦ hn (Finsupp.unique_ext h)
   rw [Finsupp.prod_unique (by simp), map_zpow₀]
-  have ha : algebraMap (⊥ : Subfield K) K a = a := rfl
   rcases eq_or_ne a 0 with rfl | ha0
   · simpa using zpow_ne_zero _ hz0.ne'
   -- An element of the prime subfield and its inverse both lie in the valuation ring.
   have h1 : v (a : K) ≤ 1 := hF a.property
   have h2 : v (a : K)⁻¹ ≤ 1 := hF (inv_mem a.property)
   rw [map_inv₀, inv_le_one₀ (v.pos_iff.2 (by simpa using ha0))] at h2
-  rw [ha, le_antisymm h1 h2, Ne, zpow_eq_one_iff_right₀ hz0.le hz1.ne']
+  rw [Algebra.algebraMap_ofSubsemiring_apply, le_antisymm h1 h2, Ne,
+    zpow_eq_one_iff_right₀ hz0.le hz1.ne']
   exact hn'
 
 /-- The common input of both Kronecker dimension estimates: a family `y` in the valuation ring of

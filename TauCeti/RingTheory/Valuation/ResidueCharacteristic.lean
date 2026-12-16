@@ -7,8 +7,8 @@ module
 
 public import Mathlib.FieldTheory.AlgebraicClosure
 public import Mathlib.RingTheory.Valuation.ValuationSubring
-import Mathlib.RingTheory.EuclideanDomain
 import TauCeti.Algebra.CharP.LocalRing
+import TauCeti.Algebra.Field.Subfield.Basic
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
@@ -129,42 +129,20 @@ theorem ringChar_residueField_of_ringChar_ne_zero (h : ringChar K ≠ 0) :
 field. -/
 theorem residue_mem_bot {x : O} (hx : (x : K) ∈ (⊥ : Subfield K)) :
     residue O x ∈ (⊥ : Subfield (ResidueField O)) := by
-  -- Write `x = a / b` with coprime integers `a` and `b`. Then `b` is a unit of `O`: otherwise
+  -- Write `x * b = a` with coprime integers `a` and `b`. Then `b` is a unit of `O`: otherwise
   -- `a = x * b` would lie in the maximal ideal as well, and so would `1 = u * a + w * b`.
-  rw [← Subfield.closure_empty, Subfield.mem_closure_iff, Subring.closure_empty] at hx
-  obtain ⟨_, ⟨a, rfl⟩, _, ⟨b, rfl⟩, hab⟩ := hx
-  simp only [eq_intCast] at hab
-  rcases eq_or_ne (b : K) 0 with hb | hb
-  · have : x = 0 := Subtype.ext (by simp [← hab, hb])
-    simp [this]
-  have hb0 : b ≠ 0 := by
-    rintro rfl
-    simp at hb
-  -- Divide `a` and `b` by their greatest common divisor `g`.
-  set g := gcd a b
-  obtain ⟨u, w, huw⟩ := isCoprime_div_gcd_div_gcd (p := a) hb0
-  have ha' : a / g * g = a := Int.ediv_mul_cancel (gcd_dvd_left a b)
-  have hb' : b / g * g = b := Int.ediv_mul_cancel (gcd_dvd_right a b)
-  have haK : (a : K) = ((a / g : ℤ) : K) * (g : K) := by rw [← Int.cast_mul, ha']
-  have hbK : (b : K) = ((b / g : ℤ) : K) * (g : K) := by rw [← Int.cast_mul, hb']
-  have hgK : ((g : ℤ) : K) ≠ 0 := fun h ↦ hb (by rw [hbK, h, mul_zero])
-  have hbgK : ((b / g : ℤ) : K) ≠ 0 := fun h ↦ hb (by rw [hbK, h, zero_mul])
-  have hx : x * ((b / g : ℤ) : O) = ((a / g : ℤ) : O) := by
-    refine Subtype.ext ?_
-    push_cast
-    rw [← hab, haK, hbK]
-    field_simp
-  -- The denominator `b / g` is a unit of `O`.
-  have hunit : IsUnit ((b / g : ℤ) : O) := by
+  obtain ⟨a, b, ⟨u, w, huw⟩, -, hab⟩ := Subfield.exists_isCoprime_of_mem_bot hx
+  have hx : x * (b : O) = (a : O) := Subtype.ext (by push_cast; exact hab)
+  have hunit : IsUnit (b : O) := by
     by_contra hbm
     rw [← _root_.mem_nonunits_iff, ← IsLocalRing.mem_maximalIdeal] at hbm
-    have ham : ((a / g : ℤ) : O) ∈ maximalIdeal O := hx ▸ Ideal.mul_mem_left _ x hbm
+    have ham : (a : O) ∈ maximalIdeal O := hx ▸ Ideal.mul_mem_left _ x hbm
     refine (maximalIdeal O).ne_top_iff_one.1 (Ideal.IsMaximal.ne_top inferInstance) ?_
     have h1 := congrArg (Int.cast : ℤ → O) huw
     push_cast at h1
     rw [← h1]
     exact Ideal.add_mem _ (Ideal.mul_mem_left _ _ ham) (Ideal.mul_mem_left _ _ hbm)
-  have hres : residue O x = ((a / g : ℤ) : ResidueField O) / ((b / g : ℤ) : ResidueField O) := by
+  have hres : residue O x = (a : ResidueField O) / (b : ResidueField O) := by
     rw [eq_div_iff (by simpa using (residue_ne_zero_iff_isUnit _).2 hunit),
       ← map_intCast (residue O), ← map_intCast (residue O), ← map_mul, hx]
   rw [hres]
