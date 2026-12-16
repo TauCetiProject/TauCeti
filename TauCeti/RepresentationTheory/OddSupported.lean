@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.FunLeft
+import Mathlib.Algebra.GroupWithZero.Action.Regular
 import TauCeti.Data.Set.Function
 
 /-!
@@ -32,6 +33,14 @@ monomial representation, given without choosing a point in each pair. The repres
 `TauCeti.signedPermRep` describes a monomial representation by a sign cocycle on a set instead,
 which for the pairs `{x, σ x}` requires such a choice.
 
+A function fixed by a translation `γ` vanishes at every point `x` that `γ` carries to `σ x`,
+when multiplication by `2` is injective on `M`, since its values at `x` and `σ x` are then both
+equal and opposite (`TauCeti.apply_eq_zero_of_oddSupportedRep_apply_eq`). So the functions fixed
+by a set of translations are supported on the pairs that none of them swaps: when the
+translations fix a point `x₀` and swap every other pair in `S`, the fixed functions are the
+functions `oddSingle σ x₀ m`
+(`TauCeti.forall_oddSupportedRep_apply_eq_iff_exists_oddSingle`).
+
 The pairs `{x, σ x}` are often the fibres of a map `f` from `X` to a type `Y`, as for the
 quotient of a group by a central subgroup of order two. Then the odd functions supported on the
 preimage of a set `B` in the image of `f` are isomorphic to the functions on `B`
@@ -50,6 +59,9 @@ elements as `B` (`Set.ncard_preimage_eq_two_mul_ncard`).
 ## Main results
 
 * `TauCeti.oddSupportedRep_apply_oddSingle`: the group permutes the functions `oddSingle σ x m`.
+* `TauCeti.forall_oddSupportedRep_apply_eq_iff_exists_oddSingle`: the functions fixed by
+  translations that fix a point `x₀` and swap every other pair are the functions
+  `oddSingle σ x₀ m`, when multiplication by `2` is injective on `M`.
 * `TauCeti.nonempty_oddSupported_preimage_linearEquiv`: for a map whose fibres are the pairs
   `{x, σ x}`, the odd functions supported on the preimage of `B` are the functions on `B`.
 -/
@@ -91,6 +103,13 @@ theorem apply_map_of_mem_oddSupported {f : X → M} (hf : f ∈ oddSupported R M
 theorem apply_eq_zero_of_mem_oddSupported {f : X → M} (hf : f ∈ oddSupported R M σ S) {x : X}
     (hx : x ∉ S) : f x = 0 :=
   hf.2 x hx
+
+/-- An odd function with the same value at `x` and at `σ x` vanishes at `x`, when multiplication
+by `2` is injective on `M`. -/
+theorem apply_eq_zero_of_apply_map_eq_of_mem_oddSupported (h2 : IsSMulRegular M (2 : R))
+    {f : X → M} (hf : f ∈ oddSupported R M σ S) {x : X} (h : f (σ x) = f x) : f x = 0 := by
+  rw [apply_map_of_mem_oddSupported hf, neg_eq_iff_add_eq_zero, ← two_smul R] at h
+  exact IsSMulRegular.right_eq_zero_of_smul h2 h
 
 /-- The odd functions vanishing outside a set vanish outside every larger set. -/
 theorem oddSupported_mono {S' : Set X} (h : S ⊆ S') :
@@ -166,6 +185,47 @@ theorem oddSupportedRep_apply_oddSingle [DecidableEq X]
     (oddSupportedRep R M hσ hS γ ⟨oddSingle σ x m, h⟩ : X → M) = oddSingle σ (γ • x) m := by
   funext y
   simp [oddSingle_apply, Pi.single_apply, inv_smul_eq_iff, hσ]
+
+/-- **An odd function fixed by a translation vanishes at the points whose pairs it swaps**: if
+`γ` fixes the odd function `f` and carries `x` to `σ x`, then `f x = 0`, provided that
+multiplication by `2` is injective on `M`. -/
+theorem apply_eq_zero_of_oddSupportedRep_apply_eq
+    (hσ : ∀ (γ : Γ) (x : X), γ • σ x = σ (γ • x)) (hS : ∀ (γ : Γ), ∀ x ∈ S, γ • x ∈ S)
+    (h2 : IsSMulRegular M (2 : R)) {γ : Γ} {f : oddSupported R M σ S}
+    (hf : oddSupportedRep R M hσ hS γ f = f) {x : X} (hx : γ • x = σ x) :
+    (f : X → M) x = 0 := by
+  refine apply_eq_zero_of_apply_map_eq_of_mem_oddSupported h2 f.property ?_
+  simpa [← hx] using (congrArg (fun g : oddSupported R M σ S ↦ (g : X → M) (σ x)) hf).symm
+
+/-- **The odd functions fixed by translations that swap every pair but one.** Let `T` be a set of
+elements of `Γ` that fix a point `x₀` and such that, for every point `x` of `S` other than `x₀`
+and `σ x₀`, some element of `T` carries `x` to `σ x`. Then, when multiplication by `2` is
+injective on `M`, the odd functions vanishing outside `S` that are fixed by every element of `T`
+are the functions `oddSingle σ x₀ m`: the fixed vectors of the monomial representation are
+supported on the one pair that is not swapped. -/
+theorem forall_oddSupportedRep_apply_eq_iff_exists_oddSingle [DecidableEq X]
+    (hσ : ∀ (γ : Γ) (x : X), γ • σ x = σ (γ • x)) (hS : ∀ (γ : Γ), ∀ x ∈ S, γ • x ∈ S)
+    (h2 : IsSMulRegular M (2 : R)) {T : Set Γ} {x₀ : X} (hfix : ∀ γ ∈ T, γ • x₀ = x₀)
+    (hswap : ∀ x ∈ S, x ≠ x₀ → x ≠ σ x₀ → ∃ γ ∈ T, γ • x = σ x) (f : oddSupported R M σ S) :
+    (∀ γ ∈ T, oddSupportedRep R M hσ hS γ f = f) ↔ ∃ m, (f : X → M) = oddSingle σ x₀ m := by
+  refine ⟨fun hf ↦ ⟨(f : X → M) x₀, funext fun x ↦ ?_⟩, ?_⟩
+  · obtain rfl | hx₀ := eq_or_ne x x₀
+    · obtain h | h := eq_or_ne (σ x) x
+      · -- At a fixed point of `σ` an odd function vanishes.
+        simp [oddSingle_apply, h, apply_eq_zero_of_apply_map_eq_of_mem_oddSupported h2
+          f.property (congrArg (f : X → M) h)]
+      · simp [oddSingle_apply, Pi.single_eq_of_ne h.symm]
+    · obtain rfl | hσx₀ := eq_or_ne x (σ x₀)
+      · simp [oddSingle_apply, Pi.single_eq_of_ne hx₀, apply_map_of_mem_oddSupported f.property]
+      · rw [oddSingle_apply, Pi.single_eq_of_ne hx₀, Pi.single_eq_of_ne hσx₀, sub_zero]
+        by_cases hx : x ∈ S
+        · obtain ⟨γ, hγ, hγx⟩ := hswap x hx hx₀ hσx₀
+          exact apply_eq_zero_of_oddSupportedRep_apply_eq hσ hS h2 (hf γ hγ) hγx
+        · exact apply_eq_zero_of_mem_oddSupported f.property hx
+  · rintro ⟨m, hm⟩ γ hγ
+    obtain ⟨f, hf⟩ := f
+    subst hm
+    exact Subtype.ext <| by rw [oddSupportedRep_apply_oddSingle, hfix γ hγ]
 
 end Representation
 

@@ -42,6 +42,15 @@ automorphisms belong to it, and conjugation by `y` multiplies `X_r` by the sign
 standard automorphisms of the Parker loop belong to it as well
 (`TauCeti.BinaryGolay.toMulAut_mem_shortAut`).
 
+The elements of `Q_x` commuting with an element `r` act on `98280_x` by signs, and for every
+short element `x` other than `r` and `x_{-1} r` one of them negates `X_x`. So, when
+multiplication by `2` is injective on the ring of coefficients, the vectors of `98280_x` fixed by
+a set of automorphisms that fix `r` and include the conjugations by the elements commuting with
+`r` are the vectors `c X_r`, the functions `TauCeti.oddSingle` at `r` with value `c`
+(`TauCeti.BinaryGolay.forall_shortRep_apply_eq_iff_exists_oddSingle`). This is the part in
+`98280_x` of Lemma 2.1 of Höhn and Seysen, which describes the vectors fixed by the centralizer
+of `x_r` in `G_x0` for a short element `r`.
+
 ## Main definitions
 
 * `TauCeti.BinaryGolay.shortElements`: the short elements of `Q_x`.
@@ -58,6 +67,9 @@ standard automorphisms of the Parker loop belong to it as well
   elements.
 * `TauCeti.BinaryGolay.shortRep_conj_apply`: the group `Q_x` acts on `98280_x` by the signs
   `(-1) ^ ⟨v, w⟩`.
+* `TauCeti.BinaryGolay.forall_shortRep_apply_eq_iff_exists_oddSingle`: the vectors of `98280_x`
+  fixed by the centralizer of an element `r` of `Q_x` are the vectors `c X_r`, when
+  multiplication by `2` is injective on the ring of coefficients.
 
 ## References
 
@@ -278,5 +290,45 @@ theorem shortRep_toMulAut_apply (p : standardAut θ) (f : shortModule R θ)
     MulDistribMulAction.toMulEquiv_apply]
 
 end Conj
+
+/-! ### The vectors fixed by the centralizer of an element -/
+
+section Fixed
+
+variable [DecidableEq (DiagonalExtension θ)]
+
+/-- **The vectors of `98280_x` fixed by the centralizer of an element of `Q_x`.** Let `r` be an
+element of `Q_x` and let `T` be a set of automorphisms of `Q_x` preserving the short elements,
+all of which fix `r`, and among which are the conjugations by the elements of `Q_x` commuting
+with `r`. When multiplication by `2` is injective on `R`, the vectors of `98280_x` fixed by every
+automorphism in `T` are exactly Conway's vector `X_r` scaled by the elements `c` of `R`, the
+functions `TauCeti.oddSingle` at `r` with value `c`; when `r` is not short, only the zero
+function among them lies in `98280_x`. For a short element `r` this is the part in `98280_x` of
+the description of the vectors fixed by the centralizer of `x_r` in Conway's group
+`2^{1+24}.Co₁` (Höhn–Seysen, Lemma 2.1). -/
+theorem forall_shortRep_apply_eq_iff_exists_oddSingle (h2 : IsLeftRegular (2 : R))
+    {r : DiagonalExtension θ} {T : Set (shortAut θ)}
+    (hT : ∀ y, Commute y r → (⟨MulAut.conj y, conj_mem_shortAut θ y⟩ : shortAut θ) ∈ T)
+    (hfix : ∀ α ∈ T, (α : MulAut (DiagonalExtension θ)) r = r) (f : shortModule R θ) :
+    (∀ α ∈ T, shortRep R θ α f = f) ↔
+      ∃ c : R, (f : DiagonalExtension θ → R) =
+        oddSingle (DiagonalExtension.ofLoop (-1) * ·) r c := by
+  simp only [shortRep]
+  refine forall_oddSupportedRep_apply_eq_iff_exists_oddSingle _ _ h2.isSMulRegular
+    (fun α hα ↦ by simpa [Subgroup.smul_def] using hfix α hα) (fun x hx hxr hxr' ↦ ?_) f
+  -- A short element is not central, because the class of a minimal vector is not zero.
+  have hxc : x ∉ Subgroup.center (DiagonalExtension θ) := fun hc ↦ by
+    rw [← ker_leechModTwoHom, MonoidHom.mem_ker] at hc
+    rw [mem_shortElements_iff, hc, toAdd_one] at hx
+    have h0 : (0 : QuotSMulTop (2 : ℤ) leechLattice) ∈ leechLattice.normClassesModTwo 0 :=
+      leechLattice.mem_normClassesModTwo.mpr ⟨0, by simp, Submodule.Quotient.mk_zero _⟩
+    exact Set.disjoint_left.mp
+      (disjoint_normClassesModTwo_leechLattice (by norm_num) (by norm_num)) h0 hx
+  -- So some element commuting with `r` conjugates `x` to `x_{-1} * x`.
+  obtain ⟨y, hy, hyx⟩ :=
+    DiagonalExtension.exists_commute_and_mul_mul_inv_eq_ofLoop_neg_one_mul hxc hxr hxr'
+  exact ⟨_, hT y hy, by simpa [Subgroup.smul_def] using hyx⟩
+
+end Fixed
 
 end TauCeti.BinaryGolay
