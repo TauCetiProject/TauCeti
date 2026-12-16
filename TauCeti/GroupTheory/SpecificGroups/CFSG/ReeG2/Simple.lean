@@ -27,8 +27,8 @@ is `H` itself, and that it has order `q³ (q³ + 1) (q - 1)`.
   `(B, N, U)` of `TauCeti.GroupTheory.SpecificGroups.CFSG.ReeG2.TitsSystem`, so the candidate
   group is simple.
 * The centre of `H` is the intersection `Z` of the conjugates of `B`, as for every group with a
-  split Tits system in which the conjugates of `U` generate and `Z` meets `U` trivially
-  (`TauCeti.SplitTitsSystem.center_eq_normalCore_of_normalClosure_eq_top`).
+  Tits system and a subgroup `U` normalized by `B` whose conjugates generate and which `Z` meets
+  trivially (`TauCeti.TitsSystem.center_eq_normalCore_of_normalClosure_eq_top`).
 * An element of `Z` lies in `B` and in `n B n⁻¹`, so it is a torus element `h(t)`; as it is
   central, it commutes with `u(0, 0, 1)`, whose conjugate by `h(t)` is `u(0, 0, t)`, so it is
   trivial. So `Z` and the centre of `H` are trivial, and a perfect group with trivial centre is
@@ -123,18 +123,21 @@ theorem isSimpleGroup_group : IsSimpleGroup d.Group := by
 /-! ### The intersection of the conjugates of the Borel subgroup, and the centre -/
 
 /-- The centre of the Ree fixed-point group is the intersection of the conjugates of the Borel
-subgroup, by the general identity for a group with a split Tits system in which the conjugates
-of the unipotent subgroup generate. Both subgroups are trivial, by
+subgroup, by the general identity for a group with a Tits system in which the conjugates of a
+subgroup normalized by the Borel subgroup generate. Both subgroups are trivial, by
 `TauCeti.ReeG2LieIndex.normalCore_fixedBorelSubgroup_eq_bot` and
 `TauCeti.ReeG2LieIndex.center_fixedPoints_eq_bot`. -/
 private theorem center_fixedPoints_eq_normalCore_fixedBorelSubgroup :
     Subgroup.center d.FixedPoints = d.fixedBorelSubgroup.normalCore := by
-  rw [← titsSystem_subgroupB, ← splitTitsSystem_toTitsSystem]
-  exact d.splitTitsSystem.center_eq_normalCore_of_normalClosure_eq_top
+  rw [← titsSystem_subgroupB]
+  exact d.titsSystem.center_eq_normalCore_of_normalClosure_eq_top
     (by
-      rw [splitTitsSystem_toTitsSystem, titsSystem_subgroupB, splitTitsSystem_subgroupU]
+      rw [titsSystem_subgroupB]
+      exact d.fixedBorelSubgroup_le_normalizer_fixedUnipotentSubgroup)
+    (by
+      rw [titsSystem_subgroupB]
       exact d.normalCore_fixedBorelSubgroup_inf_fixedUnipotentSubgroup)
-    (by rw [splitTitsSystem_subgroupU]; exact d.normalClosure_fixedUnipotentSubgroup_eq_top)
+    d.normalClosure_fixedUnipotentSubgroup_eq_top
 
 /-- **The conjugates of the Borel subgroup of the Ree fixed-point group intersect trivially.** -/
 @[simp]
