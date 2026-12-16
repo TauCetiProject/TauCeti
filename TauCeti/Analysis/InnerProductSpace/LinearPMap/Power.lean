@@ -97,6 +97,9 @@ for a bounded `S`.
 * `LinearPMap.exists_continuousLinearEquiv_eq_negPow_of_negPow_eq`,
   `LinearPMap.negPow_mem_range_iff_of_negPow_eq`: if `A^{-τ}` and `A^{-(σ + τ)}` map `H`
   isomorphically onto normed spaces `X` and `Y`, then `A^{-σ}` maps `X` isomorphically onto `Y`.
+* `LinearPMap.nonneg_and_ker_eq_bot_of_denseRange_negPow`: for any self-adjoint operator with
+  compact resolvent, dense range of `A^{-s}` implies nonnegativity of the quadratic form and,
+  for `s > 0`, triviality of the kernel.
 * `LinearPMap.posPow`: the positive power `A^s`, a self-adjoint operator
   (`LinearPMap.isSelfAdjoint_posPow`) inverse to `A^{-s}`
   (`LinearPMap.posPow_negPow`, `LinearPMap.negPow_posPow`), with `A^1 = A`
@@ -462,6 +465,43 @@ theorem posPow_domain_antitone (hpos : ∀ u : A.domain, 0 ≤ RCLike.re ⟪A u,
   refine ⟨A.negPow hA h (t - s) f, ?_⟩
   simp only [ContinuousLinearMap.coe_coe]
   rw [← mul_apply_eq_comp, ← negPow_add hpos, add_tsub_cancel_of_le hst]
+
+/-- For a self-adjoint operator with compact resolvent, dense range of a Green power forces
+nonnegativity of the quadratic form. A positive exponent also forces the kernel to be trivial.
+The exponent restriction is sharp since the zeroth power of any nonnegative operator is the
+identity, even in the presence of a kernel. -/
+theorem nonneg_and_ker_eq_bot_of_denseRange_negPow {σ : ℝ≥0}
+    (hσd : DenseRange (A.negPow hA h σ)) :
+    (∀ u : A.domain, 0 ≤ RCLike.re ⟪A u, (u : H)⟫_ℂ) ∧ (0 < σ → A.ker = ⊥) := by
+  -- If the Green operator were not nonnegative, its real power would vanish.
+  have hG : 0 ≤ A.greenOperator hA h := by
+    by_contra hG
+    have hz : A.negPow hA h σ = 0 := by
+      rw [negPow_def, CFC.rpow_def, cfc_apply_of_not_predicate _ hG]
+    have hall (f : H) : f = 0 := by
+      refine hσd.induction_on f (isClosed_eq continuous_id continuous_const) fun g ↦ ?_
+      rw [hz, _root_.zero_apply]
+    exact hG (le_of_eq (ContinuousLinearMap.ext fun f ↦ (hall _).symm))
+  have hpos := (greenOperator_nonneg_iff hA h).mp hG
+  refine ⟨hpos, fun hσ ↦ ?_⟩
+  have hnd (n : ℕ) : DenseRange (A.negPow hA h (n * σ)) := by
+    induction n with
+    | zero =>
+      rw [Nat.cast_zero, zero_mul, negPow_zero hpos]
+      exact Function.surjective_id.denseRange
+    | succ n ih =>
+      rw [Nat.cast_succ, add_one_mul, negPow_add hpos]
+      exact ih.comp hσd (ContinuousLinearMap.continuous _)
+  -- A sufficiently high iterate has dense range contained in the range of `G`.
+  obtain ⟨n, hn⟩ := exists_nat_ge (1 / σ)
+  rw [← Submodule.orthogonal_eq_top_iff, Submodule.eq_top_iff']
+  intro f
+  refine (hnd n).induction_on f A.ker.isClosed_orthogonal fun g ↦ ?_
+  have hmem := posPow_domain_antitone (hA := hA) (h := h) hpos
+    ((div_le_iff₀ hσ).1 hn) (negPow_mem_posPow_domain _ g)
+  dsimp only at hmem
+  rw [posPow_domain, negPow_one hpos, range_greenOperator] at hmem
+  exact hmem.2
 
 /-- **The identity power.** `A^0` is defined everywhere and is the identity. -/
 theorem posPow_zero (hpos : ∀ u : A.domain, 0 ≤ RCLike.re ⟪A u, (u : H)⟫_ℂ) :

@@ -237,46 +237,14 @@ theorem classicalPrincipalSymbol_eq_rpow_neg_of_negPow_of_forall_lt_one
   push_cast
   ring
 
-/-- If every smooth function lies in the reduced domain, the Green power has dense range.
-This forces nonnegativity, and for a positive exponent it forces the kernel to vanish. -/
-private theorem nonneg_and_ker_eq_bot_of_forall_toL2_mem_domain_posPow {σ : ℝ≥0}
+/-- If every smooth function lies in the reduced domain, the Green power has dense range. -/
+private theorem denseRange_negPow_of_forall_toL2_mem_domain_posPow {σ : ℝ≥0}
     (hd : ∀ u, ContMDiffMap.toL2 (I := 𝓘(ℝ, CoordinateSpace n)) μ u ∈
       ((𝒜).posPow hA h σ).domain) :
-    (∀ u : (𝒜).domain, 0 ≤ RCLike.re ⟪(𝒜) u, (u : Lp ℂ 2 μ)⟫_ℂ) ∧ (0 < σ → (𝒜).ker = ⊥) := by
-  have hσd : DenseRange ((𝒜).negPow hA h σ) := by
-    refine Dense.mono (Set.range_subset_iff.2 fun u ↦ ?_)
-      (ContMDiffMap.denseRange_toL2 (I := 𝓘(ℝ, CoordinateSpace n)) μ)
-    rw [LinearPMap.posPow_domain] at hd
-    exact hd u
-  -- If the Green operator were not nonnegative, its real power would vanish.
-  have hG : 0 ≤ (𝒜).greenOperator hA h := by
-    by_contra hG
-    have hz : (𝒜).negPow hA h σ = 0 := by
-      rw [LinearPMap.negPow_def, CFC.rpow_def, cfc_apply_of_not_predicate _ hG]
-    have hall (f : Lp ℂ 2 μ) : f = 0 := by
-      refine hσd.induction_on f (isClosed_eq continuous_id continuous_const) fun g ↦ ?_
-      rw [hz, zero_apply]
-    exact hG (le_of_eq (ContinuousLinearMap.ext fun f ↦ (hall _).symm))
-  have hpos := (LinearPMap.greenOperator_nonneg_iff hA h).mp hG
-  refine ⟨hpos, fun hσ ↦ ?_⟩
-  have hnd (n : ℕ) : DenseRange ((𝒜).negPow hA h (n * σ)) := by
-    induction n with
-    | zero =>
-      rw [Nat.cast_zero, zero_mul, LinearPMap.negPow_zero hpos]
-      exact Function.surjective_id.denseRange
-    | succ n ih =>
-      rw [Nat.cast_succ, add_one_mul, LinearPMap.negPow_add hpos]
-      exact ih.comp hσd (ContinuousLinearMap.continuous _)
-  -- A sufficiently high iterate has dense range contained in the range of `G`.
-  obtain ⟨n, hn⟩ := exists_nat_ge (1 / σ)
-  rw [← Submodule.orthogonal_eq_top_iff, Submodule.eq_top_iff']
-  intro f
-  refine (hnd n).induction_on f (𝒜).ker.isClosed_orthogonal fun g ↦ ?_
-  have hmem := LinearPMap.posPow_domain_antitone (hA := hA) (h := h) hpos
-    ((div_le_iff₀ hσ).1 hn) (LinearPMap.negPow_mem_posPow_domain _ g)
-  dsimp only at hmem
-  rw [LinearPMap.posPow_domain, LinearPMap.negPow_one hpos, LinearPMap.range_greenOperator] at hmem
-  exact hmem.2
+    DenseRange ((𝒜).negPow hA h σ) := by
+  rw [LinearPMap.posPow_domain] at hd
+  exact Dense.mono (Set.range_subset_iff.2 hd)
+    (ContMDiffMap.denseRange_toL2 (I := 𝓘(ℝ, CoordinateSpace n)) μ)
 
 /-- **The principal symbols of the positive powers.** Let the realization `A` of `P` be
 self-adjoint with compact resolvent and Green operator `G`. Interpret `A^{-τ}`
@@ -324,8 +292,8 @@ theorem classicalPrincipalSymbol_eq_rpow_of_posPow_of_forall_lt_one
     exact (Real.rpow_pos_of_pos hr (-(τ : ℝ))).ne' <| Complex.ofReal_eq_zero.mp <|
       hSξ.symm.trans (classicalPrincipalSymbol_of_notMem h x ξ)
   have hinj := ContMDiffMap.toL2_injective (I := 𝓘(ℝ, CoordinateSpace n)) μ
-  obtain ⟨hpos, hker⟩ := nonneg_and_ker_eq_bot_of_forall_toL2_mem_domain_posPow hA h
-    (σ := σ) (fun u ↦ (hT u).1)
+  obtain ⟨hpos, hker⟩ := LinearPMap.nonneg_and_ker_eq_bot_of_denseRange_negPow <|
+    denseRange_negPow_of_forall_toL2_mem_domain_posPow hA h (σ := σ) (fun u ↦ (hT u).1)
   rcases eq_zero_or_pos σ with rfl | hσ
   · obtain rfl : T = LinearMap.id := LinearMap.ext fun u ↦ hinj <| by
       rw [LinearPMap.posPow_zero hpos] at hT
