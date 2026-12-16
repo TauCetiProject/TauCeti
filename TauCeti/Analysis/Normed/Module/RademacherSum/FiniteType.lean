@@ -42,6 +42,12 @@ namespace TauCeti
 variable {E : Type*} [SeminormedAddCommGroup E]
   {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
 
+private theorem rademacherSecondMoment_sq_le_of_le {A : ℝ} (hA : 0 ≤ A) (x : ι → E)
+    (h : rademacherSecondMoment x ≤ A * ‖WithLp.toLp 2 x‖) :
+    rademacherSecondMoment x ^ 2 ≤ A ^ 2 * ∑ i, ‖x i‖ ^ 2 := by
+  simpa only [mul_pow, PiLp.norm_sq_eq_of_L2, WithLp.ofLp_toLp] using
+    (sq_le_sq₀ (rademacherSecondMoment_nonneg x) (mul_nonneg hA (norm_nonneg _))).2 h
+
 /-- Type-two bounds at two finite lengths multiply to give the bound at their
 product length. The two index types may be empty. -/
 theorem rademacherSecondMoment_prod_le {A B : ℝ} (hA : 0 ≤ A) (hB : 0 ≤ B)
@@ -56,20 +62,16 @@ theorem rademacherSecondMoment_prod_le {A B : ℝ} (hA : 0 ≤ A) (hB : 0 ≤ B)
         A ^ 2 * ∑ i, ‖∑ j, δ (i, j) • y (i, j)‖ ^ 2 := by
       apply expect_le_expect
       intro δ _
-      have h := sq_le_sq₀ (rademacherSecondMoment_nonneg _)
-        (mul_nonneg hA (norm_nonneg _)) |>.2 (hι (fun i ↦ ∑ j, δ (i, j) • y (i, j)))
-      simpa only [mul_pow, PiLp.norm_sq_eq_of_L2] using h
+      exact rademacherSecondMoment_sq_le_of_le hA _ (hι _)
     _ = A ^ 2 * ∑ i, rademacherSecondMoment (fun j ↦ y (i, j)) ^ 2 := by
       rw [← mul_expect, expect_sum_comm]
       simp_rw [expect_norm_sum_units_smul_row_sq]
     _ ≤ A ^ 2 * ∑ i, B ^ 2 * ∑ j, ‖y (i, j)‖ ^ 2 := by
       gcongr with i
-      have h := sq_le_sq₀ (rademacherSecondMoment_nonneg _)
-        (mul_nonneg hB (norm_nonneg _)) |>.2 (hκ (fun j ↦ y (i, j)))
-      simpa only [mul_pow, PiLp.norm_sq_eq_of_L2] using h
+      exact rademacherSecondMoment_sq_le_of_le hB _ (hκ _)
     _ = _ := by
-      simp only [mul_pow, PiLp.norm_sq_eq_of_L2,
-        Fintype.sum_prod_type, ← mul_sum, mul_assoc]
+      rw [mul_pow, mul_pow, PiLp.norm_sq_eq_of_L2, WithLp.ofLp_toLp]
+      simp only [Fintype.sum_prod_type, ← mul_sum, mul_assoc]
 
 variable (E) in
 /-- The finite type-two constant: the supremum of second moments of `n` vectors
@@ -159,13 +161,12 @@ theorem rademacherTypeConstant_le_iff {n : ℕ} {C : ℝ} (hC : 0 ≤ C) :
       ∀ x : Fin n → E, rademacherSecondMoment x ≤ C * ‖WithLp.toLp 2 x‖ := by
   constructor
   · intro h x
-    let N := ‖WithLp.toLp 2 x‖
     by_cases hN : ‖WithLp.toLp 2 x‖ = 0
     · exact (rademacherSecondMoment_le_sum_norm x).trans (by
-        simpa only [hN, mul_zero] using
+        simpa only [WithLp.ofLp_toLp, hN, mul_zero] using
           PiLp.sum_norm_le_sqrt_card_mul_norm (WithLp.toLp 2 x))
-    have hNpos : 0 < N := lt_of_le_of_ne (norm_nonneg _) (Ne.symm hN)
-    have hunit : ‖WithLp.toLp 2 (fun i ↦ N⁻¹ • x i)‖ ≤ 1 := by
+    have hNpos : 0 < ‖WithLp.toLp 2 x‖ := lt_of_le_of_ne (norm_nonneg _) (Ne.symm hN)
+    have hunit : ‖WithLp.toLp 2 (fun i ↦ ‖WithLp.toLp 2 x‖⁻¹ • x i)‖ ≤ 1 := by
       rw [← Pi.smul_def, WithLp.toLp_smul]
       exact norm_inv_norm_smul_le_one (WithLp.toLp 2 x)
     have ht := (rademacherSecondMoment_le_typeConstant _ hunit).trans h
