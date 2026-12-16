@@ -139,11 +139,8 @@ theorem continuous_dualColumnSq (l : ℕ) :
     Continuous (dualColumnSq (ϱ := ϱ) (T := T) l) := by
   have he (i j : SplitIndex ϱ μ) : Continuous fun g : unitaryGroupOf (splitGram ϱ T) ↦
       g.val.val i j := (unitaryGroupOf.continuous_val (A := splitGram ϱ T)).matrix_elem i j
-  rw [show dualColumnSq (ϱ := ϱ) (T := T) l = fun g ↦ ∑ b : Fin ϱ with b.val < l,
-      (∑ i : SplitIndex ϱ μ with b.val < splitFloor i, ‖g.val.val i (.inr (.inr b))‖ ^ 2 +
-        (g.val.val (.inl b) (.inr (.inr b))).im ^ 2) by
-    ext g
-    rw [dualColumnSq, prefixSum_def]]
+  unfold dualColumnSq
+  simp_rw [prefixSum_def]
   exact continuous_finsetSum _ fun b _ ↦
     (continuous_finsetSum _ fun i _ ↦ (he i _).norm.pow 2).add
       ((Complex.continuous_im.comp (he _ _)).pow 2)
@@ -209,13 +206,12 @@ theorem _root_.Matrix.IsHermitian.dualColumnSq_mul_floorHeisenbergParam (hT : T.
         _ (fun i ↦ by simp only [mem_filter, mem_univ, true_and]; omega)]
     exact congrArg (· + _) (sum_congr rfl fun i _ ↦ by
       rw [hrow i (by have := i.property; omega), hcol_free])
-  · rw [prefixSum_def, prefixSum_def]
-    refine sum_congr rfl fun b hb ↦ ?_
+  · refine prefixSum_congr fun b hb ↦ ?_
     have hfix : n.val.val *ᵥ Pi.single (.inr (.inr b)) 1 = Pi.single (.inr (.inr b)) 1 :=
       Matrix.mulVec_single_one_eq_single_one_iff.2 fun i ↦
         (mem_floorFixingSubgroup ϱ T).1
           (mem_floorUnipotent.1 (floorHeisenbergParam_mem_floorUnipotent hT a p)).1 i _
-          (by rw [besselFloor_eStar]; exact (mem_filter.1 hb).2)
+          (by rw [besselFloor_eStar]; exact hb)
     simp only [hcol, hfix, mulVec_single_one, col_apply]
 
 /-- **The Gaussian `dualColumnGaussian l` has integral one against `η_0 ∗ₘ ⋯ ∗ₘ η_{l-1}`**: it

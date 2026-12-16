@@ -33,16 +33,22 @@ theorem mulVec_apply_of_mem_unipotentBelow {l : ℕ} {ν : unitaryGroupOf (split
   -- Outside the rows `e_c`, `c < l`, row `i` has collapsed level at least `ϱ`, while the support
   -- of `w` has collapsed level at most `ϱ`, so row `i` of `ν` agrees with `1` on the support.
   have hi_lvl : ϱ ≤ if besselFloor i < l then splitLevel i else ϱ := by
-    rcases i with c | (x | x) | c <;> simp only [besselFloor_inl, besselFloor_x, besselFloor_z,
-      besselFloor_eStar, splitLevel_inl, splitLevel_middle, splitLevel_eStar] <;> split_ifs <;>
-      first | omega | exact absurd rfl (hi c (by omega))
+    split_ifs with hfi
+    · by_contra hlt
+      obtain ⟨c, rfl⟩ := exists_eq_inl_of_splitLevel_lt (not_le.1 hlt) le_rfl
+      rw [besselFloor_inl] at hfi
+      exact hi c hfi rfl
+    · exact le_rfl
   have hrow (j : BesselIndex ϱ κ) : ν.val.val i j * w j = (1 : Matrix _ _ R) i j * w j := by
     by_cases hj : w j = 0
     · rw [hj, mul_zero, mul_zero]
     have hj_lvl : (if besselFloor j < l then splitLevel j else ϱ) ≤ ϱ := by
-      rcases j with c | (x | x) | c <;> simp only [besselFloor_inl, besselFloor_x, besselFloor_z,
-        besselFloor_eStar, splitLevel_inl, splitLevel_middle, splitLevel_eStar] <;> split_ifs <;>
-        first | omega | exact absurd (hw c (by omega)) hj
+      split_ifs with hfj
+      · by_contra hlt
+        obtain ⟨c, rfl⟩ := exists_eq_eStar_of_lt_splitLevel (not_le.1 hlt)
+        rw [besselFloor_eStar] at hfj
+        exact hj (hw c hfj)
+      · exact le_rfl
     rw [mem_unipotentBelow.1 hν i j (hj_lvl.trans hi_lvl)]
   calc (ν.val.val *ᵥ w) i = ∑ j, ν.val.val i j * w j := Matrix.mulVec_apply_eq_sum _ _ _
     _ = ∑ j, (1 : Matrix _ _ R) i j * w j := Finset.sum_congr rfl fun j _ ↦ hrow j
