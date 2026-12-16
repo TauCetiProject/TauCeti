@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.SimplicialSet.HornColimits
-public import TauCeti.CategoryTheory.Monoidal.Closed.PullbackHom
 public import Mathlib.AlgebraicTopology.SimplicialSet.SubcomplexColimits
+public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.PullbackObjObj
+public import Mathlib.CategoryTheory.Monoidal.Closed.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.Cylinder
 public import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.PushoutProduct
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy
@@ -188,26 +189,32 @@ theorem exists_homotopy_of_rlp_pullbackObjObjπ {A B : SSet.{u}} {i : A ⟶ B} {
     ∃ H : Homotopy f g, H.h ≫ p = fst B Δ[1] ≫ f ≫ p := by
   let a := curry (fst B Δ[0] ≫ f)
   let b := curry (fst B Δ[0] ≫ g)
-  have he : a ≫ P.π = b ≫ P.π := by
+  -- Express the comparison in the curried hom so its source matches the codomain of curry.
+  let π : (ihom B).obj X ⟶ P.pt := P.π
+  let π₁ : P.pt ⟶ (ihom A).obj X := P.fst
+  let π₂ : P.pt ⟶ (ihom B).obj Y := P.snd
+  have hfst : π ≫ π₁ = (pre i).app X := P.π_fst
+  have hsnd : π ≫ π₂ = (ihom B).map p := P.π_snd
+  have he : a ≫ π = b ≫ π := by
     refine P.hom_ext ?_ ?_
-    · rw [Functor.PullbackObjObj.comp_π_ihom_fst, Functor.PullbackObjObj.comp_π_ihom_fst]
+    · change (a ≫ π) ≫ π₁ = (b ≫ π) ≫ π₁
+      simp only [Category.assoc, hfst]
       simp only [a, b, curry_pre_app, whiskerRight_fst_assoc]
       exact congrArg (fun h : A ⟶ X ↦ curry (fst A Δ[0] ≫ h)) hi
-    · rw [Functor.PullbackObjObj.comp_π_ihom_snd, Functor.PullbackObjObj.comp_π_ihom_snd]
+    · change (a ≫ π) ≫ π₂ = (b ≫ π) ≫ π₂
+      simp only [Category.assoc, hsnd]
       simp only [a, b, ← curry_natural_right, Category.assoc]
       exact congrArg (fun h : B ⟶ Y ↦ curry (fst B Δ[0] ≫ h)) hp
   -- Keep the codomain of the curried maps explicit for the homotopy uncurrying lemmas.
   obtain ⟨H, hH⟩ := exists_homotopy_of_rlp_monomorphisms
-    (X := (ihom B).obj X) (p := P.π) hP a b he
+    (X := (ihom B).obj X) (p := π) hP a b he
   let K := H.uncurry.precomp (lift (𝟙 B) (stdSimplex.isTerminalObj₀.from B))
   refine ⟨.mk' K.h ?_ ?_, ?_⟩
   · simp only [K.h₀, a, uncurry_curry, lift_fst_assoc, Category.id_comp]
   · simp only [K.h₁, b, uncurry_curry, lift_fst_assoc, Category.id_comp]
   · have e : H.h ≫ (ihom B).map p = fst _ _ ≫ a ≫ (ihom B).map p := by
-      have eq := congrArg (· ≫ P.snd) hH
-      rw [Functor.PullbackObjObj.comp_π_ihom_snd, Category.assoc (fst _ _),
-        Functor.PullbackObjObj.comp_π_ihom_snd] at eq
-      exact eq
+      have eq := congrArg (· ≫ π₂) hH
+      simpa only [Category.assoc, hsnd] using eq
     have hu : uncurry H.h ≫ p = uncurry (fst _ _ ≫ a) ≫ p := by
       rw [← uncurry_natural_right, e, ← Category.assoc, uncurry_natural_right]
     simp only [K, Homotopy.mk'_h, Homotopy.precomp_h, Homotopy.uncurry_h, Category.assoc, hu]
