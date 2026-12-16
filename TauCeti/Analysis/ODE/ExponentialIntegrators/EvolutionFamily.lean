@@ -217,6 +217,17 @@ theorem IsEvolutionFamily.intervalIntegrable_smul_apply_const (hU : IsEvolutionF
   hb.smul_continuousOn ((hU.continuousOn_right t w).mono
     (by rw [uIcc_of_le hst]; exact Icc_subset_Iic_self))
 
+/-- The variation-of-constants integrand of a frozen vector `w` is interval integrable on every
+step `[t, t + h]` inside `[a, c]`. -/
+theorem IsEvolutionFamily.intervalIntegrable_smul_apply_frozen (hU : IsEvolutionFamily U)
+    {b : ℝ → ℝ} {a c t h : ℝ} (hb : IntervalIntegrable b volume a c) (hat : a ≤ t) (hh : 0 ≤ h)
+    (hc : t + h ≤ c) (w : E) :
+    IntervalIntegrable (fun r ↦ b r • U (t + h) r w) volume t (t + h) := by
+  have hth : t ≤ t + h := le_add_of_nonneg_right hh
+  refine hU.intervalIntegrable_smul_apply_const (hb.mono_set ?_) hth w
+  rw [uIcc_of_le (hat.trans (hth.trans hc)), uIcc_of_le hth]
+  exact Icc_subset_Icc hat hc
+
 /-- **The discrete variation-of-constants formula.** For an evolution family `U`, times
 `t 0 ≤ t 1 ≤ ⋯ ≤ t n` and any vectors `e 0, …, e n`,
 `e n = U (t n) (t 0) (e 0) + ∑ k < n, U (t n) (t (k + 1)) (e (k + 1) - U (t (k + 1)) (t k) (e k))`:

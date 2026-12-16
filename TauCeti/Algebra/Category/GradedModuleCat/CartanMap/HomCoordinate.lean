@@ -49,8 +49,14 @@ vanish).
 
 * `TauCeti.gradedHomShiftCoordinate_of`: on an object class `[P]`, the functional evaluates to
   `gradedDimension k (fun j => P ⟶ M{j})`.
+* `CategoryTheory.Iso.gradedHomShiftCoordinate_congr` and
+  `TauCeti.gradedHomShiftCoordinate_shiftObj`: the functional depends only on `M` up to
+  isomorphism, and shifting `M` by `n` multiplies it by `q⁻ⁿ`.
 * `TauCeti.gradedHomShiftCoordinate_gradedIdempotentProjective`: on `[A f]` for a degree-zero
   idempotent `f`, the functional evaluates to `bar(gdim(f • M))`.
+* `TauCeti.subsingleton_hom_shiftObj_of_coeff_repr_eq_zero`: if the degree-`p` coefficient of
+  every projective coordinate of `P` vanishes, so do all maps `P ⟶ M{p}` to shifts of a
+  finite-dimensional degree-zero target.
 * `TauCeti.gradedHomShiftCoordinate_eq_mul_repr`: for a finite-dimensional graded module `M` with
   `gdim(eⱼ • M) = 0` for every `j ≠ i`, `gradedHomShiftCoordinate M x = bar(gdim(eᵢ • M)) · xᵢ`.
 * `TauCeti.gradedDimension_hom_shiftObj_eq_mul_repr`: for a finite graded projective `P` and a
@@ -177,6 +183,29 @@ theorem gradedHomShiftCoordinate_gradedIdempotentProjective (M : GradedModuleCat
   rw [coeff_gradedDimension, invert_apply,
     GradedModuleCat.finrank_hom_ofIdeal_span_singleton_shiftObj hf hf₀ hI]
 
+/-- **Isomorphic modules have the same graded Hom-dimension coordinate.** -/
+theorem _root_.CategoryTheory.Iso.gradedHomShiftCoordinate_congr {M M' : GradedModuleCat.{uA} 𝒜}
+    [Module.Finite k M] [Module.Finite k M'] (e : M ≅ M') :
+    gradedHomShiftCoordinate M = gradedHomShiftCoordinate M' :=
+  LaurentK0.hom_ext _ fun P ↦ by
+    rw [gradedHomShiftCoordinate_of, gradedHomShiftCoordinate_of]
+    exact gradedDimension_equiv _ fun j ↦
+      Linear.homCongr k (Iso.refl P.obj) ((GradedModuleCat.shiftFunctor j).mapIso e)
+
+/-- **Shifting the module by `n` multiplies the graded Hom-dimension coordinate by `q⁻ⁿ`**, since
+`Hom(P, M{n}{j}) = Hom(P, M{n + j})`. -/
+@[simp]
+theorem gradedHomShiftCoordinate_shiftObj (M : GradedModuleCat.{uA} 𝒜) [Module.Finite k M]
+    (n : ℤ) (x : LaurentK0.{uA} (gradedFiniteProjectiveModulesExactStructure 𝒜)) :
+    gradedHomShiftCoordinate (M.shiftObj n) x = T (-n) * gradedHomShiftCoordinate M x := by
+  rw [← smul_eq_mul, ← LinearMap.smul_apply]
+  refine LinearMap.congr_fun (LaurentK0.hom_ext _ fun P ↦ ?_) x
+  rw [LinearMap.smul_apply, gradedHomShiftCoordinate_of, gradedHomShiftCoordinate_of, smul_eq_mul,
+    ← gradedDimension_reindex_add _ n]
+  exact gradedDimension_equiv _ fun j ↦
+    Linear.homCongr k (Iso.refl P.obj) ((GradedModuleCat.shiftFunctorAddIso 𝒜 n j).app M ≪≫
+      eqToIso (congrArg M.shiftObj (add_comm n j)))
+
 section Basis
 
 variable {I : Type uI} {e : I → A} (he : ∀ i, IsIdempotentElem (e i)) (he₀ : ∀ i, e i ∈ 𝒜 0)
@@ -184,6 +213,30 @@ variable {I : Type uI} {e : I → A} (he : ∀ i, IsIdempotentElem (e i)) (he₀
     (LaurentK0.{uA} (gradedFiniteProjectiveModulesExactStructure 𝒜)))
   (hbP : ∀ i, bP i = LaurentK0.of.{uA} _
     (gradedIdempotentProjective (he i) (he₀ i)))
+
+include hbP in
+/-- If every projective coordinate of `P` has zero coefficient in degree `p`, then all graded
+maps from `P` to the shift `M{p}` of a finite-dimensional degree-zero module vanish.
+The target can have nonzero dimension at any number of idempotents. -/
+theorem subsingleton_hom_shiftObj_of_coeff_repr_eq_zero
+    (P : (gradedFiniteProjectiveModules 𝒜).FullSubcategory)
+    (M : GradedModuleCat.{uA} 𝒜) [Module.Finite k M]
+    (hM : ∀ q, q ≠ 0 → M.grading.piece q = ⊥) (p : ℤ)
+    (hp : ∀ i, (bP.repr (LaurentK0.of.{uA} _ P) i).coeff p = 0) :
+    Subsingleton (P.obj ⟶ M.shiftObj p) := by
+  let x := LaurentK0.of.{uA} (gradedFiniteProjectiveModulesExactStructure 𝒜) P
+  have hterm (i : I) : (bP.repr x i • gradedHomShiftCoordinate M (bP i)).coeff p = 0 := by
+    rw [hbP i, gradedHomShiftCoordinate_gradedIdempotentProjective,
+      GradedModuleCat.smulGradedDimension_eq_C_of_concentrated _ _ hM, invert_C]
+    rw [smul_eq_mul, mul_comm, coeff_C_mul, hp i, mul_zero]
+  have hcoeff : (gradedHomShiftCoordinate M x).coeff p = 0 := by
+    rw [← bP.linearCombination_repr x, Finsupp.apply_linearCombination]
+    simp only [Finsupp.linearCombination_apply, AddMonoidAlgebra.coeff_finsuppSum,
+      Finsupp.sum_apply, Function.comp_apply]
+    exact Finset.sum_eq_zero fun i _ ↦ hterm i
+  have := (GradedModuleCat.hasFiniteLaurentSupport_hom_shiftObj P.obj M).finiteDimensional p
+  rw [gradedHomShiftCoordinate_of, coeff_gradedDimension, Int.natCast_eq_zero] at hcoeff
+  exact (Module.finrank_zero_iff (R := k)).mp hcoeff
 
 include hbP in
 /-- **Evaluating `gradedHomShiftCoordinate M` in an idempotent projective basis.** For a

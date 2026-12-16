@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Clique
+public import Mathlib.Data.Fin.VecNotation
 public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
-import Mathlib.Data.Fin.VecNotation
 import Mathlib.Data.Fintype.CardEmbedding
 import Mathlib.Data.Fintype.Perm
 import TauCeti.Combinatorics.SimpleGraph.Subgraph
@@ -54,6 +54,9 @@ complete graph on `V` is injective, and its image is a `card V`-clique; each cli
 * `SimpleGraph.labelledCopyCount_top` and `SimpleGraph.card_top_hom` count the copies of, and the
   homomorphisms from, a complete graph by the cliques of the host.
 * `SimpleGraph.card_top_fin_two_hom` counts the homomorphisms from `K₂` by the edges of the host.
+* `SimpleGraph.topFinThreeHomEquiv` identifies the homomorphisms from `K₃` with the ordered
+  triangles `x ~ y ~ z ~ x` of the host, and `SimpleGraph.card_adj_triples` counts these as six
+  times the triangles.
 
 Both copy counts depend only on the host up to isomorphism, and the copies inside an induced
 subgraph `G.induce s` are the copies in `G` whose vertices lie in `s`.
@@ -281,6 +284,46 @@ theorem card_top_fin_two_hom (G : SimpleGraph W) [DecidableRel G.Adj] :
     exacts [(h rfl).elim, d.adj, d.adj.symm, (h rfl).elim]
   · ext i
     fin_cases i <;> rfl
+
+omit [Fintype W] in
+/-- The homomorphisms from `K₃` to `G` are the ordered triangles of `G`: the triples
+`x ~ y ~ z ~ x`, read off as the images of `0`, `1` and `2`. -/
+def topFinThreeHomEquiv (G : SimpleGraph W) :
+    ((⊤ : SimpleGraph (Fin 3)) →g G) ≃
+      {p : W × W × W // G.Adj p.1 p.2.1 ∧ G.Adj p.2.1 p.2.2 ∧ G.Adj p.2.2 p.1} where
+  toFun φ := ⟨(φ 0, φ 1, φ 2), φ.map_rel (by decide), φ.map_rel (by decide),
+    φ.map_rel (by decide)⟩
+  invFun p := ⟨![p.val.1, p.val.2.1, p.val.2.2], fun {i j} h => by
+    obtain ⟨h₁, h₂, h₃⟩ := p.property
+    fin_cases i <;> fin_cases j <;> simp_all [adj_comm]⟩
+  left_inv φ := by
+    ext i
+    fin_cases i <;> simp
+  right_inv p := by simp
+
+omit [Fintype W] in
+/-- `topFinThreeHomEquiv` sends a homomorphism to its images of `0`, `1` and `2`. -/
+@[simp]
+theorem topFinThreeHomEquiv_apply_coe (G : SimpleGraph W) (φ : (⊤ : SimpleGraph (Fin 3)) →g G) :
+    (G.topFinThreeHomEquiv φ : W × W × W) = (φ 0, φ 1, φ 2) := by
+  simp [topFinThreeHomEquiv]
+
+omit [Fintype W] in
+/-- The inverse of `topFinThreeHomEquiv` sends `0`, `1` and `2` to the entries of the triple. -/
+@[simp]
+theorem topFinThreeHomEquiv_symm_apply_apply (G : SimpleGraph W)
+    (p : {p : W × W × W // G.Adj p.1 p.2.1 ∧ G.Adj p.2.1 p.2.2 ∧ G.Adj p.2.2 p.1}) :
+    ⇑(G.topFinThreeHomEquiv.symm p) = ![p.val.1, p.val.2.1, p.val.2.2] := by
+  simp [topFinThreeHomEquiv]
+
+/-- The ordered triangles `x ~ y ~ z ~ x` of `G` number six times its triangles: each triangle
+is traversed from `3` starting vertices in `2` directions. -/
+theorem card_adj_triples [DecidableEq W] (G : SimpleGraph W) [DecidableRel G.Adj] :
+    Fintype.card {p : W × W × W // G.Adj p.1 p.2.1 ∧ G.Adj p.2.1 p.2.2 ∧ G.Adj p.2.2 p.1} =
+      6 * #(G.cliqueFinset 3) := by
+  rw [← Nat.card_eq_fintype_card, ← Nat.card_congr G.topFinThreeHomEquiv, card_top_hom,
+    Fintype.card_fin]
+  simp [Nat.factorial]
 
 /-! ### Copies in isomorphic hosts and in induced subgraphs -/
 

@@ -21,6 +21,8 @@ No condition on the restriction of `σ` to `K = ℚ(√-d)` is needed.
   `(L', t', σ a₁)` is a CM lattice.
 * `PeriodPair.IsCMLattice.exists_of_g₂_g₃`: the statement above.
 * `PeriodPair.IsCMLattice.exists_galConjugate`: such a CM lattice `(L', t', σ a₁)` exists.
+* `PeriodPair.IsCMLattice.leftOrder_eq_of_galConjugate`: Galois-conjugate CM lattices have the
+  same multiplier ring `leftOrder`.
 
 ## Proof
 
@@ -84,5 +86,31 @@ theorem exists_galConjugate (hC : L.IsCMLattice d t a₁) (hd : d % 8 = 7) (σ :
   obtain ⟨L', -, -, hg₂, hg₃⟩ := hC.isNormalizedPointed.exists_galConjugate (σ : ℂ →+* ℂ)
   obtain ⟨t', h'⟩ := hC.exists_of_g₂_g₃ hd σ hg₂ hg₃
   exact ⟨L', t', h', hg₂, hg₃⟩
+
+/-- For a CM lattice `(L, t, a₁)` with `d ≡ 7 mod 8` and a normalised pointed lattice
+`(L', t', σ a₁)` for a field automorphism `σ` of `ℂ`, every multiplier of `L.lattice` is a
+multiplier of `L'.lattice`. -/
+private theorem leftOrder_le_of_galConjugate {t' : ℂ} (hC : L.IsCMLattice d t a₁) (hd : d % 8 = 7)
+    (σ : ℂ ≃+* ℂ) (h' : L'.IsNormalizedPointed t' (σ a₁)) :
+    L.lattice.leftOrder ≤ L'.lattice.leftOrder := by
+  intro a ha
+  have hmem : σ.symm a ∈ L.lattice.leftOrder :=
+    L.map_mem_leftOrder_lattice (σ := (σ.symm : ℂ →+* ℂ)) ha
+  refine Submodule.mem_leftOrder_iff.mpr fun l hl ↦ ?_
+  obtain ⟨deg, hdeg⟩ := ZLattice.exists_isIsogeny L.lattice (a := σ.symm a)
+    (Set.smul_set_subset_iff.mpr fun _ hl ↦ Submodule.mem_leftOrder_iff.mp hmem _ hl)
+  simpa only [RingEquiv.apply_symm_apply] using
+    hC.conjugate_mul_mem hC hd hdeg σ h' h' hl
+
+/-- For a CM lattice `(L, t, a₁)` with `d ≡ 7 mod 8` and a normalised pointed lattice
+`(L', t', σ a₁)` for a field automorphism `σ` of `ℂ`, the two lattices have the same multiplier
+ring `leftOrder`. -/
+theorem leftOrder_eq_of_galConjugate {t' : ℂ} (hC : L.IsCMLattice d t a₁) (hd : d % 8 = 7)
+    (σ : ℂ ≃+* ℂ) (h' : L'.IsNormalizedPointed t' (σ a₁)) :
+    L.lattice.leftOrder = L'.lattice.leftOrder := by
+  have hC' : L'.IsCMLattice d t' (σ a₁) := hC.of_isNormalizedPointed_map hd σ h'
+  have hnp : L.IsNormalizedPointed t (σ.symm (σ a₁)) := by simpa using hC.isNormalizedPointed
+  exact le_antisymm (hC.leftOrder_le_of_galConjugate hd σ h')
+    (hC'.leftOrder_le_of_galConjugate hd σ.symm hnp)
 
 end PeriodPair.IsCMLattice
