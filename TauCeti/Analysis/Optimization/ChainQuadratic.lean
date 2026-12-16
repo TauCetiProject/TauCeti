@@ -31,13 +31,14 @@ coordinates decrease linearly from `k/(k + 1)` to `1/(k + 1)` and vanish from in
 `k ≤ p`, the chain quadratics of levels `p` and `k` agree on a vector that vanishes from coordinate
 `k` on. Its gradient at a vector supported in the first `i` coordinates is supported in the first
 `i + 1` coordinates, so a span method started at `0` reaches at most one
-new coordinate per step. On a vector supported in the first `k` coordinates every chain quadratic
-is at least `L/8 (-1 + 1/(k + 1))`, which for `1 ≤ k ≤ n` is the minimum of the one of level `k`;
-for the level `2k + 1` this gives an optimality gap of at least `L / (16 (k + 1))` and a squared
-distance to the minimizer of at least `1/8` of its squared norm. These are the ingredients of the
-lower complexity bounds for smooth convex optimization. A span method for a rescaled function
-`y ↦ c f (a • (y - b))` gives, after the same affine change of variable, a span method for `f`,
-which moves a lower bound proved at the origin to any starting point.
+new coordinate per step. For `L ≥ 0`, on a vector supported in the first `k` coordinates every
+chain quadratic is at least `L/8 (-1 + 1/(k + 1))`, which for `1 ≤ k ≤ n` is the minimum of the
+one of level `k`; for the level `2k + 1` this gives an optimality gap of at least
+`L / (16 (k + 1))` and a squared distance to the minimizer of at least `1/8` of its squared norm.
+These are the ingredients of the lower complexity bounds for smooth convex optimization. A span
+method for a rescaled function `y ↦ c f (a • (y - b))` gives, after the same affine change of
+variable, a span method for `f`, which moves a lower bound proved at the origin to any starting
+point.
 
 The proofs write the chain quadratic as the least-squares objective
 `L/4 (½ ‖D x - b‖² - ½)` of the difference map `D : ℝⁿ → ℝᵏ⁺¹`,
@@ -69,12 +70,12 @@ The proofs write the chain quadratic as the least-squares objective
   and `‖chainMinimizer n k‖² ≤ (k + 1)/3`.
 * `TauCeti.chainCoord_eq_zero_of_isSpanFirstOrder`: a span method started at `0` on a chain
   quadratic has `x k` supported in the first `k` coordinates.
-* `TauCeti.le_chainQuadratic_of_chainCoord_eq_zero`: on a vector supported in the first `k`
-  coordinates every chain quadratic is at least `L/8 (-1 + 1/(k + 1))`.
+* `TauCeti.le_chainQuadratic_of_chainCoord_eq_zero`: for `L ≥ 0`, on a vector supported in the
+  first `k` coordinates every chain quadratic is at least `L/8 (-1 + 1/(k + 1))`.
 * `TauCeti.div_le_chainQuadratic_sub_chainQuadratic_chainMinimizer` and
   `TauCeti.norm_chainMinimizer_sq_le_eight_mul_norm_sub_sq`: for `2k + 1 ≤ n` and `y` supported
   in the first `k` coordinates, the chain quadratic of level `2k + 1` exceeds its minimum by at
-  least `L / (16 (k + 1))` at `y`, and `‖x⋆‖² ≤ 8 ‖y - x⋆‖²` for its minimizer `x⋆`.
+  least `L / (16 (k + 1))` at `y` if `L ≥ 0`, and `‖x⋆‖² ≤ 8 ‖y - x⋆‖²` for its minimizer `x⋆`.
 
 ## References
 
