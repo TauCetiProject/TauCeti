@@ -8,6 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Invariants
 public import TauCeti.RepresentationTheory.Smooth.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.Basic
+import TauCeti.RepresentationTheory.Subrepresentation
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
 /-!
@@ -361,10 +362,8 @@ theorem IntertwiningMap.map_completedSMul [IsSmooth σ] (f : ρ.IntertwiningMap 
 representation of a compact group is stable under the action of the completed group algebra. -/
 theorem completedSMul_mem (S : Subrepresentation ρ) (x : completedGroupAlgebra R Γ) {v : V}
     (hv : v ∈ S) : ρ.completedSMul x v ∈ S := by
-  have h := (⟨S.toSubmodule.subtype, fun _ ↦ LinearMap.ext fun _ ↦
-    (Subrepresentation.toRepresentation_apply_coe.mp rfl).symm⟩ :
-      S.toRepresentation.IntertwiningMap ρ).map_completedSMul x ⟨v, hv⟩
-  simp only [IntertwiningMap.coe_mk, Submodule.subtype_apply] at h
+  have h := S.subtype.map_completedSMul x ⟨v, hv⟩
+  simp only [Subrepresentation.coe_subtype] at h
   exact h ▸ Submodule.coe_mem _
 
 end Smooth
