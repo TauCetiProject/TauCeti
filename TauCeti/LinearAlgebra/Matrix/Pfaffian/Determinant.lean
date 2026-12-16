@@ -8,16 +8,21 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Pfaffian.Congruence
 import Mathlib.RingTheory.MvPolynomial.Basic
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Data.Nat.Choose.Basic
 import TauCeti.LinearAlgebra.Matrix.Alternating.Basic
+import TauCeti.LinearAlgebra.Matrix.Determinant.FromBlocks
 import TauCeti.LinearAlgebra.Matrix.Pfaffian.Block
 
 /-!
 # Cayley's Pfaffian identity
 
-The square of the Pfaffian of an alternating matrix is its determinant. The proof uses
-congruence to turn the block diagonal matrix with blocks `A` and `-A` into an off-diagonal
-block matrix. This first gives the identity for a generic alternating matrix over an integer
-polynomial ring, where the powers of two introduced by the congruence can be cancelled.
+For a matrix with `Aᵀ = -A` and zero diagonal over a commutative ring, the square of its
+Pfaffian is its determinant. Thus its Pfaffian is a unit if and only if its determinant is a unit.
+Over a reduced ring they also vanish simultaneously.
+
+The proof uses congruence to turn the block diagonal matrix with blocks `A` and `-A` into an
+off-diagonal block matrix. This gives the identity for a generic alternating matrix over an
+integer polynomial ring, where the powers of two introduced by congruence can be cancelled.
 Specializing the indeterminates gives the identity over every commutative ring.
 -/
 
@@ -30,14 +35,6 @@ namespace Matrix
 
 variable {α R : Type*} [CommRing R] [LinearOrder α] [Fintype α]
 
-private lemma neg_one_pow_two_mul_sub_one_div_two (k : ℕ) :
-    (-1 : ℤ) ^ (2 * k * (2 * k - 1) / 2) = (-1) ^ k := by
-  rcases k with _ | k
-  · simp
-  · have hsucc : 2 * (k + 1) - 1 = 2 * k + 1 := by omega
-    have hmul : 2 * (k + 1) * (2 * k + 1) = (k + 1) * (2 * k + 1) * 2 := by ring
-    rw [hsucc, hmul, Nat.mul_div_cancel _ two_pos, pow_mul', Odd.neg_one_pow ⟨k, by ring⟩]
-
 private lemma fromBlocks_one_det_and_mul {m : ℕ} {R : Type*} [CommRing R]
     (A : Matrix (Fin m) (Fin m) R) (hAs : Aᵀ = -A) :
     let Q : Matrix (Fin m ⊕ Fin m) (Fin m ⊕ Fin m) R := fromBlocks 1 1 1 (-1)
@@ -45,18 +42,11 @@ private lemma fromBlocks_one_det_and_mul {m : ℕ} {R : Type*} [CommRing R]
     Q.det = (-2 : R) ^ m ∧ Qᵀ * D * Q = fromBlocks 0 ((2 : R) • A) (-((2 : R) • A)ᵀ) 0 := by
   intro Q D
   refine ⟨?_, ?_⟩
-  · have h22 : (-1 : Matrix (Fin m) (Fin m) R) + -1 = (-2 : R) • 1 := Matrix.ext fun i j ↦ by
-      by_cases h : i = j
-      · simp [h]; ring
-      · simp [h]
-    have htri : fromBlocks (1 : Matrix (Fin m) (Fin m) R) 0 (-1) 1 * Q =
-        fromBlocks 1 1 0 ((-2 : R) • 1) := by
-      simp only [Q, fromBlocks_multiply, Matrix.mul_one, Matrix.one_mul, neg_one_mul,
-        Matrix.zero_mul, add_zero, neg_add_cancel, h22]
-    have hmul := congrArg Matrix.det htri
-    rw [det_mul, det_fromBlocks_zero₁₂, det_fromBlocks_zero₂₁, det_one, one_mul, one_mul,
-      det_smul, det_one, Fintype.card_fin] at hmul
-    simpa [smul_eq_mul, mul_one] using hmul
+  · have hblock : (1 : Matrix (Fin m) (Fin m) R) * (-1) - 1 * 1 = (-2 : R) • 1 := by
+      rw [Matrix.one_mul, Matrix.one_mul, neg_smul, two_smul, neg_add_rev, sub_eq_add_neg]
+    dsimp only [Q]
+    rw [det_fromBlocks_of_commute (Commute.refl _), hblock, det_smul, det_one,
+      Fintype.card_fin, mul_one]
   · simp only [Q, D, fromBlocks_transpose, fromBlocks_multiply, transpose_one, transpose_neg,
       Matrix.mul_one, Matrix.one_mul, neg_one_mul, mul_neg, mul_zero, add_zero, zero_add]
     refine Matrix.ext fun i j ↦ ?_
@@ -89,21 +79,24 @@ private theorem pfaffian_sq_even_generic (k : ℕ) :
       simp only [D, fromBlocks_apply₁₁, fromBlocks_apply₂₂, Matrix.neg_apply, A₀,
         genericAlternating, ofStrictUpper_apply_diag, neg_zero]
   obtain ⟨hQdet, hQDQ⟩ := fromBlocks_one_det_and_mul A₀ hAs
+  have hhalf : (2 * k) / 2 = k := by omega
+  have hoff : ((fromBlocks 0 ((2 : S) • A₀) (-((2 : S) • A₀)ᵀ) 0).submatrix
+      ofLex ofLex).pfaffian = (-1 : S) ^ k * ((2 : S) ^ (2 * k) * A₀.det) := by
+    rw [pfaffian_fromBlocks_offDiagonal, det_smul, Fintype.card_fin,
+      ← Nat.choose_two_right, Nat.neg_one_pow_choose_two, hhalf]
+  have hdiag : (D.submatrix ofLex ofLex).pfaffian =
+      A₀.pfaffian * ((-1 : S) ^ k * A₀.pfaffian) := by
+    dsimp only [D]
+    rw [pfaffian_fromBlocks_zero₁₂, ← neg_one_smul S A₀, pfaffian_smul,
+      Fintype.card_fin, hhalf]
   -- Apply congruence with the transpose of the block change-of-basis matrix.
   have hcong := pfaffian_mul_mul_transpose (Q.submatrix ofLex ofLex)ᵀ (D.submatrix ofLex ofLex)
-    (by rw [transpose_submatrix, hDs]; rfl) (fun i ↦ hDd (ofLex i))
-  have hneg : -A₀ = (-1 : S) • A₀ := (neg_one_smul S A₀).symm
-  have hhalf : (2 * k) / 2 = k := by omega
-  rw [transpose_transpose, det_transpose, transpose_submatrix,
-    submatrix_mul_equiv _ _ ofLex ofLex ofLex, submatrix_mul_equiv _ _ ofLex ofLex ofLex, hQDQ,
-    det_submatrix_equiv_self ofLex, hQdet, pfaffian_fromBlocks_offDiagonal,
-    pfaffian_fromBlocks_zero₁₂, hneg, pfaffian_smul, Fintype.card_fin, hhalf, det_smul,
-    Fintype.card_fin] at hcong
+    (by simp only [transpose_submatrix, hDs, submatrix_neg, Pi.neg_apply]) (fun i ↦ hDd (ofLex i))
   have hsign : (-2 : S) ^ (2 * k) = (2 : S) ^ (2 * k) := by
     rw [neg_pow, pow_mul (-1 : S), neg_one_sq, one_pow, one_mul]
-  have hunit : (-1 : S) ^ (2 * k * (2 * k - 1) / 2) = (-1 : S) ^ k := by
-    simpa using congrArg (Int.cast : ℤ → S) (neg_one_pow_two_mul_sub_one_div_two k)
-  rw [hsign, hunit] at hcong
+  rw [transpose_transpose, det_transpose, transpose_submatrix,
+    submatrix_mul_equiv _ _ ofLex ofLex ofLex, submatrix_mul_equiv _ _ ofLex ofLex ofLex, hQDQ,
+    det_submatrix_equiv_self ofLex, hQdet, hoff, hdiag, hsign] at hcong
   have hfactor : ((2 : S) ^ (2 * k) * (-1 : S) ^ k) * A₀.pfaffian ^ 2 =
       ((2 : S) ^ (2 * k) * (-1 : S) ^ k) * A₀.det := by linear_combination -hcong
   exact mul_left_cancel₀ (mul_ne_zero (pow_ne_zero _ two_ne_zero)
@@ -124,14 +117,8 @@ private theorem pfaffian_sq_fin {R : Type*} [CommRing R] (m : ℕ) (A : Matrix (
       have h2 : (2 : S) * A₀.det = 0 := by linear_combination -hdet
       exact (eq_zero_of_ne_zero_of_mul_left_eq_zero two_ne_zero h2).symm
   let φ : S →+* R := MvPolynomial.eval₂Hom (Int.castRingHom R) (fun p ↦ A p.val.1 p.val.2)
-  have hAmap : A₀.map φ = A := ext_of_lt_of_transpose_eq_neg
-    (transpose_map_of_transpose_eq_neg φ (transpose_ofStrictUpper _)) hAs
-    (fun i ↦ by simp [A₀, genericAlternating]) hAd
-    (fun i j h ↦ by
-      simpa only [Matrix.map_apply, A₀, genericAlternating,
-        ofStrictUpper_apply_of_lt _ ⟨(i, j), h⟩, φ] using
-        (MvPolynomial.eval₂Hom_X' (Int.castRingHom R) (fun p ↦ A p.val.1 p.val.2)
-          (⟨(i, j), h⟩ : {p : Fin m × Fin m // p.1 < p.2})))
+  have hAmap : A₀.map φ = A :=
+    map_ofStrictUpper_eq φ MvPolynomial.X hAs hAd (MvPolynomial.eval₂Hom_X' _ _)
   have hres := congrArg φ hgen
   rwa [map_pow, ← pfaffian_map, hAmap, RingHom.map_det, RingHom.mapMatrix_apply, hAmap] at hres
 
@@ -142,7 +129,7 @@ theorem pfaffian_sq (A : Matrix α α R) (hAs : Aᵀ = -A) (hAd : ∀ i, A i i =
   let e := Fintype.orderIsoFinOfCardEq α rfl
   rw [← pfaffian_submatrix_orderIso A e, ← det_submatrix_equiv_self e.toEquiv A]
   exact pfaffian_sq_fin (Fintype.card α) (A.submatrix e e)
-    (by ext i j; simpa using congrArg (fun M : Matrix α α R ↦ M (e i) (e j)) hAs)
+    (by simp only [transpose_submatrix, hAs, submatrix_neg, Pi.neg_apply])
     fun i ↦ hAd (e i)
 
 /-- An alternating matrix has a unit Pfaffian if and only if its determinant is a unit. -/

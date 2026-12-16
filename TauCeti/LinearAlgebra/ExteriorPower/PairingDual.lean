@@ -10,7 +10,8 @@ public import Mathlib.LinearAlgebra.ExteriorPower.Pairing
 public import Mathlib.LinearAlgebra.BilinearForm.Hom
 public import Mathlib.RingTheory.Finiteness.Projective
 public import TauCeti.Logic.Function.Basic
-import TauCeti.LinearAlgebra.ExteriorPower.Square
+import TauCeti.LinearAlgebra.BilinearMap.Multilinear
+import TauCeti.LinearAlgebra.ExteriorPower.Basic
 
 /-!
 # Exterior powers of the dual of a finite projective module
@@ -35,6 +36,8 @@ In top degree `n = r` for a module of constant rank `r` this is the identificati
 * `exteriorPower.bijective_pairingDual_of_projective`: the pairing is bijective for finite
   projective modules.
 * `exteriorPower.pairingDualEquiv`: the resulting isomorphism `⋀ⁿ (M^*) ≃ₗ[R] (⋀ⁿ M)^*`.
+* `exteriorPower.toDualAlternatingEquiv`: two-forms are equivalent to alternating forms on the
+  dual of a finite projective module.
 * `exteriorPower.pairingDual_zero`, `exteriorPower.pairingDual_one`: the pairing in degrees zero
   and one.
 * `exteriorPower.subsingleton_linearMap_of_span_eq_top_of_card_lt`: linear maps out of, and in
@@ -64,46 +67,48 @@ theorem pairingDual_comp_map_dualMap (n : ℕ) (f : M →ₗ[R] N) :
   refine linearMap_ext (AlternatingMap.ext fun φ ↦ linearMap_ext (AlternatingMap.ext fun v ↦ ?_))
   simp [Function.comp_def]
 
+private def toDualAlternating (ω : ⋀[R]^2 M) : (Module.Dual R M) [⋀^Fin 2]→ₗ[R] R :=
+  ((LinearMap.applyₗ ω).comp (pairingDual R M 2)).compAlternatingMap (ιMulti R 2)
+
 /-- The alternating bilinear form on `Module.Dual R M` induced by an exterior two-form
 `ω : ⋀[R]^2 M` via the canonical pairing `pairingDual R M 2`. -/
 def toDualBilin (ω : ⋀[R]^2 M) : LinearMap.BilinForm R (Module.Dual R M) :=
-  LinearMap.mk₂ R (fun φ ψ ↦ pairingDual R M 2 (ιMulti R 2 ![φ, ψ]) ω)
-    (fun φ₁ φ₂ ψ ↦ by simp [ιMulti_two_add_left])
-    (fun c φ ψ ↦ by simp [ιMulti_two_smul_left])
-    (fun φ ψ₁ ψ₂ ↦ by simp [ιMulti_two_add_right])
-    (fun c φ ψ ↦ by simp [ιMulti_two_smul_right])
+  (toDualAlternating ω).toMultilinearMap.toBilinMap
 
 /-- Evaluation of the induced bilinear form by pairing with a wedge of dual vectors. -/
 theorem toDualBilin_apply (ω : ⋀[R]^2 M) (φ ψ : Module.Dual R M) :
-    toDualBilin ω φ ψ = pairingDual R M 2 (ιMulti R 2 ![φ, ψ]) ω := by simp [toDualBilin]
+    toDualBilin ω φ ψ = pairingDual R M 2 (ιMulti R 2 ![φ, ψ]) ω := by
+  simp [toDualBilin, toDualAlternating]
 
 /-- Evaluating `toDualBilin` on a pure bivector `u ∧ v`. -/
 @[simp] theorem toDualBilin_ιMulti_two (u v : M) (φ ψ : Module.Dual R M) :
     toDualBilin (ιMulti R 2 ![u, v]) φ ψ = φ u * ψ v - ψ u * φ v := by
-  simp [toDualBilin, pairingDual_ιMulti_ιMulti, Matrix.det_fin_two, mul_comm]
+  simp [toDualBilin_apply, pairingDual_ιMulti_ιMulti, Matrix.det_fin_two, mul_comm]
+
+/-- `toDualBilin ω` is alternating (`IsAlt`). -/
+theorem toDualBilin_isAlt (ω : ⋀[R]^2 M) : (toDualBilin ω).IsAlt :=
+  (toDualAlternating ω).isAlt_toBilinMap
 
 /-- `toDualBilin ω` vanishes on the diagonal. -/
 @[simp] theorem toDualBilin_self (ω : ⋀[R]^2 M) (φ : Module.Dual R M) :
-    toDualBilin ω φ φ = 0 := by simp [toDualBilin, ιMulti_two_self]
+    toDualBilin ω φ φ = 0 := toDualBilin_isAlt ω φ
 
 /-- `toDualBilin ω` is skew-symmetric. -/
 theorem toDualBilin_swap (ω : ⋀[R]^2 M) (φ ψ : Module.Dual R M) :
-    toDualBilin ω ψ φ = -toDualBilin ω φ ψ := by
-  rw [toDualBilin, LinearMap.mk₂_apply, ιMulti_two_swap, map_neg, LinearMap.neg_apply]; rfl
-
-/-- `toDualBilin ω` is alternating (`IsAlt`). -/
-theorem toDualBilin_isAlt (ω : ⋀[R]^2 M) : (toDualBilin ω).IsAlt := toDualBilin_self ω
+    toDualBilin ω ψ φ = -toDualBilin ω φ ψ :=
+  ((toDualBilin_isAlt ω).neg φ ψ).symm
 
 /-- `toDualBilin` sends `0` to `0`. -/
-@[simp] theorem toDualBilin_zero : toDualBilin (0 : ⋀[R]^2 M) = 0 := by ext; simp [toDualBilin]
+@[simp] theorem toDualBilin_zero : toDualBilin (0 : ⋀[R]^2 M) = 0 := by
+  ext; simp [toDualBilin_apply]
 
 /-- `toDualBilin` is additive in the two-form. -/
 @[simp] theorem toDualBilin_add (ω₁ ω₂ : ⋀[R]^2 M) :
-    toDualBilin (ω₁ + ω₂) = toDualBilin ω₁ + toDualBilin ω₂ := by ext; simp [toDualBilin]
+    toDualBilin (ω₁ + ω₂) = toDualBilin ω₁ + toDualBilin ω₂ := by ext; simp [toDualBilin_apply]
 
 /-- `toDualBilin` is `R`-homogeneous in the two-form. -/
 @[simp] theorem toDualBilin_smul (c : R) (ω : ⋀[R]^2 M) :
-    toDualBilin (c • ω) = c • toDualBilin ω := by ext; simp [toDualBilin]
+    toDualBilin (c • ω) = c • toDualBilin ω := by ext; simp [toDualBilin_apply]
 
 /-- Naturality of `toDualBilin` under `exteriorPower.map 2 f`. -/
 theorem toDualBilin_map (f : M →ₗ[R] N) (ω : ⋀[R]^2 M) :
@@ -150,6 +155,19 @@ theorem coe_pairingDualEquiv [Module.Finite R M] [Module.Projective R M] (n : �
 theorem toLinearMap_pairingDualEquiv [Module.Finite R M] [Module.Projective R M] (n : ℕ) :
     (pairingDualEquiv R M n).toLinearMap = pairingDual R M n :=
   (rfl)
+
+/-- An exterior two-form on a finite projective module is equivalent to an alternating form
+on its dual. -/
+def toDualAlternatingEquiv [Module.Finite R M] [Module.Projective R M] :
+    (⋀[R]^2 M) ≃ₗ[R] (Module.Dual R M) [⋀^Fin 2]→ₗ[R] R :=
+  (Module.evalEquiv R (⋀[R]^2 M)).trans
+    ((pairingDualEquiv R M 2).dualMap.trans alternatingMapLinearEquiv.symm)
+
+/-- Evaluating the alternating form corresponding to a bivector on two dual vectors. -/
+@[simp] theorem toDualAlternatingEquiv_apply [Module.Finite R M] [Module.Projective R M]
+    (ω : ⋀[R]^2 M) (φ ψ : Module.Dual R M) :
+    toDualAlternatingEquiv ω ![φ, ψ] = toDualBilin ω φ ψ := by
+  simp [toDualAlternatingEquiv, toDualBilin_apply, LinearEquiv.dualMap_apply, pairingDualEquiv]
 
 /-- `exteriorPower.pairingDualEquiv` pairs `φ₁ ∧ ⋯ ∧ φₙ` with `v₁ ∧ ⋯ ∧ vₙ` to `det (φⱼ vᵢ)`. -/
 theorem pairingDualEquiv_ιMulti_ιMulti [Module.Finite R M] [Module.Projective R M] {n : ℕ}

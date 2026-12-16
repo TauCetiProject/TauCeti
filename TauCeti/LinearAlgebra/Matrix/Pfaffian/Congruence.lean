@@ -106,9 +106,8 @@ private theorem pfaffian_mul_mul_transpose_fin {n : ℕ}
   let φ : MvPolynomial σ ℤ →+* R := MvPolynomial.eval₂Hom (Int.castRingHom R)
     (Sum.elim (fun p ↦ B p.1 p.2) fun p ↦ A p.val.1 p.val.2)
   have hB : B'.map φ = B := by ext; simp [B', φ]
-  have hA' : A'.map φ = A := ext_of_lt_of_transpose_eq_neg
-    (transpose_map_of_transpose_eq_neg φ (transpose_ofStrictUpper _)) hA (fun i ↦ by simp [A'])
-    hA₀ fun i j h ↦ by simp [A', φ, ofStrictUpper_apply, h]
+  have hA' : A'.map φ = A :=
+    map_ofStrictUpper_eq φ _ hA hA₀ (fun p ↦ by simp [φ])
   -- transport the identity for the generic matrices along `φ`
   rw [← hB, ← hA', ← transpose_map, ← Matrix.map_mul, ← Matrix.map_mul, pfaffian_map,
     pfaffian_map, ← RingHom.mapMatrix_apply, ← RingHom.map_det, ← map_mul,
