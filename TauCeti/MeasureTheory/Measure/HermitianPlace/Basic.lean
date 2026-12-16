@@ -54,13 +54,17 @@ measure by `TauCeti.HermitianPlace.isAddHaarMeasure_volume`.
 * `TauCeti.HermitianPlace A`: a place structure on `A`.
 * `TauCeti.HermitianPlace.skewSplitEquiv`: the topological additive equivalence
   `(a, b) ↦ τδ⁻¹a + b` from `skewAdjoint A × skewAdjoint A` to `A`.
+* `TauCeti.HermitianPlace.mulSkewAdjoint`: left multiplication of a skew-adjoint element by a
+  self-adjoint element.
 
 ## Main results
 
 * `TauCeti.HermitianPlace.measurePreserving_skewSplitEquiv`,
-  `TauCeti.HermitianPlace.isAddHaarMeasure_volume`, `TauCeti.HermitianPlace.map_mul_ν`:
-  `skewSplitEquiv` carries `P.ν.prod P.ν` to `volume`, making `volume` an additive Haar measure
-  and giving the scaling law of `P.ν` under multiplication by a self-adjoint unit.
+  `TauCeti.HermitianPlace.isAddHaarMeasure_volume`, `TauCeti.HermitianPlace.map_mul_ν`,
+  `TauCeti.HermitianPlace.lintegral_eq_lintegral_skewSplit`: `skewSplitEquiv` carries `P.ν.prod P.ν`
+  to `volume`, making `volume` an additive Haar measure, giving the scaling law of `P.ν` under
+  multiplication by a self-adjoint unit, and giving the affine skew-splitting change-of-variables
+  formula for `volume`.
 * `TauCeti.HermitianPlace.map_mulVec_volume`: a matrix with unit determinant, on `A^ι` for any
   finite type `ι`, scales Haar measure by the inverse modulus of its determinant.
 * `TauCeti.HermitianPlace.exists_seq_units_tendsto_zero`: there is a sequence of units tending
@@ -215,8 +219,8 @@ theorem exists_seq_units_tendsto_zero [FirstCountableTopology A] [OpensMeasurabl
   obtain ⟨u, hu⟩ := exists_seq_tendsto (comap ((↑) : Aˣ → A) (𝓝 0))
   exact ⟨u, tendsto_comap_iff.mp hu⟩
 
-private theorem mul_add_star_mem_skewAdjoint (x : A) : P.δ * (x + star x) ∈ skewAdjoint A := by
-  rw [skewAdjoint.mem_iff, star_mul', star_add, star_star, P.star_δ]; ring
+private theorem mul_add_star_mem_skewAdjoint (x : A) : P.δ * (x + star x) ∈ skewAdjoint A :=
+  (IsSelfAdjoint.add_star_self x).smul_mem_skewAdjoint (skewAdjoint.mem_iff.mpr P.star_δ)
 
 private theorem sub_mul_add_star_mem_skewAdjoint (x : A) :
     x - P.τ * (x + star x) ∈ skewAdjoint A := by
@@ -280,25 +284,53 @@ theorem isAddHaarMeasure_volume [ContinuousStar A] [T2Space A] [SecondCountableT
   rw [← P.map_prod_ν]
   exact P.skewSplitEquiv.isAddHaarMeasure_map (P.ν.prod P.ν)
 
+end HermitianPlace
+
+section MulSkewAdjoint
+
+variable {A : Type*} [CommRing A] [StarRing A]
+
+/-- Left multiplication of a skew-adjoint element by a self-adjoint element of `A`. -/
+def HermitianPlace.mulSkewAdjoint {u : A} (hu : IsSelfAdjoint u) (β : skewAdjoint A) :
+    skewAdjoint A :=
+  ⟨u * β, by rw [mul_comm]; exact hu.smul_mem_skewAdjoint β.prop⟩
+
+/-- The underlying element of `HermitianPlace.mulSkewAdjoint hu β` is `u * β`. -/
+@[simp]
+theorem HermitianPlace.coe_mulSkewAdjoint {u : A} (hu : IsSelfAdjoint u) (β : skewAdjoint A) :
+    (HermitianPlace.mulSkewAdjoint hu β : A) = u * β :=
+  (rfl)
+
+/-- Multiplication of a skew-adjoint element by a fixed self-adjoint element is measurable. -/
+theorem HermitianPlace.measurable_mulSkewAdjoint [MeasurableSpace A] [MeasurableMul A]
+    {u : A} (hu : IsSelfAdjoint u) :
+    Measurable (HermitianPlace.mulSkewAdjoint hu) :=
+  ((measurable_const_mul u).comp measurable_subtypeVal).subtype_mk
+
+end MulSkewAdjoint
+
+namespace HermitianPlace
+
+variable {A : Type*} [CommRing A] [StarRing A] [TopologicalSpace A] [IsTopologicalRing A]
+  [LocallyCompactSpace A] [MeasureSpace A] (P : HermitianPlace A)
+
 /-- Multiplication by a self-adjoint unit `u` scales `P.ν` by `(distribHaarChar A u) ^ (-1/2)`. -/
 theorem map_mul_ν [ContinuousStar A] [T2Space A] [SecondCountableTopology A] [BorelSpace A]
-    (u : Aˣ) (hu : star (u : A) = u) :
-    P.ν.map (fun β : skewAdjoint A ↦ (⟨(u : A) * β, by
-      rw [skewAdjoint.mem_iff, star_mul', hu, skewAdjoint.star_val_eq, mul_neg]⟩ : skewAdjoint A)) =
+    (u : Aˣ) (hu : IsSelfAdjoint (u : A)) :
+    P.ν.map (mulSkewAdjoint hu) =
       ((distribHaarChar A u : ℝ≥0∞) ^ (-(1 / 2 : ℝ))) • P.ν := by
   have := P.isAddHaarMeasure_volume
-  let mul : skewAdjoint A → skewAdjoint A := fun β ↦
-    ⟨(u : A) * β, by rw [skewAdjoint.mem_iff, star_mul', hu, skewAdjoint.star_val_eq, mul_neg]⟩
-  have hmul : Measurable mul :=
-    ((continuous_const.mul continuous_subtypeVal).subtype_mk _).measurable
-  have hcomm : P.skewSplitEquiv ∘ Prod.map mul mul = (u • ·) ∘ P.skewSplitEquiv := by
+  have hmul : Measurable (mulSkewAdjoint hu) := measurable_mulSkewAdjoint hu
+  have hcomm : P.skewSplitEquiv ∘ Prod.map (mulSkewAdjoint hu) (mulSkewAdjoint hu) =
+      (u • ·) ∘ P.skewSplitEquiv := by
     ext p
-    simp [mul, Units.smul_def, mul_add, mul_left_comm]
-  have hprod : (P.ν.map mul).prod (P.ν.map mul) =
+    simp [Units.smul_def, mul_add, mul_left_comm]
+  have hprod : (P.ν.map (mulSkewAdjoint hu)).prod (P.ν.map (mulSkewAdjoint hu)) =
       (distribHaarChar A u)⁻¹ • P.ν.prod P.ν := by
     refine P.skewSplitEquiv.toHomeomorph.measurableEmbedding.map_injective ?_
-    calc ((P.ν.map mul).prod (P.ν.map mul)).map P.skewSplitEquiv
-        = (P.ν.prod P.ν).map (P.skewSplitEquiv ∘ Prod.map mul mul) := by
+    calc ((P.ν.map (mulSkewAdjoint hu)).prod (P.ν.map (mulSkewAdjoint hu))).map P.skewSplitEquiv
+        = (P.ν.prod P.ν).map
+            (P.skewSplitEquiv ∘ Prod.map (mulSkewAdjoint hu) (mulSkewAdjoint hu)) := by
           rw [Measure.map_prod_map _ _ hmul hmul,
             Measure.map_map P.measurePreserving_skewSplitEquiv.measurable (hmul.prodMap hmul)]
       _ = (volume : Measure A).map (u • ·) := by
@@ -309,12 +341,64 @@ theorem map_mul_ν [ContinuousStar A] [T2Space A] [SecondCountableTopology A] [B
           rw [Measure.map_smul_eq_inv_distribHaarChar_smul,
             (P.measurePreserving_skewSplitEquiv.smul_measure _).map_eq]
   refine Measure.ext fun s _ ↦ (ENNReal.pow_right_strictMono two_ne_zero).injective ?_
-  calc (P.ν.map mul s) ^ 2
+  calc (P.ν.map (mulSkewAdjoint hu) s) ^ 2
       = (distribHaarChar A u : ℝ≥0∞)⁻¹ * (P.ν s) ^ 2 := by
         rw [sq, ← Measure.prod_prod, hprod, smul_apply, Measure.prod_prod,
           ENNReal.smul_def, smul_eq_mul, ENNReal.coe_inv distribHaarChar_pos.ne', sq]
     _ = (((distribHaarChar A u : ℝ≥0∞) ^ (-(1 / 2 : ℝ)) • P.ν) s) ^ 2 := by
         simp [mul_pow, ← ENNReal.rpow_mul_natCast, ENNReal.rpow_neg_one]
+
+/-- Integrating `G` against `volume` on `A` equals integrating
+`G ((star t)⁻¹ * (P.skewSplitEquiv (β, t * star t * a) - shift))` against `P.ν` in both `a` and
+`β`. -/
+theorem lintegral_eq_lintegral_skewSplit [ContinuousStar A] [T2Space A] [SecondCountableTopology A]
+    [BorelSpace A] {G : A → ℝ≥0∞} (hG : Measurable G) (t : Aˣ) (shift : A) :
+    ∫⁻ y, G y = ∫⁻ β : skewAdjoint A, ∫⁻ a : skewAdjoint A,
+      G ((↑(star t)⁻¹ : A) * (P.skewSplitEquiv
+        (β, mulSkewAdjoint (IsSelfAdjoint.mul_star_self (t : A)) a) - shift)) ∂P.ν ∂P.ν := by
+  have := P.isAddHaarMeasure_volume
+  let starInv : Aˣ := (star t)⁻¹
+  let s (β a : skewAdjoint A) : A := (starInv : A) * (P.skewSplitEquiv (β, a) - shift)
+  have hscale_meas : Measurable (mulSkewAdjoint (IsSelfAdjoint.mul_star_self (t : A))) :=
+    measurable_mulSkewAdjoint _
+  have hs_meas : Measurable fun p : skewAdjoint A × skewAdjoint A ↦ s p.1 p.2 :=
+    (continuous_const.mul (P.skewSplitEquiv.continuous.sub continuous_const)).measurable
+  have hGs : Measurable fun y : A ↦ G ((starInv : A) * (y - shift)) :=
+    hG.comp (continuous_const.mul (continuous_id.sub continuous_const)).measurable
+  calc ∫⁻ y, G y
+      = (distribHaarChar A starInv : ℝ≥0∞) * ∫⁻ y, G ((starInv : A) * (y - shift)) := by
+        rw [lintegral_sub_right_eq_self (fun y ↦ G ((starInv : A) * y)) shift]
+        have h := lintegral_map hG (continuous_const_smul starInv).measurable (μ := volume)
+        rw [Measure.map_smul_eq_inv_distribHaarChar_smul, lintegral_smul_measure, ENNReal.smul_def,
+          smul_eq_mul, ENNReal.coe_inv distribHaarChar_pos.ne'] at h
+        simp only [Units.smul_def, smul_eq_mul] at h
+        rw [← h, ← mul_assoc, ENNReal.mul_inv_cancel
+          (ENNReal.coe_ne_zero.2 distribHaarChar_pos.ne') ENNReal.coe_ne_top, one_mul]
+    _ = (distribHaarChar A starInv : ℝ≥0∞) * ∫⁻ a, ∫⁻ β, G (s β a) ∂P.ν ∂P.ν := by
+        rw [← P.measurePreserving_skewSplitEquiv.lintegral_comp hGs]
+        exact congrArg _ (lintegral_prod_symm
+          (fun p : skewAdjoint A × skewAdjoint A ↦ G (s p.1 p.2))
+          (hG.comp hs_meas).aemeasurable)
+    _ = ∫⁻ a, ∫⁻ β,
+          G (s β (mulSkewAdjoint (IsSelfAdjoint.mul_star_self (t : A)) a)) ∂P.ν ∂P.ν := by
+        have hinner : Measurable fun a : skewAdjoint A ↦ ∫⁻ β, G (s β a) ∂P.ν :=
+          (hG.comp (hs_meas.comp measurable_swap)).lintegral_prod_right'
+        have hchar : (distribHaarChar A (t * star t) : ℝ≥0∞) ^ (-(1 / 2 : ℝ)) =
+            (distribHaarChar A starInv : ℝ≥0∞) := by
+          have hst : distribHaarChar A (star t) = distribHaarChar A t := by simp
+          have hmul : (distribHaarChar A (t * star t) : ℝ≥0∞) = (distribHaarChar A t : ℝ≥0∞) ^ 2 :=
+            by rw [map_mul, hst, ENNReal.coe_mul, sq]
+          rw [hmul, ← ENNReal.rpow_natCast_mul]
+          norm_num
+          rw [ENNReal.rpow_neg_one, ← ENNReal.coe_inv distribHaarChar_pos.ne', ← hst, ← map_inv]
+        have hstep := lintegral_map hinner hscale_meas (μ := P.ν)
+        rw [P.map_mul_ν (t * star t) (IsSelfAdjoint.mul_star_self (t : A)), lintegral_smul_measure,
+          smul_eq_mul, hchar] at hstep
+        exact hstep
+    _ = ∫⁻ β, ∫⁻ a, G (s β (mulSkewAdjoint (IsSelfAdjoint.mul_star_self (t : A)) a)) ∂P.ν ∂P.ν :=
+        lintegral_lintegral_swap
+          (hG.comp (hs_meas.comp
+            (measurable_snd.prodMk (hscale_meas.comp measurable_fst)))).aemeasurable
 
 end HermitianPlace
 

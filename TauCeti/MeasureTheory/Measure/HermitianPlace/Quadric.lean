@@ -10,10 +10,10 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
 public import TauCeti.MeasureTheory.Measure.HermitianPlace.Basic
 public import TauCeti.Topology.Algebra.Star.SkewAdjoint
 import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Constructions.Polish.Units
 import TauCeti.MeasureTheory.Integral.CompactlySupported
 import TauCeti.MeasureTheory.Measure.Disintegration.Continuous
-import TauCeti.MeasureTheory.Measure.Haar.DistribChar
 
 /-!
 # Quadric measures and disintegrations at a place
@@ -244,7 +244,7 @@ theorem IsDisintegration.map [T2Space A] [SecondCountableTopology A] [BorelSpace
   have h_form (x : ι → A) : star (M *ᵥ x) ⬝ᵥ J *ᵥ M *ᵥ x = star x ⬝ᵥ T *ᵥ x := by
     rw [← Matrix.star_dotProduct_conjTranspose_mul_mul_mulVec, hJ]
   let pull (f : C_c(κ → A, ℝ≥0)) : C_c(ι → A, ℝ≥0) :=
-    ⟨f.toContinuousMap.comp ⟨M.mulVec, hMcont⟩, f.hasCompactSupport.comp_isClosedEmbedding h_emb⟩
+    f.comp ⟨⟨M.mulVec, hMcont⟩, h_emb.tendsto_cocompact⟩
   refine ⟨fun f β ↦ ?_, fun f ↦ ?_, fun f hf ↦ ?_⟩
   · simpa [pull, h_emb.measurableEmbedding.lintegral_map] using hl.lintegral_lt_top (pull f) β
   · simpa [pull, h_emb.measurableEmbedding.lintegral_map] using hl.continuous_lintegral (pull f)
@@ -252,94 +252,11 @@ theorem IsDisintegration.map [T2Space A] [SecondCountableTopology A] [BorelSpace
     exact hl.lintegral_eq (fun p ↦ f (p.1, M *ᵥ p.2))
       (hf.comp (measurable_fst.prodMk (hMcont.measurable.comp measurable_snd)))
 
-/-! ### Quadric measures disintegrate volume -/
+/-! ### Disintegration integral formula for quadric measures -/
 
 section QuadricDisintegration
 
 variable [ContinuousStar A] [PolishSpace A] [BorelSpace A]
-
-omit [CommRing A] [StarRing A] [TopologicalSpace A] [IsTopologicalRing A] [LocallyCompactSpace A]
-  [ContinuousStar A] [PolishSpace A] [BorelSpace A] in
-private theorem measurePreserving_splitIndexOne [SigmaFinite (volume : Measure A)] :
-    MeasurePreserving
-      (fun r : A × A × (ι → A) ↦
-        (Sum.elim (fun _ : Fin 1 ↦ r.1) (Sum.elim r.2.2 fun _ : Fin 1 ↦ r.2.1) :
-          SplitIndex 1 ι → A))
-      volume volume := by
-  have h₁ := (volume_preserving_funUnique (Fin 1) A).symm
-  have h₂ := volume_measurePreserving_sumPiEquivProdPi_symm fun _ : ι ⊕ Fin 1 ↦ A
-  have h₃ := volume_measurePreserving_sumPiEquivProdPi_symm fun _ : SplitIndex 1 ι ↦ A
-  rw [Measure.volume_eq_prod, Measure.volume_eq_prod]
-  convert (h₃.comp (h₁.prod (h₂.comp ((MeasurePreserving.id _).prod h₁)))).comp
-    ((MeasurePreserving.id _).prod Measure.measurePreserving_swap) using 1
-  ext r i
-  rcases i with a | i | a <;> simp [MeasurableEquiv.sumPiEquivProdPi, Equiv.sumPiEquivProdPi]
-
-private theorem lintegral_quadricMeasure_prod (T : Matrix ι ι A)
-    {F : (SplitIndex 1 ι → A) → ℝ≥0∞} (hF : Measurable F) (β : skewAdjoint A) :
-    ∫⁻ x, F x ∂P.quadricMeasure T β =
-      ∫⁻ p : A × (ι → A), ∫⁻ a : skewAdjoint A, F (P.quadricChart T β (p.1, p.2, a)) ∂P.ν := by
-  have := P.isAddHaarMeasure_volume
-  have hm : Measurable fun q : (A × (ι → A)) × skewAdjoint A ↦
-      F (P.quadricChart T β (q.1.1, q.1.2, q.2)) :=
-    (hF.comp (P.measurable_quadricChart T β)).comp
-      ((measurable_fst.comp measurable_fst).prodMk
-        ((measurable_snd.comp measurable_fst).prodMk measurable_snd))
-  rw [P.lintegral_quadricMeasure T β hF, Measure.volume_eq_prod,
-    ← lintegral_prod (fun p : A × (ι → A) ↦ ∫⁻ a, F (P.quadricChart T β (p.1, p.2, a)) ∂P.ν)
-      hm.lintegral_prod_right'.aemeasurable]
-
-omit [PolishSpace A] in
-private theorem lintegral_eq_lintegral_skewSplit [T2Space A] [SecondCountableTopology A]
-    {G : A → ℝ≥0∞} (hG : Measurable G) (t : Aˣ) (shift : A) :
-    ∫⁻ y, G y = ∫⁻ β : skewAdjoint A, ∫⁻ a : skewAdjoint A,
-      G ((↑(star t)⁻¹ : A) * (P.skewSplitEquiv
-        (β, ⟨((t * star t : Aˣ) : A) * a,
-          by simp [skewAdjoint.mem_iff, Units.coe_star, mul_comm]⟩) - shift)) ∂P.ν ∂P.ν := by
-  have := P.isAddHaarMeasure_volume
-  let starInv : Aˣ := (star t)⁻¹
-  let s (β a : skewAdjoint A) : A := (starInv : A) * (P.skewSplitEquiv (β, a) - shift)
-  let scale : skewAdjoint A → skewAdjoint A := fun a ↦
-    ⟨((t * star t : Aˣ) : A) * a, by simp [skewAdjoint.mem_iff, Units.coe_star, mul_comm]⟩
-  have hscale_meas : Measurable scale :=
-    ((continuous_const.mul continuous_subtypeVal).subtype_mk _).measurable
-  have hs_meas : Measurable fun p : skewAdjoint A × skewAdjoint A ↦ s p.1 p.2 :=
-    (continuous_const.mul (P.skewSplitEquiv.continuous.sub continuous_const)).measurable
-  have hGs : Measurable fun y : A ↦ G ((starInv : A) * (y - shift)) :=
-    hG.comp (continuous_const.mul (continuous_id.sub continuous_const)).measurable
-  calc ∫⁻ y, G y
-      = (distribHaarChar A starInv : ℝ≥0∞) * ∫⁻ y, G ((starInv : A) * (y - shift)) := by
-        rw [lintegral_sub_right_eq_self (fun y ↦ G ((starInv : A) * y)) shift]
-        have h := lintegral_map hG (continuous_const_smul starInv).measurable (μ := volume)
-        rw [Measure.map_smul_eq_inv_distribHaarChar_smul, lintegral_smul_measure, ENNReal.smul_def,
-          smul_eq_mul, ENNReal.coe_inv distribHaarChar_pos.ne'] at h
-        simp only [Units.smul_def, smul_eq_mul] at h
-        rw [← h, ← mul_assoc, ENNReal.mul_inv_cancel
-          (ENNReal.coe_ne_zero.2 distribHaarChar_pos.ne') ENNReal.coe_ne_top, one_mul]
-    _ = (distribHaarChar A starInv : ℝ≥0∞) * ∫⁻ a, ∫⁻ β, G (s β a) ∂P.ν ∂P.ν := by
-        rw [← P.measurePreserving_skewSplitEquiv.lintegral_comp hGs]
-        exact congrArg _ (lintegral_prod_symm
-          (fun p : skewAdjoint A × skewAdjoint A ↦ G (s p.1 p.2))
-          (hG.comp hs_meas).aemeasurable)
-    _ = ∫⁻ a, ∫⁻ β, G (s β (scale a)) ∂P.ν ∂P.ν := by
-        have hinner : Measurable fun a : skewAdjoint A ↦ ∫⁻ β, G (s β a) ∂P.ν :=
-          (hG.comp (hs_meas.comp measurable_swap)).lintegral_prod_right'
-        have hchar : (distribHaarChar A (t * star t) : ℝ≥0∞) ^ (-(1 / 2 : ℝ)) =
-            (distribHaarChar A starInv : ℝ≥0∞) := by
-          have hst : distribHaarChar A (star t) = distribHaarChar A t := by simp
-          have hmul : (distribHaarChar A (t * star t) : ℝ≥0∞) = (distribHaarChar A t : ℝ≥0∞) ^ 2 :=
-            by rw [map_mul, hst, ENNReal.coe_mul, sq]
-          rw [hmul, ← ENNReal.rpow_natCast_mul]
-          norm_num
-          rw [ENNReal.rpow_neg_one, ← ENNReal.coe_inv distribHaarChar_pos.ne', ← hst, ← map_inv]
-        have hstep := lintegral_map hinner hscale_meas (μ := P.ν)
-        rw [P.map_mul_ν (t * star t) (by simp [mul_comm]), lintegral_smul_measure, smul_eq_mul,
-          hchar] at hstep
-        exact hstep
-    _ = ∫⁻ β, ∫⁻ a, G (s β (scale a)) ∂P.ν ∂P.ν :=
-        lintegral_lintegral_swap
-          (hG.comp (hs_meas.comp
-            (measurable_snd.prodMk (hscale_meas.comp measurable_fst)))).aemeasurable
 
 private theorem lintegral_form_eq_lintegral_quadricChart {T : Matrix ι ι A} (hT : T.IsHermitian)
     {f : A × (SplitIndex 1 ι → A) → ℝ≥0∞} (hf : Measurable f) (t : Aˣ) (w : ι → A) :
@@ -360,13 +277,12 @@ private theorem lintegral_form_eq_lintegral_quadricChart {T : Matrix ι ι A} (h
       (continuous_const.matrix_mulVec hv)).prodMk hv).measurable)
   have h_point (β a : skewAdjoint A) :
       v ((↑(star t)⁻¹ : A) * (P.skewSplitEquiv
-        (β, ⟨((t * star t : Aˣ) : A) * a,
-          by simp [skewAdjoint.mem_iff, Units.coe_star, mul_comm]⟩) -
+        (β, mulSkewAdjoint (IsSelfAdjoint.mul_star_self (t : A)) a) -
         P.τ * (star w ⬝ᵥ T *ᵥ w))) = P.quadricChart T β (t, w, a) := by
     ext i
     rcases i with _ | i | _
-    · simp only [v, Sum.elim_inl, quadricChart_inl, skewSplitEquiv_apply,
-        Units.val_mul, ← Units.coe_star, Ring.inverse_unit]
+    · simp only [v, Sum.elim_inl, quadricChart_inl, skewSplitEquiv_apply, coe_mulSkewAdjoint,
+        ← Units.coe_star, Ring.inverse_unit]
       linear_combination (t : A) * (a : A) * Units.inv_mul (star t)
     · simp [v]
     · simp [v]
@@ -400,10 +316,10 @@ theorem lintegral_splitGram_eq_lintegral_quadricMeasure {T : Matrix ι ι A} (hT
   calc ∫⁻ x, Φ x
       = ∫⁻ r : A × A × (ι → A),
           Φ (Sum.elim (fun _ ↦ r.1) (Sum.elim r.2.2 fun _ ↦ r.2.1)) :=
-        (measurePreserving_splitIndexOne.lintegral_comp hΦ).symm
+        (volume_preserving_sumFinOne.lintegral_comp hΦ).symm
     _ = ∫⁻ p : A × (ι → A), ∫⁻ s : A,
           Φ (Sum.elim (fun _ ↦ s) (Sum.elim p.2 fun _ ↦ p.1)) :=
-        lintegral_prod_symm' _ (hΦ.comp measurePreserving_splitIndexOne.measurable)
+        lintegral_prod_symm' _ (hΦ.comp volume_preserving_sumFinOne.measurable)
     _ = ∫⁻ p : A × (ι → A), ∫⁻ β : skewAdjoint A, ∫⁻ a : skewAdjoint A,
           f (↑P.δ⁻¹ * β, P.quadricChart T β (p.1, p.2, a)) ∂P.ν ∂P.ν :=
         lintegral_congr_ae (h_unit.mono fun p hp ↦
@@ -411,10 +327,11 @@ theorem lintegral_splitGram_eq_lintegral_quadricMeasure {T : Matrix ι ι A} (hT
     _ = ∫⁻ β : skewAdjoint A, ∫⁻ p : A × (ι → A), ∫⁻ a : skewAdjoint A,
           f (↑P.δ⁻¹ * β, P.quadricChart T β (p.1, p.2, a)) ∂P.ν ∂volume ∂P.ν :=
         lintegral_lintegral_swap hfiber_meas.aemeasurable
-    _ = ∫⁻ β : skewAdjoint A, ∫⁻ x, f (↑P.δ⁻¹ * β, x) ∂P.quadricMeasure T β ∂P.ν :=
-        lintegral_congr fun β ↦
-          (P.lintegral_quadricMeasure_prod T
-            (hf.comp (measurable_const.prodMk measurable_id)) β).symm
+    _ = ∫⁻ β : skewAdjoint A, ∫⁻ x, f (↑P.δ⁻¹ * β, x) ∂P.quadricMeasure T β ∂P.ν := by
+        refine lintegral_congr fun β ↦ ?_
+        rw [P.lintegral_quadricMeasure T β (f := fun x ↦ f (↑P.δ⁻¹ * β, x))
+            (hf.comp measurable_prodMk_left), Measure.volume_eq_prod]
+        exact lintegral_prod _ (hfiber_meas.comp (measurable_prodMk_right (y := β))).aemeasurable
 
 end QuadricDisintegration
 
