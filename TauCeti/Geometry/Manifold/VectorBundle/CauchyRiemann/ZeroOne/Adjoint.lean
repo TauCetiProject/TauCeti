@@ -285,15 +285,17 @@ theorem zeroOneFrame_def (k : Fin (finrank ℝ F)) (x : M) :
 
 /-- The chart frame forms vanish off the base set of the trivialization of one-forms. -/
 @[simp] theorem zeroOneFrame_of_notMem (k : Fin (finrank ℝ F)) {x : M}
-    (hx : x ∉ (A.tangentHom.triv i).baseSet) : A.zeroOneFrame i k x = 0 := by
-  rw [zeroOneFrame_def, Trivialization.symmL_apply_of_notMem _ hx]
+    (hx : x ∈ (A.chart i).source → x ∉ (A.triv i).baseSet) : A.zeroOneFrame i k x = 0 := by
+  have h : x ∉ (A.tangentHom.triv i).baseSet := by
+    rwa [A.mem_tangentHom_triv_baseSet_iff, not_and]
+  rw [zeroOneFrame_def, Trivialization.symmL_apply_of_notMem _ h]
 
 /-- The chart frame of `(0,1)`-forms reads as the antilinear map with value `bₖ` at `1` at the
 points read from the base set of the trivialization of one-forms. -/
 @[simp] theorem coord_zeroOneFrame (k : Fin (finrank ℝ F)) {y : ℂ}
-    (hy : (A.chart i).symm y ∈ (A.tangentHom.triv i).baseSet) :
+    (hy : (A.chart i).symm y ∈ (A.chart i).source ∧ (A.chart i).symm y ∈ (A.triv i).baseSet) :
     A.tangentHom.coord i (A.zeroOneFrame i k) y = antilinearOfOneL F (finBasis ℝ F k) :=
-  A.tangentHom.coord_symmL (i := i) hy _
+  A.tangentHom.coord_symmL (i := i) (A.mem_tangentHom_triv_baseSet_iff.2 hy) _
 
 /-- For a `C^n` real bundle, the chart frame of `(0,1)`-forms is `C^n` on the base set of the
 trivialization of one-forms. -/
@@ -310,26 +312,26 @@ theorem contMDiffOn_zeroOneFrame {n : ℕ∞ω} [ENat.LEInfty n]
 /-- The chart frame of `(0,1)`-forms consists of `(0,1)`-forms. -/
 @[simp] theorem isZeroOneForm_zeroOneFrame (k : Fin (finrank ℝ F)) (x : M) :
     (ofComplexManifold ℂ M).IsZeroOneForm (A.zeroOneFrame i k x) := by
-  by_cases hx : x ∈ (A.tangentHom.triv i).baseSet
+  by_cases hx : x ∈ (A.chart i).source ∧ x ∈ (A.triv i).baseSet
   case neg =>
-    rw [A.zeroOneFrame_of_notMem i k hx]
+    rw [A.zeroOneFrame_of_notMem i k (not_and.1 hx)]
     exact isZeroOneForm_iff.2 fun v ↦ by simp
-  have hx' := A.mem_tangentHom_triv_baseSet_iff.1 hx
-  have hxy : (A.chart i).symm (A.chart i x) = x := (A.chart i).left_inv hx'.1
+  have hxy : (A.chart i).symm (A.chart i x) = x := (A.chart i).left_inv hx.1
   have hc := A.coord_tangentHom i (A.zeroOneFrame i k) (A.chart i x)
   rw [hxy, coord_zeroOneFrame A i k (hxy.symm ▸ hx)] at hc
   refine (isZeroOneForm_iff_inCoordinates (x₀ := A.center i) (y₀ := A.center i)
-    (inTangentCoordinates_ofComplexManifold hx'.1) hx'.2).2 fun v ↦ ?_
+    (inTangentCoordinates_ofComplexManifold hx.1) hx.2).2 fun v ↦ ?_
   rw [← hc]
   exact ContinuousLinearMap.antilinearOfOneL_apply_I_smul _ v
 
 /-- The chart frame of `(0,1)`-forms does not vanish on the base set of the trivialization of
 one-forms. -/
 @[simp] theorem zeroOneFrame_ne_zero (k : Fin (finrank ℝ F)) {x : M}
-    (hx : x ∈ (A.tangentHom.triv i).baseSet) : A.zeroOneFrame i k x ≠ 0 := by
+    (hx : x ∈ (A.chart i).source ∧ x ∈ (A.triv i).baseSet) : A.zeroOneFrame i k x ≠ 0 := by
   intro h
   have h1 := congrArg (· 1)
-    ((A.tangentHom.triv i).continuousLinearMapAt_symmL (R := ℝ) hx
+    ((A.tangentHom.triv i).continuousLinearMapAt_symmL (R := ℝ)
+      (A.mem_tangentHom_triv_baseSet_iff.2 hx)
       (antilinearOfOneL F (finBasis ℝ F k)))
   rw [← A.zeroOneFrame_def i k x, h, map_zero] at h1
   simp only [zero_apply, ContinuousLinearMap.antilinearOfOneL_apply_apply_one] at h1
@@ -346,14 +348,17 @@ theorem isSubbundleFrameOn_zeroOneFrame [∀ x, ContinuousSMul ℂ (V x)]
   continuousOn _ :=
     (A.tangentHom.triv i).continuousOn_mk_symmL (𝕜 := ℝ)
       (antilinearOfOneL F (finBasis ℝ F k))
-  linearIndependent hx := linearIndependent_unique_iff.2 (A.zeroOneFrame_ne_zero i k hx)
+  linearIndependent hx :=
+    linearIndependent_unique_iff.2 (A.zeroOneFrame_ne_zero i k
+      (A.mem_tangentHom_triv_baseSet_iff.1 hx))
   span_eq {x} hx := by
     have : FiniteDimensional ℂ F := Module.finite_of_finrank_eq_succ (n := 0) hF
     have hmem : A.zeroOneFrame i k x ∈ (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := V) x :=
       ((ofComplexManifold ℂ M).mem_zeroOneFormSubmodule_iff x _).2
         (A.isZeroOneForm_zeroOneFrame i k x)
     let v : (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := V) x := ⟨_, hmem⟩
-    have hv : v ≠ 0 := fun h ↦ A.zeroOneFrame_ne_zero i k hx (congrArg Subtype.val h)
+    have hv : v ≠ 0 := fun h ↦ A.zeroOneFrame_ne_zero i k
+      (A.mem_tangentHom_triv_baseSet_iff.1 hx) (congrArg Subtype.val h)
     -- The fibre has complex dimension one, so the nonzero vector `v` spans it.
     have htop : Submodule.span ℂ {v} = ⊤ := (finrank_eq_one_iff_of_ne_zero v hv).1 (by
       rw [(ofComplexManifold ℂ M).finrank_zeroOneFormSubmodule (F := F), hF]
@@ -445,7 +450,7 @@ theorem continuousLinearMapAt_zeroOneFrame_mgradient {y : ℂ}
     apply Complex.ext
     · simpa [Complex.inner, Complex.real_smul] using hd 1
     · simpa [Complex.inner, Complex.real_smul] using hd Complex.I
-  have hframe := A.coord_zeroOneFrame i k hy.2
+  have hframe := A.coord_zeroOneFrame i k (A.mem_tangentHom_triv_baseSet_iff.1 hy.2)
   rw [coord_tangentHom, ContinuousLinearMap.inCoordinates] at hframe
   have h := DFunLike.congr_fun hframe t
   rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,

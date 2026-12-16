@@ -221,7 +221,8 @@ private theorem chartTriv_apply_snd_eq {η : Π x : M, TangentSpace 𝓘(ℝ, �
     rw [← coord_tangentHom_smul, A.tangentHom.coord_def i η y, A.tangentHom.coord_def i _ y]
     exact congrArg (fun θ ↦ (A.tangentHom.triv i ⟨(A.chart i).symm y, θ⟩).2) hc
   rw [chartTriv, Trivialization.transModelFiber_apply, ContinuousLinearEquiv.coe_toHomeomorph,
-    ContinuousLinearEquiv.coe_funUnique, Function.eval, hcoord, coord_zeroOneFrame A i k₀ hx]
+    ContinuousLinearEquiv.coe_funUnique, Function.eval, hcoord,
+    coord_zeroOneFrame A i k₀ (A.mem_tangentHom_triv_baseSet_iff.1 hx)]
   simp only [smul_apply, ContinuousLinearMap.antilinearOfOneL_apply_apply_one, smul_eq_mul, b₀]
   rw [mul_comm c, ← mul_assoc, inv_mul_cancel₀ ((finBasis ℝ ℂ).ne_zero k₀), one_mul]
 
