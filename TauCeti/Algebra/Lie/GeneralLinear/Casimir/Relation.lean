@@ -233,11 +233,12 @@ theorem glBlockCasimirEigenvalue_intCast {R : Type*} [CommRing R] {α : Type*}
 theorem glBlockCasimirEigenvalue_add_root_sub_glBlockCasimirEigenvalue
     {R : Type*} [CommRing R] (l : n → ℤ) (e : n → Bool) (Λ : n → R)
     [DecidableEq n] (a b : n) (hne : a ≠ b) :
-    let μ : n → R := Pi.single a 1 - Pi.single b 1
-    let r : n → R := fun i ↦ (twoRhoOn l (fun j k ↦ e j = e k) i : R)
-    glBlockCasimirEigenvalue l e (Λ + μ) - glBlockCasimirEigenvalue l e Λ =
-      2 + (2 * Λ a + r a) - (2 * Λ b + r b) := by
-  intro μ r
+    glBlockCasimirEigenvalue l e (Λ + (Pi.single a 1 - Pi.single b 1)) -
+        glBlockCasimirEigenvalue l e Λ =
+      2 + (2 * Λ a + (twoRhoOn l (fun j k ↦ e j = e k) a : R)) -
+        (2 * Λ b + (twoRhoOn l (fun j k ↦ e j = e k) b : R)) := by
+  let μ : n → R := Pi.single a 1 - Pi.single b 1
+  let r : n → R := fun i ↦ (twoRhoOn l (fun j k ↦ e j = e k) i : R)
   simp only [glBlockCasimirEigenvalue_def, Pi.add_apply, ← sum_sub_distrib]
   convert Fintype.sum_pi_single_sub_pi_single_mul_add a b hne (fun i ↦ 2 * Λ i + r i) using 1
   refine sum_congr rfl fun i _ ↦ ?_
