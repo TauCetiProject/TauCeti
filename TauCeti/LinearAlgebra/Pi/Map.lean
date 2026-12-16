@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Isomorphisms
 public import Mathlib.RingTheory.Idempotents
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import TauCeti.LinearAlgebra.Quotient.Pi.Basic
+import TauCeti.Logic.Function.Basic
 
 /-!
 # Coordinatewise linear and semilinear maps
@@ -29,6 +30,8 @@ splitting `(∀ i, N i) ⧸ range (piMap f) ≃ ∀ i, N i ⧸ range (f i)` (`Li
 for any index type. In particular a finite family of maps with finite kernels and cokernels has a
 coordinatewise map with finite kernel and cokernel, and when these are free their ranks add
 (`LinearMap.finrank_ker_piMap`, `LinearMap.finrank_quotient_range_piMap`).
+A coordinatewise map augmented by coordinatewise conditions `piMap g` is bijective exactly when
+every augmented map `(f i).prod (g i)` is (`LinearMap.bijective_prod_piMap_iff`).
 
 A family of linear equivalences assembled coordinatewise is the coordinatewise map of the family
 (`LinearEquiv.toLinearMap_piCongrRight`). Read as a map over a smaller ring of scalars, it
@@ -222,6 +225,20 @@ theorem completeOrthogonalIdempotents_single_comp_proj [Fintype ι] [DecidableEq
 theorem commute_single_comp_proj_piMap [DecidableEq ι] (f : ∀ i, Module.End R (M i)) (i : ι) :
     Commute (single R M i ∘ₗ proj i : Module.End R (∀ i, M i)) (piMap f) :=
   ((piMap_comp_single_comp_proj f i).trans (comp_assoc _ _ _).symm).symm
+
+/-! ### Augmented coordinatewise maps -/
+
+/-- **Bijectivity of a coordinatewise augmented map.** For maps `f i : M i → N i` and
+`g i : M i → V i`, the map `(piMap f).prod (piMap g) : (∀ i, M i) → (∀ i, N i) × (∀ i, V i)` is
+bijective exactly when every `(f i).prod (g i)` is: up to the regrouping
+`(∀ i, N i) × (∀ i, V i) ≃ ∀ i, N i × V i` it is the coordinatewise map of the
+`(f i).prod (g i)`. -/
+theorem bijective_prod_piMap_iff {V : ι → Type*} [∀ i, AddCommMonoid (V i)] [∀ i, Module R (V i)]
+    (g : ∀ i, M i →ₗ[R] V i) :
+    Function.Bijective ((piMap f).prod (piMap g)) ↔ ∀ i, Function.Bijective ((f i).prod (g i)) := by
+  have h : ⇑((piMap f).prod (piMap g)) =
+      Equiv.arrowProdEquivProdArrow ι N V ∘ Pi.map fun i ↦ ⇑((f i).prod (g i)) := rfl
+  rw [h, Equiv.comp_bijective, Pi.map_bijective]
 
 end Semiring
 
