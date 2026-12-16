@@ -15,19 +15,21 @@ import TauCeti.MeasureTheory.Function.Lp.LeftTranslation
 
 Let `V` be a hermitian space with an adelic frame of signs `s` over a CM field `E`, with adelic
 unitary group `G(s) = G_∞(s) × G_f`, and let `μ` be a left invariant, locally finite measure on
-`G_∞(s)`, inner regular by compact sets on sets of finite measure. For `k` integrable on `G_∞(s)`
-and `F` bounded and measurable on `G(s)`, right convolution over the real points
-`R(k)F(g) = ∫ k(z) F(g (z, 1)) dμ(z)` (`TauCeti.adelicUnitaryGroup.infiniteConv`) is continuous as
-soon as `F` is right invariant under an open subgroup `K` of `G_f`, since translation is continuous
-on `L¹(G_∞(s), μ)` (`MeasureTheory.Integrable.tendsto_integral_norm_comp_inv_mul_sub`). If
-moreover `F` is invariant under the rational points, `R(k)F` is a bounded automorphic function of
-level `K`, and if `k` is an idempotent kernel it is a form of type `k`.
+`G_∞(s)`. For `k` integrable on `G_∞(s)` and `F` bounded and measurable on `G(s)`, right convolution
+over the real points `R(k)F(g) = ∫ k(z) F(g (z, 1)) dμ(z)`
+(`TauCeti.adelicUnitaryGroup.infiniteConv`) is continuous as soon as `F` is right invariant under an
+open subgroup `K` of `G_f`, since translation is continuous on `L¹(G_∞(s), μ)`
+(`MeasureTheory.Integrable.tendsto_integral_norm_comp_inv_mul_sub`). If moreover `F` is invariant
+under the rational points, `R(k)F` is a bounded automorphic function of level `K`, and if `k` is an
+idempotent kernel it is a form of type `k`.
 
 Convolution can be computed term by term on a series `∑ i, W i` of countably many measurable
 functions with `∑ i, ‖W i g‖ ≤ C` for all `g`. So if the sum is invariant under the rational points
 and of level `K`, then `∑ i, R(e)(W i)` is a form of type `e` and level `K` for an idempotent kernel
 `e`, although the single `W i` need not be invariant. This applies in particular when `∑ i, W i g`
-is equal to the Poincaré series `∑ γ, c(γ g)` over the rational points, for `c` of level `K`.
+is equal to the Poincaré series `∑ γ, c(γ g)` over the rational points, for `c` of level `K`. For
+these forms `μ` need only be left invariant, since a left invariant measure with an idempotent
+kernel is locally finite (`TauCeti.IsIdempotentKernel.isLocallyFiniteMeasure`).
 
 ## Main definitions
 
@@ -128,8 +130,8 @@ theorem norm_infiniteConv_mul_ofInfinite_sub_le (hk : Integrable k μ) (hF : Mea
 /-- **Right convolution over the real points of a bounded measurable function of level `K` is
 continuous**, for integrable `k` and an open subgroup `K` of `G_f`. -/
 theorem continuous_infiniteConv_of_measurable [IsLocallyFiniteMeasure μ]
-    [μ.InnerRegularCompactLTTop] (hk : Integrable k μ) (hF : Measurable F)
-    (hC : ∀ g, ‖F g‖ ≤ C) (K : OpenSubgroup (finiteAdelicUnitaryGroup E ι))
+    (hk : Integrable k μ) (hF : Measurable F) (hC : ∀ g, ‖F g‖ ≤ C)
+    (K : OpenSubgroup (finiteAdelicUnitaryGroup E ι))
     (hK : ∀ a ∈ K, ∀ g, F (g * ofFinite E s a) = F g) : Continuous (infiniteConv μ k F) := by
   refine continuous_iff_continuousAt.2 fun g ↦ ?_
   rw [ContinuousAt, ← map_mul_left_nhds_one g, tendsto_map'_iff,
@@ -170,7 +172,6 @@ open adelicUnitaryGroup
 variable (V : FramedHermitianSpace E s) [BorelSpace (infiniteAdelicUnitaryGroup E s)]
   [MeasurableSpace (adelicUnitaryGroup E s)] [BorelSpace (adelicUnitaryGroup E s)]
   [μ.IsMulLeftInvariant] [IsLocallyFiniteMeasure μ]
-  [μ.InnerRegularCompactLTTop]
 
 /-- **Right convolution over the real points of a bounded measurable function**: for integrable
 `k` and `F` bounded, measurable, invariant under the rational points and right invariant under an
@@ -228,6 +229,7 @@ section Series
 variable {J : Type*} [Countable J] {W : J → adelicUnitaryGroup E s → ℂ}
   {e : infiniteAdelicUnitaryGroup E s → ℂ}
 
+omit [IsLocallyFiniteMeasure μ] in
 /-- **A bounded series convolved termwise with an idempotent kernel is a form.** Let `W i` be
 countably many measurable functions on `G(s)` with `∑ i, ‖W i g‖ ≤ C` for all `g`, whose sum is left
 invariant under the rational points and right invariant under an open subgroup `K` of `G_f`. For an
@@ -239,11 +241,13 @@ theorem exists_mem_formsOfTypeOfLevel_hasSum_infiniteConv (he : IsIdempotentKern
     (K : OpenSubgroup (finiteAdelicUnitaryGroup E ι))
     (hK : ∀ a ∈ K, ∀ g, ∑' i, W i (g * ofFinite E s a) = ∑' i, W i g) :
     ∃ F ∈ V.formsOfTypeOfLevel μ e K, ∀ g, HasSum (fun i ↦ infiniteConv μ e (W i) g) (F g) := by
+  have := he.isLocallyFiniteMeasure
   have hm : Measurable fun g ↦ ∑' i, W i g := by fun_prop
   have hb g : ‖∑' i, W i g‖ ≤ C := (norm_tsum_le_tsum_norm (hs g)).trans (hC g)
   exact ⟨_, infiniteConvOfMeasurable_mem_formsOfTypeOfLevel he hm hb hΓ K hK, fun g ↦ by
     simpa using hasSum_infiniteConv he.integrable hW hs hC g⟩
 
+omit [IsLocallyFiniteMeasure μ] in
 /-- **Poincaré series projected to forms.** Let `c` be a function on `G(s)` that is right invariant
 under an open subgroup `K` of `G_f`, and `W i` countably many measurable functions with
 `∑ i, ‖W i g‖ ≤ C` and `∑ γ ∈ Γ_V, c(γ g) = ∑ i, W i g` for all `g`. For an idempotent kernel `e`,
