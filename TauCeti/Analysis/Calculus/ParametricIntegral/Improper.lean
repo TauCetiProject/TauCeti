@@ -25,9 +25,9 @@ each tail. The norm estimate `TauCeti.norm_integral_kernel_smul_le` only needs a
 the relevant slice and integrability of the weighted norm.
 
 For Lebesgue measure, `TauCeti.hasDerivAt_integral_kernel_smul` differentiates this integral
-when `K` vanishes on the diagonal. Assume `K` and its first partial derivative `K₁` extend
-continuously to `a < x ≤ v` with bounds `P x * Q v` and `P₁ x * Q v` for `a < x < v`. Here
-`P₁` must be continuous on `(a, ∞)`, and the conditions on `F` and its weighted norm are unchanged.
+when `K` extends continuously to the diagonal with value zero. Its first partial derivative
+`K₁` must be continuous only on `a < x < v`, with `‖K₁ x v‖ ≤ P₁ x * Q v` there. For this result
+the continuous first weight is `P₁`. The bound on `K` and the conditions on `F` are unchanged.
 The proof writes an increment as a double integral and exchanges the order of integration.
 For incomplete target spaces both integrals vanish by Mathlib's convention for the Bochner
 integral.
@@ -163,23 +163,23 @@ variable {𝕜 E : Type*} [NormedRing 𝕜] [NormedAddCommGroup E] [Module 𝕜 
 
 variable {K₁ : ℝ → ℝ → 𝕜} {P₁ : ℝ → ℝ}
 
-/-- For `a < c ≤ y`, the function `(s, v) ↦ K₁ s v • F v`, cut off to `a < s ≤ v`, is integrable
-on `(c, y] × (c, ∞)`. Off the null diagonal it is dominated by `M * ‖Q v * ‖F v‖‖`, with `M`
+/-- For `a < c ≤ y`, the function `(s, v) ↦ K₁ s v • F v`, cut off to `a < s < v`, is integrable
+on `(c, y] × (c, ∞)`. It is dominated by `M * ‖Q v * ‖F v‖‖`, with `M`
 a bound for `P₁` on `[c, y]`. -/
 private lemma integrable_indicator_kernel_smul_prod
-    (hK₁ : ContinuousOn (uncurry K₁) {p | a < p.1 ∧ p.1 ≤ p.2})
+    (hK₁ : ContinuousOn (uncurry K₁) {p | a < p.1 ∧ p.1 < p.2})
     (hP₁ : ContinuousOn P₁ (Ioi a)) (hK₁le : ∀ x v, a < x → x < v → ‖K₁ x v‖ ≤ P₁ x * Q v)
     (hF : AEStronglyMeasurable F (volume.restrict (Ioi a)))
     (hFint : ∀ x ∈ Ioi a, IntegrableOn (fun v ↦ Q v * ‖F v‖) (Ioi x)) {c y : ℝ} (hc : a < c)
     (hcy : c ≤ y) :
-    Integrable ({p : ℝ × ℝ | a < p.1 ∧ p.1 ≤ p.2}.indicator fun p ↦ K₁ p.1 p.2 • F p.2)
+    Integrable ({p : ℝ × ℝ | a < p.1 ∧ p.1 < p.2}.indicator fun p ↦ K₁ p.1 p.2 • F p.2)
       ((volume.restrict (Ioc c y)).prod (volume.restrict (Ioi c))) := by
-  have hS : MeasurableSet {p : ℝ × ℝ | a < p.1 ∧ p.1 ≤ p.2} :=
+  have hS : MeasurableSet {p : ℝ × ℝ | a < p.1 ∧ p.1 < p.2} :=
     (measurableSet_lt measurable_const measurable_fst).inter
-      (measurableSet_le measurable_fst measurable_snd)
+      (measurableSet_lt measurable_fst measurable_snd)
   have hFm : AEStronglyMeasurable (fun p : ℝ × ℝ ↦ F p.2)
       (((volume.restrict (Ioc c y)).prod (volume.restrict (Ioi c))).restrict
-        {p | a < p.1 ∧ p.1 ≤ p.2}) :=
+        {p | a < p.1 ∧ p.1 < p.2}) :=
     (hF.mono_set (Ioi_subset_Ioi hc.le)).comp_snd.restrict
   obtain ⟨M, hM⟩ := isCompact_Icc.exists_bound_of_continuousOn
     (hP₁.mono ((Icc_subset_Ioi_iff hcy).2 hc))
@@ -188,14 +188,10 @@ private lemma integrable_indicator_kernel_smul_prod
     Ioc_subset_Icc_self).mul_prod (hFint c hc).norm)
     ((aestronglyMeasurable_indicator_iff hS).2 ((hK₁.aestronglyMeasurable hS).smul hFm)) ?_
   rw [Measure.prod_restrict]
-  have hne : ∀ᵐ p ∂(volume.prod volume), (p : ℝ × ℝ).1 ≠ p.2 :=
-    (Measure.ae_prod_iff_ae_ae measurableSet_diagonal.compl).2
-      (ae_of_all _ fun x ↦ (Measure.ae_ne volume x).mono fun _ h ↦ h.symm)
-  filter_upwards [ae_restrict_mem (measurableSet_Ioc.prod measurableSet_Ioi),
-    ae_restrict_of_ae hne] with p hp hpne
-  by_cases hpS : p ∈ {p : ℝ × ℝ | a < p.1 ∧ p.1 ≤ p.2}
+  filter_upwards [ae_restrict_mem (measurableSet_Ioc.prod measurableSet_Ioi)] with p hp
+  by_cases hpS : p ∈ {p : ℝ × ℝ | a < p.1 ∧ p.1 < p.2}
   · rw [indicator_of_mem hpS]
-    exact norm_kernel_smul_le_of_bound (hK₁le _ _ hpS.1 (hpS.2.lt_of_ne hpne))
+    exact norm_kernel_smul_le_of_bound (hK₁le _ _ hpS.1 hpS.2)
       (hM p.1 ⟨hp.1.1.le, hp.1.2⟩)
   · rw [indicator_of_notMem hpS, norm_zero]
     exact mul_nonneg hM0 (norm_nonneg _)
@@ -203,34 +199,45 @@ private lemma integrable_indicator_kernel_smul_prod
 variable [NormedSpace ℝ E] [NormedAlgebra ℝ 𝕜] [IsScalarTower ℝ 𝕜 E]
 
 /-- Let `K` vanish on the diagonal, with partial derivative `K₁` in its first variable. For
-`a < c ≤ y` and `v > c`, integrating `K₁ s v • F v` over `c < s ≤ min y v` gives
+`a < c ≤ y` and `v > c`, integrating `K₁ s v • F v` over `c < s < min y v` gives
 `K y v • F v - K c v • F v` when `v > y`, and `-K c v • F v` when `v ≤ y`. -/
 private lemma integral_Ioc_indicator_kernel_smul [CompleteSpace E]
     (hK : ContinuousOn (uncurry K) {p | a < p.1 ∧ p.1 ≤ p.2}) (hKdiag : ∀ x ∈ Ioi a, K x x = 0)
-    (hK₁ : ContinuousOn (uncurry K₁) {p | a < p.1 ∧ p.1 ≤ p.2})
+    (hK₁ : ContinuousOn (uncurry K₁) {p | a < p.1 ∧ p.1 < p.2})
     (hKderiv : ∀ x v, a < x → x < v → HasDerivAt (fun y ↦ K y v) (K₁ x v) x)
+    (hP₁ : ContinuousOn P₁ (Ioi a)) (hK₁le : ∀ x v, a < x → x < v → ‖K₁ x v‖ ≤ P₁ x * Q v)
     {c y v : ℝ} (hc : a < c) (hcy : c ≤ y) (hv : c < v) :
     ∫ s in Ioc c y,
-        {p : ℝ × ℝ | a < p.1 ∧ p.1 ≤ p.2}.indicator (fun p ↦ K₁ p.1 p.2 • F p.2) (s, v) =
+        {p : ℝ × ℝ | a < p.1 ∧ p.1 < p.2}.indicator (fun p ↦ K₁ p.1 p.2 • F p.2) (s, v) =
       (Ioi y).indicator (fun v ↦ K y v • F v) v - K c v • F v := by
   have hm : c ≤ y ⊓ v := le_inf hcy hv.le
   have hmv : y ⊓ v ≤ v := inf_le_right
   have hmem (s : ℝ) (hs : s ∈ Icc c (y ⊓ v)) : (s, v) ∈ {p : ℝ × ℝ | a < p.1 ∧ p.1 ≤ p.2} :=
     ⟨hc.trans_le hs.1, hs.2.trans hmv⟩
+  -- The derivative need not extend to the upper endpoint.
+  have hint : IntervalIntegrable (fun s ↦ K₁ s v • F v) volume c (y ⊓ v) := by
+    rw [intervalIntegrable_iff_integrableOn_Ioo_of_le hm]
+    have hs : ContinuousOn (fun s ↦ K₁ s v) (Ioo c (y ⊓ v)) :=
+      hK₁.comp (continuous_id.prodMk continuous_const).continuousOn
+        fun _ h ↦ ⟨hc.trans h.1, h.2.trans_le hmv⟩
+    refine integrableOn_kernel_smul measurableSet_Ioo
+      (hs.aestronglyMeasurable measurableSet_Ioo) (Q := P₁) (C := Q v)
+      (fun s h ↦ (hK₁le s v (hc.trans h.1) (h.2.trans_le hmv)).trans_eq (mul_comm _ _))
+      aestronglyMeasurable_const ?_
+    exact ((hP₁.mono ((Icc_subset_Ioi_iff hm).2 hc)).integrableOn_Icc.mono_set
+      Ioo_subset_Icc_self).mul_const ‖F v‖
   have hFTC : ∫ s in c..y ⊓ v, K₁ s v • F v = K (y ⊓ v) v • F v - K c v • F v :=
     intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le (f := fun s ↦ K s v • F v) hm
       ((hK.comp ((continuous_id.prodMk continuous_const).continuousOn (s := Icc c (y ⊓ v)))
         hmem).smul continuousOn_const)
       (fun s hs ↦ (hKderiv s v (hc.trans hs.1) (hs.2.trans_le hmv)).smul_const (F v))
-      (ContinuousOn.intervalIntegrable_of_Icc hm ((hK₁.comp
-        ((continuous_id.prodMk continuous_const).continuousOn (s := Icc c (y ⊓ v)))
-        hmem).smul continuousOn_const))
-  calc _ = ∫ s in Ioc c y, (Iic v).indicator (fun s ↦ K₁ s v • F v) s := by
+      hint
+  calc _ = ∫ s in Ioc c y, (Iio v).indicator (fun s ↦ K₁ s v • F v) s := by
         refine setIntegral_congr_fun measurableSet_Ioc fun s hs ↦ ?_
-        simp only [indicator_apply, mem_ofPred_eq, mem_Iic, hc.trans hs.1, true_and]
+        simp only [indicator_apply, mem_ofPred_eq, mem_Iio, hc.trans hs.1, true_and]
     _ = K (y ⊓ v) v • F v - K c v • F v := by
-        rw [setIntegral_indicator measurableSet_Iic, Ioc_inter_Iic,
-          ← intervalIntegral.integral_of_le hm, hFTC]
+        rw [integral_Ioc_eq_integral_Ioo, setIntegral_indicator measurableSet_Iio, Ioo_inter_Iio,
+          ← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le hm, hFTC]
     _ = _ := by
         rcases le_or_gt v y with hvy | hyv
         · rw [inf_of_le_right hvy, hKdiag v (hc.trans hv), zero_smul,
@@ -243,7 +250,7 @@ over `(c, y]` of `s ↦ ∫ v in Ioi s, K₁ s v • F v`. -/
 private lemma integral_Ioc_integral_kernel_smul [CompleteSpace E]
     (hK : ContinuousOn (uncurry K) {p | a < p.1 ∧ p.1 ≤ p.2})
     (hKle : ∀ x v, a < x → x < v → ‖K x v‖ ≤ P x * Q v) (hKdiag : ∀ x ∈ Ioi a, K x x = 0)
-    (hK₁ : ContinuousOn (uncurry K₁) {p | a < p.1 ∧ p.1 ≤ p.2})
+    (hK₁ : ContinuousOn (uncurry K₁) {p | a < p.1 ∧ p.1 < p.2})
     (hKderiv : ∀ x v, a < x → x < v → HasDerivAt (fun y ↦ K y v) (K₁ x v) x)
     (hP₁ : ContinuousOn P₁ (Ioi a)) (hK₁le : ∀ x v, a < x → x < v → ‖K₁ x v‖ ≤ P₁ x * Q v)
     (hF : AEStronglyMeasurable F (volume.restrict (Ioi a)))
@@ -254,22 +261,21 @@ private lemma integral_Ioc_integral_kernel_smul [CompleteSpace E]
   -- write both sides as iterated integrals over `(c, y] × (c, ∞)` and swap the order
   calc ∫ s in Ioc c y, ∫ v in Ioi s, K₁ s v • F v
       = ∫ s in Ioc c y, ∫ v in Ioi c,
-          {p : ℝ × ℝ | a < p.1 ∧ p.1 ≤ p.2}.indicator (fun p ↦ K₁ p.1 p.2 • F p.2) (s, v) := by
+          {p : ℝ × ℝ | a < p.1 ∧ p.1 < p.2}.indicator (fun p ↦ K₁ p.1 p.2 • F p.2) (s, v) := by
         refine setIntegral_congr_fun measurableSet_Ioc fun s hs ↦ ?_
         have hcs : c < s := hs.1
-        have hind (v : ℝ) : {p : ℝ × ℝ | a < p.1 ∧ p.1 ≤ p.2}.indicator
-            (fun p ↦ K₁ p.1 p.2 • F p.2) (s, v) = (Ici s).indicator (fun v ↦ K₁ s v • F v) v := by
-          simp only [indicator_apply, mem_ofPred_eq, mem_Ici, hc.trans hcs, true_and]
+        have hind (v : ℝ) : {p : ℝ × ℝ | a < p.1 ∧ p.1 < p.2}.indicator
+            (fun p ↦ K₁ p.1 p.2 • F p.2) (s, v) = (Ioi s).indicator (fun v ↦ K₁ s v • F v) v := by
+          simp only [indicator_apply, mem_ofPred_eq, mem_Ioi, hc.trans hcs, true_and]
         simp only [hind]
-        rw [setIntegral_indicator measurableSet_Ici, inter_eq_right.2 (Ici_subset_Ioi.2 hcs),
-          integral_Ici_eq_integral_Ioi]
+        rw [setIntegral_indicator measurableSet_Ioi, inter_eq_right.2 (Ioi_subset_Ioi hcs.le)]
     _ = ∫ v in Ioi c, ∫ s in Ioc c y,
-          {p : ℝ × ℝ | a < p.1 ∧ p.1 ≤ p.2}.indicator (fun p ↦ K₁ p.1 p.2 • F p.2) (s, v) :=
+          {p : ℝ × ℝ | a < p.1 ∧ p.1 < p.2}.indicator (fun p ↦ K₁ p.1 p.2 • F p.2) (s, v) :=
         integral_integral_swap
           (integrable_indicator_kernel_smul_prod hK₁ hP₁ hK₁le hF hFint hc hcy)
     _ = ∫ v in Ioi c, ((Ioi y).indicator (fun v ↦ K y v • F v) v - K c v • F v) :=
         setIntegral_congr_fun measurableSet_Ioi fun v (hv : c < v) ↦
-          integral_Ioc_indicator_kernel_smul hK hKdiag hK₁ hKderiv hc hcy hv
+          integral_Ioc_indicator_kernel_smul hK hKdiag hK₁ hKderiv hP₁ hK₁le hc hcy hv
     _ = _ := by
         have hint (x : ℝ) (hx : a < x) : IntegrableOn (fun v ↦ K x v • F v) (Ioi x) :=
           integrableOn_kernel_smul_of_continuousOn (hK.mono fun _ hp ↦ ⟨hp.1, hp.2.le⟩)
@@ -278,15 +284,15 @@ private lemma integral_Ioc_integral_kernel_smul [CompleteSpace E]
             measurableSet_Ioi).integrableOn) (hint c hc),
           setIntegral_indicator measurableSet_Ioi, Ioi_inter_Ioi, sup_eq_right.2 hcy]
 
-/-- Let `K` and `K₁` be continuous on `a < x ≤ v` with `‖K x v‖ ≤ P x * Q v` and
-`‖K₁ x v‖ ≤ P₁ x * Q v` for `a < x < v`, with `P₁` continuous on `Ioi a`. Suppose `K` vanishes on
-the diagonal and has first partial derivative `K₁` for `a < x < v`. If `F` is almost everywhere
+/-- Let `K` be continuous on `a < x ≤ v` and vanish on the diagonal. On `a < x < v` suppose
+its first partial derivative `K₁` is continuous and the bounds `‖K x v‖ ≤ P x * Q v` and
+`‖K₁ x v‖ ≤ P₁ x * Q v` hold, with `P₁` continuous on `Ioi a`. If `F` is almost everywhere
 strongly measurable on `Ioi a` with `Q * ‖F‖` integrable on `Ioi x` for each `x > a`, then
 `x ↦ ∫ v in Ioi x, K x v • F v` has derivative `∫ v in Ioi x, K₁ x v • F v` at every `x > a`. -/
 theorem hasDerivAt_integral_kernel_smul
     (hK : ContinuousOn (uncurry K) {p | a < p.1 ∧ p.1 ≤ p.2})
     (hKle : ∀ x v, a < x → x < v → ‖K x v‖ ≤ P x * Q v) (hKdiag : ∀ x ∈ Ioi a, K x x = 0)
-    (hK₁ : ContinuousOn (uncurry K₁) {p | a < p.1 ∧ p.1 ≤ p.2})
+    (hK₁ : ContinuousOn (uncurry K₁) {p | a < p.1 ∧ p.1 < p.2})
     (hKderiv : ∀ x v, a < x → x < v → HasDerivAt (fun y ↦ K y v) (K₁ x v) x)
     (hP₁ : ContinuousOn P₁ (Ioi a)) (hK₁le : ∀ x v, a < x → x < v → ‖K₁ x v‖ ≤ P₁ x * Q v)
     (hF : AEStronglyMeasurable F (volume.restrict (Ioi a)))
@@ -298,8 +304,7 @@ theorem hasDerivAt_integral_kernel_smul
   have : CompleteSpace E := not_not.mp hE
   obtain ⟨c, hac, hcx⟩ := exists_between hx
   have hH : ContinuousOn (fun s ↦ ∫ v in Ioi s, K₁ s v • F v) (Ioi a) :=
-    continuousOn_integral_kernel_smul (hK₁.mono fun _ hp ↦ ⟨hp.1, hp.2.le⟩)
-      hK₁le hP₁ hF hFint
+    continuousOn_integral_kernel_smul hK₁ hK₁le hP₁ hF hFint
   refine ((intervalIntegral.integral_hasDerivAt_right
     ((hH.mono ((Icc_subset_Ioi_iff hcx.le).2 hac)).intervalIntegrable_of_Icc hcx.le)
     (hH.stronglyMeasurableAtFilter isOpen_Ioi x hx) (hH.continuousAt (Ioi_mem_nhds hx))).const_add
