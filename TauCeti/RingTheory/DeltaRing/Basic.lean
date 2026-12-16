@@ -46,6 +46,8 @@ such a ring commutes with `δ` exactly when it commutes with the Frobenius lifts
 
 * `TauCeti.DeltaRing.IsFrobeniusLift.mem_span_natCast_self`: a Frobenius lift carries every `x`
   into the ideal `(p, x)`.
+* `TauCeti.DeltaRing.IsFrobeniusLift.map_le_sup_span_natCast`: a Frobenius lift carries every
+  ideal `I` into `I + (p)`.
 * `TauCeti.DeltaRing.IsDeltaMap.comp_frobenius`: `δ`-maps intertwine the Frobenius lifts.
 * `TauCeti.DeltaRing.isDeltaMap_iff_comp_frobenius`: if `p` is a nonzerodivisor on the target,
   the converse holds.
@@ -217,6 +219,14 @@ theorem IsFrobeniusLift.mem_span_natCast_self {f : A →+* A} (hf : IsFrobeniusL
   refine Ideal.mem_span_pair.mpr ⟨y, x ^ (p - 1), ?_⟩
   rw [← pow_succ, Nat.sub_add_cancel hp]
   linear_combination -hy
+
+/-- A Frobenius lift carries an ideal `I` into `I + (p)`, since `f x ≡ x ^ p` modulo `p`. -/
+theorem IsFrobeniusLift.map_le_sup_span_natCast {f : A →+* A} (hf : IsFrobeniusLift p f)
+    (I : Ideal A) : I.map f ≤ I ⊔ Ideal.span {(p : A)} := by
+  refine Ideal.map_le_iff_le_comap.mpr fun x hx => ?_
+  have h := hf.mem_span_natCast_self x
+  rw [Ideal.span_insert, sup_comm] at h
+  exact sup_le_sup_right ((Ideal.span_singleton_le_iff_mem _).mpr hx) _ h
 
 /-- A ring endomorphism is a Frobenius lift as soon as it lifts the `p`-th power map modulo `p`
 on a set generating its source as a ring: the elements `x` with `p ∣ f x - x ^ p` form a
