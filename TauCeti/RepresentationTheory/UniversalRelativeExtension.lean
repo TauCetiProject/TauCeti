@@ -195,6 +195,11 @@ lemma toUnder_obj_hom_hom_apply (E : SectionedExtension k H M) (x : RelativeBarH
     ((toUnder H M).obj E).hom.hom x = E.cocycleLift x := (rfl)
 
 @[simp]
+lemma toUnder_obj_hom_hom_mk (E : SectionedExtension k H M) (g : G) (m : M.V) :
+    ((toUnder H M).obj E).hom.hom (RelativeBarH1.mk H M g m) = E.cocycle g m :=
+  cocycleLift_mk E g m
+
+@[simp]
 lemma toUnder_map_right {E E' : SectionedExtension k H M} (f : E ⟶ E') :
     ((toUnder H M).map f).right = ModuleCat.ofHom (kerMap f.toHom) := (rfl)
 
@@ -206,12 +211,7 @@ instance : (toUnder H M).Full where
     refine ⟨homOfKerMap ψ.right.hom fun g m ↦ ?_, ?_⟩
     · have h := congrArg (fun f ↦ f.hom (RelativeBarH1.mk H M g m)) (Under.w ψ)
       rw [ModuleCat.hom_comp, LinearMap.comp_apply] at h
-      -- `h` is stated with the instances of the `ModuleCat` objects `(toUnder H M).obj E`, which
-      -- the `simp` lemma `toUnder_obj_hom_hom_apply` does not match syntactically; we restate it
-      -- through that lemma's definitional equality.
-      have h' : ψ.right.hom (E.cocycleLift (RelativeBarH1.mk H M g m)) =
-          E'.cocycleLift (RelativeBarH1.mk H M g m) := h
-      rwa [cocycleLift_mk, cocycleLift_mk] at h'
+      rwa [toUnder_obj_hom_hom_mk, toUnder_obj_hom_hom_mk] at h
     · ext : 1
       exact ModuleCat.hom_ext (kerMap_homOfKerMap _ _)
 
@@ -224,11 +224,11 @@ def toUnderObjOfCocycleIso (X : Under (ModuleCat.of k (RelativeBarH1 H M))) :
       fun _ ↦ RelativeBarH1.comp_mk_eq_zero_of_mem X.hom.hom) ≅ X :=
   Under.isoMk (ofCocycleKerEquiv _ _).toModuleIso <|
     ModuleCat.hom_ext <| RelativeBarH1.hom_ext fun g ↦ LinearMap.ext fun m ↦ by
-      -- As in `Full` above, `toUnder_obj_hom_hom_apply` holds by definition but does not match
-      -- the instances of the `ModuleCat` objects syntactically.
-      change ofCocycleKerEquiv _ _ ((ofCocycle _ _ _).cocycleLift (RelativeBarH1.mk H M g m)) =
-        X.hom.hom (RelativeBarH1.mk H M g m)
-      rw [cocycleLift_mk, ofCocycleKerEquiv_cocycle, LinearMap.comp_apply]
+      rw [ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.comp_apply, toUnder_obj_hom_hom_mk]
+      -- `(ofCocycleKerEquiv _ _).toModuleIso.hom.hom` is `ofCocycleKerEquiv _ _`
+      -- (`LinearEquiv.toModuleIso_hom`), but its source is `((toUnder H M).obj _).right` only
+      -- up to unfolding `toUnder`, so neither `rw` nor `simp` can apply that lemma here.
+      exact ofCocycleKerEquiv_cocycle _ _ g m
 
 instance : (toUnder H M).EssSurj where
   mem_essImage X := ⟨_, ⟨toUnderObjOfCocycleIso X⟩⟩
@@ -238,6 +238,7 @@ instance : (toUnder H M).IsEquivalence where
 /-- The inverse of `toUnder`: it sends a `k`-module `X` under `H₁(G, H; M)` to the extension
 `ofCocycle` of the cocycle `(g, m) ↦ X.hom ([g] ⊗ m)`, and a morphism to the morphism of
 extensions whose kernel map is its underlying linear map (through `toUnderObjOfCocycleIso`). -/
+@[expose]
 def ofUnder : Under (ModuleCat.of k (RelativeBarH1 H M)) ⥤ SectionedExtension k H M where
   obj X := ofCocycle (fun g ↦ X.hom.hom ∘ₗ RelativeBarH1.mk H M g)
     (RelativeBarH1.comp_mk_mul_apply X.hom.hom)
@@ -252,17 +253,38 @@ lemma ofUnder_obj (X : Under (ModuleCat.of k (RelativeBarH1 H M))) :
       (RelativeBarH1.comp_mk_mul_apply X.hom.hom)
       (fun _ ↦ RelativeBarH1.comp_mk_eq_zero_of_mem X.hom.hom) := (rfl)
 
+variable {H M} in
+/-- `toUnder` sends `(ofUnder H M).map ψ` back to `ψ`, conjugated by `toUnderObjOfCocycleIso`. -/
+@[simp]
+lemma toUnder_map_ofUnder_map {X Y : Under (ModuleCat.of k (RelativeBarH1 H M))} (ψ : X ⟶ Y) :
+    (toUnder H M).map ((ofUnder H M).map ψ) =
+      (toUnderObjOfCocycleIso X).hom ≫ ψ ≫ (toUnderObjOfCocycleIso Y).inv :=
+  (toUnder H M).map_preimage _
+
+variable {H M} in
+/-- The kernel map of `(ofUnder H M).map ψ` is `ψ`, read through `ofCocycleKerEquiv`. -/
+@[simp]
+lemma kerMap_ofUnder_map {X Y : Under (ModuleCat.of k (RelativeBarH1 H M))} (ψ : X ⟶ Y) :
+    kerMap ((ofUnder H M).map ψ).toHom =
+      (ofCocycleKerEquiv (RelativeBarH1.comp_mk_mul_apply Y.hom.hom)
+          fun _ ↦ RelativeBarH1.comp_mk_eq_zero_of_mem Y.hom.hom).symm.toLinearMap ∘ₗ
+        ψ.right.hom ∘ₗ (ofCocycleKerEquiv (RelativeBarH1.comp_mk_mul_apply X.hom.hom)
+          fun _ ↦ RelativeBarH1.comp_mk_eq_zero_of_mem X.hom.hom).toLinearMap :=
+  congrArg (fun f ↦ f.right.hom) (toUnder_map_ofUnder_map ψ)
+
 /-- **The universal relative extension**: `C_k(G, H; M)` is equivalent to the category of
 `k`-modules under `H₁(G, H; M)`, by sending an extension to its kernel with the classifying
 map `H₁(G, H; M) → ker E` of its cocycle. The inverse sends `X` to the extension `ofCocycle` of
 the cocycle `(g, m) ↦ X.hom ([g] ⊗ m)` (`underEquivalence_inverse`, `ofUnder_obj`). -/
 def underEquivalence :
     SectionedExtension k H M ≌ Under (ModuleCat.of k (RelativeBarH1 H M)) :=
+  -- The counit is `toUnderObjOfCocycleIso`, natural by `toUnder_map_ofUnder_map`; the unit is
+  -- its preimage under whiskering by the fully faithful functor `toUnder`.
+  let ε : ofUnder H M ⋙ toUnder H M ≅ 𝟭 _ := NatIso.ofComponents toUnderObjOfCocycleIso fun ψ ↦
+    (Iso.eq_comp_inv _).mp ((toUnder_map_ofUnder_map ψ).trans (Category.assoc _ _ _).symm)
   .mk (toUnder H M) (ofUnder H M)
-    (NatIso.ofComponents
-      (fun E ↦ (toUnder H M).preimageIso (toUnderObjOfCocycleIso ((toUnder H M).obj E)).symm)
-      fun _ ↦ (toUnder H M).map_injective (by simp [ofUnder]))
-    (NatIso.ofComponents toUnderObjOfCocycleIso (by simp [ofUnder]))
+    (((Functor.FullyFaithful.ofFullyFaithful (toUnder H M)).whiskeringRight _).preimageIso
+      (Functor.isoWhiskerLeft (toUnder H M) ε.symm)) ε
 
 @[simp]
 lemma underEquivalence_functor : (underEquivalence H M).functor = toUnder H M := (rfl)
