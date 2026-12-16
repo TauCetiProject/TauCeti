@@ -40,6 +40,7 @@ variable {𝕜 E Ω ι : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpac
   [MeasurableSpace E] [BorelSpace E] [MeasurableSpace Ω]
   {μ : Measure Ω} {f : ι → Ω → E} {g : Ω → E} {l : Filter ι}
 
+variable (𝕜) in
 /-- Under uniform tightness of the difference laws, convergence in measure in norm is
 equivalent to convergence in measure against every continuous linear functional.
 Only the differences need to be almost everywhere measurable. -/
@@ -57,7 +58,7 @@ theorem tendstoInMeasure_iff_dual
   have hδhalf : 0 < δ / 2 := ENNReal.div_pos hδ.ne' (by norm_num)
   obtain ⟨K, hK, hKt⟩ :=
     isTightMeasureSet_iff_exists_isCompact_measure_compl_le.1 ht (δ / 2) hδhalf
-  obtain ⟨s, -, hs⟩ := hK.exists_finset_dual_detect_norm (𝕜 := 𝕜) hε
+  obtain ⟨s, -, hs⟩ := hK.exists_finset_dual_detect_norm 𝕜 (half_lt_self hε)
   have hsum : Tendsto
       (fun i ↦ ∑ φ ∈ s, μ {ω | ε / 2 ≤ ‖φ (f i ω) - φ (g ω)‖}) l (𝓝 0) := by
     simpa using tendsto_finsetSum s

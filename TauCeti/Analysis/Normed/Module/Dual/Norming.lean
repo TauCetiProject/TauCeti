@@ -125,23 +125,24 @@ theorem TopologicalSpace.IsSeparable.exists_seq_dual_injOn {F : Type*} [NormedAd
     simp [congrFun hxy n]
   exact sub_eq_zero.1 (norm_le_zero_iff.1 hxy0)
 
+variable (𝕜) in
 /-- On a compact set, finitely many functionals from the dual unit ball detect every vector
-whose norm is at least `ε > 0`, with threshold `ε / 2`. -/
+whose norm is at least `ε`, with any threshold `c < ε`. -/
 theorem IsCompact.exists_finset_dual_detect_norm {K : Set E} (hK : IsCompact K)
-    {ε : ℝ} (hε : 0 < ε) :
+    {c ε : ℝ} (hc : c < ε) :
     ∃ s : Finset (StrongDual 𝕜 E), (∀ φ ∈ s, ‖φ‖ ≤ 1) ∧
-      ∀ x ∈ K, ε ≤ ‖x‖ → ∃ φ ∈ s, ε / 2 < ‖φ x‖ := by
+      ∀ x ∈ K, ε ≤ ‖x‖ → ∃ φ ∈ s, c < ‖φ x‖ := by
   classical
   let D := {φ : StrongDual 𝕜 E // ‖φ‖ ≤ 1}
   obtain ⟨s, hs⟩ :=
     (hK.inter_right (isClosed_le continuous_const continuous_norm)).elim_finite_subcover
-    (fun φ : D ↦ {x | ε / 2 < ‖φ.val x‖})
+    (fun φ : D ↦ {x | c < ‖φ.val x‖})
     (fun φ ↦ isOpen_lt continuous_const φ.val.continuous.norm) (by
       rintro x ⟨_, hxε⟩
       obtain ⟨φ, hφ, hφx⟩ := exists_dual_vector'' 𝕜 x
       refine mem_iUnion.2 ⟨⟨φ, hφ⟩, ?_⟩
       simpa only [mem_ofPred_eq, hφx, RCLike.norm_ofReal, Real.norm_eq_abs,
-        abs_norm] using (half_lt_self hε).trans_le hxε)
+        abs_norm] using hc.trans_le hxε)
   refine ⟨s.image Subtype.val, ?_, ?_⟩
   · intro φ hφ
     obtain ⟨ψ, -, rfl⟩ := Finset.mem_image.1 hφ
