@@ -9,7 +9,6 @@ public import Mathlib.Data.Nat.Factorial.DoubleFactorial
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.Probability.Distributions.Rademacher.Basic
 public import TauCeti.Probability.Distributions.SparseSign.Basic
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 import TauCeti.Data.Nat.Factorial.DoubleFactorial
 import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.Moments.SubGaussian.Gaussian.Real
@@ -92,8 +91,7 @@ theorem IsJLEntryLaw.hasSubgaussianMGF_id {ν : Measure ℝ} (hν : IsJLEntryLaw
     HasSubgaussianMGF id 1 ν := by
   rcases hν with rfl | rfl | rfl
   · exact (HasLaw.id (μ := gaussianReal 0 1)).hasSubgaussianMGF
-  · exact ⟨fun _ ↦ integrable_rademacherMeasure _, fun t ↦ by
-      simpa using Real.cosh_le_exp_half_sq t⟩
+  · exact hasSubgaussianMGF_id_rademacherMeasure
   · exact hasSubgaussianMGF_id_sparseSignMeasure
 
 end TauCeti.Probability
