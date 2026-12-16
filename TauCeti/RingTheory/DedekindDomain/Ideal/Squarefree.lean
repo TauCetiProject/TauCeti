@@ -218,7 +218,8 @@ noncomputable def squarefreeConductorOrderIso (P : Set (HeightOneSpectrum R)) :
     refine ⟨s.subtype (· ∈ P), ofDual.injective (Subtype.ext ?_)⟩
     exact (Finset.prod_subtype_of_mem (s := s) (p := (· ∈ P)) asIdeal (fun _ hx ↦ hs hx)).trans he
 
-@[simp] theorem squarefreeConductorOrderIso_apply (s : Finset P) :
+@[simp] theorem squarefreeConductorOrderIso_apply (P : Set (HeightOneSpectrum R))
+    (s : Finset P) :
     (ofDual (P.squarefreeConductorOrderIso s)).val = ∏ p ∈ s, p.val.asIdeal := (rfl)
 
 /-- The inverse recovers the prime divisors of the conductor. -/
