@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Network.Decomposition
+public import TauCeti.Combinatorics.Network.Menger.Reduction.Vertex.Capacity
 public import TauCeti.Combinatorics.Network.MixedCapacity
 public import TauCeti.Combinatorics.Network.Path.Family
 public import TauCeti.Combinatorics.Network.VertexSplitting.Traffic
@@ -43,38 +44,7 @@ variable {V : Type u} {Q : V → V → Type v} {s t : V}
 
 /-! ### Capacities -/
 
-variable [Fintype V] {c : V → ℕ}
-
-/-- The large capacity in the vertex Menger reduction. -/
-def vertexMengerBound (c : V → ℕ) : ℤ := (∑ v, (c v : ℤ)) + 1
-
-theorem vertexMengerBound_def (c : V → ℕ) :
-    vertexMengerBound c = (∑ v, (c v : ℤ)) + 1 := (rfl)
-
-/-- Every set of vertices weighs strictly less than the large capacity. -/
-theorem sum_lt_vertexMengerBound (c : V → ℕ) (X : Finset V) :
-    ∑ v ∈ X, (c v : ℤ) < vertexMengerBound c := by
-  rw [vertexMengerBound_def, Int.lt_add_one_iff]
-  exact sum_le_sum_of_subset_of_nonneg (subset_univ _) fun _ _ _ ↦ Int.natCast_nonneg _
-
-theorem vertexMengerBound_pos (c : V → ℕ) : 0 < vertexMengerBound c := by
-  simpa using sum_lt_vertexMengerBound c ∅
-
-/-- The mixed weight is below the large capacity exactly when no arrows are selected.
-This applies even before checking that the selected vertices and arrows separate the terminals. -/
-theorem sum_add_sum_lt_vertexMengerBound_iff {α : Type*} (c : V → ℕ) (X : Finset V)
-    (F : Finset α) :
-    (∑ v ∈ X, (c v : ℤ)) + (∑ _ ∈ F, vertexMengerBound c) < vertexMengerBound c ↔ F = ∅ := by
-  constructor
-  · intro h
-    refine eq_empty_iff_forall_notMem.2 fun a ha ↦ h.not_ge ?_
-    exact (single_le_sum (f := fun _ ↦ vertexMengerBound c)
-      (fun _ _ ↦ (vertexMengerBound_pos c).le) ha).trans
-      (le_add_of_nonneg_left (sum_nonneg fun _ _ ↦ Int.natCast_nonneg _))
-  · rintro rfl
-    simpa using sum_lt_vertexMengerBound c X
-
-variable [DecidableEq V]
+variable [Fintype V] [DecidableEq V] {c : V → ℕ}
 
 /-- Split capacities for local vertex Menger. Only the split arrows of nonterminals have the
 prescribed vertex capacities. -/
@@ -101,8 +71,11 @@ theorem vertexMengerCapacity_split (v : V) :
 theorem vertexMengerCapacity_nonneg (c : V → ℕ) (s t : V) :
     0 ≤ vertexMengerCapacity (Q := Q) c s t := by
   have h := (vertexMengerBound_pos c).le
-  rw [vertexMengerCapacity_def, ← assignment_zero, assignment_le_assignment_iff]
-  exact ⟨fun _ _ _ ↦ h, fun v ↦ ite_nonneg h (Int.natCast_nonneg _)⟩
+  refine le_iff_original_split.2 ⟨fun _ _ e ↦ ?_, fun v ↦ ?_⟩
+  · rw [vertexMengerCapacity_original]
+    exact h
+  · rw [vertexMengerCapacity_split]
+    exact ite_nonneg h (Int.natCast_nonneg _)
 
 /-! ### Cuts and separators -/
 
@@ -181,7 +154,8 @@ theorem PathCycleDecomposition.exists_paths_card_eq_val_vertexMenger
 variable {ι : Type*} [Fintype ι]
 
 omit [∀ x y, Fintype (Q x y)] in
-/-- A packing has too few members to exceed the large capacity on any single arrow. -/
+/-- For distinct nonadjacent terminals, the number of walks in a vertex-capacitated
+packing is strictly less than the large capacity. -/
 theorem card_lt_vertexMengerBound (hst : s ≠ t) (hadj : IsEmpty (Q s t))
     {P : ι → ArrowWalk Q s t} (hP : ∀ v, v ≠ s → v ≠ t → #{i | v ∈ (P i).vertices} ≤ c v) :
     (Fintype.card ι : ℤ) < vertexMengerBound c := by
@@ -201,12 +175,10 @@ private theorem sum_walkAssignment_le_vertexMengerCapacity
     simp only [Fintype.sum_apply]
     exact (sum_le_sum fun i _ ↦ walkAssignment_le (hL i) (q := (1 : ℤ)) zero_le_one e).trans
       (by simpa using hcard)
-  rw [vertexMengerCapacity_def, ← assignment_originalAssignment (∑ i, walkAssignment (L i) (1 : ℤ)),
-    assignment_le_assignment_iff]
-  refine ⟨fun x y e ↦ ?_, fun v ↦ ?_⟩
-  · rw [originalAssignment_apply]
+  refine le_iff_original_split.2 ⟨fun _ _ e ↦ ?_, fun v ↦ ?_⟩
+  · rw [vertexMengerCapacity_original]
     exact hbound (original e)
-  · dsimp only
+  · rw [vertexMengerCapacity_split]
     split_ifs with hv
     · exact hbound (split v)
     · obtain ⟨hvs, hvt⟩ := not_or.mp hv

@@ -30,6 +30,8 @@ Subfamilies need no special API: restriction along an injective map is the gener
   vertex-capacitated packing by the weight of any vertex separator.
 * `TauCeti.pairwise_internallyDisjoint_iff_card_filter_le_one`: unit vertex capacity is
   equivalent to pairwise internal disjointness.
+* `TauCeti.card_le_card_of_not_reachableAvoiding`: weak duality for families of walks pairwise
+  sharing no vertex other than `s` and `t`.
 -/
 
 public section
@@ -157,5 +159,16 @@ theorem pairwise_internallyDisjoint_iff_card_filter_le_one [DecidableEq V] {ι :
   simp only [Pairwise, ArrowWalk.internallyDisjoint_def, card_le_one, mem_filter, mem_univ,
     true_and]
   grind
+
+/-- **Weak duality for internally vertex-disjoint walks.** A family of `s`–`t` walks whose members
+pairwise share no vertex other than `s` and `t` has at most `#X` members, for every set `X` of
+vertices avoiding `s` and `t` whose deletion leaves `t` unreachable from `s`. -/
+theorem card_le_card_of_not_reachableAvoiding {ι : Type*} [Fintype ι] {P : ι → ArrowWalk Q s t}
+    (hP : Pairwise fun i j ↦ (P i).InternallyDisjoint (P j))
+    {X : Finset V} (hs : s ∉ X) (ht : t ∉ X) (hX : ¬ReachableAvoiding Q (X : Set V) s t) :
+    Fintype.card ι ≤ #X := by
+  classical
+  simpa using card_le_sum_of_not_reachableAvoiding (c := 1)
+    (pairwise_internallyDisjoint_iff_card_filter_le_one.1 hP) hs ht hX
 
 end TauCeti

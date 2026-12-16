@@ -143,6 +143,21 @@ theorem exists_original {v w : V} (e : SplitHom Q (v, true) (w, false)) :
     ∃ e' : Q v w, original e' = e :=
   ⟨e, rfl⟩
 
+/-- To prove a property of a split-network arrow, it suffices to consider original arrows
+and the split arrow of each vertex. -/
+@[elab_as_elim]
+theorem induction_on {x y : V × Bool} {motive : ∀ {a b}, SplitHom Q a b → Prop}
+    (e : SplitHom Q x y) (horiginal : ∀ {v w} (f : Q v w), motive (original f))
+    (hsplit : ∀ v, motive (split v)) : motive e := by
+  rcases x with ⟨v, _ | _⟩ <;> rcases y with ⟨w, _ | _⟩
+  · exact e.elim
+  · obtain rfl : v = w := e.property
+    rw [eq_split e]
+    exact hsplit v
+  · obtain ⟨f, rfl⟩ := exists_original e
+    exact horiginal f
+  · exact e.elim
+
 /-- The walk in `Q` traced by an arrow of the split network: an original arrow traces itself and a
 split arrow traces the walk of length zero. -/
 def toWalk : ∀ {x y : V × Bool}, SplitHom Q x y → ArrowWalk Q x.1 y.1
@@ -680,13 +695,9 @@ on the split arrows. -/
 theorem assignment_originalAssignment (g : Assignment (SplitHom Q) K) :
     assignment (originalAssignment g) (fun v ↦ g (split v)) = g := by
   funext x y e
-  rcases x with ⟨v, _ | _⟩ <;> rcases y with ⟨w, _ | _⟩
-  · exact e.elim
-  · obtain rfl : v = w := e.property
-    rw [eq_split e, assignment_split]
-  · obtain ⟨e, rfl⟩ := exists_original e
-    rw [assignment_original, originalAssignment_apply]
-  · exact e.elim
+  cases e using SplitHom.induction_on
+  · rw [assignment_original, originalAssignment_apply]
+  · rw [assignment_split]
 
 /-- Two assignments on the split network are equal when they agree on the original arrows and on
 the split arrows. -/
@@ -754,6 +765,15 @@ theorem assignment_le_assignment_iff [LE K] {f f' : Assignment Q K} {φ φ' : V 
     · exact hφ v
     · exact hf v w e
     · exact e.elim
+
+/-- Compare arbitrary split-network assignments by testing the two kinds of arrows. -/
+theorem le_iff_original_split [LE K] {g g' : Assignment (SplitHom Q) K} :
+    g ≤ g' ↔ (∀ v w (e : Q v w), g (original e) ≤ g' (original e)) ∧
+      ∀ v, g (split v) ≤ g' (split v) := by
+  conv_lhs =>
+    rw [← assignment_originalAssignment g, ← assignment_originalAssignment g',
+      assignment_le_assignment_iff]
+  simp only [Pi.le_def, originalAssignment_apply]
 
 /-- The split network: zero lower bounds, the capacity `cap e` on each original arrow `e` and the
 capacity `c v` on the split arrow of each vertex `v`. The body is exposed because the dependent

@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Network.Menger.Reduction.Vertex
+public import TauCeti.Combinatorics.Network.Decomposition
+public import TauCeti.Combinatorics.Network.Menger.Reduction.Vertex.Capacity
+public import TauCeti.Combinatorics.Network.MixedCapacity
+public import TauCeti.Combinatorics.Network.Path.Family
 
 /-!
 # Menger's theorem for vertex-disjoint directed paths
@@ -33,8 +36,6 @@ walks.
 
 * `TauCeti.exists_paths_vertexSeparator_sum_eq`: **vertex-capacitated Menger**, a packing and a
   vertex separator of equal size and weight.
-* `TauCeti.card_le_card_of_not_reachableAvoiding`: weak duality for families of walks pairwise
-  sharing no vertex other than `s` and `t`.
 * `TauCeti.exists_paths_vertexSeparator_card_eq`: **Menger's theorem** for internally
   vertex-disjoint directed paths, in witness form.
 * `TauCeti.forall_reachableAvoiding_iff_exists_paths`: its predicate form.
@@ -124,17 +125,6 @@ theorem exists_paths_vertexSeparator_sum_eq [Finite V] [DecidableEq V] (c : V �
       by rwa [ArrowWalk.vertices_mapPath_of_obj_eq_id φ rfl]⟩
 
 /-! ### Internally vertex-disjoint paths -/
-
-/-- **Weak duality for internally vertex-disjoint walks.** A family of `s`–`t` walks whose members
-pairwise share no vertex other than `s` and `t` has at most `#X` members, for every set `X` of
-vertices avoiding `s` and `t` whose deletion leaves `t` unreachable from `s`. -/
-theorem card_le_card_of_not_reachableAvoiding {ι : Type*} [Fintype ι] {P : ι → ArrowWalk Q s t}
-    (hP : Pairwise fun i j ↦ (P i).InternallyDisjoint (P j))
-    {X : Finset V} (hs : s ∉ X) (ht : t ∉ X) (hX : ¬ReachableAvoiding Q (X : Set V) s t) :
-    Fintype.card ι ≤ #X := by
-  classical
-  simpa using card_le_sum_of_not_reachableAvoiding (c := 1)
-    (pairwise_internallyDisjoint_iff_card_filter_le_one.1 hP) hs ht hX
 
 /-- **Menger's theorem for internally vertex-disjoint directed paths.** Let `s ≠ t` be vertices of
 an arrow family on a finite vertex type, with no arrow from `s` to `t`. Some family of `k` distinct

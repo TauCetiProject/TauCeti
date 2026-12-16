@@ -27,36 +27,39 @@ universe u v
 
 variable {V : Type u} {Q : V → V → Type v} {K : Type*}
 
+/-- Restricting traffic on one split-network arrow gives the traffic on the walk it traces
+in the original network. -/
+@[simp]
+theorem SplitHom.originalAssignment_single [AddMonoid K] {x y : V × Bool}
+    (e : SplitHom Q x y) (w : K) :
+    originalAssignment (Assignment.single e w) = walkAssignment e.toWalk w := by
+  classical
+  cases e using SplitHom.induction_on
+  · rw [toWalk_original, walkAssignment_cons, walkAssignment_nil, zero_add]
+    ext i j f
+    simp only [originalAssignment_apply, Assignment.single_apply, mk_original_inj]
+  · rw [toWalk_split, walkAssignment_nil]
+    ext i j f
+    simp [Assignment.single_apply]
+
 /-- Restricting the assignment of a split walk to the original arrows gives the assignment
 of the projected walk. -/
 @[simp]
 theorem SplitHom.originalAssignment_walkAssignment [AddMonoid K] {x y : V × Bool}
     (p : ArrowWalk (SplitHom Q) x y) (w : K) :
     originalAssignment (walkAssignment p w) = walkAssignment p.splitProj w := by
-  classical
   induction p with
   | nil => simp
-  | @cons y z p e ih =>
-    rw [walkAssignment_cons, originalAssignment_add, ih, ArrowWalk.splitProj_cons,
-      walkAssignment_comp]
-    congr 1
-    rcases y with ⟨a, _ | _⟩ <;> rcases z with ⟨b, _ | _⟩
-    · exact e.elim
-    · obtain rfl : a = b := e.property
-      rw [eq_split e, toWalk_split, walkAssignment_nil]
-      ext i j f
-      simp [Assignment.single_apply]
-    · obtain ⟨e, rfl⟩ := exists_original e
-      rw [toWalk_original, walkAssignment_cons, walkAssignment_nil, zero_add]
-      ext i j f
-      simp only [originalAssignment_apply, Assignment.single_apply, mk_original_inj]
-    · exact e.elim
+  | cons p e ih =>
+    rw [walkAssignment_cons, originalAssignment_add, ih, originalAssignment_single,
+      ArrowWalk.splitProj_cons, walkAssignment_comp]
 
 variable {ι : Type*} [Fintype ι] [AddCommMonoid K] {s t : V}
   {P : ι → ArrowWalk (SplitHom Q) (s, true) (t, false)}
 
-/-- Traffic through a nonterminal split arrow counts the members visiting that vertex,
-with repetitions and a common weight. -/
+/-- An indexed family may repeat walks, but each walk must have no repeated arrows.
+Traffic through a nonterminal split arrow is the common weight times the number of indices
+whose projected walk visits that vertex. -/
 theorem sum_walkAssignment_split [DecidableEq V] (hP : ∀ i, (P i).arrows.Nodup) (w : K)
     {v : V} (hvs : v ≠ s) (hvt : v ≠ t) :
     (∑ i, walkAssignment (P i) w) (split v) =
