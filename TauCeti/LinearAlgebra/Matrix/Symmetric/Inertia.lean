@@ -12,6 +12,8 @@ public import Mathlib.LinearAlgebra.QuadraticForm.Signature
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Mathlib.LinearAlgebra.Matrix.Rank
 import TauCeti.Algebra.Polynomial.Coeff.SignVariations
+import TauCeti.Algebra.Polynomial.Degree.Map
+import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.Algebra.Polynomial.RuleOfSigns.Reflection
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Diagonal
 import TauCeti.LinearAlgebra.Matrix.Symmetric.RealClosed
@@ -107,7 +109,7 @@ private theorem inertia_mul_diagonal_mul_transpose {P : Matrix n n R}
         Set.toFinset_ofPred, Fintype.card_subtype]
     have hsum := LinearMap.finrank_range_add_finrank_ker (P * diagonal d * Pᵀ).mulVecLin
     rw [Module.finrank_fintype_fun_eq_card, finrank_range_mulVecLin, hrank] at hsum
-    rw [← rootMultiplicity_eq_natTrailingDegree', ← count_roots, hroots, Multiset.count, hcount]
+    rw [← count_zero_roots, hroots, Multiset.count, hcount]
     have hcompl : {i | d i ≠ 0}.ncard + {i | 0 = d i}.ncard = Fintype.card n := by
       rw [← Nat.card_eq_fintype_card, ← Set.ncard_add_ncard_compl {i | d i ≠ 0}, Set.compl_ofPred]
       simp_rw [not_not, eq_comm]
@@ -157,6 +159,6 @@ theorem IsSymm.inertia_eq_signVariations_charpoly {K : Type*} [CommRing K] [Line
   · rw [hH'.sigNeg_toQuadraticForm'_eq_signVariations_charpoly_comp_neg_X, charpoly_map,
       ← hcomp, signVariations_map hι]
   · rw [hH'.finrank_ker_mulVecLin_eq_natTrailingDegree_charpoly, charpoly_map]
-    simp [natTrailingDegree, trailingDegree, support_map_of_injective _ hι.injective]
+    exact natTrailingDegree_map_eq_of_injective hι.injective _
 
 end Matrix

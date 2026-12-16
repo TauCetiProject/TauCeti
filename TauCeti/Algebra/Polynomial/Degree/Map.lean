@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Degree.Lemmas
+public import Mathlib.Algebra.Polynomial.Degree.TrailingDegree
 
 /-!
 # Degrees of a polynomial under two coefficient maps
@@ -21,6 +22,9 @@ the leading one to zero maps it to `X ^ p.natDegree`
 (`Polynomial.Monic.map_eq_X_pow_of_map_coeff_eq_zero`). Conversely, a ring homomorphism mapping
 a polynomial to `X ^ n` sends every coefficient other than the `n`-th to zero
 (`Polynomial.map_coeff_eq_zero_of_map_eq_X_pow`).
+
+An injective ring homomorphism preserves the order of vanishing at zero
+(`Polynomial.natTrailingDegree_map_eq_of_injective`).
 -/
 
 public section
@@ -69,5 +73,14 @@ zero. For monic `p` and `n = p.natDegree`, this is the converse of
 theorem map_coeff_eq_zero_of_map_eq_X_pow {n i : ℕ} (hp : p.map φ = X ^ n) (hi : i ≠ n) :
     φ (p.coeff i) = 0 := by
   rw [← coeff_map, hp, coeff_X_pow, ite_eq_right hi]
+
+/-- An injective ring homomorphism preserves `natTrailingDegree`. -/
+theorem natTrailingDegree_map_eq_of_injective (hφ : Function.Injective φ) (p : R[X]) :
+    (p.map φ).natTrailingDegree = p.natTrailingDegree := by
+  rcases eq_or_ne p 0 with rfl | hp
+  · simp
+  rw [natTrailingDegree_eq_support_min' hp,
+    natTrailingDegree_eq_support_min' ((Polynomial.map_ne_zero_iff hφ).2 hp)]
+  simp only [support_map_of_injective _ hφ]
 
 end Polynomial

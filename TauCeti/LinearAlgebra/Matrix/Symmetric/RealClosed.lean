@@ -133,8 +133,8 @@ private theorem IsSymm.exists_mem_orthogonalGroup_mul_mul_transpose_apply_zero {
     rw [hAv, mulVec_smul] at this
     rw [← this, smul_smul, inv_mul_cancel₀ hs0, one_smul]
   have hMe : (A * H * Aᵀ) *ᵥ Pi.single 0 1 = μ • Pi.single 0 1 := by
-    rw [← mulVec_mulVec, ← mulVec_mulVec, hAe, mulVec_smul, hHv, smul_comm, mulVec_smul,
-      mulVec_smul, hAv, smul_smul, smul_smul, inv_mul_cancel_right₀ hs0]
+    rw [← mulVec_mulVec, ← mulVec_mulVec, hAe]
+    simp [mulVec_smul, hHv, hAv, smul_smul, mul_right_comm _ μ, hs0]
   refine ⟨A, hA, μ, fun i ↦ ?_⟩
   have := congrFun hMe i
   rwa [mulVec_single_one] at this
