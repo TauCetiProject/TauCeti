@@ -36,6 +36,10 @@ theorem rescale_apply (t : 𝕜) (p : R[X]) : rescale t p = p.comp (t • X) :=
   -- The application of `eval₂AlgHom` at `t • X` is polynomial composition by definition.
   (rfl)
 
+theorem rescale_eq_comp_C_mul_X (t : 𝕜) (p : R[X]) :
+    rescale t p = p.comp (C (algebraMap 𝕜 R t) * X) := by
+  rw [rescale_apply, Algebra.smul_def, algebraMap_apply]
+
 @[simp] theorem rescale_C (t : 𝕜) (x : R) : rescale t (C x) = C x := by
   simp [rescale_apply]
 

@@ -17,7 +17,7 @@ noncommutative ring evaluation at an arbitrary point is not multiplicative, so M
 `Polynomial.evalRingHom` is only available over commutative rings.
 
 The value at `algebraMap R S t` expands as a sum of the coefficients of `p` weighted by the powers
-of `t`. The algebra homomorphism `Polynomial.evalAlgebraMapAlgHom` gives the same evaluation.
+of `t`.
 The algebra endomorphism `Polynomial.rescale` replaces the indeterminate by a scalar multiple.
 Evaluating after this substitution amounts to multiplying the evaluation point by the scalar.
 -/
@@ -53,42 +53,18 @@ theorem eval_algebraMap_eq_sum_range (p : S[X]) (t : R) :
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [← map_pow, Algebra.smul_def, Algebra.commutes]
 
-end Polynomial
-
-namespace Polynomial
-
-variable {R : Type*} [Semiring R]
-
-section
-
-variable {𝕜 : Type*} [CommSemiring 𝕜] [Algebra 𝕜 R]
-
-/-- Evaluation at a central scalar as an algebra homomorphism. -/
-def evalAlgebraMapAlgHom (t : 𝕜) : R[X] →ₐ[𝕜] R :=
-  eval₂AlgHom (AlgHom.id 𝕜 R) (algebraMap 𝕜 R t) (fun a ↦ Algebra.commute_algebraMap_right t a)
-
-theorem evalAlgebraMapAlgHom_apply (t : 𝕜) (p : R[X]) :
-    evalAlgebraMapAlgHom t p = p.eval (algebraMap 𝕜 R t) :=
-  eval₂_id
-
-@[simp] theorem evalAlgebraMapAlgHom_C (t : 𝕜) (x : R) : evalAlgebraMapAlgHom t (C x) = x := by
-  rw [evalAlgebraMapAlgHom_apply, eval_C]
-
-@[simp] theorem evalAlgebraMapAlgHom_X (t : 𝕜) :
-    evalAlgebraMapAlgHom t (X : R[X]) = algebraMap 𝕜 R t := by
-  rw [evalAlgebraMapAlgHom_apply, eval_X]
-
 /-- Evaluation at `t` after rescaling by `s` is evaluation at `s * t`. -/
-@[simp] theorem evalAlgebraMapAlgHom_rescale (s t : 𝕜) (p : R[X]) :
-    evalAlgebraMapAlgHom t (rescale s p) = evalAlgebraMapAlgHom (s * t) p := by
-  have he : (evalAlgebraMapAlgHom t).comp (rescale s) =
-      (evalAlgebraMapAlgHom (s * t) : R[X] →ₐ[𝕜] R) := by
-    apply Polynomial.algHom_ext'
-    · ext x
+@[simp] theorem eval_rescale_algebraMap (s t : R) (p : S[X]) :
+    (rescale s p).eval (algebraMap R S t) = p.eval (algebraMap R S (s * t)) := by
+  have he : (evalAlgebraMapRingHom S t).comp (rescale s).toRingHom =
+      evalAlgebraMapRingHom S (s * t) := by
+    apply Polynomial.ringHom_ext
+    · intro x
       simp
-    · simp [Algebra.smul_def]
-  simpa only [AlgHom.comp_apply] using DFunLike.congr_fun he p
-
-end
+    · simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
+        rescale_X, Algebra.smul_def, algebraMap_apply, map_mul, evalAlgebraMapRingHom_apply,
+        eval_C, eval_X]
+  simpa only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
+    evalAlgebraMapRingHom_apply] using DFunLike.congr_fun he p
 
 end Polynomial

@@ -55,9 +55,7 @@ theorem expPath_neg_mul_expPath_self (hx : IsNilpotent x) : expPath (-x) * expPa
     (expPath y).coeff i = Associative.dividedPower i y := by
   obtain ⟨d, hd⟩ := hy.C_mul_X
   have he : (C y * X) ^ (d + i + 1) = 0 := pow_eq_zero_of_le (by omega) hd
-  have h := exp_smul_eq_sum_smul_dividedPower he (1 : ℚ)
-  simp only [one_smul, one_pow, Associative.dividedPower_def] at h
-  rw [expPath_def, h, Associative.dividedPower_def]
+  rw [expPath_def, exp_eq_sum he, Associative.dividedPower_def]
   simp_rw [C_mul_X_eq_monomial, monomial_pow, one_mul, smul_monomial]
   rw [finsetSum_coeff, Finset.sum_eq_single_of_mem i (Finset.mem_range.mpr (by omega))]
   · exact coeff_monomial_same _ _
@@ -72,10 +70,10 @@ variable {𝕜 : Type*} [CommSemiring 𝕜] [Algebra 𝕜 R]
   simp only [map_mul, rescale_C, rescale_X, mul_smul_comm, ← smul_mul_assoc, smul_C]
 
 /-- At a central scalar `s`, the path of a nilpotent generator `x` evaluates to `exp (s • x)`. -/
-@[simp] theorem evalAlgebraMapAlgHom_expPath (hx : IsNilpotent x) (s : 𝕜) :
-    evalAlgebraMapAlgHom s (expPath x) = exp (s • x) := by
-  rw [expPath_def, hx.C_mul_X.map_exp]
-  simp only [map_mul, evalAlgebraMapAlgHom_C, evalAlgebraMapAlgHom_X, Algebra.smul_def,
-    Algebra.commutes]
+@[simp] theorem eval_expPath_algebraMap (hx : IsNilpotent x) (s : 𝕜) :
+    (expPath x).eval (algebraMap 𝕜 R s) = exp (s • x) := by
+  rw [← evalAlgebraMapRingHom_apply, expPath_def, hx.C_mul_X.map_exp, map_mul,
+    evalAlgebraMapRingHom_apply, eval_C, evalAlgebraMapRingHom_apply, eval_X,
+    Algebra.smul_def, Algebra.commutes]
 
 end IsNilpotent
