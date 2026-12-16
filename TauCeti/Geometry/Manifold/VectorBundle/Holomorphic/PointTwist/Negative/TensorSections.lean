@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.PointTwist.Nega
 public import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.PointTwist.TensorProduct
 public import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.Section.Vanishing
 import Mathlib.Algebra.Order.Group.Multiset
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Map.Basic
 
 /-!
 # Holomorphic sections of a negative divisor twist
@@ -55,14 +56,10 @@ private theorem negPointTwistCore_chart {ι : Type*} (Z : VectorBundleCore ℂ X
     (trivializationAt F (signedPointTwistCore F Z.Fiber y false).Fiber a ⟨z, v⟩).2 =
       signedPointTwistFactor y false (decide (z = y)) (decide (a = y)) z •
         (trivializationAt F Z.Fiber a ⟨z, v⟩).2 := by
-  have h := (trivializationAt F Z.Fiber z).symm_apply_apply_mk
-    (mem_baseSet_trivializationAt F Z.Fiber z) v
-  rw [VectorBundleCore.trivializationAt, VectorBundleCore.localTrivAt_apply_mk] at h
-  simp only [signedPointTwistCore_trivializationAt,
-    signedPointTwistCore_localTriv_apply, Trivialization.coordChangeL_apply _ _
-      ⟨mem_baseSet_trivializationAt F Z.Fiber z, hz⟩]
-  change (trivializationAt F Z.Fiber z).symm z v = v at h
-  rw [h]
+  -- In a core the preferred chart at its own centre reads the fibre coordinate unchanged.
+  simpa only [one_smul, mul_one, VectorBundleCore.trivializationAt,
+    VectorBundleCore.localTrivAt_apply_mk] using
+    signedPointTwistCore_trivializationAt_smul (x := y) (s := false) hz v 1
 
 -- Keep the two cores explicit while recursing on the ordered presentation of the divisor.
 variable (F E) in
@@ -70,7 +67,7 @@ private def TwistChartsAgree (W : VectorBundleCore ℂ X F (X × Bool))
     (L : VectorBundleCore ℂ X ℂ (X × Bool)) : Prop :=
   ∀ {a z : X}, z ∈ (trivializationAt F E a).baseSet →
     z ∈ (trivializationAt ℂ L.Fiber a).baseSet →
-    z ∈ (trivializationAt F W.Fiber a).baseSet → ∀ (v : E z) (c : ℂ),
+    z ∈ (trivializationAt F W.Fiber a).baseSet ∧ ∀ (v : E z) (c : ℂ),
     (trivializationAt F W.Fiber a ⟨z, c • (trivializationAt F E z ⟨z, v⟩).2⟩).2 =
       (trivializationAt ℂ L.Fiber a ⟨z, c⟩).2 • (trivializationAt F E a ⟨z, v⟩).2
 
@@ -81,31 +78,36 @@ private theorem negDivisorTwist_chart (x : X) (l : List X) :
   | nil =>
     simp only [List.nil_append, List.map_cons, List.map_nil, divisorCore_cons,
       iteratedNegPointTwistCore_nil, negPointTwistCore]
-    intro a z hzE hzL _ v c
-    rw [mem_signedPointTwistCore_trivializationAt_baseSet, mem_signedPointTwistCore_baseSet,
-      signedPointTwistCore_indexAt] at hzL
-    rw [negPointTwistCore_chart _ hzL.1, divisorCore_nil_trivializationAt_snd]
-    have hz := mem_baseSet_trivializationAt F E z
-    simp only [signedPointTwistCore_trivializationAt, signedPointTwistCore_localTriv_apply,
-      map_smul]
-    simp only [Trivialization.coordChangeL_apply _ _ ⟨hz, hzE⟩,
-      Trivialization.symm_apply_apply_mk _ hz]
-    exact smul_smul _ _ _
+    intro a z hzE hzL
+    simp only [mem_signedPointTwistCore_trivializationAt_baseSet, mem_signedPointTwistCore_baseSet,
+      signedPointTwistCore_indexAt] at hzL ⊢
+    refine ⟨⟨hzE, hzL.2⟩, fun v c ↦ ?_⟩
+    rw [signedPointTwistCore_trivializationAt_smul hzE, negPointTwistCore_chart _ hzL.1,
+      divisorCore_nil_trivializationAt_snd, smul_eq_mul]
   | cons y l ih =>
     simp only [List.cons_append, List.map_cons, divisorCore_cons, iteratedNegPointTwistCore_cons,
       negPointTwistCore]
-    intro a z hzE hzL hzT v c
-    rw [mem_signedPointTwistCore_trivializationAt_baseSet, mem_signedPointTwistCore_baseSet,
-      signedPointTwistCore_indexAt] at hzL hzT
-    rw [negPointTwistCore_chart _ hzT.1, negPointTwistCore_chart _ hzL.1, ih hzE hzL.1 hzT.1,
-      smul_smul]
-    rfl
+    intro a z hzE hzL
+    simp only [mem_signedPointTwistCore_trivializationAt_baseSet, mem_signedPointTwistCore_baseSet,
+      signedPointTwistCore_indexAt] at hzL ⊢
+    obtain ⟨hzT, h⟩ := ih hzE hzL.1
+    refine ⟨⟨hzT, hzL.2⟩, fun v c ↦ ?_⟩
+    rw [negPointTwistCore_chart _ hzT, negPointTwistCore_chart _ hzL.1, h]
+    exact smul_smul _ _ _
 
 variable (F E) in
 -- The fibre models stay ℂ and F at every step. It is the transition functions that depend on l.
 private def negDivisorTwistTensorEquiv (x : X) (l : List X) (z : X) :
     (E z ⊗[ℂ] (Line (l ++ [x])).Fiber z) ≃ₗ[ℂ] (Tw x l).Fiber z :=
   signedPointTwistTensorEquiv F E x false z
+
+variable (F E) in
+/-- The section range of an effective divisor consists of sections vanishing to at least
+the multiplicity at every point, independently of any choice of presentation. -/
+theorem negDivisorTwistSectionRange_eq_vanishingSubmodule [DecidableEq X] (D : Multiset X) :
+    negDivisorTwistSectionRange F E D = ContMDiffSection.vanishingSubmodule F E D.count := by
+  ext s
+  rw [mem_negDivisorTwistSectionRange, ContMDiffSection.mem_vanishingSubmodule]
 
 variable (F E) in
 /-- The image of the iterated twist consists of sections vanishing to at least the multiplicity
@@ -116,9 +118,8 @@ theorem range_iteratedNegPointTwistInclusion_eq_vanishingSubmodule [DecidableEq 
       ContMDiffSection.vanishingSubmodule F E (↑(l ++ [x]) : Multiset X).count := by
   have hp : (↑(x :: l) : Multiset X) = ↑(l ++ [x]) :=
     Multiset.coe_eq_coe.mpr (List.perm_append_comm (l₁ := [x]) (l₂ := l))
-  rw [← negDivisorTwistSectionRange_coe_cons, hp]
-  ext s
-  rw [mem_negDivisorTwistSectionRange, ContMDiffSection.mem_vanishingSubmodule]
+  rw [← negDivisorTwistSectionRange_coe_cons, hp,
+    negDivisorTwistSectionRange_eq_vanishingSubmodule]
 
 local notation "Tens" => fun l : List X ↦ (fun z : X ↦ E z ⊗[ℂ] VectorBundleCore.Fiber (Line l) z)
 variable [FiniteDimensional ℂ F] {x : X} {l : List X}
@@ -126,55 +127,54 @@ variable [FiniteDimensional ℂ F] {x : X} {l : List X}
   [∀ z, IsModuleTopology ℂ (E z ⊗[ℂ] (divisorCore ((l ++ [x]).map fun y ↦ (y, false))).Fiber z)]
 
 private theorem negDivisorTwistTensorEquiv_coordinates {a z : X}
-    (hz : z ∈ (trivializationAt PF (Tens (l ++ [x])) a).baseSet ∩
-      (trivializationAt F (Tw x l).Fiber a).baseSet) (w : Tens (l ++ [x]) z) :
+    (hz : z ∈ (trivializationAt PF (Tens (l ++ [x])) a).baseSet) (w : Tens (l ++ [x]) z) :
     (trivializationAt F (Tw x l).Fiber a ⟨z, negDivisorTwistTensorEquiv F E x l z w⟩).2 =
       ProjectiveTensor.rid ℂ F (trivializationAt PF (Tens (l ++ [x])) a ⟨z, w⟩).2 := by
-  obtain ⟨hzP, hzT⟩ := hz
-  rw [tensorProduct_trivializationAt_baseSet] at hzP
-  let e := (trivializationAt F (Tw x l).Fiber a).linearEquivAt ℂ z hzT
-  have h : e.toLinearMap.comp (negDivisorTwistTensorEquiv F E x l z).toLinearMap =
-      (ProjectiveTensor.rid ℂ F).toLinearEquiv.toLinearMap.comp
-        (TensorProduct.inCoordinates F E ℂ (Line (l ++ [x])).Fiber a z a z) := by
-    apply TensorProduct.ext'
-    intro v c
-    simp only [e, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      Trivialization.linearEquivAt_apply, LinearIsometryEquiv.coe_toLinearEquiv,
-      TensorProduct.inCoordinates_tmul_of_mem hzP.1 hzP.2, ProjectiveTensor.rid_tmul]
-    exact (congrArg (fun w : F ↦ (trivializationAt F (Tw x l).Fiber a ⟨z, w⟩).2)
-      (signedPointTwistTensorEquiv_tmul (F := F) (E := E) x false z v c)).trans
-        (negDivisorTwist_chart (F := F) (E := E) x l hzP.1 hzP.2 hzT v c)
-  rw [tensorProduct_trivializationAt_apply]
-  exact LinearMap.congr_fun h w
+  refine trivializationAt_tensorProduct_eq_rid_of_tmul hz
+    (fun t ↦ (trivializationAt F (Tw x l).Fiber a
+      ⟨z, negDivisorTwistTensorEquiv F E x l z t⟩).2) ?_ w
+  intro v c
+  rw [tensorProduct_trivializationAt_baseSet] at hz
+  exact (congrArg (fun w : F ↦ (trivializationAt F (Tw x l).Fiber a ⟨z, w⟩).2)
+    (signedPointTwistTensorEquiv_tmul (F := F) (E := E) x false z v c)).trans
+      ((negDivisorTwist_chart (F := F) (E := E) x l hz.1 hz.2).2 v c)
 
 variable (F E x l) in
 /-- Tensoring with the negative divisor line gives the same sections as successive point
 twists, in every differentiability class. -/
 def negDivisorTwistSectionEquiv {n : ℕ∞ω} :
-    Cₛ^n⟮𝓘(ℂ); PF, Tens (l ++ [x])⟯ ≃ₗ[ℂ] Cₛ^n⟮𝓘(ℂ); F, (Tw x l).Fiber⟯ where
-  toFun s := ⟨fun z ↦ negDivisorTwistTensorEquiv F E x l z (s z), by
-    exact (contMDiff_bundleMap_of_constant_coordinates (IB := 𝓘(ℂ))
+    Cₛ^n⟮𝓘(ℂ); PF, Tens (l ++ [x])⟯ ≃ₗ[ℂ] Cₛ^n⟮𝓘(ℂ); F, (Tw x l).Fiber⟯ := by
+  refine ContMDiffSection.mapEquiv (fun z ↦ negDivisorTwistTensorEquiv F E x l z) ?_ ?_
+  · exact contMDiff_bundleMap_of_constant_coordinates
       (fun z ↦ negDivisorTwistTensorEquiv F E x l z)
       (ProjectiveTensor.rid ℂ F).toLinearIsometry.toContinuousLinearMap
-      fun _ _ hz w ↦ negDivisorTwistTensorEquiv_coordinates hz w).comp s.contMDiff⟩
-  invFun t := ⟨fun z ↦ (negDivisorTwistTensorEquiv F E x l z).symm (t z), by
-    refine (contMDiff_bundleMap_of_constant_coordinates (IB := 𝓘(ℂ))
+      fun _ _ hz w ↦ negDivisorTwistTensorEquiv_coordinates hz.1 w
+  · refine contMDiff_bundleMap_of_constant_coordinates
       (fun z ↦ (negDivisorTwistTensorEquiv F E x l z).symm)
-      (ProjectiveTensor.rid ℂ F).symm.toLinearIsometry.toContinuousLinearMap ?_).comp t.contMDiff
+      (ProjectiveTensor.rid ℂ F).symm.toLinearIsometry.toContinuousLinearMap ?_
     intro a z hz v
     rw [LinearIsometry.coe_toContinuousLinearMap, LinearIsometryEquiv.coe_toLinearIsometry,
       LinearIsometryEquiv.eq_symm_apply]
     simpa only [LinearEquiv.apply_symm_apply] using
-      (negDivisorTwistTensorEquiv_coordinates ⟨hz.2, hz.1⟩
-        ((negDivisorTwistTensorEquiv F E x l z).symm v)).symm⟩
-  left_inv s := ContMDiffSection.ext fun z ↦
-    (negDivisorTwistTensorEquiv F E x l z).symm_apply_apply (s z)
-  right_inv t := ContMDiffSection.ext fun z ↦
-    (negDivisorTwistTensorEquiv F E x l z).apply_symm_apply (t z)
-  map_add' s t := ContMDiffSection.ext fun z ↦
-    map_add (negDivisorTwistTensorEquiv F E x l z) (s z) (t z)
-  map_smul' r s := ContMDiffSection.ext fun z ↦
-    map_smul (negDivisorTwistTensorEquiv F E x l z) r (s z)
+      (negDivisorTwistTensorEquiv_coordinates hz.2
+        ((negDivisorTwistTensorEquiv F E x l z).symm v)).symm
+
+/-- The section comparison applies the fibrewise tensor identification at each point. -/
+@[simp] theorem negDivisorTwistSectionEquiv_apply {n : ℕ∞ω}
+    (s : Cₛ^n⟮𝓘(ℂ); PF, Tens (l ++ [x])⟯) (z : X) :
+    negDivisorTwistSectionEquiv F E x l s z = signedPointTwistTensorEquiv F E x false z (s z) := by
+  rw [negDivisorTwistSectionEquiv, ContMDiffSection.mapEquiv_apply]
+  -- The iterated cores retain the point-twist fibre models, so the fibre map is unchanged.
+  rfl
+
+/-- The inverse section comparison applies the inverse fibre identification at each point. -/
+@[simp] theorem negDivisorTwistSectionEquiv_symm_apply {n : ℕ∞ω}
+    (s : Cₛ^n⟮𝓘(ℂ); F, (Tw x l).Fiber⟯) (z : X) :
+    (negDivisorTwistSectionEquiv F E x l).symm s z =
+      (signedPointTwistTensorEquiv F E x false z).symm (s z) := by
+  rw [negDivisorTwistSectionEquiv, ContMDiffSection.mapEquiv_symm, ContMDiffSection.mapEquiv_apply]
+  -- The inverse of the iterated comparison is the inverse point-twist map on the same fibres.
+  rfl
 
 variable (F E x l) in
 /-- Holomorphic sections of `E ⊗ 𝒪(-D)` correspond to sections of `E` vanishing to the orders
@@ -185,6 +185,14 @@ def negDivisorTwistVanishingEquiv [DecidableEq X] :
   (negDivisorTwistSectionEquiv F E x l).trans <|
     (LinearEquiv.ofInjective _ (iteratedNegPointTwistInclusion_injective F E x l)).trans
       (LinearEquiv.ofEq _ _ (range_iteratedNegPointTwistInclusion_eq_vanishingSubmodule F E x l))
+
+/-- Forgetting the vanishing condition gives the inclusion of the iterated twist. -/
+@[simp] theorem coe_negDivisorTwistVanishingEquiv_apply [DecidableEq X]
+    (s : Cₛ^ω⟮𝓘(ℂ); PF, Tens (l ++ [x])⟯) :
+    (negDivisorTwistVanishingEquiv F E x l s : Cₛ^ω⟮𝓘(ℂ); F, E⟯) =
+      iteratedNegPointTwistInclusion F E x l (negDivisorTwistSectionEquiv F E x l s) := by
+  simp only [negDivisorTwistVanishingEquiv, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
+    LinearEquiv.ofInjective_apply]
 
 variable (F E) in
 /-- If the holomorphic section space of the original bundle is finite-dimensional and the
