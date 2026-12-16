@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.Dual
+import TauCeti.Algebra.Order.Group.Lattice
 public import TauCeti.Analysis.Normed.Order.PositiveDual
+import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -14,7 +16,16 @@ import Mathlib.Tactic.Linarith
 
 The usual order on continuous real functionals is determined by their values on the
 positive cone. The Riesz–Kantorovich positive part defines a lattice structure, and
-the operator norm is solid for this order.
+the operator norm is solid for this order. The real strong dual becomes a Banach lattice,
+even when the domain is incomplete, and can be used for dual and bidual order estimates.
+
+## Main definitions and results
+
+* `OrderedDual`: the type carrying the cone order.
+* `OrderedDual.instLattice`: the Riesz–Kantorovich lattice operations.
+* `OrderedDual.sup_apply_of_nonneg` and `OrderedDual.inf_apply_of_nonneg`: evaluation formulas.
+* `OrderedDual.abs_apply_le_norm_mul_norm`: the operator-norm bound for the modulus.
+* `OrderedDual.instHasSolidNorm`: solidity of the dual norm.
 
 ## References
 
@@ -50,19 +61,19 @@ noncomputable instance : ContinuousLinearMapClass (OrderedDual E) ℝ E ℝ :=
 
 variable {E}
 
-/-- The identification with the dual. -/
-@[expose] def toStrongDual (f : OrderedDual E) : StrongDual ℝ E := f
-/-- The identification with the dual. -/
-@[expose] def ofStrongDual (f : StrongDual ℝ E) : OrderedDual E := f
+/-- The linear isometric identification of an ordered functional with the underlying strong
+dual functional. Use its inverse to equip a strong dual functional with the cone order. -/
+noncomputable def toStrongDual : OrderedDual E ≃ₗᵢ[ℝ] StrongDual ℝ E :=
+  LinearIsometryEquiv.refl ℝ (StrongDual ℝ E)
 
-@[simp] theorem toStrongDual_apply (f : OrderedDual E) (x : E) : toStrongDual f x = f x := (rfl)
-@[simp] theorem ofStrongDual_apply (f : StrongDual ℝ E) (x : E) : ofStrongDual f x = f x := (rfl)
-@[simp] theorem toStrongDual_ofStrongDual (f : StrongDual ℝ E) :
-    toStrongDual (ofStrongDual f) = f := (rfl)
-@[simp] theorem ofStrongDual_toStrongDual (f : OrderedDual E) :
-    ofStrongDual (toStrongDual f) = f := (rfl)
-@[simp] theorem norm_toStrongDual (f : OrderedDual E) : ‖toStrongDual f‖ = ‖f‖ := (rfl)
-@[simp] theorem norm_ofStrongDual (f : StrongDual ℝ E) : ‖ofStrongDual f‖ = ‖f‖ := (rfl)
+@[simp] theorem toStrongDual_apply (f : OrderedDual E) (x : E) : toStrongDual f x = f x := by
+  rw [toStrongDual]
+  rfl
+
+@[simp] theorem toStrongDual_symm_apply (f : StrongDual ℝ E) (x : E) :
+    toStrongDual.symm f x = f x := by
+  rw [toStrongDual]
+  rfl
 
 @[ext] theorem ext {f g : OrderedDual E} (h : ∀ x, f x = g x) : f = g :=
   ContinuousLinearMap.ext (f := toStrongDual f) (g := toStrongDual g) h
@@ -118,85 +129,114 @@ instance instIsOrderedAddMonoid : IsOrderedAddMonoid (OrderedDual E) where
 variable [HasSolidNorm E]
 
 /-- The Riesz–Kantorovich positive part. On a nonnegative vector `x` it is the supremum of
-`φ y` over `0 ≤ y ≤ x`. It agrees with the lattice positive part by `posPart_eq_posPart`. -/
-noncomputable def posPart (φ : OrderedDual E) : OrderedDual E :=
-  ofStrongDual (toStrongDual φ).posPart.toContinuousLinearMap
+`φ y` over `0 ≤ y ≤ x`. It computes the lattice positive part. -/
+private noncomputable def rkPosPart (φ : OrderedDual E) : OrderedDual E :=
+  toStrongDual.symm (toStrongDual φ).posPart.toContinuousLinearMap
+
+private theorem rkPosPart_eq (f : OrderedDual E) :
+    rkPosPart f = toStrongDual.symm (toStrongDual f).posPart.toContinuousLinearMap := rfl
 
 private theorem coe_posPart (f : OrderedDual E) (x : E) :
-    (toStrongDual f).posPart x = posPart f x := by
-  rw [posPart, ofStrongDual_apply, PositiveContinuousLinearMap.coe_toContinuousLinearMap]
+    (toStrongDual f).posPart x = rkPosPart f x := by
+  rw [rkPosPart, toStrongDual_symm_apply, PositiveContinuousLinearMap.coe_toContinuousLinearMap]
 
-theorem posPart_apply_of_nonneg (φ : OrderedDual E) {x : E} (hx : 0 ≤ x) :
-    posPart φ x = StrongDual.posPartSupOn (toStrongDual φ) ⊤ x := by
-  rw [posPart, ofStrongDual_apply, PositiveContinuousLinearMap.coe_toContinuousLinearMap,
-    StrongDual.posPart_apply_of_nonneg _ hx]
+private theorem rkPosPart_apply (φ : OrderedDual E) {x : E} (hx : 0 ≤ x) :
+    rkPosPart φ x = StrongDual.posPartSupOn (toStrongDual φ) ⊤ x := by
+  rw [← coe_posPart, StrongDual.posPart_apply_of_nonneg _ hx]
 
-theorem le_posPart_apply (φ : OrderedDual E) {x y : E} (hy : 0 ≤ y) (hyx : y ≤ x) :
-    φ y ≤ posPart φ x := by
-  rw [posPart_apply_of_nonneg φ (hy.trans hyx)]
+private theorem le_rkPosPart_apply (φ : OrderedDual E) {x y : E} (hy : 0 ≤ y) (hyx : y ≤ x) :
+    φ y ≤ rkPosPart φ x := by
+  rw [rkPosPart_apply φ (hy.trans hyx)]
   exact StrongDual.le_posPartSupOn hy hyx (AddSubmonoid.mem_top y)
 
-theorem posPart_apply_nonneg (φ : OrderedDual E) {x : E} (hx : 0 ≤ x) : 0 ≤ posPart φ x := by
-  rw [posPart, ofStrongDual_apply, PositiveContinuousLinearMap.coe_toContinuousLinearMap]
+private theorem rkPosPart_apply_nonneg (φ : OrderedDual E) {x : E} (hx : 0 ≤ x) :
+    0 ≤ rkPosPart φ x := by
+  rw [← coe_posPart]
   exact (toStrongDual φ).posPart.map_nonneg hx
 
-theorem posPart_apply_le (φ : OrderedDual E) {x : E} (hx : 0 ≤ x) {B : ℝ}
-    (h : ∀ y, 0 ≤ y → y ≤ x → φ y ≤ B) : posPart φ x ≤ B := by
-  rw [posPart_apply_of_nonneg φ hx]
+private theorem rkPosPart_apply_le (φ : OrderedDual E) {x : E} (hx : 0 ≤ x) {B : ℝ}
+    (h : ∀ y, 0 ≤ y → y ≤ x → φ y ≤ B) : rkPosPart φ x ≤ B := by
+  rw [rkPosPart_apply φ hx]
   exact AddMonoidHom.posPartSupOn_le (φ := (toStrongDual φ).toAddMonoidHom) hx
     fun y hy hyx _ ↦ h y hy hyx
+
+private theorem rkPosPart_apply_le_of_le {f h : OrderedDual E}
+    (hh : 0 ≤ h) (hfh : f ≤ h) {x : E} (hx : 0 ≤ x) : rkPosPart f x ≤ h x := by
+  let p := PositiveContinuousLinearMap.mk₀ (toStrongDual h)
+    (fun y hy ↦ by simpa only [toStrongDual_apply] using apply_nonneg hh hy)
+  have hp (y : E) : p y = h y := by
+    simp only [p, PositiveContinuousLinearMap.mk₀_apply, toStrongDual_apply]
+  rw [← coe_posPart, ← hp]
+  exact (toStrongDual f).posPart_apply_le_of_le p
+    (fun y hy ↦ by simpa only [toStrongDual_apply, hp] using le_def.1 hfh y hy) hx
 
 /-- The Riesz–Kantorovich lattice operations. At `x ≥ 0` they take the supremum and infimum
 of `f y + g (x - y)` over `0 ≤ y ≤ x`. -/
 noncomputable instance instLattice : Lattice (OrderedDual E) where
-  sup f g := g + posPart (f - g)
+  sup f g := g + toStrongDual.symm (toStrongDual (f - g)).posPart.toContinuousLinearMap
   le_sup_left f g x hx := by
-    have := le_posPart_apply (f - g) hx le_rfl
-    simp only [sub_apply] at this
-    simp only [add_apply]; linarith
+    have h := le_rkPosPart_apply (f - g) hx le_rfl
+    simp only [sub_apply] at h
+    simp only [← rkPosPart_eq, add_apply]
+    linarith
   le_sup_right f g x hx := by
-    simp only [add_apply]; linarith [posPart_apply_nonneg (f - g) hx]
+    simp only [← rkPosPart_eq, add_apply]
+    linarith [rkPosPart_apply_nonneg (f - g) hx]
   sup_le f g h hf hg x hx := by
-    let p := PositiveContinuousLinearMap.mk₀ (toStrongDual (h - g)) (fun y hy ↦ by
-      simpa only [toStrongDual_apply, sub_apply, sub_nonneg] using hg y hy)
-    have hbound := (toStrongDual (f - g)).posPart_apply_le_of_le p (fun y hy ↦ by
-      dsimp only [p]
-      rw [PositiveContinuousLinearMap.mk₀_apply, toStrongDual_apply, toStrongDual_apply,
-        sub_apply, sub_apply]
-      exact sub_le_sub_right (hf y hy) _) hx
-    have := hbound
-    rw [coe_posPart, PositiveContinuousLinearMap.mk₀_apply, toStrongDual_apply] at this
-    simp only [sub_apply] at this
-    simp only [add_apply]; linarith
-  inf f g := f - posPart (f - g)
+    have hb := rkPosPart_apply_le_of_le (sub_nonneg.2 hg)
+      (sub_le_sub_right hf g) hx
+    simp only [sub_apply] at hb
+    simp only [← rkPosPart_eq, add_apply]
+    linarith
+  inf f g := f - toStrongDual.symm (toStrongDual (f - g)).posPart.toContinuousLinearMap
   inf_le_left f g x hx := by
-    simp only [sub_apply]; linarith [posPart_apply_nonneg (f - g) hx]
+    simp only [← rkPosPart_eq, sub_apply]
+    linarith [rkPosPart_apply_nonneg (f - g) hx]
   inf_le_right f g x hx := by
-    have := le_posPart_apply (f - g) hx le_rfl
-    simp only [sub_apply] at this ⊢; linarith
+    have h := le_rkPosPart_apply (f - g) hx le_rfl
+    simp only [← rkPosPart_eq, sub_apply] at h ⊢
+    linarith
   le_inf h f g hf hg x hx := by
-    let p := PositiveContinuousLinearMap.mk₀ (toStrongDual (f - h)) (fun y hy ↦ by
-      simpa only [toStrongDual_apply, sub_apply, sub_nonneg] using hf y hy)
-    have hbound := (toStrongDual (f - g)).posPart_apply_le_of_le p (fun y hy ↦ by
-      dsimp only [p]
-      rw [PositiveContinuousLinearMap.mk₀_apply, toStrongDual_apply, toStrongDual_apply,
-        sub_apply, sub_apply]
-      exact sub_le_sub_left (hg y hy) _) hx
-    have := hbound
-    rw [coe_posPart, PositiveContinuousLinearMap.mk₀_apply, toStrongDual_apply] at this
-    simp only [sub_apply] at this ⊢; linarith
+    have hb := rkPosPart_apply_le_of_le (sub_nonneg.2 hf)
+      (sub_le_sub_left hg f) hx
+    simp only [← rkPosPart_eq, sub_apply] at hb ⊢
+    linarith
 
-theorem sup_def (f g : OrderedDual E) : f ⊔ g = g + posPart (f - g) := (rfl)
-theorem inf_def (f g : OrderedDual E) : f ⊓ g = f - posPart (f - g) := (rfl)
+private theorem sup_eq_add_rkPosPart (f g : OrderedDual E) :
+    f ⊔ g = g + rkPosPart (f - g) := rfl
 
-/-- The lattice positive part agrees with the Riesz–Kantorovich construction. -/
-theorem posPart_eq_posPart (f : OrderedDual E) : f⁺ = posPart f := by
-  rw [posPart_def, sup_def, sub_zero, zero_add]
+private theorem inf_eq_sub_rkPosPart (f g : OrderedDual E) :
+    f ⊓ g = f - rkPosPart (f - g) := rfl
+
+private theorem posPart_eq_rkPosPart (f : OrderedDual E) : f⁺ = rkPosPart f := by
+  rw [posPart_def, sup_eq_add_rkPosPart, sub_zero, zero_add]
+
+/-- Every admissible evaluation is bounded by the lattice positive part. -/
+theorem le_posPart_apply (f : OrderedDual E) {x y : E} (hy : 0 ≤ y) (hyx : y ≤ x) :
+    f y ≤ f⁺ x := by
+  rw [posPart_eq_rkPosPart]
+  exact le_rkPosPart_apply f hy hyx
+
+/-- The lattice positive part takes nonnegative values on nonnegative vectors. -/
+theorem posPart_apply_nonneg (f : OrderedDual E) {x : E} (hx : 0 ≤ x) : 0 ≤ f⁺ x :=
+  apply_nonneg (posPart_nonneg f) hx
+
+/-- A bound for every admissible evaluation also bounds the lattice positive part. -/
+theorem posPart_apply_le (f : OrderedDual E) {x : E} (hx : 0 ≤ x) {B : ℝ}
+    (h : ∀ y, 0 ≤ y → y ≤ x → f y ≤ B) : f⁺ x ≤ B := by
+  rw [posPart_eq_rkPosPart]
+  exact rkPosPart_apply_le f hx h
+
+/-- A nonnegative functional dominating `f` also dominates its positive part. -/
+theorem posPart_apply_le_of_le {f h : OrderedDual E}
+    (hh : 0 ≤ h) (hfh : f ≤ h) {x : E} (hx : 0 ≤ x) : f⁺ x ≤ h x := by
+  rw [posPart_eq_rkPosPart]
+  exact rkPosPart_apply_le_of_le hh hfh hx
 
 /-- At nonnegative vectors, the Riesz–Kantorovich positive part is an interval supremum. -/
 theorem posPart_apply_eq_sSup (f : OrderedDual E) {x : E} (hx : 0 ≤ x) :
-    posPart f x = sSup (f '' Icc 0 x) := by
-  rw [posPart_apply_of_nonneg f hx]
+    f⁺ x = sSup (f '' Icc 0 x) := by
+  rw [posPart_eq_rkPosPart, rkPosPart_apply f hx]
   unfold StrongDual.posPartSupOn
   rw [AddMonoidHom.posPartSupOn_top_eq_sSup_image_Icc]
   apply congrArg sSup
@@ -210,7 +250,7 @@ theorem sup_apply_of_nonneg (f g : OrderedDual E) {x : E} (hx : 0 ≤ x) :
   have hn := (nonempty_Icc.2 hx).image (⇑(f - g))
   have hb : BddAbove ((⇑(f - g)) '' Icc 0 x) :=
     StrongDual.bddAbove_image_Icc (toStrongDual (f - g)) x
-  rw [sup_def, add_apply, posPart_apply_eq_sSup _ hx]
+  rw [sup_eq_add_rkPosPart, add_apply, ← posPart_eq_rkPosPart, posPart_apply_eq_sSup _ hx]
   calc
     _ = sSup ((OrderIso.addLeft (g x)) '' ((⇑(f - g)) '' Icc 0 x)) :=
       (OrderIso.addLeft (g x)).map_csSup' hn hb
@@ -225,7 +265,7 @@ theorem sup_apply_of_nonneg (f g : OrderedDual E) {x : E} (hx : 0 ≤ x) :
 /-- The Riesz–Kantorovich formula for the infimum at a nonnegative vector. -/
 theorem inf_apply_of_nonneg (f g : OrderedDual E) {x : E} (hx : 0 ≤ x) :
     (f ⊓ g) x = sInf ((fun y ↦ f y + g (x - y)) '' Icc 0 x) := by
-  rw [inf_comm, inf_def, sub_apply, posPart_apply_eq_sSup _ hx]
+  rw [inf_comm, inf_eq_sub_rkPosPart, sub_apply, ← posPart_eq_rkPosPart, posPart_apply_eq_sSup _ hx]
   have hn := (nonempty_Icc.2 hx).image (⇑(g - f))
   have hb : BddAbove ((⇑(g - f)) '' Icc 0 x) :=
     StrongDual.bddAbove_image_Icc (toStrongDual (g - f)) x
@@ -241,12 +281,12 @@ theorem inf_apply_of_nonneg (f g : OrderedDual E) {x : E} (hx : 0 ≤ x) :
   simp only [sub_apply, map_sub]
   ring
 
-/-- The dual modulus expressed through the Riesz–Kantorovich positive part. -/
-theorem abs_apply_eq (f : OrderedDual E) (x : E) :
-    |f| x = -f x + posPart (f + f) x := by
+/-- The dual modulus is the interval supremum of the signed split evaluations. -/
+theorem abs_apply_of_nonneg (f : OrderedDual E) {x : E} (hx : 0 ≤ x) :
+    |f| x = sSup ((fun y ↦ f y - f (x - y)) '' Icc 0 x) := by
   -- In the lattice, the modulus is the supremum of the functional and its negation.
   change (f ⊔ -f) x = _
-  rw [sup_def, add_apply, neg_apply, sub_neg_eq_add]
+  simpa only [neg_apply, sub_eq_add_neg] using sup_apply_of_nonneg f (-f) hx
 
 /-! ### The solid norm -/
 
@@ -264,33 +304,24 @@ theorem abs_apply_le (f : OrderedDual E) (y : E) : |f y| ≤ |f| |y| := by
   have h4 := hp _ (negPart_nonneg y)
   rw [abs_le]; constructor <;> linarith
 
-omit [HasSolidNorm E] [NormedSpace ℝ E] in
-private theorem abs_two_nsmul_sub_le {x y : E} (hy : 0 ≤ y) (hyx : y ≤ x) :
-    |2 • y - x| ≤ x := by
-  refine abs_le'.2 ⟨?_, ?_⟩
-  · rw [sub_le_iff_le_add, two_nsmul]
-    exact add_le_add hyx hyx
-  · rw [neg_sub, sub_le_self_iff, two_nsmul]
-    exact add_nonneg hy hy
-
 private theorem apply_le_norm_mul_norm_of_abs_le (f : OrderedDual E) {x y : E}
     (hx : 0 ≤ x) (h : |y| ≤ x) : f y ≤ ‖f‖ * ‖x‖ := by
   have hnorm := norm_le_norm_of_abs_le_abs (by rwa [abs_of_nonneg hx] : |y| ≤ |x|)
   have hop := (toStrongDual f).le_opNorm y
-  rw [Real.norm_eq_abs, norm_toStrongDual, toStrongDual_apply] at hop
+  rw [Real.norm_eq_abs, LinearIsometryEquiv.norm_map, toStrongDual_apply] at hop
   exact (le_abs_self _).trans (hop.trans (mul_le_mul_of_nonneg_left hnorm (norm_nonneg _)))
 
 /-- `|f|(x) ≤ ‖f‖ ‖x‖` for `x ≥ 0`. -/
 theorem abs_apply_le_norm_mul_norm (f : OrderedDual E) {x : E} (hx : 0 ≤ x) :
     |f| x ≤ ‖f‖ * ‖x‖ := by
-  rw [abs_apply_eq f x]
-  have hpos : posPart (f + f) x ≤ ‖f‖ * ‖x‖ + f x :=
-    posPart_apply_le _ hx fun y hy hyx ↦ by
-      have h := apply_le_norm_mul_norm_of_abs_le f hx (abs_two_nsmul_sub_le hy hyx)
-      rw [map_sub, map_nsmul, two_nsmul] at h
-      rw [add_apply]
-      linarith
-  linarith
+  rw [abs_apply_of_nonneg f hx]
+  refine csSup_le ((nonempty_Icc.2 hx).image _) ?_
+  rintro _ ⟨y, hy, rfl⟩
+  have he : y - (x - y) = 2 • y - x := by
+    abel
+  change f y - f (x - y) ≤ _
+  rw [← map_sub, he]
+  exact apply_le_norm_mul_norm_of_abs_le f hx (TauCeti.abs_two_nsmul_sub_le hy.1 hy.2)
 
 /-- The operator norm on the real dual of a solid-norm lattice is solid for the dual order. -/
 instance instHasSolidNorm : HasSolidNorm (OrderedDual E) where

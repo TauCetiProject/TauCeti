@@ -30,3 +30,13 @@ theorem TauCeti.add_inf_le_inf_add_inf_of_nonneg {E : Type*}
       _ ≤ c + b := le_add_of_nonneg_right hb
   · calc (a + b) ⊓ c ≤ c := inf_le_right
       _ ≤ c + c := le_add_of_nonneg_left hc
+
+/-- If `y ∈ [0, x]`, then `2 • y - x` lies in the symmetric interval around zero. -/
+theorem TauCeti.abs_two_nsmul_sub_le {E : Type*}
+    [AddCommGroup E] [Lattice E] [IsOrderedAddMonoid E] {x y : E} (hy : 0 ≤ y) (hyx : y ≤ x) :
+    |2 • y - x| ≤ x := by
+  refine abs_le'.2 ⟨?_, ?_⟩
+  · rw [sub_le_iff_le_add, two_nsmul]
+    exact add_le_add hyx hyx
+  · rw [neg_sub, sub_le_self_iff, two_nsmul]
+    exact add_nonneg hy hy
