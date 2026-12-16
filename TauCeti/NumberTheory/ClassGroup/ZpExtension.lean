@@ -32,7 +32,7 @@ extensions are its basic arithmetic modules. The two maps are related by
   `ν_{m,n} = ∑_{i < p^(m-n)} γ ^ (i pⁿ)` of the group ring acts on `ClassGroup (𝓞 Kₘ)` through the
   restrictions of `γ ^ (i pⁿ)` to `Kₘ`. Written multiplicatively, `ν_{m,n}` is a product.
 
-Both maps are transitive along `Kₙ ⊆ Kₘ ⊆ Kₖ`.
+Both maps are the identity for `n = m` and transitive along `Kₙ ⊆ Kₘ ⊆ Kₖ`.
 
 ## Main definitions
 
@@ -49,6 +49,8 @@ Both maps are transitive along `Kₙ ⊆ Kₘ ⊆ Kₖ`.
   its conjugates under `Gal(Kₘ / Kₙ)`.
 * `TauCeti.ZpExtension.layerExtend_layerNorm_eq_prod_pow`: the same product, indexed by the powers
   `γ ^ (i pⁿ)`, `i < p ^ (m - n)`, of a topological generator `γ`.
+* `TauCeti.ZpExtension.layerNorm_self`, `TauCeti.ZpExtension.layerExtend_self`: from a layer to
+  itself both maps are the identity.
 * `TauCeti.ZpExtension.layerNorm_layerNorm`, `TauCeti.ZpExtension.layerExtend_layerExtend`:
   transitivity.
 
@@ -69,36 +71,6 @@ namespace ZpExtension
 
 variable {p : ℕ} [Fact p.Prime] {K L : Type*} [Field K] [Field L] [Algebra K L]
   (E : ZpExtension p K L)
-
-/-- For `n ≤ m` and `γ ∈ Gal(L / K)`, the restriction of `γ ^ (i pⁿ)` to `Kₘ` fixes `Kₙ`. -/
-private theorem restrictNormal_pow_mul_pow_apply {n m : ℕ} (h : n ≤ m) (γ : Gal(L/K)) (i : ℕ)
-    (x : E.layer n) :
-    letI := E.layerAlgebra h
-    (γ ^ (i * p ^ n)).restrictNormal (E.layer m) (algebraMap (E.layer n) (E.layer m) x) =
-      algebraMap (E.layer n) (E.layer m) x := by
-  let := E.layerAlgebra h
-  have := E.isGalois
-  apply Subtype.ext
-  rw [← IntermediateField.algebraMap_apply, AlgEquiv.restrictNormal_commutes,
-    IntermediateField.algebraMap_apply, coe_algebraMap_layerAlgebra]
-  refine E.mem_layer_iff.mp x.property _ ⟨i * (E.galEquiv γ).toAdd, ?_⟩
-  rw [map_pow, toAdd_pow, nsmul_eq_mul, Nat.cast_mul, Nat.cast_pow]
-  ring
-
-/-- For a topological generator `γ` of `Gal(L / K)` and `n ≤ m`, the restrictions of the
-`γ ^ (i pⁿ)` to `Kₘ` for `i < p ^ (m - n)` are pairwise distinct. -/
-private theorem injOn_restrictNormal_pow_mul_pow {n m : ℕ} (h : n ≤ m) {γ : Gal(L/K)}
-    (hγ : IsUnit (E.galEquiv γ).toAdd) :
-    Set.InjOn (fun i : ℕ ↦ (γ ^ (i * p ^ n)).restrictNormal (E.layer m))
-      (Finset.range (p ^ (m - n))) := by
-  intro i hi j hj hij
-  have hu := hγ.map (PadicInt.toZModPow (p := p) m)
-  have hcast := congrArg (fun σ ↦ (E.layerGaloisEquiv m σ).toAdd) hij
-  simp only [layerGaloisEquiv_restrictNormal, toAdd_ofAdd, map_pow, toAdd_pow, nsmul_eq_mul,
-    map_mul, map_natCast] at hcast
-  rw [hu.mul_left_inj, ZMod.natCast_eq_natCast_iff, ← Nat.sub_add_cancel h, pow_add] at hcast
-  exact (Nat.ModEq.mul_right_cancel' (pow_ne_zero n (Fact.out : p.Prime).ne_zero) hcast)
-    |>.eq_of_lt_of_lt (Finset.mem_range.mp hi) (Finset.mem_range.mp hj)
 
 variable [NumberField K]
 
@@ -139,6 +111,18 @@ theorem layerExtend_mk0 {n m : ℕ} (h : n ≤ m) (I : (Ideal (𝓞 (E.layer n))
   letI := E.layerAlgebra h
   ClassGroup.extendedHom_mk0 _ _ I
 
+/-- The layer extension from a layer to itself is the identity. -/
+@[simp]
+theorem layerExtend_self (n : ℕ) (c : ClassGroup (𝓞 (E.layer n))) :
+    E.layerExtend (le_refl n) c = c := by
+  let := E.layerAlgebra (le_refl n)
+  obtain ⟨I, rfl⟩ := ClassGroup.mk0_surjective c
+  rw [layerExtend_mk0]
+  congr 1
+  ext1
+  -- Along `Kₙ ⊆ Kₙ`, the algebra map of `𝓞 Kₙ` is the identity.
+  exact (congrArg (Ideal.map · I.val) (RingHom.ext fun _ ↦ rfl)).trans (Ideal.map_id _)
+
 /-- **Norming an extended class is the power `p ^ (m - n)`**: for `n ≤ m` and an ideal class `c`
 of `𝓞 Kₙ`, the norm from `Kₘ` of the extension of `c` to `Kₘ` is `c ^ p ^ (m - n)`. -/
 @[simp]
@@ -147,6 +131,13 @@ theorem layerNorm_layerExtend {n m : ℕ} (h : n ≤ m) (c : ClassGroup (𝓞 (E
   let := E.layerAlgebra h
   rw [layerNorm, layerExtend, ClassGroup.relNorm_extendedHom,
     ← IsFractionRing.finrank_eq _ (E.layer n) _ (E.layer m), E.finrank_layerAlgebra h]
+
+/-- The layer norm from a layer to itself is the identity. -/
+@[simp]
+theorem layerNorm_self (n : ℕ) (c : ClassGroup (𝓞 (E.layer n))) :
+    E.layerNorm (le_refl n) c = c := by
+  conv_lhs => rw [← E.layerExtend_self n c]
+  rw [layerNorm_layerExtend, Nat.sub_self, pow_zero, pow_one]
 
 /-- **Extending the norm of a class gives the product of its conjugates**: for `n ≤ m` and an
 ideal class `c` of `𝓞 Kₘ`, the extension to `Kₘ` of the norm of `c` to `Kₙ` is the product of
@@ -158,12 +149,7 @@ theorem layerExtend_layerNorm {n m : ℕ} (h : n ≤ m) (c : ClassGroup (𝓞 (E
   let := E.layerAlgebra h
   have := E.isGalois_layerAlgebra h
   rw [layerNorm, layerExtend, ClassGroup.extendedHom_relNorm _ Gal(E.layer m/E.layer n)]
-  refine Finset.prod_congr rfl fun σ _ ↦ ?_
-  -- `σ` acts on `𝓞 Kₘ` by the restriction of its action on `Kₘ`.
-  rw [classGroupAction_apply, RingEquiv.classGroupEquiv_def]
-  exact congrArg (ClassGroup.mulEquiv · c) <| RingEquiv.ext fun _ ↦ RingOfIntegers.ext <| by
-    rw [MulSemiringAction.toRingEquiv_apply_apply, RingOfIntegers.coe_smul',
-      RingOfIntegers.mapRingEquiv_apply, MulSemiringAction.toRingEquiv_apply_apply]
+  simp only [classGroupAction_eq_mulEquiv]
 
 /-- **Extending the norm of a class is the action of the norm element `ν_{m,n}`**: let `γ` be a
 topological generator of `Gal(L / K)`, that is, its `p`-adic integer is a unit. For `n ≤ m` and an
@@ -198,11 +184,9 @@ theorem layerExtend_layerNorm_eq_prod_pow {n m : ℕ} (h : n ≤ m) {γ : Gal(L/
   calc E.layerExtend h (E.layerNorm h c)
       = ∏ σ : Gal(E.layer m/E.layer n), F (rs σ) := by
         rw [layerExtend_layerNorm]
-        refine Finset.prod_congr rfl fun σ _ ↦ ?_
         -- `σ` and its restriction of scalars act on `Kₘ` by the same ring automorphism.
-        simp only [F, classGroupAction_apply]
-        exact congrArg (fun e : E.layer m ≃+* E.layer m ↦ e.classGroupEquiv c) <|
-          RingEquiv.ext fun _ ↦ by simp [rs]
+        exact Finset.prod_congr rfl fun σ _ ↦
+          congrArg (· c) (classGroupAction_congr (g' := rs σ) fun _ ↦ by simp [rs])
     _ = ∏ τ ∈ Finset.univ.image rs, F τ := (Finset.prod_image fun σ _ τ _ h ↦ hrs h).symm
     _ = ∏ τ ∈ (Finset.range (p ^ (m - n))).image g, F τ := by
         rw [Finset.eq_of_subset_of_card_le hsub hcard]

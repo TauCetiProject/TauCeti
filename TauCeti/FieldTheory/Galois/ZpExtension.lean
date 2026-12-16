@@ -88,6 +88,10 @@ arithmetic of the layers are stated.
   `Gal(Kₙ/K)` with `ℤ / pⁿ ℤ` on restrictions, and its compatibility between layers.
 * `TauCeti.ZpExtension.finrank_layerAlgebra`, `TauCeti.ZpExtension.isGalois_layerAlgebra`:
   `Kₘ / Kₙ` is Galois of degree `p ^ (m - n)`.
+* `TauCeti.ZpExtension.restrictNormal_pow_mul_pow_apply`,
+  `TauCeti.ZpExtension.injOn_restrictNormal_pow_mul_pow`: the restrictions to `Kₘ` of the
+  `γ ^ (i pⁿ)` fix `Kₙ`, and for a topological generator `γ` they are pairwise distinct for
+  `i < p ^ (m - n)`.
 * `TauCeti.ZpExtension.toAdd_galEquiv_towerTopOfFinite`,
   `TauCeti.ZpExtension.toAdd_galEquiv_symm_towerTopOfFinite`: the coordinate inclusion diagram
   between the tower over a finite intermediate field and the original tower.
@@ -517,6 +521,36 @@ theorem isGalois_layerAlgebra {n m : ℕ} (h : n ≤ m) :
   letI := E.layerAlgebra h
   have := E.isScalarTower_layerAlgebra h
   IsGalois.tower_top_of_isGalois K (E.layer n) (E.layer m)
+
+/-- For `n ≤ m` and `γ ∈ Gal(L / K)`, the restriction of `γ ^ (i pⁿ)` to `Kₘ` fixes `Kₙ`. -/
+theorem restrictNormal_pow_mul_pow_apply {n m : ℕ} (h : n ≤ m) (γ : Gal(L/K)) (i : ℕ)
+    (x : E.layer n) :
+    letI := E.layerAlgebra h
+    (γ ^ (i * p ^ n)).restrictNormal (E.layer m) (algebraMap (E.layer n) (E.layer m) x) =
+      algebraMap (E.layer n) (E.layer m) x := by
+  let := E.layerAlgebra h
+  have := E.isGalois
+  apply Subtype.ext
+  rw [← IntermediateField.algebraMap_apply, AlgEquiv.restrictNormal_commutes,
+    IntermediateField.algebraMap_apply, coe_algebraMap_layerAlgebra]
+  refine E.mem_layer_iff.mp x.property _ ⟨i * (E.galEquiv γ).toAdd, ?_⟩
+  rw [map_pow, toAdd_pow, nsmul_eq_mul, Nat.cast_mul, Nat.cast_pow]
+  ring
+
+/-- For a topological generator `γ` of `Gal(L / K)` and `n ≤ m`, the restrictions of the
+`γ ^ (i pⁿ)` to `Kₘ` for `i < p ^ (m - n)` are pairwise distinct. -/
+theorem injOn_restrictNormal_pow_mul_pow {n m : ℕ} (h : n ≤ m) {γ : Gal(L/K)}
+    (hγ : IsUnit (E.galEquiv γ).toAdd) :
+    Set.InjOn (fun i : ℕ ↦ (γ ^ (i * p ^ n)).restrictNormal (E.layer m))
+      (Finset.range (p ^ (m - n))) := by
+  intro i hi j hj hij
+  have hu := hγ.map (PadicInt.toZModPow (p := p) m)
+  have hcast := congrArg (fun σ ↦ (E.layerGaloisEquiv m σ).toAdd) hij
+  simp only [layerGaloisEquiv_restrictNormal, toAdd_ofAdd, map_pow, toAdd_pow, nsmul_eq_mul,
+    map_mul, map_natCast] at hcast
+  rw [hu.mul_left_inj, ZMod.natCast_eq_natCast_iff, ← Nat.sub_add_cancel h, pow_add] at hcast
+  exact (Nat.ModEq.mul_right_cancel' (pow_ne_zero n (Fact.out : p.Prime).ne_zero) hcast)
+    |>.eq_of_lt_of_lt (Finset.mem_range.mp hi) (Finset.mem_range.mp hj)
 
 /-! ### The tower over a finite intermediate field -/
 
