@@ -286,14 +286,17 @@ variable {α E : Type*} [MeasurableSpace α] {μ : Measure α} [NormedAddCommGro
   {f g : α → E}
 
 /-- If `g` is in `Lᵖ`, then `f + g` is in `Lᵖ` exactly when `f` is, for every exponent `p`. -/
+@[simp]
 theorem memLp_add_iff_memLp_left (hg : MemLp g p μ) : MemLp (f + g) p μ ↔ MemLp f p μ :=
   ⟨fun h ↦ by simpa using h.sub hg, fun hf ↦ hf.add hg⟩
 
 /-- If `g` is in `Lᵖ`, then `g + f` is in `Lᵖ` exactly when `f` is, for every exponent `p`. -/
+@[simp]
 theorem memLp_add_iff_memLp_right (hg : MemLp g p μ) : MemLp (g + f) p μ ↔ MemLp f p μ := by
   rw [add_comm, memLp_add_iff_memLp_left hg]
 
 /-- If `g` is in `Lᵖ`, then `f - g` is in `Lᵖ` exactly when `f` is, for every exponent `p`. -/
+@[simp]
 theorem memLp_sub_iff_memLp_left (hg : MemLp g p μ) : MemLp (f - g) p μ ↔ MemLp f p μ := by
   rw [sub_eq_add_neg, memLp_add_iff_memLp_left hg.neg]
 
