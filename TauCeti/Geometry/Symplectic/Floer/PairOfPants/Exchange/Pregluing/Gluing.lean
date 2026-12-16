@@ -764,8 +764,8 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueAffineEnd_of_excha
   -- The input-exchange datum is of class `C^(ℓ+1)` on `S`.
   have hKℓ (w : ℂ) : ContDiffOn ℝ (ℓ + 1)
       (uncurry fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x w)
-      (thricePuncturedSphereReal ×ˢ univ) := fun q hq ↦
-    (contDiffAt_uncurry_exchangePerturbation (n := ℓ + 1) hH hHs c hq.1 q.2 w).contDiffWithinAt
+      (thricePuncturedSphereReal ×ˢ univ) :=
+    contDiffOn_uncurry_exchangePerturbation (n := ℓ + 1) hH hHs c w
   obtain ⟨B', hB'⟩ := exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueAffineEnd_apply_le
     hc₀ hc₁ hx hxp ((hu.of_le hℓ').differentiableOn one_ne_zero)
     ((hv.of_le hℓ').differentiable one_ne_zero) hvp hκ.le huB hvB hux hdux hvx

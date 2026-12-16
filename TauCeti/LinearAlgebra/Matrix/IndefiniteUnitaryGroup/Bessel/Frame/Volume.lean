@@ -8,7 +8,6 @@ module
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
-import TauCeti.LinearAlgebra.Matrix.Congruence
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 import Mathlib.Analysis.Complex.Order
@@ -81,12 +80,8 @@ theorem besselFrameVolume_pos (y : G) : 0 < besselFrameVolume y := by
     dsimp only [w]
     rw [mulVec_mulVec, mulVec_mulVec, hmul]
     exact congrFun hker i
-  have hgram : Fᴴ * J * F = single (Fin.last r) (Fin.last r) (-1 : ℂ) := by
-    dsimp only [F]
-    rw [conjTranspose_submatrix, conjTranspose_one, submatrix_one_mul_mul_submatrix_one]
-    ext i j
-    simpa only [frameGram_apply, Matrix.mul_one, middleGram_inr_inr, submatrix_apply] using
-      congrFun (congrFun (frameGram_one (ϱ := r) (middleGram (κ := κ) (1 : ℂ))) i) j
+  have hgram : Fᴴ * J * F = single (Fin.last r) (Fin.last r) (-1 : ℂ) :=
+    besselFrame_selfGram
   have hform : star w ⬝ᵥ (J *ᵥ w) = -(star (x (Fin.last r)) * x (Fin.last r)) := by
     dsimp only [w]
     rw [mem_unitaryGroupOf_iff_forall_dotProduct.mp (y⁻¹).property,

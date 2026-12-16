@@ -441,14 +441,13 @@ theorem exists_sub_sectionPatchedQuantization_mem_sectionSmoothingPseudodifferen
   obtain ⟨ι, c, ρ, U, hU, hUf, hρ⟩ :=
     exists_locallyFinite_finsum_cutoffPullback_eq_one_of_mem_source e he hx
   -- Cutoffs `χᵢ = 1` near `supp ρᵢ` and `ψᵢ = 1` near `supp χᵢ`, all supported in `Uᵢ`.
-  choose χ _ hχ hχU using fun i ↦ TestFunction.exists_cutoff_tsupport_subset (n := ⊤)
-    (Ω := ⟨(e (c i)).target, (e (c i)).open_target⟩) (ρ i).hasCompactSupport.isCompact (hU i).1
-    (hU i).2.1 (hU i).2.2
-  choose ψ _ hψ hψU using fun i ↦ TestFunction.exists_cutoff_tsupport_subset (n := ⊤)
-    (Ω := ⟨(e (c i)).target, (e (c i)).open_target⟩) (χ i).hasCompactSupport.isCompact (hU i).1
-    (hχU i) (hU i).2.2
+  choose χ _ hχ hχU using fun i ↦
+    (ρ i).exists_cutoff_of_mem_nhdsSet_tsupport (n := ⊤) ((hU i).1.mem_nhdsSet.2 (hU i).2.1)
+  choose ψ _ hψ hψU using fun i ↦
+    (χ i).exists_cutoff_of_mem_nhdsSet_tsupport (n := ⊤) (hχU i)
   have hS : LocallyFinite fun i ↦ (e (c i)).symm '' (tsupport (χ i) ∪ tsupport (ψ i)) :=
-    hUf.subset fun i ↦ image_mono (union_subset (hχU i) (hψU i))
+    hUf.subset fun i ↦ image_mono
+      (union_subset (subset_of_mem_nhdsSet (hχU i)) (subset_of_mem_nhdsSet (hψU i)))
   -- The pullbacks of the `ρᵢ`, read as complex functions, add up to `1`.
   have hρ' (x : M) : ∑ᶠ i, (e (c i)).complexCutoffPullback (he (c i)) (ρ i) 1 x = 1 := by
     rw [finsum_complexCutoffPullback_one_apply (fun i ↦ he (c i)), hρ x, Complex.ofReal_one]
@@ -493,16 +492,15 @@ theorem exists_sub_sum_sectionChartQuantization_mem_sectionSmoothingPseudodiffer
   -- `χ x` and `ψ x` are cutoffs equal to `1` near the supports of `ρ x` and `χ x`, and `a x` is
   -- the chart symbol of `P`.
   obtain ⟨s, ρ, hρ⟩ := exists_sum_complexCutoffPullback_eq_one e he hx
-  choose χ hχ using fun x ↦ TestFunction.exists_eventually_eq_one (n := ⊤)
-    (ρ x).hasCompactSupport.isCompact (ρ x).tsupport_subset
-  choose ψ hψ using fun x ↦ TestFunction.exists_eventually_eq_one (n := ⊤)
-    (χ x).hasCompactSupport.isCompact (χ x).tsupport_subset
+  choose χ _ hχ _ using fun x ↦
+    (ρ x).exists_cutoff_of_mem_nhdsSet_tsupport (n := ⊤) Filter.univ_mem
+  obtain ⟨ψ, hψ⟩ := TestFunction.exists_forall_eq_one_of_mem_tsupport (n := ⊤) χ
   refine ⟨s, e, he, hE, hF, χ, ψ, fun m P hP ↦ ?_⟩
   choose a ha using fun x ↦ exists_quantizeSchwartzValue_eq_apply_chartCutoffSection (he x)
     (trivializationAt V E x) (hE x) hP (trivializationAt W F x) (hF x) (ρ x) (χ x)
   exact ⟨a, sub_sum_sectionChartQuantization_mem_sectionSmoothingPseudodifferentialOperators
-    hE hF hP hρ (fun x _ ↦ (hχ x).1) (fun x _ ↦ ha x)
-    (fun x _ y hy ↦ (hχ x).1.self_of_nhdsSet y hy) (fun x _ y hy ↦ (hψ x).1.self_of_nhdsSet y hy)⟩
+    hE hF hP hρ (fun x _ ↦ hχ x) (fun x _ ↦ ha x)
+    (fun x _ ↦ (hχ x).self_of_nhdsSet) (fun x _ ↦ hψ x)⟩
 
 variable (n M V E W F m) in
 /-- **On a compact manifold, the classical pseudodifferential operators between bundles are the

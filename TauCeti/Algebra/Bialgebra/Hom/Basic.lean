@@ -28,6 +28,8 @@ structures used to define a bialgebra morphism, without an antipode.
 homomorphism as vanishing under the bialgebra morphism.
 
 `Bialgebra.unitBialgHom_apply` evaluates Mathlib's unit bialgebra morphism as the structure map.
+`BialgHom.comulAlgHom_apply_map` evaluates the comultiplication at the image of a bialgebra
+morphism.
 
 A sequence of bialgebra morphisms `g n : A n →ₐc[R] A (n + 1)` determines, for `i ≤ j`, the
 composite `BialgHom.natLERec g i j : A i →ₐc[R] A j`. These composites form a directed system over
@@ -46,6 +48,17 @@ variable (R A : Type*) [CommSemiring R] [Semiring A] [Algebra R A] [CoalgebraStr
 theorem id_toRingHom : (BialgHom.id R A : A →+* A) = RingHom.id A := rfl
 
 variable {R A}
+/-- Forget the coalgebra structure of bialgebra endomorphisms, preserving composition. -/
+def toAlgHomMonoidHom : (A →ₐc[R] A) →* (A →ₐ[R] A) where
+  toFun := BialgHom.toAlgHom
+  map_one' := rfl
+  map_mul' _ _ := rfl
+
+/-- The forgetful monoid homomorphism sends an endomorphism to its underlying algebra map. -/
+@[simp]
+theorem toAlgHomMonoidHom_apply (f : A →ₐc[R] A) :
+    toAlgHomMonoidHom f = (f : A →ₐ[R] A) := (rfl)
+
 variable {B : Type*} [Semiring B] [Algebra R B] [CoalgebraStruct R B]
 
 /-- The coalgebra morphism underlying a bialgebra morphism is its coercion to a coalgebra
@@ -105,6 +118,19 @@ variable {R A : Type*} [CommSemiring R] [Semiring A] [Bialgebra R A]
 theorem unitBialgHom_apply (r : R) : unitBialgHom R A r = algebraMap R A r := rfl
 
 end Bialgebra
+
+namespace BialgHom
+
+variable {R A B : Type*} [CommSemiring R] [Semiring A] [Bialgebra R A] [Semiring B]
+  [Bialgebra R B]
+
+/-- The comultiplication of `B` at `f a` is `(f ⊗ f) (Δ a)`. -/
+theorem comulAlgHom_apply_map (f : A →ₐc[R] B) (a : A) :
+    Bialgebra.comulAlgHom R B (f a) =
+      Algebra.TensorProduct.map (f : A →ₐ[R] B) (f : A →ₐ[R] B) (Bialgebra.comulAlgHom R A a) :=
+  (AlgHom.congr_fun (map_comp_comulAlgHom f) a).symm
+
+end BialgHom
 
 namespace BialgHom
 

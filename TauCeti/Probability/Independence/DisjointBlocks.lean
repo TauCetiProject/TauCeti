@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Independence.Basic
 import Mathlib.Probability.Independence.Process.Basic
+import TauCeti.Data.Set.Pi
 
 /-!
 # Independence from disjoint blocks of an independent family
@@ -52,6 +53,11 @@ and the two halves of a family indexed by a sum type.
   coordinates are independent when only the coordinates in the blocks are a.e. measurable;
 * `ProbabilityTheory.iIndepFun.indepFun_prefix` — the finite prefix of an independent sequence
   is independent of the next coordinate;
+* `ProbabilityTheory.iIndepFun.indepFun_prefix_shift` — the finite prefix of an independent
+  sequence is independent of the sequence shifted past it;
+* `ProbabilityTheory.iIndepFun.measure_setOf_and_shift_eq_mul` — for countably valued
+  coordinates, an event of the prefix and an event of finitely many shifted coordinates are
+  independent;
 * `ProbabilityTheory.iIndepFun.indepFun_fun_sumElim` — if `Sum.elim X X'` is independent, the
   vectors `(Xᵢ)ᵢ` and `(X'ⱼ)ⱼ` are independent.
 -/
@@ -228,16 +234,51 @@ theorem iIndepFun.indepFun_finset_of_aemeasurable {Ω ι : Type*} [MeasurableSpa
     (ψ := fun z (i : T) ↦ z ⟨⟨i, .inr i.property⟩, Finset.mem_subtype.2 i.property⟩)
     (by fun_prop) (by fun_prop)
 
+/-- The prefix `(X 0, ..., X (a - 1))` of an independent sequence is independent of the shifted
+sequence `(X a, X (a + 1), ...)`, even when the coordinates are only almost everywhere
+measurable. -/
+theorem iIndepFun.indepFun_prefix_shift {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    {β : ℕ → Type*} [∀ i, MeasurableSpace (β i)] {X : ∀ i, Ω → β i}
+    (hindep : iIndepFun X μ) (hX : ∀ i, AEMeasurable (X i) μ) (a : ℕ) :
+    IndepFun (fun ω (i : Fin a) ↦ X i ω) (fun ω i ↦ X (a + i) ω) μ := by
+  have h := hindep.indepFun_set₀ (I := Set.Iio a) (J := Set.Ici a) (Set.Iio_disjoint_Ici le_rfl)
+    hX
+  exact h.comp
+    (by fun_prop : Measurable (fun (z : ∀ i : Set.Iio a, β i) (i : Fin a) ↦ z ⟨i, i.isLt⟩))
+    (by fun_prop : Measurable (fun (z : ∀ i : Set.Ici a, β i) (i : ℕ) ↦
+      z ⟨a + i, Set.mem_Ici.2 (Nat.le_add_right a i)⟩))
+
 /-- The completed prefix of an independent sequence is independent of its next coordinate. -/
 theorem iIndepFun.indepFun_prefix {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     {β : ℕ → Type*} [∀ i, MeasurableSpace (β i)] {X : ∀ i, Ω → β i}
     (hindep : iIndepFun X μ) (hX : ∀ i, Measurable (X i)) (n : ℕ) :
-    IndepFun (fun ω (i : Fin n) ↦ X i ω) (X n) μ := by
-  have h := hindep.indepFun_set (Set.Iio n) {n}
-    (Set.disjoint_singleton_right.2 Set.self_notMem_Iio) hX
-  exact h.comp
-    (by fun_prop : Measurable (fun (z : ∀ i : Set.Iio n, β i) (i : Fin n) ↦ z ⟨i, i.isLt⟩))
-    (by fun_prop : Measurable (fun (z : ∀ i : ({n} : Set ℕ), β i) ↦ z ⟨n, by simp⟩))
+    IndepFun (fun ω (i : Fin n) ↦ X i ω) (X n) μ :=
+  (hindep.indepFun_prefix_shift (fun i ↦ (hX i).aemeasurable) n).comp measurable_id
+    (measurable_pi_apply 0)
+
+/-- For an independent sequence with values in a countable space, an event determined by the
+first `a` coordinates and an event determined by the first `m` coordinates of the sequence
+shifted by `a` are independent. -/
+theorem iIndepFun.measure_setOf_and_shift_eq_mul {Ω β : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} [MeasurableSpace β] [MeasurableSingletonClass β] [Countable β]
+    {X : ℕ → Ω → β} (hindep : iIndepFun X μ) (hX : ∀ i, AEMeasurable (X i) μ) {a m : ℕ}
+    {p q : (ℕ → β) → Prop} (hp : ∀ x y, (∀ i < a, x i = y i) → p x → p y)
+    (hq : ∀ x y, (∀ i < m, x i = y i) → q x → q y) :
+    μ {ω | p (X · ω) ∧ q (fun i ↦ X (a + i) ω)} =
+      μ {ω | p (X · ω)} * μ {ω | q (fun i ↦ X (a + i) ω)} := by
+  -- The first event is read off the prefix vector.
+  have hA : (fun ω (i : Fin a) ↦ X i ω) ⁻¹'
+      {v | ∃ x : ℕ → β, (∀ i : Fin a, x i = v i) ∧ p x} = {ω | p (X · ω)} :=
+    (congrArg (Set.preimage fun ω ↦ (X · ω)) (Set.setOf_eq_preimage_restrict hp)).symm
+  -- The second event is a cylinder set of sequences, hence measurable.
+  have hB : MeasurableSet {y : ℕ → β | q y} := by
+    rw [Set.setOf_eq_preimage_restrict hq]
+    exact (by fun_prop : Measurable fun (y : ℕ → β) (i : Fin m) ↦ y i)
+      (Set.to_countable _).measurableSet
+  have h := (hindep.indepFun_prefix_shift hX a).measure_inter_preimage_eq_mul
+    {v | ∃ x : ℕ → β, (∀ i : Fin a, x i = v i) ∧ p x} _ (Set.to_countable _).measurableSet hB
+  rw [hA] at h
+  exact h
 
 variable {Ω ι κ E : Type*} [MeasurableSpace Ω] [MeasurableSpace E] {μ : Measure Ω}
   {X : ι → Ω → E} {X' : κ → Ω → E}
