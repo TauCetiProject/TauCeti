@@ -36,11 +36,13 @@ private theorem exists_of_steps
     ∃ F : FiniteFlag E P X n, F.factors = List.ofFn (fun i ↦ toSkeleton (L i)) ∧
       F.stages = List.ofFn (fun i : Fin n ↦ Subobject.mk (A.obj i.succ).arrow) := by
   let F : Filtration X (Fin (n + 1)) := ⟨A⟩
-  have h (i : Fin n) : ∃ (p : F.obj i.succ ⟶ L i) (w : F.flagStep i ≫ p = 0),
-      E.Conflation (ShortComplex.mk (F.flagStep i) p w) ∧ P (L i) := by
+  let D := FilteredObject.mk X F
+  have h (i : Fin n) : ∃ (p : F.obj i.succ ⟶ L i)
+      (w : D.stepMap (homOfLE (Fin.castSucc_le_succ i)) ≫ p = 0),
+      E.Conflation (ShortComplex.mk _ _ w) ∧ P (L i) := by
     obtain ⟨u, p, w, hu⟩ := step i
-    have hmap : F.flagStep i = u.hom.left := by
-      rw [Filtration.flagStep_def]
+    have hmap : D.stepMap (homOfLE (Fin.castSucc_le_succ i)) = u.hom.left := by
+      rw [← D.filtrationDiagram_map]
       exact congrArg (fun f : A.obj i.castSucc ⟶ A.obj i.succ ↦ f.hom.left) (Subsingleton.elim _ _)
     rw [hmap]
     exact ⟨p, w, hu⟩
@@ -94,11 +96,11 @@ private theorem exists_snoc (F : FiniteFlag E P S.X₁ n) (hS : E.Conflation S) 
       rw [Fin.succ_castSucc, hB, hB]
       have hl : L i.castSucc = F.piece i := by simp [L]
       rw [hl]
-      have hf := F.conflation i
+      let f := homOfLE (Fin.castSucc_le_succ i)
+      have hf := (FilteredObject.mk S.X₁ F.filtration).filtrationDiagram_map f
       have hw := F.zero i
-      rw [Filtration.flagStep_def] at hw
-      exact ⟨A.map (homOfLE (Fin.castSucc_le_succ i)), F.π i, hw,
-        E.conflation_mk_of_eq hf (F.filtration.flagStep_def i) rfl, F.factor i⟩
+      rw [← hf] at hw
+      exact ⟨A.map f, F.π i, hw, E.conflation_mk_of_eq (F.conflation i) hf.symm rfl, F.factor i⟩
 
 /-- Extend a flag on a subobject by a single prescribed factor. -/
 noncomputable def snoc (F : FiniteFlag E P S.X₁ n) (hS : E.Conflation S) (h : P S.X₃) :
@@ -153,15 +155,17 @@ noncomputable def single (E : TauCeti.ExactStructure C) (hX : P X) : FiniteFlag 
   let p (i : Fin 1) : F.obj i.succ ⟶ X := by
     obtain rfl := Subsingleton.elim i 0
     exact 𝟙 X
-  have w (i : Fin 1) : F.flagStep i ≫ p i = 0 := by
+  let D := FilteredObject.mk X F
+  have w (i : Fin 1) : D.stepMap (homOfLE (Fin.castSucc_le_succ i)) ≫ p i = 0 := by
     obtain rfl := Subsingleton.elim i 0
-    rw [Filtration.flagStep_def]
+    rw [← D.filtrationDiagram_map]
     exact zero_comp
   refine ⟨F, isZero_zero C, inferInstanceAs (IsIso (𝟙 X)), fun _ ↦ X, p,
     w, ?_, fun _ ↦ hX⟩
   intro i
   obtain rfl := Subsingleton.elim i 0
-  exact E.conflation_mk_of_eq (E.conflation_zero_id X) (F.flagStep_def 0).symm rfl
+  exact E.conflation_mk_of_eq (E.conflation_zero_id X)
+    (D.filtrationDiagram_map (homOfLE (Fin.castSucc_le_succ (0 : Fin 1)))) rfl
 
 /-- The one-step flag consists of the zero and identity monomorphisms into `X`. -/
 @[simp]

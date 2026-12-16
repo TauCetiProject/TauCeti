@@ -34,9 +34,6 @@ filtered objects is an isomorphism exactly when it is one on the underlying obje
 step (`CategoryTheory.FilteredObject.isIso_iff`). In a preadditive category, multiplication by an
 integer `m` is a filtered endomorphism `CategoryTheory.FilteredObject.zsmulHom m F`.
 
-For a finite filtration indexed by `Fin (n + 1)`, `CategoryTheory.Filtration.flagStep` is the
-inclusion of a stage into the next one.
-
 ## References
 
 * [Stacks, Homological algebra, Definition 19.1, Tag 0121][stacks-project]
@@ -50,35 +47,6 @@ inclusion of a stage into the next one.
 public section
 
 open CategoryTheory Limits
-
-namespace CategoryTheory
-
-variable {C : Type*} [Category* C] {X : C} {n : ℕ}
-
-/-- The inclusion from stage `i` to stage `i + 1` of a finite filtration. -/
-def Filtration.flagStep (F : Filtration X (Fin (n + 1))) (i : Fin n) :
-    F.obj i.castSucc ⟶ F.obj i.succ :=
-  F.diagram.map (homOfLE (Fin.castSucc_le_succ i))
-
-lemma Filtration.flagStep_def (F : Filtration X (Fin (n + 1))) (i : Fin n) :
-    F.flagStep i = F.diagram.map (homOfLE (Fin.castSucc_le_succ i)) := (rfl)
-
-@[reassoc (attr := simp)]
-lemma Filtration.flagStep_ι (F : Filtration X (Fin (n + 1))) (i : Fin n) :
-    F.flagStep i ≫ F.ι.app i.succ = F.ι.app i.castSucc :=
-  MonoOver.w (F.toMonoOver.map (homOfLE (Fin.castSucc_le_succ i)))
-
-instance (F : Filtration X (Fin (n + 1))) (i : Fin n) : Mono (F.flagStep i) :=
-  mono_of_mono_fac (F.flagStep_ι i)
-
-/-- Postcomposing the subobjects with a monomorphism leaves the successive maps unchanged. -/
-@[simp]
-lemma Filtration.flagStep_map {Y : C} (F : Filtration X (Fin (n + 1))) (f : X ⟶ Y)
-    [Mono f] (i : Fin n) :
-    (⟨F.toMonoOver ⋙ MonoOver.map f⟩ : Filtration Y (Fin (n + 1))).flagStep i =
-      F.flagStep i := (rfl)
-
-end CategoryTheory
 
 namespace CategoryTheory.FilteredObject
 

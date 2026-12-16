@@ -106,15 +106,20 @@ theorem FiniteFlag.nonempty_abelian_iff {P : ObjectProperty A} [P.IsClosedUnderI
     {Y : A} {n : ℕ} :
     Nonempty (FiniteFlag (ExactStructure.abelian A) P Y n) ↔
       ∃ F : Filtration Y (Fin (n + 1)), IsZero (F.obj 0) ∧ IsIso (F.ι.app (Fin.last n)) ∧
-        ∀ i, P (cokernel (F.flagStep i)) := by
+        ∀ i : Fin n, P (cokernel ((FilteredObject.mk Y F).stepMap
+          (homOfLE (Fin.castSucc_le_succ i)))) := by
   constructor
   · rintro ⟨F⟩
     refine ⟨F.filtration, F.bottom, F.top, fun i ↦ ?_⟩
     have h := (ExactStructure.abelian A).isKernelCokernelPair _ (F.conflation i)
-    let e := h.gIsCokernel.coconePointUniqueUpToIso (cokernelIsCokernel (F.filtration.flagStep i))
+    let e := h.gIsCokernel.coconePointUniqueUpToIso (cokernelIsCokernel
+      ((FilteredObject.mk Y F.filtration).stepMap (homOfLE (Fin.castSucc_le_succ i))))
     exact P.prop_of_iso e (F.factor i)
   · rintro ⟨F, h₀, h₁, h⟩
-    exact ⟨⟨F, h₀, h₁, fun i ↦ cokernel (F.flagStep i), fun i ↦ cokernel.π (F.flagStep i),
+    let D := FilteredObject.mk Y F
+    let f (i : Fin n) := homOfLE (Fin.castSucc_le_succ i)
+    have (i : Fin n) : Mono (D.stepMap (f i)) := mono_of_mono_fac (D.stepMap_stepι (f i))
+    exact ⟨⟨F, h₀, h₁, fun i ↦ cokernel (D.stepMap (f i)), fun i ↦ cokernel.π (D.stepMap (f i)),
       fun i ↦ cokernel.condition _, fun i ↦ ExactStructure.abelian_conflation_of_mono _, h⟩⟩
 
 /-- The usual short exact sequences preserve existence of flags in an abelian category. -/

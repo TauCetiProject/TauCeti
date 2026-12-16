@@ -91,13 +91,17 @@ private theorem exists_prefix (hS : E.Conflation S) (F : FiniteFlag E P S.X₁ m
       baseChangeι_fst, Fin.val_zero, List.take_zero, List.map_nil, List.append_nil]
   | succ i ih =>
     have : Mono d := sq.mono_fst_of_mono
-    let u := G.filtration.flagStep i
+    let f := homOfLE (Fin.castSucc_le_succ i)
+    let D := FilteredObject.mk S.X₃ G.filtration
+    let u := D.stepMap f
     have hp := E.conflation_baseChange hS sq
     rw [baseChange_def] at hp
     have : HasPullback p u := E.hasPullbacks_deflations.hasPullback u (E.isDeflation_g hp)
     have t := IsPullback.of_hasPullback p u
     have prev := t.paste_horiz sq
-    rw [Filtration.flagStep_ι] at prev
+    have hu := D.stepMap_stepι f
+    simp only [← FilteredObject.filtration_ι_app] at hu
+    rw [hu] at prev
     obtain ⟨H, hf, hs⟩ := ih prev
     have h := E.conflation_comp_of_isPullback (G.conflation i) hp t
     refine ⟨H.snoc h (G.factor i), ?_, ?_⟩
@@ -176,8 +180,10 @@ private theorem exists_refinement :
       · rw [hf, List.take_succ_eq_append_getElem (l := blocks)
           (by simp [blocks]), List.flatten_append, List.flatten_singleton]
         simp only [blocks, List.getElem_ofFn, Fin.val_castSucc]
-      · simp only [List.map_append, List.map_map, Function.comp_def, ← Subobject.map_comp,
-          Filtration.flagStep_ι, hs]
+      · have hu := (FilteredObject.mk X F.filtration).stepMap_stepι
+          (homOfLE (Fin.castSucc_le_succ i))
+        simp only [← FilteredObject.filtration_ι_app] at hu
+        simp only [List.map_append, List.map_map, Function.comp_def, ← Subobject.map_comp, hu, hs]
         rw [List.take_succ_eq_append_getElem (l := stages) (by simp [stages]),
           List.flatten_append, List.flatten_singleton]
         simp only [stages, List.getElem_ofFn, Fin.val_castSucc, liftedStages,
