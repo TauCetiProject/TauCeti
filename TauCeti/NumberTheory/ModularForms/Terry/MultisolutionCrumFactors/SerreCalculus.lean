@@ -48,36 +48,6 @@ theorem serreIterate_succ (k : ℤ) (j : ℕ) (f : ℍ → ℂ) :
     serreIterate k (j + 1) f =
       Derivative.serreDerivative ((k : ℂ) + 2 * j) (serreIterate k j f) := rfl
 
-/-- Every changing-weight Serre iterate of a holomorphic function is holomorphic. -/
-theorem serreIterate_mdifferentiable (k : ℤ) {f : ℍ → ℂ} (hf : MDiff f) :
-    ∀ j, MDiff (serreIterate k j f) := by
-  intro j
-  induction j with
-  | zero => simpa using hf
-  | succ j ih =>
-      simpa only [serreIterate_succ] using
-        Derivative.serreDerivative_mdifferentiable ((k : ℂ) + 2 * j) ih
-
-/-- Changing-weight Serre iteration is equivariant for the modular slash action, with the
-weight increasing by two at every step. -/
-theorem serreIterate_slash_equivariant (k : ℤ) {f : ℍ → ℂ} (hf : MDiff f)
-    (γ : SL(2, ℤ)) :
-    ∀ j : ℕ, serreIterate k j f ∣[k + 2 * (j : ℤ)] γ =
-      serreIterate k j (f ∣[k] γ) := by
-  intro j
-  induction j with
-  | zero => simp only [serreIterate_zero, Nat.cast_zero, mul_zero, add_zero]
-  | succ j ih =>
-      rw [serreIterate_succ, serreIterate_succ]
-      have h := Derivative.serreDerivative_slash_equivariant
-        (k := k + 2 * (j : ℤ)) (serreIterate_mdifferentiable k hf j) (γ := γ)
-      have hk : ((k + 2 * (j : ℤ) : ℤ) : ℂ) = (k : ℂ) + 2 * (j : ℂ) := by
-        push_cast
-        rfl
-      rw [hk] at h
-      rw [show k + 2 * ((j + 1 : ℕ) : ℤ) = (k + 2 * (j : ℤ)) + 2 by push_cast; ring]
-      exact h.trans (congrArg (Derivative.serreDerivative ((k : ℂ) + 2 * (j : ℂ))) ih)
-
 /-- Pointwise normalized-derivative covariance only needs holomorphy at the transformed
 point. -/
 private theorem normalizedDerivOfComplex_slash_at {k : ℤ} {F : ℍ → ℂ}
@@ -439,6 +409,22 @@ theorem serreIterate_slash_equivariantOn (k : ℤ) {F : ℍ → ℂ} {U : Set �
       exact hlocal.trans (serreDerivative_eq_of_eventuallyEq _
         (Filter.eventuallyEq_of_mem (hU.mem_nhds hz) fun w hw ↦ ih hw))
 
+/-- Every changing-weight Serre iterate of a holomorphic function is holomorphic. -/
+theorem serreIterate_mdifferentiable (k : ℤ) {f : ℍ → ℂ} (hf : MDiff f)
+    (j : ℕ) : MDiff (serreIterate k j f) := by
+  rw [← mdifferentiableOn_univ]
+  exact serreIterate_mdifferentiableOn k isOpen_univ
+    (mdifferentiableOn_univ.mpr hf) j
+
+/-- Changing-weight Serre iteration is equivariant for the modular slash action, with the
+weight increasing by two at every step. -/
+theorem serreIterate_slash_equivariant (k : ℤ) {f : ℍ → ℂ} (hf : MDiff f)
+    (γ : SL(2, ℤ)) (j : ℕ) :
+    serreIterate k j f ∣[k + 2 * (j : ℤ)] γ = serreIterate k j (f ∣[k] γ) := by
+  rw [← Set.eqOn_univ]
+  exact serreIterate_slash_equivariantOn k isOpen_univ
+    (mdifferentiableOn_univ.mpr hf) γ (Set.mapsTo_univ _ Set.univ) j
+
 /-- The graded Leibniz rule for the first changing-weight iterate, localized at one point. -/
 theorem serreIterate_one_mul_at (ka kb : ℤ) {F G : ℍ → ℂ} {U : Set ℍ}
     (hU : IsOpen U) (hF : MDiff[U] F) (hG : MDiff[U] G) {z : ℍ} (hz : z ∈ U) :
@@ -699,15 +685,10 @@ theorem companionMatrix_differentiableOn {r : ℕ} (R : SerreOperator (r + 1)) (
       simp only [rows, Fin.lastCases_castSucc]
       dsimp [C]
       fun_prop
-  let P : (Fin (r + 1) → ((Fin (r + 1) → ℂ) →L[ℂ] ℂ)) →ₗ[ℂ]
-      ((Fin (r + 1) → ℂ) →L[ℂ] (Fin (r + 1) → ℂ)) := {
-    toFun := ContinuousLinearMap.pi
-    map_add' a b := by ext x i; rfl
-    map_smul' c a := by ext x i; rfl
-  }
-  have hP := P.toContinuousLinearMap.differentiable.comp_differentiableOn hrows
+  have hP := (ContinuousLinearMap.piEquivL ℂ (Fin (r + 1) → ℂ)
+    (fun _ : Fin (r + 1) ↦ ℂ)).differentiable.comp_differentiableOn hrows
   change DifferentiableOn ℂ (fun z ↦ ContinuousLinearMap.pi (rows z)) V
-  simpa [Function.comp_def, P] using hP
+  simpa [Function.comp_def] using hP
 
 /-- A holomorphic forcing term gives a holomorphic companion forcing vector. -/
 theorem companionForcing_differentiableOn {r : ℕ} (q : ℍ → ℂ) {V : Set ℂ}
@@ -757,10 +738,7 @@ theorem companionSolution_serre_succ {r : ℕ} (R : SerreOperator (r + 1)) (k : 
   have hcoord : HasDerivAt (fun z : ℂ ↦ v z j.castSucc)
       (companionMatrix R k (w : ℂ) (v w) j.castSucc +
         companionForcing q w j.castSucc) (w : ℂ) := by
-    simpa [Pi.add_apply] using
-      ((hasDerivAt_const (x := (w : ℂ))
-        (ContinuousLinearMap.proj j.castSucc :
-          (Fin (r + 1) → ℂ) →L[ℂ] ℂ)).clm_apply (hv w hw))
+    simpa [Pi.add_apply] using (hasDerivAt_pi.mp (hv w hw)) j.castSucc
   have heq : F =ᶠ[𝓝 w] (fun u : ℍ ↦ v u j.castSucc) :=
     hF.eventuallyEq_of_mem
       ((hS.preimage UpperHalfPlane.continuous_coe).mem_nhds hw)
@@ -816,10 +794,7 @@ theorem companionSolution_apply_eq_on {r : ℕ} (R : SerreOperator (r + 1))
   have hlast : HasDerivAt (fun z : ℂ ↦ v z (Fin.last r))
       (companionMatrix R k (w : ℂ) (v w) (Fin.last r) +
         companionForcing q w (Fin.last r)) (w : ℂ) := by
-    simpa [Pi.add_apply] using
-      ((hasDerivAt_const (x := (w : ℂ))
-        (ContinuousLinearMap.proj (Fin.last r) :
-          (Fin (r + 1) → ℂ) →L[ℂ] ℂ)).clm_apply (hv w hw))
+    simpa [Pi.add_apply] using (hasDerivAt_pi.mp (hv w hw)) (Fin.last r)
   have heq : serreIterate k r y =ᶠ[𝓝 w] (fun u : ℍ ↦ v u (Fin.last r)) := by
     have heqOn : Set.EqOn (serreIterate k r y) (fun u : ℍ ↦ v u (Fin.last r))
         (((↑) : ℍ → ℂ) ⁻¹' S) := by

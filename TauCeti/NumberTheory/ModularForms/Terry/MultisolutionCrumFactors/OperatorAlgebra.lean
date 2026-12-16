@@ -709,29 +709,6 @@ theorem raiseOrderIterate_apply {r : ℕ} (L : SerreOperator r) (k : ℤ)
   | succ n ih =>
       simpa [raiseOrderIterate, Nat.add_assoc] using ih
 
-/-- Raising formal order preserves holomorphy of every coefficient. -/
-theorem raiseOrderIterate_coeff_mdifferentiable {r : ℕ} (L : SerreOperator r)
-    (hL : ∀ j, MDiff (L.coeff j)) : ∀ n j,
-    MDiff ((raiseOrderIterate L n).coeff j) := by
-  intro n
-  induction n with
-  | zero =>
-      intro j
-      simpa [raiseOrderIterate] using hL j
-  | succ n ih =>
-      intro j
-      refine Fin.lastCases ?_ (fun i ↦ ?_) j
-      · rw [show raiseOrderIterate L (n + 1) = raiseOrder (raiseOrderIterate L n) by
-          simp [raiseOrderIterate]]
-        have hidx :
-            (Fin.last (r + (n + 1)) : Fin ((r + n) + 2)) = Fin.last ((r + n) + 1) := by
-          apply Fin.ext
-          simp only [Fin.val_last]
-          omega
-        rw [hidx, raiseOrder_coeff_last]
-        exact mdifferentiable_const
-      · simpa [raiseOrderIterate, Nat.add_assoc] using ih i
-
 /-- Exact coefficient formula for zero-padding: old coefficients are retained and every newly
 adjoined coefficient is zero. -/
 theorem raiseOrderIterate_coeff {r : ℕ} (L : SerreOperator r) : ∀ n
@@ -769,6 +746,15 @@ theorem raiseOrderIterate_coeff {r : ℕ} (L : SerreOperator r) : ∀ n
           rfl
         rw [hidx, raiseOrder_coeff_castSucc, ih]
         rfl
+
+/-- Raising formal order preserves holomorphy of every coefficient. -/
+theorem raiseOrderIterate_coeff_mdifferentiable {r : ℕ} (L : SerreOperator r)
+    (hL : ∀ j, MDiff (L.coeff j)) (n : ℕ) (j : Fin (r + n + 1)) :
+    MDiff ((raiseOrderIterate L n).coeff j) := by
+  rw [raiseOrderIterate_coeff]
+  split
+  · exact hL _
+  · exact mdifferentiable_const
 
 /-- A zero-padded coefficient strictly beyond the original order is zero. -/
 theorem raiseOrderIterate_coeff_eq_zero_of_le {r n : ℕ} (L : SerreOperator r)
@@ -865,15 +851,9 @@ theorem orderCast_isMonic {r s : ℕ} (h : r = s) (L : SerreOperator r)
 /-- Any positive amount of formal order raising has zero top coefficient. -/
 theorem raiseOrderIterate_coeff_last_of_pos {r n : ℕ} (L : SerreOperator r) (hn : 0 < n) :
     (raiseOrderIterate L n).coeff (Fin.last (r + n)) = 0 := by
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt hn)
-  rw [show raiseOrderIterate L (m + 1) = raiseOrder (raiseOrderIterate L m) by
-    simp [raiseOrderIterate]]
-  have hidx :
-      (Fin.last (r + (m + 1)) : Fin ((r + m) + 2)) = Fin.last ((r + m) + 1) := by
-    apply Fin.ext
-    simp only [Fin.val_last]
-    omega
-  rw [hidx, raiseOrder_coeff_last]
+  apply raiseOrderIterate_coeff_eq_zero_of_le
+  simp only [Fin.val_last]
+  omega
 
 /-- The common-order representative of the `a`-th pure left derivative of an order-`r`
 operator, padded by zero top coefficients to total order `r+d`. -/
@@ -962,73 +942,45 @@ theorem composeMonomial_last_isMonic {r d : ℕ} (R : SerreOperator r) (k : ℤ)
   rw [hzero]
   simpa [raiseOrderIterate] using serreLeftIterate_isMonic R k hR d
 
-/-- The coefficient index of total derivative order `r+a` inside an order-`r+d` composition. -/
-def compIndex (r : ℕ) {d : ℕ} (a : Fin (d + 1)) : Fin (r + d + 1) :=
-  ⟨r + (a : ℕ), by omega⟩
-
-/-- The canonical inclusion of the coefficient indices strictly below the right-factor order. -/
-def lowIndex {r d : ℕ} (j : Fin r) : Fin (r + d + 1) := ⟨j, by omega⟩
-
-/-- Split all coefficient indices into the part below `r` and the part `r, ..., r+d`. -/
-theorem sum_low_high {r d : ℕ} (g : Fin (r + d + 1) → ℂ) :
-    (∑ l, g l) = (∑ j : Fin r, g (lowIndex j)) +
-      ∑ a : Fin (d + 1), g (compIndex r a) := by
-  let e : Fin r ⊕ Fin (d + 1) ≃ Fin (r + d + 1) :=
-    finSumFinEquiv.trans (finCongr (by omega))
-  calc
-    (∑ l, g l) = ∑ x : Fin r ⊕ Fin (d + 1), g (e x) :=
-      (Equiv.sum_comp e g).symm
-    _ = (∑ j : Fin r, g (e (Sum.inl j))) +
-        ∑ a : Fin (d + 1), g (e (Sum.inr a)) := Fintype.sum_sum_type _
-    _ = (∑ j : Fin r, g (lowIndex j)) +
-        ∑ a : Fin (d + 1), g (compIndex r a) := by
-      apply congrArg₂ (· + ·)
-      · apply Finset.sum_congr rfl
-        intro j _hj
-        congr 1
-      · apply Finset.sum_congr rfl
-        intro a _ha
-        congr 1
-
 /-- A lower quotient monomial cannot contribute to a strictly higher total derivative order. -/
 theorem composeMonomial_coeff_compIndex_eq_zero_of_lt {r d : ℕ} (R : SerreOperator r)
     (k : ℤ) (a b : Fin (d + 1)) (hba : b < a) :
-    (composeMonomial R k b).coeff (compIndex r a) = 0 := by
+    (composeMonomial R k b).coeff (Fin.natAdd r a) = 0 := by
   rw [composeMonomial, orderCast_coeff]
   apply raiseOrderIterate_coeff_eq_zero_of_le
-  simp only [Fin.val_cast, compIndex]
+  simp only [Fin.val_cast, Fin.val_natAdd]
   omega
 
 /-- Every quotient monomial has diagonal coefficient equal to the top coefficient of its right
 factor; no global monicity assumption is needed. -/
 theorem composeMonomial_coeff_compIndex_self_eq_last {r d : ℕ} (R : SerreOperator r)
     (k : ℤ) (a : Fin (d + 1)) :
-    (composeMonomial R k a).coeff (compIndex r a) = R.coeff (Fin.last r) := by
+    (composeMonomial R k a).coeff (Fin.natAdd r a) = R.coeff (Fin.last r) := by
   have hord : r + (a : ℕ) + (d - (a : ℕ)) = r + d := by
     have ha : (a : ℕ) ≤ d := Nat.le_of_lt_succ a.isLt
     omega
   change (orderCast hord (raiseOrderIterate (serreLeftIterate R k a)
-    (d - (a : ℕ)))).coeff (compIndex r a) = R.coeff (Fin.last r)
+    (d - (a : ℕ)))).coeff (Fin.natAdd r a) = R.coeff (Fin.last r)
   rw [orderCast_coeff]
   have hlt :
-      ((Fin.cast (congrArg (· + 1) hord.symm) (compIndex r a) :
+      ((Fin.cast (congrArg (· + 1) hord.symm) (Fin.natAdd r a) :
         Fin (r + (a : ℕ) + (d - (a : ℕ)) + 1)) : ℕ) <
         r + (a : ℕ) + 1 := by
-    simp only [Fin.val_cast, compIndex]
+    simp only [Fin.val_cast, Fin.val_natAdd]
     omega
   rw [raiseOrderIterate_coeff_eq_of_lt _ _ hlt]
   have hidx :
-      (⟨Fin.cast (congrArg (· + 1) hord.symm) (compIndex r a), hlt⟩ :
+      (⟨Fin.cast (congrArg (· + 1) hord.symm) (Fin.natAdd r a), hlt⟩ :
         Fin (r + (a : ℕ) + 1)) = Fin.last (r + (a : ℕ)) := by
     apply Fin.ext
-    simp only [Fin.val_cast, compIndex, Fin.val_last]
+    simp only [Fin.val_cast, Fin.val_natAdd, Fin.val_last]
   rw [hidx]
   exact serreLeftIterate_coeff_last R k a
 
 /-- For a monic right factor, every quotient monomial has diagonal coefficient one. -/
 theorem composeMonomial_coeff_compIndex_self {r d : ℕ} (R : SerreOperator r) (k : ℤ)
     (hR : R.IsMonic) (a : Fin (d + 1)) :
-    (composeMonomial R k a).coeff (compIndex r a) = 1 := by
+    (composeMonomial R k a).coeff (Fin.natAdd r a) = 1 := by
   rw [composeMonomial_coeff_compIndex_self_eq_last R k a]
   exact hR
 

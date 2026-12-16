@@ -599,6 +599,13 @@ instance : (gradedRestriction.{v} P Λ β ν).Additive := by
   unfold gradedRestriction
   infer_instance
 
+/-- Graded restriction preserves finiteness over `k`. -/
+instance [Module.Finite k M] :
+    Module.Finite k ((gradedRestriction.{v} P Λ β ν).obj M) := by
+  unfold gradedRestriction
+  dsimp only [Functor.comp_obj]
+  infer_instance
+
 /-- Graded restriction preserves exact sequences over every commutative coefficient ring. -/
 theorem gradedRestriction_map_exact {S : ShortComplex (GradedModuleCat.{v}
     (contentGradedPiece P Λ (n := β.degree + ν.degree) (β + ν)))} (hS : S.Exact) :
@@ -698,6 +705,14 @@ theorem gradedColorRestrictionCompToModuleCatIso_inv_app
 instance : (gradedColorRestriction.{v} P Λ β i).Additive := by
   unfold gradedColorRestriction
   infer_instance
+
+/-- `Eᵢ` preserves finiteness over `k`. -/
+instance
+    (M : GradedModuleCat.{v} (contentGradedPiece P Λ (n := β.degree + (Finsupp.single i 1).degree)
+      (β + Finsupp.single i 1))) [Module.Finite k M] :
+    Module.Finite k ((gradedColorRestriction.{v} P Λ β i).obj M) :=
+  inferInstanceAs (Module.Finite k
+    (((gradedRestriction P Λ β (Finsupp.single i 1)).obj M).shiftObj _))
 
 /-- `Eᵢ` preserves exact sequences over every commutative coefficient ring. -/
 theorem gradedColorRestriction_map_exact {S : ShortComplex (GradedModuleCat.{v}

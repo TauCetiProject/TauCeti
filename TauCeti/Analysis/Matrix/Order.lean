@@ -34,6 +34,8 @@ convex combination of them, whose spectrum therefore lies in `[a, b]` as well.
 * `Matrix.submatrix_le_submatrix_iff`: `A.submatrix e e ≤ B.submatrix e e ↔ A ≤ B` for an
   equivalence `e`.
 * `Matrix.conjTranspose_mul_mul_le_conjTranspose_mul_mul`: rectangular congruence is monotone.
+* `Matrix.exists_le_mul_eq_mul_smul`: a positive semidefinite matrix has a majorant preserving
+  the range of a given isometry, with prescribed scaling of its compression.
 * `Matrix.IsHermitian.spectrum_one_sub_smul_add_smul_subset`: the real spectrum of a convex
   combination of Hermitian matrices whose spectra lie in an interval lies in that interval.
 -/
@@ -50,6 +52,32 @@ theorem conjTranspose_mul_mul_le_conjTranspose_mul_mul {m n 𝕜 : Type*} [RCLik
     Vᴴ * A * V ≤ Vᴴ * B * V := by
   simpa only [le_iff, Matrix.mul_sub, Matrix.sub_mul] using
     (le_iff.mp h).conjTranspose_mul_mul_same V
+
+/-- The dilation step: for an isometry `V`, a positive semidefinite `A` and `s ≠ 0`, there is a
+matrix `B ≥ A` with `B V = V ((1 + s²) Vᴴ A V)`, namely `B = A + Rᴴ A R` with
+`R = s V Vᴴ - s⁻¹ (1 - V Vᴴ)`. -/
+theorem exists_le_mul_eq_mul_smul {m n 𝕜 : Type*} [RCLike 𝕜] [Fintype m] [Fintype n]
+    [DecidableEq n] (V : Matrix m n 𝕜) {A : Matrix m m 𝕜} (hA0 : 0 ≤ A) (hV : Vᴴ * V = 1)
+    {s : ℝ} (hs : s ≠ 0) :
+    ∃ B, A ≤ B ∧ B * V = V * ((1 + s ^ 2) • (Vᴴ * A * V)) := by
+  classical
+  set P : Matrix m m 𝕜 := V * Vᴴ with hP
+  set R : Matrix m m 𝕜 := s • P - s⁻¹ • (1 - P) with hR
+  have hPV : P * V = V := by rw [hP, Matrix.mul_assoc, hV, Matrix.mul_one]
+  have hRV : R * V = s • V := by
+    simp [hR, Matrix.sub_mul, Matrix.smul_mul, hPV]
+  have hRs : star R = R := by
+    simp [hR, hP, star_eq_conjTranspose]
+  refine ⟨A + star R * A * R, le_add_of_nonneg_right (star_left_conjugate_nonneg hA0 R), ?_⟩
+  have hRAV : R * (A * V) = s • (P * (A * V)) - s⁻¹ • (A * V - P * (A * V)) := by
+    simp only [hR, Matrix.sub_mul, Matrix.smul_mul, Matrix.one_mul]
+  calc (A + star R * A * R) * V = A * V + s • (R * (A * V)) := by
+        simp only [Matrix.add_mul, hRs, Matrix.mul_assoc, hRV, Matrix.mul_smul]
+    _ = (1 + s ^ 2) • (P * (A * V)) := by
+        rw [hRAV]
+        match_scalars <;> field_simp <;> ring
+    _ = V * ((1 + s ^ 2) • (Vᴴ * A * V)) := by
+        simp only [hP, Matrix.mul_assoc, Matrix.mul_smul]
 
 variable {n 𝕜 : Type*} [RCLike 𝕜] [Finite n]
 

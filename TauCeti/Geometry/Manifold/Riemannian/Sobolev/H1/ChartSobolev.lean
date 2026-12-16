@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Pseudodifferential.Manifold.Power
+public import TauCeti.Analysis.Pseudodifferential.Manifold.Power.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.H2
 import TauCeti.Analysis.Pseudodifferential.Manifold.Spectrum
 import TauCeti.MeasureTheory.Function.Lp.Basic
