@@ -58,9 +58,11 @@ theorem transpose_submatrix_mul_submatrix_sub_one_apply (A : Matrix m ι ℝ) (S
     ((A.submatrix id (Subtype.val : S → ι))ᵀ * A.submatrix id (Subtype.val : S → ι) -
       1 : Matrix S S ℝ) j k =
       ⟪A.designCol j, A.designCol k⟫ - (1 : Matrix S S ℝ) j k := by
-  rw [Matrix.sub_apply, transpose_submatrix,
-    ← submatrix_mul _ _ _ _ _ Function.bijective_id, submatrix_apply,
-    designCol_def, designCol_def, Matrix.col, inner_matrix_col_col,
+  set B : Matrix m S ℝ := A.submatrix id Subtype.val
+  have hB (i : S) : WithLp.toLp 2 (Bᵀ i) = A.designCol i := by
+    ext
+    simp [B]
+  rw [Matrix.sub_apply, ← hB j, ← hB k, inner_matrix_col_col,
     conjTranspose_eq_transpose_of_trivial]
 
 omit [Fintype ι] in
