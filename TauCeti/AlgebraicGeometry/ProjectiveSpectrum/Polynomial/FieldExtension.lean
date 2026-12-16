@@ -51,10 +51,7 @@ theorem gradedCoeffMap_commutes (r : K) :
 
 /-- The graded coefficient map realizes the tensor product of polynomial rings. -/
 theorem isBaseChange_gradedCoeffMap :
-    IsBaseChange L
-      ({ toRingHom := (gradedCoeffMap σ K L).toRingHom,
-         commutes' := gradedCoeffMap_commutes σ K L } :
-        MvPolynomial σ K →ₐ[K] MvPolynomial σ L).toLinearMap := by
+    IsBaseChange L (mapAlgHom (σ := σ) (Algebra.ofId K L)).toLinearMap := by
   refine IsBaseChange.of_equiv (algebraTensorAlgEquiv K L).toLinearEquiv fun x ↦ ?_
   exact (algebraTensorAlgEquiv_tmul K L 1 x).trans (one_smul L _)
 
@@ -90,25 +87,28 @@ variable (σ K L : Type u) [Field K] [Field L] [Algebra K L]
 /-- The reduced ideal sheaf defined by a system of homogeneous equations over a
 perfect field pulls back to the reduced ideal sheaf of the extended system. -/
 theorem comap_projectiveVanishingIdeal [PerfectField K] (I : Ideal (MvPolynomial σ K)) :
-    (projectiveVanishingIdeal σ K I).comap (projectiveCoeffMap σ K L) =
-      projectiveVanishingIdeal σ L (I.map (map (algebraMap K L))) := by
-  unfold projectiveVanishingIdeal
-  rw [Scheme.IdealSheafData.comap_vanishingIdeal_of_perfectField
-     (isPullback_projectiveCoeffMap σ K L)]
-  exact congrArg _ (TopologicalSpace.Closeds.ext (preimage_projectiveCoeffMap σ K L I))
+    (projectiveVanishingIdeal (homogeneousSubmodule σ K) I).comap (projectiveCoeffMap σ K L) =
+      projectiveVanishingIdeal (homogeneousSubmodule σ L) (I.map (map (algebraMap K L))) := by
+  rw [projectiveVanishingIdeal_def, projectiveVanishingIdeal_def,
+    Scheme.IdealSheafData.comap_vanishingIdeal_of_perfectField
+      (isPullback_projectiveCoeffMap σ K L)]
+  refine congrArg _ (TopologicalSpace.Closeds.ext ?_)
+  rw [TopologicalSpace.Closeds.coe_preimage, coe_projectiveZeroLocus, coe_projectiveZeroLocus]
+  exact preimage_projectiveCoeffMap σ K L I
 
 /-- Extending the equations of a projective variety over a perfect field
 preserves the dimension of its reduced closed subscheme. -/
 theorem topologicalKrullDim_projectiveVanishingIdeal_map [PerfectField K] [Finite σ]
     (I : Ideal (MvPolynomial σ K)) :
-    topologicalKrullDim (projectiveVanishingIdeal σ L (I.map (map (algebraMap K L)))).subscheme =
-      topologicalKrullDim (projectiveVanishingIdeal σ K I).subscheme := by
+    topologicalKrullDim (projectiveVanishingIdeal (homogeneousSubmodule σ L)
+      (I.map (map (algebraMap K L)))).subscheme =
+      topologicalKrullDim (projectiveVanishingIdeal (homogeneousSubmodule σ K) I).subscheme := by
   rw [← comap_projectiveVanishingIdeal]
   have : LocallyOfFiniteType (Proj.toSpecCoeff (homogeneousSubmodule σ K)) := by
     rw [← Proj.over_polynomial]
     infer_instance
   exact topologicalKrullDim_eq_of_isPullback_Spec_map_of_field
-    ((projectiveVanishingIdeal σ K I).isPullback_subschemeMap_comap _
-      (isPullback_projectiveCoeffMap σ K L))
+    ((projectiveVanishingIdeal (homogeneousSubmodule σ K) I).isPullback_subschemeMap_comap
+      _ (isPullback_projectiveCoeffMap σ K L))
 
 end MvPolynomial

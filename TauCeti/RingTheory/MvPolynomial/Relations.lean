@@ -41,8 +41,9 @@ private theorem apply_algebraTensorAlgEquiv_eq (x : S ⊗[R] MvPolynomial σ R) 
   | add x y hx hy =>
     simp only [map_add, Pi.add_apply, hx, hy]
 
-/-- A projective scalar extension commutes with forming polynomial ideals
-defined by any family of linear equations in the coefficients. -/
+/-- Under a projective scalar extension, the ideal cut out by a possibly infinite
+family of linear coefficient equations `f` extends to the ideal cut out by the
+scalar extensions `g` of those same equations, with compatibility given by `h`. -/
 theorem map_ideal_of_linear_equations [Module.Projective R S]
     {I : Ideal (MvPolynomial σ R)} {J : Ideal (MvPolynomial σ S)}
     (hI : ∀ p, p ∈ I ↔ f p = 0) (hJ : ∀ p, p ∈ J ↔ g p = 0) :

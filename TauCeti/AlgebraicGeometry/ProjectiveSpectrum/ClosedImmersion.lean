@@ -37,8 +37,14 @@ Veronese subring, becomes a closed subscheme of a projective space. Generation i
 positive degrees: the degree-zero part of the section ring `⨁ₙ L(nD)` over `R = k` is the field of
 constants, which is larger than `k` when `k` is not algebraically closed in the function field.
 
+For a surjection of graded algebras the image is the projective zero locus of
+the kernel. On points, `AlgebraicGeometry.Proj.asHomogeneousIdeal_map` identifies
+the homogeneous ideal of the image point with the inverse image of the prime.
+
 ## Main results
 
+* `AlgebraicGeometry.Proj.range_map_of_surjective` identifies the image of the
+  projective map of a graded surjection with the zero locus of its kernel.
 * `AlgebraicGeometry.Proj.isClosedImmersion_map_of_grade_subset_range`: `Proj.map f` is a closed
   immersion for every graded ring homomorphism `f` whose image contains every homogeneous element
   of positive degree.

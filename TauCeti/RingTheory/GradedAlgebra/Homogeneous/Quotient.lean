@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.GradedAlgebra.Homogeneous.Ideal
+public import Mathlib.RingTheory.GradedAlgebra.RingHom
 public import TauCeti.Algebra.DirectSum.Internal
 public import TauCeti.RingTheory.GradedAlgebra.Quotient
 
@@ -22,6 +23,7 @@ pieces form an internal direct sum, giving `TauCeti.GradedAlgebra.gradedAlgebraQ
 This structure is a definition rather than a global instance: callers choose the grading locally
 with `letI`. For an ideal bundled as a `HomogeneousIdeal`, homogeneity is part of the data, and
 the induced grading `HomogeneousIdeal.quotientGrading` is a global instance.
+The graded quotient map is `HomogeneousIdeal.quotientGradingMk`.
 
 The construction follows Antoine Chambert-Loir's
 [Mathlib PR #36501](https://github.com/leanprover-community/mathlib4/pull/36501): the degree-`i`
@@ -103,5 +105,25 @@ noncomputable abbrev quotientGrading (I : HomogeneousIdeal 𝒜) : ι → Submod
 /-- The quotient by a homogeneous ideal is graded by the images of the graded pieces. -/
 noncomputable instance (I : HomogeneousIdeal 𝒜) : GradedAlgebra I.quotientGrading :=
   TauCeti.GradedAlgebra.gradedAlgebraQuotientPiece 𝒜 I.toIdeal I.isHomogeneous
+
+/-- The quotient homomorphism sends each graded piece to the corresponding
+piece of the grading on the quotient. -/
+noncomputable def quotientGradingMk (I : HomogeneousIdeal 𝒜) : 𝒜 →+*ᵍ I.quotientGrading where
+  toRingHom := Ideal.Quotient.mk I.toIdeal
+  map_mem h := TauCeti.GradedAlgebra.mk_mem_quotientPiece _ _ h
+
+@[simp]
+theorem quotientGradingMk_apply (I : HomogeneousIdeal 𝒜) (a : A) :
+    I.quotientGradingMk a = Ideal.Quotient.mk I.toIdeal a := (rfl)
+
+@[simp]
+theorem toRingHom_quotientGradingMk (I : HomogeneousIdeal 𝒜) :
+    I.quotientGradingMk.toRingHom = Ideal.Quotient.mk I.toIdeal := (rfl)
+
+/-- Every element of the graded quotient has a representative in the original ring. -/
+theorem quotientGradingMk_surjective (I : HomogeneousIdeal 𝒜) :
+    Function.Surjective I.quotientGradingMk := by
+  rw [← GradedRingHom.coe_toRingHom, toRingHom_quotientGradingMk]
+  exact Ideal.Quotient.mk_surjective
 
 end HomogeneousIdeal

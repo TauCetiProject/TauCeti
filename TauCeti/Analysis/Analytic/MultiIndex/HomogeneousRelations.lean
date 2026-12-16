@@ -8,7 +8,7 @@ module
 public import TauCeti.RingTheory.Huber.WeightedEval.Absolute
 public import TauCeti.RingTheory.MvPowerSeries.HomogeneousRelations
 public import Mathlib.Analysis.Normed.Field.Basic
-import TauCeti.Analysis.Analytic.MultiIndex.Coeff
+import TauCeti.Analysis.Analytic.MultiIndex.WeightedEval
 
 /-!
 # Descent of homogeneous equations of an analytic image
@@ -30,36 +30,6 @@ public section
 open Topology Filter TauCeti.Huber
 
 variable {k : ℕ} {σ 𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
-
-/-- An absolutely convergent multivariate series whose values vanish in a
-neighbourhood of zero is zero as a formal power series. -/
-theorem MvPowerSeries.eq_zero_of_weightedEval_eventuallyEq_zero
-    {f : MvPowerSeries (Fin k) 𝕜}
-    (hs : ∀ᶠ z in 𝓝 (0 : Fin k → 𝕜),
-      Summable fun d ↦ ‖weightedEvalTerm (RingHom.id 𝕜) z f d‖)
-    (hz : (fun z ↦ weightedEval (RingHom.id 𝕜) z f) =ᶠ[𝓝 0] 0) : f = 0 := by
-  obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.mp hs
-  obtain ⟨x, hx, hxε⟩ := NormedField.exists_norm_lt 𝕜 hε
-  have hxB : (fun _ : Fin k ↦ x) ∈ Metric.ball (0 : Fin k → 𝕜) ε := by
-    rw [Metric.mem_ball, dist_zero_right, pi_norm_lt_iff hε]
-    exact fun _ ↦ hxε
-  let e := Finsupp.equivFunOnFinite (α := Fin k) (M := ℕ)
-  let c := fun a : Fin k → ℕ ↦ coeff (e.symm a) f
-  have hterm (a : Fin k → ℕ) :
-      ‖weightedEvalTerm (RingHom.id 𝕜) (fun _ ↦ x) f (e.symm a)‖ =
-        ‖c a‖ * ‖x‖ ^ (∑ i, a i) := by
-    simp [weightedEvalTerm_def, c, e, norm_mul, Finset.prod_pow_eq_pow_sum]
-  have hc : Summable fun a ↦ ‖c a‖ * ‖x‖ ^ (∑ i, a i) := by
-    exact (summable_congr hterm).mp (e.symm.summable_iff.mpr (hball hxB))
-  have h0 : (fun z : Fin k → 𝕜 ↦ ∑' a : Fin k → ℕ, (∏ i, z i ^ a i) • c a) =ᶠ[𝓝 0] 0 := by
-    filter_upwards [hz] with z h
-    rw [← e.tsum_eq]
-    simpa [weightedEval_def, smul_eq_mul, c, e, mul_comm] using h
-  apply MvPowerSeries.ext
-  intro d
-  rw [map_zero]
-  simpa [c] using TauCeti.eq_zero_of_tsum_prod_pow_smul_eventuallyEq_zero
-    (r := ‖x‖₊) hx hc h0 (e d)
 
 namespace MvPolynomial
 
@@ -110,16 +80,11 @@ theorem map_homogeneousRelations_weightedEval {K : Type*} [Field K] [Algebra K �
       (homogeneousRelations 𝕜
         (fun i (z : U) ↦ weightedEval (algebraMap K 𝕜) z.val (B i))).toIdeal := by
   let G := fun i ↦ MvPowerSeries.map (algebraMap K 𝕜) (B i)
-  have he (z : Fin k → 𝕜) (i : σ) : weightedEvalTerm (RingHom.id 𝕜) z (G i) =
-      weightedEvalTerm (algebraMap K 𝕜) z (B i) := by
-    funext d
-    simp [G, MvPowerSeries.coeff_map]
   have hG (z) (hz : z ∈ U) (i : σ) :
       Summable fun d ↦ ‖weightedEvalTerm (RingHom.id 𝕜) z (G i) d‖ := by
-    rw [he]
-    exact hs z hz i
+    simpa only [G, weightedEvalTerm_map, RingHom.id_comp] using hs z hz i
   rw [map_homogeneousRelations_mvPowerSeries]
   rw [← homogeneousRelations_weightedEval hU G hG]
-  simp only [weightedEval_def, he]
+  simp only [G, weightedEval_map, RingHom.id_comp]
 
 end MvPolynomial
