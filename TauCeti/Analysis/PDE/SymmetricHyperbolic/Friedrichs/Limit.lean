@@ -139,30 +139,22 @@ private theorem friedrichsIter_succ_apply_sub (hn : n ≠ 0) {h μ : ℝ} (hh : 
           ⇑(friedrichsIter h (μ * h) a b g v₀ m) j + fwdQuotFun h (Pi.single i 1)
           ⇑(friedrichsIter h (μ * h) a b g v₀ m) (j - Pi.single i 1))) -
         b m j *ᵥ friedrichsIter h (μ * h) a b g v₀ m j + g m j) := by
-  rw [friedrichsIter_succ, friedrichsStep_apply]
-  simp only [fwdQuotFun_apply, sub_add_cancel]
+  rw [friedrichsIter_succ, friedrichsStep_def, friedrichsOp_eq hn hh]
   set v := friedrichsIter h (μ * h) a b g v₀ m
   have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn
-  have hv : ∑ _i : Fin n, (n : ℝ)⁻¹ • v j = v j := by
-    rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, ← Nat.cast_smul_eq_nsmul ℝ,
-      smul_smul, mul_inv_cancel₀ hn', one_smul]
-  have hterm (i : Fin n) : (2 * n : ℝ)⁻¹ • (v (j + Pi.single i 1) + v (j - Pi.single i 1)) -
-      (μ * h / (2 * h)) • (a m i j *ᵥ (v (j + Pi.single i 1) - v (j - Pi.single i 1))) -
-      (n : ℝ)⁻¹ • v j =
-      (μ * h) • ((2 * n * μ)⁻¹ • (h⁻¹ • (v (j + Pi.single i 1) - v j) -
-        h⁻¹ • (v j - v (j - Pi.single i 1))) - a m i j *ᵥ ((1 / 2 : ℝ) •
-          (h⁻¹ • (v (j + Pi.single i 1) - v j) + h⁻¹ • (v j - v (j - Pi.single i 1))))) := by
-    simp only [mulVec_smul, mulVec_add, mulVec_sub]
-    match_scalars <;> field_simp <;> ring
-  calc _ = ∑ i, ((2 * n : ℝ)⁻¹ • (v (j + Pi.single i 1) + v (j - Pi.single i 1)) -
-          (μ * h / (2 * h)) • (a m i j *ᵥ (v (j + Pi.single i 1) - v (j - Pi.single i 1))) -
-          (n : ℝ)⁻¹ • v j) + (μ * h) • (g m j - b m j *ᵥ v j) := by
-        simp only [Finset.sum_sub_distrib, hv]
-        abel
-    _ = _ := by
-      rw [Finset.sum_congr rfl fun i _ ↦ hterm i, ← Finset.smul_sum, Finset.sum_sub_distrib,
-        ← Finset.smul_sum]
-      module
+  -- `D₊ᵢD₋ᵢv(j) = h⁻¹ (D₊ᵢv(j) − D₊ᵢv(j − eᵢ))` and `D₀ᵢv(j) = ½ (D₊ᵢv(j) + D₊ᵢv(j − eᵢ))`.
+  have hD (i : Fin n) : fwdQuot h (Pi.single i 1) (bwdQuot h (Pi.single i 1) v) j = h⁻¹ •
+      (fwdQuotFun h (Pi.single i 1) v j - fwdQuotFun h (Pi.single i 1) v (j - Pi.single i 1)) := by
+    rw [fwdQuot_bwdQuot_comm, bwdQuot_apply, ← coe_fwdQuot]
+  have hC (i : Fin n) : ctrQuot h (Pi.single i 1) v j = (1 / 2 : ℝ) •
+      (fwdQuotFun h (Pi.single i 1) v j + fwdQuotFun h (Pi.single i 1) v (j - Pi.single i 1)) := by
+    simp only [ctrQuot_eq_smul_add, Finsupp.smul_apply, Finsupp.add_apply, fwdQuot_apply,
+      bwdQuot_apply, fwdQuotFun_apply, sub_add_cancel]
+  simp only [Finsupp.add_apply, Finsupp.sub_apply, Finsupp.smul_apply, Finset.sum_apply',
+    fieldMulVec_apply, hD, hC, ← Finset.smul_sum, smul_smul]
+  have hs : μ * h * (2 * n * μ)⁻¹ = h ^ 2 / (2 * n) * h⁻¹ := by field_simp
+  rw [← hs]
+  module
 
 /-! ### The bracket and the time identity -/
 
@@ -292,48 +284,6 @@ private theorem eventually_norm_bracket_sub_lt (hμ : 0 < μ) (hh : ∀ᶠ c in 
   exact hε'' ▸ norm_bracket_sub_lt hμ (hWc · m hm) (hW'c · m hm) (hAc · m hm) (hBc m hm)
     (hFc m hm)
 
-/-- The summed brackets differ from the Riemann sums of `F − ∑ᵢ Aⁱ wᵢ − B u` by `o(1)`. -/
-private theorem tendsto_smul_sum_bracket_sub (hμ : 0 < μ) (hh : ∀ᶠ c in l, 0 < h c)
-    (hh0 : Tendsto h l (𝓝 0)) (hM : ∀ᶠ c in l, T ≤ M c * (μ * h c))
-    (ha : ∀ c m i j, a c m i j = S.A i (m * (μ * h c)) (gridPoint (h c) j))
-    (hb : ∀ c m j, b c m j = S.B (m * (μ * h c)) (gridPoint (h c) j))
-    (hg : ∀ c m j, g c m j = F (m * (μ * h c)) (gridPoint (h c) j))
-    (hA : ∀ i, ContinuousOn (uncurry (S.A i)) (Icc 0 T ×ˢ univ))
-    (hB : ContinuousOn (uncurry S.B) (Icc 0 T ×ˢ univ))
-    (hF : ContinuousOn (uncurry F) (Icc 0 T ×ˢ univ)) {V : ι → ℕ → (Fin n → ℤ) → Fin N → ℝ}
-    (hU : TendstoUniformlyOn (fun c (p : ℝ × EuclideanSpace ℝ (Fin n)) ↦
-      timeInterp (h c) (μ * h c) (M c) (V c) p.1 p.2) (uncurry u) l (Icc 0 T ×ˢ univ))
-    (hW : ∀ i, TendstoUniformlyOn (fun c (p : ℝ × EuclideanSpace ℝ (Fin n)) ↦
-      timeInterp (h c) (μ * h c) (M c) (fun m ↦ fwdQuotFun (h c) (Pi.single i 1) (V c m)) p.1
-        p.2) (uncurry (w i)) l (Icc 0 T ×ˢ univ))
-    {t : ℝ} (ht : t ∈ Icc 0 T) (x : EuclideanSpace ℝ (Fin n)) :
-    Tendsto (fun c ↦ (μ * h c) • ∑ m ∈ Finset.range ⌊t / (μ * h c)⌋₊,
-      (((2 * n * μ)⁻¹ • ∑ i, (fwdQuotFun (h c) (Pi.single i 1) (V c m) (interpIndex (h c) x) -
-          fwdQuotFun (h c) (Pi.single i 1) (V c m) (interpIndex (h c) x - Pi.single i 1)) -
-        ∑ i, a c m i (interpIndex (h c) x) *ᵥ ((1 / 2 : ℝ) •
-          (fwdQuotFun (h c) (Pi.single i 1) (V c m) (interpIndex (h c) x) +
-            fwdQuotFun (h c) (Pi.single i 1) (V c m) (interpIndex (h c) x - Pi.single i 1))) -
-        b c m (interpIndex (h c) x) *ᵥ V c m (interpIndex (h c) x) + g c m (interpIndex (h c) x)) -
-        (F (m * (μ * h c)) x - ∑ i, S.A i (m * (μ * h c)) x *ᵥ w i (m * (μ * h c)) x -
-          S.B (m * (μ * h c)) x *ᵥ u (m * (μ * h c)) x))) l (𝓝 0) := by
-  refine Metric.tendsto_nhds.2 fun ε hε ↦ ((eventually_norm_bracket_sub_lt hμ hh hh0 hM ha hb hg
-    hA hB hF hU hW x (ε := ε / (t + 1)) (by have := ht.1; positivity)).and hh).mono
-      fun c ⟨hc, hpos⟩ ↦ ?_
-  have hkc : 0 < μ * h c := mul_pos hμ hpos
-  rw [dist_zero_right, norm_smul, Real.norm_of_nonneg hkc.le]
-  have hq : (⌊t / (μ * h c)⌋₊ : ℝ) * (μ * h c) ≤ t :=
-    (le_div_iff₀ hkc).1 (Nat.floor_le (div_nonneg ht.1 hkc.le))
-  have hsum := (norm_sum_le _ _).trans ((Finset.sum_le_card_nsmul _ _ _ fun m hm ↦ (hc m
-    ⟨by positivity, ((mul_le_mul_of_nonneg_right (by exact_mod_cast (Finset.mem_range.1 hm).le)
-      hkc.le).trans hq).trans ht.2⟩).le).trans_eq (by rw [Finset.card_range, nsmul_eq_mul]))
-  have h1 : μ * h c * (⌊t / (μ * h c)⌋₊ * (ε / (t + 1))) ≤ t * (ε / (t + 1)) := by
-    rw [← mul_assoc, mul_comm (μ * h c)]
-    exact mul_le_mul_of_nonneg_right hq (by have := ht.1; positivity)
-  have h2 : t * (ε / (t + 1)) < ε := by
-    rw [mul_div_assoc', div_lt_iff₀ (by linarith [ht.1])]
-    nlinarith
-  exact ((mul_le_mul_of_nonneg_left hsum hkc.le).trans h1).trans_lt h2
-
 /-- **The time identity for the limit of Friedrichs' scheme.** Let `n ≥ 1` and let the scheme be
 run with coefficients and sources sampled from `Aⁱ`, `B`, `F` at the lattice points `(m k, h j)`,
 `k = μ h`, `μ > 0`, where `Aⁱ`, `B` and `F` are continuous on `[0, T] × ℝⁿ`. If the space-time
@@ -385,7 +335,11 @@ theorem eq_add_integral_of_tendstoUniformlyOn_friedrichsIter [l.NeBot] (hn : n �
   have hG : ContinuousOn (fun s ↦ F s x - ∑ i, S.A i s x *ᵥ w i s x - S.B s x *ᵥ u s x)
       (Icc 0 t) := ((hF.comp hcx.continuousOn hline).sub
         (continuousOn_finsetSum _ fun i _ ↦ hmv (hA i) (hw i))).sub (hmv hB hu)
-  have herr := tendsto_smul_sum_bracket_sub hμ hh hh0 hM ha hb hg hA hB hF hU hW ht x
+  -- The brackets differ from the Riemann sums of `F − ∑ᵢ Aⁱ wᵢ − B u` by `o(1)`.
+  have herr := tendsto_smul_sum_range_floor_of_norm_lt ht.1 hk fun ε hε ↦
+    ((eventually_norm_bracket_sub_lt hμ hh hh0 hM ha hb hg hA hB hF hU hW x hε).and hk).mono
+      fun c ⟨hc, hkc⟩ m hm ↦ hc m ⟨by positivity, ((le_div_iff₀ hkc).1 ((Nat.cast_le.2 hm.le).trans
+        (Nat.floor_le (div_nonneg ht.1 hkc.le)))).trans ht.2⟩
   have hL := (tendsto_apply_floor_of_tendstoUniformlyOn_timeInterp hh' hh0 hk hk0 hM hU ht x).sub
     (tendsto_apply_floor_of_tendstoUniformlyOn_timeInterp hh' hh0 hk hk0 hM hU
       ⟨le_rfl, ht.1.trans ht.2⟩ x)

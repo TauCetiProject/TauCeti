@@ -8,8 +8,8 @@ module
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Friedrichs.Compactness
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Friedrichs.Limit
 import Mathlib.Analysis.Calculus.LineDeriv.Basic
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Algebra.Order.Floor.Semifield
+import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.FDeriv.Slab
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
@@ -17,6 +17,7 @@ import TauCeti.Analysis.PDE.SymmetricHyperbolic.Lattice.Restriction.Coefficients
 import TauCeti.Analysis.PDE.SymmetricHyperbolic.Lattice.Restriction.HigherNorm
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 /-!
 # Existence for symmetric hyperbolic systems with `A⁰ = 1`
@@ -86,12 +87,7 @@ theorem LinearSystem.isClassicalSolution_of_eq_add_integral {S : LinearSystem n 
     hGc.comp (Continuous.continuousOn (by fun_prop :
       Continuous fun s : ℝ ↦ ((s, x) : ℝ × EuclideanSpace ℝ (Fin n)))) fun s hs ↦ ⟨hs, mem_univ _⟩
   have hdt : HasDerivAt (fun s ↦ u s x) (G t x) t :=
-    ((intervalIntegral.integral_hasDerivAt_right
-      ((hc.mono (Icc_subset_Icc_right htT'.2.le)).intervalIntegrable_of_Icc ht.1.le)
-      ((hc.mono Ioo_subset_Icc_self).stronglyMeasurableAtFilter isOpen_Ioo t htT')
-      (hc.continuousAt (Icc_mem_nhds htT'.1 htT'.2))).const_add (u 0 x)).congr_of_eventuallyEq
-      (eventually_of_mem (Ioo_mem_nhds htT'.1 htT'.2) fun s hs ↦
-        hint s (Ioo_subset_Icc_self hs) x)
+    hc.hasDerivAt_of_eq_add_integral htT' fun s hs ↦ hint s (Ioo_subset_Icc_self hs) x
   have hd : DifferentiableAt ℝ (uncurry u) (t, x) :=
     (hC1.differentiableOn one_ne_zero (t, x) ⟨Ioo_subset_Icc_self ht, mem_univ _⟩).differentiableAt
       (prod_mem_nhds (Icc_mem_nhds ht.1 ht.2) univ_mem)
@@ -156,20 +152,6 @@ private theorem norm_iteratedFDeriv_entry_le
       gcongr
       exact hP.contDiffAt.norm_iteratedFDeriv_prod_right_le m (by exact_mod_cast le_top)
     _ = _ := one_mul _
-
-/-- Smooth compactly supported data vanish outside a ball and have derivatives up to order `r`
-bounded by one constant. -/
-private theorem exists_ball_and_bound {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [NormedAddCommGroup G] [NormedSpace ℝ G] {f : E → G} (hf : ContDiff ℝ ∞ f)
-    (hfc : HasCompactSupport f) (r : ℕ) :
-    ∃ R ≥ 0, ∃ C, (∀ y, f y ≠ 0 → ‖y‖ ≤ R) ∧ ∀ k ≤ r, ∀ y, ‖iteratedFDeriv ℝ k f y‖ ≤ C := by
-  obtain ⟨R, hR⟩ := hfc.isCompact.isBounded.subset_closedBall 0
-  choose C hC using fun k : ℕ ↦ (hf.continuous_iteratedFDeriv (m := k)
-    (by exact_mod_cast le_top)).bounded_above_of_compact_support (hfc.iteratedFDeriv k)
-  refine ⟨max R 0, le_max_right _ _, ∑ k ∈ Finset.range (r + 1), |C k|, fun y hy ↦ ?_,
-    fun k hk y ↦ (hC k y).trans ((le_abs_self _).trans
-      (Finset.single_le_sum (fun k _ ↦ abs_nonneg (C k)) (Finset.mem_range.2 (by omega))))⟩
-  exact (mem_closedBall_zero_iff.1 (hR (subset_tsupport f hy))).trans (le_max_left _ _)
 
 /-- A point of norm greater than `√n R` lies outside the cube `‖x‖_∞ ≤ R`. -/
 private theorem exists_lt_abs_of_sqrt_mul_lt_norm {R : ℝ} {x : EuclideanSpace ℝ (Fin n)}
@@ -313,8 +295,12 @@ theorem exists_isClassicalSolution_of_A0_eq_one [NeZero n] {S : LinearSystem n N
   have hCK (m : ℕ) (hm : m ≤ n + 3) : C m ≤ K := (le_abs_self _).trans
     (Finset.single_le_sum (fun m _ ↦ abs_nonneg (C m)) (Finset.mem_range.2 (by omega)))
   have hC0 : 0 ≤ C 0 := (norm_nonneg _).trans (hC 0 0).2
-  obtain ⟨R₀, hR₀, C₀, hu₀R, hu₀C⟩ := exists_ball_and_bound hu₀ hu₀c (n + 3)
-  obtain ⟨R₁, -, C₁, hFR, hFC⟩ := exists_ball_and_bound hF hFc (n + 3)
+  obtain ⟨C₀, -, hu₀C⟩ := hu₀c.exists_bound_iteratedFDeriv_of_contDiff
+    (hu₀.of_le (by simp) : ContDiff ℝ (n + 3 : ℕ) u₀)
+  obtain ⟨C₁, -, hFC⟩ := hFc.exists_bound_iteratedFDeriv_of_contDiff
+    (hF.of_le (by simp) : ContDiff ℝ (n + 3 : ℕ) (uncurry F))
+  obtain ⟨R₀, hR₀, hu₀R⟩ := hu₀c.isCompact.isBounded.exists_pos_norm_le
+  obtain ⟨R₁, -, hFR⟩ := hFc.isCompact.isBounded.exists_pos_norm_le
   have habs (x : EuclideanSpace ℝ (Fin n)) (i : Fin n) : |x i| ≤ ‖x‖ := by
     simpa using PiLp.norm_apply_le x i
   exact exists_isClassicalSolution_of_bounds (NeZero.ne n) hA0 hsymm hAs hBs
@@ -326,9 +312,9 @@ theorem exists_isClassicalSolution_of_A0_eq_one [NeZero n] {S : LinearSystem n N
     (fun t p q k hk x ↦ (norm_iteratedFDeriv_entry_le hBs k t x p q).trans
       ((hC k (t, x)).2.trans (hCK k hk)))
     hu₀ hu₀C hF (fun t k hk x ↦ (hF.contDiffAt.norm_iteratedFDeriv_prod_right_le k
-      (by exact_mod_cast le_top)).trans (hFC k hk (t, x))) (le_max_of_le_left hR₀)
-    (fun x hx i ↦ ((habs x i).trans (hu₀R x hx)).trans (le_max_left _ _))
+      (by exact_mod_cast le_top)).trans (hFC k hk (t, x))) (le_max_of_le_left hR₀.le)
+    (fun x hx i ↦ ((habs x i).trans (hu₀R x (subset_tsupport _ hx))).trans (le_max_left _ _))
     (fun t x hx i ↦ (((habs x i).trans (norm_snd_le ((t, x) : ℝ × _))).trans
-      (hFR (t, x) hx)).trans (le_max_right _ _)) hT.le
+      (hFR (t, x) (subset_tsupport _ hx))).trans (le_max_right _ _)) hT.le
 
 end TauCeti.SymmetricHyperbolic

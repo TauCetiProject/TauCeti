@@ -20,7 +20,8 @@ time term after centering the quadratic increments.
 
 The left Riemann sums `δ ∑_{i < ⌊s/δ⌋} f (i δ)` on the uniform grid of step `δ` are the special
 case `ContinuousOn.tendsto_smul_sum_range_floor`; they arise when a lattice approximation with
-mesh `δ → 0` is summed along a coordinate direction.
+mesh `δ → 0` is summed along a coordinate direction. Uniformly vanishing errors in the summands
+do not change the limit (`tendsto_smul_sum_range_floor_of_norm_lt`).
 -/
 
 public section
@@ -162,3 +163,28 @@ theorem ContinuousOn.tendsto_smul_sum_range_floor
   congr 1
   push_cast
   ring
+
+/-- **Vanishing error of a uniform Riemann sum.** If the errors `e k i`, `i < ⌊s/δ⌋₊`, become
+uniformly small, then `δ ∑_{i < ⌊s/δ⌋} e k i → 0` for steps `δ` that are eventually positive.
+Together with `ContinuousOn.tendsto_smul_sum_range_floor` this lets a Riemann sum be perturbed by
+uniformly vanishing errors. -/
+theorem tendsto_smul_sum_range_floor_of_norm_lt {E ι : Type*} [SeminormedAddCommGroup E]
+    [NormedSpace ℝ E] {s : ℝ} (hs : 0 ≤ s) {l : Filter ι} {δ : ι → ℝ} (hδ : ∀ᶠ k in l, 0 < δ k)
+    {e : ι → ℕ → E} (he : ∀ ε > 0, ∀ᶠ k in l, ∀ i < ⌊s / δ k⌋₊, ‖e k i‖ < ε) :
+    Tendsto (fun k ↦ δ k • ∑ i ∈ Finset.range ⌊s / δ k⌋₊, e k i) l (𝓝 0) := by
+  refine Metric.tendsto_nhds.2 fun ε hε ↦ ((he (ε / (s + 1)) (by positivity)).and hδ).mono
+    fun k ⟨hk, hpos⟩ ↦ ?_
+  rw [dist_zero_right, norm_smul, Real.norm_of_nonneg hpos.le]
+  have hq : (⌊s / δ k⌋₊ : ℝ) * δ k ≤ s :=
+    (le_div_iff₀ hpos).1 (Nat.floor_le (div_nonneg hs hpos.le))
+  have hsum : ‖∑ i ∈ Finset.range ⌊s / δ k⌋₊, e k i‖ ≤ ⌊s / δ k⌋₊ * (ε / (s + 1)) :=
+    (norm_sum_le _ _).trans ((Finset.sum_le_card_nsmul _ _ _ fun i hi ↦
+      (hk i (Finset.mem_range.1 hi)).le).trans_eq (by rw [Finset.card_range, nsmul_eq_mul]))
+  calc δ k * ‖∑ i ∈ Finset.range ⌊s / δ k⌋₊, e k i‖ ≤ δ k * (⌊s / δ k⌋₊ * (ε / (s + 1))) :=
+        mul_le_mul_of_nonneg_left hsum hpos.le
+    _ ≤ s * (ε / (s + 1)) := by
+        rw [← mul_assoc, mul_comm (δ k)]
+        gcongr
+    _ < ε := by
+        rw [mul_div_assoc', div_lt_iff₀ (by positivity)]
+        nlinarith

@@ -114,18 +114,6 @@ theorem tendsto_gridPoint_interpIndex {h : ι → ℝ} (hh : ∀ᶠ a in l, h a 
   ext i
   simp
 
-/-- The lower time node `k ⌊t/k⌋₊` tends to `t ≥ 0` as the time step `k > 0` tends to `0`. -/
-private theorem tendsto_natFloor_div_mul {k : ι → ℝ} (hk : ∀ᶠ a in l, 0 < k a)
-    (hk0 : Tendsto k l (𝓝 0)) {t : ℝ} (ht : 0 ≤ t) :
-    Tendsto (fun a ↦ (⌊t / k a⌋₊ : ℝ) * k a) l (𝓝 t) := by
-  rw [tendsto_iff_norm_sub_tendsto_zero]
-  refine squeeze_zero' (g := fun a ↦ |k a|) (Eventually.of_forall fun _ ↦ norm_nonneg _)
-    (hk.mono fun a ha ↦ ?_) (by simpa using hk0.abs)
-  have h1 := (le_div_iff₀ ha).1 (Nat.floor_le (div_nonneg ht ha.le))
-  have h2 := (div_lt_iff₀ ha).1 (Nat.lt_floor_add_one (t / k a))
-  rw [Real.norm_eq_abs, abs_of_nonpos (by linarith), abs_of_pos ha]
-  linarith
-
 /-! ### Limits -/
 
 variable {h k : ι → ℝ} {M : ι → ℕ} {v : ι → ℕ → (Fin n → ℤ) → Fin N → ℝ}
@@ -146,9 +134,14 @@ theorem tendsto_apply_floor_of_tendstoUniformlyOn_timeInterp
   have hu : ContinuousOn (uncurry u) (Icc 0 T ×ˢ Set.univ) :=
     hU.continuousOn (Frequently.of_forall fun a ↦
       (continuous_uncurry_timeInterp (h a) (k a) (M a) (v a)).continuousOn)
+  -- The lower time node `k ⌊t/k⌋₊ = ⌊t k⁻¹⌋₊ / k⁻¹` tends to `t`, since `k⁻¹ → ∞`.
+  have hkt : Tendsto (fun a ↦ (⌊t / k a⌋₊ : ℝ) * k a) l (𝓝 t) :=
+    ((tendsto_nat_floor_mul_div_atTop ht.1).comp (tendsto_inv_nhdsGT_zero.comp
+      (tendsto_nhdsWithin_iff.2 ⟨hk0, hk⟩))).congr fun a ↦ by
+        simp only [comp_apply, div_eq_mul_inv, inv_inv]
   have hp : Tendsto (fun a ↦ ((⌊t / k a⌋₊ : ℝ) * k a, gridPoint (h a) (interpIndex (h a) x))) l
       (𝓝[Icc 0 T ×ˢ Set.univ] (t, x)) :=
-    tendsto_nhdsWithin_iff.2 ⟨(tendsto_natFloor_div_mul hk hk0 ht.1).prodMk_nhds
+    tendsto_nhdsWithin_iff.2 ⟨hkt.prodMk_nhds
       (tendsto_gridPoint_interpIndex hh hh0 x), hk.mono fun a ha ↦
         ⟨⟨by positivity, (le_div_iff₀ ha).1 ((Nat.floor_le (div_nonneg ht.1 ha.le)).trans
           (div_le_div_of_nonneg_right ht.2 ha.le))⟩, Set.mem_univ _⟩⟩
@@ -186,8 +179,12 @@ private theorem sub_eq_integral_of_nonneg [l.NeBot] (hh : ∀ᶠ a in l, 0 < h a
   have hmem (σ : ℝ) : ((t, x + σ • e) : ℝ × EuclideanSpace ℝ (Fin n)) ∈ Icc 0 T ×ˢ Set.univ :=
     ⟨ht, Set.mem_univ _⟩
   -- The left side is the limit of the increments of the interpolants over `⌊s/h⌋` cells.
+  have hhs : Tendsto (fun a ↦ (⌊s / h a⌋₊ : ℝ) * h a) l (𝓝 s) :=
+    ((tendsto_nat_floor_mul_div_atTop hs).comp (tendsto_inv_nhdsGT_zero.comp
+      (tendsto_nhdsWithin_iff.2 ⟨hh0, hh⟩))).congr fun a ↦ by
+        simp only [comp_apply, div_eq_mul_inv, inv_inv]
   have hL := (hU.tendsto_comp (hu _ (hmem s)) (tendsto_nhdsWithin_iff.2
-    ⟨(hline.tendsto s).comp (tendsto_natFloor_div_mul hh hh0 hs), Eventually.of_forall fun _ ↦
+    ⟨(hline.tendsto s).comp hhs, Eventually.of_forall fun _ ↦
       hmem _⟩)).sub (hU.tendsto_at (hmem 0))
   simp only [comp_apply, uncurry_apply_pair, zero_smul, add_zero] at hL
   -- The right side is a Riemann sum of `σ ↦ w(t, x + σ eᵢ)` plus an error at most `s ε`.
@@ -195,25 +192,11 @@ private theorem sub_eq_integral_of_nonneg [l.NeBot] (hh : ∀ᶠ a in l, 0 < h a
     ContinuousOn (fun σ ↦ w t (x + σ • e)) (Icc 0 s)).tendsto_smul_sum_range_floor hs hh hh0
   have herr : Tendsto (fun a ↦ h a • ∑ j ∈ range ⌊s / h a⌋₊,
       (timeInterp (h a) (k a) (M a) (fun m ↦ fwdQuotFun (h a) (Pi.single i 1) (v a m)) t
-        (x + (j * h a) • e) - w t (x + (j * h a) • e))) l (𝓝 0) := by
-    refine Metric.tendsto_nhds.2 fun ε hε ↦ ((Metric.tendstoUniformlyOn_iff.1 hW (ε / (s + 1))
-      (by positivity)).and hh).mono fun a ⟨ha, hpos⟩ ↦ ?_
-    rw [dist_zero_right, norm_smul, Real.norm_of_nonneg hpos.le]
-    have hsum : ‖∑ j ∈ range ⌊s / h a⌋₊, (timeInterp (h a) (k a) (M a)
-        (fun m ↦ fwdQuotFun (h a) (Pi.single i 1) (v a m)) t (x + (j * h a) • e) -
-          w t (x + (j * h a) • e))‖ ≤ ⌊s / h a⌋₊ * (ε / (s + 1)) := by
-      refine (norm_sum_le _ _).trans ((sum_le_card_nsmul _ _ _ fun j _ ↦ ?_).trans_eq
-        (by rw [card_range, nsmul_eq_mul]))
-      rw [← dist_eq_norm, dist_comm]
-      exact (ha _ (hmem _)).le
-    have h1 : h a * (⌊s / h a⌋₊ * (ε / (s + 1))) ≤ s * (ε / (s + 1)) := by
-      rw [← mul_assoc, mul_comm (h a)]
-      gcongr
-      exact (le_div_iff₀ hpos).1 (Nat.floor_le (div_nonneg hs hpos.le))
-    have h2 : s * (ε / (s + 1)) < ε := by
-      rw [mul_div_assoc', div_lt_iff₀ (by positivity)]
-      nlinarith
-    exact ((mul_le_mul_of_nonneg_left hsum hpos.le).trans h1).trans_lt h2
+        (x + (j * h a) • e) - w t (x + (j * h a) • e))) l (𝓝 0) :=
+    tendsto_smul_sum_range_floor_of_norm_lt hs hh fun ε hε ↦
+      (Metric.tendstoUniformlyOn_iff.1 hW ε hε).mono fun a ha j _ ↦ by
+        rw [← dist_eq_norm, dist_comm]
+        exact ha _ (hmem _)
   refine tendsto_nhds_unique hL ((add_zero (∫ σ in 0..s, w t (x + σ • e)) ▸ hR.add herr).congr
     fun a ↦ ?_)
   rw [timeInterp_add_natCast_mul_smul_single_sub, ← smul_add, ← sum_add_distrib]

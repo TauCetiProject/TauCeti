@@ -61,11 +61,8 @@ private theorem hasDerivAt_add_integral_abs (hg : ContinuousOn (uncurry g) (Icc 
       Continuous fun s : ℝ ↦ ((|s|, x) : ℝ × EuclideanSpace ℝ ι)))
       fun s (hs : s ∈ Ioo (-T') T') ↦
         ⟨⟨abs_nonneg s, abs_le.2 ⟨by linarith [hs.1], hs.2.le⟩⟩, mem_univ _⟩
-  have hsub : uIcc 0 t ⊆ Ioo (-T') T' := fun s hs ↦ by
-    have hT' : 0 < T' := by linarith [ht.1, ht.2]
-    rcases le_total 0 t with h | h
-    · rw [uIcc_of_le h] at hs; exact ⟨by linarith [hs.1], by linarith [hs.2, ht.2]⟩
-    · rw [uIcc_of_ge h] at hs; exact ⟨by linarith [hs.1, ht.1], by linarith [hs.2]⟩
+  have hT' : 0 < T' := by linarith [ht.1, ht.2]
+  have hsub : uIcc 0 t ⊆ Ioo (-T') T' := ordConnected_Ioo.uIcc_subset ⟨neg_lt_zero.2 hT', hT'⟩ ht
   exact (intervalIntegral.integral_hasDerivAt_right (hc.mono hsub).intervalIntegrable
     (hc.stronglyMeasurableAtFilter isOpen_Ioo t ht)
     (hc.continuousAt (isOpen_Ioo.mem_nhds ht))).const_add (u 0 x)
