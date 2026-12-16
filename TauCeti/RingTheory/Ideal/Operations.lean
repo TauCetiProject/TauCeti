@@ -37,6 +37,8 @@ of an ideal on a module, complementing `Mathlib/RingTheory/Ideal/Operations.lean
 * `Ideal.eq_one_of_mul_eq_one`: a two-sided left factor of the unit ideal is the unit ideal.
   Over a commutative semiring, this implies that the divisor antidiagonal of the unit ideal
   is a singleton.
+* `Ideal.le_of_sup_eq_top_of_mul_le`: if `L ⊔ B = ⊤` with `L` two-sided and `B * C ≤ L`, then
+  `C ≤ L`.
 * `Ideal.exists_pow_le_pow` and `Ideal.exists_pow_le_trans`: power cofinality of left ideals
   passes to arbitrary powers and is transitive.
 * `Ideal.toAddSubgroup_mul_eq_closure_mul`: additive generators of a product of ideals.
@@ -53,6 +55,8 @@ of an ideal on a module, complementing `Mathlib/RingTheory/Ideal/Operations.lean
   cofactor, at the power `J ^ card ι`.
 * `Ideal.pow_smul_eq_span_prod_smul`: `I ^ n • N` is spanned by the vectors `(a₁ ⋯ aₙ) • y` with
   `aᵢ ∈ I` and `y ∈ N`.
+* `Ideal.mem_iff_notMem_of_mul_mem_of_mul_notMem_sq`: if `x * y` lies in a prime `P` but not
+  in `P ^ 2`, then `P` contains exactly one of `x` and `y`.
 * `Ideal.smul_top_eq_top_of_isIdempotentElem`: an idempotent ideal `I` satisfies `I • ⊤ = ⊤` as a
   module over `R`.
 * `Ideal.span_range_fin_two_eq_top_iff`: a pair generates the unit ideal exactly when its entries
@@ -199,6 +203,12 @@ theorem exists_pow_le_trans {L : Ideal R} (hIJ : ∃ k : ℕ, I ^ k ≤ J)
   let ⟨m, hm⟩ := exists_pow_le_pow hIJ n
   ⟨m, hm.trans hn⟩
 
+/-- If the two-sided ideal `L` and `B` are comaximal and `B * C ≤ L`, then `C ≤ L`. -/
+theorem le_of_sup_eq_top_of_mul_le {L B C : Ideal R} [L.IsTwoSided] (h : L ⊔ B = ⊤)
+    (hBC : B * C ≤ L) : C ≤ L := by
+  rw [← sup_eq_left, ← sup_mul_eq_of_coprime_left (K := C) h]
+  exact sup_eq_left.mpr hBC
+
 end Mul
 
 section CommSemiring
@@ -270,6 +280,13 @@ theorem mem_span_singleton_pow_smul_top_iff_algebraMap_pow_dvd {S : Type*} [Comm
 theorem mem_span_natCast_pow_smul_top_iff {S : Type*} [CommSemiring S] [Algebra R S] (p n : ℕ)
     (x : S) : x ∈ (span {(p : R)} ^ n • ⊤ : Submodule R S) ↔ (p : S) ^ n ∣ x := by
   rw [mem_span_singleton_pow_smul_top_iff_algebraMap_pow_dvd, map_natCast]
+
+/-- If `x * y` lies in a prime `P` but not in `P ^ 2`, then `P` contains exactly one of `x`
+and `y`. -/
+theorem mem_iff_notMem_of_mul_mem_of_mul_notMem_sq (P : Ideal R) [P.IsPrime] {x y : R}
+    (h : x * y ∈ P) (hsq : x * y ∉ P ^ 2) : x ∈ P ↔ y ∉ P :=
+  ⟨fun hx hy ↦ hsq (by simpa [pow_two] using mul_mem_mul hx hy),
+    fun hy ↦ (‹P.IsPrime›.mem_or_mem h).resolve_right hy⟩
 
 end CommSemiring
 

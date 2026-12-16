@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Norm
+public import Mathlib.Analysis.Matrix.Spectrum
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Adjoint
 import Mathlib.Analysis.Matrix.PosDef
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Frobenius
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # Singular-value operator norm bounds for Schur matrices in the Weyl Gram norm
@@ -41,6 +43,10 @@ single place and for any finite family of places `Φ`.
   `re_star_dotProduct_kroneckerPi_gramMatrix_mulVec_schurMatrix_conj_diagonal_le` (in
   `TauCeti.DualWeylModule`): single-place, multi-place, and unitary-conjugate Gram norm bounds for
   non-negative antitone diagonal matrices.
+* `TauCeti.DualWeylModule.re_star_dotProduct_gramMatrix_mulVec_schurMatrix_mulVec_le` gives the
+  single-place bound for the full Schur matrix over `ℝ` or `ℂ`, with the weights given explicitly
+  by the sorted eigenvalues and no shape-fit assumption. Its existential form also gives the sum
+  of the weights.
 * `TauCeti.DualWeylModule.exists_re_star_dotProduct_gramMatrix_mulVec_submatrix_schurMatrix_le` and
   `exists_re_star_dotProduct_kroneckerPi_gramMatrix_mulVec_submatrix_schurMatrix_le` (in
   `TauCeti.DualWeylModule`): single-place and multi-place operator norm bounds in the Weyl Gram
@@ -67,6 +73,92 @@ namespace TauCeti.DualWeylModule
 
 open Matrix Finset
 open scoped ComplexOrder
+
+section SinglePlace
+
+variable {𝕜 : Type*} [RCLike 𝕜] {n m : ℕ} {μ : YoungDiagram}
+
+-- Bound the tensor action before restricting to the Weyl subspace.
+private theorem posSemidef_smul_one_sub_tensorCompound (B : Matrix (Fin n) (Fin n) 𝕜)
+    (hB : B.PosSemidef) :
+    let d := hB.isHermitian.eigenvalues₀ ∘ Fin.cast (Fintype.card_fin n).symm
+    (((∏ i : Fin n, d i ^ μ.rowLen i : ℝ) : 𝕜) •
+      (1 : Matrix (ColumnStrictFilling n μ) (ColumnStrictFilling n μ) 𝕜) -
+      tensorCompound μ B).PosSemidef := by
+  classical
+  intro d
+  let c : ℝ := ∏ i : Fin n, d i ^ μ.rowLen i
+  let D := diagonal (fun i ↦ (d i : 𝕜))
+  have hd : Antitone d := by
+    simpa only [d, selfAdjoint.orderedEigenvalues] using
+      selfAdjoint.orderedEigenvalues_antitone ⟨B, hB.isHermitian⟩
+  obtain ⟨U, hU, hB'⟩ := hB.isHermitian.exists_unitary_conj_diagonal_eigenvalues₀
+  let V := tensorCompound μ U
+  have hV : V * Vᴴ = 1 := by
+    dsimp only [V]
+    rw [tensorCompound_conjTranspose, ← tensorCompound_mul, ← star_eq_conjTranspose,
+      Unitary.mul_star_self_of_mem hU, tensorCompound_one]
+  have hD : ((c : 𝕜) • (1 : Matrix (ColumnStrictFilling n μ) (ColumnStrictFilling n μ) 𝕜) -
+      tensorCompound μ D).PosSemidef := by
+    dsimp only [D]
+    rw [tensorCompound_diagonal, ← diagonal_one, ← diagonal_smul, diagonal_sub]
+    refine posSemidef_diagonal_iff.mpr fun S ↦ ?_
+    simp only [Pi.smul_apply, smul_eq_mul, mul_one, sub_nonneg,
+      ← RCLike.ofReal_prod, RCLike.ofReal_le_ofReal]
+    exact S.prod_le_prod_pow_rowLen (fun i ↦ hB.eigenvalues₀_nonneg _) hd
+  have ht : tensorCompound μ B = V * tensorCompound μ D * Vᴴ := calc
+    _ = tensorCompound μ (U * D * star U) := congrArg (tensorCompound μ) hB'
+    _ = _ := by
+      simp only [V, star_eq_conjTranspose, tensorCompound_mul, tensorCompound_conjTranspose]
+  simpa only [mul_sub, sub_mul, mul_smul_comm, smul_mul_assoc, mul_one, hV, ← ht] using
+    hD.mul_mul_conjTranspose_same V
+
+/-- The squared Weyl Gram norm of the Schur image is at most the squared Weyl Gram norm of
+its input times the product of the eigenvalues of `Aᴴ * A` in decreasing order, each raised to
+its row length. This includes full-height columns and does not require full rank. -/
+theorem re_star_dotProduct_gramMatrix_mulVec_schurMatrix_mulVec_le
+    (A : Matrix (Fin m) (Fin n) 𝕜) (v : BoundedSSYT n μ → 𝕜) :
+    let d := (isHermitian_conjTranspose_mul_self A).eigenvalues₀ ∘
+      Fin.cast (Fintype.card_fin n).symm
+    RCLike.re (star (schurMatrix μ A *ᵥ v) ⬝ᵥ (gramMatrix 𝕜 m μ *ᵥ (schurMatrix μ A *ᵥ v))) ≤
+      (∏ i : Fin n, d i ^ μ.rowLen i) * RCLike.re (star v ⬝ᵥ (gramMatrix 𝕜 n μ *ᵥ v)) := by
+  classical
+  intro d
+  let u := tensorEmbedding 𝕜 n μ *ᵥ v
+  have h := (posSemidef_smul_one_sub_tensorCompound (μ := μ) _
+    (posSemidef_conjTranspose_mul_self A)).dotProduct_mulVec_nonneg u
+  -- Pull the Gram forms back to Euclidean dot products and intertwine the Schur action.
+  simp only [gramMatrix_def, ← conjTranspose_tensorEmbedding,
+    star_dotProduct_conjTranspose_mul_mulVec]
+  rw [mulVec_mulVec, tensorEmbedding_mul_schurMatrix, ← mulVec_mulVec]
+  simpa only [sub_mulVec, dotProduct_sub, smul_mulVec, one_mulVec, dotProduct_smul, smul_eq_mul,
+    tensorCompound_mul, ← tensorCompound_conjTranspose, star_dotProduct_conjTranspose_mul_mulVec,
+    map_sub, RCLike.re_ofReal_mul, sub_nonneg, u] using (RCLike.nonneg_iff.mp h).1
+
+/-- The single-place singular-value bound with nonnegative decreasing weights whose sum is the
+squared Frobenius norm of the original matrix. -/
+theorem exists_re_star_dotProduct_gramMatrix_mulVec_schurMatrix_mulVec_le (μ : YoungDiagram)
+    (A : Matrix (Fin m) (Fin n) 𝕜) :
+    ∃ d : Fin n → ℝ, (∀ i, 0 ≤ d i) ∧ Antitone d ∧ (∑ i, d i) = ∑ j, ∑ i, ‖A j i‖ ^ 2 ∧
+      ∀ v : BoundedSSYT n μ → 𝕜,
+        RCLike.re (star (schurMatrix μ A *ᵥ v) ⬝ᵥ (gramMatrix 𝕜 m μ *ᵥ (schurMatrix μ A *ᵥ v))) ≤
+          (∏ i : Fin n, d i ^ μ.rowLen i) * RCLike.re (star v ⬝ᵥ (gramMatrix 𝕜 n μ *ᵥ v)) := by
+  let hH := isHermitian_conjTranspose_mul_self A
+  let d := hH.eigenvalues₀ ∘ Fin.cast (Fintype.card_fin n).symm
+  refine ⟨d, fun i ↦ (posSemidef_conjTranspose_mul_self A).eigenvalues₀_nonneg _, ?_, ?_,
+    re_star_dotProduct_gramMatrix_mulVec_schurMatrix_mulVec_le A⟩
+  · simpa only [d, selfAdjoint.orderedEigenvalues] using
+      selfAdjoint.orderedEigenvalues_antitone ⟨Aᴴ * A, hH⟩
+  calc
+    _ = ∑ i, hH.eigenvalues₀ i := by
+      simpa only [d, Function.comp_apply, finCongr_apply] using
+        Equiv.sum_comp (finCongr (Fintype.card_fin n).symm) hH.eigenvalues₀
+    _ = RCLike.re (Aᴴ * A).trace := hH.sum_eigenvalues₀_eq_re_trace
+    _ = _ := by
+      open scoped Matrix.Norms.Frobenius in
+      rw [Matrix.re_trace_conjTranspose_mul_self, Matrix.frobenius_norm_sq_eq_sum_norm_sq]
+
+end SinglePlace
 
 section Diagonal
 

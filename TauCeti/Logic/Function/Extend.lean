@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Notation.Pi.Defs
 public import Mathlib.Data.Int.Init
 public import Mathlib.Data.Set.Inclusion
 public import Mathlib.Logic.Equiv.Set
@@ -29,6 +30,9 @@ the points which lie in `s` as soon as they lie in `t`.
 A dependent function on the range of an injection `f` extends to the whole index type, for
 instance by a fallback function, so restriction `g ↦ fun i ↦ g (f i)` of dependent functions
 along `f` is surjective.
+
+Extensions by zero along postcomposition vanish on functions having a value outside the
+range of the postcomposed map.
 
 ## Main results
 
@@ -209,5 +213,16 @@ theorem Injective.surjective_pi_comp_right {σ τ : Type*} {G : τ → Sort*} {f
     Equiv.piCongrLeft (fun j : Set.range f ↦ G j) e k ⟨j, hj⟩ else g₀ j, funext fun i ↦ ?_⟩
   simp only [Set.mem_range_self, ↓reduceDIte]
   exact Equiv.piCongrLeft_apply_apply (fun j : Set.range f ↦ G j) e k i
+
+end Function
+
+namespace Function
+
+/-- Extension by zero along postcomposition is zero on a function with a value outside the
+range of the postcomposed map. -/
+theorem extend_comp_eq_zero_of_exists_notMem_range {ι α β γ : Type*} [Zero γ] (f : α → β)
+    (E : (ι → α) → γ) {i : ι → β} (hi : ∃ r, i r ∉ Set.range f) :
+    extend (f ∘ ·) E 0 i = 0 :=
+  extend_apply' _ _ _ (by rintro ⟨j, rfl⟩; simp at hi)
 
 end Function

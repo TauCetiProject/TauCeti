@@ -57,6 +57,8 @@ translation, so it preserves `∫ ‖φ‖ ^ 2` for a translation-invariant meas
 * `LinearMap.schroedinger_eq_polarizedSchroedinger`: the half-form representation is the
   polarized one transported along `LinearMap.BilinMap.polarizationEquiv`.
 * `LinearMap.polarizedSchroedinger_inl`, `LinearMap.schroedinger_inl`: the centre acts by `ψ`.
+* `LinearMap.schroedinger_apply_neg`: parity `φ ↦ φ (-·)` conjugates the operator of `(t, w)`
+  into that of `(t, -w)`.
 * `LinearMap.isLocallyConstant_schroedinger_apply`,
   `LinearMap.hasCompactSupport_schroedinger_apply`: the operators preserve local
   constancy (for `ψ` locally constant) and compact support.
@@ -172,6 +174,15 @@ character `ψ`. -/
 theorem schroedinger_inl (t : C) :
     B.schroedinger ψ V (FactorSet.inl _ (ofAdd t)) = ψ t • LinearMap.id :=
   LinearMap.ext fun φ ↦ funext fun u ↦ by simp
+
+/-- Parity intertwines a Schrödinger operator with the operator having the opposite space
+coordinate, while leaving the central coordinate unchanged. -/
+theorem schroedinger_apply_neg
+    (p : (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension)
+    (φ : X → V) (u : X) :
+    B.schroedinger ψ V p φ (-u) =
+      B.schroedinger ψ V ⟨p.left, ofAdd (-p.right.toAdd)⟩ (fun x ↦ φ (-x)) u := by
+  simp [schroedinger_apply, add_comm]
 
 end HalfForm
 

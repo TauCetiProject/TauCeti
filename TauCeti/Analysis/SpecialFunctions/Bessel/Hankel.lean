@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Bessel.Y
+import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import TauCeti.Analysis.SpecialFunctions.Bessel.Basic
 
 /-!
@@ -31,6 +32,12 @@ solve Bessel's equation `z² w′′ + z w′ + (z² − ν²) w = 0` (DLMF 10.2
 * `Complex.differentiable_hankelH1_left`, `Complex.differentiable_hankelH2_left`: entire dependence
   on the order at nonzero argument.
 * `Complex.hankelH1_ode`, `Complex.hankelH2_ode`: Bessel's equation.
+* `Complex.analyticAt_cpow_neg_mul_hankelH1_const_mul`,
+  `Complex.hasDerivAt_cpow_neg_mul_hankelH1_const_mul`,
+  `Complex.cpow_neg_mul_hankelH1_const_mul_ode`: where `z` and `kz` lie in the slit plane,
+  `w(z) = z^{−ν} H⁽¹⁾_ν(kz)` is holomorphic, has derivative `−k z^{−ν} H⁽¹⁾_{ν+1}(kz)`
+  (DLMF 10.6.6) and solves `w′′ + ((2ν + 1)/z) w′ + k² w = 0` (DLMF 10.13.4), the radial equation
+  of the Helmholtz operator in dimension `2ν + 2`.
 * `Complex.hankelH1_sub_one_add_hankelH1_add_one`, `Complex.hankelH1_sub_one_sub_hankelH1_add_one`
   and their `H⁽²⁾` analogues: DLMF 10.6.1.
 * `Complex.besselJ_mul_deriv_hankelH1_sub`, `Complex.besselJ_mul_deriv_hankelH2_sub`,
@@ -38,8 +45,9 @@ solve Bessel's equation `z² w′′ + z w′ + (z² − ν²) w = 0` (DLMF 10.2
 
 ## References
 
-* *NIST Digital Library of Mathematical Functions*, §§10.2, 10.4–10.6,
-  <https://dlmf.nist.gov/10.4>, <https://dlmf.nist.gov/10.5>, <https://dlmf.nist.gov/10.6>.
+* *NIST Digital Library of Mathematical Functions*, §§10.2, 10.4–10.6 and 10.13,
+  <https://dlmf.nist.gov/10.4>, <https://dlmf.nist.gov/10.5>, <https://dlmf.nist.gov/10.6>,
+  <https://dlmf.nist.gov/10.13>.
 * N. M. Temme, *Special Functions*, Wiley, 1996, (9.5)–(9.9), pp. 222–226, and (9.16)–(9.18),
   p. 229.
 * N. N. Lebedev, *Special Functions and Their Applications*, Dover, 1972, (5.9.1)–(5.9.4),
@@ -161,8 +169,9 @@ theorem hankelH1_ode (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
       (z ^ 2 - ν ^ 2) * hankelH1 ν z = 0 := by
   have hH₁ := hasDerivAt_hankelH1' (ν + 1) hz
   rw [add_sub_cancel_right] at hH₁
-  exact bessel_ode_of_hasDerivAt
-    (eventually_of_mem (isOpen_slitPlane.mem_nhds hz) fun w hw => hasDerivAt_hankelH1 ν hw) hH₁
+  simpa only [one_mul] using bessel_ode_of_hasDerivAt (σ := 1)
+    (eventually_of_mem (isOpen_slitPlane.mem_nhds hz) fun w hw =>
+      by simpa only [one_mul] using hasDerivAt_hankelH1 ν hw) hH₁
 
 /-- Bessel's equation (DLMF 10.2.1) for `H⁽²⁾_ν` on the slit plane, for every order `ν`. -/
 theorem hankelH2_ode (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
@@ -170,8 +179,66 @@ theorem hankelH2_ode (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
       (z ^ 2 - ν ^ 2) * hankelH2 ν z = 0 := by
   have hH₁ := hasDerivAt_hankelH2' (ν + 1) hz
   rw [add_sub_cancel_right] at hH₁
-  exact bessel_ode_of_hasDerivAt
-    (eventually_of_mem (isOpen_slitPlane.mem_nhds hz) fun w hw => hasDerivAt_hankelH2 ν hw) hH₁
+  simpa only [one_mul] using bessel_ode_of_hasDerivAt (σ := 1)
+    (eventually_of_mem (isOpen_slitPlane.mem_nhds hz) fun w hw =>
+      by simpa only [one_mul] using hasDerivAt_hankelH2 ν hw) hH₁
+
+/-- `w(z) = z^{−ν} H⁽¹⁾_ν(kz)` is holomorphic wherever `z` and `kz` lie in the slit plane. -/
+theorem analyticAt_cpow_neg_mul_hankelH1_const_mul (ν : ℂ) {k z : ℂ} (hz : z ∈ slitPlane)
+    (hkz : k * z ∈ slitPlane) :
+    AnalyticAt ℂ (fun w ↦ w ^ (-ν) * hankelH1 ν (k * w)) z :=
+  (analyticAt_id.cpow analyticAt_const hz).mul
+    ((analyticOnNhd_hankelH1 ν _ hkz).comp (analyticAt_const.mul analyticAt_id))
+
+/-- The derivative of `w(z) = z^{−ν} H⁽¹⁾_ν(kz)`, wherever `z` and `kz` lie in the slit plane:
+`w′(z) = −k z^{−ν} H⁽¹⁾_{ν+1}(kz)` (DLMF 10.6.6 with a scaled argument). -/
+theorem hasDerivAt_cpow_neg_mul_hankelH1_const_mul (ν : ℂ) {k z : ℂ} (hz : z ∈ slitPlane)
+    (hkz : k * z ∈ slitPlane) :
+    HasDerivAt (fun w ↦ w ^ (-ν) * hankelH1 ν (k * w))
+      (-(k * (z ^ (-ν) * hankelH1 (ν + 1) (k * z)))) z := by
+  have hz0 := slitPlane_ne_zero hz
+  have hk0 : k ≠ 0 := left_ne_zero_of_mul (slitPlane_ne_zero hkz)
+  have hH := (hasDerivAt_hankelH1 ν hkz).comp z ((hasDerivAt_id z).const_mul k)
+  refine (((hasDerivAt_id z).cpow_const (c := -ν) hz).mul hH).congr_deriv ?_
+  simp only [id, Function.comp_apply]
+  rw [cpow_sub _ _ hz0, cpow_one]
+  field_simp
+  ring
+
+/-- The derivative of `z ↦ z^{−ν} H⁽¹⁾_{ν+1}(kz)`, the step from the first to the second
+derivative of `z^{−ν} H⁽¹⁾_ν(kz)`. -/
+private theorem hasDerivAt_cpow_neg_mul_hankelH1_add_one_const_mul (ν : ℂ) {k z : ℂ}
+    (hz : z ∈ slitPlane) (hkz : k * z ∈ slitPlane) :
+    HasDerivAt (fun w ↦ w ^ (-ν) * hankelH1 (ν + 1) (k * w))
+      (z ^ (-ν) * (k * hankelH1 ν (k * z) - (2 * ν + 1) / z * hankelH1 (ν + 1) (k * z))) z := by
+  have hz0 := slitPlane_ne_zero hz
+  have hk0 : k ≠ 0 := left_ne_zero_of_mul (slitPlane_ne_zero hkz)
+  have hH := (hasDerivAt_hankelH1' (ν + 1) hkz).comp z ((hasDerivAt_id z).const_mul k)
+  rw [add_sub_cancel_right] at hH
+  refine (((hasDerivAt_id z).cpow_const (c := -ν) hz).mul hH).congr_deriv ?_
+  simp only [id, Function.comp_apply]
+  rw [cpow_sub _ _ hz0, cpow_one]
+  field_simp
+  ring
+
+/-- **DLMF 10.13.4** for `H⁽¹⁾_ν`: wherever `z` and `kz` lie in the slit plane,
+`w(z) = z^{−ν} H⁽¹⁾_ν(kz)` solves `w′′ + ((2ν + 1)/z) w′ + k² w = 0`. For `ν = (d − 2)/2` this is
+the radial form of the Helmholtz equation `Δu + k²u = 0` in dimension `d`. -/
+theorem cpow_neg_mul_hankelH1_const_mul_ode (ν : ℂ) {k z : ℂ} (hz : z ∈ slitPlane)
+    (hkz : k * z ∈ slitPlane) :
+    deriv^[2] (fun w ↦ w ^ (-ν) * hankelH1 ν (k * w)) z +
+        (2 * ν + 1) / z * deriv (fun w ↦ w ^ (-ν) * hankelH1 ν (k * w)) z +
+      k ^ 2 * (z ^ (-ν) * hankelH1 ν (k * z)) = 0 := by
+  have hU : IsOpen {w : ℂ | w ∈ slitPlane ∧ k * w ∈ slitPlane} :=
+    isOpen_slitPlane.inter (isOpen_slitPlane.preimage (continuous_const.mul continuous_id))
+  have hd : deriv (fun w ↦ w ^ (-ν) * hankelH1 ν (k * w)) =ᶠ[𝓝 z]
+      fun w ↦ -k * (w ^ (-ν) * hankelH1 (ν + 1) (k * w)) := by
+    filter_upwards [hU.mem_nhds ⟨hz, hkz⟩] with w hw
+    rw [(hasDerivAt_cpow_neg_mul_hankelH1_const_mul ν hw.1 hw.2).deriv, neg_mul]
+  rw [Function.iterate_succ_apply, Function.iterate_one, hd.deriv_eq, hd.self_of_nhds,
+    ((hasDerivAt_cpow_neg_mul_hankelH1_add_one_const_mul ν hz hkz).const_mul (-k)).deriv]
+  field_simp [slitPlane_ne_zero hz]
+  ring
 
 /-- The first identity of DLMF 10.6.1 for `H⁽¹⁾_ν`. -/
 theorem hankelH1_sub_one_add_hankelH1_add_one (ν : ℂ) {z : ℂ} (hz : z ≠ 0) :

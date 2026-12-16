@@ -240,6 +240,12 @@ theorem rateFunction_nonneg (β h : ℝ) {m : ℝ} (hm : m ∈ Icc (-1) 1) :
   rw [rateFunction_def]
   linarith [le_pressure β h hm]
 
+/-- The rate function is continuous in the magnetisation. -/
+@[fun_prop]
+theorem continuous_rateFunction (β h : ℝ) : Continuous (rateFunction β h) := by
+  rw [funext (rateFunction_def β h)]
+  fun_prop
+
 /-- The rate function vanishes at `m ∈ [-1, 1]` exactly when `m` maximises `h m - f_β(m)` on
 `[-1, 1]`. -/
 theorem rateFunction_eq_zero_iff (β h : ℝ) {m : ℝ} (hm : m ∈ Icc (-1) 1) :

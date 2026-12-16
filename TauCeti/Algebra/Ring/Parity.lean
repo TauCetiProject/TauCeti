@@ -82,6 +82,12 @@ theorem neg_one_pow_add_one_choose_two (n : ℕ) :
 theorem mul_neg_one_pow_mul (z : α) (n : ℕ) (w : α) : z * ((-1) ^ n * w) = (-1) ^ n * (z * w) :=
   ((Commute.neg_one_right z).pow_right n).left_comm w
 
+/-- Two factors of `(-1) ^ b` and `(-1) ^ c` are absorbed by the sign `(-1) ^ (a + b + c)`. -/
+theorem neg_one_pow_mul_mul_eq {a b c : ℕ} (x y : α) :
+    (-1 : α) ^ a * (x * y) = (-1) ^ (a + b + c) * ((-1) ^ b * x) * ((-1) ^ c * y) := by
+  rw [add_assoc, pow_add, mul_assoc, mul_assoc, mul_assoc, mul_neg_one_pow_mul x,
+    ← mul_assoc ((-1 : α) ^ b), ← pow_add, neg_one_pow_mul_neg_one_pow_mul]
+
 /-- Multiplying by a power of `-1` preserves signs: `(-1)^n * μ = ±1` if and only if `μ = ±1`. -/
 theorem neg_one_pow_mul_eq_or_iff {μ : α} (n : ℕ) :
     (-1 : α) ^ n * μ = 1 ∨ (-1 : α) ^ n * μ = -1 ↔ μ = 1 ∨ μ = -1 := by

@@ -120,6 +120,20 @@ theorem mul_def (f g : Isometry L L) : f * g = g.trans f := (rfl)
 
 theorem inv_def (f : Isometry L L) : f⁻¹ = f.symm := (rfl)
 
+/-- The rational linear equivalence underlying a product `f * g` of self-isometries is the
+equivalence underlying `g` followed by the one underlying `f`. This is not a simp lemma: the
+simp normal form of a product applied to a vector is `f (g x)`, as in `mul_apply`. -/
+theorem toLinearEquiv_mul (f g : Isometry L L) :
+    ((f * g : Isometry L L) : V ≃ₗ[ℚ] V) = (g : V ≃ₗ[ℚ] V).trans (f : V ≃ₗ[ℚ] V) := by
+  rw [mul_def, toLinearEquiv_trans]
+
+/-- The rational linear equivalence underlying the inverse of a self-isometry is the inverse of
+the underlying equivalence. This is not a simp lemma: the simp normal form of the inverse
+applied to a vector is `f.symm x`, as in `inv_apply`. -/
+theorem toLinearEquiv_inv (f : Isometry L L) :
+    ((f⁻¹ : Isometry L L) : V ≃ₗ[ℚ] V) = (f : V ≃ₗ[ℚ] V).symm := by
+  rw [inv_def, toLinearEquiv_symm]
+
 @[simp]
 theorem one_apply (x : V) : (1 : Isometry L L) x = x := refl_apply L x
 

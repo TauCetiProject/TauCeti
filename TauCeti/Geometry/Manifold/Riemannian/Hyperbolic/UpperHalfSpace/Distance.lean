@@ -41,6 +41,8 @@ hyperbolic distance, for instance for Dirichlet domains.
   not decrease height is `1`-Lipschitz for the hyperbolic distances.
 * `TauCeti.UpperHalfSpace.dist_eq`: `dist p q = 2 arsinh (‖p - q‖ / (2 √(s t)))`.
 * `TauCeti.UpperHalfSpace.cosh_dist`: `cosh (dist p q) = 1 + ‖p - q‖² / (2 s t)`.
+* `TauCeti.UpperHalfSpace.dist_eq_dist_iff_height_mul_dist_sq_eq`: `dist x p = dist x q` holds
+  exactly when `height q * ‖x - p‖² = height p * ‖x - q‖²` in `WithLp 2 (E × ℝ)`.
 * `TauCeti.UpperHalfSpace.dist_of_fst_eq`: on a vertical line, `dist p q = |log t - log s|`.
 
 ## Implementation notes
@@ -298,6 +300,21 @@ theorem cosh_dist (p q : UpperHalfSpace E) :
   rw [dist_eq, cosh_two_mul, cosh_sq', sinh_arsinh, div_pow, mul_pow, sq_sqrt (by positivity)]
   field_simp
   ring
+
+/-- A point `x` of the upper half-space is at equal hyperbolic distance from `p` and `q` exactly
+when `height q * ‖x - p‖² = height p * ‖x - q‖²` for the Euclidean distance of `E × ℝ`. -/
+theorem dist_eq_dist_iff_height_mul_dist_sq_eq {p q : UpperHalfSpace E} (x : UpperHalfSpace E) :
+    dist x p = dist x q ↔
+      height q * dist (x : WithLp 2 (E × ℝ)) p ^ 2 =
+        height p * dist (x : WithLp 2 (E × ℝ)) q ^ 2 := by
+  have hx := height_pos x
+  have hp := height_pos p
+  have hq := height_pos q
+  rw [← cosh_injOn.eq_iff (Set.mem_Ici.2 dist_nonneg) (Set.mem_Ici.2 dist_nonneg), cosh_dist,
+    cosh_dist, add_right_inj, div_eq_div_iff (by positivity) (by positivity)]
+  constructor <;> intro h
+  · exact mul_left_cancel₀ (by positivity : 2 * height x ≠ 0) (by linear_combination h)
+  · linear_combination 2 * height x * h
 
 /-- On a vertical line the hyperbolic distance is the distance of the logarithms of the heights:
 `dist (x, s) (x, t) = |log t - log s|`. -/

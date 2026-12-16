@@ -22,6 +22,8 @@ all of which a construction transporting a group of matrices along a change of s
 
 ## Main results
 
+* `Matrix.GeneralLinearGroup.map_eq_unitsMap`: `map f` is `Units.map` of `f.mapMatrix`, the form
+  of lemmas stated for semiring homomorphisms.
 * `Matrix.GeneralLinearGroup.piEquiv_apply_eq_map_eval`: a component of a matrix over a product
   is its image under evaluation.
 * `Matrix.GeneralLinearGroup.piEquiv_mapEquiv_apply_eq_map` and
@@ -70,6 +72,23 @@ public section
 namespace Matrix.GeneralLinearGroup
 
 variable {n R S : Type*} [DecidableEq n] [Fintype n] [CommRing R] [CommRing S]
+
+/-- Change of scalars `map f` is `Units.map` of the entrywise ring hom `f.mapMatrix`; this lets a
+lemma stated with `Units.map`, such as `map_inverseTranspose`, be applied to `map f`. -/
+theorem map_eq_unitsMap (f : R →+* S) :
+    map (n := n) f = Units.map (MonoidHom.ofClass (f.mapMatrix (m := n))) := rfl
+
+/-- After change of scalars along `f`, the matrix of `g` factors as `F (F⁻¹ g)` for any `F`. -/
+theorem map_val_eq_mul_inv_mul (F : GL n S) (f : R →+* S) (g : GL n R) :
+    (g : Matrix n n R).map f = (F : Matrix n n S) * ((F⁻¹ * map f g : GL n S) : Matrix n n S) := by
+  rw [← Units.val_mul, mul_inv_cancel_left, val_map_apply]
+
+/-- The entry `(i, j)` of `F g`, `g` read along `f`, is the coordinate `i` of `F` applied to the
+column `j` of `g` read along `f`. -/
+theorem mul_map_apply (F : GL n S) (f : R →+* S) (g : GL n R) (i j : n) :
+    ((F * map f g : GL n S) : Matrix n n S) i j =
+      ((F : Matrix n n S) *ᵥ (f ∘ (g : Matrix n n R).col j)) i := by
+  rw [← col_map, ← val_map_apply, ← col_mul_eq_mulVec_col, col_apply, Units.val_mul]
 
 /-- The component of an invertible matrix over a product of rings is its image under the
 corresponding evaluation homomorphism. -/
@@ -247,9 +266,10 @@ theorem map_det_ker_map_quotientMk [Nonempty n] (I : Ideal R) :
   · rintro _ ⟨g, hg, rfl⟩
     rw [MonoidHom.mem_ker, ← GeneralLinearGroup.map_det, MonoidHom.mem_ker.mp hg, map_one]
   · let i : n := Classical.arbitrary n
-    refine ⟨TauCeti.diagGL (Pi.mulSingle i u), ?_, by
+    refine ⟨Matrix.GeneralLinearGroup.diagonal (Pi.mulSingle i u), ?_, by
       rw [TauCeti.det_diagGL, Fintype.prod_pi_mulSingle' i]⟩
-    rw [SetLike.mem_coe, MonoidHom.mem_ker, TauCeti.map_diagGL, ← map_one TauCeti.diagGL]
+    rw [SetLike.mem_coe, MonoidHom.mem_ker, TauCeti.map_diagGL,
+        ← map_one Matrix.GeneralLinearGroup.diagonal]
     congr 1
     funext j
     rcases eq_or_ne j i with rfl | hj

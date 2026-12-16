@@ -60,7 +60,7 @@ theorem sq_mem_unitFiltration_two_mul (h2 : (2 : K) ≠ 0) {i : ℕ}
     refine ((valuation K).map_add _ _).trans (max_le ?_ ?_)
     · rw [map_mul, show valuation K (2 : K) = _ from valuation_natCast_eq_pow hπ 2 h2]
       exact (mul_le_mul' le_rfl hz).trans <| (pow_add _ _ _).symm.trans_le <|
-        pow_le_pow_right_of_le_one' hπ1.le (by omega)
+        pow_le_pow_right_of_le_one hπ1.le (by omega)
     · rw [map_pow, show 2 * i = i * 2 by ring, pow_mul]
       exact pow_le_pow_left₀ zero_le hz 2
 
@@ -79,7 +79,7 @@ theorem mem_unitFiltration_of_sq_mem_two_mul (h2 : (2 : K) ≠ 0) {i : ℕ}
     by_contra! hgt
     have hlt2 : valuation K (2 : K) < valuation K ((z : K) - 1) := by
       rw [show valuation K (2 : K) = _ from valuation_natCast_eq_pow hπ 2 h2]
-      exact (pow_le_pow_right_of_le_one' (Valuation.integer.v_irreducible_lt_one hπ).le hi).trans_lt
+      exact (pow_le_pow_right_of_le_one (Valuation.integer.v_irreducible_lt_one hπ).le hi).trans_lt
         hgt
     have hplus : valuation K ((z : K) + 1) = valuation K ((z : K) - 1) := by
       rw [show (z : K) + 1 = ((z : K) - 1) + 2 by ring, (valuation K).map_add_eq_of_lt_left hlt2]
@@ -114,9 +114,9 @@ theorem mem_or_neg_mem_unitFiltration_succ_of_sq_mem (h2 : (2 : K) ≠ 0) {w : K
   have hδ0 : δ ≠ 0 := fun h0 ↦ hwnot (by simp [show (w : K) - 1 = 0 from congrArg Subtype.val h0])
   obtain ⟨ρ, hδv⟩ := exists_valuation_eq_pow_irreducible (valuation K) hδ0 hπ
   dsimp only [δ] at hδv
-  have hρle : ρ ≤ e := not_lt.mp fun hρgt ↦ hwnot (hδv ▸ pow_le_pow_right_of_le_one' hπ1.le hρgt)
+  have hρle : ρ ≤ e := not_lt.mp fun hρgt ↦ hwnot (hδv ▸ pow_le_pow_right_of_le_one hπ1.le hρgt)
   have hw_ge_e : valuation K (π : K) ^ e ≤ valuation K ((w : K) - 1) :=
-    hδv ▸ pow_le_pow_right_of_le_one' hπ1.le hρle
+    hδv ▸ pow_le_pow_right_of_le_one hπ1.le hρle
   rw [show ((w ^ 2 : Kˣ) : K) - 1 = ((w : K) - 1) * ((w : K) + 1) by push_cast; ring, map_mul]
     at hw
   rw [show ((-w : Kˣ) : K) - 1 = -((w : K) + 1) by push_cast; ring, Valuation.map_neg]
@@ -194,7 +194,7 @@ theorem relIndex_unitFiltration_ker_unitFiltrationSquareCosetHom (h2 : (2 : K) �
   have hneg1_mem : (-1 : Kˣ) ∈ unitFiltration K (e - k) := by
     rw [mem_unitFiltration_iff_valuation_sub_one_le (by omega) hπ, coe_neg_one_sub_one,
       Valuation.map_neg, hv2]
-    exact pow_le_pow_right_of_le_one' hπ1.le (Nat.sub_le e k)
+    exact pow_le_pow_right_of_le_one hπ1.le (Nat.sub_le e k)
   let negOne : (unitFiltrationSquareCosetHom h2 k).ker := ⟨⟨-1, hneg1_mem⟩, by
     simp [QuotientGroup.eq_one_iff, Subgroup.mem_subgroupOf]⟩
   rw [Subgroup.relIndex, Subgroup.index_eq_two_iff_exists_notMem_and]

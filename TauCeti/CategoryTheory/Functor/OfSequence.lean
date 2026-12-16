@@ -10,7 +10,9 @@ public import Mathlib.CategoryTheory.Functor.OfSequence
 /-!
 # Successor transitions of sequence functors
 
-A transition ending at `n + 1` splits into the transition to `n` and the last arrow.
+A transition ending at `n + 1` splits into the transition to `n` and the last arrow. A functor
+carries the transitions of a sequence functor to those of the image sequence
+(`CategoryTheory.Functor.map_ofSequence_map`).
 -/
 
 public section
@@ -24,5 +26,18 @@ theorem ofSequence_map_homOfLE_le_succ (f : ∀ n, X n ⟶ X (n + 1)) {i n : ℕ
     (ofSequence f).map (homOfLE (h.trans (Nat.le_succ n))) =
       (ofSequence f).map (homOfLE h) ≫ f n := by
   rw [← homOfLE_comp h (Nat.le_succ n), Functor.map_comp, ofSequence_map_homOfLE_succ]
+
+/-- A functor carries the transitions of `Functor.ofSequence f` to those of the sequence functor
+of the image arrows. -/
+theorem map_ofSequence_map {D : Type*} [Category* D] (F : C ⥤ D) (f : ∀ n, X n ⟶ X (n + 1))
+    {i j : ℕ} (φ : i ⟶ j) :
+    F.map ((ofSequence f).map φ) = (ofSequence fun n ↦ F.map (f n)).map φ := by
+  suffices ∀ (j : ℕ) (h : i ≤ j), F.map ((ofSequence f).map (homOfLE h)) =
+      (ofSequence fun n ↦ F.map (f n)).map (homOfLE h) from this j (leOfHom φ)
+  intro j h
+  induction j, h using Nat.le_induction with
+  | base => simp
+  | succ j h ih =>
+    rw [ofSequence_map_homOfLE_le_succ _ h, F.map_comp, ih, ofSequence_map_homOfLE_le_succ _ h]
 
 end CategoryTheory.Functor

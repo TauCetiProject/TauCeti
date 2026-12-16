@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.MetricSpace.Contracting
+public import Mathlib.Topology.MetricSpace.Thickening
 
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Data.Fintype.Order
+import TauCeti.Topology.MetricSpace.HausdorffDistance
 
 /-!
 # Iterated function systems and their attractors
@@ -34,7 +36,9 @@ has diameter at most `F.wordRatio w` times the diameter of the set
 (`TauCeti.IFS.ediam_wordMap_image_le`, `TauCeti.IFS.diam_wordMap_image_le`). A fixed point of
 one of the maps lies in every attractor (`TauCeti.IFS.IsAttractor.mem_of_isFixedPt`), and for
 finitely many maps the images of a point of an attractor under all words are dense in it
-(`TauCeti.IFS.IsAttractor.closure_range_wordMap`).
+(`TauCeti.IFS.IsAttractor.closure_range_wordMap`). If the `δ`-thickenings of the images of an
+attractor are pairwise disjoint, then a set of extended diameter less than `δ` meets the attractor
+inside one image (`TauCeti.IFS.IsAttractor.exists_inter_subset_image`).
 An empty index type has no attractor (`TauCeti.IFS.not_isAttractor_of_isEmpty`), and a singleton
 is an attractor exactly when its point is fixed by every map
 (`TauCeti.IFS.isAttractor_singleton_iff`).
@@ -170,6 +174,22 @@ theorem wordMap_append (v w : List ι) : F.wordMap (v ++ w) = F.wordMap v ∘ F.
   | nil => simp
   | cons i v ih => simp [ih, comp_assoc]
 
+/-- A set preserved by every map of the system is preserved by every word. -/
+theorem mapsTo_wordMap {s : Set X} (hs : ∀ i, MapsTo (F i) s s) (w : List ι) :
+    MapsTo (F.wordMap w) s s := by
+  induction w with
+  | nil => rw [wordMap_nil]; exact mapsTo_id _
+  | cons i w ih => rw [wordMap_cons]; exact (hs i).comp ih
+
+/-- A fixed point of a map is fixed by every constant word in that map. -/
+theorem isFixedPt_wordMap_replicate {i : ι} {x : X} (hx : IsFixedPt (F i) x) (m : ℕ) :
+    IsFixedPt (F.wordMap (List.replicate m i)) x := by
+  induction m with
+  | zero => simp [IsFixedPt]
+  | succ m ih =>
+    rw [List.replicate_succ, wordMap_cons]
+    exact hx.comp ih
+
 @[simp]
 theorem wordRatio_nil : F.wordRatio [] = 1 :=
   (rfl)
@@ -196,7 +216,7 @@ theorem wordRatio_pos (w : List ι) : 0 < F.wordRatio w := by
 theorem wordRatio_le_one (w : List ι) : F.wordRatio w ≤ 1 := by
   induction w with
   | nil => simp
-  | cons i w ih => simpa using mul_le_one' (F.ratio_le_one i) ih
+  | cons i w ih => simpa using mul_le_one (F.ratio_le_one i) ih
 
 /-- The ratio of a word of length `n` is at most the `n`-th power of the largest ratio. -/
 theorem wordRatio_le_maxRatio_pow (w : List ι) : F.wordRatio w ≤ F.maxRatio ^ w.length := by
@@ -302,12 +322,45 @@ theorem image_subset (hK : F.IsAttractor K) (i : ι) : F i '' K ⊆ K := by
 theorem mapsTo (hK : F.IsAttractor K) (i : ι) : MapsTo (F i) K K :=
   mapsTo_iff_image_subset.2 (hK.image_subset i)
 
-theorem wordMap_image_subset (hK : F.IsAttractor K) (w : List ι) : F.wordMap w '' K ⊆ K := by
-  induction w with
-  | nil => simp
-  | cons i w ih =>
-    rw [wordMap_cons, image_comp]
-    exact (image_mono ih).trans (hK.image_subset i)
+/-- If the `δ`-thickenings of the images `F i '' K` of an attractor `K` are pairwise disjoint,
+then every set of extended diameter less than `δ` meets `K` inside one image `F i '' K`. -/
+theorem exists_inter_subset_image (hK : F.IsAttractor K) {δ : ℝ}
+    (hδ : Pairwise fun i j ↦ Disjoint (thickening δ (F i '' K)) (thickening δ (F j '' K)))
+    {t : Set X} (ht : ediam t < ENNReal.ofReal δ) : ∃ i, t ∩ K ⊆ F i '' K := by
+  have hδ₀ : 0 < δ := ENNReal.ofReal_pos.1 (pos_of_gt ht)
+  have hmem (y : X) (hy : y ∈ K) : ∃ i, y ∈ F i '' K := mem_iUnion.1 (hK.iUnion_image_eq.ge hy)
+  rcases (t ∩ K).eq_empty_or_nonempty with h | ⟨x, hxt, hxK⟩
+  · obtain ⟨i⟩ := hK.nonempty_index
+    exact ⟨i, by simp [h]⟩
+  obtain ⟨i, hxi⟩ := hmem x hxK
+  refine ⟨i, fun y ⟨hyt, hyK⟩ ↦ ?_⟩
+  obtain ⟨j, hyj⟩ := hmem y hyK
+  obtain rfl | hji := eq_or_ne j i
+  · exact hyj
+  exact (disjoint_left.1 (hδ hji) (self_subset_thickening hδ₀ _ hyj)
+    ((mem_thickening_iff_exists_edist_lt _ y).2
+      ⟨x, hxi, (edist_le_ediam_of_mem hyt hxt).trans_lt ht⟩)).elim
+
+/-- The image of an attractor under any word is contained in the attractor. -/
+theorem wordMap_image_subset (hK : F.IsAttractor K) (w : List ι) : F.wordMap w '' K ⊆ K :=
+  (F.mapsTo_wordMap hK.mapsTo w).image_subset
+
+/-- An attractor lies in every nonempty closed set preserved by all maps of the system. -/
+theorem subset_of_isClosed (hK : F.IsAttractor K) {s : Set X} (hs : IsClosed s)
+    (hne : s.Nonempty) (hinv : ∀ i, MapsTo (F i) s s) : K ⊆ s := by
+  -- A positive maximum distance to `s` would strictly decrease from a preimage.
+  obtain ⟨x, hx, hmax⟩ := hK.isCompact.exists_isMaxOn hK.nonempty
+    (continuous_infDist_pt s).continuousOn
+  obtain ⟨i, y, hy, rfl⟩ := mem_iUnion.1 (hK.iUnion_image_eq.ge hx)
+  intro z hz
+  by_contra hzs
+  have hpos := ((hs.notMem_iff_infDist_pos hne).1 hzs).trans_le (hmax hz)
+  have hlt : (F.ratio i : ℝ) < 1 := by exact_mod_cast F.ratio_lt_one i
+  exact (lt_irrefl (infDist (F i y) s)) <| calc
+    infDist (F i y) s ≤ F.ratio i * infDist y s :=
+      (F.lipschitz i).infDist_le_mul_infDist_of_mapsTo (hinv i) hne y
+    _ ≤ F.ratio i * infDist (F i y) s := mul_le_mul_of_nonneg_left (hmax hy) (F.ratio i).coe_nonneg
+    _ < infDist (F i y) s := mul_lt_of_lt_one_left hpos hlt
 
 /-- Every point of an attractor lies in the image of the attractor under some word of each given
 length. -/

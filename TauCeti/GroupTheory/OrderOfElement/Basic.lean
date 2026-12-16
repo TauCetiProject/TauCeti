@@ -74,6 +74,7 @@ the least positive power of `g` lying in `K`; otherwise `d = 0` and `g ^ d = 1`.
   image of `g` in a quotient `G ⧸ K` divides `n` exactly when `g ^ n ∈ K`.
 * `Subgroup.mem_of_pow_mem_of_coprime_index`, and its additive counterpart: a normal subgroup
   contains `g` as soon as it contains a power of `g` with exponent coprime to its index.
+* `TauCeti.finite_of_powers_eq_top`: a group generated as a monoid by one element is finite.
 * `TauCeti.bijective_pow_of_prime_natCard`: in a group of prime order `p`, the powers
   `j ↦ g ^ j.val` (`j : Fin p`) of any non-identity element `g` enumerate the group.
 * `Subgroup.eq_top_of_natCard_dvd_lcm_orderOf`, `AddSubgroup.eq_top_of_natCard_dvd_lcm_addOrderOf`:
@@ -486,6 +487,14 @@ theorem mem_normalizer_zpowers_of_mul_mul_inv_eq_pow (ht : IsOfFinOrder t)
     rw [hx', ← conj_zpow, inv_inv, hinv, zpow_mul, zpow_natCast]
 
 end Conj
+
+/-- A group generated as a monoid by one element `σ` is finite: `σ⁻¹` is a power of `σ`. -/
+theorem finite_of_powers_eq_top {G : Type*} [Group G] {σ : G} (hσ : Submonoid.powers σ = ⊤) :
+    Finite G := by
+  obtain ⟨n, hn⟩ := (Submonoid.mem_powers_iff σ⁻¹ σ).mp (hσ ▸ Submonoid.mem_top _)
+  have : Finite (Submonoid.powers σ) := (isOfFinOrder_iff_pow_eq_one.mpr
+    ⟨n + 1, n.succ_pos, by rw [pow_succ, hn, inv_mul_cancel]⟩).finite_powers
+  exact .of_surjective Subtype.val fun g ↦ ⟨⟨g, hσ ▸ Submonoid.mem_top g⟩, rfl⟩
 
 /-- In a group of prime order `p`, the powers `g ^ j` for `j : Fin p` of any non-identity element
 `g` enumerate the group. -/

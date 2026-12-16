@@ -37,20 +37,14 @@ theorem adjoinRoot_root_mul_root (d b : R) :
   simp only [Algebra.smul_def, AdjoinRoot.algebraMap_eq, map_neg, mul_one]
   linear_combination h
 
-/-- The generator `ω` of the quadratic algebra with coefficients `-d` and `-b`
-annihilates the polynomial `X² + bX + d`. -/
-theorem aeval_omega_quadratic (d b : R) :
-    aeval (omega : _root_.QuadraticAlgebra R (-d) (-b)) (X ^ 2 + C b * X + C d) = 0 := by
-  simp only [aeval_def, eval₂_add, eval₂_mul, eval₂_X, eval₂_C, sq,
-    omega_mul_omega_eq_algebraMap, map_neg]
-  ring
-
 /-- The quadratic algebra with relation `ω² + bω + d = 0` is the quotient by that relation. -/
 noncomputable def equivAdjoinRoot (d b : R) :
     _root_.QuadraticAlgebra R (-d) (-b) ≃ₐ[R] AdjoinRoot (X ^ 2 + C b * X + C d) :=
   AlgEquiv.ofAlgHom (lift ⟨AdjoinRoot.root _, adjoinRoot_root_mul_root d b⟩)
     (AdjoinRoot.liftAlgHom _ (Algebra.ofId R _) omega (by
-      simpa only [Algebra.toRingHom_ofId, ← aeval_def] using aeval_omega_quadratic d b))
+      -- Mathlib's `QuadraticAlgebra.aeval_omega_eq_zero`, with signs normalized.
+      simpa only [Algebra.toRingHom_ofId, ← aeval_def, map_neg, neg_mul, sub_neg_eq_add] using
+        aeval_omega_eq_zero (-d) (-b)))
     (AdjoinRoot.algHom_ext (by
       simp only [AlgHom.comp_apply, AdjoinRoot.liftAlgHom_root, lift_omega, AlgHom.id_apply]))
     (_root_.QuadraticAlgebra.algHom_ext (by
