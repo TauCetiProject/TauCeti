@@ -61,7 +61,9 @@ range, so the value is a `dite` rather than a plain application.
 * `Fin.iterate_finRotate_apply`: the same for the iterates `(finRotate n)^[k]`.
 * `Fin.forall_iff_forall_mod`: a statement about every `i : Fin n` is one about every `i % n`,
   `i : ℕ`.
-* `Fin.finRotate_pow_apply_zero`: the `k`-th power of `finRotate (n + 1)` sends `0` to `k`.
+* `Fin.finRotate_pow_apply_zero`: the `k`-th power of `finRotate (n + 1)` sends `0` to `k`;
+  so a function invariant under `finRotate n` is constant
+  (`Fin.apply_eq_apply_of_forall_apply_finRotate_eq`).
 * `Fin.coe_finRotate_pow_rev_lt_iff`: reversal followed by rotation by `n` keeps the first `n`
   indices of `Fin (n + m)` among themselves.
 * `Fin.coe_finRotate_eq_ite`: the value of `finRotate n` on any `Fin n`, with wrap-around
@@ -528,6 +530,18 @@ theorem finRotate_pow_apply_zero {n : ℕ} (k : Fin (n + 1)) :
     (finRotate (n + 1) ^ (k : ℕ)) 0 = k := by
   ext
   rw [coe_finRotate_pow, val_zero, zero_add, Nat.mod_eq_of_lt k.isLt]
+
+/-- A function on `Fin n` that is invariant under the cyclic rotation `finRotate n` is constant. -/
+theorem apply_eq_apply_of_forall_apply_finRotate_eq {α : Type*} {n : ℕ} {x : Fin n → α}
+    (h : ∀ i, x (finRotate n i) = x i) (i j : Fin n) : x i = x j := by
+  cases n with
+  | zero => exact i.elim0
+  | succ n =>
+    have hpow (k : ℕ) : x ((finRotate (n + 1) ^ k) 0) = x 0 := by
+      induction k with
+      | zero => rfl
+      | succ k ih => rw [pow_succ', Equiv.Perm.mul_apply, h, ih]
+    rw [← finRotate_pow_apply_zero i, ← finRotate_pow_apply_zero j, hpow, hpow]
 
 /-- Reversing `Fin (n + m)` and then rotating by `n` sends `a` to `n - 1 - a` modulo `n + m`.
 This keeps the two blocks `0, …, n - 1` and `n, …, n + m - 1` in place. -/
