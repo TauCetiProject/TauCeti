@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
-public import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 
 /-!
@@ -65,12 +64,8 @@ theorem comp_adjoint_eq_iff {A B : F →ₗ[𝕜] G} {L : Submodule 𝕜 F} (hAB
     B ∘ₗ B.adjoint =
         (A ∘ₗ L.starProjection.toLinearMap) ∘ₗ (A ∘ₗ L.starProjection.toLinearMap).adjoint ↔
       B = A ∘ₗ L.starProjection.toLinearMap := by
-  rw [hAB.comp_adjoint_eq_add, add_eq_left, ← sub_eq_zero (a := B)]
-  set C := B - A ∘ₗ L.starProjection.toLinearMap
-  refine ⟨fun hC ↦ ?_, fun hC ↦ by rw [hC, zero_comp]⟩
-  -- `C C† = 0` forces `‖C† x‖² = ⟪x, C C† x⟫ = 0`, so `C† = 0` and `C = 0`.
-  have hC' : C.adjoint = 0 := LinearMap.ext fun x ↦ inner_self_eq_zero.1 <| by
-    rw [adjoint_inner_left, ← comp_apply, hC, LinearMap.zero_apply, inner_zero_right]
-  rw [← adjoint_adjoint C, hC', map_zero]
+  -- `C C†` has the same range as `C = B - A P_L`, so one vanishes exactly when the other does.
+  rw [hAB.comp_adjoint_eq_add, add_eq_left, ← range_eq_bot, range_self_comp_adjoint,
+    range_eq_bot, sub_eq_zero]
 
 end Set.EqOn

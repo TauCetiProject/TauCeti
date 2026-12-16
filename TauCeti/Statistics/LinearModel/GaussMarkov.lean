@@ -9,7 +9,6 @@ public import TauCeti.Analysis.InnerProductSpace.LeastSquares.Basic
 public import TauCeti.Statistics.LinearModel.Aitken
 import TauCeti.Analysis.InnerProductSpace.Adjoint
 import TauCeti.Analysis.InnerProductSpace.LeastSquares.Estimable
-import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.Analysis.InnerProductSpace.Projection.CompAdjoint
 import TauCeti.Probability.Moments.Covariance.Basic
 
@@ -224,7 +223,8 @@ theorem covariance_inner_adjoint_isLeastSquares_of_adjoint_apply_eq [IsProbabili
 /-- **The covariance operator of the least-squares solution.** Let `Y = X β + ε` with `ε` white
 noise of variance `σ²`, let `bh` be almost surely a least-squares solution for `Y`, and let `T` be
 the inverse of `X† X`, which exists exactly when `X` is injective. Then `bh - β` is centred with
-covariance operator `σ² T`. In particular `bh` is unbiased for `β`. -/
+covariance operator `σ² T`. When `P` is a probability measure, `bh` is therefore unbiased for
+`β`. -/
 theorem isLeastSquares_sub (h : IsCenteredWithCovariance ε (σ ^ 2 • LinearMap.id) P)
     (hbh : ∀ᵐ ω ∂P, X.IsLeastSquares (X β + ε ω) (bh ω)) {T : E →ₗ[ℝ] E}
     (hT : T ∘ₗ X.adjoint ∘ₗ X = LinearMap.id) :
