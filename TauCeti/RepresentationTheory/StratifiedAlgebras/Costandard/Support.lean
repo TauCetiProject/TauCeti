@@ -49,7 +49,7 @@ theorem le_range_costandardι_iff_jordanHolderMultiplicity (p : Submodule R (E i
     p ≤ LinearMap.range (costandardι E i).hom ↔
       ∀ j, jordanHolderMultiplicity R p (L j) ≠ 0 → j ≤ i := by
   simp only [costandardι_hom, Submodule.range_subtype]
-  exact le_cotraceFamily_iff_jordanHolderMultiplicity {j | j ≤ i} hL hι (E i) p
+  exact Set.le_cotraceFamily_iff_jordanHolderMultiplicity {j | j ≤ i} hL hι (E i) p
 
 include hL hι in
 /-- For a map to the ambient module it suffices to test the composition factors of its image.
@@ -88,7 +88,7 @@ include hL in
 /-- On the lower support category, a finite-length module maps nontrivially to the
 costandard exactly when the simple at its label occurs as a composition factor.
 At excluded labels, the images of the listed simples need only be essential. -/
-theorem jordanHolderMultiplicity_ne_zero_iff_exists_costandard_hom
+theorem jordanHolderMultiplicity_ne_zero_iff_exists_costandard_hom_ne_zero
     (hess : ∀ j hj, IsEssential (LinearMap.range (ι j hj).hom)) [Simple (L i)]
     {u : L i ⟶ E i} (hu : IsInjectiveEnvelope u.hom)
     {M : ModuleCat.{v} R} [IsNoetherian R M] [IsArtinian R M]

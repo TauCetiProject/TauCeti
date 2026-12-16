@@ -26,9 +26,9 @@ a partial list of simple modules or to a family with repetitions.
 
 public section
 
-open CategoryTheory
+open CategoryTheory TauCeti
 
-namespace TauCeti
+namespace Set
 
 universe u v w
 
@@ -69,6 +69,6 @@ theorem le_cotraceFamily_iff_jordanHolderMultiplicity (p : Submodule R M)
   let F := fun j : {j // j ∉ s} ↦ E j
   have : ∀ j, Injective (F j) := fun j ↦ (hι j j.property).injective_obj
   exact (Module.le_cotraceFamily_iff_leftOrthogonal F M p).trans
-    (leftOrthogonal_iff_jordanHolderMultiplicity s hL hι (ModuleCat.of R p))
+    (s.leftOrthogonal_iff_jordanHolderMultiplicity hL hι (ModuleCat.of R p))
 
-end TauCeti
+end Set
