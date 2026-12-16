@@ -214,13 +214,6 @@ private theorem norm_jacobiTheta_two_mul_frickeGL_smul_pow (k : ℕ) (z : ℍ) :
   push_cast
   ring_nf
 
-/-- The Fricke matrix of level `4` is `S · diag(4, 1)`. -/
-private theorem frickeGL_four_eq_mapGL_S_mul_scaleGL :
-    frickeGL ℝ 4 = mapGL ℝ ModularGroup.S * scaleGL 4 := by
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [coe_frickeGL, ModularGroup.S, Matrix.mul_apply, Fin.sum_univ_two]
-
 /-- **Cusp quotients of `W₄ f`.** For `A ∈ SL(2, ℤ)`, write `W A = B u` with `B ∈ SL(2, ℤ)` and
 `u` upper triangular. Then the cusp quotient of `W₄ f` at `A` is a constant multiple of the cusp
 quotient of `f` at `B`, evaluated at `u z`. -/
@@ -233,7 +226,7 @@ private theorem exists_norm_frickeSlash_smul_div (f : ℍ → ℂ) (A : SL(2, �
   set u := (mapGL ℝ δ)⁻¹ * (scaleGL 4 * mapGL ℝ A) with hu_def
   have hu : u 1 0 = 0 := (A.scaled_cusp_upperTriangular δ ha hc).2.1
   have hWA : frickeGL ℝ 4 * mapGL ℝ A = mapGL ℝ (ModularGroup.S * δ) * u := by
-    rw [hu_def, map_mul, frickeGL_four_eq_mapGL_S_mul_scaleGL]
+    rw [hu_def, map_mul, frickeGL_eq_mapGL_S_mul_scaleGL]
     group
   set B := ModularGroup.S * δ
   have hdet : (u.det : ℝ) = 4 := by
