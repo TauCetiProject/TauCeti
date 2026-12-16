@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.Polynomial.Cyclotomic.TaylorProduct.Graded
 import Mathlib.Data.Nat.Factorial.NatCast
 import TauCeti.Algebra.Regular.Basic
 import TauCeti.Algebra.Regular.NatCast
+import TauCeti.Data.Nat.Cast.IsUnit
 
 /-!
 # The graded Taylor map and the rational Taylor isomorphism
@@ -227,12 +228,12 @@ theorem gradedIota_surjective {N : ℕ} (hN : IsUnit (N.factorial : R)) :
   -- `D_{m,N/m}` divides `N! ^ (2 (N / m))`, so it is a unit of `R` and of `A_m(R)`.
   have hD (m : {m : ℕ+ // (m : ℕ) ∣ N}) :
       IsUnit (leadingTaylorFactor m (N / m) : AdjoinRoot (cyclotomic (m : ℕ) R)) := by
-    refine isUnit_of_dvd_unit ?_ ((hN.map (algebraMap R _)).pow (2 * (N / m)))
-    rw [map_natCast, ← Nat.cast_pow]
-    exact Nat.cast_dvd_cast (leadingTaylorFactor_div_dvd_factorial_pow m N)
+    simpa only [map_natCast] using ((hN.natCast_pow _).natCast_of_dvd
+      (leadingTaylorFactor_div_dvd_factorial_pow m N)).map
+        (algebraMap R (AdjoinRoot (cyclotomic (m : ℕ) R)))
   intro b
   obtain ⟨y, hy⟩ := simultaneousRemainder_surjective
-    (isUnit_of_dvd_unit (Nat.cast_dvd_cast (Nat.dvd_factorial (NeZero.pos N) le_rfl)) hN)
+    (hN.natCast_of_dvd (Nat.dvd_factorial (NeZero.pos N) le_rfl))
     fun m ↦ ↑(hD m).unit⁻¹ * gradedEquiv R N b m
   refine ⟨factorialGradedEquiv R N y, (gradedEquiv R N).injective ?_⟩
   rw [gradedEquiv_gradedIota_factorialGradedEquiv, hy]
@@ -246,7 +247,7 @@ theorem exists_mem_factorialIdeal_sub_iota_mem_weightIdeal {N : ℕ}
   obtain ⟨y, hy⟩ := gradedIota_surjective hN (Submodule.Quotient.mk ⟨z, hz⟩)
   obtain ⟨⟨x, hx⟩, rfl⟩ := Submodule.Quotient.mk_surjective _ y
   rw [gradedIota_mk, Submodule.Subquotient.mk_eq_mk_iff] at hy
-  exact ⟨x, hx, by rw [← neg_sub]; exact neg_mem hy⟩
+  exact ⟨x, hx, sub_mem_comm_iff.1 hy⟩
 
 /-- **The filtrations correspond at finite precision.** If `(N - 1)!` is not a zero divisor of `R`,
 an element of the completion lies in `H_{R,N}` exactly when its Taylor collection lies in
@@ -300,8 +301,8 @@ theorem finiteIota_surjective {N : ℕ} (hN : IsUnit ((N - 1).factorial : R)) :
   obtain ⟨z, rfl⟩ := Ideal.Quotient.mk_surjective z
   obtain ⟨x, hx⟩ := exists_sub_iota_mem_weightIdeal hN z
   refine ⟨quotientFactorialIdealAlgEquiv R N (Ideal.Quotient.mk _ x), ?_⟩
-  rw [finiteIota_quotientFactorialIdealAlgEquiv_mk, Ideal.Quotient.eq, ← neg_sub]
-  exact neg_mem hx
+  rw [finiteIota_quotientFactorialIdealAlgEquiv_mk, Ideal.Quotient.eq]
+  exact sub_mem_comm_iff.1 hx
 
 /-- **The finite Taylor maps are bijective** when `(N - 1)!` is a unit of `R`, for instance over a
 `ℚ`-algebra. -/
@@ -338,8 +339,8 @@ theorem iota_surjective (h : ∀ N : ℕ, IsUnit (N.factorial : R)) : Function.S
 `ℚ`-algebra. -/
 theorem iota_bijective (h : ∀ N : ℕ, IsUnit (N.factorial : R)) : Function.Bijective (iota R) := by
   -- A nonzero `n` divides `n!`, so it is a unit of `R`, and multiplication by it is injective.
-  have : HasUniqueDiv R := ⟨fun n hn a b hab ↦ (isUnit_of_dvd_unit
-    (Nat.cast_dvd_cast (Nat.dvd_factorial (Nat.pos_of_ne_zero hn) le_rfl)) (h n)).mul_left_cancel
+  have : HasUniqueDiv R := ⟨fun n hn a b hab ↦
+    ((h n).natCast_of_dvd (Nat.dvd_factorial (Nat.pos_of_ne_zero hn) le_rfl)).mul_left_cancel
       (by simpa [nsmul_eq_mul] using hab)⟩
   exact ⟨iota_injective R, iota_surjective h⟩
 

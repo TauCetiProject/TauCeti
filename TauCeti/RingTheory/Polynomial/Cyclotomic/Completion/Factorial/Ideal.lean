@@ -157,11 +157,10 @@ theorem isCompleteFiltration_factorialIdeal : IsCompleteFiltration (factorialIde
   exists_limit x hx := by
     have hdigit (n N : ℕ) (hN : n + 2 ≤ N) :
         (x N).factorialDigit n = (x (n + 2)).factorialDigit n := by
-      induction N, hN using Nat.le_induction with
-      | base => rfl
-      | succ N hN ih =>
-        rw [← ih, ← sub_eq_zero, ← factorialDigit_sub]
-        exact mem_factorialIdeal_iff_factorialDigit_eq_zero.1 (hx N) n (by omega)
+      refine (Nat.rel_of_forall_rel_succ_of_le_of_le Eq (f := fun k ↦ (x k).factorialDigit n)
+        (a := n + 2) (fun k hk ↦ ?_) le_rfl hN).symm
+      rw [eq_comm, ← sub_eq_zero, ← factorialDigit_sub]
+      exact mem_factorialIdeal_iff_factorialDigit_eq_zero.1 (hx k) n (by omega)
     refine ⟨factorialSeries fun n ↦ (x (n + 2)).factorialDigit n, fun N ↦
       mem_factorialIdeal_iff_factorialDigit_eq_zero.2 fun n hn ↦ ?_⟩
     rw [factorialDigit_sub, factorialDigit_factorialSeries fun n ↦ degree_factorialDigit_le _ n,
