@@ -18,14 +18,14 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.RowLevel
 On the standard definite space of the source rank over the cyclotomic host, the source forms are
 the algebraic modular forms of the source weight, in tableau coordinates, that are invariant under
 the source level: the integral points congruent to the identity modulo the auxiliary level factor
-whose marked row is congruent to that of the identity modulo the level prime. The source weight has
-one row of length `xb` at each class-one infinite place and no boxes at the other places, and the
-determinant is not twisted.
+whose marked row is congruent to that of the identity modulo the selected level factor `πN`, an
+integral factor of the level prime. The source weight has one row of length `xb` at each class-one
+infinite place and no boxes at the other places, and the determinant is not twisted.
 
 The source level is free, as it imposes trivial reduction at an auxiliary place, and it has finitely
-many rational classes, as it contains a principal level. The dimension of
-the source forms is therefore the number of rational classes of the level times the number of
-tuples of bounded semistandard tableaux of the source diagrams.
+many rational classes, as it contains a principal level. The dimension of the source forms is
+therefore the number of rational classes of the level times the number of tuples of bounded
+semistandard tableaux of the source diagrams.
 
 ## Main definitions
 
@@ -70,7 +70,7 @@ local notation "X₀" => FramedHermitianSpace.standard (P.hostField (22 * D.e)) 
 /-! ### The level of the source -/
 
 /-- The marked row of the definite source space: the last one, on which the source level imposes a
-congruence modulo the level prime. -/
+congruence modulo the selected level factor `πN`. -/
 def sourceRow : Fin n₀ := ⟨3 ^ D.e' - 2 ^ D.e, by have := D.chainLength_le_rank; omega⟩
 
 /-- The marked row is the last index of the source rank. -/
@@ -78,12 +78,12 @@ def sourceRow : Fin n₀ := ⟨3 ^ D.e' - 2 ^ D.e, by have := D.chainLength_le_r
 
 /-- The level of the source: the integral points of the definite source space congruent to the
 identity modulo the auxiliary level factor whose marked row is congruent to that of the identity
-modulo the level prime. -/
+modulo the selected level factor `πN`. -/
 def sourceLevel : Subgroup (finiteAdelicUnitaryGroup E (Fin n₀)) :=
   rowUnitaryLevel E (span {D.auxiliaryLevelFactor}) (span {D.πN}) D.sourceRow
 
-/-- The source level is the row level of the auxiliary level factor and the level prime at the
-marked row. -/
+/-- The source level is the row level of the auxiliary level factor and the selected level factor
+`πN` at the marked row. -/
 theorem sourceLevel_def : D.sourceLevel =
     rowUnitaryLevel E (span {D.auxiliaryLevelFactor}) (span {D.πN}) D.sourceRow :=
   (rfl)
@@ -96,13 +96,14 @@ theorem isUnitaryLevel_sourceLevel : IsUnitaryLevel D.sourceLevel :=
 
 /-- **The source level is free**: all its class stabilizers on the definite source space are
 trivial, as it imposes trivial reduction at an auxiliary place. -/
+@[simp]
 theorem mackeySubgroup_sourceLevel_eq_bot (g : finiteAdelicUnitaryGroup E (Fin n₀)) :
     mackeySubgroup g D.sourceLevel (X₀).finiteRationalPoints = ⊥ :=
   D.mackeySubgroup_eq_bot_of_le_principalUnitaryLevel X₀
     (rowUnitaryLevel_le_principalUnitaryLevel _ _ D.sourceRow) g
 
 /-- The source level contains the principal level of the product of the auxiliary level factor and
-the level prime. -/
+the selected level factor `πN`. -/
 theorem principalUnitaryLevel_le_sourceLevel :
     principalUnitaryLevel E (Fin n₀) (span {D.auxiliaryLevelFactor * D.πN}) ≤ D.sourceLevel := by
   rw [← span_singleton_mul_span_singleton]
