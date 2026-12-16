@@ -47,9 +47,13 @@ theorem posSemidef_krawtchouk_hammingDist (ι α : Type*) [Fintype ι] [Fintype 
     (SimpleGraph.lapMatrix ℝ (⊤ : SimpleGraph α)).submatrix (fun x ↦ x i) (fun y ↦ y i)
   have hL (i : ι) : Matrix.PosSemidef (L i) :=
     (SimpleGraph.posSemidef_lapMatrix ℝ (⊤ : SimpleGraph α)).submatrix (fun x : ι → α ↦ x i)
-  let P (s : Finset ι) : Matrix (ι → α) (ι → α) ℝ := fun x y ↦ ∏ i ∈ s, L i x y
-  have hP (s : Finset ι) : (P s).PosSemidef :=
-    posSemidef_schur_finset_prod (K := L) fun i _ ↦ hL i
+  let P (s : Finset ι) := Matrix.of fun x y ↦ ∏ i ∈ s, L i x y
+  have hP (s : Finset ι) : (P s).PosSemidef := by
+    -- Identify the function-valued Schur product with `P s` entry by entry.
+    refine (congrArg Matrix.PosSemidef ?_).mp
+      (posSemidef_schur_finset_prod (K := L) (s := s) fun i _ ↦ hL i)
+    ext x y
+    simp only [P, Matrix.of_apply]
   suffices (Matrix.of fun x y : ι → α ↦
       (krawtchouk (Fintype.card α) (Fintype.card ι) k (hammingDist x y) : ℝ)) =
         ∑ s ∈ univ.powersetCard k, P s by
@@ -58,7 +62,7 @@ theorem posSemidef_krawtchouk_hammingDist (ι α : Type*) [Fintype ι] [Fintype 
   ext x y
   rw [Matrix.of_apply, krawtchouk_hammingDist_eq_sum, Int.cast_sum, Matrix.sum_apply]
   refine sum_congr rfl fun s _ ↦ ?_
-  simp only [Int.cast_prod, P]
+  simp only [Int.cast_prod, P, Matrix.of_apply]
   refine prod_congr rfl fun i _ ↦ ?_
   by_cases h : x i = y i <;> simp [L, Matrix.submatrix_apply, Matrix.natCast_apply, h]
 
