@@ -22,6 +22,7 @@ functoriality (`TauCeti.AssociatedBundle.continuousLinearMap_id`,
 `TauCeti.AssociatedBundle.continuousLinearMap_comp`) and chart formula. In the preferred charts of
 the associated bundles it is the model map `L` itself
 (`TauCeti.AssociatedBundle.trivializationAt_continuousLinearMap_snd`,
+`TauCeti.AssociatedBundle.continuousLinearMap_symmL`,
 `TauCeti.AssociatedBundle.inCoordinates_continuousLinearMap`), so it preserves continuous families
 (`Continuous.associatedBundleContinuousLinearMap`) and is a continuous section of the Hom bundle
 (`TauCeti.AssociatedBundle.continuous_continuousLinearMap`). By functoriality, an equivariant
@@ -128,6 +129,21 @@ theorem trivializationAt_continuousLinearMap_snd {b b' : B}
   rw [totalSpaceMap_mk] at h
   rw [continuousLinearMap_mk]
   exact h
+
+/-- In preferred associated charts, the descended map sends the chart inverse of a model vector to
+the chart inverse of its image under the model map. -/
+theorem continuousLinearMap_symmL [CompleteSpace 𝕜] [FiniteDimensional 𝕜 F₁]
+    [FiniteDimensional 𝕜 F₂] {b b' : B} (hb : b ∈ (trivializationAt G P b').baseSet) (v : F₁) :
+    continuousLinearMap L hL b ((trivializationAt F₁ (AssociatedBundle G P F₁) b').symmL 𝕜 b v) =
+      (trivializationAt F₂ (AssociatedBundle G P F₂) b').symmL 𝕜 b (L v) := by
+  have hb₁ : b ∈ (trivializationAt F₁ (AssociatedBundle G P F₁) b').baseSet := by
+    rwa [baseSet_trivializationAt]
+  have hb₂ : b ∈ (trivializationAt F₂ (AssociatedBundle G P F₂) b').baseSet := by
+    rwa [baseSet_trivializationAt]
+  -- Read both sides in the chart of the second bundle, where the descended map is `L`.
+  rw [Trivialization.symmL_apply _ hb₁, Trivialization.symmL_apply _ hb₂,
+    ← Trivialization.symm_apply_apply_mk _ hb₂ (continuousLinearMap L hL b _),
+    trivializationAt_continuousLinearMap_snd L hL hb, Trivialization.apply_mk_symm _ hb₁]
 
 /-- The continuous linear equivalence on associated fibres induced by an equivariant continuous
 linear equivalence `e` of the models, `[p, v] ↦ [p, e v]`: the descended maps of `e` and `e⁻¹` are

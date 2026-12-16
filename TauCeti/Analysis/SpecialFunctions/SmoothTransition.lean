@@ -783,6 +783,10 @@ theorem add_one_sub_ne_zero {x : ℝ} (hx : 0 ≤ x) : x + (1 - smoothTransition
   · simp [← h]
   · exact (h.trans_le (le_add_one_sub x)).ne'
 
+/-- The smooth transition takes values in `[0, 1]`. -/
+protected theorem mem_Icc (x : ℝ) : smoothTransition x ∈ Icc 0 1 :=
+  ⟨nonneg x, le_one x⟩
+
 /-- Every value in `[0, 1]` is attained by `smoothTransition` on `[0, 1]`. -/
 theorem surjOn_Icc : SurjOn smoothTransition (Icc 0 1) (Icc 0 1) := by
   have h := intermediate_value_Icc zero_le_one smoothTransition.continuous.continuousOn

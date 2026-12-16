@@ -79,7 +79,7 @@ theorem elliptic_apply (b : Basis (Fin n × Fin 2) ℝ V) (k : Fin n) (x : V) :
 theorem polar_elliptic (b : Basis (Fin n × Fin 2) ℝ V) (k : Fin n) (u v : V) :
     QuadraticMap.polar (elliptic b k) u v =
       b.repr u (k, 0) * b.repr v (k, 0) + b.repr u (k, 1) * b.repr v (k, 1) := by
-  simp only [QuadraticMap.polar, elliptic_apply, map_add, Finsupp.add_apply]
+  simp only [QuadraticMap.polar, elliptic_apply, map_add, add_apply]
   ring
 
 /-- The total oscillator `∑ₖ Iₖ = ∑ₖ (xₖ² + yₖ²) / 2` is positive definite: it is half the sum of

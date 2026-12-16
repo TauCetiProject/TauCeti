@@ -106,9 +106,9 @@ theorem divisibleSubgroup_eq_top_iff :
 /-- A group divisible by every nonzero integer is its own `div`. Mathlib provides this
 divisibility for `AddCircle p` and for division rings of characteristic zero, such as `ℚ`. -/
 @[simp]
-theorem divisibleSubgroup_eq_top [DivisibleBy A ℤ] : divisibleSubgroup A = ⊤ :=
+theorem divisibleSubgroup_eq_top [IsDivisibleBy A ℤ] : divisibleSubgroup A = ⊤ :=
   divisibleSubgroup_eq_top_iff.2 fun n hn ↦ by
-    simpa only [natCast_zsmul] using DivisibleBy.surjective_smul A ℤ (Int.natCast_ne_zero.2 hn)
+    simpa only [natCast_zsmul] using IsDivisibleBy.surjective_smul A ℤ (Int.natCast_ne_zero.2 hn)
 
 end TauCeti.AddCommGroup
 

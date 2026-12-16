@@ -91,7 +91,7 @@ theorem coeff_charTwistAlgHom (χ : G →* k) (x : MonoidAlgebra k G) (g : G) :
   | add x y hx hy => simp [hx, hy, mul_add]
   | single h a =>
     simp only [charTwistAlgHom_single, coeff_single, Finsupp.single_apply]
-    by_cases hhg : h = g <;> simp [hhg]
+    by_cases hhg : g = h <;> simp [hhg]
 
 /-- Twisting by `ψ` and then by `χ` is twisting by `χ * ψ`. -/
 theorem charTwistAlgHom_comp (χ ψ : G →* k) :
@@ -211,7 +211,7 @@ theorem coeff_charTwistAlgHom (χ : Multiplicative M →* R) (x : AddMonoidAlgeb
   | add x y hx hy => simp [hx, hy, mul_add]
   | single a r =>
     simp only [charTwistAlgHom_single, coeff_single, Finsupp.single_apply]
-    by_cases h : a = m <;> simp [h]
+    by_cases h : m = a <;> simp [h]
 
 /-- Twisting by the trivial character is the identity endomorphism. -/
 @[simp]

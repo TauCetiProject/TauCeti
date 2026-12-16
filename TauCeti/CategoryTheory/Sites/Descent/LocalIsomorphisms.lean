@@ -94,14 +94,6 @@ namespace StrongTrans
 variable {F} {G : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'}} (η : StrongTrans F G)
   (M N : F.obj (.mk (op U)))
 
-/-- The image of a local morphism `φ` under `η` is an isomorphism exactly when the component of `η`
-sends `φ` to an isomorphism. -/
-lemma isIso_mapPullHom_iff ⦃X₁ X₂ : C⦄ ⦃M₁ : F.obj (.mk (op X₁))⦄ ⦃M₂ : F.obj (.mk (op X₂))⦄
-    ⦃Y : C⦄ ⦃f₁ : Y ⟶ X₁⦄ ⦃f₂ : Y ⟶ X₂⦄
-    (φ : (F.map f₁.op.toLoc).toFunctor.obj M₁ ⟶ (F.map f₂.op.toLoc).toFunctor.obj M₂) :
-    IsIso (η.mapPullHom φ) ↔ IsIso ((η.app _).toFunctor.map φ) := by
-  rw [mapPullHom_def, isIso_comp_left_iff, isIso_comp_right_iff]
-
 /-- The morphism `Isom(M, N) ⟶ Isom(η M, η N)` induced by a strong transformation `η`. -/
 def isomMap : (F.isomSubfunctor M N).toFunctor ⟶
     (G.isomSubfunctor ((η.app (.mk (op U))).toFunctor.obj M)
