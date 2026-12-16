@@ -72,6 +72,7 @@ class `2 ∧ (-2)` in the antisymmetric tensor cokernel.
 public section
 
 open Additive FreeAddCommGroup OnePoint TensorProduct
+open scoped Ring
 
 namespace TauCeti
 
@@ -137,15 +138,17 @@ theorem projFiveTerm_def (X Y : OnePoint F) :
   (rfl)
 
 /-- When `x ≠ 0` and `y ∉ {0, 1}`, all five arguments of the extended five-term element of the
-finite points `x` and `y` are finite, and they are the arguments of Suslin's five-term element. -/
+finite points `x` and `y` are finite, and they are the arguments `x`, `y`, `y / x`,
+`(1 - x⁻¹) / (1 - y⁻¹)` and `(1 - x) / (1 - y)` of Suslin's five-term element
+`TauCeti.preBlochSymbol_fiveTerm`, written as there with `Ring.inverse`. -/
 theorem projFiveTerm_coe_coe {x y : F} (hx : x ≠ 0) (hy : y ≠ 0) (hy1 : y ≠ 1) :
     projFiveTerm (x : OnePoint F) (y : OnePoint F) =
-      of (x : OnePoint F) - of (y : OnePoint F) + of ((y / x : F) : OnePoint F) -
-        of (((1 - x⁻¹) / (1 - y⁻¹) : F) : OnePoint F) +
-        of (((1 - x) / (1 - y) : F) : OnePoint F) := by
+      of (x : OnePoint F) - of (y : OnePoint F) + of ((y * x⁻¹ʳ : F) : OnePoint F) -
+        of (((1 - x⁻¹ʳ) * (1 - y⁻¹ʳ)⁻¹ʳ : F) : OnePoint F) +
+        of (((1 - x) * (1 - y)⁻¹ʳ : F) : OnePoint F) := by
   simp only [projFiveTerm, coe_projDiv_coe _ hx, coe_projDiv_coe _ hy, OnePoint.map_some,
-    one_div, coe_projDiv_coe _ (one_sub_inv_ne_zero hy1),
-    coe_projDiv_coe _ (sub_ne_zero.2 (Ne.symm hy1))]
+    one_mul, coe_projDiv_coe _ (one_sub_inv_ne_zero hy1),
+    coe_projDiv_coe _ (sub_ne_zero.2 (Ne.symm hy1)), Ring.inverse_eq_inv', div_eq_mul_inv]
 
 /-! ### The boundary -/
 
@@ -230,9 +233,10 @@ private theorem projBoundary_projFiveTerm_coe_coe {x y : F}
   -- Distinct points of `F ∖ {0, 1}`: Suslin's five-term relation in the pre-Bloch group.
   have h₅ := congrArg (fun z => fromAntisym F (preBloch.boundary F z))
     (preBlochSymbol_fiveTerm (isFiveTermAdmissible_iff_ne.2 ⟨hx, hx1, hy, hy1, hxy⟩))
-  simp only [Ring.inverse_eq_inv', map_add, map_sub, map_zero] at h₅
+  simp only [map_add, map_sub, map_zero] at h₅
   rw [projFiveTerm_coe_coe hx hy hy1]
-  simpa [projBoundary_of_coe, div_eq_mul_inv] using h₅
+  simp only [map_add, map_sub, projBoundary_of_coe]
+  exact h₅
 
 /-- **Every extended five-term element is a cycle** of the boundary of the projective
 presentation. -/
@@ -359,15 +363,18 @@ noncomputable def ofPreBloch : preBloch F →+ extendedPreBloch F := by
       simp only [mem_exceptionalUnits_iff_ne, not_and_or, not_not] at hx
       rcases hx with rfl | rfl <;> simp)
     (fun x y hxy => by
-      obtain ⟨hx, hx1, hy, hy1, hxy⟩ := isFiveTermAdmissible_iff_ne.1 hxy
-      have h1 := one_sub_inv_ne_zero hx1
-      have h2 := one_sub_inv_ne_zero hy1
-      have h3 : 1 - x ≠ 0 := sub_ne_zero.2 (Ne.symm hx1)
-      have h4 : 1 - y ≠ 0 := sub_ne_zero.2 (Ne.symm hy1)
+      -- The five arguments are exceptional units, hence nonzero, so each `if` takes its
+      -- `else` branch.
+      have hg {z : F} (hz : z ∈ exceptionalUnits F) :
+          (if z = 0 then 0 else mk F (of (z : OnePoint F))) = mk F (of (z : OnePoint F)) :=
+        ite_eq_right (mem_exceptionalUnits_iff_ne.1 hz).1
+      obtain ⟨hx, -, hy, hy1, hne⟩ := isFiveTermAdmissible_iff_ne.1 hxy
       have h := mk_projFiveTerm (F := F)
-        (isProjFiveTermAdmissible_iff.2 fun h => absurd (OnePoint.coe_injective h) hxy)
-      rw [projFiveTerm_coe_coe hx hy hy1] at h
-      simpa [Ring.inverse_eq_inv', hx, hy, h1, h2, h3, h4, div_eq_mul_inv] using h)
+        (isProjFiveTermAdmissible_iff.2 fun h => absurd (OnePoint.coe_injective h) hne)
+      rw [projFiveTerm_coe_coe hx hy hy1, map_add, map_sub, map_add, map_sub] at h
+      rw [hg hxy.left_mem, hg hxy.right_mem, hg hxy.mul_ringInverse_mem,
+        hg hxy.one_sub_ringInverse_mul_mem, hg hxy.one_sub_mul_ringInverse_mem]
+      exact h)
 
 @[simp]
 theorem ofPreBloch_preBlochSymbol {x : F} (hx : x ≠ 0) :
