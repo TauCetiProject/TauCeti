@@ -10,8 +10,8 @@ public import TauCeti.RingTheory.Iwasawa.RootMultiplicity
 
 import TauCeti.Algebra.CharZero.NatCast
 import TauCeti.RingTheory.Polynomial.Cyclotomic.PrimePow
-import TauCeti.RingTheory.PowerSeries.Weierstrass.AlgHomZeros
 import TauCeti.RingTheory.PowerSeries.Weierstrass.AevalRoot
+import TauCeti.RingTheory.PowerSeries.Weierstrass.AlgHom.Zeros
 
 /-!
 # The prime of a finite character and specialisation at it
@@ -30,6 +30,12 @@ This file proves three facts about these primes.
   specialisation `L ⊗_{Λ,ρ} M` has dimension at most `ord_ρ char(M)` for every finite character
   `ρ`. Repeated factors make it strict: for `M = Λ ⧸ (g ^ 2)`, with `g` the minimal polynomial
   of `ζ - 1`, the specialisation is one-dimensional while the order is two.
+* **Characters of infinitely many orders separate elements.** An element of `Λ` killed by a
+  character of exact order `p ^ r` for each `r` in an infinite set is zero, since a nonzero power
+  series vanishes at only finitely many points `ζ - 1`
+  (`PowerSeries.finite_setOf_algHom_eq_zero`). For instance, an element killed by every character
+  of odd conductor exponent (exact orders `p ^ r`, `r ≥ 2` even), or by every character of even
+  conductor exponent, is zero.
 * **Over an unramified base the prime only sees the order of `ρ`.** If `p` is a prime element
   of `O`, as for the ring of integers of a finite unramified extension of `ℚ_p`, then
   `Φ_{p ^ r}(1 + X)` is irreducible over `O`, so it is the minimal polynomial of `ζ - 1` for every
@@ -39,12 +45,6 @@ This file proves three facts about these primes.
   which inverts characters, is compared with a characteristic ideal evaluated at the original
   character. The description of the kernel holds more generally over an integrally closed domain
   complete for an ideal containing `p`, in which `p` is a prime element.
-* **Characters of infinitely many orders separate elements.** An element of `Λ` killed by a
-  character of exact order `p ^ r` for each `r` in an infinite set is zero, since a nonzero power
-  series vanishes at only finitely many points `ζ - 1`
-  (`PowerSeries.finite_setOf_algHom_eq_zero`). For instance, an element killed by every character
-  of odd conductor exponent (exact orders `p ^ r`, `r ≥ 2` even), or by every character of even
-  conductor exponent, is zero.
 
 Without the hypothesis on `p` the last statement fails: for odd `p`, over a ramified base
 containing a primitive `p`-th root of unity `ζ`, the linear polynomial `X - (ζ - 1)` is the
