@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RepresentationTheory.Homological.GroupHomology.Functoriality
 public import TauCeti.Algebra.Homology.HomotopyCofiber.HomologySequence
+public import TauCeti.RepresentationTheory.Homological.GroupHomology.Functoriality
 
 /-!
 # Relative group homology
@@ -176,18 +176,10 @@ theorem isZero_id (n : ℕ) : IsZero (relativeGroupHomology (MonoidHom.id G) (�
   simp only [relativeGroupHomology, chains, chainsMap_id]
   exact (homotopyCofiber.acyclic_id _ ComplexShape.down_nat_exists_rel n).isZero_homology
 
-/-- If `φ` is onto, then `H_0(G; A) ⟶ H_0(H; B)` is onto. -/
-theorem epi_map_zero_of_surjective (hφ : Function.Surjective φ.hom) : Epi (map f φ 0) := by
-  have : Epi (φ.toModuleCatHom ≫ H0π B) := by
-    have : Epi φ.toModuleCatHom := (ModuleCat.epi_iff_surjective _).2 hφ
-    infer_instance
-  rw [← H0π_comp_map] at this
-  exact epi_of_epi (H0π A) _
-
 /-- If `φ` is onto, then the relative group homology vanishes in degree `0`. -/
 theorem isZero_zero_of_surjective (hφ : Function.Surjective φ.hom) :
     IsZero (relativeGroupHomology f φ 0) :=
-  have := epi_map_zero_of_surjective f φ hφ
+  have := groupHomology.epi_map_zero_of_surjective f φ hφ
   isZero_zero_of_epi f φ
 
 end relativeGroupHomology
