@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Basic
 public import Mathlib.CategoryTheory.Monoidal.Tor
+public import TauCeti.Algebra.Category.CommAlgCat.Frobenius
 public import TauCeti.Algebra.Category.CommAlgCat.PolynomialResolution.Homology
 public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
-public import TauCeti.RingTheory.DeRham.Frobenius
 import TauCeti.Algebra.Category.ModuleCat.Monoidal.ChangeOfRings
 
 /-!
@@ -18,9 +18,7 @@ import TauCeti.Algebra.Category.ModuleCat.Monoidal.ChangeOfRings
 Base change of the standard simplicial polynomial resolution along Frobenius gives a
 simplicial algebra over the new base. Its augmentation is the comparison with the
 ordinary Frobenius twist. The relative Frobenius maps assemble into a morphism of
-augmented simplicial algebras. Through these maps the de Rham complexes of the resolution
-are levelwise complexes of modules over the twist, and pullback of forms respects the
-twisted scalars along every simplicial operator. The homology of the twist in positive degrees
+augmented simplicial algebras. The homology of the twist in positive degrees
 computes Tor with the Frobenius-scalars module, giving the comparison under Tor independence.
 
 ## References
@@ -48,10 +46,30 @@ noncomputable abbrev frobeniusTwist :
 
 /-- Every level of the derived twist is a polynomial algebra over the new base. -/
 def frobeniusTwistPolynomialIso (B : CommAlgCat.{max u v} A) (n : ℕ) :
-    ((frobeniusTwist A p).obj B).left.obj (op (SimplexCategory.mk n)) ≅
+    (CommAlgCat.frobeniusTwist A p).obj
+      (((CommAlgCat.polynomialSimplicialResolution A).obj B).obj (op (SimplexCategory.mk n))) ≅
       ((CommAlgCat.polynomialSimplicialResolution A).obj B).obj (op (SimplexCategory.mk n)) :=
   CommAlgCat.frobeniusTwistMvPolynomialIso A p
     ((CommAlgCat.polynomialComonad A).resolutionStage n |>.obj B)
+
+/-- In each degree, base change applies Frobenius to the polynomial coefficients. -/
+@[simp] theorem frobeniusTwistPolynomialIso_hom_tmul (B : CommAlgCat.{max u v} A)
+    (n : ℕ) (a : A)
+    (f : MvPolynomial (((CommAlgCat.polynomialComonad A).resolutionStage n).obj B) A) :
+    (frobeniusTwistPolynomialIso A p B n).hom.hom
+      (CommAlgCat.frobeniusTwistTmul A p
+        (((CommAlgCat.polynomialSimplicialResolution A).obj B).obj (op (SimplexCategory.mk n)))
+        a f) = a • MvPolynomial.map (frobenius A p) f :=
+  CommAlgCat.frobeniusTwistMvPolynomialIso_hom_tmul A p _ a f
+
+/-- Each coordinate of a resolution term lifts to the second tensor factor. -/
+@[simp] theorem frobeniusTwistPolynomialIso_inv_X (B : CommAlgCat.{max u v} A)
+    (n : ℕ) (i : ((CommAlgCat.polynomialComonad A).resolutionStage n).obj B) :
+    (frobeniusTwistPolynomialIso A p B n).inv.hom (MvPolynomial.X i) =
+      CommAlgCat.frobeniusTwistTmul A p
+        (((CommAlgCat.polynomialSimplicialResolution A).obj B).obj (op (SimplexCategory.mk n)))
+        1 (MvPolynomial.X i) :=
+  CommAlgCat.frobeniusTwistMvPolynomialIso_inv_X A p _ i
 
 /-- Relative Frobenius from the twisted resolution to the original resolution, compatible
 with their augmentations and natural in the resolved algebra. -/
@@ -93,11 +111,19 @@ noncomputable abbrev frobeniusTwistAugmentation (B : CommAlgCat.{u} A) :
 local notation "F" => ModuleCat.extendScalars (frobenius A p)
 local notation "G" => ModuleCat.restrictScalars (frobenius A p)
 
+-- Both scalar extensions use the same tensor product: the module on the left factor
+-- from (frobenius A p).toAlgebra is definitionally restriction of scalars along Frobenius.
+private def frobeniusTwistModuleIso (B : CommAlgCat.{u} A) :
+    (frobeniusTwistModule p B).right ≅ (F).obj ((U).obj B) :=
+  Iso.refl _
+
 /-- The alternating face complex of the twist is the termwise Frobenius base change of
 the projective resolution supplied by the polynomial resolution. -/
 def frobeniusTwistComplexIso (B : CommAlgCat.{u} A) :
     ((F).mapHomologicalComplex (.down ℕ)).obj B.polynomialModuleResolution.complex ≅
       (alternatingFaceMapComplex _).obj (frobeniusTwistModule p B).left :=
+  -- The same identification as in frobeniusTwistModuleIso holds termwise, with
+  -- both functors acting on maps by tensoring with the identity.
   (alternatingFaceMapComplexCompMapHomologicalComplexIso (F : ModuleCat.{u} A ⥤ _)).app
     (((whiskering _ _).obj U).obj ((CommAlgCat.polynomialAugmentedResolution A).obj B)).left
 
@@ -111,10 +137,19 @@ def frobeniusTwistHomologyIsoTor (B : CommAlgCat.{u} A) (n : ℕ) :
   let e' := (CategoryTheory.Functor.mapHomologicalComplexCompIso
     (ModuleCat.extendScalarsCompRestrictScalarsIso (frobenius A p)) (.down ℕ)).app P.complex
   let K := (alternatingFaceMapComplex _).obj (frobeniusTwistModule p B).left
+  -- The short complex of the mapped complex is definitionally (K.sc n).map G.
   exact (ShortComplex.mapHomologyIso (K.sc n) G).symm ≪≫
     (homologyFunctor _ _ n).mapIso
       (((G).mapHomologicalComplex _).mapIso (frobeniusTwistComplexIso p B).symm ≪≫ e') ≪≫
     (P.isoLeftDerivedObj _ n).symm
+
+private theorem frobeniusTwistComplexIso_hom_comp_augmentation_f_zero
+    (B : CommAlgCat.{u} A) :
+    ((frobeniusTwistComplexIso p B).hom ≫ frobeniusTwistAugmentation p B ≫
+      (ChainComplex.single₀ _).map (frobeniusTwistModuleIso p B).hom).f 0 =
+        (F).map (B.polynomialModuleResolution.π.f 0) := by
+  rw [CommAlgCat.polynomialModuleResolution_π]
+  rfl
 
 /-- The augmentation to the ordinary twist induces an isomorphism in degree zero. -/
 theorem quasiIsoAt_zero_frobeniusTwistAugmentation (B : CommAlgCat.{u} A) :
@@ -122,22 +157,24 @@ theorem quasiIsoAt_zero_frobeniusTwistAugmentation (B : CommAlgCat.{u} A) :
   let P := B.polynomialModuleResolution
   let e := frobeniusTwistComplexIso p B
   let X := (F).obj ((U).obj B)
-  let ε : (alternatingFaceMapComplex _).obj (frobeniusTwistModule p B).left ⟶
-      (ChainComplex.single₀ _).obj X := frobeniusTwistAugmentation p B
+  let ε := frobeniusTwistAugmentation p B ≫
+    (ChainComplex.single₀ _).map (frobeniusTwistModuleIso p B).hom
   have hop : opcyclesMap (e.hom ≫ ε) 0 ≫ (singleObjOpcyclesSelfIso (.down ℕ) 0 X).inv =
       P.fromLeftDerivedZero' F := by
     rw [← cancel_epi ((((F).mapHomologicalComplex _).obj P.complex).pOpcycles 0),
       p_opcyclesMap_assoc, ProjectiveResolution.pOpcycles_comp_fromLeftDerivedZero',
       pOpcycles_singleObjOpcyclesSelfIso_inv, ChainComplex.single₀ObjXSelf,
       Iso.refl_hom, Category.comp_id]
-    rfl
+    exact frobeniusTwistComplexIso_hom_comp_augmentation_f_zero p B
   have h : homologyMap (e.hom ≫ ε) 0 ≫ (singleObjHomologySelfIso (.down ℕ) 0 X).hom =
       (ChainComplex.isoHomologyι₀ _).hom ≫ P.fromLeftDerivedZero' F := by
     rw [← homologyι_singleObjOpcyclesSelfIso_inv, homologyι_naturality_assoc, hop]
-    rfl
+    rw [ChainComplex.isoHomologyι₀, isoHomologyι_hom]
   have : PreservesColimitsOfSize.{0, 0} (F : ModuleCat.{u} A ⥤ _) :=
     (ModuleCat.extendRestrictScalarsAdj (frobenius A p)).leftAdjoint_preservesColimits
   have : IsIso (homologyMap (e.hom ≫ ε) 0) := IsIso.of_isIso_fac_right h
+  apply (quasiIsoAt_iff_comp_right _
+    ((ChainComplex.single₀ _).map (frobeniusTwistModuleIso p B).hom) 0).1
   exact (quasiIsoAt_iff_comp_left e.hom ε 0).1
     ((quasiIsoAt_iff_isIso_homologyMap _ _).2 this)
 

@@ -17,7 +17,7 @@ import TauCeti.RingTheory.Derivation.Basic
 exponent vanishes in the ring. In prime characteristic, `TauCeti.DeRham.d_frobenius_smul`
 gives the scalar identity for the action through relative Frobenius in Bhatt,
 *p-adic derived de Rham cohomology*, Notation 3.1. The complex `frobeniusComplex`
-packages this linearity over the Frobenius twist, and `pullback_frobenius_smul`
+packages this linearity over the Frobenius twist, and `pullback_relativeFrobenius_smul`
 gives compatibility with pullback of forms.
 
 The underlying scalar law is `TauCeti.DeRham.d_smul_of_D_eq_zero` for scalars with vanishing
@@ -115,7 +115,7 @@ The body is exposed so its term carriers compute. -/
 
 /-- Pullback of forms is semilinear for the induced map of Frobenius twists. Applied to
 simplicial operators, this makes the twisted scalar actions compatible across levels. -/
-theorem pullback_frobenius_smul {B C : CommAlgCat.{max u v} A} (f : B ⟶ C)
+theorem pullback_relativeFrobenius_smul {B C : CommAlgCat.{max u v} A} (f : B ⟶ C)
     (n : ℕ) (t : (CommAlgCat.frobeniusTwist A p).obj B) (ω : Forms A B n) :
     pullback f.hom n ((B.relativeFrobenius p).hom t • ω) =
       (C.relativeFrobenius p).hom (((CommAlgCat.frobeniusTwist A p).map f).hom t) •

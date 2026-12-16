@@ -78,4 +78,12 @@ theorem polynomialModuleResolution_complex {R : Type u} [CommRing R]
         forget₂ _ (ModuleCat.{max u v} R))).obj ((polynomialAugmentedResolution R).obj B)).left :=
   (rfl)
 
+/-- The augmentation of the projective resolution is induced by polynomial evaluation. -/
+theorem polynomialModuleResolution_π {R : Type u} [CommRing R]
+    (B : CommAlgCat.{max u v} R) :
+    B.polynomialModuleResolution.π = AlternatingFaceMapComplex.ε.app
+      (((whiskering _ _).obj (forget₂ _ (AlgCat.{max u v} R) ⋙
+        forget₂ _ (ModuleCat.{max u v} R))).obj ((polynomialAugmentedResolution R).obj B)) :=
+  (rfl)
+
 end CommAlgCat

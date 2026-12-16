@@ -109,11 +109,26 @@ def frobeniusTwistMvPolynomialIso (σ : Type v) :
   letI : Algebra A A := (frobenius A p).toAlgebra
   isoMk (MvPolynomial.algebraTensorAlgEquiv A A)
 
+/-- The forward map applies Frobenius to the coefficients of the polynomial. -/
+@[simp] theorem frobeniusTwistMvPolynomialIso_hom_tmul (σ : Type v) (a : A)
+    (f : MvPolynomial σ A) :
+    (frobeniusTwistMvPolynomialIso A p σ).hom.hom
+      (frobeniusTwistTmul A p (of A (MvPolynomial σ A)) a f) =
+        a • MvPolynomial.map (frobenius A p) f := by
+  exact @MvPolynomial.algebraTensorAlgEquiv_tmul A _ σ A _ (frobenius A p).toAlgebra a f
+
 /-- A variable in the polynomial algebra over the new base comes from the same variable in
 the second tensor factor. -/
 @[simp] theorem frobeniusTwistMvPolynomialIso_inv_X (σ : Type v) (i : σ) :
     (frobeniusTwistMvPolynomialIso A p σ).inv.hom (MvPolynomial.X i) =
       frobeniusTwistTmul A p (of A (MvPolynomial σ A)) 1 (MvPolynomial.X i) := by
   exact @MvPolynomial.algebraTensorAlgEquiv_symm_X A _ σ A _ (frobenius A p).toAlgebra i
+
+/-- Relative Frobenius raises each polynomial coordinate to its `p`-th power. -/
+theorem relativeFrobenius_frobeniusTwistMvPolynomialIso_inv_X (σ : Type v) (i : σ) :
+    ((of A (MvPolynomial σ A)).relativeFrobenius p).hom
+      ((frobeniusTwistMvPolynomialIso A p σ).inv.hom (MvPolynomial.X i)) =
+        MvPolynomial.X i ^ p := by
+  rw [frobeniusTwistMvPolynomialIso_inv_X, relativeFrobenius_tmul, one_smul]
 
 end CommAlgCat
