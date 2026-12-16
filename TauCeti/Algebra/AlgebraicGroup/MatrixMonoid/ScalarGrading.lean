@@ -389,7 +389,7 @@ theorem mem_homogeneousSubcomodule_iff_lTensor_scalarBialgHom_coact {d : ℕ} {m
   refine ⟨fun hm e ↦ ?_, fun h ↦ (degreeProj_eq_self_iff R ι M d m).mp (by simpa using h d)⟩
   split_ifs with he
   · exact he ▸ (degreeProj_eq_self_iff R ι M d m).mpr hm
-  · exact degreeProj_of_ne R ι M (Ne.symm he) hm
+  · exact degreeProj_of_ne R ι M he hm
 
 /-- The vectors of degree `d` are the weight vectors of the scalar matrices for the character
 `t ↦ tᵈ`. -/

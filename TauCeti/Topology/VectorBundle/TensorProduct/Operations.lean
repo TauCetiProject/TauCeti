@@ -64,7 +64,7 @@ variable [∀ x, IsTopologicalAddGroup (E₂ x)] [∀ x, ContinuousSMul 𝕜 (E�
 /-- Canonical fibrewise contraction `StrongDual 𝕜 (E₁ x) ⊗[𝕜] E₂ x →L[𝕜] (E₁ x →L[𝕜] E₂ x)`,
 sending `φ ⊗ₜ w` to `v ↦ φ v • w`. -/
 def bundleDualTensorHom (x : B) : StrongDual 𝕜 (E₁ x) ⊗[𝕜] E₂ x →L[𝕜] (E₁ x →L[𝕜] E₂ x) :=
-  -- `ContinuousLinearMap.smulRightLₗ` assumes `[IsNormableSpace 𝕜 (E₂ x)]`.
+  -- `StrongDual.smulRightL` assumes `[IsNormableSpace 𝕜 (E₂ x)]`.
   ⟨_root_.TensorProduct.lift
     { toFun := ContinuousLinearMap.smulRightₗ
       map_add' := fun _ _ ↦ by ext; simp [add_smul]

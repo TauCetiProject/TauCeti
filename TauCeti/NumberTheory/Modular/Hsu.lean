@@ -172,7 +172,7 @@ relations. -/
 theorem hsuTest_two_pow_mul_iff {k m : ℕ} (hk : k ≠ 0) (hm : Odd m) (hm₁ : m ≠ 1) :
     hsuTest L R (2 ^ k * m) ↔ hsuMixedRelations L R (2 ^ k) m := by
   have hfac : (2 ^ k * m).factorization 2 = k := by
-    rw [Nat.factorization_mul (by positivity) hm.pos.ne', Finsupp.add_apply,
+    rw [Nat.factorization_mul (by positivity) hm.pos.ne', add_apply,
       Nat.prime_two.factorization_pow, Nat.factorization_eq_zero_of_not_dvd hm.not_two_dvd_nat]
     simp
   simp [hsuTest, hfac, hk, hm₁]

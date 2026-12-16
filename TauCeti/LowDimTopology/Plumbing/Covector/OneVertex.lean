@@ -198,7 +198,7 @@ private theorem covectorDifferentialOnGenerator_oneVertexPlumbing_apply_empty {n
         (if C = ⟨oneVertexCovector n (t - n), {0}⟩ then Polynomial.X ^ (t - n).toNat else 0) := by
   obtain ⟨s, rfl | rfl⟩ := exists_oneVertexCovector_covectorCube_eq C
   · simp [(Finset.singleton_nonempty (0 : Fin 1)).ne_empty.symm]
-  rw [covectorDifferentialOnGenerator_oneVertexPlumbing_singleton, Finsupp.add_apply,
+  rw [covectorDifferentialOnGenerator_oneVertexPlumbing_singleton, _root_.add_apply,
     Finsupp.single_apply, Finsupp.single_apply]
   simp only [PlumbingGraph.CovectorCube.mk.injEq, oneVertexCovector_inj, and_true]
   by_cases h : s = t
@@ -206,11 +206,11 @@ private theorem covectorDifferentialOnGenerator_oneVertexPlumbing_apply_empty {n
     by_cases hn : n = 0
     · subst hn
       simp
-    · simp [show s ≠ s - n by omega, show s + n ≠ s by omega]
+    · simp [show s ≠ s - n by omega, show s ≠ s + n by omega]
   · by_cases h' : s = t - n
     · subst h'
-      simp [h]
-    · simp [h, h', show s + n ≠ t by omega]
+      simp [h, show t ≠ t - n by omega]
+    · simp [h, h', Ne.symm h, show t ≠ s + n by omega]
 
 /-- The components of the completed differential of the `n`-framed vertex at the one-dimensional
 generators vanish. -/

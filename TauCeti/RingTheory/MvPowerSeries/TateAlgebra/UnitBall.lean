@@ -257,7 +257,7 @@ theorem restrictedReduction_eq_zero_iff {f : T°} :
     restrictedReduction f = 0 ↔ ‖(f : T)‖ < 1 := by
   rw [norm_lt_one_iff, MvPolynomial.ext_iff]
   exact forall_congr' fun t ↦ by
-    rw [AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply,
+    rw [AddMonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply,
       coeff_restrictedReduction_eq_zero_iff]
 
 /-- A series in the Gauss unit ball has norm one exactly when its reduction is nonzero. -/

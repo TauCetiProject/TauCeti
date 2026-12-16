@@ -63,6 +63,6 @@ theorem integratedFull_hilbertSum (a : FullCrossedProduct α μ) :
       lp.mapCLM 2 (fun i => (P i).integratedFull μ a) (norm_nonneg a)
         (fun i => NonUnitalStarAlgHom.norm_apply_le ((P i).integratedFull μ) a) := by
   ext x i
-  simpa only [lp.mapCLM_apply_coe] using integratedFull_hilbertSum_apply P μ a x i
+  simpa only [lp.coe_mapCLM_apply] using integratedFull_hilbertSum_apply P μ a x i
 
 end TauCeti.CStarAction.CovariantRepresentation

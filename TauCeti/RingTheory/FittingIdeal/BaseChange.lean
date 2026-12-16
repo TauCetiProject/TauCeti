@@ -143,7 +143,7 @@ theorem minorsIdeal_span_image [Projective R F] (hj : IsBaseChange S j)
     classical
     obtain ⟨σ, hσ⟩ := Module.projective_def'.1 ‹Projective R F›
     let J : Finset F := Finset.univ.biUnion fun i ↦ (σ (v i)).support
-    let A : F →ₗ[R] (J → R) := LinearMap.pi fun a ↦ Finsupp.lapply a.val ∘ₗ σ
+    let A : F →ₗ[R] (J → R) := LinearMap.pi fun a ↦ FunLike.evalLinearMap R (F →₀ R) a.val ∘ₗ σ
     let B : (J → R) →ₗ[R] F := Fintype.linearCombination R fun a : J ↦ (a : F)
     have hBA (i : Fin p) : B (A (v i)) = v i := by
       have h := congr($hσ (v i))

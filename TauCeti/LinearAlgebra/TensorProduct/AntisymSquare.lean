@@ -398,8 +398,8 @@ private noncomputable def coordProduct (A : Type*) [AddCommGroup A] :
 private theorem coordProduct_add_swap (x y : A) :
     coordProduct A x y + coordProduct A y x = 0 := by
   ext i
-  simp only [coordProduct, LinearMap.compl₁₂_apply, LinearMap.mul_apply', Finsupp.add_apply,
-    Finsupp.mul_apply, Finsupp.coe_zero, Pi.zero_apply, mul_comm (modTwoCoord A y i)]
+  simp only [coordProduct, LinearMap.compl₁₂_apply, LinearMap.mul_apply', add_apply,
+    mul_apply, FunLike.coe_zero, Pi.zero_apply, mul_comm (modTwoCoord A y i)]
   exact CharTwo.add_self_eq_zero _
 
 /-- In `antisymSquare ℤ A` the diagonal class `a ∧ a` vanishes only for `a ∈ 2A`, so the map
@@ -412,7 +412,7 @@ theorem diagModTwo_injective : Function.Injective (diagModTwo A) := by
     refine hq.forall.2 fun a ↦ ?_
     ext i
     simp only [diagModTwo_mkQ, diag_apply, lift_mk, coordProduct, LinearMap.compl₁₂_apply,
-      LinearMap.mul_apply', Finsupp.mul_apply, modTwoCoord_apply, b]
+      LinearMap.mul_apply', mul_apply, modTwoCoord_apply, b]
     have hc : ∀ c : ZMod 2, c * c = c := by decide
     exact hc _
   rw [injective_iff_map_eq_zero]

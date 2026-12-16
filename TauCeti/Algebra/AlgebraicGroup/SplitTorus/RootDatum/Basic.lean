@@ -261,7 +261,7 @@ private theorem coordinateCoroot_reflection [DecidableEq σ]
   ext a
   have h := congrArg (fun f : σ →₀ ℤ ↦ f a) (coordinateRoot_reflection p q)
   rw [preReflection_apply] at h ⊢
-  simp only [LinearMap.flip_apply, Finsupp.sub_apply, Finsupp.smul_apply, Pi.sub_apply,
+  simp only [LinearMap.flip_apply, sub_apply, smul_apply, Pi.sub_apply,
     Pi.smul_apply, smul_eq_mul, coordinateRoot_apply, coordinateCoroot_apply] at h ⊢
   rw [coordinatePairing_comm p q]
   exact h
@@ -359,7 +359,7 @@ theorem coordinateRootDatum_reflection_apply [Finite σ] (p : CoordinateRootInde
     (x : σ →₀ ℤ) (a : σ) :
     (coordinateRootDatum σ).reflection p x a = x ((Equiv.swap p.val.1 p.val.2) a) := by
   rw [RootPairing.reflection_apply, coordinateRootDatum_coroot'_apply, coordinateRootDatum_root]
-  simp only [Finsupp.sub_apply, Finsupp.smul_apply, smul_eq_mul, coordinateRoot_apply]
+  simp only [sub_apply, smul_apply, smul_eq_mul, coordinateRoot_apply]
   simpa only [smul_eq_mul, mul_comm] using
     (apply_swap_eq (fun b : σ ↦ x b) p.val.1 p.val.2 a).symm
 
