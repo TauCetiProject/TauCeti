@@ -9,7 +9,6 @@ public import TauCeti.Algebra.SkewMonoidAlgebra.Basic
 public import TauCeti.Algebra.SkewMonoidAlgebra.NoZeroDivisors
 public import Mathlib.Algebra.Group.Int.TypeTags
 public import Mathlib.Order.Int.ConditionallyCompleteOrder
-import Mathlib.Algebra.SkewMonoidAlgebra.Support
 
 /-!
 # Support bounds and width of skew Laurent operators
@@ -138,6 +137,16 @@ theorem isLeast_csInf_and_isGreatest_csSup_support
   have hf := (P.support.finite_toSet.image toAdd)
   exact ⟨hs.isLeast_csInf hf, hs.isGreatest_csSup hf⟩
 
+/-- The exponent of a nonzero coefficient lies between the infimum and supremum of the
+support exponents. -/
+theorem csInf_le_and_le_csSup_of_coeff_ne_zero {P : SkewMonoidAlgebra R (Multiplicative ℤ)}
+    {n : ℤ} (hn : P.coeff (ofAdd n) ≠ 0) :
+    sInf (toAdd '' (P.support : Set (Multiplicative ℤ))) ≤ n ∧
+      n ≤ sSup (toAdd '' (P.support : Set (Multiplicative ℤ))) :=
+  let hm := mem_toAdd_image_support_iff.mpr hn
+  let hf := P.support.finite_toSet.image toAdd
+  ⟨csInf_le hf.bddBelow hm, le_csSup hf.bddAbove hm⟩
+
 /-- Any coefficient of a skew Laurent operator at an exponent outside `[sInf supp, sSup supp]`
 vanishes. -/
 theorem coeff_eq_zero_of_lt_csInf_or_csSup_lt {P : SkewMonoidAlgebra R (Multiplicative ℤ)}
@@ -146,10 +155,7 @@ theorem coeff_eq_zero_of_lt_csInf_or_csSup_lt {P : SkewMonoidAlgebra R (Multipli
       sSup (toAdd '' (P.support : Set (Multiplicative ℤ))) < n) :
     P.coeff (ofAdd n) = 0 := by
   by_contra hne
-  have hP : P ≠ 0 := by rintro rfl; exact hne rfl
-  obtain ⟨hl, hu⟩ := isLeast_csInf_and_isGreatest_csSup_support hP
-  have := hl.2 (mem_toAdd_image_support_iff.mpr hne)
-  have := hu.2 (mem_toAdd_image_support_iff.mpr hne)
+  obtain ⟨hl, hu⟩ := csInf_le_and_le_csSup_of_coeff_ne_zero hne
   omega
 
 /-- The support width is computed by the least and greatest exponents of the support. -/
@@ -165,11 +171,9 @@ theorem supportWidth_eq_of_isLeast_of_isGreatest
 theorem toNat_sub_le_supportWidth {P : SkewMonoidAlgebra R (Multiplicative ℤ)} {a b : ℤ}
     (ha : P.coeff (ofAdd a) ≠ 0) (hb : P.coeff (ofAdd b) ≠ 0) :
     (b - a).toNat ≤ P.supportWidth := by
-  have hP : P ≠ 0 := by rintro rfl; exact ha rfl
-  obtain ⟨hl, hu⟩ := isLeast_csInf_and_isGreatest_csSup_support hP
-  rw [supportWidth_eq_of_isLeast_of_isGreatest hl hu]
-  have := hl.2 (mem_toAdd_image_support_iff.mpr ha)
-  have := hu.2 (mem_toAdd_image_support_iff.mpr hb)
+  rw [supportWidth_def]
+  have hl := (csInf_le_and_le_csSup_of_coeff_ne_zero ha).1
+  have hu := (csInf_le_and_le_csSup_of_coeff_ne_zero hb).2
   omega
 
 /-- An operator supported in `[l, u]` has support width at most `(u - l).toNat`. -/
@@ -291,14 +295,12 @@ theorem isLeast_add_and_isGreatest_add_support_mul
   classical
   have hbound : ∀ k ∈ toAdd '' ((P * Q).support : Set (Multiplicative ℤ)),
       lP + lQ ≤ k ∧ k ≤ uP + uQ := by
-    rintro k ⟨c, hc, rfl⟩
-    obtain ⟨y, hy, z, hz, rfl⟩ := Finset.mem_mul.mp (SkewMonoidAlgebra.support_mul P Q hc)
-    have := hlP.2 ⟨y, hy, rfl⟩
-    have := huP.2 ⟨y, hy, rfl⟩
-    have := hlQ.2 ⟨z, hz, rfl⟩
-    have := huQ.2 ⟨z, hz, rfl⟩
-    rw [toAdd_mul]
-    omega
+    rw [← hlP.csInf_eq, ← huP.csSup_eq, ← hlQ.csInf_eq, ← huQ.csSup_eq]
+    intro k hk
+    by_contra h
+    exact mem_toAdd_image_support_iff.mp hk (coeff_mul_eq_zero_outside
+      (fun _ ↦ coeff_eq_zero_of_lt_csInf_or_csSup_lt (P := P))
+      (fun _ ↦ coeff_eq_zero_of_lt_csInf_or_csSup_lt (P := Q)) (by omega))
   have hext {l₁ l₂ : ℤ} (h₁ : l₁ ∈ toAdd '' (P.support : Set (Multiplicative ℤ)))
       (h₂ : l₂ ∈ toAdd '' (Q.support : Set (Multiplicative ℤ)))
       (hle : ∀ k ∈ toAdd '' (P.support : Set (Multiplicative ℤ)),

@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Order.Int.ConditionallyCompleteOrder
-public import Mathlib.RingTheory.Valuation.Basic
-public import TauCeti.Algebra.SkewMonoidAlgebra.Basic
 public import TauCeti.Algebra.SkewMonoidAlgebra.Laurent.Support
 public import TauCeti.Algebra.SkewMonoidAlgebra.Reversal
+public import TauCeti.Algebra.SkewMonoidAlgebra.Valuation
 public import TauCeti.Analysis.Convex.Sequence.Int.Basic
 import Mathlib.Algebra.Order.Group.Pointwise.CompleteLattice
 import Mathlib.Order.ConditionallyCompleteLattice.Finset
@@ -302,11 +300,6 @@ theorem newtonFace_nonempty_of_exists_ne_top {P : SkewMonoidAlgebra K (Multiplic
 
 variable {L : Type*} [DivisionRing L]
 
-private theorem exists_valuation_coeff_ne_top {P : SkewMonoidAlgebra L (Multiplicative ℤ)}
-    (hP : P ≠ 0) (v : AddValuation L (WithTop ℝ)) : ∃ i, v (P.coeff i) ≠ ⊤ :=
-  let ⟨a, ha⟩ := Finset.ne_empty_iff_nonempty.mp (mt support_eq_empty.mp hP)
-  ⟨a, v.ne_top_iff.mpr (mem_support_iff.mp ha)⟩
-
 /-- A nonzero operator has a coefficient point on its lower supporting line at every
 geometric slope. -/
 theorem newtonFace_nonempty {P : SkewMonoidAlgebra L (Multiplicative ℤ)} (hP : P ≠ 0)
@@ -351,6 +344,7 @@ theorem newtonSlopeMultiplicity_zero (v : AddValuation K (WithTop ℝ)) (σ : �
   simp [newtonSlopeMultiplicity, Int.csInf_empty, Int.csSup_empty]
 
 /-- Exponent inversion negates the geometric slopes of a skew Laurent operator. -/
+@[simp]
 theorem newtonSlopeMultiplicity_invReverse [MulSemiringAction (Multiplicative ℤ) K]
     (P : SkewMonoidAlgebra K (Multiplicative ℤ)) (v : AddValuation K (WithTop ℝ)) (σ : ℝ) :
     (invReverse K P).newtonSlopeMultiplicity v σ = P.newtonSlopeMultiplicity v (-σ) := by
@@ -715,29 +709,6 @@ variable [MulSemiringAction (Multiplicative ℤ) K]
   {P Q : SkewMonoidAlgebra K (Multiplicative ℤ)}
   {v : AddValuation K (WithTop ℝ)} {σ : ℝ}
   (hv : ∀ (a : Multiplicative ℤ) (x : K), v (a • x) = v x)
-
-private theorem forall_valuation_coeff_eq_top_mul_right
-    {P Q : SkewMonoidAlgebra K (Multiplicative ℤ)} (hP : ∀ i, v (P.coeff i) = ⊤) (i) :
-    v ((P * Q).coeff i) = ⊤ := by
-  rw [← top_le_iff, coeff_mul_left, Finsupp.sum]
-  exact v.map_le_sum fun a _ ↦ by rw [v.map_mul, hP, WithTop.top_add]
-
-private theorem exists_valuation_coeff_ne_top_of_isUnit
-    {P : SkewMonoidAlgebra K (Multiplicative ℤ)} (hP : IsUnit P) : ∃ i, v (P.coeff i) ≠ ⊤ := by
-  obtain ⟨u, rfl⟩ := hP
-  by_contra! hall
-  have h1 := forall_valuation_coeff_eq_top_mul_right (Q := (u⁻¹ : _ˣ).val) hall 1
-  have hone : (u.val * (u⁻¹).val).coeff 1 = (1 : K) := by
-    simp [← Units.val_mul]
-  rw [hone, v.map_one] at h1
-  exact WithTop.zero_ne_top h1
-
-include hv in
-private theorem forall_valuation_coeff_eq_top_mul_left
-    {P Q : SkewMonoidAlgebra K (Multiplicative ℤ)} (hQ : ∀ i, v (Q.coeff i) = ⊤) (i) :
-    v ((P * Q).coeff i) = ⊤ := by
-  rw [← top_le_iff, coeff_mul_left, Finsupp.sum]
-  exact v.map_le_sum fun a _ ↦ by rw [v.map_mul, hv, hQ, WithTop.add_top]
 
 include hv in
 /-- A unit has multiplicity zero at every geometric slope when the coefficient action

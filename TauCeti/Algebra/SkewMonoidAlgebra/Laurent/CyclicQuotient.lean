@@ -67,7 +67,7 @@ theorem exists_mul_eq_and_supportWidth_lt {P Q : D} (hQpos : 0 < Q.supportWidth)
   have hQ : Q ≠ 0 := by
     rintro rfl
     simp at hQpos
-  have hP : P ≠ 0 := fun hP0 ↦ hQ (Submodule.eq_zero_of_quotient_span_zero_equiv (hP0 ▸ e))
+  have hP : P ≠ 0 := fun hP0 ↦ hQ (LinearEquiv.eq_zero_of_quotient_span_zero_equiv (hP0 ▸ e))
   obtain ⟨u, hmonic, hwin, h₀⟩ := exists_unit_mul_monic hQ
   have hQw_pos : 0 < ((u : D) * Q).supportWidth := by
     rw [supportWidth_mul u.ne_zero hQ, supportWidth_eq_zero_of_isUnit u.isUnit, zero_add]

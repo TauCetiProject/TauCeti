@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.SkewMonoidAlgebra.Laurent.CyclicQuotient
+public import TauCeti.Algebra.SkewMonoidAlgebra.Laurent.Polynomial
 public import TauCeti.NumberTheory.NewtonPolygon.SkewLaurent.Basic
 public import TauCeti.NumberTheory.NewtonPolygon.Slopes
 import TauCeti.Analysis.Convex.Sequence.Rationality
@@ -52,25 +53,14 @@ namespace SkewMonoidAlgebra
 
 variable {K : Type*} [Ring K]
 
-private noncomputable def shiftToPolynomialAt (b : ℤ)
-    (P : SkewMonoidAlgebra K (Multiplicative ℤ)) : Polynomial K :=
-  AddMonoidAlgebra.ofCoeff (Finsupp.comapDomain
-    (fun i : ℕ ↦ ofAdd (b + i)) P.coeff
-    (Function.Injective.injOn fun _ _ h ↦ by simpa using h))
-
-private theorem coeff_shiftToPolynomialAt (b : ℤ)
-    (P : SkewMonoidAlgebra K (Multiplicative ℤ)) (n : ℕ) :
-    (shiftToPolynomialAt b P).coeff n = P.coeff (ofAdd (b + n)) := by
-  rw [shiftToPolynomialAt, AddMonoidAlgebra.coeff_ofCoeff, Finsupp.comapDomain_apply]
-
 private noncomputable def shiftToPolynomial (P : SkewMonoidAlgebra K (Multiplicative ℤ)) :
     Polynomial K :=
-  shiftToPolynomialAt (sInf (toAdd '' (P.support : Set (Multiplicative ℤ)))) P
+  P.shiftToPolynomialAt (sInf (toAdd '' (P.support : Set (Multiplicative ℤ))))
 
 private theorem coeff_shiftToPolynomial (P : SkewMonoidAlgebra K (Multiplicative ℤ)) (n : ℕ) :
     (shiftToPolynomial P).coeff n =
       P.coeff (ofAdd (sInf (toAdd '' (P.support : Set (Multiplicative ℤ))) + n)) :=
-  coeff_shiftToPolynomialAt _ P n
+  P.coeff_shiftToPolynomialAt _ n
 
 private theorem newtonPolygon_shiftToPolynomial_eq_top_iff
     {P : SkewMonoidAlgebra K (Multiplicative ℤ)} {v : AddValuation K (WithTop ℝ)} :
@@ -101,7 +91,7 @@ private theorem intSupportingValue_shiftToPolynomial (P : SkewMonoidAlgebra K (M
 
 private theorem mem_newtonFace_iff_exists_mem_supportingFace
     {P : SkewMonoidAlgebra K (Multiplicative ℤ)} {v : AddValuation K (WithTop ℝ)} {σ c : ℝ}
-    (hP : P ≠ 0) (hc : IsSupportingLine (fun m ↦ v ((shiftToPolynomial P).coeff m)) σ c)
+    (hc : IsSupportingLine (fun m ↦ v ((shiftToPolynomial P).coeff m)) σ c)
     {m₀ : ℕ} (hm₀ : m₀ ∈ supportingFace (fun m ↦ v ((shiftToPolynomial P).coeff m)) σ c)
     {n : ℤ} :
     n ∈ P.newtonFace v σ ↔
@@ -115,8 +105,8 @@ private theorem mem_newtonFace_iff_exists_mem_supportingFace
     rw [EReal.coe_sub, ← hc_sup, ← intSupportingValue_shiftToPolynomial P v σ,
       EReal.add_sub_cancel_right]
   refine ⟨fun hn ↦ ?_, ?_⟩
-  · have hn_ge : l ≤ n := (isLeast_csInf_and_isGreatest_csSup_support hP).1.2
-      (mem_toAdd_image_support_iff.mpr (coeff_ne_zero_of_mem_newtonFace hn))
+  · have hn_ge : l ≤ n :=
+      (csInf_le_and_le_csSup_of_coeff_ne_zero (coeff_ne_zero_of_mem_newtonFace hn)).1
     rw [mem_newtonFace_iff_of_intSupportingValue_eq hP_sup] at hn
     obtain ⟨m, rfl⟩ : ∃ m : ℕ, n = l + m := ⟨(n - l).toNat, by omega⟩
     refine ⟨m, mem_supportingFace.mpr ?_, rfl⟩
@@ -161,6 +151,14 @@ noncomputable def newtonSlopes (P : SkewMonoidAlgebra K (Multiplicative ℤ))
     (v : AddValuation K (WithTop ℝ)) : Multiset ℝ :=
   (shiftToPolynomial P).newtonSlopes v
 
+/-- The Newton slopes are those of the polynomial obtained by shifting the support infimum
+to degree zero. -/
+theorem newtonSlopes_def (P : SkewMonoidAlgebra K (Multiplicative ℤ))
+    (v : AddValuation K (WithTop ℝ)) :
+    P.newtonSlopes v = Polynomial.newtonSlopes
+      (P.shiftToPolynomialAt (sInf (toAdd '' (P.support : Set (Multiplicative ℤ))))) v :=
+  (rfl)
+
 /-- The Newton slope multiset is empty if all coefficients have infinite valuation. -/
 theorem newtonSlopes_eq_zero_of_forall_eq_top
     {P : SkewMonoidAlgebra K (Multiplicative ℤ)} {v : AddValuation K (WithTop ℝ)}
@@ -202,8 +200,9 @@ theorem newtonSlopes_zero (v : AddValuation K (WithTop ℝ)) :
     (0 : SkewMonoidAlgebra K (Multiplicative ℤ)).newtonSlopes v = 0 := by
   simp [newtonSlopes, shiftToPolynomial_zero]
 
+-- Simplify counts and membership before rewriting the slope multiset under reversal.
 /-- The multiplicity of each slope in `newtonSlopes` equals `newtonSlopeMultiplicity`. -/
-@[simp]
+@[simp↓]
 theorem count_newtonSlopes (P : SkewMonoidAlgebra K (Multiplicative ℤ))
     (v : AddValuation K (WithTop ℝ)) (σ : ℝ) :
     (P.newtonSlopes v).count σ = P.newtonSlopeMultiplicity v σ := by
@@ -212,14 +211,11 @@ theorem count_newtonSlopes (P : SkewMonoidAlgebra K (Multiplicative ℤ))
   · have htop := newtonPolygon_shiftToPolynomial_eq_top_iff.mp hq
     rw [newtonSlopes_eq_zero_of_forall_eq_top htop,
       newtonSlopeMultiplicity_eq_zero_of_forall_eq_top htop, Multiset.count_zero]
-  · have hP : P ≠ 0 := by
-      rintro rfl
-      exact hq (by simp [q, shiftToPolynomial_zero, Polynomial.newtonPolygon_zero])
-    obtain ⟨lq, uq, hf⟩ := Polynomial.exists_isFiniteFace_newtonPolygon hq σ
+  · obtain ⟨lq, uq, hf⟩ := Polynomial.exists_isFiniteFace_newtonPolygon hq σ
     obtain ⟨c, hc, hlq, huq⟩ :=
       IsLowerConvexEnvelope.exists_isSupportingLine_isLeast_isGreatest_of_isFiniteFace
         (q.isLowerConvexEnvelope_newtonPolygon v) hf
-    have hmem {n : ℤ} := mem_newtonFace_iff_exists_mem_supportingFace hP hc hlq.1 (n := n)
+    have hmem {n : ℤ} := mem_newtonFace_iff_exists_mem_supportingFace hc hlq.1 (n := n)
     rw [newtonSlopeMultiplicity_eq_of_isLeast_of_isGreatest
         ⟨hmem.mpr ⟨lq, hlq.1, rfl⟩,
           fun n hn ↦ by obtain ⟨m, hm, rfl⟩ := hmem.mp hn; have := hlq.2 hm; omega⟩
@@ -230,7 +226,7 @@ theorem count_newtonSlopes (P : SkewMonoidAlgebra K (Multiplicative ℤ))
     omega
 
 /-- A real number is a Newton slope exactly when its multiplicity is positive. -/
-@[simp]
+@[simp↓]
 theorem mem_newtonSlopes {P : SkewMonoidAlgebra K (Multiplicative ℤ)}
     {v : AddValuation K (WithTop ℝ)} {σ : ℝ} :
     σ ∈ P.newtonSlopes v ↔ 0 < P.newtonSlopeMultiplicity v σ := by
@@ -287,19 +283,20 @@ theorem newtonSlopes_eq_map_mul_of_valuation_coeff_eq {K' : Type*} [Ring K']
     P'.newtonSlopes w = (P.newtonSlopes v).map (r * ·) := by
   set b := min (sInf (toAdd '' (P.support : Set (Multiplicative ℤ))))
     (sInf (toAdd '' (P'.support : Set (Multiplicative ℤ))))
-  rw [newtonSlopes_eq_polynomial_newtonSlopes (p := shiftToPolynomialAt b P)
+  rw [newtonSlopes_eq_polynomial_newtonSlopes (p := P.shiftToPolynomialAt b)
       (fun i hi ↦ coeff_eq_zero_of_lt_csInf_or_csSup_lt
         (.inl (lt_of_lt_of_le hi (min_le_left _ _))))
-      (coeff_shiftToPolynomialAt b P) v,
-    newtonSlopes_eq_polynomial_newtonSlopes (p := shiftToPolynomialAt b P')
+      (P.coeff_shiftToPolynomialAt b) v,
+    newtonSlopes_eq_polynomial_newtonSlopes (p := P'.shiftToPolynomialAt b)
       (fun i hi ↦ coeff_eq_zero_of_lt_csInf_or_csSup_lt
         (.inl (lt_of_lt_of_le hi (min_le_right _ _))))
-      (coeff_shiftToPolynomialAt b P') w]
+      (P'.coeff_shiftToPolynomialAt b) w]
   exact Polynomial.newtonSlopes_eq_map_mul_of_valuation_coeff_eq _ v hr fun n ↦ by
-    rw [coeff_shiftToPolynomialAt, coeff_shiftToPolynomialAt, h]
+    simp only [coeff_shiftToPolynomialAt, h]
 
 /-- Reversing exponents, under the inverse coefficient action, negates the Newton slope multiset
 of a skew Laurent operator. -/
+@[simp]
 theorem newtonSlopes_invReverse [MulSemiringAction (Multiplicative ℤ) K]
     (P : SkewMonoidAlgebra K (Multiplicative ℤ)) (v : AddValuation K (WithTop ℝ)) :
     (invReverse K P).newtonSlopes v = (P.newtonSlopes v).map Neg.neg := by
@@ -430,10 +427,10 @@ theorem newtonSlopes_eq_of_quotient_equiv {P Q : D}
     P.newtonSlopes v = Q.newtonSlopes v := by
   by_cases hP : P = 0
   · subst hP
-    rw [Submodule.eq_zero_of_quotient_span_zero_equiv e]
+    rw [e.eq_zero_of_quotient_span_zero_equiv]
   by_cases hQ : Q = 0
   · subst hQ
-    exact absurd (Submodule.eq_zero_of_quotient_span_zero_equiv e.symm) hP
+    exact absurd e.symm.eq_zero_of_quotient_span_zero_equiv hP
   exact newtonSlopes_eq_of_quotient_equiv_aux hv Q.supportWidth hP hQ rfl e
 
 include hv in

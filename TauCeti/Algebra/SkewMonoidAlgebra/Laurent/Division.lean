@@ -71,15 +71,13 @@ public theorem exists_eq_mul_add_of_monic {P : D} {n : ℕ}
     {f : D} {b : ℤ} (hf : ∀ i : ℤ, i < b → f.coeff (ofAdd i) = 0) :
     ∃ q r : D, f = q * P + r ∧
       ∀ i : ℤ, i < b ∨ b + (n : ℤ) ≤ i → r.coeff (ofAdd i) = 0 := by
-  obtain ⟨u, hu⟩ := (f.support.finite_toSet.image Multiplicative.toAdd).bddAbove
+  set u := sSup (toAdd '' (f.support : Set (Multiplicative ℤ)))
   set m := (u - b).toNat + 1
   apply exists_eq_mul_add_of_coeff_window hmonic hP b m f
   intro i hi
   rcases hi with hi | hi
   · exact hf i hi
-  · by_contra hn
-    have hiu : i ≤ u := hu ⟨ofAdd i, mem_support_iff.mpr hn, rfl⟩
-    omega
+  · exact coeff_eq_zero_of_lt_csInf_or_csSup_lt (.inr (show u < i by omega))
 
 -- This adapts the coefficient-elimination induction of `exists_eq_mul_add_of_coeff_window`,
 -- eliminating the lowest exponent of the dividend instead of the highest.
@@ -114,12 +112,10 @@ public theorem exists_eq_mul_add_of_monic_of_isUnit_coeff_zero {P : D} {n : ℕ}
     (hP : ∀ i : ℤ, i < 0 ∨ (n : ℤ) < i → P.coeff (ofAdd i) = 0)
     (hP₀ : IsUnit (P.coeff (ofAdd 0))) (f : D) :
     ∃ q r : D, f = q * P + r ∧ ∀ i : ℤ, i < 0 ∨ (n : ℤ) ≤ i → r.coeff (ofAdd i) = 0 := by
-  obtain ⟨b, hb⟩ := (f.support.finite_toSet.image toAdd).bddBelow
+  set b := sInf (toAdd '' (f.support : Set (Multiplicative ℤ)))
   set m : ℕ := (-b).toNat
-  have hfm (i : ℤ) (hi : i < -(m : ℤ)) : f.coeff (ofAdd i) = 0 := by
-    by_contra hfn
-    have := hb (mem_toAdd_image_support_iff.mpr hfn)
-    omega
+  have hfm (i : ℤ) (hi : i < -(m : ℤ)) : f.coeff (ofAdd i) = 0 :=
+    coeff_eq_zero_of_lt_csInf_or_csSup_lt (.inl (show i < b by omega))
   obtain ⟨q₁, r₁, h₁, hr₁⟩ := exists_eq_mul_add_nonneg_of_isUnit_coeff_zero
     (fun i hi ↦ hP i (.inl hi)) hP₀ m f hfm
   obtain ⟨q₂, r₂, h₂, hr₂⟩ := exists_eq_mul_add_of_monic hmonic hP (b := 0) hr₁
