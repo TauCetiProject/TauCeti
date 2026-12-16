@@ -45,6 +45,8 @@ degree generates the degrees, such as one Frobenius lift
 
 * `Representation.isGeometric_trivial`: the trivial representation is geometric relative to every
   `q > 1`.
+* `Representation.isMixed_apply_inv_iff`, `TauCeti.IsMixed.apply_zpow`: if `ρ(w)` is mixed, so are
+  `ρ(w⁻¹)` and every `ρ(w ^ k)`.
 * `Representation.isGeometric_iff_of_exact`, `Representation.isGeometric_prod_iff`,
   `Representation.IsGeometric.tprod`, `Representation.isGeometric_dual_iff`: the linear
   operations.
@@ -162,7 +164,22 @@ section Group
 variable {E W V : Type*} [Field E] [Algebra ℚ E] [Group W]
   [AddCommGroup V] [Module E V] [FiniteDimensional E V] {ρ : Representation E W V} {q : ℝ}
 
+/-- `ρ(w⁻¹)` is mixed exactly when `ρ(w)` is. -/
+@[simp]
+theorem isMixed_apply_inv_iff (w : W) : IsMixed q (ρ w⁻¹) ↔ IsMixed q (ρ w) :=
+  isMixed_iff_of_mul_eq_one (by rw [← map_mul, inv_mul_cancel, map_one])
+
+/-- If `ρ(w)` is mixed, then so is `ρ(w ^ k)` for every integer `k`. -/
+theorem _root_.TauCeti.IsMixed.apply_zpow {w : W} (h : IsMixed q (ρ w)) (k : ℤ) :
+    IsMixed q (ρ (w ^ k)) := by
+  obtain ⟨n, rfl | rfl⟩ := Int.eq_nat_or_neg k
+  · rw [zpow_natCast, map_pow]
+    exact h.pow n
+  · rw [zpow_neg, isMixed_apply_inv_iff, zpow_natCast, map_pow]
+    exact h.pow n
+
 /-- The weights of `ρ` along `w⁻¹` are the negatives of its weights along `w`. -/
+@[simp]
 theorem weightMultiset_apply_inv (w : W) :
     weightMultiset q (ρ w⁻¹) = (weightMultiset q (ρ w)).map Neg.neg :=
   weightMultiset_of_mul_eq_one (by rw [← map_mul, inv_mul_cancel, map_one])
@@ -179,8 +196,7 @@ theorem isGeometric_dual_iff : ρ.dual.IsGeometric q ↔ ρ.IsGeometric q := by
   simp only [isGeometric_iff]
   refine forall_congr' fun w ↦ ?_
   rw [isMixed_iff_forall_mem_aroots (AlgebraicClosure E), charpoly_dual_apply,
-    ← isMixed_iff_forall_mem_aroots (AlgebraicClosure E)]
-  exact isMixed_iff_of_mul_eq_one (by rw [← map_mul, inv_mul_cancel, map_one])
+    ← isMixed_iff_forall_mem_aroots (AlgebraicClosure E), isMixed_apply_inv_iff]
 
 end Group
 
@@ -227,11 +243,6 @@ theorem isGeometric_r_iff_isMixed (D : WeilDeligneParameter E W V deg q)
   obtain ⟨k, hk⟩ : ∃ k : ℤ, deg Φ ^ k = deg w :=
     Subgroup.mem_zpowers_iff.mp (hΦ ▸ MonoidHom.mem_range.mpr ⟨w, rfl⟩)
   rw [D.isMixed_r_iff_of_deg_eq hI (w' := Φ ^ k) (by rw [map_zpow, hk])]
-  rcases Int.natAbs_eq k with hk' | hk'
-  · rw [hk', zpow_natCast, map_pow]
-    exact h.pow _
-  · rw [hk', zpow_neg, zpow_natCast, isMixed_iff_of_mul_eq_one
-      (F := D.r (Φ ^ k.natAbs)) (by rw [← map_mul, inv_mul_cancel, map_one]), map_pow]
-    exact h.pow _
+  exact h.apply_zpow k
 
 end TauCeti.WeilDeligneParameter

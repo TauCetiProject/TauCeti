@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.WeilNumber.WeightDecomposition
 
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
+import TauCeti.Algebra.Polynomial.Splits
 import TauCeti.LinearAlgebra.Charpoly.Aeval.Basic
 import TauCeti.LinearAlgebra.Charpoly.Inverse
 import TauCeti.LinearAlgebra.Charpoly.Quotient
@@ -20,40 +21,37 @@ Let `V` be a finite-dimensional vector space over a field `K` of characteristic 
 endomorphism of `V`. Following Deligne, `F` is *mixed* relative to a real number `q` if every
 eigenvalue of `F`, that is every root of its characteristic polynomial in an algebraic closure of
 `K`, is a Weil `q`-number of some integer weight (`TauCeti.IsMixed`). Then `V` is the direct sum
-of the pure parts `TauCeti.weightPart q n F` (`TauCeti.IsMixed.isInternal_weightPart`), so this is
+of the pure parts `TauCeti.weightPart q n F` (`TauCeti.isInternal_weightPart`), so this is
 the linear form of Deligne's mixedness: a successive extension of pure pieces. For a Frobenius
 element of a Weil-group representation it is the condition that the representation is
 *geometric*.
 
-The *weight* `TauCeti.weilWeight q α` of a Weil `q`-number `α` is its unique integer weight; it is
-`0` on elements that are not Weil `q`-numbers of any weight. The *weight multiset*
-`TauCeti.weightMultiset q F` lists the weights of the eigenvalues of `F` with algebraic
-multiplicity. For mixed `F` the multiplicity of `n` is the dimension of the weight-`n` part, `F`
-is pure of weight `n` exactly when its weight multiset is constant equal to `n`, and the weights
-behave as expected under the linear operations:
+The *weight multiset* `TauCeti.weightMultiset q F` lists the weights
+`TauCeti.weilWeight q α` of the eigenvalues `α` of `F` with algebraic multiplicity. For mixed `F`
+the multiplicity of `n` is the dimension of the weight-`n` part, `F` is pure of weight `n` exactly
+when its weight multiset is constant equal to `n`, and the weights behave as expected under the
+linear operations:
 
 * the weights of a direct sum, or of an extension, are those of the two pieces together, with
   multiplicity;
 * the weights of `F ⊗ G` are the sums of a weight of `F` and a weight of `G`;
 * the weights of an inverse (in particular of the contragredient action) are the negatives;
-* the weights of `F ^ r` relative to `q ^ r` are those of `F` relative to `q`, for `r ≠ 0`.
+* the weights of `F ^ r` relative to `q ^ r` are those of `F` relative to `q`, for `r ≠ 0` and
+  `0 ≤ q`.
 
 The last two hold for every endomorphism, mixed or not, because an element is a Weil number
-exactly when its inverse is, and exactly when its `r`-th power is a Weil `q ^ r`-number.
+exactly when its inverse is, and, for `r ≠ 0` and `0 ≤ q`, exactly when its `r`-th power is a Weil
+`q ^ r`-number.
 
 ## Main definitions
 
-* `TauCeti.weilWeight q α`: the weight of a Weil `q`-number, `0` on other elements.
 * `TauCeti.IsMixed q F`: every eigenvalue of `F` is a Weil `q`-number of some integer weight.
 * `TauCeti.weightMultiset q F`: the weights of the eigenvalues of `F`, with multiplicity.
 
 ## Main results
 
-* `TauCeti.IsWeilNumber.weilWeight_eq`: a Weil number of weight `n` has weight `n`.
 * `TauCeti.isMixed_iff_forall_mem_aroots`, `TauCeti.weightMultiset_eq_map_aroots`: both may be
   computed in any algebraically closed field over `K`.
-* `TauCeti.IsMixed.isInternal_weightPart`: a mixed endomorphism is the direct sum of its pure
-  parts.
 * `TauCeti.count_weightMultiset`: for mixed `F`, the multiplicity of `n` in the weight multiset is
   the dimension of the weight-`n` part.
 * `TauCeti.isPure_iff_isMixed_and_weightMultiset_eq`: purity of weight `n` is mixedness with
@@ -81,89 +79,6 @@ open Module Polynomial
 
 namespace TauCeti
 
-/-! ### The weight of a Weil number -/
-
-section WeilWeight
-
-variable {K L : Type*} [Field K] [Algebra ℚ K] [Field L] [Algebra ℚ L]
-  {q : ℝ} {n : ℤ} {α β : K}
-
-open Classical in
-/-- The *weight* of a Weil `q`-number `α`: the unique integer `n` such that `α` is a Weil
-`q`-number of weight `n` (`TauCeti.IsWeilNumber.unique`). It is `0` when `α` is not a Weil
-`q`-number of any weight. -/
-noncomputable def weilWeight (q : ℝ) (α : K) : ℤ :=
-  if h : ∃ n : ℤ, IsWeilNumber q n α then h.choose else 0
-
-/-- A Weil `q`-number of weight `n` has weight `n`. -/
-theorem IsWeilNumber.weilWeight_eq (h : IsWeilNumber q n α) : weilWeight q α = n := by
-  have h' : ∃ m : ℤ, IsWeilNumber q m α := ⟨n, h⟩
-  rw [weilWeight]
-  split_ifs
-  exact h'.choose_spec.unique h
-
-/-- An element that is not a Weil `q`-number of any weight has weight `0`. -/
-theorem weilWeight_eq_zero_of_not_exists (h : ¬∃ n : ℤ, IsWeilNumber q n α) :
-    weilWeight q α = 0 := by
-  rw [weilWeight]
-  split_ifs
-  rfl
-
-/-- An element is a Weil `q`-number of its weight exactly when it is a Weil `q`-number of some
-weight. -/
-theorem isWeilNumber_weilWeight_iff :
-    IsWeilNumber q (weilWeight q α) α ↔ ∃ n : ℤ, IsWeilNumber q n α :=
-  ⟨fun h ↦ ⟨_, h⟩, fun ⟨_, h⟩ ↦ h.weilWeight_eq ▸ h⟩
-
-/-- For an element that is a Weil `q`-number of some weight, being a Weil `q`-number of weight
-`n` means having weight `n`. -/
-theorem isWeilNumber_iff_weilWeight_eq (h : ∃ m : ℤ, IsWeilNumber q m α) :
-    IsWeilNumber q n α ↔ weilWeight q α = n :=
-  ⟨IsWeilNumber.weilWeight_eq, fun h' ↦ h' ▸ isWeilNumber_weilWeight_iff.mpr h⟩
-
-/-- The weight is invariant under field homomorphisms. -/
-@[simp]
-theorem weilWeight_map {F : Type*} [FunLike F K L] [RingHomClass F K L] (f : F) :
-    weilWeight q (f α) = weilWeight q α := by
-  by_cases h : ∃ n : ℤ, IsWeilNumber q n α
-  · obtain ⟨n, hn⟩ := h
-    rw [hn.weilWeight_eq, ((isWeilNumber_map_iff f).mpr hn).weilWeight_eq]
-  · rw [weilWeight_eq_zero_of_not_exists h, weilWeight_eq_zero_of_not_exists]
-    simpa only [isWeilNumber_map_iff] using h
-
-/-- Relative to `q ≤ 1` there are no Weil `q`-numbers, so every weight is `0`. -/
-theorem weilWeight_of_le_one (hq : q ≤ 1) (α : K) : weilWeight q α = 0 :=
-  weilWeight_eq_zero_of_not_exists fun ⟨_, h⟩ ↦ hq.not_gt h.one_lt
-
-/-- The weight of `α⁻¹` is the negative of the weight of `α`. -/
-@[simp]
-theorem weilWeight_inv (α : K) : weilWeight q α⁻¹ = -weilWeight q α := by
-  by_cases h : ∃ n : ℤ, IsWeilNumber q n α
-  · obtain ⟨n, hn⟩ := h
-    rw [hn.weilWeight_eq, hn.inv.weilWeight_eq]
-  · rw [weilWeight_eq_zero_of_not_exists h, weilWeight_eq_zero_of_not_exists, neg_zero]
-    rintro ⟨n, hn⟩
-    exact h ⟨-n, isWeilNumber_inv_iff.mp hn⟩
-
-/-- The weight of a product of Weil `q`-numbers is the sum of their weights. -/
-theorem weilWeight_mul (hα : ∃ n : ℤ, IsWeilNumber q n α) (hβ : ∃ n : ℤ, IsWeilNumber q n β) :
-    weilWeight q (α * β) = weilWeight q α + weilWeight q β := by
-  obtain ⟨n, hn⟩ := hα
-  obtain ⟨m, hm⟩ := hβ
-  rw [hn.weilWeight_eq, hm.weilWeight_eq, (hn.mul hm).weilWeight_eq]
-
-/-- The weight of `α ^ r` relative to `q ^ r` is the weight of `α` relative to `q`, for `r ≠ 0`
-and `0 ≤ q`. -/
-theorem weilWeight_pow {r : ℕ} (hr : r ≠ 0) (hq : 0 ≤ q) (α : K) :
-    weilWeight (q ^ r) (α ^ r) = weilWeight q α := by
-  by_cases h : ∃ n : ℤ, IsWeilNumber q n α
-  · obtain ⟨n, hn⟩ := h
-    rw [hn.weilWeight_eq, ((isWeilNumber_pow_iff hr hq).mpr hn).weilWeight_eq]
-  · rw [weilWeight_eq_zero_of_not_exists h, weilWeight_eq_zero_of_not_exists]
-    simpa only [isWeilNumber_pow_iff hr hq] using h
-
-end WeilWeight
-
 /-! ### Mixed endomorphisms -/
 
 variable {K V : Type*} [Field K] [Algebra ℚ K] [AddCommGroup V] [Module K V]
@@ -176,21 +91,12 @@ closure of `K` is a Weil `q`-number of some integer weight. See
 def IsMixed (q : ℝ) (F : End K V) : Prop :=
   ∀ α ∈ F.charpoly.aroots (AlgebraicClosure K), ∃ n : ℤ, IsWeilNumber q n α
 
-omit [Algebra ℚ K] in
-/-- The characteristic roots of `F` in an algebraically closed field `Ω` over `K` are the images
-of those in the algebraic closure of `K`. -/
-private theorem aroots_charpoly_eq_map (Ω : Type*) [Field Ω] [IsAlgClosed Ω] [Algebra K Ω] :
-    F.charpoly.aroots Ω = (F.charpoly.aroots (AlgebraicClosure K)).map
-      (IsAlgClosed.lift : AlgebraicClosure K →ₐ[K] Ω) := by
-  let φ : AlgebraicClosure K →ₐ[K] Ω := IsAlgClosed.lift
-  rw [aroots_def, aroots_def, ← φ.comp_algebraMap, ← map_map]
-  exact (IsAlgClosed.splits _).roots_map_of_injective φ.injective
-
 /-- Mixedness may be tested on the characteristic roots in any algebraically closed field `Ω`
 over `K`. -/
 theorem isMixed_iff_forall_mem_aroots (Ω : Type*) [Field Ω] [IsAlgClosed Ω] [Algebra K Ω]
     [Algebra ℚ Ω] : IsMixed q F ↔ ∀ α ∈ F.charpoly.aroots Ω, ∃ n : ℤ, IsWeilNumber q n α := by
-  rw [IsMixed, aroots_charpoly_eq_map Ω, Multiset.forall_mem_map_iff]
+  rw [IsMixed, ← (IsAlgClosed.splits _).map_aroots_algHom
+    (IsAlgClosed.lift : AlgebraicClosure K →ₐ[K] Ω), Multiset.forall_mem_map_iff]
   simp only [isWeilNumber_map_iff]
 
 /-- Every root of the characteristic polynomial of a mixed endomorphism in a field `L` over `K` is
@@ -231,12 +137,6 @@ theorem isMixed_baseChange_iff (L : Type*) [Field L] [Algebra K L] [Algebra ℚ 
 theorem isMixed_conj_iff {W : Type*} [AddCommGroup W] [Module K W] [FiniteDimensional K W]
     (e : V ≃ₗ[K] W) : IsMixed q (e.conj F) ↔ IsMixed q F := by
   rw [IsMixed, IsMixed, LinearEquiv.charpoly_conj]
-
-/-- A mixed endomorphism is the internal direct sum of its weight parts, each of which is pure
-(`TauCeti.isPure_restrict_weightPart`). -/
-theorem IsMixed.isInternal_weightPart (h : IsMixed q F) :
-    DirectSum.IsInternal fun n ↦ weightPart q n F :=
-  TauCeti.isInternal_weightPart h
 
 /-! ### Subobjects, quotients, extensions and direct sums -/
 
@@ -342,7 +242,8 @@ theorem weightMultiset_def :
 field `Ω` over `K`. -/
 theorem weightMultiset_eq_map_aroots (Ω : Type*) [Field Ω] [IsAlgClosed Ω] [Algebra K Ω]
     [Algebra ℚ Ω] : weightMultiset q F = (F.charpoly.aroots Ω).map (weilWeight q) := by
-  rw [weightMultiset_def, aroots_charpoly_eq_map Ω, Multiset.map_map]
+  rw [weightMultiset_def, ← (IsAlgClosed.splits _).map_aroots_algHom
+    (IsAlgClosed.lift : AlgebraicClosure K →ₐ[K] Ω), Multiset.map_map]
   exact Multiset.map_congr rfl fun α _ ↦ (weilWeight_map _).symm
 
 /-- The weight multiset has one element for each dimension. -/
