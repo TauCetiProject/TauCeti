@@ -10,7 +10,6 @@ import Mathlib.Algebra.Field.ZMod
 import Mathlib.Data.Finsupp.Weight
 import Mathlib.Tactic.NormNum.Prime
 import TauCeti.LinearAlgebra.Matrix.PackedMatrix
-import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
 # Double points of cubics and quartics near the exceptional counts
@@ -33,9 +32,9 @@ matrix can have (`TauCeti.rank_firstJetMatrix_le`):
 
 The points have natural coordinates at most `3`. Their first-jet matrix `A` has natural entries,
 and the bound `ρ ≤ rank A` is witnessed modulo the prime `101`: a square submatrix of size `ρ` of
-`A` is invertible over `ZMod 101`, so `A` has rank at least `ρ` over every field of characteristic
-zero (`Matrix.le_rank_map_intCast_of_isUnit_submatrix`). The submatrix keeps all the jet rows when
-there are at most as many conditions as monomials, and all the monomial columns otherwise.
+`A` is invertible over `ZMod 101`, so `A` has rank exactly `ρ` over every field of characteristic
+zero (`TauCeti.rank_firstJetMatrix_eq_of_isUnit_submatrix`). The submatrix keeps all the jet rows
+when there are at most as many conditions as monomials, and all the monomial columns otherwise.
 
 The pivot columns and the inverse modulo `101` of the submatrix are computed by an unverified
 list-based row reduction; only the identity `C * B = 1` between the packed matrices
@@ -104,22 +103,6 @@ private theorem firstJetMatrix_expCol {R : Type*} [CommSemiring R] (P : Fin q �
     simp [Finsupp.single_apply]
 
 end Entries
-
-/-! ### Invertibility modulo a prime from packed certificates -/
-
-section Certificate
-
-variable {q r : ℕ}
-
-/-- The first-jet matrix of a configuration with natural coordinates over a commutative ring is the
-image of the integer first-jet matrix of the configuration. -/
-private theorem map_firstJetMatrix_intCast {R : Type*} [CommRing R] (P : Fin q → Fin r → ℕ)
-    (d : ℕ) : (firstJetMatrix (fun i j ↦ (P i j : ℤ)) d).map (Int.castRingHom R) =
-      firstJetMatrix (fun i j ↦ (P i j : R)) d := by
-  rw [firstJetMatrix_map]
-  simp
-
-end Certificate
 
 /-! ### Kernel computation of the certificates -/
 
@@ -195,19 +178,16 @@ private theorem toMatrix_ofFn_jetTable {q r d : ℕ} (p t : ℕ) [NeZero p] (hq 
 
 variable {K : Type*} [Field K] [CharZero K]
 
-/-- A configuration with distinct natural points whose first-jet matrix has a square submatrix of
-the maximal size `t` invertible modulo `101` attains the maximal rank `t` over `K`. -/
-private theorem exists_rank_eq_of_isUnit {q r d t : ℕ} {pts : List (List ℕ)}
-    (hinj : Function.Injective (pointsOf q r pts)) (ht : min ((d + r).choose r) (q * (r + 1)) = t)
+/-- A configuration of distinct natural points whose first-jet matrix has a square submatrix of
+the maximal size `t` invertible over a field `S` gives distinct points of `Kʳ` of rank `t`. -/
+private theorem exists_rank_eq_of_isUnit {S : Type*} [Field S] {q r d t : ℕ}
+    {P : Fin q → Fin r → ℕ} (hinj : Function.Injective P)
+    (ht : min ((d + r).choose r) (q * (r + 1)) = t)
     (e : Fin t → Fin q × Option (Fin r)) (c : Fin t → {s : Fin r →₀ ℕ // s.degree ≤ d})
-    (h : IsUnit ((firstJetMatrix (fun i j ↦ (pointsOf q r pts i j : ZMod 101)) d).submatrix e c)) :
-    ∃ P : Fin q → Fin r → K, Function.Injective P ∧ (firstJetMatrix P d).rank = t := by
-  have : Fact (Nat.Prime 101) := ⟨by norm_num⟩
-  refine ⟨fun i j ↦ (pointsOf q r pts i j : K), (Nat.cast_injective.comp_left).comp hinj,
-    le_antisymm ?_ ?_⟩
-  · simpa [ht] using rank_firstJetMatrix_le (fun i j ↦ (pointsOf q r pts i j : K)) d
-  · rw [← map_firstJetMatrix_intCast] at h ⊢
-    exact Matrix.le_rank_map_intCast_of_isUnit_submatrix _ e c h
+    (h : IsUnit ((firstJetMatrix (fun i j ↦ (P i j : S)) d).submatrix e c)) :
+    ∃ P' : Fin q → Fin r → K, Function.Injective P' ∧ (firstJetMatrix P' d).rank = t :=
+  ⟨fun i j ↦ (P i j : K), (Nat.cast_injective.comp_left).comp hinj,
+    rank_firstJetMatrix_eq_of_isUnit_submatrix P d (by simpa using ht.le) e c h⟩
 
 /-- A configuration whose first-jet matrix has a square submatrix of size `t` with all the jet
 rows, certified invertible modulo `101` by `cert`, attains the maximal rank `t`. -/
@@ -217,6 +197,7 @@ private theorem exists_rank_eq_of_cert_rows {q r d t : ℕ} (hq : 0 < q) (pts : 
     (hcert : PackedMatrix.ofFn 101 t (certInv cert) *
       PackedMatrix.ofFn 101 t (fun i k ↦ jetTable q r d hq pts i (certPiv cert k)) = 1) :
     ∃ P : Fin q → Fin r → K, Function.Injective P ∧ (firstJetMatrix P d).rank = t := by
+  have : Fact (Nat.Prime 101) := ⟨by norm_num⟩
   have h := PackedMatrix.isUnit_toMatrix_of_mul_eq_one (R := ZMod 101) hcert
   rw [toMatrix_ofFn_jetTable 101 t hq pts (fun i ↦ i) (certPiv cert)] at h
   exact exists_rank_eq_of_isUnit hinj ht _ _ h
@@ -230,6 +211,7 @@ private theorem exists_rank_eq_of_cert_cols {q r d t : ℕ} (hq : 0 < q) (pts : 
     (hcert : PackedMatrix.ofFn 101 t (certInv cert) *
       PackedMatrix.ofFn 101 t (fun i k ↦ jetTable q r d hq pts (certPiv cert k) i) = 1) :
     ∃ P : Fin q → Fin r → K, Function.Injective P ∧ (firstJetMatrix P d).rank = t := by
+  have : Fact (Nat.Prime 101) := ⟨by norm_num⟩
   have h := PackedMatrix.isUnit_toMatrix_of_mul_eq_one (R := ZMod 101) hcert
   rw [PackedMatrix.toMatrix_ofFn_swap (fun k i ↦ jetTable q r d hq pts (certPiv cert k) i),
     toMatrix_ofFn_jetTable 101 t hq pts (certPiv cert) (fun i ↦ i), Matrix.isUnit_transpose] at h

@@ -13,6 +13,7 @@ import Mathlib.LinearAlgebra.Dimension.Finrank
 import TauCeti.Algebra.MvPolynomial.Equiv
 import TauCeti.Data.Finsupp.Weight
 import TauCeti.LinearAlgebra.HermiteInterpolation
+import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.RingTheory.MvPolynomial.Finrank
 
 /-!
@@ -72,6 +73,11 @@ when `d + 1 ≤ 2 * card ι` and surjective when `2 * card ι ≤ d + 1`; under 
   `TauCeti.wellPoised_of_isUnit_det_submatrix_firstJetMatrix`: a configuration at which a maximal
   minor of the first-jet matrix does not vanish consists of distinct points, and it is well poised
   when that minor is a unit, for instance a nonzero element of a field.
+* `TauCeti.le_rank_firstJetMatrix_of_isUnit_submatrix`,
+  `TauCeti.rank_firstJetMatrix_eq_of_isUnit_submatrix`: integer rank witnesses. For a
+  configuration with natural coordinates, a square submatrix of size `t` of the first-jet matrix
+  that is invertible over some field, such as `ZMod p`, bounds the rank below by `t` over every
+  field of characteristic zero, and gives rank exactly `t` when `t` is the largest possible rank.
 * `TauCeti.firstJetMap_comp`, `TauCeti.firstJetValueMap_comp`, `TauCeti.firstJetDerivMap_comp`,
   `TauCeti.rank_firstJetMatrix_comp_equiv`: reindexing the points.
 * `TauCeti.WellPoised.mono`, `TauCeti.WellPoised.comp_injective`,
@@ -489,6 +495,43 @@ theorem wellPoised_of_isUnit_det_submatrix_firstJetMatrix [Fintype ι] [Decidabl
   exact ⟨_, Matrix.mulVec_mulVec _ _ _⟩
 
 end CommRing
+
+section NatCast
+
+/-- The first-jet matrix of a configuration with natural coordinates over a commutative ring is the
+image of the integer first-jet matrix of the configuration. -/
+theorem map_firstJetMatrix_intCast [CommRing R] (P : ι → σ → ℕ) (d : ℕ) :
+    (firstJetMatrix (fun i j ↦ (P i j : ℤ)) d).map (Int.castRingHom R) =
+      firstJetMatrix (fun i j ↦ (P i j : R)) d := by
+  rw [firstJetMatrix_map]
+  simp
+
+/-- **Integer rank witnesses for first jets.** If the first-jet matrix of a configuration with
+natural coordinates has a square submatrix of size `t` that is invertible over some field `S`, for
+instance `ZMod p` for a prime `p`, then its rank over every field of characteristic zero is at
+least `t`. -/
+theorem le_rank_firstJetMatrix_of_isUnit_submatrix {K S : Type*} [Field K] [CharZero K] [Field S]
+    [Finite ι] [Finite σ] (P : ι → σ → ℕ) (d : ℕ) {t : ℕ} (e : Fin t → ι × Option σ)
+    (c : Fin t → {s : σ →₀ ℕ // s.degree ≤ d})
+    (h : IsUnit ((firstJetMatrix (fun i j ↦ (P i j : S)) d).submatrix e c)) :
+    t ≤ (firstJetMatrix (fun i j ↦ (P i j : K)) d).rank := by
+  rw [← map_firstJetMatrix_intCast] at h ⊢
+  exact Matrix.le_rank_map_intCast_of_isUnit_submatrix _ e c h
+
+/-- If the first-jet matrix of a configuration with natural coordinates has a square submatrix of
+the largest possible size `t`, the bound of `TauCeti.rank_firstJetMatrix_le`, that is invertible
+over some field `S`, then its rank over every field of characteristic zero is `t`. -/
+theorem rank_firstJetMatrix_eq_of_isUnit_submatrix {K S : Type*} [Field K] [CharZero K] [Field S]
+    [Fintype ι] [Fintype σ] (P : ι → σ → ℕ) (d : ℕ) {t : ℕ}
+    (ht : min ((d + Fintype.card σ).choose (Fintype.card σ))
+      (Fintype.card ι * (Fintype.card σ + 1)) ≤ t)
+    (e : Fin t → ι × Option σ) (c : Fin t → {s : σ →₀ ℕ // s.degree ≤ d})
+    (h : IsUnit ((firstJetMatrix (fun i j ↦ (P i j : S)) d).submatrix e c)) :
+    (firstJetMatrix (fun i j ↦ (P i j : K)) d).rank = t :=
+  le_antisymm ((rank_firstJetMatrix_le _ d).trans ht)
+    (le_rank_firstJetMatrix_of_isUnit_submatrix P d e c h)
+
+end NatCast
 
 section Univariate
 
