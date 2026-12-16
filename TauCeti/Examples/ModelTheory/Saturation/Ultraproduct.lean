@@ -6,16 +6,21 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.ModelTheory.Order
+import TauCeti.ModelTheory.Order
 import TauCeti.ModelTheory.Saturation.Ultraproduct
 import TauCeti.ModelTheory.Ultrapower
 
 /-!
 # Regression examples: saturation of ultrapowers of orders
 
-The checks of Keisler's theorem on ultraproducts. A principal ultrafilter on `ℕ` is countably
-complete, and the ultrapower of `(ℕ, ≤)` along it is isomorphic to `(ℕ, ≤)`. Along a
-nonprincipal ultrafilter on `ℕ`, the ultrapower of `(ℚ, ≤)` is `ℵ₁`-saturated, and the class of
-the sequence `(n)ₙ` realizes the type `{n < x : n ∈ ℕ}` over the diagonal copy of `ℕ`.
+Examples illustrating Keisler's theorem on ultrapowers. A principal ultrafilter on `ℕ` is
+countably complete, and the ultrapower of `(ℕ, ≤)` along it collapses: it is isomorphic to
+`(ℕ, ≤)` by the diagonal embedding. Along a nonprincipal ultrafilter on `ℕ`, the ultrapower of
+`(ℚ, ≤)` is `ℵ₁`-saturated, and the class of the sequence `(n)ₙ` realizes the type
+`{n < x : n ∈ ℕ}` over the diagonal copy of `ℕ`.
+
+That `(ℕ, ≤)` itself is not `ℵ₀`-saturated, so that the collapsed ultrapower is not saturated
+either, is not stated here.
 -/
 
 open FirstOrder FirstOrder.Language Filter
@@ -58,7 +63,9 @@ example (U : Ultrafilter ℕ) (hU : (U : Filter ℕ) ≤ cofinite) (n : ℕ) :
     | 0 => exact (Ultraproduct.diagonal_apply (L := Language.order) (U := U) (n : ℚ)).symm
     | 1 => rfl
   rw [hv] at h
-  have : Language.order.OrderedStructure ℚ := ⟨fun _ => Iff.rfl⟩
   have hn : ∀ᶠ m in (U : Filter ℕ), n < m := hU (Nat.cofinite_eq_atTop ▸ eventually_gt_atTop n)
   refine h.2 (hn.mono fun m hm => ?_)
-  simpa [x, Formula.Realize, Term.realize_lt] using hm
+  -- `Formula.Realize` is `BoundedFormula.Realize` with the empty tuple of bound variables.
+  simp only [x, Formula.Realize, Term.realize_lt, Term.realize_var, Sum.elim_inl,
+    Matrix.cons_val_zero, Matrix.cons_val_one]
+  exact_mod_cast hm
