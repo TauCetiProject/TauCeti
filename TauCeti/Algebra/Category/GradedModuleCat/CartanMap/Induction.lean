@@ -8,6 +8,8 @@ module
 public import TauCeti.LinearAlgebra.LinearMap.Range
 public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.Ideal
 public import TauCeti.Algebra.Category.GradedModuleCat.Idempotent.Induction
+public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.HomCoordinate
+import TauCeti.CategoryTheory.Adjunction.Linear
 
 /-!
 # Graded induction on `K₀^gr(proj)`
@@ -34,6 +36,11 @@ of `RingHom.finiteProjectiveModulesK0Extend`; it sends `[Ae]` to `[B f(e)]`. No 
 or flatness hypothesis is used. The algebras `A` and `B` lie in one universe, that of the modules
 whose classes are taken.
 
+Over a field, graded Frobenius reciprocity `Hom(Be ⊗_A P, N) ≅ Hom(P, eN)` reads on classes as
+an adjunction: pairing `[Be ⊗_A P]` with a finite-dimensional graded `B`-module `N` by graded Hom
+dimensions (`TauCeti.gradedHomShiftCoordinate`) is pairing `[P]` with `eN`, a graded `A`-module
+through `φ`.
+
 ## Main definitions
 
 * `IsIdempotentElem.gradedFiniteProjectiveModulesInduction`: graded induction on finite graded
@@ -49,6 +56,8 @@ whose classes are taken.
 
 * `IsIdempotentElem.gradedFiniteProjectiveModulesK0Induction_gradedIdempotentProjective`:
   `[Af] ↦ [B φ(f)]`.
+* `IsIdempotentElem.gradedHomShiftCoordinate_gradedFiniteProjectiveModulesK0Induction`: Frobenius
+  reciprocity on graded Hom dimensions.
 * `GradedAlgHom.gradedFiniteProjectiveModulesK0Extend_gradedIdempotentProjective`:
   `[Ae] ↦ [B f(e)]`.
 * `GradedAlgHom.gradedFiniteProjectiveModulesK0Extend_surjective_of_span`: surjectivity from
@@ -203,7 +212,44 @@ theorem gradedFiniteProjectiveModulesK0Induction_gradedIdempotentProjective {f :
           ((he.mem_grading_iff ℬ 0 _).1 (hφ hf₀))) := by
   rw [gradedFiniteProjectiveModulesK0Induction_of]
   exact LaurentK0.of_congr _ ((gradedFiniteProjectiveModules ℬ).isoMk
-    (he.gradedInductionSpanSingletonIso he₀ φ hφ hf hf₀))
+    (he.gradedInductionSpanSingletonIso he₀ φ hφ hf hf₀ rfl))
+
+end IsIdempotentElem
+
+/-! ### Frobenius reciprocity on graded Hom dimensions -/
+
+namespace IsIdempotentElem
+
+open CategoryTheory TauCeti TauCeti.GradedModuleCat
+
+universe uk uA
+
+variable {k : Type uk} {A : Type uA} {B : Type uA} [Field k] [Ring A] [Ring B]
+  [Algebra k A] [Algebra k B] {𝒜 : ℤ → Submodule k A} {ℬ : ℤ → Submodule k B}
+  [GradedAlgebra 𝒜] [GradedAlgebra ℬ]
+  {e : B} (he : IsIdempotentElem e) (he₀ : e ∈ ℬ 0)
+  (φ : A →ₐ[k] he.Corner) (hφ : ∀ ⦃i : ℤ⦄ ⦃a : A⦄, a ∈ 𝒜 i → φ a ∈ he.grading ℬ i)
+
+/-- **Frobenius reciprocity on graded Hom dimensions**: for a finite-dimensional graded
+`B`-module `N` and a class `x` of finite graded projective `A`-modules,
+`∑ⱼ dim_k Hom(Be ⊗_A P, N{j}) qʲ = ∑ⱼ dim_k Hom(P, (eN){j}) qʲ` with `[P] = x`, where `eN` is a
+graded `A`-module through `φ`. Read through the q-antilinear pairing of projective classes with
+modules, this says that graded induction on `K₀^gr(proj)` is adjoint to graded restriction. -/
+theorem gradedHomShiftCoordinate_gradedFiniteProjectiveModulesK0Induction
+    (N : GradedModuleCat.{uA} ℬ) [Module.Finite k N]
+    (x : LaurentK0.{uA} (gradedFiniteProjectiveModulesExactStructure 𝒜)) :
+    gradedHomShiftCoordinate N (he.gradedFiniteProjectiveModulesK0Induction he₀ φ hφ x) =
+      gradedHomShiftCoordinate
+        ((restrictScalars φ hφ).obj ((he.gradedCornerFunctor he₀).obj N)) x := by
+  rw [← LinearMap.comp_apply]
+  refine LinearMap.congr_fun (LaurentK0.hom_ext _ fun P ↦ ?_) x
+  rw [LinearMap.comp_apply, gradedFiniteProjectiveModulesK0Induction_of,
+    gradedHomShiftCoordinate_of, gradedHomShiftCoordinate_of]
+  exact gradedDimension_equiv _ fun j ↦
+    ((he.gradedInductionAdjunction he₀ φ hφ).homLinearEquiv k P.obj (N.shiftObj j)).trans <|
+      Linear.homCongr k (Iso.refl P.obj) <|
+        (restrictScalars φ hφ).mapIso ((he.gradedCornerShiftIso he₀ j).app N) ≪≫
+          (restrictScalarsShiftIso φ hφ j).app ((he.gradedCornerFunctor he₀).obj N)
 
 end IsIdempotentElem
 
