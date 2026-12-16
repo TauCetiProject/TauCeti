@@ -227,8 +227,10 @@ theorem continuous_adelicLevi :
   · have hfin : Continuous fun g₀ : adelicUnitaryGroup E s₀ ↦
         (MulEquiv.subgroupCongr (unitaryGroupOf_one (R := 𝔸ᶠ[E]) (n := n₀)).symm)
           (adelicUnitaryGroup.finitePart E s₀ g₀) :=
-      (Subgroup.continuous_inclusion (unitaryGroupOf_one (R := 𝔸ᶠ[E]) (n := n₀)).ge).comp
-        (adelicUnitaryGroup.continuous_finitePart s₀)
+      ((Subgroup.continuous_inclusion (unitaryGroupOf_one (R := 𝔸ᶠ[E]) (n := n₀)).ge).comp
+        (adelicUnitaryGroup.continuous_finitePart s₀)).congr fun g₀ ↦
+        Subtype.ext (by simp only [Function.comp_apply, Subgroup.coe_inclusion,
+          MulEquiv.subgroupCongr_apply])
     exact ((D.finiteSplitting.continuous_levi.comp
       ((continuous_snd.comp continuous_fst).prodMk (hfin.comp continuous_snd))).subtypeVal).congr
       fun x ↦ (D.adelicLevi_snd x).symm

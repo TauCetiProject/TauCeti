@@ -85,6 +85,8 @@ theorem prodEquivGL_eq_prodEquiv {n A B : Type*} [Fintype n] [DecidableEq n]
     [CommRing A] [CommRing B] (w : GL n (A × B)) :
     prodEquivGL n A B w = Matrix.GeneralLinearGroup.prodEquiv n A B w := by
   rw [Matrix.GeneralLinearGroup.prodEquiv_apply]
-  exact Prod.ext (prodEquivGL_apply_fst w) (prodEquivGL_apply_snd w)
+  refine Prod.ext (Units.ext (Matrix.ext fun i j ↦ ?_)) (Units.ext (Matrix.ext fun i j ↦ ?_))
+  · simp [prodEquivGL_apply_fst]
+  · simp [prodEquivGL_apply_snd]
 
 end TauCeti
