@@ -148,8 +148,7 @@ private theorem op_smul_eq_of_totalSpaceMk_mk_eq {x y : TotalSpace G P × F}
       ⟨y.1.proj, mk G y.1.snd y.2⟩) (hx : q x.2 ∈ e.baseSet) :
     op (e x.2).2 • x.1 = op (e y.2).2 • y.1 := by
   obtain ⟨g, rfl⟩ := totalSpaceMk_mk_eq_iff.1 h
-  change _ = op (e (g⁻¹ • x.2)).2 • op g • x.1
-  rw [he _ hx, smul_smul, ← op_mul, mul_inv_cancel_left]
+  rw [← TotalSpace.smul_mk, TotalSpace.eta, he _ hx, smul_smul, ← op_mul, mul_inv_cancel_left]
 
 include he in
 private theorem liftCoord_mk {b : B} (p : P b) {v : F} (hv : q v ∈ e.baseSet) :

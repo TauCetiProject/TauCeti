@@ -141,19 +141,17 @@ theorem torusBorelTrivialization_baseSet :
 @[simp]
 theorem torusBorelTrivialization_apply {x : ET ι n} {v : M} (hv : p v ∈ e.baseSet) :
     torusBorelTrivialization n hp e he (torusBorelMk x v) = (p v, op (e v).2 • x) := by
-  rw [torusBorelTrivialization, Trivialization.transFiberHomeomorph_apply, torusBorelMk_eq_mk,
+  simp [torusBorelTrivialization, torusBorelMk_eq_mk,
     AssociatedBundle.totalSpaceLiftTrivialization_mk _ _ _ _ hv,
-    MapFiber.totalSpaceHomeomorph_apply, TotalSpace.snd_smul, coe_torusModelFiberAction_smul]
+    coe_torusModelFiberAction_smul]
 
 /-- The inverse of the trivialization sends `(b, y)` to `[y, e⁻¹(b, 1)]`. -/
 @[simp]
 theorem torusBorelTrivialization_symm_apply (q : B × ET ι n) :
     (torusBorelTrivialization n hp e he).toOpenPartialHomeomorph.symm q =
       torusBorelMk q.2 (e.toOpenPartialHomeomorph.symm (q.1, 1)) := by
-  -- The inverse of `transFiberHomeomorph` first undoes the homeomorphism of fibres.
-  change (AssociatedBundle.totalSpaceLiftTrivialization _ hp e _).toOpenPartialHomeomorph.symm
-    (q.1, (MapFiber.totalSpaceHomeomorph _ (torusModelProj ι n)).symm q.2) = _
-  rw [AssociatedBundle.totalSpaceLiftTrivialization_symm_apply,
+  rw [torusBorelTrivialization, Trivialization.transFiberHomeomorph_symm_apply,
+    AssociatedBundle.totalSpaceLiftTrivialization_symm_apply,
     MapFiber.totalSpaceHomeomorph_symm_apply, torusBorelMk_eq_mk]
 
 end Trivialization
