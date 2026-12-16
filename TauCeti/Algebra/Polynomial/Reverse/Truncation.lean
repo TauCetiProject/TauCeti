@@ -57,12 +57,6 @@ theorem two_mul_natDegree_modByMonic_X_pow_half_lt (f : R[X]) {d : ℕ} (hd : 0 
   rw [natDegree_X_pow] at hdeg
   omega
 
-/-- The coefficients of an anti-reciprocal polynomial are antisymmetric under the exponent
-reversal `revAt d`. -/
-theorem coeff_revAt_of_reflect_eq_neg {f : R[X]} {d : ℕ} (hanti : f.reflect d = -f) (k : ℕ) :
-    f.coeff (revAt d k) = -f.coeff k := by
-  rw [← coeff_reflect, hanti, coeff_neg]
-
 /-- An anti-reciprocal polynomial with zero middle coefficient is the reciprocal difference
 of its negative lower-half truncation. The degree bound ensures there are no terms beyond
 the interval on which reflection reverses exponents. -/
