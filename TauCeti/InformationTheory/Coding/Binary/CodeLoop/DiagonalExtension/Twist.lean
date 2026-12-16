@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.InformationTheory.Coding.Binary.CodeLoop.DiagonalExtension.Representation
-import TauCeti.LinearAlgebra.Matrix.Dual.Basic
 import TauCeti.RepresentationTheory.InvariantForm
 import TauCeti.RepresentationTheory.Irreducible.Absolute.Independence
 
