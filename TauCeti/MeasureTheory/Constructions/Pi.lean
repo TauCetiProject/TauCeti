@@ -35,7 +35,8 @@ the reverse direction (`MeasurableEquiv.piFinSuccAbove_zero_symm_apply_eq_cons`)
 `Fin.cons` carries the product of a measure `μ` on `α 0` with the product measure `Measure.pi ν`
 on `∀ i : Fin n, α i.succ` to the product measure `Measure.pi (Fin.cons μ ν)` on
 `∀ i : Fin (n + 1), α i`; this is Mathlib's `MeasureTheory.measurePreserving_piFinSuccAbove` at
-`0`, stated for `Fin.cons`. Applied to both points of a pair, it carries
+`0`, stated for `Fin.cons`; for `volume` in every factor it is
+`MeasureTheory.volume_preserving_finCons`. Applied to both points of a pair, it carries
 `(μ ⊗ μ) ⊗ (Measure.pi ν ⊗ Measure.pi ν)` to the square of `Measure.pi (Fin.cons μ ν)`, which
 splits an integral over pairs of points into one over pairs of first coordinates and one over pairs
 of remaining coordinates.
@@ -346,6 +347,18 @@ theorem _root_.MeasureTheory.Measure.measurePreserving_finCons {n : ℕ}
     (measurePreserving_piFinSuccAbove (Fin.cons μ ν : ∀ i, Measure (α i)) 0).symm
   exact h.congr measurable_id.comp_finCons <| .of_forall fun p ↦
     MeasurableEquiv.piFinSuccAbove_zero_symm_apply_eq_cons p.1 p.2
+
+/-- **Prepending a coordinate, for volume.** `Fin.cons` carries the volume of `β × (Fin n → β)`
+to the volume of `Fin (n + 1) → β`: `MeasureTheory.Measure.measurePreserving_finCons` with
+`volume` in every factor. -/
+theorem _root_.MeasureTheory.volume_preserving_finCons (β : Type*) [MeasureSpace β]
+    [SigmaFinite (volume : Measure β)] (n : ℕ) :
+    MeasurePreserving (fun p : β × (Fin n → β) ↦ (Fin.cons p.1 p.2 : Fin (n + 1) → β))
+      volume volume := by
+  simp only [Measure.volume_eq_prod, volume_pi]
+  convert Measure.measurePreserving_finCons (α := fun _ ↦ β) volume fun _ ↦ volume using 2
+  funext i
+  cases i using Fin.cases <;> rfl
 
 /-- **Prepending first coordinates to a pair of points.** Applying `Fin.cons` in each factor,
 `((a, a'), (y, y')) ↦ (Fin.cons a y, Fin.cons a' y')` carries

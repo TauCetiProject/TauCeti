@@ -47,7 +47,8 @@ scalar multiplication by `l`, that is coordinatewise multiplication by `l`.
   `TauCeti.exists_padicIntLevel_le`: it consists of the multiples of `p ^ m`, has index `p ^ m`,
   and every open subgroup contains some level.
 * `TauCeti.padicIntLevelEquiv`: multiplication by `p ^ m`, as a topological isomorphism of
-  `Multiplicative ℤ_[p]` onto its level `p ^ m ℤ_p`.
+  `Multiplicative ℤ_[p]` onto its level `p ^ m ℤ_p`, whose inverse divides by `p ^ m`
+  (`TauCeti.toAdd_symm_padicIntLevelEquiv`).
 * `Subgroup.exists_eq_padicIntLevel_of_isClosed`: every nontrivial closed subgroup of
   `Multiplicative ℤ_[p]` is a level. Closed additive subgroups are `ℤ_[p]`-submodules, and
   Mathlib's classification of ideals of `ℤ_[p]` therefore applies.
@@ -180,6 +181,17 @@ theorem coe_padicIntLevelEquiv_apply (t : Multiplicative ℤ_[p]) :
   -- is the subgroup `(padicIntLevel p m).toSubgroup`, which matches `padicIntLevel p m` only up to
   -- unfolding instances.
   congrArg Subtype.val (congrFun (ContinuousMulEquiv.coe_ofBijectiveOfCompact _ _ _) t)
+
+/-- The inverse of `padicIntLevelEquiv` divides by `p ^ m`: the preimage of an element of the level
+`p ^ m ℤ_p`, multiplied by `p ^ m`, is the original level element. -/
+theorem toAdd_symm_padicIntLevelEquiv (y : padicIntLevel p m) :
+    ((padicIntLevelEquiv p m).symm y).toAdd * (p : ℤ_[p]) ^ m =
+      ((y : Multiplicative ℤ_[p])).toAdd := by
+  have h := congrArg Multiplicative.toAdd
+    (coe_padicIntLevelEquiv_apply p m ((padicIntLevelEquiv p m).symm y))
+  rw [ContinuousMulEquiv.apply_symm_apply] at h
+  simp only [toAdd_pow, nsmul_eq_mul, Nat.cast_pow] at h
+  rw [h, mul_comm]
 
 end Level
 

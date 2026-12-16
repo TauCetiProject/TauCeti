@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Hom.Defs
+public import Mathlib.GroupTheory.GroupAction.ConjAct
 public import Mathlib.Order.Setoid.Basic
 import Mathlib.Algebra.Group.Basic
 
@@ -22,6 +23,9 @@ maps `X → Y` from a path-connected CW complex correspond to equivalence classe
 
 * `TauCeti.monoidHomConjSetoid`: the equivalence relation on `G →* H` identifying homomorphisms
   conjugate by an element of `H`, with `TauCeti.monoidHomConjSetoid_iff`.
+* `MonoidHom.conj`: the conjugate `g ↦ P * r g * P⁻¹` of a homomorphism `r : G →* M` into a
+  monoid by a unit `P : Mˣ`, as for `MulAut.conj`, with `MonoidHom.conj_apply` and
+  `MonoidHom.conj_inv_apply`.
 -/
 
 public section
@@ -48,3 +52,21 @@ theorem monoidHomConjSetoid_iff {G H : Type*} [MulOne G] [Group H] {φ ψ : G �
   Iff.rfl
 
 end TauCeti
+
+namespace MonoidHom
+
+/-- The conjugate `g ↦ P * r g * P⁻¹` of a monoid homomorphism `r` by a unit `P`, in the order of
+`MulAut.conj`: the composition of `r` with the action of `ConjAct.toConjAct P`. -/
+def conj {G M : Type*} [Monoid G] [Monoid M] (r : G →* M) (P : Mˣ) : G →* M :=
+  (MulDistribMulAction.toMonoidHom M (ConjAct.toConjAct P)).comp r
+
+@[simp] theorem conj_apply {G M : Type*} [Monoid G] [Monoid M] (r : G →* M) (P : Mˣ) (g : G) :
+    r.conj P g = P.val * r g * (P⁻¹).val := by
+  simp [conj, ConjAct.units_smul_def]
+
+/-- Conjugating by `P⁻¹` gives `g ↦ P⁻¹ * r g * P`. -/
+theorem conj_inv_apply {G M : Type*} [Monoid G] [Monoid M] (r : G →* M) (P : Mˣ) (g : G) :
+    r.conj P⁻¹ g = (P⁻¹).val * r g * P.val := by
+  rw [conj_apply, inv_inv]
+
+end MonoidHom
