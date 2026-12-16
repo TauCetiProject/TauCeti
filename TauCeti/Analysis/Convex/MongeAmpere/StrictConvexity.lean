@@ -18,14 +18,14 @@ import TauCeti.Topology.Frontier
 /-!
 # Caffarelli's strict convexity theorem
 
-Let `E` be a real inner product space of finite dimension `n` with an additive Haar measure `μ`,
-and let `u` be a real function on an open set `Ω` with `λ μ ≤ MA_u ≤ Λ μ` on `Ω` and `0 < λ`,
-where `MA_u` is the Aleksandrov Monge–Ampère measure of `u` extended by `⊤` off `Ω`. The lower
-bound forces `u` to be convex on `Ω`. Let `ℓ + c` be an affine function below `u` on `Ω`, with
-contact set `Γ = {y ∈ Ω | u y = ℓ y + c}`, a convex set. **Caffarelli's theorem** says that `Γ`
-has no extreme point unless it is a single point: a nontrivial contact set crosses the domain.
-In particular a contact set compactly contained in `Ω` has at most one point, which is the strict
-convexity of Aleksandrov solutions of `λ ≤ det D²u ≤ Λ` whose contact sets cannot reach the
+Let `E` be a real inner product space of finite dimension `n` with an additive Haar measure `μ`, and
+let `u` be a real function on an open set `Ω` with `λ μ ≤ MA_u ≤ Λ μ` on `Ω` and `0 < λ`, where
+`MA_u` is the Aleksandrov Monge–Ampère measure of `u` extended by `⊤` off `Ω`. The lower bound
+forces `Ω` to be convex and `u` to be convex on it. Let `ℓ + c` be an affine function below `u` on
+`Ω`, with contact set `Γ = {y ∈ Ω | u y = ℓ y + c}`, a convex set. **Caffarelli's theorem** says
+that `Γ` has no extreme point unless it is a single point: a nontrivial contact set crosses the
+domain. In particular a contact set compactly contained in `Ω` has at most one point, which is the
+strict convexity of Aleksandrov solutions of `λ ≤ det D²u ≤ Λ` whose contact sets cannot reach the
 boundary.
 
 The proof is Caffarelli's. Let `ξ` be a point of `Γ` exposed near `ξ` by a functional `e`, and
@@ -375,10 +375,10 @@ private theorem eq_singleton_of_eventually_lt (hΩ : IsOpen Ω)
   ring
 
 /-- **Caffarelli's theorem.** Let `λ μ ≤ MA_u ≤ Λ μ` on an open set `Ω` with `0 < λ`, for the
-Monge–Ampère measure of `u` extended by `⊤` off `Ω`, and let `ℓ + c` lie below `u` on `Ω`. If the
-contact set `Γ = {y ∈ Ω | u y = ℓ y + c}` has an extreme point `ξ`, then `Γ = {ξ}`: a contact set
-with more than one point has no extreme point, so it crosses `Ω`. This is Proposition 2.17 of
-De Philippis–Figalli. -/
+Monge–Ampère measure of `u` extended by `⊤` off `Ω` (so `Ω` and `u` are convex), and let `ℓ + c` lie
+below `u` on `Ω`. If the contact set `Γ = {y ∈ Ω | u y = ℓ y + c}` has an extreme point `ξ`, then
+`Γ = {ξ}`: a contact set with more than one point has no extreme point, so it crosses `Ω`. This is
+Proposition 2.17 of De Philippis–Figalli. -/
 theorem eq_singleton_of_mem_extremePoints_of_smul_le_mongeAmpereMeasure (hΩ : IsOpen Ω)
     (hlam : 0 < lam) (hlo : (lam : ℝ≥0∞) • μ.restrict Ω ≤
       mongeAmpereMeasure μ (fun y => if y ∈ Ω then (u y : EReal) else ⊤))
@@ -404,9 +404,9 @@ theorem eq_singleton_of_mem_extremePoints_of_smul_le_mongeAmpereMeasure (hΩ : I
   rwa [← eq_of_mem_singleton (hΓ ▸ hξ.1 : ξ ∈ ({ξ'} : Set E))] at hΓ
 
 /-- **Caffarelli's strict convexity theorem.** Let `λ μ ≤ MA_u ≤ Λ μ` on an open set `Ω` with
-`0 < λ`, for the Monge–Ampère measure of `u` extended by `⊤` off `Ω`, and let `ℓ + c` lie below `u`
-on `Ω`. If the contact set `Γ = {y ∈ Ω | u y = ℓ y + c}` is bounded with closure inside `Ω`, then
-it has at most one point. -/
+`0 < λ`, for the Monge–Ampère measure of `u` extended by `⊤` off `Ω` (so `Ω` and `u` are convex),
+and let `ℓ + c` lie below `u` on `Ω`. If the contact set `Γ = {y ∈ Ω | u y = ℓ y + c}` is bounded
+with closure inside `Ω`, then it has at most one point. -/
 theorem subsingleton_of_isBounded_of_smul_le_mongeAmpereMeasure (hΩ : IsOpen Ω)
     (hlam : 0 < lam) (hlo : (lam : ℝ≥0∞) • μ.restrict Ω ≤
       mongeAmpereMeasure μ (fun y => if y ∈ Ω then (u y : EReal) else ⊤))
