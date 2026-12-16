@@ -143,6 +143,18 @@ lemma lift_mk (g : G) (m : M.V) : lift α hα hH (mk H M g m) = α g m :=
 lemma lift_comp_mk (g : G) : lift α hα hH ∘ₗ mk H M g = α g :=
   LinearMap.ext (lift_mk α hα hH g)
 
+/-- Composing the classes `[g] ⊗ m` with a `k`-linear map `f : H₁(G, H; M) → T` gives a family
+satisfying the cocycle relation. -/
+lemma comp_mk_mul_apply (f : RelativeBarH1 H M →ₗ[k] T) (g g' : G) (m : M.V) :
+    (f ∘ₗ mk H M (g * g')) m = (f ∘ₗ mk H M g) (M.ρ g' m) + (f ∘ₗ mk H M g') m := by
+  simp [mk_mul_apply]
+
+/-- Composing the classes `[h] ⊗ m` with a `k`-linear map `f : H₁(G, H; M) → T` gives zero for
+`h ∈ H`. -/
+lemma comp_mk_eq_zero_of_mem (f : RelativeBarH1 H M →ₗ[k] T) {h : G} (hh : h ∈ H) :
+    f ∘ₗ mk H M h = 0 := by
+  simp [mk_eq_zero_of_mem hh]
+
 variable (H M T) in
 /-- **Maps out of `H₁(G, H; M)` are cocycles vanishing on `H`**: a `k`-linear map
 `H₁(G, H; M) → T` is the same as a family of `k`-linear maps `α g : M → T` satisfying the cocycle
@@ -151,10 +163,10 @@ def liftEquiv :
     {α : G → M.V →ₗ[k] T // (∀ g g' m, α (g * g') m = α g (M.ρ g' m) + α g' m) ∧
       ∀ h ∈ H, α h = 0} ≃ (RelativeBarH1 H M →ₗ[k] T) where
   toFun α := lift α.val α.property.1 α.property.2
-  invFun f := ⟨fun g ↦ f ∘ₗ mk H M g, fun g g' m ↦ by simp [mk_mul_apply],
-    fun h hh ↦ by simp [mk_eq_zero_of_mem hh]⟩
-  left_inv α := Subtype.ext <| funext fun g ↦ lift_comp_mk _ _ _ g
-  right_inv f := hom_ext fun g ↦ lift_comp_mk _ _ _ g
+  invFun f := ⟨fun g ↦ f ∘ₗ mk H M g, comp_mk_mul_apply f, fun _ ↦ comp_mk_eq_zero_of_mem f⟩
+  left_inv α := Subtype.ext <| funext fun g ↦ lift_comp_mk α.val α.property.1 α.property.2 g
+  right_inv f := hom_ext fun g ↦ lift_comp_mk _ (comp_mk_mul_apply f)
+    (fun _ ↦ comp_mk_eq_zero_of_mem f) g
 
 @[simp]
 lemma liftEquiv_apply
