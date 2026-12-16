@@ -8,7 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.VectorField.Pullback
 public import TauCeti.Geometry.Manifold.Lorentzian.Restriction
 public import TauCeti.Geometry.Manifold.Lorentzian.TimeOrientation
-import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
+public import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
 
 /-!
 # Pulling back and restricting time orientations
@@ -118,11 +118,11 @@ variable (T : g'.TimelikeVectorField) (hf : ContMDiff I J 1 f)
   (hfg : ∀ x v w, g' (f x) (mfderiv I J f x v) (mfderiv I J f x w) = g x v w)
 
 /-- The pullback of `T` at `x` is the vector field pullback `(df_x)⁻¹ (T (f x))`. -/
-@[simp]
 theorem pullback_apply (x : M) : T.pullback hf hdf hfg x = mpullback I J f T x :=
   (rfl)
 
 /-- The differential of `f` carries the pullback of `T` at `x` to `T (f x)`. -/
+@[simp]
 theorem mfderiv_pullback_apply (x : M) : mfderiv I J f x (T.pullback hf hdf hfg x) = T (f x) :=
   (hdf x).self_apply_inverse _
 
@@ -135,7 +135,7 @@ theorem apply_pullback (x : M) (v : TangentSpace I x) :
 /-- Pulling back the opposite field gives the opposite of the pullback. -/
 @[simp]
 theorem pullback_neg : (-T).pullback hf hdf hfg = -T.pullback hf hdf hfg :=
-  ext fun x ↦ by simp [mpullback_apply]
+  ext fun x ↦ by simp [pullback_apply, mpullback_apply]
 
 /-- The restriction of a timelike vector field `T` of `g` to an open submanifold `U`: its pullback
 along the inclusion `U → M`. -/
@@ -148,8 +148,7 @@ def restrict (T : g.TimelikeVectorField) (U : Opens M) :
 @[simp]
 theorem restrict_apply (T : g.TimelikeVectorField) (U : Opens M) (x : U) :
     T.restrict U x = (tangentSpaceOpenEquiv (I := I) x).symm (T x) := by
-  rw [restrict, pullback_apply, mpullback_apply, mfderiv_subtype_val,
-    ContinuousLinearMap.inverse_equiv, ContinuousLinearEquiv.coe_coe]
+  simp [restrict, pullback_apply, mpullback_apply, ContinuousLinearMap.inverse_equiv]; rfl
 
 /-- Restricting the opposite field gives the opposite of the restriction. -/
 @[simp]
@@ -243,12 +242,14 @@ variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
 /-- Pulling back along a composite is pulling back successively. -/
 theorem pullback_comp (τ'' : g''.TimeOrientation) {f' : N → P} (hf' : ContMDiff J K 1 f')
     (hdf' : ∀ y, (mfderiv J K f' y).IsInvertible)
-    (hfg' : ∀ y v w, g'' (f' y) (mfderiv J K f' y v) (mfderiv J K f' y w) = g' y v w)
-    (hff : ContMDiff I K 1 (f' ∘ f)) (hdff : ∀ x, (mfderiv I K (f' ∘ f) x).IsInvertible)
-    (hffg : ∀ x v w,
-      g'' ((f' ∘ f) x) (mfderiv I K (f' ∘ f) x v) (mfderiv I K (f' ∘ f) x w) = g x v w) :
-    (τ''.pullback hf' hdf' hfg').pullback hf hdf hfg = τ''.pullback hff hdff hffg := by
-  refine (eq_pullback_iff τ'' hff hdff hffg).mpr fun x v hv ↦ ?_
+    (hfg' : ∀ y v w, g'' (f' y) (mfderiv J K f' y v) (mfderiv J K f' y w) = g' y v w) :
+    (τ''.pullback hf' hdf' hfg').pullback hf hdf hfg =
+      τ''.pullback (hf'.comp hf) (fun x ↦ isInvertible_mfderiv_comp (hdf' (f x)) (hdf x))
+        (fun x v w ↦ by
+          simp only [Function.comp_apply,
+            mfderiv_comp_apply x (mdifferentiableAt_of_isInvertible_mfderiv (hdf' (f x)))
+              (mdifferentiableAt_of_isInvertible_mfderiv (hdf x)), hfg', hfg]) := by
+  refine (eq_pullback_iff τ'' _ _ _).mpr fun x v hv ↦ ?_
   rw [mfderiv_comp_apply x (mdifferentiableAt_of_isInvertible_mfderiv (hdf' (f x)))
     (mdifferentiableAt_of_isInvertible_mfderiv (hdf x))]
   exact (isFutureTimelike_pullback_iff τ'' hf' hdf' hfg').mp
