@@ -37,7 +37,7 @@ open scoped Topology ENNReal
 namespace MeasureTheory.IsTightMeasureSet
 
 variable {𝕜 E Ω ι : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-  [MeasurableSpace E] [BorelSpace E] [MeasurableSpace Ω]
+  [MeasurableSpace E] [OpensMeasurableSpace E] [MeasurableSpace Ω]
   {μ : Measure Ω} {f : ι → Ω → E} {g : Ω → E} {l : Filter ι}
 
 variable (𝕜) in
