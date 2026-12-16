@@ -241,8 +241,6 @@ private theorem finite_adicPolyHom [Module.Finite R (M ⧸ (I • ⊤ : Submodul
       obtain ⟨P, rfl⟩ := AssociatedGraded.mvPolynomialHom_surjective ha (by simp [← hs]) g
       obtain ⟨p, rfl⟩ := MvPolynomial.map_surjective _ Ideal.Quotient.mk_surjective P
       exact ⟨p, adicPolyHom_apply I hs p⟩
-  have :=
-    Filtration.AssociatedGraded.finite_stableFiltration_top_of_finite_quotient (I := I) (M := M)
   exact Module.Finite.trans I.AssociatedGraded _
 
 open DirectSum in

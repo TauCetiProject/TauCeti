@@ -16,7 +16,7 @@ import Mathlib.RingTheory.HopkinsLevitzki
 import Mathlib.RingTheory.Polynomial.Basic
 import Mathlib.RingTheory.PowerSeries.Trunc
 import TauCeti.Algebra.Algebra.Tower
-import TauCeti.Algebra.DirectSum.Internal
+import TauCeti.Algebra.Module.GradedModule.Coarsen
 import TauCeti.Algebra.Module.GradedModule.Finite
 import TauCeti.Algebra.Module.GradedModule.Generated
 import TauCeti.Algebra.Module.GradedModule.HomogeneousGenerators
@@ -489,24 +489,11 @@ theorem exists_hilbertSeries_mul_one_sub_X_pow_nat {A : Type u} [CommRing A]
     ∃ h : Polynomial ℤ,
       (PowerSeries.mk fun n : ℕ ↦ ((Module.length A (ℳ n)).toNat : ℤ)) *
         (1 - PowerSeries.X) ^ Fintype.card σ = h.toPowerSeries := by
-  classical
-  -- Regrade by the integers, with vanishing pieces in negative degrees.
-  let ℳ' (d : ℤ) : Submodule A M := ⨆ n : ℕ, ⨆ _ : (n : ℤ) = d, ℳ n
-  let := ((DirectSum.Decomposition.isInternal ℳ).iSup_fiber ((↑) : ℕ → ℤ)).chooseDecomposition
-  have hnat (n : ℕ) : ℳ' n = ℳ n := by simp [ℳ']
-  have hneg {d : ℤ} (hd : d < 0) : ℳ' d = ⊥ := by
-    simp only [ℳ', iSup_eq_bot]
-    intro n hn
-    omega
-  obtain ⟨h, hh⟩ := exists_hilbertSeries_mul_one_sub_X_pow (σ := σ) ℳ' (fun i j p hp m hm ↦ by
-    rcases lt_or_ge j 0 with hj | hj
-    · rw [hneg hj, Submodule.mem_bot] at hm
-      rw [hm, smul_zero]
-      exact zero_mem _
-    · lift j to ℕ using hj
-      rw [hnat] at hm
-      rw [← Nat.cast_add, hnat]
-      exact hgraded i j p hp m hm) 0
+  -- Regrade by the integers, coarsening along `ℕ → ℤ`.
+  let ℳ' := coarsenGrading ℳ (Nat.castAddMonoidHom ℤ)
+  have hnat (n : ℕ) : ℳ' n = ℳ n := coarsenGrading_apply_of_injective ℳ Nat.cast_injective n
+  obtain ⟨h, hh⟩ := exists_hilbertSeries_mul_one_sub_X_pow (σ := σ) ℳ'
+    (fun i _ p hp _ hm ↦ smul_mem_coarsenGrading (fun j m ↦ hgraded i j p hp m) _ hm) 0
   refine ⟨h, ?_⟩
   rw [← hh]
   congr 2 with n
