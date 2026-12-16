@@ -15,10 +15,11 @@ import TauCeti.NumberTheory.NumberField.FinitePlace.Padic.Galois
 # Half the weight at a self-conjugate finite place
 
 Fix a normal extension `Ω/ℚ` and an embedding `ιp` into a normed division algebra over `ℚ_[p]`.
-Write `v(τ)` for the prime induced by `ιp ∘ τ` on a number field `K`. Suppose a weight `m(τ)`
-depends only on `v(τ)` and satisfies `m(c ∘ τ) + m(τ) = w` for every complex conjugation `c`.
-Then `2 • m(τ) = w` whenever `v(τ)` is self-conjugate. In particular this holds at friendly
-places by `IsDedekindDomain.HeightOneSpectrum.IsFriendly.isSelfConjugate`.
+Write `v(τ)` for the prime induced by `ιp ∘ τ` on a number field `K`. Suppose the weights satisfy
+`m(c ∘ τ) + m(τ) = w` for all embeddings `τ` and complex conjugations `c`. Fix a self-conjugate
+prime. If `m` is constant on the embeddings inducing this prime, their common value doubles to `w`.
+Friendly places are self-conjugate by
+`IsDedekindDomain.HeightOneSpectrum.IsFriendly.isSelfConjugate`.
 
 When the largest totally real or CM subfield of `K` is CM, we work in the finite normal
 closure of `τ(K)`. There a decomposition group supplies an automorphism acting on this
@@ -96,16 +97,17 @@ theorem exists_padicPrime_comp_eq_and_comp_eq_complexConj
     rw [hd, hg', ← IsScalarTower.algebraMap_apply K N Ω, τ.algebraMap_toAlgebra]
 
 /-- **Half the weight at a self-conjugate place.** If the weights on embeddings sum to `w`
-on every complex-conjugate pair and are constant on the fibres of the induced prime, then
-the weight at a self-conjugate prime doubles to `w`. -/
+on every complex-conjugate pair and are constant on the embeddings inducing the same prime
+as `τ`, then `2 • m τ = w` whenever this prime is self-conjugate. -/
 theorem two_nsmul_eq_of_isSelfConjugate {A : Type*} [AddRightCancelMonoid A]
     {m : (K →+* Ω) → A} {w : A}
     (hm : ∀ c ∈ complexConjugations Ω, ∀ τ, m ((c : Ω →+* Ω).comp τ) + m τ = w)
-    (hplace : ∀ τ τ', (ιp.comp τ).padicPrime p = (ιp.comp τ').padicPrime p → m τ = m τ')
-    {τ : K →+* Ω} (hv : ((ιp.comp τ).padicPrime p).IsSelfConjugate) :
+    {τ : K →+* Ω}
+    (hplace : ∀ τ', (ιp.comp τ').padicPrime p = (ιp.comp τ).padicPrime p → m τ' = m τ)
+    (hv : ((ιp.comp τ).padicPrime p).IsSelfConjugate) :
     2 • m τ = w :=
   two_nsmul_eq_of_isCMField_imp_exists_comp_eq_complexConj
-    (v := fun σ ↦ (ιp.comp σ).padicPrime p) hm hplace (τ₀ := τ)
+    (v := fun σ ↦ (ιp.comp σ).padicPrime p) hm (τ₀ := τ) hplace
     (fun _ ↦ exists_padicPrime_comp_eq_and_comp_eq_complexConj p ιp τ hv) rfl
 
 end TauCeti.NumberField
