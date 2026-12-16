@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Cylinder
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Pregluing.InputEnd
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.W1p
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Gluing
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping
 
 /-!
 # Gluing a Floer cylinder into the input end of the capped surface
