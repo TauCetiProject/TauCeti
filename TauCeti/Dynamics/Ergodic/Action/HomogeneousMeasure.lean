@@ -149,7 +149,8 @@ theorem MeasureTheory.Measure.HasClosedHomogeneousOrbit.ae_orbit_connectedSmulSt
     ∀ᵐ y ∂μ, orbit (μ.connectedSmulStabilizer G) y = μ.support := by
   obtain ⟨L, x, -, -, hL, hc, hμ, hp⟩ := Measure.hasClosedHomogeneousOrbit_def.mp h
   have : SMulInvariantMeasure L X μ :=
-    Measure.le_smulStabilizer_iff.mp fun g hg ↦ Measure.mem_smulStabilizer.mpr (hp ⟨g, hg⟩)
+    Measure.le_smulStabilizer_iff.mp fun g hg ↦ Measure.mem_smulStabilizer.mpr (by
+      simpa only [Subgroup.mk_smul] using hp ⟨g, hg⟩)
   have hle := Measure.le_connectedSmulStabilizer (μ := μ) (U := L)
   exact Measure.ae_orbit_eq_support_of_support_subset_orbit hle
     (Measure.support_subset_of_isClosed hc (μ := μ) hμ)
@@ -232,9 +233,12 @@ theorem HasClosedHomogeneousOrbit.of_measure_singleton_ne_zero [T1Space X]
     MeasureTheory.ae_mem_of_forall_preimage_smul_ae_eq_of_measure_ne_zero
       (measurableSet_singleton x).nullMeasurableSet hi hx
   have hcl : U.topologicalClosure ≤ stabilizer G x :=
-    U.topologicalClosure_minimal (fun g hg ↦ mem_stabilizer_iff.mpr (hf ⟨g, hg⟩))
+    U.topologicalClosure_minimal (fun g hg ↦ mem_stabilizer_iff.mpr (by
+      simpa only [Subgroup.mk_smul] using hf ⟨g, hg⟩))
       (TauCeti.isClosed_stabilizer (continuous_id.smul continuous_const))
-  have he (g : U.topologicalClosure) : g • x = x := mem_stabilizer_iff.mp (hcl g.property)
+  have he (g : U.topologicalClosure) : g • x = x := by
+    rw [Subgroup.smul_def]
+    exact mem_stabilizer_iff.mp (hcl g.property)
   have ho : orbit U.topologicalClosure x = {x} :=
     (subsingleton_orbit_iff_mem_fixedPoints.mpr (mem_fixedPoints.mpr he)).eq_singleton_of_mem
       (mem_orbit_self x)
@@ -246,7 +250,7 @@ theorem HasClosedHomogeneousOrbit.of_measure_singleton_ne_zero [T1Space X]
   · rw [ho]
     exact isClosed_singleton
   · rw [ho]
-    exact mem_ae_iff.mp (show ({x} : Set X) ∈ ae μ from ha)
+    exact ae_iff.mp ha
   · intro g
     refine (MeasurePreserving.id μ).congr (measurable_const_smul g) ?_
     filter_upwards [ha] with y hy

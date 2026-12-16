@@ -38,6 +38,7 @@ matters only for `d = 0`. In a subgraph of `ℤ^d`, every ball of finite radius 
 ## Main results
 
 * `TauCeti.latticeGraph_adj_iff_exists` — `y` is a neighbour of `x` iff `y = x ± eᵢ` for some `i`;
+* `TauCeti.mem_edgeSet_latticeGraph_iff` — every edge joins some `x` to `x + eᵢ`;
 * `TauCeti.latticeGraph_degree` — every point has exactly `2d` neighbours;
 * `TauCeti.connected_latticeGraph` — the lattice is connected;
 * `TauCeti.latticeGraph_zero` — `ℤ^0` is a single point and its lattice has no edge;
@@ -87,6 +88,20 @@ theorem latticeGraph_adj_iff_exists {x y : Fin d → ℤ} :
     (latticeGraph d).Adj x y ↔ ∃ i, y = x + Pi.single i 1 ∨ y = x - Pi.single i 1 := by
   have h i : |x i - y i| = |(y - x) i| := by simp [abs_sub_comm]
   simp only [latticeGraph_adj, h, sum_abs_eq_one_iff, sub_eq_iff_eq_add', ← sub_eq_add_neg]
+
+/-- Every edge of `ℤ^d` joins a point `x` to `x + eᵢ` for some `i`. -/
+theorem mem_edgeSet_latticeGraph_iff {e : Sym2 (Fin d → ℤ)} :
+    e ∈ (latticeGraph d).edgeSet ↔ ∃ x i, e = s(x, x + Pi.single i 1) := by
+  induction e using Sym2.ind with | _ x y => ?_
+  rw [mem_edgeSet, latticeGraph_adj_iff_exists]
+  constructor
+  · rintro ⟨i, rfl | rfl⟩
+    · exact ⟨x, i, rfl⟩
+    · exact ⟨x - Pi.single i 1, i, by rw [sub_add_cancel, Sym2.eq_swap]⟩
+  · rintro ⟨z, i, h⟩
+    rcases Sym2.eq_iff.1 h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+    · exact ⟨i, .inl rfl⟩
+    · exact ⟨i, .inr (add_sub_cancel_right _ _).symm⟩
 
 /-- `ℤ^0` is a single point, and its lattice has no edge. -/
 @[simp]

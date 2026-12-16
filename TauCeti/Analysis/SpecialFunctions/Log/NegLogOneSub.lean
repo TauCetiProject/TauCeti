@@ -37,6 +37,9 @@ together with its exact domain of summability and truncated power-series remaind
 * `Real.neg_log_one_sub_le_iff`: for `x < 1`, `-log (1 - x) ≤ c ↔ x ≤ 1 - exp (-c)`.
 * `Real.hasSum_pow_div_natCast` and `Real.summable_pow_div_natCast_iff`: the series
   `∑ xⁿ / n` sums to `-log (1 - x)` for `|x| < 1` and is summable exactly there.
+* `Real.neg_log_one_sub_mul_le`: for `|x|, |y| < 1` and `ε > 0`,
+  `-log (1 - x y) ≤ (ε (-log (1 - x²)) + ε⁻¹ (-log (1 - y²))) / 2`, by the arithmetic-geometric
+  mean inequality applied termwise to the series.
 * `Real.neg_log_one_sub_sub_sum_Icc_nonneg`, `Real.abs_neg_log_one_sub_sub_sum_Icc_le`,
   `Real.neg_log_one_sub_inv_sub_sum_Icc_nonneg`, and `Real.neg_log_one_sub_inv_sub_sum_Icc_le`:
   nonnegativity and geometric upper bounds for the truncated power-series remainder of
@@ -189,6 +192,31 @@ theorem summable_pow_div_natCast_iff {x : ℝ} :
     simpa [abs_div, abs_pow] using hs.abs
   refine not_summable_one_div_natCast (habs.of_nonneg_of_le (fun n => by positivity) fun n => ?_)
   exact div_le_div_of_nonneg_right (one_le_pow₀ (not_lt.mp hx)) n.cast_nonneg
+
+/-- **A weighted arithmetic-geometric mean bound for `-log (1 - x y)`.** For `|x|, |y| < 1` and
+`ε > 0`, `-log (1 - x y) ≤ (ε (-log (1 - x²)) + ε⁻¹ (-log (1 - y²))) / 2`. -/
+theorem neg_log_one_sub_mul_le {x y ε : ℝ} (hx : |x| < 1) (hy : |y| < 1) (hε : 0 < ε) :
+    -log (1 - x * y) ≤ (ε * -log (1 - x ^ 2) + ε⁻¹ * -log (1 - y ^ 2)) / 2 := by
+  have hx2 : |x ^ 2| < 1 := by
+    rw [abs_pow]
+    exact pow_lt_one₀ (abs_nonneg x) hx two_ne_zero
+  have hy2 : |y ^ 2| < 1 := by
+    rw [abs_pow]
+    exact pow_lt_one₀ (abs_nonneg y) hy two_ne_zero
+  have hxy : |x * y| < 1 := by
+    rw [abs_mul]
+    exact (mul_le_of_le_one_right (abs_nonneg x) hy.le).trans_lt hx
+  have hsum := (((hasSum_pow_div_natCast hx2).mul_left ε).add
+    ((hasSum_pow_div_natCast hy2).mul_left ε⁻¹)).div_const 2
+  refine hasSum_le (fun n ↦ ?_) (hasSum_pow_div_natCast hxy) hsum
+  rw [← mul_div_assoc, ← mul_div_assoc, ← add_div, div_div, mul_pow, ← pow_mul, ← pow_mul,
+    mul_comm 2 n, pow_mul, pow_mul]
+  rcases (Nat.cast_nonneg n : (0 : ℝ) ≤ n).eq_or_lt with hn | hn
+  · simp [← hn]
+  rw [div_le_div_iff₀ hn (by positivity)]
+  have key : 2 * (x ^ n * y ^ n) ≤ ε * (x ^ n) ^ 2 + ε⁻¹ * (y ^ n) ^ 2 := by
+    nlinarith [sq_nonneg (ε * x ^ n - y ^ n), inv_pos.2 hε, mul_inv_cancel₀ hε.ne']
+  nlinarith
 
 /-- For `0 ≤ x < 1`, the truncated power-series remainder
 `-log (1 - x) - ∑_{1 ≤ k ≤ n} x ^ k / k` is nonnegative. -/

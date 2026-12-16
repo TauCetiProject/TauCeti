@@ -145,18 +145,17 @@ def smulStabilizer : Subgroup G where
     exact MeasurePreserving.id μ
   mul_mem' := by
     intro g h hg hh
-    have hg' : MeasurePreserving (g • ·) μ μ := hg
-    have hh' : MeasurePreserving (h • ·) μ μ := hh
+    simp only [mem_ofPred_eq] at hg hh
     simp only [mem_ofPred_eq, mul_smul]
-    exact hg'.comp hh'
+    exact hg.comp hh
   inv_mem' := by
     intro g hg
-    have he : MeasurePreserving (g • ·) μ μ := hg
+    simp only [mem_ofPred_eq] at hg ⊢
     refine ⟨measurable_const_smul _, ?_⟩
     calc
-      μ.map (g⁻¹ • ·) = (μ.map (g • ·)).map (g⁻¹ • ·) := by rw [he.map_eq]
+      μ.map (g⁻¹ • ·) = (μ.map (g • ·)).map (g⁻¹ • ·) := by rw [hg.map_eq]
       _ = μ := by
-        rw [Measure.map_map (measurable_const_smul _) he.measurable]
+        rw [Measure.map_map (measurable_const_smul _) hg.measurable]
         simp [Function.comp_def]
 
 /-- An element stabilizes a measure exactly when its action preserves that measure. -/
@@ -171,15 +170,22 @@ theorem mem_smulStabilizer_iff_map_eq {g : G} :
   rw [mem_smulStabilizer]
   exact ⟨fun hg ↦ hg.map_eq, fun hg ↦ ⟨measurable_const_smul g, hg⟩⟩
 
+/-- The carrier of the stabilizer consists of the elements that fix the pushforward. -/
+theorem coe_smulStabilizer : (μ.smulStabilizer G : Set G) = {g : G | μ.map (g • ·) = μ} := by
+  ext g
+  exact mem_smulStabilizer_iff_map_eq
+
 /-- A subgroup lies in the stabilizer exactly when it preserves the measure. -/
 theorem le_smulStabilizer_iff {U : Subgroup G} :
     U ≤ μ.smulStabilizer G ↔ SMulInvariantMeasure U X μ := by
   constructor
   · intro h
-    exact ⟨fun u _ hs ↦ (mem_smulStabilizer.mp (h u.property)).measure_preimage
-      hs.nullMeasurableSet⟩
+    refine ⟨fun u _ hs ↦ ?_⟩
+    simp only [Subgroup.smul_def]
+    exact (mem_smulStabilizer.mp (h u.property)).measure_preimage hs.nullMeasurableSet
   · intro h g hg
-    exact mem_smulStabilizer.mpr (measurePreserving_smul (⟨g, hg⟩ : U) μ)
+    apply mem_smulStabilizer.mpr
+    simpa only [Subgroup.mk_smul] using measurePreserving_smul (⟨g, hg⟩ : U) μ
 
 instance : SMulInvariantMeasure (μ.smulStabilizer G) X μ :=
   le_smulStabilizer_iff.mp le_rfl
@@ -225,10 +231,7 @@ variable (G μ) in
 theorem isClosed_smulStabilizer [TopologicalSpace G] [FirstCountableTopology G]
     [TopologicalSpace X] [BorelSpace X] [ContinuousSMul G X] [HasOuterApproxClosed X]
     [IsFiniteMeasure μ] : IsClosed (μ.smulStabilizer G : Set G) := by
-  have h : (μ.smulStabilizer G : Set G) = {g : G | μ.map (g • ·) = μ} := by
-    ext g
-    exact mem_smulStabilizer_iff_map_eq
-  rw [h]
+  rw [coe_smulStabilizer]
   exact μ.isClosed_setOf_map_smul_eq_self
 
 variable (G μ) in
