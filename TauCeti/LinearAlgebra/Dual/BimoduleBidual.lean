@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Dual.Opposite.Actions
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.RightDual
 import TauCeti.Algebra.TensorProduct.Module
 
@@ -85,7 +84,7 @@ theorem unopDualEvalEquiv_smul_left (s : S) (m : M) :
     unopDualEvalEquiv S M (s • m) = s • unopDualEvalEquiv S M m := by
   ext f
   rw [OppositeDual.homModule_smul_apply, unopDualEvalEquiv_apply,
-    unopDualEvalEquiv_apply, BimoduleRightDual.op_smul_apply]
+    unopDualEvalEquiv_apply, OppositeDual.rightDualModule_smul_apply]
 
 variable (k : Type*) [CommSemiring k] [Algebra k S] [Module k M]
   [IsScalarTower k S M] [IsScalarTower k Sᵐᵒᵖ M]

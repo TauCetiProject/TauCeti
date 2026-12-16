@@ -160,7 +160,7 @@ variable [Module A V] [IsScalarTower k A V] [SMulCommClass A Aᵐᵒᵖ V]
 @[simp] theorem generatorDualMap_op_smul (c : C) (z : Gd) : e (op c • z) = op c • e z := by
   apply LinearMap.ext
   intro x
-  rw [op_smul_apply]
+  rw [OppositeDual.rightDualModule_smul_apply]
   induction c using TensorProduct.inductionOn with
   | add c d hc hd => simp only [op_add, add_smul, map_add, LinearMap.add_apply, hc, hd]
   | tmul a b =>

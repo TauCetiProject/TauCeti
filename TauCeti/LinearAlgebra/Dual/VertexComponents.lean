@@ -48,9 +48,8 @@ namespace PiBimodule
 /-- Ground scalars act through the right vertex action, so they commute with the left action. -/
 scoped instance (priority := 100) leftSMulCommClass [Monoid k] (M : Type*) [SMul k M]
     [SMul (I → k) M] [MulAction (I → k)ᵐᵒᵖ M] [IsScalarTower k (I → k)ᵐᵒᵖ M]
-    [SMulCommClass (I → k) (I → k)ᵐᵒᵖ M] : SMulCommClass S k M where
-  smul_comm s c x := by
-    rw [← smul_one_smul Sᵐᵒᵖ c x, smul_comm s, smul_one_smul]
+    [SMulCommClass (I → k) (I → k)ᵐᵒᵖ M] : SMulCommClass S k M :=
+  smulCommClass_of_isScalarTower Sᵐᵒᵖ
 
 /-- For the opposite vertex algebra, left multiplication by a ground scalar on
 coefficients commutes with the right vertex action. -/
@@ -159,7 +158,7 @@ private theorem fromVertexDual_mem (i j : I) (h : Module.Dual k (vertexComponent
     by_cases hl : l = j <;> simp [fromVertexDual, LinearMap.smul_apply, hl]
   · apply LinearMap.ext
     intro x
-    rw [op_smul_apply]
+    rw [OppositeDual.rightDualModule_smul_apply]
     have hp : projectVertex k I M i j (ε i • x) = projectVertex k I M i j x := by
       apply Subtype.ext
       rw [coe_projectVertex, coe_projectVertex, ← smul_comm (ε i) (op (ε j)), ← mul_smul,
@@ -179,7 +178,8 @@ def vertexDualEquiv (i j : I) :
     intro x
     have hval := LinearMap.congr_fun f.property.1 x
     have harg (y : M) : f.val (ε i • y) = f.val y :=
-      (op_smul_apply S M (ε i) f.val y).symm.trans (LinearMap.congr_fun f.property.2 y)
+      (OppositeDual.rightDualModule_smul_apply S S M (ε i) f.val y).symm.trans
+        (LinearMap.congr_fun f.property.2 y)
     ext l
     simp only [fromVertexDual, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.comp_apply,
       LinearMap.proj_apply, LinearMap.restrictScalars_apply, Submodule.coe_subtype,

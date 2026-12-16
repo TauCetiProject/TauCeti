@@ -187,7 +187,7 @@ theorem leftPair_mixed (p : T) (z : U) :
     | ht f g =>
       rw [mixedBidualTensorEquiv_tmul, BimoduleLeftDual.tensorBimoduleMap_tmul_tmul,
         LinearEquiv.restrictScalars_apply, LinearEquiv.restrictScalars_apply,
-        unopDualEvalEquiv_apply, unopDualEvalEquiv_apply, op_smul_apply,
+        unopDualEvalEquiv_apply, unopDualEvalEquiv_apply, OppositeDual.rightDualModule_smul_apply,
         tensorBimoduleMap_tmul_tmul]
     | ha z z' hz hz' => simp only [map_add, LinearMap.add_apply, hz, hz']
   | ha x y hx hy => simp only [map_add, LinearMap.add_apply, hx, hy]

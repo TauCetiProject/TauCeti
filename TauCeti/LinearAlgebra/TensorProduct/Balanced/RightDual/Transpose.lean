@@ -150,8 +150,6 @@ theorem rightDualHom_lTensor (a : X →ₗ[D] X') (t : T) (p : F) :
   | ht m x => simp
   | ha u v hu hv => simp [hu, hv]
 
-section Transposition
-
 variable [SMul k E] [IsScalarTower k E M]
   {Z : Type*} [AddCommGroup Z] [Module k Z] [Module E Z] [IsScalarTower k E Z]
 
@@ -159,13 +157,11 @@ local notation "U" => BalancedTensorProduct k E F Z
 
 /-- Transpose a map into a tensor product by contracting with a right-linear form.
 This direction requires no finiteness assumption. -/
-def rightDualTranspose : (Z →ₗ[E] T) →ₗ[k] (U →ₗ[D] X) where
-  toFun f := uncurryEquiv k E D F Z X ((rightDualHom k E D M X).comp f)
-  map_add' f g := by rw [LinearMap.comp_add, map_add]
-  map_smul' c f := by
-    rw [RingHom.id_apply, ← map_smul]
-    exact congrArg (uncurryEquiv k E D F Z X)
-      (LinearMap.ext fun z ↦ (contract k D M X).map_smul c (f z))
+def rightDualTranspose : (Z →ₗ[E] T) →ₗ[k] (U →ₗ[D] X) := by
+  have : SMulCommClass E k M := smulCommClass_of_isScalarTower Dᵐᵒᵖ
+  have : IsScalarTower k E T := leftIsScalarTower E
+  have : IsScalarTower k E (F →ₗ[D] X) := homModule_isScalarTower E D F X k
+  exact (uncurryEquiv k E D F Z X).toLinearMap ∘ₗ (rightDualHom k E D M X).compRight k
 
 @[simp]
 theorem rightDualTranspose_tmul (f : Z →ₗ[E] T) (p : F) (z : Z) :
@@ -205,6 +201,8 @@ theorem rightDualHom_rightDualTransposeEquiv_symm (g : U →ₗ[D] X) (z : Z) (p
 
 end TransposeEquiv
 
+section Detection
+
 variable [Module.Projective Dᵐᵒᵖ M]
 
 /-- A vector lies in the kernel exactly when every form kills it under the transpose. -/
@@ -221,13 +219,9 @@ theorem injective_iff_rightDualTranspose (f : Z →ₗ[E] T) :
   simp only [← mem_ker_iff_rightDualTranspose_eq_zero, LinearMap.mem_ker,
     injective_iff_map_eq_zero]
 
-end Transposition
+end Detection
 
-variable [Module k E] [IsScalarTower k E M]
-  {Z : Type*} [AddCommGroup Z] [Module k Z] [Module E Z] [IsScalarTower k E Z]
-  {Z' : Type*} [AddCommGroup Z'] [Module k Z'] [Module E Z'] [IsScalarTower k E Z']
-
-local notation "U" => BalancedTensorProduct k E F Z
+variable {Z' : Type*} [AddCommGroup Z'] [Module k Z'] [Module E Z'] [IsScalarTower k E Z']
 
 /-- A commuting square of maps into tensor products transposes to a commuting square.
 The vertex maps `a` and `b` stay fixed. -/

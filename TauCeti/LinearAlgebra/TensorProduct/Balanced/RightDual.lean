@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.TensorProduct.Basic
+public import TauCeti.LinearAlgebra.Dual.Opposite.Actions
 public import TauCeti.LinearAlgebra.Dual.Opposite.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Associator
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Unit
@@ -79,10 +80,9 @@ variable (S V : Type*) [Semiring S] [AddCommMonoid V] [Module Sᵐᵒᵖ V]
   [Module S V] [SMulCommClass S Sᵐᵒᵖ V]
 
 /-- The right action on the dual acts on arguments through the left action on the bimodule. -/
-@[instance_reducible]
-def rightModule : Module Sᵐᵒᵖ (BimoduleRightDual S V) := by
-  letI : SMulCommClass Sᵐᵒᵖ S V := SMulCommClass.symm ..
-  exact inferInstanceAs (Module (DomMulAct S) (V →ₗ[Sᵐᵒᵖ] S))
+@[expose, instance_reducible]
+def rightModule : Module Sᵐᵒᵖ (BimoduleRightDual S V) :=
+  OppositeDual.rightDualModule S S V
 
 /-- Precomposition as a scalar action, also when a commutative base allows a separate
 codomain action on the same space of linear maps. -/
@@ -91,13 +91,9 @@ abbrev rightSMul : SMul Sᵐᵒᵖ (BimoduleRightDual S V) :=
 
 attribute [local instance] rightModule
 
-/-- Right scalar multiplication of a functional precomposes by the left action. -/
-@[simp]
-theorem op_smul_apply (s : S) (f : BimoduleRightDual S V) (v : V) :
-    (op s • f) v = f (s • v) := (rfl)
-
 /-- The left action on values commutes with the right action on arguments. -/
-theorem smulCommClass : SMulCommClass S Sᵐᵒᵖ (BimoduleRightDual S V) := ⟨fun _ _ _ ↦ rfl⟩
+theorem smulCommClass : SMulCommClass S Sᵐᵒᵖ (BimoduleRightDual S V) :=
+  OppositeDual.rightDualModule_comm S S V
 
 /-- Precomposition commutes with every pointwise scalar action on right-linear forms. -/
 theorem rightSMulCommClass (R : Type*) [DistribSMul R S] [SMulCommClass Sᵐᵒᵖ R S] :
@@ -107,18 +103,15 @@ end Actions
 
 section ScalarTower
 
-variable (k S V : Type*) [CommSemiring k] [Semiring S] [Algebra k S]
-  [AddCommMonoid V] [Module Sᵐᵒᵖ V] [Module S V] [SMulCommClass S Sᵐᵒᵖ V]
-  [SMul k V] [IsScalarTower k S V] [IsScalarTower k Sᵐᵒᵖ V]
+variable (k S V : Type*) [Semiring S] [AddCommMonoid V] [Module Sᵐᵒᵖ V] [Module S V]
+  [SMulCommClass S Sᵐᵒᵖ V] [SMul k V] [DistribSMul k S] [SMulCommClass Sᵐᵒᵖ k S]
+  [IsScalarTower k S V] [LinearMap.CompatibleSMul V S k Sᵐᵒᵖ]
 
 attribute [local instance] rightModule
 
-/-- The right action induces the ground-semiring action on functionals. -/
+/-- The right action induces the ground scalar action on functionals. -/
 theorem rightIsScalarTower : IsScalarTower k Sᵐᵒᵖ (BimoduleRightDual S V) :=
-  IsScalarTower.of_algebraMap_smul fun r f ↦ LinearMap.ext fun v ↦ by
-    rw [MulOpposite.algebraMap_apply, op_smul_apply, LinearMap.smul_apply,
-      IsScalarTower.algebraMap_smul S, ← IsScalarTower.algebraMap_smul Sᵐᵒᵖ r v,
-      map_smul, IsScalarTower.algebraMap_smul Sᵐᵒᵖ]
+  OppositeDual.rightDualModule_isScalarTower S S V k
 
 end ScalarTower
 
@@ -382,7 +375,8 @@ private def curry (F : D T) : V →ₗ[Sᵐᵒᵖ] D W where
     simp only [LinearMap.add_apply, LinearMap.coe_mk, AddHom.coe_mk,
       BalancedTensorProduct.add_tmul, map_add]
   map_smul' := MulOpposite.rec' fun s v ↦ LinearMap.ext fun w ↦ by
-    simpa only [RingHom.id_apply, op_smul_apply, LinearMap.coe_mk, AddHom.coe_mk] using
+    simpa only [RingHom.id_apply, OppositeDual.rightDualModule_smul_apply, LinearMap.coe_mk,
+      AddHom.coe_mk] using
       congrArg F (BalancedTensorProduct.balance k S s v w)
 
 private def uncurryEquiv : (V →ₗ[Sᵐᵒᵖ] D W) ≃ₗ[k] D T where
@@ -402,7 +396,7 @@ def tensorMap : U →ₗ[k] D T :=
 theorem tensorMap_tmul_tmul (f : D W) (g : D V) (v : V) (w : W) :
     tensorMap k S V W (tm f g) (tm v w) = f (g v • w) := by
   exact (uncurry_tmul k S V W (tensorHomMap k S V (D W) (tm f g)) v w).trans
-    (by rw [tensorHomMap_tmul, op_smul_apply])
+    (by rw [tensorHomMap_tmul, OppositeDual.rightDualModule_smul_apply])
 
 /-- The comparison preserves the outer left action. -/
 theorem tensorMap_smul (s : S) (z : U) :
@@ -478,7 +472,8 @@ theorem tensorBimoduleMap_apply (z : U) :
 /-- The right action on a dual tensor evaluates by left scaling the original tensor. -/
 theorem tensorBimoduleMap_op_smul_apply (s : S) (z : U) (x : T) :
     tensorBimoduleMap k S V W (op s • z) x = tensorBimoduleMap k S V W z (s • x) := by
-  rw [tensorBimoduleMap_apply, tensorBimoduleMap_apply, tensorMap_op_smul, op_smul_apply]
+  rw [tensorBimoduleMap_apply, tensorBimoduleMap_apply, tensorMap_op_smul,
+    OppositeDual.rightDualModule_smul_apply]
 
 /-- The enveloping-algebra map computes by ordered evaluation on pure tensors. -/
 @[simp]

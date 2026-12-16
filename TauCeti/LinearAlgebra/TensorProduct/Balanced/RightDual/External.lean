@@ -187,7 +187,8 @@ local instance (priority := 100) : Module Cᵐᵒᵖ D :=
       | add x y hx hy => simp only [smul_add, map_add, hx, hy]
       | tmul m n =>
         simp only [Algebra.TensorProduct.External.op_tmul_smul_tmul,
-          Algebra.TensorProduct.External.tmul_smul_tmul, external_tmul, op_smul_apply]
+          Algebra.TensorProduct.External.tmul_smul_tmul, external_tmul,
+          OppositeDual.rightDualModule_smul_apply]
 
 end Actions
 

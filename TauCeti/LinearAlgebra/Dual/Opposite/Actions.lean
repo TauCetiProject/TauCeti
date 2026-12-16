@@ -31,7 +31,7 @@ variable (E D M : Type*) [Semiring E] [Semiring D] [AddCommMonoid M]
 local notation "F" => (M →ₗ[Dᵐᵒᵖ] D)
 
 /-- The right `E`-action on the `D`-valued right dual of an `(E,D)`-bimodule. -/
-@[instance_reducible]
+@[expose, instance_reducible]
 def rightDualModule : Module Eᵐᵒᵖ F := by
   letI : SMulCommClass Dᵐᵒᵖ E M := SMulCommClass.symm ..
   exact inferInstanceAs (Module (DomMulAct E) F)
@@ -59,7 +59,7 @@ variable (E D V X : Type*) [Semiring E] [Semiring D] [AddCommMonoid V]
   [Module D V] [Module Eᵐᵒᵖ V] [SMulCommClass D Eᵐᵒᵖ V] [AddCommMonoid X] [Module D X]
 
 /-- The left action on `D`-linear maps given by precomposition with the right action. -/
-@[instance_reducible]
+@[expose, instance_reducible]
 def homModule : Module E (V →ₗ[D] X) := by
   letI : Module Eᵐᵒᵖᵐᵒᵖ (V →ₗ[D] X) :=
     inferInstanceAs (Module (DomMulAct Eᵐᵒᵖ) (V →ₗ[D] X))

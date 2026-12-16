@@ -99,8 +99,9 @@ def restrictDual : D T →ₗ[E] D R :=
       apply LinearMap.ext
       intro r
       simp only [LinearMap.comp_apply]
-      rw [← op_unop b, BimoduleRightDual.op_smul_apply]
-      have h := BimoduleRightDual.op_smul_apply S (↥R) b.unop (f.comp (relationInclusion R)) r
+      rw [← op_unop b, OppositeDual.rightDualModule_smul_apply]
+      have h := OppositeDual.rightDualModule_smul_apply S S (↥R) b.unop
+        (f.comp (relationInclusion R)) r
       exact (congrArg f (coe_smul_relation R b.unop r).symm).trans h.symm)
 
 /-- The restricted form agrees with the original form at every relation. -/

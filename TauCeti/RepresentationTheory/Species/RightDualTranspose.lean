@@ -31,13 +31,17 @@ noncomputable section
 
 namespace TauCeti.Species.Arrow
 
-open BalancedTensorProduct OppositeDual
+open BalancedTensorProduct
 
 attribute [local instance 100] BalancedTensorProduct.leftModule
-attribute [local instance] rightDualModule rightDualModule_comm
 
 variable (M : Arrow) {X Y : Type*} [AddCommGroup X] [Module M.right X]
   [AddCommGroup Y] [Module M.left Y]
+
+/-- The right action bundled with the reflected bimodule. -/
+local instance : Module M.leftᵐᵒᵖ M.rightDual.carrier := M.rightDual.rightModule
+
+local instance : SMulCommClass M.right M.leftᵐᵒᵖ M.rightDual.carrier := M.rightDual.commute
 
 local notation "T" => BalancedTensorProduct ℤ M.right M.carrier X
 
