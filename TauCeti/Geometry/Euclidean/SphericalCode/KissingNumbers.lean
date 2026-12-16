@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Euclidean.SphericalCode.LinearProgramming
+import Mathlib.Data.List.GetD
 import TauCeti.Geometry.Euclidean.SphericalCode.MinimalVectors
 import TauCeti.LinearAlgebra.IntegralLattice.Rank24.Leech.MinimalVectors
 import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.TypeE.Roots
@@ -33,22 +34,13 @@ private theorem isGreatest_card_kissingConfiguration_of_zonalPolynomial
     (hf : ∀ t, ∑ k ∈ range (d + 1), c k * (zonalPolynomial n k).eval t =
       (t + 1) * (g t) ^ 2 * (t - 1 / 2))
     (hc : ∀ k, 0 < k → k ≤ d → 0 ≤ c k) (hc0 : 0 < c 0)
-    (hN : (g 1) ^ 2 / c 0 = N) :
+    (hN : (g 1) ^ 2 / c 0 ≤ N) :
     IsGreatest {k : ℕ | ∃ S : Finset (EuclideanSpace ℝ (Fin n)),
       IsKissingConfiguration S ∧ S.card = k} N := by
   simp_rw [exists_isKissingConfiguration_card_iff]
   refine ⟨hex, ?_⟩
   rintro _ ⟨S, hS, rfl⟩
-  let h := ∑ k ∈ range (d + 1), C (c k) * zonalPolynomial n k
-  have he (t : ℝ) : h.eval t = (t + 1) * (g t) ^ 2 * (t - 1 / 2) := by
-    simp [h, eval_finsetSum, hf]
-  have hneg (t : ℝ) (ht : t ∈ Set.Icc (-1 : ℝ) (1 / 2)) : h.eval t ≤ 0 := by
-    rw [he]
-    have : 0 ≤ t + 1 := neg_le_iff_add_nonneg.mp ht.1
-    exact mul_nonpos_of_nonneg_of_nonpos (by positivity) (sub_nonpos.mpr ht.2)
-  have hle := hS.card_le_eval_one_div (h := h) rfl hc hc0 hneg
-  have h1 : h.eval 1 = (g 1) ^ 2 := by rw [he]; ring
-  rw [h1, hN] at hle
+  have hle := (hS.card_le_of_zonalPolynomial_factorization le_rfl hf hc hc0).trans hN
   exact_mod_cast hle
 
 /-- The zonal coefficients of the linear programming polynomial
@@ -69,12 +61,18 @@ theorem zonalCoeffEight_zero : zonalCoeffEight 0 = 3 / 320 := by simp [zonalCoef
 theorem zonalCoeffEight_pos {k : ℕ} (hk : k ≤ 6) : 0 < zonalCoeffEight k := by
   interval_cases k <;> norm_num [zonalCoeffEight_def, List.getD]
 
+/-- The zonal coefficients in dimension eight vanish above degree six. -/
+@[simp]
+theorem zonalCoeffEight_eq_zero_of_lt {k : ℕ} (hk : 6 < k) : zonalCoeffEight k = 0 := by
+  rw [zonalCoeffEight_def, List.getD_eq_default]
+  simpa using Nat.succ_le_of_lt hk
+
 /-- The zonal expansion of the linear programming polynomial in dimension eight. -/
 theorem sum_zonalCoeffEight_mul_eval_zonalPolynomial (t : ℝ) :
     ∑ k ∈ range (6 + 1), zonalCoeffEight k * (zonalPolynomial 8 k).eval t =
       (t + 1) * ((t + 1 / 2) * t) ^ 2 * (t - 1 / 2) := by
-  norm_num [zonalCoeffEight, List.getD, zonalPolynomial_def, eval_finsetSum, sum_range_succ,
-    ascPochhammer_succ_eval, Nat.factorial_succ]
+  norm_num [zonalCoeffEight_def, List.getD, zonalPolynomial_def, eval_finsetSum,
+    sum_range_succ, ascPochhammer_succ_eval, Nat.factorial_succ]
   ring
 
 /-- The kissing number in dimension eight is `240`: a kissing configuration
@@ -115,12 +113,18 @@ theorem zonalCoeffTwentyFour_zero : zonalCoeffTwentyFour 0 = 15 / 1490944 := by
 theorem zonalCoeffTwentyFour_pos {k : ℕ} (hk : k ≤ 10) : 0 < zonalCoeffTwentyFour k := by
   interval_cases k <;> norm_num [zonalCoeffTwentyFour_def, List.getD]
 
+/-- The zonal coefficients in dimension twenty-four vanish above degree ten. -/
+@[simp]
+theorem zonalCoeffTwentyFour_eq_zero_of_lt {k : ℕ} (hk : 10 < k) : zonalCoeffTwentyFour k = 0 := by
+  rw [zonalCoeffTwentyFour_def, List.getD_eq_default]
+  simpa using Nat.succ_le_of_lt hk
+
 /-- The zonal expansion of the linear programming polynomial in dimension twenty-four. -/
 theorem sum_zonalCoeffTwentyFour_mul_eval_zonalPolynomial (t : ℝ) :
     ∑ k ∈ range (10 + 1), zonalCoeffTwentyFour k * (zonalPolynomial 24 k).eval t =
       (t + 1) * ((t + 1 / 2) * (t + 1 / 4) * t * (t - 1 / 4)) ^ 2 * (t - 1 / 2) := by
-  norm_num [zonalCoeffTwentyFour, List.getD, zonalPolynomial_def, eval_finsetSum, sum_range_succ,
-    ascPochhammer_succ_eval, Nat.factorial_succ]
+  norm_num [zonalCoeffTwentyFour_def, List.getD, zonalPolynomial_def, eval_finsetSum,
+    sum_range_succ, ascPochhammer_succ_eval, Nat.factorial_succ]
   ring
 
 /-- The kissing number in dimension twenty-four is `196560`: a kissing configuration
