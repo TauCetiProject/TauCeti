@@ -30,8 +30,9 @@ Both formulas are images under `toEnd : L → End(M)` of identities in an associ
 `TauCeti.Associative.mul_pow_eq_pow_mul_add_nsmul_of_commutator_eq` and
 `TauCeti.Sl2.e_mul_f_pow_succ`, evaluated at `w`. The second is the basic computation of the
 representation theory of `sl₂`; `IsSl2Triple.HasPrimitiveVectorWith.lie_e_pow_succ_toEnd_f` is its
-case of a primitive vector, where `⁅e, w⁆ = 0`. Here `w` is arbitrary, as is needed when the powers
-of `F` are applied after other operators, as in the singular vectors of Verma modules.
+case of a primitive vector, where `⁅e, w⁆ = 0`. Here `w` is an arbitrary eigenvector of `h`, not
+necessarily a primitive vector, as is needed when the powers of `F` are applied after other
+operators, as in the singular vectors of Verma modules.
 
 ## Main results
 

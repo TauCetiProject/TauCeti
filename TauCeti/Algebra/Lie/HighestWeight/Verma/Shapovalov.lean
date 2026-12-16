@@ -18,6 +18,7 @@ import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Pow
 import TauCeti.Algebra.Lie.Weights.Eigenvector
 import TauCeti.Algebra.Lie.Weights.Killing
 import TauCeti.Algebra.Lie.Weights.Sl2System
+import TauCeti.LinearAlgebra.RootSystem.Basic.Pairing
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.Basic
 
 /-!
@@ -131,6 +132,19 @@ theorem shapovalovVector_zero_vector (f₁ f₂ : L) (c : R) (n : ℕ) :
     shapovalovVector f₁ f₂ c n (0 : M) = 0 := by
   simp [shapovalovVector]
 
+/-- The Shapovalov vector is additive in the vector. -/
+@[simp]
+theorem shapovalovVector_add (f₁ f₂ : L) (c : R) (n : ℕ) (v w : M) :
+    shapovalovVector f₁ f₂ c n (v + w) =
+      shapovalovVector f₁ f₂ c n v + shapovalovVector f₁ f₂ c n w := by
+  simp only [shapovalovVector, map_add, smul_add, sum_add_distrib]
+
+/-- The Shapovalov vector commutes with scalar multiplication of the vector. -/
+@[simp]
+theorem shapovalovVector_smul (f₁ f₂ : L) (c t : R) (n : ℕ) (v : M) :
+    shapovalovVector f₁ f₂ c n (t • v) = t • shapovalovVector f₁ f₂ c n v := by
+  simp only [shapovalovVector, map_smul, smul_sum, smul_comm t]
+
 /-- The Shapovalov vector of positive length vanishes when one of the two operators is zero. -/
 private theorem shapovalovVector_succ_eq_zero {f₁ f₂ : L} (h : f₁ = 0 ∨ f₂ = 0) (c : R) (n : ℕ)
     (v : M) : shapovalovVector f₁ f₂ c (n + 1) v = 0 := by
@@ -198,10 +212,8 @@ theorem lie_shapovalovVector_eq_smul {h f₁ f₂ : L} {v : M} {μ s₁ s₂ : R
 theorem lie_shapovalovVector_eq_zero_of_lie_eq_zero {e f₁ f₂ : L} {v : M} (c : R)
     (n : ℕ) (h₁ : ⁅e, f₁⁆ = 0) (h₂ : ⁅e, f₂⁆ = 0) (hv : ⁅e, v⁆ = 0) :
     ⁅e, shapovalovVector f₁ f₂ c n v⁆ = 0 := by
-  have hz : ⁅e, ⁅f₁, f₂⁆⁆ = 0 := by rw [leibniz_lie, h₁, h₂, zero_lie, lie_zero, add_zero]
-  simp only [shapovalovVector, lie_sum, lie_smul, lie_pow_toEnd_of_lie_eq_zero h₁,
-    lie_pow_toEnd_of_lie_eq_zero h₂, lie_pow_toEnd_of_lie_eq_zero hz, hv, map_zero, smul_zero,
-    sum_const_zero]
+  simpa using lie_shapovalovVector_eq_smul c n (hv.trans (zero_smul R v).symm)
+    (h₁.trans (zero_smul R f₁).symm) (h₂.trans (zero_smul R f₂).symm)
 
 /-- The raising operator of the first root on one term of the Shapovalov vector. -/
 private theorem lie_fst_pow_toEnd {e₁ f₁ f₂ h₁ : L} {v : M} {c₁ : R}
@@ -309,21 +321,11 @@ private theorem sum_antidiagonal_ne_zero {x y : A} (hx : x ≠ 0) (hy : y ≠ 0)
         (_root_.UniversalEnvelopingAlgebra.ι K x ^ p.1 * 1))) ≠ 0 := by
   rw [Nat.sum_antidiagonal_succ']
   simp only [hg, one_smul, pow_zero, one_mul, mul_one]
-  intro h0
-  have h₁ := UniversalEnvelopingAlgebra.ι_pow_mem_pbwFiltration K A y (m + 1)
-  have h₂ := UniversalEnvelopingAlgebra.ι_pow_mem_pbwFiltration K A x (m + 1)
-  have h₃ := UniversalEnvelopingAlgebra.ι_pow_notMem_pbwFiltrationPrevious (R := K) hy (m + 1)
-  have h₄ := UniversalEnvelopingAlgebra.ι_pow_notMem_pbwFiltrationPrevious (R := K) hx (m + 1)
-  rw [UniversalEnvelopingAlgebra.pbwFiltration_def] at h₁ h₂
-  rw [UniversalEnvelopingAlgebra.pbwFiltrationPrevious_def] at h₃ h₄
-  refine Algebra.wordFiltration.mul_notMem_wordFiltrationPrevious _
-    (fun _ _ _ _ hx hy ↦ Algebra.wordFiltration.gradedMul_ne_zero_of_noZeroDivisors _ hx hy)
-    h₁ h₃ h₂ h₄ ?_
+  refine UniversalEnvelopingAlgebra.ι_pow_mul_ι_pow_add_ne_zero hy hx ?_
   -- the top degree `2m + 2`, written as a successor to peel off the step below it
   have hdeg : m + 1 + (m + 1) = 2 * m + 1 + 1 := by ring
-  rw [← UniversalEnvelopingAlgebra.pbwFiltrationPrevious_def, eq_neg_of_add_eq_zero_left h0, hdeg,
-    UniversalEnvelopingAlgebra.pbwFiltrationPrevious_succ]
-  refine neg_mem (sum_mem fun p hp ↦ Submodule.smul_mem _ _ ?_)
+  rw [hdeg, UniversalEnvelopingAlgebra.pbwFiltrationPrevious_succ]
+  refine sum_mem fun p hp ↦ Submodule.smul_mem _ _ ?_
   rw [mem_antidiagonal] at hp
   -- the term `y^a z^(k+1) x^a` with `a + k = m` has degree `2a + k + 1 ≤ 2m + 1`
   have hle : p.1 + (p.2 + 1 + p.1) ≤ 2 * m + 1 := by omega

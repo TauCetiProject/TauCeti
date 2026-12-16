@@ -122,12 +122,6 @@ theorem _root_.RootPairing.coroot'_reflectionPerm_of_pairing_eq_neg_one {i j : �
   ext x
   simp [RootPairing.coreflection_apply_coroot, h, sub_eq_add_neg]
 
-/-- A root pairs to `2` with itself, so roots with Cartan integer `⟨αᵢ, αⱼ∨⟩ = -1` are distinct. -/
-theorem _root_.RootPairing.ne_of_pairing_eq_neg_one [CharZero R] {i j : ι}
-    (h : P.pairing i j = -1) : i ≠ j := by
-  rintro rfl
-  norm_num [RootPairing.pairing_same] at h
-
 /-- **In a simply laced irreducible root system the Weyl group is transitive on the roots.** Stated
 on root indices: any root index `i` is carried to any other `j` by some Weyl-group element.
 
