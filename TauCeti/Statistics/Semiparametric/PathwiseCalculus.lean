@@ -57,8 +57,9 @@ theorem HasPathwiseDerivative.comp_hasFDerivAt {E G : Type*} [NormedAddCommGroup
     {ψ' : Lp ℝ 2 P →L[ℝ] E} (hψ : HasPathwiseDerivative F value ψ') {θ : E}
     (hval : ∀ i, value i 0 = θ) {h : E → G} {Dh : E →L[ℝ] G} (hh : HasFDerivAt h Dh θ) :
     HasPathwiseDerivative F (fun i t ↦ h (value i t)) (Dh ∘L ψ') :=
-  hasPathwiseDerivative_iff.mpr fun i ↦
-    ((hval i).symm ▸ hh).comp_hasDerivWithinAt 0 (hψ.hasDerivWithinAt i)
+  hasPathwiseDerivative_iff.mpr fun i ↦ by
+    rw [ContinuousLinearMap.comp_apply]
+    exact ((hval i).symm ▸ hh).comp_hasDerivWithinAt 0 (hψ.hasDerivWithinAt i)
 
 /-- The efficient influence function of `Dh ∘ ψ'` is `Dh` applied to that of `ψ'`:
 `φ*_{Dh ∘ ψ'} j = ∑ l, Dh eₗ j • φ*_{ψ'} l`. -/
@@ -121,8 +122,7 @@ theorem exists_hasPathwiseDerivative_iff_mem_range_adjoint (F : PathFamily 𝓜 
   have hψA (ψ' : Lp ℝ 2 P →L[ℝ] EuclideanSpace ℝ (Fin 1)) (hψ : HasPathwiseDerivative F value ψ')
       (b : H) : ψ' (A b) 0 = ⟪χ, b⟫_ℝ := by
     have := (uniqueDiffWithinAt_Ici (0 : ℝ)).eq_deriv _ (hψ.hasDerivWithinAt b) (hvalue b)
-    rw [hA] at this
-    rw [this]
+    rw [← hA, this, PiLp.toLp_apply]
   -- The adjoint of the efficient influence function is `χ`.
   have hadj (ψ' : Lp ℝ 2 P →L[ℝ] EuclideanSpace ℝ (Fin 1)) (hψ : HasPathwiseDerivative F value ψ') :
       ContinuousLinearMap.adjoint A (efficientInfluence F ψ' 0) = χ := by
@@ -148,8 +148,8 @@ theorem exists_hasPathwiseDerivative_iff_mem_range_adjoint (F : PathFamily 𝓜 
     rw [Fin.fin_one_eq_zero j, hA, ContinuousLinearMap.smulRight_apply, innerSL_apply_apply,
       ContinuousLinearMap.adjoint_inner_left]
     simp
-  · have := Ring.mul_inverse_cancel _ hu
-    exact (congrArg (· χ) this).symm
+  · simpa only [mul_apply_eq_comp, ContinuousLinearMap.comp_apply, one_apply_eq_self] using
+      (congrArg (· χ) (Ring.mul_inverse_cancel _ hu)).symm
 
 end ScoreOperator
 
