@@ -57,10 +57,10 @@ orderings of the multiset of degrees, whose number is `m.multinomial`
 * `TauCeti.PlaneForest.mul_card_planeForest_size`: for `r ≤ n`, `n` times the number of forests of
   `r` trees with `n` vertices is `r * Nat.choose (2 * n - r - 1) (n - 1)`; for `n ≥ 1`, this gives
   the number of such forests by division.
-* `TauCeti.PlaneForest.mul_card_planeForest_count_degrees`: for a type `m` with `n` vertices and
-  degree sum `n - r`, `n` times the number of forests of `r` trees with `n` vertices having `m k`
-  vertices with `k` children for every `k` is `r * m.multinomial`; for `n ≥ 1`, this gives the
-  number of such forests by division.
+* `TauCeti.PlaneForest.mul_card_planeForest_count_degrees`: for a type `m` with `n` vertices
+  whose degree sum plus `r` is `n`, `n` times the number of forests of `r` trees with `n` vertices
+  having `m k` vertices with `k` children for every `k` is `r * m.multinomial`; for `n ≥ 1`, this
+  gives the number of such forests by division.
 
 ## References
 
@@ -69,7 +69,7 @@ orderings of the multiset of degrees, whose number is `m.multinomial`
   proof of Theorem 14.5, pp. 63–64.
 * J. Pitman, *Combinatorial stochastic processes*, Lecture Notes in Math. 1875, Springer (2006):
   the cycle lemma, Lemma 6.1, and Kemperman's formula, (6.3), p. 123, which Takács derives from it
-  by this double count; the coding of forests by walks, Lemma 6.3, p. 128; and the
+  by this double count; the coding of forests by walks, Lemma 6.3, p. 128; the
   number of plane forests of `k` trees with `n` vertices, (6.27), p. 131; and Exercise 6.2.1,
   (6.18)–(6.19), p. 129, the enumeration of plane forests by type.
 * I. Kortchemski, *random-trees-lean*, github.com/igor-kortchemski/random-trees-lean, v1.0.1,
@@ -237,20 +237,19 @@ theorem mul_card_planeForest_size {r n : ℕ} (hrn : r ≤ n) :
       omega
 
 /-- The number of plane forests by type, in multiplied form. Let `m : ℕ →₀ ℕ` be a type with `n`
-vertices (`hcard`) and degree sum `n - r` (`hdeg`). Then `n` times the number of plane forests of
-`r` trees with `n` vertices having exactly `m k` vertices with `k` children for every `k` is
-`r * m.multinomial`. For `n ≥ 1` the number of such forests is `r * m.multinomial / n`, the
-division being exact; at `n = 0` both sides vanish. The conditions `f.length = r` and
-`f.size = n` on the forests follow from the type and the hypotheses. Neither hypothesis can be
-dropped: two leaves with `r = 1`, `n = 2` satisfy `hcard` but not `hdeg`, and one leaf with
-`r = n = 2` satisfies `hdeg` but not `hcard`; in both cases no forest of `r` trees with `n`
-vertices has the type, while the right-hand side is positive. -/
+vertices (`hcard`) and degree sum plus `r` equal to `n` (`hdeg`). Then `n` times the number of
+plane forests of `r` trees with `n` vertices having exactly `m k` vertices with `k` children for
+every `k` is `r * m.multinomial`. For `n ≥ 1` the number of such forests is
+`r * m.multinomial / n`, the division being exact; at `n = 0` both sides vanish. The conditions
+`f.length = r` and `f.size = n` on the forests follow from the type and the hypotheses. Neither
+hypothesis can be dropped: two leaves with `r = 1`, `n = 2` satisfy `hcard` but not `hdeg`, and
+one leaf with `r = n = 2` satisfies `hdeg` but not `hcard`; in both cases no forest of `r` trees
+with `n` vertices has the type, while the right-hand side is positive. -/
 theorem mul_card_planeForest_count_degrees {r n : ℕ} (m : ℕ →₀ ℕ)
     (hcard : (m.sum fun _ c ↦ c) = n) (hdeg : (m.sum fun k c ↦ k * c) + r = n) :
     n * Nat.card {f : PlaneForest Unit //
         f.length = r ∧ f.size = n ∧ ∀ k, f.degrees.count k = m k} =
       r * m.multinomial := by
-  classical
   rw [mul_card_planeForest_size_eq_mul_card_length_sum_of_forall_rotate r n
     (fun w ↦ ∀ k, w.count k = m k)
     (fun w i hw k ↦ ((List.rotate_perm w i).count_eq k).trans (hw k))]

@@ -116,7 +116,6 @@ elements of the multiset `s`, is `s.countPerms`, the multinomial coefficient of 
 of `s`. -/
 theorem natCard_coe_eq_countPerms {α : Type*} [DecidableEq α] (s : Multiset α) :
     Nat.card {l : List α // (l : Multiset α) = s} = s.countPerms := by
-  classical
   let e : {v : Fin s.card → α // Finset.univ.val.map v = s} →
       {l : List α // (l : Multiset α) = s} := fun v ↦
     ⟨List.ofFn v.val, by rw [← Fin.univ_val_map]; exact v.property⟩
