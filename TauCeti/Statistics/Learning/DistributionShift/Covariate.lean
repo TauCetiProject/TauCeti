@@ -14,7 +14,7 @@ import TauCeti.Statistics.Samples.EmpiricalMean.Bernstein
 
 A classifier trained on a source law `PS` of labelled pairs `(x, y)` is used under a target law
 `PT`. The `HΔH`-divergence of a class `H` of classifiers,
-`hDeltaHDivergence H PS PT = 2 sup_{h, h' ∈ H} |PS(h ≠ h') - PT(h ≠ h')|`, compares the feature
+`H.hDeltaHDivergence PS PT = 2 sup_{h, h' ∈ H} |PS(h ≠ h') - PT(h ≠ h')|`, compares the feature
 marginals of the two laws through the disagreement regions of pairs of classifiers in `H`. The
 domain-adaptation bound of Ben-David et al. controls the target error of every `h ∈ H` by its
 source error, half the divergence and the best joint error of the class:
@@ -31,16 +31,16 @@ mean squared error at most `B / n`, and by Bernstein's inequality deviates from 
 
 ## Main definitions
 
-* `TauCeti.hDeltaHDivergence H PS PT`: the `HΔH`-divergence.
+* `Set.hDeltaHDivergence H PS PT`: the `HΔH`-divergence.
 
 ## Main results
 
-* `TauCeti.hDeltaHDivergence_self`, `TauCeti.hDeltaHDivergence_comm`,
-  `TauCeti.hDeltaHDivergence_nonneg`, `TauCeti.hDeltaHDivergence_le_two`,
-  `TauCeti.hDeltaHDivergence_of_subsingleton`: basic properties.
+* `Set.hDeltaHDivergence_self`, `Set.hDeltaHDivergence_comm`,
+  `Set.hDeltaHDivergence_nonneg`, `Set.hDeltaHDivergence_le_two`,
+  `Set.Subsingleton.hDeltaHDivergence_eq_zero`: basic properties.
 * `MeasureTheory.Measure.two_mul_abs_measureReal_sub_le_hDeltaHDivergence`: each pair of
   classifiers in `H` contributes at most the divergence.
-* `TauCeti.hDeltaHDivergence_le_of_forall`: a common bound on the contributions of all pairs
+* `Set.hDeltaHDivergence_le_of_forall`: a common bound on the contributions of all pairs
   bounds the divergence.
 * `MeasureTheory.Measure.classificationError_target_le`: the domain-adaptation bound.
 * `MeasureTheory.Measure.importanceWeighted_risk_spec`: unbiasedness, mean squared error and
@@ -56,13 +56,13 @@ mean squared error at most `B / n`, and by Bernstein's inequality deviates from 
 
 public section
 
-open MeasureTheory ProbabilityTheory Set Real
-
-namespace TauCeti
+open MeasureTheory ProbabilityTheory Set Real TauCeti
 
 variable {X : Type*} [MeasurableSpace X]
 
 /-! ### The `HΔH`-divergence -/
+
+namespace Set
 
 /-- The **`HΔH`-divergence** `2 sup_{h, h' ∈ H} |PS(h ≠ h') - PT(h ≠ h')|` of two measures on
 labelled pairs, through the (outer) masses of the disagreement regions `{z | h z.1 ≠ h' z.1}` of
@@ -76,7 +76,7 @@ noncomputable def hDeltaHDivergence (H : Set (X → Bool)) (PS PT : Measure (X �
 
 /-- The defining formula of `hDeltaHDivergence`. -/
 theorem hDeltaHDivergence_def (H : Set (X → Bool)) (PS PT : Measure (X × Bool)) :
-    hDeltaHDivergence H PS PT = 2 * ⨆ p : H × H,
+    H.hDeltaHDivergence PS PT = 2 * ⨆ p : H × H,
       |PS.real {z | (p.1 : X → Bool) z.1 ≠ (p.2 : X → Bool) z.1} -
         PT.real {z | (p.1 : X → Bool) z.1 ≠ (p.2 : X → Bool) z.1}| :=
   (rfl)
@@ -84,25 +84,25 @@ theorem hDeltaHDivergence_def (H : Set (X → Bool)) (PS PT : Measure (X × Bool
 /-- The `HΔH`-divergence of a law to itself is `0`. -/
 @[simp]
 theorem hDeltaHDivergence_self (H : Set (X → Bool)) (P : Measure (X × Bool)) :
-    hDeltaHDivergence H P P = 0 := by
+    H.hDeltaHDivergence P P = 0 := by
   simp [hDeltaHDivergence_def]
 
 /-- The `HΔH`-divergence is symmetric. -/
 theorem hDeltaHDivergence_comm (H : Set (X → Bool)) (PS PT : Measure (X × Bool)) :
-    hDeltaHDivergence H PS PT = hDeltaHDivergence H PT PS := by
+    H.hDeltaHDivergence PS PT = H.hDeltaHDivergence PT PS := by
   simp only [hDeltaHDivergence_def, abs_sub_comm]
 
 /-- The `HΔH`-divergence is nonnegative. -/
 theorem hDeltaHDivergence_nonneg (H : Set (X → Bool)) (PS PT : Measure (X × Bool)) :
-    0 ≤ hDeltaHDivergence H PS PT := by
+    0 ≤ H.hDeltaHDivergence PS PT := by
   rw [hDeltaHDivergence_def]
   exact mul_nonneg zero_le_two (Real.iSup_nonneg fun _ ↦ abs_nonneg _)
 
 /-- The `HΔH`-divergence of a class with at most one member is `0`: a classifier never disagrees
 with itself. -/
 @[simp]
-theorem hDeltaHDivergence_of_subsingleton {H : Set (X → Bool)} (hH : H.Subsingleton)
-    (PS PT : Measure (X × Bool)) : hDeltaHDivergence H PS PT = 0 := by
+theorem Subsingleton.hDeltaHDivergence_eq_zero {H : Set (X → Bool)} (hH : H.Subsingleton)
+    (PS PT : Measure (X × Bool)) : H.hDeltaHDivergence PS PT = 0 := by
   have h (p : H × H) : {z : X × Bool | (p.1 : X → Bool) z.1 ≠ (p.2 : X → Bool) z.1} = ∅ := by
     simp [hH p.1.property p.2.property]
   simp [hDeltaHDivergence_def, h]
@@ -117,30 +117,19 @@ private theorem bddAbove_abs_measureReal_sub (H : Set (X → Bool)) (PS PT : Mea
   rw [abs_of_nonneg measureReal_nonneg, abs_of_nonneg measureReal_nonneg]
   exact add_le_add (measureReal_mono (subset_univ _)) (measureReal_mono (subset_univ _))
 
-/-- For finite measures and classifiers `h, h' ∈ H`, twice the difference of the masses of the
-disagreement region `{h ≠ h'}` under the two laws is at most the `HΔH`-divergence. -/
-theorem _root_.MeasureTheory.Measure.two_mul_abs_measureReal_sub_le_hDeltaHDivergence
-    {H : Set (X → Bool)} (PS PT : Measure (X × Bool)) [IsFiniteMeasure PS] [IsFiniteMeasure PT]
-    {h h' : X → Bool} (hh : h ∈ H) (hh' : h' ∈ H) :
-    2 * |PS.real {z | h z.1 ≠ h' z.1} - PT.real {z | h z.1 ≠ h' z.1}| ≤
-      hDeltaHDivergence H PS PT := by
-  rw [hDeltaHDivergence_def]
-  exact mul_le_mul_of_nonneg_left
-    (le_ciSup (bddAbove_abs_measureReal_sub H PS PT) (⟨h, hh⟩, ⟨h', hh'⟩)) zero_le_two
-
 /-- If twice the difference of the masses of every disagreement region `{h ≠ h'}`, `h, h' ∈ H`,
 under the two laws is at most `c ≥ 0`, then the `HΔH`-divergence is at most `c`. -/
 theorem hDeltaHDivergence_le_of_forall {H : Set (X → Bool)} {PS PT : Measure (X × Bool)} {c : ℝ}
     (hc : 0 ≤ c) (hle : ∀ h ∈ H, ∀ h' ∈ H,
       2 * |PS.real {z | h z.1 ≠ h' z.1} - PT.real {z | h z.1 ≠ h' z.1}| ≤ c) :
-    hDeltaHDivergence H PS PT ≤ c := by
+    H.hDeltaHDivergence PS PT ≤ c := by
   rw [hDeltaHDivergence_def, Real.mul_iSup_of_nonneg zero_le_two]
   exact Real.iSup_le (fun p ↦ hle _ p.1.property _ p.2.property) hc
 
 /-- For probability measures (or zero measures) the `HΔH`-divergence is at most `2`. -/
 theorem hDeltaHDivergence_le_two (H : Set (X → Bool)) (PS PT : Measure (X × Bool))
     [IsZeroOrProbabilityMeasure PS] [IsZeroOrProbabilityMeasure PT] :
-    hDeltaHDivergence H PS PT ≤ 2 := by
+    H.hDeltaHDivergence PS PT ≤ 2 := by
   refine hDeltaHDivergence_le_of_forall zero_le_two fun h _ h' _ ↦ ?_
   refine mul_le_of_le_one_right zero_le_two ?_
   -- both masses of the disagreement region lie in `[0, 1]`
@@ -149,19 +138,34 @@ theorem hDeltaHDivergence_le_two (H : Set (X → Bool)) (PS PT : Measure (X × B
   · linarith [measureReal_le_one (μ := PS) (s := s), measureReal_nonneg (μ := PT) (s := s)]
   · linarith [measureReal_le_one (μ := PT) (s := s), measureReal_nonneg (μ := PS) (s := s)]
 
+end Set
+
+namespace MeasureTheory.Measure
+
+/-- For finite measures and classifiers `h, h' ∈ H`, twice the difference of the masses of the
+disagreement region `{h ≠ h'}` under the two laws is at most the `HΔH`-divergence. -/
+theorem two_mul_abs_measureReal_sub_le_hDeltaHDivergence
+    {H : Set (X → Bool)} (PS PT : Measure (X × Bool)) [IsFiniteMeasure PS] [IsFiniteMeasure PT]
+    {h h' : X → Bool} (hh : h ∈ H) (hh' : h' ∈ H) :
+    2 * |PS.real {z | h z.1 ≠ h' z.1} - PT.real {z | h z.1 ≠ h' z.1}| ≤
+      H.hDeltaHDivergence PS PT := by
+  rw [hDeltaHDivergence_def]
+  exact mul_le_mul_of_nonneg_left
+    (le_ciSup (bddAbove_abs_measureReal_sub H PS PT) (⟨h, hh⟩, ⟨h', hh'⟩)) zero_le_two
+
 /-! ### The domain-adaptation bound -/
 
 /-- **The domain-adaptation bound** (Ben-David et al., Theorem 2). For finite measures `PS` and
 `PT` on labelled pairs and a classifier `h` in a class `H`, the target error of `h` is at most its
 source error, plus half the `HΔH`-divergence, plus the best joint error
 `inf_{g ∈ H} (R_S(g) + R_T(g))` of the class. -/
-theorem _root_.MeasureTheory.Measure.classificationError_target_le (PS PT : Measure (X × Bool))
+theorem classificationError_target_le (PS PT : Measure (X × Bool))
     [IsFiniteMeasure PS] [IsFiniteMeasure PT] (H : Set (X → Bool)) (h : X → Bool) (hh : h ∈ H) :
-    classificationError PT h ≤ classificationError PS h + 1 / 2 * hDeltaHDivergence H PS PT +
+    classificationError PT h ≤ classificationError PS h + 1 / 2 * H.hDeltaHDivergence PS PT +
       ⨅ g : H, (classificationError PS g + classificationError PT g) := by
   have : Nonempty H := ⟨⟨h, hh⟩⟩
   suffices hle : classificationError PT h - classificationError PS h -
-      1 / 2 * hDeltaHDivergence H PS PT ≤
+      1 / 2 * H.hDeltaHDivergence PS PT ≤
       ⨅ g : H, (classificationError PS g + classificationError PT g) by linarith
   refine le_ciInf fun g ↦ ?_
   have h1 := classificationError_le_add_measureReal_ne PT h g
@@ -181,7 +185,7 @@ everywhere. For `n ≥ 1` independent draws from `PS`, the weighted mean `n⁻¹
 has mean `R_T = E_S[w L]`, mean squared error at most `B / n`, and for every `δ > 0` it deviates
 from `R_T` by more than `√(2 B log(2/δ) / n) + 2 B log(2/δ) / (3 n)` with probability at most `δ`
 (for `δ ≥ 1` the last claim is trivial). -/
-theorem _root_.MeasureTheory.Measure.importanceWeighted_risk_spec {Y : Type*} [MeasurableSpace Y]
+theorem importanceWeighted_risk_spec {Y : Type*} [MeasurableSpace Y]
     (PS : Measure (X × Y)) [IsProbabilityMeasure PS] (w : X → ℝ) (B : ℝ)
     (hwB : ∀ᵐ z ∂PS, w z.1 ∈ Icc 0 B) (hw1 : ∫ z, w z.1 ∂PS = 1) (L : X × Y → ℝ)
     (hL : AEStronglyMeasurable L PS) (hL01 : ∀ᵐ z ∂PS, L z ∈ Icc (0 : ℝ) 1) (n : ℕ) (hn : 0 < n) :
@@ -236,4 +240,4 @@ theorem _root_.MeasureTheory.Measure.importanceWeighted_risk_spec {Y : Type*} [M
     gcongr
     linarith
 
-end TauCeti
+end MeasureTheory.Measure
