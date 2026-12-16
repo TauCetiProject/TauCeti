@@ -109,16 +109,6 @@ private theorem le_value_of_eq_or_mem_range {q : criticalPoints 𝓘(ℝ, E) f}
     (hq : q = y ∨ w ∈ range (hX.morseBrokenTrajectorySpaceComp hc x q y)) : f y ≤ f q :=
   hq.elim (fun h ↦ h ▸ le_rfl) fun h ↦ (value_mem_Ioo_of_mem_range hc h).1.le
 
-/-- A break of the second factor of a composite at `z` is a break of the composite. -/
-private theorem mem_range_morseBrokenTrajectorySpaceComp_of_snd {z q : criticalPoints 𝓘(ℝ, E) f}
-    {a : hX.morseBrokenTrajectorySpace c x z} {b : hX.morseBrokenTrajectorySpace c z y}
-    (hb : b ∈ range (hX.morseBrokenTrajectorySpaceComp hc z q y)) :
-    hX.morseBrokenTrajectorySpaceComp hc x z y (a, b) ∈
-      range (hX.morseBrokenTrajectorySpaceComp hc x q y) := by
-  obtain ⟨⟨b₁, b₂⟩, rfl⟩ := hb
-  exact ⟨(hX.morseBrokenTrajectorySpaceComp hc x z q (a, b₁), b₂),
-    hX.morseBrokenTrajectorySpaceComp_assoc hc x z q y a b₁ b₂⟩
-
 include hc hdense in
 /-- **The point of a broken trajectory on a level lies between two of its breaks.** Let `w` be a
 broken trajectory from `x` to `y` and `a` a level strictly between `f y` and `f x` which is not the
@@ -158,11 +148,11 @@ theorem exists_morseLevelPoint_mem_unstableSet_inter_stableSet (hf : IsMorse �
         hn ▸ ncard_lt_ncard ((ssubset_iff_of_subset fun q hq ↦ lt_trans hq hzx).2
           ⟨z, hzx, by simp⟩)
       obtain ⟨q, q', hq, hq', haq, hm⟩ := ih _ hlt b₀ ⟨ha.1, hgt⟩
-        (fun q hqa hb ↦ hreg q hqa (mem_range_morseBrokenTrajectorySpaceComp_of_snd hc hb)) rfl
-      refine ⟨q, q', ?_, hq'.imp_right (mem_range_morseBrokenTrajectorySpaceComp_of_snd hc), haq,
+        (fun q hqa hb ↦ hreg q hqa (hX.mem_range_morseBrokenTrajectorySpaceComp_of_snd hc hb)) rfl
+      refine ⟨q, q', ?_, hq'.imp_right (hX.mem_range_morseBrokenTrajectorySpaceComp_of_snd hc), haq,
         ?_⟩
       · rcases hq with rfl | hq
-        exacts [.inr hz, .inr (mem_range_morseBrokenTrajectorySpaceComp_of_snd hc hq)]
+        exacts [.inr hz, .inr (hX.mem_range_morseBrokenTrajectorySpaceComp_of_snd hc hq)]
       · rwa [hX.morseLevelPoint_morseBrokenTrajectorySpaceComp_of_ge hc (hdense x y) (hdense z y)
           hf _ hgt.le]
   · exact ⟨x, y, .inl rfl, .inl rfl, ha,
