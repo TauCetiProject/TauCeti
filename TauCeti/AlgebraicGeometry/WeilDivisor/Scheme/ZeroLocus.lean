@@ -86,15 +86,8 @@ theorem ord_germToFunctionField_eq_zero_iff {U : X.Opens} [Nonempty U] {a : Γ(X
     X.ord (X.germToFunctionField U a) x = 0 ↔ x ∈ X.basicOpen a := by
   have hα : X.presheaf.germ U x hxU a ≠ 0 := fun h ↦
     ha (germ_injective_of_isIntegral X x hxU (h.trans (map_zero _).symm))
-  have hne : X.germToFunctionField U a ≠ 0 := by
-    rw [← X.algebraMap_germ_eq_germToFunctionField hxU]
-    exact (map_ne_zero_iff _ (IsFractionRing.injective _ _)).mpr hα
-  rw [X.ord_eq_iff hx hne, ofAdd_zero, WithZero.coe_one, X.mem_basicOpen'' a x,
-    exists_prop_of_true hxU, ← X.algebraMap_germ_eq_germToFunctionField hxU]
-  -- `ordHom` is the order of vanishing `Ring.ordFrac` of the one-dimensional local ring at `x`.
-  have : Ring.KrullDimLE 1 (X.presheaf.stalk x) := krullDimLE_of_coheight_le hx.le
-  simp only [Scheme.ordHom]
-  exact Ring.isUnit_iff_ordFrac_one.symm
+  rw [← X.algebraMap_germ_eq_germToFunctionField hxU, ord_algebraMap_eq_zero_iff_isUnit hx hα,
+    X.mem_basicOpen'' a x, exists_prop_of_true hxU]
 
 /-- The order of a nonzero regular function on `U` at a codimension-one point of `U` is positive
 exactly when the function vanishes at that point. -/
