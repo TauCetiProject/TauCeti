@@ -257,7 +257,7 @@ theorem measurePreserving_mul_add_mul {ι a b n : Type*} [Fintype ι] [Fintype a
   funext p
   rw [← fromCols_mul_fromRows]
   ext i j
-  simp only [Function.comp_apply, U, submatrix_apply, mul_apply, id_eq, Equiv.apply_symm_apply,
-    Equiv.refl_apply]
+  simp only [Function.comp_apply, U, submatrix_apply, Matrix.mul_apply, id_eq,
+    Equiv.apply_symm_apply, Equiv.refl_apply]
 
 end MeasureTheory
