@@ -220,8 +220,14 @@ theorem surjective_comp_val_coinvariants [Algebra.FiniteType k A] {K : Type*} [F
     Function.Surjective fun ψ : A →ₐ[k] K ↦ ψ.comp (coinvariants k H A).val := by
   have : Algebra.FiniteType (coinvariants k H A) A :=
     .of_restrictScalars_finiteType k (coinvariants k H A) A
-  exact AlgHom.surjective_comp_right_of_comap_surjective (coinvariants k H A).val
-    (RingHom.finiteType_algebraMap.2 inferInstance) (comap_surjective_coinvariants hH)
+  have hval : (coinvariants k H A).val.toRingHom = algebraMap (coinvariants k H A) A := by
+    rw [AlgHom.toRingHom_eq_coe, Subalgebra.algebraMap_eq, Algebra.algebraMap_self,
+      RingHom.id_comp]
+  refine AlgHom.surjective_comp_right_of_comap_surjective _ ?_ ?_
+  · rw [AlgHom.FiniteType, hval]
+    exact RingHom.finiteType_algebraMap.2 inferInstance
+  · rw [hval]
+    exact comap_surjective_coinvariants hH
 
 end ComoduleAlgebra
 

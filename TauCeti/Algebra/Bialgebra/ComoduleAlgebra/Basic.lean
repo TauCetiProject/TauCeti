@@ -353,7 +353,10 @@ theorem coact_mem_map_includeLeft_map_algebraMap (J : Ideal (coinvariants R H A)
   have hS : algebraMap (coinvariants R H A) A '' J ⊆ coinvariants R H A := by
     rintro _ ⟨b, -, rfl⟩
     exact b.property
-  rw [Ideal.map] at ha ⊢
+  -- `Ideal.map f J` is, by definition, the span of the image `f '' J`.
+  have hmap : J.map (algebraMap (coinvariants R H A) A) =
+      Ideal.span (algebraMap (coinvariants R H A) A '' J) := rfl
+  rw [hmap] at ha ⊢
   exact coact_mem_map_includeLeft_span hS ha
 
 end CommSemiring
