@@ -9,7 +9,6 @@ public import Mathlib.RingTheory.PowerSeries.Inverse
 public import TauCeti.Probability.Distributions.MarchenkoPastur.Basic
 public import TauCeti.Probability.FreeProbability.Cumulant.S.Series
 public import TauCeti.Probability.FreeProbability.Law.Cumulant
-public import TauCeti.Probability.FreeProbability.Law.Realization
 public import TauCeti.Probability.Moments.Determinacy
 import TauCeti.Probability.Distributions.MarchenkoPastur.Moments
 
@@ -29,11 +28,11 @@ at `0` of `z ↦ ∫ z x / (1 - z x) dμ(x)`, and `S_μ` is the Taylor series at
 of `μ`. This file treats the formal series only: no convergence is asserted.
 
 For an element `a` of a C⋆-algebra with a positive functional `φ`, whose law `μ_a` has nonzero
-mean, the S-series of `μ_a` is the S-series of `a` for `φ`. So, by multiplicativity of S-series on
-free variables, the S-series of a product `a b` of free elements whose laws have nonzero means is
-the product `S_{μ_a} S_{μ_b}`.
-Freeness also makes the moments of `a b a` those of `a² b`, so the law of `a b a` has S-series
-`S_{μ_{a²}} S_{μ_b}`: for `a = p^(1/2)` with `p ≥ 0` this is the multiplicativity
+mean, the S-series of `μ_a` is the S-series of `a` for `φ`. So, when `φ` is a state (`φ 1 = 1`),
+multiplicativity of S-series on free variables shows that the S-series of a product `a b` of free
+elements whose laws have nonzero means is the product `S_{μ_a} S_{μ_b}`.
+For a state, freeness also makes the moments of `a b a` those of `a² b`, so the law of `a b a` has
+S-series `S_{μ_{a²}} S_{μ_b}`: for `a = p^(1/2)` with `p ≥ 0` this is the multiplicativity
 `S_{μ ⊠ ν} = S_μ S_ν` of S-series under free multiplicative convolution.
 Among probability measures with nonzero mean the S-series determines every moment-determinate
 measure, for instance every compactly supported one. It is
@@ -54,10 +53,10 @@ Marchenko–Pastur laws, `S_{MP_y}(z) = 1 / (1 + y z)`.
 * `MeasureTheory.Measure.ext_of_sSeries_eq`: a probability measure with nonzero mean and the
   same S-series as a moment-determinate probability measure `ν` is `ν`.
 * `PositiveLinearMap.map_ofReal_sSeries_law`: the S-series of the law `μ_a` is that of `a`.
-* `TauCeti.IsFreelyIndependentElements.sSeries_mul_eq_map_sSeries_law_mul`: for free `a` and `b`
-  whose laws have nonzero means, `S_{ab} = S_{μ_a} S_{μ_b}`.
-* `TauCeti.IsFreelyIndependentElements.sSeries_law_mul_mul`: for free `a` and `b`, with `a`
-  selfadjoint, `S_{μ_{a b a}} = S_{μ_{a²}} S_{μ_b}`.
+* `TauCeti.IsFreelyIndependentElements.sSeries_mul_eq_map_sSeries_law_mul`: for `a` and `b` free
+  for a state `φ` (`φ 1 = 1`), whose laws have nonzero means, `S_{ab} = S_{μ_a} S_{μ_b}`.
+* `TauCeti.IsFreelyIndependentElements.sSeries_law_mul_mul`: for `a` and `b` free for a state `φ`,
+  with `a` selfadjoint, `S_{μ_{a b a}} = S_{μ_{a²}} S_{μ_b}`.
 * `MeasureTheory.Measure.sSeries_dirac`, `MeasureTheory.Measure.sSeries_map_const_mul` and
   `TauCeti.Probability.sSeries_marchenkoPastur`: `S_{δ_c} = c⁻¹`, `S_{μ ∘ (c ·)⁻¹} = c⁻¹ S_μ` and
   `S_{MP_y} = (1 + y X)⁻¹`. By `TauCeti.Probability.eq_marchenkoPastur_of_sSeries_eq`, among
@@ -104,27 +103,41 @@ theorem constantCoeff_sSeries (hμ : ∫ x, x ∂μ ≠ 0) :
 theorem isUnit_sSeries (hμ : ∫ x, x ∂μ ≠ 0) : IsUnit (μ.sSeries hμ) :=
   TauCeti.isUnit_sSeries _ _ _
 
-/-- **Moment expression of the S-series.** For a probability measure `μ` with nonzero mean,
+/-- **Moment expression of the S-series.** For a measure `μ` with nonzero mean,
 `S_μ = (1 + X) · M_μ.boxedSSeries`, where `M_μ = ∑_n m_n(μ) Xⁿ` is the moment series of `μ` and
-`X · M_μ.boxedSSeries` is the compositional inverse of `M_μ - 1`. -/
-theorem sSeries_eq_one_add_X_mul_boxedSSeries [IsProbabilityMeasure μ] (hμ : ∫ x, x ∂μ ≠ 0) :
+`X · M_μ.boxedSSeries` is the compositional inverse of `M_μ - m_0(μ)`. -/
+theorem sSeries_eq_one_add_X_mul_boxedSSeries (hμ : ∫ x, x ∂μ ≠ 0) :
     μ.sSeries hμ =
       (1 + X) * (PowerSeries.mk fun n => ∫ x, x ^ n ∂μ).boxedSSeries
         (by simpa using hμ.isUnit) := by
-  rw [sSeries_def, TauCeti.sSeries_eq_one_add_X_mul_boxedSSeries_momentSeries (by simp)]
+  rw [sSeries_def, TauCeti.sSeries_eq_one_add_X_mul_boxedSSeries_momentSeries]
   congr 1
   exact boxedSSeries_congr _ _ fun k _ => by rw [momentSeries_eq_mk]
 
-/-- **Free cumulant characterization of the S-series.** For a probability measure `μ` with nonzero
-mean, a series `S` is the S-series of `μ` exactly when `X S` is a right compositional inverse of
-the reduced free cumulant series `∑_{n ≥ 1} κ_n(μ) Xⁿ`. -/
-theorem eq_sSeries_iff [IsProbabilityMeasure μ] (hμ : ∫ x, x ∂μ ≠ 0) {S : ℝ⟦X⟧} :
+/-- **Free cumulant characterization of the S-series.** For a measure `μ` with nonzero mean, a
+series `S` is the S-series of `μ` exactly when `X S` is a right compositional inverse of the
+reduced free cumulant series `∑_{n ≥ 1} κ_n(μ) Xⁿ`. -/
+theorem eq_sSeries_iff (hμ : ∫ x, x ∂μ ≠ 0) {S : ℝ⟦X⟧} :
     S = μ.sSeries hμ ↔ (PowerSeries.mk (μ.freeCumulant ·) - 1).subst (X * S) = X := by
-  have hC : TauCeti.freeCumulantSeries (fun p : ℝ[X] => ∫ x, p.eval x ∂μ) Polynomial.X =
-      PowerSeries.mk (μ.freeCumulant ·) := by
+  -- Both sides only involve the moments of positive degree, so we may pass to the moment
+  -- functional normalised at degree `0`.
+  let φ : ℝ[X] → ℝ := fun p => if p.natDegree = 0 then 1 else ∫ x, p.eval x ∂μ
+  have hφ (n : ℕ) (hn : n ≠ 0) : φ (Polynomial.X ^ n) = ∫ x, x ^ n ∂μ := by simp [φ, hn]
+  have h1 : IsUnit (φ Polynomial.X) := by simpa [φ] using hμ.isUnit
+  have hS : μ.sSeries hμ = TauCeti.sSeries φ Polynomial.X h1 := by
+    rw [sSeries_eq_one_add_X_mul_boxedSSeries,
+      TauCeti.sSeries_eq_one_add_X_mul_boxedSSeries_momentSeries]
+    congr 1
+    exact boxedSSeries_congr _ _ fun k hk => by simp [TauCeti.coeff_momentSeries, hφ k hk]
+  -- The blocks of a partition are nonempty, so free cumulants ignore the moment of degree `0`.
+  have hC : TauCeti.freeCumulantSeries φ Polynomial.X = PowerSeries.mk (μ.freeCumulant ·) := by
     ext n
-    rw [coeff_freeCumulantSeries_eq_freeCumulant, coeff_mk]
-  rw [sSeries_def, TauCeti.eq_sSeries_iff _ (by simp), hC]
+    rw [coeff_mk, ← coeff_freeCumulantSeries_eq_freeCumulant, TauCeti.coeff_freeCumulantSeries,
+      TauCeti.coeff_freeCumulantSeries]
+    simp_rw [TauCeti.freeCumulant_eq_sum_mu_mul_partitionMoment, TauCeti.partitionMoment_const]
+    refine Finset.sum_congr rfl fun π _ => congrArg _ (Finset.prod_congr rfl fun B hB => ?_)
+    exact (hφ _ (Finset.card_ne_zero.2 (π.val.nonempty_of_mem_parts hB))).trans (by simp)
+  rw [hS, TauCeti.eq_sSeries_iff _ (by simp [φ]), hC]
 
 /-- **The S-series determines moment-determinate laws.** A probability measure on `ℝ` with nonzero
 mean and the same S-series as a moment-determinate probability measure `ν`, for instance a
@@ -139,21 +152,8 @@ theorem ext_of_sSeries_eq {μ ν : Measure ℝ} [IsProbabilityMeasure μ] [IsPro
   have hM := eq_of_constantCoeff_eq_of_boxedSSeries_eq _ _ (by simp)
     ((PowerSeries.isUnit_iff_constantCoeff.2 (by simp)).mul_left_cancel h)
   have hmom (n : ℕ) : ∫ x, x ^ n ∂μ = ∫ x, x ^ n ∂ν := by simpa using congrArg (coeff n) hM
-  -- The even moments of `μ` are those of `ν`, which do not vanish, so they are finite.
-  have hμ (n : ℕ) : Integrable (fun x ↦ x ^ n) μ := by
-    have h2 : Integrable (fun x : ℝ ↦ x ^ (2 * n)) μ := by
-      by_contra hn
-      have h0 := hmom (2 * n)
-      rw [integral_undef hn, eq_comm, integral_eq_zero_iff_of_nonneg
-        (fun x => (even_two_mul n).pow_nonneg x) (hν.integrable_pow _)] at h0
-      refine hν₀ (integral_eq_zero_of_ae ?_)
-      filter_upwards [h0] with x hx
-      exact (pow_eq_zero_iff' (M₀ := ℝ)).1 hx |>.1
-    refine (h2.add (integrable_const 1)).mono' (by fun_prop) (ae_of_all _ fun x => ?_)
-    simp only [Pi.add_apply, Real.norm_eq_abs, abs_pow]
-    rw [← (even_two_mul n).pow_abs, pow_mul']
-    nlinarith [sq_nonneg (|x| ^ n - 1)]
-  exact hν.eq_of_forall_integral_pow_eq hμ hmom
+  exact hν.eq_of_forall_integral_pow_eq
+    (TauCeti.integrable_pow_of_forall_integral_pow_eq hν.integrable_pow hν₀ hmom) hmom
 
 /-- **The S-series of a point mass.** For `c ≠ 0`, `S_{δ_c} = c⁻¹`. -/
 @[simp]
@@ -167,9 +167,9 @@ theorem sSeries_dirac {c : ℝ} (hc : ∫ x, x ∂(dirac c) ≠ 0) : (dirac c).s
   rw [sSeries_def, TauCeti.sSeries_congr _ _ (by simpa using hc') hM,
     TauCeti.sSeries_algebraMap rfl c hc', Ring.inverse_eq_inv']
 
-/-- **The S-series of a dilation.** Dilating a probability measure of nonzero mean by a scalar
-`c ≠ 0` divides its S-series by `c`: `S_{μ ∘ (c ·)⁻¹} = c⁻¹ S_μ`. -/
-theorem sSeries_map_const_mul [IsProbabilityMeasure μ] (hμ : ∫ x, x ∂μ ≠ 0) {c : ℝ}
+/-- **The S-series of a dilation.** Dilating a measure of nonzero mean by a scalar `c ≠ 0`
+divides its S-series by `c`: `S_{μ ∘ (c ·)⁻¹} = c⁻¹ S_μ`. -/
+theorem sSeries_map_const_mul (hμ : ∫ x, x ∂μ ≠ 0) {c : ℝ}
     (hc : c ≠ 0) :
     (μ.map (c * ·)).sSeries (by
       rw [integral_map (measurable_const_mul c).aemeasurable (by fun_prop), integral_const_mul]
