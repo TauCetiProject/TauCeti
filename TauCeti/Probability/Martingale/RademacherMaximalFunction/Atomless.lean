@@ -30,9 +30,9 @@ binary models, which is how an RMF bound tested on binary models is transferred 
   (`TauCeti.RMFBound.eLpNorm_le_of_finite_range`), whether or not its levels have atoms.
 * Conversely, let `f` be a martingale on a finite probability space `(S, ν)`, and let `λ` be the
   Lebesgue measure on the unit interval, which has no atoms
-  (`MeasureTheory.Measure.noAtoms_of_nullSingletonClass`). Stopped at the horizon and composed
-  with `Prod.fst`, `f` is a martingale on `(S × [0, 1], ν ⊗ λ)` for a filtration whose levels have
-  no atoms (`MeasureTheory.Martingale.exists_filtration_prod_forall_noAtoms_trim`). Since
+  (`MeasureTheory.Measure.noAtoms_of_nullSingletonClass`). Composed with `Prod.fst`, `f` is a
+  martingale on `(S × [0, 1], ν ⊗ λ)` for a filtration whose levels have no atoms
+  (`MeasureTheory.Martingale.exists_filtration_prod_forall_noAtoms_trim`). Since
   `Prod.fst` is measure preserving, the `Lᵖ` norms of the terminal value and of the Rademacher
   maximal function are unchanged.
 
@@ -68,18 +68,16 @@ theorem rmfBound_iff_forall_noAtoms_trim :
     fun H ↦ rmfBound_iff.2 fun S _ _ ν _ F f hf N ↦ ?_⟩
   let leb : Measure unitInterval := volume
   have : NoAtoms leb := Measure.noAtoms_of_nullSingletonClass
-  obtain ⟨G, hG, hGat⟩ := hf.exists_filtration_prod_forall_noAtoms_trim (ρ := leb) N
-    fun j _ ↦ (finite_range (f j)).countable
-  have hb := H _ _ G _ hG hGat (fun j ↦ ((finite_range (f (min j N))).subset
+  obtain ⟨G, hG, hGat⟩ := hf.exists_filtration_prod_forall_noAtoms_trim (ρ := leb)
+  have hb := H _ _ G _ hG hGat (fun j ↦ ((finite_range (f j)).subset
     (range_comp_subset_range _ _))) N
-  -- Up to the horizon the stopped lifted path is the original path composed with `Prod.fst`.
-  have hR : rademacherMaximalFunction 𝕜 (fun j ↦ f (min j N) ∘ Prod.fst) N =
-      rademacherMaximalFunction 𝕜 f N ∘ (Prod.fst : S × unitInterval → S) :=
-    funext fun ω ↦ rademacherMaximalFunction_congr fun j hj ↦ by simp [min_eq_left hj]
   have hfm (j : ℕ) : AEStronglyMeasurable (f j) ν :=
     ((hf.stronglyAdapted j).mono (F.le j)).aestronglyMeasurable
   have hfst : MeasurePreserving Prod.fst (ν.prod leb) ν := measurePreserving_fst
-  rwa [hR, min_self, eLpNorm_comp_measurePreserving (hfm N) hfst,
+  have hR : rademacherMaximalFunction 𝕜 (fun j ↦ f j ∘ Prod.fst) N =
+      rademacherMaximalFunction 𝕜 f N ∘ (Prod.fst : S × unitInterval → S) :=
+    funext fun _ ↦ rademacherMaximalFunction_congr fun _ _ ↦ rfl
+  rwa [hR, eLpNorm_comp_measurePreserving (hfm N) hfst,
     eLpNorm_comp_measurePreserving (aestronglyMeasurable_rademacherMaximalFunction
       fun j _ ↦ hfm j) hfst] at hb
 

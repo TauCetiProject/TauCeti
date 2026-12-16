@@ -26,11 +26,14 @@ independent of `f 0, …, f n`, on which the measure has no atoms
 (`ProbabilityTheory.exists_indep_comap_forall_noAtoms_trim`). Adjoining independent information
 does not change conditional expectations of `f (min j n)`, so the martingale property survives.
 
-A martingale on a probability space with atoms, such as a finite one, is first moved to an
-atomless space. Composed with the first projection, it is a martingale on the product with an
-atomless probability space, such as the unit interval with the Lebesgue measure, for the
-pulled-back filtration, and the first projection preserves its law. The construction above then
-applies on the product (`MeasureTheory.Martingale.exists_filtration_prod_forall_noAtoms_trim`).
+A martingale on a probability space with atoms, such as a finite one, can instead be moved to an
+atomless space, with no assumption on its values or time horizon. Composed with the first
+projection, it is a martingale on the product with an atomless probability space, such as the unit
+interval with the Lebesgue measure, for the filtration whose levels are the products of its own
+levels with the whole σ-algebra of the second factor. The second factor is independent of the
+first, so it does not change conditional expectations, and the product measure has no atoms on
+these levels. The first projection preserves the law of the path
+(`MeasureTheory.Martingale.exists_filtration_prod_forall_noAtoms_trim`).
 
 Atomless levels can be cut, inside each level, into sets of any prescribed measures
 (`MeasureTheory.NoAtoms.exists_measurable_subset_measure_eq_trim`). This is what allows the
@@ -116,24 +119,44 @@ theorem exists_filtration_forall_noAtoms_trim [IsProbabilityMeasure μ] [NoAtoms
     _ = f (min i n) := condExp_of_stronglyMeasurable hTm (hsm i) (hf.integrable _)
 
 /-- **Atomless levels after adjoining an atomless factor.** Let `f` be a martingale on a
-probability space whose values at the times `0, …, n` are countably many, and let `ρ` be a
-probability measure without atoms on a second space. Composed with the first projection and stopped
-at time `n`, `j ↦ f (min j n) ∘ Prod.fst` is a martingale on the product `μ.prod ρ` for some
-filtration on which the product measure has no atoms at every level. The first projection carries
+probability space, and let `ρ` be a probability measure without atoms on a second space. Composed
+with the first projection, `j ↦ f j ∘ Prod.fst` is a martingale on the product `μ.prod ρ` for the
+filtration whose level at time `j` is the product of `F j` with the whole σ-algebra of the second
+factor, and the product measure has no atoms on any of these levels. The first projection carries
 `μ.prod ρ` to `μ`, so the law of the path is unchanged. -/
-theorem exists_filtration_prod_forall_noAtoms_trim [IsProbabilityMeasure μ] {T : Type*}
-    [MeasurableSpace T] {ρ : Measure T} [IsProbabilityMeasure ρ] [NoAtoms ρ]
-    {F : Filtration ℕ m} {f : ℕ → Ω → E} (hf : Martingale f F μ) (n : ℕ)
-    (hrange : ∀ j ≤ n, (range (f j)).Countable) :
-    ∃ G : Filtration ℕ (inferInstance : MeasurableSpace (Ω × T)),
-      Martingale (fun j ↦ f (min j n) ∘ Prod.fst) G (μ.prod ρ) ∧
+theorem exists_filtration_prod_forall_noAtoms_trim {ι : Type*} [Preorder ι]
+    [IsProbabilityMeasure μ] {T : Type*} [mT : MeasurableSpace T] {ρ : Measure T}
+    [IsProbabilityMeasure ρ] [NoAtoms ρ] {F : Filtration ι m} {f : ι → Ω → E}
+    (hf : Martingale f F μ) :
+    ∃ G : Filtration ι (inferInstance : MeasurableSpace (Ω × T)),
+      Martingale (fun j ↦ f j ∘ Prod.fst) G (μ.prod ρ) ∧
         ∀ j, NoAtoms ((μ.prod ρ).trim (G.le j)) := by
   have hfst : MeasurePreserving Prod.fst (μ.prod ρ) μ := measurePreserving_fst
   have hlift : Martingale (fun j ↦ f j ∘ Prod.fst) (F.comap measurable_fst) (μ.prod ρ) :=
     (TauCeti.martingaleOnCover_iff fun j ↦
       hfst.integrable_comp_of_integrable (hf.integrable j)).1 <|
         hf.martingaleOnCover.comp_measurePreserving hfst fun j ↦ F.comap_apply measurable_fst j
-  exact hlift.exists_filtration_forall_noAtoms_trim n fun j hj ↦
-    (hrange j hj).mono (range_comp_subset_range _ _)
+  -- The level at time `j` is the product σ-algebra of `F j` and `mT`.
+  let G : Filtration ι (inferInstance : MeasurableSpace (Ω × T)) :=
+    { seq := fun j ↦ @Prod.instMeasurableSpace Ω T (F j) mT
+      mono' := fun _ _ hij ↦ MeasurableSpace.prod_mono (F.mono hij) le_rfl
+      le' := fun j ↦ MeasurableSpace.prod_mono (F.le j) le_rfl }
+  have hind : Indep (m.comap Prod.fst) (mT.comap Prod.snd) (μ.prod ρ) :=
+    (IndepFun_iff_Indep _ _ _).1 (indepFun_prod (μ := μ) (ν := ρ) measurable_id measurable_id)
+  refine ⟨G, ⟨fun j ↦ (hlift.1 j).mono ((F.comap_apply measurable_fst j).trans_le le_sup_left),
+    fun i j hij ↦ ?_⟩, fun j ↦ ?_⟩
+  · -- The second factor is independent of the first, so it drops out of the conditioning.
+    have h := hlift.2 i j hij
+    rw [F.comap_apply] at h
+    exact (hind.condExp_sup_eq (MeasurableSpace.comap_mono (F.le i)) measurable_fst.comap_le
+      measurable_snd.comap_le ((hlift.1 j).mono ((F.comap_apply measurable_fst j).trans_le
+        (MeasurableSpace.comap_mono (F.le j)))).aestronglyMeasurable).trans h
+  · -- On the level at time `j`, the product measure is the product of its trim to `F j` and `ρ`.
+    have : (μ.prod ρ).trim (G.le j) = @Measure.prod Ω T (F j) mT (μ.trim (F.le j)) ρ :=
+      (@Measure.prod_eq Ω T (F j) mT (μ.trim (F.le j)) _ ρ _ _ fun s t hs ht ↦ by
+        rw [trim_measurableSet_eq (G.le j) (hs.prod ht), trim_measurableSet_eq (F.le j) hs,
+          Measure.prod_prod]).symm
+    rw [this]
+    exact @Measure.prod.instNoAtoms_snd Ω T (F j) mT _ ρ _ _ _
 
 end MeasureTheory.Martingale
