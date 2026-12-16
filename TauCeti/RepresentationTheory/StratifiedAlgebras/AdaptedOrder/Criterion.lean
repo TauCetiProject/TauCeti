@@ -44,8 +44,7 @@ theorem IsAdapted.isIso_pseudostandardComparison (h : IsAdapted D) (i : I) :
   have hmax (k : I) (hk : ∃ g : D.P k ⟶ pseudostandardQuotient D.P i, g ≠ 0) : ¬ i < k := by
     obtain ⟨g, hg⟩ := hk
     intro hik
-    exact hg (@hom_standardQuotient_eq_zero R _ I (LE.ofLT I) D.P i k
-      (not_not.mpr hik) _ g)
+    exact hg (hom_pseudostandardQuotient_eq_zero D.P i k hik g)
   have hk := (standardKernel_le_ker_iff_supportedOn_range D i _).mpr
     (h.supportedOn_of_maximal (pseudostandardQuotientπ D.P i) hmax)
   rwa [ker_pseudostandardQuotientπ] at hk
@@ -59,15 +58,16 @@ theorem isAdapted_iff_isIso_pseudostandardComparison :
   intro i M f hmax
   rw [← standardKernel_le_ker_iff_supportedOn_range,
     ← (isIso_pseudostandardComparison_iff D.P i).mp (h i)]
-  apply (@standardKernel_le_ker_iff R _ I (LE.ofLT I) D.P i M f).mpr
-  intro k hk g
-  by_contra hne
-  exact hk (hmax k ⟨g ≫ f, hne⟩)
+  obtain ⟨g, rfl, -⟩ := existsUnique_pseudostandardQuotientπ_comp_eq D.P i M
+    (fun k hik u ↦ Classical.byContradiction fun hu ↦ hmax k ⟨u, hu⟩ hik) f
+  rw [← ker_pseudostandardQuotientπ, ModuleCat.hom_comp]
+  exact LinearMap.ker_le_ker_comp _ _
 
 /-- Under an adapted order all simple quotients of the standard kernels have
 strictly higher labels. -/
 theorem IsAdapted.higherKernelHeads (h : IsAdapted D) : HigherKernelHeads D :=
-  higherKernelHeads_of_isIso_pseudostandardComparison h.isIso_pseudostandardComparison
+  (higherKernelHeads_def D).mpr fun i ↦
+    forall_lt_of_isIso_pseudostandardComparison (D := D) i (h.isIso_pseudostandardComparison i)
 
 /-- **Simple quotient criterion for adaptedness.** The coatomicity hypothesis holds,
 in particular, for finitely generated kernels and hence for all Artin algebras. -/
@@ -149,7 +149,7 @@ include h hrs in
 standard kernels. -/
 theorem standardKernel_eq_of_le (i : I) :
     @standardKernel R _ I s.toPreorder.toLE D.P i = standardKernel D.P i :=
-  ((nonempty_iso_standardQuotient_iff_standardKernel_eq D s.le i).mp
+  ((nonempty_iso_standardQuotient_iff_standardKernel_eq D.P s.le i).mp
     ⟨(h.standardQuotientRefinementIso s hrs i).symm⟩).symm
 
 end IsAdapted

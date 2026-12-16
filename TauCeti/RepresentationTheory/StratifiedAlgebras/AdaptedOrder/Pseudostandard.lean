@@ -11,10 +11,10 @@ public import TauCeti.RepresentationTheory.StratifiedAlgebras.Standard.Pseudosta
 /-!
 # Pseudostandards and simple quotients of standard kernels
 
-For labelled projective covers the canonical epimorphisms from pseudostandards to
-standards are isomorphisms precisely when all simple quotients of each standard kernel
-have strictly higher labels, provided the kernels have coatomic submodule lattices.
-This holds for finitely generated kernels.
+For labelled projective covers, invertibility of the comparison at a label forces all
+simple quotients of the corresponding standard kernel to have strictly higher labels.
+The converse holds when this kernel has a coatomic submodule lattice, in particular
+when it is finitely generated.
 
 ## References
 
@@ -36,22 +36,22 @@ variable [Preorder I] {D : LabelledCovers.{u, v} R I}
 
 /-- If the simple quotients of the standard kernel are strictly higher, excluding only
 strictly higher labels suffices at this label. -/
-theorem HigherKernelHeads.isIso_pseudostandardComparison (h : HigherKernelHeads D)
-    (i : I) [IsCoatomic (Submodule R (standardKernel D.P i))] :
+theorem isIso_pseudostandardComparison_of_forall_lt (i : I)
+    [IsCoatomic (Submodule R (standardKernel D.P i))]
+    (h : ∀ j, ∀ f : ModuleCat.of R (standardKernel D.P i) ⟶ D.L j, f ≠ 0 → i < j) :
     IsIso (pseudostandardComparison D.P i) := by
   refine (isIso_pseudostandardComparison_iff D.P i).2
     (le_antisymm (pseudostandardKernel_le_standardKernel D.P i) ?_)
   exact @le_standardKernel_of_forall_hom_ne_zero R _ I D (LE.ofLT I) i
-    (standardKernel D.P i) _ (fun j f hf ↦ not_not.mpr ((higherKernelHeads_def D).mp h i j f hf))
+    (standardKernel D.P i) _ (fun j f hf ↦ not_not.mpr (h j f hf))
 
-/-- Invertibility of the pseudostandard comparisons forces all simple quotients of the
-standard kernels to have strictly higher labels. -/
-theorem higherKernelHeads_of_isIso_pseudostandardComparison
-    (h : ∀ i, IsIso (pseudostandardComparison D.P i)) : HigherKernelHeads D := by
-  rw [higherKernelHeads_def]
-  intro i j
-  rw [← (isIso_pseudostandardComparison_iff D.P i).1 (h i)]
-  intro f hf
+/-- Invertibility at `i` forces all simple quotients of its standard kernel to have
+strictly higher labels. This implication needs no coatomicity. -/
+theorem forall_lt_of_isIso_pseudostandardComparison (i : I)
+    (h : IsIso (pseudostandardComparison D.P i)) :
+    ∀ j, ∀ f : ModuleCat.of R (standardKernel D.P i) ⟶ D.L j, f ≠ 0 → i < j := by
+  rw [← (isIso_pseudostandardComparison_iff D.P i).1 h]
+  intro j f hf
   exact not_not.mp (@not_le_of_standardKernel_hom_ne_zero R _ I D (LE.ofLT I) i j f hf)
 
 /-- **Pseudostandard criterion via simple quotients of standard kernels.** When the standard
@@ -59,8 +59,9 @@ kernels have coatomic submodule lattices, all comparisons are isomorphisms if an
 simple quotients of each standard kernel all have strictly higher labels. -/
 theorem higherKernelHeads_iff_isIso_pseudostandardComparison (D : LabelledCovers.{u, v} R I)
     [∀ i, IsCoatomic (Submodule R (standardKernel D.P i))] :
-    HigherKernelHeads D ↔ ∀ i, IsIso (pseudostandardComparison D.P i) :=
-  ⟨fun h i ↦ h.isIso_pseudostandardComparison i,
-    higherKernelHeads_of_isIso_pseudostandardComparison⟩
+    HigherKernelHeads D ↔ ∀ i, IsIso (pseudostandardComparison D.P i) := by
+  rw [higherKernelHeads_def]
+  exact forall_congr' fun i ↦ ⟨isIso_pseudostandardComparison_of_forall_lt (D := D) i,
+    forall_lt_of_isIso_pseudostandardComparison (D := D) i⟩
 
 end TauCeti.StratifiedAlgebras

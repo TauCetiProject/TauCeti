@@ -35,25 +35,20 @@ universe u v w
 
 variable {R : Type u} [Ring R] {I : Type w} (D : LabelledCovers.{u, v} R I)
 
-variable [r : LE I]
+variable [LE I]
 
 /-- The simple quotients of the standard kernel are among the excluded labels. -/
 theorem not_le_of_standardKernel_hom_ne_zero (i j : I)
     {f : ModuleCat.of R (standardKernel D.P i) ⟶ D.L j} (hf : f ≠ 0) : ¬ j ≤ i := by
   intro hji
-  let K := standardKernel D.P i
-  have h : K ≤ (LinearMap.ker f.hom).map K.subtype := by
-    refine (standardKernel_le_iff D.P i _).mpr fun k hk g ↦ ?_
-    let u := g.hom.codRestrict K fun x ↦ range_le_standardKernel D.P i k hk g ⟨x, rfl⟩
-    have hu := (D.supportedOn_iff _ _).mp
-      ((D.supportedOn_simple_iff {k | k ≤ i} j).mpr hji) k hk (ModuleCat.ofHom u ≫ f)
-    rintro _ ⟨x, rfl⟩
-    have hx := LinearMap.congr_fun (ModuleCat.hom_ext_iff.mp hu) x
-    exact ⟨u x, LinearMap.mem_ker.mpr hx, rfl⟩
+  have hs := (D.supportedOn_simple_iff {k | k ≤ i} j).mpr hji
+  let P := fun k : {k // ¬k ≤ i} ↦ D.P k
+  have h := Module.traceFamily_le_ker_of_hom_eq_zero P _ _
+    ((rightOrthogonal_ofObj_iff P _).mp hs) f
   apply hf
-  ext x
-  obtain ⟨y, hy, he⟩ := h x.property
-  exact (Subtype.ext he : y = x) ▸ LinearMap.mem_ker.mp hy
+  apply ModuleCat.hom_ext
+  exact LinearMap.ker_eq_top.mp (top_unique
+    ((Module.traceFamily_traceFamily R (fun k ↦ ↥(P k)) (D.P i)).ge.trans h))
 
 /-- If every simple quotient of a submodule is excluded at `i`, the standard projection
 kills it, provided every proper submodule lies in a maximal one. -/
@@ -92,21 +87,5 @@ theorem standardKernel_le_standardKernel_iff (s : I → I → Prop) (i : I) :
       D.supportedOn {k | s k i} (standardQuotient D.P i) := by
   rw [← ker_standardQuotientπ D.P i]
   exact @standardKernel_le_ker_iff_supportedOn R _ I D ⟨s⟩ i _ (standardQuotientπ D.P i) _
-
-/-- Labelled standards are isomorphic exactly when their defining kernels coincide
-inside the same projective. The isomorphism need not respect the projections. -/
-theorem nonempty_iso_standardQuotient_iff_standardKernel_eq (s : I → I → Prop) (i : I) :
-    Nonempty (standardQuotient D.P i ≅ @standardQuotient R _ I ⟨s⟩ D.P i) ↔
-      standardKernel D.P i = @standardKernel R _ I ⟨s⟩ D.P i := by
-  constructor
-  · rintro ⟨e⟩
-    apply le_antisymm
-    · exact (@standardKernel_le_standardKernel_iff R _ I D ⟨s⟩ r.le i).mpr
-        ((D.supportedOn _).prop_of_iso e (supportedOn_standardQuotient D i))
-    · exact (standardKernel_le_standardKernel_iff D s i).mpr
-        ((D.supportedOn _).prop_of_iso e.symm (@supportedOn_standardQuotient R _ I D ⟨s⟩ i))
-  · intro h
-    exact ⟨standardQuotientIsoOfKerEq D.P i (@standardQuotientπ R _ I ⟨s⟩ D.P i)
-      ((@ker_standardQuotientπ R _ I ⟨s⟩ D.P i).trans h.symm)⟩
 
 end TauCeti.StratifiedAlgebras

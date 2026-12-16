@@ -11,10 +11,14 @@ import Mathlib.Algebra.Category.ModuleCat.Abelian
 /-!
 # Pseudostandard quotients
 
-The pseudostandard at a label excludes only the labels strictly above it. The usual
-standard quotient also excludes incomparable labels, so it receives a canonical
-epimorphism from the pseudostandard. For any family of modules over a ring, this
-epimorphism is an isomorphism exactly when the two trace kernels coincide.
+The pseudostandard at a label excludes only the labels strictly above it. Maps into
+targets receiving no nonzero maps from those labels descend uniquely through the
+projection. When the excluded modules are projective, the pseudostandard itself
+has this vanishing property.
+
+For a preorder the usual standard quotient also excludes incomparable labels, so
+it receives a canonical epimorphism from the pseudostandard. For any family of modules
+over a ring, this epimorphism is an isomorphism exactly when the two trace kernels coincide.
 
 ## References
 
@@ -70,6 +74,19 @@ theorem ker_pseudostandardQuotientπ :
 
 instance : Epi (pseudostandardQuotientπ P i) :=
   inferInstanceAs (Epi (@standardQuotientπ R _ I (LE.ofLT I) P i))
+
+/-- A map to a module receiving no nonzero maps from strictly higher labels factors
+uniquely through the pseudostandard projection. -/
+theorem existsUnique_pseudostandardQuotientπ_comp_eq (N : ModuleCat.{v} R)
+    (hN : ∀ j, i < j → ∀ f : P j ⟶ N, f = 0) (g : P i ⟶ N) :
+    ∃! f : pseudostandardQuotient P i ⟶ N, pseudostandardQuotientπ P i ≫ f = g :=
+  @existsUnique_standardQuotientπ_comp_eq R _ I (LE.ofLT I) P i N
+    (fun j hj ↦ hN j (not_not.mp hj)) g
+
+/-- A projective at a strictly higher label has no nonzero map to the pseudostandard. -/
+theorem hom_pseudostandardQuotient_eq_zero (j : I) (hij : i < j)
+    [Projective (P j)] (f : P j ⟶ pseudostandardQuotient P i) : f = 0 :=
+  @hom_standardQuotient_eq_zero R _ I (LE.ofLT I) P i j (not_not.mpr hij) _ f
 
 end Strict
 
