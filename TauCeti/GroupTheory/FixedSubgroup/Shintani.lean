@@ -11,7 +11,6 @@ public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 public import TauCeti.GroupTheory.FixedSubgroup.TwistedConj
 import Mathlib.GroupTheory.Rank
-import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 import TauCeti.GroupTheory.FixedSubgroup.Lang
 
 /-!
@@ -77,8 +76,9 @@ when the original points are twisted conjugate in `G^(F^d)`. -/
 theorem isConj_shintaniNormRep_iff {a b : Gₙ} {x z : G}
     (hx : x⁻¹ * F x = a) (hz : z⁻¹ * F z = b) :
     IsConj (F.shintaniNormRep d a x hx) (F.shintaniNormRep d b z hz) ↔
-      (⟦a⟧ : F.FixedSubgroupPowTwistedConjClasses d) = ⟦b⟧ := by
-  rw [isConj_iff, fixedSubgroupPowTwistedConjClasses_mk_eq_mk_iff]
+      TwistedConjClasses.mk (F.fixedSubgroupPowEnd d) a =
+        TwistedConjClasses.mk (F.fixedSubgroupPowEnd d) b := by
+  rw [isConj_iff, fixedSubgroupPowEnd_twistedConjClasses_mk_eq_mk_iff]
   constructor
   · rintro ⟨c, hc⟩
     have h := congrArg Subtype.val hc
@@ -189,39 +189,35 @@ include hF hFd in
 and points in `G^F` admit right Lang lifts for `F^d`, the `F`-twisted conjugacy classes in
 `G^(F^d)` correspond bijectively to ordinary conjugacy classes in `G^F`. -/
 noncomputable def shintaniNormClassEquiv :
-    F.FixedSubgroupPowTwistedConjClasses d ≃ ConjClasses G₁ := by
-  let : MulAction Gₙ Gₙ := (F.fixedSubgroupPowEnd d).twistedConjAction
-  refine Equiv.ofBijective (TauCeti.MulAction.orbitRelQuotientLift (G := Gₙ)
-    (shintaniClassOf F d hF) fun _ _ ↦ ConjClasses.mk_eq_mk_iff_isConj.mpr <|
-      (F.isConj_shintaniNormRep_iff d _ _).mpr MulAction.orbitRel.Quotient.quotient_smul_eq) ?_
-  constructor
-  · intro a b
-    refine Quotient.inductionOn₂ a b (fun a b h ↦ ?_)
+    (F.fixedSubgroupPowEnd d).TwistedConjClasses ≃ ConjClasses G₁ := by
+  refine Equiv.ofBijective (TwistedConjClasses.lift (shintaniClassOf F d hF) fun y δ ↦
+    ConjClasses.mk_eq_mk_iff_isConj.mpr <| (F.isConj_shintaniNormRep_iff d _ _).mpr
+      (TwistedConjClasses.mk_mul_mul_inv y δ)) ⟨fun a b h ↦ ?_, fun C ↦ ?_⟩
+  · obtain ⟨a, rfl⟩ := TwistedConjClasses.mk_surjective _ a
+    obtain ⟨b, rfl⟩ := TwistedConjClasses.mk_surjective _ b
     have hab : shintaniClassOf F d hF a = shintaniClassOf F d hF b :=
-      (TauCeti.MulAction.orbitRelQuotientLift_mk a).symm.trans
-        (h.trans (TauCeti.MulAction.orbitRelQuotientLift_mk b))
+      (TwistedConjClasses.lift_mk _ _ a).symm.trans (h.trans (TwistedConjClasses.lift_mk _ _ b))
     exact (F.isConj_shintaniNormRep_iff d _ _).mp (ConjClasses.mk_eq_mk_iff_isConj.mp hab)
-  · intro C
-    obtain ⟨γ, rfl⟩ := ConjClasses.mk_surjective C
+  · obtain ⟨γ, rfl⟩ := ConjClasses.mk_surjective C
     obtain ⟨x, hx⟩ := hFd γ
-    refine ⟨⟦F.shintaniTwistedRep d γ x hx⟧,
-      (TauCeti.MulAction.orbitRelQuotientLift_mk _).trans ?_⟩
+    refine ⟨TwistedConjClasses.mk _ (F.shintaniTwistedRep d γ x hx),
+      (TwistedConjClasses.lift_mk _ _ _).trans ?_⟩
     rw [shintaniClassOf_eq F d hF (F.coe_shintaniTwistedRep d γ x hx).symm]
     exact congrArg ConjClasses.mk (Subtype.ext hx)
 
 /-- Evaluate the Shintani correspondence with any Lang lift of the twisted representative. -/
 theorem shintaniNormClassEquiv_mk {δ : Gₙ} {x : G} (hx : x⁻¹ * F x = δ) :
-    F.shintaniNormClassEquiv d hF hFd ⟦δ⟧ = ConjClasses.mk (F.shintaniNormRep d δ x hx) := by
-  let : MulAction Gₙ Gₙ := (F.fixedSubgroupPowEnd d).twistedConjAction
+    F.shintaniNormClassEquiv d hF hFd (TwistedConjClasses.mk (F.fixedSubgroupPowEnd d) δ) =
+      ConjClasses.mk (F.shintaniNormRep d δ x hx) := by
   rw [shintaniNormClassEquiv]
   exact (congrFun (Equiv.coe_ofBijective _ _) _).trans <|
-    (TauCeti.MulAction.orbitRelQuotientLift_mk δ).trans (shintaniClassOf_eq F d hF hx)
+    (TwistedConjClasses.lift_mk _ _ δ).trans (shintaniClassOf_eq F d hF hx)
 
 /-- Evaluate the inverse Shintani correspondence with any right Lang lift of the ordinary
 representative. -/
 theorem shintaniNormClassEquiv_symm_mk (γ : G₁) {x : G} (hx : (F ^ d) x * x⁻¹ = γ) :
     (F.shintaniNormClassEquiv d hF hFd).symm (ConjClasses.mk γ) =
-      ⟦F.shintaniTwistedRep d γ x hx⟧ := by
+      TwistedConjClasses.mk (F.fixedSubgroupPowEnd d) (F.shintaniTwistedRep d γ x hx) := by
   apply (F.shintaniNormClassEquiv d hF hFd).injective
   rw [Equiv.apply_symm_apply, shintaniNormClassEquiv_mk F d hF hFd
     (F.coe_shintaniTwistedRep d γ x hx).symm]
@@ -250,23 +246,24 @@ theorem card_orbit_twistedConjAction_mul_card_fixedSubgroup {δ : Gₙ} {x : G} 
 /-- The element-level norm fiber over `C` and the conjugacy class `C` have the same proportion
 of their respective fixed subgroups, in cross-multiplied form. The identity uses `Nat.card`,
 which is zero for infinite types. -/
-theorem card_shintaniNormClassEquiv_comp_quotientMk_fiber_mul
+theorem card_shintaniNormClassEquiv_comp_mk_fiber_mul
     (hF : ∀ δ : Gₙ, ∃ x : G, x⁻¹ * F x = δ)
     (hFd : ∀ γ : G₁, ∃ x : G, (F ^ d) x * x⁻¹ = γ) (C : ConjClasses G₁) :
-    Nat.card ↥{a : Gₙ | F.shintaniNormClassEquiv d hF hFd ⟦a⟧ = C} * Nat.card G₁ =
+    Nat.card ↥{a : Gₙ | F.shintaniNormClassEquiv d hF hFd
+        (TwistedConjClasses.mk (F.fixedSubgroupPowEnd d) a) = C} * Nat.card G₁ =
       Nat.card C.carrier * Nat.card Gₙ := by
-  let : MulAction Gₙ Gₙ := (F.fixedSubgroupPowEnd d).twistedConjAction
   let : SMul Gₙ Gₙ := (F.fixedSubgroupPowEnd d).twistedConjAction.toSMul
   obtain ⟨γ, rfl⟩ := ConjClasses.mk_surjective C
   obtain ⟨x, hx⟩ := hFd γ
   let δ := F.shintaniTwistedRep d γ x hx
   let E := F.shintaniNormClassEquiv d hF hFd
-  have hfiber : {a : Gₙ | E ⟦a⟧ = ConjClasses.mk γ} = MulAction.orbit Gₙ δ := by
+  have hfiber : {a : Gₙ | E (TwistedConjClasses.mk (F.fixedSubgroupPowEnd d) a) =
+      ConjClasses.mk γ} = MulAction.orbit Gₙ δ := by
     ext a
-    simp only [Set.mem_ofPred_eq, ← MulAction.orbitRel.Quotient.orbit_mk δ,
-      MulAction.orbitRel.Quotient.mem_orbit]
-    rw [eq_comm (a := E ⟦a⟧), ← E.symm_apply_eq, F.shintaniNormClassEquiv_symm_mk d hF hFd γ hx,
-      eq_comm]
+    rw [Set.mem_ofPred_eq, eq_comm, ← E.symm_apply_eq,
+      F.shintaniNormClassEquiv_symm_mk d hF hFd γ hx, eq_comm, MulAction.mem_orbit_iff]
+    exact TwistedConjClasses.mk_eq_mk_iff.trans <| exists_congr fun y ↦ by
+      rw [twistedConjAction_smul (F.fixedSubgroupPowEnd d : Gₙ →* Gₙ) y δ]
   have hδ : x⁻¹ * F x = δ := (F.coe_shintaniTwistedRep d γ x hx).symm
   have hγ : F.shintaniNormRep d δ x hδ = γ := Subtype.ext hx
   rw [hfiber]

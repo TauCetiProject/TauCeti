@@ -296,11 +296,11 @@ theorem renameMatrixMap_apply_apply (σ : Equiv.Perm (Fin n))
     (y : GridState n) :
     renameMatrixMap R σ M c y = c.sum fun x p => rename σ p * M x y := by
   induction c using Finsupp.induction_linear with
-  | zero => rw [map_zero, Finsupp.zero_apply, Finsupp.sum_zero_index]
+  | zero => rw [map_zero, zero_apply, Finsupp.sum_zero_index]
   | add c d hc hd =>
-    rw [map_add, Finsupp.add_apply, hc, hd, Finsupp.sum_add_index'] <;> simp [add_mul]
+    rw [map_add, add_apply, hc, hd, Finsupp.sum_add_index'] <;> simp [add_mul]
   | single x p =>
-    rw [renameMatrixMap_single, Finsupp.smul_apply, smul_eq_mul, Finsupp.finsetSum_apply,
+    rw [renameMatrixMap_single, smul_apply, smul_eq_mul, sum_apply,
       Finset.sum_eq_single y (fun z _ hz => by simp [hz.symm]) (by simp),
       Finsupp.single_eq_same, Finsupp.sum_single_index (by simp)]
 
@@ -553,7 +553,7 @@ theorem totalDegree_OMonomialOfSquares [Nontrivial R] (S : Finset (Fin n × Fin 
     (G.OMonomialOfSquares R S).totalDegree = (G.OColumnsOfSquares S).card := by
   rw [OMonomialOfSquares_eq_monomial, totalDegree_monomial _ (one_ne_zero (α := R)),
     Finsupp.sum_fintype _ _ fun _ => rfl]
-  simp only [Finsupp.finsetSum_apply]
+  simp only [sum_apply]
   rw [Finset.sum_comm]
   simp
 
@@ -811,7 +811,7 @@ theorem constantCoeff_sum_OMonomial {x y : GridState n} (s : Finset (GridRectang
         (0 : Fin n →₀ ℕ) := by
       intro h
       have hc0 := congrArg (fun d : Fin n →₀ ℕ => d c) h
-      simp [Finsupp.finsetSum_apply, Finsupp.single_apply, hc] at hc0
+      simp [sum_apply, Finsupp.single_apply, hc] at hc0
     simp [hsum]
   rw [Finset.sum_congr rfl h₁, Finset.sum_congr rfl h₂, Finset.sum_const, Finset.sum_const_zero,
     nsmul_eq_mul, mul_one, add_zero]
@@ -874,7 +874,7 @@ noncomputable def unblockedDifferentialOnGenerator (x : GridState n) :
 @[simp]
 theorem unblockedDifferentialOnGenerator_apply (x y : GridState n) :
     G.unblockedDifferentialOnGenerator R x y = G.unblockedCoefficient R x y := by
-  rw [unblockedDifferentialOnGenerator, Finsupp.finsetSum_apply, Finset.sum_eq_single y]
+  rw [unblockedDifferentialOnGenerator, sum_apply, Finset.sum_eq_single y]
   · simp
   · intro z _ hz
     simp [hz.symm]
@@ -949,7 +949,7 @@ theorem unblockedDifferential_single_eq_zero {z : GridState n}
     G.unblockedDifferential R (Finsupp.single z 1) = 0 := by
   ext y
   rw [unblockedDifferential_single_apply, unblockedCoefficient_def, hz y, Finset.sum_empty,
-    Finsupp.zero_apply]
+    zero_apply]
 
 /-- The `X`-marking state is a cycle of `GC⁻`. -/
 theorem unblockedDifferential_single_X :

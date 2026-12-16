@@ -215,7 +215,7 @@ theorem row_column_sandwich_eq_smul (h : TypeAHeckeAlgebra R q μ.card) :
     (rowSuperstandard μ) (colSuperstandard μ) (q : R) (-(↑q⁻¹ : R))
   have hr' := congrArg (fun z => (basisTw q (permCoxeterSystem μ.card)).repr z
     (relabelPerm (colSuperstandard μ).toTableau (rowSuperstandard μ).toTableau)) hr
-  rw [map_smul, Finsupp.smul_apply, hc, smul_eq_mul, mul_one] at hr'
+  rw [map_smul, smul_apply, hc, smul_eq_mul, mul_one] at hr'
   rw [hr']
   exact hr
 

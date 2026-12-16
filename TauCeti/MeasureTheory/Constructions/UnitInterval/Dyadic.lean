@@ -145,6 +145,10 @@ theorem dyadicFiltration_two_pow_eq_comap (k : ℕ) :
 `x`. -/
 def dyadicNum (k : ℕ) (x : I) : ℕ := 2 ^ k + cellIdx (2 ^ k) x
 
+/-- The breadth-first cell number is its level offset plus its index within that level. -/
+theorem dyadicNum_def (k : ℕ) (x : I) :
+    dyadicNum k x = 2 ^ k + cellIdx (2 ^ k) x := (rfl)
+
 /-- The cells of level `k` are numbered from `2 ^ k`. -/
 theorem two_pow_le_dyadicNum (k : ℕ) (x : I) : 2 ^ k ≤ dyadicNum k x :=
   Nat.le_add_right _ _

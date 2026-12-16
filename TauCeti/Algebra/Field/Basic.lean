@@ -25,7 +25,8 @@ their product as a difference of reciprocals.
 In a division ring, a nonzero `a` is separated from its inverse unless it is a square root of `1`:
 `a - a⁻¹` vanishes exactly when `a ^ 2 = 1` (`TauCeti.sub_inv_eq_zero_iff`). In a field, two
 nonzero elements have the same value of `t ↦ t + t⁻¹` exactly when they are equal or inverse to
-each other (`TauCeti.add_inv_eq_add_inv_iff`). Two square roots
+each other (`TauCeti.add_inv_eq_add_inv_iff`). This sum is the coefficient `a` for which
+`x² - a x + 1 = 0`, with discriminant `a² - 4 = (x - x⁻¹)²`. Two square roots
 `x`, `u` of `-1` in a division ring are conjugate by the unit `1 - u * x` unless `u = -x`, that is
 unless `u * x = 1` (`TauCeti.exists_unit_conj_of_mul_ne_one`). The rational functions
 `x / (1 - x)²`, `x² / (1 - x)³` and `x / (1 - x)³` of the Tate coordinates satisfy the linear
@@ -73,6 +74,24 @@ theorem add_inv_eq_add_inv_iff {K : Type*} [Field K] {x y : K} (hx : x ≠ 0) (h
   · rintro (rfl | rfl)
     · rfl
     · rw [inv_inv, add_comm]
+
+/-- A root of the reciprocal quadratic with coefficient `a` is a nonzero element
+whose sum with its inverse is `a`. -/
+theorem sq_sub_mul_add_one_eq_zero_iff {K : Type*} [DivisionRing K] {a x : K} :
+    x ^ 2 - a * x + 1 = 0 ↔ x ≠ 0 ∧ a = x + x⁻¹ := by
+  by_cases hx : x = 0
+  · simp [hx]
+  rw [and_iff_right hx, ← mul_left_inj' (a := a) hx, add_mul, inv_mul_cancel₀ hx, sq,
+    sub_add_eq_add_sub, sub_eq_zero, eq_comm]
+
+/-- The discriminant of a reciprocal quadratic is the squared difference of a root
+and its inverse. -/
+theorem sq_sub_four_eq_sub_inv_sq {K : Type*} [DivisionRing K] {a x : K}
+    (h : x ^ 2 - a * x + 1 = 0) : a ^ 2 - 4 = (x - x⁻¹) ^ 2 := by
+  obtain ⟨hx, rfl⟩ := sq_sub_mul_add_one_eq_zero_iff.mp h
+  have hc : Commute x x⁻¹ := (mul_inv_cancel₀ hx).trans (inv_mul_cancel₀ hx).symm
+  rw [hc.add_sq, hc.sub_sq, mul_assoc, mul_inv_cancel₀ hx, mul_one, ← two_add_two_eq_four]
+  abel
 
 /-- **Two square roots of `-1` in a division ring that are not negatives of one another are
 conjugate.** The conjugating element is `1 - u * x`: it satisfies

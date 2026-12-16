@@ -112,13 +112,9 @@ open _root_.UnitAddTorus
 
 variable {d : Type*} [Fintype d]
 
-attribute [local instance 2000] instMeasureSpaceUnitAddCircle
+open scoped TauCeti.UnitAddTorus.Haar
 
 local notation "L²(" α ")" => Lp ℂ 2 (volume : Measure α)
-
-local instance instIsProbabilityMeasureVolumeUnitAddCircleSquareFunction :
-    IsProbabilityMeasure (volume : Measure UnitAddCircle) :=
-  inferInstanceAs (IsProbabilityMeasure AddCircle.haarAddCircle)
 
 /-! ### Integer cubes cover the torus evenly -/
 
@@ -484,8 +480,7 @@ private theorem littlewoodPaleyBlock_sum_range {L : ℕ}
       littlewoodPaleyBlock φ j f := by
   conv_rhs => rw [← sum_littlewoodPaleyBlock_littlewoodPaleyBlock φ hL j f]
   refine mFourierBasis.repr.injective (lp.ext (funext fun n ↦ ?_))
-  simp only [_root_.sum_apply, map_sum, lp.coeFn_sum, Finset.sum_apply,
-    mFourierBasis_repr, mFourierCoeff_littlewoodPaleyBlock]
+  simp only [_root_.sum_apply, map_sum, mFourierBasis_repr, mFourierCoeff_littlewoodPaleyBlock]
   rw [← Finset.sum_subset (s₁ := Finset.Ico (j + 1 - L) (j + L))
     (fun k hk ↦ Finset.mem_range.2 (by rw [Finset.mem_Ico] at hk; omega)) fun k _ hk ↦ ?_]
   · exact Finset.sum_congr rfl fun k _ ↦ mul_left_comm _ _ _

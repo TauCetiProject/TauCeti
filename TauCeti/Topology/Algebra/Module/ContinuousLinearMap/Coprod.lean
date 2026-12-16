@@ -87,6 +87,17 @@ theorem mem_ker_coprod_zero_iff {f : M₁ →L[R] M} {x : M₁} {y : M₂} :
     (x, y) ∈ (f.coprod (0 : M₂ →L[R] M)).ker ↔ x ∈ f.ker := by
   simp [coprod_zero_right]
 
+/-- The kernel of the composite stabilized by `(g ∘L D₁).coprod D₂` consists of triples
+`(x, (l₁, l₂))` for which `(f x + D₁ l₁, l₂)` lies in the kernel of `g.coprod D₂`. -/
+theorem mem_ker_coprod_comp_iff {F Λ : Type*}
+    [TopologicalSpace F] [AddCommMonoid F] [Module R F]
+    [TopologicalSpace Λ] [AddCommMonoid Λ] [Module R Λ]
+    {f : M₁ →L[R] F} {g : F →L[R] M} {D₁ : Λ →L[R] F} {D₂ : M₂ →L[R] M}
+    {x : M₁} {l₁ : Λ} {l₂ : M₂} :
+    (x, (l₁, l₂)) ∈ ((g ∘L f).coprod ((g ∘L D₁).coprod D₂)).ker ↔
+      g (f x + D₁ l₁) + D₂ l₂ = 0 := by
+  simp [map_add, add_assoc]
+
 end Semiring
 
 section Fst

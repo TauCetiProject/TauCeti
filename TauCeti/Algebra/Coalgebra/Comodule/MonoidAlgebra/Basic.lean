@@ -58,6 +58,8 @@ weight vectors is a weight vector whose weight is the product of their weights.
 ## Main results
 
 * `TauCeti.Comodule.weightDecomposition_sum`: the weight components of a vector sum to it.
+* `TauCeti.Comodule.eq_of_forall_rTensor_weightProj_eq`: an element of `V ⊗ N` is determined by
+  its images under the weight projections of `V`.
 * `TauCeti.Comodule.weightProj_weightProj_self` and
   `TauCeti.Comodule.weightProj_weightProj_of_ne`: the weight projections are orthogonal
   idempotents.
@@ -138,7 +140,7 @@ section Component
 
 /-- The coefficient functional at a basis element of a monoid algebra. -/
 noncomputable def monoidCoeff (g : G) : MonoidAlgebra R G →ₗ[R] R :=
-  Finsupp.lapply g ∘ₗ (MonoidAlgebra.coeffLinearEquiv R).toLinearMap
+  FunLike.evalLinearMap R (G →₀ R) g ∘ₗ (MonoidAlgebra.coeffLinearEquiv R).toLinearMap
 
 @[simp]
 theorem monoidCoeff_apply (g : G) (x : MonoidAlgebra R G) :
@@ -163,7 +165,7 @@ theorem tensorCoeffEquiv_apply (t : V ⊗[R] MonoidAlgebra R G) (g : G) :
     tensorCoeffEquiv R G V t g =
       _root_.LinearMap.tensorComponent (R := R) (M := V) (monoidCoeff R G g) t := by
   classical
-  have h : (Finsupp.lapply g).comp (tensorCoeffEquiv R G V).toLinearMap =
+  have h : (FunLike.evalLinearMap R (G →₀ V) g).comp (tensorCoeffEquiv R G V).toLinearMap =
       _root_.LinearMap.tensorComponent (R := R) (M := V) (monoidCoeff R G g) :=
     TensorProduct.ext' fun v x => by simp [tensorCoeffEquiv, monoidCoeff]
   exact congr($h t)
@@ -298,6 +300,26 @@ theorem weightDecomposition_sum (v : V) :
   have h := congr($(totalSum_comp_tensorCoeffEquiv R G V)
     (coact (R := R) (C := MonoidAlgebra R G) v))
   simpa [totalSum_apply, weightDecomposition] using h
+
+/-- **A tensor is determined by its weight components.** Two elements of `V ⊗ N` with the same
+image under `p ⊗ id`, for every weight projection `p` of `V`, are equal. -/
+theorem eq_of_forall_rTensor_weightProj_eq {N : Type*} [AddCommMonoid N] [Module R N]
+    {y y' : V ⊗[R] N}
+    (h : ∀ g, (weightProj R G V g).rTensor N y = (weightProj R G V g).rTensor N y') : y = y' := by
+  classical
+  -- The weight decomposition has a linear left inverse, the sum of the components.
+  have hsum : totalSum R G V ∘ₗ weightDecomposition R G V = LinearMap.id :=
+    LinearMap.ext fun v ↦ (totalSum_apply _).trans (weightDecomposition_sum v)
+  have hinj : Function.Injective ((weightDecomposition R G V).rTensor N) :=
+    Function.LeftInverse.injective (g := (totalSum R G V).rTensor N) fun z ↦ by
+      rw [← LinearMap.rTensor_comp_apply, hsum, LinearMap.rTensor_id, LinearMap.id_apply]
+  -- The components of the decomposition of a tensor are its images under the projections.
+  have hcomp (g : G) :
+      FunLike.evalLinearMap R (G →₀ V) g ∘ₗ weightDecomposition R G V = weightProj R G V g :=
+    LinearMap.ext fun v ↦ weightDecomposition_apply v g
+  refine hinj ((TensorProduct.finsuppLeft R R V N G).injective (Finsupp.ext fun g ↦ ?_))
+  rw [TensorProduct.finsuppLeft_apply, TensorProduct.finsuppLeft_apply,
+    ← LinearMap.rTensor_comp_apply, ← LinearMap.rTensor_comp_apply, hcomp, h]
 
 end Counit
 
