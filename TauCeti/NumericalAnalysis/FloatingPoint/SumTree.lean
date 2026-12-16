@@ -24,8 +24,9 @@ Every scheme that sums a list of terms by repeatedly replacing two members by th
 tree `FreeAddMagma ι` whose leaves are the terms, with one rounding at each internal node. The
 depth of the tree, the largest number of additions on a path from a leaf to the root, controls
 the error under the standard model of floating-point arithmetic. With correct rounding to nearest
-in a floating-point format, the error of every tree with `n` leaves is at most `(n - 1) u` times
-the sum of the absolute values of the terms, without the second-order terms of `γ_{n-1}`.
+in a floating-point format, terms that are numbers of the format and no overflow, the error of
+every tree with `n` leaves is at most `(n - 1) u` times the sum of the absolute values of the
+terms, without the second-order terms of `γ_{n-1}`.
 
 ## Main definitions
 
