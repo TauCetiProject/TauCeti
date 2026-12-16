@@ -201,15 +201,18 @@ private theorem dense_setOf_mem_range_morseBrokenTrajectorySpaceComp
         ↥(hX.morseBrokenTrajectorySpaceBoundary c x z)ᶜ ×
           ↥(hX.morseBrokenTrajectorySpaceBoundary c z y)ᶜ ↦
         hX.morseBrokenTrajectorySpaceComp hc x z y (r.1, r.2)} := by
-  let e := Homeomorph.setCongr (compl_range_subtypeVal_compl_morseBrokenTrajectorySpaceBoundary
-    (hX := hX) (c := c) x y)
+  have hb := compl_range_subtypeVal_compl_morseBrokenTrajectorySpaceBoundary (hX := hX) (c := c) x y
+  let e := Homeomorph.setCongr hb
   refine ((h.dense_morseBrokenTrajectorySpaceFaceInterior hc hf hdense x y).preimage
     e.isOpenMap).mono fun a ha ↦ ?_
   obtain ⟨z, a₁, b₁, ha₁, hb₁, hab⟩ := (hX.mem_morseBrokenTrajectorySpaceFaceInterior hc).1 ha
   -- The break `z` lies strictly between the ends in Morse index.
   have hxz := h.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf a₁.property
   have hzy := h.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf b₁.property
-  exact ⟨z, by exact_mod_cast hzy, by exact_mod_cast hxz, (⟨a₁, ha₁⟩, ⟨b₁, hb₁⟩), hab⟩
+  -- `e` does not change the underlying trajectory.
+  have he : ((e a : hX.morseBrokenTrajectorySpace c x y) : _) = a :=
+    congrArg Subtype.val (Set.equivOfEq_apply hb a)
+  exact ⟨z, by exact_mod_cast hzy, by exact_mod_cast hxz, (⟨a₁, ha₁⟩, ⟨b₁, hb₁⟩), hab.trans he⟩
 
 /-- In index differences at most two the boundary, written as the complement of the unbroken
 trajectories, is discrete, hence a manifold of dimension `0`. -/
