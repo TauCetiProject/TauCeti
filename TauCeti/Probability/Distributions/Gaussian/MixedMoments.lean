@@ -27,8 +27,8 @@ finite `Lᵖ` membership). Finite products of affine linear observables are inte
 the existing scalar fourth-moment formula avoids any invertibility requirement.
 
 For a centred real Gaussian pair `(X, Y)` the identity gives Isserlis' formula for squares,
-`cov(X², Y²) = 2 cov(X, Y)²` (`ProbabilityTheory.HasGaussianLaw.covariance_sq_sq`); the square
-of a real Gaussian random variable has every finite moment
+`cov(X², Y²) = 2 cov(X, Y)²` (`ProbabilityTheory.HasGaussianLaw.covariance_sq_sq`). Every power
+`X ^ k` of a real Gaussian random variable, centred or not, is in `Lᵖ` for every finite `p`
 (`ProbabilityTheory.HasGaussianLaw.memLp_pow`).
 
 ## References
