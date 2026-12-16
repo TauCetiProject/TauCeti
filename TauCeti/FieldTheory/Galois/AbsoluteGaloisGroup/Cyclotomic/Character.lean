@@ -14,6 +14,7 @@ public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Instances.ZMod
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Map
 public import TauCeti.NumberTheory.Cyclotomic.CyclotomicCharacter
+public import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.NumberTheory.Cyclotomic.FixingSubgroup
 import TauCeti.NumberTheory.Cyclotomic.ModularCharacter
 import TauCeti.NumberTheory.Cyclotomic.Surjectivity
@@ -42,7 +43,8 @@ power equation, its uniqueness, continuity for the Krull topology, its open kern
 subgroup of `K(ζ)` for a primitive `N`-th root of unity `ζ`), compatibility with reduction to a
 divisor of `N`, and surjectivity when the `N`-th cyclotomic polynomial is irreducible over `K`.
 For `N = p ^ k` it is the reduction of `localCyclotomicCharacter p K` modulo `p ^ k`
-(`toZModPow_localCyclotomicCharacter`).
+(`toZModPow_localCyclotomicCharacter`, and on units
+`unitsToZModPow_comp_localCyclotomicCharacter`).
 -/
 
 public section
@@ -237,6 +239,17 @@ theorem toZModPow_localCyclotomicCharacter {k : ℕ} [NeZero ((p ^ k : ℕ) : K)
     rw [Nat.cast_pow, h, zero_pow k.succ_ne_zero]⟩
   rw [localCyclotomicCharacter_apply, localModularCyclotomicCharacter_apply,
     cyclotomicCharacter.toZModPow]
+
+variable {p} in
+/-- Reducing the `p`-adic cyclotomic character modulo `p ^ k` on units gives the cyclotomic
+character mod `p ^ k`. -/
+@[simp]
+theorem unitsToZModPow_comp_localCyclotomicCharacter (k : ℕ) [NeZero ((p ^ k : ℕ) : K)] :
+    (PadicInt.unitsToZModPow (p := p) k : ℤ_[p]ˣ →* (ZMod (p ^ k))ˣ).comp
+      (localCyclotomicCharacter p K) =
+      localModularCyclotomicCharacter K (p ^ k) :=
+  MonoidHom.ext fun σ ↦ Units.ext <|
+    (PadicInt.coe_unitsToZModPow_apply k _).trans (toZModPow_localCyclotomicCharacter K σ)
 
 open IntermediateField in
 variable {N} in
