@@ -65,6 +65,9 @@ real and imaginary parts.
   sets, which characterize them.
 * `MeasurableSet.pettisVectorMeasure_apply`: its values on measurable sets are the Pettis set
   integrals `TauCeti.pettisIntegral 𝕜 (μ.restrict A) f`.
+* `TauCeti.pettisVectorMeasure_apply_singleton` and
+  `TauCeti.eNorm_pettisVectorMeasure_apply_singleton`: its value on a point `s` is `μ {s} • f s`,
+  of norm `‖f s‖ μ {s}`.
 * `TauCeti.eq_pettisVectorMeasure_iff`: a vector measure is the Pettis vector measure of `f`
   exactly when its scalar tests are the set integrals of the scalar tests of `f`.
 * `TauCeti.pettisVectorMeasure_absolutelyContinuous`: it is absolutely continuous with respect
@@ -162,6 +165,28 @@ theorem _root_.MeasurableSet.pettisVectorMeasure_apply_eq_iff (hA : MeasurableSe
       ∀ x' : StrongDual 𝕜 X, x' x = ∫ s in A, x' (f s) ∂μ := by
   rw [hA.pettisVectorMeasure_apply]
   exact (hf.restrict hA.nullMeasurableSet).pettisIntegral_eq_iff
+
+/-- The value of the Pettis vector measure on a point `s` is `μ {s} • f s`. -/
+@[simp]
+theorem pettisVectorMeasure_apply_singleton [MeasurableSingletonClass S] (s : S) :
+    pettisVectorMeasure f μ hf {s} = (μ.real {s} : 𝕜) • f s :=
+  (measurableSet_singleton s).pettisVectorMeasure_apply_eq_iff.2 fun x' ↦ by
+    rw [integral_singleton, map_smul, RCLike.real_smul_eq_coe_mul, smul_eq_mul]
+
+/-- The norm of the value of the Pettis vector measure on a point `s` is `‖f s‖ μ {s}`. If
+`μ {s} = ∞` then `f s = 0`, since every scalar test of `f` is integrable on `{s}`. -/
+theorem eNorm_pettisVectorMeasure_apply_singleton [MeasurableSingletonClass S] (s : S) :
+    ‖pettisVectorMeasure f μ hf {s}‖ₑ = ‖f s‖ₑ * μ {s} := by
+  by_cases hμ : μ {s} = ∞
+  · have hfs : f s = 0 := SeparatingDual.eq_zero_of_forall_dual_eq_zero (R := 𝕜) fun x' ↦ by
+      have h := (hf.weaklyIntegrable.integrable_apply x').integrableOn (s := {s})
+      rw [integrableOn_singleton_iff] at h
+      simpa [hμ] using h
+    simp [pettisVectorMeasure_apply_singleton, hfs]
+  · rw [pettisVectorMeasure_apply_singleton, eNorm_smul, mul_comm]
+    congr 1
+    rw [← ofReal_norm, RCLike.norm_ofReal, abs_of_nonneg measureReal_nonneg, measureReal_def,
+      ENNReal.ofReal_toReal hμ]
 
 /-- A vector measure is the Pettis vector measure of `f` exactly when its scalar tests on every
 measurable set are the set integrals of the scalar tests of `f`. -/
