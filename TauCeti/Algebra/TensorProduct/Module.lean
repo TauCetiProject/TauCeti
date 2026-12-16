@@ -50,17 +50,17 @@ public section
 open scoped TensorProduct
 open _root_.Algebra.TensorProduct
 
-namespace Module
+namespace TauCeti
 
-/-- On finite projective modules, the tensor-product endomorphism action has the same
-underlying linear map as the Hom–tensor equivalence. -/
+open _root_.Module
+
+/-- The tensor-product endomorphism action has the same underlying linear map as the
+Hom–tensor map. -/
 theorem endTensorEndAlgHom_toLinearMap
     {R M N : Type*} [CommSemiring R]
-    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
-    [Module.Projective R M] [Module.Finite R M]
-    [Module.Projective R N] [Module.Finite R N] :
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N] :
     (endTensorEndAlgHom (R := R) (S := R) (A := R)
-      (M := M) (N := N)).toLinearMap = (homTensorHomEquiv R M N M N).toLinearMap := by
+      (M := M) (N := N)).toLinearMap = TensorProduct.homTensorHomMap (.id R) M N M N := by
   ext f g m n
   simp [endTensorEndAlgHom_apply]
 
@@ -73,10 +73,11 @@ theorem endTensorEndAlgHom_injective
     [Module.Projective R N] [Module.Finite R N] :
     Function.Injective (endTensorEndAlgHom (R := R) (S := R) (A := R)
       (M := M) (N := N)) := by
-  rw [← AlgHom.coe_toLinearMap, endTensorEndAlgHom_toLinearMap, LinearEquiv.coe_toLinearMap]
+  rw [← AlgHom.coe_toLinearMap, endTensorEndAlgHom_toLinearMap,
+    ← homTensorHomEquiv_toLinearMap, LinearEquiv.coe_toLinearMap]
   exact (homTensorHomEquiv R M N M N).injective
 
-end Module
+end TauCeti
 
 namespace TauCeti.Algebra.TensorProduct
 
@@ -310,7 +311,7 @@ theorem ker_tensorPairAction [Module.Projective R M] [Module.Finite R M]
           (RingHom.ker (Algebra.lsmul R R N : B →ₐ[R] Module.End R N).toRingHom) := by
   simp only [AlgHom.toRingHom_eq_coe]
   rw [tensorPairAction, AlgHom.comp_toRingHom,
-    RingHom.ker_comp_of_injective _ Module.endTensorEndAlgHom_injective,
+    RingHom.ker_comp_of_injective _ TauCeti.endTensorEndAlgHom_injective,
     AlgHom.ker_tensorProduct_map_eq_leftTensorIdeal_sup_rightTensorIdeal _ _ hM hN]
 
 end Kernel
