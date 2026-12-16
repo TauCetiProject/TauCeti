@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicTopology.SimplicialSet.Boundary
 public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.AlgebraicTopology.SimplicialSet.Skeleton
+import TauCeti.AlgebraicTopology.SimplicialSet.StdSimplex
 import TauCeti.CategoryTheory.Subfunctor.Pushout
 
 /-!
@@ -67,13 +68,6 @@ private lemma range_sup_eraseSimplex (x : K.nonDegenerate n) :
     eraseSimplex, iSup_subtype, Subcomplex.range_eq_ofSimplex, Equiv.apply_symm_apply]
   simp only [N.mk, S.subcomplex]
 
-private lemma objEquiv_symm_notMem_boundary_iff {m : ℕ} (f : ⦋m⦌ ⟶ ⦋n⦌) :
-    stdSimplex.objEquiv.symm f ∉ (boundary.{u} n).obj (op ⦋m⦌) ↔ Epi f := by
-  simp only [boundary, Set.mem_ofPred, not_not, SimplexCategory.epi_iff_surjective]
-  rw [stdSimplex.coe_asOrderHom_objEquiv_symm]
-  -- The concrete structure of `SimplexCategory` is given by `SimplexCategory.Hom.toOrderHom`.
-  exact Iff.rfl
-
 /-- The map from the standard simplex classifying a nondegenerate simplex is injective on the
 simplices outside the boundary. -/
 theorem injOn_yonedaEquiv_symm_app_compl_boundary (x : K.nonDegenerate n)
@@ -83,7 +77,7 @@ theorem injOn_yonedaEquiv_symm_app_compl_boundary (x : K.nonDegenerate n)
   intro a ha a' _ he
   obtain ⟨f, rfl⟩ := stdSimplex.objEquiv.symm.surjective a
   obtain ⟨g, rfl⟩ := stdSimplex.objEquiv.symm.surjective a'
-  have hf : Epi f := (objEquiv_symm_notMem_boundary_iff f).1 ha
+  have hf : Epi f := (stdSimplex.objEquiv_symm_notMem_boundary_iff f).1 ha
   have he' : K.map f.op x.val = K.map g.op x.val :=
     (yonedaEquiv_symm_app_objEquiv_symm x.val (m := op ⦋m⦌) f).symm.trans
       (he.trans (yonedaEquiv_symm_app_objEquiv_symm x.val (m := op ⦋m⦌) g))

@@ -218,22 +218,6 @@ theorem Edge.IsEquivalence.isInitialVertex_iff [Quasicategory X]
   simpa only [e.yonedaEquiv_symm_edge_app_zero, e.yonedaEquiv_symm_edge_app_one] using
     (hv 0).trans (hv 1).symm
 
-namespace horn₂₀
-
-/-- The inclusion of the two targets `1` and `2` of the span `Λ[2, 0]`. -/
-noncomputable def ιTargets : (Δ[0] : SSet.{u}) ⨿ Δ[0] ⟶ (Λ[2, 0] : SSet.{u}) :=
-  coprod.desc (stdSimplex.δ 0 ≫ ι₀₁) (stdSimplex.δ 0 ≫ ι₀₂)
-
-@[reassoc (attr := simp)]
-lemma inl_ιTargets : coprod.inl ≫ ιTargets.{u} = stdSimplex.δ 0 ≫ ι₀₁ :=
-  coprod.inl_desc _ _
-
-@[reassoc (attr := simp)]
-lemma inr_ιTargets : coprod.inr ≫ ιTargets.{u} = stdSimplex.δ 0 ≫ ι₀₂ :=
-  coprod.inr_desc _ _
-
-end horn₂₀
-
 namespace coslice
 
 open MorphismProperty

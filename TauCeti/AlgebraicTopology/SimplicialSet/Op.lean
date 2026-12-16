@@ -29,6 +29,8 @@ fillings, along the opposite.
   the constant map at the reversed vertex.
 * `SSet.stdSimplex.opIso_inv_comp_opFunctor_map_yonedaEquiv_symm`: the map `Δ[n] ⟶ Xᵒᵖ` given by
   an `n`-simplex of `Xᵒᵖ` is the opposite of the map `Δ[n] ⟶ X` given by the same simplex of `X`.
+  Dually, `SSet.stdSimplex.yonedaEquiv_opIso_inv_comp_opFunctor_map` computes the simplex of `Xᵒᵖ`
+  classified by the opposite of a map `Δ[n] ⟶ X`.
 * `SSet.Subcomplex.opIso`: the opposite of `(A : SSet)` is the opposite subcomplex `A.op`.
 * `SSet.boundary.opIso`, `SSet.boundary.exists_extension_iff_op`: boundary reversal and
   invariance of boundary extension under reversal.
@@ -151,6 +153,15 @@ lemma opIso_inv_comp_opFunctor_map_yonedaEquiv_symm {X : SSet.{u}} {n : SimplexC
     simp
   rw [opFunctor_map, h]
   simp
+
+/-- The `n`-simplex of `Xᵒᵖ` classified by the opposite of a map `f : Δ[n] ⟶ X`, through the
+isomorphism `Δ[n] ≅ Δ[n]ᵒᵖ` reversing the vertices, is the `n`-simplex of `X` classified by `f`. -/
+lemma yonedaEquiv_opIso_inv_comp_opFunctor_map {X : SSet.{u}} {n : SimplexCategory}
+    (f : stdSimplex.obj n ⟶ X) :
+    yonedaEquiv ((opIso n).inv ≫ opFunctor.map f) = opObjEquiv.symm (yonedaEquiv f) := by
+  obtain ⟨x, rfl⟩ := yonedaEquiv.symm.surjective f
+  rw [opIso_inv_comp_opFunctor_map_yonedaEquiv_symm, Equiv.apply_symm_apply,
+    Equiv.apply_symm_apply]
 
 /-- The opposite of the standard `0`-simplex is a terminal simplicial set. -/
 def isTerminalOpObj₀ : IsTerminal (Δ[0] : SSet.{u}).op :=

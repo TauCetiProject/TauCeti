@@ -139,22 +139,6 @@ theorem exists_isColimit_of_finite [K.Finite] (p : K ⟶ C) :
 
 end coslice
 
-namespace horn₂₂
-
-/-- The inclusion of the two sources `0` and `1` of the cospan `Λ[2, 2]`. -/
-noncomputable def ιSources : (Δ[0] : SSet.{u}) ⨿ Δ[0] ⟶ (Λ[2, 2] : SSet.{u}) :=
-  coprod.desc (stdSimplex.δ 1 ≫ ι₀₂) (stdSimplex.δ 1 ≫ ι₁₂)
-
-@[reassoc (attr := simp)]
-lemma inl_ιSources : coprod.inl ≫ ιSources.{u} = stdSimplex.δ 1 ≫ ι₀₂ :=
-  coprod.inl_desc _ _
-
-@[reassoc (attr := simp)]
-lemma inr_ιSources : coprod.inr ≫ ιSources.{u} = stdSimplex.δ 1 ≫ ι₁₂ :=
-  coprod.inr_desc _ _
-
-end horn₂₂
-
 namespace slice
 
 /-- Every diagram in a quasicategory indexed by a standard simplex has a limit. -/
@@ -236,10 +220,10 @@ private lemma isTerminalVertex_op_op_of_isTerminalVertex {q : (Λ[2, 2] : SSet.{
     simp [E]
   -- The vertex of `C` at the source of the cospan `q` is the image under `E` of the vertex of
   -- `Cᵒᵖᵒᵖ` at the source of the span `s`.
-  have hvertex := yonedaEquiv_comp
-    (yonedaEquiv.symm (opObjEquiv.symm (yonedaEquiv (v ≫ s)))) E.hom
-  rw [Equiv.apply_symm_apply, ← stdSimplex.opIso_inv_comp_opFunctor_map_yonedaEquiv_symm,
-    Equiv.symm_apply_apply, Category.assoc, hw] at hvertex
+  have hvertex : yonedaEquiv (stdSimplex.δ 0 ≫ horn₂₂.ι₀₂ ≫ q) =
+      E.hom.app _ (opObjEquiv.symm (yonedaEquiv (v ≫ s))) := by
+    rw [← hw, ← Category.assoc, yonedaEquiv_comp,
+      stdSimplex.yonedaEquiv_opIso_inv_comp_opFunctor_map]
   exact (isTerminalVertex_iff_of_iso E _).1 (hvertex ▸ hq)
 
 /-- A cone on a cospan over a terminal vertex is a pullback cone exactly when its restriction to
@@ -265,16 +249,15 @@ theorem isLimit_iff_isLimit_coprod_sources_of_isTerminalVertex
   have hr : k ≫ opFunctor.map (horn₂₀.ιTargets ≫ s) ≫ E.hom = horn₂₂.ιSources ≫ q := by
     rw [Functor.map_comp, ← Category.assoc, ← Category.assoc, hk, ← hs]
     simp [e, E]
-  have hm :
-      map (opFunctor.map horn₂₀.ιTargets) (𝟙 _) (by simp) ≫ map k E.hom hr =
-        map e.inv E.hom (p := opFunctor.map s) (q := q) (by simp [← hs]) ≫
-          map horn₂₂.ιSources (𝟙 C) (by simp) := by
-    simp [map_comp, hk]
-  have hc : (map e.inv E.hom (by simp [← hs])).app _ d = c := by
-    simp [d, ← ConcreteCategory.comp_apply, ← NatTrans.comp_app]
+  -- The vertex `d` is by definition the image of `c`, so both sides are images of `c` under
+  -- composites of maps of slices.
+  have hm : (map k E.hom hr).app _
+      ((map (opFunctor.map horn₂₀.ιTargets) (𝟙 _) (by simp)).app _ d) =
+        (map horn₂₂.ιSources (𝟙 C) (by simp)).app _ c := by
+    rw [← NatTrans.comp_app_apply, ← NatTrans.comp_app_apply, map_comp, map_comp]
+    simp [reassoc_of% hk]
   refine (isLimit_map_iff_of_isIso e.hom E.inv hs c).symm.trans (h.trans ?_)
-  rw [← isLimit_map_iff_of_isIso k E.hom hr, ← ConcreteCategory.comp_apply,
-    ← NatTrans.comp_app, hm, NatTrans.comp_app, ConcreteCategory.comp_apply, hc]
+  rw [← isLimit_map_iff_of_isIso k E.hom hr, hm]
 
 /-- A quasicategory with a terminal vertex and pullbacks has limits of all finite simplicial
 diagrams. A pullback is the limit of a cospan indexed by `Λ[2, 2]`. -/
