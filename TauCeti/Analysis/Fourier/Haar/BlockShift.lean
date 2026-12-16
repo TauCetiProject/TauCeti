@@ -23,6 +23,16 @@ independent of the depth and of the choice of coefficients at different parent c
 These estimates allow unconditional convergence of the associated series in Bochner `Lᵖ`
 for finite `p ≥ 1`.
 
+The grouped estimates insert one independent sign per parent block, with each randomized
+block contained in one dyadic partition; powers-of-two boundaries give signs per spatial
+generation. Deterministic blocks may span several generations. Arbitrary Bochner inputs
+are bounded by their full norm, including nonzero means.
+
+The grouped proofs adapt the cellwise estimates
+`rademacherELpNorm_haarBlockGenerator_smul_le` and
+`eLpNorm_sum_haarBlockGenerator_smul_le`; the cellwise results below specialize the shared
+contraction and martingale arguments.
+
 Depth zero includes the even Haar generator; depth one includes Petermichl's odd generator.
 Real signs are used also for complex fibres regarded as real spaces.
 
@@ -100,21 +110,6 @@ theorem measurable_haarBlockGenerator_dyadicFiltration (r : ℕ) (a : ℕ → �
   intro j hj
   exact measurable_const.mul ((measurable_haarFun_dyadicFiltration j).mono
     (dyadicFiltration.mono (Finset.mem_Ico.mp hj).2) le_rfl)
-
-/-- A Haar block generator has zero integral on any event measurable before the
-first Haar function in its depth-`r` descendant block is revealed. -/
-theorem setIntegral_haarBlockGenerator_eq_zero (r : ℕ) (a : ℕ → ℝ) (n : ℕ)
-    {k : ℕ} (hk : k ≤ 2 ^ r * (n + 1)) {A : Set I}
-    (hA : MeasurableSet[dyadicFiltration k] A) :
-    ∫ x in A, haarBlockGenerator r a n x = 0 := by
-  simp only [haarBlockGenerator_def]
-  rw [integral_finsetSum _ (fun j _ ↦
-    (((memLp_haarFun 1 j).integrable le_rfl).const_mul (a j)).integrableOn)]
-  apply Finset.sum_eq_zero
-  intro j hj
-  rw [integral_const_mul, setIntegral_haarFun_eq_zero
-    (lt_of_lt_of_le (by positivity : 0 < 2 ^ r * (n + 1)) (Finset.mem_Ico.mp hj).1)
-    (hk.trans (Finset.mem_Ico.mp hj).1) hA, mul_zero]
 
 /-- Haar block generators are measurable. -/
 @[fun_prop]
@@ -205,15 +200,13 @@ private theorem sum_Ico_haarBlockGenerator_smul_eq_smul {r m n : ℕ} {a : ℕ �
     refine ⟨haarBlockGenerator r a (j - 1) x / haarFun j x, ?_, ?_⟩
     · simpa only [← Real.norm_eq_abs, norm_div] using
         div_le_one_of_le₀ hb (norm_nonneg _)
-    · by_cases hz : haarFun j x = 0
-      · have hg : haarBlockGenerator r a (j - 1) x = 0 :=
-          norm_le_zero_iff.mp (by simpa [hz] using hb)
-        simp [j, hz, hg]
-      · simp [j, smul_smul, hz]
+    · rw [smul_smul, div_mul_cancel_of_imp
+        (fun hz ↦ norm_le_zero_iff.mp (by simpa [hz] using hb))]
   · exact ⟨0, by norm_num, by simp [h]⟩
 
-/-- Independent signs on arbitrary parent blocks give a contraction from the original
-Haar blocks to their bounded descendant replacements. No martingale bound is needed here. -/
+/-- Independent signs on an arbitrary finite family of parent blocks, each contained in
+one dyadic partition, give a contraction from the original Haar blocks to their bounded
+descendant replacements. No martingale bound is needed here. -/
 theorem rademacherELpNorm_sum_Ico_haarBlockGenerator_smul_le {ι : Type*} [Fintype ι]
     {r : ℕ} {a : ℕ → ℝ}
     (ha : ∀ j, 0 < j → |a j| ≤ 1) (m n : ι → ℕ)
@@ -263,6 +256,133 @@ theorem rademacherELpNorm_haarBlockGenerator_smul_le {r : ℕ} {a : ℕ → ℝ}
 
 variable [CompleteSpace E]
 
+/-- Grouped bounded-depth Haar block outputs are martingale differences at the scaled
+parent block boundaries. The parent blocks may span several generations. -/
+theorem lpDifferences_sum_Ico_haarBlockGenerator_smul {τ : ℕ → ℕ}
+    (hτ : Monotone τ) (hτ0 : 0 < τ 0) (r : ℕ) (a : ℕ → ℝ)
+    (c : Fin N → ℕ → E) (p : ℝ≥0∞) :
+    LpDifferences volume (dyadicFiltration.comp (τ := fun n ↦ 2 ^ r * τ n)
+      (hτ.const_mul (Nat.zero_le _))) p
+      (fun i x ↦ ∑ j ∈ Finset.Ico (τ i.val) (τ (i.val + 1)),
+        haarBlockGenerator r a (j - 1) x • c i j) := by
+  have he (i : Fin N) (x : I) :
+      (∑ j ∈ Finset.Ico (τ i.val) (τ (i.val + 1)),
+        haarBlockGenerator r a (j - 1) x • c i j) =
+      ∑ k ∈ Finset.Ico (2 ^ r * τ i.val) (2 ^ r * τ (i.val + 1)),
+        haarFun k x • (a k • c i (k / 2 ^ r)) := by
+    rw [Finset.sum_Ico_eq_sub _ (Nat.mul_le_mul_left _ (hτ i.val.le_succ)),
+      ← Finset.sum_Ico_sub (f := fun j ↦ ∑ k ∈ Finset.range (2 ^ r * j),
+        haarFun k x • (a k • c i (k / 2 ^ r))) (hτ i.val.le_succ)]
+    apply Finset.sum_congr rfl
+    intro j hj
+    have hjpos : 0 < j :=
+      hτ0.trans_le ((hτ (Nat.zero_le _)).trans (Finset.mem_Ico.mp hj).1)
+    rw [← Finset.sum_Ico_eq_sub _ (Nat.mul_le_mul_left _ j.le_succ)]
+    have hj1 : j - 1 + 1 = j := by omega
+    have hj2 : j - 1 + 2 = j + 1 := by omega
+    simp only [haarBlockGenerator_def, hj1, hj2, Finset.sum_smul]
+    apply Finset.sum_congr rfl
+    intro k hk
+    have hk' := Finset.mem_Ico.mp hk
+    have hdiv : k / 2 ^ r = j := by
+      apply Nat.div_eq_of_lt_le <;> nlinarith
+    rw [hdiv, mul_smul, smul_comm]
+  simpa only [← he] using lpDifferences_sum_Ico_haarFun_smul
+    (hτ.const_mul (Nat.zero_le (2 ^ r))) (by positivity)
+    (fun i k ↦ a k • c i (k / 2 ^ r)) p
+
+/-- Randomizing a bounded Haar shift once per generation costs only the upper randomized
+martingale constant. The input can have arbitrary vector coefficients in each parent cell. -/
+theorem rademacherELpNorm_sum_Ico_haarBlockGenerator_smul_le_of_randomBound
+    {τ : ℕ → ℕ} (hτ : Monotone τ) (hτ0 : 0 < τ 0)
+    (hblock : ∀ i : Fin N, τ (i.val + 1) ≤ 2 * τ i.val) {r : ℕ} {a : ℕ → ℝ}
+    (ha : ∀ j, 0 < j → |a j| ≤ 1) {B : ℝ≥0} (hB : UMD.RandomBound E true p B)
+    (hp : 1 ≤ p) (hp_top : p ≠ ∞) (c : Fin N → ℕ → E) :
+    rademacherELpNorm (fun i x ↦ ∑ j ∈ Finset.Ico (τ i.val) (τ (i.val + 1)),
+      haarBlockGenerator r a (j - 1) x • c i j) p volume ≤
+      B * eLpNorm (fun x ↦ ∑ i : Fin N, ∑ j ∈ Finset.Ico (τ i.val) (τ (i.val + 1)),
+        haarFun j x • c i j) p volume := by
+  exact (rademacherELpNorm_sum_Ico_haarBlockGenerator_smul_le ha _ _
+    (fun i ↦ hτ0.trans_le (hτ (Nat.zero_le _))) hblock hp hp_top c).trans
+    (hB.le_of_lpDifferences (lpDifferences_sum_Ico_haarFun_smul hτ hτ0 c p) hp hp_top)
+
+/-- The scale-randomized block shift of any Bochner input is bounded by the upper
+randomized constant times the full input norm. An arbitrary initial mean is permitted. -/
+theorem rademacherELpNorm_sum_Ico_haarBlockGenerator_smul_haarCoeff_le
+    (N : ℕ) {τ : ℕ → ℕ} (hτ : Monotone τ) (hτ0 : 0 < τ 0)
+    (hblock : ∀ i : Fin N, τ (i.val + 1) ≤ 2 * τ i.val) {r : ℕ} {a : ℕ → ℝ}
+    (ha : ∀ j, 0 < j → |a j| ≤ 1) {B : ℝ≥0} (hB : UMD.RandomBound E true p B)
+    (hp : 1 ≤ p) (hp_top : p ≠ ∞) {f : I → E} (hf : MemLp f p) :
+    rademacherELpNorm (fun i : Fin N ↦ fun x ↦
+      ∑ j ∈ Finset.Ico (τ i.val) (τ (i.val + 1)),
+        haarBlockGenerator r a (j - 1) x • haarCoeff f j) p volume ≤
+      B * eLpNorm f p volume := by
+  let F := dyadicFiltration.comp hτ
+  have he (j : ℕ) :
+      (fun x ↦ ∑ k ∈ Finset.range (τ j), haarFun k x • haarCoeff f k) =ᵐ[volume]
+        volume[f | F j] := by
+    simpa only [F, Filtration.comp_apply] using
+      sum_range_haarFun_smul_haarCoeff_ae_eq_condExp (hf.integrable hp)
+        (hτ0.trans_le (hτ (Nat.zero_le j)))
+  have hd (i : Fin N) :
+      (fun x ↦ ∑ k ∈ Finset.Ico (τ i.val) (τ (i.val + 1)), haarFun k x • haarCoeff f k) =ᵐ[volume]
+        (fun x ↦ volume[f | F (i.val + 1)] x - volume[f | F i.val] x) := by
+    filter_upwards [he (i.val + 1), he i.val] with x hx hy
+    rw [Finset.sum_Ico_eq_sub _ (hτ i.val.le_succ), hx, hy]
+  have hu := hB.rademacherELpNorm_le_with_initial_value
+    (martingale_condExp f F volume) hp hp_top (n := N) (hf.condExp hp)
+  have hb := rademacherELpNorm_sum_Ico_haarBlockGenerator_smul_le (r := r) ha
+    (fun i : Fin N ↦ τ i.val) (fun i ↦ τ (i.val + 1))
+    (fun i ↦ hτ0.trans_le (hτ (Nat.zero_le _))) hblock hp hp_top
+    (fun _ ↦ haarCoeff f)
+  rw [rademacherELpNorm_congr_ae _ p volume hd] at hb
+  exact hb.trans (hu.trans (mul_le_mul' le_rfl (eLpNorm_condExp_le_eLpNorm f hp)))
+
+/-- The deterministic sum of parent blocks of an arbitrary input is bounded by the
+product of the one-sided randomized constants, with no centering loss. The parent
+blocks may span several generations. -/
+theorem eLpNorm_sum_sum_Ico_haarBlockGenerator_smul_haarCoeff_le
+    (N : ℕ) {τ : ℕ → ℕ} (hτ : Monotone τ) (hτ0 : 0 < τ 0)
+    {r : ℕ} {a : ℕ → ℝ}
+    (ha : ∀ j, 0 < j → |a j| ≤ 1) {A B : ℝ≥0}
+    (hA : UMD.RandomBound E false p A) (hB : UMD.RandomBound E true p B)
+    (hp : 1 ≤ p) (hp_top : p ≠ ∞) {f : I → E} (hf : MemLp f p) :
+    eLpNorm (fun x ↦ ∑ i : Fin N,
+      ∑ j ∈ Finset.Ico (τ i.val) (τ (i.val + 1)),
+        haarBlockGenerator r a (j - 1) x • haarCoeff f j) p volume ≤
+      (A * B : ℝ≥0) * eLpNorm f p volume := by
+  let M := τ N - τ 0
+  let τ' : ℕ → ℕ := fun i ↦ τ 0 + i
+  have hτ' : Monotone τ' := monotone_const.add monotone_id
+  have hτ'0 : 0 < τ' 0 := by simpa [τ'] using hτ0
+  have hl := hA.le_of_lpDifferences
+    (lpDifferences_sum_Ico_haarBlockGenerator_smul hτ' hτ'0 r a
+      (fun _ : Fin M ↦ haarCoeff f) p) hp hp_top
+  have hu := rademacherELpNorm_sum_Ico_haarBlockGenerator_smul_haarCoeff_le
+    (r := r) M hτ' hτ'0 (fun _ ↦ by dsimp [τ']; omega) ha hB hp hp_top hf
+  have he (x : I) :
+      (∑ i : Fin N, ∑ j ∈ Finset.Ico (τ i.val) (τ (i.val + 1)),
+        haarBlockGenerator r a (j - 1) x • haarCoeff f j) =
+      ∑ i : Fin M, ∑ j ∈ Finset.Ico (τ' i.val) (τ' (i.val + 1)),
+        haarBlockGenerator r a (j - 1) x • haarCoeff f j := by
+    simp_rw [Finset.sum_Ico_eq_sub _ (hτ (Nat.le_succ _)),
+      Finset.sum_Ico_eq_sub _ (hτ' (Nat.le_succ _))]
+    rw [Fin.sum_univ_eq_sum_range (fun i ↦
+      (∑ j ∈ Finset.range (τ (i + 1)), haarBlockGenerator r a (j - 1) x • haarCoeff f j) -
+        ∑ j ∈ Finset.range (τ i), haarBlockGenerator r a (j - 1) x • haarCoeff f j) N,
+      Fin.sum_univ_eq_sum_range (fun i ↦
+      (∑ j ∈ Finset.range (τ' (i + 1)), haarBlockGenerator r a (j - 1) x • haarCoeff f j) -
+        ∑ j ∈ Finset.range (τ' i), haarBlockGenerator r a (j - 1) x • haarCoeff f j) M,
+      Finset.sum_range_sub (fun i ↦ ∑ j ∈ Finset.range (τ i),
+        haarBlockGenerator r a (j - 1) x • haarCoeff f j) N,
+      Finset.sum_range_sub (fun i ↦ ∑ j ∈ Finset.range (τ' i),
+        haarBlockGenerator r a (j - 1) x • haarCoeff f j) M]
+    simp [τ', M, Nat.add_sub_of_le (hτ (Nat.zero_le N))]
+  simp_rw [he]
+  exact hl.trans (by
+    simpa only [Bool.false_eq_true, ↓reduceIte, ENNReal.coe_mul, mul_assoc] using
+      mul_le_mul' (le_refl (A : ℝ≥0∞)) hu)
+
 /-- Haar block outputs with arbitrary real coefficients are martingale differences,
 for the filtration sampled at the descendant block boundaries. -/
 theorem lpDifferences_haarBlockGenerator_smul (r : ℕ) (a : ℕ → ℝ) (c : Fin N → E)
@@ -271,23 +391,21 @@ theorem lpDifferences_haarBlockGenerator_smul (r : ℕ) (a : ℕ → ℝ) (c : F
       (τ := fun n : ℕ ↦ 2 ^ r * (n + 1))
       ((monotone_id.add_const 1).const_mul (Nat.zero_le _))) p
       (fun i x ↦ haarBlockGenerator r a i.val x • c i) := by
-  convert lpDifferences_sum_Ico_haarFun_smul
-    ((monotone_id.add_const 1).const_mul (Nat.zero_le (2 ^ r)))
-    (by positivity) (fun i j ↦ a j • c i) p using 3
-  simp only [haarBlockGenerator_def, Finset.sum_smul, mul_smul, id_eq]
-  apply Finset.sum_congr
-  · congr 1
-  · intro j _
-    exact smul_comm _ _ _
+  simpa only [Nat.Ico_succ_singleton, Finset.sum_singleton, Nat.add_sub_cancel] using
+    lpDifferences_sum_Ico_haarBlockGenerator_smul (τ := fun n ↦ n + 1)
+      (monotone_id.add_const 1)
+      (by decide) r a (fun i _ ↦ c i) p
 
 /-- The upper real-sign randomized martingale bound controls the randomized block shift. -/
 theorem rademacherELpNorm_haarBlockGenerator_smul_le_of_randomBound {r : ℕ} {a : ℕ → ℝ}
     (ha : ∀ j, 0 < j → |a j| ≤ 1) {B : ℝ≥0} (hB : UMD.RandomBound E true p B)
     (hp : 1 ≤ p) (hp_top : p ≠ ∞) (c : Fin N → E) :
     rademacherELpNorm (fun i x ↦ haarBlockGenerator r a i.val x • c i) p volume ≤
-      B * eLpNorm (fun x ↦ ∑ i, haarFun (i.val + 1) x • c i) p volume :=
-  (rademacherELpNorm_haarBlockGenerator_smul_le ha hp hp_top c).trans
-    (hB.le_of_lpDifferences (lpDifferences_haarFun_smul c p) hp hp_top)
+      B * eLpNorm (fun x ↦ ∑ i, haarFun (i.val + 1) x • c i) p volume := by
+  simpa only [Nat.Ico_succ_singleton, Finset.sum_singleton, Nat.add_sub_cancel] using
+    rademacherELpNorm_sum_Ico_haarBlockGenerator_smul_le_of_randomBound
+      (τ := fun n ↦ n + 1) (monotone_id.add_const 1) (by decide) (fun _ ↦ by omega)
+      (r := r) ha hB hp hp_top (fun i _ ↦ c i)
 
 /-- The finite block shift has norm bounded by the product of the lower and upper real-sign
 randomized martingale bounds, independently of the depth. -/
@@ -312,21 +430,10 @@ theorem rademacherELpNorm_haarBlockGenerator_smul_haarCoeff_le {r : ℕ} {a : �
     rademacherELpNorm (fun i : Fin N ↦ fun x ↦
       haarBlockGenerator r a i.val x • haarCoeff f (i.val + 1)) p volume ≤
       B * eLpNorm f p volume := by
-  let F := dyadicFiltration.comp (τ := fun j : ℕ ↦ j + 1) (monotone_id.add_const 1)
-  have heq (j : ℕ) :
-      (fun x : I ↦ ∑ k ∈ Finset.range (j + 1), haarFun k x • haarCoeff f k) =ᵐ[volume]
-        volume[f | F j] := by
-    simpa only [F, Filtration.comp_apply] using
-      sum_range_haarFun_smul_haarCoeff_ae_eq_condExp (hf.integrable hp) (Nat.succ_pos j)
-  have hd (i : Fin N) : (fun x : I ↦ haarFun (i.val + 1) x • haarCoeff f (i.val + 1)) =ᵐ[volume]
-      volume[f | F (i.val + 1)] - volume[f | F i.val] := by
-    filter_upwards [heq (i.val + 1), heq i.val] with x hx hx'
-    simp only [Pi.sub_apply, ← hx, ← hx', Finset.sum_range_succ, add_sub_cancel_left]
-  have hu := hB.rademacherELpNorm_le_with_initial_value (martingale_condExp f F volume)
-    hp hp_top (n := N) (hf.condExp hp)
-  rw [← rademacherELpNorm_congr_ae _ p volume hd] at hu
-  exact (rademacherELpNorm_haarBlockGenerator_smul_le (r := r) ha hp hp_top _).trans
-    (hu.trans (mul_le_mul' le_rfl (eLpNorm_condExp_le_eLpNorm f hp)))
+  simpa only [Nat.Ico_succ_singleton, Finset.sum_singleton, Nat.add_sub_cancel] using
+    rademacherELpNorm_sum_Ico_haarBlockGenerator_smul_haarCoeff_le
+      N (τ := fun n ↦ n + 1) (monotone_id.add_const 1) (by decide) (fun _ ↦ by omega)
+      (r := r) ha hB hp hp_top hf
 
 /-- Ordered finite block shifts satisfy the product estimate with respect to the full
 input norm. The input may have nonzero mean, and suppressing its mean costs no factor. -/
@@ -337,13 +444,8 @@ theorem eLpNorm_sum_haarBlockGenerator_smul_haarCoeff_le {r : ℕ} {a : ℕ → 
     eLpNorm (fun x ↦ ∑ i : Fin N,
       haarBlockGenerator r a i.val x • haarCoeff f (i.val + 1)) p volume ≤
       (A * B : ℝ≥0) * eLpNorm f p volume := by
-  have hl := hA.le_of_lpDifferences
-    (lpDifferences_haarBlockGenerator_smul r a (fun i : Fin N ↦ haarCoeff f (i.val + 1)) p)
-    hp hp_top
-  have hu := rademacherELpNorm_haarBlockGenerator_smul_haarCoeff_le (r := r)
-    ha hB hp hp_top hf N
-  exact hl.trans (by
-    simpa only [Bool.false_eq_true, ↓reduceIte, ENNReal.coe_mul, mul_assoc] using
-      mul_le_mul' (le_refl (A : ℝ≥0∞)) hu)
+  simpa only [Nat.Ico_succ_singleton, Finset.sum_singleton, Nat.add_sub_cancel] using
+    eLpNorm_sum_sum_Ico_haarBlockGenerator_smul_haarCoeff_le
+      N (τ := fun n ↦ n + 1) (monotone_id.add_const 1) (by decide) (r := r) ha hA hB hp hp_top hf
 
 end TauCeti.unitInterval
