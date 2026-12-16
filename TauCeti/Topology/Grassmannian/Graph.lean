@@ -351,21 +351,16 @@ theorem isOpenEmbedding_orderedGraph (e : Fin (r + q) ≃ Fin N) :
     IsOpenEmbedding (orderedGraph (𝕜 := 𝕜) e) :=
   (reindex e.symm).isOpenEmbedding.comp isOpenEmbedding_graph
 
-/-- The planes of the matrices with given entries in a fixed ordering of the coordinates form an
-open coordinate neighbourhood; matrices are their arrays of entries, with the same topology. -/
-private theorem isOpenEmbedding_orderedGraph_comp_of (e : Fin (r + q) ≃ Fin N) :
-    IsOpenEmbedding (orderedGraph (𝕜 := 𝕜) e ∘ Matrix.of) :=
-  -- `Matrix.of` is the identity on the underlying arrays of entries, so
-  -- `orderedGraph e ∘ Matrix.of` is `orderedGraph e` by definition.
-  isOpenEmbedding_orderedGraph e
-
 /-- The graph chart of an ordering `e : Fin (r + q) ≃ Fin N` of the coordinates of `𝕜ᴺ`: a plane
 spanned by the rows of `(1 | A)`, read in the ordering `e`, has as its coordinates the entries of
 `A`. It is the coordinate graph chart of the first coordinate plane after reindexing the
 coordinates along `e`. -/
 noncomputable def orderedGraphChart (e : Fin (r + q) ≃ Fin N) :
     OpenPartialHomeomorph (finiteGrassmannian 𝕜 r N) (Fin r → Fin q → 𝕜) :=
-  ((isOpenEmbedding_orderedGraph_comp_of e).toOpenPartialHomeomorph _).symm
+  -- `Matrix.of` is the identity on the underlying arrays of entries, so
+  -- `orderedGraph e ∘ Matrix.of` is `orderedGraph e` by definition.
+  (IsOpenEmbedding.toOpenPartialHomeomorph _
+    (show IsOpenEmbedding (orderedGraph (𝕜 := 𝕜) e ∘ of) from isOpenEmbedding_orderedGraph e)).symm
 
 @[simp]
 theorem orderedGraphChart_source (e : Fin (r + q) ≃ Fin N) :
@@ -387,7 +382,9 @@ theorem orderedGraphChart_orderedGraph (e : Fin (r + q) ≃ Fin N) (A : Matrix (
     orderedGraphChart e (orderedGraph e A) = A.row :=
   -- The chart inverts `orderedGraph e ∘ Matrix.of` at `A.row`; `Matrix.of` and `Matrix.row` are
   -- the identity on the underlying arrays of entries, so `Matrix.of A.row` is `A` by definition.
-  (isOpenEmbedding_orderedGraph_comp_of e).toOpenPartialHomeomorph_left_inv (x := A.row)
+  IsOpenEmbedding.toOpenPartialHomeomorph_left_inv _
+    (show IsOpenEmbedding (orderedGraph (𝕜 := 𝕜) e ∘ of) from isOpenEmbedding_orderedGraph e)
+    (x := A.row)
 
 /-- The span of a frame lies in the graph chart of `e` exactly when the block of the frame in the
 pivot columns `e (Fin.castAdd q i)` is invertible. -/
