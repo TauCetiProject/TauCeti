@@ -30,6 +30,8 @@ open scoped ENNReal Topology
 
 variable {X : Type*} {T : X → X} {A : Set X}
 
+namespace TauCeti
+
 /-- The points that spend too much time outside `A` in some initial interval. -/
 def infrequentVisits (T : X → X) (a : ℝ) (A : Set X) : Set X :=
   {x | (a : EReal) < birkhoffAverageSup T (Aᶜ.indicator (fun _ ↦ (1 : ℝ))) x}
@@ -94,9 +96,18 @@ theorem frequently_iterate_mem_and_mem_of_notMem_infrequentVisits
       birkhoffAverage_compl_le_of_notMem_infrequentVisits hz n
   linarith [hm x hx, hm y hy]
 
-open MeasureTheory
+/-- Every exceptional orbit leaves the test set when the threshold is nonnegative. -/
+theorem exists_iterate_notMem_of_mem_infrequentVisits (ha : 0 ≤ a) {x : X}
+    (hx : x ∈ infrequentVisits T a A) : ∃ i : ℕ, T^[i] x ∉ A := by
+  by_contra! h
+  obtain ⟨n, hn⟩ := mem_infrequentVisits_iff.mp hx
+  exact ha.not_gt (by simpa [birkhoffAverage, birkhoffSum, h] using hn)
 
-variable [MeasurableSpace X] {μ : Measure X}
+end TauCeti
+
+open MeasureTheory TauCeti
+
+variable {a : ℝ} [MeasurableSpace X] {μ : Measure X}
 
 namespace MeasureTheory.MeasurePreserving
 
@@ -120,15 +131,13 @@ private theorem measure_infrequentVisits_inter_le (ht : MeasurePreserving T μ �
   rw [integral_sub' hi.integrableOn hj.integrableOn, sub_nonneg] at h
   have hle : ∫ x in E, b x ∂μ ≤ ∫ x, f x ∂μ :=
     h.trans (setIntegral_le_integral hi (ae_of_all _ (indicator_nonneg fun _ _ ↦ zero_le_one)))
-  unfold b f at hle
-  rw [setIntegral_indicator hb, setIntegral_const, integral_indicator ha, setIntegral_const,
-    smul_eq_mul, smul_eq_mul, mul_one] at hle
-  simp only [measureReal_def] at hle
+  have hmass : (μ (B ∩ E)).toReal * a ≤ (μ Aᶜ).toReal := by
+    simpa [b, f, hb, ha, measureReal_def] using hle
   refine (measure_mono (inter_subset_inter_left B hsub)).trans ?_
-  rw [← ENNReal.toReal_le_toReal (ne_top_of_le_ne_top hb' (measure_mono inter_subset_right))
-    (ENNReal.div_ne_top ha' (ENNReal.ofReal_pos.mpr ha₀).ne'), ENNReal.toReal_div,
-    ENNReal.toReal_ofReal ha₀.le, le_div_iff₀ ha₀]
-  exact hle
+  apply (ENNReal.toReal_le_toReal (ne_top_of_le_ne_top hb' (measure_mono inter_subset_right))
+    (ENNReal.div_ne_top ha' (ENNReal.ofReal_pos.mpr ha₀).ne')).mp
+  rw [Set.inter_comm B E] at hmass
+  simpa only [ENNReal.toReal_div, ENNReal.toReal_ofReal ha₀.le, le_div_iff₀ ha₀] using hmass
 
 -- Every exceptional orbit meets the complement. Finite unions of its preimages
 -- give a countable cover by sets of finite measure.
@@ -138,13 +147,8 @@ private theorem measure_infrequentVisits_le_of_measurable (ht : MeasurePreservin
   let S (i : ℕ) := T^[i] ⁻¹' Aᶜ
   have hsub : infrequentVisits T a A ⊆ ⋃ n, infrequentVisits T a A ∩ accumulate S n := by
     intro x hx
-    by_contra h
-    have hzero (i : ℕ) : Aᶜ.indicator (fun _ ↦ (1 : ℝ)) (T^[i] x) = 0 := by
-      have hn : T^[i] x ∉ Aᶜ := fun hi ↦ h (mem_iUnion.mpr ⟨i, hx, subset_accumulate hi⟩)
-      exact indicator_of_notMem hn _
-    obtain ⟨n, hn⟩ := mem_infrequentVisits_iff.mp hx
-    simp [birkhoffAverage, birkhoffSum, hzero] at hn
-    exact hn.not_ge ha₀.le
+    obtain ⟨i, hi⟩ := TauCeti.exists_iterate_notMem_of_mem_infrequentVisits ha₀.le hx
+    exact mem_iUnion.mpr ⟨i, hx, subset_accumulate hi⟩
   have hm : Monotone (fun n ↦ infrequentVisits T a A ∩ accumulate S n) :=
     fun _ _ h ↦ inter_subset_inter_right _ (monotone_accumulate h)
   refine (measure_mono hsub).trans ?_
@@ -154,9 +158,20 @@ private theorem measure_infrequentVisits_le_of_measurable (ht : MeasurePreservin
   · refine (measure_biUnion_lt_top (finite_Iic n) (f := S) fun i _ ↦ ?_).ne
     exact ((ht.iterate i).measure_preimage_le _).trans_lt ha'.lt_top
 
-/-- The exceptional mass is at most the missing mass divided by the positive threshold. -/
-theorem measure_infrequentVisits_le (ht : MeasurePreserving T μ μ) (ha₀ : 0 < a) :
+/-- The exceptional mass is at most the missing mass divided by the nonnegative threshold. -/
+theorem measure_infrequentVisits_le (ht : MeasurePreserving T μ μ) (ha₀ : 0 ≤ a) :
     μ (infrequentVisits T a A) ≤ μ Aᶜ / ENNReal.ofReal a := by
+  rcases ha₀.eq_or_lt with he | ha₀
+  · subst a
+    by_cases hz : μ Aᶜ = 0
+    · have hsub : infrequentVisits T 0 A ⊆ ⋃ i : ℕ, T^[i] ⁻¹' Aᶜ := by
+        intro x hx
+        exact mem_iUnion.mpr (exists_iterate_notMem_of_mem_infrequentVisits le_rfl hx)
+      have hnull : μ (⋃ i : ℕ, T^[i] ⁻¹' Aᶜ) = 0 :=
+        measure_iUnion_null fun i ↦
+          le_bot_iff.mp (((ht.iterate i).measure_preimage_le _).trans_eq hz)
+      exact (measure_mono hsub).trans (hnull.trans_le bot_le)
+    · simp [ENNReal.div_zero hz]
   by_cases ha : μ Aᶜ = ∞
   · rw [ha, div_eq_mul_inv, ENNReal.top_mul (ENNReal.inv_ne_zero.mpr ENNReal.ofReal_ne_top)]
     exact le_top
@@ -169,14 +184,14 @@ theorem measure_infrequentVisits_le (ht : MeasurePreserving T μ μ) (ha₀ : 0 
     (congrArg (· / ENNReal.ofReal a) he)
 
 /-- A summable sequence of missing masses gives simultaneous visits on a conull set. -/
-theorem exists_conull_shared_visits (ht : MeasurePreserving T μ μ)
+theorem exists_conull_eventually_frequently_iterate_mem_and_mem (ht : MeasurePreserving T μ μ)
     {M : ℕ → Set X} (hs : (∑' k, μ (M k)ᶜ) ≠ ∞) :
     ∃ Z : Set X, (∀ᵐ x ∂μ, x ∈ Z) ∧ ∀ x ∈ Z, ∀ y ∈ Z, ∀ᶠ k in atTop,
       ∃ᶠ n in atTop, T^[n] x ∈ M k ∧ T^[n] y ∈ M k := by
   have hsum : (∑' k, μ (infrequentVisits T (1 / 4) (M k))) ≠ ∞ := by
     have ha : (0 : ℝ) < 1 / 4 := by norm_num
     refine ne_of_lt ((tsum_le_tsum (g := fun k ↦ μ (M k)ᶜ / ENNReal.ofReal (1 / 4))
-      fun _ ↦ ht.measure_infrequentVisits_le ha).trans_lt ?_)
+      fun _ ↦ ht.measure_infrequentVisits_le ha.le).trans_lt ?_)
     simp_rw [div_eq_mul_inv]
     rw [ENNReal.tsum_mul_right]
     exact ENNReal.mul_lt_top hs.lt_top
