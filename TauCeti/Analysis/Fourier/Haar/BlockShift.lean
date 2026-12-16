@@ -100,8 +100,8 @@ theorem measurable_haarBlockGenerator_dyadicFiltration (r : ℕ) (a : ℕ → �
   exact measurable_const.mul ((measurable_haarFun_dyadicFiltration j).mono
     (dyadicFiltration.mono (Finset.mem_Ico.mp hj).2) le_rfl)
 
-/-- A Haar block generator has zero integral on any event measurable before its first
-child is revealed. -/
+/-- A Haar block generator has zero integral on any event measurable before the
+first Haar function in its depth-`r` descendant block is revealed. -/
 theorem setIntegral_haarBlockGenerator_eq_zero (r : ℕ) (a : ℕ → ℝ) (n : ℕ)
     {k : ℕ} (hk : k ≤ 2 ^ r * (n + 1)) {A : Set I}
     (hA : MeasurableSet[dyadicFiltration k] A) :
@@ -146,23 +146,13 @@ theorem haarBlockGenerator_eq_zero_of_notMem (r : ℕ) (a : ℕ → ℝ) (n : �
 
 private theorem haarBlockGenerator_eq_atom (r : ℕ) (a : ℕ → ℝ) (n : ℕ) (x : I) :
     haarBlockGenerator r a n x =
-      if dyadicAtom (2 ^ r * (n + 1)) x ∈
-          Finset.Ico (2 ^ r * (n + 1)) (2 ^ r * (n + 2)) then
+      if dyadicAtom (2 ^ r * (n + 1)) x < 2 ^ r * (n + 2) then
         a (dyadicAtom (2 ^ r * (n + 1)) x) *
           haarFun (dyadicAtom (2 ^ r * (n + 1)) x) x else 0 := by
-  classical
-  have hq : 0 < 2 ^ r := by positivity
-  rw [haarBlockGenerator_def]
-  have hz (j : ℕ) (hj : j ∈ Finset.Ico (2 ^ r * (n + 1)) (2 ^ r * (n + 2)))
-      (hne : j ≠ dyadicAtom (2 ^ r * (n + 1)) x) : a j * haarFun j x = 0 := by
-    have hj' : j ∈ Set.Ico (2 ^ r * (n + 1)) (2 * (2 ^ r * (n + 1))) := by
-      have := Finset.mem_Ico.mp hj
-      constructor <;> nlinarith
-    rw [haarFun_eq_zero (by nlinarith [hj'.1])
-      (fun hx ↦ hne ((dyadicAtom_eq_iff hj').2 hx).symm), mul_zero]
-  split_ifs with hmem
-  · exact Finset.sum_eq_single _ hz (by simp [hmem])
-  · exact Finset.sum_eq_zero fun j hj ↦ hz j hj (ne_of_mem_of_not_mem hj hmem)
+  rw [haarBlockGenerator_def, sum_Ico_eq_dyadicAtom (by positivity)
+    (by nlinarith [pow_pos (by decide : 0 < 2) r])
+    (fun j x ↦ a j * haarFun j x) (fun j hj _ _ hx ↦ by
+      rw [haarFun_eq_zero (lt_of_lt_of_le (by positivity) hj) hx, mul_zero])]
 
 /-- Bounded descendant coefficients give pointwise domination by the parent Haar function.
 There is no loss depending on the depth or the number of descendants. -/
@@ -188,42 +178,87 @@ theorem norm_haarBlockGenerator_le {r : ℕ} {a : ℕ → ℝ}
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {p : ℝ≥0∞} {N : ℕ}
 
+/-- On a block contained in one dyadic partition, a bounded Haar block shift is a
+pointwise real contraction of the corresponding Haar block. The scalar is common to
+all vector coefficients because at most one parent cell contributes. -/
+private theorem sum_Ico_haarBlockGenerator_smul_eq_smul {r m n : ℕ} {a : ℕ → ℝ}
+    (ha : ∀ j, 0 < j → |a j| ≤ 1) (hm : 0 < m) (hn : n ≤ 2 * m)
+    (c : ℕ → E) (x : I) :
+    ∃ t : ℝ, |t| ≤ 1 ∧
+      (∑ j ∈ Finset.Ico m n, haarBlockGenerator r a (j - 1) x • c j) =
+        t • ∑ j ∈ Finset.Ico m n, haarFun j x • c j := by
+  have hgen := sum_Ico_eq_dyadicAtom hm hn
+    (fun j x ↦ haarBlockGenerator r a (j - 1) x • c j)
+    (fun j hj _ x hx ↦ by
+      rw [haarBlockGenerator_eq_zero_of_notMem r a (j - 1) (by
+        simpa only [Nat.sub_add_cancel (hm.trans_le hj)] using hx), zero_smul]) x
+  have hhaar := sum_Ico_eq_dyadicAtom hm hn (fun j x ↦ haarFun j x • c j)
+    (fun j hj _ _ hx ↦ by rw [haarFun_eq_zero (hm.trans_le hj) hx, zero_smul]) x
+  rw [hgen, hhaar]
+  by_cases h : dyadicAtom m x < n
+  · simp only [h, ↓reduceIte]
+    let j := dyadicAtom m x
+    have hj : 0 < j := hm.trans_le (dyadicAtom_mem_Ico hm x).1
+    have hb : ‖haarBlockGenerator r a (j - 1) x‖ ≤ ‖haarFun j x‖ := by
+      simpa only [Nat.sub_add_cancel hj] using norm_haarBlockGenerator_le ha (j - 1) x
+    refine ⟨haarBlockGenerator r a (j - 1) x / haarFun j x, ?_, ?_⟩
+    · simpa only [← Real.norm_eq_abs, norm_div] using
+        div_le_one_of_le₀ hb (norm_nonneg _)
+    · by_cases hz : haarFun j x = 0
+      · have hg : haarBlockGenerator r a (j - 1) x = 0 :=
+          norm_le_zero_iff.mp (by simpa [hz] using hb)
+        simp [j, hz, hg]
+      · simp [j, smul_smul, hz]
+  · exact ⟨0, by norm_num, by simp [h]⟩
+
+/-- Independent signs on arbitrary parent blocks give a contraction from the original
+Haar blocks to their bounded descendant replacements. No martingale bound is needed here. -/
+theorem rademacherELpNorm_sum_Ico_haarBlockGenerator_smul_le {ι : Type*} [Fintype ι]
+    {r : ℕ} {a : ℕ → ℝ}
+    (ha : ∀ j, 0 < j → |a j| ≤ 1) (m n : ι → ℕ)
+    (hm : ∀ i, 0 < m i) (hn : ∀ i, n i ≤ 2 * m i)
+    (hp : 1 ≤ p) (hp_top : p ≠ ∞) (c : ι → ℕ → E) :
+    rademacherELpNorm (fun i x ↦ ∑ j ∈ Finset.Ico (m i) (n i),
+      haarBlockGenerator r a (j - 1) x • c i j) p volume ≤
+    rademacherELpNorm (fun i x ↦ ∑ j ∈ Finset.Ico (m i) (n i),
+      haarFun j x • c i j) p volume := by
+  classical
+  have hmg (i : ι) : AEStronglyMeasurable
+      (fun x ↦ ∑ j ∈ Finset.Ico (m i) (n i),
+        haarBlockGenerator r a (j - 1) x • c i j) volume := by
+    exact Finset.aestronglyMeasurable_fun_sum _ fun j _ ↦
+      (measurable_haarBlockGenerator r a (j - 1)).stronglyMeasurable
+        |>.aestronglyMeasurable.smul_const (c i j)
+  have hmh (i : ι) : AEStronglyMeasurable
+      (fun x ↦ ∑ j ∈ Finset.Ico (m i) (n i), haarFun j x • c i j) volume := by
+    exact Finset.aestronglyMeasurable_fun_sum _ fun j _ ↦
+      (measurable_haarFun j).stronglyMeasurable.aestronglyMeasurable.smul_const (c i j)
+  rw [rademacherELpNorm_eq_eLpNorm_eLpNorm _ _ _ hmg,
+    rademacherELpNorm_eq_eLpNorm_eLpNorm _ _ _ hmh]
+  apply eLpNorm_mono_eNorm
+    ((aestronglyMeasurable_sum_units_smul_prod _ volume hmg).eLpNorm_prod_left)
+  intro x
+  simp only [eNorm_eq_self]
+  choose t ht he using fun i ↦
+    sum_Ico_haarBlockGenerator_smul_eq_smul (r := r) ha (hm i) (hn i) (c i) x
+  have hp' : 1 ≤ p.toReal := by exact_mod_cast ENNReal.toReal_mono hp_top hp
+  rw [← ENNReal.ofReal_toReal hp_top]
+  simp_rw [eLpNorm_sum_units_smul_eq_ofReal_rademacherMoment (by positivity : 0 < p.toReal)]
+  simp_rw [he]
+  exact ENNReal.ofReal_le_ofReal (by
+    simpa only [one_mul] using rademacherMoment_smul_le hp' ht
+      (fun i ↦ ∑ j ∈ Finset.Ico (m i) (n i), haarFun j x • c i j))
+
 /-- The randomization of bounded Haar block generators is dominated by that of the
 original Haar functions, with sharp contraction constant one. -/
 theorem rademacherELpNorm_haarBlockGenerator_smul_le {r : ℕ} {a : ℕ → ℝ}
     (ha : ∀ j, 0 < j → |a j| ≤ 1) (hp : 1 ≤ p) (hp_top : p ≠ ∞) (c : Fin N → E) :
     rademacherELpNorm (fun i x ↦ haarBlockGenerator r a i.val x • c i) p volume ≤
       rademacherELpNorm (fun i x ↦ haarFun (i.val + 1) x • c i) p volume := by
-  have hm (i : Fin N) : AEStronglyMeasurable
-      (fun x ↦ haarBlockGenerator r a i.val x • c i) volume :=
-    (measurable_haarBlockGenerator r a i.val).stronglyMeasurable.aestronglyMeasurable.smul_const _
-  have hh (i : Fin N) : AEStronglyMeasurable
-      (fun x ↦ haarFun (i.val + 1) x • c i) volume :=
-    (measurable_haarFun _).stronglyMeasurable.aestronglyMeasurable.smul_const _
-  rw [rademacherELpNorm_eq_eLpNorm_eLpNorm _ _ _ hm,
-    rademacherELpNorm_eq_eLpNorm_eLpNorm _ _ _ hh]
-  apply eLpNorm_mono_eNorm
-    ((aestronglyMeasurable_sum_units_smul_prod _ volume hm).eLpNorm_prod_left)
-  intro x
-  simp only [eNorm_eq_self]
-  let α (i : Fin N) := haarBlockGenerator r a i.val x / haarFun (i.val + 1) x
-  have hα (i : Fin N) : |α i| ≤ 1 := by
-    simpa only [α, ← Real.norm_eq_abs, norm_div] using
-      div_le_one_of_le₀ (norm_haarBlockGenerator_le ha i.val x) (norm_nonneg _)
-  have he (i : Fin N) : α i • (haarFun (i.val + 1) x • c i) =
-      haarBlockGenerator r a i.val x • c i := by
-    by_cases h : haarFun (i.val + 1) x = 0
-    · have hz : haarBlockGenerator r a i.val x = 0 :=
-        norm_le_zero_iff.mp (by simpa [h] using norm_haarBlockGenerator_le ha i.val x)
-      simp [h, hz]
-    · simp [α, smul_smul, h]
-  have hp' : 1 ≤ p.toReal := by exact_mod_cast ENNReal.toReal_mono hp_top hp
-  rw [← ENNReal.ofReal_toReal hp_top]
-  simp_rw [eLpNorm_sum_units_smul_eq_ofReal_rademacherMoment (by positivity : 0 < p.toReal),
-    ← he]
-  exact ENNReal.ofReal_le_ofReal (by
-    simpa only [one_mul] using
-      rademacherMoment_smul_le hp' hα (fun i ↦ haarFun (i.val + 1) x • c i))
+  simpa only [Nat.Ico_succ_singleton, Finset.sum_singleton, Nat.add_sub_cancel] using
+    rademacherELpNorm_sum_Ico_haarBlockGenerator_smul_le ha
+      (fun i : Fin N ↦ i.val + 1) (fun i ↦ i.val + 2)
+      (fun _ ↦ by omega) (fun _ ↦ by omega) hp hp_top (fun i _ ↦ c i)
 
 variable [CompleteSpace E]
 
