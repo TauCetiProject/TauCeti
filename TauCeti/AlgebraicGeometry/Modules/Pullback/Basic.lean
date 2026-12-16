@@ -353,6 +353,32 @@ lemma pullbackCompIsoId_inv_app_comp_pullback_map_eq {T P Q : Scheme.{u}} {r : T
   subst hm
   simp [pullbackCongr, pullbackComp_inv_app_comp_pullback_map_pullbackComp_hom_app_assoc]
 
+/-- Under the pullback–pushforward adjunctions, the pullback composition isomorphism
+corresponds to the inverse of the pushforward composition isomorphism. -/
+lemma conjugateEquiv_pullbackComp_hom (f : X ⟶ Y) (g : Y ⟶ Z) :
+    conjugateEquiv (pullbackPushforwardAdjunction (f ≫ g))
+      ((pullbackPushforwardAdjunction g).comp (pullbackPushforwardAdjunction f))
+      (pullbackComp f g).hom = (pushforwardComp f g).inv := by
+  apply (cancel_mono (pushforwardComp f g).hom).mp
+  have h := conjugateEquiv_comm (pullbackPushforwardAdjunction (f ≫ g))
+    ((pullbackPushforwardAdjunction g).comp (pullbackPushforwardAdjunction f))
+    (pullbackComp f g).inv_hom_id
+  rw [conjugateEquiv_pullbackComp_inv] at h
+  exact h.trans (pushforwardComp f g).inv_hom_id.symm
+
+/-- The inverse transport between pullbacks along equal morphisms corresponds under the
+adjunctions to the forward transport between their pushforwards. -/
+lemma conjugateEquiv_pullbackCongr_inv {f g : X ⟶ Y} (h : f = g) :
+    conjugateEquiv (pullbackPushforwardAdjunction f) (pullbackPushforwardAdjunction g)
+      (pullbackCongr h).inv = (pushforwardCongr h).hom := by
+  subst g
+  rw [pullbackCongr, eqToIso_refl, Iso.refl_inv, conjugateEquiv_id]
+  apply NatTrans.ext
+  funext M
+  apply Scheme.Modules.hom_ext
+  intro U
+  simp
+
 end Coherence
 
 section IsIso

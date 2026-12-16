@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Probability.Process.MarkovChain
 
+import TauCeti.Probability.Kernel.Composition.KernelLemmas
+import TauCeti.Probability.Kernel.IonescuTulcea.Maps
+
 /-!
 # Finite paths of time-inhomogeneous Markov chains
 
@@ -19,7 +22,29 @@ The coordinate laws are the recursively defined `chainMarginal μ P t`. Restrict
 to a shorter horizon preserves its law, and the law of consecutive coordinates is the
 composition-product of the current marginal and the next transition kernel. These identities
 provide the forward joint laws needed for Bayes reversal. Constant transition families agree
-with the finite restrictions of `markovChainLaw`.
+with the finite restrictions of `markovChainLaw`. The measurable involution `reverseIndex T`
+reverses the order of time on paths through time `T`.
+
+Read backwards in time, a Markov chain is again a Markov chain. If for each `t < T` the kernel
+`R t` reverses the step `P t`, in the sense that the joint law of the states at times `t + 1` and
+`t` is `chainMarginal μ P (t + 1) ⊗ₘ R t`, then the path law read backwards by `reverseIndex T` is
+the law of the chain started from `chainMarginal μ P T` with steps `R (T - 1 - n)`
+(`chainPath_map_reverseIndex`). Given the state at time `t + 1`, the state at time `t` is
+conditionally independent of the states after time `t + 1`, which is why `R t` reads the state at
+time `t + 1` only.
+
+## Main results
+
+* `TauCeti.Probability.chainPath_map_pair_succ`: the consecutive states at times `t` and `t + 1`
+  have joint law `chainMarginal μ P t ⊗ₘ P t`.
+* `TauCeti.Probability.chainPath_congr`: the path law through time `T` depends only on the
+  transitions out of the times `t < T`.
+* `TauCeti.Probability.chainPath_map_reverseIndex`: **the reversed chain is Markov**.
+
+## References
+
+* J. R. Norris, *Markov Chains*, Cambridge University Press, 1997, Theorem 1.9.1, for the time
+  reversal of a homogeneous chain started from an invariant law.
 -/
 
 public section
@@ -36,6 +61,36 @@ noncomputable def chainPath (μ : Measure E) (P : ℕ → Kernel E E) (T : ℕ) 
     Measure (Iic T → E) :=
   Kernel.partialTraj (X := fun _ ↦ E) (chainStep P) 0 T ∘ₘ
     μ.map (fun x (_ : Iic 0) ↦ x)
+
+/-- Reversal of time on paths indexed by `Finset.Iic T`: the reversed path is at time `i` where the
+original path is at time `T - i`. It is an involution (`reverseIndex_symm`). -/
+def reverseIndex (T : ℕ) : (Iic T → E) ≃ᵐ (Iic T → E) where
+  toFun x i := x ⟨T - i, mem_Iic.2 (Nat.sub_le T i)⟩
+  invFun x i := x ⟨T - i, mem_Iic.2 (Nat.sub_le T i)⟩
+  left_inv x := funext fun i ↦ congrArg x (Subtype.ext (Nat.sub_sub_self (mem_Iic.1 i.property)))
+  right_inv x := funext fun i ↦ congrArg x (Subtype.ext (Nat.sub_sub_self (mem_Iic.1 i.property)))
+  measurable_toFun := .of_eval fun _ ↦ measurable_pi_apply _
+  measurable_invFun := .of_eval fun _ ↦ measurable_pi_apply _
+
+/-- The reversed path at time `i` is the original path at time `T - i`. -/
+@[simp]
+theorem reverseIndex_apply (T : ℕ) (x : Iic T → E) (i : Iic T) :
+    reverseIndex T x i = x ⟨T - i, mem_Iic.2 (Nat.sub_le T i)⟩ := (rfl)
+
+/-- Reversing time twice gives back the path: `reverseIndex T` is its own inverse. -/
+@[simp]
+theorem reverseIndex_symm (T : ℕ) : (reverseIndex (E := E) T).symm = reverseIndex T := (rfl)
+
+/-- Reversing time twice gives back the path, in applied form. -/
+@[simp]
+theorem reverseIndex_reverseIndex (T : ℕ) (x : Iic T → E) :
+    reverseIndex T (reverseIndex T x) = x := by
+  simpa only [reverseIndex_symm] using (reverseIndex T).symm_apply_apply x
+
+/-- Evaluating the reversed path at time `t` evaluates the original path at time `T - t`. -/
+theorem pathEval_reverseIndex {T t : ℕ} (ht : t ≤ T) (x : Iic T → E) :
+    pathEval t ht (reverseIndex T x) = pathEval (T - t) (Nat.sub_le T t) x := by
+  simp only [pathEval_apply, reverseIndex_apply]
 
 /-- The finite path law is the partial trajectory kernel integrated against the initial law. -/
 theorem chainPath_def (μ : Measure E) (P : ℕ → Kernel E E) (T : ℕ) :
@@ -61,6 +116,25 @@ theorem chainMarginal_succ (μ : Measure E) (P : ℕ → Kernel E E) (t : ℕ) :
 theorem chainPath_zero (μ : Measure E) (P : ℕ → Kernel E E) :
     chainPath μ P 0 = μ.map (fun x (_ : Iic 0) ↦ x) := by
   rw [chainPath_def, Kernel.partialTraj_self, Measure.id_comp]
+
+/-- At horizon zero the path law is the initial law read through `MeasurableEquiv.piUnique`, the
+identification of a path through time `0` with its initial state. -/
+theorem chainPath_zero_eq_map_piUnique_symm (μ : Measure E) (P : ℕ → Kernel E E) :
+    chainPath μ P 0 = μ.map (MeasurableEquiv.piUnique (fun _ : Iic 0 ↦ E)).symm := by
+  rw [chainPath_zero, MeasurableEquiv.piUnique_symm_apply]
+  exact congrArg μ.map (funext fun x ↦ funext fun i ↦ (uniqueElim_const x i).symm)
+
+/-- The path law through time `T` uses only the transitions `P t` out of the times `t < T`. -/
+theorem chainPath_congr (μ : Measure E) {P Q : ℕ → Kernel E E} {T : ℕ}
+    (h : ∀ t < T, P t = Q t) : chainPath μ P T = chainPath μ Q T := by
+  induction T with
+  | zero => rw [chainPath_zero, chainPath_zero]
+  | succ T ih =>
+    rw [chainPath_def, chainPath_def, Kernel.partialTraj_succ_eq_comp (Nat.zero_le T),
+      Kernel.partialTraj_succ_eq_comp (Nat.zero_le T), ← Measure.comp_assoc,
+      ← Measure.comp_assoc, ← chainPath_def, ← chainPath_def, ih fun t ht ↦ h t (by lia),
+      Kernel.partialTraj_succ_self, Kernel.partialTraj_succ_self, chainStep_def, chainStep_def,
+      h T (by lia)]
 
 variable (μ : Measure E) (P : ℕ → Kernel E E)
 
@@ -111,13 +185,9 @@ theorem chainPath_eq_map_trajMeasure (T : ℕ) :
     chainPath μ P T =
       (Kernel.trajMeasure (X := fun _ ↦ E) μ (chainStep P)).map
         (Preorder.frestrictLe (π := fun _ ↦ E) T) := by
-  have hconst : ⇑(MeasurableEquiv.piUnique (fun _ : Iic 0 ↦ E)).symm =
-      fun x _ ↦ x := by
-    funext x
-    apply (MeasurableEquiv.piUnique _).injective
-    simp only [MeasurableEquiv.apply_symm_apply, MeasurableEquiv.piUnique_apply]
   rw [Kernel.trajMeasure, Measure.map_comp _ _ (Preorder.measurable_frestrictLe T),
-    Kernel.traj_map_frestrictLe, hconst, chainPath_def]
+    Kernel.traj_map_frestrictLe, ← chainPath_zero_eq_map_piUnique_symm μ P, chainPath_zero,
+    chainPath_def]
 
 /-- Restricting a chain to a shorter horizon gives the path law at that horizon. -/
 @[simp]
@@ -202,6 +272,260 @@ theorem chainPath_map_pair_succ [SFinite μ] {T t : ℕ} (ht : t < T) :
   simp only [Function.comp_def, Prod.map_apply, id_eq, pathEval_apply,
     Preorder.frestrictLe₂_apply] at h hr ⊢
   exact hr.trans h
+
+/-! ### Time reversal -/
+
+section Reversal
+
+variable [SFinite μ]
+
+omit [MeasurableSpace E] in
+/-- The path through time `T` that agrees with `x` from time `j` on and is frozen at `x j` before
+time `j`. It records exactly the states of `x` from time `j` on. -/
+private def clampPath {T : ℕ} (j : ℕ) (hj : j ≤ T) (x : Iic T → E) : Iic T → E :=
+  fun i ↦ x ⟨max i j, mem_Iic.2 (max_le (mem_Iic.1 i.property) hj)⟩
+
+@[fun_prop]
+private theorem measurable_clampPath {T j : ℕ} (hj : j ≤ T) :
+    Measurable (clampPath (E := E) j hj) :=
+  Measurable.of_eval fun _ ↦ measurable_pi_apply _
+
+/-- The clamped path through time `T + 1` is the clamped prefix through time `T` followed by the
+state at time `T + 1`. -/
+private theorem clampPath_succ {s T : ℕ} (hT : s + 1 ≤ T) (x : Iic (T + 1) → E) :
+    clampPath (s + 1) (hT.trans T.le_succ) x = MeasurableEquiv.IicProdSucc (X := fun _ ↦ E) T
+      (clampPath (s + 1) hT (Preorder.frestrictLe₂ (π := fun _ ↦ E) T.le_succ x),
+        pathEval (T + 1) le_rfl x) := by
+  rw [← MeasurableEquiv.symm_apply_eq, MeasurableEquiv.coe_IicProdSucc_symm]
+  refine Prod.ext (funext fun i ↦ ?_) ?_
+  · simp only [clampPath, Preorder.frestrictLe₂_apply]
+  · simp only [clampPath, pathEval_apply, max_eq_left (by lia : s + 1 ≤ T + 1)]
+
+/-- At time `s + 1`: if `R` reverses the step `P s`, then the state at time `s` has law `R` at the
+state at time `s + 1`, the clamped path being constant equal to that state. -/
+private theorem chainPath_map_clampPath_prod_pathEval_self (R : Kernel E E) [IsSFiniteKernel R]
+    {s : ℕ} (hR : (chainMarginal μ P s ⊗ₘ P s).map Prod.swap = chainMarginal μ P (s + 1) ⊗ₘ R) :
+    (chainPath μ P (s + 1)).map (fun x ↦ (clampPath (s + 1) le_rfl x, pathEval s (by lia) x)) =
+      (chainPath μ P (s + 1)).map (clampPath (s + 1) le_rfl) ⊗ₘ
+        R.comap (pathEval (s + 1) le_rfl) (measurable_pathEval _ _) := by
+  set c : E → (Iic (s + 1) → E) := fun y _ ↦ y with hc_def
+  have hc : Measurable c := Measurable.of_eval fun _ ↦ measurable_id
+  have hclamp :
+      clampPath (E := E) (s + 1) le_rfl = c ∘ pathEval (X := fun _ ↦ E) (s + 1) le_rfl := by
+    funext x i
+    simp only [clampPath, hc_def, Function.comp_apply, pathEval_apply,
+      max_eq_right (mem_Iic.1 i.property)]
+  have hpair : (chainPath μ P (s + 1)).map (fun x ↦ (pathEval (s + 1) le_rfl x,
+      pathEval s (by lia) x)) = chainMarginal μ P (s + 1) ⊗ₘ R := by
+    rw [← hR, ← chainPath_map_pair_succ μ P (lt_add_one s),
+      Measure.map_map measurable_swap (by fun_prop)]
+    -- `Prod.swap` composed with the pair of states is the reversed pair, by definition.
+    rfl
+  have hR' : R = (R.comap (pathEval (X := fun _ ↦ E) (s + 1) le_rfl)
+      (measurable_pathEval _ _)).comap c hc := by
+    ext1 y
+    simp only [Kernel.comap_apply, hc_def, pathEval_apply]
+  rw [hclamp, ← Measure.map_map hc (measurable_pathEval _ _), chainPath_map_pathEval,
+    ← Measure.map_prodMap_compProd_comap _ _ hc, ← hR', ← hpair,
+    Measure.map_map (by fun_prop) (by fun_prop)]
+  rfl
+
+/-- One step forward in time: the step out of time `T` and the reversed draw of the state at time
+`s` both read only the clamped prefix through time `T`, so they can be exchanged. -/
+private theorem chainPath_succ_map_clampPath_prefix (R : Kernel E E) [IsSFiniteKernel R]
+    {s T : ℕ} (hT : s + 1 ≤ T)
+    (ih : (chainPath μ P T).map (fun x ↦ (clampPath (s + 1) hT x, pathEval s (by lia) x)) =
+      (chainPath μ P T).map (clampPath (s + 1) hT) ⊗ₘ
+        R.comap (pathEval (s + 1) hT) (measurable_pathEval _ _)) :
+    (chainPath μ P (T + 1)).map (fun x ↦ ((clampPath (s + 1) hT
+        (Preorder.frestrictLe₂ (π := fun _ ↦ E) T.le_succ x), pathEval (T + 1) le_rfl x),
+          pathEval s (by lia) x)) =
+      (chainPath μ P (T + 1)).map (fun x ↦ (clampPath (s + 1) hT
+        (Preorder.frestrictLe₂ (π := fun _ ↦ E) T.le_succ x), pathEval (T + 1) le_rfl x)) ⊗ₘ
+        Kernel.prodMkRight E (R.comap (pathEval (s + 1) hT) (measurable_pathEval _ _)) := by
+  have hcl := measurable_clampPath (E := E) hT
+  have hpre := Preorder.measurable_frestrictLe₂ (X := fun _ ↦ E) T.le_succ
+  have hsm := hpre.prodMk (measurable_pathEval (X := fun _ ↦ E) (T + 1) le_rfl)
+  have hsplit := chainPath_map_prefix_succ μ P T
+  set K := (P T).comap (pathEval (X := fun _ ↦ E) T le_rfl) (measurable_pathEval _ _)
+  -- The step out of time `T` reads only the clamped prefix.
+  have hK : chainStep P T = K.comap (clampPath (s + 1) hT) hcl := by
+    ext1 y
+    simp only [chainStep_def, K, Kernel.comap_apply, clampPath, pathEval_apply, max_eq_left hT]
+  have hg := hcl.prodMk (measurable_pathEval (X := fun _ ↦ E) s (by lia))
+  have hK' : chainStep P T = (Kernel.prodMkRight E K).comap _ hg := by
+    rw [hK]
+    rfl
+  have h3 : (chainPath μ P (T + 1)).map (fun x ↦ ((clampPath (s + 1) hT
+      (Preorder.frestrictLe₂ (π := fun _ ↦ E) T.le_succ x), pathEval s (by lia) x),
+        pathEval (T + 1) le_rfl x)) = ((chainPath μ P T).map (clampPath (s + 1) hT) ⊗ₘ
+          R.comap (pathEval (s + 1) hT) (measurable_pathEval _ _)) ⊗ₘ Kernel.prodMkRight E K := by
+    rw [← ih, ← Measure.map_prodMap_compProd_comap _ _ hg, ← hK', ← hsplit,
+      Measure.map_map (hg.prodMap measurable_id) hsm]
+    congr 1
+    funext x
+    simp only [Function.comp_apply, Prod.map_apply, id_eq, pathEval_apply,
+      Preorder.frestrictLe₂_apply]
+  have hstep : (chainPath μ P (T + 1)).map (fun x ↦ (clampPath (s + 1) hT
+      (Preorder.frestrictLe₂ (π := fun _ ↦ E) T.le_succ x), pathEval (T + 1) le_rfl x)) =
+        (chainPath μ P T).map (clampPath (s + 1) hT) ⊗ₘ K := by
+    rw [← Measure.map_prodMap_compProd_comap _ _ hcl, ← hK, ← hsplit,
+      Measure.map_map (hcl.prodMap measurable_id) hsm]
+    rfl
+  have h3m : Measurable fun x : Iic (T + 1) → E ↦ ((clampPath (s + 1) hT
+      (Preorder.frestrictLe₂ (π := fun _ ↦ E) T.le_succ x), pathEval s (by lia) x),
+        pathEval (T + 1) le_rfl x) :=
+    ((hcl.comp hpre).prodMk (measurable_pathEval _ _)).prodMk (measurable_pathEval _ _)
+  rw [hstep, ← Measure.map_compProd_prodMkRight_comm, ← h3,
+    Measure.map_map (g := fun p : ((Iic T → E) × E) × E ↦ ((p.1.1, p.2), p.1.2)) (by fun_prop) h3m]
+  rfl
+
+/-- If `R` reverses the step `P s`, then given the states from time `s + 1` on, the state at
+time `s` has law `R` at the state at time `s + 1`. -/
+private theorem chainPath_map_clampPath_prod_pathEval (R : Kernel E E) [IsSFiniteKernel R] {s : ℕ}
+    (hR : (chainMarginal μ P s ⊗ₘ P s).map Prod.swap = chainMarginal μ P (s + 1) ⊗ₘ R)
+    {T : ℕ} (hsT : s + 1 ≤ T) :
+    (chainPath μ P T).map (fun x ↦ (clampPath (s + 1) hsT x, pathEval s (by lia) x)) =
+      (chainPath μ P T).map (clampPath (s + 1) hsT) ⊗ₘ
+        R.comap (pathEval (s + 1) hsT) (measurable_pathEval _ _) := by
+  induction T, hsT using Nat.le_induction with
+  | base => exact chainPath_map_clampPath_prod_pathEval_self μ P R hR
+  | succ T hT ih =>
+    set e := MeasurableEquiv.IicProdSucc (X := fun _ ↦ E) T
+    have hG : Measurable fun x : Iic (T + 1) → E ↦ (clampPath (s + 1) hT
+        (Preorder.frestrictLe₂ (π := fun _ ↦ E) T.le_succ x), pathEval (T + 1) le_rfl x) :=
+      ((measurable_clampPath hT).comp
+        (Preorder.measurable_frestrictLe₂ (X := fun _ ↦ E) T.le_succ)).prodMk
+          (measurable_pathEval _ _)
+    -- The state at time `s + 1` of a glued path is read off its prefix through time `T`.
+    have hA : Kernel.prodMkRight E (R.comap (pathEval (s + 1) hT) (measurable_pathEval _ _)) =
+        (R.comap (pathEval (s + 1) (hT.trans T.le_succ)) (measurable_pathEval _ _)).comap e
+          e.measurable := by
+      ext1 p
+      simp only [Kernel.prodMkRight_apply, Kernel.comap_apply, pathEval_apply, e,
+        MeasurableEquiv.coe_IicProdSucc, IicProdIoc_def, hT, ↓reduceDIte]
+    have hclamp : clampPath (E := E) (s + 1) (hT.trans T.le_succ) =
+        e ∘ fun x ↦ (clampPath (s + 1) hT (Preorder.frestrictLe₂ (π := fun _ ↦ E) T.le_succ x),
+          pathEval (T + 1) le_rfl x) :=
+      funext (clampPath_succ hT)
+    rw [hclamp, ← Measure.map_map e.measurable hG, ← Measure.map_prodMap_compProd_comap _ _
+      e.measurable, ← hA, ← chainPath_succ_map_clampPath_prefix μ P R hT ih,
+      Measure.map_map (e.measurable.prodMap measurable_id) (hG.prodMk (measurable_pathEval _ _))]
+    rfl
+
+omit [MeasurableSpace E] in
+/-- The reversed prefix through time `k` of a path through time `T`: the states at times
+`T, T - 1, …, T - k`. -/
+private def reversePrefix (T k : ℕ) (x : Iic T → E) : Iic k → E :=
+  fun i ↦ x ⟨T - i, mem_Iic.2 (Nat.sub_le T i)⟩
+
+@[fun_prop]
+private theorem measurable_reversePrefix (T k : ℕ) : Measurable (reversePrefix (E := E) T k) :=
+  Measurable.of_eval fun _ ↦ measurable_pi_apply _
+
+omit [MeasurableSpace E] in
+/-- The reversed prefix through time `k` reads only the states from time `T - k` on. -/
+private theorem reversePrefix_clampPath {T k j : ℕ} (hj : j ≤ T - k) (x : Iic T → E) :
+    reversePrefix T k (clampPath j ((hj.trans (Nat.sub_le T k))) x) = reversePrefix T k x := by
+  funext i
+  simp only [reversePrefix, clampPath]
+  congr 2
+  have := mem_Iic.1 i.property
+  lia
+
+omit [MeasurableSpace E] in
+/-- The reversed prefix through time `k + 1` is the reversed prefix through time `k` followed by
+the state at time `T - 1 - k`. -/
+private theorem reversePrefix_succ {T k : ℕ} (hk : k + 1 ≤ T) (x : Iic T → E) :
+    (Preorder.frestrictLe₂ (π := fun _ ↦ E) k.le_succ (reversePrefix T (k + 1) x),
+      pathEval (k + 1) le_rfl (reversePrefix T (k + 1) x)) =
+        (reversePrefix T k x, pathEval (T - 1 - k) (by lia) x) := by
+  refine Prod.ext (funext fun i ↦ ?_) ?_
+  · simp only [reversePrefix, Preorder.frestrictLe₂_apply]
+  · simp only [reversePrefix, pathEval_apply]
+    congr 2
+    lia
+
+/-- If `R t` reverses the step `P t` and the reversed prefix through time `k` has the law of the
+reversed chain through time `k`, then the next state read backwards, at time `T - 1 - k`, is drawn
+from the next step of the reversed chain. -/
+private theorem chainPath_map_reversePrefix_prod_pathEval (R : ℕ → Kernel E E)
+    {T : ℕ} (hR : ∀ t < T,
+      (chainMarginal μ P t ⊗ₘ P t).map Prod.swap = chainMarginal μ P (t + 1) ⊗ₘ R t)
+    {k : ℕ} (hk : k + 1 ≤ T) {ν : Measure (Iic k → E)}
+    (ih : (chainPath μ P T).map (reversePrefix T k) = ν) [IsSFiniteKernel (R (T - 1 - k))] :
+    (chainPath μ P T).map (fun x ↦ (reversePrefix T k x, pathEval (T - 1 - k) (by lia) x)) =
+      ν ⊗ₘ chainStep (fun n ↦ R (T - 1 - n)) k := by
+  have hsT : T - 1 - k + 1 ≤ T := by lia
+  have hrp := measurable_reversePrefix (E := E) T k
+  -- The step `k` of the reversed chain reads the state at time `T - k = T - 1 - k + 1`.
+  have hRk : (chainStep (fun n ↦ R (T - 1 - n)) k).comap (reversePrefix T k) hrp =
+      (R (T - 1 - k)).comap (pathEval (T - 1 - k + 1) hsT) (measurable_pathEval _ _) := by
+    ext1 x
+    simp only [chainStep_def, Kernel.comap_apply, reversePrefix, pathEval_apply]
+    congr 3
+    lia
+  have hclamp : reversePrefix T k ∘ clampPath (T - 1 - k + 1) hsT = reversePrefix (E := E) T k :=
+    funext (reversePrefix_clampPath (by lia))
+  have hm : Measurable fun x : Iic T → E ↦
+      (clampPath (T - 1 - k + 1) hsT x, pathEval (T - 1 - k) (by lia) x) :=
+    (measurable_clampPath hsT).prodMk (measurable_pathEval _ _)
+  have hfun : (fun x ↦ (reversePrefix T k x, pathEval (T - 1 - k) (by lia) x)) =
+      Prod.map (reversePrefix T k) id ∘ fun x : Iic T → E ↦
+        (clampPath (T - 1 - k + 1) hsT x, pathEval (T - 1 - k) (by lia) x) := by
+    funext x
+    simp only [Function.comp_apply, Prod.map_apply, id_eq,
+      reversePrefix_clampPath (T := T) (k := k) (j := T - 1 - k + 1) (by lia)]
+  rw [hfun, ← Measure.map_map (hrp.prodMap measurable_id) hm,
+    chainPath_map_clampPath_prod_pathEval μ P (R (T - 1 - k)) (hR _ (by lia)) hsT, ← hRk,
+    Measure.map_prodMap_compProd_comap _ _ hrp, Measure.map_map hrp (measurable_clampPath hsT),
+    hclamp, ih]
+
+/-- Read backwards from time `T`, the first `k + 1` states of the chain have the law of the
+reversed chain through time `k`. -/
+private theorem chainPath_map_reversePrefix (R : ℕ → Kernel E E) [∀ n, IsMarkovKernel (R n)]
+    {T : ℕ} (hR : ∀ t < T,
+      (chainMarginal μ P t ⊗ₘ P t).map Prod.swap = chainMarginal μ P (t + 1) ⊗ₘ R t)
+    {k : ℕ} (hk : k ≤ T) :
+    (chainPath μ P T).map (reversePrefix T k) =
+      chainPath (chainMarginal μ P T) (fun n ↦ R (T - 1 - n)) k := by
+  induction k with
+  | zero =>
+    have h : reversePrefix (E := E) T 0 =
+        (fun (y : E) (_ : Iic 0) ↦ y) ∘ pathEval (X := fun _ ↦ E) T le_rfl := by
+      funext x i
+      simp only [reversePrefix, Function.comp_apply, pathEval_apply,
+        Nat.le_zero.1 (mem_Iic.1 i.property), Nat.sub_zero]
+    rw [h, ← Measure.map_map (g := fun (y : E) (_ : Iic 0) ↦ y)
+      (Measurable.of_eval fun _ ↦ measurable_id) (measurable_pathEval _ _),
+      chainPath_map_pathEval, chainPath_zero]
+  | succ k ih =>
+    -- Split the reversed path through time `k + 1` into its prefix and its last state.
+    have hsplit : ⇑(MeasurableEquiv.IicProdSucc (X := fun _ ↦ E) k).symm =
+        fun x ↦ (Preorder.frestrictLe₂ (π := fun _ ↦ E) k.le_succ x,
+          pathEval (k + 1) le_rfl x) := by
+      rw [MeasurableEquiv.coe_IicProdSucc_symm]
+      simp only [pathEval_apply]
+    rw [← (MeasurableEquiv.IicProdSucc (X := fun _ ↦ E) k).symm.map_measurableEquiv_injective
+      |>.eq_iff, Measure.map_map (MeasurableEquiv.measurable _) (measurable_reversePrefix _ _),
+      hsplit, chainPath_map_prefix_succ,
+      ← chainPath_map_reversePrefix_prod_pathEval μ P R hR hk (ih (by lia))]
+    exact congrArg (Measure.map · _) (funext (reversePrefix_succ hk))
+
+/-- **Time reversal of a Markov chain.** Suppose that for each `t < T` the kernel `R t` reverses
+the step `P t`: the joint law of the states at times `t + 1` and `t` is
+`chainMarginal μ P (t + 1) ⊗ₘ R t`. Then the path law through time `T`, read backwards by
+`reverseIndex T`, is the law of the Markov chain started from the law `chainMarginal μ P T` at
+time `T` whose step `n` is `R (T - 1 - n)`. -/
+theorem chainPath_map_reverseIndex (R : ℕ → Kernel E E) [∀ n, IsMarkovKernel (R n)] {T : ℕ}
+    (hR : ∀ t < T,
+      (chainMarginal μ P t ⊗ₘ P t).map Prod.swap = chainMarginal μ P (t + 1) ⊗ₘ R t) :
+    (chainPath μ P T).map (reverseIndex T) =
+      chainPath (chainMarginal μ P T) (fun n ↦ R (T - 1 - n)) T :=
+  -- The reversed prefix through time `T` is the reversed path.
+  chainPath_map_reversePrefix μ P R hR le_rfl
+
+end Reversal
 
 /-- For a constant transition family the finite path law is the restriction of the homogeneous
 chain law on infinite paths. -/

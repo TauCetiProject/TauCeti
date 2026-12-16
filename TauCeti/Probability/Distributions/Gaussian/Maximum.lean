@@ -17,6 +17,7 @@ import TauCeti.Probability.Distributions.Gaussian.Cdf
 import TauCeti.Probability.Distributions.Gaussian.Integrable
 import TauCeti.Probability.Distributions.Gaussian.MixedMoments
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
+import TauCeti.Probability.Distributions.OrderStatistic.Ranks
 import TauCeti.Probability.Distributions.Relations
 
 /-!
@@ -50,6 +51,12 @@ holds because `max_j (-g_j)` has the same law as `max_j g_j`.
 
 In the other direction, the expected maximum of `⟪w_j, g⟫` over vectors `w_j` of norm at most one
 is at most the mean radius `𝔼 ‖g‖` (`TauCeti.Probability.integral_sup'_inner_le_integral_norm`).
+
+The location of the maximum is uniform: each coordinate of the standard Gaussian on
+`EuclideanSpace ℝ ι` is the strict maximum with probability `1 / m`
+(`TauCeti.Probability.measureReal_stdGaussian_forall_ne_lt`), because the coordinates are an
+i.i.d. sample with null singletons, for which this holds by
+`MeasureTheory.Measure.measureReal_pi_forall_ne_lt`.
 
 ## References
 
@@ -297,5 +304,24 @@ theorem integral_sup'_inner_le_integral_norm {E : Type*} [NormedAddCommGroup E]
       IsGaussian.integrable_id.const_inner (w p)) IsGaussian.integrable_id.norm fun g ↦
     Finset.sup'_le _ _ fun p _ ↦ (real_inner_le_norm (w p) g).trans
       (mul_le_of_le_one_left (norm_nonneg g) (hw p))
+
+/-- **Each coordinate is the strict maximum with equal probability.** For a standard Gaussian
+vector indexed by a finite type `ι`, the coordinate `j` exceeds every other coordinate with
+probability `1 / card ι`. -/
+theorem measureReal_stdGaussian_forall_ne_lt (j : ι) :
+    (stdGaussian (EuclideanSpace ℝ ι)).real {z | ∀ i ≠ j, z i < z j} =
+      (Fintype.card ι : ℝ)⁻¹ := by
+  have := nullSingletonClass_gaussianReal (μ := 0) (v := 1) one_ne_zero
+  let S := {y : ι → ℝ | ∀ i ≠ j, y i < y j}
+  have hS : MeasurableSet S := by
+    simp only [S, ofPred_forall]
+    exact .iInter fun i ↦ .iInter fun _ ↦ measurableSet_lt (by fun_prop) (by fun_prop)
+  -- The event is the preimage of `S` under `WithLp.ofLp`, since `z i` is `WithLp.ofLp z i`;
+  -- read the standard Gaussian as the product of its coordinate laws.
+  have hpre : {z : EuclideanSpace ℝ ι | ∀ i ≠ j, z i < z j} = WithLp.ofLp ⁻¹' S := rfl
+  rw [hpre, ← map_pi_eq_stdGaussian,
+    map_measureReal_apply (by fun_prop) (hS.preimage (by fun_prop)),
+    Function.LeftInverse.preimage_preimage (WithLp.ofLp_toLp (p := 2)) S]
+  exact (gaussianReal 0 1).measureReal_pi_forall_ne_lt j
 
 end TauCeti.Probability
