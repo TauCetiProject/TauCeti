@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPolynomial.Groebner.Basic
+import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 import TauCeti.RingTheory.MvPolynomial.MonomialOrder
 
 /-!
@@ -132,24 +133,6 @@ theorem HasTRepresentation.monomial_mul (h : HasTRepresentation m G t f) (a : σ
         add_left_comm _ _ _
     _ ≤ m.toSyn a + m.toSyn t := by gcongr
 
-/-- The entries of `g` at the elements `b = 0` of `G` add `g b • 0 = 0` to the linear
-combination, so the filter that removes them does not change it. -/
-private theorem linearCombination_filter_ne_zero
-    [DecidablePred fun b : G ↦ (b : MvPolynomial σ R) ≠ 0] (g : G →₀ MvPolynomial σ R) :
-    Finsupp.linearCombination (MvPolynomial σ R) (fun b : G ↦ (b : MvPolynomial σ R))
-        (g.filter fun b ↦ (b : MvPolynomial σ R) ≠ 0) =
-      Finsupp.linearCombination (MvPolynomial σ R) (fun b : G ↦ (b : MvPolynomial σ R)) g := by
-  have h₁ : g.filter (fun b : G ↦ (b : MvPolynomial σ R) ≠ 0) ∈
-      Finsupp.supported (MvPolynomial σ R) (MvPolynomial σ R) (g.support : Set G) := by
-    rw [Finsupp.mem_supported, Finsupp.support_filter]
-    exact Finset.coe_subset.2 (Finset.filter_subset _ _)
-  rw [Finsupp.linearCombination_apply_of_mem_supported _ h₁,
-    Finsupp.linearCombination_apply_of_mem_supported _ (Finsupp.mem_supported_support _ g)]
-  refine Finset.sum_congr rfl fun b _ ↦ ?_
-  by_cases hb : (b : MvPolynomial σ R) = 0
-  · rw [hb, smul_zero, smul_zero]
-  · rw [Finsupp.filter_apply_pos (fun b : G ↦ (b : MvPolynomial σ R) ≠ 0) g hb]
-
 /-- `0` is a remainder of `f` on division by `G`, in the sense of `MonomialOrder.IsRemainder`, if
 and only if `f` has a `deg f`-representation with respect to `G`. -/
 theorem isRemainder_zero_iff_hasTRepresentation :
@@ -161,7 +144,7 @@ theorem isRemainder_zero_iff_hasTRepresentation :
     isRemainder_iff.2 ⟨⟨q, by rw [add_zero]; exact hq, fun b ↦ ?_⟩, by simp⟩⟩
   · obtain ⟨g, hg, hdeg⟩ := h.exists_linearCombination
     refine ⟨g.filter fun b ↦ (b : MvPolynomial σ R) ≠ 0, ?_, fun b hb ↦ ?_⟩
-    · rw [hg, add_zero, linearCombination_filter_ne_zero]
+    · rw [hg, add_zero, Finsupp.linearCombination_filter_ne_zero]
     · have hb0 : (b : MvPolynomial σ R) ≠ 0 := fun h0 ↦
         hb (Finsupp.filter_apply_neg (fun b : G ↦ (b : MvPolynomial σ R) ≠ 0) g (not_not.2 h0))
       rw [Finsupp.filter_apply_pos (fun b : G ↦ (b : MvPolynomial σ R) ≠ 0) g hb0] at hb ⊢
