@@ -68,7 +68,7 @@ theorem linearIndependent_toCotangent_iff (x : ι → I) :
 
 /-- Let `x₀, …, x_d ∈ I` have linearly independent images in `I/I²`, and let `J` be the image of `I`
 in `R/(x₀)`. Then the images `y₁, …, y_d` of `x₁, …, x_d` are linearly independent in `J/J²`. -/
-theorem linearIndependent_toCotangent_quotient_span_singleton {I : Ideal R} {d : ℕ}
+theorem linearIndependent_toCotangent_quotient_span_singleton {d : ℕ}
     {x : Fin (d + 1) → I}
     (hx : LinearIndependent (R ⧸ I) (fun i ↦ I.toCotangent (x i)))
     {J : Ideal (R ⧸ span {(x 0 : R)})} (hJ : I.map (Ideal.Quotient.mk (span {(x 0 : R)})) = J)

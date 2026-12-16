@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Ideal.Cotangent
 public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import TauCeti.RingTheory.MvPolynomial.DiagonalForm
+import TauCeti.Data.Fin.VecNotation
 import TauCeti.RingTheory.Ideal.Cotangent.LinearIndependent
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 import TauCeti.RingTheory.RegularLocalRing.Basic
@@ -32,6 +33,8 @@ and no separability of `k` over a ground field.
 
 ## Main declarations
 
+* `MvPolynomial.Anisotropic.map_residue_quotient`: anisotropy over the residue field of a local ring
+  `R` passes to the residue field of a local quotient `R ⧸ I`.
 * `MvPolynomial.IsHomogeneous.anisotropic_of_map_residue`: a form over a regular local ring that is
   anisotropic over the residue field is anisotropic.
 * `TauCeti.anisotropic_diagonalForm_mul_pfisterCoeff_of_residue`: the Pfister multiple of a diagonal
@@ -53,17 +56,22 @@ universe u
 
 /-- The reduction of a polynomial to the residue field of `R ⧸ I` is anisotropic if its reduction to
 the residue field of `R` is: the two residue fields are isomorphic. -/
-private theorem MvPolynomial.Anisotropic.map_residue_quotient {σ R : Type*} [CommRing R]
+theorem MvPolynomial.Anisotropic.map_residue_quotient {σ R : Type*} [CommRing R]
     [IsLocalRing R] {I : Ideal R} [IsLocalRing (R ⧸ I)] {f : MvPolynomial σ R}
     (h : (map (residue R) f).Anisotropic) :
     (map (residue (R ⧸ I)) (map (Ideal.Quotient.mk I) f)).Anisotropic := by
-  have hψ : Function.Surjective (IsScalarTower.toAlgHom R (R ⧸ I) (ResidueField (R ⧸ I)) |>.comp
-      (Ideal.Quotient.mkₐ R I)) :=
-    residue_surjective.comp Ideal.Quotient.mk_surjective
+  let ψ := (IsScalarTower.toAlgHom R (R ⧸ I) (ResidueField (R ⧸ I))).comp (Ideal.Quotient.mkₐ R I)
+  have hψr (r : R) : ψ r = residue (R ⧸ I) (Ideal.Quotient.mk I r) := by
+    rw [AlgHom.comp_apply, IsScalarTower.toAlgHom_apply, ResidueField.algebraMap_eq,
+      Ideal.Quotient.mkₐ_eq_mk]
+  have hψ : Function.Surjective ψ := fun y ↦ by
+    obtain ⟨r, rfl⟩ := (residue_surjective.comp Ideal.Quotient.mk_surjective) y
+    exact ⟨r, hψr r⟩
   let e := TauCeti.residueFieldAlgEquivOfSurjective hψ
   have he : (e.symm.toRingEquiv.toRingHom.comp (residue (R ⧸ I))).comp (Ideal.Quotient.mk I) =
-      residue R :=
-    RingHom.ext (TauCeti.residueFieldAlgEquivOfSurjective_symm_apply hψ)
+      residue R := RingHom.ext fun r ↦ by
+    rw [RingHom.comp_apply, RingHom.comp_apply, ← hψr]
+    exact TauCeti.residueFieldAlgEquivOfSurjective_symm_apply hψ r
   exact .of_map (φ := e.symm.toRingEquiv.toRingHom) e.symm.injective (by rwa [map_map, map_map, he])
 
 /-- A form over a regular local ring whose reduction to the residue field has no nontrivial zero has
@@ -99,7 +107,7 @@ private theorem anisotropic_diagonalForm_mul_pfisterCoeff_fin {d : ℕ} {a : ι 
       a p.1 * pfisterCoeff n (fun j ↦ (t j : R)) p.2).Anisotropic := by
   induction d generalizing R with
   | zero =>
-    rw [← anisotropic_diagonalForm_comp_equiv_iff (Equiv.prodUnique ι (Fin 0 → Fin n)).symm]
+    rw [← (Equiv.prodUnique ι (Fin 0 → Fin n)).symm.anisotropic_diagonalForm_comp_iff]
     simpa [Function.comp_def] using
       (isHomogeneous_diagonalForm n a).anisotropic_of_map_residue (by simpa using h)
   | succ d ih =>
@@ -113,7 +121,7 @@ private theorem anisotropic_diagonalForm_mul_pfisterCoeff_fin {d : ℕ} {a : ι 
     have hres : (map (residue R) (diagonalForm n a)).Anisotropic := by simpa using h
     have hq := ih (a := fun i ↦ Ideal.Quotient.mk (Ideal.span {(t 0 : R)}) (a i))
       (by simpa using hres.map_residue_quotient (I := Ideal.span {(t 0 : R)}))
-      (Ideal.linearIndependent_toCotangent_quotient_span_singleton ht
+      ((maximalIdeal R).linearIndependent_toCotangent_quotient_span_singleton ht
         (map_maximalIdeal_of_surjective _ Ideal.Quotient.mk_surjective)
         (y := fun j ↦ ⟨_, hs j⟩) fun _ ↦ rfl)
     have := anisotropic_diagonalForm_mul_pfisterCoeff_cons (π := (t 0 : R))
@@ -129,7 +137,7 @@ in `𝔪 ⧸ 𝔪 ^ 2` are linearly independent over the residue field. If the r
 form `⟨a⟩_n` to the residue field has no nontrivial zero, then `⟨a⟩_n ⊗ ⟨⟨t⟩⟩_n` has no nontrivial
 zero over `K`. -/
 theorem anisotropic_diagonalForm_mul_pfisterCoeff_of_residue [Fintype κ] [DecidableEq κ]
-    (K : Type*) [Field K] [Algebra R K] [IsFractionRing R K] {a : ι → R}
+    (K : Type*) [CommRing K] [Algebra R K] [IsFractionRing R K] {a : ι → R}
     (h : (diagonalForm n fun i ↦ residue R (a i)).Anisotropic) {t : κ → maximalIdeal R}
     (ht : LinearIndependent (ResidueField R) fun j ↦ (maximalIdeal R).toCotangent (t j)) :
     (diagonalForm n fun p : ι × (κ → Fin n) ↦
@@ -137,10 +145,10 @@ theorem anisotropic_diagonalForm_mul_pfisterCoeff_of_residue [Fintype κ] [Decid
   let e := Fintype.equivFin κ
   have := anisotropic_diagonalForm_mul_pfisterCoeff_fin h (t := t ∘ e.symm)
     (ht.comp _ e.symm.injective)
-  rw [← anisotropic_diagonalForm_comp_equiv_iff
-    (Equiv.prodCongr (.refl ι) (e.arrowCongr (.refl (Fin n))))] at this
+  rw [← (Equiv.prodCongr (.refl ι)
+    (e.arrowCongr (.refl (Fin n)))).anisotropic_diagonalForm_comp_iff] at this
   convert ((isHomogeneous_diagonalForm n _).anisotropic_map_algebraMap_iff K).mpr this using 1
-  rw [map_diagonalForm]
+  rw [RingHom.map_diagonalForm]
   congr! 2 with p
   simp [pfisterCoeff_def, ← e.prod_comp]
 
@@ -148,16 +156,16 @@ theorem anisotropic_diagonalForm_mul_pfisterCoeff_of_residue [Fintype κ] [Decid
 of parameters, and let `b` be an element of `R` whose residue is not an `n`-th power. Then
 `⟨1, -b⟩_n ⊗ ⟨⟨t⟩⟩_n` has no nontrivial zero over `K`. -/
 theorem anisotropic_diagonalForm_one_neg_mul_pfisterCoeff_of_residue [Fintype κ] [DecidableEq κ]
-    (K : Type*) [Field K] [Algebra R K] [IsFractionRing R K] {b : R}
+    (K : Type*) [CommRing K] [Algebra R K] [IsFractionRing R K] {b : R}
     (hb : ∀ c : ResidueField R, c ^ n ≠ residue R b) {t : κ → maximalIdeal R}
     (ht : LinearIndependent (ResidueField R) fun j ↦ (maximalIdeal R).toCotangent (t j)) :
     (diagonalForm n fun p : Fin 2 × (κ → Fin n) ↦ ![1, -algebraMap R K b] p.1 *
       pfisterCoeff n (fun j ↦ algebraMap R K (t j)) p.2).Anisotropic := by
   have hk : (fun i ↦ residue R (![1, -b] i)) = ![1, -residue R b] :=
-    funext fun i ↦ by fin_cases i <;> simp
-  have hK (i : Fin 2) : ![1, -algebraMap R K b] i = algebraMap R K (![1, -b] i) := by
-    fin_cases i <;> simp
-  simp only [hK]
+    (Matrix.comp_vec2 _ _ _).trans (by rw [map_one, map_neg])
+  have hK : ![1, -algebraMap R K b] = algebraMap R K ∘ ![1, -b] := by
+    rw [Matrix.comp_vec2, map_one, map_neg]
+  simp only [hK, Function.comp_apply]
   exact anisotropic_diagonalForm_mul_pfisterCoeff_of_residue K
     (hk ▸ (anisotropic_diagonalForm_one_neg_iff _).mpr hb) ht
 

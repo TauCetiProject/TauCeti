@@ -24,7 +24,8 @@ cubic forms take their place: every element of a finite field of characteristic 
 
 The main result produces anisotropic forms from a uniformizer. If `⟨a⟩_n` has no nontrivial zero
 modulo `π`, then `⟨a⟩_n ⊗ ⟨⟨π⟩⟩_n` has no nontrivial zero. Over a discretely valued field this is
-because the values of the `n` summands `π ^ j * ⟨a⟩_n (x j)` are distinct modulo `n`. The proof
+because the values of the nonzero summands among the `π ^ j * ⟨a⟩_n (x j)` are pairwise distinct
+modulo `n`. The proof
 here divides a zero by `π` repeatedly, and so applies to every nonzero nonunit `π` of a domain in
 which divisibility is well founded.
 
@@ -75,15 +76,15 @@ theorem eval_diagonalForm (a x : ι → R) :
   simp [diagonalForm_def]
 
 @[simp]
-theorem map_diagonalForm (φ : R →+* S) (a : ι → R) :
+theorem _root_.RingHom.map_diagonalForm (φ : R →+* S) (a : ι → R) :
     map φ (diagonalForm n a) = diagonalForm n fun i ↦ φ (a i) := by
   simp [diagonalForm_def]
 
 theorem isHomogeneous_diagonalForm (n : ℕ) (a : ι → R) : (diagonalForm n a).IsHomogeneous n :=
   .sum _ _ _ fun i _ ↦ by simpa using (isHomogeneous_C ι (a i)).mul (isHomogeneous_X_pow i n)
 
-/-- Selecting some of the coefficients of an anisotropic diagonal form gives an anisotropic
-form. -/
+/-- Selecting some of the coefficients of an anisotropic diagonal form of positive degree gives an
+anisotropic form. -/
 theorem _root_.MvPolynomial.Anisotropic.diagonalForm_comp {a : ι → R}
     (h : (diagonalForm n a).Anisotropic) {e : ι' → ι} (he : Function.Injective e) (hn : n ≠ 0) :
     (diagonalForm n (a ∘ e)).Anisotropic := anisotropic_iff.mpr fun x hx ↦ by
@@ -97,10 +98,17 @@ theorem _root_.MvPolynomial.Anisotropic.diagonalForm_comp {a : ι → R}
   exact funext fun i ↦ by simpa [he.extend_apply] using congrFun this (e i)
 
 /-- Reindexing the coefficients of a diagonal form does not affect anisotropy. -/
-theorem anisotropic_diagonalForm_comp_equiv_iff (e : ι' ≃ ι) {a : ι → R} :
+@[simp]
+theorem _root_.Equiv.anisotropic_diagonalForm_comp_iff (e : ι' ≃ ι) {a : ι → R} :
     (diagonalForm n (a ∘ e)).Anisotropic ↔ (diagonalForm n a).Anisotropic := by
-  rw [← anisotropic_rename_equiv_iff e]
+  rw [← e.anisotropic_rename_iff]
   simp [diagonalForm_def, e.sum_comp fun i ↦ C (a i) * X i ^ n]
+
+end CommSemiring
+
+section CommMonoid
+
+variable [CommMonoid R] [CommMonoid S]
 
 /-- The coefficients of the Pfister form `⟨⟨t⟩⟩_n` of degree `n`, the tensor product of the forms
 `⟨1, t j, …, t j ^ (n - 1)⟩_n`: the monomials in the `t j` with exponents less than `n`. -/
@@ -117,7 +125,8 @@ theorem pfisterCoeff_of_isEmpty [IsEmpty κ] (t : κ → R) (e : κ → Fin n) :
   simp [pfisterCoeff_def]
 
 @[simp]
-theorem map_pfisterCoeff (φ : R →+* S) (t : κ → R) (e : κ → Fin n) :
+theorem map_pfisterCoeff {F : Type*} [FunLike F R S] [MonoidHomClass F R S] (φ : F) (t : κ → R)
+    (e : κ → Fin n) :
     φ (pfisterCoeff n t e) = pfisterCoeff n (fun j ↦ φ (t j)) e := by
   simp [pfisterCoeff_def]
 
@@ -128,11 +137,11 @@ theorem pfisterCoeff_cons {d : ℕ} (s : R) (t : Fin d → R) (i : Fin n) (e : F
       s ^ (i : ℕ) * pfisterCoeff n t e := by
   simp [pfisterCoeff_def, Fin.prod_univ_succ]
 
-end CommSemiring
+end CommMonoid
 
 /-- In degree two, anisotropy of a diagonal form is anisotropy of the quadratic form
 `QuadraticMap.weightedSumSquares`. -/
-theorem anisotropic_diagonalForm_two_iff [CommRing R] (a : ι → R) :
+theorem anisotropic_diagonalForm_two_iff [CommSemiring R] (a : ι → R) :
     (diagonalForm 2 a).Anisotropic ↔ (QuadraticMap.weightedSumSquares R a).Anisotropic := by
   simp [anisotropic_iff, QuadraticMap.Anisotropic, QuadraticMap.weightedSumSquares_apply, sq]
 
@@ -193,8 +202,9 @@ theorem anisotropic_diagonalForm_mul_pow (h0 : π ≠ 0) (hu : ¬IsUnit π) {a :
   (isHomogeneous_diagonalForm n _).anisotropic_of_forall_dvd h0 hu fun _ hx p ↦
     dvd_of_sum_mul_pow_eq_zero h0 h (by simpa using hx) p.2 p.1
 
-/-- Adjoining a slot to a Pfister multiple of a diagonal form: if `⟨a⟩_n ⊗ ⟨⟨t⟩⟩_n` is anisotropic
-modulo `π`, then `⟨a⟩_n ⊗ ⟨⟨π, t⟩⟩_n` is anisotropic. -/
+/-- Adjoining a slot to a Pfister multiple of a diagonal form: let `π` be a nonzero nonunit of a
+domain in which divisibility is well founded. If `⟨a⟩_n ⊗ ⟨⟨t⟩⟩_n` is anisotropic modulo `π`, then
+`⟨a⟩_n ⊗ ⟨⟨π, t⟩⟩_n` is anisotropic. -/
 theorem anisotropic_diagonalForm_mul_pfisterCoeff_cons (h0 : π ≠ 0) (hu : ¬IsUnit π) {a : ι → R}
     {d : ℕ} {t : Fin d → R}
     (h : (diagonalForm n fun p : ι × (Fin d → Fin n) ↦
@@ -204,7 +214,7 @@ theorem anisotropic_diagonalForm_mul_pfisterCoeff_cons (h0 : π ≠ 0) (hu : ¬I
   let e : (ι × (Fin d → Fin n)) × Fin n ≃ ι × (Fin (d + 1) → Fin n) :=
     (Equiv.prodAssoc _ _ _).trans <| .prodCongr (.refl ι) <|
       (Equiv.prodComm _ _).trans (Fin.consEquiv fun _ ↦ Fin n)
-  rw [← anisotropic_diagonalForm_comp_equiv_iff e]
+  rw [← e.anisotropic_diagonalForm_comp_iff]
   convert anisotropic_diagonalForm_mul_pow h0 hu h using 2
   ext p
   simp [e, Fin.consEquiv, mul_comm, mul_left_comm]
@@ -213,7 +223,7 @@ theorem anisotropic_diagonalForm_mul_pfisterCoeff_cons (h0 : π ≠ 0) (hu : ¬I
 uniformizer `π` and fraction field `K`. If the reduction of the diagonal form `⟨a⟩_n` to the residue
 field has no nontrivial zero, then `⟨a⟩_n ⊗ ⟨⟨π⟩⟩_n` has no nontrivial zero over `K`. -/
 theorem anisotropic_diagonalForm_mul_pow_of_residue {R : Type*} [CommRing R] [IsDomain R]
-    [IsDiscreteValuationRing R] (K : Type*) [Field K] [Algebra R K] [IsFractionRing R K] {π : R}
+    [IsDiscreteValuationRing R] (K : Type*) [CommRing K] [Algebra R K] [IsFractionRing R K] {π : R}
     (hπ : Irreducible π) {a : ι → R}
     (h : (diagonalForm n fun i ↦ IsLocalRing.residue R (a i)).Anisotropic) :
     (diagonalForm n fun p : ι × Fin n ↦
@@ -221,14 +231,20 @@ theorem anisotropic_diagonalForm_mul_pow_of_residue {R : Type*} [CommRing R] [Is
   have hm : Ideal.span {π} = IsLocalRing.maximalIdeal R := hπ.maximalIdeal_eq.symm
   have h' : (diagonalForm n fun i ↦ Ideal.Quotient.mk (Ideal.span {π}) (a i)).Anisotropic := by
     refine .of_map (φ := (Ideal.quotEquivOfEq hm).toRingHom) (RingEquiv.injective _) ?_
-    rw [map_diagonalForm]
+    -- Transporting along `R ⧸ (π) ≃ R ⧸ 𝔪` sends the class of `a i` to its residue.
+    have hres (i : ι) : (Ideal.quotEquivOfEq hm).toRingHom (Ideal.Quotient.mk _ (a i)) =
+        Ideal.Quotient.mk (IsLocalRing.maximalIdeal R) (a i) :=
+      Ideal.quotEquivOfEq_mk hm (a i)
+    rw [RingHom.map_diagonalForm, funext hres]
+    -- `ResidueField R` is `R ⧸ maximalIdeal R`, with quotient map `residue R`.
+    simp only [IsLocalRing.residue_def] at h
     exact h
   simpa using ((isHomogeneous_diagonalForm n _).anisotropic_map_algebraMap_iff K).mpr
     (anisotropic_diagonalForm_mul_pow hπ.ne_zero hπ.not_isUnit h')
 
 /-- **Anisotropy over a rational function field.** If a diagonal form `⟨a⟩_n` over a field `F` is
 anisotropic, then `⟨a⟩_n ⊗ ⟨⟨X⟩⟩_n` is anisotropic over the field of rational functions `F(X)`. -/
-theorem anisotropic_diagonalForm_mul_X_pow {F : Type*} [Field F] (K : Type*) [Field K]
+theorem anisotropic_diagonalForm_mul_X_pow {F : Type*} [Field F] (K : Type*) [CommRing K]
     [Algebra (Polynomial F) K] [IsFractionRing (Polynomial F) K] {a : ι → F}
     (h : (diagonalForm n a).Anisotropic) :
     (diagonalForm n fun p : ι × Fin n ↦ algebraMap (Polynomial F) K
