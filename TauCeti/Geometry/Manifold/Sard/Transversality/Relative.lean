@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Sard.Transversality.Strata
 import TauCeti.Geometry.Manifold.ChartedSpace
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Opens
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 
@@ -17,10 +18,20 @@ Let `e : P → V` be a map from a manifold to a finite-dimensional real vector s
 a retraction of it (`r ∘ e = id`) with surjective derivative on an open set `W`, as provided near
 the image of an embedding by a tubular neighbourhood. A map `h : Q → P` is perturbed along the
 family `s ↦ r (e (h q) + β q • s)`, where `β : Q → ℝ` is a nonnegative cutoff: the perturbation
-leaves `h` unchanged wherever `β` vanishes. If `h` is already transverse to a map `g : Z → P` at
-the zeros of `β`, the whole family is transverse to `g`, and the parametric transversality theorem
-makes a generic member transverse to `g`, while still agreeing with `h` on the zero set of `β`.
-This is the relative transversality theorem with an abstract retraction.
+leaves `h` unchanged wherever `β` vanishes. The parameters `s` range over an open set `U ⊆ V` with
+`e (h q) + β q • s ∈ W` for every `q`, so that `r` is a submersion along the whole family.
+
+If `h` is transverse to a map `g : Z → P` at the zeros of `β`, the family is transverse to `g` at
+every point. When moreover `Q`, `P` and `Z` are finite-dimensional, `Q` is Lindelöf, the maps are
+`C^n` with `n > dim Q + dim Z - dim P`, and `g` is a topological embedding, the parametric
+transversality theorem makes the member for almost every `s ∈ U` transverse to `g`, while it
+still agrees with `h` on the zero set of `β`. This is the relative transversality theorem with an
+abstract retraction.
+
+The half-space and quadrant versions follow the stratum-by-stratum reduction of
+`ContMDiff.isNullSet_setOf_exists_not_transverse_halfSpace`,
+`ContMDiff.isNullSet_setOf_exists_not_transverse_quadrant` and their density forms in
+`TauCeti.Geometry.Manifold.Sard.Transversality.Strata`, which serve as templates.
 
 ## Main results
 
@@ -74,9 +85,8 @@ private theorem range_mfderiv_le_range_mfderiv_retractFamily (hre : ∀ y, r (e 
     (he : MDifferentiableAt IP 𝓘(ℝ, V) e (h q)) (hh : MDifferentiableAt IQ IP h q)
     (hβ : MDifferentiableAt IQ 𝓘(ℝ) β q) (hβq : β q = 0) (hdβ : mfderiv IQ 𝓘(ℝ) β q = 0)
     (hF : MDifferentiableAt (IQ.prod 𝓘(ℝ, V)) IP
-      (fun p : Q × U ↦ r (e (h p.1) + β p.1 • (p.2 : V))) (q, s)) (w : EP)
-    (hw : w ∈ (mfderiv IQ IP h q).range) :
-    w ∈ (mfderiv (IQ.prod 𝓘(ℝ, V)) IP
+      (fun p : Q × U ↦ r (e (h p.1) + β p.1 • (p.2 : V))) (q, s)) :
+    (mfderiv IQ IP h q).range ≤ (mfderiv (IQ.prod 𝓘(ℝ, V)) IP
       (fun p : Q × U ↦ r (e (h p.1) + β p.1 • (p.2 : V))) (q, s)).range := by
   set F : Q × U → P := fun p ↦ r (e (h p.1) + β p.1 • (p.2 : V))
   have hle : (mfderiv IQ IP (F ∘ fun q' : Q ↦ (q', s)) q).range ≤
@@ -85,33 +95,31 @@ private theorem range_mfderiv_le_range_mfderiv_retractFamily (hre : ∀ y, r (e 
       mdifferentiableAt_id.prodMk mdifferentiableAt_const
     rw [mfderiv_comp q hF hslice]
     exact LinearMap.range_comp_le_range _ _
+  -- The slice is `r ∘ G` with `G q' = e (h q') + β q' • s`, whose derivative at `q` is that of
+  -- `e ∘ h`, since `dβ_q = 0`.
   let L : ℝ →L[ℝ] V := ContinuousLinearMap.toSpanSingleton ℝ (s : V)
   let D : TangentSpace IQ q →L[ℝ] V := mfderiv IQ 𝓘(ℝ, V) (e ∘ h) q
   let Dβ : TangentSpace IQ q →L[ℝ] ℝ := mfderiv IQ 𝓘(ℝ) β q
+  have hDβ : Dβ = 0 := hdβ
   have hG : HasMFDerivAt IQ 𝓘(ℝ, V) (fun q' ↦ e (h q') + β q' • (s : V)) q (D + L.comp Dβ) :=
     (he.comp q hh).hasMFDerivAt.add (L.hasMFDerivAt.comp q hβ.hasMFDerivAt)
-  have hDβ : D + L.comp Dβ = D := by
-    rw [show Dβ = 0 from hdβ, ContinuousLinearMap.comp_zero, add_zero]
-  replace hG := hDβ ▸ hG
-  have hGq : e (h q) + β q • (s : V) = e (h q) := by rw [hβq, zero_smul, add_zero]
-  obtain ⟨v, rfl⟩ := hw
+  rw [hDβ, ContinuousLinearMap.comp_zero, add_zero] at hG
+  have hGq : e (h q) + β q • (s : V) = (e ∘ h) q := by rw [hβq, zero_smul, add_zero, comp_apply]
+  have hreh : r ∘ (e ∘ h) =ᶠ[𝓝 q] h := Filter.Eventually.of_forall fun q' ↦ hre (h q')
+  rintro _ ⟨v, rfl⟩
   refine hle ⟨v, ?_⟩
-  -- The slice is `r ∘ G` by definition. Both sides live in tangent spaces at different points of
-  -- `P`, which are all `EP`, so `rw` cannot match them and the goal is restated in `EP`.
-  change (mfderiv IQ IP (r ∘ fun q' ↦ e (h q') + β q' • (s : V)) q v : EP) = _
-  rw [(hr.hasMFDerivAt.comp q hG).mfderiv]
-  -- Unfold the composition `(mfderiv r).comp D` applied to `v`, again read in `EP`.
-  change (mfderiv 𝓘(ℝ, V) IP r (e (h q) + β q • (s : V)) (D v) : EP) = _
-  have := mfderiv_comp_apply q (hGq ▸ hr : MDifferentiableAt 𝓘(ℝ, V) IP r (e (h q)))
-    (he.comp q hh) v
-  rw [show r ∘ (e ∘ h) = h from funext fun q' ↦ hre (h q')] at this
-  rw [hGq]
-  exact this.symm
+  -- `F ∘ (·, s)` is `r ∘ G` up to beta reduction.
+  have hslice : F ∘ (fun q' : Q ↦ (q', s)) = r ∘ fun q' ↦ e (h q') + β q' • (s : V) := rfl
+  rw [hslice, (hr.hasMFDerivAt.comp q hG).mfderiv]
+  -- `D` is typed into `V` rather than into the tangent space at `e (h q) + β q • s`, so the
+  -- composite is unfolded by `change` instead of `ContinuousLinearMap.comp_apply`.
+  change mfderiv 𝓘(ℝ, V) IP r (e (h q) + β q • (s : V)) (D v) = _
+  rw [hGq] at hr ⊢
+  exact mfderiv_apply_mfderiv_of_eventuallyEq_comp hreh hr (he.comp q hh) v
 
 /-- Where `β q ≠ 0` and `r` has surjective derivative, the slice of the family through `q`, the
 map `t ↦ r (e (h q) + β q • t)`, has surjective derivative, hence so does the family. -/
 private theorem range_mfderiv_retractFamily_eq_top
-    (hr : MDifferentiableAt 𝓘(ℝ, V) IP r (e (h q) + β q • (s : V)))
     (hrs : Surjective (mfderiv 𝓘(ℝ, V) IP r (e (h q) + β q • (s : V)))) (hβq : β q ≠ 0)
     (hF : MDifferentiableAt (IQ.prod 𝓘(ℝ, V)) IP
       (fun p : Q × U ↦ r (e (h p.1) + β p.1 • (p.2 : V))) (q, s)) :
@@ -124,25 +132,17 @@ private theorem range_mfderiv_retractFamily_eq_top
       mdifferentiableAt_const.prodMk mdifferentiableAt_id
     rw [mfderiv_comp s hF hslice]
     exact LinearMap.range_comp_le_range _ _
-  let A : V → V := fun v ↦ e (h q) + β q • v
-  have hA : HasMFDerivAt 𝓘(ℝ, V) 𝓘(ℝ, V) A (s : V) (β q • ContinuousLinearMap.id ℝ V) :=
-    hasMFDerivAt_iff_hasFDerivAt.2
-      (((hasFDerivAt_id (𝕜 := ℝ) (s : V)).const_smul (β q)).const_add (e (h q)))
   refine top_unique (le_trans (le_of_eq ?_) hle)
-  have hcomp : F ∘ (fun t : U ↦ (q, t)) = (r ∘ A) ∘ (Subtype.val : U → V) := rfl
-  rw [hcomp, Manifold.range_mfderiv_comp_subtype_val,
-    (hr.hasMFDerivAt.comp (s : V) hA).mfderiv, eq_comm, LinearMap.range_eq_top]
+  -- `F ∘ (q, ·)` is the restriction to `U` of `t ↦ r (e (h q) + β q • t)`.
+  have hcomp : F ∘ (fun t : U ↦ (q, t)) =
+      (fun t : V ↦ r (e (h q) + β q • t)) ∘ (Subtype.val : U → V) := rfl
+  rw [hcomp, Manifold.range_mfderiv_comp_subtype_val, eq_comm, LinearMap.range_eq_top]
   intro w
-  obtain ⟨u, hu⟩ := hrs w
-  have hu' : (β q • ContinuousLinearMap.id ℝ V) ((β q)⁻¹ • (u : V)) = u := by
-    -- `(c • id) w` is `c • w` by definition; the goal is restated in that form.
-    change β q • (β q)⁻¹ • (u : V) = u
-    rw [smul_smul, mul_inv_cancel₀ hβq, one_smul]
-  refine ⟨(β q)⁻¹ • u, ?_⟩
-  -- The composite applied to `(β q)⁻¹ • u`, with the tangent space at `s` read as `V`.
-  change mfderiv 𝓘(ℝ, V) IP r (e (h q) + β q • (s : V))
-    ((β q • ContinuousLinearMap.id ℝ V) ((β q)⁻¹ • (u : V))) = w
-  rw [hu', hu]
+  obtain ⟨u, hu⟩ := hrs ((β q)⁻¹ • w)
+  refine ⟨(u : V), ?_⟩
+  rw [ContinuousLinearMap.coe_coe]
+  exact (mfderiv_comp_const_add_smul_apply r (e (h q)) (s : V) (β q) u).trans
+    ((congrArg (β q • ·) hu).trans (smul_inv_smul₀ hβq w))
 
 /-- **The retracted relative family is transverse.** Let `r : V → P` be a retraction of a map
 `e : P → V` (`r ∘ e = id`), let `h : Q → P` and `β : Q → ℝ`, and consider the family
@@ -170,11 +170,12 @@ theorem sup_range_mfderiv_retractFamily_eq_top (hre : ∀ y, r (e y) = y) {g : Z
           mdifferentiableAt_snd))))
   by_cases hβq : β q = 0
   · obtain ⟨hdβ, htr⟩ := hzero hβq
-    refine top_unique fun w _ ↦ ?_
-    obtain ⟨y, hy, t, ht, rfl⟩ := Submodule.mem_sup.1 (htr ▸ Submodule.mem_top : w ∈ _)
-    exact Submodule.mem_sup.2 ⟨y, range_mfderiv_le_range_mfderiv_retractFamily hre hr he hh hβ hβq
-      hdβ hF y hy, t, ht, rfl⟩
-  · rw [range_mfderiv_retractFamily_eq_top hr hrs hβq hF]
+    -- At `β q = 0` the family passes through `h q`; move the cast of `dg` there.
+    have hpt : r (e (h q) + β q • (s : V)) = h q := by rw [hβq, zero_smul, add_zero, hre]
+    rw [hpt]
+    exact eq_top_mono (sup_le_sup_right (range_mfderiv_le_range_mfderiv_retractFamily hre hr he
+      hh hβ hβq hdβ hF) _) htr
+  · rw [range_mfderiv_retractFamily_eq_top hrs hβq hF]
     exact top_sup_eq _
 
 end Pointwise
