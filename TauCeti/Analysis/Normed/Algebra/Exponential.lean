@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Normed.Algebra.Exponential
-public import Mathlib.Analysis.Normed.Ring.Units
 public import Mathlib.Analysis.SpecialFunctions.Exponential
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 
@@ -205,7 +204,8 @@ theorem exp_add_real_smul_one {A : Type*} [NormedRing A] [NormedAlgebra ℝ A] [
 contains the preimage of the exponential image of some neighborhood of zero. -/
 theorem _root_.Topology.IsInducing.exists_mem_nhds_preimage_image_exp_subset
     {A : Type*} [NormedRing A] [NormedAlgebra ℚ A] [CompleteSpace A]
-    {G : Type*} [MulOne G] [TopologicalSpace G] {ρ : G →* Aˣ}
+    {G : Type*} [One G] [TopologicalSpace G] {F : Type*} [FunLike F G Aˣ]
+    [OneHomClass F G Aˣ] {ρ : F}
     (hρ : Topology.IsInducing ρ) {V : Set G} (hV : V ∈ 𝓝 1) :
     ∃ U ∈ 𝓝 (0 : A), (fun g ↦ (ρ g : A)) ⁻¹' (exp '' U) ⊆ V := by
   have h := Units.isOpenEmbedding_val.isInducing.comp hρ
