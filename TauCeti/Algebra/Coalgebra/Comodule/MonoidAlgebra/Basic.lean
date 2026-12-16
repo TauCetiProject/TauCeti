@@ -73,8 +73,9 @@ weight vectors is a weight vector whose weight is the product of their weights.
   `g`-weight submodule by multiplication by its value at the group-like element `single g 1`.
 * `TauCeti.Comodule.tmul_mem_weightSpace_tensor`: a tensor product of weight vectors of weights
   `g` and `h` is a weight vector of weight `g * h`.
-* `TauCeti.Comodule.weightSpace_tensor_eq_iSup`: for a group `G`, the `g`-weight space of
-  `V ⊗ W` is spanned by the tensor products of the `h`- and `h⁻¹ * g`-weight spaces.
+* `TauCeti.Comodule.weightSpace_tensor_eq_iSup_mul`: the `g`-weight space of `V ⊗ W` is spanned
+  by the tensor products of the `h`- and `k`-weight spaces with `h * k = g`.
+* `TauCeti.Comodule.weightSpace_tensor_eq_iSup`: for a group `G`, the same with `k = h⁻¹ * g`.
 * `TauCeti.Comodule.matrixCoefficient_of_mem_weightSpace`: the matrix coefficients of a vector of
   weight `g` are multiples of `g`.
 * `TauCeti.Comodule.Hom.map_mem_weightSpace`: a comodule morphism preserves the weight
@@ -732,6 +733,29 @@ theorem tmul_mem_weightSpace_tensor {g h : G} {v : V} {w : W}
   rw [mem_weightSpace, tensor_coact, tensorCoact_tmul, mem_weightSpace.mp hv, mem_weightSpace.mp hw]
   simp [MonoidAlgebra.single_mul_single]
 
+/-- **The weight spaces of a tensor product.** For the diagonal coaction on `V ⊗ W`, the
+`g`-weight space is spanned by the tensors of an `h`-weight vector and a `k`-weight vector with
+`h * k = g`. -/
+theorem weightSpace_tensor_eq_iSup_mul (g : G) :
+    weightSpace R G (V ⊗[R] W) g =
+      ⨆ (h : G) (k : G) (_ : h * k = g), Submodule.map₂ (TensorProduct.mk R V W)
+        (weightSpace R G V h) (weightSpace R G W k) := by
+  refine le_antisymm ?_ (iSup₂_le fun h k => iSup_le fun hk => Submodule.map₂_le.2
+    fun v hv w hw => hk ▸ tmul_mem_weightSpace_tensor hv hw)
+  rw [← range_weightProj, LinearMap.range_le_iff_comap, eq_top_iff,
+    ← TensorProduct.map₂_mk_top_top_eq_top, ← iSup_weightSpace_eq_top R G V,
+    ← iSup_weightSpace_eq_top R G W, Submodule.map₂_iSup_left]
+  refine iSup_le fun h => ?_
+  rw [Submodule.map₂_iSup_right]
+  refine iSup_le fun k => Submodule.map₂_le.2 fun v hv w hw => Submodule.mem_comap.2 ?_
+  have hvw := tmul_mem_weightSpace_tensor hv hw
+  by_cases hk : h * k = g
+  · rw [TensorProduct.mk_apply, weightProj_of_mem (hk ▸ hvw)]
+    exact Submodule.mem_iSup_of_mem h <| Submodule.mem_iSup_of_mem k <|
+      Submodule.mem_iSup_of_mem hk <| Submodule.apply_mem_map₂ _ hv hw
+  · rw [TensorProduct.mk_apply, weightProj_of_mem_of_ne (Ne.symm hk) hvw]
+    exact Submodule.zero_mem _
+
 end Tensor
 
 section TensorGroup
@@ -743,39 +767,18 @@ attribute [local instance] Comodule.tensor
 
 variable {R G V}
 
-/-- **The weight spaces of a tensor product.** For a group `G` and the diagonal coaction on
-`V ⊗ W`, the `g`-weight space is spanned by the tensors of an `h`-weight vector and an
+/-- **The weight spaces of a tensor product, group version.** For a group `G` and the diagonal
+coaction on `V ⊗ W`, the `g`-weight space is spanned by the tensors of an `h`-weight vector and an
 `h⁻¹ * g`-weight vector. -/
 theorem weightSpace_tensor_eq_iSup (g : G) :
     weightSpace R G (V ⊗[R] W) g =
       ⨆ h : G, Submodule.map₂ (TensorProduct.mk R V W) (weightSpace R G V h)
         (weightSpace R G W (h⁻¹ * g)) := by
-  refine le_antisymm (fun x hx => ?_) (iSup_le fun h => Submodule.map₂_le.2 fun v hv w hw => ?_)
-  · have htop : x ∈ ⨆ (h : G) (h' : G), Submodule.map₂ (TensorProduct.mk R V W)
-        (weightSpace R G V h) (weightSpace R G W h') := by
-      simp_rw [← Submodule.map₂_iSup_right, ← Submodule.map₂_iSup_left,
-        iSup_weightSpace_eq_top, TensorProduct.map₂_mk_top_top_eq_top]
-      exact Submodule.mem_top
-    rw [← weightProj_of_mem hx]
-    clear hx
-    induction htop using Submodule.iSup_induction' with
-    | mem h t ht =>
-      induction ht using Submodule.iSup_induction' with
-      | mem h' t ht =>
-        have hwt : t ∈ weightSpace R G (V ⊗[R] W) (h * h') :=
-          (Submodule.map₂_le.2 fun v hv w hw => tmul_mem_weightSpace_tensor hv hw) ht
-        by_cases hg : h * h' = g
-        · rw [weightProj_of_mem (hg ▸ hwt)]
-          refine Submodule.mem_iSup_of_mem h ?_
-          rwa [← hg, inv_mul_cancel_left]
-        · rw [weightProj_of_mem_of_ne (Ne.symm hg) hwt]
-          exact Submodule.zero_mem _
-      | zero => rw [map_zero]; exact Submodule.zero_mem _
-      | add a b _ _ ha hb => rw [map_add]; exact Submodule.add_mem _ ha hb
-    | zero => rw [map_zero]; exact Submodule.zero_mem _
-    | add a b _ _ ha hb => rw [map_add]; exact Submodule.add_mem _ ha hb
-  · have := tmul_mem_weightSpace_tensor hv hw
-    rwa [mul_inv_cancel_left] at this
+  rw [weightSpace_tensor_eq_iSup_mul]
+  refine le_antisymm (iSup₂_le fun h k => iSup_le fun hk => ?_)
+    (iSup_le fun h => le_iSup₂_of_le h (h⁻¹ * g) (le_iSup_of_le (mul_inv_cancel_left h g) le_rfl))
+  refine le_iSup_of_le h ?_
+  rw [← hk, inv_mul_cancel_left]
 
 end TensorGroup
 
