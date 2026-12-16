@@ -246,7 +246,7 @@ instance preservesMonomorphisms_tensorLeft (M : HopfModuleCat k H) :
     -- Under `tensorEquiv`, the map `M ◁ f` is `M ⊗ f` over `k`.
     have key (z : Tensor k H M X) : tensorEquiv k H M Y ((M ◁ f).hom z) =
         (f.hom.restrictScalars k).lTensor M (tensorEquiv k H M X z) :=
-      tensorEquiv_tensorMap k H LinearMap.id f.hom z
+      by rw [whiskerLeft_hom, tensorEquiv_tensorMap]; rfl
     intro x y hxy
     refine (tensorEquiv k H M X).injective ?_
     exact Module.Flat.lTensor_preserves_injective_linearMap _ hf
@@ -261,7 +261,7 @@ instance preservesMonomorphisms_tensorRight (M : HopfModuleCat k H) :
     -- Under `tensorEquiv`, the map `f ▷ M` is `f ⊗ M` over `k`.
     have key (z : Tensor k H X M) : tensorEquiv k H Y M ((f ▷ M).hom z) =
         (f.hom.restrictScalars k).rTensor M (tensorEquiv k H X M z) :=
-      tensorEquiv_tensorMap k H f.hom LinearMap.id z
+      by rw [whiskerRight_hom, tensorEquiv_tensorMap]; rfl
     intro x y hxy
     refine (tensorEquiv k H X M).injective ?_
     exact Module.Flat.rTensor_preserves_injective_linearMap _ hf
