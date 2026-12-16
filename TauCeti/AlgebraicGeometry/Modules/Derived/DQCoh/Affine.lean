@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Algebra.Homology.DerivedCategory.Grothendieck
+import TauCeti.AlgebraicGeometry.Modules.Derived.Restrict
 public import TauCeti.AlgebraicGeometry.Modules.Derived.Affine.GlobalSections
 public import TauCeti.AlgebraicGeometry.Modules.Derived.Affine.Sections
 public import TauCeti.AlgebraicGeometry.Modules.Derived.DQCoh.Basic
@@ -380,5 +382,34 @@ lemma DQCoh.isGE_derivedModuleSpecΓFunctor_obj_iff {K : DerivedCategory (Spec A
   exact ⟨fun _ ↦ TStructure.t.isGE_of_iso e n, fun _ ↦ TStructure.t.isGE_of_iso e.symm n⟩
 
 end AffineEquiv
+
+section AffineScheme
+
+variable {X : Scheme.{u}} [HasDerivedCategory.{w} X.Modules]
+
+/-- On an affine scheme, every derived object with quasi-coherent cohomology can be represented
+by a complex with quasi-coherent terms. -/
+theorem DQCoh.exists_iso_Q_obj_of_isAffine [IsAffine X] {K : DerivedCategory X.Modules}
+    (hK : DQCoh X K) :
+    ∃ P : CochainComplex X.Modules ℤ, (∀ n, (P.X n).IsQuasicoherent) ∧ Nonempty (Q.obj P ≅ K) := by
+  let A := Γ(X, ⊤)
+  let := IsGrothendieckAbelian.hasDerivedCategory (ModuleCat.{u} A)
+  let := IsGrothendieckAbelian.hasDerivedCategory (Spec A).Modules
+  let e := X.isoSpec
+  obtain ⟨M, ⟨i⟩⟩ := (DQCoh.mem_essImage_mapDerivedCategory_tildeFunctor_iff
+    (e.inv.derivedRestrict.obj K)).mpr (DQCoh.restrict e.inv hK)
+  let P := Q.objPreimage M
+  let F := tilde.functor A ⋙ Scheme.Modules.restrictFunctor e.hom
+  let F' := (tilde.functor A).mapDerivedCategory ⋙ e.hom.derivedRestrict
+  refine ⟨(F.mapHomologicalComplex (.up ℤ)).obj P, fun n ↦ ?_, ⟨?_⟩⟩
+  · exact inferInstanceAs
+      (((Scheme.Modules.restrictFunctor e.hom).obj ((tilde.functor A).obj (P.X n))).IsQuasicoherent)
+  · exact (F.mapDerivedCategoryFactors.app P).symm ≪≫
+      (Functor.mapDerivedCategoryCompIso _ _).symm.app (Q.obj P) ≪≫
+      F'.mapIso (Q.objObjPreimageIso M) ≪≫ e.hom.derivedRestrict.mapIso i ≪≫
+      (e.hom.derivedRestrictComp e.inv (𝟙 X) e.hom_inv_id).app K ≪≫
+      (Scheme.derivedRestrictId X).app K
+
+end AffineScheme
 
 end TauCeti.AlgebraicGeometry.Coherent
