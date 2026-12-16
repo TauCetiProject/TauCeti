@@ -64,8 +64,8 @@ is homotopy equivalent to `S¹`.
 * `TauCeti.ClosedUnitPath`, `TauCeti.circleMapHomeomorphClosedUnitPath`:
   `C(Circle, Q) ≃ₜ {p : C(I, Q) // p 0 = p 1}`.
 * `TauCeti.mkLoop`, `TauCeti.circleMapHomeomorphClosedUnitPath_mkLoop` and the characteristic
-  lemmas `mkLoop_unitToCircle`, `mkLoop_comp_unitToCircle` and `mkLoop_comp_self`: the free loop
-  associated with a closed unit-interval path.
+  lemmas `mkLoop_unitToCircle`, `mkLoop_comp_unitToCircle` and `mkLoop_of_comp_unitToCircle`: the
+  free loop associated with a closed unit-interval path.
 * `TauCeti.unitAddCircleMapHomeomorphClosedUnitPath`: the same for maps from `UnitAddCircle`.
 * `GenLoop.exists_unitAddCircle_apply_eq`: a generalized loop of dimension one is traced by a map
   from `UnitAddCircle`.
@@ -319,6 +319,24 @@ lemma mkLoop_def (p : C(I, Q)) (hp : p 0 = p 1) :
   -- Definitional equality: the definition is not globally exposed.
   by rfl
 
+/-- The orientation-cover homeomorphism in the reverse direction is `mkLoop`. -/
+@[simp] lemma circleMapHomeomorphClosedUnitPath_symm_mkLoop (p : C(I, Q)) (hp : p 0 = p 1) :
+    circleMapHomeomorphClosedUnitPath.symm ⟨p, hp⟩ = mkLoop p hp := by
+  rw [mkLoop_def]
+
+/-- The free loop of a closed path at `1` is the start of the path. -/
+@[simp] lemma mkLoop_one (p : C(I, Q)) (hp : p 0 = p 1) : mkLoop p hp 1 = p 0 := by
+  rw [mkLoop_def]
+  simpa using circleMapHomeomorphClosedUnitPath_symm_one ⟨p, hp⟩
+
+/-- The free loop of a constant closed path is the constant loop. -/
+@[simp] lemma mkLoop_const (q : Q) :
+    mkLoop (ContinuousMap.const I q)
+      (by simp : (ContinuousMap.const I q) 0 = (ContinuousMap.const I q) 1) =
+      ContinuousMap.const Circle q := by
+  rw [mkLoop_def]
+  exact circleMapHomeomorphClosedUnitPath_symm_const q
+
 /-- The round trip of `mkLoop` and `circleMapHomeomorphClosedUnitPath`. -/
 @[simp]
 lemma circleMapHomeomorphClosedUnitPath_mkLoop (p : C(I, Q)) (hp : p 0 = p 1) :
@@ -340,7 +358,7 @@ path. -/
   exact mkLoop_unitToCircle p hp t
 
 /-- Every free loop is the loop associated with its unit-interval representative. -/
-@[simp] lemma mkLoop_comp_self (γ : C(Circle, Q))
+@[simp] lemma mkLoop_of_comp_unitToCircle (γ : C(Circle, Q))
     (h : (γ.comp unitToCircle) 0 = (γ.comp unitToCircle) 1) :
     mkLoop (γ.comp unitToCircle) h = γ := by
   have hcoord : (⟨γ.comp unitToCircle, h⟩ : ClosedUnitPath Q) =

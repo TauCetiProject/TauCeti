@@ -28,6 +28,7 @@ import Mathlib.Topology.UniformSpace.Completion
 import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Topology.MetricSpace.Holder
 import TauCeti.Topology.UniformSpace.Ascoli
+import Mathlib.Topology.Order.LiminfLimsup
 
 /-!
 # The Arzelà–Ascoli theorem in `C(X, Y)`
@@ -726,6 +727,26 @@ theorem isCompact_setOfPred_lipschitzWith {X Y : Type*} [PseudoEMetricSpace X]
     fun _ ↦ ⟨univ, isCompact_univ, fun _ ↦ mem_univ _⟩
   rw [Subtype.range_coe] at hrange
   exact hrange.of_isClosed_subset hA subset_closure
+
+/-- For maps that are `l n`-Lipschitz with `l n → L`, a subsequence converges in `C(X, M)`.
+No separate bound on the Lipschitz constants is needed: boundedness follows from convergence. -/
+theorem exists_tendsto_subseq_of_lipschitzWith_of_tendsto {X M : Type*} [PseudoEMetricSpace X]
+    [CompactSpace X] [PseudoEMetricSpace M] [CompactSpace M] {l : ℕ → ℝ} (hl : ∀ n, 0 ≤ l n)
+    {L : ℝ} (hl_tendsto : Tendsto l atTop (𝓝 L)) {q : ℕ → C(X, M)}
+    (hq_lip : ∀ n, LipschitzWith (NNReal.mk (l n) (hl n)) (q n)) :
+    ∃ (φ : ℕ → ℕ) (qlim : C(X, M)), StrictMono φ ∧
+      Tendsto (q ∘ φ) atTop (𝓝 qlim) ∧ Tendsto (fun k => l (φ k)) atTop (𝓝 L) := by
+  obtain ⟨B, hB⟩ := hl_tendsto.bddAbove_range
+  let C : ℝ≥0 := ⟨max B 0, le_max_right _ _⟩
+  have hqC : ∀ n, LipschitzWith C (q n) := fun n => by
+    refine (hq_lip n).weaken ?_
+    refine NNReal.coe_le_coe.mp ?_
+    simp only [C, NNReal.coe_mk]
+    exact (hB ⟨n, rfl⟩).trans (le_max_left B 0)
+  obtain ⟨qlim, -, φ, hφ, hconv⟩ :=
+    (isCompact_setOfPred_lipschitzWith (X := X) (Y := M) C).tendsto_subseq
+      (x := q) hqC
+  exact ⟨φ, qlim, hφ, hconv, hl_tendsto.comp hφ.tendsto_atTop⟩
 
 /-- Between compact spaces, the continuous maps that are `C`-Lipschitz and antilipschitz from an
 anchor point with constant `L` form, together with that point, a compact set. -/

@@ -30,13 +30,14 @@ The file also records that cumulative variation only depends on the function on 
 Any two lower (resp. upper) bounds of `s` give the same cumulative variation
 (`variationOnFromTo.eq_of_mem_lowerBounds`, `variationOnFromTo.eq_of_mem_upperBounds`).
 
-On the unit interval, the cumulative variation of a finite-length path has public API:
-`TauCeti.variationOnFromTo_one`, `TauCeti.continuous_variationOnFromTo`,
-`TauCeti.variationOnFromTo_mem_Icc`, `TauCeti.variationOnFromTo_image_eq_Icc` and the factorization
-`TauCeti.exists_lipschitz_factor`.
 Cumulative variation on a subsingleton set vanishes (`variationOnFromTo.eq_zero_of_subsingleton`),
 and on `Icc a b` the cumulative variation from `a` to `b` is the total variation
 (`variationOnFromTo.eq_toReal_eVariationOn_Icc`).
+
+On the unit interval, the cumulative variation of a finite-length path has public API:
+`TauCeti.variationOnFromTo_one`, `TauCeti.continuous_variationOnFromTo`,
+`TauCeti.variationOnFromTo_mem_Icc`, `TauCeti.variationOnFromTo_image_eq_Icc` and the factorization
+`TauCeti.exists_lipschitzOnWith_one_comp_variationOnFromTo_eq_unitInterval`.
 
 For real-parameter curves, adding the parameter to cumulative variation gives the strictly
 increasing variation clock `t ↦ variationOnFromTo γ s a t + (t - a)`
@@ -435,21 +436,21 @@ open scoped unitInterval
 
 section UnitIntervalVariation
 
-variable {M : Type*} [MetricSpace M]
+variable {M : Type*} [PseudoEMetricSpace M]
 
 /-- A finite-length path has locally bounded variation on the unit interval. -/
-private lemma locallyBoundedVariationOn_of_eVariationOn_lt_top {M : Type*} [MetricSpace M]
-    {p : C(I, M)} (hfin : eVariationOn p univ < ⊤) : LocallyBoundedVariationOn p univ :=
-  (show BoundedVariationOn p univ from ne_of_lt hfin).locallyBoundedVariationOn
+private lemma locallyBoundedVariationOn_of_eVariationOn_lt_top {f : I → M}
+    (hfin : eVariationOn f univ < ⊤) : LocallyBoundedVariationOn f univ :=
+  (show BoundedVariationOn f univ from ne_of_lt hfin).locallyBoundedVariationOn
 
 /-- The cumulative variation of a finite-length path at `1` equals its total length. -/
-theorem variationOnFromTo_one {p : C(I, M)} (hfin : eVariationOn p univ < ⊤) :
-    variationOnFromTo p univ 0 1 = (eVariationOn p univ).toReal := by
+theorem variationOnFromTo_one {f : I → M} (hfin : eVariationOn f univ < ⊤) :
+    variationOnFromTo f univ 0 1 = (eVariationOn f univ).toReal := by
   have h01 : (0 : I) ≤ 1 := by simp
-  have htop : eVariationOn p univ ≠ ⊤ := ne_of_lt hfin
-  have hL : eVariationOn p univ = ENNReal.ofReal (eVariationOn p univ).toReal :=
+  have htop : eVariationOn f univ ≠ ⊤ := ne_of_lt hfin
+  have hL : eVariationOn f univ = ENNReal.ofReal (eVariationOn f univ).toReal :=
     (ENNReal.ofReal_toReal htop).symm
-  rw [variationOnFromTo.eq_of_le p univ h01, unitInterval.univ_eq_Icc.symm, inter_univ, hL,
+  rw [variationOnFromTo.eq_of_le f univ h01, unitInterval.univ_eq_Icc.symm, inter_univ, hL,
     ENNReal.toReal_ofReal ENNReal.toReal_nonneg]
 
 /-- The cumulative variation of a finite-length path is continuous on the unit interval. -/
@@ -463,21 +464,21 @@ theorem continuous_variationOnFromTo {p : C(I, M)} (hfin : eVariationOn p univ <
 
 /-- The cumulative variation of a finite-length path takes values between zero and its total
 length. -/
-theorem variationOnFromTo_mem_Icc {p : C(I, M)} (hfin : eVariationOn p univ < ⊤) (t : I) :
-    variationOnFromTo p univ 0 t ∈ Icc 0 (eVariationOn p univ).toReal := by
+theorem variationOnFromTo_mem_Icc {f : I → M} (hfin : eVariationOn f univ < ⊤) (t : I) :
+    variationOnFromTo f univ 0 t ∈ Icc 0 (eVariationOn f univ).toReal := by
   have hlbv := locallyBoundedVariationOn_of_eVariationOn_lt_top hfin
-  have hv0 : variationOnFromTo p univ 0 0 = 0 := variationOnFromTo.self p univ 0
-  have hv1 : variationOnFromTo p univ 0 1 = (eVariationOn p univ).toReal :=
+  have hv0 : variationOnFromTo f univ 0 0 = 0 := variationOnFromTo.self f univ 0
+  have hv1 : variationOnFromTo f univ 0 1 = (eVariationOn f univ).toReal :=
     variationOnFromTo_one hfin
-  have hvmono : MonotoneOn (variationOnFromTo p univ 0) univ :=
+  have hvmono : MonotoneOn (variationOnFromTo f univ 0) univ :=
     variationOnFromTo.monotoneOn hlbv (mem_univ 0)
   constructor
-  · calc (0 : ℝ) = variationOnFromTo p univ 0 0 := hv0.symm
-      _ ≤ variationOnFromTo p univ 0 t :=
+  · calc (0 : ℝ) = variationOnFromTo f univ 0 0 := hv0.symm
+      _ ≤ variationOnFromTo f univ 0 t :=
         hvmono (mem_univ 0) (mem_univ t) unitInterval.nonneg'
-  · calc variationOnFromTo p univ 0 t ≤ variationOnFromTo p univ 0 1 :=
+  · calc variationOnFromTo f univ 0 t ≤ variationOnFromTo f univ 0 1 :=
         hvmono (mem_univ t) (mem_univ 1) unitInterval.le_one'
-      _ = (eVariationOn p univ).toReal := hv1
+      _ = (eVariationOn f univ).toReal := hv1
 
 /-- The range of the cumulative variation of a finite-length path is the interval from zero to
 its total length. -/
@@ -500,8 +501,15 @@ theorem variationOnFromTo_image_eq_Icc {p : C(I, M)} (hfin : eVariationOn p univ
     have := hsub hu
     rwa [unitInterval.univ_eq_Icc.symm] at this
 
+end UnitIntervalVariation
+
+section UnitIntervalVariationMetric
+
+variable {M : Type*} [MetricSpace M]
+
 /-- A finite-length path factors through its cumulative variation by a `1`-Lipschitz map. -/
-theorem exists_lipschitz_factor {p : C(I, M)} (hfin : eVariationOn p univ < ⊤) :
+theorem exists_lipschitzOnWith_one_comp_variationOnFromTo_eq_unitInterval {p : C(I, M)}
+    (hfin : eVariationOn p univ < ⊤) :
     ∃ g : ℝ → M,
       LipschitzOnWith 1 g (Icc 0 (eVariationOn p univ).toReal) ∧
       g 0 = p 0 ∧ g (eVariationOn p univ).toReal = p 1 ∧
@@ -528,6 +536,6 @@ theorem exists_lipschitz_factor {p : C(I, M)} (hfin : eVariationOn p univ < ⊤)
   intro t
   exact hgEq (mem_univ t)
 
-end UnitIntervalVariation
+end UnitIntervalVariationMetric
 
 end TauCeti

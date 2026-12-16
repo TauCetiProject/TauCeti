@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import Mathlib.Topology.ContinuousMap.Compact
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.SmoothPolygon
-public import TauCeti.Topology.Homotopy.Homotopic.With
+import TauCeti.Topology.Homotopy.Homotopic.With
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Segment.Homotopy
 import TauCeti.Geometry.Manifold.Riemannian.PiecewisePath
 import TauCeti.Topology.Circle.AddCircle

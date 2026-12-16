@@ -5,13 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.SampledSmoothApproximation
-public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Segment.Homotopy
-public import TauCeti.Geometry.Manifold.Riemannian.EVariationComparison
+import TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.SampledSmoothApproximation
+import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Segment.Homotopy
 public import TauCeti.Topology.MappingSpace.FreeLoop.Length
-public import TauCeti.Topology.MetricSpace.Lipschitz.ArzelaAscoli
-public import TauCeti.Topology.MetricSpace.Lipschitz.Limit
-public import TauCeti.Topology.Homotopy.Homotopic.With
+import TauCeti.Topology.ContinuousMap.Ascoli
+import TauCeti.Topology.MetricSpace.Lipschitz.Limit
+import TauCeti.Topology.Homotopy.Homotopic.With
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+public import Mathlib.Geometry.Manifold.IsManifold.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.Length
 import TauCeti.Geometry.Manifold.Instances.Sphere
 
@@ -31,7 +33,7 @@ a loop of minimal length. The argument is:
 * a minimizing sequence is replaced, inside its free homotopy class, by Lipschitz loops with
   bounded Lipschitz constant
   (`TauCeti.exists_lipschitzOnWith_joined_mkLoop_of_eVariationOn_lt_top`);
-* Arzelà–Ascoli (`TauCeti.exists_tendsto_subseq_of_lipschitzWith`) extracts a convergent
+* Arzelà–Ascoli (`TauCeti.exists_tendsto_subseq_of_lipschitzWith_of_tendsto`) extracts a convergent
   subsequence in `C(I, M)`;
 * the limit stays in the free homotopy class because uniformly close loops are homotopic through
   short geodesics (`TauCeti.Manifold.exists_pos_forall_homotopic_of_edist_lt`);
@@ -46,8 +48,8 @@ interval, and its total variation on each subinterval `[s, t]` is exactly `L * (
 * `TauCeti.Manifold.exists_length_minimizer_mem_pathComponent`: existence of a length minimizer in
   `pathComponent γ₀`, with finite length `L`, `L`-Lipschitz regularity, and subinterval variation
   equal to `L * (t - s)`.
-* `TauCeti.Manifold.exists_finiteLength_mem_pathComponent`: every free loop is homotopic to a loop
-  of finite length.
+* `TauCeti.Manifold.exists_mem_pathComponent_freeLoopLength_lt_top`: every free loop is homotopic
+  to a loop of finite length.
 
 ## References
 
@@ -64,34 +66,6 @@ open scoped ENNReal NNReal unitInterval Topology ContDiff Manifold
 namespace TauCeti.Manifold
 
 /-! ### Finite-length representatives -/
-
-section FiniteLength
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {H : Type*} [TopologicalSpace H] {IM : ModelWithCorners ℝ E H} [IM.Boundaryless]
-  {M : Type*} [MetricSpace M] [ChartedSpace H M] [IsManifold IM ∞ M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace IM x)]
-  [IsContMDiffRiemannianBundle IM ∞ E (fun x : M ↦ TangentSpace IM x)]
-  [IsRiemannianManifold IM M]
-
-end FiniteLength
-
-/-- Every free loop is homotopic to a smooth loop, hence its path component contains a loop of
-finite length. -/
-lemma exists_finiteLength_mem_pathComponent
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-    {H : Type*} [TopologicalSpace H] {IM : ModelWithCorners ℝ E H} [IM.Boundaryless]
-    {M : Type*} [MetricSpace M] [CompactSpace M] [ChartedSpace H M] [IsManifold IM ∞ M]
-    [RiemannianBundle (fun x : M ↦ TangentSpace IM x)]
-    [IsContMDiffRiemannianBundle IM ∞ E (fun x : M ↦ TangentSpace IM x)]
-    [IsRiemannianManifold IM M]
-    (γ₀ : C(Circle, M)) :
-    ∃ γ ∈ pathComponent γ₀, freeLoopLength γ < ⊤ := by
-  let : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace IM x) :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := IM) (n := ∞)
-  obtain ⟨γ, hγ, hj⟩ := exists_smooth_loop_joined («I» := IM) (M := M) γ₀
-  exact ⟨γ, mem_pathComponent_iff.mpr hj,
-    freeLoopLength_lt_top_of_contMDiff (hγ.of_le (by simp))⟩
 
 section MinimalLengths
 
@@ -110,7 +84,7 @@ private lemma toReal_mem_finiteLoopLengths {γ₀ δ : C(Circle, M)}
   have hclosed : (δ.comp TauCeti.unitToCircle) 0 = (δ.comp TauCeti.unitToCircle) 1 := by
     simp
   refine ⟨ENNReal.toReal_nonneg, δ.comp TauCeti.unitToCircle, hclosed, ?_, ?_⟩
-  · rw [mkLoop_comp_self]
+  · rw [mkLoop_of_comp_unitToCircle]
     exact hδ
   · have hδfin' : eVariationOn (δ.comp TauCeti.unitToCircle) univ ≠ ⊤ := by
       simpa only [freeLoopLength_def] using hδfin
@@ -151,25 +125,19 @@ private lemma exists_length_sequence_of_approx {γ₀ : C(Circle, M)} {L : ℝ}
     (hL_le : ∀ x ∈ finiteLoopLengths γ₀, L ≤ x)
     (happrox : ∀ n : ℕ, ∃ x ∈ finiteLoopLengths γ₀, x < L + 1 / ((n : ℝ) + 1)) :
     ∃ (l : ℕ → ℝ) (p : ℕ → C(I, M)) (hp : ∀ n, p n 0 = p n 1),
-      Tendsto l atTop (𝓝 L) ∧ (∀ n, 0 ≤ l n) ∧ (∀ n, l n ≤ L + 1) ∧
+      Tendsto l atTop (𝓝 L) ∧ (∀ n, 0 ≤ l n) ∧
       (∀ n, eVariationOn (p n) univ = ENNReal.ofReal (l n)) ∧
       (∀ n, mkLoop (p n) (hp n) ∈ pathComponent γ₀) := by
   choose x hxmem hxlt using happrox
   choose p hp hpmem hplen using fun n => (hxmem n).2
   have hlge : ∀ n, L ≤ x n := fun n => hL_le (x n) (hxmem n)
   have hl_nonneg : ∀ n, 0 ≤ x n := fun n => (hxmem n).1
-  have hl_bdd : ∀ n, x n ≤ L + 1 := by
-    intro n
-    have h1 : (1 : ℝ) / ((n : ℝ) + 1) ≤ 1 := by
-      rw [div_le_one (by positivity)]
-      linarith
-    linarith [hxlt n]
   have hl_tendsto : Tendsto x atTop (𝓝 L) := by
     have hupper : Tendsto (fun n : ℕ => L + 1 / ((n : ℝ) + 1)) atTop (𝓝 L) := by
       simpa using (tendsto_const_nhds (x := L)).add tendsto_one_div_add_atTop_nhds_zero_nat
     exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hupper hlge
       (fun n => (hxlt n).le)
-  exact ⟨x, p, hp, hl_tendsto, hl_nonneg, hl_bdd, hplen, hpmem⟩
+  exact ⟨x, p, hp, hl_tendsto, hl_nonneg, hplen, hpmem⟩
 
 /-- Given a sequence of closed paths of lengths `l n` in a free homotopy class, there is a
 sequence of closed paths in the same class that are `l n`-Lipschitz, joined to the originals in
@@ -212,28 +180,36 @@ end MinimalLengths
 
 section Minimizer
 
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {IM : ModelWithCorners ℝ E H} [IM.Boundaryless]
+  {M : Type*} [MetricSpace M] [CompactSpace M] [ChartedSpace H M] [IsManifold IM ∞ M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace IM x)]
+  [IsContMDiffRiemannianBundle IM ∞ E (fun x : M ↦ TangentSpace IM x)]
+  [IsRiemannianManifold IM M]
+
+include E H IM
+
+/-- Every free loop is homotopic to a smooth loop, hence its path component contains a loop of
+finite length. -/
+lemma exists_mem_pathComponent_freeLoopLength_lt_top
+    (γ₀ : C(Circle, M)) :
+    ∃ γ ∈ pathComponent γ₀, freeLoopLength γ < ⊤ := by
+  let : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace IM x) :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := IM) (n := ∞)
+  obtain ⟨γ, hγ, hj⟩ := exists_smooth_loop_joined («I» := IM) (M := M) γ₀
+  exact ⟨γ, mem_pathComponent_iff.mpr hj,
+    freeLoopLength_lt_top_of_contMDiff (hγ.of_le (by simp))⟩
+
 /-- The path component of `γ₀` contains a loop of finite length, so there is a finite length in
 `finiteLoopLengths γ₀`. -/
 private lemma finiteLoopLengths_nonempty
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-    {H : Type*} [TopologicalSpace H] {IM : ModelWithCorners ℝ E H} [IM.Boundaryless]
-    {M : Type*} [MetricSpace M] [CompactSpace M] [ChartedSpace H M] [IsManifold IM ∞ M]
-    [RiemannianBundle (fun x : M ↦ TangentSpace IM x)]
-    [IsContMDiffRiemannianBundle IM ∞ E (fun x : M ↦ TangentSpace IM x)]
-    [IsRiemannianManifold IM M]
     (γ₀ : C(Circle, M)) : (finiteLoopLengths γ₀).Nonempty := by
-  obtain ⟨γ, hγ_mem, hγ_fin⟩ := exists_finiteLength_mem_pathComponent (IM := IM) γ₀
+  obtain ⟨γ, hγ_mem, hγ_fin⟩ := exists_mem_pathComponent_freeLoopLength_lt_top (IM := IM) γ₀
   exact ⟨_, toReal_mem_finiteLoopLengths hγ_mem (ne_of_lt hγ_fin)⟩
 
 /-- The infimum `L` of the finite loop lengths in the path component is a lower bound for those
 lengths, and finite lengths approach `L` from above. -/
 private lemma exists_sInf_finiteLoopLengths
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-    {H : Type*} [TopologicalSpace H] {IM : ModelWithCorners ℝ E H} [IM.Boundaryless]
-    {M : Type*} [MetricSpace M] [CompactSpace M] [ChartedSpace H M] [IsManifold IM ∞ M]
-    [RiemannianBundle (fun x : M ↦ TangentSpace IM x)]
-    [IsContMDiffRiemannianBundle IM ∞ E (fun x : M ↦ TangentSpace IM x)]
-    [IsRiemannianManifold IM M]
     (γ₀ : C(Circle, M)) :
     ∃ L : ℝ, 0 ≤ L ∧
       (∀ x ∈ finiteLoopLengths γ₀, L ≤ x) ∧
@@ -251,12 +227,6 @@ private lemma exists_sInf_finiteLoopLengths
 
 /-- A uniform limit of loops in a free homotopy class lies in that class. -/
 private lemma mem_pathComponent_of_tendsto_uniformly
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-    {H : Type*} [TopologicalSpace H] {IM : ModelWithCorners ℝ E H} [IM.Boundaryless]
-    {M : Type*} [MetricSpace M] [CompactSpace M] [ChartedSpace H M] [IsManifold IM ∞ M]
-    [RiemannianBundle (fun x : M ↦ TangentSpace IM x)]
-    [IsContMDiffRiemannianBundle IM ∞ E (fun x : M ↦ TangentSpace IM x)]
-    [IsRiemannianManifold IM M]
     {γ₀ : C(Circle, M)} {q : ℕ → C(I, M)} {qlim : C(I, M)} {φ : ℕ → ℕ}
     (hconv : Tendsto (q ∘ φ) atTop (𝓝 qlim))
     (hq_closed : ∀ n, q n 0 = q n 1) (hcl : qlim 0 = qlim 1)
@@ -288,12 +258,6 @@ private lemma mem_pathComponent_of_tendsto_uniformly
 uniformly convergent subsequence whose limit is closed, stays in the free homotopy class, is
 `L`-Lipschitz, and has length at most `L`. -/
 private lemma exists_limit_loop
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-    {H : Type*} [TopologicalSpace H] {IM : ModelWithCorners ℝ E H} [IM.Boundaryless]
-    {M : Type*} [MetricSpace M] [CompactSpace M] [ChartedSpace H M] [IsManifold IM ∞ M]
-    [RiemannianBundle (fun x : M ↦ TangentSpace IM x)]
-    [IsContMDiffRiemannianBundle IM ∞ E (fun x : M ↦ TangentSpace IM x)]
-    [IsRiemannianManifold IM M]
     (γ₀ : C(Circle, M))
     {L : ℝ} (hL : 0 ≤ L) {l : ℕ → ℝ} (hl : ∀ n, 0 ≤ l n) {q : ℕ → C(I, M)}
     (hq_closed : ∀ n, q n 0 = q n 1)
@@ -308,8 +272,9 @@ private lemma exists_limit_loop
   obtain ⟨φ, qlim, -, hconv, hlφ⟩ :=
     exists_tendsto_subseq_of_lipschitzWith_of_tendsto hl hl_tendsto
       (fun n => lipschitzOnWith_univ.mp (hq_lip n))
-  have hcl := apply_eq_of_tendsto_of_forall_eq hconv (a := (0 : I)) (b := (1 : I))
-    (fun k => hq_closed (φ k))
+  have hcl : qlim 0 = qlim 1 :=
+    (isClosed_eq (continuous_eval_const (0 : I)) (continuous_eval_const (1 : I))).mem_of_tendsto
+      hconv (Eventually.of_forall fun k => hq_closed (φ k))
   refine ⟨qlim, hcl,
     mem_pathComponent_of_tendsto_uniformly (IM := IM) hconv hq_closed hcl hq_mem, ?_, ?_⟩
   · have hle : eVariationOn qlim univ ≤
@@ -332,12 +297,6 @@ the finite lengths in the path component of `γ₀`, together with `l n`-Lipschi
 in that path component whose lengths are at most `l n`. Moreover, every finite length in the path
 component is at least `L`. -/
 private lemma exists_lipschitz_sequence
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-    {H : Type*} [TopologicalSpace H] {IM : ModelWithCorners ℝ E H} [IM.Boundaryless]
-    {M : Type*} [MetricSpace M] [CompactSpace M] [ChartedSpace H M] [IsManifold IM ∞ M]
-    [RiemannianBundle (fun x : M ↦ TangentSpace IM x)]
-    [IsContMDiffRiemannianBundle IM ∞ E (fun x : M ↦ TangentSpace IM x)]
-    [IsRiemannianManifold IM M]
     (γ₀ : C(Circle, M)) :
     ∃ (L : ℝ) (hL : 0 ≤ L) (l : ℕ → ℝ) (hl : ∀ n, 0 ≤ l n) (q : ℕ → C(I, M))
       (hq_closed : ∀ n, q n 0 = q n 1),
@@ -347,7 +306,7 @@ private lemma exists_lipschitz_sequence
       (∀ n, mkLoop (q n) (hq_closed n) ∈ pathComponent γ₀) ∧
       (∀ δ ∈ pathComponent γ₀, freeLoopLength δ ≠ ⊤ → L ≤ (freeLoopLength δ).toReal) := by
   obtain ⟨L, hL, hL_le, happrox⟩ := exists_sInf_finiteLoopLengths (IM := IM) γ₀
-  obtain ⟨l, p, hp, hl_tendsto, hl_nonneg, _, hplen, hpmem⟩ :=
+  obtain ⟨l, p, hp, hl_tendsto, hl_nonneg, hplen, hpmem⟩ :=
     exists_length_sequence_of_approx hL_le happrox
   obtain ⟨q, hq_closed, hq_len, hq_lip, hq_mem⟩ :=
     exists_lipschitzOnWith_mkLoop_mem_pathComponent_sequence hl_nonneg p hp hplen hpmem
@@ -359,12 +318,6 @@ private lemma exists_lipschitz_sequence
 and such that `L` is a lower bound for all finite lengths in the path component,
 Arzelà–Ascoli produces a limit loop of minimal length `L` which is `L`-Lipschitz. -/
 private lemma exists_minimizer_of_lipschitz_sequence
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-    {H : Type*} [TopologicalSpace H] {IM : ModelWithCorners ℝ E H} [IM.Boundaryless]
-    {M : Type*} [MetricSpace M] [CompactSpace M] [ChartedSpace H M] [IsManifold IM ∞ M]
-    [RiemannianBundle (fun x : M ↦ TangentSpace IM x)]
-    [IsContMDiffRiemannianBundle IM ∞ E (fun x : M ↦ TangentSpace IM x)]
-    [IsRiemannianManifold IM M]
     (γ₀ : C(Circle, M))
     {L : ℝ} (hL : 0 ≤ L) {l : ℕ → ℝ} (hl : ∀ n, 0 ≤ l n) {q : ℕ → C(I, M)}
     (hq_closed : ∀ n, q n 0 = q n 1)
@@ -401,12 +354,6 @@ of `γ₀` in the free loop space contains a loop `γ` of minimal length. Moreov
 is a finite real number `L ≥ 0`, the unit-interval representative of `γ` is `L`-Lipschitz, and its
 total variation on every subinterval `[s, t]` is exactly `L * (t - s)`. -/
 theorem exists_length_minimizer_mem_pathComponent
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-    {H : Type*} [TopologicalSpace H] {IM : ModelWithCorners ℝ E H} [IM.Boundaryless]
-    {M : Type*} [MetricSpace M] [CompactSpace M] [ChartedSpace H M] [IsManifold IM ∞ M]
-    [RiemannianBundle (fun x : M ↦ TangentSpace IM x)]
-    [IsContMDiffRiemannianBundle IM ∞ E (fun x : M ↦ TangentSpace IM x)]
-    [IsRiemannianManifold IM M]
     (γ₀ : C(Circle, M)) :
     ∃ γ ∈ pathComponent γ₀, ∃ L : ℝ, ∃ hL : 0 ≤ L,
       freeLoopLength γ = ENNReal.ofReal L ∧

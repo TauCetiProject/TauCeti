@@ -13,9 +13,8 @@ public import Mathlib.Topology.Order.OrderClosed
 # Limits of Lipschitz maps
 
 A limit in `C(X, M)` (compact-open topology) of maps that are `l i`-Lipschitz with `l i → L` is
-`L`-Lipschitz. If the maps in a convergent family agree at two points, then so does the limit.
-These statements use only pointwise convergence of the evaluations, not uniform convergence; the
-hypotheses are stated for a general filter.
+`L`-Lipschitz. The proof uses pointwise convergence of the evaluations; the hypothesis is
+convergence in `C(X, M)` for a general filter.
 -/
 
 public section
@@ -44,19 +43,5 @@ theorem lipschitzWith_of_tendsto {ι X M : Type*} [PseudoMetricSpace X] [PseudoM
   refine le_of_tendsto_of_tendsto hleft hright (Eventually.of_forall fun i => ?_)
   have h := (hq_lip i).dist_le_mul x y
   simpa only [NNReal.coe_mk] using h
-
-/-- If a family of maps converges in `C(X, M)` (compact-open topology) and its members agree at two
-points, then the limit has the same value at the two points. -/
-theorem apply_eq_of_tendsto_of_forall_eq {ι X M : Type*} [TopologicalSpace X]
-    [TopologicalSpace M] [T2Space M] {F : Filter ι} [NeBot F] {q : ι → C(X, M)}
-    {qlim : C(X, M)} {a b : X} (hconv : Tendsto q F (𝓝 qlim))
-    (hq_eq : ∀ i, q i a = q i b) : qlim a = qlim b := by
-  have hevala : Tendsto (fun i => q i a) F (𝓝 (qlim a)) :=
-    ((continuous_eval_const a).tendsto qlim).comp hconv
-  have hevalb : Tendsto (fun i => q i b) F (𝓝 (qlim b)) :=
-    ((continuous_eval_const b).tendsto qlim).comp hconv
-  have heq : (fun i => q i a) = (fun i => q i b) := funext hq_eq
-  rw [heq] at hevala
-  exact tendsto_nhds_unique hevala hevalb
 
 end TauCeti

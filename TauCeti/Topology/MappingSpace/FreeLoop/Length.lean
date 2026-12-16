@@ -8,8 +8,6 @@ module
 public import TauCeti.Topology.EMetricSpace.VariationOnFromTo
 public import TauCeti.Topology.EMetricSpace.BoundedVariation
 public import TauCeti.Topology.MappingSpace.FreeLoop.Basic
-public import TauCeti.Topology.Homotopy.Homotopic.With
-public import Mathlib.Topology.ContinuousMap.Compact
 public import Mathlib.Topology.MetricSpace.Lipschitz
 public import Mathlib.Topology.EMetricSpace.BoundedVariation
 
@@ -21,7 +19,7 @@ representative and proves that a closed path of finite length is joined, in the 
 to an `L`-Lipschitz closed path in the same free homotopy class, where `L` is the length of the
 original path. The construction uses the cumulative variation function of the path and the
 factorization of a bounded-variation curve through its cumulative variation
-(`TauCeti.LocallyBoundedVariationOn.exists_lipschitzOnWith_comp_variationOnFromTo_eqOn`).
+(`LocallyBoundedVariationOn.exists_lipschitzOnWith_comp_variationOnFromTo_eqOn`).
 
 ## Main definitions
 
@@ -147,12 +145,8 @@ private lemma continuous_homotopyFun {p : C(I, M)} (hfin : eVariationOn p univ <
     have hLt1 : (eVariationOn p univ).toReal * (t : ℝ) ≤ (eVariationOn p univ).toReal := by
       nlinarith [hLnonneg, ht0, ht1]
     constructor <;> nlinarith [hLt0, hLt1, hvt.1, hvt.2, hs0, hs1]
-  have hHcont : Continuous fun z : I × I =>
-      g ((1 - (z.1 : ℝ)) * ((eVariationOn p univ).toReal * (z.2 : ℝ)) +
-        (z.1 : ℝ) * variationOnFromTo p univ 0 z.2) := by
-    have h := hgLip.continuousOn.comp_continuous hAcont hAmaps
-    simpa [Function.comp_def] using h
-  exact hHcont
+  have h := hgLip.continuousOn.comp_continuous hAcont hAmaps
+  simpa [Function.comp_def] using h
 
 /-- The path obtained by scaling an arclength factor is homotopic to the original closed path
 through closed paths. -/
@@ -218,7 +212,8 @@ theorem exists_lipschitzOnWith_joined_mkLoop_of_eVariationOn_lt_top {p : C(I, M)
       LipschitzOnWith
         (NNReal.mk (eVariationOn p univ).toReal ENNReal.toReal_nonneg) q univ ∧
       Joined (mkLoop q hq) (mkLoop p hp) := by
-  obtain ⟨g, hgLip, hg0, hgL, hgEq⟩ := exists_lipschitz_factor hfin
+  obtain ⟨g, hgLip, hg0, hgL, hgEq⟩ :=
+    exists_lipschitzOnWith_one_comp_variationOnFromTo_eq_unitInterval hfin
   obtain ⟨q, hq_closed, hq_lip, hq_eq⟩ :=
     exists_lipschitz_reparam_of_factor hp hgLip hg0 hgL
   have hhom := homotopicWith_of_factor hp hfin hgLip hg0 hgL hgEq q hq_eq
