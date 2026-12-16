@@ -29,8 +29,9 @@ file shows that the charges alone determine `Z`.
   every disc missing `Z'` (`TauCeti.PositiveCohomologyAssignment.subset_iff_forall_charge_eq_zero`).
 * **Uniqueness.** Two positive cohomology assignments to closed sets `Z` and `Z'` of locally finite
   area which give the same charge to every disc with compact preimages of `Z` and of `Z'` have the
-  same support (`TauCeti.PositiveCohomologyAssignment.eq_of_forall_charge_eq`); assignments to the
-  same set with the same charges are equal (`TauCeti.PositiveCohomologyAssignment.ext`).
+  same support (`TauCeti.PositiveCohomologyAssignment.support_eq_of_forall_charge_eq`);
+  assignments to the same set with the same charges are equal
+  (`TauCeti.PositiveCohomologyAssignment.ext`).
 
 **Zero-charge limits.** The limit zero charges of a family of functions `α k : Y → ℂ`, or of
 sections of a complex line bundle, which is a zero-charge limit with support `Z`
@@ -54,8 +55,8 @@ set, and two supports of locally finite area with positive limit zero charges co
   of `Z` are the points near which some disc has nonzero charge.
 * `TauCeti.PositiveCohomologyAssignment.subset_iff_forall_charge_eq_zero`: `Z ⊆ Z'` exactly when
   the discs missing `Z'` have charge zero.
-* `TauCeti.PositiveCohomologyAssignment.eq_of_forall_charge_eq`: assignments with the same charges
-  have the same support.
+* `TauCeti.PositiveCohomologyAssignment.support_eq_of_forall_charge_eq`: assignments with the
+  same charges have the same support.
 * `TauCeti.IsZeroChargeLimit.subset_of_eventually_ne_zero`,
   `TauCeti.IsZeroChargeLimit.eq_of_isZeroChargeLimit`,
   `TauCeti.IsSectionZeroChargeLimit.subset_of_eventually_ne_zero`,
@@ -138,7 +139,7 @@ their points as in
 `TauCeti.PositiveCohomologyAssignment.mem_iff_forall_mem_nhds_exists_charge_ne_zero`. If `A` and
 `A'` give the same charge to every disc with compact preimages of `Z` and of `Z'`, then
 `Z = Z'`. -/
-theorem eq_of_forall_charge_eq (hE : 4 ≤ finrank ℝ E) (hZc : IsClosed Z)
+theorem support_eq_of_forall_charge_eq (hE : 4 ≤ finrank ℝ E) (hZc : IsClosed Z)
     (hZ : ∀ y ∈ Z, ∃ U ∈ 𝓝 y, μH[2] (extChartAt I y '' (Z ∩ U)) ≠ ⊤) {Z' : Set Y}
     (A' : PositiveCohomologyAssignment J Z') (hZ'c : IsClosed Z')
     (hZ' : ∀ y ∈ Z', ∃ U ∈ 𝓝 y, μH[2] (extChartAt I y '' (Z' ∩ U)) ≠ ⊤)
