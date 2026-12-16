@@ -133,6 +133,13 @@ theorem germAtZero_restrictRatFuncPlane (r : RatFunc ℂ) :
   rw [← hr, cast_toChartGerm, germAtZero_apply, meromorphicGerms.mk_eq_mk_iff]
   exact .of_forall fun z ↦ by simp [finitePart_def, OnePoint.chartAt_coe]
 
+/-- Restricting a rational function to `ℂ` and taking its germ at `0` agrees with
+`meromorphicGerms.ofRatFunc 0`. -/
+@[simp]
+theorem germAtZero_comp_restrictRatFuncPlane :
+    germAtZero.comp restrictRatFuncPlane = meromorphicGerms.ofRatFunc 0 :=
+  AlgHom.ext germAtZero_restrictRatFuncPlane
+
 /-! ### Rescaling, rational functions, and germs on `ℙ¹ \ {0}` -/
 
 /-- Identification of meromorphic functions on `OnePoint.complZero ℂ` with meromorphic functions
@@ -181,13 +188,14 @@ theorem complZeroEquivPlane_rescaleComplZero (q : ℂˣ) (f : MeromorphicFunctio
   simp [rescaleComplZero]
 
 @[simp]
-theorem rescaleComplZero_apply_units (q : ℂˣ) (f : MeromorphicFunction (complZero ℂ)) (z : ℂˣ) :
+theorem rescaleComplZero_apply_unitsToComplZero (q : ℂˣ) (f : MeromorphicFunction (complZero ℂ))
+    (z : ℂˣ) :
     rescaleComplZero q f (unitsToComplZero z) = f (unitsToComplZero (q * z)) := by
   have hmul : (q : ℂ)⁻¹ * (z : ℂ)⁻¹ = (((q * z)⁻¹ : ℂˣ) : ℂ) := by simp [mul_comm]
   suffices f ((invChartDiffeomorph (⊤ : ℕ∞)).symm ((q : ℂ)⁻¹ * (z : ℂ)⁻¹)) =
       f (unitsToComplZero (q * z)) by
     simpa [-map_inv, rescaleComplZero]
-  rw [hmul, invChartDiffeomorph_symm_units, inv_inv]
+  rw [hmul, invChartDiffeomorph_symm_coe_units, inv_inv]
 
 /-- Rescaling on `OnePoint.complZero ℂ` fixes the value at infinity. -/
 @[simp]
@@ -202,10 +210,10 @@ theorem rescaleComplZero_symm (q : ℂˣ) :
 /-- Evaluating the inverse rescaling on `OnePoint.complZero ℂ` at a finite nonzero point `z`
 evaluates at `q⁻¹ * z`. -/
 @[simp]
-theorem rescaleComplZero_symm_apply_units (q : ℂˣ) (f : MeromorphicFunction (complZero ℂ))
-    (z : ℂˣ) :
+theorem rescaleComplZero_symm_apply_unitsToComplZero (q : ℂˣ)
+    (f : MeromorphicFunction (complZero ℂ)) (z : ℂˣ) :
     (rescaleComplZero q).symm f (unitsToComplZero z) = f (unitsToComplZero (q⁻¹ * z)) := by
-  rw [rescaleComplZero_symm, rescaleComplZero_apply_units]
+  rw [rescaleComplZero_symm, rescaleComplZero_apply_unitsToComplZero]
 
 /-- The inverse rescaling on `OnePoint.complZero ℂ` fixes the value at infinity. -/
 @[simp]
@@ -239,7 +247,8 @@ def restrictComplZeroToUnits : MeromorphicFunction (complZero ℂ) →ₐ[ℂ] M
 theorem restrictComplZeroToUnits_apply (f : MeromorphicFunction (complZero ℂ)) (z : ℂˣ) :
     restrictComplZeroToUnits f z = f (unitsToComplZero z) := by
   simp only [restrictComplZeroToUnits, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, comapInv_apply,
-    restrictPlaneToUnits_apply, complZeroEquivPlane_apply, invChartDiffeomorph_symm_units, inv_inv]
+    restrictPlaneToUnits_apply, complZeroEquivPlane_apply, invChartDiffeomorph_symm_coe_units,
+    inv_inv]
 
 @[simp]
 theorem restrictComplZeroToUnits_rescaleComplZero (q : ℂˣ) (f : MeromorphicFunction (complZero ℂ)) :
@@ -266,6 +275,13 @@ theorem germAtInfty_restrictRatFuncComplZero (r : RatFunc ℂ) :
   filter_upwards [(chartAt_inftyComplZero_symm_eventuallyEq (𝕜 := ℂ) (⊤ : ℕ∞)).filter_mono
     nhdsWithin_le_nhds] with w hw
   simp [finitePart_def, Function.comp_apply, hw, OnePoint.chartAt_infty]
+
+/-- Restricting a rational function to `ℙ¹ \ {0}` and taking its germ at `∞` agrees with
+`meromorphicGerms.ofRatFuncAtInfty`. -/
+@[simp]
+theorem germAtInfty_comp_restrictRatFuncComplZero :
+    germAtInfty.comp restrictRatFuncComplZero = meromorphicGerms.ofRatFuncAtInfty :=
+  AlgHom.ext germAtInfty_restrictRatFuncComplZero
 
 /-! ### Gluing over `ℂˣ` into `RatFunc ℂ` -/
 

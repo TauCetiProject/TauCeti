@@ -173,9 +173,7 @@ theorem horizontalAtZero_restrictRatFuncPlane {ι κ : Type*} [Fintype ι] [Fint
       B.map (meromorphicGerms.ofRatFunc 0) * H) :
     H.map (meromorphicGerms.rescale q) * (A.map restrictRatFuncPlane).map germAtZero =
       (B.map restrictRatFuncPlane).map germAtZero * H := by
-  have hc : germAtZero ∘ restrictRatFuncPlane = meromorphicGerms.ofRatFunc 0 :=
-    funext germAtZero_restrictRatFuncPlane
-  rwa [Matrix.map_map, Matrix.map_map, hc]
+  rwa [Matrix.map_map, Matrix.map_map, ← AlgHom.coe_comp, germAtZero_comp_restrictRatFuncPlane]
 
 /-- Restricting rational coefficients to the complement of zero preserves the horizontal equation
 at infinity. -/
@@ -186,9 +184,8 @@ theorem horizontalAtInfty_restrictRatFuncComplZero {ι κ : Type*} [Fintype ι] 
       B.map meromorphicGerms.ofRatFuncAtInfty * H) :
     H.map (meromorphicGerms.rescale q⁻¹) * (A.map restrictRatFuncComplZero).map germAtInfty =
       (B.map restrictRatFuncComplZero).map germAtInfty * H := by
-  have hc : germAtInfty ∘ restrictRatFuncComplZero = meromorphicGerms.ofRatFuncAtInfty :=
-    funext germAtInfty_restrictRatFuncComplZero
-  rwa [Matrix.map_map, Matrix.map_map, hc]
+  rwa [Matrix.map_map, Matrix.map_map, ← AlgHom.coe_comp,
+    germAtInfty_comp_restrictRatFuncComplZero]
 
 /-! ### Horizontal extension from `0` to `ℂ` -/
 
@@ -516,16 +513,14 @@ theorem existsUnique_ratFunc_of_extendHorizontal_restrict_eq {ι κ : Type*} [Fi
       (A.map restrictRatFuncComplZero) hAc (B.map restrictRatFuncComplZero) HInfty hHInfty' :=
     Matrix.ext fun i j ↦ (hij i j).exists.choose_spec.2
   have hH_germ : H.map (meromorphicGerms.ofRatFunc 0) = H₀ := by
-    have hc : germAtZero ∘ restrictRatFuncPlane = meromorphicGerms.ofRatFunc 0 :=
-      funext germAtZero_restrictRatFuncPlane
-    rw [← hc, ← Matrix.map_map, hH₀_ext]; exact map_germAtZero_extendHorizontalFromZero _ _ _ _ _ _
+    rw [← germAtZero_comp_restrictRatFuncPlane, AlgHom.coe_comp, ← Matrix.map_map, hH₀_ext]
+    exact map_germAtZero_extendHorizontalFromZero _ _ _ _ _ _
   refine ⟨H, ⟨hH_germ, ?_, Matrix.map_injective restrictRatFuncPlane.toRingHom.injective ?_⟩,
     fun H' ⟨h'0, _, _⟩ ↦
       Matrix.map_injective (meromorphicGerms.ofRatFunc (0 : ℂ)).toRingHom.injective
         (h'0.trans hH_germ.symm)⟩
-  · have hc : germAtInfty ∘ restrictRatFuncComplZero = meromorphicGerms.ofRatFuncAtInfty :=
-      funext germAtInfty_restrictRatFuncComplZero
-    rw [← hc, ← Matrix.map_map, hHInfty_ext]
+  · rw [← germAtInfty_comp_restrictRatFuncComplZero, AlgHom.coe_comp, ← Matrix.map_map,
+      hHInfty_ext]
     exact map_germAtInfty_extendHorizontalFromInfty _ _ _ _ _ _
   · have hmul := map_rescalePlane_extendHorizontalFromZero_mul hq (A.map restrictRatFuncPlane)
       (B.map restrictRatFuncPlane) hBp H₀ hH₀'

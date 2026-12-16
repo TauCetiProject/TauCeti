@@ -85,7 +85,7 @@ theorem invChartDiffeomorph_symm_zero (n : ℕ∞ω) :
   apply (invChartDiffeomorph n).injective; simp
 
 @[simp]
-theorem invChartDiffeomorph_symm_units (n : ℕ∞ω) (w : 𝕜ˣ) :
+theorem invChartDiffeomorph_symm_coe_units (n : ℕ∞ω) (w : 𝕜ˣ) :
     (invChartDiffeomorph n).symm (w : 𝕜) = unitsToComplZero w⁻¹ := by
   apply (invChartDiffeomorph n).injective; simp
 
