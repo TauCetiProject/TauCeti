@@ -118,7 +118,7 @@ theorem coeff_X_zero_pow_mul_X_one_pow (i j r m : ℕ) :
         (Finsupp.single 0 i + Finsupp.single 1 j) =
       if r = i ∧ m = j then 1 else 0 := by
   have h := coeff_prod_univ_X_pow (A := R) ![r, m] (Finsupp.single 0 i + Finsupp.single 1 j)
-  simp only [Finsupp.add_apply, Finsupp.single_apply] at h
+  simp only [add_apply, Finsupp.single_apply] at h
   simpa [Fin.prod_univ_two, Fin.forall_fin_two] using h
 
 /-- Every monomial of a homogeneous polynomial of degree `n` in two variables has degree `n`. -/
@@ -212,7 +212,7 @@ theorem coeff_inftyChart {φ : MvPolynomial (Fin 2) R} {n : ℕ} (hφ : φ.total
       simp
   · refine Finset.sum_eq_zero fun t ht ↦ ite_eq_right_iff.mpr fun h ↦ (hs ?_).elim
     have := (add_le_totalDegree_of_mem_support ht).trans hφ
-    rw [← h]
+    rw [h]
     simp
     omega
 
@@ -310,7 +310,7 @@ theorem aeval_pderiv_one_inftyChart (hφ : φ.totalDegree ≤ n) {x : L} (hx : x
   obtain ⟨m, hm⟩ := Nat.exists_eq_add_of_le ((add_le_totalDegree_of_mem_support hs).trans hφ)
   simp only [pderiv_monomial, aeval_monomial]
   rw [Finsupp.prod_fintype _ _ (by simp), Finsupp.prod_fintype _ _ (by simp)]
-  simp only [Fin.prod_univ_two, Finsupp.tsub_apply, Finsupp.add_apply, Finsupp.single_apply]
+  simp only [Fin.prod_univ_two, Finsupp.tsub_apply, add_apply, Finsupp.single_apply]
   simp only [Fin.isValue, zero_ne_one, one_ne_zero, ite_true, ite_false, Matrix.cons_val_zero,
     Matrix.cons_val_one, add_zero, zero_add, tsub_zero, map_mul, map_natCast]
   rcases Nat.eq_zero_or_eq_succ_pred (s 1) with h0 | hj

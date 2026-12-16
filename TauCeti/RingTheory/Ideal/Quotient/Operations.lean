@@ -317,8 +317,10 @@ theorem isAtom_map_mk_iff_covBy {I J : Ideal R} (h : J ≤ I) :
     IsAtom (I.map (Quotient.mk J)) ↔ J ⋖ I := by
   have hJ : comap (Quotient.mk J) ⊥ = J := by rw [← RingHom.ker_eq_comap_bot, mk_ker]
   -- Transport atoms along the correspondence between ideals of `R ⧸ J` and ideals above `J`.
-  have key := ((relIsoOfSurjective (Quotient.mk J) Quotient.mk_surjective).symm.isAtom_iff
-    ⟨I, hJ.le.trans h⟩).trans (Set.Ici.isAtom_iff (a := comap (Quotient.mk J) ⊥))
+  let e : Ideal (R ⧸ J) ≃o Set.Ici (comap (Quotient.mk J) ⊥) :=
+    relIsoOfSurjective (Quotient.mk J) Quotient.mk_surjective
+  have key := (e.symm.isAtom_iff ⟨I, hJ.le.trans h⟩).trans
+    (Set.Ici.isAtom_iff (a := comap (Quotient.mk J) ⊥))
   simp only [hJ] at key
   -- The inverse of the correspondence sends `I` to `I.map (Quotient.mk J)` by definition.
   exact key

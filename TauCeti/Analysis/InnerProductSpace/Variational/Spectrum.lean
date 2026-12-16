@@ -745,7 +745,7 @@ theorem exists_hilbertBasis_nat_monotone [CompleteSpace H] (hB : IsCoercive B)
       (B'.repr.map_eq_zero_iff.1 (lp.ext (funext fun x ↦ ?_)))
     have h := hsymm w (u x)
     rw [hweq, heq, hJu', real_inner_comm] at h
-    rw [HilbertBasis.repr_apply_apply, lp.coeFn_zero, Pi.zero_apply]
+    rw [HilbertBasis.repr_apply_apply, FunLike.coe_zero, Pi.zero_apply]
     exact (mul_eq_mul_right_iff.1 h.symm).resolve_left (by simpa using hne (e.symm x))
   refine ⟨b, kappa ∘ e, u ∘ e, he, TauCeti.tendsto_comp_atTop_of_finite_setOf_le hfin e.injective,
     fun k ↦ hpos (e k), fun k ↦ by rw [hb]; exact hJu' (e k), fun k v ↦ heq (e k) v, hiff,
