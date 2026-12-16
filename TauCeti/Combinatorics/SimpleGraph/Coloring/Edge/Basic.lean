@@ -23,15 +23,16 @@ It also records the colours present and missing at a vertex in an edge-colouring
 (`EdgeColoring.incidentColors`, `EdgeColoring.missingColors`): with more colours than the degree
 of `v`, some colour is missing at `v` (`EdgeColoring.missingColors_nonempty_of_degree_lt`), and at
 most one edge at `v` has a given colour
-(`EdgeColoring.subsingleton_neighborSet_colorClassSubgraph`). An edge-colouring by `Option C`
-records a partial edge-colouring by `C`, with `none` marking the uncoloured edges: if it never
-uses `none` it gives an edge-colouring by `C`
-(`EdgeColoring.edgeColorableWith_of_forall_ne_none`), and a vertex with fewer neighbours than
-colours misses some colour of `C` (`EdgeColoring.exists_some_mem_missingColors`). This part is
+(`EdgeColoring.subsingleton_neighborSet_colorClassSubgraph`). This part is
 adapted from the Vizing's-theorem stack of Mathlib pull requests
 [#43128](https://github.com/leanprover-community/mathlib4/pull/43128) and
 [#43130](https://github.com/leanprover-community/mathlib4/pull/43130) by Yiyang He and
 Daniel Raggi.
+
+An edge-colouring by `Option C` records a partial edge-colouring by `C`, with `none` marking the
+uncoloured edges: if it never uses `none` it gives an edge-colouring by `C`
+(`EdgeColoring.edgeColorableWith_of_forall_ne_none`), and a vertex with fewer neighbours than
+colours misses some colour of `C` (`EdgeColoring.exists_some_mem_missingColors`).
 -/
 
 public section
