@@ -1,0 +1,340 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Manifold.Sard.Transversality.Strata
+import TauCeti.Geometry.Manifold.ChartedSpace
+import TauCeti.Geometry.Manifold.MFDeriv.Opens
+import TauCeti.Geometry.Manifold.Morse.CriticalPoints
+
+/-!
+# Relative transversality through a retraction
+
+Let `e : P → V` be a map from a manifold to a finite-dimensional real vector space and `r : V → P`
+a retraction of it (`r ∘ e = id`) with surjective derivative on an open set `W`, as provided near
+the image of an embedding by a tubular neighbourhood. A map `h : Q → P` is perturbed along the
+family `s ↦ r (e (h q) + β q • s)`, where `β : Q → ℝ` is a nonnegative cutoff: the perturbation
+leaves `h` unchanged wherever `β` vanishes. If `h` is already transverse to a map `g : Z → P` at
+the zeros of `β`, the whole family is transverse to `g`, and the parametric transversality theorem
+makes a generic member transverse to `g`, while still agreeing with `h` on the zero set of `β`.
+This is the relative transversality theorem with an abstract retraction.
+
+## Main results
+
+* `TauCeti.range_mfderiv_retractFamily_sup_eq_top`: the family is transverse at a point `(q, s)`
+  where `r` is a submersion, provided that, if `β q = 0`, also `dβ_q = 0` and `h` is transverse
+  at `q`.
+* `TauCeti.isNullSet_setOf_exists_not_transverse_retractFamily`,
+  `TauCeti.dense_setOf_forall_transverse_retractFamily`: for a source without boundary, the
+  parameters giving a non-transverse member form a null set; the transverse ones are dense.
+* `TauCeti.isNullSet_setOf_exists_not_transverse_retractFamily_halfSpace`,
+  `TauCeti.dense_setOf_forall_transverse_retractFamily_halfSpace`: the same for a source modelled
+  on a half-space, stratum by stratum.
+
+## References
+
+* V. Guillemin, A. Pollack, *Differential Topology*, Prentice-Hall, 1974, Chapter 2, §3
+  (the extension theorem).
+* J. M. Lee, *Introduction to Smooth Manifolds*, 2nd ed., Graduate Texts in Mathematics 218,
+  Springer, 2013, Theorem 6.36 (transversality homotopy theorem).
+-/
+
+public section
+
+noncomputable section
+
+open Function Module Set Topology TopologicalSpace
+open scoped Manifold ContDiff
+
+namespace TauCeti
+
+variable {EQ HQ Q EP HP P EZ HZ Z V : Type*}
+  [NormedAddCommGroup EQ] [NormedSpace ℝ EQ] [TopologicalSpace HQ]
+  [NormedAddCommGroup EP] [NormedSpace ℝ EP] [TopologicalSpace HP]
+  [NormedAddCommGroup EZ] [NormedSpace ℝ EZ] [TopologicalSpace HZ]
+  [NormedAddCommGroup V] [NormedSpace ℝ V]
+  {IQ : ModelWithCorners ℝ EQ HQ} {IP : ModelWithCorners ℝ EP HP} {IZ : ModelWithCorners ℝ EZ HZ}
+  [TopologicalSpace Q] [ChartedSpace HQ Q] [TopologicalSpace P] [ChartedSpace HP P]
+  [TopologicalSpace Z] [ChartedSpace HZ Z]
+
+/-- **The retracted relative family is transverse.** Let `r : V → P` be a retraction of an
+embedding `e : P → V` (`r ∘ e = id`), let `h : Q → P` and `β : Q → ℝ`, and consider the family
+`(q, s) ↦ r (e (h q) + β q • s)` parametrized by an open subset `U` of `V`. At a point `(q, s)`
+where `r` has surjective derivative, the family is transverse to any map `g : Z → P` at `z`,
+provided that, if `β q = 0`, also `dβ_q = 0` and `h` is transverse to `g` at `q` and `z`. -/
+theorem range_mfderiv_retractFamily_sup_eq_top {e : P → V} {r : V → P} (hre : ∀ y, r (e y) = y)
+    {h : Q → P} {β : Q → ℝ} {U : Opens V} {g : Z → P} {q : Q} {s : U} {z : Z}
+    (hr : MDifferentiableAt 𝓘(ℝ, V) IP r (e (h q) + β q • (s : V)))
+    (hrs : Surjective (mfderiv 𝓘(ℝ, V) IP r (e (h q) + β q • (s : V))))
+    (he : MDifferentiableAt IP 𝓘(ℝ, V) e (h q)) (hh : MDifferentiableAt IQ IP h q)
+    (hβ : MDifferentiableAt IQ 𝓘(ℝ) β q)
+    (hzero : β q = 0 → mfderiv IQ 𝓘(ℝ) β q = 0 ∧
+      (mfderiv IQ IP h q).range ⊔
+        (((tangentSpaceCast IP (g z) (h q)).toContinuousLinearMap).comp
+          (mfderiv IZ IP g z)).range = ⊤) :
+    (mfderiv (IQ.prod 𝓘(ℝ, V)) IP (fun p : Q × U ↦ r (e (h p.1) + β p.1 • (p.2 : V)))
+        (q, s)).range ⊔
+      (((tangentSpaceCast IP (g z) (r (e (h q) + β q • (s : V)))).toContinuousLinearMap).comp
+        (mfderiv IZ IP g z)).range = ⊤ := by
+  set F : Q × U → P := fun p ↦ r (e (h p.1) + β p.1 • (p.2 : V))
+  have hF : MDifferentiableAt (IQ.prod 𝓘(ℝ, V)) IP F (q, s) :=
+    hr.comp (q, s) ((((he.comp q hh).comp (q, s) mdifferentiableAt_fst).add
+      ((hβ.comp (q, s) mdifferentiableAt_fst).smul
+        (((contMDiff_subtypeVal (n := 1)).mdifferentiableAt one_ne_zero).comp (q, s)
+          mdifferentiableAt_snd))))
+  by_cases hβq : β q = 0
+  · -- Along `Q`, the slice `q' ↦ r (e (h q') + β q' • s)` has the derivative of `h` at `q`.
+    obtain ⟨hdβ, htr⟩ := hzero hβq
+    have hslice : MDifferentiableAt IQ (IQ.prod 𝓘(ℝ, V)) (fun q' : Q ↦ (q', s)) q :=
+      mdifferentiableAt_id.prodMk mdifferentiableAt_const
+    have hle : (mfderiv IQ IP (F ∘ fun q' : Q ↦ (q', s)) q).range ≤
+        (mfderiv (IQ.prod 𝓘(ℝ, V)) IP F (q, s)).range := by
+      rw [mfderiv_comp q hF hslice]
+      exact LinearMap.range_comp_le_range _ _
+    let L : ℝ →L[ℝ] V := ContinuousLinearMap.toSpanSingleton ℝ (s : V)
+    let D : TangentSpace IQ q →L[ℝ] V := mfderiv IQ 𝓘(ℝ, V) (e ∘ h) q
+    let Dβ : TangentSpace IQ q →L[ℝ] ℝ := mfderiv IQ 𝓘(ℝ) β q
+    have hG : HasMFDerivAt IQ 𝓘(ℝ, V) (fun q' ↦ e (h q') + β q' • (s : V)) q (D + L.comp Dβ) :=
+      (he.comp q hh).hasMFDerivAt.add (L.hasMFDerivAt.comp q hβ.hasMFDerivAt)
+    have hDβ : D + L.comp Dβ = D := by
+      rw [show Dβ = 0 from hdβ, ContinuousLinearMap.comp_zero, add_zero]
+    replace hG := hDβ ▸ hG
+    have hGq : e (h q) + β q • (s : V) = e (h q) := by rw [hβq, zero_smul, add_zero]
+    have hslice_eq := (hr.hasMFDerivAt.comp q hG).mfderiv
+    -- The derivative of `r` at `e (h q)` undoes that of `e`, since `r ∘ e = id`.
+    have hdr : ∀ y, y = e (h q) → ∀ w : V,
+        (mfderiv 𝓘(ℝ, V) IP r y w : EP) = mfderiv 𝓘(ℝ, V) IP r (e (h q)) w := by
+      rintro _ rfl w; rfl
+    have hreh : r ∘ (e ∘ h) = h := funext fun q' ↦ hre (h q')
+    have hmem : ∀ v, (mfderiv IQ IP (F ∘ fun q' : Q ↦ (q', s)) q v : EP) = mfderiv IQ IP h q v := by
+      intro v
+      change (mfderiv IQ IP (r ∘ fun q' ↦ e (h q') + β q' • (s : V)) q v : EP) = _
+      rw [hslice_eq]
+      change (mfderiv 𝓘(ℝ, V) IP r (e (h q) + β q • (s : V)) (D v) : EP) = _
+      have hrd : MDifferentiableAt 𝓘(ℝ, V) IP r (e (h q)) := hGq ▸ hr
+      have := mfderiv_comp_apply q hrd (he.comp q hh) v
+      rw [hreh] at this
+      rw [hdr _ hGq]
+      exact this.symm
+    have hle' : ∀ w : EP, w ∈ (mfderiv IQ IP h q).range →
+        w ∈ (mfderiv (IQ.prod 𝓘(ℝ, V)) IP F (q, s)).range := by
+      rintro w ⟨v, rfl⟩
+      exact hle ⟨v, hmem v⟩
+    refine top_unique fun w _ ↦ ?_
+    obtain ⟨y, hy, t, ht, rfl⟩ := Submodule.mem_sup.1 (htr ▸ Submodule.mem_top : w ∈ _)
+    exact Submodule.mem_sup.2 ⟨y, hle' y hy, t, ht, rfl⟩
+  · -- Along `U`, the slice `t ↦ r (e (h q) + β q • t)` is a submersion.
+    have hslice : MDifferentiableAt 𝓘(ℝ, V) (IQ.prod 𝓘(ℝ, V)) (fun t : U ↦ (q, t)) s :=
+      mdifferentiableAt_const.prodMk mdifferentiableAt_id
+    have hle : (mfderiv 𝓘(ℝ, V) IP (F ∘ fun t : U ↦ (q, t)) s).range ≤
+        (mfderiv (IQ.prod 𝓘(ℝ, V)) IP F (q, s)).range := by
+      rw [mfderiv_comp s hF hslice]
+      exact LinearMap.range_comp_le_range _ _
+    let A : V → V := fun v ↦ e (h q) + β q • v
+    have hA : HasMFDerivAt 𝓘(ℝ, V) 𝓘(ℝ, V) A (s : V) (β q • ContinuousLinearMap.id ℝ V) := by
+      exact hasMFDerivAt_iff_hasFDerivAt.2
+        (((hasFDerivAt_id (𝕜 := ℝ) (s : V)).const_smul (β q)).const_add (e (h q)))
+    have hrange : (mfderiv 𝓘(ℝ, V) IP (F ∘ fun t : U ↦ (q, t)) s).range = ⊤ := by
+      have hcomp : F ∘ (fun t : U ↦ (q, t)) = (r ∘ A) ∘ (Subtype.val : U → V) := rfl
+      rw [hcomp, Manifold.range_mfderiv_comp_subtype_val, (hr.hasMFDerivAt.comp (s : V) hA).mfderiv,
+        LinearMap.range_eq_top]
+      intro w
+      obtain ⟨u, hu⟩ := hrs w
+      have hu' : (β q • ContinuousLinearMap.id ℝ V) ((β q)⁻¹ • (u : V)) = u := by
+        change β q • (β q)⁻¹ • (u : V) = u
+        rw [smul_smul, mul_inv_cancel₀ hβq, one_smul]
+      refine ⟨(β q)⁻¹ • u, ?_⟩
+      change mfderiv 𝓘(ℝ, V) IP r (e (h q) + β q • (s : V))
+        ((β q • ContinuousLinearMap.id ℝ V) ((β q)⁻¹ • (u : V))) = w
+      rw [hu', hu]
+    rw [hrange] at hle
+    exact top_unique (le_sup_of_le_left hle)
+
+/-- At a zero of a nonnegative function on a manifold without boundary, its derivative vanishes:
+the zero is a minimum. -/
+private theorem mfderiv_eq_zero_of_nonneg_of_eq_zero [BoundarylessManifold IQ Q] {β : Q → ℝ} {q : Q}
+    (hβ0 : ∀ q', 0 ≤ β q') (hq : β q = 0) : mfderiv IQ 𝓘(ℝ) β q = 0 :=
+  mem_criticalPoints_iff_mfderiv_eq_zero.1 <|
+    IsLocalMin.mem_criticalPoints (Filter.Eventually.of_forall fun q' ↦ hq ▸ hβ0 q')
+      BoundarylessManifold.isInteriorPoint
+
+section Boundaryless
+
+variable [IQ.Boundaryless] [IP.Boundaryless] [IZ.Boundaryless] [FiniteDimensional ℝ EQ]
+  [FiniteDimensional ℝ EP] [FiniteDimensional ℝ EZ] [FiniteDimensional ℝ V] {n : ℕ∞ω}
+  [IsManifold IQ n Q] [IsManifold IP n P] [IsManifold IZ n Z] [LindelofSpace Q]
+  {e : P → V} {r : V → P} {W : Set V} {h : Q → P} {β : Q → ℝ} {U : Opens V} {g : Z → P}
+
+/-- **Retracted relative perturbations are generically transverse.** Let `Q`, `P` and `Z` be
+manifolds without boundary over finite-dimensional models, `Q` Lindelöf, and `g : Z → P` a `C^n`
+topological embedding. Let `r : V → P` be `C^n` with surjective derivative on an open set `W`,
+retracting a `C^n` map `e : P → V`, let `h : Q → P` be `C^n`, and let `β : Q → ℝ` be `C^n` and
+nonnegative. If `h` is transverse to `g` at the zeros of `β`, and `e (h q) + β q • s ∈ W` for every
+`q` and every `s` in an open set `U ⊆ V`, then the `s ∈ U` for which `q ↦ r (e (h q) + β q • s)`
+fails to be transverse to `g` form a null set. Here `n > dim Q + dim Z - dim P`, `n ≥ 1`. -/
+theorem isNullSet_setOf_exists_not_transverse_retractFamily [MeasurableSpace V] [BorelSpace V]
+    (hW : IsOpen W) (hr : ContMDiffOn 𝓘(ℝ, V) IP n r W)
+    (hrs : ∀ v ∈ W, Surjective (mfderiv 𝓘(ℝ, V) IP r v)) (hre : ∀ y, r (e y) = y)
+    (he : ContMDiff IP 𝓘(ℝ, V) n e) (hh : ContMDiff IQ IP n h) (hβ : ContMDiff IQ 𝓘(ℝ) n β)
+    (hβ0 : ∀ q, 0 ≤ β q) (hUW : ∀ q, ∀ s ∈ U, e (h q) + β q • s ∈ W)
+    (hg : ContMDiff IZ IP n g) (hgi : IsEmbedding g)
+    (hk : ((finrank ℝ EQ + finrank ℝ EZ - finrank ℝ EP + 1 : ℕ) : ℕ∞ω) ≤ n)
+    (htr : ∀ q z, β q = 0 → h q = g z →
+      (mfderiv IQ IP h q).range ⊔
+        (((tangentSpaceCast IP (g z) (h q)).toContinuousLinearMap).comp
+          (mfderiv IZ IP g z)).range = ⊤) :
+    IsNullSet 𝓘(ℝ, V) {s : U | ∃ p : Q × Z, r (e (h p.1) + β p.1 • (s : V)) = g p.2 ∧
+      (mfderiv IQ IP (fun q ↦ r (e (h q) + β q • (s : V))) p.1).range ⊔
+        (((tangentSpaceCast IP (g p.2)
+          (r (e (h p.1) + β p.1 • (s : V)))).toContinuousLinearMap).comp
+            (mfderiv IZ IP g p.2)).range ≠ ⊤} := by
+  have hn : (1 : ℕ∞ω) ≤ n := le_trans (by exact_mod_cast Nat.le_add_left 1 _) hk
+  have hn0 : n ≠ 0 := (zero_lt_one.trans_le hn).ne'
+  have hG : ContMDiff (IQ.prod 𝓘(ℝ, V)) 𝓘(ℝ, V) n
+      fun p : Q × U ↦ e (h p.1) + β p.1 • (p.2 : V) :=
+    ((he.comp hh).comp contMDiff_fst).add
+      ((hβ.comp contMDiff_fst).smul (contMDiff_subtypeVal.comp contMDiff_snd))
+  have hF : ContMDiff (IQ.prod 𝓘(ℝ, V)) IP n
+      fun p : Q × U ↦ r (e (h p.1) + β p.1 • (p.2 : V)) :=
+    hr.comp_contMDiff hG fun ⟨q, s⟩ ↦ hUW q s s.prop
+  refine hF.isNullSet_setOf_exists_not_transverse hg hgi hk ?_
+  rintro ⟨⟨q, s⟩, z⟩ hqz
+  have hv : e (h q) + β q • (s : V) ∈ W := hUW q s s.prop
+  refine range_mfderiv_retractFamily_sup_eq_top hre
+    ((hr.contMDiffAt (hW.mem_nhds hv)).mdifferentiableAt hn0) (hrs _ hv)
+    ((he (h q)).mdifferentiableAt hn0) ((hh q).mdifferentiableAt hn0)
+    ((hβ q).mdifferentiableAt hn0) fun hq ↦ ⟨mfderiv_eq_zero_of_nonneg_of_eq_zero hβ0 hq, ?_⟩
+  refine htr q z hq ?_
+  simpa [hq, hre] using hqz
+
+/-- **Retracted relative perturbations are generically transverse**, as a density statement: under
+the hypotheses of `TauCeti.isNullSet_setOf_exists_not_transverse_retractFamily`, the `s ∈ U` for
+which `q ↦ r (e (h q) + β q • s)` is transverse to `g` are dense in `U`. -/
+theorem dense_setOf_forall_transverse_retractFamily (hW : IsOpen W)
+    (hr : ContMDiffOn 𝓘(ℝ, V) IP n r W) (hrs : ∀ v ∈ W, Surjective (mfderiv 𝓘(ℝ, V) IP r v))
+    (hre : ∀ y, r (e y) = y) (he : ContMDiff IP 𝓘(ℝ, V) n e) (hh : ContMDiff IQ IP n h)
+    (hβ : ContMDiff IQ 𝓘(ℝ) n β) (hβ0 : ∀ q, 0 ≤ β q) (hUW : ∀ q, ∀ s ∈ U, e (h q) + β q • s ∈ W)
+    (hg : ContMDiff IZ IP n g) (hgi : IsEmbedding g)
+    (hk : ((finrank ℝ EQ + finrank ℝ EZ - finrank ℝ EP + 1 : ℕ) : ℕ∞ω) ≤ n)
+    (htr : ∀ q z, β q = 0 → h q = g z →
+      (mfderiv IQ IP h q).range ⊔
+        (((tangentSpaceCast IP (g z) (h q)).toContinuousLinearMap).comp
+          (mfderiv IZ IP g z)).range = ⊤) :
+    Dense {s : U | ∀ p : Q × Z, r (e (h p.1) + β p.1 • (s : V)) = g p.2 →
+      (mfderiv IQ IP (fun q ↦ r (e (h q) + β q • (s : V))) p.1).range ⊔
+        (((tangentSpaceCast IP (g p.2)
+          (r (e (h p.1) + β p.1 • (s : V)))).toContinuousLinearMap).comp
+            (mfderiv IZ IP g p.2)).range = ⊤} := by
+  borelize V
+  convert (isNullSet_setOf_exists_not_transverse_retractFamily hW hr hrs hre he hh hβ hβ0 hUW hg
+    hgi hk htr).dense_compl using 1
+  ext s
+  simp only [mem_ofPred_eq, mem_compl_iff, not_exists, not_and, not_not]
+
+end Boundaryless
+
+section HalfSpace
+
+variable [IP.Boundaryless] [IZ.Boundaryless] [FiniteDimensional ℝ EP] [FiniteDimensional ℝ EZ]
+  [FiniteDimensional ℝ V] {n : ℕ∞ω} [IsManifold IP n P] [IsManifold IZ n Z] {d : ℕ}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace (EuclideanHalfSpace (d + 1)) M]
+  [IsManifold (𝓡∂ (d + 1)) n M] [LindelofSpace M]
+  {e : P → V} {r : V → P} {W : Set V} {h : M → P} {β : M → ℝ} {U : Opens V} {g : Z → P}
+
+/-- **Retracted relative perturbations of a map on a manifold with boundary are generically
+transverse.** The analogue of `TauCeti.isNullSet_setOf_exists_not_transverse_retractFamily` for a
+Lindelöf source `M` modelled on the half-space `𝓡∂ (d + 1)`: if the restrictions of `h` to the
+interior and to the boundary of `M` are transverse to `g` at the zeros of `β`, then the `s ∈ U`
+for which the restriction of `x ↦ r (e (h x) + β x • s)` to the interior or to the boundary of `M`
+fails to be transverse to `g` form a null set. -/
+theorem isNullSet_setOf_exists_not_transverse_retractFamily_halfSpace [MeasurableSpace V]
+    [BorelSpace V] (hW : IsOpen W) (hr : ContMDiffOn 𝓘(ℝ, V) IP n r W)
+    (hrs : ∀ v ∈ W, Surjective (mfderiv 𝓘(ℝ, V) IP r v)) (hre : ∀ y, r (e y) = y)
+    (he : ContMDiff IP 𝓘(ℝ, V) n e) (hh : ContMDiff (𝓡∂ (d + 1)) IP n h)
+    (hβ : ContMDiff (𝓡∂ (d + 1)) 𝓘(ℝ) n β) (hβ0 : ∀ x, 0 ≤ β x)
+    (hUW : ∀ x, ∀ s ∈ U, e (h x) + β x • s ∈ W) (hg : ContMDiff IZ IP n g) (hgi : IsEmbedding g)
+    (hk : ((d + 1 + finrank ℝ EZ - finrank ℝ EP + 1 : ℕ) : ℕ∞ω) ≤ n)
+    (hint : ∀ (x : (𝓡∂ (d + 1)).interior M) z, β x = 0 → h x = g z →
+      (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin (d + 1))) IP (fun x : (𝓡∂ (d + 1)).interior M ↦ h x)
+          x).range ⊔
+        (((tangentSpaceCast IP (g z) (h x)).toContinuousLinearMap).comp
+          (mfderiv IZ IP g z)).range = ⊤)
+    (hbd : ∀ (x : (𝓡∂ (d + 1)).boundary M) z, β x = 0 → h x = g z →
+      (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin d)) IP (fun x : (𝓡∂ (d + 1)).boundary M ↦ h x)
+          x).range ⊔
+        (((tangentSpaceCast IP (g z) (h x)).toContinuousLinearMap).comp
+          (mfderiv IZ IP g z)).range = ⊤) :
+    IsNullSet 𝓘(ℝ, V)
+      ({s : U | ∃ p : (𝓡∂ (d + 1)).interior M × Z, r (e (h p.1) + β p.1 • (s : V)) = g p.2 ∧
+        (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin (d + 1))) IP
+            (fun x : (𝓡∂ (d + 1)).interior M ↦ r (e (h x) + β x • (s : V))) p.1).range ⊔
+          (((tangentSpaceCast IP (g p.2)
+            (r (e (h p.1) + β p.1 • (s : V)))).toContinuousLinearMap).comp
+              (mfderiv IZ IP g p.2)).range ≠ ⊤} ∪
+      {s : U | ∃ p : (𝓡∂ (d + 1)).boundary M × Z, r (e (h p.1) + β p.1 • (s : V)) = g p.2 ∧
+        (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin d)) IP
+            (fun x : (𝓡∂ (d + 1)).boundary M ↦ r (e (h x) + β x • (s : V))) p.1).range ⊔
+          (((tangentSpaceCast IP (g p.2)
+            (r (e (h p.1) + β p.1 • (s : V)))).toContinuousLinearMap).comp
+              (mfderiv IZ IP g p.2)).range ≠ ⊤}) := by
+  have := (𝓡∂ (d + 1)).secondCountableTopology
+  have := ChartedSpace.secondCountable_of_lindelof (EuclideanHalfSpace (d + 1)) M
+  have := isManifold_boundary (n := d) (k := n) M
+  have hι := (𝓡∂ (d + 1)).contMDiff_subtypeVal_interior (M := M) (n := n)
+  have hκ := (isSmoothEmbedding_subtypeVal_boundary (n := d) (k := n) M).contMDiff
+  refine (isNullSet_setOf_exists_not_transverse_retractFamily hW hr hrs hre he (hh.comp hι)
+    (hβ.comp hι) (fun x ↦ hβ0 x) (fun x ↦ hUW x) hg hgi (le_trans ?_ hk) hint).union
+    (isNullSet_setOf_exists_not_transverse_retractFamily hW hr hrs hre he (hh.comp hκ)
+      (hβ.comp hκ) (fun x ↦ hβ0 x) (fun x ↦ hUW x) hg hgi (le_trans ?_ hk) hbd)
+  · rw [finrank_euclideanSpace_fin]
+  · rw [finrank_euclideanSpace_fin]
+    gcongr
+    omega
+
+/-- **Retracted relative perturbations of a map on a manifold with boundary are generically
+transverse**, as a density statement: under the hypotheses of
+`TauCeti.isNullSet_setOf_exists_not_transverse_retractFamily_halfSpace`, the `s ∈ U` for which the
+restrictions of `x ↦ r (e (h x) + β x • s)` to the interior and to the boundary of `M` are both
+transverse to `g` are dense in `U`. -/
+theorem dense_setOf_forall_transverse_retractFamily_halfSpace (hW : IsOpen W)
+    (hr : ContMDiffOn 𝓘(ℝ, V) IP n r W) (hrs : ∀ v ∈ W, Surjective (mfderiv 𝓘(ℝ, V) IP r v))
+    (hre : ∀ y, r (e y) = y) (he : ContMDiff IP 𝓘(ℝ, V) n e)
+    (hh : ContMDiff (𝓡∂ (d + 1)) IP n h) (hβ : ContMDiff (𝓡∂ (d + 1)) 𝓘(ℝ) n β)
+    (hβ0 : ∀ x, 0 ≤ β x) (hUW : ∀ x, ∀ s ∈ U, e (h x) + β x • s ∈ W)
+    (hg : ContMDiff IZ IP n g) (hgi : IsEmbedding g)
+    (hk : ((d + 1 + finrank ℝ EZ - finrank ℝ EP + 1 : ℕ) : ℕ∞ω) ≤ n)
+    (hint : ∀ (x : (𝓡∂ (d + 1)).interior M) z, β x = 0 → h x = g z →
+      (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin (d + 1))) IP (fun x : (𝓡∂ (d + 1)).interior M ↦ h x)
+          x).range ⊔
+        (((tangentSpaceCast IP (g z) (h x)).toContinuousLinearMap).comp
+          (mfderiv IZ IP g z)).range = ⊤)
+    (hbd : ∀ (x : (𝓡∂ (d + 1)).boundary M) z, β x = 0 → h x = g z →
+      (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin d)) IP (fun x : (𝓡∂ (d + 1)).boundary M ↦ h x)
+          x).range ⊔
+        (((tangentSpaceCast IP (g z) (h x)).toContinuousLinearMap).comp
+          (mfderiv IZ IP g z)).range = ⊤) :
+    Dense {s : U |
+      (∀ p : (𝓡∂ (d + 1)).interior M × Z, r (e (h p.1) + β p.1 • (s : V)) = g p.2 →
+        (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin (d + 1))) IP
+            (fun x : (𝓡∂ (d + 1)).interior M ↦ r (e (h x) + β x • (s : V))) p.1).range ⊔
+          (((tangentSpaceCast IP (g p.2)
+            (r (e (h p.1) + β p.1 • (s : V)))).toContinuousLinearMap).comp
+              (mfderiv IZ IP g p.2)).range = ⊤) ∧
+      ∀ p : (𝓡∂ (d + 1)).boundary M × Z, r (e (h p.1) + β p.1 • (s : V)) = g p.2 →
+        (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin d)) IP
+            (fun x : (𝓡∂ (d + 1)).boundary M ↦ r (e (h x) + β x • (s : V))) p.1).range ⊔
+          (((tangentSpaceCast IP (g p.2)
+            (r (e (h p.1) + β p.1 • (s : V)))).toContinuousLinearMap).comp
+              (mfderiv IZ IP g p.2)).range = ⊤} := by
+  borelize V
+  convert (isNullSet_setOf_exists_not_transverse_retractFamily_halfSpace hW hr hrs hre he hh hβ
+    hβ0 hUW hg hgi hk hint hbd).dense_compl using 1
+  ext s
+  simp only [mem_ofPred_eq, mem_compl_iff, mem_union, not_or, not_exists, not_and, not_not]
+
+end HalfSpace
+
+end TauCeti
