@@ -1198,7 +1198,8 @@ public theorem exists_morseCellAttachment_homotopyEquiv [Finite ι] (hfs : ContM
   have hrad : Filter.Tendsto (fun d : ℝ ↦ √(2 * (ε * d ^ 2))) (𝓝[>] 0) (𝓝 0) := by
     have h : ContinuousAt (fun d : ℝ ↦ √(2 * (ε * d ^ 2))) 0 := by fun_prop
     simpa using (h.continuousWithinAt (s := Ioi 0)).tendsto
-  obtain ⟨a, ha, hball⟩ := hrad.exists_mem_forall_closedBall_subset (Ioo_mem_nhdsGT zero_lt_one)
+  obtain ⟨a, ha, hball⟩ := hrad.exists_mem_forall_closedBall_subset (s := Ioo 0 1)
+    (Filter.Eventually.frequently (Ioo_mem_nhdsGT zero_lt_one))
     (U := fun i ↦ (ψ i).target) (x := fun _ ↦ 0) fun i ↦ (ψ i).open_target.mem_nhds
       (hdisc i ⟨mem_closedBall_self (Real.sqrt_nonneg _), fun _ _ ↦ rfl⟩)
   let d : I := ⟨a, ha.1.le, ha.2.le⟩
