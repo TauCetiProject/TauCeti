@@ -220,6 +220,14 @@ lemma qcohPseudofunctor_map_toFunctor {T T' : LocallyDiscrete Scheme.{u}ᵒᵖ} 
     (qcohPseudofunctor.map f).toFunctor = QuasicoherentSheaf.pullback f.as.unop :=
   (QuasicoherentSheaf.pullback_def f.as.unop).symm
 
+open MonoidalCategory Pseudofunctor.LocallyDiscreteOpToCat in
+/-- Pullback by the quasi-coherent pseudofunctor preserves the tensor unit. -/
+noncomputable def qcohPseudofunctorPullbackUnitIso {A B : Scheme.{u}} (p : A ⟶ B) :
+    (qcohPseudofunctor.map p.op.toLoc).toFunctor.obj (𝟙_ (QuasicoherentSheaf B)) ≅
+      𝟙_ (QuasicoherentSheaf A) :=
+  ObjectProperty.isoMk _ (eqToIso (qcohPseudofunctor_map_toFunctor_obj_obj p.op.toLoc _) ≪≫
+    Scheme.Modules.pullbackObjUnitIso p)
+
 /-- The unit isomorphisms of `qcohPseudofunctor` are those of pullback of modules. -/
 @[simp]
 lemma qcohPseudofunctor_mapId_hom_toNatTrans_app_hom (T : LocallyDiscrete Scheme.{u}ᵒᵖ)
