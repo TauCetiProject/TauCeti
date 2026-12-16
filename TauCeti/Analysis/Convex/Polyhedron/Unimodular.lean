@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.Matrix.Rank
 public import TauCeti.Combinatorics.VectorPartition.Basic
 import Mathlib.Data.Matrix.ColumnRowPartitioned
 import TauCeti.Analysis.Convex.Polyhedron.HoffmanKruskal
+import TauCeti.Data.SignType.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.LinearAlgebra.Matrix.Rank
@@ -98,9 +99,11 @@ theorem integral_of_mem_extremePoints_partitionPolyhedron {A : Matrix (Fin r) ι
     ((rank_eq_card_iff_vecMul_injective A').1 (by rw [hrank, Fintype.card_fin]))
   -- The columns of `A` on the support of `x` are linearly independent.
   have hs : LinearIndepOn ℝ A'.col {j | x j ≠ 0} := by
-    -- `LinearIndepOn` unfolds to the columns of a submatrix (`linearIndependent_set_coe_iff`).
-    change LinearIndependent ℝ (A'.submatrix id ((↑) : {j // x j ≠ 0} → ι)).col
-    rw [← mulVec_injective_iff]
+    -- The family of support columns is the family of columns of a submatrix.
+    have hcol : (A'.submatrix id ((↑) : {j | x j ≠ 0} → ι)).col =
+        fun j : {j | x j ≠ 0} ↦ A'.col j :=
+      funext fun j ↦ (col_submatrix_eq_comp A' id _ j).trans (Function.comp_id _)
+    rw [← linearIndependent_set_coe_iff, ← hcol, ← mulVec_injective_iff]
     intro u v huv
     have h := hker (Subtype.val.extend (u - v) 0)
       (by rw [mulVec_extend_zero Subtype.val_injective, mulVec_sub, huv, sub_self])
@@ -112,10 +115,8 @@ theorem integral_of_mem_extremePoints_partitionPolyhedron {A : Matrix (Fin r) ι
   -- They extend to `r` columns `e` with a nonzero minor, which is then `1` or `-1`.
   obtain ⟨e, hse, hdet⟩ := exists_det_submatrix_ne_zero_of_linearIndepOn hrow hs
   have hdet' : (A.submatrix id e).det ≠ 0 := det_submatrix_ne_zero_of_map (Int.castRingHom ℝ) hdet
-  have hunit : IsUnit (A.submatrix id e).det := by
-    obtain ⟨s, hs⟩ := hA e e.injective
-    rw [Int.isUnit_iff]
-    rcases s with _ | _ | _ <;> simp [← hs] at hdet' ⊢
+  have hunit : IsUnit (A.submatrix id e).det :=
+    SignType.isUnit_of_mem_range_cast (hA e e.injective) hdet'
   -- The vector `x` is the basic solution of the columns `e`, so it is integral.
   have hsupp : ∀ j ∉ range e, x j = 0 := fun j hj ↦ by
     by_contra h
@@ -181,12 +182,11 @@ theorem forall_det_mem_iff_forall_extremePoints_partitionPolyhedron (A : Matrix 
         ∀ j, ∃ k : ℤ, x j = k := by
   refine ⟨fun hA b x hx ↦ integral_of_mem_extremePoints_partitionPolyhedron hrank hA hx,
     fun hA e _ ↦ ?_⟩
+  refine Int.mem_range_signType_cast_iff.2 ?_
   by_cases hdet : (A.submatrix id e).det = 0
-  · exact ⟨0, by simp [hdet]⟩
-  · rcases Int.isUnit_iff.mp
-      (isUnit_det_submatrix_of_forall_extremePoints_partitionPolyhedron hA hdet) with h | h
-    · exact ⟨1, by simp [h]⟩
-    · exact ⟨-1, by simp [h]⟩
+  · exact ⟨by simp [hdet], by simp [hdet]⟩
+  · have h := isUnit_det_submatrix_of_forall_extremePoints_partitionPolyhedron hA hdet
+    exact abs_le.1 (Int.isUnit_iff_abs_eq.1 h).le
 
 /-- With no rows the only maximal minor is the empty one, so every vertex of the
 polyhedron is integral. -/
