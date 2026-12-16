@@ -338,6 +338,17 @@ theorem kMethodENorm_eq_zero_iff [T1Space V] (hq : q ≠ 0) {u : C.SumSpace} :
   rw [h, nonpos_iff_eq_zero, mul_eq_zero, or_iff_right (kMethodConst_ne_zero θ hq)] at h'
   exact norm_eq_zero.1 (by rw [← toReal_eNorm, h', ENNReal.toReal_zero])
 
+/-- Exchanging the endpoints and replacing `θ` by `1 - θ` preserves the `K`-method norm. -/
+@[simp]
+theorem kMethodENorm_swap [T1Space V] (θ : ℝ) (q : ℝ≥0∞) (u : C.SumSpace) :
+    C.swap.kMethodENorm (1 - θ) q (C.sumSwap u) = C.kMethodENorm θ q u := by
+  rw [kMethodENorm_def, kMethodENorm_def,
+    ← eLpNorm_rpow_mul_comp_inv_multHaar (a := θ) fun t ↦ C.kFunctional t u]
+  refine eLpNorm_congr_ae ?_
+  filter_upwards [ae_pos_multHaar] with t ht
+  rw [kFunctional_swap ht, ← mul_assoc, ← Real.rpow_add_one ht.ne']
+  ring_nf
+
 /-- On the intersection, `‖x‖_{θ,q} ≤ c_{θ,q} ‖x‖`. -/
 theorem kMethodENorm_fstToSum_interFst_le (x : C.inter) :
     C.kMethodENorm θ q (C.fstToSum (C.interFst x)) ≤ kMethodConst θ q * ‖x‖ₑ := by

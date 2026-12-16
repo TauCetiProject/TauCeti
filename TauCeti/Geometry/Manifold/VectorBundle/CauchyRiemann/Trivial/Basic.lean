@@ -177,6 +177,13 @@ theorem dbarFunction_eq_zero_iff_isPseudoholomorphicAt {σ : M → F} {x : M}
 theorem dbarFunction_const (c : F) (x : M) : j.dbarFunction (fun _ ↦ c) x = 0 := by
   rw [dbarFunction, mvfderiv_const, zeroOnePart_zero]
 
+/-- `∂bar` of a constant function vanishes on every tangent vector. Not `@[simp]`: `simp` proves
+it from `dbarFunction_const` and `zero_apply`, but this form also rewrites applications to a vector
+of the model space that is only defeq to the tangent space. -/
+theorem dbarFunction_const_apply (c : F) (x : M) (v : TangentSpace I x) :
+    j.dbarFunction (fun _ ↦ c) x v = 0 := by
+  rw [dbarFunction_const, zero_apply]
+
 /-- `∂bar` vanishes on the zero function. -/
 @[simp]
 theorem dbarFunction_zero (x : M) : j.dbarFunction (0 : M → F) x = 0 :=

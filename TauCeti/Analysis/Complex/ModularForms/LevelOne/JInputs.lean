@@ -160,7 +160,7 @@ theorem j_eq_1728_iff (z : ℍ) : j z = 1728 ↔ E₆ z = 0 := by
 
 /-! ### The elliptic points -/
 
-open ModularGroup
+open _root_.ModularGroup
 
 /-- `E₄` vanishes at `ρ`. -/
 @[simp]

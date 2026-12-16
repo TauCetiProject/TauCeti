@@ -48,6 +48,8 @@ composing on either side with a weak homotopy equivalence neither creates nor de
 * `ContinuousMap.IsWeakHomotopyEquivalence.isNConnected_comp_iff`,
   `ContinuousMap.IsWeakHomotopyEquivalence.isNConnected_comp_iff'`: composing with a weak homotopy
   equivalence, on the left or on the right, does not change the connectivity.
+* `ContinuousMap.isNConnected_iff_isNConnected_inclusion`: an embedding is `n`-connected exactly
+  when the inclusion of its range into the whole space is.
 
 ## References
 
@@ -202,6 +204,22 @@ theorem isNConnected_comp_iff' (hf : f.IsWeakHomotopyEquivalence) :
   (hf.isNConnected_iff_of_comp_eq (i := g.comp f) (j := g) IsWeakHomotopyEquivalence.id rfl).symm
 
 end IsWeakHomotopyEquivalence
+
+/-- **An embedding is exactly as connected as the inclusion of its range.** If `f : X → Y` is an
+embedding with range `S`, and `S ⊆ T` where `T` is all of `Y`, then `f` is `n`-connected exactly
+when the inclusion `S ↪ T` is: up to homeomorphisms of the source and of the target, `f` is this
+inclusion. -/
+theorem isNConnected_iff_isNConnected_inclusion (hf : Topology.IsEmbedding f) {S T : Set Y}
+    (hS : Set.range f = S) (hST : S ⊆ T) (hT : T = Set.univ) :
+    f.IsNConnected n ↔ (ContinuousMap.inclusion hST).IsNConnected n := by
+  subst hS hT
+  have hfe : f = (Homeomorph.Set.univ Y).toContinuousMap.comp
+      ((ContinuousMap.inclusion hST).comp hf.toHomeomorph.toContinuousMap) := by
+    ext x
+    rfl
+  conv_lhs => rw [hfe]
+  rw [(Homeomorph.Set.univ Y).isWeakHomotopyEquivalence.isNConnected_comp_iff,
+    hf.toHomeomorph.isWeakHomotopyEquivalence.isNConnected_comp_iff']
 
 /-- **A map is a weak homotopy equivalence exactly when it is `n`-connected for every `n`.** -/
 theorem isWeakHomotopyEquivalence_iff_forall_isNConnected :
