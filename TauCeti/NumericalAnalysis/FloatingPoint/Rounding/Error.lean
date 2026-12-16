@@ -33,6 +33,8 @@ junk value `0`).
 
 * `TauCeti.hasRelativeError_prod_zpow`: `∏ (1 + δᵢ) ^ ρᵢ = 1 + θ` with `|θ| ≤ γ_n` for
   `|δᵢ| ≤ u`, `ρᵢ = ±1` and `n u < 1`.
+* `TauCeti.one_add_pow_sub_one_le_roundingGamma`: `(1 + u) ^ m - 1 ≤ γ_m` for `-1 ≤ u` and
+  `m u < 1`.
 * `TauCeti.hasRelativeError_mul_of_roundingGamma`: for `|θ₁| ≤ γ_k`, `|θ₂| ≤ γ_j` and
   `(k + j) u < 1`, `(1 + θ₁)(1 + θ₂) = 1 + θ` with `|θ| ≤ γ_{k+j}`.
 * `TauCeti.hasRelativeError_div_of_roundingGamma`: `(1 + θ_k) / (1 + θ_j)` is `1 + θ_{k+j}` for
@@ -329,6 +331,19 @@ theorem hasRelativeError_prod_zpow {u : ℝ} {n : ℕ} (hn : (n : ℝ) * u < 1)
     refine (abs_mul_sub_one_le (abs_zpow_one_add_sub_one_le hu1 (hδ 0) (hρ 0)) ih').trans ?_
     have := roundingGamma_add_add_mul_le (j := 1) (k := n) (by rwa [add_comm])
     rwa [add_comm 1 n] at this
+
+/-- `(1 + u) ^ m - 1 ≤ γ_m` for `-1 ≤ u` and `m u < 1`. -/
+theorem one_add_pow_sub_one_le_roundingGamma {u : ℝ} {m : ℕ} (hu : -1 ≤ u)
+    (hm : (m : ℝ) * u < 1) : (1 + u) ^ m - 1 ≤ roundingGamma u m := by
+  have hpow : (1 + u) ^ m ≤ Real.exp (m * u) := by
+    rw [Real.exp_natCast_mul]
+    exact pow_le_pow_left₀ (by linarith) (by linarith [Real.add_one_le_exp u]) m
+  have hprod : (1 + u) ^ m * (1 - m * u) ≤ 1 := by
+    calc (1 + u) ^ m * (1 - m * u) ≤ Real.exp (m * u) * Real.exp (-(m * u)) :=
+          mul_le_mul hpow (Real.one_sub_le_exp_neg _) (sub_pos.2 hm).le (Real.exp_pos _).le
+      _ = 1 := by rw [← Real.exp_add, add_neg_cancel, Real.exp_zero]
+  rw [roundingGamma_def, le_div_iff₀ (sub_pos.2 hm)]
+  linarith
 
 /-- `|(1 + θ₁) / (1 + θ₂) - 1| ≤ (g₁ + g₂) / (1 - g₂)` when `|θ₁| ≤ g₁` and `|θ₂| ≤ g₂ < 1`. -/
 theorem abs_one_add_div_one_add_sub_one_le {θ₁ θ₂ g₁ g₂ : ℝ} (h₁ : |θ₁| ≤ g₁) (h₂ : |θ₂| ≤ g₂)
