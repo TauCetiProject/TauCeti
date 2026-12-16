@@ -454,8 +454,8 @@ theorem blockConcat_apply (z : QuiverHeckeAlgebra P m) :
 /-- For the content projection `e(ν)` of the final block, `ι(e(β) ⊗ e(ν))` is the block
 projection `e(β, ν)` of cyclotomic induction. -/
 theorem blockConcat_contentIdempotent :
-    blockConcat P Λ β ν (contentIdempotent (P := P) (n := ν.degree) ν) =
-      contentConcatIdempotent P Λ β.degree ν.degree β ν := by
+    blockConcat P Λ β ν (contentIdempotent (P := P) (n := m) ν) =
+      contentConcatIdempotent P Λ β.degree m β ν := by
   rw [blockConcat_apply, contentConcatIdempotent_def, concatIdempotent_eq_concat]
 
 /-! ### Induction through an idempotent -/
@@ -491,8 +491,8 @@ theorem val_idempotentInductionMap_apply
 /-- For `E = e(ν)` the action is that of ordinary cyclotomic induction. -/
 theorem val_idempotentInductionMap_contentIdempotent
     (x : (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := β.degree) (Λ := Λ) β).Corner) :
-    (idempotentInductionMap P Λ β ν (isIdempotentElem_contentIdempotent (n := ν.degree) ν) x).val =
-      (contentInductionMap P Λ β.degree ν.degree β ν x).val := by
+    (idempotentInductionMap P Λ β ν (isIdempotentElem_contentIdempotent (n := m) ν) x).val =
+      (contentInductionMap P Λ β.degree m β ν x).val := by
   rw [val_idempotentInductionMap_apply, val_contentInductionMap_apply,
     val_contentInitialBlockMap_apply, concat_tmul]
 
