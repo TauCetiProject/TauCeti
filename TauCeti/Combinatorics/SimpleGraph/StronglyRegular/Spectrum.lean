@@ -252,26 +252,27 @@ theorem IsSRGWith.adjMatrix_sub_mul_sub_mul_sub_eq_zero (h : G.IsSRGWith n k ℓ
   rw [h.adjMatrix_sub_srgEigenvalueR_mul_sub_srgEigenvalueS hΔ, mul_smul_comm,
     h.regular.adjMatrix_sub_smul_one_mul_of_one, smul_zero]
 
-/-- If `(A - c I)(A - d I) = m J`, where `A` is the real adjacency matrix and `J` the all-ones
-matrix, then `(A - t I)(A - d I) = (c - t)(A - d I) + m J` for every `t`. -/
-theorem adjMatrix_sub_smul_one_mul_eq_of_mul_eq_smul {c d m : ℝ}
-    (hcd : (G.adjMatrix ℝ - c • 1) * (G.adjMatrix ℝ - d • 1) = m • Matrix.of (fun _ _ ↦ 1))
-    (t : ℝ) :
-    (G.adjMatrix ℝ - t • 1) * (G.adjMatrix ℝ - d • 1) =
-      (c - t) • (G.adjMatrix ℝ - d • 1) + m • Matrix.of (fun _ _ ↦ 1) := by
+/-- If `(A - c I)(A - d I) = m J`, where `A` is the adjacency matrix over a commutative ring and
+`J` the all-ones matrix, then `(A - t I)(A - d I) = (c - t)(A - d I) + m J` for every `t`. -/
+theorem adjMatrix_sub_smul_one_mul_eq_of_mul_eq_smul {R : Type*} [CommRing R] {c d m : R}
+    (hcd : (G.adjMatrix R - c • 1) * (G.adjMatrix R - d • 1) = m • Matrix.of (fun _ _ ↦ 1))
+    (t : R) :
+    (G.adjMatrix R - t • 1) * (G.adjMatrix R - d • 1) =
+      (c - t) • (G.adjMatrix R - d • 1) + m • Matrix.of (fun _ _ ↦ 1) := by
   rw [← hcd]
   simp only [sub_mul, smul_mul_assoc, one_mul]
   module
 
-/-- If `G` is regular of degree `k` and `(A - c I)(A - d I) = m J`, where `A` is the real
-adjacency matrix and `J` the all-ones matrix, then `A (A - k I)(A - d I) = c (A - k I)(A - d I)`:
-the columns of `(A - k I)(A - d I)` lie in the `c`-eigenspace of `A`. -/
-theorem IsRegularOfDegree.adjMatrix_mul_sub_smul_one_mul_eq_smul (hreg : G.IsRegularOfDegree k)
-    {c d m : ℝ}
-    (hcd : (G.adjMatrix ℝ - c • 1) * (G.adjMatrix ℝ - d • 1) = m • Matrix.of (fun _ _ ↦ 1)) :
-    G.adjMatrix ℝ * ((G.adjMatrix ℝ - (k : ℝ) • 1) * (G.adjMatrix ℝ - d • 1)) =
-      c • ((G.adjMatrix ℝ - (k : ℝ) • 1) * (G.adjMatrix ℝ - d • 1)) := by
-  have h : (G.adjMatrix ℝ - c • 1) * ((G.adjMatrix ℝ - (k : ℝ) • 1) * (G.adjMatrix ℝ - d • 1)) =
+/-- If `G` is regular of degree `k` and `(A - c I)(A - d I) = m J`, where `A` is the adjacency
+matrix over a commutative ring and `J` the all-ones matrix, then
+`A (A - k I)(A - d I) = c (A - k I)(A - d I)`: the columns of `(A - k I)(A - d I)` lie in the
+`c`-eigenspace of `A`. -/
+theorem IsRegularOfDegree.adjMatrix_mul_sub_smul_one_mul_eq_smul {R : Type*} [CommRing R]
+    (hreg : G.IsRegularOfDegree k) {c d m : R}
+    (hcd : (G.adjMatrix R - c • 1) * (G.adjMatrix R - d • 1) = m • Matrix.of (fun _ _ ↦ 1)) :
+    G.adjMatrix R * ((G.adjMatrix R - (k : R) • 1) * (G.adjMatrix R - d • 1)) =
+      c • ((G.adjMatrix R - (k : R) • 1) * (G.adjMatrix R - d • 1)) := by
+  have h : (G.adjMatrix R - c • 1) * ((G.adjMatrix R - (k : R) • 1) * (G.adjMatrix R - d • 1)) =
       0 := by
     simp only [adjMatrix_sub_smul_one_mul_eq_of_mul_eq_smul hcd k, mul_add, mul_smul_comm, hcd,
       sub_mul, smul_mul_assoc, one_mul, hreg.adjMatrix_mul_of_one]

@@ -47,24 +47,26 @@ namespace SimpleGraph
 section Graph
 
 variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V} [DecidableRel G.Adj]
-  {k : ℕ} {θ θ' μ : ℝ}
+  {k : ℕ}
 
-/-- The matrix `M = (A - k I)(A - θ' I)` satisfies `M² = (θ - k)(θ - θ') M`. -/
-private lemma mul_self_eq_smul (hreg : G.IsRegularOfDegree k)
-    (hθ : (G.adjMatrix ℝ - θ • 1) * (G.adjMatrix ℝ - θ' • 1) = μ • Matrix.of (fun _ _ ↦ 1)) :
-    ((G.adjMatrix ℝ - (k : ℝ) • 1) * (G.adjMatrix ℝ - θ' • 1)) *
-        ((G.adjMatrix ℝ - (k : ℝ) • 1) * (G.adjMatrix ℝ - θ' • 1)) =
-      ((θ - k) * (θ - θ')) • ((G.adjMatrix ℝ - (k : ℝ) • 1) * (G.adjMatrix ℝ - θ' • 1)) := by
+/-- Over a commutative ring, the matrix `M = (A - k I)(A - θ' I)` satisfies
+`M² = (θ - k)(θ - θ') M`. -/
+private lemma mul_self_eq_smul {R : Type*} [CommRing R] {θ θ' μ : R}
+    (hreg : G.IsRegularOfDegree k)
+    (hθ : (G.adjMatrix R - θ • 1) * (G.adjMatrix R - θ' • 1) = μ • Matrix.of (fun _ _ ↦ 1)) :
+    ((G.adjMatrix R - (k : R) • 1) * (G.adjMatrix R - θ' • 1)) *
+        ((G.adjMatrix R - (k : R) • 1) * (G.adjMatrix R - θ' • 1)) =
+      ((θ - k) * (θ - θ')) • ((G.adjMatrix R - (k : R) • 1) * (G.adjMatrix R - θ' • 1)) := by
   have hAM := hreg.adjMatrix_mul_sub_smul_one_mul_eq_smul hθ
-  set M := (G.adjMatrix ℝ - (k : ℝ) • 1) * (G.adjMatrix ℝ - θ' • 1) with hM
-  have h1 (t : ℝ) : (G.adjMatrix ℝ - t • 1) * M = (θ - t) • M := by
+  set M := (G.adjMatrix R - (k : R) • 1) * (G.adjMatrix R - θ' • 1) with hM
+  have h1 (t : R) : (G.adjMatrix R - t • 1) * M = (θ - t) • M := by
     rw [sub_mul, smul_mul_assoc, Matrix.one_mul, hAM, sub_smul]
   rw [hM, Matrix.mul_assoc, ← hM, h1, mul_smul_comm, h1, smul_smul, mul_comm]
 
 /-- The bound `2 n ≤ m (m + 3)` for the multiplicity `m` of an eigenvalue `θ` of a regular graph
 with `(A - θ I)(A - θ' I) = μ J`, under the nondegeneracy conditions of the matrix
 `(A - k I)(A - θ' I)`. -/
-private lemma two_mul_card_le_of_mul_eq (hreg : G.IsRegularOfDegree k)
+private lemma two_mul_card_le_of_mul_eq {θ θ' μ : ℝ} (hreg : G.IsRegularOfDegree k)
     (hθ : (G.adjMatrix ℝ - θ • 1) * (G.adjMatrix ℝ - θ' • 1) = μ • Matrix.of (fun _ _ ↦ 1))
     (hθk : θ ≠ k) (hθθ' : θ ≠ θ') (h0 : θ' ≠ 0) (h1 : θ' ≠ -1) (hμ : (θ - k) * θ' ≠ μ) :
     2 * Fintype.card V ≤ G.adjEigenMultiplicity θ * (G.adjEigenMultiplicity θ + 3) := by
