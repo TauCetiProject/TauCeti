@@ -138,14 +138,15 @@ omit [DecidableEq V] in
 `z` on the neighbours of `v` are nonnegative, or all are nonpositive. -/
 private lemma sign_same_of_adjMatrix_mulVec_abs_eq {r : ℝ} {z : V → ℝ}
     (hz : G.adjMatrix ℝ *ᵥ z = (-r) • z)
-    (hAy : G.adjMatrix ℝ *ᵥ (fun v ↦ |z v|) = r • (fun v ↦ |z v|)) (hr : 0 ≤ r) (v : V) :
+    (hAy : G.adjMatrix ℝ *ᵥ (fun v ↦ |z v|) = r • (fun v ↦ |z v|)) (v : V) :
     (∀ u ∈ G.neighborFinset v, 0 ≤ z u) ∨ (∀ u ∈ G.neighborFinset v, z u ≤ 0) := by
   classical
   have habs : ∑ u ∈ G.neighborFinset v, |z u|
       = |∑ u ∈ G.neighborFinset v, z u| := by
     have h1 : ∑ u ∈ G.neighborFinset v, |z u| = r * |z v| :=
       sum_neighborFinset_eq_of_mulVec_eq_smul hAy v
-    have hr' : r * |z v| = |r| * |z v| := by rw [abs_of_nonneg hr]
+    have hnn : 0 ≤ r * |z v| := h1 ▸ Finset.sum_nonneg fun _ _ ↦ abs_nonneg _
+    have hr' : r * |z v| = |r| * |z v| := by rw [← abs_of_nonneg hnn, abs_mul, abs_abs]
     rw [h1, sum_neighborFinset_eq_of_mulVec_eq_smul hz v, hr']
     simp only [abs_neg, abs_mul]
   obtain ⟨c, hc⟩ := (norm_sum_eq_iff_exists_smul (s := G.neighborFinset v) (v := z)).1
@@ -166,23 +167,30 @@ cannot agree with `z v` itself, since the row sum equals `-r * z v`. -/
 private lemma sign_opposite_of_adj {r : ℝ} {z : V → ℝ}
     (hz : G.adjMatrix ℝ *ᵥ z = (-r) • z)
     (hAy : G.adjMatrix ℝ *ᵥ (fun v ↦ |z v|) = r • (fun v ↦ |z v|))
-    (hr : 0 ≤ r) {v w : V} (hvw : G.Adj v w) (_hv0 : z v ≠ 0) (hw0 : z w ≠ 0) :
+    {v w : V} (hvw : G.Adj v w) :
     (0 < z v ↔ z w < 0) := by
   classical
+  by_cases hw0 : z w = 0
+  · have hv0 : z v = 0 := by
+      have hsum0 : ∑ u ∈ G.neighborFinset w, |z u| = 0 := by
+        rw [sum_neighborFinset_eq_of_mulVec_eq_smul hAy w, hw0, abs_zero, mul_zero]
+      have hv_mem : v ∈ G.neighborFinset w := by rw [mem_neighborFinset]; exact hvw.symm
+      exact abs_eq_zero.1
+        ((Finset.sum_eq_zero_iff_of_nonneg fun _ _ ↦ abs_nonneg _).1 hsum0 v hv_mem)
+    simp [hw0, hv0]
   have hw_mem : w ∈ G.neighborFinset v := by rw [mem_neighborFinset]; exact hvw
   have hzrow : ∑ u ∈ G.neighborFinset v, z u = -r * z v :=
     sum_neighborFinset_eq_of_mulVec_eq_smul hz v
-  rcases sign_same_of_adjMatrix_mulVec_abs_eq hz hAy hr v with h | h
+  have hnn : 0 ≤ r * |z v| :=
+    (sum_neighborFinset_eq_of_mulVec_eq_smul hAy v) ▸ Finset.sum_nonneg fun _ _ ↦ abs_nonneg _
+  rcases sign_same_of_adjMatrix_mulVec_abs_eq hz hAy v with h | h
   · constructor
     · intro hvpos
       exfalso
       have hzw' : 0 < z w := lt_of_le_of_ne (h w hw_mem) (Ne.symm hw0)
       have hsum_pos : 0 < ∑ u ∈ G.neighborFinset v, z u :=
         Finset.sum_pos' (fun u hu ↦ h u hu) ⟨w, hw_mem, hzw'⟩
-      rw [hzrow] at hsum_pos
-      have hle0 : -r * z v ≤ 0 := by
-        have hmul := mul_nonneg hr hvpos.le
-        linarith
+      rw [hzrow, abs_of_pos hvpos] at *
       linarith
     · intro hwneg
       exact absurd (h w hw_mem) (not_le.2 hwneg)
@@ -195,7 +203,7 @@ private lemma sign_opposite_of_adj {r : ℝ} {z : V → ℝ}
       rw [hzrow] at hsum_neg
       by_contra hv
       push Not at hv
-      have hmul := mul_nonpos_of_nonneg_of_nonpos hr hv
+      rw [abs_of_nonpos hv] at hnn
       linarith
 
 /-- **Bipartite iff `-r` is an eigenvalue**: a connected graph whose adjacency matrix has
@@ -214,7 +222,6 @@ theorem isBipartite_iff_neg_mem_spectrum (hG : G.Connected) {r : ℝ} {x : V →
     · exact ⟨Coloring.mk (fun _ ↦ 0) fun {v w} hvw ↦ absurd (Subsingleton.elim v w) hvw.ne⟩
     · obtain ⟨z, hz0, hz⟩ := mem_spectrum_iff_exists_mulVec_eq_smul.1 hspec
       have hA := (isIrreducible_adjMatrix_iff (R := ℝ)).2 hG
-      have hr : 0 ≤ r := (hA.eigenvalue_pos_of_mulVec_eq_smul hx hAx).le
       have hle : r • (fun v ↦ |z v|) ≤ G.adjMatrix ℝ *ᵥ (fun v ↦ |z v|) := by
         have h := Matrix.norm_smul_le_mulVec_norm_of_norm_le (A := G.adjMatrix ℝ)
           (B := G.adjMatrix ℝ) (μ := -r) (z := z) (fun i j ↦ by
@@ -239,11 +246,11 @@ theorem isBipartite_iff_neg_mem_spectrum (hG : G.Connected) {r : ℝ} {x : V →
       refine ⟨Coloring.mk (fun v ↦ if 0 < z v then (0 : Fin 2) else 1) ?_⟩
       intro v w hvw
       rcases lt_trichotomy (z v) 0 with hv | hv | hv
-      · have hw : 0 < z w := (sign_opposite_of_adj hz hAy hr hvw.symm (hz0' w) (hz0' v)).2 hv
+      · have hw : 0 < z w := (sign_opposite_of_adj hz hAy hvw.symm).2 hv
         rw [ite_eq_right (not_lt.2 hv.le), ite_eq_left hw]
         decide
       · exact absurd hv (hz0' v)
-      · have hw : z w < 0 := (sign_opposite_of_adj hz hAy hr hvw (hz0' v) (hz0' w)).1 hv
+      · have hw : z w < 0 := (sign_opposite_of_adj hz hAy hvw).1 hv
         rw [ite_eq_left hv, ite_eq_right (not_lt.2 hw.le)]
         decide
 end SimpleGraph
