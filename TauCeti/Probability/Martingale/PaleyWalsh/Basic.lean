@@ -11,7 +11,9 @@ public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.Martingale.Basic
 public import Mathlib.Probability.UniformOn
 public import TauCeti.MeasureTheory.Measure.DyadicLevel
+public import TauCeti.Probability.Martingale.OnCover
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
+import TauCeti.MeasureTheory.Function.ConditionalExpectation.DyadicLevel
 import TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Independence.CondExp
@@ -75,6 +77,10 @@ Conversely every such process is a martingale for the binary filtration.
   martingale at time `n + 1` is almost everywhere strongly measurable for the level `F n`, so an
   `F n`-strongly measurable version of it is a predictable majorant of the differences almost
   everywhere.
+* `TauCeti.IsPaleyWalshFiltration.memLp_of_stronglyAdapted`: a process adapted to a Paley–Walsh
+  filtration is in every `Lᵖ` at every time.
+* `TauCeti.IsPaleyWalshFiltration.ae_eq_of_nonpos`: a martingale on a cover for a Paley–Walsh
+  filtration does not move before time zero.
 * `TauCeti.martingale_paleyWalshProcess`: conversely, every Paley–Walsh process is a martingale
   for the binary filtration.
 * `TauCeti.paleyWalshProcess_eq_comp_bitPrefix`: at time `j` a Paley–Walsh process equals
@@ -443,6 +449,14 @@ theorem condExp_ae_eq_condExp_comap [CompleteSpace E] (hF : IsPaleyWalshFiltrati
   MeasureTheory.condExp_ae_eq_condExp_of_forall_exists_ae_eq (F.le j)
     (measurable_bitPrefix (fun i ↦ hF.measurable i)).comap_le (hF.exists_ae_eq_comap j)
     (hF.exists_ae_eq_of_comap j)
+
+/-- The nonpositive levels of a Paley–Walsh filtration are trivial up to null sets, so
+conditioning on one of them is conditioning on the level at time zero. -/
+theorem condExp_ae_eq_condExp_zero [CompleteSpace E] (hF : IsPaleyWalshFiltration μ F r) {j : ℤ}
+    (hj : j ≤ 0) (g : Ω → E) : μ[g | F j] =ᵐ[μ] μ[g | F 0] := by
+  have h := hF.condExp_ae_eq_condExp_comap j g
+  rw [Int.toNat_of_nonpos hj] at h
+  exact h.trans (hF.condExp_ae_eq_condExp_comap 0 g).symm
 
 /-- An integrable function measurable at level `n` of a Paley–Walsh filtration is, up to a null
 set, the function of the first `n` bits given by its averages over their atoms. -/
@@ -963,6 +977,23 @@ theorem aestronglyMeasurable_norm_sub [CompleteSpace E] (hF : IsPaleyWalshFiltra
   filter_upwards [hv (n + 1), hv n] with ω h₁ h₂
   rw [h₁, h₂, paleyWalshProcess_natCast_add_one, add_sub_cancel_left, Int.toNat_natCast]
   split_ifs <;> simp
+
+omit [NormedSpace ℝ E] in
+/-- A process adapted to a Paley–Walsh filtration lies in every `Lᵖ`, including `L∞`, at every
+time, since every level is a dyadic level. -/
+theorem memLp_of_stronglyAdapted (hF : IsPaleyWalshFiltration μ F r) {g : ℤ → Ω → E}
+    (hg : StronglyAdapted F g) (j : ℤ) (p : ENNReal) : MemLp (g j) p μ :=
+  (hF.dyadicLevel j).memLp (F.le j) (hg j).aestronglyMeasurable p
+
+/-- A martingale on a cover for a Paley–Walsh filtration is almost everywhere constant up to
+time zero. -/
+theorem ae_eq_of_nonpos [CompleteSpace E] (hF : IsPaleyWalshFiltration μ F r)
+    (hf : MartingaleOnCover f F μ) {j : ℤ} (hj : j ≤ 0) : f j =ᵐ[μ] f 0 := by
+  have := hF.iIndepFun.isProbabilityMeasure
+  have h0 := (hf.sigmaIntegrable le_rfl).integrable_of_dyadicLevel (hF.dyadicLevel 0)
+  exact ((hf.isRelativeCondExp hj).ae_eq_condExp h0).trans <|
+    (hF.condExp_ae_eq_condExp_zero hj _).trans <| .of_eq <|
+      condExp_of_stronglyMeasurable (F.le 0) (hf.stronglyAdapted 0) h0
 
 end IsPaleyWalshFiltration
 
