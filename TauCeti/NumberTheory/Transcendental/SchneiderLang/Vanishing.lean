@@ -10,7 +10,6 @@ public import Mathlib.NumberTheory.NumberField.Basic
 public import TauCeti.NumberTheory.Transcendental.Baker.MDeriv
 public import TauCeti.NumberTheory.Transcendental.SchneiderLang.Auxiliary
 import TauCeti.Analysis.Complex.ExpPolynomial.Growth
-import TauCeti.Analysis.Complex.ExpPolynomial.LinearIndependence
 import TauCeti.Analysis.Complex.ExpPolynomial.TaylorCoeff
 import TauCeti.NumberTheory.Transcendental.AuxiliaryFunction
 import TauCeti.NumberTheory.Transcendental.Baker.TaylorCoeff
@@ -43,7 +42,7 @@ The construction is stated for any finite family of exponential monomials with d
 exponent–multiplier pairs, of total degree at most `d₀ T₀`, with multipliers at most `T₁` and at
 most `(T₀ + 1) ^ d₀ (T₁ + 1) ^ d₁` members, given a Liouville constant for that family. The two
 budgets `T₀` and `T₁` stay independent. For the family of the criterion, indexed by
-`(Fin d₀ → Fin (T₀ + 1)) × (Fin d₁ → Fin (T₁ + 1))`, the constant is supplied by
+`(Fin d₀ → Fin (T₀ + 1)) × (Fin d₁ → Fin (T₁ + 1))`, and for `T₁ ≥ 2`, the constant is supplied by
 `TauCeti.SchneiderLang.exists_le_log_norm_mDeriv_auxiliaryExponent`, a specialization of
 `TauCeti.SchneiderLang.exists_le_log_norm_mDeriv`.
 
@@ -319,30 +318,6 @@ private theorem exists_ne_zero_int_norm_le_exp_neg {n d₀ d₁ : ℕ} (hn : 0 <
       exact two_mul_add_add_pow_le hn.ne' hc₄1 hc₃n hL0 (by linarith) hU hN hc₄0)
   exact ⟨p, hp0, hpN, fun z hz ↦ hsmall z (mem_closedBall_zero_iff.2 hz)⟩
 
-/-- **Nonvanishing.** An integer combination of the exponential monomials
-`z ^ τ_λ exp ((t_λ x) · z)`, with pairwise distinct pairs `(τ_λ, t_λ)` and `ℚ`-linearly
-independent `xᵢ`, is not identically zero unless all its coefficients vanish. -/
-private theorem sum_mul_prod_pow_mul_cexp_ne_zero {n d₁ : ℕ} {Λ : Type*} [Fintype Λ]
-    {τ : Λ → Fin n → ℕ} {t : Λ → Fin d₁ → ℕ} (hτt : Function.Injective fun a ↦ (τ a, t a))
-    {x : Fin d₁ → Fin n → ℂ} (hx : LinearIndependent ℚ x) {p : Λ → ℤ} (hp : p ≠ 0) :
-    (fun z : Fin n → ℂ ↦ ∑ a, (p a : ℂ) * ((∏ v, z v ^ τ a v) *
-      Complex.exp (∑ v, (∑ i, (t a i : ℂ) * x i v) * z v))) ≠ 0 := by
-  intro hF
-  apply hp
-  -- The frequencies `t_λ x` determine the multipliers `t_λ`.
-  have hinj : Set.InjOn (fun a ↦ (τ a, fun v ↦ ∑ i, (t a i : ℂ) * x i v))
-      (univ : Finset Λ) := by
-    intro a _ b _ hab
-    simp only [Prod.mk.injEq] at hab
-    refine hτt (Prod.ext hab.1 (funext ?_))
-    exact Fintype.linearIndependent_iffₛ.1 (hx.restrict_scalars' ℕ) (t a) (t b)
-      (funext fun v ↦ by
-        simpa only [Finset.sum_apply, Pi.smul_apply, nsmul_eq_mul, Pi.mul_apply,
-          Pi.natCast_apply] using congrFun hab.2 v)
-  funext a
-  exact_mod_cast eq_zero_of_sum_mul_prod_pow_mul_cexp_eq_zero hinj (c := fun a ↦ (p a : ℂ))
-    (fun z ↦ congrFun hF z) a (mem_univ a)
-
 /-- **Vanishing on the grid.** Let `f` be entire with `|f| ≤ e ^ (-U)` on the closed polydisc of
 radius `c₂ S₁ ≥ (∑ⱼ ‖yⱼ‖ + 2) S₁`, and let `σ, s ∈ ℕⁿ` with every `σ_v < S₀` and every `sⱼ < S₁`.
 If Liouville's lower bound holds for a nonzero `D^σ f(s y)`, then (4.17) forces
@@ -399,6 +374,22 @@ private theorem mDeriv_eq_zero_of_norm_le_exp_neg {n : ℕ} (hn : 0 < n)
     simpa using Finset.sum_le_card_nsmul univ σ S₀ fun v _ ↦ (hσ v).le
   exact false_of_le_sub hk hS₀ hS₁ hT₁ hE hc₁ hc₃ hc₇ h417 hU hN ((hlow hne).trans hlog)
 
+/-- The dimension is positive: in `ℂ⁰` there are no `ℚ`-linearly independent vectors, so a family
+of exponential monomials with distinct exponent–multiplier pairs has at most one member, while
+`L ≥ 6 ^ (2n + 2) n ^ (2n) c₁ ≥ 36` when `n = 0`. -/
+private theorem pos_of_linearIndependent {n d₁ : ℕ} {Λ : Type*} [Fintype Λ]
+    {τ : Λ → Fin n → ℕ} {t : Λ → Fin d₁ → ℕ} (hτt : Function.Injective fun a ↦ (τ a, t a))
+    {x : Fin d₁ → Fin n → ℂ} (hx : LinearIndependent ℚ x) {c₁ : ℝ} (hc₁ : 1 ≤ c₁)
+    (hL : 6 ^ (2 * n + 2) * n ^ (2 * n) * c₁ ≤ Fintype.card Λ) : 0 < n := by
+  refine Nat.pos_of_ne_zero fun hn ↦ ?_
+  subst hn
+  have : IsEmpty (Fin d₁) := ⟨fun i ↦ hx.ne_zero i (Subsingleton.elim _ _)⟩
+  have : Subsingleton Λ := ⟨fun a b ↦ hτt (Subsingleton.elim _ _)⟩
+  have h1 : (Fintype.card Λ : ℝ) ≤ 1 := by
+    exact_mod_cast Fintype.card_le_one_iff_subsingleton.2 this
+  norm_num at hL
+  linarith
+
 /-! ### The auxiliary function and its first vanishing -/
 
 /-- **The auxiliary function of the Schneider–Lang criterion and its first vanishing**
@@ -407,7 +398,7 @@ private theorem mDeriv_eq_zero_of_norm_le_exp_neg {n : ℕ} (hn : 0 < n)
 `(τ_λ, t_λ)` are pairwise distinct, every `τ_λ` has total degree at most `d₀ T₀`, every `t_{λ,i}`
 is at most `T₁ ≥ 1`, and `L = card Λ ≤ (T₀ + 1) ^ d₀ (T₁ + 1) ^ d₁`. Fix `c₁ ≥ 1` for which
 Liouville's estimate (4.14) holds for this family at coefficient budget `N` and grid points
-`s y = ∑ⱼ sⱼ yⱼ` with all `sⱼ < S₁` (for the family of the criterion this is
+`s y = ∑ⱼ sⱼ yⱼ` with all `sⱼ < S₁` (for the family of the criterion and `T₁ ≥ 2` this is
 `TauCeti.SchneiderLang.exists_le_log_norm_mDeriv_auxiliaryExponent`). Put `c₄ = 1 / (2 c₁)`,
 `c₃ = c₄ ^ (1 / n) 6 ^ (-1 - 1 / n)`, take `c₂ ≥ ∑ⱼ ‖yⱼ‖ + 2` (sup norms),
 `c₇ ≥ (2 c₁ / c₃) (n + 1 + log (n + 1))` and `c₈ ≥ 2 n c₃`, and let `S₁ ≥ 2`, `E ≥ e` and
@@ -422,7 +413,7 @@ With `U = c₃ L ^ (1 / n) log E` and `N = c₄ U` there are integers `p_λ`, no
 `|p_λ| ≤ e ^ N`, such that `F_p` is not identically zero, `|F_p| ≤ e ^ (-U)` on the closed
 polydisc of radius `c₂ S₁`, and `D^σ F_p(s y) = 0` for all `σ, s ∈ ℕⁿ` with every `σ_v < S₀` and
 every `sⱼ < S₁`. Moreover `N ≤ (S₀ S₁ / (2 n)) log E'` for every `E' ≥ E`. -/
-theorem exists_ne_zero_int_mDeriv_eq_zero {n d₀ d₁ : ℕ} (hn : 0 < n) {Λ : Type*} [Fintype Λ]
+theorem exists_ne_zero_int_mDeriv_eq_zero {n d₀ d₁ : ℕ} {Λ : Type*} [Fintype Λ]
     {τ : Λ → Fin n → ℕ} {t : Λ → Fin d₁ → ℕ} (hτt : Function.Injective fun a ↦ (τ a, t a))
     {x : Fin d₁ → Fin n → ℂ} (hx : LinearIndependent ℚ x) (y : Fin n → Fin n → ℂ)
     {T₀ T₁ S₀ S₁ : ℕ} (hτ : ∀ a, ∑ v, τ a v ≤ d₀ * T₀) (ht : ∀ a i, t a i ≤ T₁)
@@ -454,6 +445,7 @@ theorem exists_ne_zero_int_mDeriv_eq_zero {n d₀ d₁ : ℕ} (hn : 0 < n) {Λ :
         mDeriv σ (fun z ↦ ∑ a, (p a : ℂ) * ((∏ v, z v ^ τ a v) *
           Complex.exp (∑ v, (∑ i, (t a i : ℂ) * x i v) * z v))) (∑ j, (s j : ℂ) • y j) = 0) ∧
       ∀ E' : ℝ, E ≤ E' → N ≤ S₀ * S₁ / (2 * n) * Real.log E' := by
+  have hn : 0 < n := pos_of_linearIndependent hτt hx hc₁ hL
   have hn0 : n ≠ 0 := hn.ne'
   -- The constants: `c₄ c₁ = 1 / 2`, `c₃ ^ n 6 ^ (n + 1) = c₄` and `c₃ L ^ (1 / n) ≥ 6`.
   have hc₄0 : 0 < c₄ := by rw [hc₄]; positivity
@@ -524,7 +516,7 @@ theorem exists_le_log_norm_mDeriv_auxiliaryExponent {K : Type*} [Field K] [Numbe
       -c₁ * (N + (∑ v, σ v) * Real.log T₁ + T₀ * Real.log (S₁ + ∑ v, σ v) + T₁ * S₁) ≤
         Real.log ‖mDeriv σ (fun z ↦ ∑ a, (p a : ℂ) * ((∏ v, z v ^ auxiliaryExponent h a.1 v) *
           Complex.exp (∑ v, (∑ i, ((a.2 i : ℕ) : ℂ) * x i v) * z v))) (∑ j, (s j : ℂ) • y j)‖ := by
-  obtain ⟨c₁, hc₁, hc⟩ := exists_le_log_norm_mDeriv.{0} φ hx yK hα
+  obtain ⟨c₁, hc₁, hc⟩ := exists_le_log_norm_mDeriv φ hx yK hα
   refine ⟨c₁, hc₁, fun T₀ T₁ S₁ p N σ s hT₁ hp hs h0 ↦ ?_⟩
   have hyK (a : (Fin d₀ → Fin (T₀ + 1)) × (Fin d₁ → Fin (T₁ + 1))) (v : Fin n)
       (hv : auxiliaryExponent h a.1 v ≠ 0) (j : Fin n) : φ (yK j v) = y j v := by
