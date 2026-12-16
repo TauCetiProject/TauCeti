@@ -111,7 +111,7 @@ theorem hasEigenvalue_iff_of_ker_le_eigenspace {e : U →ₗ[R] W} (he : Functio
     refine Module.End.hasEigenvalue_of_hasEigenvector (x := f x - a • x)
       ⟨Module.End.mem_eigenspace_iff.2 ?_, fun h0 ↦ hy.2 (hW.right_eq_zero_of_smul ?_)⟩
     · have hz : f x - μ • x ∈ LinearMap.ker e := by
-        rw [LinearMap.mem_ker, map_sub, h, hy.apply_eq_smul, map_smul, sub_self]
+        rw [LinearMap.sub_mem_ker_iff, h, hy.apply_eq_smul, map_smul]
       have heq := Module.End.mem_eigenspace_iff.1 (hk hz)
       rw [map_sub, map_smul, smul_sub] at heq
       rw [map_sub, map_smul, smul_sub, smul_comm μ a, sub_eq_sub_iff_sub_eq_sub]

@@ -79,8 +79,9 @@ return time of `p` the isolation of nondegenerate closed orbits applies. When `p
 of period at most `B` be nondegenerate, a condition on the powers of one linearized return map.
 
 Isolation and finiteness of nondegenerate closed orbits are the fixed-field statements of the
-Kupka–Smale theorem, whose perturbation arguments treat the closed orbits of bounded period in a
-compact window one at a time.
+Kupka–Smale theorem. Finitely many orbit representatives in a compact window allow a simultaneous
+dilation along the short closed orbits. After this controls their covers, the remaining degenerate
+returns form a compact set of least-period returns, treated by a flow-box perturbation.
 
 ## Main results
 

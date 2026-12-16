@@ -87,6 +87,8 @@ compact set.
   transverse to them.
 * `TauCeti.mfderiv_flowOf_apply_self`: the differential of the time-`t` map carries the field to
   itself.
+* `TauCeti.mfderiv_flowOf_apply_self_of_flowOf_eq`: at a return the derivative of the flow
+  fixes the field vector.
 * `TauCeti.flowOf_comp_eventuallyEq`: composition of the germs of two local flow maps.
 * `TauCeti.mfderiv_flowOf_add_apply`: the differential of the composition of two local flow maps.
 * `TauCeti.mfderiv_flowOf_neg_mfderiv_flowOf_apply`,
@@ -836,6 +838,16 @@ theorem mfderiv_flowOf_apply_self
     exact hvel _
   rw [hvel] at key
   exact key.symm.trans hvel'
+
+/-- **The monodromy fixes the field.** At a periodic point `p` with `flowOf v T₀ p = p`, the
+monodromy `DΦ_{T₀}` fixes `v p`. -/
+theorem mfderiv_flowOf_apply_self_of_flowOf_eq
+    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {T₀ : ℝ} {p : M}
+    (hP : (T₀, p) ∈ flowDomain v) (hp : flowOf v T₀ p = p) :
+    mfderiv I I (flowOf v T₀) p (v p) = v p :=
+  -- The tangent spaces at `flowOf v T₀ p` and at `p` are both the model space `E`, so
+  -- `congrArg v hp` is a well-typed equation of vectors in `E`.
+  (mfderiv_flowOf_apply_self hv hP).trans (congrArg v hp)
 
 /-- Fixed-time flow maps compose as germs along any pair of defined trajectory legs. -/
 theorem flowOf_comp_eventuallyEq

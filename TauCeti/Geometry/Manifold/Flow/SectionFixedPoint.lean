@@ -34,22 +34,25 @@ chart, the fixed points of `P_w` on the section are the zeros of
 
 `F(y, w) = π (φ (P_w (φ⁻¹ (φ p + y))) - (φ p + y))`,  `y ∈ ker ℓ`,
 
-where `π : E →L[ℝ] ker ℓ` is injective on `ker ℓ`. For the density argument we take
-`π = ρ`, the projection along `V 0 p`. Both the unknown `y` and the value of `F`
+where `π` is the projection of `E` onto `ker ℓ` along `V 0 p`. Both its unknown `y` and its value
 lie in `ker ℓ`, so the parametric transversality theorem
 (`TauCeti.exists_mem_nhds_addHaar_setOf_exists_not_surjective_fderiv_comp_inl_eq_zero`) applies at
 regularity `C¹`.
 
 * `F` is `C¹` at the origin and vanishes there.
-* Its derivative in `w'` at the origin is `π (ρ (D w'))`, where `D` is the derivative of
-  `w ↦ Φ^{V w}_{T₀}(p)`: the change of the hitting time only adds a multiple of `V 0 p`, which `ρ`
-  kills. If the range of `D` and `V 0 p` span `T_p M` and `π` maps `ker ℓ` onto itself, the full
-  derivative of `F` at the origin is surjective. This also holds in Banach spaces.
+* Its derivative in the parameter `w'` at the origin is `π (D w')`, where `D` is the derivative of
+  `w ↦ Φ^{V w}_{T₀}(p)`: the change of the hitting time only adds a multiple of `V 0 p`, which `π`
+  kills. The full derivative is onto when the range of `D` and `V 0 p` span `T_p M`.
 * At a zero `(y, w)` of `F` near the origin, the point `x = φ⁻¹ (φ p + y)` is a fixed point of
-  `P_w`, and the derivative of `F` in `y` is `π` applied to `DP_w - 1` in section coordinates.
-  For Banach spaces,
-  injectivity of this derivative excludes the eigenvalue `1` of the linearized return map.
-  When `E` is finite-dimensional, surjectivity in `y` gives the required injectivity.
+  `P_w`, and the derivative of `F` in `y` is `DP_w - 1` read on `ker ℓ`. If it is onto, it is
+  injective, so `1` is not an eigenvalue of the linearized return map of `x`.
+
+The local results also apply to Banach spaces and arbitrary continuous linear maps
+`π : E →L[ℝ] ker ℓ`. Writing `ρ` for the canonical projection above, the parameter derivative
+becomes `π (ρ (D w'))`. If `π` maps the kernel onto itself, the same spanning condition gives
+surjectivity of the full derivative at the origin. Injectivity of `π` on the kernel suffices
+to identify zeros with fixed points. To exclude eigenvalue `1` we use injectivity of the
+derivative in `y` at a zero. Only in finite dimension do we infer this from surjectivity in `y`.
 
 Every closed orbit near `p` with period near `T₀` meets the section near `p`, at a point where its
 nondegeneracy can be read off; by `TauCeti.hasEigenvalue_returnDerivative_iff` nondegeneracy does
@@ -141,9 +144,8 @@ theorem levelFun_apply {p x : M} : levelFun (I := I) p ℓ x = ℓ (extChartAt I
 /-- Two points on the same level have chart coordinates differing by a vector in the kernel. -/
 theorem extChartAt_sub_mem_ker_of_levelFun_eq {p x y : M}
     (h : levelFun (I := I) p ℓ x = levelFun (I := I) p ℓ y) :
-    extChartAt I p x - extChartAt I p y ∈ LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ) := by
-  rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, map_sub, sub_eq_zero]
-  rwa [levelFun_apply, levelFun_apply] at h
+    extChartAt I p x - extChartAt I p y ∈ LinearMap.ker (ℓ : E →ₗ[ℝ] ℝ) :=
+  LinearMap.sub_mem_ker_iff.mpr h
 
 /-- Displacements in the kernel of the form stay on the base level inside the chart. -/
 theorem levelFun_extChartAtSymmAdd {p : M} {y : E}
@@ -432,10 +434,10 @@ include hp
 
 /-! ### The parameter derivative -/
 
-/-- **The parameter derivative of the section equation.** At the origin, the derivative of the
-section equation in the direction of a parameter `w'` is `π (ρ (D w'))`, where `D` is the derivative
-of `w ↦ Φ^{V w}_{T₀}(p)`: the change of the hitting time only adds a multiple of `V 0 p`, which
-`π` kills. The derivative `D` is read in the model space `E`. -/
+/-- **The parameter derivative for the canonical projection.** Let `ρ` be projection onto
+`ker ℓ` along `V 0 p`. At the origin the derivative in direction `w'` is `ρ (D w')`, where `D`
+is the derivative of `w ↦ Φ^{V w}_{T₀}(p)`. The change in hitting time only adds a multiple
+of `V 0 p`, which `ρ` kills. -/
 private theorem fderiv_equation_projKerAlong_zero_inr_apply (hℓ : ℓ (V 0 p) ≠ 0)
     {D : Λ →L[ℝ] E}
     (hD : HasMFDerivAt 𝓘(ℝ, Λ) I (fun w ↦ flowOf (V w) T₀ p) 0 D) (w' : Λ) :

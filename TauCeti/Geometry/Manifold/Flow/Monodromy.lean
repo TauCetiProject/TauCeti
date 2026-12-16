@@ -16,17 +16,19 @@ import TauCeti.LinearAlgebra.Eigenspace.Transport
 /-!
 # The normal return derivative and the monodromy of a periodic orbit
 
-Let `v` be a `C¹` vector field on a boundaryless Banach manifold, and let `p` return to
+Let `v` be a `C¹` vector field on a boundaryless finite-dimensional manifold, and let `p` return to
 itself at time `T₀`. A `C¹` function `g` with `dg_p (v p) ≠ 0` cuts out a local section through `p`
 transverse to `v`, with tangent space `ker dg_p`. The linearized return map
 `DP_p = TauCeti.returnDerivative v g T₀ p` maps `T_p M` into `ker dg_p` and kills `v p`, and its
 restriction to `ker dg_p` is the normal return derivative
 `N = TauCeti.normalReturnDerivative v g T₀ p h`, the linearization of the return map of the
-section. In finite dimension the characteristic polynomial of the monodromy is that of `N`
-times `X - 1`, so `N` has eigenvalue `1` exactly when `1` is a multiple Floquet multiplier.
-`TauCeti.Geometry.Manifold.Flow.Return.Derivative` shows that the eigenvalues of `N` are
-independent of the section and base point. This file relates `N` to `DP_p` and to the
-monodromy of the orbit. The conjugacy
+section. Counted with algebraic multiplicity, the eigenvalues of `N` are the Floquet multipliers
+of the orbit with one copy of the trivial multiplier `1` removed; so `N` itself has eigenvalue `1`
+exactly when `1` is a multiple Floquet multiplier. Here we count only real multipliers.
+
+On Banach manifolds, `TauCeti.Geometry.Manifold.Flow.Return.Derivative` shows that the point
+spectrum of `N` is independent of the section and base point. This file relates `N` to `DP_p`
+and to the monodromy of the orbit. The conjugacy
 formulas need only `dg_p (v p) ≠ 0` and the range inclusion defining `N`, once the field and
 the closed return are fixed. The characteristic polynomial results and the
 surjectivity criterion require finite dimension. The dimension formula for the fixed space
@@ -124,14 +126,6 @@ variable (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)))
   (hP : (T₀, p) ∈ flowDomain v) (hp : flowOf v T₀ p = p)
 include hv hP hp
 
-/-- **The monodromy fixes the field.** At a periodic point `p` with `flowOf v T₀ p = p`, the
-monodromy `DΦ_{T₀}` fixes `v p`. -/
-theorem mfderiv_flowOf_apply_self_of_flowOf_eq [CompleteSpace E] :
-    mfderiv I I (flowOf v T₀) p (v p) = v p :=
-  -- The tangent spaces at `flowOf v T₀ p` and at `p` are both the model space `E`, so
-  -- `congrArg v hp` is a well-typed equation of vectors in `E`.
-  (mfderiv_flowOf_apply_self hv hP).trans (congrArg v hp)
-
 /-- At a periodic point `p` with `flowOf v T₀ p = p`, the flow line `ℝ ∙ v p` is invariant under
 the monodromy `DΦ_{T₀}`. -/
 theorem span_singleton_le_comap_mfderiv_flowOf [CompleteSpace E] :
@@ -141,11 +135,14 @@ theorem span_singleton_le_comap_mfderiv_flowOf [CompleteSpace E] :
     rw [ContinuousLinearMap.coe_coe, mfderiv_flowOf_apply_self_of_flowOf_eq hv hP hp]
     exact Submodule.mem_span_singleton_self (v p)
 
+section Charpoly
+
+variable [FiniteDimensional ℝ E]
+
 /-- **Section-free characteristic polynomial of the monodromy.** If `p` returns to itself at time
 `T₀` with `v p ≠ 0`, the characteristic polynomial of `DΦ_{T₀}` splits as `X - 1` times that of the
 quotient endomorphism induced on `T_p M ⧸ (ℝ ∙ v p)`. -/
-theorem charpoly_mfderiv_flowOf_eq_X_sub_one_mul_charpoly_mapQ [FiniteDimensional ℝ E]
-    (hv0 : v p ≠ 0)
+theorem charpoly_mfderiv_flowOf_eq_X_sub_one_mul_charpoly_mapQ (hv0 : v p ≠ 0)
     {hL : (ℝ ∙ v p) ≤ (ℝ ∙ v p).comap (mfderiv I I (flowOf v T₀) p).toLinearMap} :
     (mfderiv I I (flowOf v T₀) p).toLinearMap.charpoly =
       (X - 1) *
@@ -159,14 +156,15 @@ theorem charpoly_mfderiv_flowOf_eq_X_sub_one_mul_charpoly_mapQ [FiniteDimensiona
 itself at time `T₀` with `v p ≠ 0`, `ξ` is a complement of `ℝ ∙ v p`, and `R : Module.End ℝ ξ`
 agrees with `DΦ_{T₀}` on `ξ`, the characteristic polynomial of `DΦ_{T₀}` is `X - 1` times that of
 `R`. -/
-theorem charpoly_mfderiv_flowOf_eq_X_sub_one_mul_of_isCompl [FiniteDimensional ℝ E]
-    (hv0 : v p ≠ 0)
+theorem charpoly_mfderiv_flowOf_eq_X_sub_one_mul_of_isCompl (hv0 : v p ≠ 0)
     {ξ : Submodule ℝ (TangentSpace I p)} (hξ : IsCompl ξ (ℝ ∙ v p))
     {R : Module.End ℝ ξ} (hR : ∀ w : ξ, (R w : TangentSpace I p) = mfderiv I I (flowOf v T₀) p w) :
     (mfderiv I I (flowOf v T₀) p).toLinearMap.charpoly = (X - 1) * R.charpoly := by
   have hL := span_singleton_le_comap_mfderiv_flowOf hv hP hp
   rw [charpoly_mfderiv_flowOf_eq_X_sub_one_mul_charpoly_mapQ hv hP hp hv0 (hL := hL),
     ← Submodule.quotientEquivOfIsCompl_conj_mapQ hξ hL hR, LinearEquiv.charpoly_conj]
+
+end Charpoly
 
 /-- **The eigenspace of the monodromy for `1` on an invariant complement.** If `p` returns to
 itself at time `T₀`, `ξ` is a complement of `ℝ ∙ v p`, and `R : Module.End ℝ ξ` agrees with

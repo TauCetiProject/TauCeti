@@ -61,7 +61,7 @@ theorem transverse_of_not_hasEigenvalue_returnDerivative [CompleteSpace E] (hvp 
   · refine False.elim (hnd (Module.End.hasEigenvalue_of_hasEigenvector (x := v p)
       ⟨Module.End.mem_eigenspace_iff.2 ?_, hvp⟩))
     rw [returnDerivative_apply, he, one_smul]
-    exact (mfderiv_flowOf_apply_self hv hP).trans (congrArg v hp)
+    exact mfderiv_flowOf_apply_self_of_flowOf_eq hv hP hp
   rwa [hp] at hg
 
 end TauCeti

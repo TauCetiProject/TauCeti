@@ -208,7 +208,7 @@ theorem flowTransition_comp_eventuallyEq_of_flowOf_eq (hT : (T, p) ∈ flowDomai
   exact flowOf_comp_eventuallyEq hv hT hq hT'
 
 /-- **Local constancy along a trajectory.** For `s` near `0`, the point
-`flowOf v s p` is carried to `flowOf v T p`, its hitting time being `T - s`. -/
+`flowOf v s p` is carried to `flowOf v T p` by the transition. -/
 theorem eventually_flowTransition_flowOf (hT : (T, p) ∈ flowDomain v)
     (hg : ContMDiffAt I 𝓘(ℝ) 1 g (flowOf v T p))
     (hgv : mvfderiv I g (flowOf v T p) (v (flowOf v T p)) ≠ 0) :

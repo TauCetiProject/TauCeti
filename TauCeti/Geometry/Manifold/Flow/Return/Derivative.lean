@@ -266,8 +266,8 @@ theorem mvfderiv_comp_mfderiv_flowTransition :
   ext w
   have h := mfderiv_mfderiv_apply_eq_zero_of_comp_eventuallyEq_const
     (J := I) (I := I) (K := 𝓘(ℝ)) hconst w
-  rw [flowTransition_self] at h
-  exact h
+  rw [← flowTransition_self v g T p, ContinuousLinearMap.comp_apply,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, h, map_zero, zero_apply]
 
 end Transition
 
@@ -308,9 +308,9 @@ theorem mfderiv_flowTransition_zero_apply (hg : ContMDiffAt I 𝓘(ℝ) 1 g p)
       fun h ↦ h.2.2 hgv
     rw [hid, mfderiv_id, ContinuousLinearMap.id_apply, hgv, div_zero, zero_smul, sub_zero]
   have h0 := mem_flowDomain_zero (hv p)
+  -- The derivative of the hitting time is read as a real number, so that it can scale `v p`.
   have hπ := mfderiv_flowTransition_apply (g := g) hv h0 w
-  rw [show flowOf v 0 = id from funext (flowOf_zero v), mfderiv_id,
-    ContinuousLinearMap.id_apply, id_eq, add_comm] at hπ
+  rw [mfderiv_flowOf_zero_apply_eq_self, flowOf_zero, add_comm] at hπ
   have hker := mvfderiv_mfderiv_flowTransition_apply_eq_zero hv h0 (flowOf_zero v p) hg hgv w
   rw [hπ, map_add, map_smul, smul_eq_mul] at hker
   have hτw : mvfderiv I (flowHittingTime v g 0 p) p w =
@@ -444,7 +444,7 @@ theorem genEigenspace_returnDerivative_zero_eq_span (hP : (T₀, p) ∈ flowDoma
     rcases eq_or_ne n 0 with rfl | hn0
     · rw [pow_zero, LinearMap.mem_ker, one_apply_eq_self] at hn
       exact hn ▸ Submodule.zero_mem _
-    rw [← returnDerivative_natCast_mul hv hP hp hn0] at hn
+    rw [← returnDerivative_natCast_mul hv hP hp hn0, returnDerivative_def] at hn
     exact ker_mfderiv_flowTransition_le_span (g := g) hv
       (flowOf_natCast_mul_of_flowOf_eq hv hP hp n).1 hn
   rw [Submodule.span_singleton_le_iff_mem, Module.End.mem_genEigenspace]
@@ -543,9 +543,16 @@ theorem charpoly_returnDerivative_eq :
   have hB := mfderiv_flowTransition_comp (g := g) hv hneg hback hsum hsumq hg' hg'v
   rw [add_neg_cancel_right] at hA
   rw [show -T + (T₀ + T) = T₀ by ring] at hB
+  -- Both tangent spaces are the model space `E`, so they have the same rank.
+  have hrank : Module.finrank ℝ (TangentSpace I p) = Module.finrank ℝ (TangentSpace I q) := by
+    rw [finrank_tangentSpace, finrank_tangentSpace]
   rw [returnDerivative_def, returnDerivative_def, ← hA, ← hB]
-  exact LinearMap.charpoly_comp_comm _ _
-    (by rw [finrank_tangentSpace, finrank_tangentSpace])
+  -- `(f ∘L g).toLinearMap` is `f.toLinearMap ∘ₗ g.toLinearMap` by definition
+  -- (`ContinuousLinearMap.toLinearMap_comp`). Rewriting with that lemma fails here, as the module
+  -- structures on `TangentSpace I q` and `TangentSpace I (flowTransition v g' (T₀ + T) p p)` agree
+  -- only after unfolding both to that of `E`.
+  -- The same applies at the reverse endpoint.
+  exact LinearMap.charpoly_comp_comm _ _ hrank
 
 /-- **The same holds for every iterate.** If the flow carries `p` to `q` at time `T` and `p`
 returns to itself at time `T₀`, then for every `k` the `k`-th powers of the linearized return maps
