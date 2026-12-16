@@ -27,12 +27,13 @@ maximal ideal is not finitely generated.
 Torsion-free modules over a valuation ring are flat, so the residue dimension `dim_k (k ⊗ D)` is at
 most the rank of `D` (`Module.Flat.rank_baseChange_residueField_le`). For a `V`-submodule `E` of a
 `K`-vector space `W` this says `dim_k (k ⊗ E) ≤ dim_K W`
-(`ValuationRing.rank_baseChange_residueField_le_rank`).
+(`TauCeti.ValuationRing.rank_baseChange_residueField_le_rank`).
 
 When `D` has finite rank `d` and the bound is attained, `D` is free of rank `d`, although it was
-not assumed finitely generated (`ValuationRing.nonempty_basis_of_rank_le_of_le_rank_baseChange`).
-More precisely, if `x₁, …, x_d ∈ D` have linearly independent residues in `k ⊗ D` and `D` has rank
-at most `d`, then the `xᵢ` form a basis of `D` (`ValuationRing.basisOfLinearIndependentResidue`).
+not assumed finitely generated
+(`TauCeti.ValuationRing.nonempty_basis_of_rank_le_of_le_rank_baseChange`). More precisely, if
+`x₁, …, x_d ∈ D` have linearly independent residues in `k ⊗ D` and `D` has rank at most `d`, then
+the `xᵢ` form a basis of `D` (`TauCeti.ValuationRing.basisOfLinearIndependentResidue`).
 Their independence holds over any local ring for flat modules. To see that they span, let `y ∈ D`.
 The submodule `F` spanned by `y` and the `xᵢ` is finitely generated and torsion-free, hence free,
 of rank at most `d`. The `d` residues of the `xᵢ` are linearly independent in `k ⊗ F`, which has
@@ -42,21 +43,21 @@ dimension at most `d`, so they form a basis of it, and Nakayama's lemma shows th
 Finite rank is necessary: over a valuation ring `V` that is not a field, `K = 𝔪 K` has residue
 dimension `0`, so the free module `V^(ℕ)` and the non-free module `V^(ℕ) × K` both have rank and
 residue dimension `ℵ₀`. A torsion-free module of rank `d` with smaller residue dimension need not be
-finitely generated either: in rank one, the ideal `{x | v(x) > √2}` of a valuation ring with value
-group `ℚ` equals `𝔪` times itself, so its residue dimension is `0`.
+finitely generated either: in rank one, the ideal `I = {x | v(x) > √2}` of a valuation ring with
+value group `ℚ` satisfies `𝔪 I = I`, so its residue dimension is `0`.
 
 These two facts are the lattice criteria behind Kedlaya's theorem that vector bundles on the
 punctured spectrum of `A_inf` extend to finite free `A_inf`-modules.
 
 ## Main results
 
-* `ValuationRing.basisOfLinearIndependentResidue`: elements of a torsion-free module of rank at most
-  `d` whose `d` residues are linearly independent form a basis.
-* `ValuationRing.nonempty_basis_of_rank_le_of_le_rank_baseChange`: a torsion-free module of rank at
-  most `d` and residue dimension at least `d` is free of rank `d`.
-* `ValuationRing.rank_baseChange_residueField_le_rank`: a `V`-submodule `E` of a `K`-vector space
-  `W` has `dim_k (k ⊗ E) ≤ dim_K W`.
-* `ValuationRing.nonempty_basis_of_finrank_le_finrank_baseChange`: if moreover `W` is
+* `TauCeti.ValuationRing.basisOfLinearIndependentResidue`: elements of a torsion-free module of
+  rank at most `d` whose `d` residues are linearly independent form a basis.
+* `TauCeti.ValuationRing.nonempty_basis_of_rank_le_of_le_rank_baseChange`: a torsion-free module of
+  rank at most `d` and residue dimension at least `d` is free of rank `d`.
+* `TauCeti.ValuationRing.rank_baseChange_residueField_le_rank`: a `V`-submodule `E` of a
+  `K`-vector space `W` has `dim_k (k ⊗ E) ≤ dim_K W`.
+* `TauCeti.ValuationRing.nonempty_basis_of_finrank_le_finrank_baseChange`: if moreover `W` is
   finite-dimensional and `dim_k (k ⊗ E) ≥ dim_K W`, then `E` is free of rank `dim_K W`.
 
 ## References
@@ -69,7 +70,7 @@ public section
 
 open IsLocalRing Module TensorProduct
 
-namespace ValuationRing
+namespace TauCeti.ValuationRing
 
 section TorsionFree
 
@@ -160,7 +161,7 @@ theorem rank_baseChange_residueField_le_rank (E : Submodule V W) :
 valuation ring with fraction field `K` and residue field `k`, and let `W` be a `K`-vector space of
 finite dimension `d`. A `V`-submodule `E` of `W` with `dim_k (k ⊗ E) ≥ d` is free of rank `d`.
 The submodule `E` is not assumed finitely generated, and the residue dimension is then exactly `d`
-(`ValuationRing.rank_baseChange_residueField_le_rank`). -/
+(`TauCeti.ValuationRing.rank_baseChange_residueField_le_rank`). -/
 theorem nonempty_basis_of_finrank_le_finrank_baseChange [FiniteDimensional K W] (E : Submodule V W)
     (h : finrank K W ≤ finrank (ResidueField V) (ResidueField V ⊗[V] E)) :
     Nonempty (Basis (Fin (finrank K W)) V E) := by
@@ -173,4 +174,4 @@ theorem nonempty_basis_of_finrank_le_finrank_baseChange [FiniteDimensional K W] 
 
 end VectorSpace
 
-end ValuationRing
+end TauCeti.ValuationRing
