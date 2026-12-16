@@ -19,6 +19,9 @@ A finite basis `b` of `M`, indexed by `ι`, identifies `M` with `ι → R` throu
 `Module.Basis.equivFun`. Applying this to each entry of a `J`-indexed tuple and uncurrying
 identifies `J → M` with functions on `J × ι`; the index type `J` need not be finite.
 
+For a basis indexed by `ι ⊕ κ`, the two blocks give coordinate maps into `M` with
+independent images. The two index types may have different cardinalities.
+
 Over a family of rings `A o`, the product ring `∀ o, A o` acts on a product `∀ o, M o` of
 `A o`-modules componentwise (`Pi.module'`). If every `M o` has a basis indexed by the same finite
 type `ι`, the vectors `fun o ↦ b o i` form a basis of the product over the product ring. The family
@@ -27,6 +30,8 @@ an algebra split by central idempotents, is shown to be free of a uniform rank.
 
 ## Main results
 
+* `Module.Basis.exists_coordinate_maps`: each coordinate map carries the standard basis of
+  its block to the corresponding part of the sum-indexed basis.
 * `Module.Basis.piEquivFun`: the coordinates of `J`-indexed tuples in a finite basis.
 * `Module.Basis.piEquivFun_apply`: each coordinate of a tuple is a basis coordinate of an entry.
 * `Module.Basis.repr_piEquivFun_symm_apply`: the tuple with prescribed coordinates has those

@@ -144,11 +144,11 @@ theorem exists_isClosed_isotropic_half_dimension (n : ℕ) :
     have hp := mt Submodule.finrank_eq_zero.mp hw
     have hd := W.finrank_quotient_add_finrank
     let j : Fin n := ⟨finrank K ((K ⊗[R] M) ⧸ W), by omega⟩
-    let N : G(j.val, K ⊗[R] M; K) :=
-      ⟨W, inferInstance, inferInstance, fun q ↦
-        congrFun (Module.rankAtStalk_eq_finrank_of_free (R := K) (M := (K ⊗[R] M) ⧸ W)) q⟩
-    refine ⟨j, (hZ j x hx P hP).mpr ⟨N, hiso, fun i ↦ ?_⟩⟩
-    dsimp only [N, j]
+    let N := ofFinrankQuotient (k := j.val) W rfl
+    have hN : N.toSubmodule = W := toSubmodule_ofFinrankQuotient W rfl
+    refine ⟨j, (hZ j x hx P hP).mpr ⟨N, by rwa [hN], fun i ↦ ?_⟩⟩
+    rw [hN]
+    dsimp only [j]
     specialize h i
     omega
 

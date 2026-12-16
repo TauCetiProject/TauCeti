@@ -43,6 +43,8 @@ Nothing here divides by two, so all results hold in characteristic two.
 * `LinearMap.BilinForm.eq_orthogonal_iff_two_mul_finrank_eq`: for a nondegenerate form, an
   isotropic subspace is Lagrangian exactly when it has half the ambient dimension.
 * `LinearMap.BilinForm.IsAlt.span_singleton_le_orthogonal`: every cyclic submodule is isotropic.
+* `LinearMap.BilinForm.range_eq_orthogonal_of_basis`: for a nondegenerate form an injective
+  image of half the ambient dimension is Lagrangian if its basis images pair to zero.
 * `LinearMap.BilinForm.IsAlt.orthogonal_span_singleton_eq`: for a nondegenerate alternating form
   on a two-dimensional space, every line is Lagrangian.
 * `LinearMap.BilinForm.IsAlt.exists_le_orthogonal_finrank_eq_of_two_mul_le`: there are isotropic

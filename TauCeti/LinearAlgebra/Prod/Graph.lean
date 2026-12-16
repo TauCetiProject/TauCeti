@@ -30,8 +30,15 @@ bundle at a zero vector, the zero section is the axis and the graph of a section
 vector is the graph of its linearization. The complement on the other side,
 `LinearMap.isCompl_graph_ker_fst`, holds for every `f`.
 
+For two coordinate maps `e` and `f` into a common space, the graph of `D` is represented
+by the range of `e + f ∘ D`. If `e x = f y` forces `x = 0`, a lower bound on the sum of
+the dimensions of the intersections of `W` with this graph and the range of `f`
+forces `D` to send the first slice of `W` into the second.
+
 ## Main results
 
+* `LinearMap.mapsTo_comap_of_finrank_inf_range`: dimension bounds on the intersections force
+  `D` to map `W.comap e` into `W.comap f`.
 * `LinearMap.finrank_graph`: the graph of a linear map `M → M₂` has the dimension of `M`.
 * `LinearMap.isCompl_graph_ker_fst`: the graph of a linear map `M → M₂` is a complement of
   `0 × M₂`.
