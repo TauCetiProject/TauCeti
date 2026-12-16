@@ -19,18 +19,20 @@ Let `G` be a connected graph on `n` vertices with adjacency matrix `A`, and let 
 all-ones matrix. If `G` is `k`-regular, then `J = n ∏_{θ ≠ k} (A - θI)/(k - θ)`, the product
 running over the distinct eigenvalues `θ ≠ k` of `A`. This gives an explicit polynomial witness
 for one direction of Hoffman's criterion: a connected graph is regular if and only if `J` is a
-polynomial in `A`. Connectivity is needed for that direction only: in the disjoint union of two
-edges, which is `1`-regular, every polynomial in `A` vanishes between the two components.
-Conversely, any finite graph for which `J` is a polynomial in `A` is regular.
+polynomial in `A` with real coefficients. Connectivity is needed for that direction only: in the
+disjoint union of two edges, which is `1`-regular, every polynomial in `A` vanishes between the two
+components. Conversely, any finite graph for which `J` is a polynomial in `A` with coefficients in
+some commutative semiring of characteristic zero is regular.
 
 ## Main results
 
 * `SimpleGraph.Connected.ones_eq_aeval_hoffmanPolynomial`: for a connected `k`-regular graph,
-  `J = n • P(A)`, where `P = ∏_{θ ≠ k} (X - θ)/(k - θ)`.
-* `SimpleGraph.isRegular_of_exists_aeval_eq_of_one`: a graph for which `J` is a polynomial in `A`
-  is regular.
+  `J = n • P(A)`, where `P = ∏_{θ ≠ k} (X - θ)/(k - θ)` is a real polynomial.
+* `SimpleGraph.isRegular_of_exists_aeval_eq_of_one`: a finite graph for which `J` is a
+  polynomial in `A`, with coefficients in a commutative semiring of characteristic zero, is
+  regular.
 * `SimpleGraph.Connected.isRegular_iff_exists_aeval_eq_of_one`: a connected graph is regular if
-  and only if `J` is a polynomial in `A`.
+  and only if `J` is a polynomial in `A` with real coefficients.
 
 ## References
 
@@ -89,7 +91,8 @@ theorem Connected.ones_eq_aeval_hoffmanPolynomial (hG : G.Connected) {k : ℕ}
   have hcol (u v w : V) : aeval A Q u w = aeval A Q v w := by
     have h := congrArg (fun M ↦ M.col w) hLQ
     simp only [col_mul_eq_mulVec_col, col_zero, Pi.zero_apply] at h
-    exact (lapMatrix_mulVec_eq_zero_iff_forall_reachable G).1 h u v (hG.preconnected u v)
+    simpa only [col_apply] using
+      (lapMatrix_mulVec_eq_zero_iff_forall_reachable G).1 h u v (hG.preconnected u v)
   have hsymm : (aeval A Q).IsSymm :=
     ((G.isHermitian_adjMatrix ℝ).isSelfAdjoint.aeval Q).isHermitian.isSymm
   have hconst (u v : V) : aeval A Q u v = aeval A Q x₀ x₀ := by
@@ -105,8 +108,8 @@ theorem Connected.ones_eq_aeval_hoffmanPolynomial (hG : G.Connected) {k : ℕ}
   ext u v
   simp [hQ, hconst, hsum]
 
-/-- A graph for which the all-ones matrix `J` is a polynomial in the adjacency matrix `A`, over a
-commutative semiring of characteristic zero, is regular. -/
+/-- A finite graph for which the all-ones matrix `J` is a polynomial in the adjacency matrix `A`,
+with coefficients in a commutative semiring of characteristic zero, is regular. -/
 theorem isRegular_of_exists_aeval_eq_of_one {R : Type*} [CommSemiring R] [CharZero R]
     (h : ∃ p : R[X], aeval (G.adjMatrix R) p = Matrix.of fun _ _ ↦ (1 : R)) :
     ∃ k, G.IsRegularOfDegree k := by
@@ -115,7 +118,7 @@ theorem isRegular_of_exists_aeval_eq_of_one {R : Type*} [CommSemiring R] [CharZe
   simpa only [aeval_X, hp] using (Commute.all X p).map (aeval (G.adjMatrix R))
 
 /-- **Hoffman's criterion.** A connected graph is regular if and only if the all-ones matrix `J`
-is a polynomial in the adjacency matrix `A`. -/
+is a polynomial with real coefficients in the adjacency matrix `A`. -/
 theorem Connected.isRegular_iff_exists_aeval_eq_of_one (hG : G.Connected) :
     (∃ k, G.IsRegularOfDegree k) ↔
       ∃ p : ℝ[X], aeval (G.adjMatrix ℝ) p = Matrix.of fun _ _ ↦ (1 : ℝ) := by

@@ -317,11 +317,11 @@ theorem IsRegularOfDegree.of_one_mul_adjMatrix [Fintype V] [NonAssocSemiring R] 
   simp [mul_adjMatrix_apply, hd w]
 
 /-- In characteristic zero, the adjacency matrix commutes with the all-ones matrix `J` if and only
-if the graph is regular: the `(v, w)` entries of `A J` and `J A` are the degrees of `v` and `w`. -/
+if the graph is regular. -/
 theorem commute_adjMatrix_of_one_iff [Fintype V] [NonAssocSemiring R] [CharZero R] :
     Commute (G.adjMatrix R) (Matrix.of fun _ _ ↦ (1 : R)) ↔ ∃ d, G.IsRegularOfDegree d := by
   refine ⟨fun h ↦ ?_, fun ⟨d, hd⟩ ↦
-    hd.adjMatrix_mul_of_one.trans hd.of_one_mul_adjMatrix.symm⟩
+    (commute_iff_eq _ _).2 (hd.adjMatrix_mul_of_one.trans hd.of_one_mul_adjMatrix.symm)⟩
   have hdeg (v w : V) : G.degree v = G.degree w := by
     simpa [adjMatrix_mul_apply, mul_adjMatrix_apply] using congrFun (congrFun h.eq v) w
   obtain _ | ⟨⟨w⟩⟩ := isEmpty_or_nonempty V
