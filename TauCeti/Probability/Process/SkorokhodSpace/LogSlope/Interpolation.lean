@@ -108,23 +108,6 @@ theorem exists_eqOn_Iic_edist_eq (e : ℝ≥0 ≃o ℝ≥0) (T : ℝ≥0) :
     congr 2
     linarith
 
-/-- Time changes of vanishing log-slope approach the identity uniformly on bounded intervals. -/
-theorem tendsto_iSup_Iic_edist_of_tendsto_logSlope
-    (hr : Tendsto (fun i ↦ (r i).logSlope) l (𝓝 0)) (T : ℝ≥0) :
-    Tendsto (fun i ↦ ⨆ t ∈ Iic T, edist (r i t) t) l (𝓝 0) := by
-  have h : Tendsto (fun i ↦ ENNReal.ofReal (T * (Real.exp (r i).logSlope.toReal - 1)))
-      l (𝓝 0) := by
-    have hγ := (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp hr
-    simpa using ENNReal.tendsto_ofReal ((hγ.rexp.sub_const 1).const_mul (T : ℝ))
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds h
-    (Eventually.of_forall fun _ ↦ zero_le) ?_
-  filter_upwards [hr.eventually_lt_const ENNReal.zero_lt_top] with i hi
-  refine iSup₂_le fun t ht ↦ ?_
-  rw [edist_dist, NNReal.dist_eq]
-  exact ENNReal.ofReal_le_ofReal (((r i).abs_sub_le_mul_exp_logSlope hi.ne t).trans
-    (mul_le_mul_of_nonneg_right (NNReal.coe_le_coe.2 ht)
-      (sub_nonneg.2 (Real.one_le_exp ENNReal.toReal_nonneg))))
-
 /-- Time changes approaching the identity uniformly on bounded intervals can be replaced by
 globally uniformly convergent ones, eventually unchanged on each such interval. -/
 theorem exists_tendsto_iSup_edist_eqOn_Iic
