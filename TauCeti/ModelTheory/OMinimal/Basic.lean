@@ -602,6 +602,12 @@ theorem definable_inter_preimage (hf : S.DefinableFunOn f A) {B : Set R}
     (hB : S.Definable 1 {y | y 0 ∈ B}) : S.Definable m (A ∩ f ⁻¹' B) :=
   (definableFunOn_def.mp hf).definable_inter_preimage hB
 
+/-- The composite of a definable function with a definable map is definable. -/
+theorem comp {g : (Fin k → R) → R} {f : (Fin m → R) → Fin k → R} {B : Set (Fin k → R)}
+    (hg : S.DefinableFunOn g B) (hf : S.DefinableMapOn f A) (hfA : MapsTo f A B) :
+    S.DefinableFunOn (g ∘ f) A :=
+  definableFunOn_def.mpr <| (definableFunOn_def.mp hg).comp hf hfA
+
 end DefinableFunOn
 
 /-- A coordinate function `x ↦ x i` is definable on every definable set. -/
@@ -648,6 +654,15 @@ theorem definableMapOn_iff_forall_definableFunOn {f : (Fin m → R) → Fin k �
       simpa [ι] using congrFun hx (Fin.castAdd 1 j)
     simpa [ι, hxz] using congrFun hx (Fin.natAdd m 0)
 
+/-- A binary operation on `R` is definable on `R²` exactly when its graph
+`{x ∈ R³ | x 2 = g (x 0) (x 1)}`, with the value in coordinate `2`, is definable. -/
+theorem definableFunOn_univ_iff_definable_graph {g : R → R → R} :
+    S.DefinableFunOn (fun y : Fin 2 → R => g (y 0) (y 1)) univ ↔
+      S.Definable 3 {x | x 2 = g (x 0) (x 1)} := by
+  rw [definableFunOn_iff]
+  convert Iff.rfl using 2
+  simp [Fin.init]
+
 /-- A binary operation whose graph is definable, applied to two functions definable on `A`,
 gives a function definable on `A`. -/
 theorem DefinableFunOn.comp₂ {g : R → R → R} {f₁ f₂ : (Fin m → R) → R}
@@ -657,8 +672,7 @@ theorem DefinableFunOn.comp₂ {g : R → R → R} {f₁ f₂ : (Fin m → R) �
   have hf : S.DefinableMapOn (fun x => ![f₁ x, f₂ x]) A :=
     (definableMapOn_iff_forall_definableFunOn hf₁.definable).mpr
       fun i => by fin_cases i <;> simpa
-  exact definableFunOn_def.mpr <|
-    ((definableFunOn_def.mp hg).comp hf (mapsTo_univ _ _)).congr fun _ _ => by simp
+  exact (hg.comp hf (mapsTo_univ _ _)).congr fun _ _ => by simp
 
 end Functions
 

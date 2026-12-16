@@ -47,28 +47,19 @@ namespace TauCeti.OMinimalStructure
 
 variable {R : Type*} [LinearOrder R] {S : OMinimalStructure R} {m : ℕ} {A : Set (Fin m → R)}
 
-/-- A binary operation on `R` is definable on `R²` when its graph, with the value in coordinate
-`2`, is definable. -/
-private theorem definableFunOn_univ_of_definable_graph {g : R → R → R}
-    (hg : S.Definable 3 {x | x 2 = g (x 0) (x 1)}) :
-    S.DefinableFunOn (fun y : Fin 2 → R => g (y 0) (y 1)) univ := by
-  rw [definableFunOn_iff]
-  convert hg using 2
-  simp [Fin.init]
-
 /-- The sum of two functions definable on `A` is definable on `A`, provided the graph of addition
 is definable. -/
 theorem DefinableFunOn.add [Add R] (hadd : S.Definable 3 {x | x 2 = x 0 + x 1})
     {f g : (Fin m → R) → R} (hf : S.DefinableFunOn f A) (hg : S.DefinableFunOn g A) :
     S.DefinableFunOn (fun x => f x + g x) A :=
-  (definableFunOn_univ_of_definable_graph hadd).comp₂ hf hg
+  (definableFunOn_univ_iff_definable_graph.mpr hadd).comp₂ hf hg
 
 /-- The product of two functions definable on `A` is definable on `A`, provided the graph of
 multiplication is definable. -/
 theorem DefinableFunOn.mul [Mul R] (hmul : S.Definable 3 {x | x 2 = x 0 * x 1})
     {f g : (Fin m → R) → R} (hf : S.DefinableFunOn f A) (hg : S.DefinableFunOn g A) :
     S.DefinableFunOn (fun x => f x * g x) A :=
-  (definableFunOn_univ_of_definable_graph hmul).comp₂ hf hg
+  (definableFunOn_univ_iff_definable_graph.mpr hmul).comp₂ hf hg
 
 section CommSemiring
 
