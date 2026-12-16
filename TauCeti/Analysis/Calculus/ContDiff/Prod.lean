@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
+public import Mathlib.Analysis.Normed.Operator.Prod
 public import Mathlib.Analysis.RCLike.Basic
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import TauCeti.Analysis.Calculus.FDeriv.Prod
@@ -26,6 +27,9 @@ eventually along a nontrivial filter is `Cⁿ`
 (`TauCeti.contDiff_of_contDiff_uncurry_of_eventually_eq`). A `Cⁿ` family `(t, x) ↦ f t x` pulled
 back along the second projection, `((s, t), x) ↦ f t x`, is `Cⁿ` (`ContDiff.uncurry_comp_snd`),
 and so is its reflection in time `(t, x) ↦ -f (-t) x` (`ContDiff.uncurry_neg_comp_neg`).
+
+The second and third derivatives of a product map `Prod.map g₁ g₂` act factorwise
+(`TauCeti.fderiv_fderiv_prodMap` and `TauCeti.fderiv_fderiv_fderiv_prodMap_apply`).
 
 A slice `f p` of a family `f : P → E → X` that is jointly `C^n` at `(p, x)` is `C^n` at `x`
 (`ContDiffAt.uncurry_left`), and so is the slice `(x, y) ↦ H ((p, x), y)` of a family `H` on
@@ -107,6 +111,65 @@ theorem contDiff_of_contDiff_uncurry_of_eventually_eq {P : Type*} [NormedAddComm
     (hf : ContDiff 𝕜 n (Function.uncurry f)) (hl : ∀ᶠ p in l, f p = g) : ContDiff 𝕜 n g := by
   obtain ⟨p, rfl⟩ := hl.exists
   exact hf.comp (contDiff_prodMk_right p)
+
+section ProdMap
+
+open scoped Topology
+
+variable {K : Type*} [NormedAddCommGroup K] [NormedSpace 𝕜 K] {g₁ : E → F} {g₂ : G → K}
+  {z : E × G}
+
+/-- **The second derivative of a product map acts factorwise**: it sends `k` to the product map of
+`D² g₁ (k.1)` and `D² g₂ (k.2)`. -/
+theorem fderiv_fderiv_prodMap (hg₁ : ∀ᶠ x in 𝓝 z.1, DifferentiableAt 𝕜 g₁ x)
+    (hg₂ : ∀ᶠ x in 𝓝 z.2, DifferentiableAt 𝕜 g₂ x) (h₁ : DifferentiableAt 𝕜 (fderiv 𝕜 g₁) z.1)
+    (h₂ : DifferentiableAt 𝕜 (fderiv 𝕜 g₂) z.2) :
+    fderiv 𝕜 (fderiv 𝕜 (Prod.map g₁ g₂)) z =
+      (ContinuousLinearMap.prodMapL 𝕜 E F G K).comp
+        ((fderiv 𝕜 (fderiv 𝕜 g₁) z.1).prodMap (fderiv 𝕜 (fderiv 𝕜 g₂) z.2)) := by
+  have heq : fderiv 𝕜 (Prod.map g₁ g₂) =ᶠ[𝓝 z]
+      ⇑(ContinuousLinearMap.prodMapL 𝕜 E F G K) ∘ Prod.map (fderiv 𝕜 g₁) (fderiv 𝕜 g₂) := by
+    filter_upwards [continuousAt_fst.tendsto.eventually hg₁,
+      continuousAt_snd.tendsto.eventually hg₂] with y hy₁ hy₂
+    exact (HasFDerivAt.prodMap y hy₁.hasFDerivAt hy₂.hasFDerivAt).fderiv
+  rw [heq.fderiv_eq]
+  exact ((ContinuousLinearMap.prodMapL 𝕜 E F G K).hasFDerivAt.comp z
+    (HasFDerivAt.prodMap z h₁.hasFDerivAt h₂.hasFDerivAt)).fderiv
+
+/-- **The third derivative of a product map acts factorwise**, at a point where both factors are
+`C³`. -/
+theorem fderiv_fderiv_fderiv_prodMap_apply (hg₁ : ContDiffAt 𝕜 3 g₁ z.1)
+    (hg₂ : ContDiffAt 𝕜 3 g₂ z.2) (k l m : E × G) :
+    fderiv 𝕜 (fderiv 𝕜 (fderiv 𝕜 (Prod.map g₁ g₂))) z k l m =
+      (fderiv 𝕜 (fderiv 𝕜 (fderiv 𝕜 g₁)) z.1 k.1 l.1 m.1,
+        fderiv 𝕜 (fderiv 𝕜 (fderiv 𝕜 g₂)) z.2 k.2 l.2 m.2) := by
+  -- Near `z`, the second derivative is `y ↦ prodMapL ∘L (D² g₁ y.1).prodMap (D² g₂ y.2)`, written
+  -- with `prodMapL ∘ Prod.map (D² g₁) (D² g₂)` inside to differentiate it.
+  have heq : fderiv 𝕜 (fderiv 𝕜 (Prod.map g₁ g₂)) =ᶠ[𝓝 z] fun y ↦
+      (ContinuousLinearMap.prodMapL 𝕜 E F G K).comp
+        ((⇑(ContinuousLinearMap.prodMapL 𝕜 E (E →L[𝕜] F) G (G →L[𝕜] K)) ∘
+          Prod.map (fderiv 𝕜 (fderiv 𝕜 g₁)) (fderiv 𝕜 (fderiv 𝕜 g₂))) y) := by
+    filter_upwards [continuousAt_fst.tendsto.eventually (hg₁.eventually (by simp)).eventually_nhds,
+      continuousAt_snd.tendsto.eventually (hg₂.eventually (by simp)).eventually_nhds]
+      with y hy₁ hy₂
+    rw [fderiv_fderiv_prodMap (hy₁.mono fun _ h ↦ h.differentiableAt (by norm_num))
+      (hy₂.mono fun _ h ↦ h.differentiableAt (by norm_num))
+      ((hy₁.self_of_nhds.fderiv_right (m := 2) (by norm_num)).differentiableAt (by norm_num))
+      ((hy₂.self_of_nhds.fderiv_right (m := 2) (by norm_num)).differentiableAt (by norm_num))]
+    simp only [Function.comp_apply, Prod.map_fst, Prod.map_snd,
+      ContinuousLinearMap.prodMapL_apply]
+  have hd₁ := (hg₁.fderiv_right (m := 2) (by norm_num)).fderiv_right (m := 1) (by norm_num)
+  have hd₂ := (hg₂.fderiv_right (m := 2) (by norm_num)).fderiv_right (m := 1) (by norm_num)
+  have hP := HasFDerivAt.prodMap z (hd₁.differentiableAt (by norm_num)).hasFDerivAt
+    (hd₂.differentiableAt (by norm_num)).hasFDerivAt
+  have hA := (ContinuousLinearMap.prodMapL 𝕜 E (E →L[𝕜] F) G (G →L[𝕜] K)).hasFDerivAt.comp z hP
+  have hD := (hasFDerivAt_const (ContinuousLinearMap.prodMapL 𝕜 E F G K) z).clm_comp hA
+  rw [heq.fderiv_eq, hD.fderiv]
+  simp only [Function.comp_apply, ContinuousLinearMap.prodMapL_apply, ContinuousLinearMap.comp_zero,
+    add_zero, ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_prodMap',
+    ContinuousLinearMap.compL_apply, Prod.map_apply']
+
+end ProdMap
 
 end TauCeti
 
