@@ -15,10 +15,10 @@ public import TauCeti.RingTheory.TensorProduct.Maps
 Let `B` be an `R`-algebra with a right `C`-coaction that is unital and multiplicative
 (`IsRightComoduleAlgebra`). An `A`-point `g : C →ₐ[R] A` acts on the scalar extension `A ⊗[R] B`
 by `endOfPoint B g`, which pushes the coaction coefficients through `g`. Since the coaction is an
-algebra homomorphism, so is this action: it is the composite of `coactAlgHom`, of `g` on the
-second factor, and of the multiplication `A ⊗[R] A → A`. For a comodule algebra over the
-coordinate ring of an affine monoid scheme, this says that the points act on the algebra by algebra
-automorphisms.
+algebra homomorphism, so is this action: it is the `A`-linear extension (`AlgHom.liftEquiv`) of
+the composite of `coactAlgHom`, of `g` on the second factor, and of the swap of factors. For a
+comodule algebra over the coordinate ring of an affine monoid scheme, this says that the points
+act on the algebra by algebra automorphisms.
 
 ## Main declarations
 
@@ -46,10 +46,9 @@ variable {R C B A : Type*} [CommSemiring R] [Semiring C] [Algebra R C] [Coalgebr
 (`IsRightComoduleAlgebra.toLinearMap_endOfPointAlgHom`). -/
 noncomputable def endOfPointAlgHom (h : IsRightComoduleAlgebra ρ) (g : C →ₐ[R] A) :
     A ⊗[R] B →ₐ[A] A ⊗[R] B :=
-  Algebra.TensorProduct.lift (Algebra.ofId A _)
+  AlgHom.liftEquiv R A B (A ⊗[R] B)
     ((Algebra.TensorProduct.comm R B A).toAlgHom.comp
       ((Algebra.TensorProduct.map (AlgHom.id R B) g).comp h.coactAlgHom))
-    fun a _ ↦ by rw [Algebra.ofId_apply]; exact Algebra.commute_algebraMap_left a _
 
 /-- The algebra homomorphism `h.endOfPointAlgHom g` is the action `endOfPoint` of the point `g`. -/
 @[simp]
@@ -57,10 +56,11 @@ theorem toLinearMap_endOfPointAlgHom (h : IsRightComoduleAlgebra ρ) (g : C →�
     (h.endOfPointAlgHom g).toLinearMap = Comodule.endOfPoint B g := by
   apply LinearMap.restrictScalars_injective R
   refine TensorProduct.ext' fun a x ↦ ?_
-  simp only [LinearMap.restrictScalars_apply, AlgHom.toLinearMap_apply, endOfPointAlgHom,
-    Algebra.TensorProduct.lift_tmul, Comodule.endOfPoint_tmul, Algebra.ofId_apply,
-    ← Algebra.smul_def, AlgHom.comp_apply, coactAlgHom_apply, AlgHom.lTensor_toLinearMap_apply]
-  rfl
+  rw [LinearMap.restrictScalars_apply, LinearMap.restrictScalars_apply, AlgHom.toLinearMap_apply,
+    endOfPointAlgHom, AlgHom.liftEquiv_tmul, Comodule.endOfPoint_tmul, AlgHom.comp_apply,
+    AlgHom.comp_apply, coactAlgHom_apply, ← AlgHom.lTensor_toLinearMap_apply,
+    AlgEquiv.coe_toAlgHom, ← AlgEquiv.toLinearEquiv_apply,
+    Algebra.TensorProduct.comm_toLinearEquiv]
 
 /-- The algebra homomorphism `h.endOfPointAlgHom g` acts by `endOfPoint`. -/
 @[simp]
