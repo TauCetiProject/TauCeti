@@ -16,12 +16,12 @@ import TauCeti.Algebra.Ring.TwoPowMulThreePow
 # The short Weierstrass curve `y² = x³ + Ax + B`
 
 Mathlib carries short Weierstrass form as a *predicate*, `WeierstrassCurve.IsShortNF`, asserting
-`a₁ = a₂ = a₃ = 0` of a curve one already has, together with the invariants that follow from it
-(`Δ_of_isShortNF`, `j_of_isShortNF`, and the `b`- and `c`-families). What it does not carry is the
-*constructor*: the curve built from a chosen pair of coefficients. Statements phrased over an
-explicit `y² = x³ + Ax + B` — the classical form of the Nagell–Lutz theorem among them — need that
-constructor, so it is supplied here, with the `IsShortNF` instance that connects it to everything
-Mathlib already proves.
+`a₁ = a₂ = a₃ = 0` of a curve one already has, together with the invariants that
+follow from it (`Δ_of_isShortNF`, `j_of_isShortNF`, and the `b`- and `c`-families).
+What it does not carry is the *constructor*: the curve built from a chosen pair of coefficients.
+Statements phrased over an explicit `y² = x³ + Ax + B` — the classical form of the Nagell–Lutz
+theorem among them — need that constructor, so it is supplied here, with the `IsShortNF`
+instance that connects it to everything Mathlib already proves.
 
 All five coefficients are stated as `@[simp]` lemmas, in the `Zero` section. They are not
 redundant with Mathlib's `a₁_of_isShortNF` family: that family needs the `IsShortNF` instance,
@@ -31,14 +31,14 @@ reduce a projection of the opaque constructor. Every other fact about `shortCurv
 
 A second construction sits on top of it over a field in which `2` and `3` are invertible: the
 short equation `WeierstrassCurve.ofCInvariants c₄ c₆` with prescribed `c`-invariants. A pair
-`(c₄, c₆)` and a Weierstrass equation carrying it determine each other up to a change of variables
-with `u = 1`, and this is the canonical representative of the pair.
+`(c₄, c₆)` and a Weierstrass equation carrying it determine each other up to a change of
+variables with `u = 1`, and this is the canonical representative of the pair.
 
 ## Main definitions
 
 * `WeierstrassCurve.shortCurve`: the curve `y² = x³ + Ax + B`, over any `Zero`.
-* `WeierstrassCurve.ofCInvariants`: the curve `y² = x³ - (c₄/48)x - c₆/864`, whose `c`-invariants
-  are `c₄` and `c₆`.
+* `WeierstrassCurve.ofCInvariants`: the curve `y² = x³ - (c₄/48)x - c₆/864`,
+  whose `c`-invariants are `c₄` and `c₆`.
 
 ## Main results
 
@@ -65,14 +65,17 @@ with `u = 1`, and this is the canonical representative of the pair.
 * `WeierstrassCurve.isElliptic_iff_of_isShortNF`: a short equation over a field in which `2 ≠ 0`
   is elliptic exactly when `4A³ + 27B² ≠ 0`, the classical condition that the discriminant
   `-16(4A³ + 27B²)` is nonzero.
+* `WeierstrassCurve.isElliptic_shortCurve_zero`: `y² = x³ + D` is elliptic when `D`,
+  `2` and `3` are nonzero.
 * `WeierstrassCurve.isElliptic_baseChange_iff_of_isShortNF`: the same condition for an integral
   short equation over a field of characteristic zero.
 * `WeierstrassCurve.ofCInvariants_c₄`, `WeierstrassCurve.ofCInvariants_c₆` and
-  `WeierstrassCurve.ofCInvariants_Δ`: its invariants are `c₄`, `c₆` and `(c₄³ - c₆²)/1728`.
+  `WeierstrassCurve.ofCInvariants_Δ`: its invariants are `c₄`, `c₆`
+  and `(c₄³ - c₆²)/1728`.
 * `WeierstrassCurve.smul_ofCInvariants`: every Weierstrass equation is the
-  `(b₂/12, a₁/2, a₃/2)`-transform, with scaling factor `1`, of the canonical equation with its own
-  `c`-invariants. So the equations carrying a given pair of `c`-invariants form a single orbit
-  under the changes of variables with `u = 1`.
+  `(b₂/12, a₁/2, a₃/2)`-transform, with scaling factor `1`, of the canonical equation
+  with its own `c`-invariants. So the equations carrying a given pair of `c`-invariants
+  form a single orbit under the changes of variables with `u = 1`.
 * `WeierstrassCurve.map_ofCInvariants`, `WeierstrassCurve.baseChange_ofCInvariants` and
   `WeierstrassCurve.ofCInvariants_equation_iff`: the same transport and equation API that
   `shortCurve` carries, phrased on the canonical equation.
@@ -91,14 +94,14 @@ Adapted from the AINTLIB `NagellLutz` project (`github.com/CBirkbeck/AINTLIB`, A
 `shortCurveQ_equation_iff` (`:58`) and `shortCurveZ_delta` (`:63`, not ported — see above).
 
 Three departures. The source fixes `ℤ` and `ℚ`; here the construction needs only `Zero R`
-(`WeierstrassCurve` is a bare structure), and `map_shortCurve` relates the two — so the `ℤ → ℚ`
-pair of the classical statement is one definition plus a base change, not two definitions.
-The source's ten
-`@[simp]` coefficient lemmas — `shortCurve{Z,Q}_a₁` through `_a₆` — collapse to five, one per
-coefficient, because the ℤ and ℚ copies become one general statement that `map_shortCurve`
-transports to any base change. And `shortCurveZ_delta` is not ported at all: it is exactly
-Mathlib's `Δ_of_isShortNF`, `W.Δ = -16 * (4 * W.a₄ ^ 3 + 27 * W.a₆ ^ 2)`, which the coefficient
-lemmas above already reduce at `shortCurve A B`.
+(`WeierstrassCurve` is a bare structure), and `map_shortCurve` relates the two — so the
+`ℤ → ℚ` pair of the classical statement is one definition plus a base change, not two
+definitions. The source's ten
+`@[simp]` coefficient lemmas — `shortCurve{Z,Q}_a₁` through `_a₆` — collapse to five,
+one per coefficient, because the ℤ and ℚ copies become one general statement that
+`map_shortCurve` transports to any base change. And `shortCurveZ_delta` is not ported at all:
+it is exactly Mathlib's `Δ_of_isShortNF`, `W.Δ = -16 * (4 * W.a₄ ^ 3 + 27 * W.a₆ ^ 2)`,
+which the coefficient lemmas above already reduce at `shortCurve A B`.
 -/
 
 public section
@@ -139,8 +142,8 @@ hands the curve to Mathlib's whole `*_of_isShortNF` family, so every invariant �
 instance instIsShortNFShortCurve : (shortCurve A B).IsShortNF := ⟨(rfl), (rfl), (rfl)⟩
 
 /-- A ring hom carries `shortCurve` to `shortCurve` on the images of the coefficients. Mathlib has
-no instance propagating `IsShortNF` along `map`, so this is what keeps a base change — `ℤ → ℚ` in
-the classical Nagell–Lutz statement — recognisably in short form. -/
+no instance propagating `IsShortNF` along `map`, so this is what keeps a base change —
+`ℤ → ℚ` in the classical Nagell–Lutz statement — recognisably in short form. -/
 @[simp] lemma map_shortCurve (f : R →+* S) : (shortCurve A B).map f = shortCurve (f A) (f B) := by
   ext <;> simp [WeierstrassCurve.map]
 
@@ -169,9 +172,9 @@ theorem eval_toPoly_twoTorsionPolynomial_shortCurve (x : R) :
     shortCurve_a₄, shortCurve_a₆]
   ring
 
-/-- A curve in short normal form is `shortCurve` of its own `a₄` and `a₆`. This is how a statement
-about an arbitrary `[W.IsShortNF]` reaches the explicit `y² = x³ + Ax + B` shape and the
-`shortCurve` API. -/
+/-- A curve in short normal form is `shortCurve` of its own `a₄` and `a₆`. This is how
+a statement about an arbitrary `[W.IsShortNF]` reaches the explicit `y² = x³ + A*x + B`
+shape and the `shortCurve` API. -/
 @[simp] lemma shortCurve_a₄_a₆ (W : WeierstrassCurve R) [W.IsShortNF] :
     shortCurve W.a₄ W.a₆ = W := by
   ext <;> simp
@@ -192,6 +195,16 @@ theorem isElliptic_iff_of_isShortNF {K : Type*} [Field K] [NeZero (2 : K)]
   rw [isElliptic_iff, Δ_of_isShortNF, isUnit_iff_ne_zero, show (-16 : K) = -2 ^ 4 by norm_num]
   simp [two_ne_zero]
 
+/-- The equation `y² = x³ + D` is elliptic if `D`, `2`, and `3` are nonzero in the field. -/
+theorem isElliptic_shortCurve_zero {K : Type*} [Field K] [NeZero (2 : K)] [NeZero (3 : K)]
+    {D : K} (hD : D ≠ 0) : (shortCurve 0 D).IsElliptic := by
+  apply (isElliptic_iff_of_isShortNF (shortCurve 0 D)).mpr
+  have h27 : (27 : K) ≠ 0 := by
+    calc
+      (27 : K) = (3 : K) ^ 3 := by norm_num
+      _ ≠ 0 := pow_ne_zero 3 (NeZero.ne (3 : K))
+  simpa using mul_ne_zero h27 (pow_ne_zero 2 hD)
+
 /-- An integral short equation `y² = x³ + Ax + B` is elliptic over a field of characteristic zero
 exactly when `4A³ + 27B² ≠ 0`. -/
 theorem isElliptic_baseChange_iff_of_isShortNF {K : Type*} [Field K] [CharZero K]
@@ -205,13 +218,14 @@ section CInvariants
 
 variable {K : Type*} [Field K]
 
-/-- **The Weierstrass equation with prescribed `c`-invariants**, `y² = x³ - (c₄/48)x - c₆/864`.
+/-- **The Weierstrass equation with prescribed `c`-invariants**,
+`y² = x³ - (c₄/48)x - c₆/864`.
 Over a field in which `2` and `3` are invertible its `c`-invariants are exactly `c₄` and `c₆`
-(`ofCInvariants_c₄` and `ofCInvariants_c₆`), and every equation with those invariants is obtained
-from it by a change of variables with `u = 1` (`smul_ofCInvariants`). It is therefore the
-canonical representative of a pair of invariants: the equation one starts from when asking
-whether the pair is realised over a subring, and whose transforms are the equations to test for
-integrality there. -/
+(`ofCInvariants_c₄` and `ofCInvariants_c₆`), and every equation with those invariants
+is obtained from it by a change of variables with `u = 1` (`smul_ofCInvariants`). It is
+therefore the canonical representative of a pair of invariants: the equation one starts
+from when asking whether the pair is realised over a subring, and whose transforms are the equations
+to test for integrality there. -/
 def ofCInvariants (c₄ c₆ : K) : WeierstrassCurve K :=
   shortCurve (-c₄ / 48) (-c₆ / 864)
 
@@ -219,8 +233,8 @@ def ofCInvariants (c₄ c₆ : K) : WeierstrassCurve K :=
 This is the bridge to the `shortCurve` API and, through it, to the `IsShortNF` instance: no such
 instance is registered for `ofCInvariants` itself, because it would put Mathlib's `@[simp]` lemma
 `c₄_of_isCharNeTwoNF` in competition with `ofCInvariants_c₄` below, and `simp` would expand
-`(ofCInvariants c₄ c₆).c₄` back into coefficients instead of returning `c₄`. Rewriting with this
-lemma hands the instance over on demand. -/
+`(ofCInvariants c₄ c₆).c₄` back into coefficients instead of returning `c₄`. Rewriting
+with this lemma hands the instance over on demand. -/
 lemma ofCInvariants_eq_shortCurve (c₄ c₆ : K) :
     ofCInvariants c₄ c₆ = shortCurve (-c₄ / 48) (-c₆ / 864) := (rfl)
 
@@ -230,9 +244,11 @@ lemma ofCInvariants_eq_shortCurve (c₄ c₆ : K) :
 
 @[simp] lemma ofCInvariants_a₃ (c₄ c₆ : K) : (ofCInvariants c₄ c₆).a₃ = 0 := (rfl)
 
-@[simp] lemma ofCInvariants_a₄ (c₄ c₆ : K) : (ofCInvariants c₄ c₆).a₄ = -c₄ / 48 := (rfl)
+@[simp] lemma ofCInvariants_a₄ (c₄ c₆ : K) :
+    (ofCInvariants c₄ c₆).a₄ = -c₄ / 48 := (rfl)
 
-@[simp] lemma ofCInvariants_a₆ (c₄ c₆ : K) : (ofCInvariants c₄ c₆).a₆ = -c₆ / 864 := (rfl)
+@[simp] lemma ofCInvariants_a₆ (c₄ c₆ : K) :
+    (ofCInvariants c₄ c₆).a₆ = -c₆ / 864 := (rfl)
 
 /-- A field hom carries the canonical equation of a pair to the canonical equation of the image
 pair: the denominators `48` and `864` transport. -/
@@ -240,8 +256,7 @@ pair: the denominators `48` and `864` transport. -/
     (ofCInvariants c₄ c₆).map f = ofCInvariants (f c₄) (f c₆) := by
   simp [ofCInvariants_eq_shortCurve, map_div₀, map_ofNat]
 
-/-- The same statement for a base change, which is the spelling consumers actually meet; `simp`
-does not unfold `baseChange`, so `map_ofCInvariants` never fires on it by itself. -/
+/-- The same statement for a base change, which is the spelling consumers actually meet. -/
 @[simp] lemma baseChange_ofCInvariants {L : Type*} [Field L] [Algebra K L] (c₄ c₆ : K) :
     (ofCInvariants c₄ c₆).baseChange L =
       ofCInvariants (algebraMap K L c₄) (algebraMap K L c₆) :=
@@ -250,7 +265,8 @@ does not unfold `baseChange`, so `map_ofCInvariants` never fires on it by itself
 /-- A point lies on the canonical equation of `(c₄, c₆)` exactly when it satisfies
 `y² = x³ - (c₄/48)x - c₆/864`. -/
 @[simp] lemma ofCInvariants_equation_iff (c₄ c₆ x y : K) :
-    (ofCInvariants c₄ c₆).toAffine.Equation x y ↔ y ^ 2 = x ^ 3 - c₄ / 48 * x - c₆ / 864 := by
+    (ofCInvariants c₄ c₆).toAffine.Equation x y ↔
+      y ^ 2 = x ^ 3 - c₄ / 48 * x - c₆ / 864 := by
   rw [ofCInvariants_eq_shortCurve, shortCurve_equation_iff, neg_div, neg_div]
   ring_nf
 
@@ -273,17 +289,18 @@ variable (c₄ c₆ : K)
   field_simp
 
 /-- **Every Weierstrass equation is a translate of the canonical equation with its own
-`c`-invariants.** The change of variables exhibited here takes the scaling factor to be `u = 1`;
-sharing `c₄` and `c₆` does not by itself force that choice, since `u = -1` scales `c₄` by `u⁻⁴ = 1`
-and `c₆` by `u⁻⁶ = 1` as well. Once `u = 1` is fixed, `(r, s, t) = (b₂/12, a₁/2, a₃/2)` is the only
-triple returning the coefficients `a₁`, `a₂`, `a₃` of `W` from the vanishing ones of
-`ofCInvariants`.
+`c`-invariants.** The change of variables exhibited here takes the scaling factor to be `1`;
+sharing `c₄` and `c₆` does not by itself force that choice, since `u = -1` scales `c₄`
+by `u⁻⁴ = 1` and `c₆` by `u⁻⁶ = 1` as well. Once `u = 1` is fixed,
+`(r, s, t) = (b₂/12, a₁/2, a₃/2)` is the only triple returning the coefficients
+`a₁`, `a₂`, `a₃` of `W` from the vanishing ones of `ofCInvariants`.
 
 Mathlib's `WeierstrassCurve.toShortNF` makes the opposite move, carrying `W` to *a* short
 equation, also with scaling factor `1`. This lemma is that move inverted and written out, which
 is what a statement phrased on the pair `(c₄, c₆)` rather than on a curve in hand needs. -/
 @[simp] lemma smul_ofCInvariants (W : WeierstrassCurve K) :
-    (⟨1, W.b₂ / 12, W.a₁ / 2, W.a₃ / 2⟩ : VariableChange K) • ofCInvariants W.c₄ W.c₆ = W := by
+    (⟨1, W.b₂ / 12, W.a₁ / 2, W.a₃ / 2⟩ : VariableChange K) •
+      ofCInvariants W.c₄ W.c₆ = W := by
   have h2 : (2 : K) ≠ 0 := Invertible.ne_zero 2
   have h12 : (12 : K) ≠ 0 :=
     TauCeti.ne_zero_of_eq_two_pow_mul_three_pow (m := 2) (n := 1) (by norm_num)
@@ -293,8 +310,8 @@ is what a statement phrased on the pair `(c₄, c₆)` rather than on a curve in
     TauCeti.ne_zero_of_eq_two_pow_mul_three_pow (m := 5) (n := 3) (by norm_num)
   ext <;>
     simp only [variableChange_def, ofCInvariants_eq_shortCurve, shortCurve_a₁, shortCurve_a₂,
-      shortCurve_a₃, shortCurve_a₄, shortCurve_a₆, c₄, c₆, b₂, b₄, b₆, inv_one, Units.val_one,
-      one_pow, one_mul] <;>
+      shortCurve_a₃, shortCurve_a₄, shortCurve_a₆, c₄, c₆, b₂, b₄, b₆,
+      inv_one, Units.val_one, one_pow, one_mul] <;>
     field_simp <;>
     ring
 
