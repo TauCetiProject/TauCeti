@@ -51,17 +51,10 @@ theorem leftTranslationAlgEquiv_dualWeylModuleEquiv
           ⟨Matrix.mvPolynomialMulLeft (pointToGeneralLinear n g).val p,
             DualWeylModule.mvPolynomialMulLeft_mem_dualWeylModule _ p.property⟩ :
               GeneralLinear.coordinateHopfAlgebra R n) := by
-  let χ := determinantGroupLike R n ^ (-m)
-  have hχ : HopfAlgebra.leftTranslationAlgEquiv g
-      (χ : GeneralLinear.coordinateHopfAlgebra R n) =
-      g.ofConv (χ : GeneralLinear.coordinateHopfAlgebra R n) •
-        (χ : GeneralLinear.coordinateHopfAlgebra R n) := by
-    rw [HopfAlgebra.leftTranslationAlgEquiv_apply,
-      (GroupLike.isGroupLikeElem_val χ).comul_eq_tmul_self]
-    simp
   rw [coe_dualWeylModuleEquiv_apply h p, coe_dualWeylModuleEquiv_apply h]
   rw [map_mul, GeneralLinear.leftTranslationAlgEquiv_coordinateRingMap]
-  rw [hχ, mul_smul_comm]
+  rw [HopfAlgebra.leftTranslationAlgEquiv_of_isGroupLikeElem g
+    (GroupLike.isGroupLikeElem_val _), mul_smul_comm]
 
 /-- On the left regular comodule, the induced-module comparison carries the action of
 `g` to row substitution by `g⁻¹`, with the determinant twist evaluated at `g⁻¹`. -/
