@@ -14,10 +14,10 @@ import TauCeti.LinearAlgebra.FiniteDimensional.Kernel
 # Low-degree polynomials vanishing on a finite set
 
 Over a nontrivial commutative ring `K`, evaluation at the points of a finite set `S ⊆ Kⁿ`
-is a linear map from a submodule of polynomials to `K^S`, of rank `#S`. When the submodule
-has larger finite rank, some nonzero polynomial in it vanishes on `S`. This gives the first
-step of the polynomial method in combinatorics. The polynomials of total degree at most
-`b` have rank `(b + n choose n)`. For `n ≥ 1`, the homogeneous ones of degree `b` have rank
+defines a linear map from a submodule of polynomials to the free module `K^S` of rank `#S`.
+When the submodule has larger finite rank, some nonzero polynomial in it vanishes on `S`.
+This gives the first step of the polynomial method in combinatorics. The polynomials of total
+degree at most `b` have rank `(b + n choose n)`. For `n ≥ 1`, forms of degree `b` have rank
 `(b + n - 1 choose n - 1)`. These counts give the bounds used in the proofs of Dvir's theorem
 on Kakeya sets over finite fields and the joints theorem.
 
@@ -29,7 +29,7 @@ on Kakeya sets over finite fields and the joints theorem.
   polynomial of total degree at most `b` vanishes on `S`.
 * `Finset.exists_ne_zero_totalDegree_pow_le_eval_eq_zero`: for `n ≥ 1`, one can take the
   total degree `b` to satisfy `b ^ n ≤ n! * #S`.
-* `TauCeti.exists_isHomogeneous_ne_zero_eval_eq_zero`: over a field, if `n ≥ 1` and
+* `TauCeti.exists_isHomogeneous_ne_zero_eval_eq_zero`: if `n ≥ 1` and
   `#S < (b + n - 1 choose n - 1)`, a nonzero homogeneous polynomial of degree `b` vanishes on `S`.
 
 ## References
@@ -98,10 +98,6 @@ theorem exists_ne_zero_totalDegree_pow_le_eval_eq_zero [Nonempty σ] (S : Finset
 
 end Finset
 
-end CommRing
-
-variable [Field K] [Fintype σ]
-
 namespace TauCeti
 
 /-- For `n = card σ ≥ 1`, fewer than `(b + n - 1 choose n - 1)` points of `Kⁿ` are common zeros
@@ -110,14 +106,11 @@ theorem exists_isHomogeneous_ne_zero_eval_eq_zero (hσ : 1 ≤ Fintype.card σ)
     (S : Finset (σ → K)) (b : ℕ)
     (hS : #S < (b + Fintype.card σ - 1).choose (Fintype.card σ - 1)) :
     ∃ P : MvPolynomial σ K, P ≠ 0 ∧ P.IsHomogeneous b ∧ ∀ x ∈ S, eval x P = 0 := by
-  obtain ⟨n, hn⟩ := Nat.exists_eq_add_of_le' hσ
-  have hdim : n + 1 + b - 1 = b + n := by omega
-  have hbound : b + (n + 1) - 1 = b + n := by omega
   obtain ⟨P, hPV, hP0, hPS⟩ := (homogeneousSubmodule σ K b).exists_ne_zero_mem_eval_eq_zero S
-    (by
-      rw [finrank_homogeneousSubmodule_eq_multichoose, Nat.multichoose_eq, hn, hdim,
-        Nat.choose_symm_add]
-      rwa [hn, hbound, Nat.add_sub_cancel] at hS)
+    (by rwa [finrank_homogeneousSubmodule_eq_multichoose, Nat.multichoose_eq,
+      Nat.add_comm (Fintype.card σ) b, Nat.choose_symm_of_eq_add (Nat.add_sub_assoc hσ b)])
   exact ⟨P, hP0, (mem_homogeneousSubmodule b P).mp hPV, hPS⟩
 
 end TauCeti
+
+end CommRing

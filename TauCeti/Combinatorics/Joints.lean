@@ -8,7 +8,8 @@ module
 public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Defs
 public import Mathlib.LinearAlgebra.Dimension.Finrank
-import TauCeti.RingTheory.MvPolynomial.Expand
+import Mathlib.Algebra.CharP.Frobenius
+import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import TauCeti.RingTheory.MvPolynomial.LineRestriction
 import TauCeti.RingTheory.MvPolynomial.VanishingOnFinset
 
