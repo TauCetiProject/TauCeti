@@ -12,6 +12,7 @@ import TauCeti.Geometry.Lie.Exponential.Units.Basic
 import Mathlib.Algebra.Ring.Action.ConjAct
 import TauCeti.Algebra.Lie.Subalgebra.Automorphism
 import TauCeti.Geometry.Lie.Adjoint.InvariantSubmodule
+import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.Topology.Algebra.Group.Units
 
 /-!

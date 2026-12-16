@@ -8,6 +8,7 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 public import TauCeti.Combinatorics.SimpleGraph.Contract
 public import TauCeti.Data.List.OneDegenerateOrder
+import Mathlib.GroupTheory.Perm.List
 import TauCeti.Combinatorics.SimpleGraph.SpanningForest
 
 /-!
@@ -30,8 +31,14 @@ and a finite one is a forest exactly when equality holds.
   exactly when `m + c = n`.
 * `SimpleGraph.IsAcyclic.exists_degree_le_one`: a nonempty finite forest has a vertex of degree
   at most one.
+* `SimpleGraph.IsAcyclic.exists_degree_eq_one_of_ne_bot`: a locally finite forest with finitely
+  many edges and at least one edge has a vertex of degree one.
+* `SimpleGraph.exists_isCycle_of_forall_degree_ne_one`: a locally finite graph with finitely many
+  edges, at least one edge and no vertex of degree one contains a cycle.
 * `SimpleGraph.IsAcyclic.involutive_of_forall_adj`: a permutation of a finite forest that moves
   vertices only to neighbours is an involution.
+* `SimpleGraph.isAcyclic_iff_forall_involutive`: conversely, a finite graph is a forest when every
+  such permutation is an involution.
 * `SimpleGraph.IsAcyclic.degree_le_one_of_isRegularOfDegree`: a nonempty finite regular
   forest has degree at most one.
 * `List.exists_perm_isOneDegenerateOrder`: a list on which a graph induces a forest can be
@@ -173,6 +180,31 @@ theorem IsAcyclic.exists_degree_le_one {V : Type*} {G : SimpleGraph V}
   simp only [Finset.sum_const, Finset.card_univ, smul_eq_mul, Fintype.card_eq_nat_card] at hle
   omega
 
+/-- **A forest with finitely many edges and an edge has a leaf**: a vertex of degree one. -/
+theorem IsAcyclic.exists_degree_eq_one_of_ne_bot {V : Type*} {G : SimpleGraph V}
+    [Finite G.edgeSet] [G.LocallyFinite] (hG : G.IsAcyclic) (h : G ≠ ⊥) :
+    ∃ v, G.degree v = 1 := by
+  classical
+  obtain ⟨a, b, hab⟩ := ne_bot_iff_exists_adj.mp h
+  have : Nonempty G.support := ⟨⟨a, G.mem_support.mpr ⟨b, hab⟩⟩⟩
+  have : Fintype G.support := (finite_edgeSet_iff_finite_support.mp G.edgeSet.toFinite).fintype
+  -- The forest induced on the finitely many non-isolated vertices has a vertex of degree at most
+  -- one, and its degrees are those of `G`.
+  obtain ⟨w, hw⟩ := (hG.induce G.support).exists_degree_le_one
+  have heq : (G.induce G.support).degree w = G.degree w :=
+    (Embedding.degree_eq_of_neighborSet_subset_range (f := Embedding.induce G.support) (v := w)
+      fun x hx ↦ ⟨⟨x, G.mem_support.mpr ⟨w, hx.symm⟩⟩, rfl⟩).symm
+  have hpos := (G.degree_pos_iff_mem_support (v := w)).mpr w.property
+  exact ⟨w, by omega⟩
+
+/-- **A graph with finitely many edges, an edge and no leaf contains a cycle**: a locally finite
+graph with an edge and no vertex of degree one is not a forest. -/
+theorem exists_isCycle_of_forall_degree_ne_one {V : Type*} {G : SimpleGraph V}
+    [Finite G.edgeSet] [G.LocallyFinite] (h : ∀ v, G.degree v ≠ 1) (hG : G ≠ ⊥) :
+    ∃ (v : V) (c : G.Walk v v), c.IsCycle :=
+  not_isAcyclic_iff_exists_isCycle.mp fun hac ↦
+    (hac.exists_degree_eq_one_of_ne_bot hG).elim fun v hv ↦ h v hv
+
 /-- A permutation of a finite forest that sends every moved vertex to a neighbour is an
 involution: its nontrivial cycles can only exchange the endpoints of an edge. -/
 theorem IsAcyclic.involutive_of_forall_adj {V : Type*} {G : SimpleGraph V}
@@ -205,6 +237,36 @@ theorem IsAcyclic.involutive_of_forall_adj {V : Type*} {G : SimpleGraph V}
   have hab : a = b := (Finset.card_le_one.mp hw) a ha b hb
   apply w.property
   simpa [a, b] using congrArg (fun x : S ↦ σ x.val) hab
+
+/-- A finite graph is acyclic exactly when every permutation of its vertices that sends every
+moved vertex to a neighbour is an involution. On a graph with a cycle, rotating the vertices of
+the cycle one step along it is such a permutation, and it is not an involution. -/
+theorem isAcyclic_iff_forall_involutive {V : Type*} {G : SimpleGraph V} [Finite V] :
+    G.IsAcyclic ↔
+      ∀ σ : Equiv.Perm V, (∀ v, σ v ≠ v → G.Adj v (σ v)) → Function.Involutive σ := by
+  classical
+  refine ⟨fun hG σ ↦ hG.involutive_of_forall_adj σ, fun h v c hc ↦ ?_⟩
+  -- The list `l` of the vertices `c.getVert (i + 1)`, `i < c.length`, has no duplicates; its
+  -- `formPerm` moves each of them to the next vertex along the cycle.
+  set l := c.support.tail
+  have hnd : l.Nodup := hc.support_nodup
+  have hlen : l.length = c.length := by simp [l]
+  have h3 := hc.three_le_length
+  have hget (i : ℕ) (hi : i < l.length) : l[i] = c.getVert (i + 1) := by
+    simp only [l, List.getElem_tail]
+    exact c.support_getElem_eq_getVert _
+  have hadj (x : V) (hx : l.formPerm x ≠ x) : G.Adj x (l.formPerm x) := by
+    obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem (List.mem_of_formPerm_apply_ne hx)
+    rw [List.formPerm_apply_getElem _ hnd, hget, hget]
+    rcases (by omega : i + 1 < l.length ∨ i + 1 = l.length) with h' | h'
+    · rw [Nat.mod_eq_of_lt h']
+      exact c.adj_getVert_succ (by omega)
+    · rw [h', Nat.mod_self, hlen, c.getVert_length]
+      simpa using c.adj_getVert_succ (i := 0) (by omega)
+  -- The rotation sends `l[0]` to `l[2] ≠ l[0]` in two steps.
+  have h2 := h l.formPerm hadj (l[0]'(by omega))
+  have hlt : 2 < l.length := by omega
+  simp [List.formPerm_apply_getElem _ hnd, hnd.getElem_inj_iff, Nat.mod_eq_of_lt, hlt] at h2
 
 /-- In an acyclic graph, an off-path neighbour `x` of the start of a path is not adjacent to any
 later vertex of the path. -/

@@ -28,6 +28,8 @@ power sums primitive.
 * `TauCeti.esymm_sum_type`: `e_n(x, y) = ∑_{i + j = n} e_i(x) e_j(y)`.
 * `TauCeti.hsymm_sum_type`: `h_n(x, y) = ∑_{i + j = n} h_i(x) h_j(y)`.
 * `TauCeti.psum_sum_type`: `p_n(x, y) = p_n(x) + p_n(y)`.
+* `AlgebraicIndependent.esymm_sumElim`: `e₁(x), …, e_m(x)` together with any algebraically
+  independent family of polynomials in `y` are algebraically independent when `m ≤ card σ`.
 * `TauCeti.algebraicIndependent_esymm_sum_type`: `e₁(x), …, e_m(x), e₁(y), …, e_n(y)` are
   algebraically independent when `m ≤ card σ` and `n ≤ card τ`.
 
@@ -80,6 +82,28 @@ theorem psum_sum_type (n : ℕ) :
 
 end CommSemiring
 
+omit [Fintype τ] in
+/-- **Elementary symmetric polynomials of a new alphabet stay algebraically independent**: if
+`g` is an algebraically independent family of polynomials on `τ` and `m ≤ card σ`, the
+polynomials `e₁(x), …, e_m(x)` of the variables of `σ` together with `g` form an algebraically
+independent family of polynomials on `σ ⊕ τ`. The alphabet `τ` may be infinite. -/
+theorem _root_.AlgebraicIndependent.esymm_sumElim {R ι : Type*} [CommRing R]
+    {g : ι → MvPolynomial τ R} (hg : AlgebraicIndependent R g) {m : ℕ}
+    (hm : m ≤ Fintype.card σ) :
+    AlgebraicIndependent R (Sum.elim
+      (fun i : Fin m => rename (Sum.inl : σ → σ ⊕ τ) (esymm σ R ((i : ℕ) + 1)))
+      (fun j => rename (Sum.inr : τ → σ ⊕ τ) (g j))) := by
+  -- move to polynomials in `σ` over polynomials in `τ`, where the elementary symmetric
+  -- polynomials of `σ` form a tower over `g`
+  refine AlgebraicIndependent.of_comp (sumAlgEquiv R σ τ).toAlgHom ?_
+  convert hg.sumElim_comp (algebraicIndependent_esymm (MvPolynomial τ R) hm) using 1
+  funext k
+  cases k with
+  | inl i =>
+    have h := congr($(sumAlgEquiv_comp_rename_inl R σ τ) (esymm σ R ((i : ℕ) + 1)))
+    simpa [map_esymm] using h
+  | inr j => exact congr($(sumAlgEquiv_comp_rename_inr R σ τ) (g j))
+
 /-- **The elementary symmetric polynomials of two disjoint alphabets are jointly algebraically
 independent**: if `m ≤ card σ` and `n ≤ card τ`, the polynomials `e₁(x), …, e_m(x)` of the
 variables of `σ` and `e₁(y), …, e_n(y)` of the variables of `τ` together form an algebraically
@@ -88,17 +112,7 @@ theorem algebraicIndependent_esymm_sum_type (R : Type*) [CommRing R] {m n : ℕ}
     (hm : m ≤ Fintype.card σ) (hn : n ≤ Fintype.card τ) :
     AlgebraicIndependent R (Sum.elim
       (fun i : Fin m => rename (Sum.inl : σ → σ ⊕ τ) (esymm σ R ((i : ℕ) + 1)))
-      (fun j : Fin n => rename (Sum.inr : τ → σ ⊕ τ) (esymm τ R ((j : ℕ) + 1)))) := by
-  -- move to polynomials in `σ` over polynomials in `τ`, where the inner family is a tower over
-  -- the outer one
-  refine AlgebraicIndependent.of_comp (sumAlgEquiv R σ τ).toAlgHom ?_
-  convert (algebraicIndependent_esymm R hn).sumElim_comp
-    (algebraicIndependent_esymm (MvPolynomial τ R) hm) using 1
-  funext k
-  cases k with
-  | inl i =>
-    have h := congr($(sumAlgEquiv_comp_rename_inl R σ τ) (esymm σ R ((i : ℕ) + 1)))
-    simpa [map_esymm] using h
-  | inr j => exact congr($(sumAlgEquiv_comp_rename_inr R σ τ) (esymm τ R ((j : ℕ) + 1)))
+      (fun j : Fin n => rename (Sum.inr : τ → σ ⊕ τ) (esymm τ R ((j : ℕ) + 1)))) :=
+  (algebraicIndependent_esymm R hn).esymm_sumElim hm
 
 end TauCeti

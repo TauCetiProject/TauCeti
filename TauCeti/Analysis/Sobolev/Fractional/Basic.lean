@@ -120,7 +120,7 @@ variable {E X : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpa
   [NormedAddCommGroup X] {μ : Measure E} {s : ℝ} {p : ℝ≥0∞} {f g : E → X}
 
 /-- A `μ`-a.e. property holds at both coordinates for a.e. point of the Gagliardo measure. -/
-private theorem ae_slobodeckijMeasure_fst_and_snd {P : E → Prop} (h : ∀ᵐ x ∂μ, P x) :
+theorem ae_slobodeckijMeasure_fst_and_snd {P : E → Prop} (h : ∀ᵐ x ∂μ, P x) :
     ∀ᵐ z ∂slobodeckijMeasure μ s p, P z.1 ∧ P z.2 :=
   (withDensity_absolutelyContinuous _ _).ae_le (Measure.ae_prod_fst_and_snd h h)
 

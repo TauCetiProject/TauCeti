@@ -143,6 +143,22 @@ instance smoothOfRelativeDimension_smoothLocus_ι_comp {n : ℕ} {X Y : Scheme.{
   (TauCeti.AlgebraicGeometry.smoothOfRelativeDimension_iff_smooth_and_pureRelativeDimension
     _).mpr ⟨inferInstance, inferInstance⟩
 
+/-- Smooth relative dimensions on neighbourhoods of a point and its image along an étale
+morphism agree. -/
+theorem relativeDimension_eq_of_etale {Y X S : Scheme.{u}} {n₁ n₂ : ℕ}
+    (u : Y ⟶ X) (g : X ⟶ S) [Etale u] {U₁ : X.Opens} {W₂ : Y.Opens}
+    (hn₁ : SmoothOfRelativeDimension n₁ (U₁.ι ≫ g))
+    (hn₂ : SmoothOfRelativeDimension n₂ (W₂.ι ≫ u ≫ g)) {z : Y} (hzW : z ∈ W₂)
+    (hzU : u z ∈ U₁) : n₁ = n₂ := by
+  have : SmoothOfRelativeDimension 0 (u ∣_ U₁) := IsZariskiLocalAtTarget.restrict
+    (inferInstanceAs (SmoothOfRelativeDimension 0 u)) U₁
+  have hn₁' : SmoothOfRelativeDimension n₁ ((u ⁻¹ᵁ U₁).ι ≫ u ≫ g) := by
+    rw [← morphismRestrict_ι_assoc, ← zero_add n₁]
+    infer_instance
+  have : Smooth ((u ⁻¹ᵁ U₁).ι ≫ u ≫ g) := SmoothOfRelativeDimension.smooth n₁ _
+  have : Smooth (W₂.ι ≫ u ≫ g) := SmoothOfRelativeDimension.smooth n₂ _
+  exact (u ≫ g).relativeDimension_eq_of_mem (n₁ := n₁) (n₂ := n₂) (u.mem_preimage.mpr hzU) hzW
+
 end AlgebraicGeometry.Scheme.Hom
 
 namespace AlgebraicGeometry.SmoothOfRelativeDimension
