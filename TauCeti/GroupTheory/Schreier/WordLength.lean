@@ -28,7 +28,7 @@ namespace Subgroup
 
 /-- A word of length `n` can be brought back to `W` with one subgroup factor per letter,
 provided that `W` meets each coset reached along the way. -/
-theorem exists_mul_inv_mem_of_pow_subset_mul {G : Type*} [Group G] {U : Subgroup G}
+theorem exists_mul_inv_mem_of_pow_subset_mul {G : Type*} [Group G] (U : Subgroup G)
     {B W : Set G} {g : G} (hg : g ∈ W) {n : ℕ}
     (h : ∀ k < n, ∀ u ∈ B ^ (k + 1), u * g ∈ W * (U : Set G))
     {u : G} (hu : u ∈ B ^ n) :
@@ -47,8 +47,8 @@ theorem exists_mul_inv_mem_of_pow_subset_mul {G : Type*} [Group G] {U : Subgroup
     refine ⟨v', ?_, by rw [← he', mul_inv_cancel_right]; exact hz⟩
     have hstep : v' * v⁻¹ ∈ U.subtype ⁻¹' (W⁻¹ * B * W) := by
       refine ⟨_, mul_mem_mul (inv_mem_inv.mpr hz) ha, _, hy, ?_⟩
-      change z⁻¹ * a * (w * g * (v : G)⁻¹) = (v' : G) * (v : G)⁻¹
-      rw [← mul_assoc, ← mul_assoc, mul_assoc z⁻¹, mul_assoc z⁻¹, ← he', inv_mul_cancel_left]
+      simpa only [Subgroup.subtype_apply, Subgroup.coe_mul, Subgroup.coe_inv, mul_assoc] using
+        congrArg (fun x : G ↦ x * (v : G)⁻¹) (inv_mul_eq_iff_eq_mul.mpr he'.symm)
     rw [pow_succ']
     exact ⟨_, hstep, _, hv, inv_mul_cancel_right v' v⟩
 
