@@ -33,6 +33,8 @@ most `f p + f q` (`ConvexOn.map_lineMap_add_map_lineMap_le`). On an interval `[a
 ordered field these give `2 φ ((a + b) / 2) ≤ φ x + φ (a + b - x) ≤ φ a + φ b`
 (`ConvexOn.two_mul_map_add_div_two_le`, `ConvexOn.map_add_map_add_sub_le`).
 
+A finite sum of convex functions is convex on a convex set (`TauCeti.convexOn_sum`).
+
 `StrictConvexOn.comp_affineMap_of_injective` is extracted from the tangent argument adapted
 from the [KLS formalization](https://github.com/human-ai-mathematics/kls-lean/blob/e60bc39b18ef691263c66e2dba8d64726f18060d/formalization/FunctionalInequalities/Analysis/Convex/ContactMeasure.lean#L993).
 -/
@@ -153,3 +155,17 @@ theorem ConvexOn.map_add_map_add_sub_le {𝕜 : Type*} [Field 𝕜] [LinearOrder
   simp only [AffineMap.lineMap_apply_module, smul_eq_mul] at h
   convert h using 3
   ring
+
+namespace TauCeti
+
+/-- **A finite sum of convex functions is convex.** If the functions `F i` for `i ∈ t` are convex
+on a convex set `s`, then `x ↦ ∑ i ∈ t, F i x` is convex on `s`. -/
+theorem convexOn_sum {𝕜 E β ι : Type*} [Semiring 𝕜] [PartialOrder 𝕜] [AddCommMonoid E]
+    [SMul 𝕜 E] [AddCommMonoid β] [PartialOrder β] [IsOrderedAddMonoid β] [Module 𝕜 β]
+    {F : ι → E → β} {s : Set E} {t : Finset ι} (hs : Convex 𝕜 s)
+    (hF : ∀ i ∈ t, ConvexOn 𝕜 s (F i)) : ConvexOn 𝕜 s fun x => ∑ i ∈ t, F i x := by
+  have h := Finset.sum_induction F (ConvexOn 𝕜 s) (fun _ _ => ConvexOn.add)
+    (convexOn_const 0 hs) hF
+  rwa [Finset.sum_fn] at h
+
+end TauCeti
