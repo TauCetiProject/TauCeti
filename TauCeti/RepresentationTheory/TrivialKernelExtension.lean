@@ -471,7 +471,7 @@ variable (α) in
   ofSection (Rep.of (cocycleRepresentation α hα))
     (Rep.ofHom ⟨LinearMap.fst k M.V T, fun _ ↦ LinearMap.ext fun _ ↦ by simp⟩)
     (fun g x hx ↦ by
-      have hx : x.1 = 0 := hx
+      simp only [Rep.hom_ofHom, Representation.IntertwiningMap.coe_mk, LinearMap.fst_apply] at hx
       ext <;> simp [hx])
     (LinearMap.inl k M.V T) (fun h hh m ↦ by ext <;> simp [hH h hh]) fun _ ↦ (rfl)
 
@@ -493,7 +493,7 @@ lemma ofCocycle_s_apply (m : M.V) : (ofCocycle α hα hH).s m = ((m, 0) : M.V ×
 
 lemma mem_ker_ofCocycle_iff (x : M.V × T) :
     x ∈ ker (ofCocycle α hα hH).toTrivialKernelExtension ↔ x.1 = 0 :=
-  mem_ker _
+  (mem_ker _).trans (Eq.congr_left (ofCocycle_hom_apply hα hH x))
 
 /-- The kernel of `ofCocycle α hα hH`, the vectors `(0, t)` of `M × T`, is `T`. -/
 def ofCocycleKerEquiv : ker (ofCocycle α hα hH).toTrivialKernelExtension ≃ₗ[k] T where
