@@ -5,30 +5,44 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.TietzeExtension
-public import Mathlib.Topology.ContinuousMap.Basic
-public import Mathlib.Topology.Defs.Induced
+public import Mathlib.Analysis.Complex.Tietze
 
 /-!
 # Retractions from a cut-open presentation
 
-This file records the Tietze-extension and quotient-descent part of the construction of a
-retraction of a surface onto its compact boundary circle. The surface is cut open along a
-proper arc; the resulting space `Y` carries a quotient map `q : Y → X` gluing the two banks of
-the cut, and its boundary `B` contains both the banks and the cut-open original boundary.
+This file formalizes the Tietze-extension and quotient-descent part of the construction of a
+retraction of a surface onto its boundary circle. The surface is cut open along a proper arc;
+the resulting space `Y` carries a quotient map `q : Y → X` gluing the two banks of the cut, and
+its boundary `B` contains both banks and the cut-open original boundary.
 
-`TauCeti.CutOpenData X Y` collects the data of such a cut-open presentation. Tietze extension
-along the closed set `B` and descent along the quotient `q` produce a continuous retraction of
-`X` onto the distinguished subset `C`, provided the boundary parameter of `Y` agrees with
-the gluing map on the preimage of `C` and is constant on the rest of `B`.
+`TauCeti.CutOpenData X Y Z` collects the data of such a cut-open presentation with coordinate
+space `Z`: a distinguished subset `boundary` of `X` (the intended original boundary), maps
+`theta : C(B, Z)` and `gamma : C(Z, boundary)` recording the cut-open boundary coordinate and its
+parametrization of the boundary, and the conditions that `q` is a quotient map, is injective off
+`B`, no fibre meets both `B` and its complement, every point of `boundary` is hit by the boundary
+part of `B`, the boundary parametrization agrees with `q` over `boundary`, and it is constant on
+fibres of `q` inside `B`.
 
-The target `C` is an arbitrary distinguished subset; closedness is not assumed by the interface or
-the theorem and is supplied only in the intended Hausdorff-surface application.
+If `Y` is normal and `Z` is a Tietze extension space, Tietze extension of `theta` along the
+closed set `B` and descent along the quotient `q` produce a continuous retraction of `X` onto
+`boundary`.
+
+The target `boundary` is an arbitrary distinguished subset; closedness is not assumed by the
+interface or the theorem and is supplied only in the intended Hausdorff-surface application.
 
 ## Main results
 
-* `TauCeti.CutOpenData.exists_retraction`: a cut-open presentation gives a continuous retraction
-  of `X` onto `C`, fixing `C` pointwise.
+* `TauCeti.CutOpenData.exists_retraction`: for a normal cut space `Y` and a Tietze extension space
+  `Z`, a cut-open presentation gives a continuous retraction of `X` onto `boundary`, fixing
+  `boundary` pointwise.
+
+## References
+
+* C. Anghel and R. Stan, *Uniformization of Riemann surfaces revisited*,
+  arXiv:2008.12189v2, §6 (Theorem 12). Their exhaustion proof cuts the surface along a proper
+  ray and uses a Tietze extension on the cut-open surface to construct a retraction onto a
+  compact core; this file formalizes the Tietze-extension and quotient-descent part of that
+  argument.
 -/
 
 public section
@@ -37,25 +51,29 @@ noncomputable section
 
 open Set Topology
 
-universe u v
+universe u v w
 
 namespace TauCeti
 
-/-- A cut-open presentation of a space `X` along a distinguished subset `C`, with cut space `Y`.
+/-- A cut-open presentation of a space `X` along a distinguished subset `boundary`, with cut
+space `Y` and coordinate space `Z`.
 
 `Y` is intended to be the result of cutting `X` along a proper arc, `q : Y → X` the quotient
 map gluing the two banks of the cut, `B` the boundary of `Y` (the two banks together with the
-cut-open original boundary), and `C` the original boundary. The map `B → Icc 0 1` records the
-cut-open boundary coordinate, and `gamma : Icc 0 1 → C` wraps that interval around the boundary.
+cut-open original boundary), and `boundary` the original boundary. The map `theta : B → Z`
+records the cut-open boundary coordinate, and `gamma : Z → boundary` parametrizes the boundary.
+The coordinate space is arbitrary here; the theorem only needs it to be a Tietze extension
+space.
 
 The conditions on `B` say that no fibre of `q` meets both `B` and its complement, and that `q`
 is injective off `B`. Thus every fibre with at least two points is contained in `B` and is
 identified by the boundary map. The compatibility conditions say that the boundary map agrees
-with `q` over `C` and is constant on the part of `B` cut away from `C`.
+with `q` over `boundary` and that it is constant on fibres of `q` inside `B`.
 
 This is the interface consumed by `TauCeti.CutOpenData.exists_retraction`; constructing the
 cut space and the quotient map from a proper embedded arc is a separate topological task. -/
-structure CutOpenData (X : Type u) (Y : Type v) [TopologicalSpace X] [TopologicalSpace Y] where
+structure CutOpenData (X : Type u) (Y : Type v) (Z : Type w)
+    [TopologicalSpace X] [TopologicalSpace Y] [TopologicalSpace Z] where
   /-- The gluing map from the cut space back to the original space. -/
   q : C(Y, X)
   /-- The gluing map is a quotient map. -/
@@ -70,84 +88,52 @@ structure CutOpenData (X : Type u) (Y : Type v) [TopologicalSpace X] [Topologica
   preimage_image_B_subset : (q : Y → X) ⁻¹' ((q : Y → X) '' B) ⊆ B
   /-- The gluing map is injective away from the boundary of the cut space. -/
   injOn_compl_B : Set.InjOn (q : Y → X) Bᶜ
-  /-- A parameterization of the cut-open boundary by the unit interval. -/
-  gamma : C(Icc (0 : ℝ) 1, boundary)
-  /-- The point to which the cut part of the boundary is collapsed. -/
-  point : boundary
+  /-- A parametrization of the original boundary by the coordinate space. -/
+  gamma : C(Z, boundary)
   /-- The cut-open boundary coordinate. -/
-  theta : C(B, Icc (0 : ℝ) 1)
+  theta : C(B, Z)
   /-- Every point of the original boundary is hit by the boundary part of the cut space. -/
   image_boundary : (q : Y → X) '' (B ∩ (q : Y → X) ⁻¹' boundary) = boundary
   /-- Over the original boundary, the boundary parameter agrees with the gluing map. -/
   compatible_boundary : ∀ b : B, (q : Y → X) b ∈ boundary →
     (gamma (theta b) : X) = (q : Y → X) b
-  /-- Away from the original boundary, the boundary parameter is the collapsed point. -/
-  compatible_cut : ∀ b : B, (q : Y → X) b ∉ boundary →
-    gamma (theta b) = point
+  /-- The parametrized boundary map is constant on the fibres of the gluing map inside `B`. -/
+  factorsThrough_q :
+    Function.FactorsThrough (fun b : B => gamma (theta b)) (fun b : B => (q : Y → X) b)
 
 namespace CutOpenData
 
-variable {X : Type u} {Y : Type v} [TopologicalSpace X] [TopologicalSpace Y]
+variable {X : Type u} {Y : Type v} {Z : Type w}
+  [TopologicalSpace X] [TopologicalSpace Y] [TopologicalSpace Z]
 
-/-- The boundary coordinate read as a real-valued function on `B`. -/
-private def thetaReal (P : CutOpenData X Y) : C(P.B, ℝ) :=
-  (ContinuousMap.subtypeVal (Icc (0 : ℝ) 1)).comp P.theta
+/-- Evaluating the extended boundary map on a point of the boundary of the cut space. -/
+private theorem gamma_comp_apply_of_mem (P : CutOpenData X Y Z) (μ : C(Y, Z))
+    (hμ : ∀ b : P.B, μ b = P.theta b) {y : Y} (hy : y ∈ P.B) :
+    (P.gamma.comp μ) y = P.gamma (P.theta ⟨y, hy⟩) := by
+  simp only [ContinuousMap.comp_apply]
+  exact congrArg P.gamma (hμ ⟨y, hy⟩)
 
-/-- Tietze extension of the boundary coordinate to the whole cut space. -/
-private theorem exists_thetaExtension (P : CutOpenData X Y) [NormalSpace Y] :
-    ∃ μ : C(Y, Icc (0 : ℝ) 1), ∀ b : P.B, μ b = P.theta b := by
-  obtain ⟨μ, hμ, hμB⟩ :=
-    ContinuousMap.exists_restrict_eq_forall_mem_of_closed (P.thetaReal)
-      (t := Icc (0 : ℝ) 1) (fun b => (P.theta b).property)
-      ⟨0, by norm_num, by norm_num⟩ P.isClosed_B
-  refine ⟨⟨fun y => ⟨μ y, hμ y⟩, μ.continuous.subtype_mk _⟩, fun b => ?_⟩
+/-- Evaluating the extended boundary map over the original boundary. -/
+private theorem gamma_comp_apply_of_mem_boundary (P : CutOpenData X Y Z) (μ : C(Y, Z))
+    (hμ : ∀ b : P.B, μ b = P.theta b) {y : Y} (hy : y ∈ P.B)
+    (hy' : (P.q : Y → X) y ∈ P.boundary) :
+    (P.gamma.comp μ) y = (⟨(P.q : Y → X) y, hy'⟩ : P.boundary) := by
   apply Subtype.ext
-  have h := congrArg (fun f : C(P.B, ℝ) => f b) hμB
-  simpa [thetaReal] using h
+  rw [gamma_comp_apply_of_mem P μ hμ hy]
+  exact P.compatible_boundary ⟨y, hy⟩ hy'
 
-/-- The extended boundary map, followed by the boundary parameterization, is constant on the
+/-- The extended boundary map, followed by the boundary parametrization, is constant on the
 fibres of the gluing map. -/
-private theorem factorsThrough_extension (P : CutOpenData X Y)
-    (μ : C(Y, Icc (0 : ℝ) 1)) (hμ : ∀ b : P.B, μ b = P.theta b) :
+private theorem factorsThrough_extension (P : CutOpenData X Y Z)
+    (μ : C(Y, Z)) (hμ : ∀ b : P.B, μ b = P.theta b) :
     Function.FactorsThrough (P.gamma.comp μ) (P.q : Y → X) := by
   intro y₁ y₂ hq
   by_cases hB₁ : y₁ ∈ P.B
   · have hB₂ : y₂ ∈ P.B := by
       by_contra hB₂
       exact hB₂ (P.preimage_image_B_subset ⟨y₁, hB₁, hq⟩)
-    have hR₁ : (P.gamma.comp μ) y₁ = P.gamma (P.theta ⟨y₁, hB₁⟩) := by
-      simp only [ContinuousMap.comp_apply]
-      exact congrArg P.gamma (hμ ⟨y₁, hB₁⟩)
-    have hR₂ : (P.gamma.comp μ) y₂ = P.gamma (P.theta ⟨y₂, hB₂⟩) := by
-      simp only [ContinuousMap.comp_apply]
-      exact congrArg P.gamma (hμ ⟨y₂, hB₂⟩)
-    by_cases hC₁ : (P.q : Y → X) y₁ ∈ P.boundary
-    · have hC₂ : (P.q : Y → X) y₂ ∈ P.boundary := by
-        rw [← hq]
-        exact hC₁
-      have hR₁' : (P.gamma.comp μ) y₁ =
-          (⟨(P.q : Y → X) y₁, hC₁⟩ : P.boundary) := by
-        apply Subtype.ext
-        rw [hR₁]
-        exact P.compatible_boundary ⟨y₁, hB₁⟩ hC₁
-      have hR₂' : (P.gamma.comp μ) y₂ =
-          (⟨(P.q : Y → X) y₂, hC₂⟩ : P.boundary) := by
-        apply Subtype.ext
-        rw [hR₂]
-        exact P.compatible_boundary ⟨y₂, hB₂⟩ hC₂
-      rw [hR₁', hR₂']
-      apply Subtype.ext
-      exact hq
-    · have hC₂ : (P.q : Y → X) y₂ ∉ P.boundary := by
-        intro hC₂
-        exact hC₁ (by simpa [hq] using hC₂)
-      have hR₁' : (P.gamma.comp μ) y₁ = P.point := by
-        rw [hR₁]
-        exact P.compatible_cut ⟨y₁, hB₁⟩ hC₁
-      have hR₂' : (P.gamma.comp μ) y₂ = P.point := by
-        rw [hR₂]
-        exact P.compatible_cut ⟨y₂, hB₂⟩ hC₂
-      rw [hR₁', hR₂']
+    rw [gamma_comp_apply_of_mem P μ hμ hB₁, gamma_comp_apply_of_mem P μ hμ hB₂]
+    exact P.factorsThrough_q (by simpa using hq)
   · have hB₂ : y₂ ∉ P.B := by
       intro hB₂
       have : (P.q : Y → X) y₁ ∈ (P.q : Y → X) '' P.B := by
@@ -157,16 +143,19 @@ private theorem factorsThrough_extension (P : CutOpenData X Y)
     have hEq : y₁ = y₂ := P.injOn_compl_B (by simpa using hB₁) (by simpa using hB₂) hq
     rw [hEq]
 
-/-- **A cut-open presentation retracts onto the original boundary.** Tietze extension of the
-boundary coordinate along the closed boundary of the cut space, composed with the boundary
-parameterization, is constant on the fibres of the gluing quotient and therefore descends to a
-continuous retraction of the original space onto its boundary, fixing the boundary pointwise. -/
-theorem exists_retraction (P : CutOpenData X Y) [NormalSpace Y] :
+/-- **A cut-open presentation with a normal cut space and a Tietze extension coordinate space
+retracts onto the original boundary.** Tietze extension of the boundary coordinate along the
+closed boundary of the cut space, composed with the boundary parametrization, is constant on the
+fibres of the gluing quotient and therefore descends to a continuous retraction of the original
+space onto its boundary, fixing the boundary pointwise. -/
+theorem exists_retraction (P : CutOpenData X Y Z) [NormalSpace Y] [TietzeExtension.{v, w} Z] :
     ∃ r : C(X, P.boundary), ∀ x : P.boundary, r x = x := by
-  obtain ⟨μ, hμ⟩ := P.exists_thetaExtension
+  obtain ⟨μ, hμ⟩ := P.theta.exists_restrict_eq P.isClosed_B
+  rw [DFunLike.ext_iff] at hμ
+  have hμ' : ∀ b : P.B, μ b = P.theta b := fun b => by simpa using hμ b
   let R : C(Y, P.boundary) := P.gamma.comp μ
   have hfac : Function.FactorsThrough R (P.q : Y → X) :=
-    P.factorsThrough_extension μ hμ
+    P.factorsThrough_extension μ hμ'
   let r : C(X, P.boundary) := P.isQuotientMap_q.lift R hfac
   have hrq : r.comp P.q = R := P.isQuotientMap_q.lift_comp R hfac
   refine ⟨r, fun x => ?_⟩
@@ -174,14 +163,9 @@ theorem exists_retraction (P : CutOpenData X Y) [NormalSpace Y] :
     rw [P.image_boundary]
     exact x.property
   obtain ⟨b, hb, hqb⟩ := hx
-  have hval : r (P.q b) = R b := by
-    have h := congrArg (fun f : C(Y, P.boundary) => (f : Y → P.boundary)) hrq
-    simpa [ContinuousMap.comp_apply] using congrFun h b
-  have hRb : R b = (⟨(P.q : Y → X) b, hb.2⟩ : P.boundary) := by
-    apply Subtype.ext
-    simp only [R, ContinuousMap.comp_apply]
-    rw [show μ b = P.theta ⟨b, hb.1⟩ from hμ ⟨b, hb.1⟩]
-    exact P.compatible_boundary ⟨b, hb.1⟩ hb.2
+  have hval : r (P.q b) = R b := DFunLike.congr_fun hrq b
+  have hRb : R b = (⟨(P.q : Y → X) b, hb.2⟩ : P.boundary) :=
+    gamma_comp_apply_of_mem_boundary P μ hμ' hb.1 hb.2
   rw [← hqb]
   calc r (P.q b) = R b := hval
     _ = (⟨(P.q : Y → X) b, hb.2⟩ : P.boundary) := hRb
