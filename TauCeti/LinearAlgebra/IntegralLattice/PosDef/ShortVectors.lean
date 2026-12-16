@@ -9,7 +9,6 @@ public import TauCeti.LinearAlgebra.IntegralLattice.PosDef.Minkowski
 import TauCeti.Analysis.InnerProductSpace.Gram.Hadamard
 import TauCeti.LinearAlgebra.IntegralLattice.Index
 import TauCeti.LinearAlgebra.IntegralLattice.PosDef.Gram
-import TauCeti.MeasureTheory.Measure.Haar.EuclideanSpace
 
 /-!
 # Short vectors in positive definite integral lattices
@@ -18,7 +17,7 @@ The cube inscribed in the unit ball gives a version of Minkowski's second theore
 with an integer constant. In rank `m`, the product of the squared minima is at most
 `m ^ m * det L`. Integrality turns this into a bound on each minimum separately.
 
-If the rational space also carries an action of a field `E` extending the rational scalars,
+If the rational space also carries an action of a division ring `E` of characteristic zero,
 `IsPosDef.exists_basis_mem_norm_le` extracts an `E`-basis from the vectors realizing the
 minima. The extraction uses the same spanning-set argument as
 `TauCeti.FramedHermitianSpace.exists_basis_traceCoords_sq_le_of_minima`.
@@ -31,55 +30,17 @@ The application to Hermitian lattices follows the independent-vector step of Pil
 
 public section
 
-open Module MeasureTheory
+open Module
 
 namespace TauCeti.IntegralLattice
 
-private lemma four_pow_mul_Gamma_sq_le (m : ℕ) :
-    (4 : ℝ) ^ m * Real.Gamma (m / 2 + 1) ^ 2 ≤ (m : ℝ) ^ m * Real.pi ^ m := by
-  obtain rfl | hm := m.eq_zero_or_pos
-  · simp [Real.Gamma_one]
-  have : Nonempty (Fin m) := Fin.pos_iff_nonempty.mp hm
-  have hΓ : 0 < Real.Gamma (m / 2 + 1) := Real.Gamma_pos_of_pos (by positivity)
-  have h := EuclideanSpace.two_mul_div_sqrt_card_pow_le_volume_real_ball
-    (0 : EuclideanSpace ℝ (Fin m)) zero_le_one
-  rw [measureReal_def, EuclideanSpace.volume_ball, Fintype.card_fin, ENNReal.ofReal_one,
-    one_pow, one_mul, ENNReal.toReal_ofReal (by positivity), mul_one, div_pow,
-    div_le_div_iff₀ (by positivity) hΓ] at h
-  have hs := pow_le_pow_left₀ (by positivity) h 2
-  rw [mul_pow, mul_pow, pow_right_comm (2 : ℝ), pow_right_comm (√Real.pi),
-    pow_right_comm (√(m : ℝ)), Real.sq_sqrt Real.pi_pos.le, Real.sq_sqrt (by positivity),
-    mul_comm (Real.pi ^ m)] at hs
-  norm_num at hs
-  exact hs
-
 variable {V : Type*} [AddCommGroup V] [Module ℚ V] {L : IntegralLattice V}
 
-/-- Minkowski's second theorem with the elementary constant from the inscribed cube.
-The minima here are squared lengths. -/
-theorem IsPosDef.prod_successiveMinimum_le_finrank_pow_mul_determinant (hL : L.IsPosDef) :
-    (∏ i, (L.successiveMinimum i : ℤ)) ≤ (finrank ℤ L : ℤ) ^ finrank ℤ L * L.determinant := by
-  have hd : (0 : ℝ) ≤ L.determinant := by exact_mod_cast hL.determinant_pos.le
-  have h := hL.prod_successiveMinimum_mul_pi_pow_le.trans
-    (mul_le_mul_of_nonneg_right (four_pow_mul_Gamma_sq_le (finrank ℤ L)) hd)
-  rw [mul_right_comm _ (Real.pi ^ _)] at h
-  exact_mod_cast le_of_mul_le_mul_right h (by positivity)
-
-/-- Each squared minimum satisfies the product bound since all the other minima
-are positive integers. -/
-theorem IsPosDef.successiveMinimum_le_finrank_pow_mul_determinant (hL : L.IsPosDef)
-    (i : Fin (finrank ℤ L)) :
-    (L.successiveMinimum i : ℤ) ≤ (finrank ℤ L : ℤ) ^ finrank ℤ L * L.determinant := by
-  refine le_trans ?_ hL.prod_successiveMinimum_le_finrank_pow_mul_determinant
-  rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ i)]
-  exact le_mul_of_one_le_right (by positivity)
-    (Finset.one_le_prod₀ fun j _ ↦ by exact_mod_cast hL.successiveMinimum_pos j)
-
-/-- A positive definite integral lattice contains a basis over any extension field acting
-on the ambient rational space, with squared lengths bounded in terms of its rank and
-determinant. No stability of the lattice under the field action is needed. -/
-theorem IsPosDef.exists_basis_mem_norm_le (E : Type*) [Field E] [Module E V]
-    [Algebra ℚ E] [IsScalarTower ℚ E V] (hL : L.IsPosDef) :
+/-- A positive definite integral lattice contains a basis over any division ring of
+characteristic zero acting on the ambient rational space, with squared lengths bounded in terms
+of its rank and determinant. The lattice need not be stable under the action. -/
+theorem IsPosDef.exists_basis_mem_norm_le (E : Type*) [DivisionRing E] [CharZero E] [Module E V]
+    (hL : L.IsPosDef) :
     ∃ b : Basis (Fin (finrank E V)) E V, ∀ i, b i ∈ L.carrier ∧
       L.norm (b i) ≤ (finrank ℚ V : ℚ) ^ finrank ℚ V * L.determinant := by
   classical

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.MeasureTheory.Measure.Haar.EuclideanSpace
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 
 /-!
@@ -48,6 +49,26 @@ theorem volume_real_unitBall :
       (ball (0 : V) 1).Nonempty), finrank_zero_of_subsingleton]
   rw [measureReal_def, InnerProductSpace.volume_ball, ENNReal.ofReal_one, one_pow, one_mul,
     ENNReal.toReal_ofReal (by positivity), Real.pow_sqrt_eq_rpow pi_pos.le]
+
+/-- The cube inscribed in the Euclidean unit ball bounds the Gamma factor in the
+volume formula in every dimension, including zero. -/
+theorem _root_.Nat.four_pow_mul_Gamma_sq_le (m : ℕ) :
+    (4 : ℝ) ^ m * Real.Gamma (m / 2 + 1) ^ 2 ≤ (m : ℝ) ^ m * Real.pi ^ m := by
+  obtain rfl | hm := m.eq_zero_or_pos
+  · simp [Real.Gamma_one]
+  have : Nonempty (Fin m) := Fin.pos_iff_nonempty.mp hm
+  have hΓ : 0 < Real.Gamma (m / 2 + 1) := Real.Gamma_pos_of_pos (by positivity)
+  have h := EuclideanSpace.two_mul_div_sqrt_card_pow_le_volume_real_ball
+    (0 : EuclideanSpace ℝ (Fin m)) zero_le_one
+  rw [volume_real_unitBall, finrank_euclideanSpace, Fintype.card_fin, mul_one,
+    ← Real.pow_sqrt_eq_rpow Real.pi_pos.le, div_pow,
+    div_le_div_iff₀ (by positivity) hΓ] at h
+  have hs := pow_le_pow_left₀ (by positivity) h 2
+  rw [mul_pow, mul_pow, pow_right_comm (2 : ℝ), pow_right_comm (√Real.pi),
+    pow_right_comm (√(m : ℝ)), Real.sq_sqrt Real.pi_pos.le, Real.sq_sqrt (by positivity),
+    mul_comm (Real.pi ^ m)] at hs
+  norm_num at hs
+  exact hs
 
 /-- The Euclidean unit ball has positive real volume in every dimension. -/
 theorem volume_real_unitBall_pos (n : ℕ) :

@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 public import TauCeti.LinearAlgebra.IntegralLattice.PosDef.Covolume
 public import TauCeti.LinearAlgebra.IntegralLattice.PosDef.SuccessiveMinima
 import Mathlib.Analysis.InnerProductSpace.GramSchmidtOrtho
+import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 
 /-!
 # Minkowski's theorems on the minima of a positive definite lattice
@@ -266,6 +267,26 @@ theorem IsPosDef.prod_successiveMinimum_mul_pi_pow_le (hL : L.IsPosDef) :
   obtain ⟨y, hy, hyK⟩ := exists_ne_zero_mem_of_two_pow_mul_sqrt_determinant_lt hφ hspan
     (fun v hv ↦ by simpa using hv) ((convex_ball 0 1).linear_preimage T) hvol
   exact (hT y hy).not_gt (by simpa using hyK)
+
+/-- Minkowski's second theorem with the elementary constant from the inscribed cube.
+The minima here are squared lengths. -/
+theorem IsPosDef.prod_successiveMinimum_le_finrank_pow_mul_determinant (hL : L.IsPosDef) :
+    (∏ i, (L.successiveMinimum i : ℤ)) ≤ (finrank ℤ L : ℤ) ^ finrank ℤ L * L.determinant := by
+  have hd : (0 : ℝ) ≤ L.determinant := by exact_mod_cast hL.determinant_pos.le
+  have h := hL.prod_successiveMinimum_mul_pi_pow_le.trans
+    (mul_le_mul_of_nonneg_right (Nat.four_pow_mul_Gamma_sq_le (finrank ℤ L)) hd)
+  rw [mul_right_comm _ (Real.pi ^ _)] at h
+  exact_mod_cast le_of_mul_le_mul_right h (by positivity)
+
+/-- Each squared minimum satisfies the product bound since all the other minima
+are positive integers. -/
+theorem IsPosDef.successiveMinimum_le_finrank_pow_mul_determinant (hL : L.IsPosDef)
+    (i : Fin (finrank ℤ L)) :
+    (L.successiveMinimum i : ℤ) ≤ (finrank ℤ L : ℤ) ^ finrank ℤ L * L.determinant := by
+  refine le_trans ?_ hL.prod_successiveMinimum_le_finrank_pow_mul_determinant
+  rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ i)]
+  exact le_mul_of_one_le_right (by positivity)
+    (Finset.one_le_prod₀ fun j _ ↦ by exact_mod_cast hL.successiveMinimum_pos j)
 
 /-- **Minkowski's bound for the minimum, without roots.** A positive definite integral lattice of
 rank `n` satisfies `(min L)ⁿ · πⁿ ≤ 4ⁿ · Γ(n/2 + 1)² · det L`. -/

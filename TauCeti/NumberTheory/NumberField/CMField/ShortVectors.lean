@@ -51,20 +51,6 @@ namespace TauCeti.GlobalNumberFields.NumberFieldOrder
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
 
-/-- Twisting the second argument of the trace pairing by complex conjugation preserves
-the absolute Gram determinant, since the twisting map is an involution. -/
-private theorem abs_det_traceForm_compRight_complexConj {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (b : Basis ι ℚ E) :
-    |(((Algebra.traceForm ℚ E).compRight
-      ((complexConj E).restrictScalars ℚ).toLinearMap).toMatrix b).det| =
-      |Algebra.discr ℚ b| := by
-  let f := ((complexConj E).restrictScalars ℚ).toLinearMap
-  have hf : f * f = 1 := LinearMap.ext fun x ↦ complexConj_apply_apply E x
-  have hd : |LinearMap.det f| = 1 := by
-    rw [← abs_one (α := ℚ), ← sq_eq_sq_iff_abs_eq_abs, sq, ← map_mul, hf, map_one, one_pow]
-  rw [LinearMap.BilinForm.toMatrix_compRight, Matrix.det_mul, abs_mul,
-    LinearMap.det_toMatrix, hd, mul_one, Algebra.discr_def, Algebra.traceMatrix_of_basis]
-
 /-- An order in a CM field contains a rational basis whose squared trace lengths are
 bounded in terms of the degree and the absolute discriminant of the order. The order
 need not be stable under complex conjugation. -/
@@ -97,15 +83,15 @@ theorem exists_basis_mem_trace_mul_star_le (O : NumberFieldOrder E) :
   have hp : L.IsPosDef := L.isPosDef_iff.mpr fun x hx ↦ by
     rw [hf, he]
     exact trace_mul_star_pos hx
+  have hc : c.extendOfIsFullLattice ℚ = b := by
+    ext i
+    rw [Basis.extendOfIsFullLattice_apply]
+    exact IntegralLattice.ofBasis.coe_basis b B hs hi i
   have hd : (L.determinant : ℚ) = |(O.discr : ℚ)| := by
     rw [← abs_of_pos (Int.cast_pos.mpr hp.determinant_pos : (0 : ℚ) < L.determinant),
-      L.determinant_eq_gramDet c, L.gramDet_def, Int.cast_det, ← O.discr_eq_discr a,
+      L.determinant_eq_gramDet c, L.intCast_gramDet, hf, hc, ← O.discr_eq_discr a,
       ← eq_intCast (algebraMap ℤ ℚ), ← Algebra.discr_localizationLocalization ℤ ℤ⁰ E,
-      ← abs_det_traceForm_compRight_complexConj]
-    refine congrArg abs (congrArg Matrix.det (Matrix.ext fun i j ↦ ?_))
-    rw [Matrix.map_apply, L.intCast_gramMatrix_apply, hf, LinearMap.BilinForm.toMatrix_apply]
-    exact congrArg₂ (fun x y ↦ B x y) (IntegralLattice.ofBasis.coe_basis b B hs hi i)
-      (IntegralLattice.ofBasis.coe_basis b B hs hi j)
+      b.abs_det_traceForm_compRight_complexConj]
   have hle : L.carrier ≤ O.toSubalgebra.toSubmodule := by
     rw [IntegralLattice.ofBasis_carrier]
     exact Submodule.span_le.mpr (Set.range_subset_iff.mpr hb)
@@ -116,61 +102,6 @@ theorem exists_basis_mem_trace_mul_star_le (O : NumberFieldOrder E) :
 end TauCeti.GlobalNumberFields.NumberFieldOrder
 
 open scoped ComplexOrder
-
-namespace NumberField.IsCMField
-
-variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
-
-/-- If all conjugates of `x` have nonnegative real part, the trace of
-`star a * a * x` is at most the product of the traces of `star a * a` and `x`. -/
-theorem trace_star_mul_mul_le {x : E} (hx : ∀ σ : E →+* ℂ, 0 ≤ (σ x).re) (a : E) :
-    Algebra.trace ℚ E (star a * a * x) ≤
-      Algebra.trace ℚ E (a * star a) * Algebra.trace ℚ E x := by
-  rw [← Rat.cast_le (K := ℝ), Rat.cast_mul, mul_comm a (star a)]
-  simp only [← TauCeti.NumberField.sum_re_embeddings_eq_trace, Finset.sum_mul]
-  refine Finset.sum_le_sum fun σ hσ ↦ ?_
-  rw [map_mul, σ.map_star_mul_self, Complex.mul_re, Complex.ofReal_re,
-    Complex.ofReal_im, zero_mul, sub_zero]
-  exact mul_le_mul_of_nonneg_left
-    (Finset.single_le_sum (fun τ _ ↦ hx τ) hσ) (sq_nonneg _)
-
-end NumberField.IsCMField
-
-namespace LinearMap.IsSymm
-
-variable {E V : Type*} [Field E] [NumberField E] [IsCMField E] [AddCommGroup V] [Module E V]
-  {h : V →ₗ⋆[E] V →ₗ[E] E}
-
-/-- **Cauchy–Schwarz at a complex embedding of a CM field.** Orthogonal projection
-can be performed over the field itself, without extending the Hermitian space to
-the complex numbers. -/
-theorem norm_embedding_sq_le (hs : h.IsSymm) (σ : E →+* ℂ)
-    (hp : ∀ x : V, x ≠ 0 → 0 < σ (h x x)) (x y : V) :
-    ‖σ (h x y)‖ ^ 2 ≤ (σ (h x x)).re * (σ (h y y)).re := by
-  by_cases hx : x = 0
-  · simp [hx]
-  have hx0 : h x x ≠ 0 := (map_ne_zero σ).mp (hp x hx).ne'
-  let z := y - (h x y / h x x) • x
-  have hxz : h x z = 0 := by
-    rw [map_sub, map_smul, smul_eq_mul, div_mul_cancel₀ _ hx0, sub_self]
-  have hz : 0 ≤ σ (h z z) := by
-    by_cases hz : z = 0
-    · simp [hz]
-    exact (hp z hz).le
-  have hid : h x x * h z z = h x x * h y y - star (h x y) * h x y := by
-    have hzz : h z z = h y z := by
-      rw [map_sub h, LinearMap.sub_apply, map_smulₛₗ, LinearMap.smul_apply, hxz,
-        smul_zero, sub_zero]
-    have hyx : h y x = star (h x y) := (hs.eq x y).symm
-    rw [hzz, map_sub, map_smul, smul_eq_mul, hyx]
-    field_simp
-  have hle := mul_nonneg (hp x hx).le hz
-  rw [← map_mul, hid, map_sub, sub_nonneg, σ.map_star_mul_self, map_mul] at hle
-  have hr := (Complex.le_def.mp hle).1
-  rwa [Complex.ofReal_re, Complex.mul_re, ← (Complex.pos_iff.mp (hp x hx)).2,
-    zero_mul, sub_zero] at hr
-
-end LinearMap.IsSymm
 
 namespace TauCeti.GlobalNumberFields.NumberFieldOrder
 
@@ -210,10 +141,8 @@ private theorem norm_smul_le_trace_mul_norm
     L.norm (a • x) ≤ Algebra.trace ℚ E (a * star a) * L.norm x := by
   rw [hq, hq, map_smulₛₗ h, LinearMap.smul_apply, map_smul (h x), smul_eq_mul,
     smul_eq_mul, starRingEnd_apply, ← mul_assoc, mul_left_comm (Algebra.trace ℚ E _)]
-  exact mul_le_mul_of_nonneg_left (trace_star_mul_mul_le
+  exact mul_le_mul_of_nonneg_left (TauCeti.NumberField.IsCMField.trace_star_mul_mul_le
     (fun σ ↦ (Complex.nonneg_iff.mp (embedding_nonneg hp x σ)).1) a) (by positivity)
-
-variable [IsScalarTower ℚ E V]
 
 omit [IsCMField E] in
 /-- The index of the order span of an `E`-basis is controlled by the squared lengths
@@ -236,7 +165,9 @@ private theorem relIndex_span_sq_le_pow (O : NumberFieldOrder E) (hL : L.IsPosDe
     rw [SetLike.mem_coe, Submodule.restrictScalars_mem, Basis.smulTower_apply]
     exact S.smul_mem (⟨w ij.1, hw ij.1⟩ : O.toSubalgebra)
       (Submodule.subset_span (Set.mem_range_self ij.2))
-  have hsub : M.toAddSubgroup ≤ S.toAddSubgroup := hle
+  have hsub : M.toAddSubgroup ≤ S.toAddSubgroup := by
+    simpa only [← Submodule.toIntSubmodule_toAddSubgroup, AddSubgroup.toIntSubmodule_toAddSubgroup]
+      using Submodule.toAddSubgroup_mono hle
   have : M.IsFullLattice ℚ := c.isFullLattice_span_range
   have hm : M.toAddSubgroup.relIndex L.carrier.toAddSubgroup ≠ 0 :=
     Submodule.IsFullLattice.relIndex_ne_zero
@@ -252,15 +183,16 @@ private theorem relIndex_span_sq_le_pow (O : NumberFieldOrder E) (hL : L.IsPosDe
   rw [Basis.smulTower_apply]
   exact hC _ _
 
-/-- **Short independent vectors over a CM order.** Let `L` carry the integral
-scaled trace form of a Hermitian form positive definite at every embedding.
+/-- **Short independent vectors over a CM order.** Let `L` be an `O`-stable integral
+lattice with squared lengths `N * Tr (h x x)`, where `N` is a positive integer and
+`h` is Hermitian and positive definite at every embedding.
 Write `m` for the rational dimension and `d` for the degree of the field.
 There is an `E`-basis in `L` with every conjugate Gram entry bounded in absolute
 value by `B = m ^ m * det L`. Its span over the order is a finite-index subgroup
 of `L`, of squared index at most `(d ^ d * |disc O| * B) ^ m`.
 
 Only the diagonal of the trace form is needed. In particular, the assertion applies
-to any full lattice on which `N * Tr (h x y)` is integral. -/
+to any `O`-stable full lattice on which `N * Tr (h x y)` is integral. -/
 theorem exists_basis_mem_norm_embedding_le_and_relIndex_sq_le (O : NumberFieldOrder E)
     (hs : h.IsSymm) (hp : ∀ (σ : E →+* ℂ) (x : V), x ≠ 0 → 0 < σ (h x x))
     (hN : 0 < N) (hq : ∀ x, L.norm x = N * Algebra.trace ℚ E (h x x))
@@ -288,6 +220,7 @@ theorem exists_basis_mem_norm_embedding_le_and_relIndex_sq_le (O : NumberFieldOr
     exact (hs.norm_embedding_sq_le σ (hp σ) _ _).trans (mul_le_mul (hle i) (hle j)
       (Complex.nonneg_iff.mp (embedding_nonneg hp _ _)).1 (by positivity))
   · intro x hx
+    rw [Submodule.mem_toAddSubgroup] at hx ⊢
     induction hx using Submodule.span_induction with
     | mem x hx =>
       obtain ⟨i, rfl⟩ := hx
@@ -326,18 +259,20 @@ private theorem exists_integralLattice_of_trace {M : Submodule ℤ V} [M.IsFullL
   have he (x y : V) : B x y = (N : ℚ) * Algebra.trace ℚ E (h x y) := by
     rw [LinearMap.smul_apply, LinearMap.smul_apply, smul_eq_mul]
     exact congrArg ((N : ℚ) * ·) (H.traceForm_apply (Algebra.trace ℚ E) f.commutes x y)
-  have hB : B.IsSymm := by
-    refine ⟨fun x y ↦ ?_⟩
-    simp only [B, LinearMap.smul_apply, H.isSymm_traceForm_trace.eq x y]
+  have hB : B.IsSymm := H.isSymm_traceForm_trace.smul (N : ℚ)
   have hle : M ≤ B.dualSubmodule M := by
     intro x hx y hy
     rw [he]
     exact hi ⟨x, hx⟩ ⟨y, hy⟩
-  let L : IntegralLattice V := ⟨M, B, inferInstance, hB, hle⟩
-  refine ⟨L, rfl, fun x ↦ (L.norm_apply x).trans (he x x), ?_⟩
-  rw [L.determinant_eq_gramDet e, L.gramDet_def, Int.cast_det]
-  exact congrArg Matrix.det (Matrix.ext fun i j ↦
-    (L.intCast_gramMatrix_apply e i j).trans (he _ _))
+  obtain ⟨L, rfl, hf⟩ : ∃ L : IntegralLattice V, L.carrier = M ∧ L.form = B :=
+    ⟨IntegralLattice.ofSubmodule M B hB hle, IntegralLattice.ofSubmodule_carrier ..,
+      IntegralLattice.ofSubmodule_form ..⟩
+  refine ⟨L, rfl, fun x ↦ ?_, ?_⟩
+  · rw [L.norm_apply, hf, he]
+  rw [L.determinant_eq_gramDet e, L.intCast_gramDet, hf]
+  refine congrArg Matrix.det (Matrix.ext fun i j ↦ ?_)
+  rw [LinearMap.BilinForm.toMatrix_apply, Basis.extendOfIsFullLattice_apply,
+    Basis.extendOfIsFullLattice_apply, he, Matrix.of_apply]
 
 private theorem polynomial_bounds {d m : ℕ} (hd : 0 < d) (hm : 2 ∣ m)
     {D : ℝ} (hD : 1 ≤ D) :
@@ -357,8 +292,9 @@ private theorem polynomial_bounds {d m : ℕ} (hd : 0 < d) (hm : 2 ∣ m)
     ring
 
 /-- **Polynomial bound for short independent vectors and their index.** Let `M` be a
-full lattice stable under an order `O` in a CM field of degree `d`. Suppose `N * Tr h`
-is integral on `M`, where `h` is Hermitian and positive definite at every embedding.
+full lattice stable under an order `O` in a CM field of degree `d`. Suppose `N` is a
+positive integer and `N * Tr h` is integral on `M`, where `h` is Hermitian and
+positive definite at every embedding.
 For any common upper bound `D` on the absolute discriminant of `O` and the Gram
 determinant of this scaled trace form, there is a basis over the field in `M` for
 which both the absolute values of all conjugate Gram entries and the index of the

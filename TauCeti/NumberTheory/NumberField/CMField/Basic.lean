@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Galois.IsGaloisGroup
+public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import Mathlib.NumberTheory.NumberField.CMField
 public import TauCeti.Analysis.Complex.Basic
@@ -579,3 +580,42 @@ theorem sum_sq_mulVec_eq_of_conjTranspose_mul_eq_diagonal [Fintype ι] [Decidabl
   exact_mod_cast h
 
 end NumberField.IsCMField
+
+open scoped ComplexOrder
+
+namespace LinearMap.IsSymm
+
+variable {E V : Type*} [Field E] [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMField E]
+  [AddCommGroup V] [Module E V]
+  {h : V →ₗ⋆[E] V →ₗ[E] E}
+
+/-- **Cauchy–Schwarz at a complex embedding of a CM field.** Orthogonal projection
+can be performed over the field itself, without extending the Hermitian space to
+the complex numbers. -/
+theorem norm_embedding_sq_le (hs : h.IsSymm) (σ : E →+* ℂ)
+    (hp : ∀ x : V, x ≠ 0 → 0 < σ (h x x)) (x y : V) :
+    ‖σ (h x y)‖ ^ 2 ≤ (σ (h x x)).re * (σ (h y y)).re := by
+  by_cases hx : x = 0
+  · simp [hx]
+  have hx0 : h x x ≠ 0 := (map_ne_zero σ).mp (hp x hx).ne'
+  let z := y - (h x y / h x x) • x
+  have hxz : h x z = 0 := by
+    rw [map_sub, map_smul, smul_eq_mul, div_mul_cancel₀ _ hx0, sub_self]
+  have hz : 0 ≤ σ (h z z) := by
+    by_cases hz : z = 0
+    · simp [hz]
+    exact (hp z hz).le
+  have hid : h x x * h z z = h x x * h y y - star (h x y) * h x y := by
+    have hzz : h z z = h y z := by
+      rw [map_sub h, LinearMap.sub_apply, map_smulₛₗ, LinearMap.smul_apply, hxz,
+        smul_zero, sub_zero]
+    have hyx : h y x = star (h x y) := (hs.eq x y).symm
+    rw [hzz, map_sub, map_smul, smul_eq_mul, hyx]
+    field_simp
+  have hle := mul_nonneg (hp x hx).le hz
+  rw [← map_mul, hid, map_sub, sub_nonneg, σ.map_star_mul_self, map_mul] at hle
+  have hr := (Complex.le_def.mp hle).1
+  rwa [Complex.ofReal_re, Complex.mul_re, ← (Complex.pos_iff.mp (hp x hx)).2,
+    zero_mul, sub_zero] at hr
+
+end LinearMap.IsSymm

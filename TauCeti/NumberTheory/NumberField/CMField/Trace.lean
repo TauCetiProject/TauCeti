@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.CMField
-public import Mathlib.RingTheory.Trace.Basic
+public import Mathlib.RingTheory.Discriminant
 public import TauCeti.NumberTheory.NumberField.CMField.Basic
 import Mathlib.Analysis.Complex.Basic
 import Mathlib.NumberTheory.NumberField.Norm
 import TauCeti.LinearAlgebra.Trace.RestrictScalars
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Trace
 import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 
 /-!
@@ -104,3 +105,40 @@ theorem exists_intCast_trace_maximalRealSubfield_mul_star {x : K} (hx : IsIntegr
   exact ⟨_, (Algebra.coe_trace_int ⟨_, hy⟩).symm⟩
 
 end NumberField.IsCMField
+
+open Module NumberField NumberField.IsCMField
+
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] in
+/-- Twisting the second argument of the trace pairing by complex conjugation preserves
+the absolute Gram determinant, since the twisting map is an involution. -/
+theorem Module.Basis.abs_det_traceForm_compRight_complexConj
+    {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (b : Basis ι ℚ E) :
+    |(((Algebra.traceForm ℚ E).compRight
+      ((complexConj E).restrictScalars ℚ).toLinearMap).toMatrix b).det| =
+      |Algebra.discr ℚ b| := by
+  let f := ((complexConj E).restrictScalars ℚ).toLinearMap
+  have hf : f * f = 1 := LinearMap.ext fun x ↦ complexConj_apply_apply E x
+  have hd : |LinearMap.det f| = 1 := by
+    rw [← abs_one (α := ℚ), ← sq_eq_sq_iff_abs_eq_abs, sq, ← map_mul, hf, map_one, one_pow]
+  rw [LinearMap.BilinForm.toMatrix_compRight, Matrix.det_mul, abs_mul,
+    LinearMap.det_toMatrix, hd, mul_one, Algebra.discr_def, Algebra.traceMatrix_of_basis]
+
+namespace TauCeti.NumberField.IsCMField
+
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
+
+/-- If all conjugates of `x` have nonnegative real part, the trace of
+`star a * a * x` is at most the product of the traces of `star a * a` and `x`. -/
+theorem trace_star_mul_mul_le {x : E} (hx : ∀ σ : E →+* ℂ, 0 ≤ (σ x).re) (a : E) :
+    Algebra.trace ℚ E (star a * a * x) ≤
+      Algebra.trace ℚ E (a * star a) * Algebra.trace ℚ E x := by
+  rw [← Rat.cast_le (K := ℝ), Rat.cast_mul, mul_comm a (star a)]
+  simp only [← TauCeti.NumberField.sum_re_embeddings_eq_trace, Finset.sum_mul]
+  refine Finset.sum_le_sum fun σ hσ ↦ ?_
+  rw [map_mul, σ.map_star_mul_self, Complex.mul_re, Complex.ofReal_re,
+    Complex.ofReal_im, zero_mul, sub_zero]
+  exact mul_le_mul_of_nonneg_left
+    (Finset.single_le_sum (fun τ _ ↦ hx τ) hσ) (sq_nonneg _)
+
+end TauCeti.NumberField.IsCMField
