@@ -256,15 +256,7 @@ product. -/
 theorem isCompl_ker_pow_range_pow_piMap {T : ∀ i, Module.End R (φ i)}
     (h : ∀ i, IsCompl (ker (T i ^ c)) (range (T i ^ c))) :
     IsCompl (ker (piMap T ^ c)) (range (piMap T ^ c)) := by
-  rw [piMap_pow]
-  refine ⟨Submodule.disjoint_def.2 fun x hx ⟨y, hy⟩ ↦ funext fun i ↦ ?_,
-    Submodule.codisjoint_iff_exists_add_eq.2 fun x ↦ ?_⟩
-  · exact Submodule.disjoint_def.1 (h i).disjoint (x i) (congr_fun (mem_ker.1 hx) i)
-      ⟨y i, congr_fun hy i⟩
-  · choose k r hk hr hkr using fun i ↦
-      Submodule.codisjoint_iff_exists_add_eq.1 (h i).codisjoint (x i)
-    choose y hy using hr
-    exact ⟨k, r, mem_ker.2 (funext hk), ⟨y, funext hy⟩, funext hkr⟩
+  rwa [piMap_pow, ker_piMap, range_piMap, Submodule.isCompl_pi_univ_iff]
 
 /-- A product of stable endomorphisms with a common exponent is stable. -/
 theorem isStable_piMap {T : ∀ i, Module.End R (φ i)} (hc : c ≠ 0)

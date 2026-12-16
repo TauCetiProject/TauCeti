@@ -170,7 +170,7 @@ theorem isCompl_range_ker_of_leftInverse {f : E →ₗ[R] F} {g : F →ₗ[R] E}
 /-- For complementary submodules `K` and `I` of `E`, the linear maps out of `E` vanishing on `I`
 and those vanishing on `K` are complementary: every linear map out of `E` is uniquely the sum of
 one of each. -/
-theorem isCompl_ker_lcomp_subtype (S D : Type*) [Semiring S] [AddCommGroup D] [Module R D]
+theorem isCompl_ker_lcomp_subtype (S D : Type*) [Semiring S] [AddCommMonoid D] [Module R D]
     [Module S D] [SMulCommClass R S D] {K I : Submodule R E} (hKI : IsCompl K I) :
     IsCompl (ker (lcomp S D I.subtype)) (ker (lcomp S D K.subtype)) := by
   refine ⟨Submodule.disjoint_def.2 fun g hgI hgK ↦ ext fun x ↦ ?_,
