@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import TauCeti.NumberTheory.Modular.Representation
 public import TauCeti.RepresentationTheory.OfGL
 import TauCeti.LinearAlgebra.End.Invariant
+import TauCeti.LinearAlgebra.Matrix.Intertwining
 import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ModularGroup
 import TauCeti.LinearAlgebra.Matrix.ToLin
@@ -47,11 +48,9 @@ for the existence of `A_U` and `B_U` any zero matrix `J` serves as well.
   `B_U` at `T`.
 * `Representation.map_neg_one_eq_smul_one_iff`, `MonoidHom.coe_map_neg_one_eq_smul_one_iff`:
   `A² J = ε J` exactly when that representation sends `-1` to the scalar `ε`.
-
-An injective change of coordinates `P` replaces `J` by `P J` and keeps `A_U`, `B_U` and `ε`. This
-holds for arbitrary square matrices in place of `ρ S` and `ρ T`:
-`Matrix.mul_eq_mul_and_sq_mul_eq_smul_iff_of_mul_eq_mul`, in
-`TauCeti.LinearAlgebra.Matrix.Intertwining`.
+* `Matrix.mul_eq_mul_and_sq_mul_eq_smul_iff_of_mul_eq_mul`: an injective change of coordinates `P`
+  replaces `J` by `P J` and keeps `A_U`, `B_U` and `ε`. This holds for arbitrary square matrices in
+  place of `ρ S` and `ρ T`.
 
 ## References
 
@@ -128,6 +127,31 @@ theorem map_neg_one_eq_smul_one_iff (σ : Representation R SL(2, ℤ) U)
 end CommSemiring
 
 end Representation
+
+namespace Matrix
+
+/-- **Change of coordinates.** Let `P` act injectively on column vectors and satisfy `P X = X' P`
+and `P Y = Y' P`. Then `P J` satisfies the equations `X' (P J) = (P J) A`, `Y' (P J) = (P J) B` and
+`X'² (P J) = ε (P J)` exactly when `J` satisfies them for `X` and `Y`. An invertible `P` is the case
+of a change of basis. -/
+theorem mul_eq_mul_and_sq_mul_eq_smul_iff_of_mul_eq_mul {R α l m n : Type*} [Semiring R]
+    [Monoid α] [DistribMulAction α R] [SMulCommClass α R R] [Fintype l] [DecidableEq l] [Fintype m]
+    [Fintype n] [DecidableEq n] (J : Matrix n m R) {X Y : Matrix n n R} {X' Y' : Matrix l l R}
+    {P : Matrix l n R}
+    (hP : Function.Injective P.mulVec) (hX : P * X = X' * P) (hY : P * Y = Y' * P)
+    (A B : Matrix m m R) (ε : α) :
+    (X' * (P * J) = P * J * A ∧ Y' * (P * J) = P * J * B ∧ X' ^ 2 * (P * J) = ε • (P * J)) ↔
+      X * J = J * A ∧ Y * J = J * B ∧ X ^ 2 * J = ε • J := by
+  have hcancel {M N : Matrix n m R} : P * M = P * N ↔ M = N :=
+    ⟨mul_left_cancel_of_mulVec_injective hP, congrArg (P * ·)⟩
+  -- Each equation for `P J` is `P` times the corresponding equation for `J`.
+  have hmul {M : Matrix n n R} {M' : Matrix l l R} (h : P * M = M' * P) :
+      M' * (P * J) = P * (M * J) := by
+    rw [← Matrix.mul_assoc, ← h, Matrix.mul_assoc]
+  rw [hmul hX, hmul hY, hmul (pow_mul_eq_mul_pow_of_mul_eq_mul hX.symm 2).symm, Matrix.mul_assoc,
+    Matrix.mul_assoc, ← Matrix.mul_smul, hcancel, hcancel, hcancel]
+
+end Matrix
 
 namespace MonoidHom
 
