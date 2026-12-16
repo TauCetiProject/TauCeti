@@ -24,8 +24,9 @@ computes this matrix for a form defined on all polynomials.
   column weight is the weight of `b`.
 * `TauCeti.GeneralLinear.trace_blockSchurMap_comp_subtype`: the trace is `l` at the `d`-th power
   of the trace `∑ i, X (i, i)` of the generic matrix.
-* `TauCeti.GeneralLinear.blockSchurMap_comp_conjSubst`: precomposing `l` with the conjugation
-  `X ↦ g⁻¹ * X * g` by a Levi element `g` conjugates the matrix by the Kronecker power of `g`.
+* `TauCeti.GeneralLinear.blockSchurMap_comp_mvPolynomialMatrixRep`: precomposing `l` with the
+  conjugation `X ↦ g⁻¹ * X * g` by a Levi element `g`, the action of `(g, g)` in
+  `TauCeti.mvPolynomialMatrixRep`, conjugates the matrix by the Kronecker power of `g`.
 
 These are the trace and the transformation rule of the Schur-algebra operators `ψ♯` from which
 the invariant average of `New.Average.exists_isAverage` is built, there for the transposed
@@ -119,8 +120,8 @@ variable [Fintype n] [DecidableEq n] [CommRing R]
 
 /-- Conjugating the generic block matrix by a Levi element `g` is conjugation by the constant
 matrix `g`: the entries outside the blocks stay zero. -/
-private theorem ambientGeneric_map_conjSubst {g : GL n R} (hg : g ∈ leviSubgroup τ R) :
-    (ambientGeneric τ).map (conjSubst g) =
+private theorem ambientGeneric_map_mvPolynomialSubst {g : GL n R} (hg : g ∈ leviSubgroup τ R) :
+    (ambientGeneric τ).map (mvPolynomialSubst (↑g⁻¹ : Matrix n n R) (g : Matrix n n R)) =
       (↑g⁻¹ : Matrix n n R).map C * ambientGeneric τ * (g : Matrix n n R).map C := by
   refine Matrix.ext fun i j ↦ ?_
   have key (s t : n) :
@@ -135,11 +136,15 @@ private theorem ambientGeneric_map_conjSubst {g : GL n R} (hg : g ∈ leviSubgro
         exact if_congr hiff rfl rfl
       · rw [h₂ htj, mul_zero, ite_self, ite_self]
     · rw [h₁ his, zero_mul, ite_self, ite_self]
-  calc (ambientGeneric τ).map (conjSubst g) i j
+  calc (ambientGeneric τ).map (mvPolynomialSubst (↑g⁻¹ : Matrix n n R) (g : Matrix n n R)) i j
       = ∑ s, ∑ t, C (if τ i = τ j then (↑g⁻¹ : Matrix n n R) i s * (g : Matrix n n R) t j
           else 0) * X (s, t) := by
         by_cases hij : τ i = τ j
-        · simp [ambientGeneric_apply, hij, conjSubst_X, Fintype.sum_prod_type]
+        · simp only [Matrix.map_apply, ambientGeneric_apply, hij, ite_true, mvPolynomialSubst_X,
+            Matrix.mul_apply, mvPolynomialX_apply, Finset.sum_mul, map_mul]
+          rw [Finset.sum_comm]
+          refine Finset.sum_congr rfl fun s _ ↦ Finset.sum_congr rfl fun t _ ↦ ?_
+          ring
         · simp [ambientGeneric_apply, hij]
     _ = ∑ s, ∑ t, C (if τ s = τ t then (↑g⁻¹ : Matrix n n R) i s * (g : Matrix n n R) t j
           else 0) * X (s, t) := by
@@ -151,21 +156,34 @@ private theorem ambientGeneric_map_conjSubst {g : GL n R} (hg : g ∈ leviSubgro
         split_ifs <;> simp only [map_mul, map_zero, zero_mul, mul_zero]
         ring
 
-/-- Precomposing a form with the conjugation `X ↦ g⁻¹ * X * g` by a Levi element `g` conjugates
-its image under the block Schur map by the Kronecker power of `g`. -/
-theorem blockSchurMap_comp_conjSubst {g : GL n R} (hg : g ∈ leviSubgroup τ R)
+/-- Precomposing a form with the conjugation `X ↦ g⁻¹ * X * g` by a Levi element `g`, the action
+of `(g, g)` in `TauCeti.mvPolynomialMatrixRep`, conjugates its image under the block Schur map by
+the Kronecker power of `g`. -/
+theorem blockSchurMap_comp_mvPolynomialMatrixRep {g : GL n R} (hg : g ∈ leviSubgroup τ R)
     (l : Module.Dual R (MvPolynomial (n × n) R)) :
-    blockSchurMap τ d (l ∘ₗ (conjSubst g).toLinearMap ∘ₗ
+    blockSchurMap τ d (l ∘ₗ mvPolynomialMatrixRep R n (g, g) ∘ₗ
         (homogeneousSubmodule (n × n) R d).subtype) =
       (↑g⁻¹ : Matrix n n R).kroneckerPower (Fin d) *
         blockSchurMap τ d (l ∘ₗ (homogeneousSubmodule (n × n) R d).subtype) *
           (g : Matrix n n R).kroneckerPower (Fin d) := by
-  rw [← LinearMap.comp_assoc, blockSchurMap_comp_subtype, blockSchurMap_comp_subtype,
-    LinearMap.coe_comp, AlgHom.coe_toLinearMap, ← Matrix.map_map, map_kroneckerPower,
-    ambientGeneric_map_conjSubst τ hg, kroneckerPower_mul, kroneckerPower_mul,
-    ← map_kroneckerPower, ← map_kroneckerPower, ← MvPolynomial.algebraMap_eq,
-    map_map_algebraMap_mul_mul_map_algebraMap, Algebra.algebraMap_self, RingHom.coe_id,
-    Matrix.map_id, Matrix.map_id]
+  rw [← LinearMap.comp_assoc, blockSchurMap_comp_subtype, blockSchurMap_comp_subtype]
+  -- Conjugation commutes with the Kronecker power, and `l` commutes with constant sandwiches.
+  calc ((ambientGeneric τ).kroneckerPower (Fin d)).map (l ∘ₗ mvPolynomialMatrixRep R n (g, g))
+      = (((ambientGeneric τ).map
+          (mvPolynomialSubst (↑g⁻¹ : Matrix n n R) (g : Matrix n n R))).kroneckerPower
+            (Fin d)).map l := by
+        rw [← map_kroneckerPower, Matrix.map_map]
+        congr 1
+        funext ψ
+        simp only [LinearMap.coe_comp, Function.comp_apply, mvPolynomialMatrixRep_apply]
+    _ = (((↑g⁻¹ : Matrix n n R).kroneckerPower (Fin d)).map (algebraMap R _) *
+          (ambientGeneric τ).kroneckerPower (Fin d) *
+            ((g : Matrix n n R).kroneckerPower (Fin d)).map (algebraMap R _)).map l := by
+        rw [ambientGeneric_map_mvPolynomialSubst τ hg, kroneckerPower_mul, kroneckerPower_mul,
+          map_kroneckerPower, map_kroneckerPower, MvPolynomial.algebraMap_eq]
+    _ = _ := by
+        rw [map_map_algebraMap_mul_mul_map_algebraMap]
+        simp only [Algebra.algebraMap_self, RingHom.coe_id, Matrix.map_id]
 
 end CommRing
 
