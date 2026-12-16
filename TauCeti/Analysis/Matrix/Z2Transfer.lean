@@ -6,7 +6,6 @@ Authors: Eduardo Nava-Hernández, The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.Notation
 public import TauCeti.Analysis.SpecialFunctions.Hyperbolic
