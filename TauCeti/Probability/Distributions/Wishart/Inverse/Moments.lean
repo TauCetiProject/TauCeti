@@ -87,7 +87,8 @@ private theorem inv_coe_lowerTriangleGram_apply_last {q : ℕ} {x : lowerTriangl
   have hne : L (Fin.last q) (Fin.last q) ≠ 0 := (hpos _).ne'
   have hinvdiag : L⁻¹ (Fin.last q) (Fin.last q) = (L (Fin.last q) (Fin.last q))⁻¹ := by
     have h := congrFun (congrFun (Matrix.nonsing_inv_mul L hdet) (Fin.last q)) (Fin.last q)
-    rw [Matrix.mul_apply_diag_of_isLowerTriangular hinvtri htri, Matrix.one_apply_eq] at h
+    rw [← Matrix.diag_apply (_ * _), Matrix.IsLowerTriangular.diag_mul hinvtri htri] at h
+    simp only [Pi.mul_apply, Matrix.diag_apply, Matrix.one_apply_eq] at h
     field_simp
     exact h
   have hgram : (lowerTriangleGram (q + 1) x : Matrix (Fin (q + 1)) (Fin (q + 1)) ℝ)⁻¹ =

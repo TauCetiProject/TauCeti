@@ -74,7 +74,8 @@ noncomputable def weightParabolicDiagonalGroupLike (hw : Function.Injective w) (
     · -- The image of the generic matrix is multiplicative, and the diagonal of a product of
       -- matrices that are triangular for an injective ranking is the product of the diagonals.
       have h := congr($(map_comul_map_genericMatrix (weightParabolicCoordinateMap R w).hom) i i)
-      rw [Matrix.BlockTriangular.mul_apply_self (hX.map _) (hX.map _) hw'] at h
+      rw [← Matrix.diag_apply (_ * _), Matrix.BlockTriangular.diag_mul hw' (hX.map _) (hX.map _)]
+        at h
       simpa using h
 
 /-- The `i`-th diagonal character is the image of the generic diagonal entry `xᵢᵢ`. -/

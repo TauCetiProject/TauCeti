@@ -76,8 +76,10 @@ theorem IsUpperUnitriangular.cayleyCoord_one_apply_diag (hu : u.IsUpperUnitriang
     (h2 : IsUnit (2 : R)) (i : n) : cayleyCoord 1 u i i = 0 := by
   have h1 : (1 + u) * cayleyCoord 1 u = 1 - u := one_add_mul_cayleyCoord_one (hu.isUnit_one_add h2)
   have h := congrFun (congrFun h1 i) i
-  rw [mul_apply_diag_of_isUpperTriangular (blockTriangular_one.add hu.isUpperTriangular)
-    (hu.isUpperTriangular_cayleyCoord_one h2), Matrix.add_apply, Matrix.sub_apply, one_apply_eq,
+  rw [← diag_apply (_ * _),
+    IsUpperTriangular.diag_mul (blockTriangular_one.add hu.isUpperTriangular)
+      (hu.isUpperTriangular_cayleyCoord_one h2), Pi.mul_apply, diag_apply, diag_apply,
+    Matrix.add_apply, Matrix.sub_apply, one_apply_eq,
     hu.apply_diag, sub_self, one_add_one_eq_two] at h
   exact h2.mul_right_eq_zero.mp h
 

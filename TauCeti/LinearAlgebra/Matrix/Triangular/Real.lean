@@ -56,7 +56,7 @@ def upperTriangularRealDiagonalSubalgebra (𝕜 : Type*) [RCLike 𝕜]
   mul_mem' := by
     rintro A B ⟨hA, ha⟩ ⟨hB, hb⟩
     refine ⟨hA.mul hB, fun i ↦ ?_⟩
-    rw [mul_apply_diag_of_isUpperTriangular hA hB]
+    rw [← diag_apply (A * B), IsUpperTriangular.diag_mul hA hB]
     simp [RCLike.mul_im, ha, hb]
   algebraMap_mem' := by
     intro r

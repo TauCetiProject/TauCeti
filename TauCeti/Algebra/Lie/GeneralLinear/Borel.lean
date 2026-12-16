@@ -184,8 +184,9 @@ theorem lie_apply_eq_zero_of_mem_upperTriangular {A B : Matrix n n R}
   · -- on the diagonal the two products agree, by commutativity of `R`
     have hA' := mem_upperTriangular_iff_blockTriangular.mp hA
     have hB' := mem_upperTriangular_iff_blockTriangular.mp hB
-    rw [Matrix.mul_apply_diag_of_isUpperTriangular hA' hB',
-      Matrix.mul_apply_diag_of_isUpperTriangular hB' hA', mul_comm, sub_self]
+    rw [← Matrix.diag_apply (A * B), ← Matrix.diag_apply (B * A),
+      Matrix.IsUpperTriangular.diag_mul hA' hB', Matrix.IsUpperTriangular.diag_mul hB' hA',
+      mul_comm, sub_self]
 
 variable (R n)
 
@@ -233,10 +234,10 @@ theorem mul_mem_strictUpperTriangular {A B : Matrix n n R}
   intro i j hij
   rcases hij.lt_or_eq with h | rfl
   · exact mem_upperTriangular_iff.mp (mul_mem_upperTriangular hA' hB') _ _ h
-  · rw [Matrix.mul_apply_diag_of_isUpperTriangular
+  · rw [← Matrix.diag_apply (A * B), Matrix.IsUpperTriangular.diag_mul
         (mem_upperTriangular_iff_blockTriangular.mp hA')
         (mem_upperTriangular_iff_blockTriangular.mp hB'),
-      apply_diag_eq_zero_of_mem_strictUpperTriangular hA, zero_mul]
+      Pi.mul_apply, Matrix.diag_apply, apply_diag_eq_zero_of_mem_strictUpperTriangular hA, zero_mul]
 
 /-- **The bracket of two upper triangular matrices is strictly upper triangular.** So the derived
 subalgebra of the Borel subalgebra lies in `𝔫⁺`; in particular `𝔫⁺` is a Lie ideal of the Borel

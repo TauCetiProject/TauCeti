@@ -51,7 +51,7 @@ theorem IsUpperTriangular.eq_one_of_mem_unitaryGroup {M : Matrix ι ι 𝕜}
     simpa [star_apply] using hstar hij
   · obtain ⟨r, hr, hri⟩ := RCLike.pos_iff_exists_ofReal.1 (hpos i)
     have h : M i i * star (M i i) = 1 := by
-      rw [← star_apply, ← mul_apply_diag_of_isUpperTriangular hM hstar, hright, one_apply_eq]
+      simpa [hright] using (congrFun (IsUpperTriangular.diag_mul hM hstar) i).symm
     rw [← hri, RCLike.star_def, RCLike.conj_ofReal, ← RCLike.ofReal_mul, ← RCLike.ofReal_one,
       RCLike.ofReal_inj] at h
     rw [one_apply_eq, ← hri, ← RCLike.ofReal_one, RCLike.ofReal_inj]

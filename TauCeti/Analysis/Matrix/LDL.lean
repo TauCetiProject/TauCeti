@@ -97,7 +97,8 @@ theorem _root_.Matrix.PosDef.exists_isUpperTriangular_conjTranspose_mul_self_eq 
       Real.mul_self_sqrt (RCLike.pos_iff.1 (hd i)).1.le, hre]
   have hLH := (LDL.isLowerTriangular_lower hS).conjTranspose_of_toDual (b := id)
   refine ⟨diagonal t * (LDL.lower hS)ᴴ, (blockTriangular_diagonal _).mul hLH, fun i => ?_, ?_⟩
-  · rw [mul_apply_diag_of_isUpperTriangular (blockTriangular_diagonal _) hLH, diagonal_apply_eq,
+  · rw [← diag_apply (_ * _), IsUpperTriangular.diag_mul (blockTriangular_diagonal _) hLH,
+      Pi.mul_apply, diag_apply, diag_apply, diagonal_apply_eq,
       conjTranspose_apply, LDL.lower_apply_diag, star_one, mul_one]
     exact ht i
   · calc (diagonal t * (LDL.lower hS)ᴴ)ᴴ * (diagonal t * (LDL.lower hS)ᴴ)
