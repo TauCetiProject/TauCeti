@@ -8,7 +8,6 @@ module
 public import TauCeti.MeasureTheory.Function.Lorentz
 public import TauCeti.Probability.Martingale.OnCover
 public import TauCeti.Probability.Martingale.Transform.OperatorField.Basic
-public import TauCeti.Probability.Process.RunningMax
 
 /-!
 # Transformed paths of martingale transforms
@@ -32,10 +31,13 @@ bound on the terminal transform `t` or on the maximal path `⨆ j, ‖g j‖`.
 * `TauCeti.IsTransformPath.ae_eq`: the transformed path and the terminal transform are unique
   almost everywhere, and `TauCeti.IsTransformPath.congr` changes the input, the path and the
   terminal transform on null sets.
-* `TauCeti.isTransformPath_martingaleTransform`,
-  `TauCeti.IsTransformPath.ae_eq_martingaleTransform`: if the input is almost everywhere constant
-  up to time `a` and from time `b` on, its transformed path is the martingale transform started at
-  `a`, and the terminal transform is its value at time `b`.
+* `TauCeti.IsTransformPath.ae_eq_martingaleTransform`: if the input is almost everywhere constant
+  up to time `a` and from time `b` on, any transformed path is almost everywhere the martingale
+  transform started at `a`, and the terminal transform is its value at time `b`.
+* `MeasureTheory.AEStronglyMeasurable.isTransformPath_martingaleTransform`: if moreover the levels
+  of the input in the window `[a, b]` and the orbits of the coefficients used there are almost
+  everywhere strongly measurable, then the martingale transform started at `a` is a transformed
+  path, with terminal transform its value at time `b`.
 * `TauCeti.IsTransformPath.ae_enorm_le_iSup`, `TauCeti.IsTransformPath.eLpNorm_le_eLpNorm_iSup`,
   `TauCeti.IsTransformPath.eLorentzNorm_le_eLorentzNorm_iSup`: the maximal path dominates the
   terminal transform, so strong or weak bounds on the maximal path bound the terminal transform.
@@ -166,15 +168,15 @@ theorem IsTransformPath.ae_eq_martingaleTransform (h : IsTransformPath μ z v f 
 constant up to time `a` and from time `b` on, and its levels and the orbits of the coefficients
 used in the window are almost everywhere strongly measurable, then the martingale transform started
 at `a` is a transformed path, with terminal transform its value at time `b`. -/
-theorem isTransformPath_martingaleTransform (hfa : AEStronglyMeasurable (f a) μ)
+theorem _root_.MeasureTheory.AEStronglyMeasurable.isTransformPath_martingaleTransform
+    (hfa : AEStronglyMeasurable (f a) μ)
     (hf : ∀ j ∈ Ioc a b, AEStronglyMeasurable (f j) μ)
     (hz : ∀ x, AEStronglyMeasurable (fun ω ↦ z ω x) μ)
     (hv : ∀ j ∈ Ioc a b, ∀ x, AEStronglyMeasurable (fun ω ↦ v j ω x) μ)
     (ha : ∀ j ≤ a, f j =ᵐ[μ] f a) (hb : ∀ j, b ≤ j → f j =ᵐ[μ] f b) :
     IsTransformPath μ z v f (martingaleTransform z v a f) (martingaleTransform z v a f b) := by
   have hle {n : ℤ} (hn : n ≤ b) : AEStronglyMeasurable (martingaleTransform z v a f n) μ :=
-    aestronglyMeasurable_martingaleTransform hfa
-      (fun j hj ↦ hf j (Ioc_subset_Ioc_right hn hj)) hz
+    hfa.martingaleTransform (fun j hj ↦ hf j (Ioc_subset_Ioc_right hn hj)) hz
       fun j hj ↦ hv j (Ioc_subset_Ioc_right hn hj)
   refine ⟨fun n ↦ ?_, hle le_rfl, ?_⟩
   · rcases le_total n b with hn | hn
@@ -187,30 +189,11 @@ theorem isTransformPath_martingaleTransform (hfa : AEStronglyMeasurable (f a) μ
 
 end Field
 
-section Real
+section Martingale
 
-variable {E Y : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-  [NormedAddCommGroup Y] [NormedSpace ℝ Y] {ℱ : Filtration ℤ m}
-  {z : Ω → E →L[ℝ] Y} {v : ℤ → Ω → E →L[ℝ] Y} {f : ℤ → Ω → E} {a b : ℤ}
-
-/-- The running maximum of a finite test on a window `[a, b]` with `f b ∈ Lᵖ`, `1 ≤ p`, has
-finite `Lᵖ` norm. -/
-private theorem MartingaleOnCover.eLpNorm_runningMax_lt_top [SigmaFiniteFiltration μ ℱ]
-    (hf : MartingaleOnCover f ℱ μ) (hab : a ≤ b) (ha : ∀ j ≤ a, f j =ᵐ[μ] f a)
-    {p : ℝ≥0∞} (hp : 1 ≤ p) (hfb : MemLp (f b) p μ) : eLpNorm (runningMax f b) p μ < ∞ := by
-  have hsum : MemLp (fun ω ↦ ∑ j ∈ Icc a b, ‖f j ω‖) p μ :=
-    memLp_finsetSum _ fun j hj ↦ (hf.memLp_of_le (mem_Icc.1 hj).2 hp hfb).norm
-  refine lt_of_le_of_lt (eLpNorm_mono_eNorm_ae ?_ ?_) hsum.eLpNorm_lt_top
-  · exact ((measurable_runningMax hf.stronglyAdapted b).mono (ℱ.le b) le_rfl).aestronglyMeasurable
-  · filter_upwards [ae_all_iff.2 fun j ↦ eventually_imp_distrib_left.2 (ha j)] with ω hω
-    have hle (k : ℤ) (hk : k ∈ Icc a b) : ‖f k ω‖ₑ ≤ ‖∑ j ∈ Icc a b, ‖f j ω‖‖ₑ := by
-      rw [eNorm_le_iff_norm_le, Real.norm_of_nonneg (sum_nonneg fun _ _ ↦ norm_nonneg _)]
-      exact single_le_sum (f := fun j ↦ ‖f j ω‖) (fun _ _ ↦ norm_nonneg _) hk
-    rw [eNorm_eq_self]
-    refine runningMax_le_iff.2 fun j hj ↦ ?_
-    rcases le_total j a with hja | hja
-    · exact hω j hja ▸ hle a (left_mem_Icc.2 hab)
-    · exact hle j (mem_Icc.2 ⟨hja, hj⟩)
+variable {𝕜 E Y : Type*} [NormedField 𝕜] [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [NormedSpace 𝕜 E] [CompleteSpace E] [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]
+  {ℱ : Filtration ℤ m} {z : Ω → E →L[𝕜] Y} {v : ℤ → Ω → E →L[𝕜] Y} {f : ℤ → Ω → E} {a b : ℤ}
 
 /-- **Restriction of a bound on transformed paths to finite tests.** Let `1 ≤ p` and suppose that
 for every `u ∈ Lᵖ` and every family `f` of relative conditional expectations of `u` on the levels of
@@ -244,6 +227,6 @@ theorem MartingaleOnCover.eLorentzNorm_martingaleTransform_le_of_isTransformPath
   exact (eLorentzNorm_congr_ae ((hpath.ae_eq_martingaleTransform ha hb).mono
     fun _ h ↦ h.2)).symm.trans_le hbound
 
-end Real
+end Martingale
 
 end TauCeti

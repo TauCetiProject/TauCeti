@@ -288,7 +288,7 @@ theorem MartingaleOnCover.eLpNorm_martingaleTransform_le [CompleteSpace E]
       ENNReal.ofReal (113 * p * (1 + p / r) * (p / (p - 1))) * K * eLpNorm (g b) (.ofReal p) μ := by
   have hgm (j : ℤ) : StronglyMeasurable (g j) := (hg.stronglyAdapted j).mono (ℱ.le j)
   have hm : AEStronglyMeasurable (martingaleTransform z v a g b) μ :=
-    aestronglyMeasurable_martingaleTransform (hgm a).aestronglyMeasurable
+    (hgm a).aestronglyMeasurable.martingaleTransform
       (fun j _ ↦ (hgm j).aestronglyMeasurable) hz
       fun j hj x ↦ ((hv j hj x).mono (ℱ.le j)).aestronglyMeasurable
   have hext := hg.eLpNorm_iSup_eNorm_martingaleTransform_le_of_le (L := L) (q := .ofReal r)

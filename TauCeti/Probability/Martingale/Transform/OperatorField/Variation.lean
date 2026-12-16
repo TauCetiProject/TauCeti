@@ -105,7 +105,7 @@ theorem aestronglyMeasurable_iSup_eNorm_martingaleTransform
     AEStronglyMeasurable (fun ω ↦ ⨆ n ∈ Icc a b, ‖martingaleTransform z v a f n ω‖ₑ) μ := by
   refine (AEMeasurable.iSup fun n ↦ AEMeasurable.iSup fun hn ↦ ?_).aestronglyMeasurable
   have hsub : Ioc a n ⊆ Ioc a b := Ioc_subset_Ioc_right (mem_Icc.1 hn).2
-  exact (aestronglyMeasurable_martingaleTransform hfa (fun j hj ↦ hf j (hsub hj)) hz
+  exact (hfa.martingaleTransform (fun j hj ↦ hf j (hsub hj)) hz
     fun j hj ↦ hv j (hsub hj)).eNorm
 
 /-- **The variation estimate for martingale transforms.** Let the orbits `ω ↦ z ω x` and

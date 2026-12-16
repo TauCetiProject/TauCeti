@@ -40,7 +40,7 @@ The adjoint pairing of the transform with a dual-valued martingale is proved in
 
 * `TauCeti.martingaleTransform`: the transform started at `a`, evaluated at time `n`.
 * `TauCeti.stronglyMeasurable_martingaleTransform`,
-  `TauCeti.aestronglyMeasurable_martingaleTransform`, `TauCeti.memLp_martingaleTransform`:
+  `MeasureTheory.AEStronglyMeasurable.martingaleTransform`, `TauCeti.memLp_martingaleTransform`:
   measurability at time `n`, almost everywhere strong measurability and membership in `Lᵖ`.
 * `TauCeti.martingaleTransform_ae_eq`: coefficients with almost everywhere equal orbits give
   almost everywhere equal transforms of an almost everywhere strongly measurable process.
@@ -275,7 +275,8 @@ theorem memLp_martingaleTransform {p : ℝ≥0∞} (hfa : MemLp (f a) p μ)
 measurable is almost everywhere strongly measurable when the coefficients used up to time `n` have
 almost everywhere strongly measurable orbits, with exceptional null sets that may depend on the
 vector. -/
-theorem aestronglyMeasurable_martingaleTransform (hfa : AEStronglyMeasurable (f a) μ)
+theorem _root_.MeasureTheory.AEStronglyMeasurable.martingaleTransform
+    (hfa : AEStronglyMeasurable (f a) μ)
     (hf : ∀ j ∈ Ioc a n, AEStronglyMeasurable (f j) μ)
     (hz : ∀ x, AEStronglyMeasurable (fun ω ↦ z ω x) μ)
     (hv : ∀ j ∈ Ioc a n, ∀ x, AEStronglyMeasurable (fun ω ↦ v j ω x) μ) :
