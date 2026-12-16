@@ -30,9 +30,10 @@ an eigenvalue of `g ^ m` of finite order is `χ(g) ^ m` with `χ(g)` a root of u
 For a number field `L` the roots of unity of `L` form a finite group of order
 `NumberField.Units.torsionOrder L`, the number `#μ(L)` of roots of unity in `L`. So for a torus
 over `ℚ` split by `L`, the `#μ(L)`-th power of every rational point is neat. Since every group of
-multiplicative type over a number field splits over a finite extension, there is a single exponent
-`m > 0` whose powers of all rational points are neat. This is the exponent through which Kisin,
-Madapusi Pera and Shin pass from Weil points of a torus to neat ones in their density argument.
+multiplicative type of finite type over a number field splits over a finite extension, there is a
+single exponent `m > 0` whose powers of all rational points are neat. This is the exponent through
+which Kisin, Madapusi Pera and Shin pass from Weil points of a torus to neat ones in their density
+argument.
 
 The exponent cannot be `1`: `-1` is a rational point of `𝔾ₘ` whose eigenvalue `-1` has order `2`,
 and for `𝔾ₘ` over `ℚ` the exponent `#μ(ℚ) = 2` works.
@@ -45,9 +46,9 @@ and for `𝔾ₘ` over `ℚ` the exponent `#μ(ℚ) = 2` works.
   unity of `L`, then `g ^ m` is neat.
 * `TauCeti.HopfAlgebra.isNeatPoint_mapValue_pow_torsionOrder`: for a number field `L`, the power
   `g ^ #μ(L)` is neat.
-* `TauCeti.multiplicativeTypeCommHopfAlgProperty.exists_pos_forall_isNeatPoint_pow`: for a group
-  of multiplicative type over a number field there is `m > 0` such that `γ ^ m` is neat for every
-  rational point `γ`.
+* `TauCeti.multiplicativeTypeCommHopfAlgProperty.exists_pos_forall_isNeatPoint_pow`: for a
+  finite-type group of multiplicative type over a number field there is `m > 0` such that `γ ^ m`
+  is neat for every rational point `γ`.
 
 ## References
 
