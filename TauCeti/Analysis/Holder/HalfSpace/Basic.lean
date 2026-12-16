@@ -75,7 +75,7 @@ private theorem dist_le_of_two_mul_dist_lt {v : F} (hv : ‖v‖ = 1) {α : ℝ�
   have hbound : ∀ z ∈ segment ℝ x y, ‖fderiv ℝ φ z‖ ≤ K * d ^ ((α : ℝ) - 1) := by
     intro z hz
     have hz0 : 0 < ⟪z, v⟫ := hxy.trans_le (hheight z hz)
-    refine (hd z (hseg hz) hz0).2.trans (mul_le_mul_of_nonneg_left ?_ K.property)
+    refine (hd z (hseg hz) hz0).2.trans (mul_le_mul_of_nonneg_left ?_ K.val_nonneg)
     exact Real.rpow_le_rpow_of_nonpos hxy (hheight z hz) (by linarith [show (α : ℝ) ≤ 1 from hα1])
   have hmvt := Convex.norm_image_sub_le_of_norm_fderiv_le
     (fun z hz ↦ (hd z (hseg hz) (hxy.trans_le (hheight z hz))).1) hbound (convex_segment x y)
@@ -137,7 +137,7 @@ theorem holderOnWith_of_norm_fderiv_le_mul_rpow (hv : ‖v‖ = 1) {α : ℝ≥0
     exact (Submodule.norm_starProjection_apply_le _ _).trans_eq (dist_eq_norm x y).symm
   have h2d : ∀ t : ℝ, 0 ≤ t → t ≤ 2 * d → t ^ (α : ℝ) ≤ 2 * d ^ (α : ℝ) := by
     intro t ht0 ht
-    calc t ^ (α : ℝ) ≤ (2 * d) ^ (α : ℝ) := Real.rpow_le_rpow ht0 ht α.property
+    calc t ^ (α : ℝ) ≤ (2 * d) ^ (α : ℝ) := Real.rpow_le_rpow ht0 ht α.val_nonneg
       _ = 2 ^ (α : ℝ) * d ^ (α : ℝ) := Real.mul_rpow (by norm_num) dist_nonneg
       _ ≤ 2 ^ (1 : ℝ) * d ^ (α : ℝ) := by
           gcongr
@@ -151,7 +151,8 @@ theorem holderOnWith_of_norm_fderiv_le_mul_rpow (hv : ‖v‖ = 1) {α : ℝ≥0
         · rw [dist_eq_norm]
           exact hb x hx
         · exact (hH.dist_le hx'H hy'H).trans
-            (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow dist_nonneg hx'y' α.property) K.property)
+            (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow dist_nonneg hx'y' α.val_nonneg)
+                K.val_nonneg)
         · rw [dist_eq_norm, norm_sub_rev]
           exact hb y hy
     _ ≤ K * (2 * d ^ (α : ℝ)) + K * d ^ (α : ℝ) + K * (2 * d ^ (α : ℝ)) := by

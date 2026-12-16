@@ -70,7 +70,7 @@ theorem convex_timeMaps (L : ℝ≥0) : Convex ℝ (timeMaps L) := by
   intro g hg h hh a b _ _ hab
   refine ⟨?_, ?_⟩
   · simp [hg.1, hh.1]
-  · simp only [ContinuousMap.add_apply, ContinuousMap.smul_apply, smul_eq_mul, hg.2, hh.2]
+  · simp only [add_apply, smul_apply, smul_eq_mul, hg.2, hh.2]
     rw [← add_mul, hab, one_mul]
 
 /-- The time map `s ↦ L s` of duration `L`. -/

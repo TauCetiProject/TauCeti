@@ -80,7 +80,7 @@ theorem mk_coeff_coeff_mul_map_C (G : (LaurentPolynomial S)⟦X⟧) (P : S⟦X�
     mk (fun a ↦ (coeff a (G * map LaurentPolynomial.C P)).coeff e) =
       mk (fun a ↦ (coeff a G).coeff e) * P := by
   ext a
-  simp only [coeff_mk, coeff_mul, coeff_map, AddMonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply,
+  simp only [coeff_mk, coeff_mul, coeff_map, AddMonoidAlgebra.coeff_sum, sum_apply,
     ← single_eq_C, AddMonoidAlgebra.coeff_mul_single_zero]
 
 /-- A polynomial in `X` with Laurent coefficients has bounded `T`-degree. -/
@@ -207,8 +207,8 @@ theorem eq_one_of_prod_weightSubst_eq_one {M : Finset ℤ} {U : ℤ → S⟦X⟧
   have hr' : (r : ℤ) ≠ 0 := Int.natCast_ne_zero.2 hr
   have hm' := congrArg (fun f : LaurentPolynomial S ↦ f.coeff (r * m)) hsum
   simp only [coeff_weightSubst, ← single_eq_C_mul_T, AddMonoidAlgebra.coeff_zero,
-    AddMonoidAlgebra.coeff_sum, AddMonoidAlgebra.coeff_single, Finsupp.coe_zero, Pi.zero_apply,
-    Finsupp.finsetSum_apply, Finsupp.single_apply, mul_right_inj' hr', sum_ite_eq', hm,
+    AddMonoidAlgebra.coeff_sum, AddMonoidAlgebra.coeff_single, FunLike.coe_zero, Pi.zero_apply,
+    sum_apply, Finsupp.single_apply, mul_right_inj' hr', sum_ite_eq, hm,
     ↓reduceIte] at hm'
   simp [← hm', coeff_one, hr]
 

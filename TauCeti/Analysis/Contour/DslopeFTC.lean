@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.DSlope
 public import Mathlib.MeasureTheory.Integral.CircleIntegral
 public import Mathlib.MeasureTheory.Integral.DivergenceTheorem
+import Mathlib.Analysis.Calculus.Deriv.Comp
 import TauCeti.Analysis.Calculus.DSlope.Basic
 
 /-!

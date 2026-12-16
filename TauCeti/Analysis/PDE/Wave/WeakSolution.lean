@@ -746,8 +746,9 @@ private theorem tendsto_setIntegral_mul_inner_toLp_waveDuhamelSolution {ι : Typ
       (𝓝 (∫ t in Set.Icc a b, ϑ t * ∫ x, ⟪χ x, U t x⟫)) := by
   obtain ⟨M, hM⟩ := (isCompact_Icc (a := a) (b := b)).exists_bound_of_continuousOn
     hϑ.continuousOn
-  exact tendsto_integral_mul_inner_of_tendsto_eLpNorm_eLpNorm_sub hq hae hlim (χ.coeFn_toLp 2)
-    (χ.memLp _)
+  exact tendsto_integral_mul_inner_of_tendsto_eLpNorm_eLpNorm_sub hq hae hlim
+    (χ.coeFn_toLp (p := 2) two_ne_zero volume)
+    (χ.memLp r.conjExponent (by simp [ENNReal.conjExponent]))
     (MemLp.of_bound hϑ.aestronglyMeasurable M (ae_restrict_of_forall_mem measurableSet_Icc hM))
     (fun i ↦ (continuousOn_waveDuhamelSolution_of_integrableOn (f i) (g i) ha hb
       (hG i)).aestronglyMeasurable measurableSet_Icc)
@@ -949,9 +950,10 @@ private theorem aestronglyMeasurable_integral_inner_of_tendsto_sum_waveDuhamelSo
     exists_seq_tendsto_ae_zero_of_tendsto_eLpNorm (zero_lt_one.trans_le hq).ne' hlim
   refine aestronglyMeasurable_integral_inner_of_tendsto_eLpNorm_sub (l := atTop)
     (u := fun k t ↦ ⇑(∑ i ∈ ns k, waveDuhamelSolution F (f i) (g i) (G i) t))
-    (U := fun t ↦ ⇑(U t)) (ψ.memLp (1 - r⁻¹)⁻¹ volume) (ae_of_all _ fun t ↦ Lp.memLp (U t))
-    (ae_of_all _ fun t k ↦ (ψ.memLp 2 volume).integrable_inner_of_holderConjugate (Lp.memLp _))
-    (fun k ↦ ?_) hae
+    (U := fun t ↦ ⇑(U t)) (ψ.memLp (1 - r⁻¹)⁻¹ (ENNReal.HolderConjugate.ne_zero _ r) volume)
+    (ae_of_all _ fun t ↦ Lp.memLp (U t))
+    (ae_of_all _ fun t k ↦ (ψ.memLp 2 two_ne_zero volume).integrable_inner_of_holderConjugate
+      (Lp.memLp _)) (fun k ↦ ?_) hae
   -- The partial sums are continuous on `[0, T]` with values in `L²`.
   have hc : ContinuousOn (fun t ↦ ∑ i ∈ ns k, waveDuhamelSolution F (f i) (g i) (G i) t)
       (Set.Icc 0 T) :=
@@ -1003,7 +1005,8 @@ theorem ae_eq_of_hasSum_add_setIntegral_smul_inner_of_tendsto_sum_waveDuhamelSol
     V =ᵐ[volume.restrict (Set.Icc 0 T)] U := by
   set ρ := volume.restrict (Set.Icc (0 : ℝ) T)
   -- `t ↦ ‖U t‖_r` lies in `L^q`, hence in `L¹`, on `[0, T]`.
-  have hUq : MemLp (fun t ↦ ‖U t‖ₑ) q ρ := memLp_iff.2 (lt_top_iff_ne_top.2 hU)
+  have hUq : MemLp (fun t ↦ ‖U t‖ₑ) q ρ :=
+    (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hq).ne').2 (lt_top_iff_ne_top.2 hU)
   have hU1 : IntegrableOn (fun t ↦ ‖U t‖) (Set.Icc 0 T) := by
     have h1 := hUq.mono_exponent hq
     refine (integrable_toReal_of_lintegral_ne_top h1.aestronglyMeasurable.aemeasurable ?_).congr
@@ -1276,8 +1279,9 @@ theorem hasSum_integral_mul_integral_inner_of_tendsto_sum_setIntegral_Iio_waveSi
       Tendsto (fun s : Finset ι ↦ ∫ t, ϑ t * ⟪χ.toLp 2, ∑ j ∈ s,
         ∫ τ in Set.Iio t, waveSinPropagator F (t - τ) (G j τ)⟫) atTop
         (𝓝 (∫ t, ϑ t * ∫ x, ⟪χ x, U t x⟫)) :=
-    tendsto_integral_mul_inner_of_tendsto_eLpNorm_eLpNorm_sub hq hae hlim (χ.coeFn_toLp 2)
-      (χ.memLp _) (hϑ.memLp_of_hasCompactSupport hϑc)
+    tendsto_integral_mul_inner_of_tendsto_eLpNorm_eLpNorm_sub hq hae hlim
+      (χ.coeFn_toLp (p := 2) two_ne_zero volume)
+      (χ.memLp r.conjExponent (by simp [ENNReal.conjExponent])) (hϑ.memLp_of_hasCompactSupport hϑc)
       (fun s ↦ Finset.aestronglyMeasurable_fun_sum s fun j _ ↦ hum j) fun s ↦ by
         simp_rw [inner_sum, Finset.mul_sum]
         exact integrable_finsetSum s fun j _ ↦ hi χ hϑ hϑc j

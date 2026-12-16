@@ -76,12 +76,12 @@ private noncomputable def unipotentCoefficientIdeal
 
 private theorem unipotentCoefficientIdeal_le_ker_iff
     (l : H →ₐc[R] LaurentPolynomial R) (g : WithConv (H →ₐ[R] A)) :
-    unipotentCoefficientIdeal l ≤ RingHom.ker g.ofConv ↔ g ∈ unipotent A l := by
-  have hP : (parabolicDefiningHopfIdeal l).toIdeal ≤ RingHom.ker g.ofConv ↔
+    unipotentCoefficientIdeal l ≤ RingHom.ker (g.ofConv : H →+* A) ↔ g ∈ unipotent A l := by
+  have hP : (parabolicDefiningHopfIdeal l).toIdeal ≤ RingHom.ker (g.ofConv : H →+* A) ↔
       g ∈ parabolic A l := by
     rw [← quotientPointsSubgroup_parabolicDefiningHopfIdeal l,
       CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
-    simp only [IsMemLE.le_iff_mem_imp_mem, HopfIdeal.mem_toIdeal, RingHom.mem_ker]
+    simp only [IsMemLE.le_iff_mem_imp_mem, HopfIdeal.mem_toIdeal, RingHom.mem_ker, RingHom.coe_coe]
   rw [unipotentCoefficientIdeal, sup_le_iff, hP, Ideal.span_le, mem_unipotent_iff]
   constructor
   · rintro ⟨hg, hcoeff⟩
@@ -159,8 +159,8 @@ theorem quotientPointsSubgroup_unipotentDefiningHopfIdeal
   ext g
   rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
   have hker : (∀ x ∈ unipotentDefiningHopfIdeal l, g.ofConv x = 0) ↔
-      (unipotentDefiningHopfIdeal l).toIdeal ≤ RingHom.ker g.ofConv := by
-    simp only [IsMemLE.le_iff_mem_imp_mem, HopfIdeal.mem_toIdeal, RingHom.mem_ker]
+      (unipotentDefiningHopfIdeal l).toIdeal ≤ RingHom.ker (g.ofConv : H →+* A) := by
+    simp only [IsMemLE.le_iff_mem_imp_mem, HopfIdeal.mem_toIdeal, RingHom.mem_ker, RingHom.coe_coe]
   rw [hker, unipotentDefiningHopfIdeal_toIdeal]
   exact unipotentCoefficientIdeal_le_ker_iff l g
 

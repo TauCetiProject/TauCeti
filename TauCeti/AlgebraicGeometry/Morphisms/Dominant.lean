@@ -409,7 +409,7 @@ theorem finrank_fieldRange_functionFieldMap_eq_residueDegree {X Y : Scheme.{u}} 
   ext c
   obtain ⟨a, rfl⟩ := ρY.surjective c
   apply ρX.injective
-  simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+  simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
     RingEquiv.trans_apply, RingEquiv.symm_apply_apply, RingEquiv.apply_symm_apply,
     RingHom.algebraMap_toAlgebra]
   have := congr($hsq a)

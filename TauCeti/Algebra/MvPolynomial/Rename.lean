@@ -44,10 +44,17 @@ discarding `X a` and renaming back.
   along the induced map of exponents.
 * `MvPolynomial.isSumSq_rename_iff`: along an injective renaming, a polynomial is a sum of squares
   exactly when its renaming is.
+* `MvPolynomial.killCompl_X`: `killCompl` sends the variable `X (f i)` back to `X i`.
 * `MvPolynomial.killCompl_X_of_notMem_range`: a variable outside the range of an injective
   renaming is killed by `killCompl`.
 * `MvPolynomial.aeval_snoc_X_zero_eq_killCompl`: setting the last of `n + 1` variables to zero is
   `killCompl` along `Fin.castSucc`.
+* `MvPolynomial.killCompl_castSucc_rename_rev`: discarding the last variable after reversing the
+  order of the variables `Fin (n + 1)` is discarding the first variable and then reversing.
+* `MvPolynomial.killCompl_castLE_eq_of_aeval_snoc_zero`: a family compatible under setting the
+  last variable to zero is compatible under discarding all but the first `d` variables.
+* `MvPolynomial.eq_of_aeval_snoc_zero_of_eq`: two such families that agree in one alphabet, and
+  whose agreement propagates to larger alphabets, are equal.
 * `MvPolynomial.killCompl_expand`, `MvPolynomial.aeval_snoc_zero_expand`: for `n ≠ 0`, discarding
   variables, in particular setting the last variable to zero, commutes with the substitution
   `x_i ↦ x_iⁿ` of `MvPolynomial.expand n`.
@@ -126,6 +133,11 @@ theorem isSumSq_rename_iff (hf : Function.Injective f) {p : MvPolynomial σ R} :
   -- to sums of squares.
   ⟨fun h ↦ by simpa using h.map (killCompl hf), fun h ↦ h.map (rename f)⟩
 
+/-- `killCompl` sends the image of a variable under an injective renaming back to that variable. -/
+@[simp]
+theorem killCompl_X (i : σ) : killCompl (R := R) hf (X (f i)) = X i := by
+  rw [← rename_X f i, killCompl_rename_app]
+
 /-- A variable outside the range of an injective renaming is killed by `killCompl`. -/
 @[simp]
 theorem killCompl_X_of_notMem_range (ha : a ∉ Set.range f) :
@@ -147,7 +159,61 @@ theorem aeval_snoc_X_zero_eq_killCompl (n : ℕ) :
     rintro ⟨j, hj⟩
     exact Fin.castSucc_ne_last j hj
   | cast j =>
-    rw [aeval_X, Fin.snoc_castSucc, ← rename_X Fin.castSucc j, killCompl_rename_app]
+    rw [aeval_X, Fin.snoc_castSucc, killCompl_X]
+
+/-- **Discarding the last variable after reversing the variables**: for `p` in the variables
+`Fin (n + 1)`, discarding the last variable of `rename Fin.rev p` gives the reversal of `p` with
+its first variable discarded. -/
+theorem killCompl_castSucc_rename_rev (n : ℕ) (p : MvPolynomial (Fin (n + 1)) R) :
+    killCompl (Fin.castSucc_injective n) (rename Fin.rev p) =
+      rename Fin.rev (killCompl (Fin.succ_injective n) p) := by
+  have h : (killCompl (R := R) (Fin.castSucc_injective n)).comp (rename Fin.rev) =
+      (rename Fin.rev).comp (killCompl (Fin.succ_injective n)) :=
+    algHom_ext fun i => by
+      induction i using Fin.cases with
+      | zero =>
+        rw [AlgHom.comp_apply, AlgHom.comp_apply, rename_X, Fin.rev_zero,
+          killCompl_X_of_notMem_range _ fun ⟨j, hj⟩ => Fin.castSucc_ne_last j hj,
+          killCompl_X_of_notMem_range _ fun ⟨j, hj⟩ => Fin.succ_ne_zero j hj, map_zero]
+      | succ j =>
+        rw [AlgHom.comp_apply, AlgHom.comp_apply, rename_X, Fin.rev_succ, killCompl_X,
+          killCompl_X, rename_X]
+  exact AlgHom.congr_fun h p
+
+/-- **Compatible families along the inclusions of alphabets**: if a family of polynomials `p d` in
+the alphabets `Fin d` is compatible under setting the last variable to zero, then discarding all
+but the first `d` of `e ≥ d` variables turns `p e` into `p d`. -/
+theorem killCompl_castLE_eq_of_aeval_snoc_zero {p : ∀ d : ℕ, MvPolynomial (Fin d) R}
+    (hp : ∀ d, aeval (Fin.snoc (X : Fin d → MvPolynomial (Fin d) R) 0) (p (d + 1)) = p d)
+    {d e : ℕ} (h : d ≤ e) : killCompl (Fin.castLE_injective h) (p e) = p d := by
+  induction e, h using Nat.le_induction with
+  | base =>
+    ext s
+    rw [coeff_killCompl, Fin.castLE_rfl, Finsupp.mapDomain_id]
+  | succ e hde ih =>
+    rw [← ih, ← hp e, aeval_snoc_X_zero_eq_killCompl]
+    have hcomp : Fin.castSucc ∘ Fin.castLE hde = Fin.castLE (hde.trans e.le_succ) :=
+      funext fun i => Fin.ext (by simp)
+    ext s
+    rw [coeff_killCompl, coeff_killCompl, coeff_killCompl, ← Finsupp.mapDomain_comp, hcomp]
+
+/-- **Compatible families agreeing in one alphabet agree everywhere**, as soon as agreement
+propagates upwards: if two families of polynomials in the alphabets `Fin e` are compatible under
+setting the last variable to zero and agree in `d` variables, and agreement in `e ≥ d` variables
+implies agreement in `e + 1` variables, then the two families are equal. Below `d` this is
+`MvPolynomial.killCompl_castLE_eq_of_aeval_snoc_zero`. -/
+theorem eq_of_aeval_snoc_zero_of_eq {p q : ∀ e : ℕ, MvPolynomial (Fin e) R}
+    (hp : ∀ e, aeval (Fin.snoc (X : Fin e → MvPolynomial (Fin e) R) 0) (p (e + 1)) = p e)
+    (hq : ∀ e, aeval (Fin.snoc (X : Fin e → MvPolynomial (Fin e) R) 0) (q (e + 1)) = q e)
+    {d : ℕ} (hstep : ∀ e, d ≤ e → p e = q e → p (e + 1) = q (e + 1)) (h : p d = q d) :
+    p = q := by
+  funext e
+  rcases le_total e d with hed | hde
+  · rw [← killCompl_castLE_eq_of_aeval_snoc_zero hp hed,
+      ← killCompl_castLE_eq_of_aeval_snoc_zero hq hed, h]
+  · induction e, hde using Nat.le_induction with
+    | base => exact h
+    | succ e hde ih => exact hstep e hde ih
 
 /-- **Discarding variables commutes with `MvPolynomial.expand n`** for `n ≠ 0`: the variables
 outside the range of an injective renaming are set to zero, and `0 ^ n = 0`. -/
@@ -157,8 +223,7 @@ theorem killCompl_expand (n : ℕ) [NeZero n] (p : MvPolynomial τ R) :
     algHom_ext fun i => by
       by_cases hi : i ∈ Set.range f
       · obtain ⟨j, rfl⟩ := hi
-        rw [AlgHom.comp_apply, AlgHom.comp_apply, expand_X, map_pow, ← rename_X f j,
-          killCompl_rename_app, expand_X]
+        rw [AlgHom.comp_apply, AlgHom.comp_apply, expand_X, map_pow, killCompl_X, expand_X]
       · simp [killCompl_X_of_notMem_range hf hi, NeZero.ne n]
   exact AlgHom.congr_fun h p
 

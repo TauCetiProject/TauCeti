@@ -375,7 +375,7 @@ theorem iteratedGradient_compL_smul_add_const_ae (hp : p ≠ ⊤) {R : ℝ} {a :
   filter_upwards [inner_iteratedGradient_compL_ae h hp u] with y hy
   refine ContinuousLinearMap.ext fun f => ext_inner_right ℝ fun g => ?_
   rw [hy, fderiv_smul_add_const]
-  simp only [fderiv_fun_const, Pi.zero_apply, zero_apply, inner_zero_right,
+  simp only [fderiv_fun_const, zero_apply, inner_zero_right,
     add_zero, smul_apply, ContinuousLinearMap.id_apply, map_smul,
     inner_smul_left, inner_smul_right, RCLike.conj_to_real]
   ring

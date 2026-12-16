@@ -12,61 +12,30 @@ public import Mathlib.RingTheory.Polynomial.Hermite.Basic
 # Derivatives, recurrence, and parity of the probabilists' Hermite polynomials
 
 Mathlib's `Mathlib/RingTheory/Polynomial/Hermite/Basic.lean` defines `Polynomial.hermite` by the
-one-step recursion `hermite (n + 1) = X * hermite n - derivative (hermite n)` and develops its
-coefficient API, but it records nothing about the *derivative* of a Hermite polynomial in closed
-form. This file fills that gap with the classical lowering identity
-
-  `derivative (hermite (n + 1)) = (n + 1) • hermite n`,
-
-its `n`-indexed restatement `derivative (hermite n) = n • hermite (n - 1)`, the iterated form
-`derivative^[k] (hermite n) = n.descFactorial k • hermite (n - k)`, and the three-term recurrence
-
-  `hermite (n + 2) = X * hermite (n + 1) - (n + 1) • hermite n`
-
-obtained by eliminating the derivative from Mathlib's defining recursion. The lowering identity
-is the algebraic content behind the weighted-pairing integration-by-parts recursion
-`∫ p · H_{n+1} · w = ∫ p' · Hₙ · w` and behind the Hermite generating function, and the three-term
-recurrence is the standard form `Hₙ₊₁ = X·Hₙ - n·Hₙ₋₁` that orthogonal-polynomial arguments
-consume. Combining the lowering identity with the defining recursion gives the Hermite
-differential equation `Hₙ'' - X·Hₙ' + n·Hₙ = 0`, which makes `Hₙ` an eigenfunction of the
-Ornstein–Uhlenbeck operator. The recurrence gives the closed form
-`hermite_two : H₂ = X ^ 2 - 1`. The parity theorem records `Hₙ(-x) = (-1)ⁿ Hₙ(x)` in any ring.
+one-step recursion `hermite (n + 1) = X * hermite n - derivative (hermite n)`, develops its
+coefficient API, and proves the lowering identity `Polynomial.derivative_hermite`,
+`derivative (hermite n) = n * hermite (n - 1)`, and the three-term recurrence
+`Polynomial.hermite_add_two`, `hermite (n + 2) = X * hermite (n + 1) - (n + 1) * hermite n`.
+This file adds the iterated lowering identity
+`derivative^[k] (hermite n) = n.descFactorial k • hermite (n - k)` and the three-term recurrence
+evaluated at a point of any ring. The lowering identity is the algebraic content behind the
+weighted-pairing integration-by-parts recursion `∫ p · H_{n+1} · w = ∫ p' · Hₙ · w` and behind
+the Hermite generating function, and the three-term recurrence is the standard form
+`Hₙ₊₁ = X·Hₙ - n·Hₙ₋₁` that orthogonal-polynomial arguments consume. Combining the lowering
+identity with the defining recursion gives the Hermite differential equation
+`Hₙ'' - X·Hₙ' + n·Hₙ = 0`, which makes `Hₙ` an eigenfunction of the Ornstein–Uhlenbeck operator.
+The recurrence gives the closed form `hermite_two : H₂ = X ^ 2 - 1`. The parity theorem records
+`Hₙ(-x) = (-1)ⁿ Hₙ(x)` in any ring.
 
 ## References
 
 * [Mathlib PR #42724](https://github.com/leanprover-community/mathlib4/pull/42724)
-  (Kim Morrison), an adaptation of this file and of `GeneratingFunction.lean` for Mathlib;
-  `Polynomial.derivative_hermite_succ` is not `@[simp]` here following the simp-normal-form
-  analysis made there.
+  (Kim Morrison), an adaptation of this file and of `GeneratingFunction.lean` for Mathlib.
 -/
 
 public section
 
 namespace Polynomial
-
-/-- **Lowering (derivative) identity for the Hermite polynomials.** Differentiating the
-`(n + 1)`-st probabilists' Hermite polynomial lowers the index:
-`H'_{n+1} = (n + 1) · Hₙ`.
-
-This is not a `simp` lemma because its left-hand side is already reduced by the `n`-indexed
-form `Polynomial.derivative_hermite`. -/
-theorem derivative_hermite_succ (n : ℕ) :
-    derivative (hermite (n + 1)) = (n + 1) • hermite n := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [hermite_succ (n + 1), derivative_sub, derivative_mul, ih, hermite_succ n]
-    simp only [derivative_smul, derivative_X]
-    ring
-
-/-- The Hermite derivative identity restated at index `n`: `H'ₙ = n · Hₙ₋₁`. For `n = 0` both sides
-vanish (`H₀ = 1`). -/
-@[simp]
-theorem derivative_hermite (n : ℕ) :
-    derivative (hermite n) = n • hermite (n - 1) := by
-  cases n with
-  | zero => simp
-  | succ n => simpa using derivative_hermite_succ n
 
 /-- Iterating the lowering identity: the `k`-th derivative of `Hₙ` is the descending factorial
 `n (n-1) ⋯ (n-k+1)` times `H_{n-k}`. For `k > n` the descending factorial is `0` and both sides
@@ -77,15 +46,8 @@ theorem iterate_derivative_hermite (n k : ℕ) :
   induction k with
   | zero => simp
   | succ k ih =>
-    rw [Function.iterate_succ_apply', ih, derivative_smul, derivative_hermite, smul_smul,
-      Nat.descFactorial_succ, Nat.sub_sub, mul_comm]
-
-/-- **Three-term recurrence for the Hermite polynomials.** Eliminating the derivative from Mathlib's
-defining recursion `hermite_succ` gives the classical relation `H_{n+2} = X·H_{n+1} - (n+1)·Hₙ`,
-i.e. `H_{m+1} = X·H_m - m·H_{m-1}`. -/
-theorem hermite_add_two (n : ℕ) :
-    hermite (n + 2) = X * hermite (n + 1) - (n + 1) • hermite n := by
-  rw [hermite_succ (n + 1), derivative_hermite_succ]
+    rw [Function.iterate_succ_apply', ih, derivative_smul, derivative_hermite, ← nsmul_eq_mul,
+      smul_smul, Nat.descFactorial_succ, Nat.sub_sub, mul_comm]
 
 /-- **The Hermite differential equation.** `Hₙ'' - X·Hₙ' + n·Hₙ = 0`: the probabilists' Hermite
 polynomial `Hₙ` is an eigenvector of `p ↦ p'' - X·p'` with eigenvalue `-n`. -/
@@ -94,8 +56,9 @@ theorem hermite_ode (n : ℕ) :
   cases n with
   | zero => simp
   | succ n =>
-    rw [derivative_hermite_succ, derivative_smul, hermite_succ n]
-    simp only [nsmul_eq_mul]
+    rw [derivative_hermite_add_one, derivative_mul, hermite_succ n, derivative_hermite]
+    simp only [nsmul_eq_mul, Nat.cast_add, Nat.cast_one, derivative_add, derivative_natCast,
+      derivative_one, add_zero, zero_mul, zero_add]
     ring
 
 /-- The three-term recurrence `hermite_add_two` evaluated at a point of any ring:

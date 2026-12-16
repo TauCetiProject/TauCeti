@@ -116,8 +116,8 @@ theorem monomial_weight_eq_prod_X {R : Type*} [CommSemiring R]
       Finsupp.single ⟨T.val c.val.1 c.val.2, T.entry_lt c.property⟩ 1 := by
     ext k
     rw [weight_apply, SkewSemistandardYoungTableau.content_apply]
-    simp [Finsupp.finsetSum_apply, Finsupp.single_apply, Fin.ext_iff, sum_boole,
-      filter_attach fun c : ℕ × ℕ => T.val c.1 c.2 = k]
+    simp [sum_apply, Finsupp.single_apply, Fin.ext_iff, sum_boole,
+      filter_attach fun c : ℕ × ℕ => T.val c.1 c.2 = k, @eq_comm ℕ k]
   rw [hw, monomial_sum_one]
   exact prod_congr rfl fun c _ => (X_pow_eq_monomial.symm.trans (pow_one _))
 
@@ -151,10 +151,10 @@ theorem weight_eq_mapDomain_lowerPart_add_mapDomain_upperPart
       Finsupp.mapDomain (Fin.natAdd d) (upperPart T ν hν).weight := by
   ext k
   refine Fin.addCases (fun i => ?_) (fun j => ?_) k
-  · rw [Finsupp.add_apply, Finsupp.mapDomain_apply_of_injective (Fin.castAdd_injective _ _),
+  · rw [add_apply, Finsupp.mapDomain_apply_of_injective (Fin.castAdd_injective _ _),
       Finsupp.mapDomain_of_notMem_range _ _ (by simp [Fin.ext_iff]; omega), weight_lowerPart,
       add_zero]
-  · rw [Finsupp.add_apply, Finsupp.mapDomain_apply_of_injective (Fin.natAdd_injective _ _),
+  · rw [add_apply, Finsupp.mapDomain_apply_of_injective (Fin.natAdd_injective _ _),
       Finsupp.mapDomain_of_notMem_range _ _ (by simp [Fin.ext_iff]; omega), weight_upperPart,
       zero_add]
 
@@ -181,7 +181,7 @@ theorem coeff_skewSchurPoly (d : Fin n →₀ ℕ) :
       (Nat.card {T : BoundedSkewSSYT n inner outer // T.weight = d} : R) := by
   classical
   simp [skewSchurPoly_eq_sum, coeff_monomial, Nat.card_eq_fintype_card,
-    Fintype.card_subtype, Finset.sum_boole]
+    Fintype.card_subtype, Finset.sum_boole, eq_comm]
 
 /-- Skew Schur polynomials are homogeneous of degree the number of skew cells. -/
 theorem isHomogeneous_skewSchurPoly :

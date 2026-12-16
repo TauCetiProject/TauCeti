@@ -75,7 +75,7 @@ theorem algebraMap_X_mul_X_sub_C_mem_maximalIdeal_sq (ha : a ∈ maximalIdeal R 
 in `𝔪_R`: otherwise `xy = a` is a unit, so the image of `x` is a unit in that ideal. -/
 theorem mem_maximalIdeal_of_isPrime_map_quotient_X_mul_X_sub_C {a : R}
     [h : (((maximalIdeal R).comap (constantCoeff : MvPolynomial (Fin 2) R →+* R)).map
-      (NodeAlgebra.mk a)).IsPrime] :
+      (NodeAlgebra.mk a : MvPolynomial (Fin 2) R →+* NodeAlgebra R a)).IsPrime] :
     a ∈ maximalIdeal R := by
   by_contra ha
   have hX0 : X (0 : Fin 2) ∈
@@ -90,12 +90,13 @@ theorem mem_maximalIdeal_of_isPrime_map_quotient_X_mul_X_sub_C {a : R}
 the origin of the special fibre is a closed point of the model, with residue field `R ⧸ 𝔪_R`. -/
 theorem isMaximal_map_quotient_X_mul_X_sub_C (ha : a ∈ maximalIdeal R) :
     (((maximalIdeal R).comap (constantCoeff : MvPolynomial (Fin 2) R →+* R)).map
-      (NodeAlgebra.mk a)).IsMaximal := by
+      (NodeAlgebra.mk a : MvPolynomial (Fin 2) R →+* NodeAlgebra R a)).IsMaximal := by
   have : ((maximalIdeal R).comap (constantCoeff : MvPolynomial (Fin 2) R →+* R)).IsMaximal :=
     comap_isMaximal_of_surjective _ fun r ↦ ⟨C r, constantCoeff_C _ r⟩
-  have hprime := map_isPrime_of_surjective (f := NodeAlgebra.mk a) (NodeAlgebra.mk_surjective _)
+  have hprime := map_isPrime_of_surjective (f := (NodeAlgebra.mk a : _ →+* NodeAlgebra R a))
+    (NodeAlgebra.mk_surjective _)
     (I := (maximalIdeal R).comap (constantCoeff : MvPolynomial (Fin 2) R →+* R)) (by
-      rw [AlgHom.ker_coe, NodeAlgebra.ker_mk, span_le, Set.singleton_subset_iff,
+      rw [NodeAlgebra.ker_mk, span_le, Set.singleton_subset_iff,
         SetLike.mem_coe]
       exact X_mul_X_sub_C_mem_comap_maximalIdeal ha)
   exact (map_eq_top_or_isMaximal_of_surjective _ (NodeAlgebra.mk_surjective a)
@@ -105,7 +106,8 @@ theorem isMaximal_map_quotient_X_mul_X_sub_C (ha : a ∈ maximalIdeal R) :
 `n ≠ 0`, that is, exactly when the origin of the special fibre lies on the model. -/
 theorem isPrime_map_quotient_X_mul_X_sub_C_pow_iff (hπ : π ∈ maximalIdeal R) (n : ℕ) :
     (((maximalIdeal R).comap (constantCoeff : MvPolynomial (Fin 2) R →+* R)).map
-      (NodeAlgebra.mk (π ^ n))).IsPrime ↔ n ≠ 0 := by
+      (NodeAlgebra.mk (π ^ n) : MvPolynomial (Fin 2) R →+* NodeAlgebra R (π ^ n))).IsPrime ↔
+        n ≠ 0 := by
   refine ⟨?_, fun hn ↦
     (isMaximal_map_quotient_X_mul_X_sub_C (pow_mem_of_mem _ hπ n (Nat.pos_of_ne_zero hn))).isPrime⟩
   -- for `n = 0` the constant `πⁿ = 1` is a unit, so it does not lie in `𝔪_R`
@@ -168,11 +170,11 @@ of the node algebra at the image of `𝔪`, the node algebra acting through
 `nodeToLocalQuotient`. -/
 private theorem isLocalization_nodeToLocalQuotient
     [(((maximalIdeal R).comap (constantCoeff : MvPolynomial (Fin 2) R →+* R)).map
-      (NodeAlgebra.mk a)).IsPrime] :
+      (NodeAlgebra.mk a : MvPolynomial (Fin 2) R →+* NodeAlgebra R a)).IsPrime] :
     letI := nodeToLocalQuotientAlgebra (a := a)
     IsLocalization
       (((maximalIdeal R).comap (constantCoeff : MvPolynomial (Fin 2) R →+* R)).map
-        (NodeAlgebra.mk a)).primeCompl
+        (NodeAlgebra.mk a : MvPolynomial (Fin 2) R →+* NodeAlgebra R a)).primeCompl
       (Localization.AtPrime ((maximalIdeal R).comap
         (constantCoeff : MvPolynomial (Fin 2) R →+* R)) ⧸
           span {(algebraMap (MvPolynomial (Fin 2) R)
@@ -191,23 +193,21 @@ private theorem isLocalization_nodeToLocalQuotient
         simp only [q, mk_ker, NodeAlgebra.ker_mk,
           Ideal.map_span, Set.image_singleton]
         exact le_rfl)
-  have hq : 𝔪.map q = 𝔪.map (NodeAlgebra.mk a) := map_coe _ _
-  have hcomap : (𝔪.map (NodeAlgebra.mk a)).comap q = 𝔪 := by
-    rw [← hq, comap_map_of_surjective' q (NodeAlgebra.mk_surjective _)]
+  have hcomap : (𝔪.map q).comap q = 𝔪 := by
+    rw [comap_map_of_surjective' q (NodeAlgebra.mk_surjective _)]
     simp only [q, NodeAlgebra.ker_mk]
     rw [sup_eq_left, span_le, Set.singleton_subset_iff, SetLike.mem_coe]
     exact X_mul_X_sub_C_mem_comap_maximalIdeal
       mem_maximalIdeal_of_isPrime_map_quotient_X_mul_X_sub_C
-  have hsub := map_primeCompl_comap_of_surjective q (NodeAlgebra.mk_surjective a)
-    (𝔪.map (NodeAlgebra.mk a))
+  have hsub := map_primeCompl_comap_of_surjective q (NodeAlgebra.mk_surjective a) (𝔪.map q)
   simp only [hcomap] at hsub
   rwa [hsub] at hloc
 
 private theorem isUnit_nodeToLocalQuotient
     [(((maximalIdeal R).comap (constantCoeff : MvPolynomial (Fin 2) R →+* R)).map
-      (NodeAlgebra.mk a)).IsPrime]
+      (NodeAlgebra.mk a : MvPolynomial (Fin 2) R →+* NodeAlgebra R a)).IsPrime]
     (y : (((maximalIdeal R).comap (constantCoeff : MvPolynomial (Fin 2) R →+* R)).map
-      (NodeAlgebra.mk a)).primeCompl) :
+      (NodeAlgebra.mk a : MvPolynomial (Fin 2) R →+* NodeAlgebra R a)).primeCompl) :
     IsUnit (nodeToLocalQuotient (a := a) y) := by
   let := nodeToLocalQuotientAlgebra (a := a)
   have := isLocalization_nodeToLocalQuotient (a := a)
@@ -215,11 +215,12 @@ private theorem isUnit_nodeToLocalQuotient
 
 private theorem bijective_lift_nodeToLocalQuotient
     [(((maximalIdeal R).comap (constantCoeff : MvPolynomial (Fin 2) R →+* R)).map
-      (NodeAlgebra.mk a)).IsPrime] :
+      (NodeAlgebra.mk a : MvPolynomial (Fin 2) R →+* NodeAlgebra R a)).IsPrime] :
     Function.Bijective (IsLocalization.lift (S := Localization.AtPrime
       (((maximalIdeal R).comap (constantCoeff : MvPolynomial (Fin 2) R →+* R)).map
-        (NodeAlgebra.mk a))) (P := (Localization.AtPrime ((maximalIdeal R).comap
-            (constantCoeff : MvPolynomial (Fin 2) R →+* R)) ⧸
+        (NodeAlgebra.mk a : MvPolynomial (Fin 2) R →+* NodeAlgebra R a)))
+      (P := (Localization.AtPrime
+          ((maximalIdeal R).comap (constantCoeff : MvPolynomial (Fin 2) R →+* R)) ⧸
               span {(algebraMap (MvPolynomial (Fin 2) R)
                 (Localization.AtPrime ((maximalIdeal R).comap
                   (constantCoeff : MvPolynomial (Fin 2) R →+* R)))
@@ -228,16 +229,17 @@ private theorem bijective_lift_nodeToLocalQuotient
   let := nodeToLocalQuotientAlgebra (a := a)
   have := isLocalization_nodeToLocalQuotient (a := a)
   exact IsLocalization.bijective (((maximalIdeal R).comap constantCoeff).map
-    (NodeAlgebra.mk a)).primeCompl _ (IsLocalization.lift_comp _)
+    (NodeAlgebra.mk a : MvPolynomial (Fin 2) R →+* NodeAlgebra R a)).primeCompl _
+    (IsLocalization.lift_comp _)
 
 /-- The local ring of a node at the image of `(𝔪_R, x, y)` is the quotient of the ambient
 polynomial local ring by the node equation. -/
 noncomputable def localizationQuotientXMulXSubCEquiv (a : R)
     [(((maximalIdeal R).comap (constantCoeff : MvPolynomial (Fin 2) R →+* R)).map
-      (NodeAlgebra.mk a)).IsPrime] :
+      (NodeAlgebra.mk a : MvPolynomial (Fin 2) R →+* NodeAlgebra R a)).IsPrime] :
     Localization.AtPrime
       (((maximalIdeal R).comap (constantCoeff : MvPolynomial (Fin 2) R →+* R)).map
-        (NodeAlgebra.mk a)) ≃+*
+        (NodeAlgebra.mk a : MvPolynomial (Fin 2) R →+* NodeAlgebra R a)) ≃+*
       (Localization.AtPrime ((maximalIdeal R).comap
         (constantCoeff : MvPolynomial (Fin 2) R →+* R)) ⧸
           span {(algebraMap (MvPolynomial (Fin 2) R)
@@ -251,7 +253,8 @@ quotient of the ambient local ring. -/
 @[simp]
 theorem localizationQuotientXMulXSubCEquiv_algebraMap_mk
     [(((maximalIdeal R).comap (constantCoeff : MvPolynomial (Fin 2) R →+* R)).map
-      (NodeAlgebra.mk a)).IsPrime] (p : MvPolynomial (Fin 2) R) :
+      (NodeAlgebra.mk a : MvPolynomial (Fin 2) R →+* NodeAlgebra R a)).IsPrime]
+    (p : MvPolynomial (Fin 2) R) :
     localizationQuotientXMulXSubCEquiv a
         (algebraMap _ _ (NodeAlgebra.mk a p)) =
       algebraMap (MvPolynomial (Fin 2) R) _ p := by
@@ -264,7 +267,7 @@ corresponding polynomial variable. -/
 @[simp]
 theorem localizationQuotientXMulXSubCEquiv_algebraMap_coord
     [(((maximalIdeal R).comap (constantCoeff : MvPolynomial (Fin 2) R →+* R)).map
-      (NodeAlgebra.mk a)).IsPrime] (i : Fin 2) :
+      (NodeAlgebra.mk a : MvPolynomial (Fin 2) R →+* NodeAlgebra R a)).IsPrime] (i : Fin 2) :
     localizationQuotientXMulXSubCEquiv a
         (algebraMap _ _ (NodeAlgebra.coord a i)) =
       algebraMap (MvPolynomial (Fin 2) R) _ (X i) := by
@@ -274,7 +277,7 @@ theorem localizationQuotientXMulXSubCEquiv_algebraMap_coord
 localization comparison is the quotient map of the ambient local ring. -/
 theorem localizationQuotientXMulXSubCEquiv_comp_algebraMap_comp_mk
     [(((maximalIdeal R).comap (constantCoeff : MvPolynomial (Fin 2) R →+* R)).map
-      (NodeAlgebra.mk a)).IsPrime] :
+      (NodeAlgebra.mk a : MvPolynomial (Fin 2) R →+* NodeAlgebra R a)).IsPrime] :
     ((localizationQuotientXMulXSubCEquiv a).toRingHom.comp
         ((algebraMap (NodeAlgebra R a) _).comp (NodeAlgebra.mk a).toRingHom)) =
       algebraMap (MvPolynomial (Fin 2) R) _ :=
@@ -285,7 +288,8 @@ localized class in the node algebra. -/
 @[simp]
 theorem localizationQuotientXMulXSubCEquiv_symm_algebraMap
     [(((maximalIdeal R).comap (constantCoeff : MvPolynomial (Fin 2) R →+* R)).map
-      (NodeAlgebra.mk a)).IsPrime] (p : MvPolynomial (Fin 2) R) :
+      (NodeAlgebra.mk a : MvPolynomial (Fin 2) R →+* NodeAlgebra R a)).IsPrime]
+    (p : MvPolynomial (Fin 2) R) :
     (localizationQuotientXMulXSubCEquiv a).symm (algebraMap (MvPolynomial (Fin 2) R)
         (Localization.AtPrime ((maximalIdeal R).comap
           (constantCoeff : MvPolynomial (Fin 2) R →+* R)) ⧸

@@ -174,7 +174,7 @@ theorem eq_or_apply_lt_apply {y : StrongDual ℝ V} (hx : IsSmoothVertex i u c x
   · -- If the sum vanishes, so does every coordinate of `y - x`.
     have hzero := (Finset.sum_eq_zero_iff_of_nonneg fun j _ ↦ hterm j).1 heq.symm
     refine Or.inl (sub_eq_zero.1 (b.repr.injective (Finsupp.ext fun j ↦ ?_)))
-    rw [map_zero, Finsupp.zero_apply]
+    rw [map_zero, zero_apply]
     exact (mul_eq_zero.1 (hzero j (Finset.mem_univ _))).resolve_right (hz j)
 
 end IsSmoothVertex

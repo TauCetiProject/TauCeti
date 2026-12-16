@@ -42,6 +42,12 @@ range of `f`.
 
 public section
 
+/-- A single-coordinate vector is independent of the decidable equality on its index type. -/
+theorem Pi.single_decidableEq {I : Type*} {M : I → Type*} [∀ i, Zero (M i)]
+    [d : DecidableEq I] (i : I) (x : M i) :
+    @Pi.single I M _ d i x = @Pi.single I M _ (Classical.decEq I) i x := by
+  congr!
+
 namespace TauCeti
 
 /-- A map preserving `1` applied coordinatewise to `Pi.mulSingle i a` gives

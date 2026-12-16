@@ -8,6 +8,8 @@ module
 public import TauCeti.NumberTheory.DiophantineApproximation.Subspace.ApproxProd
 public import TauCeti.NumberTheory.Height.Primitive
 
+import TauCeti.NumberTheory.DiophantineApproximation.Subspace.GeneralProd
+
 /-!
 # The affine product of a system of linear forms
 
@@ -77,24 +79,6 @@ open _root_.NumberField
 variable {K F ι : Type*} [Field K] [Field F] [Algebra K F] [Fintype ι]
 
 section Local
-
-/-- A local factor of the affine product is the corresponding local factor of the approximation
-product times the `card ι`-th power of the local sup norm. When the sup norm vanishes the point is
-`0`, and both sides are `0` (or `1`, for an empty index type). -/
-private theorem prod_apply_eq_prod_div_iSup_mul_pow {G : Type*} [FunLike G K ℝ]
-    [MonoidWithZeroHomClass G K ℝ] [NonnegHomClass G K ℝ] (v : G) (w : AbsoluteValue F ℝ)
-    (l : ι → Dual F (ι → F)) (x : ι → K) :
-    ∏ i, w (l i fun j ↦ algebraMap K F (x j)) =
-      (∏ i, w (l i fun j ↦ algebraMap K F (x j)) / ⨆ j, v (x j)) *
-        (⨆ j, v (x j)) ^ Fintype.card ι := by
-  rw [prod_div_distrib, prod_const, card_univ]
-  refine (div_mul_cancel_of_imp fun h ↦ ?_).symm
-  obtain ⟨hs, hn⟩ := pow_eq_zero_iff'.mp h
-  obtain ⟨i⟩ := Fintype.card_pos_iff.mp (Nat.pos_of_ne_zero hn)
-  have hx : x = 0 := funext fun j ↦ (map_eq_zero v).mp <|
-    le_antisymm (hs ▸ le_ciSup (Finite.bddAbove_range fun j ↦ v (x j)) j) (apply_nonneg v _)
-  have h0 : (fun j ↦ algebraMap K F (x j)) = 0 := funext fun j ↦ by simp [hx]
-  exact prod_eq_zero (mem_univ i) (by simp [h0])
 
 /-- Scaling the point by `c` multiplies a local factor of the affine product by `v c ^ card ι`,
 when `w` lies over `v`. -/
@@ -196,12 +180,9 @@ theorem affineProd_eq_approxProd_mul (S : Finset (HeightOneSpectrum (𝓞 K)))
     affineProd S w L x = approxProd univ (S.image FinitePlace.mk) w L x *
       ((∏ v : InfinitePlace K, (⨆ j, v (x j)) ^ v.mult) *
         ∏ v ∈ S, ⨆ j, FinitePlace.mk v (x j)) ^ Fintype.card ι := by
-  rw [affineProd_def, approxProd_def, prod_image fun _ _ _ _ h ↦ FinitePlace.mk_injective h]
-  simp only [fun v : InfinitePlace K ↦ prod_apply_eq_prod_div_iSup_mul_pow v (w v.val) (L v.val) x,
-    fun v : HeightOneSpectrum (𝓞 K) ↦ prod_apply_eq_prod_div_iSup_mul_pow (FinitePlace.mk v)
-      (w (FinitePlace.mk v).val) (L (FinitePlace.mk v).val) x]
-  simp only [mul_pow, prod_mul_distrib, pow_right_comm _ (Fintype.card ι), prod_pow]
-  ring
+  rw [← generalProd_univ_eq_approxProd, affineProd_def]
+  simpa only [prod_image FinitePlace.mk_injective.injOn] using
+    (generalProd_univ_mul_prod_iSup_pow univ (S.image FinitePlace.mk) w L x).symm
 
 /-- **The affine product of an `S`-primitive point.** For a point whose coordinates are
 `S`-integers generating the unit ideal of `S.integer K`, the affine product is the approximation

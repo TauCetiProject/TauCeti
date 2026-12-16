@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.ConditionalProbability
 public import TauCeti.MeasureTheory.Measure.Real
-public import TauCeti.Probability.Density
+public import Mathlib.Probability.HasLaw
 public import TauCeti.Probability.Distributions.Gaussian.Quantile
 public import TauCeti.Probability.Distributions.Truncation
 

@@ -31,6 +31,8 @@ be used to test linear maps on the Weyl module.
 ## Main results
 
 * `TauCeti.DualWeylModule.evalVector_map`: base change of evaluation vectors.
+* `TauCeti.DualWeylModule.evalVector_mvPolynomialX`: evaluation on the generic matrix recovers the
+  standard bideterminants.
 * `TauCeti.DualWeylModule.evalVector_submatrix_castLE`: an evaluation vector only depends on the
   first `μ.colLen 0` columns of the matrix.
 * `TauCeti.DualWeylModule.evalVector_apply_highestWeight_of_blockTriangular`,
@@ -98,6 +100,14 @@ theorem evalVector_submatrix_castLE {n' : ℕ} (hμ : μ.colLen 0 ≤ n) (hn : n
     eval_columnMinor, Matrix.submatrix_submatrix, Function.id_comp]
   -- `Fin.castLE hn ∘ Fin.castLE _` and `Fin.castLE _` agree pointwise, so the minors coincide
   rfl
+
+/-- The components of the evaluation vector of the generic matrix are the standard
+bideterminants themselves. -/
+theorem evalVector_mvPolynomialX (hμ : μ.colLen 0 ≤ n) (U : BoundedSSYT N μ) :
+    evalVector μ hμ (Matrix.mvPolynomialX (Fin N) (Fin n) R) U =
+      bideterminant R μ hμ (ssytFilling U) := by
+  rw [evalVector_apply, ← map_bideterminant R (C (σ := Fin N × Fin n)), eval_map]
+  simp only [Matrix.mvPolynomialX_apply, Prod.mk.eta, eval₂_eta]
 
 end EvalVector
 

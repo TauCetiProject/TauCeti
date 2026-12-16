@@ -44,6 +44,10 @@ All declarations below are in the `TauCeti.GeneralLinear` namespace.
   subgroup is the stabilizer of the standard full flag.
 * `weightParabolicDefiningHopfIdeal_standardWeight_compl_singleton`: the maximal standard
   parabolic omitting `j` is the stabilizer of the single subspace `k^(j+1)`.
+* `stabilizerHopfIdeal_span_single_eq_weightParabolicDefiningHopfIdeal_standardWeight_compl_zero`:
+  the stabilizer of the line `k e₀` of `k^(n+2)` is the standard parabolic `P_({0}ᶜ)`.
+* `UpperTriangular.stabilizerHopfIdeal_span_single_eq_definingHopfIdeal`: the upper-triangular
+  subgroup of `GL₂` is the stabilizer of the line `k e₀`.
 
 ## References
 
@@ -147,5 +151,34 @@ theorem weightParabolicDefiningHopfIdeal_standardWeight_compl_singleton (j : Fin
     ← HopfIdeal.mem_toIdeal, ← HopfIdeal.mem_toIdeal]
   simp only [HopfIdeal.iSup_toIdeal, Finset.mem_compl, Finset.mem_singleton, not_not,
     iSup_iSup_eq_left]
+
+
+variable {n : ℕ} in
+/-- **The line `k e₀` has stabilizer `P_({0}ᶜ)`.** The scheme-theoretic stabilizer of the line
+spanned by the first standard basis vector of `k^(n+2)` is the maximal standard parabolic of
+`GL_(n+2)` whose Levi label omits only the first simple reflection. -/
+theorem
+    stabilizerHopfIdeal_span_single_eq_weightParabolicDefiningHopfIdeal_standardWeight_compl_zero :
+    (k ∙ (Pi.single 0 1 : Fin (n + 2) → k)).stabilizerHopfIdeal
+        (coordinateHopfAlgebra k (n + 2)) =
+      weightParabolicDefiningHopfIdeal k (standardWeight ({0}ᶜ : Finset (Fin (n + 1)))) := by
+  -- The flag member of index `0.succ.castSucc = 1` is the line `k e₀`.
+  have hidx : ((0 : Fin (n + 1)).succ.castSucc : Fin (n + 3)) = (0 : Fin (n + 2)).succ :=
+    Fin.ext (by simp)
+  rw [weightParabolicDefiningHopfIdeal_standardWeight_compl_singleton, hidx, Basis.flag_succ]
+  simp
+
+/-- **The upper-triangular subgroup of `GL₂` is the stabilizer of a line.** The upper-triangular
+subgroup `B` of `GL₂` is the scheme-theoretic stabilizer of the line `k e₀` of the standard
+representation `k²`. -/
+theorem UpperTriangular.stabilizerHopfIdeal_span_single_eq_definingHopfIdeal :
+    (k ∙ (Pi.single 0 1 : Fin 2 → k)).stabilizerHopfIdeal
+        (GeneralLinear.coordinateHopfAlgebra k 2) =
+      UpperTriangular.definingHopfIdeal k 2 := by
+  -- For `GL₂` the Levi label `{0}ᶜ ⊆ Fin 1` is empty.
+  have hJ : ({0}ᶜ : Finset (Fin 1)) = ∅ := by
+    rw [Finset.singleton_eq_univ, Finset.compl_univ]
+  rw [stabilizerHopfIdeal_span_single_eq_weightParabolicDefiningHopfIdeal_standardWeight_compl_zero,
+    hJ, weightParabolicDefiningHopfIdeal_standardWeight_empty]
 
 end TauCeti.GeneralLinear

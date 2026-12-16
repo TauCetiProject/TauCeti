@@ -94,14 +94,6 @@ namespace StrongTrans
 variable {F} {G : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'}} (η : StrongTrans F G)
   (M N : F.obj (.mk (op U)))
 
-/-- The image of a local morphism `φ` under `η` is an isomorphism exactly when the component of `η`
-sends `φ` to an isomorphism. -/
-lemma isIso_mapPullHom_iff ⦃X₁ X₂ : C⦄ ⦃M₁ : F.obj (.mk (op X₁))⦄ ⦃M₂ : F.obj (.mk (op X₂))⦄
-    ⦃Y : C⦄ ⦃f₁ : Y ⟶ X₁⦄ ⦃f₂ : Y ⟶ X₂⦄
-    (φ : (F.map f₁.op.toLoc).toFunctor.obj M₁ ⟶ (F.map f₂.op.toLoc).toFunctor.obj M₂) :
-    IsIso (η.mapPullHom φ) ↔ IsIso ((η.app _).toFunctor.map φ) := by
-  rw [mapPullHom_def, isIso_comp_left_iff, isIso_comp_right_iff]
-
 /-- The morphism `Isom(M, N) ⟶ Isom(η M, η N)` induced by a strong transformation `η`. -/
 def isomMap : (F.isomSubfunctor M N).toFunctor ⟶
     (G.isomSubfunctor ((η.app (.mk (op U))).toFunctor.obj M)
@@ -123,6 +115,29 @@ lemma isomMap_ι : η.isomMap M N ≫ (G.isomSubfunctor _ _).ι =
 lemma coe_isomMap_app_apply (T : (Over U)ᵒᵖ) (φ : (F.isomSubfunctor M N).toFunctor.obj T) :
     dsimp% ((η.isomMap M N).app T φ).val = η.mapPullHom φ.val :=
   η.presheafHomMap_app_apply M N T φ.val
+
+/-- The identity strong transformation induces the identity on the Isom presheaf. -/
+@[simp]
+lemma id_isomMap :
+    (𝟙 F : F ⟶ F).isomMap M N = 𝟙 (F.isomSubfunctor M N).toFunctor := by
+  ext T : 2
+  refine ConcreteCategory.hom_ext _ _ fun φ ↦ Subtype.ext ?_
+  rw [coe_isomMap_app_apply, id_mapPullHom]
+  -- The identity natural transformation acts by the identity function on sections.
+  rfl
+
+/-- A composite of strong transformations induces the composite of the maps on Isom presheaves. -/
+@[simp]
+lemma comp_isomMap {H : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'}} (θ : G ⟶ H) :
+    (η ≫ θ).isomMap M N = η.isomMap M N ≫
+      θ.isomMap ((η.app (.mk (op U))).toFunctor.obj M)
+        ((η.app (.mk (op U))).toFunctor.obj N) := by
+  ext T : 2
+  refine ConcreteCategory.hom_ext _ _ fun φ ↦ Subtype.ext ?_
+  rw [NatTrans.comp_app]
+  -- The component of `η ≫ θ` is definitionally the composite of the component functors.
+  erw [CategoryTheory.comp_apply, coe_isomMap_app_apply,
+    coe_isomMap_app_apply, coe_isomMap_app_apply, comp_mapPullHom]
 
 variable (J : GrothendieckTopology C)
 

@@ -56,7 +56,8 @@ smaller: over `𝔽₂` with `q = x²` the polar form is zero while `O(q)` is `�
   cut out by the defining Hopf ideal, and by
   `TauCeti.QuadraticOrthogonal.mem_definingPointsSubgroup_iff` an ambient quotient point lies in
   `O(q)` exactly when its matrix does. Transporting a point along an algebra morphism applies it to
-  the entries of the matrix (`TauCeti.QuadraticOrthogonal.coe_pointsMulEquiv_mapPoints`).
+  the entries of the matrix (`TauCeti.QuadraticOrthogonal.coe_pointsMulEquiv_mapPoints`, and
+  `TauCeti.QuadraticOrthogonal.coe_pointsMulEquiv_mapValue` across universes).
 * `TauCeti.QuadraticOrthogonal.pointsMulEquivOrthogonalGroup`: the points of `O(q)` are
   `TauCeti.QuadraticMap.orthogonalGroup (QuadraticForm.baseChangeForm q A)`, a point acting on
   `Aⁿ` by its matrix (`pointsMulEquivOrthogonalGroup_apply`).
@@ -346,6 +347,17 @@ theorem pointsMulEquiv_coe
     (GeneralLinear.coe_hopfIdealPointsSubgroupMulEquiv_apply n (definingHopfIdeal R n q)
       (CommAlgCat.of R A) f).symm
 
+/-- **Naturality of the points identification, across universes**: changing the value algebra of
+a point of `O(q)` along an algebra map `φ : A →ₐ[R] B`, with `B` in any universe, applies `φ` to
+the entries of its matrix. -/
+theorem coe_pointsMulEquiv_mapValue {B : Type*} [CommRing B] [Algebra R B] (φ : A →ₐ[R] B)
+    (p : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R n q) (CommAlgCat.of R A)) :
+    (pointsMulEquiv R n q B (AlgHom.mapValue (H := coordinateHopfAlgebra R n q) φ p) :
+        GL (Fin n) B) =
+      Matrix.GeneralLinearGroup.map (φ : A →+* B) (pointsMulEquiv R n q A p : GL (Fin n) A) := by
+  rw [← pointsMulEquiv_coe, ← pointsMulEquiv_coe, ← GeneralLinear.pointsMulEquiv_mapValue,
+    CommHopfAlgCat.mapValue_quotientPointsHom]
+
 /-- **Naturality of the points identification**: transporting a point of `O(q)` along an algebra
 morphism `f : A → B` applies `f` to the entries of its matrix. -/
 theorem coe_pointsMulEquiv_mapPoints {B : Type w} [CommRing B] [Algebra R B]
@@ -355,9 +367,7 @@ theorem coe_pointsMulEquiv_mapPoints {B : Type w} [CommRing B] [Algebra R B]
         GL (Fin n) B) =
       Matrix.GeneralLinearGroup.map (f.hom : A →+* B)
         (pointsMulEquiv R n q A p : GL (Fin n) A) := by
-  simp only [pointsMulEquiv, MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply]
-  rw [GeneralLinear.hopfIdealPointsSubgroupMulEquiv_mapPoints,
-    GeneralLinear.coe_mapHopfIdealPointsSubgroup]
+  rw [HopfAlgebra.mapPoints_apply, ← AlgHom.mapValue_apply, coe_pointsMulEquiv_mapValue]
 
 /-! ### Comparison with the orthogonal group of `q_A` -/
 

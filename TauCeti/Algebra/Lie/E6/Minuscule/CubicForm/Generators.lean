@@ -117,7 +117,8 @@ theorem cubicForm_weightTorusPoints_invariant (A : Type*) [CommRing A] (s : Fin 
       (cubicForm a b c : A) := by
   classical
   dsimp only
-  rw [coe_weightTorusPoints, UniversalEnvelopingAlgebra.kostantTorusMatrix_apply, diagGL_coe]
+  rw [coe_weightTorusPoints, UniversalEnvelopingAlgebra.kostantTorusMatrix_apply,
+      Matrix.GeneralLinearGroup.coe_diagonal_apply]
   simp only [Matrix.diagonal_apply, mul_ite, ite_mul, mul_zero, zero_mul,
     Finset.sum_ite_eq', Finset.mem_univ, ite_true, weightTable_weight]
   by_cases h : cubicForm a b c = 0

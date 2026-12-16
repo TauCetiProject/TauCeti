@@ -77,12 +77,12 @@ variable [HopfAlgebra R H] [HopfAlgebra R K]
 its kernel into `ker f ⊗ H + H ⊗ ker f`. The counit and antipode conditions follow from
 preservation of the Hopf structure. This construction works over commutative semirings. -/
 def kerOfComul (f : H →ₐc[R] K)
-    (hcomul : ∀ ⦃x : H⦄, x ∈ RingHom.ker (f : H →ₐ[R] K) →
+    (hcomul : ∀ ⦃x : H⦄, x ∈ RingHom.ker ((f : H →ₐ[R] K) : H →+* K) →
       Coalgebra.comul (R := R) x ∈
-        Ideal.leftTensorIdeal (R := R) (B := H) (RingHom.ker (f : H →ₐ[R] K)) ⊔
-          Ideal.rightTensorIdeal (R := R) (A := H) (RingHom.ker (f : H →ₐ[R] K))) :
+        Ideal.leftTensorIdeal (R := R) (B := H) (RingHom.ker ((f : H →ₐ[R] K) : H →+* K)) ⊔
+          Ideal.rightTensorIdeal (R := R) (A := H) (RingHom.ker ((f : H →ₐ[R] K) : H →+* K))) :
     HopfIdeal R H :=
-  ofIdeal (RingHom.ker (f : H →ₐ[R] K)) hcomul
+  ofIdeal (RingHom.ker ((f : H →ₐ[R] K) : H →+* K)) hcomul
     (fun _ hx ↦ counit_eq_zero_of_mem_ker f hx)
     (fun x hx ↦ by
       rw [RingHom.mem_ker]
@@ -92,7 +92,7 @@ def kerOfComul (f : H →ₐc[R] K)
 /-- The underlying ideal of `kerOfComul` is the ordinary morphism kernel. -/
 @[simp]
 theorem kerOfComul_toIdeal (f : H →ₐc[R] K) (hcomul) :
-    (kerOfComul f hcomul).toIdeal = RingHom.ker (f : H →ₐ[R] K) :=
+    (kerOfComul f hcomul).toIdeal = RingHom.ker ((f : H →ₐ[R] K) : H →+* K) :=
   (rfl)
 
 /-- Membership in `kerOfComul` is vanishing under the morphism. -/
@@ -100,7 +100,7 @@ theorem kerOfComul_toIdeal (f : H →ₐc[R] K) (hcomul) :
 theorem mem_kerOfComul (f : H →ₐc[R] K) (hcomul) {x : H} :
     x ∈ kerOfComul f hcomul ↔ f x = 0 := by
   rw [← mem_toIdeal, kerOfComul_toIdeal, RingHom.mem_ker]
-  simp only [BialgHom.coe_toAlgHom]
+  simp only [RingHom.coe_coe, BialgHom.coe_toAlgHom]
 
 end SemiringHopf
 
@@ -141,7 +141,7 @@ def kerOfSurjective (f : H →ₐc[R] K) (hf : Function.Surjective f) : HopfIdea
 /-- The underlying ideal of the kernel Hopf ideal is the ring-hom kernel. -/
 @[simp]
 theorem kerOfSurjective_toIdeal (f : H →ₐc[R] K) (hf : Function.Surjective f) :
-    (kerOfSurjective f hf).toIdeal = RingHom.ker (f : H →ₐ[R] K) :=
+    (kerOfSurjective f hf).toIdeal = RingHom.ker ((f : H →ₐ[R] K) : H →+* K) :=
   f.kerOfComul_toIdeal _
 
 /-- Membership in the kernel Hopf ideal is vanishing under the bialgebra morphism. -/
@@ -162,30 +162,30 @@ variable [Module.Flat R K]
 
 /-- The ordinary kernel of a morphism of Hopf algebras with flat codomain and flat kernel
 quotient, as a Hopf ideal. In particular, these hypotheses hold over a field. -/
-def ker (f : H →ₐc[R] K) [Module.Flat R (H ⧸ RingHom.ker f.toAlgHom)] : HopfIdeal R H :=
+def ker (f : H →ₐc[R] K) [Module.Flat R (H ⧸ RingHom.ker (f.toAlgHom : H →+* K))] : HopfIdeal R H :=
   f.kerOfComul (by
     intro x hx
     simpa only [Algebra.TensorProduct.map_ker_of_flat_flat, Ideal.leftTensorIdeal_def,
-      Ideal.rightTensorIdeal_def, AlgHom.coe_ideal_map, AlgHom.toRingHom_eq_coe] using
+      Ideal.rightTensorIdeal_def, AlgHom.toRingHom_eq_coe] using
       f.comul_mem_ker_tensorProduct_map hx)
 
 /-- The underlying ideal of the kernel Hopf ideal is the ordinary ring-hom kernel. -/
 @[simp]
-theorem ker_toIdeal (f : H →ₐc[R] K) [Module.Flat R (H ⧸ RingHom.ker f.toAlgHom)] :
-    (ker f).toIdeal = RingHom.ker (f : H →ₐ[R] K) :=
+theorem ker_toIdeal (f : H →ₐc[R] K) [Module.Flat R (H ⧸ RingHom.ker (f.toAlgHom : H →+* K))] :
+    (ker f).toIdeal = RingHom.ker ((f : H →ₐ[R] K) : H →+* K) :=
   f.kerOfComul_toIdeal _
 
 /-- Membership in the kernel Hopf ideal is vanishing under the morphism. -/
 @[simp]
-theorem mem_ker (f : H →ₐc[R] K) [Module.Flat R (H ⧸ RingHom.ker f.toAlgHom)] {x : H} :
+theorem mem_ker (f : H →ₐc[R] K) [Module.Flat R (H ⧸ RingHom.ker (f.toAlgHom : H →+* K))] {x : H} :
     x ∈ ker f ↔ f x = 0 :=
   f.mem_kerOfComul _
 
 /-- The kernel Hopf ideal of a morphism is contained in the kernel after postcomposition. -/
 theorem ker_le_ker_comp {L : Type x} [Ring L] [HopfAlgebra R L]
     (f : H →ₐc[R] K) (g : K →ₐc[R] L)
-    [Module.Flat R L] [Module.Flat R (H ⧸ RingHom.ker f.toAlgHom)]
-    [Module.Flat R (H ⧸ RingHom.ker (g.comp f).toAlgHom)] : ker f ≤ ker (g.comp f) := by
+    [Module.Flat R L] [Module.Flat R (H ⧸ RingHom.ker (f.toAlgHom : H →+* K))]
+    [Module.Flat R (H ⧸ RingHom.ker ((g.comp f).toAlgHom : H →+* L))] : ker f ≤ ker (g.comp f) := by
   intro h hh
   rw [mem_ker] at hh ⊢
   rw [BialgHom.comp_apply, hh, map_zero]
@@ -193,14 +193,14 @@ theorem ker_le_ker_comp {L : Type x} [Ring L] [HopfAlgebra R L]
 /-- The surjective and flat kernel constructions agree whenever both apply. -/
 @[simp]
 theorem kerOfSurjective_eq_ker (f : H →ₐc[R] K)
-    [Module.Flat R (H ⧸ RingHom.ker f.toAlgHom)] (hf : Function.Surjective f) :
+    [Module.Flat R (H ⧸ RingHom.ker (f.toAlgHom : H →+* K))] (hf : Function.Surjective f) :
     kerOfSurjective f hf = ker f := by
   ext x
   rw [mem_kerOfSurjective, mem_ker]
 
 /-- The kernel Hopf ideal is bottom exactly when the morphism is injective. -/
 @[simp]
-theorem ker_eq_bot_iff (f : H →ₐc[R] K) [Module.Flat R (H ⧸ RingHom.ker f.toAlgHom)] :
+theorem ker_eq_bot_iff (f : H →ₐc[R] K) [Module.Flat R (H ⧸ RingHom.ker (f.toAlgHom : H →+* K))] :
     ker f = ⊥ ↔ Function.Injective f :=
   f.kerOfComul_eq_bot_iff _
 
@@ -209,8 +209,9 @@ theorem ker_eq_bot_iff (f : H →ₐc[R] K) [Module.Flat R (H ⧸ RingHom.ker f.
 theorem ker_mkBialgHom (I : HopfIdeal R H)
     [Module.Flat R (H ⧸ I.toIdeal)] :
     haveI : Module.Flat R
-        (H ⧸ RingHom.ker (Bialgebra.Quotient.mkBialgHom (R := R) I.toIdeal).toAlgHom) := by
-      rwa [Bialgebra.Quotient.mkBialgHom_toAlgHom, AlgHom.ker_coe, Ideal.Quotient.mkₐ_ker]
+        (H ⧸ RingHom.ker
+          ((Bialgebra.Quotient.mkBialgHom (R := R) I.toIdeal).toAlgHom : H →+* H ⧸ I.toIdeal)) := by
+      rwa [Bialgebra.Quotient.mkBialgHom_toAlgHom, Ideal.Quotient.mkₐ_ker]
     ker (Bialgebra.Quotient.mkBialgHom I.toIdeal) = I := by
   ext x
   rw [mem_ker, Bialgebra.Quotient.mkBialgHom_apply, Ideal.Quotient.eq_zero_iff_mem,
@@ -309,7 +310,7 @@ def ofIsHopfIdeal (I : Ideal H) [I.IsTwoSided] [I.IsHopfIdeal R] : HopfIdeal R H
       have hker : (kerOfSurjective (Bialgebra.Quotient.mkBialgHom (R := R) I)
           (Bialgebra.Quotient.mkBialgHom_surjective I)).toIdeal = I := by
         ext y
-        simp [Ideal.Quotient.eq_zero_iff_mem]
+        simp
       rwa [hker] at h)
     (fun _ hx ↦ Submodule.IsCoideal.counit_eq_zero (I := I.restrictScalars R) hx)
     (fun _ hx ↦ Ideal.IsHopfIdeal.antipode_mem hx)

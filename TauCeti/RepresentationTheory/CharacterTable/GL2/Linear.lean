@@ -175,7 +175,7 @@ theorem character_GL2Linear_scalar (α : Fˣ →* ℂˣ) (a : Fˣ) :
 /-- The linear character at a split semisimple representative is `α(ab)`. The formula does not
 need the usual `a ≠ b` hypothesis because it is an identity for every diagonal matrix. -/
 theorem character_GL2Linear_diagGL (α : Fˣ →* ℂˣ) (a b : Fˣ) :
-    (GL2Linear F α).character (diagGL ![a, b]) = (α (a * b) : ℂ) := by
+    (GL2Linear F α).character (GeneralLinearGroup.diagonal ![a, b]) = (α (a * b) : ℂ) := by
   rw [character_GL2Linear, det_diagGL]
   simp [Fin.prod_univ_two]
 
@@ -253,7 +253,7 @@ theorem character_GL2SteinbergTwist_scalar (α : Fˣ →* ℂˣ) (a : Fˣ) :
 
 /-- The Steinberg twist at a split semisimple representative is `α(ab)`. -/
 theorem character_GL2SteinbergTwist_diagGL (α : Fˣ →* ℂˣ) {a b : Fˣ} (hab : a ≠ b) :
-    (GL2SteinbergTwist F α).character (diagGL ![a, b]) = (α (a * b) : ℂ) := by
+    (GL2SteinbergTwist F α).character (GeneralLinearGroup.diagonal ![a, b]) = (α (a * b) : ℂ) := by
   rw [character_GL2SteinbergTwist, det_diagGL, character_GL2Steinberg_diagGL hab]
   simp [Fin.prod_univ_two]
 
@@ -269,9 +269,9 @@ theorem GL2SteinbergTwist_character_injective :
   by_cases ha : a = 1
   · subst a
     simp
-  · have hrow := congrFun h (diagGL ![a, 1])
-    have hrow' : (GL2SteinbergTwist F α).character (diagGL ![a, 1]) =
-        (GL2SteinbergTwist F β).character (diagGL ![a, 1]) := hrow
+  · have hrow := congrFun h (GeneralLinearGroup.diagonal ![a, 1])
+    have hrow' : (GL2SteinbergTwist F α).character (GeneralLinearGroup.diagonal ![a, 1]) =
+        (GL2SteinbergTwist F β).character (GeneralLinearGroup.diagonal ![a, 1]) := hrow
     rw [character_GL2SteinbergTwist_diagGL α ha,
       character_GL2SteinbergTwist_diagGL β ha] at hrow'
     simpa using hrow'

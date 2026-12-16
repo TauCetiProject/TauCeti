@@ -28,8 +28,8 @@ Lindemann–Weierstrass theorem.
   automorphism `τ` of the `F`-algebra `K`, acting simultaneously on coefficients and exponents.
   It is a group homomorphism in `τ`, and a sum is fixed by every `galConj τ` exactly when each
   `τ` sends its coefficient at `γ` to its coefficient at `τ γ` (`forall_galConj_eq_iff`).
-  Taking the product of all conjugates produces fixed sums (`galConj_prod_galConj`), which is how
-  the proof reduces the general theorem to Galois-invariant exponential relations.
+  Taking the product of all conjugates produces fixed sums (`galConj_prod_galConj`), the step of
+  Hermite's proof that reduces the general theorem to Galois-invariant exponential relations.
 
 The evaluation is not Galois-equivariant: `expEval` of `galConj τ x` is in general a different
 complex number from `expEval x`.

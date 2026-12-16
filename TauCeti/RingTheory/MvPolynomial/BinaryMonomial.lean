@@ -110,7 +110,7 @@ theorem coeff_polynomialMonomial (s : Fin 2 →₀ ℕ) :
     (polynomialMonomial R d i).coeff s =
       if i ≤ d ∧ Finsupp.single 0 (d - i) + Finsupp.single 1 i = s then 1 else 0 := by
   by_cases h : i ≤ d
-  · simp [polynomialMonomial_eq_monomial h, coeff_monomial, h]
+  · simp [polynomialMonomial_eq_monomial h, coeff_monomial, h, eq_comm]
   · simp [polynomialMonomial_of_lt (not_le.mp h), h]
 
 /-- For `i ≤ d`, the binary monomial `e_i^d` has coefficient `1` at the exponent `(d - i, i)`. -/

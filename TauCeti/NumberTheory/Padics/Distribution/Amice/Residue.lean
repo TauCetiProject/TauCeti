@@ -99,7 +99,7 @@ theorem restrictResidue_eq_sum_mulAddChar (hζ : IsPrimitiveRoot ζ (p ^ n)) (b 
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     simp only [← zpow_natCast, ← zpow_mul, ← zpow_add₀ hζ0]
     ring_nf
-  simp only [map_smul, map_sum, ContinuousMap.smul_apply, ContinuousMap.coe_sum,
+  simp only [map_smul, map_sum, smul_apply, FunLike.coe_sum,
     Finset.sum_apply, eval_restrictResidue, eval_mulAddChar, hχ, smul_eq_mul, ← mul_assoc]
   rw [← Finset.sum_mul, hsum]
   split_ifs <;> simp [hpn]

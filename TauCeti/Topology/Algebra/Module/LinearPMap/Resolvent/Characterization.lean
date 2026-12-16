@@ -11,17 +11,18 @@ public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Basic
 /-!
 # Characterizations of resolvent points of partial linear maps
 
-For a partial linear map `A : X →ₗ.[𝕜] X`, a scalar `lambda` lies in `LinearPMap.resolventSet A`
-when the shift `lambda • I - A : D(A) → X` has a continuous linear two-sided inverse. This file
-characterizes this condition through the shift alone.
+For a partial linear map `A : X →ₗ.[𝕜] X`, a scalar `lambda` lies in
+`LinearPMap.continuousResolventSet A` when the shift `lambda • I - A : D(A) → X` has a continuous
+linear two-sided inverse. This file characterizes this condition through the shift alone.
 
 * `LinearPMap.isResolventAt_iff_surjective_and_apply_smul_sub`: a continuous linear map inverts
   the shift exactly when the shift is surjective and the map is a left inverse of it. The
   right-inverse identity and the domain condition are then automatic.
-* `LinearPMap.mem_resolventSet_iff_isClosed_denseRange_apply_smul_sub`: `lambda` is a resolvent
-  point exactly when the shift has closed dense range and its inverse on that range extends to a
-  continuous linear operator on all of `X`. A left inverse forces the shift to be injective, so
-  the extension condition is exactly the statement that the inverse on the range extends.
+* `LinearPMap.mem_continuousResolventSet_iff_isClosed_denseRange_apply_smul_sub`: `lambda` is a
+  resolvent point exactly when the shift has closed dense range and its inverse on that range
+  extends to a continuous linear operator on all of `X`. A left inverse forces the shift to be
+  injective, so the extension condition is exactly the statement that the inverse on the range
+  extends.
 * `LinearPMap.IsResolventAt.isClosed`: an operator with a resolvent point is closed, its graph
   being the zero set of the continuous map `(x, w) ↦ R (lambda • x - w) - x`.
 
@@ -64,12 +65,12 @@ operator `R` on `X` satisfies `R (lambda • x - A x) = x` on `D(A)`.
 
 The last condition makes the shift injective, so it says precisely that the inverse of the
 shift on its range extends to the continuous linear operator `R` on the whole space. -/
-theorem mem_resolventSet_iff_isClosed_denseRange_apply_smul_sub :
-    lambda ∈ resolventSet A ↔
+theorem mem_continuousResolventSet_iff_isClosed_denseRange_apply_smul_sub :
+    lambda ∈ continuousResolventSet A ↔
       _root_.IsClosed (Set.range fun x : A.domain => lambda • (x : X) - A x) ∧
         DenseRange (fun x : A.domain => lambda • (x : X) - A x) ∧
         ∃ R : X →L[𝕜] X, ∀ x : A.domain, R (lambda • (x : X) - A x) = x := by
-  simp only [mem_resolventSet_iff, isResolventAt_iff_surjective_and_apply_smul_sub,
+  simp only [mem_continuousResolventSet_iff, isResolventAt_iff_surjective_and_apply_smul_sub,
     exists_and_left, ← and_assoc]
   refine and_congr_left' ⟨fun h => ?_, fun ⟨hcl, hd⟩ => ?_⟩
   · rw [h.range_eq]
@@ -99,7 +100,8 @@ theorem IsResolventAt.isClosed (h : IsResolventAt A lambda R) : A.IsClosed := by
     continuous_fst
 
 /-- An operator whose resolvent set contains a point is closed. -/
-theorem isClosed_of_mem_resolventSet (h : lambda ∈ resolventSet A) : A.IsClosed :=
+theorem isClosed_of_mem_continuousResolventSet (h : lambda ∈ continuousResolventSet A) :
+    A.IsClosed :=
   (isResolventAt_resolvent h).isClosed
 
 end CommRing
