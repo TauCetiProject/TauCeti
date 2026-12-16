@@ -85,7 +85,7 @@ variable has order one (`MvPowerSeries.order_X`), and over a nontrivial semiring
 divisors `weightedOrder` and `order` multiply by `n` on `n`-th powers
 (`MvPowerSeries.weightedOrder_pow`, `MvPowerSeries.order_pow`); over any semiring, the zero
 weight assigns `0` to every nonzero series (`MvPowerSeries.weightedOrder_zero_weight`), scaling
-weights by `m ≠ 0` scales `weightedOrder` by `m` (`MvPowerSeries.weightedOrder_smul`), and
+weights by `m ≠ 0` scales `weightedOrder` by `m` (`MvPowerSeries.weightedOrder_smul_weight`), and
 splitting off zero-weight variables preserves `weightedOrder`
 (`MvPowerSeries.weightedOrder_sumAlgEquiv`), while over a commutative semiring `weightedOrder`
 transforms naturally under variable renaming (`MvPowerSeries.weightedOrder_renameEquiv`).
@@ -271,8 +271,8 @@ theorem weightedOrder_zero_weight [Semiring R] (f : MvPowerSeries σ R) :
   exact le_antisymm ((weightedOrder_le 0 hd).trans_eq (by simp [Finsupp.weight_apply])) bot_le
 
 /-- Scaling a weight vector by `m ≠ 0` multiplies `weightedOrder` by `m`. -/
-theorem weightedOrder_smul [Semiring R] (f : MvPowerSeries σ R) {m : ℕ} (hm : m ≠ 0) (w : σ → ℕ) :
-    f.weightedOrder (m • w) = m • f.weightedOrder w := by
+theorem weightedOrder_smul_weight [Semiring R] (f : MvPowerSeries σ R) {m : ℕ} (hm : m ≠ 0)
+    (w : σ → ℕ) : f.weightedOrder (m • w) = m • f.weightedOrder w := by
   by_cases hf : f = 0; · subst hf; simp [hm]
   have hf_fin := (ne_zero_iff_weightedOrder_finite w).mp hf
   obtain ⟨d, hfd, hd⟩ := exists_coeff_ne_zero_and_weightedOrder w hf_fin

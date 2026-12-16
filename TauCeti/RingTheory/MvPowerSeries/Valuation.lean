@@ -194,7 +194,7 @@ theorem ord_monomialValuation_smul (m : ℕ) (w : σ → ℕ) (f : MvPowerSeries
   rcases eq_or_ne f 0 with rfl | hf; · simp
   have hsmul : (f.weightedOrder (m • w)).toNat = m * (f.weightedOrder w).toNat := by
     rw [← ENat.natCast_inj, (ne_zero_iff_weightedOrder_finite (m • w)).mp hf,
-      f.weightedOrder_smul hm w, nsmul_eq_mul, Nat.cast_mul,
+      f.weightedOrder_smul_weight hm w, nsmul_eq_mul, Nat.cast_mul,
       (ne_zero_iff_weightedOrder_finite w).mp hf]
   simp only [ord_monomialValuation]; exact_mod_cast hsmul
 
