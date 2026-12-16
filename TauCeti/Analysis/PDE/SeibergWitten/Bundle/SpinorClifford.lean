@@ -55,8 +55,6 @@ the Hermitian metric of its half-spinor bundle (`TauCeti.AssociatedBundle.mvfder
 
 ## Main definitions
 
-* `TauCeti.SpinCStructure.cliffordMulL`: Clifford multiplication `c(v) : W^ε_x → W^{-ε}_x` as a
-  continuous real-bilinear map.
 * `TauCeti.SpinCStructure.spinorCliffordMul`: Clifford multiplication
   `E x → End_ℝ (W⁺_x × W⁻_x)` on the spinor bundle, exchanging the half-spinor bundles.
 * `TauCeti.SpinCStructure.spinorCovariantDerivative`: the `Spinᶜ` connection `∇^ω ⊕ ∇^ω` on `W`.
@@ -108,24 +106,6 @@ section CliffordMul
 variable {X : Type*} [TopologicalSpace X] {F : Type*} {E : X → Type w}
   [TopologicalSpace (TotalSpace F E)]
   [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℝ (E x)]
-
-variable (o hQ b ρ hρ) in
-/-- **Clifford multiplication** `c(v) : W^ε_x → W^{ε'}_x` between the half-spinor bundles, for
-`ε' = -ε`, as a continuous real-bilinear map of `v ∈ E x` and the half-spinor: the descended bundle
-map `TauCeti.SpinCStructure.cliffordMulVectorBundle` read through the isometry
-`TauCeti.SpinCStructure.vectorEquiv`. It is `TauCeti.SpinCStructure.cliffordMul`
-(`TauCeti.SpinCStructure.cliffordMulL_apply_apply`). -/
-def cliffordMulL (s : SpinCStructure F E 4) {ε ε' : ℂ} (hε : ε' = -ε) (x : X) :
-    E x →L[ℝ] s.halfSpinorBundle o hQ b ρ hρ ε x →L[ℝ] s.halfSpinorBundle o hQ b ρ hρ ε' x :=
-  (s.cliffordMulVectorBundle o hQ b ρ hρ hε x).comp
-    (s.vectorEquiv hQ b x).toContinuousLinearEquiv.toContinuousLinearMap
-
-/-- The continuous bilinear Clifford multiplication is `c(v) ψ`. -/
-@[simp]
-theorem cliffordMulL_apply_apply (s : SpinCStructure F E 4) {ε ε' : ℂ} (hε : ε' = -ε) {x : X}
-    (v : E x) (ψ : s.halfSpinorBundle o hQ b ρ hρ ε x) :
-    s.cliffordMulL o hQ b ρ hρ hε x v ψ = s.cliffordMul o hQ b ρ hρ hε x v ψ :=
-  cliffordMulVectorBundle_vectorEquiv s hε v ψ
 
 variable (o hQ b ρ hρ) in
 /-- **Clifford multiplication on the spinor bundle** `W = W⁺ ⊕ W⁻` of a `Spinᶜ` structure of rank
