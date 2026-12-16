@@ -42,37 +42,6 @@ namespace TauCeti.Cadlag
 
 variable {E ι : Type*} [PseudoEMetricSpace E] {l : Filter ι} {x : ι → Cadlag E} {y : Cadlag E}
 
-/-- The sets of paths admitting a time change with small global log-slope and small state
-discrepancy up to a finite horizon form a J1 neighborhood basis. -/
-theorem nhds_basis_logSlope (y : Cadlag E) :
-    (𝓝 y).HasBasis (fun p : ℝ≥0 × ℝ≥0∞ ↦ 0 < p.2) fun p ↦
-      {z | ∃ r : ℝ≥0 ≃o ℝ≥0, r.logSlope < p.2 ∧
-        (⨆ t ∈ Iic p.1, edist (z (r t)) (y t)) < p.2} := by
-  refine hasBasis_iff.2 fun U ↦ ⟨fun hU ↦ ?_, ?_⟩
-  · -- Otherwise choose a counterexample on each horizon n with error below 1/n.
-    by_contra! h
-    have bad (n : ℕ) : ∃ (z : Cadlag E) (r : ℝ≥0 ≃o ℝ≥0), r.logSlope < (n : ℝ≥0∞)⁻¹ ∧
-        (⨆ t ∈ Iic (n : ℝ≥0), edist (z (r t)) (y t)) < (n : ℝ≥0∞)⁻¹ ∧ z ∉ U := by
-      obtain ⟨z, ⟨r, hr, hd⟩, hz⟩ := not_subset.1
-        (h (n, (n : ℝ≥0∞)⁻¹) (ENNReal.inv_pos.2 (ENNReal.natCast_ne_top n)))
-      exact ⟨z, r, hr, hd, hz⟩
-    choose z r hr hd hz using bad
-    have hzy : Tendsto z atTop (𝓝 y) := by
-      refine tendsto_iff_exists_logSlope.2 ⟨r, ?_, fun T ↦ ?_⟩
-      · exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-          ENNReal.tendsto_inv_nat_nhds_zero (fun _ ↦ zero_le) fun n ↦ (hr n).le
-      refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
-        ENNReal.tendsto_inv_nat_nhds_zero (Eventually.of_forall fun _ ↦ zero_le) ?_
-      filter_upwards [tendsto_natCast_atTop_atTop.eventually_ge_atTop T] with n hn
-      exact (biSup_mono (Iic_subset_Iic.2 hn)).trans (hd n).le
-    obtain ⟨n, hn⟩ := (hzy.eventually_mem hU).exists
-    exact hz n hn
-  · rintro ⟨⟨T, ε⟩, hε, hU⟩
-    obtain ⟨r, hr, hd⟩ := tendsto_iff_exists_logSlope.1
-      (tendsto_id : Tendsto (id : Cadlag E → Cadlag E) (𝓝 y) (𝓝 y))
-    filter_upwards [hr.eventually_lt_const hε, (hd T).eventually_lt_const hε] with z hz hdz
-    exact hU ⟨r z, hz, hdz⟩
-
 /-- A finite grid controls the error made in replacing one clock by another. Agreement at
 the cuts keeps the two readings in the same half-open cell, even at a jump. -/
 private theorem exists_finset_edist_le_of_eqOn (y : Cadlag E) (T : ℝ≥0) {ε : ℝ≥0∞}
