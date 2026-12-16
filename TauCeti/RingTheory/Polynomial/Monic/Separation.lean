@@ -57,13 +57,13 @@ generated: completeness of `R` at `I` is assumed directly.
 
 ## Main results
 
+* `Polynomial.mul_pow_mem_span_sup_of_pow_mem`: if `f ^ n ∈ (g) + I[X]`, then
+  `G * f ^ (n * (j + k)) ∈ (G * g ^ j) + Iᵏ[X]`.
 * `Polynomial.Monic.dvd_of_forall_mem_span_sup`: for monic `g` over a ring separated at `I`, the
   ideals `(g) + Iᵏ[X]` intersect in `(g)`; `Polynomial.Monic.dvd_of_forall_mem_span_sup_of_dvd`
   extends this to divisors of monic polynomials.
 * `Polynomial.Monic.exists_forall_sub_mem_span_sup`: for monic `h` over a ring precomplete at `I`,
   a sequence Cauchy modulo `h` for the `I`-adic topology converges modulo `h`.
-* `Polynomial.mul_pow_mem_span_sup_of_pow_mem`: if `f ^ n ∈ (g) + I[X]`, then
-  `G * f ^ (n * (j + k)) ∈ (G * g ^ j) + Iᵏ[X]`.
 * `TauCeti.RadicalRel.of_dvd`, `TauCeti.RadicalRel.refl`, `TauCeti.RadicalRel.mono`: divisibility
   gives the relation, which is reflexive and passes to multiples of `f` and divisors of `g`.
 * `TauCeti.RadicalRel.exists_fg`: the witnessing ideal can be chosen finitely generated.
@@ -96,6 +96,18 @@ generated: completeness of `R` at `I` is assumed directly.
 public section
 
 open Polynomial Relation
+
+/-- If `f ^ n` lies in `(g) + I[X]`, then `G * f ^ (n * (j + k))` lies in `(G * g ^ j) + Iᵏ[X]`. -/
+theorem Polynomial.mul_pow_mem_span_sup_of_pow_mem {R : Type*} [CommSemiring R] {f g G : R[X]}
+    {I : Ideal R} {n : ℕ} (hn : f ^ n ∈ Ideal.span {g} ⊔ I.map C) (j k : ℕ) :
+    G * f ^ (n * (j + k)) ∈ Ideal.span {G * g ^ j} ⊔ (I ^ k).map C := by
+  have h := Ideal.sup_pow_add_le_pow_sup_pow
+    (by rw [pow_mul]; exact Ideal.pow_mem_pow hn (j + k) :
+      f ^ (n * (j + k)) ∈ (Ideal.span {g} ⊔ I.map C) ^ (j + k))
+  rw [Ideal.span_singleton_pow, ← Ideal.map_pow] at h
+  obtain ⟨a, b, hb, hab⟩ := Ideal.mem_span_singleton_sup.mp h
+  rw [← hab]
+  exact Ideal.mem_span_singleton_sup.mpr ⟨a, G * b, Ideal.mul_mem_left _ G hb, by ring⟩
 
 variable {R : Type*} [CommRing R]
 
@@ -137,18 +149,6 @@ theorem Polynomial.Monic.exists_forall_sub_mem_span_sup {h : R[X]} (hh : h.Monic
   refine ⟨L, fun b ↦ AdjoinRoot.mk_mem_smul_top_iff.1 ?_⟩
   rw [map_sub]
   exact SModEq.sub_mem.1 (hx b)
-
-/-- If `f ^ n` lies in `(g) + I[X]`, then `G * f ^ (n * (j + k))` lies in `(G * g ^ j) + Iᵏ[X]`. -/
-theorem Polynomial.mul_pow_mem_span_sup_of_pow_mem {f g G : R[X]} {I : Ideal R} {n : ℕ}
-    (hn : f ^ n ∈ Ideal.span {g} ⊔ I.map C) (j k : ℕ) :
-    G * f ^ (n * (j + k)) ∈ Ideal.span {G * g ^ j} ⊔ (I ^ k).map C := by
-  have h := Ideal.sup_pow_add_le_pow_sup_pow
-    (by rw [pow_mul]; exact Ideal.pow_mem_pow hn (j + k) :
-      f ^ (n * (j + k)) ∈ (Ideal.span {g} ⊔ I.map C) ^ (j + k))
-  rw [Ideal.span_singleton_pow, ← Ideal.map_pow] at h
-  obtain ⟨a, b, hb, hab⟩ := Ideal.mem_span_singleton_sup.mp h
-  rw [← hab]
-  exact Ideal.mem_span_singleton_sup.mpr ⟨a, G * b, Ideal.mul_mem_left _ G hb, by ring⟩
 
 namespace TauCeti
 
