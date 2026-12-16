@@ -623,8 +623,7 @@ theorem stripGeneratingSource_snd_sub_stripGeneratingTarget_snd_neg_shearChainGe
         (stripGeneratingTarget (fun z ↦ -shearChainGenerator (i - 1) z) (q (i - 1), q i)).2 =
       (if i = 0 then 1 else -1) * ((q 1 - q 0 + 1 / 2) / 3) := by
   have h := stripGeneratingSource_snd_sub_stripGeneratingTarget_snd_shearChainGenerator q i
-  have hneg (L : ℝ × ℝ →L[ℝ] ℝ) (v : ℝ × ℝ) : (-L) v = -L v := rfl
-  simp only [stripGeneratingSource_snd, stripGeneratingTarget_snd, fderiv_fun_neg, hneg] at h ⊢
+  rw [stripGeneratingSource_neg_snd, stripGeneratingTarget_neg_snd]
   split_ifs at h ⊢ <;> linarith
 
 /-- The negated generators are invariant under the diagonal translation
@@ -637,8 +636,7 @@ theorem periodic_neg_shearChainGenerator (k : ZMod 2) :
 generators `-S_k` is `-W(q) = (d + 1/2)² / 6 - 1/32`. -/
 theorem cyclicAction_neg_shearChainGenerator (q : ZMod 2 → ℝ) :
     cyclicAction (fun i z ↦ -shearChainGenerator i z) q = (q 1 - q 0 + 1 / 2) ^ 2 / 6 - 1 / 32 := by
-  simp only [cyclicAction_apply, ZMod.sum_univ_two, zero_add, CharTwo.add_self_eq_zero,
-    shearChainGenerator_zero, shearChainGenerator_one]
+  rw [cyclicAction_neg, Pi.neg_apply, cyclicAction_shearChainGenerator]
   ring
 
 /-- **The reversed trajectories.** The time reversal `t ↦ q(-t)` of the negative gradient
@@ -651,8 +649,7 @@ theorem hasDerivAt_shearChainGradientCurve_neg (q : ZMod 2 → ℝ) (t : ℝ) :
           (stripGeneratingTarget (fun z ↦ -shearChainGenerator (i - 1) z)
             (shearChainGradientCurve q (-t) (i - 1), shearChainGradientCurve q (-t) i)).2) t := by
   have h := (hasDerivAt_shearChainGradientCurve q (-t)).scomp t (hasDerivAt_neg t)
-  rw [show shearChainGradientCurve q ∘ Neg.neg = fun t ↦ shearChainGradientCurve q (-t) from
-    rfl] at h
+  rw [Function.comp_def] at h
   convert h using 1
   funext i
   rw [stripGeneratingSource_snd_sub_stripGeneratingTarget_snd_neg_shearChainGenerator,
