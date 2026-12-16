@@ -42,6 +42,8 @@ algebras `A` and `A'`, `deg G' - deg G = (2 / |G|) χ(A, f^* A')`, where `f^* A'
 ## Main definitions
 
 * `AddValuation.fittingIndex v A B`: the index `χ(A, B) ∈ Γ`, written with Fargues's degree.
+  `AddValuation.fittingIndex_def` computes it for finitely generated `A` and `B`, and
+  `AddValuation.fittingIndex_of_not_fg` gives the value `0` otherwise.
 
 ## Main statements
 
@@ -104,6 +106,11 @@ theorem fittingIndex_def (A B : Submodule R V) [Module.Finite R A] [Module.Finit
   have hA : A.FG := Module.Finite.iff_fg.1 ‹_›
   have hB : B.FG := Module.Finite.iff_fg.1 ‹_›
   simp only [fittingIndex, hA, hB, and_self, ↓reduceDIte]
+
+/-- If `A` or `B` is not finitely generated, the index `χ(A, B)` is `0` by convention. -/
+theorem fittingIndex_of_not_fg {A B : Submodule R V} (h : ¬(A.FG ∧ B.FG)) :
+    v.fittingIndex A B = 0 :=
+  dite_eq_right h
 
 /-- Exchanging the two submodules negates the index: `χ(B, A) = -χ(A, B)`. -/
 theorem neg_fittingIndex (A B : Submodule R V) : -v.fittingIndex A B = v.fittingIndex B A := by
