@@ -70,7 +70,8 @@ theorem IsPadePair.eval_zero_ne_zero_of_det_ne_zero [NoZeroDivisors R] (h : IsPa
       ← Finset.sum_range_reflect] at hi
     rw [Matrix.mulVec, dotProduct, Pi.zero_apply, ← hi, Finset.sum_range]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [padeHankel_apply, show n - 1 - (j : ℕ) + 1 = n - j by omega]
+    have hindex : n - 1 - (j : ℕ) + 1 = n - j := by omega
+    rw [padeHankel_apply, hindex]
     congr 2
     push_cast [Nat.cast_sub j.isLt.le]
     ring
@@ -82,7 +83,8 @@ theorem IsPadePair.eval_zero_ne_zero_of_det_ne_zero [NoZeroDivisors R] (h : IsPa
   · exact coeff_eq_zero_of_natDegree_lt (hq.trans_lt hl)
   rcases eq_or_ne l 0 with rfl | hl0
   · exact hq0
-  · simpa [show n - (n - l) = l by omega] using congrFun h0 ⟨n - l, by omega⟩
+  · have hindex : n - (n - l) = l := Nat.sub_sub_self hl
+    simpa [hindex] using congrFun h0 ⟨n - l, by omega⟩
 
 end CommRing
 
