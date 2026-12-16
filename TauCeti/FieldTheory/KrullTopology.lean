@@ -61,6 +61,10 @@ the discrete topology imposed by `TauCeti.ForcedDiscrete`, is a discrete `Gal(L/
   `algebraMap F E` pointwise for any `g : Gal(E/K)` agreeing with them on `E`.
 * `AlgEquiv.continuous_restrictScalarsHom`: restriction of scalars `Gal(E/L) →* Gal(E/K)` is
   continuous for the Krull topologies on any tower of fields `E/L/K`.
+* `AlgEquiv.isEmbedding_restrictScalarsHom`: for a tower `Ω / K / F` with `Ω` algebraic over `F`,
+  restriction of scalars `Gal(Ω/K) →* Gal(Ω/F)` is a topological embedding.
+* `IntermediateField.fixingSubgroupContinuousMulEquiv`: for `Ω` algebraic over `F`, Mathlib's
+  `IntermediateField.fixingSubgroupEquiv`, as an isomorphism of topological groups.
 * `IntermediateField.isOpen_ker_comp_restrictNormalHom`: an additive homomorphism from
   `Gal(E/K)` for a finite normal intermediate field `E`, read on `Gal(L/K)` through restriction,
   has open kernel.
@@ -276,6 +280,61 @@ theorem AlgEquiv.continuous_restrictScalarsHom (K L E : Type*) [Field K] [Field 
   refine hFs ((IntermediateField.mem_fixingSubgroup_iff F _).mpr fun x hx ↦ ?_)
   exact hg (AlgEquiv.restrictScalarsHom K g)
     (fun z ↦ by rw [AlgEquiv.restrictScalarsHom_apply, AlgEquiv.coe_restrictScalars]) ⟨x, hx⟩
+
+/-- **Restriction of scalars is a topological embedding over an algebraic extension.** For a tower
+of fields `Ω / K / F` with `Ω` algebraic over `F`, the Krull topology of `Gal(Ω/K)` is induced by
+that of `Gal(Ω/F)` along `AlgEquiv.restrictScalarsHom F`.
+
+The algebraicity of `Ω/F` is needed: for `F = ℚ`, `K = ℚ(t)` and `Ω` an algebraic closure of `K`,
+the finite subextensions of `Ω/ℚ` lie in the algebraic closure `A` of `ℚ` in `Ω`. Every
+automorphism of `Ω` over `A(t)` lies in the subgroup of `Gal(Ω/K)` fixing any of them, and some
+such automorphism moves `√t`, so the subgroup fixing `√t`, open in `Gal(Ω/K)`, is not open for the
+topology induced from `Gal(Ω/ℚ)`. -/
+theorem AlgEquiv.isEmbedding_restrictScalarsHom (F K Ω : Type*) [Field F] [Field K] [Field Ω]
+    [Algebra F K] [Algebra K Ω] [Algebra F Ω] [IsScalarTower F K Ω] [Algebra.IsAlgebraic F Ω] :
+    Topology.IsEmbedding (AlgEquiv.restrictScalarsHom F : Gal(Ω/K) →* Gal(Ω/F)) := by
+  refine ⟨IsTopologicalGroup.isInducing_iff_nhds_one.2 (le_antisymm
+    ((continuous_restrictScalarsHom F K Ω).tendsto' 1 1 (map_one _)).le_comap fun s hs ↦ ?_),
+    AlgEquiv.restrictScalarsHom_injective F⟩
+  obtain ⟨E, hE, hEs⟩ := (krullTopology_mem_nhds_one_iff K Ω s).1 hs
+  have : FiniteDimensional K E := hE
+  have hev := AlgEquiv.eventually_fix_algebraMap_of_finite (M := F) (K := K) (F := E) (E := Ω)
+    fun y ↦ Algebra.IsIntegral.isIntegral (R := F) (algebraMap E Ω y)
+  refine Filter.mem_comap.2 ⟨_, hev, fun g hg ↦ hEs ?_⟩
+  refine (IntermediateField.mem_fixingSubgroup_iff E g).2 fun x hx ↦ ?_
+  simpa using hg g
+    (fun z ↦ by rw [AlgEquiv.restrictScalarsHom_apply, AlgEquiv.coe_restrictScalars]) ⟨x, hx⟩
+
+/-- **Mathlib's `IntermediateField.fixingSubgroupEquiv` is a homeomorphism.** For an algebraic
+extension `Ω/F` and an intermediate field `E`, the subgroup of `Gal(Ω/F)` fixing `E` is isomorphic
+to `Gal(Ω/E)` as a topological group, for the subspace topology on the former and the Krull
+topology on the latter. -/
+def IntermediateField.fixingSubgroupContinuousMulEquiv {F Ω : Type*} [Field F] [Field Ω]
+    [Algebra F Ω] [Algebra.IsAlgebraic F Ω] (E : IntermediateField F Ω) :
+    E.fixingSubgroup ≃ₜ* Gal(Ω/E) where
+  toMulEquiv := E.fixingSubgroupEquiv
+  continuous_toFun := (AlgEquiv.isEmbedding_restrictScalarsHom F E Ω).continuous_iff.2 <| by
+    convert continuous_subtypeVal using 1
+    exact funext E.restrictScalars_fixingSubgroupEquiv
+  continuous_invFun := ((AlgEquiv.continuous_restrictScalarsHom F E Ω).subtype_mk
+    E.restrictScalars_mem_fixingSubgroup).congr
+    fun σ ↦ Subtype.ext (E.coe_fixingSubgroupEquiv_symm σ).symm
+
+/-- `IntermediateField.fixingSubgroupContinuousMulEquiv E` is
+`IntermediateField.fixingSubgroupEquiv E`. -/
+@[simp]
+theorem IntermediateField.coe_fixingSubgroupContinuousMulEquiv {F Ω : Type*} [Field F] [Field Ω]
+    [Algebra F Ω] [Algebra.IsAlgebraic F Ω] (E : IntermediateField F Ω) :
+    ⇑E.fixingSubgroupContinuousMulEquiv = E.fixingSubgroupEquiv :=
+  (rfl)
+
+/-- The inverse of `IntermediateField.fixingSubgroupContinuousMulEquiv E` is the inverse of
+`IntermediateField.fixingSubgroupEquiv E`. -/
+@[simp]
+theorem IntermediateField.coe_fixingSubgroupContinuousMulEquiv_symm {F Ω : Type*} [Field F]
+    [Field Ω] [Algebra F Ω] [Algebra.IsAlgebraic F Ω] (E : IntermediateField F Ω) :
+    ⇑E.fixingSubgroupContinuousMulEquiv.symm = E.fixingSubgroupEquiv.symm :=
+  (rfl)
 
 /-- **Galois groups of isomorphic extensions are isomorphic topological groups.** An isomorphism
 `e : L ≃ₐ[K] L'` of field extensions of `K` conjugates `Gal(L/K)` onto `Gal(L'/K)`,
