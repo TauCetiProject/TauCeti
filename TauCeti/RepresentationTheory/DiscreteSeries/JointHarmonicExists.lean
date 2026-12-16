@@ -371,6 +371,8 @@ private theorem layerMinor_isKHighest_rows
         IsEvenPair (rowSign s) (colSign t) ((x : I), hm.layerCol k u v y) := by
       intro x y
       refine isEvenPair_iff.2 ?_
+      -- The even-pair predicate on the literal pair `(↑x, layerCol y)` reduces, by
+      -- definition of the pair projections, to this equality of signs.
       change rowSign s (x : I) = colSign t (hm.layerCol k u v y)
       rw [hm.layerRow_sign x, (hm.layerCol_spec k u v y).2, huv]
     have hclosed : ∀ a b : I, rowSign s a = rowSign s b → l b < l a →
@@ -488,6 +490,8 @@ private theorem layerMinor_isKHighest_swap
         IsEvenPair (colSign t) (rowSign s) (hm.layerCol k u v x, (y : I)) := by
       intro x y
       refine isEvenPair_iff.2 ?_
+      -- The even-pair predicate on the literal pair `(layerCol x, ↑y)` reduces, by
+      -- definition of the pair projections, to this equality of signs.
       change colSign t (hm.layerCol k u v x) = rowSign s (y : I)
       rw [(hm.layerCol_spec k u v x).2, hm.layerRow_sign y, huv]
     have hclosed : ∀ a b : I', colSign t a = colSign t b → m b < m a →
@@ -665,7 +669,7 @@ private theorem sum_layerRows_eq
         rw [← h_sign₀, h1, h2]
         cases hb1 : rowSign s a <;> cases hb2 : colSign t c₀ <;> simp
       rw [Finset.sum_eq_single (rowSign s a, colSign t c₀)]
-      -- The index pair `(rowSign s a, colSign t c₀)` projects to its two signs.
+      -- Definitional: the index pair `(rowSign s a, colSign t c₀)` projects to its two signs.
       · change (if a ∈ hm.layerRows k (rowSign s a) (colSign t c₀) then
             (if rowSign s a = colSign t c₀ then (1 : ℂ) else -1) else 0) =
           ((fockRelWeight s t γ l a).sign : ℂ)
@@ -771,7 +775,7 @@ private theorem sum_layerCols_eq
         rw [← h_sign₀, h1, h2]
         cases hb1 : colSign t c <;> cases hb2 : rowSign s r₀ <;> simp
       rw [Finset.sum_eq_single (rowSign s r₀, colSign t c)]
-      -- The index pair `(rowSign s r₀, colSign t c)` projects to its two signs.
+      -- Definitional: the index pair `(rowSign s r₀, colSign t c)` projects to its two signs.
       · change (if c ∈ Set.range (hm.layerCol k (rowSign s r₀) (colSign t c)) then
             (if rowSign s r₀ = colSign t c then (1 : ℂ) else -1) else 0) =
           ((fockRelWeight t s γ' m c).sign : ℂ)
@@ -954,6 +958,8 @@ private theorem layerMinor_mem_supported_rows
   refine ⟨(y' : I), ?_, ?_⟩
   · have h := (hm.layerCol_spec k u v y').1
     rwa [hy'] at h
+  -- The support set consists of pairs; the first projection of `(a, c)` is `a`,
+    -- by definition of the pair projections.
   · change rowSign s a = rowSign s (y' : I)
     have hy'2 : (y : I) = a := hy
     have h1 : rowSign s a = u := by
@@ -977,6 +983,8 @@ private theorem layerMinor_mem_supported_cols
   · have hy'2 : (y : I) = a := hy
     have h := (hm.layerCol_spec k u v y).1
     rwa [hy'2] at h
+  -- The support set consists of pairs; the second projection of `(a, c)` is `c`,
+    -- by definition of the pair projections.
   · change colSign t c = colSign t (hm.layerCol k u v y)
     have h1 : colSign t c = v := by
       have h := (hm.layerCol_spec k u v y').2
