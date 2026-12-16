@@ -295,8 +295,7 @@ theorem exists_of_inflatedMatrix_mulVec_eq_zero {z : Fin (ℓ + 1) × Fin n → 
     simp
   have hs (k : Fin ℓ) : B *ᵥ W.Q *ᵥ (Sum.elim (y k.succ) (w k.succ) ∘ W.e.symm) =
       A *ᵥ W.Q *ᵥ (Sum.elim (-y k.castSucc) (-w k.castSucc) ∘ W.e.symm) := by
-    erw [← Sum.comp_elim Neg.neg (y k.castSucc) (w k.castSucc),
-      mulVec_neg, mulVec_neg, ← hyw, ← hyw]
+    rw [Sum.elim_neg_neg, Pi.neg_comp, mulVec_neg, mulVec_neg, ← hyw, ← hyw]
     ext i
     have h := congrFun hz (k.succ, i)
     rw [inflatedMatrix_mulVec_apply_succ, Pi.zero_apply] at h
@@ -368,8 +367,7 @@ theorem exists_inflatedMatrix_mulVec_eq_zero (hℓ : ℓ < nilpotencyClass W.N) 
       have h : B *ᵥ W.Q *ᵥ (Sum.elim 0 (w k.succ) ∘ W.e.symm) =
           A *ᵥ W.Q *ᵥ (Sum.elim (-(0 : Fin W.r → K)) (-w k.castSucc) ∘ W.e.symm) :=
         W.B_mulVec_eq_A_mulVec_iff.2 ⟨by simp, hw k⟩
-      erw [← Sum.comp_elim Neg.neg (0 : Fin W.r → K) (w k.castSucc),
-        mulVec_neg, mulVec_neg] at h
+      rw [Sum.elim_neg_neg, Pi.neg_comp, mulVec_neg, mulVec_neg] at h
       rw [inflatedMatrix_mulVec_apply_succ, Pi.zero_apply]
       simp only [h, Pi.neg_apply]
       exact neg_add_cancel _
@@ -434,7 +432,7 @@ theorem eq_zero_of_vecMul_fromCols_inflatedMatrix_eq_zero (W : WeierstrassForm B
   have hu : v ∘ e.symm = 0 := by
     ext ⟨k, i⟩
     have h := hzw k
-    erw [hw0, Sum.elim_zero_zero, mulVec_zero] at h
+    rw [hw0, Sum.elim_zero_zero, Pi.zero_comp, mulVec_zero] at h
     exact congrFun h i
   ext x
   simpa using congrFun hu (e x)

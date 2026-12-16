@@ -30,6 +30,11 @@ vectors that `ι` sends into the range of `f` (`LinearMap.exists_comp_eq_comp_su
 The second splitting alone factors a linear map `g : M → P` through a linear map `f : M → N` into
 a semisimple module as soon as `g` vanishes on the kernel of `f`
 (`LinearMap.exists_comp_eq_iff_ker_le_of_isSemisimpleModule`).
+
+On a finite-dimensional space `V` over a division ring, let `p : V → U` have the section `E`, and
+let `f : V → V` satisfy `ker f ≤ ker p`. Then `p` factors as `p = Y ∘ f`, and the splittings of `V`
+as `ker Y × U` and as `ker p × U` give an injective `R : V → V` with `p ∘ R ∘ f = p` and
+`R ∘ f ∘ E = E` (`LinearMap.exists_injective_comp_of_ker_le`).
 -/
 
 public section
