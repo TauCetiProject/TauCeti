@@ -16,6 +16,7 @@ import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Integral
 import TauCeti.Analysis.PDE.FundamentalSolution.Planar.DistributionalLaplacian
+import TauCeti.Analysis.PDE.GreenFunction.DistributionalLaplacian
 import TauCeti.Analysis.PDE.PoissonIntegral.Ball
 import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
@@ -99,6 +100,12 @@ private theorem aestronglyMeasurable_planarGreenKernelDisk_left (a : ℂ) {μ : 
   ((measurable_planarGreenKernelDisk c ρ).comp
     (measurable_id.prodMk measurable_const)).aestronglyMeasurable
 
+/-- Almost every point of the disc lies in the disc and differs from a given point `a`, the pole
+of the kernel `G(·, a)`. -/
+private theorem ae_mem_ball_and_ne (a : ℂ) :
+    ∀ᵐ w ∂volume.restrict (ball c ρ), w ∈ ball c ρ ∧ w ≠ a :=
+  (ae_restrict_mem measurableSet_ball).and (ae_restrict_of_ae (volume.ae_ne a))
+
 /-- The majorant `w ↦ |Φ(a - w)| + C` of the disk kernel is integrable on every disc. -/
 private theorem integrableOn_abs_planarNewtonianKernel_sub_add (a : ℂ) (C : ℝ) :
     IntegrableOn (fun w ↦ |planarNewtonianKernel (a - w)| + C) (ball c ρ) := by
@@ -116,8 +123,7 @@ theorem integrableOn_planarGreenKernelDisk_mul
   refine ((integrableOn_abs_planarNewtonianKernel_sub_add a
     |(2 * Real.pi)⁻¹ * Real.log (2 * ρ)|).mul_const B).mono'
     ((aestronglyMeasurable_planarGreenKernelDisk_left a).mul hgm) ?_
-  filter_upwards [ae_restrict_mem measurableSet_ball, ae_restrict_of_ae (volume.ae_ne a)]
-    with w hw hwa
+  filter_upwards [ae_mem_ball_and_ne a] with w ⟨hw, hwa⟩
   rw [norm_mul, Real.norm_eq_abs]
   exact mul_le_mul (abs_planarGreenKernelDisk_le (mem_ball_iff_norm.1 hw).le
     (mem_closedBall_iff_norm.1 ha) fun h ↦ hwa h.symm) (hgB w hw) (norm_nonneg _)
@@ -145,8 +151,7 @@ with `g` is bounded by `n B` almost everywhere on the disc. -/
 private theorem ae_norm_min_planarGreenKernelDisk_mul_le
     (hgB : ∀ w ∈ ball c ρ, ‖g w‖ ≤ B) (n : ℕ) {a : ℂ} (ha : a ∈ closedBall c ρ) :
     ∀ᵐ w ∂volume.restrict (ball c ρ), ‖min (planarGreenKernelDisk c ρ w a) n * g w‖ ≤ n * B := by
-  filter_upwards [ae_restrict_mem measurableSet_ball, ae_restrict_of_ae (volume.ae_ne a)]
-    with w hw hwa
+  filter_upwards [ae_mem_ball_and_ne a] with w ⟨hw, hwa⟩
   have h0 := planarGreenKernelDisk_nonneg (mem_ball_iff_norm.1 hw).le
     (mem_closedBall_iff_norm.1 ha) (Ne.symm hwa)
   rw [norm_mul, Real.norm_eq_abs, abs_of_nonneg (le_min h0 (Nat.cast_nonneg n))]
@@ -165,8 +170,7 @@ private theorem continuousOn_setIntegral_min_planarGreenKernelDisk_mul
     ?_ (integrableOn_const measure_ball_lt_top.ne) ?_
   · filter_upwards [self_mem_nhdsWithin] with x hx
     exact ae_norm_min_planarGreenKernelDisk_mul_le hgB n hx
-  · filter_upwards [ae_restrict_mem measurableSet_ball, ae_restrict_of_ae (volume.ae_ne a)]
-      with w hw hwa
+  · filter_upwards [ae_mem_ball_and_ne a] with w ⟨hw, hwa⟩
     refine ContinuousAt.continuousWithinAt (ContinuousAt.mul ?_ continuousAt_const)
     exact (differentiableAt_planarGreenKernelDisk (mem_ball_iff_norm.1 hw).le
       (mem_closedBall_iff_norm.1 ha) (Ne.symm hwa)).continuousAt.min continuousAt_const
@@ -255,8 +259,7 @@ private theorem norm_setIntegral_sub_setIntegral_min_le (hρ : 0 < ρ)
   rw [← integral_sub (integrableOn_planarGreenKernelDisk_mul hgm hgB ha) hGn]
   calc _ ≤ ∫ w in ball c ρ, B * ψ (a - w) := by
         refine norm_integral_le_of_norm_le hψa.integrableOn ?_
-        filter_upwards [ae_restrict_mem measurableSet_ball, ae_restrict_of_ae (volume.ae_ne a)]
-          with w hw hwa
+        filter_upwards [ae_mem_ball_and_ne a] with w ⟨hw, hwa⟩
         rw [← sub_mul, norm_mul, Real.norm_eq_abs,
           abs_of_nonneg (sub_nonneg.2 (min_le_left _ _)), mul_comm]
         exact mul_le_mul (hgB w hw) (sub_min_planarGreenKernelDisk_le ha hw hwa n)
@@ -293,45 +296,6 @@ end Potential
 /-! ### The distributional Laplacian of the Green potential -/
 
 section Laplacian
-
-/-- **The Green kernel inverts the Laplacian against test functions.** For a test function `φ`
-supported in the disc and a pole `w` in the disc, `∫ G(w, a) Δφ(a) da = -φ(w)`: the
-distributional Laplacian of `G(w, ·)` in the disc is `-δ_w`. -/
-theorem integral_planarGreenKernelDisk_mul_laplacian {Ω : Opens ℂ}
-    (hΩ : (Ω : Set ℂ) ⊆ ball c ρ) (φ : 𝓓(Ω, ℝ)) {w : ℂ} (hw : w ∈ ball c ρ) :
-    ∫ a, planarGreenKernelDisk c ρ w a * Δ (φ : ℂ → ℝ) a = -(φ : ℂ → ℝ) w := by
-  have hρ : 0 < ρ := pos_of_mem_ball hw
-  have hφ : ContDiff ℝ 2 (φ : ℂ → ℝ) := φ.contDiff.of_le (by simp)
-  have hw' : ‖w - c‖ < ρ := mem_ball_iff_norm.1 hw
-  -- The regular part `H = G(w, ·) - Φ(ρ⁻¹ • (· - w))` of the kernel is harmonic in the disc.
-  set H : ℂ → ℝ := fun a ↦ planarGreenKernelDisk c ρ w a - planarNewtonianKernel (ρ⁻¹ • (a - w))
-  have hH : HarmonicOnNhd H Ω := fun a ha ↦
-    harmonicAt_planarGreenKernelDisk_sub_newtonianKernel hρ hw' (mem_ball_iff_norm.1 (hΩ ha))
-  have hHi : Integrable fun a ↦ Δ (φ : ℂ → ℝ) a • H a :=
-    φ.integrable_laplacian_smul le_top
-      (hH.contDiffOn.continuousOn.locallyIntegrableOn Ω.isOpen.measurableSet)
-  have hNi := integrable_laplacian_mul_planarNewtonianKernel_sub hφ φ.hasCompactSupport w
-  have hΔi : Integrable (Δ (φ : ℂ → ℝ)) :=
-    hφ.continuous_laplacian.integrable_of_hasCompactSupport φ.hasCompactSupport.laplacian
-  -- Off the pole, `Φ(ρ⁻¹ • (a - w)) = Φ(a - w) + (2π)⁻¹ log ρ`.
-  have hsplit : (fun a ↦ planarGreenKernelDisk c ρ w a * Δ (φ : ℂ → ℝ) a) =ᵐ[volume]
-      fun a ↦ Δ (φ : ℂ → ℝ) a • H a + (Δ (φ : ℂ → ℝ) a * planarNewtonianKernel (a - w) +
-        (2 * Real.pi)⁻¹ * Real.log ρ * Δ (φ : ℂ → ℝ) a) := by
-    filter_upwards [volume.ae_ne w] with a ha
-    have hN : planarNewtonianKernel (ρ⁻¹ • (a - w)) =
-        planarNewtonianKernel (a - w) + (2 * Real.pi)⁻¹ * Real.log ρ := by
-      rw [planarNewtonianKernel_def, planarNewtonianKernel_def, norm_inv_smul_of_nonneg hρ.le,
-        Real.log_div (norm_ne_zero_iff.2 (sub_ne_zero.2 ha)) hρ.ne']
-      ring
-    simp only [H, smul_eq_mul, hN]
-    ring
-  have hNΔi : Integrable fun a ↦ Δ (φ : ℂ → ℝ) a * planarNewtonianKernel (a - w) +
-      (2 * Real.pi)⁻¹ * Real.log ρ * Δ (φ : ℂ → ℝ) a := hNi.add (hΔi.const_mul _)
-  rw [integral_congr_ae hsplit, integral_add hHi hNΔi,
-    hH.integral_laplacian_smul_eq_zero φ, integral_add hNi (hΔi.const_mul _), integral_const_mul,
-    integral_laplacian_mul_planarNewtonianKernel_sub hφ φ.hasCompactSupport w,
-    integral_laplacian_eq_zero_of_hasCompactSupport hφ φ.hasCompactSupport]
-  ring
 
 variable {g : ℂ → ℝ}
 

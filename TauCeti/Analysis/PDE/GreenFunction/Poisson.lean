@@ -143,7 +143,7 @@ negative Poisson kernel divided by `2πR`. -/
     (hR : 0 < R) (ha : ‖a - c‖ < R) (hz : ‖z - c‖ = R) :
     (fderiv ℝ (planarGreenKernelDisk c R a) z) ((R : ℂ)⁻¹ * (z - c)) =
       -(poissonKernel c a z) / (2 * Real.pi * R) := by
-  have hdiff := differentiableAt_planarGreenKernelDisk_boundary ha hz
+  have hdiff := differentiableAt_planarGreenKernelDisk ha.le hz.le fun h ↦ ha.ne (h ▸ hz)
   have hcz : c + (1 : ℝ) • (z - c) = z := by
     simp only [one_smul]
     abel
