@@ -26,8 +26,9 @@ that one of the following mutually exclusive cases holds:
 * `ρ_J = ρ_G = 1`;
 * `1 < ρ_J < ρ_G`.
 
-So the two iterations converge or diverge together, and when the Jacobi iteration converges the
-Gauss–Seidel iteration converges strictly faster. No irreducibility is assumed.
+So the two iterations converge or diverge together. When `0 < ρ_J < 1` the Gauss–Seidel iteration
+converges strictly faster than the Jacobi iteration, and when `ρ_J = 0` both spectral radii vanish.
+No irreducibility is assumed.
 
 The Jacobi matrix `B` of such an `A` is entrywise nonnegative with zero diagonal, and the
 Gauss–Seidel matrix is `(1 - L)⁻¹ * U`, where `L` and `U` are the strictly lower and the strictly
@@ -84,37 +85,26 @@ scaling bounds `φ` above and below by multiples of `r` in every case.
 
 public section
 
-open Finset
-
 namespace Matrix
 
 variable {ι : Type*} [Fintype ι] [LinearOrder ι]
 
 section Scaling
 
-/-- The position `#{j | j < i}` of an index in the increasing enumeration of `ι`. -/
-private def position (i : ι) : ℕ := #{j | j < i}
-
-private theorem position_lt_position {i j : ι} (h : j < i) : position j < position i := by
-  refine card_lt_card ⟨fun k hk ↦ ?_, fun hsub ↦ ?_⟩
-  · simp only [mem_filter, mem_univ, true_and] at hk ⊢
-    exact hk.trans h
-  · simpa using hsub (by simpa using h : j ∈ ({k | k < i} : Finset ι))
-
-private theorem position_lt_card (i : ι) : position i < Fintype.card ι := by
-  refine card_lt_card ⟨subset_univ _, fun hsub ↦ ?_⟩
-  simpa using hsub (mem_univ i)
-
 /-- Comparison of `α • L + β • U` with `α' • L + β' • U` after conjugation by the diagonal matrix
-with entries `s ^ position i`, where `L` and `U` are the strictly lower and upper triangular parts
-of a nonnegative matrix. -/
+with entries `s ^ k`, where `k` is the position of the index in the increasing enumeration
+`Fintype.orderIsoFinOfCardEq` of `ι`, and `L` and `U` are the strictly lower and upper triangular
+parts of a nonnegative matrix. -/
 private theorem spectralRadius_smul_add_smul_le {B : Matrix ι ι ℝ} (hB : ∀ i j, 0 ≤ B i j)
     {s α β α' β' : ℝ} (hs : 0 < s) (hα : 0 ≤ α) (hβ : 0 ≤ β)
-    (hL : ∀ i j : ι, j < i → α * s ^ position j ≤ α' * s ^ position i)
-    (hU : ∀ i j : ι, i < j → β * s ^ position j ≤ β' * s ^ position i) :
+    (hL : ∀ i j : ι, j < i → α * s ^ ((Fintype.orderIsoFinOfCardEq ι rfl).symm j : ℕ) ≤
+      α' * s ^ ((Fintype.orderIsoFinOfCardEq ι rfl).symm i : ℕ))
+    (hU : ∀ i j : ι, i < j → β * s ^ ((Fintype.orderIsoFinOfCardEq ι rfl).symm j : ℕ) ≤
+      β' * s ^ ((Fintype.orderIsoFinOfCardEq ι rfl).symm i : ℕ)) :
     spectralRadius ℂ ((α • strictLowerPart B + β • strictUpperPart B).map ((↑) : ℝ → ℂ)) ≤
       spectralRadius ℂ ((α' • strictLowerPart B + β' • strictUpperPart B).map ((↑) : ℝ → ℂ)) := by
-  refine spectralRadius_le_spectralRadius_of_norm_mul_le (d := fun i ↦ s ^ position i)
+  refine spectralRadius_le_spectralRadius_of_norm_mul_le
+    (d := fun i ↦ s ^ ((Fintype.orderIsoFinOfCardEq ι rfl).symm i : ℕ))
     (fun i ↦ pow_pos hs _) fun i j ↦ ?_
   simp only [map_apply, Complex.norm_real, Real.norm_eq_abs, Matrix.add_apply, Matrix.smul_apply,
     strictLowerPart_apply, strictUpperPart_apply, smul_eq_mul]
@@ -135,17 +125,18 @@ private theorem spectralRadius_smul_add_smul_le_div_mul_pow {B : Matrix ι ι �
       spectralRadius ℂ (((α / t) • strictLowerPart B +
         (β * t ^ Fintype.card ι) • strictUpperPart B).map ((↑) : ℝ → ℂ)) := by
   have ht0 : 0 < t := one_pos.trans_le ht
+  set e := (Fintype.orderIsoFinOfCardEq ι rfl).symm
   refine spectralRadius_smul_add_smul_le hB ht0 hα hβ (fun i j h ↦ ?_) fun i j _ ↦ ?_
-  · -- `t ^ position j * t ≤ t ^ position i`, as `position j < position i`.
-    have hp : t ^ position j * t ≤ t ^ position i := by
+  · -- `t ^ e j * t ≤ t ^ e i`, as `e j < e i`.
+    have hp : t ^ (e j : ℕ) * t ≤ t ^ (e i : ℕ) := by
       rw [← pow_succ]
-      exact pow_le_pow_right₀ ht (position_lt_position h)
+      exact pow_le_pow_right₀ ht (e.strictMono h)
     rw [div_mul_eq_mul_div, le_div_iff₀ ht0, mul_assoc]
     exact mul_le_mul_of_nonneg_left hp hα
-  · -- `t ^ position j ≤ t ^ n * t ^ position i`, as `position j < n`.
-    have hp : t ^ position j ≤ t ^ Fintype.card ι * t ^ position i := by
+  · -- `t ^ e j ≤ t ^ n * t ^ e i`, as `e j < n`.
+    have hp : t ^ (e j : ℕ) ≤ t ^ Fintype.card ι * t ^ (e i : ℕ) := by
       rw [← pow_add]
-      exact pow_le_pow_right₀ ht ((position_lt_card j).le.trans (Nat.le_add_right _ _))
+      exact pow_le_pow_right₀ ht ((e j).isLt.le.trans (Nat.le_add_right _ _))
     rw [mul_assoc]
     exact mul_le_mul_of_nonneg_left hp hβ
 
@@ -159,21 +150,22 @@ private theorem spectralRadius_smul_add_smul_le_mul_pow_div {B : Matrix ι ι �
   have ht0 : 0 < t := one_pos.trans_le ht
   have hs0 : 0 < t⁻¹ := inv_pos.2 ht0
   have hs1 : t⁻¹ ≤ 1 := inv_le_one_of_one_le₀ ht
+  set e := (Fintype.orderIsoFinOfCardEq ι rfl).symm
   refine spectralRadius_smul_add_smul_le hB hs0 hα hβ (fun i j _ ↦ ?_) fun i j h ↦ ?_
-  · -- `t⁻¹ ^ position j ≤ 1 ≤ t ^ n * t⁻¹ ^ position i`, as `position i < n`.
-    have hp : t⁻¹ ^ position j ≤ t ^ Fintype.card ι * t⁻¹ ^ position i := by
-      calc t⁻¹ ^ position j ≤ 1 := pow_le_one₀ hs0.le hs1
+  · -- `t⁻¹ ^ e j ≤ 1 ≤ t ^ n * t⁻¹ ^ e i`, as `e i < n`.
+    have hp : t⁻¹ ^ (e j : ℕ) ≤ t ^ Fintype.card ι * t⁻¹ ^ (e i : ℕ) := by
+      calc t⁻¹ ^ (e j : ℕ) ≤ 1 := pow_le_one₀ hs0.le hs1
         _ = t ^ Fintype.card ι * t⁻¹ ^ Fintype.card ι := by
           rw [inv_pow, mul_inv_cancel₀ (pow_pos ht0 _).ne']
-        _ ≤ t ^ Fintype.card ι * t⁻¹ ^ position i :=
-          mul_le_mul_of_nonneg_left (pow_le_pow_of_le_one hs0.le hs1 (position_lt_card i).le)
+        _ ≤ t ^ Fintype.card ι * t⁻¹ ^ (e i : ℕ) :=
+          mul_le_mul_of_nonneg_left (pow_le_pow_of_le_one hs0.le hs1 (e i).isLt.le)
             (pow_nonneg ht0.le _)
     rw [mul_assoc]
     exact mul_le_mul_of_nonneg_left hp hα
-  · -- `t⁻¹ ^ position j ≤ t⁻¹ ^ position i * t⁻¹`, as `position i < position j`.
-    have hp : t⁻¹ ^ position j ≤ t⁻¹ * t⁻¹ ^ position i := by
+  · -- `t⁻¹ ^ e j ≤ t⁻¹ * t⁻¹ ^ e i`, as `e i < e j`.
+    have hp : t⁻¹ ^ (e j : ℕ) ≤ t⁻¹ * t⁻¹ ^ (e i : ℕ) := by
       rw [← pow_succ']
-      exact pow_le_pow_of_le_one hs0.le hs1 (position_lt_position h)
+      exact pow_le_pow_of_le_one hs0.le hs1 (e.strictMono h)
     rw [div_eq_mul_inv, mul_assoc]
     exact mul_le_mul_of_nonneg_left hp hβ
 
@@ -276,21 +268,6 @@ private theorem spectralRadius_smul_add_smul_le_ofReal_mul (hB : ∀ i j, 0 ≤ 
     _ = _ := by
         rw [hmap, spectralRadius_smul, ← ofReal_norm, Complex.norm_real, Real.norm_of_nonneg hc]
 
-omit [LinearOrder ι] in
-/-- A nonnegative matrix whose spectral radius is positive has a real positive spectral radius
-`r` and the size `n ≠ 0`. -/
-private theorem exists_spectralRadius_eq_ofReal (hB : ∀ i j, 0 ≤ B i j)
-    (hr : 0 < spectralRadius ℂ (B.map ((↑) : ℝ → ℂ))) :
-    ∃ r : ℝ, 0 < r ∧ spectralRadius ℂ (B.map ((↑) : ℝ → ℂ)) = ENNReal.ofReal r ∧
-      Fintype.card ι ≠ 0 := by
-  have : Nonempty ι := by
-    by_contra hι
-    rw [not_nonempty_iff] at hι
-    simp [spectralRadius_of_subsingleton] at hr
-  obtain ⟨r, -, hρ, -⟩ := exists_mulVec_eq_smul_of_nonneg hB
-  rw [hρ] at hr
-  exact ⟨r, ENNReal.ofReal_pos.1 hr, hρ, Fintype.card_ne_zero⟩
-
 /-- If `B ≥ 0` has spectral radius `0`, then `(1 - L)⁻¹ * U` has spectral radius `0`, where `L` and
 `U` are the strictly lower and upper triangular parts of `B`. -/
 theorem spectralRadius_inv_one_sub_strictLowerPart_mul_eq_zero (hB : ∀ i j, 0 ≤ B i j)
@@ -315,7 +292,7 @@ spectral radius, where `L` and `U` are the strictly lower and upper triangular p
 theorem spectralRadius_inv_one_sub_strictLowerPart_mul_pos (hB : ∀ i j, 0 ≤ B i j)
     (hdiag : ∀ i, B i i = 0) (hr : 0 < spectralRadius ℂ (B.map ((↑) : ℝ → ℂ))) :
     0 < spectralRadius ℂ (((1 - strictLowerPart B)⁻¹ * strictUpperPart B).map ((↑) : ℝ → ℂ)) := by
-  obtain ⟨r, hrpos, hρ, -⟩ := exists_spectralRadius_eq_ofReal hB hr
+  obtain ⟨r, hrpos, hρ, -⟩ := exists_mulVec_eq_smul_of_nonneg_of_spectralRadius_pos hB hr
   -- With `t = max 1 r⁻¹` and `σ = (t ^ (n + 1))⁻¹`, the spectral radius of `L + σ⁻¹ • U` is at
   -- least `t r ≥ 1`, so that of `(1 - L)⁻¹ * U` is at least `σ`.
   set n := Fintype.card ι
@@ -342,7 +319,7 @@ theorem spectralRadius_inv_one_sub_strictLowerPart_mul_lt_spectralRadius (hB : �
     (hr1 : spectralRadius ℂ (B.map ((↑) : ℝ → ℂ)) < 1) :
     spectralRadius ℂ (((1 - strictLowerPart B)⁻¹ * strictUpperPart B).map ((↑) : ℝ → ℂ)) <
       spectralRadius ℂ (B.map ((↑) : ℝ → ℂ)) := by
-  obtain ⟨r, hrpos, hρ, -⟩ := exists_spectralRadius_eq_ofReal hB hr
+  obtain ⟨r, hrpos, hρ, -⟩ := exists_mulVec_eq_smul_of_nonneg_of_spectralRadius_pos hB hr
   rw [hρ, ENNReal.ofReal_lt_one] at hr1
   -- With `t ^ (n + 1) = r⁻¹`, the spectral radius of `L + r⁻¹ • U` is at most `t ^ n r = t⁻¹ < 1`.
   set n := Fintype.card ι
@@ -369,7 +346,6 @@ and `U` are the strictly lower and upper triangular parts of `B`. -/
 theorem spectralRadius_inv_one_sub_strictLowerPart_mul_eq_one (hB : ∀ i j, 0 ≤ B i j)
     (hdiag : ∀ i, B i i = 0) (hr : spectralRadius ℂ (B.map ((↑) : ℝ → ℂ)) = 1) :
     spectralRadius ℂ (((1 - strictLowerPart B)⁻¹ * strictUpperPart B).map ((↑) : ℝ → ℂ)) = 1 := by
-  obtain ⟨-, -, -, hn⟩ := exists_spectralRadius_eq_ofReal hB (hr ▸ zero_lt_one)
   set n := Fintype.card ι
   refine le_antisymm ?_ ?_
   · -- For `σ = t ^ (n + 1) > 1`, the spectral radius of `L + σ⁻¹ • U` is at most `t⁻¹ < 1`.
@@ -403,7 +379,10 @@ theorem spectralRadius_lt_spectralRadius_inv_one_sub_strictLowerPart_mul (hB : �
     (hdiag : ∀ i, B i i = 0) (hr1 : 1 < spectralRadius ℂ (B.map ((↑) : ℝ → ℂ))) :
     spectralRadius ℂ (B.map ((↑) : ℝ → ℂ)) <
       spectralRadius ℂ (((1 - strictLowerPart B)⁻¹ * strictUpperPart B).map ((↑) : ℝ → ℂ)) := by
-  obtain ⟨r, hrpos, hρ, hn⟩ := exists_spectralRadius_eq_ofReal hB (zero_lt_one.trans hr1)
+  obtain ⟨r, hrpos, hρ, v, -, hv, -⟩ :=
+    exists_mulVec_eq_smul_of_nonneg_of_spectralRadius_pos hB (zero_lt_one.trans hr1)
+  obtain ⟨j, -⟩ := Function.ne_iff.1 hv
+  have hn : Fintype.card ι ≠ 0 := (Fintype.card_pos_iff.2 ⟨j⟩).ne'
   rw [hρ, ENNReal.one_lt_ofReal] at hr1
   rw [hρ]
   -- With `t ^ n = r` and `σ = t ^ (n + 1)`, the spectral radius of `L + σ⁻¹ • U` is at least
