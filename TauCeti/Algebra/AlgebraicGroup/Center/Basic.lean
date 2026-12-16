@@ -5,6 +5,7 @@ Authors: Codex
 -/
 module
 
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Representability
 import TauCeti.Algebra.TensorProduct.MapLinear
 import TauCeti.LinearAlgebra.TensorProduct.Basis
@@ -177,14 +178,14 @@ theorem mem_centerDefiningIdeal_iff (H : _root_.CommHopfAlgCat.{v} k) [Module.Pr
     exact (mem_quotientPointsSubgroup_iff H (centerDefiningIdeal H) A g).1
       ((mem_centerPointsSubgroup_iff H A g).2 hg) x hx
   · intro h
-    -- The quotient map is the universal point of the center.
-    let A : CommAlgCat.{v} k := CommAlgCat.of k (H ⧸ (centerDefiningIdeal H).toIdeal)
-    let q : HopfAlgebra.points (R := k) (H := H) A :=
-      toConv (Ideal.Quotient.mkₐ k (centerDefiningIdeal H).toIdeal)
-    have hq : HopfAlgebra.IsCentralPoint q := by
-      rw [← mem_centerPointsSubgroup_iff, mem_quotientPointsSubgroup_iff]
-      exact fun y hy ↦ Ideal.Quotient.eq_zero_iff_mem.mpr (HopfIdeal.mem_toIdeal.mpr hy)
-    exact HopfIdeal.mem_toIdeal.mp (Ideal.Quotient.eq_zero_iff_mem.mp (h A q hq))
+    -- The image of the identity point of the quotient is the universal point of the center.
+    let A : CommAlgCat.{v} k := CommAlgCat.of k (centerCoordinateHopfAlgebra H)
+    let q := toConv (AlgHom.id k (centerCoordinateHopfAlgebra H))
+    have hz := h A _ ((mem_centerPointsSubgroup_iff H A _).1
+      (quotientPointsHom_mem_quotientPointsSubgroup H (centerDefiningIdeal H) A q))
+    rw [quotientPointsHom_apply_apply, ofConv_toConv, AlgHom.id_apply,
+      Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem] at hz
+    exact HopfIdeal.mem_toIdeal.mp hz
 
 /-- The Hopf ideal defining the center is central. -/
 theorem isCentral_centerDefiningIdeal (H : _root_.CommHopfAlgCat.{v} k) [Module.Projective k H] :
@@ -200,15 +201,10 @@ theorem centerDefiningIdeal_le_iff (H : _root_.CommHopfAlgCat.{v} k) [Module.Pro
   constructor
   · intro h
     exact (isCentral_centerDefiningIdeal H).mono h
-  · intro hI x hx
-    let A : CommAlgCat.{v} k := CommAlgCat.of k (H ⧸ I.toIdeal)
-    let q : HopfAlgebra.points (R := k) (H := H) A := toConv (Ideal.Quotient.mkₐ k I.toIdeal)
-    have hqmem : q ∈ quotientPointsSubgroup H I A := by
-      rw [mem_quotientPointsSubgroup_iff]
-      exact fun y hy ↦ Ideal.Quotient.eq_zero_iff_mem.mpr (HopfIdeal.mem_toIdeal.mpr hy)
-    exact HopfIdeal.mem_toIdeal.mp <| Ideal.Quotient.eq_zero_iff_mem.mp <|
-      (mem_centerDefiningIdeal_iff H).1 hx A q
-        (isCentralPoint_of_mem_quotientPointsSubgroup H I hI A hqmem)
+  · intro hI
+    exact ((centerDefiningIdeal H).le_iff_forall_quotientPointsSubgroup_le I).mpr fun A g hg ↦
+      (mem_centerPointsSubgroup_iff H A g).2
+        (isCentralPoint_of_mem_quotientPointsSubgroup H I hI A hg)
 
 /-- The center is the whole group exactly when the coordinate Hopf algebra is cocommutative. -/
 @[simp]
