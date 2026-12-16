@@ -47,6 +47,9 @@ although its multiplier is `-1`. In genus one the multiplier is the determinant,
 * `TauCeti.GSpPos.eq_GLPos`: in genus one, `GSp⁺(2, R) = GL⁺(2, R)`.
 * `TauCeti.GSpPos.multiplier_pos` and `TauCeti.GSpPos.ker_multiplier`: the multiplier is
   positive, and its kernel is the symplectic group.
+* `TauCeti.GSpPos.multiplier_eq_det_reindex` and `TauCeti.GSpPos.det_reindex_pos`: in genus one
+  the multiplier of `γ ∈ GSp⁺(2, R)` is the determinant of `γ` read as a `2 × 2` matrix, which is
+  therefore positive.
 
 ## References
 
@@ -177,6 +180,21 @@ theorem multiplier_inclusion (γ : GLSymplectic l R) :
   (mem_GLSymplectic_iff _).1 γ.property
 
 end Multiplier
+
+/-- **In genus one the multiplier is the determinant**: the multiplier `μ(γ)` of
+`γ ∈ GSp⁺(2, R)` is the determinant of `γ` read as a `2 × 2` matrix. -/
+theorem multiplier_eq_det_reindex (γ : GSpPos (Fin 1) R) :
+    (multiplier (Fin 1) R γ : R) =
+      (GeneralLinearGroup.reindex (n := Fin 2) R finSumFinEquiv (γ : GL (Fin 1 ⊕ Fin 1) R) :
+        Matrix (Fin 2) (Fin 2) R).det := by
+  rw [multiplier_apply, GSp.multiplier_eq_det, GeneralLinearGroup.val_det_apply]
+  simp
+
+/-- **In genus one a positive similitude has positive determinant**, read as a `2 × 2` matrix. -/
+theorem det_reindex_pos (γ : GSpPos (Fin 1) R) :
+    0 < (GeneralLinearGroup.reindex (n := Fin 2) R finSumFinEquiv (γ : GL (Fin 1 ⊕ Fin 1) R) :
+      Matrix (Fin 2) (Fin 2) R).det :=
+  multiplier_eq_det_reindex γ ▸ multiplier_pos γ
 
 end GSpPos
 

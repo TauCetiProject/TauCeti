@@ -25,9 +25,6 @@ classical counterpart through these lemmas.
 
 ## Main results
 
-* `TauCeti.GSpPos.multiplier_eq_det_reindex` and `TauCeti.GSpPos.det_reindex_pos`: in genus one
-  the multiplier of `γ ∈ GSp⁺_2(ℝ)` is the determinant of `γ` read as a `2 × 2` matrix, which is
-  therefore positive.
 * `TauCeti.det_siegelFactor_eq_denom`: in genus one, `det (C Ω + D)` is `c τ + d`.
 * `TauCeti.siegelAction_apply_eq_num_div_denom`: in genus one, the entry of `M · Ω` is
   `(a τ + b) / (c τ + d)`.
@@ -41,21 +38,6 @@ public section
 open Matrix UpperHalfPlane
 
 namespace TauCeti
-
-/-- **In genus one the multiplier is the determinant**: the multiplier `μ(γ)` of
-`γ ∈ GSp⁺_2(ℝ)` is the determinant of `γ` read as a `2 × 2` matrix. -/
-theorem GSpPos.multiplier_eq_det_reindex (γ : GSpPos (Fin 1) ℝ) :
-    (GSpPos.multiplier (Fin 1) ℝ γ : ℝ) =
-      (GeneralLinearGroup.reindex (n := Fin 2) ℝ finSumFinEquiv (γ : GL (Fin 1 ⊕ Fin 1) ℝ) :
-        Matrix (Fin 2) (Fin 2) ℝ).det := by
-  rw [GSpPos.multiplier_apply, GSp.multiplier_eq_det, GeneralLinearGroup.val_det_apply]
-  simp
-
-/-- **In genus one a positive similitude has positive determinant**, read as a `2 × 2` matrix. -/
-theorem GSpPos.det_reindex_pos (γ : GSpPos (Fin 1) ℝ) :
-    0 < (GeneralLinearGroup.reindex (n := Fin 2) ℝ finSumFinEquiv (γ : GL (Fin 1 ⊕ Fin 1) ℝ) :
-      Matrix (Fin 2) (Fin 2) ℝ).det :=
-  GSpPos.multiplier_eq_det_reindex γ ▸ GSpPos.multiplier_pos γ
 
 /-- **The genus-one automorphy factor is `c τ + d`**: for a real block matrix
 `M = [[a, b], [c, d]]`, `det (C Ω + D) = c Ω₀₀ + d`, Mathlib's `UpperHalfPlane.denom` of `M` read
