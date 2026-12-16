@@ -70,7 +70,8 @@ private theorem negDivisorTwist_chart (x : X) (l : List X) :
     simp only [mem_signedPointTwistCore_trivializationAt_baseSet, mem_signedPointTwistCore_baseSet,
       signedPointTwistCore_indexAt] at hzL ⊢
     refine ⟨⟨hzE, hzL.2⟩, fun v c ↦ ?_⟩
-    rw [signedPointTwistCore_trivializationAt_smul hzE, negPointTwistCore_chart _ hzL.1,
+    rw [signedPointTwistCore_trivializationAt_smul hzE,
+      VectorBundleCore.negPointTwistCore_chart _ hzL.1,
       divisorCore_nil_trivializationAt_snd, smul_eq_mul]
   | cons y l ih =>
     simp only [List.cons_append, List.map_cons, divisorCore_cons, iteratedNegPointTwistCore_cons,
@@ -80,7 +81,8 @@ private theorem negDivisorTwist_chart (x : X) (l : List X) :
       signedPointTwistCore_indexAt] at hzL ⊢
     obtain ⟨hzT, h⟩ := ih hzE hzL.1
     refine ⟨⟨hzT, hzL.2⟩, fun v c ↦ ?_⟩
-    rw [negPointTwistCore_chart _ hzT, negPointTwistCore_chart _ hzL.1, h]
+    rw [VectorBundleCore.negPointTwistCore_chart _ hzT,
+      VectorBundleCore.negPointTwistCore_chart _ hzL.1, h]
     exact smul_smul _ _ _
 
 variable (F E) in
@@ -126,7 +128,8 @@ def negDivisorTwistSectionEquiv {n : ℕ∞ω} :
     LinearEquiv.coe_toContinuousLinearEquivOfIsModuleTopology] using hi
 
 /-- The section comparison applies the fibrewise tensor identification at each point. -/
-@[simp] theorem negDivisorTwistSectionEquiv_apply {n : ℕ∞ω}
+@[simp] theorem _root_.ContMDiffSection.negDivisorTwistSectionEquiv_apply
+    {n : ℕ∞ω}
     (s : Cₛ^n⟮𝓘(ℂ); PF, Tens (l ++ [x])⟯) (z : X) :
     negDivisorTwistSectionEquiv F E x l s z = signedPointTwistTensorEquiv F E x false z (s z) := by
   rw [negDivisorTwistSectionEquiv, ContMDiffSection.mapEquiv_apply]
@@ -134,7 +137,8 @@ def negDivisorTwistSectionEquiv {n : ℕ∞ω} :
   rfl
 
 /-- The inverse section comparison applies the inverse fibre identification at each point. -/
-@[simp] theorem negDivisorTwistSectionEquiv_symm_apply {n : ℕ∞ω}
+@[simp] theorem _root_.ContMDiffSection.negDivisorTwistSectionEquiv_symm_apply
+    {n : ℕ∞ω}
     (s : Cₛ^n⟮𝓘(ℂ); F, (Tw x l).Fiber⟯) (z : X) :
     (negDivisorTwistSectionEquiv F E x l).symm s z =
       (signedPointTwistTensorEquiv F E x false z).symm (s z) := by
@@ -153,7 +157,8 @@ def negDivisorTwistVanishingEquiv [DecidableEq X] :
       (LinearEquiv.ofEq _ _ (range_iteratedNegPointTwistInclusion_eq_vanishingSubmodule F E x l))
 
 /-- Forgetting the vanishing condition gives the inclusion of the iterated twist. -/
-@[simp] theorem coe_negDivisorTwistVanishingEquiv_apply [DecidableEq X]
+@[simp] theorem _root_.ContMDiffSection.coe_negDivisorTwistVanishingEquiv_apply
+    [DecidableEq X]
     (s : Cₛ^ω⟮𝓘(ℂ); PF, Tens (l ++ [x])⟯) :
     (negDivisorTwistVanishingEquiv F E x l s : Cₛ^ω⟮𝓘(ℂ); F, E⟯) =
       iteratedNegPointTwistInclusion F E x l (negDivisorTwistSectionEquiv F E x l s) := by

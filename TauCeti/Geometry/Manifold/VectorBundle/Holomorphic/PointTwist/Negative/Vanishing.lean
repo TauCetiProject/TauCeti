@@ -21,7 +21,7 @@ open scoped ContDiff Manifold
 
 namespace TauCeti
 
-variable {X : Type} [TopologicalSpace X] [ChartedSpace ℂ X]
+variable {X : Type*} [TopologicalSpace X] [ChartedSpace ℂ X]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
   {E : X → Type*} [TopologicalSpace (TotalSpace F E)] [∀ z, TopologicalSpace (E z)]
   [FiberBundle F E] [∀ z, AddCommGroup (E z)] [∀ z, Module ℂ (E z)] [VectorBundle ℂ F E]

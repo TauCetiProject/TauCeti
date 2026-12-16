@@ -735,7 +735,8 @@ theorem signedPointTwistCore_trivializationAt_smul {x a z : X} {s : Bool}
 
 open Classical in
 /-- The negative twist of a core multiplies its chart by the negative twist factor. -/
-theorem negPointTwistCore_chart {ι : Type*} (Z : VectorBundleCore ℂ X F ι)
+theorem _root_.VectorBundleCore.negPointTwistCore_chart {ι : Type*}
+    (Z : VectorBundleCore ℂ X F ι)
     {a z : X} (hz : z ∈ (trivializationAt F Z.Fiber a).baseSet) (y : X) (v : F) :
     (trivializationAt F (signedPointTwistCore F Z.Fiber y false).Fiber a ⟨z, v⟩).2 =
       signedPointTwistFactor y false (decide (z = y)) (decide (a = y)) z •
