@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.MoorePenrose
 public import Mathlib.Analysis.Matrix.Normed
-public import TauCeti.Analysis.Matrix.EuclideanLin.Projection
 import TauCeti.Analysis.Matrix.Frobenius
 
 /-!
@@ -43,8 +42,6 @@ inverse-Wishart matrix.
   and `Matrix.moorePenroseInverse_eq_inv`: it is involutive, commutes with the conjugate
   transpose, and is the inverse of an invertible square matrix.
 * `Matrix.moorePenroseInverse_conjTranspose_mul_self_mul_conjTranspose`: `A⁺ = (Aᴴ A)⁺ Aᴴ`.
-* `Matrix.mul_moorePenroseInverse_eq_rangeProj`: `A A⁺` is the orthogonal projector onto the
-  column space of `A`.
 * `Matrix.moorePenroseInverse_eq_conjTranspose_mul_inv` and
   `Matrix.moorePenroseInverse_eq_inv_mul_conjTranspose`: the full-row-rank and full-column-rank
   formulas.
@@ -205,21 +202,6 @@ theorem moorePenroseInverse_eq_inv_mul_conjTranspose {A : Matrix m n 𝕜} (h : 
       Matrix.mul_assoc]
   · rw [hL]
     exact isHermitian_one
-
-/-- `A A⁺` is the orthogonal projector `rangeProj A` onto the column space of `A`. -/
-theorem mul_moorePenroseInverse_eq_rangeProj (A : Matrix m n 𝕜) :
-    A * A.moorePenroseInverse = rangeProj A := by
-  obtain ⟨M, hM⟩ := exists_rangeProj_eq_mul A
-  -- `P = rangeProj A` and `Q = A A⁺` satisfy `P Q = Q` and `Q P = P`; with `Pᴴ = P` and
-  -- `Qᴴ = Q` the second equation gives `P Q = P`.
-  have hPQ : rangeProj A * (A * A.moorePenroseInverse) = A * A.moorePenroseInverse := by
-    rw [← Matrix.mul_assoc, rangeProj_mul_self]
-  have hQP : A * A.moorePenroseInverse * rangeProj A = rangeProj A := by
-    rw [hM, ← Matrix.mul_assoc, mul_moorePenroseInverse_mul_self]
-  have h := congrArg conjTranspose hQP
-  rw [conjTranspose_mul, conjTranspose_rangeProj,
-    (isHermitian_mul_moorePenroseInverse A).eq] at h
-  rw [← hPQ, h]
 
 open scoped Matrix.Norms.Frobenius in
 /-- When `A Aᴴ` is invertible, the squared Frobenius norm of the Moore–Penrose inverse of `A` is
