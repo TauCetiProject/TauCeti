@@ -81,13 +81,10 @@ theorem integralContinuousMap_apply (μ : VectorMeasure X 𝕜) (f : C(X, 𝕜))
 /-- The functional of a scalar measure `μ` on `C(X, 𝕜)` has norm at most `|μ|(X)`. -/
 theorem norm_integralContinuousMap_le (μ : VectorMeasure X 𝕜) :
     ‖μ.integralContinuousMap‖ ≤ μ.variation.real univ := by
-  apply μ.integralContinuousMap.opNorm_le_bound measureReal_nonneg
-  intro f
-  exact (μ.integralBoundedContinuousFunction.le_opNorm
-    (ContinuousMap.linearIsometryBoundedOfCompact X 𝕜 𝕜 f)).trans
-      (by
-        simpa using mul_le_mul_of_nonneg_right μ.norm_integralBoundedContinuousFunction_le
-          (norm_nonneg f))
+  exact (ContinuousLinearMap.opNorm_comp_linearIsometryEquiv
+    μ.integralBoundedContinuousFunction
+    (ContinuousMap.linearIsometryBoundedOfCompact X 𝕜 𝕜)).trans_le
+      μ.norm_integralBoundedContinuousFunction_le
 
 @[simp]
 theorem integralContinuousMap_zero : (0 : VectorMeasure X 𝕜).integralContinuousMap = 0 := by

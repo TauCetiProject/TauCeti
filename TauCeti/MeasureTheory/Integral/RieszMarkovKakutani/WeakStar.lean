@@ -7,8 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Integral.RieszMarkovKakutani.ZeroAtInfty
 public import TauCeti.MeasureTheory.VectorMeasure.WithDensity
-public import Mathlib.Analysis.Normed.Module.WeakDual
-import Mathlib.Topology.ClusterPt
+public import TauCeti.Analysis.Normed.Module.Dual.ClusterPt
 
 /-!
 # Weak-* limits of uniformly bounded scalar measures
@@ -28,7 +27,7 @@ for all continuous tests vanishing at infinity.
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces I*,
   Springer, 2016, Sections 5.2–5.3.
 
-The proof combines Mathlib's `WeakDual.isCompact_closedBall` with
+The proof combines `Ultrafilter.exists_tendsto_toWeakDual` with
 `StrongDual.exists_unique_vectorMeasure_zeroAtInfty`.
 -/
 
@@ -52,25 +51,14 @@ theorem exists_tendsto_integralZeroAtInfty_of_variation_le
       ν.variation.Regular ∧ ν.variation.real univ ≤ C ∧ l' ≤ l ∧ NeBot l' ∧
       ∀ f : C₀(X, 𝕜), Tendsto (fun i ↦ ∫ᵛ x, f x ∂[ContinuousLinearMap.mul ℝ 𝕜; μ i])
         l' (𝓝 (∫ᵛ x, f x ∂[ContinuousLinearMap.mul ℝ 𝕜; ν])) := by
-  let u : ι → WeakDual 𝕜 C₀(X, 𝕜) := fun i ↦ (μ i).integralZeroAtInfty.toWeakDual
-  have hball : ∀ᶠ i in l,
-      u i ∈ WeakDual.toStrongDual ⁻¹' Metric.closedBall (0 : StrongDual 𝕜 C₀(X, 𝕜)) C := by
-    filter_upwards [hC] with i hi
-    simpa only [Set.mem_preimage, u, StrongDual.toStrongDual_toWeakDual] using
-      (mem_closedBall_zero_iff (a := (μ i).integralZeroAtInfty)).mpr
-        ((μ i).norm_integralZeroAtInfty_le.trans hi)
-  obtain ⟨φ, hφ, hcluster⟩ := (WeakDual.isCompact_closedBall
-    (0 : StrongDual 𝕜 C₀(X, 𝕜)) C).exists_mapClusterPt_of_frequently hball.frequently
-  let l' := comap u (𝓝 φ) ⊓ l
-  have hl' : NeBot l' := neBot_inf_comap_iff_map'.mpr hcluster
-  have hlim : Tendsto u l' (𝓝 φ) := tendsto_comap.mono_left inf_le_left
-  obtain ⟨ν, ⟨hν, hnorm, htest⟩, -⟩ :=
-    φ.toStrongDual.exists_unique_vectorMeasure_zeroAtInfty
-  refine ⟨ν, l', hν, ?_, inf_le_right, hl', fun f ↦ ?_⟩
-  · rw [hnorm]
-    exact mem_closedBall_zero_iff.mp hφ
-  · simpa only [u, StrongDual.toWeakDual_apply, WeakDual.toStrongDual_apply,
-      integralZeroAtInfty_apply, htest f] using
+  obtain ⟨φ, hφ, hlim⟩ := (Ultrafilter.of l).exists_tendsto_toWeakDual
+    (fun i ↦ (μ i).integralZeroAtInfty)
+    ((hC.mono fun i hi ↦ (μ i).norm_integralZeroAtInfty_le.trans hi).filter_mono
+      (Ultrafilter.of_le l))
+  obtain ⟨ν, ⟨hν, hnorm, htest⟩, -⟩ := φ.exists_unique_vectorMeasure_zeroAtInfty
+  refine ⟨ν, Ultrafilter.of l, hν, ?_, Ultrafilter.of_le l, inferInstance, fun f ↦ ?_⟩
+  · exact hnorm.trans_le hφ
+  · simpa only [StrongDual.toWeakDual_apply, integralZeroAtInfty_apply, htest f] using
       (WeakDual.tendsto_iff_forall_eval_tendsto.mp hlim f)
 
 /-- Uniformly `L¹`-bounded integrable scalar kernels have a common limiting finite measure on
