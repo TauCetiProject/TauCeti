@@ -64,6 +64,8 @@ projections are right and left fibrations.
   cone point to the vertex `0`.
 * `SSet.join.exists_iso_stdSimplex`: a standard simplex over `Δ[1]` whose vertex `0` lies over `0`
   is the join of a standard simplex with an empty simplicial set or a standard simplex.
+* `SSet.join.exists_eq_comp_map`: a map from such a join `Δ[a] ⋆ Y` to `Δ[k] ⋆ L` over `Δ[1]` is
+  the join of an operator `⦋a⦌ ⟶ ⦋k⦌` with a map `Y ⟶ L`.
 * `SSet.join.preimage_unionJoin_horn_boundary`: `(Λ[n, i] ⋆ Δ[m]) ∪ (Δ[n] ⋆ ∂Δ[m])` corresponds to
   `Λ[n + m + 1, i]`, for `n ≠ 0`.
 * `SSet.join.preimage_unionJoin_boundary_horn`: `(∂Δ[n] ⋆ Δ[m]) ∪ (Δ[n] ⋆ Λ[m, j])` corresponds to
@@ -647,6 +649,15 @@ lemma exists_iso_stdSimplex {n : ℕ} (p : Δ[n] ⟶ Δ[1]) (hp : yonedaEquiv p 
     rw [stdSimplex.yonedaEquiv_eq_app_id, stdSimplex.const_app_apply]
     have := fun h' ↦ h ⟨j, Fin.eq_one_of_ne_zero _ h'⟩
     exact .symm (by simpa using this)
+
+/-- A simplex of `Δ[k] ⋆ L` whose domain is identified with `Δ[a] ⋆ Y` over `Δ[1]` is the join of
+an operator `⦋a⦌ ⟶ ⦋k⦌` with a map `Y ⟶ L`. -/
+lemma exists_eq_comp_map {n a k : ℕ} {Y L : SSet.{u}} {e : Δ[n] ≅ join Δ[a] Y}
+    {z : Δ[n] ⟶ join Δ[k] L} (h : e.hom ≫ π _ _ = z ≫ π _ _) :
+    ∃ (u : ⦋a⦌ ⟶ ⦋k⦌) (ρ : Y ⟶ L), z = e.hom ≫ map (stdSimplex.map u) ρ := by
+  obtain ⟨u, ρ, hu⟩ := exists_eq_map (F := e.inv ≫ z) (by simp [← h])
+  obtain ⟨u, rfl⟩ := stdSimplex.map_surjective u
+  exact ⟨u, ρ, by simp [← hu]⟩
 
 section joinVertex
 

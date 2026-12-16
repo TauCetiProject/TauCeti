@@ -227,12 +227,8 @@ theorem IsEquivalence.isTerminalVertex_iff [Quasicategory X] {f : Edge x y} (hf 
     slice.hasLiftingProperty_map_δ_one _ _ i
   have hy : (monomorphisms SSet.{u}).rlp (slice.map (stdSimplex.δ 0) (𝟙 X)
       (by rw [Category.comp_id, stdSimplex.δ_comp_yonedaEquiv_symm, f.tgt_eq]) :
-        slice (yonedaEquiv.symm f.edge) ⟶ slice (yonedaEquiv.symm y)) := by
-    have (q : Δ[0] ⟶ X) (hq : stdSimplex.δ 0 ≫ yonedaEquiv.symm f.edge ≫ 𝟙 X = q) :
-        (monomorphisms SSet.{u}).rlp (slice.map (stdSimplex.δ 0) (𝟙 X) hq) := by
-      obtain rfl : stdSimplex.δ 0 ≫ yonedaEquiv.symm f.edge = q := by simpa using hq
-      exact (isEquivalence_iff_rlp_slice_map f).1 hf
-    exact this _ _
+        slice (yonedaEquiv.symm f.edge) ⟶ slice (yonedaEquiv.symm y)) :=
+    (slice.map_mem_iff _ _ _).2 ((isEquivalence_iff_rlp_slice_map f).1 hf)
   rw [isTerminalVertex_iff_rlp_monomorphisms_π, isTerminalVertex_iff_rlp_monomorphisms_π]
   have h {v : X _⦋0⦌} {m : slice (yonedaEquiv.symm f.edge) ⟶ slice (yonedaEquiv.symm v)}
       (hm : (monomorphisms SSet.{u}).rlp m) (h : m ≫ slice.π _ = slice.π _) :

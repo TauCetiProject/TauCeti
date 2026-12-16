@@ -93,6 +93,20 @@ noncomputable abbrev comma.restrictEnd :
     slice (comma.cylinderDiagram i α b) ⟶ slice (comma.π i b ≫ F) :=
   slice.map ι₁ (𝟙 C) (by simp)
 
+/-- Restricting a cone over the cylinder to its initial end preserves the apex. -/
+-- Not `@[simp]`: `SSet.slice.comp_π` rewrites the left-hand side.
+@[reassoc]
+lemma comma.restrictStart_π :
+    comma.restrictStart i α b ≫ slice.π _ = slice.π (comma.cylinderDiagram i α b) := by
+  rw [comma.restrictStart, slice.map_π, Category.comp_id]
+
+/-- Restricting a cone over the cylinder to its final end preserves the apex. -/
+-- Not `@[simp]`: `SSet.slice.comp_π` rewrites the left-hand side.
+@[reassoc]
+lemma comma.restrictEnd_π :
+    comma.restrictEnd i α b ≫ slice.π _ = slice.π (comma.cylinderDiagram i α b) := by
+  rw [comma.restrictEnd, slice.map_π, Category.comp_id]
+
 end
 
 /-- A homotopy `α` from `i ≫ G` to `F` exhibits `G : B ⟶ C` as a (pointwise) *right Kan extension*
@@ -118,13 +132,9 @@ lemma isRightKanExtension_iff {α : Homotopy (i ≫ G) F} :
 /-- For a quasicategory `C`, the restriction of cones over the cylinder to its initial end is a
 trivial fibration. -/
 lemma comma.rlp_restrictStart [Quasicategory C] (α : Homotopy (i ≫ G) F) (b : B _⦋0⦌) :
-    (MorphismProperty.monomorphisms SSet.{u}).rlp (comma.restrictStart i α b) := by
-  have h (q : comma i b ⟶ C) (hq : ι₀ ≫ comma.cylinderDiagram i α b ≫ 𝟙 C = q) :
-      (MorphismProperty.monomorphisms SSet.{u}).rlp (slice.map ι₀ (𝟙 C) hq) := by
-    obtain rfl : ι₀ ≫ comma.cylinderDiagram i α b = q := by simpa using hq
-    exact slice.rlp_map_of_leftAnodyneExtensions (comma.cylinderDiagram i α b)
-      (leftAnodyneExtensions_ι₀ _)
-  exact h _ _
+    (MorphismProperty.monomorphisms SSet.{u}).rlp (comma.restrictStart i α b) :=
+  (slice.map_mem_iff _ _ _).2
+    (slice.rlp_map_of_leftAnodyneExtensions _ (leftAnodyneExtensions_ι₀ _))
 
 /-- For a quasicategory `C`, every cone over the initial end of the cylinder of the comma diagram
 extends to the cylinder. -/
@@ -177,8 +187,8 @@ theorem IsRightKanExtension.exists_edge_isEquivalence {G' : B ⟶ C}
   have hπ {G : B ⟶ C} (α : Homotopy (i ≫ G) F) (c : (slice (comma.cylinderDiagram i α b)) _⦋0⦌)
       (hc : (comma.restrictStart i α b).app _ c = comma.pointwiseCone i b G rfl) :
       (slice.π _).app _ ((comma.restrictEnd i α b).app _ c) = G.app _ b := by
-    rw [← comma.π_pointwiseCone i b G rfl, ← hc, ← NatTrans.comp_app_apply,
-      ← NatTrans.comp_app_apply, comma.restrictEnd, comma.restrictStart, slice.map_π, slice.map_π]
+    rw [← comma.π_pointwiseCone i b G rfl, ← hc]
+    simp only [← NatTrans.comp_app_apply, comma.restrictEnd_π, comma.restrictStart_π]
   obtain ⟨c, hc, hlim⟩ := hα b
   obtain ⟨c', hc', hlim'⟩ := hα' b
   obtain ⟨e⟩ := hlim'.nonempty_edge ((comma.restrictEnd i α b).app _ c)

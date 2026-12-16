@@ -40,13 +40,17 @@ def bump : {k : ℕ} → Fin k → (⦋k⦌ ⟶ ⦋k⦌)
   | 0, j => j.elim0
   | _ + 1, j => σ j ≫ δ j.castSucc
 
+/-- For `j : Fin (k + 1)`, `bump j` is the degeneracy `σ j` followed by the face `δ j.castSucc`. -/
+lemma bump_succ (j : Fin (k + 1)) : bump j = σ j ≫ δ j.castSucc := (rfl)
+
+/-- The operator `bump j` sends the vertex `j` to `j + 1` and fixes the other vertices. -/
+@[simp]
 lemma bump_apply (j : Fin k) (x : Fin (k + 1)) :
     bump j x = if x = j.castSucc then j.succ else x := by
   cases k with
   | zero => exact j.elim0
   | succ n =>
-    -- Evaluate the standard face and degeneracy on vertices.
-    change j.castSucc.succAbove (j.predAbove x) = _
+    rw [bump_succ, ConcreteCategory.comp_apply, σ_apply, δ_apply]
     split_ifs with h
     · subst x
       simp
@@ -68,13 +72,13 @@ lemma exists_bump_comp_eq (h : m < k) (v : ⦋k⦌ ⟶ ⦋m⦌) : ∃ j, bump j 
   have hv : ¬ Function.Injective v.toOrderHom := by
     intro hv
     have := Fintype.card_le_of_injective _ hv
-    simp at this
+    simp only [Fintype.card_fin] at this
     omega
   obtain ⟨j, v', rfl⟩ := eq_σ_comp_of_not_injective v hv
   exact ⟨j, by simp [bump, Category.assoc, δ_comp_σ_self_assoc]⟩
 
 /-- The operator `bump j` is idempotent. -/
-@[simp]
+@[reassoc (attr := simp)]
 lemma bump_comp_bump_self (j : Fin k) : bump j ≫ bump j = bump j := by
   cases k with
   | zero => exact j.elim0
@@ -83,10 +87,8 @@ lemma bump_comp_bump_self (j : Fin k) : bump j ≫ bump j = bump j := by
 /-- The relation between the operators raising two different vertices. -/
 lemma bump_comp_bump_comp_bump {j l : Fin k} (h : j < l) :
     bump l ≫ bump j ≫ bump l = bump j ≫ bump l := by
-  ext x : 3
-  -- unfold the composition in `SimplexCategory` to the composition of functions
-  change bump l (bump j (bump l x)) = bump l (bump j x)
-  simp only [bump_apply]
+  refine ConcreteCategory.hom_ext _ _ fun x ↦ ?_
+  simp only [ConcreteCategory.comp_apply, bump_apply]
   split_ifs <;> simp_all [Fin.ext_iff]; omega
 
 /-- The last vertex is fixed by `bump j`. -/

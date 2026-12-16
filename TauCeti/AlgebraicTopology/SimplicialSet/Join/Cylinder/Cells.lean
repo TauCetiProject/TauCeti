@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.SimplexCategory.Bump
 public import TauCeti.AlgebraicTopology.SimplicialSet.Join.Cylinder.Basic
+import TauCeti.CategoryTheory.Subfunctor.Image
 
 /-!
 # The cells of the join cylinder
@@ -42,7 +43,10 @@ endomorphisms of `link σ` induced by the operators `bump j` fixing `σ`.
   skeleton.
 * `SSet.joinCylinder.eq_of_cell_app_eq`: the cells are disjoint and injective outside the previous
   skeleton.
-* `SSet.joinCylinder.iSup_skel`: the skeleta exhaust the join cylinder.
+* `SSet.joinCylinder.skel_zero`, `SSet.joinCylinder.iSup_skel`: the skeleta start at `A` and
+  exhaust the join cylinder.
+* `SSet.joinCylinder.exists_skel_extension`: a map on `skel i k` extends to `skel i (k + 1)` as soon
+  as it extends compatibly to the cells of dimension `k`.
 
 ## References
 
@@ -180,6 +184,7 @@ lemma map_toComma_commaCone (θ : Δ[0] ⟶ K) {b : B _⦋0⦌} (h : θ ≫ σ =
   hom_ext_of_comp_π (by simp) (by simp) (by simp [link.toComma]) (by simp [link.toComma])
 
 /-- The restrictions of links to comma simplicial sets are compatible with the restriction maps. -/
+@[reassoc (attr := simp)]
 lemma link.map_comp_toComma (θ : Δ[0] ⟶ K') (φ : K' ⟶ K) (h : φ ≫ σ = σ') {b : B _⦋0⦌}
     (h' : θ ≫ σ' = const b) :
     link.map (i := i) φ h ≫ link.toComma θ h' =
@@ -242,9 +247,24 @@ lemma skel_mono : Monotone (skel i) := fun k l hkl n x hx ↦ by
 
 lemma range_inr_le_skel (k : ℕ) : Subcomplex.range (inr i) ≤ skel i k := le_sup_left
 
+variable (i) in
+/-- The part `skel i 0` of the join cylinder is `A`. -/
+lemma skel_zero : skel i 0 = Subcomplex.range (inr i) := by
+  refine le_antisymm (fun n x hx ↦ ?_) (range_inr_le_skel 0)
+  obtain hx | ⟨m, hm, -⟩ := (mem_skel_iff x).1 hx
+  · exact hx
+  · exact (Nat.not_lt_zero m hm).elim
+
 lemma range_cell_le_skel {m k : ℕ} (h : m < k) (σ : Δ[m] ⟶ B) :
     Subcomplex.range (cell i σ) ≤ skel i k :=
   fun _ _ hx ↦ (mem_skel_iff _).2 (.inr ⟨m, h, σ, hx⟩)
+
+/-- The comma cones lie in the positive skeleta. -/
+lemma range_commaCone_le_skel (b : B _⦋0⦌) {k : ℕ} (hk : 0 < k) :
+    Subcomplex.range (commaCone i b) ≤ skel i k := by
+  obtain ⟨ρ, hρ⟩ := exists_map_comp_cell_eq (F := commaCone i b) (by simp) rfl
+  rw [← hρ]
+  exact (Subfunctor.range_comp_le _ _).trans (range_cell_le_skel hk _)
 
 /-- A map to the cell of a `k`-simplex which is not surjective on the factor `Δ[k]` lands in
 `skel i k`. -/
@@ -278,15 +298,6 @@ lemma exists_presentation {n : ℕ} (x : Δ[n] ⟶ joinCylinder i) :
     have h₂ : yonedaEquiv (x ≫ π i) 0 ≤ yonedaEquiv (x ≫ π i) j :=
       stdSimplex.monotone_apply _ (Fin.zero_le _)
     exact le_antisymm (Fin.le_last _) (h₁ ▸ h₂)
-
-/-- A simplex of `Δ[k] ⋆ L` whose domain is decomposed as `Δ[a] ⋆ Y` over `Δ[1]` is a join of
-maps. -/
-private lemma exists_eq_comp_map {n a k : ℕ} {e : Δ[n] ≅ join Δ[a] Y} {z : Δ[n] ⟶ join Δ[k] L}
-    (h : e.hom ≫ join.π _ _ = z ≫ join.π _ _) :
-    ∃ (u : ⦋a⦌ ⟶ ⦋k⦌) (ρ : Y ⟶ L), z = e.hom ≫ join.map (stdSimplex.map u) ρ := by
-  obtain ⟨u, ρ, hu⟩ := join.exists_eq_map (F := e.inv ≫ z) (by simp [← h])
-  obtain ⟨u, rfl⟩ := stdSimplex.map_surjective u
-  exact ⟨u, ρ, by simp [← hu]⟩
 
 /-- An equality between simplices of two cells may be restricted along a section of the operator on
 the first factor. -/
@@ -339,7 +350,7 @@ lemma range_map_degeneratePart_comp_cell_le_skel {k : ℕ} {σ : Δ[k] ⟶ B} {j
     exists_presentation (z ≫ join.map (𝟙 _) (degeneratePart (i := i) σ).ι ≫ cell i σ)
   · rw [← hb]
     exact range_inr_le_skel _ _ ⟨yonedaEquiv b, (yonedaEquiv_comp _ _).symm⟩
-  obtain ⟨u, ρ, rfl⟩ := exists_eq_comp_map (e := e) (z := z) (by simpa using he)
+  obtain ⟨u, ρ, rfl⟩ := join.exists_eq_comp_map (e := e) (z := z) (by simpa using he)
   -- The part in the link lies in a single retract.
   obtain ⟨j, hj, w, hw⟩ : ∃ (j : Fin k) (hj : stdSimplex.map (SimplexCategory.bump j) ≫ σ = σ)
       (w : Y ⟶ link i σ),
@@ -381,8 +392,8 @@ lemma mem_range_or_of_cell_app_mem_skel {k : ℕ} {σ : Δ[k] ⟶ B} {n : Simple
   rw [← yonedaEquiv_comp, EmbeddingLike.apply_eq_iff_eq] at hz'
   obtain ⟨b, hb⟩ | ⟨a, Y, e, he, -⟩ := exists_presentation (z ≫ cell i σ)
   · exact .inl (hinr b hb)
-  obtain ⟨u', ρ', rfl⟩ := exists_eq_comp_map (e := e) (z := z') (by rw [he, ← hz']; simp)
-  obtain ⟨u, ρ, rfl⟩ := exists_eq_comp_map (e := e) (z := z) (by simpa using he)
+  obtain ⟨u', ρ', rfl⟩ := join.exists_eq_comp_map (e := e) (z := z') (by rw [he, ← hz']; simp)
+  obtain ⟨u, ρ, rfl⟩ := join.exists_eq_comp_map (e := e) (z := z) (by simpa using he)
   simp only [Category.assoc, Iso.cancel_iso_hom_left] at hz'
   by_cases hu : Function.Surjective u
   -- If `u` has a section, the simplex `σ` is degenerate and `ρ` is fixed by some `bump j`.
@@ -425,8 +436,8 @@ lemma eq_of_cell_app_eq {k : ℕ} {σ σ' : Δ[k] ⟶ B} {n : SimplexCategoryᵒ
   obtain ⟨b, hb⟩ | ⟨a, Y, e, he, -⟩ := exists_presentation (z ≫ cell i σ)
   · rw [← hb] at hz
     exact (hz (range_inr_le_skel _ _ ⟨yonedaEquiv b, (yonedaEquiv_comp _ _).symm⟩)).elim
-  obtain ⟨u, ρ, rfl⟩ := exists_eq_comp_map (e := e) (z := z) (by simpa using he)
-  obtain ⟨u', ρ', rfl⟩ := exists_eq_comp_map (e := e) (z := z') (by rw [he, h]; simp)
+  obtain ⟨u, ρ, rfl⟩ := join.exists_eq_comp_map (e := e) (z := z) (by simpa using he)
+  obtain ⟨u', ρ', rfl⟩ := join.exists_eq_comp_map (e := e) (z := z') (by rw [he, h]; simp)
   simp only [Category.assoc, Iso.cancel_iso_hom_left] at h hz
   have hsurj (τ : Δ[k] ⟶ B) (w : ⦋a⦌ ⟶ ⦋k⦌) (η : Y ⟶ link i τ)
       (hw : join.map (stdSimplex.map u) ρ ≫ cell i σ = join.map (stdSimplex.map w) η ≫ cell i τ) :
@@ -452,6 +463,53 @@ lemma eq_of_cell_app_eq {k : ℕ} {σ σ' : Δ[k] ⟶ B} {n : SimplexCategoryᵒ
     have := ConcreteCategory.congr_hom (hs hsu) (u x)
     exact (this.symm.trans (congrArg u' hx))
   rfl
+
+/-- A map on `skel i k` and compatible maps on the cells of dimension `k` glue to a map on
+`skel i (k + 1)`. -/
+lemma exists_skel_extension {C : SSet.{u}} {k : ℕ} (H : (skel i k : SSet) ⟶ C)
+    (ψ : ∀ σ : Δ[k] ⟶ B, join Δ[k] (link i σ) ⟶ C)
+    (hψ : ∀ σ n z (hz : (cell i σ).app n z ∈ (skel i k).obj n), (ψ σ).app n z = H.app n ⟨_, hz⟩) :
+    ∃ H' : (skel i (k + 1) : SSet) ⟶ C, Subfunctor.homOfLe (skel_mono k.le_succ) ≫ H' = H ∧
+      ∀ σ, Subfunctor.lift (cell i σ) (range_cell_le_skel k.lt_succ_self σ) ≫ H' = ψ σ := by
+  let Z : Option (Δ[k] ⟶ B) → SSet.{u} := fun o ↦ o.elim (skel i k) fun σ ↦ join Δ[k] (link i σ)
+  let f : ∀ o, Z o ⟶ joinCylinder i
+    | none => (skel i k).ι
+    | some σ => cell i σ
+  let g : ∀ o, Z o ⟶ C
+    | none => H
+    | some σ => ψ σ
+  obtain ⟨φ, hφ⟩ := Subfunctor.exists_desc_iSup_range f g fun o o' n z w hzw ↦ by
+    match o, o' with
+    | none, none => exact congrArg (H.app n) (Subtype.ext hzw)
+    | none, some σ =>
+      have hw : (cell i σ).app n w ∈ (skel i k).obj n := hzw ▸ z.property
+      exact (congrArg (H.app n) (Subtype.ext hzw)).trans (hψ σ n w hw).symm
+    | some σ, none =>
+      have hz : (cell i σ).app n z ∈ (skel i k).obj n := hzw ▸ w.property
+      exact (hψ σ n z hz).trans (congrArg (H.app n) (Subtype.ext hzw))
+    | some σ, some σ' =>
+      by_cases hz : (cell i σ).app n z ∈ (skel i k).obj n
+      · have hw : (cell i σ').app n w ∈ (skel i k).obj n := hzw ▸ hz
+        exact (hψ σ n z hz).trans ((congrArg (H.app n) (Subtype.ext hzw)).trans (hψ σ' n w hw).symm)
+      · have h := eq_of_cell_app_eq hzw hz
+        cases h
+        rfl
+  have hle : skel i (k + 1) ≤ ⨆ o, Subcomplex.range (f o) := fun n x hx ↦ by
+    rw [Subfunctor.iSup_obj, Set.mem_iUnion]
+    obtain hx | ⟨m, hm, σ, hσ⟩ := (mem_skel_iff x).1 hx
+    · exact ⟨none, ⟨x, range_inr_le_skel k _ hx⟩, rfl⟩
+    · obtain hm | rfl := Nat.lt_succ_iff_lt_or_eq.1 hm
+      · exact ⟨none, ⟨x, range_cell_le_skel hm σ _ hσ⟩, rfl⟩
+      · exact ⟨some σ, hσ⟩
+  refine ⟨Subfunctor.homOfLe hle ≫ φ, ?_, fun σ ↦ ?_⟩
+  · have hmap : Subfunctor.homOfLe (skel_mono k.le_succ) ≫ Subfunctor.homOfLe hle =
+        Subfunctor.lift (f none) (le_iSup (fun o ↦ Subcomplex.range (f o)) none) := by
+      apply (cancel_mono (Subfunctor.ι _)).1
+      simp only [Category.assoc, Subfunctor.homOfLe_ι]
+      exact (Subfunctor.lift_ι (f none) _).symm
+    exact (Category.assoc _ _ _).symm.trans ((congrArg (fun e ↦ e ≫ φ) hmap).trans (hφ none))
+  · rw [← Category.assoc, Subfunctor.lift_homOfLe]
+    exact hφ (some σ)
 
 variable (i) in
 /-- The skeleta exhaust the join cylinder. -/

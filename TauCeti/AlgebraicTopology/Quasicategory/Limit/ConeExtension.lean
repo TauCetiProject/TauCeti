@@ -12,6 +12,7 @@ import TauCeti.AlgebraicTopology.Quasicategory.RightFibration.Fiberwise
 import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.DeformationRetract
 import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence.TrivialFibration
 import TauCeti.CategoryTheory.Subfunctor.Basic
+import TauCeti.CategoryTheory.Subfunctor.Image
 import TauCeti.Order.SupClosed
 import TauCeti.CategoryTheory.MorphismProperty.LiftingProperty
 import TauCeti.CategoryTheory.Idempotents.FiniteFamily
@@ -70,9 +71,9 @@ the idempotent `r ≫ j` lies over `Q`. For a diagram `p : P ⟶ C` in a quasica
 of cones along `j` is a trivial fibration. -/
 lemma rlp_map_of_retraction_over {U : SSet.{u}} {t : P ⟶ Q} (ht : (monomorphisms SSet.{u}).rlp t)
     {j : U ⟶ P} {r : P ⟶ U} (hr : j ≫ r = 𝟙 U) (hrt : r ≫ j ≫ t = t) {p : P ⟶ C} {q : U ⟶ C}
-    (h : j ≫ p ≫ 𝟙 C = q) : (monomorphisms SSet.{u}).rlp (map j (𝟙 C) h) := by
-  obtain rfl : j ≫ p = q := by simpa using h
-  exact rlp_map_of_leftAnodyneExtensions p (leftAnodyneExtensions_of_retraction_over ht hr hrt)
+    (h : j ≫ p ≫ 𝟙 C = q) : (monomorphisms SSet.{u}).rlp (map j (𝟙 C) h) :=
+  (map_mem_iff _ _ h).2
+    (rlp_map_of_leftAnodyneExtensions p (leftAnodyneExtensions_of_retraction_over ht hr hrt))
 
 /-- If the restrictions of cones to the subcomplexes `V`, `W` and `V ⊓ W` are trivial fibrations,
 then so is the restriction of cones to `V ⊔ W`. -/

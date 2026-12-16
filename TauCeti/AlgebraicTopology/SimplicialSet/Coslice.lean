@@ -40,7 +40,8 @@ simplicial set on these edges.
 * `SSet.coslice.map i g h`: the map of coslices `C_{p/} ⟶ D_{q/}` induced by `i : L ⟶ K` and
   `g : C ⟶ D` with `i ≫ p ≫ g = q`, restricting along `i` and composing with `g`; it is functorial
   (`SSet.coslice.map_id`, `SSet.coslice.map_comp`), and depends only on the underlying maps
-  (`SSet.coslice.map_eq_map`, `SSet.coslice.map_comp_map_eq`).
+  (`SSet.coslice.map_eq_map`, `SSet.coslice.map_comp_map_eq`). The restriction to a diagram equal
+  to `i ≫ p` has the properties of the restriction to `i ≫ p` (`SSet.coslice.map_mem_iff`).
 * `SSet.coslice.restrictionMap i p σ`: for `p : X ⟶ S` and `σ : K ⟶ X`, the map
   `X_{σ/} ⟶ X_{i ≫ σ/} ×_{S_{i ≫ σ ≫ p/}} S_{σ ≫ p/}`, dual to `SSet.slice.restrictionMap`.
 * `SSet.coslice.pullbackConstHomEquiv x y`: maps to the fibre `{x} ×_C C_{y/}` are the maps
@@ -333,6 +334,15 @@ lemma objEquiv_map_app_coe {n : SimplexCategory} (i : L ⟶ K) (g : C ⟶ D) (h 
 @[simp]
 lemma map_id (h : 𝟙 K ≫ p ≫ 𝟙 C = p) : map (𝟙 K) (𝟙 C) h = 𝟙 (coslice p) :=
   hom_ext (by rw [← Category.id_comp (map _ _ h), homEquiv_comp_map_coe]; simp)
+
+/-- The restriction of cocones along `i` to a diagram `r` equal to `i ≫ p` is a copy of the
+restriction to `i ≫ p`, so the two have the same properties. -/
+lemma map_mem_iff (W : MorphismProperty SSet.{u}) (i : L ⟶ K) {r : L ⟶ C}
+    (h : i ≫ p ≫ 𝟙 C = r) :
+    W (map i (𝟙 C) h) ↔
+      W (map i (𝟙 C) (by rw [Category.comp_id]) : coslice p ⟶ coslice (i ≫ p)) := by
+  obtain rfl : i ≫ p = r := by simpa using h
+  rfl
 
 /-- Maps of coslices compose by composing the restrictions and the postcompositions. -/
 @[reassoc]

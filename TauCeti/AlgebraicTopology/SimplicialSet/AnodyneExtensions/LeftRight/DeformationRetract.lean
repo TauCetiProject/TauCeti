@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.Cylinder
 public import TauCeti.AlgebraicTopology.SimplicialSet.Subcomplex
 public import TauCeti.AlgebraicTopology.SimplicialSet.StdSimplex
 
-import TauCeti.CategoryTheory.Subfunctor.Basic
+import TauCeti.CategoryTheory.Subfunctor.Image
 
 /-!
 # Strong deformation retracts are left or right anodyne
@@ -112,7 +112,7 @@ theorem leftAnodyneExtensions_of_retraction_over {t : V ⟶ W} (ht : (monomorphi
     have : ι₀.app n v ∈ (⊥ : (V ⊗ Δ[1]).Subcomplex).obj n := by
       rw [← range_ι₀_inf_range_ι₁]
       exact ⟨⟨v, rfl⟩, ⟨w, h.symm⟩⟩
-    exact this
+    simp only [Subfunctor.bot_obj, Set.mem_empty_iff_false] at this
   obtain ⟨φ, hφ⟩ := Subfunctor.exists_desc_iSup_range f g fun o o' n z w hzw ↦ by
     -- Away from the start of the cylinder, `g` is the projection to `V`.
     have h₁ := congr((fst V Δ[1]).app n $hzw)

@@ -31,6 +31,8 @@ to standard simplices.
 * `SSet.slice.π p`: the projection `C_{/p} ⟶ C`, restricting a simplex `Δ[n] ⋆ K ⟶ C` to `Δ[n]`.
 * `SSet.slice.map i g h`: the map of slices `C_{/p} ⟶ D_{/q}` induced by `i : L ⟶ K` and
   `g : C ⟶ D` with `i ≫ p ≫ g = q`, restricting cones along `i` and pushing them forward along `g`.
+  The restriction to a diagram equal to `i ≫ p` has the properties of the restriction to `i ≫ p`
+  (`SSet.slice.map_mem_iff`).
 * `SSet.slice.restrictionMap i p σ`: for `p : X ⟶ S` and `σ : K ⟶ X`, the map
   `X_{/σ} ⟶ X_{/i ≫ σ} ×_{S_{/i ≫ σ ≫ p}} S_{/σ ≫ p}`, through which Cartesian edges are defined.
 
@@ -438,6 +440,15 @@ lemma map_π (i : L ⟶ K) (g : C ⟶ D) (h : i ≫ p ≫ g = q) : map i g h ≫
 @[simp]
 lemma map_id (h : 𝟙 K ≫ p ≫ 𝟙 C = p) : map (𝟙 K) (𝟙 C) h = 𝟙 (slice p) :=
   hom_ext (by rw [← Category.id_comp (map _ _ h), homEquiv_comp_map_coe]; simp)
+
+/-- The restriction of cones along `i` to a diagram `r` equal to `i ≫ p` is a copy of the
+restriction to `i ≫ p`, so the two have the same properties. -/
+lemma map_mem_iff (W : MorphismProperty SSet.{u}) (i : L ⟶ K) {r : L ⟶ C}
+    (h : i ≫ p ≫ 𝟙 C = r) :
+    W (map i (𝟙 C) h) ↔
+      W (map i (𝟙 C) (by rw [Category.comp_id]) : slice p ⟶ slice (i ≫ p)) := by
+  obtain rfl : i ≫ p = r := by simpa using h
+  rfl
 
 /-- Maps of slices compose: restrictions compose contravariantly and pushforwards covariantly. -/
 @[reassoc (attr := simp)]
