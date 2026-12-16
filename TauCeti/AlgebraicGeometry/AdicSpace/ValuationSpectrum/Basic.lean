@@ -451,6 +451,12 @@ lemma valuation_map_lt_one_iff {B : Type*} [CommRing B] {φ : A →+* B} {v : Sp
     (hw : comap φ w = v) (a : A) : w.valuation (φ a) < 1 ↔ v.valuation a < 1 := by
   simpa [not_le] using (valuation_map_le_iff hw 1 a).not
 
+/-- If `w` pulls back to `v` along `φ`, then `w(φ a) = 0` iff `v(a) = 0`. -/
+lemma valuation_map_eq_zero_iff {B : Type*} [CommRing B] {φ : A →+* B} {v : Spv A} {w : Spv B}
+    (hw : comap φ w = v) (a : A) : w.valuation (φ a) = 0 ↔ v.valuation a = 0 := by
+  rw [← mem_supp_iff_valuation_eq_zero, ← mem_supp_iff_valuation_eq_zero, ← hw, supp_comap,
+    Ideal.mem_comap]
+
 /-- An element `b` outside a maximal ideal `𝔮` has an inverse `y` modulo `𝔮`, and
 `w(y) * w(b) = 1` at every point `w` with support `𝔮`. -/
 lemma exists_valuation_mul_eq_one {q : Ideal A} (hq : q.IsMaximal) {b : A} (hb : b ∉ q) :
