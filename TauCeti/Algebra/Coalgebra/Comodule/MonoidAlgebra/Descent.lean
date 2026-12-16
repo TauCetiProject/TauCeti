@@ -78,7 +78,8 @@ noncomputable def addMonoidAlgebraBaseChange (c : Comodule k (AddMonoidAlgebra k
 
 variable {K}
 
-/-- The scalar extension of a grading coacts on `a ⊗ v` by extending the coaction of `v`. -/
+/-- If `v` has weight `x`, then `a ⊗ v` has weight `x` in the scalar extension of the grading:
+its coaction is `(a ⊗ v) ⊗ single x 1`. -/
 theorem coact_addMonoidAlgebraBaseChange_tmul (c : Comodule k (AddMonoidAlgebra k X) V)
     (a : K) {x : X} {v : V} (hv : letI := c; v ∈ addWeightSpace k X V x) :
     letI := addMonoidAlgebraBaseChange K c

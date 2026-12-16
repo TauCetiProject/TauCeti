@@ -26,7 +26,7 @@ statement: it does not construct a representation of `S` with such a weight comp
 
 ## TODO
 
-* Construct the roadmap's concrete non-example: the representation `h` of `S` on `ℝ ⊗[ℚ] ℚ²`
+* Construct a concrete non-example: the representation `h` of `S` on `ℝ ⊗[ℚ] ℚ²`
   acting trivially on `ℝ · (1, √2)` and through the norm `z ↦ z * conj z` on `ℝ · (1, -√2)`,
   and show that its part of weight `0` is `ℝ · (1, √2)`.
 
