@@ -386,7 +386,7 @@ theorem orientableCocyclesPairing_swap (hB : TauCeti.Representation.IsInvariantF
     (f f' : cocycles₁ (Rep.of ρ)) :
     orientableCocyclesPairing ρ B f' f = -orientableCocyclesPairing ρ B.flip f f' := by
   have h := orientableCupPairing_add_swap hB (cocyclesEvalOf ρ f') (cocyclesEvalOf ρ f)
-  rw [foxMap_cocyclesEvalOf_of_mem ρ f' (Set.mem_singleton _), map_zero,
+  rw [foxMap_cocyclesEvalOf_eq_zero_of_mem ρ f' (Set.mem_singleton _), map_zero,
     LinearMap.zero_apply] at h
   rw [orientableCocyclesPairing_apply, orientableCocyclesPairing_apply]
   linear_combination h
@@ -400,7 +400,7 @@ theorem orientableCocyclesPairing_eq_zero_of_mem_coboundaries₁
   have hv : cocyclesEvalOf ρ f = fun x ↦ ρ (PresentedGroup.of x) Y - Y := funext fun x ↦ by
     rw [cocyclesEvalOf_apply, ← hY, d₀₁_hom_apply, Rep.of_ρ]
   rw [orientableCocyclesPairing_apply, hv, orientableCupPairing_coboundary hB,
-    foxMap_cocyclesEvalOf_of_mem ρ f' (Set.mem_singleton _), map_zero, neg_zero]
+    foxMap_cocyclesEvalOf_eq_zero_of_mem ρ f' (Set.mem_singleton _), map_zero, neg_zero]
 
 /-! ### The cup product pairing on the first cohomology -/
 

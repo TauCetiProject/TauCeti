@@ -217,7 +217,7 @@ theorem foxMap_cocyclesEvalOf (f : cocycles₁ (Rep.of ρ)) (w : FreeGroup X) :
 
 /-- **The Fox map of a relator vanishes at the generator values of a one-cocycle** of the
 presented group. -/
-theorem foxMap_cocyclesEvalOf_of_mem (f : cocycles₁ (Rep.of ρ)) {r : FreeGroup X}
+theorem foxMap_cocyclesEvalOf_eq_zero_of_mem (f : cocycles₁ (Rep.of ρ)) {r : FreeGroup X}
     (hr : r ∈ rels) : foxMap (ρ.comp (PresentedGroup.mk rels)) r (cocyclesEvalOf ρ f) = 0 := by
   rw [foxMap_cocyclesEvalOf, PresentedGroup.one_of_mem hr]
   exact cocycles₁_map_one (A := Rep.of ρ) f
@@ -245,7 +245,7 @@ theorem range_cocyclesEvalOf : LinearMap.range (cocyclesEvalOf ρ) =
   simp only [LinearMap.mem_range, Submodule.mem_iInf, LinearMap.mem_ker]
   constructor
   · rintro ⟨f, rfl⟩ r hr
-    exact foxMap_cocyclesEvalOf_of_mem ρ f hr
+    exact foxMap_cocyclesEvalOf_eq_zero_of_mem ρ f hr
   · intro hv
     set σ := ρ.comp (PresentedGroup.mk rels)
     have hlift : FreeGroup.lift (fun x ↦ freeAffineHom σ v (FreeGroup.of x)) = freeAffineHom σ v :=
