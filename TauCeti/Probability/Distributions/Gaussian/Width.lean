@@ -95,7 +95,7 @@ theorem gaussianWidth_le_sqrt_two_log_card (K : Finset E) (hK₁ : ∀ u ∈ K, 
   rcases K.eq_empty_or_nonempty with rfl | hK
   · simp
   have hsup (g : E) : ⨆ u : (K : Set E), ⟪g, (u : E)⟫ = K.sup' hK fun u ↦ ⟪g, u⟫ := by
-    rw [Finset.sup'_eq_csSup_image, Set.image_eq_range, iSup]
+    rw [Finset.sup'_eq_csSup_image, Set.image_eq_range, ← sSup_range]
   rw [gaussianWidth_def]
   simp only [hsup]
   have hg := (HasLaw.id (μ := stdGaussian E)).isSubgaussianVector_stdGaussian
