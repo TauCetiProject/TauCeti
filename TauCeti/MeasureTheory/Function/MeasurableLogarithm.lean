@@ -1,0 +1,139 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
+import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
+import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
+import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
+import Mathlib.Topology.Instances.RealVectorSpace
+
+/-!
+# Measurable logarithms on `(0, 1]`
+
+A measurable function `f` on `(0, 1]` with `f (x * y) = f x + f y` for all `x, y ∈ (0, 1]` is a
+multiple of the natural logarithm there.
+
+* `TauCeti.apply_eq_smul_of_map_add_Ici`: a function `g : ℝ → E` to a real normed space that is
+  measurable on `[0, ∞)` and additive there satisfies `g x = x • g 1` for `x ≥ 0`.
+* `TauCeti.exists_eq_log_smul_of_map_mul_Ioc`: a function `f : ℝ → E` that is measurable on
+  `(0, 1]` and satisfies `f (x * y) = f x + f y` there is `x ↦ Real.log x • c` on `(0, 1]`.
+* `TauCeti.exists_eq_mul_log_of_map_mul_Ioc`: the real-valued form, `f x = c * Real.log x`.
+
+The first statement extends `g` to an additive map `G` on `ℝ` with
+`G x = g (max x 0) - g (max (-x) 0)`. This map is measurable, so it is continuous by
+`MeasureTheory.Measure.AddMonoidHom.continuous_of_measurable` and `ℝ`-linear by
+`map_real_smul`. The second statement applies the first one to `u ↦ f (Real.exp (-u))`.
+
+## References
+
+* Tom Leinster, *Entropy and Diversity: The Axiomatic Approach*, Cambridge University Press, 2021;
+  arXiv:2012.02113v4, Corollaries 1.1.13 and 1.1.14. https://arxiv.org/abs/2012.02113v4
+-/
+
+public section
+
+open Set
+
+namespace TauCeti
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
+  [OpensMeasurableSpace E]
+
+/-- Let `g : ℝ → E` take values in a real normed space with a measurable space structure that
+contains the open sets. If the restriction of `g` to `[0, ∞)` is measurable and
+`g (x + y) = g x + g y` for all `x, y ≥ 0`, then `g x = x • g 1` for all `x ≥ 0`. -/
+theorem apply_eq_smul_of_map_add_Ici {g : ℝ → E}
+    (hg : Measurable ((Ici (0 : ℝ)).domRestrict g))
+    (hadd : ∀ x ∈ Ici (0 : ℝ), ∀ y ∈ Ici (0 : ℝ), g (x + y) = g x + g y) :
+    ∀ x ∈ Ici (0 : ℝ), g x = x • g 1 := by
+  -- pass to the Borel σ-algebra of `E`, which is smaller than the given one
+  have hgB : @Measurable _ _ _ (borel E) ((Ici (0 : ℝ)).domRestrict g) :=
+    hg.mono le_rfl OpensMeasurableSpace.borel_le
+  let : MeasurableSpace E := borel E
+  have : BorelSpace E := ⟨rfl⟩
+  have hg0 : g 0 = 0 :=
+    left_eq_add.mp (by simpa only [add_zero] using hadd 0 self_mem_Ici 0 self_mem_Ici)
+  have hp : ∀ z : ℝ, max z 0 ∈ Ici (0 : ℝ) := fun z ↦ le_max_right z 0
+  -- `x ↦ g (max x 0)` is measurable on `ℝ`
+  have hm : Measurable fun x : ℝ ↦ (⟨max x 0, hp x⟩ : Ici (0 : ℝ)) :=
+    (measurable_id.max measurable_const).subtype_mk
+  have hφm : Measurable fun x : ℝ ↦ g (max x 0) := hgB.comp hm
+  -- the odd extension `G` of `g`
+  let G : ℝ → E := fun x ↦ g (max x 0) - g (max (-x) 0)
+  have hkey : ∀ a ∈ Ici (0 : ℝ), ∀ b ∈ Ici (0 : ℝ), G (a - b) = g a - g b := by
+    intro a ha b hb
+    have h₁ := hadd a ha _ (hp (-(a - b)))
+    have hab : a + max (-(a - b)) 0 = b + max (a - b) 0 := by
+      linarith [max_zero_sub_max_neg_zero_eq_self (a - b)]
+    rw [hab, hadd b hb _ (hp (a - b))] at h₁
+    dsimp only [G]
+    rw [sub_eq_sub_iff_add_eq_add, add_comm, h₁]
+  have hGadd : ∀ x y, G (x + y) = G x + G y := by
+    intro x y
+    have hxy : x + y = (max x 0 + max y 0) - (max (-x) 0 + max (-y) 0) := by
+      linarith [max_zero_sub_max_neg_zero_eq_self x, max_zero_sub_max_neg_zero_eq_self y]
+    rw [hxy, hkey _ (add_nonneg (hp x) (hp y)) _ (add_nonneg (hp (-x)) (hp (-y))),
+      hadd _ (hp x) _ (hp y), hadd _ (hp (-x)) _ (hp (-y))]
+    dsimp only [G]
+    abel
+  have hGm : Measurable G := by
+    have hGite : G = fun x ↦ if 0 ≤ x then g (max x 0) else -g (max (-x) 0) := by
+      ext x
+      dsimp only [G]
+      split_ifs with hx
+      · rw [max_eq_right (neg_nonpos.mpr hx), hg0, sub_zero]
+      · rw [max_eq_right (le_of_not_ge hx), hg0, zero_sub]
+    rw [hGite]
+    exact Measurable.ite measurableSet_Ici hφm (hφm.comp measurable_neg).neg
+  have hcont :=
+    MeasureTheory.Measure.AddMonoidHom.continuous_of_measurable (AddMonoidHom.mk' G hGadd) hGm
+  intro x hx
+  have hGg : ∀ y ∈ Ici (0 : ℝ), G y = g y := fun y hy ↦ by
+    simpa only [sub_zero, hg0] using hkey y hy 0 self_mem_Ici
+  have hsmul := map_real_smul (AddMonoidHom.mk' G hGadd) hcont x 1
+  rw [AddMonoidHom.mk'_apply, smul_eq_mul, mul_one] at hsmul
+  rw [← hGg x hx, ← hGg 1 zero_le_one, hsmul]
+
+/-- Let `f : ℝ → E` take values in a real normed space with a measurable space structure that
+contains the open sets. If the restriction of `f` to `(0, 1]` is measurable and
+`f (x * y) = f x + f y` for all `x, y ∈ (0, 1]`, then there is `c : E` with
+`f x = Real.log x • c` for all `x ∈ (0, 1]`. -/
+theorem exists_eq_log_smul_of_map_mul_Ioc {f : ℝ → E}
+    (hf : Measurable ((Ioc (0 : ℝ) 1).domRestrict f))
+    (hmul : ∀ x ∈ Ioc (0 : ℝ) 1, ∀ y ∈ Ioc (0 : ℝ) 1, f (x * y) = f x + f y) :
+    ∃ c : E, ∀ x ∈ Ioc (0 : ℝ) 1, f x = Real.log x • c := by
+  have hmem : ∀ u ∈ Ici (0 : ℝ), Real.exp (-u) ∈ Ioc (0 : ℝ) 1 := fun u hu ↦
+    ⟨Real.exp_pos _, Real.exp_le_one_iff.mpr (neg_nonpos.mpr hu)⟩
+  have hm : Measurable fun u : Ici (0 : ℝ) ↦ (⟨Real.exp (-u), hmem u u.property⟩ : Ioc (0 : ℝ) 1) :=
+    (Real.measurable_exp.comp measurable_subtypeVal.neg).subtype_mk
+  have hlin := apply_eq_smul_of_map_add_Ici (g := fun u ↦ f (Real.exp (-u))) (hf.comp hm)
+    fun u hu v hv ↦ by
+      rw [neg_add, Real.exp_add]
+      exact hmul _ (hmem u hu) _ (hmem v hv)
+  refine ⟨-f (Real.exp (-1)), fun x hx ↦ ?_⟩
+  have h := hlin (-Real.log x) (neg_nonneg.mpr (Real.log_nonpos hx.1.le hx.2))
+  simp only [neg_neg, Real.exp_log hx.1] at h
+  rw [h, neg_smul, smul_neg]
+
+/-- If the restriction of `f : ℝ → ℝ` to `(0, 1]` is measurable and `f (x * y) = f x + f y` for
+all `x, y ∈ (0, 1]`, then there is a real `c` with `f x = c * Real.log x` for all
+`x ∈ (0, 1]`. -/
+theorem exists_eq_mul_log_of_map_mul_Ioc {f : ℝ → ℝ}
+    (hf : Measurable ((Ioc (0 : ℝ) 1).domRestrict f))
+    (hmul : ∀ x ∈ Ioc (0 : ℝ) 1, ∀ y ∈ Ioc (0 : ℝ) 1, f (x * y) = f x + f y) :
+    ∃ c : ℝ, ∀ x ∈ Ioc (0 : ℝ) 1, f x = c * Real.log x := by
+  obtain ⟨c, hc⟩ := exists_eq_log_smul_of_map_mul_Ioc hf hmul
+  exact ⟨c, fun x hx ↦ by rw [hc x hx, smul_eq_mul, mul_comm]⟩
+
+/-- A function as in `exists_eq_mul_log_of_map_mul_Ioc` vanishes at `1`. -/
+example {f : ℝ → ℝ} (hf : Measurable ((Ioc (0 : ℝ) 1).domRestrict f))
+    (hmul : ∀ x ∈ Ioc (0 : ℝ) 1, ∀ y ∈ Ioc (0 : ℝ) 1, f (x * y) = f x + f y) : f 1 = 0 := by
+  obtain ⟨c, hc⟩ := exists_eq_mul_log_of_map_mul_Ioc hf hmul
+  rw [hc 1 ⟨one_pos, le_rfl⟩, Real.log_one, mul_zero]
+
+end TauCeti
