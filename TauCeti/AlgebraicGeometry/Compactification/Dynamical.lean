@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Compactification.Correspondence
 public import TauCeti.AlgebraicGeometry.Compactification.CartierBoundary
+import TauCeti.AlgebraicGeometry.Blowup.Product
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.FinitePresentation
 
 /-!
@@ -19,15 +20,17 @@ and the negative boundary is contracted by the correspondence: `p₂*D⁺ ⊆ p�
 `p₁*D⁻ ⊆ p₂*D⁻` on underlying sets. Then `C = Cbar ∖ (p₁*D⁺ ∪ p₂*D⁻)`.
 
 Strict dynamics strengthens the two inclusions to ideal-power inequalities: `p₂*D⁺ ≤ s p₁*D⁺` and
-`p₁*D⁻ ≤ s p₂*D⁻` for one rational `0 < s < 1`, where `V(I) ≤ (a/b) V(I')` means
-`I' ^ a ≤ I ^ b`. Compact dynamics instead asks that `p₂*D⁺` lie in the interior of `p₁*D⁺`, and
-`p₁*D⁻` in the interior of `p₂*D⁻`, interiors taken in the underlying topological space of `Cbar`.
+`p₁*D⁻ ≤ s p₂*D⁻` for one rational `0 < s < 1`, where `V(I) ≤ s V(I')` means that there exist
+positive integers `a` and `b` with `s = a/b` and `I' ^ a ≤ I ^ b`. Compact dynamics instead asks
+that `p₂*D⁺` lie in the interior of `p₁*D⁺`, and `p₁*D⁻` in the interior of `p₂*D⁻`, interiors
+taken in the underlying topological space of `Cbar`.
 
 Pulling back both boundaries along a refinement that is strict on `Xbar` gives a dynamical
-compactification of the same kind. Every dynamical compactification whose boundaries are locally
-of finite presentation, for instance every one over a locally noetherian base, has such a
-refinement on which `D⁺`, `D⁻` and their four inverse images on `Cbar` are effective Cartier
-divisors. Transposition exchanges the two projections and the two boundaries, and is involutive.
+compactification of the same kind. Every dynamical compactification whose total boundary
+`V(I⁺ * I⁻)` is locally of finite presentation, for instance every one over a locally noetherian
+base, has such a refinement on which `D⁺`, `D⁻` and their four inverse images on `Cbar` are
+effective Cartier divisors. Transposition exchanges the two projections and the two
+boundaries, is involutive, and preserves strict and compact dynamics and Cartier boundaries.
 
 ## Main definitions
 
@@ -52,13 +55,16 @@ divisors. Transposition exchanges the two projections and the two boundaries, an
   refinements with effective Cartier boundaries.
 * `TauCeti.DynamicalCompactification.transpose_transpose`,
   `TauCeti.DynamicalCompactification.isStrictDynamical_transpose_iff`,
-  `TauCeti.DynamicalCompactification.isCompactDynamical_transpose_iff`: transposition is
-  involutive and preserves strict and compact dynamics.
+  `TauCeti.DynamicalCompactification.isCompactDynamical_transpose_iff`,
+  `TauCeti.DynamicalCompactification.hasCartierBoundary_transpose_iff`: transposition is
+  involutive and preserves strict and compact dynamics and Cartier boundaries.
 
 ## References
 
 * G. Boxer and V. Pilloni, *Higher Hida theory for Siegel modular forms*,
   Definitions 2.1.15, 2.1.19 and 2.1.24–2.1.26, and Lemmas 2.1.29–2.1.30.
+
+Adapted from the closed pull request TauCetiProject/TauCeti#55709 (head `4c5550e`).
 -/
 
 public section
@@ -75,6 +81,7 @@ correspondence with ideal sheaves on the compactified space defining the positiv
 negative boundary. Their supports may meet and together form the complement of the space. The
 positive boundary is expanded, its inverse image under the second projection lying in its inverse
 image under the first; the negative boundary is contracted, with the projections exchanged. -/
+@[ext (flat := false)]
 structure DynamicalCompactification {C X S : Scheme.{u}} {f : X ⟶ S}
     (p₁ p₂ : C ⟶ X) (hp : p₁ ≫ f = p₂ ≫ f) extends CorrespondenceCompactification p₁ p₂ hp where
   /-- The ideal sheaf of the positive boundary. -/
@@ -93,19 +100,6 @@ structure DynamicalCompactification {C X S : Scheme.{u}} {f : X ⟶ S}
 namespace DynamicalCompactification
 
 variable {C X S : Scheme.{u}} {f : X ⟶ S} {p₁ p₂ : C ⟶ X} {hp : p₁ ≫ f = p₂ ≫ f}
-
-/-- Two dynamical compactifications are equal if they have the same compactified correspondence
-and the same positive and negative boundaries. -/
-@[ext]
-theorem ext {A B : DynamicalCompactification p₁ p₂ hp}
-    (h : A.toCorrespondenceCompactification = B.toCorrespondenceCompactification)
-    (hpositive : A.positive ≍ B.positive) (hnegative : A.negative ≍ B.negative) : A = B := by
-  cases A
-  cases B
-  cases h
-  cases hpositive
-  cases hnegative
-  rfl
 
 /-- The interior of the compactified correspondence is the complement of the inverse images of the
 positive boundary under the first projection and of the negative boundary under the second. -/
@@ -206,9 +200,10 @@ theorem transpose_snd : A.transpose.snd = A.fst :=
 /-- Transposing twice gives back the dynamical compactification. -/
 @[simp]
 theorem transpose_transpose : A.transpose.transpose = A :=
-  ext A.toCorrespondenceCompactification.transpose_transpose HEq.rfl HEq.rfl
+  DynamicalCompactification.ext A.toCorrespondenceCompactification.transpose_transpose HEq.rfl
+    HEq.rfl
 
-/-- Transposition preserves strict dynamics, with the same exponents. -/
+/-- Transposition preserves strict dynamics. -/
 @[simp]
 theorem isStrictDynamical_transpose_iff :
     A.transpose.IsStrictDynamical ↔ A.IsStrictDynamical := by
@@ -270,6 +265,14 @@ theorem refine_fst : (A.refine g hg).fst = B.fst :=
 theorem refine_snd : (A.refine g hg).snd = B.snd :=
   (rfl)
 
+/-- Pulling back the boundaries along the identity refinement gives back the dynamical
+compactification. -/
+@[simp]
+theorem refine_id (hg : Compactification.strict f
+      (CorrespondenceCompactification.Hom.space (𝟙 A.toCorrespondenceCompactification))) :
+    A.refine (𝟙 _) hg = A :=
+  DynamicalCompactification.ext rfl (heq_of_eq (by simp)) (heq_of_eq (by simp))
+
 /-- Pulling back the boundaries along two successive strict refinements is pulling them back along
 the composite refinement. -/
 theorem refine_refine {D : CorrespondenceCompactification p₁ p₂ hp}
@@ -277,11 +280,11 @@ theorem refine_refine {D : CorrespondenceCompactification p₁ p₂ hp}
     (hk : Compactification.strict f k.space) :
     (A.refine g hg).refine k hk =
       A.refine (k ≫ g) (CorrespondenceCompactification.strict_comp_space hk hg) :=
-  ext rfl (heq_of_eq (by simp)) (heq_of_eq (by simp))
+  DynamicalCompactification.ext rfl (heq_of_eq (by simp)) (heq_of_eq (by simp))
 
 end Refine
 
-/-- Strict refinements preserve strict dynamics, with the same exponents. -/
+/-- Strict refinements preserve strict dynamics. -/
 theorem IsStrictDynamical.refine {A : DynamicalCompactification p₁ p₂ hp}
     (hA : A.IsStrictDynamical) {B : CorrespondenceCompactification p₁ p₂ hp}
     (g : B ⟶ A.toCorrespondenceCompactification) (hg : Compactification.strict f g.space) :
@@ -319,22 +322,29 @@ theorem hasCartierBoundary_iff (A : DynamicalCompactification p₁ p₂ hp) :
       (A.negative.comap A.fst).IsEffectiveCartier ∧ (A.negative.comap A.snd).IsEffectiveCartier :=
   Iff.rfl
 
-/-- If both boundary inclusions are locally of finite presentation, some refinement that is strict
-on the space pulls both boundary ideals back to effective Cartier divisors. -/
+/-- Transposition preserves Cartier boundaries. -/
+@[simp]
+theorem hasCartierBoundary_transpose_iff (A : DynamicalCompactification p₁ p₂ hp) :
+    A.transpose.HasCartierBoundary ↔ A.HasCartierBoundary := by
+  simp only [hasCartierBoundary_iff, transpose_positive, transpose_negative, transpose_fst,
+    transpose_snd]
+  tauto
+
+/-- If the total boundary `V(I⁺ * I⁻)` is locally of finite presentation, some refinement that is
+strict on the space pulls both boundary ideals back to effective Cartier divisors. -/
 private theorem exists_refine_cartierSpace (A : DynamicalCompactification p₁ p₂ hp)
-    [LocallyOfFinitePresentation A.positive.subschemeι]
-    [LocallyOfFinitePresentation A.negative.subschemeι] :
+    [LocallyOfFinitePresentation (A.positive * A.negative).subschemeι] :
     ∃ (B : CorrespondenceCompactification p₁ p₂ hp) (g : B ⟶ A.toCorrespondenceCompactification)
       (hg : Compactification.strict f g.space),
       (A.refine g hg).positive.IsEffectiveCartier ∧
         (A.refine g hg).negative.IsEffectiveCartier := by
   -- Blow up the space along the union of the two boundaries.
   let I := A.positive * A.negative
-  let e := A.space.blowupHom I (A.space.isEffectiveCartier_comap_j A.boundary.ge) I.fg_ideal
+  let e := A.space.blowupHom I
+    (I.isEffectiveCartier_comap_of_opensRange_le A.space.j A.boundary.ge) I.fg_ideal
   refine ⟨_, A.refineSpaceHom e, by simpa using A.space.strict_blowupHom .., ?_⟩
-  have h := I.isEffectiveCartier_comap_blowupToBase
-  rw [comap_mul] at h
-  simpa [e] using And.intro h.of_mul_left h.of_mul_right
+  simpa [e] using And.intro (A.positive.isEffectiveCartier_comap_blowupToBase_mul_left A.negative)
+    (A.positive.isEffectiveCartier_comap_blowupToBase_mul_right A.negative)
 
 /-- If both boundary ideals of the space are effective Cartier, some refinement that is strict on
 the space has Cartier boundary. -/
@@ -352,26 +362,26 @@ private theorem exists_refine_cartierSource (A : DynamicalCompactification p₁ 
     simp only [CorrespondenceCompactification.source_j, ← A.source_boundary, J, support_mul]
     congr 1
     exact sup_eq_left.mpr (sup_le (A.expanded.trans le_sup_left) (A.contracted.trans le_sup_right))
-  let e := A.source.blowupHom J (A.source.isEffectiveCartier_comap_j hJ.ge) J.fg_ideal
+  let e := A.source.blowupHom J (J.isEffectiveCartier_comap_of_opensRange_le A.source.j hJ.ge)
+    J.fg_ideal
   refine ⟨_, A.refineSourceHom e (A.source.strict_blowupHom ..),
     by simpa using (Compactification.strict f).id_mem A.space, ?_⟩
   have h := J.isEffectiveCartier_comap_blowupToBase
-  simp only [J, comap_mul] at h
+  simp only [J, comap_mul, isEffectiveCartier_mul_iff] at h
+  obtain ⟨⟨hpos₁, hneg₂⟩, hpos₂, hneg₁⟩ := h
   simp only [hasCartierBoundary_iff, refine_positive, refine_negative, refine_fst, refine_snd,
     CorrespondenceCompactification.refineSourceHom_space,
     CorrespondenceCompactification.refineSource_space,
     CorrespondenceCompactification.refineSource_fst,
     CorrespondenceCompactification.refineSource_snd, ObjectProperty.FullSubcategory.id_hom,
     Factorisation.id_h, comap_id, comap_comp, e, Compactification.blowupHom_hom_h]
-  exact ⟨hpos, hneg, h.of_mul_left.of_mul_left, h.of_mul_right.of_mul_left,
-    h.of_mul_right.of_mul_right, h.of_mul_left.of_mul_right⟩
+  exact ⟨hpos, hneg, hpos₁, hpos₂, hneg₁, hneg₂⟩
 
-/-- Every dynamical compactification whose two boundary inclusions are locally of finite
+/-- Every dynamical compactification whose total boundary `V(I⁺ * I⁻)` is locally of finite
 presentation has a strict refinement on which both boundary ideals of the space, and their
 inverse images under both projections, are effective Cartier divisors. -/
 theorem exists_cartierRefinement (A : DynamicalCompactification p₁ p₂ hp)
-    [LocallyOfFinitePresentation A.positive.subschemeι]
-    [LocallyOfFinitePresentation A.negative.subschemeι] :
+    [LocallyOfFinitePresentation (A.positive * A.negative).subschemeι] :
     ∃ (B : CorrespondenceCompactification p₁ p₂ hp) (g : B ⟶ A.toCorrespondenceCompactification)
       (hg : Compactification.strict f g.space), (A.refine g hg).HasCartierBoundary := by
   obtain ⟨B, g, hg, hpos, hneg⟩ := A.exists_refine_cartierSpace

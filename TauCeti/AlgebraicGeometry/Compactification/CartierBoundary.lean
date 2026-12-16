@@ -65,6 +65,20 @@ open CategoryTheory AlgebraicGeometry Scheme.IdealSheafData
 
 universe u
 
+namespace AlgebraicGeometry.Scheme.IdealSheafData
+
+/-- If the range of an open immersion `j` is disjoint from the support of an ideal sheaf `I`, then
+the inverse image of `I` along `j` is an effective Cartier divisor. It is in fact the unit ideal,
+by `comap_eq_top_iff`. -/
+theorem isEffectiveCartier_comap_of_opensRange_le {X Y : Scheme.{u}} {I : Y.IdealSheafData}
+    (j : X ⟶ Y) [IsOpenImmersion j] (hI : j.opensRange ≤ I.support.compl) :
+    (I.comap j).IsEffectiveCartier := by
+  rw [(comap_eq_top_iff _ _).mpr (top_le_iff.mp ((Scheme.Hom.preimage_opensRange j).ge.trans
+    (Scheme.Hom.preimage_mono _ hI)))]
+  exact isEffectiveCartier_top X
+
+end AlgebraicGeometry.Scheme.IdealSheafData
+
 namespace TauCeti
 
 variable {X S : Scheme.{u}} {f : X ⟶ S}
@@ -101,14 +115,6 @@ theorem isSchemeTheoreticallyDominant_of_cartierBoundaryProperty {C : Compactifi
   have := hI.isSchemeTheoreticallyDominant_support_compl_ι
   rw [← C.j.isoOpensRange_hom_ι, ← C.Xbar.isoOfEq_hom_ι hIC.symm, ← Category.assoc]
   infer_instance
-
-/-- An ideal sheaf whose support is disjoint from the interior of a compactification pulls back to
-the unit ideal on the interior, an effective Cartier divisor. -/
-theorem isEffectiveCartier_comap_j (C : Compactification f) {I : C.Xbar.IdealSheafData}
-    (hI : C.j.opensRange ≤ I.support.compl) : (I.comap C.j).IsEffectiveCartier := by
-  rw [(comap_eq_top_iff _ _).mpr (top_le_iff.mp ((Scheme.Hom.preimage_opensRange C.j).ge.trans
-    (Scheme.Hom.preimage_mono _ hI)))]
-  exact isEffectiveCartier_top X
 
 section Blowup
 
@@ -177,7 +183,7 @@ theorem exists_strict_cartierBoundary (C : Compactification f) [IsLocallyNoether
   set I := vanishingIdeal C.j.opensRange.compl
   have hIC : I.support.compl = C.j.opensRange := by
     simp only [I, support_vanishingIdeal, TopologicalSpace.Opens.compl_compl]
-  have hI := C.isEffectiveCartier_comap_j hIC.ge
+  have hI := I.isEffectiveCartier_comap_of_opensRange_le C.j hIC.ge
   exact ⟨_, C.blowupHom I hI I.fg_ideal, strict_blowupHom ..,
     cartierBoundaryProperty_blowup C I hI I.fg_ideal hIC⟩
 

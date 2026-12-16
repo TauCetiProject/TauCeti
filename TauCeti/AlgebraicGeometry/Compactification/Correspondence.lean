@@ -54,6 +54,8 @@ transposing twice gives it back.
 
 * G. Boxer and V. Pilloni, *Higher Hida theory for Siegel modular forms*, Definition 2.1.9 and
   Lemma 2.1.12.
+
+Adapted from the closed pull request TauCetiProject/TauCeti#55709 (head `4c5550e`).
 -/
 
 public section
@@ -110,6 +112,11 @@ theorem pairMap_fst : A.pairMap ≫ pullback.fst A.space.p A.space.p = A.fst :=
 @[reassoc (attr := simp)]
 theorem pairMap_snd : A.pairMap ≫ pullback.snd A.space.p A.space.p = A.snd :=
   (rfl)
+
+/-- The two projections agree over `S`. -/
+@[reassoc]
+theorem snd_p : A.snd ≫ A.space.p = A.fst ≫ A.space.p := by
+  rw [← pairMap_snd, ← pairMap_fst, Category.assoc, Category.assoc, pullback.condition]
 
 instance : IsProper A.fst := by
   rw [← pairMap_fst]
