@@ -19,7 +19,8 @@ is the preferred extended chart at `x`. Slices are the local curves and surfaces
 inverse-function-theorem arguments on manifolds are run.
 
 The map `I.extChartAtSymmAdd x` is the slice in the identity direction.
-Composition with `L` gives the general slice (`TauCeti.extChartAtSymmAdd_comp`).
+By `TauCeti.extChartAtSymmAdd_comp`, composition with any displacement function gives
+the corresponding parametrization, including linear and curved slices.
 
 ## Main results
 
@@ -71,10 +72,9 @@ theorem extChartAtSymmAdd_apply :
     I.extChartAtSymmAdd p y = (extChartAt I p).symm (extChartAt I p p + y) := by
   rw [ModelWithCorners.extChartAtSymmAdd]
 
-/-- Composing the displacement map with a continuous linear map gives the corresponding
-chart slice. The identity direction recovers the full displacement map. -/
-theorem extChartAtSymmAdd_comp {L : E' →L[𝕜] E} :
-    I.extChartAtSymmAdd p ∘ L = fun v ↦ (extChartAt I p).symm (extChartAt I p p + L v) := by
+/-- Parametrize displacements in the chart by an arbitrary function `f`. -/
+theorem extChartAtSymmAdd_comp {α : Type*} {f : α → E} :
+    I.extChartAtSymmAdd p ∘ f = fun v ↦ (extChartAt I p).symm (extChartAt I p p + f v) := by
   funext v
   exact extChartAtSymmAdd_apply
 

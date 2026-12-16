@@ -30,6 +30,10 @@ transition `TauCeti.flowTransition v g T p`, which sends `z` to
 `flowOf v (flowHittingTime v g T p z) z`, maps a neighbourhood of `p` to the level of `g` through
 `q` and is `C^n` at `p` (`TauCeti.contMDiffAt_flowTransition`).
 
+Outside the `C¹` transverse hitting hypotheses the chosen time is constant
+(`TauCeti.flowHittingTime_eq_const_or_transverse`). This ensures continuity at the base point
+even in that case, but the constant time need not take nearby points into the level.
+
 These are the local hitting times and transition maps between transverse sections of a periodic
 orbit: restricting `z` to a section through `p` gives the transition map between the sections,
 and taking `q = p` and `T` a period gives a local return branch near `T`. This branch need not be
@@ -155,6 +159,17 @@ def flowHittingTime (v : (x : M) → TangentSpace I x) (g : M → ℝ) (T : ℝ)
       (isInvertible_fderiv_chartLevel h) (extChartAt I p z)
   else fun _ ↦ T
 
+/-- Either the chosen time is constant or the field and level function satisfy the hypotheses
+for a transverse hit at the endpoint. The alternatives need not be exclusive. -/
+theorem flowHittingTime_eq_const_or_transverse :
+    flowHittingTime v g T p = (fun _ ↦ T) ∨
+      CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)) ∧ (T, p) ∈ flowDomain v ∧
+        ContMDiffAt I 𝓘(ℝ) 1 g (flowOf v T p) ∧
+          mvfderiv I g (flowOf v T p) (v (flowOf v T p)) ≠ 0 := by
+  by_cases h : HittingData v g T p
+  · exact .inr h
+  · exact .inl (by simp only [flowHittingTime, h, dite_false])
+
 private theorem flowHittingTime_of_hittingData (h : HittingData v g T p) :
     flowHittingTime v g T p = fun z ↦
       (contDiffAt_chartLevel le_rfl h.1 h.2.1 h.2.2.1).implicitFunction one_ne_zero
@@ -278,9 +293,11 @@ omit hv hT hg hgv in
 /-- The hitting time of a transverse section is continuous at `p`. Outside the hypotheses of the
 implicit function theorem the hitting time is the constant `T`, so none are needed. -/
 theorem continuousAt_flowHittingTime : ContinuousAt (flowHittingTime v g T p) p := by
-  by_cases h : HittingData v g T p
-  · exact (contMDiffAt_flowHittingTime le_rfl h.1 h.2.1 h.2.2.1 h.2.2.2).continuousAt
-  · simpa only [flowHittingTime, h, dite_false] using continuousAt_const
+  rcases flowHittingTime_eq_const_or_transverse (v := v) (g := g) (T := T) (p := p) with
+    h | ⟨hv, hT, hg, hgv⟩
+  · rw [h]
+    exact continuousAt_const
+  · exact (contMDiffAt_flowHittingTime le_rfl hv hT hg hgv).continuousAt
 
 omit hv hT hg hgv in
 /-- Pairing the hitting time with the base point tends to `(T, p)` at `p`. -/
