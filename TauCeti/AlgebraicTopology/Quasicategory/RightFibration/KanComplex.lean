@@ -78,11 +78,6 @@ variable {X Y : SSet.{u}}
 
 namespace RightFibration
 
-/-- A right fibration lifts homotopies with prescribed final endpoint. -/
-instance hasLiftingProperty_ι₁ {K : SSet.{u}} (p : X ⟶ Y) [RightFibration p] :
-    HasLiftingProperty (ι₁ : K ⟶ K ⊗ Δ[1]) p :=
-  (rightAnodyneExtensions_ι₁ K).hasLiftingProperty p
-
 /-- **A right fibration over a Kan complex is a Kan fibration** (HTT Lemma 2.1.3.3). -/
 theorem fibration_of_kanComplex (p : X ⟶ Y) [RightFibration p] [KanComplex Y] :
     Fibration p := by
