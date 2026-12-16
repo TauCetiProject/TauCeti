@@ -31,7 +31,7 @@ The isomorphism is constructed from the universal property of the quotient, not 
 bijection on rational points.
 
 The instances `LocallyOfFiniteType` and `CompactSpace` of `Spec H` are not found through
-`Scheme.asOver`, so they are supplied explicitly by `inferInstanceAs`.
+`Scheme.asOver`, so this file registers them for `(Spec H).asOver (Spec k)` as local instances.
 
 Neither `G` nor `N` need be reduced: no smoothness hypothesis on the stabilizer is needed.
 Smoothness of `X`, as for a homogeneous variety, in particular supplies its reducedness.
@@ -61,7 +61,18 @@ namespace TauCeti.SchemeAction
 universe u
 
 variable {k : Type u} [Field k] [IsAlgClosed k] (H : _root_.CommHopfAlgCat.{u} k)
-  [Algebra.FiniteType k H] {X : Over (Spec (CommRingCat.of k))}
+  [Algebra.FiniteType k H]
+
+/-- `Spec H`, viewed over `Spec k`, is locally of finite type. -/
+local instance : LocallyOfFiniteType
+    ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of k))).hom :=
+  inferInstanceAs (LocallyOfFiniteType (Spec (CommRingCat.of H) ↘ Spec (CommRingCat.of k)))
+
+/-- `Spec H`, viewed over `Spec k`, is quasi-compact. -/
+local instance : CompactSpace ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of k))).left :=
+  inferInstanceAs (CompactSpace (Spec (CommRingCat.of H)))
+
+variable {X : Over (Spec (CommRingCat.of k))}
   [ModObj ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of k))) X]
   [LocallyOfFiniteType X.hom] [IsReduced X.left]
   (x : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ X)
@@ -79,9 +90,7 @@ noncomputable def fppfHomogeneousQuotientStabilizerIso :
   @_root_.CommHopfAlgCat.fppfHomogeneousQuotientIsoPointsSheaf _ _ H _ _
     (orbitMap ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of k))) x)
     (mapMulEquiv_mul_comp_orbitMap H x)
-    (@isLocallySurjective_pointsSheafFunctor_map_orbitMap _ _ _ _ _ _ _
-      (inferInstanceAs (LocallyOfFiniteType (Spec (CommRingCat.of H) ↘ Spec (CommRingCat.of k))))
-      (inferInstanceAs (CompactSpace (Spec (CommRingCat.of H)))) _ x _ htrans)
+    (isLocallySurjective_pointsSheafFunctor_map_orbitMap _ x htrans)
     fun A g g' h ↦ (inv_mul_mem_quotientPointsSubgroup_stabilizerHopfIdeal_iff H x A g g').mpr h
 
 /-- The forward map of `fppfHomogeneousQuotientStabilizerIso` is that of the recognition
@@ -92,10 +101,7 @@ theorem fppfHomogeneousQuotientStabilizerIso_hom :
       (@_root_.CommHopfAlgCat.fppfHomogeneousQuotientIsoPointsSheaf _ _ H _ _
         (orbitMap ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of k))) x)
         (mapMulEquiv_mul_comp_orbitMap H x)
-        (@isLocallySurjective_pointsSheafFunctor_map_orbitMap _ _ _ _ _ _ _
-          (inferInstanceAs
-            (LocallyOfFiniteType (Spec (CommRingCat.of H) ↘ Spec (CommRingCat.of k))))
-          (inferInstanceAs (CompactSpace (Spec (CommRingCat.of H)))) _ x _ htrans)
+        (isLocallySurjective_pointsSheafFunctor_map_orbitMap _ x htrans)
         fun A g g' h ↦
           (inv_mul_mem_quotientPointsSubgroup_stabilizerHopfIdeal_iff H x A g g').mpr h).hom :=
   (rfl)
@@ -107,9 +113,7 @@ theorem representedQuotientProjection_fppfHomogeneousQuotientStabilizerIso :
     _root_.CommHopfAlgCat.representedQuotientProjection H _
         (fppfHomogeneousQuotientStabilizerIso H x htrans) =
       orbitMap ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of k))) x := by
-  have := @isLocallySurjective_pointsSheafFunctor_map_orbitMap _ _ _ _ _ _ _
-    (inferInstanceAs (LocallyOfFiniteType (Spec (CommRingCat.of H) ↘ Spec (CommRingCat.of k))))
-    (inferInstanceAs (CompactSpace (Spec (CommRingCat.of H)))) _ x _ htrans
+  have := isLocallySurjective_pointsSheafFunctor_map_orbitMap _ x htrans
   exact _root_.CommHopfAlgCat.representedQuotientProjection_fppfHomogeneousQuotientIsoPointsSheaf ..
 
 attribute [local instance] ModObj.regular in

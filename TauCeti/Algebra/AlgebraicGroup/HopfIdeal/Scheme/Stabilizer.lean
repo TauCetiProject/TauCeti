@@ -29,7 +29,7 @@ flatness, reducedness or finiteness hypothesis is needed, and the stabilizer may
 
 ## Main declarations
 
-* `TauCeti.CommHopfAlgCat.mapMulEquiv_comp_quotientSpecι`: on points, the inclusion of the closed
+* `CommHopfAlgCat.mapMulEquiv_comp_quotientSpecι`: on points, the inclusion of the closed
   subgroup cut out by a Hopf ideal is the map of points `quotientPointsHom`.
 * `TauCeti.SchemeAction.stabilizerClosedSubgroup`: the stabilizer as a closed subgroup scheme.
 * `TauCeti.SchemeAction.stabilizerHopfIdeal`: the Hopf ideal cutting it out.
@@ -51,13 +51,13 @@ public section
 open CategoryTheory Limits MonoidalCategory AlgebraicGeometry Opposite
 open scoped CategoryTheory.MonObj
 
-namespace TauCeti
-
 universe u
 
 namespace CommHopfAlgCat
 
-variable {R : Type u} [CommRing R] (H : _root_.CommHopfAlgCat.{u} R) (I : HopfIdeal R H)
+open TauCeti TauCeti.CommHopfAlgCat
+
+variable {R : Type u} [CommRing R] (H : CommHopfAlgCat.{u} R) (I : HopfIdeal R H)
 
 /-- On `A`-points, the inclusion `Spec (H ⧸ I) ⟶ Spec H` of the closed subgroup cut out by `I`
 is the map of points `quotientPointsHom H I A`. -/
@@ -70,6 +70,8 @@ theorem mapMulEquiv_comp_quotientSpecι (A : CommAlgCat.{u} R)
   exact (mapMulEquiv_mapDomain A _ g).symm
 
 end CommHopfAlgCat
+
+namespace TauCeti
 
 namespace SchemeAction
 
@@ -152,11 +154,12 @@ theorem mem_quotientPointsSubgroup_stabilizerHopfIdeal_iff (A : CommAlgCat.{u} R
   constructor
   · rintro ⟨g', rfl⟩
     refine ⟨Spec.mapMulEquiv g' ≫ e.hom.hom.hom, ?_⟩
-    rw [← mapMulEquiv_comp_quotientSpecι, ← he, Grp.comp_hom_hom, stabilizerGrpHom_hom_hom]
+    rw [← _root_.CommHopfAlgCat.mapMulEquiv_comp_quotientSpecι, ← he, Grp.comp_hom_hom,
+      stabilizerGrpHom_hom_hom]
     exact Category.assoc _ _ _
   · rintro ⟨s, hs⟩
     refine ⟨Spec.mapMulEquiv.symm (s ≫ e.inv.hom.hom), Spec.mapMulEquiv.injective ?_⟩
-    rw [← mapMulEquiv_comp_quotientSpecι, MulEquiv.apply_symm_apply, ← hs,
+    rw [← _root_.CommHopfAlgCat.mapMulEquiv_comp_quotientSpecι, MulEquiv.apply_symm_apply, ← hs,
       ← stabilizerGrpHom_hom_hom, ← he', Grp.comp_hom_hom]
     exact Category.assoc _ _ _
 

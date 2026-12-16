@@ -16,6 +16,7 @@ import Mathlib.CategoryTheory.Sites.SheafOfTypes
 public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 public import Mathlib.RingTheory.RingHom.FinitePresentation
 import Mathlib.RingTheory.FiniteStability
+import TauCeti.AlgebraicGeometry.Sites.Fppf.Covering
 import TauCeti.AlgebraicGeometry.Sites.Fpqc
 import TauCeti.CategoryTheory.Sites.Canonical
 
@@ -430,15 +431,9 @@ instance isLocallySurjective_pointsSheafFunctor_map_of_flat
     Sheaf.IsLocallySurjective ((pointsSheafFunctor R).map f) := by
   -- The single arrow `f` is an fppf cover of `Y`, so the induced map of represented sheaves on
   -- all schemes over `Spec R` is locally surjective; restrict it to affine schemes.
-  have hmem : Sieve.generate (Presieve.singleton f) ∈
-      Scheme.fppfTopology.over (Spec (CommRingCat.of R)) Y := by
-    rw [← Presieve.ofArrows_pUnit.{u + 1}, GrothendieckTopology.mem_over_iff,
-      ← Sieve.ofArrows, Sieve.overEquiv_ofArrows]
-    refine Precoverage.generate_mem_toGrothendieck ?_
-    rw [Presieve.ofArrows_pUnit]
-    exact f.left.singleton_mem_fppfPrecoverage
   have := (Sheaf.isLocallySurjective_sheafToPresheaf_map_iff _).2
-    (Sheaf.isLocallySurjective_uliftYoneda_map_of_mem.{u + 1} hmem)
+    (Sheaf.isLocallySurjective_uliftYoneda_map_of_mem.{u + 1}
+      (Scheme.generate_singleton_mem_fppfTopology_over f))
   exact Presheaf.isLocallySurjective_whisker (fppfTopology R)
     (Scheme.fppfTopology.over (Spec (CommRingCat.of R))) (algSpec (CommRingCat.of R)) _
 
