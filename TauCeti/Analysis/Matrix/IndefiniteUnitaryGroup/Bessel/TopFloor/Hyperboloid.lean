@@ -93,6 +93,9 @@ variable {κ : Type*} [Fintype κ] [DecidableEq κ]
 private def hyperboloidCol (k₀ : κ) (u : unitaryGroup κ ℂ) : κ → ℂ :=
   fun i ↦ (u : Matrix κ κ ℂ) i k₀
 
+private theorem continuous_hyperboloidCol (k₀ : κ) : Continuous (hyperboloidCol k₀) :=
+  continuous_pi fun i ↦ continuous_subtypeVal.matrix_elem i k₀
+
 private noncomputable def hyperboloidPointOfCol (ϱ : ℕ) (Γ : ℝ) (p : ℂ × (κ → ℂ)) :
     BesselIndex ϱ κ → ℂ :=
   Sum.elim 0 (Sum.elim (Sum.elim
@@ -145,12 +148,10 @@ theorem hyperboloidPoint_inr_inr (ϱ : ℕ) (k₀ : κ) (Γ : ℝ) (p : ℂ × u
 /-- `hyperboloidPoint` depends continuously on `(Γ, c, u)`. -/
 @[fun_prop]
 theorem continuous_hyperboloidPoint_uncurry (ϱ : ℕ) (k₀ : κ) :
-    Continuous fun q : ℝ × ℂ × unitaryGroup κ ℂ ↦ hyperboloidPoint ϱ k₀ q.1 q.2 := by
-  have hcol : Continuous (hyperboloidCol k₀) :=
-    continuous_pi fun i ↦ continuous_subtypeVal.matrix_elem i k₀
-  exact (continuous_hyperboloidPointOfCol_uncurry ϱ).comp
+    Continuous fun q : ℝ × ℂ × unitaryGroup κ ℂ ↦ hyperboloidPoint ϱ k₀ q.1 q.2 :=
+  (continuous_hyperboloidPointOfCol_uncurry ϱ).comp
     (continuous_fst.prodMk ((continuous_fst.comp continuous_snd).prodMk
-      (hcol.comp (continuous_snd.comp continuous_snd))))
+      ((continuous_hyperboloidCol k₀).comp (continuous_snd.comp continuous_snd))))
 
 /-- `hyperboloidPoint ϱ k₀ Γ` is continuous in `(c, u)`. -/
 @[fun_prop]
@@ -561,7 +562,7 @@ theorem isDisintegration_hyperboloidMeasure (ϱ : ℕ) (k₀ : κ) [MeasurableSp
       ((volume : Measure (κ ⊕ Unit → ℂ)).map fun w ↦ Sum.elim 0 (Sum.elim w 0))
       fun β ↦ hyperboloidMeasure ϱ k₀ μ (2 * (β : ℂ).im) := by
   have hcol : AEMeasurable (hyperboloidCol k₀) μ :=
-    (continuous_pi fun i ↦ continuous_subtypeVal.matrix_elem i k₀).measurable.aemeasurable
+    (continuous_hyperboloidCol k₀).measurable.aemeasurable
   refine ⟨fun f β ↦ lintegral_hyperboloidMeasure_lt_top ϱ k₀ μ hcol f _,
     fun f ↦ (continuous_lintegral_hyperboloidMeasure ϱ k₀ μ f).comp
       (continuous_const.mul (Complex.continuous_im.comp continuous_subtypeVal)), fun f hf ↦ ?_⟩
@@ -589,7 +590,8 @@ theorem isDisintegration_hyperboloidMeasure (ϱ : ℕ) (k₀ : κ) [MeasurableSp
   have hsum (c : ℂ) (x : κ → ℂ) :
       (MeasurableEquiv.sumPiEquivProdPi (fun _ : κ ⊕ Unit ↦ ℂ)).symm
         (x, (MeasurableEquiv.funUnique Unit ℂ).symm c) = Sum.elim x fun _ ↦ c := by
-    ext (i | ⟨⟩) <;> rfl
+    ext (i | ⟨⟩) <;> simp [MeasurableEquiv.coe_sumPiEquivProdPi_symm,
+      MeasurableEquiv.funUnique_symm_apply]
   simp_rw [hsum, G, lintegral_slice_eq_hyperboloid ϱ k₀ μ _
     (hf.comp ((hform.prodMk measurable_id).comp (hmap.comp (hslice _)))).aemeasurable]
   have him_emb : MeasurableEmbedding (HermitianPlace.imaginaryAxisEquiv : ℝ → skewAdjoint ℂ) :=
