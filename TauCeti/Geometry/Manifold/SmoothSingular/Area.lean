@@ -48,6 +48,46 @@ theorem classArea_apply (σ : closedForms I X 2) (A : secondHomology X) :
     classArea σ A = -closedFormHomologyPeriod σ ((uliftIntHomologyIso (TopCat.of X) 2).hom.hom A) :=
   (rfl)
 
+-- The coefficient map lands in the simplicial presentation of homology, definitionally
+-- equal to the singular-chain presentation used by the period. We use `erw` across these
+-- presentations; precomposition preserves pointwise operations by definition.
+
+/-- Adding closed two-forms adds their area homomorphisms. -/
+@[simp]
+theorem classArea_add (σ τ : closedForms I X 2) :
+    classArea (σ + τ) = classArea σ + classArea τ := by
+  unfold classArea
+  erw [closedFormHomologyPeriod_add, AddMonoidHom.add_comp, neg_add]
+  rfl
+
+/-- Scaling a closed two-form scales its area homomorphism. -/
+@[simp]
+theorem classArea_smul (a : ℝ) (σ : closedForms I X 2) :
+    classArea (a • σ) = a • classArea σ := by
+  unfold classArea
+  erw [closedFormHomologyPeriod_smul, smul_neg]
+  rfl
+
+/-- The zero form gives zero area on every class. -/
+@[simp]
+theorem classArea_zero : classArea (0 : closedForms I X 2) = 0 := by
+  unfold classArea
+  rw [closedFormHomologyPeriod_zero]
+  exact neg_zero
+
+/-- Negating a closed two-form reverses the sign of its area homomorphism. -/
+@[simp]
+theorem classArea_neg (σ : closedForms I X 2) : classArea (-σ) = -classArea σ := by
+  unfold classArea
+  rw [closedFormHomologyPeriod_neg]
+  rfl
+
+/-- Subtracting closed two-forms subtracts their area homomorphisms. -/
+@[simp]
+theorem classArea_sub (σ τ : closedForms I X 2) :
+    classArea (σ - τ) = classArea σ - classArea τ := by
+  rw [sub_eq_add_neg σ τ, classArea_add, classArea_neg, sub_eq_add_neg]
+
 /-- Pulling back the form computes the area of the pushed-forward class. -/
 theorem classArea_mpullback {F K : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     [FiniteDimensional ℝ F] [TopologicalSpace K] {J : ModelWithCorners ℝ F K}
