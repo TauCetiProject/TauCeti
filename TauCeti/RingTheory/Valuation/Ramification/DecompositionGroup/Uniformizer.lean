@@ -6,12 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
+public import Mathlib.RingTheory.RootsOfUnity.Basic
 public import TauCeti.FieldTheory.Galois.IsProfiniteGaloisGroup
 public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Basic
 import Mathlib.Algebra.Polynomial.RingDivision
 import Mathlib.RingTheory.Adjoin.Polynomial.Basic
 import Mathlib.RingTheory.Invariant.Profinite
-import Mathlib.RingTheory.RootsOfUnity.Basic
+import TauCeti.FieldTheory.Kummer.Character
+import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
+import TauCeti.RingTheory.Valuation.Sum
+import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # Inertia and the roots of a uniformizer
@@ -27,13 +31,21 @@ itself: if `z ^ b = π` with `b > 1`, some element of `I_A` moves `z`
 (`ValuationSubring.exists_mem_inertiaGroup_smul_ne`). For `n` prime to the residue
 characteristic, that is `A.valuation n = 1`, inertia acts transitively on the `n`-th roots of `π`
 (`ValuationSubring.exists_mem_inertiaGroup_smul_eq`): the polynomial `X ^ n - π` stays
-irreducible over the fixed field of inertia, the maximal unramified extension of `K` in `Ω`. This
-is the surjectivity in the structure theorem of tame inertia, one level `n` at a time.
+irreducible over the fixed field of inertia, the maximal unramified extension of `K` in `Ω`.
+Equivalently, for `x ^ n = π` the Kummer character `g ↦ g • x / x` maps inertia onto the `n`-th
+roots of unity (`ValuationSubring.inertiaKummerCharacter_surjective`). This is the surjectivity in
+the structure theorem of tame inertia, one level `n` at a time.
 
 ## Main results
 
 * `ValuationSubring.exists_mem_inertiaGroup_smul_ne`: inertia moves every `b`-th root of a
   uniformizer, for `b > 1`.
+* `ValuationSubring.inertiaKummerCharacter`: for `x ^ n ∈ K` and `n` a unit at `A`, the
+  character `g ↦ g • x / x` from inertia to the `n`-th roots of unity
+  (`ValuationSubring.coe_inertiaKummerCharacter_apply`,
+  `ValuationSubring.smul_eq_inertiaKummerCharacter_mul`).
+* `ValuationSubring.inertiaKummerCharacter_surjective`: for `x ^ n = π`, this character is
+  surjective.
 * `ValuationSubring.exists_mem_inertiaGroup_smul_eq`: for `n` a unit at `A`, inertia acts
   transitively on the `n`-th roots of a uniformizer.
 
@@ -71,71 +83,36 @@ variable {K Ω : Type*} [Field K] [Field Ω] [Algebra K Ω] {A : ValuationSubrin
 
 /-! ### Values of elements of `K` -/
 
-/-- A unit of `A ∩ K` has value `1` in `Ω`. -/
-private theorem valuation_algebraMap_unit (u : (A.comap (algebraMap K Ω))ˣ) :
-    A.valuation (algebraMap K Ω (u : A.comap (algebraMap K Ω))) = 1 := by
-  have hmem (w : (A.comap (algebraMap K Ω))ˣ) :
-      algebraMap K Ω (w : A.comap (algebraMap K Ω)) ∈ A :=
-    (w : A.comap (algebraMap K Ω)).property
-  refine (A.valuation_eq_one_iff ⟨_, hmem u⟩).mp (IsUnit.of_mul_eq_one (⟨_, hmem u⁻¹⟩ : A) ?_)
-  ext
-  simp [← map_mul, ← Subring.coe_mul, ← Units.val_mul]
+/-- The uniformizer `π` of `A ∩ K` is nonzero in `Ω`. -/
+private theorem algebraMap_uniformizer_ne_zero (hπ : Irreducible π) : algebraMap K Ω π ≠ 0 := by
+  simpa using hπ.ne_zero
 
-/-- The uniformizer `π` of `A ∩ K` has a value strictly between `0` and `1`. -/
-private theorem valuation_algebraMap_uniformizer (hπ : Irreducible π) :
-    0 < A.valuation (algebraMap K Ω π) ∧ A.valuation (algebraMap K Ω π) < 1 := by
-  have hπ0 : algebraMap K Ω π ≠ 0 := by
-    simpa using hπ.ne_zero
-  refine ⟨pos_iff_ne_zero.2 ((Valuation.ne_zero_iff _).2 hπ0),
-    lt_of_le_of_ne (A.valuation_le_one ⟨_, π.property⟩) fun h ↦ ?_⟩
-  -- A value `1` makes `π⁻¹` an element of `A ∩ K`, so `π` would be a unit of `A ∩ K`.
-  have hinv : (π : K)⁻¹ ∈ A.comap (algebraMap K Ω) := by
-    rw [mem_comap, ← valuation_le_one_iff, map_inv₀, map_inv₀, h, inv_one]
-  refine hπ.not_isUnit
-    (IsUnit.of_mul_eq_one (⟨_, hinv⟩ : A.comap (algebraMap K Ω)) (Subtype.ext ?_))
-  simpa using mul_inv_cancel₀ (by simpa using hπ.ne_zero : (π : K) ≠ 0)
-
-/-- If the nonzero terms of a finite sum have pairwise distinct values, each term has value at
-most that of the sum. -/
-private theorem valuation_le_valuation_sum {ι : Type*} {s : Finset ι} {t : ι → Ω}
-    (hdistinct : ∀ i ∈ s, ∀ j ∈ s, t i ≠ 0 → A.valuation (t i) = A.valuation (t j) → i = j)
-    {i : ι} (hi : i ∈ s) : A.valuation (t i) ≤ A.valuation (∑ j ∈ s, t j) := by
-  classical
-  obtain ⟨j, hj, hmax⟩ := Finset.exists_max_image s (fun i ↦ A.valuation (t i)) ⟨i, hi⟩
-  rcases eq_or_ne (A.valuation (t j)) 0 with h0 | h0
-  · exact (hmax i hi).trans (h0 ▸ zero_le)
-  refine (hmax i hi).trans (Valuation.map_sum_eq_of_lt _ hj fun k hk ↦ ?_).ge
-  rw [Finset.mem_sdiff, Finset.mem_singleton] at hk
-  refine lt_of_le_of_ne (hmax k hk.1) fun hkj ↦ hk.2 (hdistinct k hk.1 j hj (fun htk ↦ h0 ?_) hkj)
-  rw [← hkj, htk, map_zero]
+/-- A root `z` of the uniformizer `π` of `A ∩ K`, with `z ^ b = π`, is nonzero, and `b ≠ 0`. -/
+private theorem ne_zero_of_pow_eq_uniformizer (hπ : Irreducible π) {b : ℕ} {z : Ω}
+    (hz : z ^ b = algebraMap K Ω π) : b ≠ 0 ∧ z ≠ 0 := by
+  have hb : b ≠ 0 := by
+    rintro rfl
+    have h1 := valuation_map_lt_one_of_not_isUnit hπ.not_isUnit
+    rw [← hz, pow_zero, map_one] at h1
+    exact h1.false
+  refine ⟨hb, ?_⟩
+  rintro rfl
+  exact algebraMap_uniformizer_ne_zero hπ (by rw [← hz, zero_pow hb])
 
 variable [IsDiscreteValuationRing (A.comap (algebraMap K Ω))]
-
-/-- Every nonzero element of `K` has, in `Ω`, the value of an integral power of the uniformizer
-`π` of `A ∩ K`. -/
-private theorem exists_valuation_algebraMap_eq_zpow (hπ : Irreducible π) {c : K} (hc : c ≠ 0) :
-    ∃ m : ℤ, A.valuation (algebraMap K Ω c) = A.valuation (algebraMap K Ω π) ^ m := by
-  obtain ⟨m, u, rfl⟩ := IsDiscreteValuationRing.exists_units_eq_smul_zpow_of_irreducible hπ hc
-  refine ⟨m, ?_⟩
-  rw [Units.smul_def, Algebra.smul_def, map_mul, map_mul, map_zpow₀, map_zpow₀]
-  simpa using congrArg (· * A.valuation (algebraMap K Ω π) ^ m) (valuation_algebraMap_unit u)
 
 /-- If `z ^ b` is the uniformizer `π`, an element of `K` whose value is that of `z ^ j` has
 `b ∣ j`: the value group of `K` is generated by the value of `π`. -/
 private theorem dvd_of_valuation_algebraMap_eq_zpow (hπ : Irreducible π) {b : ℕ} {z : Ω}
     (hz : z ^ b = algebraMap K Ω π) {c : K} (hc : c ≠ 0) {j : ℤ}
     (h : A.valuation (algebraMap K Ω c) = A.valuation z ^ j) : (b : ℤ) ∣ j := by
-  obtain ⟨m, hm⟩ := exists_valuation_algebraMap_eq_zpow hπ hc
-  obtain ⟨h0, h1⟩ := valuation_algebraMap_uniformizer hπ
+  obtain ⟨m, hm⟩ := exists_valuation_map_eq_zpow hπ hc
   have hvz : A.valuation z ^ b = A.valuation (algebraMap K Ω π) := by rw [← map_pow, hz]
-  have hz0 : 0 < A.valuation z := pos_iff_ne_zero.2 fun h ↦ by
-    rcases eq_or_ne b 0 with rfl | hb
-    · simp_all
-    · rw [h, zero_pow hb] at hvz
-      exact h0.ne hvz
+  have hz0 : 0 < A.valuation z :=
+    pos_iff_ne_zero.2 ((Valuation.ne_zero_iff _).2 (ne_zero_of_pow_eq_uniformizer hπ hz).2)
   have hz1 : A.valuation z ≠ 1 := fun h ↦ by
     rw [h, one_pow] at hvz
-    exact h1.ne hvz.symm
+    exact (valuation_map_lt_one_of_not_isUnit hπ.not_isUnit).ne hvz.symm
   refine ⟨m, zpow_right_injective₀ hz0 hz1 ?_⟩
   simp only [← h, hm, ← hvz, zpow_mul, zpow_natCast]
 
@@ -146,10 +123,8 @@ private theorem eq_of_valuation_mul_pow_eq (hπ : Irreducible π) {b : ℕ} {z :
     (hj : j < b)
     (h : A.valuation (algebraMap K Ω c * z ^ i) = A.valuation (algebraMap K Ω c' * z ^ j)) :
     i = j := by
-  have hz0 : A.valuation z ≠ 0 := fun h0 ↦ by
-    have : A.valuation (algebraMap K Ω π) = 0 := by
-      rw [← hz, map_pow, h0, zero_pow (by omega)]
-    exact (valuation_algebraMap_uniformizer hπ).1.ne' this
+  have hz0 : A.valuation z ≠ 0 :=
+    (Valuation.ne_zero_iff _).2 (ne_zero_of_pow_eq_uniformizer hπ hz).2
   have hc0 : A.valuation (algebraMap K Ω c') ≠ 0 := by simpa using hc'
   have hdvd := dvd_of_valuation_algebraMap_eq_zpow hπ hz (div_ne_zero hc hc') (j := j - i) (by
     rw [map_div₀, map_div₀, div_eq_iff hc0, zpow_sub₀ hz0, zpow_natCast, zpow_natCast,
@@ -164,11 +139,7 @@ private theorem exists_valuation_sub_algebraMap_lt_one (hπ : Irreducible π) {b
     (hz : z ^ b = algebraMap K Ω π) {a : Ω} (ha : a ∈ Algebra.adjoin K {z}) (haA : a ∈ A) :
     ∃ c : K, algebraMap K Ω c ∈ A ∧ A.valuation (a - algebraMap K Ω c) < 1 := by
   classical
-  have hb : b ≠ 0 := by
-    rintro rfl
-    have := (valuation_algebraMap_uniformizer hπ).2
-    rw [← hz, pow_zero, map_one] at this
-    exact this.false
+  have hb : b ≠ 0 := (ne_zero_of_pow_eq_uniformizer hπ hz).1
   -- Write `a` as a polynomial of degree less than `b` in `z`.
   rw [Algebra.adjoin_singleton_eq_range_aeval] at ha
   obtain ⟨p, rfl⟩ := (AlgHom.mem_range _).1 ha
@@ -184,16 +155,16 @@ private theorem exists_valuation_sub_algebraMap_lt_one (hπ : Irreducible π) {b
     rw [← hq, aeval_eq_sum_range' hdeg]
     simp [t, Algebra.smul_def]
   -- The nonzero terms have pairwise distinct values.
-  have hdistinct {i j : ℕ} (hi : i < b) (hj : j < b) (hti : t i ≠ 0)
+  have hdistinct {i j : ℕ} (hi : i < b) (hj : j < b) (hti : A.valuation (t i) ≠ 0)
       (hij : A.valuation (t i) = A.valuation (t j)) : i = j := by
     have hci : q.coeff i ≠ 0 := fun h ↦ hti (by simp [t, h])
     have hcj : q.coeff j ≠ 0 := fun h ↦ by
       rw [show t j = 0 by simp [t, h], map_zero] at hij
-      exact hti ((Valuation.zero_iff _).1 hij)
+      exact hti hij
     exact eq_of_valuation_mul_pow_eq hπ hz hci hcj hi hj hij
   -- Every term has value at most `1`: the term of largest value carries the value of the sum.
   have hle (i : ℕ) (hi : i ∈ Finset.range b) : A.valuation (t i) ≤ 1 :=
-    (valuation_le_valuation_sum (fun i hi j hj ↦ hdistinct (Finset.mem_range.1 hi)
+    (A.valuation.map_le_map_sum_of_distinct_val (fun i hi j hj ↦ hdistinct (Finset.mem_range.1 hi)
       (Finset.mem_range.1 hj)) hi).trans (hsum ▸ (A.valuation_le_one_iff _).2 haA)
   -- The terms of positive degree have value less than `1`.
   have hlt (i : ℕ) (hi : i ∈ (Finset.range b).erase 0) : A.valuation (t i) < 1 := by
@@ -309,67 +280,72 @@ theorem exists_mem_inertiaGroup_smul_ne (hA : A.decompositionGroup Γ = ⊤) (h�
     simpa [hD] using hmem g
   have hc0 : c ≠ 0 := by
     rintro rfl
-    have : algebraMap K Ω π ≠ 0 := by simpa using hπ.ne_zero
-    rw [map_zero] at hc
-    simp [← hc, zero_pow (by omega : b ≠ 0)] at hz
-    exact this hz.symm
+    exact (ne_zero_of_pow_eq_uniformizer hπ hz).2 (by rw [← hc, map_zero])
   have := dvd_of_valuation_algebraMap_eq_zpow hπ hz hc0 (j := 1) (by rw [hc, zpow_one])
   have := Int.eq_one_of_dvd_one (by omega) this
   omega
 
 omit [IsDiscreteValuationRing (A.comap (algebraMap K Ω))] in
-include G in
-/-- If `x ^ n` lies in `K`, then `g • x / x` is an `n`-th root of unity for every `g ∈ Γ`. -/
-private theorem smul_div_pow_eq_one {n : ℕ} {x : Ω} {c : K} (hx : x ^ n = algebraMap K Ω c)
-    (hx0 : x ≠ 0) (g : Γ) : (g • x / x) ^ n = 1 := by
-  rw [div_pow, ← smul_pow', hx, smul_algebraMap, ← hx, div_self (pow_ne_zero _ hx0)]
-
 variable (Γ A) in
 include G in
-/-- If `x ^ n` lies in `K` and `n` is a unit at `A`, an element `g` of the inertia group of `A`
-multiplies `x` by the `n`-th root of unity `g • x / x`. As inertia fixes the `n`-th roots of
-unity, this is a homomorphism from inertia to `μ_n`. -/
-private def inertiaRootsOfUnity {n : ℕ} (hn : A.valuation n = 1) {x : Ω} {c : K}
-    (hx : x ^ n = algebraMap K Ω c) (hx0 : x ≠ 0) : A.inertiaGroup Γ →* rootsOfUnity n Ω where
-  toFun g := ⟨Units.mk0 ((g : Γ) • x / x)
-      (div_ne_zero ((smul_ne_zero_iff_ne _).2 hx0) hx0),
-    (mem_rootsOfUnity' _ _).2 (smul_div_pow_eq_one hx hx0 (g : Γ))⟩
-  map_one' := by
-    ext
-    simp [hx0]
-  map_mul' g g' := by
-    ext
-    have hζ := smul_eq_of_mem_inertiaGroup_of_pow_eq_one Γ A g.property hn
-      (smul_div_pow_eq_one hx hx0 (g' : Γ))
-    simp only [Units.val_mk0, Subgroup.coe_mul, mul_smul, Units.val_mul]
-    have hgx : (g : Γ) • x ≠ 0 := (smul_ne_zero_iff_ne _).2 hx0
-    rw [← hζ, smul_div₀']
-    field_simp
+/-- **The Kummer character of inertia.** If `x ^ n` lies in `K` and `n` is a unit at `A`, an
+element `g` of the inertia group of `A` multiplies `x` by the `n`-th root of unity `g • x / x`
+(`ValuationSubring.coe_inertiaKummerCharacter_apply`). As inertia fixes the `n`-th roots of unity,
+this is a homomorphism from inertia to `μ_n`. -/
+def inertiaKummerCharacter {n : ℕ} (hn : A.valuation n = 1) {x : Ω} {c : K}
+    (hx : x ^ n = algebraMap K Ω c) (hx0 : x ≠ 0) : A.inertiaGroup Γ →* rootsOfUnity n Ω :=
+  haveI : NeZero n := ⟨fun h ↦ by simp [h] at hn⟩
+  haveI hζ (g : Γ) : (g • x / x) ^ n = 1 :=
+    TauCeti.apply_div_pow_eq_one (σ := MulSemiringAction.toRingHom Γ Ω g) hx0
+      (by simp [hx, smul_algebraMap])
+  { toFun g := rootsOfUnity.mkOfPowEq ((g : Γ) • x / x) (hζ g)
+    map_one' := by
+      ext
+      simp [hx0]
+    map_mul' g g' := by
+      ext
+      have hfix := smul_eq_of_mem_inertiaGroup_of_pow_eq_one Γ A g.property hn (hζ g')
+      have hgx : (g : Γ) • x ≠ 0 := (smul_ne_zero_iff_ne _).2 hx0
+      simp only [rootsOfUnity.coe_mkOfPowEq, Subgroup.coe_mul, mul_smul, Units.val_mul]
+      rw [← hfix, smul_div₀']
+      field_simp }
+
+section Character
+
+variable {n : ℕ} {hn : A.valuation n = 1} {x : Ω} {c : K} {hx : x ^ n = algebraMap K Ω c}
+  {hx0 : x ≠ 0}
+
+omit [IsDiscreteValuationRing (A.comap (algebraMap K Ω))] in
+/-- The Kummer character of inertia is `g ↦ g • x / x`. -/
+@[simp]
+theorem coe_inertiaKummerCharacter_apply (g : A.inertiaGroup Γ) :
+    ((inertiaKummerCharacter A Γ hn hx hx0 g : Ωˣ) : Ω) = (g : Γ) • x / x := by
+  rw [inertiaKummerCharacter]
+  rfl
+
+omit [IsDiscreteValuationRing (A.comap (algebraMap K Ω))] in
+/-- An element `g` of inertia moves `x` by the value of the Kummer character:
+`g • x = χ(g) · x`. -/
+theorem smul_eq_inertiaKummerCharacter_mul (g : A.inertiaGroup Γ) :
+    (g : Γ) • x = ((inertiaKummerCharacter A Γ hn hx hx0 g : Ωˣ) : Ω) * x := by
+  rw [coe_inertiaKummerCharacter_apply, div_mul_cancel₀ _ hx0]
+
+end Character
 
 include G in
-/-- **Inertia acts transitively on the roots of a uniformizer.** Let `Γ` act on `Ω` as the
-profinite Galois group of `Ω / K`, stabilizing a valuation subring `A` of `Ω` such that `A ∩ K` is
-a discrete valuation ring with uniformizer `π`. For `n` prime to the residue characteristic, that
-is `A.valuation n = 1`, any two `n`-th roots of `π` in `Ω` are conjugate under the inertia group
-of `A`. -/
-theorem exists_mem_inertiaGroup_smul_eq (hA : A.decompositionGroup Γ = ⊤) (hπ : Irreducible π)
-    {n : ℕ} (hn : A.valuation n = 1) {x y : Ω} (hx : x ^ n = algebraMap K Ω π)
-    (hy : y ^ n = algebraMap K Ω π) : ∃ g ∈ A.inertiaGroup Γ, g • x = y := by
-  have hπ0 : algebraMap K Ω π ≠ 0 := by simpa using hπ.ne_zero
-  have hn0 : n ≠ 0 := by
-    rintro rfl
-    simp at hn
-  have hx0 : x ≠ 0 := by
-    rintro rfl
-    rw [zero_pow hn0] at hx
-    exact hπ0 hx.symm
-  -- An element `g` of inertia multiplies `x` by the `n`-th root of unity `χ g = g • x / x`.
-  let χ := inertiaRootsOfUnity A Γ hn hx hx0
-  have hχ (g : A.inertiaGroup Γ) : (((χ g : rootsOfUnity n Ω) : Ωˣ) : Ω) = (g : Γ) • x / x :=
-    rfl
-  -- The image `S` of `χ` has order `m ∣ n`, and inertia fixes `x ^ m`, a root of `π` of index
-  -- `n / m`. So `n / m = 1`, and `S` is all of `μ_n`.
+/-- **The Kummer character of inertia is surjective on the roots of a uniformizer.** Let `Γ` act
+on `Ω` as the profinite Galois group of `Ω / K`, stabilizing a valuation subring `A` of `Ω` such
+that `A ∩ K` is a discrete valuation ring with uniformizer `π`. For `n` prime to the residue
+characteristic, that is `A.valuation n = 1`, and `x ^ n = π`, the character `g ↦ g • x / x` maps
+the inertia group of `A` onto the `n`-th roots of unity. -/
+theorem inertiaKummerCharacter_surjective (hA : A.decompositionGroup Γ = ⊤) (hπ : Irreducible π)
+    {n : ℕ} (hn : A.valuation n = 1) {x : Ω} (hx : x ^ n = algebraMap K Ω π) (hx0 : x ≠ 0) :
+    Function.Surjective (inertiaKummerCharacter A Γ hn hx hx0) := by
+  set χ := inertiaKummerCharacter A Γ hn hx hx0
+  have hn0 : n ≠ 0 := (ne_zero_of_pow_eq_uniformizer hπ hx).1
   have : NeZero n := ⟨hn0⟩
+  -- The image of `χ` has order `m ∣ n`, and inertia fixes `x ^ m`, a root of `π` of index
+  -- `n / m`. So `n / m = 1`, and the image is all of `μ_n`.
   obtain ⟨m, hmdef⟩ : ∃ m, Nat.card χ.range = m := ⟨_, rfl⟩
   have hm : m ∣ n := by
     rw [← hmdef, ← IsCyclic.exponent_eq_card]
@@ -380,9 +356,10 @@ theorem exists_mem_inertiaGroup_smul_eq (hA : A.decompositionGroup Γ = ⊤) (h�
       have h := pow_card_eq_one' (x := (⟨χ g, g, rfl⟩ : χ.range))
       rw [hmdef] at h
       simpa using congrArg Subtype.val h
-    have h2 : ((g : Γ) • x / x) ^ m = 1 := by
-      simpa [← hχ] using congrArg (fun u : rootsOfUnity n Ω ↦ ((u : Ωˣ) : Ω)) h1
-    rw [smul_pow', ← div_mul_cancel₀ ((g : Γ) • x) hx0, mul_pow, h2, one_mul]
+    have h2 : ((χ g : Ωˣ) : Ω) ^ m = 1 := by
+      simpa using congrArg (fun u : rootsOfUnity n Ω ↦ ((u : Ωˣ) : Ω)) h1
+    rw [smul_pow', smul_eq_inertiaKummerCharacter_mul (hn := hn) (hx := hx) (hx0 := hx0), mul_pow,
+      h2, one_mul]
   have hmn : m = n := by
     obtain ⟨k, hk⟩ := hm
     have hk0 : k ≠ 0 := by
@@ -396,16 +373,27 @@ theorem exists_mem_inertiaGroup_smul_eq (hA : A.decompositionGroup Γ = ⊤) (h�
     obtain ⟨g, hg, hgz⟩ := exists_mem_inertiaGroup_smul_ne (G := G) hA hπ hk1
       (z := x ^ m) (by rw [← pow_mul, ← hk, hx])
     exact hgz (hfix ⟨g, hg⟩)
-  have htop : χ.range = ⊤ :=
-    Subgroup.eq_top_of_le_card _ ((card_rootsOfUnity Ω n).trans (hmdef.trans hmn).ge)
-  -- `y / x` is an `n`-th root of unity, so it is `χ g` for some `g` in inertia.
-  have hyx : ((y / x) ^ n = 1) := by rw [div_pow, hx, hy, div_self hπ0]
-  obtain ⟨g, hg⟩ := htop ▸ Subgroup.mem_top
-    (⟨Units.mk0 (y / x) (div_ne_zero (fun h ↦ hπ0 (by rw [← hy, h, zero_pow hn0])) hx0),
-      (mem_rootsOfUnity' _ _).2 hyx⟩ : rootsOfUnity n Ω)
+  exact MonoidHom.range_eq_top.1
+    (Subgroup.eq_top_of_le_card _ ((card_rootsOfUnity Ω n).trans (hmdef.trans hmn).ge))
+
+include G in
+/-- **Inertia acts transitively on the roots of a uniformizer.** Let `Γ` act on `Ω` as the
+profinite Galois group of `Ω / K`, stabilizing a valuation subring `A` of `Ω` such that `A ∩ K` is
+a discrete valuation ring with uniformizer `π`. For `n` prime to the residue characteristic, that
+is `A.valuation n = 1`, any two `n`-th roots of `π` in `Ω` are conjugate under the inertia group
+of `A`. -/
+theorem exists_mem_inertiaGroup_smul_eq (hA : A.decompositionGroup Γ = ⊤) (hπ : Irreducible π)
+    {n : ℕ} (hn : A.valuation n = 1) {x y : Ω} (hx : x ^ n = algebraMap K Ω π)
+    (hy : y ^ n = algebraMap K Ω π) : ∃ g ∈ A.inertiaGroup Γ, g • x = y := by
+  obtain ⟨hn0, hx0⟩ := ne_zero_of_pow_eq_uniformizer hπ hx
+  have : NeZero n := ⟨hn0⟩
+  -- `y / x` is an `n`-th root of unity, so it is the value of the Kummer character at some `g`.
+  have hyx : (y / x) ^ n = 1 := by
+    rw [div_pow, hx, hy, div_self (algebraMap_uniformizer_ne_zero hπ)]
+  obtain ⟨g, hg⟩ := inertiaKummerCharacter_surjective (G := G) hA hπ hn hx hx0
+    (rootsOfUnity.mkOfPowEq _ hyx)
   refine ⟨g, g.property, ?_⟩
-  have := congrArg (fun u : rootsOfUnity n Ω ↦ ((u : Ωˣ) : Ω)) hg
-  simp only [hχ, Units.val_mk0] at this
-  rwa [div_left_inj₀ hx0] at this
+  rw [smul_eq_inertiaKummerCharacter_mul (hn := hn) (hx := hx) (hx0 := hx0), hg,
+    rootsOfUnity.coe_mkOfPowEq, div_mul_cancel₀ _ hx0]
 
 end ValuationSubring

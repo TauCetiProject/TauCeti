@@ -41,6 +41,8 @@ Membership in the subring of an additive valuation is equivalent to nonnegativit
 * `AddValuation.mem_toValuation_valuationSubring_iff`: additive valuation subring membership.
 
 * `ValuationSubring.mem_nonunits_comap`: nonunits of a pulled-back valuation subring.
+* `ValuationSubring.valuation_map_lt_one_of_not_isUnit`: a nonunit of a pulled-back valuation
+  subring has image of value less than `1`.
 * `ValuationSubring.pow_mem_iff`, `ValuationSubring.pow_mem_nonunits_iff`: membership in a
   valuation subring and in its nonunits is detected by any nonzero power.
 * `Valuation.monotone_iff_valuationSubring`: monotonicity under `v` agrees with monotonicity under
@@ -140,6 +142,11 @@ lies in the nonunits of the original one. -/
 theorem mem_nonunits_comap {A : ValuationSubring L} {f : K →+* L} {x : K} :
     x ∈ (A.comap f).nonunits ↔ f x ∈ A.nonunits := by
   simp [mem_nonunits_iff_or, map_inv₀]
+
+/-- A nonunit of a pulled-back valuation subring `A.comap f` has image of value less than `1`. -/
+theorem valuation_map_lt_one_of_not_isUnit {A : ValuationSubring L} {f : K →+* L}
+    {a : A.comap f} (ha : ¬IsUnit a) : A.valuation (f a) < 1 :=
+  mem_nonunits_comap.1 (coe_mem_nonunits_iff.2 ha)
 
 /-- A valuation subring contains an element as soon as it contains a nonzero power of it. -/
 theorem pow_mem_iff (A : ValuationSubring K) {x : K} {n : ℕ} (hn : n ≠ 0) :
