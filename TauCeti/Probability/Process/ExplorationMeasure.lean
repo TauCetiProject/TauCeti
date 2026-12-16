@@ -21,7 +21,7 @@ import TauCeti.MeasureTheory.Measure.Interval
 Duquesne and Le Gall's exploration process of a spectrally positive Lévy process takes values in
 finite measures on `[0, ∞)` and satisfies a strong Markov identity expressed through three
 measure operations (Duquesne–Le Gall, *Random Trees, Lévy Processes and Spatial Branching
-Processes*, §1.2, pp. 26–28):
+Processes*, §1.2, pp. 26–29):
 
 * `MeasureTheory.Measure.topHeight`: for a measure `μ` on `ℝ`, the least nonnegative cutoff `h ≥ 0`
   with a null upper tail `μ (Ioi h) = 0` (implemented as `(essSup ENNReal.ofReal μ).toReal`), with
@@ -107,6 +107,29 @@ theorem topHeight_le_iff {μ : Measure ℝ} (hμ : ∃ h, μ (Ioi h) = 0) {x : �
     topHeight μ ≤ x ↔ μ (Ioi x) = 0 :=
   ⟨fun h ↦ measure_mono_null (Ioi_subset_Ioi h) (measure_Ioi_topHeight hμ), topHeight_le hx⟩
 
+/-- If `μ` has no null upper tail, then `topHeight μ = 0` (the fallback value). -/
+theorem topHeight_of_forall_measure_Ioi_ne_zero {μ : Measure ℝ} (h : ∀ r, μ (Ioi r) ≠ 0) :
+    topHeight μ = 0 := by
+  have htop : essSup ENNReal.ofReal μ = ⊤ := by
+    by_contra hne
+    have hle : essSup ENNReal.ofReal μ ≤ ENNReal.ofReal (essSup ENNReal.ofReal μ).toReal := by
+      rw [ENNReal.ofReal_toReal hne]
+    exact h _ ((essSup_ofReal_le_ofReal_iff μ ENNReal.toReal_nonneg).1 hle)
+  rw [topHeight_def, htop, ENNReal.toReal_top]
+
+/-- `topHeight μ` equals `sInf {h : ℝ | 0 ≤ h ∧ μ (Ioi h) = 0}` unconditionally. -/
+theorem topHeight_eq_sInf (μ : Measure ℝ) :
+    topHeight μ = sInf {h : ℝ | 0 ≤ h ∧ μ (Ioi h) = 0} := by
+  by_cases hμ : ∃ h, μ (Ioi h) = 0
+  · refine le_antisymm
+      (le_csInf ⟨topHeight μ, topHeight_nonneg μ, measure_Ioi_topHeight hμ⟩
+        fun h hh ↦ topHeight_le hh.1 hh.2)
+      (csInf_le ⟨0, fun _ hh ↦ hh.1⟩ ⟨topHeight_nonneg μ, measure_Ioi_topHeight hμ⟩)
+  · have hall : ∀ r, μ (Ioi r) ≠ 0 := fun r hr ↦ hμ ⟨r, hr⟩
+    have hempty : {h : ℝ | 0 ≤ h ∧ μ (Ioi h) = 0} = ∅ :=
+      eq_empty_iff_forall_notMem.2 fun r hr ↦ hall r hr.2
+    rw [topHeight_of_forall_measure_Ioi_ne_zero hall, hempty, Real.sInf_empty]
+
 /-- Scaling a measure by a nonzero constant preserves its `topHeight`. -/
 theorem topHeight_smul {c : ℝ≥0∞} (hc : c ≠ 0) (μ : Measure ℝ) :
     topHeight (c • μ) = topHeight μ := by
@@ -156,7 +179,7 @@ theorem topHeight_map_add_const {μ : Measure ℝ}
 /-- The erasure operator `k_a μ` of Duquesne–Le Gall (p. 28). For a finite measure `μ` and
 `a : ℝ`, it removes mass `min (μ univ) (ENNReal.ofReal a)` from the top of `μ`, leaving total mass
 `μ univ - ENNReal.ofReal a` (in particular, `0` when `μ univ ≤ ENNReal.ofReal a`). For `a ≤ 0` it
-returns `μ`; for an infinite measure `μ` (`μ.real univ = 0`), every `a > 0` returns `0`. -/
+returns `μ`; for a measure with `μ univ = ⊤`, every `a > 0` returns `0`. -/
 def killTop (a : ℝ) (μ : Measure ℝ) : Measure ℝ :=
   let m := μ.real univ - a
   let ν := (μ univ)⁻¹ • μ
@@ -167,11 +190,13 @@ def killTop (a : ℝ) (μ : Measure ℝ) : Measure ℝ :=
 /-- Defining equation of `killTop`. -/
 theorem killTop_def (a : ℝ) (μ : Measure ℝ) :
     killTop a μ =
-      let m := μ.real univ - a
-      let ν := (μ univ)⁻¹ • μ
-      let r := ν.quantile (m / μ.real univ)
-      if a ≤ 0 then μ else if m ≤ 0 then 0 else
-        μ.restrict (Iio r) + ENNReal.ofReal (m - μ.real (Iio r)) • Measure.dirac r := (rfl)
+      if a ≤ 0 then μ
+      else if μ.real univ - a ≤ 0 then 0
+      else
+        μ.restrict (Iio (((μ univ)⁻¹ • μ).quantile ((μ.real univ - a) / μ.real univ))) +
+          ENNReal.ofReal ((μ.real univ - a) -
+            μ.real (Iio (((μ univ)⁻¹ • μ).quantile ((μ.real univ - a) / μ.real univ)))) •
+            Measure.dirac (((μ univ)⁻¹ • μ).quantile ((μ.real univ - a) / μ.real univ)) := (rfl)
 
 /-- Erasing a nonpositive mass leaves the measure unchanged. -/
 @[simp]
@@ -196,9 +221,19 @@ theorem killTop_measure_zero (a : ℝ) : killTop a 0 = 0 := by
   · exact killTop_of_nonpos ha 0
   · exact killTop_eq_zero_of_measureReal_univ_le ha (by simp [ha.le])
 
-private lemma killTop_of_measure_univ_eq_top {a : ℝ} {μ : Measure ℝ}
+/-- Erasing any positive mass from an infinite measure returns `0`. -/
+theorem killTop_of_measure_univ_eq_top {a : ℝ} {μ : Measure ℝ}
     (ha : 0 < a) (hμ : μ univ = ⊤) : killTop a μ = 0 :=
   killTop_eq_zero_of_measureReal_univ_le ha (by simp [measureReal_def, hμ, ha.le])
+
+/-- Explicit formula for `killTop a μ` when `0 < a` and `0 < μ.real univ - a`. -/
+theorem killTop_of_pos {a : ℝ} {μ : Measure ℝ} (ha : 0 < a) (hm : 0 < μ.real univ - a) :
+    killTop a μ =
+      μ.restrict (Iio (((μ univ)⁻¹ • μ).quantile ((μ.real univ - a) / μ.real univ))) +
+        ENNReal.ofReal ((μ.real univ - a) -
+          μ.real (Iio (((μ univ)⁻¹ • μ).quantile ((μ.real univ - a) / μ.real univ)))) •
+          Measure.dirac (((μ univ)⁻¹ • μ).quantile ((μ.real univ - a) / μ.real univ)) := by
+  rw [killTop_def, ite_eq_right ha.not_ge, ite_eq_right hm.not_ge]
 
 /-- Defining cumulative-mass identity for `killTop` (Duquesne–Le Gall, p. 28): for every finite
 measure `μ` and every `a, x : ℝ`,
@@ -220,7 +255,7 @@ theorem killTop_apply_Iic (a : ℝ) (μ : Measure ℝ) [IsFiniteMeasure μ] (x :
   set r := ((μ univ)⁻¹ • μ).quantile (m / μ.real univ) with hr_def
   have hm_eq : μ univ - ENNReal.ofReal a = ENNReal.ofReal m := by
     rw [← ofReal_measureReal (μ := μ) (s := univ), ← ENNReal.ofReal_sub _ ha'.le]
-  rw [killTop_def, ite_eq_right ha, ite_eq_right hm, hm_eq]
+  rw [killTop_of_pos ha' hm0, hm_eq]
   simp only [← hm_def, ← hr_def]
   by_cases hxr : x < r
   · have hle : μ (Iic x) ≤ ENNReal.ofReal m :=
@@ -261,7 +296,7 @@ theorem killTop_le (a : ℝ) (μ : Measure ℝ) : killTop a μ ≤ μ := by
         (measurableSet_singleton r), Iio_union_right]
     exact (ENNReal.ofReal_le_iff_le_toReal (measure_ne_top μ {r})).2
       (by rw [← measureReal_def]; linarith)
-  rw [killTop_def, ite_eq_right ha, ite_eq_right hm]
+  rw [killTop_of_pos ha' (not_le.mp hm)]
   have hdirac : ENNReal.ofReal (m - μ.real (Iio r)) • Measure.dirac r ≤ μ.restrict {r} := by
     rw [Measure.restrict_singleton]
     gcongr
