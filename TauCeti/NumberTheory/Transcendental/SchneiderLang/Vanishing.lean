@@ -84,9 +84,12 @@ private theorem rpow_inv_mul_rpow_pow_mul_pow {n : ℕ} (hn : n ≠ 0) {c : ℝ}
 /-- If `c₃ ^ n 6 ^ (n + 1) = c₄`, `c₄ c₁ = 1 / 2` and `L ≥ 6 ^ (2n + 2) n ^ (2n) c₁`, then
 `c₃ L ^ (1 / n) ≥ 6`. -/
 private theorem six_le_mul_rpow_inv {n : ℕ} (hn : n ≠ 0) {c₁ c₃ c₄ L : ℝ} (hc₃ : 0 ≤ c₃)
-    (hc₄ : 0 ≤ c₄) (hc₃n : c₃ ^ n * 6 ^ (n + 1) = c₄) (hc₄c₁ : c₄ * c₁ = 1 / 2) (hL0 : 0 ≤ L)
+    (hc₃n : c₃ ^ n * 6 ^ (n + 1) = c₄) (hc₄c₁ : c₄ * c₁ = 1 / 2)
     (hL : 6 ^ (2 * n + 2) * n ^ (2 * n) * c₁ ≤ L) :
     6 ≤ c₃ * L ^ (n⁻¹ : ℝ) := by
+  have hc₄ : 0 ≤ c₄ := hc₃n ▸ by positivity
+  have hc₁ : 0 < c₁ := pos_of_mul_pos_right (by rw [hc₄c₁]; norm_num) hc₄
+  have hL0 : 0 ≤ L := le_trans (by positivity) hL
   have h1 : (1 : ℝ) ≤ (n : ℝ) ^ (2 * n) :=
     one_le_pow₀ (by exact_mod_cast Nat.one_le_iff_ne_zero.2 hn)
   have e1 : (c₃ * L ^ (n⁻¹ : ℝ)) ^ n * 6 ^ (n + 1) = c₄ * L := by
@@ -109,10 +112,15 @@ private theorem six_le_mul_rpow_inv {n : ℕ} (hn : n ≠ 0) {c₁ c₃ c₄ L :
 /-- The counting condition of the small-value construction: with `U = c₃ L ^ (1 / n) λ`,
 `N = c₄ U`, `c₃ ^ n 6 ^ (n + 1) = c₄` and `c₄ ≤ 1`, one has
 `(2 (N + U + U)) ^ (n + 1) ≤ L N λ ^ n`. -/
-private theorem two_mul_add_add_pow_le {n : ℕ} (hn : n ≠ 0) {c₃ c₄ L lE U N : ℝ}
+private theorem two_mul_add_add_pow_le {n : ℕ} {c₃ c₄ L lE U N : ℝ}
     (hc₄1 : c₄ ≤ 1) (hc₃n : c₃ ^ n * 6 ^ (n + 1) = c₄) (hL0 : 0 ≤ L) (hU0 : 0 ≤ U)
     (hU : U = c₃ * L ^ (n⁻¹ : ℝ) * lE) (hN : N = c₄ * U) (hc₄0 : 0 ≤ c₄) :
     (2 * (N + U + U)) ^ (n + 1) ≤ L * N * lE ^ n := by
+  -- For `n = 0` the choice of `c₃` would give `c₄ = 6 > 1`.
+  have hn : n ≠ 0 := by
+    rintro rfl
+    norm_num at hc₃n
+    linarith
   have hUn : U ^ n = c₃ ^ n * L * lE ^ n := by
     rw [hU, mul_pow, mul_pow, Real.rpow_inv_natCast_pow hL0 hn]
   calc (2 * (N + U + U)) ^ (n + 1) = (2 * (2 + c₄)) ^ (n + 1) * (U ^ n * U) := by
@@ -256,11 +264,11 @@ private theorem false_of_le_sub {n T₀ T₁ S₀ S₁ k : ℕ} {c₁ c₃ c₇ 
 `c₆ (T₀ log (S₁ E) + T₁ S₁ E) ≤ U`, the small-value construction on the polydiscs of radii
 `c₂ S₁` and `c₂ S₁ E` gives integers `p_λ`, not all zero, with `|p_λ| ≤ e ^ N` and
 `|F_p| ≤ e ^ (-U)` on the closed polydisc of radius `c₂ S₁`. -/
-private theorem exists_ne_zero_int_norm_le_exp_neg {n d₀ d₁ : ℕ} (hn : 0 < n) {Λ : Type*}
+private theorem exists_ne_zero_int_norm_le_exp_neg {n d₀ d₁ : ℕ} {Λ : Type*}
     [Fintype Λ] {τ : Λ → Fin n → ℕ} {t : Λ → Fin d₁ → ℕ} {x : Fin d₁ → Fin n → ℂ}
     {T₀ T₁ S₁ : ℕ} (hτ : ∀ a, ∑ v, τ a v ≤ d₀ * T₀) (ht : ∀ a i, t a i ≤ T₁)
     (hcard : Fintype.card Λ ≤ (T₀ + 1) ^ d₀ * (T₁ + 1) ^ d₁) (hS₁ : 2 ≤ S₁)
-    {c₂ c₃ c₄ E U N : ℝ} (hc₂ : 2 ≤ c₂) (hc₄0 : 0 ≤ c₄) (hc₄1 : c₄ ≤ 1)
+    {c₂ c₃ c₄ E U N : ℝ} (hc₂ : 2 ≤ c₂) (hc₄1 : c₄ ≤ 1)
     (hc₃n : c₃ ^ n * 6 ^ (n + 1) = c₄) (h6 : 6 ≤ c₃ * (Fintype.card Λ : ℝ) ^ (n⁻¹ : ℝ))
     (hE : Real.exp 1 ≤ E)
     (h415 : c₂ * (d₀ + d₁ + ∑ i, ∑ v, ‖x i v‖) * (T₀ * Real.log (S₁ * E) + T₁ * (S₁ * E)) ≤ U)
@@ -268,8 +276,16 @@ private theorem exists_ne_zero_int_norm_le_exp_neg {n d₀ d₁ : ℕ} (hn : 0 <
     ∃ p : Λ → ℤ, p ≠ 0 ∧ (∀ a, |(p a : ℝ)| ≤ Real.exp N) ∧
       ∀ z : Fin n → ℂ, ‖z‖ ≤ c₂ * S₁ → ‖∑ a, (p a : ℂ) * ((∏ v, z v ^ τ a v) *
         Complex.exp (∑ v, (∑ i, (t a i : ℂ) * x i v) * z v))‖ ≤ Real.exp (-U) := by
+  -- For `n = 0` the choice of `c₃` would give `c₄ = 6 > 1`.
+  have hn : 0 < n := Nat.pos_of_ne_zero fun h ↦ by
+    subst h
+    norm_num at hc₃n
+    linarith
   have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
   have hL0 : (0 : ℝ) ≤ Fintype.card Λ := Nat.cast_nonneg _
+  have hc₃0 : 0 < c₃ :=
+    pos_of_mul_pos_left ((by norm_num : (0 : ℝ) < 6).trans_le h6) (Real.rpow_nonneg hL0 _)
+  have hc₄0 : 0 ≤ c₄ := hc₃n ▸ by positivity
   have hE0 : 0 < E := (Real.exp_pos 1).trans_le hE
   have hlE : 1 ≤ Real.log E := (Real.le_log_iff_exp_le hE0).2 hE
   have hU6 : 6 * Real.log E ≤ U := by
@@ -316,7 +332,7 @@ private theorem exists_ne_zero_int_norm_le_exp_neg {n d₀ d₁ : ℕ} (hn : 0 <
         _ ≤ _ := Real.exp_le_exp.2 (by linarith))
     (by
       rw [Fintype.card_fin, hRr]
-      exact two_mul_add_add_pow_le hn.ne' hc₄1 hc₃n hL0 (by linarith) hU hN hc₄0)
+      exact two_mul_add_add_pow_le hc₄1 hc₃n hL0 (by linarith) hU hN hc₄0)
   exact ⟨p, hp0, hpN, fun z hz ↦ hsmall z (mem_closedBall_zero_iff.2 hz)⟩
 
 /-- **Vanishing on the grid.** Let `f` be entire with `|f| ≤ e ^ (-U)` on the closed polydisc of
@@ -457,7 +473,7 @@ theorem exists_ne_zero_int_mDeriv_eq_zero {n d₀ d₁ : ℕ} {Λ : Type*} [Fint
   have hc₃0 : 0 < c₃ := by rw [hc₃]; positivity
   have hc₃n : c₃ ^ n * 6 ^ (n + 1) = c₄ := hc₃ ▸ rpow_inv_mul_rpow_pow_mul_pow hn0 hc₄0.le
   have hL0 : (0 : ℝ) ≤ Fintype.card Λ := Nat.cast_nonneg _
-  have h6 := six_le_mul_rpow_inv hn0 hc₃0.le hc₄0.le hc₃n hc₄c₁ hL0 hL
+  have h6 := six_le_mul_rpow_inv hn0 hc₃0.le hc₃n hc₄c₁ hL
   have hE0 : 0 < E := (Real.exp_pos 1).trans_le hE
   have hlE : 1 ≤ Real.log E := (Real.le_log_iff_exp_le hE0).2 hE
   have hc₂2 : 2 ≤ c₂ := by linarith [show 0 ≤ ∑ j, ‖y j‖ by positivity]
@@ -476,8 +492,8 @@ theorem exists_ne_zero_int_mDeriv_eq_zero {n d₀ d₁ : ℕ} {Λ : Type*} [Fint
   have hNc : c₁ * N = U / 2 := by
     rw [hN, ← mul_assoc, mul_comm c₁ c₄, hc₄c₁]
     ring
-  obtain ⟨p, hp0, hpN, hsmall⟩ := exists_ne_zero_int_norm_le_exp_neg hn hτ ht hcard hS₁ hc₂2
-    hc₄0.le (by linarith) hc₃n h6 hE h415' hU hN
+  obtain ⟨p, hp0, hpN, hsmall⟩ := exists_ne_zero_int_norm_le_exp_neg hτ ht hcard hS₁ hc₂2
+    (by linarith) hc₃n h6 hE h415' hU hN
   refine ⟨p, hp0, hpN, sum_mul_prod_pow_mul_cexp_ne_zero hτt hx hp0, hsmall,
     fun σ s hσ hs ↦ mDeriv_eq_zero_of_norm_le_exp_neg hn (by fun_prop) hT₁ hc₁ hc₂ hc₃0 hc₇ hE
       h417 hU hNc hsmall hσ hs (hLiouville p σ s hpN hs), fun E' hE' ↦ ?_⟩
