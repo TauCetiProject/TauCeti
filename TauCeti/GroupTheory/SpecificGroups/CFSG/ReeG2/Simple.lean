@@ -123,8 +123,10 @@ theorem isSimpleGroup_group : IsSimpleGroup d.Group := by
 /-! ### The intersection of the conjugates of the Borel subgroup, and the centre -/
 
 /-- The centre of the Ree fixed-point group is the intersection of the conjugates of the Borel
-subgroup, by the general identity for a group with a Tits system in which the conjugates of a
-subgroup normalized by the Borel subgroup generate. Both subgroups are trivial, by
+subgroup, by the general identity `TauCeti.TitsSystem.center_eq_normalCore_of_normalClosure_eq_top`
+for a group with a Tits system and a subgroup which is normalized by the Borel subgroup, which
+meets the intersection of the conjugates of the Borel subgroup trivially, and whose conjugates
+generate the group: here the unipotent subgroup. Both subgroups are trivial, by
 `TauCeti.ReeG2LieIndex.normalCore_fixedBorelSubgroup_eq_bot` and
 `TauCeti.ReeG2LieIndex.center_fixedPoints_eq_bot`. -/
 private theorem center_fixedPoints_eq_normalCore_fixedBorelSubgroup :
