@@ -41,6 +41,8 @@ such a relative separation there is no uniform improvement.
 
 * `Real.rpow_add_le_mul_rpow_add_rpow`: the power mean inequality
   `(s + t) ^ q ≤ 2 ^ (q - 1) * (s ^ q + t ^ q)` for `1 ≤ q`, `0 ≤ s` and `0 ≤ t`, in `ℝ`.
+* `Real.rpow_add_le_two_rpow_mul_rpow_add_rpow`: the cruder bound
+  `(s + t) ^ q ≤ 2 ^ q * (s ^ q + t ^ q)`, valid for every `0 ≤ q`.
 * `Real.rpow_le_mul_rpow_add_rpow_of_le_add`: hence
   `u ^ q ≤ 2 ^ (q - 1) * (a ^ q * x ^ q + b ^ q * y ^ q)` whenever `0 ≤ u ≤ a x + b y`, for
   nonnegative `a`, `b`, `x` and `y`.
@@ -68,6 +70,22 @@ in `ℝ`. -/
 theorem rpow_add_le_mul_rpow_add_rpow {q s t : ℝ} (hs : 0 ≤ s) (ht : 0 ≤ t) (hq : 1 ≤ q) :
     (s + t) ^ q ≤ 2 ^ (q - 1) * (s ^ q + t ^ q) := by
   exact_mod_cast NNReal.rpow_add_le_mul_rpow_add_rpow ⟨s, hs⟩ ⟨t, ht⟩ hq
+
+/-- **A crude power mean inequality for every nonnegative exponent.** For `0 ≤ q`, `0 ≤ s` and
+`0 ≤ t`, `(s + t) ^ q ≤ 2 ^ q * (s ^ q + t ^ q)`, since `s + t` is at most twice the larger of
+`s` and `t`. -/
+theorem rpow_add_le_two_rpow_mul_rpow_add_rpow {q s t : ℝ} (hs : 0 ≤ s) (ht : 0 ≤ t)
+    (hq : 0 ≤ q) : (s + t) ^ q ≤ 2 ^ q * (s ^ q + t ^ q) := by
+  have key {a b : ℝ} (hb : 0 ≤ b) (hba : b ≤ a) : (a + b) ^ q ≤ 2 ^ q * (a ^ q + b ^ q) :=
+    calc (a + b) ^ q ≤ (2 * a) ^ q := rpow_le_rpow (by linarith) (by linarith) hq
+      _ = 2 ^ q * a ^ q := mul_rpow zero_le_two (hb.trans hba)
+      _ ≤ 2 ^ q * (a ^ q + b ^ q) := by
+        gcongr
+        exact le_add_of_nonneg_right (rpow_nonneg hb q)
+  rcases le_total t s with h | h
+  · exact key ht h
+  · rw [add_comm s, add_comm (s ^ q)]
+    exact key hs h
 
 /-- **The power mean inequality below a weighted sum.** For `1 ≤ q`, nonnegative `a`, `b`, `x`
 and `y`, and `0 ≤ u ≤ a x + b y`, `u ^ q ≤ 2 ^ (q - 1) * (a ^ q * x ^ q + b ^ q * y ^ q)`. -/

@@ -65,22 +65,16 @@ private theorem sum_sum_mul_norm_sub_rpow_mul_nonpos_of_lt_two (p : ι → E) {x
     ∑ i, ∑ j, x i * ‖p i - p j‖ ^ α * x j ≤ 0 := by
   have hxx : ∑ i, ∑ j, x i * x j = 0 := by
     simp [← Finset.mul_sum, hx]
-  set C := Real.Gamma (1 - α / 2) / α
-  have hC : 0 < C := div_pos (Real.Gamma_pos_of_pos (by linarith)) hα0
-  -- The integral representation of `s ^ α`, with integrability, for every `s ≥ 0`.
-  have hI (s : ℝ) (hs : 0 ≤ s) :
-      IntegrableOn (fun u : ℝ => u ^ (-(α + 1)) * (1 - exp (-(s * u) ^ (2 : ℝ)))) (Ioi 0) ∧
-        ∫ u in Ioi 0, u ^ (-(α + 1)) * (1 - exp (-(s * u) ^ (2 : ℝ))) = s ^ α * C := by
-    rcases hs.eq_or_lt with rfl | hs
-    · simp [zero_rpow hα0.ne']
-    have h := integral_Ioi_rpow_neg_mul_one_sub_exp_neg_mul_rpow hs hα0 hα2
-    exact ⟨Integrable.of_integral_ne_zero (h ▸ (mul_pos (rpow_pos_of_pos hs α) hC).ne'), h⟩
+  set C := Real.Gamma (1 - α / 2) / α with hCdef
+  have hC : 0 < C := gamma_one_sub_div_div_pos hα0 hα2
   set g : ι → ι → ℝ → ℝ := fun i j u =>
     x i * (u ^ (-(α + 1)) * (1 - exp (-(‖p i - p j‖ * u) ^ (2 : ℝ)))) * x j
   have hg (i j : ι) : IntegrableOn (g i j) (Ioi 0) :=
-    (((hI _ (norm_nonneg _)).1).const_mul (x i)).mul_const (x j)
+    ((integrableOn_rpow_neg_mul_one_sub_exp_neg_mul_rpow (norm_nonneg _) hα0 hα2).const_mul
+      (x i)).mul_const (x j)
   have hrep (i j : ι) : x i * ‖p i - p j‖ ^ α * x j = C⁻¹ * ∫ u in Ioi 0, g i j u := by
-    simp only [g, integral_mul_const, integral_const_mul, (hI _ (norm_nonneg _)).2]
+    simp only [g, integral_mul_const, integral_const_mul,
+      integral_Ioi_rpow_neg_mul_one_sub_exp_neg_mul_rpow (norm_nonneg _) hα0 hα2, ← hCdef]
     field_simp
   have hpt (u : ℝ) (hu : u ∈ Ioi (0 : ℝ)) : ∑ i, ∑ j, g i j u ≤ 0 := by
     have hQ := ((posSemidef_iff_finite_sum).1

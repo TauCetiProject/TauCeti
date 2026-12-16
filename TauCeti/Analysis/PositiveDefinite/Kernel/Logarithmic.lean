@@ -10,6 +10,8 @@ public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.Probability.Distributions.Gaussian.Real
 import Mathlib.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
 import TauCeti.Analysis.Bochner.CharFun.Basic
+import TauCeti.Analysis.Bochner.Gaussian.Basic
+import TauCeti.Analysis.PositiveDefinite.Kernel.GaussianEnergy
 import TauCeti.Analysis.SpecialFunctions.Integrability.Log
 import TauCeti.Analysis.SpecialFunctions.Integrals.FrullaniExp
 import TauCeti.Analysis.SpecialFunctions.Log.PosLog
@@ -85,74 +87,42 @@ namespace MeasureTheory
 
 variable {μ ν : Measure ℝ}
 
+/-- The pushforward of the standard Gaussian measure on `ℝ` under `t ↦ √(2s) t` is
+`gaussianReal 0 (2 s)`: both characteristic functions are `t ↦ exp (-s t²)`. -/
+private theorem map_sqrt_smul_stdGaussian (s : ℝ≥0) :
+    (stdGaussian ℝ).map (fun t : ℝ ↦ √(2 * (s : ℝ)) • t) = gaussianReal 0 (2 * s) := by
+  refine Measure.ext_of_charFun (funext fun t ↦ ?_)
+  rw [charFun_map_smul, TauCeti.charFun_stdGaussian_sqrt_smul s.coe_nonneg, charFun_gaussianReal,
+    Real.norm_eq_abs, sq_abs]
+  congr 1
+  push_cast
+  ring
+
 /-- The Gaussian kernel `exp (-s (x - y)²)` integrated against `μ ⊗ ν` is the Gaussian average
 of `φ_μ · conj φ_ν`, since the kernel is the characteristic function of `gaussianReal 0 (2 s)` at
-`x - y`. -/
+`x - y`. This is `TauCeti.integral_exp_neg_mul_sq_norm_sub_prod` on `ℝ`. -/
 theorem integral_exp_neg_mul_sq_sub_prod [IsFiniteMeasure μ] [IsFiniteMeasure ν] (s : ℝ≥0) :
     ((∫ z, Real.exp (-(s * (z.1 - z.2) ^ 2)) ∂μ.prod ν : ℝ) : ℂ) =
       ∫ t, charFun μ t * conj (charFun ν t) ∂gaussianReal 0 (2 * s) := by
-  let e : (ℝ × ℝ) → ℝ → ℂ := fun z t ↦ cexp (t * z.1 * I) * cexp ((-t : ℝ) * z.2 * I)
-  have hpt (z : ℝ × ℝ) : (Real.exp (-(s * (z.1 - z.2) ^ 2)) : ℂ) =
-      ∫ t, e z t ∂gaussianReal 0 (2 * s) := by
-    have hc := charFun_gaussianReal (μ := 0) (v := 2 * s) (z.1 - z.2)
-    rw [charFun_apply_real] at hc
-    rw [show (fun t ↦ e z t) = fun t : ℝ ↦ cexp (↑(z.1 - z.2) * t * I) from
-        funext fun t ↦ by simp only [e]; rw [← Complex.exp_add]; congr 1; push_cast; ring, hc,
-      Complex.ofReal_exp]
-    congr 1
-    push_cast
-    ring
-  have hint : Integrable (Function.uncurry e) ((μ.prod ν).prod (gaussianReal 0 (2 * s))) := by
-    refine (integrable_const (1 : ℝ)).mono'
-      (Continuous.aestronglyMeasurable (by fun_prop)) (Eventually.of_forall fun p ↦ ?_)
-    simp [e, Function.uncurry, Complex.norm_exp]
-  rw [← integral_complex_ofReal]
-  simp_rw [hpt]
-  rw [integral_integral_swap hint]
-  refine integral_congr_ae (Eventually.of_forall fun t ↦ ?_)
-  simp only [e]
-  rw [integral_prod_mul (fun x : ℝ ↦ cexp (t * x * I)) (fun y : ℝ ↦ cexp ((-t : ℝ) * y * I)),
-    ← charFun_apply_real, ← charFun_apply_real, charFun_neg]
+  rw [← map_sqrt_smul_stdGaussian, integral_map (by fun_prop)
+    (TauCeti.integrable_charFun_mul_conj_charFun μ ν _).aestronglyMeasurable]
+  refine Eq.trans ?_ (TauCeti.integral_exp_neg_mul_sq_norm_sub_prod (E := ℝ) s.coe_nonneg)
+  simp only [Real.norm_eq_abs, sq_abs]
 
 /-- **Gaussian kernel energy of a difference of measures.** For finite measures `μ` and `ν` on
 `ℝ`, the double integral of `exp (-s (x - y)²)` against `(μ - ν) ⊗ (μ - ν)` is the average of
-`‖φ_μ - φ_ν‖²` against `gaussianReal 0 (2 s)`. In particular it is nonnegative. -/
+`‖φ_μ - φ_ν‖²` against `gaussianReal 0 (2 s)`. In particular it is nonnegative. This is
+`TauCeti.integral_norm_charFun_sub_sq_stdGaussian` on `ℝ`. -/
 theorem integral_norm_charFun_sub_sq_gaussianReal [IsFiniteMeasure μ] [IsFiniteMeasure ν]
     (s : ℝ≥0) :
     ∫ t, ‖charFun μ t - charFun ν t‖ ^ 2 ∂gaussianReal 0 (2 * s) =
       (∫ z, Real.exp (-(s * (z.1 - z.2) ^ 2)) ∂μ.prod μ) +
         (∫ z, Real.exp (-(s * (z.1 - z.2) ^ 2)) ∂ν.prod ν) -
           2 * ∫ z, Real.exp (-(s * (z.1 - z.2) ^ 2)) ∂μ.prod ν := by
-  have hswap : ∫ z, Real.exp (-(s * (z.1 - z.2) ^ 2)) ∂ν.prod μ =
-      ∫ z, Real.exp (-(s * (z.1 - z.2) ^ 2)) ∂μ.prod ν :=
-    integral_prod_swap_comp_sub (f := fun t ↦ Real.exp (-(s * t ^ 2)))
-      (fun t ↦ by simp only [neg_sq]) μ ν
-  apply Complex.ofReal_injective
-  rw [← integral_complex_ofReal]
-  have hpt (t : ℝ) : ((‖charFun μ t - charFun ν t‖ ^ 2 : ℝ) : ℂ) =
-      charFun μ t * conj (charFun μ t) + charFun ν t * conj (charFun ν t) -
-        (charFun μ t * conj (charFun ν t) + charFun ν t * conj (charFun μ t)) := by
-    rw [← Complex.normSq_eq_norm_sq, ← Complex.mul_conj, map_sub]
-    ring
-  simp_rw [hpt]
-  have h (α β : Measure ℝ) :=
-    TauCeti.integrable_charFun_mul_conj_charFun α β (gaussianReal 0 (2 * s))
-  rw [integral_sub, integral_add (h μ μ) (h ν ν), integral_add (h μ ν) (h ν μ),
-    ← integral_exp_neg_mul_sq_sub_prod, ← integral_exp_neg_mul_sq_sub_prod,
-    ← integral_exp_neg_mul_sq_sub_prod, ← integral_exp_neg_mul_sq_sub_prod, hswap]
-  · push_cast
-    ring
-  · exact (h μ μ).add (h ν ν)
-  · exact (h μ ν).add (h ν μ)
-
-/-- The Gaussian kernel `exp (-s (x - y)²)`, `s ≥ 0`, is bounded by `1`, hence integrable against
-a finite measure. -/
-private theorem integrable_exp_neg_mul_sq_sub (α : Measure (ℝ × ℝ)) [IsFiniteMeasure α] {s : ℝ}
-    (hs : 0 ≤ s) : Integrable (fun z : ℝ × ℝ ↦ Real.exp (-(s * (z.1 - z.2) ^ 2))) α := by
-  refine (integrable_const (1 : ℝ)).mono' (Measurable.aestronglyMeasurable (by fun_prop))
-    (Eventually.of_forall fun z ↦ ?_)
-  rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _), Real.exp_le_one_iff, neg_nonpos]
-  positivity
+  rw [← map_sqrt_smul_stdGaussian, integral_map (by fun_prop)
+    (TauCeti.integrable_norm_charFun_sub_sq μ ν _).aestronglyMeasurable]
+  refine (TauCeti.integral_norm_charFun_sub_sq_stdGaussian (E := ℝ) s.coe_nonneg).trans ?_
+  simp only [Real.norm_eq_abs, sq_abs]
 
 /-- The Gaussian superposition of the logarithmic energy, with its integrability. -/
 private theorem integrableOn_and_integral_inv_mul_integral_exp_neg_mul_sq_sub
@@ -187,7 +157,8 @@ private theorem integrableOn_and_integral_inv_mul_integral_exp_neg_mul_sq_sub
     intro s hs
     have hs : 0 < s := hs
     have hexp : Integrable (fun z : ℝ × ℝ ↦ Real.exp (-((z.1 - z.2) ^ 2 * s))) α := by
-      simpa only [mul_comm] using integrable_exp_neg_mul_sq_sub α hs.le
+      simpa only [Real.norm_eq_abs, sq_abs, mul_comm] using
+        TauCeti.integrable_exp_neg_mul_sq_norm_sub α hs.le
     simp only [F]
     rw [integral_const_mul, integral_sub hexp (integrable_const _), integral_const, smul_eq_mul,
       one_mul]
@@ -347,7 +318,8 @@ private theorem two_mul_lintegral_ofReal_log_one_add_inv_sq_sub_le [IsFiniteMeas
   have hexp (α : Measure (ℝ × ℝ)) [IsFiniteMeasure α] (s : ℝ) (hs : 0 ≤ s) :
       ∫⁻ z, ENNReal.ofReal (Real.exp (-(s * (z.1 - z.2) ^ 2))) ∂α =
         ENNReal.ofReal (∫ z, Real.exp (-(s * (z.1 - z.2) ^ 2)) ∂α) :=
-    (ofReal_integral_eq_lintegral_ofReal (integrable_exp_neg_mul_sq_sub α hs)
+    (ofReal_integral_eq_lintegral_ofReal (by
+      simpa only [Real.norm_eq_abs, sq_abs] using TauCeti.integrable_exp_neg_mul_sq_norm_sub α hs)
       (Eventually.of_forall fun _ ↦ (Real.exp_pos _).le)).symm
   rw [← lintegral_add_measure,
     lintegral_ofReal_log_one_add_inv_sq_sub (Measure.ae_fst_ne_snd_prod μ ν),
