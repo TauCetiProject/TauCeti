@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Polynomial.Monic
 public import Mathlib.RingTheory.Coprime.Basic
-import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Polynomial.FieldDivision
 import TauCeti.Algebra.Polynomial.Taylor
@@ -25,8 +24,7 @@ ratio `t(k + 1) / t(k)` of a hypergeometric term.
 
 The conditions involve no division, so the two definitions are stated for polynomials over any
 commutative semiring, with `IsCoprime` for the coprimality conditions. Over a field, this is
-`gcd = 1`; over `ℤ`, for instance, it is stronger. The finiteness and existence theorems are
-proved over a field.
+`gcd = 1`; over `ℤ`, for instance, it is stronger. The existence theorem is proved over a field.
 
 ## Main definitions
 
@@ -34,11 +32,8 @@ proved over a field.
   cleared: `q b c = p a c(X + 1)`.
 * `TauCeti.IsGosperPetkovsekForm p q a b c`: `(a, b, c)` is a Gosper–Petkovšek form of `q / p`.
 
-## Main results
+## Main result
 
-* `Polynomial.finite_setOf_not_isCoprime_comp_X_add_C`: in characteristic zero, two nonzero
-  polynomials `f`, `g` have a common factor `gcd (f(X), g(X + h)) ≠ 1` for only finitely many
-  `h ∈ ℕ`.
 * `TauCeti.exists_isGosperPetkovsekForm`: over every field, `q / p` has a Gosper–Petkovšek form
   for every `p ≠ 0`.
 
@@ -62,27 +57,6 @@ the characteristic, although Petkovšek–Wilf–Zeilberger state the theorem in
 public section
 
 open Polynomial
-
-namespace Polynomial
-
-variable {K : Type*} [Field K]
-
-/-- In characteristic zero, two nonzero polynomials `f` and `g` have a common factor
-`gcd (f(X), g(X + h)) ≠ 1` for only finitely many `h ∈ ℕ`. -/
-theorem finite_setOf_not_isCoprime_comp_X_add_C [CharZero K] {f g : K[X]} (hf : f ≠ 0)
-    (hg : g ≠ 0) : {h : ℕ | ¬IsCoprime f (g.comp (X + C (h : K)))}.Finite := by
-  -- a common root `α` of `f` and `g(X + h)` in an algebraic closure makes `h` the difference
-  -- of the roots `α + h` of `g` and `α` of `f`
-  let A := AlgebraicClosure K
-  refine ((Set.Finite.image2 (· - ·) (g.rootSet_finite A) (f.rootSet_finite A)).preimage
-    (Nat.cast_injective (R := A)).injOn).subset fun h hh ↦ ?_
-  obtain ⟨α, hα⟩ := not_forall.1 (mt (isCoprime_iff_aeval_ne_zero_of_isAlgClosed K A f
-    (g.comp (X + C (h : K)))).2 hh)
-  simp only [not_or, not_not, aeval_comp, map_add, aeval_X, map_natCast] at hα
-  exact Set.mem_image2.2 ⟨α + h, (mem_rootSet_of_ne hg).2 hα.2, α, (mem_rootSet_of_ne hf).2 hα.1,
-    add_sub_cancel_left α _⟩
-
-end Polynomial
 
 namespace TauCeti
 
