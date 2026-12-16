@@ -13,6 +13,7 @@ import TauCeti.Algebra.Polynomial.Monic
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.AdicCompletion.Pow
 import TauCeti.RingTheory.AdjoinRoot.Basic
+import TauCeti.RingTheory.AdjoinRoot.Module
 
 /-!
 # Monic separation and injectivity of restriction maps
@@ -103,16 +104,9 @@ variable {R : Type*} [CommRing R]
 theorem Polynomial.Monic.dvd_of_forall_mem_span_sup {g u : R[X]} (hg : g.Monic) {I : Ideal R}
     [IsHausdorff I R] (h : ∀ k : ℕ, u ∈ Ideal.span {g} ⊔ (I ^ k).map C) : g ∣ u := by
   have : Module.Free R (AdjoinRoot g) := hg.free_adjoinRoot
-  have hsep : IsHausdorff (I.map (algebraMap R (AdjoinRoot g))) (AdjoinRoot g) :=
-    IsHausdorff.map_algebraMap_iff.mpr (.of_free I _)
   rw [← AdjoinRoot.mk_eq_zero]
-  refine hsep.haus _ fun k ↦ ?_
-  rw [SModEq.zero, smul_eq_mul, Ideal.mul_top, ← Ideal.map_pow]
-  -- Modulo `g`, the polynomial `u` agrees with its `Iᵏ[X]`-part.
-  obtain ⟨a, ha, b, hb, rfl⟩ := Submodule.mem_sup.mp (h k)
-  rw [map_add, AdjoinRoot.mk_eq_zero.mpr (Ideal.mem_span_singleton.mp ha), zero_add,
-    AdjoinRoot.algebraMap_eq, AdjoinRoot.of, ← Ideal.map_map]
-  exact Ideal.mem_map_of_mem _ hb
+  exact (IsHausdorff.of_free I (AdjoinRoot g)).haus _ fun k ↦
+    SModEq.zero.2 (AdjoinRoot.mk_mem_smul_top_iff.2 (h k))
 
 /-- For a divisor `h` of a monic `g` over a ring separated at `I`, a polynomial lying in
 `(h) + Iᵏ[X]` for every `k` is a multiple of `h`. -/
@@ -138,20 +132,14 @@ theorem Polynomial.Monic.exists_forall_sub_mem_span_sup {h : R[X]} (hh : h.Monic
     (hQ : ∀ {b c : ℕ}, b ≤ c → Q c - Q b ∈ Ideal.span {h} ⊔ (I ^ b).map C) :
     ∃ L : R[X], ∀ b, Q b - L ∈ Ideal.span {h} ⊔ (I ^ b).map C := by
   have : Module.Finite R (AdjoinRoot h) := hh.finite_adjoinRoot
-  have hpre : IsPrecomplete (I.map (algebraMap R (AdjoinRoot h))) (AdjoinRoot h) :=
-    IsPrecomplete.map_algebraMap_iff.mpr (.of_finite I _)
-  -- Modulo `h`, membership in `(h) + Iᵇ[X]` is membership in the extension of `Iᵇ`.
-  have hmem (b : ℕ) (p : R[X]) :
-      AdjoinRoot.mk h p ∈ (I.map (algebraMap R (AdjoinRoot h)) ^ b • ⊤ :
-        Submodule (AdjoinRoot h) (AdjoinRoot h)) ↔ p ∈ Ideal.span {h} ⊔ (I ^ b).map C := by
-    rw [smul_eq_mul, Ideal.mul_top, ← Ideal.map_pow, AdjoinRoot.algebraMap_eq, AdjoinRoot.of,
-      ← Ideal.map_map, ← Ideal.mem_comap, Ideal.comap_map_of_surjective' _ AdjoinRoot.mk_surjective,
-      AdjoinRoot.ker_mk, sup_comm]
-  obtain ⟨x, hx⟩ := hpre.prec (f := fun b ↦ AdjoinRoot.mk h (Q b)) fun {b c} hbc ↦ by
-    rw [SModEq.sub_mem, ← map_sub, hmem, ← neg_sub]
-    exact neg_mem (hQ hbc)
+  obtain ⟨x, hx⟩ := (IsPrecomplete.of_finite I (AdjoinRoot h)).prec
+    (f := fun b ↦ AdjoinRoot.mk h (Q b)) fun {b c} hbc ↦ by
+      rw [SModEq.comm, SModEq.sub_mem, ← map_sub]
+      exact AdjoinRoot.mk_mem_smul_top_iff.2 (hQ hbc)
   obtain ⟨L, rfl⟩ := AdjoinRoot.mk_surjective x
-  exact ⟨L, fun b ↦ (hmem b _).1 (by rw [map_sub]; exact SModEq.sub_mem.1 (hx b))⟩
+  refine ⟨L, fun b ↦ AdjoinRoot.mk_mem_smul_top_iff.1 ?_⟩
+  rw [map_sub]
+  exact SModEq.sub_mem.1 (hx b)
 
 /-- If `f ^ n` lies in `(g) + I[X]`, then `G * f ^ (n * (j + k))` lies in `(G * g ^ j) + Iᵏ[X]`. -/
 theorem Polynomial.mul_pow_mem_span_sup_of_pow_mem {f g G : R[X]} {I : Ideal R} {n : ℕ}
