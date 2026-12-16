@@ -81,6 +81,64 @@ theorem mem_kuhnCells_iff_kuhnCellVertices_subset {n N : ℕ}
     exact mem_kuhnCells.2 ⟨fun t => (mem_simplexGrid.1 (hgrid t)).1,
       (sum_kuhnVertex v σ 0).symm.trans (mem_simplexGrid.1 (hgrid 0)).2⟩
 
+/-- A pair is a cell precisely when its base has total `N`, its partial sums are weakly
+increasing in `[0, N)`, and ties are stepped through in decreasing coordinate order. -/
+theorem mem_kuhnCells_iff_prefixSum {n N : ℕ} {v : Fin (n + 1) → ℤ}
+    {σ : Equiv.Perm (Fin n)} :
+    (v, σ) ∈ kuhnCells n N ↔ (∑ i, v i = (N : ℤ)) ∧
+      (∀ i : Fin n, 0 ≤ prefixSum (i.val + 1) v ∧ prefixSum (i.val + 1) v < (N : ℤ)) ∧
+      Monotone (fun i : Fin n ↦ prefixSum (i.val + 1) v) ∧
+      ∀ ⦃i j : Fin n⦄, i < j → prefixSum (i.val + 1) v = prefixSum (j.val + 1) v →
+        σ.symm j < σ.symm i := by
+  by_cases hv : ∑ i, v i = (N : ℤ)
+  swap
+  · simp [mem_kuhnCells, hv]
+  simp only [hv, true_and]
+  have hvertex (t : Fin (n + 1)) (i : Fin n) :
+      prefixSum (i.val + 1) (kuhnVertex v σ t) =
+        prefixSum (i.val + 1) v + if (σ.symm i).castSucc < t then 1 else 0 := by
+    have hfilter : univ.filter (fun j : Fin (n + 1) => j.val < i.val + 1) =
+        Iic i.castSucc := by
+      simpa only [Nat.lt_succ_iff, Fin.le_iff_val_le_val, Fin.val_castSucc] using
+        (filter_ge_eq_Iic (a := i.castSucc))
+    simpa only [prefixSum_def, hfilter] using sum_Iic_kuhnVertex_castSucc v σ t i
+  simp only [mem_kuhnCells_iff_kuhnCellVertices_subset, subset_iff, mem_kuhnCellVertices,
+    forall_exists_index, forall_apply_eq_imp_iff, mem_simplexGrid_iff_prefixSum,
+    sum_kuhnVertex, hv, true_and]
+  constructor
+  · intro h
+    have hbase := h 0
+    rw [kuhnVertex_zero] at hbase
+    refine ⟨fun i ↦ ⟨(hbase.1 i).1, ?_⟩, hbase.2, ?_⟩
+    · have hi := ((h (Fin.last n)).1 i).2
+      have ht : (σ.symm i).castSucc < Fin.last n := Fin.castSucc_lt_last _
+      rw [hvertex, ite_eq_left ht] at hi
+      omega
+    · intro i j hij heq
+      have hle := (h (σ.symm i).succ).2 hij.le
+      simp only [hvertex, Fin.castSucc_lt_succ_iff, le_refl, ite_true, heq] at hle
+      have hj : σ.symm j ≤ σ.symm i := by
+        by_contra hnot
+        rw [ite_eq_right hnot] at hle
+        omega
+      exact hj.lt_of_ne (σ.symm.injective.ne hij.ne')
+  · rintro ⟨hb, hm, ht⟩ t
+    refine ⟨fun i ↦ ?_, ?_⟩
+    · rw [hvertex]
+      have := hb i
+      split_ifs <;> omega
+    · intro i j hij
+      obtain rfl | hij := hij.eq_or_lt
+      · rfl
+      simp only [hvertex]
+      obtain heq | hlt := (hm hij.le).eq_or_lt
+      · dsimp only at heq
+        have horder := ht hij heq
+        simp only [Fin.lt_def, Fin.val_castSucc] at horder ⊢
+        split_ifs <;> omega
+      · dsimp only at hlt
+        split_ifs <;> omega
+
 private theorem kuhnVertex_eq_of_kuhnCellVertices_eq {n : ℕ}
     {v w : Fin (n + 1) → ℤ} {σ τ : Equiv.Perm (Fin n)}
     (h : kuhnCellVertices (v, σ) = kuhnCellVertices (w, τ)) (t : Fin (n + 1)) :
