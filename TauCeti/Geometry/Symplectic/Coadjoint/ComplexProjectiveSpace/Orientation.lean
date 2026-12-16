@@ -77,6 +77,12 @@ variable {n : ℕ}
 
 section LieGroup
 
+-- The same real normed algebra structure on matrices as in
+-- `TauCeti.Geometry.Symplectic.Coadjoint.ComplexProjectiveSpace`, so the statements below use the
+-- instances of `unitaryGroupMomentMap` syntactically and unification does not unfold them.
+attribute [local instance] Matrix.l2OpNormedAlgebraReal
+  LieGroup.minSmoothness_of_isRCLikeNormedField
+
 /-- **The coadjoint orbit `CPⁿ` has dimension `2 n`.** The model space of the coadjoint orbit of
 `U(n + 1)` through the covector `⟨Π_x₀, ·⟩` of a line `x₀` has the real dimension of `CPⁿ`, since
 the orbit is diffeomorphic to `CPⁿ`. -/
@@ -86,9 +92,9 @@ theorem finrank_quotientModelSpace_stabilizer_unitaryGroupMomentMap
       ((coadjointRepresentation ℝ (Unitary.model (Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ))
         (unitaryGroup (Fin (n + 1)) ℂ)).stabilizer (unitaryGroupMomentMap n x₀))) =
       2 * finrank ℂ (Fin n → ℂ) := by
-  obtain ⟨Φ, -⟩ := exists_diffeomorph_mpullback_eq_coadjointOrbitForm x₀
-  exact ((Φ.isLocalDiffeomorph (QuotientGroup.mk 1)).finrank_eq (by simp)).trans
-    (finrank_real_of_complex (Fin n → ℂ))
+  exact (exists_diffeomorph_mpullback_eq_coadjointOrbitForm x₀).elim fun Φ _ ↦
+    ((Φ.isLocalDiffeomorph (QuotientGroup.mk 1)).finrank_eq (by simp)).trans
+      (finrank_real_of_complex (Fin n → ℂ))
 
 /-- **The KKS orientation of `CPⁿ` in even complex dimension.** For even `n`, a smooth map from the
 coadjoint orbit through `⟨Π_x₀, ·⟩` to `CPⁿ` which pulls `-2π ω_FS` back to the KKS form, such as
@@ -112,7 +118,11 @@ theorem isOrientationPreservingAt_complexManifoldOrientation_of_even (hn : Even 
         (finrank_quotientModelSpace_stabilizer_unitaryGroupMomentMap x₀))
       (complexManifoldOrientation (Fin n → ℂ) (ComplexProjectiveSpace n)) Φ y := by
   rw [← orientation_neg_two_pi_smul_fubiniStudyForm_of_even hn]
-  exact SmoothTwoForm.IsNondegenerate.isOrientationPreservingAt_orientation _ _ _ _ hΦ hΦσ y
+  -- `hΦσ` and the hypothesis of the transport lemma differ only in the proofs of
+  -- `IsManifold _ 1 _` inside the abbreviation `SmoothForm`; comparing underlying rough forms
+  -- lets unification discharge them by proof irrelevance instead of unfolding `SmoothForm`.
+  exact SmoothTwoForm.IsNondegenerate.isOrientationPreservingAt_orientation _ _ _ _ hΦ
+    (Subtype.ext (congrArg Subtype.val hΦσ)) y
 
 /-- **The KKS orientation of `CPⁿ` in odd complex dimension.** For odd `n`, a smooth map from the
 coadjoint orbit through `⟨Π_x₀, ·⟩` to `CPⁿ` which pulls `-2π ω_FS` back to the KKS form, such as
@@ -138,7 +148,11 @@ theorem isOrientationReversingAt_complexManifoldOrientation_of_odd (hn : Odd n)
       (complexManifoldOrientation (Fin n → ℂ) (ComplexProjectiveSpace n)) Φ y := by
   rw [← Manifold.Orientation.isOrientationPreservingAt_neg_right,
     ← orientation_neg_two_pi_smul_fubiniStudyForm_of_odd hn]
-  exact SmoothTwoForm.IsNondegenerate.isOrientationPreservingAt_orientation _ _ _ _ hΦ hΦσ y
+  -- `hΦσ` and the hypothesis of the transport lemma differ only in the proofs of
+  -- `IsManifold _ 1 _` inside the abbreviation `SmoothForm`; comparing underlying rough forms
+  -- lets unification discharge them by proof irrelevance instead of unfolding `SmoothForm`.
+  exact SmoothTwoForm.IsNondegenerate.isOrientationPreservingAt_orientation _ _ _ _ hΦ
+    (Subtype.ext (congrArg Subtype.val hΦσ)) y
 
 end LieGroup
 
