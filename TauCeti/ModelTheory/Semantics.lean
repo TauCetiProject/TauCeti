@@ -13,7 +13,9 @@ public import Mathlib.ModelTheory.Semantics
 `FirstOrder.Language.Term.realize_congr_varFinsetLeft` says that a term over `α ⊕ β` has the same
 realization under two valuations of `α` that agree on the variables `Term.varFinsetLeft` it
 mentions. It is derived from Mathlib's `Term.realize_restrictVarLeft'`, since Mathlib has no
-direct congruence lemma of this form. In the same way,
+direct congruence lemma of this form. `FirstOrder.Language.Term.realize_liftAt_self` and
+`FirstOrder.Language.Term.realize_liftAt_one_snoc` simplify the realization of a term lifted past
+trailing bound variables under `Sum.elim` and `Fin.snoc`. In the same way,
 `FirstOrder.Language.BoundedFormula.realize_congr_freeVarFinset` says that a bounded formula has
 the same realization under two valuations that agree on its free variables
 `BoundedFormula.freeVarFinset`; it is derived from Mathlib's
@@ -60,6 +62,28 @@ theorem realize_congr_varFinsetLeft [DecidableEq α] {t : L.Term (α ⊕ β)} {v
   rw [← realize_restrictVarLeft' subset_rfl (v := v),
     ← realize_restrictVarLeft' subset_rfl (v := v'), ← Set.domRestrict_eq, ← Set.domRestrict_eq,
     Set.domRestrict_eq_domRestrict_iff.2 h]
+
+/-- Lifting a term over `α ⊕ Fin n` by `k` at position `n` restricts the trailing bound-variable
+valuation along `Fin.castAdd k`. -/
+theorem realize_liftAt_self {n k : ℕ} {t : L.Term (α ⊕ Fin n)} {v : α → M}
+    {xs : Fin (n + k) → M} :
+    (t.liftAt k n).realize (Sum.elim v xs) = t.realize (Sum.elim v (xs ∘ Fin.castAdd k)) := by
+  rw [realize_liftAt]
+  congr 1
+  ext (a | i)
+  · rfl
+  · simp
+
+/-- Lifting a term over `α ⊕ Fin n` by `1` at position `n` ignores the newly appended bound
+variable `x` in `Fin.snoc xs x`. -/
+theorem realize_liftAt_one_snoc {n : ℕ} {t : L.Term (α ⊕ Fin n)} {v : α → M} {xs : Fin n → M}
+    {x : M} :
+    (t.liftAt 1 n).realize (Sum.elim v (Fin.snoc xs x)) = t.realize (Sum.elim v xs) := by
+  rw [realize_liftAt_self]
+  congr 1
+  ext (a | i)
+  · rfl
+  · simp [Fin.snoc]
 
 end Term
 
