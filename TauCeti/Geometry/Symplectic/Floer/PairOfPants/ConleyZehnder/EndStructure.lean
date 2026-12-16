@@ -78,36 +78,6 @@ namespace TauCeti.SymplecticForm
 
 open Floer ThricePuncturedSphere ThricePuncturedSphere.Puncture
 
-section Stationary
-
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
-
-/-- Along the stationary cylinder `v(s, t) = y(t)` over a one-periodic orbit `y` of a period-one
-Hamiltonian `H_t`, with a period-one family of structures `J_t`, the coefficient field on jets of
-the linearized operator of the datum `H_t dt` is bounded: it only depends on `t`, through the loops
-`J_t(y(t))` and `dX_{H_t}(y(t))`. -/
-private theorem exists_forall_norm_floerJetCoeff_comp_snd_le (ω : SymplecticForm V)
-    {Jq : ℝ → V → AlmostComplexStructure V} {He : ℝ → V → ℝ} (hHe : Periodic He 1) {y : ℝ → V}
-    (hy : ∀ t, HasDerivAt y (ω.hamiltonianVectorField (He t) (y t)) t) (hyp : Periodic y 1)
-    (hJqp : Periodic Jq 1)
-    (hJc : Continuous fun t ↦ (Jq t (y t)).toLinearMap.toContinuousLinearMap)
-    (hS : Continuous fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (He t)) (y t)) :
-    ∃ B, ∀ ζ, ‖ω.floerJetCoeff (fun p x ↦ (Jq p.2 x).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) (fun p ↦ He p.2) (fun ζ ↦ y ζ.2) ζ‖ ≤ B := by
-  rw [floerJetCoeff_eq_stationaryJetCoeff ω Jq He hy]
-  have hg : Periodic (fun t ↦ stationaryJetCoeff (fun t ↦ Jq t (y t))
-      (fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (He t)) (y t)) (0, t)) 1 := fun t ↦
-    ContinuousLinearMap.ext fun v ↦ by simp only [stationaryJetCoeff_apply, hJqp t, hyp t, hHe t]
-  obtain ⟨B, hB⟩ := (isCompact_singleton.prod isCompact_Icc).exists_bound_of_continuousOn
-    (s := {(0 : ℝ)} ×ˢ Icc (0 : ℝ) 1) (continuous_stationaryJetCoeff hJc hS).continuousOn
-  refine ⟨B, fun ζ ↦ ?_⟩
-  obtain ⟨t, ht, hζt⟩ := hg.exists_mem_Ico₀ one_pos ζ.2
-  rw [stationaryJetCoeff_eq_of_snd_eq (z := ζ) (z' := (0, ζ.2)) rfl]
-  exact (congrArg norm hζt).trans_le
-    (hB (0, t) (Set.mk_mem_prod (Set.mem_singleton _) (Ico_subset_Icc_self ht)))
-
-end Stationary
-
 section Index
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
@@ -330,7 +300,7 @@ private theorem convergesExpAt_preglueEnd_orbit {H : Puncture → ℝ → F → 
       have heq : preglueEnd q (y q) u (fun ζ : ℝ × ℝ ↦ y q ζ.2) R ∘ positiveEndChart q =ᶠ[𝓝 (s, t)]
           fun ζ : ℝ × ℝ ↦ y q ζ.2 := by
         filter_upwards [(isOpen_lt continuous_const continuous_fst).mem_nhds
-          (show R + 1 < (s, t).1 from hs)] with ζ hζ using hwq ζ hζ.le
+          (x := (s, t)) hs] with ζ hζ using hwq ζ hζ.le
       rw [heq.fderiv_eq, ((hy q t).hasFDerivAt_comp_snd (z := (s, t))).fderiv]
       simp
   · -- Near the end `p` the glued map is `u`.

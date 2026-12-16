@@ -16,6 +16,7 @@ import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Analysis.Sobolev.Circle.LinearODE.DeterminantLine
 import TauCeti.Geometry.Symplectic.Complex.ImInner.Basic
 import TauCeti.Geometry.Symplectic.Complex.Module.Exp
+import TauCeti.Topology.Instances.Real.Periodic
 
 /-!
 # The stationary cylinder operator on `W^{1,2}` and `W^{1,p}`, and its invertibility
@@ -84,9 +85,11 @@ unitary frame (`J_t = i`) it is an isomorphism onto `L²(ℝ × S¹, V)`, has de
 * **The stationary cylinder of Floer theory.** At the stationary cylinder `u(s, t) = x(t)` over an
   orbit `x` of a Hamiltonian `H`, the coefficient field of the linearized Floer operator is
   `TauCeti.Floer.stationaryJetCoeff` with `S_t = dX_{H_t}(x(t))`
-  (`TauCeti.SymplecticForm.floerJetCoeff_eq_stationaryJetCoeff`), and pointwise, where the data,
-  the map and a weight slope `δ` agree with those of the stationary cylinder near a point, the
-  zeroth-order part of `D_u - c(s)` is that of `∂s + J_t (∂t - (S_t - δ J_t))`
+  (`TauCeti.SymplecticForm.floerJetCoeff_eq_stationaryJetCoeff`), bounded when `x`, `H` and `J`
+  are one-periodic (`TauCeti.SymplecticForm.exists_forall_norm_floerJetCoeff_comp_snd_le`), and
+  pointwise, where the data, the map and a weight slope `δ` agree with those of the stationary
+  cylinder near a point, the zeroth-order part of `D_u - c(s)` is that of
+  `∂s + J_t (∂t - (S_t - δ J_t))`
   (`TauCeti.SymplecticForm.floerLinearizationCoeff_sub_smul_eq_of_eventuallyEq`). So when `x` is
   nondegenerate, the realization `D_u` of the linearized Floer operator is bounded below on
   `W^{1,2}` (`exists_forall_norm_le_mul_norm_floerSobolevOperator_of_isNondegenerateFixedPt`) and
@@ -647,6 +650,31 @@ theorem floerJetCoeff_eq_stationaryJetCoeff (ω : SymplecticForm V)
   simp only [fderiv_const_apply, zero_apply, map_zero, zero_add, zero_sub] at h
   rw [floerJetCoeff_apply, Floer.stationaryJetCoeff_apply, h]
   simp [sub_eq_add_neg, add_assoc]
+
+/-- **The coefficients of the linearization at a stationary cylinder are bounded.** Along the
+stationary cylinder `u(s, t) = x(t)` over a one-periodic orbit `x` of a period-one Hamiltonian
+`H_t`, with a period-one family of structures `J_t`, the coefficient field on jets of the
+linearized Floer operator is bounded: it only depends on `t`, through the continuous loops
+`J_t(x(t))` and `dX_{H_t}(x(t))`. -/
+theorem exists_forall_norm_floerJetCoeff_comp_snd_le (ω : SymplecticForm V)
+    {J : ℝ → V → AlmostComplexStructure V} {H : ℝ → V → ℝ} (hHp : Function.Periodic H 1)
+    {x : ℝ → V} (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
+    (hxp : Function.Periodic x 1) (hJp : Function.Periodic J 1)
+    (hJc : Continuous fun t ↦ (J t (x t)).toLinearMap.toContinuousLinearMap)
+    (hSc : Continuous fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (H t)) (x t)) :
+    ∃ B, ∀ z, ‖ω.floerJetCoeff (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun w ↦ H w.2) (fun w ↦ x w.2) z‖ ≤ B := by
+  rw [floerJetCoeff_eq_stationaryJetCoeff ω J H hx]
+  -- The coefficient field is a continuous one-periodic function of `t` alone.
+  have hg : Function.Periodic (fun t ↦ Floer.stationaryJetCoeff (fun t ↦ J t (x t))
+      (fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (H t)) (x t)) (0, t)) 1 := fun t ↦
+    ContinuousLinearMap.ext fun v ↦ by
+      simp only [Floer.stationaryJetCoeff_apply, hJp t, hxp t, hHp t]
+  obtain ⟨B, hB⟩ := hg.exists_forall_norm_le one_ne_zero
+    ((Floer.continuous_stationaryJetCoeff hJc hSc).comp (continuous_const.prodMk continuous_id))
+  refine ⟨B, fun z ↦ ?_⟩
+  rw [Floer.stationaryJetCoeff_eq_of_snd_eq (z := z) (z' := (0, z.2)) rfl]
+  exact hB z.2
 
 open Topology in
 /-- At a point where the Floer data, the map and the weight slope are those of the stationary
