@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.Nilpotent.Defs
 public import Mathlib.RingTheory.PrincipalIdealDomain
 public import TauCeti.Algebra.GroupWithZero.Basic
+import Mathlib.Data.Int.GCD
 
 /-!
 # Torsion subgroups, products, and maps
@@ -57,6 +58,8 @@ submodule.
 
 * `TauCeti.AddSubgroup.torsionByPiEquiv`: torsion of a product is the product of torsions.
 * `TauCeti.AddSubgroup.torsionByTorsionByEquiv`: nested torsion for `a ∣ b`.
+* `TauCeti.AddSubgroup.torsionBy_eq_torsionBy_gcd`: in a group killed by `n`, torsion by `m`
+  equals torsion by `gcd m n`.
 * `AddEquiv.torsionByCongr`: transport torsion along an additive equivalence.
 * `TauCeti.Submodule.torsionProdEquiv`: the torsion submodule of `M × N` is the product of the
   torsion submodules.
@@ -280,6 +283,13 @@ theorem torsionByTorsionByEquiv_symm_apply_coe {A : Type*} [AddCommGroup A] {a b
     (((torsionByTorsionByEquiv hab).symm x :
       _root_.AddSubgroup.torsionBy (_root_.AddSubgroup.torsionBy A b) a) : A) = x.val :=
   by simp [torsionByTorsionByEquiv]
+
+/-- If `n` kills every element, torsion by `m` equals torsion by `gcd m n`. -/
+theorem torsionBy_eq_torsionBy_gcd {G : Type*} [AddCommGroup G] (m n : ℕ)
+    (hn : ∀ x : G, n • x = 0) :
+    _root_.AddSubgroup.torsionBy G (m : ℤ) = _root_.AddSubgroup.torsionBy G (m.gcd n : ℤ) := by
+  ext x
+  simp only [_root_.AddSubgroup.torsionBy.nsmul_iff, gcd_nsmul_eq_zero, hn x, and_true]
 
 end AddSubgroup
 

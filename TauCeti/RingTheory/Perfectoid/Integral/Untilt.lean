@@ -119,7 +119,7 @@ theorem equivPreTiltQuotient_fontaineTheta_map (w : WittVector p S) :
 @[simp]
 theorem equivPreTiltQuotient_untilt (x : S) :
     (I.equivPreTiltQuotient x).untilt = Ideal.Quotient.mk I (teichmuller p x) := by
-  simpa only [map_teichmuller, fontaineTheta_teichmuller, RingEquiv.coe_toRingHom] using
+  simpa only [map_teichmuller, fontaineTheta_teichmuller, RingHom.coe_coe] using
     I.equivPreTiltQuotient_fontaineTheta_map (teichmuller p x)
 
 /-- The sharp of the `n`th inverse Frobenius iterate in the quotient tilt is the Teichmüller

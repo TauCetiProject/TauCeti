@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PointLattice
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PointLattice.Basic
 import Mathlib.Analysis.Normed.Field.ProperSpace
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup

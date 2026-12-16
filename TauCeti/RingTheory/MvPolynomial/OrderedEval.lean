@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
 public import TauCeti.RingTheory.MvPolynomial.Rescale
 public import Mathlib.Data.Finsupp.Weight
 public import TauCeti.Algebra.MvPolynomial.AevalOfCommute
+public import TauCeti.Algebra.MonoidAlgebra.List
 
 /-!
 # Ordered evaluation of polynomials in a noncommutative algebra
@@ -315,5 +316,23 @@ theorem orderedProdEval_op_of_pairwise_commute {x : Fin m → B}
   rw [orderedProdEval_eq_aevalOfCommute _ (fun i j => (hc i j).op), he,
     AlgHom.toOpposite_apply, orderedProdEval_eq_aevalOfCommute x hc]
   simp only [f, Function.comp_apply]
+
+/-- Ordered evaluation of a weighted homogeneous polynomial at monomials in an additive
+monoid algebra is the monomial with the evaluated coefficient and the total weight as exponent.
+The coefficients need not commute. -/
+theorem orderedProdEval_single_of_isWeightedHomogeneous {M : Type*} [AddCommMonoid M] {m : ℕ}
+    {w : Fin m → M} (b : Fin m → B) {q : MvPolynomial (Fin m) R} {D : M}
+    (hq : q.IsWeightedHomogeneous w D) :
+    orderedProdEval (fun t ↦ AddMonoidAlgebra.single (w t) (b t)) q =
+      AddMonoidAlgebra.single D (orderedProdEval b q) := by
+  classical
+  rw [q.as_sum, map_sum, map_sum]
+  refine (Finset.sum_congr rfl fun d hd ↦ ?_).trans
+    (map_sum (AddMonoidAlgebra.singleAddHom D) _ _).symm
+  simp only [orderedProdEval_monomial, AddMonoidAlgebra.single_pow,
+    AddMonoidAlgebra.list_prod_ofFn_single,
+    AddMonoidAlgebra.smul_single, AddMonoidAlgebra.singleAddHom_apply]
+  congr 1
+  rw [← hq (mem_support_iff.mp hd), Finsupp.weight_apply, Finsupp.sum_fintype _ _ (by simp)]
 
 end TauCeti

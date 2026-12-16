@@ -724,17 +724,10 @@ theorem glueMiddleCircles_nested_append {n p : ℕ} (x : PlanarMatching (n + p))
 
 /-! ### Partner helpers, transport, and reflection -/
 
-private theorem coe_unskip_eq_unskipN (a : Fin (k + 1)) (y : Fin (k + 2))
-    (hy : y ≠ a.castSucc ∧ y ≠ a.succ) :
-    (unskip a y hy : ℕ) = unskipN a y := rfl
-
 private theorem skipN_lt_and_ne {a q : ℕ} (hq : q < k) :
     skipN a q < k + 2 ∧ skipN a q ≠ a ∧ skipN a q ≠ a + 1 := by
   simp only [skipN]
   exact ⟨by split_ifs <;> omega, by split_ifs <;> omega, by split_ifs <;> omega⟩
-
-private theorem unskipN_skipN (a q : ℕ) : unskipN a (skipN a q) = q := by
-  simp only [unskipN, skipN]; split_ifs <;> omega
 
 private theorem skipN_unskipN {a q : ℕ} (h₁ : q ≠ a) (h₂ : q ≠ a + 1) :
     skipN a (unskipN a q) = q := by
@@ -748,10 +741,6 @@ private theorem unskipN_reflect {k a b q : ℕ} (hab : a + b = k) (hq : q < k + 
 private theorem val_mk_eq_mk_iff (x : PlanarMatching K) {q r : ℕ} (hq : q < K) (hr : r < K) :
     x.val.val ⟨q, hq⟩ = ⟨r, hr⟩ ↔ pv x q = r := by
   rw [pv_of_lt x hq, Fin.ext_iff]
-
-private theorem val_castSucc_eq_succ_iff (x : PlanarMatching (k + 2)) (a : Fin (k + 1)) :
-    x.val.val a.castSucc = a.succ ↔ pv x a = (a : ℕ) + 1 := by
-  rw [← Fin.val_castSucc a, pv_coe, Fin.ext_iff, Fin.val_succ, Fin.val_castSucc]
 
 private theorem joinN_pv_ne (x : PlanarMatching (k + 2)) (a : Fin (k + 1)) {s : ℕ}
     (hsa : s ≠ a) (hsa' : s ≠ (a : ℕ) + 1) :

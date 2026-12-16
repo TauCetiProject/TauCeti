@@ -154,11 +154,12 @@ theorem sum_tmul_eq_sum_tmul_self_iff (u v : ι → M) :
       b.toMatrix u * (b.toMatrix v)ᵀ = 1 := by
     rw [← (equivFinsuppOfBasisLeft b).injective.eq_iff, Finsupp.ext_iff, ← Matrix.ext_iff]
     refine forall_congr' fun k => ?_
-    simp only [map_sum, Finsupp.finsetSum_apply, equivFinsuppOfBasisLeft_apply_tmul_apply,
+    simp only [map_sum, sum_apply, equivFinsuppOfBasisLeft_apply_tmul_apply,
       repr_self, Finsupp.single_apply, ite_smul, one_smul, zero_smul]
     rw [← b.repr.injective.eq_iff, Finsupp.ext_iff]
     refine forall_congr' fun l => ?_
-    simp [Matrix.mul_apply, toMatrix_apply, Matrix.one_apply, Finsupp.single_apply]
+    simp [Matrix.mul_apply, toMatrix_apply, Matrix.one_apply, Finsupp.single_apply,
+      eq_comm (a := l)]
   rw [hcoord, mul_eq_one_comm, ← Matrix.transpose_inj, Matrix.transpose_mul,
     Matrix.transpose_transpose, Matrix.transpose_one, transpose_toMatrix_mul_toMatrix,
     ← Matrix.ext_iff]

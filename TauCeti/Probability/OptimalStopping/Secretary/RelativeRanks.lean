@@ -9,6 +9,7 @@ public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.Process.Stopping
 import Mathlib.Probability.ConditionalExpectation
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.Indicator
+import TauCeti.Algebra.BigOperators.Field
 import TauCeti.Probability.Martingale.OptionalSampling
 
 /-!
@@ -42,6 +43,8 @@ finite-horizon optimal stopping problem for an adapted reward, to which the Snel
 
 ## Main results
 
+* `TauCeti.IsRelativeRanks.measureReal_rank_ne_zero`: candidate `i < n` fails to be relatively
+  best with probability `i / (i + 1)`.
 * `TauCeti.IsRelativeRanks.measureReal_forall_ne_zero`: the probability that no candidate after
   `i < n` is relatively best is `(i + 1) / n`.
 * `TauCeti.condExp_secretaryReward`: the conditional expectation of the reward at `i` given the
@@ -184,37 +187,32 @@ theorem measure_inter_preimage_eq_mul (h : IsRelativeRanks μ n R) {S : Finset �
   exact h.iIndepFun_rank.measure_inter_preimage_eq_mul T (sets := fun k ↦ t k)
     fun _ _ ↦ MeasurableSet.of_discrete
 
+/-- Candidate `i < n` fails to be relatively best with probability `i / (i + 1)`. -/
+theorem measureReal_rank_ne_zero (hR : ∀ j, Measurable (R j)) (h : IsRelativeRanks μ n R)
+    (hi : i < n) : μ.real {ω | R i ω ≠ 0} = (i : ℝ) / (i + 1) := by
+  have := h.isProbabilityMeasure
+  have hm : MeasurableSet {ω | R i ω = 0} := hR i (measurableSet_singleton 0)
+  have hset : {ω | R i ω ≠ 0} = {ω | R i ω = 0}ᶜ := (Set.compl_ofPred _).symm
+  rw [hset, probReal_compl_eq_one_sub hm,
+    h.measureReal_rank_eq hi (Nat.zero_le i)]
+  field_simp
+  ring
+
 /-- The probability that no candidate after `i < n` is relatively best is `(i + 1) / n`. -/
 theorem measureReal_forall_ne_zero (hR : ∀ j, Measurable (R j)) (h : IsRelativeRanks μ n R)
     (hi : i < n) : μ.real {ω | ∀ j ∈ Finset.Ioo i n, R j ω ≠ 0} = ((i : ℝ) + 1) / n := by
-  have := h.isProbabilityMeasure
   have hset : {ω | ∀ j ∈ Finset.Ioo i n, R j ω ≠ 0} = ⋂ j ∈ Finset.Ioo i n, R j ⁻¹' {0}ᶜ := by
     ext ω
     simp
   rw [hset, measureReal_def,
     h.measure_inter_preimage_eq_mul (fun j hj ↦ (Finset.mem_Ioo.1 hj).2), ENNReal.toReal_prod]
-  -- The probability that candidate `j` is not relatively best is `j / (j + 1)`.
   have hfactor : ∀ j ∈ Finset.Ioo i n, (μ (R j ⁻¹' {0}ᶜ)).toReal = (j : ℝ) / (j + 1) := by
     intro j hj
-    rw [← measureReal_def, Set.preimage_compl,
-      probReal_compl_eq_one_sub (hR j (measurableSet_singleton 0))]
-    have := h.measureReal_rank_eq (Finset.mem_Ioo.1 hj).2 (Nat.zero_le j)
-    simp only [Set.preimage, Set.mem_singleton_iff] at this ⊢
-    rw [this]
-    field_simp
-    ring
-  rw [Finset.prod_congr rfl hfactor, ← Finset.Ico_add_one_left_eq_Ioo]
+    simp only [← measureReal_def, Set.preimage, Set.mem_compl_singleton_iff]
+    exact h.measureReal_rank_ne_zero hR (Finset.mem_Ioo.1 hj).2
   -- The product telescopes.
-  have htele : ∀ m, i + 1 ≤ m → ∏ j ∈ Finset.Ico (i + 1) m, (j : ℝ) / (j + 1) = (i + 1) / m := by
-    intro m hm
-    induction m, hm using Nat.le_induction with
-    | base => simp [div_self (by positivity : (i : ℝ) + 1 ≠ 0)]
-    | succ m hm ih =>
-      have : (0 : ℝ) < m := by norm_cast; omega
-      rw [Finset.prod_Ico_succ_top hm, ih]
-      push_cast
-      field_simp
-  exact htele n hi
+  rw [Finset.prod_congr rfl hfactor, ← Finset.Ico_add_one_left_eq_Ioo,
+    Finset.prod_Ico_div_add_one (by omega) (by omega), Nat.cast_add_one]
 
 end IsRelativeRanks
 

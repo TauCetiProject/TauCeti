@@ -5,11 +5,15 @@ Authors: Cameron Freer, The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Basic.Countable.Defs
 public import Mathlib.Data.Finmap
 public import Mathlib.Data.Set.Finite.Basic
 public import Mathlib.Order.Hom.Basic
+public import TauCeti.SetTheory.Forcing.Atomless
 import TauCeti.Data.Finmap
 import Mathlib.Data.Fintype.EquivFin
+import Mathlib.Basic.Countable.Basic
+import Mathlib.Logic.Equiv.List
 
 /-!
 # Finite partial functions as forcing conditions
@@ -64,8 +68,9 @@ permutations of the coordinates.
   strengthening exactly when they agree.
 * `TauCeti.Forcing.FinitePartialFunction.exists_keys_eq_iff`: the finite sets of coordinates which
   are domains of conditions.
-* `TauCeti.Forcing.FinitePartialFunction.forall_exists_incompatible_iff`: every condition has two
-  incompatible strengthenings exactly when infinitely many coordinates have two values.
+* `TauCeti.Forcing.FinitePartialFunction.isAtomless_iff`: the conditions form an atomless
+  preorder, every condition having two incompatible strengthenings, exactly when infinitely many
+  coordinates have two values.
 
 ## References
 
@@ -173,6 +178,12 @@ theorem lookup_eq_some_iff : p.lookup i = some b ↔ (⟨i, b⟩ : Σ i, β i) �
 theorem ext (h : ∀ i, p.lookup i = q.lookup i) : p = q := by
   cases p; cases q
   exact congrArg _ (Finmap.ext_lookup h)
+
+/-- Over countably many coordinates, each with countably many values, there are countably many
+finite partial functions. -/
+instance [Countable ι] [∀ i, Countable (β i)] : Countable (FinitePartialFunction β) :=
+  Function.Injective.countable (f := fun p : FinitePartialFunction β ↦ p.toFinmap.entries)
+    fun ⟨_⟩ ⟨_⟩ h ↦ congrArg _ (Finmap.ext h)
 
 /-- A condition decides a coordinate exactly when it assigns it a value. -/
 theorem mem_keys : i ∈ p.keys ↔ (p.lookup i).isSome := by
@@ -383,6 +394,21 @@ theorem exists_le_le_iff_agree : (∃ r, r ≤ p ∧ r ≤ q) ↔ p.Agree q := b
     Option.some.inj ((le_def.1 hrp hp).symm.trans (le_def.1 hrq hq)),
     fun h => ⟨p.union q, union_le_left p q, union_le_right_of_agree h⟩⟩
 
+section Union
+
+variable [DecidableEq ι]
+
+/-- The union of a condition with a weaker condition is the stronger condition itself. -/
+theorem union_eq_left_of_le (h : p ≤ q) : p.union q = p :=
+  le_antisymm (union_le_left p q) (le_union le_rfl h)
+
+/-- The union of a condition with a stronger condition is the stronger condition itself. -/
+theorem union_eq_right_of_le (h : q ≤ p) : p.union q = q :=
+  le_antisymm (union_le_right_of_agree (exists_le_le_iff_agree.1 ⟨q, h, le_rfl⟩))
+    (le_union h le_rfl)
+
+end Union
+
 /-! ### Domains -/
 
 /-- **Prescribed domains.** A finite set of coordinates is the domain of some condition exactly
@@ -403,10 +429,10 @@ theorem exists_keys_eq_iff (s : Finset ι) :
 /-- **Atomlessness.** Every condition has two incompatible strengthenings exactly when infinitely
 many coordinates have at least two possible values. In particular, finite partial functions from
 an infinite set to `Bool` form an atomless forcing notion. -/
-theorem forall_exists_incompatible_iff :
-    (∀ p : FinitePartialFunction β, ∃ q ≤ p, ∃ r ≤ p, ¬∃ s, s ≤ q ∧ s ≤ r) ↔
-      {i | Nontrivial (β i)}.Infinite := by
+theorem isAtomless_iff :
+    IsAtomless (FinitePartialFunction β) ↔ {i | Nontrivial (β i)}.Infinite := by
   classical
+  rw [TauCeti.Forcing.isAtomless_iff]
   refine ⟨fun h hfin => ?_, fun h p => ?_⟩
   · -- A condition deciding the finitely many coordinates with two values has only compatible
     -- strengthenings: they agree there with it, and elsewhere there is only one value.

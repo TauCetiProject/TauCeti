@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.ArtinBasis
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.RelativeTrace
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Grassmannian
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Grassmannian.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Bialternant
 import TauCeti.RingTheory.Ideal.Operations
 

@@ -222,11 +222,11 @@ theorem lie_rootIntMatrix_inl_inr (i : Fin (n + 1)) :
   rw [LinearMap.toMatrix_apply, Matrix.diagonal_apply]
   simp only [H, kostantCartanOperator_apply_of_isCartanWeightVector _ _ _ _ _
     (isCartanWeightVector_latticeBasis n b) i, map_zsmul, Module.Basis.repr_self,
-    Finsupp.smul_apply, Finsupp.single_apply, smul_eq_mul]
+    smul_apply, Finsupp.single_apply, smul_eq_mul]
   by_cases h : a = b
   · subst b
     simp only [↓reduceIte, mul_one]
-  · simp only [h, Ne.symm h, ↓reduceIte, mul_zero]
+  · simp only [h, ↓reduceIte, mul_zero]
 
 -- Compute the endpoint identities over ℚ, then restrict to the invariant lattice before
 -- reducing coefficients. In particular no division by two occurs in the value ring.
@@ -308,7 +308,7 @@ theorem coe_weightTorusPoints_mulSingle (i : Fin (n + 1)) (A : Type v) [CommRing
         ((↑(u⁻¹) : A) - 1) •
           ((rootIntMatrix n (.inr i) * rootIntMatrix n (.inl i)).map (Int.cast : ℤ → A)) := by
   rw [rootIntMatrix_inl_mul_inr, rootIntMatrix_inr_mul_inl,
-    coe_weightTorusPoints, kostantTorusMatrix_apply, diagGL_coe]
+    coe_weightTorusPoints, kostantTorusMatrix_apply, Matrix.GeneralLinearGroup.coe_diagonal_apply]
   ext a b
   simp only [Matrix.diagonal_apply, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul,
     Matrix.one_apply, Matrix.map_apply]

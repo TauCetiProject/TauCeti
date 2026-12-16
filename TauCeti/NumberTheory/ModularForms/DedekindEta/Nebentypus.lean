@@ -64,6 +64,9 @@ that `χ(d)` is periodic modulo `N` and multiplicative on integers prime to `N`.
 * `TauCeti.ModularForm.etaQuotientModularForm_mem_modFormCharSpace`,
   `TauCeti.ModularForm.etaQuotientCuspForm_mem_cuspFormCharSpace`: `f ∈ M_k(N, χ)`, respectively
   `f ∈ S_k(N, χ)`.
+* `TauCeti.ModularForm.etaQuotientModularForm_ne_zero`,
+  `TauCeti.ModularForm.etaQuotientCuspForm_ne_zero`: the modular form, respectively cusp form, `f`
+  is not zero.
 
 ## References
 
@@ -424,6 +427,25 @@ theorem etaQuotientChar_apply {N : ℕ} [NeZero N] {r : ℕ → ℤ} {k : ℤ}
   symb_eq_of_intCast_eq hk h24 h24' (Nat.isCoprime_iff_coprime.mpr (ZMod.val_coe_unit_coprime u))
     (by simp [hd])
 
+/-- The character of an eta quotient takes values in every subring of `ℂ`, including the
+image of `ℤ`. Integer exponents of either sign are allowed. -/
+@[simp high]
+theorem etaQuotientChar_mem {N : ℕ} [NeZero N] {r : ℕ → ℤ} {k : ℤ}
+    (hk : ∑ δ ∈ N.divisors, r δ = 2 * k) (h24 : (24 : ℤ) ∣ ∑ δ ∈ N.divisors, (δ : ℤ) * r δ)
+    (h24' : (24 : ℤ) ∣ ∑ δ ∈ N.divisors, ((N / δ : ℕ) : ℤ) * r δ)
+    (R : Subring ℂ) (u : (ZMod N)ˣ) :
+    (etaQuotientChar N r k hk h24 h24' u : ℂ) ∈ R := by
+  have hpow (a n : ℤ) : (kroneckerSym a (u.val.val : ℤ) : ℂ) ^ n ∈ R := by
+    rcases kroneckerSym_trichotomy a u.val.val with h | h | h
+    · rw [h, Int.cast_zero, zero_zpow_eq]
+      split <;> simp
+    · rw [h, Int.cast_one, one_zpow]
+      exact R.one_mem
+    · rw [h, Int.cast_neg, Int.cast_one, neg_one_zpow_eq_ite]
+      split <;> simp
+  rw [etaQuotientChar_apply hk h24 h24' u (d := (u.val.val : ℤ)) (by simp)]
+  exact R.mul_mem (hpow _ _) (R.prod_mem fun _ _ ↦ hpow _ _)
+
 /-- **An eta quotient is `χ`-invariant on `Γ₀(N)`** for its character `χ = etaQuotientChar`. -/
 theorem etaQuotient_mem_functionCharSpace {N : ℕ} [NeZero N] {r : ℕ → ℤ} {k : ℤ}
     (hk : ∑ δ ∈ N.divisors, r δ = 2 * k) (h24 : (24 : ℤ) ∣ ∑ δ ∈ N.divisors, (δ : ℤ) * r δ)
@@ -468,6 +490,15 @@ theorem coe_etaQuotientModularForm (N : ℕ) [NeZero N] (r : ℕ → ℤ) (k : �
     ⇑(etaQuotientModularForm N r k hk h24 h24' hord) = fun τ : ℍ ↦ etaQuotient N r τ :=
   (rfl)
 
+/-- An eta-quotient modular form is not zero. -/
+theorem etaQuotientModularForm_ne_zero (N : ℕ) [NeZero N] (r : ℕ → ℤ) (k : ℤ)
+    (hk : ∑ δ ∈ N.divisors, r δ = 2 * k) (h24 : (24 : ℤ) ∣ ∑ δ ∈ N.divisors, (δ : ℤ) * r δ)
+    (h24' : (24 : ℤ) ∣ ∑ δ ∈ N.divisors, ((N / δ : ℕ) : ℤ) * r δ)
+    (hord : ∀ d ∈ N.divisors, 0 ≤ etaQuotientOrder N r d) :
+    etaQuotientModularForm N r k hk h24 h24' hord ≠ 0 := fun h ↦
+  etaQuotient_ne_zero N r UpperHalfPlane.I.im_pos <| by
+    simpa using DFunLike.congr_fun h UpperHalfPlane.I
+
 /-- The eta quotient lies in `M_k(N, χ)` for its character `χ = etaQuotientChar`. -/
 theorem etaQuotientModularForm_mem_modFormCharSpace (N : ℕ) [NeZero N] (r : ℕ → ℤ) (k : ℤ)
     (hk : ∑ δ ∈ N.divisors, r δ = 2 * k) (h24 : (24 : ℤ) ∣ ∑ δ ∈ N.divisors, (δ : ℤ) * r δ)
@@ -506,6 +537,15 @@ theorem coe_etaQuotientCuspForm (N : ℕ) [NeZero N] (r : ℕ → ℤ) (k : ℤ)
     ⇑(etaQuotientCuspForm N r k hk h24 h24' hord) = fun τ : ℍ ↦ etaQuotient N r τ :=
   (rfl)
 
+/-- An eta-quotient cusp form is not zero. -/
+theorem etaQuotientCuspForm_ne_zero (N : ℕ) [NeZero N] (r : ℕ → ℤ) (k : ℤ)
+    (hk : ∑ δ ∈ N.divisors, r δ = 2 * k) (h24 : (24 : ℤ) ∣ ∑ δ ∈ N.divisors, (δ : ℤ) * r δ)
+    (h24' : (24 : ℤ) ∣ ∑ δ ∈ N.divisors, ((N / δ : ℕ) : ℤ) * r δ)
+    (hord : ∀ d ∈ N.divisors, 0 < etaQuotientOrder N r d) :
+    etaQuotientCuspForm N r k hk h24 h24' hord ≠ 0 := fun h ↦
+  etaQuotient_ne_zero N r UpperHalfPlane.I.im_pos <| by
+    simpa using DFunLike.congr_fun h UpperHalfPlane.I
+
 /-- The eta quotient lies in `S_k(N, χ)` for its character `χ = etaQuotientChar`. -/
 theorem etaQuotientCuspForm_mem_cuspFormCharSpace (N : ℕ) [NeZero N] (r : ℕ → ℤ) (k : ℤ)
     (hk : ∑ δ ∈ N.divisors, r δ = 2 * k) (h24 : (24 : ℤ) ∣ ∑ δ ∈ N.divisors, (δ : ℤ) * r δ)
@@ -515,5 +555,110 @@ theorem etaQuotientCuspForm_mem_cuspFormCharSpace (N : ℕ) [NeZero N] (r : ℕ 
       cuspFormCharSpace k (etaQuotientChar N r k hk h24 h24') :=
   (coe_mem_functionCharSpace_iff_mem_cuspFormCharSpace _ _ _).mp
     (etaQuotient_mem_functionCharSpace hk h24 h24')
+
+/-! ### Checks -/
+
+/-- `η(z)² η(11 z)²`, with `r_δ = 2` at both divisors of `11`: both congruence sums are `24`,
+`k = 2`, `m = 1² · 11² = 11²` and the character is trivial. The orders at the cusps `0` (`d = 1`,
+of width `11`) and `∞` (`d = 11`, of width `1`) are both `1`, so this is a cusp form of weight two
+on `Γ₀(11)`. -/
+example : ∃ (hk : ∑ _ ∈ (11 : ℕ).divisors, (2 : ℤ) = 2 * 2)
+    (h24 : (24 : ℤ) ∣ ∑ δ ∈ (11 : ℕ).divisors, (δ : ℤ) * 2)
+    (h24' : (24 : ℤ) ∣ ∑ δ ∈ (11 : ℕ).divisors, ((11 / δ : ℕ) : ℤ) * 2)
+    (hord : ∀ d ∈ (11 : ℕ).divisors, 0 < etaQuotientOrder 11 (fun _ ↦ 2) d),
+    ∑ δ ∈ (11 : ℕ).divisors, (δ : ℤ) * 2 = 24 ∧
+      ∑ δ ∈ (11 : ℕ).divisors, ((11 / δ : ℕ) : ℤ) * 2 = 24 ∧
+      ∏ δ ∈ (11 : ℕ).divisors, (δ : ℤ) ^ 2 = 11 ^ 2 ∧
+      etaQuotientChar 11 (fun _ ↦ 2) 2 hk h24 h24' = 1 ∧
+      etaQuotientCuspForm 11 (fun _ ↦ 2) 2 hk h24 h24' hord ∈ cuspFormCharSpace (N := 11) 2 1 ∧
+      11 * etaQuotientOrder 11 (fun _ ↦ 2) 1 = 1 ∧ etaQuotientOrder 11 (fun _ ↦ 2) 11 = 1 := by
+  have hdiv : (11 : ℕ).divisors = {1, 11} := by decide
+  have hk : ∑ _ ∈ (11 : ℕ).divisors, (2 : ℤ) = 2 * 2 := by
+    rw [hdiv, Finset.sum_pair (by norm_num)]; norm_num
+  have hs : ∑ δ ∈ (11 : ℕ).divisors, (δ : ℤ) * 2 = 24 := by
+    rw [hdiv, Finset.sum_pair (by norm_num)]; norm_num
+  have hs' : ∑ δ ∈ (11 : ℕ).divisors, ((11 / δ : ℕ) : ℤ) * 2 = 24 := by
+    rw [hdiv, Finset.sum_pair (by norm_num)]; norm_num
+  have h24 : (24 : ℤ) ∣ ∑ δ ∈ (11 : ℕ).divisors, (δ : ℤ) * 2 := by rw [hs]
+  have h24' : (24 : ℤ) ∣ ∑ δ ∈ (11 : ℕ).divisors, ((11 / δ : ℕ) : ℤ) * 2 := by rw [hs']
+  have ho1 : etaQuotientOrder 11 (fun _ ↦ 2) 1 = 1 / 11 := by
+    rw [etaQuotientOrder_def, hdiv, Finset.sum_pair (by norm_num)]; norm_num
+  have ho11 : etaQuotientOrder 11 (fun _ ↦ 2) 11 = 1 := by
+    rw [etaQuotientOrder_def, hdiv, Finset.sum_pair (by norm_num)]; norm_num
+  have hord : ∀ d ∈ (11 : ℕ).divisors, 0 < etaQuotientOrder 11 (fun _ ↦ 2) d := by
+    simp only [hdiv, Finset.mem_insert, Finset.mem_singleton, forall_eq_or_imp, forall_eq,
+      Nat.cast_one, Nat.cast_ofNat, ho1, ho11]
+    norm_num
+  have hχ : etaQuotientChar 11 (fun _ ↦ 2) 2 hk h24 h24' = 1 := by
+    refine MonoidHom.ext fun u ↦ Units.ext ?_
+    obtain ⟨d, hd, h11⟩ : ∃ d : ℤ, (d : ZMod 11) = u ∧ Int.gcd 11 d = 1 := by
+      refine ⟨(u : ZMod 11).val, by simp, ?_⟩
+      rw [show (11 : ℤ) = ((11 : ℕ) : ℤ) from rfl, Int.gcd_natCast_natCast]
+      exact (ZMod.val_coe_unit_coprime u).symm
+    have h1 : Int.gcd (-1) d = 1 := Int.isCoprime_iff_gcd_eq_one.mp isCoprime_one_left.neg_left
+    rw [etaQuotientChar_apply hk h24 h24' u hd, hdiv, Finset.prod_pair (by norm_num)]
+    simp [kroneckerSym_one_left, sq_intCast_kroneckerSym_eq_one h1,
+      sq_intCast_kroneckerSym_eq_one h11]
+  refine ⟨hk, h24, h24', hord, hs, hs', by rw [hdiv]; norm_num, hχ, ?_, by rw [ho1]; norm_num,
+    ho11⟩
+  rw [← hχ]
+  exact etaQuotientCuspForm_mem_cuspFormCharSpace 11 _ 2 hk h24 h24' hord
+
+/-- `η(z) η(11 z)`, with `r_δ = 1` at both divisors of `11`, has `∑_δ δ r_δ = 12`, and the
+translation law gives `f(τ + 1) = e^{π i} f(τ) = -f(τ)`. So `f` is not invariant under
+`T ∈ Γ₀(11)`: the congruence conditions of `etaQuotient_slash_eq_smul` cannot be dropped. -/
+example {τ : ℂ} (hτ : 0 < τ.im) : ∑ δ ∈ (11 : ℕ).divisors, (δ : ℤ) * 1 = 12 ∧
+    etaQuotient 11 (fun _ ↦ 1) (τ + 1) = -etaQuotient 11 (fun _ ↦ 1) τ ∧
+    etaQuotient 11 (fun _ ↦ 1) (τ + 1) ≠ etaQuotient 11 (fun _ ↦ 1) τ := by
+  have hsum : ∑ δ ∈ (11 : ℕ).divisors, (δ : ℤ) * 1 = 12 := by
+    rw [show (11 : ℕ).divisors = {1, 11} by decide, Finset.sum_pair (by norm_num)]; norm_num
+  have h := etaQuotient_add_intCast 11 (fun _ ↦ 1) τ 1
+  rw [hsum] at h
+  push_cast at h
+  rw [show (π : ℂ) * I * 1 * 12 / 12 = π * I by ring, Complex.exp_pi_mul_I, neg_one_mul] at h
+  exact ⟨hsum, h, fun h' ↦
+    etaQuotient_ne_zero 11 _ hτ (CharZero.neg_eq_self_iff.mp (h.symm.trans h'))⟩
+
+/-- At the even-`c` matrices `(1 0; 2 1)` and `(-1 0; 2 -1)` the Kronecker form gives `e(-1/12)`
+and `e(-1/6)`, the Dedekind-sum values `exp(-π i / 6)` and `exp(-π i / 3)`. In the second,
+`(2 / -1) = 1`: reading the symbol at the negative denominator `d = -1` as `-1` would flip the
+sign. -/
+example (γ γ' : SL(2, ℤ)) (hγ : (γ : Matrix (Fin 2) (Fin 2) ℤ) = !![1, 0; 2, 1])
+    (hγ' : (γ' : Matrix (Fin 2) (Fin 2) ℤ) = !![-1, 0; 2, -1]) :
+    etaMultiplier γ = cexp (2 * π * I * (-1 / 12)) ∧ etaMultiplier γ = cexp (-(π * I / 6)) ∧
+      etaMultiplier γ' = cexp (2 * π * I * (-1 / 6)) ∧ etaMultiplier γ' = cexp (-(π * I / 3)) ∧
+      kroneckerSym 2 (-1) = 1 ∧ etaMultiplier γ' ≠ -cexp (2 * π * I * (-1 / 6)) := by
+  have h00 : γ 0 0 = 1 := by simp [hγ]
+  have h01 : γ 0 1 = 0 := by simp [hγ]
+  have h10 : γ 1 0 = 2 := by simp [hγ]
+  have h11 : γ 1 1 = 1 := by simp [hγ]
+  have h00' : γ' 0 0 = -1 := by simp [hγ']
+  have h01' : γ' 0 1 = 0 := by simp [hγ']
+  have h10' : γ' 1 0 = 2 := by simp [hγ']
+  have h11' : γ' 1 1 = -1 := by simp [hγ']
+  have hks : kroneckerSym 2 (-1) = 1 := by rw [kroneckerSym_neg_one_right]; norm_num
+  have hK' : etaMultiplier γ' = cexp (2 * π * I * (-1 / 6)) := by
+    rw [etaMultiplier_eq_kroneckerSym_mul_of_even_c γ' (by rw [h10']; decide), h00', h01', h10',
+      h11', hks, Int.cast_one, one_mul]
+    congr 1
+    push_cast
+    ring
+  refine ⟨?_, ?_, hK', ?_, hks, ?_⟩
+  · rw [etaMultiplier_eq_kroneckerSym_mul_of_even_c γ (by rw [h10]; decide), h00, h01, h10, h11,
+      kroneckerSym_one_right, Int.cast_one, one_mul]
+    congr 1
+    push_cast
+    ring
+  · rw [etaMultiplier_of_c_pos γ (by rw [h10]; norm_num), h00, h10, h11, dedekindSum_two_right]
+    congr 1
+    push_cast
+    ring
+  · rw [etaMultiplier_of_c_pos γ' (by rw [h10']; norm_num), h00', h10', h11',
+      dedekindSum_two_right]
+    congr 1
+    push_cast
+    ring
+  · rw [hK']
+    exact fun h ↦ Complex.exp_ne_zero _ (CharZero.neg_eq_self_iff.mp h.symm)
 
 end TauCeti.ModularForm

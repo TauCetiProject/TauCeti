@@ -60,7 +60,7 @@ noncomputable def reduction
       have hker := AlgHom.ker_tensorProduct_map_eq_leftTensorIdeal_sup_rightTensorIdeal q q
         (Ideal.Quotient.mkₐ_surjective R (nilradical H))
         (Ideal.Quotient.mkₐ_surjective R (nilradical H))
-      simp only [AlgHom.ker_coe, q, Ideal.Quotient.mkₐ_ker] at hker
+      simp only [q, Ideal.Quotient.mkₐ_ker] at hker
       rw [← hker, RingHom.mem_ker]
       exact (((mem_nilradical.mp hx).map (Bialgebra.comulAlgHom R H)).map
         (Algebra.TensorProduct.map q q)).eq_zero)

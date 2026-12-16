@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.FreeEntries
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.HomogeneousBall
+import Mathlib.Analysis.Complex.ExponentialBounds
 
 /-!
 # The volume of the homogeneous balls of `U⁰`
@@ -37,14 +38,17 @@ carries `B(1)` onto `B(ρ)`, and its determinant is `ρ ^ (2ϱk) (ρ²) ^ (ϱ²)
 * `TauCeti.besselU0Volume_homogeneousBall`: `μ⁰(B(ρ)) = ρ ^ (2ϱ(k + ϱ)) μ⁰(B(1))` for `ρ > 0`.
 * `TauCeti.besselU0Volume_homogeneousBall_pos`, `TauCeti.besselU0Volume_homogeneousBall_lt_top`:
   `0 < μ⁰(B(ρ))` for `ρ > 0`, and `μ⁰(B(ρ)) < ∞`.
+* `TauCeti.besselU0Volume_homogeneousBall_add_le`: `μ⁰(B(r² t + t)) ≤ 3 μ⁰(B(r² t))`, where `r` is
+  the size of the basis, since `(1 + 1/r²) ^ (2ϱ(k + ϱ)) ≤ e`.
 
 ## References
 
 * The scaling of the volume follows the Lean project grh-lean
   (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), file
   `src/Lib/DiscreteSeries/Bessel/UnipotentHaarMeasure.lean`, declarations
-  `New.RealPlace.besselHaar₀_homogeneousBall` and
-  `New.RealPlace.besselHaar₀_homogeneousBall_ne_zero`. There the dilation acts on a parametrisation
+  `New.RealPlace.besselHaar₀_homogeneousBall`,
+  `New.RealPlace.besselHaar₀_homogeneousBall_ne_zero` and
+  `New.RealPlace.besselHaar₀_homogeneousBall_add_le`. There the dilation acts on a parametrisation
   of `U⁰` by a complex matrix and a real matrix; here it acts on the free coordinates.
 * H. Xue, *Bessel models for real unitary groups: the tempered case*, Duke Math. J. 172 (2023).
 -/
@@ -155,5 +159,40 @@ theorem besselU0Volume_homogeneousBall_lt_top (hN : N ≠ 0) (ρ : ℝ) :
   exact ⟨(besselOmegaOfFreeCoords c, besselMuOfFreeCoords c),
     ⟨mem_closedBall_zero_iff.2 hω, mem_closedBall_zero_iff.2 hμ⟩,
     besselFreeEntries_besselEichler_besselOmegaOfFreeCoords_besselMuOfFreeCoords c⟩
+
+/-- **Enlarging a homogeneous ball.** For `N ≠ 0`, enlarging the radius from `r² t` to `r² t + t`,
+where `r` is the size of the basis, at most triples the volume. -/
+theorem besselU0Volume_homogeneousBall_add_le (hN : N ≠ 0) (t : ℝ) :
+    besselU0Volume ϱ κ N (Subtype.val ⁻¹' homogeneousBall ϱ κ N
+        ((Fintype.card (BesselIndex ϱ κ) : ℝ) ^ 2 * t + t)) ≤
+      3 * besselU0Volume ϱ κ N (Subtype.val ⁻¹' homogeneousBall ϱ κ N
+        ((Fintype.card (BesselIndex ϱ κ) : ℝ) ^ 2 * t)) := by
+  set r : ℝ := (Fintype.card (BesselIndex ϱ κ) : ℝ) with hr_def
+  have hr_eq : r = ϱ + (Fintype.card κ + 1 + ϱ) := by simp [hr_def]
+  have hr : 0 < r := by rw [hr_eq]; positivity
+  -- for `t ≤ 0` the larger radius is the smaller one
+  rcases le_or_gt t 0 with ht | ht
+  · exact (measure_mono (Set.preimage_mono (homogeneousBall_mono (by linarith)))).trans
+      (le_mul_of_one_le_left zero_le (by norm_num))
+  -- for `t > 0` the radius grows by `1 + 1/r²`, and the exponent `d` of the volume formula is at
+  -- most `r²`
+  set d : ℕ := 2 * ϱ * (Fintype.card κ + ϱ) with hd_def
+  have hd : (d : ℝ) ≤ r ^ 2 := by
+    rw [hr_eq, hd_def]
+    push_cast
+    nlinarith [(Fintype.card κ).cast_nonneg (α := ℝ), ϱ.cast_nonneg (α := ℝ)]
+  have h_factor : ((r ^ 2)⁻¹ + 1) ^ d ≤ (3 : ℝ) :=
+    calc ((r ^ 2)⁻¹ + 1) ^ d ≤ Real.exp ((r ^ 2)⁻¹) ^ d := by
+          gcongr
+          exact Real.add_one_le_exp _
+      _ = Real.exp (d * (r ^ 2)⁻¹) := (Real.exp_natCast_mul _ _).symm
+      _ ≤ Real.exp 1 := Real.exp_le_exp.2 (mul_inv_le_one_of_le₀ hd (by positivity))
+      _ ≤ 3 := Real.exp_one_lt_three.le
+  rw [besselU0Volume_homogeneousBall hN (by positivity),
+    besselU0Volume_homogeneousBall hN (ρ := r ^ 2 * t) (by positivity), ← mul_assoc]
+  gcongr
+  rw [show r ^ 2 * t + t = ((r ^ 2)⁻¹ + 1) * (r ^ 2 * t) by field_simp; ring, mul_pow,
+    ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_ofNat]
+  gcongr
 
 end TauCeti

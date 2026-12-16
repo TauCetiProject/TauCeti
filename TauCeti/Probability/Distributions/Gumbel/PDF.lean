@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Density
+public import Mathlib.Probability.HasLaw
 public import TauCeti.Probability.Distributions.Gumbel.Basic
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
@@ -257,14 +257,14 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
 /-- A random variable with a Gumbel law has density `gumbelPDF`. -/
 theorem hasPDF_of_hasLaw_gumbelMeasure (hX : HasLaw X (gumbelMeasure m s) P) :
     HasPDF X P volume :=
-  hasPDF_of_hasLaw_withDensity (measurable_gumbelPDF m s).aemeasurable
-    (by rwa [gumbelMeasure_eq_withDensity] at hX)
+  HasLaw.hasPDF (by rwa [gumbelMeasure_eq_withDensity] at hX)
+    (measurable_gumbelPDF m s).aemeasurable
 
 /-- The canonical density of a random variable with Gumbel law is `gumbelPDF`. -/
 theorem pdf_eq_gumbelPDF_of_hasLaw_gumbelMeasure (hX : HasLaw X (gumbelMeasure m s) P) :
     pdf X P volume =ᵐ[volume] gumbelPDF m s :=
-  pdf_eq_of_hasLaw_withDensity (measurable_gumbelPDF m s).aemeasurable
-    (by rwa [gumbelMeasure_eq_withDensity] at hX)
+  HasLaw.pdf_eq (by rwa [gumbelMeasure_eq_withDensity] at hX)
+    (measurable_gumbelPDF m s).aemeasurable
 
 /-- The Radon–Nikodym derivative of a Gumbel law with respect to Lebesgue measure is its density. -/
 theorem rnDeriv_gumbelMeasure (m s : ℝ) :

@@ -161,7 +161,7 @@ theorem arakelovLogHeight_comp (e : K ≃+* K') (x : ι → K) :
 theorem height2_comp (e : K ≃+* K') (x : ι → K) : height2 (e ∘ x) = height2 x := by
   let _ : Algebra K K' := e.toRingHom.toAlgebra
   simpa only [RingHom.algebraMap_toAlgebra, RingEquiv.toRingHom_eq_coe,
-    RingEquiv.coe_toRingHom] using
+    RingHom.coe_coe] using
     height2_algebraMap (L := K') x
 
 /-- A ring isomorphism of number fields preserves relative affine Euclidean height. -/

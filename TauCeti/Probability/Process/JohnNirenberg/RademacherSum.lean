@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Process.JohnNirenberg.Oscillation
+public import TauCeti.Probability.Process.JohnNirenberg.Inequality
 public import TauCeti.Probability.Process.RademacherSum
+import Mathlib.Probability.HasLawExists
 import TauCeti.Analysis.Normed.Module.RademacherSum.Contraction
+import TauCeti.Probability.Process.Adapted
+import TauCeti.Probability.Process.Filtration.Natural
 
 /-!
 # Conditional oscillation of Rademacher partial sums
@@ -34,12 +37,24 @@ where `K_q` is the Rademacher moment `TauCeti.rademacherMoment`
 * `TauCeti.ofReal_rademacherMoment_le_conditionalOscillation`: `K_q(x|s) ≤ A_q(S)`, by testing
   on the whole space.
 
-Combined with the John–Nirenberg inequality for adapted sequences, which bounds the maximal
-conditional oscillation `B_p ≥ A_p` by a multiple `K(p, q) A_q`, these estimates give the
-Kahane–Khintchine inequality `K_p(x) ≤ 2 ^ (1 / q) K(p, q) K_q(x)` for real signs at all exponents
-`0 < p, q`, with a constant growing linearly in `p / q` for `p ≥ q ≥ 1`. The independence hypothesis
-holds for mutually independent signs and the filtration they generate
+The independence hypothesis holds for mutually independent signs and the filtration they generate
 (`TauCeti.indep_iSup_comap_of_iIndepFun`).
+
+Combined with the John–Nirenberg inequality for adapted sequences, which bounds the maximal
+conditional oscillation `B_p ≥ A_p` by `K(p, q) A_q`, where `K(p, q)` is
+`TauCeti.johnNirenbergFactor p q`
+(`TauCeti.maximalConditionalOscillation_le_johnNirenbergFactor_mul`), these estimates give the
+**Kahane–Khintchine inequality** for every finite family `x` of vectors in a real normed space:
+
+* `TauCeti.rademacherMoment_le_two_rpow_inv_mul_johnNirenbergFactor_mul`:
+  `K_p(x) ≤ 2 ^ (1 / q) K(p, q) K_q(x)` for `0 < p, q`;
+* `TauCeti.rademacherMoment_le_johnNirenbergFactor_mul`: `K_p(x) ≤ K(p, q) K_q(x)` for `0 < p` and
+  `1 ≤ q`;
+* `TauCeti.rademacherMoment_le_mul_div_mul`: `K_p(x) ≤ 4e (p / q) K_q(x)` for
+  `1 ≤ q ≤ p`, a constant growing linearly in `p / q`.
+
+To apply the estimates to a given family, realize it as a Rademacher sum indexed by `ℤ` over
+independent signs with their natural filtration, and chain `K_p ≤ A_p ≤ B_p ≤ K(p, q) A_q`.
 
 ## References
 
@@ -146,5 +161,98 @@ theorem ofReal_rademacherMoment_le_conditionalOscillation (hε : StronglyAdapted
     (by simp [huniv]) (by simp [huniv]) (s.min'_le_max' hs)
   rwa [setLAverage_rpow_inv_eq hε hlaw hfut x hq (s.min'_le_max' hs) MeasurableSet.univ
     (by simp [huniv]) (by simp [huniv]), hT] at h
+
+/-! ### Kahane–Khintchine inequality with the John–Nirenberg constant -/
+
+omit [NormedSpace ℝ E] in
+/-- Every finite family of vectors is realized, with the same Rademacher moments, by a Rademacher
+sum indexed by `ℤ` on a probability space, whose signs after each time `k` are independent of
+`ℱₖ`. -/
+private theorem exists_rademacherSum_model {ι : Type*} [Fintype ι] [DecidableEq ι] (x : ι → E) :
+    ∃ (Ω' : Type) (m' : MeasurableSpace Ω') (μ' : Measure Ω') (F' : Filtration ℤ m')
+      (ε' : ℤ → Ω' → ℝ) (s' : Finset ℤ) (y : ℤ → E), IsProbabilityMeasure μ' ∧
+      StronglyAdapted F' ε' ∧ (∀ j ∈ s', HasLaw (ε' j) Probability.rademacherMeasure μ') ∧
+      (∀ k, Indep (⨆ (j) (_ : j ∈ s') (_ : k < j), MeasurableSpace.comap (ε' j) inferInstance)
+        (F' k) μ') ∧
+      ∀ r, rademacherMoment r (fun j : s' ↦ y j) = rademacherMoment r x := by
+  obtain ⟨Ω', m', μ', ε', hmeas, hlaw, hind, hprob⟩ := exists_iid ℤ Probability.rademacherMeasure
+  -- Place the family at distinct times `ψ i` and use the natural filtration of iid signs.
+  set ψ : ι → ℤ := fun i ↦ ((Fintype.equivFin ι i : ℕ) : ℤ)
+  have hψ : Function.Injective ψ :=
+    Nat.cast_injective.comp (Fin.val_injective.comp (Fintype.equivFin ι).injective)
+  refine ⟨Ω', m', μ', Filtration.natural ε' fun j ↦ (hmeas j).stronglyMeasurable, ε',
+    univ.image ψ, Function.extend ψ x 0, hprob, Filtration.stronglyAdapted_natural _,
+    fun j _ ↦ hlaw j, fun k ↦ indep_iSup_comap_of_iIndepFun hmeas hind (fun _ ↦ le_rfl) _ k,
+    fun r ↦ ?_⟩
+  let e : ι ≃ univ.image ψ := Equiv.ofBijective
+    (fun i ↦ ⟨ψ i, mem_image_of_mem ψ (mem_univ i)⟩)
+    ⟨fun i j h ↦ hψ (congrArg Subtype.val h), fun ⟨j, hj⟩ ↦ by
+      obtain ⟨i, -, rfl⟩ := mem_image.1 hj
+      exact ⟨i, rfl⟩⟩
+  rw [← rademacherMoment_comp_equiv e]
+  congr 1
+  ext i
+  exact hψ.extend_apply x 0 i
+
+/-- If the conditional `q`-oscillation of the partial sums of every Rademacher sum with
+independent future signs is at most `c K_q`, then `K_p(x) ≤ c K(p, q) K_q(x)` for every finite
+family `x`: realize `x` as such a sum and chain `K_p ≤ A_p ≤ B_p ≤ K(p, q) A_q`. -/
+private theorem rademacherMoment_le_mul_johnNirenbergFactor_mul_of_conditionalOscillation_le
+    {ι : Type*} [Fintype ι] [DecidableEq ι] (x : ι → E) {p q c : ℝ} (hp : 0 < p) (hq : 0 < q)
+    (hc : 0 ≤ c)
+    (hosc : ∀ {Ω' : Type} {m' : MeasurableSpace Ω'} {μ' : Measure Ω'} {F' : Filtration ℤ m'}
+      {ε' : ℤ → Ω' → ℝ} {s' : Finset ℤ}, StronglyAdapted F' ε' →
+      (∀ j ∈ s', HasLaw (ε' j) Probability.rademacherMeasure μ') →
+      (∀ k, Indep (⨆ (j) (_ : j ∈ s') (_ : k < j), MeasurableSpace.comap (ε' j) inferInstance)
+        (F' k) μ') → ∀ y : ℤ → E,
+      conditionalOscillation μ' F' (fun n ω ↦ ∑ j ∈ s' with j ≤ n, ε' j ω • y j) q ≤
+        ENNReal.ofReal (c * rademacherMoment q fun j : s' ↦ y j)) :
+    rademacherMoment p x ≤ c * johnNirenbergFactor p q * rademacherMoment q x := by
+  obtain ⟨Ω', m', μ', F', ε', s', y, hprob, hε, hlaw, hfut, hy⟩ := exists_rademacherSum_model x
+  have hK := johnNirenbergFactor_pos p hq
+  rw [← hy, ← hy, ← ENNReal.ofReal_le_ofReal_iff
+    (mul_nonneg (mul_nonneg hc hK.le) (rademacherMoment_nonneg _ _))]
+  calc ENNReal.ofReal (rademacherMoment p fun j : s' ↦ y j)
+      ≤ maximalConditionalOscillation μ' F' (fun n ω ↦ ∑ j ∈ s' with j ≤ n, ε' j ω • y j) p :=
+        (ofReal_rademacherMoment_le_conditionalOscillation hε hlaw hfut y hp).trans
+          (conditionalOscillation_le_maximalConditionalOscillation _ _ _ _)
+    _ ≤ ENNReal.ofReal (johnNirenbergFactor p q) *
+          conditionalOscillation μ' F' (fun n ω ↦ ∑ j ∈ s' with j ≤ n, ε' j ω • y j) q :=
+        maximalConditionalOscillation_le_johnNirenbergFactor_mul (hε.sum_smul s' y) hp hq
+    _ ≤ ENNReal.ofReal (johnNirenbergFactor p q) *
+          ENNReal.ofReal (c * rademacherMoment q fun j : s' ↦ y j) := by
+        gcongr
+        exact hosc hε hlaw hfut y
+    _ = ENNReal.ofReal (c * johnNirenbergFactor p q * rademacherMoment q fun j : s' ↦ y j) := by
+        rw [← ENNReal.ofReal_mul hK.le]
+        ring_nf
+
+/-- **Kahane–Khintchine inequality with the John–Nirenberg constant.** For a finite family `x` of
+vectors of a real normed space and exponents `0 < p` and `0 < q`, the Rademacher moments satisfy
+`K_p(x) ≤ 2 ^ (1 / q) K(p, q) K_q(x)`, where `K(p, q)` is `TauCeti.johnNirenbergFactor p q`. -/
+theorem rademacherMoment_le_two_rpow_inv_mul_johnNirenbergFactor_mul {ι : Type*} [Fintype ι]
+    [DecidableEq ι] (x : ι → E) {p q : ℝ} (hp : 0 < p) (hq : 0 < q) :
+    rademacherMoment p x ≤ 2 ^ q⁻¹ * johnNirenbergFactor p q * rademacherMoment q x :=
+  rademacherMoment_le_mul_johnNirenbergFactor_mul_of_conditionalOscillation_le x hp hq
+    (by positivity) fun hε hlaw hfut y ↦ conditionalOscillation_sum_smul_le hε hlaw hfut y hq
+
+/-- **Kahane–Khintchine inequality with the John–Nirenberg constant for `1 ≤ q`.** For a finite
+family `x` of vectors of a real normed space and exponents `0 < p` and `1 ≤ q`, the Rademacher
+moments satisfy `K_p(x) ≤ K(p, q) K_q(x)`, where `K(p, q)` is `TauCeti.johnNirenbergFactor p q`. -/
+theorem rademacherMoment_le_johnNirenbergFactor_mul {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (x : ι → E) {p q : ℝ} (hp : 0 < p) (hq : 1 ≤ q) :
+    rademacherMoment p x ≤ johnNirenbergFactor p q * rademacherMoment q x := by
+  simpa using rademacherMoment_le_mul_johnNirenbergFactor_mul_of_conditionalOscillation_le x hp
+    (one_pos.trans_le hq) zero_le_one fun hε hlaw hfut y ↦ by
+      simpa using conditionalOscillation_sum_smul_le_of_one_le hε hlaw hfut y hq
+
+/-- **Kahane–Khintchine inequality with linear growth.** For a finite family `x` of vectors of a
+real normed space and exponents `1 ≤ q ≤ p`, the Rademacher moments satisfy
+`K_p(x) ≤ 4e (p / q) K_q(x)`. -/
+theorem rademacherMoment_le_mul_div_mul {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (x : ι → E) {p q : ℝ} (hq : 1 ≤ q) (hqp : q ≤ p) :
+    rademacherMoment p x ≤ 4 * Real.exp 1 * (p / q) * rademacherMoment q x :=
+  (rademacherMoment_le_johnNirenbergFactor_mul x (by linarith) hq).trans <|
+    mul_le_mul_of_nonneg_right (johnNirenbergFactor_le_mul_div hq hqp) (rademacherMoment_nonneg _ _)
 
 end TauCeti

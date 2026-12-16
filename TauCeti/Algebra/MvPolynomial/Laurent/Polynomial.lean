@@ -231,7 +231,7 @@ theorem exists_mul_toLaurent_monomial (f : LaurentRing R K) :
       rw [toLaurent_monomial, toLaurent_monomial, single_mul_single, mul_one]
       congr 1
       ext i
-      simp only [k, Finsupp.add_apply, Finsupp.mapRange_apply, Finsupp.neg_apply]
+      simp only [k, add_apply, Finsupp.mapRange_apply, neg_apply]
       omega
     refine ⟨k + n, q * monomial n 1 + p * monomial k 1, ?_, ?_⟩
     · have hkn : (monomial (k + n) 1 : MvPolynomial K R) =
@@ -240,7 +240,7 @@ theorem exists_mul_toLaurent_monomial (f : LaurentRing R K) :
       ring
     · intro i hi
       have hk : k i = 0 := by
-        simp only [k, Finsupp.mapRange_apply, Finsupp.neg_apply]
+        simp only [k, Finsupp.mapRange_apply, neg_apply]
         exact Int.toNat_eq_zero.mpr (neg_nonpos.mpr (hi m (Finset.mem_insert_self _ _)))
       simp [hk, hn i (fun a ha ↦ hi a (Finset.mem_insert_of_mem ha))]
 
@@ -252,6 +252,14 @@ theorem exists_mul_toLaurent_monomial_add {f : LaurentRing R K} {n : K →₀ �
   obtain ⟨p, hp⟩ := h
   refine ⟨p * monomial k 1, ?_⟩
   rw [map_mul, ← hp, mul_assoc, ← map_mul, monomial_mul_monomial, one_mul]
+
+/-- Clearing denominators in powers: if `p = toLaurent N * single (-d) 1`, then multiplying
+`p ^ m` by the monomial `single ((m : ℤ) • d) 1` recovers the polynomial `N ^ m`. -/
+theorem pow_mul_single_eq_toLaurent_pow {p : LaurentRing R K} {N : MvPolynomial K R}
+    {d : K →₀ ℤ} (hp : p = MvPolynomial.toLaurent N * single (-d) (1 : R)) (m : ℕ) :
+    p ^ m * single ((m : ℤ) • d) (1 : R) = MvPolynomial.toLaurent (N ^ m) := by
+  rw [hp, mul_pow, mul_assoc, single_pow, one_pow, single_mul_single, mul_one, smul_neg,
+    ← natCast_zsmul, neg_add_cancel, ← AddMonoidAlgebra.one_def, mul_one, map_pow]
 
 /-- Finitely many Laurent polynomials become polynomials after multiplication by one monomial. -/
 theorem exists_forall_mul_toLaurent_monomial (s : Finset (LaurentRing R K)) :

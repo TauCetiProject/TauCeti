@@ -68,6 +68,8 @@ Consequently `S(u)` and `‖u‖` are equivalent up to a universal factor of `�
   diameter-weighted seminorms `(diam Ω) ^ (j - n/p) |u|_{j,p}` grow by at most the factor
   `μ(B(0, 1)) ^ (1/p - 1/q)` when the exponent is lowered from `q` to `p`.
 * `TauCeti.Wkp.norm_le_sum_seminorm`: the norm is at most the sum of the seminorms;
+  `TauCeti.Wkp.norm_le_of_forall_pow_mul_seminorm_le`: bounds `δ ^ l |u|_{l,p} ≤ X` for every
+  `l ≤ k` give `‖u‖ ≤ (k + 1) max(1, δ⁻¹) ^ k X`;
   `TauCeti.Wkp.norm_le_of_value_eq_lineDerivL`: the `W^{1,p}` norm of `∂_τ U` is at most
   `‖τ‖ (|U|_{1,p} + |U|_{2,p})`.
 * `TauCeti.Wkp.norm_eq_sqrt_sum_seminorm_sq`, `TauCeti.Wkp.norm_le_sqrt_two_mul`,
@@ -423,6 +425,24 @@ theorem norm_le_sum_seminorm :
       refine (norm_le_norm_lowerOrder_add_norm_iteratedGradient k u).trans
         (add_le_add_left ((norm_le_sum_seminorm k (lowerOrder k u)).trans_eq ?_) _)
       exact Finset.sum_congr rfl fun j _ => seminorm_lowerOrder j.is_le u
+
+/-- **The norm from scaled seminorm bounds.** If `δ ^ l |u|_{l,p} ≤ X` for every `l ≤ k`, with
+`δ > 0`, then `‖u‖ ≤ (k + 1) max(1, δ⁻¹) ^ k X`. -/
+theorem norm_le_of_forall_pow_mul_seminorm_le {k : ℕ} (u : Wkp mu Omega p k) {δ X : ℝ}
+    (hδ : 0 < δ) (h : ∀ l (hl : l ≤ k), δ ^ l * seminorm k l hl u ≤ X) :
+    ‖u‖ ≤ (k + 1) * max 1 δ⁻¹ ^ k * X := by
+  calc ‖u‖ ≤ ∑ j : Fin (k + 1), seminorm k j j.is_le u := norm_le_sum_seminorm k u
+    _ ≤ ∑ _j : Fin (k + 1), max 1 δ⁻¹ ^ k * X := Finset.sum_le_sum fun j _ => ?_
+    _ = (k + 1) * max 1 δ⁻¹ ^ k * X := by
+      simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
+        Nat.cast_add, Nat.cast_one, mul_assoc]
+  calc
+    _ = δ⁻¹ ^ (j : ℕ) * (δ ^ (j : ℕ) * seminorm k j j.is_le u) := by
+      rw [← mul_assoc, ← mul_pow, inv_mul_cancel₀ hδ.ne', one_pow, one_mul]
+    _ ≤ max 1 δ⁻¹ ^ k * X := mul_le_mul
+        ((pow_le_pow_left₀ (by positivity) (le_max_right _ _) _).trans
+          (pow_le_pow_right₀ (le_max_left _ _) (Nat.lt_succ_iff.1 j.is_lt))) (h j j.is_le)
+        (mul_nonneg (by positivity) (apply_nonneg _ _)) (by positivity)
 
 /-- **The `W^{1,p}` norm of a directional derivative.** If `t ∈ W^{1,p}(Ω)` has the value of the
 derivative `∂_τ U` of `U ∈ W^{k+2,p}(Ω)`, then `‖t‖ ≤ ‖τ‖ (|U|_{1,p} + |U|_{2,p})`. -/

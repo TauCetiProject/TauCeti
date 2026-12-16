@@ -257,6 +257,18 @@ theorem transferCoeff_cappedBandChart_endCutoff_of_add_one_le {T : ℝ} {ζ : �
     (by rw [cappedBandChart_chart]; exact endCutoff_positiveEndChart_eq_one one hζ)
     (by rw [cappedBandChart_chart]; exact fderiv_endCutoff_positiveEndChart_eq_zero one (.inr hζ))
 
+/-- Beyond the height `0` of the input end, the jet coefficient of the transfer along the chart of
+the capped surface, for its cylindrical weight, is that along the positive end chart of the input
+end of the pair of pants, for the cylindrical weight of the pair of pants. -/
+theorem transferCoeff_cappedBandChart_eq_positiveEndBandChart {ζ : ℝ × ℝ} (hζ : 0 < ζ.1)
+    (β : ℝ × ℝ → ℝ) :
+    cappedBandChart.transferCoeff (V := V) cappedCylindricalWeight β ζ =
+      (positiveEndBandChart one).transferCoeff cylindricalWeight β ζ := by
+  refine ContinuousLinearMap.ext fun w ↦ ?_
+  rw [cappedBandChart.transferCoeff_apply, (positiveEndBandChart one).transferCoeff_apply,
+    cappedBandChart_chart, cappedBandChart_scale, positiveEndBandChart_chart,
+    positiveEndBandChart_scale, cappedCylindricalWeight_positiveEndChart (by decide) hζ]
+
 /-- **The far-end transfer of the capped surface.** The transfer along the chart `φ'_1` of the
 capped surface with the end cutoff of the end at `1` at the height `1`, which vanishes below the
 height `0` and is `1` beyond the height `2`, as a bounded operator from `W^{1,2}` of the cylinder

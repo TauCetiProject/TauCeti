@@ -125,8 +125,9 @@ private theorem bijective_mapPointsFunctor_weightLeviDiagonalCoordinateMap_app
       apply (pointsMulEquiv (R := R) (A := A) N).injective
       rw [pointsMulEquiv_diagonalTorusPoints]
       calc
-        diagGL (diagonalTorusCoordinates (SplitTorus.pointsMulEquiv f)) =
-            diagGL d := by
+        Matrix.GeneralLinearGroup.diagonal (diagonalTorusCoordinates
+            (SplitTorus.pointsMulEquiv f)) =
+            Matrix.GeneralLinearGroup.diagonal d := by
           congr 1
           funext i
           simpa only [diagonalTorusCoordinates_apply, ULift.up_down] using

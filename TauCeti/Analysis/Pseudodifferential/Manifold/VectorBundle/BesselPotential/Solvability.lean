@@ -121,15 +121,6 @@ variable (A : SquareChartPartition ι 𝓘(ℝ, CoordinateSpace n) W F) {p : ℝ
   (hPQ : (P.restrictScalars ℝ).IsFormalAdjoint (Q.restrictScalars ℝ) μ) (hp : 1 < p)
   (hp_top : p ≠ (∞ : ℝ≥0∞)) (s : ℝ)
 
-include hμ hE hF hP hPe hPQ in
-/-- The formal adjoint `Q` of `P` is an elliptic classical pseudodifferential operator of order
-`m`. -/
-private theorem mem_and_isSectionClassicalElliptic_of_isFormalAdjoint :
-    Q ∈ sectionClassicalPseudodifferentialOperators m ∧ IsSectionClassicalElliptic m Q :=
-  ⟨mem_sectionClassicalPseudodifferentialOperators_of_isFormalAdjoint hμ hE hF hP
-    (.of_compactSpace Q) hPQ,
-    (isSectionClassicalElliptic_iff_of_isFormalAdjoint hμ hE hF hP (.of_compactSpace Q) hPQ).2 hPe⟩
-
 include hμ hE hF hPe hPQ in
 /-- An element of `H^{s - m,p}(B)` representing the `L²` pairing with a smooth section `g` and
 annihilating the smooth kernel of `P` is the transpose by `P` of an element of `H^{s,p}(A)`. -/

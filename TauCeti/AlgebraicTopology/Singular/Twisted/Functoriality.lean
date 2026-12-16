@@ -266,6 +266,16 @@ lemma fstPullbackIdIso_hom_app (P : TopPair.{v})
     LocalCoefficientSystem.pullbackIdIso_hom_app_app, eqToIso.hom, eqToHom_app]
   rfl
 
+/-- The inverse of the comparison `TopPair.fstPullbackIdIso` is the identity on every fibre. -/
+@[simp]
+lemma fstPullbackIdIso_inv_app (P : TopPair.{v})
+    (L : LocalCoefficientSystem.{u, v, max v w} R P.fst) (x : FundamentalGroupoid P.fst) :
+    (fstPullbackIdIso P L).inv.app x = 𝟙 _ := by
+  -- What remains composes an identity with an `eqToHom` between definitionally equal fibres.
+  simp only [fstPullbackIdIso, Iso.trans_inv, NatTrans.comp_app, Iso.app_inv,
+    LocalCoefficientSystem.pullbackIdIso_inv_app_app, eqToIso.inv, eqToHom_app]
+  rfl
+
 /-- The identity map of a pair induces the coefficient-change map coming from the canonical
 identification of a system with its pullback along the identity. -/
 @[simp]
@@ -322,6 +332,16 @@ lemma fstPullbackCompIso_hom_app (x : FundamentalGroupoid P.fst) :
   simp only [fstPullbackCompIso, Iso.trans_hom, NatTrans.comp_app, Iso.app_hom,
     LocalCoefficientSystem.pullbackCompIso_hom_app_app, eqToIso.hom, eqToHom_app]
   rfl
+
+/-- The comparison `TopPair.fstPullbackCompIso` is the component at `K` of the canonical comparison
+`LocalCoefficientSystem.pullbackCompIso` between pullback along a composite and iterated
+pullback. -/
+lemma fstPullbackCompIso_hom :
+    (fstPullbackCompIso f g K).hom =
+      (LocalCoefficientSystem.pullbackCompIso (Hom.fst f).hom (Hom.fst g).hom).hom.app K := by
+  ext x : 2
+  exact (fstPullbackCompIso_hom_app f g K x).trans
+    (LocalCoefficientSystem.pullbackCompIso_hom_app_app _ _ K x).symm
 
 /-- The inverse of the comparison `TopPair.fstPullbackCompIso` is the identity on every fibre. -/
 @[simp]

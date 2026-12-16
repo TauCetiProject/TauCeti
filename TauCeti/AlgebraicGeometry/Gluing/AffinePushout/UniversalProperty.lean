@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Gluing.AffinePushout.Basic
+public import TauCeti.AlgebraicGeometry.Limits.GeometricPushout
 
 import TauCeti.AlgebraicGeometry.Gluing.AffinePushout.Sections
-import TauCeti.AlgebraicGeometry.Limits.Pushout
 
 /-!
 # The affine Ferrand square is a pushout of schemes
@@ -35,9 +35,10 @@ Ferrand's pinching of `Spec B` along the closed subscheme `Spec C` by the finite
 
 ## Implementation notes
 
-The proof applies `CategoryTheory.CommSq.isPushout_of_isPushout_base`: the underlying square of
-spaces is a pushout (`RingHom.isPushout_base_SpecMap_pullback`) and the section rings over every
-open form a pullback (`RingHom.isPullback_SpecMap_pullback_sections`).
+The square is a geometric pushout (`RingHom.isGeometricPushout_SpecMap_pullback`): the underlying
+square of spaces is a pushout (`RingHom.isPushout_base_SpecMap_pullback`) and the section rings
+over every open form a pullback (`RingHom.isPullback_SpecMap_pullback_sections`). A geometric
+pushout is a pushout of schemes (`TauCeti.AlgebraicGeometry.IsGeometricPushout.isPushout`).
 
 ## References
 
@@ -59,6 +60,17 @@ namespace RingHom
 variable {B C D : Type u} [CommRing B] [CommRing C] [CommRing D]
 variable (p : B →+* C) (q : D →+* C)
 
+/-- For a surjective ring map `p : B → C` and any ring map `q : D → C`, the spectrum of the fibre
+product `B ×_C D` is the geometric pushout of `Spec B ← Spec C → Spec D`: it is their pushout as a
+topological space, and its structure sheaf is the fibre product of the direct images. -/
+theorem isGeometricPushout_SpecMap_pullback (hp : Function.Surjective p) :
+    TauCeti.AlgebraicGeometry.IsGeometricPushout (Spec.map (CommRingCat.ofHom p))
+      (Spec.map (CommRingCat.ofHom q)) (Spec.map (CommRingCat.ofHom (p.pullbackFst q)))
+      (Spec.map (CommRingCat.ofHom (p.pullbackSnd q))) where
+  toCommSq := p.commSq_SpecMap_pullback q
+  isPushout_base := p.isPushout_base_SpecMap_pullback q hp
+  isPullback_app := p.isPullback_SpecMap_pullback_sections q
+
 /-- **Affine Ferrand pushout.** For a surjective ring map `p : B → C` and any ring map
 `q : D → C`, the spectrum of the fibre product `B ×_C D` is the pushout of
 `Spec B ← Spec C → Spec D` in the category of all schemes. -/
@@ -66,7 +78,6 @@ theorem isPushout_SpecMap_pullback (hp : Function.Surjective p) :
     IsPushout (Spec.map (CommRingCat.ofHom p)) (Spec.map (CommRingCat.ofHom q))
       (Spec.map (CommRingCat.ofHom (p.pullbackFst q)))
       (Spec.map (CommRingCat.ofHom (p.pullbackSnd q))) :=
-  (p.commSq_SpecMap_pullback q).isPushout_of_isPushout_base
-    (p.isPushout_base_SpecMap_pullback q hp) (p.isPullback_SpecMap_pullback_sections q)
+  (p.isGeometricPushout_SpecMap_pullback q hp).isPushout
 
 end RingHom

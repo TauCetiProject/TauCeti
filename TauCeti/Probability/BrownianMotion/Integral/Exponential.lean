@@ -62,7 +62,7 @@ theorem memLp_exponentialMartingale_predictableMeasure
   rw [ℱ.memLp_predictableMeasure_iff P hZ T p]
   have hm := (hZ.mono ℱ.predictable_le_prod).aestronglyMeasurable (μ := (timeMeasure T).prod P)
   rcases eq_or_ne p 0 with rfl | hp0
-  · exact memLp_zero_iff_aestronglyMeasurable.2 hm
+  · exact memLp_zero_iff.2 ⟨hm, measure_lt_top _ _⟩
   refine (integrable_norm_rpow_iff hm hp0 hp).1 ?_
   have hr := (Real.continuous_rpow_const (q := p.toReal) ENNReal.toReal_nonneg)
     |>.comp_aestronglyMeasurable hm.norm
