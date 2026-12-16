@@ -254,9 +254,9 @@ theorem Scheme.presheaf_map_injective_of_exists_isSMulRegular {V W : X.Opens} (h
   rw [map_zero]
   refine hV'.presheaf_map_injective_of_exists_isSMulRegular (inf_le_left : V' ⊓ W ≤ V')
     (fun z hz hzW ↦ h z (hV'V hz) fun hz' ↦ hzW ⟨hz, hz'⟩) ?_
-  rw [map_zero, ← CommRingCat.comp_apply, ← Functor.map_comp, ← op_comp,
-    Subsingleton.elim (homOfLE inf_le_left ≫ homOfLE hV'V) (homOfLE inf_le_right ≫ homOfLE hWV),
-    op_comp, Functor.map_comp, CommRingCat.comp_apply, hs, map_zero]
+  -- both restriction paths from `V` to `V' ⊓ W` are the same map
+  simpa only [map_zero, ← CommRingCat.comp_apply, ← Functor.map_comp, ← op_comp, homOfLE_comp]
+    using congr(X.presheaf.map (homOfLE (inf_le_right : V' ⊓ W ≤ W)).op $hs)
 
 open IsLocalRing in
 /-- **The complement of a closed subset of positive regular depth is scheme-theoretically
