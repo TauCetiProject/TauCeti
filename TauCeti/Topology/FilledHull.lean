@@ -178,43 +178,6 @@ theorem _root_.IsClosed.frontier_filledHull_sdiff_subset
   by_contra hxK
   exact hx.2 ((IsClosed.isOpen_filledHull_sdiff hK).interior_eq.symm ▸ ⟨hxH, hxK⟩)
 
-/-- In a locally connected space, the frontier of the filled hull is contained in the frontier of
-the original set. -/
-theorem _root_.frontier_filledHull_subset_frontier [LocallyConnectedSpace E] :
-    frontier (filledHull K) ⊆ frontier K := by
-  intro x hx
-  refine ⟨?_, ?_⟩
-  · by_contra hxK
-    have hxKc : x ∈ interior Kᶜ := by
-      have hx' : x ∈ (closure K)ᶜ := hxK
-      simpa [interior_compl] using hx'
-    let W := connectedComponentIn (interior Kᶜ) x
-    have hWopen : IsOpen W := isOpen_interior.connectedComponentIn
-    have hxW : x ∈ W := mem_connectedComponentIn hxKc
-    have hWsub : W ⊆ connectedComponentIn Kᶜ x :=
-      connectedComponentIn_mono x interior_subset
-    by_cases hxH : x ∈ filledHull K
-    · have hWsubH : W ⊆ filledHull K := fun y hy ↦
-        (mem_filledHull_iff_of_mem_connectedComponentIn (hWsub hy)).mpr hxH
-      exact hx.2 (interior_maximal hWsubH hWopen hxW)
-    · have hWdisj : W ∩ filledHull K = ∅ := by
-        refine eq_empty_iff_forall_notMem.mpr ?_
-        rintro y ⟨hyW, hyH⟩
-        have hyC : y ∈ connectedComponentIn Kᶜ x := hWsub hyW
-        exact hxH ((mem_filledHull_iff_of_mem_connectedComponentIn hyC).mp hyH)
-      have hmeet : (W ∩ filledHull K).Nonempty :=
-        (mem_closure_iff.mp hx.1) W hWopen hxW
-      rw [hWdisj] at hmeet
-      exact not_nonempty_empty hmeet
-  · intro hxint
-    exact hx.2 (interior_mono subset_filledHull hxint)
-
-/-- In a locally connected space, the frontier of the filled hull of a closed set is contained in
-the set itself. -/
-theorem _root_.IsClosed.frontier_filledHull_subset [LocallyConnectedSpace E]
-    (hK : IsClosed K) : frontier (filledHull K) ⊆ K :=
-  (frontier_filledHull_subset_frontier (K := K)).trans hK.frontier_subset
-
 /-- **Filling changes nothing when the complement is connected and unbounded.** The complement is
 then a single component and that component is unbounded, so no point outside `K` is filled in. This
 is the case of a segment in the plane, and of any set that does not separate the space. -/
@@ -243,6 +206,38 @@ theorem _root_.IsPreconnected.subset_filledHull (hS : IsPreconnected S) (hSK : D
   have hScompl : S ⊆ Kᶜ := fun y hy => Set.disjoint_left.mp hSK hy
   have hScomp : S ⊆ connectedComponentIn Kᶜ x := hS.subset_connectedComponentIn hxS hScompl
   exact fun y hy => (mem_filledHull_iff_of_mem_connectedComponentIn (hScomp hy)).mpr hxH
+
+/-- In a locally connected space, the frontier of the filled hull is contained in the frontier of
+the original set. -/
+theorem frontier_filledHull_subset_frontier [LocallyConnectedSpace E] :
+    frontier (filledHull K) ⊆ frontier K := by
+  intro x hx
+  refine ⟨?_, ?_⟩
+  · by_contra hxK
+    have hxKc : x ∈ interior Kᶜ := by
+      have hx' : x ∈ (closure K)ᶜ := hxK
+      simpa [interior_compl] using hx'
+    let W := connectedComponentIn (interior Kᶜ) x
+    have hWopen : IsOpen W := isOpen_interior.connectedComponentIn
+    have hWpre : IsPreconnected W := isPreconnected_connectedComponentIn
+    have hxW : x ∈ W := mem_connectedComponentIn hxKc
+    have hWsubKc : W ⊆ Kᶜ :=
+      (connectedComponentIn_subset (interior Kᶜ) x).trans interior_subset
+    have hWdisj : Disjoint W K :=
+      Set.disjoint_left.mpr fun y hyW hyK => hWsubKc hyW hyK
+    have hmeet : (W ∩ filledHull K).Nonempty :=
+      (mem_closure_iff.mp hx.1) W hWopen hxW
+    have hWsub : W ⊆ filledHull K :=
+      IsPreconnected.subset_filledHull hWpre hWdisj hmeet
+    exact hx.2 (interior_maximal hWsub hWopen hxW)
+  · intro hxint
+    exact hx.2 (interior_mono subset_filledHull hxint)
+
+/-- In a locally connected space, the frontier of the filled hull of a closed set is contained in
+the set itself. -/
+theorem _root_.IsClosed.frontier_filledHull_subset [LocallyConnectedSpace E]
+    (hK : IsClosed K) : frontier (filledHull K) ⊆ K :=
+  (frontier_filledHull_subset_frontier (K := K)).trans hK.frontier_subset
 
 /-- **A bounded set whose frontier lies in `K` is cut off from infinity by `K`.** A point of
 `S \ K` lies in `interior S`, since every non-interior point of `S` lies on `frontier S ⊆ K`. Its

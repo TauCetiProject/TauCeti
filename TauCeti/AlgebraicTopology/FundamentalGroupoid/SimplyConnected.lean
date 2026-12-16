@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 public import TauCeti.AlgebraicTopology.FundamentalGroupoid.Basic
 import TauCeti.AlgebraicTopology.FundamentalGroup.Basic
 import TauCeti.AlgebraicTopology.FundamentalGroup.Incompressible
+import TauCeti.AlgebraicTopology.NotSimplyConnected
 
 /-!
 # The fundamental groupoid of a simply connected space
@@ -157,9 +158,9 @@ theorem simplyConnectedSpace_of_retraction [SimplyConnectedSpace A]
     SimplyConnectedSpace B := by
   have hri : Function.LeftInverse r i := ContinuousMap.congr_fun h
   have hpc : PathConnectedSpace B := hri.surjective.pathConnectedSpace r.continuous
-  refine simply_connected_iff_loops_nullhomotopic.mpr ⟨hpc, fun y γ ↦ ?_⟩
-  exact (subsingleton_fundamentalGroup_iff.mp
-    ((isIncompressible_of_leftInverse h).fundamentalGroup_injective y).subsingleton) γ
+  exact simplyConnectedSpace_iff_forall_subsingleton_fundamentalGroup.mpr
+    ⟨hpc, fun y ↦
+      ((isIncompressible_of_leftInverse h).fundamentalGroup_injective y).subsingleton⟩
 
 end
 
