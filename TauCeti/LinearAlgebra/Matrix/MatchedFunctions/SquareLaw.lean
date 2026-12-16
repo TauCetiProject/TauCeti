@@ -15,7 +15,6 @@ import TauCeti.Data.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Determinant.GaussSum
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import TauCeti.LinearAlgebra.Matrix.MatchedFunctions.Block
-import TauCeti.NumberTheory.MulChar.Basic
 
 /-!
 # The finite square law
@@ -36,7 +35,8 @@ Testing the law against the block functions `x ↦ χ⁻¹ (det x₂) * f (x₂�
 (`MulChar.SquareLaw.card_mul_apply_eq`), where `(1; -z)` has the identity on the rows `b` and the
 block `-z` on the rows `a`, and `(z 1)` has the block `z` on the columns `b` and the identity on
 the columns `a`. Indeed, paired with `L'` and `L`, the two block functions of any `f` give
-`#GL_b(R) * ∑ z, f z * L' (1; -z)` and `#GL_a(R) * ∑ z, f z * L (z 1)`.
+`#GL_b(R) * ∑ z, f z * L' (1; -z)` and `#GL_a(R) * ∑ z, f z * L (z 1)`
+(`MulChar.sum_blockCol_mul`, `MulChar.sum_blockRow_mul`).
 For the splitting `a ⊕ (n ⊕ b) ≃ n ⊕ (a ⊕ b)`
 (`Equiv.sumLeftComm`), along which the arguments of `L` and `L'` are reindexed, this becomes a
 relation between data on `n × a` matrices and data on `(n ⊕ b) × (a ⊕ b)` matrices: summed
@@ -113,81 +113,6 @@ structure SquareLaw [CommSemiring Λ] (χ : MulChar R Λ) (c : Λ) (L : Matrix a
   sum_mul_eq (Φ : Matrix a (b ⊕ a) R → Λ) (Ψ : Matrix (b ⊕ a) b R → Λ)
     (h : (⊤ : Subring R).AreMatrixPartners (χ.domRestrict ⊤) Φ Ψ) :
     ∑ y, Ψ y * L' y = c * ∑ x, Φ x * L x
-
-/-- Pairing the row block function `x ↦ χ⁻¹ (det x₂) * f (x₂⁻¹ x₁)` of `f` with a function `L` of
-`a × (b ⊕ a)` matrices that transforms by `χ ∘ det` under `GL_a(R)` acting on the left reduces to
-a sum over `f`: it is `#GL_a(R)` times the sum of `f z * L (z 1)` over all `z`. -/
-private theorem sum_blockRow_mul [CommSemiring Λ] (χ : MulChar R Λ) (f : Matrix a b R → Λ)
-    {L : Matrix a (b ⊕ a) R → Λ}
-    (hL : ∀ (h : GL a R) (x : Matrix a (b ⊕ a) R), L ((h : Matrix a a R) * x) =
-      χ (h : Matrix a a R).det * L x) :
-    ∑ x : Matrix a (b ⊕ a) R, χ⁻¹ x.toCols₂.det * f (x.toCols₂⁻¹ * x.toCols₁) * L x =
-      Nat.card (GL a R) * ∑ z, f z * L (fromCols z 1) := by
-  classical
-  calc ∑ x : Matrix a (b ⊕ a) R, χ⁻¹ x.toCols₂.det * f (x.toCols₂⁻¹ * x.toCols₁) * L x
-      = ∑ x with IsUnit x.toCols₂.det, χ⁻¹ x.toCols₂.det * f (x.toCols₂⁻¹ * x.toCols₁) * L x := by
-        refine (Finset.sum_filter_of_ne fun x _ hx ↦ ?_).symm
-        by_contra hu
-        exact hx (by rw [χ⁻¹.map_nonunit hu, zero_mul, zero_mul])
-    _ = ∑ p : GL a R × Matrix a b R, f p.2 * L (fromCols p.2 1) := by
-        refine (Finset.sum_bij (fun p _ ↦ (p.1 : Matrix a a R) * fromCols p.2 1) (fun p _ ↦ ?_)
-          (fun p _ p' _ hpp' ↦ ?_) (fun x hx ↦ ?_) (fun p _ ↦ ?_)).symm
-        · simp [mul_fromCols]
-        · rw [mul_fromCols, mul_fromCols, Matrix.mul_one, Matrix.mul_one] at hpp'
-          obtain ⟨h₂, h₁⟩ := fromCols_inj hpp'
-          refine Prod.ext (Units.ext h₁) ?_
-          rw [h₁] at h₂
-          simpa [nonsing_inv_mul_cancel_left _ _ (isUnits_det_units p'.1)] using
-            congrArg ((p'.1 : Matrix a a R)⁻¹ * ·) h₂
-        · have hu : IsUnit x.toCols₂.det := (Finset.mem_filter.mp hx).2
-          refine ⟨(GeneralLinearGroup.mk'' _ hu, x.toCols₂⁻¹ * x.toCols₁), Finset.mem_univ _, ?_⟩
-          rw [GeneralLinearGroup.val_mk'', mul_fromCols, mul_nonsing_inv_cancel_left _ _ hu,
-            Matrix.mul_one, fromCols_toCols]
-        · -- At `h * (z 1)` the row block function is `χ⁻¹ (det h) * f z`.
-          rw [hL, mul_fromCols, toCols₁_fromCols, toCols₂_fromCols, Matrix.mul_one,
-            nonsing_inv_mul_cancel_left _ _ (isUnits_det_units p.1), mul_mul_mul_comm,
-            mul_comm (χ⁻¹ _), apply_mul_inv_apply_of_isUnit χ (isUnits_det_units p.1), one_mul]
-    _ = _ := by
-        simp [Fintype.sum_prod_type, Nat.card_eq_fintype_card]
-
-/-- Pairing the column block function `y ↦ χ⁻¹ (det y₁) * f (-y₂ y₁⁻¹)` of `f` with a function
-`L'` of `(b ⊕ a) × b` matrices that transforms by `χ ∘ det` under `GL_b(R)` acting on the right
-reduces to a sum over `f`: it is `#GL_b(R)` times the sum of `f z * L' (1; -z)` over all `z`. -/
-private theorem sum_blockCol_mul [CommSemiring Λ] (χ : MulChar R Λ) (f : Matrix a b R → Λ)
-    {L' : Matrix (b ⊕ a) b R → Λ}
-    (hL' : ∀ (h : GL b R) (y : Matrix (b ⊕ a) b R), L' (y * (h : Matrix b b R)) =
-      χ (h : Matrix b b R).det * L' y) :
-    ∑ y : Matrix (b ⊕ a) b R, χ⁻¹ y.toRows₁.det * f (-(y.toRows₂ * y.toRows₁⁻¹)) * L' y =
-      Nat.card (GL b R) * ∑ z, f z * L' (fromRows 1 (-z)) := by
-  classical
-  calc ∑ y : Matrix (b ⊕ a) b R, χ⁻¹ y.toRows₁.det * f (-(y.toRows₂ * y.toRows₁⁻¹)) * L' y
-      = ∑ y with IsUnit y.toRows₁.det,
-          χ⁻¹ y.toRows₁.det * f (-(y.toRows₂ * y.toRows₁⁻¹)) * L' y := by
-        refine (Finset.sum_filter_of_ne fun y _ hy ↦ ?_).symm
-        by_contra hu
-        exact hy (by rw [χ⁻¹.map_nonunit hu, zero_mul, zero_mul])
-    _ = ∑ p : GL b R × Matrix a b R, f p.2 * L' (fromRows 1 (-p.2)) := by
-        refine (Finset.sum_bij (fun p _ ↦ fromRows 1 (-p.2) * (p.1 : Matrix b b R))
-          (fun p _ ↦ ?_) (fun p _ p' _ hpp' ↦ ?_) (fun y hy ↦ ?_) (fun p _ ↦ ?_)).symm
-        · simp [fromRows_mul]
-        · rw [fromRows_mul, fromRows_mul, Matrix.one_mul, Matrix.one_mul] at hpp'
-          obtain ⟨h₁, h₂⟩ := fromRows_inj hpp'
-          refine Prod.ext (Units.ext h₁) ?_
-          rw [h₁, Matrix.neg_mul, Matrix.neg_mul, neg_inj] at h₂
-          simpa [mul_nonsing_inv_cancel_right _ _ (isUnits_det_units p'.1)] using
-            congrArg (· * (p'.1 : Matrix b b R)⁻¹) h₂
-        · have hu : IsUnit y.toRows₁.det := (Finset.mem_filter.mp hy).2
-          refine ⟨(GeneralLinearGroup.mk'' _ hu, -(y.toRows₂ * y.toRows₁⁻¹)), Finset.mem_univ _,
-            ?_⟩
-          rw [GeneralLinearGroup.val_mk'', fromRows_mul, Matrix.one_mul, neg_neg,
-            nonsing_inv_mul_cancel_right _ _ hu, fromRows_toRows]
-        · -- At `(1; -z) * h` the column block function is `χ⁻¹ (det h) * f z`.
-          rw [hL', fromRows_mul, toRows₁_fromRows, toRows₂_fromRows, Matrix.one_mul,
-            Matrix.neg_mul, Matrix.neg_mul,
-            mul_nonsing_inv_cancel_right _ _ (isUnits_det_units p.1), neg_neg, mul_mul_mul_comm,
-            mul_comm (χ⁻¹ _), apply_mul_inv_apply_of_isUnit χ (isUnits_det_units p.1), one_mul]
-    _ = _ := by
-        simp [Fintype.sum_prod_type, Nat.card_eq_fintype_card]
 
 /-- **The square law at the block points.** If `L` and `L'` satisfy the square law with constant
 `c`, then `#GL_b(R) * L' (1; -z) = c * #GL_a(R) * L (z 1)` for every `a × b` matrix `z`, where
