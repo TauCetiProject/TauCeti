@@ -127,25 +127,6 @@ section BaseChange
 
 variable (M : Module F) {A A' : CommAlgCat.{u} R}
 
-/-- The base change isomorphism `A' ⊗_A M_x ≅ M_{F(φ) x}` as a linear equivalence, for the
-algebra structure given by `φ`. -/
-noncomputable def objMapLinearEquiv (φ : A ⟶ A') (x : F.obj (op (op A))) :
-    letI := φ.hom.toRingHom.toAlgebra
-    A' ⊗[A] M.obj x ≃ₗ[A'] M.obj (F.map φ.op.op x) :=
-  letI := φ.hom.toRingHom.toAlgebra
-  ((ModuleCat.extendScalarsAlgebraMapIso (M.obj x)).symm ≪≫ M.baseChange φ x).toLinearEquiv
-
-/-- `objMapLinearEquiv` sends `a' ⊗ m` to `a'` times the base change of `m`. -/
-@[simp]
-theorem objMapLinearEquiv_tmul (φ : A ⟶ A') (x : F.obj (op (op A))) (a' : A') (m : M.obj x) :
-    letI := φ.hom.toRingHom.toAlgebra
-    M.objMapLinearEquiv φ x (a' ⊗ₜ m) = a' • M.baseChangeSemilinearMap φ x m := by
-  let := φ.hom.toRingHom.toAlgebra
-  simp only [objMapLinearEquiv, baseChangeSemilinearMap_apply]
-  refine (congrArg (M.baseChange φ x).hom.hom ?_).trans (map_smul _ _ _)
-  exact (ModuleCat.extendScalarsAlgebraMapIso_inv_tmul (M.obj x) a' m).trans
-    (congrArg (· ⊗ₜ m) (mul_one a').symm)
-
 /-- Finite generation at a point is preserved by base change along an algebra map. -/
 theorem finite_obj_map (φ : A ⟶ A') (x : F.obj (op (op A))) [_root_.Module.Finite A (M.obj x)] :
     _root_.Module.Finite A' (M.obj (F.map φ.op.op x)) :=
