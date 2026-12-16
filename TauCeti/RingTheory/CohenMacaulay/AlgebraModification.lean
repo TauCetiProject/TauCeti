@@ -37,9 +37,9 @@ modifications of `T`. Hence, if `T` maps to an algebra `D` on which `x` is weakl
 `D ≠ 𝔪 D`, then no sequence of algebra modifications of `T` is bad. This is the easy
 half of Hochster's criterion for the existence of big Cohen–Macaulay algebras. The extension and
 not-bad statements are also given for *double sequences* over a ring map `R → S`, which are used to
-compare big Cohen–Macaulay algebras over `R` and over `S`. The converse of the criterion, which
-builds a big Cohen–Macaulay algebra as the direct limit of all modifications, is not proved in this
-file.
+compare big Cohen–Macaulay algebras over `R` and over `S`. The converse of the criterion for single
+sequences, which builds a big Cohen–Macaulay algebra as the direct limit of all modifications, is
+`TauCeti.exists_algHom_isWeaklyRegular_iff`.
 
 ## Main definitions and results
 
