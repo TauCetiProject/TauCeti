@@ -252,10 +252,12 @@ theorem exists_continuousLinearEquiv_pi_norm_le_one_and_norm_symm_le {ι 𝕜 E 
       ‖(e.symm : (ι → 𝕜) →L[𝕜] E)‖ ≤ Fintype.card ι := by
   obtain ⟨z, hz⟩ := exists_basis_norm_eq_one_and_norm_coord_eq_one (𝕜 := 𝕜) (E := E) hι
   refine ⟨z.equivFun.toContinuousLinearEquiv, ?_, ?_⟩
-  · refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun v => ?_
-    rw [one_mul]
-    refine (pi_norm_le_iff_of_nonneg (norm_nonneg v)).2 fun k => ?_
-    simpa [(hz k).2] using (LinearMap.toContinuousLinearMap (z.coord k)).le_opNorm v
+  · have he : (z.equivFun.toContinuousLinearEquiv : E →L[𝕜] ι → 𝕜) =
+        ContinuousLinearMap.pi fun k => LinearMap.toContinuousLinearMap (z.coord k) := by
+      ext v k
+      simp
+    rw [he]
+    exact ContinuousLinearMap.norm_pi_le_of_le (fun k => (hz k).2.le) zero_le_one
   · refine ContinuousLinearMap.opNorm_le_bound _ (Nat.cast_nonneg _) fun c => ?_
     calc ‖z.equivFun.symm c‖ = ‖∑ k, c k • z k‖ := by rw [z.equivFun_symm_apply]
       _ ≤ ∑ k, ‖c k‖ := (norm_sum_le _ _).trans_eq (by simp [norm_smul, (hz _).1])
