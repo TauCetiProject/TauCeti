@@ -7,6 +7,7 @@ module
 
 public import TauCeti.InformationTheory.Coding.Binary.CodeLoop.DiagonalExtension.Representation
 public import TauCeti.RepresentationTheory.InvariantForm
+import TauCeti.LinearAlgebra.Matrix.Dual.Basic
 import TauCeti.RepresentationTheory.InvariantForm.AbsolutelyIrreducible
 import TauCeti.RepresentationTheory.Irreducible.Absolute.Independence
 
@@ -48,8 +49,6 @@ The following are in the namespace `TauCeti.BinaryCode.CodeLoop.DiagonalExtensio
   the automorphisms of the diagonal extension, over any commutative ring.
 * `nonempty_equiv_representation_comp`: over a field of characteristic not two, the monomial
   representation is equivalent to its twist by every automorphism.
-* `isInvariantForm_dotProductBilin`: the standard bilinear form is invariant, in the bundled form
-  `TauCeti.Representation.IsInvariantForm`.
 * `exists_ne_zero_forall_equiv_dotProduct_eq_mul`: an equivalence of the monomial representation
   with its twist by an endomorphism of the group multiplies the standard bilinear form by a
   nonzero scalar.
@@ -89,15 +88,6 @@ theorem trace_representation_map (α : DiagonalExtension θ ≃* DiagonalExtensi
       trace_representation_eq_zero_of_notMem_center R
         (mt (MulEquivClass.apply_mem_center_iff α).mp hg)]
 
-variable (θ) in
-/-- **The standard bilinear form is invariant under the monomial representation** of the diagonal
-extension of a code loop. This is `representation_dotProduct_representation` for the bilinear
-form `dotProductBilin`. -/
-theorem isInvariantForm_dotProductBilin [Fintype C] :
-    Representation.IsInvariantForm (representation R θ) (dotProductBilin R R) :=
-  Representation.isInvariantForm_iff.mpr fun g f₁ f₂ ↦
-    representation_dotProduct_representation R θ g f₁ f₂
-
 end CommRing
 
 section Field
@@ -123,12 +113,14 @@ theorem exists_ne_zero_forall_equiv_dotProduct_eq_mul [Fintype C]
     {φ : DiagonalExtension θ →* DiagonalExtension θ}
     (e : (representation k θ).Equiv ((representation k θ).comp φ)) :
     ∃ a : k, a ≠ 0 ∧ ∀ f₁ f₂ : C → k, e f₁ ⬝ᵥ e f₂ = a * (f₁ ⬝ᵥ f₂) := by
-  classical
-  have h0 : (dotProductBilin k k : LinearMap.BilinForm k (C → k)) ≠ 0 := fun h ↦ by
-    simpa using congr($h (Pi.single 0 1) (Pi.single 0 1))
-  exact (isInvariantForm_dotProductBilin k θ).exists_ne_zero_forall_apply_equiv_eq_mul h0
-    (isAbsolutelyIrreducible_representation k θ) ((isInvariantForm_dotProductBilin k θ).comp φ)
-    h0 e
+  -- The standard bilinear form is invariant (`representation_dotProduct_representation`) and,
+  -- being a perfect pairing, not zero.
+  have hB : Representation.IsInvariantForm (representation k θ) (dotProductBilin k k) :=
+    Representation.isInvariantForm_iff.mpr (representation_dotProduct_representation k θ)
+  have h0 : (dotProductBilin k k : LinearMap.BilinForm k (C → k)) ≠ 0 :=
+    LinearMap.BilinForm.Nondegenerate.ne_zero (dotProductBilin_isPerfPair k C).nondegenerate
+  exact hB.exists_ne_zero_forall_apply_equiv_eq_mul h0
+    (isAbsolutelyIrreducible_representation k θ) (hB.comp φ) h0 e
 
 end Field
 

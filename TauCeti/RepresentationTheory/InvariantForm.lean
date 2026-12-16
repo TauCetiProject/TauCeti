@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.BilinearForm.Isometry.Basic
 public import TauCeti.RepresentationTheory.Dual
 public import TauCeti.RepresentationTheory.Intertwining
 public import TauCeti.RepresentationTheory.Irreducible
+public import TauCeti.RepresentationTheory.Irreducible.Absolute
 
 /-!
 # Invariant bilinear forms on a representation
@@ -27,9 +28,11 @@ gives two further submodules, and away from characteristic two they meet only in
 On an **irreducible** representation the invariant forms are tightly constrained, and the three
 constraints proved here are the ones the Frobenius-Schur trichotomy is read off from.  First, the
 left radical of an invariant form is the kernel of an intertwiner out of an irreducible
-representation, so a nonzero invariant form on one is nondegenerate.  Second, over an
-algebraically closed field and in finite dimensions, Schur's lemma makes a nonzero invariant form
-unique up to a scalar: the invariant forms are the line it spans.  Third -- and this is the
+representation, so a nonzero invariant form on one is nondegenerate.  Second, on an absolutely
+irreducible representation, where every endomorphism commuting with the action is a scalar, a
+nonzero invariant form is unique up to a scalar; this covers an irreducible representation of
+finite dimension over an algebraically closed field, whose invariant forms are therefore the line
+that a nonzero one spans.  Third -- and this is the
 point -- the flip of an invariant form is invariant, so a nonzero invariant form is a scalar
 multiple of its own flip; flipping twice squares the scalar to `1`, and the form is therefore
 either symmetric or the negative of its flip.
@@ -45,8 +48,9 @@ character-theoretic count.
 Apart from averaging over `G` and the counts that rest on it, which need `|G|` to be invertible,
 nothing here needs a finite group, and few results need finite dimensions: invariance, and the
 symmetric and alternating invariant forms with it, are defined for a representation of a monoid on
-a module over a commutative semiring.  Finite dimensions are asked for by the results that invoke
-Schur's lemma (which also want an algebraically closed field), by
+a module over a commutative semiring.  Finite dimensions are asked for by the results on an
+irreducible representation over an algebraically closed field (an absolutely irreducible
+representation is finite-dimensional by definition), by
 `TauCeti.Representation.IsInvariantForm.equivDual`, and by the two
 `finrank_symmetricInvariantForms_add_finrank_alternatingInvariantForms` counts.  The `g⁻¹` in
 `TauCeti.Representation.IsInvariantForm.apply_left`, and with it the comparison with the dual
@@ -112,6 +116,9 @@ representation, makes `G` a group, as does averaging over `G`
 * `TauCeti.Representation.IsInvariantForm.nondegenerate` and
   `TauCeti.Representation.IsInvariantForm.nondegenerate_iff_ne_zero`: an invariant form on an
   irreducible representation is nondegenerate exactly when it is nonzero.
+* `TauCeti.Representation.IsInvariantForm.exists_eq_smul_of_isAbsolutelyIrreducible`: over any
+  field, an invariant form on an absolutely irreducible representation is a scalar multiple of any
+  nonzero one.
 * `TauCeti.Representation.IsInvariantForm.exists_eq_smul`: over an algebraically closed field and
   in finite dimensions, an invariant form on an irreducible representation is a scalar multiple of
   any nonzero one.
@@ -164,10 +171,12 @@ it: they say the equivalence moves a form and an intertwiner to each other uncha
 That identification is also what controls the left radical: the form is an intertwiner out of an
 irreducible representation, so `TauCeti.Representation.IsInvariantForm.ker_eq_bot` is Mathlib's
 `Representation.IsIrreducible.injective_or_eq_zero` rather than a hand-built subrepresentation
-argument.  Schur's lemma enters through Mathlib's
-`Representation.IsIrreducible.algebraMap_intertwiningMap_bijective_of_isAlgClosed`, the same
-theorem that `ContRepresentation.exists_eq_smul_one_of_isIrreducible` rests on for a
-continuous representation.
+argument.  Uniqueness up to a scalar is proved once, for an absolutely irreducible representation
+in Burnside's formulation (`Representation.IsAbsolutelyIrreducible`: the operators `ρ g` span all
+endomorphisms), where `Representation.exists_smul_eq_of_commute_of_span_range_eq_top` makes the
+endomorphism comparing two invariant forms a scalar.  The algebraically closed case follows from
+it, because an irreducible representation of finite dimension over an algebraically closed field
+is absolutely irreducible (`Representation.IsIrreducible.isAbsolutelyIrreducible`).
 
 ## References
 
@@ -562,34 +571,39 @@ theorem IsInvariantForm.nondegenerate_iff_ne_zero [ρ.IsIrreducible] (hB : IsInv
   have : Nontrivial V := Representation.IsIrreducible.nontrivial ‹ρ.IsIrreducible›
   exact ⟨fun h => h.ne_zero, hB.nondegenerate⟩
 
+/-- **An invariant form on an absolutely irreducible representation is unique up to a scalar**,
+over any field: every invariant form `C` is a scalar multiple of a nonzero invariant form `B`. -/
+theorem IsInvariantForm.exists_eq_smul_of_isAbsolutelyIrreducible
+    (hB : IsInvariantForm ρ B) (hB0 : B ≠ 0) (hρ : ρ.IsAbsolutelyIrreducible)
+    (hC : IsInvariantForm ρ C) : ∃ c : k, C = c • B := by
+  have := hρ.isIrreducible
+  have := hρ.finiteDimensional
+  have hBnd : B.Nondegenerate := hB.nondegenerate hB0
+  -- Comparing `C` with `B` produces an endomorphism `φ` commuting with the action: `φ` reads `C`
+  -- through the isomorphism `V ≃ V*` that the nondegenerate `B` provides.
+  set φ : V →ₗ[k] V := C.symmCompOfNondegenerate B hBnd
+  have hφB : ∀ v w : V, B (φ v) w = C v w := fun v w =>
+    C.symmCompOfNondegenerate_left_apply hBnd w v
+  have hφ : ∀ g : G, Commute φ (ρ g) := fun g => LinearMap.ext fun v => by
+    refine sub_eq_zero.mp (hBnd.1 _ fun w => ?_)
+    rw [mul_apply_eq_comp, mul_apply_eq_comp, map_sub, LinearMap.sub_apply, hφB,
+      hB.apply_left, hφB, hC.apply_left, sub_self]
+  -- `φ` is a scalar because the operators `ρ g` span the endomorphisms.
+  obtain ⟨c, hc⟩ :=
+    Representation.exists_smul_eq_of_commute_of_span_range_eq_top hρ.span_range_eq_top hφ
+  refine ⟨c, LinearMap.ext fun v => LinearMap.ext fun w => ?_⟩
+  rw [← hφB, ← hc]
+  simp
+
 variable [FiniteDimensional k V] [IsAlgClosed k] [ρ.IsIrreducible]
 
 /-- **An invariant form on an irreducible representation is unique up to a scalar**: over an
 algebraically closed field and in finite dimensions, every invariant form `C` is a scalar multiple
-of a nonzero invariant form `B`. -/
+of a nonzero invariant form `B`. Such a representation is absolutely irreducible, so this is
+`TauCeti.Representation.IsInvariantForm.exists_eq_smul_of_isAbsolutelyIrreducible`. -/
 theorem IsInvariantForm.exists_eq_smul (hB : IsInvariantForm ρ B) (hB0 : B ≠ 0)
-    (hC : IsInvariantForm ρ C) : ∃ c : k, C = c • B := by
-  -- Comparing `C` with `B` produces an endomorphism `φ` commuting with the action, hence a scalar
-  -- by Schur's lemma in the form of Mathlib's
-  -- `Representation.IsIrreducible.algebraMap_intertwiningMap_bijective_of_isAlgClosed`.
-  have hBnd : B.Nondegenerate := hB.nondegenerate hB0
-  -- `φ` reads `C` through the isomorphism `V ≃ V*` that the nondegenerate `B` provides.
-  set φ : V →ₗ[k] V := C.symmCompOfNondegenerate B hBnd
-  have hφB : ∀ v w : V, B (φ v) w = C v w := fun v w =>
-    C.symmCompOfNondegenerate_left_apply hBnd w v
-  have hφ : ∀ (g : G) (v : V), φ (ρ g v) = ρ g (φ v) := by
-    intro g v
-    refine sub_eq_zero.mp (hBnd.1 _ fun w => ?_)
-    rw [map_sub, LinearMap.sub_apply, hφB, hB.apply_left, hφB, hC.apply_left, sub_self]
-  obtain ⟨c, hc⟩ :=
-    (Representation.IsIrreducible.algebraMap_intertwiningMap_bijective_of_isAlgClosed
-      (ρ := ρ)).2 (φ.intertwiningMap_of_isIntertwiningMap ρ ρ hφ)
-  have hcφ : φ = c • LinearMap.id := LinearMap.ext fun v => by
-    simpa using (congrArg (fun f : Representation.IntertwiningMap ρ ρ => f v) hc).symm
-  refine ⟨c, LinearMap.ext fun v => LinearMap.ext fun w => ?_⟩
-  have h := hφB v w
-  rw [hcφ] at h
-  simpa using h.symm
+    (hC : IsInvariantForm ρ C) : ∃ c : k, C = c • B :=
+  hB.exists_eq_smul_of_isAbsolutelyIrreducible hB0 ‹ρ.IsIrreducible›.isAbsolutelyIrreducible hC
 
 /-- **A nonzero invariant form on an irreducible representation spans all of them**: the invariant
 forms are a line. -/

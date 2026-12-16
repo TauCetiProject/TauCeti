@@ -13,24 +13,20 @@ public import TauCeti.RepresentationTheory.Irreducible.Absolute
 
 Let `ρ` be an absolutely irreducible representation of a group over a field `k`, in Burnside's
 formulation (`Representation.IsAbsolutelyIrreducible`: the operators `ρ g` span all endomorphisms).
-Every endomorphism commuting with `ρ` is then a scalar, over any field, and this file draws the
-consequences for invariant bilinear forms that
-`TauCeti.Representation.IsInvariantForm.exists_eq_smul` draws from Schur's lemma over an
-algebraically closed field.
+Over any field, the invariant bilinear forms of `ρ` are the multiples of any nonzero one
+(`TauCeti.Representation.IsInvariantForm.exists_eq_smul_of_isAbsolutelyIrreducible`), and this
+file draws the consequence for maps of representations out of `ρ`.
 
-* The invariant forms of `ρ` are the multiples of any nonzero one.
-* A map of representations from `ρ` to a representation `σ` with an invariant form is a similitude:
-  it carries the form of `σ` to a multiple of a nonzero invariant form of `ρ`. The multiplier is
-  nonzero when the map is an equivalence and the form of `σ` is not zero.
+A map of representations from `ρ` to a representation `σ` with an invariant form is a similitude:
+it carries the form of `σ` to a multiple of a nonzero invariant form of `ρ`. The multiplier is
+nonzero when the map is an equivalence and the form of `σ` is not zero.
 
-The second statement applies to the twist `σ = ρ ∘ f` of `ρ` by an endomorphism `f` of the group,
-for which every invariant form of `ρ` is invariant: an operator `T` with `T ∘ ρ g = ρ (f g) ∘ T`
-for all `g` multiplies a nonzero invariant form of `ρ` by a scalar.
+This applies to the twist `σ = ρ ∘ f` of `ρ` by an endomorphism `f` of the group, for which every
+invariant form of `ρ` is invariant: an operator `T` with `T ∘ ρ g = ρ (f g) ∘ T` for all `g`
+multiplies a nonzero invariant form of `ρ` by a scalar.
 
 ## Main results
 
-* `TauCeti.Representation.IsInvariantForm.exists_eq_smul_of_isAbsolutelyIrreducible`: an invariant
-  form of an absolutely irreducible representation is a multiple of a given nonzero one.
 * `TauCeti.Representation.IsInvariantForm.exists_forall_apply_intertwiningMap_eq_mul`: a map of
   representations out of an absolutely irreducible representation multiplies invariant forms by a
   scalar.
@@ -47,30 +43,7 @@ namespace TauCeti.Representation
 variable {k G V W : Type*} [Field k] [Group G] [AddCommGroup V] [Module k V]
   [AddCommMonoid W] [Module k W]
 variable {ρ : Representation k G V} {σ : Representation k G W}
-variable {B C : BilinForm k V} {B' : BilinForm k W}
-
-/-- **An invariant form on an absolutely irreducible representation is unique up to a scalar**,
-over any field: every invariant form `C` is a scalar multiple of a nonzero invariant form `B`.
-Over an algebraically closed field this is `TauCeti.Representation.IsInvariantForm.exists_eq_smul`,
-for an irreducible representation of finite dimension. -/
-theorem IsInvariantForm.exists_eq_smul_of_isAbsolutelyIrreducible
-    (hB : IsInvariantForm ρ B) (hB0 : B ≠ 0) (hρ : ρ.IsAbsolutelyIrreducible)
-    (hC : IsInvariantForm ρ C) : ∃ c : k, C = c • B := by
-  have := hρ.isIrreducible
-  have := hρ.finiteDimensional
-  have hBnd : B.Nondegenerate := hB.nondegenerate hB0
-  -- Read as maps `V → V*`, both forms intertwine `ρ` with its dual, so `B⁻¹ ∘ C` commutes with
-  -- `ρ`; it is a scalar because the operators `ρ g` span the endomorphisms.
-  obtain ⟨c, hc⟩ := _root_.Representation.exists_smul_eq_of_commute_of_span_range_eq_top
-    hρ.span_range_eq_top (f := (B.toDual hBnd).symm.toLinearMap ∘ₗ C) fun g ↦
-      LinearMap.ext fun v ↦ by
-        simp only [mul_apply_eq_comp, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
-        rw [← hC.dual_apply, hB.toDual_symm_dual_apply hBnd]
-  refine ⟨c, LinearMap.ext₂ fun v w ↦ ?_⟩
-  have hcv : B.toDual hBnd (c • v) = C v :=
-    (LinearEquiv.eq_symm_apply _).mp (by simpa using LinearMap.congr_fun hc v)
-  rw [← hcv, LinearMap.BilinForm.toDual_def]
-  simp
+variable {B : BilinForm k V} {B' : BilinForm k W}
 
 /-- **Maps of representations out of an absolutely irreducible representation are similitudes.**
 Let `ρ` be absolutely irreducible with a nonzero invariant form `B`, and let `B'` be an invariant
