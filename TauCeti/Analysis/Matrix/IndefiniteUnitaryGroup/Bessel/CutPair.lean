@@ -36,7 +36,7 @@ the bound `b ^ (400 r²) · dim E`.
 
 * `TauCeti.IsCutPair.lintegral_sq_weighted_le`: the weighted `L²` bound of both functions.
 * `TauCeti.IsCutPair.exists_enorm_le`: a common finite bound for both functions.
-* `TauCeti.IsCutPair.lintegral_enorm_lt_top`: both functions have finite `L¹` norm.
+* `TauCeti.IsCutPair.integrable_cut`: the cut is integrable, as the full function is.
 * `TauCeti.IsCutPair.mono`: a cut pair for `f` is one for every smaller `f`, when `1 ≤ b`.
 
 ## Implementation notes
@@ -130,15 +130,12 @@ theorem exists_enorm_le (h : IsCutPair ϱ N μq π b f W Wc) :
   exact ⟨a, hA.bound_ne_top, fun y ↦
     ⟨hA.enorm_le 0 (one_le_weight y b _), hA.enorm_le 1 (one_le_weight y b _)⟩⟩
 
-/-- The full function and the cut have finite `L¹` norm. -/
-theorem lintegral_enorm_lt_top (h : IsCutPair ϱ N μq π b f W Wc) :
-    ∫⁻ y, ‖W y‖ₑ ∂μq < ∞ ∧ ∫⁻ y, ‖Wc y‖ₑ ∂μq < ∞ := by
+/-- The cut is integrable. -/
+theorem integrable_cut (h : IsCutPair ϱ N μq π b f W Wc) : Integrable Wc μq := by
   obtain ⟨A, a, hA⟩ := h.exists_isDecayMajorant
-  have hC : ENNReal.ofReal (b ^ (400 * Fintype.card (BesselIndex ϱ κ) ^ 2)) *
-      (Module.finrank ℂ E : ℝ≥0∞) ≠ ∞ :=
-    ENNReal.mul_ne_top ENNReal.ofReal_ne_top (ENNReal.natCast_ne_top _)
-  exact ⟨hA.lintegral_enorm_lt_top hC (fun y ↦ one_le_weight y b _) 0,
-    hA.lintegral_enorm_lt_top hC (fun y ↦ one_le_weight y b _) 1⟩
+  exact ⟨h.isBesselFunction_cut.stronglyMeasurable.aestronglyMeasurable,
+    hA.lintegral_enorm_lt_top (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (ENNReal.natCast_ne_top _))
+      (fun y ↦ one_le_weight y b _) 1⟩
 
 /-- For `1 ≤ b`, a cut pair for the decay rate `f` is one for every smaller rate `f'`: the `L²`
 distance bound and the decay weight both weaken. -/

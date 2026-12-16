@@ -6,12 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.RepresentationTheory.Irreducible
 public import TauCeti.Algebra.Group.Units.UnitOrOne
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.CutPair
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.SchurBound
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Basic
 public import TauCeti.MeasureTheory.Integral.SieveSystem
 public import TauCeti.MeasureTheory.Measure.HermitianMatrix.GramDensity
+public import TauCeti.RepresentationTheory.Continuous.Unitary.StronglyContinuous
+import TauCeti.RepresentationTheory.Irreducible
 
 /-!
 # Local bounds and Bessel systems
@@ -54,8 +57,11 @@ continuous functions with values in `ℂ^I` of an irreducible type, such that `W
 
 The Haar measure `μ` of `G` and the quotient measure `μq` of `U \ G` are parameters, as in
 `TauCeti.HasSchurBound` and `TauCeti.IsCutPair`. The type takes values in linear isometries of
-`ℂ^I`; irreducibility asks every linear map commuting with it to be scalar. `h(z, σ z)` is the
-corner entry of `Matrix.frameGram`. The local forms of a Bessel system are indexed by `ℕ`, as in
+`ℂ^I`; its irreducibility is Mathlib's `Representation.IsIrreducible` for the attached continuous
+representation, as in the orthonormality theorems for Bessel functions such as
+`TauCeti.IsBesselFunction.integral_rankOne_eq_smul_id`. In particular `ℂ^I` is nonzero, so `I` is
+nonempty (`TauCeti.BesselSystem.nonempty`). `h(z, σ z)` is the corner entry of
+`Matrix.frameGram`. The local forms of a Bessel system are indexed by `ℕ`, as in
 `TauCeti.SieveSystem`, which constrains only those with index at most `ϱ + 1`; the others are
 required to be zero, so that the system carries no free data. As in the source, `k - 1` is
 truncated, so the exponent `(k-1)/2` of the normalisation is the intended one for `k ≥ 1`.
@@ -238,8 +244,6 @@ structure BesselSystem (μ μq : Measure (unitaryGroupOf (splitGram ϱ (middleGr
   Index : Type
   /-- The index set is finite. -/
   [fintype : Fintype Index]
-  /-- The index set is nonempty. -/
-  [nonempty : Nonempty Index]
   /-- The full Bessel function `W`. -/
   full : C(unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)), EuclideanSpace ℂ Index)
   /-- Its cut `W♭`. -/
@@ -250,9 +254,9 @@ structure BesselSystem (μ μq : Measure (unitaryGroupOf (splitGram ϱ (middleGr
   deg_pos : 0 < deg
   /-- The type of `W` and `W♭`. -/
   type : unitaryGroup κ ℂ →* (EuclideanSpace ℂ Index ≃ₗᵢ[ℂ] EuclideanSpace ℂ Index)
-  /-- The type is irreducible: every linear map commuting with it is scalar. -/
-  irreducible (A : EuclideanSpace ℂ Index →ₗ[ℂ] EuclideanSpace ℂ Index) :
-    (∀ h, A ∘ₗ (type h).toLinearMap = (type h).toLinearMap ∘ₗ A) → ∃ c : ℂ, A = c • LinearMap.id
+  /-- The type is irreducible. -/
+  irreducible : (StrongUnitary.toContRepresentation
+    (StrongUnitary.linearIsometryEquiv.symm.toMonoidHom.comp type)).toRepresentation.IsIrreducible
   /-- `(W, W♭)` is a cut pair of type `type` with parameters `(b, f)`. -/
   isCutPair : IsCutPair ϱ N μq type b f full cut
   /-- For every `P ≥ b⁵`, `W` has the Schur bound `(P, #I/deg)`. -/
@@ -267,12 +271,17 @@ structure BesselSystem (μ μq : Measure (unitaryGroupOf (splitGram ϱ (middleGr
   /-- `W♭` has local bounds with degree `deg` for the forms `localForm`. -/
   hasLocalBounds : HasLocalBounds ϱ N μ b cut deg localForm
 
-attribute [instance] BesselSystem.fintype BesselSystem.nonempty
+attribute [instance] BesselSystem.fintype
 
 namespace BesselSystem
 
 variable {μ μq : Measure (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)))} {b : ℝ} {f : ℕ}
   (S : BesselSystem ϱ N μ μq b f)
+
+/-- The index set of a Bessel system is nonempty, since an irreducible representation is nonzero. -/
+instance nonempty : Nonempty S.Index :=
+  have := S.irreducible.nontrivial
+  not_isEmpty_iff.mp fun _ ↦ not_subsingleton (EuclideanSpace ℂ S.Index) inferInstance
 
 /-- Two Bessel systems are equal if their index sets, functions, degrees and types agree, and
 their local forms agree up to the top index `ϱ + 1`. -/
