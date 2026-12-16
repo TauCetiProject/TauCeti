@@ -126,9 +126,7 @@ makes the monotone rearrangement of two real laws a transport plan between them.
 * `MeasureTheory.Measure.continuousWithinAt_Iio_quantile` and
   `MeasureTheory.Measure.continuousWithinAt_Ioi_upperQuantile` — left continuity of the lower
   and right continuity of the upper quantile;
-* `MeasureTheory.Measure.measurable_quantile` — the quantile function is measurable, and
-  `MeasureTheory.Measure.measurable_pi_quantile` gives the measurability of the quantile
-  functions of a family of laws read off one common level;
+* `MeasureTheory.Measure.measurable_quantile` — the quantile function is measurable;
 * `MeasureTheory.Measure.measurable_uncurry_quantile_probabilityMeasure` — joint measurability of
   the quantile in a probability law and an arbitrary level, with
   `MeasureTheory.Measure.measurable_quantile_cdf_family` its parameterized-family form;
@@ -1020,12 +1018,6 @@ theorem continuousWithinAt_Ioi_upperQuantile (μ : Measure ℝ) (h0 : 0 < t) :
 theorem measurable_quantile (μ : Measure ℝ) : Measurable μ.quantile :=
   (monotoneOn_quantile μ).measurable_of_eq_const fun _ hs ↦
     hs.elim (fun h ↦ quantile_of_nonpos μ h.le) (quantile_of_one_lt μ)
-
-/-- The quantile functions of a family of measures, read off one common level, form a measurable
-map into the product space. -/
-theorem measurable_pi_quantile {ι : Type*} (μ : ι → Measure ℝ) :
-    Measurable fun t i ↦ (μ i).quantile t :=
-  Measurable.of_eval fun i ↦ measurable_quantile (μ i)
 
 /-- The upper quantile function is measurable. -/
 @[fun_prop]

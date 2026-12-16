@@ -35,8 +35,8 @@ the characterisation of comonotonicity and in the covariance bounds of Hoeffding
   `u ↦ max (∑ i, u i - (Fintype.card ι - 1)) 0`.
 * `TauCeti.comonotoneLaw`: the joint law of `t ↦ ((μ i).quantile t)ᵢ` under the uniform law on
   the open unit interval.
-* `TauCeti.countermonotoneLaw`: the joint law of `t ↦ ![μ₁.quantile t, μ₂.quantile (1 - t)]`
-  under the uniform law on the open unit interval.
+* `MeasureTheory.Measure.countermonotoneLaw`: the joint law of
+  `t ↦ ![μ₁.quantile t, μ₂.quantile (1 - t)]` under the uniform law on the open unit interval.
 
 ## Main statements
 
@@ -44,9 +44,10 @@ the characterisation of comonotonicity and in the covariance bounds of Hoeffding
 * `MeasureTheory.Measure.frechetLower_le_measureReal_Iic`: the lower Fréchet–Hoeffding bound.
 * `TauCeti.comonotoneLaw_map_eval`, `TauCeti.comonotoneLaw_real_Iic`: the comonotone law has the
   prescribed margins and attains the upper bound.
-* `TauCeti.countermonotoneLaw_map_eval_zero`, `TauCeti.countermonotoneLaw_map_eval_one`,
-  `TauCeti.countermonotoneLaw_real_Iic`: the countermonotone law has the prescribed margins and
-  attains the lower bound.
+* `MeasureTheory.Measure.countermonotoneLaw_map_eval_zero`,
+  `MeasureTheory.Measure.countermonotoneLaw_map_eval_one`,
+  `MeasureTheory.Measure.countermonotoneLaw_real_Iic`: the countermonotone law has the prescribed
+  margins and attains the lower bound.
 
 ## References
 
@@ -143,14 +144,13 @@ theorem comonotoneLaw_def (μ : ι → Measure ℝ) :
 /-- The comonotone law is a probability measure, whatever the measures `μ i`. -/
 instance isProbabilityMeasure_comonotoneLaw (μ : ι → Measure ℝ) :
     IsProbabilityMeasure (comonotoneLaw μ) :=
-  (Measure.isProbabilityMeasure_map_iff (Measure.measurable_pi_quantile μ).aemeasurable).2
-    inferInstance
+  (Measure.isProbabilityMeasure_map_iff (Measurable.aemeasurable (by fun_prop))).2 inferInstance
 
 /-- The `i`-th margin of the comonotone law with margins `μ` is `μ i`. -/
 @[simp]
 theorem comonotoneLaw_map_eval (μ : ι → Measure ℝ) [∀ i, IsProbabilityMeasure (μ i)] (i : ι) :
     (comonotoneLaw μ).map (fun y ↦ y i) = μ i := by
-  rw [comonotoneLaw, Measure.map_map (measurable_pi_apply i) (Measure.measurable_pi_quantile μ)]
+  rw [comonotoneLaw, Measure.map_map (measurable_pi_apply i) (by fun_prop)]
   exact Measure.map_quantile_volume_Ioo (μ i)
 
 /-- **The comonotone law attains the upper Fréchet–Hoeffding bound.** The joint distribution
@@ -177,23 +177,27 @@ theorem comonotoneLaw_real_Iic [Fintype ι] [Nonempty ι] (μ : ι → Measure �
       refine ⟨fun i ↦ (Measure.quantile_le_iff (μ i) ht0 ht1).2 ?_, ht0, ht1⟩
       exact htm.trans (Finset.inf'_le _ (Finset.mem_univ i))
   rw [comonotoneLaw, measureReal_map_volume_restrict_Ioo_of_preimage_inter
-    (Measure.measurable_pi_quantile μ) measurableSet_Iic hset le_rfl hm1, sub_zero,
+    (by fun_prop) measurableSet_Iic hset le_rfl hm1, sub_zero,
     max_eq_left hm0]
+
+end TauCeti
+
+namespace MeasureTheory.Measure
 
 /-- The **countermonotone law** with margins `μ₁` and `μ₂`: the joint law of the quantile of
 `μ₁` at a uniform level `t` on the open unit interval and the quantile of `μ₂` at `1 - t`. -/
 def countermonotoneLaw (μ₁ μ₂ : Measure ℝ) : Measure (Fin 2 → ℝ) :=
   (volume.restrict (Ioo (0 : ℝ) 1)).map fun t ↦ ![μ₁.quantile t, μ₂.quantile (1 - t)]
 
-/-- The defining formula of `TauCeti.countermonotoneLaw`. The definition's body is not exposed, so
-this is the lemma downstream modules should rewrite with. -/
+/-- The defining formula of `MeasureTheory.Measure.countermonotoneLaw`. The definition's body is
+not exposed, so this is the lemma downstream modules should rewrite with. -/
 theorem countermonotoneLaw_def (μ₁ μ₂ : Measure ℝ) :
     countermonotoneLaw μ₁ μ₂ =
       (volume.restrict (Ioo (0 : ℝ) 1)).map fun t ↦ ![μ₁.quantile t, μ₂.quantile (1 - t)] :=
   (rfl)
 
-/-- The map `t ↦ ![μ₁.quantile t, μ₂.quantile (1 - t)]` defining `TauCeti.countermonotoneLaw` is
-measurable. -/
+/-- The map `t ↦ ![μ₁.quantile t, μ₂.quantile (1 - t)]` defining
+`MeasureTheory.Measure.countermonotoneLaw` is measurable. -/
 theorem measurable_countermonotoneLaw_map (μ₁ μ₂ : Measure ℝ) :
     Measurable fun t : ℝ ↦ ![μ₁.quantile t, μ₂.quantile (1 - t)] := by
   refine Measurable.of_eval fun i ↦ ?_
@@ -251,8 +255,8 @@ theorem countermonotoneLaw_real_Iic (μ₁ μ₂ : Measure ℝ) (x : Fin 2 → �
       rw [Measure.quantile_le_iff μ₁ ht0 ht1, Measure.quantile_le_iff μ₂ (by linarith)
         (by linarith)]
       exact ⟨⟨h0, by linarith⟩, ht0, ht1⟩
-  rw [countermonotoneLaw, measureReal_map_volume_restrict_Ioo_of_preimage_inter
+  rw [countermonotoneLaw, TauCeti.measureReal_map_volume_restrict_Ioo_of_preimage_inter
     (measurable_countermonotoneLaw_map μ₁ μ₂) measurableSet_Iic hset
     (sub_nonneg.2 (cdf_le_one μ₂ (x 1))) (cdf_le_one μ₁ (x 0)), sub_sub_eq_add_sub]
 
-end TauCeti
+end MeasureTheory.Measure
