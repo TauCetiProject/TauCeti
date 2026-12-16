@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import TauCeti.MeasureTheory.Function.Monotone
+public import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.MeasureTheory.Measure.Mod0MeasureIso
 public import TauCeti.Probability.Cdf
 
@@ -136,6 +137,8 @@ makes the monotone rearrangement of two real laws a transport plan between them.
   `MeasureTheory.Measure.measurePreserving_quantile`, and
   `MeasureTheory.Measure.map_pi_quantile_volume_Ioo` its version for a sample of independent
   coordinates;
+* `TauCeti.measurePreserving_one_sub_volume_restrict_Ioo` — the reflection `t ↦ 1 - t`
+  preserves the uniform law on `Ioo 0 1`;
 * `MeasureTheory.Measure.setIntegral_quantile_eq_integral` — the average of the quantile function
   over the levels is the mean, with integrability characterized by
   `MeasureTheory.Measure.integrableOn_quantile_iff`; if only the negative part of the law is
@@ -1121,9 +1124,8 @@ theorem measurable_upperQuantile_cdf_family {α : Type*} [MeasurableSpace α]
 uniform law on the open unit interval forward to that law. -/
 theorem map_quantile_volume_Ioo (μ : Measure ℝ) [IsProbabilityMeasure μ] :
     (volume.restrict (Ioo (0 : ℝ) 1)).map μ.quantile = μ := by
-  have huniform : IsProbabilityMeasure (volume.restrict (Ioo (0 : ℝ) 1)) := ⟨by simp⟩
   have _ : IsProbabilityMeasure ((volume.restrict (Ioo (0 : ℝ) 1)).map μ.quantile) :=
-    (Measure.isProbabilityMeasure_map_iff (measurable_quantile μ).aemeasurable).mpr huniform
+    (Measure.isProbabilityMeasure_map_iff (measurable_quantile μ).aemeasurable).mpr inferInstance
   refine Measure.ext_of_Iic _ _ fun x ↦ ?_
   rw [Measure.map_apply (measurable_quantile μ) measurableSet_Iic,
     Measure.restrict_apply (measurable_quantile μ measurableSet_Iic), ← ofReal_cdf μ x]
@@ -1149,9 +1151,20 @@ theorem map_pi_quantile_volume_Ioo (P : Measure ℝ) [IsProbabilityMeasure P] (�
     [Fintype κ] :
     (Measure.pi fun _ : κ ↦ volume.restrict (Ioo (0 : ℝ) 1)).map
       (fun u i ↦ P.quantile (u i)) = Measure.pi fun _ : κ ↦ P := by
-  have : IsProbabilityMeasure (volume.restrict (Ioo (0 : ℝ) 1)) := ⟨by simp⟩
   rw [Measure.pi_map_pi fun _ ↦ (measurable_quantile P).aemeasurable]
   simp only [map_quantile_volume_Ioo P]
+
+/-- The reflection `t ↦ 1 - t` preserves the uniform law on the open unit interval. -/
+theorem _root_.TauCeti.measurePreserving_one_sub_volume_restrict_Ioo :
+    MeasurePreserving (fun t : ℝ ↦ 1 - t) (volume.restrict (Ioo 0 1))
+      (volume.restrict (Ioo 0 1)) := by
+  have hpre : (fun t : ℝ ↦ 1 - t) ⁻¹' Ioo 0 1 = Ioo 0 1 := by
+    ext t
+    simp only [mem_preimage, mem_Ioo]
+    constructor <;> rintro ⟨h0, h1⟩ <;> constructor <;> linarith
+  have h := (volume.measurePreserving_sub_left (1 : ℝ)).restrict_preimage
+    (measurableSet_Ioo (a := (0 : ℝ)) (b := 1))
+  rwa [hpre] at h
 
 /-- Inverse transform sampling, as a measure-preserving map from the uniform law on the open unit
 interval. -/

@@ -40,8 +40,8 @@ determines the measure outright.
   has positive weighted squared norm under a finite measure charging every point;
 * `MeasureTheory.measureReal_iUnion` — the real measure is countably additive on disjoint
   measurable families of sets of finite measure;
-* `TauCeti.volume_Ioc_inter_Ioo_of_le_of_le` — the portion of an interval inside a larger open
-  interval keeps its full length;
+* `TauCeti.volume_Ioc_inter_Ioo_of_le_of_le`, `TauCeti.volume_Icc_inter_Ioo_of_le_of_le` — the
+  portion of an interval inside a larger open interval keeps its full length;
 * `TauCeti.ae_measureReal_preimage_ne_zero` — for a finite measure, almost every point lies in a
   fibre of positive mass of a countable label;
 * `MeasureTheory.Measure.map_abs_eq_restrict_add_restrict` — decomposition of the image under
@@ -288,6 +288,15 @@ theorem volume_Ioc_inter_Ioo_of_le_of_le {a b c d : ℝ} (hca : c ≤ a) (hbd : 
   refine le_antisymm ((measure_mono inter_subset_left).trans_eq Real.volume_Ioc) ?_
   rw [← Real.volume_Ioo]
   exact measure_mono fun t ht ↦ ⟨Ioo_subset_Ioc_self ht, hca.trans_lt ht.1, ht.2.trans_le hbd⟩
+
+/-- For `c ≤ a` and `b ≤ d`, the part of `Icc a b` lying in the open interval `Ioo c d` has the
+full length `b - a`: the two sets differ at most at the endpoints `c` and `d`. -/
+@[simp]
+theorem volume_Icc_inter_Ioo_of_le_of_le {a b c d : ℝ} (hca : c ≤ a) (hbd : b ≤ d) :
+    volume (Icc a b ∩ Ioo c d) = ENNReal.ofReal (b - a) := by
+  refine le_antisymm ((measure_mono inter_subset_left).trans_eq Real.volume_Icc) ?_
+  rw [← Real.volume_Ioo]
+  exact measure_mono fun t ht ↦ ⟨Ioo_subset_Icc_self ht, hca.trans_lt ht.1, ht.2.trans_le hbd⟩
 
 /-- Almost every point lies in a fibre `b ⁻¹' {b x}` of positive mass, for a finite measure and
 a label `b` into a countable type. -/
