@@ -32,12 +32,12 @@ coordinates decrease linearly from `k/(k + 1)` to `1/(k + 1)` and vanish from in
 `k` on. Its gradient at a vector supported in the first `i` coordinates is supported in the first
 `i + 1` coordinates, so a span method started at `0` reaches at most one
 new coordinate per step. On a vector supported in the first `k` coordinates every chain quadratic
-is at least the minimum of the one of level `k`; for the level `2k + 1` this gives an optimality
-gap of at least `L / (16 (k + 1))` and a squared distance to the minimizer of at least `1/8` of
-its squared norm. These are the ingredients of the lower complexity bounds for smooth convex
-optimization. A span method for a rescaled function `y ↦ c f (a • (y - b))` gives, after the
-same affine change of variable, a span method for `f`, which moves a lower bound proved at the
-origin to any starting point.
+is at least `L/8 (-1 + 1/(k + 1))`, which for `1 ≤ k ≤ n` is the minimum of the one of level `k`;
+for the level `2k + 1` this gives an optimality gap of at least `L / (16 (k + 1))` and a squared
+distance to the minimizer of at least `1/8` of its squared norm. These are the ingredients of the
+lower complexity bounds for smooth convex optimization. A span method for a rescaled function
+`y ↦ c f (a • (y - b))` gives, after the same affine change of variable, a span method for `f`,
+which moves a lower bound proved at the origin to any starting point.
 
 The proofs write the chain quadratic as the least-squares objective
 `L/4 (½ ‖D x - b‖² - ½)` of the difference map `D : ℝⁿ → ℝᵏ⁺¹`,
@@ -71,7 +71,7 @@ The proofs write the chain quadratic as the least-squares objective
   quadratic has `x k` supported in the first `k` coordinates.
 * `TauCeti.le_chainQuadratic_of_chainCoord_eq_zero`: on a vector supported in the first `k`
   coordinates every chain quadratic is at least `L/8 (-1 + 1/(k + 1))`.
-* `TauCeti.div_le_chainQuadratic_sub_chainMinimizer` and
+* `TauCeti.div_le_chainQuadratic_sub_chainQuadratic_chainMinimizer` and
   `TauCeti.norm_chainMinimizer_sq_le_eight_mul_norm_sub_sq`: for `2k + 1 ≤ n` and `y` supported
   in the first `k` coordinates, the chain quadratic of level `2k + 1` exceeds its minimum by at
   least `L / (16 (k + 1))` at `y`, and `‖x⋆‖² ≤ 8 ‖y - x⋆‖²` for its minimizer `x⋆`.
@@ -490,10 +490,7 @@ private theorem sum_range_one_sub_div_sq (k : ℕ) :
     ∑ i ∈ range k, (1 - ((i : ℝ) + 1) / (k + 1)) ^ 2 =
       (k : ℝ) * (2 * k + 1) / (6 * (k + 1)) := by
   have hsq : ∑ j ∈ range k, ((j : ℝ) + 1) ^ 2 = (k : ℝ) * (k + 1) * (2 * k + 1) / 6 := by
-    have h := sum_range_natCast_sq_mul_six (R := ℝ) (k + 1)
-    rw [sum_range_succ'] at h
-    push_cast at h
-    linear_combination h / 6
+    linear_combination sum_range_natCast_add_one_sq_mul_six (R := ℝ) k / 6
   have hk : (k : ℝ) + 1 ≠ 0 := by positivity
   calc ∑ i ∈ range k, (1 - ((i : ℝ) + 1) / (k + 1)) ^ 2 =
         ∑ j ∈ range k, ((j : ℝ) + 1) ^ 2 / (k + 1) ^ 2 := by
@@ -604,8 +601,8 @@ theorem chainCoord_eq_zero_of_isSpanFirstOrder {p : ℕ} {L : ℝ}
     (fun _ _ ↦ gradient_chainQuadratic_mem_chainSupport p L) k) i hki
 
 /-- **The chain quadratic on vectors of short support.** For `0 ≤ L` and `y` supported in the
-first `k` coordinates, every chain quadratic is at least `L/8 (-1 + 1/(k + 1))` at `y`, the
-minimum of the chain quadratic of level `k`. -/
+first `k` coordinates, every chain quadratic is at least `L/8 (-1 + 1/(k + 1))` at `y`, which
+for `1 ≤ k ≤ n` is the minimum of the chain quadratic of level `k`. -/
 theorem le_chainQuadratic_of_chainCoord_eq_zero {k : ℕ} (p : ℕ) {L : ℝ} (hL : 0 ≤ L)
     {y : EuclideanSpace ℝ (Fin n)} (hy : ∀ j, k ≤ j → chainCoord y j = 0) :
     L / 8 * (-1 + 1 / (k + 1)) ≤ chainQuadratic n p L y := by
@@ -642,16 +639,6 @@ theorem le_chainQuadratic_of_chainCoord_eq_zero {k : ℕ} (p : ℕ) {L : ℝ} (h
     exact isMinOn_univ_iff.1
       (isMinOn_chainQuadratic_chainMinimizer (le_max_right p 1) hqn hL) y
 
-/-- `∑_{j < N} (j + 1)² ≥ N³/3`. -/
-private theorem cube_div_three_le_sum_range_sq (N : ℕ) :
-    (N : ℝ) ^ 3 / 3 ≤ ∑ j ∈ range N, ((j : ℝ) + 1) ^ 2 := by
-  induction N with
-  | zero => simp
-  | succ N ih =>
-    rw [sum_range_succ]
-    push_cast
-    nlinarith [N.cast_nonneg (α := ℝ)]
-
 /-- **The distance to the chain minimizer** (Nesterov, proof of Theorem 2.1.7). For
 `2k + 1 ≤ n` and `y` supported in the first `k` coordinates,
 `‖chainMinimizer n (2k + 1)‖² ≤ 8 ‖y - chainMinimizer n (2k + 1)‖²`. -/
@@ -680,19 +667,19 @@ theorem norm_chainMinimizer_sq_le_eight_mul_norm_sub_sq {k : ℕ} (hkn : 2 * k +
       _ ≤ ∑ i ∈ range n, g i :=
           sum_le_sum_of_subset_of_nonneg (range_subset_range.2 (by omega))
             fun i _ _ ↦ sq_nonneg _
-  have hcube := cube_div_three_le_sum_range_sq (k + 1)
+  have hsq := sum_range_natCast_add_one_sq_mul_six (R := ℝ) (k + 1)
   rw [htail, ← sum_div] at hsum
   have hnorm := norm_chainMinimizer_sq_le n (2 * k + 1)
   have hpos : (0 : ℝ) < (2 * k + 2) ^ 2 := by positivity
   rw [div_le_iff₀ hpos] at hsum
-  push_cast at hnorm hcube
-  nlinarith
+  push_cast at hnorm hsq
+  nlinarith [k.cast_nonneg (α := ℝ)]
 
 /-- **The optimality gap on vectors of short support** (Nesterov, proof of Theorem 2.1.7). For
 `2k + 1 ≤ n`, `0 ≤ L` and `y` supported in the first `k` coordinates, the chain quadratic of
 level `2k + 1` exceeds its minimum by at least `L / (16 (k + 1))` at `y`. -/
-theorem div_le_chainQuadratic_sub_chainMinimizer {k : ℕ} (hkn : 2 * k + 1 ≤ n) {L : ℝ}
-    (hL : 0 ≤ L) {y : EuclideanSpace ℝ (Fin n)} (hy : ∀ j, k ≤ j → chainCoord y j = 0) :
+theorem div_le_chainQuadratic_sub_chainQuadratic_chainMinimizer {k : ℕ} (hkn : 2 * k + 1 ≤ n)
+    {L : ℝ} (hL : 0 ≤ L) {y : EuclideanSpace ℝ (Fin n)} (hy : ∀ j, k ≤ j → chainCoord y j = 0) :
     L / (16 * (k + 1)) ≤ chainQuadratic n (2 * k + 1) L y -
       chainQuadratic n (2 * k + 1) L (chainMinimizer n (2 * k + 1)) := by
   have h := le_chainQuadratic_of_chainCoord_eq_zero (2 * k + 1) hL hy

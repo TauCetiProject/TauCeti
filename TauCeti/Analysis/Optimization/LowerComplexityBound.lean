@@ -28,10 +28,11 @@ rescaling turns a span method for `f` from `x₀` into a span method for `φ` fr
 (`TauCeti.IsSpanFirstOrder.smul_sub`), whose `k`-th iterate is then supported in the first `k`
 coordinates (`TauCeti.chainCoord_eq_zero_of_isSpanFirstOrder`). On such vectors the chain
 quadratic of level `2k + 1` exceeds its minimum by at least `L / (16 (k + 1))`
-(`TauCeti.div_le_chainQuadratic_sub_chainMinimizer`) and is at squared distance at least `1/8` of
-`‖x⋆‖²` from its minimizer (`TauCeti.norm_chainMinimizer_sq_le_eight_mul_norm_sub_sq`). The
-rescaling multiplies the value gaps and the squared distances by the same factor `s²`, and keeps
-convexity and the Lipschitz constant of the gradient
+(`TauCeti.div_le_chainQuadratic_sub_chainQuadratic_chainMinimizer`) and is at squared distance
+at least `1/8` of `‖x⋆‖²` from its minimizer
+(`TauCeti.norm_chainMinimizer_sq_le_eight_mul_norm_sub_sq`). The rescaling multiplies the value
+gaps and the squared distances by the same factor `s²`, and keeps convexity and the Lipschitz
+constant of the gradient
 (`LipschitzWith.gradient_sq_mul_comp_inv_smul_sub`).
 
 The statement quantifies `∀ k, ∃ f`: the witness depends on `k`, and uses `2k + 1` coordinates.
@@ -77,7 +78,8 @@ theorem lowerBound_chainQuadratic_of_isSpanFirstOrder {k : ℕ} (hkn : 2 * k + 1
   -- By the span lemma, `x k` is supported in the first `k` coordinates.
   have hsupp : ∀ j, k ≤ j → chainCoord (x k) j = 0 :=
     fun j hj ↦ chainCoord_eq_zero_of_isSpanFirstOrder hx0 hx hj
-  refine ⟨le_trans ?_ (div_le_chainQuadratic_sub_chainMinimizer hkn hL hsupp),
+  refine ⟨le_trans ?_
+      (div_le_chainQuadratic_sub_chainQuadratic_chainMinimizer hkn hL hsupp),
     by linarith [norm_chainMinimizer_sq_le_eight_mul_norm_sub_sq hkn hsupp]⟩
   -- `‖x⋆‖² ≤ (2k + 2)/3` turns `L / (16 (k + 1))` into the bound.
   have hnorm := norm_chainMinimizer_sq_le n (2 * k + 1)
