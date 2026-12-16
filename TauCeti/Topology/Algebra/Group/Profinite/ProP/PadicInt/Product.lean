@@ -8,7 +8,8 @@ module
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.PadicInt.Basic
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.QuotientKerEquiv
 public import TauCeti.NumberTheory.Padics.FiniteSublattice
-import Mathlib.Algebra.Divisibility.Prod
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
+import TauCeti.RingTheory.AdicCompletion.Pi
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.TypeTags
 import TauCeti.Topology.Algebra.Ring.Compact
 
@@ -147,8 +148,7 @@ noncomputable def padicIntPiPowEquiv :
     Multiplicative (ι → ℤ_[p]) ≃ₜ* padicIntPiPowSubgroup p ι n :=
   ContinuousMulEquiv.ofBijectiveOfCompact
     ((powMonoidHom (p ^ n)).codRestrict (padicIntPiPowSubgroup p ι n) fun x =>
-      (mem_padicIntPiPowSubgroup_iff p ι n).mpr fun i =>
-        ⟨x.toAdd i, by simp [toAdd_pow, nsmul_eq_mul, Nat.cast_pow]⟩)
+      by simp [padicIntPiPowSubgroup_eq_range])
     ((continuous_pow (p ^ n)).subtype_mk _) <| by
     refine ⟨(MonoidHom.injective_codRestrict _ _ _).mpr
       (pow_left_injective (pow_ne_zero n (Fact.out : p.Prime).ne_zero)), ?_⟩
@@ -186,19 +186,13 @@ theorem padicIntPiPowSubgroup_antitone : Antitone (padicIntPiPowSubgroup p ι) :
   exact fun i => (pow_dvd_pow (p : ℤ_[p]) hmn).trans (hx i)
 
 omit n in
-/-- **The intersection of the uniform levels is trivial.** A `p`-adic integer divisible by every
-power of `p` is zero, since the truncations modulo `p ^ n` separate the points of `ℤ_[p]`. -/
+/-- The intersection of the uniform levels is trivial. -/
 theorem iInf_padicIntPiPowSubgroup_eq_bot :
     (⨅ n, padicIntPiPowSubgroup p ι n) = ⊥ := by
-  refine le_antisymm ?_ bot_le
-  intro x hx
-  rw [Subgroup.mem_bot]
-  have hx0 : x.toAdd = 0 := by
-    funext i
-    refine PadicInt.ext_of_toZModPow (p := p).mp fun m => ?_
-    rw [Pi.zero_apply, map_zero, PadicInt.toZModPow_eq_zero_iff_dvd]
-    exact (mem_padicIntPiPowSubgroup_iff p ι m).mp (Subgroup.mem_iInf.mp hx m) i
-  exact toAdd_eq_zero.mp hx0
+  refine le_antisymm (fun x hx => ?_) bot_le
+  rw [Subgroup.mem_bot, ← toAdd_eq_zero]
+  exact eq_zero_of_forall_pow_dvd (p : ℤ_[p]) fun m =>
+    (mem_padicIntPiPowSubgroup_iff p ι m).mp (Subgroup.mem_iInf.mp hx m)
 
 /-! ## The quotient by a uniform level -/
 
