@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.Morse.Cell.Comparison
 import Mathlib.Topology.Homotopy.Affine
 import TauCeti.Topology.Homotopy.Homotopic.Rel
 import TauCeti.Topology.MetricSpace.Pseudo.Lemmas
-import TauCeti.Topology.UnitInterval
+import TauCeti.Topology.UnitInterval.Basic
 
 /-!
 # Changing the width of Morse attaching maps and cell attachments

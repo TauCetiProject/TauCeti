@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicTopology.Disk.Annulus
 public import TauCeti.Geometry.Manifold.Morse.Cell.Map
 public import TauCeti.Geometry.Manifold.Morse.Deformation
 public import TauCeti.Topology.Homotopy.RetractionTrack
-import TauCeti.Topology.UnitInterval
+import TauCeti.Topology.UnitInterval.Basic
 
 /-!
 # Annulus deformations of Morse characteristic discs

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Cell.Annulus
 import TauCeti.AlgebraicTopology.Disk.Annulus
-import TauCeti.Topology.UnitInterval
+import TauCeti.Topology.UnitInterval.Basic
 
 /-!
 # Extending a homotopy of small Morse discs to the characteristic maps
