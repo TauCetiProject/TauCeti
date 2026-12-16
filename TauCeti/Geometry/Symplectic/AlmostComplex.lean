@@ -213,6 +213,11 @@ lemma apply_apply (J : AlmostComplexStructure V) (v : V) : J (J v) = -v := by
   have h := LinearMap.congr_fun J.square_neg v
   simpa using h
 
+/-- If `J v = w`, then `J w = -v`. -/
+lemma apply_eq_neg_of_apply_eq (J : AlmostComplexStructure V) {v w : V} (h : J v = w) :
+    J w = -v := by
+  rw [← h, apply_apply]
+
 /-- In the endomorphism ring, an almost complex structure squares to `-1`. -/
 @[simp]
 lemma toLinearMap_mul_self (J : AlmostComplexStructure V) :
