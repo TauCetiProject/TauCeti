@@ -33,9 +33,9 @@ Specialising this gives the basic computations of condensed points:
   (`TauCeti.condensedPointsMvPolynomialPUnitIso`), and points of affine space `Spec R[σ]` form the
   `σ`-fold power of it (`TauCeti.condensedPointsMvPolynomialIso`);
 * the condensed points of a closed subscheme `Spec (B ⧸ I)` form a subobject of those of
-  `Spec B` (`TauCeti.mono_condensedPoints_map_quotientMk_app`). For a family of equations
-  `e : ι → B`, the points of `Spec (B ⧸ (e))` are the equalizer of the two maps from points of
-  `Spec B` to points of affine `ι`-space given by `e` and by `0`
+  `Spec B`, as for any epimorphism of algebras (`TauCeti.mono_condensedPoints_map_app_of_epi`).
+  For a family of equations `e : ι → B`, the points of `Spec (B ⧸ (e))` are the equalizer of the
+  two maps from points of `Spec B` to points of affine `ι`-space given by `e` and by `0`
   (`TauCeti.isLimitCondensedPointsQuotientSpan`). With `B` a polynomial ring this presents the
   points of a closed subscheme of affine space as the zero locus of its equations.
 
@@ -116,12 +116,13 @@ instance preservesLimits_condensedPoints_flip_obj (A : Condensed.{u} (CommAlgCat
     preservesLimits_of_evaluation _ this
   exact preservesLimits_of_reflects_of_preserves _ (sheafToPresheaf _ _)
 
-/-- The condensed points of the closed subscheme `Spec (B ⧸ I)` form a subobject of those of
-`Spec B`. -/
-instance mono_condensedPoints_map_quotientMk_app {B : CommAlgCat.{u + 1} R} (I : Ideal B)
+/-- An epimorphism of algebras `f : B ⟶ C` makes the condensed points of `Spec C` a subobject of
+those of `Spec B`. For `B ⟶ B ⧸ I` this says that the condensed points of the closed subscheme
+`Spec (B ⧸ I)` form a subobject of those of `Spec B`. -/
+instance mono_condensedPoints_map_app_of_epi {B C : CommAlgCat.{u + 1} R} (f : B ⟶ C) [Epi f]
     (A : Condensed.{u} (CommAlgCat.{u + 1} R)) :
-    Mono (((condensedPoints R).map (quotientMk I).op).app A) :=
-  ((condensedPoints R).flip.obj A).map_mono (quotientMk I).op
+    Mono (((condensedPoints R).map f.op).app A) :=
+  ((condensedPoints R).flip.obj A).map_mono f.op
 
 end Definition
 
