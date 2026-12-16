@@ -93,25 +93,28 @@ private lemma mul_swap_apply_of_mem_edgeFinset {S : Finset ι} (M : PerfectMatch
 
 variable {R : Type*} [CommRing R]
 
+/-- The weight `w (σ a) a (σ b) b` of an edge `{a, b}`, for `w` symmetric under exchanging its
+two pairs of indices. With `w = ℰ` it is the `ℰ` part of the covariance `E Δ_{σ a, a} Δ_{σ b, b}`.
+-/
+private def pairWeight (w : ι → ι → ι → ι → R) (hw : ∀ i j k l, w i j k l = w k l i j)
+    (σ : Perm ι) {S : Finset ι} : Sym2 S → R :=
+  Sym2.lift ⟨fun a b ↦ w (σ a) a (σ b) b, fun _ _ ↦ hw _ _ _ _⟩
+
 /-- The `δδ` part of the covariance `E Δ_{σ a, a} Δ_{σ b, b}`, with its sign. -/
 private def deltaWeight (σ : Perm ι) {S : Finset ι} : Sym2 S → R :=
-  Sym2.lift ⟨fun a b ↦ -(if σ a = a ∧ σ b = b then 1 else 0), fun _ _ ↦ by simp only [and_comm]⟩
-
-/-- The `ℰ` part of the covariance `E Δ_{σ a, a} Δ_{σ b, b}`. -/
-private def symmWeight {E : ι → ι → ι → ι → R} (hE : ∀ i j k l, E i j k l = E k l i j)
-    (σ : Perm ι) {S : Finset ι} : Sym2 S → R :=
-  Sym2.lift ⟨fun a b ↦ E (σ a) a (σ b) b, fun _ _ ↦ hE _ _ _ _⟩
+  pairWeight (fun i j k l ↦ -(if i = j ∧ k = l then 1 else 0)) (fun _ _ _ _ ↦ by
+    simp only [and_comm]) σ
 
 /-- For a nonempty set `T` of edges of a perfect matching `M` of `S`, the signed sum over all
 permutations `σ` of the product of the `ℰ` parts on `T` and the `δδ` parts on the other edges
 vanishes: composing `σ` with the transposition of an edge in `T` reverses the sign and keeps the
 rest. -/
-private lemma sum_sign_mul_prod_symmWeight_eq_zero {S : Finset ι} (M : PerfectMatching S)
+private lemma sum_sign_mul_prod_pairWeight_eq_zero {S : Finset ι} (M : PerfectMatching S)
     {E : ι → ι → ι → ι → R} (hEs : ∀ i j k l, E i j k l = E k l i j)
     (hE : ∀ i j k l, E i j k l = E k j i l) (c : ι → R) {T : Finset (Sym2 S)}
     (hT : T ⊆ M.edgeFinset) (hTne : T.Nonempty) :
     ∑ σ : Perm ι, ((Perm.sign σ : ℤ) : R) * ((∏ i ∈ Sᶜ, c i * if σ i = i then 1 else 0) *
-      ((∏ e ∈ T, symmWeight hEs σ e) * ∏ e ∈ M.edgeFinset \ T, deltaWeight σ e)) = 0 := by
+      ((∏ e ∈ T, pairWeight E hEs σ e) * ∏ e ∈ M.edgeFinset \ T, deltaWeight σ e)) = 0 := by
   obtain ⟨e₀, he₀⟩ := hTne
   obtain ⟨a, rfl⟩ := (M.mem_edgeFinset e₀).1 (hT he₀)
   have hab : (a : ι) ≠ M.val a := Subtype.val_injective.ne (M.apply_ne a).symm
@@ -122,31 +125,29 @@ private lemma sum_sign_mul_prod_symmWeight_eq_zero {S : Finset ι} (M : PerfectM
     have hi' : i ∉ S := mem_compl.1 hi
     rw [Perm.mul_apply, swap_apply_of_ne_of_ne (by rintro rfl; exact hi' a.property)
       (by rintro rfl; exact hi' (M.val a).property)]
-  -- Off the edge `{a, M a}`, any weight of the form `w (σ b) b (σ d) d` is unchanged.
+  -- Off the edge `{a, M a}`, every `pairWeight` is unchanged.
   have hoff (w : ι → ι → ι → ι → R) (hw : ∀ i j k l, w i j k l = w k l i j) (σ : Perm ι)
       {e : Sym2 S} (heM : e ∈ M.edgeFinset) (hea : e ≠ s(a, M.val a)) :
-      Sym2.lift ⟨fun b d : S ↦ w ((σ * swap (a : ι) (M.val a)) b) b
-        ((σ * swap (a : ι) (M.val a)) d) d, fun _ _ ↦ hw _ _ _ _⟩ e =
-        Sym2.lift ⟨fun b d : S ↦ w (σ b) b (σ d) d, fun _ _ ↦ hw _ _ _ _⟩ e := by
+      pairWeight w hw (σ * swap (a : ι) (M.val a)) e = pairWeight w hw σ e := by
     induction e using Sym2.ind with
     | _ b d =>
-      simp only [Sym2.lift_mk]
+      simp only [pairWeight, Sym2.lift_mk]
       rw [mul_swap_apply_of_mem_edgeFinset M σ heM hea (Sym2.mem_mk_left b d),
         mul_swap_apply_of_mem_edgeFinset M σ heM hea (Sym2.mem_mk_right b d)]
   have hA (σ : Perm ι) :
-      ∏ e ∈ T, symmWeight hEs (σ * swap (a : ι) (M.val a)) e = ∏ e ∈ T, symmWeight hEs σ e := by
+      ∏ e ∈ T, pairWeight E hEs (σ * swap (a : ι) (M.val a)) e = ∏ e ∈ T, pairWeight E hEs σ e := by
     refine prod_congr rfl fun e he ↦ ?_
     by_cases hea : e = s(a, M.val a)
     · subst hea
-      simp only [symmWeight, Sym2.lift_mk, Perm.mul_apply, swap_apply_left, swap_apply_right]
+      simp only [pairWeight, Sym2.lift_mk, Perm.mul_apply, swap_apply_left, swap_apply_right]
       exact (hE _ _ _ _).symm
     · exact hoff E hEs σ (hT he) hea
   have hD (σ : Perm ι) : ∏ e ∈ M.edgeFinset \ T, deltaWeight (σ * swap (a : ι) (M.val a)) e =
       ∏ e ∈ M.edgeFinset \ T, deltaWeight (R := R) σ e := by
     refine prod_congr rfl fun e he ↦ ?_
     obtain ⟨heM, heT⟩ := mem_sdiff.1 he
-    exact hoff (fun i j k l ↦ -(if i = j ∧ k = l then 1 else 0)) (fun _ _ _ _ ↦ by
-      simp only [and_comm]) σ heM fun h ↦ heT (h ▸ he₀)
+    simp only [deltaWeight]
+    exact hoff _ _ σ heM fun h ↦ heT (h ▸ he₀)
   refine sum_involution (fun σ _ ↦ σ * swap (a : ι) (M.val a)) (fun σ _ ↦ ?_)
     (fun σ _ _ ↦ ?_) (fun _ _ ↦ mem_univ _) (fun σ _ ↦ mul_swap_mul_self _ _ σ)
   · rw [hC, hA, hD, Perm.sign_mul, Perm.sign_swap hab]
@@ -175,19 +176,19 @@ private lemma sum_sign_mul_prod_edgeFinset (S : Finset ι) (M : PerfectMatching 
   -- Split each covariance into its `ℰ` part and its `δδ` part, and expand the product.
   have hw (σ : Perm ι) (e : Sym2 S) :
       Sym2.lift ⟨fun a b : S ↦ K (σ a) a (σ b) b, fun _ _ ↦ hK _ _ _ _⟩ e =
-        symmWeight hEs σ e + deltaWeight σ e := by
+        pairWeight E hEs σ e + deltaWeight σ e := by
     induction e using Sym2.ind with
-    | _ a b => simp [symmWeight, deltaWeight, hKE, sub_eq_add_neg]
+    | _ a b => simp [pairWeight, deltaWeight, hKE, sub_eq_add_neg]
   simp_rw [hw, prod_add, mul_sum]
   rw [sum_comm, sum_eq_single_of_mem ∅ (empty_mem_powerset _) fun T hT hTne ↦
-    sum_sign_mul_prod_symmWeight_eq_zero M hEs hE c (mem_powerset.1 hT)
+    sum_sign_mul_prod_pairWeight_eq_zero M hEs hE c (mem_powerset.1 hT)
       (nonempty_of_ne_empty hTne)]
   -- Only the identity permutation survives when every edge takes its `δδ` part.
   simp only [prod_empty, one_mul, sdiff_empty]
   rw [sum_eq_single (1 : Perm ι)]
   · have h1 (e : Sym2 S) : deltaWeight (R := R) 1 e = -1 := by
       induction e using Sym2.ind with
-      | _ a b => simp [deltaWeight]
+      | _ a b => simp [deltaWeight, pairWeight]
     simp [h1]
   · intro σ _ hσ
     obtain ⟨i, hi⟩ : ∃ i, σ i ≠ i := by
@@ -195,7 +196,7 @@ private lemma sum_sign_mul_prod_edgeFinset (S : Finset ι) (M : PerfectMatching 
       exact hσ (Perm.ext h)
     by_cases hiS : i ∈ S
     · have he : s(⟨i, hiS⟩, M.val ⟨i, hiS⟩) ∈ M.edgeFinset := by simp
-      rw [prod_eq_zero he (by simp [deltaWeight, hi]), mul_zero, mul_zero]
+      rw [prod_eq_zero he (by simp [deltaWeight, pairWeight, hi]), mul_zero, mul_zero]
     · rw [prod_eq_zero (mem_compl.2 hiS) (by simp [hi]), zero_mul, mul_zero]
   · simp
 
