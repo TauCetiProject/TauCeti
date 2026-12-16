@@ -53,6 +53,8 @@ equating it with a derivative value, and covers `u = v`.
   `d ∈ s` satisfies `f v - f u = d * (v - u)`.
 * `TauCeti.eqOn_Iio_of_deriv_eq`: two functions differentiable on `(-∞, a)` with equal derivatives
   there and a common limit at `a⁻` coincide on `(-∞, a)`.
+* `TauCeti.exists_abs_deriv_le_of_abs_le`: a function bounded by `C` at both endpoints of
+  `[p, q]` has a derivative bounded by `2 C / (q - p)` somewhere in `(p, q)`.
 
 ## The mean value theorem for second differences
 
@@ -272,5 +274,17 @@ theorem eqOn_Iio_of_deriv_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ
     simpa using tendsto_nhds_unique h hfL
   intro t ht
   simpa [hC0] using hC ht
+
+/-- **A derivative bound from endpoint values.** If `f` is continuous on `[p, q]`, `p < q`, has
+derivative `f'` on `(p, q)`, and `|f p| ≤ C` and `|f q| ≤ C`, then `|f' ξ| ≤ 2 C / (q - p)` at
+some `ξ ∈ (p, q)`. -/
+theorem exists_abs_deriv_le_of_abs_le {f f' : ℝ → ℝ} {p q C : ℝ} (hpq : p < q)
+    (hf : ContinuousOn f (Icc p q)) (hf' : ∀ y ∈ Ioo p q, HasDerivAt f (f' y) y)
+    (hp : |f p| ≤ C) (hq : |f q| ≤ C) : ∃ ξ ∈ Ioo p q, |f' ξ| ≤ 2 * C / (q - p) := by
+  obtain ⟨ξ, hξ, hξeq⟩ := exists_hasDerivAt_eq_slope f f' hpq hf hf'
+  refine ⟨ξ, hξ, ?_⟩
+  rw [hξeq, abs_div, abs_of_pos (sub_pos.2 hpq)]
+  gcongr
+  linarith [abs_sub (f q) (f p)]
 
 end TauCeti

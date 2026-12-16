@@ -71,6 +71,8 @@ automorphism `A` multiplies the transform by `|det A|⁻¹`.
   inverse Fourier transform.
 * `TauCeti.fourier_fourierChar_smul`: modulation by the character `𝐞 ⟪·, c⟫` translates the
   Fourier transform by `c`.
+* `TauCeti.fourierInv_fourierChar_smul`: modulation by `𝐞 ⟪·, c⟫` translates the inverse
+  Fourier transform by `-c`.
 * `TauCeti.fourier_smul_const`: the Fourier transform of `f · • v` is `𝓕 f · • v`, and
   `TauCeti.fourier_sum_smul_const` its form for finite sums of integrable functions.
 * `Real.conj_fourier_apply`: conjugating the Fourier transform of a scalar function reflects
@@ -402,6 +404,13 @@ theorem fourier_fourierChar_smul (f : E → F) (c ζ : E) :
     𝓕 (fun y ↦ 𝐞 ⟪y, c⟫ • f y) ζ = 𝓕 f (ζ - c) :=
   -- On functions, `𝓕` is the Fourier integral for the pairing `innerₗ E`.
   congrFun (VectorFourier.fourierIntegral_char_smul 𝐞 volume (innerₗ E) f c) ζ
+
+/-- **Modulation and the inverse transform**: multiplying a function by the character `𝐞 ⟪·, c⟫`
+translates its inverse Fourier transform by `-c`, `𝓕⁻ (𝐞 ⟪·, c⟫ • f) x = 𝓕⁻ f (x + c)`. -/
+theorem fourierInv_fourierChar_smul (f : E → F) (c x : E) :
+    𝓕⁻ (fun ξ ↦ 𝐞 ⟪ξ, c⟫ • f ξ) x = 𝓕⁻ f (x + c) := by
+  rw [Real.fourierInv_eq_fourier_neg, fourier_fourierChar_smul, Real.fourierInv_eq_fourier_neg,
+    neg_add']
 
 /-- The Fourier transform of a scalar function times a constant vector:
 `𝓕 (f · • v) w = 𝓕 f w • v`. -/

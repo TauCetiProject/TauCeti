@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.LambdaRing
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Monomial
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Plethysm.Monomial
 import TauCeti.Algebra.MvPolynomial.Map
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.Monomial
 
 /-!
 # Plethysm of symmetric functions in finite alphabets
@@ -31,6 +32,11 @@ monomial coordinates of `f` are nonnegative too, so are the coefficients of this
 plethysm preserves monomial positivity: `f[g]` has nonnegative monomial coordinates whenever `f`
 and `g` have.
 
+For `g = hₘ` the monomials of degree `m` each occur once, so `hₙ[hₘ]` is, in `d` variables, `hₙ`
+evaluated at the monomials of degree `m` in `x₀, …, x_(d-1)`. Its monomial coordinate at `m_γ`
+is therefore the number of multisets of `n` multisets of `m` letters in which each letter `i`
+occurs `γᵢ` times in total.
+
 ## Main results
 
 * `TauCeti.SymmetricFunction.specialization_plethysm`: the specialization of `f[g]` to `d`
@@ -40,6 +46,10 @@ and `g` have.
   plethysm `f[P]` by monomials with `P` the specialization of `g`.
 * `TauCeti.SymmetricFunction.monomialBasis_repr_plethysm_nonneg`: if `f` and `g` have nonnegative
   monomial coordinates, then so has `f[g]`.
+* `TauCeti.SymmetricFunction.specialization_plethysm_stableHsymm_of_stableHsymm`: `hₙ[hₘ]` in `d`
+  variables is `hₙ` at the monomials of degree `m`.
+* `TauCeti.SymmetricFunction.monomialBasis_repr_plethysm_stableHsymm_of_stableHsymm`: the monomial
+  coordinates of `hₙ[hₘ]` count multisets of `n` multisets of `m` letters.
 
 ## References
 
@@ -101,6 +111,35 @@ theorem monomialBasis_repr_plethysm_nonneg {f g : SymmetricFunction ℤ}
     simp_rw [map_monomial, map_one]
   rw [h]
   exact mem_range_map_natCast_iff.1 ⟨_, rfl⟩
+
+/-- **`hₙ[hₘ]` in finite alphabets**: the specialization of `hₙ[hₘ]` to `d` variables is `hₙ`
+evaluated at the monomials of degree `m` in `x₀, …, x_(d-1)`, each once, indexed by the multisets
+of `m` letters. -/
+theorem specialization_plethysm_stableHsymm_of_stableHsymm (d m n : ℕ) :
+    specialization ℤ d (plethysm ℤ symmetricFunction (DirectSum.of _ m (stableHsymm ℤ m))
+        (DirectSum.of _ n (stableHsymm ℤ n))) =
+      aeval (fun s : Sym (Fin d) m => ((s : Multiset (Fin d)).map X).prod)
+        (hsymm (Sym (Fin d) m) ℤ n) := by
+  -- the alphabet of `hₘ` in `d` variables consists of the monomials of degree `m`, each once
+  rw [specialization_plethysm, specialization_of, coe_stableSymmetricProj_stableHsymm,
+    hsymm.eq_1 (Fin d), plethysm_sum_of_stableHsymm_of_isLine _ fun s => ?_]
+  · simp only [Sym.val_eq_coe]
+  · rw [prod_map_X_eq_monomial]
+    exact isLine_mvPolynomial_monomial_one _
+
+/-- **The monomial coordinates of `hₙ[hₘ]` count multisets of multisets**: for a partition `γ` of
+any size and any `d` at least its number of parts, the coordinate of `hₙ[hₘ]` at `m_γ` is the number
+of multisets of `n` multisets of `m` letters from `Fin d` in which each letter `i` occurs `γᵢ`
+times in total. In particular it is zero unless `γ` is a partition of `m * n`. -/
+theorem monomialBasis_repr_plethysm_stableHsymm_of_stableHsymm (m n : ℕ) {k : ℕ}
+    (γ : k.Partition) {d : ℕ} (hd : γ.parts.card ≤ d) :
+    (monomialBasis ℤ).repr (plethysm ℤ symmetricFunction (DirectSum.of _ m (stableHsymm ℤ m))
+        (DirectSum.of _ n (stableHsymm ℤ n))) ⟨k, γ⟩ =
+      Nat.card {t : Sym (Sym (Fin d) m) n //
+        Multiset.toFinsupp ((t : Multiset (Sym (Fin d) m)).bind (↑)) =
+          rowLenWeight d (YoungDiagram.ofPartition γ)} := by
+  rw [monomialBasis_repr_eq_coeff_specialization _ ⟨k, γ⟩ hd,
+    specialization_plethysm_stableHsymm_of_stableHsymm, coeff_aeval_hsymm_prod_map_X]
 
 end SymmetricFunction
 
