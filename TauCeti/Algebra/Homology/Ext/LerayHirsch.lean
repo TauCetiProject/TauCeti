@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.Ext.FiniteLerayHirsch
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Products
 public import TauCeti.Logic.Function.BijectiveUpTo
+import TauCeti.Algebra.DirectSum.Exact
 import TauCeti.Algebra.Homology.Ext.Basic
 import TauCeti.Algebra.Homology.Ext.Coproduct
 import TauCeti.CategoryTheory.Abelian.Devissage
@@ -328,12 +329,8 @@ omit [DecidableEq I] in
 /-- Exactness of `Ext(S.X₃, -) ⟶ Ext(S.X₂, -) ⟶ Ext(S.X₁, -)` on the summands of total degree
 `n`. -/
 private lemma exact_degPrecomp_degPrecomp {S : ShortComplex C} (hS : S.ShortExact) (n : ℕ) :
-    Function.Exact (lerayHirschDegPrecomp (L := L) d S.g n) (lerayHirschDegPrecomp d S.f n) := by
-  intro y
-  rw [lerayHirschDegPrecomp_eq_zero_iff, mem_range_lerayHirschDegPrecomp_iff]
-  refine ⟨fun hy p ↦ Ext.contravariant_sequence_exact₂ hS L (y p) (hy p), fun h p ↦ ?_⟩
-  obtain ⟨x, hx⟩ := h p
-  rw [← hx, Ext.mk₀_comp_mk₀_assoc, S.zero, Ext.mk₀_zero, Ext.zero_comp]
+    Function.Exact (lerayHirschDegPrecomp (L := L) d S.g n) (lerayHirschDegPrecomp d S.f n) :=
+  DirectSum.exact_map_iff.mpr fun p ↦ TauCeti.exact_precomp hS L p.val.snd
 
 /-- Exactness of the long exact sequence at `Ext(S.X₁, -)`, on the summands of total degree `n`. -/
 private lemma exact_degPrecomp_degConnecting {S : ShortComplex C} (hS : S.ShortExact) (n : ℕ) :
