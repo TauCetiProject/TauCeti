@@ -22,7 +22,7 @@ import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.LinearAlgebra.ExtendByZero
-import TauCeti.MeasureTheory.Constructions.Pi.FinsetSplitAt
+import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
 # Calculus on affine coordinate planes

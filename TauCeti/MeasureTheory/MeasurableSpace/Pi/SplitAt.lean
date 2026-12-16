@@ -8,6 +8,8 @@ module
 public import Mathlib.MeasureTheory.MeasurableSpace.Embedding
 public import TauCeti.Data.Finset.SubtypeNe
 
+import TauCeti.MeasureTheory.MeasurableSpace.Embedding
+
 /-!
 # Splitting coordinates of measurable products
 
@@ -93,12 +95,9 @@ variable {α}
 theorem piFinsetSplitAt_apply (x : ∀ j : s, α j) :
     piFinsetSplitAt hi α x =
       (x ⟨i, hi⟩, fun j : s.erase i ↦ x ⟨j, Finset.mem_of_mem_erase j.property⟩) := by
-  rw [piFinsetSplitAt, coe_trans, Function.comp_apply, piSplitAt_apply, prodCongr, coe_mk,
-    Equiv.prodCongr_apply, Prod.map_apply, coe_toEquiv, refl_apply, coe_toEquiv,
-    coe_piCongrLeft]
-  refine Prod.ext rfl (funext fun j ↦ ?_)
+  refine Prod.ext (by simp [piFinsetSplitAt]) (funext fun j ↦ ?_)
   -- `piCongrLeft` reads the coordinate `j` at its preimage, up to a cast along `e (e.symm j) = j`.
-  exact (Equiv.piCongrLeft_apply_eq_cast _ j).trans (cast_eq _ _)
+  simp [piFinsetSplitAt, coe_piCongrLeft, Equiv.piCongrLeft_apply_eq_cast]
 
 /-- Reconstructing an assignment from its split recovers the coordinate `i`. -/
 @[simp]
