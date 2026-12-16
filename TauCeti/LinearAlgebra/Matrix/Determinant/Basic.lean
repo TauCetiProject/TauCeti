@@ -56,10 +56,10 @@ changes the system matrix to `σ.mapMatrix G * A * G⁻¹`. Its determinant is m
   `v` is `u₀ v₁ - u₁ v₀`.
 * `Matrix.mulVec_area_fin_two`: a `2 × 2` matrix scales the area form `x₀ y₁ - x₁ y₀` by its
   determinant.
-* `Matrix.det_eq_det_of_col_zero_eq_one`: a square matrix whose first column is constant `1` has
-  the determinant of its consecutive row differences on the remaining columns.
 * `Matrix.det_succ_eq_mul_det_submatrix_of_column_zero`: a square matrix whose first column is
   zero below the first row has determinant `M 0 0` times the determinant of its lower-right minor.
+* `Matrix.det_eq_det_of_col_zero_eq_one`: a square matrix whose first column is constant `1` has
+  the determinant of its consecutive row differences on the remaining columns.
 * `Matrix.det_of_sum_rows`: the determinant of a matrix whose rows are sums over finite sets is the
   sum, over the choices of one summand in each row, of the determinants of the resulting matrices.
 * `Matrix.det_submatrix_ne_zero_of_map`: a minor whose image under a ring homomorphism is nonzero
@@ -153,6 +153,14 @@ theorem mulVec_area_fin_two (g : Matrix (Fin 2) (Fin 2) R) (x y : Fin 2 → R) :
   simp only [mulVec, dotProduct, Fin.sum_univ_two, det_fin_two]
   ring
 
+/-- If the column `0` of `M` is zero below the row `0`, then the determinant of `M` is `M 0 0`
+times the determinant of the minor `M.submatrix Fin.succ Fin.succ`. -/
+theorem det_succ_eq_mul_det_submatrix_of_column_zero (M : Matrix (Fin (n + 1)) (Fin (n + 1)) R)
+    (hcol : ∀ i : Fin n, M i.succ 0 = 0) :
+    M.det = M 0 0 * (M.submatrix Fin.succ Fin.succ).det := by
+  rw [det_succ_column_zero, Fin.sum_univ_succ]
+  simp [hcol, Fin.succAbove_zero]
+
 /-- **Expanding along a constant column `1`.** If the first column of a square matrix `N` is
 constant equal to `1`, then `det N` is the determinant of the matrix of consecutive row
 differences `N (i + 1) (j + 1) - N i (j + 1)` of the remaining columns.
@@ -166,14 +174,6 @@ theorem det_eq_det_of_col_zero_eq_one (N : Matrix (Fin (n + 1)) (Fin (n + 1)) R)
     (B := of (Fin.cons (N 0) fun i => N i.succ - N i.castSucc)) (fun _ => 1) (fun _ => rfl)
     (fun _ _ => by simp), det_succ_column_zero, Fin.sum_univ_succ]
   simp [hN, submatrix]
-
-/-- If the column `0` of `M` is zero below the row `0`, then the determinant of `M` is `M 0 0`
-times the determinant of the minor `M.submatrix Fin.succ Fin.succ`. -/
-theorem det_succ_eq_mul_det_submatrix_of_column_zero (M : Matrix (Fin (n + 1)) (Fin (n + 1)) R)
-    (hcol : ∀ i : Fin n, M i.succ 0 = 0) :
-    M.det = M 0 0 * (M.submatrix Fin.succ Fin.succ).det := by
-  rw [det_succ_column_zero, Fin.sum_univ_succ]
-  simp [hcol, Fin.succAbove_zero]
 
 end Matrix
 
