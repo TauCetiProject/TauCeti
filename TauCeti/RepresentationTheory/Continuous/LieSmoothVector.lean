@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Continuous.Basic
 public import TauCeti.Geometry.Lie.Exponential.Derivative.Basic
-public import TauCeti.RepresentationTheory.Continuous.Infinitesimal
+public import TauCeti.RepresentationTheory.Continuous.Infinitesimal.Basic
 import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import TauCeti.Geometry.Lie.InvariantVectorField.Basic
 import TauCeti.Geometry.Manifold.VectorField.Regularity

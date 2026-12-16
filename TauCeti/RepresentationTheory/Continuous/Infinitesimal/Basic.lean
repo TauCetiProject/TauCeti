@@ -28,6 +28,7 @@ is not differentiable at `0`.
 
 * `ContRepresentation.infinitesimal_eq_of_hasDerivAt`: a derivative of the orbit at `0` is the
   value of the infinitesimal operator.
+* `ContRepresentation.infinitesimal_neg`: compatibility with negation, for every vector.
 * `ContRepresentation.infinitesimal_add`, `ContRepresentation.infinitesimal_sub`,
   `ContRepresentation.infinitesimal_smul`: linearity on the vectors with differentiable orbit.
 
@@ -71,6 +72,12 @@ theorem hasDerivAt_infinitesimal (h : DifferentiableAt ℝ (fun s ↦ π (γ s) 
 theorem infinitesimal_zero (π : ContRepresentation R G V) (γ : ℝ → G) :
     π.infinitesimal γ 0 = 0 := by
   simp [infinitesimal_def]
+
+/-- The infinitesimal operator commutes with negation. -/
+@[simp]
+theorem infinitesimal_neg (π : ContRepresentation R G V) (γ : ℝ → G) (v : V) :
+    π.infinitesimal γ (-v) = -π.infinitesimal γ v := by
+  simp only [infinitesimal_def, map_neg, deriv.fun_neg]
 
 /-- The infinitesimal operator is additive on vectors with differentiable orbits. -/
 theorem infinitesimal_add (hv : DifferentiableAt ℝ (fun s ↦ π (γ s) v) 0)

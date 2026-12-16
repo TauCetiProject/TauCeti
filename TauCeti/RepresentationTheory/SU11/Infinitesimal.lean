@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Continuous.Infinitesimal
+public import TauCeti.RepresentationTheory.Continuous.Infinitesimal.Basic
 public import TauCeti.RepresentationTheory.SU11.ImaginaryAngle
 public import TauCeti.RepresentationTheory.SU11.PrincipalSeries
 import TauCeti.Analysis.Calculus.ContinuousMap.Basic
-import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.SpecialFunctions.SU11.BoostMatrixElement.Recurrences
 import TauCeti.RepresentationTheory.SU11.MatrixElement
 
@@ -24,8 +23,8 @@ on them the derivatives `A₁`, `A₂`, `A₃` at the identity along the three o
 `J₊ e_m = (m - τ) e_{m+1}` and `J₋ e_m = -(m + τ) e_{m-1}`, while `J₃ = -i A₃` is
 multiplication by `m`, and the Casimir operator `A₁² + A₂² - A₃²` is the scalar `τ(τ + 1)`.
 
-On the boost `b_t`, the function `T(b_t) e_m` is a product of complex powers of
-`u = cosh(t/2) + sinh(t/2) e^{iθ}` and `conj u`, whose derivative in `t` is
+On the boost `b_t`, the function `T(b_t) e_m` is `e^{inθ} (conj u)^{τ + m} u^{τ - m}` with
+`u = cosh(t/2) + sinh(t/2) e^{iθ}`, whose derivative in `t` is
 `½ (τ - m) T(b_t) e_{m+1} + ½ (τ + m) T(b_t) e_{m-1}` at every point of the circle. The right side
 is continuous in `t` for the uniform norm, so this is the derivative in the uniform norm, hence in
 `L²`. The boosts `boostY` are the conjugates of `boost` by a quarter turn, which multiplies
@@ -70,17 +69,6 @@ local instance : Fact (0 < 2 * π) := ⟨Real.two_pi_pos⟩
 local notation "𝐞" => AddCircle.fourierLp (T := 2 * π) 2
 
 /-! ### The boosts -/
-
-/-- The boost `b_t` on the character `e^{inθ}` is the integrand of the boost matrix elements with
-second index `-m`, `m = n - e/2`. -/
-private theorem principalAction_boost_fourier_eq_boostIntegrand (τ : ℂ) (e : Fin 2) (n : ℤ)
-    (t x : ℝ) :
-    principalAction τ e (boost t) (AddCircle.fourier n) (x : 𝕋) =
-      boostIntegrand τ (-(n - (e : ℕ) / 2)) n t x := by
-  rw [principalAction_boost_fourier, circleDenominator_boost_fourier, conj_boostFactor,
-    boostIntegrand_def, AddCircle.fourier_coe_two_pi]
-  push_cast
-  ring_nf
 
 /-- **The boosts on characters are differentiable in `L²`.** With `m = n - e/2`, the orbit of
 `e_m = e^{inθ}` along the boosts has the derivative

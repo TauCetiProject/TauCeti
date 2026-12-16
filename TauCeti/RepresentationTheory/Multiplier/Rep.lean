@@ -49,8 +49,9 @@ the unitarity condition it realizes the formula and is unitary (`TauCeti.multipl
 * `TauCeti.multiplierRep_unique`: uniqueness of the `Lᵖ` realization.
 * `TauCeti.exists_multiplierRepresentation`: existence of the `Lᵖ` realization when the
   operators map `Lᵖ` into itself, along an action that preserves the null sets.
-* `TauCeti.apply_toLp_eq_toLp_continuousMultiplierRepresentation`: on a compact space, an `Lᵖ`
-  realization restricts to the multiplier representation on continuous functions.
+* `TauCeti.apply_toLp_eq_toLp_continuousMultiplierRepresentation`: on a compact space,
+  `ContinuousMap.toLp` intertwines an `Lᵖ` realization with the multiplier representation on
+  continuous functions, at every element whose inverse action preserves the null sets.
 * `TauCeti.exists_isUnitary_multiplierAction_iff`: the unitarity criterion `|α|² = ρ`.
 * `TauCeti.multiplierRep_spec`: under that criterion, `multiplierRep μ α` realizes the formula and
   is unitary.
@@ -93,25 +94,33 @@ theorem multiplierRep_unique {U V : ContRepresentation 𝕜 G (Lp 𝕜 p μ)}
     (hV : ∀ g f, (V g f : X → 𝕜) =ᵐ[μ] multiplierAction α g f) : U = V :=
   DFunLike.ext _ _ fun g ↦ ContinuousLinearMap.ext fun f ↦ Lp.ext ((hU g f).trans (hV g f).symm)
 
+end Realization
+
+section ContinuousFunctions
+
+variable [NormedCommRing 𝕜] {p : ℝ≥0∞} [Fact (1 ≤ p)] {μ : Measure X} {α : G → X → 𝕜}
+
 /-- **The `Lᵖ` realization on continuous functions.** On a compact space with a finite measure,
-a representation on `Lᵖ(μ)` that agrees almost everywhere with the multiplier formula acts on the
-classes of continuous functions as `TauCeti.continuousMultiplierRepresentation`. -/
+let `g` be an element whose inverse action preserves the null sets. An operator `U g` on `Lᵖ(μ)`
+that agrees almost everywhere with the multiplier formula at `g` acts on the classes of continuous
+functions as `TauCeti.continuousMultiplierRepresentation`, that is, `ContinuousMap.toLp`
+intertwines the two actions of `g`. -/
 theorem apply_toLp_eq_toLp_continuousMultiplierRepresentation [TopologicalSpace X]
     [CompactSpace X] [BorelSpace X] [SecondCountableTopologyEither X 𝕜]
     [ContinuousConstSMul G X] [IsFiniteMeasure μ] (hα : IsMultiplierCocycle α)
-    (hαc : ∀ g, Continuous (α g)) {U : ContRepresentation 𝕜 G (Lp 𝕜 p μ)}
-    (hU : ∀ g f, (U g f : X → 𝕜) =ᵐ[μ] multiplierAction α g f) {g : G}
+    (hαc : ∀ g, Continuous (α g)) {U : ContRepresentation 𝕜 G (Lp 𝕜 p μ)} {g : G}
+    (hU : ∀ f, (U g f : X → 𝕜) =ᵐ[μ] multiplierAction α g f)
     (hg : Tendsto (fun x : X ↦ g⁻¹ • x) (ae μ) (ae μ)) (k : C(X, 𝕜)) :
     U g (ContinuousMap.toLp p μ 𝕜 k) =
       ContinuousMap.toLp p μ 𝕜 (continuousMultiplierRepresentation hα hαc g k) := by
   refine Lp.ext ?_
-  filter_upwards [hU g (ContinuousMap.toLp p μ 𝕜 k),
+  filter_upwards [hU (ContinuousMap.toLp p μ 𝕜 k),
     ContinuousMap.coeFn_toLp (p := p) (𝕜 := 𝕜) μ (continuousMultiplierRepresentation hα hαc g k),
     hg.eventually (ContinuousMap.coeFn_toLp (p := p) (𝕜 := 𝕜) μ k)] with x h₁ h₂ h₃
   rw [h₁, h₂, continuousMultiplierRepresentation_apply, multiplierAction_apply,
     multiplierAction_apply, h₃]
 
-end Realization
+end ContinuousFunctions
 
 /-- The multiplier action preserves a.e. strong measurability if `α g` is a.e.-measurable
 and translation by `g⁻¹` is quasi-measure-preserving. -/

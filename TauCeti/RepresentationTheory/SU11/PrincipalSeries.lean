@@ -149,7 +149,7 @@ theorem exists_principalSeries (τ : ℂ) (e : Fin 2) :
   have hk (k : C(𝕋, ℂ)) (g : SU11) : U g (ContinuousMap.toLp 2 haarAddCircle ℂ k) =
       ContinuousMap.toLp 2 haarAddCircle ℂ (continuousMultiplierRepresentation hα hαc g k) :=
     apply_toLp_eq_toLp_continuousMultiplierRepresentation hα hαc
-      (fun g f ↦ by rw [← principalAction_eq_multiplierAction]; exact hU g f)
+      (fun f ↦ by rw [← principalAction_eq_multiplierAction]; exact hU g f)
       (isQuasiInvariantWith_haarAddCircle.quasiMeasurePreserving_smul g⁻¹).tendsto_ae k
   have horbit (k : C(𝕋, ℂ)) :
       Continuous fun g ↦ U g (ContinuousMap.toLp 2 haarAddCircle ℂ k) := by
@@ -222,7 +222,7 @@ theorem principalSeries_toLp (τ : ℂ) (e : Fin 2) (g : SU11) (k : C(𝕋, ℂ)
         (continuousMultiplierRepresentation (isMultiplierCocycle_principalMultiplier τ e)
           (continuous_principalMultiplier τ e) g k) :=
   apply_toLp_eq_toLp_continuousMultiplierRepresentation _ _
-    (fun g f ↦ by rw [← principalAction_eq_multiplierAction]; exact principalSeries_ae_eq τ e g f)
+    (fun f ↦ by rw [← principalAction_eq_multiplierAction]; exact principalSeries_ae_eq τ e g f)
     (isQuasiInvariantWith_haarAddCircle.quasiMeasurePreserving_smul g⁻¹).tendsto_ae k
 
 /-- **Uniqueness of the realization.** A representation on `L²` that agrees almost everywhere
