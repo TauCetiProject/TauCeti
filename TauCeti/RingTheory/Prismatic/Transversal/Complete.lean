@@ -130,9 +130,8 @@ theorem iInf_Ir_sup_span_natCast :
     exact Submodule.smul_mono le_rfl hKg h
   have hbot : LinearMap.ker g = ⊥ := by
     have : Subsingleton (LinearMap.ker g) := hK.subsingleton_of_smul_top_eq_top (P.fg_ideal) <|
-      Submodule.map_injective_of_injective (LinearMap.ker g).injective_subtype <| by
-        rw [Submodule.map_smul'', Submodule.map_subtype_top]
-        exact le_antisymm Submodule.smul_le_right hle
+      top_unique fun z _ => (Submodule.mem_smul_top_iff P.ideal (LinearMap.ker g) z).mpr
+        (hle z.property)
     exact Submodule.eq_bot_of_subsingleton
   have hx' := (hmem x).mpr hx
   rwa [hbot, Submodule.mem_bot, Submodule.Quotient.mk_eq_zero] at hx'
@@ -144,7 +143,7 @@ theorem isCompleteFiltration_Ir : IsCompleteFiltration (Ir (frobenius p B) P.ide
   have hφ := isFrobeniusLift_frobenius p B
   refine P.isDerivedComplete.isCompleteFiltration_of_le_pow
     ((Submodule.fg_span_singleton _).sup P.fg_ideal) (mem_sup_left (mem_span_singleton_self _))
-    hP.isLeftRegular_natCast (Ir_antitone _ _) (fg_Ir _ P.fg_ideal) (Ir_le_span_sup_pow _ hφ)
+    (Ir_antitone _ _) (fg_Ir _ P.fg_ideal) (Ir_le_span_sup_pow _ hφ)
     (fun r => sup_le (le_sup_right.trans le_radical) (le_radical_Ir_sup_span _ hφ r))
     (fun r => ?_) hP.iInf_Ir_sup_span_natCast
   rw [map_natCast]
@@ -161,20 +160,20 @@ theorem isCompleteFiltration_map_Ir :
     (hφ.map_le_sup_span_natCast _).trans (sup_le le_rfl le_sup_left)
   refine P.isDerivedComplete.isCompleteFiltration_of_le_pow
     ((Submodule.fg_span_singleton _).sup P.fg_ideal) (mem_sup_left (mem_span_singleton_self _))
-    hP.isLeftRegular_natCast (fun _ _ h => map_mono (Ir_antitone _ _ h))
+    (fun _ _ h => map_mono (Ir_antitone _ _ h))
     (fun r => (fg_Ir _ P.fg_ideal r).map _)
     (fun r => (map_mono (Ir_le_span_sup_pow _ hφ r)).trans ?_) (fun r => ?_) (fun r => ?_)
     (le_antisymm ((iInf_mono fun r => sup_le (hφ.map_le_sup_span_natCast _) le_sup_right).trans_eq
       hP.iInf_Ir_sup_span_natCast) (le_iInf fun _ => le_sup_right))
   · rw [Ideal.map_pow]
     exact pow_le_pow_left hJ r
-  · -- `I_r` lies in the radical of `φ(I_r) B + (p)`, since `u ^ p ≡ φ(u)` modulo `p`.
+  · -- `I_r` lies in the radical of `φ(I_r) B + (p)`, as a radical ideal containing `p` reflects
+    -- membership along `φ`.
     refine (sup_le (le_sup_right.trans le_radical) (le_radical_Ir_sup_span _ hφ r)).trans
-      (radical_le_radical_iff.mpr (sup_le (fun u hu => ⟨p, ?_⟩) (le_sup_right.trans le_radical)))
-    have h := mem_map_of_mem (frobenius p B) hu
-    rw [frobenius_apply] at h
-    simpa using sub_mem (mem_sup_left h) (mem_sup_right (mul_mem_right _ _
-      (mem_span_singleton_self _)) : (p : B) * delta p u ∈ _ ⊔ span {(p : B)})
+      (radical_le_radical_iff.mpr (sup_le (fun u hu => ?_) (le_sup_right.trans le_radical)))
+    exact (frobenius_mem_iff_of_natCast_mem (radical_isRadical _)
+      (le_radical (mem_sup_right (mem_span_singleton_self _)))).mp
+      (le_radical (mem_sup_left (mem_map_of_mem (frobenius p B) hu)))
   · rw [map_natCast]
     exact hP.isLeftRegular_natCast_quotient_map_Ir r
 
