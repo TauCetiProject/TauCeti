@@ -34,6 +34,16 @@ public section
 
 namespace LinearMap
 
+open scoped ComplexOrder in
+/-- A sesquilinear form whose diagonal is strictly positive away from zero at a
+complex embedding has nonnegative diagonal at that embedding. -/
+theorem embedding_nonneg_of_pos {E V : Type*} [CommSemiring E] [StarRing E]
+    [AddCommMonoid V] [Module E V] (h : V →ₗ⋆[E] V →ₗ[E] E) (σ : E →+* ℂ)
+    (hp : ∀ x : V, x ≠ 0 → 0 < σ (h x x)) (x : V) : 0 ≤ σ (h x x) := by
+  by_cases hx : x = 0
+  · simp [hx]
+  exact (hp x hx).le
+
 variable {V : Type*} [AddCommMonoid V] [Module ℂ V]
 
 /-- **A sesquilinear form over `ℂ` is Hermitian exactly when its diagonal is real**:

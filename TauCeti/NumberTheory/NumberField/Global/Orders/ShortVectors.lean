@@ -11,9 +11,10 @@ public import TauCeti.NumberTheory.NumberField.Global.Orders.Basic
 /-!
 # Index bounds for spans over number-field orders
 
-Multiplying a rational basis of the field by a field basis of the ambient space gives a
-rational basis of that space. When the products lie in a positive definite integral lattice,
-Hadamard's inequality bounds the relative index of the order span in terms of their lengths.
+Choose a rational basis of the field contained in the order. Its products with a field basis
+of the ambient space form a rational basis of that space. When the products lie in a positive
+definite integral lattice, Hadamard's inequality bounds the relative index of the order span
+in terms of their lengths.
 -/
 
 public section

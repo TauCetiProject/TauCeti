@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.Trace
 public import TauCeti.NumberTheory.NumberField.Global.Orders.Discriminant
 public import TauCeti.NumberTheory.NumberField.Global.Orders.ShortVectors
+import TauCeti.LinearAlgebra.SesquilinearForm.Complex
 import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.ToQuadraticForm
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Trace
 
