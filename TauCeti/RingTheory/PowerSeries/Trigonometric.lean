@@ -106,6 +106,7 @@ theorem derivative_cos : d⁄dX (cos A) = -sin A := by
     simp [parity_simps, hk, pow_succ, ← map_neg, neg_div]
 
 /-- **The Pythagorean identity.** `sin² + cos² = 1` in `A⟦X⟧`. -/
+@[simp]
 theorem sin_sq_add_cos_sq : sin A ^ 2 + cos A ^ 2 = 1 := by
   have : HasUniqueDiv A := .of_module_rat A
   refine derivative.ext ?_ (by simp)
@@ -113,6 +114,7 @@ theorem sin_sq_add_cos_sq : sin A ^ 2 + cos A ^ 2 = 1 := by
   ring
 
 /-- **The Pythagorean identity.** `cos² + sin² = 1` in `A⟦X⟧`. -/
+@[simp]
 theorem cos_sq_add_sin_sq : cos A ^ 2 + sin A ^ 2 = 1 := by
   rw [add_comm, sin_sq_add_cos_sq]
 

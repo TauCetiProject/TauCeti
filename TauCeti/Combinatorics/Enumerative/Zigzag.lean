@@ -303,23 +303,6 @@ theorem two_mul_zigzag_succ {n : ℕ} (hn : n ≠ 0) :
     hurwitzMul_def, nsmul_eq_mul] at h
   exact_mod_cast (two_mul _).trans (h.trans (sum_congr rfl fun _ _ => (mul_assoc _ _ _).symm))
 
-/-! ### Cosine and hyperbolic cosine as exponential generating functions -/
-
-/-- The cosine series is the exponential generating function of `1, 0, -1, 0, 1, 0, …`. -/
-theorem cos_eq_egf {A : Type*} [Ring A] [Algebra ℚ A] :
-    cos A = egf fun n => if Even n then ((-1) ^ (n / 2) : A) else 0 := by
-  ext n
-  by_cases hn : Even n <;> simp [hn, div_eq_mul_inv, mul_comm]
-
-/-- The series `exp X + exp (-X)`, twice the hyperbolic cosine, is the exponential generating
-function of `2, 0, 2, 0, …`. -/
-theorem exp_add_rescale_neg_one_exp_eq_egf {A : Type*} [CommRing A] [Algebra ℚ A] :
-    exp A + rescale (-1) (exp A) = egf fun n => if Even n then (2 : A) else 0 := by
-  ext n
-  rcases Nat.even_or_odd n with hn | hn
-  · simp [coeff_rescale, hn.neg_one_pow, hn, ← two_mul, mul_comm]
-  · simp [coeff_rescale, hn.neg_one_pow, ← Nat.not_odd_iff_even, hn]
-
 /-! ### The signed Euler numbers -/
 
 /-- The signed Euler numbers `𝐄ₙ` of DLMF §24.2(ii), with
