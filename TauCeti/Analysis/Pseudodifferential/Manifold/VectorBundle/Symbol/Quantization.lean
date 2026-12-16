@@ -116,6 +116,10 @@ Neumann series.
   in a chart and trivializations are linear in the symbol.
 * `TauCeti.apply_smul_covector_of_mem_sectionHomogeneousCotangentSymbols`: a smooth homogeneous
   symbol of degree `m` satisfies `s(x, c ξ) = c ^ m s(x, ξ)` for `c > 0`.
+* `TauCeti.apply_zero_of_mem_sectionHomogeneousCotangentSymbols`: a smooth homogeneous symbol
+  vanishes at the zero covector.
+* `TauCeti.comp_mem_sectionHomogeneousCotangentSymbols`: the fibrewise composite of smooth
+  homogeneous symbols of degrees `m` and `m'` is one of degree `m + m'`.
 * `TauCeti.exists_contDiffOn_frameMatrix`: in a chart, a smooth homogeneous symbol is read in a
   pair of frames by a smooth family of matrices.
 * `TauCeti.exists_mem_sectionHomogeneousCotangentSymbols_comp_eq_id`: the fibrewise inverse of a
@@ -411,12 +415,27 @@ theorem apply_smul_covector_of_mem_sectionHomogeneousCotangentSymbols
     (hs : s ∈ sectionHomogeneousCotangentSymbols n V E W F m) (x : M)
     (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) {c : ℝ} (hc : 0 < c) :
     s x (c • ξ) = ((c ^ m : ℝ) : ℂ) • s x ξ := by
-  obtain ⟨φ, hφU, hφ1⟩ := ContMDiffMap.exists_tsupport_subset_eventually_eq_one
-    (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞)
-    (((trivializationAt V E x).open_baseSet.inter (trivializationAt W F x).open_baseSet).mem_nhds
-      ⟨FiberBundle.mem_baseSet_trivializationAt' x, FiberBundle.mem_baseSet_trivializationAt' x⟩)
+  obtain ⟨φ, hφU, hφ1⟩ :=
+    ContMDiffMap.exists_tsupport_subset_baseSet_trivializationAt_eventually_eq_one
+      (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) V E W F x
   exact apply_smul_covector_of_mul_ne_zero hs (hφU.trans inter_subset_left)
     (hφU.trans inter_subset_right) (by simp [hφ1.self_of_nhds]) ξ hc
+
+omit [FiniteDimensional ℂ V] in
+/-- **Smooth homogeneous symbols vanish at the zero covector.** A smooth homogeneous symbol `s`
+satisfies `s(x, 0) = 0` at every point `x`. -/
+theorem apply_zero_of_mem_sectionHomogeneousCotangentSymbols
+    (hs : s ∈ sectionHomogeneousCotangentSymbols n V E W F m) (x : M) : s x 0 = 0 := by
+  obtain ⟨φ, hφU, hφ1⟩ :=
+    ContMDiffMap.exists_tsupport_subset_baseSet_trivializationAt_eventually_eq_one
+      (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) V E W F x
+  refine (trivializationAt V E x).linearMap_ext ℂ (trivializationAt W F x)
+    (FiberBundle.mem_baseSet_trivializationAt' x) (FiberBundle.mem_baseSet_trivializationAt' x)
+    fun v ↦ (finBasis ℂ W).ext_elem fun j ↦ ?_
+  have h := (mem_homogeneousCotangentSymbols_iff.1 (mem_sectionHomogeneousCotangentSymbols_iff.1 hs
+    _ φ (hφU.trans inter_subset_left) v _ φ (hφU.trans inter_subset_right)
+    ((finBasis ℂ W).coord j).toContinuousLinearMap)).1 x
+  simpa [hφ1.self_of_nhds] using h
 
 omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
 /-- **The matrix of a symbol in a pair of frames.** Let `s` be a smooth homogeneous symbol. In a
@@ -497,6 +516,35 @@ private theorem exists_contDiffOn_inverse_frameMatrix
     t'.inverse_apply_of_bijective_conj hqU.1 hqU.2 hbq (apply_inverseSymbol_apply hξ hbq)
       (hAs q hφq)⟩
 
+omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
+/-- **Smoothness of a weighted reading from a local model.** In a chart `e` of the maximal atlas,
+let `p` be a point of `e.target × {η ≠ 0}` and `φ` a function equal to `1` near `e⁻¹ p.1`. If a
+function `f`, smooth at `p`, agrees with `R` at the points `(y, η)` of `e.target × {η ≠ 0}` with
+`φ(e⁻¹ y) = 1`, then `(y, η) ↦ g(e⁻¹ y) ℓ(R(y, η))` is smooth at `p` for every smooth real `g` on
+`M` and every functional `ℓ`. -/
+private theorem contDiffWithinAt_ofReal_mul_of_eqOn_eq_one {X : Type*} [NormedAddCommGroup X]
+    [NormedSpace ℂ X] {e : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    {p : CoordinateSpace n × CoordinateSpace n} (hp : p ∈ e.target ×ˢ {η | η ≠ 0})
+    {φ : M → ℝ} (hφ1 : ∀ᶠ x in 𝓝 (e.symm p.1), φ x = 1)
+    {f R : CoordinateSpace n × CoordinateSpace n → X}
+    (hf : ContDiffWithinAt ℝ ∞ f (e.target ×ˢ {η | η ≠ 0}) p)
+    (hfR : ∀ q ∈ e.target ×ˢ {η | η ≠ 0}, φ (e.symm q.1) = 1 → f q = R q)
+    {g : M → ℝ} (hg : ContMDiff 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ) ∞ g) (ℓ : X →L[ℂ] ℂ) :
+    ContDiffWithinAt ℝ ∞ (fun q : CoordinateSpace n × CoordinateSpace n ↦
+      (g (e.symm q.1) : ℂ) * ℓ (R q)) (e.target ×ˢ {η | η ≠ 0}) p := by
+  have hev : ∀ᶠ q in 𝓝 p, φ (e.symm q.1) = 1 :=
+    Filter.Tendsto.eventually ((e.continuousAt_symm hp.1).comp continuousAt_fst) hφ1
+  have hge : ContDiffOn ℝ ∞ (g ∘ e.symm) e.target :=
+    contMDiffOn_iff_contDiffOn.1 (hg.comp_contMDiffOn (contMDiffOn_symm_of_mem_maximalAtlas he))
+  refine ((Complex.ofRealCLM.contDiff.contDiffAt.comp_contDiffWithinAt p
+      ((hge.comp contDiffOn_fst mapsTo_fst_prod) p hp)).mul
+    ((ℓ.restrictScalars ℝ).contDiff.contDiffAt.comp_contDiffWithinAt p hf))
+    |>.congr_of_eventuallyEq_of_mem ?_ hp
+  filter_upwards [self_mem_nhdsWithin, eventually_nhdsWithin_of_eventually_nhds hev]
+    with q hq hqφ
+  simp [hfR q hq hqφ]
+
 /-- **Smoothness of the inverse reading at a point of the support.** Let `s` be a smooth
 homogeneous symbol that is bijective at nonzero covectors. In a chart `e` of the maximal atlas, let
 `g` be a smooth function supported in the common base set of trivializations `t'` of `E` and `t`
@@ -525,20 +573,12 @@ private theorem contDiffWithinAt_inverseSymbol_reading
     (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞)
     ((t'.open_baseSet.inter t.open_baseSet).mem_nhds (hgt hpg))
   obtain ⟨A, hA, hAinv⟩ := exists_contDiffOn_inverse_frameMatrix hs hb he hφU
-  have hev : ∀ᶠ q in 𝓝 p, φ (e.symm q.1) = 1 :=
-    Filter.Tendsto.eventually ((e.continuousAt_symm hp.1).comp continuousAt_fst) hφ1
   -- So the reading agrees near `p` with `g(x) ℓ(A⁻¹ w)`, which is smooth at `p`.
-  have hge : ContDiffOn ℝ ∞ (g ∘ e.symm) e.target :=
-    contMDiffOn_iff_contDiffOn.1 (hg.comp_contMDiffOn (contMDiffOn_symm_of_mem_maximalAtlas he))
-  have hinv := (hA p hp).clm_inverse (hAinv p hp hev.self_of_nhds).1
-  refine ((Complex.ofRealCLM.contDiff.contDiffAt.comp_contDiffWithinAt p
-      ((hge.comp contDiffOn_fst mapsTo_fst_prod) p hp)).mul
-    (((ℓ.comp (ContinuousLinearMap.apply ℂ V w)).restrictScalars ℝ).contDiff.contDiffAt
-      |>.comp_contDiffWithinAt p hinv)).congr_of_eventuallyEq ?_ ?_
-  · filter_upwards [self_mem_nhdsWithin, eventually_nhdsWithin_of_eventually_nhds hev]
-      with q hq hqφ
-    simp [(hAinv q hq hqφ).2 w]
-  · simp [(hAinv p hp hev.self_of_nhds).2 w]
+  have hp1 : φ (e.symm p.1) = 1 := hφ1.self_of_nhds
+  exact contDiffWithinAt_ofReal_mul_of_eqOn_eq_one he hp hφ1
+    (((ContinuousLinearMap.apply ℂ V w).restrictScalars ℝ).contDiff.contDiffAt
+      |>.comp_contDiffWithinAt p ((hA p hp).clm_inverse (hAinv p hp hp1).1))
+    (fun q hq hqφ ↦ by simp [(hAinv q hq hqφ).2 w]) hg ℓ
 
 /-- **The inverse of a bijective symbol is a smooth homogeneous symbol.** -/
 private theorem inverseSymbol_mem_sectionHomogeneousCotangentSymbols
@@ -569,6 +609,85 @@ theorem exists_mem_sectionHomogeneousCotangentSymbols_comp_eq_id
       LinearMap.ext (apply_inverseSymbol_apply hξ (hb x ξ hξ))⟩⟩
 
 end Inverse
+
+/-! ### Composition of smooth homogeneous symbols -/
+
+section Composition
+
+variable [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
+  [FiniteDimensional ℂ V] [FiniteDimensional ℂ W]
+  {U : Type*} [NormedAddCommGroup U] [NormedSpace ℂ U] [FiniteDimensional ℂ U]
+  {G : M → Type*} [TopologicalSpace (TotalSpace U G)] [∀ x, AddCommGroup (G x)]
+  [∀ x, Module ℂ (G x)] [∀ x, TopologicalSpace (G x)] [FiberBundle U G] [VectorBundle ℂ U G]
+  {m' : ℝ}
+
+/-- **Smoothness of the reading of a composite at a point of the support.** In a chart `e` of the
+maximal atlas, let `g` be a smooth function supported in the common base set of trivializations
+`t` of `E` and `t''` of `G`. Near a point of `e.target × {η ≠ 0}` over the support of `g`, the
+reading of `s ∘ s'` is that of the product `A A'` of the frame matrices of `s` and `s'` through
+the preferred trivialization of `F` there, which is smooth. -/
+private theorem contDiffWithinAt_comp_reading
+    {s : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → F x →ₗ[ℂ] G x}
+    {s' : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x}
+    (hs : s ∈ sectionHomogeneousCotangentSymbols n W F U G m)
+    (hs' : s' ∈ sectionHomogeneousCotangentSymbols n V E W F m')
+    {e : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    {t : Trivialization V (π V E)} [MemTrivializationAtlas t]
+    {t'' : Trivialization U (π U G)} [MemTrivializationAtlas t'']
+    {g : M → ℝ} (hg : ContMDiff 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ) ∞ g)
+    (hgt : tsupport g ⊆ t''.baseSet ∩ t.baseSet) (v : V) (ℓ : U →L[ℂ] ℂ)
+    {p : CoordinateSpace n × CoordinateSpace n} (hp : p ∈ e.target ×ˢ {η | η ≠ 0})
+    (hpg : e.symm p.1 ∈ tsupport g) :
+    ContDiffWithinAt ℝ ∞ (fun q : CoordinateSpace n × CoordinateSpace n ↦
+      (g (e.symm q.1) : ℂ) * ℓ (t''.continuousLinearMapAt ℂ (e.symm q.1)
+        (s (e.symm q.1) ((innerSL ℝ q.2).comp
+          (mvfderiv 𝓘(ℝ, CoordinateSpace n) e (e.symm q.1)))
+          (s' (e.symm q.1) ((innerSL ℝ q.2).comp
+            (mvfderiv 𝓘(ℝ, CoordinateSpace n) e (e.symm q.1))) (t.symm (e.symm q.1) v)))))
+      (e.target ×ˢ {η | η ≠ 0}) p := by
+  -- A cutoff `φ` equal to `1` near `e⁻¹ p.1`, supported in the base sets of `t`, of `t''` and of
+  -- the preferred trivialization `t₀` of `F` there, and the frame matrices read through it.
+  set t₀ := trivializationAt W F (e.symm p.1)
+  obtain ⟨φ, hφU, hφ1⟩ := ContMDiffMap.exists_tsupport_subset_eventually_eq_one
+    (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) (((t.open_baseSet.inter t₀.open_baseSet).inter
+      t''.open_baseSet).mem_nhds ⟨⟨(hgt hpg).2, FiberBundle.mem_baseSet_trivializationAt' _⟩,
+        (hgt hpg).1⟩)
+  obtain ⟨A', hA', hA's⟩ := exists_contDiffOn_frameMatrix hs' he (t' := t) (t := t₀)
+    (hφU.trans inter_subset_left)
+  obtain ⟨A, hA, hAs⟩ := exists_contDiffOn_frameMatrix hs he (t' := t₀) (t := t'')
+    (hφU.trans fun x hx ↦ ⟨hx.1.2, hx.2⟩)
+  -- Where `φ = 1`, the reading of `s ∘ s'` is `g(x) ℓ(A (A' v))`, which is smooth.
+  refine contDiffWithinAt_ofReal_mul_of_eqOn_eq_one he hp hφ1
+    (((ContinuousLinearMap.restrictScalarsL ℂ W U ℝ ℝ).contDiff.contDiffAt.comp_contDiffWithinAt p
+      (hA p hp)).clm_apply
+      (((ContinuousLinearMap.restrictScalarsL ℂ V W ℝ ℝ).contDiff.contDiffAt.comp_contDiffWithinAt
+        p (hA' p hp)).clm_apply (contDiffWithinAt_const (c := v)))) (fun q _ hqφ ↦ ?_) hg ℓ
+  have hq₀ : e.symm q.1 ∈ t₀.baseSet := (hφU (subset_tsupport _ (by simp [hqφ]))).1.2
+  simp [hAs q hqφ, hA's q hqφ, hq₀]
+
+/-- **Composition of smooth homogeneous symbols.** If `s'` is a smooth positively homogeneous
+`Hom(E, F)`-valued symbol of degree `m'` and `s` a smooth positively homogeneous `Hom(F, G)`-valued
+symbol of degree `m`, their fibrewise composite `(x, ξ) ↦ s(x, ξ) ∘ s'(x, ξ)` is a smooth positively
+homogeneous `Hom(E, G)`-valued symbol of degree `m + m'`. -/
+theorem comp_mem_sectionHomogeneousCotangentSymbols
+    {s : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → F x →ₗ[ℂ] G x}
+    {s' : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x}
+    (hs : s ∈ sectionHomogeneousCotangentSymbols n W F U G m)
+    (hs' : s' ∈ sectionHomogeneousCotangentSymbols n V E W F m') :
+    (fun x ξ ↦ s x ξ ∘ₗ s' x ξ) ∈ sectionHomogeneousCotangentSymbols n V E U G (m + m') :=
+  mem_sectionHomogeneousCotangentSymbols_of_contDiffWithinAt
+    (fun x ↦ by simp [apply_zero_of_mem_sectionHomogeneousCotangentSymbols hs x])
+    -- Both factors scale by a power of `c`, and the powers multiply: `c ^ m c ^ m' = c ^ (m + m')`.
+    (fun x ξ c hc ↦ by
+      simp only [apply_smul_covector_of_mem_sectionHomogeneousCotangentSymbols hs x ξ hc,
+        apply_smul_covector_of_mem_sectionHomogeneousCotangentSymbols hs' x ξ hc,
+        LinearMap.smul_comp, LinearMap.comp_smul, smul_smul, Real.rpow_add hc,
+        Complex.ofReal_mul, mul_comm])
+    fun _ _ _ _ _ hg hgt v ℓ _ he _ hp hpg ↦
+      contDiffWithinAt_comp_reading hs hs' he hg hgt v ℓ hp hpg
+
+end Composition
 
 variable [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
   [FiniteDimensional ℂ V] [∀ x, Module ℝ (E x)] [VectorBundle ℝ V E]
