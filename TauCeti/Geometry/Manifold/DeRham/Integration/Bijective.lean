@@ -49,6 +49,8 @@ Preconnectedness cannot be dropped from injectivity: on a disjoint union of two 
 * `TauCeti.mem_exactCompactlySupportedForms_iff_integralTopForm_eq_zero`: on a preconnected
   manifold, including the empty manifold, a compactly supported top form has a compactly
   supported primitive exactly when its integral vanishes.
+* `TauCeti.mem_exactForms_iff_integralTopForm_eq_zero`: on a compact preconnected manifold, a top
+  form is exact exactly when its integral vanishes.
 
 ## References
 
@@ -172,5 +174,17 @@ theorem mem_exactCompactlySupportedForms_iff_integralTopForm_eq_zero [Preconnect
       (compactlySupportedDeRhamCohomology.injective_integral o) _ ?_)
   rw [compactlySupportedDeRhamCohomology.integral_mk]
   exact h
+
+omit [SigmaCompactSpace M] in
+/-- **A top form on a closed preconnected manifold is exact exactly when its integral vanishes.**
+On a compact, preconnected, oriented, boundaryless, Hausdorff finite-dimensional smooth manifold
+of dimension `n`, a smooth `n`-form is exact if and only if its integral vanishes: integration
+`H^n_dR(M) → ℝ` is injective. The empty manifold is included. -/
+theorem mem_exactForms_iff_integralTopForm_eq_zero [CompactSpace M] [PreconnectedSpace M]
+    (o : Manifold.Orientation I M (Fin n)) {φ : SmoothForm I M ℝ n} :
+    φ ∈ exactForms I M n ↔ integralTopForm o φ.val = 0 := by
+  rw [← exactCompactlySupportedForms_eq_exactForms]
+  exact mem_exactCompactlySupportedForms_iff_integralTopForm_eq_zero o
+    (by simp [compactlySupportedForms_eq_top])
 
 end TauCeti
