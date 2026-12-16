@@ -160,8 +160,7 @@ theorem disjointWeight_comp_equiv [AddCommMonoid R] [CommMonoid R] [Fintype ι] 
   have hdisj (P : ∀ k, Path (a (e k)) (b (e k))) : IsVertexDisjoint P ↔ IsVertexDisjoint (E P) := by
     rw [isVertexDisjoint_iff, isVertexDisjoint_iff,
       ← e.bijective.pairwise_comp_iff (r := fun i j ↦ (E P i).vertices.Disjoint (E P j).vertices)]
-    change _ ↔ Pairwise fun k l ↦ (E P (e k)).vertices.Disjoint (E P (e l)).vertices
-    simp only [hE]
+    simp only [Pairwise, Function.onFun_apply, hE]
   rw [disjointWeight_def, disjointWeight_def, ← finsum_comp_equiv (E.subtypeEquiv hdisj)]
   refine finsum_congr fun P ↦ ?_
   rw [Equiv.subtypeEquiv_apply, ← e.prod_comp]
