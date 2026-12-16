@@ -158,11 +158,10 @@ lemma mulRight_smul (φ : G ⟶ G') {U : Cᵒᵖ} (g : G.obj.obj U)
     g • a = @HMul.hMul (G'.obj.obj U) (G'.obj.obj U) _ _ a (φ.hom.app U g)⁻¹ :=
   rfl
 
-/-- The constant sheaf of sets with one section over every object, and the trivial action of a
-sheaf of groups `G`. -/
+/-- The terminal sheaf of sets `Sheaf.terminal`, with one section over every object, and the
+trivial action of a sheaf of groups `G`. -/
 @[expose] def point (G : Sheaf J GrpCat.{w}) : MulActionSheaf G where
-  sheaf := ⟨(Functor.const Cᵒᵖ).obj PUnit,
-    Presheaf.isSheaf_of_isTerminal J Limits.Types.isTerminalPUnit⟩
+  sheaf := Sheaf.terminal J Limits.Types.isTerminalPUnit
   mulAction _ :=
     { smul _ x := x
       one_smul _ := rfl

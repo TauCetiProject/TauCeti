@@ -460,7 +460,7 @@ end actionGroupoid
 
 /-- A morphism `φ : H ⟶ G` of sheaves of groups induces a morphism from the action groupoid of `H`
 on the point to the action groupoid of `G` on the point, given by `φ` on arrows. -/
-@[expose] def pointHom {H G : Sheaf J GrpCat.{w}} (φ : H ⟶ G) :
+def pointHom {H G : Sheaf J GrpCat.{w}} (φ : H ⟶ G) :
     GroupoidObject.Hom (point H).actionGroupoid (point G).actionGroupoid where
   homX := 𝟙 _
   homR :=
@@ -473,15 +473,32 @@ on the point to the action groupoid of `G` on the point, given by `φ` on arrows
   t_homR _ _ := rfl
   homR_c U r r' _ := Prod.ext (map_mul (φ.hom.app U).hom r'.1 r.1) rfl
 
+/-- The morphism induced by `φ` is the identity on objects. -/
+@[simp]
+lemma pointHom_homX {H G : Sheaf J GrpCat.{w}} (φ : H ⟶ G) : (pointHom φ).homX = 𝟙 _ :=
+  (rfl)
+
+/-- The morphism induced by `φ` applies `φ` to the group component of an arrow. -/
+@[simp]
+lemma pointHom_homR_app {H G : Sheaf J GrpCat.{w}} (φ : H ⟶ G) (U : Cᵒᵖ) :
+    (pointHom φ).homR.app U = ↾fun a ↦ (φ.hom.app U a.1, a.2) :=
+  (rfl)
+
 /-- The identity of a sheaf of groups induces the identity of its action groupoid on the point. -/
 lemma pointHom_id (G : Sheaf J GrpCat.{w}) :
     pointHom (𝟙 G) = GroupoidObject.Hom.id (point G).actionGroupoid :=
-  rfl
+  GroupoidObject.Hom.ext (by simp)
+    (NatTrans.ext (funext fun _ ↦ ConcreteCategory.hom_ext _ _ fun _ ↦ by simp))
 
 /-- The morphism of action groupoids on the point induced by a composite is the composite of the
 induced morphisms. -/
 lemma pointHom_comp {H G K : Sheaf J GrpCat.{w}} (φ : H ⟶ G) (ψ : G ⟶ K) :
     pointHom (φ ≫ ψ) = (pointHom φ).comp (pointHom ψ) :=
-  rfl
+  -- Both point sheaves are the terminal sheaf, so the identities on objects compose.
+  GroupoidObject.Hom.ext
+    (by
+      simp only [pointHom_homX, GroupoidObject.Hom.comp_homX]
+      exact (Category.comp_id _).symm)
+    (NatTrans.ext (funext fun _ ↦ ConcreteCategory.hom_ext _ _ fun _ ↦ by simp))
 
 end CategoryTheory.Sheaf.MulActionSheaf

@@ -87,8 +87,11 @@ def mapComp {K : Sheaf J GrpCat.{w}} (φ : H ⟶ G) (ψ : G ⟶ K) :
 /-- The morphism `BH ⟶ BG` induced by a morphism of sheaves of groups is locally essentially
 surjective. -/
 instance isLocallyEssSurj_map (φ : H ⟶ G) : (map J φ).IsLocallyEssSurj J :=
-  have : Presheaf.IsLocallySurjective J (pointHom φ).homX :=
-    inferInstanceAs (Presheaf.IsLocallySurjective J (𝟙 (point H).sheaf.obj))
+  have : Presheaf.IsLocallySurjective J (pointHom φ).homX := by
+    rw [pointHom_homX]
+    -- The identity goes between the point sheaves of `H` and `G`, which are both the terminal
+    -- sheaf, so the instance for an identity applies once its type is read as an endomorphism.
+    exact inferInstanceAs (Presheaf.IsLocallySurjective J (𝟙 (point H).sheaf.obj))
   quotient.isLocallyEssSurj_map J _
 
 /-- If the morphism `BH ⟶ BG` induced by a morphism `φ : H ⟶ G` of sheaves of groups is a relative
@@ -101,6 +104,7 @@ theorem isLocallySurjective_of_isRelativeGerbe_map (φ : H ⟶ G) [(map J φ).Is
       PUnit.unit PUnit.unit (g, PUnit.unit) rfl rfl
     refine J.superset_covering (fun V f hf ↦ ?_) hR
     obtain ⟨r, hr, -⟩ := h f hf
+    rw [pointHom_homR_app] at hr
     exact ⟨r.1, congrArg Prod.fst hr⟩
 
 end classifying

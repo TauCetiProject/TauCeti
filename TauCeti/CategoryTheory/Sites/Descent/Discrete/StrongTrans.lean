@@ -77,22 +77,23 @@ lemma map_eq_objAppMap {x y : P.obj a.as}
     (h.app a).toFunctor.map φ = objAppMap h (ofPresheaf.eq_of_hom (X := a.as) φ) :=
   congrArg (h.app a).toFunctor.map (Subsingleton.elim _ _)
 
-/-- The comparison of `h` with restriction, at a section `x`. -/
+/-- The comparison of `h` with restriction, at a section `x`: the naturality isomorphism
+`naturalityObjIso` of `h` at the section of the discrete pseudofunctor given by `x`. -/
 def objAppIso (f : a ⟶ b) (x : P.obj a.as) :
     objApp h (P.map f.as x) ≅ (H.map f).toFunctor.obj (objApp h x) :=
-  (Cat.Hom.toNatIso (h.naturality f)).app ((ofPresheaf.objEquiv a.as).symm x)
+  h.naturalityObjIso f ((ofPresheaf.objEquiv a.as).symm x)
 
 /-- The comparison `objAppIso` is the naturality isomorphism of `h` at the section `x`. -/
 lemma objAppIso_hom (f : a ⟶ b) (x : P.obj a.as) :
     (objAppIso h f x).hom =
       (h.naturality f).hom.toNatTrans.app ((ofPresheaf.objEquiv a.as).symm x) :=
-  (rfl)
+  naturalityObjIso_hom h f _
 
 /-- The inverse of `objAppIso` is the inverse naturality isomorphism of `h` at the section `x`. -/
 lemma objAppIso_inv (f : a ⟶ b) (x : P.obj a.as) :
     (objAppIso h f x).inv =
       (h.naturality f).inv.toNatTrans.app ((ofPresheaf.objEquiv a.as).symm x) :=
-  (rfl)
+  naturalityObjIso_inv h f _
 
 /-- The comparisons with restriction are natural for the identifications at equal sections. -/
 @[reassoc]
@@ -109,6 +110,7 @@ lemma objAppIso_id_hom_comp_mapId (x : P.obj a.as) (p : P.map (𝟙 a : a ⟶ a)
   have := StrongTrans.naturality_id'_hom_app_comp_mapId'_hom_app h (𝟙 a) rfl
     ((ofPresheaf.objEquiv a.as).symm x)
   rw [mapId'_eq_mapId] at this
+  rw [objAppIso_hom]
   exact this.trans (map_eq_objAppMap h _)
 
 /-- The composition coherence of `objAppIso`. -/
@@ -121,18 +123,19 @@ lemma objAppIso_comp_hom_comp_mapComp (f : a ⟶ b) (g : b ⟶ c) (x : P.obj a.a
   have aux {D : Type _} [Category D] {x₁ x₂ x₃ x₄ x₅ : D} {k : x₁ ⟶ x₅} {k₁ : x₁ ⟶ x₂}
       {k₂ : x₂ ⟶ x₃} {k₃ : x₃ ⟶ x₄} {i : x₄ ⟶ x₅} {j : x₅ ⟶ x₄} (hk : k = k₁ ≫ k₂ ≫ k₃ ≫ i)
       (hi : i ≫ j = 𝟙 _) : k ≫ j = k₁ ≫ k₂ ≫ k₃ := by simp [hk, hi]
+  simp only [objAppIso_hom]
   exact (aux (StrongTrans.naturality_comp_hom_app h f g ((ofPresheaf.objEquiv a.as).symm x))
     ((Cat.Hom.toNatIso (H.mapComp f g)).inv_hom_id_app (objApp h x))).trans
-      (congrArg (· ≫ (objAppIso h g (P.map f.as x)).hom ≫
-        (H.map g).toFunctor.map (objAppIso h f x).hom) (map_eq_objAppMap h _))
+      (congrArg (· ≫ _) (map_eq_objAppMap h _))
 
 /-- The comparison with restriction of the composite of `h` with the transformation induced by a
 morphism of presheaves. -/
 lemma objAppIso_ofPresheafMap_comp_hom {Q : Cᵒᵖ ⥤ Type w} (q : Q ⟶ P) (f : a ⟶ b)
     (x : Q.obj a.as) :
     (objAppIso (ofPresheafMap.{w'} q ≫ h) f x).hom =
-      objAppMap h (NatTrans.naturality_apply q f.as x) ≫ (objAppIso h f (q.app a.as x)).hom :=
-  StrongTrans.comp_naturality_hom_app (ofPresheafMap.{w'} q) h f _
+      objAppMap h (NatTrans.naturality_apply q f.as x) ≫ (objAppIso h f (q.app a.as x)).hom := by
+  simp only [objAppIso_hom]
+  exact StrongTrans.comp_naturality_hom_app (ofPresheafMap.{w'} q) h f _
 
 end Cell
 
@@ -154,10 +157,11 @@ variable {P Q : Cᵒᵖ ⥤ Type w} {s t : Q ⟶ P} {h : ofPresheaf.{w'} P ⟶ H
   (β : ofPresheafMap.{w'} s ≫ h ⟶ ofPresheafMap.{w'} t ≫ h) {a b : LocallyDiscrete Cᵒᵖ}
 
 /-- The component of a modification `β : h ∘ s ⟶ h ∘ t` at a section `r` of `Q`, a morphism
-from `h (s r)` to `h (t r)`. -/
+from `h (s r)` to `h (t r)`: the component `modApp β r`, with its source and target read as values
+of `h`. -/
 def cellApp (r : Q.obj a.as) :
     objApp h (s.app a.as r) ⟶ objApp h (t.app a.as r) :=
-  (β.as.app a).toNatTrans.app ((ofPresheaf.objEquiv a.as).symm r)
+  modApp β r
 
 /-- The definition of `cellApp`, whose body is not exposed. -/
 lemma cellApp_def (r : Q.obj a.as) :
@@ -224,6 +228,7 @@ lemma cellApp_map (f : a ⟶ b) (r : Q.obj a.as) :
   have hm := StrongTrans.app_comp_naturalityObjIso_hom β f ((ofPresheaf.objEquiv a.as).symm r)
   have key (q : Q ⟶ P) := objAppIso_ofPresheafMap_comp_hom h q f r
   rw [StrongTrans.naturalityObjIso_hom, StrongTrans.naturalityObjIso_hom] at hm
+  simp only [objAppIso_hom] at key ⊢
   exact (congrArg (_ ≫ ·) (key t)).symm.trans <| hm.trans <|
     (congrArg (· ≫ _) (key s)).trans (Category.assoc _ _ _)
 
@@ -257,7 +262,8 @@ def isoOfCells (h : ofPresheaf.{w'} P ⟶ H)
     simp
   -- Naturality in the fibres is `key`, after `map_eq_objAppMap` identifies the images of the
   -- morphisms of the discrete fibres. Compatibility with restriction is `hcell`, after
-  -- `objAppIso_ofPresheafMap_comp_hom` identifies the naturality isomorphisms of the composites.
+  -- `objAppIso_hom` identifies the naturality isomorphisms with `objAppIso` and
+  -- `objAppIso_ofPresheafMap_comp_hom` computes those of the composites.
   -- The goals are only type-correct up to unfolding `ofPresheaf.objEquiv`, so the steps are
   -- composed as terms rather than with `rw`.
   StrongTrans.isoMk (fun a ↦ Cat.Hom.isoMk (NatIso.ofComponents
@@ -266,11 +272,13 @@ def isoOfCells (h : ofPresheaf.{w'} P ⟶ H)
           (key (ofPresheaf.eq_of_hom (X := a.as) φ)).trans
             (congrArg (_ ≫ ·) (map_eq_objAppMap h _)).symm)))
     (fun f ↦ Cat.whiskerLeft_comp_eq_comp_whiskerRight _ _ _ _ fun r ↦
+      (congrArg (_ ≫ ·) (objAppIso_hom _ f (ofPresheaf.objEquiv _ r))).symm.trans <|
       (congrArg (_ ≫ ·)
         (objAppIso_ofPresheafMap_comp_hom h t f (ofPresheaf.objEquiv _ r))).trans <|
         (hcell f (ofPresheaf.objEquiv _ r)).trans <| (Category.assoc _ _ _).symm.trans <|
           (congrArg (· ≫ _)
-            (objAppIso_ofPresheafMap_comp_hom h s f (ofPresheaf.objEquiv _ r))).symm)
+            (objAppIso_ofPresheafMap_comp_hom h s f (ofPresheaf.objEquiv _ r))).symm.trans <|
+          congrArg (· ≫ _) (objAppIso_hom _ f (ofPresheaf.objEquiv _ r)))
 
 /-- The components of `isoOfCells` are the given isomorphisms. -/
 @[simp]
