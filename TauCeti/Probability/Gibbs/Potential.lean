@@ -28,7 +28,10 @@ No structure on the spin space `S` is needed to state any of this.
 A potential is absolutely summable (`TauCeti.Potential.IsAbsSummable`) when, at every site `i`,
 `∑_{B ∋ i} ‖Φ_B‖∞ < ∞`, with the sup norm `‖Φ_B‖∞` given by `TauCeti.Potential.supNorm`.
 The oscillation `TauCeti.Potential.osc` is the diameter of the energy range, and
-`TauCeti.Potential.smul` forms the potential `βΦ` with energies `β * Φ_B`.
+`TauCeti.Potential.smul` forms the potential `βΦ` with energies `β * Φ_B`. The extended
+oscillation `TauCeti.Potential.oscENNReal` is the same supremum in `ℝ≥0∞`, where an unbounded
+energy has oscillation `∞`; it is what Dobrushin-type criteria for potentials with an unbounded
+self-energy are stated with.
 
 ## Main statements
 
@@ -37,7 +40,11 @@ The oscillation `TauCeti.Potential.osc` is the diameter of the energy range, and
   `TauCeti.Potential.IsAbsSummable.abs_hamiltonian_le` bounds it by `∑_{i ∈ Λ} ∑_{B ∋ i} ‖Φ_B‖∞`.
 * `TauCeti.Potential.abs_hamiltonian_sub_le_tsum_osc`: changing only the spin at `j` changes
   `H_Λ` by at most the summed oscillations of the sets meeting `Λ` and containing `j`, assuming
-  summable sup norms and bounded energies for the sets meeting `Λ`.
+  summable sup norms and bounded energies for the sets meeting `Λ`;
+  `TauCeti.Potential.ofReal_abs_hamiltonian_sub_le_tsum_oscENNReal` is the same bound in `ℝ≥0∞`
+  with extended oscillations, with no hypothesis.
+* `TauCeti.Potential.oscENNReal_eq_ofReal_osc`, `TauCeti.Potential.oscENNReal_eq_top_iff`: the
+  extended oscillation is the real one for a bounded energy, and `∞` exactly for an unbounded one.
 * `TauCeti.Potential.hamiltonian_eq_hamiltonian_add_tsum`: for `Λ ⊆ Δ`, `H_Δ` is `H_Λ` plus the
   energy of the sets meeting `Δ` but not `Λ`; so, when the series of `H_Δ` converges at every
   configuration, `H_Δ - H_Λ` does not depend on the spins in `Λ`
@@ -75,6 +82,7 @@ energies assume it. The oscillation is defined using `Metric.diam` and also take
 public section
 
 open Filter Set Topology MeasureTheory
+open scoped ENNReal
 
 namespace TauCeti
 
@@ -239,6 +247,77 @@ variable {Φ} in
 theorem IsAbsSummable.smul (hΦ : Φ.IsAbsSummable) (β : ℝ) : (Φ.smul β).IsAbsSummable :=
   fun i ↦ by simpa only [supNorm_smul] using (hΦ i).mul_left |β|
 
+/-! ### The extended oscillation -/
+
+/-- The oscillation `δ(Φ_B) = sup_{ω, η} (Φ_B(ω) - Φ_B(η))` of the energy of `B` in `ℝ≥0∞`. It is
+`∞` exactly when the energy is unbounded (`TauCeti.Potential.oscENNReal_eq_top_iff`), and the
+real oscillation `TauCeti.Potential.osc` otherwise
+(`TauCeti.Potential.oscENNReal_eq_ofReal_osc`). -/
+noncomputable def oscENNReal (B : Finset I) : ℝ≥0∞ :=
+  ⨆ (ω : I → S) (η : I → S), ENNReal.ofReal (Φ B ω - Φ B η)
+
+theorem oscENNReal_def (B : Finset I) :
+    Φ.oscENNReal B = ⨆ (ω : I → S) (η : I → S), ENNReal.ofReal (Φ B ω - Φ B η) :=
+  (rfl)
+
+theorem ofReal_sub_le_oscENNReal (B : Finset I) (ω η : I → S) :
+    ENNReal.ofReal (Φ B ω - Φ B η) ≤ Φ.oscENNReal B :=
+  le_iSup₂ (f := fun ω η ↦ ENNReal.ofReal (Φ B ω - Φ B η)) ω η
+
+theorem ofReal_abs_sub_le_oscENNReal (B : Finset I) (ω η : I → S) :
+    ENNReal.ofReal |Φ B ω - Φ B η| ≤ Φ.oscENNReal B := by
+  rcases le_total 0 (Φ B ω - Φ B η) with h | h
+  · rw [abs_of_nonneg h]
+    exact Φ.ofReal_sub_le_oscENNReal B ω η
+  · rw [abs_of_nonpos h, neg_sub]
+    exact Φ.ofReal_sub_le_oscENNReal B η ω
+
+theorem oscENNReal_le {B : Finset I} {a : ℝ≥0∞}
+    (h : ∀ ω η, ENNReal.ofReal (Φ B ω - Φ B η) ≤ a) : Φ.oscENNReal B ≤ a :=
+  iSup₂_le h
+
+@[simp]
+theorem oscENNReal_empty : Φ.oscENNReal ∅ = 0 :=
+  le_antisymm (Φ.oscENNReal_le fun _ _ ↦ by simp) bot_le
+
+/-- For a bounded energy the extended oscillation is the real oscillation. -/
+theorem oscENNReal_eq_ofReal_osc {B : Finset I} (hB : BddAbove (range fun ω ↦ |Φ B ω|)) :
+    Φ.oscENNReal B = ENNReal.ofReal (Φ.osc B) := by
+  have hle : Φ.oscENNReal B ≤ ENNReal.ofReal (Φ.osc B) :=
+    Φ.oscENNReal_le fun ω η ↦
+      ENNReal.ofReal_le_ofReal ((le_abs_self _).trans (Φ.abs_sub_le_osc hB ω η))
+  have hne : Φ.oscENNReal B ≠ ∞ := ne_top_of_le_ne_top ENNReal.ofReal_ne_top hle
+  refine le_antisymm hle ((ENNReal.ofReal_le_iff_le_toReal hne).2 ?_)
+  exact Φ.osc_le ENNReal.toReal_nonneg fun ω η ↦
+    (ENNReal.ofReal_le_iff_le_toReal hne).1 (Φ.ofReal_abs_sub_le_oscENNReal B ω η)
+
+/-- The extended oscillation is infinite exactly when the energy is unbounded. -/
+theorem oscENNReal_eq_top_iff {B : Finset I} :
+    Φ.oscENNReal B = ∞ ↔ ¬BddAbove (range fun ω ↦ |Φ B ω|) := by
+  refine ⟨fun h hB ↦ by simp [Φ.oscENNReal_eq_ofReal_osc hB] at h, fun hB ↦ ?_⟩
+  by_contra h
+  obtain ⟨η⟩ : Nonempty (I → S) := by
+    by_contra hη
+    have : IsEmpty (I → S) := not_nonempty_iff.1 hη
+    exact hB (by rw [range_eq_empty]; exact bddAbove_empty)
+  refine hB ⟨|Φ B η| + (Φ.oscENNReal B).toReal, ?_⟩
+  rintro _ ⟨ω, rfl⟩
+  have := (ENNReal.ofReal_le_iff_le_toReal h).1 (Φ.ofReal_abs_sub_le_oscENNReal B ω η)
+  linarith [abs_sub_abs_le_abs_sub (Φ B ω) (Φ B η)]
+
+/-- Scaling a potential by `β` scales its extended oscillations by `|β|`, with `0 * ∞ = 0`. -/
+@[simp]
+theorem oscENNReal_smul (β : ℝ) (B : Finset I) :
+    (Φ.smul β).oscENNReal B = ENNReal.ofReal |β| * Φ.oscENNReal B := by
+  simp only [oscENNReal_def, smul_apply, ENNReal.mul_iSup]
+  rcases le_total 0 β with hβ | hβ
+  · simp only [abs_of_nonneg hβ, ← mul_sub, ENNReal.ofReal_mul hβ]
+  · rw [abs_of_nonpos hβ, iSup_comm]
+    refine iSup_congr fun ω ↦ iSup_congr fun η ↦ ?_
+    rw [← ENNReal.ofReal_mul (neg_nonneg.2 hβ)]
+    congr 1
+    ring
+
 /-! ### The Hamiltonian -/
 
 /-- The Hamiltonian `H_Λ(ω) = ∑_{B ∩ Λ ≠ ∅} Φ_B(ω)` in the finite volume `Λ`: the energy of all
@@ -351,6 +430,46 @@ theorem abs_hamiltonian_sub_le_tsum_osc
     _ = ∑' B : {B : Finset I // ¬Disjoint B Λ ∧ j ∈ B}, Φ.osc B := by
         rw [tsum_subtype T, indicator_indicator]
         exact (tsum_subtype (T ∩ {B : Finset I | j ∈ B}) Φ.osc).symm
+
+/-- Changing a configuration only at the site `j` changes the Hamiltonian in `Λ` by at most the
+summed extended oscillations of the energies of the sets that meet `Λ` and contain `j`. No energy
+needs to be bounded, since an unbounded one has oscillation `∞`, and no series needs to converge:
+when the right side is finite, the two Hamiltonian series converge or diverge together. -/
+theorem ofReal_abs_hamiltonian_sub_le_tsum_oscENNReal (Λ : Finset I) {j : I} {ω η : I → S}
+    (h : ∀ k, k ≠ j → ω k = η k) :
+    ENNReal.ofReal |Φ.hamiltonian Λ ω - Φ.hamiltonian Λ η| ≤
+      ∑' B : {B : Finset I // ¬Disjoint B Λ ∧ j ∈ B}, Φ.oscENNReal B := by
+  set T := {B : Finset I | ¬Disjoint B Λ}
+  set g : T → ℝ≥0∞ := fun B ↦ {B : Finset I | j ∈ B}.indicator Φ.oscENNReal B
+  have hg : ∑' B : T, g B = ∑' B : {B : Finset I // ¬Disjoint B Λ ∧ j ∈ B}, Φ.oscENNReal B := by
+    simp only [g]
+    rw [tsum_subtype T, indicator_indicator]
+    exact (tsum_subtype (T ∩ {B : Finset I | j ∈ B}) Φ.oscENNReal).symm
+  -- Only the sets containing `j` change their energy, each by at most its oscillation.
+  have hf (B : T) : ‖Φ B ω - Φ B η‖ₑ ≤ g B := by
+    by_cases hjB : j ∈ (B : Finset I)
+    · rw [Real.eNorm_eq_ofReal_abs]
+      simpa [g, indicator_of_mem (s := {B : Finset I | j ∈ B}) hjB] using
+        Φ.ofReal_abs_sub_le_oscENNReal B ω η
+    · rw [Φ.dependsOn B fun k hk ↦ h k (ne_of_mem_of_not_mem hk hjB), sub_self]
+      simp
+  rw [← hg]
+  rcases eq_or_ne (∑' B : T, g B) ∞ with hS | hS
+  · rw [hS]
+    exact le_top
+  have hfs : Summable fun B : T ↦ Φ B ω - Φ B η :=
+    .of_norm_bounded (ENNReal.summable_toReal hS) fun B ↦ by
+      simpa [toReal_eNorm'] using
+        ENNReal.toReal_mono (ne_top_of_le_ne_top hS (le_tsum g B)) (hf B)
+  by_cases hω : Summable fun B : T ↦ Φ B ω
+  · have hη : Summable fun B : T ↦ Φ B η := by simpa using hω.sub hfs
+    rw [← Real.eNorm_eq_ofReal_abs, hamiltonian_def, hamiltonian_def, ← hω.tsum_sub hη]
+    exact eNorm_tsum_le_tsum_eNorm.trans (tsum_le_tsum hf)
+  · -- Both series diverge, and both Hamiltonians take the junk value `0`.
+    have hη : ¬Summable fun B : T ↦ Φ B η := fun hη ↦ hω (by simpa using hη.add hfs)
+    rw [hamiltonian_def, hamiltonian_def, tsum_eq_zero_of_not_summable hω,
+      tsum_eq_zero_of_not_summable hη, sub_self, abs_zero, ENNReal.ofReal_zero]
+    exact bot_le
 
 variable (Φ)
 

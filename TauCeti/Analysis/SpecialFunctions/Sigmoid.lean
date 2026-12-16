@@ -13,6 +13,7 @@ import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.Topology.MetricSpace.Holder
 
 /-!
@@ -53,6 +54,8 @@ coefficients, as for option prices of linear growth in the spot `exp x`.
 * `TauCeti.lipschitzWith_sigmoid` — `sigmoid` is Lipschitz with constant `1 / 4`;
 * `Real.abs_sigmoid_sub_sigmoid_le_tanh` — the sharp modulus of continuity
   `|sigmoid x - sigmoid y| ≤ tanh (|x - y| / 4)`;
+* `TauCeti.abs_div_add_sub_div_add_le_tanh` — changing two weights by factors in
+  `[exp l, exp u]` moves the proportion of the first by at most `tanh ((u - l) / 4)`;
 * `Real.holderWith_sigmoid`, `Real.exists_abs_iteratedDeriv_sigmoid_le`,
   `Real.memHolder_iteratedDeriv_sigmoid` — `sigmoid` is `1`-Hölder of every exponent `α ≤ 1`, and
   every derivative of the sigmoid is bounded and Hölder continuous of every exponent `α ≤ 1`;
@@ -266,6 +269,65 @@ theorem iteratedDeriv_succ_log_one_add_exp (n : ℕ) :
   rw [iteratedDeriv_succ', deriv_log_one_add_exp]
 
 end Real
+
+namespace TauCeti
+
+open Real
+
+/-- **Proportions of two weights under a bounded change.** Let weights `a` and `b` with positive
+sum be changed into `c` and `d` by factors in `[exp l, exp u]`. Then the proportion of the first
+weight changes by at most `tanh ((u - l) / 4)`:
+`|c / (c + d) - a / (a + b)| ≤ tanh ((u - l) / 4)`. For positive weights the proportion
+`a / (a + b)` is the sigmoid of the log-odds `log a - log b`, which the change moves by at most
+`u - l`. -/
+theorem abs_div_add_sub_div_add_le_tanh {a b c d l u : ℝ} (hab : 0 < a + b)
+    (hc : exp l * a ≤ c ∧ c ≤ exp u * a) (hd : exp l * b ≤ d ∧ d ≤ exp u * b) :
+    |c / (c + d) - a / (a + b)| ≤ tanh ((u - l) / 4) := by
+  have hlu : l ≤ u := by
+    by_contra h
+    have := exp_lt_exp.2 (lt_of_not_ge h)
+    nlinarith [mul_pos (sub_pos.2 this) hab, hc.1.trans hc.2, hd.1.trans hd.2]
+  rcases hlu.eq_or_lt with rfl | hlu
+  · -- Equal factors leave the proportion unchanged.
+    obtain rfl : c = exp l * a := le_antisymm hc.2 hc.1
+    obtain rfl : d = exp l * b := le_antisymm hd.2 hd.1
+    rw [← mul_add, mul_div_mul_left _ _ (exp_pos l).ne']
+    simp
+  have h₀ : 0 ≤ tanh ((u - l) / 4) := tanh_nonneg_iff.2 (by linarith)
+  -- A change by factors in `[exp l, exp u]` with `l < u` forces nonnegative weights.
+  have hnonneg {x y : ℝ} (hxy : exp l * x ≤ y ∧ y ≤ exp u * x) : 0 ≤ x := by
+    by_contra hx
+    nlinarith [mul_pos (sub_pos.2 (exp_lt_exp.2 hlu)) (neg_pos.2 (lt_of_not_ge hx)),
+      hxy.1.trans hxy.2]
+  have ha := hnonneg hc
+  have hb := hnonneg hd
+  rcases ha.eq_or_lt with rfl | ha'
+  · obtain rfl : c = 0 := le_antisymm (by simpa using hc.2) (by simpa using hc.1)
+    simpa using h₀
+  have hc' : 0 < c := (mul_pos (exp_pos l) ha').trans_le hc.1
+  rcases hb.eq_or_lt with rfl | hb'
+  · obtain rfl : d = 0 := le_antisymm (by simpa using hd.2) (by simpa using hd.1)
+    simpa [hc'.ne', ha'.ne'] using h₀
+  have hd' : 0 < d := (mul_pos (exp_pos l) hb').trans_le hd.1
+  -- Each proportion is the sigmoid of a log-odds.
+  have hσ {x y : ℝ} (hx : 0 < x) (hy : 0 < y) : x / (x + y) = sigmoid (log x - log y) := by
+    rw [← log_div hx.ne' hy.ne', sigmoid_log (div_pos hx hy)]
+    field_simp
+    ring
+  -- The change of each log weight lies in `[l, u]`.
+  have hlog {x y : ℝ} (hx : 0 < x) (hy : exp l * x ≤ y ∧ y ≤ exp u * x) :
+      l ≤ log y - log x ∧ log y - log x ≤ u := by
+    have hy' : 0 < y := (mul_pos (exp_pos l) hx).trans_le hy.1
+    rw [← log_div hy'.ne' hx.ne', le_log_iff_exp_le (div_pos hy' hx),
+      log_le_iff_le_exp (div_pos hy' hx), le_div_iff₀ hx, div_le_iff₀ hx]
+    exact hy
+  rw [hσ hc' hd', hσ ha' hb']
+  refine (abs_sigmoid_sub_sigmoid_le_tanh _ _).trans (tanh_strictMono.monotone ?_)
+  have h₁ := hlog ha' hc
+  have h₂ := hlog hb' hd
+  refine div_le_div_of_nonneg_right ((abs_le.2 ⟨?_, ?_⟩)) (by norm_num) <;> linarith
+
+end TauCeti
 
 namespace unitInterval
 
