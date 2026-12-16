@@ -19,8 +19,9 @@ by the same element on `C_Γ(A)`. There is no finiteness or coprimality assumpti
 
 This equivariance allows cyclic correspondences for normal factors to be composed while
 preserving invariance under an ambient group. The inverse correspondence is equivariant too:
-a character of the fixed subgroup invariant under `B ⧸ A` lifts to a `B`-invariant character
-of `Γ`. Thus the cyclic correspondence restricts to a bijection on these invariant characters.
+an irreducible character of the fixed subgroup invariant under `B ⧸ A` lifts to a
+`B`-invariant irreducible character of `Γ`. Thus the cyclic correspondence restricts to a
+bijection on these invariant irreducible characters.
 
 ## References
 
@@ -114,15 +115,14 @@ theorem cyclicCorrespondentInv_comp_inv_smul (hcop : (Nat.card Γ).Coprime (Nat.
     cyclicCorrespondentInv A (fun t => η (b⁻¹ • t)) g =
       cyclicCorrespondentInv A η (b⁻¹ • g) := by
   have hχ := cyclicCorrespondentInv_mem_invariantIrreducibleCharacters hcop hη
-  have hχdata := mem_invariantIrreducibleCharacters_iff.1 hχ
-  let β := MulDistribMulAction.toMulAut B Γ b
+  let := MulAction.compHom (irreducibleCharacters k Γ) (MulDistribMulAction.toMulAut B Γ)
+  let χ : irreducibleCharacters k Γ :=
+    ⟨cyclicCorrespondentInv A η, invariantIrreducibleCharacters_subset_irreducibleCharacters hχ⟩
   have htw : (fun g => cyclicCorrespondentInv A η (b⁻¹ • g)) ∈
       invariantIrreducibleCharacters k A Γ := by
-    refine mem_invariantIrreducibleCharacters_iff.2
-      ⟨β.symm.comp_mem_irreducibleCharacters_iff.2 hχdata.1, ?_⟩
-    intro a x
-    simpa [MulAut.conjNormal_apply, Subgroup.smul_def, mul_smul] using
-      hχdata.2 (MulAut.conjNormal b⁻¹ a) (b⁻¹ • x)
+    exact (coe_mem_invariantIrreducibleCharacters_iff (b • χ)).2
+      (smul_mem_fixedPoints_of_normal (H := A) b
+        ((coe_mem_invariantIrreducibleCharacters_iff χ).1 hχ))
   have heq : cyclicCorrespondent A (fun g => cyclicCorrespondentInv A η (b⁻¹ • g)) =
       (fun t => η (b⁻¹ • t)) := by
     funext t
@@ -157,17 +157,18 @@ theorem cyclicCorrespondent_bijOn_invariantIrreducibleCharacters_quotient
     (hcop : (Nat.card Γ).Coprime (Nat.card A)) :
     Set.BijOn (cyclicCorrespondent A) (invariantIrreducibleCharacters k B Γ)
       (invariantIrreducibleCharacters k (B ⧸ A) (FixedPoints.subgroup A Γ)) := by
-  refine ⟨fun _ hχ => cyclicCorrespondent_mem_invariantIrreducibleCharacters_quotient hcop hχ,
-    ?_, ?_⟩
-  · apply Set.InjOn.mono (s₂ := invariantIrreducibleCharacters k A Γ)
-    · intro χ hχ
-      rw [mem_invariantIrreducibleCharacters_iff] at hχ ⊢
-      exact ⟨hχ.1, fun a g => hχ.2 (a : B) g⟩
-    · exact (cyclicCorrespondent_bijOn hcop).injOn
-  · intro η hη
-    exact ⟨cyclicCorrespondentInv A η,
-      cyclicCorrespondentInv_mem_invariantIrreducibleCharacters_of_quotient hcop hη,
-      cyclicCorrespondent_cyclicCorrespondentInv hcop
-        (mem_invariantIrreducibleCharacters_iff.1 hη).1⟩
+  have hinv : Set.InvOn (cyclicCorrespondentInv A) (cyclicCorrespondent A)
+      (invariantIrreducibleCharacters k A Γ) (irreducibleCharacters k (FixedPoints.subgroup A Γ)) :=
+    ⟨fun _ hχ => cyclicCorrespondentInv_cyclicCorrespondent hcop hχ,
+      fun _ hη => cyclicCorrespondent_cyclicCorrespondentInv hcop hη⟩
+  have hinv' := hinv.mono
+    (fun χ (hχ : χ ∈ invariantIrreducibleCharacters k B Γ) =>
+      mem_invariantIrreducibleCharacters_iff.2
+        ⟨(mem_invariantIrreducibleCharacters_iff.1 hχ).1,
+          fun a g => (mem_invariantIrreducibleCharacters_iff.1 hχ).2 (a : B) g⟩)
+    (invariantIrreducibleCharacters_subset_irreducibleCharacters (S := B ⧸ A))
+  exact hinv'.bijOn
+    (fun _ hχ => cyclicCorrespondent_mem_invariantIrreducibleCharacters_quotient hcop hχ)
+    (fun _ hη => cyclicCorrespondentInv_mem_invariantIrreducibleCharacters_of_quotient hcop hη)
 
 end TauCeti
