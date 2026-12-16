@@ -21,16 +21,14 @@ interpolate by composing kinks in order of increasing time.
 
 public section
 
-open Filter Set
+open Filter OrderIso Set
 open scoped ENNReal NNReal Topology
-
-namespace OrderIso
 
 variable {ι : Type*} {l : Filter ι} {r : ι → ℝ≥0 ≃o ℝ≥0}
 
 /-- If time changes converge pointwise to the identity on a finite grid, they can be matched
 exactly on that grid by time changes whose log-slopes tend to zero. -/
-theorem exists_tendsto_logSlope_eqOn (F : Finset ℝ≥0)
+theorem Finset.exists_tendsto_logSlope_eqOn (F : Finset ℝ≥0)
     (hr : ∀ t ∈ F, Tendsto (fun i ↦ r i t) l (𝓝 t)) :
     ∃ m : ι → ℝ≥0 ≃o ℝ≥0, Tendsto (fun i ↦ (m i).logSlope) l (𝓝 0) ∧
       ∀ i, EqOn (m i) (r i) F := by
@@ -44,7 +42,7 @@ theorem exists_tendsto_logSlope_eqOn (F : Finset ℝ≥0)
     rcases eq_zero_or_pos a with rfl | ha
     · refine ⟨m, hm, fun i t ht ↦ ?_⟩
       rcases Finset.mem_insert.1 ht with rfl | ht
-      · simp only [← bot_eq_zero', map_bot]
+      · simp only [← bot_eq_zero', OrderIso.map_bot]
       · exact he i ht
     -- Bend after the last matched time, using zero if this is the first point.
     let c := s.sup id
@@ -77,5 +75,3 @@ theorem exists_tendsto_logSlope_eqOn (F : Finset ℝ≥0)
     · have htc : t ≤ c := Finset.le_sup (f := id) ht
       rw [NNReal.kinkOrderIso_of_le ((m i).monotone htc)]
       exact he i ht
-
-end OrderIso

@@ -75,7 +75,7 @@ theorem tendsto_of_tendsto_orderIso {r : ι → ℝ≥0 ≃o ℝ≥0}
   rintro ⟨T, ε⟩ hε
   obtain ⟨δ, hδ, hδε⟩ := exists_between hε
   obtain ⟨F, hF⟩ := exists_finset_edist_le_of_eqOn y T (ENNReal.half_pos hδ.ne')
-  obtain ⟨m, hm, he⟩ := OrderIso.exists_tendsto_logSlope_eqOn (r := r) F fun t _ ↦ hr t
+  obtain ⟨m, hm, he⟩ := F.exists_tendsto_logSlope_eqOn (r := r) fun t _ ↦ hr t
   filter_upwards [hm.eventually_lt_const hε,
     (hx (T + 1)).eventually_le_const (ENNReal.half_pos hδ.ne')] with i hi hxi
   refine ⟨m i, hi, lt_of_le_of_lt (iSup₂_le fun t ht ↦ ?_) hδε⟩
