@@ -21,9 +21,11 @@ inclusion `TopologicalSpace.Opens.inclusion`. The differential of that inclusion
 the model space, so restriction does not change the values of the form
 (`TauCeti.mpullback_inclusion_apply`), and the charts of `U` are restrictions of those of `W`, so
 the coordinate expressions agree near every point of `U`. The same holds for restriction from `M`
-itself (`TauCeti.mpullback_subtype_val_apply`). Restricting to `W` and then to `U` is restricting
-to `U` (`TauCeti.mpullback_inclusion_mpullback_subtype_val`), and a restriction `f : U → V` of a
-map `A : M → M'` to open subsets pulls the restriction of a form back to the restriction of its
+itself (`TauCeti.mpullback_subtype_val_apply`), and pulling back along the restriction of a map to
+an open subset is pulling back along the map (`TauCeti.mpullback_comp_subtype_val_apply`).
+Restricting to `W` and then to `U` is restricting to `U`
+(`TauCeti.mpullback_inclusion_mpullback_subtype_val`), and a restriction `f : U → V` of a map
+`A : M → M'` to open subsets pulls the restriction of a form back to the restriction of its
 pullback along `A` (`TauCeti.mpullback_mpullback_subtype_val_of_comp_eq`), with no
 differentiability assumption.
 
@@ -107,6 +109,20 @@ theorem mpullback_subtype_val_apply {U : Opens M} (γ : RoughForm I M F k) (x : 
   simp only [mpullback_apply, Manifold.mfderiv_subtype_val, ContinuousLinearEquiv.coe_coe,
     Manifold.tangentSpaceOpenEquiv_apply]
   rfl
+
+/-- Pulling a form back along the restriction of a map `f : M → M'` to an open subset `U` is, at
+every point of `U`, pulling it back along `f`. No differentiability is needed: where `f` is not
+differentiable, neither is its restriction. -/
+theorem mpullback_comp_subtype_val_apply {E' H' M' : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace M']
+    [ChartedSpace H' M'] {V : Type*} [AddCommGroup V] [Module ℝ V] [TopologicalSpace V]
+    [ContinuousAdd V] [ContinuousConstSMul ℝ V] {U : Opens M} (f : M → M')
+    (γ : RoughForm I' M' V k) (x : U) :
+    mpullback I I' (fun y : U ↦ f y) γ x = mpullback I I' f γ x := by
+  ext v
+  rw [mpullback_apply]
+  exact (congrArg _ (funext fun i ↦ Manifold.mfderiv_comp_subtype_val_apply (I := I') (f := f)
+    (v i))).trans (mpullback_apply f γ (x : M) v).symm
 
 /-- Restricting a form on `M` to an open subset `W` and then to an open subset `U ≤ W` is
 restricting it to `U`. -/
