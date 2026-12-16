@@ -294,6 +294,15 @@ theorem apply_twistedMorseCochainToNegChainEquiv_apply
   simp only [Units.val_pow_eq_pow_val, Units.val_neg, Units.val_one, map_zsmul]
   exact congrArg _ ((e q).apply_symm_apply (a (Set.equivOfEq criticalPoints_neg q)))
 
+/-- The signed identification preserves vanishing at each critical point. -/
+@[simp]
+theorem twistedMorseCochainToNegChainEquiv_apply_eq_zero_iff
+    (a : (p : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (p : M)))
+    (q : criticalPoints 𝓘(ℝ, E) (-f)) :
+    twistedMorseCochainToNegChainEquiv e a q = 0 ↔ a (Set.equivOfEq criticalPoints_neg q) = 0 := by
+  rw [← (e q).map_eq_zero_iff, apply_twistedMorseCochainToNegChainEquiv_apply]
+  exact (isUnit_neg_one.pow _).smul_eq_zero
+
 include hf
 
 /-- The Morse indices of a critical point of `-f`, for `-f` and for `f`, add up to `n`. -/
@@ -317,12 +326,8 @@ theorem twistedMorseCochainToNegChainEquiv_mem {k j : ℤ} (hkj : k + -(Module.f
   have := manifoldMorseIndex_neg_add_manifoldMorseIndex_equivOfEq hf q
   have hne : (manifoldMorseIndex 𝓘(ℝ, E) f (Set.equivOfEq criticalPoints_neg q : M) : ℤ) ≠ k := by
     omega
-  refine (e q).injective ?_
-  rw [apply_twistedMorseCochainToNegChainEquiv_apply, mem_twistedMorseCochainGrading_iff.1 ha _ hne,
-    smul_zero, map_zero]
-  -- The two zeros lie over the same point of `M`, since `Set.equivOfEq_apply` preserves
-  -- the underlying point definitionally when changing its critical-set membership proof.
-  rfl
+  exact (twistedMorseCochainToNegChainEquiv_apply_eq_zero_iff e a q).2
+    (mem_twistedMorseCochainGrading_iff.1 ha _ hne)
 
 /-- Every chain of `-f` of cohomological degree `k - n` is read from a cochain of `f` of degree
 `k`. -/
@@ -337,10 +342,8 @@ theorem exists_twistedMorseCochainToNegChainEquiv_eq {k j : ℤ}
   intro p hp
   obtain ⟨q, rfl⟩ := (Set.equivOfEq (criticalPoints_neg (I := 𝓘(ℝ, E)) (f := f))).surjective p
   have := manifoldMorseIndex_neg_add_manifoldMorseIndex_equivOfEq hf q
-  have h0 : e q (twistedMorseCochainToNegChainEquiv e a q) = 0 :=
-    (congrArg (e q) ((mem_twistedMorseGrading_iff.1 hc) q (by omega))).trans (map_zero _)
-  rw [apply_twistedMorseCochainToNegChainEquiv_apply] at h0
-  exact (isUnit_neg_one.pow _).smul_eq_zero.mp h0
+  exact (twistedMorseCochainToNegChainEquiv_apply_eq_zero_iff e a q).1
+    ((mem_twistedMorseGrading_iff.1 hc) q (by omega))
 
 /-- **Reading cochains of `f` as chains of `-f` shifts the degree by `-n`**: a cochain of `f` lies
 in degree `k` exactly when the chain of `-f` read from it lies in cohomological degree `k - n`, the
@@ -471,36 +474,6 @@ a sign `±1`. Only the support of these signs matters, even when infinitely many
 have sign zero. For infinite support we use the zero value of `finsum`. Under the Morse–Smale
 condition these sums compute the usual incidence formulas. -/
 
-/-- Applying an additive map commutes with a signed sum when the images of the unsigned terms
-vanish together. If the summand has infinite support and one image is nonzero, every nonzero
-sign gives a nonzero image, so the image sum also has infinite support. -/
-private theorem map_finsum_trajectorySign_smul {q p : criticalPoints 𝓘(ℝ, E) f}
-    (hpq : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1)
-    {A B G : Type*} [AddCommGroup A] [AddCommGroup B] [FunLike G A B] [AddMonoidHomClass G A B]
-    (g : G) (v : hX.morseTrajectorySlice p q → A) (w : hX.morseTrajectorySlice p q → B)
-    (hg : ∀ y, g (v y) = w y) (hw : ∀ y z, w y = 0 → w z = 0) :
-    g (∑ᶠ y : hX.morseTrajectorySlice p q,
-        hX.trajectorySign (𝔬.chart p) (𝔬.chart q) (𝔬.orientation p) (𝔬.orientation q) hpq y • v y) =
-      ∑ᶠ y : hX.morseTrajectorySlice p q,
-        hX.trajectorySign (𝔬.chart p) (𝔬.chart q) (𝔬.orientation p) (𝔬.orientation q) hpq y •
-          w y := by
-  let σ (y : hX.morseTrajectorySlice p q) :=
-    hX.trajectorySign (𝔬.chart p) (𝔬.chart q) (𝔬.orientation p) (𝔬.orientation q) hpq y
-  by_cases h : (Function.support fun y ↦ σ y • v y).Finite
-  · rw [map_finsum g h]
-    exact finsum_congr fun y ↦ by rw [map_zsmul, hg]
-  rw [finsum_of_infinite_support h, map_zero]
-  by_cases hz : ∀ y, w y = 0
-  · exact (finsum_eq_zero_of_forall_eq_zero fun y ↦ by rw [hz, smul_zero]).symm
-  refine (finsum_of_infinite_support (Set.Infinite.mono ?_ h)).symm
-  intro y hy
-  have hb : Function.Bijective (hX.trajectoryComparison (𝔬.chart p) (𝔬.chart q) y) := by
-    by_contra hn
-    exact hy (by simp [σ, trajectorySign_of_not_bijective hn])
-  have hu : IsUnit (σ y) :=
-    Int.isUnit_iff.2 (trajectorySign_eq_one_or_eq_neg_one_of_bijective hb)
-  exact fun hzero ↦ hz fun z ↦ hw y z (hu.smul_eq_zero.mp hzero)
-
 /-- For consecutive indices, evaluating the component at `a` sums the signed transports
 of `a` along the reversed trajectories. -/
 theorem twistedMorseCoboundaryMap_apply {q p : criticalPoints 𝓘(ℝ, E) f}
@@ -511,11 +484,8 @@ theorem twistedMorseCoboundaryMap_apply {q p : criticalPoints 𝓘(ℝ, E) f}
         hX.trajectorySign (𝔬.chart p) (𝔬.chart q) (𝔬.orientation p) (𝔬.orientation q) hpq y •
           LocalCoefficientSystem.transport L (hX.trajectoryPathClass y).symm a := by
   rw [twistedMorseCoboundaryMap_of_morseIndex_eq_add_one hpq]
-  let T (y : hX.morseTrajectorySlice p q) :=
-    LocalCoefficientSystem.transport L (hX.trajectoryPathClass y).symm
-  exact map_finsum_trajectorySign_smul (𝔬 := 𝔬) hpq (LinearMap.applyₗ' ℤ a)
-    (fun y ↦ (T y).toLinearMap) (fun y ↦ T y a) (fun _ ↦ rfl)
-    fun y z hy ↦ (T z).map_eq_zero_iff.mpr ((T y).map_eq_zero_iff.mp hy)
+  exact finsum_trajectorySign_smul_apply hpq
+    (fun y ↦ LocalCoefficientSystem.transport L (hX.trajectoryPathClass y).symm) a
 
 /-- A morphism of local systems commutes with the coboundary component. -/
 theorem twistedMorseCoboundaryMap_naturality
@@ -557,14 +527,9 @@ theorem twistedMorseCoboundaryMap_constant (N : ModuleCat.{w} R)
   by_cases hpq : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1
   · refine (twistedMorseCoboundaryMap_apply hpq
       (L := (LocalCoefficientSystem.constantFunctor (TopCat.of M)).obj N) a).trans ?_
-    rw [signedMorseBoundaryCoeff_of_morseIndex_eq_add_one hpq, signedTrajectoryCount_def,
-      ← finsum_set_coe_eq_finsum_mem]
-    have h := map_finsum_trajectorySign_smul (hX := hX) (𝔬 := 𝔬) hpq
-      ((smulAddHom ℤ N).flip a) (fun _ ↦ (1 : ℤ)) (fun _ ↦ a)
-      (fun _ ↦ one_smul ℤ a) (fun _ _ ha ↦ ha)
-    simp only [zsmul_eq_mul, mul_one] at h
     simp only [LocalCoefficientSystem.transport_constantFunctor]
-    exact (finsum_congr fun y ↦ congrArg _ (LinearEquiv.refl_apply a)).trans h.symm
+    exact (finsum_congr fun y ↦ congrArg _ (LinearEquiv.refl_apply a)).trans
+      (finsum_trajectorySign_smul_const hpq a)
   · rw [twistedMorseCoboundaryMap_of_not_morseIndex_eq_add_one hpq,
       signedMorseBoundaryCoeff_eq_zero_of_morseIndex_ne_add_one hpq, zero_smul]
     exact LinearMap.zero_apply a
@@ -819,7 +784,10 @@ theorem twistedMorseCoboundaryMap_dual
     symm
     refine map_finsum_trajectorySign_smul hpq _ _ _ (fun y ↦ ?_) (fun y z hy ↦ ?_)
     · rw [LocalCoefficientSystem.transport_dual_symm]
-      rfl
+      let T := LocalCoefficientSystem.transport L (hX.trajectoryPathClass y)
+      refine (LinearMap.dualMap_def T.toLinearMap).symm.trans ?_
+      exact LinearMap.ext fun φ ↦ LinearMap.ext fun x ↦
+        (LinearMap.dualMap_apply T.toLinearMap φ x).trans (LinearEquiv.dualMap_apply T φ x).symm
     · refine LinearMap.ext fun b ↦ ?_
       have hb := LinearMap.congr_fun hy b
       rw [LinearEquiv.coe_toLinearMap, LinearMap.zero_apply, LinearEquiv.map_eq_zero_iff] at hb

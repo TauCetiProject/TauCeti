@@ -66,7 +66,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `twistedMorseCochainFilteredChainData`: the coboundary as value-filtered chain data;
   `twistedMorseCochainComplexOnUnivIso`: with all values, its complex is
   `twistedMorseCochainComplex`.
-* `twistedMorseCochainToNegChainEquiv_restrict`: the signed equivalence
+* `twistedMorseCochainToNegChainEquiv_restrictProj`: the signed equivalence
   `twistedMorseCochainToNegChainEquiv` preserves the critical values of `-f`.
 * `twistedMorseCochainCohomologyOnEquivNegHomologyOn`,
   `twistedMorseCochainCohomologyOnEquivNegHomologyOn_homologyπ`: band duality for a boundary of `-f`
@@ -90,16 +90,42 @@ noncomputable section
 open CategoryTheory Set
 open scoped ContDiff Manifold
 
-universe u w uE uM
+universe u w uE uM w'
 
 namespace TauCeti
 
-variable {E : Type uE} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {M : Type uM} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
-  [CompactSpace M] [T2Space M]
-  {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x}
+variable {E : Type uE} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {M : Type uM} [TopologicalSpace M] [ChartedSpace E M] {f : M → ℝ}
 
 namespace IsAdaptedPseudoGradient
+
+/-! ### Restriction to critical points -/
+
+open scoped Classical in
+/-- Reading a cochain of `f` as a chain of `-f` commutes with projection onto the coordinates
+satisfying any predicate on `M`. In particular this preserves the critical values of `-f`. -/
+theorem twistedMorseCochainToNegChainEquiv_restrictProj {S : Type u} [Ring S]
+    {L : LocalCoefficientSystem.{u, uM, w} S (TopCat.of M)}
+    {N : LocalCoefficientSystem.{u, uM, w'} S (TopCat.of M)}
+    (e : ∀ q : criticalPoints 𝓘(ℝ, E) (-f),
+      N.obj (FundamentalGroupoid.mk (q : M)) ≃ₗ[S] L.obj (FundamentalGroupoid.mk (q : M)))
+    (P : M → Prop) (a : (p : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (p : M))) :
+    twistedMorseCochainToNegChainEquiv e
+        (restrictProj S (fun p : criticalPoints 𝓘(ℝ, E) f ↦ P p) a) =
+      restrictProj S (fun q : criticalPoints 𝓘(ℝ, E) (-f) ↦ P q)
+        (twistedMorseCochainToNegChainEquiv e a) := by
+  funext q
+  rw [restrictProj_apply]
+  by_cases hq : P q
+  · rw [ite_eq_left hq]
+    apply (e q).injective
+    rw [apply_twistedMorseCochainToNegChainEquiv_apply, restrictProj_apply,
+      ite_eq_left (by simpa using hq), apply_twistedMorseCochainToNegChainEquiv_apply]
+  · rw [ite_eq_right hq, twistedMorseCochainToNegChainEquiv_apply_eq_zero_iff, restrictProj_apply,
+      ite_eq_right (by simpa using hq)]
+
+variable [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M]
+  {X : (x : M) → TangentSpace 𝓘(ℝ, E) x}
 
 /-! ### The coboundary raises the critical value -/
 
@@ -253,28 +279,6 @@ variable (htr : ∀ c p, e p ((hX.neg hf).twistedMorseBoundary 𝔬' N hf.neg c 
   (hδ : hX.twistedMorseCoboundary 𝔬 L hf ∘ₗ hX.twistedMorseCoboundary 𝔬 L hf = 0)
   (hMS : hX.IsMorseSmale)
 
-/-- **Reading cochains of `f` as chains of `-f` preserves the critical values of `-f`**: it
-commutes with the projections onto the critical points with value in `s` for `-f`. -/
-theorem twistedMorseCochainToNegChainEquiv_restrict (s : Set ℝ)
-    (a : (p : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (p : M))) :
-    twistedMorseCochainToNegChainEquiv e
-        ((hX.twistedMorseCochainFilteredChainData 𝔬 L hf hδ).restrict s a) =
-      ((hMS.neg hf).twistedMorseFilteredChainData hf.neg 𝔬' N).restrict s
-        (twistedMorseCochainToNegChainEquiv e a) := by
-  funext q
-  refine (e q).injective ?_
-  rw [apply_twistedMorseCochainToNegChainEquiv_apply]
-  by_cases hq : -f q ∈ s
-  · rw [ValueFilteredChainData.restrict_apply_of_mem _ (by simpa using hq),
-      ValueFilteredChainData.restrict_apply_of_mem _ (by simpa using hq),
-      apply_twistedMorseCochainToNegChainEquiv_apply]
-  · rw [ValueFilteredChainData.restrict_apply_of_notMem _ (by simpa using hq),
-      ValueFilteredChainData.restrict_apply_of_notMem _ (by simpa using hq), smul_zero, map_zero]
-    -- The two zeros lie in the fibres of `L` at `q`, read as a critical point of `-f` and of `f`.
-    -- These fibres agree, and so do their zeros, because `↑(Set.equivOfEq _ q) = ↑q` holds by
-    -- `rfl` (`Set.equivOfEq_apply`).
-    rfl
-
 /-- **Reading cochains of `f` as chains of `-f` shifts the filtered degree by `-n`**: in the
 gradings of the value-filtered chain data, a cochain of `f` lies in degree `k` exactly when the
 chain of `-f` read from it lies in degree `k - n`. -/
@@ -304,6 +308,32 @@ theorem twistedMorseCochainToNegChainEquiv_d (a : (p : criticalPoints 𝓘(ℝ, 
   rw [twistedMorseCochainFilteredChainData_d, IsMorseSmale.twistedMorseFilteredChainData_d]
   exact (twistedMorseBoundary_neg_twistedMorseCochainToNegChainEquiv hf e htr a).symm
 
+-- `ValueFilteredChainData.restrict` has an opaque definition. Use its evaluation lemmas to
+-- identify the two projections with the ones at the critical values of `-f`.
+open scoped Classical in
+private theorem restrict_eq_restrictProj {ι : Type*} {B : ι → Type*}
+    [∀ i, AddCommGroup (B i)] [∀ i, Module S (B i)] {α : Type*} [LinearOrder α]
+    (D : ValueFilteredChainData S B α) (s : Set α) (P : ι → Prop)
+    (hP : ∀ i, D.value i ∈ s ↔ P i) (x : ∀ i, B i) :
+    D.restrict s x = restrictProj S P x := by
+  funext i
+  rw [restrictProj_apply]
+  split
+  · exact ValueFilteredChainData.restrict_apply_of_mem _ ((hP i).2 ‹_›)
+  · exact ValueFilteredChainData.restrict_apply_of_notMem _ (mt (hP i).1 ‹_›)
+
+private theorem twistedMorseCochainToNegChainEquiv_filtered_restrict (s : Set ℝ)
+    (a : (p : criticalPoints 𝓘(ℝ, E) f) → L.obj (FundamentalGroupoid.mk (p : M))) :
+    twistedMorseCochainToNegChainEquiv e
+        ((hX.twistedMorseCochainFilteredChainData 𝔬 L hf hδ).restrict s a) =
+      ((hMS.neg hf).twistedMorseFilteredChainData hf.neg 𝔬' N).restrict s
+        (twistedMorseCochainToNegChainEquiv e a) := by
+  rw [restrict_eq_restrictProj (hX.twistedMorseCochainFilteredChainData 𝔬 L hf hδ)
+      s (fun p ↦ -f p ∈ s) (fun p ↦ by simp),
+    restrict_eq_restrictProj ((hMS.neg hf).twistedMorseFilteredChainData hf.neg 𝔬' N)
+      s (fun q ↦ -f q ∈ s) (fun q ↦ by simp)]
+  exact twistedMorseCochainToNegChainEquiv_restrictProj e (fun p ↦ -f p ∈ s) a
+
 include htr in
 /-- **Band duality for a matching boundary of `-f`.** If, under identifications `e` of the fibres
 of `N` at the critical points with those of `L`, the boundary of `-f` with coefficients in `N` is
@@ -320,7 +350,7 @@ def twistedMorseCochainCohomologyOnEquivNegHomologyOn (s : Set ℝ) [s.OrdConnec
     ((hX.twistedMorseCochainFilteredChainData 𝔬 L hf hδ).complexOn s).homology i ≃ₗ[S]
       (((hMS.neg hf).twistedMorseFilteredChainData hf.neg 𝔬' N).complexOn s).homology (-k) :=
   ValueFilteredChainData.complexOnHomologyEquivOfLinearEquiv
-    (twistedMorseCochainToNegChainEquiv_restrict hf e hδ hMS s)
+    (twistedMorseCochainToNegChainEquiv_filtered_restrict hf e hδ hMS s)
     (twistedMorseCochainToNegChainEquiv_mem_piDegreePiece_iff hf e hδ hMS)
     (twistedMorseCochainToNegChainEquiv_d hf e htr hδ hMS) (by omega)
 
@@ -337,7 +367,7 @@ theorem twistedMorseCochainCohomologyOnEquivNegHomologyOn_homologyπ (s : Set �
           (((hX.twistedMorseCochainFilteredChainData 𝔬 L hf hδ).complexOn s).iCycles i ≫
             ValueFilteredChainData.complexOnHomOfLinearEquiv
               (twistedMorseCochainToNegChainEquiv e)
-              (twistedMorseCochainToNegChainEquiv_restrict hf e hδ hMS s)
+              (by exact twistedMorseCochainToNegChainEquiv_filtered_restrict hf e hδ hMS s)
               (twistedMorseCochainToNegChainEquiv_mem_piDegreePiece_iff hf e hδ hMS) i (-k))
           (-k + 1) (by simp) (by
             rw [Category.assoc, ← ValueFilteredChainData.d_comp_complexOnHomOfLinearEquiv _ _
