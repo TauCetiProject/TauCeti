@@ -12,7 +12,6 @@ import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.Analysis.SpecificLimits.Normed
 import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.Calculus.ParametricIntegral.Improper
-import TauCeti.Analysis.Normed.Group.Bounded
 import TauCeti.Analysis.ODE.Gronwall.Tail
 import TauCeti.MeasureTheory.Integral.Asymptotics
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
@@ -23,7 +22,7 @@ import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 
 Let `K` be continuous on `a < x < v`. For every `x > a` assume `‖K x v‖ ≤ P x * Q v` for
 almost every `v > x`. The exceptional set may depend on `x`.
-Assume that `P` is continuous on `(a, ∞)` and that `J`, `ψ` and `Q` are almost everywhere
+Assume `P` is bounded on compact intervals in `(a, ∞)` and `J`, `ψ` and `Q` are almost everywhere
 strongly measurable there. Suppose that for every `x > a` the integrals
 
 * `Φ x = ∫ v in Ioi x, Q v * ‖J v‖` and
@@ -39,11 +38,11 @@ has a solution `h`, continuous on `(a, ∞)`, with `‖h x‖ ≤ P x * Φ x * e
 This is the half-line case of Olver's theorem on Volterra integral equations (Chapter 6,
 Theorem 10.1). If `Q * ‖ψ‖` is locally integrable on `(a, ∞)`, the solution is unique among
 continuous solutions that are `O(P)` at infinity. This includes discontinuous coefficients,
-for instance locally bounded step functions. Suppose further that `K` extends continuously
-to the diagonal with value zero and has a continuous first partial derivative `K₁` on
-`a < x < v`, with `‖K₁ x v‖ ≤ P₁ x * Q v` for each `x > a` and almost every `v > x`, for
-continuous `P₁`. Then the solution is `C¹` with `‖h' x‖ ≤ P₁ x * Φ x * exp (Ψ x)`.
-No value of `K₁` on the diagonal enters the result.
+for instance locally bounded step functions. For almost every `v > a`, suppose `x ↦ K x v`
+tends to zero as `x` approaches `v` from below and has derivative `K₁ x v` on `(a, v)`.
+Assume `K₁` is continuous on `a < x < v`, with `‖K₁ x v‖ ≤ P₁ x * Q v` for each `x > a` and
+almost every `v > x`, where `P₁` is bounded on compact intervals in `(a, ∞)`. Then the solution
+is `C¹` with `‖h' x‖ ≤ P₁ x * Φ x * exp (Ψ x)`. Neither kernel is evaluated on the diagonal.
 
 If `P` is a constant `P₀`, `‖J‖ ≤ ‖ψ‖` almost everywhere and `Q * ‖ψ‖` is integrable on every
 tail, then every continuous solution bounded at infinity satisfies
@@ -210,23 +209,15 @@ private lemma forcing_factor_eq {x : ℝ}
   rw [← mul_assoc, kernel_weight_eq hv, mul_assoc]
 
 /-- Each sign mismatch set `s` is null. Above each of its points the kernel bound excludes
-almost every further point of `s`. Rational cuts cover all but a possible least element. -/
+almost every further point of `s`, so Mathlib’s interval cover applies. -/
 private lemma ae_notMem_sign_mismatch {x : ℝ}
     (hKle : ∀ u, x < u → ∀ᵐ v ∂volume.restrict (Ioi u), ‖K u v‖ ≤ P u * Q v)
     {s : Set ℝ} (hs : s ⊆ Ioi x) (hneg : ∀ u ∈ s, ∀ v ∈ s, P u * Q v < 0) :
     ∀ᵐ v ∂volume.restrict (Ioi x), v ∉ s := by
-  have hcut (q : ℚ) : ∀ᵐ v ∂volume, (∃ u ∈ s, u < q) → (q : ℝ) < v → v ∉ s := by
-    by_cases hq : ∃ u ∈ s, u < q
-    · obtain ⟨u, hu, huq⟩ := hq
-      filter_upwards [(ae_restrict_iff' measurableSet_Ioi).1 (hKle u (hs hu))] with v hv
-      exact fun _ hqv hvs ↦ (hneg u hu v hvs).not_ge ((norm_nonneg _).trans (hv (huq.trans hqv)))
-    · exact ae_of_all _ fun _ h ↦ (hq h).elim
-  have hmin : {v | IsLeast s v}.Subsingleton := fun _ hu _ hv ↦ IsLeast.unique hu hv
-  filter_upwards [ae_restrict_of_ae (ae_all_iff.2 hcut), hmin.countable.ae_notMem _] with v hv hm
-  intro hvs
-  refine hm ⟨hvs, fun u hu ↦ le_of_not_gt fun huv ↦ ?_⟩
-  obtain ⟨q, huq, hqv⟩ := exists_rat_btwn huv
-  exact hv q ⟨u, hu, huq⟩ hqv hvs
+  refine ae_restrict_of_ae (ae_of_mem_of_ae_of_mem_inter_Ioo (s := s) (p := fun _ ↦ False) ?_)
+  intro u w hu _ _
+  filter_upwards [(ae_restrict_iff' measurableSet_Ioi).1 (hKle u (hs hu))] with v hv
+  exact fun h ↦ (hneg u hu v h.1).not_ge ((norm_nonneg _).trans (hv h.2.1))
 
 /-- Normalizing both weights preserves the coefficient tail integral. -/
 private lemma coeff_tail_eq {x : ℝ}
@@ -448,7 +439,7 @@ private structure PicardData (a : ℝ) (K : ℝ → ℝ → 𝕜) (J : ℝ → E
   hK : ContinuousOn (uncurry K) {p | a < p.1 ∧ p.1 < p.2}
   hJ : AEStronglyMeasurable J (volume.restrict (Ioi a))
   hψ : AEStronglyMeasurable ψ (volume.restrict (Ioi a))
-  hP : ContinuousOn P (Ioi a)
+  hP : ∀ c y, a < c → ∃ M, ∀ z ∈ Icc c y, ‖P z‖ ≤ M
   hQ : AEStronglyMeasurable Q (volume.restrict (Ioi a))
   hP0 : ∀ x ∈ Ioi a, 0 ≤ P x
   hQ0 : ∀ x ∈ Ioi a, 0 ≤ Q x
@@ -590,7 +581,8 @@ private lemma continuousOn_tsum_picardTerm (H : PicardData a K J ψ P Q) :
     ContinuousOn (fun x ↦ ∑' k, picardTerm K J ψ k x) (Ioi a) := by
   intro x₀ (hx₀ : a < x₀)
   refine ContinuousAt.continuousWithinAt ?_
-  obtain ⟨c, hac, hcx, M, hM⟩ := H.hP.exists_bound_Icc_of_Ioi hx₀ (x₀ + 1)
+  obtain ⟨c, hac, hcx⟩ := exists_between hx₀
+  obtain ⟨M, hM⟩ := H.hP c (x₀ + 1) hac
   refine (continuousOn_tsum
     (fun k ↦ (picardTerm_spec H k).1.mono
       fun x (hx : x ∈ Icc c (x₀ + 1)) ↦ hac.trans_le hx.1)
@@ -622,8 +614,8 @@ end Iteration
 
 /-- **Volterra integral equations, existence.** Let `K` be continuous on
 `{(x, v) | a < x < v}` with `‖K x v‖ ≤ P x * Q v` for each `x > a` and almost every `v > x`.
-Suppose `P` is continuous on `(a, ∞)`, and `J`, `ψ` and `Q` are almost everywhere strongly
-measurable there. Assume
+Suppose `P` is bounded on compact intervals in `(a, ∞)`, and `J`, `ψ` and `Q` are almost
+everywhere strongly measurable there. Assume
 `Φ x = ∫ v in Ioi x, Q v * ‖J v‖` and `Ψ x = ∫ v in Ioi x, P v * Q v * ‖ψ v‖` converge for
 every `x > a`. Then the Volterra integral equation
 `h x = ∫ v in Ioi x, K x v • (J v + ψ v • h v)` has a solution, continuous on `(a, ∞)`, such
@@ -633,7 +625,8 @@ theorem exists_volterra_solution
     (hK : ContinuousOn (uncurry K) {p | a < p.1 ∧ p.1 < p.2})
     (hJ : AEStronglyMeasurable J (volume.restrict (Ioi a)))
     (hψ : AEStronglyMeasurable ψ (volume.restrict (Ioi a)))
-    (hP : ContinuousOn P (Ioi a)) (hQ : AEStronglyMeasurable Q (volume.restrict (Ioi a)))
+    (hP : ∀ c y, a < c → ∃ M, ∀ z ∈ Icc c y, ‖P z‖ ≤ M)
+    (hQ : AEStronglyMeasurable Q (volume.restrict (Ioi a)))
     (hKle : ∀ x, a < x → ∀ᵐ v ∂volume.restrict (Ioi x), ‖K x v‖ ≤ P x * Q v)
     (hΦ : ∀ x ∈ Ioi a, IntegrableOn (fun v ↦ Q v * ‖J v‖) (Ioi x))
     (hΨ : ∀ x ∈ Ioi a, IntegrableOn (fun v ↦ P v * Q v * ‖ψ v‖) (Ioi x)) :
@@ -642,7 +635,8 @@ theorem exists_volterra_solution
       ∀ x ∈ Ioi a, ‖h x‖ ≤ P x * (∫ v in Ioi x, Q v * ‖J v‖) *
         Real.exp (∫ v in Ioi x, P v * Q v * ‖ψ v‖) := by
   have H : PicardData a K J ψ (fun x ↦ ‖P x‖) (fun x ↦ ‖Q x‖) :=
-    ⟨hK, hJ, hψ, hP.norm, hQ.norm, fun _ _ ↦ norm_nonneg _, fun _ _ ↦ norm_nonneg _,
+    ⟨hK, hJ, hψ, by simpa only [norm_norm] using hP, hQ.norm,
+      fun _ _ ↦ norm_nonneg _, fun _ _ ↦ norm_nonneg _,
       norm_kernel_le_norm_mul_norm hKle, fun x hx ↦ integrableOn_forcing_norm (hΦ x hx),
       fun x hx ↦ integrableOn_coeff_norm (hΨ x hx)⟩
   by_cases hE : CompleteSpace E
@@ -886,7 +880,8 @@ theorem existsUnique_volterra_solution
     (hK : ContinuousOn (uncurry K) {p | a < p.1 ∧ p.1 < p.2})
     (hJ : AEStronglyMeasurable J (volume.restrict (Ioi a)))
     (hψ : AEStronglyMeasurable ψ (volume.restrict (Ioi a)))
-    (hP : ContinuousOn P (Ioi a)) (hQ : AEStronglyMeasurable Q (volume.restrict (Ioi a)))
+    (hP : ∀ c y, a < c → ∃ M, ∀ z ∈ Icc c y, ‖P z‖ ≤ M)
+    (hQ : AEStronglyMeasurable Q (volume.restrict (Ioi a)))
     (hcoeff : LocallyIntegrableOn (fun v ↦ Q v * ‖ψ v‖) (Ioi a))
     (hKle : ∀ x, a < x → ∀ᵐ v ∂volume.restrict (Ioi x), ‖K x v‖ ≤ P x * Q v)
     (hΦ : ∀ x ∈ Ioi a, IntegrableOn (fun v ↦ Q v * ‖J v‖) (Ioi x))
@@ -1020,7 +1015,8 @@ theorem exists_volterra_solution_exp_sub_one
       IntegrableOn (fun v ↦ (fun _ : ℝ ↦ (1 : ℝ)) v * Q v * ‖ψ v‖) (Ioi x) := fun x hx ↦ by
     simpa only [one_mul] using hΦ x hx
   obtain ⟨h, h_cont, h_eq, h_le⟩ :=
-    exists_volterra_solution hK hJ hψ continuousOn_const hQ hKle' hΦJ hΨ (E := E)
+    exists_volterra_solution hK hJ hψ (fun _ _ _ ↦ ⟨1, fun _ _ ↦ (norm_one : ‖(1 : ℝ)‖ = 1).le⟩)
+      hQ hKle' hΦJ hΨ (E := E)
   exact ⟨h, h_cont, h_eq, fun x hx ↦
     norm_volterra_solution_le_exp_sub_one_of_isBigO_ae
       (fun y hy ↦ hKle y (lt_of_lt_of_le hx hy))
@@ -1041,37 +1037,45 @@ variable {K₁ : ℝ → ℝ → 𝕜} {P₁ : ℝ → ℝ}
 variable [NormedSpace ℝ E] [NormedAlgebra ℝ 𝕜] [IsScalarTower ℝ 𝕜 E]
 
 /-- **Volterra integral equations, derivative.** Assume `J`, `ψ` and `Q` are almost everywhere
-strongly measurable on `(a, ∞)`, with `Q * ‖ψ‖` locally integrable and `P₁` continuous there.
-Suppose both tails `Φ x`, `Ψ x` converge for every `x > a`. Let `K` be continuous on
-`a < x ≤ v` and vanish on the diagonal. Assume its first partial derivative `K₁` is continuous
-on `a < x < v` and `‖K x v‖ ≤ P x * Q v` and `‖K₁ x v‖ ≤ P₁ x * Q v` hold for each `x > a`
-and almost every `v > x`. Then every solution of
+strongly measurable on `(a, ∞)`, with `Q * ‖ψ‖` locally integrable and `P₁` bounded on compact
+intervals there. Suppose both tails `Φ x`, `Ψ x` converge for every `x > a`. Let `K` and `K₁`
+be continuous on `a < x < v`. For almost every `v > a`, suppose `x ↦ K x v` tends to zero as
+`x` approaches `v` from below and has derivative `K₁ x v` on `(a, v)`. For each `x > a` assume
+`‖K x v‖ ≤ C * Q v` and `‖K₁ x v‖ ≤ P₁ x * Q v` for almost every `v > x`, with `C` allowed
+to depend on `x` independently of `P`. Then every solution of
 `h x = ∫ v in Ioi x, K x v • (J v + ψ v • h v)` that is continuous on `(a, ∞)` and `O(P)` at
 infinity has derivative `∫ v in Ioi x, K₁ x v • (J v + ψ v • h v)` at every `x > a`.
 For incomplete `E`, both the original integral and this derivative integral vanish. -/
 theorem hasDerivAt_volterra_solution
-    (hK : ContinuousOn (uncurry K) {p | a < p.1 ∧ p.1 ≤ p.2})
+    (hK : ContinuousOn (uncurry K) {p | a < p.1 ∧ p.1 < p.2})
     (hJ : AEStronglyMeasurable J (volume.restrict (Ioi a)))
     (hψ : AEStronglyMeasurable ψ (volume.restrict (Ioi a)))
     (hQ : AEStronglyMeasurable Q (volume.restrict (Ioi a)))
     (hcoeff : LocallyIntegrableOn (fun v ↦ Q v * ‖ψ v‖) (Ioi a))
-    (hKle : ∀ x, a < x → ∀ᵐ v ∂volume.restrict (Ioi x), ‖K x v‖ ≤ P x * Q v)
+    (hKle : ∀ x, a < x → ∃ C : ℝ, ∀ᵐ v ∂volume.restrict (Ioi x), ‖K x v‖ ≤ C * Q v)
     (hΦ : ∀ x ∈ Ioi a, IntegrableOn (fun v ↦ Q v * ‖J v‖) (Ioi x))
     (hΨ : ∀ x ∈ Ioi a, IntegrableOn (fun v ↦ P v * Q v * ‖ψ v‖) (Ioi x))
-    (hKdiag : ∀ x ∈ Ioi a, K x x = 0) (hK₁ : ContinuousOn (uncurry K₁) {p | a < p.1 ∧ p.1 < p.2})
-    (hKderiv : ∀ x v, a < x → x < v → HasDerivAt (fun y ↦ K y v) (K₁ x v) x)
-    (hP₁ : ContinuousOn P₁ (Ioi a))
+    (hKdiag : ∀ᵐ v ∂volume.restrict (Ioi a), Tendsto (fun s ↦ K s v) (𝓝[<] v) (𝓝 0))
+    (hK₁ : ContinuousOn (uncurry K₁) {p | a < p.1 ∧ p.1 < p.2})
+    (hKderiv : ∀ᵐ v ∂volume.restrict (Ioi a),
+      ∀ x ∈ Ioo a v, HasDerivAt (fun y ↦ K y v) (K₁ x v) x)
+    (hP₁ : ∀ c y, a < c → ∃ M, ∀ z ∈ Icc c y, ‖P₁ z‖ ≤ M)
     (hK₁le : ∀ x, a < x → ∀ᵐ v ∂volume.restrict (Ioi x), ‖K₁ x v‖ ≤ P₁ x * Q v)
     {h : ℝ → E} (h_cont : ContinuousOn h (Ioi a))
     (h_eq : ∀ x ∈ Ioi a, h x = ∫ v in Ioi x, K x v • (J v + ψ v • h v))
     (h_isBigO : h =O[atTop] P) {x : ℝ} (hx : x ∈ Ioi a) :
     HasDerivAt h (∫ v in Ioi x, K₁ x v • (J v + ψ v • h v)) x := by
-  refine (hasDerivAt_integral_kernel_smul (F := fun v ↦ J v + ψ v • h v) hK
-    (norm_kernel_le_norm_mul_norm hKle) hKdiag hK₁ hKderiv hP₁.norm
-    (norm_kernel_le_norm_mul_norm hK₁le)
-    (hJ.add (hψ.smul (h_cont.aestronglyMeasurable measurableSet_Ioi)))
-    (fun y hy ↦ integrableOn_weight_add_of_isBigO hJ hψ hQ hcoeff hΦ hΨ h_cont h_isBigO hy)
-    hx).congr_of_eventuallyEq ?_
+  have hF := hJ.add (hψ.smul (h_cont.aestronglyMeasurable measurableSet_Ioi))
+  have hint := fun y (hy : a < y) ↦
+    integrableOn_weight_add_of_isBigO hJ hψ hQ hcoeff hΦ hΨ h_cont h_isBigO hy
+  refine (hasDerivAt_integral_kernel_smul (F := fun v ↦ J v + ψ v • h v) ?_
+    hKdiag hK₁ hKderiv (by simpa only [norm_norm] using hP₁)
+    (norm_kernel_le_norm_mul_norm hK₁le) hF hint hx).congr_of_eventuallyEq ?_
+  · intro y hy
+    obtain ⟨C, hC⟩ := hKle y hy
+    refine integrableOn_kernel_smul_of_continuousOn hK hy (C := ‖C‖) ?_
+      (hF.mono_set (Ioi_subset_Ioi (le_of_lt hy))) (hint y hy)
+    filter_upwards [hC] with v hv using hv.trans_eq (kernel_weight_eq hv).symm
   filter_upwards [Ioi_mem_nhds hx] with y hy using h_eq y hy
 
 /-- **Volterra integral equations, regularity.** Under the hypotheses of
@@ -1079,17 +1083,19 @@ theorem hasDerivAt_volterra_solution
 `h x = ∫ v in Ioi x, K x v • (J v + ψ v • h v)` that is continuous on `(a, ∞)` and `O(P)` at
 infinity is continuously differentiable on `(a, ∞)`. -/
 theorem contDiffOn_volterra_solution
-    (hK : ContinuousOn (uncurry K) {p | a < p.1 ∧ p.1 ≤ p.2})
+    (hK : ContinuousOn (uncurry K) {p | a < p.1 ∧ p.1 < p.2})
     (hJ : AEStronglyMeasurable J (volume.restrict (Ioi a)))
     (hψ : AEStronglyMeasurable ψ (volume.restrict (Ioi a)))
     (hQ : AEStronglyMeasurable Q (volume.restrict (Ioi a)))
     (hcoeff : LocallyIntegrableOn (fun v ↦ Q v * ‖ψ v‖) (Ioi a))
-    (hKle : ∀ x, a < x → ∀ᵐ v ∂volume.restrict (Ioi x), ‖K x v‖ ≤ P x * Q v)
+    (hKle : ∀ x, a < x → ∃ C : ℝ, ∀ᵐ v ∂volume.restrict (Ioi x), ‖K x v‖ ≤ C * Q v)
     (hΦ : ∀ x ∈ Ioi a, IntegrableOn (fun v ↦ Q v * ‖J v‖) (Ioi x))
     (hΨ : ∀ x ∈ Ioi a, IntegrableOn (fun v ↦ P v * Q v * ‖ψ v‖) (Ioi x))
-    (hKdiag : ∀ x ∈ Ioi a, K x x = 0) (hK₁ : ContinuousOn (uncurry K₁) {p | a < p.1 ∧ p.1 < p.2})
-    (hKderiv : ∀ x v, a < x → x < v → HasDerivAt (fun y ↦ K y v) (K₁ x v) x)
-    (hP₁ : ContinuousOn P₁ (Ioi a))
+    (hKdiag : ∀ᵐ v ∂volume.restrict (Ioi a), Tendsto (fun s ↦ K s v) (𝓝[<] v) (𝓝 0))
+    (hK₁ : ContinuousOn (uncurry K₁) {p | a < p.1 ∧ p.1 < p.2})
+    (hKderiv : ∀ᵐ v ∂volume.restrict (Ioi a),
+      ∀ x ∈ Ioo a v, HasDerivAt (fun y ↦ K y v) (K₁ x v) x)
+    (hP₁ : ∀ c y, a < c → ∃ M, ∀ z ∈ Icc c y, ‖P₁ z‖ ≤ M)
     (hK₁le : ∀ x, a < x → ∀ᵐ v ∂volume.restrict (Ioi x), ‖K₁ x v‖ ≤ P₁ x * Q v)
     {h : ℝ → E} (h_cont : ContinuousOn h (Ioi a))
     (h_eq : ∀ x ∈ Ioi a, h x = ∫ v in Ioi x, K x v • (J v + ψ v • h v))
@@ -1100,18 +1106,18 @@ theorem contDiffOn_volterra_solution
     contDiffOn_zero]
   refine ⟨fun x hx ↦ (hd hx).differentiableAt.differentiableWithinAt, by simp, ?_⟩
   exact (continuousOn_integral_kernel_smul (F := fun v ↦ J v + ψ v • h v)
-    hK₁ (norm_kernel_le_norm_mul_norm hK₁le) hP₁.norm
+    hK₁ (norm_kernel_le_norm_mul_norm hK₁le) (by simpa only [norm_norm] using hP₁)
     (hJ.add (hψ.smul (h_cont.aestronglyMeasurable measurableSet_Ioi)))
     fun y hy ↦ integrableOn_weight_add_of_isBigO hJ hψ hQ hcoeff hΦ hΨ h_cont h_isBigO
       hy).congr fun x hx ↦ (hd hx).deriv
 
 /-- **Volterra integral equations, derivative bound.** Under the hypotheses of
-`hasDerivAt_volterra_solution`, every solution of
+`hasDerivAt_volterra_solution` with `C = P x` in the bound for `K x`, every solution of
 `h x = ∫ v in Ioi x, K x v • (J v + ψ v • h v)` that is continuous on `(a, ∞)` and `O(P)` at
 infinity satisfies `‖deriv h x‖ ≤ P₁ x * Φ x * exp (Ψ x)` for every `x > a`, where
 `Φ x = ∫ v in Ioi x, Q v * ‖J v‖` and `Ψ x = ∫ v in Ioi x, P v * Q v * ‖ψ v‖`. -/
 theorem norm_deriv_volterra_solution_le
-    (hK : ContinuousOn (uncurry K) {p | a < p.1 ∧ p.1 ≤ p.2})
+    (hK : ContinuousOn (uncurry K) {p | a < p.1 ∧ p.1 < p.2})
     (hJ : AEStronglyMeasurable J (volume.restrict (Ioi a)))
     (hψ : AEStronglyMeasurable ψ (volume.restrict (Ioi a)))
     (hQ : AEStronglyMeasurable Q (volume.restrict (Ioi a)))
@@ -1119,9 +1125,11 @@ theorem norm_deriv_volterra_solution_le
     (hKle : ∀ x, a < x → ∀ᵐ v ∂volume.restrict (Ioi x), ‖K x v‖ ≤ P x * Q v)
     (hΦ : ∀ x ∈ Ioi a, IntegrableOn (fun v ↦ Q v * ‖J v‖) (Ioi x))
     (hΨ : ∀ x ∈ Ioi a, IntegrableOn (fun v ↦ P v * Q v * ‖ψ v‖) (Ioi x))
-    (hKdiag : ∀ x ∈ Ioi a, K x x = 0) (hK₁ : ContinuousOn (uncurry K₁) {p | a < p.1 ∧ p.1 < p.2})
-    (hKderiv : ∀ x v, a < x → x < v → HasDerivAt (fun y ↦ K y v) (K₁ x v) x)
-    (hP₁ : ContinuousOn P₁ (Ioi a))
+    (hKdiag : ∀ᵐ v ∂volume.restrict (Ioi a), Tendsto (fun s ↦ K s v) (𝓝[<] v) (𝓝 0))
+    (hK₁ : ContinuousOn (uncurry K₁) {p | a < p.1 ∧ p.1 < p.2})
+    (hKderiv : ∀ᵐ v ∂volume.restrict (Ioi a),
+      ∀ x ∈ Ioo a v, HasDerivAt (fun y ↦ K y v) (K₁ x v) x)
+    (hP₁ : ∀ c y, a < c → ∃ M, ∀ z ∈ Icc c y, ‖P₁ z‖ ≤ M)
     (hK₁le : ∀ x, a < x → ∀ᵐ v ∂volume.restrict (Ioi x), ‖K₁ x v‖ ≤ P₁ x * Q v)
     {h : ℝ → E} (h_cont : ContinuousOn h (Ioi a))
     (h_eq : ∀ x ∈ Ioi a, h x = ∫ v in Ioi x, K x v • (J v + ψ v • h v))
@@ -1134,8 +1142,8 @@ theorem norm_deriv_volterra_solution_le
     (Ici_subset_Ioi.2 hx')
   have hψh := (h_isBigO.integrableOn_mul_norm_smul_atTop hloc
     ⟨Ioi x, Ioi_mem_atTop x, hΨ x hx⟩).mono_set Ioi_subset_Ici_self
-  rw [(hasDerivAt_volterra_solution hK hJ hψ hQ hcoeff hKle hΦ hΨ hKdiag hK₁ hKderiv hP₁ hK₁le
-    h_cont h_eq h_isBigO hx).deriv,
+  rw [(hasDerivAt_volterra_solution hK hJ hψ hQ hcoeff (fun y hy ↦ ⟨_, hKle y hy⟩)
+    hΦ hΨ hKdiag hK₁ hKderiv hP₁ hK₁le h_cont h_eq h_isBigO hx).deriv,
     ← forcing_factor_eq (hK₁le x hx),
     ← coeff_tail_eq (fun u hu ↦ hKle u (lt_trans hx hu)), mul_assoc]
   have hΦ' := fun x hx ↦ integrableOn_forcing_norm (hΦ x hx)
