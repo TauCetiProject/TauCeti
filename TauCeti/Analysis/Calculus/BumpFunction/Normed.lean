@@ -63,8 +63,10 @@ infinity, since its integral is one over a ball of vanishing measure.
   `ContDiffBump.ae_mem_closedBall_normedMeasure`.
 * `ContDiffBump.tendsto_normed_center_atTop`: normalized bumps with outer radii tending to zero
   tend to infinity at their centre.
-* `ContDiffBump.setIntegral_normed`: for a locally finite measure `μ` positive on nonempty open
-  sets, integrating `f.normed μ` over any superset of `Metric.closedBall c f.rOut` yields `1`.
+* `ContDiffBump.setIntegral_normed_of_integral_ne_zero`: if the normalizing integral is nonzero,
+  integrating `f.normed μ` over any superset of `Metric.ball c f.rOut` yields `1`.
+* `ContDiffBump.setIntegral_normed`: the closed-ball version for locally finite measures positive
+  on nonempty open sets in finite dimension.
 * `ContDiffBump.integral_abs_normed_add_mul_le`,
   `ContDiffBump.abs_integral_normed_add_mul_sub_one_le`: perturbing `f.normed μ` (for `f` centred
   at `0`) by a continuous linear form `ℓ` to `(1 + ℓ) * f.normed μ` changes its integral by at most
@@ -145,6 +147,14 @@ variable {μ : Measure E}
 theorem normed_eq_zero_of_integral_eq_zero (h : ∫ t, f t ∂μ = 0) : f.normed μ = 0 := by
   ext t
   simp [normed_def, h]
+
+/-- If the normalizing integral is nonzero, the normalized bump has integral one on every
+set containing its support. No finite-dimensionality or regularity of the measure is needed. -/
+theorem setIntegral_normed_of_integral_ne_zero (h : ∫ t, f t ∂μ ≠ 0) {s : Set E}
+    (hs : ball c f.rOut ⊆ s) : ∫ y in s, f.normed μ y ∂μ = 1 := by
+  rw [setIntegral_eq_integral_of_forall_compl_eq_zero
+    (Function.support_subset_iff'.1 ((f.support_normed_subset μ).trans hs))]
+  simp only [normed_def, integral_div, div_self h]
 
 /-- The normalized bump is integrable for every measure, since it vanishes when the
 original bump is not integrable. -/
@@ -282,16 +292,19 @@ theorem tendsto_normed_center_atTop [Nontrivial E] [μ.IsAddHaarMeasure] {ι : T
 end
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [HasContDiffBump E]
-  [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E]
 
 /-- For a locally finite measure `μ` positive on nonempty open sets, integrating `f.normed μ` over
 any set `s` containing `Metric.closedBall c f.rOut` yields `1`. -/
-theorem setIntegral_normed {c : E} (f : ContDiffBump c) (μ : Measure E)
+theorem setIntegral_normed [OpensMeasurableSpace E] [FiniteDimensional ℝ E]
+    {c : E} (f : ContDiffBump c) (μ : Measure E)
     [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure] {s : Set E} (hs : closedBall c f.rOut ⊆ s) :
-    ∫ y in s, f.normed μ y ∂μ = 1 := by
-  rw [setIntegral_eq_integral_of_forall_compl_eq_zero fun y hys ↦
-    image_eq_zero_of_notMem_tsupport (by rw [f.tsupport_normed_eq]; exact fun h ↦ hys (hs h))]
-  exact f.integral_normed
+    ∫ y in s, f.normed μ y ∂μ = 1 :=
+  f.setIntegral_normed_of_integral_ne_zero
+    (f.continuous.integral_pos_of_hasCompactSupport_nonneg_ne_zero f.hasCompactSupport f.nonneg'
+      (f.eventuallyEq_one.eq_of_nhds.trans_ne one_ne_zero)).ne' (ball_subset_closedBall.trans hs)
+
+variable [BorelSpace E] [FiniteDimensional ℝ E]
 
 /-- On the support of the normalized bump `f.normed μ` centred at `0`, a continuous linear form
 `ℓ` is bounded by `‖ℓ‖ * f.rOut`, so `|ℓ y * f.normed μ y| ≤ ‖ℓ‖ * f.rOut * f.normed μ y`. -/
