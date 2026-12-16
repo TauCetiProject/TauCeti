@@ -57,6 +57,10 @@ satisfies `f(g b) = f(g) χ(b)` for every `g : H →ₐ[R] A` and `b : K →ₐ[
 the convolution of `g` with `b ∘ q`
 (`GroupLike.ofConv_mul_comp_apply_of_mem_rightWeightSubcomodule`).
 
+The matrix coefficients `g ↦ φ(g m)` of a vector `m` of a comodule of `H` on which `K` coacts
+through `χ` are functions of right weight `χ`. So when no nonzero function has right weight `χ`, a
+flat comodule has no nonzero such vector (`GroupLike.eq_zero_of_rightWeightSubcomodule_eq_bot`).
+
 For `q` the identity the induced comodule is the line spanned by `χ⁻¹`, on which `H` coacts
 through `χ` (`GroupLike.mem_rightWeightSubcomodule_id_iff`,
 `GroupLike.rightWeightSubcomodule_id_le_weightSubcomodule`). For the multiplicative group and the
@@ -88,6 +92,8 @@ character `t ↦ t³` this is the function `t ↦ t⁻³`, of weight `3` and not
   when no nonzero function has right weight `χ⁻¹`.
 * `TauCeti.Comodule.counit_inducedGroupLikeLeftRegularHom`: evaluation at the identity is the
   counit.
+* `GroupLike.eq_zero_of_rightWeightSubcomodule_eq_bot`: if no nonzero function has right weight
+  `χ`, then a flat comodule of `H` has no nonzero vector on which `K` coacts through `χ`.
 
 ## References
 
@@ -511,6 +517,24 @@ theorem induced_groupLike_eq_bot_iff :
     rw [coe_inducedGroupLikeLeftRegularInv_apply, h0, map_zero, TensorProduct.tmul_zero] at ht'
     exact Subcomodule.mem_bot.mpr ht'.symm
 
+/-- The comparison from the comodule induced from `χ` to the functions with
+`f(g b) = χ(b)⁻¹ f(g)` is bijective. -/
+theorem inducedGroupLikeLeftRegularHom_bijective :
+    letI := groupLike (R := R) (C := K) (M := R) χ
+    Function.Bijective (inducedGroupLikeLeftRegularHom χ q) :=
+  Function.bijective_iff_has_inverse.mpr ⟨inducedGroupLikeLeftRegularInv χ q,
+    inducedGroupLikeLeftRegularInv_inducedGroupLikeLeftRegularHom χ q,
+    inducedGroupLikeLeftRegularHom_inducedGroupLikeLeftRegularInv χ q⟩
+
+/-- The comparison from the functions with `f(g b) = χ(b)⁻¹ f(g)` to the comodule induced from
+`χ` is bijective. -/
+theorem inducedGroupLikeLeftRegularInv_bijective :
+    letI := groupLike (R := R) (C := K) (M := R) χ
+    Function.Bijective (inducedGroupLikeLeftRegularInv χ q) :=
+  Function.bijective_iff_has_inverse.mpr ⟨inducedGroupLikeLeftRegularHom χ q,
+    inducedGroupLikeLeftRegularHom_inducedGroupLikeLeftRegularInv χ q,
+    inducedGroupLikeLeftRegularInv_inducedGroupLikeLeftRegularHom χ q⟩
+
 /-- **Evaluation at the identity is the counit.** Under the identification of the comodule
 induced from `χ` with the functions with `f(g b) = χ(b)⁻¹ f(g)`, the counit of Frobenius
 reciprocity `inducedEval` is the counit of `H`. -/
@@ -524,3 +548,51 @@ theorem counit_inducedGroupLikeLeftRegularHom
     HopfAlgebra.counit_antipode, coe_inducedGroupLikeHom_apply]
 
 end TauCeti.Comodule
+
+namespace GroupLike
+
+section Vanishing
+
+open TauCeti TauCeti.Comodule
+
+-- The proof subtracts linear maps into `H ⊗[R] K`, so `H` is a ring in this section.
+variable {R : Type u} {H : Type v} {K : Type w}
+variable [CommRing R] [CommRing H] [HopfAlgebra R H] [Module.Flat R H]
+variable [Semiring K] [HopfAlgebra R K]
+variable {M : Type*} [AddCommGroup M] [Module R M] [Comodule R H M] [Module.Flat R M]
+
+/-- **No semi-invariant functions, no semi-invariant vectors.** If no nonzero function in `H` has
+right weight `χ`, then a flat comodule `M` of `H` has no nonzero vector on which `K` coacts
+through `χ`: a vector `m` whose coaction, restricted along `q`, is `m ⊗ χ`, vanishes. Indeed the
+coefficients of such a vector are functions of right weight `χ`. -/
+theorem eq_zero_of_rightWeightSubcomodule_eq_bot {χ : GroupLike R K} {q : H →ₐc[R] K}
+    (h : χ.rightWeightSubcomodule q = ⊥) {m : M}
+    (hm : (q.toCoalgHom : H →ₗ[R] K).lTensor M (coact m) = m ⊗ₜ[R] (χ : K)) :
+    m = 0 := by
+  -- The defect `f ↦ ∑ f₁ ⊗ q f₂ - f ⊗ χ` of the weight equation is injective by hypothesis.
+  let D : H →ₗ[R] H ⊗[R] K :=
+    (q.toCoalgHom : H →ₗ[R] K).lTensor H ∘ₗ Coalgebra.comul - (TensorProduct.mk R H K).flip χ
+  have hD : Function.Injective D := by
+    refine LinearMap.ker_eq_bot.mp (eq_bot_iff.mpr fun f hf ↦ ?_)
+    have hf' : f ∈ χ.rightWeightSubcomodule q := mem_rightWeightSubcomodule.mpr (sub_eq_zero.mp hf)
+    let _ := leftRegular R H
+    rw [h] at hf'
+    exact Subcomodule.mem_bot.mp hf'
+  -- By flatness it stays injective on `M ⊗ H`, where it kills the coaction of `m`.
+  have key (s : M ⊗[R] H) : ((TensorProduct.mk R H K).flip χ).lTensor M s =
+      TensorProduct.assoc R M H K (s ⊗ₜ[R] (χ : K)) := by
+    induction s using TensorProduct.inductionOn with
+    | tmul a b => simp
+    | add x y hx hy => simp only [map_add, hx, hy, TensorProduct.add_tmul]
+  refine coact_eq_zero.mp
+    (Module.Flat.lTensor_preserves_injective_linearMap (M := M) D hD ?_)
+  have hc := lTensor_map_comp_comul_rTensor_coact (R := R) (C := H)
+    (LinearMap.id : M →ₗ[R] M) (LinearMap.id : H →ₗ[R] H) (q.toCoalgHom : H →ₗ[R] K) m
+  simp only [LinearMap.rTensor_id, LinearMap.id_apply, TensorProduct.map_id, LinearMap.id_comp]
+    at hc
+  rw [hm, LinearMap.rTensor_tmul, ← LinearMap.lTensor_def] at hc
+  rw [map_zero, LinearMap.lTensor_sub, LinearMap.sub_apply, hc, key, sub_self]
+
+end Vanishing
+
+end GroupLike

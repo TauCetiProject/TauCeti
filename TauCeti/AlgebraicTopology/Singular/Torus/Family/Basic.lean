@@ -129,17 +129,8 @@ def torusFamilyMarking :
       {z : AddAction.orbitRel.Quotient Λ (Y × E) | torusFamilyProjection P z = y})).homology 1
       ≃ₗ[ℤ] Λ :=
   letI := periodAddAction P
-  -- The homology groups are written as `(singularChains ℤ).obj X).homology 1` rather than through
-  -- `singularHomologyFunctor`, as in `AddSubgroup.orbitRelQuotientFirstHomologyEquiv`, so that
-  -- `LinearEquiv.trans_apply` unfolds the composite.
-  (LinearEquiv.trans
-    (M₁ := ((singularChains ℤ).obj (TopCat.of
-      {z : AddAction.orbitRel.Quotient Λ (Y × E) | torusFamilyProjection P z = y})).homology 1)
-    (M₂ := ((singularChains ℤ).obj (TopCat.of (AddAction.orbitRel.Quotient
-      (LinearMap.range (P y)).toAddSubgroup E))).homology 1)
-    ((torusFamilyFiberHomeomorph P y hcont).toHomotopyEquiv.singularHomologyIso
-      (ModuleCat.of ℤ ℤ) 1).symm.toLinearEquiv
-    (LinearMap.range (P y)).toAddSubgroup.orbitRelQuotientFirstHomologyEquiv) ≪≫ₗ
+  (LinearMap.range (P y)).toAddSubgroup.firstHomologyEquivOfHomeomorph
+      (torusFamilyFiberHomeomorph P y hcont) ≪≫ₗ
     (LinearEquiv.ofInjective (P y) (hinj y)).symm
 
 /-- The canonical marking moves a class to `E / LinearMap.range (P y)` along the inverse fibre
@@ -154,10 +145,7 @@ theorem torusFamilyMarking_apply
           (ContinuousMap.singularHomologyMap ℤ 1
             (torusFamilyFiberHomeomorph P y hcont).symm.toContinuousMap c)) := by
   rw [torusFamilyMarking, LinearEquiv.trans_apply]
-  refine congrArg _ ((LinearEquiv.trans_apply c).trans (congrArg _ ?_))
-  exact congrArg (fun f ↦ ModuleCat.Hom.hom f c)
-    ((torusFamilyFiberHomeomorph P y hcont).toHomotopyEquiv.singularHomologyIso_inv
-      (ModuleCat.of ℤ ℤ) 1)
+  exact congrArg _ (AddSubgroup.firstHomologyEquivOfHomeomorph_apply _ _ c)
 
 /-- The inverse of the canonical marking sends `l` to the class corresponding to the period
 `P y l`, carried into the fibre by the fibre homeomorphism. -/
@@ -167,22 +155,18 @@ theorem torusFamilyMarking_symm_apply (l : Λ) :
         ((LinearMap.range (P y)).toAddSubgroup.orbitRelQuotientFirstHomologyEquiv.symm
           (LinearEquiv.ofInjective (P y) (hinj y) l)) := by
   rw [torusFamilyMarking, LinearEquiv.symm_trans_apply, LinearEquiv.symm_symm]
-  refine (LinearEquiv.symm_trans_apply _).trans ?_
-  exact congrArg (fun f ↦ ModuleCat.Hom.hom f _)
-    ((torusFamilyFiberHomeomorph P y hcont).toHomotopyEquiv.singularHomologyIso_hom
-      (ModuleCat.of ℤ ℤ) 1)
+  exact AddSubgroup.firstHomologyEquivOfHomeomorph_symm_apply _ _ _
 
-/-- The period of the marking of a class is the period attached to it on
-`E / LinearMap.range (P y)`. -/
+/-- The period of the marking of a class is the period that
+`AddSubgroup.firstHomologyEquivOfHomeomorph` attaches to it through the fibre homeomorphism. -/
 private theorem period_torusFamilyMarking
     (c : letI := periodAddAction P
       ((singularChains ℤ).obj (TopCat.of
         {z : AddAction.orbitRel.Quotient Λ (Y × E) | torusFamilyProjection P z = y})).homology 1) :
     P y (torusFamilyMarking P hcont hinj y c) =
-      (LinearMap.range (P y)).toAddSubgroup.orbitRelQuotientFirstHomologyEquiv
-        (ContinuousMap.singularHomologyMap ℤ 1
-          (torusFamilyFiberHomeomorph P y hcont).symm.toContinuousMap c) := by
-  rw [torusFamilyMarking_apply, ← LinearEquiv.ofInjective_apply (h := hinj y),
+      (LinearMap.range (P y)).toAddSubgroup.firstHomologyEquivOfHomeomorph
+        (torusFamilyFiberHomeomorph P y hcont) c := by
+  rw [torusFamilyMarking, LinearEquiv.trans_apply, ← LinearEquiv.ofInjective_apply (h := hinj y),
     LinearEquiv.apply_symm_apply]
 
 /-- **Compatibility with the fibre identification.** Transported to the fibre over `y` by
@@ -197,10 +181,7 @@ theorem torusFamilyMarking_singularHomologyMap
       (torusFamilyFiberHomeomorph P y hcont).toContinuousMap c)) =
       ((LinearMap.range (P y)).toAddSubgroup.orbitRelQuotientFirstHomologyEquiv c : E) := by
   let _ := periodAddAction P
-  rw [period_torusFamilyMarking, ← ContinuousMap.singularHomologyMap_comp]
-  simp only [ContinuousMap.singularHomologyMap, Homeomorph.symm_comp_toContinuousMap,
-    TopCat.ofHom_id, CategoryTheory.Functor.map_id]
-  rw [HomologicalComplex.homologyMap_id, ModuleCat.hom_id, LinearMap.id_apply]
+  rw [period_torusFamilyMarking, AddSubgroup.firstHomologyEquivOfHomeomorph_singularHomologyMap]
 
 /-- **Period displacement.** Let `γ` be a loop in the fibre over `y`, written `γ t = [y, Γ t]`
 for a continuous `Γ : I → E`. Its class is marked by the element of `Λ` whose period at `y` is
@@ -214,17 +195,12 @@ theorem torusFamilyMarking_loopClass
     P y (torusFamilyMarking P hcont hinj y (H₁AddEquivHomology ℤ _ (loopClass ℤ γ))) =
       Γ 1 - Γ 0 := by
   let _ := periodAddAction P
-  rw [period_torusFamilyMarking, ContinuousMap.singularHomologyMap_loopClass]
-  refine AddSubgroup.orbitRelQuotientFirstHomologyEquiv_loopClass _ _ Γ (funext fun t ↦ ?_)
-  simp only [Function.comp_apply]
-  erw [Path.map_coe]
-  simp only [Function.comp_apply, Homeomorph.coe_toContinuousMap]
-  rw [eq_comm, Homeomorph.symm_apply_eq]
-  ext
+  rw [period_torusFamilyMarking]
+  refine AddSubgroup.firstHomologyEquivOfHomeomorph_loopClass _ _ γ Γ fun t ↦ Subtype.ext ?_
   rw [hΓ]
   -- The orbit space of `(LinearMap.range (P y)).toAddSubgroup` used by the homology equivalence
   -- is definitionally that of the submodule `LinearMap.range (P y)` used by the fibre map.
-  exact (congrArg Subtype.val (torusFamilyFiberHomeomorph_mk P y hcont (Γ t))).symm
+  exact congrArg Subtype.val (torusFamilyFiberHomeomorph_mk P y hcont (Γ t))
 
 end Marking
 

@@ -21,6 +21,13 @@ are therefore within the factor `4` of each other, with the convention `0⁻¹ =
 for instance, that weights like `|w|⁻²` vary by a bounded factor on balls whose radius is a fixed
 fraction of the distance to the singularity.
 
+Moving `w` by at most `(1 + ‖w‖) / 2` changes the weights `max(‖w‖², 1/4)⁻¹` and `(1 + ‖w‖²)⁻¹`,
+which stay bounded at the origin, by at most the factors `16` and `8`
+(`TauCeti.inv_max_norm_sq_le_sixteen_mul_inv_max_norm_sq_of_norm_sub_le`,
+`TauCeti.inv_sixteen_mul_inv_max_norm_sq_le_inv_max_norm_sq_of_norm_sub_le`,
+`TauCeti.inv_one_add_norm_sq_le_eight_mul_inv_one_add_norm_sq_of_norm_sub_le`,
+`TauCeti.inv_eight_mul_inv_one_add_norm_sq_le_inv_one_add_norm_sq_of_norm_sub_le`).
+
 * `TauCeti.norm_sub_mem_Icc_of_mem_closedBall`: on the closed disc of radius `c ‖a - z‖` about
   `z`, `c ≤ 1 / 2`, the distance to `a` is between `‖a - z‖ / 2` and `2 ‖a - z‖`.
 -/
@@ -77,5 +84,49 @@ theorem inv_four_mul_inv_norm_sq_le_inv_norm_sq_of_norm_sub_le_half (h : ‖w' -
   calc 4⁻¹ * (‖w‖ ^ 2)⁻¹ = ((2 * ‖w‖) ^ 2)⁻¹ := by ring
     _ ≤ (‖w'‖ ^ 2)⁻¹ := inv_anti₀ (by positivity)
         (pow_le_pow_left₀ hw'.le (norm_le_two_mul_norm_of_norm_sub_le_half h) 2)
+
+/-! ### Weights bounded at the origin -/
+
+/-- If `w'` is within `(1 + ‖w‖) / 2` of `w`, then `max(‖w'‖², 1/4)⁻¹ ≤ 16 max(‖w‖², 1/4)⁻¹`. -/
+theorem inv_max_norm_sq_le_sixteen_mul_inv_max_norm_sq_of_norm_sub_le
+    (h : ‖w' - w‖ ≤ (1 + ‖w‖) / 2) :
+    (max (‖w'‖ ^ 2) (1 / 4))⁻¹ ≤ 16 * (max (‖w‖ ^ 2) (1 / 4))⁻¹ := by
+  obtain ⟨hab, -⟩ := abs_le.1 ((abs_norm_sub_norm_le w' w).trans h)
+  have ha := norm_nonneg w
+  have hm : ‖w‖ ^ 2 ≤ 16 * max (‖w'‖ ^ 2) (1 / 4) := by
+    nlinarith [le_max_left (‖w'‖ ^ 2) (1 / 4), le_max_right (‖w'‖ ^ 2) (1 / 4),
+      sq_nonneg (2 * ‖w'‖ - 1)]
+  rw [← div_eq_mul_inv, inv_eq_one_div, div_le_div_iff₀ (by positivity) (by positivity), one_mul]
+  exact max_le hm (by linarith [le_max_right (‖w'‖ ^ 2) (1 / 4)])
+
+/-- If `w'` is within `(1 + ‖w‖) / 2` of `w`, then `max(‖w‖², 1/4)⁻¹ / 16 ≤ max(‖w'‖², 1/4)⁻¹`. -/
+theorem inv_sixteen_mul_inv_max_norm_sq_le_inv_max_norm_sq_of_norm_sub_le
+    (h : ‖w' - w‖ ≤ (1 + ‖w‖) / 2) :
+    16⁻¹ * (max (‖w‖ ^ 2) (1 / 4))⁻¹ ≤ (max (‖w'‖ ^ 2) (1 / 4))⁻¹ := by
+  obtain ⟨hab, hba⟩ := abs_le.1 ((abs_norm_sub_norm_le w' w).trans h)
+  have ha := norm_nonneg w
+  have hb := norm_nonneg w'
+  have hm : ‖w'‖ ^ 2 ≤ 16 * max (‖w‖ ^ 2) (1 / 4) := by
+    nlinarith [le_max_left (‖w‖ ^ 2) (1 / 4), le_max_right (‖w‖ ^ 2) (1 / 4),
+      sq_nonneg (‖w‖ - 1)]
+  rw [← mul_inv, inv_le_inv₀ (by positivity) (by positivity)]
+  exact max_le hm (by linarith [le_max_right (‖w‖ ^ 2) (1 / 4)])
+
+/-- If `w'` is within `(1 + ‖w‖) / 2` of `w`, then `(1 + ‖w'‖²)⁻¹ ≤ 8 (1 + ‖w‖²)⁻¹`. -/
+theorem inv_one_add_norm_sq_le_eight_mul_inv_one_add_norm_sq_of_norm_sub_le
+    (h : ‖w' - w‖ ≤ (1 + ‖w‖) / 2) :
+    (1 + ‖w'‖ ^ 2)⁻¹ ≤ 8 * (1 + ‖w‖ ^ 2)⁻¹ := by
+  obtain ⟨hab, -⟩ := abs_le.1 ((abs_norm_sub_norm_le w' w).trans h)
+  have ha := norm_nonneg w
+  rw [← div_eq_mul_inv, inv_eq_one_div, div_le_div_iff₀ (by positivity) (by positivity)]
+  nlinarith [sq_nonneg (2 * ‖w'‖ - 1)]
+
+/-- If `w'` is within `(1 + ‖w‖) / 2` of `w`, then `(1 + ‖w‖²)⁻¹ / 8 ≤ (1 + ‖w'‖²)⁻¹`. -/
+theorem inv_eight_mul_inv_one_add_norm_sq_le_inv_one_add_norm_sq_of_norm_sub_le
+    (h : ‖w' - w‖ ≤ (1 + ‖w‖) / 2) :
+    8⁻¹ * (1 + ‖w‖ ^ 2)⁻¹ ≤ (1 + ‖w'‖ ^ 2)⁻¹ := by
+  obtain ⟨hab, hba⟩ := abs_le.1 ((abs_norm_sub_norm_le w' w).trans h)
+  rw [← mul_inv, inv_le_inv₀ (by positivity) (by positivity)]
+  nlinarith [sq_nonneg (‖w‖ - 1)]
 
 end TauCeti

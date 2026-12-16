@@ -6,9 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Ring.IsFormallyReal
+import TauCeti.Algebra.Ring.Semireal
 
 /-!
-# Formally real rings have no additive torsion
+# Subrings and additive torsion in formally real rings
+
+Formal reality pulls back along an injective ring homomorphism, even if it does not preserve
+the unit. In particular this applies to individual factors of a product of rings.
 
 In a formally real ring, an element with vanishing square is zero. If `n • a = 0` for a positive
 natural number `n`, then `n • (a * a) = (n • a) * a` is a sum of `n` squares equal to zero, so
@@ -34,6 +38,15 @@ theorem eq_zero_of_nsmul_eq_zero {n : ℕ} (hn : n ≠ 0) {a : R} (h : n • a =
     (AddSubmonoid.mem_sumSq.mp (nsmul_mem (AddSubmonoid.mem_sumSq.mpr (.mul_self a)) k)) ?_
   rw [← succ_nsmul', ← AddMonoidHom.mulRight_apply, ← map_nsmul, AddMonoidHom.mulRight_apply,
     h, zero_mul]
+
+/-- A ring embedded in a formally real ring is formally real, even for a non-unital
+embedding. -/
+theorem of_injective {S F : Type*} [NonUnitalNonAssocSemiring S] [FunLike F S R]
+    [NonUnitalRingHomClass F S R] (f : F) (hf : Function.Injective f) : IsFormallyReal S := by
+  refine of_eq_zero_of_mul_self_add fun {s a} hs h ↦ hf ?_
+  rw [map_zero]
+  exact eq_zero_of_mul_self_eq_zero <| eq_zero_of_add_right (.mul_self _) (hs.map f)
+    (by simpa using congrArg f h)
 
 end IsFormallyReal
 

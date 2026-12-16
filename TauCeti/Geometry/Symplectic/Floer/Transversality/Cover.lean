@@ -8,10 +8,9 @@ module
 public import Mathlib.Analysis.Convex.Uniform.Space
 public import TauCeti.Geometry.Symplectic.Floer.Transversality.Parametric
 import TauCeti.Analysis.Calculus.MeanValue
-import TauCeti.Analysis.Fredholm.Stabilization.Compact
-import TauCeti.Analysis.Normed.Operator.Surjective
 import TauCeti.Geometry.Symplectic.Floer.Perturbation.Basic
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.ParametricSection
+import TauCeti.Geometry.Symplectic.Floer.Transversality.Conformal.Cover
 import TauCeti.Geometry.Symplectic.Floer.Transversality.Surjective
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation.CompactSupport
 import TauCeti.Topology.UniformSpace.Equicontinuity.Prod
@@ -47,7 +46,10 @@ admissible variations `δ`, each with a class `d(δ)`, whose Floer sections are 
   Near each point of `Z` the family of that point works, since surjectivity between Banach spaces
   is an open condition; finitely many of these neighbourhoods cover `Z`, and the union of their
   families works near all of `Z`
-  (`ContinuousLinearMap.exists_finset_eventually_nhdsSet_range_sup_span_eq_top`).
+  (`ContinuousLinearMap.exists_finset_eventually_nhdsSet_range_sup_span_eq_top`). This is the case
+  `ρ = 1` of the statement for conformal Floer sections on surfaces with cylindrical ends
+  (`exists_eventually_nhdsSet_surjective_fderiv_perturbedFloerConformalSection`, in the namespace
+  `TauCeti.SymplecticForm`).
 * **Cokernel detection along the cylinders near `w`.** On `W^{1,p}` of the cylinder,
   `2 < p < ∞`, let `x = (ξ, ξ_s, ξ_t)` be an increment at which `u = w + ξ` is a `C²` map whose
   linearized Floer operator `D_u` has closed range of finite codimension, as a Fredholm operator
@@ -151,49 +153,13 @@ theorem exists_eventually_nhdsSet_surjective_fderiv_perturbedFloerSection [Compl
     ∃ (N : ℕ) (δK : Fin N → ℝ × ℝ → V → ℝ), (∀ i, δK i ∈ 𝒱) ∧
       ∀ᶠ xc in 𝓝ˢ (Z ×ˢ {0}),
         Surjective (fderiv ℝ (ω.perturbedFloerSection e J Ks Kt δK w fun i ↦ d (δK i)) xc) := by
-  set S := ω.floerSection e J Ks Kt w
-  set Sδ := fun δ : ℝ × ℝ → V → ℝ ↦ ω.floerSection e J (fun z y ↦ Ks z y + δ z y) Kt w
-  -- One finite set `t ⊆ 𝒱` of variations spans the cokernel of `D_x` at every `x ∈ Z`.
-  obtain ⟨t, ht𝒱, htZ⟩ :=
-    ContinuousLinearMap.exists_finset_eventually_nhdsSet_range_sup_span_eq_top
-      (T := fderiv ℝ S) (v := fun δ x ↦ Sδ δ x - S x + d δ) hZ
-      (fun x _ ↦ (hS.continuous_fderiv one_ne_zero).continuousAt)
-      (fun δ hδ𝒱 x _ ↦
-        (((hSδ δ hδ𝒱).continuous.sub hS.continuous).add continuous_const).continuousAt)
+  simp only [← floerConformalZerothOrder_one] at hGc hGL hGδc hGδL
+  simp only [← floerConformalSection_one] at hS hSδ hspan
+  simpa only [perturbedFloerConformalSection_one] using
+    exists_eventually_nhdsSet_surjective_fderiv_perturbedFloerConformalSection he
+      (.of_forall mem_univ) hJc.continuousOn hGc.continuousOn aemeasurable_const hw
+      (by simpa using hwB) hJC hJL hGL hKs hS (fun δ h ↦ (hGδc δ h).continuousOn) hGδL hδ hSδ hZ
       hspan
-  -- Enumerate `t` as `δK₁, …, δK_N`.
-  set δK : Fin t.card → ℝ × ℝ → V → ℝ := fun i ↦ (t.equivFin.symm i : ℝ × ℝ → V → ℝ)
-  have hδK𝒱 (i : Fin t.card) : δK i ∈ 𝒱 := ht𝒱 (t.equivFin.symm i).property
-  choose! Lδ hLδ using hGδL
-  set f := ω.perturbedFloerSection e J Ks Kt δK w fun i ↦ d (δK i)
-  -- The parametric section is affine in the weights, hence `C¹`.
-  have hf_eq : f = fun xc ↦ S xc.1 + ∑ i, xc.2 i • (Sδ (δK i) xc.1 - S xc.1 + d (δK i)) :=
-    funext fun xc ↦ perturbedFloerSection_eq_add_sum he hJc hGc
-      (fun i ↦ hGδc _ (hδK𝒱 i)) hw hwB hJC hJL hGL (fun i ↦ hLδ _ (hδK𝒱 i)) hKs
-      (fun i ↦ hδ _ (hδK𝒱 i)) xc.1 xc.2
-  have hSi (i : Fin t.card) : ContDiff ℝ 1 (Sδ (δK i)) := hSδ _ (hδK𝒱 i)
-  have hf : ContDiff ℝ 1 f := by
-    rw [hf_eq]
-    fun_prop
-  -- Its derivative is onto on an open set, which contains `Z × {0}`.
-  have hopen : IsOpen {xc | Surjective (fderiv ℝ f xc)} :=
-    TauCeti.isOpen_setOf_surjective_of_completeSpace.preimage
-      (hf.continuous_fderiv one_ne_zero)
-  refine ⟨t.card, δK, hδK𝒱, hopen.mem_nhdsSet.2 ?_⟩
-  rintro ⟨x, c⟩ ⟨hx, rfl : c = 0⟩
-  refine (surjective_fderiv_perturbedFloerSection_iff he hJc hGc (fun i ↦ hGδc _ (hδK𝒱 i)) hw hwB
-    hJC hJL hGL (fun i ↦ hLδ _ (hδK𝒱 i)) hKs (fun i ↦ hδ _ (hδK𝒱 i))
-    (hf.differentiable one_ne_zero _)).2 ?_
-  have h0 : (fun z y ↦ Ks z y + ∑ i, (0 : Fin t.card → ℝ) i * δK i z y) = Ks := by
-    funext z y
-    simp
-  have hrange : (Set.range fun i ↦ Sδ (δK i) x - S x + d (δK i)) =
-      (fun δ ↦ Sδ δ x - S x + d δ) '' t := by
-    rw [Set.image_eq_range]
-    -- The subtypes of `t` as a finset and as a set agree: `Finset.mem_coe` is `Iff.rfl`.
-    exact t.equivFin.symm.surjective.range_comp fun j : t ↦ Sδ j x - S x + d j
-  rw [h0, hrange]
-  exact htZ.self_of_nhdsSet x hx
 
 /-! ### Hamiltonian variations along the Floer cylinders of a compact set -/
 

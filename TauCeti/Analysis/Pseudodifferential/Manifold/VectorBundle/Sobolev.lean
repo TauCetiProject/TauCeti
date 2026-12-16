@@ -379,8 +379,10 @@ theorem exists_norm_toBesselPotentialSpaceCLM_sectionCutoffPushforwardSchwartz_a
           hφ (P (ContMDiffMap.ofReal (e'.cutoffPullback he' ψ 1) • u)))‖ ≤
         C * ‖SchwartzMap.toBesselPotentialSpaceCLM s 2
           (e'.sectionCutoffPushforwardSchwartz he' t ψ hψ u)‖ := by
-  obtain ⟨ρ', hρ', hρ'φ⟩ := e.exists_tsupport_subset_eq_one he φ t'.open_baseSet hφ
-  obtain ⟨ρ, hρ, hρψ⟩ := e'.exists_tsupport_subset_eq_one he' ψ t.open_baseSet hψ
+  obtain ⟨ρ', hρ', hρ'φ⟩ := e.exists_tsupport_subset_eq_one he φ
+    (t'.open_baseSet.mem_nhdsSet.2 hφ)
+  obtain ⟨ρ, hρ, hρψ⟩ := e'.exists_tsupport_subset_eq_one he' ψ
+    (t.open_baseSet.mem_nhdsSet.2 hψ)
   set b := Module.finBasis ℂ V
   set c := Module.finBasis ℂ W
   set Ψ := ContMDiffMap.ofReal (e'.cutoffPullback he' ψ 1)
@@ -821,7 +823,8 @@ theorem exists_norm_toBesselPotentialSpaceCLM_sectionCutoffPushforwardSchwartz_l
     ∃ C, ∀ u, ‖SchwartzMap.toBesselPotentialSpaceCLM s 2
         (e₀.sectionCutoffPushforwardSchwartz he₀ t₀ φ' hφ' u)‖ ≤
       C * ‖sectionChartReading he ψ t ρ hρ b s u‖ := by
-  obtain ⟨ρ', hρ', hρ'φ⟩ := e₀.exists_tsupport_subset_eq_one he₀ φ' t₀.open_baseSet hφ'
+  obtain ⟨ρ', hρ', hρ'φ⟩ := e₀.exists_tsupport_subset_eq_one he₀ φ'
+    (t₀.open_baseSet.mem_nhdsSet.2 hφ')
   set b₀ := Module.finBasis ℂ V
   choose C hC using fun j ↦ exists_norm_chartReading_cutoffFrameCoeff_le (t := t) (hρ := hρ)
     (b := b) (hc := fun _ : Unit ↦ he₀) (φ₀ := fun _ ↦ φ') hψ hρψ t₀ ρ' hρ'
@@ -854,8 +857,8 @@ theorem exists_norm_sectionChartReading_chartCutoffSection_le
     ∃ C, 0 ≤ C ∧ ∀ w : 𝓢(CoordinateSpace n, V),
       ‖sectionChartReading he ψ t ρ hρ b s (t₀.chartCutoffSection he₀ hE θ' w)‖ ≤
         C * ‖SchwartzMap.toBesselPotentialSpaceCLM s 2 w‖ := by
-  obtain ⟨ρ', hρ', hρ'θ⟩ := e₀.exists_tsupport_subset_eq_one he₀ θ' t₀.open_baseSet
-    ((e₀.symm_image_tsupport_subset_source θ').trans hE)
+  obtain ⟨ρ', hρ', hρ'θ⟩ := e₀.exists_tsupport_subset_eq_one he₀ θ'
+    (t₀.open_baseSet.mem_nhdsSet.2 ((e₀.symm_image_tsupport_subset_source θ').trans hE))
   set b₀ := Module.finBasis ℂ V
   -- `t₀⁻¹ ((θ' w) ∘ e₀)` is the sum of the frame sections `ρ' t₀⁻¹ b₀ₗ` times `(θ' b₀ₗ*(w)) ∘ e₀`.
   choose C hC using fun l ↦ exists_norm_sectionChartReading_complexCutoffPullback_smul_le he ψ

@@ -140,7 +140,7 @@ theorem map_centralizerDefect_eq_zero_iff {A : Type x} [AddCommMonoid A] [Module
   · intro h
     apply (Comodule.tensorCoeffEquiv R X A).injective
     ext χ
-    rw [Comodule.tensorCoeffEquiv_apply, map_zero, Finsupp.zero_apply,
+    rw [Comodule.tensorCoeffEquiv_apply, map_zero, zero_apply,
       LinearMap.tensorComponent_map, LinearMap.comp_id]
     exact h χ
 

@@ -5,17 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.Action
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Univ
-public import Mathlib.LinearAlgebra.Matrix.Kronecker
-public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 public import Mathlib.LinearAlgebra.Vandermonde
-public import Mathlib.Topology.Algebra.GroupWithZero
 public import Mathlib.Topology.Algebra.MvPolynomial
-public import Mathlib.Topology.Instances.Matrix
-public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 public import Mathlib.Topology.UniformSpace.Matrix
-public import Mathlib.Topology.Metrizable.Basic
 public import TauCeti.LinearAlgebra.Matrix.TensorProduct
 public import TauCeti.LinearAlgebra.Matrix.Trace.Partial
 public import TauCeti.LinearAlgebra.Pi
@@ -33,8 +26,8 @@ matrix norm.
 
 Matrices with countably many rows and columns are second countable when their entries are, and
 matrices with finitely many rows and columns are σ-compact, respectively locally compact, when
-their entries are. Matrices over a compact space are compact, and matrices over a totally
-disconnected space are totally disconnected.
+their entries are. Matrices over a compact space are compact, matrices over an `R1Space` form an
+`R1Space`, and matrices over a totally disconnected space are totally disconnected.
 
 Square matrices act jointly continuously on column vectors by `Matrix.mulVec`, the action of
 `Mathlib.LinearAlgebra.Matrix.Action`; through the unit group, so does `GL n R`
@@ -96,11 +89,11 @@ entries at the positions satisfying a predicate (`Matrix.isClosed_setOfPred_fora
 The matrices whose entries all lie in a dense set are dense (`Dense.matrix`), the dense
 counterpart of Mathlib's `IsOpen.matrix`.
 
-`Matrix.ofHomeomorph` bundles `Matrix.of` as a homeomorphism `(m → n → α) ≃ₜ Matrix m n α`.
-Flattening a family of matrices `(i : ι) → Matrix (κ i) (μ i) α` to `(Σ i, κ i × μ i) → α` is a
-homeomorphism for the entrywise product topologies (`TauCeti.piMatrixHomeomorph`), matching
-`TauCeti.piMatrixLinearEquiv` as a bijection and yielding continuity of `piMatrixLinearEquiv` and
-its inverse.
+`Matrix.replicateColHomeomorph` bundles `Matrix.replicateCol` as a homeomorphism from vectors to
+matrices with a single column, whose inverse reads that column. Flattening a family of matrices
+`(i : ι) → Matrix (κ i) (μ i) α` to `(Σ i, κ i × μ i) → α` is a homeomorphism for the entrywise
+product topologies (`TauCeti.piMatrixHomeomorph`), matching `TauCeti.piMatrixLinearEquiv` as a
+bijection and yielding continuity of `piMatrixLinearEquiv` and its inverse.
 
 ## References
 
@@ -146,6 +139,10 @@ instance {m n α : Type*} [TopologicalSpace α] [CompactSpace α] :
     CompactSpace (Matrix m n α) :=
   inferInstanceAs (CompactSpace (m → n → α))
 
+/-- Matrices over an `R1Space` form an `R1Space`. -/
+instance {m n α : Type*} [TopologicalSpace α] [R1Space α] : R1Space (Matrix m n α) :=
+  inferInstanceAs (R1Space (m → n → α))
+
 /-- Matrices over a totally disconnected space form a totally disconnected space. -/
 instance {m n α : Type*} [TopologicalSpace α] [TotallyDisconnectedSpace α] :
     TotallyDisconnectedSpace (Matrix m n α) :=
@@ -167,24 +164,26 @@ end TauCeti
 
 namespace Matrix
 
-/-- `Matrix.of` bundled as a homeomorphism between curried functions `m → n → α` and matrices
-`Matrix m n α` with the entrywise product topology. -/
-def ofHomeomorph {m n α : Type*} [TopologicalSpace α] : (m → n → α) ≃ₜ Matrix m n α where
-  toEquiv := of
-  continuous_toFun := continuous_id.matrixOf
-  continuous_invFun := continuous_pi fun i ↦ continuous_pi fun j ↦ continuous_id.matrix_elem i j
+/-- Reading a vector as a matrix with a single column, as a homeomorphism. Its inverse reads the
+single column of a matrix as a vector. -/
+def replicateColHomeomorph (m ι α : Type*) [Unique ι] [TopologicalSpace α] :
+    (m → α) ≃ₜ Matrix m ι α where
+  toFun := replicateCol ι
+  invFun M i := M i default
+  left_inv _ := rfl
+  right_inv M := by
+    ext i j
+    rw [replicateCol_apply, Subsingleton.elim j default]
+  continuous_toFun := continuous_id.matrix_replicateCol
+  continuous_invFun := continuous_pi fun i ↦ continuous_id.matrix_elem i default
 
-@[simp]
-theorem ofHomeomorph_toEquiv {m n α : Type*} [TopologicalSpace α] :
-    (ofHomeomorph : (m → n → α) ≃ₜ Matrix m n α).toEquiv = of := (rfl)
+/-- `Matrix.replicateColHomeomorph` is `Matrix.replicateCol`. -/
+@[simp] theorem coe_replicateColHomeomorph (m ι α : Type*) [Unique ι] [TopologicalSpace α] :
+    ⇑(replicateColHomeomorph m ι α) = replicateCol ι := (rfl)
 
-@[simp]
-theorem ofHomeomorph_apply {m n α : Type*} [TopologicalSpace α] (f : m → n → α) :
-    ofHomeomorph f = of f := (rfl)
-
-@[simp]
-theorem ofHomeomorph_symm_apply {m n α : Type*} [TopologicalSpace α] (A : Matrix m n α) :
-    ofHomeomorph.symm A = of.symm A := (rfl)
+/-- The inverse of `Matrix.replicateColHomeomorph` reads the single column of a matrix. -/
+@[simp] theorem replicateColHomeomorph_symm_apply {m ι α : Type*} [Unique ι] [TopologicalSpace α]
+    (M : Matrix m ι α) : (replicateColHomeomorph m ι α).symm M = fun i ↦ M i default := (rfl)
 
 end Matrix
 

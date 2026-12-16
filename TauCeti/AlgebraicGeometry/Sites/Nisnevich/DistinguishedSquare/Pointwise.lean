@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Sites.Nisnevich.DistinguishedSquare
 import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 import TauCeti.AlgebraicGeometry.Morphisms.Etale.Basic
-import TauCeti.AlgebraicGeometry.Morphisms.UniversallyInjective
+import TauCeti.AlgebraicGeometry.Morphisms.UniversallyInjective.Basic
 import TauCeti.AlgebraicGeometry.ResidueField
 
 /-!

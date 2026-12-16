@@ -104,8 +104,8 @@ theorem not_exists_integerRing_sq_sub_five_mul_sq_eq_one_add_sqrtTwo :
       _ = _ := h
   rw [← hB0, ← hB1'] at hc
   have hcoeff := congrArg (fun z => B.repr z 1) hc
-  simp only [map_add, map_smul, Module.Basis.repr_self, Finsupp.add_apply,
-    Finsupp.smul_apply, Finsupp.single_apply, smul_eq_mul, Fin.zero_ne_one,
+  simp only [map_add, map_smul, Module.Basis.repr_self, add_apply,
+    smul_apply, Finsupp.single_apply, smul_eq_mul, one_ne_zero,
     ↓reduceIte, mul_zero, mul_one, zero_add] at hcoeff
   have h2 : Irreducible (2 : 𝒪[ℚ_[2]]) := by
     simpa using Padic.irreducible_natCast_self 2

@@ -37,6 +37,8 @@ are equalized by a strict morphism.
   multiplicative class of morphisms respecting isomorphisms.
 * `TauCeti.Compactification.strict_iff_isPullback`: strictness as a cartesian square.
 * `TauCeti.Compactification.strict_baseChangeMap`: base change preserves strictness.
+* `TauCeti.Compactification.strict_baseChangeMap_iff`: strictness of a base change, as an equality
+  of opens of the pulled-back ambient scheme.
 * `TauCeti.Compactification.strict_of_isDominant`: morphisms out of a compactification with
   topologically dense interior are strict.
 * `TauCeti.Compactification.exists_strict_commonRefinement`,
@@ -138,6 +140,19 @@ theorem strict_baseChangeMap {C D : Compactification f} {h : C ⟶ D} (hh : stri
   refine IsPullback.of_right ?_ (by simpa using (baseChangeMap h g).hom.ι_h.symm)
     (D.isPullback_baseChange g)
   simpa using (C.isPullback_baseChange g).paste_horiz hh
+
+/-- A pulled-back morphism of compactifications is strict exactly when the inverse images of the
+source interior and of the preimage of the target interior agree on the pulled-back ambient
+scheme of the source. -/
+theorem strict_baseChangeMap_iff {C D : Compactification f} (h : C ⟶ D) (g : T ⟶ S) :
+    strict _ (baseChangeMap h g) ↔
+      pullback.fst C.p g ⁻¹ᵁ (h.hom.h ⁻¹ᵁ D.j.opensRange) =
+        pullback.fst C.p g ⁻¹ᵁ C.j.opensRange := by
+  have hfst : (baseChangeMap h g).hom.h ≫ pullback.fst D.p g = pullback.fst C.p g ≫ h.hom.h := by
+    simp
+  rw [strict_iff, ← Scheme.preimage_opensRange_of_isPullback (C.isPullback_baseChange g),
+    ← Scheme.preimage_opensRange_of_isPullback (D.isPullback_baseChange g),
+    ← Scheme.Hom.comp_preimage, ← Scheme.Hom.comp_preimage, hfst]
 
 /-- A morphism out of a compactification whose interior is topologically dense is strict.
 Topological density suffices, and no reducedness assumption is needed. -/

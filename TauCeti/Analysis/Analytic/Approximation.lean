@@ -16,6 +16,7 @@ import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Analysis.Calculus.Deriv.LocallyFinite
 import TauCeti.Analysis.Complex.GaussianTransform
 import TauCeti.Analysis.PDE.HeatKernel.ApproximateIdentity
+import TauCeti.Analysis.SpecialFunctions.Pow.Exp.NhdsGTZero
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Real
 import TauCeti.Topology.LocallyFinite.Basic
 
@@ -81,19 +82,6 @@ namespace TauCeti
 
 /-! ### Approximating a compactly supported function by entire functions -/
 
-/-- `(4πt)^(-1/2) exp (-3 / (16 t)) → 0` as `t → 0⁺`. -/
-private theorem tendsto_rpow_mul_exp_nhdsGT_zero :
-    Tendsto (fun t ↦ (4 * π * t) ^ (-(1 : ℝ) / 2) * Real.exp (-(4 * t)⁻¹ * (3 / 4)))
-      (𝓝[>] 0) (𝓝 0) := by
-  have h := ((tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero (1 / 2) (3 / 16)
-    (by norm_num)).comp tendsto_inv_nhdsGT_zero).const_mul ((4 * π) ^ (-(1 : ℝ) / 2))
-  rw [mul_zero] at h
-  refine h.congr' ?_
-  filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
-  rw [Function.comp_apply, Real.mul_rpow (by positivity) ht.le, Real.inv_rpow ht.le, neg_div,
-    Real.rpow_neg ht.le]
-  ring_nf
-
 /-- A `C¹` function `g` supported in `[a, b]` is approximated within `η`, with its derivative, by
 the restriction to `ℝ` of an entire function `F`, which is bounded on the strip `|im z| ≤ 1 / 2`
 and at most `δ` there at distance at least `1` from `[a, b]`. -/
@@ -115,7 +103,9 @@ private theorem exists_differentiable_approx {g : ℝ → ℝ} (hg : ContDiff �
   have h₂ := Metric.tendstoUniformly_iff.1 (tendstoUniformly_heatKernel_convolution
     (.ofNormedAddCommGroup (deriv g) hdc M' hM')
     (hcs.deriv.uniformContinuous_of_continuous hdc)) η hη
-  have h₃ := ((tendsto_rpow_mul_exp_nhdsGT_zero.mul_const (M * (b - a))).eventually
+  have h₃ := (((tendsto_mul_rpow_mul_exp_neg_div_nhdsGT_zero (-(1 : ℝ) / 2)
+    (by positivity : 0 ≤ 4 * π) (by norm_num : (0 : ℝ) < 3 / 16)).mul_const
+      (M * (b - a))).eventually
     (gt_mem_nhds (a := δ) (by simpa using hδ)))
   obtain ⟨t, ⟨⟨⟨ht₁, ht₂⟩, ht₃⟩, ht : 0 < t⟩⟩ := (((h₁.and h₂).and h₃).and
     self_mem_nhdsWithin).exists
@@ -158,7 +148,7 @@ private theorem exists_differentiable_approx {g : ℝ → ℝ} (hg : ContDiff �
       (contDiff_heatKernel t (k := 0)).continuous.locallyIntegrable hg x), abs_sub_comm]
     exact ht₂ x
   · calc A * M * Real.exp (-c * (1 ^ 2 - 1 / 4)) * (b - a)
-        = A * Real.exp (-c * (3 / 4)) * (M * (b - a)) := by ring_nf
+        = A * Real.exp (-(3 / 16) / t) * (M * (b - a)) := by rw [hc]; ring_nf
       _ ≤ δ := ht₃.le
 
 /-! ### Approximation within a constant tolerance -/

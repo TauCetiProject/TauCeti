@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.RootSubgroup.BinaryFo
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Unipotent
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Basic
-import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BinaryForm.Induced
+import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BinaryForm.Induced.Basic
 import TauCeti.Algebra.Coalgebra.Comodule.CodRestrictOfInjective
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Morphism
 import TauCeti.Algebra.Coalgebra.Comodule.Schur

@@ -173,9 +173,7 @@ private theorem adjacent_outside_equal (a b : I) (hab : a ≠ b) :
       orderedProdEval ![y 2, y 1] (P.Q a b) * e ![a, b, a] := by
     rw [← mul_assoc, psi_mul_self_mul_e]
     simp only [Fin.val_one, Nat.reduceAdd, Fin.reduceFinMk, Matrix.cons_val]
-    rw [← P.rename_swap_Q a b, ← Matrix.comp_vec2, orderedProdEval_rename_of_pairwise_commute
-      (x := y ∘ ![1, 2]) (fun _ _ _ => commute_y _ _), Function.comp_assoc,
-      Matrix.cons_cons_comp_swap_zero_one, Matrix.comp_vec2]
+    rw [P.orderedProdEval_Q_swap (commute_y _ _)]
   -- The remaining identity is the braid-defect cancellation, multiplied by the dot difference.
   suffices hc :
       (y 2 - y 0) * (((y 2 - y 0) *

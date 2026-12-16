@@ -311,7 +311,7 @@ theorem ker_norm_ofMulAction_le_coinvariantsKer [Group G] [Fintype G] [MulAction
   rw [LinearMap.mem_ker.1 hv, map_zero] at h
   ext ω
   have hω := congr($(h).coeff ω)
-  simp only [coeff_zero, Finsupp.coe_zero, Pi.zero_apply, coeff_smul_apply] at hω
+  simp only [coeff_zero, FunLike.coe_zero, Pi.zero_apply, coeff_smul_apply] at hω
   exact hk (hω.symm.trans (smul_zero _).symm)
 
 end Permutation
@@ -492,7 +492,7 @@ theorem coeff_mapDomainLinearMap_orbitRel_sum_single {s : Finset X}
   obtain ⟨y, rfl⟩ := Quotient.mk_surjective q
   obtain ⟨g, hg⟩ := hex y
   have hq : Quotient.mk (orbitRel G X) (g • y) = Quotient.mk _ y := Quotient.sound ⟨g, rfl⟩
-  simp only [map_sum, mapDomainLinearMap_single, coeff_sum, coeff_single, Finsupp.finsetSum_apply]
+  simp only [map_sum, mapDomainLinearMap_single, coeff_sum, coeff_single, sum_apply]
   rw [Finset.sum_eq_single_of_mem (g • y) hg fun x hx hne ↦ ?_]
   · simp [hq]
   refine Finsupp.single_eq_of_ne' fun hxy ↦ hne ?_
