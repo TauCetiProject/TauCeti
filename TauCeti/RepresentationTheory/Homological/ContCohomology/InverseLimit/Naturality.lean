@@ -40,6 +40,17 @@ local notation "U" => forget₂ (TopModuleCat R) (ModuleCat R)
 local notation "C" => continuousCochainsFunctor R G ⋙
   Functor.mapHomologicalComplex U (ComplexShape.up ℕ)
 
+private theorem coeffMap_commSq {A B : TopRep.{v} R G} (g : A ⟶ B) (n : ℕ) :
+    CommSq ((U).map (coeffMap g n))
+      ((A.homogeneousCochains.sc n).mapHomologyIso U).inv
+      ((B.homogeneousCochains.sc n).mapHomologyIso U).inv
+      (HomologicalComplex.homologyMap ((C).map g) n) := by
+  have h := ShortComplex.mapHomologyIso_inv_naturality
+    ((HomologicalComplex.shortComplexFunctor _ _ n).map
+      ((continuousCochainsFunctor R G).map g)) U
+  rw [homologyMap_shortComplexFunctor_map] at h
+  exact ⟨h⟩
+
 /-- Forgetting topology before taking cohomology commutes with a change of coefficient
 tower under the canonical homology comparison. -/
 @[reassoc]
@@ -50,10 +61,8 @@ theorem cochainTowerHomologyIso_inv_naturality (f : X ⟶ Y) (n : ℕ) :
         Functor.whiskerRight (Functor.whiskerRight f C)
           (HomologicalComplex.homologyFunctor _ _ n) := by
   ext i : 2
-  have e := forget₂_map_coeffMap (f.app i) n
-  erw [← Category.assoc] at e
   simp only [NatTrans.comp_app, cochainTowerHomologyIso_inv_app]
-  exact (Iso.comp_inv_eq _).2 e
+  exact (coeffMap_commSq (f.app i) n).w
 
 /-- The comparison of cochains on the limit with the limit of cochains is natural
 in the coefficient tower. -/
@@ -63,12 +72,10 @@ theorem cochainLimitIso_hom_naturality (f : X ⟶ Y) :
       (cochainLimitIso X).hom ≫ ComplexTower.limComplexMap (Functor.whiskerRight f C) := by
   apply (cochainTower Y).isLimitLimComplexCone.hom_ext
   rintro ⟨i⟩
-  have h := congrArg (C).map (limMap_π f (op i))
-  rw [Functor.map_comp, Functor.map_comp] at h
   erw [ComplexTower.limComplexCone_π_app, Category.assoc, Category.assoc,
     cochainLimitIso_hom_comp_π, ComplexTower.limComplexMap_comp_π,
     cochainLimitIso_hom_comp_π_assoc]
-  exact h
+  exact ((C).map_commSq ⟨limMap_π f (op i)⟩).w
 
 /-- The comparison of continuous cohomology with homology of the limit complex
 intertwines the two maps induced by a morphism of towers. -/
@@ -79,18 +86,9 @@ theorem limitCohomologyEquiv_naturality (f : X ⟶ Y) (n : ℕ)
         (ComplexTower.limComplexMap (Functor.whiskerRight f C)) n
         (limitCohomologyEquiv X n x) := by
   let H := HomologicalComplex.homologyFunctor (ModuleCat R) (.up ℕ) n
-  have h := (H.map_comp ((C).map (limMap f)) (cochainLimitIso Y).hom).symm.trans
-    ((congrArg H.map (cochainLimitIso_hom_naturality f)).trans (H.map_comp _ _))
-  have e := forget₂_map_coeffMap (limMap f) n
-  erw [← Category.assoc, ← Iso.comp_inv_eq] at e
-  have he := congrArg (fun g ↦ g.hom x) e
-  have hh := congrArg (fun g ↦ g.hom
-    ((((limit X).homogeneousCochains.sc n).mapHomologyIso U).inv x)) h
-  simp only [H, HomologicalComplex.homologyFunctor_map, ModuleCat.comp_apply] at he hh
-  simp only [limitCohomologyEquiv, CategoryTheory.Iso.toLinearEquiv_apply,
-    Iso.trans_hom, Iso.symm_hom, Functor.mapIso_hom, HomologicalComplex.homologyFunctor_map,
-    ModuleCat.comp_apply]
-  exact (congrArg (HomologicalComplex.homologyMap (cochainLimitIso Y).hom n) he).trans hh
+  have h := H.map_commSq ⟨cochainLimitIso_hom_naturality f⟩
+  have sq := (coeffMap_commSq (limMap f) n).vert_comp h
+  exact congrArg (fun g ↦ g.hom x) sq.w
 
 variable [∀ i, DiscreteTopology (X.obj i).V] [∀ i, DiscreteTopology (Y.obj i).V]
   (hX : ∀ i, Continuous fun p : G × (X.obj i).V ↦ (X.obj i).ρ p.1 p.2)
