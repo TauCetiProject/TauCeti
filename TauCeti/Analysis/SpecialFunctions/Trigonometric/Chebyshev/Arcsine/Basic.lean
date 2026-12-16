@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Orthogonality
 public import TauCeti.Probability.Distributions.Arcsine.Basic
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.CosPow
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Measure
 import TauCeti.Probability.Distributions.Arcsine.PDF
 
@@ -108,24 +109,13 @@ under `t ↦ 4 t - 2`, of density `π⁻¹ (4 - x²)^(-1/2)` on `(-2, 2)`
 theorem integral_pow_map_arcsineMeasure_four_mul_sub_two (n : ℕ) :
     ∫ x, x ^ n ∂arcsineMeasure.map (fun t ↦ 4 * t - 2) =
       if Even n then ((n / 2).centralBinom : ℝ) else 0 := by
-  induction n using Nat.twoStepInduction with
-  | zero => simp
-  | one =>
-    simpa using integral_pow_map_arcsineMeasure_eq_integral_cos_pow 1
-  | more n ih _ =>
-    have h := mul_integral_pow_add_two_map_arcsineMeasure_four_mul_sub_two n
-    have hn : (n : ℝ) + 2 ≠ 0 := by positivity
-    rw [ih] at h
-    refine mul_left_cancel₀ hn (h.trans ?_)
-    by_cases he : Even n
-    · obtain ⟨k, rfl⟩ := he
-      rw [ite_eq_left ⟨k, rfl⟩, ite_eq_left ⟨k + 1, by ring⟩, show (k + k + 2) / 2 = k + 1 by omega,
-        show (k + k) / 2 = k by omega]
-      have hc : ((k : ℝ) + 1) * (k + 1).centralBinom = 2 * (2 * k + 1) * k.centralBinom := by
-        exact_mod_cast Nat.succ_mul_centralBinom_succ k
-      push_cast
-      linear_combination (-2 : ℝ) * hc
-    · rw [ite_eq_right he, ite_eq_right (by simpa [Nat.even_add] using he)]
-      simp
+  rw [integral_pow_map_arcsineMeasure_eq_integral_cos_pow]
+  obtain ⟨k, rfl | rfl⟩ := Nat.even_or_odd' n
+  · rw [integral_cos_pow_even, ite_eq_left (even_two_mul k), Nat.mul_div_cancel_left k two_pos,
+      pow_mul]
+    field_simp
+    ring
+  · rw [integral_cos_pow_odd, mul_zero,
+      ite_eq_right (Nat.not_even_iff_odd.2 (odd_two_mul_add_one k))]
 
 end TauCeti.Probability
