@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Martingale.Transform.Maximal.PredictableJumps
 public import TauCeti.Probability.Martingale.Transform.OperatorField.Basic
 import TauCeti.Analysis.Normed.Module.Dual.Functoriality
+import TauCeti.MeasureTheory.Function.ConditionalExpectation.DyadicLevel
 import TauCeti.Probability.Martingale.OnCover.TwoSidedStopping
 import TauCeti.Probability.Martingale.Transform.Normalization
 import TauCeti.Probability.Martingale.Transform.OperatorField.DualBound
@@ -134,7 +135,8 @@ private theorem eLpNorm_martingaleTransform_le_of_window
   have := hF.iIndepFun.isProbabilityMeasure
   -- Every level of `f` is integrable, so `f` is a martingale.
   have hfm : Martingale f F μ :=
-    (martingaleOnCover_iff (hF.integrable_of_martingaleOnCover hf)).1 hf
+    (martingaleOnCover_iff fun j ↦
+      (hf.sigmaIntegrable le_rfl).integrable_of_dyadicLevel (hF.dyadicLevel j)).1 hf
   have hKL : (K : ℝ) ≤ 2 ^ (ENNReal.ofReal q).toReal⁻¹ * K :=
     le_mul_of_one_le_left K.coe_nonneg (Real.one_le_rpow (by norm_num) (by positivity))
   have h := hF.eLpNorm_transform_le (v := v) (q := .ofReal q) (K := K) (L := K)
