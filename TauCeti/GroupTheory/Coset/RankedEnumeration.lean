@@ -68,6 +68,9 @@ inside the next, requires.
 * `TauCeti.RankedCosetEnumeration.checkRange`: the check of an interval of points.
 * `TauCeti.RankedCosetEnumeration.liveCount`: the number of live points.
 * `TauCeti.RankedCosetEnumeration.ofRows`: the enumeration read off bit-packed rows.
+* `TauCeti.RankedCosetEnumeration.ofCompactRows`: the enumeration read off shorter rows, for
+  letters closed under inverses: an edge may be deduced from its reverse, and only the other
+  edges record a rank and a closed word.
 
 ## Main results
 
@@ -331,6 +334,59 @@ def ofRows (m k : ℕ) [NeZero m] [NeZero k] (w v x y : ℕ) (row : ℕ → ℕ)
   rank t j := row j / 2 ^ (2 + 3 * w + v + 2 * x + y + (1 + w + v + x + y) * t) % 2 ^ v
   rel t j := row j / 2 ^ (2 + 3 * w + 2 * v + 2 * x + y + (1 + w + v + x + y) * t) % 2 ^ x
   rot t j := row j / 2 ^ (2 + 3 * w + 2 * v + 3 * x + y + (1 + w + v + x + y) * t) % 2 ^ y
+
+/-- The ranked coset enumeration read off packed data that take less room than the rows of
+`ofRows`, for letters that are closed under inverses: the letter `inv t` denotes the inverse of
+the generator of the letter `t`. The data are one natural number `row j` for each point `j`, one
+natural number `record i` for each edge that carries a closed word of its own, and one natural
+number `pointer j` for each point that is not live. There are `w` bits for a point, `v` bits for
+a rank and `u` bits for the index of a record.
+
+The enumeration is meant for a list of relators that begins with the words `[t, inv t]`, in the
+order of the letters `t`. The word at the position `t` deduces an edge `(t, j)` from its reverse,
+the edge `(inv t, act t j)`, so that only one edge of such a pair has to record a closed word.
+Every rotation is zero: the list of relators has to contain the cyclic rotations that are used.
+
+Counting bits from the lowest, the row of the point `j` holds `live j` (one bit), the index of
+the first record of the point (`u` bits), one cell for each letter and, above the cells,
+`letter j`. The cell of the letter `t` holds a kind (two bits) and `act t j` (`w` bits). The kind
+of the edge `(t, j)` is
+
+* `0` if the edge is not recorded;
+* `1` if the edge has a record, which holds `rank t j` (`v` bits) and above it `rel t j`; the
+  records of the edges of kind `1` at the point `j` are consecutive, in the order of the letters;
+* `2` if the edge is deduced from its reverse: then `rel t j = t`, and `rank t j` is one more than
+  the rank of the reverse edge if the latter has kind `1`, and is `1` otherwise;
+* `3` if the edge has rank zero, as an edge of the forest, which needs no closed word.
+
+The parent of `j` is `act (inv (letter j)) j`, so the reverse of the edge of the forest that leads
+to `j` has to be recorded. A live point is its own pointer. For a point that is not live,
+`pointer j` holds `ptr j` (`w` bits), `ptrRank j` (`v` bits) and above them `ptrRel j`. Points and
+letters are reduced modulo `k` and `m`.
+
+The definition is exposed, so each field unfolds to the formula given here. -/
+@[expose]
+def ofCompactRows (m k : ℕ) [NeZero m] [NeZero k] (w v u : ℕ) (inv : Fin m → Fin m)
+    (row record pointer : ℕ → ℕ) : RankedCosetEnumeration m k :=
+  -- The cell of the letter `t` at the point `j`: the kind and the end of the edge `(t, j)`.
+  let cell (t j : ℕ) : ℕ := row j / 2 ^ (1 + u + (2 + w) * t) % 2 ^ (2 + w)
+  -- The record of the edge `(t, j)`, when this edge has kind `1`.
+  let own (t j : ℕ) : ℕ :=
+    record (row j / 2 % 2 ^ u + (List.range t).countP fun s ↦ cell s j % 4 == 1)
+  -- The rank of the edge `(t, j)` if it has kind `1`, and zero otherwise.
+  let ownRank (t j : ℕ) : ℕ := if cell t j % 4 = 1 then own t j % 2 ^ v else 0
+  { live j := row j % 2 == 1
+    letter j := Fin.ofNat m (row j / 2 ^ (1 + u + (2 + w) * m))
+    known t j := cell t j % 4 != 0
+    act t j := Fin.ofNat k (cell t j / 4)
+    parent j := Fin.ofNat k (cell (inv (Fin.ofNat m (row j / 2 ^ (1 + u + (2 + w) * m)))) j / 4)
+    rank t j := if cell t j % 4 = 2 then ownRank (inv t) (cell t j / 4 % k) + 1 else ownRank t j
+    rel t j := if cell t j % 4 = 1 then own t j / 2 ^ v else t
+    rot _ _ := 0
+    ptr j := if row j % 2 = 1 then j else Fin.ofNat k (pointer j % 2 ^ w)
+    ptrRank j := pointer j / 2 ^ w % 2 ^ v
+    ptrRel j := pointer j / 2 ^ (w + v)
+    ptrRot _ := 0 }
 
 /-! ### Soundness -/
 

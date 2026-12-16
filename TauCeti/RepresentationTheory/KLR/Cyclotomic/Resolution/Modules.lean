@@ -427,7 +427,6 @@ def rightAction : (CyclotomicQuiverHeckeAlgebra P n Λ)ᵐᵒᵖ →+*
       (fun _ hz => congrArg MulOpposite.op (blockRight_eq_zero P Λ a n m h hz))).op
 
 /-- The right cyclotomic action is multiplication by a block representative. -/
-@[simp]
 theorem rightAction_mkAlgHom_mk (z : QuiverHeckeAlgebra P n) (x : QuiverHeckeAlgebra P m) :
     rightAction P Λ a n m h (MulOpposite.op (CyclotomicQuiverHeckeAlgebra.mkAlgHom z))
         (mk P Λ a n m h x) = mk P Λ a n m h (x * blockMap P a n m h z) := by
@@ -439,10 +438,11 @@ instance : Module (CyclotomicQuiverHeckeAlgebra P n Λ)ᵐᵒᵖ
     (BlockCyclotomicModule P Λ a n m h) :=
   Module.compHom _ (rightAction P Λ a n m h)
 
-/-- The right-action operator agrees with the right cyclotomic module structure. -/
+/-- Evaluation of the right action agrees with the induced opposite-ring scalar action. -/
+@[simp]
 theorem rightAction_apply (z : (CyclotomicQuiverHeckeAlgebra P n Λ)ᵐᵒᵖ)
-    (v : BlockCyclotomicModule P Λ a n m h) :
-    rightAction P Λ a n m h z v = z • v := (rfl)
+    (x : BlockCyclotomicModule P Λ a n m h) :
+    rightAction P Λ a n m h z x = z • x := rfl
 
 /-- The left ambient action commutes with the right cyclotomic action. -/
 instance : SMulCommClass (QuiverHeckeAlgebra P m) (CyclotomicQuiverHeckeAlgebra P n Λ)ᵐᵒᵖ
