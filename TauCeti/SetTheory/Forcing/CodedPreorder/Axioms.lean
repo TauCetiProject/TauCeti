@@ -26,9 +26,9 @@ elementary operations of set theory, by exhibiting ground names for the sets the
 * **Union** (`TauCeti.Forcing.CodedPreorder.realize_union_extension`): for a name coded by
   `x ∈ M`, the code `⋃ {σ | ∃ q, ⟨σ, q⟩ ∈ x}`, the union of the domain of `x`, is an element of `M`
   whose valuation contains the elements of the elements of the valuation of `x`;
-* **Infinity** (`TauCeti.Forcing.CodedPreorder.realize_infinity_extension`): an inductive set of
-  `M` belongs to `M[G]`, since `M[G]` contains `M`, and its elements belong to `M[G]`, since `M[G]`
-  is transitive.
+* **Infinity** (`TauCeti.Forcing.CodedPreorder.realize_infinity_extension`): an inductive set `I`
+  of `M` belongs to `M[G]`, as the valuation of the name coded by the check code of `I` built from
+  a condition of `G`, and its elements belong to `M[G]`, since `M[G]` is transitive.
 
 Pairing and Infinity need `G` to be nonempty: at the empty set of conditions every name has empty
 valuation, so `M[G]` is `{∅}`. The other two axioms hold at every set of conditions, and so do
@@ -48,12 +48,13 @@ The ground axioms used are recorded in each statement:
   ordered pairs belonging to a set, which a transitive model of ZF has by
   `ZFSet.IsTransitive.sUnion_mem` and
   `ZFSet.IsTransitive.exists_mem_forall_mem_iff_exists_pair_mem`;
-* Infinity is proved over a transitive model of ZF, which supplies, besides an inductive set, the
-  canonical ground names of the elements of `M`
-  (`TauCeti.Forcing.CodedPreorder.exists_mem_groundNames_mk_val_eq`).
+* Infinity needs of `M` only transitivity, the Axiom of Infinity and closure under check codes
+  `TauCeti.Forcing.checkCode`, which a transitive model of ZF has by
+  `TauCeti.Forcing.checkCode_mem`.
 
 In particular the Pairing, Union and Empty Set statements apply to a transitive ground that need
-not satisfy Infinity or Power Set, such as the hereditarily finite sets.
+not satisfy Infinity or Power Set, such as the hereditarily finite sets, and the Infinity statement
+to a transitive ground that need not satisfy Power Set.
 
 The pair witness is the coded counterpart of the pair name `{σ, τ}` built with
 `TauCeti.Forcing.PName.insert`, with a condition of `G` in place of a weakest condition. The union
@@ -187,16 +188,20 @@ theorem realize_union_extension (hU : ∀ ⦃x : ZFSet.{u}⦄, x ∈ M → ⋃�
   simp only [relMap_mem_substructure, Matrix.cons_val_zero, Matrix.cons_val_one] at hzY hYF ⊢
   exact hsub (mem_sUnion_of_mem hzY hYF)
 
-/-- **Infinity in the generic extension.** Over a transitive model `M` of ZF, the extension by a
-nonempty set of conditions satisfies the Axiom of Infinity: an inductive set of `M` belongs to the
-extension, as every element of `M` does. -/
-theorem realize_infinity_extension (hM : M.IsTransitive) [M ⊨ Theory.zf] (hG : G.Nonempty) :
+/-- **Infinity in the generic extension.** Over a transitive set `M` satisfying the Axiom of
+Infinity and closed under check codes, such as a transitive model of ZF
+(`TauCeti.Forcing.checkCode_mem`), the extension by a nonempty set of conditions satisfies the
+Axiom of Infinity: an inductive set `I` of `M` is the valuation of the ground name coded by the
+check code of `I` built from a condition of `G`. -/
+theorem realize_infinity_extension (hM : M.IsTransitive) (hinf : M ⊨ set.infinity)
+    (hcheck : ∀ ⦃o y : ZFSet.{u}⦄, o ∈ M → y ∈ M → checkCode o y ∈ M) (hG : G.Nonempty) :
     PName.extension P.groundNames G ⊨ set.infinity := by
-  obtain ⟨I, hIM, h0, hI⟩ :=
-    hM.realize_infinity_iff.1 (Theory.realize_sentence_of_mem Theory.zf (by simp))
+  obtain ⟨I, hIM, h0, hI⟩ := hM.realize_infinity_iff.1 hinf
+  obtain ⟨q, hq⟩ := hG
+  have hτ : P.decodeName (checkCode q.val I) ∈ P.groundNames := decodeName_mem_groundNames
+    (hcheck (hM.mem_trans q.mem_carrier P.carrier.prop) hIM) (isNameCode_checkCode q.mem_carrier I)
   exact (realize_infinity_iff_of_embedding _
     (P.subnameClosed_groundNames hM).mem_range_subtype_extension).2
-      ⟨I, ⟨⟨I, PName.mem_extension_iff.2 (P.exists_mem_groundNames_mk_val_eq hM hG hIM)⟩, rfl⟩,
-        h0, hI⟩
+      ⟨I, ⟨⟨I, PName.mem_extension_iff.2 ⟨_, hτ, mk_val_decodeName_checkCode hq I⟩⟩, rfl⟩, h0, hI⟩
 
 end TauCeti.Forcing.CodedPreorder
