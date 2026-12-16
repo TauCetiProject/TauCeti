@@ -388,6 +388,10 @@ lemma toEquiv_braiding_inv_natAdd (n m : FiniteBijection) (i : Fin n.len) :
     (β_ n m).inv.toEquiv (Fin.natAdd m.len i) = Fin.castAdd m.len i := by
   rw [toEquiv_braiding_inv, finAddFlip_apply_natAdd]
 
+/-- Appending the empty block preserves each coordinate. -/
+lemma rightUnitor_hom_mk (n : ℕ) : (ρ_ (mk n)).hom = 𝟙 (mk n) :=
+  hom_ext fun _ ↦ rfl
+
 end FiniteBijection
 
 end TauCeti
