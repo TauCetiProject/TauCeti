@@ -113,16 +113,8 @@ theorem exists_comp_eq_id_of_linearlyReductive (G : FiniteTypeCommHopfAlgCat.{u,
       (eqToIso (congrArg (CommHopfAlgCat.quotient G.obj) hN) ≪≫
         _root_.CommHopfAlgCat.isoMk (unipotentRadicalCenterVectorGroupEquiv G).symm)
     let := hE.kernelComodule
-    obtain ⟨q, hq⟩ := hE.exists_comp_eq_id_of_linearlyReductive hD (fun A e x ↦ by
-      have hact := hE.conjAct_eq_endOfPoint_kernelComodule
-        hE.regularVectorSection hE.regularVectorSection_comp A e x
-      have hpoint := congrArg
-        (hE.vectorPointsExtension hE.regularVectorSection hE.regularVectorSection_comp A).inl hact
-      rw [GroupExtension.inl_conjAct_comm,
-        CommHopfAlgCat.IsShortExact.vectorPointsExtension_inl,
-        CommHopfAlgCat.IsShortExact.vectorPointsExtension_inl,
-        CommHopfAlgCat.IsShortExact.vectorPointsExtension_rightHom] at hpoint
-      exact hpoint)
+    obtain ⟨q, hq⟩ :=
+      hE.exists_comp_eq_id_of_linearlyReductive hD hE.conj_eq_endOfPoint_kernelComodule
     refine ⟨CommHopfAlgCat.mkQuotient G.obj (J.map π.hom) ≫ q, ?_⟩
     simpa [he] using hq
 

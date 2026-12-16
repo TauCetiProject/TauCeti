@@ -31,6 +31,8 @@ In the `TauCeti.CommHopfAlgCat.IsShortExact` namespace:
 * `kernelComodule`: the representation of `D` on the dual module of `P`, for an extension of `D` by
   the vector group of `P`.
 * `conjAct_eq_endOfPoint_kernelComodule`: the points of `E` act on those of `N` through it.
+* `conj_eq_endOfPoint_kernelComodule`: the same, as conjugation in the points of `E`, in the form
+  taken by the splitting theorems for vector extensions.
 
 ## References
 
@@ -178,6 +180,24 @@ theorem conjAct_eq_endOfPoint_kernelComodule (A : CommAlgCat.{u} R) (e : WithCon
     vectorPointsExtension_rightHom]
   exact (Comodule.baseChangeLinearMapEquiv_endOfPoint_dualOfNaturality
     (h.quotientAct_mapValue s₀ hs₀) A _ x).symm
+
+/-- Conjugation by a point `e` of an extension by a vector group acts on the points of the kernel
+through the representation `kernelComodule`, as the image of `e` in the quotient. This is the
+linear-action hypothesis of the splitting and conjugacy theorems for vector extensions, such as
+`TauCeti.CommHopfAlgCat.IsShortExact.exists_comp_eq_id_of_linearlyReductive`. -/
+theorem conj_eq_endOfPoint_kernelComodule (A : CommAlgCat.{u} R) (e : WithConv (E →ₐ[R] A))
+    (x : A ⊗[R] Module.Dual R P) :
+    letI := h.kernelComodule
+    e * BialgHom.mapDomain i.hom
+        (AdditiveGroup.tensorPointsMulEquiv P A (Multiplicative.ofAdd x)) * e⁻¹ =
+      BialgHom.mapDomain i.hom (AdditiveGroup.tensorPointsMulEquiv P A (Multiplicative.ofAdd
+        (Comodule.endOfPoint (Module.Dual R P) (BialgHom.mapDomain p.hom e).ofConv x))) := by
+  have hpoint := congrArg
+    (h.vectorPointsExtension h.regularVectorSection h.regularVectorSection_comp A).inl
+    (h.conjAct_eq_endOfPoint_kernelComodule h.regularVectorSection
+      h.regularVectorSection_comp A e x)
+  rwa [GroupExtension.inl_conjAct_comm, vectorPointsExtension_inl, vectorPointsExtension_inl,
+    vectorPointsExtension_rightHom] at hpoint
 
 end Linear
 
