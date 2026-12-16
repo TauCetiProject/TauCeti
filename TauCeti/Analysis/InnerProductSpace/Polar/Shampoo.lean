@@ -23,8 +23,9 @@ as in Bernstein–Newhouse: preconditioning a single gradient `A` on both sides 
 fourth roots of its own two Gram operators `A A†` and `A† A` (with damping `ε = 0`) gives the
 polar factor of `A`. The update of Gupta–Koren–Singer, which uses Gram sums accumulated over
 steps and damped by `ε I`, does not give `U` in general. No invertibility is assumed: since the
-weights vanish at `0`, the kernel of `A` and the orthogonal complement of its range are sent to
-`0`, exactly as `U` does.
+weights vanish at `0`, the right weight `φ(A† A)` annihilates the kernel of `A`, as `U` does,
+and the left weight `φ(A A†)` annihilates the orthogonal complement of the range of `A`, as `U†`
+does.
 
 All three are instances of one statement (`LinearMap.cfc_comp_comp_cfc_eq_polarFactor`): if
 `f t g t = (√t)⁻¹` for every `t > 0`, then `f(A A†) A g(A† A) = U`. The proof moves `f` across
