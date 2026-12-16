@@ -363,7 +363,7 @@ theorem integral_ginibreKernel_mul_ginibreFunction {k : ℕ} (hk : k < n) (z : �
 `∫ K(z, z) dz = n`. -/
 theorem integral_ginibreKernel_self (n : ℕ) : ∫ z, ginibreKernel n z z = n := by
   simp_rw [ginibreKernel_def]
-  simpa using integral_finiteRankKernel_self (fun k : Fin n ↦ memLp_two_ginibreFunction k)
+  simpa using integral_finiteRankKernel_self (ι := Fin n)
     fun i ↦ by simpa using integral_ginibreFunction_mul_star i i
 
 /-! ### Determinants and the eigenvalue density -/

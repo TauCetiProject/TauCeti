@@ -42,7 +42,8 @@ it directly.
   (`RingHom.isBoundedWrt_norm_iff`) the bounded points of Berkovich's definition are exactly
   the dominated ones.
 * `TauCeti.Spectrum.isEmbedding_coe`: evaluation embeds `M(A)` into `A → ℝ`, and
-  `TauCeti.Spectrum.range_coe` describes the image by equations and inequalities.
+  `TauCeti.Spectrum.range_coe` describes the image as the functions underlying multiplicative
+  seminorms that are dominated by the norm.
 * `TauCeti.Spectrum.isClosed_range_coe`: that image is closed.
 * `TauCeti.Spectrum.instCompactSpace`: `M(A)` is compact, since the image lies in
   `∏ₐ [0, ‖a‖]`. No completeness or nontriviality is assumed; the spectrum of a ring with
@@ -200,36 +201,21 @@ theorem continuous_coe : Continuous (fun x : Spectrum A => (x : A → ℝ)) :=
 theorem continuous_eval (a : A) : Continuous fun x : Spectrum A => x a :=
   (_root_.continuous_apply a).comp continuous_coe
 
-/-- The image of the evaluation map: the functions `v : A → ℝ` with `v 0 = 0`, `v 1 = 1`,
-`v (a * b) = v a * v b`, `v (a + b) ≤ v a + v b`, `v (-a) = v a` and `v a ≤ ‖a‖`. -/
+/-- The image of the evaluation map: the functions underlying multiplicative seminorms
+(`MulRingSeminorm.range_coe`) with `v a ≤ ‖a‖` for every `a`. -/
 theorem range_coe : range (fun x : Spectrum A => (x : A → ℝ)) =
-    {v | v 0 = 0 ∧ v 1 = 1 ∧ (∀ a b, v (a * b) = v a * v b) ∧
-      (∀ a b, v (a + b) ≤ v a + v b) ∧ (∀ a, v (-a) = v a) ∧ ∀ a, v a ≤ ‖a‖} := by
+    range (fun p : MulRingSeminorm A => (p : A → ℝ)) ∩ {v | ∀ a, v a ≤ ‖a‖} := by
   ext v
   constructor
   · rintro ⟨x, rfl⟩
-    exact ⟨map_zero x, map_one x, map_mul x, map_add_le_add x, map_neg_eq_map x, x.apply_le_norm⟩
-  · rintro ⟨h0, h1, hmul, hadd, hneg, hle⟩
-    let p : MulRingSeminorm A :=
-      { toFun := v
-        map_zero' := h0
-        add_le' := hadd
-        neg' := hneg
-        map_one' := h1
-        map_mul' := hmul }
-    exact ⟨⟨p, hle⟩, rfl⟩
+    exact ⟨⟨x.toMulRingSeminorm, rfl⟩, x.apply_le_norm⟩
+  · rintro ⟨⟨p, rfl⟩, hp⟩
+    exact ⟨⟨p, hp⟩, rfl⟩
 
 /-- The image of the evaluation map of the Berkovich spectrum is closed in `A → ℝ`. -/
 theorem isClosed_range_coe : IsClosed (range (fun x : Spectrum A => (x : A → ℝ))) := by
-  rw [range_coe]
-  simp only [ofPred_and, ofPred_forall]
-  refine .inter (isClosed_eq (by fun_prop) (by fun_prop)) <|
-    .inter (isClosed_eq (by fun_prop) (by fun_prop)) <|
-    .inter (isClosed_iInter fun a => isClosed_iInter fun b =>
-      isClosed_eq (by fun_prop) (by fun_prop)) <|
-    .inter (isClosed_iInter fun a => isClosed_iInter fun b =>
-      isClosed_le (by fun_prop) (by fun_prop)) <|
-    .inter (isClosed_iInter fun a => isClosed_eq (by fun_prop) (by fun_prop)) <|
+  rw [range_coe, ofPred_forall]
+  exact MulRingSeminorm.isClosed_range_coe.inter <|
     isClosed_iInter fun a => isClosed_le (by fun_prop) (by fun_prop)
 
 /-- The evaluation map of the Berkovich spectrum is a closed embedding. -/

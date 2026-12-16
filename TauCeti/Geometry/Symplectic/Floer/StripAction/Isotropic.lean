@@ -45,6 +45,17 @@ the horizontal sides cancel instead because they are glued.
   For the autonomous Hamiltonian `ε H` this is `ε (H(p₁) - H(p₀))`, at most `|ε|` times the
   oscillation of `H` over the image of the strip, which is how the strips counted by the Floer
   complex of a `C²`-small Hamiltonian deformation are shown to have small energy.
+* The integrals of the primitive `ω(γ, γ')` along the two horizontal sides of such a strip both
+  vanish (`TauCeti.SymplecticForm.integral_symplecticForm_deriv_eq_of_isIsotropic`). This is the
+  hypothesis of the statements of `TauCeti.Geometry.Symplectic.Floer.Action` for maps whose
+  horizontal sides contribute equally to the area, of which the cylinder statements are the cases
+  for loops. With it, for the cylindrical perturbation `K = H_t dt`, the energy of a strip over a
+  rectangle `[a, b] × [0, 1]` is the increase `A_H(γ_b) - A_H(γ_a)` of the action
+  (`SymplecticForm.integral_floerEnergyDensity_eq_hamiltonianAction_sub_of_integral_eq`), the action
+  increases along a Floer strip
+  (`TauCeti.SymplecticForm.monotoneOn_hamiltonianAction_of_floer_of_integral_eq`), and the energy
+  of a half-strip `[b, ∞) × [0, 1]` is the increase of the action up to its limit
+  (`setLIntegral_floerEnergyDensity_Ici_eq_of_tendsto_hamiltonianAction_of_integral_eq`).
 
 ## References
 
@@ -89,6 +100,20 @@ end Area
 section Energy
 
 variable {H : ℝ → V → ℝ}
+
+/-- **The horizontal sides of a strip with isotropic boundary.** Along horizontal sides
+`s ↦ u(s, 0)` in an isotropic subspace `L₀` and `s ↦ u(s, 1)` in an isotropic subspace `L₁`, the
+primitive `ω(γ, γ')` has vanishing integral, so its integrals along the two sides agree. This is the
+hypothesis of the energy identities with matching horizontal sides of
+`TauCeti.Geometry.Symplectic.Floer.Action`, supplied for loops by
+`TauCeti.SymplecticForm.integral_symplecticForm_deriv_eq_of_eqOn`. -/
+theorem integral_symplecticForm_deriv_eq_of_isIsotropic (hL₀ : ω.IsIsotropic L₀)
+    (hL₁ : ω.IsIsotropic L₁) (hab : a ≤ b) (hu0 : ∀ s ∈ Icc a b, u (s, 0) ∈ L₀)
+    (hu1 : ∀ s ∈ Icc a b, u (s, 1) ∈ L₁) :
+    ∫ s in a..b, ω (u (s, 1)) (deriv (fun s ↦ u (s, 1)) s) =
+      ∫ s in a..b, ω (u (s, 0)) (deriv (fun s ↦ u (s, 0)) s) := by
+  rw [ω.integral_symplecticForm_deriv_eq_zero_of_mem (isIsotropic_iff.1 hL₁) hab hu1,
+    ω.integral_symplecticForm_deriv_eq_zero_of_mem (isIsotropic_iff.1 hL₀) hab hu0]
 
 /-- **The energy of a Floer strip between two constant chords.** Let `H` be a `C¹` time-dependent
 Hamiltonian and let `u` be `C²` on an open neighbourhood `U` of `ℝ × [0, 1]`, with `u(s, 0)` and
@@ -137,10 +162,9 @@ theorem lintegral_floerEnergyDensity_eq_of_tendstoUniformlyOn_of_isIsotropic
         h h''
   -- Along the two horizontal sides, in the isotropic `L₀` and `L₁`, the primitive vanishes.
   refine ω.lintegral_floerEnergyDensity_eq_of_tendsto_hamiltonianAction_of_integral_eq hJ hH hU hu
-    hRU (fun a b hab ↦ ?_) (fun z hz ↦ ?_) (hlim hbot hbot') (hlim htop htop')
-  · rw [ω.integral_symplecticForm_deriv_eq_zero_of_mem (isIsotropic_iff.1 hL₁) hab fun s _ ↦ hu1 s,
-      ω.integral_symplecticForm_deriv_eq_zero_of_mem (isIsotropic_iff.1 hL₀) hab fun s _ ↦ hu0 s]
-  · simpa using (ω.isComplexLinearMap_perturbedFDeriv_iff _ _ _ u z).1 (hfloer z hz)
+    hRU (fun a b hab ↦ integral_symplecticForm_deriv_eq_of_isIsotropic hL₀ hL₁ hab
+      (fun s _ ↦ hu0 s) fun s _ ↦ hu1 s) (fun z hz ↦ ?_) (hlim hbot hbot') (hlim htop htop')
+  simpa using (ω.isComplexLinearMap_perturbedFDeriv_iff _ _ _ u z).1 (hfloer z hz)
 
 end Energy
 
