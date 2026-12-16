@@ -66,7 +66,6 @@ theorem Module.Finite.of_finite_tensorProduct_pi [AddCommMonoid X] [Module (∀ 
   classical
   let (i : ι) : Algebra (∀ j, B j) (B i) := (Pi.evalRingHom B i).toAlgebra
   have := Pi.isLocalization_away_singleIndex (B := B)
-  have := Pi.isLocalizedModule_away_singleIndex (B := B) (X := X)
   exact Module.Finite.of_localizationSpan' _ (Ideal.span_single_eq_top B)
     (Rₚ := fun g ↦ B (Pi.singleIndex g)) (fun g ↦ TensorProduct.mk _ (B (Pi.singleIndex g)) X 1)
     fun g ↦ h (Pi.singleIndex g)
@@ -81,7 +80,6 @@ theorem Module.FinitePresentation.of_finitePresentation_tensorProduct_pi [AddCom
   classical
   let (i : ι) : Algebra (∀ j, B j) (B i) := (Pi.evalRingHom B i).toAlgebra
   have := Pi.isLocalization_away_singleIndex (B := B)
-  have := Pi.isLocalizedModule_away_singleIndex (B := B) (X := X)
   exact Module.FinitePresentation.of_localizationSpan' _ (Ideal.span_single_eq_top B)
     (Rₚ := fun g ↦ B (Pi.singleIndex g)) (fun g ↦ TensorProduct.mk _ (B (Pi.singleIndex g)) X 1)
     fun g ↦ h (Pi.singleIndex g)

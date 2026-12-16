@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Localization.Away.Basic
-public import Mathlib.RingTheory.Localization.BaseChange
 public import Mathlib.RingTheory.Localization.FractionRing
 
 import TauCeti.Algebra.GroupWithZero.Pi
@@ -20,8 +19,8 @@ away from the idempotent `Pi.single i 1`, for the algebra structure given by the
 (`Ideal.span_single_eq_top`); indexing the factors by them (`Pi.singleIndex`) gives the input of
 the local-to-global principles over a principal-localization cover, such as
 `Module.flat_of_isLocalized_span`: the factor `B (singleIndex g)` is the localization of the
-product away from `g`, and its base change of a module `X` is the localization of `X` away from
-`g` (`Pi.isLocalizedModule_away_singleIndex`).
+product away from `g`, so its base change of a module `X` is the localization of `X` away from
+`g` by Mathlib's instance `IsLocalization.tensorProduct_isLocalizedModule`.
 
 Let `{Vᵢ}` be a family of integral domains and `L` a localization of the product `Π i, V i` at a
 submonoid `M` of non-zero-divisors. Each coordinate projection `Π i, V i →+* V i` sends elements
@@ -32,8 +31,7 @@ injective.
 ## Main results
 
 * `Pi.isLocalization_away_single`: a factor of a product is a principal localization of it.
-* `Pi.isLocalization_away_singleIndex`, `Pi.isLocalizedModule_away_singleIndex`: the same,
-  indexed by the idempotents `Pi.single i 1`, for rings and for base changes of modules.
+* `Pi.isLocalization_away_singleIndex`: the same, indexed by the idempotents `Pi.single i 1`.
 * `IsLocalization.exists_jointly_injective_fractionRing`: a localization `L` of `Π i, V i` at a
   submonoid of non-zero-divisors admits a jointly injective family of ring homomorphisms
   `L →+* FractionRing (V i)` compatible with `algebraMap`.
@@ -79,18 +77,6 @@ theorem isLocalization_away_singleIndex
     IsLocalization.Away g.val (B (singleIndex g)) :=
   letI (i : ι) : Algebra (∀ j, B j) (B i) := (Pi.evalRingHom B i).toAlgebra
   g.property.choose_spec ▸ Pi.isLocalization_away_single _
-
-/-- The base change `B (singleIndex g) ⊗ X` of a module `X` over `Π j, B j` is the localization of
-`X` away from `g`: the input of `Module.Finite.of_localizationSpan'`,
-`Module.FinitePresentation.of_localizationSpan'` and `Module.flat_of_isLocalized_span`. -/
-theorem isLocalizedModule_away_singleIndex {X : Type*} [AddCommMonoid X] [Module (∀ i, B i) X]
-    (g : Set.range fun i : ι ↦ (Pi.single i 1 : ∀ j, B j)) :
-    letI (i : ι) : Algebra (∀ j, B j) (B i) := (Pi.evalRingHom B i).toAlgebra
-    IsLocalizedModule.Away g.val (TensorProduct.mk (∀ j, B j) (B (singleIndex g)) X 1) :=
-  letI (i : ι) : Algebra (∀ j, B j) (B i) := (Pi.evalRingHom B i).toAlgebra
-  have := isLocalization_away_singleIndex g
-  (isLocalizedModule_iff_isBaseChange _ (B (singleIndex g)) _).mpr
-    (TensorProduct.isBaseChange _ _ _)
 
 end Pi
 

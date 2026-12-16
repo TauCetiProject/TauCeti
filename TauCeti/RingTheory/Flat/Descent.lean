@@ -92,7 +92,6 @@ theorem Module.Flat.of_flat_tensorProduct_pi {X : Type*} [AddCommGroup X] [Modul
   classical
   let (i : ι) : Algebra (∀ j, B j) (B i) := (Pi.evalRingHom B i).toAlgebra
   have := Pi.isLocalization_away_singleIndex (B := B)
-  have := Pi.isLocalizedModule_away_singleIndex (B := B) (X := X)
   -- The factor `Bᵢ` is a localization of the product, hence flat over it.
   have (g : Set.range fun i : ι ↦ (Pi.single i 1 : ∀ j, B j)) :
       Module.Flat (∀ j, B j) (B (Pi.singleIndex g)) :=
