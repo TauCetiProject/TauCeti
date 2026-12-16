@@ -50,13 +50,14 @@ noncomputable def SerrePresentation.counitAlgHom : S →ₐ[K] K :=
     SerrePresentation.counitAlgHom (SerrePresentation.k D q y) = 1 := by
   simp [SerrePresentation.counitAlgHom]
 
-variable [DecidableEq ι] [h : Fact (∀ i, IsGenericQuantumParameter (q ^ D.symmetrizer i))]
+variable [h : Fact (∀ i, IsGenericQuantumParameter (q ^ D.symmetrizer i))]
 
 local notation "U" => QuantizedEnvelopingAlgebra D q
 local notation "φ" => serrePresentationEquiv h.out
 
 /-- The coproduct transported to the Serre presentation by the Drinfeld–Jimbo comparison. -/
 noncomputable def SerrePresentation.comulAlgHom : S →ₐ[K] S ⊗[K] S :=
+  let : DecidableEq ι := Classical.decEq ι
   (Algebra.TensorProduct.map (φ).symm.toAlgHom (φ).symm.toAlgHom).comp
     ((QuantizedEnvelopingAlgebra.comulAlgHom D q).comp (φ).toAlgHom)
 
@@ -64,17 +65,20 @@ noncomputable def SerrePresentation.comulAlgHom : S →ₐ[K] S ⊗[K] S :=
     SerrePresentation.comulAlgHom (SerrePresentation.e D q i) =
       SerrePresentation.e D q i ⊗ₜ[K] 1 +
         SerrePresentation.k D q (D.simpleTorus i) ⊗ₜ[K] SerrePresentation.e D q i := by
+  let : DecidableEq ι := Classical.decEq ι
   simp [SerrePresentation.comulAlgHom, simpleK_def]
 
 @[simp] theorem SerrePresentation.comulAlgHom_f (i : ι) :
     SerrePresentation.comulAlgHom (SerrePresentation.f D q i) =
       SerrePresentation.f D q i ⊗ₜ[K] SerrePresentation.k D q (-D.simpleTorus i) +
         1 ⊗ₜ[K] SerrePresentation.f D q i := by
+  let : DecidableEq ι := Classical.decEq ι
   simp [SerrePresentation.comulAlgHom, simpleKInv_def]
 
 @[simp] theorem SerrePresentation.comulAlgHom_k (y : Y) :
     SerrePresentation.comulAlgHom (SerrePresentation.k D q y) =
       SerrePresentation.k D q y ⊗ₜ[K] SerrePresentation.k D q y := by
+  let : DecidableEq ι := Classical.decEq ι
   simp [SerrePresentation.comulAlgHom]
 
 /-- The transported coproduct is coassociative. -/
@@ -120,13 +124,20 @@ noncomputable instance SerrePresentation.instBialgebra : Bialgebra K S :=
 @[simp] theorem SerrePresentation.bialgebra_counit :
     Coalgebra.counit (R := K) (A := S) = SerrePresentation.counitAlgHom.toLinearMap := (rfl)
 
+section Comparison
+
+variable [inst : DecidableEq ι]
+
 /-- At generic simple-root parameters, the Drinfeld–Jimbo comparison is an isomorphism of
 bialgebras. -/
 noncomputable def serrePresentationBialgEquiv : S ≃ₐc[K] U := by
   refine BialgEquiv.ofAlgEquiv φ ?_ ?_
   · rw [bialgebra_counitAlgHom, SerrePresentation.bialgebra_counitAlgHom]
     apply SerrePresentation.hom_ext <;> intro x <;> simp
-  · rw [SerrePresentation.bialgebra_comulAlgHom, bialgebra_comulAlgHom,
+  · have hinst : inst = Classical.decEq ι := Subsingleton.elim _ _
+    subst inst
+    let : DecidableEq ι := Classical.decEq ι
+    rw [SerrePresentation.bialgebra_comulAlgHom, bialgebra_comulAlgHom,
       SerrePresentation.comulAlgHom, ← AlgHom.comp_assoc, ← Algebra.TensorProduct.map_comp,
       AlgEquiv.comp_symm, Algebra.TensorProduct.map_id, AlgHom.id_comp]
 
@@ -136,9 +147,12 @@ noncomputable def serrePresentationBialgEquiv : S ≃ₐc[K] U := by
 @[simp] theorem serrePresentationBialgEquiv_symm_apply (x : U) :
     serrePresentationBialgEquiv.symm x = (φ).symm x := (rfl)
 
+end Comparison
+
 /-- The Serre presentation inherits the Hopf structure of the quantized enveloping algebra
 at generic simple-root parameters. -/
 noncomputable instance SerrePresentation.instHopfAlgebra : HopfAlgebra K S :=
+  let : DecidableEq ι := Classical.decEq ι
   let equiv : S ≃ₐc[K] U := serrePresentationBialgEquiv
   -- Keep the bialgebra projection transparent for the Serre algebra and its scalar action.
   { toBialgebra := SerrePresentation.instBialgebra
@@ -149,23 +163,28 @@ noncomputable instance SerrePresentation.instHopfAlgebra : HopfAlgebra K S :=
 
 /-- The antipode on the Serre presentation is transported from the quantized enveloping algebra by
 `serrePresentationEquiv`. -/
-theorem SerrePresentation.hopfAlgebra_antipode :
+theorem SerrePresentation.hopfAlgebra_antipode [inst : DecidableEq ι] :
     HopfAlgebra.antipode K (A := S) =
       (φ).symm.toLinearMap ∘ₗ HopfAlgebra.antipode K (A := U) ∘ₗ (φ).toLinearMap := by
+  have hinst : inst = Classical.decEq ι := Subsingleton.elim _ _
+  subst inst
   ext x; rfl
 
 @[simp] theorem SerrePresentation.antipode_e (i : ι) :
     HopfAlgebra.antipode K (SerrePresentation.e D q i) =
       -(SerrePresentation.k D q (-D.simpleTorus i) * SerrePresentation.e D q i) := by
+  let : DecidableEq ι := Classical.decEq ι
   simp [SerrePresentation.hopfAlgebra_antipode, simpleKInv_def]
 
 @[simp] theorem SerrePresentation.antipode_f (i : ι) :
     HopfAlgebra.antipode K (SerrePresentation.f D q i) =
       -(SerrePresentation.f D q i * SerrePresentation.k D q (D.simpleTorus i)) := by
+  let : DecidableEq ι := Classical.decEq ι
   simp [SerrePresentation.hopfAlgebra_antipode, simpleK_def]
 
 @[simp] theorem SerrePresentation.antipode_k (y : Y) :
     HopfAlgebra.antipode K (SerrePresentation.k D q y) = SerrePresentation.k D q (-y) := by
+  let : DecidableEq ι := Classical.decEq ι
   simp [SerrePresentation.hopfAlgebra_antipode]
 
 end TauCeti.QuantizedEnvelopingAlgebra

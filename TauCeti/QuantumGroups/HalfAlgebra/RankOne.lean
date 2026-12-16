@@ -10,9 +10,9 @@ public import TauCeti.QuantumGroups.HalfAlgebra.Basic
 public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Generator
 
-import Mathlib.Algebra.Polynomial.Basis
 import Mathlib.RingTheory.Adjoin.Polynomial.Basic
 import TauCeti.Algebra.FreeAlgebra
+import TauCeti.RingTheory.Algebraic.LinearIndependent
 
 /-!
 # Lusztig's half algebra on one generator
@@ -83,6 +83,13 @@ theorem aeval_halfGenerator_injective (i : I)
   apply mul_left_cancel₀ (h n)
   simpa only [halfPairing_generator_pow_aeval] using
     congrArg (halfPairing χ hχ (halfGenerator χ hχ i ^ n)) hpr
+
+/-- The powers of a simple generator of Lusztig's half algebra are linearly independent when
+they all have nonzero norm. -/
+theorem linearIndependent_halfGenerator_pow (i : I)
+    (h : ∀ n : ℕ, freePairing χ (ι R i ^ n) (ι R i ^ n) ≠ 0) :
+    LinearIndependent R fun n : ℕ => halfGenerator χ hχ i ^ n :=
+  (transcendental_iff_injective.mpr (aeval_halfGenerator_injective χ hχ i h)).linearIndependent_pow
 
 /-- For at most one simple generator, nonzero norms of its powers force the radical of
 the free pairing to vanish. -/
@@ -179,18 +186,6 @@ theorem freePairing_ι_pow_ι_pow_ne_zero {i : I}
     freePairing (cartanBraiding D q) (ι K i ^ n) (ι K i ^ n) ≠ 0 := by
   rw [freePairing_ι_pow_ι_pow_quantumFactorial _ i hi.sub_inv_ne_zero (cartanBraiding_self D q i)]
   exact mul_ne_zero (pow_ne_zero _ hi.ne_zero) (quantumFactorial_ne_zero hi n)
-
-/-- The powers of a simple generator of Lusztig's half algebra are linearly independent when its
-parameter is generic. -/
-theorem linearIndependent_halfGenerator_pow {i : I}
-    (hi : IsGenericQuantumParameter (q ^ D.symmetrizer i)) :
-    LinearIndependent K fun n : ℕ =>
-      halfGenerator (cartanBraiding D q) (cartanBraiding_symm D q) i ^ n := by
-  have h := (Polynomial.basisMonomials K).linearIndependent.map'
-    (aeval (halfGenerator (cartanBraiding D q) (cartanBraiding_symm D q) i)).toLinearMap
-    (LinearMap.ker_eq_bot.2 (aeval_halfGenerator_injective _ _ i
-      (freePairing_ι_pow_ι_pow_ne_zero D hi)))
-  simpa [Function.comp_def, aeval_monomial] using h
 
 /-- At a generic Cartan parameter the radical vanishes for a datum of rank at most one.
 In rank one this gives the polynomial comparison `polynomialEquivHalf`. -/

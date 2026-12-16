@@ -9,6 +9,7 @@ public import Mathlib.Algebra.FreeAlgebra
 public import TauCeti.RingTheory.GradedAlgebra.Generators
 
 import TauCeti.Algebra.FreeAlgebra.Rescale
+import TauCeti.RingTheory.GradedAlgebra.BraidedTensorProduct.Basic
 
 /-!
 # Gradings of free algebras by generator degrees
@@ -54,6 +55,7 @@ instance instFiniteWordSpanSingle (ν : I →₀ ℕ) :
 
 section BraidedCommutation
 
+open TauCeti.BraidedTensorProduct (rightRescaleChar rightRescaleChar_apply)
 open TauCeti.GradedAlgebra
 
 variable {S J A G : Type*} [CommSemiring S] [Semiring A] [Algebra S A] [AddCommMonoid G]
@@ -72,11 +74,10 @@ theorem lift_mul_lift_of_mem_grade {a b : J → A}
     rw [TauCeti.mul_lift_eq_lift_diagScale_mul (fun i => χ (deg j) (deg i)) (fun i => hab i j) x,
       AlgHom.apply_eq_smul_of_mem_wordSpan _ (χ (deg j)) (fun i => diagScale_ι _ i) hx, map_smul,
       smul_mul_assoc]
-  let ψ : AddChar G S := ⟨fun l => χ l m, by simp, fun _ _ => by simp [AddChar.map_add_eq_mul]⟩
-  have h₂ : diagScale (fun j => χ (deg j) m) y = χ n m • y :=
-    AlgHom.apply_eq_smul_of_mem_wordSpan _ ψ (fun j => diagScale_ι _ j) hy
-  rw [TauCeti.lift_mul_eq_mul_lift_diagScale (fun j => χ (deg j) m) h₁ y, h₂, map_smul,
-    mul_smul_comm]
+  have h₂ := AlgHom.apply_eq_smul_of_mem_wordSpan (diagScale (fun j => χ (deg j) m))
+    (rightRescaleChar χ m) (fun j => by rw [rightRescaleChar_apply, diagScale_ι]) hy
+  rw [TauCeti.lift_mul_eq_mul_lift_diagScale (fun j => χ (deg j) m) h₁ y, h₂,
+    rightRescaleChar_apply, map_smul, mul_smul_comm]
 
 end BraidedCommutation
 

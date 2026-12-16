@@ -303,8 +303,9 @@ theorem oppositeTriangularMap_bijective (hq : q ≠ 0) :
     Function.Bijective (oppositeTriangularMap (Y := Y) D q) := by
   rw [oppositeTriangularMap_eq, LinearMap.coe_comp, LinearMap.coe_comp]
   refine (chevalleyInvolution D q).bijective.comp ((triangularMap_bijective hq).comp ?_)
-  exact (LinearEquiv.lTensor _ (LinearEquiv.rTensor _
-    (AddMonoidAlgebra.mapDomainLinearEquiv K K (Equiv.neg Y)))).bijective
+  exact TensorProduct.map_bijective Function.bijective_id
+    (TensorProduct.map_bijective
+      (AddMonoidAlgebra.mapDomainLinearEquiv K K (Equiv.neg Y)).bijective Function.bijective_id)
 
 /-! ### Checks -/
 
