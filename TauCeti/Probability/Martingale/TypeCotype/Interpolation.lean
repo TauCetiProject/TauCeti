@@ -272,6 +272,22 @@ section KMethod
 
 variable [Fact (1 ≤ p)]
 
+/-- The distortion of the transfer from the second mean space to the `K`-method: the
+antilipschitz constant `4 max(1 / θ, 1 / (1 - θ))` of the inverse isomorphism, times its norm,
+which is at most `12`. -/
+private theorem distortion_kMethodSpace_le (C : CompatibleCouple ℝ X₀ X₁ V)
+    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) (D : ℝ≥0) :
+    4 * (max θ⁻¹ (1 - θ)⁻¹).toNNReal * D *
+        ‖((CompatibleCouple.MeanSpace.equivKMethodSpace C θ hp).symm :
+          C.KMethodSpace θ p →L[ℝ] C.MeanSpace θ p₀ p₁)‖₊ ≤
+      48 * (max θ⁻¹ (1 - θ)⁻¹).toNNReal * D :=
+  calc _ ≤ 4 * (max θ⁻¹ (1 - θ)⁻¹).toNNReal * D * 12 := by
+        gcongr
+        exact ContinuousLinearMap.opNNNorm_le_bound _ 12 fun z ↦ by
+          rw [← NNReal.coe_le_coe]
+          exact CompatibleCouple.MeanSpace.norm_equivKMethodSpace_symm_le hp z
+    _ = 48 * (max θ⁻¹ (1 - θ)⁻¹).toNNReal * D := by ring
+
 /-- **Martingale type transfers from the second mean space to the `K`-method.** For
 `1 / p = (1 - θ) / p₀ + θ / p₁`, a martingale type bound with constant `D` on the second mean
 space `S(X₀, X₁) = C.MeanSpace θ p₀ p₁` gives the bound with constant
@@ -282,14 +298,9 @@ theorem martingaleTypeBound_kMethodSpace_of_meanSpace (C : CompatibleCouple ℝ 
     MartingaleTypeBound (C.KMethodSpace θ p) s r (48 * (max θ⁻¹ (1 - θ)⁻¹).toNNReal * D) := by
   let L : C.KMethodSpace θ p →L[ℝ] C.MeanSpace θ p₀ p₁ :=
     (CompatibleCouple.MeanSpace.equivKMethodSpace C θ hp).symm
-  have hnorm : ‖L‖₊ ≤ 12 := L.opNNNorm_le_bound 12 fun z ↦ by
-    rw [← NNReal.coe_le_coe]
-    exact CompatibleCouple.MeanSpace.norm_equivKMethodSpace_symm_le hp z
-  refine (h.of_antilipschitz hs L
-    (CompatibleCouple.MeanSpace.antilipschitz_equivKMethodSpace_symm hp)).mono hs le_rfl ?_
-  calc 4 * (max θ⁻¹ (1 - θ)⁻¹).toNNReal * D * ‖_‖₊
-      ≤ 4 * (max θ⁻¹ (1 - θ)⁻¹).toNNReal * D * 12 := by gcongr
-    _ = 48 * (max θ⁻¹ (1 - θ)⁻¹).toNNReal * D := by ring
+  exact (h.of_antilipschitz hs L
+    (CompatibleCouple.MeanSpace.antilipschitz_equivKMethodSpace_symm hp)).mono hs le_rfl
+    (distortion_kMethodSpace_le C hp D)
 
 /-- **Martingale cotype transfers from the second mean space to the `K`-method.** For
 `1 / p = (1 - θ) / p₀ + θ / p₁`, a martingale cotype bound with constant `D` on the second mean
@@ -301,14 +312,9 @@ theorem martingaleCotypeBound_kMethodSpace_of_meanSpace (C : CompatibleCouple �
     MartingaleCotypeBound (C.KMethodSpace θ p) s r (48 * (max θ⁻¹ (1 - θ)⁻¹).toNNReal * D) := by
   let L : C.KMethodSpace θ p →L[ℝ] C.MeanSpace θ p₀ p₁ :=
     (CompatibleCouple.MeanSpace.equivKMethodSpace C θ hp).symm
-  have hnorm : ‖L‖₊ ≤ 12 := L.opNNNorm_le_bound 12 fun z ↦ by
-    rw [← NNReal.coe_le_coe]
-    exact CompatibleCouple.MeanSpace.norm_equivKMethodSpace_symm_le hp z
-  refine (h.of_antilipschitz hs L
-    (CompatibleCouple.MeanSpace.antilipschitz_equivKMethodSpace_symm hp)).mono hs le_rfl ?_
-  calc 4 * (max θ⁻¹ (1 - θ)⁻¹).toNNReal * D * ‖_‖₊
-      ≤ 4 * (max θ⁻¹ (1 - θ)⁻¹).toNNReal * D * 12 := by gcongr
-    _ = 48 * (max θ⁻¹ (1 - θ)⁻¹).toNNReal * D := by ring
+  exact (h.of_antilipschitz hs L
+    (CompatibleCouple.MeanSpace.antilipschitz_equivKMethodSpace_symm hp)).mono hs le_rfl
+    (distortion_kMethodSpace_le C hp D)
 
 /-- **Martingale type interpolates under the `K`-method.** Let `0 < θ < 1`, `1 ≤ p₀, p₁ < ∞` and
 `1 / p = (1 - θ) / p₀ + θ / p₁`. If `X₀` has martingale type `p₀` and `X₁` has martingale type
