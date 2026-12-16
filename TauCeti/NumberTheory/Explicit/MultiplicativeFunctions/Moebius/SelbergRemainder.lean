@@ -280,14 +280,22 @@ theorem abs_selbergRemainder_le_chebyshev_sub (D : ℝ) :
     have hlog : 0 ≤ Real.log D := Real.log_nonneg hD1
     have hfr : 0 ≤ D - ⌊D⌋₊ := sub_nonneg.2 (Nat.floor_le hD.le)
     have hfr1 : D - ⌊D⌋₊ < 1 := by linarith [Nat.lt_floor_add_one D]
-    have h1 : -(2 * √D * |X|) ≤ 2 * √D * X ∧ 2 * √D * X ≤ 2 * √D * |X| := by
-      constructor <;> nlinarith [Real.sqrt_nonneg D, neg_abs_le X, le_abs_self X]
-    have h2 : -(|ψ D - D| * Real.log D) ≤ (ψ D - D) * Real.log D ∧
-        (ψ D - D) * Real.log D ≤ |ψ D - D| * Real.log D := by
-      constructor <;> nlinarith [neg_abs_le (ψ D - D), le_abs_self (ψ D - D)]
-    rw [selbergRemainder_eq_chebyshev hD, abs_le]
-    constructor <;>
-      nlinarith [neg_abs_le W, le_abs_self W, neg_abs_le I, le_abs_self I, sq_nonneg (ψ √D - √D)]
+    -- In the abbreviations, `R₂*(D) = 2 √D X - R(√D)² - R(D) log D - 1 - 2γ {D} + 2 W + I`.
+    rw [selbergRemainder_eq_chebyshev hD]
+    change |2 * √D * X - (ψ √D - √D) ^ 2 - (ψ D - D) * Real.log D - 1 -
+      2 * Real.eulerMascheroniConstant * (D - ⌊D⌋₊) + 2 * W + I| ≤ _
+    -- Bound each signed term by its absolute value.
+    have hs : 0 ≤ 2 * √D := by positivity
+    have hX₁ := mul_le_mul_of_nonneg_left (le_abs_self X) hs
+    have hX₂ := mul_le_mul_of_nonneg_left (neg_abs_le X) hs
+    have hR₁ := mul_le_mul_of_nonneg_right (le_abs_self (ψ D - D)) hlog
+    have hR₂ := mul_le_mul_of_nonneg_right (neg_abs_le (ψ D - D)) hlog
+    -- The fractional-part term `2γ {D}` lies in `[0, 2γ]`.
+    have hγ0 : 0 ≤ Real.eulerMascheroniConstant := by linarith
+    have hF₁ := mul_nonneg hγ0 hfr
+    have hF₂ := mul_le_mul_of_nonneg_left hfr1.le hγ0
+    refine abs_le.2 ⟨?_, ?_⟩ <;>
+      linarith [neg_abs_le W, le_abs_self W, neg_abs_le I, le_abs_self I, sq_nonneg (ψ √D - √D)]
 
 /-- **Ramaré's Chebyshev bound for the Selberg remainder** (Ramaré 2013, Lemma 6.2): for every
 `D ≥ 0`, with `R`, `r` and `R₄` as in `TauCeti.selbergRemainder_eq_chebyshev`,
