@@ -16,6 +16,7 @@ import TauCeti.LinearAlgebra.Matrix.SymplecticMultiplier
 import TauCeti.LinearAlgebra.Matrix.Trace.TransposeMul
 import TauCeti.Topology.Algebra.Group.DiscontinuousSubgroup
 import TauCeti.Topology.Algebra.SymplecticGroup
+import TauCeti.Topology.Instances.Matrix
 
 /-!
 # The proper action of `Sp_{2g}(ℝ)` on the Siegel upper half space
@@ -96,9 +97,6 @@ theorem inv_map_im_smul_basePoint (γ : GLSymplectic (Fin g) ℝ) :
       rw [one_smul, transpose_transpose]
       exact GLSymplectic.mem_iff.1 γ.property
     exact (transpose_mul_J_mul_eq_smul_iff_toBlocks.1 h).2.1
-  have hmul (X Y : Matrix (Fin g) (Fin g) ℝ) :
-      (X * Y).map ((↑) : ℝ → ℂ) = X.map (↑) * Y.map (↑) := by
-    simp
   set Q := siegelFactor M (I • 1) with hQdef
   have hQ : IsUnit Q.det := isUnit_det_siegelFactor hM one_ne_zero I_smul_one_mem
   -- `Im(γ · i·1) = Q⁻ᴴ Q⁻¹` as complex matrices.
@@ -114,13 +112,13 @@ theorem inv_map_im_smul_basePoint (γ : GLSymplectic (Fin g) ℝ) :
   have hQQ : Q * Qᴴ = (C * Cᵀ + D * Dᵀ).map ((↑) : ℝ → ℂ) := by
     rw [hQdef, siegelFactor_I_smul_one, conjTranspose_add, conjTranspose_smul,
       conjTranspose_map_ofReal, conjTranspose_map_ofReal, Complex.star_def, Complex.conj_I,
-      I_smul_add_mul_neg_I_smul_add, Matrix.map_add _ Complex.ofReal_add, hmul, hmul,
-      transpose_map, transpose_map]
+      I_smul_add_mul_neg_I_smul_add, Matrix.map_add _ Complex.ofReal_add, map_ofReal_mul,
+      map_ofReal_mul, transpose_map, transpose_map]
     -- The side condition of `I_smul_add_mul_neg_I_smul_add` is the image of `C Dᵀ = D Cᵀ`.
-    rw [← transpose_map, ← transpose_map, ← hmul, ← hmul, hCD]
+    rw [← transpose_map, ← transpose_map, ← map_ofReal_mul, ← map_ofReal_mul, hCD]
   refine Matrix.inv_eq_right_inv (Matrix.map_injective Complex.ofReal_injective ?_)
   beta_reduce
-  rw [hmul, hY, ← hQQ, Matrix.map_one _ Complex.ofReal_zero Complex.ofReal_one,
+  rw [map_ofReal_mul, hY, ← hQQ, map_ofReal_one,
     Matrix.mul_assoc, nonsing_inv_mul_cancel_left _ _ hQ, ← conjTranspose_mul,
     mul_nonsing_inv _ hQ, conjTranspose_one]
 
@@ -130,12 +128,9 @@ theorem inv_map_im_smul_basePoint (γ : GLSymplectic (Fin g) ℝ) :
 private theorem exists_trace_inv_map_im_le {K : Set (SiegelUpperHalfSpace g)} (hK : IsCompact K) :
     ∃ c, ∀ Ω ∈ K, ((Ω : Matrix (Fin g) (Fin g) ℂ).map Complex.im)⁻¹.trace ≤ c := by
   have hcont : Continuous fun Ω : SiegelUpperHalfSpace g ↦
-      ((Ω : Matrix (Fin g) (Fin g) ℂ).map Complex.im)⁻¹.trace := by
-    refine Continuous.matrix_trace (continuous_iff_continuousAt.2 fun Ω ↦ ?_)
-    refine (continuousAt_matrix_inv _ ?_).comp
-      (continuous_subtypeVal.matrix_map Complex.continuous_im).continuousAt
-    rw [Ring.inverse_eq_inv']
-    exact continuousAt_inv₀ (det_im_ne_zero Ω.property)
+      ((Ω : Matrix (Fin g) (Fin g) ℂ).map Complex.im)⁻¹.trace :=
+    ((continuous_subtypeVal.matrix_map Complex.continuous_im).matrix_inv
+      fun Ω ↦ det_im_ne_zero Ω.property).matrix_trace
   obtain ⟨c, hc⟩ := hK.exists_bound_of_continuousOn hcont.continuousOn
   exact ⟨c, fun Ω hΩ ↦ (le_abs_self _).trans (by simpa only [Real.norm_eq_abs] using hc Ω hΩ)⟩
 
