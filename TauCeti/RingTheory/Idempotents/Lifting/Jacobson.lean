@@ -43,6 +43,9 @@ Mathlib's proof over nil ideals.
 * `OrthogonalIdempotents.lift_of_ker_le_jacobson_of_surjOn`: a finite family of orthogonal
   idempotents of `S`, orthogonal to the image of an idempotent `e`, lifts to a family of orthogonal
   idempotents orthogonal to `e`.
+* `OrthogonalIdempotents.lift_sum_eq_of_ker_le_jacobson_of_surjOn`: a finite family of orthogonal
+  idempotents of `S` summing to the image of an idempotent `e` lifts to a family of orthogonal
+  idempotents summing to `e`.
 * `CompleteOrthogonalIdempotents.lift_of_ker_le_jacobson_of_surjOn`: a finite complete family of
   orthogonal idempotents of `S` lifts to a complete family of orthogonal idempotents.
 
@@ -89,21 +92,23 @@ theorem exists_mul_eq_of_map_eq_of_ker_le_jacobson (hJ : RingHom.ker f ≤ Ring.
 
 /-- **Idempotents congruent modulo the Jacobson radical are conjugate.** Let `f : R →+* S` be a
 ring homomorphism whose kernel lies in the Jacobson radical. Idempotents `e` and `e'` of `R` with
-`f e = f e'` are conjugate, `u⁻¹ e u = e'`, by a unit `u` with `f u = 1`, namely
+`f e = f e'` are conjugate, `u⁻¹ e u = e'`, by a unit `u` with `f u = 1` and `f u⁻¹ = 1`, namely
 `u = e e' + (1 - e) (1 - e')`. -/
 theorem _root_.IsIdempotentElem.exists_units_mul_mul_eq_of_map_eq_of_ker_le_jacobson
     (hJ : RingHom.ker f ≤ Ring.jacobson R) {e e' : R} (he : IsIdempotentElem e)
-    (he' : IsIdempotentElem e') (h : f e = f e') : ∃ u : Rˣ, f u = 1 ∧ ↑u⁻¹ * e * u = e' := by
+    (he' : IsIdempotentElem e') (h : f e = f e') :
+    ∃ u : Rˣ, f u = 1 ∧ f ↑u⁻¹ = 1 ∧ ↑u⁻¹ * e * u = e' := by
   have hfv : f (e * e' + (1 - e) * (1 - e')) = 1 := by
     simp only [map_add, map_mul, map_sub, map_one, ← h]
     rw [(he.map f).eq, (he.map f).one_sub.eq, add_sub_cancel]
-  obtain ⟨t, h₁, h₂, -⟩ := exists_mul_eq_one_of_map_eq_one hJ hfv
-  refine ⟨⟨_, t, h₁, h₂⟩, hfv, ?_⟩
+  obtain ⟨t, h₁, h₂, h₃⟩ := exists_mul_eq_one_of_map_eq_one hJ hfv
+  refine ⟨⟨_, t, h₁, h₂⟩, hfv, h₃, ?_⟩
   -- `e v = e e' = v e'` for `v = e e' + (1 - e) (1 - e')`.
-  have hev : e * (e * e' + (1 - e) * (1 - e')) = (e * e' + (1 - e) * (1 - e')) * e' := by
-    rw [mul_add, ← mul_assoc, ← mul_assoc, he.eq, he.mul_one_sub_self, zero_mul, add_zero, add_mul,
-      mul_assoc, mul_assoc, he'.eq, he'.one_sub_mul_self, mul_zero, add_zero]
-  rw [Units.inv_mk, Units.val_mk, Units.val_mk, mul_assoc, hev, ← mul_assoc, h₂, one_mul]
+  have hl : e * (e * e' + (1 - e) * (1 - e')) = e * e' := by
+    simp [mul_add, ← mul_assoc, he.eq, he.mul_one_sub_self]
+  have hr : (e * e' + (1 - e) * (1 - e')) * e' = e * e' := by
+    simp [add_mul, mul_assoc, he'.eq, he'.one_sub_mul_self]
+  rw [Units.inv_mk, Units.val_mk, Units.val_mk, mul_assoc, hl, ← hr, ← mul_assoc, h₂, one_mul]
 
 /-- If `f e` lies below `f k` for idempotents `e` and `k`, then some idempotent below `k` lifts
 `f e`. -/
@@ -148,17 +153,14 @@ theorem exists_isIdempotentElem_mul_eq_zero_of_ker_le_jacobson_of_surjOn {a : S}
   have hqe : (k - e'') * e'' = 0 := by rw [sub_mul, hke'', he''.eq, sub_self]
   have heq : e'' * (k - e'') = 0 := by rw [mul_sub, he''k, he''.eq, sub_self]
   -- Conjugating `k - e''` by a unit taking `e''` to `e` gives the required lift.
-  obtain ⟨u, hfu, hu⟩ := he.exists_units_mul_mul_eq_of_map_eq_of_ker_le_jacobson hJ he''
+  obtain ⟨u, hfu, hfu', hu⟩ := he.exists_units_mul_mul_eq_of_map_eq_of_ker_le_jacobson hJ he''
     hfe''.symm
   have he_eq : ↑u * e'' * ↑u⁻¹ = e := by rw [← hu]; simp [mul_assoc]
-  have hfu' : f ↑u⁻¹ = 1 :=
-    calc f ↑u⁻¹ = f ↑u * f ↑u⁻¹ := by rw [hfu, one_mul]
-      _ = 1 := by rw [← map_mul, Units.mul_inv, map_one]
   have hconj (x y : R) : ↑u * x * ↑u⁻¹ * (↑u * y * ↑u⁻¹) = ↑u * (x * y) * ↑u⁻¹ := by
     simp [mul_assoc]
   refine ⟨↑u * (k - e'') * ↑u⁻¹, ?_, ?_, ?_, ?_⟩
   · rw [IsIdempotentElem, hconj, hq.eq]
-  · rw [map_mul, map_mul, hfu, hfu', one_mul, mul_one, map_sub, hfk, hfe'', add_sub_cancel_left]
+  · simp [hfu, hfu', hfk, hfe'']
   · rw [← he_eq, hconj, hqe, mul_zero, zero_mul]
   · rw [← he_eq, hconj, heq, mul_zero, zero_mul]
 
@@ -191,8 +193,8 @@ private theorem lift_of_ker_le_jacobson_of_surjOn_aux {n : ℕ} {a : Fin n → S
       rw [← add_sub_cancel_left e (∑ i, a' i), sub_mul, h₉, he₀, sub_self]
     refine ⟨_, (h₃.option _ h₆ h₀s hs₀).embedding (finSuccEquiv n).toEmbedding,
       funext fun i ↦ ?_, fun i ↦ ?_⟩
-    · obtain ⟨_ | i, rfl⟩ := (finSuccEquiv n).symm.surjective i <;> simp [*]
-    · obtain ⟨_ | i, rfl⟩ := (finSuccEquiv n).symm.surjective i <;> simp [*]
+    · obtain ⟨_ | i, rfl⟩ := (finSuccEquiv n).symm.surjective i <;> simp [h₇, h₄']
+    · obtain ⟨_ | i, rfl⟩ := (finSuccEquiv n).symm.surjective i <;> simp [h₀e, he₀, h₅]
 
 end TauCeti
 
@@ -217,6 +219,32 @@ theorem OrthogonalIdempotents.lift_of_ker_le_jacobson_of_surjOn {I : Type*} [Fin
   exact ⟨_, h₃.embedding (Fintype.equivFin I).toEmbedding,
     by ext x; simpa using congr($h₄ (Fintype.equivFin I x)), fun _ ↦ h₅ _⟩
 
+/-- **Orthogonal families of idempotents lift with a prescribed sum modulo the Jacobson
+radical.** Let `f : R →+* S` be a ring homomorphism whose kernel lies in the Jacobson radical, along
+which idempotents lift. A finite family of orthogonal idempotents of `S` summing to the image of an
+idempotent `e` of `R` lifts to a family of orthogonal idempotents of `R` summing to `e`. -/
+theorem OrthogonalIdempotents.lift_sum_eq_of_ker_le_jacobson_of_surjOn {I : Type*} [Fintype I]
+    {a : I → S} (ha : OrthogonalIdempotents a) {e : R} (he : IsIdempotentElem e)
+    (hsum : ∑ i, a i = f e) :
+    ∃ a' : I → R, OrthogonalIdempotents a' ∧ f ∘ a' = a ∧ ∑ i, a' i = e := by
+  classical
+  -- Lift `a` orthogonally to `1 - e`; then each `a' i` lies below `e`.
+  have hae (i : I) : a i * f e = a i := by simp [← hsum, Finset.mul_sum, ha.mul_eq]
+  have hea (i : I) : f e * a i = a i := by simp [← hsum, Finset.sum_mul, ha.mul_eq]
+  obtain ⟨a', h₁, h₂, h₃⟩ := ha.lift_of_ker_le_jacobson_of_surjOn hJ hf he.one_sub
+    (fun i ↦ by rw [map_sub, map_one, mul_sub, mul_one, hae, sub_self])
+    (fun i ↦ by rw [map_sub, map_one, sub_mul, one_mul, hea, sub_self])
+  have h₂' (i : I) : f (a' i) = a i := congr_fun h₂ i
+  have hae' (i : I) : a' i * e = a' i := by
+    simpa [mul_sub, sub_eq_zero, eq_comm] using (h₃ i).1
+  have hea' (i : I) : e * a' i = a' i := by
+    simpa [sub_mul, sub_eq_zero, eq_comm] using (h₃ i).2
+  -- `e - ∑ a' i` is an idempotent in the kernel, hence in the radical, hence zero.
+  have h := (h₁.isIdempotentElem_sum (s := .univ)).sub he (by simp [Finset.sum_mul, hae'])
+    (by simp [Finset.mul_sum, hea'])
+  refine ⟨a', h₁, h₂, (sub_eq_zero.1 (h.eq_zero_of_mem_jacobson (hJ ?_))).symm⟩
+  simp [RingHom.mem_ker, h₂', hsum]
+
 /-- **Complete families of orthogonal idempotents lift modulo the Jacobson radical.** Let
 `f : R →+* S` be a ring homomorphism whose kernel lies in the Jacobson radical, along which
 idempotents lift. A finite complete family of orthogonal idempotents of `S` lifts to a complete
@@ -224,11 +252,6 @@ family of orthogonal idempotents of `R`. -/
 theorem CompleteOrthogonalIdempotents.lift_of_ker_le_jacobson_of_surjOn {I : Type*} [Fintype I]
     {a : I → S} (ha : CompleteOrthogonalIdempotents a) :
     ∃ a' : I → R, CompleteOrthogonalIdempotents a' ∧ f ∘ a' = a := by
-  obtain ⟨a', h₁, h₂, -⟩ := ha.toOrthogonalIdempotents.lift_of_ker_le_jacobson_of_surjOn hJ hf
-    .zero (by simp) (by simp)
-  -- `1 - ∑ a'` is an idempotent in the kernel, hence in the radical, hence zero.
-  have h₂' (i : I) : f (a' i) = a i := congr_fun h₂ i
-  have hker : 1 - ∑ i, a' i ∈ RingHom.ker f := by
-    simp [RingHom.mem_ker, map_sub, map_sum, h₂', ha.complete]
-  exact ⟨a', ⟨h₁, (sub_eq_zero.1 (h₁.isIdempotentElem_sum.one_sub.eq_zero_of_mem_jacobson
-    (hJ hker))).symm⟩, h₂⟩
+  obtain ⟨a', h₁, h₂, h₃⟩ := ha.toOrthogonalIdempotents.lift_sum_eq_of_ker_le_jacobson_of_surjOn
+    hJ hf .one (by rw [ha.complete, map_one])
+  exact ⟨a', ⟨h₁, h₃⟩, h₂⟩

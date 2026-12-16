@@ -22,17 +22,17 @@ do block systems: a complete family of orthogonal idempotents of `S` together wi
 matrix units in each of their corners, as in a product `∏ᵢ M_{dᵢ}(k)` of matrix algebras.
 
 This is how a ring whose radical quotient is a product of matrix algebras, for instance a
-Cayley–Hamilton algebra over a henselian local ring, acquires matrix units of its own, from which
-it is recognised as a generalized matrix algebra.
+Cayley–Hamilton algebra over a henselian local ring whose residual determinant is split, acquires
+matrix units of its own, from which it is recognised as a generalized matrix algebra.
 
 The entries of a system of matrix units are automatically in the range of `f`: off the diagonal,
 `Ēᵢⱼ` is the difference of the idempotents `Ēᵢᵢ + Ēᵢⱼ` and `Ēᵢᵢ`. The proof first lifts the
 diagonal `Ēᵢᵢ` to orthogonal idempotents `dᵢ` summing to `e`
-(`OrthogonalIdempotents.lift_of_ker_le_jacobson_of_surjOn`). Fix an index `b`, and lift `Ē_{bi}`
-and `Ē_{ib}` to elements `Xᵢ ∈ d_b R dᵢ` and `Yᵢ ∈ dᵢ R d_b`. Then `Xᵢ Yᵢ` lies in the corner of
-`d_b` and is congruent to `d_b`, so it has an inverse `tᵢ` there. With `Fᵢ = Yᵢ tᵢ`, the elements
-`Fᵢ Xⱼ` form a system of matrix units: `Xⱼ Fₖ = δⱼₖ d_b`, and `Fᵢ Xᵢ` is an idempotent commuting
-with `dᵢ` and congruent to it, hence equal to it.
+(`OrthogonalIdempotents.lift_sum_eq_of_ker_le_jacobson_of_surjOn`). Fix an index `b`, and lift
+`Ē_{bi}` and `Ē_{ib}` to elements `Xᵢ ∈ d_b R dᵢ` and `Yᵢ ∈ dᵢ R d_b`. Then `Xᵢ Yᵢ` lies in the
+corner of `d_b` and is congruent to `d_b`, so it has an inverse `tᵢ` there. With `Fᵢ = Yᵢ tᵢ`, the
+elements `Fᵢ Xⱼ` form a system of matrix units: `Xⱼ Fₖ = δⱼₖ d_b`, and `Fᵢ Xᵢ` is an idempotent
+commuting with `dᵢ` and congruent to it, hence equal to it.
 
 ## Main results
 
@@ -89,32 +89,6 @@ variable (hJ : RingHom.ker f ≤ Ring.jacobson R)
   (hf : Set.SurjOn f {e | IsIdempotentElem e} {e | IsIdempotentElem e})
 include hJ hf
 
-/-- The diagonal of a system of matrix units whose diagonal sums to `f e` lifts to orthogonal
-idempotents summing to `e`. -/
-private theorem exists_orthogonalIdempotents_sum_eq {n : Type*} [Fintype n] [DecidableEq n]
-    {e : R} (he : IsIdempotentElem e) {Ē : n → n → S}
-    (hĒ : ∀ i j k l, Ē i j * Ē k l = if j = k then Ē i l else 0) (hsum : ∑ i, Ē i i = f e) :
-    ∃ d : n → R, OrthogonalIdempotents d ∧ (∀ i, f (d i) = Ē i i) ∧ ∑ i, d i = e := by
-  -- Lift the diagonal to orthogonal idempotents `d i`, orthogonal to `1 - e`.
-  have hdiag : OrthogonalIdempotents fun i ↦ Ē i i :=
-    ⟨fun i ↦ by simp [IsIdempotentElem, hĒ], fun i j h ↦ by simp [hĒ, h]⟩
-  have hĒe (i : n) : Ē i i * f e = Ē i i := by simp [← hsum, Finset.mul_sum, hĒ]
-  have heĒ (i : n) : f e * Ē i i = Ē i i := by simp [← hsum, Finset.sum_mul, hĒ]
-  obtain ⟨d, hd, hfd, hde⟩ := hdiag.lift_of_ker_le_jacobson_of_surjOn hJ hf he.one_sub
-    (fun i ↦ by rw [map_sub, map_one, mul_sub, mul_one, hĒe, sub_self])
-    (fun i ↦ by rw [map_sub, map_one, sub_mul, one_mul, heĒ, sub_self])
-  have hfd' (i : n) : f (d i) = Ē i i := congr_fun hfd i
-  have hde' (i : n) : d i * e = d i := by
-    have := (hde i).1; rwa [mul_sub, mul_one, sub_eq_zero, eq_comm] at this
-  have hed' (i : n) : e * d i = d i := by
-    have := (hde i).2; rwa [sub_mul, one_mul, sub_eq_zero, eq_comm] at this
-  -- The `d i` sum to `e`: the difference is an idempotent in the kernel, hence zero.
-  refine ⟨d, hd, hfd', ?_⟩
-  have h := (hd.isIdempotentElem_sum (s := Finset.univ)).sub he (by simp [Finset.sum_mul, hde'])
-    (by simp [Finset.mul_sum, hed'])
-  refine (sub_eq_zero.1 (h.eq_zero_of_mem_jacobson (hJ ?_))).symm
-  simp [RingHom.mem_ker, map_sub, map_sum, hfd', hsum]
-
 /-- **Matrix units lift modulo the Jacobson radical.** Let `f : R →+* S` be a ring homomorphism
 whose kernel lies in the Jacobson radical, along which idempotents lift, and let `e` be an
 idempotent of `R`. A family `Ē` of elements of `S` with `Ēᵢⱼ Ēₖₗ = δⱼₖ Ēᵢₗ` whose diagonal sums to
@@ -125,7 +99,11 @@ theorem IsIdempotentElem.lift_matrixUnits_of_ker_le_jacobson {n : Type*} [Fintyp
     ∃ E : n → n → R, (∀ i j k l, E i j * E k l = if j = k then E i l else 0) ∧
       ∑ i, E i i = e ∧ ∀ i j, f (E i j) = Ē i j := by
   have hĒ' (i j l : n) : Ē i j * Ē j l = Ē i l := by simp [hĒ]
-  obtain ⟨d, hd, hfd, hdsum⟩ := exists_orthogonalIdempotents_sum_eq hJ hf he hĒ hsum
+  -- Lift the diagonal to orthogonal idempotents `d i` summing to `e`.
+  obtain ⟨d, hd, hfd, hdsum⟩ := (show OrthogonalIdempotents fun i ↦ Ē i i from
+    ⟨fun i ↦ by simp [IsIdempotentElem, hĒ], fun i j h ↦ by simp [hĒ, h]⟩
+    ).lift_sum_eq_of_ker_le_jacobson_of_surjOn hJ hf he hsum
+  replace hfd (i : n) : f (d i) = Ē i i := congr_fun hfd i
   cases isEmpty_or_nonempty n
   · exact ⟨fun i ↦ isEmptyElim i, fun i ↦ isEmptyElim i, by rw [← hdsum]; simp,
       fun i ↦ isEmptyElim i⟩

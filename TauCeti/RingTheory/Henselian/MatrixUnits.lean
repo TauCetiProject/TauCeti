@@ -16,10 +16,10 @@ import TauCeti.RingTheory.Henselian.Integral
 Let `A` be a Henselian local ring and `R` an `A`-algebra, not necessarily commutative, that is
 integral over `A`, such as a Cayley–Hamilton algebra or a module-finite algebra. Let `f : R → S`
 be a surjective map of `A`-algebras whose kernel lies in the Jacobson radical of `R`, such that the
-maximal ideal of `A` acts by zero on `S`; for instance `S` may be the radical quotient of `R`, a
-finite-dimensional algebra over the residue field. Then complete systems of matrix units in `S`
-lift to `R`, and so do block systems: if `S ≅ ∏_b M_{n_b}(k)`, the block idempotents and the matrix
-units of every block lift simultaneously.
+maximal ideal of `A` acts by zero on `S`; for instance `S` may be the radical quotient of `R`.
+Then complete systems of matrix units in `S` lift to `R`, and so do block systems: if
+`S ≅ ∏_b M_{n_b}(k)`, the block idempotents and the matrix units of every block lift
+simultaneously.
 
 Idempotents lift along `f` by the Henselian property, one integral element at a time
 (`Function.Surjective.surjOn_isIdempotentElem_of_henselianRing`), and matrix units lift along any
