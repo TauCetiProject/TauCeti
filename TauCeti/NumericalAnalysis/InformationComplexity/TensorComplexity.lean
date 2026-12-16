@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 public import TauCeti.NumericalAnalysis.InformationComplexity.Tractability
-import Mathlib.Analysis.PSeries
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.Analysis.SpecialFunctions.Pow.Summable
 import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
@@ -27,7 +28,8 @@ polynomial tractability coincide, and both hold exactly when the eigenvalues dec
 `λᵢ ≤ C (i + 1)^{-r}` for some `r > 0`.
 
 The main estimate is a Chebyshev-type count: for `τ ≥ 0`, each counted multi-index has
-`(λ_{j 0} ⋯ λ_{j (d-1)})^τ > ε^{2τ}`, so the count is at most `ε^{-2τ} (∑ᵢ λᵢ^τ)^d`. When
+`(λ_{j 0} ⋯ λ_{j (d-1)})^τ ≥ ε^{2τ}`, so the count times `ε^{2τ}` is at most `(∑ᵢ λᵢ^τ)^d`; for
+`ε ≠ 0`, the count is at most `ε^{-2τ} (∑ᵢ λᵢ^τ)^d`. When
 `λᵢ ≤ C (i + 1)^{-r}` and `λ₀ < 1`, a large enough `τ` makes `∑ᵢ λᵢ^τ ≤ 1`, and the count is at
 most `ε^{-2τ}` in every dimension.
 
@@ -38,7 +40,8 @@ most `ε^{-2τ}` in every dimension.
 
 ## Main results
 
-* `TauCeti.tensorComplexity_mul_le_tsum_rpow_pow`: the count is at most `ε^{-2τ} (∑ᵢ λᵢ^τ)^d`.
+* `TauCeti.tensorComplexity_mul_le_tsum_rpow_pow`: the count times `ε^{2τ}` is at most
+  `(∑ᵢ λᵢ^τ)^d`, so for `ε ≠ 0` the count is at most `ε^{-2τ} (∑ᵢ λᵢ^τ)^d`.
 * `TauCeti.tensorComplexity_eq_zero_of_pow_le`: no multi-index counts once `λ₀^d ≤ ε²`.
 * `TauCeti.two_pow_le_tensorComplexity`, `TauCeti.not_isWeaklyTractable_tensorComplexity`: if
   `λ₀, λ₁ ≥ 1`, the count is at least `2^d` and the problem is not weakly tractable.
@@ -87,7 +90,8 @@ theorem tensorComplexity_one (lam : ℕ → ℝ) (ε : ℝ) :
     Fin.default_eq_zero]
 
 /-- **Chebyshev bound for the tensor complexity.** For nonnegative eigenvalues and `τ ≥ 0`, the
-number of multi-indices `j` with `∏ₖ lam (j k) > ε²` is at most `ε^{-2τ} (∑ᵢ lam i ^ τ)^d`. -/
+number of multi-indices `j` with `∏ₖ lam (j k) > ε²`, times `(ε²)^τ`, is at most
+`(∑ᵢ lam i ^ τ)^d`. For `ε ≠ 0` this bounds the count by `ε^{-2τ} (∑ᵢ lam i ^ τ)^d`. -/
 theorem tensorComplexity_mul_le_tsum_rpow_pow (hlam : ∀ j, 0 ≤ lam j) {τ : ℝ} (hτ : 0 ≤ τ)
     (d : ℕ) (ε : ℝ) :
     (tensorComplexity lam d ε : ℝ≥0∞) * ENNReal.ofReal (ε ^ 2) ^ τ ≤
@@ -146,23 +150,6 @@ theorem not_isWeaklyTractable_tensorComplexity (h₀ : 1 ≤ lam 0) (h₁ : 1 �
   not_isWeaklyTractable_of_two_pow_le (ε := 1 / 2) ⟨by norm_num, by norm_num⟩
     fun d _ ↦ two_pow_le_tensorComplexity h₀ h₁ d (by norm_num)
 
-/-- If `0 ≤ a < 1` and `ε² < a^d`, then `d ≤ (1 - a)⁻¹ ε⁻²`: since
-`a^d (1 + (1 - a) d) ≤ (a (2 - a))^d ≤ 1`, only dimensions `d = O(ε⁻²)` have `a^d > ε²`. -/
-private theorem natCast_le_of_sq_lt_pow {a ε : ℝ} (ha₀ : 0 ≤ a) (ha₁ : a < 1) (hε : ε ≠ 0)
-    {d : ℕ} (h : ε ^ 2 < a ^ d) : (d : ℝ) ≤ (1 - a)⁻¹ * (ε ^ 2)⁻¹ := by
-  have hb : 0 < 1 - a := sub_pos.2 ha₁
-  have hbern : 1 + d * (1 - a) ≤ (1 + (1 - a)) ^ d := one_add_mul_le_pow (by linarith) d
-  have hprod : a ^ d * (1 + (1 - a)) ^ d ≤ 1 := by
-    rw [← mul_pow]
-    exact pow_le_one₀ (by nlinarith) (by nlinarith)
-  have hkey : ε ^ 2 * (1 + d * (1 - a)) ≤ 1 :=
-    calc ε ^ 2 * (1 + d * (1 - a)) ≤ a ^ d * (1 + (1 - a)) ^ d := by
-          gcongr
-      _ ≤ 1 := hprod
-  have hε2 : 0 < ε ^ 2 := by positivity
-  rw [← mul_inv, ← one_div, le_div_iff₀ (mul_pos hb hε2)]
-  nlinarith
-
 /-- If `lam 0 < 1` is the largest eigenvalue, a polynomial bound `C d^q ε^{-p}` on the count
 becomes the dimension-free bound `C (1 - lam 0)^{-q} ε^{-(p + 2q)}`, because only dimensions
 `d ≤ (1 - lam 0)⁻¹ ε⁻²` contribute. -/
@@ -179,7 +166,8 @@ private theorem isStronglyPolynomiallyTractable_tensorComplexity_of_isPolynomial
   · simp [tensorComplexity_eq_zero_of_pow_le hlam hle hd0]
   refine (hN d hd ε hε).trans (ENNReal.ofReal_le_ofReal ?_)
   have hε₀ := hε.1
-  have hdle := natCast_le_of_sq_lt_pow (hlam 0) h₀ hε₀.ne' (not_le.1 hd0)
+  have hdle :=
+    natCast_le_inv_one_sub_mul_inv_of_lt_pow (hlam 0) h₀ (by positivity) (not_le.1 hd0)
   -- `d^q ≤ ((1 - λ₀)⁻¹ ε⁻²)^q = (1 - λ₀)^{-q} ε^{-2q}`.
   have hsq : ((ε ^ 2)⁻¹) ^ q = ε ^ (-(2 * q)) := by
     rw [Real.inv_rpow (by positivity), ← Real.rpow_natCast_mul hε₀.le, Real.rpow_neg hε₀.le,
@@ -216,47 +204,6 @@ private theorem isStronglyPolynomiallyTractable_tensorComplexity_of_tsum_le_one
   rw [← ENNReal.le_div_iff_mul_le (Or.inl hc) (Or.inl hc'), one_div, ← ENNReal.rpow_neg,
     ENNReal.ofReal_rpow_of_pos hε2, ← Real.rpow_natCast_mul hε.1.le] at hmul
   simpa [mul_neg] using hmul
-
-/-- Polynomially decaying eigenvalues below `lam 0 < 1` have `∑ᵢ lam i ^ τ ≤ 1` for some
-`τ ≥ 0`: the sum is finite for `τ₀ = 2 / r`, and raising the exponent to `τ₀ + m` multiplies it
-by at most `lam 0 ^ m`. -/
-private theorem exists_tsum_rpow_le_one (hle : ∀ j, lam j ≤ lam 0) (h₀ : lam 0 < 1) {r C : ℝ}
-    (hr : 0 < r) (hC : ∀ j : ℕ, lam j ≤ C * ((j : ℝ) + 1) ^ (-r)) :
-    ∃ τ : ℝ, 0 ≤ τ ∧ ∑' j, ENNReal.ofReal (lam j) ^ τ ≤ 1 := by
-  set τ₀ := 2 / r with hτ₀
-  have hτ₀0 : 0 ≤ τ₀ := by positivity
-  set C₀ := max C 0
-  have hC₀ : 0 ≤ C₀ := le_max_right _ _
-  -- The terms `lam j ^ τ₀` are dominated by the summable `C₀^τ₀ (j + 1)^{-2}`.
-  have hdom : ∀ j : ℕ, ENNReal.ofReal (lam j) ^ τ₀ ≤
-      ENNReal.ofReal (C₀ ^ τ₀ * ((j : ℝ) + 1) ^ (-2 : ℝ)) := fun j ↦ by
-    calc ENNReal.ofReal (lam j) ^ τ₀ ≤ ENNReal.ofReal (C₀ * ((j : ℝ) + 1) ^ (-r)) ^ τ₀ := by
-          gcongr
-          exact (hC j).trans (by gcongr; exact le_max_left _ _)
-      _ = ENNReal.ofReal (C₀ ^ τ₀ * ((j : ℝ) + 1) ^ (-2 : ℝ)) := by
-        rw [ENNReal.ofReal_rpow_of_nonneg (mul_nonneg hC₀ (by positivity)) hτ₀0,
-          Real.mul_rpow hC₀ (by positivity), ← Real.rpow_mul (by positivity), hτ₀]
-        congr 3
-        field_simp
-  have hsum : Summable fun j : ℕ ↦ C₀ ^ τ₀ * ((j : ℝ) + 1) ^ (-2 : ℝ) := by
-    refine Summable.mul_left _ ?_
-    have := (summable_nat_add_iff 1).2 (Real.summable_nat_rpow.2 (by norm_num : (-2 : ℝ) < -1))
-    simpa using this
-  have hS₀ : ∑' j, ENNReal.ofReal (lam j) ^ τ₀ ≠ ⊤ :=
-    ne_top_of_le_ne_top (ENNReal.ofReal_tsum_of_nonneg (fun j ↦ by positivity) hsum ▸
-      ENNReal.ofReal_ne_top) (tsum_le_tsum hdom)
-  -- Choose `m` with `lam 0 ^ m ∑ᵢ lam i ^ τ₀ ≤ 1`.
-  have hlim : Tendsto (fun m : ℕ ↦ (∑' j, ENNReal.ofReal (lam j) ^ τ₀) *
-      ENNReal.ofReal (lam 0) ^ m) atTop (𝓝 0) := by
-    simpa using ENNReal.Tendsto.const_mul (ENNReal.tendsto_pow_atTop_nhds_zero_of_lt_one
-      (ENNReal.ofReal_lt_one.2 h₀)) (Or.inr hS₀)
-  obtain ⟨m, hm⟩ := (hlim.eventually (eventually_le_nhds zero_lt_one)).exists
-  refine ⟨τ₀ + m, by positivity, le_trans ?_ hm⟩
-  rw [← ENNReal.tsum_mul_right]
-  refine tsum_le_tsum fun j ↦ ?_
-  rw [ENNReal.rpow_add_of_nonneg _ _ hτ₀0 (Nat.cast_nonneg m), ENNReal.rpow_natCast]
-  gcongr
-  exact hle j
 
 /-- For antitone eigenvalues, `lam j > ε²` forces the one-dimensional count to be at least
 `j + 1`, since then `lam 0, …, lam j > ε²`. -/
@@ -331,7 +278,7 @@ theorem isStronglyPolynomiallyTractable_tensorComplexity_iff (hanti : Antitone l
   refine ⟨exists_rpow_decay_of_isStronglyPolynomiallyTractable hanti, ?_⟩
   rintro ⟨r, hr, C, hC⟩
   obtain ⟨τ, hτ, hS⟩ :=
-    exists_tsum_rpow_le_one (lam := lam) (fun j ↦ hanti (Nat.zero_le j)) h₀ hr hC
+    exists_tsum_rpow_le_one (f := lam) (fun j ↦ hanti (Nat.zero_le j)) h₀ hr hC
   exact isStronglyPolynomiallyTractable_tensorComplexity_of_tsum_le_one hlam hτ hS
 
 end TauCeti
