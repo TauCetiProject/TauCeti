@@ -88,7 +88,8 @@ theorem sum_eq_zero_of_mem_rootCone [Preorder α] {l : ι → α} {β : ι → �
   classical
   set ρ := twoRhoOn l (fun _ _ ↦ True)
   have hρ {a b : ι} (h : l b < l a) : ρ b < ρ a :=
-    twoRhoOn_lt_twoRhoOn l (fun _ _ ↦ True) (fun _ ↦ Iff.rfl) trivial h
+    sub_pos.1 <| two_pos.trans_le <|
+      two_le_twoRhoOn_sub_twoRhoOn l (fun _ _ ↦ True) (fun _ ↦ Iff.rfl) trivial trivial h
   -- `-2ρ(l)`, shifted by any constant `t`, reverses the order of `l`.
   have key (t : ℤ) : -(ρ ⬝ᵥ β) + t * ∑ a, β a ≤ 0 := by
     have := hβ (fun a ↦ -ρ a + t) fun a b h ↦ by
@@ -114,8 +115,8 @@ theorem sum_filter_nonneg_of_mem_rootCone [Preorder α] [DecidableLE α] {l : ι
   -- `-2ρ(l) - M 1_{x ≤ l}` reverses the order of `l` for every `M ≥ 0`.
   have key (M : ℤ) (hM : 0 ≤ M) : -(ρ ⬝ᵥ β) - M * S ≤ 0 := by
     have := hβ (fun d ↦ -ρ d - M * if x ≤ l d then 1 else 0) fun a b h ↦ by
-      have hρ : ρ b < ρ a :=
-        twoRhoOn_lt_twoRhoOn l (fun _ _ ↦ True) (fun _ ↦ Iff.rfl) trivial h
+      have hρ : ρ b < ρ a := sub_pos.1 <| two_pos.trans_le <|
+        two_le_twoRhoOn_sub_twoRhoOn l (fun _ _ ↦ True) (fun _ ↦ Iff.rfl) trivial trivial h
       by_cases hb : x ≤ l b
       · simp only [hb, hb.trans h.le, ↓reduceIte]
         omega
