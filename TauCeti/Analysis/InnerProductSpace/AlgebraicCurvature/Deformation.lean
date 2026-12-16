@@ -438,7 +438,7 @@ theorem boehmWilkingDeformation_mem_nonnegCurvatureOperatorCone
   have hnpos : 0 < n := by rw [hn]; exact_mod_cast hpos
   -- The curvature operator is bounded below by `μ (id - 2 ⟪v, ·⟫ v)`, and so are Ric and Scal.
   obtain ⟨μ, hμ, v, hv, hRv⟩ :=
-    LinearMap.exists_mul_le_inner_map_self_of_two_nonneg (mem_twoNonnegCurvatureOperatorCone.mp hr)
+    LinearMap.exists_mul_le_inner_map_self_of_twoNonneg (mem_twoNonnegCurvatureOperatorCone.mp hr)
   have hric := mul_norm_sq_le_ricci_of_le_inner_curvatureEndomorphism hR hμ hv hRv
   have hscal := mul_le_scalar_of_le_inner_curvatureEndomorphism hR hμ hv hRv
   -- `Ric - (n - 3) μ g` is positive semidefinite, so its product with `g` is nonnegative.

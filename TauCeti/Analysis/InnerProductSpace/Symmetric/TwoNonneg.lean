@@ -27,8 +27,10 @@ operator from its smallest eigenvalue.
 
 ## Main results
 
-* `LinearMap.exists_mul_le_inner_map_self_of_two_nonneg`: the quadratic-form bound above, for
+* `LinearMap.exists_mul_le_inner_map_self_of_twoNonneg`: the quadratic-form bound above, for
   any operator whose quadratic form is 2-nonnegative.
+* `LinearMap.inner_selfAdjointPart_apply_self`: an operator and its symmetric part have the same
+  quadratic form.
 
 ## References
 
@@ -44,9 +46,16 @@ namespace LinearMap
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
 
-/-- The symmetric case of `LinearMap.exists_mul_le_inner_map_self_of_two_nonneg`, read off an
+/-- An operator `T` has the same quadratic form as its symmetric part `(T + T†) / 2`. -/
+theorem inner_selfAdjointPart_apply_self (T : E →ₗ[ℝ] E) (x : E) :
+    ⟪(selfAdjointPart ℝ T : E →ₗ[ℝ] E) x, x⟫ = ⟪T x, x⟫ := by
+  simp [selfAdjointPart_apply_coe, inner_add_left, real_inner_smul_left,
+    LinearMap.star_eq_adjoint, adjoint_inner_left, real_inner_comm (T x)]
+  ring
+
+/-- The symmetric case of `LinearMap.exists_mul_le_inner_map_self_of_twoNonneg`, read off an
 orthonormal eigenbasis. -/
-private theorem IsSymmetric.exists_mul_le_inner_map_self_of_two_nonneg {T : E →ₗ[ℝ] E}
+private theorem IsSymmetric.exists_mul_le_inner_map_self_of_twoNonneg {T : E →ₗ[ℝ] E}
     (hT : T.IsSymmetric)
     (h2 : ∀ x y, Orthonormal ℝ ![x, y] → 0 ≤ ⟪T x, x⟫ + ⟪T y, y⟫) :
     ∃ μ : ℝ, 0 ≤ μ ∧ ∃ v : E, ‖v‖ ≤ 1 ∧ ∀ x, μ * (‖x‖ ^ 2 - 2 * ⟪v, x⟫ ^ 2) ≤ ⟪T x, x⟫ := by
@@ -95,19 +104,15 @@ private theorem IsSymmetric.exists_mul_le_inner_map_self_of_two_nonneg {T : E �
 `μ (‖x‖² - 2 ⟪v, x⟫²) ≤ ⟪T x, x⟫` for all `x`, for some `μ ≥ 0` and some `v` with `‖v‖ ≤ 1`. For
 symmetric `T` one can take for `-μ` the smallest eigenvalue of `T` when it is negative, and for
 `v` a unit eigenvector for it; in general, those of the symmetric part of `T`. -/
-theorem exists_mul_le_inner_map_self_of_two_nonneg {T : E →ₗ[ℝ] E}
+theorem exists_mul_le_inner_map_self_of_twoNonneg {T : E →ₗ[ℝ] E}
     (h2 : ∀ x y, Orthonormal ℝ ![x, y] → 0 ≤ ⟪T x, x⟫ + ⟪T y, y⟫) :
     ∃ μ : ℝ, 0 ≤ μ ∧ ∃ v : E, ‖v‖ ≤ 1 ∧ ∀ x, μ * (‖x‖ ^ 2 - 2 * ⟪v, x⟫ ^ 2) ≤ ⟪T x, x⟫ := by
-  -- The quadratic form of `T` is that of its symmetric part `S = (T + T†) / 2`, which is
+  -- The quadratic form of `T` is that of its symmetric part `(T + T†) / 2`, which is
   -- Mathlib's `selfAdjointPart`.
-  obtain ⟨S, hSdef⟩ : ∃ S : selfAdjoint (E →ₗ[ℝ] E), S = selfAdjointPart ℝ T := ⟨_, rfl⟩
-  have hS (x : E) : ⟪(S : E →ₗ[ℝ] E) x, x⟫ = ⟪T x, x⟫ := by
-    rw [hSdef, selfAdjointPart_apply_coe, invOf_eq_inv, LinearMap.smul_apply, LinearMap.add_apply,
-      real_inner_smul_left, inner_add_left, LinearMap.star_eq_adjoint, adjoint_inner_left,
-      real_inner_comm x]
-    ring
-  have hSsymm : (S : E →ₗ[ℝ] E).IsSymmetric := isSymmetric_iff_isSelfAdjoint _ |>.mpr S.property
-  simp only [← hS] at h2 ⊢
-  exact hSsymm.exists_mul_le_inner_map_self_of_two_nonneg h2
+  have hSsymm : (selfAdjointPart ℝ T : E →ₗ[ℝ] E).IsSymmetric :=
+    isSymmetric_iff_isSelfAdjoint _ |>.mpr (selfAdjointPart ℝ T).property
+  simpa only [inner_selfAdjointPart_apply_self] using
+    hSsymm.exists_mul_le_inner_map_self_of_twoNonneg
+      (by simpa only [inner_selfAdjointPart_apply_self])
 
 end LinearMap
