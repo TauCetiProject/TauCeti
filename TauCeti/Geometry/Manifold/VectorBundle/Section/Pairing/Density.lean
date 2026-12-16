@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.DualDensity
+public import TauCeti.Geometry.Manifold.VectorBundle.Density.PreferredFrames
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.LocallyIntegrable
-import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!

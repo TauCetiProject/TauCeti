@@ -7,9 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.ChartCutoffs
-public import TauCeti.Geometry.Manifold.VectorBundle.Section.PairingDensity
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Pairing.Density
 import TauCeti.Analysis.Distribution.TestFunction.Integral
-import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
@@ -43,8 +42,9 @@ For a test function `ψ` extended through a restriction of a preferred chart, th
 integral of `ψ` against the local representative of `u` (`TauCeti.integralDensity_chartTestCLM`).
 Every test supported in a fixed compact set is a finite sum of such extensions along chart cutoffs
 (`TauCeti.ChartCutoffs`). This proves continuity of the pairing on each fixed-compact support stage
-and hence on the test space. The local representative of the resulting distribution is the
-distribution of the local representative of `u`
+and hence on the test space. When `G` is finite-dimensional, the local formula holds componentwise.
+For each model covector `v : G →L[ℝ] ℝ`, the corresponding component acts on `ψ` by integrating
+`ψ y * v (FirstJetBundle.localRep I G u α y)` against the Haar measure of the fixed model basis
 (`TauCeti.chartDistributionCLM_ofSection_apply_apply`).
 
 ## Main declarations
@@ -57,7 +57,8 @@ distribution of the local representative of `u`
   only depends on the readings almost everywhere (`TauCeti.BundleDistribution.ofSection_congr_ae`).
 * `TauCeti.integralDensity_chartTestCLM`: the pairing with a test extended through a restriction
   of a preferred chart.
-* `TauCeti.chartDistributionCLM_ofSection_apply_apply`: the local representative.
+* `TauCeti.chartDistributionCLM_ofSection_apply_apply`: the formula for each component when
+  `G` is finite-dimensional.
 
 ## References
 

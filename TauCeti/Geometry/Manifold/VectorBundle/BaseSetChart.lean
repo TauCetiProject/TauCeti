@@ -15,8 +15,9 @@ import TauCeti.Geometry.Manifold.ContMDiff.Atlas
 
 Over any nontrivially normed field, for a fibre bundle on a manifold with boundaryless model,
 `TauCeti.baseSetChart` reads the preferred chart on the base set of the preferred
-trivialization. Its coordinate map is the extended chart (`TauCeti.coe_baseSetChart`). The target
-consists of those chart coordinates whose inverse lies in the base set
+trivialization. Its coordinate map and inverse are those of the extended chart
+(`TauCeti.coe_baseSetChart`, `TauCeti.coe_baseSetChart_symm`). The target consists of those
+chart coordinates whose inverse lies in the base set
 (`TauCeti.baseSetChart_target`). If the model is the normed space itself, the chart belongs to
 the maximal atlas (`TauCeti.baseSetChart_mem_maximalAtlas`).
 -/
@@ -60,6 +61,13 @@ theorem baseSetChart_source (x : M) :
 theorem coe_baseSetChart (x : M) : ⇑(baseSetChart F I V x) = extChartAt I x := by
   rw [baseSetChart, OpenPartialHomeomorph.coe_extendTrans_refl, OpenPartialHomeomorph.extend_coe,
     extChartAt_coe, OpenPartialHomeomorph.restr_apply]
+
+/-- As a function, the inverse of `baseSetChart F I V x` is the inverse of the extended chart,
+even outside the restricted target. -/
+theorem coe_baseSetChart_symm (x : M) : ⇑(baseSetChart F I V x).symm = (extChartAt I x).symm := by
+  rw [baseSetChart, OpenPartialHomeomorph.coe_extendTrans_refl_symm,
+    OpenPartialHomeomorph.extend_coe_symm, extChartAt_coe_symm,
+    OpenPartialHomeomorph.restr_symm_apply]
 
 /-- `baseSetChart F I V x` agrees with the extended chart at `x` on its source, the form in which
 restrictions of the extended chart at `x` are taken as hypotheses. -/

@@ -254,7 +254,7 @@ private theorem exists_contMDiff_notMem_dsupport_sub_ofSection {T : BundleDistri
   obtain ⟨⟨hzc, hzN⟩, -⟩ := hφ (subset_tsupport _ hz)
   dsimp only
   have hk' : FirstJetBundle.localRep I G (fun y ↦ ρ y • τ.symm y (k (c y))) x z = k z :=
-    FirstJetBundle.localRep_smul_symm_eq (k := k) c.toPartialEquiv hs hcα hzc (hN1 _ hzN)
+    c.toPartialEquiv.localRep_smul_symm_eq (k := k) hs hcα hzc (hN1 _ hzN)
   rw [hk', map_smul, apply_inclusionInDoubleDualEquiv_symm, smul_eq_mul]
   field_simp
 

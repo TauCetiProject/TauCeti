@@ -511,17 +511,7 @@ theorem chartReading_ofSection [MeasurableSpace E] [BorelSpace E] [SigmaCompactS
         (fun y ↦ (u ((scalarDensityChart I α).symm y) : ℂ)) (Module.finBasis ℝ E).addHaar ⊤ := by
   rw [chartReading_eq_chartComponent,
     chartComponent_ofSection _ _ _ (eqOn_baseSetChart_extChartAt _ α) hu]
-  refine ofFun_congr_ae ((MeasureTheory.ae_restrict_iff'
-    (scalarDensityChart I α).open_target.measurableSet).2 (Eventually.of_forall fun y hy ↦ ?_))
-  dsimp only
-  have hs : (scalarDensityChart I α).source ⊆ (extChartAt I α).source := by
-    rw [scalarDensityChart, baseSetChart_source, extChartAt_source]
-    exact inter_subset_left
-  have he : (scalarDensityChart I α).symm y = (extChartAt I α).symm y :=
-    (scalarDensityChart I α).toPartialEquiv.symm_eq_extChartAt_symm hs
-      (eqOn_baseSetChart_extChartAt _ α) hy
-  rw [he]
-  simp [FirstJetBundle.localRep_apply]
+  simp [scalarDensityChart, FirstJetBundle.localRep_apply, coe_baseSetChart_symm]
 
 /-! ### Gluing compatible chart distributions -/
 

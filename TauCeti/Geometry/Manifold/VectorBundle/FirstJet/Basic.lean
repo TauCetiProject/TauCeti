@@ -48,7 +48,7 @@ change of charts.
   `TauCeti.FirstJetBundle.localRep_smul_eventuallyEq`). The local representatives of a continuous
   section are continuous where they are defined (`Continuous.continuousOn_localRep`).
   A section built from local coordinates and a cutoff recovers the coordinates where the cutoff
-  is one (`TauCeti.FirstJetBundle.localRep_smul_symm_eq`).
+  is one (`PartialEquiv.localRep_smul_symm_eq`).
 * `TauCeti.FirstJetBundle.jet`: the first jet `j¹s(x)` of a section. For a section differentiable
   at the point, in every chart it is the value and the chart derivative of the local
   representative (`TauCeti.FirstJetBundle.trivializationAt_jet`), and it is a `C^n` section of
@@ -623,7 +623,7 @@ theorem localRep_extChartAt (s : ∀ x, V x) {i y : M} (hy : y ∈ (chartAt H i)
 variable {I F} in
 /-- In a restriction `c` of the preferred chart, the local representative of a section built
 from coordinates `k` and a cutoff `ρ` recovers `k` wherever the cutoff equals one. -/
-theorem localRep_smul_symm_eq {R : Type*} [Monoid R] [∀ y, Nonempty (V y)]
+theorem _root_.PartialEquiv.localRep_smul_symm_eq {R : Type*} [Monoid R] [∀ y, Nonempty (V y)]
     [∀ y, MulAction R (V y)] {x : M} {ρ : M → R} {k : E → F} {z : E} (c : PartialEquiv M E)
     (hs : c.source ⊆ (chartAt H x).source ∩ (trivializationAt F V x).baseSet)
     (hc : ∀ y ∈ c.source, c y = extChartAt I x y) (hz : z ∈ c.target) (hρ : ρ (c.symm z) = 1) :

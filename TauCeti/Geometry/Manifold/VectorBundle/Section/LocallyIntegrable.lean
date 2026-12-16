@@ -26,7 +26,7 @@ corners, it suffices to check local integrability on any open cover subordinate 
 charts and trivializations (`TauCeti.locallyIntegrableSection_iff_of_iUnion_eq_univ`). On compact
 subsets of each overlap, the inverse Jacobian is continuous and the frame changes are continuous
 linear maps varying continuously with the base point. This transfers integrability between
-representatives (`TauCeti.integrableOn_localRep_of_locallyIntegrableOn`).
+representatives (`IsCompact.integrableOn_localRep_of_locallyIntegrableOn`).
 
 Almost everywhere equality of local representatives can also be checked on an arbitrary open cover
 (`TauCeti.localRep_ae_eq_of_iUnion_eq_univ`). This works for any fibre bundle because each
@@ -138,10 +138,9 @@ theorem LocallyIntegrableSection.locallyIntegrableOn {u : (x : M) → W x}
 /-- A locally integrable section has a locally integrable reading on the target of any
 restriction of the preferred chart to the domain of its trivialization. -/
 theorem LocallyIntegrableSection.locallyIntegrableOn_target {α : M}
-    (c : PartialEquiv M E)
+    {u : (x : M) → W x} (hu : LocallyIntegrableSection I G u) (c : PartialEquiv M E)
     (hs : c.source ⊆ (chartAt H α).source ∩ (trivializationAt G W α).baseSet)
-    (hcα : ∀ x ∈ c.source, c x = extChartAt I α x)
-    {u : (x : M) → W x} (hu : LocallyIntegrableSection I G u) :
+    (hcα : ∀ x ∈ c.source, c x = extChartAt I α x) :
     LocallyIntegrableOn (FirstJetBundle.localRep I G u α) c.target (Module.finBasis ℝ E).addHaar :=
   (hu.locallyIntegrableOn α).mono_set (c.target_subset_inter_preimage_baseSet hs hcα)
 
@@ -229,7 +228,7 @@ variable [IsManifold I 1 M] {α β : M} {D : Set M}
 /-- For a real vector bundle with normed model fibre, local integrability in the coordinates at
 `β` implies integrability in those at `α` on a compact subset of the common chart and frame domain.
 The frame changes are continuous linear maps varying continuously up to the boundary. -/
-theorem integrableOn_localRep_of_locallyIntegrableOn {μ : Measure E}
+theorem _root_.IsCompact.integrableOn_localRep_of_locallyIntegrableOn {μ : Measure E}
     [μ.IsAddHaarMeasure] {u : (x : M) → W x} (hD : IsCompact D)
     (hDα : D ⊆ FirstJetBundle.baseSet (H := H) G W α)
     (hDβ : D ⊆ FirstJetBundle.baseSet (H := H) G W β)
@@ -243,13 +242,10 @@ theorem integrableOn_localRep_of_locallyIntegrableOn {μ : Measure E}
   have hK := hD.image_of_continuousOn ((continuousOn_extChartAt α).mono
     (hs.trans inter_subset_left))
   have hc : ContinuousOn (FirstJetBundle.fiberCoordChange I G W β α) (extChartAt I α '' D) := by
-    refine ((continuousOn_coordChange ℝ (trivializationAt G W β) (trivializationAt G W α)).comp
-      ((continuousOn_extChartAt_symm α).mono hsub) ?_).congr
-      fun z _ ↦ FirstJetBundle.fiberCoordChange_apply I G W β α z
     rintro _ ⟨x, hx, rfl⟩
-    rw [(extChartAt I α).left_inv (hs hx).1]
-    exact ⟨((FirstJetBundle.mem_baseSet_iff G W).1 (hDβ hx)).1,
-      ((FirstJetBundle.mem_baseSet_iff G W).1 (hDα hx)).1⟩
+    exact (FirstJetBundle.contDiffWithinAt_fiberCoordChange (I := I) (n := 0)
+      (FirstJetBundle.baseSet_subset_trivializationAt_baseSet G W β (hDβ hx))
+      (hDα hx)).continuousWithinAt.mono (hsub.trans (extChartAt_target_subset_range α))
   have hi := integrableOn_image_extChartAt_comp_changeChart hs hD hu
   refine (hi.continuousOn_clm_apply hc hK).congr_fun ?_ hK.measurableSet
   rintro _ ⟨x, hx, rfl⟩
@@ -281,8 +277,9 @@ theorem locallyIntegrableSection_iff_of_iUnion_eq_univ {ι : Type*} (β : ι →
     let : LocallyCompactSpace H := I.locallyCompactSpace
     let : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace H M
     obtain ⟨L, hL, hyl, hLV⟩ := exists_compact_subset hV hv
-    have hloc := integrableOn_localRep_of_locallyIntegrableOn (μ := (Module.finBasis ℝ E).addHaar)
-      hL (hLV.trans inter_subset_right) (hLV.trans (inter_subset_left.trans (hDβ j)))
+    have hloc := hL.integrableOn_localRep_of_locallyIntegrableOn
+      (μ := (Module.finBasis ℝ E).addHaar) (hLV.trans inter_subset_right)
+      (hLV.trans (inter_subset_left.trans (hDβ j)))
       (((h j).of_isAddHaarMeasure _).mono_set (image_mono (hLV.trans inter_subset_left)))
     refine ⟨_, ?_, hloc⟩
     rw [(extChartAt I α).image_eq_target_inter_inv_preimage (s := L)

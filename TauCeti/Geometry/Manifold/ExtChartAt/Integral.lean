@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Function.Jacobian
 public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.CoordChange
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 
@@ -369,15 +370,13 @@ theorem integrableOn_image_extChartAt_comp_changeChart [MeasurableSpace E] [Bore
       (extChartAt I β).left_inv (hs hx).2, smul_smul]
     rw [← tangentCoordChange_def, ← ContinuousLinearMap.det, ← abs_mul,
       det_tangentCoordChange_mul_det_tangentCoordChange (hs hx), abs_one, one_smul]
-  · refine (hf.integrableOn_compact_subset subset_rfl hβ).continuousOn_smul
+  · have : IsManifold I (0 + 1) M := by simpa using (inferInstance : IsManifold I 1 M)
+    refine (hf.integrableOn_compact_subset subset_rfl hβ).continuousOn_smul
       (ContinuousLinearMap.continuous_det.comp_continuousOn
-        ((continuousOn_tangentCoordChange β α).comp ((continuousOn_extChartAt_symm β).mono ?_)
+        ((Manifold.contDiffOn_tangentCoordChange (I := I) (n := 0) β α).continuousOn.mono
           ?_)).abs hβ
-    · rintro _ ⟨x, hx, rfl⟩
-      exact (extChartAt I β).map_source (hs hx).2
-    · rintro _ ⟨x, hx, rfl⟩
-      rw [(extChartAt I β).left_inv (hs hx).2]
-      exact ⟨(hs hx).2, (hs hx).1⟩
+    rintro _ ⟨x, hx, rfl⟩
+    exact (extChartAt I β).mem_symm_trans_source (hs hx).2 (hs hx).1
 
 /-- A nonnegative function continuous on a chart target has positive integral on that target
 for any measure positive on nonempty open sets, if it is integrable there and positive at one
