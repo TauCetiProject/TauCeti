@@ -13,6 +13,7 @@ public import Mathlib.RingTheory.Polynomial.Basic
 public import TauCeti.Algebra.Module.Submodule.Finite
 public import TauCeti.LinearAlgebra.End.Basic
 import Mathlib.Algebra.Polynomial.FieldDivision
+import Mathlib.RingTheory.Polynomial.DegreeLT
 import TauCeti.LinearAlgebra.End.LocallyNilpotent
 
 /-!
@@ -27,9 +28,9 @@ is built as a limit of projectors on finite `T`-stable pieces of the quotients `
 
 Over a noetherian ring the orbit condition is equivalent to asking that each finitely generated
 submodule lies in a finitely generated submodule `P` with `T P ≤ P ⊔ I ^ n • ⊤`; those `P` are the
-finite `T`-stable pieces just mentioned. Local finiteness passes to quotients and to products of
-commuting endomorphisms. Over a noetherian ring it is also stable under extensions and passes to
-submodules of a module killed by a power of `I`, and it is detected modulo `I`.
+finite `T`-stable pieces just mentioned. Local finiteness passes to quotients and to products and
+sums of commuting endomorphisms. Over a noetherian ring it is also stable under extensions and
+passes to submodules of a module killed by a power of `I`, and it is detected modulo `I`.
 
 ## Main definitions
 
@@ -65,8 +66,8 @@ submodules of a module killed by a power of `I`, and it is detected modulo `I`.
 * `Module.End.IsLocallyFinite.of_surjective`, `Module.End.IsLocallyFinite.of_exact`,
   `Module.End.IsLocallyFinite.of_injective`: local finiteness passes to quotients, to extensions,
   and to submodules of a module killed by a power of `I`.
-* `Module.End.IsLocallyFinite.mul`: the product of commuting locally finite endomorphisms is
-  locally finite.
+* `Module.End.IsLocallyFinite.mul`, `Module.End.IsLocallyFinite.add`: the product and the sum of
+  commuting locally finite endomorphisms are locally finite.
 * `Module.End.isLocallyFinite_mapQ_smul_top_iff`: over a noetherian ring, `T` is locally finite
   exactly when the induced endomorphism of `M ⧸ I • ⊤` is.
 
@@ -198,19 +199,40 @@ theorem IsLocallyFinite.of_surjective {T₂ : Module.End R M₂} {T₃ : Module.
   exact sup_le ((le_comap_map g N).trans (comap_mono le_sup_left))
     ((smul_top_le_comap_smul_top _ g).trans (comap_mono le_sup_right))
 
+/-- For two locally finite endomorphisms `T₁` and `T₂`, one finitely generated submodule
+contains, modulo `I ^ n • ⊤`, every vector `(T₂ ^ j) ((T₁ ^ i) v)` of the two-step orbit of `v`. -/
+theorem IsLocallyFinite.exists_fg_pow_apply_pow_apply_mem {T₁ T₂ : Module.End R M}
+    (h₁ : T₁.IsLocallyFinite I) (h₂ : T₂.IsLocallyFinite I) (n : ℕ) (v : M) :
+    ∃ P : Submodule R M, P.FG ∧ ∀ i j : ℕ, (T₂ ^ j) ((T₁ ^ i) v) ∈ P ⊔ I ^ n • ⊤ := by
+  obtain ⟨N₁, hN₁, hv⟩ := h₁ n v
+  obtain ⟨P, hP, hN₁P⟩ := h₂.exists_fg_map_pow_le n hN₁
+  refine ⟨P, hP, fun i j ↦ ?_⟩
+  have : (N₁ ⊔ I ^ n • ⊤).map (T₂ ^ j) ≤ P ⊔ I ^ n • ⊤ := by
+    rw [Submodule.map_sup]
+    exact sup_le (hN₁P j) ((map_le_iff_le_comap.2 (smul_top_le_comap_smul_top _ _)).trans
+      le_sup_right)
+  exact this (mem_map_of_mem (hv i))
+
 /-- The product of commuting locally finite endomorphisms is locally finite. -/
 theorem IsLocallyFinite.mul {T₁ T₂ : Module.End R M} (h : Commute T₁ T₂)
     (h₁ : T₁.IsLocallyFinite I) (h₂ : T₂.IsLocallyFinite I) : (T₁ * T₂).IsLocallyFinite I := by
   intro n v
-  obtain ⟨N₁, hN₁, hv⟩ := h₁ n v
-  obtain ⟨P, hP, hN₁P⟩ := h₂.exists_fg_map_pow_le n hN₁
+  obtain ⟨P, hP, hv⟩ := h₁.exists_fg_pow_apply_pow_apply_mem h₂ n v
   refine ⟨P, hP, fun k ↦ ?_⟩
   rw [h.mul_pow, (h.pow_pow k k).eq, mul_apply_eq_comp]
-  have : (N₁ ⊔ I ^ n • ⊤).map (T₂ ^ k) ≤ P ⊔ I ^ n • ⊤ := by
-    rw [Submodule.map_sup]
-    exact sup_le (hN₁P k) ((map_le_iff_le_comap.2 (smul_top_le_comap_smul_top _ _)).trans
-      le_sup_right)
-  exact this (mem_map_of_mem (hv k))
+  exact hv k k
+
+/-- The sum of commuting locally finite endomorphisms is locally finite: by the binomial theorem,
+the orbit of `v` under `T₁ + T₂` is spanned by the vectors `(T₂ ^ j) ((T₁ ^ i) v)`. -/
+theorem IsLocallyFinite.add {T₁ T₂ : Module.End R M} (h : Commute T₁ T₂)
+    (h₁ : T₁.IsLocallyFinite I) (h₂ : T₂.IsLocallyFinite I) : (T₁ + T₂).IsLocallyFinite I := by
+  intro n v
+  obtain ⟨P, hP, hv⟩ := h₁.exists_fg_pow_apply_pow_apply_mem h₂ n v
+  refine ⟨P, hP, fun k ↦ ?_⟩
+  rw [add_comm, h.symm.add_pow', LinearMap.sum_apply]
+  refine sum_mem fun m _ ↦ ?_
+  rw [LinearMap.smul_apply, mul_apply_eq_comp]
+  exact nsmul_mem (hv m.2 m.1) _
 
 /-- Powers of a locally finite endomorphism are locally finite. -/
 theorem IsLocallyFinite.pow (hT : T.IsLocallyFinite I) (j : ℕ) : (T ^ j).IsLocallyFinite I := by
@@ -491,12 +513,9 @@ theorem isLocallyFinite_bot_of_forall_exists_aeval_apply_eq_zero
     (h : ∀ v : V, ∃ p : K[X], p ≠ 0 ∧ aeval f p v = 0) : f.IsLocallyFinite ⊥ := by
   refine isLocallyFinite_iff.2 fun _ v ↦ ?_
   obtain ⟨p, hp, hpv⟩ := h v
-  have hfg : (degreeLT K p.natDegree).FG := by
-    classical
-    rw [degreeLT_eq_span_X_pow]
-    exact Submodule.fg_span (Finset.finite_toSet _)
   refine ⟨(degreeLT K p.natDegree).map (LinearMap.applyₗ v ∘ₗ (aeval f).toLinearMap),
-    hfg.map _, fun k ↦ Submodule.mem_sup_left ⟨X ^ k % p, ?_, ?_⟩⟩
+    (Module.Finite.iff_fg.1 inferInstance).map _,
+    fun k ↦ Submodule.mem_sup_left ⟨X ^ k % p, ?_, ?_⟩⟩
   · rw [SetLike.mem_coe, mem_degreeLT]
     exact (degree_mod_lt _ hp).trans_le degree_le_natDegree
   · have hk : aeval f (X ^ k : K[X]) v =

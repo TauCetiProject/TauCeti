@@ -311,7 +311,7 @@ theorem endOfPoint_comm_lTensor_coact (g : H →ₐ[R] A) (φ : H →ₗ[R] A) (
 
 /-- Every vector of the orbit of `1 ⊗ v` under a point is the coaction of `v` evaluated at a
 linear map: the `k`-th one is evaluated at the `k`-fold convolution power of the point, which is
-a linear map but, unless `H` is a bialgebra, not an algebra map. -/
+a linear map but, without bialgebra compatibility on `H`, need not be an algebra map. -/
 theorem exists_pow_endOfPoint_one_tmul_eq (g : H →ₐ[R] A) (v : V) (k : ℕ) :
     ∃ φ : H →ₗ[R] A, (endOfPoint V g ^ k) (1 ⊗ₜ[R] v) =
       TensorProduct.comm R V A (φ.lTensor V (coact (R := R) (C := H) v)) := by

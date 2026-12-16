@@ -274,11 +274,7 @@ locally finite. -/
 theorem isLocallyFinite_add_of_locallyNilpotent_of_isSemisimple {n s : End K V}
     (hn : ∀ v, ∃ k : ℕ, (n ^ k) v = 0) (hs : s.IsSemisimple) (hc : Commute n s) :
     (n + s).IsLocallyFinite ⊥ :=
-  isLocallyFinite_bot_iff.2 fun v ↦ by
-    obtain ⟨P, hPn, hPs, hP, hv⟩ := IsLocallyFinite.exists_fg_mem_invtSubmodule_of_commute hc
-      (isLocallyFinite_of_forall_exists_pow_apply_eq_zero hn) hs.isLocallyFinite
-      (Submodule.fg_span_singleton v)
-    exact ⟨P, Module.End.add hPn hPs, hP, hv (Submodule.mem_span_singleton_self v)⟩
+  (isLocallyFinite_of_forall_exists_pow_apply_eq_zero hn).add hc hs.isLocallyFinite
 
 /-- On a finite-dimensional subspace stable under a locally nilpotent endomorphism `n` and a
 semisimple endomorphism `s` which commute, the restriction of `s` is the semisimple part of any
@@ -455,7 +451,8 @@ theorem coe_semisimplePart_apply_of_eq_mul {s u : GeneralLinearGroup K V} (hs : 
       rw [additiveNilpotentPart_add, semisimplePart_mul_unipotentPart]
       exact LinearMap.ext fun x ↦ Subtype.ext <| by
         rw [LinearMap.coe_restrict_apply, additiveNilpotentPart_add, hgW]
-  exact (congrArg (fun g : End K W ↦ (g w : V)) key).symm
+  simpa only [LinearMap.coe_restrict_apply] using
+    (congrArg (fun g : End K W ↦ (g w : V)) key).symm
 
 /-- **The Jordan–Chevalley decomposition is compatible with finite-dimensional stable
 subspaces.** Let `s` and `u` be commuting automorphisms, `s` semisimple and `u` locally

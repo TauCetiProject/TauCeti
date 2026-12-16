@@ -13,12 +13,7 @@ import Mathlib.RingTheory.Flat.Basic
 import TauCeti.Algebra.Coalgebra.Subcomodule.PointSeparation
 
 /-!
-# Local finiteness of point actions, and point actions on finite subcomodules
-
-Every point of a coalgebra `C` acts on the scalar extension of a comodule by a locally finite
-endomorphism, `TauCeti.Comodule.isLocallyFinite_endOfPoint`: the orbit of `1 ⊗ v` consists of
-values of the coaction of `v`, which involves only finitely many vectors. No hypothesis on `C` is
-needed for this.
+# Point actions on finite subcomodules
 
 Over a coalgebra `C` that is projective as an `R`-module, every comodule is the directed union of
 its finite subcomodules. This file uses the scalar-extension form of that covering,
@@ -28,8 +23,6 @@ subcomodules.
 
 ## Main declarations
 
-* `TauCeti.Comodule.isLocallyFinite_endOfPoint`: a point acts on the scalar extension of a
-  comodule by a locally finite endomorphism.
 * `TauCeti.Comodule.bijective_endOfPoint_of_forall_finite`: bijectivity on all finite
   subcomodules gives bijectivity on the comodule, for a flat value algebra.
 * `TauCeti.Comodule.isSemisimple_endOfPoint_of_forall_finite`: semisimplicity on all finite
@@ -53,46 +46,6 @@ universe u v w x
 
 namespace Comodule
 
-section LocallyFinite
-
-variable {R : Type u} [CommSemiring R] {C : Type v} [Semiring C] [Algebra R C] [Coalgebra R C]
-  {M : Type w} [AddCommMonoid M] [Module R M] [Comodule R C M]
-  {A : Type x} [CommSemiring A] [Algebra R A]
-
-/-- A point acts on the scalar extension of a comodule by a locally finite endomorphism: the
-orbit of `a ⊗ v` lies in the scalar extension of any finitely generated submodule `N` of the
-comodule for which the coaction of `v` lies in the image of `N ⊗ C`. -/
-theorem isLocallyFinite_endOfPoint (g : C →ₐ[R] A) :
-    Module.End.IsLocallyFinite (endOfPoint M g) ⊥ := by
-  refine Module.End.isLocallyFinite_iff.2 fun n z ↦ ?_
-  suffices h : ∃ P : Submodule A (A ⊗[R] M), P.FG ∧ ∀ k : ℕ, (endOfPoint M g ^ k) z ∈ P from
-    h.imp fun P hP ↦ ⟨hP.1, fun k ↦ Submodule.mem_sup_left (hP.2 k)⟩
-  induction z using TensorProduct.inductionOn with
-  | add x y hx hy =>
-    obtain ⟨P, hP, hxP⟩ := hx
-    obtain ⟨Q, hQ, hyQ⟩ := hy
-    exact ⟨P ⊔ Q, hP.sup hQ, fun k ↦ by
-      rw [map_add]
-      exact add_mem (Submodule.mem_sup_left (hxP k)) (Submodule.mem_sup_right (hyQ k))⟩
-  | tmul a v =>
-    obtain ⟨N, hN, hv⟩ := TensorProduct.exists_finite_submodule_left_of_setFinite
-      {coact (R := R) (C := C) v} (Set.finite_singleton _)
-    obtain ⟨t, ht⟩ := hv rfl
-    refine ⟨LinearMap.range (N.subtype.baseChange A),
-      Module.Finite.iff_fg.1 (Module.Finite.range _), fun k ↦ ?_⟩
-    -- The `k`-th vector of the orbit of `1 ⊗ v` is the coaction of `v` evaluated at a linear map.
-    obtain ⟨φ, hφ⟩ := exists_pow_endOfPoint_one_tmul_eq g v k
-    have ha : a ⊗ₜ[R] v = a • (1 ⊗ₜ[R] v : A ⊗[R] M) := by
-      rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one]
-    rw [ha, map_smul, hφ, ← ht]
-    refine Submodule.smul_mem _ a ?_
-    clear ht
-    induction t using TensorProduct.inductionOn with
-    | add x y hx hy => simpa only [map_add] using add_mem hx hy
-    | tmul m c => exact ⟨φ c ⊗ₜ[R] m, by simp⟩
-
-end LocallyFinite
-
 variable {R : Type u} [CommSemiring R] {C : Type v} [Semiring C] [Algebra R C] [Coalgebra R C]
   [Module.Projective R C]
   {M : Type w} [AddCommMonoid M] [Module R M] [Comodule R C M]
@@ -107,8 +60,9 @@ theorem bijective_endOfPoint_of_forall_finite [Module.Flat R A] (g : C →ₐ[R]
       Function.Bijective (endOfPoint N g)) :
     Function.Bijective (endOfPoint M g) := by
   have hι (N : Subcomodule R C M) :
-      Function.Injective ((Subcomodule.subtype N).toLinearMap.baseChange A) :=
-    N.baseChange_subtype_injective A
+      Function.Injective ((Subcomodule.subtype N).toLinearMap.baseChange A) := by
+    rw [LinearMap.baseChange_eq_lTensor]
+    exact Module.Flat.lTensor_preserves_injective_linearMap _ (Subcomodule.subtype_injective N)
   have hnat (N : Subcomodule R C M) (z : A ⊗[R] N) :
       endOfPoint M g ((Subcomodule.subtype N).toLinearMap.baseChange A z) =
         (Subcomodule.subtype N).toLinearMap.baseChange A (endOfPoint N g z) :=
@@ -148,11 +102,18 @@ theorem isSemisimple_endOfPoint_of_forall_finite (g : C →ₐ[R] A)
     -- image of that on the scalar extension of `N`.
     have hstable : LinearMap.range ((Subcomodule.subtype N).toLinearMap.baseChange A) ∈
         Module.End.invtSubmodule (endOfPoint M g) := by
-      rw [N.range_baseChange_subtype_toLinearMap A]
+      rw [LinearMap.range_baseChange, Subcomodule.range_subtype_toLinearMap]
       exact (Module.End.mem_invtSubmodule_iff_mapsTo _).2 (N.endOfPoint_mapsTo_baseChange g)
-    exact ⟨_, hstable, hz rfl, (h N hN).of_surjective (LinearMap.rangeRestrict _)
-      (LinearMap.surjective_rangeRestrict _) (LinearMap.ext fun y ↦ Subtype.ext
-        (LinearMap.congr_fun (baseChange_comp_endOfPoint (Subcomodule.subtype N) g) y))⟩
+    have hmaps := (Module.End.mem_invtSubmodule_iff_forall_mem_of_mem _).1 hstable
+    have hcomm : LinearMap.rangeRestrict ((Subcomodule.subtype N).toLinearMap.baseChange A) ∘ₗ
+        endOfPoint N g = (endOfPoint M g).restrict hmaps ∘ₗ
+          LinearMap.rangeRestrict ((Subcomodule.subtype N).toLinearMap.baseChange A) :=
+      LinearMap.ext fun y ↦ Subtype.ext <| by
+        rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.codRestrict_apply,
+          LinearMap.coe_restrict_apply, LinearMap.codRestrict_apply]
+        exact LinearMap.congr_fun (baseChange_comp_endOfPoint (Subcomodule.subtype N) g) y
+    exact ⟨_, hstable, hz rfl,
+      (h N hN).of_surjective _ (LinearMap.surjective_rangeRestrict _) hcomm⟩
 
 /-- If a point acts unipotently on the scalar extension of every finite subcomodule, it acts
 locally unipotently on the scalar extension of the whole comodule. -/

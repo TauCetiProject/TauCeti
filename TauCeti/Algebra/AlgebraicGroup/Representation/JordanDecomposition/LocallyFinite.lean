@@ -66,7 +66,7 @@ namespace Point
 
 variable (k H K : Type u) [Field k] [CommRing H] [_root_.HopfAlgebra k H]
   [Field K] [Algebra k K] [PerfectField K]
-  (g : WithConv (H →ₐ[k] K)) (M : Type u) [AddCommGroup M] [Module k M] [Comodule k H M]
+  (g : WithConv (H →ₐ[k] K)) (M : Type u) [AddCommMonoid M] [Module k M] [Comodule k H M]
 
 /-- The semisimple part of a point acts semisimply on the scalar extension of every comodule,
 not only of the finite-dimensional ones. -/
