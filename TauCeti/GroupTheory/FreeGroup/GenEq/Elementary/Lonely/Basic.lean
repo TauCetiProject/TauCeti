@@ -15,24 +15,29 @@ import Mathlib.Data.Fin.VecNotation
 /-!
 # Removal of a lonely base
 
-A variable base `μ` of a generalised equation `Ω` is *lonely* when no other variable base
-contains an item of `μ` and every boundary inside `μ` is `μ`-tied (Kharlampovich–Myasnikov, §5.1,
-ET4). The ties match the items of `μ` with consecutive segments of `Δ(μ)`: writing `b(i)` for the
-boundary to which `i` is tied, in a formally consistent `Ω` the equations of `μ` and `Δ(μ)` say
-that the item `hᵢ` of `μ` equals `h[b(i), b(i + 1)]` when `ε(μ) = ε(Δμ)` and `h[b(i + 1), b(i)]⁻¹`
-otherwise. ET4 removes the bases `μ` and `Δ(μ)` together with the
-section `σ(μ)` and its items, and moves each constant base of an item of `μ` to the matching item
-of `Δ(μ)`, with the same letter when `ε(μ) = ε(Δμ)` and with the inverse letter otherwise.
+In the removal of a *lonely* base `μ` of a generalised equation `Ω` (Kharlampovich–Myasnikov,
+§5.1, ET4), no other variable base contains an item of `μ` and every boundary inside `μ` is
+`μ`-tied. Write `b(i)` for the boundary chosen by `TauCeti.GenEq.tiedBoundary` for `i`. In a
+formally consistent `Ω`, the ties match the items of `μ` with consecutive nonempty segments of
+`Δ(μ)`. Without formal consistency two end-points can be tied to the same boundary, giving an
+empty segment. For an item carrying a constant base, `TauCeti.GenEq.IsLonely` requires the two
+tied boundaries to be adjacent, so the segment consists of one item.
+
+ET4 removes the bases `μ` and `Δ(μ)` together with the section `σ(μ)` and its items. It moves each
+constant base of an item of `μ` to the matching item of `Δ(μ)`, with the same letter when
+`ε(μ) = ε(Δμ)` and with the inverse letter otherwise.
 
 The *matched word* of an item `hₖ` of `μ` (`TauCeti.GenEq.tiedSegment`) is the word of the segment
 of `Δ(μ)` between the boundaries `b(k)` and `b(k + 1)`, taken from the smaller to the larger one
-and inverted when `ε(μ) ≠ ε(Δμ)`. The end-points of an item of a lonely base are tied, so when `Ω`
-is formally consistent the matched word is `h[b(k), b(k + 1)]` when `ε(μ) = ε(Δμ)` and the formal
-inverse `h[b(k + 1), b(k)]⁻¹` otherwise. Writing `Ω′ = Ω.removeLonely μ h`, the substitution `π`
-sending an item of `μ` to its matched word and every other item to itself maps, when `Ω` is
-formally consistent, the points of `Ω′*` bijectively onto the points of `Ω*`, in every
-`F(A)`-group (`TauCeti.GenEq.bijOn_wordMap_removeLonely`); hence it induces an `F(A)`-isomorphism
-`F_{R(Ω)} → F_{R(Ω′)}` (`TauCeti.GenEq.removeLonelyHom`, `TauCeti.GenEq.removeLonelyHom_bijective`).
+and inverted when `ε(μ) ≠ ε(Δμ)`.
+
+Suppose `Ω` is formally consistent. The equations of `μ` and `Δ(μ)` identify `hₖ` with its matched
+word, which is `h[b(k), b(k + 1)]` when `ε(μ) = ε(Δμ)` and the formal inverse `h[b(k + 1), b(k)]⁻¹`
+otherwise. Write `Ω′ = Ω.removeLonely μ h`. The substitution `π` sending each item of `μ` to its
+matched word and every other item to itself maps the points of `Ω′*` bijectively onto the points
+of `Ω*` in every `F(A)`-group (`TauCeti.GenEq.bijOn_wordMap_removeLonely`). Thus it induces an
+`F(A)`-isomorphism `F_{R(Ω)} → F_{R(Ω′)}` (`TauCeti.GenEq.removeLonelyHom`,
+`TauCeti.GenEq.removeLonelyHom_bijective`).
 
 Under a solution, the boundaries tied to the two end-points of a constant item are adjacent
 (`TauCeti.GenEq.Solution.adjacent_of_mem_constBases`). So the last condition of
@@ -54,8 +59,8 @@ The transfer of solutions along ET4 is developed in
 ## Main definitions
 
 * `TauCeti.GenEq.IsLonely`: a lonely base.
-* `TauCeti.GenEq.dualItem`, `TauCeti.GenEq.moveConstBases`: the item of `Δ(μ)` matched with an
-  item of `μ`, and the generalised equation with the constant bases of `μ` moved there.
+* `TauCeti.GenEq.dualItem` selects the item starting at the minimum of the two tied boundaries.
+  `TauCeti.GenEq.moveConstBases` moves the constant bases of `μ` to the items selected this way.
 * `TauCeti.GenEq.removeLonely`: the generalised equation obtained by removing a lonely base.
 * `TauCeti.GenEq.removeLonelyWord`: the substitution `π` of the items.
 * `TauCeti.GenEq.removeLonelyHom`: the `F(A)`-homomorphism `F_{R(Ω)} → F_{R(Ω′)}` it induces.
@@ -173,19 +178,21 @@ section MoveConstBases
 
 variable (μ : Fin Ω.numBases)
 
-/-- The item of `Δ(μ)` matched with the item `k` of a base `μ` all of whose boundaries are tied:
-the first item of the segment of `Δ(μ)` between the boundaries tied to the end-points of `k`,
-which is the whole segment when these boundaries are adjacent (as for a constant item of a lonely
-base). If the smaller of the two boundaries is the last boundary, which never happens for an item
-of a lonely base, the value is `k`. -/
+/-- The item starting at the minimum of the boundaries assigned by `Ω.tiedBoundary μ` to the
+end-points of `k`. If that minimum is the last boundary, return `k` instead.
+
+When both end-points are tied, the minimum lies strictly before the end of `Δ(μ)`
+(`TauCeti.GenEq.min_tiedBoundary_lt_right_dual`). For a nonempty matched segment, this selects
+its first item in increasing boundary order. If the tied boundaries coincide, the segment is
+empty and this selects the item starting at their common boundary. -/
 def dualItem (k : Fin Ω.numItems) : Fin Ω.numItems :=
   if h : min (Ω.tiedBoundary μ k.castSucc : ℕ) (Ω.tiedBoundary μ k.succ) < Ω.numItems then
     ⟨min (Ω.tiedBoundary μ k.castSucc : ℕ) (Ω.tiedBoundary μ k.succ), h⟩
   else k
 
 variable {Ω μ} in
-/-- The item matched with `k` starts at the smaller of the boundaries tied to the end-points of
-`k`, when that boundary is the left end-point of an item. -/
+/-- When the minimum of the two assigned boundaries starts an item, it is the index of
+`Ω.dualItem μ k`. -/
 theorem val_dualItem {k : Fin Ω.numItems}
     (hlt : min (Ω.tiedBoundary μ k.castSucc : ℕ) (Ω.tiedBoundary μ k.succ) < Ω.numItems) :
     (Ω.dualItem μ k : ℕ) = min (Ω.tiedBoundary μ k.castSucc : ℕ) (Ω.tiedBoundary μ k.succ) := by
@@ -194,8 +201,8 @@ theorem val_dualItem {k : Fin Ω.numItems}
 open Classical in
 -- Reducible, so that the items, bases and boundary connections of the result are reducibly those
 -- of `Ω`.
-/-- Move every constant base of an item of `μ` to the matching item of `Δ(μ)`, with the same
-letter when `ε(μ) = ε(Δμ)` and the inverse letter otherwise. -/
+/-- Move each constant base on an item `k` of `μ` to `Ω.dualItem μ k`, with the same letter when
+`ε(μ) = ε(Δμ)` and the inverse letter otherwise. -/
 noncomputable abbrev moveConstBases : GenEq A :=
   { Ω with
     constBases := Ω.constBases.image fun b =>
@@ -291,19 +298,13 @@ variable {Ω μ} (h : Ω.IsLonely μ)
 
 include h
 
-/-- The item of `Δ(μ)` matched with an item of `μ` is an item of `Δ(μ)`, hence not of `μ`. -/
+/-- For an item of a lonely base `μ`, the item starting at the minimum of its tied boundaries
+lies in `Δ(μ)` and hence outside `μ`, even when the matched segment is empty. -/
 private theorem dualItem_notMem {k : Fin Ω.numItems} (hk : k ∈ Ω.baseItems μ) :
     Ω.dualItem μ k ∉ Ω.baseItems μ := by
   have h₁ := h.isTiedTo_castSucc hk
   have h₂ := h.isTiedTo_succ hk
-  -- Only one boundary can be tied to the right end of the dual base.
-  have hlt : min (Ω.tiedBoundary μ k.castSucc : ℕ) (Ω.tiedBoundary μ k.succ) <
-      Ω.right (Ω.dual μ) := by
-    by_contra! hle
-    obtain ⟨hl, hr⟩ := le_min_iff.mp hle
-    rw [h₁.le_right_dual.antisymm (Fin.le_def.mpr hl), isTiedTo_right_dual_iff] at h₁
-    rw [h₂.le_right_dual.antisymm (Fin.le_def.mpr hr), isTiedTo_right_dual_iff] at h₂
-    exact k.castSucc_lt_succ.ne (h₁.trans h₂.symm)
+  have hlt := min_tiedBoundary_lt_right_dual h₁ h₂
   refine Finset.disjoint_left.1 (h.disjoint _ h.dual_ne) (Ω.mem_baseItems.2 ?_)
   rw [val_dualItem (hlt.trans_le (Ω.right (Ω.dual μ)).is_le)]
   exact ⟨left_dual_le_min_tiedBoundary h₁ h₂, hlt⟩
@@ -321,18 +322,15 @@ private theorem tiedSegment_of_mem_constBases {b : Fin Ω.numItems × (A × Bool
     (hb : b ∈ Ω.constBases) (hk : b.1 ∈ Ω.baseItems μ) :
     Ω.tiedSegment μ b.1 =
       [(Sum.inl (Ω.dualItem μ b.1), decide (Ω.sign μ = Ω.sign (Ω.dual μ)))] := by
-  have hadj := h.adjacent_of_mem_constBases b hb hk _ _ (h.isTiedTo_castSucc hk)
-    (h.isTiedTo_succ hk)
+  have h₁ := h.isTiedTo_castSucc hk
+  have h₂ := h.isTiedTo_succ hk
+  have hadj := h.adjacent_of_mem_constBases b hb hk _ _ h₁ h₂
   have hmax : max (Ω.tiedBoundary μ b.1.castSucc : ℕ) (Ω.tiedBoundary μ b.1.succ) =
       min (Ω.tiedBoundary μ b.1.castSucc : ℕ) (Ω.tiedBoundary μ b.1.succ) + 1 := by
     lia
-  have hlt : min (Ω.tiedBoundary μ b.1.castSucc : ℕ) (Ω.tiedBoundary μ b.1.succ) < Ω.numItems := by
-    have := Fin.is_le (Ω.tiedBoundary μ b.1.castSucc)
-    have := Fin.is_le (Ω.tiedBoundary μ b.1.succ)
-    lia
-  have hd : Ω.dualItem μ b.1 = ⟨_, hlt⟩ := Fin.ext (val_dualItem hlt)
-  rw [tiedSegment_def, hmax, hd]
-  exact Ω.segment_succ ⟨_, hlt⟩ _
+  have hlt := (min_tiedBoundary_lt_right_dual h₁ h₂).trans_le (Ω.right (Ω.dual μ)).is_le
+  rw [tiedSegment_def, hmax, ← val_dualItem hlt]
+  exact Ω.segment_succ _ _
 
 end MoveConstBases
 
