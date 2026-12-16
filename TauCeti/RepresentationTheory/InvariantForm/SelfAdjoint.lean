@@ -23,8 +23,14 @@ endomorphisms and decomposes it at a vector fixed by `G`.
 
 When `B` is symmetric and nondegenerate on a finite-dimensional space, `A ↦ B(A ·, ·)`
 identifies the self-adjoint endomorphisms with the symmetric bilinear forms on `V`, compatibly
-with the action of `G`. So this representation is then the symmetric square of the dual of `ρ`,
-and of `ρ` itself because `B` identifies `ρ` with its dual.
+with the action of `G`, which sends a form `C` to `C(ρ g⁻¹ ·, ρ g⁻¹ ·)`. This holds in every
+characteristic. Over a field of characteristic different from two the symmetric bilinear forms
+on `V` are the symmetric square of the dual of `ρ`, so this representation is then the symmetric
+square of the dual of `ρ`, and of `ρ` itself because `B` identifies `ρ` with its dual. In
+characteristic two this last step fails: the natural map from the symmetric square of the dual
+to the symmetric bilinear forms, `f g ↦ f ⊗ g + g ⊗ f`, kills the squares `f f`, and the
+symmetric bilinear forms are the dual of the symmetric square of `ρ` instead. No declaration
+of this file involves the symmetric square.
 
 ## The decomposition at a fixed vector
 
