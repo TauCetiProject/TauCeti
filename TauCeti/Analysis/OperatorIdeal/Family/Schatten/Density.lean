@@ -43,7 +43,6 @@ tend to `0` by dominated convergence (`TauCeti.tendsto_schattenGauge_comp_of_ten
   `TauCeti.tendsto_schattenGauge_sub_starProjection_comp_comp`: `‖X − Q_i X P_i‖_p → 0`.
 * `TauCeti.exists_rank_le_schattenGauge_sub_lt`, `TauCeti.SchattenClass.dense_setOf_rank_le`:
   finite-rank operators are dense in `S_p`.
-* `TauCeti.SchattenClass.dense_setOf_schattenGauge_lt_top`: `S_p ∩ S_q` is dense in `S_p`.
 
 ## References
 
@@ -212,14 +211,6 @@ theorem SchattenClass.dense_setOf_rank_le :
   rw [Metric.mem_ball', dist_eq_norm, ← ENNReal.ofReal_lt_ofReal_iff hε, ofReal_norm,
     SchattenClass.enorm_eq_schattenGauge]
   simpa using hY
-
-/-- For all exponents `1 ≤ p, q ≤ ∞`, the operators of finite `q`-gauge are dense in `S_p(E, F)`,
-since they contain all finite-rank operators. -/
-theorem SchattenClass.dense_setOf_schattenGauge_lt_top (q : ℝ≥0∞) [Fact (1 ≤ q)] :
-    Dense {A : SchattenClass 𝕜 p E F | schattenGauge q A.toContinuousLinearMap < ∞} := by
-  apply (SchattenClass.dense_setOf_rank_le p).mono
-  rintro A ⟨k, hk⟩
-  exact schattenGauge_lt_top_of_rank_le q hk
 
 /-- Finite-rank operators have dense image in the Schatten norm for `1 ≤ p ≤ ∞`. -/
 theorem denseRange_finiteRankToSchatten :

@@ -22,17 +22,20 @@ The dense-domain version also applies when agreement is required on a larger dom
 such as the intersection of the Hilbert–Schmidt and Schatten classes. A linear map
 `T : S₂(E, F) → S₂(E', F')` of finite `S_p` norm `‖T‖_p` (`TauCeti.schattenMapNorm`) maps
 `S₂ ∩ S_p` into `S₂ ∩ S_p`, boundedly for `‖·‖_p`. Its **bounded extension**
-`TauCeti.schattenMapExtension` is the continuous linear map `S_p(E, F) → S_p(E', F')` agreeing
-with `T` on `S₂ ∩ S_p` (`TauCeti.toContinuousLinearMap_schattenMapExtension`).
+`LinearMap.schattenMapExtension` is the continuous linear map `S_p(E, F) → S_p(E', F')` agreeing
+with `T` on `S₂ ∩ S_p` (`LinearMap.toContinuousLinearMap_schattenMapExtension`).
 
-* Its operator norm is `‖T‖_p` (`TauCeti.enorm_schattenMapExtension`).
-* It is determined by its values on finite-rank operators (`TauCeti.schattenMapExtension_unique`).
+* Its operator norm is `‖T‖_p` (`LinearMap.enorm_schattenMapExtension`).
+* It is determined by its values on finite-rank operators (`LinearMap.schattenMapExtension_unique`).
 * For `p ≤ 2` it is the restriction of `T` to `S_p ⊆ S₂`
-  (`TauCeti.inclusion_schattenMapExtension`), and for `2 ≤ p` it extends `T` from `S₂ ⊆ S_p`
-  (`TauCeti.schattenMapExtension_inclusion`).
-* It is linear and functorial in `T` (`TauCeti.schattenMapExtension_add`,
-  `TauCeti.schattenMapExtension_smul`, `TauCeti.schattenMapExtension_id`,
-  `TauCeti.schattenMapExtension_comp`).
+  (`LinearMap.inclusion_schattenMapExtension`), and for `2 ≤ p` it extends `T` from `S₂ ⊆ S_p`
+  (`LinearMap.schattenMapExtension_inclusion`). At `p = 2` it is `T`
+  (`LinearMap.schattenMapExtension_two_apply`).
+* It is linear and functorial in `T` (`LinearMap.schattenMapExtension_add`,
+  `LinearMap.schattenMapExtension_smul`, `LinearMap.schattenMapExtension_id`,
+  `LinearMap.schattenMapExtension_comp`).
+* The extension of a two-sided multiplication `A ↦ V A W` is `A ↦ V A W` on all of `S_p`
+  (`ContinuousLinearMap.toContinuousLinearMap_schattenMapExtension_compCompₗ`).
 
 ## Implementation notes
 
@@ -52,7 +55,7 @@ public section
 
 noncomputable section
 
-open ContinuousLinearMap
+open ContinuousLinearMap LinearMap
 open scoped ENNReal NNReal
 
 namespace TauCeti
@@ -176,67 +179,50 @@ section MapExtension
 
 variable {p}
 
-variable (𝕜 E F p) in
-/-- The Hilbert–Schmidt operators of finite `p`-gauge, `S₂ ∩ S_p`, as a submodule of `S₂`. -/
-private def finiteGaugeSubmodule : Submodule 𝕜 (SchattenClass 𝕜 2 E F) :=
-  (schattenOperatorGauge p E F).finiteSubmodule.comap
-    (OperatorGauge.Carrier.toContinuousLinearMapL (schattenOperatorGauge 2 E F)).toLinearMap
+private instance one_le_min_two : Fact (1 ≤ min p 2) :=
+  ⟨le_min Fact.out one_le_two⟩
 
-private theorem mem_finiteGaugeSubmodule {A : SchattenClass 𝕜 2 E F} :
-    A ∈ finiteGaugeSubmodule 𝕜 E F p ↔ schattenGauge p A.toContinuousLinearMap < ∞ := by
-  simp [finiteGaugeSubmodule]
-
-/-- The inclusion of `S₂ ∩ S_p` into `S_p`. -/
-private def finiteGaugeToSchatten : finiteGaugeSubmodule 𝕜 E F p →ₗ[𝕜] SchattenClass 𝕜 p E F :=
-  ((OperatorGauge.Carrier.toContinuousLinearMapL (schattenOperatorGauge 2 E F)).toLinearMap ∘ₗ
-    (finiteGaugeSubmodule 𝕜 E F p).subtype).liftOperatorGaugeCarrier fun A ↦ by
-      simpa using mem_finiteGaugeSubmodule.1 A.property
-
-private theorem toContinuousLinearMap_finiteGaugeToSchatten (A : finiteGaugeSubmodule 𝕜 E F p) :
-    (finiteGaugeToSchatten A).toContinuousLinearMap = A.val.toContinuousLinearMap := by
-  simp [finiteGaugeToSchatten]
-
-/-- An element of `S_p` whose operator lies in `S₂` comes from `S₂ ∩ S_p`. -/
-private theorem exists_finiteGaugeToSchatten_eq {A : SchattenClass 𝕜 p E F}
-    {B : SchattenClass 𝕜 2 E F} (h : A.toContinuousLinearMap = B.toContinuousLinearMap) :
-    ∃ C : finiteGaugeSubmodule 𝕜 E F p, finiteGaugeToSchatten C = A ∧ C.val = B :=
-  ⟨⟨B, mem_finiteGaugeSubmodule.2 (by simpa [← h] using A.gauge_lt_top)⟩,
-    OperatorGauge.Carrier.ext ((toContinuousLinearMap_finiteGaugeToSchatten _).trans h.symm), rfl⟩
-
-private theorem denseRange_finiteGaugeToSchatten :
-    DenseRange (finiteGaugeToSchatten (𝕜 := 𝕜) (E := E) (F := F) (p := p)) := by
-  apply (SchattenClass.dense_setOf_schattenGauge_lt_top p 2).mono
-  intro A hA
-  obtain ⟨C, hC, -⟩ := exists_finiteGaugeToSchatten_eq (A := A)
-    (B := ⟨A.toContinuousLinearMap, OperatorGauge.mem_finiteSubmodule.2 (by simpa using hA)⟩) rfl
-  exact ⟨C, hC⟩
+/-- An operator lying in both `S_p` and `S₂` comes from `S_{min p 2} = S₂ ∩ S_p`. -/
+private theorem exists_inclusion_min_eq {A : SchattenClass 𝕜 p E F} {B : SchattenClass 𝕜 2 E F}
+    (h : A.toContinuousLinearMap = B.toContinuousLinearMap) :
+    ∃ C : SchattenClass 𝕜 (min p 2) E F, SchattenClass.inclusion (min_le_left p 2) C = A ∧
+      SchattenClass.inclusion (min_le_right p 2) C = B := by
+  have hC : schattenGauge (min p 2) A.toContinuousLinearMap < ∞ := by
+    rcases min_choice p 2 with hp | hp
+    · simpa only [hp, schattenOperatorGauge_apply] using A.gauge_lt_top
+    · simpa only [hp, h, schattenOperatorGauge_apply] using B.gauge_lt_top
+  exact ⟨⟨A.toContinuousLinearMap, OperatorGauge.mem_finiteSubmodule.2 (by simpa using hC)⟩,
+    OperatorGauge.Carrier.ext (by simp), OperatorGauge.Carrier.ext (by simpa using h)⟩
 
 /-- **The bounded extension** to `S_p` of a linear map `T` on Hilbert–Schmidt operators with
 `‖T‖_p < ∞`: the continuous linear map `S_p(E, F) → S_p(E', F')` that agrees with `T` on
 `S₂ ∩ S_p`. At `p = ∞` it maps compact operators to compact operators. -/
-def schattenMapExtension (T : SchattenClass 𝕜 2 E F →ₗ[𝕜] SchattenClass 𝕜 2 E' F')
-    (hT : schattenMapNorm p T ≠ ∞) : SchattenClass 𝕜 p E F →L[𝕜] SchattenClass 𝕜 p E' F' :=
-  schattenExtensionOfDenseRange p finiteGaugeToSchatten denseRange_finiteGaugeToSchatten
+def _root_.LinearMap.schattenMapExtension
+    (T : SchattenClass 𝕜 2 E F →ₗ[𝕜] SchattenClass 𝕜 2 E' F') (hT : schattenMapNorm p T ≠ ∞) :
+    SchattenClass 𝕜 p E F →L[𝕜] SchattenClass 𝕜 p E' F' :=
+  schattenExtensionOfDenseRange p (SchattenClass.inclusion (min_le_left p 2)).toLinearMap
+    (SchattenClass.denseRange_inclusion (min_le_left p 2))
     ((OperatorGauge.Carrier.toContinuousLinearMapL (schattenOperatorGauge 2 E' F')).toLinearMap ∘ₗ
-      T ∘ₗ Submodule.subtype _) (schattenMapNorm p T).toNNReal fun A ↦ by
-    simpa [SchattenClass.enorm_eq_schattenGauge, toContinuousLinearMap_finiteGaugeToSchatten,
-      ENNReal.coe_toNNReal hT] using
-      schattenGauge_apply_le_schattenMapNorm_mul T (A := A.val)
-        (mem_finiteGaugeSubmodule.1 A.property).ne
+      T ∘ₗ (SchattenClass.inclusion (min_le_right p 2)).toLinearMap)
+    (schattenMapNorm p T).toNNReal fun A ↦ by
+      have hA := (SchattenClass.inclusion (min_le_left p 2) A).gauge_lt_top.ne
+      simpa [SchattenClass.enorm_eq_schattenGauge, ENNReal.coe_toNNReal hT] using
+        schattenGauge_apply_le_schattenMapNorm_mul T
+          (A := SchattenClass.inclusion (min_le_right p 2) A) (by simpa using hA)
 
 variable (T : SchattenClass 𝕜 2 E F →ₗ[𝕜] SchattenClass 𝕜 2 E' F') (hT : schattenMapNorm p T ≠ ∞)
 
 /-- **The extension agrees with `T` on `S₂ ∩ S_p`**: if `A ∈ S_p` and `B ∈ S₂` are the same
 operator, then the extension at `A` is `T B`. -/
-theorem toContinuousLinearMap_schattenMapExtension {A : SchattenClass 𝕜 p E F}
+theorem _root_.LinearMap.toContinuousLinearMap_schattenMapExtension {A : SchattenClass 𝕜 p E F}
     {B : SchattenClass 𝕜 2 E F} (h : A.toContinuousLinearMap = B.toContinuousLinearMap) :
     (schattenMapExtension T hT A).toContinuousLinearMap = (T B).toContinuousLinearMap := by
-  obtain ⟨C, rfl, rfl⟩ := exists_finiteGaugeToSchatten_eq h
-  simp [schattenMapExtension]
+  obtain ⟨C, rfl, rfl⟩ := exists_inclusion_min_eq h
+  exact (schattenExtensionOfDenseRange_apply ..).trans (by simp)
 
 /-- The extension agrees with `T` on finite-rank operators. -/
 @[simp]
-theorem toContinuousLinearMap_schattenMapExtension_finiteRankToSchatten
+theorem _root_.LinearMap.toContinuousLinearMap_schattenMapExtension_finiteRankToSchatten
     (A : ContinuousLinearMap.finiteRange 𝕜 E F) :
     (schattenMapExtension T hT (finiteRankToSchatten p A)).toContinuousLinearMap =
       (T (finiteRankToSchatten 2 A)).toContinuousLinearMap :=
@@ -244,7 +230,8 @@ theorem toContinuousLinearMap_schattenMapExtension_finiteRankToSchatten
 
 /-- **The extension has norm `‖T‖_p`.** -/
 @[simp]
-theorem enorm_schattenMapExtension : ‖schattenMapExtension T hT‖ₑ = schattenMapNorm p T := by
+theorem _root_.LinearMap.enorm_schattenMapExtension :
+    ‖schattenMapExtension T hT‖ₑ = schattenMapNorm p T := by
   apply le_antisymm
   · rw [← ENNReal.coe_toNNReal hT, eNorm_eq_nnNorm, ENNReal.coe_le_coe, ← NNReal.coe_le_coe]
     exact opNorm_schattenExtensionOfDenseRange_le ..
@@ -257,14 +244,15 @@ theorem enorm_schattenMapExtension : ‖schattenMapExtension T hT‖ₑ = schatt
     simpa using (schattenMapExtension T hT).le_opENorm_of_le hA
 
 /-- The operator norm of the extension is the finite real number `‖T‖_p`. -/
-theorem norm_schattenMapExtension :
+theorem _root_.LinearMap.norm_schattenMapExtension :
     ‖schattenMapExtension T hT‖ = (schattenMapNorm p T).toReal := by
   rw [← enorm_schattenMapExtension T hT, toReal_eNorm]
 
 variable {T} in
 /-- **Uniqueness of the extension.** A continuous linear map `S_p(E, F) → S_p(E', F')` that agrees
 with `T` on finite-rank operators is the bounded extension of `T`. -/
-theorem schattenMapExtension_unique {R : SchattenClass 𝕜 p E F →L[𝕜] SchattenClass 𝕜 p E' F'}
+theorem _root_.LinearMap.schattenMapExtension_unique
+    {R : SchattenClass 𝕜 p E F →L[𝕜] SchattenClass 𝕜 p E' F'}
     (hR : ∀ A : ContinuousLinearMap.finiteRange 𝕜 E F,
       (R (finiteRankToSchatten p A)).toContinuousLinearMap =
         (T (finiteRankToSchatten 2 A)).toContinuousLinearMap) :
@@ -275,7 +263,7 @@ theorem schattenMapExtension_unique {R : SchattenClass 𝕜 p E F →L[𝕜] Sch
 
 /-- For `p ≤ 2` the extension is the restriction of `T` to `S_p ⊆ S₂`. -/
 @[simp]
-theorem inclusion_schattenMapExtension (hp : p ≤ 2) (A : SchattenClass 𝕜 p E F) :
+theorem _root_.LinearMap.inclusion_schattenMapExtension (hp : p ≤ 2) (A : SchattenClass 𝕜 p E F) :
     SchattenClass.inclusion hp (schattenMapExtension T hT A) =
       T (SchattenClass.inclusion hp A) :=
   OperatorGauge.Carrier.ext <| by
@@ -284,44 +272,78 @@ theorem inclusion_schattenMapExtension (hp : p ≤ 2) (A : SchattenClass 𝕜 p 
 
 /-- For `2 ≤ p` the extension agrees with `T` on all of `S₂ ⊆ S_p`. -/
 @[simp]
-theorem schattenMapExtension_inclusion (hp : 2 ≤ p) (B : SchattenClass 𝕜 2 E F) :
+theorem _root_.LinearMap.schattenMapExtension_inclusion (hp : 2 ≤ p) (B : SchattenClass 𝕜 2 E F) :
     schattenMapExtension T hT (SchattenClass.inclusion hp B) =
       SchattenClass.inclusion hp (T B) :=
   OperatorGauge.Carrier.ext <| by
     simpa using toContinuousLinearMap_schattenMapExtension T hT (B := B)
       (A := SchattenClass.inclusion hp B) (by simp)
 
+/-- **The Hilbert–Schmidt endpoint.** At `p = 2` the extension of `T` is `T` itself. -/
+@[simp]
+theorem _root_.LinearMap.schattenMapExtension_two_apply (hT : schattenMapNorm 2 T ≠ ∞)
+    (A : SchattenClass 𝕜 2 E F) :
+    schattenMapExtension T hT A = T A :=
+  OperatorGauge.Carrier.ext (toContinuousLinearMap_schattenMapExtension T hT rfl)
+
+/-- The extension of the zero map is zero. -/
+@[simp]
+theorem _root_.LinearMap.schattenMapExtension_zero :
+    schattenMapExtension (p := p) (0 : SchattenClass 𝕜 2 E F →ₗ[𝕜] SchattenClass 𝕜 2 E' F')
+      (by simp) = 0 :=
+  schattenMapExtension_unique _ fun A ↦ by simp
+
 /-- The extension of the identity is the identity. -/
 @[simp]
-theorem schattenMapExtension_id
-    (h : schattenMapNorm p (LinearMap.id : SchattenClass 𝕜 2 E F →ₗ[𝕜] _) ≠ ∞) :
-    schattenMapExtension LinearMap.id h = ContinuousLinearMap.id 𝕜 (SchattenClass 𝕜 p E F) :=
-  schattenMapExtension_unique h fun A ↦ by simp
+theorem _root_.LinearMap.schattenMapExtension_id :
+    schattenMapExtension LinearMap.id schattenMapNorm_id_ne_top =
+      ContinuousLinearMap.id 𝕜 (SchattenClass 𝕜 p E F) :=
+  schattenMapExtension_unique _ fun A ↦ by simp
 
 /-- The extension is additive in the map. -/
-theorem schattenMapExtension_add {S T : SchattenClass 𝕜 2 E F →ₗ[𝕜] SchattenClass 𝕜 2 E' F'}
-    (hS : schattenMapNorm p S ≠ ∞) (hT : schattenMapNorm p T ≠ ∞)
-    (hST : schattenMapNorm p (S + T) ≠ ∞) :
-    schattenMapExtension (S + T) hST = schattenMapExtension S hS + schattenMapExtension T hT :=
-  schattenMapExtension_unique hST fun A ↦ by simp
+theorem _root_.LinearMap.schattenMapExtension_add
+    {S T : SchattenClass 𝕜 2 E F →ₗ[𝕜] SchattenClass 𝕜 2 E' F'}
+    (hS : schattenMapNorm p S ≠ ∞) (hT : schattenMapNorm p T ≠ ∞) :
+    schattenMapExtension (S + T) (schattenMapNorm_add_ne_top hS hT) =
+      schattenMapExtension S hS + schattenMapExtension T hT :=
+  schattenMapExtension_unique _ fun A ↦ by simp
 
 /-- The extension is homogeneous in the map. -/
-theorem schattenMapExtension_smul (c : 𝕜) (hcT : schattenMapNorm p (c • T) ≠ ∞) :
-    schattenMapExtension (c • T) hcT = c • schattenMapExtension T hT :=
-  schattenMapExtension_unique hcT fun A ↦ by simp
+theorem _root_.LinearMap.schattenMapExtension_smul (c : 𝕜) :
+    schattenMapExtension (c • T) (schattenMapNorm_smul_ne_top c hT) =
+      c • schattenMapExtension T hT :=
+  schattenMapExtension_unique _ fun A ↦ by simp
 
 variable {E'' F'' : Type*}
   [NormedAddCommGroup E''] [InnerProductSpace 𝕜 E''] [CompleteSpace E'']
   [NormedAddCommGroup F''] [InnerProductSpace 𝕜 F''] [CompleteSpace F'']
 
 /-- **Functoriality.** The extension of a composite is the composite of the extensions. -/
-theorem schattenMapExtension_comp {S : SchattenClass 𝕜 2 E' F' →ₗ[𝕜] SchattenClass 𝕜 2 E'' F''}
+theorem _root_.LinearMap.schattenMapExtension_comp
+    {S : SchattenClass 𝕜 2 E' F' →ₗ[𝕜] SchattenClass 𝕜 2 E'' F''}
     {T : SchattenClass 𝕜 2 E F →ₗ[𝕜] SchattenClass 𝕜 2 E' F'} (hS : schattenMapNorm p S ≠ ∞)
-    (hT : schattenMapNorm p T ≠ ∞) (hST : schattenMapNorm p (S ∘ₗ T) ≠ ∞) :
-    schattenMapExtension (S ∘ₗ T) hST =
+    (hT : schattenMapNorm p T ≠ ∞) :
+    schattenMapExtension (S ∘ₗ T) (schattenMapNorm_comp_ne_top hS hT) =
       (schattenMapExtension S hS).comp (schattenMapExtension T hT) :=
-  schattenMapExtension_unique hST fun A ↦
+  schattenMapExtension_unique _ fun A ↦
     toContinuousLinearMap_schattenMapExtension S hS (by simp)
+
+/-- **Two-sided multiplication on `S_p`.** For bounded `V` and `W`, the extension of
+`A ↦ V A W` is `A ↦ V A W` on all of `S_p`. -/
+@[simp]
+theorem _root_.ContinuousLinearMap.toContinuousLinearMap_schattenMapExtension_compCompₗ
+    (V : F →L[𝕜] F') (W : E' →L[𝕜] E) (A : SchattenClass 𝕜 p E F) :
+    (schattenMapExtension (SchattenClass.compCompₗ V W)
+      (V.schattenMapNorm_compCompₗ_ne_top W) A).toContinuousLinearMap =
+        V ∘L A.toContinuousLinearMap ∘L W := by
+  -- both sides are continuous in `A ∈ S_p` for the operator norm and agree on finite-rank `A`
+  let ι := OperatorGauge.Carrier.toContinuousLinearMapL (schattenOperatorGauge (𝕜 := 𝕜) p E F)
+  let ι' := OperatorGauge.Carrier.toContinuousLinearMapL (schattenOperatorGauge (𝕜 := 𝕜) p E' F')
+  have hl : Continuous fun A ↦ ι' (schattenMapExtension (SchattenClass.compCompₗ V W)
+      (V.schattenMapNorm_compCompₗ_ne_top W) A) := by fun_prop
+  have hr : Continuous fun A ↦ V ∘L ι A ∘L W := by fun_prop
+  simpa [ι, ι'] using congrFun ((denseRange_finiteRankToSchatten p).equalizer hl hr
+    (funext fun B ↦ by simp [ι, ι'])) A
 
 end MapExtension
 

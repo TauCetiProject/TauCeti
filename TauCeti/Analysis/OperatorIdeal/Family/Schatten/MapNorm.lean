@@ -43,7 +43,7 @@ for a nonzero `T`: a linear map that is zero on `S_p` and not on `S₂` has `‖
 * At `p = 2` the `S_p` norm of a bounded operator on `S₂` is its operator norm
   (`TauCeti.schattenMapNorm_two`).
 * For `T` bounded on `S₂` the supremum may be taken over finite-rank operators only
-  (`TauCeti.schattenMapNorm_eq_iSup_finiteRange`). Boundedness matters: a
+  (`ContinuousLinearMap.schattenMapNorm_eq_iSup_finiteRange`). Boundedness matters: a
   discontinuous linear map on `S₂` can vanish on every finite-rank operator and have `‖T‖_p ≠ 0`.
 
 The completely bounded norm `‖T‖_{cb,p}` is the supremum of this norm over the amplifications
@@ -78,6 +78,12 @@ supremum of `‖T A‖_p` over Hilbert–Schmidt operators `A` with `‖A‖_p �
 def schattenMapNorm (T : SchattenClass 𝕜 2 E F →ₗ[𝕜] SchattenClass 𝕜 2 E' F') : ℝ≥0∞ :=
   ⨆ (A : SchattenClass 𝕜 2 E F) (_ : schattenGauge p A.toContinuousLinearMap ≤ 1),
     schattenGauge p (T A).toContinuousLinearMap
+
+theorem schattenMapNorm_def (T : SchattenClass 𝕜 2 E F →ₗ[𝕜] SchattenClass 𝕜 2 E' F') :
+    schattenMapNorm p T =
+      ⨆ (A : SchattenClass 𝕜 2 E F) (_ : schattenGauge p A.toContinuousLinearMap ≤ 1),
+        schattenGauge p (T A).toContinuousLinearMap :=
+  (rfl)
 
 variable {p}
 
@@ -139,11 +145,24 @@ theorem schattenMapNorm_add_le (S T : SchattenClass 𝕜 2 E F →ₗ[𝕜] Scha
     exact (schattenGauge_add_le p _ _).trans (add_le_add
       (schattenGauge_apply_le_schattenMapNorm S hA) (schattenGauge_apply_le_schattenMapNorm T hA))
 
+/-- A sum of maps of finite `S_p` norm has finite `S_p` norm. -/
+theorem schattenMapNorm_add_ne_top {S T : SchattenClass 𝕜 2 E F →ₗ[𝕜] SchattenClass 𝕜 2 E' F'}
+    (hS : schattenMapNorm p S ≠ ∞) (hT : schattenMapNorm p T ≠ ∞) :
+    schattenMapNorm p (S + T) ≠ ∞ :=
+  ne_top_of_le_ne_top (ENNReal.add_ne_top.2 ⟨hS, hT⟩) (schattenMapNorm_add_le S T)
+
 /-- `‖c T‖_p = |c| ‖T‖_p`. -/
 theorem schattenMapNorm_smul (c : 𝕜) (T : SchattenClass 𝕜 2 E F →ₗ[𝕜] SchattenClass 𝕜 2 E' F') :
     schattenMapNorm p (c • T) = ‖c‖ₑ * schattenMapNorm p T := by
   simp only [schattenMapNorm, LinearMap.smul_apply,
     OperatorGauge.Carrier.toContinuousLinearMap_smul, schattenGauge_smul, ENNReal.mul_iSup]
+
+/-- A scalar multiple of a map of finite `S_p` norm has finite `S_p` norm. -/
+theorem schattenMapNorm_smul_ne_top (c : 𝕜)
+    {T : SchattenClass 𝕜 2 E F →ₗ[𝕜] SchattenClass 𝕜 2 E' F'} (hT : schattenMapNorm p T ≠ ∞) :
+    schattenMapNorm p (c • T) ≠ ∞ := by
+  rw [schattenMapNorm_smul]
+  exact ENNReal.mul_ne_top eNorm_ne_top hT
 
 /-- **Composition.** `‖S ∘ T‖_p ≤ ‖S‖_p ‖T‖_p` in `[0, ∞]`, unless `‖S‖_p = 0` and
 `‖T‖_p = ∞`. -/
@@ -159,6 +178,12 @@ theorem schattenMapNorm_comp_le (S : SchattenClass 𝕜 2 E' F' →ₗ[𝕜] Sch
     rw [hT, ENNReal.mul_top (h.resolve_right (not_not.2 hT))]
     exact le_top
   · exact (schattenGauge_apply_le_schattenMapNorm_mul S hfin).trans (by gcongr)
+
+/-- A composite of maps of finite `S_p` norm has finite `S_p` norm. -/
+theorem schattenMapNorm_comp_ne_top {S : SchattenClass 𝕜 2 E' F' →ₗ[𝕜] SchattenClass 𝕜 2 E'' F''}
+    {T : SchattenClass 𝕜 2 E F →ₗ[𝕜] SchattenClass 𝕜 2 E' F'} (hS : schattenMapNorm p S ≠ ∞)
+    (hT : schattenMapNorm p T ≠ ∞) : schattenMapNorm p (S ∘ₗ T) ≠ ∞ :=
+  ne_top_of_le_ne_top (ENNReal.mul_ne_top hS hT) (schattenMapNorm_comp_le S T (.inr hT))
 
 /-- **Lower bound from a fixed vector.** If `T A = A` for some nonzero `A` of finite `p`-gauge,
 then `1 ≤ ‖T‖_p`. -/
@@ -178,6 +203,11 @@ theorem schattenMapNorm_id_le :
     schattenMapNorm p (LinearMap.id : SchattenClass 𝕜 2 E F →ₗ[𝕜] SchattenClass 𝕜 2 E F) ≤ 1 :=
   schattenMapNorm_le fun _ hA ↦ hA
 
+/-- The identity has finite `S_p` norm. -/
+theorem schattenMapNorm_id_ne_top :
+    schattenMapNorm p (LinearMap.id : SchattenClass 𝕜 2 E F →ₗ[𝕜] SchattenClass 𝕜 2 E F) ≠ ∞ :=
+  ne_top_of_le_ne_top ENNReal.one_ne_top schattenMapNorm_id_le
+
 /-- On the zero space every map has `‖T‖_p = 0`. -/
 theorem schattenMapNorm_of_subsingleton [Subsingleton (SchattenClass 𝕜 2 E F)]
     (T : SchattenClass 𝕜 2 E F →ₗ[𝕜] SchattenClass 𝕜 2 E' F') :
@@ -194,6 +224,12 @@ theorem schattenMapNorm_compCompₗ_le (V : F →L[𝕜] F') (W : E' →L[𝕜] 
           schattenGauge_comp_comp_le p V _ W
       _ ≤ ‖V‖ₑ * 1 * ‖W‖ₑ := by gcongr
       _ = _ := by rw [mul_one]
+
+/-- Two-sided multiplication by bounded operators has finite `S_p` norm. -/
+theorem _root_.ContinuousLinearMap.schattenMapNorm_compCompₗ_ne_top (V : F →L[𝕜] F')
+    (W : E' →L[𝕜] E) : schattenMapNorm p (SchattenClass.compCompₗ V W) ≠ ∞ :=
+  ne_top_of_le_ne_top (ENNReal.mul_ne_top eNorm_ne_top eNorm_ne_top)
+    (schattenMapNorm_compCompₗ_le V W)
 
 /-- An isometric conjugation `A ↦ U A U'†` has `‖·‖_p ≤ 1`. -/
 theorem schattenMapNorm_compCompₗ_adjoint_le (U : F →ₗᵢ[𝕜] F') (U' : E →ₗᵢ[𝕜] E') :
@@ -273,7 +309,7 @@ theorem schattenMapNorm_le_of_finiteRange
 
 /-- **The `S_p` norm is a supremum over finite-rank operators.** If `T` is bounded on `S₂`, then
 `‖T‖_p = sup { ‖T A‖_p : A of finite rank, ‖A‖_p ≤ 1 }`. -/
-theorem schattenMapNorm_eq_iSup_finiteRange
+theorem _root_.ContinuousLinearMap.schattenMapNorm_eq_iSup_finiteRange
     (T : SchattenClass 𝕜 2 E F →L[𝕜] SchattenClass 𝕜 2 E' F') :
     schattenMapNorm p (T : SchattenClass 𝕜 2 E F →ₗ[𝕜] SchattenClass 𝕜 2 E' F') =
       ⨆ (A : ContinuousLinearMap.finiteRange 𝕜 E F) (_ : schattenGauge p A.val ≤ 1),

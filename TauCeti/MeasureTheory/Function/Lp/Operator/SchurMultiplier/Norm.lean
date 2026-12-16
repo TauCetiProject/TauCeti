@@ -31,11 +31,11 @@ unchanged when `M` is changed on a null set.
 * At `p = 2` the norm is the essential supremum of the symbol: `‖S_M‖₂ = ‖M‖_∞`
   (`TauCeti.schurMultiplierNorm_two`).
 * The norm is also the supremum of `‖S_M(A)‖_p` over finite-rank `A` with `‖A‖_p ≤ 1`
-  (`TauCeti.schurMultiplierNorm_eq_iSup_finiteRange`), and, through kernels, the supremum of
-  `‖T_{M k}‖_p` over `k ∈ L²(μ ⊗ ν)` with `‖T_k‖_p ≤ 1`
-  (`TauCeti.schurMultiplierNorm_eq_iSup_integralOperatorL2`).
+  (`MeasureTheory.Lp.schurMultiplierNorm_eq_iSup_finiteRange`), and, through kernels, the
+  supremum of `‖T_{M k}‖_p` over `k ∈ L²(μ ⊗ ν)` with `‖T_k‖_p ≤ 1`
+  (`MeasureTheory.Lp.schurMultiplierNorm_eq_iSup_integralOperatorL2`).
 * An elementary symbol `(x, y) ↦ f x * g y` has `‖S_{f ⊗ g}‖_p ≤ ‖f‖_∞ ‖g‖_∞` for every `p`
-  (`TauCeti.schurMultiplierNorm_prodMul_le`), since `S_{f ⊗ g}(A) = D_f A D_g`.
+  (`MeasureTheory.Lp.schurMultiplierNorm_prodMul_le`), since `S_{f ⊗ g}(A) = D_f A D_g`.
 * When `L²(μ) ≠ 0` and `L²(ν) ≠ 0`, the constant symbol `c` has `‖S_c‖_p = |c|` for every
   `p` (`TauCeti.schurMultiplierNorm_smul_one`); in particular `‖S_1‖_p = 1`
   (`TauCeti.schurMultiplierNorm_one`). On the zero space every norm is `0`
@@ -110,6 +110,18 @@ theorem schurMultiplierNorm_add_le (M N : Lp 𝕜 ∞ (μ.prod ν)) :
   rw [schurMultiplierNorm_def, schurMultiplierOperator_add, ContinuousLinearMap.toLinearMap_add]
   exact schattenMapNorm_add_le _ _
 
+/-- A scalar multiple of a symbol of finite `S_p` norm has finite `S_p` norm. -/
+theorem schurMultiplierNorm_smul_ne_top (c : 𝕜) {M : Lp 𝕜 ∞ (μ.prod ν)}
+    (hM : schurMultiplierNorm p M ≠ ∞) : schurMultiplierNorm p (c • M) ≠ ∞ := by
+  rw [schurMultiplierNorm_smul]
+  exact ENNReal.mul_ne_top eNorm_ne_top hM
+
+/-- A sum of symbols of finite `S_p` norm has finite `S_p` norm. -/
+theorem schurMultiplierNorm_add_ne_top {M N : Lp 𝕜 ∞ (μ.prod ν)}
+    (hM : schurMultiplierNorm p M ≠ ∞) (hN : schurMultiplierNorm p N ≠ ∞) :
+    schurMultiplierNorm p (M + N) ≠ ∞ :=
+  ne_top_of_le_ne_top (ENNReal.add_ne_top.2 ⟨hM, hN⟩) (schurMultiplierNorm_add_le M N)
+
 /-- **Definiteness.** `‖S_M‖_p = 0` only for `M = 0`: `S_M` is bounded on `S₂`, and `M ↦ S_M` is
 injective. -/
 @[simp]
@@ -124,6 +136,17 @@ theorem schurMultiplierNorm_mul_le (M N : Lp 𝕜 ∞ (μ.prod ν)) :
     schurMultiplierNorm p (M * N) ≤ schurMultiplierNorm p M * schurMultiplierNorm p N := by
   rw [schurMultiplierNorm_def, schurMultiplierOperator_mul, ContinuousLinearMap.toLinearMap_comp]
   exact schattenMapNorm_coe_comp_le _ _
+
+/-- A product of symbols of finite `S_p` norm has finite `S_p` norm. -/
+theorem schurMultiplierNorm_mul_ne_top {M N : Lp 𝕜 ∞ (μ.prod ν)}
+    (hM : schurMultiplierNorm p M ≠ ∞) (hN : schurMultiplierNorm p N ≠ ∞) :
+    schurMultiplierNorm p (M * N) ≠ ∞ :=
+  ne_top_of_le_ne_top (ENNReal.mul_ne_top hM hN) (schurMultiplierNorm_mul_le M N)
+
+/-- The constant symbol `1` has finite `S_p` norm. -/
+theorem schurMultiplierNorm_one_ne_top : schurMultiplierNorm p (1 : Lp 𝕜 ∞ (μ.prod ν)) ≠ ∞ := by
+  rw [schurMultiplierNorm_def, schurMultiplierOperator_one]
+  exact schattenMapNorm_id_ne_top
 
 /-- **The Hilbert–Schmidt endpoint.** `‖S_M‖₂ = ‖M‖_∞`. -/
 @[simp]
@@ -142,38 +165,38 @@ theorem schurMultiplierNorm_le_of_finiteRange {M : Lp 𝕜 ∞ (μ.prod ν)} {c 
 
 /-- **The norm through finite-rank operators.**
 `‖S_M‖_p = sup { ‖S_M(A)‖_p : A of finite rank, ‖A‖_p ≤ 1 }`. -/
-theorem schurMultiplierNorm_eq_iSup_finiteRange (M : Lp 𝕜 ∞ (μ.prod ν)) :
+theorem _root_.MeasureTheory.Lp.schurMultiplierNorm_eq_iSup_finiteRange (M : Lp 𝕜 ∞ (μ.prod ν)) :
     schurMultiplierNorm p M =
       ⨆ (A : ContinuousLinearMap.finiteRange 𝕜 (Lp 𝕜 2 ν) (Lp 𝕜 2 μ))
         (_ : schattenGauge p A.val ≤ 1), schattenGauge p
           (schurMultiplierOperator M (finiteRankToSchatten 2 A)).toContinuousLinearMap :=
-  schattenMapNorm_eq_iSup_finiteRange _
+  (schurMultiplierOperator M).schattenMapNorm_eq_iSup_finiteRange
 
 /-- **The norm through kernels.** `‖S_M‖_p` is the supremum of `‖T_{M k}‖_p` over square-integrable
 kernels `k` whose integral operator has `‖T_k‖_p ≤ 1`. -/
-theorem schurMultiplierNorm_eq_iSup_integralOperatorL2 (M : Lp 𝕜 ∞ (μ.prod ν)) :
+theorem _root_.MeasureTheory.Lp.schurMultiplierNorm_eq_iSup_integralOperatorL2
+    (M : Lp 𝕜 ∞ (μ.prod ν)) :
     schurMultiplierNorm p M =
       ⨆ (k : Lp 𝕜 2 (μ.prod ν)) (_ : schattenGauge p (integralOperatorL2 μ ν k) ≤ 1),
         schattenGauge p (integralOperatorL2 μ ν (multiplicationOperator M k)) := by
-  refine le_antisymm (schurMultiplierNorm_le fun A hA ↦ ?_) (iSup₂_le fun k hk ↦ ?_)
-  · rw [SchattenClass.toContinuousLinearMap_schurMultiplierOperator]
-    exact le_iSup₂_of_le (SchattenClass.kernel A) (by simpa using hA) le_rfl
-  · have h := schattenGauge_apply_le_schattenMapNorm (p := p)
-      (schurMultiplierOperator M).toLinearMap (A := kernelUnitary 𝕜 μ ν k) (by simpa using hk)
-    simpa [SchattenClass.toContinuousLinearMap_schurMultiplierOperator,
-      schurMultiplierNorm_def] using h
+  rw [schurMultiplierNorm_def, schattenMapNorm_def]
+  exact (integralOperatorL2S2_surjective.iSup_congr _ fun k ↦ by
+    simp [SchattenClass.toContinuousLinearMap_schurMultiplierOperator]).symm
 
 /-- **Elementary symbols.** For `f ∈ L^∞(μ)` and `g ∈ L^∞(ν)`, the Schur multiplier with symbol
 `(x, y) ↦ f x * g y` has `‖S_{f ⊗ g}‖_p ≤ ‖f‖_∞ ‖g‖_∞` for every `p`. -/
-theorem schurMultiplierNorm_prodMul_le (f : Lp 𝕜 ∞ μ) (g : Lp 𝕜 ∞ ν) :
+theorem _root_.MeasureTheory.Lp.schurMultiplierNorm_prodMul_le (f : Lp 𝕜 ∞ μ)
+    (g : Lp 𝕜 ∞ ν) :
     schurMultiplierNorm p (prodMul f g) ≤ ‖f‖ₑ * ‖g‖ₑ := by
-  have h : (schurMultiplierOperator (prodMul f g) :
-      SchattenClass 𝕜 2 (Lp 𝕜 2 ν) (Lp 𝕜 2 μ) →ₗ[𝕜] SchattenClass 𝕜 2 (Lp 𝕜 2 ν) (Lp 𝕜 2 μ)) =
-        SchattenClass.compCompₗ (multiplicationOperator f) (multiplicationOperator g) :=
-    LinearMap.ext fun A ↦ OperatorGauge.Carrier.ext (by simp)
-  rw [schurMultiplierNorm_def, h]
+  rw [schurMultiplierNorm_def, toLinearMap_schurMultiplierOperator_prodMul]
   refine (schattenMapNorm_compCompₗ_le _ _).trans_eq ?_
   simp_rw [← ofReal_norm, norm_multiplicationOperator]
+
+/-- An elementary symbol has finite `S_p` norm. -/
+theorem _root_.MeasureTheory.Lp.schurMultiplierNorm_prodMul_ne_top (f : Lp 𝕜 ∞ μ)
+    (g : Lp 𝕜 ∞ ν) : schurMultiplierNorm p (prodMul f g) ≠ ∞ :=
+  ne_top_of_le_ne_top (ENNReal.mul_ne_top eNorm_ne_top eNorm_ne_top)
+    (schurMultiplierNorm_prodMul_le f g)
 
 /-- On the zero space every Schur multiplier has `‖S_M‖_p = 0`. -/
 theorem schurMultiplierNorm_of_subsingleton
