@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Normed.Operator.Mul
 public import TauCeti.Analysis.Calculus.FDeriv.RelativeCondition
 public import TauCeti.Analysis.Normed.Ring.StableSequence
 import Mathlib.Analysis.Calculus.FDeriv.Mul
+import TauCeti.Analysis.CStarAlgebra.Basic
 
 /-!
 # The condition number of matrix inversion
@@ -23,7 +24,6 @@ condition number of inversion at `a` is `‖a⁻¹‖ ^ 2 ‖a‖ / ‖a⁻¹‖
 
 ## Main results
 
-* `CStarRing.norm_self_mul_star_mul_self`: `‖a * star a * a‖ = ‖a‖ ^ 3` in a C⋆-ring.
 * `ContinuousLinearMap.opNorm_mulLeftRight_apply_apply_self`: the operator norm of
   `E ↦ a * E * a` is `‖a‖ ^ 2` in a C⋆-ring.
 * `TauCeti.relativeCondition_ringInverse`: the relative condition number of `Ring.inverse` at
@@ -45,22 +45,6 @@ open ContinuousLinearMap
 section CStarRing
 
 variable {R : Type*} [NonUnitalNormedRing R] [StarRing R] [CStarRing R]
-
-/-- In a C⋆-ring, `‖a * star a * a‖ = ‖a‖ ^ 3`. -/
-theorem CStarRing.norm_self_mul_star_mul_self (a : R) : ‖a * star a * a‖ = ‖a‖ ^ 3 := by
-  refine le_antisymm ?_ ?_
-  · calc ‖a * star a * a‖ ≤ ‖a * star a‖ * ‖a‖ := norm_mul_le _ _
-      _ = ‖a‖ ^ 3 := by rw [CStarRing.norm_self_mul_star]; ring
-  rcases (norm_nonneg a).eq_or_lt with h | h
-  · rw [← h, zero_pow three_ne_zero]
-    exact norm_nonneg _
-  have hsa : star (a * star a) = a * star a := by rw [star_mul, star_star]
-  refine le_of_mul_le_mul_right ?_ h
-  calc ‖a‖ ^ 3 * ‖a‖ = ‖a * star a * star (a * star a)‖ := by
-        rw [CStarRing.norm_self_mul_star, CStarRing.norm_self_mul_star]; ring
-    _ = ‖a * star a * a * star a‖ := by rw [hsa, ← mul_assoc]
-    _ ≤ ‖a * star a * a‖ * ‖star a‖ := norm_mul_le _ _
-    _ = ‖a * star a * a‖ * ‖a‖ := by rw [norm_star]
 
 variable (𝕜 : Type*) [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 R] [IsScalarTower 𝕜 R R]
   [SMulCommClass 𝕜 R R]

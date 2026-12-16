@@ -35,6 +35,7 @@ finite-dimensional real or complex inner product space are compact.
   C⋆-ring.
 * `CStarRing.norm_inv_norm_sq_smul_star_mul_self`: normalizing `x⋆ x` by `‖x‖ ^ 2` gives an
   element of norm `1`.
+* `CStarRing.norm_self_mul_star_mul_self`: `‖a * star a * a‖ = ‖a‖ ^ 3` in a C⋆-ring.
 * `CStarRing.isCompact_unitary`: the unitary elements of a proper C⋆-ring form a compact set.
 * `CStarRing.instCompactSpaceUnitary`: the unitary group of a proper C⋆-ring is compact.
 -/
@@ -81,6 +82,23 @@ theorem norm_unitary_conj_sub (u : unitary E) (x y : E) :
 theorem norm_inv_norm_sq_smul_star_mul_self [NormedSpace ℝ E] {x : E} (hx : x ≠ 0) :
     ‖(‖x‖ ^ 2)⁻¹ • (star x * x)‖ = 1 := by
   simp [norm_smul, norm_star_mul_self, ← sq, hx]
+
+/-- In a C⋆-ring, `‖a * star a * a‖ = ‖a‖ ^ 3`. -/
+theorem norm_self_mul_star_mul_self {R : Type*} [NonUnitalNormedRing R] [StarRing R]
+    [CStarRing R] (a : R) : ‖a * star a * a‖ = ‖a‖ ^ 3 := by
+  refine le_antisymm ?_ ?_
+  · calc ‖a * star a * a‖ ≤ ‖a * star a‖ * ‖a‖ := norm_mul_le _ _
+      _ = ‖a‖ ^ 3 := by rw [CStarRing.norm_self_mul_star]; ring
+  rcases (norm_nonneg a).eq_or_lt with h | h
+  · rw [← h, zero_pow three_ne_zero]
+    exact norm_nonneg _
+  have hsa : star (a * star a) = a * star a := by rw [star_mul, star_star]
+  refine le_of_mul_le_mul_right ?_ h
+  calc ‖a‖ ^ 3 * ‖a‖ = ‖a * star a * star (a * star a)‖ := by
+        rw [CStarRing.norm_self_mul_star, CStarRing.norm_self_mul_star]; ring
+    _ = ‖a * star a * a * star a‖ := by rw [hsa, ← mul_assoc]
+    _ ≤ ‖a * star a * a‖ * ‖star a‖ := norm_mul_le _ _
+    _ = ‖a * star a * a‖ * ‖a‖ := by rw [norm_star]
 
 variable [ProperSpace E]
 
