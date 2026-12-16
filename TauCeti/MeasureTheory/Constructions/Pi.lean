@@ -150,6 +150,8 @@ product volumes `volume ⊗ volume` on the factors `α i × β i`, combining Mat
   is quasi-measure-preserving for arbitrary σ-finite factors;
 * `TauCeti.measurePreserving_piSplitAt` — separating the coordinate `i₀` from the rest is
   measure preserving;
+* `TauCeti.measurePreserving_piFinsetSplitAt` — separating the coordinate `i ∈ s` of a product
+  indexed by a finset `s` from its coordinates on `s.erase i` is measure preserving;
 * `TauCeti.measurePreserving_update_sub` — subtracting one coordinate from another preserves a
   product of copies of a right-invariant measure;
 * `TauCeti.pi_sub_mem_sub_mem_le` — the assignments whose coordinates `j` and `k` lie in a set `S`
@@ -486,6 +488,30 @@ theorem measurePreserving_piSplitAt (μ : ∀ i, Measure (α i)) [∀ i, SigmaFi
   exact ((measurePreserving_piUnique fun i : {i : ι // i = i₀} => μ i).prod
     (MeasurePreserving.id (Measure.pi fun j : {i : ι // i ≠ i₀} => μ j))).comp
     (measurePreserving_piEquivPiSubtypeProd μ (· = i₀))
+
+omit [Fintype ι] in
+/-- **Splitting off one coordinate of a finite product measure indexed by a finset.**
+`MeasurableEquiv.piFinsetSplitAt` pushes `Measure.pi fun j : s ↦ μ j` forward to
+`μ i ⊗ Measure.pi fun j : s.erase i ↦ μ j`. This is the form in which Fubini's theorem splits off
+one direction of a coordinate box `∏_{j ∈ s} [aⱼ, bⱼ]`, leaving a box indexed by `s.erase i`. -/
+theorem measurePreserving_piFinsetSplitAt (μ : ∀ j, Measure (α j)) [∀ j, SigmaFinite (μ j)]
+    {s : Finset ι} {i : ι} (hi : i ∈ s) :
+    MeasurePreserving (MeasurableEquiv.piFinsetSplitAt hi α) (Measure.pi fun j : s ↦ μ j)
+      ((μ i).prod (Measure.pi fun j : s.erase i ↦ μ j)) := by
+  have hfun : ⇑(MeasurableEquiv.piFinsetSplitAt hi α) =
+      Prod.map id (MeasurableEquiv.piCongrLeft (fun j : s.erase i ↦ α j)
+        (Finset.subtypeNeEquivErase hi)) ∘
+        MeasurableEquiv.piSplitAt ⟨i, hi⟩ fun j : s ↦ α j := by
+    funext x
+    simp only [MeasurableEquiv.piFinsetSplitAt_apply, Function.comp_apply,
+      MeasurableEquiv.piSplitAt_apply, Prod.map_apply, id_eq, MeasurableEquiv.coe_piCongrLeft,
+      Prod.mk.injEq, true_and]
+    funext j
+    exact Eq.symm <| (Equiv.piCongrLeft_apply_eq_cast _ j).trans (cast_eq _ _)
+  rw [hfun]
+  exact ((MeasurePreserving.id (μ i)).prod
+    (measurePreserving_piCongrLeft (fun j : s.erase i ↦ μ j) _)).comp
+    (measurePreserving_piSplitAt (fun j : s ↦ μ j) ⟨i, hi⟩)
 
 /-- **Shearing one coordinate by another.** Subtracting the coordinate `i` from a different
 coordinate `j` preserves a finite product of copies of a right-invariant measure: after separating
