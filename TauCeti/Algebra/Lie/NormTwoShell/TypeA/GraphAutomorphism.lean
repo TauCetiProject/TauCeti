@@ -129,7 +129,7 @@ theorem inversionSign_graphPermA_typeAPairRoot {p q : Fin (r + 1)} (hpq : p ≠ 
   have hc := congrArg (fun v ↦ (ShellLieAlgebra.basis _).repr v
     (.inr ⟨typeAPairRoot r q.rev p.rev,
       typeAPairRoot_mem_normTwoShell r (Fin.rev_injective.ne hpq.symm)⟩)) h
-  simp only [← basis_inr, map_zsmul, Module.Basis.repr_self, Finsupp.smul_apply,
+  simp only [← basis_inr, map_zsmul, Module.Basis.repr_self, smul_apply,
     Finsupp.single_eq_same, zsmul_eq_mul, mul_one, Int.cast_id] at hc
   exact Units.ext (by rw [hc, Units.val_pow_eq_pow_val, Units.val_neg, Units.val_one])
 

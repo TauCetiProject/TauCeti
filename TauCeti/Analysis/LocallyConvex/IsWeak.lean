@@ -8,19 +8,17 @@ module
 public import Mathlib.Analysis.LocallyConvex.WeakDual
 
 /-!
-# Seminorms and continuous functionals of a weak topology
+# Bounded sets and continuous functionals of a weak topology
 
 Let `B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜` be a pairing and let `E` carry the weak topology `σ(E, F)` of `B`, in
-the sense of Mathlib's class `LinearMap.IsWeak`. This file shows that this topology is given by the
-seminorms `x ↦ ‖B x y‖` for `y : F` (`LinearMap.IsWeak.withSeminorms`), so that it is locally
-convex, and that its continuous linear functionals are exactly the `x ↦ B x y`
-(`LinearMap.IsWeak.eval_surjective`, the weak representation theorem). By the seminorm
-description, a set is bounded for `σ(E, F)` exactly when each `x ↦ ‖B x y‖` is bounded above on
-it (`LinearMap.IsWeak.isVonNBounded_iff`).
+the sense of Mathlib's class `LinearMap.IsWeak`. This file shows that the continuous linear
+functionals of this topology are exactly the `x ↦ B x y` (`LinearMap.IsWeak.eval_surjective`, the
+weak representation theorem). Mathlib shows that the topology is given by the seminorms
+`x ↦ ‖B x y‖` for `y : F` (`LinearMap.IsWeak.withSeminorms`); by this description, a set is
+bounded for `σ(E, F)` exactly when each `x ↦ ‖B x y‖` is bounded above on it
+(`LinearMap.IsWeak.isVonNBounded_iff`).
 
-Mathlib proves the first two facts for the type synonym `WeakBilin B`
-(`LinearMap.weakBilin_withSeminorms` and `LinearMap.dualEmbedding_surjective`), and the proofs here
-follow theirs; the boundedness criterion has no Mathlib counterpart. Stating them under
+The boundedness criterion has no Mathlib counterpart. Stating these results under
 `LinearMap.IsWeak` makes them apply to every space whose topology is a weak topology, such as
 `WeakBilin B` with `WeakBilin.pairing B`, `WeakSpace 𝕜 E` and `WeakDual 𝕜 E`, without passing
 through the definitional equality between such a synonym and its underlying type.
@@ -32,29 +30,11 @@ open Topology
 
 namespace LinearMap.IsWeak
 
-section NormedField
-
-variable {𝕜 E F : Type*} [NormedField 𝕜] [AddCommGroup E] [Module 𝕜 E] [AddCommGroup F]
-  [Module 𝕜 F] [TopologicalSpace E] (B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜) [hB : B.IsWeak]
-
-include hB in
-/-- A weak topology is given by the seminorms `x ↦ ‖B x y‖`, `y : F`. -/
-theorem withSeminorms : WithSeminorms B.toSeminormFamily := by
-  let e : F ≃ (Σ _ : F, Unit) := .symm <| .sigmaUnique _ _
-  -- Replace the topology of `E` by the topology induced by `B`, which it equals.
-  obtain ⟨rfl⟩ := hB
-  let : TopologicalSpace E := .induced (B · ·) Pi.topologicalSpace
-  exact withSeminorms_induced (withSeminorms_pi (fun _ ↦ norm_withSeminorms 𝕜 𝕜))
-    (LinearMap.ltoFun 𝕜 F 𝕜 𝕜 ∘ₗ B) |>.congr_equiv e
-
-end NormedField
-
 section NontriviallyNormedField
 
 variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [AddCommGroup E] [Module 𝕜 E]
   [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace E] (B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜) [hB : B.IsWeak]
 
-@[simp]
 theorem eval_apply (y : F) (x : E) : IsWeak.eval B y x = B x y := (rfl)
 
 include hB in

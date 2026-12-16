@@ -496,7 +496,7 @@ theorem map_det_coefficientMatrix_of_forall_mem_weightSpace [CommRing R] [CommRi
       Finsupp.single_apply]
     rcases eq_or_ne i j with rfl | hij
     · simp
-    · simp [hij, hij.symm]
+    · simp [hij]
   rw [← BialgHom.coe_toAlgHom, AlgHom.map_det, AlgHom.mapMatrix_apply, hmap, Matrix.det_diagonal,
     Finset.prod_const, Finset.card_univ, MonoidAlgebra.single_pow, one_pow]
 

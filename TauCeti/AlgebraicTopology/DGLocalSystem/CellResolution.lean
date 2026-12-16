@@ -229,7 +229,8 @@ variable (B b R) in
 `TauCeti.cycleCellCocycle R n x`: the augmentation of the coefficient of the generator
 `e₀ = Sum.inl ()` of index zero. -/
 def loopCellAugmentation : (Unit ⊕ Unit →₀ loopChainAlgebra B b R) →ₗ[R] R :=
-  (loopChainAugmentation B b R).toAlgHom.toLinearMap ∘ₗ Finsupp.lapply (Sum.inl ())
+  (loopChainAugmentation B b R).toAlgHom.toLinearMap ∘ₗ
+    FunLike.evalLinearMap R (Unit ⊕ Unit →₀ loopChainAlgebra B b R) (Sum.inl ())
 
 theorem loopCellAugmentation_apply (u : Unit ⊕ Unit →₀ loopChainAlgebra B b R) :
     loopCellAugmentation B b R u = loopChainAugmentation B b R (u (Sum.inl ())) :=
@@ -344,7 +345,7 @@ theorem exists_cycleCellCocycle_differential_eq_of_loopCellAugmentation_eq_zero
   have hu0 := congrArg (· (Sum.inl ())) hu
   have hu1 := congrArg (· (Sum.inr ())) hu
   simp only [hD, cycleCellCocycle_differential_apply_inl, cycleCellCocycle_differential_apply_inr,
-    Finsupp.coe_zero, Pi.zero_apply] at hu0 hu1
+    FunLike.coe_zero, Pi.zero_apply] at hu0 hu1
   -- The coefficient `β` of `e₁` is a cycle with `κ(β) x` a boundary, so `κ(β) = dγ`.
   obtain ⟨γ, hγ⟩ := hinj _ (-u (Sum.inl ()))
     (by rw [cubicalChainDifferential_koszulTwist, hu1, map_zero, neg_zero])
@@ -432,18 +433,18 @@ theorem exists_twistedDifferential_eq_of_cycleCellCocycle
     (by
       refine Finsupp.ext fun i ↦ ?_
       rcases i with ⟨⟨⟩⟩ | ⟨⟨⟩⟩
-      · rwa [cycleCellCocycle_differential_apply_inl, Finsupp.add_apply, Finsupp.add_apply,
+      · rwa [cycleCellCocycle_differential_apply_inl, add_apply, add_apply,
           Finsupp.single_eq_same, Finsupp.single_eq_same, Finsupp.single_eq_of_ne Sum.inl_ne_inr,
-          Finsupp.single_eq_of_ne Sum.inr_ne_inl, add_zero, zero_add, Finsupp.coe_zero,
+          Finsupp.single_eq_of_ne Sum.inr_ne_inl, add_zero, zero_add, FunLike.coe_zero,
           Pi.zero_apply]
-      · rwa [cycleCellCocycle_differential_apply_inr, Finsupp.add_apply, Finsupp.single_eq_same,
-          Finsupp.single_eq_of_ne Sum.inr_ne_inl, zero_add, Finsupp.coe_zero, Pi.zero_apply])
-    (by rwa [loopCellAugmentation_apply, Finsupp.add_apply, Finsupp.single_eq_same,
+      · rwa [cycleCellCocycle_differential_apply_inr, add_apply, Finsupp.single_eq_same,
+          Finsupp.single_eq_of_ne Sum.inr_ne_inl, zero_add, FunLike.coe_zero, Pi.zero_apply])
+    (by rwa [loopCellAugmentation_apply, add_apply, Finsupp.single_eq_same,
       Finsupp.single_eq_of_ne Sum.inl_ne_inr, add_zero])
   have hv0 := congrArg (· (Sum.inl ())) hv
   have hv1 := congrArg (· (Sum.inr ())) hv
   simp only [cycleCellCocycle_differential_apply_inl, cycleCellCocycle_differential_apply_inr,
-    Finsupp.add_apply, Finsupp.single_eq_same, Finsupp.single_eq_of_ne Sum.inl_ne_inr,
+    add_apply, Finsupp.single_eq_same, Finsupp.single_eq_of_ne Sum.inl_ne_inr,
     Finsupp.single_eq_of_ne Sum.inr_ne_inl, add_zero, zero_add] at hv0 hv1
   -- Relabelled back, a preimage of `u` is `v e₁ ⊗ p + v e₀ ⊗ q`.
   refine ⟨Pi.single p (v (Sum.inr ())) + Pi.single q (v (Sum.inl ())), funext fun y ↦ ?_⟩

@@ -48,7 +48,7 @@ theorem card_smul_asAlgebraHom_apply_mem_integralVectors
   refine (L.mem_integralVectors_iff ι).mpr fun t ht ↦ ?_
   let F := (L.lift t).intertwiningMap_of_isIntertwiningMap ρ (τ t) (hlift t ht)
   have hcoeff (g : G) : IsIntegral ℤ (((Nat.card G : ℂ) • e).coeff g) := by
-    simpa only [MonoidAlgebra.coeff_smul, Finsupp.smul_apply, smul_eq_mul] using
+    simpa only [MonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul] using
       hid.isIntegral_card_mul_coeff hc g
   have h := F.apply_smul_asAlgebraHom_mem_of_isIntegral_coeff ι (L.integral t ι ht)
     (fun g _ ↦ hcoeff g) (fun g _ hy ↦ hstable t ht g hy) (c := 1)

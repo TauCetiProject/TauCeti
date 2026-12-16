@@ -98,6 +98,8 @@ one-parameter automorphism groups of C⋆-algebras.
   every value of `p` commutes with both Dyson series of `p`.
 * `TauCeti.dysonSeriesLeft_apply_I_smul`, `TauCeti.dysonSeries_neg_apply_I_smul`: the propagator
   of a path of complex-linear maps and its inverse are complex linear.
+* `TauCeti.dysonSeriesLeft_apply_of_rotate`: read in the frame rotating by a phase `e^(θ t i)`, a
+  path of real-linear maps of a complex space has the propagator followed by the rotation.
 * `TauCeti.eq_dysonSeriesLeft_apply_add_integral`: variation of constants, every solution of
   `w' t = M t (w t) + f t` is `w t = Γ t (w 0 + ∫₀ᵗ Γ(s)⁻¹ (f s) ds)`.
 * `TauCeti.exists_forall_norm_sub_dysonSeriesLeft_apply_le_mul_integral_norm`,
@@ -879,6 +881,26 @@ theorem dysonSeries_neg_apply_I_smul (hM : Continuous M) (hMI : ∀ s v, M s (I 
     (t : ℝ) (v : E) : dysonSeries (-M) t (I • v) = I • dysonSeries (-M) t v :=
   ContinuousLinearMap.commute_I_smul_one_iff.1 (commute_dysonSeries hM.neg
     (fun s ↦ (ContinuousLinearMap.commute_I_smul_one_iff.2 (hMI s)).neg_right) t) v
+
+/-- **The propagator in a rotating frame.** Let `M` and `M'` be continuous paths of real-linear maps
+of a complex Banach space with `M'(t) (e^(θ t i) v) = e^(θ t i) (M(t) v + θ i v)`: `M'` is `M` read
+in the frame rotating by the phase `e^(θ t i)`. Then the propagator of `M'` is the propagator of `M`
+followed by the rotation: `Γ'(t) v = e^(θ t i) Γ(t) v`. -/
+theorem dysonSeriesLeft_apply_of_rotate {M' : ℝ → E →L[ℝ] E} (hM : Continuous M)
+    (hM' : Continuous M') {θ : ℝ}
+    (hMM' : ∀ t v, M' t (Complex.exp (θ * t * I) • v) =
+      Complex.exp (θ * t * I) • (M t v + (θ * I) • v)) (t : ℝ) (v : E) :
+    dysonSeriesLeft M' t v = Complex.exp (θ * t * I) • dysonSeriesLeft M t v := by
+  have h := eq_dysonSeriesLeft_apply hM'
+    (w := fun t ↦ Complex.exp (θ * t * I) • dysonSeriesLeft M t v) (fun s ↦ ?_) t
+  · simpa [dysonSeriesLeft_zero] using h.symm
+  have he : HasDerivAt (fun t : ℝ ↦ Complex.exp (θ * t * I))
+      (Complex.exp (θ * s * I) * (θ * I)) s := by
+    have h₁ : HasDerivAt (fun t : ℝ ↦ ((θ : ℂ) * t * I)) (θ * I) s := by
+      simpa using ((hasDerivAt_id s).ofReal_comp.const_mul (θ : ℂ)).mul_const I
+    exact h₁.cexp
+  convert he.smul (hasDerivAt_dysonSeriesLeft_apply hM v s) using 1
+  rw [hMM', smul_add, smul_smul]
 
 end Complex
 

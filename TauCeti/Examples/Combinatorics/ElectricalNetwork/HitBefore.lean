@@ -33,6 +33,11 @@ noncomputable def pathNetwork : ElectricalNetwork (Fin 3) where
   symm i j := by fin_cases i <;> fin_cases j <;> rfl
   nonneg i j := by fin_cases i <;> fin_cases j <;> norm_num
 
+/-- The conductances of the path with conductances `1` and `2`. -/
+theorem pathNetwork_cond (i j : Fin 3) :
+    pathNetwork.cond i j = ![![0, 1, 0], ![1, 0, 2], ![0, 2, 0]] i j :=
+  (rfl)
+
 /-- Started at the middle vertex, the walk reaches `2` before `0` with probability `2/3`. -/
 theorem hitBefore_pathNetwork : pathNetwork.hitBefore {2} {0} 1 = 2 / 3 := by
   have h₀ : pathNetwork.cond 1 0 = 1 := by simp [pathNetwork]

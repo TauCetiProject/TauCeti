@@ -397,7 +397,7 @@ private theorem apply_smul_covector_of_mul_ne_zero
   have h := (mem_homogeneousCotangentSymbols_iff.1 (hs t ψ hψ v t' χ hχ
     ((finBasis ℂ W).coord j).toContinuousLinearMap)).2.1 x ξ c hc
   simp only [LinearMap.coe_toContinuousLinearMap', Module.Basis.coord_apply] at h
-  rw [LinearMap.smul_apply, map_smul, map_smul, Finsupp.smul_apply, smul_eq_mul]
+  rw [LinearMap.smul_apply, map_smul, map_smul, smul_apply, smul_eq_mul]
   exact mul_left_cancel₀ hx' (by rw [h]; ring)
 
 variable [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℂ V]
