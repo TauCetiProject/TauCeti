@@ -52,7 +52,14 @@ on `κ → ℂ` by `mulVec` and on `ι → κ → ℂ` by two-sided and by affin
   unitary group `Matrix.unitaryGroupOf A` of an invertible form, preserves Lebesgue measure on
   `Matrix ι κ ℂ`.
 
+* `MeasureTheory.measurePreserving_mul_add_mul`: assembling two blocks of coordinates in
+  complementary orthonormal frames preserves volume.
+
 ## Provenance
+
+The orthonormal block formula follows `New.measurePreserving_mul_add_mul` in [ShortProof],
+grh-lean (https://github.com/lsernau/grh-lean, commit 72fead1),
+`grh/src/Lib/DiscreteSeries/Haar/GramFibre.lean`. Here we use the determinant of a unitary matrix.
 
 The two-sided multiplication formula is adapted from `New.lintegral_eq_det_mul_comp_mul_mul` in
 `src/Lib/DiscreteSeries/Haar/GramCoordinates.lean` of grh-lean
@@ -224,5 +231,33 @@ theorem measurePreserving_mul_left_of_norm_det_eq_one {ι κ : Type*} [Fintype �
     lintegral_eq_enorm_det_pow_mul_enorm_det_pow_mul_lintegral_comp_matrix_mul_mul
       (norm_ne_zero_iff.1 (hP ▸ one_ne_zero)) (Q := (1 : Matrix κ κ ℂ)) (by simp) g]
   simp [← ofReal_norm, hP]
+
+/-- If the columns of `D` and `R` form an orthonormal basis together, assembling the two blocks
+of coordinates in this basis preserves Lebesgue measure. -/
+theorem measurePreserving_mul_add_mul {ι a b n : Type*} [Fintype ι] [Fintype a] [Fintype b]
+    [Fintype n] [DecidableEq a] [DecidableEq b] {D : Matrix ι a ℂ} {R : Matrix ι b ℂ}
+    (hD : Dᴴ * D = 1) (hR : Rᴴ * R = 1) (hDR : Dᴴ * R = 0)
+    (hc : card a + card b = card ι) :
+    MeasurePreserving (fun p : Matrix a n ℂ × Matrix b n ℂ ↦ D * p.1 + R * p.2) := by
+  let e : a ⊕ b ≃ ι := Fintype.equivOfCardEq (by rw [card_sum, hc])
+  have hRD : Rᴴ * D = 0 := by
+    simpa only [conjTranspose_mul, conjTranspose_conjTranspose, conjTranspose_zero] using
+      congrArg conjTranspose hDR
+  let U := (fromCols D R).submatrix e id
+  have hU : U ∈ Matrix.unitaryGroup (a ⊕ b) ℂ := by
+    rw [mem_unitaryGroup_iff', star_eq_conjTranspose]
+    unfold U
+    rw [conjTranspose_submatrix, submatrix_mul_equiv, submatrix_id_id,
+      conjTranspose_fromCols_eq_fromRows_conjTranspose, fromRows_mul_fromCols]
+    rw [hD, hR, hDR, hRD, fromBlocks_one]
+  have hmul := measurePreserving_mul_left_of_norm_det_eq_one (κ := n)
+    (CStarRing.norm_of_mem_unitary (det_of_mem_unitary hU))
+  convert (volume_preserving_submatrix e.symm (Equiv.refl n)).comp
+    (hmul.comp volume_preserving_fromRows) using 1
+  funext p
+  rw [← fromCols_mul_fromRows]
+  ext i j
+  simp only [Function.comp_apply, U, submatrix_apply, mul_apply, id_eq, Equiv.apply_symm_apply,
+    Equiv.refl_apply]
 
 end MeasureTheory
