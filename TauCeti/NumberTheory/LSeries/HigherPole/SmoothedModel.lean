@@ -78,8 +78,9 @@ theorem tendsto_integral_delangeWeight_mul_pow_mul_squaredSinc (k : ℕ) {ell : 
 
 variable {ell ω : ℝ}
 
-/-- The cosine still averages to zero in the limit when the kernel is restricted to
-positive time and multiplied by the normalized Delange weight. -/
+/-- For positive bandwidth `ell` and `|ω| ≥ 2 * ell`, the squared-sinc average of `cos (ω * t)`
+still tends to zero as the center tends to infinity when the kernel is restricted to positive
+time and multiplied by the normalized Delange weight. -/
 theorem tendsto_integral_cos_mul_delangeWeight_mul_pow_mul_squaredSinc (k : ℕ)
     (hell : 0 < ell) (hω : 2 * ell ≤ |ω|) :
     Tendsto (fun T : ℝ ↦ ∫ t in Ioi 0,
