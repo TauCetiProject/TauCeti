@@ -21,8 +21,8 @@ which is a `k`-algebra in which the quotients `algebraMap k K a / algebraMap k K
 Then `K` is the completed residue field of the multiplicative seminorm `c ↦ ‖algebraMap k K c‖`
 on `k` (`MulRingSeminorm.residueFieldEquivOfDenseRange`); the main example is `K = ℋ(v)` for a
 point `v` of the Berkovich spectrum of `k`, where the density is
-`MulRingSeminorm.denseRange_residueMap_div`, but `ℝ` or `ℚ_[p]` over `ℤ`, or a finite field with
-the trivial norm over `ℤ`, are also allowed.
+`MulRingSeminorm.denseRange_residueMap_div`, but `ℝ` or `ℚ_[p]` over `ℤ`, or the prime field
+`𝔽_p` with the trivial norm over `ℤ`, are also allowed.
 
 This file shows that the multiplicative seminorms `y` on `A` lying over this seminorm,
 `y (algebraMap k A c) = ‖algebraMap k K c‖`, are the same as the multiplicative seminorms `z` on
