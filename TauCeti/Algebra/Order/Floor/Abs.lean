@@ -85,7 +85,7 @@ theorem abs_floor_mul_natCast_le {w : R} (hw : w ∈ Set.Icc (-1 : R) 1) (n : �
   have hlow : -(n : R) ≤ w * n := by
     simpa only [neg_one_mul] using mul_le_mul_of_nonneg_right hw.1 hn
   have hup : w * n ≤ n := by simpa only [one_mul] using mul_le_mul_of_nonneg_right hw.2 hn
-  have hflow : -(n : ℤ) ≤ ⌊w * n⌋ := le_floor.2 (by exact_mod_cast hlow)
+  have hflow : -(n : ℤ) ≤ ⌊w * n⌋ := le_floor.2 (by push_cast; exact hlow)
   have hfup : ⌊w * n⌋ ≤ n := by exact_mod_cast (floor_le (w * n)).trans hup
   exact abs_le.2 ⟨hflow, hfup⟩
 
