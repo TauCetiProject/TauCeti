@@ -29,7 +29,7 @@ The algebra `B` is the direct limit of the tower `T = B₀ → B₁ → ⋯` in 
 simultaneous algebra modification of `B_n` for all relations `x_{k+1} u ∈ (x₁, …, x_k) B_n`. We
 realise it as one quotient of a polynomial ring over `T`. The variables adjoined at stage `n` are
 indexed by triples `(u, k, j)`, where `u` is a polynomial in the variables of the earlier stages;
-at stage `n` the relation `u = ∑_{j < k} x_j X_{(u, k, j)}` is imposed for every `u` that
+at stage `n` the relation `u = ∑_{j < k} x_{j+1} X_{(u, k, j)}` is imposed for every `u` that
 satisfies `x_{k+1} u ∈ (x₁, …, x_k)` modulo the relations of the earlier stages. Any relation in
 the quotient involves finitely many variables and relations, so it holds at a finite stage and is
 solved at the next one: `xs` is weakly regular on `B`. Conversely, finitely many relations of the
@@ -40,6 +40,10 @@ bad sequence.
 
 ## Main results
 
+* `TauCeti.exists_algHom_isWeaklyRegular_and_exists_isModificationSequence`: `T` maps to an
+  `R`-algebra `B` on which `xs` is weakly regular and in which every finite system of polynomial
+  equations over `T` with a solution comes from a solution in some sequence of algebra
+  modifications `T → T'`.
 * `TauCeti.exists_algHom_isWeaklyRegular_iff`: `T` maps to an `R`-algebra on which `xs` is weakly
   regular and `I B ≠ B` if and only if `I T' ≠ T'` for every sequence of algebra modifications
   `T → T'` with respect to `xs`.
@@ -158,8 +162,8 @@ end Variables
 
 variable {R : Type u} [CommRing R] (xs : List R) (T : Type v) [CommRing T] [Algebra R T]
 
-/-- The relation `u = ∑_{j < k} x_j X_{(u, k, j)}` imposed at stage `n` for the polynomial `u` in
-the variables of the earlier stages. -/
+/-- The relation `u = ∑_{j < k} x_{j+1} X_{(u, k, j)}` imposed at stage `n` for the polynomial `u`
+in the variables of the earlier stages; the variable index `j < k` is paired with `x_{j+1}`. -/
 private def gen (n : ℕ) (u : MvPolynomial (Var T n) T) (k : ℕ) : MvPolynomial (Name T) T :=
   rename (emb T n) u -
     ∑ j : Fin (xs.take k).length,
@@ -214,6 +218,19 @@ private theorem exists_mem_sup_span_gens {A : Ideal (MvPolynomial (Name T) T)}
 
 private theorem span_gens_le_ideal (n : ℕ) : Ideal.span (gens xs T n) ≤ ideal xs T :=
   le_iSup (fun n ↦ Ideal.span (gens xs T n)) n
+
+/-- An `R`-algebra map carries the extension of an ideal of `R` to the extension of that ideal. -/
+private theorem map_map_algebraMap {A B : Type*} [CommRing A] [Algebra R A] [CommRing B]
+    [Algebra R B] (φ : A →ₐ[R] B) (J : Ideal R) :
+    (J.map (algebraMap R A)).map (φ : A →+* B) = J.map (algebraMap R B) := by
+  rw [Ideal.map_map, AlgHom.comp_algebraMap]
+
+/-- An `R`-algebra map that kills every element of `s` carries `J A + (s)` to `J B`. -/
+private theorem map_sup_span_eq {A B : Type*} [CommRing A] [Algebra R A] [CommRing B]
+    [Algebra R B] (φ : A →ₐ[R] B) (J : Ideal R) {s : Set A} (hs : ∀ q ∈ s, φ q = 0) :
+    (J.map (algebraMap R A) ⊔ Ideal.span s).map (φ : A →+* B) = J.map (algebraMap R B) := by
+  rw [Ideal.map_sup, (Ideal.map_eq_bot_iff_le_ker (φ : A →+* B)).2
+    (Ideal.span_le.2 fun q hq ↦ RingHom.mem_ker.2 (hs q hq)), sup_bot_eq, map_map_algebraMap]
 
 variable (xs T) in
 /-- A finite sequence of algebra modifications `f : T → T'` with an extension `φ` of `f` to the
@@ -313,8 +330,7 @@ private theorem exists_extend {n : ℕ} :
     have hu₂ : algebraMap R T₂ xs[k] * φ₂ (rename (emb T n) u) ∈
         (Ideal.ofList (xs.take k)).map (algebraMap R T₂) := by
       have := Ideal.mem_map_of_mem (g : T₁ →+* T₂) hu
-      rwa [Ideal.map_map, AlgHom.comp_algebraMap, RingHom.coe_coe, map_mul, AlgHom.commutes,
-        ← hφ₂₁] at this
+      rwa [map_map_algebraMap, RingHom.coe_coe, map_mul, AlgHom.commutes, ← hφ₂₁] at this
     obtain ⟨T₃, _, _, f₃, φ₃, ι, hf₃, hφ₃, hC₃, hX₃, hgen⟩ := exists_extend_one hf₂ φ₂ hφ₂ u hk hu₂
     have hlow : ∀ q : MvPolynomial (Var T n) T,
         φ₃ (rename (emb T n) q) = ι (φ₂ (rename (emb T n) q)) := by
@@ -373,7 +389,7 @@ private theorem exists_finset_of_subset_gens_succ {n : ℕ} (s : Finset (MvPolyn
         exact ⟨⟨hk, hab ▸ Submodule.add_mem_sup ha (hle hbw)⟩,
           hmono Finset.subset_union_left⟩
       · simp only [Finset.mem_insert, forall_eq_or_imp, List.mem_cons, exists_eq_or_imp]
-        exact ⟨Or.inr (Or.inl trivial), fun q' hq' ↦ (hsL q' hq').imp
+        exact ⟨by simp, fun q' hq' ↦ (hsL q' hq').imp
           (fun h ↦ Finset.mem_union_left _ h) Or.inr⟩
 
 /-- **Finitely many relations of the first `n` stages are realised by a finite sequence of
@@ -389,9 +405,7 @@ private theorem realizes_of_subset_gens :
     obtain ⟨T₂, _, _, f₂, φ₂, g, hf₂, hφ₂, hφ₂₁, hgen⟩ := exists_extend L hf₁ φ₁ hφ₁
       fun r hr ↦ (hL r hr).imp fun _ hr' ↦ by
         have := Ideal.mem_map_of_mem (φ₁ : _ →+* T₁) hr'
-        rwa [Ideal.map_sup, (Ideal.map_eq_bot_iff_le_ker (φ₁ : _ →+* T₁)).2
-          (Ideal.span_le.2 fun q hq ↦ RingHom.mem_ker.2 (hs₀φ q hq)), sup_bot_eq, RingHom.coe_coe,
-          map_mul, AlgHom.commutes, Ideal.map_map, AlgHom.comp_algebraMap] at this
+        rwa [map_sup_span_eq φ₁ _ hs₀φ, RingHom.coe_coe, map_mul, AlgHom.commutes] at this
     refine ⟨T₂, inferInstance, inferInstance, f₂, φ₂, hf₂, hφ₂, fun q hq ↦ ?_⟩
     rcases hsL q hq with hq₀ | ⟨r, hr, rfl⟩
     · obtain ⟨q', rfl⟩ := exists_rename_emb_eq_of_mem_gens (hs₀ hq₀)
@@ -430,27 +444,87 @@ private theorem isWeaklyRegular_limit : RingTheory.Sequence.IsWeaklyRegular (Lim
   rw [← sub_add_cancel (rename (emb T (max N₀ N₁)) u) (gen xs T (max N₀ N₁) u k)]
   exact Submodule.add_mem_sup hsum (span_gens_le_ideal _ (Ideal.subset_span hgen))
 
-private theorem map_limit_ne_top {I : Ideal R}
+/-- **Finite systems of equations in the limit are solved at a finite stage.** If elements of the
+limit satisfy finitely many polynomial equations over `T`, then these equations have a solution in
+the target of a finite sequence of algebra modifications of `T`. -/
+private theorem exists_solution_limit (E : Finset (MvPolynomial (Limit xs T) T))
+    (hE : ∀ e ∈ E, eval₂ ((Ideal.Quotient.mkₐ R (ideal xs T)).comp
+      (IsScalarTower.toAlgHom R T _) : T →+* Limit xs T) id e = 0) :
+    ∃ (T' : Type v) (_ : CommRing T') (_ : Algebra R T') (f : T →ₐ[R] T') (c : Limit xs T → T'),
+      IsModificationSequence xs f ∧ ∀ e ∈ E, eval₂ (f : T →+* T') c e = 0 := by
+  classical
+  -- Lifted to polynomials, the equations become finitely many elements of the ideal, which lie
+  -- in the span of finitely many relations of a finite stage `N`.
+  let s := Function.surjInv (Ideal.Quotient.mk_surjective (I := ideal xs T))
+  have hs : ∀ e ∈ E, eval₂ C s e ∈ ideal xs T := fun e he ↦ by
+    rw [← Ideal.Quotient.eq_zero_iff_mem, eval₂_comp_left, ← hE e he]
+    congr 1
+    funext b
+    exact Function.surjInv_eq _ b
+  choose! n hn using fun e (he : e ∈ E) ↦ exists_mem_sup_span_gens (A := ⊥) (by
+    rw [bot_sup_eq]; exact hs e he)
+  have hN : ∀ e ∈ E, eval₂ C s e ∈ Ideal.span (gens xs T (E.sup n)) := fun e he ↦
+    Ideal.span_mono (gens_mono (Finset.le_sup he)) (by simpa using hn e he)
+  choose! w hw hwe using fun e (he : e ∈ E) ↦ Submodule.mem_span_finite_of_mem_span (hN e he)
+  have hW : ↑(E.biUnion w) ⊆ gens xs T (E.sup n) := by
+    rw [Finset.coe_biUnion]
+    exact Set.iUnion₂_subset hw
+  obtain ⟨T', _, _, f, φ, hf, hφC, hφ⟩ := realizes_of_subset_gens _ _ hW
+  refine ⟨T', inferInstance, inferInstance, f, φ ∘ s, hf, fun e he ↦ ?_⟩
+  have hker : Ideal.span ↑(E.biUnion w) ≤ RingHom.ker (φ : _ →+* T') :=
+    Ideal.span_le.2 fun q hq ↦ RingHom.mem_ker.2 (hφ q hq)
+  have hφf : (φ : MvPolynomial (Name T) T →+* T').comp C = (f : T →+* T') :=
+    RingHom.ext hφC
+  rw [← hφf]
+  refine (eval₂_comp_left (φ : MvPolynomial (Name T) T →+* T') C s e).symm.trans ?_
+  exact RingHom.mem_ker.1 (hker (Ideal.span_mono (Finset.coe_subset.2
+    (Finset.subset_biUnion_of_mem w he)) (hwe e he)))
+
+/-- If every finite system of polynomial equations over `T` that is satisfied in `B` has a
+solution in the target of a sequence of algebra modifications of `T`, and no such sequence is bad
+for `I`, then `I B ≠ B`. -/
+private theorem map_ne_top_of_solutions {B : Type*} [CommRing B] [Algebra R B] {α : T →ₐ[R] B}
+    {I : Ideal R}
+    (hB : ∀ E : Finset (MvPolynomial B T), (∀ e ∈ E, eval₂ (α : T →+* B) id e = 0) →
+      ∃ (T' : Type v) (_ : CommRing T') (_ : Algebra R T') (f : T →ₐ[R] T') (c : B → T'),
+        IsModificationSequence xs f ∧ ∀ e ∈ E, eval₂ (f : T →+* T') c e = 0)
     (h : ∀ (T' : Type v) [CommRing T'] [Algebra R T'] (f : T →ₐ[R] T'),
       IsModificationSequence xs f → I.map (algebraMap R T') ≠ ⊤) :
-    I.map (algebraMap R (Limit xs T)) ≠ ⊤ := by
+    I.map (algebraMap R B) ≠ ⊤ := by
   intro htop
-  rw [IsScalarTower.algebraMap_eq R (MvPolynomial (Name T) T) (Limit xs T), ← Ideal.map_map,
-    Ideal.Quotient.algebraMap_eq, Ideal.eq_top_iff_one] at htop
-  rw [← map_one (Ideal.Quotient.mk (ideal xs T)), Ideal.mem_quotient_iff_mem_sup] at htop
-  obtain ⟨N, hN⟩ := exists_mem_sup_span_gens htop
-  obtain ⟨a, ha, b, hb, hab⟩ := Submodule.mem_sup.1 hN
-  obtain ⟨w, hwgens, hbw⟩ := Submodule.mem_span_finite_of_mem_span hb
-  obtain ⟨T', _, _, f, φ, hf, -, hφ⟩ := realizes_of_subset_gens N w hwgens
-  -- `hbw` is membership in `Submodule.span`, which is `Ideal.span` by definition.
-  have := Ideal.mem_map_of_mem (φ : _ →+* T')
-    (hab ▸ Submodule.add_mem_sup ha (hbw : b ∈ Ideal.span ↑w))
-  rw [Ideal.map_sup, (Ideal.map_eq_bot_iff_le_ker (φ : _ →+* T')).2
-    (Ideal.span_le.2 fun q hq ↦ RingHom.mem_ker.2 (hφ q hq)), sup_bot_eq,
-    map_one, Ideal.map_map, AlgHom.comp_algebraMap] at this
-  exact h T' f hf ((Ideal.eq_top_iff_one _).2 this)
+  -- Write `1 = ∑ aᵢ rᵢ` with `rᵢ ∈ I` and solve this equation at a finite stage.
+  obtain ⟨m, a, g, hag⟩ := Submodule.mem_span_set'.1 ((Ideal.eq_top_iff_one _).1 htop)
+  choose r hr hrg using fun i ↦ (g i).property
+  let e : MvPolynomial B T := ∑ i, X (a i) * C (algebraMap R T (r i)) - 1
+  obtain ⟨T', _, _, f, c, hf, hc⟩ := hB {e} fun e' he' ↦ by
+    rw [Finset.mem_singleton.1 he']
+    simp only [e, eval₂_sub, eval₂_sum, eval₂_mul, eval₂_X, eval₂_C, eval₂_one, id, RingHom.coe_coe,
+      AlgHom.commutes, hrg, smul_eq_mul] at hag ⊢
+    rw [hag, sub_self]
+  refine h T' f hf ((Ideal.eq_top_iff_one _).2 ?_)
+  have he := hc e (Finset.mem_singleton_self e)
+  simp only [e, eval₂_sub, eval₂_sum, eval₂_mul, eval₂_X, eval₂_C, eval₂_one, RingHom.coe_coe,
+    AlgHom.commutes, sub_eq_zero] at he
+  rw [← he]
+  exact Ideal.sum_mem _ fun i _ ↦ Ideal.mul_mem_left _ _ (Ideal.mem_map_of_mem _ (hr i))
 
 end ModificationCriterion
+
+open ModificationCriterion in
+/-- **The limit of all algebra modifications.** Every `R`-algebra `T` maps to an `R`-algebra `B`,
+in the universe of `T`, on which `xs` is weakly regular and which is approximated by finite
+sequences of algebra modifications of `T`: a finite system of polynomial equations over `T` that
+is satisfied by elements of `B` has a solution in `T'` for some sequence of algebra modifications
+`T → T'` with respect to `xs`. So every relation in `B`, and every witness of `1 ∈ I B`, already
+occurs at a finite stage. -/
+theorem exists_algHom_isWeaklyRegular_and_exists_isModificationSequence {R : Type u} [CommRing R]
+    (xs : List R) (T : Type v) [CommRing T] [Algebra R T] :
+    ∃ (B : Type v) (_ : CommRing B) (_ : Algebra R B) (α : T →ₐ[R] B),
+      RingTheory.Sequence.IsWeaklyRegular B xs ∧
+      ∀ E : Finset (MvPolynomial B T), (∀ e ∈ E, eval₂ (α : T →+* B) id e = 0) →
+        ∃ (T' : Type v) (_ : CommRing T') (_ : Algebra R T') (f : T →ₐ[R] T') (c : B → T'),
+          IsModificationSequence xs f ∧ ∀ e ∈ E, eval₂ (f : T →+* T') c e = 0 :=
+  ⟨Limit xs T, inferInstance, inferInstance, _, isWeaklyRegular_limit, exists_solution_limit⟩
 
 open ModificationCriterion in
 /-- **Hochster's modification criterion.** Let `xs` be a list of elements of `R` and `I` an ideal
@@ -464,9 +538,9 @@ theorem exists_algHom_isWeaklyRegular_iff {R : Type u} [CommRing R] {xs : List R
     ∀ (T' : Type v) [CommRing T'] [Algebra R T'] (f : T →ₐ[R] T'),
       IsModificationSequence xs f → I.map (algebraMap R T') ≠ ⊤ := by
   refine ⟨fun ⟨B, _, _, α, hB, hI⟩ T' _ _ f hf ↦ hf.map_ne_top hB α hI, fun h ↦ ?_⟩
-  exact ⟨Limit xs T, inferInstance, inferInstance,
-    (Ideal.Quotient.mkₐ R (ideal xs T)).comp (IsScalarTower.toAlgHom R T _),
-    isWeaklyRegular_limit, map_limit_ne_top h⟩
+  obtain ⟨B, _, _, α, hB, hsol⟩ :=
+    exists_algHom_isWeaklyRegular_and_exists_isModificationSequence xs T
+  exact ⟨B, inferInstance, inferInstance, α, hB, map_ne_top_of_solutions hsol h⟩
 
 namespace IsSystemOfParameters
 
