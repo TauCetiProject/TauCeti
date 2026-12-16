@@ -133,7 +133,7 @@ theorem isCollared_morseLatourCellBoundary_of_manifoldMorseIndex_eq_two [Countab
   · -- `w` lies in the interior of the face at `z`, away from `z`.
     exact
       exists_isCollar_morseLatourCellComp_of_manifoldMorseIndex_eq_two_of_manifoldMorseIndex_eq_one
-        h hf hc hx hz (hdense x) ha hbB hbz
+        h hf hc hx hz (hdense x) a hbB hbz
 
 end Collar
 

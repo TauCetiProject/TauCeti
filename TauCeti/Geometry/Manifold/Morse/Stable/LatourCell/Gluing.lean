@@ -395,71 +395,6 @@ namespace IsMorseSmale
 variable {hX} (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f)
 
 include h hf in
-/-- **The gluing arc at a broken trajectory, as a path.** For a trajectory broken once, at `q`,
-through the points `a₁` and `a₂`, the half-open gluing arc of
-`IsMorseSmale.exists_homeomorph_Ico_of_mem_unstableSet_inter_stableSet` is read here as a continuous
-path `γ` of trajectory pairs, injective on `[0, s₁]` and starting at the broken pair, together with
-an open set `W` around the broken pair in which the arc on `[0, s₁)` is the only part of the
-compactified space of trajectory pairs. -/
-private theorem exists_gluingPath {p q r a₁ a₂ : M}
-    (hpq : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1)
-    (hqr : manifoldMorseIndex 𝓘(ℝ, E) f q = manifoldMorseIndex 𝓘(ℝ, E) f r + 1)
-    (ha₁ : a₁ ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet q)
-    (ha₂ : a₂ ∈ hX.flow.unstableSet q ∩ hX.flow.stableSet r) :
-    ∃ (s₁ : ℝ) (γ : ℝ → M × M) (W : Set (M × M)), 0 < s₁ ∧ Continuous γ ∧
-      InjOn γ (Icc 0 s₁) ∧ γ 0 = (a₁, a₂) ∧
-      (∀ s ∈ Ioc 0 s₁, γ s ∈ hX.morseTrajectoryPairs p r (f a₁) (f a₂)) ∧ IsOpen W ∧
-      (∀ s ∈ Ico 0 s₁, γ s ∈ W) ∧
-      ∀ w ∈ W, w ∈ insert (a₁, a₂) (hX.morseTrajectoryPairs p r (f a₁) (f a₂)) →
-        ∃ s ∈ Ico 0 s₁, γ s = w := by
-  obtain ⟨N, δ, hδ, e, he₀, hN, hNw⟩ :=
-    h.exists_homeomorph_Ico_of_mem_unstableSet_inter_stableSet hf hpq hqr ha₁ ha₂
-  obtain ⟨W₁, hW₁, haW₁, hW₁N⟩ := mem_nhdsWithin.1 hNw
-  -- The arc, clamped to `[0, δ / 2]`.
-  have hcl (s : ℝ) : max 0 (min s (δ / 2)) ∈ Ico 0 δ :=
-    ⟨le_max_left _ _, max_lt hδ ((min_le_right _ _).trans_lt (half_lt_self hδ))⟩
-  set γ : ℝ → M × M := fun s ↦ (e ⟨_, hcl s⟩ : M × M)
-  have hγ : Continuous γ := continuous_subtypeVal.comp (e.continuous.comp
-    ((continuous_const.max (continuous_id.min continuous_const)).subtype_mk _))
-  have hγs {s : ℝ} (hs : s ∈ Icc 0 (δ / 2)) : max 0 (min s (δ / 2)) = s := by
-    rw [min_eq_left hs.2, max_eq_right hs.1]
-  have hγ0 : γ 0 = (a₁, a₂) := by simpa only [γ, hγs ⟨le_rfl, (half_pos hδ).le⟩] using he₀
-  -- Near `0` the arc stays in `W₁`.
-  obtain ⟨ε, hε, hεW⟩ := Metric.mem_nhds_iff.1 (hγ.continuousAt.preimage_mem_nhds
-    (x := 0) (hW₁.mem_nhds (hγ0 ▸ haW₁)))
-  set s₁ := min (ε / 2) (δ / 2)
-  have hs₁ : 0 < s₁ := lt_min (half_pos hε) (half_pos hδ)
-  have hs₁δ {s : ℝ} (hs : s ∈ Icc 0 s₁) : s ∈ Icc 0 (δ / 2) := ⟨hs.1, hs.2.trans (min_le_right _ _)⟩
-  -- The part of the arc before `s₁` is open in the arc.
-  obtain ⟨W₂, hW₂, hW₂e⟩ := isOpen_induced_iff.1 (e.isOpenMap {s | (s : ℝ) < s₁}
-    (isOpen_lt continuous_subtypeVal continuous_const))
-  refine ⟨s₁, γ, W₁ ∩ W₂, hs₁, hγ, fun s hs s' hs' hss' ↦ ?_, ?_, fun s hs ↦ ?_,
-    hW₁.inter hW₂, fun s hs ↦ ⟨?_, ?_⟩, fun w hw hwS ↦ ?_⟩
-  · have := e.injective (Subtype.val_injective hss')
-    simpa only [Subtype.mk.injEq, hγs (hs₁δ hs), hγs (hs₁δ hs')] using this
-  · exact hγ0
-  · -- Away from `0` the arc consists of unbroken pairs.
-    refine ((hN (e _).property).resolve_left fun h0 ↦ hs.1.ne' ?_)
-    have := e.injective (Subtype.val_injective (h0.trans he₀.symm))
-    simpa only [Subtype.mk.injEq, hγs (hs₁δ (Ioc_subset_Icc_self hs))] using this
-  · refine hεW ?_
-    rw [Metric.mem_ball, Real.dist_0_eq_abs, abs_of_nonneg hs.1]
-    exact hs.2.trans_le ((min_le_left _ _).trans (half_lt_self hε).le)
-  · have : e ⟨_, hcl s⟩ ∈ e '' {s | (s : ℝ) < s₁} :=
-      ⟨_, by simpa only [mem_ofPred_eq, hγs (hs₁δ (Ico_subset_Icc_self hs))] using hs.2, rfl⟩
-    rw [← hW₂e] at this
-    exact this
-  · -- A pair of the compactified space in `W` lies on the arc before `s₁`.
-    have hwN : w ∈ N := hW₁N ⟨hw.1, hwS⟩
-    have : (⟨w, hwN⟩ : N) ∈ Subtype.val ⁻¹' W₂ := hw.2
-    rw [hW₂e] at this
-    obtain ⟨s, hs, hsw⟩ := this
-    refine ⟨s, ⟨s.property.1, hs⟩, ?_⟩
-    have hs' : (s : ℝ) ∈ Icc 0 (δ / 2) := hs₁δ ⟨s.property.1, (le_of_lt hs)⟩
-    simp only [γ, hγs hs']
-    exact congrArg Subtype.val hsw
-
-include h hf in
 /-- **Near the broken pair, the readings of the Latour cell lie on the gluing arc.** Let `W` be an
 open set of pairs whose second points lie in `W^s(r)`, in which every pair of the compactified
 space of trajectory pairs from `x` to `r` on the levels `c j₀` and `c j₂` lies on the arc `γ`
@@ -711,13 +646,13 @@ private theorem exists_isCollar_gluedRecord (G : hX.IsGluingArc a r j₀ j₂ y�
 end GluingArc
 
 include h hf in
-/-- **The local collar at a once-broken half-trajectory, from its two levels.** Let `a` be an
-unbroken trajectory from `x` to `z` and `y₂` a point of a trajectory from `z` to a critical point
-`r` of index `0`, with `ind x = ind z + 1 = ind r + 2`, on a level `c j₂`, and let `c j₀` be a level
-between `f z` and `f x`. If every critical value below `f x`, respectively `f z`, lies below `c j₀`,
-respectively `c j₂`, the boundary of the Latour cell of `x` has a local collar at the
-half-trajectory following `a` and then the orbit of `y₂`, ending on a level `v₀` between `f r` and
-`c j₂`. The collar is glued along the arc of
+/-- **The local collar at a once-broken half-trajectory, from its two levels.** Let `a` be a
+trajectory from `x` to `z` and `y₂` a point of a trajectory from `z` to a critical point `r` of
+index `0`, with `ind x = ind z + 1 = ind r + 2`, on a level `c j₂`, and let `c j₀` be a level
+between `f z` and `f x`. As `ind x = ind z + 1`, the trajectory `a` is unbroken. If every critical
+value below `f x`, respectively `f z`, lies below `c j₀`, respectively `c j₂`, the boundary of the
+Latour cell of `x` has a local collar at the half-trajectory following `a` and then the orbit of
+`y₂`, ending on a level `v₀` between `f r` and `c j₂`. The collar is glued along the arc of
 `IsMorseSmale.exists_homeomorph_Ico_of_mem_unstableSet_inter_stableSet` at the broken trajectory
 through the point of `a` on `c j₀` and `y₂`, restricted to the pairs ending in the open set
 `W^s(r)`. -/
@@ -726,8 +661,7 @@ private theorem exists_isCollar_gluedRecord_of_mem [Countable ι]
     {j₀ j₂ : c ⁻¹' Iio (f x)}
     (hxz : manifoldMorseIndex 𝓘(ℝ, E) f x = manifoldMorseIndex 𝓘(ℝ, E) f z + 1)
     (hzr : manifoldMorseIndex 𝓘(ℝ, E) f z = manifoldMorseIndex 𝓘(ℝ, E) f r + 1)
-    (hr : manifoldMorseIndex 𝓘(ℝ, E) f r = 0) {a : hX.morseBrokenTrajectorySpace c x z}
-    (ha : a ∉ hX.morseBrokenTrajectorySpaceBoundary c x z) {y₂ : M}
+    (hr : manifoldMorseIndex 𝓘(ℝ, E) f r = 0) (a : hX.morseBrokenTrajectorySpace c x z) {y₂ : M}
     (hy₂ : y₂ ∈ hX.flow.unstableSet z ∩ hX.flow.stableSet r) (hfy₂ : f y₂ = c j₂)
     (hzj₀ : f z < c j₀) (hj₂z : c j₂ < f z)
     (hj₀ : ∀ y ∈ criticalPoints 𝓘(ℝ, E) f, f y < f x → f y < c j₀)
@@ -740,7 +674,10 @@ private theorem exists_isCollar_gluedRecord_of_mem [Countable ι]
         IsCollar (Subtype.val ∘ ((↑) : U → hX.morseLatourCellBoundary c x)) ψ ∧
           ∀ q, ψ q ∈ range (Subtype.val : hX.morseLatourCellBoundary c x → _) →
             (q.2 : ℝ) = 0 := by
-  -- The point `a₁` of `a` on the level `c j₀`.
+  -- The trajectory `a` is unbroken, since `ind x = ind z + 1`, and `a₁` is its point on `c j₀`.
+  have ha : a ∉ hX.morseBrokenTrajectorySpaceBoundary c x z := by
+    rw [h.morseBrokenTrajectorySpaceBoundary_eq_empty_of_le_add_one hf hxz.le]
+    exact notMem_empty a
   have hrec := notMem_morseBrokenTrajectorySpaceBoundary.1 ha
   obtain ⟨_, -, hap⟩ := hX.mem_morseTrajectoryRecords.1 hrec
   obtain ⟨hfa₁, -⟩ := hap ⟨j₀, hzj₀, j₀.property⟩
@@ -794,22 +731,22 @@ private theorem exists_levels {x z r : criticalPoints 𝓘(ℝ, E) f} {y : M}
 
 include h hf in
 /-- **The boundary of an index-two Latour cell is locally collared along the faces of index-one
-critical points.** Let `x` be a critical point of index `2` and `z` one of index `1`, `a` an
-unbroken trajectory from `x` to `z`, and `b` an unbroken half-trajectory leaving `z` that does not
-stay at `z`. The point `a ⋆ b` of the boundary `∂Ū(x)` lies in the interior of the face at `z`.
-If no level `c i` is a critical value and the levels are dense below `f x`, then the inclusion of
-the boundary is collared near `a ⋆ b`: there is an open neighbourhood `U` of `a ⋆ b` in `∂Ū(x)`
-with a collar, an open embedding `U × [0, 1) → Ū(x)` which is the inclusion at depth `0` and meets
-the boundary only at depth `0`. This is the local collar of Brown's collaring theorem
-(`TauCeti.IsLocallyCollared`) at these points. -/
+critical points.** Let `x` be a critical point of index `2` and `z` one of index `1`, `a` a
+trajectory from `x` to `z`, which is unbroken as the indices differ by one, and `b` an unbroken
+half-trajectory leaving `z` that does not stay at `z`. The point `a ⋆ b` of the boundary `∂Ū(x)`
+lies in the interior of the face at `z`. If no level `c i` is a critical value and the levels are
+dense below `f x`, then the inclusion of the boundary is collared near `a ⋆ b`: there is an open
+neighbourhood `U` of `a ⋆ b` in `∂Ū(x)` with a collar, an open embedding `U × [0, 1) → Ū(x)` which
+is the inclusion at depth `0` and meets the boundary only at depth `0`. This is the local collar of
+Brown's collaring theorem (`TauCeti.IsLocallyCollared`) at these points. -/
 theorem
     exists_isCollar_morseLatourCellComp_of_manifoldMorseIndex_eq_two_of_manifoldMorseIndex_eq_one
     [Countable ι]
     (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x) {x z : criticalPoints 𝓘(ℝ, E) f}
     (hx : manifoldMorseIndex 𝓘(ℝ, E) f x = 2) (hz : manifoldMorseIndex 𝓘(ℝ, E) f z = 1)
     (hdense : ∀ y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
-    {a : hX.morseBrokenTrajectorySpace c x z} (ha : a ∉ hX.morseBrokenTrajectorySpaceBoundary c x z)
-    {b : hX.morseLatourCell c z} (hb : b ∉ hX.morseLatourCellBoundary c z)
+    (a : hX.morseBrokenTrajectorySpace c x z) {b : hX.morseLatourCell c z}
+    (hb : b ∉ hX.morseLatourCellBoundary c z)
     (hbz : (b : M × (c ⁻¹' Iio (f z) → M)).1 ≠ z) :
     ∃ U : Set (hX.morseLatourCellBoundary c x), IsOpen U ∧
       ⟨hX.morseLatourCellComp hc x z (a, b),
@@ -838,7 +775,7 @@ theorem
     ((hX.apply_eq_upperLevelPoint_of_notMem_morseLatourCellBoundary hb _).trans
       (hX.upperLevelPoint_of_lt hyj₂))
   obtain ⟨U, hU, hβU, ψ, hψ, hψB⟩ := h.exists_isCollar_gluedRecord_of_mem hf hc (r := r')
-    (by omega) (by omega) hr'ind ha hy₂ hfy₂ hzj₀ hj₂z
+    (by omega) (by omega) hr'ind a hy₂ hfy₂ hzj₀ hj₂z
     hj₀ hj₂ (hdense z) (v₀ := f y) ⟨hfy.1, hyj₂⟩
   -- The glued point of depth `0` on the level of `y` is `a ⋆ b`.
   have hβ : (⟨hX.morseLatourCellComp hc x z (a, hX.gluedBase hy₂.1 (f y)),
