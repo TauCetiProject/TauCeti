@@ -45,8 +45,10 @@ For a function on `AddCircle T`, the Fourier coefficients are those of its lift 
 interval (`TauCeti.fourierCoeff_eq_fourierCoeffOn`). On such an interval, each derivative of a
 `C^k` periodic function multiplies its coefficients by `2πin / T`
 (`TauCeti.fourierCoeffOn_iteratedDeriv`), since periodicity kills the boundary term of the
-integration by parts. The same holds for a function on the circle with values in any complete
-normed complex space and a continuous derivative (`TauCeti.fourierCoeff_of_hasDerivAt`).
+integration by parts; for the period `2π` the factor is `i n`
+(`TauCeti.fourierCoeffOn_iteratedDeriv_two_pi`). The rule holds also for a function on the circle
+with values in any complete normed complex space and a continuous derivative
+(`TauCeti.fourierCoeff_of_hasDerivAt`).
 
 On the unit circle of `ℂ`, a function `φ : ℂ → E` with values in a complex normed space,
 restricted to the circle and read on `AddCircle (2 * π)`, has the Fourier coefficients of
@@ -321,6 +323,21 @@ theorem fourierCoeffOn_iteratedDeriv {f : ℝ → ℂ} {k : ℕ} (hf : ContDiff 
     push_cast
     field_simp
     ring
+
+/-- For a `2π`-periodic `f` of class `C^k`, the Fourier coefficients on `[0, 2π]` of the `k`-th
+derivative are `(i n) ^ k` times those of `f`: the case `T = 2π`, `a = 0` of
+`TauCeti.fourierCoeffOn_iteratedDeriv`. -/
+theorem fourierCoeffOn_iteratedDeriv_two_pi {f : ℝ → ℂ} {k : ℕ} (hf : ContDiff ℝ k f)
+    (hper : Function.Periodic f (2 * π)) (n : ℤ) :
+    AddCircle.fourierCoeffOn Real.two_pi_pos (iteratedDeriv k f) n =
+      (I * n) ^ k * AddCircle.fourierCoeffOn Real.two_pi_pos f n := by
+  have : Fact (0 < 2 * π) := ⟨Real.two_pi_pos⟩
+  have h := fourierCoeffOn_iteratedDeriv hf hper 0 n le_rfl
+  simp only [zero_add] at h
+  rw [h]
+  congr 2
+  push_cast
+  field_simp
 
 /-- Differentiating a function on `AddCircle T` multiplies its Fourier coefficients by
 `2πin / T`, for functions with values in any complete normed complex space: if the lift of `f` to
