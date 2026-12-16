@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.ProgressionPowers.SignedFactorization
 import Mathlib.Algebra.BigOperators.Associated
-import Mathlib.Data.Finset.Fin
 import TauCeti.Data.Nat.Factorial.BigOperators
 
 /-!
@@ -52,6 +51,15 @@ def leastMaxValuationIndex (A : ℕ → ℕ) (J : Finset ℕ) (p : ℕ) : ℕ :=
   else 0
 
 variable {A : ℕ → ℕ} {J : Finset ℕ} {i k p : ℕ}
+
+/-- Compute the selected index as the minimum of the valuation maximizers, or zero on ∅. -/
+theorem leastMaxValuationIndex_def :
+    leastMaxValuationIndex A J p =
+      if hJ : J.Nonempty then
+        (J.filter fun i ↦ ∀ j ∈ J, padicValNat p (A j) ≤ padicValNat p (A i)).min'
+          (filter_nonempty_iff.mpr (J.exists_max_image (fun j ↦ padicValNat p (A j)) hJ))
+      else 0 :=
+  (rfl)
 
 @[simp] theorem leastMaxValuationIndex_empty (A : ℕ → ℕ) (p : ℕ) :
     leastMaxValuationIndex A ∅ p = 0 := by
@@ -202,12 +210,9 @@ theorem IsSignedFactorization.exists_subset_card_eq_prod_dvd_factorial
   obtain ⟨S, hS, hcard, hprod⟩ := ProgressionPowers.exists_subset_card_eq_prod_dvd_factorial
     (A := C) h hT (fun _ _ ↦ Nat.smoothPart_mem_smoothNumbers ..)
     (fun _ _ ↦ Nat.smoothPart_dvd ..)
-  have hlt : ∀ i ∈ S, i < k := fun _ hi ↦ mem_range.mp (hT (hS hi))
-  refine ⟨S.attachFin hlt, ?_, by simpa using hcard, ?_⟩
-  · rw [← map_subset_map (f := Fin.valEmbedding), map_valEmbedding_attachFin]
-    exact hS
-  · rw [← map_valEmbedding_attachFin hlt, prod_map] at hprod
-    simpa only [hf.coeff_eq_smoothPart, C, Fin.valEmbedding_apply] using hprod
+  obtain ⟨U, hU, rfl⟩ := Finset.subset_map_iff.mp hS
+  refine ⟨U, hU, by simpa only [card_map] using hcard, ?_⟩
+  simpa only [prod_map, hf.coeff_eq_smoothPart, C, Fin.valEmbedding_apply] using hprod
 
 /-! ### Examples -/
 
