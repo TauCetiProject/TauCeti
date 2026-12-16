@@ -42,7 +42,8 @@ Choose an orientation `(x, y)` of each edge `e` and put `aₑ = eₓ - e_y` and 
 `rₑ` is `aₑ` when `s e = 1` and `bₑ` when `s e = -1`, then `rₑ rₑᵀ` is respectively the edge
 Laplacian `Sym2.edgeLapMatrix` or the signless edge Laplacian `Sym2.edgeSignlessLapMatrix` of
 `e`. It has `1` at `(x, x)` and `(y, y)` and `-s e` at `(x, y)` and `(y, x)`, so
-`Σₑ rₑ rₑᵀ = Deg - A_s` with `Deg` the degree matrix, and `A_s = -(-Deg + Σₑ rₑ rₑᵀ)`.
+`Σₑ rₑ rₑᵀ = Deg - A_s` with `Deg` the degree matrix
+(`SimpleGraph.degMatrix_sub_signedAdjMatrix_eq_sum`), and `A_s = -(-Deg + Σₑ rₑ rₑᵀ)`.
 Identifying a signing with the set of edges signed `1`, the expected characteristic polynomial is
 therefore an expected characteristic polynomial of independent rank-one updates of the symmetric
 matrix `-Deg`, which is real-rooted by `Matrix.IsSymm.splits_sum_prod_charpoly`.
@@ -61,42 +62,6 @@ open Finset Matrix Polynomial
 namespace SimpleGraph
 
 variable {V : Type*} [DecidableEq V] {G : SimpleGraph V} [Fintype V] [DecidableRel G.Adj]
-
-/-- The signed Laplacian `Deg - A_s` is the sum over the edges `e` of the edge Laplacian of `e`
-where `s e = 1` and of the signless edge Laplacian of `e` where `s e = -1`. -/
-private theorem sum_edgeLapMatrix_signed (s : G.edgeSet → ℤˣ) :
-    ∑ e : G.edgeSet, (if s e = 1 then (e : Sym2 V).edgeLapMatrix ℝ
-      else (e : Sym2 V).edgeSignlessLapMatrix ℝ) =
-      G.degMatrix ℝ - (G.signedAdjMatrix s).map (Int.castRingHom ℝ) := by
-  ext i j
-  have hent (e : G.edgeSet) :
-      (if s e = 1 then (e : Sym2 V).edgeLapMatrix ℝ else (e : Sym2 V).edgeSignlessLapMatrix ℝ) i j =
-        if i ∈ (e : Sym2 V) ∧ j ∈ (e : Sym2 V) then (if i = j then 1 else -(s e : ℝ)) else 0 := by
-    have he := G.not_isDiag_of_mem_edgeSet e.property
-    rcases Int.units_eq_one_or (s e) with h | h
-    · simp only [h, ↓reduceIte, Sym2.edgeLapMatrix_apply, he, not_false_eq_true, true_and,
-        Units.val_one, Int.cast_one]
-      -- The edge Laplacian decides its entries classically.
-      convert rfl
-    · simp [h, he]
-  simp only [Matrix.sum_apply, hent, Matrix.sub_apply, map_apply, degMatrix, diagonal_apply]
-  rcases eq_or_ne i j with rfl | hij
-  · rw [signedAdjMatrix_apply_self]
-    simp only [and_self, ↓reduceIte, map_zero, sub_zero]
-    rw [sum_boole, ← G.card_incidenceSet_eq_degree i, ← Fintype.card_subtype]
-    exact congrArg _ <| Fintype.card_congr <|
-      (Equiv.subtypeEquivRight fun _ ↦ G.edge_mem_incidenceSet_iff.symm).trans
-        (Equiv.subtypeSubtypeEquivSubtype (G.incidenceSet_subset i ·))
-  · simp only [hij, ↓reduceIte, zero_sub, Sym2.mem_and_mem_iff hij]
-    by_cases hadj : G.Adj i j
-    · rw [signedAdjMatrix_apply_of_adj s hadj]
-      rw [Fintype.sum_eq_single ⟨s(i, j), G.mem_edgeSet.2 hadj⟩]
-      · simp
-      · intro e he
-        rw [ite_eq_right fun h ↦ he (Subtype.ext h)]
-    · rw [signedAdjMatrix_apply_of_not_adj s hadj, map_zero, neg_zero]
-      refine Fintype.sum_eq_zero _ fun e ↦ ite_eq_right fun h ↦ hadj ?_
-      exact G.mem_edgeSet.1 (h ▸ e.property)
 
 /-- **The expected characteristic polynomial of a random signing is real-rooted.** For
 probabilities `p e ∈ [0, 1]` on the edges of a finite simple graph `G`, the weighted sum
@@ -144,7 +109,7 @@ theorem splits_sum_prod_charpoly_signedAdjMatrix (p : G.edgeSet → ℝ)
           (Pi.single (e : Sym2 V).out.1 1 + Pi.single (e : Sym2 V).out.2 1)
           (Pi.single (e : Sym2 V).out.1 1 + Pi.single (e : Sym2 V).out.2 1) =
           G.degMatrix ℝ - (G.signedAdjMatrix (toSigning S)).map (Int.castRingHom ℝ) := by
-      rw [← sum_edgeLapMatrix_signed, ← sum_add_sum_compl S]
+      rw [degMatrix_sub_signedAdjMatrix_eq_sum, ← sum_add_sum_compl S]
       congr 1 <;> refine sum_congr rfl fun e he ↦ ?_
       · rw [ite_eq_left ((htoSigning S e).2 he), ← Sym2.edgeLapMatrix_mk, Sym2.mk_fst_out_snd_out]
       · rw [ite_eq_right (by rwa [htoSigning, ← mem_compl]),
