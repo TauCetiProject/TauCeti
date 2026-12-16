@@ -88,36 +88,16 @@ end PicardLattice
 
 section CarrierHelpers
 
-private noncomputable def rankOneCarrierEquiv (a : ℤ) : ℤ ≃ₗ[ℤ] IntegralLattice.rankOne a where
-  toFun z := ⟨(z : ℚ), (IntegralLattice.mem_rankOne_carrier_iff a _).mpr ⟨z, rfl⟩⟩
-  map_add' _ _ := Subtype.ext (by simp); map_smul' _ _ := Subtype.ext (by simp)
-  invFun x := ((IntegralLattice.mem_rankOne_carrier_iff a x.val).mp x.property).choose
-  left_inv z := Int.cast_injective (((IntegralLattice.mem_rankOne_carrier_iff a (z : ℚ)).mp
-    ((IntegralLattice.mem_rankOne_carrier_iff a _).mpr ⟨z, rfl⟩)).choose_spec)
-  right_inv x := Subtype.ext
-    (((IntegralLattice.mem_rankOne_carrier_iff a x.val).mp x.property).choose_spec)
+private noncomputable def rankOneCarrierEquiv (a : ℤ) : ℤ ≃ₗ[ℤ] IntegralLattice.rankOne a :=
+  (LinearEquiv.ofInjective (Algebra.linearMap ℤ ℚ) (FaithfulSMul.algebraMap_injective ℤ ℚ)).trans <|
+    LinearEquiv.ofEq _ (IntegralLattice.rankOne a).carrier <| by
+      ext x
+      simp [IntegralLattice.mem_rankOne_carrier_iff]
 
 private theorem integralForm_rankOneCarrierEquiv (a x y : ℤ) :
     (IntegralLattice.rankOne a).integralForm
       (rankOneCarrierEquiv a x) (rankOneCarrierEquiv a y) = a * x * y :=
   IntegralLattice.integralForm_rankOne_eq _ _ rfl rfl
-
-private noncomputable def negUnitLatticeCarrierEquiv (n : ℕ) :
-    (Fin n → ℤ) ≃ₗ[ℤ] ↥(-IntegralLattice.unitLattice (Fin n)) :=
-  (IntegralLattice.unitLatticeBasis (Fin n)).equivFun.symm
-
-private theorem integralForm_neg_unitLatticeBasis {n : ℕ} (f g : Fin n → ℤ) :
-    (-IntegralLattice.unitLattice (Fin n)).integralForm
-        (negUnitLatticeCarrierEquiv n f) (negUnitLatticeCarrierEquiv n g) = -∑ i, f i * g i := by
-  have hcoe (c : Fin n → ℤ) : (negUnitLatticeCarrierEquiv n c : Fin n → ℚ) =
-      fun i ↦ (c i : ℚ) := funext fun i ↦ by
-    simp [negUnitLatticeCarrierEquiv, Module.Basis.equivFun_symm_apply,
-      IntegralLattice.coe_unitLatticeBasis_apply, Pi.basisFun_apply, Pi.single_apply]
-  rw [IntegralLattice.integralForm_neg_apply]
-  apply Int.cast_injective (α := ℚ)
-  rw [Int.cast_neg, IntegralLattice.integralForm_cast, IntegralLattice.unitLattice_form_apply,
-    hcoe, hcoe]
-  push_cast; rfl
 
 end CarrierHelpers
 
@@ -131,7 +111,7 @@ theorem smoothOfRelativeDimension_proj_of_finrank_eq_succ {d : ℕ}
     haveI : Module.Finite k V := Module.finite_of_finrank_eq_succ hV
     SmoothOfRelativeDimension d (Proj (homogeneousSubmodule k V) ↘ Spec (.of k)) := by
   have : Module.Finite k V := Module.finite_of_finrank_eq_succ hV
-  let b : Module.Basis (Fin (d + 1)) k V := (Module.finBasis k V).reindex (finCongr hV)
+  let b : Module.Basis (Fin (d + 1)) k V := Module.finBasisOfFinrankEq k V hV
   rw [over_eq_projToSpec]; simpa using smoothOfRelativeDimension_projToSpec k b
 
 /-- **Self-intersection of the canonical class on `ℙ²`.** `K_{ℙ²}² = 9`. -/
@@ -142,7 +122,7 @@ theorem classIntersectionNumber_canonicalBundle_projectivePlane (hV : Module.fin
       (LineBundleClass.mk ((Proj (homogeneousSubmodule k V)).canonicalBundle k 2))
       (LineBundleClass.mk ((Proj (homogeneousSubmodule k V)).canonicalBundle k 2)) = 9 := by
   have : Module.Finite k V := Module.finite_of_finrank_eq_succ hV
-  let b : Module.Basis (Fin 3) k V := (Module.finBasis k V).reindex (finCongr hV)
+  let b : Module.Basis (Fin 3) k V := Module.finBasisOfFinrankEq k V hV
   have := smoothOfRelativeDimension_proj_of_finrank_eq_succ (k := k) (d := 2) hV
   have hinv := ((Proj (homogeneousSubmodule k V)).canonicalBundle k 2).property
   rw [Scheme.canonicalBundle_obj] at hinv
@@ -294,10 +274,21 @@ noncomputable def picardLatticeBlowupTowerRationalIsometry
   obtain ⟨_, _, _, _, _⟩ := towerFacts (k := k) hT
   haveI := moduleFree_picard_of_isRegularPointTower hT
   haveI := moduleFinite_picard_of_isRegularPointTower hT
+  let eU : (Fin n → ℤ) ≃ₗ[ℤ] ↥(-IntegralLattice.unitLattice (Fin n)) :=
+    (IntegralLattice.ofGramMatrixBasisFunEquiv (ι := Fin n) 1 Matrix.isSymm_one).trans <|
+      LinearEquiv.ofEq _ (-IntegralLattice.unitLattice (Fin n)).carrier <| by
+        rw [IntegralLattice.neg_carrier, IntegralLattice.unitLattice_carrier_eq_span_basisFun,
+          IntegralLattice.ofGramMatrix_carrier]
+  have hU (f g : Fin n → ℤ) :
+      (-IntegralLattice.unitLattice (Fin n)).integralForm (eU f) (eU g) = -∑ i, f i * g i := by
+    rw [IntegralLattice.integralForm_neg_apply]
+    apply Int.cast_injective (α := ℚ)
+    rw [Int.cast_neg, IntegralLattice.integralForm_cast, IntegralLattice.unitLattice_form_apply]
+    simp [eU]
   let eL : picardLattice k hdimY ≃ₗ[ℤ]
       ((picardLattice k hdimX).orthogonalSum (-IntegralLattice.unitLattice (Fin n))) :=
     (picardLatticeCarrierEquiv k hdimY).symm.trans (hT.picardEquiv.symm.toIntLinearEquiv.trans
-      (((picardLatticeCarrierEquiv k hdimX).prodCongr (negUnitLatticeCarrierEquiv n)).trans
+      (((picardLatticeCarrierEquiv k hdimX).prodCongr eU).trans
         (IntegralLattice.orthogonalSumCarrierEquiv _ _).symm))
   refine IntegralLattice.Isometry.ofCarrierEquiv eL fun x y ↦ ?_
   obtain ⟨u, rfl⟩ := (picardLatticeCarrierEquiv k hdimY).surjective x
@@ -308,7 +299,7 @@ noncomputable def picardLatticeBlowupTowerRationalIsometry
     AddEquiv.coe_toIntLinearEquiv, AddEquiv.symm_apply_apply, LinearEquiv.prodCongr_apply,
     IntegralLattice.orthogonalSumFst_apply, IntegralLattice.orthogonalSumSnd_apply,
     LinearEquiv.apply_symm_apply, integralForm_picardLatticeCarrierEquiv,
-    integralForm_neg_unitLatticeBasis, hT.classIntersectionNumber_picardEquiv k, hdeg, Nat.cast_one,
+    hU, hT.classIntersectionNumber_picardEquiv k, hdeg, Nat.cast_one,
     mul_one, sub_eq_add_neg]
 
 /-- A rational-centre regular point blow-up tower preserves unimodularity of `picardLattice`. -/

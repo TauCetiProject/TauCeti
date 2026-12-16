@@ -87,16 +87,16 @@ theorem exceptionalClass_snoc_last (T : BlowupTower X n Y) (I : Y.IdealSheafData
 def picardHom {n : ℕ} {Y : Scheme.{u}} (T : BlowupTower X n Y) :
     Additive (LineBundleClass X) × (Fin n → ℤ) →+ Additive (LineBundleClass Y) :=
   (MonoidHom.toAdditive (LineBundleClass.pullbackHom T.toBase)).coprod
-    (AddMonoidHom.mk' (fun c : Fin n → ℤ ↦ Additive.ofMul (∏ i, T.exceptionalClass i ^ c i))
-      fun c d ↦ Additive.toMul.injective (by simp [zpow_add, Finset.prod_mul_distrib]))
+    (Fintype.linearCombination ℤ (fun i ↦ Additive.ofMul (T.exceptionalClass i))).toAddMonoidHom
 
 @[simp]
 theorem picardHom_apply_toMul (T : BlowupTower X n Y)
     (a : Additive (LineBundleClass X) × (Fin n → ℤ)) :
     (T.picardHom a).toMul =
       LineBundleClass.pullback T.toBase a.1.toMul * ∏ i, T.exceptionalClass i ^ a.2 i := by
-  simp only [picardHom, AddMonoidHom.coprod_apply, AddMonoidHom.mk'_apply,
-    MonoidHom.toAdditive_apply_apply, LineBundleClass.pullbackHom_apply, toMul_add, toMul_ofMul]
+  simp only [picardHom, AddMonoidHom.coprod_apply, LinearMap.toAddMonoidHom_coe,
+    Fintype.linearCombination_apply, MonoidHom.toAdditive_apply_apply,
+    LineBundleClass.pullbackHom_apply, toMul_add, toMul_sum, toMul_zsmul, toMul_ofMul]
 
 @[simp]
 theorem picardHom_nil (a : Additive (LineBundleClass X) × (Fin 0 → ℤ)) :
@@ -175,32 +175,26 @@ theorem centreResidueDegree_eq_one_of_isAlgClosed (k : Type u) [Field k] [IsAlgC
       exact (T.toBase ≫ X ↘ Spec (.of k)).residueDegree_eq_one_of_isClosed hp
     · rw [centreResidueDegree_snoc_castSucc k hT hp hreg hdim j]; exact ih j
 
-private def prodSnocEquiv (A : Type*) (n : ℕ) :
-    A × (Fin (n + 1) → ℤ) ≃ (A × (Fin n → ℤ)) × ℤ where
-  toFun x := ((x.1, x.2 ∘ Fin.castSucc), x.2 (Fin.last n))
-  invFun y := (y.1.1, Fin.snoc y.1.2 y.2)
-  left_inv x := Prod.ext rfl <| funext fun i ↦ by
-    dsimp only; exact Fin.lastCases (Fin.snoc_last _ _) (fun j ↦ Fin.snoc_castSucc _ _ j) i
-  right_inv y := by
-    dsimp only
-    exact Prod.ext (Prod.ext rfl (funext fun i ↦ by
-      simpa only [Function.comp_apply] using Fin.snoc_castSucc _ _ i)) (by simp)
-
 private theorem bijective_picardHom_snoc_of_ker [IsIntegral Y] [IsNoetherian Y] [IsRegular Y]
     (T : BlowupTower X n Y) (ih : Function.Bijective T.picardHom) {p : Y}
     (hp : IsClosed ({p} : Set Y)) (hdim : ringKrullDim (Y.presheaf.stalk p) = 2)
     (I : Y.IdealSheafData) (hI : (Y.fromSpecResidueField p).ker = I) :
     Function.Bijective (T.snoc I).picardHom := by
   subst hI
+  let e : Additive (LineBundleClass X) × (Fin (n + 1) → ℤ) ≃
+      (Additive (LineBundleClass X) × (Fin n → ℤ)) × ℤ :=
+    ((Equiv.refl _).prodCongr
+      ((Fin.snocEquiv (fun _ : Fin (n + 1) ↦ ℤ)).symm.trans (Equiv.prodComm _ _))).trans
+      (Equiv.prodAssoc _ _ _).symm
   have hcomp : ⇑(T.snoc (Y.fromSpecResidueField p).ker).picardHom =
-      ⇑(Y.picardPointBlowupEquiv hp hdim) ∘ Prod.map T.picardHom id ∘ prodSnocEquiv _ n := by
+      ⇑(Y.picardPointBlowupEquiv hp hdim) ∘ Prod.map T.picardHom id ∘ e := by
     ext ⟨a, c⟩; apply Additive.toMul.injective
     rw [picardHom_snoc_toMul, Function.comp_apply, Function.comp_apply, Prod.map_apply, id_eq,
       Scheme.picardPointBlowupEquiv_apply_toMul]
     rfl
   rw [hcomp]
   exact (Y.picardPointBlowupEquiv hp hdim).bijective.comp
-    ((ih.prodMap Function.bijective_id).comp (prodSnocEquiv _ n).bijective)
+    ((ih.prodMap Function.bijective_id).comp e.bijective)
 
 /-- **Picard group decomposition for a regular point tower.** On a Noetherian regular integral
 scheme `X`, `T.picardHom : Pic(X) × ℤⁿ →+ Pic(Y)` is bijective. -/
