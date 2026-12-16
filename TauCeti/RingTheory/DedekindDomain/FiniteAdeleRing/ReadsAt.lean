@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Decomposition
-public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.MulIndicator
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Haar
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.SchwartzBruhat.Basic
 import TauCeti.MeasureTheory.Group.MapRestrict
@@ -164,13 +163,21 @@ theorem isOpen : IsOpen (O : Set F) := by
   exact (isOpen_integralAdeles R K).preimage (continuous_const.mul h.continuous_lift)
 
 include h in
+/-- Applying the section `σ` to the coordinates of `π ∘ x` gives the projection `e_A x` of `x`
+onto `A`. -/
+theorem lift_comp_comp {ι : Type*} (x : ι → FiniteAdeleRing R K) :
+    h.lift ∘ (π ∘ x) = projectPlaces A x :=
+  funext fun i ↦ by
+    rw [Function.comp_apply, Function.comp_apply, h.lift_apply_map, projectPlaces_eq_smul,
+      Pi.smul_apply, smul_eq_mul]
+
+include h in
 /-- Applying `π` to the coordinates of the projection onto `A` of a vector `x` gives the same
 as applying it to the coordinates of `x`. -/
 theorem comp_projectPlaces {ι : Type*} (x : ι → FiniteAdeleRing R K) :
-    π ∘ projectPlaces A x = π ∘ x :=
-  funext fun i ↦ by
-    rw [Function.comp_apply, projectPlaces_eq_smul, Pi.smul_apply, smul_eq_mul, ← h.lift_apply_map,
-      h.apply_lift, Function.comp_apply]
+    π ∘ projectPlaces A x = π ∘ x := by
+  rw [← h.lift_comp_comp]
+  exact funext fun i ↦ h.apply_lift (π (x i))
 
 include h in
 /-- **Functions read through `π` are Schwartz–Bruhat above `A`.** If `Φ` on `F^ι` is locally
@@ -179,15 +186,11 @@ theorem isSchwartzBruhatAbove_comp {ι : Type*} {Φ : (ι → F) → ℂ} (hΦ :
     (hΦ_supp : HasCompactSupport Φ) :
     IsSchwartzBruhatAbove A fun x : ι → FiniteAdeleRing R K ↦ Φ (π ∘ x) := by
   -- The projected support lies in the image of `tsupport Φ` under the section, coordinatewise.
-  refine isSchwartzBruhatAbove_iff.2 ⟨hΦ.comp_continuous
-      (continuous_pi fun i ↦ h.continuous.comp (continuous_apply i)),
+  refine isSchwartzBruhatAbove_iff.2 ⟨hΦ.comp_continuous (Pi.continuous_postcomp h.continuous),
     fun x ↦ by rw [h.comp_projectPlaces], (fun y ↦ h.lift ∘ y) '' tsupport Φ,
-    hΦ_supp.isCompact.image (continuous_pi fun i ↦ h.continuous_lift.comp (continuous_apply i)),
-    ?_⟩
+    hΦ_supp.isCompact.image (Pi.continuous_postcomp h.continuous_lift), ?_⟩
   rintro _ ⟨x, hx, rfl⟩
-  refine ⟨π ∘ x, subset_tsupport _ hx, funext fun i ↦ ?_⟩
-  simp only [Function.comp_apply, projectPlaces_eq_smul, Pi.smul_apply, smul_eq_mul,
-    h.lift_apply_map]
+  exact ⟨π ∘ x, subset_tsupport _ hx, h.lift_comp_comp x⟩
 
 open MeasureTheory in
 include h in
@@ -196,30 +199,40 @@ include h in
 mass one, restricted to the vectors integral at every place outside `A`, to the product measure
 `μ^p` on `F^p`. -/
 theorem measurePreserving_comp [Countable (HeightOneSpectrum R)]
-    [∀ v : HeightOneSpectrum R, Finite (R ⧸ v.asIdeal)] [MeasurableSpace F]
-    [BorelSpace F] [MeasurableAdd₂ F] [MeasurableNeg F] {p : Type*} [Fintype p] (μ : Measure F)
-    [μ.IsAddLeftInvariant] [SigmaFinite μ] (hμ : μ O = 1) :
+    [∀ v : HeightOneSpectrum R, Finite (R ⧸ v.asIdeal)] [MeasurableSpace F] [BorelSpace F]
+    {p : Type*} [Fintype p] (μ : Measure F) [μ.IsAddLeftInvariant] [SigmaFinite μ]
+    (hμ : μ O = 1) :
     MeasurePreserving (fun b : p → FiniteAdeleRing R K ↦ π ∘ b)
       ((finiteVectorMeasure R K p).restrict
         (integralBox (K := K) (ι := p) Aᶜ : Set (p → FiniteAdeleRing R K)))
       (Measure.pi fun _ : p ↦ μ) := by
+  -- Addition and negation on `F` are measurable, being read through `π` and `σ` from `𝔸_f`.
+  have hπ_meas : Measurable π := h.continuous.measurable
+  have hσ_meas : Measurable h.lift := h.continuous_lift.measurable
+  have : MeasurableAdd₂ F := ⟨by
+    have h_add : (fun q : F × F ↦ q.1 + q.2) = fun q ↦ π (h.lift q.1 + h.lift q.2) :=
+      funext fun q ↦ by rw [map_add, h.apply_lift, h.apply_lift]
+    rw [h_add]
+    exact hπ_meas.comp ((hσ_meas.comp measurable_fst).add (hσ_meas.comp measurable_snd))⟩
+  have : MeasurableNeg F := ⟨by
+    have h_neg : (Neg.neg : F → F) = fun y ↦ π (-h.lift y) :=
+      funext fun y ↦ by rw [map_neg, h.apply_lift]
+    rw [h_neg]
+    exact hπ_meas.comp hσ_meas.neg⟩
   have h_meas : Measurable fun b : p → FiniteAdeleRing R K ↦ π ∘ b :=
-    Measurable.of_eval fun i ↦ h.continuous.measurable.comp (measurable_pi_apply i)
+    Measurable.of_eval fun i ↦ hπ_meas.comp (measurable_pi_apply i)
   refine ⟨h_meas, ?_⟩
-  -- Translations by the lifts `σ ∘ z` preserve the box, so
-  -- `measure_smul_map_restrict_eq_smul_of_isNegInvariant` applies; the preimage of `O ^ p` in the
-  -- box is `Ô ^ p`, and both have mass one.
+  -- Translations by the lifts `e_A (σ ∘ z)` preserve the box, so
+  -- `measure_smul_map_restrict_eq_smul_of_isAddLeftInvariant` applies; the preimage of `O ^ p` in
+  -- the box is `Ô ^ p`, and both have mass one.
   have h_lift : (π.toAddMonoidHom.compLeft p).HasAddStableLifts
       (integralBox (K := K) (ι := p) Aᶜ : Set (p → FiniteAdeleRing R K)) := by
     refine AddMonoidHom.hasAddStableLifts_iff.2 fun z ↦ ?_
-    have h_mem : h.lift ∘ z ∈ integralBox (K := K) (ι := p) Aᶜ := by
-      have h_proj : projectPlaces A (h.lift ∘ z) = h.lift ∘ z :=
-        funext fun i ↦ by
-          rw [projectPlaces_eq_smul, Pi.smul_apply, smul_eq_mul, Function.comp_apply,
-            ← h.lift_apply_map, h.apply_lift]
-      rw [← h_proj]
-      exact projectPlaces_mem_integralBox_compl A _
-    refine ⟨h.lift ∘ z, funext fun i ↦ h.apply_lift (z i), fun x ↦ ?_, fun x ↦ ?_⟩
+    have h_mem := projectPlaces_mem_integralBox_compl (K := K) A (h.lift ∘ z)
+    refine ⟨projectPlaces A (h.lift ∘ z), ?_, fun x ↦ ?_, fun x ↦ ?_⟩
+    · change π ∘ projectPlaces A (h.lift ∘ z) = z
+      rw [h.comp_projectPlaces]
+      exact funext fun i ↦ h.apply_lift (z i)
     · exact (integralBox (K := K) (ι := p) Aᶜ).toAddSubgroup.add_mem_cancel_left h_mem
     · exact (integralBox (K := K) (ι := p) Aᶜ).toAddSubgroup.add_mem_cancel_right h_mem
   have h_box : (π.toAddMonoidHom.compLeft p) ⁻¹' Set.univ.pi (fun _ ↦ (O : Set F)) =
@@ -229,13 +242,10 @@ theorem measurePreserving_comp [Countable (HeightOneSpectrum R)]
   have h_pre : (π.toAddMonoidHom.compLeft p) ⁻¹' Set.univ.pi (fun _ ↦ (O : Set F)) ∩
       (integralBox (K := K) (ι := p) Aᶜ : Set (p → FiniteAdeleRing R K)) =
         Set.univ.pi fun _ ↦ (integralAdeles R K : Set (FiniteAdeleRing R K)) := by
-    rw [h_box, coe_integralBox_inter_coe_integralBox_compl]
-    ext b
-    simp
-  have h_eq := Measure.measure_smul_map_restrict_eq_smul_of_isNegInvariant
-    (finiteVectorMeasure R K p) (Measure.pi fun _ : p ↦ μ) h_meas
-    (integralBox (K := K) (ι := p) Aᶜ).isOpen.measurableSet
-    (fun x ↦ neg_mem_iff) h_lift (MeasurableSet.univ_pi fun _ ↦ h.isOpen.measurableSet)
+    rw [h_box, coe_integralBox_inter_coe_integralBox_compl, coe_piIntegralAdeles]
+  have h_eq := Measure.measure_smul_map_restrict_eq_smul_of_isAddLeftInvariant
+    (finiteVectorMeasure R K p) (Measure.pi fun _ : p ↦ μ) h_meas h_lift
+    (MeasurableSet.univ_pi fun _ ↦ h.isOpen.measurableSet)
   rwa [h_pre, finiteVectorMeasure_integral, Measure.pi_pi, Finset.prod_eq_one fun _ _ ↦ hμ,
     one_smul, one_smul] at h_eq
 
