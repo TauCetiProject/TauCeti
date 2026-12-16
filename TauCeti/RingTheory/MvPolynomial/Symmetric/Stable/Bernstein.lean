@@ -254,6 +254,7 @@ theorem bernstein_apply_eq_sum (m : ℤ) {x : SymmetricFunction R} {N : ℕ}
 
 /-- **Bernstein's operator adds a row to a Jacobi--Trudi determinant**: for an integer sequence
 `α = (α₀, …, α_(l-1))`, `B_m s_α = s_(m, α₀, …, α_(l-1))`. -/
+@[simp]
 theorem bernstein_schurInt (m : ℤ) {l : ℕ} (α : Fin l → ℤ) :
     bernstein R m (schurInt R α) = schurInt R (Fin.cons m α) := by
   rw [bernstein_apply_eq_sum m (N := l + 1) fun i hi => by
