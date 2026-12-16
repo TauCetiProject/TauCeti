@@ -72,35 +72,34 @@ universe w u v
 
 namespace TauCeti.AlexanderSpanier
 
-variable {R : Type w} [CommRing R] {Λ : Type v} [Ring Λ] [Algebra R Λ]
-
 /-! ### Spaces fibre homotopy equivalent to a cube product -/
 
 section FiberHomotopyEquiv
 
+variable {R : Type w} [Ring R] {M : Type v} [AddCommGroup M] [Module R M]
 variable {Y : Type u} [TopologicalSpace Y] [CompactSpace Y] {E : Type u} [TopologicalSpace E]
   [CompactSpace E] {N : Type} {p : C(E, Y × (N → I))}
 
-variable (R Λ) in
+variable (R M) in
 /-- **A space fibre homotopy equivalent to `Y × [0, 1]^N` has the cohomology of `Y`.** Let
 `p : E → Y × [0, 1]^N` be a map between compact spaces which is fibre homotopy equivalent over
 `Y × [0, 1]^N` to the identity. Then pullback along `pr₁ ∘ p : E → Y` is bijective,
-`Hʲ(Y; Λ) ≅ Hʲ(E; Λ)`, in every degree `j`: `p` is a homotopy equivalence, and so is the
+`Hʲ(Y; M) ≅ Hʲ(E; M)`, in every degree `j`: `p` is a homotopy equivalence, and so is the
 projection `Y × [0, 1]^N → Y`, as the cube is contractible. -/
 theorem bijective_cohomologyMap_fst_comp_of_fiberHomotopyEquiv
     (Φ : FiberHomotopyEquiv p (ContinuousMap.id (Y × (N → I)))) (j : ℕ) :
-    Function.Bijective (cohomologyMap R Λ (ContinuousMap.fst.comp p) j).hom := by
+    Function.Bijective (cohomologyMap R M (ContinuousMap.fst.comp p) j).hom := by
   have hp : Φ.toFun = p := (ContinuousMap.id_comp _).symm.trans Φ.comp_toFun
   have hΦ : Φ.toHomotopyEquiv.toFun = p :=
     ContinuousMap.ext fun e ↦ (Φ.toHomotopyEquiv_apply e).trans (by rw [hp])
-  have hp' := ConcreteCategory.bijective_of_isIso (cohomologyIsoOfHomotopyEquiv R Λ
+  have hp' := ConcreteCategory.bijective_of_isIso (cohomologyIsoOfHomotopyEquiv R M
     Φ.toHomotopyEquiv j).hom
-  have hfst := ConcreteCategory.bijective_of_isIso (cohomologyIsoOfHomotopyEquiv R Λ
+  have hfst := ConcreteCategory.bijective_of_isIso (cohomologyIsoOfHomotopyEquiv R M
     (ContinuousMap.HomotopyEquiv.prodContractible Y (N → I)) j).hom
   rw [cohomologyIsoOfHomotopyEquiv_hom, hΦ] at hp'
   rw [cohomologyIsoOfHomotopyEquiv_hom, ContinuousMap.HomotopyEquiv.prodContractible_toFun] at hfst
   convert hp'.comp hfst using 1
-  exact funext (cohomologyMap_comp_apply (R := R) (M := Λ) ContinuousMap.fst p j)
+  exact funext (cohomologyMap_comp_apply (R := R) (M := M) ContinuousMap.fst p j)
 
 end FiberHomotopyEquiv
 
@@ -108,6 +107,7 @@ end FiberHomotopyEquiv
 
 section Cube
 
+variable {R : Type w} [CommRing R] {Λ : Type v} [Ring Λ] [Algebra R Λ]
 variable {Y : Type u} [UniformSpace Y] [CompactSpace Y]
 
 omit [CompactSpace Y] in

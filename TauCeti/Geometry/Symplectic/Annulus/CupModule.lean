@@ -175,9 +175,9 @@ theorem exists_bijective_relativeCohomologyCupRight_annulusClosingBlock {R : Typ
 deformation of the closing block `B` onto its circle of diagonal roots, pullback along the circle
 coordinate `α (x, v, u) = x` is bijective in every degree `j`:
 
-`Hʲ(ℝ / ℤ; Λ) ≅ Hʲ(B; Λ)`, `v ↦ α^* v`. -/
+`Hʲ(ℝ / ℤ; M) ≅ Hʲ(B; M)`, `v ↦ α^* v`. -/
 theorem bijective_cohomologyMap_fst_comp_cubeLevelSetProj_annulusClosingDefect (R : Type*)
-    [CommRing R] (Λ : Type*) [Ring Λ] [Algebra R Λ]
+    [Ring R] (M : Type*) [AddCommGroup M] [Module R M]
     (hc : ∀ k < n, ContinuousOn (fun q ↦ (F k q).1) (univ ×ˢ Icc 0 1))
     (hF : ∀ k < n, ∀ x, ∀ t ∈ Icc (0 : ℝ) 1, (F k (x + 1, t)).1 = (F k (x, t)).1 + 1)
     (hx : ∀ k < n, ∀ t ∈ Icc (0 : ℝ) 1, StrictMono fun x ↦ (F k (x, t)).1)
@@ -185,11 +185,11 @@ theorem bijective_cohomologyMap_fst_comp_cubeLevelSetProj_annulusClosingDefect (
     (hN : ∀ k < n, k ∉ P → ∀ x, StrictAntiOn (fun t ↦ (F k (x, t)).1) (Icc 0 1))
     (h₀ : ∀ x, stripClosingDefect F n x 0 ≤ 0) (h₁ : ∀ x, 0 ≤ stripClosingDefect F n x 1)
     (j : ℕ) :
-    Function.Bijective (cohomologyMap R Λ
+    Function.Bijective (cohomologyMap R M
       (ContinuousMap.fst.comp (cubeLevelSetProj (annulusClosingDefect F n P))) j).hom := by
   have := isCompact_iff_compactSpace.1 <|
     isCompact_cubeLevelSet (continuous_uncurry_annulusClosingDefect (P := P) hc hF)
-  exact bijective_cohomologyMap_fst_comp_of_fiberHomotopyEquiv R Λ
+  exact bijective_cohomologyMap_fst_comp_of_fiberHomotopyEquiv R M
     (annulusClosingBlockFiberHomotopyEquiv hc hF hx hP hN h₀ h₁) j
 
 /-- **The cohomology of the closing block vanishes above degree one.** Under the hypotheses of
