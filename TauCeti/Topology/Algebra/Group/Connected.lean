@@ -11,7 +11,7 @@ public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import TauCeti.Topology.ConnectedComponents
 
 import Mathlib.Data.Fintype.Pigeonhole
-import Mathlib.Topology.Algebra.OpenSubgroup
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 
 /-!
 # Connectedness of topological groups
@@ -318,6 +318,19 @@ instance _root_.Subgroup.connectedSpace_connectedComponentOfOne :
 instance _root_.Subgroup.compactSpace_connectedComponentOfOne [CompactSpace G] :
     CompactSpace (Subgroup.connectedComponentOfOne G) :=
   isCompact_iff_compactSpace.mp isClosed_connectedComponent.isCompact
+
+/-- A locally connected group has a discrete component group. -/
+@[to_additive /-- A locally connected additive group has a discrete component group. -/]
+instance _root_.QuotientGroup.discreteTopology_connectedComponentOfOne
+    [LocallyConnectedSpace G] : DiscreteTopology (G ⧸ Subgroup.connectedComponentOfOne G) :=
+  QuotientGroup.discreteTopology isOpen_connectedComponent
+
+/-- A separable locally connected group has countably many components. -/
+@[to_additive /-- A separable locally connected additive group has countably many components. -/]
+instance _root_.Subgroup.countable_quotient_connectedComponentOfOne
+    [LocallyConnectedSpace G] [TopologicalSpace.SeparableSpace G] :
+    Countable (G ⧸ Subgroup.connectedComponentOfOne G) :=
+  QuotientGroup.countable_of_isOpen isOpen_connectedComponent
 
 /-- A compact, locally connected topological group has finitely many connected components: its
 identity component is an open subgroup. -/
