@@ -85,7 +85,7 @@ variable {ι : Type*} [Finite ι] {B : ι → Type*} [∀ i, CommRing (B i)]
 
 /-- **Flatness over a finite product of rings is checked on the factors.** A module over `∏ Bᵢ`
 is flat if each of its base changes `Bᵢ ⊗ X` to the factors is. -/
-theorem Module.Flat.of_flat_tensorProduct_pi {X : Type*} [AddCommGroup X] [Module (∀ i, B i) X]
+theorem Module.Flat.of_flat_tensorProduct_pi {X : Type*} [AddCommMonoid X] [Module (∀ i, B i) X]
     (h : letI (i : ι) : Algebra (∀ j, B j) (B i) := (Pi.evalRingHom B i).toAlgebra
       ∀ i, Module.Flat (B i) (B i ⊗[∀ j, B j] X)) :
     Module.Flat (∀ i, B i) X := by

@@ -229,8 +229,10 @@ theorem rankAtStalk_tensorObj {A : CommAlgCat.{u} R} (x : F.obj (op (op A)))
     [_root_.Module.Finite A (M.obj x)] [_root_.Module.Flat A (M.obj x)]
     [_root_.Module.Finite A (N.obj x)] [_root_.Module.Flat A (N.obj x)] :
     _root_.Module.rankAtStalk (R := A) ((M ⊗ N).obj x) =
-      _root_.Module.rankAtStalk (M.obj x) * _root_.Module.rankAtStalk (N.obj x) :=
-  _root_.Module.rankAtStalk_tensorProduct (N.obj x)
+      _root_.Module.rankAtStalk (M.obj x) * _root_.Module.rankAtStalk (N.obj x) := by
+  -- The value of `M ⊗ N` at `x` is `M.obj x ⊗[A] N.obj x` (`tensorObj_obj'`).
+  rw [tensorObj_obj']
+  exact _root_.Module.rankAtStalk_tensorProduct (N.obj x)
 
 end Closure
 

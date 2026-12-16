@@ -70,13 +70,19 @@ of `Π j, B j`, which generate its unit ideal (`Ideal.span_single_eq_top`). -/
 noncomputable def singleIndex (g : Set.range fun i : ι ↦ (Pi.single i 1 : ∀ j, B j)) : ι :=
   g.property.choose
 
+/-- The defining property of `singleIndex`: the idempotent at index `singleIndex g` is `g`. -/
+@[simp]
+theorem single_singleIndex (g : Set.range fun i : ι ↦ (Pi.single i 1 : ∀ j, B j)) :
+    (Pi.single (singleIndex g) 1 : ∀ j, B j) = g.val :=
+  g.property.choose_spec
+
 /-- The factor `B (singleIndex g)` is the localization of `Π j, B j` away from `g`. -/
 theorem isLocalization_away_singleIndex
     (g : Set.range fun i : ι ↦ (Pi.single i 1 : ∀ j, B j)) :
     letI (i : ι) : Algebra (∀ j, B j) (B i) := (Pi.evalRingHom B i).toAlgebra
     IsLocalization.Away g.val (B (singleIndex g)) :=
   letI (i : ι) : Algebra (∀ j, B j) (B i) := (Pi.evalRingHom B i).toAlgebra
-  g.property.choose_spec ▸ Pi.isLocalization_away_single _
+  single_singleIndex g ▸ Pi.isLocalization_away_single _
 
 end Pi
 
