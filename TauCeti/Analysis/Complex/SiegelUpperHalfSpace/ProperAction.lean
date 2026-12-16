@@ -110,12 +110,14 @@ theorem inv_map_im_smul_basePoint (γ : GLSymplectic (Fin g) ℝ) :
       one_smul, Matrix.mul_one]
   -- `Q Qᴴ = C Cᵀ + D Dᵀ`, by `Q = C i + D` and `C Dᵀ = D Cᵀ`.
   have hQQ : Q * Qᴴ = (C * Cᵀ + D * Dᵀ).map ((↑) : ℝ → ℂ) := by
+    -- The image of `C Dᵀ = D Cᵀ` in complex matrices.
+    have hCD' : C.map ((↑) : ℝ → ℂ) * (D.map ((↑) : ℝ → ℂ))ᵀ =
+        D.map ((↑) : ℝ → ℂ) * (C.map ((↑) : ℝ → ℂ))ᵀ := by
+      rw [← transpose_map, ← transpose_map, ← map_ofReal_mul, ← map_ofReal_mul, hCD]
     rw [hQdef, siegelFactor_I_smul_one, conjTranspose_add, conjTranspose_smul,
       conjTranspose_map_ofReal, conjTranspose_map_ofReal, Complex.star_def, Complex.conj_I,
-      I_smul_add_mul_neg_I_smul_add, Matrix.map_add _ Complex.ofReal_add, map_ofReal_mul,
+      I_smul_add_mul_neg_I_smul_add hCD', Matrix.map_add _ Complex.ofReal_add, map_ofReal_mul,
       map_ofReal_mul, transpose_map, transpose_map]
-    -- The side condition of `I_smul_add_mul_neg_I_smul_add` is the image of `C Dᵀ = D Cᵀ`.
-    rw [← transpose_map, ← transpose_map, ← map_ofReal_mul, ← map_ofReal_mul, hCD]
   refine Matrix.inv_eq_right_inv (Matrix.map_injective Complex.ofReal_injective ?_)
   beta_reduce
   rw [map_ofReal_mul, hY, ← hQQ, map_ofReal_one,
