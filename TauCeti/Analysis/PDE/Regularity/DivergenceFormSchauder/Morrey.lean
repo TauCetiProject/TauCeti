@@ -508,12 +508,7 @@ theorem exists_holderOnWith_gradient_closure_of_isBounded_of_morreyNormPow_le_of
       rw [morreyNormPow_smul zero_le_one, ENNReal.rpow_one, ENNReal.coe_mul, mul_comm]
       exact mul_le_mul_left hhM _)
     (fun φ => by
-      have hsmul := energyFormH1_smul_coefficients a 0 0 lam⁻¹ (u : W1p volume Ω 2)
-        (W1p.ofTestFunctionₗ volume Ω 2 φ)
-      simp only [smul_zero] at hsmul
-      rw [hsmul, hu φ]
-      simp only [Pi.smul_apply, smul_eq_mul, real_inner_smul_left, mul_assoc, integral_const_mul,
-        mul_add])
+      simpa only [smul_zero] using energyFormH1_smul_coefficients_eq_of_eq_add lam⁻¹ (hu φ))
   have hQ : ((KG * ‖lam⁻¹‖₊ : ℝ≥0) : ℝ) +
       (eLpNorm (lam⁻¹ • f) q (volume.restrict (Ω : Set _))).toReal +
       ((Kh * ‖lam⁻¹‖₊ : ℝ≥0) : ℝ) =
