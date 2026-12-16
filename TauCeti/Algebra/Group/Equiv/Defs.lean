@@ -47,6 +47,13 @@ theorem bijectiveEquiv_apply_apply {M N : Type*} [MulOneClass M] [MulOneClass N]
     bijectiveEquiv f x = f.val x := by
   simp only [bijectiveEquiv, Equiv.coe_fn_mk, ofBijective_apply]
 
+/-- The homomorphism underlying the bijection associated to an equivalence is its coercion. -/
+@[to_additive (attr := simp)
+  /-- The homomorphism underlying the bijection associated to an equivalence is its coercion. -/]
+theorem val_bijectiveEquiv_symm_apply {M N : Type*} [MulOneClass M] [MulOneClass N]
+    (e : M ≃* N) : (bijectiveEquiv.symm e).val = (e : M →* N) := by
+  simp only [bijectiveEquiv, Equiv.coe_fn_symm_mk, toMonoidHom_eq_coe]
+
 /-- Transporting an element along an equality of indices leaves it unchanged up to heterogeneous
 equality. -/
 @[to_additive /-- Transporting an element along an equality of indices leaves it unchanged up to
