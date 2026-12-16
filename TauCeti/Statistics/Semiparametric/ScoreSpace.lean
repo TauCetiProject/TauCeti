@@ -300,13 +300,19 @@ theorem efficientScore_singleton {P : Measure X} (n ℓ : Lp ℝ 2 P) :
   simp_rw [toSubmodule_tangentSpace_singleton n]
   simp [Submodule.starProjection_singleton ℝ ℓ]
 
+/-- A closed subspace that contains `ℓ` and every nuisance score in `N` contains the efficient
+score of `ℓ`. -/
+theorem efficientScore_mem {P : Measure X} {N : Set (Lp ℝ 2 P)} {ℓ : Lp ℝ 2 P}
+    {K : ClosedSubmodule ℝ (Lp ℝ 2 P)} (hN : N ⊆ K) (hℓ : ℓ ∈ K) : efficientScore P N ℓ ∈ K := by
+  rw [efficientScore_eq_sub_starProjection]
+  exact K.toSubmodule.sub_mem hℓ
+    (tangentSpace_le_iff.mpr hN (Submodule.starProjection_apply_mem _ ℓ))
+
 /-- If `ℓ` and every nuisance score in `N` have mean zero, then so does the efficient score. -/
 theorem efficientScore_mem_meanZeroL2 {P : Measure X} [IsFiniteMeasure P] {N : Set (Lp ℝ 2 P)}
     {ℓ : Lp ℝ 2 P} (hN : N ⊆ meanZeroL2 P ℝ (E := ℝ)) (hℓ : ℓ ∈ meanZeroL2 P ℝ) :
-    efficientScore P N ℓ ∈ meanZeroL2 P ℝ := by
-  rw [efficientScore_eq_sub_starProjection]
-  exact Submodule.sub_mem _ hℓ
-    (tangentSpace_le_meanZeroL2 hN (Submodule.starProjection_apply_mem _ ℓ))
+    efficientScore P N ℓ ∈ meanZeroL2 P ℝ :=
+  efficientScore_mem (K := ⟨meanZeroL2 P ℝ, isClosed_meanZeroL2 P ℝ⟩) hN hℓ
 
 /-- The ordinary information matrix of the score family `ℓ`: its Gram matrix in `L²(P)`. -/
 def informationMatrix (P : Measure X) {ι : Type*} (ℓ : ι → Lp ℝ 2 P) : Matrix ι ι ℝ :=
