@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Martingale.Difference.Decomposition
+public import TauCeti.Probability.Martingale.Difference.Lp.Decomposition
 public import TauCeti.Analysis.Normed.Module.UMD.Predictable.Martingale
 
 /-!
