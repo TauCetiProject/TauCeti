@@ -254,11 +254,9 @@ theorem extendScalars_projection_T_oneTmul (x : M) :
     (D.extendScalars f I' hf).T.projection (D.extendScalars f I' hf).L
         (D.extendScalars f I' hf).isCompl.symm (ExtendScalars.oneTmul f (of S M) x) =
       ExtendScalars.oneTmul f (of S M) (D.T.projection D.L D.isCompl.symm x) := by
-  conv_lhs => rw [← projection_add_projection_eq_self D.isCompl x, map_add, map_add,
-    projection_apply_of_mem_left _ (D.oneTmul_mem_extendScalars_T f I' hf
-      (projection_apply_mem _ _)),
-    (projection_apply_eq_zero_iff _).mpr (D.oneTmul_mem_extendScalars_L f I' hf
-      (projection_apply_mem _ _)), zero_add]
+  rw [projection_eq_self_sub_projection (D.extendScalars f I' hf).isCompl,
+    extendScalars_projection_L_oneTmul,
+    projection_eq_self_sub_projection D.isCompl, map_sub]
 
 /-- The basis `(1 ⊗ lᵢ)` of the summand `S' L` of the base change, for a basis `(lᵢ)` of `L`. -/
 def extendScalarsBasisL {ι : Type*} (bL : Basis ι S D.L) :
