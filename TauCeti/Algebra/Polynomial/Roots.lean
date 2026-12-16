@@ -69,6 +69,13 @@ characteristic zero, a nonzero polynomial vanishes at only finitely many natural
 (`Polynomial.eventually_eq_zero_of_eventually_eval_natCast_mul_eq_zero`), and forces `p = 0` when
 `t(k) ≠ 0` for infinitely many `k` (`Polynomial.eq_zero_of_eventually_eval_natCast_mul_eq_zero`).
 
+For a predicate `P` on an integral domain `R` and `p : R[X]`, `Polynomial.rootsFactor P p` is the
+product of the linear factors `X - C a` over the roots `a` of `p` that satisfy `P`, counted with
+multiplicity. It is monic (`Polynomial.monic_rootsFactor`), it divides `p`
+(`Polynomial.rootsFactor_dvd`), its roots are exactly the roots of `p` satisfying `P`
+(`Polynomial.roots_rootsFactor`), and its degree is their number
+(`Polynomial.natDegree_rootsFactor`).
+
 Over a domain of characteristic zero, a nonzero polynomial has roots `β` and `β + N`, `N ∈ ℕ`,
 for only finitely many `N` (`Polynomial.finite_setOf_isRoot_add_natCast`), so if it has a root
 then it has such a pair with `N` largest, where neither `β - 1` nor `β + N + 1` is a root
@@ -339,6 +346,38 @@ theorem exists_isRoot_add_natCast_maximal [CharZero R] {p : R[X]} (hp : p ≠ 0)
   refine ⟨β, sSup S, hβ, hβN, fun h' ↦ hmax ⟨β - 1, h', ?_⟩, fun h' ↦ hmax ⟨β, hβ, ?_⟩⟩
   · rwa [Nat.cast_succ, show β - 1 + ((sSup S : ℕ) + 1 : R) = β + sSup S by ring]
   · rwa [Nat.cast_succ, ← add_assoc]
+
+section RootsFactor
+
+variable (P : R → Prop) [DecidablePred P] (p : R[X])
+
+/-- The monic factor of `p` whose roots are the roots of `p` satisfying `P`, with their
+multiplicities: the product of `X - C a` over these roots `a`. -/
+noncomputable def rootsFactor : R[X] :=
+  ((p.roots.filter P).map fun a ↦ X - C a).prod
+
+theorem rootsFactor_def : rootsFactor P p = ((p.roots.filter P).map fun a ↦ X - C a).prod :=
+  (rfl)
+
+theorem monic_rootsFactor : (rootsFactor P p).Monic :=
+  monic_multiset_prod_of_monic _ _ fun a _ ↦ monic_X_sub_C a
+
+theorem rootsFactor_ne_zero : rootsFactor P p ≠ 0 :=
+  (monic_rootsFactor P p).ne_zero
+
+@[simp]
+theorem roots_rootsFactor : (rootsFactor P p).roots = p.roots.filter P :=
+  roots_multiset_prod_X_sub_C _
+
+theorem natDegree_rootsFactor :
+    (rootsFactor P p).natDegree = Multiset.card (p.roots.filter P) :=
+  natDegree_multiset_prod_X_sub_C_eq_card _
+
+theorem rootsFactor_dvd : rootsFactor P p ∣ p :=
+  (Multiset.prod_dvd_prod_of_le (Multiset.map_le_map (Multiset.filter_le _ _))).trans
+    (prod_multiset_X_sub_C_dvd p)
+
+end RootsFactor
 
 end Polynomial
 

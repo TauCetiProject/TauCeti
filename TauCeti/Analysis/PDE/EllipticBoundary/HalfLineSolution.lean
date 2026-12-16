@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Polynomial.RootsFactor
+public import TauCeti.Algebra.Polynomial.Roots
 public import TauCeti.Analysis.PDE.EllipticBoundary.PolyDerivOp
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Complex.Polynomial.Basic
