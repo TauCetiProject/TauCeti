@@ -10,6 +10,7 @@ public import Mathlib.NumberTheory.ArithmeticFunction.Misc
 public import Mathlib.RingTheory.PowerSeries.Derivative
 public import TauCeti.Combinatorics.Enumerative.Partition.Basic
 import TauCeti.Data.Nat.Interval
+import TauCeti.RingTheory.PowerSeries.Basic
 
 /-!
 # The divisor-sum recurrence for partition numbers
@@ -112,15 +113,13 @@ theorem X_mul_derivative_powerSeriesMk_card_restricted (R : Type*) [CommSemiring
   · simp [coeff_mul]
   -- Index the convolution by the exponent `k` of the divisor-sum series, and drop its `k = 0`
   -- term, which vanishes since `0` has no divisors.
-  rw [coeff_succ_X_mul, coeff_derivative, coeff_mk, coeff_mul, ← Nat.sum_antidiagonal_swap,
-    Nat.sum_antidiagonal_eq_sum_range_succ_mk, range_eq_Ico,
-    sum_eq_sum_Ico_succ_bot (Nat.succ_pos _)]
-  simp only [Nat.succ_eq_add_one, Ico_add_one_right_eq_Icc, Prod.swap_prod_mk, coeff_mk,
-    Nat.divisors_zero, filter_empty, sum_empty, Nat.cast_zero, mul_zero, zero_add]
-  rw [mul_comm (#(restricted (n + 1) S) : R)]
-  -- Over a general semiring the cast is not injective, so push the recurrence forward along it.
-  norm_cast
-  exact congrArg Nat.cast <|
-    (mul_card_restricted_eq_sum (n + 1) S).trans (sum_congr rfl fun k _ => Nat.mul_comm _ _)
+  rw [coeff_succ_X_mul, coeff_derivative, coeff_mk, coeff_mul_mk_of_apply_zero]
+  · simp only [coeff_mk]
+    rw [mul_comm (#(restricted (n + 1) S) : R)]
+    -- Over a general semiring the cast is not injective, so push the recurrence forward along it.
+    norm_cast
+    exact congrArg Nat.cast <|
+      (mul_card_restricted_eq_sum (n + 1) S).trans (sum_congr rfl fun k _ => Nat.mul_comm _ _)
+  · simp
 
 end Nat.Partition
