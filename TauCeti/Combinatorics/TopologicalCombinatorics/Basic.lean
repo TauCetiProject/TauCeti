@@ -12,10 +12,8 @@ public import Mathlib.Data.Int.Interval
 public import Mathlib.Logic.Equiv.Defs
 public import Mathlib.Order.Interval.Finset.Fin
 import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
-import Mathlib.Algebra.Order.BigOperators.Group.LocallyFinite
 import Mathlib.Algebra.Order.Group.Abs
 import Mathlib.Algebra.Order.Group.Int
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Data.Fin.Basic
 
 /-!
