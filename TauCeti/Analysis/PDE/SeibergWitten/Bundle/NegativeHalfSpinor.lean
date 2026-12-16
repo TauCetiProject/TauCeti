@@ -452,16 +452,21 @@ theorem norm_sum_smul_cliffordMul_canonicalSpinor {x : X} (f : OrthonormalBasis 
         (ε' := -1) rfl x (f i)
         (canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ u x)‖ =
       2 * ‖D‖ * ‖u‖ := by
-  let K : AlmostComplexStructure (E x) := ⟨(J x).toLinearEquiv.toLinearMap, LinearMap.ext (hJ₂ x)⟩
-  have hK : ∀ v w, ⟪K v, K w⟫ = ⟪v, w⟫ := (J x).inner_map_map
+  -- Use the fibre isometry as an almost complex structure for the covector and norm lemmas.
+  let K : AlmostComplexStructure (E x) :=
+    { toLinearMap := (J x).toLinearEquiv.toLinearMap
+      square_neg := LinearMap.ext (hJ₂ x) }
+  have hKJ (w : E x) : K w = J x w := rfl
+  have hK (v w : E x) : ⟪K v, K w⟫ = ⟪v, w⟫ := by
+    rw [hKJ, hKJ, LinearIsometryEquiv.inner_map_map]
   obtain ⟨g, p, hre, him⟩ := f.exists_inner_eq_re_and_inner_eq_im L
   have hv (w : E x) : ⟪g + K p, w⟫ = (L w + Complex.I * L (J x w)).re := by
     rw [← AlmostComplexStructure.re_zeroOneFlat_apply_apply (J := K),
-      AlmostComplexStructure.zeroOneFlat_add_apply_apply hK hre him]
-    rfl
+      AlmostComplexStructure.zeroOneFlat_add_apply_apply hK hre him, hKJ]
   rw [sum_smul_cliffordMul_canonicalSpinor_eq_cliffordMul hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu
       f L hv, SpinCStructure.norm_cliffordMul, norm_canonicalSpinor,
-    AlmostComplexStructure.norm_eq_norm_add_apply_div_two hK hre him hD]
+    AlmostComplexStructure.norm_eq_norm_add_apply_div_two (D := D) hK hre him
+      (fun w ↦ by rw [hKJ, hD])]
   ring
 
 /-- **The Dirac equation on `α u₀ + β` computes `2 ‖∂bar α‖ ‖u‖`**: if
