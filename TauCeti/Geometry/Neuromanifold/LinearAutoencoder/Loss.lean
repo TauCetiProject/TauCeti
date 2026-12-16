@@ -28,7 +28,7 @@ squared Frobenius norm of the residual `X - B A X`.
 * `TauCeti.Neuromanifold.linearAutoencoderLoss_eq_zero_iff`: the loss is `0` exactly when
   `B A X = X`.
 * `TauCeti.Neuromanifold.linearAutoencoderLoss_add_smul`: the loss along the line
-  `s ↦ q + s • d` is a polynomial of degree four in `s`.
+  `s ↦ q + s • d` is `‖R - s L - s² Q‖²` (a polynomial of degree at most four in `s`).
 * `TauCeti.Neuromanifold.linearAutoencoderLoss_eq_trace_sub_of_isStarProjection`: if `B A X = P X`
   for a star projection `P`, the loss is `tr (X Xᴴ) - tr (P X Xᴴ)`.
 -/
