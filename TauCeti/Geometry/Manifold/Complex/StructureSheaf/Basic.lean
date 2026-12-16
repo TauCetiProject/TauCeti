@@ -784,14 +784,6 @@ def uniqueAlgHomOfCompactSpace [J.Boundaryless] [IsManifold J 1 Y] [CompactSpace
     exact (algHom_apply_of_compactSpace J Y φ s y).trans
       (algHom_apply_of_compactSpace J Y _ s y).symm
 
-/-- The unique `ℂ`-algebra homomorphism out of `𝒪_Y(⊤)` on a nonempty compact connected complex
-manifold sends `s` to `algebraMap ℂ A (s ⟨y, trivial⟩)` for any point `y : Y`. -/
-theorem uniqueAlgHomOfCompactSpace_default_apply [J.Boundaryless] [IsManifold J 1 Y]
-    [CompactSpace Y] [PreconnectedSpace Y] [Nonempty Y] (A : Type*) [Semiring A] [Algebra ℂ A]
-    (s : (holomorphicStructureSheaf J Y).obj.obj (op ⊤)) (y : Y) :
-    (uniqueAlgHomOfCompactSpace J Y A).default s = algebraMap ℂ A (s ⟨y, trivial⟩) :=
-  algHom_apply_of_compactSpace J Y _ s y
-
 end CompactAlgHom
 
 instance : FiniteDimensional ℂ ((holomorphicStructureSheaf I X).obj.obj (op ⊤)) :=
