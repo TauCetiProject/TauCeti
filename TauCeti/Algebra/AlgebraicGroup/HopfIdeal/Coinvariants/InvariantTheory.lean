@@ -105,6 +105,8 @@ theorem surjective_comap_coinvariants_of_isLinearlyReductive
     (Bialgebra.Quotient.mkBialgHom (R := k) I.toIdeal)
   have h := ComoduleAlgebra.comap_surjective_coinvariants (A := H) hI
   rw [I.coinvariants_corestrict_regular] at h
+  -- The algebra map of a subalgebra is, by definition, its inclusion `val`.
+  change Function.Surjective (PrimeSpectrum.comap (algebraMap I.coinvariants H))
   exact h
 
 end TauCeti.HopfIdeal
