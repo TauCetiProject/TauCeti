@@ -64,7 +64,15 @@ theorem finiteTypeCoordinateHopfAlgebraIsoSpecialOrthogonal_def (hi : i * i = -1
   (rfl)
 
 /-- **`SO_l^J` is reductive** over every field of characteristic different from two, whether or
-not that field contains a square root of `-1`. -/
+not that field contains a square root of `-1`.
+
+The hypothesis that `2` is invertible is not a limitation of the proof. This scheme is the
+determinant-one group of the antidiagonal symmetric bilinear form, and in characteristic two it is
+not the special orthogonal group of a nondegenerate quadratic form, so reductivity is not claimed
+there and the statement is not expected to hold. The characteristic-free group, the kernel of the
+Dickson invariant in even rank, is not yet in the library; see
+`TauCeti/Algebra/AlgebraicGroup/QuadraticOrthogonal/` and
+`TauCeti.SpecialOrthogonal.reductiveCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra`. -/
 theorem reductiveCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra (k : Type u) [Field k]
     [NeZero (2 : k)] (l : ℕ) :
     reductiveCommHopfAlgProperty k (finiteTypeCoordinateHopfAlgebra k l) := by

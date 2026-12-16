@@ -275,7 +275,10 @@ section CharNeTwo
 variable (n : ℕ)
 
 /-- **The coordinate Hopf algebra of `SOₙ` is geometrically connected over every field of
-characteristic different from two**, in every dimension. -/
+characteristic different from two**, in every dimension.
+The hypothesis that `2` is invertible is not a limitation of the proof: reductivity is not claimed
+in characteristic two, and the statement is not expected to hold there (see the module docstring of
+`TauCeti.Algebra.AlgebraicGroup.SpecialOrthogonal.Reductive`). -/
 theorem geometricallyConnectedCommHopfAlgProperty_coordinateHopfAlgebra
     (k : Type u) [Field k] [NeZero (2 : k)] (n : ℕ) :
     geometricallyConnectedCommHopfAlgProperty k (coordinateHopfAlgebra k n) := by

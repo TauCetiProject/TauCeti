@@ -31,6 +31,16 @@ reductivity follows in dimension at least three. Together with the dimension-zer
 dimension-one cases, where the group is special linear, and the dimension-two case, where it is a
 torus, this makes every standard special orthogonal group reductive away from characteristic two.
 
+The hypothesis that `2` is invertible is not a limitation of the proof. Here `SOₙ` is the
+determinant-one group of the standard symmetric bilinear form, and in characteristic two it is not
+the special orthogonal group of a nondegenerate quadratic form. For instance, over a ring `A` of
+characteristic two, `a ↦ [[1 + a, a], [a, 1 + a]]` embeds the additive group of `A` in the points of
+`SO₂`, whereas the split special orthogonal group of rank two is a torus. Reductivity is not claimed
+in characteristic two, and the statement is not expected to hold there. The characteristic-free
+group, the kernel of the Dickson invariant in even rank, is not yet in the library; its ingredients
+are under `TauCeti/Algebra/AlgebraicGroup/QuadraticOrthogonal/`, and it is the target of the
+roadmap `ReductiveGroups`, section 9B.6.
+
 ## Main declarations
 
 * `TauCeti.SpecialOrthogonal.eq_augmentation_of_isNormal_of_smoothUnipotent_of_three_le`:
@@ -71,7 +81,10 @@ private noncomputable def coordinateHopfAlgebraFiniteTypeObjIso
 three**, over an algebraically closed field of characteristic different from two.
 
 The conclusion is contravariant: the defining Hopf ideal of the subgroup is the augmentation
-ideal of the special-orthogonal coordinate algebra. -/
+ideal of the special-orthogonal coordinate algebra.
+The hypothesis that `2` is invertible is not a limitation of the proof: reductivity is not claimed
+in characteristic two, and the statement is not expected to hold there (see the module docstring of
+`TauCeti.Algebra.AlgebraicGroup.SpecialOrthogonal.Reductive`). -/
 theorem eq_augmentation_of_isNormal_of_smoothUnipotent_of_three_le
     (k : Type u) [Field k] [IsAlgClosed k] [NeZero (2 : k)] (n : Nat) (hn : 3 ≤ n)
     (I : HopfIdeal k (finiteTypeCoordinateHopfAlgebra k n)) (hI : I.IsNormal)
@@ -99,7 +112,10 @@ theorem eq_augmentation_of_isNormal_of_smoothUnipotent_of_three_le
 if and only if it is geometrically connected.**
 
 Smoothness and triviality of every normal smooth unipotent subgroup of the geometric fibre are
-automatic under these hypotheses, so geometric connectedness is the only remaining condition. -/
+automatic under these hypotheses, so geometric connectedness is the only remaining condition.
+The hypothesis that `2` is invertible is not a limitation of the proof: reductivity is not claimed
+in characteristic two, and the statement is not expected to hold there (see the module docstring of
+`TauCeti.Algebra.AlgebraicGroup.SpecialOrthogonal.Reductive`). -/
 theorem reductiveCommHopfAlgProperty_iff_geometricallyConnected_of_three_le
     (k : Type u) [Field k] [NeZero (2 : k)] (n : Nat) (hn : 3 ≤ n) :
     reductiveCommHopfAlgProperty k (finiteTypeCoordinateHopfAlgebra k n) ↔
@@ -131,7 +147,14 @@ different from two.
 
 The dimension-zero and dimension-one groups are special linear, the dimension-two group is a
 torus, and from dimension three on the standard representation is simple, which makes the
-unipotent radical trivial. -/
+unipotent radical trivial.
+
+The hypothesis that `2` is invertible is not a limitation of the proof. This scheme is the
+determinant-one group of the standard symmetric bilinear form, and in characteristic two it is not
+the special orthogonal group of a nondegenerate quadratic form, so reductivity is not claimed there
+and the statement is not expected to hold. The characteristic-free group, the kernel of the Dickson
+invariant in even rank, is not yet in the library; see
+`TauCeti/Algebra/AlgebraicGroup/QuadraticOrthogonal/` and the module docstring of this file. -/
 theorem reductiveCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra
     (k : Type u) [Field k] [NeZero (2 : k)] (n : Nat) :
     reductiveCommHopfAlgProperty k (finiteTypeCoordinateHopfAlgebra k n) :=
