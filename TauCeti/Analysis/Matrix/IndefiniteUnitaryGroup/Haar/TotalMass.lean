@@ -19,10 +19,12 @@ measure `μ^c_A` (`Matrix.unitaryGroupOf.cayleyMeasure`) built from the Lebesgue
 `vol U(n) = ∏_{1 ≤ i ≤ n} 2 π ^ i / (i - 1)!` (`TauCeti.unitaryGroupVolume`). So
 `μ^{cd}_A = μ^c_A / vol U(n)` is the image under the Cayley chart
 `S ↦ (1 + A⁻¹ S / 2)(1 - A⁻¹ S / 2)⁻¹` of `|det (1 - A⁻¹ S / 2)|^(-2 n) dS / vol U(n)`.
-Every signature uses this formula and the same normalisation by `vol U(n)`. The density depends on
-`A`, but at `S = 0`, which the chart sends to the identity, it is `1` for every `A`. So for an
-invertible hermitian `A` and the Borel measurable structure on `U(A)`, `μ^{cd}_A` is the Haar
-measure of `U(A)` normalised compatibly with the compact dual `U(n)`.
+For an invertible hermitian `A` and the Borel measurable structure on `U(A)`, `μ^{cd}_A` is a Haar
+measure of `U(A)`. Its normalisation depends on `A`, since the chart is written in the coordinate
+`A⁻¹ S`: for `A = 2 • 1` the group `U(A)` is `U(n)`, but `μ^{cd}_A = 2 ^ (n ^ 2) μ^{cd}_1`. For a
+sign matrix `A = diag(±1)`, such as `TauCeti.Fock.signMatrix ε`, it is the Haar measure of
+`U(A) = U(p, q)` normalised compatibly with the compact dual `U(n)`, whose density at the identity
+in Cayley coordinates does not depend on the signature.
 
 For the compact unitary group `U(n) = Matrix.unitaryGroupOf 1` of the identity form, the Cayley
 measure `μ^c_1` has total mass `vol U(n)`, so `μ^{cd}_1` is a probability measure, and by
@@ -48,8 +50,9 @@ expressions give `μ^c(U(n)) = vol U(n)`.
   the Borel measurable structure on `U(A)`, `μ^{cd}_A` is a Haar measure.
 * `Matrix.unitaryGroupOf.cayleyMeasure_one_univ`: the Cayley measure of `U(n)` has total mass
   `vol U(n)`.
-* `Matrix.unitaryGroupOf.isProbabilityMeasure_compactDualMeasure_one`: `μ^{cd}_1` is a
-  probability measure.
+* `Matrix.unitaryGroupOf.isProbabilityMeasure_compactDualMeasure_one`,
+  `Matrix.unitaryGroupOf.isHaarMeasure_compactDualMeasure_one`: the instances saying that
+  `μ^{cd}_1` is a probability measure and a Haar measure.
 * `Matrix.unitaryGroupOf.eq_compactDualMeasure_one`: every Haar probability measure on `U(n)` is
   `μ^{cd}_1`.
 
@@ -150,12 +153,17 @@ theorem cayleyMeasure_one_univ :
 /-- **The compact-dual measure of `U(n)` is a probability measure**: the Cayley measure of the
 unitary group of the identity form, divided by `vol U(n) = TauCeti.unitaryGroupVolume n`, has total
 mass one. -/
-theorem isProbabilityMeasure_compactDualMeasure_one :
+instance isProbabilityMeasure_compactDualMeasure_one :
     IsProbabilityMeasure (compactDualMeasure (1 : Matrix (Fin n) (Fin n) ℂ)) := by
   refine ⟨?_⟩
   rw [compactDualMeasure_def, smul_apply, cayleyMeasure_one_univ, smul_eq_mul,
     ENNReal.inv_mul_cancel (ENNReal.ofReal_pos.2 (unitaryGroupVolume_pos n)).ne'
       ENNReal.ofReal_ne_top]
+
+/-- The compact-dual measure of `U(n)` is a Haar measure. -/
+instance isHaarMeasure_compactDualMeasure_one :
+    (compactDualMeasure (1 : Matrix (Fin n) (Fin n) ℂ)).IsHaarMeasure :=
+  isHaarMeasure_compactDualMeasure isHermitian_one isUnit_one
 
 /-- **The compact-dual measure of `U(n)` is its Haar probability measure**: every left Haar
 measure on the unitary group of the identity form with total mass one is the compact-dual
@@ -163,12 +171,10 @@ measure, the Cayley measure divided by `vol U(n) = TauCeti.unitaryGroupVolume n`
 theorem eq_compactDualMeasure_one
     (μ : Measure (unitaryGroupOf (1 : Matrix (Fin n) (Fin n) ℂ)))
     [IsProbabilityMeasure μ] [μ.IsHaarMeasure] :
-    μ = compactDualMeasure (1 : Matrix (Fin n) (Fin n) ℂ) := by
-  have h1 : IsUnit (1 : Matrix (Fin n) (Fin n) ℂ) := isUnit_one
-  have := (isClosedEmbedding_val h1).locallyCompactSpace
-  have := isProbabilityMeasure_compactDualMeasure_one (n := n)
-  have := isHaarMeasure_compactDualMeasure isHermitian_one h1
-  exact Measure.isHaarMeasure_eq_of_isProbabilityMeasure _ _
+    μ = compactDualMeasure (1 : Matrix (Fin n) (Fin n) ℂ) :=
+  have := (isClosedEmbedding_val (isUnit_one : IsUnit (1 : Matrix (Fin n) (Fin n) ℂ)))
+    |>.locallyCompactSpace
+  Measure.isHaarMeasure_eq_of_isProbabilityMeasure _ _
 
 end unitaryGroupOf
 
