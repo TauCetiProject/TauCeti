@@ -105,18 +105,6 @@ theorem ringHom_eq_of_semiconj [IsHausdorff (Ideal.span {(p : R)}) R]
 
 variable [Algebra R A]
 
-/-- Let `σ` be a Frobenius lift on an `R`-algebra `A` that is semilinear for a ring endomorphism `F`
-of `R`. If `A` has a residue point `a : A →ₐ[R] R ⧸ p`, then `F` is a Frobenius lift. -/
-theorem of_semiconj_algebraMap (hσ : IsFrobeniusLift p σ) {F : R →+* R}
-    (hσF : Semiconj (algebraMap R A) F σ) (a : A →ₐ[R] R ⧸ Ideal.span {(p : R)}) :
-    IsFrobeniusLift p F := by
-  have hp : (p : R ⧸ Ideal.span {(p : R)}) = 0 := by
-    simpa using Ideal.Quotient.mk_singleton_self (p : R)
-  refine (isFrobeniusLift_iff_mk_eq F).mpr fun r ↦ ?_
-  -- Apply `a` to the congruence `σ (r • 1) ≡ (r • 1) ^ p` modulo `p`.
-  have h := map_dvd a (hσ.dvd_sub_pow (algebraMap R A r))
-  simpa [← hσF r, hp, sub_eq_zero] using h
-
 /-- The Frobenius twist `F⁻¹ ∘ Q ∘ σ` of an `R`-point `Q`, for an `F`-semilinear `σ`. -/
 private def twist (F : R ≃+* R) (σ : A →+* A) (hσF : Semiconj (algebraMap R A) F σ)
     (Q : A →ₐ[R] R) : A →ₐ[R] R :=
