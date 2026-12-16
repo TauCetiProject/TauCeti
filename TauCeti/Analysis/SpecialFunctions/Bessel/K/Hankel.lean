@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.Bessel.Hankel
 public import TauCeti.Analysis.SpecialFunctions.Bessel.K.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Cotangent
 import TauCeti.Analysis.Complex.IntegerCompl
+import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 
 /-!
 # `K_ν` through the Hankel functions
@@ -41,6 +42,8 @@ those for which `±iz` has principal argument `arg z ± π/2`.
 ## Main results
 
 * `Complex.besselK_eq_hankelH1`, `Complex.besselK_eq_hankelH2`: DLMF 10.27.8;
+* `Complex.hankelH1_eq_besselK`, `Complex.hankelH2_eq_besselK`: the same solved for the Hankel
+  functions;
 * `Complex.pi_mul_I_mul_besselJ_eq_besselK`, `Complex.neg_pi_mul_besselY_eq_besselK`: DLMF 10.27.9
   and 10.27.10;
 * `Complex.besselY_I_mul`, `Complex.besselY_neg_I_mul`: DLMF 10.27.11.
@@ -159,6 +162,26 @@ theorem besselY_neg_I_mul (ν : ℂ) {z : ℂ} (hz : z ≠ 0) (h : -(π / 2) < a
     (besselY ν (-I * z) * cexp (-(ν * π * I / 2)) * cexp (ν * π * I / 2)) * I_sq -
     besselY ν (-I * z) * hE
 
+/-- DLMF 10.27.8 solved for `H⁽¹⁾`: `H⁽¹⁾_ν(z) = (2/(πi)) e^{−νπi/2} K_ν(−iz)` for `z ≠ 0` with
+`−π/2 < arg z`, so that `−iz` has principal argument `arg z − π/2`. -/
+theorem hankelH1_eq_besselK (ν : ℂ) {z : ℂ} (hz : z ≠ 0) (h : -(π / 2) < arg z) :
+    hankelH1 ν z = 2 / (π * I) * cexp (-(ν * π * I / 2)) * besselK ν (-I * z) := by
+  have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
+  have hI : I * (-I * z) = z := by rw [← mul_assoc, mul_neg, I_mul_I, neg_neg, one_mul]
+  rw [besselK_eq_hankelH1 ν (mul_ne_zero (neg_ne_zero.2 I_ne_zero) hz)
+    (by rw [arg_neg_I_mul hz h]; linarith [arg_le_pi z]), hI, exp_neg]
+  field_simp
+
+/-- DLMF 10.27.8 solved for `H⁽²⁾`: `H⁽²⁾_ν(z) = −(2/(πi)) e^{νπi/2} K_ν(iz)` for `z ≠ 0` with
+`arg z ≤ π/2`, so that `iz` has principal argument `arg z + π/2`. -/
+theorem hankelH2_eq_besselK (ν : ℂ) {z : ℂ} (hz : z ≠ 0) (h : arg z ≤ π / 2) :
+    hankelH2 ν z = -(2 / (π * I)) * cexp (ν * π * I / 2) * besselK ν (I * z) := by
+  have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
+  have hI : -I * (I * z) = z := by rw [← mul_assoc, neg_mul, I_mul_I, neg_neg, one_mul]
+  rw [besselK_eq_hankelH2 ν (mul_ne_zero I_ne_zero hz)
+    (by rw [arg_I_mul hz h]; linarith [neg_pi_lt_arg z]), hI, exp_neg]
+  field_simp
+
 /-- The values `K_ν(−iz)` and `K_ν(iz)` through `H⁽¹⁾_ν(z)` and `H⁽²⁾_ν(z)`, for `z ≠ 0` with
 `−π/2 < arg z ≤ π/2`. -/
 private theorem besselK_neg_I_mul_and_I_mul (ν : ℂ) {z : ℂ} (hz : z ≠ 0) (h₁ : -(π / 2) < arg z)
@@ -167,18 +190,11 @@ private theorem besselK_neg_I_mul_and_I_mul (ν : ℂ) {z : ℂ} (hz : z ≠ 0) 
       besselK ν (I * z) = -(π * I / 2) * cexp (-(ν * π * I / 2)) * hankelH2 ν z := by
   have hI : I * (-I * z) = z := by rw [← mul_assoc, mul_neg, I_mul_I, neg_neg, one_mul]
   have hI' : -I * (I * z) = z := by rw [← mul_assoc, neg_mul, I_mul_I, neg_neg, one_mul]
-  have harg₁ : arg (-I * z) = arg z - π / 2 := by
-    rw [arg_mul (neg_ne_zero.2 I_ne_zero) hz
-      (by rw [arg_neg_I]; constructor <;> linarith [arg_le_pi z]), arg_neg_I]
-    ring
-  have harg₂ : arg (I * z) = arg z + π / 2 := by
-    rw [arg_mul I_ne_zero hz (by rw [arg_I]; constructor <;> linarith [neg_pi_lt_arg z]), arg_I]
-    ring
   constructor
   · rw [besselK_eq_hankelH1 ν (mul_ne_zero (neg_ne_zero.2 I_ne_zero) hz)
-      (by rw [harg₁]; linarith [Real.pi_pos]), hI]
+      (by rw [arg_neg_I_mul hz h₁]; linarith [Real.pi_pos]), hI]
   · rw [besselK_eq_hankelH2 ν (mul_ne_zero I_ne_zero hz)
-      (by rw [harg₂]; linarith [neg_pi_lt_arg z]), hI']
+      (by rw [arg_I_mul hz h₂]; linarith [neg_pi_lt_arg z]), hI']
 
 /-- DLMF 10.27.9: `πi J_ν(z) = e^{−νπi/2} K_ν(−iz) − e^{νπi/2} K_ν(iz)` for `z ≠ 0` with
 `−π/2 < arg z ≤ π/2`. -/

@@ -759,6 +759,27 @@ theorem hankelCoeff_succ (p : ℂ) (k : ℕ) :
 theorem hankelCoeff_neg (p : ℂ) (k : ℕ) : hankelCoeff (-p) k = hankelCoeff p k := by
   simp [hankelCoeff_def]
 
+/-- Hankel's coefficients in terms of Pochhammer symbols:
+`a_k(p) = (1/2 - p)_k (1/2 + p)_k / ((-2)^k k!)` (DLMF 10.17.1). -/
+theorem hankelCoeff_eq_ascPochhammer (p : ℂ) (k : ℕ) :
+    hankelCoeff p k = (ascPochhammer ℂ k).eval (1 / 2 - p) * (ascPochhammer ℂ k).eval (1 / 2 + p) /
+      ((-2) ^ k * k !) := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    have hk : (k + 1 : ℂ) ≠ 0 := Nat.cast_add_one_ne_zero k
+    have hf : (k ! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 k.factorial_ne_zero
+    rw [hankelCoeff_succ, ih, ascPochhammer_succ_eval, ascPochhammer_succ_eval,
+      Nat.factorial_succ, pow_succ]
+    push_cast
+    field_simp
+    ring
+
+/-- Hankel's coefficients at the conjugate order are the conjugates. -/
+theorem hankelCoeff_conj (p : ℂ) (k : ℕ) :
+    hankelCoeff (starRingEnd ℂ p) k = starRingEnd ℂ (hankelCoeff p k) := by
+  simp [hankelCoeff_def, map_prod, map_ofNat]
+
 /-- At positive half-integer orders `m + 2⁻¹`, Hankel's coefficients `hankelCoeff (m + 2⁻¹) k`
 vanish for all `k > m`, reflecting the finite termination of Hankel's expansion for half-integer
 Bessel functions. -/
