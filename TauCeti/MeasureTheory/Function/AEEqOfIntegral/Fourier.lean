@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Measure.CharacteristicFunction.WithDensity
 import Mathlib.MeasureTheory.Function.AEEqOfLIntegral
+import TauCeti.Analysis.Bochner.CharFun.Basic
 
 /-!
 # Densities with vanishing Fourier integrals
@@ -98,35 +99,25 @@ theorem ae_eq_zero_of_forall_integral_mul_exp_inner_mul_I {F : Measure E}
     g =ᵐ[F] 0 := by
   have hconj (t : E) : ∫ ω, conj (g ω) * exp ((⟪ω, t⟫ : ℂ) * I) ∂F = 0 := by
     calc _ = conj (∫ ω, g ω * exp ((⟪ω, -t⟫ : ℂ) * I) ∂F) := by
-          rw [← integral_conj]
-          refine integral_congr_ae (ae_of_all _ fun ω ↦ ?_)
-          -- `beta_reduce` exposes the integrands applied to `ω`.
-          beta_reduce
-          rw [map_mul, ← exp_conj, map_mul, conj_ofReal, conj_I, inner_neg_right, ofReal_neg,
-            neg_mul_neg]
+          simp only [← integral_conj, map_mul, TauCeti.conj_exp_inner_mul_I, neg_neg]
       _ = 0 := by rw [h (-t), map_zero]
   have hgc : Integrable (fun ω ↦ conj (g ω)) F :=
     hg.mono (continuous_conj.comp_aestronglyMeasurable hg.aestronglyMeasurable)
       (ae_of_all _ fun ω ↦ (norm_conj (g ω)).le)
-  -- `2 re g = g + conj g` and `2 i im g = g - conj g` have vanishing Fourier integrals.
-  have hre (t : E) : ∫ ω, ((g ω).re : ℂ) * exp ((⟪ω, t⟫ : ℂ) * I) ∂F = 0 := by
-    have h2 : ∫ ω, (2 : ℂ) * (((g ω).re : ℂ) * exp ((⟪ω, t⟫ : ℂ) * I)) ∂F = 0 := by
-      have heq (ω : E) : (2 : ℂ) * (((g ω).re : ℂ) * exp ((⟪ω, t⟫ : ℂ) * I)) =
-          g ω * exp ((⟪ω, t⟫ : ℂ) * I) + conj (g ω) * exp ((⟪ω, t⟫ : ℂ) * I) := by
-        rw [← add_mul, Complex.add_conj, ← mul_assoc, ofReal_mul, ofReal_ofNat]
-      rw [integral_congr_ae (ae_of_all _ heq), integral_add (mul_exp_inner_mul_I hg t)
-        (mul_exp_inner_mul_I hgc t), h t, hconj t, add_zero]
-    rwa [integral_const_mul, mul_eq_zero, or_iff_right two_ne_zero] at h2
-  have him (t : E) : ∫ ω, ((g ω).im : ℂ) * exp ((⟪ω, t⟫ : ℂ) * I) ∂F = 0 := by
-    have h2 : ∫ ω, (2 * I : ℂ) * (((g ω).im : ℂ) * exp ((⟪ω, t⟫ : ℂ) * I)) ∂F = 0 := by
-      have heq (ω : E) : (2 * I : ℂ) * (((g ω).im : ℂ) * exp ((⟪ω, t⟫ : ℂ) * I)) =
-          g ω * exp ((⟪ω, t⟫ : ℂ) * I) - conj (g ω) * exp ((⟪ω, t⟫ : ℂ) * I) := by
-        rw [← sub_mul, Complex.sub_conj, ← mul_assoc, ofReal_mul, ofReal_ofNat]
-        ring
-      rw [integral_congr_ae (ae_of_all _ heq), integral_sub (mul_exp_inner_mul_I hg t)
-        (mul_exp_inner_mul_I hgc t), h t, hconj t, sub_zero]
-    rwa [integral_const_mul, mul_eq_zero, or_iff_right (mul_ne_zero two_ne_zero I_ne_zero)]
-      at h2
+  -- A real function that is a linear combination of `g` and `conj g` has vanishing Fourier
+  -- integrals; this applies to `re g = (g + conj g) / 2` and `im g = (g - conj g) / (2 i)`.
+  have hcomb {u : E → ℝ} {a b : ℂ} (hu : ∀ ω, (u ω : ℂ) = a * g ω + b * conj (g ω)) (t : E) :
+      ∫ ω, (u ω : ℂ) * exp ((⟪ω, t⟫ : ℂ) * I) ∂F = 0 := by
+    simp only [hu, add_mul, mul_assoc]
+    rw [integral_add ((mul_exp_inner_mul_I hg t).const_mul a)
+      ((mul_exp_inner_mul_I hgc t).const_mul b), integral_const_mul, integral_const_mul, h t,
+      hconj t, mul_zero, mul_zero, add_zero]
+  have hre := hcomb (u := fun ω ↦ (g ω).re) (a := 2⁻¹) (b := 2⁻¹) fun ω ↦ by
+    rw [re_eq_add_conj]
+    ring
+  have him := hcomb (u := fun ω ↦ (g ω).im) (a := (2 * I)⁻¹) (b := -(2 * I)⁻¹) fun ω ↦ by
+    rw [im_eq_sub_conj]
+    ring
   filter_upwards [ae_eq_zero_of_forall_integral_ofReal_mul_exp_inner_mul_I hg.re hre,
     ae_eq_zero_of_forall_integral_ofReal_mul_exp_inner_mul_I hg.im him] with ω h₁ h₂
   exact Complex.ext h₁ h₂

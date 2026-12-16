@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 import Mathlib.Analysis.InnerProductSpace.Projection.Submodule
+import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.MeasureTheory.Function.AEEqOfIntegral.Fourier
 
 /-!
@@ -84,9 +85,8 @@ difference of their frequencies. -/
   rw [L2.inner_def, charFun_apply]
   refine integral_congr_ae ?_
   filter_upwards [coeFn_expLp F s, coeFn_expLp F t] with ω hs ht
-  rw [hs, ht, RCLike.inner_apply, ← exp_conj, map_mul, conj_ofReal, conj_I, ← exp_add,
-    inner_sub_right, ofReal_sub]
-  ring_nf
+  rw [hs, ht, RCLike.inner_apply, TauCeti.conj_exp_inner_mul_I, ← exp_add, ← add_mul,
+    ← ofReal_add, ← inner_add_right, ← sub_eq_add_neg]
 
 end
 
@@ -104,8 +104,7 @@ theorem span_expLp_closure_eq_top [CompleteSpace E] [SecondCountableTopology E]
       L2.inner_def]
     refine integral_congr_ae ?_
     filter_upwards [coeFn_expLp F (-t)] with ω hω
-    rw [RCLike.inner_apply, hω, ← exp_conj, map_mul, inner_neg_right, ofReal_neg, map_neg,
-      conj_ofReal, conj_I, neg_mul_neg, mul_comm]
+    rw [RCLike.inner_apply, hω, TauCeti.conj_exp_inner_mul_I, neg_neg]
   refine (Submodule.mem_bot ℂ).mpr (Lp.ext ?_)
   exact (Integrable.ae_eq_zero_of_forall_integral_mul_exp_inner_mul_I
     ((Lp.memLp g).integrable one_le_two) h).trans (Lp.coeFn_zero ℂ 2 F).symm

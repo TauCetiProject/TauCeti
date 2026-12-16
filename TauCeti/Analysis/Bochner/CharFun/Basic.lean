@@ -11,7 +11,8 @@ public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 # Characteristic functions: kernel integrability, linearity, vanishing and continuity
 
 The complex exponential kernel of a characteristic function is integrable against every finite
-measure (`TauCeti.integrable_exp_inner_mul_I`). The characteristic function of a measure that is
+measure (`TauCeti.integrable_exp_inner_mul_I`), and its conjugate is the kernel at the opposite
+frequency (`TauCeti.conj_exp_inner_mul_I`). The characteristic function of a measure that is
 not finite is zero (`TauCeti.charFun_of_not_isFiniteMeasure`). The characteristic function is
 linear in the measure: it scales with the measure (`TauCeti.charFun_smul_measure`,
 `TauCeti.charFun_smul_nnreal_measure`) and is additive on finite measures
@@ -107,6 +108,11 @@ theorem _root_.MeasureTheory.Measure.norm_charFun_le_of_le {P ν : Measure E} [I
 end Inner
 
 section InnerProductSpace
+
+/-- The conjugate of the plane wave `x ↦ exp(i⟪x, t⟫)` is the plane wave with frequency `-t`. -/
+theorem conj_exp_inner_mul_I {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (x t : E) : conj (exp ((⟪x, t⟫ : ℂ) * I)) = exp ((⟪x, -t⟫ : ℂ) * I) := by
+  simp [← exp_conj]
 
 variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
   [MeasurableSpace E] [OpensMeasurableSpace E] {μ : Measure E}
