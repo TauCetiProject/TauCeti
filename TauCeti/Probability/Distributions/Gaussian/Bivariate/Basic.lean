@@ -11,6 +11,7 @@ import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
 import TauCeti.Analysis.Matrix.PosSemidef.FinTwo
 import TauCeti.Data.Fin.VecNotation
+import TauCeti.Probability.Concentration.WeightedEventCount
 import TauCeti.Probability.Distributions.Gaussian.Affine
 
 /-!
@@ -221,16 +222,13 @@ theorem integral_sum_indicator_neg_pos_multivariateGaussian {ι : Type*} [Fintyp
     [DecidableEq ι] {C : Matrix ι ι ℝ} (hC : C.PosSemidef) (hdiag : ∀ i, C i i = 1) :
     ∫ x, ∑ i, ∑ j, {y : EuclideanSpace ℝ ι | y i < 0 ∧ 0 < y j}.indicator 1 x
       ∂multivariateGaussian 0 C = ∑ i, ∑ j, (1 / 4 - arcsin (C i j) / (2 * π)) := by
-  have hI (i j : ι) : Integrable
-      ({y : EuclideanSpace ℝ ι | y i < 0 ∧ 0 < y j}.indicator (1 : EuclideanSpace ℝ ι → ℝ))
-      (multivariateGaussian 0 C) :=
-    (integrable_const (1 : ℝ)).indicator (EuclideanSpace.measurableSet_setOf_neg_and_pos i j)
-  rw [integral_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j _ ↦ hI i j]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [integral_finsetSum _ fun j _ ↦ hI i j]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [integral_indicator_one (EuclideanSpace.measurableSet_setOf_neg_and_pos i j),
-    measureReal_neg_pos_multivariateGaussian hC (hdiag i) (hdiag j)]
+  have h := Finset.univ.integral_weightedEventCount Finset.univ (fun _ ↦ (1 : ℝ))
+    (μ := multivariateGaussian 0 C) (E := fun i j ↦ {y : EuclideanSpace ℝ ι | y i < 0 ∧ 0 < y j})
+    fun i _ j _ ↦ (EuclideanSpace.measurableSet_setOf_neg_and_pos i j).nullMeasurableSet
+  simp only [Finset.weightedEventCount_eq_sum_indicator, one_mul] at h
+  rw [Pi.one_def, h]
+  exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦
+    measureReal_neg_pos_multivariateGaussian hC (hdiag i) (hdiag j)
 
 /-- **Sheppard's quadrant formula.** For `|ρ| ≤ 1`, a centred normal pair `(X₀, X₁)` with unit
 variances and correlation `ρ` has both coordinates positive with probability

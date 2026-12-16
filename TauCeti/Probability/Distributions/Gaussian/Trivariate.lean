@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Distributions.Gaussian.Bivariate.Basic
 
 import TauCeti.Analysis.InnerProductSpace.PiL2
+import TauCeti.Probability.Concentration.WeightedEventCount
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
 
 /-!
@@ -97,9 +98,12 @@ theorem measureReal_orthant_multivariateGaussian_fin_three {C : Matrix (Fin 3) (
     (integrable_const (1 : ℝ)).indicator hs
   have hIsum : Integrable (fun x ↦ ∑ i, ∑ j,
       {y : EuclideanSpace ℝ (Fin 3) | y i < 0 ∧ 0 < y j}.indicator
-        (1 : EuclideanSpace ℝ (Fin 3) → ℝ) x) (multivariateGaussian 0 C) :=
-    integrable_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j _ ↦
-      hI _ (EuclideanSpace.measurableSet_setOf_neg_and_pos i j)
+        (1 : EuclideanSpace ℝ (Fin 3) → ℝ) x) (multivariateGaussian 0 C) := by
+    have h := Finset.univ.integrable_weightedEventCount Finset.univ (fun _ ↦ (1 : ℝ))
+      (μ := multivariateGaussian 0 C)
+      (E := fun i j ↦ {y : EuclideanSpace ℝ (Fin 3) | y i < 0 ∧ 0 < y j})
+      fun i _ j _ ↦ (EuclideanSpace.measurableSet_setOf_neg_and_pos i j).nullMeasurableSet
+    rwa [funext (Finset.univ.weightedEventCount_eq_sum_indicator Finset.univ _ _)] at h
   rw [integral_add (hI _ hpos) (hI _ hneg), integral_sub (integrable_const 1) (hIsum.div_const 2),
     integral_div, integral_sum_indicator_neg_pos_multivariateGaussian hC hdiag,
     integral_indicator_one hpos, integral_indicator_one hneg, hsymm, integral_const, probReal_univ,
