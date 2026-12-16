@@ -112,7 +112,7 @@ theorem isFiniteConstant_iff_of_iso {F G : X.Sheaf (ModuleCat.{u} Λ)} (e : F �
 theorem isFiniteConstant_of_isZero {F : X.Sheaf (ModuleCat.{u} Λ)} (hF : IsZero F) :
     F.IsFiniteConstant :=
   ⟨ModuleCat.of Λ PUnit, inferInstance,
-    ⟨hF.iso (isZero_constantSheaf_obj (ModuleCat.isZero_of_subsingleton _))⟩⟩
+    ⟨hF.iso (Sheaf.isZero_constantSheaf_obj _ isTerminalTop (ModuleCat.isZero_of_subsingleton _))⟩⟩
 
 /-- The inverse image of a finite constant sheaf is finite constant, with the same value. -/
 theorem IsFiniteConstant.pullback {F : X.Sheaf (ModuleCat.{u} Λ)} (hF : F.IsFiniteConstant)
