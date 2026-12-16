@@ -8,7 +8,6 @@ module
 public import Mathlib.Basic.Rel
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Relation
-import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
 /-!
 # Pulling back sets of covectors
@@ -56,13 +55,18 @@ variable {n : ℕ∞ω} (f : C^n⟮I, X; J, Y⟯)
 def covectorPullback (Γ : Set (CotangentBundle J Y)) : Set (CotangentBundle I X) :=
   SetRel.preimage (Set.ofPred (uncurry (cotangentRel I J f))) Γ
 
+/-- Pulling back a set of covectors takes its preimage under the cotangent relation. -/
+theorem covectorPullback_def (Γ : Set (CotangentBundle J Y)) :
+    f.covectorPullback Γ = SetRel.preimage (Set.ofPred (uncurry (cotangentRel I J f))) Γ :=
+  (rfl)
+
 variable {f}
 
 @[simp]
 theorem mem_covectorPullback {Γ : Set (CotangentBundle J Y)} {p : CotangentBundle I X} :
     p ∈ f.covectorPullback Γ ↔ ∃ η : TangentSpace J (f p.proj) →L[𝕜] 𝕜,
       TotalSpace.mk (f p.proj) η ∈ Γ ∧ η ∘L mfderiv I J f p.proj = p.snd := by
-  rw [covectorPullback, SetRel.mem_preimage]
+  rw [covectorPullback_def, SetRel.mem_preimage]
   simp only [Set.mem_ofPred_eq, uncurry_apply_pair, cotangentRel_iff]
   constructor
   · rintro ⟨⟨y, η⟩, hη, rfl, h⟩
@@ -73,14 +77,14 @@ theorem mem_covectorPullback {Γ : Set (CotangentBundle J Y)} {p : CotangentBund
 /-- Pulling covectors back is monotone. -/
 theorem covectorPullback_mono {Γ Γ' : Set (CotangentBundle J Y)} (h : Γ ⊆ Γ') :
     f.covectorPullback Γ ⊆ f.covectorPullback Γ' := by
-  unfold covectorPullback
+  simp only [covectorPullback_def]
   exact SetRel.preimage_mono h
 
 /-- Pulling covectors back along the identity does not change them. -/
 @[simp]
 theorem covectorPullback_id (Γ : Set (CotangentBundle J Y)) :
     (ContMDiffMap.id : C^n⟮J, Y; J, Y⟯).covectorPullback Γ = Γ := by
-  rw [covectorPullback, ContMDiffMap.coe_id]
+  rw [covectorPullback_def, ContMDiffMap.coe_id]
   refine Eq.trans ?_ (SetRel.preimage_id Γ)
   congr 1
   ext ⟨p, q⟩
@@ -91,7 +95,7 @@ and then along `f`, since `η ∘ D (g ∘ f)(x) = (η ∘ D g(f x)) ∘ D f(x)`
 theorem covectorPullback_comp (hn : n ≠ 0) (g : C^n⟮J, Y; K, Z⟯) (f : C^n⟮I, X; J, Y⟯)
     (Γ : Set (CotangentBundle K Z)) :
     (g.comp f).covectorPullback Γ = f.covectorPullback (g.covectorPullback Γ) := by
-  unfold covectorPullback
+  simp only [covectorPullback_def]
   rw [← SetRel.preimage_comp, ContMDiffMap.coe_comp]
   congr 1
   ext ⟨p, q⟩
@@ -115,14 +119,6 @@ theorem comp_mfderiv_ne_zero_of_comp (hn : n ≠ 0) (g : C^n⟮J, Y; K, Z⟯) (f
   -- Its witness `η` is a covector of `Γ` with `η ∘ D (g ∘ f)(x) = 0`.
   obtain ⟨η, hη, hηp⟩ := mem_covectorPullback.mp hmem
   exact hgf _ hη x rfl (hηp.trans h0)
-
-/-- A nonzero covector stays nonzero when pulled back along a surjective differential. -/
-theorem _root_.Function.Surjective.comp_mfderiv_ne_zero
-    {f : X → Y} {x : X} {η : TangentSpace J (f x) →L[𝕜] 𝕜}
-    (hf : Surjective (mfderiv I J f x)) (hη : η ≠ 0) :
-    η ∘L mfderiv I J f x ≠ 0 := by
-  simpa only [ContinuousLinearMap.zero_comp] using
-    mt (ContinuousLinearMap.cancel_right (f := η) (f' := 0) hf).mp hη
 
 /-- If every covector in `Γ` over `g y` pulls back nontrivially along `g` at `y` and `f` has
 surjective differential everywhere, then every covector in `Γ` over `g (f x)` pulls back

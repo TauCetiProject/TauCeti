@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.NormalTopology.Pushforward
 import TauCeti.Analysis.Normed.Module.Cone
-import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 
 /-!
@@ -137,15 +136,14 @@ omit [T2Space X] [T2Space Y] in
 of the preferred chart `c_β` of `X`, with `f x` in the domain of the preferred chart `c_α` of `Y`.
 A covector `η` at `f x` satisfies `η ∘ D f(x) = 0` exactly when its reading in `c_α` is
 annihilated by the transpose of the derivative of `c_α ∘ f ∘ c_β⁻¹` at `c_β x`. -/
-private theorem adjoint_fderiv_readCovector_eq_zero_iff {β x : X} {α : Y}
+private theorem adjoint_fderiv_readCovector_eq_zero_iff {f : X → Y} {β x : X} {α : Y}
     (hx : x ∈ (scalarDensityChart I β).source) (hfx : f x ∈ (scalarDensityChart J α).source)
-    (η : TangentSpace J (f x) →L[ℝ] ℝ) :
+    (hc : ContinuousAt f x) (η : TangentSpace J (f x) →L[ℝ] ℝ) :
     (fderiv ℝ (scalarDensityChart J α ∘ f ∘ (scalarDensityChart I β).symm)
         (scalarDensityChart I β x)).adjoint (readCovector J α (f x) η) = 0 ↔
       η ∘L mfderiv I J f x = 0 := by
-  rw [readCovector_def, adjoint_fderiv_toDual_symm_comp_mfderiv_symm_chart (f := f) hx hfx η]
-  exact (scalarDensityChart I β).toDual_symm_comp_mfderiv_symm_eq_zero_iff
-    (contMDiffOn_baseSetChart _ β) (contMDiffOn_baseSetChart_symm _ β) hx
+  rw [readCovector_def, adjoint_fderiv_toDual_symm_comp_mfderiv_symm_chart hx hfx hc,
+    ← readCovector_def, readCovector_eq_zero_iff hx]
 
 omit [T2Space X] in
 /-- Over a compact subset `K` of the domain of the preferred chart `c_α` of `Y`, the points `x` at
@@ -189,11 +187,13 @@ private theorem isOpen_setOf_comp_mfderiv_eq_zero_imp (α : Y) {K : Set Y} (hK :
   · -- At `x₀`, a vector `ζ ∈ V` killed by the transpose is the reading of a covector `η` with
     -- `η ∘ D f(x₀) = 0`, so `η = 0` and `ζ = 0`.
     obtain ⟨η, rfl⟩ := readCovector_surjective (hKc hfx₀) ζ
-    rw [hx₀ hfx₀ η hζ ((adjoint_fderiv_readCovector_eq_zero_iff hx₀c (hKc hfx₀) η).1 h0)]
+    rw [hx₀ hfx₀ η hζ ((adjoint_fderiv_readCovector_eq_zero_iff hx₀c (hKc hfx₀)
+      f.contMDiff.continuous.continuousAt η).1 h0)]
     exact (readCovector_eq_zero_iff (hKc hfx₀)).2 rfl
   · rintro x ⟨⟨hxc, hfx⟩, -, hxS⟩ - η hη h0
     exact (readCovector_eq_zero_iff hfx).1
-      (hxS _ hη ((adjoint_fderiv_readCovector_eq_zero_iff hxc hfx η).2 h0))
+      (hxS _ hη ((adjoint_fderiv_readCovector_eq_zero_iff hxc hfx
+        f.contMDiff.continuous.continuousAt η).2 h0))
 
 omit [I.Boundaryless] in
 /-- **A cutoff for a compact set of a chart target.** For a compact set `K` of the target of the

@@ -18,7 +18,7 @@ of the zero section, which does not meet the normal set of `f`: no `η ∈ Γ` a
 `f^* T` (`TauCeti.BundleDistribution.pullback`), whose wave front set lies in the fixed cone
 
 `f^* Γ = {(x, η ∘ D f(x)) | (f x, η) ∈ Γ}` (`ContMDiffMap.covectorPullback`, from
-`TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.Pullback`).
+`TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Pullback`).
 
 This file proves that the pullback is continuous for the normal topologies of Hörmander's spaces
 on the manifolds (`TauCeti.BundleDistribution.ScalarWaveFrontSpace.pullbackCLM`):
@@ -86,14 +86,13 @@ variable {E H X E' H' Y : Type*}
 
 namespace TauCeti.BundleDistribution
 
-variable {f : C^∞⟮I, X; J, Y⟯}
-
 omit [T2Space X] [T2Space Y] in
 /-- **The pulled-back cone in charts.** On the domain `B` of the coordinate expression
 `g = c_β ∘ f ∘ c_α⁻¹`, the Euclidean pullback along `g` of the reading of `Γ` in `c_β` lies in the
 reading of `f^* Γ` in `c_α`. -/
 theorem covectorPullback_chartCone_subset_chartCone_covectorPullback
-    {Γ : Set (CotangentBundle J Y)} (α : X) (β : Y) {B : Set E}
+    {n : ℕ∞ω} {f : C^n⟮I, X; J, Y⟯} {Γ : Set (CotangentBundle J Y)}
+    (α : X) (β : Y) {B : Set E}
     (hB : B ⊆ f.chartPreimage (scalarDensityChart I α) (scalarDensityChart J β)) :
     covectorPullback (scalarDensityChart J β ∘ f ∘ (scalarDensityChart I α).symm) B
         (chartCone J Γ β) ⊆ chartCone I (f.covectorPullback Γ) α ∩ B ×ˢ univ := by
@@ -110,7 +109,10 @@ theorem covectorPullback_chartCone_subset_chartCone_covectorPullback
   refine mem_chartCone_iff.2 ⟨⟨x, ξ ∘L mfderiv I J f x⟩, f.mem_covectorPullback.2 ⟨ξ, hξ, rfl⟩, hx,
     Prod.ext hxq ?_⟩
   rw [readCovector_def]
-  exact (adjoint_fderiv_toDual_symm_comp_mfderiv_symm_chart hx hfz ξ).symm.trans hq2
+  exact (adjoint_fderiv_toDual_symm_comp_mfderiv_symm_chart hx hfz
+    f.contMDiff.continuous.continuousAt ξ).symm.trans hq2
+
+variable {f : C^∞⟮I, X; J, Y⟯}
 
 section Pullback
 

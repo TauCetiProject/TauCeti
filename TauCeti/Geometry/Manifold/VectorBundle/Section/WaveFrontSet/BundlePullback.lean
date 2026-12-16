@@ -347,7 +347,7 @@ theorem waveFrontSet_bundlePullback_subset :
       f.covectorPullback (BundleTest.waveFrontSet J T) := by
   intro p hp
   refine f.mem_covectorPullback.2 <| BundleTest.waveFrontSet_subset_of_isMicrolocallySmoothAt
-    (fun x ξ hξ hT ↦ ?_) hp
+    (fun x ξ _ hT ↦ ?_) hp
   obtain ⟨d, hd⟩ := Opens.mem_iSup.1
     ((iSup_frameSet (F := F) (V := V) f).symm ▸ Opens.mem_top x : x ∈ ⨆ d, frameSet f d)
   -- Near `x`, the pullback is the local pullback of the cut-off frame `d`.
@@ -355,7 +355,7 @@ theorem waveFrontSet_bundlePullback_subset :
   refine BundleTest.IsMicrolocallySmoothAt.sum _ fun j _ ↦ ?_
   rw [mapCLM_eq_localOperatorDualCLM]
   refine BundleTest.IsMicrolocallySmoothAt.localOperatorDualCLM_mapLinearMap _ ?_
-  refine isMicrolocallySmoothAt_pullback _ hξ fun η hη ↦ ?_
+  refine isMicrolocallySmoothAt_pullback _ fun η hη ↦ ?_
   rw [mapCLM_eq_localOperatorDualCLM]
   exact (hT η hη).localOperatorDualCLM_mapLinearMap _
 

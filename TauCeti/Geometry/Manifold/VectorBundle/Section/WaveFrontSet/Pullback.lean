@@ -250,8 +250,6 @@ variable {T : BundleDistribution J Y ℝ (Trivial Y ℝ)}
 
 section ChartReadings
 
-variable {n : ℕ∞ω} {f : C^n⟮I, X; J, Y⟯}
-
 /-! ### Covectors read in a chart -/
 
 section ChartCone
@@ -261,11 +259,11 @@ omit [T2Space X] [T2Space Y]
 /-- **Covectors pulled back along `f`, read in charts.** At a point `x` of the source of the
 preferred chart `c_α` with `f x` in the source of the preferred chart `c_β`, the transpose of the
 derivative of the coordinate expression `c_β ∘ f ∘ c_α⁻¹` sends a covector `η` at `f x` read in
-`c_β` to `η ∘ D f(x)` read in `c_α`. For continuous maps that fail to be differentiable at `x`,
-both derivatives are zero by convention. -/
-theorem adjoint_fderiv_toDual_symm_comp_mfderiv_symm_chart {α x : X} {β : Y}
+`c_β` to `η ∘ D f(x)` read in `c_α`. Continuity at `x` suffices since both derivatives vanish
+when `f` fails to be differentiable there. -/
+theorem adjoint_fderiv_toDual_symm_comp_mfderiv_symm_chart {f : X → Y} {α x : X} {β : Y}
     (hx : x ∈ (scalarDensityChart I α).source) (hfx : f x ∈ (scalarDensityChart J β).source)
-    (η : TangentSpace J (f x) →L[ℝ] ℝ) :
+    (hcont : ContinuousAt f x) (η : TangentSpace J (f x) →L[ℝ] ℝ) :
     (fderiv ℝ (scalarDensityChart J β ∘ f ∘ (scalarDensityChart I α).symm)
         (scalarDensityChart I α x)).adjoint ((toDual ℝ E').symm (η ∘L mfderiv 𝓘(ℝ, E') J
           (scalarDensityChart J β).symm (scalarDensityChart J β (f x)))) =
@@ -289,7 +287,7 @@ theorem adjoint_fderiv_toDual_symm_comp_mfderiv_symm_chart {α x : X} {β : Y}
   rw [baseSetChart_source, ← extChartAt_source J] at hfx
   have hf0 := mfderiv_zero_of_not_mdifferentiableAt hf
   have hΦ := (ContinuousAt.fderivWithin_extChartAt_comp_extChartAt_symm_eq_zero_iff
-    f.contMDiff.continuous.continuousAt hx.1 hfx.1).mpr hf0
+    hcont hx.1 hfx.1).mpr hf0
   rw [I.range_eq_univ, fderivWithin_univ] at hΦ
   rw [heq.fderiv_eq, coe_baseSetChart, hΦ, hf0]
   simp only [map_zero, zero_apply, comp_zero]
@@ -352,15 +350,22 @@ product. This is how wave front sets are read in the chart
 def chartCone (Γ : Set (CotangentBundle J Y)) (α : Y) : Set (E' × E') :=
   chartReadingCovector J α '' {p ∈ Γ | p.proj ∈ (scalarDensityChart J α).source}
 
+/-- The chart cone is the image of the covectors based in the chart domain. -/
+theorem chartCone_def (Γ : Set (CotangentBundle J Y)) (α : Y) :
+    chartCone J Γ α =
+      chartReadingCovector J α '' {p ∈ Γ | p.proj ∈ (scalarDensityChart J α).source} :=
+  (rfl)
+
 theorem mem_chartCone_iff {Γ : Set (CotangentBundle J Y)} {α : Y} {q : E' × E'} :
     q ∈ chartCone J Γ α ↔ ∃ p ∈ Γ, p.proj ∈ (scalarDensityChart J α).source ∧
       (scalarDensityChart J α p.proj, readCovector J α p.proj p.snd) = q := by
-  simp [chartCone, and_assoc]
+  simp [chartCone_def, and_assoc]
 
 /-- Reading covectors in a chart is monotone in the set of covectors. -/
 theorem chartCone_mono {Γ Γ' : Set (CotangentBundle J Y)} (h : Γ ⊆ Γ') (α : Y) :
-    chartCone J Γ α ⊆ chartCone J Γ' α :=
-  image_mono fun _ hp ↦ ⟨h hp.1, hp.2⟩
+    chartCone J Γ α ⊆ chartCone J Γ' α := by
+  rw [chartCone_def, chartCone_def]
+  exact image_mono fun _ hp ↦ ⟨h hp.1, hp.2⟩
 
 /-- At a point of the chart domain, the reading of a covector vanishes only for the zero
 covector. -/
@@ -427,6 +432,8 @@ theorem exists_of_mem_chartCone {M D : Type*} [TopologicalSpace M] [TopologicalS
   simp only [Function.comp_apply, c.left_inv hx] at hη
   exact exists_of_mem_chartCone_of_mem_source hfx hη
 
+variable {n : ℕ∞ω} {f : C^n⟮I, X; J, Y⟯}
+
 /-- **Nonvanishing in charts.** If every covector of `Γ` over `f x` pulls back nontrivially
 along `f` at `x`, then the same holds for the reading of `Γ` in the preferred chart at `β`
 and the coordinate expression `c_β ∘ f ∘ c_α⁻¹`. -/
@@ -443,10 +450,13 @@ theorem adjoint_fderiv_apply_ne_zero_of_mem_chartCone {Γ : Set (CotangentBundle
     ⟨_, (scalarDensityChart I α).map_target hzc, (scalarDensityChart I α).right_inv hzc⟩
   rw [(scalarDensityChart I α).left_inv hx] at hfz
   obtain ⟨ξ, hξ, rfl⟩ := exists_of_mem_chartCone hx hfz hη
-  rw [readCovector_def, adjoint_fderiv_toDual_symm_comp_mfderiv_symm_chart hx hfz]
+  rw [readCovector_def, adjoint_fderiv_toDual_symm_comp_mfderiv_symm_chart hx hfz
+    f.contMDiff.continuous.continuousAt]
   exact mt (readCovector_eq_zero_iff hx).1 (hN _ hξ x rfl)
 
 end ChartCone
+
+variable {n : ℕ∞ω} {f : C^n⟮I, X; J, Y⟯}
 
 variable (T) in
 /-- **The wave front set of a reading lies in the reading of the wave front set.** The wave front
@@ -866,39 +876,52 @@ theorem pullback_smulLeftDualCLM (g : C^∞⟮J, Y; ℝ⟯)
 
 /-! ### The wave front set of the pullback -/
 
-/-- **The wave front set of the pullback, pointwise** (Hörmander I, Theorem 8.2.4). Let `ξ ≠ 0` be
+/-- **The wave front set of the pullback, pointwise** (Hörmander I, Theorem 8.2.4). Let `ξ` be
 a covector at `x ∈ X`. If `T` is microlocally smooth at every covector `η` at `f x` with
-`η ∘ D f(x) = ξ`, then `f^* T` is microlocally smooth at `ξ`. -/
+`η ∘ D f(x) = ξ`, then `f^* T` is microlocally smooth at `ξ`, including when `ξ = 0`. -/
 theorem isMicrolocallySmoothAt_pullback
     (hT : ∀ p ∈ BundleTest.waveFrontSet J T, ∀ x, f x = p.proj → p.snd ∘L mfderiv I J f x ≠ 0)
-    {x : X} {ξ : TangentSpace I x →L[ℝ] ℝ} (hξ : ξ ≠ 0)
+    {x : X} {ξ : TangentSpace I x →L[ℝ] ℝ}
     (h : ∀ η : TangentSpace J (f x) →L[ℝ] ℝ, η ∘L mfderiv I J f x = ξ →
       BundleTest.IsMicrolocallySmoothAt T (f x) η) :
     BundleTest.IsMicrolocallySmoothAt (T.pullback f hT) x ξ := by
+  -- Regularity at zero is equivalent to regularity in all nonzero directions.
+  suffices hne : ∀ ζ : TangentSpace I x →L[ℝ] ℝ, ζ ≠ 0 →
+      (∀ η : TangentSpace J (f x) →L[ℝ] ℝ, η ∘L mfderiv I J f x = ζ →
+        BundleTest.IsMicrolocallySmoothAt T (f x) η) →
+      BundleTest.IsMicrolocallySmoothAt (T.pullback f hT) x ζ by
+    by_cases hξ : ξ = 0
+    · subst ξ
+      have hs := h 0 (ContinuousLinearMap.zero_comp _)
+      rw [BundleTest.isMicrolocallySmoothAt_zero_iff_notMem_singularSupport,
+        BundleTest.notMem_singularSupport_iff_forall_isMicrolocallySmoothAt] at hs ⊢
+      refine fun ζ hζ ↦ hne ζ hζ fun η he ↦ hs η ?_
+      rintro rfl
+      exact hζ (he.symm.trans (ContinuousLinearMap.zero_comp _))
+    exact hne ξ hξ h
+  intro ξ hξ h
   have hx : x ∈ (scalarDensityChart I x).source := mem_baseSetChart_source _ x
   have hfx : f x ∈ (scalarDensityChart J (f x)).source := mem_baseSetChart_source _ (f x)
   have hcx : scalarDensityChart I x x ∈
       f.chartPreimage (scalarDensityChart I x) (scalarDensityChart J (f x)) :=
     f.map_mem_chartPreimage hx hfx
   -- It suffices to show that the reading of `f^* T` in the chart at `x` is microlocally smooth.
-  refine (BundleTest.isMicrolocallySmoothAt_iff _ (contMDiffOn_baseSetChart _ x)
-    (contMDiffOn_baseSetChart_symm _ x) (baseSetChart_source_subset _ x) hx ξ).2 fun v ↦ ?_
-  rw [chartComponent_eq_smul_chartReading]
-  refine Distribution.IsMicrolocallySmoothAt.smul ?_ _
+  refine (isMicrolocallySmoothAt_iff_chartReading _ x hx ξ).2 ?_
   rw [← Distribution.isMicrolocallySmoothAt_restrictCLM_iff f.chartPreimage_le hcx,
     restrictCLM_chartReading_pullback]
   refine Distribution.IsMicrolocallySmoothAt.real_smul ?_ _
   refine Distribution.isMicrolocallySmoothAt_pullback _ _ _ hcx
-    (mt ((scalarDensityChart I x).toDual_symm_comp_mfderiv_symm_eq_zero_iff
-      (contMDiffOn_baseSetChart _ x) (contMDiffOn_baseSetChart_symm _ x) hx).1 hξ) fun ζ hζ ↦ ?_
+    (mt (readCovector_eq_zero_iff hx).1 hξ) fun ζ hζ ↦ ?_
   -- The covector `ζ` reads a covector `η` at `f x`, with `η ∘ D f(x) = ξ`.
   obtain ⟨η, hζη⟩ := readCovector_surjective hfx ζ
   rw [readCovector_def] at hζη
   have hηξ : η ∘L mfderiv I J f x = ξ := by
-    have key := adjoint_fderiv_toDual_symm_comp_mfderiv_symm_chart hx hfx η
+    have key := adjoint_fderiv_toDual_symm_comp_mfderiv_symm_chart hx hfx
+      f.contMDiff.continuous.continuousAt η
     rw [hζη, hζ] at key
-    exact ((mdifferentiable_scalarDensityChart x).comp_mfderiv_symm_bijective hx).1
-      ((toDual ℝ E).symm.injective key).symm
+    apply readCovector_injective hx
+    rw [readCovector_def, readCovector_def]
+    exact key.symm
   have hT' := (h η hηξ).chartReading hfx
   rw [hζη] at hT'
   have hΦ : (scalarDensityChart J (f x) ∘ f ∘ (scalarDensityChart I x).symm)
@@ -917,7 +940,7 @@ theorem waveFrontSet_pullback_subset
       f.covectorPullback (BundleTest.waveFrontSet J T) :=
   fun _ hp ↦ ContMDiffMap.mem_covectorPullback.2 <|
     BundleTest.waveFrontSet_subset_of_isMicrolocallySmoothAt
-      (fun _ _ hξ ↦ isMicrolocallySmoothAt_pullback hT hξ) hp
+      (fun _ _ _ ↦ isMicrolocallySmoothAt_pullback hT) hp
 
 /-! ### Agreement with the pullback of functions -/
 

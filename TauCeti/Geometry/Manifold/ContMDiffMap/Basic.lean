@@ -48,6 +48,7 @@ theorem id_apply (x : M) : (ContMDiffMap.id : C^n⟮I, M; I, M⟯) x = x :=
   rfl
 
 /-- The composition of bundled `C^n` maps coerces to function composition. -/
+@[simp]
 theorem coe_comp (g : C^n⟮I', M'; J, N⟯) (f : C^n⟮I, M; I', M'⟯) :
     ⇑(g.comp f) = g ∘ f :=
   funext (g.comp_apply f)
