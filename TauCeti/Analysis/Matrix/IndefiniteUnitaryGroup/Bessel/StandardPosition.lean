@@ -214,11 +214,11 @@ unitary position in `U(J)` extending to `w 0, …, w (2 * ϱ)` with entrywise bo
 `(4 * ϱ + 4) * (√(Fintype.card (BesselIndex ϱ κ)) * M)`. -/
 theorem IsUnitaryPosition.exists_mul_mul_eq_besselFrameMatrix_and_besselLength_le
     {J : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝕜}
+    {v : Matrix (BesselIndex ϱ κ) (Fin (ϱ + 1)) 𝕜} {i₀ : Matrix (BesselIndex ϱ κ) κ 𝕜}
+    (hP : IsUnitaryPosition J 1 ϱ v i₀)
     (p : unitaryGroup (BesselIndex ϱ κ) 𝕜)
     (hp : (p : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝕜)ᴴ *
       splitGram ϱ (middleGram (κ := κ) (1 : 𝕜)) * p = J)
-    {v : Matrix (BesselIndex ϱ κ) (Fin (ϱ + 1)) 𝕜} {i₀ : Matrix (BesselIndex ϱ κ) κ 𝕜}
-    (hP : IsUnitaryPosition J 1 ϱ v i₀)
     {M : ℝ} {w : ℕ → BesselIndex ϱ κ → 𝕜}
     (hw : ∀ a : Fin (ϱ + 1), w a = v.col a)
     (hw_le : ∀ a ≤ 2 * ϱ, ∀ i : BesselIndex ϱ κ, ‖w a i‖ ≤ M)
