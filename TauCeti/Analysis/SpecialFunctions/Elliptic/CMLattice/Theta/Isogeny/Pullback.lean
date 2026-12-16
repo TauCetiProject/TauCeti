@@ -155,23 +155,35 @@ theorem semichar_translatedTheta_mul_of_isIsogeny (h : L.IsCMPoint d t) (h' : L'
   apply Subtype.ext
   rw [hχ', Circle.coe_pow, hχ, hneq, zpow_mul, zpow_natCast]
 
-private theorem pullback_translatedTheta_data (h : L.IsCMPoint d t) (h' : L'.IsCMPoint d t')
-    (hd : d % 8 = 7) {a : ℂ} {N : ℕ} (hiso : ZLattice.IsIsogeny L.lattice L'.lattice a N) :
-    (ZLattice.sigmaSignData L'.lattice +
-      AppellHumbertData.ofAddChar ((ZLattice.sigmaSignData L'.lattice).riemannChar t')).pullback
-        _ hiso.mapsTo_lsmul =
-      N • (ZLattice.sigmaSignData L.lattice +
-        AppellHumbertData.ofAddChar ((ZLattice.sigmaSignData L.lattice).riemannChar t)) := by
+private theorem isAppellHumbertMultiplier_translatedTheta (L : PeriodPair) (t : ℂ) :
+    ZLattice.IsAppellHumbertMultiplier L.lattice
+      (ZLattice.sigmaSignData L.lattice +
+        AppellHumbertData.ofAddChar ((ZLattice.sigmaSignData L.lattice).riemannChar t)).semichar :=
+  fun l m _ hn ↦
+    (ZLattice.sigmaSignData L.lattice +
+      AppellHumbertData.ofAddChar
+        ((ZLattice.sigmaSignData L.lattice).riemannChar t)).semichar_add_eq_neg_one_zpow_mul l m <|
+      by simpa only [map_add, AppellHumbertData.riemannForm_ofAddChar, add_zero,
+        ZLattice.riemannForm_sigmaSignData_apply, ← ZLattice.im_hermitianForm] using hn
+
+private theorem translatedTheta_data_eq_appellHumbertData (L : PeriodPair) (t : ℂ) :
+    ZLattice.sigmaSignData L.lattice +
+        AppellHumbertData.ofAddChar ((ZLattice.sigmaSignData L.lattice).riemannChar t) =
+      ZLattice.appellHumbertData L.lattice _ (isAppellHumbertMultiplier_translatedTheta L t) := by
   apply AppellHumbertData.ext
-  · simpa only [AppellHumbertData.form_pullback, AppellHumbertData.form_nsmul,
-      AppellHumbertData.form_add_ofAddChar, ZLattice.sigmaSignData_def] using
-      hiso.form_pullback_eq_nsmul
-        (ZLattice.isAppellHumbertMultiplier_sigmaSign (Λ := L.lattice))
-        (ZLattice.isAppellHumbertMultiplier_sigmaSign (Λ := L'.lattice))
-  · funext l
-    simpa only [AppellHumbertData.semichar_pullback, AppellHumbertData.semichar_nsmul,
-      ContinuousLinearMap.lsmul_apply, smul_eq_mul, Pi.pow_apply] using
-      h.semichar_translatedTheta_mul_of_isIsogeny h' hd hiso l
+  · refine ContinuousLinearMap.ext fun u ↦ ContinuousLinearMap.ext fun v ↦ ?_
+    simp only [AppellHumbertData.form_add_ofAddChar, ZLattice.sigmaSignData_def,
+      ZLattice.form_appellHumbertData_apply]
+  · exact (ZLattice.semichar_appellHumbertData _).symm
+
+private theorem semichar_translatedTheta_eq_circleExp_hermitianForm (h : L.IsCMPoint d t)
+    (hd : d % 8 = 7) (l : L.lattice) :
+    (ZLattice.sigmaSignData L.lattice +
+      AppellHumbertData.ofAddChar ((ZLattice.sigmaSignData L.lattice).riemannChar t)).semichar l =
+      Circle.exp (π * (ZLattice.hermitianForm L.lattice l (conj (cmOmega d) * (l : ℂ))).im) := by
+  simpa only [map_add, AppellHumbertData.riemannForm_ofAddChar, add_zero,
+    ZLattice.riemannForm_sigmaSignData_apply, ← ZLattice.im_hermitianForm] using
+    h.semichar_translatedTheta_eq_circleExp hd l
 
 /-- Pulling back a degree-`k` theta section for `L'` along a CM isogeny `z ↦ a * z` of degree `N`
 yields a degree-`(k * N)` theta section for `L`. -/
@@ -185,9 +197,12 @@ theorem comp_mul_mem_thetaSpace_of_isIsogeny (h : L.IsCMPoint d t) (h' : L'.IsCM
       ((k * N) • (ZLattice.sigmaSignData L.lattice +
         AppellHumbertData.ofAddChar
           ((ZLattice.sigmaSignData L.lattice).riemannChar t))).thetaSpace := by
-  have hh := AppellHumbertData.comp_mem_thetaSpace_pullback hg _ hiso.mapsTo_lsmul
-  simpa only [AppellHumbertData.pullback_nsmul, h.pullback_translatedTheta_data h' hd hiso,
-    mul_nsmul', Function.comp_def, ContinuousLinearMap.lsmul_apply, smul_eq_mul] using hh
+  rw [translatedTheta_data_eq_appellHumbertData L t]
+  rw [translatedTheta_data_eq_appellHumbertData L' t'] at hg
+  exact hiso.comp_mul_mem_thetaSpace (isAppellHumbertMultiplier_translatedTheta L t)
+    (isAppellHumbertMultiplier_translatedTheta L' t')
+    (h.semichar_translatedTheta_eq_circleExp_hermitianForm hd)
+    (h'.semichar_translatedTheta_eq_circleExp_hermitianForm hd) hg
 
 /-- Pulling back the twisted translate `T_v g` of a degree-`1` theta section `g` along a CM
 self-isogeny `z ↦ conj δ * z` of degree `N` with `δ * v ∈ L.lattice` yields a degree-`N` theta
@@ -200,20 +215,14 @@ theorem comp_mul_twistedTranslate_mem_thetaSpace_of_isIsogeny (h : L.IsCMPoint d
     (fun z ↦ (ZLattice.sigmaSignData L.lattice).twistedTranslate v g (conj δ * z)) ∈
       (N • (ZLattice.sigmaSignData L.lattice + AppellHumbertData.ofAddChar
         ((ZLattice.sigmaSignData L.lattice).riemannChar t))).thetaSpace := by
-  set Dθ := ZLattice.sigmaSignData L.lattice +
-    AppellHumbertData.ofAddChar ((ZLattice.sigmaSignData L.lattice).riemannChar t)
   rw [← AppellHumbertData.twistedTranslate_add_ofAddChar (D := ZLattice.sigmaSignData L.lattice)
-    ((ZLattice.sigmaSignData L.lattice).riemannChar t) v]
-  have ht := AppellHumbertData.comp_twistedTranslate_mem_thetaSpace_pullback
-    hg _ hiso.mapsTo_lsmul v fun l ↦ by
-      have heq : ZLattice.hermitianForm L.lattice v (conj δ * l) =
-          ZLattice.hermitianForm L.lattice (δ * v) l := by
-        simp only [ZLattice.hermitianForm_apply, map_mul, Complex.conj_conj]; ring
-      rw [ContinuousLinearMap.lsmul_apply, smul_eq_mul, map_add,
-        AppellHumbertData.riemannForm_ofAddChar, add_zero, ZLattice.riemannForm_sigmaSignData_apply,
-        ← ZLattice.im_hermitianForm, heq]
-      exact ZLattice.exists_im_hermitianForm_eq_intCast L.lattice ⟨_, hv⟩ l
-  rwa [h.pullback_translatedTheta_data h hd hiso] at ht
+    ((ZLattice.sigmaSignData L.lattice).riemannChar t) v,
+    translatedTheta_data_eq_appellHumbertData L t]
+  rw [translatedTheta_data_eq_appellHumbertData L t] at hg
+  exact hiso.comp_mul_twistedTranslate_mem_thetaSpace
+    (isAppellHumbertMultiplier_translatedTheta L t)
+    (h.semichar_translatedTheta_eq_circleExp_hermitianForm hd)
+    (by simpa only [conj_conj] using hv) hg
 
 end IsCMPoint
 

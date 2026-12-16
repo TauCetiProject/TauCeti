@@ -10,8 +10,8 @@ public import Mathlib.Analysis.Normed.Group.Ultra
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.CubicSection
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.OrderTwoDoubling
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.KleinForm
+public import TauCeti.Analysis.Complex.AppellHumbert.Torsion.Value
 import Mathlib.Analysis.Normed.Ring.Ultra
-import TauCeti.Analysis.Complex.AppellHumbert.Torsion.Value
 import Mathlib.Data.ZMod.Basic
 import Mathlib.Topology.Algebra.Valued.NormedValued
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.ValuationIntegrality
@@ -37,7 +37,9 @@ Through the Klein form `𝔨` (`PeriodPair.kleinForm`), the torsion values of `�
 `|θ[u]| = |𝔨(u + t; Λ)|` for every `u`, and `‖ι θ[u]‖ = ‖ι 𝔨(u + t; Λ)‖` at every torsion point
 `u`, for `ι` into any seminormed ring with multiplicative norm
 (`norm_torsionValue_translatedTheta`, `norm_map_torsionValue_translatedTheta`); both use that
-`𝔨(t; Λ)` is a fourth root of unity (`kleinForm_pow_four`).
+`𝔨(t; Λ)` is a fourth root of unity (`kleinForm_pow_four`). Finally, ultrametric integrality of
+degree-`k` torsion values is preserved by twisted translation by any torsion point
+(`PeriodPair.norm_map_torsionValue_twistedTranslate_le_one`).
 
 ## Provenance
 
@@ -61,7 +63,7 @@ generalized from `CMLattice d` and `ℂ_[p]` to any `PeriodPair.IsNormalizedPoin
 public section
 
 open Complex TauCeti
-open scoped Real
+open scoped NNReal Real
 
 namespace PeriodPair.IsNormalizedPointed
 
@@ -464,3 +466,33 @@ theorem norm_twistedTranslate_monomialSection_zero_le_one (h : L.IsNormalizedPoi
   bound
 
 end PeriodPair.IsNormalizedPointed
+
+namespace PeriodPair
+
+/-- If `f` has integral degree-`k` torsion values at `ι` for `L`, then so does its twisted
+translate `T_v f` by any torsion point `v` (`m * v ∈ Λ`, `m ≠ 0`). -/
+theorem norm_map_torsionValue_twistedTranslate_le_one {L : PeriodPair} {k : ℕ}
+    {K : Type*} [NormedField K] [IsUltrametricDist K] (ι : ℂ →+* K) {f : ℂ → ℂ}
+    (hf_int : ∀ u : ℂ, ∀ n : ℕ, n ≠ 0 → (n : ℂ) * u ∈ L.lattice →
+      ‖ι ((k • ZLattice.sigmaSignData L.lattice).torsionValue f u)‖ ≤ 1)
+    {v : ℂ} {m : ℕ} (hm : m ≠ 0) (hmv : (m : ℂ) * v ∈ L.lattice)
+    {u : ℂ} {n : ℕ} (hn : n ≠ 0) (hnu : (n : ℂ) * u ∈ L.lattice) :
+    ‖ι ((k • ZLattice.sigmaSignData L.lattice).torsionValue
+      ((k • ZLattice.sigmaSignData L.lattice).twistedTranslate v f) u)‖ ≤ 1 := by
+  let val : Valuation ℂ ℝ≥0 := (NormedField.valuation (K := K)).comap ι
+  let vT : L.lattice.torsionPoints :=
+    ⟨v, Submodule.mem_torsionPoints_iff.mpr ⟨m, hm, by simpa [nsmul_eq_mul] using hmv⟩⟩
+  let uT : L.lattice.torsionPoints :=
+    ⟨u, Submodule.mem_torsionPoints_iff.mpr ⟨n, hn, by simpa [nsmul_eq_mul] using hnu⟩⟩
+  have hsz := (k • ZLattice.sigmaSignData L.lattice).thetaSize_twistedTranslate (v := val) f vT uT
+  rw [AppellHumbertData.thetaSize_eq_valuation_torsionValue,
+    AppellHumbertData.thetaSize_eq_valuation_torsionValue] at hsz
+  obtain ⟨r, hr, hruv⟩ := Submodule.mem_torsionPoints_iff.mp (uT + vT).property
+  have hle : val ((k • ZLattice.sigmaSignData L.lattice).torsionValue f (uT + vT)) ≤ 1 := by
+    simpa only [val, uT, vT, Submodule.coe_add, Valuation.comap_apply,
+      NormedField.valuation_apply, ← NNReal.coe_le_coe, NNReal.coe_one, coe_nnNorm] using
+      hf_int (u + v) r hr (by simpa [nsmul_eq_mul, mul_add] using hruv)
+  simpa only [val, Valuation.comap_apply, NormedField.valuation_apply, ← NNReal.coe_le_coe,
+    NNReal.coe_one, coe_nnNorm] using hsz.le.trans hle
+
+end PeriodPair

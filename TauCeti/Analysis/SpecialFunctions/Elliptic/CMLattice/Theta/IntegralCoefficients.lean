@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Normed.Ring.Ultra
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.TorsionNorm
-public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.WeierstrassModel
 import TauCeti.Analysis.Polynomial.PairedInterpolation
 import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.NormalForm
 

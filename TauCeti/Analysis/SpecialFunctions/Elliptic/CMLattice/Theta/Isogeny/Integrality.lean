@@ -8,9 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Discriminant
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.IntegralCoefficients
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.Isogeny.Pullback
-import Mathlib.Topology.Algebra.Valued.NormedValued
-import TauCeti.Algebra.Module.ZLattice.Complex
-import TauCeti.Analysis.Complex.AppellHumbert.Torsion.Value
+import TauCeti.RingTheory.PowerSeries.Basic
 
 /-!
 # Isogenies and torsion translates act integrally on CM theta series
@@ -20,14 +18,19 @@ Let `(L, t, a₁)` be a CM lattice for a squarefree `d ≡ 7 mod 8` (`PeriodPair
 `𝒪 = Subring.unitClosedBall K`). Write `θ = L.translatedTheta t`, `y = L.translatedY t a₁`, and
 `𝒪⟦y⟧` for `PowerSeries.substSubring 𝒪 ((taylorSeries y 0).map ι)`.
 
+* `PeriodPair.norm_map_torsionValue_comp_mul_le_one`: pulling back a function with integral
+  degree-`k` torsion values along a degree-`N` isogeny `z ↦ a * z` preserves torsion-value
+  integrality in degree `k * N`.
 * `PeriodPair.IsCMLattice.exists_rescale_map_taylorSeries_eq_translatedTheta_pow_mul`: under a
   degree-`N` isogeny `z ↦ a * z` from `L` to a lattice `L'` with CM point `t'`, a degree-`k`
   section `g` with integral torsion values has rescaled series in `(θ ^ N) ^ k · 𝒪⟦y⟧`.
 * `PeriodPair.IsCMLattice.exists_rescale_map_taylorSeries_translatedTheta_eq_pow_mul`: rescaling
   `θ'` lies in `θ ^ N · 𝒪⟦y⟧` for any CM point `t'` of `L'`.
 * `PeriodPair.IsCMLattice.rescale_map_taylorSeries_translatedY_mem_substSubring`: if `L'` is also
-  a CM lattice and `a • Λ ≤ Λ'`, rescaling `y'` lies in `𝒪⟦y⟧`.
-* `PeriodPair.IsCMLattice.norm_map_le_one_of_smul_le`: `a • Λ ≤ Λ'` implies `‖ι a‖ ≤ 1`.
+  a CM lattice (`PeriodPair.IsCMLattice d t' a₁'`) and `a • Λ ≤ Λ'`, rescaling `y'` lies in
+  `𝒪⟦y⟧`.
+* `PeriodPair.IsCMLattice.norm_map_le_one_of_smul_le`: if `L'` is also a CM lattice
+  (`PeriodPair.IsCMLattice d t' a₁'`) and `a • Λ ≤ Λ'`, then `‖ι a‖ ≤ 1`.
 
 Finally,
 `PeriodPair.IsCMLattice.exists_rescale_map_taylorSeries_twistedTranslate_translatedTheta_eq_pow_mul`
@@ -36,12 +39,15 @@ shows that for `δ ≠ 0`, a degree-`N` self-isogeny `conj δ` of `L`, and `δ *
 
 ## Provenance
 
-Adapted from `New.CMLattice.exists_rescale_eq_theta_pow_mul`,
-`exists_rescale_theta_eq_theta_pow_mul`, `rescale_translatedY_mem_integralSeriesRing`,
-`norm_le_one_of_mapsTo_lattice`, and `exists_rescale_twistedTranslate_eq_theta_pow_mul` in
-`Lib/CM/Integrality/IsogenyIntegrality.lean` of [lsernau/grh-lean](https://github.com/lsernau/grh-lean)
-(commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC), generalized to
-`PeriodPair.IsCMLattice` (squarefree `d ≡ 7 mod 8`) and any ultrametric normed field `K`.
+The underlying integrality of formal-group expansions of isogenies of elliptic curves with good
+reduction is classical (see J. H. Silverman, _The Arithmetic of Elliptic Curves_, Chapter IV and
+Chapter VII). The CM theta-series formulation and proofs here are adapted from
+`New.CMLattice.exists_rescale_eq_theta_pow_mul`, `exists_rescale_theta_eq_theta_pow_mul`,
+`rescale_translatedY_mem_integralSeriesRing`, `norm_le_one_of_mapsTo_lattice`, and
+`exists_rescale_twistedTranslate_eq_theta_pow_mul` in `Lib/CM/Integrality/IsogenyIntegrality.lean`
+of [lsernau/grh-lean](https://github.com/lsernau/grh-lean) (commit `72fead1`, Apache 2.0,
+Copyright 2026 Anthropic, PBC), generalized to `PeriodPair.IsCMLattice` (squarefree `d ≡ 7 mod 8`)
+and any ultrametric normed field `K`.
 -/
 
 public section
@@ -49,11 +55,11 @@ public section
 open Complex PowerSeries TauCeti
 open scoped ComplexConjugate NNReal Pointwise Real
 
-namespace PeriodPair.IsCMLattice
+namespace PeriodPair
 
-section Helpers
-
-private theorem norm_map_torsionValue_comp_mul_le_one {L L' : PeriodPair} {a : ℂ} {N k : ℕ}
+/-- Pulling back a function `g` with integral degree-`k` torsion values along a degree-`N`
+isogeny `z ↦ a * z` yields a function with integral degree-`(k * N)` torsion values. -/
+theorem norm_map_torsionValue_comp_mul_le_one {L L' : PeriodPair} {a : ℂ} {N k : ℕ}
     (hiso : ZLattice.IsIsogeny L.lattice L'.lattice a N)
     {K : Type*} [SeminormedRing K] (ι : ℂ →+* K) {g : ℂ → ℂ}
     (hg_int : ∀ u : ℂ, ∀ n : ℕ, n ≠ 0 → (n : ℂ) * u ∈ L'.lattice →
@@ -69,29 +75,11 @@ private theorem norm_map_torsionValue_comp_mul_le_one {L L' : PeriodPair} {a : �
   rw [mul_zero, ← ZLattice.sigmaSignData_def, ← AppellHumbertData.torsionValue_def]
   exact hg_int (a * u) n hn (by rw [mul_left_comm]; exact hiso.mul_mem hnu)
 
-private theorem norm_map_torsionValue_twistedTranslate_le_one {L : PeriodPair}
-    {K : Type*} [NormedField K] [IsUltrametricDist K] (ι : ℂ →+* K) {f : ℂ → ℂ}
-    (hf_int : ∀ u : ℂ, ∀ n : ℕ, n ≠ 0 → (n : ℂ) * u ∈ L.lattice →
-      ‖ι ((ZLattice.sigmaSignData L.lattice).torsionValue f u)‖ ≤ 1)
-    {v : ℂ} {m : ℕ} (hm : m ≠ 0) (hmv : (m : ℂ) * v ∈ L.lattice)
-    {u : ℂ} {n : ℕ} (hn : n ≠ 0) (hnu : (n : ℂ) * u ∈ L.lattice) :
-    ‖ι ((ZLattice.sigmaSignData L.lattice).torsionValue
-      ((ZLattice.sigmaSignData L.lattice).twistedTranslate v f) u)‖ ≤ 1 := by
-  let val : Valuation ℂ ℝ≥0 := (NormedField.valuation (K := K)).comap ι
-  let vT : L.lattice.torsionPoints :=
-    ⟨v, Submodule.mem_torsionPoints_iff.mpr ⟨m, hm, by simpa [nsmul_eq_mul] using hmv⟩⟩
-  let uT : L.lattice.torsionPoints :=
-    ⟨u, Submodule.mem_torsionPoints_iff.mpr ⟨n, hn, by simpa [nsmul_eq_mul] using hnu⟩⟩
-  have hsz := (ZLattice.sigmaSignData L.lattice).thetaSize_twistedTranslate (v := val) f vT uT
-  rw [AppellHumbertData.thetaSize_eq_valuation_torsionValue,
-    AppellHumbertData.thetaSize_eq_valuation_torsionValue] at hsz
-  obtain ⟨r, hr, hruv⟩ := Submodule.mem_torsionPoints_iff.mp (uT + vT).property
-  have hle : val ((ZLattice.sigmaSignData L.lattice).torsionValue f (uT + vT)) ≤ 1 := by
-    simpa only [val, uT, vT, Submodule.coe_add, Valuation.comap_apply,
-      NormedField.valuation_apply, ← NNReal.coe_le_coe, NNReal.coe_one, coe_nnNorm] using
-      hf_int (u + v) r hr (by simpa [nsmul_eq_mul, mul_add] using hruv)
-  simpa only [val, Valuation.comap_apply, NormedField.valuation_apply, ← NNReal.coe_le_coe,
-    NNReal.coe_one, coe_nnNorm] using hsz.le.trans hle
+end PeriodPair
+
+namespace PeriodPair.IsCMLattice
+
+section Helpers
 
 private theorem norm_twistedTranslate_translatedTheta_zero_le_one_of_isCMPoint {L' : PeriodPair}
     {d : ℕ} {t' : ℂ} (h' : L'.IsCMPoint d t') (hd : d % 8 = 7) (hsq : Squarefree d)
@@ -184,9 +172,8 @@ theorem rescale_map_taylorSeries_translatedY_mem_substSubring (h : L.IsCMLattice
   rw [hcube_eq] at hcube
   have hθ (P : PeriodPair) {s : ℂ} (hs : s ∉ P.lattice) :
       constantCoeff ((taylorSeries (P.translatedTheta s) 0).map ι) = 1 := by
-    rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, PowerSeries.coeff_map,
-      PowerSeries.coeff_zero_eq_constantCoeff_apply, constantCoeff_taylorSeries,
-      P.translatedTheta_zero hs, map_one]
+    rw [PowerSeries.constantCoeff_map, constantCoeff_taylorSeries, P.translatedTheta_zero hs,
+      map_one]
   exact PowerSeries.rescale_mem_substSubring_of_mul_pow
     (hθ L h.isNormalizedPointed.notMem) (hθ L' h'.isNormalizedPointed.notMem)
     (h.exists_rescale_map_taylorSeries_translatedTheta_eq_pow_mul h'.isCMPoint hd hsq ι hiso) hcube
@@ -226,12 +213,15 @@ theorem exists_rescale_map_taylorSeries_twistedTranslate_translatedTheta_eq_pow_
   have hres := h.isNormalizedPointed.exists_map_taylorSeries_eq_translatedTheta_pow_mul ι hdisc
     (h.isCMPoint.comp_mul_twistedTranslate_mem_thetaSpace_of_isIsogeny hd hiso hv
       (L.translatedTheta_mem_thetaSpace t)) fun _ _ hn hnu ↦ by
-      have h1 := norm_map_torsionValue_comp_mul_le_one (k := 1) hiso ι (fun _ _ hn' hnu' ↦ by
-        rw [one_nsmul]
-        exact norm_map_torsionValue_twistedTranslate_le_one ι (fun _ _ hn'' hnu'' ↦ by
-          rw [AppellHumbertData.torsionValue_def]
-          exact h.isNormalizedPointed.norm_twistedTranslate_translatedTheta_zero_le_one ι hdisc
-            hn'' hnu'') hN_ne hNv hn' hnu') hn hnu
+      have h1 := PeriodPair.norm_map_torsionValue_comp_mul_le_one (k := 1) hiso ι
+        (fun _ _ hn' hnu' ↦ by
+          simpa only [one_nsmul] using
+            PeriodPair.norm_map_torsionValue_twistedTranslate_le_one (k := 1) ι
+              (fun _ _ hn'' hnu'' ↦ by
+                rw [one_nsmul, AppellHumbertData.torsionValue_def]
+                exact h.isNormalizedPointed.norm_twistedTranslate_translatedTheta_zero_le_one
+                  ι hdisc hn'' hnu'')
+              hN_ne hNv hn' hnu') hn hnu
       simpa only [one_mul] using h1
   simpa only [taylorSeries_comp_mul_left_zero
     (((ZLattice.sigmaSignData L.lattice).differentiable_twistedTranslate v
