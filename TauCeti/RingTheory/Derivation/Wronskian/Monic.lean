@@ -24,20 +24,20 @@ namespace Derivation
 
 variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
 /-- Iteration of a derivation with a varying zeroth-order coefficient. -/
-@[expose] public def monicDifferentialIter (δ : Derivation R A A) (a : ℕ → A) : ℕ → A → A
+public def monicDifferentialIter (δ : Derivation R A A) (a : ℕ → A) : ℕ → A → A
   | 0, x => x
   | n + 1, x => δ (monicDifferentialIter δ a n x) + a n * monicDifferentialIter δ a n x
 
 @[simp] theorem monicDifferentialIter_zero (δ : Derivation R A A) (a : ℕ → A) (x : A) :
-    monicDifferentialIter δ a 0 x = x := rfl
+    monicDifferentialIter δ a 0 x = x := (rfl)
 
 @[simp] theorem monicDifferentialIter_succ (δ : Derivation R A A) (a : ℕ → A) (n : ℕ)
     (x : A) :
     monicDifferentialIter δ a (n + 1) x =
-      δ (monicDifferentialIter δ a n x) + a n * monicDifferentialIter δ a n x := rfl
+      δ (monicDifferentialIter δ a n x) + a n * monicDifferentialIter δ a n x := (rfl)
 
 /-- Coefficients expressing monic differential iterates in plain derivative iterates. -/
-@[expose] public def monicDifferentialCoeff (δ : Derivation R A A) (a : ℕ → A) : ℕ → ℕ → A
+public def monicDifferentialCoeff (δ : Derivation R A A) (a : ℕ → A) : ℕ → ℕ → A
   | 0, 0 => 1
   | 0, _ + 1 => 0
   | n + 1, 0 => δ (monicDifferentialCoeff δ a n 0) +
@@ -45,23 +45,23 @@ variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
   | n + 1, i + 1 => δ (monicDifferentialCoeff δ a n (i + 1)) +
       a n * monicDifferentialCoeff δ a n (i + 1) + monicDifferentialCoeff δ a n i
 
-@[simp] theorem monicDifferentialCoeff_zero_zero (δ : Derivation R A A) (a : ℕ → A) :
-    monicDifferentialCoeff δ a 0 0 = 1 := rfl
+theorem monicDifferentialCoeff_zero_zero (δ : Derivation R A A) (a : ℕ → A) :
+    monicDifferentialCoeff δ a 0 0 = 1 := (rfl)
 
 @[simp] theorem monicDifferentialCoeff_zero_succ (δ : Derivation R A A) (a : ℕ → A)
-    (i : ℕ) : monicDifferentialCoeff δ a 0 (i + 1) = 0 := rfl
+    (i : ℕ) : monicDifferentialCoeff δ a 0 (i + 1) = 0 := (rfl)
 
 @[simp] theorem monicDifferentialCoeff_succ_zero (δ : Derivation R A A) (a : ℕ → A)
     (n : ℕ) :
     monicDifferentialCoeff δ a (n + 1) 0 =
-      δ (monicDifferentialCoeff δ a n 0) + a n * monicDifferentialCoeff δ a n 0 := rfl
+      δ (monicDifferentialCoeff δ a n 0) + a n * monicDifferentialCoeff δ a n 0 := (rfl)
 
 theorem monicDifferentialCoeff_succ_succ (δ : Derivation R A A) (a : ℕ → A)
     (n i : ℕ) :
     monicDifferentialCoeff δ a (n + 1) (i + 1) =
       δ (monicDifferentialCoeff δ a n (i + 1)) +
         a n * monicDifferentialCoeff δ a n (i + 1) +
-          monicDifferentialCoeff δ a n i := rfl
+          monicDifferentialCoeff δ a n i := (rfl)
 
 theorem monicDifferentialCoeff_of_lt (δ : Derivation R A A) (a : ℕ → A)
     {n i : ℕ} (h : n < i) : monicDifferentialCoeff δ a n i = 0 := by
@@ -153,11 +153,12 @@ theorem monicDifferentialIter_det (δ : Derivation R A A) (a : ℕ → A)
   have hmatrix : (fun i j : Fin s => monicDifferentialIter δ a i.val (x j)) = U.transpose * B := by
     ext i j
     rw [monicDifferentialIter_eq_sum]
-    let g : ℕ → A := fun q => monicDifferentialCoeff δ a i.val q * (δ^[q]) (x j)
+    simp only [Matrix.mul_apply, Matrix.transpose_apply]
     change (∑ q ∈ Finset.range (i.val + 1),
-        monicDifferentialCoeff δ a i.val q * (δ^[q]) (x j)) =
-      ∑ q : Fin s, g q.val
-    rw [Fin.sum_univ_eq_sum_range]
+      monicDifferentialCoeff δ a i.val q * (δ^[q]) (x j)) =
+        ∑ k : Fin s, monicDifferentialCoeff δ a i.val k.val * (δ^[k.val]) (x j)
+    rw [Fin.sum_univ_eq_sum_range
+      (fun q : ℕ => monicDifferentialCoeff δ a i.val q * (δ^[q]) (x j)) s]
     rw [Finset.sum_subset (Finset.range_mono (Nat.succ_le_iff.mpr i.isLt))]
     intro q hqs hq
     rw [Finset.mem_range] at hqs

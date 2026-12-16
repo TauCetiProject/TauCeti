@@ -286,7 +286,7 @@ private lemma quotientCombination_eqOn
     filter_upwards [Metric.ball_mem_nhds z0 hr] with z hz
     have hz0 := hpivot z hz
     have hQa := ha hz
-    change (∑ i, c i * F i.succ z) = a * F 0 z
+    dsimp only [L, R]
     calc
       (∑ i, c i * F i.succ z) = (∑ i, c i * q i z) * F 0 z := by
         rw [Finset.sum_mul]
@@ -338,12 +338,12 @@ private lemma quotientDerivs_linearIndependent
 
 /-- The ordinary Wronskian, with rows indexed by functions and columns by
 successive complex derivatives. -/
-@[expose] public def ordinaryWronskian {s : ℕ} (F : Fin s → ℂ → ℂ) : ℂ → ℂ :=
+public def ordinaryWronskian {s : ℕ} (F : Fin s → ℂ → ℂ) : ℂ → ℂ :=
   fun z => Matrix.det (fun i j : Fin s => iteratedDeriv j.val (F i) z)
 
 @[simp] theorem ordinaryWronskian_apply {s : ℕ} (F : Fin s → ℂ → ℂ) (z : ℂ) :
     ordinaryWronskian F z =
-      Matrix.det (fun i j : Fin s => iteratedDeriv j.val (F i) z) := rfl
+      Matrix.det (fun i j : Fin s => iteratedDeriv j.val (F i) z) := (rfl)
 
 private lemma deriv_const_add_sum_eq {n : ℕ} (B : Set ℂ) (hBopen : IsOpen B)
     (F : Fin (n + 1) → ℂ → ℂ) (z : ℂ) (hzB : z ∈ B)

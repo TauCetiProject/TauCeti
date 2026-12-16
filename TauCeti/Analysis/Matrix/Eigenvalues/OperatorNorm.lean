@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Matrix.PosDef
 public import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Sum
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.Normed.Group.Pi
 
@@ -24,14 +25,21 @@ For an empty source the operator norm is zero by subsingleton elimination, and
 forces a nonempty source.
 
 For a Hermitian matrix, each ordered eigenvalue, and the largest eigenvalue, is bounded in
-absolute value by the operator norm, and the `2 * k`-th power of the operator norm is bounded by
-the real trace of the `2 * k`-th matrix power, provided the matrix is nonempty when `k = 0`. This
-is the trace bound behind moment estimates for the operator norm of random matrices. For a
-positive-semidefinite matrix, every power of the operator norm, that is of the largest eigenvalue,
-is bounded by the real trace of the same matrix power, again provided the matrix is nonempty for
-the zeroth power.
+absolute value by the operator norm, which on a nonempty carrier is the larger of the absolute
+values of the largest and smallest eigenvalues, and the `2 * k`-th power of the operator norm is
+bounded by the real trace of the `2 * k`-th matrix power, provided the matrix is nonempty when
+`k = 0`. This is the trace bound behind moment estimates for the operator norm of random
+matrices. For a positive-semidefinite matrix, every power of the operator norm, that is of the
+largest eigenvalue, is bounded by the real trace of the same matrix power, again provided the
+matrix is nonempty for the zeroth power.
 A Hermitian matrix whose operator norm is at least `t > 0` has an eigenvalue at least `t`, or its
 negative has one.
+
+Off one eigendirection, the bilinear form of a Hermitian matrix is bounded by the largest
+remaining eigenvalue modulus: if `|μ_j| ≤ β` for every `j ≠ i₀` and `x` is orthogonal to
+the `i₀`-th eigenvector, then `|x ⬝ T y| ≤ β ‖x‖ ‖y‖` for every `y`
+(`Matrix.IsHermitian.abs_dotProduct_mulVec_le_of_orthogonal`), the bilinear step behind the
+expander mixing lemma.
 
 All matrix norms here use `Matrix.Norms.L2Operator`, hence agree with the norms of the
 native maps on `EuclideanSpace`. The proof uses Mathlib's
@@ -177,6 +185,21 @@ theorem IsHermitian.abs_iSup_eigenvalues_le_l2_opNorm {A : Matrix n n 𝕜}
   rw [← hi, ← Real.norm_eq_abs, hA.l2_opNorm_eq_norm_eigenvalues]
   exact norm_le_pi_norm _ i
 
+/-- On a nonempty carrier, the Euclidean operator norm of a Hermitian matrix is the larger of the
+absolute values of its largest and smallest eigenvalues. -/
+theorem IsHermitian.l2_opNorm_eq_max_abs_eigenvalues₀ [Nonempty n] {A : Matrix n n 𝕜}
+    (hA : A.IsHermitian) :
+    ‖A‖ = max |hA.eigenvalues₀ ⟨0, Fintype.card_pos⟩|
+      |hA.eigenvalues₀ ⟨Fintype.card n - 1, Nat.sub_one_lt Fintype.card_ne_zero⟩| := by
+  refine le_antisymm ?_ (max_le (hA.norm_eigenvalues₀_le_l2_opNorm _)
+    (hA.norm_eigenvalues₀_le_l2_opNorm _))
+  rw [hA.l2_opNorm_eq_norm_eigenvalues, pi_norm_le_iff_of_nonneg (by positivity)]
+  intro i
+  rw [← hA.eigenvalues₀_equivOfCardEq_symm, Real.norm_eq_abs, max_comm]
+  exact abs_le_max_abs_abs
+    (hA.eigenvalues₀_antitone (Fin.le_iff_val_le_val.2 (Nat.le_sub_one_of_lt (Fin.isLt _))))
+    (hA.eigenvalues₀_antitone (Fin.zero_le _))
+
 /-- For a Hermitian matrix, the `2*k`-th power of the Euclidean operator norm is bounded by the
 real trace of its `2*k`-th power. The dimension must be nonempty only for `k = 0`, where the
 power of the norm is `1` and the trace is the dimension. -/
@@ -207,5 +230,113 @@ theorem IsHermitian.exists_le_mem_spectrum_or_of_le_norm {A : Matrix n n 𝕜} (
   rcases le_abs.1 (Real.norm_eq_abs _ ▸ hi) with h1 | h1
   · exact Or.inl ⟨_, hmem, h1⟩
   · exact Or.inr ⟨_, by rw [← spectrum.neg_eq]; exact Set.neg_mem_neg.2 hmem, h1⟩
+
+namespace IsHermitian
+
+variable {T : Matrix n n ℝ}
+
+/-- Termwise bound for the bilinear expansion off the `i₀`-th eigendirection:
+`|∑_j μ_j c_j(x) c_j(y)| ≤ β ∑_{j ≠ i₀} |c_j(x)| |c_j(y)|`. -/
+private theorem abs_sum_eigenvalues_mul_repr_le (hT : T.IsHermitian) (i0 : n)
+    {β : ℝ} (hβ : ∀ j, j ≠ i0 → |hT.eigenvalues j| ≤ β)
+    {x y : n → ℝ}
+    (hx : hT.eigenvectorBasis.repr (WithLp.toLp 2 x) i0 = 0) :
+    |∑ j, hT.eigenvalues j *
+        (hT.eigenvectorBasis.repr (WithLp.toLp 2 x) j *
+          hT.eigenvectorBasis.repr (WithLp.toLp 2 y) j)| ≤
+      β * ∑ j ∈ Finset.univ.erase i0,
+        (|hT.eigenvectorBasis.repr (WithLp.toLp 2 x) j| *
+          |hT.eigenvectorBasis.repr (WithLp.toLp 2 y) j|) := by
+  have hterm : ∀ j ∈ Finset.univ.erase i0,
+      |hT.eigenvalues j * (hT.eigenvectorBasis.repr (WithLp.toLp 2 x) j *
+        hT.eigenvectorBasis.repr (WithLp.toLp 2 y) j)| ≤
+        β * (|hT.eigenvectorBasis.repr (WithLp.toLp 2 x) j| *
+          |hT.eigenvectorBasis.repr (WithLp.toLp 2 y) j|) := by
+    intro j hj
+    have hj' : j ≠ i0 := Finset.ne_of_mem_erase hj
+    rw [abs_mul, abs_mul]
+    exact mul_le_mul_of_nonneg_right (hβ j hj')
+      (mul_nonneg (abs_nonneg _) (abs_nonneg _))
+  have hsum0 : (∑ j, hT.eigenvalues j *
+        (hT.eigenvectorBasis.repr (WithLp.toLp 2 x) j *
+          hT.eigenvectorBasis.repr (WithLp.toLp 2 y) j)) =
+      ∑ j ∈ Finset.univ.erase i0, hT.eigenvalues j *
+        (hT.eigenvectorBasis.repr (WithLp.toLp 2 x) j *
+          hT.eigenvectorBasis.repr (WithLp.toLp 2 y) j) := by
+    rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i0), hx]
+    simp
+  rw [hsum0, Finset.mul_sum]
+  refine le_trans (Finset.abs_sum_le_sum_abs _ _) ?_
+  exact Finset.sum_le_sum hterm
+
+/-- **Squared bilinear spectral bound.** If `|μ_j| ≤ β` for every `j ≠ i₀` and
+`x` is orthogonal to the `i₀`-th basis vector, then
+`(x ⬝ T y)² ≤ β² ‖x‖² ‖y‖²` for every `y`. -/
+theorem sq_dotProduct_mulVec_le_of_orthogonal (hT : T.IsHermitian) (i0 : n)
+    {β : ℝ} (hβ : ∀ j, j ≠ i0 → |hT.eigenvalues j| ≤ β)
+    {x y : n → ℝ}
+    (hx : hT.eigenvectorBasis.repr (WithLp.toLp 2 x) i0 = 0) :
+    (x ⬝ᵥ (T *ᵥ y)) ^ 2 ≤ β ^ 2 * ‖WithLp.toLp 2 x‖ ^ 2 * ‖WithLp.toLp 2 y‖ ^ 2 := by
+  rw [hT.dotProduct_mulVec_eq_sum x y]
+  have habs := hT.abs_sum_eigenvalues_mul_repr_le (y := y) i0 hβ hx
+  have hcs := Finset.sum_mul_sq_le_sq_mul_sq (Finset.univ.erase i0)
+    (fun j ↦ |hT.eigenvectorBasis.repr (WithLp.toLp 2 x) j|)
+    (fun j ↦ |hT.eigenvectorBasis.repr (WithLp.toLp 2 y) j|)
+  have hx' : (∑ j ∈ Finset.univ.erase i0,
+        |hT.eigenvectorBasis.repr (WithLp.toLp 2 x) j| ^ 2) = ‖WithLp.toLp 2 x‖ ^ 2 := by
+    have hx'' := hT.eigenvectorBasis.sum_erase_norm_repr_sq_eq (WithLp.toLp 2 x) i0
+    simp only [Real.norm_eq_abs] at hx''
+    rw [hx'', hx]
+    simp
+  have hy' : (∑ j ∈ Finset.univ.erase i0,
+        |hT.eigenvectorBasis.repr (WithLp.toLp 2 y) j| ^ 2) ≤ ‖WithLp.toLp 2 y‖ ^ 2 := by
+    have hy'' := hT.eigenvectorBasis.sum_erase_norm_repr_sq_eq (WithLp.toLp 2 y) i0
+    simp only [Real.norm_eq_abs] at hy''
+    rw [hy'']
+    exact sub_le_self _ (sq_nonneg _)
+  rw [hx'] at hcs
+  have hcs' := hcs.trans (mul_le_mul_of_nonneg_left hy' (sq_nonneg _))
+  have h1 : (∑ j, hT.eigenvalues j *
+        (hT.eigenvectorBasis.repr (WithLp.toLp 2 x) j *
+          hT.eigenvectorBasis.repr (WithLp.toLp 2 y) j)) ^ 2 ≤
+      (β * ∑ j ∈ Finset.univ.erase i0,
+        (|hT.eigenvectorBasis.repr (WithLp.toLp 2 x) j| *
+          |hT.eigenvectorBasis.repr (WithLp.toLp 2 y) j|)) ^ 2 :=
+    sq_le_sq' (abs_le.mp habs).1 (abs_le.mp habs).2
+  refine le_trans h1 ?_
+  rw [mul_pow, mul_assoc]
+  exact mul_le_mul_of_nonneg_left hcs' (sq_nonneg β)
+
+/-- **Bilinear spectral bound (expander mixing step).** If `|μ_j| ≤ β` for
+every `j ≠ i₀` and `x` is orthogonal to the `i₀`-th basis vector,
+then `|x ⬝ T y| ≤ β ‖x‖ ‖y‖` for every `y`. -/
+theorem abs_dotProduct_mulVec_le_of_orthogonal (hT : T.IsHermitian) (i0 : n)
+    {β : ℝ} (hβ : ∀ j, j ≠ i0 → |hT.eigenvalues j| ≤ β)
+    {x y : n → ℝ}
+    (hx : hT.eigenvectorBasis.repr (WithLp.toLp 2 x) i0 = 0) :
+    |x ⬝ᵥ (T *ᵥ y)| ≤ β * ‖WithLp.toLp 2 x‖ * ‖WithLp.toLp 2 y‖ := by
+  have h := hT.sq_dotProduct_mulVec_le_of_orthogonal (y := y) i0 hβ hx
+  by_cases hβ0 : 0 ≤ β
+  · exact abs_le_of_sq_le_sq (by simpa only [mul_pow] using h) (by positivity)
+  · -- With `β < 0`, `hβ` leaves no index other than `i₀`, so `x` vanishes.
+    push Not at hβ0
+    have hrepr : ∀ j, hT.eigenvectorBasis.repr (WithLp.toLp 2 x) j = 0 := by
+      intro j
+      by_cases hj : j = i0
+      · rw [hj]; exact hx
+      · exact absurd (hβ j hj) (not_le.mpr (lt_of_lt_of_le hβ0 (abs_nonneg _)))
+    have hnorm : ‖WithLp.toLp 2 x‖ = 0 := by
+      rw [← LinearIsometryEquiv.norm_map hT.eigenvectorBasis.repr (WithLp.toLp 2 x)]
+      have h0 : hT.eigenvectorBasis.repr (WithLp.toLp 2 x) = 0 := by
+        ext j
+        exact hrepr j
+      rw [h0, norm_zero]
+    have hdot : x ⬝ᵥ (T *ᵥ y) = 0 := by
+      rw [hT.dotProduct_mulVec_eq_sum x y]
+      simp [hrepr]
+    rw [hdot, hnorm]
+    simp
+
+end IsHermitian
 
 end Matrix

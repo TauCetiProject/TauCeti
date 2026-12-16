@@ -45,6 +45,7 @@ private def mdiffFunctions : Subalgebra ℂ (ℍ → ℂ) where
   add_mem' := fun hf hg => hf.add hg
   mul_mem' := fun hf hg => hf.mul hg
   algebraMap_mem' c := by
+    -- The Pi algebra map coerces to the constant function; this also unfolds set membership.
     change MDiff (fun _ : ℍ => c)
     exact mdifferentiable_const
 private def normalizedDerivation : Derivation ℂ mdiffFunctions mdiffFunctions where
@@ -65,6 +66,7 @@ private def normalizedDerivation : Derivation ℂ mdiffFunctions mdiffFunctions 
   leibniz' := by
     intro f g
     apply Subtype.ext
+    -- Subtype.ext leaves bundled multiplication and scalar action; expose their Pi operations.
     change D ((f : ℍ → ℂ) * (g : ℍ → ℂ)) =
       (f : ℍ → ℂ) * D (g : ℍ → ℂ) + (g : ℍ → ℂ) * D (f : ℍ → ℂ)
     rw [normalizedDerivOfComplex_mul f g f.property g.property]
@@ -75,9 +77,9 @@ private def serreStepCoeff (k : ℤ) (n : ℕ) : mdiffFunctions :=
   -algebraMap ℂ mdiffFunctions (((k + 2 * (n : ℤ) : ℤ) : ℂ) * 12⁻¹) * mdiffE2
 
 @[simp] private theorem normalizedDerivation_apply_val (f : mdiffFunctions) :
-    (normalizedDerivation f).val = D f.val := rfl
+    (normalizedDerivation f).val = D f.val := (rfl)
 
-@[simp] private theorem mdiffE2_val : mdiffE2.val = EisensteinSeries.E2 := rfl
+@[simp] private theorem mdiffE2_val : mdiffE2.val = EisensteinSeries.E2 := (rfl)
 
 @[simp] private theorem serreStepCoeff_val (k : ℤ) (n : ℕ) :
     (serreStepCoeff k n).val =
@@ -85,16 +87,16 @@ private def serreStepCoeff (k : ℤ) (n : ℕ) : mdiffFunctions :=
   rfl
 
 /-- The native scalar Serre derivative iterated with changing integral weight. -/
-@[expose] public def serreIter (k : ℤ) : ℕ → (ℍ → ℂ) → (ℍ → ℂ)
+public def serreIter (k : ℤ) : ℕ → (ℍ → ℂ) → (ℍ → ℂ)
   | 0, f => f
   | j + 1, f =>
       Derivative.serreDerivative ((k + 2 * (j : ℤ) : ℤ) : ℂ) (serreIter k j f)
 
-@[simp] theorem serreIter_zero (k : ℤ) (f : ℍ → ℂ) : serreIter k 0 f = f := rfl
+@[simp] theorem serreIter_zero (k : ℤ) (f : ℍ → ℂ) : serreIter k 0 f = f := (rfl)
 
 @[simp] theorem serreIter_succ (k : ℤ) (j : ℕ) (f : ℍ → ℂ) :
     serreIter k (j + 1) f =
-      serreDerivative ((k + 2 * (j : ℤ) : ℤ) : ℂ) (serreIter k j f) := rfl
+      serreDerivative ((k + 2 * (j : ℤ) : ℤ) : ℂ) (serreIter k j f) := (rfl)
 
 /-- Changing-weight Serre iteration preserves modular differentiability. -/
 theorem serreIter_mdifferentiable (k : ℤ) (n : ℕ) {f : ℍ → ℂ} (hf : MDiff f) :
@@ -107,7 +109,7 @@ private lemma serreIter_eq_monic (k : ℤ) (n : ℕ) {f : ℍ → ℂ} (hf : MDi
     (⟨serreIter k n f, serreIter_mdifferentiable k n hf⟩ : mdiffFunctions) =
       monicDifferentialIter normalizedDerivation (serreStepCoeff k) n ⟨f, hf⟩ := by
   induction n with
-  | zero => rfl
+  | zero => simp only [serreIter_zero, monicDifferentialIter_zero]
   | succ n ih =>
       rw [monicDifferentialIter_succ, ← ih]
       apply Subtype.ext
@@ -168,6 +170,7 @@ private theorem serreIter_det_eq_normalizedIter_det {s : ℕ} (k : ℤ)
   let X : Fin s → mdiffFunctions := fun i => ⟨F i, hF i⟩
   let L : Matrix (Fin s) (Fin s) mdiffFunctions := fun i j =>
     ⟨serreIter k j.val (F i), serreIter_mdifferentiable k j.val (hF i)⟩
+  -- Fold only the local matrices and family; their entries stay unchanged.
   change Matrix.det L = normalizedDerivation.wronskian X
   rw [← Matrix.det_transpose]
   have hmatrix :
@@ -180,17 +183,17 @@ private theorem serreIter_det_eq_normalizedIter_det {s : ℕ} (k : ℤ)
   exact monicDifferentialIter_det normalizedDerivation (serreStepCoeff k) s X
 
 /-- The determinant of changing-weight Serre iterates of a finite family. -/
-@[expose] public def wronskian {s : ℕ} (k : ℤ) (F : Fin s → ℍ → ℂ) : ℍ → ℂ :=
+public def wronskian {s : ℕ} (k : ℤ) (F : Fin s → ℍ → ℂ) : ℍ → ℂ :=
   fun τ => Matrix.det (fun i j : Fin s => serreIter k j.val (F i) τ)
 
 @[simp] theorem wronskian_apply {s : ℕ} (k : ℤ) (F : Fin s → ℍ → ℂ) (τ : ℍ) :
-    wronskian k F τ = Matrix.det (fun i j : Fin s => serreIter k j.val (F i) τ) := rfl
+    wronskian k F τ = Matrix.det (fun i j : Fin s => serreIter k j.val (F i) τ) := (rfl)
 
 private def mdiffEval (τ : ℍ) : mdiffFunctions →+* ℂ :=
   (Pi.evalRingHom (fun _ : ℍ => ℂ) τ).comp mdiffFunctions.val.toRingHom
 
 @[simp] private theorem mdiffEval_apply (τ : ℍ) (f : mdiffFunctions) :
-    mdiffEval τ f = f.val τ := rfl
+    mdiffEval τ f = f.val τ := (rfl)
 
 /-- The modular Wronskian equals the determinant of normalized derivative iterates. -/
 private theorem wronskian_eq_det_normalizedDeriv_subtype {s : ℕ} (k : ℤ)
@@ -232,6 +235,7 @@ theorem wronskian_eq_det_normalizedDeriv {s : ℕ} (k : ℤ)
   rw [wronskian_eq_det_normalizedDeriv_subtype k F hF τ]
   let N : Matrix (Fin s) (Fin s) ℂ := fun i j =>
     ((normalizedDerivation^[i.val]) ⟨F j, hF j⟩).val τ
+  -- Fold the left matrix into N before applying determinant transpose.
   change Matrix.det N = Matrix.det (fun i j : Fin s => (D^[j.val]) (F i) τ)
   calc
     Matrix.det N = Matrix.det N.transpose := (Matrix.det_transpose N).symm
@@ -318,41 +322,30 @@ theorem wronskian_ne_zero {s : ℕ} (k : ℤ) (F : Fin s → ℍ → ℂ)
   obtain ⟨z, hzU, hOW⟩ :=
     exists_ordinaryWronskian_ne_zero s U hUopen hUconn hUne Fc hFc hliC
   let τ : ℍ := ⟨z, hzU⟩
-  let N : Matrix (Fin s) (Fin s) ℂ :=
-    fun i j => ((normalizedDerivation^[i.val]) ⟨F j, hF j⟩).val τ
-  have hdetN : Matrix.det N ≠ 0 := by
-    let Nt : Matrix (Fin s) (Fin s) ℂ :=
-      fun i j => ((normalizedDerivation^[j.val]) ⟨F i, hF i⟩).val τ
-    have hdetNt : Matrix.det Nt ≠ 0 := by
-      simpa [Nt, τ, U, Fc] using normalizedIter_det_ne_zero F hF z hzU hOW
-    have hNt : Nt = N.transpose := by
-      rfl
-    rw [hNt, Matrix.det_transpose] at hdetNt
-    exact hdetNt
-  have htransfer := wronskian_eq_det_normalizedDeriv_subtype k F hF τ
   intro hW
   have hτ : wronskian k F τ = 0 := by
     simpa only [Pi.zero_apply] using congrFun hW τ
-  rw [htransfer] at hτ
-  exact hdetN (by simpa [N] using hτ)
+  rw [wronskian_eq_det_normalizedDeriv k F hF τ] at hτ
+  apply normalizedIter_det_ne_zero F hF z hzU hOW
+  simpa only [τ, normalizedDerivation_iterate_val] using hτ
 
 end TauCeti.ModularCovariantDifferentialEquations
 
 namespace TauCeti.ModularCovariantDifferentialEquations
 
 /-- Component rows followed by the test-function row, with all covariant columns. -/
-@[expose] public def cofactorMatrix {s : ℕ} (k : ℤ) (F : Fin s → ℍ → ℂ)
+public def cofactorMatrix {s : ℕ} (k : ℤ) (F : Fin s → ℍ → ℂ)
     (y : ℍ → ℂ) (τ : ℍ) : Matrix (Fin (s + 1)) (Fin (s + 1)) ℂ :=
   fun i j => Fin.lastCases (serreIter k j.val y τ)
     (fun r : Fin s => serreIter k j.val (F r) τ) i
 
 /-- The last-row determinant differential operator. -/
-@[expose] public def cofactorOperator {s : ℕ} (k : ℤ) (F : Fin s → ℍ → ℂ)
+public def cofactorOperator {s : ℕ} (k : ℤ) (F : Fin s → ℍ → ℂ)
     (y : ℍ → ℂ) : ℍ → ℂ :=
   fun τ => Matrix.det (cofactorMatrix k F y τ)
 
 /-- The last-row cofactor of a column, independent of the test function. -/
-@[expose] public def cofactorCoeff {s : ℕ} (k : ℤ) (F : Fin s → ℍ → ℂ)
+public def cofactorCoeff {s : ℕ} (k : ℤ) (F : Fin s → ℍ → ℂ)
     (j : Fin (s + 1)) : ℍ → ℂ :=
   fun τ => (-1 : ℂ) ^ (s + j.val) *
     Matrix.det (fun i t : Fin s => serreIter k (Fin.succAbove j t).val (F i) τ)
@@ -369,12 +362,12 @@ namespace TauCeti.ModularCovariantDifferentialEquations
 
 @[simp] theorem cofactorOperator_apply {s : ℕ} (k : ℤ) (F : Fin s → ℍ → ℂ)
     (y : ℍ → ℂ) (τ : ℍ) :
-    cofactorOperator k F y τ = Matrix.det (cofactorMatrix k F y τ) := rfl
+    cofactorOperator k F y τ = Matrix.det (cofactorMatrix k F y τ) := (rfl)
 
 @[simp] theorem cofactorCoeff_apply {s : ℕ} (k : ℤ) (F : Fin s → ℍ → ℂ)
     (j : Fin (s + 1)) (τ : ℍ) :
     cofactorCoeff k F j τ = (-1 : ℂ) ^ (s + j.val) *
-      Matrix.det (fun i t : Fin s => serreIter k (Fin.succAbove j t).val (F i) τ) := rfl
+      Matrix.det (fun i t : Fin s => serreIter k (Fin.succAbove j t).val (F i) τ) := (rfl)
 
 /-- Laplace expansion of the cofactor operator along its last row. -/
 theorem cofactorOperator_eq_sum {s : ℕ} (k : ℤ) (F : Fin s → ℍ → ℂ)
@@ -413,57 +406,58 @@ theorem cofactorOperator_component {s : ℕ} (k : ℤ) (F : Fin s → ℍ → �
   funext j
   simp [cofactorMatrix]
 /-- The Serre derivative commutes with finite complex linear combinations. -/
-theorem serreDerivative_fin_sum {s : ℕ} (w : ℂ) (c : Fin s → ℂ)
-    (G : Fin s → ℍ → ℂ)
-    (hG : ∀ i, MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (G i)) :
-    Derivative.serreDerivative w (fun z => ∑ i, c i * G i z) =
-      fun z => ∑ i, c i * Derivative.serreDerivative w (G i) z := by
-  let H : Fin s → ℍ → ℂ := fun i => c i • G i
-  have hH (i : Fin s) : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (H i) :=
-    (hG i).const_smul (c i)
-  have hsum (t : Finset (Fin s)) :
-      Derivative.serreDerivative w (∑ i ∈ t, H i) =
-        ∑ i ∈ t, Derivative.serreDerivative w (H i) := by
-    classical
-    induction t using Finset.induction_on with
+theorem serreDerivative_sum {ι : Type*} (w : ℂ) (t : Finset ι) (c : ι → ℂ)
+    (G : ι → ℍ → ℂ) (hG : ∀ i ∈ t, MDiff (G i)) :
+    Derivative.serreDerivative w (fun z => ∑ i ∈ t, c i * G i z) =
+      fun z => ∑ i ∈ t, c i * Derivative.serreDerivative w (G i) z := by
+  classical
+  let H : ι → ℍ → ℂ := fun i => c i • G i
+  have hsum : ∀ u : Finset ι, (∀ i ∈ u, MDiff (H i)) →
+      Derivative.serreDerivative w (∑ i ∈ u, H i) =
+        ∑ i ∈ u, Derivative.serreDerivative w (H i) := by
+    intro u
+    induction u using Finset.induction_on with
     | empty =>
+        intro _
         simp only [Finset.sum_empty]
         have hz : Derivative.normalizedDerivOfComplex (0 : ℍ → ℂ) = 0 := by
           simpa only [Pi.zero_def] using Derivative.normalizedDerivOfComplex_const 0
         ext z
         simp [Derivative.serreDerivative_apply, hz]
-    | @insert i t hi ih =>
+    | @insert i u hi ih =>
+        intro hu
+        have htail : ∀ j ∈ u, MDiff (H j) :=
+          fun j hj => hu j (Finset.mem_insert_of_mem hj)
         rw [Finset.sum_insert hi, Finset.sum_insert hi,
           Derivative.serreDerivative_add]
-        · rw [ih]
-        · exact hH i
-        · exact MDifferentiable.sum fun j _ => hH j
-  classical
-  have hlhs : (fun z => ∑ i, c i * G i z) = ∑ i, H i := by
+        · rw [ih htail]
+        · exact hu i (Finset.mem_insert_self i u)
+        · exact MDifferentiable.sum htail
+  have hlhs : (fun z => ∑ i ∈ t, c i * G i z) = ∑ i ∈ t, H i := by
     ext z
     simp [H, Pi.smul_apply, smul_eq_mul]
   have hrhs :
-      (fun z => ∑ i, c i * Derivative.serreDerivative w (G i) z) =
-        ∑ i, c i • Derivative.serreDerivative w (G i) := by
+      (fun z => ∑ i ∈ t, c i * Derivative.serreDerivative w (G i) z) =
+        ∑ i ∈ t, c i • Derivative.serreDerivative w (G i) := by
     ext z
     simp [Pi.smul_apply, smul_eq_mul]
-  rw [hlhs, hrhs, hsum]
+  rw [hlhs, hrhs, hsum t (fun i hi => (hG i hi).const_smul (c i))]
   apply Finset.sum_congr rfl
-  intro i _
-  exact Derivative.serreDerivative_smul w (c i) (hG i)
+  intro i hi
+  exact Derivative.serreDerivative_smul w (c i) (hG i hi)
+
 /-- Changing-weight Serre iteration commutes with finite complex linear combinations. -/
-theorem serreIter_sum {s : ℕ} (k : ℤ) (n : ℕ) (c : Fin s → ℂ)
-    (F : Fin s → ℍ → ℂ)
-    (hF : ∀ i, MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (F i)) :
-    serreIter k n (fun z => ∑ i, c i * F i z) =
-      fun z => ∑ i, c i * serreIter k n (F i) z := by
+theorem serreIter_sum {ι : Type*} (k : ℤ) (n : ℕ) (t : Finset ι) (c : ι → ℂ)
+    (F : ι → ℍ → ℂ) (hF : ∀ i ∈ t, MDiff (F i)) :
+    serreIter k n (fun z => ∑ i ∈ t, c i * F i z) =
+      fun z => ∑ i ∈ t, c i * serreIter k n (F i) z := by
   induction n with
-  | zero => rfl
+  | zero => simp only [serreIter_zero]
   | succ n ih =>
-      simp only [serreIter]
+      simp only [serreIter_succ]
       rw [ih]
-      exact serreDerivative_fin_sum _ c (fun i => serreIter k n (F i))
-        (fun i => serreIter_mdifferentiable k n (hF i))
+      exact serreDerivative_sum _ t c (fun i => serreIter k n (F i))
+        (fun i hi => serreIter_mdifferentiable k n (hF i hi))
 
 /-- Changing-weight Serre iteration is equivariant for the modular slash action. -/
 theorem serreIter_slash {k : ℤ} {f : ℍ → ℂ}
@@ -479,30 +473,30 @@ theorem serreIter_slash {k : ℤ} {f : ℍ → ℂ}
         (serreIter_mdifferentiable k n hf), ih]
 
 /-- A slash action on a determinant acts columnwise with the sum of column weights. -/
-theorem det_slash_columns {s : ℕ} (w : Fin s → ℤ)
-    (A : Fin s → Fin s → ℍ → ℂ) (g : SL(2, ℤ)) :
-    (fun z => Matrix.det ((fun i j => A i j z) : Matrix (Fin s) (Fin s) ℂ))
+theorem det_slash_columns {ι : Type*} [Fintype ι] [DecidableEq ι] (w : ι → ℤ)
+    (A : ι → ι → ℍ → ℂ) (g : SL(2, ℤ)) :
+    (fun z => Matrix.det ((fun i j => A i j z) : Matrix ι ι ℂ))
         ∣[∑ j, w j] g =
       fun z => Matrix.det
-        ((fun i j => (A i j ∣[w j] g) z) : Matrix (Fin s) (Fin s) ℂ) := by
+        ((fun i j => (A i j ∣[w j] g) z) : Matrix ι ι ℂ) := by
   classical
   have hleft :
-      (fun z => Matrix.det ((fun i j => A i j z) : Matrix (Fin s) (Fin s) ℂ)) =
-        ∑ σ : Equiv.Perm (Fin s), (((Equiv.Perm.sign σ : ℤ) : ℂ)) •
+      (fun z => Matrix.det ((fun i j => A i j z) : Matrix ι ι ℂ)) =
+        ∑ σ : Equiv.Perm ι, (((Equiv.Perm.sign σ : ℤ) : ℂ)) •
           (fun z => ∏ i, A (σ i) i z) := by
     funext z
     simpa only [Finset.sum_apply, Finset.prod_apply, Pi.smul_apply, smul_eq_mul] using
       (Matrix.det_apply'
-        ((fun i j => A i j z) : Matrix (Fin s) (Fin s) ℂ))
+        ((fun i j => A i j z) : Matrix ι ι ℂ))
   have hright :
       (fun z => Matrix.det
-        ((fun i j => (A i j ∣[w j] g) z) : Matrix (Fin s) (Fin s) ℂ)) =
-        ∑ σ : Equiv.Perm (Fin s), (((Equiv.Perm.sign σ : ℤ) : ℂ)) •
+        ((fun i j => (A i j ∣[w j] g) z) : Matrix ι ι ℂ)) =
+        ∑ σ : Equiv.Perm ι, (((Equiv.Perm.sign σ : ℤ) : ℂ)) •
           (∏ i, A (σ i) i ∣[w i] g) := by
     funext z
     simpa only [Finset.sum_apply, Finset.prod_apply, Pi.smul_apply, smul_eq_mul] using
       (Matrix.det_apply'
-        ((fun i j => (A i j ∣[w j] g) z) : Matrix (Fin s) (Fin s) ℂ))
+        ((fun i j => (A i j ∣[w j] g) z) : Matrix ι ι ℂ))
   rw [hleft, hright, SlashAction.sum_slash]
   apply Finset.sum_congr rfl
   intro σ _
@@ -534,8 +528,8 @@ private theorem serreColumnDet_slash {s : ℕ} (k : ℤ) (Γ : Subgroup SL(2, �
         fun z => ∑ r, (ρ γ : Matrix (Fin s) (Fin s) ℂ) i r *
           serreIter k (c j) (F r) z := by
     rw [serreIter_slash (hF i), hρ]
-    exact serreIter_sum k (c j)
-      (fun r => (ρ γ : Matrix (Fin s) (Fin s) ℂ) i r) F hF
+    simpa using serreIter_sum k (c j) Finset.univ
+      (fun r => (ρ γ : Matrix (Fin s) (Fin s) ℂ) i r) F (fun r _ => hF r)
   simp_rw [hentry]
   let B : Matrix (Fin s) (Fin s) ℂ := fun i j => serreIter k (c j) (F i) τ
   have hmatrix :

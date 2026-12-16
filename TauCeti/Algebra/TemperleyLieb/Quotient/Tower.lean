@@ -103,7 +103,7 @@ theorem isIdempotentElem_jonesProjection (hδ : δ ≠ 0) (n : ℕ) :
     inv_mul_cancel₀ (Complex.ofReal_ne_zero.2 hδ), mul_one]
 private abbrev jonesEquiv (hδ : δ ∈ jonesLoopParameters) (n : ℕ) :=
   let M := jonesModel hδ
-  htr.quotientPathAlgebraEquiv M.G M.v₀ M.hr M.hrs M.hδ M.hf M.hf₀ M.hadj n
+  htr.quotientPathAlgebraEquiv M.G M.v₀ M.hr M.hrs (.of_forall M.hδ n) M.hf M.hf₀ M.hadj
 omit [Fact (IsSelfAdjoint (δ : ℂ))] in
 /-- Trace compatibility of `quotientExpectation` with the unnormalized
 `quotientStarPositiveFunctional`. -/
@@ -123,72 +123,71 @@ theorem quotientExpectation_unique (hδ : δ ∈ jonesLoopParameters) {n : ℕ}
     F = htr.quotientExpectation n :=
   htr.eq_quotientExpectation_of_quotientStrandIncl_mul F hmul fun y ↦ by
     simpa [htr.quotientStarPositiveFunctional_apply] using htrace y
-private def graphExpect {V : Type*} (G : SimpleGraph V) [DecidableEq V] [DecidableRel G.Adj]
-    [G.LocallyFinite] (v₀ : V) {r : V → ℂ} (hr : ∀ v, r v ≠ 0) (hrs : ∀ v, IsSelfAdjoint (r v))
-    (hGδ : ∀ v, ∑ u ∈ G.neighborFinset v, r u ^ 2 = (δ : ℂ) * r v ^ 2) {f : V → ℕ}
-    (hf : Function.Injective f) (hf₀ : f v₀ = 0)
-    (hadj : ∀ {x y}, G.Adj x y → f x + 1 = f y ∨ f y + 1 = f x) (n : ℕ) :
-    htr.Quotient (n + 1) →ₗ[ℂ] htr.Quotient n :=
-  let e := fun k ↦ htr.quotientPathAlgebraEquiv G v₀ hr hrs hGδ hf hf₀ hadj k
-  (e n).symm.toAlgEquiv.toLinearMap.comp
-    ((pathAlgebraExpect G v₀ r (δ : ℂ)).comp (e (n + 1)).toAlgEquiv.toLinearMap)
-private theorem graphExpect_mul_left {V : Type*} (G : SimpleGraph V) [DecidableEq V]
-    [DecidableRel G.Adj] [G.LocallyFinite] (v₀ : V) {r : V → ℂ} (hr : ∀ v, r v ≠ 0)
-    (hrs : ∀ v, IsSelfAdjoint (r v))
-    (hGδ : ∀ v, ∑ u ∈ G.neighborFinset v, r u ^ 2 = (δ : ℂ) * r v ^ 2) {f : V → ℕ}
-    (hf : Function.Injective f) (hf₀ : f v₀ = 0)
-    (hadj : ∀ {x y}, G.Adj x y → f x + 1 = f y ∨ f y + 1 = f x) {n : ℕ}
+
+section GraphExpectation
+
+variable {V : Type*} (G : SimpleGraph V) [DecidableEq V] [DecidableRel G.Adj] [G.LocallyFinite]
+  (v₀ : V) {r : V → ℂ} (hr : ∀ v, r v ≠ 0) (hrs : ∀ v, IsSelfAdjoint (r v)) {n : ℕ}
+  (hGδ : IsPathEigenvectorUpTo G v₀ r (δ : ℂ) (n + 1)) {f : V → ℕ}
+  (hf : Function.Injective f) (hf₀ : f v₀ = 0)
+  (hadj : ∀ {x y}, G.Adj x y → f x + 1 = f y ∨ f y + 1 = f x)
+
+private def graphExpect : htr.Quotient (n + 1) →ₗ[ℂ] htr.Quotient n :=
+  let e := htr.quotientPathAlgebraEquiv G v₀ hr hrs (hGδ.mono (Nat.le_succ n)) hf hf₀ hadj
+  let e' := htr.quotientPathAlgebraEquiv G v₀ hr hrs hGδ hf hf₀ hadj
+  e.symm.toAlgEquiv.toLinearMap.comp
+    ((pathAlgebraExpect G v₀ r (δ : ℂ)).comp e'.toAlgEquiv.toLinearMap)
+
+private theorem graphExpect_apply (y : htr.Quotient (n + 1)) :
+    htr.graphExpect G v₀ hr hrs hGδ hf hf₀ hadj y =
+      (htr.quotientPathAlgebraEquiv G v₀ hr hrs (hGδ.mono (Nat.le_succ n)) hf hf₀ hadj).symm
+        (pathAlgebraExpect G v₀ r (δ : ℂ)
+          (htr.quotientPathAlgebraEquiv G v₀ hr hrs hGδ hf hf₀ hadj y)) := by
+  simp only [graphExpect, LinearMap.comp_apply, AlgEquiv.toLinearMap_apply,
+    StarAlgEquiv.coe_toAlgEquiv]
+
+private theorem graphExpect_mul_left
     (x : htr.Quotient n) (y : htr.Quotient (n + 1)) :
-    htr.graphExpect G v₀ hr hrs hGδ hf hf₀ hadj n (htr.quotientStrandIncl n x * y) =
-      x * htr.graphExpect G v₀ hr hrs hGδ hf hf₀ hadj n y := by
-  dsimp [graphExpect]
-  rw [map_mul, htr.quotientPathAlgebraEquiv_quotientStrandIncl G v₀ hr hrs hGδ hf hf₀ hadj,
-    pathAlgebraExpect_pathAlgebraExtend_mul, map_mul]
-  erw [StarAlgEquiv.symm_apply_apply]
-private theorem quotientTrace_graphExpect {V : Type*} (G : SimpleGraph V)
-    [DecidableEq V] [DecidableRel G.Adj] [G.LocallyFinite] (v₀ : V) {r : V → ℂ}
-    (hr : ∀ v, r v ≠ 0) (hrs : ∀ v, IsSelfAdjoint (r v))
-    (hGδ : ∀ v, ∑ u ∈ G.neighborFinset v, r u ^ 2 = (δ : ℂ) * r v ^ 2) {f : V → ℕ}
-    (hf : Function.Injective f) (hf₀ : f v₀ = 0)
-    (hadj : ∀ {x y}, G.Adj x y → f x + 1 = f y ∨ f y + 1 = f x) {n : ℕ}
+    htr.graphExpect G v₀ hr hrs hGδ hf hf₀ hadj (htr.quotientStrandIncl n x * y) =
+      x * htr.graphExpect G v₀ hr hrs hGδ hf hf₀ hadj y := by
+  rw [graphExpect_apply, graphExpect_apply, map_mul,
+    htr.quotientPathAlgebraEquiv_quotientStrandIncl G v₀ hr hrs hf hf₀ hadj hGδ,
+    pathAlgebraExpect_pathAlgebraExtend_mul, map_mul, StarAlgEquiv.symm_apply_apply]
+
+private theorem quotientTrace_graphExpect
     (y : htr.Quotient (n + 1)) :
     (tr n).quotientTrace (htr.map_mul_comm n)
-        (htr.graphExpect G v₀ hr hrs hGδ hf hf₀ hadj n y) =
+        (htr.graphExpect G v₀ hr hrs hGδ hf hf₀ hadj y) =
       (δ : ℂ)⁻¹ * (tr (n + 1)).quotientTrace (htr.map_mul_comm (n + 1)) y := by
-  rw [← htr.pathAlgebraTrace_quotientPathAlgebraEquiv G v₀ hr hrs hGδ hf hf₀ hadj,
+  rw [← htr.pathAlgebraTrace_quotientPathAlgebraEquiv G v₀ hr hrs
+      (hGδ.mono (Nat.le_succ n)) hf hf₀ hadj,
     ← htr.pathAlgebraTrace_quotientPathAlgebraEquiv G v₀ hr hrs hGδ hf hf₀ hadj]
-  simp only [graphExpect, LinearMap.comp_apply, AlgEquiv.toLinearMap_apply,
-    StarAlgEquiv.coe_toAlgEquiv, StarAlgEquiv.apply_symm_apply,
-    pathAlgebraTrace_pathAlgebraExpect hr]
-/-- `quotientPathAlgebraEquiv` intertwines `quotientExpectation` with `pathAlgebraExpect` for
-every graph model. -/
-theorem quotientPathAlgebraEquiv_quotientExpectation {V : Type*} (G : SimpleGraph V) [DecidableEq V]
-    [DecidableRel G.Adj] [G.LocallyFinite] (v₀ : V) {r : V → ℂ} (hr : ∀ v, r v ≠ 0)
-    (hrs : ∀ v, IsSelfAdjoint (r v))
-    (hGδ : ∀ v, ∑ u ∈ G.neighborFinset v, r u ^ 2 = (δ : ℂ) * r v ^ 2) {f : V → ℕ}
-    (hf : Function.Injective f) (hf₀ : f v₀ = 0)
-    (hadj : ∀ {x y}, G.Adj x y → f x + 1 = f y ∨ f y + 1 = f x) {n : ℕ}
+  rw [graphExpect_apply, StarAlgEquiv.apply_symm_apply, pathAlgebraTrace_pathAlgebraExpect hr]
+
+/-- `quotientPathAlgebraEquiv` intertwines the two expectations from level `n + 1` to `n`
+under the eigenvector equation up to depth `n + 1`. -/
+theorem quotientPathAlgebraEquiv_quotientExpectation
     (y : htr.Quotient (n + 1)) :
-    htr.quotientPathAlgebraEquiv G v₀ hr hrs hGδ hf hf₀ hadj n (htr.quotientExpectation n y) =
+    htr.quotientPathAlgebraEquiv G v₀ hr hrs (hGδ.mono (Nat.le_succ n)) hf hf₀ hadj
+      (htr.quotientExpectation n y) =
       pathAlgebraExpect G v₀ r (δ : ℂ)
-        (htr.quotientPathAlgebraEquiv G v₀ hr hrs hGδ hf hf₀ hadj (n + 1) y) := by
+        (htr.quotientPathAlgebraEquiv G v₀ hr hrs hGδ hf hf₀ hadj y) := by
   have hF := htr.eq_quotientExpectation_of_quotientStrandIncl_mul
-    (htr.graphExpect G v₀ hr hrs hGδ hf hf₀ hadj n)
+    (htr.graphExpect G v₀ hr hrs hGδ hf hf₀ hadj)
     (htr.graphExpect_mul_left G v₀ hr hrs hGδ hf hf₀ hadj)
     (htr.quotientTrace_graphExpect G v₀ hr hrs hGδ hf hf₀ hadj)
-  have hy := congrArg (fun g ↦ htr.quotientPathAlgebraEquiv G v₀ hr hrs hGδ hf hf₀ hadj n (g y))
-    hF.symm
-  simp only [graphExpect] at hy
-  erw [StarAlgEquiv.apply_symm_apply] at hy
-  exact hy
+  rw [← hF, graphExpect_apply, StarAlgEquiv.apply_symm_apply]
+
+end GraphExpectation
+
 private theorem jonesEquiv_quotientExpectation (hδ : δ ∈ jonesLoopParameters) {n : ℕ}
     (y : htr.Quotient (n + 1)) :
     htr.jonesEquiv hδ n (htr.quotientExpectation n y) =
       pathAlgebraExpect (jonesModel hδ).G (jonesModel hδ).v₀ (jonesModel hδ).r (δ : ℂ)
         (htr.jonesEquiv hδ (n + 1) y) :=
   htr.quotientPathAlgebraEquiv_quotientExpectation (jonesModel hδ).G (jonesModel hδ).v₀
-    (jonesModel hδ).hr (jonesModel hδ).hrs (jonesModel hδ).hδ (jonesModel hδ).hf
-    (jonesModel hδ).hf₀ (jonesModel hδ).hadj y
+    (jonesModel hδ).hr (jonesModel hδ).hrs (.of_forall (jonesModel hδ).hδ (n + 1))
+    (jonesModel hδ).hf (jonesModel hδ).hf₀ (jonesModel hδ).hadj y
 /-- Algebraic positivity: `quotientExpectation (star y * y)` is a finite sum of squares. -/
 theorem exists_sum_star_mul_self_quotientExpectation_star_mul_self
     (hδ : δ ∈ jonesLoopParameters) {n : ℕ} (y : htr.Quotient (n + 1)) :
@@ -210,7 +209,7 @@ theorem discreteQuotientEquiv_quotientExpectation {m : ℕ} (hm : 2 ≤ m)
   exact htr.quotientPathAlgebraEquiv_quotientExpectation (pathGraph (m - 1))
     ⟨0, Nat.sub_pos_of_lt (by omega)⟩ discretePathWeight_ne_zero
     (isSelfAdjoint_discretePathWeight m)
-    (fun v ↦ by rw [hmδ]; exact sum_neighborFinset_discretePathWeight_sq v)
+    (.of_forall (fun v ↦ by rw [hmδ]; exact sum_neighborFinset_discretePathWeight_sq v) (n + 1))
     Fin.val_injective rfl (fun h ↦ pathGraph_adj.1 h) y
 /-- On the generic `A_∞` path algebra, `quotientExpectation` computes as `pathAlgebraExpect`. -/
 theorem genericQuotientEquiv_quotientExpectation (hδ2 : 2 ≤ δ) {n : ℕ} (y : htr.Quotient (n + 1)) :
@@ -220,7 +219,7 @@ theorem genericQuotientEquiv_quotientExpectation (hδ2 : 2 ≤ δ) {n : ℕ} (y 
   simp only [genericQuotientEquiv_eq]
   exact htr.quotientPathAlgebraEquiv_quotientExpectation (hasse ℕ) 0
     (genericPathWeight_ne_zero hδ2) (isSelfAdjoint_genericPathWeight δ)
-    (sum_neighborFinset_genericPathWeight_sq hδ2) Function.injective_id rfl
+    (.of_forall (sum_neighborFinset_genericPathWeight_sq hδ2) (n + 1)) Function.injective_id rfl
     (fun h ↦ hasse_nat_adj.1 h) y
 omit [Fact (IsSelfAdjoint (δ : ℂ))] in
 /-- Conditional expectation of the Jones projection `p_n` is `(δ⁻¹ ^ 2) • 1` (inverse index). -/
