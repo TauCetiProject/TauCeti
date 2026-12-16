@@ -143,9 +143,9 @@ theorem exists_dependsOn_dens_ne_le_sum_sq_walshCoeff {f : (ι → ZMod 2) → �
       simp only [g]
       rw [walshCoeff_sum_walsh_smul_finset _ fun T ↦ T]
       simp
-    rw [expect_sq_eq_sum_sq_walshCoeff (fun x ↦ f x - g x), sum_filter]
-    refine sum_congr rfl fun S _ ↦ ?_
-    rw [show (fun x ↦ f x - g x) = f - g from rfl, walshCoeff_sub, hcoeff]
+    rw [sum_filter]
+    refine (expect_sq_eq_sum_sq_walshCoeff (f - g)).trans <| sum_congr rfl fun S _ ↦ ?_
+    rw [walshCoeff_sub, hcoeff]
     split_ifs <;> simp
 
 /-- **Approximation by a sign-valued junta.** A sign-valued `f` differs from some sign-valued
