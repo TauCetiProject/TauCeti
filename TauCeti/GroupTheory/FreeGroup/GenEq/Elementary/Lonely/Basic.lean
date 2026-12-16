@@ -856,10 +856,10 @@ private abbrev equalItems : GenEq (Fin 2) where
 `2` maps to itself. Both assignments are the last boundary, so `dualItem` returns the item. -/
 example : equalItems.dualItem 0 1 = 1 := by
   apply dualItem_of_not_lt
-  change ¬ min (equalItems.tiedBoundary 0 (equalItems.right 0) : ℕ)
-    (equalItems.tiedBoundary 0 2) < 2
+  have hleft : (1 : Fin equalItems.numItems).castSucc = equalItems.right 0 := by decide
+  have hright : (1 : Fin equalItems.numItems).succ = 2 := by decide
   have h₂ : ¬ ∃ q, equalItems.IsTiedTo 0 2 q := by decide
-  rw [tiedBoundary_right, tiedBoundary_of_not_exists h₂]
+  rw [hleft, hright, tiedBoundary_right, tiedBoundary_of_not_exists h₂]
   decide
 
 /-- The base `μ = [0, 1]` of `h₀ = h₁` is lonely. -/
