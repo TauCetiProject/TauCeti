@@ -21,7 +21,7 @@ This file computes the resolvent of such an inverse. For `x = T z` in the domain
 `lambda • x - A x = -(1 - lambda • T) z`, so `lambda • I - A` factors through `1 - lambda • T`:
 
 * `lambda` lies in the resolvent set of `A` exactly when `1 - lambda • T` is invertible
-  (`ContinuousLinearMap.mem_resolventSet_inverse_toPMap_top_iff`), and then
+  (`ContinuousLinearMap.mem_continuousResolventSet_inverse_toPMap_top_iff`), and then
   `R(lambda, A) = -T (1 - lambda • T)⁻¹`
   (`ContinuousLinearMap.resolvent_inverse_toPMap_top`). In particular `0` is a resolvent point
   and `R(0, A) = -T`.
@@ -149,13 +149,15 @@ private theorem isUnit_one_sub_smul_of_isResolventAt (hT : Function.Injective T)
 
 /-- **The resolvent set of the inverse.** `lambda` lies in the resolvent set of the inverse of an
 injective `T` exactly when `1 - lambda • T` is invertible. -/
-theorem mem_resolventSet_inverse_toPMap_top_iff (T : X →L[𝕜] X) (hT : Function.Injective T)
-    (lambda : 𝕜) :
-    lambda ∈ ((T : X →ₗ[𝕜] X).toPMap ⊤).inverse.resolventSet ↔ IsUnit (1 - lambda • T) := by
+theorem mem_continuousResolventSet_inverse_toPMap_top_iff (T : X →L[𝕜] X)
+    (hT : Function.Injective T) (lambda : 𝕜) :
+    lambda ∈ ((T : X →ₗ[𝕜] X).toPMap ⊤).inverse.continuousResolventSet ↔
+      IsUnit (1 - lambda • T) := by
   refine ⟨fun h => ?_, fun hU => ?_⟩
-  · obtain ⟨_, hR⟩ := LinearPMap.mem_resolventSet_iff.1 h
+  · obtain ⟨_, hR⟩ := LinearPMap.mem_continuousResolventSet_iff.1 h
     exact isUnit_one_sub_smul_of_isResolventAt hT hR
-  exact (isResolventAt_inverse_toPMap_top T hT hU.mul_val_inv hU.val_inv_mul).mem_resolventSet
+  exact
+    (isResolventAt_inverse_toPMap_top T hT hU.mul_val_inv hU.val_inv_mul).mem_continuousResolventSet
 
 /-- **The resolvent of the inverse** is `R(lambda) = -T (1 - lambda • T)⁻¹`. -/
 theorem resolvent_inverse_toPMap_top (T : X →L[𝕜] X) (hT : Function.Injective T)
@@ -165,9 +167,10 @@ theorem resolvent_inverse_toPMap_top (T : X →L[𝕜] X) (hT : Function.Injecti
     (isResolventAt_inverse_toPMap_top T hT hU.mul_val_inv hU.val_inv_mul)
 
 /-- `0` is a resolvent point of the inverse of an injective `T`. -/
-theorem zero_mem_resolventSet_inverse_toPMap_top (T : X →L[𝕜] X) (hT : Function.Injective T) :
-    (0 : 𝕜) ∈ ((T : X →ₗ[𝕜] X).toPMap ⊤).inverse.resolventSet :=
-  (mem_resolventSet_inverse_toPMap_top_iff T hT 0).2 (by simp)
+theorem zero_mem_continuousResolventSet_inverse_toPMap_top (T : X →L[𝕜] X)
+    (hT : Function.Injective T) :
+    (0 : 𝕜) ∈ ((T : X →ₗ[𝕜] X).toPMap ⊤).inverse.continuousResolventSet :=
+  (mem_continuousResolventSet_inverse_toPMap_top_iff T hT 0).2 (by simp)
 
 /-- The resolvent of the inverse of `T` at `0` is `-T`. -/
 @[simp]
@@ -181,7 +184,7 @@ theorem resolvent_inverse_toPMap_top_zero (T : X →L[𝕜] X) (hT : Function.In
 theorem hasCompactResolvent_inverse_toPMap_top (T : X →L[𝕜] X) (hT : Function.Injective T)
     (hc : IsCompactOperator T) : ((T : X →ₗ[𝕜] X).toPMap ⊤).inverse.HasCompactResolvent := by
   refine LinearPMap.HasCompactResolvent.of_isCompactOperator_resolvent
-    (zero_mem_resolventSet_inverse_toPMap_top T hT) ?_
+    (zero_mem_continuousResolventSet_inverse_toPMap_top T hT) ?_
   rw [resolvent_inverse_toPMap_top_zero T hT, FunLike.coe_neg]
   exact hc.neg
 
@@ -197,8 +200,8 @@ injective `T` exactly when `lambda⁻¹` lies in the spectrum of `T`. -/
 theorem mem_spectrum_inverse_toPMap_top_iff (T : X →L[𝕜] X) (hT : Function.Injective T)
     {lambda : 𝕜} (hlambda : lambda ≠ 0) :
     lambda ∈ ((T : X →ₗ[𝕜] X).toPMap ⊤).inverse.spectrum ↔ lambda⁻¹ ∈ spectrum 𝕜 T := by
-  rw [LinearPMap.mem_spectrum_iff, mem_resolventSet_inverse_toPMap_top_iff T hT, spectrum.mem_iff,
-    not_iff_not]
+  rw [LinearPMap.mem_spectrum_iff, mem_continuousResolventSet_inverse_toPMap_top_iff T hT,
+    spectrum.mem_iff, not_iff_not]
   have h : 1 - lambda • T = lambda • (algebraMap 𝕜 (X →L[𝕜] X) lambda⁻¹ - T) := by
     rw [smul_sub, Algebra.algebraMap_eq_smul_one, smul_smul, mul_inv_cancel₀ hlambda, one_smul]
   rw [h, ← Units.smul_mk0 hlambda, isUnit_smul_iff]

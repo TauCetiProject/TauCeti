@@ -24,6 +24,10 @@ the new value lies strictly between the values at the points of `s` on either si
 (`StrictMonoOn.update`). For instance, a crossing time may be moved along a parameter interval
 containing no other crossing time without changing the order of the crossings.
 
+Likewise, redefining a monotone (antitone) function at a single point keeps it monotone (antitone)
+as long as the new value lies between its values on either side (`Monotone.update`,
+`Antitone.update`).
+
 A function strictly monotone on `s` maps the part of `s` above `a ∈ s` onto the part of `f '' s`
 above `f a` (`StrictMonoOn.image_Ioi_inter`).
 
@@ -59,6 +63,8 @@ A function on a linearly ordered domain that takes one value on `(-∞, a]` and 
   strictly antitone on a set with two points.
 * `StrictMonoOn.update`: a function strictly monotone on `s \ {a}`, updated at `a` to a value
   above its values before `a` and below its values after `a`, is strictly monotone on `s`.
+* `Monotone.update`, `Antitone.update`: a monotone (antitone) function updated at `a` to a value
+  between its values before and after `a` stays monotone (antitone).
 * `StrictMonoOn.image_Ioi_inter`: `f '' ((a, ∞) ∩ s) = (f a, ∞) ∩ f '' s` for `f` strictly
   monotone on `s` and `a ∈ s`.
 * `MonotoneOn.pairwise_succ_le_or_succ_le`: distinct consecutive intervals of a monotone grid
@@ -119,6 +125,32 @@ theorem StrictMonoOn.update {α β : Type*} [Preorder α] [Preorder β] [Decidab
     exact hlt x hx hxy
   rw [update_of_ne hxa, update_of_ne hya]
   exact hf ⟨hx, hxa⟩ ⟨hy, hya⟩ hxy
+
+/-- Updating a monotone function at `a` keeps it monotone, provided the new value `b` lies above
+the values at points before `a` and below those at points after `a`. -/
+theorem Monotone.update {α β : Type*} [PartialOrder α] [Preorder β] [DecidableEq α] {f : α → β}
+    (hf : Monotone f) {a : α} {b : β} (hlt : ∀ t < a, f t ≤ b) (hgt : ∀ t, a < t → b ≤ f t) :
+    Monotone (update f a b) := by
+  intro x y hxy
+  by_cases hxa : x = a <;> by_cases hya : y = a
+  · subst hxa hya
+    exact le_rfl
+  · subst hxa
+    rw [update_self, update_of_ne hya]
+    exact hgt y (lt_of_le_of_ne hxy (Ne.symm hya))
+  · subst hya
+    rw [update_self, update_of_ne hxa]
+    exact hlt x (lt_of_le_of_ne hxy hxa)
+  · rw [update_of_ne hxa, update_of_ne hya]
+    exact hf hxy
+
+/-- Updating an antitone function at `a` keeps it antitone, provided the new value `b` lies below
+the values at points before `a` and above those at points after `a`. -/
+theorem Antitone.update {α β : Type*} [PartialOrder α] [Preorder β] [DecidableEq α] {f : α → β}
+    (hf : Antitone f) {a : α} {b : β} (hlt : ∀ t < a, b ≤ f t) (hgt : ∀ t, a < t → f t ≤ b) :
+    Antitone (update f a b) :=
+  -- `Antitone f` is by definition `Monotone f` with `f` valued in the order dual `βᵒᵈ`.
+  Monotone.update (β := βᵒᵈ) hf hlt hgt
 
 /-- A function strictly monotone on `s` maps `(a, ∞) ∩ s` onto `(f a, ∞) ∩ f '' s`, for
 `a ∈ s`. -/

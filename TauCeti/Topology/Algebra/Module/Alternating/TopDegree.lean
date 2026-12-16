@@ -8,15 +8,17 @@ module
 public import Mathlib.Topology.Algebra.Module.Alternating.Basic
 public import Mathlib.LinearAlgebra.Determinant
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import TauCeti.LinearAlgebra.Determinant.Basic
 
 /-!
 # Top-degree continuous alternating forms
 
 Top-degree scalar-valued continuous alternating forms over a commutative ring are determined
 by their basis coefficient, which vanishes only for the zero form. Pullback by a continuous
-linear endomorphism multiplies that coefficient by its determinant. Pullback along a continuous
-linear map `A : E → F` multiplies it by the determinant of `C⁻¹ ∘ A` for any continuous linear
-equivalence `C : E ≃ F`, the target coefficient being taken in the transported basis. Above the
+linear endomorphism multiplies that coefficient, and so the form itself, by its determinant.
+Pullback along a continuous linear map `A : E → F` multiplies the coefficient by the determinant
+of `C⁻¹ ∘ A` for any continuous linear equivalence `C : E ≃ F`, the target coefficient being taken
+in the transported basis. Above the
 top degree, continuous alternating maps on a finite-dimensional space over a division ring vanish,
 and so do their pullbacks along continuous linear maps of rank less than the degree.
 A top-degree form on a product `V × W` that agrees with a product of top-degree forms on `V` and
@@ -24,7 +26,9 @@ A top-degree form on a product `V × W` that agrees with a product of top-degree
 `((u, 0), (0, w))`.
 On a plane, a linear map intertwining two rotations `J`, `J'` tamed by two-forms `ω`, `ω'` pulls
 `ω'` back to a nonnegative multiple of `ω`.
-No compatibility between the topology and the module structure is required for those statements.
+No compatibility between the topology and the module structure is required for those statements,
+except that writing the pullback as a scalar multiple of the form needs continuous scalar
+multiplication on the ring.
 -/
 
 public section
@@ -41,6 +45,19 @@ theorem apply_eq_det_mul (ω : E [⋀^ι]→L[R] R) (b : Module.Basis ι R E) (v
   simpa only [coe_toAlternatingMap, _root_.smul_apply, smul_eq_mul, mul_comm] using h
 
 omit [Fintype ι] [DecidableEq ι] in
+/-- Proportionality of top-degree forms on a basis extends to every tuple, even when their
+finite index types are identified by an equality of degrees. -/
+theorem apply_comp_fin_cast_eq_mul_of_apply_basis {m n : ℕ} (h : m = n)
+    (α : E [⋀^Fin m]→L[R] R) (ω : E [⋀^Fin n]→L[R] R)
+    (B : Module.Basis (Fin n) R E) (c : R)
+    (hB : α (B ∘ Fin.cast h) = c * ω B) (v : Fin n → E) :
+    α (v ∘ Fin.cast h) = c * ω v := by
+  subst n
+  simp only [Fin.cast_refl, Function.comp_id] at hB ⊢
+  rw [apply_eq_det_mul α B, apply_eq_det_mul ω B, hB]
+  ring
+
+omit [Fintype ι] [DecidableEq ι] in
 /-- Pullback of a top-degree coefficient multiplies by the determinant. -/
 theorem compContinuousLinearMap_apply_basis [Finite ι] (ω : E [⋀^ι]→L[R] R)
     (b : Module.Basis ι R E) (A : E →L[R] E) :
@@ -49,6 +66,16 @@ theorem compContinuousLinearMap_apply_basis [Finite ι] (ω : E [⋀^ι]→L[R] 
   let : Fintype ι := Fintype.ofFinite ι
   rw [compContinuousLinearMap_apply, apply_eq_det_mul ω b]
   simp only [← ContinuousLinearMap.coe_coe A, b.det_comp, b.det_self, mul_one]
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- **An endomorphism scales a top-degree continuous alternating form by its determinant.** Here
+`ω` is of top degree in the sense that its index type indexes a basis `b` of `E`; the basis does
+not occur in the conclusion. -/
+theorem compContinuousLinearMap_eq_det_smul [Finite ι] [ContinuousConstSMul R R]
+    (b : Module.Basis ι R E) (ω : E [⋀^ι]→L[R] R) (A : E →L[R] E) :
+    ω.compContinuousLinearMap A = A.toLinearMap.det • ω :=
+  toAlternatingMap_injective <| AlternatingMap.compLinearMap_eq_det_smul b ω.toAlternatingMap
+    A.toLinearMap
 
 omit [Fintype ι] [DecidableEq ι] in
 /-- Pullback along a continuous linear map `A : E → F` multiplies the coefficient of a

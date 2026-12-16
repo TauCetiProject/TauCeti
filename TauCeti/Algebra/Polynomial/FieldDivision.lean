@@ -15,6 +15,12 @@ A relation `A * q + B * p = 0` between polynomials over a field says that `p` di
 by the Bézout identity for the gcd, `p` then divides `A * gcd p q`.  So a nonzero `A` in such a
 relation has degree at least `deg p - deg (gcd p q)`: this is the degree bound behind the
 nonvanishing of the principal subresultant coefficient at the degree of the gcd.
+
+The file also records the degree of a Euclidean quotient: `natDegree (p / q) = deg p - deg q` for
+`q ≠ 0` (`Polynomial.natDegree_div`), and how the remainder `p % q` changes when `p` or `q` is
+multiplied by a constant (`Polynomial.C_mul_mod`, `Polynomial.mod_C_mul`): it scales with `p`, and
+it does not see a nonzero scalar on `q`, so it only depends on `q` up to associates
+(`Polynomial.mod_eq_of_associated`).
 -/
 
 public section
@@ -42,5 +48,37 @@ theorem eq_zero_of_mul_add_mul_eq_zero_of_degree_lt {p q A B : K[X]}
       linear_combination EuclideanDomain.gcdB p q * hAB⟩
   have := (natDegree_le_of_dvd hdvd (mul_ne_zero hA0 hg)).trans natDegree_mul_le
   omega
+
+omit [DecidableEq K] in
+/-- For `q ≠ 0`, the Euclidean quotient `p / q` has degree `deg p - deg q` (truncated
+subtraction; both sides are `0` when `deg p < deg q`). -/
+theorem natDegree_div (p : K[X]) {q : K[X]} (hq : q ≠ 0) :
+    (p / q).natDegree = p.natDegree - q.natDegree := by
+  rw [div_def, natDegree_C_mul (inv_ne_zero (leadingCoeff_ne_zero.mpr hq)),
+    natDegree_divByMonic _ (monic_mul_leadingCoeff_inv hq),
+    natDegree_mul_C (inv_ne_zero (leadingCoeff_ne_zero.mpr hq))]
+
+omit [DecidableEq K] in
+/-- Scaling the dividend by a field element scales the Euclidean remainder by the same element:
+`(a p) % q = a (p % q)`. -/
+theorem C_mul_mod (a : K) (p q : K[X]) : C a * p % q = C a * (p % q) := by
+  simpa only [mod_def, smul_eq_C_mul] using smul_modByMonic (q := q * C q.leadingCoeff⁻¹) a p
+
+omit [DecidableEq K] in
+/-- Multiplying the divisor by a nonzero constant does not change the Euclidean remainder:
+`p % (a q) = p % q` for `a ≠ 0`. -/
+@[simp]
+theorem mod_C_mul {a : K} (ha : a ≠ 0) (p q : K[X]) : p % (C a * q) = p % q := by
+  refine mul_left_cancel₀ (C_ne_zero.mpr ha) ?_
+  rw [← C_mul_mod, mul_mod_mul_left]
+
+omit [DecidableEq K] in
+/-- The Euclidean remainder only depends on the divisor up to associates: `p % q = p % q'` when
+`q` and `q'` differ by a unit, for instance when `q'` is the normalization of `q`. -/
+theorem mod_eq_of_associated (p : K[X]) {q q' : K[X]} (h : Associated q q') :
+    p % q = p % q' := by
+  obtain ⟨u, rfl⟩ := h
+  obtain ⟨a, ha, hu⟩ := isUnit_iff.mp u.isUnit
+  rw [← hu, mul_comm, mod_C_mul ha.ne_zero]
 
 end Polynomial

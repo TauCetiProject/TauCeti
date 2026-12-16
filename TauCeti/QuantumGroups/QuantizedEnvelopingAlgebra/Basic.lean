@@ -53,8 +53,11 @@ The quotient is defined for every `q : K` (forcing `Eᵢ = Fᵢ = 0` at `q = 0`)
 * `TauCeti.QuantizedEnvelopingAlgebra.ofWithoutSerre`: the quotient map from the algebra without
   Serre relations, `TauCeti.QuantizedEnvelopingAlgebra.WithoutSerre`, through which the torus and
   mixed relations and the toral commutation rules are transported.
-* `TauCeti.QuantizedEnvelopingAlgebra.rescale`, `chevalleyInvolution`, `map`: diagonal rescaling,
-  Chevalley involution, and functoriality along `CartanDatum.Hom`.
+* `TauCeti.QuantizedEnvelopingAlgebra.rescale`, `chevalleyInvolution`, `reverseOpEquiv`, `map`:
+  diagonal rescaling, Chevalley involution, word reversal, and maps along `CartanDatum.Hom`.
+
+The opposite-algebra construction of reversal follows the pattern of
+`TauCeti.KLR.QuiverHeckeAlgebra.reverseOpEquiv`.
 
 ## References
 
@@ -677,7 +680,7 @@ theorem k_mem_center_of_pairing_root_eq_zero {c : Y} (hc : ∀ i, D.pairing (D.r
     k D q c ∈ Subalgebra.center K (QuantizedEnvelopingAlgebra D q) :=
   Subalgebra.mem_center_iff.mpr (commute_k_of_pairing_root_eq_zero D q hc)
 
-/-! ### Diagonal rescaling, Chevalley involution, and datum functoriality -/
+/-! ### Diagonal rescaling, Chevalley involution, word reversal, and datum functoriality -/
 
 private noncomputable def rescaleTuple (c : ι → Kˣ) :
     GeneratorTuple D q (QuantizedEnvelopingAlgebra D q) where
@@ -768,6 +771,71 @@ noncomputable def chevalleyInvolution :
     (z : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
     chevalleyInvolution D q (positiveHalf D q z) = negativeHalf D q z := by
   rw [← chevalleyInvolution_negativeHalf, chevalleyInvolution_chevalleyInvolution]
+
+noncomputable section Reversal
+
+open MulOpposite
+
+local notation "U" => QuantizedEnvelopingAlgebra D q
+
+private def reverseTuple : GeneratorTuple D q Uᵐᵒᵖ where
+  e i := op (e D q i)
+  f i := op (f D q i)
+  k y := op (k D q (-y))
+  k_zero := by simp
+  k_mul_k y z := unop_injective <| by simp [neg_add_rev]
+  conjugate_e y i := unop_injective <| by
+    simpa [mul_assoc] using k_mul_e_mul_k_neg D q y i
+  conjugate_f y i := unop_injective <| by
+    simpa [mul_assoc] using k_mul_f_mul_k_neg D q y i
+  commutator_self i := unop_injective <| by
+    simpa [neg_sub, ← smul_neg, simpleK_def, simpleKInv_def] using
+      congrArg Neg.neg (e_mul_f_sub_f_mul_e_self D q i)
+  commutator_ne hij := unop_injective <| by
+    simpa [neg_sub] using congrArg Neg.neg (e_mul_f_sub_f_mul_e_of_ne D q hij)
+  radical_e _ := lift_op_eq_zero_of_mem_halfRadical (cartanBraiding_symm D q)
+    fun _ => freeAlgebraLift_e_eq_zero_of_mem_halfRadical
+  radical_f _ := lift_op_eq_zero_of_mem_halfRadical (cartanBraiding_symm D q)
+    fun _ => freeAlgebraLift_f_eq_zero_of_mem_halfRadical
+
+private theorem reverse_comp_self :
+    (AlgHom.opComm (lift (reverseTuple D q))).comp (lift (reverseTuple D q)) =
+      AlgHom.id K U := by
+  apply hom_ext <;> intro <;> simp [AlgHom.opComm_apply_apply, reverseTuple]
+
+/-- The anti-involution fixing the original root generators and sending `K_y` to `K_(-y)`. -/
+def reverseOpEquiv : U ≃ₐ[K] Uᵐᵒᵖ :=
+  AlgEquiv.ofAlgHom (lift (reverseTuple D q)) (AlgHom.opComm (lift (reverseTuple D q)))
+    (AlgHom.ext fun a => unop_injective <| by
+      simpa [AlgHom.opComm_apply_apply] using AlgHom.congr_fun (reverse_comp_self D q) (unop a))
+    (reverse_comp_self D q)
+
+@[simp] theorem reverseOpEquiv_e (i : ι) : reverseOpEquiv D q (e D q i) = op (e D q i) := by
+  simp [reverseOpEquiv, AlgEquiv.ofAlgHom_apply, reverseTuple]
+
+@[simp] theorem reverseOpEquiv_f (i : ι) : reverseOpEquiv D q (f D q i) = op (f D q i) := by
+  simp [reverseOpEquiv, AlgEquiv.ofAlgHom_apply, reverseTuple]
+
+@[simp] theorem reverseOpEquiv_k (y : Y) : reverseOpEquiv D q (k D q y) = op (k D q (-y)) := by
+  simp [reverseOpEquiv, AlgEquiv.ofAlgHom_apply, reverseTuple]
+
+@[simp] theorem reverseOpEquiv_simpleK (i : ι) :
+    reverseOpEquiv D q (simpleK D q i) = op (simpleKInv D q i) := by
+  simp [simpleK_def, simpleKInv_def]
+
+@[simp] theorem reverseOpEquiv_simpleKInv (i : ι) :
+    reverseOpEquiv D q (simpleKInv D q i) = op (simpleK D q i) := by
+  simp [simpleK_def, simpleKInv_def]
+
+@[simp] theorem reverseOpEquiv_symm_apply (x : Uᵐᵒᵖ) :
+    (reverseOpEquiv D q).symm x = unop (reverseOpEquiv D q (unop x)) := by
+  simp [reverseOpEquiv, AlgEquiv.ofAlgHom_symm, AlgEquiv.ofAlgHom_apply, AlgHom.opComm_apply_apply]
+
+@[simp] theorem reverseOpEquiv_unop_reverseOpEquiv (x : U) :
+    reverseOpEquiv D q (unop (reverseOpEquiv D q x)) = op x := by
+  simpa only [reverseOpEquiv_symm_apply, unop_op] using (reverseOpEquiv D q).apply_symm_apply (op x)
+
+end Reversal
 
 end Presentation
 

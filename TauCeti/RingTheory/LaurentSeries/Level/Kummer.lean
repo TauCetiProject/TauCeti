@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.LaurentSeries.IntegrallyClosed
 public import TauCeti.RingTheory.LaurentSeries.Level.Adjoin
 public import TauCeti.RingTheory.LaurentSeries.Rescale
 public import TauCeti.RingTheory.RootsOfUnity.Basic
+import TauCeti.RingTheory.RootsOfUnity.IntegrallyClosed
 
 /-!
 # The Kummer action on ramified Laurent levels
@@ -144,7 +145,7 @@ theorem kummer_surjective : Function.Surjective (kummer K d) := by
   have hw : w ^ (d : ℕ) = 1 := by
     rw [hw_def, ← map_pow, div_pow, ← map_pow, parameter_pow, AlgEquiv.commutes, ← parameter_pow,
       div_self (pow_ne_zero _ hu), map_one]
-  obtain ⟨η, hη⟩ := exists_rootsOfUnity_algebraMap_eq hw
+  obtain ⟨η, hη⟩ := TauCeti.exists_rootsOfUnity_algebraMap_eq (R := K) hw
   refine ⟨η, ?_⟩
   -- both automorphisms are determined by their value on the generator `u`
   apply AlgEquiv.coe_toAlgHom_injective

@@ -153,6 +153,8 @@ infrastructure independent of the diamond operators.
   `CongruenceSubgroup.neg_one_mem_Gamma_iff`: `-I ∈ Γ(N) ↔ N ∣ 2`.
 * `CongruenceSubgroup.T_zpow_mem_Gamma1`: every integer power of the translation matrix `T` lies
   in `Γ₁(N)`, at every level.
+* `CongruenceSubgroup.T_mem_Gamma0`: the translation matrix `T` lies in `Γ₀(N)`, at every
+  level.
 * `CongruenceSubgroup.withCenter_le_Gamma0`: adjoining the centre of `SL₂(ℤ)` to a subgroup of
   `Γ₀(N)` keeps it inside `Γ₀(N)`, since `Γ₀(N)` already contains `-I`; in particular
   `CongruenceSubgroup.Gamma0_withCenter`: `Γ₀(N)` is unchanged by it.
@@ -793,6 +795,11 @@ theorem dvd_apply_one_zero_of_conj_mem_Gamma {γ g : SL(2, ℤ)} (h : γ * g * �
 condition on `n` or `N`. (In particular the width of the cusp `∞` for `Γ₁(N)` is `1`.) -/
 theorem T_zpow_mem_Gamma1 (N : ℕ) (n : ℤ) : ModularGroup.T ^ n ∈ Gamma1 N := by
   simp [Gamma1_mem, ModularGroup.coe_T_zpow]
+
+/-- **The translation matrix `T` lies in `Γ₀(N)`, at every level**: its lower-left entry
+vanishes. -/
+theorem T_mem_Gamma0 (N : ℕ) : ModularGroup.T ∈ Gamma0 N := by
+  simp [ModularGroup.coe_T]
 
 /-- The normal closure of `T ^ N` in `SL(2, ℤ)` is contained in `Γ(N)` for every `N : ℕ`. -/
 theorem normalClosure_T_pow_le_Gamma (N : ℕ) :

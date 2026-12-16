@@ -20,6 +20,7 @@ public import TauCeti.Topology.MetricSpace.Antilipschitz
 
 import Mathlib.Topology.ContinuousMap.Bounded.ArzelaAscoli
 import Mathlib.Topology.ContinuousMap.Ordered
+import Mathlib.Topology.MetricSpace.Equicontinuity
 import Mathlib.Topology.MetricSpace.IsometricSMul
 import Mathlib.Topology.MetricSpace.Lipschitz
 import Mathlib.Topology.MetricSpace.UniformConvergence
@@ -113,6 +114,8 @@ at distance at least `1` from each other, so no subsequence converges uniformly
   is equicontinuous.
 * `EquicontinuousOn.exists_strictMono_tendstoLocallyUniformlyOn`: a locally uniformly convergent
   subsequence of a sequence that is equicontinuous on an open set.
+* `TauCeti.exists_strictMono_tendsto_of_lipschitzWith_one`: a pointwise convergent subsequence
+  of 1-Lipschitz maps on `ℝ≥0` into a proper space with a common value at zero.
 * `TauCeti.exists_tendstoUniformly_subseq_of_periodic_of_modulus`: Arzelà–Ascoli for periodic
   loops with a common modulus of continuity.
 * `TauCeti.isCompact_setOf_periodic_lipschitzWith`: the `1`-periodic `L`-Lipschitz loops in a
@@ -433,6 +436,31 @@ namespace TauCeti
 
 open Function
 open scoped NNReal UniformConvergence
+
+/-- A sequence of 1-Lipschitz maps on `ℝ≥0` into a proper space with a common value at zero
+has a pointwise convergent subsequence whose limit has the same value at zero. -/
+theorem exists_strictMono_tendsto_of_lipschitzWith_one {M : Type*}
+    [PseudoMetricSpace M] [ProperSpace M] {p : M} {f : ℕ → ℝ≥0 → M}
+    (hf : ∀ n, LipschitzWith 1 (f n)) (hzero : ∀ n, f n 0 = p) :
+    ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ γ : ℝ≥0 → M,
+      γ 0 = p ∧ ∀ t, Tendsto (fun n ↦ f (φ n) t) atTop (𝓝 (γ t)) := by
+  have hequi : Equicontinuous f := by
+    apply Metric.equicontinuous_of_continuity_modulus id tendsto_id
+    intro s t n
+    simpa only [id_eq, NNReal.coe_one, one_mul] using (hf n).dist_le_mul s t
+  have himage (t : ℝ≥0) : ∃ B : Set M, IsCompact B ∧ ∀ n, f n t ∈ B := by
+    refine ⟨Metric.closedBall p t, isCompact_closedBall p t, fun n ↦ Metric.mem_closedBall.2 ?_⟩
+    simpa [hzero n, NNReal.dist_eq, abs_of_nonneg t.coe_nonneg] using (hf n).dist_le_mul t 0
+  obtain ⟨φ, hφ, v, hconv⟩ :=
+    (hequi.equicontinuousOn univ).exists_strictMono_tendstoLocallyUniformlyOn
+      isOpen_univ (fun t _ ↦ himage t)
+  -- The limit at zero can be chosen to be the base point also in a pseudometric space.
+  let γ (t : ℝ≥0) := if t = 0 then p else v t
+  refine ⟨φ, hφ, γ, by simp [γ], fun t ↦ ?_⟩
+  by_cases ht : t = 0
+  · subst t
+    simpa only [γ, ite_eq_left rfl, hzero] using tendsto_const_nhds
+  · simpa only [γ, ite_eq_right ht] using hconv.tendsto_at (mem_univ t)
 
 /-- **Arzelà–Ascoli on a compact interval.** A sequence of maps `y n : ℝ → M` with values on
 `[a, b]` in a compact set `K`, sharing a modulus of continuity `ρ` on `[a, b]` with `ρ(h) → 0` as

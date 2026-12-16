@@ -73,6 +73,26 @@ theorem quantumDividedPower_neg_f_mul_simpleK (i : ι) (n : ℕ) :
   rw [← neg_one_smul K (f D q i * simpleK D q i), quantumDividedPower_smul,
     quantumDividedPower_mul_of_mul_eq_sq_smul_mul' _ hcomm, smul_smul]
 
+/-- Raising divided powers acquire the factor `qᵢ^(n(n-1))` and a torus factor on the left. -/
+theorem quantumDividedPower_normalizedE (i : ι) (n : ℕ) :
+    quantumDividedPower (q ^ D.symmetrizer i) (normalizedE D q i) n =
+      (q ^ D.symmetrizer i) ^ (n * (n - 1)) •
+        (simpleKInv D q i ^ n * quantumDividedPower (q ^ D.symmetrizer i) (e D q i) n) := by
+  have h := quantumDividedPower_neg_simpleKInv_mul_e D q i n
+  rw [← normalizedE_def, ← neg_one_smul K, quantumDividedPower_smul, mul_smul] at h
+  exact smul_right_injective (QuantizedEnvelopingAlgebra D q)
+    (pow_ne_zero n (neg_ne_zero.mpr one_ne_zero)) h
+
+/-- Lowering divided powers acquire the factor `qᵢ^(-n(n-1))` and a torus factor on the right. -/
+theorem quantumDividedPower_normalizedF (i : ι) (n : ℕ) :
+    quantumDividedPower (q ^ D.symmetrizer i) (normalizedF D q i) n =
+      ((q ^ D.symmetrizer i)⁻¹) ^ (n * (n - 1)) •
+        (quantumDividedPower (q ^ D.symmetrizer i) (f D q i) n * simpleK D q i ^ n) := by
+  have h := quantumDividedPower_neg_f_mul_simpleK D q i n
+  rw [← normalizedF_def, ← neg_one_smul K, quantumDividedPower_smul, mul_smul] at h
+  exact smul_right_injective (QuantizedEnvelopingAlgebra D q)
+    (pow_ne_zero n (neg_ne_zero.mpr one_ne_zero)) h
+
 private theorem antipode_commutator_self (i : ι) :
     MulOpposite.op (-(simpleKInv D q i * e D q i)) *
         MulOpposite.op (-(f D q i * simpleK D q i)) -

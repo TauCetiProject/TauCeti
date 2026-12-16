@@ -50,6 +50,8 @@ matrix to the lower right.
   `-1 ≠ 1`, a permutation matrix is elementary exactly when the permutation is even.
 * `TauCeti.coe_signedCycleGL_apply`, `TauCeti.coe_signedCycleGL_inv_mul_mul_signedCycleGL_apply`:
   the entries of the signed cyclic permutation matrix and of its conjugates.
+* `TauCeti.signedCycleGL_inv_mul_transvectionUnit_mul_signedCycleGL`: conjugation by the signed
+  cyclic permutation matrix moves the lower left elementary matrix `e_{m,0}(t)` to `e_{0,1}(-t)`.
 * `TauCeti.signedCycleGL_zero`, `TauCeti.signedCycleGL_succ_mul_transvectionWeylElement`,
   `TauCeti.signedCycleGL_mem_elementarySubgroup`: the recursion for the signed cyclic permutation
   matrix, and hence that it is elementary.
@@ -127,14 +129,16 @@ the last negated. Conjugation by it moves the upper left `m × m` block of a mat
 right (`TauCeti.coe_signedCycleGL_inv_mul_mul_signedCycleGL_apply`), and it is elementary
 (`TauCeti.signedCycleGL_mem_elementarySubgroup`). -/
 def signedCycleGL (m : ℕ) : GL (Fin (m + 1)) A :=
-  diagGL (fun c ↦ if c = Fin.last m then 1 else -1) * permutationGL (finRotate (m + 1)).symm
+  GeneralLinearGroup.diagonal (fun c ↦ if c = Fin.last m then 1 else -1) *
+      permutationGL (finRotate (m + 1)).symm
 
 /-- The entries of the signed cyclic permutation matrix: the only nonzero entry of the `c`-th
 column lies in the row `c - 1`; it is `1` in the first column and `-1` in the others. -/
 theorem coe_signedCycleGL_apply (m : ℕ) (a c : Fin (m + 1)) :
     (signedCycleGL (A := A) m : Matrix (Fin (m + 1)) (Fin (m + 1)) A) a c =
       if a = c - 1 then (if c = 0 then 1 else -1) else 0 := by
-  rw [signedCycleGL, coe_mul_permutationGL_apply, diagGL_apply, finRotate_symm_apply]
+  rw [signedCycleGL, coe_mul_permutationGL_apply, GeneralLinearGroup.coe_diagonal_apply_apply,
+      finRotate_symm_apply]
   by_cases h : a = c - 1
   · subst h
     simp only [↓reduceIte, sub_eq_iff_eq_add, Fin.last_add_one]
@@ -153,13 +157,25 @@ theorem coe_signedCycleGL_inv_mul_mul_signedCycleGL_apply (m : ℕ) (g : GL (Fin
         (if j = 0 then 1 else -1) := by
   have h : (signedCycleGL m)⁻¹ * g * signedCycleGL m =
       (permutationGL (finRotate (m + 1)).symm)⁻¹ *
-        ((diagGL fun c ↦ if c = Fin.last m then 1 else -1)⁻¹ * g *
-          diagGL fun c ↦ if c = Fin.last m then 1 else -1) *
+        ((GeneralLinearGroup.diagonal fun c ↦ if c = Fin.last m then 1 else -1)⁻¹ * g *
+          GeneralLinearGroup.diagonal fun c ↦ if c = Fin.last m then 1 else -1) *
         permutationGL (k := A) (finRotate (m + 1)).symm := by
     simp only [signedCycleGL, _root_.mul_inv_rev, mul_assoc]
   rw [h, coe_permutationGL_inv_mul_mul_permutationGL_apply, diagGL_inv_mul_mul_apply]
   simp only [finRotate_symm_apply, sub_eq_iff_eq_add, Fin.last_add_one]
   split_ifs <;> simp
+
+/-- The conjugation `x ↦ σ⁻¹ x σ` by the signed cyclic permutation matrix `σ` moves the lower left
+elementary matrix `e_{m,0}(t)` to `e_{0,1}(-t)`: the diagonal factor of `σ` rescales `t` by
+`1⁻¹ · t · (-1)`, and its permutation factor moves the indices `(m, 0)` to `(0, 1)`. -/
+theorem signedCycleGL_inv_mul_transvectionUnit_mul_signedCycleGL (m : ℕ) [NeZero m] (t : A) :
+    (signedCycleGL m)⁻¹ * transvectionUnit Fin.last_pos'.ne' t * signedCycleGL m =
+      transvectionUnit (Fin.succ_ne_zero (0 : Fin m)).symm (-t) := by
+  simp only [signedCycleGL, _root_.mul_inv_rev, mul_assoc]
+  rw [← mul_assoc (transvectionUnit _ _), transvectionUnit_mul_diagGL, mul_assoc,
+    inv_mul_cancel_left, ← mul_assoc, permutationGL_inv_mul_transvectionUnit_mul_permutationGL,
+    transvectionUnit_congr _ (Fin.succ_ne_zero (0 : Fin m)).symm (by simp) (by simp)]
+  simp [(Fin.last_pos' (n := m)).ne]
 
 /-- The recursion for the signed cyclic permutation matrix: multiplied on the right by the signed
 Weyl word `n₀₁`, the one of size `m + 2` becomes `diag(1, signedCycleGL m)`, the one of size
@@ -178,7 +194,8 @@ theorem signedCycleGL_succ_mul_transvectionWeylElement (m : ℕ) :
     simpa only [Fin.coe_succEmb] using
       Function.Embedding.coe_extendGL_apply_apply (e := Fin.succEmb (m + 1)) _ i j
   ext a b
-  rw [coe_mul_permutationGL_apply, Units.val_mul, diagGL_coe, mul_diagonal, coe_signedCycleGL_apply]
+  rw [coe_mul_permutationGL_apply, Units.val_mul, GeneralLinearGroup.coe_diagonal_apply,
+      mul_diagonal, coe_signedCycleGL_apply]
   induction b using Fin.cases with
   | zero =>
     rw [Function.Embedding.coe_extendGL_apply_of_notMem_right _ _ h0]

@@ -206,6 +206,40 @@ lemma mapComp_hom_πᵣ (F : C ⥤ D) (hₗ : Wₗ ≤ Wₗ'.inverseImage F) (h�
       F.map (πᵣ S₁ S₂) :=
   compLiftApex_πᵣ _ _ _
 
+section Composition
+
+variable {E : Type*} [Category* E] {Wₗ'' Wᵣ'' : MorphismProperty E}
+variable [Wₗ''.ContainsIdentities] [Wᵣ''.ContainsIdentities] [Wₗ''.HasPullbacksAgainst Wᵣ'']
+  [Wₗ''.IsStableUnderBaseChangeAgainst Wᵣ''] [Wᵣ''.IsStableUnderBaseChangeAgainst Wₗ'']
+  [Wₗ''.IsStableUnderComposition] [Wᵣ''.IsStableUnderComposition]
+
+/-- The apex map of the composition comparison for a composite functor is the composite
+of the mapped first comparison and the second comparison. -/
+lemma mapComp_comp_hom (F : C ⥤ D) (G : D ⥤ E)
+    (hFₗ : Wₗ ≤ Wₗ'.inverseImage F) (hFᵣ : Wᵣ ≤ Wᵣ'.inverseImage F)
+    (hGₗ : Wₗ' ≤ Wₗ''.inverseImage G) (hGᵣ : Wᵣ' ≤ Wᵣ''.inverseImage G)
+    {X Y Z : SpanBicat C Wₗ Wᵣ} (S₁ : X ⟶ Y) (S₂ : Y ⟶ Z) :
+    (mapComp (F ⋙ G) (fun _ _ f hf ↦ hGₗ _ (hFₗ f hf))
+      (fun _ _ f hf ↦ hGᵣ _ (hFᵣ f hf)) S₁ S₂).hom =
+      G.map (mapComp F hFₗ hFᵣ S₁ S₂).hom ≫
+        (mapComp G hGₗ hGᵣ (mapSpan F hFₗ hFᵣ S₁) (mapSpan F hFₗ hFᵣ S₂)).hom := by
+  apply comp_hom_ext_apex
+    (X := ⟨G.obj (F.obj X.of)⟩) (Y := ⟨G.obj (F.obj Y.of)⟩)
+    (Z := ⟨G.obj (F.obj Z.of)⟩)
+  -- Default transparency is needed for the morphism-property predicates and span wrappers.
+  · erw [mapComp_hom_πₗ (X := X) (Y := Y) (Z := Z) (F ⋙ G), Category.assoc,
+      mapComp_hom_πₗ (X := ⟨F.obj X.of⟩) (Y := ⟨F.obj Y.of⟩) (Z := ⟨F.obj Z.of⟩)
+        G hGₗ hGᵣ (mapSpan F hFₗ hFᵣ S₁) (mapSpan F hFₗ hFᵣ S₂),
+      ← G.map_comp, mapComp_hom_πₗ (X := X) (Y := Y) (Z := Z) F]
+    simp only [Functor.comp_map]
+  · erw [mapComp_hom_πᵣ (X := X) (Y := Y) (Z := Z) (F ⋙ G), Category.assoc,
+      mapComp_hom_πᵣ (X := ⟨F.obj X.of⟩) (Y := ⟨F.obj Y.of⟩) (Z := ⟨F.obj Z.of⟩)
+        G hGₗ hGᵣ (mapSpan F hFₗ hFᵣ S₁) (mapSpan F hFₗ hFᵣ S₂),
+      ← G.map_comp, mapComp_hom_πᵣ (X := X) (Y := Y) (Z := Z) F]
+    simp only [Functor.comp_map]
+
+end Composition
+
 -- These coherence proofs fix the endpoints explicitly: simp cannot infer the SpanBicat wrappers
 -- from the underlying spans in the hom-functor construction.
 private lemma mapOplax_naturality_left (F : C ⥤ D) (hₗ : Wₗ ≤ Wₗ'.inverseImage F)
