@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.FormalScheme.Spf.Stalk
 
 import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.Flat.FaithfullyFlat.Quotient
+import TauCeti.RingTheory.Ideal.Quotient.QuotientMap
 
 /-!
 # The localisation, the stalk and the completed localisation share their completion
@@ -22,8 +23,8 @@ prime `𝔭 ⊇ I`. The canonical local homomorphisms
 compose to the canonical map of `A_𝔭` into its `I`-adic completion. This file shows that both
 induce isomorphisms modulo every ideal containing a power of `I` (EGA I, Ch. 0, 7.6.15–7.6.18 and
 Ch. I, 10.1.5–10.1.6). In particular, for every `n`,
-`A_𝔭 ⧸ Iⁿ A_𝔭 ≃ 𝒪_{Spf A, p} ⧸ Iⁿ 𝒪_{Spf A, p} ≃ Â_𝔭 ⧸ Iⁿ Â_𝔭`, where the first ring is the
-localisation `(A ⧸ Iⁿ)_𝔭`.
+`A_𝔭 ⧸ Iⁿ A_𝔭 ≃ 𝒪_{Spf A, p} ⧸ Iⁿ 𝒪_{Spf A, p} ≃ Â_𝔭 ⧸ Iⁿ Â_𝔭`. Mathematically the first ring is
+the localisation `(A ⧸ Iⁿ)_𝔭`; that identification is not formalised here.
 
 * For the composite `A_𝔭 → Â_𝔭` this is a property of adic completions along a finitely generated
   ideal (`AdicCompletion.quotientMap_algebraMap_bijective_of_pow_le`).
@@ -36,8 +37,7 @@ localisation `(A ⧸ Iⁿ)_𝔭`.
 Since `I ⊆ 𝔭` and the maximal ideal of each ring generates the maximal ideal of the next, the
 `k`-th powers of the maximal ideals contain `Iᵏ` and correspond to each other. So the three rings
 agree modulo the powers of their maximal ideals, and their maximal-ideal-adic completions are
-isomorphic. This is the common completion through which their Krull dimension, regularity and
-Cohen–Macaulay property are compared.
+isomorphic.
 
 The `I`-adic completion `Â_𝔭` is not in general complete for its maximal ideal, and the
 `I`-adic and maximal-ideal-adic completions must not be confused: for `A = k[t]` with the discrete
@@ -163,16 +163,6 @@ theorem quotientMap_stalkToCompletedAtPrime_bijective {𝔟 : Ideal ((Spf A).pre
 
 /-! ### Maximal-ideal-adic completions -/
 
-/-- Bijectivity of a map of quotients only depends on the target ideal, not on the way it is
-written: this transports bijectivity along an equality of ideals, which `rw` cannot do inside the
-proof argument of `Ideal.quotientMap`. -/
-private theorem quotientMap_bijective_of_eq {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S)
-    {𝔞 : Ideal R} {𝔟 𝔟' : Ideal S} (e : 𝔟 = 𝔟') (h₁ : 𝔞 ≤ 𝔟.comap f) (h₂ : 𝔞 ≤ 𝔟'.comap f)
-    (h : Function.Bijective (Ideal.quotientMap 𝔟 f h₁)) :
-    Function.Bijective (Ideal.quotientMap 𝔟' f h₂) := by
-  subst e
-  exact h
-
 /-- The localisation `A_𝔭` and the stalk `𝒪_{Spf A, p}` agree modulo the powers of their maximal
 ideals. -/
 theorem quotientMap_localizationToStalk_maximalIdeal_pow_bijective (k : ℕ) :
@@ -180,7 +170,7 @@ theorem quotientMap_localizationToStalk_maximalIdeal_pow_bijective (k : ℕ) :
       (localizationToStalk p)
       ((Ideal.pow_right_mono (maximalIdeal_comap (localizationToStalk p)).ge k).trans
         (Ideal.le_comap_pow _ k))) := by
-  refine quotientMap_bijective_of_eq _ ?_ Ideal.le_comap_map _
+  refine Ideal.quotientMap_bijective_of_eq ?_
     (quotientMap_localizationToStalk_bijective p (𝔞 := maximalIdeal _ ^ k)
       (Ideal.pow_right_mono (map_ideal_le_maximalIdeal p) k))
   rw [Ideal.map_pow, map_maximalIdeal_localizationToStalk]
@@ -192,7 +182,7 @@ theorem quotientMap_stalkToCompletedAtPrime_maximalIdeal_pow_bijective (k : ℕ)
       (stalkToCompletedAtPrime p)
       ((Ideal.pow_right_mono (maximalIdeal_comap (stalkToCompletedAtPrime p)).ge k).trans
         (Ideal.le_comap_pow _ k))) := by
-  refine quotientMap_bijective_of_eq _ ?_ Ideal.le_comap_map _
+  refine Ideal.quotientMap_bijective_of_eq ?_
     (quotientMap_stalkToCompletedAtPrime_bijective p (𝔟 := maximalIdeal _ ^ k)
       (Ideal.pow_right_mono ((Ideal.map_mono (map_ideal_le_maximalIdeal p)).trans
         (map_maximalIdeal_localizationToStalk p).le) k))

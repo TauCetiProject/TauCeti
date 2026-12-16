@@ -24,7 +24,8 @@ of a basic open subset.
 
 We also record `Ideal.quotientMap_pow_bijective`: for a principal ideal `I = (ξ)` of `R`, if
 `f : R →+* S` is surjective modulo `f ξ` and divisibility by `ξ ^ n` descends along `f`, then
-`R ⧸ I ^ n →+* S ⧸ (f ξ) ^ n` is bijective.
+`R ⧸ I ^ n →+* S ⧸ (f ξ) ^ n` is bijective, and `Ideal.quotientMap_bijective_of_eq`, which
+transports bijectivity of `Ideal.quotientMap` along an equality of target ideals.
 
 ## Provenance
 
@@ -39,6 +40,15 @@ public section
 namespace Ideal
 
 variable {R S : Type*} [CommRing R] [CommRing S] {f : R →+* S} {K : Ideal S}
+
+/-- Bijectivity of a map of quotients only depends on the target ideal, not on the way it is
+written: this transports bijectivity along an equality of ideals, which `rw` cannot do inside the
+proof argument of `Ideal.quotientMap`. -/
+theorem quotientMap_bijective_of_eq {I : Ideal R} {K' : Ideal S} (e : K = K')
+    {h₁ : I ≤ K.comap f} {h₂ : I ≤ K'.comap f} (h : Function.Bijective (quotientMap K f h₁)) :
+    Function.Bijective (quotientMap K' f h₂) := by
+  subst e
+  exact h
 
 /-- **Adding equations to a presentation.** If `R → S ⧸ K` is bijective, then so is the map
 `R ⧸ I → S ⧸ (I S + K)` induced by `f`, for every ideal `I` of `R`. -/
