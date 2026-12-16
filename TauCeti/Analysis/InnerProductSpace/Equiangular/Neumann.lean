@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.Equiangular
+public import TauCeti.Analysis.InnerProductSpace.Equiangular.Basic
 import Mathlib.Algebra.GCDMonoid.IntegrallyClosed
 import Mathlib.Algebra.GCDMonoid.Nat
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas

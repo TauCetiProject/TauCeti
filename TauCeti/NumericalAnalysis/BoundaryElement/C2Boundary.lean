@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Fractional.Boundary
-public import TauCeti.Analysis.Sobolev.LipschitzDomain.C2Domain
+public import TauCeti.Analysis.Sobolev.LipschitzDomain.C2Domain.Basic
 public import TauCeti.NumericalAnalysis.BoundaryElement.BoundaryDensity
 public import TauCeti.NumericalAnalysis.BoundaryElement.LayerPotential
 import TauCeti.Analysis.Normed.Lp.ProdLp

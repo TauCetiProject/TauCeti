@@ -394,6 +394,16 @@ theorem dualNumberResidueToFree_injective :
   fun x y h ↦ (dualNumberResidueEquiv k).injective <| inr_injective <| by
     rwa [dualNumberResidueToFree_apply, dualNumberResidueToFree_apply] at h
 
+/-- The sequence `0 ⟶ k[ε]/(ε) --ε--> k[ε] ⟶ k[ε]/(ε) ⟶ 0` is exact in the middle. -/
+theorem exact_dualNumberResidueToFree_dualNumberProj :
+    Function.Exact (dualNumberResidueToFree k) (dualNumberProj k).hom := fun y ↦ by
+  rw [← LinearMap.mem_ker, mem_ker_dualNumberProj_iff]
+  refine ⟨fun hy ↦ ⟨(dualNumberResidueEquiv k).symm (snd y), ?_⟩, ?_⟩
+  · rw [dualNumberResidueToFree_apply, LinearEquiv.apply_symm_apply]
+    exact ext (by rw [fst_inr, hy]) (snd_inr k _)
+  · rintro ⟨x, rfl⟩
+    rw [dualNumberResidueToFree_apply, fst_inr]
+
 /-- A linear map from the residue module to the dual numbers takes values in `ε k[ε]`. -/
 theorem fst_homDualNumberResidue_eq_zero
     (f : dualNumberResidue k →ₗ[DualNumber k] DualNumber k) (x : dualNumberResidue k) :

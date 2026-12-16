@@ -16,6 +16,7 @@ import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import TauCeti.LinearAlgebra.Eigenspace.Transport
+import TauCeti.LinearAlgebra.Matrix.Nondegenerate
 import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
 
 /-!
@@ -180,9 +181,8 @@ theorem dotProduct_ne_zero_of_rootMultiplicity_eq_one {A : Matrix n n K} {μ : K
   have hadj : LinearMap.IsAdjointPair (dotProductBilin K K) (dotProductBilin K K) Aᵀ.mulVecLin
       A.mulVecLin := fun u v ↦ by
     simp [dotProduct_mulVec]
-  have hsep : (dotProductBilin K K : (n → K) →ₗ[K] (n → K) →ₗ[K] K).SeparatingLeft :=
-    fun u hu ↦ funext fun i ↦ by simpa using hu (Pi.single i 1)
-  refine hadj.apply_ne_zero_of_rootMultiplicity_eq_one hsep (by rwa [charpoly_mulVecLin])
+  refine hadj.apply_ne_zero_of_rootMultiplicity_eq_one separatingLeft_dotProductBilin
+    (by rwa [charpoly_mulVecLin])
     (Module.End.eigenspace_le_maxGenEigenspace ?_) hw0
     (Module.End.eigenspace_le_maxGenEigenspace ?_) hx0
   · simpa [Module.End.mem_eigenspace_iff, mulVec_transpose] using hw
