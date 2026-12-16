@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Moments.SecondOrder
 import TauCeti.Analysis.InnerProductSpace.Positive.OrthogonalTranslate
+import TauCeti.MeasureTheory.Function.L2Space.RealQuadratic
 
 /-!
 # Aitken's theorem: best linear unbiased estimation with correlated errors
@@ -111,21 +112,16 @@ theorem forall_variance_inner_le_iff_apply_mem [L.HasOrthogonalProjection]
       S b ∈ L := by
   constructor
   · intro H
-    -- Testing `b + t • v` for `v ∈ Lᗮ` gives `0 ≤ t² ⟪v, S v⟫ + 2 t ⟪v, S b⟫` for all `t`, so
-    -- `⟪v, S b⟫ = 0`.
+    -- For `v ∈ Lᗮ`, testing `b + t • v` shows that `t = 0` minimises the second moment of
+    -- `⟪b, ε⟫ + t ⟪v, ε⟫`, so `⟪b, ε⟫` and `⟪v, ε⟫` are orthogonal in `L²`.
     rw [← L.orthogonal_orthogonal, Submodule.mem_orthogonal']
     intro v hv
-    have hq (t : ℝ) : 0 ≤ ⟪v, S v⟫ * (t * t) + (2 * ⟪v, S b⟫) * t + 0 := by
-      have hle := H (b + t • v) (by simpa using Lᗮ.smul_mem t hv)
-      rw [h.variance_inner_add, h.variance_inner_add, map_add, map_smul] at hle
-      have hvb : ⟪b, S v⟫ = ⟪v, S b⟫ := by rw [← h.isSymmetric, real_inner_comm]
-      simp only [inner_add_left, inner_add_right, real_inner_smul_left, real_inner_smul_right,
-        hvb] at hle
-      linarith
-    have hd := discrim_le_zero hq
-    rw [discrim, mul_zero, sub_zero] at hd
-    rw [real_inner_comm]
-    nlinarith [sq_nonneg ⟪v, S b⟫]
+    rw [h.isSymmetric, ← h.integral_inner_mul_inner]
+    refine (h.memLp_inner b).integral_mul_eq_zero_of_forall_integral_sq_le (h.memLp_inner v)
+      fun t ↦ ?_
+    have hle := H (b + t • v) (by simpa using Lᗮ.smul_mem t hv)
+    rw [h.variance_inner_add, h.variance_inner_add, h.inner_apply_self, h.inner_apply_self] at hle
+    simpa only [inner_add_left, real_inner_smul_left] using hle
   · intro hb b' hb'
     rw [h.variance_inner_eq_add_of_apply_mem hb hb' μ, le_add_iff_nonneg_right]
     exact h.isPositive.inner_nonneg_right _
