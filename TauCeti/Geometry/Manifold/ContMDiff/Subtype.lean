@@ -175,6 +175,16 @@ theorem ContMDiff.extend_one_of_mulTSupport_subset [One M'] {U : Opens M} {g : U
     ContMDiff I I' n (Subtype.val.extend g 1) :=
   contMDiff_of_mulTSupport fun x hx ↦ (hg ⟨x, hsupp hx⟩).extend_subtypeVal 1
 
+/-- **Gluing a map along an open submanifold.** If `f : M → M'` is `C^n` on an open set `U` and
+constant off a closed subset `K ⊆ U`, then `f` is `C^n`. -/
+theorem ContMDiff.of_comp_subtypeVal_of_eqOn_compl {U : Opens M} {K : Set M} (hK : IsClosed K)
+    (hKU : K ⊆ U) {f : M → M'} (hf : ContMDiff I I' n fun x : U ↦ f x) {a : M'}
+    (ha : EqOn f (fun _ ↦ a) Kᶜ) : ContMDiff I I' n f :=
+  contMDiff_of_contMDiffOn_union_of_isOpen
+    (fun x hx ↦ (contMDiffAt_subtype_iff.1 (hf ⟨x, hx⟩)).contMDiffWithinAt)
+    (contMDiffOn_const.congr ha)
+    (eq_univ_of_forall fun x ↦ (em (x ∈ K)).imp (fun h ↦ hKU h) id) U.isOpen hK.isOpen_compl
+
 /-- **Extending a smooth family from an open submanifold.** If `g : U × N → M'` is `C^n` on the
 product of an open subset `U ⊆ M` with a manifold `N` and equals `1` outside `s ×ˢ univ` for a
 closed set `s ⊆ U`, then extending `g` by `1` outside `U ×ˢ univ` yields a `C^n` map on `M × N`. -/
