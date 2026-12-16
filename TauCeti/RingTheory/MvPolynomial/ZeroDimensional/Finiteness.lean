@@ -35,8 +35,6 @@ every field extension `K` (`Ideal.card_zeroLocus_le_finrank`), by linear indepen
 
 ## Main results
 
-* `MvPolynomial.moduleFinite_quotient_iff_forall_isIntegral`: the quotient is finite-dimensional
-  exactly when each variable is integral in it.
 * `MvPolynomial.moduleFinite_quotient_iff_finite_zeroLocus`: over an algebraically closed field,
   the quotient is finite-dimensional exactly when there are finitely many points.
 * `MonomialOrder.finiteness_tfae`: the finiteness theorem, combining finite dimension with its
@@ -60,26 +58,6 @@ public section
 open TensorProduct MvPolynomial
 
 namespace MvPolynomial
-
-section Integrality
-
-variable {k : Type*} [CommRing k] {σ : Type*} [Finite σ] {I : Ideal (MvPolynomial σ k)}
-
-/-- For a finite type of variables `σ`, a quotient of `k[X_σ]` is a finite `k`-module exactly when
-the class of every variable is integral over `k`. -/
-theorem moduleFinite_quotient_iff_forall_isIntegral :
-    Module.Finite k (MvPolynomial σ k ⧸ I) ↔ ∀ i, IsIntegral k (Ideal.Quotient.mk I (X i)) := by
-  constructor
-  · intro h i
-    exact IsIntegral.of_finite k _
-  · intro h
-    have hfin := Algebra.finite_adjoin_of_finite_of_isIntegral (Set.finite_range _)
-      (fun x hx => by obtain ⟨i, rfl⟩ := Set.mem_range.1 hx; exact h i)
-    rw [Ideal.adjoin_range_quotient_mk_X_eq_top] at hfin
-    have := hfin
-    exact Module.Finite.equiv Subalgebra.topEquiv.toLinearEquiv
-
-end Integrality
 
 section Finiteness
 

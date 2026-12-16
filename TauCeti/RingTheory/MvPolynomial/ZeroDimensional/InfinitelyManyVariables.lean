@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.MvPolynomial.MonomialOrder
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.Algebra.TrivSqZeroExt.Basic
 import Mathlib.LinearAlgebra.Dimension.Finite
-import TauCeti.RingTheory.MvPolynomial.ZeroDimensional.Finiteness
+import TauCeti.RingTheory.MvPolynomial.Ideal
 
 /-!
 # Finitely many variables in the finiteness theorem
