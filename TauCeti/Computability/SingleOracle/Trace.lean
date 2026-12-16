@@ -18,9 +18,7 @@ A trace is a finite tuple `τ : Fin l → TraceEntry` of triples `(code, input, 
 index `t : Fin l` satisfies the local step condition `TauCeti.Oracle.Single.Code.TraceStep O τ t`.
 Every clause of `TraceStep` uses only basic arithmetic (`0..8`, `+`, `*`, `<`, `=`, `Nat.pair`),
 bounded quantifiers (`r ≤ x`, `ef ≤ e`, `t₁ < t`, etc.), and oracle queries `y ∈ O x`,
-preparing `ValidTrace` for later translation into a bounded (`Σ⁰₀`) formula of second-order
-arithmetic once finite-sequence coding is available and the oracle is specialized to a set
-oracle `Y.oracle`.
+so `ValidTrace` is a bounded (`Σ⁰₀`) arithmetic predicate in the oracle.
 
 The main results establish soundness and completeness of `ValidTrace` against
 `TauCeti.Oracle.Single.Code.eval`, yielding trace characterizations of halting (`dom_eval_iff_*`),
@@ -77,9 +75,9 @@ structure TraceEntry where
   deriving DecidableEq
 
 /-- Local arithmetic validation condition at index `t` of a trace `τ` relative to oracle `O`:
-the entry `τ t = ⟨e, x, y⟩` matches one of the nine `encodeCode` constructors, with all
-subcomputations appearing strictly earlier (`t₁ < t`, `t₂ < t`) in `τ` and all intermediate numeric
-witnesses explicitly bounded. -/
+the entry `τ t = ⟨e, x, y⟩` matches the encoding (via `encodeCode`) of one of the nine
+constructors of `Code`, with all subcomputations appearing strictly earlier (`t₁ < t`, `t₂ < t`)
+in `τ` and all intermediate numeric witnesses explicitly bounded. -/
 def TraceStep (O : ℕ →. ℕ) {l : ℕ} (τ : Fin l → TraceEntry) (t : Fin l) : Prop :=
   let e := (τ t).code
   let x := (τ t).input
@@ -114,15 +112,57 @@ def TraceStep (O : ℕ →. ℕ) {l : ℕ} (τ : Fin l → TraceEntry) (t : Fin 
          (τ t₂).code = e ∧ (τ t₂).input = Nat.pair a (m + 1) ∧
          (τ t₂).output = y)))
 
+/-- Unfolding characterization of `TraceStep`. -/
+theorem traceStep_iff {O : ℕ →. ℕ} {l : ℕ} {τ : Fin l → TraceEntry} {t : Fin l} :
+    TraceStep O τ t ↔
+      let e := (τ t).code
+      let x := (τ t).input
+      let y := (τ t).output
+      (e = 0 ∧ y = 0) ∨
+      (e = 1 ∧ y = x + 1) ∨
+      (e = 2 ∧ ∃ r ≤ x, Nat.pair y r = x) ∨
+      (e = 3 ∧ ∃ a ≤ x, Nat.pair a y = x) ∨
+      (e = 4 ∧ y ∈ O x) ∨
+      (∃ ef ≤ e, ∃ eg ≤ e, e = 4 * Nat.pair ef eg + 5 ∧
+        ∃ t₁ < t, ∃ t₂ < t,
+          (τ t₁).code = ef ∧ (τ t₁).input = x ∧
+          (τ t₂).code = eg ∧ (τ t₂).input = x ∧
+          Nat.pair (τ t₁).output (τ t₂).output = y) ∨
+      (∃ ef ≤ e, ∃ eg ≤ e, e = 4 * Nat.pair ef eg + 6 ∧
+        ∃ t₁ < t, ∃ t₂ < t,
+          (τ t₁).code = eg ∧ (τ t₁).input = x ∧
+          (τ t₂).code = ef ∧ (τ t₂).input = (τ t₁).output ∧
+          (τ t₂).output = y) ∨
+      (∃ ef ≤ e, ∃ eg ≤ e, e = 4 * Nat.pair ef eg + 7 ∧
+        ∃ a ≤ x, ∃ b ≤ x, Nat.pair a b = x ∧
+          ((b = 0 ∧ ∃ t₁ < t, (τ t₁).code = ef ∧ (τ t₁).input = a ∧ (τ t₁).output = y) ∨
+           (∃ b' < b, b = b' + 1 ∧ ∃ t₁ < t, ∃ t₂ < t,
+             (τ t₁).code = e ∧ (τ t₁).input = Nat.pair a b' ∧
+             (τ t₂).code = eg ∧ (τ t₂).input = Nat.pair a (Nat.pair b' (τ t₁).output) ∧
+             (τ t₂).output = y))) ∨
+      (∃ ef ≤ e, e = 4 * ef + 8 ∧
+        ∃ a ≤ x, ∃ m ≤ x, Nat.pair a m = x ∧
+          ((y = m ∧ ∃ t₁ < t, (τ t₁).code = ef ∧ (τ t₁).input = x ∧ (τ t₁).output = 0) ∨
+           (∃ t₁ < t, ∃ t₂ < t,
+             (τ t₁).code = ef ∧ (τ t₁).input = x ∧ 0 < (τ t₁).output ∧
+             (τ t₂).code = e ∧ (τ t₂).input = Nat.pair a (m + 1) ∧
+             (τ t₂).output = y))) :=
+  Iff.rfl
+
 /-- A finite trace `τ : Fin l → TraceEntry` is **valid** relative to `O` when every entry
 satisfies `TraceStep O τ t`. -/
 def ValidTrace (O : ℕ →. ℕ) {l : ℕ} (τ : Fin l → TraceEntry) : Prop :=
   ∀ t : Fin l, TraceStep O τ t
 
+/-- Unfolding characterization of `ValidTrace`. -/
+theorem validTrace_iff {O : ℕ →. ℕ} {l : ℕ} {τ : Fin l → TraceEntry} :
+    ValidTrace O τ ↔ ∀ t : Fin l, TraceStep O τ t :=
+  Iff.rfl
+
 /-- The empty trace is valid relative to every oracle. -/
 @[simp]
 theorem validTrace_empty (O : ℕ →. ℕ) : ValidTrace O Fin.elim0 :=
-  fun t => Fin.elim0 t
+  validTrace_iff.2 fun t => Fin.elim0 t
 
 /-! ### Per-constructor characterizations of `TraceStep` -/
 
@@ -132,76 +172,196 @@ private theorem le_four_mul_pair_add (ef eg k : ℕ) :
   have := Nat.right_le_pair ef eg
   omega
 
-private theorem four_mul_pair_add_inj {ef₁ eg₁ ef₂ eg₂ k : ℕ}
-    (h : 4 * Nat.pair ef₁ eg₁ + k = 4 * Nat.pair ef₂ eg₂ + k) :
-    ef₁ = ef₂ ∧ eg₁ = eg₂ :=
-  Nat.pair_eq_pair.1 (by omega)
+private theorem traceStep_to_ofNat {O : ℕ →. ℕ} {l : ℕ} {τ : Fin l → TraceEntry} {t : Fin l}
+    (ht : TraceStep O τ t) :
+    match ofNat Code (τ t).code with
+    | zero => (τ t).output = 0
+    | succ => (τ t).output = (τ t).input + 1
+    | left => (τ t).output = (τ t).input.unpair.1
+    | right => (τ t).output = (τ t).input.unpair.2
+    | oracle => (τ t).output ∈ O (τ t).input
+    | pair cf cg =>
+      ∃ t₁ < t, ∃ t₂ < t,
+        (τ t₁).code = encode cf ∧ (τ t₁).input = (τ t).input ∧
+        (τ t₂).code = encode cg ∧ (τ t₂).input = (τ t).input ∧
+        Nat.pair (τ t₁).output (τ t₂).output = (τ t).output
+    | comp cf cg =>
+      ∃ t₁ < t, ∃ t₂ < t,
+        (τ t₁).code = encode cg ∧ (τ t₁).input = (τ t).input ∧
+        (τ t₂).code = encode cf ∧ (τ t₂).input = (τ t₁).output ∧
+        (τ t₂).output = (τ t).output
+    | prec cf cg =>
+      ∃ a b, Nat.pair a b = (τ t).input ∧
+        ((b = 0 ∧ ∃ t₁ < t, (τ t₁).code = encode cf ∧ (τ t₁).input = a ∧
+            (τ t₁).output = (τ t).output) ∨
+         (∃ b', b = b' + 1 ∧ ∃ t₁ < t, ∃ t₂ < t,
+           (τ t₁).code = (τ t).code ∧ (τ t₁).input = Nat.pair a b' ∧
+           (τ t₂).code = encode cg ∧ (τ t₂).input = Nat.pair a (Nat.pair b' (τ t₁).output) ∧
+           (τ t₂).output = (τ t).output))
+    | rfind' cf =>
+      ∃ a m, Nat.pair a m = (τ t).input ∧
+        (((τ t).output = m ∧ ∃ t₁ < t, (τ t₁).code = encode cf ∧ (τ t₁).input = (τ t).input ∧
+            (τ t₁).output = 0) ∨
+         (∃ t₁ < t, ∃ t₂ < t,
+           (τ t₁).code = encode cf ∧ (τ t₁).input = (τ t).input ∧ 0 < (τ t₁).output ∧
+           (τ t₂).code = (τ t).code ∧ (τ t₂).input = Nat.pair a (m + 1) ∧
+           (τ t₂).output = (τ t).output)) := by
+  rw [traceStep_iff] at ht
+  rcases ht with ⟨hcode, hy⟩ | ⟨hcode, hy⟩ | ⟨hcode, r, _, hpair⟩ | ⟨hcode, a, _, hpair⟩ |
+    ⟨hcode, hy⟩ | ⟨ef, _, eg, _, hcode, hrest⟩ | ⟨ef, _, eg, _, hcode, hrest⟩ |
+    ⟨ef, _, eg, _, hcode, a, _, b, _, hpair, hbr⟩ | ⟨ef, _, hcode, a, _, m, _, hpair, hbr⟩
+  · rw [hcode, ofNat_zero]; exact hy
+  · rw [hcode, ofNat_one]; exact hy
+  · rw [hcode, ofNat_two]; simpa using congrArg Prod.fst (congrArg Nat.unpair hpair)
+  · rw [hcode, ofNat_three]; simpa using congrArg Prod.snd (congrArg Nat.unpair hpair)
+  · rw [hcode, ofNat_four]; exact hy
+  · rw [hcode, ofNat_four_mul_pair_add_five]; simpa only [encode_ofNat] using hrest
+  · rw [hcode, ofNat_four_mul_pair_add_six]; simpa only [encode_ofNat] using hrest
+  · have hd : ofNat Code (τ t).code = prec (ofNat Code ef) (ofNat Code eg) := by
+      rw [hcode, ofNat_four_mul_pair_add_seven]
+    rw [hd]
+    exact ⟨a, b, hpair, by
+      simpa only [encode_ofNat] using hbr.imp_right fun ⟨b', _, hb', hrest⟩ => ⟨b', hb', hrest⟩⟩
+  · have hd : ofNat Code (τ t).code = rfind' (ofNat Code ef) := by
+      rw [hcode, ofNat_four_mul_add_eight]
+    rw [hd]
+    exact ⟨a, m, hpair, by simpa only [encode_ofNat] using hbr⟩
+
+private theorem traceStep_of_ofNat {O : ℕ →. ℕ} {l : ℕ} {τ : Fin l → TraceEntry} {t : Fin l} :
+    (match ofNat Code (τ t).code with
+    | zero => (τ t).output = 0
+    | succ => (τ t).output = (τ t).input + 1
+    | left => (τ t).output = (τ t).input.unpair.1
+    | right => (τ t).output = (τ t).input.unpair.2
+    | oracle => (τ t).output ∈ O (τ t).input
+    | pair cf cg =>
+      ∃ t₁ < t, ∃ t₂ < t,
+        (τ t₁).code = encode cf ∧ (τ t₁).input = (τ t).input ∧
+        (τ t₂).code = encode cg ∧ (τ t₂).input = (τ t).input ∧
+        Nat.pair (τ t₁).output (τ t₂).output = (τ t).output
+    | comp cf cg =>
+      ∃ t₁ < t, ∃ t₂ < t,
+        (τ t₁).code = encode cg ∧ (τ t₁).input = (τ t).input ∧
+        (τ t₂).code = encode cf ∧ (τ t₂).input = (τ t₁).output ∧
+        (τ t₂).output = (τ t).output
+    | prec cf cg =>
+      ∃ a b, Nat.pair a b = (τ t).input ∧
+        ((b = 0 ∧ ∃ t₁ < t, (τ t₁).code = encode cf ∧ (τ t₁).input = a ∧
+            (τ t₁).output = (τ t).output) ∨
+         (∃ b', b = b' + 1 ∧ ∃ t₁ < t, ∃ t₂ < t,
+           (τ t₁).code = (τ t).code ∧ (τ t₁).input = Nat.pair a b' ∧
+           (τ t₂).code = encode cg ∧ (τ t₂).input = Nat.pair a (Nat.pair b' (τ t₁).output) ∧
+           (τ t₂).output = (τ t).output))
+    | rfind' cf =>
+      ∃ a m, Nat.pair a m = (τ t).input ∧
+        (((τ t).output = m ∧ ∃ t₁ < t, (τ t₁).code = encode cf ∧ (τ t₁).input = (τ t).input ∧
+            (τ t₁).output = 0) ∨
+         (∃ t₁ < t, ∃ t₂ < t,
+           (τ t₁).code = encode cf ∧ (τ t₁).input = (τ t).input ∧ 0 < (τ t₁).output ∧
+           (τ t₂).code = (τ t).code ∧ (τ t₂).input = Nat.pair a (m + 1) ∧
+           (τ t₂).output = (τ t).output))) →
+      TraceStep O τ t := by
+  have hc : (τ t).code = encode (ofNat Code (τ t).code) := (encode_ofNat _).symm
+  rw [traceStep_iff]
+  cases c : ofNat Code (τ t).code with
+  | zero => rw [c, encode_zero] at hc; exact fun hy => Or.inl ⟨hc, hy⟩
+  | succ => rw [c, encode_succ] at hc; exact fun hy => Or.inr <| Or.inl ⟨hc, hy⟩
+  | left =>
+    rw [c, encode_left] at hc
+    exact fun hy => Or.inr <| Or.inr <| Or.inl
+      ⟨hc, (τ t).input.unpair.2, Nat.unpair_right_le _, by rw [hy, Nat.pair_unpair]⟩
+  | right =>
+    rw [c, encode_right] at hc
+    exact fun hy => Or.inr <| Or.inr <| Or.inr <| Or.inl
+      ⟨hc, (τ t).input.unpair.1, Nat.unpair_left_le _, by rw [hy, Nat.pair_unpair]⟩
+  | oracle =>
+    rw [c, encode_oracle] at hc
+    exact fun hy => Or.inr <| Or.inr <| Or.inr <| Or.inr <| Or.inl ⟨hc, hy⟩
+  | pair cf cg =>
+    rw [c, encode_pair] at hc
+    obtain ⟨hef, heg⟩ := le_four_mul_pair_add (encode cf) (encode cg) 5
+    exact fun hrest => Or.inr <| Or.inr <| Or.inr <| Or.inr <| Or.inr <| Or.inl
+      ⟨encode cf, hc ▸ hef, encode cg, hc ▸ heg, hc, hrest⟩
+  | comp cf cg =>
+    rw [c, encode_comp] at hc
+    obtain ⟨hef, heg⟩ := le_four_mul_pair_add (encode cf) (encode cg) 6
+    exact fun hrest => Or.inr <| Or.inr <| Or.inr <| Or.inr <| Or.inr <| Or.inr <| Or.inl
+      ⟨encode cf, hc ▸ hef, encode cg, hc ▸ heg, hc, hrest⟩
+  | prec cf cg =>
+    rw [c, encode_prec] at hc
+    obtain ⟨hef, heg⟩ := le_four_mul_pair_add (encode cf) (encode cg) 7
+    rintro ⟨a, b, hpair, hbr⟩
+    exact Or.inr <| Or.inr <| Or.inr <| Or.inr <| Or.inr <| Or.inr <| Or.inr <| Or.inl
+      ⟨encode cf, hc ▸ hef, encode cg, hc ▸ heg, hc,
+        a, hpair ▸ Nat.left_le_pair a b, b, hpair ▸ Nat.right_le_pair a b, hpair,
+        hbr.imp_right fun ⟨b', hb', hrest⟩ => ⟨b', by omega, hb', hrest⟩⟩
+  | rfind' cf =>
+    rw [c, encode_rfind'] at hc
+    rintro ⟨a, m, hpair, hbr⟩
+    exact Or.inr <| Or.inr <| Or.inr <| Or.inr <| Or.inr <| Or.inr <| Or.inr <| Or.inr
+      ⟨encode cf, by omega, hc,
+        a, hpair ▸ Nat.left_le_pair a m, m, hpair ▸ Nat.right_le_pair a m, hpair, hbr⟩
+
+private theorem traceStep_iff_ofNat {O : ℕ →. ℕ} {l : ℕ} {τ : Fin l → TraceEntry} {t : Fin l} :
+    TraceStep O τ t ↔
+      match ofNat Code (τ t).code with
+      | zero => (τ t).output = 0
+      | succ => (τ t).output = (τ t).input + 1
+      | left => (τ t).output = (τ t).input.unpair.1
+      | right => (τ t).output = (τ t).input.unpair.2
+      | oracle => (τ t).output ∈ O (τ t).input
+      | pair cf cg =>
+        ∃ t₁ < t, ∃ t₂ < t,
+          (τ t₁).code = encode cf ∧ (τ t₁).input = (τ t).input ∧
+          (τ t₂).code = encode cg ∧ (τ t₂).input = (τ t).input ∧
+          Nat.pair (τ t₁).output (τ t₂).output = (τ t).output
+      | comp cf cg =>
+        ∃ t₁ < t, ∃ t₂ < t,
+          (τ t₁).code = encode cg ∧ (τ t₁).input = (τ t).input ∧
+          (τ t₂).code = encode cf ∧ (τ t₂).input = (τ t₁).output ∧
+          (τ t₂).output = (τ t).output
+      | prec cf cg =>
+        ∃ a b, Nat.pair a b = (τ t).input ∧
+          ((b = 0 ∧ ∃ t₁ < t, (τ t₁).code = encode cf ∧ (τ t₁).input = a ∧
+              (τ t₁).output = (τ t).output) ∨
+           (∃ b', b = b' + 1 ∧ ∃ t₁ < t, ∃ t₂ < t,
+             (τ t₁).code = (τ t).code ∧ (τ t₁).input = Nat.pair a b' ∧
+             (τ t₂).code = encode cg ∧ (τ t₂).input = Nat.pair a (Nat.pair b' (τ t₁).output) ∧
+             (τ t₂).output = (τ t).output))
+      | rfind' cf =>
+        ∃ a m, Nat.pair a m = (τ t).input ∧
+          (((τ t).output = m ∧ ∃ t₁ < t, (τ t₁).code = encode cf ∧ (τ t₁).input = (τ t).input ∧
+              (τ t₁).output = 0) ∨
+           (∃ t₁ < t, ∃ t₂ < t,
+             (τ t₁).code = encode cf ∧ (τ t₁).input = (τ t).input ∧ 0 < (τ t₁).output ∧
+             (τ t₂).code = (τ t).code ∧ (τ t₂).input = Nat.pair a (m + 1) ∧
+             (τ t₂).output = (τ t).output)) :=
+  ⟨traceStep_to_ofNat, traceStep_of_ofNat⟩
 
 /-- `TraceStep` at a `zero` instruction (`code = 0`). -/
 theorem traceStep_zero_iff {O : ℕ →. ℕ} {l : ℕ} {τ : Fin l → TraceEntry} {t : Fin l}
     (he : (τ t).code = 0) : TraceStep O τ t ↔ (τ t).output = 0 := by
-  unfold TraceStep
-  constructor
-  · rintro (⟨_, hy⟩ | ⟨hcode, _⟩ | ⟨hcode, _⟩ | ⟨hcode, _⟩ | ⟨hcode, _⟩ |
-      ⟨_, _, _, _, hcode, _⟩ | ⟨_, _, _, _, hcode, _⟩ | ⟨_, _, _, _, hcode, _⟩ |
-      ⟨_, _, hcode, _⟩) <;> first | exact hy | omega
-  · intro hy
-    have h : (τ t).code = 0 ∧ (τ t).output = 0 := ⟨he, hy⟩
-    simp only [eq_true h, true_or]
+  rw [traceStep_iff_ofNat, he, ofNat_zero]
 
 /-- `TraceStep` at a `succ` instruction (`code = 1`). -/
 theorem traceStep_succ_iff {O : ℕ →. ℕ} {l : ℕ} {τ : Fin l → TraceEntry} {t : Fin l}
     (he : (τ t).code = 1) : TraceStep O τ t ↔ (τ t).output = (τ t).input + 1 := by
-  unfold TraceStep
-  constructor
-  · rintro (⟨hcode, _⟩ | ⟨_, hy⟩ | ⟨hcode, _⟩ | ⟨hcode, _⟩ | ⟨hcode, _⟩ |
-      ⟨_, _, _, _, hcode, _⟩ | ⟨_, _, _, _, hcode, _⟩ | ⟨_, _, _, _, hcode, _⟩ |
-      ⟨_, _, hcode, _⟩) <;> first | exact hy | omega
-  · intro hy
-    have h : (τ t).code = 1 ∧ (τ t).output = (τ t).input + 1 := ⟨he, hy⟩
-    simp only [eq_true h, true_or, or_true]
+  rw [traceStep_iff_ofNat, he, ofNat_one]
 
 /-- `TraceStep` at a `left` instruction (`code = 2`). -/
 theorem traceStep_left_iff {O : ℕ →. ℕ} {l : ℕ} {τ : Fin l → TraceEntry} {t : Fin l}
     (he : (τ t).code = 2) : TraceStep O τ t ↔ (τ t).output = (τ t).input.unpair.1 := by
-  unfold TraceStep
-  constructor
-  · rintro (⟨hcode, _⟩ | ⟨hcode, _⟩ | ⟨_, r, _, hpair⟩ | ⟨hcode, _⟩ | ⟨hcode, _⟩ |
-      ⟨_, _, _, _, hcode, _⟩ | ⟨_, _, _, _, hcode, _⟩ | ⟨_, _, _, _, hcode, _⟩ |
-      ⟨_, _, hcode, _⟩) <;> try omega
-    have hu := congrArg Nat.unpair hpair
-    simpa using congrArg Prod.fst hu
-  · intro hy
-    have h : (τ t).code = 2 ∧ ∃ r ≤ (τ t).input, Nat.pair (τ t).output r = (τ t).input :=
-      ⟨he, (τ t).input.unpair.2, Nat.unpair_right_le _, by rw [hy, Nat.pair_unpair]⟩
-    simp only [eq_true h, true_or, or_true]
+  rw [traceStep_iff_ofNat, he, ofNat_two]
 
 /-- `TraceStep` at a `right` instruction (`code = 3`). -/
 theorem traceStep_right_iff {O : ℕ →. ℕ} {l : ℕ} {τ : Fin l → TraceEntry} {t : Fin l}
     (he : (τ t).code = 3) : TraceStep O τ t ↔ (τ t).output = (τ t).input.unpair.2 := by
-  unfold TraceStep
-  constructor
-  · rintro (⟨hcode, _⟩ | ⟨hcode, _⟩ | ⟨hcode, _⟩ | ⟨_, a, _, hpair⟩ | ⟨hcode, _⟩ |
-      ⟨_, _, _, _, hcode, _⟩ | ⟨_, _, _, _, hcode, _⟩ | ⟨_, _, _, _, hcode, _⟩ |
-      ⟨_, _, hcode, _⟩) <;> try omega
-    have hu := congrArg Nat.unpair hpair
-    simpa using congrArg Prod.snd hu
-  · intro hy
-    have h : (τ t).code = 3 ∧ ∃ a ≤ (τ t).input, Nat.pair a (τ t).output = (τ t).input :=
-      ⟨he, (τ t).input.unpair.1, Nat.unpair_left_le _, by rw [hy, Nat.pair_unpair]⟩
-    simp only [eq_true h, true_or, or_true]
+  rw [traceStep_iff_ofNat, he, ofNat_three]
 
 /-- `TraceStep` at an `oracle` instruction (`code = 4`). -/
 theorem traceStep_oracle_iff {O : ℕ →. ℕ} {l : ℕ} {τ : Fin l → TraceEntry} {t : Fin l}
     (he : (τ t).code = 4) : TraceStep O τ t ↔ (τ t).output ∈ O (τ t).input := by
-  unfold TraceStep
-  constructor
-  · rintro (⟨hcode, _⟩ | ⟨hcode, _⟩ | ⟨hcode, _⟩ | ⟨hcode, _⟩ | ⟨_, hy⟩ |
-      ⟨_, _, _, _, hcode, _⟩ | ⟨_, _, _, _, hcode, _⟩ | ⟨_, _, _, _, hcode, _⟩ |
-      ⟨_, _, hcode, _⟩) <;> first | exact hy | omega
-  · intro hy
-    have h : (τ t).code = 4 ∧ (τ t).output ∈ O (τ t).input := ⟨he, hy⟩
-    simp only [eq_true h, true_or, or_true]
+  rw [traceStep_iff_ofNat, he, ofNat_four]
 
 /-- `TraceStep` at a `pair` instruction (`code = 4 * Nat.pair ef eg + 5`). -/
 theorem traceStep_pair_iff {O : ℕ →. ℕ} {l : ℕ} {τ : Fin l → TraceEntry} {t : Fin l} {ef eg : ℕ}
@@ -211,22 +371,10 @@ theorem traceStep_pair_iff {O : ℕ →. ℕ} {l : ℕ} {τ : Fin l → TraceEnt
         (τ t₁).code = ef ∧ (τ t₁).input = (τ t).input ∧
         (τ t₂).code = eg ∧ (τ t₂).input = (τ t).input ∧
         Nat.pair (τ t₁).output (τ t₂).output = (τ t).output := by
-  unfold TraceStep
-  constructor
-  · rintro (⟨hcode, _⟩ | ⟨hcode, _⟩ | ⟨hcode, _⟩ | ⟨hcode, _⟩ | ⟨hcode, _⟩ |
-      ⟨ef', _, eg', _, hcode, hrest⟩ | ⟨_, _, _, _, hcode, _⟩ | ⟨_, _, _, _, hcode, _⟩ |
-      ⟨_, _, hcode, _⟩) <;> try omega
-    obtain ⟨rfl, rfl⟩ := four_mul_pair_add_inj (hcode.symm.trans he)
-    exact hrest
-  · intro hrest
-    obtain ⟨hef, heg⟩ := le_four_mul_pair_add ef eg 5
-    have h : ∃ ef' ≤ (τ t).code, ∃ eg' ≤ (τ t).code,
-        (τ t).code = 4 * Nat.pair ef' eg' + 5 ∧
-        ∃ t₁ < t, ∃ t₂ < t, (τ t₁).code = ef' ∧ (τ t₁).input = (τ t).input ∧
-          (τ t₂).code = eg' ∧ (τ t₂).input = (τ t).input ∧
-          Nat.pair (τ t₁).output (τ t₂).output = (τ t).output :=
-      ⟨ef, he ▸ hef, eg, he ▸ heg, he, hrest⟩
-    simp only [eq_true h, true_or, or_true]
+  have h : ofNat Code (τ t).code = pair (ofNat Code ef) (ofNat Code eg) := by
+    rw [he, ofNat_four_mul_pair_add_five]
+  rw [traceStep_iff_ofNat, h]
+  simp only [encode_ofNat]
 
 /-- `TraceStep` at a `comp` instruction (`code = 4 * Nat.pair ef eg + 6`). -/
 theorem traceStep_comp_iff {O : ℕ →. ℕ} {l : ℕ} {τ : Fin l → TraceEntry} {t : Fin l} {ef eg : ℕ}
@@ -236,22 +384,10 @@ theorem traceStep_comp_iff {O : ℕ →. ℕ} {l : ℕ} {τ : Fin l → TraceEnt
         (τ t₁).code = eg ∧ (τ t₁).input = (τ t).input ∧
         (τ t₂).code = ef ∧ (τ t₂).input = (τ t₁).output ∧
         (τ t₂).output = (τ t).output := by
-  unfold TraceStep
-  constructor
-  · rintro (⟨hcode, _⟩ | ⟨hcode, _⟩ | ⟨hcode, _⟩ | ⟨hcode, _⟩ | ⟨hcode, _⟩ |
-      ⟨_, _, _, _, hcode, _⟩ | ⟨ef', _, eg', _, hcode, hrest⟩ | ⟨_, _, _, _, hcode, _⟩ |
-      ⟨_, _, hcode, _⟩) <;> try omega
-    obtain ⟨rfl, rfl⟩ := four_mul_pair_add_inj (hcode.symm.trans he)
-    exact hrest
-  · intro hrest
-    obtain ⟨hef, heg⟩ := le_four_mul_pair_add ef eg 6
-    have h : ∃ ef' ≤ (τ t).code, ∃ eg' ≤ (τ t).code,
-        (τ t).code = 4 * Nat.pair ef' eg' + 6 ∧
-        ∃ t₁ < t, ∃ t₂ < t, (τ t₁).code = eg' ∧ (τ t₁).input = (τ t).input ∧
-          (τ t₂).code = ef' ∧ (τ t₂).input = (τ t₁).output ∧
-          (τ t₂).output = (τ t).output :=
-      ⟨ef, he ▸ hef, eg, he ▸ heg, he, hrest⟩
-    simp only [eq_true h, true_or, or_true]
+  have h : ofNat Code (τ t).code = comp (ofNat Code ef) (ofNat Code eg) := by
+    rw [he, ofNat_four_mul_pair_add_six]
+  rw [traceStep_iff_ofNat, h]
+  simp only [encode_ofNat]
 
 /-- `TraceStep` at a `prec` instruction (`code = 4 * Nat.pair ef eg + 7`). -/
 theorem traceStep_prec_iff {O : ℕ →. ℕ} {l : ℕ} {τ : Fin l → TraceEntry} {t : Fin l} {ef eg : ℕ}
@@ -264,39 +400,10 @@ theorem traceStep_prec_iff {O : ℕ →. ℕ} {l : ℕ} {τ : Fin l → TraceEnt
            (τ t₁).code = (τ t).code ∧ (τ t₁).input = Nat.pair a b' ∧
            (τ t₂).code = eg ∧ (τ t₂).input = Nat.pair a (Nat.pair b' (τ t₁).output) ∧
            (τ t₂).output = (τ t).output)) := by
-  unfold TraceStep
-  constructor
-  · rintro (⟨hcode, _⟩ | ⟨hcode, _⟩ | ⟨hcode, _⟩ | ⟨hcode, _⟩ | ⟨hcode, _⟩ |
-      ⟨_, _, _, _, hcode, _⟩ | ⟨_, _, _, _, hcode, _⟩ |
-      ⟨ef', _, eg', _, hcode, a, _, b, _, hpair, hbr⟩ | ⟨_, _, hcode, _⟩) <;> try omega
-    obtain ⟨rfl, rfl⟩ := four_mul_pair_add_inj (hcode.symm.trans he)
-    refine ⟨a, b, hpair, ?_⟩
-    rcases hbr with h0 | ⟨b', _, hb', hrest⟩
-    · exact Or.inl h0
-    · exact Or.inr ⟨b', hb', hrest⟩
-  · rintro ⟨a, b, hpair, hbr⟩
-    obtain ⟨hef, heg⟩ := le_four_mul_pair_add ef eg 7
-    have hbr' : (b = 0 ∧ ∃ t₁ < t, (τ t₁).code = ef ∧ (τ t₁).input = a ∧
-          (τ t₁).output = (τ t).output) ∨
-        (∃ b' < b, b = b' + 1 ∧ ∃ t₁ < t, ∃ t₂ < t,
-          (τ t₁).code = (τ t).code ∧ (τ t₁).input = Nat.pair a b' ∧
-          (τ t₂).code = eg ∧ (τ t₂).input = Nat.pair a (Nat.pair b' (τ t₁).output) ∧
-          (τ t₂).output = (τ t).output) := by
-      rcases hbr with h0 | ⟨b', hb', hrest⟩
-      · exact Or.inl h0
-      · exact Or.inr ⟨b', by omega, hb', hrest⟩
-    have h : ∃ ef' ≤ (τ t).code, ∃ eg' ≤ (τ t).code,
-        (τ t).code = 4 * Nat.pair ef' eg' + 7 ∧
-        ∃ a ≤ (τ t).input, ∃ b ≤ (τ t).input, Nat.pair a b = (τ t).input ∧
-          ((b = 0 ∧ ∃ t₁ < t, (τ t₁).code = ef' ∧ (τ t₁).input = a ∧
-              (τ t₁).output = (τ t).output) ∨
-           (∃ b' < b, b = b' + 1 ∧ ∃ t₁ < t, ∃ t₂ < t,
-             (τ t₁).code = (τ t).code ∧ (τ t₁).input = Nat.pair a b' ∧
-             (τ t₂).code = eg' ∧ (τ t₂).input = Nat.pair a (Nat.pair b' (τ t₁).output) ∧
-             (τ t₂).output = (τ t).output)) :=
-      ⟨ef, he ▸ hef, eg, he ▸ heg, he,
-        a, hpair ▸ Nat.left_le_pair a b, b, hpair ▸ Nat.right_le_pair a b, hpair, hbr'⟩
-    simp only [eq_true h, true_or, or_true]
+  have h : ofNat Code (τ t).code = prec (ofNat Code ef) (ofNat Code eg) := by
+    rw [he, ofNat_four_mul_pair_add_seven]
+  rw [traceStep_iff_ofNat, h]
+  simp only [encode_ofNat]
 
 /-- `TraceStep` at an `rfind'` instruction (`code = 4 * ef + 8`). -/
 theorem traceStep_rfind'_iff {O : ℕ →. ℕ} {l : ℕ} {τ : Fin l → TraceEntry} {t : Fin l} {ef : ℕ}
@@ -309,26 +416,10 @@ theorem traceStep_rfind'_iff {O : ℕ →. ℕ} {l : ℕ} {τ : Fin l → TraceE
            (τ t₁).code = ef ∧ (τ t₁).input = (τ t).input ∧ 0 < (τ t₁).output ∧
            (τ t₂).code = (τ t).code ∧ (τ t₂).input = Nat.pair a (m + 1) ∧
            (τ t₂).output = (τ t).output)) := by
-  unfold TraceStep
-  constructor
-  · rintro (⟨hcode, _⟩ | ⟨hcode, _⟩ | ⟨hcode, _⟩ | ⟨hcode, _⟩ | ⟨hcode, _⟩ |
-      ⟨_, _, _, _, hcode, _⟩ | ⟨_, _, _, _, hcode, _⟩ | ⟨_, _, _, _, hcode, _⟩ |
-      ⟨ef', _, hcode, a, _, m, _, hpair, hbr⟩) <;> try omega
-    have rfl_ef : ef' = ef := by omega
-    subst rfl_ef
-    exact ⟨a, m, hpair, hbr⟩
-  · rintro ⟨a, m, hpair, hbr⟩
-    have h : ∃ ef' ≤ (τ t).code, (τ t).code = 4 * ef' + 8 ∧
-        ∃ a ≤ (τ t).input, ∃ m ≤ (τ t).input, Nat.pair a m = (τ t).input ∧
-          (((τ t).output = m ∧ ∃ t₁ < t, (τ t₁).code = ef' ∧ (τ t₁).input = (τ t).input ∧
-              (τ t₁).output = 0) ∨
-           (∃ t₁ < t, ∃ t₂ < t,
-             (τ t₁).code = ef' ∧ (τ t₁).input = (τ t).input ∧ 0 < (τ t₁).output ∧
-             (τ t₂).code = (τ t).code ∧ (τ t₂).input = Nat.pair a (m + 1) ∧
-             (τ t₂).output = (τ t).output)) :=
-      ⟨ef, by omega, he, a, hpair ▸ Nat.left_le_pair a m,
-        m, hpair ▸ Nat.right_le_pair a m, hpair, hbr⟩
-    simp only [eq_true h, or_true]
+  have h : ofNat Code (τ t).code = rfind' (ofNat Code ef) := by
+    rw [he, ofNat_four_mul_add_eight]
+  rw [traceStep_iff_ofNat, h]
+  simp only [encode_ofNat]
 
 /-! ### Structural combinators and oracle invariance -/
 
@@ -426,7 +517,7 @@ theorem TraceStep.mono_oracle {O₁ O₂ : ℕ →. ℕ} (hO : ∀ x y, y ∈ O�
 /-- Monotonicity of `ValidTrace` with respect to oracle extension. -/
 theorem ValidTrace.mono_oracle {O₁ O₂ : ℕ →. ℕ} (hO : ∀ x y, y ∈ O₁ x → y ∈ O₂ x)
     {l : ℕ} {τ : Fin l → TraceEntry} (h : ValidTrace O₁ τ) : ValidTrace O₂ τ :=
-  fun t => (h t).mono_oracle hO
+  validTrace_iff.2 fun t => (validTrace_iff.1 h t).mono_oracle hO
 
 /-- A trace step depends on the oracle only at `(τ t).input` when `(τ t).code = 4`. -/
 theorem TraceStep.congr_oracle {O₁ O₂ : ℕ →. ℕ} {l : ℕ} {τ : Fin l → TraceEntry} {t : Fin l}
@@ -438,8 +529,9 @@ theorem TraceStep.congr_oracle {O₁ O₂ : ℕ →. ℕ} {l : ℕ} {τ : Fin l 
 /-- A valid trace depends on the oracle only at the queried inputs of its `oracle` entries. -/
 theorem ValidTrace.congr_oracle {O₁ O₂ : ℕ →. ℕ} {l : ℕ} {τ : Fin l → TraceEntry}
     (hO : ∀ t, (τ t).code = 4 → ((τ t).output ∈ O₁ (τ t).input ↔ (τ t).output ∈ O₂ (τ t).input)) :
-    ValidTrace O₁ τ ↔ ValidTrace O₂ τ :=
-  forall_congr' fun t => TraceStep.congr_oracle (hO t)
+    ValidTrace O₁ τ ↔ ValidTrace O₂ τ := by
+  rw [validTrace_iff, validTrace_iff]
+  exact forall_congr' fun t => TraceStep.congr_oracle (hO t)
 
 /-- A valid trace relative to a set oracle depends on the oracle set only at the queried inputs of
 its `oracle` entries. -/
