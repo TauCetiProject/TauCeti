@@ -6,7 +6,7 @@ Authors: Eduardo Nava-Hernández, The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum
-public import TauCeti.Analysis.SpecialFunctions.Trigonometric.TightBindingCoherencePos
+public import TauCeti.Combinatorics.SimpleGraph.PathGraph.TightBindingCoherencePos
 
 /-!
 # Lattice spectral gap, dimensionless mass constant, and unified lattice gap
@@ -19,15 +19,11 @@ of Graphs*, Springer Universitext (2012), §1.4.4, p. 9), so their difference in
 is the squared energy–position uncertainty ratio of the maximal-current state on the `d`-site open
 chain. The unified lattice gap is the smaller of the two.
 
-Every statement is proved here: `1 < C_N(d)²` for `4 ≤ d` is `one_lt_coherenceConstantSq`
-(`TightBindingCoherencePos`), which is also `TightBindingChain.one_lt_uncertaintyRatio` in physlib.
+Positivity `1 < C_N(d)²` for `4 ≤ d` is `one_lt_coherenceConstantSq`
+(`TightBindingCoherencePos`).
 
 ## Main results
 
-* `le_two_mul_cos_two_pi_div_of_mem_adjSpectrum`: for `2 ≤ N`, every eigenvalue of `A(P_N)`
-  strictly below `λ₁(P_N)` is at most `2 cos (2π / (N + 1))`. The membership and the value of
-  `λ₁(P_N)` come from `SimpleGraph.adjSpectrum_pathGraph` and
-  `SimpleGraph.largestEigenvalue_pathGraph` on `main`.
 * `chainSpectralGap_pos`, `chainSpectralGap_four`: positive for `2 ≤ N`, and `φ - (φ - 1) = 1` at
   `N = 4` (`largestEigenvalue_pathGraph_four`).
 * `massConstantSq_two`, `massConstantSq_three`, `massConstantSq_four_eq`: `0`, `0`,
@@ -39,15 +35,12 @@ Every statement is proved here: `1 < C_N(d)²` for `4 ≤ d` is `one_lt_coherenc
   `one_sub_mandelstamTammRatio`: the closed form `1 / C_N(d)²` equals `1` at `d = 2, 3`, is below
   `1` for every `d ≥ 4`, and its deficit is `massConstantSq d / C_N(d)²`.
 
-These are size-only closed forms. For at least two sites and nonzero hopping, the ratio
-`⟨J⟩² / (4 Var H · Var X)` of the maximal-current state equals `1 / C_N(d)²` in physlib
-(`PhyslibAlpha/CondensedMatter/TightBindingChain/MaxCurrentState/MandelstamTamm.lean`,
-`TightBindingChain.mandelstamTammRatio_maxCurrentState`), where `⟨J⟩² ≤ 4 Var H · Var X` is both
-Mandelstam–Tamm and the quantum Cramér–Rao bound (`Current/MandelstamTamm.lean`,
-`TightBindingChain.mandelstam_tamm`, `TightBindingChain.cramer_rao`).
+These are size-only closed forms. For at least two sites and nonzero hopping, the
+Mandelstam–Tamm / Cramér–Rao ratio `⟨J⟩² / (4 Var H · Var X)` of the maximal-current state on
+the `d`-site open chain equals `1 / C_N(d)²`.
 -/
 
-@[expose] public section
+public section
 
 namespace TauCeti.TightBinding
 
@@ -55,7 +48,7 @@ open Real
 
 /-- Dimensionless spectral gap `2 cos (π / (N + 1)) - 2 cos (2π / (N + 1))` of the open chain,
 in units of the hopping `|t|`; it is the gap between the two largest eigenvalues of `A(P_N)` for
-`2 ≤ N`, using `SimpleGraph.largestEigenvalue_pathGraph` on `main`. -/
+`2 ≤ N`. -/
 noncomputable def chainSpectralGap (N : ℕ) : ℝ :=
   2 * cos (π / (N + 1)) - 2 * cos (2 * π / (N + 1))
 
@@ -77,28 +70,8 @@ theorem chainSpectralGap_pos {N : ℕ} (hN : 2 ≤ N) : 0 < chainSpectralGap N :
   unfold chainSpectralGap
   linarith
 
-/-- For `2 ≤ N`, `2 cos (2π / (N + 1))` is the greatest eigenvalue of `A(P_N)` strictly below
-`λ₁(P_N)`. -/
-theorem le_two_mul_cos_two_pi_div_of_mem_adjSpectrum {N : ℕ} [Nonempty (Fin N)] {μ : ℝ}
-    (hμ : μ ∈ (SimpleGraph.pathGraph N).adjSpectrum)
-    (hlt : μ < (SimpleGraph.pathGraph N).largestEigenvalue) :
-    μ ≤ 2 * cos (2 * π / (N + 1)) := by
-  rw [SimpleGraph.adjSpectrum_pathGraph] at hμ
-  obtain ⟨j, hj, rfl⟩ := Multiset.mem_map.1 hμ
-  have hj_lt : j < N := Multiset.mem_range.1 hj
-  have hn : (0 : ℝ) < N + 1 := by positivity
-  rcases Nat.eq_zero_or_pos j with rfl | hj0
-  · rw [SimpleGraph.largestEigenvalue_pathGraph] at hlt
-    simp at hlt
-  · have h1 : (2 : ℝ) ≤ (j : ℝ) + 1 := by exact_mod_cast Nat.succ_le_succ hj0
-    have hjn : (j : ℝ) + 1 ≤ N + 1 := by exact_mod_cast Nat.succ_le_succ hj_lt.le
-    have hle : 2 * π / (N + 1) ≤ π * ((j : ℝ) + 1) / (N + 1) :=
-      div_le_div_of_nonneg_right (by nlinarith [pi_pos]) hn.le
-    have hπ : π * ((j : ℝ) + 1) / (N + 1) ≤ π := by
-      rw [div_le_iff₀ hn]; nlinarith [pi_pos]
-    linarith [cos_le_cos_of_nonneg_of_le_pi (by positivity) hπ hle]
-
 /-- At `N = 4` the spectral gap is `φ - (φ - 1) = 1`. -/
+@[simp]
 theorem chainSpectralGap_four : chainSpectralGap 4 = 1 := by
   have hφ : 2 * cos (π / 5) = goldenRatio := by
     rw [← SimpleGraph.largestEigenvalue_pathGraph_four, SimpleGraph.largestEigenvalue_pathGraph]
@@ -110,14 +83,17 @@ theorem chainSpectralGap_four : chainSpectralGap 4 = 1 := by
   ring
 
 /-- The mass constant vanishes at `d = 2`. -/
+@[simp]
 theorem massConstantSq_two : massConstantSq 2 = 0 := by
   rw [massConstantSq, coherenceConstantSq_two, sub_self]
 
 /-- The mass constant vanishes at `d = 3`. -/
+@[simp]
 theorem massConstantSq_three : massConstantSq 3 = 0 := by
   rw [massConstantSq, coherenceConstantSq_three, sub_self]
 
 /-- Closed form of the mass constant at `d = 4`. -/
+@[simp]
 theorem massConstantSq_four_eq : massConstantSq 4 = (94 - 42 * √5) / 5 := by
   rw [massConstantSq, coherenceConstantSq_four_eq]
   ring
@@ -141,6 +117,7 @@ theorem latticeUnifiedGap_pos {N d : ℕ} (hN : 2 ≤ N) (hd : 4 ≤ d) :
   lt_min (chainSpectralGap_pos hN) (massConstantSq_pos hd)
 
 /-- At `N = d = 4` the mass constant is the smaller gap; positivity is `latticeUnifiedGap_pos`. -/
+@[simp]
 theorem latticeUnifiedGap_four_four : latticeUnifiedGap 4 4 = massConstantSq 4 := by
   have h5 : (2.2 : ℝ) < √5 := Real.lt_sqrt_of_sq_lt (by norm_num)
   rw [latticeUnifiedGap, chainSpectralGap_four]
@@ -153,18 +130,17 @@ hopping it is the Mandelstam–Tamm / Cramér–Rao ratio `⟨J⟩² / (4 Var H 
 maximal-current state (physlib `TightBindingChain.mandelstamTammRatio_maxCurrentState`). -/
 noncomputable def mandelstamTammRatio (d : ℕ) : ℝ := 1 / coherenceConstantSq d
 
-/-- The closed form equals `1` at `d = 2` (with nonzero hopping, Mandelstam–Tamm and Cramér–Rao
-are attained). -/
+/-- The closed form equals `1` at `d = 2`. -/
+@[simp]
 theorem mandelstamTammRatio_two : mandelstamTammRatio 2 = 1 := by
   rw [mandelstamTammRatio, coherenceConstantSq_two, div_one]
 
-/-- The closed form equals `1` at `d = 3` (with nonzero hopping, Mandelstam–Tamm and Cramér–Rao
-are attained). -/
+/-- The closed form equals `1` at `d = 3`. -/
+@[simp]
 theorem mandelstamTammRatio_three : mandelstamTammRatio 3 = 1 := by
   rw [mandelstamTammRatio, coherenceConstantSq_three, div_one]
 
-/-- From `d = 4` on the closed form is below `1` (with nonzero hopping, Mandelstam–Tamm and
-Cramér–Rao are both missed). -/
+/-- From `d = 4` on the closed form is below `1`. -/
 theorem mandelstamTammRatio_lt_one {d : ℕ} (hd : 4 ≤ d) : mandelstamTammRatio d < 1 := by
   have h := one_lt_coherenceConstantSq d hd
   rw [mandelstamTammRatio]
