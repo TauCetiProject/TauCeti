@@ -7,7 +7,6 @@ module
 
 public import Mathlib.LinearAlgebra.BilinearForm.IsometryEquiv
 public import TauCeti.Algebra.Lie.Symplectic.Automorphism.Extremal
-import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.LinearAlgebra.Submodule.Quotient
 
 /-!
@@ -137,7 +136,7 @@ private theorem intertwines_of_map_transvectionGenerator [NeZero (2 : K)]
   · simp [hz]
   have hv : A v ≠ 0 := A.map_ne_zero_iff.mpr hz
   apply transvectionPolar_injective
-    ((hmd.2.flip_apply_eq_zero_iff _).not.mpr hv)
+    ((map_ne_zero_iff C.flip hmd.2.flip_injective).mpr hv)
   have hh : ⁅X, hB.transvectionGenerator v⁆ = hB.transvectionGenerator (v + X.val v) -
       hB.transvectionGenerator v - hB.transvectionGenerator (X.val v) := by
     apply Subtype.ext
@@ -174,7 +173,7 @@ private theorem form_ne_zero_of_lieEquiv [Nontrivial V]
     ext w
     by_cases hw : w = 0
     · simp [hw]
-    have hcw := (hmd.2.flip_apply_eq_zero_iff _).not.mpr hw
+    have hcw := (map_ne_zero_iff C.flip hmd.2.flip_injective).mpr hw
     exact (hC.lie_transvectionGenerator_eq_zero_iff hcw (f I)).mp
       (hcentral' (hC.transvectionGenerator w))
   have hI : I = 0 := (map_eq_zero_iff f f.injective).mp hf
@@ -191,7 +190,7 @@ private theorem exists_similitude_intertwining_of_nontrivial [Nontrivial V]
   have hef : B.flip e ≠ 0 := DFunLike.ne_iff.mpr ⟨w, by
     simpa only [flip_apply, LinearMap.zero_apply, ← hB.neg_eq e w, neg_ne_zero] using hw⟩
   obtain ⟨c, d, hc, hd, hED⟩ := hB.exists_map_transvectionGenerator_eq_smul hC hmd f hef
-  have hdf := (hmd.2.flip_apply_eq_zero_iff _).not.mpr hd
+  have hdf := (map_ne_zero_iff C.flip hmd.2.flip_injective).mpr hd
   obtain ⟨A, hA⟩ := exists_linearEquiv_eval hB hC hef hdf f hc hED
   have hN : ∀ v, f (hB.transvectionGenerator v) = c • hC.transvectionGenerator (A v) := fun v ↦
     map_generator_eq_of_pairing_ne_zero hB hC heB f.toLinearEquiv.toLinearMap A.toLinearMap c
@@ -221,7 +220,7 @@ private theorem exists_similitude_of_nondegenerate_target (hB : B.IsAlt)
       | inl hu => exact hu
       | inr hu =>
         obtain ⟨d, hd⟩ := exists_ne (0 : W)
-        have hdf := (hmd.2.flip_apply_eq_zero_iff _).not.mpr hd
+        have hdf := (map_ne_zero_iff C.flip hmd.2.flip_injective).mpr hd
         have hs : Function.Surjective (fun X : skewAdjointLieSubalgebra B ↦ (f X).val d) :=
           (hC.skewAdjointLieSubalgebra_apply_surjective hdf).comp f.surjective
         exact hs.subsingleton

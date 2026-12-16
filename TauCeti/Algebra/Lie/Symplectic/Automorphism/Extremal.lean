@@ -90,7 +90,7 @@ private theorem apply_apply_eq_zero_of_extremal (hB : B.IsAlt) (hnd : B.Nondegen
   rw [hs, mul_zero, zero_smul] at he
   have hN := (smul_eq_zero.mp he).resolve_left (NeZero.ne (2 : K))
   exact (smulRight_apply_eq_zero_iff.mp hN).elim
-    (hnd.2.flip_apply_eq_zero_iff w).mp (fun hw ↦ hw)
+    (map_eq_zero_iff B.flip hnd.2.flip_injective).mp (fun hw ↦ hw)
 
 /-- A nonzero symplectic endomorphism is extremal exactly when it is a nonzero scalar multiple
 of the infinitesimal transvection associated to a nonzero vector. -/

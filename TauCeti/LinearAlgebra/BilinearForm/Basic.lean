@@ -133,12 +133,6 @@ theorem apply_smul_add_smul_det {R M N : Type*} [CommRing R] [AddCommMonoid M] [
 
 end LinearMap.IsAlt
 
-/-- The right functional at a vector of a right-separating form vanishes exactly at zero. -/
-theorem LinearMap.SeparatingRight.flip_apply_eq_zero_iff {R M : Type*} [CommSemiring R]
-    [AddCommMonoid M] [Module R M] {B : LinearMap.BilinForm R M} (hB : B.SeparatingRight) (v : M) :
-    B.flip v = 0 ↔ v = 0 :=
-  ⟨LinearMap.separatingRight_iff_linear_flip_nontrivial.mp hB v, fun h ↦ by simp [h]⟩
-
 namespace LinearMap.BilinForm
 
 /-- A vector is orthogonal to its image under the square of a skew-adjoint operator. -/
