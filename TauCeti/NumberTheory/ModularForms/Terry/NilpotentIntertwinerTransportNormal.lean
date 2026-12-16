@@ -160,17 +160,30 @@ theorem classifiedTransportBlockCoefficients_hasNormalMajorantOn {X J L : Type*}
     (source : NilpotentBlockDecomposition J ι)
     (target : NilpotentBlockDecomposition L κ)
     (P : ∀ l j, Matrix (κ l) (ι j) ℂ)
+    (hP : BlockMonodromyIntertwines source target P)
     (a : ∀ j, LowerTruncatedCoefficients (ι j)) (qpow : ℤ → X → ℂ)
     (s : Set X) (l : L)
-    (h : ∀ j y, HasNormalMajorantOn
+    (h : ∀ j y, P l j ≠ 0 → HasNormalMajorantOn
       (fun n z ↦ (a j).coeff
         (n - exponentLift (source.exponent j) (target.exponent l)) y * qpow n z) s)
     (x : κ l) :
     HasNormalMajorantOn
       (fun n z ↦
-    (classifiedTransportBlockCoefficients source target P a l).coeff n x * qpow n z) s :=
-  transportBlockCoefficients_hasNormalMajorantOn P
-    (fun l j ↦ exponentLift (source.exponent j) (target.exponent l)) a qpow s l h x
+    (classifiedTransportBlockCoefficients source target P a l).coeff n x * qpow n z) s := by
+  classical
+  have hfinite := HasNormalMajorantOn.finset_sum Finset.univ
+    (fun j n z ↦ blockCoefficientContribution (P l j) (a j)
+      (exponentLift (source.exponent j) (target.exponent l)) n x * qpow n z)
+    (fun j _ ↦ by
+      rcases hP.classify_blocks_exponentLift source target P l j with hzero | _hcompatible
+      · simpa [hzero, blockCoefficientContribution] using HasNormalMajorantOn.zero s
+      · by_cases hzero : P l j = 0
+        · simpa [hzero, blockCoefficientContribution] using HasNormalMajorantOn.zero s
+        · exact blockCoefficientContribution_hasNormalMajorantOn
+            (P l j) (a j) (exponentLift (source.exponent j) (target.exponent l))
+            qpow s (fun y ↦ h j y hzero) x)
+  refine hfinite.congr fun n z ↦ ?_
+  simp [classifiedTransportBlockCoefficients, transportBlockCoefficients, Finset.sum_mul]
 
 /-- Canonical coefficient transport derives every shifted normal majorant from
 the original, unshifted expansions on a compact set. -/
@@ -182,6 +195,7 @@ theorem classifiedTransportBlockCoefficients_hasNormalMajorantOn_zpow
     (source : NilpotentBlockDecomposition J ι)
     (target : NilpotentBlockDecomposition L κ)
     (P : ∀ l j, Matrix (κ l) (ι j) ℂ)
+    (hP : BlockMonodromyIntertwines source target P)
     (a : ∀ j, LowerTruncatedCoefficients (ι j)) (q : X → ℂ)
     (s : Set X) (hs : IsCompact s) (hqcont : ContinuousOn q s)
     (hq : ∀ z ∈ s, q z ≠ 0) (l : L)
@@ -193,8 +207,8 @@ theorem classifiedTransportBlockCoefficients_hasNormalMajorantOn_zpow
         (classifiedTransportBlockCoefficients source target P a l).coeff n x *
           q z ^ n) s := by
   apply classifiedTransportBlockCoefficients_hasNormalMajorantOn
-    source target P a (fun n z ↦ q z ^ n) s l
-  intro j y
+    source target P hP a (fun n z ↦ q z ^ n) s l
+  intro j y _hPzero
   exact (h j y).shift_zpow_on_compact
     (exponentLift (source.exponent j) (target.exponent l)) hs hqcont hq
 

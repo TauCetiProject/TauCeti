@@ -134,6 +134,7 @@ theorem classifiedTransportBlockCoefficients_actual_gauged_hasNormalMajorantOn
     (source : NilpotentBlockDecomposition J ι)
     (target : NilpotentBlockDecomposition L κ)
     (P : ∀ l j, Matrix (κ l) (ι j) ℂ)
+    (hP : BlockMonodromyIntertwines source target P)
     (a : ∀ j, LowerTruncatedCoefficients (ι j))
     (w : PositiveCuspWidth) (s : Set ℂ) (hs : IsCompact s) (l : L)
     (h : ∀ j y, HasNormalMajorantOn
@@ -151,7 +152,7 @@ theorem classifiedTransportBlockCoefficients_actual_gauged_hasNormalMajorantOn
   have hb (y : κ l) : HasNormalMajorantOn
       (fun n τ ↦ b.coeff n y * cuspQ w τ ^ n) s := by
     apply classifiedTransportBlockCoefficients_hasNormalMajorantOn_zpow
-      source target P a (cuspQ w) s hs
+      source target P hP a (cuspQ w) s hs
     · exact (continuous_cuspQ w).continuousOn
     · exact fun τ _ ↦ cuspQ_ne_zero w τ
     · exact h

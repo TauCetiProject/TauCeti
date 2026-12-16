@@ -31,7 +31,7 @@ namespace TauCeti.NilpotentIntertwinerTransport
 variable {ι κ μ : Type*}
 
 /-- A rectangular matrix `P` intertwines the square matrices `A` and `B` when `P A = B P`. -/
-def RectIntertwines [Fintype ι] [Fintype κ] (P : Matrix κ ι ℂ)
+@[expose] public def RectIntertwines [Fintype ι] [Fintype κ] (P : Matrix κ ι ℂ)
     (A : Matrix ι ι ℂ) (B : Matrix κ κ ℂ) : Prop :=
   P * A = B * P
 namespace RectIntertwines
@@ -743,7 +743,7 @@ def BlockMonodromyIntertwines {J L : Type*} [Fintype J] [Fintype L]
   BlockMonodromyIntertwinesAt (pairNilpotenceBound source target) source target P
 
 /-- The original blockwise input, stated with the native matrix exponential. -/
-def NativeBlockMonodromyIntertwines {J L : Type*} [Fintype J] [Fintype L]
+@[expose] public def NativeBlockMonodromyIntertwines {J L : Type*} [Fintype J] [Fintype L]
     {ι : J → Type*} {κ : L → Type*}
     [∀ j, Fintype (ι j)] [∀ j, DecidableEq (ι j)]
     [∀ l, Fintype (κ l)] [∀ l, DecidableEq (κ l)]
@@ -771,8 +771,25 @@ theorem NativeBlockMonodromyIntertwines.toBlockMonodromyIntertwines
     (source_nilpotent_pow_pairNilpotenceBound source target j)
     (target_nilpotent_pow_pairNilpotenceBound source target l)
 
-/-- Recover pairwise nilpotent compatibility wherever scalar eigenvalues agree. -/
+/-- Recover nilpotent compatibility for one block whose scalar eigenvalues agree. -/
 theorem BlockMonodromyIntertwines.nilpotent_of_scalar_eq {J L : Type*}
+    [Fintype J] [Fintype L] {ι : J → Type*} {κ : L → Type*}
+    [∀ j, Fintype (ι j)] [∀ j, DecidableEq (ι j)]
+    [∀ l, Fintype (κ l)] [∀ l, DecidableEq (κ l)]
+    (source : NilpotentBlockDecomposition J ι)
+    (target : NilpotentBlockDecomposition L κ)
+    (P : ∀ l j, Matrix (κ l) (ι j) ℂ)
+    (hP : BlockMonodromyIntertwines source target P)
+    {l : L} {j : J}
+    (hscalar : Complex.exp (twoPiI * source.exponent j) =
+      Complex.exp (twoPiI * target.exponent l)) :
+    RectIntertwines (P l j) (source.nilpotent j) (target.nilpotent l) := by
+  exact (hP l j).of_nilpotentBlockMonodromy
+    (source_nilpotent_pow_pairNilpotenceBound source target j)
+    (target_nilpotent_pow_pairNilpotenceBound source target l) hscalar
+
+/-- Recover nilpotent compatibility when every source-target scalar eigenvalue agrees. -/
+theorem BlockMonodromyIntertwines.nilpotent_of_all_scalar_eq {J L : Type*}
     [Fintype J] [Fintype L] {ι : J → Type*} {κ : L → Type*}
     [∀ j, Fintype (ι j)] [∀ j, DecidableEq (ι j)]
     [∀ l, Fintype (κ l)] [∀ l, DecidableEq (κ l)]
@@ -872,7 +889,9 @@ def composeBlockMaps {J L U : Type*} [Fintype L]
     (R : ∀ u l, Matrix (μ u) (κ l) ℂ)
     (P : ∀ l j, Matrix (κ l) (ι j) ℂ) : ∀ u j, Matrix (μ u) (ι j) ℂ :=
   fun u j ↦ ∑ l, R u l * P l j
-/-- Block intertwiners compose, mixing repeated intermediate blocks by a finite sum. -/
+
+/-- Block intertwiners at one explicit finite bound compose, mixing repeated intermediate
+blocks by a finite sum.  This conclusion remains bound-specific. -/
 theorem BlockMonodromyIntertwinesAt.comp {J L U : Type*}
     [Fintype J] [Fintype L] [Fintype U]
     {ι : J → Type*} {κ : L → Type*} {μ : U → Type*}
@@ -893,8 +912,48 @@ theorem BlockMonodromyIntertwinesAt.comp {J L U : Type*}
   intro l _hl
   exact (hP l j).mul (hR u l)
 
-/-- Nilpotent compatibility and scalar equality imply block-monodromy intertwining. -/
+/-- Native block-monodromy intertwiners compose without depending on a chosen truncation bound. -/
+theorem NativeBlockMonodromyIntertwines.comp {J L U : Type*}
+    [Fintype J] [Fintype L] [Fintype U] {ι : J → Type*} {κ : L → Type*} {μ : U → Type*}
+    [∀ j, Fintype (ι j)] [∀ j, DecidableEq (ι j)]
+    [∀ l, Fintype (κ l)] [∀ l, DecidableEq (κ l)]
+    [∀ u, Fintype (μ u)] [∀ u, DecidableEq (μ u)]
+    (source : NilpotentBlockDecomposition J ι) (middle : NilpotentBlockDecomposition L κ)
+    (target : NilpotentBlockDecomposition U μ) (P : ∀ l j, Matrix (κ l) (ι j) ℂ)
+    (R : ∀ u l, Matrix (μ u) (κ l) ℂ)
+    (hP : NativeBlockMonodromyIntertwines source middle P)
+    (hR : NativeBlockMonodromyIntertwines middle target R) :
+    NativeBlockMonodromyIntertwines source target (composeBlockMaps R P) := by
+  intro u j
+  unfold composeBlockMaps
+  apply RectIntertwines.finset_sum Finset.univ
+  intro l _hl
+  exact (hP l j).mul (hR u l)
+
+/-- A zero block, or nilpotent compatibility at a matching scalar eigenvalue, implies
+block-monodromy intertwining.  The alternative is imposed separately on each source-target pair. -/
 theorem BlockMonodromyIntertwines.of_nilpotent {J L : Type*}
+    [Fintype J] [Fintype L] {ι : J → Type*} {κ : L → Type*}
+    [∀ j, Fintype (ι j)] [∀ j, DecidableEq (ι j)]
+    [∀ l, Fintype (κ l)] [∀ l, DecidableEq (κ l)]
+    (source : NilpotentBlockDecomposition J ι)
+    (target : NilpotentBlockDecomposition L κ)
+    (P : ∀ l j, Matrix (κ l) (ι j) ℂ)
+    (hP : ∀ l j, P l j = 0 ∨
+      (Complex.exp (twoPiI * source.exponent j) =
+          Complex.exp (twoPiI * target.exponent l) ∧
+        RectIntertwines (P l j) (source.nilpotent j) (target.nilpotent l))) :
+    BlockMonodromyIntertwines source target P := by
+  intro l j
+  rcases hP l j with hzero | ⟨hscalar, hnil⟩
+  · simp [hzero]
+  · have hExp := hnil.truncatedExp_smul (pairNilpotenceBound source target) twoPiI
+    have hScaled := hExp.smul_both (Complex.exp (twoPiI * source.exponent j))
+    simpa [nilpotentBlockMonodromy, hscalar] using hScaled
+
+/-- Nilpotent compatibility and matching scalar eigenvalues for every block imply
+block-monodromy intertwining. -/
+theorem BlockMonodromyIntertwines.of_nilpotent_all_scalar_eq {J L : Type*}
     [Fintype J] [Fintype L] {ι : J → Type*} {κ : L → Type*}
     [∀ j, Fintype (ι j)] [∀ j, DecidableEq (ι j)]
     [∀ l, Fintype (κ l)] [∀ l, DecidableEq (κ l)]
@@ -1058,7 +1117,9 @@ theorem blockCoefficientContribution_hasSum [Fintype ι]
     have hindex : n - m l j < (a j).cutoff := by omega
     simp [blockCoefficientContribution, (a j).coeff_eq_zero_of_lt _ hindex]
 
-/-- Coefficient transport using canonical lifts; fallback lifts occur only on zero blocks. -/
+/-- Coefficient transport using canonical integer lifts.  Its interpretation as an actual
+transported expansion is certified by the monodromy-compatibility hypotheses of the theorems
+below; on incompatible scalar blocks those hypotheses force the block map to vanish. -/
 @[expose] public noncomputable def classifiedTransportBlockCoefficients {J L : Type*}
     [Fintype J] [Fintype L] {ι : J → Type*} {κ : L → Type*}
     [∀ j, Fintype (ι j)] [∀ j, DecidableEq (ι j)]
