@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Network.Menger.Vertex
-import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 
 /-!
@@ -27,11 +26,13 @@ crossing split arrows form a vertex separator of exactly its capacity. Conversel
 separator gives a cut of capacity at most its weight. When there is no arrow from `s` to `t`, some
 cut, and hence every minimum cut, has capacity below `M`.
 
-Packings and flows correspond. A packing, a finite family of `s`–`t` paths in which each vertex
-`v` other than `s` and `t` lies on at most `c v` members, gives a flow whose value is the number
-of members, carrying on each split arrow the number of members through its vertex. Conversely,
-every flow decomposes, after removing cycles, into a packing with as many members as its value, the
-number of members through `v` being at most the value on the split arrow of `v`.
+Packings and flows correspond. For distinct terminals with no arrow from `s` to `t`, a packing, a
+finite family of `s`–`t` paths in which each vertex `v` other than `s` and `t` lies on at most
+`c v` members, gives a flow whose value is the number of members, carrying on the split arrow of
+each vertex other than `s` and `t` the number of members through it. Conversely, every flow
+decomposes, after removing cycles, into a packing with as many members as its value, the number of
+members through each vertex `v` other than `s` and `t` being at most the value on the split arrow
+of `v`.
 
 Together these maps carry a maximum flow and a minimum cut of the split network to a maximum
 packing and a minimum vertex separator of equal size, which is the vertex-capacitated form of
@@ -108,10 +109,12 @@ for every vertex `v` other than `s` and `t`, and the large capacity for `s` and 
 def vertexMengerSplitCapacity : V → ℤ :=
   fun v ↦ if v = s ∨ v = t then vertexMengerBound c else c v
 
+@[simp]
 theorem vertexMengerSplitCapacity_of_ne {v : V} (hs : v ≠ s) (ht : v ≠ t) :
     vertexMengerSplitCapacity c s t v = c v := by
   simp [vertexMengerSplitCapacity, hs, ht]
 
+@[simp]
 theorem vertexMengerSplitCapacity_of_eq_or_eq {v : V} (hv : v = s ∨ v = t) :
     vertexMengerSplitCapacity c s t v = vertexMengerBound c := by
   simp [vertexMengerSplitCapacity, hv]
@@ -282,32 +285,7 @@ section Packing
 
 variable [Fintype V] [DecidableEq V] [∀ v w, Fintype (Q v w)]
 
-/-- The unit assignment of a path brings into each vertex other than its start one unit if the path
-visits it, and nothing otherwise. -/
-private theorem arrowSum_walkAssignment_one_univ_singleton {p : ArrowWalk Q s t} (hp : p.IsPath)
-    {v : V} (hv : v ≠ s) :
-    arrowSum (walkAssignment p (1 : ℤ)) univ {v} = if v ∈ p.vertices then 1 else 0 := by
-  split_ifs with h
-  · exact arrowSum_walkAssignment_univ_singleton_eq_of_mem_vertices hp hv h
-  · rw [arrowSum_walkAssignment_univ_singleton,
-      List.count_eq_zero.2 fun h' ↦ h (List.mem_of_mem_tail h'), zero_nsmul]
-
 variable {ι : Type*} [Fintype ι] {P : ι → ArrowWalk Q s t}
-
-/-- The unit assignments of a family of paths bring into each vertex other than the start the
-number of members visiting it. -/
-private theorem arrowSum_sum_walkAssignment_one_univ_singleton (hP : ∀ i, (P i).IsPath) {v : V}
-    (hv : v ≠ s) :
-    arrowSum (∑ i, walkAssignment (P i) (1 : ℤ)) univ {v} = #{i | v ∈ (P i).vertices} := by
-  rw [arrowSum_sum]
-  simp [arrowSum_walkAssignment_one_univ_singleton (hP _) hv]
-
-omit [DecidableEq V] in
-/-- The unit assignments of a family of paths bring nothing into their common start. -/
-private theorem arrowSum_sum_walkAssignment_one_univ_singleton_self (hP : ∀ i, (P i).IsPath) :
-    arrowSum (∑ i, walkAssignment (P i) (1 : ℤ)) univ {s} = 0 := by
-  rw [arrowSum_sum]
-  simp [arrowSum_walkAssignment_univ_singleton_start_eq_zero (hP _)]
 
 /-- The split assignment carried by a family of `s`–`t` paths: one unit on each original arrow
 for every member traversing it, and on the split arrow of each vertex other than `s` and `t` the
@@ -316,12 +294,6 @@ private noncomputable def pathSplitAssignment (P : ι → ArrowWalk Q s t) :
     Assignment (SplitHom Q) ℤ :=
   assignment (∑ i, walkAssignment (P i) 1) fun v ↦
     if v = s ∨ v = t then 0 else #{i | v ∈ (P i).vertices}
-
-omit [Fintype V] [∀ v w, Fintype (Q v w)] in
-/-- Every member of a family of `s`–`t` paths visits `t`. -/
-private theorem card_filter_target_mem_vertices :
-    #{i | t ∈ (P i).vertices} = Fintype.card ι := by
-  rw [filter_true_of_mem fun i _ ↦ @Quiver.Path.end_mem_vertices V ⟨Q⟩ _ _ (P i), card_univ]
 
 /-- The split assignment of a family of paths is conserved away from `s⁺` and `t⁻`, and its excess
 at `t⁻` is the number of members. -/
@@ -343,17 +315,18 @@ private theorem excessAt_pathSplitAssignment (hst : s ≠ t) (hP : ∀ i, (P i).
       rw [pathSplitAssignment, excessAt_entrance, originalAssignment_assignment, assignment_split]
       by_cases hvs : v = s
       · subst hvs
-        simp [arrowSum_sum_walkAssignment_one_univ_singleton_self hP]
-      · simp [arrowSum_sum_walkAssignment_one_univ_singleton hP hvs, hvs, hvt]
+        simp [arrowSum_sum_walkAssignment_univ_singleton_start_eq_zero hP]
+      · simp [arrowSum_sum_walkAssignment_univ_singleton hP (1 : ℤ) hvs, hvs, hvt]
     · have hvs : v ≠ s := fun h ↦ hs (h ▸ rfl)
       rw [pathSplitAssignment, excessAt_exit, originalAssignment_assignment, assignment_split,
-        hout, hexcess, arrowSum_sum_walkAssignment_one_univ_singleton hP hvs]
+        hout, hexcess, arrowSum_sum_walkAssignment_univ_singleton hP (1 : ℤ) hvs]
       by_cases hvt : v = t
       · subst hvt
         simp [hvs]
       · simp [hvs, hvt]
   · rw [pathSplitAssignment, excessAt_entrance, originalAssignment_assignment, assignment_split,
-      arrowSum_sum_walkAssignment_one_univ_singleton hP hst.symm, card_filter_target_mem_vertices]
+      arrowSum_sum_walkAssignment_univ_singleton hP (1 : ℤ) hst.symm,
+      filter_true_of_mem fun i _ ↦ @Quiver.Path.end_mem_vertices V ⟨Q⟩ _ _ (P i), card_univ]
     simp
 
 omit [∀ v w, Fintype (Q v w)] in
@@ -426,6 +399,7 @@ theorem originalAssignment_vertexMengerFlowOfPaths (hst : s ≠ t) (hadj : IsEmp
 
 /-- The flow carried by a packing has, on the split arrow of each vertex other than `s` and `t`,
 the number of members visiting it. -/
+@[simp]
 theorem vertexMengerFlowOfPaths_apply_split (hst : s ≠ t) (hadj : IsEmpty (Q s t))
     (hP : ∀ i, (P i).IsPath) (hc : ∀ v, v ≠ s → v ≠ t → #{i | v ∈ (P i).vertices} ≤ c v)
     {v : V} (hvs : v ≠ s) (hvt : v ≠ t) :

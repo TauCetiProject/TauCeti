@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Network.Excess
+public import TauCeti.Combinatorics.Network.Flow
 public import TauCeti.Combinatorics.Network.Walk
 
 /-!
@@ -57,6 +58,7 @@ arrow capacities and arrow cuts.
 * `TauCeti.SplitHom.originalAssignment g`: the values of a split assignment on original arrows.
 * `TauCeti.SplitHom.cutVertices S` and `TauCeti.SplitHom.cutArrows Q S`: the vertices whose split
   arrows leave a vertex set `S` of the split network, and the original arrows leaving `S`.
+* `TauCeti.Flow.splitProj`: the projection of a flow of a split network to the original network.
 
 ## Main results
 
@@ -875,5 +877,48 @@ theorem arrowSum_assignment_compl [AddCommMonoid K] (f : Assignment Q K) (φ : V
 end Cut
 
 end SplitHom
+
+/-! ### Flows on the split network -/
+
+section Flow
+
+open SplitHom
+
+variable {Q} [Fintype V] [DecidableEq V] [∀ v w, Fintype (Q v w)] {K : Type w} [AddCommGroup K]
+  [PartialOrder K] {cap : Assignment Q K} {s t : V}
+
+/-- The *projection* of an ordinary `s⁺`–`t⁻` flow of a split network, with capacities `cap` on
+the original arrows and any capacities `φ` on the split arrows, to an ordinary `s`–`t` flow of the
+original network: its values on the original arrows. For distinct terminals it has the same value
+(`TauCeti.Flow.val_splitProj`). -/
+def Flow.splitProj {φ : V → K} (g : Flow (assignment cap φ) (s, true) (t, false)) :
+    Flow cap s t where
+  toFun := originalAssignment g.toFun
+  mem_Icc := ⟨fun _ _ e ↦ by simpa using g.lower_le (original e),
+    fun _ _ e ↦ by simpa using g.le_upper (original e)⟩
+  conserve v hs ht := excessAt_originalAssignment_eq_zero
+    (g.conserve _ (by simp) (by simpa using ht)) (g.conserve _ (by simpa using hs) (by simp))
+  excessAt_sink_nonneg := by
+    rw [excessAt_originalAssignment]
+    rcases eq_or_ne t s with rfl | hts
+    · -- For `s = t`, the excesses at the two copies of `t` cancel.
+      rw [g.excessAt_source, BoundedFlow.val_def, add_neg_cancel]
+    · rw [g.conserve (t, true) (by simpa using hts) (by simp), add_zero]
+      exact g.excessAt_sink_nonneg
+
+@[simp]
+theorem Flow.splitProj_toFun {φ : V → K} (g : Flow (assignment cap φ) (s, true) (t, false)) :
+    g.splitProj.toFun = originalAssignment g.toFun :=
+  (rfl)
+
+/-- For distinct terminals, projecting a flow of the split network to the original network
+preserves its value. -/
+@[simp]
+theorem Flow.val_splitProj (hst : s ≠ t) {φ : V → K}
+    (g : Flow (assignment cap φ) (s, true) (t, false)) : g.splitProj.val = g.val := by
+  rw [BoundedFlow.val_def, BoundedFlow.val_def, splitProj_toFun, excessAt_originalAssignment,
+    g.conserve (t, true) (by simpa using hst.symm) (by simp), add_zero]
+
+end Flow
 
 end TauCeti
