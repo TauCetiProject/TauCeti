@@ -15,22 +15,16 @@ import TauCeti.LinearAlgebra.Projection
 /-!
 # Products and norms of orthogonal projections
 
-For submodules `U` and `V` of an inner product space admitting orthogonal projections `P_U` and
-`P_V`, the two products `P_U P_V` and `P_V P_U` have the same operator norm. Since
-`P_V P_U = (P_U P_V)†`, this is the identity `‖T‖ = ‖T†‖`, stated here without any completeness
-hypothesis on the ambient space, where the adjoint of a bounded operator need not exist.
+Orthogonal projections onto submodules `U`, `V` satisfy `‖P_U P_V‖ = ‖P_V P_U‖` by the adjoint
+identity `‖T†‖ = ‖T‖`, without assuming completeness of the ambient inner product space.
 
-A linear map `T P_U` that factors through the projection onto `U` has rank at most `rank U`, hence
-at most `dim U` when `U` is finite-dimensional. For subspaces `U` and `V` of the same finite
-dimension, `U ⊓ Vᗮ` and `V ⊓ Uᗮ` have the same dimension. The orthogonal complement of a nonzero
-vector has codimension one, that of the
-span of a finite linearly independent family has codimension its cardinality, and fewer than
-`dim E` vectors have a common nonzero orthogonal vector, which may be taken of norm one. In rank at
-least two, possibly infinite, every vector has an orthogonal unit vector, so two vectors of a real
-space make nonacute angles with a common vector orthogonal to their difference; the segment between
-two vectors of norm `r` making a nonacute angle stays outside the ball of radius `r / 2`. A nonzero
-vector followed by a linearly independent family in its orthogonal complement is linearly
-independent.
+Composing a linear map with `P_U` bounds its rank by `rank U`. Equal-dimensional finite subspaces
+satisfy `dim (U ⊓ Vᗮ) = dim (V ⊓ Uᗮ)`. The orthogonal complement of a finite independent family
+has codimension its cardinality. Fewer than `dim E` vectors admit a common orthogonal unit vector.
+In rank at least two every vector admits one; thus two real vectors make nonacute angles with a
+common vector orthogonal to their difference. A segment between vectors of norm `r` making a
+nonacute angle stays outside the ball of radius `r / 2`. A nonzero vector extends any linearly
+independent family in its orthogonal complement.
 
 In a seminormed inner product space, the explicit projection `z - (⟪ν, z⟫ / ‖ν‖²) ν` is orthogonal
 to `ν` and does not increase norms, and neither does the projection `(⟪ν, z⟫ / ‖ν‖²) ν` onto the
