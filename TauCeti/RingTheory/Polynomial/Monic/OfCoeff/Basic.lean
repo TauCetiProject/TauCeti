@@ -56,6 +56,10 @@ a *free* tuple rather than as the data of a polynomial subtype.
   `P_c(· + a) = Polynomial.taylor a P_c`, where `P_c = monicOfCoeff c`
   (`TauCeti.Polynomial.monicOfCoeff_translateCoeff`). These translations
   compose (`TauCeti.Polynomial.translateCoeff_zero`, `TauCeti.Polynomial.translateCoeff_add`).
+* `TauCeti.Polynomial.translateCoeffLinearEquiv a`: the linear part of `translateCoeff a`
+  (`TauCeti.Polynomial.translateCoeff_add_right`), sending `v` to the coefficients of the
+  translated polynomial `R_v(· + a)` of degree less than `n`
+  (`TauCeti.Polynomial.coe_degreeLTEquiv_symm_translateCoeffLinearEquiv`).
 
 Mathlib writes the same polynomial in the same shape one universe up: `Polynomial.freeMonic R n`,
 in `Mathlib/RingTheory/Polynomial/UniversalFactorizationRing.lean`, is
@@ -297,6 +301,53 @@ theorem translateCoeff_add (a b : R) (c : Fin n → R) :
     translateCoeff (a + b) c = translateCoeff b (translateCoeff a c) := by
   rw [← monicOfCoeff_inj, monicOfCoeff_translateCoeff, monicOfCoeff_translateCoeff,
     monicOfCoeff_translateCoeff, taylor_taylor, add_comm]
+
+section CommRing
+
+variable {R : Type*} [CommRing R] {n : ℕ}
+
+/-- **The linear part of the translated coefficients**: `v` is sent to the coefficients `Λ_a v`
+of the translated polynomial `R_v(· + a) = taylor a R_v`, where `R_v` is the polynomial of degree
+less than `n` with coefficients `v`. It is Mathlib's Taylor automorphism
+`Polynomial.taylorLinearEquiv a n` read in the coefficients `Polynomial.degreeLTEquiv R n`, and
+the linear part of the affine map `translateCoeff a`
+(`TauCeti.Polynomial.translateCoeff_add_right`). -/
+noncomputable def translateCoeffLinearEquiv (a : R) : (Fin n → R) ≃ₗ[R] (Fin n → R) :=
+  ((degreeLTEquiv R n).symm.trans (taylorLinearEquiv a n)).trans (degreeLTEquiv R n)
+
+/-- `translateCoeffLinearEquiv a` reads off the coefficients of the Taylor shift by `a` of the
+polynomial with coefficients `v`. This is a rewrite lemma rather than a simp lemma, so that
+`simp` keeps the name `translateCoeffLinearEquiv a`. -/
+theorem translateCoeffLinearEquiv_apply (a : R) (v : Fin n → R) :
+    translateCoeffLinearEquiv a v =
+      degreeLTEquiv R n (taylorLinearEquiv a n ((degreeLTEquiv R n).symm v)) :=
+  (rfl)
+
+/-- The inverse of `translateCoeffLinearEquiv a` is the translation by `-a`. -/
+@[simp]
+theorem translateCoeffLinearEquiv_symm (a : R) :
+    (translateCoeffLinearEquiv a).symm = translateCoeffLinearEquiv (n := n) (-a) :=
+  LinearEquiv.ext fun _ ↦ (rfl)
+
+/-- The polynomial of degree less than `n` with coefficients `translateCoeffLinearEquiv a v` is
+the translated polynomial `R_v(· + a) = taylor a R_v`. -/
+theorem coe_degreeLTEquiv_symm_translateCoeffLinearEquiv (a : R) (v : Fin n → R) :
+    ((degreeLTEquiv R n).symm (translateCoeffLinearEquiv a v) : R[X]) =
+      taylor a ((degreeLTEquiv R n).symm v : R[X]) := by
+  rw [translateCoeffLinearEquiv_apply, LinearEquiv.symm_apply_apply, coe_taylorLinearEquiv_apply]
+
+/-- `translateCoeffLinearEquiv a` is the linear part of the affine map `translateCoeff a`:
+translating the coefficients `c + v` translates `c` and moves `v` by
+`translateCoeffLinearEquiv a`. -/
+theorem translateCoeff_add_right (a : R) (c v : Fin n → R) :
+    translateCoeff a (c + v) = translateCoeff a c + translateCoeffLinearEquiv a v := by
+  funext i
+  rw [Pi.add_apply, translateCoeff_apply, translateCoeff_apply, translateCoeffLinearEquiv_apply,
+    degreeLTEquiv_apply, coe_taylorLinearEquiv_apply, monicOfCoeff_eq_X_pow_add,
+    monicOfCoeff_eq_X_pow_add]
+  simp only [map_add, Submodule.coe_add, coeff_add, add_assoc]
+
+end CommRing
 
 end Translate
 

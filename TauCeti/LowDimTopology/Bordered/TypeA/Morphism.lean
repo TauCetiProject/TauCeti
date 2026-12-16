@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LowDimTopology.Bordered.TypeA.Basic
+import TauCeti.Algebra.Homology.AInfinity.Module.Right.MatrixPath
 import TauCeti.Data.Matrix.Block
 import TauCeti.LinearAlgebra.Pi.Sum
 
@@ -540,21 +541,9 @@ private theorem typeABoxMap_cone_fromCols_apply_inl
     UngradedAInfinityRightModule.twistedDifferential_eq_sum _
       (hB.act_fromBlocks (Matrix.fromCols F H)),
     UngradedAInfinityRightModule.twistedDifferential_eq_sum _ (hB₁.act_fromBlocks F)]
-  simp only [LinearMap.sum_apply, Finset.sum_apply, UngradedAInfinityRightModule.matrix_act]
-  refine sum_congr rfl fun n _ => ?_
-  have h := Mm.matrixAct_apply_of_injective (n := n) (e := Sum.map id Sum.inl)
-    (Sum.map_injective.mpr ⟨Function.injective_id, Sum.inl_injective⟩)
-    (fun _ => Matrix.fromBlocks N.coeff (Matrix.fromCols F H) 0 (cone N' N'' G hG hG').coeff)
-    (fun _ => Matrix.fromBlocks N.coeff F 0 N'.coeff)
-    (fun _ a b => by rcases a with a | a <;> rcases b with b | b <;> simp)
-    (fun _ a b ha => by
-      rcases a with a | a | a
-      · exact absurd ⟨Sum.inl a, rfl⟩ ha
-      · exact absurd ⟨Sum.inr a, rfl⟩ ha
-      · rcases b with b | b <;> simp)
-    (Sum.elim φ 0) (Sum.inr y)
-  rw [Sum.elim_comp_map, Function.comp_id, Pi.zero_comp] at h
-  exact h
+  simp only [LinearMap.sum_apply, Finset.sum_apply, UngradedAInfinityRightModule.matrix_act,
+    UngradedAInfinityRightModule.matrixAct_def, cone_coeff]
+  exact sum_congr rfl fun n _ => ungradedMatrixAct_fromCols_apply_inr_inl _ _ _ _ F H G φ y
 
 /-- The `N''`-components of the map induced by `fromCols 0 H` into the mapping cone of `G` are the
 map induced by `H`: a path starting in `X` never visits `X'`. -/
@@ -568,25 +557,9 @@ private theorem typeABoxMap_cone_fromCols_zero_apply_inr
     UngradedAInfinityRightModule.twistedDifferential_eq_sum _
       (hB.act_fromBlocks (Matrix.fromCols 0 H)),
     UngradedAInfinityRightModule.twistedDifferential_eq_sum _ (hB₂.act_fromBlocks H)]
-  simp only [LinearMap.sum_apply, Finset.sum_apply, UngradedAInfinityRightModule.matrix_act]
-  refine sum_congr rfl fun n _ => ?_
-  have h := Mm.matrixAct_apply_of_injective_of_forall_notMem_range (n := n)
-    (e := Sum.map id Sum.inr) (Sum.map_injective.mpr ⟨Function.injective_id, Sum.inr_injective⟩)
-    (fun _ => Matrix.fromBlocks N.coeff (Matrix.fromCols 0 H) 0 (cone N' N'' G hG hG').coeff)
-    (fun _ => Matrix.fromBlocks N.coeff H 0 N''.coeff)
-    (fun _ a b => by rcases a with a | a <;> rcases b with b | b <;> simp)
-    (fun _ a b hb => by
-      rcases b with b | b | b
-      · exact absurd ⟨Sum.inl b, rfl⟩ hb
-      · rcases a with a | a <;> simp
-      · exact absurd ⟨Sum.inr b, rfl⟩ hb)
-    (φ := Sum.elim φ 0) (fun a ha => by
-      rcases a with a | a | a
-      · exact absurd ⟨Sum.inl a, rfl⟩ ha
-      · rfl
-      · exact absurd ⟨Sum.inr a, rfl⟩ ha) (Sum.inr z)
-  rw [Sum.elim_comp_map, Function.comp_id, Pi.zero_comp] at h
-  exact h
+  simp only [LinearMap.sum_apply, Finset.sum_apply, UngradedAInfinityRightModule.matrix_act,
+    UngradedAInfinityRightModule.matrixAct_def, cone_coeff]
+  exact sum_congr rfl fun n _ => ungradedMatrixAct_fromCols_zero_apply_inr_inr _ _ _ _ H G φ z
 
 /-- The core of `TauCeti.TypeDStructure.typeABoxMap_typeABoxMap_add_typeABoxMap_mul_of_act_eq_zero`
 and `TauCeti.TypeDStructure.typeABoxMap_typeABoxMap_add_typeABoxMap_mul_of_lt`: the

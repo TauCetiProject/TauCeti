@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.ZLattice.Covolume
+public import TauCeti.Analysis.Complex.AppellHumbert.HermitianAction.AveragedPullback
 public import TauCeti.Analysis.Complex.AppellHumbert.HermitianAction.GramMatrix
 public import TauCeti.Analysis.Complex.AppellHumbert.HermitianAction.Poincare.Kernel
 import Mathlib.MeasureTheory.Group.Integral
@@ -34,7 +35,16 @@ On the diagonal the kernel is the Fourier series
 `∑ l, χ (l)⁻¹ exp (-B (l, l) / 2) exp (2πi E (l, x))`
 (`TauCeti.IsHermitianAction.poincareKernel_self_eq_tsum`). Its nontrivial characters have mean `0`
 for every translation-invariant measure on `V ⧸ L`, so the mean of the kernel on the diagonal is
-its constant coefficient `1` (`TauCeti.IsHermitianAction.integral_poincareKernel_self`).
+its constant coefficient `1` (`TauCeti.IsHermitianAction.integral_poincareKernel_self`). The same
+holds on the diagonal pulled back along a surjective `F a`, whose characters are those of
+`F (star a) l` (`TauCeti.IsHermitianAction.integral_poincareKernel_map_self`).
+
+If the averaged pull-back along `c` acts on theta functions as a scalar `μ`, testing it on the
+theta function `K (F (star c) x, ·)` at `F (star c) x` writes `μ K (F (star c) x, F (star c) x)` as
+the sum of `K (F (star c) y, F c y)` over the translates `y = x + z`, `z ∈ (star c)⁻¹ L ⧸ L`.
+Averaging over the torus gives `μ = #((star c)⁻¹ L ⧸ L) · ∫ q, Φ q ∂ν` for the descent `Φ` of
+`x ↦ K (F (star c) x, F c x)`
+(`TauCeti.IsHermitianAction.natCard_mul_integral_poincareKernel_map_eq`).
 
 ## Provenance
 
@@ -45,6 +55,11 @@ using `TauCeti.IsHermitianAction`, `TauCeti.IsHermitianAction.gramMatrix`, and
 The diagonal mean is adapted from `New.IsAppellHumbert.poincareSeries_mem_thetaSpace_and_quotMean`
 (`grh/src/Lib/Shimura/ComplexTheta/DimensionFormula.lean`, same repository and commit), proved
 here by integrating characters against a translation-invariant probability measure on `V ⧸ L`.
+`TauCeti.IsHermitianAction.natCard_mul_integral_poincareKernel_map_eq` is adapted from part (a) of
+`New.ThetaTori.IsHermitianAction.exists_sum_normShift_eq_smul`
+(`grh/src/Lib/Shimura/GoodReduction/MultiplicativeNorm.lean`, same repository and commit), with the
+scalar identity as a hypothesis and the pulled-back diagonal mean computed by Fourier series instead
+of `quotMean_comp`.
 -/
 
 public section
@@ -230,6 +245,47 @@ variable {V R : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] {L : Submodule
 
 include h
 
+/-- **The Poincaré kernel has mean `1` on the pulled-back diagonal**: for a Hermitian action on a
+finite-dimensional complex torus `V ⧸ L`, `a ∈ R` with `F a` surjective, a translation-invariant
+probability measure `ν` on `V ⧸ L` and the descent `Φ` of `x ↦ K (F a x, F a x)`, the mean
+`∫ q, Φ q ∂ν` is `1`. -/
+theorem integral_poincareKernel_map_self [FiniteDimensional ℂ V] [DiscreteTopology L]
+    [MeasurableSpace V] [BorelSpace V] {a : R} (ha : Function.Surjective (F a))
+    (ν : Measure (V ⧸ L.toAddSubgroup)) [ν.IsAddLeftInvariant] [IsProbabilityMeasure ν]
+    {Φ : V ⧸ L.toAddSubgroup → ℂ} (hΦ : ∀ x : V, Φ x = h.poincareKernel (F a x) (F a x)) :
+    ∫ q, Φ q ∂ν = 1 := by
+  set D := h.appellHumbertData
+  have hE (l : L) (x : V) : D.riemannForm (F (star a) l) x = D.riemannForm l (F a x) := by
+    rw [h.riemannForm_apply_map, star_star]
+  -- `Φ` is the Fourier series with coefficients `b l = χ (l)⁻¹ exp (-B (l, l) / 2)` in the
+  -- characters `ψ l = D.torusChar (F (star a) l)` of `V ⧸ L`
+  let ψ (l : L) : AddChar (V ⧸ L.toAddSubgroup) Circle :=
+    D.torusChar ⟨F (star a) l, h.map_mem (star a) l.property⟩
+  let b (l : L) : ℂ := (D.semichar l : ℂ)⁻¹ * exp (-(B l l / 2))
+  have hΦ_eq (q : V ⧸ L.toAddSubgroup) : Φ q = ∑' l, (ψ l q : ℂ) • b l := by
+    induction q using QuotientAddGroup.induction_on with | H x => ?_
+    rw [hΦ, h.poincareKernel_self_eq_tsum]
+    exact tsum_congr fun l ↦ by
+      rw [AppellHumbertData.torusChar_mk, smul_eq_mul, mul_comm, hE]
+  have hmeas (l : L) : AEStronglyMeasurable (fun q ↦ (ψ l q : ℂ)) ν := by
+    have hcont : Continuous fun x : V ↦
+        (Circle.exp (2 * π * D.riemannForm (F (star a) l) x) : ℂ) := by fun_prop
+    exact (measurable_from_quotient.2 (by simpa [ψ, Function.comp_def] using hcont.measurable))
+      |>.aestronglyMeasurable
+  -- `ψ l` is trivial only for `l = 0`: otherwise `E (l, F a ·)` vanishes, so `E (l, ·)` does
+  have htriv (l : L) : ψ l = 1 ↔ l ∈ ({0} : Set L) := by
+    rw [h.isPositive.torusChar_eq_one_iff, Set.mem_singleton_iff]
+    refine ⟨fun hl ↦ Subtype.ext (h.isPositive.nondegenerate.1 _ fun v ↦ ?_), by
+      rintro rfl; simp⟩
+    obtain ⟨x, rfl⟩ := ha v
+    have hl0 : F (star a) l = 0 := congrArg Subtype.val hl
+    rw [← hE, hl0, map_zero, LinearMap.zero_apply]
+  -- only the trivial character `l = 0` survives integration
+  simp_rw [hΦ_eq]
+  rw [← AddChar.tsum_eq_integral_tsum_smul ν hmeas
+    (by simpa [b, D] using h.isPositive.summable_norm_semichar_inv_mul_exp) htriv, tsum_singleton]
+  simp [b]
+
 /-- **The Poincaré kernel has mean `1` on the diagonal**: for a Hermitian action on a
 finite-dimensional complex torus `V ⧸ L`, a translation-invariant probability measure `ν` on
 `V ⧸ L` and the descent `Φ` of `x ↦ K (x, x)`, the mean `∫ q, Φ q ∂ν` is `1`. -/
@@ -237,25 +293,71 @@ theorem integral_poincareKernel_self [FiniteDimensional ℂ V] [DiscreteTopology
     [MeasurableSpace V] [BorelSpace V] (ν : Measure (V ⧸ L.toAddSubgroup))
     [ν.IsAddLeftInvariant] [IsProbabilityMeasure ν] {Φ : V ⧸ L.toAddSubgroup → ℂ}
     (hΦ : ∀ x : V, Φ x = h.poincareKernel x x) :
-    ∫ q, Φ q ∂ν = 1 := by
-  set D := h.appellHumbertData
-  -- `Φ` is the Fourier series with coefficients `a l = χ (l)⁻¹ exp (-B (l, l) / 2)` in the
-  -- characters `D.torusChar l` of `V ⧸ L`
-  let a (l : L) : ℂ := (D.semichar l : ℂ)⁻¹ * exp (-(B l l / 2))
-  have hΦ_eq (q : V ⧸ L.toAddSubgroup) : Φ q = ∑' l, (D.torusChar l q : ℂ) • a l := by
-    induction q using QuotientAddGroup.induction_on with | H x => ?_
-    rw [hΦ, h.poincareKernel_self_eq_tsum]
-    exact tsum_congr fun l ↦ by rw [AppellHumbertData.torusChar_mk, smul_eq_mul, mul_comm]
-  have hmeas (l : L) : AEStronglyMeasurable (fun q ↦ (D.torusChar l q : ℂ)) ν := by
-    have hcont : Continuous fun x : V ↦ (Circle.exp (2 * π * D.riemannForm l x) : ℂ) := by fun_prop
-    exact (measurable_from_quotient.2 (by simpa [Function.comp_def] using hcont.measurable))
-      |>.aestronglyMeasurable
-  -- only the trivial character `l = 0` survives integration
-  simp_rw [hΦ_eq]
-  rw [← AddChar.tsum_eq_integral_tsum_smul ν hmeas
-    (by simpa [a, D] using h.isPositive.summable_norm_semichar_inv_mul_exp)
-    (fun l ↦ (h.isPositive.torusChar_eq_one_iff).trans Set.mem_singleton_iff.symm),
-    tsum_singleton]
-  simp [a]
+    ∫ q, Φ q ∂ν = 1 :=
+  h.integral_poincareKernel_map_self (a := 1) (fun y ↦ ⟨y, by simp⟩) ν fun x ↦ by simp [hΦ]
+
+end TauCeti.IsHermitianAction
+
+namespace TauCeti.IsHermitianAction
+
+variable {V R : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] {L : Submodule ℤ V}
+  [CommRing R] [StarRing R] {F : R →+* (V →L[ℂ] V)} {B : V →L[ℝ] V →L[ℂ] ℂ} {β : R}
+  (h : IsHermitianAction L F B β)
+
+include h
+
+/-- **The scalar of an averaged pull-back is a Poincaré-kernel mean**: for a commutative Hermitian
+action on a finite-dimensional complex torus `V ⧸ L`, if the averaged pull-back along `c` and `e`
+(representing `F (star c)`) acts on `h.appellHumbertData.thetaSpace` as the scalar `μ`, then
+`μ = #((star c)⁻¹ L ⧸ L) · ∫ q, Φ q ∂ν` for every translation-invariant probability measure `ν` on
+`V ⧸ L`, where `Φ` is the descent of `x ↦ K (F (star c) x, F c x)`. -/
+theorem natCard_mul_integral_poincareKernel_map_eq [FiniteDimensional ℂ V] [DiscreteTopology L]
+    [IsZLattice ℝ L] [MeasurableSpace V] [BorelSpace V] {c : R} {e : V ≃L[ℂ] V}
+    (he : ∀ x, e x = F (star c) x) (ν : Measure (V ⧸ L.toAddSubgroup)) [ν.IsAddLeftInvariant]
+    [IsProbabilityMeasure ν] {Φ : V ⧸ L.toAddSubgroup → ℂ}
+    (hΦ : ∀ x : V, Φ x = h.poincareKernel (F (star c) x) (F c x)) {μ : ℂ}
+    (hμ : ∀ t ∈ h.appellHumbertData.thetaSpace, h.averagedPullback c e t = μ • t) :
+    (Nat.card (ZLattice.comap ℂ L (F (star c) : V →ₗ[ℂ] V) ⧸
+        L.submoduleOf (ZLattice.comap ℂ L (F (star c) : V →ₗ[ℂ] V))) : ℂ) * ∫ q, Φ q ∂ν = μ := by
+  set M := ZLattice.comap ℂ L (F (star c) : V →ₗ[ℂ] V)
+  have he_symm (x : V) : e.symm (F (star c) x) = x := by rw [← he, e.symm_apply_apply]
+  have _ : Finite (M ⧸ L.submoduleOf M) :=
+    h.finite_quotient fun x y hxy ↦ e.injective (by rw [he, he, hxy])
+  let _ : Fintype (M ⧸ L.submoduleOf M) := Fintype.ofFinite _
+  -- `Ψ q = ∑ z, Φ (z + q)` is `μ` times the pulled-back diagonal `K (F (star c) x, F (star c) x)`:
+  -- test the scalar identity on the theta function `K (F (star c) x, ·)` at `F (star c) x`
+  set Ψ : V ⧸ L.toAddSubgroup → ℂ := fun q ↦ ∑ z : M ⧸ L.submoduleOf M, Φ (z.out + q) with hΨ_def
+  have hΨ (x : V) : Ψ x = μ * h.poincareKernel (F (star c) x) (F (star c) x) := by
+    have hval := congrFun (hμ _ (h.poincareKernel_mem_thetaSpace (F (star c) x))) (F (star c) x)
+    rw [averagedPullback_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul] at hval
+    simp only [hΨ_def, ← hval]
+    refine Finset.sum_congr rfl fun z _ ↦ ?_
+    rw [h.normalizedTranslate_map_star_comp_symm he, Function.comp_apply, Function.comp_apply,
+      he_symm, h.normalizedTranslate_poincareKernel_apply_map z.out.property, ← hΦ, add_comm x,
+      QuotientAddGroup.mk_add]
+  -- `Φ` is continuous on the compact torus, so its translates are integrable
+  have hΦ_cont : Continuous Φ := by
+    refine (QuotientAddGroup.isQuotientMap_mk _).continuous_iff.mpr ?_
+    simpa only [Function.comp_def, hΦ] using
+      h.continuous_poincareKernel.comp ((F (star c)).continuous.prodMk (F c).continuous)
+  have hint (z : V) : Integrable (fun q ↦ Φ (z + q)) ν :=
+    (hΦ_cont.comp (continuous_const_add _)).integrable_of_hasCompactSupport
+      (HasCompactSupport.of_compactSpace _)
+  have hmean : ∫ q, Ψ q ∂ν = Fintype.card (M ⧸ L.submoduleOf M) * ∫ q, Φ q ∂ν := by
+    simp only [hΨ_def]
+    rw [integral_finsetSum _ fun z _ ↦ hint _]
+    simp only [integral_add_left_eq_self, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+  -- the pulled-back diagonal has mean `1`
+  have hdiag : ∫ q, Ψ q ∂ν = μ := by
+    rcases eq_or_ne μ 0 with rfl | hμ0
+    · have hΨ0 : Ψ = 0 := funext fun q ↦ by
+        induction q using QuotientAddGroup.induction_on with | H x => simpa using hΨ x
+      simp [hΨ0]
+    · have h1 := h.integral_poincareKernel_map_self (a := star c)
+        (fun y ↦ ⟨e.symm y, by rw [← he, e.apply_symm_apply]⟩) ν (Φ := fun q ↦ μ⁻¹ * Ψ q)
+        fun x ↦ by rw [hΨ, inv_mul_cancel_left₀ hμ0]
+      rw [integral_const_mul] at h1
+      exact ((inv_mul_eq_one₀ hμ0).mp h1).symm
+  rw [Nat.card_eq_fintype_card, ← hmean, hdiag]
 
 end TauCeti.IsHermitianAction

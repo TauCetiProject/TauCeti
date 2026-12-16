@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.IsFundamentalClass
-public import TauCeti.Topology.VectorBundle.Thom.Tube
+public import TauCeti.Topology.VectorBundle.Thom.Tube.Basic
 
 /-!
 # The tubular extension of a Thom class is Poincaré dual to the core
@@ -40,8 +40,8 @@ of the cap formula (`TauCeti.singularKronecker_singularCup_tubeExtension`) and `
 `⟨η ⌣ η, z⟩ = ⟨e(u), i^!(z)⟩`
 
 (`TauCeti.singularKronecker_singularCup_tubeExtension_self`, in
-`TauCeti.Topology.VectorBundle.Thom.Tube`). When moreover `u` is a Thom class and the hypotheses
-of the duality above hold (so `p = n`), for `z = [X]` this is the cup square of the
+`TauCeti.Topology.VectorBundle.Thom.Tube.Basic`). When moreover `u` is a Thom class and the
+hypotheses of the duality above hold (so `p = n`), for `z = [X]` this is the cup square of the
 Poincaré dual of `f_* i^![X]` on `[X]`, the self-intersection number of `f_* i^![X]`, as the Euler
 number of the bundle on the fundamental class `i^![X]` of `B`. For a closed surface embedded
 in a closed four-manifold, with the normal bundle and its Thom class, this is the identification of

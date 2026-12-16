@@ -74,6 +74,8 @@ classes along compact sets do.
 * `TauCeti.HomologicalOrientation.fundamentalClass_prod`,
   `TauCeti.HomologicalOrientation.intFundamentalClass_prod`: the fundamental class of a product of
   compact oriented manifolds is the cross product of the fundamental classes.
+* `TauCeti.HomologicalOrientation.map_prodMap_intFundamentalClass_prod`: a product map `f × g`
+  carries `[M × N]_ℤ` to the cross product `f_*[M]_ℤ × g_*[N]_ℤ`.
 
 ## References
 
@@ -327,6 +329,29 @@ theorem intFundamentalClass_prod (hm : finrank ℝ E = m) (hn : finrank ℝ F = 
         (o₁.intFundamentalClass hm) (o₂.intFundamentalClass hn) := by
   rw [intFundamentalClass_def, fundamentalClass_prod hm hn, ← uliftIntHomologyIso_hom]
   exact Iso.inv_hom_id_apply (uliftIntHomologyIso (TopCat.of (M × N)) (m + n)) _
+
+open AlgebraicTopology in
+/-- **The image of the fundamental class of a product under a product map**: for maps
+`f : M → X` and `g : N → Y`, the map `f × g` carries `[M × N]_ℤ` to the cross product
+`f_*[M]_ℤ × g_*[N]_ℤ`, for the product orientation, `M` first. -/
+theorem map_prodMap_intFundamentalClass_prod (hm : finrank ℝ E = m) (hn : finrank ℝ F = n)
+    (o₁ : HomologicalOrientation M E m) (o₂ : HomologicalOrientation N F n) {X Y : TopCat.{0}}
+    (f : C(M, X)) (g : C(N, Y)) :
+    (((singularHomologyFunctor (ModuleCat.{0} ℤ) (m + n)).obj (𝟙_ (ModuleCat.{0} ℤ))).map
+        (TopCat.ofHom (f.prodMap g) : TopCat.of (M × N) ⟶ X ⊗ Y)).hom
+        ((prod hm o₁ o₂).intFundamentalClass (by rw [finrank_prod, hm, hn])) =
+      TopCat.singularHomologyCrossBilinear ℤ X Y m n (m + n) rfl
+        ((((singularHomologyFunctor (ModuleCat.{0} ℤ) m).obj (𝟙_ (ModuleCat.{0} ℤ))).map
+          (TopCat.ofHom f)).hom (o₁.intFundamentalClass hm))
+        ((((singularHomologyFunctor (ModuleCat.{0} ℤ) n).obj (𝟙_ (ModuleCat.{0} ℤ))).map
+          (TopCat.ofHom g)).hom (o₂.intFundamentalClass hn)) := by
+  rw [intFundamentalClass_prod hm hn]
+  have h := TopCat.singularHomologyCrossBilinear_naturality ℤ (TopCat.ofHom f) (TopCat.ofHom g)
+    m n (m + n) rfl (o₁.intFundamentalClass hm) (o₂.intFundamentalClass hn)
+  rw [ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map,
+    ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map,
+    ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map] at h
+  exact h
 
 end CompactSpace
 

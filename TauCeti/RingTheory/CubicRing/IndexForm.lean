@@ -42,7 +42,9 @@ When `b 0 = 1`:
   (`Module.Basis.polynomialAction_indexForm`), and when `b' 0 = 1` the matrix `γ` is invertible
   with `I_{b'} = γ • I_b` for the twisted action of `GL₂(R)`
   (`Module.Basis.exists_indexForm_eq_smul`); so the index forms of the bases with first vector `1`
-  form one twisted `GL₂(R)`-orbit;
+  form one twisted `GL₂(R)`-orbit, and every form `g • I_b` of that orbit is the index form of
+  the basis `1, s + g₀₀ b 1 + g₀₁ b 2, t + g₁₀ b 1 + g₁₁ b 2`
+  (`Module.Basis.exists_basis_indexForm_eq_smul`);
 * transporting `b` along an algebra isomorphism does not change `I_b`
   (`Module.Basis.indexForm_map`);
 * over `ℤ`, the subring `ℤ[u]` has index `|I_b(x, y)|` in `A`, where `x, y` are the coordinates
@@ -95,7 +97,7 @@ theorem det_one_add_algebraMap_sq (u : A) (c : R) :
     module
   rw [hsq]
   simp only [det_apply, det_fin_three, toMatrix_apply, Algebra.algebraMap_eq_smul_one,
-    map_add, map_smul, Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul, cons_val_zero,
+    map_add, map_smul, add_apply, smul_apply, smul_eq_mul, cons_val_zero,
     cons_val_one, cons_val_two, tail_cons, head_cons]
   ring
 
@@ -150,7 +152,7 @@ theorem det_one_smul_add_smul_sq (x y : R) :
     module
   rw [hsq]
   simp only [indexForm_a, indexForm_b, indexForm_c, indexForm_d, det_apply, det_fin_three,
-    toMatrix_apply, map_add, map_smul, Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul,
+    toMatrix_apply, map_add, map_smul, add_apply, smul_apply, smul_eq_mul,
     cons_val_zero, cons_val_one, cons_val_two, tail_cons, head_cons]
   ring
 
@@ -204,7 +206,7 @@ private theorem polynomialAction_indexForm_aux (hb : b 0 = 1) (u v : A) :
     b.det_vecCons_one hb, of_apply, cons_val', cons_val_zero, cons_val_one, empty_val',
     cons_val_fin_one, sq, add_mul, mul_add, smul_mul_assoc, mul_smul_comm,
     Algebra.algebraMap_eq_smul_one, one_mul, mul_one, mul_comm (b 2) (b 1), map_add, map_smul,
-    Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul, h1, repr_self, Finsupp.single_apply] <;>
+    add_apply, smul_apply, smul_eq_mul, h1, repr_self, Finsupp.single_apply] <;>
   simp <;> ring
 
 /-- **Change of basis for the index form, coefficientwise.** Let `b` be a basis with `b 0 = 1`, let
@@ -244,6 +246,36 @@ theorem exists_indexForm_eq_smul (hb : b 0 = 1) {b' : Basis (Fin 3) R A} (hb' : 
   refine ⟨g, hg, ?_⟩
   rw [Cubic.smul_eq_polynomialAction, hg, polynomialAction_indexForm b hb, ← hgdet]
   ext <;> exact (Units.inv_mul_cancel_left _ _).symm
+
+/-- **Every form in the twisted orbit of an index form is an index form.** Let `b` be a basis with
+`b 0 = 1`, let `g ∈ GL₂(R)` and `s, t ∈ R`. Then `1`, `s + g₀₀ b 1 + g₀₁ b 2` and
+`t + g₁₀ b 1 + g₁₁ b 2` form a basis of `A`, and its index form is `g • I_b`. -/
+theorem exists_basis_indexForm_eq_smul (hb : b 0 = 1) (g : GL (Fin 2) R) (s t : R) :
+    ∃ b' : Basis (Fin 3) R A, b' 0 = 1 ∧
+      b' 1 = algebraMap R A s + (g : Matrix (Fin 2) (Fin 2) R) 0 0 • b 1 +
+        (g : Matrix (Fin 2) (Fin 2) R) 0 1 • b 2 ∧
+      b' 2 = algebraMap R A t + (g : Matrix (Fin 2) (Fin 2) R) 1 0 • b 1 +
+        (g : Matrix (Fin 2) (Fin 2) R) 1 1 • b 2 ∧
+      b'.indexForm = g • b.indexForm := by
+  set M := (g : Matrix (Fin 2) (Fin 2) R)
+  set v : Fin 3 → A := ![1, algebraMap R A s + M 0 0 • b 1 + M 0 1 • b 2,
+    algebraMap R A t + M 1 0 • b 1 + M 1 1 • b 2]
+  have hdet : b.det v = M.det := by
+    rw [b.det_vecCons_one hb, det_fin_two]
+    simp [repr_algebraMap hb]
+  have hu : IsUnit (b.det v) := by
+    rw [hdet, ← GeneralLinearGroup.val_det_apply]
+    exact Units.isUnit _
+  obtain ⟨hli, hsp⟩ := b.is_basis_iff_det.2 hu
+  set b' := Basis.mk hli hsp.ge
+  have hb' (i : Fin 3) : b' i = v i := Basis.mk_apply _ _ i
+  refine ⟨b', hb' 0, hb' 1, hb' 2, ?_⟩
+  obtain ⟨g', hg', hI⟩ := b.exists_indexForm_eq_smul hb (b' := b') (hb' 0)
+  have : g' = g := by
+    ext i j
+    rw [hg']
+    fin_cases i <;> fin_cases j <;> simp [hb', v, M, repr_algebraMap hb]
+  rw [hI, this]
 
 /-- The index form does not change when the basis is transported along an algebra
 isomorphism. -/

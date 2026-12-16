@@ -160,7 +160,8 @@ private theorem mul_powerResidueSymbolIdeal_add_mul_eq {ζ : K} {hζ : IsPrimiti
     have h4 : powerResidueSymbolIdeal (span {π₁}) 4 (Ideal.Quotient.mk _ π₂) ^ 4 = 1 :=
       powerResidueSymbolIdeal_pow_eq_one (n := 4)
         (Ideal.Quotient.isUnit_mk_iff.mpr (isCoprime_iff_sup_eq.mp hcop))
-    have hmap : (span {π₁}).map τ = span {τ π₁} := by rw [map_span, Set.image_singleton]
+    have hmap : (span {π₁}).map (τ : 𝓞 K →+* 𝓞 K) = span {τ π₁} := by
+      rw [map_span, Set.image_singleton, RingHom.coe_coe]
     have hτ_int (z : ℤ) :
         τ (powerResidueSymbolIdeal (span {π₁}) 4 (Ideal.Quotient.mk _ (z : 𝓞 K))) =
           powerResidueSymbolIdeal (span {τ π₁}) 4 (Ideal.Quotient.mk _ (z : 𝓞 K)) := by
@@ -355,7 +356,8 @@ theorem IsPrimaryGaussian.quartic_reciprocity {π₁ π₂ : 𝓞 K} (hπ₁ : I
   apply RingOfIntegers.coe_injective
   simp only [map_mul, ← RingOfIntegers.coe_eq_algebraMap]
   push_cast
-  rw [coe_quartic_reciprocity_add_mul_of_isCoprime hα₁ hα₂ hab hcd, ← zpow_natCast, Nat.cast_mul]
+  rw [Ideal.Quotient.mk_eq_mk, Ideal.Quotient.mk_eq_mk,
+    coe_quartic_reciprocity_add_mul_of_isCoprime hα₁ hα₂ hab hcd, ← zpow_natCast, Nat.cast_mul]
   congr 1
   refine (zpow_eq_zpow_of_modEq (n := 2) (by norm_num) ?_).symm
   rw [mul_comm ((a - 1) / 2)]

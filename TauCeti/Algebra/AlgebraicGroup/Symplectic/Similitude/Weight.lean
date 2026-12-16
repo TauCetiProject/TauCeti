@@ -129,6 +129,15 @@ theorem standardWeight_add_pairedWeight (i : Fin g) :
     standardWeight i + pairedWeight i = multiplierWeight g := by
   simp [pairedWeight]
 
+/-- Every weight is an integer combination of the multiplier weight and the standard weights:
+`(m, u) = m e_t + ∑ᵢ uᵢ eᵢ`, that is, `t^m z^u = t^m ∏ᵢ zᵢ^uᵢ`. -/
+theorem eq_zsmul_multiplierWeight_add_sum (wt : Weight g) :
+    wt = wt.1 • multiplierWeight g + ∑ i, wt.2 i • standardWeight i := by
+  refine Prod.ext ?_ ?_
+  · simp [Prod.fst_sum]
+  · simp only [Prod.snd_add, Prod.smul_snd, Prod.snd_sum, multiplierWeight_snd, standardWeight_snd,
+      smul_zero, zero_add, ← Pi.single_smul, smul_eq_mul, mul_one, Finset.univ_sum_single]
+
 /-- **The central degree** `d(m, u) = 2m + ∑ uᵢ`. The scalar matrix `c • 1` has torus coordinates
 `t = c²` and `zᵢ = c`, so it acts on the weight `(m, u)` by `c ^ d(m, u)`. -/
 def centralDegree (g : ℕ) : Weight g →+ ℤ where

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Stack.FullyFaithful
+public import TauCeti.AlgebraicGeometry.Stack.Inertia
 public import TauCeti.AlgebraicGeometry.Stack.Representable.Property
 
 /-!
@@ -26,8 +26,10 @@ nontrivial group `G` visibly fails to be one, while statements about monomorphis
 spaces apply to their base changes.
 
 Monomorphisms contain the fiberwise equivalences, are stable under base change and are injective on
-point sets, and a morphism of schemes is a monomorphism of represented stacks exactly when it is a
-monomorphism of schemes.
+point sets, the square of relative diagonals along a monomorphism is 2-cartesian, and a morphism
+of schemes is a monomorphism of represented stacks exactly when it is a monomorphism of schemes.
+The inertia of the source of a monomorphism is the base change of the inertia of its target, so a
+monomorphism does not change automorphism groups of objects.
 
 ## Main declarations
 
@@ -42,6 +44,12 @@ monomorphism of schemes.
   are stable under base change.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.Hom.IsMonomorphism.pointSetMap_injective`: a
   monomorphism is injective on point sets.
+* `StackInGroupoids.Hom.IsMonomorphism.isFiberwiseEquiv_diagonalSquareLift`: for a monomorphism
+  `f : X ⟶ X'` and any `g : X' ⟶ Y`, the square of relative diagonals of `f ≫ g` and `g` is
+  2-cartesian.
+* `StackInGroupoids.Hom.IsMonomorphism.isFiberwiseEquiv_inertia_toTwoFiberProduct`: for a
+  monomorphism `f : X ⟶ Y`, the comparison `I_X ⟶ I_Y ×_Y X` of inertias is a fiberwise
+  equivalence.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.isMonomorphism_ofSheafMap_yoneda_map_iff`: a
   morphism of schemes induces a monomorphism of represented stacks exactly when it is a
   monomorphism.
@@ -50,6 +58,8 @@ monomorphism of schemes.
 
 * [Stacks Project, Lemma 100.8.4](https://stacks.math.columbia.edu/tag/04ZZ)
 * [Stacks Project, Lemma 100.8.5](https://stacks.math.columbia.edu/tag/0500)
+* Stacks Project, Properties of Algebraic Stacks, Lemma 100.8.6
+* Stacks Project, Morphisms of Stacks, Lemma 101.5.6
 -/
 
 public section
@@ -120,6 +130,27 @@ lemma IsMonomorphism.isFiberwiseFullyFaithful {f : Hom X Y} (hf : f.IsMonomorphi
 theorem IsMonomorphism.pointSetMap_injective {f : Hom X Y} (hf : f.IsMonomorphism) :
     Function.Injective (SchPseudofunctor.pointSetMap f) :=
   hf.isFiberwiseFullyFaithful.pointSetMap_injective
+
+/-- **Inertia of a monomorphism.** For a monomorphism `f : X ⟶ Y` of stacks in groupoids, the
+comparison morphism `I_X ⟶ I_Y ×_Y X` from the inertia of `X` to the base change of the inertia of
+`Y` is a fiberwise equivalence (Stacks, Lemma 101.5.6). -/
+theorem IsMonomorphism.isFiberwiseEquiv_inertia_toTwoFiberProduct {f : Hom X Y}
+    (hf : f.IsMonomorphism) :
+    IsFiberwiseEquiv (Y := twoFiberProduct (inertia.π Y) f) (inertia.toTwoFiberProduct f) :=
+  hf.isFiberwiseFullyFaithful.isFiberwiseEquiv_inertia_toTwoFiberProduct
+
+/-- **The square of diagonals along a monomorphism is 2-cartesian.** For a monomorphism
+`f : X ⟶ X'` and any `g : X' ⟶ Y`, the square formed by the relative diagonals `X ⟶ X ×_Y X` and
+`X' ⟶ X' ×_Y X'` is 2-cartesian: the induced morphism `X ⟶ X' ×_{X' ×_Y X'} (X ×_Y X)` is a
+fiberwise equivalence (Stacks, Properties of Algebraic Stacks, Lemma 100.8.6). -/
+theorem IsMonomorphism.isFiberwiseEquiv_diagonalSquareLift {X' : StackInGroupoids.{u}}
+    {f : Hom X X'} (hf : f.IsMonomorphism) (g : Hom X' Y) :
+    IsFiberwiseEquiv
+      (Y := twoFiberProduct (X := X') (Y := twoFiberProduct (f ≫ g) (f ≫ g))
+        (Z := twoFiberProduct g g) (Stack.twoFiberProduct.diagonal.{u + 1, u} g)
+        (Stack.twoFiberProduct.mapBoth.{u + 1, u} f g))
+      (Stack.twoFiberProduct.diagonalSquareLift.{u + 1, u} f g) :=
+  hf.isFiberwiseFullyFaithful.isFiberwiseEquiv_diagonalSquareLift g
 
 /-- A morphism of stacks in groupoids is a monomorphism exactly when it is representable by
 algebraic spaces and its relative diagonal `X ⟶ X ×_Y X` is a fiberwise equivalence (Stacks,

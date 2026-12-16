@@ -38,6 +38,9 @@ the monomials may be replaced by products `∏ᵢ Sₖᵢ(Xᵢ)` of the members 
 ## Main results
 
 * `MvPolynomial.restrictTotalDegree_mono`: the submodules increase with the degree bound.
+* `MvPolynomial.totalDegreeLT`, `MvPolynomial.mem_totalDegreeLT`: the polynomials of total degree
+  `< m` together with `0`, which is `⊥` for `m = 0` and `restrictTotalDegree σ R (m - 1)`
+  otherwise, so finite over a finite set of variables.
 * `MvPolynomial.monomial_mem_restrictTotalDegree`: a monomial of degree at most `m` has total
   degree at most `m`.
 * `MvPolynomial.isHomogeneous_of_mem_restrictTotalDegree`: a polynomial of total degree at most
@@ -49,7 +52,8 @@ the monomials may be replaced by products `∏ᵢ Sₖᵢ(Xᵢ)` of the members 
 * `MvPolynomial.map_aeval_restrictTotalDegree_eq_span`: the values at a point of the polynomials of
   total degree at most `m` are spanned by the values of these monomials.
 * `MvPolynomial.basisRestrictTotalDegree`: the monomial basis of the polynomials of total degree
-  at most `m`, whose coordinates are the coefficients.
+  at most `m`, whose coordinates are the coefficients
+  (`MvPolynomial.coeff_basisRestrictTotalDegree_equivFun_symm`).
 * `MvPolynomial.aeval_eq_sum_coeff_smul_prod_of_mem_restrictTotalDegree`: the value at a point of
   a polynomial of total degree at most `m` is the combination of the monomial values with its
   coefficients.
@@ -69,6 +73,10 @@ the monomials may be replaced by products `∏ᵢ Sₖᵢ(Xᵢ)` of the members 
 * `MvPolynomial.boundedCoefficientEquiv_inclusion_comp_homogeneous`: including homogeneous
   polynomials in a bounded-degree space extends their coordinates by zero.
 * `MvPolynomial.mul_mem_restrictTotalDegree`: total degree bounds add under multiplication.
+* `MvPolynomial.toMvPolynomial_mem_restrictTotalDegree`,
+  `MvPolynomial.X_mul_toMvPolynomial_mem_restrictTotalDegree`: a univariate polynomial of degree
+  at most `d`, written in one variable, has total degree at most `d`, and multiplying one of
+  degree less than `d` by a variable gives total degree at most `d`.
 * `MvPolynomial.aeval_mem_restrictTotalDegree`: substituting polynomials of total degree at most
   one, such as affine linear forms, for the variables occurring in a polynomial of total degree at
   most `m` gives a polynomial of total degree at most `m`, also when the substituted polynomials
@@ -100,6 +108,65 @@ variable (σ R) in
 theorem restrictTotalDegree_mono : Monotone (restrictTotalDegree σ R) :=
   fun _ _ h p hp ↦
     (mem_restrictTotalDegree σ _ p).2 (((mem_restrictTotalDegree σ _ p).1 hp).trans h)
+
+section TotalDegreeLT
+
+variable (σ R) in
+/-- The submodule of polynomials of total degree `< m`, together with `0`: it is `⊥` for `m = 0`
+and `restrictTotalDegree σ R n` for `m = n + 1`. -/
+noncomputable def totalDegreeLT : ℕ → Submodule R (MvPolynomial σ R)
+  | 0 => ⊥
+  | n + 1 => restrictTotalDegree σ R n
+
+variable (σ R) in
+/-- No nonzero polynomial has total degree `< 0`, so `totalDegreeLT σ R 0` is `⊥`. -/
+@[simp]
+theorem totalDegreeLT_zero : totalDegreeLT σ R 0 = ⊥ := by
+  rw [totalDegreeLT]
+
+variable (σ R) in
+/-- The polynomials of total degree `< n + 1` are those of total degree at most `n`. -/
+@[simp]
+theorem totalDegreeLT_succ (n : ℕ) : totalDegreeLT σ R (n + 1) = restrictTotalDegree σ R n := by
+  rw [totalDegreeLT]
+
+/-- A polynomial lies in `totalDegreeLT σ R m` exactly when it is `0` or has total degree
+`< m`. -/
+theorem mem_totalDegreeLT {m : ℕ} {p : MvPolynomial σ R} :
+    p ∈ totalDegreeLT σ R m ↔ p = 0 ∨ p.totalDegree < m := by
+  cases m with
+  | zero => simp
+  | succ n =>
+    rw [totalDegreeLT_succ, mem_restrictTotalDegree]
+    refine ⟨fun h ↦ Or.inr (Nat.lt_succ_of_le h), ?_⟩
+    rintro (rfl | h)
+    · simp
+    · exact Nat.le_of_lt_succ h
+
+variable (σ R) in
+/-- The polynomials of total degree `< m` have total degree at most `m - 1`. -/
+theorem totalDegreeLT_le_restrictTotalDegree (m : ℕ) :
+    totalDegreeLT σ R m ≤ restrictTotalDegree σ R (m - 1) := by
+  cases m with
+  | zero => simp
+  | succ n => simp
+
+/-- Among the polynomials of total degree at most `m - 1`, all belong to `totalDegreeLT σ R m`
+when `m ≠ 0`, and only `0` belongs when `m = 0`. -/
+theorem mem_totalDegreeLT_iff_of_mem_restrictTotalDegree {m : ℕ} {p : MvPolynomial σ R}
+    (hp : p ∈ restrictTotalDegree σ R (m - 1)) : p ∈ totalDegreeLT σ R m ↔ (m = 0 → p = 0) := by
+  cases m with
+  | zero => simp
+  | succ n => simpa using hp
+
+/-- Over finitely many variables, the polynomials of total degree `< m` together with `0`
+form a finite module. -/
+instance [Finite σ] (m : ℕ) : Module.Finite R (totalDegreeLT σ R m) := by
+  cases m with
+  | zero => rw [totalDegreeLT_zero]; infer_instance
+  | succ n => rw [totalDegreeLT_succ]; infer_instance
+
+end TotalDegreeLT
 
 /-- A polynomial of total degree at most `d` has zero coefficients at exponents of degree
 above `d`. -/
@@ -186,6 +253,15 @@ theorem coe_basisRestrictTotalDegree (m : ℕ) (s : {s : σ →₀ ℕ // s.degr
   -- As in `basisRestrictTotalDegree`, the index `s` is read as an element of the set
   -- `{t | t.degree ≤ m}` that indexes `basisRestrictSupport`; the two subtypes agree by definition.
   exact basisRestrictSupport_apply_coe (s := {t : σ →₀ ℕ | t.degree ≤ m}) s
+
+/-- The polynomial of total degree at most `m` with prescribed coordinates `y` in the monomial
+basis has coefficient `y s` at each exponent `s` of degree at most `m`. -/
+theorem coeff_basisRestrictTotalDegree_equivFun_symm [Finite σ] (m : ℕ)
+    (y : {s : σ →₀ ℕ // s.degree ≤ m} → R) (s : {s : σ →₀ ℕ // s.degree ≤ m}) :
+    (((basisRestrictTotalDegree σ R m).equivFun.symm y : restrictTotalDegree σ R m) :
+      MvPolynomial σ R).coeff s = y s := by
+  rw [← basisRestrictTotalDegree_repr_apply, ← Module.Basis.equivFun_apply,
+    LinearEquiv.apply_symm_apply]
 
 /-- The value at `x` of a polynomial `p` of total degree at most `m` is the combination of the
 values `∏ⱼ xⱼ ^ sⱼ` of the monomials of degree at most `m` with the coefficients of `p`. -/
@@ -372,6 +448,34 @@ theorem mul_mem_restrictTotalDegree {d e : ℕ} {f g : MvPolynomial σ R}
     f * g ∈ restrictTotalDegree σ R (d + e) := by
   rw [mem_restrictTotalDegree] at hf hg ⊢
   exact (totalDegree_mul f g).trans (add_le_add hf hg)
+
+/-- A univariate polynomial of degree less than `d + 1`, written in the variable `i`, has total
+degree at most `d`. -/
+theorem toMvPolynomial_mem_restrictTotalDegree {d : ℕ} {h : Polynomial R}
+    (hh : h ∈ Polynomial.degreeLT R (d + 1)) (i : σ) :
+    h.toMvPolynomial i ∈ restrictTotalDegree σ R d := by
+  rw [← map_restrictTotalDegree_uniqueAlgEquiv (σ := Unit)] at hh
+  obtain ⟨g, hg, rfl⟩ := Submodule.mem_map.1 hh
+  rw [mem_restrictTotalDegree] at hg ⊢
+  rw [Polynomial.toMvPolynomial_eq_rename_comp]
+  simp only [AlgHom.coe_comp, Function.comp_apply, AlgEquiv.coe_toAlgHom,
+    AlgEquiv.toLinearMap_apply, AlgEquiv.symm_apply_apply]
+  exact (totalDegree_rename_le _ g).trans hg
+
+/-- The product of the variable `j` with a univariate polynomial of degree less than `d`, written
+in the variable `i`, has total degree at most `d`. -/
+theorem X_mul_toMvPolynomial_mem_restrictTotalDegree {d : ℕ} {h : Polynomial R}
+    (hh : h ∈ Polynomial.degreeLT R d) (j i : σ) :
+    X j * h.toMvPolynomial i ∈ restrictTotalDegree σ R d := by
+  cases d with
+  | zero =>
+    have h0 : h = 0 := by simpa using Polynomial.mem_degreeLT.1 hh
+    simp [h0]
+  | succ e =>
+    rw [add_comm]
+    exact mul_mem_restrictTotalDegree
+      ((mem_restrictTotalDegree _ _ _).2 (TauCeti.totalDegree_X_le j))
+      (toMvPolynomial_mem_restrictTotalDegree hh i)
 
 /-- Substituting polynomials of total degree at most one, for instance linear forms, for the
 variables of `p` does not raise the total degree, also when the substituted polynomials have

@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
 import TauCeti.AlgebraicGeometry.Morphisms.UnderlyingMap
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 import Mathlib.RingTheory.RingHom.Injective
 
 /-!
@@ -190,25 +191,15 @@ universe u
 quasi-compact morphism over the base. -/
 theorem isSchemeTheoreticallyDominant_whiskerRight {S : Scheme.{u}} {X Y : Over S}
     (f : X ⟶ Y) (Z : Over S) [IsSchemeTheoreticallyDominant f.left] [QuasiCompact f.left]
-    [Flat Z.hom] : IsSchemeTheoreticallyDominant (f ▷ Z).left := by
-  have h : IsPullback (pullback.fst X.hom Z.hom) (f ▷ Z).left f.left
-      (pullback.fst Y.hom Z.hom) := by
-    refine IsPullback.of_bot ?_ (Over.whiskerRight_left_fst f).symm (.of_hasPullback _ _)
-    simpa only [Over.whiskerRight_left_snd, Over.w] using IsPullback.of_hasPullback X.hom Z.hom
-  exact IsSchemeTheoreticallyDominant.of_isPullback h
+    [Flat Z.hom] : IsSchemeTheoreticallyDominant (f ▷ Z).left :=
+  IsSchemeTheoreticallyDominant.of_isPullback (Over.isPullback_whiskerRight f Z)
 
 /-- Taking the fibre product on the left with a flat scheme preserves schematic dominance of a
 quasi-compact morphism over the base. -/
 theorem isSchemeTheoreticallyDominant_whiskerLeft {S : Scheme.{u}} {X Y : Over S}
     (f : X ⟶ Y) (Z : Over S) [IsSchemeTheoreticallyDominant f.left] [QuasiCompact f.left]
-    [Flat Z.hom] : IsSchemeTheoreticallyDominant (Z ◁ f).left := by
-  have h : IsPullback (pullback.snd Z.hom X.hom) (Z ◁ f).left f.left
-      (pullback.snd Z.hom Y.hom) := by
-    refine IsPullback.of_bot ?_ (Over.whiskerLeft_left_snd f).symm
-      (IsPullback.of_hasPullback Z.hom Y.hom).flip
-    simpa only [Over.whiskerLeft_left_fst, Over.w] using
-      (IsPullback.of_hasPullback Z.hom X.hom).flip
-  exact IsSchemeTheoreticallyDominant.of_isPullback h
+    [Flat Z.hom] : IsSchemeTheoreticallyDominant (Z ◁ f).left :=
+  IsSchemeTheoreticallyDominant.of_isPullback (Over.isPullback_whiskerLeft Z f)
 
 /-- The fibre product of two quasi-compact scheme-theoretically dominant morphisms is
 scheme-theoretically dominant if the target of the first and the source of the second are flat

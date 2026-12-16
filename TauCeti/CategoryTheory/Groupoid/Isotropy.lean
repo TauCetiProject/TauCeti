@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.End
 public import Mathlib.CategoryTheory.Endomorphism
 public import TauCeti.CategoryTheory.Category.QuiverTotal
 
@@ -18,12 +19,19 @@ it is isomorphic to Mathlib's automorphism group `CategoryTheory.Aut x`
 `{g : Quiver.Total C // g.left = x ∧ g.right = x}` (`TauCeti.Isotropy.equivSubtype`), and each
 isotropy arrow lies in the source fibre over `x` (`TauCeti.Isotropy.toSourceFiber`).
 
+In a groupoid, an arrow `f : x ⟶ y` conjugates the isotropy group at `x` onto the isotropy group
+at `y`, `g ↦ f g f⁻¹` (`TauCeti.Isotropy.conj`), functorially in `f`. Conjugation along an
+isotropy arrow is an inner automorphism (`TauCeti.Isotropy.conj_eq_mulAutConj`), so conjugations
+along two arrows `x ⟶ y` differ by an inner automorphism of the isotropy group at `y`
+(`TauCeti.Isotropy.conj_eq_trans_mulAutConj`).
+
 ## Main definitions
 
 * `TauCeti.Isotropy C x`: the isotropy group of `C` at `x`, a monoid in any category and a group
   in a groupoid.
 * `TauCeti.Isotropy.mulEquivAut`: its isomorphism with `CategoryTheory.Aut x`.
 * `TauCeti.Isotropy.equivSubtype`: its equivalence with the endpoint subtype of total arrows.
+* `TauCeti.Isotropy.conj`: conjugation along an arrow of a groupoid.
 -/
 
 public section
@@ -171,6 +179,61 @@ theorem mulEquivAut_apply_asIso_hom (g : Isotropy C x) :
 theorem arrow_mulEquivAut_symm_apply (e : Aut x) :
     ((mulEquivAut x).symm e).arrow = ⟨x, x, e.asIso.hom⟩ :=
   (rfl)
+
+/-! ### Conjugation along an arrow -/
+
+variable {y z : C}
+
+/-- **Conjugation along an arrow.** An arrow `f : x ⟶ y` of a groupoid carries the isotropy arrow
+`h : x ⟶ x` to `inv f ≫ h ≫ f : y ⟶ y`, which is `f h f⁻¹` in the isotropy product. This is a group
+isomorphism `Isotropy C x ≃* Isotropy C y`: Mathlib's transport of automorphisms along an
+isomorphism, `CategoryTheory.Aut.autMulEquivOfIso`, read through `TauCeti.Isotropy.mulEquivAut`. -/
+noncomputable def conj (f : x ⟶ y) : Isotropy C x ≃* Isotropy C y :=
+  ((mulEquivAut x).trans (Aut.autMulEquivOfIso (asIso f))).trans (mulEquivAut y).symm
+
+/-- Conjugation along `f : x ⟶ y` sends the isotropy arrow `h : x ⟶ x` to `inv f ≫ h ≫ f`. -/
+@[simp]
+theorem conj_mk (f : x ⟶ y) (h : x ⟶ x) :
+    conj f ⟨⟨x, x, h⟩, rfl, rfl⟩ = ⟨⟨y, y, inv f ≫ h ≫ f⟩, rfl, rfl⟩ :=
+  Isotropy.ext (by simp [conj])
+
+/-- The arrow of the conjugate `f g f⁻¹` is the composite of the total arrows `f⁻¹`, `g` and `f`,
+in that order. -/
+@[simp]
+theorem arrow_conj_apply (f : x ⟶ y) (g : Isotropy C x) :
+    (conj f g).arrow =
+      ((⟨y, x, inv f⟩ : Quiver.Total C).comp g.arrow g.left_eq.symm).comp ⟨x, y, f⟩
+        ((Quiver.Total.comp_right _ _ _).trans g.right_eq) :=
+  g.induction_on fun h ↦ by simp
+
+/-- Conjugation along an identity arrow is the identity. -/
+@[simp]
+theorem conj_id (x : C) : conj (𝟙 x) = MulEquiv.refl (Isotropy C x) :=
+  MulEquiv.ext fun g ↦ g.induction_on fun h ↦ by simp
+
+/-- Conjugation along a composite is the composite of the conjugations. -/
+theorem conj_comp (f : x ⟶ y) (g : y ⟶ z) : conj (f ≫ g) = (conj f).trans (conj g) :=
+  MulEquiv.ext fun k ↦ k.induction_on fun h ↦ by simp
+
+/-- Conjugation along `f` is inverse to conjugation along `inv f`. -/
+@[simp]
+theorem conj_symm (f : x ⟶ y) : (conj f).symm = conj (inv f) :=
+  MulEquiv.ext fun k ↦ (MulEquiv.symm_apply_eq _).2 <| by
+    rw [← MulEquiv.trans_apply, ← conj_comp, IsIso.inv_hom_id, conj_id, MulEquiv.refl_apply]
+
+/-- Conjugation along an isotropy arrow `g : x ⟶ x` is the inner automorphism of the isotropy group
+given by `g`. -/
+theorem conj_eq_mulAutConj (g : x ⟶ x) :
+    conj g = MulAut.conj (⟨⟨x, x, g⟩, rfl, rfl⟩ : Isotropy C x) :=
+  MulEquiv.ext fun k ↦ k.induction_on fun h ↦ Isotropy.ext (by simp [MulAut.conj_apply])
+
+/-- **Conjugations along parallel arrows differ by an inner automorphism.** Conjugation along
+`f' : x ⟶ y` is conjugation along `f : x ⟶ y` followed by the inner automorphism of the isotropy
+group at `y` given by the isotropy arrow `inv f ≫ f'`. -/
+theorem conj_eq_trans_mulAutConj (f f' : x ⟶ y) :
+    conj f' = (conj f).trans
+      (MulAut.conj (⟨⟨y, y, inv f ≫ f'⟩, rfl, rfl⟩ : Isotropy C y)) := by
+  rw [← conj_eq_mulAutConj, ← conj_comp, IsIso.hom_inv_id_assoc]
 
 end Isotropy
 

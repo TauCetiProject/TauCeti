@@ -56,7 +56,6 @@ theorem notMem_connectedComponentIn_compl_of_isPreconnected_sdiff_singleton (hK 
     (hright : v * s + z₀ ∈ closure (K ∩ {q | ((q - (v * s + z₀)) / v).im < 0})) :
     v * b + z₀ ∉ connectedComponentIn Kᶜ (v * a + z₀) := by
   intro hmem
-  have hv : v ≠ 0 := by rintro rfl; simp at hleft
   set p : ℂ := v * s + z₀
   have hp : p ∈ K := hK.closure_subset (closure_mono inter_subset_left hleft)
   -- Stage 1: the closed curve Γ = segment ∪ smooth return through `Kᶜ`
@@ -67,8 +66,9 @@ theorem notMem_connectedComponentIn_compl_of_isPreconnected_sdiff_singleton (hK 
         (connectedComponentIn_subset _ _))
   -- Stage 2: the return avoids p, so the jump formula applies
   have hpg : p ∉ Γ '' Icc b (b + 1) := fun ⟨_, ht, hpt⟩ ↦ hΓK ht (hpt ▸ hp)
-  obtain ⟨r, hr, hjump⟩ := exists_forall_windingNumber_eq_add_one_of_eqOn_segment hΓpw hΓclosed
-    (by linarith : b ≤ b + 1) hΓseg hv hs hpg
+  obtain ⟨r, hr, hjump⟩ :=
+    hΓpw.absolutelyContinuousOnInterval.exists_forall_windingNumber_eq_add_one_of_eqOn_segment
+      hΓclosed (by linarith : b ≤ b + 1) hΓseg hs hpg
   -- Stage 3: winding number is constant on K \ {p} yet jumps — contradiction
   obtain ⟨q₁, ⟨hq₁K, hq₁im⟩, hq₁r⟩ := Metric.mem_closure_iff.mp hleft r hr
   obtain ⟨q₂, ⟨hq₂K, hq₂im⟩, hq₂r⟩ := Metric.mem_closure_iff.mp hright r hr

@@ -63,6 +63,12 @@ namespace TauCeti.ModularSymbol
 
 open ModularSymbols
 
+/-- The action of a subgroup of `SL(2, ℤ)` on the cusps through Möbius transformations. -/
+abbrev cuspMulAction {Γ : Subgroup SL(2, ℤ)} : MulAction Γ (OnePoint ℚ) :=
+  MulAction.compHom _ ((mapGL ℚ).comp Γ.subtype)
+
+attribute [local instance] cuspMulAction
+
 /-! ### Boundary symbols -/
 
 section AddCommMonoid
@@ -91,6 +97,38 @@ theorem mem_bsymb_iff {ψ : OnePoint ℚ → V} :
 theorem apply_mapGL_smul {ψ : OnePoint ℚ → V} (hψ : ψ ∈ bsymb ρ) (γ : Γ) (c : OnePoint ℚ) :
     ψ (mapGL ℚ (γ : SL(2, ℤ)) • c) = ρ γ (ψ c) :=
   hψ γ c
+
+variable (ρ)
+
+-- The representation cannot be inferred from `MulAction Γ V`, so its coefficient action
+-- is supplied explicitly rather than registered as an instance.
+/-- Boundary symbols are equivariant maps for the cusp action and the coefficient action. -/
+def bsymbEquivMulActionHom :
+    letI : MulAction Γ V := MulAction.compHom V ρ
+    bsymb ρ ≃ (OnePoint ℚ →[Γ] V) := by
+  letI : MulAction Γ V := MulAction.compHom V ρ
+  exact
+    { toFun := fun ψ ↦ ⟨ψ.val, fun g x ↦ by
+        simpa only [MulAction.compHom_smul_def, MonoidHom.comp_apply, Subgroup.coe_subtype,
+          Module.End.smul_def, id_eq] using apply_mapGL_smul ψ.property g x⟩
+      invFun := fun f ↦ ⟨f, mem_bsymb_iff.mpr fun g x ↦ by
+        simpa only [MulAction.compHom_smul_def, MonoidHom.comp_apply, Subgroup.coe_subtype,
+          Module.End.smul_def, id_eq] using map_smul f g x⟩
+      left_inv := fun _ ↦ rfl
+      right_inv := fun _ ↦ rfl }
+
+@[simp]
+theorem bsymbEquivMulActionHom_apply (ψ : bsymb ρ) (x : OnePoint ℚ) :
+    bsymbEquivMulActionHom ρ ψ x = ψ.val x :=
+  (rfl)
+
+/-- The boundary symbol associated to an equivariant map has the same cusp values. -/
+@[simp]
+theorem bsymbEquivMulActionHom_symm_apply :
+    letI : MulAction Γ V := MulAction.compHom V ρ
+    ∀ (f : OnePoint ℚ →[Γ] V) (x : OnePoint ℚ),
+      ((bsymbEquivMulActionHom ρ).symm f).val x = f x :=
+  (fun _ _ ↦ rfl)
 
 end AddCommMonoid
 

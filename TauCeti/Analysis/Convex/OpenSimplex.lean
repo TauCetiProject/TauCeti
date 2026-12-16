@@ -8,9 +8,13 @@ module
 public import Mathlib.Analysis.Convex.Combination
 public import Mathlib.Analysis.Convex.Intrinsic
 public import Mathlib.Analysis.Normed.Module.Basic
+public import Mathlib.LinearAlgebra.AffineSpace.Simplex.Basic
 public import TauCeti.Analysis.Convex.StdSimplex
 import TauCeti.Analysis.Convex.Intrinsic
+import TauCeti.Analysis.Convex.Triangle
 import TauCeti.Analysis.Normed.Affine.AddTorsor.Bases
+import TauCeti.Data.Fin.Tuple.Basic
+import TauCeti.LinearAlgebra.AffineSpace.Simplex.Basic
 
 /-!
 # Open simplices
@@ -22,7 +26,14 @@ identifies it with the set of affine combinations of `p` with all weights positi
 standard simplex `TauCeti.openStdSimplex ℝ ι` under `w ↦ ∑ i, w i • p i`
 (`AffineIndependent.intrinsicInterior_convexHull_eq_image_sum_smul`) — and shows that a proper face
 misses it: a point of the open simplex lying in the convex hull of `p '' s` forces `s` to contain
-every index (`AffineIndependent.eq_univ_of_mem_intrinsicInterior_convexHull`). The centroid of the
+every index (`AffineIndependent.eq_univ_of_mem_intrinsicInterior_convexHull`). For two distinct
+points the open simplex is the open segment between them
+(`TauCeti.intrinsicInterior_segment`), so the intrinsic interior of a nondegenerate closed interval
+of `ℝ` is the open interval (`TauCeti.intrinsicInterior_Icc`). A point of a simplex outside the
+faces opposite its vertices lies in its open simplex
+(`Affine.Simplex.mem_intrinsicInterior_convexHull_of_notMem_faceOpposite`); for three points this
+says a point of the filled triangle off its three edges lies in its relative interior
+(`TauCeti.mem_intrinsicInterior_convexHull_triple_of_notMem_edges`). The centroid of the
 family lies in its open simplex (`AffineIndependent.centroid_mem_intrinsicInterior_convexHull`),
 and its continuous affine barycentric coordinates assemble into a global affine map
 `E →ᵃ[ℝ] (ι → ℝ)` mapping the closed and open simplices into the closed and open standard simplices
@@ -53,8 +64,13 @@ space need not be finite-dimensional.
   positive weights, i.e., the image of `TauCeti.openStdSimplex ℝ ι` under `w ↦ ∑ i, w i • p i`.
 * `AffineIndependent.centroid_mem_intrinsicInterior_convexHull`: the centroid of a simplex lies
   in its intrinsic interior.
+* `TauCeti.intrinsicInterior_segment`, `TauCeti.intrinsicInterior_Icc`: the open simplex spanned
+  by two distinct points is the open segment between them.
 * `AffineIndependent.eq_univ_of_mem_intrinsicInterior_convexHull`: a proper face of a simplex
   misses its intrinsic interior.
+* `Affine.Simplex.mem_intrinsicInterior_convexHull_of_notMem_faceOpposite`,
+  `TauCeti.mem_intrinsicInterior_convexHull_triple_of_notMem_edges`: a point of a simplex off its
+  facets, or of a filled triangle off its edges, lies in the open simplex.
 * `AffineIndependent.exists_affineMap_barycentricCoord`: global affine barycentric coordinate map
   inverting `w ↦ ∑ i, w i • p i` on closed and open simplices.
 * `TauCeti.intrinsicInterior_convexHull_pi_single`,
@@ -207,6 +223,20 @@ theorem AffineIndependent.exists_affineMap_barycentricCoord (hp : AffineIndepend
 
 end AffineIndependent
 
+/-- A point of a simplex outside the faces opposite all of its vertices lies in its open
+simplex. -/
+theorem Affine.Simplex.mem_intrinsicInterior_convexHull_of_notMem_faceOpposite
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {n : ℕ} [NeZero n]
+    (s : Affine.Simplex ℝ E n) {x : E} (hx : x ∈ s.closedInterior)
+    (hfaces : ∀ j, x ∉ (s.faceOpposite j).closedInterior) :
+    x ∈ intrinsicInterior ℝ (convexHull ℝ (range s.points)) := by
+  rw [s.closedInterior_eq_interior_union] at hx
+  rcases hx with ⟨w, hw, hwi, hwx⟩ | hx
+  · rw [s.independent.mem_intrinsicInterior_convexHull_iff]
+    exact ⟨w, fun j => (hwi j).1, hw, hwx⟩
+  · obtain ⟨j, hj⟩ := mem_iUnion.mp hx
+    exact (hfaces j hj).elim
+
 namespace TauCeti
 
 variable {ι : Type*} [Finite ι] [DecidableEq ι]
@@ -267,5 +297,53 @@ theorem intrinsicInterior_facet_range_toFun_comp_weights (i : ι) :
     convexHull_pi_single_compl_singleton]
   ext y
   simp [and_assoc]
+
+section Segment
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- **The open segment is an open simplex.** The intrinsic interior of the segment between two
+distinct points is the open segment between them. -/
+theorem intrinsicInterior_segment {x y : E} (hxy : x ≠ y) :
+    intrinsicInterior ℝ (segment ℝ x y) = openSegment ℝ x y := by
+  have hp : AffineIndependent ℝ ![x, y] := affineIndependent_of_ne ℝ hxy
+  have hr : range ![x, y] = {x, y} := by simp [Matrix.range_cons, Set.pair_comm]
+  ext z
+  rw [← convexHull_pair, ← hr, hp.mem_intrinsicInterior_convexHull_iff]
+  constructor
+  · rintro ⟨w, hw₀, hw₁, rfl⟩
+    refine ⟨w 0, w 1, hw₀ 0, hw₀ 1, by simpa [Fin.sum_univ_two] using hw₁, ?_⟩
+    rw [Finset.affineCombination_eq_linear_combination _ _ _ hw₁]
+    simp [Fin.sum_univ_two]
+  · rintro ⟨a, b, ha, hb, hab, rfl⟩
+    have hw₁ : ∑ i, ![a, b] i = 1 := by simpa [Fin.sum_univ_two] using hab
+    refine ⟨![a, b], fun i => by fin_cases i <;> simpa, hw₁, ?_⟩
+    rw [Finset.affineCombination_eq_linear_combination _ _ _ hw₁]
+    simp [Fin.sum_univ_two]
+
+/-- The intrinsic interior of a nondegenerate closed interval of `ℝ` is the open interval. -/
+theorem intrinsicInterior_Icc {a b : ℝ} (hab : a < b) :
+    intrinsicInterior ℝ (Icc a b) = Ioo a b := by
+  rw [← segment_eq_Icc hab.le, intrinsicInterior_segment hab.ne, openSegment_eq_Ioo hab]
+
+/-- A point in a filled triangle that misses all three edges belongs to its relative interior.
+The edges cover the whole triangle in the collinear case. -/
+theorem mem_intrinsicInterior_convexHull_triple_of_notMem_edges {a b c p : E}
+    (hp : p ∈ convexHull ℝ {a, b, c})
+    (hedges : p ∉ segment ℝ a b ∪ segment ℝ b c ∪ segment ℝ c a) :
+    p ∈ intrinsicInterior ℝ (convexHull ℝ {a, b, c}) := by
+  have hind : AffineIndependent ℝ (![a, b, c] : Fin 3 → E) :=
+    affineIndependent_iff_not_collinear_set.mpr fun hcol =>
+      hedges (by rwa [← hcol.convexHull_triple_eq_union_segments])
+  let s : Affine.Triangle ℝ E := ⟨![a, b, c], hind⟩
+  have hrange : range s.points = {a, b, c} := by rw [Fin.range_fin_three]; simp [s]
+  rw [← hrange, s.convexHull_eq_closedInterior] at hp
+  rw [← hrange]
+  refine s.mem_intrinsicInterior_convexHull_of_notMem_faceOpposite hp fun j hj => hedges ?_
+  rw [← s.convexHull_range_comp_succAbove j, Fin.range_fin_two, convexHull_pair] at hj
+  -- The face opposite each vertex is the segment between the other two vertices.
+  fin_cases j <;> simp [s, segment_symm ℝ a c] at hj ⊢ <;> tauto
+
+end Segment
 
 end TauCeti

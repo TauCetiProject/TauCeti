@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Homeomorph.Lemmas
 public import Mathlib.Topology.KrullDimension
 import Mathlib.Topology.LocalAtTarget
+import TauCeti.Topology.Homeomorph.SetCongr
 
 /-!
 # Krull dimension of topological spaces: open covers and closed points
@@ -44,6 +45,12 @@ closed, since a proper specialization of such a point would have codimension at 
 * `TauCeti.coheight_le_topologicalKrullDim` and `TauCeti.height_le_topologicalKrullDim`: the
   codimension and the height of a point for the specialization preorder are at most the Krull
   dimension of the space.
+* `TauCeti.topologicalKrullDim_eq_bot_iff` and `TauCeti.topologicalKrullDim_nonneg_iff`: the
+  Krull dimension is `⊥` exactly on the empty space, and nonnegative exactly on nonempty spaces.
+* `TauCeti.topologicalKrullDim_eq_zero_of_subsingleton`: a one-point space has Krull dimension
+  zero.
+* `TauCeti.topologicalKrullDim_fiber_eq`: the fibre `f ⁻¹' {y}` of a map has the Krull dimension
+  of the subtype `{x // f x = y}`, empty fibres included.
 * `TauCeti.nontrivial_of_topologicalKrullDim_pos`: a space of positive Krull dimension has at
   least two points.
 * `Specializes.one_le_topologicalKrullDim_of_ne`: a T₀ space with a proper specialization has
@@ -175,6 +182,36 @@ space. -/
 theorem height_le_topologicalKrullDim {α : Type*} [TopologicalSpace α] (x : α) :
     (height x : WithBot ℕ∞) ≤ topologicalKrullDim α :=
   (height_le_krullDim x).trans (krullDim_le_topologicalKrullDim α)
+
+/-- The Krull dimension of a topological space is `⊥` exactly when the space is empty: a point
+`x` gives the irreducible closed subset `closure {x}`, and irreducible sets are nonempty. -/
+@[simp]
+theorem topologicalKrullDim_eq_bot_iff {α : Type*} [TopologicalSpace α] :
+    topologicalKrullDim α = ⊥ ↔ IsEmpty α := by
+  rw [topologicalKrullDim, krullDim_eq_bot_iff]
+  exact ⟨fun h ↦ ⟨fun x ↦ h.false ⟨closure {x}, isIrreducible_singleton.closure, isClosed_closure⟩⟩,
+    fun h ↦ ⟨fun Z ↦ h.false Z.isIrreducible.nonempty.some⟩⟩
+
+/-- The Krull dimension of a topological space is nonnegative exactly when the space is
+nonempty. -/
+theorem topologicalKrullDim_nonneg_iff {α : Type*} [TopologicalSpace α] :
+    0 ≤ topologicalKrullDim α ↔ Nonempty α := by
+  rw [topologicalKrullDim, krullDim_nonneg_iff]
+  exact ⟨fun ⟨Z⟩ ↦ Z.isIrreducible.nonempty.to_subtype.map Subtype.val,
+    fun ⟨x⟩ ↦ ⟨⟨closure {x}, isIrreducible_singleton.closure, isClosed_closure⟩⟩⟩
+
+/-- A one-point topological space has Krull dimension zero. -/
+@[simp]
+theorem topologicalKrullDim_eq_zero_of_subsingleton {α : Type*} [TopologicalSpace α]
+    [Nonempty α] [Subsingleton α] : topologicalKrullDim α = 0 :=
+  le_antisymm (topologicalKrullDim_zero_of_discreteTopology α)
+    (topologicalKrullDim_nonneg_iff.2 ‹_›)
+
+/-- The subtype `{x // f x = y}` has the Krull dimension of the fibre `f ⁻¹' {y}`: the two are
+homeomorphic by `Homeomorph.Set.preimageSingleton`, empty fibres included. -/
+theorem topologicalKrullDim_fiber_eq {X Y : Type*} [TopologicalSpace X] (f : X → Y) (y : Y) :
+    topologicalKrullDim {x // f x = y} = topologicalKrullDim (f ⁻¹' {y}) :=
+  ((Homeomorph.Set.preimageSingleton f y).isHomeomorph.topologicalKrullDim_eq).symm
 
 /-- A topological space of positive Krull dimension has at least two points. -/
 theorem nontrivial_of_topologicalKrullDim_pos {α : Type*} [TopologicalSpace α]

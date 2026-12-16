@@ -31,9 +31,10 @@ may also escape along the ends, where Floer cylinders break off. This file finds
   `i`, read through its end lift `z ↦ c τ i + a τ i φ₀(z)`
   (`TauCeti.Floer.associativityPerturbation_cylindricalEndLift_of_two_le`), and the input discs of
   radius `‖a τ i‖ / 2` about the punctures are pairwise disjoint, so the part `s > 0` of every
-  input end avoids the punctures. Read through the end lift, each `uₖ` is therefore a Floer
-  half-cylinder of `H_i(t) dt` and of the end structures `J_i(t)` beyond the height `max T₀ 2`,
-  with energy at most that of `uₖ`
+  input end avoids the punctures (`inputEnd_associativityPerturbation`, beyond a height
+  `max T₀ 2`). Read through the end lift, each `uₖ` is therefore a Floer half-cylinder of
+  `H_i(t) dt` and of the end structures `J_i(t)` beyond the height `max T₀ 2`, with energy at most
+  that of `uₖ`
   (`contMDiffOn_and_floer_and_setIntegral_le_realChart_add_mul_positiveEndChart`, in the namespace
   `TauCeti.SmoothTwoForm.IsNondegenerate`). The end lift moves with `τₖ`, but in its coordinates
   the half-cylinder and its data do not, so the breaking along ends read through affine maps
@@ -47,11 +48,12 @@ may also escape along the ends, where Floer cylinders break off. This file finds
 * **The output end.** The family is `Hout(t) dt` beyond the height `2` of the output end, read
   through `φ_∞` (`TauCeti.Floer.associativityPerturbation_cylindricalEndLift_inf_of_le_neg_two`),
   and the punctures lie in the disc of radius `2 e^{2π}`, which the part `s > 1` of the output end
-  avoids. Read in the positive end chart `ζ ↦ φ_∞(-ζ)` of the output end, in which it is a positive
-  end, each `uₖ` is a Floer half-cylinder of the reversed Hamiltonian `-Hout(-t)` and of the
-  structures `J_∞(-t)`, so the breaking along ends read through affine maps applies again, with the
-  identity `w ↦ 0 + 1 w`. The translated ends `uₖ(φ_∞(-(z + (Rₖ, 0))))` converge to a Floer cylinder
-  of `-Hout(-t)` and `J_∞(-t)`
+  avoids (`outputEnd_associativityPerturbation`, beyond a height `max T₀ 2`). Read in the positive
+  end chart `ζ ↦ φ_∞(-ζ)` of the output end, in which it is a positive end, each `uₖ` is a Floer
+  half-cylinder of the reversed Hamiltonian `-Hout(-t)` and of the structures `J_∞(-t)`, so the
+  breaking along ends read through affine maps applies again, with the identity `w ↦ 0 + 1 w`. The
+  translated ends `uₖ(φ_∞(-(z + (Rₖ, 0))))` converge to a Floer cylinder of `-Hout(-t)` and
+  `J_∞(-t)`
   (`exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_endChart_associativityPerturbation`),
   which runs between two orbits of `-Hout(-t)` when they are nondegenerate
   (`exists_pos_forall_exists_mem_periodicSolutions_endChart_associativityPerturbation`).
@@ -101,7 +103,7 @@ Read through `w ↦ c τ i + a τ i w`, whose scale `a τ i` is nonzero, the dat
 beyond the height `max T₀ 2` of the end `0`; structures `J` that are `J_i(t)` beyond `T₀` on the
 end lift `z ↦ c τ i + a τ i φ₀(z)` are `J_i(t)` there in the positive end chart of `0` moved by
 this map; and the part `s > max T₀ 2` of that moved chart avoids the punctures of `τ`. -/
-private theorem inputEnd_associativityPerturbation {i : Fin 3} (hH : Periodic (H i) 1)
+theorem inputEnd_associativityPerturbation {i : Fin 3} (hH : Periodic (H i) 1)
     (hL : 2 < L) (τ : ℝ) {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
     {T₀ : ℝ} {Jin : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
     (hJe : ∀ s t x, T₀ ≤ s →
@@ -337,7 +339,7 @@ Read through the identity `w ↦ 0 + 1 w`, the datum `K_τ` is `Hout(t) dt` beyo
 through `(s, t) ↦ φ_∞(-s, t)`, are the end structures `J_∞(-t)`, with the time reversed, in the
 positive end chart of `∞`; and the part `s > max T₀ 2` of that chart avoids the punctures of
 `τ`. -/
-private theorem outputEnd_associativityPerturbation (hHout : Periodic Hout 1) (hL : 2 < L)
+theorem outputEnd_associativityPerturbation (hHout : Periodic Hout 1) (hL : 2 < L)
     (τ : ℝ) {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {T₀ : ℝ}
     {Jout : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
     (hJe : ∀ s t x, T₀ ≤ s → J (endChart .inf (-s, t)) x = Jout t x) :

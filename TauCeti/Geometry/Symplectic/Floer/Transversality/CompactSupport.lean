@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Transversality.Parametric
 public import TauCeti.Geometry.Symplectic.Floer.Transversality.Surjective
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation.CompactSupport
+import TauCeti.LinearAlgebra.Submodule.Quotient
 import TauCeti.Topology.UniformSpace.Equicontinuity.Prod
 
 /-!
@@ -192,22 +193,19 @@ theorem exists_hamiltonianVariations_isNowhereDense_forall_surjective_fderiv_flo
             Surjective (fderiv ℝ (ω.floerSection (continuousValue p) J
               (fun z y ↦ Ks z y + ∑ i, c i * δK i z y) Kt w) x) := by
   -- Finitely many Hamiltonian variations in `W` span `Lᵖ` together with the range of `D_w`.
-  obtain ⟨t, ht, htop⟩ :=
-    exists_finset_subset_hamiltonianVariations_range_floerSobolevOperator_sup_span_eq_top
+  -- (`CoFG` of the range unfolds to the `Module.Finite` instance on the cokernel.)
+  have := hFred.finite_coker
+  obtain ⟨n, d, hdV, htop⟩ := Submodule.exists_fin_sup_span_range_eq_top
+    (range_floerSobolevOperator_sup_span_hamiltonianVariations_eq_top
       (ENNReal.one_lt_two.trans hp) hpt hJw hJJ hKsw hKtw hw₂ hM
-      hFred.isClosed_range hFred.finite_coker hO hOne hOΩ hW
-  -- Enumerate them, and choose a smooth compactly supported variation `δKᵢ` behind each.
-  set e := t.equivFin
-  choose δK hδK using fun i ↦ (mem_hamiltonianVariations (ω := ω)).1 (ht (e.symm i).property)
-  have hrange : Set.range (fun i ↦ ((e.symm i : t) : Lp V p stripMeasure)) =
-      (t : Set (Lp V p stripMeasure)) := by
-    ext g
-    refine ⟨fun ⟨i, hi⟩ ↦ hi ▸ (e.symm i).property, fun hg ↦ ⟨e ⟨g, hg⟩, by simp⟩⟩
-  refine ⟨t.card, δK, fun i ↦ e.symm i, hδK, ?_⟩
+      hFred.isClosed_range hFred.finite_coker hO hOne hOΩ hW)
+  -- Choose a smooth compactly supported variation `δKᵢ` behind each.
+  choose δK hδK using fun i ↦ (mem_hamiltonianVariations (ω := ω)).1 (hdV i)
+  refine ⟨n, δK, d, hδK, ?_⟩
   exact exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_floerSection_of_hasCompactSupport
     hp hpt hJc hGc hJ'c hG'c hw hwB hJC hJ hJ'K hJ'u hG hG'K hG'u hKs
     (fun i ↦ (hδK i).1.of_le (WithTop.coe_le_coe.2 le_top)) (fun i ↦ (hδK i).2.1) hXs hXt hFred hind
-    (by rwa [hrange])
+    htop
 
 end Cylinder
 

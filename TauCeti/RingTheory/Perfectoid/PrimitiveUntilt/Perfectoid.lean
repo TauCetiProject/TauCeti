@@ -371,23 +371,11 @@ private theorem mem_range_toTiltHom_of_forall_mem_untiltPlus [hξ : Fact ξ.IsPr
   have hu_pow (n : ℕ) : u (n + 1) ^ p = u n := by
     apply algebraMap_injective hξ.out
     rw [map_pow, hu_map, hu_map, uniformTilt.coeff_pow_p]
-  let zPerf : Perfection (ModP A₀ p) p :=
-    ⟨fun n ↦ Ideal.Quotient.mk (span {(p : A₀)}) (u n), fun n ↦ by
-      rw [← map_pow, hu_pow]⟩
-  let z : PreTilt A₀ p := PreTilt.equivPerfection.symm zPerf
+  let z : PreTilt A₀ p := PreTilt.ofRoots u hu_pow
   obtain ⟨a, ha⟩ := J.equivPreTiltQuotient.surjective z
   refine ⟨a, uniformTilt.ext fun n ↦ ?_⟩
-  have hzn_untilt : (((frobeniusEquiv (PreTilt A₀ p) p).symm^[n]) z).untilt = u n := by
-    rw [← PreTilt.teichmuller₀_equivPerfection]
-    refine Perfection.teichmuller₀_spec fun m ↦ ⟨u (n + m), ?_, ?_⟩
-    · rw [PreTilt.coeff_equivPerfection, PreTilt.coeff_iterate_frobeniusEquiv_symm, add_comm]
-      exact (PreTilt.coeff_equivPerfection_symm zPerf (m + n)).symm
-    · have hpow : ∀ m, u (n + m) ^ p ^ m = u n := fun m ↦ by
-        induction m with
-        | zero => simp
-        | succ m ihm => rw [pow_succ', pow_mul, ← add_assoc, hu_pow, ihm]
-      rw [hpow m]
-      exact SModEq.rfl
+  have hzn_untilt : (((frobeniusEquiv (PreTilt A₀ p) p).symm^[n]) z).untilt = u n :=
+    PreTilt.untilt_iterate_ofRoots u hu_pow n
   have hu_eq : Ideal.Quotient.mk J (teichmuller p ((iterateFrobeniusEquiv P.plus p n).symm a)) =
       u n := by
     rw [iterateFrobeniusEquiv_symm_apply_eq_iterate,

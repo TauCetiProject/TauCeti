@@ -27,6 +27,8 @@ a family of subgroups of a single group).
   `AddSubgroup.pi Set.univ H ≃+ ∀ i, H i`.
 * `Subgroup.coe_piEquiv_apply`, `Subgroup.coe_piEquiv_symm_apply` (and additive forms):
   characteristic `simp` lemmas for evaluating `piEquiv` and its inverse.
+* `TauCeti.subgroup_pi_subgroupOf_pi`, `TauCeti.addSubgroup_pi_addSubgroupOf_pi`:
+  restriction to a product subgroup is coordinatewise under `piEquiv`.
 * `Subgroup.card_pi`, `AddSubgroup.card_pi`:
   `Nat.card (Subgroup.pi Set.univ H) = ∏ i, Nat.card (H i)`.
 * `Set.subgroup_pi_univ_eq_pi`, `Set.addSubgroup_pi_univ_eq_pi`: if `H i = ⊤` for all `i ∉ I`,
@@ -122,6 +124,23 @@ theorem comap_pi_sup_zpowers {G I : Type*} [Group G] [DecidableEq I]
   simpa [mul_assoc, ← zpow_add] using hproduct
 
 end Subgroup
+
+namespace TauCeti
+
+/-- Under `Subgroup.piEquiv K`, restriction of `Subgroup.pi s H` to the product of the `K i`
+is the product of the coordinatewise restrictions of `H i` to `K i` on `s`. -/
+@[to_additive
+/-- Under `AddSubgroup.piEquiv K`, restriction of `AddSubgroup.pi s H` to the product of the `K i`
+is the product of the coordinatewise restrictions of `H i` to `K i` on `s`. -/]
+theorem subgroup_pi_subgroupOf_pi {ι : Type*} {G : ι → Type*} [∀ i, Group (G i)]
+    (s : Set ι) (H K : ∀ i, Subgroup (G i)) :
+    (Subgroup.pi s H).subgroupOf (Subgroup.pi Set.univ K) =
+      (Subgroup.pi s fun i ↦ (H i).subgroupOf (K i)).comap (Subgroup.piEquiv K).toMonoidHom := by
+  ext x
+  simp only [Subgroup.mem_subgroupOf, Subgroup.mem_comap, Subgroup.mem_pi,
+    MulEquiv.coe_toMonoidHom, Subgroup.coe_piEquiv_apply]
+
+end TauCeti
 
 namespace Set
 

@@ -7,9 +7,12 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.CutoffCurrent
 public import TauCeti.Analysis.Contour.Winding.Number.Basic
-public import TauCeti.Analysis.Calculus.DifferentialForm.DiscMollification
+public import TauCeti.Analysis.Calculus.DifferentialForm.DiscMollification.Basic
 import Mathlib.Analysis.Calculus.BumpFunction.Normed
 import Mathlib.MeasureTheory.Integral.CircleIntegral
+import Mathlib.Analysis.Analytic.IsolatedZeros
+import Mathlib.Analysis.SpecialFunctions.NonIntegrable
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.DifferentialForm.Regularity
 import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Basic
@@ -155,14 +158,6 @@ theorem ne_zero_of_cutoff_eq_one (hχ₀ : χ =ᶠ[𝓝 0] 0) {w : ℂ} (h : χ 
   rw [normSq_zero, hχ₀.eq_of_nhds, Pi.zero_apply] at h
   exact zero_ne_one h
 
-/-- A cutoff vanishing near `0` and equal to `1` on `(c, ∞)` has `c ≥ 0`. -/
-theorem nonneg_of_cutoff_eventuallyEq_zero_of_eqOn_one {c : ℝ} (hχ₀ : χ =ᶠ[𝓝 0] 0)
-    (hχc : EqOn χ 1 (Ioi c)) : 0 ≤ c := by
-  by_contra h
-  have h₁ := hχc (show (0 : ℝ) ∈ Ioi c from not_le.1 h)
-  rw [hχ₀.eq_of_nhds] at h₁
-  exact zero_ne_one h₁
-
 /-- **Integrality of the disc charge in the plane.** For fields on the plane such that
 `χ(|α|²) = 1` on the boundary circle of a closed disc, the integral of the cutoff current over the
 disc is `2π n`, where the integer `n` is the winding number of `α` around the boundary circle. -/
@@ -301,8 +296,7 @@ theorem integral_cutoffCurrent_closedBall_eq_sum {ι : Type*} {α : ℂ → ℂ}
     rw [cutoffCurrent_eq_zero hα.contDiffAt (hKne z hz) (hχ'₁ z hz)]
     simp
   have hΘ : Continuous fun z ↦ cutoffCurrent χ' b α z ![1, I] :=
-    (contDiff_cutoffCurrent (m := 0) (n := 1) hα hb hχ' hχ'₀ (by norm_num)).continuous.eval
-      continuous_const
+    (continuous_cutoffCurrent hα hb hχ' hχ'₀).eval continuous_const
   calc ∫ z in Metric.closedBall z₀ r, cutoffCurrent χ b α z ![1, I]
       = ∫ z in Metric.closedBall z₀ r, cutoffCurrent χ' b α z ![1, I] :=
         integral_cutoffCurrent_closedBall_congr_cutoff hr hα hb hχ hχ₀ hχ' hχ'₀ hbd
@@ -474,8 +468,8 @@ theorem integral_cutoffCurrent_comp_closedBall_eq_of_continuousOn {E : Type*}
     (hα.continuous.comp_continuousOn (hσc.comp
       (continuousOn_fst.prodMk ((continuous_circleMap z₀ r).comp_continuousOn continuousOn_snd))
       fun x hx ↦ ⟨hx.1, circleMap_mem_sphere z₀ hr x.2⟩))
-    (fun p hp ↦ IsPiecewiseC1On.of_contDiffOn
-      ((hα.comp ((hσ p hp).comp (contDiff_circleMap z₀ r))).contDiffOn.of_le one_le_two))
+    (fun p hp ↦ ((hα.comp ((hσ p hp).comp (contDiff_circleMap z₀ r))).contDiffOn.of_le
+      one_le_two).absolutelyContinuousOnInterval)
     (fun p _ ↦ congrArg (α ∘ σ p) (circleMap_neg_pi z₀ r))
     (fun p hp θ _ ↦ ne_zero_of_cutoff_eq_one hχ₀ (hbd p hp θ)) hp hq
   rw [hm, hn, Int.cast_inj] at h
@@ -563,7 +557,7 @@ theorem integral_cutoffCurrent_comp_closedBall_eq_sum_integral_discMollification
       ∑ s : Fin 2 → κ, ∫ y, discMollification e ρ σ z₀ r s y *
         cutoffCurrent χ b α y (fun i ↦ e (s i)) ∂μ := by
   have hΘ : Continuous (cutoffCurrent χ b α) :=
-    (contDiff_cutoffCurrent (m := 0) (n := 1) hα hb hχ hχ₀ (by norm_num)).continuous
+    continuous_cutoffCurrent hα hb hχ hχ₀
   have hρc : HasCompactSupport ρ :=
     (isCompact_closedBall 0 δ).of_isClosed_subset (isClosed_tsupport ρ) hρδ
   -- A weight of integral one is nonzero, so `δ ≥ 0`.

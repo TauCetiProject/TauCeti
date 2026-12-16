@@ -49,6 +49,8 @@ to variable elimination by minimal-exponent slicing in multihomogeneous polynomi
 * `MvPolynomial.mem_support_modMonomial`, `MvPolynomial.support_modMonomial_subset`,
   `MvPolynomial.coeff_modMonomial_of_mem_support`: support and coefficient characterization of
   `modMonomial`.
+* `MvPolynomial.isUnit_of_subsingleton_support`: over a field, a nonzero polynomial with one
+  exponent that no variable divides is a unit.
 * `MvPolynomial.vars_divMonomial_subset`, `MvPolynomial.vars_modMonomial_subset`,
   `MvPolynomial.notMem_vars_modMonomial_single`: variable-set bounds for monomial division and
   remainder.
@@ -94,8 +96,8 @@ theorem prod_X_dvd_iff {t : Finset σ} {p : MvPolynomial σ R} :
     simp only [monomial_sum_one, X]
   rw [hprod, monomial_one_dvd_iff]
   intro d hd l
-  rw [Finsupp.finsetSum_apply]
-  simp only [Finsupp.single_apply, Finset.sum_ite_eq']
+  rw [sum_apply]
+  simp only [Finsupp.single_apply, Finset.sum_ite_eq]
   split_ifs with hl
   · exact Nat.one_le_iff_ne_zero.2 (X_dvd_iff.1 (h l hl) d hd)
   · exact Nat.zero_le _
@@ -131,7 +133,7 @@ theorem exists_eq_monomial_mul_and_forall_not_X_dvd {p : MvPolynomial σ R} (hp 
         exact mem_support_iff.mp hs
       have hne : (s - k) i ≠ 0 := X_dvd_iff.mp hXi (s - k) hts
       intro j
-      simp only [Finsupp.add_apply]
+      simp only [add_apply]
       by_cases hij : i = j
       · subst hij
         simp only [Finsupp.single_eq_same]
@@ -139,7 +141,7 @@ theorem exists_eq_monomial_mul_and_forall_not_X_dvd {p : MvPolynomial σ R} (hp 
         omega
       · simpa [Finsupp.single_apply, hij] using hks j
     have hi := hle i
-    simp only [Finsupp.add_apply, Finsupp.single_eq_same] at hi
+    simp only [add_apply, Finsupp.single_eq_same] at hi
     omega
 
 /-- **A power of a variable divides a polynomial times a power of another variable iff it divides
@@ -286,5 +288,23 @@ theorem dvd_monomial_one_mul_iff_of_forall_not_X_dvd {m : σ →₀ ℕ} {g q : 
       rw [hsucc, dvd_X_mul_iff_of_not_X_dvd (hX i), ih]
 
 end NoZeroDivisors
+
+/-- Over a field, a nonzero polynomial with only one exponent that no variable `Xᵢ` divides is a
+unit: it is a nonzero constant. -/
+theorem isUnit_of_subsingleton_support {K : Type*} [Field K] {p : MvPolynomial σ K} (hp : p ≠ 0)
+    (hp1 : (p.support : Set (σ →₀ ℕ)).Subsingleton) (hX : ∀ i, ¬ X i ∣ p) : IsUnit p := by
+  classical
+  obtain ⟨e, he⟩ := exists_coeff_ne_zero hp
+  have he' : e ∈ p.support := mem_support_iff.2 he
+  -- The exponent `e` is `0`, since a nonzero coordinate `e i` would make `Xᵢ` divide `p`.
+  obtain rfl : e = 0 := by
+    refine Finsupp.ext fun i ↦ by_contra fun hi ↦ hX i (X_dvd_iff.2 fun s hs ↦ ?_)
+    rw [hp1 hs he']
+    exact hi
+  have hC : p = C (p.coeff 0) := by
+    simpa only [monomial_zero'] using
+      eq_monomial_of_support_subset_singleton (d₀ := 0) fun s hs ↦ hp1 hs he'
+  rw [hC]
+  exact (isUnit_iff_ne_zero.2 he).map C
 
 end MvPolynomial

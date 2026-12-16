@@ -77,7 +77,9 @@ is the order-`k` form of `TauCeti.ParabolicC2HolderSpace.initialDataL`.
   (`TauCeti.ParabolicCkHolderSpace.equivHolderSpace_euclideanParabolicOperatorL`), bounded by the
   norms of the scalar coefficients
   (`TauCeti.ParabolicCkHolderSpace.norm_euclideanSecondOrderCoeff_le` and its first- and
-  zeroth-order analogues) and linear in them.
+  zeroth-order analogues), linear in them, and continuous in them
+  (`TauCeti.ParabolicCkHolderSpace.continuous_euclideanSecondOrderCoeff` and its first- and
+  zeroth-order analogues).
 
 ## References
 
@@ -657,6 +659,30 @@ theorem euclideanZerothOrderCoeff_sub
       euclideanZerothOrderCoeff c - euclideanZerothOrderCoeff c' :=
   ext fun _ ↦ ContinuousLinearMap.ext fun _ ↦ by
     simp [sub_mul]
+
+/-- The second-order coefficient field depends continuously on the scalar coefficients. -/
+@[fun_prop]
+theorem continuous_euclideanSecondOrderCoeff :
+    Continuous (euclideanSecondOrderCoeff :
+      (ι → ι → ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ ht) → _) := by
+  unfold euclideanSecondOrderCoeff
+  fun_prop
+
+/-- The first-order coefficient field depends continuously on the scalar coefficients. -/
+@[fun_prop]
+theorem continuous_euclideanFirstOrderCoeff :
+    Continuous (euclideanFirstOrderCoeff :
+      (ι → ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ ht) → _) := by
+  unfold euclideanFirstOrderCoeff
+  fun_prop
+
+omit [DecidableEq ι] in
+/-- The zeroth-order coefficient field depends continuously on the scalar coefficient. -/
+@[fun_prop]
+theorem continuous_euclideanZerothOrderCoeff :
+    Continuous (euclideanZerothOrderCoeff :
+      ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ ht → _) :=
+  (compLeftL _).continuous
 
 /-- The second-order coefficient field of the zero coefficients vanishes. -/
 @[simp]

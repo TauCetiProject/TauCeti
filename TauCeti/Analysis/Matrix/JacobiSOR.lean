@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Matrix.StationaryIteration
 public import TauCeti.LinearAlgebra.Matrix.Triangular.StrictPart
 import TauCeti.LinearAlgebra.Matrix.Block
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
 # The Jacobi and the successive over-relaxation iterations
@@ -40,6 +41,8 @@ that need an inverse assume that the diagonal entries of `A` are units.
 * `Matrix.isUnit_det_diagonal_diag`: `det D` is a unit when the diagonal entries of `A` are units.
 * `Matrix.jacobiMatrix_apply`: the entries `1 i j - Ring.inverse (A i i) * A i j` of
   `jacobiMatrix A`.
+* `Matrix.jacobiMatrix_eq_nonsing_inv_mul_sub`: `jacobiMatrix A = D⁻¹ * (D - A)` when `D` is
+  invertible.
 * `Matrix.isFixedPt_jacobiMatrix_iff`: the fixed points of the Jacobi map are the solutions of
   `A *ᵥ x = b`.
 * `Matrix.jacobiMatrix_eq_neg_inv_mul_strictLowerPart_add_inv_mul_strictUpperPart`: the Jacobi
@@ -152,6 +155,12 @@ theorem diagonal_diag_mul_jacobiMatrix {A : Matrix ι ι R} (hA : ∀ i, IsUnit 
   rw [jacobiMatrix, Matrix.mul_sub, Matrix.mul_one,
     mul_nonsing_inv_cancel_left _ _ (isUnit_det_diagonal_diag hA)]
 
+/-- The Jacobi matrix is the iteration matrix `D⁻¹ * (D - A)` of the Jacobi splitting
+`A = D - (D - A)`, where `D = diagonal A.diag`, when `D` is invertible. -/
+theorem jacobiMatrix_eq_nonsing_inv_mul_sub {A : Matrix ι ι R} (hD : IsUnit (diagonal A.diag)) :
+    jacobiMatrix A = (diagonal A.diag)⁻¹ * (diagonal A.diag - A) := by
+  rw [jacobiMatrix_def, inv_mul_eq_one_sub_inv_mul (sub_sub_cancel _ A).symm hD, sub_sub_cancel]
+
 /-- If the diagonal entries of `A` are units, the fixed points of the Jacobi map
 `x ↦ jacobiMatrix A *ᵥ x + D⁻¹ *ᵥ b` are exactly the solutions of `A *ᵥ x = b`. -/
 theorem isFixedPt_jacobiMatrix_iff {A : Matrix ι ι R} (hA : ∀ i, IsUnit (A i i))
@@ -161,6 +170,36 @@ theorem isFixedPt_jacobiMatrix_iff {A : Matrix ι ι R} (hA : ∀ i, IsUnit (A i
     (diagonal_diag_mul_jacobiMatrix hA) b x
 
 end Jacobi
+
+section OrderedField
+
+variable {K : Type*} [DecidableEq ι] [Field K] [LinearOrder K]
+  [IsStrictOrderedRing K] {A M : Matrix ι ι K}
+
+/-- The Jacobi matrix of a matrix with positive diagonal and nonpositive off-diagonal entries is
+entrywise nonnegative. -/
+theorem jacobiMatrix_nonneg (hd : ∀ i, 0 < M i i) (hM : ∀ i j, i ≠ j → M i j ≤ 0) (i j : ι) :
+    0 ≤ jacobiMatrix M i j := by
+  rw [jacobiMatrix_apply (fun i ↦ (hd i).ne'.isUnit), Ring.inverse_eq_inv']
+  rcases eq_or_ne i j with rfl | hij
+  · rw [one_apply_eq, inv_mul_cancel₀ (hd i).ne', sub_self]
+  · rw [one_apply_ne hij, zero_sub, ← mul_neg]
+    exact mul_nonneg (inv_nonneg.2 (hd i).le) (neg_nonneg.2 (hM i j hij))
+
+/-- If `M` dominates `A` entrywise, `A` has positive diagonal and `M` has nonpositive off-diagonal
+entries, then the Jacobi matrix of `M` is entrywise at most that of `A`. -/
+theorem jacobiMatrix_le_jacobiMatrix (hd : ∀ i, 0 < A i i) (hAM : ∀ i j, A i j ≤ M i j)
+    (hM : ∀ i j, i ≠ j → M i j ≤ 0) (i j : ι) : jacobiMatrix M i j ≤ jacobiMatrix A i j := by
+  have hdM (i : ι) : 0 < M i i := (hd i).trans_le (hAM i i)
+  rw [jacobiMatrix_apply (fun i ↦ (hdM i).ne'.isUnit),
+    jacobiMatrix_apply (fun i ↦ (hd i).ne'.isUnit), Ring.inverse_eq_inv']
+  rcases eq_or_ne i j with rfl | hij
+  · rw [one_apply_eq, inv_mul_cancel₀ (hdM i).ne', inv_mul_cancel₀ (hd i).ne']
+  · rw [one_apply_ne hij, zero_sub, zero_sub, ← mul_neg, ← mul_neg]
+    exact mul_le_mul (inv_anti₀ (hd i) (hAM i i)) (neg_le_neg (hAM i j))
+      (neg_nonneg.2 (hM i j hij)) (inv_nonneg.2 (hd i).le)
+
+end OrderedField
 
 section SOR
 

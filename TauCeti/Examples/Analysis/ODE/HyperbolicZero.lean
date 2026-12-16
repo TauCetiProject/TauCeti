@@ -233,12 +233,12 @@ theorem exists_setOf_isIntegralCurveOn_Ici_saddle_eq :
       {z : ℝ × ℝ | (∃ y : ℝ → ℝ × ℝ, IsIntegralCurveOn y (fun _ w ↦ saddle w) (Ici 0) ∧
         y 0 = z ∧ MapsTo y (Ici 0) (closedBall 0 r)) ∧ |z.1| ≤ ρ} =
         {z | z.2 = 0 ∧ |z.1| ≤ ρ} := by
-  obtain ⟨r, hr, ρ, hρ, g, -, -, -, -, -, hPg, -, hset, htend⟩ :=
+  obtain ⟨r, hr, -, ρ, hρ, g, -, -, -, -, -, hPg, -, hset, htend⟩ :=
     saddle.exists_localStableGraph_of_contDiffAt saddleProjection (K := 1) (α := 1)
       (fun t _ z ↦ by simpa using norm_exp_smul_saddle_apply_saddleProjection_le t z)
       (fun t ht z ↦ by simpa using norm_exp_smul_saddle_apply_sub_saddleProjection_le ht z)
       one_pos isIdempotentElem_saddleProjection commute_saddle_saddleProjection le_rfl
-      saddle.contDiff.contDiffAt (map_zero saddle) saddle.hasFDerivAt
+      saddle.contDiff.contDiffAt (map_zero saddle) saddle.hasFDerivAt one_pos
   simp only [zero_add, saddleProjection_apply, Prod.norm_mk, norm_zero, Real.norm_eq_abs,
     abs_nonneg, max_eq_left] at hset htend
   -- on the stable axis the graph map vanishes: the confined forward solution through `z + g z`
@@ -273,12 +273,12 @@ theorem exists_setOf_isIntegralCurveOn_Iic_saddle_eq :
       {z : ℝ × ℝ | (∃ y : ℝ → ℝ × ℝ, IsIntegralCurveOn y (fun _ w ↦ saddle w) (Iic 0) ∧
         y 0 = z ∧ MapsTo y (Iic 0) (closedBall 0 r)) ∧ |z.2| ≤ ρ} =
         {z | z.1 = 0 ∧ |z.2| ≤ ρ} := by
-  obtain ⟨r, hr, ρ, hρ, g, -, -, -, -, -, hPg, -, hset, htend⟩ :=
+  obtain ⟨r, hr, -, ρ, hρ, g, -, -, -, -, -, hPg, -, hset, htend⟩ :=
     saddle.exists_localUnstableGraph_of_contDiffAt saddleProjection (K := 1) (α := 1)
       (fun t _ z ↦ by simpa using norm_exp_smul_saddle_apply_saddleProjection_le t z)
       (fun t ht z ↦ by simpa using norm_exp_smul_saddle_apply_sub_saddleProjection_le ht z)
       one_pos isIdempotentElem_saddleProjection commute_saddle_saddleProjection le_rfl
-      saddle.contDiff.contDiffAt (map_zero saddle) saddle.hasFDerivAt
+      saddle.contDiff.contDiffAt (map_zero saddle) saddle.hasFDerivAt one_pos
   have hsub (p : ℝ × ℝ) : ‖p - saddleProjection p‖ = |p.2| := by
     rw [sub_saddleProjection_apply, Prod.norm_mk, norm_zero, max_eq_right (norm_nonneg _),
       Real.norm_eq_abs]

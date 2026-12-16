@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Polynomial.MahlerMeasure
 public import TauCeti.Analysis.Polynomial.SupNorm.Basic
 public import TauCeti.Data.Nat.Choose.Central
+import TauCeti.Analysis.Normed.Module.Basic
 
 /-!
 # The Gelfond bound for polynomial factors

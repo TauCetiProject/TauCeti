@@ -199,7 +199,7 @@ noncomputable def comapOfIso (T : SplitMaximalTorus R L r) (e : H ≅ L) :
     let ek : FiniteTypeCommHopfAlgCat.of k (CommHopfAlgCat.baseChange (K := k) H) ≅
         FiniteTypeCommHopfAlgCat.of k (CommHopfAlgCat.baseChange (K := k) L) :=
       ObjectProperty.isoMk _ ((CommHopfAlgCat.baseChangeFunctor (K := k)).mapIso e)
-    rw [hker, CommHopfAlgCat.baseChangeHopfIdeal_comapOfIso]
+    rw [hker, CommHopfAlgCat.baseChangeHopfIdeal_comapOfSurjective]
     exact (T.isMaximalTorus_geometricFiber k).comapOfIso ek
 
 /-- The transported torus has coordinate map `e.hom ≫ T.coordinateMap`. -/

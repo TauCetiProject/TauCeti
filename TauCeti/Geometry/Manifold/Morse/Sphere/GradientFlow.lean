@@ -156,7 +156,7 @@ north pole converges to the south pole. -/
 theorem tendsto_maximalIntegralCurve_neg_mgradient_sphereHeight (hx : x ≠ v) :
     Tendsto (maximalIntegralCurve (-mgradient (𝓡 n) (sphereHeight v)) x) atTop (𝓝 (-v)) := by
   have : FiniteDimensional ℝ E := .of_fact_finrank_eq_succ n
-  have hcont := (contMDiff_sphereHeight (n := n) (m := 0) v).continuous
+  have hcont := continuous_sphereHeight v
   obtain ⟨p, hp, hconv⟩ :=
     (isMorse_sphereHeight (n := n) v).exists_tendsto_maximalIntegralCurve_neg_mgradient
       hcont.isProperMap (isCompact_range hcont).bddBelow x

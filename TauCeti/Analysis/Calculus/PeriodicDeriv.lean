@@ -13,6 +13,7 @@ public import Mathlib.Analysis.Calculus.LogDeriv
 
 import Mathlib.Algebra.Order.ToIntervalMod
 import Mathlib.Analysis.Calculus.Deriv.Comp
+import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.LineDeriv.Basic
@@ -48,15 +49,22 @@ protected so that opening `Function.Periodic` does not shadow `deriv` and `logDe
   `f (y + c) = f y + d` only near a point `x`: the derivatives at `x + c` and `x` agree.
 * `TauCeti.periodic_deriv_of_apply_add_eq_add`: its one-variable form; for instance the derivative
   of a lift of a degree one circle map is `1`-periodic.
+* `TauCeti.comp_deriv_add_eq`: differentiating a seam identity `P ∘ Φ(t + d) = G(t)` for
+  operator-valued maps gives `P ∘ Φ'(t + d) = G'(t)`.
 * `Function.deriv_add_eq_mul_of_forall_add_eq_mul`: the derivative of a function with a
   multiplier under translation has the same multiplier.
 * `Function.Periodic.deriv`: the derivative of a periodic function is periodic.
 * `Function.Periodic.iteratedDeriv`: the iterated derivatives of a periodic function are
   periodic.
+* `Function.Periodic.iteratedDerivWithin_Icc_left_eq_right`: the iterated derivatives within
+  `[a, b]` of a `C^n`, `(b - a)`-periodic function agree at `a` and at `b`.
 * `Function.Periodic.logDeriv`: the logarithmic derivative of a periodic
   function is periodic.
 * `Function.Periodic.exists_lipschitzWith`: a continuously differentiable periodic function of a
   real variable is Lipschitz.
+* `Function.Periodic.exists_lipschitzWith_of_isCompact`: a continuously differentiable periodic
+  map whose support lies in the translates of a compact set by the multiples of its period is
+  Lipschitz.
 * `Function.Periodic.exists_forall_norm_le_comp_snd`: such a function, read on `E × ℝ` through
   the second coordinate, is bounded together with its Fréchet derivative.
 * `TauCeti.fderiv_add_eq_smul`: a scalar twist `f (x + c) = a • f x` under translation, by a
@@ -112,6 +120,16 @@ theorem periodic_deriv_of_apply_add_eq_add {𝕜 F : Type*} [NontriviallyNormedF
     (h : ∀ x, f (x + c) = f x + d) : Function.Periodic (deriv f) c := fun x ↦ by
   simp only [← fderiv_apply_one_eq_deriv, periodic_fderiv_of_apply_add_eq_add h x]
 
+/-- Differentiating a seam identity `P Φ(t + d) = G(t)` gives `P Φ'(t + d) = G'(t)`. -/
+theorem comp_deriv_add_eq {F V : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    [NormedAddCommGroup V] [NormedSpace ℝ V] {Φ : ℝ → F →L[ℝ] V} {P : V →L[ℝ] V} {d t : ℝ}
+    {G : ℝ → F →L[ℝ] V} {G' : F →L[ℝ] V} (hΦd : DifferentiableAt ℝ Φ (t + d))
+    (hG : HasDerivAt G G' t) (hseam : ∀ t, P ∘L Φ (t + d) = G t) : P ∘L deriv Φ (t + d) = G' := by
+  have h : HasDerivAt (fun s => P ∘L Φ (s + d)) (P ∘L deriv Φ (t + d)) t := by
+    simpa using (hasDerivAt_const t P).clm_comp (hΦd.hasDerivAt.comp_add_const t d)
+  rw [funext hseam] at h
+  exact h.unique hG
+
 end TauCeti
 
 namespace Function
@@ -147,6 +165,18 @@ protected theorem Periodic.iteratedDeriv {F : Type*} [NormedAddCommGroup F] [Nor
     {f : 𝕜 → F} {c : 𝕜} (hf : Periodic f c) (n : ℕ) : Periodic (iteratedDeriv n f) c := fun x ↦ by
   simp only [iteratedDeriv_eq_iteratedFDeriv, hf.iteratedFDeriv n x]
 
+/-- For `a < b` and a `(b - a)`-periodic `f` of class `C^n` on `ℝ`, the iterated derivatives of `f`
+of order `k ≤ n` within `[a, b]` agree at `a` and at `b`. -/
+theorem Periodic.iteratedDerivWithin_Icc_left_eq_right {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {f : ℝ → F} {a b : ℝ} (hper : Periodic f (b - a)) (hab : a < b) {n : ℕ}
+    (hf : ContDiff ℝ n f) {k : ℕ} (hk : k ≤ n) :
+    iteratedDerivWithin k f (Set.Icc a b) a = iteratedDerivWithin k f (Set.Icc a b) b := by
+  have hfk : ContDiff ℝ k f := hf.of_le (by exact_mod_cast hk)
+  rw [iteratedDerivWithin_eq_iteratedDeriv (uniqueDiffOn_Icc hab) hfk.contDiffAt
+      (Set.left_mem_Icc.mpr hab.le),
+    iteratedDerivWithin_eq_iteratedDeriv (uniqueDiffOn_Icc hab) hfk.contDiffAt
+      (Set.right_mem_Icc.mpr hab.le), ← (hper.iteratedDeriv _) a, add_sub_cancel]
+
 /-- The logarithmic derivative of a periodic function is periodic. -/
 protected theorem Periodic.logDeriv {𝕜' : Type*} [NontriviallyNormedField 𝕜']
     [NormedAlgebra 𝕜 𝕜'] {f : 𝕜 → 𝕜'} {c : 𝕜} (hf : Periodic f c) :
@@ -164,6 +194,26 @@ theorem Periodic.exists_lipschitzWith {F : Type*} [NormedAddCommGroup F] [Normed
     lipschitzWith_of_nnNorm_deriv_le (hf₁.differentiable one_ne_zero) fun x ↦ ?_⟩
   rw [← NNReal.coe_le_coe, coe_nnNorm]
   exact (hC _ (Set.mem_range_self x)).trans (Real.le_coe_toNNReal C)
+
+/-- **A periodic `C¹` map with compact support modulo its period is Lipschitz.** Let `f` be a
+continuously differentiable map with period `c` whose topological support lies in the integer
+translates `K - m • c` of a compact set `K`. Then `f` is globally Lipschitz: its derivative is
+periodic, bounded on `K`, and zero off the support. -/
+theorem Periodic.exists_lipschitzWith_of_isCompact {E F : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] {f : E → F} {c : E}
+    (hf : Periodic f c) (hf₁ : ContDiff ℝ 1 f) {K : Set E} (hK : IsCompact K)
+    (hsupp : ∀ x ∈ tsupport f, ∃ m : ℤ, x + m • c ∈ K) : ∃ C, LipschitzWith C f := by
+  obtain ⟨C, hC⟩ :=
+    hK.exists_bound_of_continuousOn (hf₁.continuous_fderiv one_ne_zero).continuousOn
+  refine ⟨C.toNNReal,
+    lipschitzWith_of_nnNorm_fderiv_le (hf₁.differentiable one_ne_zero) fun x ↦ ?_⟩
+  rw [← NNReal.coe_le_coe, coe_nnNorm]
+  by_cases hx : x ∈ tsupport f
+  · obtain ⟨m, hm⟩ := hsupp x hx
+    rw [← (hf.zsmul m).fderiv x]
+    exact (hC _ hm).trans (Real.le_coe_toNNReal C)
+  · rw [fderiv_of_notMem_tsupport ℝ hx, norm_zero]
+    exact NNReal.coe_nonneg _
 
 /-- A continuously differentiable periodic function `f` of a real variable with nonzero period,
 read on a product `E × ℝ` through the second coordinate, is bounded together with its Fréchet

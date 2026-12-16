@@ -10,6 +10,7 @@ public import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 public import Mathlib.GroupTheory.Coset.Card
 public import Mathlib.GroupTheory.DoubleCoset
 import Mathlib.Tactic.Group
+import TauCeti.GroupTheory.DoubleCoset.Inv
 import TauCeti.GroupTheory.QuotientGroup.Basic
 
 /-!
@@ -35,6 +36,8 @@ numbers, which is the group-theoretic half of the statement that the permutation
   `H \ G / K ≃ ((G ⧸ H) × (G ⧸ K)) / G`.
 * `TauCeti.doubleCosetQuotientEquivOrbitRelQuotient`: the class set `Γ \ G / J` as the orbit
   space of `J` acting on `G ⧸ Γ`, by `Γ g J ↦ J • g⁻¹ Γ`.
+* `TauCeti.orbitRelQuotientEquivOrbitRelQuotient`: the orbits of `J` on `G ⧸ Γ` correspond to
+  the orbits of `Γ` on `G ⧸ J`, by `J • gΓ ↦ Γ • g⁻¹J`.
 * `TauCeti.orbitOfCosetTranslate`: the `𝒢`-orbit a class in `ℋ ⧸ 𝒢.subgroupOf ℋ` translates a
   point into — the index map along which a coset sum is regrouped into an orbit sum.
 * `Subgroup.orbitOfRightCoset`: for a subgroup `Γ` and a point `v`, the map `Γ g ↦ Γ (g • v)`
@@ -275,6 +278,22 @@ theorem doubleCosetQuotientEquivOrbitRelQuotient_symm_mk (g : G) :
     (doubleCosetQuotientEquivOrbitRelQuotient Γ J).symm (Quotient.mk'' (g : G ⧸ Γ)) =
       DoubleCoset.mk Γ J g⁻¹ := by
   rw [Equiv.symm_apply_eq, doubleCosetQuotientEquivOrbitRelQuotient_mk, inv_inv]
+
+/-- **Exchanging the acting subgroup and the subgroup divided out.** The orbits of `J` on the
+cosets `G ⧸ Γ` correspond to the orbits of `Γ` on the cosets `G ⧸ J`, the orbit of `gΓ` going to
+the orbit of `g⁻¹J`: both orbit spaces are double coset spaces, `Γ \ G / J` and `J \ G / Γ`, which
+inversion exchanges (`DoubleCoset.quotientInvEquiv`). -/
+noncomputable def orbitRelQuotientEquivOrbitRelQuotient :
+    orbitRel.Quotient J (G ⧸ Γ) ≃ orbitRel.Quotient Γ (G ⧸ J) :=
+  (doubleCosetQuotientEquivOrbitRelQuotient Γ J).symm.trans
+    ((DoubleCoset.quotientInvEquiv Γ J).trans (doubleCosetQuotientEquivOrbitRelQuotient J Γ))
+
+/-- The orbit of `gΓ` under `J` goes to the orbit of `g⁻¹J` under `Γ`. -/
+@[simp]
+theorem orbitRelQuotientEquivOrbitRelQuotient_mk (g : G) :
+    orbitRelQuotientEquivOrbitRelQuotient Γ J (Quotient.mk'' (g : G ⧸ Γ)) =
+      Quotient.mk'' ((g⁻¹ : G) : G ⧸ J) := by
+  simp [orbitRelQuotientEquivOrbitRelQuotient]
 
 end ClassSet
 

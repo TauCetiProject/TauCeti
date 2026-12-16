@@ -43,7 +43,9 @@ module `ℳ` with differential `dM`, as in `TauCeti.RankOneLocalSystem.twistedCo
 A morphism of DG local systems induces an equivariant map on homology
 (`TauCeti.DGRightModuleHom.cohomologyMap_cohomologyRepresentation`), so a quasi-isomorphism is an
 equivalence of the representations
-(`TauCeti.DGRightModuleCat.IsQuasiIso.cohomologyRepresentationEquiv`).
+(`TauCeti.DGRightModuleCat.IsQuasiIso.cohomologyRepresentationEquiv`). In each degree it is an
+intertwining map of the representations on `H^p`
+(`TauCeti.DGRightModuleCat.cohomologyGradingIntertwiningMap`), functorially.
 
 ## Main definitions
 
@@ -51,8 +53,12 @@ equivalence of the representations
   homology of a DG local system.
 * `TauCeti.IsDGRightModule.cohomologyGradingRepresentation`: its restriction to the homology in a
   single degree.
+* `TauCeti.IsDGRightModule.cohomologyGradingRepresentationEquivOfForallNe`: when the homology
+  vanishes outside one degree, the homology in that degree is all of it, as a representation.
 * `TauCeti.DGRightModuleCat.IsQuasiIso.cohomologyRepresentationEquiv`: the equivalence of
   representations given by a quasi-isomorphism of DG local systems.
+* `TauCeti.DGRightModuleCat.cohomologyGradingIntertwiningMap`: the intertwining map of the
+  representations on `H^p` induced by a morphism of DG local systems.
 
 ## References
 
@@ -158,6 +164,23 @@ theorem coe_cohomologyGradingRepresentation_apply (p : ℤ) (g : FundamentalGrou
     (hM.cohomologyGradingRepresentation p g x : hM.Cohomology) = hM.cohomologyRepresentation g x :=
   (rfl)
 
+/-- **Homology concentrated in one degree, as a representation**: if the homology of a DG local
+system vanishes in every degree but `p`, the inclusion of its homology in degree `p` is an
+equivalence onto all of its homology, as representations of the fundamental group. -/
+def cohomologyGradingRepresentationEquivOfForallNe {p : ℤ}
+    (hp : ∀ q ≠ p, hM.cohomologyGrading q = ⊥) :
+    (hM.cohomologyGradingRepresentation p).Equiv hM.cohomologyRepresentation :=
+  .mk ((LinearEquiv.ofEq _ _ (hM.cohomologyGrading_eq_top_of_forall_ne hp)).trans
+      Submodule.topEquiv) fun _ ↦ LinearMap.ext fun _ ↦ by
+    simp [coe_cohomologyGradingRepresentation_apply]
+
+/-- The equivalence `cohomologyGradingRepresentationEquivOfForallNe` is the inclusion. -/
+@[simp]
+theorem cohomologyGradingRepresentationEquivOfForallNe_apply {p : ℤ}
+    (hp : ∀ q ≠ p, hM.cohomologyGrading q = ⊥) (x : hM.cohomologyGrading p) :
+    hM.cohomologyGradingRepresentationEquivOfForallNe hp x = x :=
+  (rfl)
+
 end IsDGRightModule
 
 end Representation
@@ -165,7 +188,7 @@ end Representation
 section Morphism
 
 variable {B : Type u} [TopologicalSpace B] {b : B} {R : Type u} [CommRing R]
-  {M N : DGLocalSystem.{uM} B b R}
+  {M N P : DGLocalSystem.{uM} B b R}
 
 namespace DGRightModuleHom
 
@@ -184,6 +207,44 @@ theorem cohomologyMap_cohomologyRepresentation (f : M ⟶ N) (g : FundamentalGro
     LinearMap.map_smul]
 
 end DGRightModuleHom
+
+namespace DGRightModuleCat
+
+open CategoryTheory
+
+/-- The map induced on `H^p` by a morphism of DG local systems, as an intertwining map of the
+representations of the fundamental group. -/
+noncomputable def cohomologyGradingIntertwiningMap (f : M ⟶ N) (p : ℤ) :
+    (M.isDGRightModule.cohomologyGradingRepresentation p).IntertwiningMap
+      (N.isDGRightModule.cohomologyGradingRepresentation p) where
+  toLinearMap := DGRightModuleHom.cohomologyGradingMap f p
+  isIntertwining' g := LinearMap.ext fun v ↦ Subtype.ext <| by
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, DGRightModuleHom.coe_cohomologyGradingMap_apply,
+      IsDGRightModule.coe_cohomologyGradingRepresentation_apply,
+      IsDGRightModule.coe_cohomologyGradingRepresentation_apply,
+      DGRightModuleHom.coe_cohomologyGradingMap_apply]
+    exact DGRightModuleHom.cohomologyMap_cohomologyRepresentation f g v
+
+@[simp]
+theorem cohomologyGradingIntertwiningMap_apply (f : M ⟶ N) (p : ℤ)
+    (v : M.isDGRightModule.cohomologyGrading p) :
+    cohomologyGradingIntertwiningMap f p v = DGRightModuleHom.cohomologyGradingMap f p v :=
+  (rfl)
+
+@[simp]
+theorem cohomologyGradingIntertwiningMap_id (p : ℤ) :
+    cohomologyGradingIntertwiningMap (𝟙 M) p = .id _ :=
+  -- The underlying linear maps are those of `DGRightModuleHom.cohomologyGradingMap`.
+  Representation.IntertwiningMap.ext
+    (DGRightModuleHom.cohomologyGradingMap_id (hM := M.isDGRightModule) p)
+
+@[simp]
+theorem cohomologyGradingIntertwiningMap_comp (f : M ⟶ N) (g : N ⟶ P) (p : ℤ) :
+    cohomologyGradingIntertwiningMap (f ≫ g) p =
+      (cohomologyGradingIntertwiningMap g p).comp (cohomologyGradingIntertwiningMap f p) :=
+  Representation.IntertwiningMap.ext (DGRightModuleHom.cohomologyGradingMap_comp g f p)
+
+end DGRightModuleCat
 
 /-- **A quasi-isomorphism of DG local systems is an equivalence of the representations** of the
 fundamental group on their homologies. -/

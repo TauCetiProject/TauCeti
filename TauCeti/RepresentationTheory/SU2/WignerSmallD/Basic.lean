@@ -30,6 +30,8 @@ and unitarity follow the symmetries of Edmonds (4.2.2)–(4.2.6) and the values 
 
 ## Main results
 
+* `TauCeti.SU2.wignerSmallD_add_add_eq_sum`: Edmonds's sum in ascending powers of `sin (β / 2)`.
+
 * `TauCeti.SU2.matrixElement_eulerMiddle`: `D^j_{m'm}(eulerMiddle β) = d^j_{m'm}(β)`.
 * `TauCeti.SU2.matrixElement_euler`: `D^j_{m'm}(euler α β γ) = e^{im'α} d^j_{m'm}(β) e^{imγ}`.
 * `TauCeti.SU2.wignerSmallD_add`: the group law `d(β + β') = d(β) d(β')` of the middle factors.
@@ -81,6 +83,43 @@ theorem wignerSmallD_def (d i k : ℕ) (β : ℝ) :
                 Real.sin (β / 2) ^ (2 * d - i - k - 2 * s)
       else 0 :=
   (rfl)
+
+/-- **Edmonds's sum in ascending powers of `sin (β / 2)`.** The matrix element with
+row index `k + n` and column index `k` at `d = k + e` is
+`√(C(k + n, n) / C(e, n)) ∑ₜ (-1)ᵗ C(k, t) C(e, t + n) cos(β / 2)^(k + e - n - 2 t)
+sin(β / 2)^(n + 2 t)`, the sum over `0 ≤ t ≤ e - n`. The exponent of the cosine is a truncated
+difference; where it is truncated, `C(k, t) = 0`. For `e < n` both sides vanish, the right one
+through `C(e, n) = 0`. -/
+theorem wignerSmallD_add_add_eq_sum (k e n : ℕ) (β : ℝ) :
+    wignerSmallD (k + e) (k + n) k β =
+      √(((k + n).choose n : ℝ) / e.choose n) *
+        ∑ t ∈ range (e - n + 1), (-1) ^ t * ((k.choose t * e.choose (t + n) : ℕ) : ℝ) *
+          Real.cos (β / 2) ^ (k + e - n - 2 * t) * Real.sin (β / 2) ^ (n + 2 * t) := by
+  rcases lt_or_ge e n with hn | hn
+  · rw [wignerSmallD_def, ite_eq_right (by omega), Nat.choose_eq_zero_of_lt hn, Nat.cast_zero,
+      div_zero, Real.sqrt_zero, zero_mul]
+  have hd : k + e - (k + n) = e - n := by omega
+  have hdk : k + e - k = e := by omega
+  rw [wignerSmallD_def, ite_eq_left ⟨by omega, by omega⟩, hd, hdk, ← sum_range_reflect]
+  congr 1
+  · -- `(k + n)! (e - n)! / (k! e!) = C(k + n, n) / C(e, n)`.
+    congr 1
+    have he : (e.choose n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.choose_pos hn).ne'
+    have hke : ((k ! * e ! : ℕ) : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (by positivity)
+    rw [div_eq_div_iff hke he]
+    norm_cast
+    rw [← Nat.add_choose_mul_factorial_mul_factorial k n,
+      ← Nat.choose_mul_factorial_mul_factorial hn]
+    ring
+  · refine Finset.sum_congr rfl fun t ht ↦ ?_
+    have ht' : t ≤ e - n := Nat.lt_succ_iff.1 (mem_range.1 ht)
+    -- Reflection introduces truncated natural differences, which ring normalization cannot cancel.
+    have hreflect : e - n + 1 - 1 - t = e - (t + n) := by omega
+    have hindex : e - n - (e - (t + n)) = t := by omega
+    have hcos : 2 * (e - (t + n)) + (k + n) + k - (k + e) = k + e - n - 2 * t := by omega
+    have hsin : 2 * (k + e) - (k + n) - k - 2 * (e - (t + n)) = n + 2 * t := by omega
+    rw [hreflect, hindex, hcos, hsin, Nat.choose_symm (by omega : t + n ≤ e)]
+    ring
 
 /-- `d^j_{m'm}` vanishes when the row index exceeds `d`. -/
 theorem wignerSmallD_eq_zero_of_lt_left {d i : ℕ} (h : d < i) (k : ℕ) (β : ℝ) :

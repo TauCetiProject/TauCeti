@@ -117,19 +117,16 @@ theorem singularHomologyMap_rectangularLatticeQuotientDiffeomorph_intFundamental
       rw [coe_rectangularLatticeQuotientDiffeomorph]
       exact isOrientationPreservingAt_rectangularLatticeQuotientAddEquiv p q x
   rw [← complexHomologicalOrientation_def] at key
-  -- That class is `[ℝ / pℤ] × (-[ℝ / qℤ])`.
-  have h := AddCircle.intFundamentalClass_toHomologicalOrientation_orientation_prod p
-    (n := 0) (by simp) (AddCircle.orientation q) (by simp)
-  rw [AddCircle.intFundamentalClass_toHomologicalOrientation_orientation, pow_zero, one_smul,
-    map_neg, HomologicalOrientation.intFundamentalClass_def, ← key,
+  -- That class is `-([ℝ / pℤ] × [ℝ / qℤ])`.
+  have h :=
+    AddCircle.intFundamentalClass_toHomologicalOrientation_orientation_prod_orientation p q
+      (by simp)
+  rw [HomologicalOrientation.intFundamentalClass_def, ← key,
     HomologicalOrientation.map_uliftIntIso_mapFundamentalClass] at h
   have hΦ : (rectangularLatticeQuotientDiffeomorph p q n).toHomeomorph.toContinuousMap =
       (rectangularLatticeQuotientDiffeomorph p q 1).toHomeomorph.toContinuousMap :=
     ContinuousMap.ext fun _ ↦ by simp
-  rw [hΦ, ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map,
-    addCircleProdFundamentalClass_def]
-  -- `h` is stated in the degrees `0 + 1` and `0 + 1 + (0 + 1)` of the product lemma, which are `1`
-  -- and `2` by evaluation.
+  rw [hΦ, ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map]
   exact h
 
 end TauCeti

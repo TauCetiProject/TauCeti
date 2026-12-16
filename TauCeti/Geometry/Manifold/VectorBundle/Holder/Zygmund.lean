@@ -43,7 +43,9 @@ Hölder–Zygmund scale of a compact manifold into Schauder statements for secti
 every `𝒞^{k+α}` distributional section is the distributional section of a section in
 `C^{k,α}(V)` (`TauCeti.FiniteBundleAtlas.exists_memHolderSection_ofSection_eq`), so the
 Hölder–Zygmund distributional sections are exactly those of the sections in `C^{k,α}(V)`
-(`TauCeti.FiniteBundleAtlas.memBesov_iff_exists_memHolderSection_ofSection_eq`).
+(`TauCeti.FiniteBundleAtlas.memBesov_iff_exists_memHolderSection_ofSection_eq`), equivalently
+the distributional sections that are `𝒞^{k+α}` near every point
+(`TauCeti.FiniteBundleAtlas.exists_memHolderSection_ofSection_eq_iff_forall_isLocallyMemBesovAt`).
 
 Continuity is what makes the converse a statement about `s` itself: the Zygmund regularity of
 `ofSection s` sees `s` only almost everywhere, and a section in `C^{k,α}(V)` is continuous
@@ -281,6 +283,22 @@ theorem memBesov_iff_exists_memHolderSection_ofSection_eq (hα0 : 0 < α) (hα1 
       ∃ s : ∀ x, V x, A.MemHolderSection k α s ∧ BundleDistribution.ofSection 𝓘(ℝ, E) F s = T :=
   ⟨exists_memHolderSection_ofSection_eq B φ hα0 hα1, fun ⟨_, hs, hsT⟩ ↦
     hsT ▸ hs.memBesov_ofSection B φ hα1.le⟩
+
+variable (A) in
+/-- **The Hölder distributional sections are the locally Hölder–Zygmund ones.** For `0 < α < 1`,
+a distributional section of `V` is the distributional section of a section whose readings in the
+charts of the finite bundle atlas `A` are `C^{k,α}` exactly when it is `B^{k+α}_{∞,∞}`, that is in
+the local Hölder–Zygmund space `𝒞^{k+α}_loc`, near every point. -/
+theorem exists_memHolderSection_ofSection_eq_iff_forall_isLocallyMemBesovAt (hα0 : 0 < α)
+    (hα1 : α < 1) {T : BundleDistribution 𝓘(ℝ, E) M F V} :
+    (∃ s : ∀ x, V x, A.MemHolderSection k α s ∧ BundleDistribution.ofSection 𝓘(ℝ, E) F s = T) ↔
+      ∀ x, BundleTest.IsLocallyMemBesovAt φ (k + α) ∞ ∞ T x := by
+  have := A.compactSpace
+  -- A square chart partition of the dual-density bundle, on which the Besov spaces are read.
+  obtain ⟨_, ⟨C⟩⟩ := exists_squareChartPartition (I := 𝓘(ℝ, E)) (M := M) (F := F →L[ℝ] ℝ)
+    (V := fun x ↦ V x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x)
+  rw [← memBesov_iff_exists_memHolderSection_ofSection_eq C φ hα0 hα1,
+    C.memBesov_iff_forall_isLocallyMemBesovAt φ]
 
 end FiniteBundleAtlas
 

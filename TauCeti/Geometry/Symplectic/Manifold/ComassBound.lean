@@ -50,12 +50,15 @@ over a point.
 **Curve classes.** A class `A ∈ H₂(X; ℤ)` is a *curve class* of `J`, for surfaces modelled on
 `I'` (`TauCeti.SmoothAlmostComplexStructure.IsCurveClass`), if it is the image `u_* μ` of an
 integral fundamental class `μ` of a closed connected surface `C` under a nonconstant smooth
-`J`-holomorphic map `u : (C, j) → (X, J)`, where `μ` is the fundamental class of the complex
-orientation of `C`: the period of every closed two-form `β` of `X` on `A` is the integral
-`∫_C u^* β` over `C` oriented by the frames `(e, j e)`. Every nonconstant closed connected curve
-has such a class: for either fundamental class `μ` of `C`, one of `u_* μ` and `-u_* μ` is a curve
-class (`TauCeti.SmoothAlmostComplexStructure.isCurveClass_or_isCurveClass_neg`), because the
-periods on `u_* μ` are `±` the integrals
+`J`-holomorphic map `u : (C, j) → (X, J)`, where `μ` is the fundamental class matching the complex
+orientation of `C` under integration: the period of every closed two-form `β` of `X` on `A` is the
+integral `∫_C u^* β` over `C` oriented by the frames `(e, j e)`. This `μ` is minus the fundamental
+class of the homological orientation of the complex orientation
+(`TauCeti.closedFormHomologyPeriod_singularHomologyMap_intFundamentalClass_eq_neg_integralTopForm`).
+Every nonconstant closed connected curve has such a class: for either fundamental class `μ` of `C`,
+one of `u_* μ` and `-u_* μ` is a curve class
+(`TauCeti.SmoothAlmostComplexStructure.isCurveClass_or_isCurveClass_neg`), because the periods on
+`u_* μ` are `±` the integrals
 (`TauCeti.exists_closedFormHomologyPeriod_singularHomologyMap_eq_mul_integralTopForm`). A closed
 two-form `θ` taming `J` along `u` detects the sign: if `θ` has nonnegative period on `u_* μ`, then
 every period on `u_* μ` is the integral over the complex-oriented surface
@@ -63,8 +66,8 @@ every period on `u_* μ` is the integral over the complex-oriented surface
 constant, the period of `θ` on `u_* μ` is nonzero
 (`TauCeti.closedFormHomologyPeriod_singularHomologyMap_ne_zero`). For the fundamental class of the
 complex orientation of a compact connected Riemann surface the sign does not depend on the curve:
-there is one `ε = ±1` such that `ε u_*[C]` is a curve class for every nonconstant `J`-holomorphic
-map `u` from such a surface (`TauCeti.exists_forall_isCurveClass_zsmul_mapFundamentalClass`).
+`-u_*[C]` is a curve class for every nonconstant `J`-holomorphic map `u` from such a surface
+(`TauCeti.isCurveClass_neg_mapFundamentalClass`).
 
 **Area and periods of curve classes.** The period of `σ` on a curve class `A`, its symplectic area,
 is positive (`TauCeti.SmoothAlmostComplexStructure.IsCurveClass.closedFormHomologyPeriod_pos`).
@@ -299,8 +302,9 @@ namespace SmoothAlmostComplexStructure
 /-- A class `A ∈ H₂(X; ℤ)` is a **curve class** of the smooth almost complex structure `J`, for
 surfaces modelled on `I'`, if it is the image `u_* μ` of an integral fundamental class `μ` of a
 closed connected surface `C` under a nonconstant smooth `J`-holomorphic map `u : (C, j) → (X, J)`,
-with `μ` the fundamental class of the complex orientation `o` of `C`, the orientation of the
-frames `(e, j e)`: the period of every closed two-form `β` of `X` on `A` is `∫_C u^* β` for `o`. -/
+with `μ` the fundamental class matching the complex orientation `o` of `C`, the orientation of the
+frames `(e, j e)`, under integration: the period of every closed two-form `β` of `X` on `A` is
+`∫_C u^* β` for `o`. -/
 def IsCurveClass (J : SmoothAlmostComplexStructure I X) (I' : ModelWithCorners ℝ W H')
     (A : ((singularChains ℤ).obj (TopCat.of X)).homology 2) : Prop :=
   ∃ (C : Type) (_ : TopologicalSpace C) (_ : ChartedSpace H' C) (_ : IsManifold I' ∞ C)
@@ -407,23 +411,20 @@ end SmoothAlmostComplexStructure
 
 open SmoothAlmostComplexStructure in
 open scoped ComplexManifold in
-/-- **Classes of closed curves are curve classes, up to a universal sign.** There is a sign
-`ε = ±1` such that for every nonconstant smooth `J`-holomorphic map `u : C → X` from a compact
-connected Riemann surface, the image `ε u_*[C]` of the fundamental class of the complex
-orientation of `C`, read with integer coefficients, is a curve class of `J`. The sign is that of
-`TauCeti.exists_forall_closedFormHomologyPeriod_intFundamentalClass_eq_mul_integralTopForm`, which
-compares fundamental classes with integration and does not depend on the curve. -/
-theorem exists_forall_isCurveClass_zsmul_mapFundamentalClass :
-    ∃ ε : ℤ, (ε = 1 ∨ ε = -1) ∧ ∀ {C : Type} [TopologicalSpace C] [T2Space C] [ChartedSpace ℂ C]
-      [IsManifold 𝓘(ℂ) ∞ C] [CompactSpace C] [ConnectedSpace C]
-      {J : SmoothAlmostComplexStructure I X} {u : C → X} (hu : ContMDiff 𝓘(ℝ, ℂ) I ∞ u),
-      IsPseudoholomorphic (ofComplexManifold ℂ C) J u → (∃ c c', u c ≠ u c') →
-      J.IsCurveClass 𝓘(ℝ, ℂ) (ε • (uliftIntHomologyIso (TopCat.of X) 2).hom.hom
-        ((complexHomologicalOrientation C).mapFundamentalClass Complex.finrank_real_complex
-          ⟨u, hu.continuous⟩)) := by
-  obtain ⟨ε, hε, -, hper⟩ :=
-    exists_forall_closedFormHomologyPeriod_intFundamentalClass_eq_mul_integralTopForm
-  refine ⟨ε, hε, fun {C} _ _ _ _ _ _ J u hu hhol hnc ↦ ?_⟩
+/-- **Classes of closed curves are curve classes, after one sign.** For every nonconstant smooth
+`J`-holomorphic map `u : C → X` from a compact connected Riemann surface, minus the image `u_*[C]`
+of the fundamental class of the complex orientation of `C`, read with integer coefficients, is a
+curve class of `J`. The sign does not depend on the curve: periods of closed two-forms on `u_*[C]`
+are minus the integrals over the complex-oriented surface
+(`TauCeti.closedFormHomologyPeriod_singularHomologyMap_intFundamentalClass_eq_neg_integralTopForm`).
+-/
+theorem isCurveClass_neg_mapFundamentalClass {C : Type} [TopologicalSpace C] [T2Space C]
+    [ChartedSpace ℂ C] [IsManifold 𝓘(ℂ) ∞ C] [CompactSpace C] [ConnectedSpace C]
+    {J : SmoothAlmostComplexStructure I X} {u : C → X} (hu : ContMDiff 𝓘(ℝ, ℂ) I ∞ u)
+    (hhol : IsPseudoholomorphic (ofComplexManifold ℂ C) J u) (hnc : ∃ c c', u c ≠ u c') :
+    J.IsCurveClass 𝓘(ℝ, ℂ) (-(uliftIntHomologyIso (TopCat.of X) 2).hom.hom
+      ((complexHomologicalOrientation C).mapFundamentalClass Complex.finrank_real_complex
+        ⟨u, hu.continuous⟩)) := by
   have h : 2 * finrank ℂ ℂ = 2 := by simp
   have hcls : (uliftIntHomologyIso (TopCat.of X) 2).hom.hom
       ((complexHomologicalOrientation C).mapFundamentalClass Complex.finrank_real_complex
@@ -433,13 +434,20 @@ theorem exists_forall_isCurveClass_zsmul_mapFundamentalClass :
     -- The map of the singular homology functor on `TopCat.ofHom u` is
     -- `ContinuousMap.singularHomologyMap` by definition.
     exact (complexHomologicalOrientation C).map_uliftIntIso_mapFundamentalClass _ _
-  rw [hcls, complexHomologicalOrientation_def]
+  rw [hcls]
   -- The frames `(e, i e)` are positive for the complex orientation of `C`.
-  exact isCurveClass_zsmul_singularHomologyMap hu
+  have hc := isCurveClass_zsmul_singularHomologyMap hu
     (orientation_eq_orientationAt_of_apply_one_eq_ofComplexManifold h)
     (fun c ↦ isPseudoholomorphic_iff.1 hhol c) hnc
-    (HomologicalOrientation.isFundamentalClass_intFundamentalClass _ _) hε
-    (hper Complex.finrank_real_complex _ hu)
+    ((complexHomologicalOrientation C).isFundamentalClass_intFundamentalClass
+      Complex.finrank_real_complex)
+    (Or.inr rfl : (-1 : ℤ) = 1 ∨ (-1 : ℤ) = -1) fun β ↦ by
+      rw [complexHomologicalOrientation_def,
+        closedFormHomologyPeriod_singularHomologyMap_intFundamentalClass_eq_neg_integralTopForm
+          Complex.finrank_real_complex _ hu]
+      push_cast
+      ring
+  rwa [neg_one_zsmul] at hc
 
 variable (I') in
 /-- **Sums of curve classes have nonnegative area.** If the closed two-form `σ` tames every

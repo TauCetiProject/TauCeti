@@ -107,6 +107,13 @@ theorem matrixElement_eq_conj_matrixCoeff (i k : Fin (d + 1)) (g : SU2) :
         (EuclideanSpace.single k 1) (EuclideanSpace.single i 1) g) := by
   simp [matrixElement_def]
 
+/-- The matrix coefficient `⟪T(g) e_m, e_{m'}⟫` is the conjugate of the matrix element
+`D_{m'm}(g)`. -/
+theorem inner_unitaryModel_single_single (i k : Fin (d + 1)) (g : SU2) :
+    ⟪unitaryModel d g (EuclideanSpace.single k 1), EuclideanSpace.single i 1⟫_ℂ =
+      conj (matrixElement d i k g) := by
+  rw [matrixElement_def, inner_conj_symm]
+
 /-- **The entry polynomial** of the matrix elements: the polynomial
 `∑_s √(i! (d - i)! j! (d - j)!) A₀₀^{s+i+j-d} A₀₁^{d-j-s} A₁₀^{d-i-s} A₁₁^s /
 (s! (s + i + j - d)! (d - j - s)! (d - i - s)!)` in the entries of `A`, summed over the `s` for

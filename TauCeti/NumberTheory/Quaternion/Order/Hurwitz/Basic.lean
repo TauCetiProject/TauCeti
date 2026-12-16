@@ -55,8 +55,9 @@ principality of its one-sided ideals and to the computation of its class number.
   `TauCeti.QuaternionAlgebra.not_isMaximalOrder_standardOrder`: the Lipschitz order is not.
 * `TauCeti.QuaternionAlgebra.exists_mem_hurwitzOrder_normForm_sub_le_half`: every quaternion
   `γ` has some `μ ∈ O_H` with `nrd (γ - μ) ≤ 1/2`.
-* `TauCeti.QuaternionAlgebra.exists_mem_hurwitzOrder_eq_mul_add_normForm_lt`: `O_H` is right
-  norm-Euclidean.
+* `TauCeti.QuaternionAlgebra.exists_mem_hurwitzOrder_eq_mul_add_normForm_lt` and
+  `TauCeti.QuaternionAlgebra.exists_mem_hurwitzOrder_eq_mul_add_normForm_lt'`: `O_H` is right and
+  left norm-Euclidean.
 
 ## References
 
@@ -310,6 +311,21 @@ theorem exists_mem_hurwitzOrder_eq_mul_add_normForm_lt {α β : ℍ[ℚ,-1,-1]}
   obtain ⟨μ, hμ, hle⟩ := exists_mem_hurwitzOrder_normForm_sub_le_half γ
   refine ⟨μ, hμ, α - β * μ, sub_mem hα (mul_mem hβ hμ), (add_sub_cancel _ _).symm, ?_⟩
   rw [← hγ, ← mul_sub, normForm_mul]
+  nlinarith
+
+/-- **The Hurwitz order is left norm-Euclidean.** For `α, β ∈ O_H` with `β ≠ 0` there are
+`μ, ρ ∈ O_H` with `α = μ β + ρ` and `nrd ρ < nrd β`. -/
+theorem exists_mem_hurwitzOrder_eq_mul_add_normForm_lt' {α β : ℍ[ℚ,-1,-1]}
+    (hα : α ∈ hurwitzOrder) (hβ : β ∈ hurwitzOrder) (hβ₀ : β ≠ 0) :
+    ∃ μ ∈ hurwitzOrder, ∃ ρ ∈ hurwitzOrder, α = μ * β + ρ ∧
+      normForm (-1 : ℚ) 0 (-1) ρ < normForm (-1 : ℚ) 0 (-1) β := by
+  have hpos : 0 < normForm (-1 : ℚ) 0 (-1) β :=
+    posDef_normForm_of_neg (by norm_num) (by norm_num) β hβ₀
+  set γ := α * β⁻¹
+  have hγ : γ * β = α := inv_mul_cancel_right₀ hβ₀ α
+  obtain ⟨μ, hμ, hle⟩ := exists_mem_hurwitzOrder_normForm_sub_le_half γ
+  refine ⟨μ, hμ, α - μ * β, sub_mem hα (mul_mem hμ hβ), (add_sub_cancel _ _).symm, ?_⟩
+  rw [← hγ, ← sub_mul, normForm_mul]
   nlinarith
 
 end TauCeti.QuaternionAlgebra

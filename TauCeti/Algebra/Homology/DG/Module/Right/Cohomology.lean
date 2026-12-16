@@ -57,8 +57,12 @@ This development adapts the left-module construction in
   direct sum.
 * `TauCeti.IsDGRightModule.isInternal_cohomologyGrading`: module cohomology is the internal direct
   sum of its homogeneous pieces.
+* `TauCeti.IsDGRightModule.cohomologyGrading_eq_top_of_forall_ne`: module cohomology vanishing
+  outside one degree is its piece in that degree.
 * `TauCeti.IsDGRightModule.cohomologyAction_apply_mem_cohomologyGrading`: the action of `H(A)` on
   `H(M)` adds degrees.
+* `TauCeti.IsDGRightModule.injective_cohomologyAction_of_isUnit`: a unit of `H(A)` acts
+  injectively on `H(M)`.
 * `TauCeti.IsDGRightModule.mem_range_of_cohomologyGrading_eq_bot`: a homogeneous cycle of a degree
   in which the cohomology vanishes is a boundary.
 
@@ -356,6 +360,11 @@ theorem sum_cohomologyAction_mk_quotientMk (hM : IsDGRightModule h ℳ dM) {κ :
   simp only [← Submodule.mkQ_apply, ← map_sum]
   exact congrArg _ (Subtype.ext (by simp [IsDGAlgebra.cycles_op_smul_def]))
 
+/-- A unit of the cohomology algebra acts injectively on module cohomology. -/
+theorem injective_cohomologyAction_of_isUnit (hM : IsDGRightModule h ℳ dM) {a : h.Cohomology}
+    (ha : IsUnit a) : Function.Injective (hM.cohomologyAction a).unop :=
+  (Module.End.isUnit_iff _ |>.1 (ha.map hM.cohomologyAction).unop).injective
+
 end Action
 
 section CohomologyGrading
@@ -417,6 +426,12 @@ theorem isInternal_cohomologyGrading (hM : IsDGRightModule h ℳ dM) :
     exact congrArg (Submodule.map · _) (LinearMap.ext fun z ↦
       Submodule.Quotient.restrictScalarsEquiv_mk R hM.boundaries z)
   exact hG ▸ G.isInternal
+
+/-- **Module cohomology concentrated in one degree**: if module cohomology vanishes in every degree
+but `p`, its homogeneous piece of degree `p` is all of it. -/
+theorem cohomologyGrading_eq_top_of_forall_ne (hM : IsDGRightModule h ℳ dM) {p : ℤ}
+    (hp : ∀ q ≠ p, hM.cohomologyGrading q = ⊥) : hM.cohomologyGrading p = ⊤ :=
+  hM.isInternal_cohomologyGrading.submodule_eq_top_of_forall_ne hp
 
 /-- The decomposition of module cohomology into its homogeneous pieces. -/
 noncomputable instance instDecompositionCohomologyGrading (hM : IsDGRightModule h ℳ dM) :

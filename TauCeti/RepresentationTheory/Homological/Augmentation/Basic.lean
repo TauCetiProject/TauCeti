@@ -55,6 +55,10 @@ Nothing here mentions cohomology: the cohomological consequences live in
   `[g] a - [1] a`, computed in `k[G]`.
 * `TauCeti.AugmentationIdeal.span_range_singleSub_eq_top`: if the `σ i` generate `G`, the
   elements `[σ i] - 1` span `I_G` as a `k[G]`-module.
+* `TauCeti.AugmentationIdeal.sum_smul_singleSub`,
+  `TauCeti.AugmentationIdeal.span_range_singleSub_one_eq_top`: for any monoid `G`, an element of
+  `I_G` with coefficients `y_g` in `k[G]` is `∑_g y_g • ([g] - 1)`, so the `[g] - 1` span `I_G`
+  over `k`.
 * `Rep.augmentationι_comp_augmentation_apply`, `Rep.augmentationι_hom_mem_ker`: the augmentation
   vanishes on the augmentation ideal, which lies in the kernel of the coefficient sum.
 * `TauCeti.AugmentationIdeal.sum_coeff_augmentationι`: the coefficients of an augmentation-ideal
@@ -350,6 +354,29 @@ theorem sum_coeff_augmentationι (x : augmentationIdeal k G) :
     ((augmentationι k G).hom x).coeff.sum (fun _ a ↦ a) = 0 := by
   rw [Finsupp.sum, ← MonoidAlgebra.augmentation_eq_sum_coeff, ← augmentation_hom_apply]
   exact augmentationι_comp_augmentation_apply k G x
+
+/-- Every element `y` of the augmentation ideal is the combination `∑_g y_g • ([g] - [1])` of the
+elements `singleSub k G 1 g`, whose coefficients `y_g` are those of its image in `k[G]`. -/
+theorem sum_smul_singleSub (y : augmentationIdeal k G) :
+    ((augmentationι k G).hom y).coeff.sum (fun g a ↦ a • singleSub k G 1 g) = y := by
+  apply augmentationι_injective k G
+  have hsum := augmentationι_comp_augmentation_apply k G y
+  rw [augmentation_hom_apply, MonoidAlgebra.augmentation_eq_sum_coeff] at hsum
+  have hι (a : k) (g : G) : (augmentationι k G).hom (a • singleSub k G 1 g) =
+      a • MonoidAlgebra.single g 1 - a • MonoidAlgebra.single 1 1 := by
+    rw [map_smul, ι_singleSub, smul_sub]
+  rw [Finsupp.sum, map_sum]
+  simp only [hι]
+  -- The terms `a • [1]` add up to the augmentation times `[1]`, which is zero.
+  rw [Finset.sum_sub_distrib, ← Finset.sum_smul, hsum, zero_smul, sub_zero]
+  conv_rhs => rw [← MonoidAlgebra.sum_coeff_single ((augmentationι k G).hom y)]
+  simp [Finsupp.sum]
+
+/-- The elements `[g] - [1]`, `g ∈ G`, span the augmentation ideal `I_G` over `k`. -/
+theorem span_range_singleSub_one_eq_top :
+    Submodule.span k (Set.range (singleSub k G (1 : k))) = ⊤ :=
+  eq_top_iff.2 fun y _ ↦ sum_smul_singleSub k G y ▸
+    Submodule.sum_mem _ fun _ _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, rfl⟩)
 
 end Monoid
 

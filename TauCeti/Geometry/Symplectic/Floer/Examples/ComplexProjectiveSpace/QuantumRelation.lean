@@ -331,7 +331,7 @@ theorem coefficientComparison_repr_trilinearProduct_pow_succ_mem_gradeBy {Γ : T
     Floer.coefficientComparison q hω (x.repr ((p.trilinearProduct I (x 1) ^ (n + 1)) (x 0)) j) ∈
       gradeBy K (-Ω) d' (2 * j - 2 * (n + 1)) := by
   rw [trilinearProduct_pow_succ_apply_eq_single_smul p hp hL hcL hdeg hpt hn, map_smul,
-    Basis.repr_self, Finsupp.smul_apply]
+    Basis.repr_self, smul_apply]
   rcases eq_or_ne j 0 with rfl | hj
   · simp only [Finsupp.single_eq_same, smul_eq_mul, mul_one, Floer.coefficientComparison_single]
     convert single_mem_gradeBy d' (-q L) _ using 2

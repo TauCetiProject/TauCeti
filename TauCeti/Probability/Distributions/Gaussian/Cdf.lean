@@ -59,6 +59,7 @@ over `Set.Iic x` is then the limit of those interval integrals, using
   increasing.
 * `TauCeti.Probability.hasDerivAt_cdf_gaussianReal` — the cdf has the Gaussian density as its
   derivative.
+* `TauCeti.Probability.lipschitzWith_cdf_gaussianReal` — the cdf is `(√(2 π v))⁻¹`-Lipschitz.
 * `TauCeti.Probability.hasDerivAt_measureReal_gaussianReal_preimage_Iic`,
   `TauCeti.Probability.hasDerivAt_measureReal_gaussianReal` — as a function of the mean, the mass
   up to an extended bound, and the mass of an interval with extended bounds, have the Gaussian
@@ -69,7 +70,9 @@ over `Set.Iic x` is then the limit of those interval integrals, using
   `1 − Φ(r) = erfc (r/√2)/2`, the `erfc` counterpart of `cdf_gaussianReal_zero_one`.
 * `TauCeti.Probability.measureReal_Ioi_gaussianReal_eq_cdf` and
   `TauCeti.Probability.measureReal_Ici_gaussianReal_eq_cdf` — the open and closed upper tails in
-  terms of the standard Gaussian cdf, together with closed-ray positivity
+  terms of the standard Gaussian cdf, and
+  `TauCeti.Probability.measureReal_Ici_gaussianReal_eq_one_sub_cdf`, the closed upper tail as
+  `1 − Φ((x − m)/√v)`, together with closed-ray positivity
   `TauCeti.Probability.gaussianReal_Iic_pos` and `TauCeti.Probability.gaussianReal_Ici_pos`.
 * `TauCeti.Probability.mul_gaussianPDFReal_add_le_measureReal_Ioi_gaussianReal` — a lower bound
   for the upper tail to the right of the mean, by the density at a later point.
@@ -85,6 +88,8 @@ over `Set.Iic x` is then the limit of those interval integrals, using
 * `TauCeti.Probability.one_sub_cdf_gaussianReal_le_exp_div_two` and
   `TauCeti.Probability.one_sub_cdf_gaussianReal_lt_exp_div_two` — the bound
   `1 − Φ(r) ≤ e^{−r²/2}/2` for `r ≥ 0`, strict for `r > 0`; at `r = 0` both sides are `1/2`.
+* `TauCeti.Probability.gaussianPDFReal_div_two_mul_le_one_sub_cdf` — the tail lower bound
+  `φ(r)/(2r) ≤ 1 − Φ(r)` for `r ≥ 1`.
 * `TauCeti.Probability.one_sub_cdf_abs_div_gaussianPDFReal_le` and
   `TauCeti.Probability.abs_mul_one_sub_cdf_abs_div_gaussianPDFReal_le` — the Gaussian tail ratio
   satisfies `(1 − Φ(|w|))/φ(w) ≤ √(π/2)` and `|w| (1 − Φ(|w|))/φ(w) ≤ 1`.
@@ -99,6 +104,13 @@ over `Set.Iic x` is then the limit of those interval integrals, using
   `0 ≤ r` with `r² ≤ 6`, the partial sums of the alternating series
   `Φ(r) − 1/2 = (r / √(2π)) ∑ₙ (-1)ⁿ (r²/2)ⁿ / (n! (2n + 1))` with an even or odd number of terms
   bound `Φ(r) − 1/2` from below or above.
+* `TauCeti.Probability.sub_mul_gaussianPDFReal_le_cdf_gaussianReal_sub` and
+  `TauCeti.Probability.cdf_gaussianReal_sub_le_sub_mul_gaussianPDFReal` — the mean-value bounds
+  `(b − a) φ_{m,v}(b) ≤ Φ_{m,v}(b) − Φ_{m,v}(a) ≤ (b − a) φ_{m,v}(a)` for `m ≤ a ≤ b`, where the
+  density decreases.
+* `TauCeti.Probability.sum_sub_mul_gaussianPDFReal_le_cdf_gaussianReal_sub` and
+  `TauCeti.Probability.cdf_gaussianReal_sub_le_sum_sub_mul_gaussianPDFReal` — the same bounds
+  summed over a grid `m ≤ a₀ ≤ ⋯ ≤ aₙ`, as lower and upper Riemann sums of the density.
 * `TauCeti.Probability.measureReal_le_of_hasLaw_gaussianReal` — the random-variable corollary.
 
 ## References
@@ -109,6 +121,9 @@ over `Set.Iic x` is then the limit of those interval integrals, using
   Probabilités XXXIII, Lecture Notes in Math. 1709, Springer, 1999, inequality (1.6), the bound
   `1 − Φ(r) ≤ e^{−r²/2}`.
 * NIST Digital Library of Mathematical Functions, §7.8.
+* The upper bound `Φ(b) ≤ Φ(a) + (b − a) φ(a)` for the standard Gaussian, and its summation over a
+  grid, also appear in lean4-mlir (https://github.com/brettkoonce/lean4-mlir,
+  `LeanMlir/Proofs/Certificates/Smoothing/PhiBounds.lean`, `stdNormalCDF_panel`, BSD-3 licensed).
 -/
 
 public section
@@ -279,6 +294,16 @@ theorem hasDerivAt_cdf_gaussianReal (m : ℝ) {v : ℝ≥0} (hv : v ≠ 0) (x : 
     (measurable_gaussianPDFReal m v).aemeasurable (ae_of_all _ (gaussianPDFReal_nonneg m v))
     (by rw [gaussianPDFReal_def]; fun_prop)
 
+/-- For a nonzero variance `v`, the cumulative distribution function of `N(m, v)` is
+`(√(2 π v))⁻¹`-Lipschitz, the constant being the maximum of the density. -/
+theorem lipschitzWith_cdf_gaussianReal (m : ℝ) {v : ℝ≥0} (hv : v ≠ 0) :
+    LipschitzWith (√(2 * π * v))⁻¹.toNNReal (cdf (gaussianReal m v)) := by
+  refine lipschitzWith_of_nnNorm_deriv_le (fun x => (hasDerivAt_cdf_gaussianReal m hv x)
+    |>.differentiableAt) fun x => ?_
+  rw [(hasDerivAt_cdf_gaussianReal m hv x).deriv, ← NNReal.coe_le_coe, coe_nnNorm,
+    Real.norm_of_nonneg (gaussianPDFReal_nonneg m v x), Real.coe_toNNReal _ (by positivity)]
+  exact gaussianPDFReal_le m v x
+
 /-- At positive variance, every set containing the open interval with extended bounds `l < r` has
 positive Gaussian mass. -/
 theorem measureReal_gaussianReal_pos (m : ℝ) {v : ℝ≥0} (hv : v ≠ 0) {l r : EReal} {s : Set ℝ}
@@ -363,6 +388,12 @@ theorem measureReal_Ici_gaussianReal_eq_cdf (m : ℝ) {v : ℝ≥0} (hv : v ≠ 
   have := nullSingletonClass_gaussianReal (μ := m) hv
   rw [← measureReal_congr (Ioi_ae_eq_Ici (μ := gaussianReal m v) (a := x)),
     measureReal_Ioi_gaussianReal_eq_cdf m hv x]
+
+/-- At positive variance, the closed upper tail `Ici x` of `gaussianReal m v` is a standard
+Gaussian upper tail: `P(X ≥ x) = 1 - Φ ((x - m) / √v)` for `X ∼ N(m, v)`. -/
+theorem measureReal_Ici_gaussianReal_eq_one_sub_cdf (m : ℝ) {v : ℝ≥0} (hv : v ≠ 0) (x : ℝ) :
+    (gaussianReal m v).real (Ici x) = 1 - cdf (gaussianReal 0 1) ((x - m) / √(v : ℝ)) := by
+  rw [measureReal_Ici_gaussianReal_eq_cdf m hv, ← neg_sub, neg_div, cdf_gaussianReal_zero_one_neg]
 
 /-- At positive variance, every closed lower ray `Iic x` has positive Gaussian measure. -/
 theorem gaussianReal_Iic_pos (m : ℝ) {v : ℝ≥0} (hv : v ≠ 0) (x : ℝ) :
@@ -524,6 +555,17 @@ theorem one_sub_cdf_gaussianReal_lt_exp_div_two {r : ℝ} (hr : 0 < r) :
   rw [Real.div_sqrt_sq zero_le_two, ← neg_div] at h
   rw [one_sub_cdf_gaussianReal_eq_erfc]
   gcongr
+
+/-- A lower bound for the standard Gaussian upper tail: for `r ≥ 1`, `φ(r) / (2r) ≤ 1 − Φ(r)`.
+This is the lower Mills ratio bound together with `1 + r² ≤ 2r²`. -/
+theorem gaussianPDFReal_div_two_mul_le_one_sub_cdf {r : ℝ} (hr : 1 ≤ r) :
+    gaussianPDFReal 0 1 r / (2 * r) ≤ 1 - cdf (gaussianReal 0 1) r := by
+  have hM := mul_gaussianPDFReal_le_one_add_sq_mul_one_sub_cdf r
+  have hF : 0 ≤ 1 - cdf (gaussianReal 0 1) r := sub_nonneg.2 (cdf_le_one _ _)
+  have hr0 : 0 < r := by linarith
+  rw [div_le_iff₀ (by positivity)]
+  refine le_of_mul_le_mul_left (hM.trans ?_) hr0
+  nlinarith [mul_le_mul_of_nonneg_right (one_le_pow₀ (n := 2) hr) hF]
 
 /-- **Mills' ratio bound at the mode.** The standard Gaussian tail ratio satisfies
 `(1 - Φ(|w|)) / φ(w) ≤ √(π/2)`, with equality at `w = 0`. -/
@@ -718,6 +760,70 @@ theorem cdf_gaussianReal_sub_half_le_mul_sum_range_two_mul_add_one {r : ℝ} (hr
   rw [Real.div_sqrt_sq zero_le_two] at h
   rw [cdf_gaussianReal_zero_one, hc]
   linarith
+
+/-- Mean-value lower bound for a Gaussian cdf to the right of the mean: since the density
+`φ_{m,v}` decreases on `[m, ∞)`, for `m ≤ a ≤ b` the mass of `(a, b]` is at least
+`(b - a) φ_{m,v}(b)`. At `v = 0` both sides vanish. -/
+theorem sub_mul_gaussianPDFReal_le_cdf_gaussianReal_sub (m : ℝ) (v : ℝ≥0) {a b : ℝ}
+    (ha : m ≤ a) (hab : a ≤ b) :
+    (b - a) * gaussianPDFReal m v b ≤ cdf (gaussianReal m v) b - cdf (gaussianReal m v) a := by
+  rcases eq_or_ne v 0 with rfl | hv
+  · rw [cdf_gaussianReal_zero, cdf_gaussianReal_zero]
+    simp [ha, ha.trans hab]
+  rw [mul_comm]
+  refine (convex_Icc a b).mul_sub_le_image_sub_of_le_deriv
+    (fun x _ => (hasDerivAt_cdf_gaussianReal m hv x).continuousAt.continuousWithinAt)
+    (fun x _ => (hasDerivAt_cdf_gaussianReal m hv x).differentiableAt.differentiableWithinAt)
+    (fun x hx => ?_) a (left_mem_Icc.2 hab) b (right_mem_Icc.2 hab) hab
+  rw [interior_Icc] at hx
+  rw [(hasDerivAt_cdf_gaussianReal m hv x).deriv]
+  exact antitoneOn_gaussianPDFReal m v (ha.trans hx.1.le) (ha.trans hab) hx.2.le
+
+/-- Mean-value upper bound for a Gaussian cdf to the right of the mean: since the density
+`φ_{m,v}` decreases on `[m, ∞)`, for `m ≤ a ≤ b` the mass of `(a, b]` is at most
+`(b - a) φ_{m,v}(a)`. At `v = 0` both sides vanish. -/
+theorem cdf_gaussianReal_sub_le_sub_mul_gaussianPDFReal (m : ℝ) (v : ℝ≥0) {a b : ℝ}
+    (ha : m ≤ a) (hab : a ≤ b) :
+    cdf (gaussianReal m v) b - cdf (gaussianReal m v) a ≤ (b - a) * gaussianPDFReal m v a := by
+  rcases eq_or_ne v 0 with rfl | hv
+  · rw [cdf_gaussianReal_zero, cdf_gaussianReal_zero]
+    simp [ha, ha.trans hab]
+  rw [mul_comm]
+  refine (convex_Icc a b).image_sub_le_mul_sub_of_deriv_le
+    (fun x _ => (hasDerivAt_cdf_gaussianReal m hv x).continuousAt.continuousWithinAt)
+    (fun x _ => (hasDerivAt_cdf_gaussianReal m hv x).differentiableAt.differentiableWithinAt)
+    (fun x hx => ?_) a (left_mem_Icc.2 hab) b (right_mem_Icc.2 hab) hab
+  rw [interior_Icc] at hx
+  rw [(hasDerivAt_cdf_gaussianReal m hv x).deriv]
+  exact antitoneOn_gaussianPDFReal m v ha (ha.trans hx.1.le) hx.1.le
+
+/-- Lower Riemann sum for a Gaussian cdf to the right of the mean: for a grid
+`m ≤ a 0 ≤ a 1 ≤ ⋯ ≤ a n`, the increment `Φ_{m,v}(a n) - Φ_{m,v}(a 0)` is at least the sum of
+`(a (i + 1) - a i) φ_{m,v}(a (i + 1))`, the density taken at the right endpoint of each panel. -/
+theorem sum_sub_mul_gaussianPDFReal_le_cdf_gaussianReal_sub (m : ℝ) (v : ℝ≥0) {a : ℕ → ℝ}
+    {n : ℕ} (h0 : m ≤ a 0) (ha : MonotoneOn a (Iic n)) :
+    ∑ i ∈ Finset.range n, (a (i + 1) - a i) * gaussianPDFReal m v (a (i + 1)) ≤
+      cdf (gaussianReal m v) (a n) - cdf (gaussianReal m v) (a 0) := by
+  rw [← Finset.sum_range_sub (fun i => cdf (gaussianReal m v) (a i))]
+  refine Finset.sum_le_sum fun i hi => ?_
+  rw [Finset.mem_range] at hi
+  exact sub_mul_gaussianPDFReal_le_cdf_gaussianReal_sub m v
+    (h0.trans (ha (mem_Iic.2 (Nat.zero_le n)) (mem_Iic.2 hi.le) (Nat.zero_le i)))
+    (ha (mem_Iic.2 hi.le) (mem_Iic.2 hi) i.le_succ)
+
+/-- Upper Riemann sum for a Gaussian cdf to the right of the mean: for a grid
+`m ≤ a 0 ≤ a 1 ≤ ⋯ ≤ a n`, the increment `Φ_{m,v}(a n) - Φ_{m,v}(a 0)` is at most the sum of
+`(a (i + 1) - a i) φ_{m,v}(a i)`, the density taken at the left endpoint of each panel. -/
+theorem cdf_gaussianReal_sub_le_sum_sub_mul_gaussianPDFReal (m : ℝ) (v : ℝ≥0) {a : ℕ → ℝ}
+    {n : ℕ} (h0 : m ≤ a 0) (ha : MonotoneOn a (Iic n)) :
+    cdf (gaussianReal m v) (a n) - cdf (gaussianReal m v) (a 0) ≤
+      ∑ i ∈ Finset.range n, (a (i + 1) - a i) * gaussianPDFReal m v (a i) := by
+  rw [← Finset.sum_range_sub (fun i => cdf (gaussianReal m v) (a i))]
+  refine Finset.sum_le_sum fun i hi => ?_
+  rw [Finset.mem_range] at hi
+  exact cdf_gaussianReal_sub_le_sub_mul_gaussianPDFReal m v
+    (h0.trans (ha (mem_Iic.2 (Nat.zero_le n)) (mem_Iic.2 hi.le) (Nat.zero_le i)))
+    (ha (mem_Iic.2 hi.le) (mem_Iic.2 hi) i.le_succ)
 
 /-- A random variable with a Gaussian law of nonzero variance has the error-function cumulative
 distribution function. -/

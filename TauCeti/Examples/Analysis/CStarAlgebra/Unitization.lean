@@ -83,7 +83,7 @@ theorem cfc_sqrt_coord : CFC.sqrt coord = sqrtCoord :=
 /-- The maximal ideal `{f ∈ C(unitInterval, ℂ) | f 0 = 0}`, defined as the kernel of evaluation at
 `0 : unitInterval`. -/
 def maximalIdealZero : Ideal C(unitInterval, ℂ) :=
-  RingHom.ker (ContinuousMap.evalStarAlgHom ℂ ℂ (0 : unitInterval))
+  RingHom.ker (ContinuousMap.evalStarAlgHom ℂ ℂ (0 : unitInterval) : C(unitInterval, ℂ) →+* ℂ)
 
 @[simp]
 theorem mem_maximalIdealZero_iff (f : C(unitInterval, ℂ)) :
@@ -199,7 +199,7 @@ theorem norm_coord_mul_truncInvSqrt_sub_sqrtCoord_le {n : ℕ} (hn : 1 ≤ n) :
   have hs_sq : s * s = (t : ℝ) := Real.mul_self_sqrt t.property.1
   have hval : (coord * truncInvSqrt n - sqrtCoord) t =
       (((s * s * ((n : ℝ) / max 1 ((n : ℝ) * s)) - s) : ℝ) : ℂ) := by
-    rw [ContinuousMap.sub_apply, ContinuousMap.mul_apply, coord_apply, truncInvSqrt_apply,
+    rw [sub_apply, mul_apply, coord_apply, truncInvSqrt_apply,
       sqrtCoord_apply, ← hs_def, ← hs_sq]
     push_cast
     ring
@@ -316,8 +316,7 @@ theorem unitInterval_leftAction_collapse :
   have hker :
       Unitization.lift (NonUnitalAlgHom.Lmul ℂ C(unitInterval, ℂ))
         ((1 : Unitization ℂ C(unitInterval, ℂ)) - (1 : C(unitInterval, ℂ))) = 0 := by
-    rw [← RingHom.mem_ker, Unitization.mem_ker_lift_Lmul_iff]
-    simp
+    exact (Unitization.mem_ker_lift_Lmul_iff _).2 (by simp)
   refine ⟨hker, ?_⟩
   have hfst : ‖((1 : Unitization ℂ C(unitInterval, ℂ)) - (1 : C(unitInterval, ℂ))).fst‖ = 1 := by
     simp

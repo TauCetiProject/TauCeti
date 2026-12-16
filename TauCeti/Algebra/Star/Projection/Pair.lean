@@ -23,6 +23,9 @@ C⋆-algebra these identities show that `z` is invertible when `‖p - q‖ < 1`
 part `z * (1 - (p - q) ^ 2) ^ (-1 / 2)` of its polar decomposition conjugates `p` to `q`
 (`IsStarProjection.exists_mem_unitary_mul_mul_star_eq_of_norm_sub_lt_one`).
 
+If `p` and `q` are idempotents self-adjoint relative to `J` instead, their intertwiner satisfies
+`star z * J * z = J * (1 - (p - q) ^ 2)`, even when `J` is not invertible.
+
 ## References
 
 * M. Rørdam, F. Larsen and N. Laustsen, *An Introduction to K-Theory for C⋆-Algebras*,
@@ -33,6 +36,19 @@ part `z * (1 - (p - q) ^ 2) ^ (-1 / 2)` of its polar decomposition conjugates `p
 public section
 
 open TauCeti
+
+/-- If two idempotents are self-adjoint relative to `J`, their intertwiner `z` satisfies
+`star z * J * z = J * (1 - (p - q) ^ 2)`. The element `J` need not be invertible. -/
+theorem IsIdempotentElem.star_intertwiner_mul_mul_intertwiner {R : Type*} [Ring R] [StarRing R]
+    {p q J : R} (hp : IsIdempotentElem p) (hq : IsIdempotentElem q)
+    (hpJ : star p * J = J * p) (hqJ : star q * J = J * q) :
+    star (intertwiner p q) * J * intertwiner p q = J * (1 - (p - q) ^ 2) := by
+  have hp' : star (1 - p) * J = J * (1 - p) := by simp [sub_mul, mul_sub, hpJ]
+  have hq' : star (1 - q) * J = J * (1 - q) := by simp [sub_mul, mul_sub, hqJ]
+  have hrev : star (intertwiner p q) * J = J * intertwiner q p := by
+    simp only [intertwiner_def, star_add, star_mul, add_mul, mul_add, mul_assoc,
+      hqJ, hq', ← mul_assoc _ J, hpJ, hp']
+  rw [hrev, mul_assoc, hp.intertwiner_swap_mul_intertwiner hq]
 
 namespace IsStarProjection
 
@@ -47,24 +63,8 @@ theorem star_intertwiner (hp : IsStarProjection p) (hq : IsStarProjection q) :
 /-- For the intertwiner `z = q * p + (1 - q) * (1 - p)`, `star z * z = 1 - (p - q) ^ 2`. -/
 theorem star_intertwiner_mul_intertwiner (hp : IsStarProjection p) (hq : IsStarProjection q) :
     star (intertwiner p q) * intertwiner p q = 1 - (p - q) ^ 2 := by
-  have hq₁ := hq.isIdempotentElem.one_sub
-  -- The compressions `p * q * p` and `(1 - p) * (1 - q) * (1 - p)` in terms of `(p - q) ^ 2`.
-  have h₁ : p * q * p = p - p * (p - q) ^ 2 := by
-    rw [hp.isIdempotentElem.mul_sub_sq hq.isIdempotentElem, sub_sub_cancel]
-  have h₂ : (1 - p) * (1 - q) * (1 - p) = (1 - p) - (1 - p) * (p - q) ^ 2 := by
-    rw [show p - q = -((1 - p) - (1 - q)) by abel, neg_sq,
-      hp.isIdempotentElem.one_sub.mul_sub_sq hq₁, sub_sub_cancel]
-  have hpq : p * q * (q * p) = p * q * p := by
-    rw [← mul_assoc, mul_assoc p, hq.isIdempotentElem.eq]
-  have hpq₁ : (1 - p) * (1 - q) * ((1 - q) * (1 - p)) = (1 - p) * (1 - q) * (1 - p) := by
-    rw [← mul_assoc, mul_assoc (1 - p), hq₁.eq]
-  have hc₁ : p * q * ((1 - q) * (1 - p)) = 0 := by
-    rw [mul_assoc, ← mul_assoc q, hq.mul_one_sub_self, zero_mul, mul_zero]
-  have hc₂ : (1 - p) * (1 - q) * (q * p) = 0 := by
-    rw [mul_assoc, ← mul_assoc (1 - q), hq.one_sub_mul_self, zero_mul, mul_zero]
-  rw [hp.star_intertwiner hq, intertwiner_def, intertwiner_def, add_mul, mul_add, mul_add, hpq,
-    hpq₁, hc₁, hc₂, add_zero, zero_add, h₁, h₂]
-  noncomm_ring
+  rw [hp.star_intertwiner hq]
+  exact hp.isIdempotentElem.intertwiner_swap_mul_intertwiner hq.isIdempotentElem
 
 /-- For the intertwiner `z = q * p + (1 - q) * (1 - p)`, `z * star z = 1 - (p - q) ^ 2`. -/
 theorem intertwiner_mul_star_intertwiner (hp : IsStarProjection p) (hq : IsStarProjection q) :

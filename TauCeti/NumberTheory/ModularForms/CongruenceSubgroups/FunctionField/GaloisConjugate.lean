@@ -11,12 +11,11 @@ public import TauCeti.NumberTheory.ModularForms.DiamondOperators
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Diagonal.Basic
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Holomorphic
-import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Invariant
+import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Meromorphic
 import TauCeti.NumberTheory.ModularForms.DedekindEta.Basic
 import TauCeti.NumberTheory.ModularForms.DedekindEta.Galois
 import TauCeti.NumberTheory.ModularForms.LevelOne.QExpansion
 import TauCeti.NumberTheory.ModularForms.CuspComplementDescent
-import TauCeti.NumberTheory.ModularForms.QExpansion.Order
 import TauCeti.FieldTheory.IsAlgClosed.Automorphism
 import Mathlib.FieldTheory.AlgebraicClosure
 import Mathlib.RingTheory.RootsOfUnity.Minpoly
@@ -129,7 +128,7 @@ on `Γ(N)`, the quotient `f / η ^ (2 k)` has weight zero and is invariant under
 exponential growth at every cusp. -/
 private def divEtaZPow (hf : IsWeakForm (Gamma N) k f) :
     MeromorphicFunction ((Gamma (12 * N)).map sl2zToPSL2R).CompactifiedQuotient :=
-  meromorphicFunctionOfGammaInvariant (fun τ ↦ f τ / η τ ^ (2 * k))
+  (Gamma (12 * N)).meromorphicFunctionOfInvariant (fun τ ↦ f τ / η τ ^ (2 * k))
     (mdifferentiable_div_eta_zpow hf.mdifferentiable)
     (fun γ hγ τ ↦ by
       rw [ModularForm.div_eta_smul_zpow_two_mul,
@@ -140,7 +139,7 @@ private def divEtaZPow (hf : IsWeakForm (Gamma N) k f) :
 
 private theorem divEtaZPow_ofQuotient_mk (hf : IsWeakForm (Gamma N) k f) (τ : ℍ) :
     divEtaZPow k hf (ofQuotient (Quotient.mk _ τ)) = ((f τ / η τ ^ (2 * k) : ℂ) : OnePoint ℂ) :=
-  meromorphicFunctionOfGammaInvariant_ofQuotient_mk _ _ _ τ
+  Subgroup.meromorphicFunctionOfInvariant_ofQuotient_mk _ _ _ _ τ
 
 /-- **Fractional linear maps on `f / η ^ (2 k)`.** Composing `f / η ^ (2 k)` with `γ ∈ SL(2, ℤ)`
 gives `ε(γ) ^ (-2 k)` times the quotient `(f ∣[k] γ) / η ^ (2 k)`. -/
@@ -646,12 +645,12 @@ theorem qExpansion_slash_coeff_mem (f : ModularForm Γ k)
     simp only [SlashAction.slash_one] at h
     rw [h]
     ext i
-    simpa only [PowerSeries.coeff_map, RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv,
+    simpa only [PowerSeries.coeff_map, RingHom.coe_coe, AlgEquiv.coe_toRingEquiv,
       coe_restrict] using hfix (hf i)
   have h := congrArg (fun F : PowerSeries ℂ ↦ F.coeff n)
     (hg γ γ (by simp only [Units.val_one, Matrix.diagonal_vec2, ← Matrix.one_fin_two,
       mul_one, one_mul]))
-  simpa only [hgf, coe_restrict, PowerSeries.coeff_map, RingEquiv.coe_toRingHom,
+  simpa only [hgf, coe_restrict, PowerSeries.coeff_map, RingHom.coe_coe,
     AlgEquiv.coe_toRingEquiv] using h.symm
 
 /-- Algebraicity of the expansion at `∞` of a form on a group containing `Γ(N)` implies
@@ -747,15 +746,6 @@ variable {N : ℕ} {k : ℤ}
 
 variable [NeZero N]
 
-/-- For a cusp form on `Γ₁(N)`, the `q`-expansion at period `N` is the expansion at period `1`
-in the variable `q ^ N`. -/
-private theorem qExpansion_natCast_eq_expand (f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k) :
-    qExpansion N f = PowerSeries.expand N (NeZero.ne N) (qExpansion 1 f) := by
-  have h := TauCeti.qExpansion_nat_mul one_ne_zero (NeZero.pos N)
-    (SlashInvariantFormClass.periodic_comp_ofComplex f (one_mem_strictPeriods_Gamma1_map N))
-    (ModularFormClass.analyticAt_cuspFunction_zero f one_pos (one_mem_strictPeriods_Gamma1_map N))
-  rwa [mul_one] at h
-
 /-- **Galois conjugates of cusp forms on `Γ₁(N)`, with the diamond operators.** For a cusp form
 `f` of weight `k` on `Γ₁(N)` and an automorphism `σ` of `ℂ`, which need not be continuous, there
 is a cusp form `g` of weight `k` on `Γ₁(N)` such that for every unit `e` modulo `N` the
@@ -804,7 +794,10 @@ theorem exists_qExpansion_diamondOpCusp_eq_map (f : CuspForm ((Gamma1 N).map (ma
       PowerSeries.map (σ : ℂ →+* ℂ) (qExpansion N (diamondOpCusp k e f)) := by
     rw [coe_diamondOpCusp k e γ hγ, coe_diamondOpCusp k e γ' hγ', coe_ofSlashInvariant, ← hF]
     exact hG γ γ' h
-  rw [qExpansion_natCast_eq_expand, qExpansion_natCast_eq_expand, PowerSeries.map_expand] at hexp
+  have hper := one_mem_strictPeriods_Gamma1_map N
+  rw [ModularFormClass.qExpansion_natCast_eq_expand (m := N) (diamondOpCusp k e g) hper,
+    ModularFormClass.qExpansion_natCast_eq_expand (m := N) (diamondOpCusp k e f) hper,
+    PowerSeries.map_expand] at hexp
   ext n
   simpa only [PowerSeries.coeff_expand_mul] using congrArg (PowerSeries.coeff (N * n)) hexp
 

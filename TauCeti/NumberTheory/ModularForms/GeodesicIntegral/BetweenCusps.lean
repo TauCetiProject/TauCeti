@@ -55,11 +55,18 @@ cusp form transforms under `SL(2, ℤ)` up to periods.
 * `TauCeti.cuspIntegral_same`, `TauCeti.cuspIntegral_symm`: `∫_a^a = 0` and `∫_b^a = -∫_a^b`.
 * `TauCeti.cuspIntegral_slash`: the substitution `z ↦ γ • z`,
   `∫_a^b (F ∣[2] γ)(z) dz = ∫_{γ • a}^{γ • b} F(z) dz`.
+* `TauCeti.cuspIntegral_slash_of_det_neg`: the substitution `z ↦ D • z` for `det D < 0`,
+  `∫_a^b (F ∣[2] D)(z) dz = -conj (∫_{D • a}^{D • b} F(z) dz)`; for the reflection
+  `J = diag(-1, 1)`, `τ ↦ -conj τ`, the cusps `J • a`, `J • b` are `-a`, `-b`.
 * `TauCeti.cuspIntegral_zero`, `TauCeti.cuspIntegral_smul`: the integral of `0` vanishes, and the
   integral is homogeneous under scalar multiplication of the integrand.
 * `TauCeti.cuspIntegral_add`, `TauCeti.cuspIntegral_sum`: additivity in the integrand, for
   integrands that are integrable along the geodesic.
 * `TauCeti.cuspIntegral_add_adjacent`: additivity, `∫_a^b + ∫_b^c = ∫_a^c`.
+* `TauCeti.integrableOn_resToImagAxis_Ici_of_integrableOn_ray`: integrability along the vertical
+  ray from `i` is integrability along the imaginary axis near `i∞`.
+* `TauCeti.hasDerivAt_integral_Ioi_ofComplex_add_mul_I`: the integral `τ ↦ ∫_τ^{i∞} F(z) dz`
+  along the vertical ray from `τ` is a primitive of `-F`.
 * `TauCeti.integral_Ioi_slash_eq_add_cuspIntegral`: the substitution `z ↦ g • z` in an integral
   from a point of `ℍ` to `i∞`,
   `∫_τ^{i∞} (F ∣[2] g)(z) dz = ∫_{g • τ}^{i∞} F(z) dz + ∫_{i∞}^{g • ∞} F(z) dz`.
@@ -369,6 +376,32 @@ theorem cuspIntegral_slash (F : ℍ → ℂ) {γ : GL (Fin 2) ℚ}
   rw [← mul_smul, ← mul_smul, cuspIntegral_smul_zero_smul_infty _ hg,
     cuspIntegral_smul_zero_smul_infty _ hγg, geodesicIntegral_mul]
 
+/-- **The substitution `z ↦ D • z` for a matrix of negative determinant**: for `D ∈ GL(2, ℚ)` with
+`det D < 0` and all cusps `a`, `b`,
+`∫_a^b (F ∣[2] D)(z) dz = -conj (∫_{D • a}^{D • b} F(z) dz)`.
+For the reflection `J = diag(-1, 1)` (`TauCeti.UpperHalfPlane.ratJ`), which acts on `ℍ` by
+`z ↦ w = -conj z` and on the cusps by `x ↦ -x`, the geodesic from `a` to `b` is carried to the
+geodesic from `J • a` to `J • b`, run through in the same order. The slash
+`(F ∣[2] J)(z) = conj (F (-conj z))` conjugates the integrand, and the minus sign comes from
+`dw = -conj (dz)`. A general `D` is `(D J) J` with `0 < det (D J)`, which reduces it to `J` and
+`TauCeti.cuspIntegral_slash`. No integrability is needed: both sides vanish together. -/
+theorem cuspIntegral_slash_of_det_neg (F : ℍ → ℂ) {D : GL (Fin 2) ℚ}
+    (hD : (D : Matrix (Fin 2) (Fin 2) ℚ).det < 0) (a b : OnePoint ℚ) :
+    cuspIntegral (F ∣[(2 : ℤ)] D) a b = -conj (cuspIntegral F (D • a) (D • b)) := by
+  rcases eq_or_ne a b with rfl | hab
+  · simp
+  obtain ⟨g, hg, rfl, rfl⟩ := OnePoint.exists_smul_zero_infty_eq hab
+  replace hg : 0 < (g : Matrix (Fin 2) (Fin 2) ℚ).det := hg ▸ one_pos
+  -- `D g J` has positive determinant and the cusps of `D g`, and `D g = (D g J) J`
+  have hdet : 0 < ((D * g * UpperHalfPlane.ratJ : GL (Fin 2) ℚ) :
+      Matrix (Fin 2) (Fin 2) ℚ).det := by
+    simpa [Matrix.det_mul] using mul_neg_of_neg_of_pos hD hg
+  have hDg : D * g = D * g * UpperHalfPlane.ratJ * UpperHalfPlane.ratJ := by
+    rw [mul_assoc (D * g), UpperHalfPlane.ratJ_mul_ratJ, mul_one]
+  rw [cuspIntegral_smul_zero_smul_infty _ hg, ← geodesicIntegral_mul, hDg,
+    geodesicIntegral_mul_ratJ, ← cuspIntegral_smul_zero_smul_infty _ hdet]
+  simp [mul_smul]
+
 /-- The integral between cusps is homogeneous under scalar multiplication of the integrand:
 `∫_a^b c F(z) dz = c ∫_a^b F(z) dz`. Additivity in the integrand needs integrability, and holds
 under the hypotheses of `TauCeti.cuspIntegral_add`. -/
@@ -397,24 +430,14 @@ private lemma exists_pos_det (g : GL (Fin 2) ℚ) :
         IntegrableOn (resToImagAxis (F ∣[(2 : ℤ)] g')) (Ioi 0) := by
   by_cases hg : 0 < (g : Matrix (Fin 2) (Fin 2) ℚ).det
   · exact ⟨g, hg, rfl, rfl, fun _ h ↦ h⟩
-  let D : GL (Fin 2) ℚ := .mkOfDetNeZero !![-1, 0; 0, 1] (by simp)
-  have hD : (D : Matrix (Fin 2) (Fin 2) ℚ) = !![-1, 0; 0, 1] := rfl
-  have hD0 : D • ((0 : ℚ) : OnePoint ℚ) = ((0 : ℚ) : OnePoint ℚ) := by
-    rw [OnePoint.smul_some_eq_ite]
-    simp [hD]
-  have hDinf : D • (∞ : OnePoint ℚ) = ∞ := by
-    rw [OnePoint.smul_infty_eq_self_iff]
-    simp [hD]
-  refine ⟨g * D, ?_, by rw [mul_smul, hD0], by rw [mul_smul, hDinf], fun F hF ↦ ?_⟩
+  refine ⟨g * UpperHalfPlane.ratJ, ?_, by simp [mul_smul], by simp [mul_smul], fun F hF ↦ ?_⟩
   · have hne : (g : Matrix (Fin 2) (Fin 2) ℚ).det ≠ 0 := by
       simpa using g.det.ne_zero
-    rw [Units.val_mul, Matrix.det_mul, hD]
-    simp only [det_fin_two_of, mul_one, mul_zero, sub_zero, mul_neg, Left.neg_pos_iff]
-    exact lt_of_le_of_ne (not_lt.mp hg) hne
-  · have h : resToImagAxis (F ∣[(2 : ℤ)] (g * D)) =
+    simpa [Matrix.det_mul] using lt_of_le_of_ne (not_lt.mp hg) hne
+  · have h : resToImagAxis (F ∣[(2 : ℤ)] (g * UpperHalfPlane.ratJ)) =
         fun t ↦ conj (resToImagAxis (F ∣[(2 : ℤ)] g) t) := by
       funext t
-      rw [SlashAction.slash_mul, resToImagAxis_slash_of_map_eq_J _ _ hD]
+      rw [SlashAction.slash_mul, UpperHalfPlane.slash_ratJ, resToImagAxis_slash_J]
     rw [h]
     exact (Complex.conjCLE.integrable_comp_iff).2 hF
 
@@ -522,6 +545,41 @@ private theorem integral_Ioi_eq_sub {Ψ : ℂ → ℂ} {G : ℍ → ℂ}
     (fun t ht ↦ by simpa [mul_comm I] using hasDerivAt_line hΨ τ I (hpos t ht))
     (hray.mul_const I) hlim
   simpa using h
+
+/-- Integrability of `F` along the vertical ray from `i` is integrability along the imaginary axis
+near `i∞`: both are integrals of `t ↦ F(i t)` over `t > 1`. -/
+theorem integrableOn_resToImagAxis_Ici_of_integrableOn_ray {F : ℍ → ℂ}
+    (h : IntegrableOn (fun t : ℝ ↦ F (ofComplex (UpperHalfPlane.I + t * I))) (Ioi 0)) :
+    IntegrableOn (resToImagAxis F) (Ici 1) := by
+  have hpre := (measurePreserving_add_right volume (1 : ℝ)).integrableOn_comp_preimage
+    (measurableEmbedding_addRight 1) (f := resToImagAxis F) (s := Ioi 1)
+  rw [preimage_add_const_Ioi, sub_self] at hpre
+  rw [integrableOn_Ici_iff_integrableOn_Ioi (hb := eNorm_ne_top), ← hpre]
+  refine h.congr_fun (fun t ht ↦ ?_) measurableSet_Ioi
+  have ht' : (0 : ℝ) < t + 1 := by linarith [ht.out]
+  rw [Function.comp_apply, resToImagAxis_of_pos _ ht']
+  dsimp only
+  congr 1
+  rw [ofComplex_apply_of_im_pos (by simpa [add_comm] using ht')]
+  ext
+  simp only [coe_I]
+  push_cast
+  ring
+
+/-- **The integral to `i∞` is a primitive of `-F`.** Let `F` be holomorphic on `ℍ`, integrable along
+every vertical ray, and tending to `0` at `i∞` uniformly on vertical strips. Then
+`τ ↦ ∫_τ^{i∞} F(z) dz`, along the vertical ray from `τ`, has complex derivative `-F(τ)`: it is the
+limit of a primitive of `F` at `i∞` minus its value at `τ`. -/
+theorem hasDerivAt_integral_Ioi_ofComplex_add_mul_I {F : ℍ → ℂ} (hF : MDiff F)
+    (hdecay : ∀ a b : ℝ, Tendsto F (atImInfty ⊓ 𝓟 {τ | τ.re ∈ Icc a b}) (𝓝 0))
+    (hray : ∀ τ : ℍ, IntegrableOn (fun t : ℝ ↦ F (ofComplex (τ + t * I))) (Ioi 0)) (τ : ℍ) :
+    HasDerivAt (fun z : ℂ ↦ ∫ t in Ioi (0 : ℝ), F (ofComplex (z + t * I)) * I) (-F τ) τ := by
+  obtain ⟨Φ, hΦ⟩ := exists_primitive hF
+  have hL := tendsto_limUnder_I_mul hΦ
+    (integrableOn_resToImagAxis_Ici_of_integrableOn_ray (hray UpperHalfPlane.I))
+  refine ((hΦ τ).const_sub (limUnder atTop fun t : ℝ ↦ Φ (I * t))).congr_of_eventuallyEq ?_
+  filter_upwards [isOpen_upperHalfPlaneSet.mem_nhds τ.coe_im_pos] with z hz
+  exact integral_Ioi_eq_sub hΦ hF.continuous hdecay hL ⟨z, hz⟩ (hray ⟨z, hz⟩)
 
 /-- **The substitution `z ↦ g • z` in an integral from a point of `ℍ` to `i∞`.** For `g` a
 rational matrix of positive determinant and `τ ∈ ℍ`,

@@ -143,7 +143,7 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimension
 
 omit [Fact (0 < T)] in
 /-- The loop `S - δ J₀` read on the real line is the field `S_t - δ J₀` of the propagators. -/
-private theorem coe_sub_smul_const_I (δ : ℝ) :
+theorem coe_sub_smul_const_I (δ : ℝ) :
     (fun t : ℝ ↦ (S - δ • ContinuousMap.const (AddCircle T) (I • ContinuousLinearMap.id ℝ F) :
         C(AddCircle T, F →L[ℝ] F)) t) =
       fun r : ℝ ↦ S r - δ •

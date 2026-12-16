@@ -48,7 +48,12 @@ of the blocks of `B` and `C` via `Matrix.toBlocks₁₁_mul`, `Matrix.toBlocks�
 vanishing lower-left block, the upper-left block of the product is the product of the upper-left
 blocks (`Matrix.toBlocks₁₁_mul_of_toBlocks₂₁_eq_zero`). The blocks of the identity matrix are
 the identity and zero (`Matrix.toBlocks₁₁_one` and its companions), and taking a block commutes with
-entrywise maps (`Matrix.toBlocks₁₁_map` and its companions).
+entrywise maps (`Matrix.toBlocks₁₁_map` and its companions). If `A U = B` and `L A = C`, then
+`fromBlocks A B C D` is a lower unitriangular matrix times `fromBlocks A 0 0 (D - C U)` times an
+upper unitriangular matrix (`Matrix.fromBlocks_eq_mul_fromBlocks_zero_mul`). If only `A U = B`,
+then `fromBlocks A B C D` is `fromBlocks A 0 C (D - C U)` times an upper unitriangular matrix
+(`Matrix.fromBlocks_eq_fromBlocks_zero₁₂_mul`). If moreover `A` is symmetric and `C = Bᵀ`, the
+factorization is a congruence (`Matrix.fromBlocks_eq_mul_mul_transpose`).
 
 For an upper two-block matrix, the diagonal blocks of its powers are the powers of the diagonal
 blocks. Its off-diagonal block is the finite convolution of the powers of the two diagonal
@@ -62,6 +67,7 @@ them.
 ## Main definitions
 
 * `Matrix.blockDiagonal'AlgHom`: `Matrix.blockDiagonal'` bundled as an `R`-algebra homomorphism.
+* `Matrix.blockDiagonal'LinearMap`: `Matrix.blockDiagonal'` bundled as an `R`-linear map.
 * `Matrix.fromBlocksOne`: the `(q + M) × (q + n)` block-diagonal matrix `diag(1_q, y)` (adapted from
   `New.blockArray` in `src/Lib/GLn/SchurModule/LeadingRows.lean` of `grh-lean`,
   https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC,
@@ -70,7 +76,16 @@ them.
 ## Main results
 
 * `Matrix.fromBlocksOne_def`: defining equation of `Matrix.fromBlocksOne` via `Matrix.reindex`.
+* `Matrix.reindex_finSumFinEquiv_symm_eq_fromBlocks_fin_one`: a `2 × 2` matrix, read on
+  `Fin 1 ⊕ Fin 1`, is the block matrix of its four entries.
 * `Matrix.blockDiagonal'AlgHom_apply`: evaluation of `Matrix.blockDiagonal'AlgHom`.
+* `Matrix.blockDiagonal'_pi_single_single`: a matrix unit in one block is a matrix unit of the
+  block-diagonal matrix.
+* `Matrix.diagonal_mem_span_range_blockDiagonal'`: if a family of block tuples spans, every
+  diagonal matrix lies in the span of the corresponding block-diagonal matrices (adapted from
+  `New.diagonal_mem_span_range_blockDiagonal` in `src/Lib/GaloisRep/Main/CuspidalTypes.lean` of
+  `grh-lean`, https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC,
+  revision `72fead1`).
 * `Matrix.sum_smul_fromBlocks_zero₁₂_zero₂₁`: a block-diagonal matrix acts separately on the two
   parts of a family of vectors.
 * `Matrix.toBlocks₁₁_mul`, `Matrix.toBlocks₁₂_mul`, `Matrix.toBlocks₂₁_mul`,
@@ -96,8 +111,18 @@ them.
   matrix of the direct sums of their blocks.
 * `Matrix.diagonal_comp_sumElim`: the diagonal matrix of concatenated entries is block diagonal.
 * `Matrix.fromBlocks_mul_sub_mul`: the four blocks of a difference of products.
+* `Matrix.fromBlocks_eq_fromBlocks_zero₁₂_mul`, `Matrix.fromBlocks_eq_mul_fromBlocks_zero_mul`
+  and `Matrix.fromBlocks_eq_mul_mul_transpose`: elimination through a generalized Schur
+  complement.
 * `Matrix.toCols₁_eq_fromRows_iff`, `Matrix.toCols₂_eq_fromRows_iff`: a block of columns is given
   by its two blocks.
+* `Matrix.toCols₁_toRows₂`, `Matrix.toRows₂_toCols₁` and their six companions: a block of rows
+  followed by a block of columns, in either order, is one of the four blocks.
+* `Matrix.toBlocks₁₁_transpose`, `Matrix.toBlocks₁₂_transpose`, `Matrix.toBlocks₂₁_transpose`,
+  `Matrix.toBlocks₂₂_transpose`: the blocks of a transpose are the transposed blocks, with the
+  off-diagonal blocks swapped.
+* `Matrix.transpose_toBlocks₁₁_of_transpose_eq_neg`: the leading block of a skew-symmetric block
+  matrix is skew-symmetric.
 * `IsIdempotentElem.fromBlocks_zero₁₂_zero₂₁` and `IsStarProjection.fromBlocks_zero₁₂_zero₂₁`:
   the direct sum of idempotent matrices is idempotent, and that of star projections is a star
   projection. Conversely, by `Matrix.isIdempotentElem_fromBlocks_zero₁₂_zero₂₁_iff` and
@@ -451,6 +476,46 @@ public theorem blockDiagonal'AlgHom_apply {o : Type*} {m' : o → Type*} {R α :
     blockDiagonal'AlgHom m' R α M = blockDiagonal' M :=
   (rfl)
 
+/-- `Matrix.blockDiagonal'` bundled as an `R`-linear map. No finiteness is needed. -/
+public def blockDiagonal'LinearMap {o : Type*} (m' n' : o → Type*) (R α : Type*) [DecidableEq o]
+    [Semiring R] [AddCommMonoid α] [Module R α] :
+    (∀ i, Matrix (m' i) (n' i) α) →ₗ[R] Matrix (Σ i, m' i) (Σ i, n' i) α :=
+  { blockDiagonal'AddMonoidHom m' n' α with
+    map_smul' := blockDiagonal'_smul }
+
+/-- Applying `Matrix.blockDiagonal'LinearMap` yields `Matrix.blockDiagonal'`. -/
+@[simp]
+public theorem blockDiagonal'LinearMap_apply {o : Type*} {m' n' : o → Type*} {R α : Type*}
+    [DecidableEq o] [Semiring R] [AddCommMonoid α] [Module R α] (M : ∀ i, Matrix (m' i) (n' i) α) :
+    blockDiagonal'LinearMap m' n' R α M = blockDiagonal' M :=
+  (rfl)
+
+/-- A matrix unit placed in the block `i` is a matrix unit of the block-diagonal matrix. -/
+@[simp]
+public theorem blockDiagonal'_pi_single_single {o : Type*} [DecidableEq o] {m' n' : o → Type*}
+    [∀ i, DecidableEq (m' i)] [∀ i, DecidableEq (n' i)] {α : Type*} [Zero α] (i : o) (a : m' i)
+    (b : n' i) (c : α) :
+    blockDiagonal' (Pi.single i (single a b c)) = single ⟨i, a⟩ ⟨i, b⟩ c := by
+  ext ⟨j, x⟩ ⟨k, y⟩
+  rcases eq_or_ne j i with rfl | hj
+  · rcases eq_or_ne j k with rfl | hk
+    · simp [single_apply]
+    · simp [blockDiagonal'_apply_ne _ _ _ hk, hk]
+  · simp [blockDiagonal'_apply, hj, Ne.symm hj]
+
+/-- **Diagonal matrices in the span of a block-diagonal family.** If a family
+`s : M → Π i, M_{d i}(K)` spans `Π i, M_{d i}(K)`, then every diagonal matrix lies in the span of
+the block-diagonal matrices `blockDiagonal' (s g)`: `blockDiagonal'` is linear, and it sends the
+family of diagonal blocks of `diagonal v` to `diagonal v`. -/
+public theorem diagonal_mem_span_range_blockDiagonal' {K M o : Type*} [CommSemiring K]
+    [DecidableEq o] {d : o → Type*} [∀ i, DecidableEq (d i)] {s : M → Π i, Matrix (d i) (d i) K}
+    (hs : Submodule.span K (Set.range s) = ⊤) (v : (Σ i, d i) → K) :
+    diagonal v ∈ Submodule.span K (Set.range fun g ↦ blockDiagonal' (s g)) := by
+  have h := Submodule.apply_mem_span_image_of_mem_span (blockDiagonal'LinearMap d d K K)
+    (hs ▸ Submodule.mem_top (x := fun i ↦ diagonal fun x ↦ v ⟨i, x⟩))
+  rw [← Set.range_comp] at h
+  simpa [Function.comp_def] using h
+
 /-- The corner embedding `y ↦ fromBlocks y 0 0 0` of `Matrix l l α` into
 `Matrix (l ⊕ m) (l ⊕ m) α`, as a non-unital `⋆`-algebra homomorphism. -/
 public def fromBlocks₁₁NonUnitalStarAlgHom (R α l m : Type*) [Fintype l] [Fintype m]
@@ -690,6 +755,66 @@ public theorem toCols₂_eq_fromRows_iff {M : Matrix (m ⊕ n) (l ⊕ p) α} {B 
   have hM : M.toCols₂ = fromRows M.toBlocks₁₂ M.toBlocks₂₂ := by ext (i | i) j <;> rfl
   rw [hM, fromRows_ext_iff]
 
+section RowsCols
+
+variable (M : Matrix (m ⊕ n) (l ⊕ p) α)
+
+/-! A block of rows followed by a block of columns, in either order, is a block. -/
+
+@[simp]
+public theorem toCols₁_toRows₁ : M.toRows₁.toCols₁ = M.toBlocks₁₁ := rfl
+
+@[simp]
+public theorem toCols₂_toRows₁ : M.toRows₁.toCols₂ = M.toBlocks₁₂ := rfl
+
+@[simp]
+public theorem toCols₁_toRows₂ : M.toRows₂.toCols₁ = M.toBlocks₂₁ := rfl
+
+@[simp]
+public theorem toCols₂_toRows₂ : M.toRows₂.toCols₂ = M.toBlocks₂₂ := rfl
+
+@[simp]
+public theorem toRows₁_toCols₁ : M.toCols₁.toRows₁ = M.toBlocks₁₁ := rfl
+
+@[simp]
+public theorem toRows₂_toCols₁ : M.toCols₁.toRows₂ = M.toBlocks₂₁ := rfl
+
+@[simp]
+public theorem toRows₁_toCols₂ : M.toCols₂.toRows₁ = M.toBlocks₁₂ := rfl
+
+@[simp]
+public theorem toRows₂_toCols₂ : M.toCols₂.toRows₂ = M.toBlocks₂₂ := rfl
+
+end RowsCols
+
+section ToBlocksTranspose
+
+variable (M : Matrix (m ⊕ n) (l ⊕ p) α)
+
+/-! The blocks of a transpose are the transposes of the blocks, with the off-diagonal blocks
+swapped. -/
+
+@[simp]
+public theorem toBlocks₁₁_transpose : Mᵀ.toBlocks₁₁ = M.toBlocks₁₁ᵀ := rfl
+
+@[simp]
+public theorem toBlocks₁₂_transpose : Mᵀ.toBlocks₁₂ = M.toBlocks₂₁ᵀ := rfl
+
+@[simp]
+public theorem toBlocks₂₁_transpose : Mᵀ.toBlocks₂₁ = M.toBlocks₁₂ᵀ := rfl
+
+@[simp]
+public theorem toBlocks₂₂_transpose : Mᵀ.toBlocks₂₂ = M.toBlocks₂₂ᵀ := rfl
+
+end ToBlocksTranspose
+
+/-- The leading block of a skew-symmetric block matrix is skew-symmetric. -/
+public theorem transpose_toBlocks₁₁_of_transpose_eq_neg {ι κ R : Type*} [Neg R]
+    {x : Matrix (ι ⊕ κ) (ι ⊕ κ) R} (hx : xᵀ = -x) : x.toBlocks₁₁ᵀ = -x.toBlocks₁₁ := by
+  rw [← toBlocks₁₁_transpose, hx]
+  ext i j
+  simp [toBlocks₁₁]
+
 section FromBlocksOne
 
 variable {R : Type*} [Zero R] [One R] {q M n : ℕ}
@@ -740,5 +865,62 @@ public theorem fromBlocksOne_apply_castAdd (y : Matrix (Fin M) (Fin n) R)
     simp [hne]
 
 end FromBlocksOne
+
+/-- A matrix on `Fin (1 + 1)`, read on `Fin 1 ⊕ Fin 1` through `finSumFinEquiv`, is the block
+matrix of its four entries. -/
+public theorem reindex_finSumFinEquiv_symm_eq_fromBlocks_fin_one {α : Type*} [Semiring α]
+    (M : Matrix (Fin (1 + 1)) (Fin (1 + 1)) α) :
+    reindex finSumFinEquiv.symm finSumFinEquiv.symm M =
+      fromBlocks (scalar (Fin 1) (M 0 0)) (scalar (Fin 1) (M 0 1)) (scalar (Fin 1) (M 1 0))
+        (scalar (Fin 1) (M 1 1)) := by
+  ext (i | i) (j | j) <;>
+    simp only [reindex_apply, Equiv.symm_symm, submatrix_apply, finSumFinEquiv_apply_left,
+      finSumFinEquiv_apply_right] <;>
+    simp [Fin.fin_one_eq_zero i, Fin.fin_one_eq_zero j]
+
+section SchurFactorization
+
+section OneSided
+
+variable {m n p q R : Type*} [Fintype p] [Fintype q] [DecidableEq p] [DecidableEq q] [Ring R]
+
+/-- **Right elimination through a generalized Schur complement.** If `A U = B`, then
+`[[A, B], [C, D]]` is `[[A, 0], [C, D - C U]]` times `[[1, U], [0, 1]]`. Only the column indices
+`p` and `q` are finite. -/
+public theorem fromBlocks_eq_fromBlocks_zero₁₂_mul (A : Matrix m p R) {B : Matrix m q R}
+    (C : Matrix n p R) (D : Matrix n q R) {U : Matrix p q R} (hU : A * U = B) :
+    fromBlocks A B C D = fromBlocks A 0 C (D - C * U) * fromBlocks 1 U 0 1 := by
+  subst hU
+  simp [fromBlocks_multiply]
+
+end OneSided
+
+variable {m n p q R : Type*} [Fintype m] [Fintype n] [Fintype p] [Fintype q]
+  [DecidableEq m] [DecidableEq n] [DecidableEq p] [DecidableEq q]
+
+/-- **Factorization through a generalized Schur complement.** If `A U = B` and `L A = C`, then
+`[[A, B], [C, D]]` is the product of `[[1, 0], [L, 1]]`, `[[A, 0], [0, D - C U]]` and
+`[[1, U], [0, 1]]`. For a square invertible `A`, `L = C ⅟A` and `U = ⅟A B` this is Mathlib's
+`Matrix.fromBlocks_eq_of_invertible₁₁`. -/
+public theorem fromBlocks_eq_mul_fromBlocks_zero_mul [Ring R] (A : Matrix m p R)
+    {B : Matrix m q R} {C : Matrix n p R} (D : Matrix n q R) {L : Matrix n m R}
+    {U : Matrix p q R} (hU : A * U = B) (hL : L * A = C) :
+    fromBlocks A B C D =
+      fromBlocks 1 0 L 1 * fromBlocks A 0 0 (D - C * U) * fromBlocks 1 U 0 1 := by
+  rw [fromBlocks_eq_fromBlocks_zero₁₂_mul A C D hU]
+  subst hL
+  simp [fromBlocks_multiply]
+
+/-- If `A` is symmetric and `A U = B`, then `[[A, B], [Bᵀ, D]]` is the congruence
+`P [[A, 0], [0, D - Bᵀ U]] Pᵀ` with `P = [[1, 0], [Uᵀ, 1]]`. -/
+public theorem fromBlocks_eq_mul_mul_transpose [CommRing R] (A : Matrix m m R)
+    {B : Matrix m n R} (D : Matrix n n R) {U : Matrix m n R} (hA : Aᵀ = A) (hU : A * U = B) :
+    fromBlocks A B Bᵀ D =
+      fromBlocks 1 0 Uᵀ 1 * fromBlocks A 0 0 (D - Bᵀ * U) * (fromBlocks 1 0 Uᵀ 1)ᵀ := by
+  have hL : Uᵀ * A = Bᵀ := by rw [← hU, Matrix.transpose_mul, hA]
+  rw [fromBlocks_transpose, transpose_one, transpose_zero, transpose_one, transpose_transpose,
+    ← fromBlocks_eq_mul_fromBlocks_zero_mul A D hU hL]
+
+end SchurFactorization
 
 end Matrix

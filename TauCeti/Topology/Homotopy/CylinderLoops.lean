@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.ContinuousMap.CompactConvergence.Postcomp
 public import TauCeti.Topology.Homotopy.OfPath
+public import TauCeti.Topology.Homotopy.TimeReparam
 
 /-!
 # The free homotopy of loops swept out by a cylinder
@@ -21,6 +22,15 @@ cylinder `u(s, t) = γ(t)` sweeps out the constant homotopy
 Convergence of the loops in `C(I, M)` is uniform convergence after an inducing map `e : M → F`
 into a uniform space (`TauCeti.tendsto_cylinderLoops_of_tendstoUniformly`).
 
+Reading a cylinder through a map `φ` of its longitudinal coordinate, as `(s, t) ↦ u (φ s, t)`,
+reads the free homotopy it sweeps out along the path traced by `s ↦ sigmoid (φ s)`
+(`Path.ofTendstoAtBotAtTop_comp_apply`). So a translated cylinder sweeps out the free homotopy of
+`u` with its time reparametrized
+(`TauCeti.exists_cylinderLoopHomotopy_comp_add_eq_reparamTime`), and cutting `u` at a height `L`
+into its upper half `(s, t) ↦ u (max s L, t)` and its lower half `(s, t) ↦ u (min s L, t)` splits
+that free homotopy, up to a reparametrization of time, into the concatenation of the free homotopies
+of the two halves (`TauCeti.exists_cylinderLoopHomotopy_trans_eq_reparamTime`).
+
 ## Main definitions
 
 * `TauCeti.cylinderLoops`: the loops of a map of the cylinder.
@@ -32,6 +42,10 @@ into a uniform space (`TauCeti.tendsto_cylinderLoops_of_tendstoUniformly`).
 * `TauCeti.tendsto_cylinderLoops_of_tendstoUniformly`: uniform convergence of the loops after an
   inducing map into a uniform space is convergence in `C(I, M)`.
 * `TauCeti.cylinderLoopHomotopy_eq_refl`: a stationary cylinder sweeps out the constant homotopy.
+* `TauCeti.exists_cylinderLoopHomotopy_comp_add_eq_reparamTime`: translating a cylinder
+  reparametrizes the time of its free homotopy.
+* `TauCeti.exists_cylinderLoopHomotopy_trans_eq_reparamTime`: cutting a cylinder at a height
+  splits its free homotopy into those of its two halves, up to a reparametrization of time.
 -/
 
 public section
@@ -117,5 +131,158 @@ theorem cylinderLoopHomotopy_eq_refl {γ : Path a a} (hu : Continuous u)
     HomotopyWith.ofTendstoAtBotAtTop_eq_refl _ _ _ _ _ _ fun s => ContinuousMap.ext (hu_eq s)]
   ext x
   simp
+
+/-! ### Translating and cutting a cylinder -/
+
+/-- The loops of the cylinder `(s, t) ↦ u (φ s, t)` are the loops of `u` at the heights `φ s`. -/
+theorem cylinderLoops_comp_apply {φ : ℝ → ℝ} (hu : Continuous u)
+    (hu' : Continuous fun z : ℝ × ℝ ↦ u (φ z.1, z.2)) (s : ℝ) :
+    cylinderLoops (fun z : ℝ × ℝ ↦ u (φ z.1, z.2)) hu' s = cylinderLoops u hu (φ s) :=
+  (rfl)
+
+/-- **Limits of the loops of a reparametrized cylinder.** If `φ` tends to `l'` along `l` and the
+loops of `u` tend to `γ` along `l'`, the loops of `(s, t) ↦ u (φ s, t)` tend to `γ` along `l`. -/
+theorem tendsto_cylinderLoops_comp {φ : ℝ → ℝ} (hu : Continuous u)
+    (hu' : Continuous fun z : ℝ × ℝ ↦ u (φ z.1, z.2)) {l l' : Filter ℝ} {γ : C(unitInterval, M)}
+    (hφ : Tendsto φ l l') (hγ : Tendsto (cylinderLoops u hu) l' (𝓝 γ)) :
+    Tendsto (cylinderLoops (fun z : ℝ × ℝ ↦ u (φ z.1, z.2)) hu') l (𝓝 γ) :=
+  (hγ.comp hφ).congr fun s ↦ (cylinderLoops_comp_apply hu hu' s).symm
+
+/-- **Limits of the loops of an eventually stationary reparametrized cylinder.** If `φ` is
+eventually equal to `L` along `l`, the loops of `(s, t) ↦ u (φ s, t)` tend along `l` to any loop `γ`
+that is the loop of `u` at the height `L`. -/
+theorem tendsto_cylinderLoops_comp_of_eventually_eq {φ : ℝ → ℝ}
+    (hu' : Continuous fun z : ℝ × ℝ ↦ u (φ z.1, z.2)) {l : Filter ℝ} {L : ℝ}
+    (hφ : ∀ᶠ s in l, φ s = L) {γ : C(unitInterval, M)} (hγ : ∀ t, γ t = u (L, t)) :
+    Tendsto (cylinderLoops (fun z : ℝ × ℝ ↦ u (φ z.1, z.2)) hu') l (𝓝 γ) :=
+  tendsto_const_nhds.congr' <| hφ.mono fun s hs ↦ ContinuousMap.ext fun t ↦ by simp [hs, hγ]
+
+/-- The free homotopy swept out by the cylinder `(s, t) ↦ u (φ s, t)` is the one swept out by `u`,
+read along the path traced by `s ↦ sigmoid (φ s)`; `cylinderLoopHomotopy` runs from `+∞` to `-∞`,
+whence the reversals `unitInterval.symm`. -/
+private theorem cylinderLoopHomotopy_comp_apply {φ : ℝ → ℝ} {a' b' : M} {γ₀' : Path a' a'}
+    {γ₁' : Path b' b'} (hu : Continuous u) (hper : ∀ s, u (s, 0) = u (s, 1))
+    (h₀ : Tendsto (cylinderLoops u hu) atBot (𝓝 γ₀.toContinuousMap))
+    (h₁ : Tendsto (cylinderLoops u hu) atTop (𝓝 γ₁.toContinuousMap))
+    (hu' : Continuous fun z : ℝ × ℝ ↦ u (φ z.1, z.2)) (hper' : ∀ s, u (φ s, 0) = u (φ s, 1))
+    (h₀' : Tendsto (cylinderLoops (fun z : ℝ × ℝ ↦ u (φ z.1, z.2)) hu') atBot
+      (𝓝 γ₀'.toContinuousMap))
+    (h₁' : Tendsto (cylinderLoops (fun z : ℝ × ℝ ↦ u (φ z.1, z.2)) hu') atTop
+      (𝓝 γ₁'.toContinuousMap))
+    {α β : unitInterval} (hρ : Continuous fun s ↦ unitInterval.sigmoid (φ s))
+    (hα : Tendsto (fun s ↦ unitInterval.sigmoid (φ s)) atBot (𝓝 α))
+    (hβ : Tendsto (fun s ↦ unitInterval.sigmoid (φ s)) atTop (𝓝 β))
+    (hα' : Path.ofTendstoAtBotAtTop (cylinderLoops u hu).continuous h₀ h₁ α = γ₀'.toContinuousMap)
+    (hβ' : Path.ofTendstoAtBotAtTop (cylinderLoops u hu).continuous h₀ h₁ β = γ₁'.toContinuousMap)
+    (τ t : unitInterval) :
+    cylinderLoopHomotopy hu' hper' h₀' h₁' (τ, t) =
+      cylinderLoopHomotopy hu hper h₀ h₁
+        (unitInterval.symm (Path.ofTendstoAtBotAtTop hρ hα hβ (unitInterval.symm τ)), t) := by
+  simp only [cylinderLoopHomotopy, HomotopyWith.symm_apply,
+    HomotopyWith.ofTendstoAtBotAtTop_apply, unitInterval.symm_symm]
+  rw [Path.ofTendstoAtBotAtTop_comp_apply (cylinderLoops u hu).continuous h₀ h₁
+    (cylinderLoops _ hu').continuous h₀' h₁' hρ hα hβ (cylinderLoops_comp_apply hu hu') hα' hβ']
+
+/-- **Translating a cylinder reparametrizes the free homotopy it sweeps out.** The free homotopy
+of loops swept out by the translated cylinder `(s, t) ↦ u (s + c, t)` is the one swept out by `u`
+with its time reparametrized by a continuous self-map of the unit interval fixing `0` and `1`. -/
+theorem exists_cylinderLoopHomotopy_comp_add_eq_reparamTime (hu : Continuous u)
+    (hper : ∀ s, u (s, 0) = u (s, 1))
+    (h₀ : Tendsto (cylinderLoops u hu) atBot (𝓝 γ₀.toContinuousMap))
+    (h₁ : Tendsto (cylinderLoops u hu) atTop (𝓝 γ₁.toContinuousMap)) (c : ℝ) :
+    ∃ (r : unitInterval → unitInterval) (hr : Continuous r) (hr₀ : r 0 = 0) (hr₁ : r 1 = 1),
+      cylinderLoopHomotopy (u := fun z : ℝ × ℝ ↦ u (z.1 + c, z.2)) (by fun_prop)
+          (fun s ↦ hper (s + c))
+          (tendsto_cylinderLoops_comp hu _ (tendsto_atBot_add_const_right _ c tendsto_id) h₀)
+          (tendsto_cylinderLoops_comp hu _ (tendsto_atTop_add_const_right _ c tendsto_id) h₁) =
+        (cylinderLoopHomotopy hu hper h₀ h₁).reparamTime r hr hr₀ hr₁ := by
+  have hu' : Continuous fun z : ℝ × ℝ ↦ u (z.1 + c, z.2) := by fun_prop
+  -- the path `ρ` traced by `s ↦ sigmoid (s + c)` runs from `0` to `1`
+  have hρ : Continuous fun s ↦ unitInterval.sigmoid (s + c) := by fun_prop
+  have hα : Tendsto (fun s ↦ unitInterval.sigmoid (s + c)) atBot (𝓝 0) :=
+    unitInterval.tendsto_sigmoid_atBot.comp (tendsto_atBot_add_const_right _ c tendsto_id)
+  have hβ : Tendsto (fun s ↦ unitInterval.sigmoid (s + c)) atTop (𝓝 1) :=
+    unitInterval.tendsto_sigmoid_atTop.comp (tendsto_atTop_add_const_right _ c tendsto_id)
+  let ρ := (Path.ofTendstoAtBotAtTop hρ hα hβ).symm.map unitInterval.continuous_symm
+  refine ⟨ρ, ρ.continuous, by simp [ρ], by simp [ρ], ?_⟩
+  ext ⟨τ, t⟩
+  rw [HomotopyWith.reparamTime_apply, cylinderLoopHomotopy_comp_apply hu hper h₀ h₁ hu'
+    (fun s ↦ hper (s + c))
+    (tendsto_cylinderLoops_comp hu hu' (tendsto_atBot_add_const_right _ c tendsto_id) h₀)
+    (tendsto_cylinderLoops_comp hu hu' (tendsto_atTop_add_const_right _ c tendsto_id) h₁)
+    hρ hα hβ (by simp) (by simp)]
+  simp [ρ]
+
+/-- **Cutting a cylinder at a height splits the free homotopy it sweeps out.** Cut the cylinder `u`
+at the height `L`, whose loop is `γ`: the upper half `(s, t) ↦ u (max s L, t)` sweeps out a free
+homotopy of loops from `γ₁` to `γ`, and the lower half `(s, t) ↦ u (min s L, t)` one from `γ` to
+`γ₀`. Their concatenation is the free homotopy swept out by `u`, with its time reparametrized by a
+continuous self-map of the unit interval fixing `0` and `1`. -/
+theorem exists_cylinderLoopHomotopy_trans_eq_reparamTime (hu : Continuous u)
+    (hper : ∀ s, u (s, 0) = u (s, 1))
+    (h₀ : Tendsto (cylinderLoops u hu) atBot (𝓝 γ₀.toContinuousMap))
+    (h₁ : Tendsto (cylinderLoops u hu) atTop (𝓝 γ₁.toContinuousMap)) (L : ℝ) {z : M}
+    {γ : Path z z} (hγ : ∀ t : unitInterval, γ t = u (L, t)) :
+    ∃ (r : unitInterval → unitInterval) (hr : Continuous r) (hr₀ : r 0 = 0) (hr₁ : r 1 = 1),
+      (cylinderLoopHomotopy (u := fun w : ℝ × ℝ ↦ u (max w.1 L, w.2)) (by fun_prop)
+          (fun s ↦ hper (max s L))
+          (tendsto_cylinderLoops_comp_of_eventually_eq _
+            ((eventually_le_atBot L).mono fun _ ↦ max_eq_right) hγ)
+          (tendsto_cylinderLoops_comp hu _
+            (tendsto_atTop_mono (fun s ↦ le_max_left s L) tendsto_id) h₁)).trans
+        (cylinderLoopHomotopy (u := fun w : ℝ × ℝ ↦ u (min w.1 L, w.2)) (by fun_prop)
+          (fun s ↦ hper (min s L))
+          (tendsto_cylinderLoops_comp hu _
+            (tendsto_atBot_mono (fun s ↦ min_le_left s L) tendsto_id) h₀)
+          (tendsto_cylinderLoops_comp_of_eventually_eq _
+            ((eventually_ge_atTop L).mono fun _ ↦ min_eq_right) hγ)) =
+        (cylinderLoopHomotopy hu hper h₀ h₁).reparamTime r hr hr₀ hr₁ := by
+  have huMax : Continuous fun w : ℝ × ℝ ↦ u (max w.1 L, w.2) := by fun_prop
+  have huMin : Continuous fun w : ℝ × ℝ ↦ u (min w.1 L, w.2) := by fun_prop
+  -- the loop of `u` at the height `L`, at the time `sigmoid L` of the path its loops trace
+  have hL : Path.ofTendstoAtBotAtTop (cylinderLoops u hu).continuous h₀ h₁
+      (unitInterval.sigmoid L) = γ.toContinuousMap := by
+    ext t
+    simp [hγ]
+  -- the paths traced by `s ↦ sigmoid (max s L)` and `s ↦ sigmoid (min s L)`
+  have hρMax : Continuous fun s ↦ unitInterval.sigmoid (max s L) := by fun_prop
+  have hαMax : Tendsto (fun s ↦ unitInterval.sigmoid (max s L)) atBot
+      (𝓝 (unitInterval.sigmoid L)) :=
+    tendsto_const_nhds.congr' (by
+      filter_upwards [eventually_le_atBot L] with s hs
+      rw [max_eq_right hs])
+  have hβMax : Tendsto (fun s ↦ unitInterval.sigmoid (max s L)) atTop (𝓝 1) :=
+    unitInterval.tendsto_sigmoid_atTop.comp
+      (tendsto_atTop_mono (fun s ↦ le_max_left s L) tendsto_id)
+  have hρMin : Continuous fun s ↦ unitInterval.sigmoid (min s L) := by fun_prop
+  have hαMin : Tendsto (fun s ↦ unitInterval.sigmoid (min s L)) atBot (𝓝 0) :=
+    unitInterval.tendsto_sigmoid_atBot.comp
+      (tendsto_atBot_mono (fun s ↦ min_le_left s L) tendsto_id)
+  have hβMin : Tendsto (fun s ↦ unitInterval.sigmoid (min s L)) atTop
+      (𝓝 (unitInterval.sigmoid L)) :=
+    tendsto_const_nhds.congr' (by
+      filter_upwards [eventually_ge_atTop L] with s hs
+      rw [min_eq_right hs])
+  let ρ :=
+    ((Path.ofTendstoAtBotAtTop hρMax hαMax hβMax).symm.map unitInterval.continuous_symm).trans
+      ((Path.ofTendstoAtBotAtTop hρMin hαMin hβMin).symm.map unitInterval.continuous_symm)
+  refine ⟨ρ, ρ.continuous, by simp [ρ], by simp [ρ], ?_⟩
+  ext ⟨τ, t⟩
+  rw [HomotopyWith.trans_apply, HomotopyWith.reparamTime_apply, Path.trans_apply]
+  split_ifs
+  · rw [cylinderLoopHomotopy_comp_apply hu hper h₀ h₁ huMax (fun s ↦ hper (max s L))
+      (tendsto_cylinderLoops_comp_of_eventually_eq huMax
+        ((eventually_le_atBot L).mono fun _ ↦ max_eq_right) hγ)
+      (tendsto_cylinderLoops_comp hu huMax
+        (tendsto_atTop_mono (fun s ↦ le_max_left s L) tendsto_id) h₁)
+      hρMax hαMax hβMax hL (by simp)]
+    simp
+  · rw [cylinderLoopHomotopy_comp_apply hu hper h₀ h₁ huMin (fun s ↦ hper (min s L))
+      (tendsto_cylinderLoops_comp hu huMin
+        (tendsto_atBot_mono (fun s ↦ min_le_left s L) tendsto_id) h₀)
+      (tendsto_cylinderLoops_comp_of_eventually_eq huMin
+        ((eventually_ge_atTop L).mono fun _ ↦ min_eq_right) hγ)
+      hρMin hαMin hβMin (by simp) hL]
+    simp
 
 end TauCeti

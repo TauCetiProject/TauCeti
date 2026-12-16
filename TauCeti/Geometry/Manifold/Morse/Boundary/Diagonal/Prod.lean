@@ -87,9 +87,9 @@ a leaf of the other produces the signs `(-1) ^ ind r₁` and `(-1) ^ ind q₂`, 
 `ind p₁ = ind q₁ + ind r₁` on the support of `Δ₁`. So if the diagonals of the factors are chain maps
 over a commutative ring, so is the diagonal of the product
 (`TauCeti.IsAdaptedPseudoGradient.signedMorseDiagonalMap_comp_signedMorseBoundary_prod`), and the
-integral Morse cup product of the product data satisfies the Leibniz rule; once the three integral
-Morse boundaries of the product also square to zero, it descends to Morse cohomology. On the
-two-torus this reduces the Leibniz rule to that of the circle.
+integral Morse cup product of the product data satisfies the Leibniz rule; for Morse–Smale product
+pseudo-gradients, it descends to Morse cohomology. On the two-torus this reduces the Leibniz rule to
+that of the circle.
 
 **Classes pulled back from the factors.** A linear form `a` on the Morse chains of a function on
 `M` pulls back to `M × N` as `a × ε`, with the augmentation `ε` of the other factor, and a linear
@@ -623,15 +623,13 @@ theorem signedMorseDiagonalCoeff_prod (p₁ : criticalPoints 𝓘(ℝ, E) f₀)
     exact signedMorseDiagonalCoeff_prod_eq_zero hX₀ hX₁ hX₂ hY₀ hY₁ hY₂ hf₀ hg₀ 𝔬₀ 𝔬₁ 𝔬₂ 𝔬₀' 𝔬₁' 𝔬₂'
       p₁ q₁ r₁ p₂ q₂ r₂ fun h ↦ h₂ h.2
   -- The Morse index of a separated sum is the sum of the indices, read off the Morse charts.
-  have hind {f : M → ℝ} {g : N → ℝ} {x : M} {y : N} (φ : MorseChart E f x)
-      (ψ : MorseChart E' g y) := manifoldMorseIndex_comp_fst_add_comp_snd_chartedSpaceProd
-    (p := (x, y)) ((φ.contMDiffAt φ.mem_source).of_le (by simp))
-    ((ψ.contMDiffAt ψ.mem_source).of_le (by simp))
   have hPQR : manifoldMorseIndex 𝓘(ℝ, E × E') (f₀ ∘ Prod.fst + g₀ ∘ Prod.snd) ((p₁ : M), (p₂ : N)) =
       manifoldMorseIndex 𝓘(ℝ, E × E') (f₁ ∘ Prod.fst + g₁ ∘ Prod.snd) ((q₁ : M), (q₂ : N)) +
         manifoldMorseIndex 𝓘(ℝ, E × E') (f₂ ∘ Prod.fst + g₂ ∘ Prod.snd) ((r₁ : M), (r₂ : N)) := by
-    rw [hind (𝔬₀.chart p₁) (𝔬₀'.chart p₂), hind (𝔬₁.chart q₁) (𝔬₁'.chart q₂),
-      hind (𝔬₂.chart r₁) (𝔬₂'.chart r₂), h₁, h₂]
+    rw [(𝔬₀.chart p₁).manifoldMorseIndex_comp_fst_add_comp_snd_chartedSpaceProd (𝔬₀'.chart p₂),
+      (𝔬₁.chart q₁).manifoldMorseIndex_comp_fst_add_comp_snd_chartedSpaceProd (𝔬₁'.chart q₂),
+      (𝔬₂.chart r₁).manifoldMorseIndex_comp_fst_add_comp_snd_chartedSpaceProd (𝔬₂'.chart r₂),
+      h₁, h₂]
     ring
   rw [signedMorseDiagonalCoeff_eq_signedMorseYCount h₁,
     signedMorseDiagonalCoeff_eq_signedMorseYCount h₂]
@@ -1210,8 +1208,8 @@ differentials, `Δ ∘ ∂₀ = (∂₁ ⊗ 1 + ε₁ ⊗ ∂₂) ∘ Δ`, then 
 product fields `((X₀, Y₀); (X₁, Y₁), (X₂, Y₂))` on `M × N`. By
 `signedMorseCupProduct_comp_signedMorseBoundary_eq_iff_signedMorseDiagonalMap_comp_eq`, the
 integral Morse cup product of the product data then satisfies the graded Leibniz rule. When the
-three integral Morse boundaries of the product also square to zero (the hypotheses `hsq₀`, `hsq₁`
-and `hsq₂` of `signedMorseCohomologyCupProduct`), it descends to Morse cohomology. -/
+three product pseudo-gradients are Morse–Smale (the arguments `h₀`, `h₁` and `h₂` of
+`signedMorseCohomologyCupProduct`), it descends to Morse cohomology. -/
 theorem signedMorseDiagonalMap_comp_signedMorseBoundary_prod (R : Type*) [CommRing R]
     (hΔX : hX₀.signedMorseDiagonalMap hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ hf₁ hf₂ R ∘ₗ
         hX₀.signedMorseBoundary 𝔬₀ hf₀ R =

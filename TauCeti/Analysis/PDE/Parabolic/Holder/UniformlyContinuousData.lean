@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Operator.Extend
 public import TauCeti.Analysis.Holder.UniformContinuous
-public import TauCeti.Analysis.PDE.Parabolic.Holder.PositiveTime
+public import TauCeti.Analysis.PDE.Parabolic.Holder.PositiveTime.Basic
 public import TauCeti.Analysis.PDE.Parabolic.Holder.Solvability
 import TauCeti.Analysis.Normed.Group.Submodule
 import TauCeti.Analysis.PDE.HeatKernel.UniformContinuous
@@ -94,7 +94,10 @@ of `g`; it satisfies the maximum
 principle `u(x, t) ≤ exp (γ (T - t)) (M + (T - t) K)` for `c ≤ γ`, `f ≥ -K`, `g ≤ M`, and the
 comparison principle; and `u(·, T) = g`, with `u(·, t) → g` uniformly as `t → T⁻`. Its regularity
 before the terminal time, with the Schauder estimate weighted by the distance to `T`, is in
-`TauCeti.Analysis.PDE.Parabolic.Holder.UniformlyContinuousData.TerminalRegularity`.
+`TauCeti.Analysis.PDE.Parabolic.Holder.UniformlyContinuousData.Terminal.Regularity`; the rate of
+attainment of the terminal datum, also for equicontinuous families, and the comparison with
+bounded classical sub- and supersolutions are in
+`TauCeti.Analysis.PDE.Parabolic.Holder.UniformlyContinuousData.Terminal.Comparison`.
 
 Uniqueness among bounded classical solutions needs no Schauder estimate at positive times. If `g`
 is approximated within `δ` by a `C_b^{2,α}` datum, the whole-space maximum principle bounds `v`

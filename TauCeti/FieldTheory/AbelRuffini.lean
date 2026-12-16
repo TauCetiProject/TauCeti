@@ -13,7 +13,7 @@ import Mathlib.FieldTheory.KummerExtension
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.FieldTheory.Normal.Closure
 import TauCeti.FieldTheory.Separable.PrimeDegree
-import TauCeti.GroupTheory.Solvable
+import TauCeti.GroupTheory.Solvable.Basic
 
 /-!
 # The converse of the Abel–Ruffini theorem

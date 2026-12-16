@@ -8,11 +8,11 @@ module
 public import TauCeti.Analysis.InnerProductSpace.TensorProduct.Completion
 
 /-!
-# Structural linear isometric equivalences of completed Hilbert tensor products
+# Structural equivalences of completed Hilbert tensor products
 
 This file constructs the canonical linear isometric equivalences for completed Hilbert tensor
-products `Completion (E ⊗[𝕜] F)` and records how operator tensor products and amplifications
-interact with them:
+products `Completion (E ⊗[𝕜] F)`, and the amplifications of isomorphisms of the factors, and
+records how operator tensor products and amplifications interact with them:
 
 * **Partial completions**: completing one factor first does not change the completed tensor
   product (`TensorProduct.denseRange_rTensor_toComplₗᵢ`), yielding unitaries
@@ -28,6 +28,15 @@ interact with them:
   complete, intertwining amplifications with the identity.
 * **Flip conjugation**: `TensorProduct.conjStarAlgEquiv_commIsometry_completion_rTensorCompletion`
   and `TensorProduct.conjStarAlgEquiv_commIsometry_completion_lTensorCompletion`.
+* **Amplified isomorphisms**: an isomorphism `S : E ≃ E'` of inner product spaces, not necessarily
+  isometric, amplifies to an isomorphism `S ⊗ 1 : E ⊗̂ F ≃ E' ⊗̂ F` with inverse `S⁻¹ ⊗ 1`
+  (`ContinuousLinearEquiv.rTensorCompletion`), and symmetrically to `1 ⊗ S`
+  (`ContinuousLinearEquiv.lTensorCompletion`). So precomposing a bounded operator `f` with `S`
+  does not change the range of its amplification
+  (`ContinuousLinearMap.range_rTensorCompletion_comp_continuousLinearEquiv`,
+  `ContinuousLinearMap.range_lTensorCompletion_comp_continuousLinearEquiv`): for instance the
+  image of `G_A ⊗̂ F` in `E ⊗̂ F` for the graph space `G_A` of an operator `A` does not change when
+  `G_A` is replaced by an isomorphic space, such as a Sobolev space.
 
 ## References
 
@@ -322,3 +331,91 @@ theorem conjStarAlgEquiv_assocIsometryCompletion_lTensorCompletion (h : G →L[�
       ((assocIsometryCompletion 𝕜 E F G).symm w))
 
 end TensorProduct
+
+/-! ### Amplifications of isomorphisms -/
+
+namespace ContinuousLinearEquiv
+
+variable (F) in
+/-- The **left amplification** `S ⊗ 1 : E ⊗̂ F ≃ E' ⊗̂ F` of an isomorphism `S : E ≃ E'`, with
+inverse `S⁻¹ ⊗ 1`. -/
+def rTensorCompletion (S : E ≃L[𝕜] E') : Completion (E ⊗[𝕜] F) ≃L[𝕜] Completion (E' ⊗[𝕜] F) :=
+  .ofContinuousLinearMap ((S : E →L[𝕜] E').rTensorCompletion F)
+    ((S.symm : E' →L[𝕜] E).rTensorCompletion F)
+    (by rw [← ContinuousLinearMap.rTensorCompletion_comp, S.coe_comp_coe_symm,
+      ContinuousLinearMap.rTensorCompletion_id])
+    (by rw [← ContinuousLinearMap.rTensorCompletion_comp, S.coe_symm_comp_coe,
+      ContinuousLinearMap.rTensorCompletion_id])
+
+variable (F) in
+@[simp]
+theorem coe_rTensorCompletion (S : E ≃L[𝕜] E') :
+    (S.rTensorCompletion F : Completion (E ⊗[𝕜] F) →L[𝕜] Completion (E' ⊗[𝕜] F)) =
+      (S : E →L[𝕜] E').rTensorCompletion F :=
+  (rfl)
+
+variable (F) in
+@[simp]
+theorem rTensorCompletion_apply (S : E ≃L[𝕜] E') (x : Completion (E ⊗[𝕜] F)) :
+    S.rTensorCompletion F x = (S : E →L[𝕜] E').rTensorCompletion F x :=
+  (rfl)
+
+variable (F) in
+@[simp]
+theorem symm_rTensorCompletion (S : E ≃L[𝕜] E') :
+    (S.rTensorCompletion F).symm = S.symm.rTensorCompletion F :=
+  (rfl)
+
+variable (E) in
+/-- The **right amplification** `1 ⊗ S : E ⊗̂ F ≃ E ⊗̂ F'` of an isomorphism `S : F ≃ F'`, with
+inverse `1 ⊗ S⁻¹`. -/
+def lTensorCompletion (S : F ≃L[𝕜] F') : Completion (E ⊗[𝕜] F) ≃L[𝕜] Completion (E ⊗[𝕜] F') :=
+  .ofContinuousLinearMap ((S : F →L[𝕜] F').lTensorCompletion E)
+    ((S.symm : F' →L[𝕜] F).lTensorCompletion E)
+    (by rw [← ContinuousLinearMap.lTensorCompletion_comp, S.coe_comp_coe_symm,
+      ContinuousLinearMap.lTensorCompletion_id])
+    (by rw [← ContinuousLinearMap.lTensorCompletion_comp, S.coe_symm_comp_coe,
+      ContinuousLinearMap.lTensorCompletion_id])
+
+variable (E) in
+@[simp]
+theorem coe_lTensorCompletion (S : F ≃L[𝕜] F') :
+    (S.lTensorCompletion E : Completion (E ⊗[𝕜] F) →L[𝕜] Completion (E ⊗[𝕜] F')) =
+      (S : F →L[𝕜] F').lTensorCompletion E :=
+  (rfl)
+
+variable (E) in
+@[simp]
+theorem lTensorCompletion_apply (S : F ≃L[𝕜] F') (x : Completion (E ⊗[𝕜] F)) :
+    S.lTensorCompletion E x = (S : F →L[𝕜] F').lTensorCompletion E x :=
+  (rfl)
+
+variable (E) in
+@[simp]
+theorem symm_lTensorCompletion (S : F ≃L[𝕜] F') :
+    (S.lTensorCompletion E).symm = S.symm.lTensorCompletion E :=
+  (rfl)
+
+end ContinuousLinearEquiv
+
+namespace ContinuousLinearMap
+
+variable (F) in
+/-- Precomposing with an isomorphism does not change the range of a left amplification:
+`range ((f ∘ S) ⊗ 1) = range (f ⊗ 1)`. -/
+theorem range_rTensorCompletion_comp_continuousLinearEquiv (f : E' →L[𝕜] G) (S : E ≃L[𝕜] E') :
+    Set.range ((f ∘L (S : E →L[𝕜] E')).rTensorCompletion F) =
+      Set.range (f.rTensorCompletion F) := by
+  rw [rTensorCompletion_comp, coe_comp, ← S.coe_rTensorCompletion F,
+    ContinuousLinearEquiv.coe_coe, (S.rTensorCompletion F).surjective.range_comp]
+
+variable (E) in
+/-- Precomposing with an isomorphism does not change the range of a right amplification:
+`range (1 ⊗ (g ∘ S)) = range (1 ⊗ g)`. -/
+theorem range_lTensorCompletion_comp_continuousLinearEquiv (g : F' →L[𝕜] G) (S : F ≃L[𝕜] F') :
+    Set.range ((g ∘L (S : F →L[𝕜] F')).lTensorCompletion E) =
+      Set.range (g.lTensorCompletion E) := by
+  rw [lTensorCompletion_comp, coe_comp, ← S.coe_lTensorCompletion E,
+    ContinuousLinearEquiv.coe_coe, (S.lTensorCompletion E).surjective.range_comp]
+
+end ContinuousLinearMap

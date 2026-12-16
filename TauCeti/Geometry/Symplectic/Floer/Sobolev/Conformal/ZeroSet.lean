@@ -105,7 +105,7 @@ omit [FiniteDimensional ℝ V] in
 /-- At a point of positive weight `r`, the Floer equation in the orthonormal frame, with the
 derivatives of `w` and the Hamiltonian vector fields scaled by `r^(-1/2)`, holds exactly when the
 Floer equation does, with the frame components `a`, `b` of the increment scaled by `√r`. -/
-private theorem inv_sqrt_smul_floer_eq_zero_iff {r : ℝ} (hr : 0 < r) (A : V →L[ℝ] V)
+theorem inv_sqrt_smul_floer_eq_zero_iff {r : ℝ} (hr : 0 < r) (A : V →L[ℝ] V)
     (ws wt a b xs xt : V) :
     (√r)⁻¹ • ws + a + A ((√r)⁻¹ • wt + b) + (√r)⁻¹ • (-xs - A xt) = 0 ↔
       ws + √r • a - xs + A (wt + √r • b - xt) = 0 := by

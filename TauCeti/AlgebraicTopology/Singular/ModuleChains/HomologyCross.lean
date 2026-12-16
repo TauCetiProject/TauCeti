@@ -45,6 +45,10 @@ For arbitrary module coefficients `R` and `S`, the cross product
 `(f × g)_*(α × β) = f_* α × g_* β` (`TauCeti.homologyMap_prodMap_singularHomologyCross_tmul`),
 and additive in the second factor (`TauCeti.singularHomologyCross_tmul_sub`).
 
+The cross product `a × r[y]` with the class of a point `y` weighted by `r` is `r` times the image of
+`a` under the inclusion `x ↦ (x, y)`
+(`TopCat.singularHomologyCrossBilinear_singularHomology₀Section`).
+
 ## References
 
 * A. Hatcher, *Algebraic Topology*, Section 3.B (the homology cross product).
@@ -120,6 +124,48 @@ theorem singularHomologyCrossBilinear_naturality_right {A B B' : Type w} [Topolo
         (ContinuousMap.singularHomologyMap k q g b) := by
   simpa only [hom_id, hom_ofHom, ContinuousMap.singularHomologyMap_id] using
     singularHomologyCrossBilinear_naturality k (𝟙 (of A)) (ofHom g) p q n h a b
+
+/-- **The cross product with the class of a point.** For `a ∈ Hₚ(A; k)`, a point `y` of `B` and
+`r ∈ k`, the cross product `a × r[y]` is `r` times the image of `a` under the inclusion
+`A → A × B`, `x ↦ (x, y)`. -/
+@[simp]
+theorem singularHomologyCrossBilinear_singularHomology₀Section {A B : Type w}
+    [TopologicalSpace A] [TopologicalSpace B] (p : ℕ)
+    (a : ((singularChains k).obj (of A)).homology p) (y : B) (r : k) :
+    singularHomologyCrossBilinear k (of A) (of B) p 0 p (add_zero p) a
+        (singularHomology₀Section (ModuleCat.of k k) (X := of B) y r) =
+      r • ContinuousMap.singularHomologyMap k p ⟨fun x ↦ (x, y), by fun_prop⟩ a := by
+  -- The class of `y` weighted by `r` is `r` times the class weighted by `1`.
+  have hr : (singularHomology₀Section (ModuleCat.of k k) (X := of B) y).hom r =
+      r • (singularHomology₀Section (ModuleCat.of k k) (X := of B) y).hom 1 := by
+    rw [← map_smul, smul_eq_mul, mul_one]
+  rw [hr]
+  -- `erw`: the class of `y` is typed by the singular homology functor, which unfolds to the
+  -- homology of `singularChains k`, the domain of the bilinear cross product.
+  erw [map_smul]
+  congr 1
+  -- With weight `1`, the cross product with the class of `y` is the coefficient map
+  -- `k ≅ k ⊗ k`, `r ↦ r ⊗ 1`, followed by the inclusion; the coefficient identification
+  -- `k ⊗ k ≅ k` of the bilinear cross product undoes that coefficient map.
+  have h := singularHomology₀Section_singularHomologyCross (of A) (of B) (𝟙_ (ModuleCat.{w} k))
+    (𝟙_ (ModuleCat.{w} k)) p y (𝟙 _)
+  rw [Category.id_comp, MonoidalCategory.whiskerLeft_id, Category.comp_id] at h
+  have h' := h =≫ ((singularHomologyFunctor _ p).map (λ_ (𝟙_ (ModuleCat.{w} k))).hom).app
+    (of A ⊗ of B)
+  simp only [Category.assoc] at h'
+  rw [NatTrans.naturality, ← NatTrans.comp_app_assoc, ← CategoryTheory.Functor.map_comp,
+    unitors_equal, Iso.inv_hom_id, CategoryTheory.Functor.map_id, NatTrans.id_app,
+    Category.id_comp] at h'
+  have ha := congrArg (fun f ↦ f.hom a) h'
+  simp only [ModuleCat.hom_comp, LinearMap.coe_comp] at ha
+  dsimp only [Function.comp] at ha
+  refine (singularHomologyCrossBilinear_apply _ _ _ _ _ _ _ _ _).trans ?_
+  rw [unitors_equal]
+  -- `erw`: the unitor and whiskering of `ModuleCat` are applied to classes typed by the singular
+  -- homology functor, which unfold to the homology of `singularChains k`.
+  erw [ModuleCat.MonoidalCategory.rightUnitor_inv_apply,
+    ModuleCat.MonoidalCategory.whiskerLeft_apply] at ha
+  exact ha
 
 /-- **Graded commutativity of the bilinear cross product**: the swap `A × B → B × A` sends the
 cross product `a × b` of `a ∈ Hₚ(A; k)` and `b ∈ H_q(B; k)` to `(-1)^(p q) b × a`. -/

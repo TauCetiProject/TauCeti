@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Subfunctor
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Zariski.Subcanonical
+import TauCeti.CategoryTheory.Subfunctor.Representable
 
 /-!
 # FOP schemes: locally representable functors
@@ -72,11 +73,7 @@ theorem IsLocallyRepresentable.of_iso {F G : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ 
   exists_cover := by
     obtain ⟨ι, U, hopen, hrep, hcov⟩ := hF.exists_cover
     refine ⟨ι, fun i ↦ (U i).preimage e.inv, fun i ↦ (hopen i).preimage e.inv, fun i ↦ ?_, ?_⟩
-    · have hiso : ∀ X, IsIso (((U i).fromPreimage e.inv).app X) := by
-        intro X
-        rw [isIso_iff_bijective]
-        exact Set.restrictPreimage_bijective ((U i).obj X) (e.symm.app X).toEquiv.bijective
-      have : IsIso ((U i).fromPreimage e.inv) := NatIso.isIso_of_isIso_app _
+    · have := hrep i
       exact isRepresentable_of_natIso _ (asIso ((U i).fromPreimage e.inv)).symm
     · rw [jointlySurjectiveZariski_iff] at hcov ⊢
       intro A x

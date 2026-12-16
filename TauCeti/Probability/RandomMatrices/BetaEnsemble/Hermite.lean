@@ -58,6 +58,10 @@ ensemble is the centred Gaussian of variance `2 / β`.
 * `TauCeti.Probability.integral_hermiteBetaEnsemble_eq_integral_smul`: integrals against the
   ensemble are integrals against its real density.
 * `TauCeti.Probability.measurePreserving_comp_perm_hermiteBetaEnsemble`: permutation invariance.
+* `TauCeti.Probability.hermiteBetaEnsemble_setOf_strictAnti`,
+  `TauCeti.Probability.map_smul_restrict_setOf_strictAnti_hermiteBetaEnsemble`: the strictly
+  decreasing chamber has mass `1 / n!`, and `n!` times the ensemble on it gives every
+  permutation-invariant statistic the same law as the whole ensemble.
 * `TauCeti.Probability.hermiteBetaEnsemble_one_map_eval_zero`: for `n = 1` the ensemble is
   `gaussianReal 0 (2 / β)`.
 
@@ -291,6 +295,24 @@ theorem measurePreserving_comp_perm_hermiteBetaEnsemble (β : ℝ) (n : ℕ)
     MeasurePreserving (fun x : Fin n → ℝ ↦ x ∘ σ) (hermiteBetaEnsemble β n)
       (hermiteBetaEnsemble β n) :=
   measurePreserving_comp_perm_betaGasMeasure n β _ σ
+
+/-- The Hermite beta ensemble gives mass `1 / n!` to the strictly decreasing chamber. -/
+theorem hermiteBetaEnsemble_setOf_strictAnti (hβ : 0 < β) (n : ℕ) :
+    hermiteBetaEnsemble β n {x | StrictAnti x} = (n.factorial : ℝ≥0∞)⁻¹ := by
+  have := isProbabilityMeasure_hermiteBetaEnsemble hβ n
+  have h := betaGasMeasure_univ_eq_factorial_mul_setOf_strictAnti n β (fun t ↦ t ^ 2 / 2)
+  rw [betaGasMeasure_quadratic_eq_hermite, measure_univ] at h
+  exact ENNReal.eq_inv_of_mul_eq_one_left (by rw [mul_comm]; exact h.symm)
+
+/-- A permutation-invariant statistic has the same law under the Hermite beta ensemble as under
+`n!` times its restriction to the strictly decreasing chamber. -/
+theorem map_smul_restrict_setOf_strictAnti_hermiteBetaEnsemble (β : ℝ) {X : Type*}
+    [MeasurableSpace X] {F : (Fin n → ℝ) → X} (hF : Measurable F)
+    (hFσ : ∀ (σ : Equiv.Perm (Fin n)) (x : Fin n → ℝ), F (x ∘ σ) = F x) :
+    ((n.factorial : ℝ≥0∞) • (hermiteBetaEnsemble β n).restrict {x | StrictAnti x}).map F =
+      (hermiteBetaEnsemble β n).map F := by
+  rw [← betaGasMeasure_quadratic_eq_hermite]
+  exact map_smul_restrict_setOf_strictAnti_betaGasMeasure n β _ hF hFσ
 
 /-- **The one-point Hermite beta ensemble is Gaussian**: for `β > 0` and `n = 1` the ensemble is
 the centred Gaussian of variance `2 / β`, whose density is proportional to `exp (-β x² / 4)`. -/

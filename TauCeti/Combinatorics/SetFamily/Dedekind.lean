@@ -14,6 +14,7 @@ public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Data.Finset.Slice
 import Mathlib.Data.Fintype.Pi
 import TauCeti.Data.Finset.Option
+import TauCeti.Order.SymmetricChainDecomposition.Hansel
 
 /-!
 # Dedekind numbers
@@ -23,7 +24,9 @@ The Dedekind number `dedekind n` counts monotone Boolean functions on the subset
 elements identifies them with antichains. The equivalences here give both counting formulas.
 
 Every subfamily of a fixed cardinality level is an antichain, giving the lower bound
-`2 ^ n.choose (n / 2) ≤ dedekind n` in Hansel's inequality.
+`2 ^ n.choose (n / 2) ≤ dedekind n` in Hansel's inequality. The upper bound
+`dedekind n ≤ 3 ^ n.choose (n / 2)` is Hansel's counting argument applied to the Boolean
+symmetric chain decomposition, whose `n.choose (n / 2)` chains have Hansel's complement property.
 
 Splitting the subsets of `Fin (n + 1)` according to whether they contain the new element shows
 that a monotone Boolean function of `n + 1` variables is a pair `g ≤ h` of monotone Boolean
@@ -134,6 +137,21 @@ theorem two_pow_choose_le_dedekind' (n k : ℕ) : 2 ^ n.choose k ≤ dedekind n 
 theorem two_pow_choose_le_dedekind (n : ℕ) :
     2 ^ n.choose (n / 2) ≤ dedekind n :=
   two_pow_choose_le_dedekind' n (n / 2)
+
+/-- **Hansel's theorem**, upper bound: there are at most `3 ^ n.choose (n / 2)` monotone Boolean
+functions of `n` variables. -/
+theorem dedekind_le_three_pow_choose (n : ℕ) : dedekind n ≤ 3 ^ n.choose (n / 2) := by
+  have hP := isSymmetricChainDecomposition_booleanDecomposition n
+  rw [dedekind_def, ← card_parts_booleanDecomposition]
+  refine (booleanDecomposition n).natCard_monotone_bool_le_three_pow_card_parts hP.isChain ?_
+  intro c hc A hA B hB C hC hAB hBC hAB' hBC'
+  have hcA := (booleanDecomposition n).part_eq_of_mem hc hA
+  have h₁ := hP.covBy c hc A hA B hB hAB hAB'
+  have h₂ := hP.covBy c hc B hB C hC hBC hBC'
+  refine ⟨A ∪ (C \ B), subset_union_left, union_subset (h₁.le.trans h₂.le) sdiff_subset, ?_⟩
+  have := h₁.card_part_booleanDecomposition_union_sdiff h₂ (hcA ▸ hB) (hcA ▸ hC)
+  rw [hcA] at this
+  omega
 
 /-- The Dedekind number on zero variables is `2`. -/
 @[simp] theorem dedekind_zero : dedekind 0 = 2 := by

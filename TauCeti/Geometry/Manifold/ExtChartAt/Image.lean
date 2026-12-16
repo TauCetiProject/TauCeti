@@ -7,6 +7,9 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.FTaylorSeries
 public import Mathlib.Geometry.Manifold.IsManifold.ExtChartAt
+public import Mathlib.Topology.MetricSpace.Pseudo.Defs
+
+import Mathlib.Topology.UniformSpace.HeineCantor
 
 /-!
 # Images of open sets in extended charts
@@ -22,7 +25,11 @@ chart target at `x₀` that `u` sends into the chart source at `y₀`
 (`TauCeti.chartPreimageDomain`) is therefore open when `u` is continuous
 (`TauCeti.isOpen_chartPreimageDomain`). For any model, in a Hausdorff manifold
 the image under the inverse chart of a compact subset of the chart target is closed
-(`IsCompact.isClosed_extChartAt_symm_image`).
+(`IsCompact.isClosed_extChartAt_symm_image`), and so is the set of points of the chart source with
+coordinates in it (`IsCompact.isClosed_extChartAt_source_inter_preimage`). A continuous map on
+`M` is uniformly continuous in the chart coordinates of the points whose coordinates lie in a
+closed ball inside the chart target
+(`Continuous.exists_pos_forall_norm_extChartAt_sub_lt_dist_lt`).
 -/
 
 public section
@@ -64,6 +71,38 @@ omit [I.Boundaryless] in
 theorem IsCompact.isClosed_extChartAt_symm_image [T2Space M] {K : Set E} (hK : IsCompact K)
     (x : M) (hKt : K ⊆ (extChartAt I x).target) : IsClosed ((extChartAt I x).symm '' K) :=
   (hK.image_of_continuousOn ((continuousOn_extChartAt_symm x).mono hKt)).isClosed
+
+omit [I.Boundaryless] in
+/-- In a Hausdorff manifold, the points of the source of the extended chart at `x` whose chart
+coordinates lie in a compact subset `K` of the chart target form a closed set: it is the image of
+`K` under the inverse chart. -/
+theorem IsCompact.isClosed_extChartAt_source_inter_preimage [T2Space M] {K : Set E}
+    (hK : IsCompact K) (x : M) (hKt : K ⊆ (extChartAt I x).target) :
+    IsClosed ((extChartAt I x).source ∩ extChartAt I x ⁻¹' K) := by
+  rw [← (extChartAt I x).symm_image_eq_source_inter_preimage hKt]
+  exact hK.isClosed_extChartAt_symm_image x hKt
+
+omit [I.Boundaryless] in
+/-- **Uniform continuity in a chart on a closed ball.** Let `g : M → Y` be continuous into a
+pseudometric space and let the closed ball of radius `r` about the chart coordinates `y₀` of `x`
+lie in the target of the extended chart at `x`. For every `ε > 0` there is `δ > 0` such that any
+two points of the chart source with coordinates in this ball, whose coordinates are less than `δ`
+apart, have images under `g` less than `ε` apart. -/
+theorem Continuous.exists_pos_forall_norm_extChartAt_sub_lt_dist_lt [ProperSpace E] {Y : Type*}
+    [PseudoMetricSpace Y]
+    {g : M → Y} (hg : Continuous g) (x : M) {y₀ : E} {r : ℝ}
+    (hr : Metric.closedBall y₀ r ⊆ (extChartAt I x).target) {ε : ℝ} (hε : 0 < ε) :
+    ∃ δ > 0, ∀ x₁ ∈ (extChartAt I x).source ∩ extChartAt I x ⁻¹' Metric.closedBall y₀ r,
+      ∀ x₂ ∈ (extChartAt I x).source ∩ extChartAt I x ⁻¹' Metric.closedBall y₀ r,
+        ‖extChartAt I x x₁ - extChartAt I x x₂‖ < δ → dist (g x₁) (g x₂) < ε := by
+  have huc : UniformContinuousOn (g ∘ (extChartAt I x).symm) (Metric.closedBall y₀ r) :=
+    (isCompact_closedBall y₀ r).uniformContinuousOn_of_continuous
+      (hg.comp_continuousOn ((continuousOn_extChartAt_symm x).mono hr))
+  obtain ⟨δ, hδ, h⟩ := Metric.uniformContinuousOn_iff.1 huc ε hε
+  refine ⟨δ, hδ, fun x₁ hx₁ x₂ hx₂ h₁₂ ↦ ?_⟩
+  have h' := h _ hx₁.2 _ hx₂.2 (by rwa [dist_eq_norm])
+  rwa [Function.comp_apply, Function.comp_apply, (extChartAt I x).left_inv hx₁.1,
+    (extChartAt I x).left_inv hx₂.1] at h'
 
 namespace TauCeti
 

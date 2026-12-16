@@ -101,6 +101,23 @@ theorem homogeneousSubmodule_eq_bot_of_degree_neg (d : Γ →+ ℤ)
   exact (Submodule.mem_bot R).mpr
     (word_eq_zero_of_degree_neg ℒ d hneg l (by simpa only [hl] using hn))
 
+/-- For a natural-number grading with vanishing degree-zero piece, the degree-one enveloping piece
+is the image of the degree-one Lie piece. -/
+theorem homogeneousSubmodule_one_eq_map (𝒩 : ℕ → Submodule R L) (hzero : 𝒩 0 = ⊥) :
+    homogeneousSubmodule 𝒩 1 = (𝒩 1).map (ι R : L →ₗ⁅R⁆ U).toLinearMap := by
+  rw [homogeneousSubmodule_def, TauCeti.GradedAlgebra.wordSpan_one_eq_span R _ _ (by
+    rintro ⟨n, x, hx⟩ hn
+    dsimp only at hn
+    subst n
+    have hx0 : x = 0 := by simpa only [hzero, Submodule.mem_bot] using hx
+    simp only [hx0, map_zero])]
+  apply le_antisymm
+  · rw [Submodule.span_le]
+    rintro _ ⟨⟨n, x, hx⟩, rfl : n = 1, rfl⟩
+    exact Submodule.mem_map_of_mem hx
+  · rintro _ ⟨x, hx, rfl⟩
+    exact Submodule.subset_span ⟨⟨1, x, hx⟩, rfl, rfl⟩
+
 /-- The homogeneous word spans are compatible with the algebra product. -/
 instance homogeneousSubmodule_gradedMonoid : SetLike.GradedMonoid (homogeneousSubmodule ℒ) :=
   inferInstanceAs (SetLike.GradedMonoid

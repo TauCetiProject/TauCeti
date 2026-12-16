@@ -23,7 +23,9 @@ elements are the `exp(s X)` (`TauCeti.SU2.mem_nativeTorus_iff_exists_lieExp`). T
 subgroup is continuous and has period `2π`, so `T` is compact and connected. A commutative
 subgroup of `G` containing `T` corresponds to a commutative subgroup of the matrix group containing
 `TauCeti.SU2.torus`, which is its own centralizer (`TauCeti.SU2.eq_torus_of_isMulCommutative`), so
-`T` is maximal. Finally `X` lies in the Lie algebra `𝔱` of `T`.
+`T` is maximal. Finally `X` lies in the Lie algebra `𝔱` of `T`, and spans it: an element of `𝔱`
+commutes with `X`, and the cross product with `X` vanishes only on its multiples, the vectors
+linearly dependent with it.
 
 ## Main definitions
 
@@ -36,6 +38,7 @@ subgroup of `G` containing `T` corresponds to a commutative subgroup of the matr
 * `TauCeti.SU2.isMaximalTorus_nativeTorus`: the diagonal torus is a maximal torus.
 * `TauCeti.SU2.torusGenerator_mem_lieSubalgebraOfSubgroup_nativeTorus`: `X = diag(i, -i)` lies in
   the Lie algebra `𝔱` of the torus.
+* `TauCeti.SU2.toSubmodule_lieSubalgebraOfSubgroup_nativeTorus`: `𝔱` is the line through `X`.
 
 ## References
 
@@ -145,6 +148,30 @@ theorem isMaximalTorus_nativeTorus : IsMaximalTorus nativeTorus := by
 theorem torusGenerator_mem_lieSubalgebraOfSubgroup_nativeTorus :
     torusGenerator ∈ lieSubalgebraOfSubgroup nativeTorus :=
   mem_lieSubalgebraOfSubgroup_of_forall lieExp_smul_torusGenerator_mem_nativeTorus
+
+/-- **The Lie algebra of the diagonal torus is the line through `X = diag(i, -i)`.** An element of
+`𝔱` commutes with `X = -2 (-iσ₃/2)`, and the cross product with the third basis vector vanishes
+only on its multiples. -/
+theorem toSubmodule_lieSubalgebraOfSubgroup_nativeTorus :
+    (lieSubalgebraOfSubgroup nativeTorus).toSubmodule = ℝ ∙ torusGenerator := by
+  refine le_antisymm (fun X hX ↦ ?_) ((Submodule.span_singleton_le_iff_mem _ _).2
+    torusGenerator_mem_lieSubalgebraOfSubgroup_nativeTorus)
+  have hlie := congrArg nativeLieEquiv (lie_eq_zero_of_mem_lieSubalgebraOfSubgroup
+    (K := nativeTorus) ((LieSubalgebra.mem_toSubmodule _).1 hX)
+    torusGenerator_mem_lieSubalgebraOfSubgroup_nativeTorus)
+  rw [LieEquiv.map_lie, nativeLieEquiv_torusGenerator, map_zero, lie_smul] at hlie
+  obtain ⟨x, hx⟩ := suTwoEquiv.surjective (nativeLieEquiv X)
+  -- `x ⨯₃ e₂ = 0` exactly when `e₂, x` are linearly dependent, that is, `x` is a multiple of `e₂`.
+  rw [← hx, lie_suTwoEquiv, ← map_smul, map_eq_zero_iff _ suTwoEquiv.injective,
+    smul_eq_zero_iff_right (by norm_num), ← cross_anticomm, neg_eq_zero, ← not_ne_iff,
+    crossProduct_ne_zero_iff_linearIndependent,
+    LinearIndependent.pair_iff' (Pi.single_ne_zero_iff.2 one_ne_zero)] at hlie
+  push Not at hlie
+  obtain ⟨c, rfl⟩ := hlie
+  refine Submodule.mem_span_singleton.2 ⟨-(c / 2), nativeLieEquiv.injective ?_⟩
+  rw [map_smul, LieEquiv.coe_toLieHom, nativeLieEquiv_torusGenerator, ← hx, map_smul, smul_smul]
+  congr 1
+  ring
 
 end SU2
 

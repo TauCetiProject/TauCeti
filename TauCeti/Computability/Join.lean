@@ -26,6 +26,8 @@ of a disjoint c.e. splitting of `B` have join of the same degree as `B`.
 
 ## Main results
 
+* `Computable.oneOneReducible_image`: a set one-one reduces to its image under a computable
+  injection.
 * `Set.mem_join`: membership in the join, read off from the parity and the half of a number.
 * `Set.oneOneReducible_join_left`, `Set.oneOneReducible_join_right`: each set one-one reduces to
   the join.
@@ -43,6 +45,16 @@ of a disjoint c.e. splitting of `B` have join of the same degree as `B`.
 -/
 
 public section
+
+namespace Computable
+
+/-- A set one-one reduces to its image under a computable injection. -/
+theorem oneOneReducible_image {α β : Type*} [Primcodable α] [Primcodable β] {f : α → β}
+    {A : Set α} (hf : Computable f) (hi : Function.Injective f) :
+    OneOneReducible (· ∈ A) (· ∈ f '' A) :=
+  ⟨f, hf, hi, fun _ => hi.mem_set_image.symm⟩
+
+end Computable
 
 namespace Set
 

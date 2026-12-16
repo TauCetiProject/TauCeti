@@ -293,15 +293,13 @@ include hQ hkl hρ h₂ hcov hJs hJp hcl hcd hJc hcomp hκc hκJ hG hσ hχ₀ h
 variable [CompactSpace M] [I.Boundaryless]
 
 omit [MeasurableSpace M] [BorelSpace M] hΩ hΩ₂ hδ hΩω in
-/-- The coarse bound `|φ|² + |β|² = |χ|² ≤ 1 + (C² + 8 C) / r ≤ 2` for `r ≥ C² + 8 C`, `r > 0`. -/
+/-- The coarse bound `|φ|² + |β|² = |χ|² ≤ 2` for `r ≥ C² + 8 C`, `r > 0`. -/
 private theorem norm_sq_add_norm_sq_le_two {C : ℝ}
     (hC : 2 * finrank ℝ E * c₁ + c₂ + (K + √2 / 2 * Kη) ≤ C) (hr : 0 < r) (hrK : C ^ 2 + 8 * C ≤ r)
     (x : M) : ‖P x (σ x)‖ ^ 2 + ‖σ x - P x (σ x)‖ ^ 2 ≤ 2 := by
   rw [norm_sq_add_norm_sq_sub_eq_norm_sq (hPadj x) (hPP x)]
-  have := norm_sq_le_one_add_div_of_diracOperator_eq_zero o hQ hkl hρ h₂ hcov θ hJs hJp hcl hcd hJc
-    hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hC hr x
-  have : (C ^ 2 + 8 * C) / r ≤ 1 := (div_le_one hr).2 hrK
-  linarith
+  exact norm_sq_le_two_of_diracOperator_eq_zero o hQ hkl hρ h₂ hcov θ hJs hJp hcl hcd hJc hcomp τ κ
+    hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hC hr hrK x
 
 /-- **The `L²` bound on the derivative of `φ` for solutions.** Under the hypotheses of
 `TauCeti.SeibergWitten.mul_integral_abs_one_sub_norm_sq_le_of_diracOperator_eq_zero`, for
@@ -343,16 +341,16 @@ theorem integral_innerCovariantDerivative_le_of_diracOperator_eq_zero {C : ℝ}
     hr0
   simp only [← fun y ↦ norm_sq_add_norm_sq_sub_eq_norm_sq (hPadj y) (hPP y) (σ y)] at hL
   -- The two terms of the integrated inequality for `φ`, and `∫ |φ|² ≤ 2 Vol(M)`.
+  have hφ₂ := integral_norm_sq_le_two_mul_riemannianTotalVolume_of_diracOperator_eq_zero o hQ hkl
+    hρ h₂ hcov θ hJs hJp hcl hcd hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR
+    hη hD hC hr0 hrK
   have h₁ := mul_integral_one_sub_sub_mul_le (I := I) hr0.le hφ.continuous.norm_bundle
     hβ.continuous.norm_bundle hχ
   have h₂ := mul_integral_mul_add_add_le (I := I) (C := C) hr1 hφ.continuous.norm_bundle
     hβ.continuous.norm_bundle
     (cov'.contMDiff_innerCovariantDerivative hβ hβ).continuous (fun _ ↦ norm_nonneg _)
     (fun _ ↦ norm_nonneg _) (fun y ↦ cov'.innerCovariantDerivative_self_nonneg _ y) hχ
-  have hφ₂ := integral_le_mul_riemannianTotalVolume (I := I) (c := 2)
-    (fun y ↦ sq_nonneg ‖P y (σ y)‖)
-    fun y ↦ by nlinarith [hχ y, sq_nonneg ‖σ y - P y (σ y)‖]
-  beta_reduce at h₁ h₂ hφ₂
+  beta_reduce at h₁ h₂
   refine le_add_mul_of_le_add_add_mul (b := ∫ x, cov'.innerCovariantDerivative
       (fun z ↦ σ z - P z (σ z)) (fun z ↦ σ z - P z (σ z)) x ∂riemannianVolume I M) hr1
     (integral_nonneg fun y ↦ cov'.innerCovariantDerivative_self_nonneg _ y)
@@ -377,9 +375,8 @@ theorem mul_integral_one_sub_norm_sq_sq_le_of_diracOperator_eq_zero {C : ℝ}
     (mul_integral_abs_one_sub_norm_sq_le_of_diracOperator_eq_zero o hQ hkl hρ h₂ hcov θ hJs hJp hcl
       hcd hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hΩ hΩ₂ oM hδ
       hΩω hC hr)
-  have := norm_sq_le_one_add_div_of_diracOperator_eq_zero o hQ hkl hρ h₂ hcov θ hJs hJp hcl hcd hJc
-    hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hC hr y
-  have : (C ^ 2 + 8 * C) / r ≤ 1 := (div_le_one hr).2 hrK
+  have := norm_sq_le_two_of_diracOperator_eq_zero o hQ hkl hρ h₂ hcov θ hJs hJp hcl hcd hJc hcomp
+    τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hC hr hrK y
   rw [← sq_abs]
   exact sq_le (abs_nonneg _) (abs_le.2 ⟨by linarith, by linarith [sq_nonneg ‖σ y‖]⟩)
 
@@ -493,11 +490,9 @@ theorem integral_add_integral_add_mul_integral_add_mul_integral_le_of_diracOpera
   have hL0 : 0 ≤ L := le_trans (mul_nonneg hr0.le (integral_nonneg fun _ ↦ abs_nonneg _)) hL
   have hA : 0 ≤ A + 2 * vol := by positivity
   -- `∫ |φ|² ≤ 2 Vol(M)`, since `|φ|² ≤ |χ|² ≤ 2`.
-  have hχ := norm_sq_add_norm_sq_le_two o hQ hkl hρ h₂ hcov θ hJs hJp hcl hcd hJc hcomp τ κ hκc hκJ
-    hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hC hr0 hrK
-  have hφ₂ := integral_le_mul_riemannianTotalVolume (I := I) (c := 2)
-    (fun y ↦ sq_nonneg ‖P y (σ y)‖)
-    fun y ↦ by nlinarith [hχ y, sq_nonneg ‖σ y - P y (σ y)‖]
+  have hφ₂ := integral_norm_sq_le_two_mul_riemannianTotalVolume_of_diracOperator_eq_zero o hQ hkl
+    hρ h₂ hcov θ hJs hJp hcl hcd hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR
+    hη hD hC hr0 hrK
   -- `∫ |∇'β|² + r ∫ |β|² ≤ 16 X` with `X = 8 C² (A + 2 Vol(M))`.
   set b := ∫ x, (cov.addOneForm (smulRightOneForm θ J)).innerCovariantDerivative
     (fun z ↦ σ z - P z (σ z)) (fun z ↦ σ z - P z (σ z)) x ∂riemannianVolume I M

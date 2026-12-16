@@ -12,6 +12,7 @@ public import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.Topology.EMetricSpace.Lipschitz
+import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.InnerProductSpace.Calculus
@@ -53,8 +54,11 @@ This file constructs that weight and proves its basic estimates. The **tail weig
   which is `O(s)` when moreover `γ' = O(s⁻³)` (`TauCeti.isBigO_inner_div_norm_pow_three`,
   `TauCeti.isBigO_deriv_tailWeight`). The derivative of `σ^{1/2}`
   (`TauCeti.eventually_hasDerivAt_sqrt_tailWeight`) is therefore bounded
-  (`TauCeti.isBigO_deriv_sqrt_tailWeight`). These bounds are only asymptotic, so they say
-  nothing about `σ` on a finite interval. On a far tail `(s₀, ∞)`, where `γ` is differentiable
+  (`TauCeti.isBigO_deriv_sqrt_tailWeight`). These `isBigO` bounds are only asymptotic, so they
+  say nothing about `σ` on a finite interval. For a `C¹` velocity that does not vanish on
+  `[a, ∞)`, they nevertheless give `|(σ^{1/2})'| ≤ K σ^{1/2}` on the whole line
+  (`TauCeti.exists_forall_abs_deriv_sqrt_tailWeight_le`), since `σ` is constant on `(-∞, a]`.
+  On a far tail `(s₀, ∞)`, where `γ` is differentiable
   and nonzero and the bounds hold with `s₀ ≥ 1`, the product rule
   `(σ^{1/2} ξ)' = σ^{1/2} ξ' + (σ^{1/2})' ξ` for a locally absolutely continuous `ξ`, together
   with `‖ξ‖ = O(‖σ^{1/2} ξ‖)` there, makes the `W^{1,q}(s₀, ∞)` norm of `σ^{1/2} ξ` comparable to
@@ -353,5 +357,40 @@ theorem isBigO_deriv_sqrt_tailWeight (hγd : ∀ᶠ s in atTop, HasDerivAt γ (�
     exact (div_eq_mul_inv _ _).symm
   · filter_upwards [eventually_gt_atTop 0] with s hs
     field_simp
+
+/-- **The square root of the tail weight varies slowly.** If `γ` is `C¹` and does not vanish on
+`[a, ∞)`, `‖γ s‖ ≍ s⁻²` and `γ' = O(s⁻³)` as `s → ∞`, then `|(σ^{1/2})'| ≤ K σ^{1/2}` on the whole
+line for some constant `K`. -/
+theorem exists_forall_abs_deriv_sqrt_tailWeight_le (hγ : ContDiff ℝ 1 γ) (hne : ∀ s ≥ a, γ s ≠ 0)
+    (hc : 0 < c) (hfold : (fun s ↦ ‖γ s‖) =Θ[atTop] fun s : ℝ ↦ (s ^ 2)⁻¹)
+    (hfold' : deriv γ =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹) :
+    ∃ K, ∀ s, |deriv (fun s ↦ √(tailWeight γ c a s)) s| ≤ K * √(tailWeight γ c a s) := by
+  have hpos (s : ℝ) : 0 < √(tailWeight γ c a s) :=
+    Real.sqrt_pos.2 (tailWeight_pos hc (fun s hs ↦ hne s hs.le) s)
+  have hρ : ContDiff ℝ 1 fun s ↦ √(tailWeight γ c a s) :=
+    (contDiff_tailWeight hγ hne).sqrt fun s ↦ (Real.sqrt_pos.1 (hpos s)).ne'
+  -- the derivative vanishes on `(-∞, a)`, where `σ` is constant, is bounded at `+∞` while
+  -- `σ^{1/2}` grows, so the ratio `(σ^{1/2})' / σ^{1/2}` is continuous and bounded at both ends
+  have hcont : Continuous fun s ↦ deriv (fun s ↦ √(tailWeight γ c a s)) s / √(tailWeight γ c a s) :=
+    (hρ.continuous_deriv (by norm_num)).div hρ.continuous fun s ↦ (hpos s).ne'
+  have hbot : (fun s ↦ deriv (fun s ↦ √(tailWeight γ c a s)) s / √(tailWeight γ c a s)) =O[atBot]
+      fun _ ↦ (1 : ℝ) := by
+    refine IsBigO.of_bound 0 ((eventually_lt_atBot a).mono fun s hs ↦ ?_)
+    have hloc : (fun s ↦ √(tailWeight γ c a s)) =ᶠ[𝓝 s] fun _ ↦ √c :=
+      (eventually_lt_nhds hs).mono fun r hr ↦ by simp [tailWeight_of_le hr.le]
+    simp [hloc.deriv_eq]
+  have htop : (fun s ↦ deriv (fun s ↦ √(tailWeight γ c a s)) s / √(tailWeight γ c a s)) =O[atTop]
+      fun _ ↦ (1 : ℝ) := by
+    have hd := isBigO_deriv_sqrt_tailWeight (c := c) (a := a)
+      (Eventually.of_forall fun s ↦ (hγ.differentiable (by norm_num) s).hasDerivAt) hfold hfold'
+    have hinv : (fun s ↦ (√(tailWeight γ c a s))⁻¹) =O[atTop] fun _ ↦ (1 : ℝ) :=
+      (isTheta_sqrt_tailWeight hfold).inv.1.trans (tendsto_inv_atTop_zero.isBigO_one ℝ)
+    simpa [div_eq_mul_inv] using hd.mul hinv
+  obtain ⟨K, hK⟩ :=
+    isBounded_iff_forall_norm_le.1 (hcont.isBounded_range_iff_isBigO_atTop_atBot.2 ⟨htop, hbot⟩)
+  refine ⟨K, fun s ↦ ?_⟩
+  have h := hK _ (Set.mem_range_self s)
+  rw [Real.norm_eq_abs, abs_div, abs_of_pos (hpos s), div_le_iff₀ (hpos s)] at h
+  exact h
 
 end TauCeti

@@ -29,11 +29,16 @@ Two independent functions force a finite measure to be zero or a probability mea
 mass all their measurable cells and preimages have real mass zero
 (`ProbabilityTheory.IndepFun.measureReal_inter_preimage_eq_zero_of_measure_univ_eq_top`,
 `ProbabilityTheory.IndepFun.measureReal_preimage_eq_zero_of_measure_univ_eq_top`).
+A function into a nonempty countably separated measurable space that is independent of itself is
+almost everywhere constant, under any measure (`ProbabilityTheory.IndepFun.exists_ae_eq_const`).
 
 An independent, identically distributed family admits a measurable version agreeing almost
 everywhere at each index, preserving independence and identical distribution
-(`ProbabilityTheory.iIndepFun.exists_measurable_ae_eq_of_identDistrib`). Preimages of measurable
-sets under the coordinates of an independent family are independent events, whether or not the
+(`ProbabilityTheory.iIndepFun.exists_measurable_ae_eq_of_identDistrib`). Without identical
+distribution, an independent family whose coordinates indexed by a set `s` are almost everywhere
+measurable agrees almost everywhere on `s` with a measurable independent family that is constant
+off `s` (`ProbabilityTheory.iIndepFun.exists_measurable_ae_eq`). Preimages of measurable sets
+under the coordinates of an independent family are independent events, whether or not the
 coordinates are measurable (`ProbabilityTheory.iIndepFun.iIndepSet_preimage`).
 
 Under a finite measure, two measurable random variables with countably many values are independent
@@ -219,6 +224,30 @@ theorem iIndepFun.exists_measurable_ae_eq_of_identDistrib {Ω ι α : Type*}
       (hid i₀).aemeasurable_fst.identDistrib_mk,
     fun i ↦ (hid i).aemeasurable_fst.identDistrib_mk.symm⟩
 
+/-- An independent family whose coordinates with index in `s` are almost everywhere measurable
+admits a measurable independent family agreeing with it almost everywhere at each index of `s`
+and equal to the constant `c` at every index outside `s`. No measurability is assumed outside
+`s`. -/
+theorem iIndepFun.exists_measurable_ae_eq {Ω ι α : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace α] {P : Measure Ω} {X : ι → Ω → α} (hindep : iIndepFun X P) {s : Set ι}
+    (hX : ∀ i ∈ s, AEMeasurable (X i) P) (c : α) :
+    ∃ X' : ι → Ω → α, (∀ i, Measurable (X' i)) ∧ (∀ i ∈ s, X i =ᵐ[P] X' i) ∧
+      (∀ i ∉ s, X' i = fun _ ↦ c) ∧ iIndepFun X' P := by
+  classical
+  let X' : ι → Ω → α := fun i ↦ if hi : i ∈ s then (hX i hi).mk (X i) else fun _ ↦ c
+  have hX' (i : ι) (hi : i ∈ s) : X i =ᵐ[P] X' i := by
+    simpa [X', hi] using (hX i hi).ae_eq_mk
+  have hX'c (i : ι) (hi : i ∉ s) : X' i = fun _ ↦ c := by simp [X', hi]
+  refine ⟨X', fun i ↦ ?_, hX', hX'c, (hindep.comp (fun i (x : α) ↦ if i ∈ s then x else c)
+    fun i ↦ ?_).congr fun i ↦ ?_⟩
+  · by_cases hi : i ∈ s
+    · simpa [X', hi] using (hX i hi).measurable_mk
+    · simp [hX'c i hi]
+  · by_cases hi : i ∈ s <;> simp only [hi, ↓reduceIte] <;> fun_prop
+  · by_cases hi : i ∈ s
+    · simpa [hi, Function.comp_def] using hX' i hi
+    · simp [hi, hX'c i hi, Function.comp_def]
+
 /-- Preimages of measurable sets under the coordinates of an independent family are independent
 events. The coordinates need not be measurable, so these events need not be measurable in the
 ambient σ-algebra. -/
@@ -258,6 +287,20 @@ theorem IndepFun.measureReal_preimage_eq_zero_of_measure_univ_eq_top {Ω γ : Ty
     (h : IndepFun f g μ) (hμ : μ univ = ∞) {s : Set β} (hs : MeasurableSet s) :
     μ.real (f ⁻¹' s) = 0 := by
   simpa using h.measureReal_inter_preimage_eq_zero_of_measure_univ_eq_top hμ hs .univ
+
+/-- A function into a nonempty countably separated measurable space that is independent of itself
+is almost everywhere constant. No measurability of the function and no finiteness of the measure
+are needed: for a measurable `U`, independence gives `μ (f ⁻¹' U) * μ (f ⁻¹' Uᶜ) = 0`. -/
+theorem IndepFun.exists_ae_eq_const {Ω : Type*} {mΩ : MeasurableSpace Ω} [Nonempty β]
+    [MeasurableSpace.CountablySeparated β] {μ : Measure Ω} {f : Ω → β} (h : IndepFun f f μ) :
+    ∃ c, f =ᵐ[μ] fun _ ↦ c := by
+  refine Filter.exists_eventuallyEq_const_of_forall_separating MeasurableSet fun U hU ↦ ?_
+  have h0 : μ (f ⁻¹' U) * μ (f ⁻¹' Uᶜ) = 0 := by
+    rw [← h.measure_inter_preimage_eq_mul U Uᶜ hU hU.compl, preimage_compl, inter_compl_self,
+      measure_empty]
+  rcases mul_eq_zero.1 h0 with h0 | h0
+  · exact .inr (measure_eq_zero_iff_ae_notMem.1 h0)
+  · exact .inl ((measure_eq_zero_iff_ae_notMem.1 h0).mono fun _ hx ↦ not_not.1 hx)
 
 end ProbabilityTheory
 

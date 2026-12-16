@@ -10,8 +10,12 @@ public import Mathlib.AlgebraicGeometry.Morphisms.FlatRank
 public import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.FinitePresentation
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Relative.Basic
+public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Stalk
 public import TauCeti.AlgebraicGeometry.Morphisms.RelativeDimension
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Dimension
+import TauCeti.AlgebraicGeometry.IdealSheaf.Over
 import TauCeti.AlgebraicGeometry.IdealSheaf.Stalk
+import TauCeti.Topology.NoetherianSpace.ClosedPoints
 
 /-!
 # Finiteness of relative effective Cartier divisors on relative curves
@@ -198,6 +202,36 @@ theorem IsEffectiveCartier.isFinite_subschemeι_comp [Subsingleton S] [IsIntegra
     [IsProper f] [TauCeti.AlgebraicGeometry.RelativeDimensionLE 1 f] (hI : I.IsEffectiveCartier) :
     IsFinite (I.subschemeι ≫ f) :=
   ((isRelativeEffectiveCartier_iff_isEffectiveCartier I f).mpr hI).isFinite
+
+section Field
+
+open TauCeti.AlgebraicGeometry
+
+variable {k : Type u} [Field k] (f : X ⟶ Spec (.of k))
+
+/-- An effective Cartier divisor on a finite-type scheme of dimension at most one over a field
+has finite support. -/
+theorem IsEffectiveCartier.finite_support_of_relativeDimensionLE_one
+    [LocallyOfFiniteType f] [RelativeDimensionLE 1 f] [QuasiCompact f] {I : X.IdealSheafData}
+    (hI : I.IsEffectiveCartier) : (I.support : Set X).Finite := by
+  have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian f
+  have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace f
+  have : IsNoetherian X := ⟨⟩
+  have hdim : topologicalKrullDim X ≤ 1 :=
+    (relativeDimensionLE_iff_of_field f).mp inferInstance
+  exact I.support.isClosed.finite_of_subset_closedPoints fun _ hx ↦
+    hI.isClosed_singleton_of_mem_support hdim hx
+
+/-- An effective Cartier divisor on a finite-type scheme of dimension at most one over a field
+is finite over the field. -/
+theorem IsEffectiveCartier.isFinite_subschemeι_comp_of_relativeDimensionLE_one
+    [LocallyOfFiniteType f] [RelativeDimensionLE 1 f] [QuasiCompact f] {I : X.IdealSheafData}
+    (hI : I.IsEffectiveCartier) : IsFinite (I.subschemeι ≫ f) :=
+  letI : X.Over (Spec (.of k)) := ⟨f⟩
+  haveI : LocallyOfFiniteType (X ↘ Spec (.of k)) := inferInstanceAs (LocallyOfFiniteType f)
+  I.isFinite_subschemeι_comp_of_finite_support k (hI.finite_support_of_relativeDimensionLE_one f)
+
+end Field
 
 /-- **The degree of a relative effective Cartier divisor is locally constant.** If
 `f : X ⟶ S` is locally of finite presentation with fibres of dimension at most one, and the closed

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Lie.Basic
+public import Mathlib.Algebra.Lie.OfAssociative
 
 import Mathlib.LinearAlgebra.Span.Defs
 import Mathlib.Order.Zorn
@@ -29,10 +29,12 @@ subspaces are the maximal abelian subspaces of `⊤`.
 * `Submodule.IsMaximalAbelianIn.mk`, `Submodule.IsMaximalAbelianIn.le_of_ge`: constructing a
   maximal abelian subspace of `S`, and its maximality.
 * `Submodule.IsMaximalAbelianIn.mem_of_forall_lie_eq_zero`,
+  `Submodule.IsMaximalAbelianIn.iInf_ker_ad_inf_eq`, `Submodule.IsMaximalAbelianIn.iInf_ker_ad_eq`,
   `Submodule.exists_isMaximalAbelianIn_ge`: a maximal abelian subspace of `S` is its own
   centralizer in `S`, and every abelian subspace of `S` lies in a maximal one.
 * `Submodule.IsMaximalAbelianIn.eq_bot_iff`: a maximal abelian subspace of `S` is zero exactly
   when `S` is.
+* `TauCeti.iInf_ker_ad_eq_of_forall_lt`: a maximal abelian subspace is its own centralizer.
 * `TauCeti.exists_maximal_commuting_submodule`: every Lie algebra has a maximal commutative
   subspace.
 -/
@@ -95,6 +97,20 @@ theorem mem_of_forall_lie_eq_zero (h𝔱 : 𝔱.IsMaximalAbelianIn S) (hx : x �
   exact h𝔱.le_of_ge (sup_le h𝔱.le ((span_singleton_le_iff_mem _ _).mpr hx)) hab le_sup_left
     (mem_sup_right (mem_span_singleton_self x))
 
+/-- **`𝔱` is its own centralizer in `S`**, expressed as an intersection of kernels of `ad`. -/
+theorem iInf_ker_ad_inf_eq (h𝔱 : 𝔱.IsMaximalAbelianIn S) :
+    (⨅ H : 𝔱, LinearMap.ker (LieAlgebra.ad R L H)) ⊓ S = 𝔱 :=
+  le_antisymm
+    (fun _ ⟨hY, hYS⟩ ↦ h𝔱.mem_of_forall_lie_eq_zero hYS fun H hH ↦ by
+      simpa using (Submodule.mem_iInf _).mp hY ⟨H, hH⟩)
+    (le_inf (le_iInf fun H _ hH' ↦ by simpa using h𝔱.lie_eq_zero H.property hH') h𝔱.le)
+
+/-- **A maximal abelian subspace is its own centralizer.** If `𝔱` is maximal among all abelian
+subspaces of `L`, then the intersection of `ker (ad H)` over `H ∈ 𝔱` is `𝔱`. -/
+theorem iInf_ker_ad_eq (h𝔱 : 𝔱.IsMaximalAbelianIn ⊤) :
+    ⨅ H : 𝔱, LinearMap.ker (LieAlgebra.ad R L H) = 𝔱 := by
+  simpa using h𝔱.iInf_ker_ad_inf_eq
+
 /-- A maximal abelian subspace of `S` is zero exactly when `S` is. -/
 theorem eq_bot_iff (h𝔱 : 𝔱.IsMaximalAbelianIn S) : 𝔱 = ⊥ ↔ S = ⊥ := by
   refine ⟨fun h ↦ Submodule.eq_bot_iff _ |>.mpr fun x hx ↦ ?_, fun h ↦ le_bot_iff.mp (h ▸ h𝔱.le)⟩
@@ -123,6 +139,15 @@ end Submodule
 namespace TauCeti
 
 variable {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
+
+/-- **A maximal abelian subspace is its own centralizer.** If `t` is an abelian subspace of `L`
+contained in no larger abelian subspace, every element commuting with all of `t` lies in `t`.
+This holds over every commutative ring. -/
+theorem iInf_ker_ad_eq_of_forall_lt {t : Submodule R L} (ht : ∀ H ∈ t, ∀ H' ∈ t, ⁅H, H'⁆ = 0)
+    (hmax : ∀ s : Submodule R L, t < s → ¬ ∀ H ∈ s, ∀ H' ∈ s, ⁅H, H'⁆ = 0) :
+    ⨅ H : t, LinearMap.ker (LieAlgebra.ad R L H) = t :=
+  (Submodule.IsMaximalAbelianIn.mk le_top ht fun 𝔟 _ h𝔟 hle ↦
+    hle.eq_or_lt.elim (fun h ↦ h ▸ le_rfl) fun hlt ↦ (hmax 𝔟 hlt h𝔟).elim).iInf_ker_ad_eq
 
 /-- **Every Lie algebra has a maximal commutative subspace** `t`: the elements of `t` commute with
 each other, and every element commuting with all of `t` lies in `t`. -/

@@ -65,9 +65,11 @@ theorem normalizedTranslate_map_eq_of_sub_mem
     (hf : ∀ l ∈ L, A l ∈ L → D.normalizedTranslate b (A l) f = f) {k k' : V} (hA : A (k - k') ∈ L)
     (hk' : A k' ∈ L) (hkk' : k - k' ∈ L) :
     D.normalizedTranslate b (A k) f = D.normalizedTranslate b (A k') f := by
-  have := normalizedTranslate_normalizedTranslate_of_mem hadj hint hk' hA f
-  rw [hf _ hkk' hA, ← map_add, add_sub_cancel] at this
-  exact this.symm
+  -- `b (A k')` is dual to `L` as `A k' ∈ L`, and `A k - A k' = A (k - k')`
+  refine normalizedTranslate_eq_of_sub_mem hadj (fun m hm ↦ ?_) (by rwa [← map_sub])
+    (by rw [← map_sub]; exact hf _ hkk' hA)
+  obtain ⟨n, hn⟩ := hint ⟨_, hk'⟩ ⟨m, hm⟩
+  exact Submodule.mem_one.mpr ⟨n, by rw [algebraMap_int_eq, eq_intCast]; exact hn.symm⟩
 
 include hadj hint in
 /-- One term of the weighted sum: `N_{A y} (ξ (-z) N_{A k z} f)` is

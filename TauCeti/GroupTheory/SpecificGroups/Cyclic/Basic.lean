@@ -37,6 +37,7 @@ by the powers of a generator.
   iff it is sent to `0`.
 * `TauCeti.prod_range_orderOf_eq_prod`, `TauCeti.sum_range_orderOf_eq_sum`: multiplying or
   summing over powers of a generator enumerates a finite group.
+* `TauCeti.isCyclic_of_natCard_le_two`: a finite group with at most two elements is cyclic.
 * `IsCyclic.exists_monoidHom_apply_eq_of_orderOf_dvd_natCard`: for a cyclic group `G` and an
   element `y` of a group `M` with `orderOf y ∣ Nat.card G`, there exist a homomorphism `f : G →* M`
   and an element `g : G` with `f g = y`.
@@ -131,6 +132,12 @@ theorem _root_.MulEquiv.isOfFinOrder_iff_toAdd_eq_zero {G : Type*} [Group G]
     (e : G ≃* Multiplicative ℤ) {g : G} : IsOfFinOrder g ↔ (e g).toAdd = 0 := by
   rw [← e.injective.isOfFinOrder_iff (f := e.toMonoidHom), isOfFinOrder_iff_eq_one,
     MulEquiv.coe_toMonoidHom, toAdd_eq_zero]
+
+/-- A finite group with at most two elements is cyclic. -/
+theorem isCyclic_of_natCard_le_two {G : Type*} [Group G] [Finite G] (h : Nat.card G ≤ 2) :
+    IsCyclic G := by
+  have := Nat.card_pos (α := G)
+  exact isCyclic_of_card_dvd_prime (p := 2) ((Nat.dvd_prime Nat.prime_two).2 (by omega))
 
 end TauCeti
 

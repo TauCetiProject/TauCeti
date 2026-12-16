@@ -46,6 +46,9 @@ so form the upper contour set `{x | 0 ≤ x ∧ ū ≤ u x}`.
   degree one, and monotone in the prices.
 * `hicksianDemand_smul`: scaling the prices by a positive factor does not change the Hicksian
   demand.
+* `sub_dotProduct_sub_nonpos_of_mem_hicksianDemand`: the compensated law of demand. For every
+  utility, a change of prices `q - p` and the change `y - x` of a bundle in the Hicksian demand
+  have `(q - p) ⬝ᵥ (y - x) ≤ 0`.
 
 No continuity, monotonicity or convexity of `u` is used except where stated. These are the
 inputs of Shephard's lemma and of the duality between utility maximization and expenditure
@@ -212,6 +215,18 @@ theorem hicksianDemand_smul (u : (ι → ℝ) → ℝ) (p : ι → ℝ) (ū : �
     hicksianDemand u (t • p) ū = hicksianDemand u p ū := by
   ext x
   simp only [mem_hicksianDemand_iff, smul_dotProduct, smul_eq_mul, mul_le_mul_iff_right₀ ht]
+
+/-- **The compensated law of demand**, for every utility and all prices: if `x` is in the Hicksian
+demand at `(p, ū)` and `y` in the Hicksian demand at `(q, ū)`, then
+`(q - p) ⬝ᵥ (y - x) ≤ 0`: the price change and the change between the two compensated demand
+bundles have nonpositive dot product. -/
+theorem sub_dotProduct_sub_nonpos_of_mem_hicksianDemand {y : ι → ℝ}
+    (hx : x ∈ hicksianDemand u p ū) (hy : y ∈ hicksianDemand u q ū) :
+    (q - p) ⬝ᵥ (y - x) ≤ 0 := by
+  have hpx := hx.2.2 y hy.1 hy.2.1
+  have hqy := hy.2.2 x hx.1 hx.2.1
+  simp only [sub_dotProduct, dotProduct_sub]
+  linarith
 
 /-- For every utility and level, the expenditure function is monotone in the prices on the closed
 orthant of prices. -/

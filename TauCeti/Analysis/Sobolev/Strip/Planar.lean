@@ -12,7 +12,7 @@ public import TauCeti.Analysis.Sobolev.W1p.Restriction
 public import TauCeti.Analysis.Sobolev.Local.Trace.FlatSegment
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
-import TauCeti.MeasureTheory.Measure.Haar.Prod
+import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Dynamics.Ergodic.MeasurePreserving
 import TauCeti.MeasureTheory.Measure.Lebesgue.Complex
@@ -267,30 +267,17 @@ private theorem norm_planarToStripL_apply_le (e : V) (J : Sobolev1JetLp volume c
   gcongr
   exact norm_jetSMulRight_le e
 
-/-- A test function on the open strip of `ℂ` vanishes off the open strip. -/
-private theorem testFunction_apply_eq_zero (φ : 𝓓(complexOpenStrip, ℝ)) {w : ℂ}
-    (hw : ¬ (0 < w.im ∧ w.im < 1)) : φ w = 0 :=
-  image_eq_zero_of_notMem_tsupport fun h ↦ hw (φ.tsupport_subset h)
-
 /-- The section `(s, t) ↦ φ (s + i t) e` of a test function `φ` on the open strip of `ℂ` is a test
 section of the strip for all boundary conditions: it vanishes on both edges. -/
 private theorem smul_mem_testSection (φ : 𝓓(complexOpenStrip, ℝ)) (e : V) :
     (fun z : ℝ × ℝ ↦ φ (equivRealProdCLM.symm z) • e) ∈ testSection F₀ F₁ := by
-  obtain ⟨R, hR⟩ := φ.hasCompactSupport.isCompact.isBounded.subset_closedBall 0
-  refine mem_testSection_iff.2 ⟨((φ.contDiff.of_le (by simp)).comp
-      equivRealProdCLM.symm.contDiff).smul contDiff_const,
-    fun s ↦ ?_, fun s ↦ ?_, R + 1, fun s t hs ↦ ?_⟩
-  · rw [testFunction_apply_eq_zero φ (by simp [equivRealProdCLM_symm_apply]), zero_smul]
-    exact F₀.zero_mem
-  · rw [testFunction_apply_eq_zero φ (by simp [equivRealProdCLM_symm_apply]), zero_smul]
-    exact F₁.zero_mem
-  · have hφ : φ (equivRealProdCLM.symm (s, t)) = 0 := image_eq_zero_of_notMem_tsupport fun h ↦ by
-      have h' := mem_closedBall_zero_iff.1 (hR h)
-      rw [equivRealProdCLM_symm_apply] at h'
-      have hre := abs_re_le_norm (equivRealProdCLM.symm (s, t))
-      simp [equivRealProdCLM_symm_apply] at hre
-      linarith
-    rw [hφ, zero_smul]
+  have hφ : HasCompactSupport (φ ∘ equivRealProdCLM.symm) :=
+    φ.hasCompactSupport.comp_homeomorph equivRealProdCLM.symm.toHomeomorph
+  refine mem_testSection_of_tsupport_subset (((φ.contDiff.of_le (by simp)).comp
+    equivRealProdCLM.symm.contDiff).smul contDiff_const) (hφ.smul_right) fun z hz ↦ ?_
+  have hz' := φ.tsupport_subset (tsupport_comp_subset_preimage _ equivRealProdCLM.symm.continuous
+    (tsupport_smul_subset_left _ _ hz))
+  simpa [equivRealProdCLM_symm_apply] using hz'
 
 /-- The planar jet of a test function, tensored with `e`, is the jet of the corresponding test
 section of the strip. -/

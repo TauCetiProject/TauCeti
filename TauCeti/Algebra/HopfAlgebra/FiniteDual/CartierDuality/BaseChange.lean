@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.BaseChange
-public import TauCeti.Algebra.HopfAlgebra.FiniteDual.BaseChange
+public import TauCeti.Algebra.HopfAlgebra.FiniteDual.BaseChange.Basic
 public import TauCeti.Algebra.HopfAlgebra.FiniteDual.CartierDuality.Basic
 
 /-!

@@ -10,6 +10,8 @@ public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Inner
 public import TauCeti.Analysis.PDE.Incompressible.Sobolev
 public import TauCeti.Analysis.PDE.Incompressible.StokesSemigroup
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
+import TauCeti.Analysis.InnerProductSpace.Renorming
+import TauCeti.Analysis.InnerProductSpace.Variational.Forcing
 import TauCeti.Analysis.ODE.Gronwall.Quadratic
 import TauCeti.Analysis.PDE.Incompressible.LerayProjection.Commute
 import TauCeti.Analysis.PDE.Parabolic.IntegrableForcing
@@ -76,6 +78,8 @@ test function at every time, then the solutions are those for `f = 0`.
 * `TauCeti.IsLinearStokesSolution`: weak solutions of the linear Stokes system. The difference of
   two weak solutions is a weak solution for the difference of the data
   (`TauCeti.IsLinearStokesSolution.sub`).
+* `TauCeti.IsLinearStokesSolution.mapL`: an operator on `H¹_σ(E)` induced by symmetric operators
+  on `L²` (`TauCeti.SolenoidalW1p.mapL`) maps weak solutions to weak solutions.
 * `TauCeti.exists_isLinearStokesSolution`: **existence** for every initial value `u₀ ∈ L²_σ(E)`.
 * `TauCeti.IsLinearStokesSolution.exists_continuousOn_ae_eq`: every weak solution has a
   representative `w` continuous on `[a, b]` with values in `L²_σ(E)`.
@@ -97,6 +101,9 @@ test function at every time, then the solutions are those for `f = 0`.
   If `u ∈ H¹_σ(E)` and `∫ ⟪∇u, ∇v⟫ = -∫ ⟪g, v⟫` for every `v ∈ H¹_σ(E)`, then
   `Δu = ℙg` in the sense of distributions. For `ν = 0` the semigroup `S_0` is the identity
   (`TauCeti.stokesSemigroup_zero`), whose generator is `0` on all of `L²_σ(E)`.
+* `TauCeti.SolenoidalW1p.gradientForm_eq_neg_inner_of_mem_graph`: conversely, if `u ∈ H¹_σ(E)`
+  has weak Laplacian `Δu = L ∈ L²`, then `∫ ⟪∇u, ∇v⟫ = -⟪L, v⟫` for every `v ∈ H¹_σ(E)`; `L` is
+  solenoidal (`TauCeti.SolenoidalW1p.mem_solenoidalLp_of_mem_graph`).
 * `TauCeti.IsLinearStokesSolution.mem_graph_generator_stokesSemigroup`: weak solutions with `F = 0`
   are mild solutions. For `t ∈ [a, b]`, the generator of `S_ν` sends `∫ₐᵗ w` to
   `w t - w a - ∫ₐᵗ ℙf`.
@@ -327,6 +334,26 @@ theorem two_mul_divergenceL_le {ν : ℝ} (hν : 0 < ν) (F : Lp (E →L[ℝ] E)
   field_simp at h ⊢
   linarith
 
+/-- The gradient form on the diagonal is the sum of the squared `L²` norms of the partial
+derivatives `∂ᵢ v = (∇v) bᵢ`, for an orthonormal basis `(bᵢ)` of `E`. -/
+theorem gradientForm_self_eq_sum {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ E)
+    (v : SolenoidalW1p E 2 μ) :
+    gradientForm μ v v = ∑ i, ‖(apply ℝ E (b i)).compLp (weakFDerivL E 2 μ v)‖ ^ 2 := by
+  rw [gradientForm_apply_self, Lp.integral_sq_hilbertSchmidtNorm_eq_sum_norm_sq _ b]
+  simp only [compLpL_apply]
+
+/-- **Young's inequality for the force term**, by columns:
+`2 ⟨div F, v⟩ ≤ ν ‖∇v‖² + ν⁻¹ ∑ᵢ ‖F bᵢ‖²` for `ν > 0`. This is
+`TauCeti.SolenoidalW1p.two_mul_divergenceL_le` with the Hilbert–Schmidt energy of `F` written as
+the sum of the energies of its columns. -/
+theorem two_mul_divergenceL_le_sum {ν : ℝ} (hν : 0 < ν) {ι : Type*} [Fintype ι]
+    (b : OrthonormalBasis ι ℝ E) (F : Lp (E →L[ℝ] E) 2 μ) (v : SolenoidalW1p E 2 μ) :
+    2 * divergenceL μ F v ≤
+      ν * gradientForm μ v v + ν⁻¹ * ∑ i, ‖(apply ℝ E (b i)).compLp F‖ ^ 2 := by
+  have h := two_mul_divergenceL_le hν F v
+  rw [Lp.integral_sq_hilbertSchmidtNorm_eq_sum_norm_sq F b] at h
+  simpa only [compLpL_apply] using h
+
 /-- In the Gelfand triple `H¹_σ(E) ↪ L²_σ(E) ↪ (H¹_σ(E))*`, the functional given by the Leray
 projection `ℙf` of `f ∈ L²(μ; E)` is `v ↦ ⟪f, v⟫`, because `v` is solenoidal. -/
 theorem gelfandDual_toLpL_solenoidalProjection_apply (f : Lp E 2 μ) (v : SolenoidalW1p E 2 μ) :
@@ -342,6 +369,46 @@ theorem norm_gelfandDual_toLpL_solenoidalProjection_le (f : Lp E 2 μ) :
     rw [gelfandDual_toLpL_solenoidalProjection_apply, Real.norm_eq_abs]
     exact (abs_real_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_left
       (by simpa using (toLpL E 2 μ).le_of_opNorm_le norm_toLpL_le v) (norm_nonneg _))
+
+section MapL
+
+/-! ### Symmetric operators move across the weak form
+
+An operator `TauCeti.SolenoidalW1p.mapL T D hT hD` on `H¹_σ(E)` induced by operators `T` on `L²`
+and `D` on `L²` matrix fields moves to the other side of `⟪·, ·⟫`, `divergenceL` and
+`gradientForm` when `T` is symmetric on `L²` and `D` is symmetric for the integrated
+Hilbert–Schmidt pairing. Examples are the heat semigroup and convolution with an even kernel. -/
+
+variable {T : Lp E 2 μ →L[ℝ] Lp E 2 μ} {D : Lp (E →L[ℝ] E) 2 μ →L[ℝ] Lp (E →L[ℝ] E) 2 μ}
+  {hT : ∀ g ∈ solenoidalLp E 2 μ, T g ∈ solenoidalLp E 2 μ}
+  {hD : ∀ (g : Lp E 2 μ) (G : Lp (E →L[ℝ] E) 2 μ),
+    HasWeakFDerivOn μ ⊤ g G → HasWeakFDerivOn μ ⊤ (T g) (D G)}
+
+/-- If `T` is symmetric on `L²`, then so is the induced operator on `H¹_σ(E)`:
+`⟪T u, v⟫ = ⟪u, T v⟫`. -/
+theorem inner_mapL (hTs : ∀ f g, ⟪T f, g⟫_ℝ = ⟪f, T g⟫_ℝ) (u v : SolenoidalW1p E 2 μ) :
+    ⟪(toLpL E 2 μ (mapL T D hT hD u) : Lp E 2 μ), (toLpL E 2 μ v : Lp E 2 μ)⟫_ℝ =
+      ⟪(toLpL E 2 μ u : Lp E 2 μ), (toLpL E 2 μ (mapL T D hT hD v) : Lp E 2 μ)⟫_ℝ := by
+  rw [coe_toLpL_mapL, coe_toLpL_mapL]
+  exact hTs _ _
+
+/-- If `D` is symmetric for the integrated Hilbert–Schmidt pairing, then the induced operator on
+`H¹_σ(E)` moves across `TauCeti.SolenoidalW1p.divergenceL`: `-∫ ⟪F, ∇(T v)⟫ = -∫ ⟪D F, ∇v⟫`. -/
+theorem divergenceL_mapL (hDs : ∀ G₁ G₂ : Lp (E →L[ℝ] E) 2 μ,
+      ∫ x, (D G₁ x).hilbertSchmidtInner (G₂ x) ∂μ = ∫ x, (G₁ x).hilbertSchmidtInner (D G₂ x) ∂μ)
+    (F : Lp (E →L[ℝ] E) 2 μ) (v : SolenoidalW1p E 2 μ) :
+    divergenceL μ F (mapL T D hT hD v) = divergenceL μ (D F) v := by
+  rw [divergenceL_apply_apply, divergenceL_apply_apply, weakFDerivL_mapL, hDs]
+
+/-- If `D` is symmetric for the integrated Hilbert–Schmidt pairing, then the induced operator on
+`H¹_σ(E)` moves across the gradient form: `∫ ⟪∇(T u), ∇v⟫ = ∫ ⟪∇u, ∇(T v)⟫`. -/
+theorem gradientForm_mapL (hDs : ∀ G₁ G₂ : Lp (E →L[ℝ] E) 2 μ,
+      ∫ x, (D G₁ x).hilbertSchmidtInner (G₂ x) ∂μ = ∫ x, (G₁ x).hilbertSchmidtInner (D G₂ x) ∂μ)
+    (u v : SolenoidalW1p E 2 μ) :
+    gradientForm μ (mapL T D hT hD u) v = gradientForm μ u (mapL T D hT hD v) := by
+  rw [gradientForm_apply_apply, gradientForm_apply_apply, weakFDerivL_mapL, weakFDerivL_mapL, hDs]
+
+end MapL
 
 end SolenoidalW1p
 
@@ -666,6 +733,28 @@ theorem eqOn_and_ae_eq (hν : 0 < ν) (h₁ : IsLinearStokesSolution ν f F a b 
     (.of_forall fun _ ↦ sub_add_cancel _ _) (.of_forall fun _ ↦ sub_add_cancel _ _) hw₁ hae₁ hw₂
     hae₂ h₀
 
+/-- **Symmetric operators map weak solutions to weak solutions.** Let `T` be symmetric on `L²` and
+`D` symmetric for the integrated Hilbert–Schmidt pairing, and let `T` induce an operator on
+`H¹_σ(E)` that acts on weak derivatives by `D` (`TauCeti.SolenoidalW1p.mapL`). If `u` is a weak
+solution on `(a, b)` with data `f` and `F`, then `T u` is a weak solution with data `T f` and
+`D F`. -/
+theorem mapL (h : IsLinearStokesSolution ν f F a b u) {T : Lp E 2 μ →L[ℝ] Lp E 2 μ}
+    {D : Lp (E →L[ℝ] E) 2 μ →L[ℝ] Lp (E →L[ℝ] E) 2 μ}
+    {hT : ∀ g ∈ solenoidalLp E 2 μ, T g ∈ solenoidalLp E 2 μ}
+    {hD : ∀ (g : Lp E 2 μ) (G : Lp (E →L[ℝ] E) 2 μ),
+      HasWeakFDerivOn μ ⊤ g G → HasWeakFDerivOn μ ⊤ (T g) (D G)}
+    (hTs : ∀ f g, ⟪T f, g⟫_ℝ = ⟪f, T g⟫_ℝ)
+    (hDs : ∀ G₁ G₂ : Lp (E →L[ℝ] E) 2 μ,
+      ∫ x, (D G₁ x).hilbertSchmidtInner (G₂ x) ∂μ = ∫ x, (G₁ x).hilbertSchmidtInner (D G₂ x) ∂μ) :
+    IsLinearStokesSolution ν (fun r ↦ T (f r)) (fun r ↦ D (F r)) a b
+      (fun r ↦ SolenoidalW1p.mapL T D hT hD (u r)) where
+  memLp := (SolenoidalW1p.mapL T D hT hD).comp_memLp' h.memLp
+  hasWeakLineDerivOn v := by
+    refine ((h.hasWeakLineDerivOn (SolenoidalW1p.mapL T D hT hD v)).congr_ae
+      (.of_forall fun r ↦ (inner_mapL hTs (u r) v).symm)).congr_ae_deriv (.of_forall fun r ↦ ?_)
+    simp only
+    rw [divergenceL_mapL hDs, gradientForm_mapL hDs, coe_toLpL_mapL, hTs]
+
 end IsLinearStokesSolution
 
 /-- **Existence for the linear Stokes system.** For `ν > 0`, `f ∈ L¹(a, b; L²(E; E))`,
@@ -783,6 +872,79 @@ theorem mem_graph_weakLaplacianLp_of_forall_gradientForm_eq
   refine integral_congr_ae ?_
   filter_upwards [hψ₁.coeFn_toLp] with x hx
   rw [hx, real_inner_smul_left, real_inner_smul_right]
+
+/-- The Laplacian of a field of `W^{1,p}_σ(E)` is solenoidal: if `Δu = L ∈ Lᵖ` with `p ≠ ∞`, then
+`L ∈ Lᵖ_σ(E)`. -/
+theorem mem_solenoidalLp_of_mem_graph {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ ∞)
+    {u : SolenoidalW1p E p (volume : Measure E)} {L : Lp E p (volume : Measure E)}
+    (hL : ((toLpL E p volume u : Lp E p (volume : Measure E)), L) ∈
+      (weakLaplacianLp E E p).graph) :
+    L ∈ solenoidalLp E p (volume : Measure E) :=
+  mem_solenoidalLp_of_mem_graph_weakLaplacianLp hp hL (toLpL E p volume u).property
+
+/-- Riesz representation for the coercive form `∫ ⟪∇x, ∇y⟫ + ⟪x, y⟫` on `H¹_σ(E)`: it represents
+every `w ∈ L²_σ(E)`. -/
+private theorem exists_gradientForm_add_inner_eq
+    (w : (solenoidalLp E 2 (volume : Measure E)).toSubmodule) :
+    ∃ z : SolenoidalW1p E 2 (volume : Measure E), ∀ y, gradientForm volume z y +
+      ⟪(toLpL E 2 volume z : Lp E 2 (volume : Measure E)), toLpL E 2 volume y⟫_ℝ =
+        ⟪(w : Lp E 2 (volume : Measure E)), toLpL E 2 volume y⟫_ℝ := by
+  -- The form `A₁ = A + ι* ι` is coercive and symmetric. `H¹_σ(E)` carries no inner product, so
+  -- Lax–Milgram is the dual-forcing map of the Hermitian form of `A₁`.
+  set A₁ := (1 : ℝ) • gradientForm (volume : Measure E) +
+    (1 : ℝ) • (toLpL E 2 (volume : Measure E)).gelfandDual.comp (toLpL E 2 volume)
+  have hA₁ (x y : SolenoidalW1p E 2 (volume : Measure E)) : A₁ x y = gradientForm volume x y +
+      ⟪(toLpL E 2 volume x : Lp E 2 (volume : Measure E)), toLpL E 2 volume y⟫_ℝ := by
+    simp [A₁, gelfandDual_apply, Submodule.coe_inner]
+  have hsymm (x y : SolenoidalW1p E 2 (volume : Measure E)) : A₁ x y = A₁ y x := by
+    rw [hA₁, hA₁, gradientForm_comm, real_inner_comm]
+  have hcoer : IsCoercive A₁ :=
+    (toLpL E 2 (volume : Measure E)).isCoercive_add_smul_gelfandDual_comp one_pos
+      (mul_norm_sq_sub_le_smul_gradientForm zero_le_one)
+  refine ⟨hcoer.coerciveHermitianForm.dualForcing ((toLpL E 2 volume).gelfandDual w), fun y ↦ ?_⟩
+  have h1 := hcoer.coerciveHermitianForm.form_dualForcing_apply
+    ((toLpL E 2 (volume : Measure E)).gelfandDual w) y
+  rwa [IsCoercive.coerciveHermitianForm_form_apply, hsymm y, add_self_div_two, hA₁,
+    gelfandDual_apply, Submodule.coe_inner] at h1
+
+/-- **The Laplacian tested against `H¹_σ`.** Let `u ∈ H¹_σ(E)` have weak Laplacian `Δu = L ∈ L²`.
+Then `∫ ⟪∇u, ∇v⟫ = -⟪L, v⟫` for every `v ∈ H¹_σ(E)`. This is the converse of
+`TauCeti.SolenoidalW1p.mem_graph_weakLaplacianLp_of_forall_gradientForm_eq`: by Lax–Milgram there
+is `z ∈ H¹_σ(E)` with `∫ ⟪∇z, ∇v⟫ + ⟪z, v⟫ = ⟪u - L, v⟫` for every `v`, so `Δz = z - u + L`, and
+`Δ(z - u) = z - u` forces `z = u`. -/
+theorem gradientForm_eq_neg_inner_of_mem_graph {u : SolenoidalW1p E 2 (volume : Measure E)}
+    {L : Lp E 2 (volume : Measure E)}
+    (hL : ((toLpL E 2 volume u : Lp E 2 (volume : Measure E)), L) ∈
+      (weakLaplacianLp E E 2).graph)
+    (v : SolenoidalW1p E 2 (volume : Measure E)) :
+    gradientForm volume u v = -⟪L, (toLpL E 2 volume v : Lp E 2 (volume : Measure E))⟫_ℝ := by
+  -- There is `z` with `∫ ⟪∇z, ∇y⟫ + ⟪z, y⟫ = ⟪u - L, y⟫` for every `y`.
+  set w : (solenoidalLp E 2 (volume : Measure E)).toSubmodule :=
+    toLpL E 2 volume u - ⟨L, mem_solenoidalLp_of_mem_graph ENNReal.ofNat_ne_top hL⟩
+  obtain ⟨z, hz⟩ := exists_gradientForm_add_inner_eq w
+  -- So `Δz = z - u + L`, and `Δ(z - u) = z - u` forces `z = u`.
+  have hgz (y : SolenoidalW1p E 2 (volume : Measure E)) : gradientForm volume z y =
+      -⟪((toLpL E 2 volume z - w : (solenoidalLp E 2 (volume : Measure E)).toSubmodule) :
+        Lp E 2 (volume : Measure E)), toLpL E 2 volume y⟫_ℝ := by
+    rw [Submodule.coe_sub, inner_sub_left]
+    linarith [hz y]
+  have hmem := mem_graph_weakLaplacianLp_of_forall_gradientForm_eq hgz
+  rw [lerayProjection_eq_self_iff.2 (toLpL E 2 volume z - w).property] at hmem
+  have hsub := (weakLaplacianLp E E 2).graph.sub_mem hmem hL
+  have hzw : ((toLpL E 2 volume z - w : (solenoidalLp E 2 (volume : Measure E)).toSubmodule) :
+      Lp E 2 (volume : Measure E)) - L =
+      (toLpL E 2 volume z : Lp E 2 (volume : Measure E)) - toLpL E 2 volume u := by
+    simp only [w, Submodule.coe_sub]
+    abel
+  rw [Prod.mk_sub_mk, hzw] at hsub
+  have h0 := eq_zero_of_mem_graph_weakLaplacianLp_smul (c := 1)
+    (f := (toLpL E 2 volume z : Lp E 2 (volume : Measure E)) -
+      (toLpL E 2 volume u : Lp E 2 (volume : Measure E))) one_pos
+    (by rwa [one_smul])
+  have hzu : z = u := toLpL_injective (Subtype.ext (sub_eq_zero.1 h0))
+  rw [← hzu, hgz v]
+  congr 2
+  simp only [w, hzu, Submodule.coe_mk, sub_sub_cancel]
 
 end SolenoidalW1p
 

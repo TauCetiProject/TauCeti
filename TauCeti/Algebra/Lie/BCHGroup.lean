@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Free.BCH
+import TauCeti.Algebra.BigOperators.Group.List
 public import TauCeti.Algebra.Lie.InnerAutomorphism
 public import TauCeti.Algebra.Lie.LowerCentralSeries
 public import TauCeti.Algebra.Lie.Rat
 public import TauCeti.Algebra.Lie.RestrictScalars
+import TauCeti.LinearAlgebra.End.Exponential
 
 /-!
 # The Baker–Campbell–Hausdorff group of a nilpotent Lie algebra
@@ -59,6 +61,8 @@ this map is injective, which gives associativity there; evaluating the three gen
 * `TauCeti.bch_eq_of_lie_lie_eq_zero` and `TauCeti.bch_eq_add_of_lie_eq_zero`: the BCH product
   of elements whose bracket commutes with both, and of commuting elements.
 * `TauCeti.bch_mem`: Lie subalgebras are closed under the BCH product.
+* `TauCeti.BCHGroup.mem_map_map_iff`: the image of a subgroup cut out by a Lie subalgebra under
+  the map induced by a Lie homomorphism is cut out by the image of that Lie subalgebra.
 * `TauCeti.BCHGroup.exp_mul_exp_eq_exp_mul_exp_lie_mul_exp`: the commutator formula.
 * `TauCeti.BCHGroup.conj_exp_exp`: conjugation by `exp x` acts on logarithms by `expAd x`,
   using the associative conjugation formula `TauCeti.exp_mul_exp_mul_exp_neg_eq_exp_expAd`.
@@ -68,6 +72,9 @@ this map is injective, which gives associativity there; evaluating the three gen
 * N. Bourbaki, *Lie Groups and Lie Algebras, Chapters 1–3*, Springer (1989), Chapter II, §6,
   no. 5, for the group defined by a nilpotent Lie algebra.
 * C. Reutenauer, *Free Lie Algebras*, Oxford University Press (1993), §3.1.
+* The central quotient product calculations adapt
+  [Mei's CentralExtension](https://github.com/yuma-mizuno-lean/Mei/blob/b8e87a259d4a511370e5f8365cc9bc604614d979/Mei/Algebra/Lie/BCH/CentralExtension.lean)
+  (Apache-2.0, copyright 2026 Mei contributors).
 -/
 
 public section
@@ -165,6 +172,42 @@ theorem exp_lowerCentralQuotientι_bch (c : ℕ) (x y : L ⧸ LieModule.lowerCen
     (UniversalEnvelopingAlgebra.isNilpotent_mk_ι ℚ 𝔣 c _).map_exp,
     (UniversalEnvelopingAlgebra.isNilpotent_mk_ι ℚ 𝔣 c _).map_exp]
   simp [f]
+
+open scoped Pointwise in
+open TauCeti.UniversalEnvelopingAlgebra in
+open _root_.UniversalEnvelopingAlgebra (ι lift lift_ι_apply) in
+/-- The associative exponential preserves BCH products if the representation kills all
+products of `c + 1` represented Lie elements.
+
+Adapted from `Mei/Algebra/Lie/BCH/Exp.lean` in
+[yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), commit
+`b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0). -/
+theorem _root_.LieHom.exp_map_bch [LieRing.IsNilpotent L]
+    {A : Type*} [Ring A] [Algebra ℚ A] (f : L →ₗ⁅ℚ⁆ A) {c : ℕ}
+    (hf : Set.range f ^ (c + 1) ⊆ {0}) (x y : L) :
+    IsNilpotent.exp (f (bch x y)) = IsNilpotent.exp (f x) * IsNilpotent.exp (f y) := by
+  let J := (HopfIdeal.augmentation ℚ (_root_.UniversalEnvelopingAlgebra ℚ L)).toIdeal
+  let ρ := lift ℚ f
+  have hι (v : L) : ρ (ι ℚ v) = f v := lift_ι_apply _ f v
+  have hrange : ρ '' Set.range (ι ℚ : L →ₗ⁅ℚ⁆ _) = Set.range f := by
+    rw [← Set.range_comp]
+    exact congrArg Set.range (funext hι)
+  have hker : J ^ (c + 1) ≤ RingHom.ker ρ.toRingHom := by
+    rw [augmentation_toIdeal_pow_eq_span_range_ι_pow, Ideal.span_le]
+    intro u hu
+    apply RingHom.mem_ker.mpr
+    apply Set.mem_singleton_iff.mp (hf _)
+    rw [← hrange, ← Set.image_pow ρ]
+    exact Set.mem_image_of_mem ρ hu
+  let q := Ideal.Quotient.liftₐ (J ^ (c + 1)) ρ (fun u hu => RingHom.mem_ker.mp (hker hu))
+  let p := LieIdeal.mkQ (LieModule.lowerCentralSeries ℚ L L c)
+  have hq (v : L) : q (lowerCentralQuotientι ℚ L c (p v)) = f v := by
+    simp only [p, LieIdeal.mkQ_apply, lowerCentralQuotientι_mk]
+    exact (Ideal.Quotient.liftₐ_apply _ _ _ _).trans (hι v)
+  have h := congrArg q (exp_lowerCentralQuotientι_bch L c (p x) (p y))
+  rw [← p.map_bch] at h
+  simpa only [map_mul, IsNilpotent.map_exp (isNilpotent_lowerCentralQuotientι ℚ L c _), hq]
+    using h
 
 end Enveloping
 
@@ -457,6 +500,35 @@ theorem commute_exp_of_lie_eq_zero {x y : L} (h : ⁅x, y⁆ = 0) : Commute (exp
   rw [Commute, SemiconjBy, ← exp_add_of_lie_eq_zero h,
     ← exp_add_of_lie_eq_zero (by rw [← lie_skew, h, neg_zero]), add_comm]
 
+/-- BCH group elements commute if their logarithms have zero Lie bracket. -/
+theorem commute_of_lie_log_eq_zero {a b : BCHGroup L} (h : ⁅log a, log b⁆ = 0) :
+    Commute a b := by
+  simpa only [exp_log] using commute_exp_of_lie_eq_zero h
+
+/-- In a nilpotent rational Lie algebra, BCH group elements commute precisely when their
+logarithms have zero Lie bracket. -/
+theorem commute_iff_lie_log_eq_zero {a b : BCHGroup L} :
+    Commute a b ↔ ⁅log a, log b⁆ = 0 := by
+  refine ⟨fun h => ?_, commute_of_lie_log_eq_zero⟩
+  let T := LieAlgebra.ad ℚ L (log a)
+  have hn : IsNilpotent T := LieModule.isNilpotent_toEnd_of_isNilpotent ℚ L L _
+  have hfix : IsNilpotent.exp T (log b) = log b := by
+    have hc := conj_exp_exp (log a) (log b)
+    rw [MulAut.conj_apply, exp_log, exp_log, h.eq, mul_inv_cancel_right,
+      expAd_apply _ hn] at hc
+    exact (exp.injective ((exp_log b).trans hc)).symm
+  have hz : log b ∈ LinearMap.ker (IsNilpotent.exp T - 1) := by
+    simp [LinearMap.mem_ker, LinearMap.sub_apply, hfix]
+  have hker : LinearMap.ker (IsNilpotent.exp T - 1) = LinearMap.ker T := by
+    simpa only [pow_one] using Module.End.ker_pow_exp_sub_one T hn 1
+  rw [hker] at hz
+  simpa only [T, LinearMap.mem_ker, LieAlgebra.ad_apply] using hz
+
+/-- The logarithm of a product is the sum of the logarithms when their Lie bracket vanishes. -/
+theorem log_mul_of_lie_log_eq_zero {a b : BCHGroup L} (h : ⁅log a, log b⁆ = 0) :
+    log (a * b) = log a + log b := by
+  rw [log_mul, bch_eq_add_of_lie_eq_zero h]
+
 /-- **The commutator formula.** If `z = ⁅x, y⁆` commutes with `x` and `y`, then
 `exp x * exp y = exp y * exp z * exp x`. -/
 theorem exp_mul_exp_eq_exp_mul_exp_lie_mul_exp {x y : L} (hx : ⁅x, ⁅x, y⁆⁆ = 0)
@@ -498,6 +570,72 @@ theorem ker_map {L' : Type*} [LieRing L'] [LieAlgebra ℚ L'] [LieRing.IsNilpote
   ext a
   rw [MonoidHom.mem_ker, LieSubalgebra.mem_bchSubgroup, ← exp_log a, map_exp, ← exp_zero,
     Equiv.apply_eq_iff_eq, log_exp, LieIdeal.mem_toLieSubalgebra, LieHom.mem_ker]
+
+/-- The logarithm of a product with a central left factor is the sum of the logarithms. -/
+theorem log_mul_of_log_mem_center {a b : BCHGroup L} (ha : log a ∈ LieAlgebra.center ℚ L) :
+    log (a * b) = log a + log b := by
+  have hz := (LieModule.mem_maxTrivSubmodule ℚ L L _).mp ha (log b)
+  exact log_mul_of_lie_log_eq_zero (by rw [← lie_skew, hz, neg_zero])
+
+/-- The logarithm of a product with a central right factor is the sum of the logarithms. -/
+theorem log_mul_of_right_log_mem_center {a b : BCHGroup L} (hb : log b ∈ LieAlgebra.center ℚ L) :
+    log (a * b) = log a + log b :=
+  log_mul_of_lie_log_eq_zero ((LieModule.mem_maxTrivSubmodule ℚ L L _).mp hb (log a))
+
+/-- A BCH element in the kernel of a Lie homomorphism with central kernel has central logarithm. -/
+theorem log_mem_center_of_mem_map_ker {L' : Type*} [LieRing L'] [LieAlgebra ℚ L']
+    [LieRing.IsNilpotent L'] (f : L →ₗ⁅ℚ⁆ L') (hf : f.ker ≤ LieAlgebra.center ℚ L)
+    {a : BCHGroup L} (ha : a ∈ (map f).ker) : log a ∈ LieAlgebra.center ℚ L := by
+  rw [ker_map, LieSubalgebra.mem_bchSubgroup, LieIdeal.mem_toLieSubalgebra] at ha
+  exact hf ha
+
+/-- Equal images under a Lie homomorphism with central kernel give a quotient with
+central logarithm. -/
+theorem log_div_mem_center_of_map_eq {L' : Type*} [LieRing L'] [LieAlgebra ℚ L']
+    [LieRing.IsNilpotent L'] (f : L →ₗ⁅ℚ⁆ L') (hf : f.ker ≤ LieAlgebra.center ℚ L)
+    {a b : BCHGroup L} (hab : map f a = map f b) : log (a / b) ∈ LieAlgebra.center ℚ L :=
+  log_mem_center_of_mem_map_ker f hf ((map f).div_mem_ker_iff.mpr hab)
+
+/-- If a group difference has central logarithm, that logarithm is the difference of the
+logarithms. -/
+theorem log_div_eq_sub_of_log_mem_center {a b : BCHGroup L}
+    (hab : log (a / b) ∈ LieAlgebra.center ℚ L) : log (a / b) = log a - log b :=
+  eq_sub_of_add_eq (by rw [← log_mul_of_log_mem_center hab, div_mul_cancel])
+
+/-- The logarithm of an ordered product of labels with pairwise commuting logarithms
+is their sum. -/
+theorem log_list_prod {α : Type*} (l : List α) (a : α → BCHGroup L)
+    (ha : l.Pairwise fun j k => ⁅log (a j), log (a k)⁆ = 0) :
+    log (l.map a).prod = (l.map fun j => log (a j)).sum := by
+  induction l with
+  | nil => simp
+  | cons j l ih =>
+    obtain ⟨hj, hl⟩ := List.pairwise_cons.mp ha
+    have hbracket : ⁅log (a j), log (l.map a).prod⁆ = 0 := by
+      rw [ih hl, ← LieModule.toEnd_apply_apply ℚ L L, map_list_sum, List.map_map]
+      simp only [Function.comp_def, LieModule.toEnd_apply_apply]
+      rw [List.map_congr_left (g := fun _ => (0 : L)) hj]
+      simp
+    simp only [List.map_cons, List.prod_cons, List.sum_cons,
+      log_mul_of_lie_log_eq_zero hbracket, ih hl]
+
+/-- If corresponding group differences have central logarithms, the logarithm of the
+quotient of the two ordered products is the sum of their log differences. -/
+theorem log_list_prod_div_prod {α : Type*} (l : List α) (a b : α → BCHGroup L)
+    (hab : ∀ j ∈ l, log (a j / b j) ∈ LieAlgebra.center ℚ L) :
+    log ((l.map a).prod / (l.map b).prod) = (l.map fun j => log (a j) - log (b j)).sum := by
+  let c j := a j / b j
+  have hcentral j (hj : j ∈ l) (y : L) :=
+    (LieModule.mem_maxTrivSubmodule ℚ L L _).mp (hab j hj) y
+  have hprod : (l.map a).prod = (l.map c).prod * (l.map b).prod := by
+    rw [← List.prod_map_mul_of_pairwise_commute (f := c) (g := b)
+      (List.pairwise_of_forall_mem_list fun i _ j hj =>
+        commute_of_lie_log_eq_zero (hcentral j hj (log (b i))))]
+    simp only [c, div_mul_cancel]
+  rw [hprod, mul_div_cancel_right, log_list_prod l c
+    (List.pairwise_of_forall_mem_list fun i _ j hj => hcentral j hj (log (c i)))]
+  exact congrArg List.sum (List.map_congr_left fun j hj =>
+    log_div_eq_sub_of_log_mem_center (hab j hj))
 
 /-- The subgroup of exponentials of a Lie ideal is the kernel of the group homomorphism induced by
 the quotient map. -/
@@ -597,6 +735,24 @@ theorem restrictScalarsEquiv_map (f : L →ₗ⁅S⁆ L') (a : BCHGroup L) :
   simp only [LieHom.comp_apply, LieHom.toRatLieHom_apply, LieEquiv.coe_toLieHom,
     RestrictScalars.ratLieEquiv_apply, RestrictScalars.lieHom_apply, AddEquiv.apply_symm_apply]
 end RestrictScalars
+
+section MapSubgroup
+
+variable {R L L' : Type*} [CommRing R] [SMul ℚ R] [LieRing L] [LieAlgebra R L] [LieAlgebra ℚ L]
+  [IsScalarTower ℚ R L] [LieRing.IsNilpotent L] [LieRing L'] [LieAlgebra R L'] [LieAlgebra ℚ L']
+  [IsScalarTower ℚ R L'] [LieRing.IsNilpotent L']
+
+/-- If membership in `H` is detected by the logarithm lying in `K`, then membership in the image
+of `H` under the BCH map induced by a Lie homomorphism `f` is detected by the logarithm lying in
+the image of `K` under `f`. -/
+theorem mem_map_map_iff (f : L →ₗ⁅R⁆ L') {H : Subgroup (BCHGroup L)} {K : LieSubalgebra R L}
+    (hH : ∀ b, b ∈ H ↔ log b ∈ K) {a : BCHGroup L'} :
+    a ∈ H.map (map (f.restrictScalars ℚ)) ↔ log a ∈ K.map f := by
+  rw [Subgroup.mem_map, LieSubalgebra.mem_map]
+  refine log.exists_congr fun b => ?_
+  rw [hH, ← log.injective.eq_iff, log_map, LieHom.restrictScalars_apply]
+
+end MapSubgroup
 
 end BCHGroup
 

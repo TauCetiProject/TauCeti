@@ -34,6 +34,7 @@ and `2 / θ`.
 * `ENNReal.HolderTriple.exists_le_of_inv_add_inv_le`: for `1/p + 1/q ≤ 1/r`, a triple
   `(p, q', r)` with `q' ≤ q`.
 * `ENNReal.HolderTriple.instFourFourTwo`: the triple `(4, 4, 2)`, as an instance.
+* `ENNReal.HolderTriple.instSixSixThree`: the triple `(6, 6, 3)`, as an instance.
 * `ENNReal.HolderTriple.instTwelveTwelveSix`: the triple `(12, 12, 6)`, with exponents coerced
   from `ℝ≥0`, as an instance.
 * `ENNReal.HolderTriple.instFourTwoInvFourAddInvTwo`: the triple `(4, 2, s)` for
@@ -156,6 +157,12 @@ theorem exists_le_of_inv_add_inv_le {p q r : ℝ≥0∞} (hpqr : p⁻¹ + q⁻¹
 /-- The product of two `L⁴` functions lies in `L²`: `1/4 + 1/4 = 1/2`. -/
 instance instFourFourTwo : HolderTriple 4 4 2 :=
   ⟨by rw [inv_four_add_inv_four]⟩
+
+/-- The product of two `L⁶` functions lies in `L³`: `1/6 + 1/6 = 1/3`. -/
+instance instSixSixThree : HolderTriple 6 6 3 :=
+  ⟨by
+    rw [← ENNReal.toReal_eq_toReal_iff' (by simp) (by simp), ENNReal.toReal_add (by simp) (by simp)]
+    norm_num⟩
 
 /-- The product of two `L^{12}` functions lies in `L^6`: `1/12 + 1/12 = 1/6`. The exponents are
 coerced from `ℝ≥0`, the form of the `MemLp` exponents of the `3 → 12 → 6` Sobolev bootstrap in

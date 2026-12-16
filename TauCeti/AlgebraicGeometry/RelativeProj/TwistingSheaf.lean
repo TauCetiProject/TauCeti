@@ -161,6 +161,23 @@ theorem relativeProjTwistingSheaf_def (n : ℤ) :
     A.relativeProjTwistingSheaf n = (A.relativeProjTwistingSheafGlueData n).glued :=
   (rfl)
 
+variable {A} in
+/-- Transporting a section of a twisting sheaf of a relative `Proj` along an equality `k = k'` of
+degrees does not change its values in the charts. -/
+@[simp]
+theorem π_app_eqToHom_relativeProjTwistingSheaf_apply {W : A.relativeProj.Opens} {k k' : ℤ}
+    (h : k = k') (U : X.AffineZariskiSite) (s : Γ(A.relativeProjTwistingSheaf k, W))
+    (x : colimit.ι A.relativeProjGluingData.functor U ⁻¹ᵁ W) :
+    ((((A.relativeProjTwistingSheafGlueData k').π U).app W
+        (Scheme.Modules.Hom.app (eqToHom (congrArg A.relativeProjTwistingSheaf h)) W s) :
+        Γ(Proj.twistingSheaf (A.gradedSectionsGrading U.toOpens) k',
+          colimit.ι A.relativeProjGluingData.functor U ⁻¹ᵁ W))).val x =
+      ((((A.relativeProjTwistingSheafGlueData k).π U).app W s :
+        Γ(Proj.twistingSheaf (A.gradedSectionsGrading U.toOpens) k,
+          colimit.ι A.relativeProjGluingData.functor U ⁻¹ᵁ W))).val x := by
+  subst h
+  rfl
+
 /-- The maps of twisting sheaves along the transition maps of the charts of the relative `Proj`
 are bijective on sections over opens inside the images of the transition maps. -/
 theorem bijective_relativeProjTwistingSheafGlueData_map_app

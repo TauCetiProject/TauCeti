@@ -232,33 +232,35 @@ variable {L : Type*} [Field L] [NumberField L] [HasEnoughRootsOfUnity (𝓞 L) m
 
 /-- `σ (Φ(P)) = Φ(σ P)` at a maximal ideal `P`. -/
 private theorem map_stickelbergerPhi_of_isMaximal (P : Ideal (𝓞 K)) [P.IsMaximal]
-    (σ : 𝓞 K ≃+* 𝓞 L) : σ (stickelbergerPhi P m) = stickelbergerPhi (P.map σ) m := by
-  have hN : absNorm (P.map σ) = absNorm P := absNorm_map_of_ringEquiv σ P
+    (σ : 𝓞 K ≃+* 𝓞 L) :
+    σ (stickelbergerPhi P m) = stickelbergerPhi (P.map (σ : 𝓞 K →+* 𝓞 L)) m := by
+  have hN : absNorm (P.map (σ : 𝓞 K →+* 𝓞 L)) = absNorm P := absNorm_map_of_ringEquiv σ P
   by_cases hP : (absNorm P).Coprime m
   · let _ := Fintype.ofFinite (𝓞 K ⧸ P)
-    let _ := Fintype.ofFinite (𝓞 L ⧸ P.map σ)
+    let _ := Fintype.ofFinite (𝓞 L ⧸ P.map (σ : 𝓞 K →+* 𝓞 L))
     -- `σ` carries `χ_P` to `χ_{σ P}` along the induced isomorphism `τ` of residue fields.
-    let τ := quotientEquiv P (P.map σ) σ rfl
+    let τ := quotientEquiv P (P.map (σ : 𝓞 K →+* 𝓞 L)) σ rfl
     have hχ (x : 𝓞 K ⧸ P) :
-        σ (powerResidueSymbol P m x) = powerResidueSymbol (P.map σ) m (τ x) := by
+        σ (powerResidueSymbol P m x) =
+          powerResidueSymbol (P.map (σ : 𝓞 K →+* 𝓞 L)) m (τ x) := by
       obtain ⟨α, rfl⟩ := Quotient.mk_surjective x
-      rw [map_powerResidueSymbol P σ α, ← quotientEquiv_mk P (P.map σ) σ rfl]
+      rw [map_powerResidueSymbol P σ α, ← quotientEquiv_mk P (P.map (σ : 𝓞 K →+* 𝓞 L)) σ rfl]
     have hχ' := MulChar.map_inv_apply_of_map_apply hχ
     rw [stickelbergerPhi_eq_mul_prod_jacobiSum P hP,
-      stickelbergerPhi_eq_mul_prod_jacobiSum (P.map σ) (hN ▸ hP), map_mul, map_mul, map_natCast,
-      map_prod, hχ', map_neg, map_one, hN]
+      stickelbergerPhi_eq_mul_prod_jacobiSum (P.map (σ : 𝓞 K →+* 𝓞 L)) (hN ▸ hP), map_mul,
+      map_mul, map_natCast, map_prod, hχ', map_neg, map_one, hN]
     exact congrArg _ <| Finset.prod_congr rfl fun i _ =>
       TauCeti.map_jacobiSum hχ' (MulChar.map_pow_apply_of_map_apply hχ' i)
-  · rw [stickelbergerPhi_of_not_coprime P hP, stickelbergerPhi_of_not_coprime (P.map σ) (hN ▸ hP),
-      map_one]
+  · rw [stickelbergerPhi_of_not_coprime P hP,
+      stickelbergerPhi_of_not_coprime (P.map (σ : 𝓞 K →+* 𝓞 L)) (hN ▸ hP), map_one]
 
 /-- **Galois equivariance of `Φ`.** A ring isomorphism `σ : 𝓞 K ≃+* 𝓞 L` carries `Φ(A)` to
 `Φ(σ A)`. Taking `L = K`, this applies to every ring automorphism of `𝓞 K`, in particular to the
 restriction of every automorphism of `K`. No hypothesis on `A` is needed: `σ` preserves norms, so
 the primes whose norm is not prime to `m` contribute `1` on both sides. -/
 theorem map_stickelbergerPhi (A : Ideal (𝓞 K)) (σ : 𝓞 K ≃+* 𝓞 L) :
-    σ (stickelbergerPhi A m) = stickelbergerPhi (A.map σ) m := by
-  have hσ {B : Ideal (𝓞 K)} (hB : B ≠ ⊥) : B.map σ ≠ ⊥ :=
+    σ (stickelbergerPhi A m) = stickelbergerPhi (A.map (σ : 𝓞 K →+* 𝓞 L)) m := by
+  have hσ {B : Ideal (𝓞 K)} (hB : B ≠ ⊥) : B.map (σ : 𝓞 K →+* 𝓞 L) ≠ ⊥ :=
     (map_eq_bot_iff_of_injective σ.injective).not.mpr hB
   induction A using induction_on_prime with
   | h₁ => rw [zero_eq_bot, map_bot, stickelbergerPhi_bot, stickelbergerPhi_bot, map_one]
@@ -283,7 +285,7 @@ theorem apply_stickelbergerPhi_eq_gaussSum_pow (P : Ideal (𝓞 K)) [P.IsMaximal
     f (σ (stickelbergerPhi P m)) =
       gaussSum (((powerResidueSymbol P m)⁻¹ ^ c).ringHomComp f) ψ ^ m := by
   have h := stickelbergerPhi_prime P hP hm (f := f.comp σ.toRingHom) (hf.comp σ.injective) hψ
-  rw [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom] at h
+  rw [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe] at h
   rw [h]
   congr 2
   -- `σ` raises the values of `χ_P`, which are `m`-th roots of unity on units, to the power `c`.
@@ -295,7 +297,7 @@ theorem apply_stickelbergerPhi_eq_gaussSum_pow (P : Ideal (𝓞 K)) [P.IsMaximal
   have hu : ((powerResidueSymbol P m)⁻¹ u) ^ m = 1 := by
     rw [← MulChar.pow_apply_coe, h1, MulChar.one_apply_coe]
   rw [MulChar.ringHomComp_apply, MulChar.ringHomComp_apply, RingHom.comp_apply,
-    RingEquiv.coe_toRingHom, hσ _ hu, MulChar.pow_apply_coe]
+    RingHom.coe_coe, hσ _ hu, MulChar.pow_apply_coe]
 
 /-- The case of a maximal ideal in `Ideal.stickelbergerPhi_mul_apply_eq_absNorm_pow`. -/
 private theorem stickelbergerPhi_mul_apply_eq_absNorm_pow_of_isMaximal (P : Ideal (𝓞 K))

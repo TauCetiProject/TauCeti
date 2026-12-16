@@ -13,6 +13,7 @@ import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.MeasureTheory.Function.Lp.Curry
 import TauCeti.MeasureTheory.Function.Lp.Integral.Functional
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
+import TauCeti.MeasureTheory.Function.LpSeminorm.OperatorField.Comp
 
 /-!
 # The `L²`-based Gagliardo–Nirenberg inequality in dimension at least three
@@ -123,17 +124,6 @@ private theorem inv_mem_Icc_of_eq_sub_div {d : ℕ} (hd : 3 ≤ d) {θ : ℝ} (h
   subst hx
   exact ⟨by linarith, by linarith, by linarith⟩
 
-/-- A finite Sobolev conjugate `2⋆` of `2` in dimension `d`, `1 / 2⋆ + 1 / d = 1 / 2`, exists only
-in dimension `d ≥ 3`. -/
-private theorem three_le_of_inv_add_inv_eq_inv_two {d : ℕ} {s : ℝ≥0∞} (hs : s ≠ ∞)
-    (hexp : s⁻¹ + (d : ℝ≥0∞)⁻¹ = 2⁻¹) : 3 ≤ d := by
-  by_contra! h
-  have h2 : (2 : ℝ≥0∞)⁻¹ ≤ (d : ℝ≥0∞)⁻¹ := ENNReal.inv_le_inv.2 (by exact_mod_cast (by omega))
-  have hlt : (2 : ℝ≥0∞)⁻¹ < 2⁻¹ + s⁻¹ := ENNReal.lt_add_right (by simp) (ENNReal.inv_ne_zero.2 hs)
-  refine hlt.not_ge ?_
-  calc (2 : ℝ≥0∞)⁻¹ + s⁻¹ ≤ (d : ℝ≥0∞)⁻¹ + s⁻¹ := by gcongr
-    _ = 2⁻¹ := by rw [add_comm, hexp]
-
 /-- The exponent relation `1 / q = (1 - θ) / 2 + θ / 2⋆` behind the interpolation between `L²`
 and `L^{2⋆}`, for `1 / q = 1 / 2 - θ / d` and the Sobolev conjugate `1 / 2⋆ + 1 / d = 1 / 2`. -/
 private theorem inv_coe_eq_of_inv_eq {d : ℕ} (hd : 3 ≤ d) {θ : ℝ} (hθ : θ ∈ Icc (0 : ℝ) 1)
@@ -166,7 +156,7 @@ theorem coe_mem_Icc_of_inv_eq_sub_div {d : ℕ} {s : ℝ≥0∞} (hs : s ≠ ∞
   have h2s : (2 : ℝ≥0∞) ≤ s := ENNReal.inv_le_inv.1 (by rw [← hexp]; exact le_self_add)
   rw [← uIcc_of_le h2s]
   exact mem_uIcc_of_inv_eq hθ
-    (inv_coe_eq_of_inv_eq (three_le_of_inv_add_inv_eq_inv_two hs hexp) hθ hq hexp)
+    (inv_coe_eq_of_inv_eq (two_lt_of_inv_add_inv_eq_inv_two hs hexp) hθ hq hexp)
 
 /-- **The Gagliardo–Nirenberg inequality**, `L²` form, in dimension `d ≥ 3`. Let `E` be a real
 inner product space of dimension `d ≥ 3` with its Lebesgue measure, `0 ≤ θ ≤ 1` and
@@ -269,11 +259,7 @@ theorem HasWeakFDerivOn.eLpNorm_le_finrank_mul_eLpNorm_rpow_mul_eLpNorm_rpow [Co
       exact L.opNorm_le_bound zero_le_one fun A ↦ by
         simpa [L, b.orthonormal.1 i] using A.le_opNorm (b i)
     have hLU2 : MemLp (fun x ↦ L (U x)) 2 volume := L.comp_memLp' hU2
-    have hLV2 : MemLp (fun x ↦ L.comp (V x)) 2 volume :=
-      hV2.of_le_mul (g := V) (f := fun x ↦ L.comp (V x)) (c := 1)
-        ((ContinuousLinearMap.compL ℝ E (E →L[ℝ] F) F L).continuous.comp_aestronglyMeasurable
-          hV2.aestronglyMeasurable)
-        (ae_of_all _ fun x ↦ (hLV x).trans_eq (one_mul _).symm)
+    have hLV2 : MemLp (fun x ↦ L.comp (V x)) 2 volume := hV2.const_clm_comp L
     refine ((hU.clm_comp L).eLpNorm_le_mul_eLpNorm_rpow_mul_eLpNorm_rpow hd hθ hq hLU2
       hLV2).trans ?_
     have hU' := eLpNorm_mono (p := 2) (μ := volume) (g := U) hLU2.aestronglyMeasurable hLU
@@ -393,7 +379,7 @@ theorem W1p0.memLp_lpEmbeddingL_comp {α : Type*} [MeasurableSpace α] {ν : Mea
   rw [Lp.eNorm_def, eLpNorm_congr_ae (W1p0.coeFn_lpEmbeddingL hs hexp _ (u t)),
     ENNReal.coe_rpow_of_nonneg _ hθ.1]
   exact W1p.eLpNorm_value_le_mul_enorm_value_rpow_mul_enorm_gradient_rpow
-    (three_le_of_inv_add_inv_eq_inv_two hs hexp) hθ hq
+    (two_lt_of_inv_add_inv_eq_inv_two hs hexp) hθ hq
     ((ClosedSubmodule.mem_toSubmodule_iff _ _).1 (u t).property)
 
 /-- **The energy class lies in `L^{2 + 4 / d}` of space-time** in dimension `d ≥ 3`. Let `u` be an

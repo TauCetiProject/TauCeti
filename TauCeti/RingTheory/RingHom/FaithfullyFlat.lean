@@ -6,9 +6,11 @@ Authors: Chris Birkbeck
 module
 
 public import Mathlib.RingTheory.RingHom.FaithfullyFlat
+public import Mathlib.RingTheory.FinitePresentation
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import TauCeti.RingTheory.Spectrum.Prime.TensorProduct
 
+import Mathlib.RingTheory.Finiteness.FinitePresentationLocal
 import Mathlib.RingTheory.Flat.Localization
 import Mathlib.RingTheory.Localization.Ideal
 import Mathlib.RingTheory.RingHom.Flat
@@ -39,6 +41,8 @@ faithful flatness of its finite-type stages.
 * `RingHom.FaithfullyFlat.comp`: composition preserves faithful flatness across universes.
 * `RingHom.FaithfullyFlat.of_flat_of_comap_comp_surjective`: a flat first factor is faithfully
   flat if the composite is surjective on prime spectra.
+* `RingHom.FaithfullyFlat.of_flat_of_comp_eq_id`: a flat ring homomorphism with a retraction is
+  faithfully flat.
 * `RingHom.FaithfullyFlat.lTensor`: scalar extension preserves faithful flatness.
 * `RingHom.FaithfullyFlat.pi_of_exists_map_ne_top`: the criterion above.
 * `TauCeti.faithfullyFlat_pi_iff_module`: faithful flatness of `RingHom.pi` is faithful
@@ -98,6 +102,14 @@ theorem of_flat_of_comap_comp_surjective {R S T : Type*} [CommRing R] [CommRing 
     (h : Function.Surjective (PrimeSpectrum.comap (g.comp f))) : f.FaithfullyFlat := by
   rw [PrimeSpectrum.comap_comp] at h
   exact iff_flat_and_comap_surjective.mpr ⟨hf, h.of_comp⟩
+
+/-- **A flat ring homomorphism with a retraction is faithfully flat**: if `g.comp f = id`, then
+`g.comp f` is surjective on prime spectra. -/
+theorem of_flat_of_comp_eq_id {R S : Type*} [CommRing R] [CommRing S] {f : R →+* S}
+    {g : S →+* R} (hf : f.Flat) (hg : g.comp f = RingHom.id R) : f.FaithfullyFlat :=
+  of_flat_of_comap_comp_surjective hf (by
+    rw [hg, PrimeSpectrum.comap_id]
+    exact Function.surjective_id)
 
 section lTensor
 
@@ -243,3 +255,29 @@ theorem faithfullyFlat_pi_iff {ι : Type*} [_root_.Finite ι] {A : Type*} {B : �
     exact (congrArg PrimeSpectrum.asIdeal hq).ge
 
 end TauCeti
+
+
+namespace AlgHom
+
+/-- The product of the principal localizations of a finite Zariski cover is a faithfully flat,
+finitely presented algebra extension. -/
+public theorem faithfullyFlat_finitePresentation_pi_localizationAway
+    (R : Type*) {A : Type*} [CommRing R] [CommRing A] [Algebra R A]
+    (s : Finset A) (hs : Ideal.span (s : Set A) = ⊤) :
+    (AlgHom.pi fun c : s ↦ IsScalarTower.toAlgHom R A
+      (Localization.Away (c : A))).toRingHom.FaithfullyFlat ∧
+    (AlgHom.pi fun c : s ↦ IsScalarTower.toAlgHom R A
+      (Localization.Away (c : A))).toRingHom.FinitePresentation := by
+  have hφ : (AlgHom.pi fun c : s ↦ IsScalarTower.toAlgHom R A
+      (Localization.Away (c : A))).toRingHom =
+      RingHom.pi fun c : s ↦ algebraMap A (Localization.Away (c : A)) := by
+    ext
+    simp
+  rw [hφ]
+  refine ⟨RingHom.FaithfullyFlat.pi_algebraMap_localizationAway _ ?_, ?_⟩
+  · rwa [Subtype.range_coe_subtype, Finset.setOfPred_mem]
+  · have (c : s) : Algebra.FinitePresentation A (Localization.Away (c : A)) :=
+      IsLocalization.Away.finitePresentation (c : A)
+    exact RingHom.finitePresentation_algebraMap.2 inferInstance
+
+end AlgHom

@@ -304,7 +304,7 @@ private theorem cartan_eulerPowerSeries_eq_diagonal_aux
       split_ifs with hij
       · subst hij
         simp
-      · rw [hne hij, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply, map_zero]
+      · rw [hne hij, AddMonoidAlgebra.coeff_zero, zero_apply, map_zero]
     · rw [GradedModuleCat.coeff_smulGradedDimension, hconc j _ (by omega), Submodule.smul_bot',
         Module.finrank_zero_of_subsingleton, Nat.cast_zero]
       simp only [Matrix.diagonal_apply]

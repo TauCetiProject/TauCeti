@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.LaurentSeries
 public import TauCeti.RingTheory.PowerSeries.CyclotomicSeries
 public import TauCeti.RingTheory.PowerSeries.MahlerDerivation
 
+import TauCeti.RingTheory.PowerSeries.Binomial
 import TauCeti.RingTheory.PowerSeries.Exp.Basic
 
 /-!
@@ -38,15 +39,34 @@ The Mahler derivation `∂ = (1 + X) d/dX` corresponds to `d/dX` under this subs
 constant coefficient of `∂ ^ k F_a` is `smoothingMoment a k`
 (`PowerSeries.constantCoeff_iterate_mahlerDerivation_smoothingSeries`). When `F_a` is the Amice
 transform of a measure on `ℤ_p`, these constant coefficients are the moments `∫ x ^ k`; the
-measure-theoretic statement is in `TauCeti.NumberTheory.Padics.Measure.SmoothingMoments`.
+measure-theoretic statement is in `TauCeti.NumberTheory.Padics.Measure.Smoothing.Moments`.
 
-The proof avoids every formal inverse of `X`: after substitution, `(exp X - 1) f_a (exp X - 1)` is
-`exp (a X) - 1`, which is `X` times a unit when `a` is a unit, so it can be cancelled. The
+The substitution is carried out more generally for the binomial smoothing series `F_r` of an
+exponent `r` in a binomial ring `R`, the solution of `X q_r F_r = q_r - r` for
+`q_r = ((1 + X) ^ r - 1) / X`: since `(1 + X) ^ r` becomes `exp (r X)`
+(`PowerSeries.subst_exp_sub_one_binomialSeries`), `X F_r (exp X - 1) = β(X) - β(r X)`
+(`PowerSeries.X_mul_subst_exp_sub_one_binomialSmoothingSeries`), and the constant coefficient of
+`∂ ^ k F_r` is `(1 - r ^ (k + 1)) B_(k+1) / (k + 1)`
+(`PowerSeries.constantCoeff_iterate_mahlerDerivation_binomialSmoothingSeries`). Over `ℚ_p` with
+`R = ℤ_p`, these are the moments of the smoothed Bernoulli measure of a `p`-adic unit. The results
+for `F_a` are the case of the integer exponent `a`.
+
+The proof avoids every formal inverse of `X`: after substitution, `(exp X - 1) q_r (exp X - 1)` is
+`exp (r X) - 1`, which is `X` times a unit when `r` is a unit, so it can be cancelled. The
 factorisation of `exp X - 1` itself is `PowerSeries.exists_isUnit_exp_sub_one_eq_X_mul`.
 
 ## Main definitions
 
 * `TauCeti.smoothingMoment a k`: the rational number `(1 - a ^ (k + 1)) B_(k+1) / (k + 1)`.
+
+## Main results
+
+* `PowerSeries.coe_smoothingSeries`: `F_a = 1 / X - a / ((1 + X) ^ a - 1)` in `K⸨X⸩`.
+* `PowerSeries.X_mul_subst_exp_sub_one_binomialSmoothingSeries`,
+  `PowerSeries.X_mul_subst_exp_sub_one_smoothingSeries`: `X F_r (exp X - 1) = β(X) - β(r X)`.
+* `PowerSeries.constantCoeff_iterate_mahlerDerivation_binomialSmoothingSeries`,
+  `PowerSeries.constantCoeff_iterate_mahlerDerivation_smoothingSeries`: the constant coefficients
+  of `∂ ^ k F_r` and `∂ ^ k F_a`.
 
 ## References
 
@@ -124,17 +144,91 @@ end LaurentSeries
 
 section Exp
 
-variable {A : Type*} [CommRing A] [Algebra ℚ A]
+variable {R A : Type*} [CommRing R] [BinomialRing R] [CommRing A] [Algebra ℚ A] [Algebra R A]
+
+/-- After substituting `exp X - 1`, the binomial cyclotomic series clears the denominator
+`exp X - 1` to `exp (r X) - 1`. -/
+theorem exp_sub_one_mul_subst_exp_sub_one_binomialCyclotomicSeries (r : R) :
+    (exp A - 1) * (binomialCyclotomicSeries A r).subst (exp A - 1) =
+      rescale (algebraMap R A r) (exp A) - 1 := by
+  have h := HasSubst.exp_sub_one (A := A)
+  have hX := congrArg (subst (exp A - 1)) (X_mul_binomialCyclotomicSeries (A := A) r)
+  rwa [subst_mul h, subst_X h, subst_sub h, subst_one, subst_exp_sub_one_binomialSeries] at hX
 
 /-- After substituting `exp X - 1`, the cyclotomic series clears the denominator `exp X - 1` to
 `exp (a X) - 1`. -/
 theorem exp_sub_one_mul_subst_exp_sub_one_cyclotomicSeries (a : ℕ) :
     (exp A - 1) * (cyclotomicSeries a : A⟦X⟧).subst (exp A - 1) =
       rescale (a : A) (exp A) - 1 := by
+  simpa using exp_sub_one_mul_subst_exp_sub_one_binomialCyclotomicSeries (A := A) (a : ℤ)
+
+/-- **The binomial smoothing series at `exp X - 1`**: `X F_r (exp X - 1) = β(X) - β(r X)`, where
+`β(X) = X / (exp X - 1)` is the Bernoulli generating series. Thus `F_r (exp X - 1)` is the formal
+smoothed Bernoulli kernel `1 / (exp X - 1) - r / (exp (r X) - 1)`. -/
+theorem X_mul_subst_exp_sub_one_binomialSmoothingSeries (r : R)
+    (hr : IsUnit (algebraMap R A r)) :
+    X * (binomialSmoothingSeries r hr).subst (exp A - 1) =
+      bernoulliPowerSeries A - rescale (algebraMap R A r) (bernoulliPowerSeries A) := by
   have h := HasSubst.exp_sub_one (A := A)
-  have hX := congrArg (substAlgHom h) (X_mul_cyclotomicSeries (R := A) a)
-  rw [map_mul, map_sub, map_pow, map_add, map_one, substAlgHom_X, coe_substAlgHom] at hX
-  rwa [add_sub_cancel, exp_pow_eq_rescale_exp] at hX
+  set c := algebraMap R A r
+  set E := exp A - 1
+  set g := (binomialCyclotomicSeries A r).subst E
+  set G := (binomialSmoothingSeries r hr).subst E
+  set B := bernoulliPowerSeries A
+  have hE : E * g = rescale c (exp A) - 1 :=
+    exp_sub_one_mul_subst_exp_sub_one_binomialCyclotomicSeries r
+  -- The defining equation `X q_r F_r = q_r - r`, substituted.
+  have hspec : E * g * G = g - C c := by
+    have := congrArg (subst E) (binomialSmoothingSeries_spec r hr)
+    simpa only [subst_mul h, subst_sub h, subst_X h, subst_C, ← C_apply] using this
+  have hB : B * E = X := bernoulliPowerSeries_mul_exp_sub_one A
+  have hBc : rescale c B * (rescale c (exp A) - 1) = C c * X := by
+    simpa [E, rescale_X] using congrArg (rescale c) hB
+  -- `E = X U` with `U` a unit, and `g` is a unit since its constant coefficient is `r`.
+  obtain ⟨U, hU⟩ := exists_isUnit_exp_sub_one_eq_X_mul (R := A)
+  have hg : IsUnit g := by
+    rw [isUnit_iff_constantCoeff]
+    have h0 : constantCoeff E = 0 := by simp [E]
+    have hc := constantCoeff_subst_of_constantCoeff_zero (S := A) h0
+      (binomialCyclotomicSeries A r)
+    rw [constantCoeff_binomialCyclotomicSeries, Algebra.algebraMap_self, RingHom.id_apply] at hc
+    exact hc ▸ hr
+  -- Multiply both sides by the non-zero-divisor `E g = exp (r X) - 1`.
+  refine X_mul_cancel <| hU.1.mul_left_cancel <| hg.mul_left_cancel ?_
+  linear_combination X * hspec - g * hB + hBc + rescale c B * hE -
+    (X * g * G - g * (B - rescale c B)) * hU.2
+
+/-- **The binomial smoothing series at `exp X - 1`, coefficientwise**: the `n`-th coefficient of
+`F_r (exp X - 1)` is `(1 - r ^ (n + 1)) B_(n+1) / (n + 1)!`. -/
+theorem subst_exp_sub_one_binomialSmoothingSeries (r : R) (hr : IsUnit (algebraMap R A r)) :
+    (binomialSmoothingSeries r hr).subst (exp A - 1) = mk fun n ↦ (1 - algebraMap R A r ^ (n + 1)) *
+      algebraMap ℚ A (bernoulli (n + 1) / (n + 1).factorial) := by
+  refine X_mul_cancel ?_
+  rw [X_mul_subst_exp_sub_one_binomialSmoothingSeries]
+  ext n
+  rcases n with _ | n
+  · simp [coeff_rescale, coeff_zero_X_mul, -coeff_zero_eq_constantCoeff]
+  · simp [coeff_rescale, bernoulliPowerSeries, sub_mul]
+
+/-- The `n`-th derivative at `0` of `F_r (exp X - 1)` is `(1 - r ^ (n + 1)) B_(n+1) / (n + 1)`. -/
+theorem factorial_mul_coeff_subst_exp_sub_one_binomialSmoothingSeries (r : R)
+    (hr : IsUnit (algebraMap R A r)) (n : ℕ) :
+    n.factorial * coeff n ((binomialSmoothingSeries r hr).subst (exp A - 1)) =
+      (1 - algebraMap R A r ^ (n + 1)) * algebraMap ℚ A (bernoulli (n + 1) / (n + 1)) := by
+  rw [subst_exp_sub_one_binomialSmoothingSeries, coeff_mk, mul_left_comm,
+    ← map_natCast (algebraMap ℚ A), ← map_mul, Nat.factorial_succ]
+  congr 2
+  push_cast
+  field_simp
+
+/-- The constant coefficient of `∂ ^ k F_r`, for the Mahler derivation `∂ = (1 + X) d/dX`, is
+`(1 - r ^ (k + 1)) B_(k+1) / (k + 1)`. -/
+theorem constantCoeff_iterate_mahlerDerivation_binomialSmoothingSeries (r : R)
+    (hr : IsUnit (algebraMap R A r)) (k : ℕ) :
+    constantCoeff ((mahlerDerivation A)^[k] (binomialSmoothingSeries r hr)) =
+      (1 - algebraMap R A r ^ (k + 1)) * algebraMap ℚ A (bernoulli (k + 1) / (k + 1)) := by
+  rw [constantCoeff_iterate_mahlerDerivation,
+    factorial_mul_coeff_subst_exp_sub_one_binomialSmoothingSeries]
 
 /-- **The smoothing series at `exp X - 1`**: `X F_a (exp X - 1) = β(X) - β(a X)`, where
 `β(X) = X / (exp X - 1)` is the Bernoulli generating series. Thus `F_a (exp X - 1)` is the formal
@@ -142,50 +236,23 @@ smoothed Bernoulli kernel `1 / (exp X - 1) - a / (exp (a X) - 1)`. -/
 theorem X_mul_subst_exp_sub_one_smoothingSeries (a : ℕ) (ha : IsUnit (a : A)) :
     X * (smoothingSeries a ha).subst (exp A - 1) =
       bernoulliPowerSeries A - rescale (a : A) (bernoulliPowerSeries A) := by
-  have h := HasSubst.exp_sub_one (A := A)
-  set E := exp A - 1
-  set g := (cyclotomicSeries a : A⟦X⟧).subst E
-  set G := (smoothingSeries a ha).subst E
-  set B := bernoulliPowerSeries A
-  have hE : E * g = rescale (a : A) (exp A) - 1 :=
-    exp_sub_one_mul_subst_exp_sub_one_cyclotomicSeries a
-  -- The defining equation `X f_a F_a = f_a - a`, substituted.
-  have hspec : E * g * G = g - a := by
-    have := congrArg (substAlgHom h) (smoothingSeries_spec a ha)
-    rwa [map_mul, map_mul, map_sub, substAlgHom_X, map_natCast C, map_natCast,
-      coe_substAlgHom] at this
-  have hB : B * E = X := bernoulliPowerSeries_mul_exp_sub_one A
-  have hBa : rescale (a : A) B * (rescale (a : A) (exp A) - 1) = (a : A⟦X⟧) * X := by
-    simpa [E, rescale_X, map_natCast] using congrArg (rescale (a : A)) hB
-  -- `E = X U` with `U` a unit, and `g` is a unit since its constant coefficient is `a`.
-  obtain ⟨U, hU⟩ := exists_isUnit_exp_sub_one_eq_X_mul (R := A)
-  have hg : IsUnit g := by
-    rw [isUnit_iff_constantCoeff]
-    have h0 : constantCoeff E = 0 := by simp [E]
-    have hc := constantCoeff_subst_of_constantCoeff_zero (S := A) h0 (cyclotomicSeries a : A⟦X⟧)
-    rw [constantCoeff_cyclotomicSeries, Algebra.algebraMap_self, RingHom.id_apply] at hc
-    exact hc ▸ ha
-  -- Multiply both sides by the non-zero-divisor `E g = exp (a X) - 1`.
-  refine X_mul_cancel <| hU.1.mul_left_cancel <| hg.mul_left_cancel ?_
-  linear_combination X * hspec - g * hB + hBa + rescale (a : A) B * hE -
-    (X * g * G - g * (B - rescale (a : A) B)) * hU.2
+  rw [← binomialSmoothingSeries_natCast (R := ℤ) a (by simpa using ha),
+    X_mul_subst_exp_sub_one_binomialSmoothingSeries, map_natCast]
 
 /-- **The smoothing series at `exp X - 1`, coefficientwise**: the `n`-th coefficient of
 `F_a (exp X - 1)` is `smoothingMoment a n / n !`. -/
 theorem subst_exp_sub_one_smoothingSeries (a : ℕ) (ha : IsUnit (a : A)) :
     (smoothingSeries a ha).subst (exp A - 1) =
       mk fun n ↦ algebraMap ℚ A (smoothingMoment a n / n.factorial) := by
-  refine X_mul_cancel ?_
-  rw [X_mul_subst_exp_sub_one_smoothingSeries]
+  rw [← binomialSmoothingSeries_natCast (R := ℤ) a (by simpa using ha),
+    subst_exp_sub_one_binomialSmoothingSeries]
   ext n
-  rcases n with _ | n
-  · simp [coeff_rescale, coeff_zero_X_mul, -coeff_zero_eq_constantCoeff]
-  · -- Write the rational coefficient as `(1 - a ^ (n + 1))` times that of `β`, then map it.
-    have h : smoothingMoment a n / n.factorial =
-        (1 - (a : ℚ) ^ (n + 1)) * (bernoulli (n + 1) / (n + 1).factorial) := by
-      push_cast [smoothingMoment_def, Nat.factorial_succ]
-      field_simp
-    simp [h, coeff_rescale, bernoulliPowerSeries, sub_mul]
+  -- Write the rational coefficient as `(1 - a ^ (n + 1))` times that of `β`, then map it.
+  have h : smoothingMoment a n / n.factorial =
+      (1 - (a : ℚ) ^ (n + 1)) * (bernoulli (n + 1) / (n + 1).factorial) := by
+    push_cast [smoothingMoment_def, Nat.factorial_succ]
+    field_simp
+  simp [h]
 
 /-- The `n`-th derivative at `0` of `F_a (exp X - 1)` is `smoothingMoment a n`. -/
 theorem factorial_mul_coeff_subst_exp_sub_one_smoothingSeries (a : ℕ) (ha : IsUnit (a : A))

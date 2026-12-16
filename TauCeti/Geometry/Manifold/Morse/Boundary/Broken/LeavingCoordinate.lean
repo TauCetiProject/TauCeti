@@ -200,8 +200,9 @@ theorem eventually_exists_basis_orientation_eq_and_mul_mvfderiv_pos :
     fun h0 ↦ e₀.ne_zero 0 (Submodule.coe_eq_zero.1 h0)
   have hdir :=
     eventually_apply_negativeCoord_mvfderiv_unstableFrame_lt_zero_of_trajectoryComparison_eq hφq
-      hφr hφp hf hqr' hx₁.1 ha hx₂ hb (bijective_trajectoryComparison hφq hφr hMS hf hqr hx₂).1
-      hAg hBw ℓ hℓ hw₁ (hw₁S.mono fun _ h ↦ h.1)
+      hφr hφp hf hqr' hx₁.1 ha hx₂ hb hAg hBw ℓ hℓ
+      ((LinearMap.ker_eq_bot.2 (bijective_trajectoryComparison hφq hφr hMS hf hqr hx₂).1).le.trans
+        bot_le) hw₁ (hw₁S.mono fun _ h ↦ h.1)
       ((((continuous_apply 0).tendsto _).comp hv).const_smul μ⁻¹)
   have hor := eventually_trajectorySpaceOrientation_eq_iff_of_broken hφp hφq hφr hMS hf hpq hqr hx₁
     hx₂ op oq or e₀ hw₁ hw₁S hT hz hv

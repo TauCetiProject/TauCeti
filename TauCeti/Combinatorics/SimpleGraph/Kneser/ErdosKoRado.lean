@@ -26,6 +26,9 @@ an enumeration `α ≃ Fin |α|`.
   `binom(|α| - 1, k - 1)` for `k ≥ 1`.
 * `TauCeti.indepNum_kneserGraph`: for `2k ≤ |α|`, the independence number of `KG(α, k)` is
   `binom(|α| - 1, k - 1)`.
+* `TauCeti.kneserStar_injective`: for `1 ≤ k < |α|`, distinct points have distinct stars.
+* `TauCeti.exists_subset_kneserStar_two`: a coclique of `KG(α, 2)` with at least four members
+  lies in a star.
 
 The proofs are adapted from `ASGT/CocliquesColouringsAndTheta/Kneser.lean` in the lean-ASGT
 project (https://github.com/bjbraams/lean-ASGT).
@@ -85,6 +88,77 @@ theorem card_kneserStar (hk : 1 ≤ k) (a : α) :
   · rw [mem_kneserStar] at hs
     exact Subtype.ext (insert_erase hs)
   · exact erase_insert fun h ↦ by simpa using (mem_powersetCard.mp ht).1 h
+
+/-- For `1 ≤ k < |α|`, distinct points have distinct stars in `KG(α, k)`: some `k`-subset
+contains one of the points and not the other. -/
+theorem kneserStar_injective (hk : 1 ≤ k) (hkα : k < Fintype.card α) :
+    Function.Injective (kneserStar (α := α) k) := by
+  intro a b hab
+  by_contra hne
+  obtain ⟨u, hau, hub, hu⟩ := exists_subsuperset_card_eq (n := k)
+    (singleton_subset_iff.mpr (mem_erase.mpr ⟨hne, mem_univ a⟩)) (by simpa using hk)
+    (by rw [card_erase_of_mem (mem_univ b), card_univ]; omega)
+  have hs : (⟨u, hu⟩ : {s : Finset α | s.card = k}) ∈ kneserStar k a :=
+    mem_kneserStar.mpr (hau (mem_singleton_self a))
+  rw [hab, mem_kneserStar] at hs
+  exact notMem_erase b univ (hub hs)
+
+/-- A coclique of `KG(α, 2)` with at least four members lies in a star: four or more pairwise
+intersecting `2`-subsets have a common point. Three need not, as the triangle `{ab, bc, ca}`
+shows. -/
+theorem exists_subset_kneserStar_two {S : Finset {s : Finset α | s.card = 2}}
+    (hS : (kneserGraph α 2).IsIndepSet (S : Set {s : Finset α | s.card = 2}))
+    (hcard : 4 ≤ #S) : ∃ a : α, S ⊆ kneserStar 2 a := by
+  have hint {A B : {s : Finset α | s.card = 2}} (hA : A ∈ S) (hB : B ∈ S) :
+      ∃ a ∈ (A : Finset α), a ∈ (B : Finset α) := by
+    refine not_disjoint_iff.mp fun hd ↦ ?_
+    by_cases he : A = B
+    · subst B
+      have hA2 : (A : Finset α).card = 2 := A.property
+      rw [(disjoint_self_iff_empty _).mp hd, card_empty] at hA2
+      exact absurd hA2 (by decide)
+    · exact hS hA hB he (kneserGraph_adj.mpr ⟨he, hd⟩)
+  -- A `2`-subset containing two distinct points is the pair of them.
+  have hpair {D : {s : Finset α | s.card = 2}} {x y : α} (hxy : x ≠ y)
+      (hx : x ∈ (D : Finset α)) (hy : y ∈ (D : Finset α)) : (D : Finset α) = {x, y} :=
+    (eq_of_subset_of_card_le (insert_subset hx (singleton_subset_iff.mpr hy))
+      (by rw [D.property, card_pair hxy])).symm
+  obtain ⟨A, hA, B, hB, hAB⟩ := one_lt_card.mp (by omega : 1 < #S)
+  obtain ⟨a, haA, haB⟩ := hint hA hB
+  by_cases hstar : S ⊆ kneserStar 2 a
+  · exact ⟨a, hstar⟩
+  obtain ⟨b, hb⟩ := card_eq_one.mp (by rw [card_erase_of_mem haA, A.property] :
+    ((A : Finset α).erase a).card = 1)
+  obtain ⟨c, hc⟩ := card_eq_one.mp (by rw [card_erase_of_mem haB, B.property] :
+    ((B : Finset α).erase a).card = 1)
+  have hb' := mem_erase.mp (hb.symm ▸ mem_singleton_self b)
+  have hc' := mem_erase.mp (hc.symm ▸ mem_singleton_self c)
+  have hAe := hpair hb'.1.symm haA hb'.2
+  have hBe := hpair hc'.1.symm haB hc'.2
+  have hbc : b ≠ c := fun h ↦ hAB (Subtype.ext (by rw [hAe, hBe, h]))
+  -- A member of `S` avoiding `a` meets both `A = {a, b}` and `B = {a, c}`, so it is `{b, c}`.
+  have hbc_mem {D : {s : Finset α | s.card = 2}} (hD : D ∈ S) (ha : a ∉ (D : Finset α)) :
+      b ∈ (D : Finset α) ∧ c ∈ (D : Finset α) := by
+    obtain ⟨x, hxA, hxD⟩ := hint hA hD
+    obtain ⟨y, hyB, hyD⟩ := hint hB hD
+    have hx : x = a ∨ x = b := by simpa [hAe] using hxA
+    have hy : y = a ∨ y = c := by simpa [hBe] using hyB
+    exact ⟨(hx.resolve_left fun h ↦ ha (h ▸ hxD)) ▸ hxD,
+      (hy.resolve_left fun h ↦ ha (h ▸ hyD)) ▸ hyD⟩
+  obtain ⟨C, hC, hCa⟩ := not_subset.mp hstar
+  have hCa' : a ∉ (C : Finset α) := fun h ↦ hCa (mem_kneserStar.mpr h)
+  have hCe := hpair hbc (hbc_mem hC hCa').1 (hbc_mem hC hCa').2
+  -- Hence `S ⊆ {A, B, C}`, which has at most three members.
+  have hsub : S ⊆ {A, B, C} := by
+    intro D hD
+    by_cases haD : a ∈ (D : Finset α)
+    · obtain ⟨v, hvC, hvD⟩ := hint hC hD
+      obtain rfl | rfl : v = b ∨ v = c := by rwa [hCe, mem_insert, mem_singleton] at hvC
+      · simp [Subtype.ext ((hpair hb'.1.symm haD hvD).trans hAe.symm)]
+      · simp [Subtype.ext ((hpair hc'.1.symm haD hvD).trans hBe.symm)]
+    · simp [Subtype.ext ((hpair hbc (hbc_mem hD haD).1 (hbc_mem hD haD).2).trans hCe.symm)]
+  have := (card_le_card hsub).trans card_le_three
+  omega
 
 end Star
 

@@ -126,6 +126,24 @@ theorem NonarchimedeanAddGroup.tsum_iterate_sub_apply_tsum_iterate [UniformSpace
   (NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero
     (Nat.cofinite_eq_atTop ▸ hx)).tsum_iterate_sub_apply_tsum_iterate hN
 
+/-- A continuous additive endomorphism of a complete Hausdorff nonarchimedean group whose
+iterates tend pointwise to zero is bijective after subtracting the identity. -/
+theorem AddMonoidHom.sub_id_bijective_of_tendsto_iterate_zero [UniformSpace G]
+    [IsUniformAddGroup G] [NonarchimedeanAddGroup G] [CompleteSpace G] [T2Space G]
+    (N : G →+ G) (hN : Continuous N) (h : ∀ x : G, Tendsto (fun n ↦ N^[n] x) atTop (𝓝 0)) :
+    Function.Bijective ⇑(N - AddMonoidHom.id G) := by
+  constructor
+  · rw [injective_iff_map_eq_zero]
+    intro x hx
+    have hfix : N x = x := sub_eq_zero.mp (by
+      simpa only [AddMonoidHom.sub_apply, AddMonoidHom.id_apply] using hx)
+    have hpow (n : ℕ) : N^[n] x = x := Function.iterate_fixed hfix n
+    exact tendsto_nhds_unique tendsto_const_nhds (by simpa only [hpow] using h x)
+  · intro y
+    refine ⟨∑' n, N^[n] (-y), ?_⟩
+    rw [AddMonoidHom.sub_apply, AddMonoidHom.id_apply, ← neg_sub,
+      NonarchimedeanAddGroup.tsum_iterate_sub_apply_tsum_iterate hN (h (-y)), neg_neg]
+
 end NeumannSeries
 
 end

@@ -17,6 +17,7 @@ import Mathlib.Analysis.Normed.Ring.Lemmas
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Topology.Algebra.Monoid
 import Mathlib.Topology.Order.Compact
+public import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Matrix.Rank.Closed
 import TauCeti.LinearAlgebra.Matrix.Rank.Factorization
@@ -58,6 +59,10 @@ tensor in the Tucker format for the squared Frobenius distance `sqDist`
 
 * `TauCeti.sqDist_self`, `TauCeti.sqDist_comm`, `TauCeti.sqDist_eq_zero_iff`: basic properties
   of the squared Frobenius distance.
+* `TauCeti.exists_isMinOn_sqDist_of_isClosed`: every nonempty closed set of tensors contains a
+  nearest tensor to any given tensor.
+* `TauCeti.sqDist_eq_frobenius_norm_modeUnfold_sub_sq`: unfolding preserves squared Frobenius
+  distances.
 * `TauCeti.modeUnfold_injective`, `TauCeti.modeUnfold_modeApply`, `TauCeti.modeApply_one`,
   `TauCeti.modeApply_modeApply`: a tensor is determined by its mode-`j` unfolding, on which the
   action along mode `j` is matrix multiplication.
@@ -84,6 +89,7 @@ The mode-`j` unfolding is adapted from B. Braams, `lean-NASC`
 public section
 
 open Finset Matrix
+open scoped Matrix.Norms.Frobenius
 
 namespace TauCeti
 
@@ -156,6 +162,16 @@ theorem tendsto_sqDist_cocompact_atTop {𝕜 : Type*} [NormedAddCommGroup 𝕜] 
     single_le_sum (f := fun x ↦ ‖T x - w x‖ ^ 2) (fun _ _ ↦ by positivity) (mem_univ x)
   linarith [le_abs_self b]
 
+/-- Over a proper normed group, every tensor `T` has a nearest tensor `u`, for the squared
+Frobenius distance, in every nonempty closed set `s` of tensors. -/
+theorem exists_isMinOn_sqDist_of_isClosed {𝕜 : Type*} [NormedAddCommGroup 𝕜] [ProperSpace 𝕜]
+    {ι : Type*} [Fintype ι] [DecidableEq ι] {n : ι → ℕ} (T : (∀ i, Fin (n i)) → 𝕜)
+    {s : Set ((∀ i, Fin (n i)) → 𝕜)} (hs : IsClosed s) (hne : s.Nonempty) :
+    ∃ u ∈ s, IsMinOn (sqDist T) s u := by
+  obtain ⟨u₀, hu₀⟩ := hne
+  have hfar := (tendsto_sqDist_cocompact_atTop T).eventually_ge_atTop (sqDist T u₀)
+  exact (continuous_sqDist T).continuousOn.exists_isMinOn' hs hu₀ (hfar.filter_mono inf_le_left)
+
 variable {𝕜 : Type*} {d : ℕ} {n : Fin d → ℕ}
 
 /-- The mode-`j` unfolding of a tensor `T`: the matrix with rows indexed by mode `j` and columns
@@ -189,6 +205,15 @@ theorem modeUnfold_injective (j : Fin d) :
   funext x
   rw [← modeUnfold_apply_self T j x, ← modeUnfold_apply_self u j x]
   exact congrFun₂ h _ _
+
+/-- The squared Frobenius distance of two tensors is the squared Frobenius norm of the difference
+of their mode-`j` unfoldings, for every mode `j`. -/
+theorem sqDist_eq_frobenius_norm_modeUnfold_sub_sq [SeminormedAddCommGroup 𝕜]
+    (T u : (∀ i, Fin (n i)) → 𝕜) (j : Fin d) :
+    sqDist T u = ‖modeUnfold T j - modeUnfold u j‖ ^ 2 := by
+  rw [sqDist_def, frobenius_norm_sq_eq_sum_norm_sq,
+    ← (Equiv.piSplitAt j fun i ↦ Fin (n i)).symm.sum_comp, Fintype.sum_prod_type]
+  simp only [Matrix.sub_apply, modeUnfold_apply]
 
 /-- The mode-`j` unfolding depends continuously on the tensor. -/
 @[fun_prop]
@@ -380,9 +405,8 @@ Frobenius distance. -/
 theorem exists_isMinOn_sqDist_isTuckerLE [NormedField 𝕜] [ProperSpace 𝕜] (r : Fin d → ℕ)
     (T : (∀ i, Fin (n i)) → 𝕜) :
     ∃ u, IsTuckerLE r u ∧ ∀ w, IsTuckerLE r w → sqDist T u ≤ sqDist T w := by
-  have hfar := (tendsto_sqDist_cocompact_atTop T).eventually_ge_atTop (sqDist T 0)
-  obtain ⟨u, hu, hmin⟩ := (continuous_sqDist T).continuousOn.exists_isMinOn'
-    (isClosed_setOf_isTuckerLE r) (isTuckerLE_zero r) (hfar.filter_mono inf_le_left)
+  obtain ⟨u, hu, hmin⟩ :=
+    exists_isMinOn_sqDist_of_isClosed T (isClosed_setOf_isTuckerLE r) ⟨0, isTuckerLE_zero r⟩
   exact ⟨u, hu, fun w hw ↦ hmin hw⟩
 
 end TauCeti

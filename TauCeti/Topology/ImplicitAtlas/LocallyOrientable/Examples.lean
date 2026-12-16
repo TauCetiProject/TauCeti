@@ -66,7 +66,7 @@ section Reflection
 /-- In a single-chart atlas on the point `0` with thickening `X_α = ℝ` on which `ℤˣ = {±1}` acts
 by `x ↦ ±x`, the element `u` of `Γ_α = ℤˣ` acts on the local orientation line
 `H_k(ℝ, ℝ ∖ {0}; ℤ)` of `X_α` at `0` by `u`, as the linear map `x ↦ u x` of determinant `u` does
-(`TauCeti.singularHomologyMap_continuousLinearMap_compl_zero`). -/
+(`TauCeti.localHomologyMap_continuousLinearMap_eq_sign_det_smul`). -/
 theorem localHomologyMap_pointAct_unitsIntAction (hσ : ∀ u, unitsIntAction u 0 = 0)
     (g : (α : ({()} : Finset Unit)) → ℤˣ) {x : PointThickening ℝ 0 {()}} (hx : (x : ℝ) = 0)
     (h : ⇑(pointAct unitsIntAction hσ {()} g).toContinuousMap ⁻¹' {x} ⊆ {x}) (k : ℕ) :
@@ -94,9 +94,7 @@ theorem localHomologyMap_pointAct_unitsIntAction (hσ : ∀ u, unitsIntAction u 
       ((u : ℤ) : ℤ) • 𝟙 _ := by
     have hdet : f.det = (u : ℤ) := by
       simp [f, ContinuousLinearMap.det]
-    rw [localHomologyMap_def]
-    erw [singularHomologyMap_continuousLinearMap_compl_zero]
-    rw [hdet]
+    rw [localHomologyMap_continuousLinearMap_eq_sign_det_smul _ f hf k, hdet]
     rcases Int.units_eq_one_or u with hu' | hu' <;> simp [hu']
   have hid : ψc.comp φc = ContinuousMap.id (PointThickening ℝ 0 {()}) := by
     ext

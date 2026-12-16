@@ -43,6 +43,8 @@ computation every matrix model of a Lie algebra performs on its root vectors.
   vectors are equivalent over a commutative semiring; the abbreviation
   `TauCeti.matrixLinearEquiv` lands in `(n → R) ≃ₗ[R] (n → R)`, and evaluates through
   `TauCeti.matrixGeneralLinearEquiv_apply`.
+* `LinearMap.toMatrixAlgEquiv_eq_toMatrix`: the algebra equivalence of a basis is the matrix in
+  that basis on both sides.
 * `Module.Basis.toMatrixAlgEquiv_eq_single_of_apply_basis`: an endomorphism with one matrix-unit
   coordinate action has the corresponding single-entry matrix.
 * `LinearMap.vecMul_toMatrixRight'` and `LinearMap.isIdempotentElem_toMatrixRight'_iff`: over a
@@ -356,6 +358,13 @@ namespace LinearMap
 
 open Matrix
 
+/-- The algebra equivalence `LinearMap.toMatrixAlgEquiv` of a basis is the matrix of an
+endomorphism in that basis on both sides. -/
+theorem toMatrixAlgEquiv_eq_toMatrix {R M n : Type*} [CommSemiring R] [AddCommMonoid M]
+    [Module R M] [Fintype n] [DecidableEq n] (b : Module.Basis n R M) (f : M →ₗ[R] M) :
+    toMatrixAlgEquiv b f = toMatrix b b f :=
+  rfl
+
 /-- **A linear map of coordinate vectors is a matrix.** Over a commutative semiring, a linear
 map `f` of coordinate vectors is left multiplication of column vectors by the matrix with entries
 `f (Pi.single j 1) i`. This is the `R`-linear companion of
@@ -471,6 +480,16 @@ theorem sum_symm_apply_single_one_mul_apply {R ι κ : Type*} [CommSemiring R] [
 end LinearEquiv
 
 namespace Matrix
+
+/-- Evaluate a matrix on a finitely supported vector in the standard basis by multiplying
+its coefficient function and reading the result in the target basis. -/
+theorem toLin_basisSingleOne_apply {R m n V : Type*} [CommSemiring R] [Fintype n]
+    [Finite m] [DecidableEq n] [AddCommMonoid V] [Module R V]
+    (M : Matrix m n R) (b : Module.Basis m R V) (a : n →₀ R) :
+    M.toLin Finsupp.basisSingleOne b a = b.equivFun.symm (M *ᵥ (a : n → R)) := by
+  apply b.equivFun.injective
+  rw [LinearEquiv.apply_symm_apply, Module.Basis.equivFun_apply, Matrix.repr_toLin,
+    Finsupp.basisSingleOne_repr, LinearEquiv.refl_apply]
 
 /-- Over an infinite field, the matrices with injective column action form an infinite set
 whenever the column index type has an element and embeds into the row index type. -/

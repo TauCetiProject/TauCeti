@@ -159,6 +159,15 @@ lemma rightUnitor_hom_app_app_ι {A : Type u} [Category* A] {B : Type u} [Catego
   rw [chosenCoend.ι_apply]
   exact rightUnitor_hom_app_app_mk P X Y b p g
 
+/-- The inverse right unitor inserts the identity morphism at the contravariant endpoint. -/
+lemma rightUnitor_inv_app_app_apply {A : Type u} [Category* A] {B : Type u} [Category.{u} B]
+    (P : Profunctor.{u} A B) (X : A) (Y : Bᵒᵖ) (p : (P.obj X).obj Y) :
+    dsimp% ((P.rightUnitor.inv.app X).app Y) p =
+      chosenCoend.ι (P.compDiagram Profunctor.id X Y.unop) Y.unop (p, 𝟙 Y.unop) := by
+  rw [rightUnitor_inv_app_app, chosenCoend.ι_apply]
+  -- The remaining coercion evaluates the displayed type-valued function.
+  rfl
+
 /-- Evaluation of `(associator P Q R).hom` on nested chosen coend inclusions `chosenCoend.ι`. -/
 @[simp]
 lemma associator_hom_app_app_ι {A B C D : Type u}

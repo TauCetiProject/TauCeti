@@ -489,20 +489,16 @@ def tensorLeftYonedaIso [EssentiallySmall.{v₂} C] (M : Bimod.{v₂} D C) (c : 
 @[simp]
 theorem tensorLeftYonedaIso_hom_hom_app [EssentiallySmall.{v₂} C] (M : Bimod.{v₂} D C)
     (c : C) (d : Dᵒᵖ) :
-    (tensorLeftYonedaIso M c).hom.hom.app d =
-      eqToHom (tensorLeft_obj_obj_obj M ((yoneda C).obj c) d) ≫
-        (tensorObjYonedaIso (M.sliceRight d.unop) c).hom :=
-  -- The endpoint cast is definitionally the identity, since `tensorLeft` evaluates to the
-  -- coend tensor of the right slice on the nose.
-  (congrArg Iso.hom (tensorYonedaIso_app c (M.sliceRight d.unop))).trans (Category.id_comp _).symm
+    (tensorLeftYonedaIso M c).hom.hom.app d = (tensorObjYonedaIso (M.sliceRight d.unop) c).hom :=
+  -- The source is stated without an endpoint cast: `tensorLeft` evaluates to the coend tensor
+  -- of the right slice on the nose.
+  congrArg Iso.hom (tensorYonedaIso_app c (M.sliceRight d.unop))
 
 @[simp]
 theorem tensorLeftYonedaIso_inv_hom_app [EssentiallySmall.{v₂} C] (M : Bimod.{v₂} D C)
     (c : C) (d : Dᵒᵖ) :
-    (tensorLeftYonedaIso M c).inv.hom.app d =
-      (tensorObjYonedaIso (M.sliceRight d.unop) c).inv ≫
-        eqToHom (tensorLeft_obj_obj_obj M ((yoneda C).obj c) d).symm :=
-  -- As above, the endpoint cast is definitionally the identity.
-  (congrArg Iso.inv (tensorYonedaIso_app c (M.sliceRight d.unop))).trans (Category.comp_id _).symm
+    (tensorLeftYonedaIso M c).inv.hom.app d = (tensorObjYonedaIso (M.sliceRight d.unop) c).inv :=
+  -- As above, the target is stated without an endpoint cast.
+  congrArg Iso.inv (tensorYonedaIso_app c (M.sliceRight d.unop))
 
 end TauCeti.ModCat.Bimod

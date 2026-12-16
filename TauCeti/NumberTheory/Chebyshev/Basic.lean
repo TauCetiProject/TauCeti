@@ -32,6 +32,8 @@ integers, respectively the primes, of the interval `(y, x]`.
 * `Chebyshev.psi_le_mul_log_four`: the unconditional bound `ψ x ≤ x log 4` for `x ≥ 0`. It
   follows Mathlib's `Chebyshev.theta_le_log4_mul_x`, with `Nat.lcmUpto_le_four_pow` in place of
   `primorial_le_four_pow`.
+* `Chebyshev.psi_natCast_eq_sum_Icc`: `ψ(N) = ∑_{n=1}^N Λ(n)` for natural `N`, and
+  `Chebyshev.sum_Icc_vonMangoldt_sq_le`: the second moment `∑_{n=1}^N Λ(n)² ≤ ψ(N) log N`.
 -/
 
 public section
@@ -64,6 +66,21 @@ theorem psi_le_mul_of_nonneg {c y : ℝ} (hy : 0 ≤ y) (hψ : ∀ t, 2 ≤ t �
   · rw [psi_eq_zero_of_lt_two hy2]
     exact mul_nonneg (pos_of_psi_le hψ).le hy
   · exact hψ y hy2
+
+/-- At a natural cutoff, `ψ(N)` is the sum of `Λ(n)` over `1 ≤ n ≤ N`. -/
+theorem psi_natCast_eq_sum_Icc (N : ℕ) : ψ N = ∑ n ∈ Icc 1 N, Λ n := by
+  rw [psi, Nat.floor_natCast, ← Icc_add_one_left_eq_Ioc, zero_add]
+
+/-- The second moment of the von Mangoldt function: `∑_{n=1}^N Λ(n)² ≤ ψ(N) log N`, since
+`Λ(n) ≤ log n ≤ log N` for `n ≤ N`. -/
+theorem sum_Icc_vonMangoldt_sq_le (N : ℕ) : ∑ n ∈ Icc 1 N, Λ n ^ 2 ≤ ψ N * log N := by
+  rw [psi_natCast_eq_sum_Icc, sum_mul]
+  gcongr with n hn
+  rw [sq]
+  gcongr
+  have hn := mem_Icc.1 hn
+  exact ArithmeticFunction.vonMangoldt_le_log.trans
+    (log_le_log (by exact_mod_cast hn.1) (by exact_mod_cast hn.2))
 
 /-! ### Differences over an interval -/
 

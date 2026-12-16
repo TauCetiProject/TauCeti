@@ -39,6 +39,14 @@ extension by zero is discontinuous at the other origin.
   consists of the compactly supported forms supported in the smaller open subset.
 * `TauCeti.compactlySupportedForms.exists_sum_extendByZero`: every compactly supported form is
   a finite sum of extensions by zero from an arbitrary open cover.
+* `TauCeti.RoughForm.mpullback_subtypeVal_mpullback_ofTop_symm_extendByZero` and
+  `TauCeti.RoughForm.tsupport_mpullback_ofTop_symm_extendByZero_subset`: the extension by zero of a
+  form on an open subset `U` to the whole manifold restricts back to it, and is supported in `U`
+  when the form is compactly supported. So every compactly supported smooth form on `U` is the
+  restriction of a compactly supported smooth form on the whole manifold
+  (`TauCeti.compactlySupportedForms.exists_mpullback_subtypeVal_eq`). The same holds for the
+  pullback to `U` of a compactly supported form supported in the image of a smooth open embedding
+  of `U` (`TauCeti.compactlySupportedForms.exists_mpullback_subtypeVal_eq_mpullback`).
 * `TauCeti.compactlySupportedForms.mextDerivₗ_extendByZero`: it commutes with the exterior
   derivative.
 * `TauCeti.compactlySupportedDeRhamComplex.extendByZero`: the induced cochain map of compactly
@@ -76,6 +84,42 @@ namespace TauCeti
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [T2Space M]
+
+namespace RoughForm
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {k : ℕ}
+
+omit [T2Space M] in
+/-- The extension by zero of a form `η` on an open subset `U` of `M` to the open subset `⊤`, read
+on `M` through `Diffeomorph.ofTop`, restricts back to `η` on `U`. -/
+theorem mpullback_subtypeVal_mpullback_ofTop_symm_extendByZero (U : Opens M)
+    (η : RoughForm I U F k) :
+    mpullback I I (Subtype.val : U → M)
+      (mpullback I I (Diffeomorph.ofTop (I := I) (n := ∞) (⊤ : Opens M) rfl).symm
+        (extendByZero ⊤ η)) = η := by
+  let Φ : (⊤ : Opens M) ≃ₘ⟮I, I⟯ M := Diffeomorph.ofTop ⊤ rfl
+  -- Restricting to `U` along `Φ.symm ∘ Subtype.val`, the inclusion of `U` in `⊤`, recovers `η`.
+  have hcomp : Φ.symm ∘ Subtype.val = Opens.inclusion (le_top : U ≤ ⊤) :=
+    funext fun x ↦ Subtype.ext (Diffeomorph.coe_ofTop_symm_apply (I := I) (n := ∞) (x : M))
+  rw [← mpullback_comp ((contMDiff_subtypeVal (n := 1)).mdifferentiable one_ne_zero)
+    (Φ.symm.mdifferentiable (by simp)), hcomp, mpullback_inclusion_extendByZero]
+
+/-- The extension by zero of a compactly supported form on an open subset `U` of `M` to the open
+subset `⊤`, read on `M` through `Diffeomorph.ofTop`, is supported in `U`. -/
+theorem tsupport_mpullback_ofTop_symm_extendByZero_subset {U : Opens M} {η : RoughForm I U F k}
+    (hη : IsCompact (_root_.tsupport (α := E [⋀^Fin k]→L[ℝ] F) η)) :
+    _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] F)
+      (mpullback I I (Diffeomorph.ofTop (I := I) (n := ∞) (⊤ : Opens M) rfl).symm
+        (extendByZero ⊤ η)) ⊆ U := by
+  -- The support of the extension by zero is the image of that of `η`.
+  refine (tsupport_mpullback_subset_preimage
+    (Diffeomorph.ofTop (I := I) (n := ∞) (⊤ : Opens M) rfl).symm.continuous _).trans
+      fun x hx ↦ ?_
+  obtain ⟨y, -, hy⟩ := tsupport_extendByZero_subset le_top hη hx
+  rw [← Diffeomorph.coe_ofTop_symm_apply (I := I) (n := ∞) (hU := rfl) x, ← hy]
+  exact y.property
+
+end RoughForm
 
 namespace compactlySupportedForms
 
@@ -164,6 +208,42 @@ theorem mem_range_extendByZero_iff {U W : Opens M} (h : U ≤ W) {k : ℕ}
   · rw [coe_extendByZero, RoughForm.extendByZero_apply_of_notMem _ hx]
     exact (_root_.image_eq_zero_of_notMem_tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ)
       fun hx' ↦ hx (hφ hx')).symm
+
+/-- A compactly supported smooth form on an open subset `U` of `M` is the restriction to `U` of a
+compactly supported smooth form on `M` supported in `U`: its extension by zero to the open subset
+`⊤`, read on `M` through `Diffeomorph.ofTop`. -/
+theorem exists_mpullback_subtypeVal_eq (U : Opens M) {k : ℕ} {γ : SmoothForm I U ℝ k}
+    (hγ : γ ∈ compactlySupportedForms I U k) :
+    ∃ β ∈ compactlySupportedForms I M k,
+      _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) β.val ⊆ U ∧
+        SmoothForm.mpullback (Subtype.val : U → M) contMDiff_subtypeVal β = γ := by
+  let Φ : (⊤ : Opens M) ≃ₘ⟮I, I⟯ M := Diffeomorph.ofTop ⊤ rfl
+  have hp : IsProperMap Φ.symm := Φ.symm.toHomeomorph.isProperMap
+  refine ⟨_, (mpullback Φ.symm Φ.symm.contMDiff hp k
+    (extendByZero (le_top : U ≤ ⊤) k ⟨γ, hγ⟩)).property, ?_, Subtype.ext ?_⟩
+  · rw [coe_mpullback, SmoothForm.coe_mpullback, coe_extendByZero]
+    exact RoughForm.tsupport_mpullback_ofTop_symm_extendByZero_subset
+      ((mem_compactlySupportedForms I).1 hγ)
+  · rw [SmoothForm.coe_mpullback, coe_mpullback, SmoothForm.coe_mpullback, coe_extendByZero]
+    exact RoughForm.mpullback_subtypeVal_mpullback_ofTop_symm_extendByZero U γ.val
+
+/-- Let `φ : U → N` be a smooth open embedding from an open subset `U` of `M`. The pullback to `U`
+of a compactly supported smooth form `α` on `N` supported in the image of `φ` is the restriction to
+`U` of a compactly supported smooth form on `M` supported in `U`. -/
+theorem exists_mpullback_subtypeVal_eq_mpullback {E' H' N : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace N]
+    [ChartedSpace H' N] [IsManifold I' 1 N] {U : Opens M} {φ : U → N}
+    (hφ : ContMDiff I I' ∞ φ) (hφ' : Topology.IsOpenEmbedding φ) {k : ℕ}
+    {α : SmoothForm I' N ℝ k} (hα : α ∈ compactlySupportedForms I' N k)
+    (hαφ : _root_.tsupport (α := E' [⋀^Fin k]→L[ℝ] ℝ) α.val ⊆ Set.range φ) :
+    ∃ β ∈ compactlySupportedForms I M k,
+      _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) β.val ⊆ U ∧
+        SmoothForm.mpullback Subtype.val contMDiff_subtypeVal β = SmoothForm.mpullback φ hφ α := by
+  refine exists_mpullback_subtypeVal_eq U ?_
+  rw [mem_compactlySupportedForms, SmoothForm.coe_mpullback]
+  exact (hφ'.isInducing.isCompact_preimage_iff hαφ |>.2 ((mem_compactlySupportedForms I').1 hα))
+    |>.of_isClosed_subset (isClosed_tsupport _)
+      (RoughForm.tsupport_mpullback_subset_preimage hφ'.continuous _)
 
 end Forms
 

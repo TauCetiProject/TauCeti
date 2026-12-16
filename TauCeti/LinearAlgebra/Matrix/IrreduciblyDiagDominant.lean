@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.LinearAlgebra.Matrix.Irreducible.Defs
 public import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
+import TauCeti.LinearAlgebra.Matrix.MulVec.EigenvectorRowNorm
 
 /-!
 # Irreducible diagonal dominance
@@ -49,13 +50,9 @@ private lemma IsIrreduciblyDiagDominant.row_sum_eq
     (hA : A.IsIrreduciblyDiagDominant) {x : n → K} (hx : A *ᵥ x = 0) {i : n}
     (hi : ∀ j, ‖x j‖ ≤ ‖x i‖) :
     (∑ j ∈ univ.erase i, ‖A i j‖ * ‖x j‖) = ‖A i i‖ * ‖x i‖ := by
-  have hrow : (∑ j ∈ univ.erase i, A i j * x j) = -(A i i * x i) := by
-    rw [sum_erase_eq_sub (mem_univ i)]
-    simpa [mulVec, dotProduct] using congrFun hx i
   have hlow : ‖A i i‖ * ‖x i‖ ≤ ∑ j ∈ univ.erase i, ‖A i j‖ * ‖x j‖ := by
-    calc
-      _ = ‖∑ j ∈ univ.erase i, A i j * x j‖ := by rw [hrow, norm_neg, norm_mul]
-      _ ≤ _ := by simpa only [norm_mul] using norm_sum_le (univ.erase i) (fun j ↦ A i j * x j)
+    simpa only [zero_sub, norm_neg] using
+      (Matrix.norm_sub_diag_mul_le_of_mulVec_eq_smul (μ := (0 : K)) (by simpa using hx) i)
   refine le_antisymm ?_ hlow
   calc
     _ ≤ ∑ j ∈ univ.erase i, ‖A i j‖ * ‖x i‖ :=

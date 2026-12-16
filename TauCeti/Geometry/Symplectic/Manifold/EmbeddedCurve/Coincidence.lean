@@ -1,0 +1,100 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Basic
+import TauCeti.Geometry.Symplectic.JHolomorphic.RiemannSurface
+import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Area
+
+/-!
+# Distinct embedded pseudoholomorphic images meet in finitely many points
+
+Let `X` be a Hausdorff manifold with a smooth almost complex structure `J`. Two embedded
+pseudoholomorphic images (`TauCeti.IsEmbeddedPseudoholomorphicImage`) either coincide or meet in a
+finite set. This is the global form, for closed embedded curves, of the local fact that the
+coincidences of two pseudoholomorphic curves accumulate only where one of them factors through the
+other (McDuff–Salamon, Lemma 2.4.3, in the form
+`TauCeti.germFactorsThrough_of_frequently_mem_image`). So two distinct embedded images meet in
+finitely many points, as needed to define a sum of local intersection multiplicities.
+
+The argument is `TauCeti.finite_preimage_range_or_range_subset_range`: if infinitely many points of
+a compact connected curve `u₁` are mapped into the image of a closed immersed curve `u₀`, they
+accumulate, so the germ of `u₁` at the accumulation point factors through a germ of `u₀`; the
+points of the source of `u₁` at which this happens form an open and closed set, hence all of it, so
+`u₁` takes its values in the image of `u₀`. Embedded curves are immersed
+(`TauCeti.EmbeddedPseudoholomorphicCurve.mfderiv_ne_zero`) and, by elliptic regularity, smooth
+(`TauCeti.EmbeddedPseudoholomorphicCurve.contMDiff`), so the argument applies to them in both
+directions. Since an embedded image is infinite
+(`TauCeti.IsEmbeddedPseudoholomorphicImage.infinite`), an embedded image contained in another one
+is equal to it.
+
+## Main results
+
+* `TauCeti.EmbeddedPseudoholomorphicCurve.finite_inter_range_or_range_eq`: the images of two
+  embedded pseudoholomorphic curves meet in a finite set or are equal.
+* `TauCeti.IsEmbeddedPseudoholomorphicImage.finite_inter_or_eq`,
+  `TauCeti.IsEmbeddedPseudoholomorphicImage.finite_inter_of_ne`: two distinct embedded
+  pseudoholomorphic images meet in a finite set.
+* `TauCeti.IsEmbeddedPseudoholomorphicImage.eq_of_subset`: an embedded pseudoholomorphic image
+  contained in another one is equal to it.
+
+## References
+
+* D. McDuff and D. Salamon, *J-holomorphic Curves and Symplectic Topology*, 2nd ed., AMS
+  Colloquium Publications 52 (2012), §2.4 (Lemma 2.4.3).
+-/
+
+public section
+
+open Set
+open scoped Manifold ContDiff TauCeti.ComplexManifold
+
+namespace TauCeti
+
+variable {E H : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless] {X : Type}
+  [TopologicalSpace X] [ChartedSpace H X] [IsManifold I ∞ X] [T2Space X]
+  {J : SmoothAlmostComplexStructure I X}
+
+/-- **The images of two embedded pseudoholomorphic curves meet in a finite set or are equal.** -/
+theorem EmbeddedPseudoholomorphicCurve.finite_inter_range_or_range_eq
+    (C C' : EmbeddedPseudoholomorphicCurve J) :
+    (range C.toFun ∩ range C'.toFun).Finite ∨ range C.toFun = range C'.toFun := by
+  have h (C C' : EmbeddedPseudoholomorphicCurve J) :
+      (C'.toFun ⁻¹' range C.toFun).Finite ∨ range C'.toFun ⊆ range C.toFun :=
+    finite_preimage_range_or_range_subset_range (C.contMDiff.of_le (by simp)) C.isPseudoholomorphic
+      C.mfderiv_ne_zero (C'.contMDiff.of_le (by simp)) C'.isPseudoholomorphic
+  -- The intersection is the image of the points of either curve mapped into the other image.
+  rcases h C C' with h₁ | h₁
+  · exact .inl (by simpa only [image_preimage_eq_inter_range] using h₁.image C'.toFun)
+  rcases h C' C with h₂ | h₂
+  · exact .inl (by simpa only [image_preimage_eq_range_inter] using h₂.image C.toFun)
+  · exact .inr (h₂.antisymm h₁)
+
+namespace IsEmbeddedPseudoholomorphicImage
+
+variable {S T : Set X}
+
+/-- **Two embedded pseudoholomorphic images meet in a finite set or are equal.** -/
+theorem finite_inter_or_eq (hS : IsEmbeddedPseudoholomorphicImage J S)
+    (hT : IsEmbeddedPseudoholomorphicImage J T) : (S ∩ T).Finite ∨ S = T := by
+  obtain ⟨C, rfl⟩ := isEmbeddedPseudoholomorphicImage_iff.1 hS
+  obtain ⟨C', rfl⟩ := isEmbeddedPseudoholomorphicImage_iff.1 hT
+  exact C.finite_inter_range_or_range_eq C'
+
+/-- **Distinct embedded pseudoholomorphic images meet in a finite set.** -/
+theorem finite_inter_of_ne (hS : IsEmbeddedPseudoholomorphicImage J S)
+    (hT : IsEmbeddedPseudoholomorphicImage J T) (hST : S ≠ T) : (S ∩ T).Finite :=
+  (hS.finite_inter_or_eq hT).resolve_right hST
+
+/-- **An embedded pseudoholomorphic image contained in another one is equal to it.** -/
+theorem eq_of_subset (hS : IsEmbeddedPseudoholomorphicImage J S)
+    (hT : IsEmbeddedPseudoholomorphicImage J T) (hST : S ⊆ T) : S = T :=
+  (hS.finite_inter_or_eq hT).resolve_left fun h ↦ hS.infinite (by rwa [inter_eq_left.2 hST] at h)
+
+end IsEmbeddedPseudoholomorphicImage
+
+end TauCeti

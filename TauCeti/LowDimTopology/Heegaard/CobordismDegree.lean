@@ -29,9 +29,11 @@ the boundary has positive first Betti number; its radical contributes to neither
 
 The normalizations of the degree are visible at this level.
 
-* **Product cobordisms.** For `Y × [0, 1]` with `Y` a rational homology sphere, the relative group
-  `H²(Y × [0, 1], Y × {0, 1}; ℚ) ≅ H¹(Y; ℚ)` vanishes and `χ = 0`, so the degree is `0`
-  (`LinearMap.cobordismDegree_of_subsingleton`).
+* **Product cobordisms and one-handles.** When the relative group vanishes, the degree is `-χ / 2`
+  (`LinearMap.cobordismDegree_of_subsingleton`). For `Y × [0, 1]` with `Y` a rational homology
+  sphere, the relative group `H²(Y × [0, 1], Y × {0, 1}; ℚ) ≅ H¹(Y; ℚ)` vanishes and `χ = 0`, so
+  the degree is `0`. Attaching a one-handle to it gives a cobordism to `Y # (S¹ × S²)` whose
+  relative group `H₂(Y; ℚ)` also vanishes, with `χ = -1`, so its degree is `1 / 2`.
 * **Orthogonal sums.** Squares, signatures and Euler characteristics add, so the degree is additive
   under orthogonal sums of the cohomological data
   (`LinearMap.cobordismDegree_compl₁₂_fst_add_compl₁₂_snd`).
@@ -42,6 +44,11 @@ The normalizations of the degree are visible at this level.
   (`LinearMap.cobordismDegree_blowup`). For `k = ±1`, the spinᶜ structures of maximal degree over
   the blowup, it is unchanged: `-1 - 2 + 3 = 0`. Without the factor `3` in front of `σ` it would
   change.
+* **Two-handles.** Attaching a two-handle to `S³ × [0, 1]` along an unknot with framing `-a`,
+  `a > 0`, gives rank-one groups with intersection form `⟨-a⟩`, Euler characteristic `1` and
+  signature `-1`. If `c₁` takes the value `k` on the core of the handle, then `c² = -k² / a` and the
+  degree is `(a - k²) / (4 a)` (`LinearMap.cobordismDegree_neg_mul_smul_one`). For `a = 1` this is
+  the exceptional sphere of a blowup.
 * **Changing the spinᶜ structure.** Twisting `𝔰` by a class `l ∈ H²(W, ∂W)` changes `c₁` by
   `2 j l`, and the degree by `P l c + P l (j l)` (`LinearMap.cobordismDegree_add_two_smul`).
 * **Reversing the orientation.** It negates the intersection pairing, hence `c²` and `σ`, so the
@@ -59,8 +66,11 @@ The normalizations of the degree are visible at this level.
 
 ## Main results
 
-* `LinearMap.cobordismDegree_of_subsingleton`: product cobordisms have degree `0`.
+* `LinearMap.cobordismDegree_of_subsingleton`: with a trivial relative group the degree is `-χ / 2`;
+  product cobordisms have degree `0` and one-handle cobordisms degree `1 / 2`.
 * `LinearMap.cobordismDegree_compl₁₂_fst_add_compl₁₂_snd`: additivity under orthogonal sums.
+* `LinearMap.cobordismDegree_neg_mul_smul_one`: the two-handle along an unknot with framing `-a`
+  has degree `(a - k²) / (4 a)`.
 * `LinearMap.cobordismDegree_blowup`: a blowup changes the degree by `(1 - k²) / 4`.
 * `LinearMap.cobordismDegree_neg_add_cobordismDegree`: a cobordism and its reverse have degrees
   adding up to `-χ`.
@@ -106,16 +116,22 @@ theorem cobordismDegree_def (c : B) (χ : ℤ) :
 
 variable {P j}
 
-/-- **Product cobordisms have degree `0`.** If the relative group `A` is trivial, as for the
-product `Y × [0, 1]` of a rational homology sphere, whose Euler characteristic is `0`, then the
-degree with `χ = 0` vanishes. -/
+/-- **Cobordisms with trivial relative group have degree `-χ / 2`.** If the relative group `A`
+is trivial, then the square and the signature vanish. For the product `Y × [0, 1]` of a rational
+homology sphere, whose Euler characteristic is `0`, the degree is `0`. For the one-handle
+cobordism from `Y` to `Y # (S¹ × S²)`, with `A ≅ H₂(Y; ℚ) = 0` and Euler characteristic `-1`, it is
+`1 / 2`. -/
 @[simp]
-theorem cobordismDegree_of_subsingleton [Subsingleton A] (c : B) : P.cobordismDegree j c 0 = 0 := by
+theorem cobordismDegree_of_subsingleton [Subsingleton A] (c : B) (χ : ℤ) :
+    P.cobordismDegree j c χ = -χ / 2 := by
   have h0 : Module.finrank K A = 0 := Module.finrank_zero_of_subsingleton
   rw [cobordismDegree_def, relativeSquare_of_subsingleton,
     QuadraticForm.sigPos_eq_zero_of_finrank_eq_zero _ h0,
     QuadraticForm.sigNeg_eq_zero_of_finrank_eq_zero _ h0]
-  simp
+  -- `2 / 4 = 1 / 2` in every field, including those of characteristic two, where both vanish.
+  have h4 : (2 : K) / 4 = 1 / 2 := by
+    rw [show (4 : K) = 2 * 2 by norm_num, div_self_mul_self', one_div]
+  linear_combination (-(χ : K)) * h4
 
 variable [IsStrictOrderedRing K]
 
@@ -186,12 +202,12 @@ end Prod
 
 section Blowup
 
-/-- The intersection form `-s t` of the exceptional sphere is negative definite. -/
-private theorem posDef_neg_toQuadraticMap_compl₂_neg_mul :
+/-- The rank-one intersection form `-a s t` is negative definite for `a > 0`. -/
+private theorem posDef_neg_toQuadraticMap_compl₂_neg_mul_smul {a : K} (ha : 0 < a) :
     (-BilinMap.toQuadraticMap
-      ((-(LinearMap.mul K K)).compl₂ (LinearMap.id : K →ₗ[K] K))).PosDef := by
+      ((-(LinearMap.mul K K)).compl₂ (a • LinearMap.id : K →ₗ[K] K))).PosDef := by
   intro x hx
-  simpa using mul_self_pos.2 hx
+  simpa [mul_left_comm] using mul_pos ha (mul_self_pos.2 hx)
 
 omit [LinearOrder K] [IsStrictOrderedRing K] in
 /-- The intersection form `-s t` of the exceptional sphere is symmetric. -/
@@ -199,17 +215,30 @@ private theorem isSymm_compl₂_neg_mul :
     ((-(LinearMap.mul K K)).compl₂ (LinearMap.id : K →ₗ[K] K)).IsSymm :=
   isSymm_def.2 fun _ _ ↦ by simp [mul_comm]
 
+/-- **A two-handle along a framed unknot.** The rank-one cohomological data with pairing `-s t` and
+`j` multiplication by `a > 0`, whose intersection form `-a s t` is that of the two-handle cobordism
+attached along an unknot with framing `-a`, has degree `(a - k²) / (4 a)` at the class `k` and Euler
+characteristic `1`. -/
+theorem cobordismDegree_neg_mul_smul_one {a : K} (ha : 0 < a) (k : K) :
+    (-(LinearMap.mul K K)).cobordismDegree (a • LinearMap.id) k 1 = (a - k ^ 2) / (4 * a) := by
+  have hj : (a • LinearMap.id : K →ₗ[K] K) (k / a) = k := by simp [mul_div_cancel₀ _ ha.ne']
+  have hsq : (-(LinearMap.mul K K)).relativeSquare (a • LinearMap.id) k = -(k ^ 2 / a) := by
+    have := relativeSquare_of_injective (P := -(LinearMap.mul K K)) (j := a • LinearMap.id)
+      (fun x y h => by simpa [ha.ne'] using h) (k / a)
+    rw [hj] at this
+    rw [this]
+    simp only [LinearMap.neg_apply, LinearMap.mul_apply']
+    ring
+  rw [cobordismDegree_of_negDef (posDef_neg_toQuadraticMap_compl₂_neg_mul_smul ha), hsq,
+    Module.finrank_self]
+  field_simp
+  ring
+
 /-- **The exceptional sphere.** The summand `⟨-1⟩` of a blowup, with pairing `-s t`, Euler
 characteristic `1` and first Chern class `k`, has degree `(1 - k²) / 4`. -/
 theorem cobordismDegree_neg_mul_one (k : K) :
     (-(LinearMap.mul K K)).cobordismDegree LinearMap.id k 1 = (1 - k ^ 2) / 4 := by
-  have hsq : (-(LinearMap.mul K K)).relativeSquare LinearMap.id k = -(k * k) := by
-    simpa using relativeSquare_of_injective (P := -(LinearMap.mul K K)) (j := LinearMap.id)
-      (by simpa using Function.injective_id) k
-  rw [cobordismDegree_of_negDef posDef_neg_toQuadraticMap_compl₂_neg_mul, hsq,
-    Module.finrank_self]
-  push_cast
-  ring
+  simpa using cobordismDegree_neg_mul_smul_one one_pos k
 
 /-- **Blowing up a point.** Adding the orthogonal summand `⟨-1⟩` of the exceptional sphere, on
 which the first Chern class takes the value `k`, and raising the Euler characteristic by one

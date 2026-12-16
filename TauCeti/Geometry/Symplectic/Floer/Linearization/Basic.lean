@@ -24,11 +24,13 @@ zeroth-order term `G = -X_Ks - J X_Kt` (`floerZerothOrder`,
 `floerOperator_eq_add_floerZerothOrder`), which is affine in `K_s`
 (`floerZerothOrder_add_apply`, `floerZerothOrder_add`, `floerZerothOrder_add_sum_mul`) and `Cⁿ`
 in `(z, y)` when `J` is `Cⁿ` and the Hamiltonians are `Cⁿ⁺¹`
-(`contDiff_uncurry_floerZerothOrder`). Adding a jointly `C¹` variation `δK` to `K_s` keeps it
-continuous (`continuous_floerZerothOrder_add`), and a jointly `C²` one subtracts `dX_{δK}` from its
-target derivative (`hasFDerivAt_floerZerothOrder_add`). We
-differentiate it along jointly `C²` families of maps and Hamiltonians and differentiable
-families of endomorphisms.
+(`contDiff_uncurry_floerZerothOrder`); for such data with `n ≥ 1`, the target derivatives of `J`
+and `G` are jointly continuous and the Hamiltonian vector fields are differentiable
+(`continuous_uncurry_floerData_and_differentiableAt_hamiltonianVectorField_of_contDiff`).
+Adding a jointly `C¹` variation `δK` to `K_s` keeps it continuous
+(`continuous_floerZerothOrder_add`), and a jointly `C²` one subtracts `dX_{δK}` from its target
+derivative (`hasFDerivAt_floerZerothOrder_add`). We differentiate it along jointly `C²` families
+of maps and Hamiltonians and differentiable families of endomorphisms.
 The formula includes the target derivative of `J`, both Hamiltonian linearizations, and the
 independent parameter variations of `K` and `J`. Domain dependence of the coefficients is
 allowed; the derivative is at a fixed domain point. Along a line `J + q Y` of endomorphism fields
@@ -197,6 +199,21 @@ theorem floerOperator_def (ω : SymplecticForm V)
       fderiv ℝ u z stdComplexLineReal - ω.hamiltonianVectorField (Ks z) (u z) +
         J z (u z) (fderiv ℝ u z stdComplexLineImag - ω.hamiltonianVectorField (Kt z) (u z)) :=
   (rfl)
+
+/-- The Floer operator at `z` depends on the Floer data `J`, `Ks`, `Kt` only through their values
+at `z`, as functions of the target point. -/
+theorem floerOperator_congr_data (ω : SymplecticForm V)
+    {J J' : ℝ × ℝ → V → V →L[ℝ] V} {Ks Ks' Kt Kt' : ℝ × ℝ → V → ℝ} (u : ℝ × ℝ → V)
+    {z : ℝ × ℝ} (hJ : J z = J' z) (hKs : Ks z = Ks' z) (hKt : Kt z = Kt' z) :
+    ω.floerOperator J Ks Kt u z = ω.floerOperator J' Ks' Kt' u z := by
+  rw [floerOperator_def, floerOperator_def, hJ, hKs, hKt]
+
+/-- The Floer operator at `z` only depends on the germ of the map at `z`. -/
+theorem floerOperator_congr_of_eventuallyEq (ω : SymplecticForm V)
+    (J : ℝ × ℝ → V → V →L[ℝ] V) (Ks Kt : ℝ × ℝ → V → ℝ) {u u' : ℝ × ℝ → V} {z : ℝ × ℝ}
+    (h : u =ᶠ[nhds z] u') :
+    ω.floerOperator J Ks Kt u z = ω.floerOperator J Ks Kt u' z := by
+  rw [floerOperator_def, floerOperator_def, h.eq_of_nhds, h.fderiv_eq]
 
 /-- The Floer operator commutes with translations of the domain: translating the map and the
 data by `v` translates the Floer operator by `v`. -/
@@ -370,6 +387,40 @@ theorem contDiff_uncurry_floerZerothOrder (ω : SymplecticForm V) {J : ℝ × �
     ContDiff ℝ n (Function.uncurry (ω.floerZerothOrder J Ks Kt)) :=
   (ω.contDiff_hamiltonianVectorField_uncurry hKs).neg.sub
     (hJ.clm_apply (ω.contDiff_hamiltonianVectorField_uncurry hKt))
+
+/-- The continuity hypotheses of the Newton iteration hold for data `(J, K_s, K_t)` with `J` jointly
+`C^ℓ` and `K_s`, `K_t` jointly `C^(ℓ+1)`, `1 ≤ ℓ`, whose derivatives in the target point are `J'`
+and, for the zeroth-order term, `G'`; so does the differentiability of their Hamiltonian vector
+fields. -/
+theorem continuous_uncurry_floerData_and_differentiableAt_hamiltonianVectorField_of_contDiff
+    (ω : SymplecticForm V) {ℓ : ℕ∞} (hℓ : 1 ≤ ℓ)
+    {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ}
+    {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V} {G' : ℝ × ℝ → V → V →L[ℝ] V}
+    (hJ : ContDiff ℝ ℓ fun y : (ℝ × ℝ) × V ↦ J y.1 y.2)
+    (hKs : ContDiff ℝ (ℓ + 1) (Function.uncurry Ks))
+    (hKt : ContDiff ℝ (ℓ + 1) (Function.uncurry Kt))
+    (hJ' : ∀ z y, HasFDerivAt (J z) (J' z y) y)
+    (hG' : ∀ z y, HasFDerivAt (ω.floerZerothOrder J Ks Kt z) (G' z y) y) :
+    (Continuous (Function.uncurry J) ∧
+      Continuous (Function.uncurry (ω.floerZerothOrder J Ks Kt)) ∧
+      Continuous (Function.uncurry J') ∧ Continuous (Function.uncurry G')) ∧
+    ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) y ∧
+      DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) y := by
+  have hℓ' : ((1 : ℕ∞) : WithTop ℕ∞) ≤ ℓ := by exact_mod_cast hℓ
+  have h2 : ((1 : ℕ∞) : WithTop ℕ∞) + 1 ≤ (ℓ : WithTop ℕ∞) + 1 := add_le_add_left hℓ' 1
+  have hJ1 : ContDiff ℝ 1 fun y : (ℝ × ℝ) × V ↦ J y.1 y.2 := hJ.of_le hℓ'
+  have hXs := ω.contDiff_hamiltonianVectorField_uncurry (n := 1) (hKs.of_le h2)
+  have hXt := ω.contDiff_hamiltonianVectorField_uncurry (n := 1) (hKt.of_le h2)
+  have hG1 := ω.contDiff_uncurry_floerZerothOrder (n := 1) hJ1 (hKs.of_le h2) (hKt.of_le h2)
+  refine ⟨⟨hJ1.continuous, hG1.continuous, ?_, ?_⟩, fun z y ↦ ⟨?_, ?_⟩⟩
+  · simpa only [Function.uncurry_def, fun z y ↦ (hJ' z y).fderiv] using
+      continuous_fderiv_slice_right hJ1
+  · simpa only [Function.uncurry_def, fun z y ↦ (hG' z y).fderiv] using
+      continuous_fderiv_slice_right hG1
+  · exact (hXs.differentiable one_ne_zero).comp ((differentiable_const z).prodMk
+      differentiable_id) y
+  · exact (hXt.differentiable one_ne_zero).comp ((differentiable_const z).prodMk
+      differentiable_id) y
 
 /-- **Smoothness of the zeroth-order term on an open set.** If `J` is `Cⁿ` and the Hamiltonians
 `K_s` and `K_t` are `Cⁿ⁺¹` jointly in `(z, y)` on `U × V`, `U` open, then the zeroth-order term

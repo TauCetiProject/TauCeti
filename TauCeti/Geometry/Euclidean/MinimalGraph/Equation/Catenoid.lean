@@ -147,9 +147,7 @@ theorem fluxDivergence_upperCatenoidHeight [FiniteDimensional ℝ E]
     have hy0 : y ≠ 0 := norm_ne_zero_iff.mp (ne_of_gt (lt_trans zero_lt_one hy))
     simpa using (TauCeti.hasFDerivAt_log_norm_of_ne hy0).hasGradientAt.gradient
   rw [fluxDivergence_def, hlocal.fderiv_eq]
-  have hlap := TauCeti.laplacian_eq_trace_iteratedGradientChain_one
-    (fun y : E ↦ Real.log ‖y‖) x
-  rw [TauCeti.iteratedGradientChain_succ, TauCeti.iteratedGradientChain_zero] at hlap
+  have hlap := TauCeti.laplacian_eq_trace_fderiv_gradient (fun y : E ↦ Real.log ‖y‖) x
   rw [← hlap, TauCeti.laplacian_log_norm_of_ne hx0]
 
 omit [CompleteSpace E] in

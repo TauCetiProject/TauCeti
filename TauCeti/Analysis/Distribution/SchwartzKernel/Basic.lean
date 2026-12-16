@@ -8,11 +8,14 @@ module
 public import TauCeti.Analysis.Distribution.LinearEquiv
 public import TauCeti.Analysis.Distribution.Restriction
 public import TauCeti.Analysis.Distribution.TestFunction.SchwartzKernel
+import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
+import Mathlib.Analysis.LocallyConvex.Barrelled
 import TauCeti.Analysis.Distribution.Gluing
 import TauCeti.Analysis.Distribution.TestFunction.Complexify
 import TauCeti.Analysis.Distribution.TestFunction.Frechet
 import TauCeti.Analysis.Distribution.TestFunction.TensorDensity
 import TauCeti.Analysis.Distribution.TestFunction.TransportTensor
+import TauCeti.Analysis.LocallyConvex.CompactConvergence
 import TauCeti.Analysis.Normed.Module.Complexification
 import TauCeti.Topology.MetricSpace.Pseudo.Lemmas
 
@@ -63,13 +66,24 @@ A distribution `K` on an open set `V ⊇ Ω ×ˢ O` defines the operator
 where `(φ ⊗ ψ)(x, y) = ψ y • φ x` is `TestFunction.prodSMulCLM ψ hV φ`. It is continuous for the
 weak topology of `𝓓'(Ω, F)`: each `ψ ↦ kernelOperator hV K ψ φ` is continuous
 (`Distribution.continuous_kernelOperator_apply`), and for `V = Ω ×ˢ O` it determines `K`
-(`Distribution.kernelOperator_injective`). The Schwartz kernel theorem says that every such
-operator has a kernel: for a real Banach space `G`, a linear map `A : 𝓓(O, ℝ) →ₗ[ℝ] 𝓓'(Ω, G)`
-with every `ψ ↦ A ψ φ` continuous is `kernelOperator hV K` for exactly one `K ∈ 𝓓'(Ω × O, G)`
+(`Distribution.kernelOperator_injective`). When `F` is locally convex it is continuous for the
+topology of `𝓓'(Ω, F)` itself, uniform convergence on compact sets of test functions
+(`Distribution.continuous_kernelOperator`), so it is a continuous linear map
+(`Distribution.kernelOperatorCLM`). On the Fréchet space of test functions supported in a compact
+set `L ⊆ O`, the functionals `ψ ↦ K (φ ⊗ ψ)` with `φ` in a compact set `C` are pointwise bounded,
+hence equicontinuous by the Banach–Steinhaus theorem, so `K (φ ⊗ ψ) → 0` uniformly for `φ ∈ C` as
+`ψ → 0`; the universal property of the topology of test functions
+(`TestFunction.continuous_iff_continuous_comp`) gives continuity on all of `𝓓(O, ℝ)`.
+
+The Schwartz kernel theorem says that every such operator has a kernel: for a real Banach space
+`G`, a linear map `A : 𝓓(O, ℝ) →ₗ[ℝ] 𝓓'(Ω, G)` with every `ψ ↦ A ψ φ` continuous is
+`kernelOperator hV K` for exactly one `K ∈ 𝓓'(Ω × O, G)`
 (`LinearMap.existsUnique_kernelOperator_eq`), in particular every continuous linear map
 `𝓓(O, ℝ) →L[ℝ] 𝓓'(Ω, G)` (`ContinuousLinearMap.existsUnique_kernelOperator_eq`). For the proof,
 the real bilinear map `(φ, ψ) ↦ ⟨A ψ, φ⟩` is continuous in each variable, so
-`LinearMap.existsUnique_schwartzKernel_prodSMulCLM_of_continuous` supplies `K`.
+`LinearMap.existsUnique_schwartzKernel_prodSMulCLM_of_continuous` supplies `K`. Together, the
+distributions on `Ω × O` and the continuous linear maps `𝓓(O, ℝ) →L[ℝ] 𝓓'(Ω, G)` correspond
+one-to-one through their kernels (`Distribution.kernelOperatorEquiv`).
 
 In the same way a continuous linear map `T : 𝓓(O, ℂ) → 𝓓'(Ω, ℂ)` on complex test functions has a
 unique kernel `K ∈ 𝓓'(Ω × O, ℂ)` with
@@ -132,6 +146,11 @@ on compact sets applies to it.
   `𝓓(O, ℝ) → 𝓓'(Ω, G)`, for a real Banach space `G`.
 * `LinearMap.exists_kernelOperator_eq_iff`: the operators with a kernel are exactly the weakly
   continuous ones.
+* `Distribution.continuous_kernelOperator`, `Distribution.kernelOperatorCLM`: the operator with a
+  kernel is continuous for the topology of `𝓓'(Ω, F)`, for a locally convex `F`.
+* `Distribution.kernelOperatorEquiv`: the linear equivalence between `𝓓'(Ω × O, G)` and the
+  continuous linear maps `𝓓(O, ℝ) →L[ℝ] 𝓓'(Ω, G)`, with the kernel of `A` characterized by
+  `Distribution.kernelOperatorEquiv_symm_apply_prodSMulCLM`.
 * `ContinuousLinearMap.existsUnique_schwartzKernel`: the Schwartz kernel theorem for continuous
   linear maps `𝓓(O, ℂ) → 𝓓'(Ω, ℂ)` on complex test functions.
 * `ContinuousLinearMap.schwartzKernel`: the kernel of such a map, characterized by
@@ -147,6 +166,9 @@ on compact sets applies to it.
 
 * L. Hörmander, *The Analysis of Linear Partial Differential Operators I*, second edition,
   Springer, 1990, Theorem 5.2.1 (the Schwartz kernel theorem) and its proof.
+* F. Trèves, *Topological Vector Spaces, Distributions and Kernels*, Academic Press, 1967,
+  Chapter 33 (the Banach–Steinhaus theorem) and Chapter 51 (the kernel theorem as an
+  isomorphism of `𝓓'(Ω × O)` with the continuous linear maps `𝓓(O) → 𝓓'(Ω)`).
 -/
 
 public section
@@ -872,3 +894,121 @@ theorem schwartzKernel_eq_restrictCLM_of_complexPairing_eq {Ω' : Opens E}
 end SchwartzKernel
 
 end ContinuousLinearMap
+
+/-! ### Operators with a kernel are continuous -/
+
+namespace Distribution
+
+variable {E D : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup D]
+  [NormedSpace ℝ D] {Ω : Opens E} {O : Opens D} {V : Opens (E × D)}
+  {F : Type*} [AddCommGroup F] [Module ℝ F] [TopologicalSpace F] [IsTopologicalAddGroup F]
+  [ContinuousSMul ℝ F] [LocallyConvexSpace ℝ F]
+
+/-- **The operator with a Schwartz kernel is continuous.** For a distribution `K` on an open set
+`V ⊇ Ω ×ˢ O` with values in a locally convex space `F`, the operator
+`ψ ↦ (φ ↦ K (φ ⊗ ψ))` from `𝓓(O, ℝ)` to `𝓓'(Ω, F)` is continuous for the topology of uniform
+convergence on compact sets of `𝓓'(Ω, F)`, not only for the weak topology
+(`Distribution.continuous_kernelOperator_apply`). -/
+theorem continuous_kernelOperator (hV : (Ω : Set E) ×ˢ (O : Set D) ⊆ V) (K : 𝓓'(V, F)) :
+    Continuous (kernelOperator hV K) := by
+  let _ := IsTopologicalAddGroup.rightUniformSpace F
+  have := isUniformAddGroup_of_addCommGroup (G := F)
+  -- By the universal property of the topology of test functions, it suffices to prove continuity
+  -- at `0` on the Fréchet space of test functions supported in a compact set `L ⊆ O`, that is,
+  -- uniform convergence to `0` on each compact set `C` of test functions on `Ω`.
+  refine (TestFunction.continuous_iff_continuous_comp (kernelOperator hV K)).2 fun L hL ↦ ?_
+  refine continuous_of_continuousAt_zero ((kernelOperator hV K).comp
+    (ofSupportedInCLM ℝ hL : 𝓓_{L}(D, ℝ) →L[ℝ] 𝓓(O, ℝ)).toLinearMap) ?_
+  refine (UniformConvergenceCLM.tendsto_iff_tendstoUniformlyOn (RingHom.id ℝ) F _).2
+    fun C (hC : IsCompact C) ↦ ?_
+  -- For `φ ∈ C`, the functionals `ψ ↦ K (φ ⊗ ψ)` on test functions supported in `L`.
+  let 𝓕 (φ : C) : 𝓓_{L}(D, ℝ) →L[ℝ] F :=
+    { toFun ψ := kernelOperator hV K (ofSupportedInCLM ℝ hL ψ) φ
+      map_add' ψ ψ' := by rw [map_add, map_add, add_apply]
+      map_smul' c ψ := by rw [map_smul, map_smul, smul_apply, RingHom.id_apply]
+      cont := (continuous_kernelOperator_apply hV K φ).comp (continuous_ofSupportedIn hL) }
+  -- They are pointwise bounded, since `φ ↦ K (φ ⊗ ψ)` is continuous and `C` is compact, so they
+  -- are equicontinuous by the Banach–Steinhaus theorem.
+  have h𝓕 : UniformEquicontinuous ((↑) ∘ 𝓕) :=
+    PolynormableSpace.banach_steinhaus fun ψ ↦ by
+      refine ((hC.image (map_continuous K |>.comp
+        (prodSMulCLM (ofSupportedIn hL ψ) hV).continuous)).isVonNBounded ℝ).subset ?_
+      rintro _ ⟨φ, rfl⟩
+      exact ⟨φ, φ.property, rfl⟩
+  -- Equicontinuity at `0` is the uniform convergence on `C`, since `𝓕 φ ψ` is the value at `φ`
+  -- of the operator applied to `ψ`.
+  intro u hu
+  filter_upwards [h𝓕.equicontinuous 0 u hu] with ψ hψ φ hφ
+  exact hψ ⟨φ, hφ⟩
+
+/-- The operator with Schwartz kernel `K`, `ψ ↦ (φ ↦ K (φ ⊗ ψ))`, as a continuous linear map
+`𝓓(O, ℝ) →L[ℝ] 𝓓'(Ω, F)` (`Distribution.continuous_kernelOperator`). It is linear in `K`. -/
+def kernelOperatorCLM (hV : (Ω : Set E) ×ˢ (O : Set D) ⊆ V) :
+    𝓓'(V, F) →ₗ[ℝ] 𝓓(O, ℝ) →L[ℝ] 𝓓'(Ω, F) where
+  toFun K := ⟨kernelOperator hV K, continuous_kernelOperator hV K⟩
+  map_add' K K' := ContinuousLinearMap.coe_injective (map_add (kernelOperator hV) K K')
+  map_smul' c K := ContinuousLinearMap.coe_injective (map_smul (kernelOperator hV) c K)
+
+@[simp]
+theorem coe_kernelOperatorCLM (hV : (Ω : Set E) ×ˢ (O : Set D) ⊆ V) (K : 𝓓'(V, F)) :
+    (kernelOperatorCLM hV K : 𝓓(O, ℝ) →ₗ[ℝ] 𝓓'(Ω, F)) = kernelOperator hV K :=
+  (rfl)
+
+/-- The operator with kernel `K` pairs `ψ` with `φ` to `K (φ ⊗ ψ)`. -/
+@[simp]
+theorem kernelOperatorCLM_apply (hV : (Ω : Set E) ×ˢ (O : Set D) ⊆ V) (K : 𝓓'(V, F))
+    (ψ : 𝓓(O, ℝ)) (φ : 𝓓(Ω, ℝ)) : kernelOperatorCLM hV K ψ φ = K (prodSMulCLM ψ hV φ) :=
+  (rfl)
+
+/-- A distribution on `Ω ×ˢ O` is determined by its operator. -/
+theorem kernelOperatorCLM_injective [T2Space F]
+    (hV : (V : Set (E × D)) = (Ω : Set E) ×ˢ (O : Set D)) :
+    Function.Injective (kernelOperatorCLM (F := F) hV.symm.subset) := fun _ _ h ↦
+  kernelOperator_injective hV (by
+    simpa only [coe_kernelOperatorCLM] using
+      congrArg (fun A : 𝓓(O, ℝ) →L[ℝ] 𝓓'(Ω, F) ↦ (A : 𝓓(O, ℝ) →ₗ[ℝ] 𝓓'(Ω, F))) h)
+
+section Equiv
+
+variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ D]
+  {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G]
+
+/-- **The Schwartz kernel theorem as a correspondence.** For open sets `Ω ⊆ E` and `O ⊆ D` and a
+real Banach space `G`, the `G`-valued distributions `K` on `V = Ω × O` correspond to the continuous
+linear maps `A : 𝓓(O, ℝ) → 𝓓'(Ω, G)`, for the topology of uniform convergence on compact sets of
+`𝓓'(Ω, G)`, by `⟨A ψ, φ⟩ = K (φ ⊗ ψ)`. Every kernel defines a continuous operator
+(`Distribution.continuous_kernelOperator`), every continuous operator has a kernel
+(`ContinuousLinearMap.existsUnique_kernelOperator_eq`), and the kernel is determined by the
+operator (`Distribution.kernelOperator_injective`). The inverse sends `A` to its Schwartz kernel,
+characterized by `Distribution.kernelOperatorEquiv_symm_apply_prodSMulCLM`. -/
+def kernelOperatorEquiv (hV : (V : Set (E × D)) = (Ω : Set E) ×ˢ (O : Set D)) :
+    𝓓'(V, G) ≃ₗ[ℝ] (𝓓(O, ℝ) →L[ℝ] 𝓓'(Ω, G)) :=
+  LinearEquiv.ofBijective (kernelOperatorCLM hV.symm.subset)
+    ⟨kernelOperatorCLM_injective hV, fun A ↦
+      (A.existsUnique_kernelOperator_eq hV).exists.imp fun _ hK ↦
+        ContinuousLinearMap.coe_injective ((coe_kernelOperatorCLM _ _).trans hK)⟩
+
+@[simp]
+theorem kernelOperatorEquiv_apply (hV : (V : Set (E × D)) = (Ω : Set E) ×ˢ (O : Set D))
+    (K : 𝓓'(V, G)) : kernelOperatorEquiv hV K = kernelOperatorCLM hV.symm.subset K :=
+  (rfl)
+
+/-- The kernel `K` of a continuous linear map `A : 𝓓(O, ℝ) → 𝓓'(Ω, G)` takes the value `A ψ φ` at
+the tensor product `φ ⊗ ψ`. -/
+@[simp]
+theorem kernelOperatorEquiv_symm_apply_prodSMulCLM
+    (hV : (V : Set (E × D)) = (Ω : Set E) ×ˢ (O : Set D)) (A : 𝓓(O, ℝ) →L[ℝ] 𝓓'(Ω, G))
+    (ψ : 𝓓(O, ℝ)) (φ : 𝓓(Ω, ℝ)) :
+    (kernelOperatorEquiv hV).symm A (prodSMulCLM ψ hV.symm.subset φ) = A ψ φ := by
+  rw [← kernelOperatorCLM_apply, ← kernelOperatorEquiv_apply hV, LinearEquiv.apply_symm_apply]
+
+/-- The kernel of `A` is the distribution `K` whose operator is `A`. -/
+theorem kernelOperatorEquiv_symm_eq_iff (hV : (V : Set (E × D)) = (Ω : Set E) ×ˢ (O : Set D))
+    (A : 𝓓(O, ℝ) →L[ℝ] 𝓓'(Ω, G)) (K : 𝓓'(V, G)) :
+    (kernelOperatorEquiv hV).symm A = K ↔ kernelOperator hV.symm.subset K = A := by
+  rw [LinearEquiv.symm_apply_eq, kernelOperatorEquiv_apply, eq_comm,
+    ← ContinuousLinearMap.coe_injective.eq_iff, coe_kernelOperatorCLM]
+
+end Equiv
+
+end Distribution

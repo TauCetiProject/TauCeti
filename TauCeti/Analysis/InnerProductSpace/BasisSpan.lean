@@ -122,6 +122,13 @@ theorem orthogonal_spanIndices (b : OrthonormalBasis ι 𝕜 E) (s : Set ι) :
   change x ∈ (Submodule.span 𝕜 (b '' s)).orthogonalBilin (innerₛₗ 𝕜) ↔ _
   simp [b.repr_apply_apply]
 
+/-- The tail of an orthonormal basis spans the hyperplane perpendicular to its head. -/
+theorem span_range_succ_eq_orthogonal_singleton_zero {k : ℕ}
+    (b : OrthonormalBasis (Fin (k + 1)) 𝕜 E) :
+    Submodule.span 𝕜 (Set.range (fun i : Fin k ↦ b i.succ)) = (𝕜 ∙ b 0)ᗮ := by
+  simpa only [spanIndices_eq_span, Set.image_singleton, Set.range_comp', Fin.range_succ]
+    using (b.orthogonal_spanIndices ({0} : Set (Fin (k + 1)))).symm
+
 /-- Projection onto a coordinate span keeps the selected basis vectors and kills the others. -/
 @[simp]
 theorem starProjection_spanIndices_apply_self (b : OrthonormalBasis ι 𝕜 E) (s : Set ι)

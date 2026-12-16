@@ -437,6 +437,16 @@ theorem action_mk (D : RawCap γ) :
     action hσ hdσ hω Ham h (mk ω c D) = RawCap.action σ Ham h D := by
   rw [action_eq_neg_area_add, area_mk, RawCap.action_def]
 
+/-- **The constant cap class has action `0` for the zero Hamiltonian.** The class of the constant
+cap of the constant loop at `x` has area `0`, the integral of `σ` over a constant map, and the
+Hamiltonian term vanishes. -/
+theorem action_zero_mk_refl
+    (hω : ∀ a, ω (hurewiczIntHom M x 1 a) = sphereIntegralHom x hσ hdσ a) :
+    action hσ hdσ hω 0 ⟨_, isSmoothBasedCap_refl x⟩
+      (mk ω c (isSmoothBasedCap_refl (I := I) x).homotopyClass) = 0 := by
+  rw [action_eq_neg_area_add, area_mk, RawCap.area_homotopyClass hσ hdσ, rectangleIntegral_const]
+  simp
+
 /-- **Two cap classes differ by a class of the period group.** The actions of two cap classes of
 `γ` differ by minus the area of the class by which they differ. -/
 theorem action_sub_action (q' q : SphericalCapClass ω c γ) :

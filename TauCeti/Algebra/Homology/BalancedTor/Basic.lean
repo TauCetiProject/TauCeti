@@ -15,6 +15,8 @@ public import TauCeti.LinearAlgebra.TensorProduct.Balanced.SingleObj
 
 import Mathlib.Algebra.Category.Grp.Zero
 import TauCeti.CategoryTheory.Abelian.LeftDerived
+import TauCeti.CategoryTheory.Preadditive.ModCat.Tor.Restriction
+import TauCeti.LinearAlgebra.TensorProduct.Balanced.Unit
 
 /-!
 # Tor over a ring
@@ -23,18 +25,24 @@ For an algebra `A` over a commutative ring `R`, `TauCeti.BalancedTor R A n` send
 `A`-module `M` and a left `A`-module `N` to `Tor_n^A(M, N)`, the degree-`n` left derived functor of
 the balanced tensor product `M ⊗_A -` (`TauCeti.BalancedTensorProduct.functor`) at `N`, as an
 `R`-module. Since `M ⊗_A -` is right exact, degree-zero `BalancedTor` is the balanced tensor
-product (`TauCeti.fromBalancedTorZero` is an isomorphism), and positive-degree `BalancedTor`
-vanishes when the left module is projective (`TauCeti.isZero_balancedTor_succ_of_projective`).
+product (`TauCeti.fromBalancedTorZero` is an isomorphism), so `Tor₀^A(A, N)` vanishes only for
+`N = 0` (`TauCeti.isZero_balancedTor_zero_obj_iff`), and positive-degree `BalancedTor` vanishes
+when the left module is projective (`TauCeti.isZero_balancedTor_succ_of_projective`).
 
 Under the equivalences `moduleCatMulOppositeEquivModCatOp` and `moduleCatEquivModCat` between
 modules over `A` and modules over the one-object category `SingleObj Aᵐᵒᵖ`, forgetting the
 `R`-module structure on `BalancedTor` recovers the preadditive `ModCat.tor`, naturally in both
-modules (`TauCeti.balancedTorForgetIso`). This rests on the corresponding comparison of tensor
-products (`TauCeti.BalancedTensorProduct.functorForgetIso`), the commutation of left derived
+modules (`TauCeti.balancedTorForgetIso`). Likewise, forgetting the `R`-module structure on
+`BalancedTor R Aᵐᵒᵖ` recovers `ModCat.tor` over the opposite category `(SingleObj Aᵐᵒᵖ)ᵒᵖ`
+(`TauCeti.balancedTorOpForgetIso`). This rests on the corresponding comparison of tensor
+products (`TauCeti.BalancedTensorProduct.functorForgetIso` and
+`TauCeti.BalancedTensorProduct.functorOpForgetIso`), the commutation of left derived
 functors with the exact forgetful functor (`CategoryTheory.Functor.leftDerivedCompIso`), and their
 commutation with precomposition by an equivalence
 (`CategoryTheory.Functor.leftDerivedPrecompIso`). In particular `BalancedTor` vanishes exactly when
-the corresponding `ModCat.tor` does (`TauCeti.isZero_balancedTor_obj_obj_iff`), whatever `R` is.
+the corresponding `ModCat.tor` does (`TauCeti.isZero_balancedTor_obj_obj_iff`), whatever `R` is,
+and likewise over the small model in `v` of `SingleObj Aᵐᵒᵖ`
+(`TauCeti.isZero_balancedTor_obj_obj_iff_smallModel`).
 
 The same argument applies to any preadditive category `C` whose coend tensor product is identified
 with the balanced tensor product along functors from `A`-modules to `C`-modules, the one on left
@@ -103,6 +111,26 @@ instance (n : ℕ) : (BalancedTor.{v} R A n).Additive :=
 instance (n : ℕ) (M : ModuleCat.{v} Aᵐᵒᵖ) : ((BalancedTor R A n).obj M).Additive :=
   inferInstanceAs (((BalancedTensorProduct.functor.{v} R A).leftDerivedLeft n).obj M).Additive
 
+section Linear
+
+open scoped ModuleCat.Algebra
+
+/-- `BalancedTor` is `R`-linear in the right module, for the `R`-linear structure
+`ModuleCat.Algebra.instLinear` of `ModuleCat Aᵐᵒᵖ`, where `R` acts through `algebraMap R Aᵐᵒᵖ`.
+In particular, the `R`-module structure of `Tor_n^A(M, N)` is the one induced by multiplication
+by `r` on `M`. -/
+instance (n : ℕ) : (BalancedTor.{v} R A n).Linear R :=
+  inferInstanceAs (((BalancedTensorProduct.functor.{v} R A).leftDerivedLeft n).Linear R)
+
+/-- For a fixed right module, `BalancedTor` is `R`-linear in the left module, for the `R`-linear
+structure `ModuleCat.Algebra.instLinear` of `ModuleCat A`, where `R` acts through
+`algebraMap R A`. In particular, the `R`-module structure of `Tor_n^A(M, N)` is also the one
+induced by multiplication by `r` on `N`. -/
+instance (n : ℕ) (M : ModuleCat.{v} Aᵐᵒᵖ) : ((BalancedTor R A n).obj M).Linear R :=
+  inferInstanceAs ((((BalancedTensorProduct.functor.{v} R A).leftDerivedLeft n).obj M).Linear R)
+
+end Linear
+
 /-- The canonical comparison from degree-zero `BalancedTor` to the balanced tensor product. -/
 def fromBalancedTorZero : BalancedTor.{v} R A 0 ⟶ BalancedTensorProduct.functor R A where
   app M := ((BalancedTensorProduct.functor R A).obj M).fromLeftDerivedZero
@@ -127,6 +155,23 @@ instance isIso_fromBalancedTorZero : IsIso (fromBalancedTorZero.{v} R A) := by
 theorem isZero_balancedTor_succ_of_projective (M : ModuleCat.{v} Aᵐᵒᵖ) (N : ModuleCat.{v} A)
     [Projective N] (n : ℕ) : IsZero (((BalancedTor R A (n + 1)).obj M).obj N) :=
   (BalancedTensorProduct.functor.{v} R A).isZero_leftDerivedLeft_succ_of_projective M N n
+
+/-- `Tor₀^A(M, N)` against a copy `M` of the regular right module vanishes exactly when `N` does,
+since `Tor₀^A(A, N) ≅ A ⊗_A N ≅ N`. -/
+theorem isZero_balancedTor_zero_obj_iff {M : ModuleCat.{v} Aᵐᵒᵖ} (e : M ≃ₗ[Aᵐᵒᵖ] A)
+    (N : ModuleCat.{v} A) : IsZero (((BalancedTor R A 0).obj M).obj N) ↔ IsZero N := by
+  let := BalancedTensorProduct.moduleRight R M
+  let := BalancedTensorProduct.moduleLeft R N
+  have := BalancedTensorProduct.isScalarTower_moduleRight R M
+  have := BalancedTensorProduct.isScalarTower_moduleLeft R N
+  let f : BalancedTensorProduct R A M N ≃ₗ[R] N :=
+    (BalancedTensorProduct.congr (e.restrictScalars R) (LinearEquiv.refl R N)
+      (fun a m ↦ e.map_smul (MulOpposite.op a) m) fun _ _ ↦ rfl).trans
+      (BalancedTensorProduct.lid R A N)
+  rw [(((asIso (fromBalancedTorZero R A)).app M).app N).isZero_iff,
+    BalancedTensorProduct.functor_obj_obj, ModuleCat.isZero_iff_subsingleton,
+    ModuleCat.isZero_iff_subsingleton]
+  exact ⟨fun _ ↦ f.symm.subsingleton, fun _ ↦ f.subsingleton⟩
 
 section Comparison
 
@@ -240,6 +285,34 @@ theorem balancedTorForgetIso_hom_app (n : ℕ) (M : ModuleCat.{v} Aᵐᵒᵖ) :
         (Functor.leftDerivedPrecompIso _ (Iso.refl _) n).inv :=
   (rfl)
 
+/-- Forgetting the `R`-module structure on `BalancedTor R Aᵐᵒᵖ n` recovers the preadditive `Tor`
+over `(SingleObj Aᵐᵒᵖ)ᵒᵖ`: a right `Aᵐᵒᵖ`-module is a left `A`-module through `RingEquiv.opOp A`,
+hence a left module over `SingleObj Aᵐᵒᵖ`, that is, a right module over `(SingleObj Aᵐᵒᵖ)ᵒᵖ`. -/
+def balancedTorOpForgetIso (n : ℕ) :
+    BalancedTor R Aᵐᵒᵖ n ⋙
+        (Functor.whiskeringRight _ _ _).obj (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v}) ≅
+      (ModuleCat.restrictScalars.{v} (RingEquiv.opOp A).toRingHom ⋙
+          (moduleCatEquivModCat.{v} A).functor ⋙
+            (ModCat.opOpEquiv.{v} (SingleObj Aᵐᵒᵖ)).functor) ⋙
+        ModCat.tor (C := (SingleObj Aᵐᵒᵖ)ᵒᵖ) n ⋙
+          (Functor.whiskeringLeft _ _ _).obj (moduleCatMulOppositeEquivModCatOp.{v} A).functor :=
+  balancedTorForgetIsoOfFunctorForgetIso R Aᵐᵒᵖ (BalancedTensorProduct.functorOpForgetIso R A) n
+
+/-- The component of `balancedTorOpForgetIso` at a right `Aᵐᵒᵖ`-module `P` compares the left
+derived functors through `leftDerivedCompIso` for the forgetful functor and `leftDerivedPrecompIso`
+for the equivalence `moduleCatMulOppositeEquivModCatOp`. -/
+@[simp]
+theorem balancedTorOpForgetIso_hom_app (n : ℕ) (P : ModuleCat.{v} Aᵐᵒᵖᵐᵒᵖ) :
+    (balancedTorOpForgetIso R A n).hom.app P =
+      (((BalancedTensorProduct.functor R Aᵐᵒᵖ).obj P).leftDerivedCompIso _
+          ((moduleCatMulOppositeEquivModCatOp.{v} A).functor ⋙
+            ModCat.tensor.obj ((ModCat.opOpEquiv.{v} (SingleObj Aᵐᵒᵖ)).functor.obj
+              ((moduleCatEquivModCat.{v} A).functor.obj
+                ((ModuleCat.restrictScalars.{v} (RingEquiv.opOp A).toRingHom).obj P))))
+          ((BalancedTensorProduct.functorOpForgetIso R A).app P) n).hom ≫
+        (Functor.leftDerivedPrecompIso _ (Iso.refl _) n).inv :=
+  (rfl)
+
 /-- `Tor_n^A(M, N)` vanishes exactly when `ModCat.tor` over `SingleObj Aᵐᵒᵖ` vanishes at the
 modules corresponding to `M` and `N`; in particular, its vanishing does not depend on `R`. -/
 theorem isZero_balancedTor_obj_obj_iff (n : ℕ) (M : ModuleCat.{v} Aᵐᵒᵖ) (N : ModuleCat.{v} A) :
@@ -249,6 +322,18 @@ theorem isZero_balancedTor_obj_obj_iff (n : ℕ) (M : ModuleCat.{v} Aᵐᵒᵖ) 
   Iff.trans ⟨Functor.map_isZero (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v}), fun h ↦
       @ModuleCat.isZero_of_subsingleton _ _ _ (AddCommGrpCat.subsingleton_of_isZero h)⟩
     (((balancedTorForgetIso R A n).app M).app N).isZero_iff
+
+open scoped SmallModel in
+/-- `Tor_n^A(M, N)` vanishes exactly when `ModCat.tor` vanishes at the modules corresponding to `M`
+and `N` over the small model in `v` of `SingleObj Aᵐᵒᵖ`. -/
+theorem isZero_balancedTor_obj_obj_iff_smallModel (n : ℕ) (M : ModuleCat.{v} Aᵐᵒᵖ)
+    (N : ModuleCat.{v} A) :
+    IsZero (((BalancedTor R A n).obj M).obj N) ↔
+      IsZero (((ModCat.tor n).obj
+        ((moduleCatMulOppositeEquivModCatSmallModelOp A).functor.obj M)).obj
+          ((moduleCatEquivModCatSmallModel A).functor.obj N)) :=
+  (isZero_balancedTor_obj_obj_iff R A n M N).trans
+    ((equivSmallModel.{v} (SingleObj Aᵐᵒᵖ)).symm.isZero_tor_restrictModCat_iff n _ _).symm
 
 /-- For `R = ℤ`, the comparison of `BalancedTor` with `ModCat.tor` over `SingleObj Aᵐᵒᵖ`. -/
 theorem nonempty_balancedTorIsoTorSingleObj (n : ℕ) :

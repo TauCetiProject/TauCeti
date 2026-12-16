@@ -87,6 +87,21 @@ theorem mapHomogeneousSubmodule_homogeneousMonomialBasis {σ R S : Type*} [CommS
     mapHomogeneousSubmodule f n (homogeneousMonomialBasis n s) = homogeneousMonomialBasis n s :=
   Subtype.ext <| by simp
 
+/-- Changing coefficients along `f` and then along `g` is changing them along `g.comp f`. -/
+@[simp]
+theorem mapHomogeneousSubmodule_mapHomogeneousSubmodule {σ R S T : Type*} [CommSemiring R]
+    [CommSemiring S] [CommSemiring T] (f : R →+* S) (g : S →+* T) {n : ℕ}
+    (p : homogeneousSubmodule σ R n) :
+    mapHomogeneousSubmodule g n (mapHomogeneousSubmodule f n p) =
+      mapHomogeneousSubmodule (g.comp f) n p :=
+  Subtype.ext <| by simp [map_map]
+
+/-- Changing coefficients along the identity does nothing. -/
+@[simp]
+theorem mapHomogeneousSubmodule_id_apply {σ R : Type*} [CommSemiring R] {n : ℕ}
+    (p : homogeneousSubmodule σ R n) : mapHomogeneousSubmodule (RingHom.id R) n p = p :=
+  Subtype.ext <| by simp [map_id]
+
 /-- Exponent vectors of degree `w` in two variables are determined by their value at `0`. -/
 noncomputable def finsuppDegreeFinTwoEquiv (w : ℕ) :
     {s : Fin 2 →₀ ℕ // s.degree = w} ≃ Fin (w + 1) where

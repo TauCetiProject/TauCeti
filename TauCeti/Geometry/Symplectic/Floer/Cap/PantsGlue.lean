@@ -497,6 +497,17 @@ theorem toSphericalCapClass_transportAlong (q : OrbitCapClass ω c x₁) :
       SphericalCapClass.transportAlong F (toSphericalCapClass q) :=
   Equiv.apply_symm_apply _ _
 
+/-- Two cylinders which lift the cap classes of the loops alike lift the cap classes of the orbits
+alike. -/
+theorem transportAlong_eq_of_sphericalCapClass_transportAlong_eq
+    {G : HomotopyWith (orbitLoop x₁).toContinuousMap (orbitLoop x₀).toContinuousMap
+      fun g => g 0 = g 1}
+    (h : SphericalCapClass.transportAlong (ω := ω) (c := c) F =
+      SphericalCapClass.transportAlong G) :
+    transportAlong (ω := ω) (c := c) F = transportAlong G :=
+  funext fun q => toSphericalCapClass.injective (by
+    rw [toSphericalCapClass_transportAlong, toSphericalCapClass_transportAlong, h])
+
 /-- Lifting caps along a cylinder preserves the class of the period group by which two cap classes
 differ. -/
 @[simp]

@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Dimension.Free
 public import Mathlib.RingTheory.Ideal.Defs
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Dimension.Finite
+import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 import TauCeti.LinearAlgebra.FiniteDimensional.Kernel
 
@@ -35,6 +36,9 @@ Over a ring `F` with the strong rank condition, every submodule `U` of `X → F`
 contains a function vanishing outside a prescribed finset `S` whose support on `S` has size at
 least `Module.finrank F U - (Nat.card X - S.card)`
 (`Submodule.exists_mem_forall_notMem_apply_eq_zero_and_finrank_sub_le_card_filter_ne_zero`).
+Over a division ring `K`, an injective linear map into `ι → K` whose values vanish outside `s`,
+from a space of dimension at least the number of elements of `s`, is onto the span of the
+coordinate vectors indexed by `s` (`LinearMap.range_eq_spanSubset_of_injective`).
 -/
 
 public section
@@ -178,5 +182,20 @@ theorem Submodule.exists_mem_forall_notMem_apply_eq_zero_and_finrank_sub_le_card
     Nat.le_findGreatest (Finset.card_filter_le _ _)
       ⟨f + g, U.add_mem hfU hgU, fun x hx => by simp [hfvan x hx, hgvan x hx], rfl⟩
   rw [← hfk] at hle; exact (Finset.card_lt_card hsub).not_ge hle
+
+/-- **An injective map into a coordinate span of small dimension is onto it.** If the values of an
+injective linear map `L : V → (ι → K)` vanish outside `s`, and `V` has dimension at least the
+number of elements of `s`, then the range of `L` is the span `Pi.spanSubset K s` of the
+coordinate vectors indexed by `s`. -/
+theorem LinearMap.range_eq_spanSubset_of_injective {K V ι : Type*} [DivisionRing K]
+    [AddCommGroup V] [Module K V] [Finite ι] {s : Set ι} (L : V →ₗ[K] ι → K)
+    (hL : Function.Injective L) (hLs : ∀ v, ∀ i ∉ s, L v i = 0) (hs : s.ncard ≤ finrank K V) :
+    LinearMap.range L = Pi.spanSubset K s := by
+  have hle : LinearMap.range L ≤ Pi.spanSubset K s := by
+    rintro _ ⟨v, rfl⟩
+    exact Pi.mem_spanSubset_iff.2 (hLs v)
+  have : FiniteDimensional K V := .of_injective L hL
+  refine Submodule.eq_of_le_of_finrank_le hle ?_
+  rwa [Pi.dim_spanSubset, LinearMap.finrank_range_of_inj hL]
 
 end Support

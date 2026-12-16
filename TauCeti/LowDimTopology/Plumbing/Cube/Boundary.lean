@@ -31,6 +31,8 @@ the dimension of cubes by one.
 
 ## Main results
 
+* `TauCeti.PlumbingCube.cubicalBoundary_eq_zero_of_forall_directions_eq_empty`: a chain on
+  zero-dimensional cubes has vanishing boundary.
 * `TauCeti.PlumbingCube.cubicalBoundary_faceSum`: the boundary of the faces of a cube vanishes.
 * `TauCeti.PlumbingCube.cubicalBoundary_comp_self`: the cubical boundary squares to zero.
 * `TauCeti.PlumbingCube.dimension_of_mem_support_faceSum`: the faces of a `(q + 1)`-dimensional
@@ -86,6 +88,14 @@ theorem cubicalBoundary_apply (c : PlumbingCube V →₀ ZMod 2) :
 theorem cubicalBoundary_single (C : PlumbingCube V) (a : ZMod 2) :
     cubicalBoundary V (Finsupp.single C a) = a • C.faceSum :=
   Finsupp.linearCombination_single _ _ _
+
+/-- A chain supported on zero-dimensional cubes has vanishing cubical boundary: a point has no
+faces. -/
+theorem cubicalBoundary_eq_zero_of_forall_directions_eq_empty {c : PlumbingCube V →₀ ZMod 2}
+    (hc : ∀ C ∈ c.support, C.directions = ∅) : cubicalBoundary V c = 0 := by
+  rw [cubicalBoundary_apply, Finsupp.sum]
+  refine Finset.sum_eq_zero fun C hC => ?_
+  rw [faceSum_eq_sum, hc C hC, Finset.sum_empty, smul_zero]
 
 -- The four corners of the square spanned by the directions `v` and `w` at the base point `x`,
 -- with the remaining directions `(S.erase v).erase w`.

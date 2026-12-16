@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Lie.Derivation.Basic
 public import TauCeti.Algebra.Octonion.Basic
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Lie.GeneralLinear.Finrank
+import TauCeti.LinearAlgebra.CrossProduct
 import TauCeti.LinearAlgebra.Matrix.CrossProduct
 
 /-!
@@ -403,7 +404,7 @@ identities -- `Matrix.cross_dot_cross` for a dot product of two cross products,
 `Matrix.cross_cross_eq_smul_sub_smul` and its primed form for an iterated one. What is left is a
 polynomial in the dot products, which `ring` closes, or a linear combination of the entries and
 their cross products, which `module` closes; the triple products that neither identity reaches are
-rotated by `Matrix.triple_product_permutation` and `Matrix.cross_anticomm`. -/
+rotated by `Matrix.triple_product_permutation` and `TauCeti.dotProduct_cross_eq_neg`. -/
 attribute [local simp] LinearMap.map_add₂ LinearMap.map_sub₂ LinearMap.map_smul₂
   dotProduct_comm cross_dot_cross cross_cross_eq_smul_sub_smul cross_cross_eq_smul_sub_smul'
 
@@ -459,8 +460,7 @@ private theorem upperDerivationEnd_mem (u : Fin 3 → R) :
     upperDerivationEnd u ∈ derivationLieAlgebra R (Octonion R) := by
   rw [mem_derivationLieAlgebra]
   intro x y
-  have hdot : x.v ⬝ᵥ (u ⨯₃ y.v) = -(u ⬝ᵥ (x.v ⨯₃ y.v)) := by
-    rw [triple_product_permutation, ← cross_anticomm, dotProduct_neg]
+  have hdot := dotProduct_cross_eq_neg x.v u y.v
   refine Octonion.ext ?_ ?_ ?_ ?_
   · simp [hdot]
     ring
@@ -475,8 +475,7 @@ private theorem lowerDerivationEnd_mem (t : Fin 3 → R) :
     lowerDerivationEnd t ∈ derivationLieAlgebra R (Octonion R) := by
   rw [mem_derivationLieAlgebra]
   intro x y
-  have hdot : x.w ⬝ᵥ (t ⨯₃ y.w) = -(t ⬝ᵥ (x.w ⨯₃ y.w)) := by
-    rw [triple_product_permutation, ← cross_anticomm, dotProduct_neg]
+  have hdot := dotProduct_cross_eq_neg x.w t y.w
   refine Octonion.ext ?_ ?_ ?_ ?_
   · simp [triple_product_permutation y.w t x.w]
     ring
@@ -625,8 +624,7 @@ def slOfVectors (u t : Fin 3 → R) : LieAlgebra.SpecialLinear.sl (Fin 3) R :=
 this is `1 + 1 = 2`. -/
 @[simp] theorem lie_upperDerivation_upperDerivation (u u' : Fin 3 → R) :
     ⁅upperDerivation u, upperDerivation u'⁆ = lowerDerivation ((2 : R) • (u ⨯₃ u')) := by
-  have hdot : ∀ v : Fin 3 → R, u' ⬝ᵥ (u ⨯₃ v) = -(u ⬝ᵥ (u' ⨯₃ v)) := fun v => by
-    rw [triple_product_permutation, ← cross_anticomm, dotProduct_neg]
+  have hdot := dotProduct_cross_eq_neg u' u
   refine derivationLieAlgebra.ext fun x => Octonion.ext ?_ ?_ ?_ ?_
   · simp [hdot, triple_product_permutation x.v u u']
     ring
@@ -642,8 +640,7 @@ this is `1 + 1 = 2`. -/
 this is `2 + 2 = 1`. -/
 @[simp] theorem lie_lowerDerivation_lowerDerivation (t t' : Fin 3 → R) :
     ⁅lowerDerivation t, lowerDerivation t'⁆ = upperDerivation ((2 : R) • (t ⨯₃ t')) := by
-  have hdot : ∀ v : Fin 3 → R, t' ⬝ᵥ (t ⨯₃ v) = -(t ⬝ᵥ (t' ⨯₃ v)) := fun v => by
-    rw [triple_product_permutation, ← cross_anticomm, dotProduct_neg]
+  have hdot := dotProduct_cross_eq_neg t' t
   refine derivationLieAlgebra.ext fun x => Octonion.ext ?_ ?_ ?_ ?_
   · simp [hdot, triple_product_permutation x.w t t']
     ring

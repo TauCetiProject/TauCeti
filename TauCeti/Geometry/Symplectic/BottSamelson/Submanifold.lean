@@ -64,7 +64,8 @@ chart (`TauCeti.isMAnalyticSubmanifold_iff_locally_eq_zero`).
 
 ## Main results
 
-* `TauCeti.BottSamelson.mk_mem_variety_iff`: membership in homogeneous coordinates.
+* `TauCeti.BottSamelson.mk_mem_variety_iff`: membership in homogeneous coordinates, and
+  `TauCeti.BottSamelson.variety.ind`: induction on the points of the variety in these coordinates.
 * `TauCeti.BottSamelson.mem_variety_iff_of_mem_affineOpen`: the equations of the variety in the
   products of standard affine charts.
 * `TauCeti.BottSamelson.isMAnalyticSubmanifold_variety`: it is a three-dimensional complex
@@ -112,6 +113,19 @@ spanned by `v₁`, `m` and `v` lies in the variety exactly when `v₁ 2 = 0`, `m
 theorem mk_mem_variety_iff {v₁ m v : Fin 3 → ℂ} (hv₁ : v₁ ≠ 0) (hm : m ≠ 0) (hv : v ≠ 0) :
     (mk ℂ v₁ hv₁, mk ℂ m hm, mk ℂ v hv) ∈ variety ↔ v₁ 2 = 0 ∧ m ⬝ᵥ v₁ = 0 ∧ m ⬝ᵥ v = 0 := by
   simp [mem_variety_iff, orthogonal_mk, dotProduct_single]
+
+/-- **Induction on the points of the variety in homogeneous coordinates**: a property of the points
+of `X` holds once it holds at every point `([v₁], [m], [v])` of `X`. -/
+@[elab_as_elim]
+theorem variety.ind {motive : variety → Prop}
+    (h : ∀ (v₁ m v : Fin 3 → ℂ) (hv₁ : v₁ ≠ 0) (hm : m ≠ 0) (hv : v ≠ 0)
+      (hx : (mk ℂ v₁ hv₁, mk ℂ m hm, mk ℂ v hv) ∈ variety), motive ⟨_, hx⟩)
+    (x : variety) : motive x := by
+  obtain ⟨⟨x₁, x₂, x₃⟩, hx⟩ := x
+  induction x₁ with | h v₁ hv₁ => ?_
+  induction x₂ with | h m hm => ?_
+  induction x₃ with | h v hv => ?_
+  exact h v₁ m v hv₁ hm hv hx
 
 /-- The variety contains the torus-fixed triple `([e₀], [e₂], [e₀])`, the flag `(L₁, P, L)` with
 `L₁ = L = span(e₀)` and `P = ker e₂ = P₀`. -/

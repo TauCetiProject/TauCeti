@@ -217,6 +217,12 @@ noncomputable def torus : Subgroup SU2 := torusHom.range
 
 theorem torusHom_mem_torus (z : Circle) : torusHom z ∈ torus := ⟨z, rfl⟩
 
+/-- The maximal torus of `SU(2)` is connected: it is the image of the circle under the continuous
+map `TauCeti.SU2.torusHom`. -/
+theorem isConnected_torus : IsConnected (torus : Set SU2) := by
+  rw [torus, MonoidHom.coe_range]
+  exact isConnected_range continuous_torusHom
+
 /-- An element of `SU(2)` lies in the maximal torus exactly when it is `diag (z, z⁻¹)` for a point
 `z` of the unit circle. This is the definition of `TauCeti.SU2.torus` as a range, restated as the
 membership lemma that puts a hand on the circle parameter of a torus element. -/
@@ -264,6 +270,10 @@ theorem mem_torus_iff {g : SU2} :
 theorem torusHom_injective : Function.Injective torusHom := fun z w h => by
   have h00 := congrArg (fun g : SU2 => (g : Matrix (Fin 2) (Fin 2) ℂ) 0 0) h
   exact Circle.ext (by simpa using h00)
+
+/-- The circle parameter `-1` gives the central element `-1` of `SU(2)`. -/
+theorem coe_torusHom_neg_one : (torusHom (-1) : Matrix (Fin 2) (Fin 2) ℂ) = -1 := by
+  rw [coe_torusHom, torusMatrix_neg, torusMatrix_one]
 
 /-- The central element `-1 = torusHom (-1)` of `SU(2)` has order two. -/
 theorem orderOf_torusHom_neg_one : orderOf (torusHom (-1)) = 2 := by
