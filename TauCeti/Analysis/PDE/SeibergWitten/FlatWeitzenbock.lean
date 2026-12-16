@@ -442,7 +442,7 @@ value `ψ x` for the connection `b'`. -/
 theorem flatDirac_add_connection (b b' : V → V [⋀^Fin 1]→L[ℝ] ℝ) (ψ : V → W) (x : V) :
     flatDirac ρ (b + b') ψ x = flatDirac ρ b ψ x + flatDirac ρ b' (fun _ ↦ ψ x) x := by
   simp only [flatDirac_eq_sum ρ (stdOrthonormalBasis ℝ V), covariantDeriv_apply, fderiv_fun_const,
-    Pi.zero_apply, zero_apply, zero_add, Pi.add_apply,
+    zero_apply, zero_add, Pi.add_apply,
     add_apply, add_smul, map_add, Finset.sum_add_distrib, add_assoc]
 
 /-- The flat Dirac operator is additive in fields differentiable at the point. -/
@@ -466,7 +466,7 @@ linear in the connection form. -/
 theorem flatDirac_smul_connection_const (c : ℝ) (φ : W) :
     flatDirac ρ (c • b) (fun _ ↦ φ) x = c • flatDirac ρ b (fun _ ↦ φ) x := by
   simp only [flatDirac_eq_sum ρ (stdOrthonormalBasis ℝ V), covariantDeriv_apply, fderiv_fun_const,
-    Pi.zero_apply, zero_apply, zero_add, Pi.smul_apply,
+    zero_apply, zero_add, Pi.smul_apply,
     smul_apply, smul_eq_mul, mul_smul, Finset.smul_sum,
     LinearMap.map_smul_of_tower]
 

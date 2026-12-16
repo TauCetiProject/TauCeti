@@ -110,7 +110,7 @@ theorem fullyBlockedDifferentialOnGenerator_apply (x y : GridState n) :
     G.fullyBlockedDifferentialOnGenerator x y = G.fullyBlockedRectangleCount x y := by
   classical
   rw [fullyBlockedDifferentialOnGenerator]
-  rw [Finsupp.finsetSum_apply]
+  rw [sum_apply]
   rw [Finset.sum_eq_single y]
   · simp
   · intro z _ hz
