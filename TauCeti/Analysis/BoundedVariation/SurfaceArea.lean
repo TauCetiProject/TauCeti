@@ -91,28 +91,14 @@ namespace Convex
 
 open TauCeti
 
-/-- The indicator of a convex set is locally integrable, the integrability hypothesis of De Giorgi's
-structure theorem. -/
-private theorem locallyIntegrableOn_indicator (hK : Convex ℝ K) (Ω : Opens E) :
-    LocallyIntegrableOn (K.indicator (1 : E → ℝ)) Ω volume :=
-  locallyIntegrableOn_indicator_const
-    ((hK.nullMeasurableSet volume).mono Measure.restrict_le_self) 1
-
-/-- A convex set has locally finite perimeter in every open set, the finiteness hypothesis of De
-Giorgi's structure theorem. -/
-private theorem forall_isCompact_exists_totalVariationOn_ne_top (hK : Convex ℝ K) (Ω : Opens E)
-    (C : Set E) (hC : IsCompact C) (_ : C ⊆ Ω) :
-    ∃ U : Opens E, C ⊆ (U : Set E) ∧ totalVariationOn volume U (K.indicator 1) ≠ ∞ :=
-  hK.exists_opens_totalVariationOn_indicator_ne_top hC.isBounded
-
 /-- **The perimeter of a convex set is the Hausdorff measure of its frontier.** In dimension
 `n ≥ 2`, a convex set `K` with nonempty interior has `P(K; Ω) = Hⁿ⁻¹(frontier K ∩ Ω)` in every
 open set `Ω`. No boundedness of `K` is needed. -/
 theorem perimeter_eq_euclideanHausdorffMeasure_frontier_inter (hn : 2 ≤ finrank ℝ E)
     (hK : Convex ℝ K) (hKi : (interior K).Nonempty) (Ω : Opens E) :
     perimeter volume Ω K = μHE[finrank ℝ E - 1] (frontier K ∩ Ω) := by
-  have hu := locallyIntegrableOn_indicator hK Ω
-  have hfin := forall_isCompact_exists_totalVariationOn_ne_top hK Ω
+  have hu := hK.locallyIntegrableOn_indicator (μ := volume) Ω
+  have hfin := hK.forall_isCompact_exists_totalVariationOn_ne_top (μ := volume) Ω
   rw [perimeter_eq_euclideanHausdorffMeasure_reducedBoundary hn hu hfin,
     ← measure_congr (essentialBoundary_inter_ae_eq_reducedBoundary hn hu hfin),
     hK.essentialBoundary_eq_frontier hKi]
@@ -124,8 +110,9 @@ theorem frontier_inter_ae_eq_reducedBoundary (hn : 2 ≤ finrank ℝ E) (hK : Co
     (hKi : (interior K).Nonempty) (Ω : Opens E) :
     (frontier K ∩ Ω : Set E) =ᵐ[μHE[finrank ℝ E - 1]] reducedBoundary volume Ω K := by
   simpa only [hK.essentialBoundary_eq_frontier hKi] using
-    essentialBoundary_inter_ae_eq_reducedBoundary hn (locallyIntegrableOn_indicator hK Ω)
-      (forall_isCompact_exists_totalVariationOn_ne_top hK Ω)
+    essentialBoundary_inter_ae_eq_reducedBoundary hn
+      (hK.locallyIntegrableOn_indicator (μ := volume) Ω)
+      (hK.forall_isCompact_exists_totalVariationOn_ne_top (μ := volume) Ω)
 
 /-- **The divergence theorem on a convex set.** In dimension `n ≥ 2`, let `K` be a convex set with
 nonempty interior. For every `C¹` vector field `φ` with compact support in an open set `Ω`,
@@ -145,7 +132,8 @@ theorem setIntegral_trace_fderiv_eq_setIntegral_inner_outerNormal (hn : 2 ≤ fi
     by_cases hx : x ∈ K <;> simp [hx]
   rw [← integral_indicator₀ (hK.nullMeasurableSet volume), ← hind,
     integral_trace_fderiv_mul_indicator_eq_setIntegral_inner_outerNormal hn
-      (locallyIntegrableOn_indicator hK Ω) (forall_isCompact_exists_totalVariationOn_ne_top hK Ω)
+      (hK.locallyIntegrableOn_indicator (μ := volume) Ω)
+      (hK.forall_isCompact_exists_totalVariationOn_ne_top (μ := volume) Ω)
       hφ hc hs,
     setIntegral_congr_set (hK.frontier_inter_ae_eq_reducedBoundary hn hKi Ω).symm]
 
