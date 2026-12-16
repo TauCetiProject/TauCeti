@@ -9,7 +9,11 @@ public import TauCeti.Combinatorics.Young.Partitions
 public import TauCeti.Combinatorics.Young.VerticalStrip
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Completion
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Pieri
-import TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.Elementary
+import TauCeti.Algebra.BigOperators.Finset.Filter
+import TauCeti.Algebra.BigOperators.Finset.Pairs
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Specialization
+import TauCeti.RingTheory.PowerSeries.Expand
+import TauCeti.RingTheory.PowerSeries.Geometric.Basic
 
 /-!
 # Littlewood's identities for sums of Schur functions
@@ -165,7 +169,7 @@ private theorem sum_card_interlacedBy_smul_of_stableSchur (m k : ℕ) :
       of_stableHsymm_mul_of_stableSchur (mem_filter.mp hq).1
   rw [sum_congr rfl hq, sum_comm]
   refine sum_congr rfl fun ν _ => ?_
-  rw [← sum_smul, card_filter_interlacedBy_ofPartition_eq_sum]
+  rw [← sum_smul, ν.card_filter_interlacedBy_ofPartition_eq_sum]
 
 open scoped Classical in
 /-- **The sum of the Schur functions of degree `n` over the sums with even columns**:
@@ -205,23 +209,6 @@ open MvPolynomial PowerSeries
 
 variable {σ R S : Type*} [CommSemiring R]
 
-/-- Substituting a family `f`, indexed by a finite type `σ`, for the variables is an algebra
-homomorphism from `Λ_R`, with the expected values on Schur functions, on the `hₙ` and on the
-`eₙ`. -/
-private theorem exists_algHom_of_family [Fintype σ] [DecidableEq σ] [CommSemiring S] [Algebra R S]
-    (f : σ → S) :
-    ∃ φ : SymmetricFunction R →ₐ[R] S,
-      (∀ (n : ℕ) (μ : n.Partition), φ (of _ n (stableSchur R μ)) = aeval f (schurPoly σ R μ)) ∧
-      (∀ n, φ (of _ n (stableHsymm R n)) = aeval f (hsymm σ R n)) ∧
-      ∀ n, φ (of _ n (stableEsymm R n)) = aeval f (esymm σ R n) := by
-  let e := (Fintype.equivFin σ).symm
-  refine ⟨(aeval (f ∘ e)).comp (SymmetricFunction.specialization R (Fintype.card σ)),
-    fun n μ => ?_, fun n => ?_, fun n => ?_⟩ <;>
-  rw [AlgHom.comp_apply, SymmetricFunction.specialization_of, ← aeval_rename]
-  · rw [coe_stableSymmetricProj_stableSchur, rename_schurPoly]
-  · rw [coe_stableSymmetricProj_stableHsymm, rename_hsymm]
-  · rw [coe_stableSymmetricProj_stableEsymm, rename_esymm]
-
 /-- Adjoining a value `y` to the family `x`: the branching rule, the count of the horizontal strips
 that can be added, and the Pieri rule give the sum of the Schur polynomials of degree `n` at
 `(x, y)` in terms of the same sums at `x`. -/
@@ -252,48 +239,18 @@ private theorem sum_aeval_snoc_schurPoly [CommSemiring S] [Algebra R S] {d : ℕ
     · simp only [mem_interlacingShapes, hν, and_true, card_ofPartition, hp', hfin]
     · simp only [hfin, diagramSchurPoly_eq_zero_of_lt_colLen (not_le.mp hν), map_zero, mul_zero,
         ite_self]
-  obtain ⟨φ, hφ, hφh, -⟩ := exists_algHom_of_family (R := R) x
   rw [sum_congr rfl fun μ _ => hbranch μ, sum_comm]
   refine sum_congr rfl fun p hp => ?_
   obtain ⟨k, m⟩ := p
   obtain rfl : n = m + k := by rw [mem_antidiagonal] at hp; omega
-  have key := congrArg φ (SymmetricFunction.sum_card_interlacedBy_smul_of_stableSchur (R := R) m k)
-  simp only [map_sum, map_mul, map_nsmul, hφ, hφh] at key
+  have key := congrArg (SymmetricFunction.eval R x)
+    (SymmetricFunction.sum_card_interlacedBy_smul_of_stableSchur (R := R) m k)
+  simp only [map_sum, map_mul, map_nsmul, SymmetricFunction.eval_of,
+    coe_stableSymmetricProj_stableSchur, coe_stableSymmetricProj_stableHsymm] at key
   rw [← key, ← mul_sum, sum_comm' (t' := univ)
     (s' := fun ν => {μ : (m + k).Partition | InterlacedBy (ofPartition μ) (ofPartition ν)})
     (fun μ ν => by simp)]
   simp only [sum_const]
-
-/-- The convolution behind `TauCeti.sum_aeval_snoc_schurPoly`, as an identity of power series. -/
-private theorem mk_sum_antidiagonal_eq_mk_pow_mul [CommRing S] (y : S) (h a : ℕ → S) :
-    PowerSeries.mk (fun n => ∑ p ∈ antidiagonal n, y ^ p.1 *
-        ∑ q ∈ antidiagonal p.2 with q.1 ≤ p.1, h q.1 * a q.2) =
-      PowerSeries.mk (y ^ ·) * (PowerSeries.expand 2 two_ne_zero
-        (PowerSeries.rescale y (PowerSeries.mk h)) * PowerSeries.mk a) := by
-  ext n
-  simp only [PowerSeries.coeff_mk, PowerSeries.coeff_mul, PowerSeries.coeff_expand,
-    PowerSeries.coeff_rescale, ite_mul, zero_mul, ← sum_filter, mul_sum, sum_sigma']
-  -- A strip of `k` cells is split into `i` and `k - i` cells, and the degree `m` into `i + j`.
-  refine sum_nbij' (fun t => ⟨(t.1.1 - t.2.1, t.1.2 + t.2.1), (2 * t.2.1, t.2.2)⟩)
-    (fun t => ⟨(t.1.1 + t.2.1 / 2, t.1.2 - t.2.1 / 2), (t.2.1 / 2, t.2.2)⟩) ?_ ?_ ?_ ?_ ?_
-  · rintro ⟨⟨k, m⟩, i, j⟩ ht
-    simp only [mem_sigma, mem_filter, mem_antidiagonal, dvd_mul_right, and_true] at ht ⊢
-    omega
-  · rintro ⟨⟨k, m⟩, i, j⟩ ht
-    simp only [mem_sigma, mem_filter, mem_antidiagonal] at ht ⊢
-    omega
-  · rintro ⟨⟨k, m⟩, i, j⟩ ht
-    simp only [mem_sigma, mem_filter, mem_antidiagonal] at ht
-    simp [Nat.sub_add_cancel ht.2.2]
-  · rintro ⟨⟨k, m⟩, i, j⟩ ht
-    simp only [mem_sigma, mem_filter, mem_antidiagonal] at ht
-    obtain ⟨-, hm, i, rfl⟩ := ht
-    have hi : m - i + i = m := by omega
-    simp [hi]
-  · rintro ⟨⟨k, m⟩, i, j⟩ ht
-    simp only [mem_sigma, mem_filter, mem_antidiagonal] at ht
-    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' ht.2.2
-    simp [pow_add, mul_assoc]
 
 /-- **Littlewood's identity for the sum of all Schur polynomials**, in the alphabet `Fin d`, by
 induction on `d`. -/
@@ -313,19 +270,23 @@ private theorem mk_sum_aeval_schurPoly_fin_mul_prod [CommRing S] [Algebra R S] {
       have h0 (μ : (n + 1).Partition) : schurPoly (Fin 0) R μ = 0 :=
         schurPoly_eq_zero_of_card_lt _ <| by
           rw [Fintype.card_fin, Multiset.card_pos]
-          exact fun h => n.succ_ne_zero (by simpa [h] using μ.parts_sum.symm)
+          exact μ.parts_ne_zero n.succ_ne_zero
       simp [h0]
   | @snoc d x y ih =>
     -- The pairs `i < j` in `Fin (d + 1)` are those in `Fin d` and those with `j` the last element.
-    have hpairs (g : Fin (d + 1) × Fin (d + 1) → S⟦X⟧) :
-        ∏ p : Fin (d + 1) × Fin (d + 1) with p.1 < p.2, g p =
-          (∏ p : Fin d × Fin d with p.1 < p.2, g (p.1.castSucc, p.2.castSucc)) *
-            ∏ i : Fin d, g (i.castSucc, Fin.last d) := by
-      simp [prod_filter, Fintype.prod_prod_type, Fin.prod_univ_castSucc, prod_mul_distrib,
-        Fin.castSucc_lt_last, Fin.not_lt.mpr (Fin.le_last _)]
+    have hpairs (g : S → S → S⟦X⟧) :
+        ∏ p : Fin (d + 1) × Fin (d + 1) with p.1 < p.2,
+            g ((Fin.snoc x y : Fin (d + 1) → S) p.1) ((Fin.snoc x y : Fin (d + 1) → S) p.2) =
+          (∏ p : Fin d × Fin d with p.1 < p.2, g (x p.1) (x p.2)) * ∏ i : Fin d, g (x i) y := by
+      rw [← univ_product_univ, ← univ_product_univ,
+        prod_filter_product _ _ (· < ·) fun i j => g ((Fin.snoc x y : Fin (d + 1) → S) i)
+          ((Fin.snoc x y : Fin (d + 1) → S) j),
+        prod_filter_product _ _ (· < ·) fun i j => g (x i) (x j)]
+      simp only [filter_lt_eq_Ioi, prod_prod_Ioi_snoc]
     simp only [sum_aeval_snoc_schurPoly]
-    rw [mk_sum_antidiagonal_eq_mk_pow_mul y (fun n => aeval x (hsymm _ R n))
-      (fun n => ∑ ρ : n.Partition, aeval x (schurPoly _ R ρ)), hpairs, Fin.prod_univ_castSucc]
+    rw [PowerSeries.mk_sum_antidiagonal_pow_mul_sum_filter_le y (fun n => aeval x (hsymm _ R n))
+      (fun n => ∑ ρ : n.Partition, aeval x (schurPoly _ R ρ)),
+      hpairs fun a b => 1 - PowerSeries.C (a * b) * PowerSeries.X ^ 2, Fin.prod_univ_castSucc]
     -- The factors with the new variable `y` cancel the geometric series in `y` and the `hₙ`.
     have hy := powerSeries_mk_pow_mul_one_sub_C_mul_X_eq_one y
     have hxy := congrArg (fun F => PowerSeries.expand 2 two_ne_zero (PowerSeries.rescale y F))
@@ -370,15 +331,17 @@ theorem mk_sum_aeval_schurPoly_forall_even_colLen_mul_prod_one_sub (f : σ → S
         aeval f (schurPoly σ R μ)) *
       ∏ p : σ × σ with p.1 < p.2,
         (1 - PowerSeries.C (f p.1 * f p.2) * PowerSeries.X ^ 2) = 1 := by
-  obtain ⟨φ, hφ, hφh, -⟩ := exists_algHom_of_family (R := R) f
+  let e := (Fintype.equivFin σ).symm
   -- The sum of all Schur polynomials is the sum over even columns times the series of the `hₙ`.
   have hmul : PowerSeries.mk (fun n => ∑ μ : n.Partition, aeval f (schurPoly σ R μ)) =
       PowerSeries.mk (fun n => aeval f (hsymm σ R n)) *
         PowerSeries.mk (fun n => ∑ μ : n.Partition with ∀ j, Even ((ofPartition μ).colLen j),
           aeval f (schurPoly σ R μ)) := by
     ext n
-    simpa only [map_sum, map_mul, hφ, hφh, PowerSeries.coeff_mul, PowerSeries.coeff_mk] using
-      congrArg φ
+    simpa only [map_sum, map_mul, SymmetricFunction.eval_of, coe_stableSymmetricProj_stableSchur,
+      coe_stableSymmetricProj_stableHsymm, ← aeval_rename, rename_schurPoly, rename_hsymm,
+      PowerSeries.coeff_mul, PowerSeries.coeff_mk] using
+      congrArg (SymmetricFunction.eval R (f ∘ e))
         (SymmetricFunction.sum_of_stableSchur_eq_sum_of_stableHsymm_mul_sum_forall_even_colLen n)
   have h := mk_sum_aeval_schurPoly_mul_prod_one_sub (R := R) f
   rwa [hmul, mul_mul_mul_comm, mk_aeval_hsymm_mul_prod_one_sub_C_mul_X, one_mul] at h
@@ -396,7 +359,7 @@ theorem mk_sum_aeval_schurPoly_forall_even_rowLen_mul_prod_one_sub (f : σ → S
         aeval f (schurPoly σ R μ)) *
       ∏ p : σ × σ with p.1 ≤ p.2,
         (1 - PowerSeries.C (f p.1 * f p.2) * PowerSeries.X ^ 2) = 1 := by
-  obtain ⟨φ, hφ, -, hφe⟩ := exists_algHom_of_family (R := R) f
+  let e := (Fintype.equivFin σ).symm
   -- The sum of all Schur polynomials is the sum over even rows times `∏ᵢ (1 + fᵢ t)`.
   have hmul : PowerSeries.mk (fun n => ∑ μ : n.Partition, aeval f (schurPoly σ R μ)) =
       (∏ i, (1 + PowerSeries.C (f i) * PowerSeries.X)) *
@@ -405,8 +368,10 @@ theorem mk_sum_aeval_schurPoly_forall_even_rowLen_mul_prod_one_sub (f : σ → S
     rw [← mk_multiset_esymm_eq_prod_one_add_X]
     simp only [← aeval_esymm_eq_multiset_esymm σ R]
     ext n
-    simpa only [map_sum, map_mul, hφ, hφe, PowerSeries.coeff_mul, PowerSeries.coeff_mk] using
-      congrArg φ
+    simpa only [map_sum, map_mul, SymmetricFunction.eval_of, coe_stableSymmetricProj_stableSchur,
+      coe_stableSymmetricProj_stableEsymm, ← aeval_rename, rename_schurPoly, rename_esymm,
+      PowerSeries.coeff_mul, PowerSeries.coeff_mk] using
+      congrArg (SymmetricFunction.eval R (f ∘ e))
         (SymmetricFunction.sum_of_stableSchur_eq_sum_of_stableEsymm_mul_sum_forall_even_rowLen n)
   have hsq : ∏ i, (1 - PowerSeries.C (f i * f i) * PowerSeries.X ^ 2) =
       (∏ i, (1 + PowerSeries.C (f i) * PowerSeries.X)) *
@@ -414,16 +379,15 @@ theorem mk_sum_aeval_schurPoly_forall_even_rowLen_mul_prod_one_sub (f : σ → S
     rw [← prod_mul_distrib]
     exact prod_congr rfl fun i _ => by rw [map_mul]; ring
   -- The pairs `i ≤ j` are the pairs `i = j` and the pairs `i < j`.
-  have hpairs (g : σ × σ → S⟦X⟧) :
-      ∏ p : σ × σ with p.1 ≤ p.2, g p = (∏ i, g (i, i)) * ∏ p : σ × σ with p.1 < p.2, g p := by
-    rw [← prod_filter_mul_prod_filter_not _ fun p : σ × σ => p.1 = p.2, filter_filter,
-      filter_filter]
-    congr 1
-    · refine (prod_nbij' (fun i => (i, i)) Prod.fst ?_ ?_ ?_ ?_ fun _ _ => rfl).symm <;> aesop
-    · exact prod_congr (filter_congr fun p _ => lt_iff_le_and_ne.symm) fun _ _ => rfl
+  let : LocallyFiniteOrderTop σ := .ofIci' σ (fun i => {j | i ≤ j}) (by simp)
+  have hpairs (g : σ → σ → S⟦X⟧) :
+      ∏ p : σ × σ with p.1 ≤ p.2, g p.1 p.2 =
+        (∏ p : σ × σ with p.1 < p.2, g p.1 p.2) * ∏ i, g i i := by
+    rw [← univ_product_univ, prod_filter_product _ _ (· ≤ ·), prod_filter_product _ _ (· < ·)]
+    simp only [filter_lt_eq_Ioi, filter_le_eq_Ici, prod_prod_Ici_eq_prod_prod_Ioi_mul_prod_diag]
   have h := mk_sum_aeval_schurPoly_mul_prod_one_sub (R := R) f
   rw [hmul] at h
-  rw [hpairs, hsq]
+  rw [hpairs fun i j => 1 - PowerSeries.C (f i * f j) * PowerSeries.X ^ 2, hsq]
   linear_combination h
 
 end Finite
@@ -464,21 +428,19 @@ section Specialization
 
 variable {R : Type*} [CommRing R]
 
-/-- An identity in `d` variables follows from the identity in which a variable `t` records the
-degree, the value at `x₀ t, …, x_(d-1) t`. -/
-private theorem specialization_mk_mul_eq_one {d : ℕ} {a : ∀ n, stableSymmetricSubmodule R n}
-    {P : MvPowerSeries (Fin d) R}
-    (h : PowerSeries.mk (fun n =>
-        MvPolynomial.aeval (R := R) (MvPowerSeries.X : Fin d → MvPowerSeries (Fin d) R)
-          (stableSymmetricProj R n d (a n) : MvPolynomial (Fin d) R)) *
-      MvPowerSeries.homogeneousComponentSeries (Fin d) R P = 1) :
-    specialization R d (mk a) * P = 1 := by
+/-- A sum of Schur functions of degree `n`, in `d` variables and read as a power series, is the sum
+of the values of the Schur polynomials at the variables of `R⟦x₀, …, x_(d-1)⟧`. -/
+private theorem coe_stableSymmetricProj_sum_stableSchur {n : ℕ} (d : ℕ) (s : Finset n.Partition) :
+    ((stableSymmetricProj R n d (∑ μ ∈ s, stableSchur R μ) : MvPolynomial (Fin d) R) :
+        MvPowerSeries (Fin d) R) =
+      ∑ μ ∈ s, MvPolynomial.aeval (R := R) (MvPowerSeries.X : Fin d → MvPowerSeries (Fin d) R)
+        (schurPoly (Fin d) R μ) := by
   have hX : MvPolynomial.aeval (R := R) (MvPowerSeries.X : Fin d → MvPowerSeries (Fin d) R) =
       MvPolynomial.coeToMvPowerSeries.algHom R :=
     MvPolynomial.algHom_ext fun i => by simp
-  refine MvPowerSeries.homogeneousComponentSeries_injective ?_
-  rw [map_mul, map_one, homogeneousComponentSeries_specialization, ← h, hX]
-  simp [SymmetricFunction.specialization_of]
+  rw [map_sum, Submodule.coe_sum, hX, ← map_sum, MvPolynomial.coeToMvPowerSeries.algHom_apply,
+    Algebra.algebraMap_self, MvPowerSeries.map_id, RingHom.id_apply]
+  simp only [coe_stableSymmetricProj_stableSchur]
 
 /-- Recording the degree by `t`, the polynomial `1 - xᵢ xⱼ` becomes `1 - xᵢ xⱼ t²`. -/
 private theorem homogeneousComponentSeries_one_sub_X_mul_X {d : ℕ} (i j : Fin d) :
@@ -498,12 +460,12 @@ theorem specialization_mk_sum_stableSchur_mul_prod_one_sub (d : ℕ) :
   have hX (i : Fin d) : MvPowerSeries.homogeneousComponentSeries (Fin d) R (1 - MvPowerSeries.X i) =
       1 - PowerSeries.C (MvPowerSeries.X i) * PowerSeries.X := by
     rw [map_sub, map_one, MvPowerSeries.homogeneousComponentSeries_X]
-  refine specialization_mk_mul_eq_one ?_
-  rw [map_mul, map_prod, map_prod]
-  simp only [map_sum, Submodule.coe_sum, coe_stableSymmetricProj_stableSchur, hX,
+  refine specialization_mk_mul_eq_iff.mpr ?_
+  rw [map_one, map_mul, map_prod, map_prod]
+  simp only [coe_stableSymmetricProj_sum_stableSchur, hX,
     homogeneousComponentSeries_one_sub_X_mul_X]
   exact mk_sum_aeval_schurPoly_mul_prod_one_sub (R := R)
-      (MvPowerSeries.X : Fin d → MvPowerSeries (Fin d) R)
+    (MvPowerSeries.X : Fin d → MvPowerSeries (Fin d) R)
 
 open scoped Classical in
 /-- **Littlewood's identity for the diagrams with even columns**: in `d` variables, the sum
@@ -513,12 +475,12 @@ theorem specialization_mk_sum_forall_even_colLen_mul_prod_one_sub (d : ℕ) :
     specialization R d (mk fun n =>
         ∑ μ : n.Partition with ∀ j, Even ((ofPartition μ).colLen j), stableSchur R μ) *
       ∏ p : Fin d × Fin d with p.1 < p.2, (1 - MvPowerSeries.X p.1 * MvPowerSeries.X p.2) = 1 := by
-  refine specialization_mk_mul_eq_one ?_
-  rw [map_prod]
-  simp only [map_sum, Submodule.coe_sum, coe_stableSymmetricProj_stableSchur,
+  refine specialization_mk_mul_eq_iff.mpr ?_
+  rw [map_one, map_prod]
+  simp only [coe_stableSymmetricProj_sum_stableSchur,
     homogeneousComponentSeries_one_sub_X_mul_X]
   exact mk_sum_aeval_schurPoly_forall_even_colLen_mul_prod_one_sub (R := R)
-      (MvPowerSeries.X : Fin d → MvPowerSeries (Fin d) R)
+    (MvPowerSeries.X : Fin d → MvPowerSeries (Fin d) R)
 
 open scoped Classical in
 /-- **Littlewood's identity for the diagrams with even rows**: in `d` variables, the sum
@@ -528,12 +490,12 @@ theorem specialization_mk_sum_forall_even_rowLen_mul_prod_one_sub (d : ℕ) :
     specialization R d (mk fun n =>
         ∑ μ : n.Partition with ∀ i, Even ((ofPartition μ).rowLen i), stableSchur R μ) *
       ∏ p : Fin d × Fin d with p.1 ≤ p.2, (1 - MvPowerSeries.X p.1 * MvPowerSeries.X p.2) = 1 := by
-  refine specialization_mk_mul_eq_one ?_
-  rw [map_prod]
-  simp only [map_sum, Submodule.coe_sum, coe_stableSymmetricProj_stableSchur,
+  refine specialization_mk_mul_eq_iff.mpr ?_
+  rw [map_one, map_prod]
+  simp only [coe_stableSymmetricProj_sum_stableSchur,
     homogeneousComponentSeries_one_sub_X_mul_X]
   exact mk_sum_aeval_schurPoly_forall_even_rowLen_mul_prod_one_sub (R := R)
-      (MvPowerSeries.X : Fin d → MvPowerSeries (Fin d) R)
+    (MvPowerSeries.X : Fin d → MvPowerSeries (Fin d) R)
 
 end Specialization
 

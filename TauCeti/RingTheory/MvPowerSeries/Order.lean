@@ -294,24 +294,13 @@ theorem weightedHomogeneousComponent_mul (w : σ → ℕ) (n : ℕ) (f g : MvPow
   classical
   ext d
   simp only [coeff_weightedHomogeneousComponent, map_sum, coeff_mul]
-  rw [Finset.sum_comm]
-  -- A decomposition `d = a + b` contributes to the single index `(weight w a, weight w b)`.
-  have hne (q : (σ →₀ ℕ) × (σ →₀ ℕ)) (p : ℕ × ℕ)
-      (hp : p ≠ (Finsupp.weight w q.1, Finsupp.weight w q.2)) :
-      (if Finsupp.weight w q.1 = p.1 then coeff q.1 f else 0) *
-        (if Finsupp.weight w q.2 = p.2 then coeff q.2 g else 0) = 0 := by
-    by_cases h₁ : Finsupp.weight w q.1 = p.1
-    · have h₂ : Finsupp.weight w q.2 ≠ p.2 := fun h₂ => hp (Prod.ext h₁.symm h₂.symm)
-      rw [ite_eq_right h₂, mul_zero]
-    · rw [ite_eq_right h₁, zero_mul]
-  split_ifs with h
-  · refine Finset.sum_congr rfl fun q hq => ?_
-    rw [← Finset.mem_antidiagonal.mp hq, map_add] at h
-    rw [Finset.sum_eq_single_of_mem _ (Finset.mem_antidiagonal.mpr h) fun p _ => hne q p]
-    simp
-  · refine (Finset.sum_eq_zero fun q hq => Finset.sum_eq_zero fun p hp =>
-      hne q p fun hpq => h ?_).symm
-    rw [← Finset.mem_antidiagonal.mp hq, map_add, ← Finset.mem_antidiagonal.mp hp, hpq]
+  rw [Finset.sum_comm, Finset.ite_sum_zero]
+  refine Finset.sum_congr rfl fun q hq => ?_
+  -- The decomposition `d = q.1 + q.2` contributes to the single index `(weight q.1, weight q.2)`.
+  have hpair (p : ℕ × ℕ) : (Finsupp.weight w q.1 = p.1 ∧ Finsupp.weight w q.2 = p.2) ↔
+      (Finsupp.weight w q.1, Finsupp.weight w q.2) = p := by rw [Prod.ext_iff]
+  simp only [ite_zero_mul_ite_zero, hpair, Finset.sum_ite_eq, Finset.mem_antidiagonal,
+    ← Finset.mem_antidiagonal.mp hq, map_add]
 
 /-- **The homogeneous components of a product** are the convolutions of those of the factors. -/
 theorem homogeneousComponent_mul (n : ℕ) (f g : MvPowerSeries σ R) :

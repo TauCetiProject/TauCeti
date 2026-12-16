@@ -91,8 +91,7 @@ theorem homogeneousComponentSeries_X (i : σ) :
     homogeneousComponentSeries σ R (X i) = PowerSeries.C (X i) * PowerSeries.X := by
   have hX : (X i : MvPowerSeries σ R).IsHomogeneous 1 :=
     isHomogeneous_iff_eq_homogeneousComponent.mpr (homogeneousComponent_one_X i).symm
-  rw [homogeneousComponentSeries_of_isHomogeneous hX, PowerSeries.X_eq,
-    ← PowerSeries.monomial_zero_eq_C_apply, PowerSeries.monomial_mul_monomial, zero_add, mul_one]
+  rw [homogeneousComponentSeries_of_isHomogeneous hX, PowerSeries.monomial_eq_C_mul_X_pow, pow_one]
 
 /-- **A power series is determined by its series of homogeneous components.** -/
 theorem homogeneousComponentSeries_injective :

@@ -93,7 +93,9 @@ read `Ω = exp (Σ_(k ≥ 1) pₖ / k)` and `Σₙ eₙ = exp (Σ_(k ≥ 1) (-1)
   degree.
 * `TauCeti.CompletedSymmetricFunction.homogeneousComponentSeries_specialization`: replacing every
   `xᵢ` by `xᵢ t` in the specialization of `Σₙ fₙ` gives the power series in `t` whose coefficients
-  are the specializations of the `fₙ`.
+  are the specializations of the `fₙ`, and
+  `TauCeti.CompletedSymmetricFunction.specialization_mk_mul_eq_iff` checks an identity between
+  power series in `d` variables on these series in `t`.
 * `TauCeti.CompletedSymmetricFunction.coeff_map`, `TauCeti.CompletedSymmetricFunction.coeff_omega`:
   the change of coefficients and `ω` act degree by degree.
 * `TauCeti.CompletedSymmetricFunction.omega_hsymmSum`: `ω Ω = Σₙ eₙ`.
@@ -416,6 +418,21 @@ theorem homogeneousComponentSeries_specialization (d : ℕ) (f : CompletedSymmet
   ext1 n
   rw [MvPowerSeries.coeff_homogeneousComponentSeries, homogeneousComponent_specialization,
     PowerSeries.coeff_mk]
+
+/-- **A criterion for the product of the specialization of a formal sum with a power series**: in
+`d` variables, `Σₙ aₙ` specializes to a power series whose product with `P` is `Q` exactly when this
+holds with the degree recorded by a variable `t`, that is, when the product of `Σₙ aₙ tⁿ` and
+`Σₙ Pₙ tⁿ` is `Σₙ Qₙ tⁿ`, for `Pₙ` and `Qₙ` the homogeneous components. -/
+theorem specialization_mk_mul_eq_iff {d : ℕ} {a : ∀ n, stableSymmetricSubmodule R n}
+    {P Q : MvPowerSeries (Fin d) R} :
+    specialization R d (mk a) * P = Q ↔
+      PowerSeries.mk (fun n =>
+        ((stableSymmetricProj R n d (a n) : MvPolynomial (Fin d) R) : MvPowerSeries (Fin d) R)) *
+          MvPowerSeries.homogeneousComponentSeries (Fin d) R P =
+        MvPowerSeries.homogeneousComponentSeries (Fin d) R Q := by
+  rw [← MvPowerSeries.homogeneousComponentSeries_injective.eq_iff, map_mul,
+    homogeneousComponentSeries_specialization]
+  simp only [coeff_mk, SymmetricFunction.specialization_of]
 
 /-- **A criterion for the specialization of a formal sum**: if, in `d` variables, each `fₙ` is the
 homogeneous component of degree `n` of a polynomial `p`, then `Σₙ fₙ` specializes to `p`. -/

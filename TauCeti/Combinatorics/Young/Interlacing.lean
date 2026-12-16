@@ -69,7 +69,7 @@ way keeps every type non-dependent, so the resulting sum decomposition
   shape with all columns of even length below a horizontal strip.
 * `YoungDiagram.natCard_interlacedBy_card_eq_add`: the ways to add a horizontal strip of `k` cells
   to a shape are as many as the ways to remove from it a horizontal strip of at most `k` cells, and
-  `YoungDiagram.card_filter_interlacedBy_ofPartition_eq_sum`, the same count for partitions.
+  `Nat.Partition.card_filter_interlacedBy_ofPartition_eq_sum`, the same count for partitions.
 * `YoungDiagram.rowLenDiff_injective`: a shape interlacing `μ` is determined by the differences
   `μ.rowLen s - ν.rowLen s` of the row lengths.
 * `TauCeti.BoundedSSYT.sum_eq_sum_interlacingShapes`: the resulting decomposition of a sum over
@@ -185,26 +185,6 @@ theorem existsUnique_interlacedBy_forall_even_colLen (μ : _root_.YoungDiagram) 
     · rw [hdiv₁]
       exact (hpin k).2
 
-/-- Weakly decreasing row lengths that reach zero are those of a Young diagram. -/
-private theorem exists_rowLen_eq {g : ℕ → ℕ} (hg : Antitone g) {n : ℕ} (hn : g n = 0) :
-    ∃ ρ : _root_.YoungDiagram, ∀ i, ρ.rowLen i = g i :=
-  ⟨ofRowLensFin (fun i : Fin n => g i) fun _ _ h => hg h,
-    rowLen_ofRowLensFin_of_eq_zero_of_le _ fun _ hi => Nat.le_zero.mp ((hg hi).trans_eq hn)⟩
-
-/-- The sizes of three diagrams whose row lengths satisfy `μ_(i+1) + ρ_i = ν_i + ν_(i+1)`. -/
-private theorem card_add_card_add_rowLen_zero {ρ : _root_.YoungDiagram}
-    (h : ∀ i, μ.rowLen (i + 1) + ρ.rowLen i = ν.rowLen i + ν.rowLen (i + 1)) :
-    μ.card + ρ.card + ν.rowLen 0 = ν.card + ν.card + μ.rowLen 0 := by
-  obtain ⟨n, hμ, hν, hρ⟩ : ∃ n, μ.colLen 0 ≤ n ∧ ν.colLen 0 ≤ n ∧ ρ.colLen 0 ≤ n :=
-    ⟨max (μ.colLen 0) (max (ν.colLen 0) (ρ.colLen 0)), by simp, by simp, by simp⟩
-  have hsum := Finset.sum_congr (rfl : Finset.range n = _) fun i _ => h i
-  rw [Finset.sum_add_distrib, Finset.sum_add_distrib] at hsum
-  have hμ' := μ.card_eq_sum_range_rowLen (hμ.trans n.le_succ)
-  have hν' := ν.card_eq_sum_range_rowLen (hν.trans n.le_succ)
-  rw [Finset.sum_range_succ'] at hμ' hν'
-  rw [← ν.card_eq_sum_range_rowLen hν, ← ρ.card_eq_sum_range_rowLen hρ] at hsum
-  omega
-
 /-- Reflecting the rows of `μ` below the first in the intervals `[ν_(i+1), ν_i]` that confine them
 gives the rows of a shape interlacing `ν`. -/
 private theorem InterlacedBy.exists_reflect (h : InterlacedBy μ ν) :
@@ -279,7 +259,7 @@ theorem natCard_interlacedBy_card_eq_add (ν : _root_.YoungDiagram) (k : ℕ) :
   choose r hr hadd using
     fun μ : {μ : _root_.YoungDiagram // InterlacedBy μ ν ∧ μ.card = ν.card + k} =>
       μ.property.1.exists_reflect
-  have hcard (μ) := card_add_card_add_rowLen_zero (hadd μ)
+  have hcard (μ) := card_add_card_add_rowLen_zero_eq (hadd μ)
   refine Nat.card_eq_of_bijective (fun μ => ⟨r μ, hr μ, ?_⟩) ⟨fun μ μ' h => ?_, fun ρ => ?_⟩
   · have h₁ := hcard μ
     rw [μ.property.2] at h₁
@@ -304,7 +284,7 @@ theorem natCard_interlacedBy_card_eq_add (ν : _root_.YoungDiagram) (k : ℕ) :
     obtain ⟨ρ, hρ, hle⟩ := ρ
     obtain ⟨μ, hμ, h₀, h₁⟩ := hρ.exists_reflect_symm (ρ.card + k - ν.card)
     have hμk : μ.card = ν.card + k := by
-      have := card_add_card_add_rowLen_zero h₁
+      have := card_add_card_add_rowLen_zero_eq h₁
       omega
     refine ⟨⟨μ, hμ, hμk⟩, Subtype.ext (rowLen_injective (funext fun i => ?_))⟩
     exact Nat.add_left_cancel ((hadd ⟨μ, hμ, hμk⟩ i).trans (h₁ i).symm)
@@ -364,7 +344,8 @@ open scoped Classical in
 /-- **Adding a horizontal strip against removing one, for partitions**: for a partition `ν` of `m`,
 the partitions `μ` of `m + k` with `μ / ν` a horizontal strip are as many as the partitions `ρ` with
 `ν / ρ` a horizontal strip of at most `k` cells, counted by the size `q.1` of the strip. -/
-theorem card_filter_interlacedBy_ofPartition_eq_sum {m : ℕ} (ν : m.Partition) (k : ℕ) :
+theorem _root_.Nat.Partition.card_filter_interlacedBy_ofPartition_eq_sum {m : ℕ}
+    (ν : m.Partition) (k : ℕ) :
     #{μ : (m + k).Partition | InterlacedBy (ofPartition μ) (ofPartition ν)} =
       ∑ q ∈ antidiagonal m with q.1 ≤ k,
         #{ρ : q.2.Partition | InterlacedBy (ofPartition ν) (ofPartition ρ)} := by
