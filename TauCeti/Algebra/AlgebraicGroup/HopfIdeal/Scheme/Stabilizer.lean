@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.SchemePoints
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Scheme.Classification
 public import TauCeti.AlgebraicGeometry.GroupAction.Stabilizer
 
@@ -29,8 +27,6 @@ flatness, reducedness or finiteness hypothesis is needed, and the stabilizer may
 
 ## Main declarations
 
-* `CommHopfAlgCat.mapMulEquiv_comp_quotientSpecι`: on points, the inclusion of the closed
-  subgroup cut out by a Hopf ideal is the map of points `quotientPointsHom`.
 * `TauCeti.SchemeAction.stabilizerClosedSubgroup`: the stabilizer as a closed subgroup scheme.
 * `TauCeti.SchemeAction.stabilizerHopfIdeal`: the Hopf ideal cutting it out.
 * `TauCeti.SchemeAction.quotientClosedSubgroup_stabilizerHopfIdeal`: that Hopf ideal cuts out
@@ -52,24 +48,6 @@ open CategoryTheory Limits MonoidalCategory AlgebraicGeometry Opposite
 open scoped CategoryTheory.MonObj
 
 universe u
-
-namespace CommHopfAlgCat
-
-open TauCeti TauCeti.CommHopfAlgCat
-
-variable {R : Type u} [CommRing R] (H : CommHopfAlgCat.{u} R) (I : HopfIdeal R H)
-
-/-- On `A`-points, the inclusion `Spec (H ⧸ I) ⟶ Spec H` of the closed subgroup cut out by `I`
-is the map of points `quotientPointsHom H I A`. -/
-@[reassoc]
-theorem mapMulEquiv_comp_quotientSpecι (A : CommAlgCat.{u} R)
-    (g : HopfAlgebra.points (R := R) (H := H.quotient I) A) :
-    Spec.mapMulEquiv g ≫ (quotientSpecι H I).hom.hom =
-      Spec.mapMulEquiv (quotientPointsHom H I A g) := by
-  rw [_root_.CommHopfAlgCat.quotientSpecι_hom_hom, coe_quotientPointsHom]
-  exact (mapMulEquiv_mapDomain A _ g).symm
-
-end CommHopfAlgCat
 
 namespace TauCeti
 

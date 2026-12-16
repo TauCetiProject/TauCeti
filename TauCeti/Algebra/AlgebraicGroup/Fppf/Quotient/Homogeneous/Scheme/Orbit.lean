@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Scheme.Equivariant
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Scheme.Stabilizer
 public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Transitive
+public import TauCeti.AlgebraicGeometry.Over
 
 /-!
 # Homogeneous varieties are quotients by stabilizers
@@ -29,9 +30,6 @@ scheme-theoretic stabilizer. The orbit map is an fppf cover, so its map of sheav
 locally surjective (`TauCeti.SchemeAction.isLocallySurjective_pointsSheafFunctor_map_orbitMap`).
 The isomorphism is constructed from the universal property of the quotient, not by upgrading a
 bijection on rational points.
-
-The instances `LocallyOfFiniteType` and `CompactSpace` of `Spec H` are not found through
-`Scheme.asOver`, so this file registers them for `(Spec H).asOver (Spec k)` as local instances.
 
 Neither `G` nor `N` need be reduced: no smoothness hypothesis on the stabilizer is needed.
 Smoothness of `X`, as for a homogeneous variety, in particular supplies its reducedness.
@@ -62,15 +60,6 @@ universe u
 
 variable {k : Type u} [Field k] [IsAlgClosed k] (H : _root_.CommHopfAlgCat.{u} k)
   [Algebra.FiniteType k H]
-
-/-- `Spec H`, viewed over `Spec k`, is locally of finite type. -/
-local instance : LocallyOfFiniteType
-    ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of k))).hom :=
-  inferInstanceAs (LocallyOfFiniteType (Spec (CommRingCat.of H) ↘ Spec (CommRingCat.of k)))
-
-/-- `Spec H`, viewed over `Spec k`, is quasi-compact. -/
-local instance : CompactSpace ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of k))).left :=
-  inferInstanceAs (CompactSpace (Spec (CommRingCat.of H)))
 
 variable {X : Over (Spec (CommRingCat.of k))}
   [ModObj ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of k))) X]
