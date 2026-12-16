@@ -74,7 +74,7 @@ theorem exists_indep_iUnion_eq_iff [Fintype ι] {M : ι → Matroid α} {X : Set
   · intro h
     have hXfin : X.Finite := encard_ne_top_iff.1 <| ne_top_of_le_ne_top
       (ENat.sum_ne_top.2 fun i _ ↦ (hX i).eRk_lt_top.ne) (h X subset_rfl)
-    obtain ⟨I, T, hT, hI, -, hIT⟩ := exists_iUnion_indep_encard_eq M hX
+    obtain ⟨I, T, hT, hI, -, hIT⟩ := exists_iUnion_indep_encard_eq M X
     refine ⟨I, fun i ↦ (hI i).1,
       hXfin.eq_of_subset_of_encard_le' (iUnion_subset fun i ↦ (hI i).2) ?_⟩
     rw [hIT, ← encard_sdiff_add_encard_of_subset hT]
@@ -102,8 +102,7 @@ theorem exists_isBase_pairwise_disjoint_iff [Fintype ι] (M : ι → Matroid α)
     rw [encard_iUnion_of_finite hdisj, finsum_eq_sum_of_fintype, add_comm] at h
     simpa only [(hB _).encard_eq_eRank] using h
   · intro h
-    obtain ⟨I, T, -, hI, hdisj, hIT⟩ :=
-      exists_iUnion_indep_encard_eq M fun i ↦ (M i).isRkFinite_set (⋃ i, (M i).E)
+    obtain ⟨I, T, -, hI, hdisj, hIT⟩ := exists_iUnion_indep_encard_eq M (⋃ i, (M i).E)
     refine ⟨I, fun i ↦ ?_, hdisj⟩
     have hsum : ∑ i, (M i).eRank ≤ ∑ i, (I i).encard := by
       rw [← finsum_eq_sum_of_fintype fun i ↦ (I i).encard, ← encard_iUnion_of_finite hdisj, hIT,
