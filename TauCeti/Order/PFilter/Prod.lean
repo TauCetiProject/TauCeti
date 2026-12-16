@@ -35,9 +35,10 @@ to pairs of filters of `P` and `Q`, and describes which tests a product of filte
 * **Separate and mutual genericity.** When every dense set is a test, `G.prod H` is generic exactly
   when `G` and `H` both are (`Order.PFilter.isGeneric_prod_setOf_isCoinitial_iff`). For a
   restricted family of tests separate genericity is weaker: `G.prod H` never meets the
-  incompatible pairs `{x | ¬∃ r, r ≤ x.1 ∧ r ≤ x.2}` of `P × P` when `G ≤ H`, so no `G.prod G` is
-  generic for a family containing them (`Order.PFilter.not_isGeneric_prod_self`). For an atomless
-  preorder this set is dense (`TauCeti.Forcing.isAtomless_iff_isCoinitial_setOf_not_compatible`).
+  incompatible pairs `{x | ¬∃ r, r ≤ x.1 ∧ r ≤ x.2}` of `P × P` when some filter contains both
+  `G` and `H`, for instance when `G ≤ H`, so no `G.prod G` is generic for a family containing them
+  (`Order.PFilter.not_isGeneric_prod_self`). For an atomless preorder this set is dense
+  (`TauCeti.Forcing.isAtomless_iff_isCoinitial_setOf_not_compatible`).
 
 ## Main declarations
 
@@ -55,8 +56,9 @@ to pairs of filters of `P` and `Q`, and describes which tests a product of filte
   generic product.
 * `Order.PFilter.isGeneric_prod_setOf_isCoinitial_iff`: a product meets every dense set exactly
   when both factors do.
-* `Order.PFilter.not_le_of_isGeneric_prod`, `Order.PFilter.not_isGeneric_prod_self`: the factors
-  of a product meeting the incompatible pairs are incomparable.
+* `Order.PFilter.not_exists_le_and_le_of_isGeneric_prod`, `Order.PFilter.not_le_of_isGeneric_prod`,
+  `Order.PFilter.not_isGeneric_prod_self`: the factors of a product meeting the incompatible pairs
+  lie in no common filter, so they are incomparable.
 
 ## References
 
@@ -86,10 +88,7 @@ the pairs whose first coordinate lies in `G` and whose second coordinate lies in
 def prod (G : PFilter P) (H : PFilter Q) : PFilter (P × Q) :=
   IsPFilter.toPFilter (F := (G : Set P) ×ˢ (H : Set Q)) <| .of_def
     (G.nonempty.prod H.nonempty)
-    (fun x hx y hy ↦
-      let ⟨p, hp, hpx, hpy⟩ := G.directed x.1 hx.1 y.1 hy.1
-      let ⟨q, hq, hqx, hqy⟩ := H.directed x.2 hx.2 y.2 hy.2
-      ⟨(p, q), ⟨hp, hq⟩, ⟨hpx, hqx⟩, ⟨hpy, hqy⟩⟩)
+    (G.directed.prod H.directed)
     fun hxy hx ↦ ⟨G.mem_of_le hxy.1 hx.1, H.mem_of_le hxy.2 hx.2⟩
 
 /-- The members of a product of filters are the pairs with each coordinate in its factor. -/
@@ -101,18 +100,10 @@ theorem mem_prod : x ∈ G.prod H ↔ x.1 ∈ G ∧ x.2 ∈ H :=
 theorem coe_prod : (G.prod H : Set (P × Q)) = (G : Set P) ×ˢ (H : Set Q) :=
   (rfl)
 
-/-- A pair of members of two filters is a member of their product. -/
-theorem mk_mem_prod {p : P} {q : Q} (hp : p ∈ G) (hq : q ∈ H) : (p, q) ∈ G.prod H :=
-  ⟨hp, hq⟩
-
 /-- The product of filters is monotone in each factor, and reflects inclusion. -/
 @[simp]
 theorem prod_le_prod_iff : G.prod H ≤ G'.prod H' ↔ G ≤ G' ∧ H ≤ H' := by
-  refine ⟨fun h ↦ ⟨fun p hp ↦ ?_, fun q hq ↦ ?_⟩, fun h _ hx ↦ ⟨h.1 hx.1, h.2 hx.2⟩⟩
-  · obtain ⟨q, hq⟩ := H.nonempty
-    exact (h (mk_mem_prod hp hq)).1
-  · obtain ⟨p, hp⟩ := G.nonempty
-    exact (h (mk_mem_prod hp hq)).2
+  simp only [← SetLike.coe_subset_coe, coe_prod, prod_subset_prod_iff' (G.nonempty.prod H.nonempty)]
 
 /-- The product of two principal filters is the principal filter of the pair. -/
 @[simp]
@@ -160,28 +151,22 @@ theorem coe_map_snd : (G.map OrderHom.snd : Set Q) = Prod.snd '' (G : Set (P × 
 @[simp]
 theorem prod_map_fst_map_snd (G : PFilter (P × Q)) :
     (G.map OrderHom.fst).prod (G.map OrderHom.snd) = G := by
-  ext x
-  simp only [SetLike.mem_coe, mem_prod, mem_map_fst, mem_map_snd]
-  refine ⟨fun ⟨⟨q, hq⟩, p, hp⟩ ↦ ?_, fun hx ↦ ⟨⟨x.2, hx⟩, x.1, hx⟩⟩
-  -- a common strengthening of `(x.1, q)` and `(p, x.2)` lies below `x`
-  obtain ⟨z, hz, hzq, hzp⟩ := G.directed _ hq _ hp
-  exact G.mem_of_le ⟨hzq.1, hzp.2⟩ hz
+  refine SetLike.ext' <| by
+    rw [coe_prod, coe_map_fst, coe_map_snd]
+    refine subset_antisymm (fun _ hx ↦ ?_) subset_fst_image_prod_snd_image
+    -- a member of `G` lies below `x`
+    obtain ⟨_, hz, hzx⟩ := G.directed.isCoinitialFor_fst_image_prod_snd_image hx
+    exact G.mem_of_le hzx hz
 
 /-- The projection of a product of filters to the first factor is the first filter. -/
 @[simp]
-theorem map_fst_prod (G : PFilter P) (H : PFilter Q) : (G.prod H).map OrderHom.fst = G := by
-  ext p
-  obtain ⟨q, hq⟩ := H.nonempty
-  rw [SetLike.mem_coe, mem_map_fst]
-  exact ⟨fun ⟨_, h⟩ ↦ h.1, fun hp ↦ ⟨q, hp, hq⟩⟩
+theorem map_fst_prod (G : PFilter P) (H : PFilter Q) : (G.prod H).map OrderHom.fst = G :=
+  SetLike.ext' <| by rw [coe_map_fst, coe_prod, fst_image_prod _ H.nonempty]
 
 /-- The projection of a product of filters to the second factor is the second filter. -/
 @[simp]
-theorem map_snd_prod (G : PFilter P) (H : PFilter Q) : (G.prod H).map OrderHom.snd = H := by
-  ext q
-  obtain ⟨p, hp⟩ := G.nonempty
-  rw [SetLike.mem_coe, mem_map_snd]
-  exact ⟨fun ⟨_, h⟩ ↦ h.2, fun hq ↦ ⟨p, hp, hq⟩⟩
+theorem map_snd_prod (G : PFilter P) (H : PFilter Q) : (G.prod H).map OrderHom.snd = H :=
+  SetLike.ext' <| by rw [coe_map_snd, coe_prod, snd_image_prod G.nonempty]
 
 variable (P Q) in
 /-- **Filters of a product correspond to pairs of filters**: a pair of filters is sent to their
@@ -218,34 +203,31 @@ test of `𝒟` exactly when `H` meets the section `{q | ∃ p ∈ G, (p, q) ∈ 
 `D ∈ 𝒟` over `G`. -/
 theorem isGeneric_prod_iff_right :
     (G.prod H).IsGeneric 𝒟 ↔ H.IsGeneric ((fun D ↦ {q | ∃ p ∈ G, (p, q) ∈ D}) '' 𝒟) := by
-  simp only [isGeneric_iff, forall_mem_image, mem_ofPred_eq, mem_prod, Prod.exists]
-  exact forall₂_congr fun _ _ ↦ ⟨fun ⟨p, q, ⟨hp, hq⟩, h⟩ ↦ ⟨q, hq, p, hp, h⟩,
-    fun ⟨q, hq, p, hp, h⟩ ↦ ⟨p, q, ⟨hp, hq⟩, h⟩⟩
+  simp only [isGeneric_iff, forall_mem_image, ← SetLike.mem_coe, coe_prod, exists_prod_set]
+  exact forall₂_congr fun _ _ ↦ ⟨fun ⟨p, hp, q, hq, h⟩ ↦ ⟨q, hq, p, hp, h⟩,
+    fun ⟨q, hq, p, hp, h⟩ ↦ ⟨p, hp, q, hq, h⟩⟩
 
 /-- **The tests a product meets, through the first factor.** The product `G.prod H` meets every
 test of `𝒟` exactly when `G` meets the section `{p | ∃ q ∈ H, (p, q) ∈ D}` of every test
 `D ∈ 𝒟` over `H`. -/
 theorem isGeneric_prod_iff_left :
     (G.prod H).IsGeneric 𝒟 ↔ G.IsGeneric ((fun D ↦ {p | ∃ q ∈ H, (p, q) ∈ D}) '' 𝒟) := by
-  simp only [isGeneric_iff, forall_mem_image, mem_ofPred_eq, mem_prod, Prod.exists]
-  exact forall₂_congr fun _ _ ↦ ⟨fun ⟨p, q, ⟨hp, hq⟩, h⟩ ↦ ⟨p, hp, q, hq, h⟩,
-    fun ⟨p, hp, q, hq, h⟩ ↦ ⟨p, q, ⟨hp, hq⟩, h⟩⟩
+  simp only [isGeneric_iff, forall_mem_image, ← SetLike.mem_coe, coe_prod, exists_prod_set]
+  rfl
 
 /-- The projection of a filter of `P × Q` to `P` meets every test of a family `𝒟` exactly when the
 filter meets the preimage of every test under the first projection. -/
 theorem isGeneric_map_fst_iff {G : PFilter (P × Q)} {𝒟 : Set (Set P)} :
     (G.map OrderHom.fst).IsGeneric 𝒟 ↔ G.IsGeneric ((Prod.fst ⁻¹' ·) '' 𝒟) := by
-  simp only [isGeneric_iff, forall_mem_image, mem_map_fst, mem_preimage, Prod.exists]
-  exact forall₂_congr fun _ _ ↦ ⟨fun ⟨p, ⟨q, h⟩, hp⟩ ↦ ⟨p, q, h, hp⟩,
-    fun ⟨p, q, h, hp⟩ ↦ ⟨p, ⟨q, h⟩, hp⟩⟩
+  simp only [isGeneric_iff, forall_mem_image, ← SetLike.mem_coe, coe_map_fst, exists_mem_image]
+  rfl
 
 /-- The projection of a filter of `P × Q` to `Q` meets every test of a family `𝒟` exactly when the
 filter meets the preimage of every test under the second projection. -/
 theorem isGeneric_map_snd_iff {G : PFilter (P × Q)} {𝒟 : Set (Set Q)} :
     (G.map OrderHom.snd).IsGeneric 𝒟 ↔ G.IsGeneric ((Prod.snd ⁻¹' ·) '' 𝒟) := by
-  simp only [isGeneric_iff, forall_mem_image, mem_map_snd, mem_preimage, Prod.exists]
-  exact forall₂_congr fun _ _ ↦ ⟨fun ⟨q, ⟨p, h⟩, hq⟩ ↦ ⟨p, q, h, hq⟩,
-    fun ⟨p, q, h, hq⟩ ↦ ⟨q, ⟨p, h⟩, hq⟩⟩
+  simp only [isGeneric_iff, forall_mem_image, ← SetLike.mem_coe, coe_map_snd, exists_mem_image]
+  rfl
 
 /-- **The product lemma, from the first factor.** Let `𝒟` be a family of subsets of `P × Q`, and
 suppose that `G` meets, for each `D ∈ 𝒟` and each `q`, the set `{p | ∃ q' ≤ q, (p, q') ∈ D}` (dense
@@ -287,7 +269,7 @@ theorem isGeneric_prod_of_right {ℰ : Set (Set P)}
 /-- **Separate and mutual genericity for all dense sets.** A product of filters meets every dense
 subset of `P × Q` exactly when each factor meets every dense subset of its preorder. For a
 restricted family of tests, such as the dense sets lying in a ground model, the second factor has
-to meet the sections of the tests (`Order.PFilter.isGeneric_prod_of_left`), and no filter is
+to meet the sections of the tests (`Order.PFilter.isGeneric_prod_iff_right`), and no filter is
 mutually generic with itself once the incompatible pairs are a test
 (`Order.PFilter.not_isGeneric_prod_self`). -/
 theorem isGeneric_prod_setOf_isCoinitial_iff :
@@ -307,20 +289,25 @@ theorem isGeneric_prod_setOf_isCoinitial_iff :
 variable {G H : PFilter P} {𝒟 : Set (Set (P × P))}
 
 /-- If a product `G.prod H` meets the incompatible pairs `{x | ¬∃ r, r ≤ x.1 ∧ r ≤ x.2}` of
+`P × P`, then no filter contains both `G` and `H`. -/
+theorem not_exists_le_and_le_of_isGeneric_prod (h : (G.prod H).IsGeneric 𝒟)
+    (h𝒟 : {x : P × P | ¬∃ r, r ≤ x.1 ∧ r ≤ x.2} ∈ 𝒟) : ¬∃ K : PFilter P, G ≤ K ∧ H ≤ K :=
+  fun ⟨K, hGK, hHK⟩ ↦ by
+    obtain ⟨x, hx, hxc⟩ := h.exists_mem h𝒟
+    obtain ⟨r, -, hr₁, hr₂⟩ := K.directed _ (hGK hx.1) _ (hHK hx.2)
+    exact hxc ⟨r, hr₁, hr₂⟩
+
+/-- If a product `G.prod H` meets the incompatible pairs `{x | ¬∃ r, r ≤ x.1 ∧ r ≤ x.2}` of
 `P × P`, then `G` is not contained in `H`. -/
 theorem not_le_of_isGeneric_prod (h : (G.prod H).IsGeneric 𝒟)
-    (h𝒟 : {x : P × P | ¬∃ r, r ≤ x.1 ∧ r ≤ x.2} ∈ 𝒟) : ¬G ≤ H := fun hGH ↦ by
-  obtain ⟨x, hx, hxc⟩ := h.exists_mem h𝒟
-  obtain ⟨r, -, hr₁, hr₂⟩ := H.directed _ (hGH hx.1) _ hx.2
-  exact hxc ⟨r, hr₁, hr₂⟩
+    (h𝒟 : {x : P × P | ¬∃ r, r ≤ x.1 ∧ r ≤ x.2} ∈ 𝒟) : ¬G ≤ H := fun hGH ↦
+  not_exists_le_and_le_of_isGeneric_prod h h𝒟 ⟨H, hGH, le_rfl⟩
 
 /-- If a product `G.prod H` meets the incompatible pairs `{x | ¬∃ r, r ≤ x.1 ∧ r ≤ x.2}` of
 `P × P`, then `H` is not contained in `G`. -/
 theorem not_ge_of_isGeneric_prod (h : (G.prod H).IsGeneric 𝒟)
-    (h𝒟 : {x : P × P | ¬∃ r, r ≤ x.1 ∧ r ≤ x.2} ∈ 𝒟) : ¬H ≤ G := fun hHG ↦ by
-  obtain ⟨x, hx, hxc⟩ := h.exists_mem h𝒟
-  obtain ⟨r, -, hr₁, hr₂⟩ := G.directed _ hx.1 _ (hHG hx.2)
-  exact hxc ⟨r, hr₁, hr₂⟩
+    (h𝒟 : {x : P × P | ¬∃ r, r ≤ x.1 ∧ r ≤ x.2} ∈ 𝒟) : ¬H ≤ G := fun hHG ↦
+  not_exists_le_and_le_of_isGeneric_prod h h𝒟 ⟨G, le_rfl, hHG⟩
 
 /-- **Separately generic filters need not be mutually generic.** The square `G.prod G` of a filter
 is generic for no family of tests containing the incompatible pairs of `P × P`. That set is dense
