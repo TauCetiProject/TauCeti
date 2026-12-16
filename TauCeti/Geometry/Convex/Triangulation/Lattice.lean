@@ -103,7 +103,10 @@ theorem finite_inter [L.IsLattice ℝ] (hP : L.IsLatticePolytope P) : (P ∩ L).
     (IsLattice.basis_linearIndependent ℝ L b).exists_dual_forall_apply_eq_ite
   have hcoord (x : L) (i) : f i x = b.repr x i := by
     have h : (f i).restrictScalars ℤ ∘ₗ L.subtype = Algebra.linearMap ℤ ℝ ∘ₗ b.coord i :=
-      b.ext fun j => by simp [hf, Finsupp.single_apply, eq_comm]
+      b.ext fun j => by
+        obtain rfl | h := eq_or_ne i j
+        · simp [hf]
+        · simp [hf, h]
     simpa using LinearMap.congr_fun h x
   have hbound (i) : ∃ N : ℤ, ∀ x ∈ convexHull ℝ (S : Set E), |f i x| ≤ N := by
     obtain ⟨N, hN⟩ := exists_int_ge (∑ y ∈ S, |f i y|)
