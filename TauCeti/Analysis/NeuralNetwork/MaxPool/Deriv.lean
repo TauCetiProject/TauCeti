@@ -10,7 +10,7 @@ public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Congr
 import Mathlib.Analysis.Calculus.FDeriv.Linear
-import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+import TauCeti.Probability.Independence.InfinitePi
 
 /-!
 # The derivative of max pooling
@@ -90,17 +90,17 @@ theorem maxPool_eq_poolSelection {x : ι → ℝ} {σ : κ → ι}
   · simp only [poolSelection_apply, hk, ite_true]
     exact maxPool_eq_of_forall_le (hσ k hk).1 (hσ k hk).2
 
-variable [Finite κ]
-
 /-- Off ties, max pooling is differentiable with the selection map as derivative: if `σ k` is the
 unique maximizer of `x` on every nonempty window `S k`, then the derivative of `maxPool S` at `x`
 is `poolSelection S σ`. -/
 theorem hasFDerivAt_maxPool {x : ι → ℝ} {σ : κ → ι}
     (hσ : ∀ k, (S k).Nonempty → σ k ∈ S k ∧ ∀ i ∈ S k, i ≠ σ k → x i < x (σ k)) :
     HasFDerivAt (maxPool S) (poolSelection S σ) x := by
-  -- The finitely many strict inequalities persist near `x`, where `maxPool S` is linear.
-  have hev : ∀ᶠ y in 𝓝 x, ∀ k, (S k).Nonempty → ∀ i ∈ S k, i ≠ σ k → y i < y (σ k) := by
-    refine eventually_all.2 fun k => ?_
+  -- It suffices to differentiate each entry `k`. The finitely many strict inequalities on the
+  -- window `S k` persist near `x`, where the entry `k` of `maxPool S` is linear.
+  rw [HasFDerivAt, hasFDerivAtFilter_iff_isLittleOTVS, Asymptotics.isLittleOTVS_pi]
+  intro k
+  have hev : ∀ᶠ y in 𝓝 x, (S k).Nonempty → ∀ i ∈ S k, i ≠ σ k → y i < y (σ k) := by
     by_cases hk : (S k).Nonempty
     · refine ((eventually_all_finset (S k)).2 fun i hi => ?_).mono fun y hy _ => hy
       by_cases hi' : i = σ k
@@ -108,10 +108,15 @@ theorem hasFDerivAt_maxPool {x : ι → ℝ} {σ : κ → ι}
       · exact ((continuous_apply i).continuousAt.eventually_lt
           (continuous_apply (σ k)).continuousAt ((hσ k hk).2 i hi hi')).mono fun _ h _ => h
     · exact Eventually.of_forall fun _ h => (hk h).elim
-  have heq : maxPool S =ᶠ[𝓝 x] poolSelection S σ :=
-    hev.mono fun y hy => maxPool_eq_poolSelection S fun k hk => ⟨(hσ k hk).1, fun i hi =>
-      (eq_or_ne i (σ k)).elim (fun h => h ▸ le_rfl) fun hi' => (hy k hk i hi hi').le⟩
-  exact HasFDerivAt.congr_of_eventuallyEq (poolSelection S σ).hasFDerivAt heq
+  have heq : (maxPool S · k) =ᶠ[𝓝 x] (poolSelection S σ · k) := by
+    filter_upwards [hev] with y hy
+    rcases (S k).eq_empty_or_nonempty with hk | hk
+    · simp [hk]
+    simp only [poolSelection_apply, hk, ite_true]
+    exact maxPool_eq_of_forall_le (hσ k hk).1 fun i hi =>
+      (eq_or_ne i (σ k)).elim (fun h => h ▸ le_rfl) fun hi' => (hy hk i hi hi').le
+  exact HasFDerivAtFilter.isLittleOTVS
+    (((ContinuousLinearMap.proj k).comp (poolSelection S σ)).hasFDerivAt.congr_of_eventuallyEq heq)
 
 /-- Any tie-breaking rule gives the derivative of max pooling almost everywhere: if `σ x k` is a
 maximizer of `x` on each nonempty window `S k`, then for Lebesgue-almost every `x` the derivative
@@ -119,22 +124,11 @@ of `maxPool S` at `x` is `poolSelection S (σ x)`. No measurability of `σ` is a
 theorem ae_hasFDerivAt_maxPool [Fintype ι] (σ : (ι → ℝ) → κ → ι)
     (hσ : ∀ x k, (S k).Nonempty → σ x k ∈ S k ∧ ∀ i ∈ S k, x i ≤ x (σ x k)) :
     ∀ᵐ x, HasFDerivAt (maxPool S) (poolSelection S (σ x)) x := by
-  classical
-  -- The entries of almost every `x` are pairwise distinct: for `i ≠ j` the hyperplane
-  -- `{x | x i = x j}` is a proper subspace, hence Lebesgue-null.
-  have hinj : ∀ᵐ x : ι → ℝ, ∀ i j, x i = x j → i = j := by
-    refine ae_all_iff.2 fun i => ae_all_iff.2 fun j => ?_
-    by_cases hij : i = j
-    · exact Eventually.of_forall fun _ _ => hij
-    let f : (ι → ℝ) →ₗ[ℝ] ℝ := LinearMap.proj (R := ℝ) (φ := fun _ : ι => ℝ) i - LinearMap.proj j
-    have hf : LinearMap.ker f ≠ ⊤ := fun h => by
-      have := LinearMap.mem_ker.1 (h ▸ Submodule.mem_top : Pi.single i (1 : ℝ) ∈ LinearMap.ker f)
-      simp [f, Ne.symm hij] at this
-    refine ae_iff.2 (measure_mono_null (fun x hx => ?_) (Measure.addHaar_submodule volume _ hf))
-    simp only [Set.mem_ofPred_eq, not_imp] at hx
-    simp [f, hx.1]
+  -- The entries of almost every `x` are pairwise distinct, and then every maximizer is unique.
+  have hinj : ∀ᵐ x : ι → ℝ, Function.Injective x := by
+    simpa [volume_pi] using Probability.ae_injective_pi fun _ : ι => (volume : Measure ℝ)
   filter_upwards [hinj] with x hx
   exact hasFDerivAt_maxPool S fun k hk => ⟨(hσ x k hk).1, fun i hi hi' =>
-    ((hσ x k hk).2 i hi).lt_of_ne fun h => hi' (hx _ _ h)⟩
+    ((hσ x k hk).2 i hi).lt_of_ne fun h => hi' (hx h)⟩
 
 end TauCeti
