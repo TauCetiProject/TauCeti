@@ -109,6 +109,19 @@ the left-hand side through `CategoryTheory.Functor.comp_map` first. -/
 lemma filtrationDiagram_map {i j : I} (f : i ⟶ j) : F.filtrationDiagram.map f = F.stepMap f :=
   (rfl)
 
+/-- Compute the step map on a filtration given by its diagram of monomorphisms. -/
+@[simp]
+lemma stepMap_mk {X : C} (A : I ⥤ MonoOver X) {i j : I} (f : i ⟶ j) :
+    (FilteredObject.mk X ⟨A⟩).stepMap f = (A.map f).hom.left :=
+  ((FilteredObject.mk X ⟨A⟩).filtrationDiagram_map f).symm.trans (Filtration.diagram_map _ f)
+
+/-- Postcomposing the inclusions with a monomorphism preserves the step maps. -/
+lemma stepMap_map {X Y : C} (G : Filtration X I) (g : X ⟶ Y) [Mono g] {i j : I} (f : i ⟶ j) :
+    (FilteredObject.mk Y ⟨G.toMonoOver ⋙ MonoOver.map g⟩).stepMap f =
+      (FilteredObject.mk X G).stepMap f := by
+  rw [stepMap_mk, Functor.comp_map, ← filtrationDiagram_map]
+  exact (Over.map_map_left (f := g) (g := (G.toMonoOver.map f).hom)).trans (G.diagram_map f).symm
+
 @[simp]
 lemma stepMap_id (i : I) : F.stepMap (𝟙 i) = 𝟙 _ :=
   F.filtrationDiagram.map_id i
@@ -317,10 +330,17 @@ end Complete
 
 end CategoryTheory.FilteredObject
 
-/-- Naturality of a step map written with the original filtration inclusions.
-This form lets `simp` work directly with a filtration before it is bundled. -/
+namespace CategoryTheory.Filtration
+
+variable {C : Type*} [Category* C] {X : C} {n : ℕ} (F : Filtration X (Fin (n + 1)))
+
+/-- The step map between consecutive stages of a finite filtration. -/
+noncomputable abbrev flagStep (i : Fin n) : F.obj i.castSucc ⟶ F.obj i.succ :=
+  (FilteredObject.mk X F).stepMap (homOfLE (Fin.castSucc_le_succ i))
+
 @[reassoc (attr := simp)]
-lemma CategoryTheory.Filtration.stepMap_ι_app {C : Type*} [Category* C] {X : C}
-    {I : Type*} [Category* I] (F : Filtration X I) {i j : I} (f : i ⟶ j) :
-    (FilteredObject.mk X F).stepMap f ≫ F.ι.app j = F.ι.app i := by
-  simpa only [← FilteredObject.filtration_ι_app] using (FilteredObject.mk X F).stepMap_stepι f
+lemma flagStep_ι_app (i : Fin n) : F.flagStep i ≫ F.ι.app i.succ = F.ι.app i.castSucc := by
+  simpa only [← FilteredObject.filtration_ι_app] using
+    (FilteredObject.mk X F).stepMap_stepι (homOfLE (Fin.castSucc_le_succ i))
+
+end CategoryTheory.Filtration

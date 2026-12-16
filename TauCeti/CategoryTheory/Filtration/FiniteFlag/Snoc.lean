@@ -16,6 +16,10 @@ import TauCeti.CategoryTheory.ComposableArrows.Basic
 For a conflation with a filtered first object and an allowed quotient, postcompose the old
 filtration with the inflation and use `ComposableArrows.postcomp` to adjoin the identity
 of the middle object. The final quotient is the third object of the conflation itself.
+
+The source and target of a projection depend on the flag. We pair each projection
+with the inclusion of its source into the ambient object using a binary fan. This
+allows direct equalities of projections even for flags on different objects.
 -/
 
 public section
@@ -27,27 +31,66 @@ open CategoryTheory CategoryTheory.Limits ZeroObject
 variable {C : Type*} [Category* C] [Preadditive C] [HasZeroObject C] [HasBinaryBiproducts C]
   {E : ExactStructure C} {P : ObjectProperty C} {n : ℕ} {X : C}
 
+/-- The inclusion of stage `i + 1` followed by `d`, paired with its quotient map.
+Taking `d = 𝟙 X` records both arrows in the original ambient object. -/
+noncomputable def projection (F : FiniteFlag E P X n) (i : Fin n) {Y : C} (d : X ⟶ Y) :
+    Σ B : C, BinaryFan Y B :=
+  ⟨F.piece i, BinaryFan.mk (F.filtration.ι.app i.succ ≫ d) (F.π i)⟩
+
+lemma projection_def (F : FiniteFlag E P X n) (i : Fin n) {Y : C} (d : X ⟶ Y) :
+    F.projection i d = ⟨F.piece i, BinaryFan.mk (F.filtration.ι.app i.succ ≫ d) (F.π i)⟩ := (rfl)
+
+/-- Read a projection formula as two ordinary morphism equalities, transporting
+the source and target along the object equalities supplied by the formula. -/
+lemma projection_eq_iff (F : FiniteFlag E P X n) (i : Fin n) {A B Y : C}
+    (d : X ⟶ Y) (u : A ⟶ Y) (v : A ⟶ B) :
+    F.projection i d = ⟨B, BinaryFan.mk u v⟩ ↔
+      ∃ (h : F.filtration.obj i.succ = A) (k : F.piece i = B),
+        F.filtration.ι.app i.succ ≫ d = eqToHom h ≫ u ∧
+        F.π i = eqToHom h ≫ v ≫ eqToHom k.symm := by
+  constructor
+  · have aux (r s : Σ D : C, BinaryFan Y D) (e : r = s) :
+        ∃ (h : r.2.pt = s.2.pt) (k : r.1 = s.1), r.2.fst = eqToHom h ≫ s.2.fst ∧
+          r.2.snd = eqToHom h ≫ s.2.snd ≫ eqToHom k.symm := by
+      subst s
+      exact ⟨rfl, rfl, by simp, by simp⟩
+    exact aux (F.projection i d) ⟨B, BinaryFan.mk u v⟩
+  · rintro ⟨rfl, rfl, hu, hv⟩
+    simp [projection_def, hu, hv]
+
+@[simp]
+lemma projection_ofIso {Y Z : C} (F : FiniteFlag E P X n) (e : X ≅ Y) (i : Fin n) (d : Y ⟶ Z) :
+    (F.ofIso e).projection i d = F.projection i (e.hom ≫ d) := by
+  -- The explicit objects in ofIso give precisely the postcomposed inclusions.
+  rw [projection_def, projection_def, ← Category.assoc]
+  rfl
+
 private theorem exists_of_steps
     (A : ComposableArrows (MonoOver X) n) (L : Fin n → C)
+    (R : ∀ {Y : C}, (X ⟶ Y) → Fin n → Σ B : C, BinaryFan Y B)
     (bot : IsZero (A.obj 0).obj.left) (top : IsIso (A.obj (Fin.last n)).arrow)
     (step : ∀ i : Fin n, ∃ (u : A.obj i.castSucc ⟶ A.obj i.succ)
       (p : (A.obj i.succ).obj.left ⟶ L i) (w : u.hom.left ≫ p = 0),
-      E.Conflation (ShortComplex.mk u.hom.left p w) ∧ P (L i)) :
+      E.Conflation (ShortComplex.mk u.hom.left p w) ∧ P (L i) ∧
+        ∀ {Y : C} (d : X ⟶ Y), (⟨_, BinaryFan.mk ((A.obj i.succ).arrow ≫ d) p⟩ :
+          Σ B : C, BinaryFan Y B) = R d i) :
     ∃ F : FiniteFlag E P X n, F.piece = L ∧
+      (∀ {Y : C} (d : X ⟶ Y) i, F.projection i d = R d i) ∧
       F.stages = List.ofFn (fun i : Fin n ↦ Subobject.mk (A.obj i.succ).arrow) := by
   let F : Filtration X (Fin (n + 1)) := ⟨A⟩
-  let D := FilteredObject.mk X F
   have h (i : Fin n) : ∃ (p : F.obj i.succ ⟶ L i)
-      (w : D.stepMap (homOfLE (Fin.castSucc_le_succ i)) ≫ p = 0),
-      E.Conflation (ShortComplex.mk _ _ w) ∧ P (L i) := by
+      (w : F.flagStep i ≫ p = 0),
+      E.Conflation (ShortComplex.mk _ _ w) ∧ P (L i) ∧
+      ∀ {Y : C} (d : X ⟶ Y), (⟨_, BinaryFan.mk (F.ι.app i.succ ≫ d) p⟩ :
+        Σ B : C, BinaryFan Y B) = R d i := by
     obtain ⟨u, p, w, hu⟩ := step i
-    have hmap : D.stepMap (homOfLE (Fin.castSucc_le_succ i)) = u.hom.left := by
-      rw [← D.filtrationDiagram_map]
+    have hmap : F.flagStep i = u.hom.left := by
+      rw [Filtration.flagStep, FilteredObject.stepMap_mk]
       exact congrArg (fun f : A.obj i.castSucc ⟶ A.obj i.succ ↦ f.hom.left) (Subsingleton.elim _ _)
     rw [hmap]
     exact ⟨p, w, hu⟩
-  choose p w hconfl hP using h
-  exact ⟨⟨F, bot, top, L, p, w, hconfl, hP⟩, rfl, stages_def _⟩
+  choose p w hconfl hP hR using h
+  exact ⟨⟨F, bot, top, L, p, w, hconfl, hP⟩, rfl, fun d i ↦ hR i d, stages_def _⟩
 
 section
 
@@ -56,6 +99,9 @@ variable {S : ShortComplex C}
 private theorem exists_snoc (F : FiniteFlag E P S.X₁ n) (hS : E.Conflation S) (h : P S.X₃) :
     letI := (E.isKernelCokernelPair S hS).mono_f
     ∃ G : FiniteFlag E P S.X₂ (n + 1), G.piece = Fin.snoc F.piece S.X₃ ∧
+      (∀ {Y : C} (d : S.X₂ ⟶ Y) i, G.projection i d =
+        Fin.snoc (α := fun _ ↦ Σ B : C, BinaryFan Y B)
+          (fun j ↦ F.projection j (S.f ≫ d)) ⟨_, BinaryFan.mk d S.g⟩ i) ∧
       G.stages = F.stages.map (Subobject.map S.f).obj ++ [⊤] := by
   have := (E.isKernelCokernelPair S hS).mono_f
   let A : ComposableArrows (MonoOver S.X₂) n := F.filtration.toMonoOver ⋙ MonoOver.map S.f
@@ -63,7 +109,6 @@ private theorem exists_snoc (F : FiniteFlag E P S.X₁ n) (hS : E.Conflation S) 
   let B := A.postcomp t
   have hB (i : Fin (n + 1)) : B.obj i.castSucc = A.obj i := A.postcomp_obj_castSucc t i
   have last : B.obj (Fin.last (n + 1)) = ⊤ := A.postcomp_obj_last t
-  let L : Fin (n + 1) → C := Fin.snoc F.piece S.X₃
   have hs : List.ofFn (fun i : Fin (n + 1) ↦ Subobject.mk (B.obj i.succ).arrow) =
       F.stages.map (Subobject.map S.f).obj ++ [⊤] := by
     rw [List.ofFn_succ', List.concat_eq_append, stages_def, List.map_ofFn]
@@ -74,7 +119,9 @@ private theorem exists_snoc (F : FiniteFlag E P S.X₁ n) (hS : E.Conflation S) 
     rw [Fin.succ_castSucc, hB]
     exact (Subobject.map_mk (F.filtration.ι.app i.succ) S.f).symm
   rw [← hs]
-  apply exists_of_steps B L
+  apply exists_of_steps B (Fin.snoc F.piece S.X₃) (fun {Y} d ↦
+    Fin.snoc (α := fun _ ↦ Σ B : C, BinaryFan Y B)
+      (fun j ↦ F.projection j (S.f ≫ d)) ⟨_, BinaryFan.mk d S.g⟩)
   · rw [← Fin.castSucc_zero (n := n + 1), hB]
     exact F.bottom
   · rw [last, MonoOver.top_arrow]
@@ -82,22 +129,28 @@ private theorem exists_snoc (F : FiniteFlag E P S.X₁ n) (hS : E.Conflation S) 
   · intro i
     cases i using Fin.lastCases with
     | last =>
-      rw [Fin.succ_last, hB, last]
-      have hl : L (Fin.last n) = S.X₃ := by simp [L]
-      rw [hl]
+      rw [Fin.succ_last, hB, last, Fin.snoc_last]
       have := F.top
       let e := asIso (F.filtration.ι.app (Fin.last n))
       have w : (e.hom ≫ S.f) ≫ S.g = 0 := by simp
-      exact ⟨t, S.g, w, E.conflation_iso_hom_comp e hS, h⟩
+      refine ⟨t, S.g, w, E.conflation_iso_hom_comp e hS, h, fun d ↦ ?_⟩
+      rw [Fin.snoc_last]
+      exact congrArg (fun a ↦ (⟨_, BinaryFan.mk a S.g⟩ : Σ B : C, BinaryFan _ B))
+        (Category.id_comp d)
     | cast i =>
-      rw [Fin.succ_castSucc, hB, hB]
-      have hl : L i.castSucc = F.piece i := by simp [L]
-      rw [hl]
+      rw [Fin.succ_castSucc, hB, hB, Fin.snoc_castSucc]
       let f := homOfLE (Fin.castSucc_le_succ i)
-      have hf := (FilteredObject.mk S.X₁ F.filtration).filtrationDiagram_map f
+      have hf : F.filtration.flagStep i = (A.map f).hom.left :=
+        (FilteredObject.stepMap_map F.filtration S.f f).symm.trans
+          (FilteredObject.stepMap_mk A f)
       have hw := F.zero i
-      rw [← hf] at hw
-      exact ⟨A.map f, F.π i, hw, E.conflation_mk_of_eq (F.conflation i) hf.symm rfl, F.factor i⟩
+      rw [hf] at hw
+      refine ⟨A.map f, F.π i, hw, E.conflation_mk_of_eq (F.conflation i) hf rfl, F.factor i,
+        fun d ↦ ?_⟩
+      simp only [Fin.snoc_castSucc, projection_def, ← Category.assoc, A, Functor.comp_obj,
+        MonoOver.map_obj_arrow, Filtration.ι_app]
+      -- MonoOver.arrow abbreviates the underlying over-object's hom.
+      rfl
 
 /-- Extend a flag on a subobject by a single prescribed factor. -/
 noncomputable def snoc (F : FiniteFlag E P S.X₁ n) (hS : E.Conflation S) (h : P S.X₃) :
@@ -110,6 +163,15 @@ lemma piece_snoc (F : FiniteFlag E P S.X₁ n) (hS : E.Conflation S) (h : P S.X�
     (F.snoc hS h).piece = Fin.snoc F.piece S.X₃ :=
   (F.exists_snoc hS h).choose_spec.1
 
+/-- The previous projections are unchanged and the new one is exactly `S.g`. -/
+@[simp]
+lemma projection_snoc (F : FiniteFlag E P S.X₁ n) (hS : E.Conflation S) (h : P S.X₃)
+    (i : Fin (n + 1)) {Y : C} (d : S.X₂ ⟶ Y) :
+    (F.snoc hS h).projection i d =
+      Fin.snoc (α := fun _ ↦ Σ B : C, BinaryFan Y B)
+        (fun j ↦ F.projection j (S.f ≫ d)) ⟨_, BinaryFan.mk d S.g⟩ i :=
+  (F.exists_snoc hS h).choose_spec.2.1 d i
+
 @[simp]
 lemma factors_snoc (F : FiniteFlag E P S.X₁ n) (hS : E.Conflation S) (h : P S.X₃) :
     (F.snoc hS h).factors = F.factors ++ [toSkeleton S.X₃] := by
@@ -120,7 +182,7 @@ lemma factors_snoc (F : FiniteFlag E P S.X₁ n) (hS : E.Conflation S) (h : P S.
 lemma stages_snoc (F : FiniteFlag E P S.X₁ n) (hS : E.Conflation S) (h : P S.X₃) :
     letI := (E.isKernelCokernelPair S hS).mono_f
     (F.snoc hS h).stages = F.stages.map (Subobject.map S.f).obj ++ [⊤] :=
-  (F.exists_snoc hS h).choose_spec.2
+  (F.exists_snoc hS h).choose_spec.2.2
 
 end
 
@@ -164,17 +226,18 @@ noncomputable def single (E : ExactStructure C) (hX : P X) : FiniteFlag E P X 1 
   let p (i : Fin 1) : F.obj i.succ ⟶ X := by
     obtain rfl := Subsingleton.elim i 0
     exact 𝟙 X
-  let D := FilteredObject.mk X F
-  have w (i : Fin 1) : D.stepMap (homOfLE (Fin.castSucc_le_succ i)) ≫ p i = 0 := by
+  have hu : F.flagStep 0 = (0 : (0 : C) ⟶ X) :=
+    FilteredObject.stepMap_mk F.toMonoOver (homOfLE (Fin.castSucc_le_succ (0 : Fin 1)))
+  have w (i : Fin 1) : F.flagStep i ≫ p i = 0 := by
     obtain rfl := Subsingleton.elim i 0
-    rw [← D.filtrationDiagram_map]
+    rw [hu]
     exact zero_comp
   refine ⟨F, isZero_zero C, inferInstanceAs (IsIso (𝟙 X)), fun _ ↦ X, p,
     w, ?_, fun _ ↦ hX⟩
   intro i
   obtain rfl := Subsingleton.elim i 0
   exact E.conflation_mk_of_eq (E.conflation_zero_id X)
-    (D.filtrationDiagram_map (homOfLE (Fin.castSucc_le_succ (0 : Fin 1)))) rfl
+    hu.symm rfl
 
 /-- The one-step flag consists of the zero and identity monomorphisms into `X`. -/
 @[simp]

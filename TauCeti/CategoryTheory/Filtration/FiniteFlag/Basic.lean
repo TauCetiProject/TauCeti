@@ -7,13 +7,14 @@ module
 
 public import TauCeti.CategoryTheory.Filtration.Basic
 public import TauCeti.CategoryTheory.Exact.ExactStructure
+import TauCeti.Data.List.OfFn
 
 /-!
 # Finite flags with prescribed factors
 
 A flag of length `n` in `X` is a filtration indexed by `Fin (n + 1)` from zero to `X`.
 We use Mathlib’s `CategoryTheory.Filtration` for the underlying diagram and
-`CategoryTheory.FilteredObject.stepMap` for the successive inclusions.
+`CategoryTheory.Filtration.flagStep` for the successive inclusions.
 For a given exact structure, each inclusion comes with a conflation whose quotient
 satisfies the prescribed object property. Recording the quotients allows us to use
 exact categories without arbitrary cokernels and properties which distinguish
@@ -49,8 +50,7 @@ structure FiniteFlag (E : ExactStructure C) (P : ObjectProperty C) (X : C) (n : 
   /-- The projection onto the successive quotient. -/
   π (i : Fin n) : filtration.obj i.succ ⟶ piece i
   /-- The projection kills the preceding stage. -/
-  zero (i : Fin n) :
-    (FilteredObject.mk X filtration).stepMap (homOfLE (Fin.castSucc_le_succ i)) ≫ π i = 0
+  zero (i : Fin n) : filtration.flagStep i ≫ π i = 0
   /-- The successive inclusions and projections form conflations. -/
   conflation (i : Fin n) : E.Conflation (ShortComplex.mk _ _ (zero i))
   /-- Each successive quotient belongs to the prescribed class. -/
@@ -64,8 +64,7 @@ variable {E : ExactStructure C} {P Q : ObjectProperty C}
 
 /-- Every step is admissible for the chosen exact structure. -/
 lemma isInflation (F : FiniteFlag E P X n) (i : Fin n) :
-    E.IsInflation ((FilteredObject.mk X F.filtration).stepMap
-      (homOfLE (Fin.castSucc_le_succ i))) :=
+    E.IsInflation (F.filtration.flagStep i) :=
   E.isInflation_f (F.conflation i)
 
 /-- The quotient maps are deflations, hence can be pulled back along arbitrary maps. -/
@@ -80,7 +79,7 @@ lemma isInflation_ι (F : FiniteFlag E P X n) (i : Fin (n + 1)) :
     have := F.top
     exact E.inflations.of_isIso _
   | cast i ih =>
-    rw [← F.filtration.stepMap_ι_app (homOfLE (Fin.castSucc_le_succ i))]
+    rw [← F.filtration.flagStep_ι_app i]
     exact E.isInflation_comp _ _ (F.isInflation i) ih
 
 /-- The successive quotients up to isomorphism, listed from bottom to top. -/
@@ -145,9 +144,9 @@ lemma isZero (F : FiniteFlag E P X 0) : IsZero X := by
   exact F.bottom.of_iso (asIso (F.filtration.ι.app (Fin.last 0))).symm
 
 /-- Enlarge the class of allowed factors without changing the filtration.
-Exposed so that the source and target in `π_mono` agree definitionally. -/
+Exposed so that the source and target in `π_ofLE` agree definitionally. -/
 @[expose, implicit_reducible]
-def mono (F : FiniteFlag E P X n) (h : P ≤ Q) : FiniteFlag E Q X n where
+def ofLE (F : FiniteFlag E P X n) (h : P ≤ Q) : FiniteFlag E Q X n where
   filtration := F.filtration
   bottom := F.bottom
   top := F.top
@@ -158,23 +157,23 @@ def mono (F : FiniteFlag E P X n) (h : P ≤ Q) : FiniteFlag E Q X n where
   factor i := h _ (F.factor i)
 
 @[simp]
-lemma filtration_mono (F : FiniteFlag E P X n) (h : P ≤ Q) :
-    (F.mono h).filtration = F.filtration := (rfl)
+lemma filtration_ofLE (F : FiniteFlag E P X n) (h : P ≤ Q) :
+    (F.ofLE h).filtration = F.filtration := (rfl)
 
 @[simp]
-lemma piece_mono (F : FiniteFlag E P X n) (h : P ≤ Q) :
-    (F.mono h).piece = F.piece := (rfl)
+lemma piece_ofLE (F : FiniteFlag E P X n) (h : P ≤ Q) :
+    (F.ofLE h).piece = F.piece := (rfl)
 
 @[simp]
-lemma π_mono (F : FiniteFlag E P X n) (h : P ≤ Q) (i : Fin n) :
-    (F.mono h).π i = F.π i := (rfl)
+lemma π_ofLE (F : FiniteFlag E P X n) (h : P ≤ Q) (i : Fin n) :
+    (F.ofLE h).π i = F.π i := (rfl)
 
 @[simp]
-lemma factors_mono (F : FiniteFlag E P X n) (h : P ≤ Q) :
-    (F.mono h).factors = F.factors := (rfl)
+lemma factors_ofLE (F : FiniteFlag E P X n) (h : P ≤ Q) :
+    (F.ofLE h).factors = F.factors := (rfl)
 
 @[simp]
-lemma stages_mono (F : FiniteFlag E P X n) (h : P ≤ Q) : (F.mono h).stages = F.stages := (rfl)
+lemma stages_ofLE (F : FiniteFlag E P X n) (h : P ≤ Q) : (F.ofLE h).stages = F.stages := (rfl)
 
 /-- Transport a flag along an isomorphism of ambient objects. The filtration stages,
 and hence the chosen cokernels, are unchanged. Exposed so that `π_ofIso` compares
@@ -187,13 +186,8 @@ def ofIso (F : FiniteFlag E P X n) (e : X ≅ Y) : FiniteFlag E P Y n := by
     ⟨{ F.filtration.toMonoOver ⋙ MonoOver.map e.hom with
        obj i := ⟨Over.mk (F.filtration.ι.app i ≫ e.hom),
          inferInstanceAs (Mono (F.filtration.ι.app i ≫ e.hom))⟩ }⟩
-  -- After the diagram rewrite, MonoOver.map leaves the left components of the
-  -- maps unchanged by definition. The top arrow is postcomposed with e.hom.
-  have h (i : Fin n) :
-      (FilteredObject.mk Y G).stepMap (homOfLE (Fin.castSucc_le_succ i)) =
-        (FilteredObject.mk X F.filtration).stepMap (homOfLE (Fin.castSucc_le_succ i)) := by
-    rw [← FilteredObject.filtrationDiagram_map, ← FilteredObject.filtrationDiagram_map]
-    rfl
+  have h (i : Fin n) : G.flagStep i = F.filtration.flagStep i :=
+    FilteredObject.stepMap_map F.filtration e.hom (homOfLE (Fin.castSucc_le_succ i))
   have := F.top
   exact ⟨G, F.bottom, inferInstanceAs (IsIso (F.filtration.ι.app (Fin.last n) ≫ e.hom)),
     F.piece, F.π, fun i ↦ (congrArg (fun f ↦ f ≫ F.π i) (h i)).trans (F.zero i),
@@ -239,14 +233,14 @@ theorem induction_on_factors (F : FiniteFlag E P X n)
     induction i using Fin.induction generalizing Y with
     | zero => simpa using zero (F.bottom.of_iso e.symm)
     | succ i ih =>
-      let u := (FilteredObject.mk X F.filtration).stepMap (homOfLE (Fin.castSucc_le_succ i))
+      let u := F.filtration.flagStep i
       let S := ShortComplex.mk (u ≫ e.hom) (e.inv ≫ F.π i) (by simp [u])
       let a : ShortComplex.mk _ _ (F.zero i) ≅ S :=
         ShortComplex.isoMk (Iso.refl _) e (Iso.refl _) (Category.id_comp _)
           ((e.hom_inv_id_assoc _).trans (Category.comp_id _).symm)
       have hS := E.conflation_of_iso a (F.conflation i)
-      rw [Fin.val_succ, List.take_succ_eq_append_getElem (by simp), getElem_factors]
-      exact step hS (ih _ (Iso.refl _)) (F.factor i)
+      simpa only [factors_def, Fin.val_succ, Fin.val_castSucc, List.take_succ_ofFn] using
+        step hS (ih _ (Iso.refl _)) (F.factor i)
   have := F.top
   simpa only [Fin.val_last, List.take_of_length_le F.length_factors.le] using
     aux (Fin.last n) X (asIso (F.filtration.ι.app (Fin.last n)))

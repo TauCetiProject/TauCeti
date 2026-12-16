@@ -69,20 +69,24 @@ theorem count_take_ofFn {α : Type*} [DecidableEq α] {k : ℕ} (f : Fin k → �
 
 variable {α : Type*} {l m n : ℕ}
 
+/-- The prefix of `List.ofFn f` through position `i` ends in `f i`. -/
+theorem take_succ_ofFn (f : Fin n → α) (i : Fin n) :
+    (ofFn f).take (i.val + 1) = (ofFn f).take i.val ++ [f i] := by
+  simp [take_add_one]
+
 /-- Read position `j` of block `i` in the concatenation of a family of tuples.
 The block lengths may vary and empty blocks contribute no positions. -/
 theorem getElem?_flatten_ofFn {k : Fin n → ℕ} (g : ∀ i, Fin (k i) → α)
     (i : Fin n) (j : Fin (k i)) :
     (ofFn fun p ↦ ofFn (g p)).flatten[(finSigmaFinEquiv (n := k) ⟨i, j⟩).val]? =
       some (g i j) := by
-  let L := ofFn fun p ↦ ofFn (g p)
+  set L := ofFn fun p ↦ ofFn (g p)
   have idx : (finSigmaFinEquiv (n := k) ⟨i, j⟩).val = ((L.map length).take i).sum + j := by
     simp only [L, map_ofFn, Function.comp_def, length_ofFn, ← Fin.ofFn_take_eq_take_ofFn i.isLt.le,
       sum_ofFn, finSigmaFinEquiv_apply, Fin.take]
   have hi : i.val < L.length := by simp [L]
-  rw [idx, ← getElem?_drop, drop_sum_flatten, drop_eq_getElem_cons hi, flatten_cons]
-  rw [getElem?_append_left (by simp [L])]
-  simp [L]
+  simp only [idx, ← getElem?_drop, drop_sum_flatten, drop_eq_getElem_cons hi]
+  simp [L, getElem?_append]
 
 /-- Reversing the list of a tuple reads the tuple in reverse index order. -/
 theorem reverse_ofFn (f : Fin n → α) : (ofFn f).reverse = ofFn (f ∘ Fin.rev) := by
