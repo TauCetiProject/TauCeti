@@ -122,7 +122,7 @@ In an ultrametric ring with multiplicative seminorm, if `‖x + y‖ ≤ 1` and 
   no farther from `1` than `x`.
 * `TauCeti.norm_pow_sub_one_lt_one`: powers of principal units are principal units.
 * `TauCeti.norm_pow_sub_pow_sub_mul_le_sq`: on the closed unit ball the first-order Taylor expansion
-  of a power has a quadratic error bound independent of the exponent;
+  of a power at a commuting point has a quadratic error bound independent of the exponent;
   `TauCeti.norm_mul_pow_sub_pow_sub_mul_le_sq` is the form multiplied by the base point.
 * `TauCeti.norm_prod_sub_prod_le`, `TauCeti.norm_prod_sub_prod_le_mul_prod`, and
   `TauCeti.norm_pow_sub_pow_le_mul_pow`: uniform and weighted perturbation bounds for finite
@@ -795,20 +795,25 @@ theorem norm_zpow_sub_one_le_norm_sub_one {K : Type*} [NormedDivisionRing K]
     ‖a ^ k - 1‖ ≤ ‖a - 1‖ := by
   simpa using norm_zpow_sub_zpow_le_norm_sub ha (norm_one : ‖(1 : K)‖ = 1) k
 
-/-- In an ultrametric commutative ring, the first-order Taylor expansion of `x ^ n` at a point `y`
-of the closed unit ball has error at most `‖x - y‖ ^ 2` on that ball, uniformly in `n`. -/
-theorem norm_pow_sub_pow_sub_mul_le_sq {R : Type*} [SeminormedCommRing R] [IsUltrametricDist R]
-    {x y : R} (hx : ‖x‖ ≤ 1) (hy : ‖y‖ ≤ 1) (n : ℕ) :
+/-- In an ultrametric seminormed ring, the first-order Taylor expansion of `x ^ n` at a point `y`
+commuting with `x` has error at most `‖x - y‖ ^ 2` on the closed unit ball, uniformly in `n`. -/
+theorem norm_pow_sub_pow_sub_mul_le_sq {R : Type*} [SeminormedRing R] [IsUltrametricDist R]
+    {x y : R} (hxy : Commute x y) (hx : ‖x‖ ≤ 1) (hy : ‖y‖ ≤ 1) (n : ℕ) :
     ‖x ^ (n + 1) - y ^ (n + 1) - (n + 1 : ℕ) * y ^ n * (x - y)‖ ≤ ‖x - y‖ ^ 2 := by
   induction n with
   | zero => simp
   | succ n ih =>
+    have hd : y ^ n * (x - y) * y = y ^ (n + 1) * (x - y) := by
+      rw [mul_assoc, (hxy.sub_left (Commute.refl y)).eq, ← mul_assoc, ← pow_succ]
     have hsplit : x ^ (n + 1 + 1) - y ^ (n + 1 + 1) -
           (n + 1 + 1 : ℕ) * y ^ (n + 1) * (x - y) =
         (x ^ (n + 1) - y ^ (n + 1) - (n + 1 : ℕ) * y ^ n * (x - y)) * y +
           (x ^ (n + 1) - y ^ (n + 1)) * (x - y) := by
-      push_cast
-      ring
+      rw [sub_mul _ _ y, mul_assoc ((n + 1 : ℕ) : R) (y ^ n) (x - y),
+        mul_assoc ((n + 1 : ℕ) : R) (y ^ n * (x - y)) y, hd, ← mul_assoc ((n + 1 : ℕ) : R),
+        Nat.cast_succ (n + 1), pow_succ x (n + 1), pow_succ y (n + 1)]
+      simp only [mul_sub, sub_mul, add_mul, one_mul]
+      abel
     rw [hsplit]
     refine (IsUltrametricDist.norm_add_le_max _ _).trans (max_le ?_ ?_)
     · exact (norm_mul_le _ _).trans ((mul_le_of_le_one_right (norm_nonneg _) hy).trans ih)
@@ -816,19 +821,22 @@ theorem norm_pow_sub_pow_sub_mul_le_sq {R : Type*} [SeminormedCommRing R] [IsUlt
       exact (norm_mul_le _ _).trans
         (mul_le_mul_of_nonneg_right (norm_pow_sub_pow_le_norm_sub hx hy _) (norm_nonneg _))
 
-/-- In an ultrametric commutative ring, `y * (x ^ n - y ^ n)` differs from `n * y ^ n * (x - y)` by
-at most `‖x - y‖ ^ 2` on the closed unit ball, uniformly in `n`. This is
+/-- In an ultrametric seminormed ring, `y * (x ^ n - y ^ n)` differs from `n * y ^ n * (x - y)` by
+at most `‖x - y‖ ^ 2` on the closed unit ball, uniformly in `n`, when `x` and `y` commute. This is
 `TauCeti.norm_pow_sub_pow_sub_mul_le_sq` multiplied by `y`, which avoids the exponent `n - 1`. -/
-theorem norm_mul_pow_sub_pow_sub_mul_le_sq {R : Type*} [SeminormedCommRing R]
-    [IsUltrametricDist R] {x y : R} (hx : ‖x‖ ≤ 1) (hy : ‖y‖ ≤ 1) (n : ℕ) :
+theorem norm_mul_pow_sub_pow_sub_mul_le_sq {R : Type*} [SeminormedRing R]
+    [IsUltrametricDist R] {x y : R} (hxy : Commute x y) (hx : ‖x‖ ≤ 1) (hy : ‖y‖ ≤ 1) (n : ℕ) :
     ‖y * (x ^ n - y ^ n) - n * y ^ n * (x - y)‖ ≤ ‖x - y‖ ^ 2 := by
   obtain _ | n := n
   · simp
   have heq : y * (x ^ (n + 1) - y ^ (n + 1)) - (n + 1 : ℕ) * y ^ (n + 1) * (x - y) =
-      y * (x ^ (n + 1) - y ^ (n + 1) - (n + 1 : ℕ) * y ^ n * (x - y)) := by ring
+      y * (x ^ (n + 1) - y ^ (n + 1) - (n + 1 : ℕ) * y ^ n * (x - y)) := by
+    rw [mul_sub y (x ^ (n + 1) - y ^ (n + 1)), ← mul_assoc y, ← mul_assoc y,
+      ← (Nat.cast_commute (n + 1) y).eq, mul_assoc _ y,
+      ← pow_succ']
   rw [heq]
   exact (norm_mul_le _ _).trans ((mul_le_of_le_one_left (norm_nonneg _) hy).trans
-    (norm_pow_sub_pow_sub_mul_le_sq hx hy n))
+    (norm_pow_sub_pow_sub_mul_le_sq hxy hx hy n))
 
 /-- **Monomials in close families of a bounded subring are close.** In an ultrametric seminormed
 commutative ring, let `b` and `y` be families whose members indexed by a finset `s` lie in a

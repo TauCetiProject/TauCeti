@@ -46,7 +46,8 @@ by `‖(1 : K)‖` (`TauCeti.norm_padicIntAlgebraMap_eq_mul_norm_one`) and is bo
 is an isometry (`TauCeti.isometry_padicIntAlgebraMap`; `PadicInt.norm_algebraMap` for the structure
 map of a compatible `ℤ_[p]`-algebra), the norm of a natural number in `K` is its
 `p`-adic norm (`TauCeti.norm_natCast_eq_norm_padic`), so `p` itself has norm `p⁻¹`
-(`TauCeti.norm_natCast_p`) and satisfies `(1 : ℝ) < p` (`TauCeti.one_lt_natCast_p`), any element
+(`TauCeti.norm_natCast_p`) and satisfies `(1 : ℝ) < p` (`TauCeti.one_lt_natCast_p`; the powers
+`p ^ (-m)` tend to zero by `TauCeti.tendsto_inv_natCast_p_pow`), any element
 of `K` is carried into the closed unit ball by some power of `p`
 (`TauCeti.exists_pow_mul_norm_le_one`), and a nonzero integer `n` has norm at least
 `1 / |n|` in `K` (`TauCeti.inv_abs_le_norm_intCast`; for natural numbers in a normed division
@@ -90,6 +91,12 @@ theorem one_lt_natCast_p {p : ℕ} [Fact (Nat.Prime p)] : (1 : ℝ) < p :=
 /-- For a prime `p`, `(0 : ℝ) < (p : ℝ)`. -/
 theorem natCast_p_pos {p : ℕ} [Fact (Nat.Prime p)] : (0 : ℝ) < p :=
   zero_lt_one.trans one_lt_natCast_p
+
+/-- For a prime `p`, the real numbers `p ^ (-m)` tend to zero. -/
+theorem tendsto_inv_natCast_p_pow (p : ℕ) [Fact (Nat.Prime p)] :
+    Filter.Tendsto (fun m : ℕ ↦ ((p : ℝ)⁻¹) ^ m) Filter.atTop (nhds 0) :=
+  tendsto_pow_atTop_nhds_zero_of_lt_one (inv_nonneg.mpr natCast_p_pos.le)
+    (inv_lt_one_of_one_lt₀ one_lt_natCast_p)
 
 /-- The scalar action of `ℤ_[p]` on `ℚ_[p]` is multiplication by the inclusion, so it multiplies
 norms. This also provides the contractive action `IsBoundedSMul ℤ_[p] ℚ_[p]`. -/

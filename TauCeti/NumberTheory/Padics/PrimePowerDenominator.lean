@@ -8,9 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.NumberTheory.Padics.PadicNumbers
 import Mathlib.Analysis.Normed.Algebra.Ultra
-import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Analysis.Normed.Group.Ultra
-import TauCeti.Analysis.Normed.Ring.IteratedPower
 import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.NumberTheory.Padics.Basic
 
@@ -24,8 +22,7 @@ coefficients, uniformly in `z` and `m`. For `d = 1` the region is the complement
 of `1`. These are the estimates behind the approximation of `p`-adic analytic functions by rational
 functions whose coefficients are periodic modulo `p ^ m`.
 
-The file also bounds the variation of `z ↦ z ^ p ^ m` on the closed unit ball, and records that the
-error terms `p ^ (-m)` tend to zero.
+The file also bounds the variation of `z ↦ z ^ p ^ m` on the closed unit ball.
 
 ## Main results
 
@@ -35,20 +32,15 @@ error terms `p ^ (-m)` tend to zero.
 * `TauCeti.norm_pow_prime_pow_sub_pow_prime_pow_le`:
   `‖x ^ p ^ m - y ^ p ^ m‖ ≤ max (‖x - y‖ ^ 2) (p ^ (-m))` for commuting `x` and `y` of norm at most
   one.
-* `TauCeti.tendsto_inv_natCast_p_pow`: `p ^ (-m) → 0`.
 -/
 
 public section
 
-open Filter Finset Topology
+open Finset
 
 namespace TauCeti
 
 variable (p : ℕ) [hp : Fact p.Prime]
-
-/-- The real numbers `p ^ (-m)` tend to zero. -/
-theorem tendsto_inv_natCast_p_pow : Tendsto (fun m : ℕ ↦ ((p : ℝ)⁻¹) ^ m) atTop (𝓝 0) :=
-  tendsto_pow_atTop_nhds_zero_of_lt_one (by positivity) (inv_lt_one_of_one_lt₀ one_lt_natCast_p)
 
 section Denominator
 
@@ -102,15 +94,26 @@ end Denominator
 
 /-- On the closed unit ball of an ultrametric `ℚ_[p]`-algebra, the `p ^ m`-th powers of commuting
 elements `x` and `y` differ by at most the larger of `‖x - y‖ ^ 2` and `p ^ (-m)`. -/
-theorem norm_pow_prime_pow_sub_pow_prime_pow_le {R : Type*} [SeminormedRing R] [NormOneClass R]
+theorem norm_pow_prime_pow_sub_pow_prime_pow_le {R : Type*} [SeminormedRing R]
     [NormedAlgebra ℚ_[p] R] [IsUltrametricDist R] {x y : R} (hxy : Commute x y) (hx : ‖x‖ ≤ 1)
     (hy : ‖y‖ ≤ 1) (m : ℕ) :
     ‖x ^ p ^ m - y ^ p ^ m‖ ≤ max (‖x - y‖ ^ 2) (((p : ℝ)⁻¹) ^ m) := by
-  have hp' : ‖((p ^ m : ℕ) : R)‖ = ((p : ℝ)⁻¹) ^ m := by
-    rw [norm_natCast_eq_norm_padic (p := p), Nat.cast_pow, norm_pow, Padic.norm_p]
   have hsub : ‖x - y‖ ≤ 1 := (IsUltrametricDist.norm_sub_le_max _ _).trans (max_le hx hy)
-  refine (norm_pow_sub_pow_le_max_mul hxy hx hy (p ^ m)).trans ?_
-  rw [max_mul_of_nonneg _ _ (norm_nonneg _), hp', ← sq]
-  exact max_le_max le_rfl (mul_le_of_le_one_right (by positivity) hsub)
+  obtain rfl | hm := eq_or_ne m 0
+  · rw [pow_zero, pow_one, pow_one, pow_zero]
+    exact hsub.trans (le_max_right _ _)
+  have hq : 1 < p ^ m := Nat.one_lt_pow hm hp.out.one_lt
+  obtain ⟨n, hn⟩ : ∃ n, p ^ m = n + 1 + 1 := ⟨p ^ m - 2, by omega⟩
+  -- The first-order term is `p ^ m` times an element of the closed unit ball.
+  have hlin : ‖((n + 1 + 1 : ℕ) : R) * y ^ (n + 1) * (x - y)‖ ≤ ((p : ℝ)⁻¹) ^ m := by
+    rw [← hn, mul_assoc, Nat.cast_pow, ← map_natCast (algebraMap ℚ_[p] R), ← map_pow,
+      ← Algebra.smul_def, norm_smul, norm_pow, Padic.norm_p]
+    refine mul_le_of_le_one_right (by positivity) ((norm_mul_le _ _).trans ?_)
+    exact (mul_le_mul ((norm_pow_le' y n.succ_pos).trans (pow_le_one₀ (norm_nonneg _) hy)) hsub
+      (norm_nonneg _) zero_le_one).trans_eq (one_mul 1)
+  rw [hn, ← sub_add_cancel (x ^ (n + 1 + 1) - y ^ (n + 1 + 1))
+    (((n + 1 + 1 : ℕ) : R) * y ^ (n + 1) * (x - y))]
+  exact (IsUltrametricDist.norm_add_le_max _ _).trans
+    (max_le_max (norm_pow_sub_pow_sub_mul_le_sq hxy hx hy (n + 1)) (hn ▸ hlin))
 
 end TauCeti

@@ -17,6 +17,7 @@ import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Analysis.Normed.Field.Basic
 import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.Analysis.Normed.Ring.Ultra
+import TauCeti.Analysis.SpecificLimits.Normed
 import TauCeti.NumberTheory.Padics.Basic
 import TauCeti.NumberTheory.Padics.PrimePowerDenominator
 import TauCeti.RingTheory.RootsOfUnity.Orthogonality
@@ -243,19 +244,17 @@ private theorem norm_periodApprox_sub_le (k : ℤ) {z : K} {d : ℕ} (hz : 1 ≤
   exact norm_sum_div_one_sub_pow_mul_prime_pow_le p hz n (by positivity) fun b _ ↦
     norm_coeffAux_sub_le p k (Nat.mod_modEq b (p ^ m)).symm
 
-/-- The approximants are bounded by `1` off the residue disc of `1`. -/
-theorem norm_modPolylogApprox_le_one (k : ℤ) (m : ℕ) {z : K} (hz : 1 ≤ ‖z - 1‖) :
-    ‖modPolylogApprox p k m z‖ ≤ 1 := by
-  have h := norm_sum_div_one_sub_pow_mul_prime_pow_le p (d := 1) (by simpa using hz) m zero_le_one
-    fun b _ ↦ norm_coeffAux_le_one (K := K) p k b
-  simpa only [modPolylogApprox_eq_periodApprox, periodApprox, one_mul] using h
-
 /-- Two approximants agree to the precision of the lower level, uniformly off the residue disc
 of `1`. -/
 theorem norm_modPolylogApprox_sub_le (k : ℤ) {z : K} (hz : 1 ≤ ‖z - 1‖) {m n : ℕ} (hmn : m ≤ n) :
     ‖modPolylogApprox p k n z - modPolylogApprox p k m z‖ ≤ ((p : ℝ)⁻¹) ^ m := by
   simpa only [modPolylogApprox_eq_periodApprox, one_mul] using
     norm_periodApprox_sub_le p k (d := 1) (by simpa using hz) hmn
+
+/-- The approximants are bounded by `1` off the residue disc of `1`. -/
+theorem norm_modPolylogApprox_le_one (k : ℤ) (m : ℕ) {z : K} (hz : 1 ≤ ‖z - 1‖) :
+    ‖modPolylogApprox p k m z‖ ≤ 1 := by
+  simpa using norm_modPolylogApprox_sub_le p k hz (Nat.zero_le m)
 
 /-- The symmetry `z ↦ z⁻¹` of the approximants off the residue disc of `1`, to the precision of
 their level. -/
@@ -380,10 +379,8 @@ theorem hasSum_modPolylogLimit (k : ℤ) {z : K} (hz : ‖z‖ < 1) :
     HasSum (fun b : ℕ ↦ if p ∣ b then 0 else (b : K) ^ (-k) * z ^ b) (modPolylogLimit p k z) := by
   have : IsUltrametricDist K := .of_normedAlgebra ℚ_[p]
   have hsum : Summable fun b : ℕ ↦ if p ∣ b then 0 else (b : K) ^ (-k) * z ^ b := by
-    refine (summable_geometric_of_lt_one (norm_nonneg _) hz).of_norm_bounded fun b ↦ ?_
-    have h := mul_le_of_le_one_left (pow_nonneg (norm_nonneg z) b)
-      (norm_coeffAux_le_one (K := K) p k b)
-    simpa only [coeffAux, ← norm_pow, ← norm_mul, ite_mul, zero_mul] using h
+    simpa only [coeffAux, ite_mul, zero_mul] using
+      summable_mul_pow_of_norm_le (norm_coeffAux_le_one (K := K) p k) hz
   have hlevel : Tendsto (fun m : ℕ ↦ p ^ m) atTop atTop :=
     tendsto_pow_atTop_atTop_of_one_lt hp.out.one_lt
   have h := (hsum.hasSum.tendsto_sum_nat.comp hlevel).div
@@ -499,11 +496,12 @@ private theorem norm_mul_sum_sub_sum_sub_le [IsUltrametricDist K] (k : ℤ) (N :
     ring
   rw [heq, norm_mul]
   exact (mul_le_of_le_one_left (norm_nonneg _) (norm_coeffAux_le_one p _ b)).trans
-    (norm_mul_pow_sub_pow_sub_mul_le_sq hw hz b)
+    (norm_mul_pow_sub_pow_sub_mul_le_sq (.all w z) hw hz b)
 
 /-- The scaled first-order remainder
 `z * (f_{k+1,m}(w) - f_{k+1,m}(z)) - f_{k,m}(z) * (w - z)` of the approximants is bounded by the
-larger of `‖w - z‖ ^ 2` and `p ^ (-m)` on the closed unit ball. -/
+larger of `‖w - z‖ ^ 2` and `p ^ (-m)` when `w` and `z` both lie in the closed unit ball outside the
+residue disc of `1`. -/
 private theorem norm_mul_modPolylogApprox_sub_sub_le (k : ℤ) (m : ℕ) {w z : K} (hw : ‖w‖ ≤ 1)
     (hz : ‖z‖ ≤ 1) (hw₁ : 1 ≤ ‖w - 1‖) (hz₁ : 1 ≤ ‖z - 1‖) :
     ‖z * (modPolylogApprox p (k + 1) m w - modPolylogApprox p (k + 1) m z) -
