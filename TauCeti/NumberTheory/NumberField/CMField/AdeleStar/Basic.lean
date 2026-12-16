@@ -96,8 +96,8 @@ infinite adeles only needs `E` to be an algebraic CM field.
   complex conjugation.
 * `TauCeti.CMType.completionEmbedding_star_apply`,
   `TauCeti.CMType.infiniteAdeleToComplex_algebraMap`, `TauCeti.CMType.infiniteAdeleToComplex_star`,
-  `TauCeti.CMType.infiniteAdeleHomeomorphPi`: read in `ℂ` through the embedding `Φ_w` of a CM type
-  `Φ` above `w`
+  `TauCeti.CMType.infiniteAdeleHomeomorphPi`, `TauCeti.CMType.ext_map_infiniteAdeleToComplex`: read
+  in `ℂ` through the embedding `Φ_w` of a CM type `Φ` above `w`
   (`TauCeti.CMType.infiniteAdeleToComplex`), conjugation of infinite adeles and matrices over them
   is complex conjugation, and these components identify `E_∞ ≃ₜ ∏_w ℂ`.
 * `NumberField.InfiniteAdeleRing.norm_apply_le_one_of_star_dotProduct_self_eq_one`: the entries
@@ -781,5 +781,16 @@ theorem completionEmbedding_infiniteAdeleHomeomorphPi_symm_apply (x : InfinitePl
     Φ.completionEmbedding w (Φ.infiniteAdeleHomeomorphPi.symm x w) = x w := by
   rw [← infiniteAdeleToComplex_apply, ← infiniteAdeleHomeomorphPi_apply]
   exact congr_fun (Φ.infiniteAdeleHomeomorphPi.apply_symm_apply x) w
+
+omit [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMField E] in
+/-- Matrices over `E_∞` are equal when their images in `ℂ` through `Φ_w` agree at every infinite
+place `w`. -/
+theorem ext_map_infiniteAdeleToComplex {m n : Type*}
+    {M N : Matrix m n (InfiniteAdeleRing E)}
+    (h : ∀ w, M.map (Φ.infiniteAdeleToComplex w) = N.map (Φ.infiniteAdeleToComplex w)) :
+    M = N :=
+  Matrix.ext_map_infiniteAdele_of_injective (fun w ↦ Φ.infiniteAdeleToComplex w)
+    (fun _ _ hab ↦ Φ.infiniteAdeleHomeomorphPi.injective <| funext fun w ↦ by
+      simpa only [infiniteAdeleHomeomorphPi_apply] using congr_fun hab w) h
 
 end TauCeti.CMType

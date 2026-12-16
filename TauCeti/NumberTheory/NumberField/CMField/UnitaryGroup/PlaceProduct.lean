@@ -115,24 +115,15 @@ private theorem continuous_projAlong {ψ : InfiniteAdeleRing E →+* ℂ}
   (unitaryGroupOf.isClosedEmbedding_val (isUnit_diagonal_intCast_units s)).continuous_iff.2 <| by
     simpa only [Function.comp_def, coe_projAlong] using unitaryGroupOf.continuous_val.matrix_map hc
 
-omit [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMField E] in
-/-- Matrices over `E_∞` are equal when their images under a family of place maps agreeing with a
-homeomorphism `e : E_∞ ≃ₜ ∏_w ℂ` agree at every infinite place. -/
-private theorem ext_map_along {m n : Type*} (ψ : InfinitePlace E → InfiniteAdeleRing E →+* ℂ)
-    (e : InfiniteAdeleRing E ≃ₜ (InfinitePlace E → ℂ)) (he : ∀ w a, ψ w a = e a w)
-    {M N : Matrix m n (InfiniteAdeleRing E)} (h : ∀ w, M.map (ψ w) = N.map (ψ w)) : M = N :=
-  Matrix.ext fun i j ↦ e.injective <| funext fun w ↦ by
-    rw [← he, ← he]
-    simpa only [Matrix.map_apply] using congr_fun₂ (h w) i j
-
 /-- Elements of `G_∞(s)` with the same components under `projAlong` at every place are equal. -/
 private theorem ext_projAlong (ψ : InfinitePlace E → InfiniteAdeleRing E →+* ℂ)
     (hψ : ∀ w a, ψ w (star a) = star (ψ w a))
     (e : InfiniteAdeleRing E ≃ₜ (InfinitePlace E → ℂ)) (he : ∀ w a, ψ w a = e a w)
     {g h : infiniteAdelicUnitaryGroup E s}
     (hgh : ∀ w, projAlong s (ψ w) (hψ w) g = projAlong s (ψ w) (hψ w) h) : g = h :=
-  unitaryGroupOf.ext <| ext_map_along ψ e he fun w ↦ by
-    rw [← coe_projAlong (ψ w) (hψ w), ← coe_projAlong (ψ w) (hψ w), hgh]
+  unitaryGroupOf.ext <| Matrix.ext_map_infiniteAdele_of_injective (fun w ↦ ψ w)
+    (fun _ _ hab ↦ e.injective <| funext fun w ↦ by simpa only [← he] using congr_fun hab w)
+    fun w ↦ by rw [← coe_projAlong (ψ w) (hψ w), ← coe_projAlong (ψ w) (hψ w), hgh]
 
 variable (s) in
 /-- The element of `G_∞(s)` with prescribed components read through `e : E_∞ ≃ₜ ∏_w ℂ`. -/
@@ -143,16 +134,18 @@ private def ofPlacesAlong (ψ : InfinitePlace E → InfiniteAdeleRing E →+* �
     infiniteAdelicUnitaryGroup E s :=
   unitaryGroupOf.ofMatrix (isUnit_diagonal_intCast_units s)
     (Matrix.of fun i j ↦ e.symm fun w ↦ ((p w : GL ι ℂ) : Matrix ι ι ℂ) i j)
-    (ext_map_along ψ e he fun w ↦ by
-      have hmap : (Matrix.of fun i j ↦ e.symm fun v ↦
-          ((p v : GL ι ℂ) : Matrix ι ι ℂ) i j).map (ψ w) =
-          ((p w : GL ι ℂ) : Matrix ι ι ℂ) := by
-        ext i j
-        simp [he]
-      rw [Matrix.map_mul, Matrix.map_mul, Matrix.star_eq_conjTranspose,
-        Matrix.conjTranspose_map _ (hψ w), ← Matrix.star_eq_conjTranspose, hmap,
-        diagonal_map (map_zero _)]
-      simpa only [map_intCast] using mem_unitaryGroupOf_iff.1 (p w).property)
+    (Matrix.ext_map_infiniteAdele_of_injective (fun w ↦ ψ w)
+      (fun _ _ hab ↦ e.injective <| funext fun w ↦ by simpa only [← he] using congr_fun hab w)
+      fun w ↦ by
+        have hmap : (Matrix.of fun i j ↦ e.symm fun v ↦
+            ((p v : GL ι ℂ) : Matrix ι ι ℂ) i j).map (ψ w) =
+            ((p w : GL ι ℂ) : Matrix ι ι ℂ) := by
+          ext i j
+          simp [he]
+        rw [Matrix.map_mul, Matrix.map_mul, Matrix.star_eq_conjTranspose,
+          Matrix.conjTranspose_map _ (hψ w), ← Matrix.star_eq_conjTranspose, hmap,
+          diagonal_map (map_zero _)]
+        simpa only [map_intCast] using mem_unitaryGroupOf_iff.1 (p w).property)
 
 /-- The matrix of `ofPlacesAlong` is built entrywise via `e.symm`. -/
 private theorem coe_ofPlacesAlong (ψ : InfinitePlace E → InfiniteAdeleRing E →+* ℂ)
@@ -336,8 +329,8 @@ private theorem infiniteAdeleToComplex_eq_homeomorphPi (w : InfinitePlace E)
 /-- Elements of `G_∞(s)` with the same `Φ`-components at every infinite place are equal. -/
 theorem ext_unitaryAt {s : ι → ℤˣ} {g h : infiniteAdelicUnitaryGroup E s}
     (hgh : ∀ w, Φ.unitaryAt w s g = Φ.unitaryAt w s h) : g = h :=
-  infiniteAdelicUnitaryGroup.ext_projAlong _ Φ.infiniteAdeleToComplex_star
-    Φ.infiniteAdeleHomeomorphPi Φ.infiniteAdeleToComplex_eq_homeomorphPi hgh
+  unitaryGroupOf.ext <| Φ.ext_map_infiniteAdeleToComplex fun w ↦ by
+    rw [← Φ.coe_unitaryAt w s, ← Φ.coe_unitaryAt w s, hgh]
 
 /-- The element of `G_∞(s)` with prescribed components `p w ∈ U(diag s)(ℂ)` at the infinite places
 `w`, read through the CM type `Φ`. -/

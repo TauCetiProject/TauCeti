@@ -32,8 +32,9 @@ adele with component `a` at every infinite place (`TauCeti.infiniteAdeleOfReal`)
 
 * `TauCeti.infiniteAdeleToComplex_comp_algebraMap`: on `K`, the map at `w` is `w.embedding`, with
   the pointwise form `NumberField.InfiniteAdeleRing.extensionEmbedding_algebraMap_apply`.
-* `Matrix.ext_map_infiniteAdeleToComplex`: matrices over `K_∞` are determined by their images in
-  `ℂ` at the infinite places.
+* `Matrix.ext_map_infiniteAdele_of_injective` and `Matrix.ext_map_infiniteAdeleToComplex`: matrices
+  over `K_∞` are determined by their images in `ℂ` under a jointly injective family of place maps,
+  and in particular at the infinite places.
 * `Matrix.map_infiniteAdeleToComplex_of_infiniteAdeleHomeomorphPi_symm`: the matrix over `K_∞`
   with prescribed complex matrices at the infinite places has those images.
 -/
@@ -77,15 +78,24 @@ theorem infiniteAdeleToComplex_comp_algebraMap (w : InfinitePlace K) :
   rw [RingHom.comp_apply, infiniteAdeleToComplex_apply, InfiniteAdeleRing.algebraMap_apply,
     InfinitePlace.Completion.extensionEmbedding_coe, WithAbs.equiv_apply, WithAbs.ofAbs_toAbs]
 
+/-- Matrices over the infinite adeles are equal when their images under a jointly injective family
+of place maps `ψ : InfinitePlace K → K_∞ → ℂ` agree at every infinite place. -/
+theorem _root_.Matrix.ext_map_infiniteAdele_of_injective {m n : Type*}
+    (ψ : InfinitePlace K → InfiniteAdeleRing K → ℂ)
+    (hψ : Function.Injective fun a w ↦ ψ w a)
+    {M N : Matrix m n (InfiniteAdeleRing K)} (h : ∀ w, M.map (ψ w) = N.map (ψ w)) : M = N :=
+  Matrix.ext fun i j ↦ hψ <| funext fun w ↦ by
+    simpa only [map_apply] using congr_fun₂ (h w) i j
+
 /-- Matrices over the infinite adeles are equal when their images in `ℂ` at every infinite place
 are. -/
 theorem _root_.Matrix.ext_map_infiniteAdeleToComplex {m n : Type*}
     {M N : Matrix m n (InfiniteAdeleRing K)}
     (h : ∀ w, M.map (infiniteAdeleToComplex K w) = N.map (infiniteAdeleToComplex K w)) :
     M = N :=
-  Matrix.ext fun i j ↦ funext fun w ↦
-    (InfinitePlace.Completion.isometry_extensionEmbedding w).injective <| by
-      simpa only [map_apply, infiniteAdeleToComplex_apply] using congr_fun₂ (h w) i j
+  Matrix.ext_map_infiniteAdele_of_injective (fun w ↦ infiniteAdeleToComplex K w)
+    (fun _ _ hab ↦ funext fun w ↦
+      (InfinitePlace.Completion.isometry_extensionEmbedding w).injective (congr_fun hab w)) h
 
 end ToComplex
 
