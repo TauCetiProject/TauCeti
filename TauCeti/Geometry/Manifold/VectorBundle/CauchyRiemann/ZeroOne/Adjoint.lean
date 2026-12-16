@@ -10,13 +10,15 @@ public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.Hom
 public import TauCeti.Analysis.Complex.OperatorNorm
 public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.ZeroOne.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
+import TauCeti.Geometry.Manifold.ContMDiff.Atlas
+import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Smooth
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
 import TauCeti.Topology.VectorBundle.Section
 import TauCeti.Topology.VectorBundle.Hom
 import TauCeti.Topology.VectorBundle.Trivialization
+import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
 
 /-!
 # The formal adjoint of a real Cauchy–Riemann operator in a chart
@@ -42,9 +44,12 @@ tangent vector read as `1`) and `Kᵢ` is the zeroth-order term
 trivialization of one-forms is defined (`TauCeti.FiniteBundleAtlas.contDiffOn_chartConformalFactor`,
 `TauCeti.FiniteBundleAtlas.contDiffOn_chartZeroOneZeroOrder`), a neighbourhood of the closure of
 the chart image, and `λᵢ` is positive there. This is the chart form McDuff–Salamon use to put `D*`
-in the form of a Cauchy–Riemann operator of `∂`-type. More generally, `Kᵢ` is `C^n` if `D` and the
-fibre metric are `C^n`. The factor `λᵢ` is positive for any tangent metric on a real `C¹` surface
-modeled on `ℂ` and is `C^n` for a `C^n` metric on a real `C^(n+1)` surface.
+in the form of a Cauchy–Riemann operator of `∂`-type.
+
+More generally, for a `C^n` fibre metric, `Kᵢ` is `C^n` over any open set where `D` is `C^n`.
+The frame construction only needs a real `C¹` surface modeled on `ℂ` and a real vector bundle
+with complex model fibre. The factor `λᵢ` is positive for any tangent metric on such a surface
+and is `C^n` for a `C^n` metric on a real `C^(n+1)` surface.
 
 The proof writes `η` near the point as `∑ₖ rₖ eₖ` in the chart frame (`rₖ` the coordinates of `r`)
 and applies the Leibniz rule `D* (f e) = f D* e - e (grad f)`
@@ -189,16 +194,12 @@ theorem contDiffOn_chartConformalFactor {n : ℕ∞ω} [IsManifold 𝓘(ℝ, ℂ
   have : ContMDiffVectorBundle n ℂ (TangentSpace 𝓘(ℝ, ℂ) : M → Type _) 𝓘(ℝ, ℂ) :=
     TangentBundle.contMDiffVectorBundle
   set e := trivializationAt ℂ (TangentSpace 𝓘(ℝ, ℂ) : M → Type _) (A.center i)
-  have hφ : ContMDiffOn 𝓘(ℝ, ℂ) 𝓘(ℝ) n (fun x ↦ ⟪e.symm x (1 : ℂ), e.symm x (1 : ℂ)⟫)
-      e.baseSet := fun x hx ↦
-    have hs := (e.contMDiffOn_section_symm (n := n) subset_rfl
-      (u := fun _ ↦ (1 : ℂ)) contMDiffOn_const).contMDiffAt (e.open_baseSet.mem_nhds hx)
-    (hs.inner_bundle hs).contMDiffWithinAt
+  have hs := e.contMDiffOn_section_symmL (IB := 𝓘(ℝ, ℂ)) (n := n) subset_rfl
+    (contMDiffOn_const (c := (1 : ℂ)))
   rw [← contMDiffOn_iff_contDiffOn]
-  refine (hφ.comp contMDiffOn_chart_symm fun z hz ↦ A.symm_mem_tangent_baseSet i hz).congr
-    fun z hz ↦ ?_
-  simp only [chartConformalFactor_def, Function.comp_apply, real_inner_self_eq_norm_sq]
-  rw [Trivialization.symmL_apply _ (A.symm_mem_tangent_baseSet i hz)]
+  refine ((hs.inner_bundle hs).comp contMDiffOn_chart_symm
+    fun z hz ↦ A.symm_mem_tangent_baseSet i hz).congr fun z _ ↦ ?_
+  rw [chartConformalFactor_def, Function.comp_apply, real_inner_self_eq_norm_sq]
 
 variable [IsManifold 𝓘(ℂ) ∞ M]
 
@@ -240,59 +241,29 @@ theorem inner_eq_chartConformalFactor_mul {z : ℂ} (hz : z ∈ (A.chart i).targ
 
 end ConformalFactor
 
-variable [IsManifold 𝓘(ℂ) ∞ M]
-
-/-! ### Reading antilinear forms at one -/
-
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace ℂ F]
   [IsScalarTower ℝ ℂ F]
   {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, AddCommGroup (V x)]
-  [∀ x, Module ℝ (V x)] [∀ x, Module ℂ (V x)] [∀ x, IsScalarTower ℝ ℂ (V x)]
-  [∀ x, TopologicalSpace (V x)] [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
-  [FiberBundle F V] [VectorBundle ℂ F V]
+  [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)] [∀ x, IsTopologicalAddGroup (V x)]
+  [∀ x, ContinuousSMul ℝ (V x)] [FiberBundle F V]
+  (A : FiniteBundleAtlas ℂ M F V) (i : Fin A.n)
 
-local instance instVectorBundleRealZeroOneAdjoint : VectorBundle ℝ F V :=
-  VectorBundle.restrictScalars ℝ ℂ F V
+/-! ### The chart frame on a real surface
 
-variable (A : FiniteBundleAtlas ℂ M F V) (i : Fin A.n)
+The coordinate construction only uses complex scalars on the model fibre. The transition
+functions of the bundle can be real linear. -/
 
-/-- At the points read from the base set of the trivialization of one-forms, a `(0,1)`-form reads
-as the antilinear map with its value at `1`. -/
-theorem coord_tangentHom_eq_antilinearOfOneL {θ : Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x}
-    {y : ℂ} (hy : (A.chart i).symm y ∈ (A.tangentHom.triv i).baseSet)
-    (hθ : (ofComplexManifold ℂ M).IsZeroOneForm (θ ((A.chart i).symm y))) :
-    A.tangentHom.coord i θ y = antilinearOfOneL F (A.tangentHom.coord i θ y 1) := by
-  have hy' := A.mem_tangentHom_triv_baseSet_iff.1 hy
-  have hc := A.coord_tangentHom i θ y
-  refine (ContinuousLinearMap.antilinearOfOneL_apply_eq_of_antilinear _ fun v ↦ ?_).symm
-  rw [hc]
-  exact (isZeroOneForm_iff_inCoordinates (x₀ := A.center i) (y₀ := A.center i)
-    (inTangentCoordinates_ofComplexManifold hy'.1) hy'.2).1 hθ v
+section ChartFrame
 
-/-- Over the base set of the trivialization of one-forms, a `(0,1)`-form vanishes at `x` exactly
-when its reading at `1` vanishes at the chart point. -/
-theorem coord_tangentHom_apply_one_eq_zero_iff
-    {θ : Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x} {x : M}
-    (hθ : (ofComplexManifold ℂ M).IsZeroOneForm (θ x)) (hx : x ∈ (A.tangentHom.triv i).baseSet) :
-    A.tangentHom.coord i θ (A.chart i x) 1 = 0 ↔ θ x = 0 := by
-  have hs := (A.mem_tangentHom_triv_baseSet_iff.1 hx).1
-  have hxx := (A.chart i).left_inv hs
-  constructor
-  · intro h
-    have hcoord := A.coord_tangentHom_eq_antilinearOfOneL i (hxx.symm ▸ hx) (hxx.symm ▸ hθ)
-    rw [h, map_zero] at hcoord
-    rw [← A.tangentHom.symmL_coord_chart (i := i) hs hx θ, chart_tangentHom, hcoord, map_zero]
-  · intro h
-    rw [A.tangentHom.coord_eq_continuousLinearMapAt (i := i) (hxx.symm ▸ hx) θ,
-      chart_tangentHom, hxx, h, map_zero, zero_apply]
+variable [VectorBundle ℝ F V] [FiniteDimensional ℝ F]
 
-/-! ### The real chart frame and the zeroth-order coefficient -/
+section RealSurface
 
-variable [FiniteDimensional ℝ F]
+variable [IsManifold 𝓘(ℝ, ℂ) 1 M]
 
-/-- **The chart frame of `(0,1)`-forms.** The one-form whose reading in the trivialization of
-one-forms of chart `i` is the antilinear map `w ↦ conj w • bₖ` with value the `k`th vector of the
-basis `Module.finBasis ℝ F` at `1`, and which vanishes off the base set of that trivialization. -/
+/-- **The chart frame from antilinear maps on the model plane.** The reading in the
+trivialization of one-forms of chart `i` is the antilinear map `w ↦ conj w • bₖ`, where `bₖ` is
+the `k`th vector of `Module.finBasis ℝ F`. The frame vanishes off the base set. -/
 def zeroOneFrame (k : Fin (finrank ℝ F)) : Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x :=
   fun x ↦ (A.tangentHom.triv i).symmL ℝ x (antilinearOfOneL F (finBasis ℝ F k))
 
@@ -308,42 +279,14 @@ theorem zeroOneFrame_def (k : Fin (finrank ℝ F)) (x : M) :
     rwa [A.mem_tangentHom_triv_baseSet_iff, not_and]
   rw [zeroOneFrame_def, Trivialization.symmL_apply_of_notMem _ h]
 
-/-- The chart frame of `(0,1)`-forms reads as the antilinear map with value `bₖ` at `1` at the
-points read from the base set of the trivialization of one-forms. -/
+/-- On the base set of the trivialization of one-forms, the chart frame reads as the
+antilinear map with value `bₖ` at `1`. -/
 @[simp] theorem coord_zeroOneFrame (k : Fin (finrank ℝ F)) {y : ℂ}
     (hy : (A.chart i).symm y ∈ (A.chart i).source ∧ (A.chart i).symm y ∈ (A.triv i).baseSet) :
     A.tangentHom.coord i (A.zeroOneFrame i k) y = antilinearOfOneL F (finBasis ℝ F k) :=
   A.tangentHom.coord_symmL (i := i) (A.mem_tangentHom_triv_baseSet_iff.2 hy) _
 
-/-- For a `C^n` real bundle, the chart frame of `(0,1)`-forms is `C^n` on the base set of the
-trivialization of one-forms. -/
-theorem contMDiffOn_zeroOneFrame {n : ℕ∞ω} [ENat.LEInfty n]
-    [ContMDiffVectorBundle n F V 𝓘(ℝ, ℂ)] (k : Fin (finrank ℝ F)) :
-    ContMDiffOn 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ →L[ℝ] F)) n
-      (fun x ↦ TotalSpace.mk' (ℂ →L[ℝ] F) (E := fun y ↦ TangentSpace 𝓘(ℝ, ℂ) y →L[ℝ] V y) x
-        (A.zeroOneFrame i k x)) (A.tangentHom.triv i).baseSet := by
-  have : IsManifold 𝓘(ℝ, ℂ) ∞ M := IsManifold.restrictScalars ℝ ‹_›
-  simpa only [zeroOneFrame_def] using
-    (A.tangentHom.triv i).contMDiffOn_section_symmL subset_rfl
-      (contMDiffOn_const (c := antilinearOfOneL F (finBasis ℝ F k)))
-
-/-- The chart frame of `(0,1)`-forms consists of `(0,1)`-forms. -/
-@[simp] theorem isZeroOneForm_zeroOneFrame (k : Fin (finrank ℝ F)) (x : M) :
-    (ofComplexManifold ℂ M).IsZeroOneForm (A.zeroOneFrame i k x) := by
-  by_cases hx : x ∈ (A.chart i).source ∧ x ∈ (A.triv i).baseSet
-  case neg =>
-    rw [A.zeroOneFrame_of_notMem i k (not_and.1 hx)]
-    exact isZeroOneForm_iff.2 fun v ↦ by simp
-  have hxy : (A.chart i).symm (A.chart i x) = x := (A.chart i).left_inv hx.1
-  have hc := A.coord_tangentHom i (A.zeroOneFrame i k) (A.chart i x)
-  rw [hxy, coord_zeroOneFrame A i k (hxy.symm ▸ hx)] at hc
-  refine (isZeroOneForm_iff_inCoordinates (x₀ := A.center i) (y₀ := A.center i)
-    (inTangentCoordinates_ofComplexManifold hx.1) hx.2).2 fun v ↦ ?_
-  rw [← hc]
-  exact ContinuousLinearMap.antilinearOfOneL_apply_I_smul _ v
-
-/-- The chart frame of `(0,1)`-forms does not vanish on the base set of the trivialization of
-one-forms. -/
+/-- The frame forms do not vanish on the base set of the trivialization of one-forms. -/
 @[simp] theorem zeroOneFrame_ne_zero (k : Fin (finrank ℝ F)) {x : M}
     (hx : x ∈ (A.chart i).source ∧ x ∈ (A.triv i).baseSet) : A.zeroOneFrame i k x ≠ 0 := by
   have hb := A.mem_tangentHom_triv_baseSet_iff.2 hx
@@ -352,76 +295,41 @@ one-forms. -/
   exact (map_ne_zero_iff _ ContinuousLinearMap.antilinearOfOneL_injective).2
     ((finBasis ℝ F).ne_zero k)
 
-/-- **A chart frame form spans the `(0,1)`-forms of a line bundle.** If `V` has complex rank one,
-any single chart frame form `zeroOneFrame A i k` is a local frame, on the base set of the
-trivialization of one-forms, of the bundle of `(0,1)`-forms with values in `V`. -/
-theorem isSubbundleFrameOn_zeroOneFrame [∀ x, ContinuousSMul ℂ (V x)]
-    (hF : finrank ℂ F = 1) {ι : Type*} [Unique ι]
-    (k : Fin (finrank ℝ F)) :
-    IsSubbundleFrameOn (ℂ →L[ℝ] F) ((ofComplexManifold ℂ M).zeroOneFormSubmodule (V := V))
-      (fun _ : ι ↦ A.zeroOneFrame i k) (A.tangentHom.triv i).baseSet where
-  continuousOn _ :=
-    (A.tangentHom.triv i).continuousOn_mk_symmL (𝕜 := ℝ)
-      (antilinearOfOneL F (finBasis ℝ F k))
-  linearIndependent hx :=
-    linearIndependent_unique_iff.2 (A.zeroOneFrame_ne_zero i k
-      (A.mem_tangentHom_triv_baseSet_iff.1 hx))
-  span_eq {x} hx := by
-    have : FiniteDimensional ℂ F := Module.finite_of_finrank_eq_succ (n := 0) hF
-    have hmem : A.zeroOneFrame i k x ∈ (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := V) x :=
-      ((ofComplexManifold ℂ M).mem_zeroOneFormSubmodule_iff x _).2
-        (A.isZeroOneForm_zeroOneFrame i k x)
-    let v : (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := V) x := ⟨_, hmem⟩
-    have hv : v ≠ 0 := fun h ↦ A.zeroOneFrame_ne_zero i k
-      (A.mem_tangentHom_triv_baseSet_iff.1 hx) (congrArg Subtype.val h)
-    -- The fibre has complex dimension one, so the nonzero vector `v` spans it.
-    have htop : Submodule.span ℂ {v} = ⊤ := (finrank_eq_one_iff_of_ne_zero v hv).1 (by
-      rw [(ofComplexManifold ℂ M).finrank_zeroOneFormSubmodule (F := F), hF]
-      simp [Complex.finrank_real_complex])
-    calc Submodule.span ℂ (range fun _ : ι ↦ A.zeroOneFrame i k x)
-        = (Submodule.span ℂ {v}).map
-            ((ofComplexManifold ℂ M).zeroOneFormSubmodule (V := V) x).subtype := by
-          rw [range_const, Submodule.map_span, image_singleton, Submodule.subtype_apply]
-      _ = _ := by rw [htop, Submodule.map_subtype_top]
-
-/-- **A `(0,1)`-form in the chart frame.** At a point of the base set of the trivialization of
-one-forms where `θ` is a `(0,1)`-form, `θ` is `∑ₖ rₖ eₖ`, where `eₖ` is the chart frame of
-`(0,1)`-forms and `rₖ` are the coordinates, in the basis `Module.finBasis ℝ F`, of the value at `1`
-of the reading of `θ` at the chart point. -/
-theorem eq_sum_smul_zeroOneFrame {θ : Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x} {x : M}
-    (hθ : (ofComplexManifold ℂ M).IsZeroOneForm (θ x)) (hx : x ∈ (A.tangentHom.triv i).baseSet) :
-    θ x = (∑ k, (fun x' ↦ (finBasis ℝ F).coord k (A.tangentHom.coord i θ (A.chart i x') 1)) •
-      A.zeroOneFrame i k) x := by
-  have hx' := A.mem_tangentHom_triv_baseSet_iff.1 hx
-  have hxy : (A.chart i).symm (A.chart i x) = x := (A.chart i).left_inv hx'.1
-  calc θ x = (A.tangentHom.triv i).symmL ℝ x (A.tangentHom.coord i θ (A.chart i x)) :=
-        (A.tangentHom.symmL_coord_chart (i := i) hx'.1 hx θ).symm
-    _ = (A.tangentHom.triv i).symmL ℝ x
-          (antilinearOfOneL F (A.tangentHom.coord i θ (A.chart i x) 1)) :=
-        congrArg _ (coord_tangentHom_eq_antilinearOfOneL A i (hxy.symm ▸ hx) (hxy.symm ▸ hθ))
-    _ = _ := by
-        rw [Finset.sum_apply]
-        simp only [Pi.smul_apply', zeroOneFrame_def, ← map_smul, ← map_sum, Basis.coord_apply]
-        exact congrArg _ (congrArg _ ((finBasis ℝ F).sum_repr _).symm)
-
 /-- **The zeroth-order term of an operator on one-forms in chart `i`.** For an operator `P` from
 `V`-valued one-forms to sections of `V`, the map sending `v = ∑ₖ vᵏ bₖ` to `∑ₖ vᵏ • (P eₖ)ᵢ z`,
-where `eₖ` is the chart frame of `(0,1)`-forms (`TauCeti.FiniteBundleAtlas.zeroOneFrame`) and
+where `eₖ` is the chart frame (`TauCeti.FiniteBundleAtlas.zeroOneFrame`) and
 `(P eₖ)ᵢ` the reading of `P eₖ` in chart `i`. -/
 def chartZeroOneZeroOrder (P : (Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x) → Π x : M, V x)
     (z : ℂ) : F →L[ℝ] F :=
-  ∑ k, (LinearMap.toContinuousLinearMap ((finBasis ℝ F).coord k)).smulRight
-    (A.coord i (P (A.zeroOneFrame i k)) z)
+  (finBasis ℝ F).constrL fun k ↦ A.coord i (P (A.zeroOneFrame i k)) z
 
 theorem chartZeroOneZeroOrder_apply
     (P : (Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x) → Π x : M, V x) (z : ℂ) (v : F) :
     A.chartZeroOneZeroOrder i P z v =
       ∑ k, (finBasis ℝ F).coord k v • A.coord i (P (A.zeroOneFrame i k)) z := by
-  simp [chartZeroOneZeroOrder]
+  simp only [chartZeroOneZeroOrder, Basis.constrL_apply, Basis.equivFun_apply, Basis.coord_apply]
+
+end RealSurface
+
+/-- For a `C^n` real bundle, over a real `C^(n+1)` surface, the chart frame is `C^n` on the
+base set of the trivialization of one-forms. -/
+theorem contMDiffOn_zeroOneFrame {n : ℕ∞ω} [IsManifold 𝓘(ℝ, ℂ) (n + 1) M]
+    [ContMDiffVectorBundle n F V 𝓘(ℝ, ℂ)] (k : Fin (finrank ℝ F)) :
+    haveI : IsManifold 𝓘(ℝ, ℂ) 1 M := .of_le (n := n + 1) le_add_self
+    ContMDiffOn 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ →L[ℝ] F)) n
+      (fun x ↦ TotalSpace.mk' (ℂ →L[ℝ] F) (E := fun y ↦ TangentSpace 𝓘(ℝ, ℂ) y →L[ℝ] V y) x
+        (A.zeroOneFrame i k x)) (A.tangentHom.triv i).baseSet := by
+  have : IsManifold 𝓘(ℝ, ℂ) 1 M := .of_le (n := n + 1) le_add_self
+  have : IsManifold 𝓘(ℝ, ℂ) n M := .of_le (n := n + 1) le_self_add
+  have : ContMDiffVectorBundle n ℂ (TangentSpace 𝓘(ℝ, ℂ) : M → Type _) 𝓘(ℝ, ℂ) :=
+    TangentBundle.contMDiffVectorBundle
+  simpa only [zeroOneFrame_def] using
+    (A.tangentHom.triv i).contMDiffOn_section_symmL subset_rfl
+      (contMDiffOn_const (c := antilinearOfOneL F (finBasis ℝ F k)))
 
 /-! ### Reading a gradient in the frame -/
 
-variable [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, ℂ) x)]
+variable [IsManifold 𝓘(ℂ) ∞ M] [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, ℂ) x)]
 
 /-- **The gradient term in a chart.** If the complex structure is orthogonal at the point
 read at `y`, then the frame form `eₖ` on the gradient of `g` pulled back through the chart
@@ -478,9 +386,114 @@ theorem continuousLinearMapAt_zeroOneFrame_mgradient {y : ℂ}
     ContinuousLinearMap.antilinearOfOneL_apply_apply_one]
   simp [ContinuousLinearMap.antilinearOfOneL_apply_apply, sub_eq_add_neg]
 
+end ChartFrame
+
+/-! ### Intrinsic antilinearity on a complex curve -/
+
+variable [IsManifold 𝓘(ℂ) ∞ M] [∀ x, Module ℂ (V x)] [∀ x, IsScalarTower ℝ ℂ (V x)]
+  [VectorBundle ℂ F V]
+
+local instance instVectorBundleRealZeroOneAdjoint : VectorBundle ℝ F V :=
+  VectorBundle.restrictScalars ℝ ℂ F V
+
+/-- At the points read from the base set of the trivialization of one-forms, a `(0,1)`-form reads
+as the antilinear map with its value at `1`. -/
+theorem coord_tangentHom_eq_antilinearOfOneL {θ : Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x}
+    {y : ℂ} (hy : (A.chart i).symm y ∈ (A.tangentHom.triv i).baseSet)
+    (hθ : (ofComplexManifold ℂ M).IsZeroOneForm (θ ((A.chart i).symm y))) :
+    A.tangentHom.coord i θ y = antilinearOfOneL F (A.tangentHom.coord i θ y 1) := by
+  have hy' := A.mem_tangentHom_triv_baseSet_iff.1 hy
+  have hc := A.coord_tangentHom i θ y
+  refine (ContinuousLinearMap.antilinearOfOneL_apply_eq_of_antilinear _ fun v ↦ ?_).symm
+  rw [hc]
+  exact (isZeroOneForm_iff_inCoordinates (x₀ := A.center i) (y₀ := A.center i)
+    (inTangentCoordinates_ofComplexManifold hy'.1) hy'.2).1 hθ v
+
+/-- Over the base set of the trivialization of one-forms, a `(0,1)`-form vanishes at `x` exactly
+when its reading at `1` vanishes at the chart point. -/
+theorem coord_tangentHom_apply_one_eq_zero_iff
+    {θ : Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x} {x : M}
+    (hθ : (ofComplexManifold ℂ M).IsZeroOneForm (θ x)) (hx : x ∈ (A.tangentHom.triv i).baseSet) :
+    A.tangentHom.coord i θ (A.chart i x) 1 = 0 ↔ θ x = 0 := by
+  have hs := (A.mem_tangentHom_triv_baseSet_iff.1 hx).1
+  have hxx := (A.chart i).left_inv hs
+  have hc := A.coord_tangentHom_eq_antilinearOfOneL i (hxx.symm ▸ hx) (hxx.symm ▸ hθ)
+  rw [← map_eq_zero_iff (antilinearOfOneL F) ContinuousLinearMap.antilinearOfOneL_injective,
+    ← hc, A.tangentHom.coord_def i θ, chart_tangentHom, hxx]
+  exact Trivialization.snd_apply_eq_zero_iff ℝ _ hx
+
+variable [FiniteDimensional ℝ F]
+
+/-- The chart frame of `(0,1)`-forms consists of `(0,1)`-forms. -/
+@[simp] theorem isZeroOneForm_zeroOneFrame (k : Fin (finrank ℝ F)) (x : M) :
+    (ofComplexManifold ℂ M).IsZeroOneForm (A.zeroOneFrame i k x) := by
+  by_cases hx : x ∈ (A.chart i).source ∧ x ∈ (A.triv i).baseSet
+  case neg =>
+    rw [A.zeroOneFrame_of_notMem i k (not_and.1 hx)]
+    exact isZeroOneForm_iff.2 fun v ↦ by simp
+  have hxy : (A.chart i).symm (A.chart i x) = x := (A.chart i).left_inv hx.1
+  have hc := A.coord_tangentHom i (A.zeroOneFrame i k) (A.chart i x)
+  rw [hxy, coord_zeroOneFrame A i k (hxy.symm ▸ hx)] at hc
+  refine (isZeroOneForm_iff_inCoordinates (x₀ := A.center i) (y₀ := A.center i)
+    (inTangentCoordinates_ofComplexManifold hx.1) hx.2).2 fun v ↦ ?_
+  rw [← hc]
+  exact ContinuousLinearMap.antilinearOfOneL_apply_I_smul _ v
+
+/-- **A chart frame form spans the `(0,1)`-forms of a line bundle.** If `V` has complex rank one,
+any single chart frame form `zeroOneFrame A i k` is a local frame, on the base set of the
+trivialization of one-forms, of the bundle of `(0,1)`-forms with values in `V`. -/
+theorem isSubbundleFrameOn_zeroOneFrame [∀ x, ContinuousSMul ℂ (V x)]
+    (hF : finrank ℂ F = 1) {ι : Type*} [Unique ι]
+    (k : Fin (finrank ℝ F)) :
+    IsSubbundleFrameOn (ℂ →L[ℝ] F) ((ofComplexManifold ℂ M).zeroOneFormSubmodule (V := V))
+      (fun _ : ι ↦ A.zeroOneFrame i k) (A.tangentHom.triv i).baseSet where
+  continuousOn _ :=
+    (A.tangentHom.triv i).continuousOn_mk_symmL (𝕜 := ℝ)
+      (antilinearOfOneL F (finBasis ℝ F k))
+  linearIndependent hx :=
+    linearIndependent_unique_iff.2 (A.zeroOneFrame_ne_zero i k
+      (A.mem_tangentHom_triv_baseSet_iff.1 hx))
+  span_eq {x} hx := by
+    have : FiniteDimensional ℂ F := Module.finite_of_finrank_eq_succ (n := 0) hF
+    have hmem : A.zeroOneFrame i k x ∈ (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := V) x :=
+      ((ofComplexManifold ℂ M).mem_zeroOneFormSubmodule_iff x _).2
+        (A.isZeroOneForm_zeroOneFrame i k x)
+    let v : (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := V) x := ⟨_, hmem⟩
+    have hv : v ≠ 0 := fun h ↦ A.zeroOneFrame_ne_zero i k
+      (A.mem_tangentHom_triv_baseSet_iff.1 hx) (congrArg Subtype.val h)
+    -- The fibre has complex dimension one, so the nonzero vector `v` spans it.
+    have htop : Submodule.span ℂ {v} = ⊤ := (finrank_eq_one_iff_of_ne_zero v hv).1 (by
+      rw [(ofComplexManifold ℂ M).finrank_zeroOneFormSubmodule (F := F), hF]
+      simp [Complex.finrank_real_complex])
+    calc Submodule.span ℂ (range fun _ : ι ↦ A.zeroOneFrame i k x)
+        = (Submodule.span ℂ {v}).map
+            ((ofComplexManifold ℂ M).zeroOneFormSubmodule (V := V) x).subtype := by
+          rw [range_const, Submodule.map_span, image_singleton, Submodule.subtype_apply]
+      _ = _ := by rw [htop, Submodule.map_subtype_top]
+
+/-- **A `(0,1)`-form in the chart frame.** At a point of the base set of the trivialization of
+one-forms where `θ` is a `(0,1)`-form, `θ` is `∑ₖ rₖ eₖ`, where `eₖ` is the chart frame of
+`(0,1)`-forms and `rₖ` are the coordinates, in the basis `Module.finBasis ℝ F`, of the value at `1`
+of the reading of `θ` at the chart point. -/
+theorem eq_sum_smul_zeroOneFrame {θ : Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x} {x : M}
+    (hθ : (ofComplexManifold ℂ M).IsZeroOneForm (θ x)) (hx : x ∈ (A.tangentHom.triv i).baseSet) :
+    θ x = (∑ k, (fun x' ↦ (finBasis ℝ F).coord k (A.tangentHom.coord i θ (A.chart i x') 1)) •
+      A.zeroOneFrame i k) x := by
+  have hx' := A.mem_tangentHom_triv_baseSet_iff.1 hx
+  have hxy : (A.chart i).symm (A.chart i x) = x := (A.chart i).left_inv hx'.1
+  calc θ x = (A.tangentHom.triv i).symmL ℝ x (A.tangentHom.coord i θ (A.chart i x)) :=
+        (A.tangentHom.symmL_coord_chart (i := i) hx'.1 hx θ).symm
+    _ = (A.tangentHom.triv i).symmL ℝ x
+          (antilinearOfOneL F (A.tangentHom.coord i θ (A.chart i x) 1)) :=
+        congrArg _ (coord_tangentHom_eq_antilinearOfOneL A i (hxy.symm ▸ hx) (hxy.symm ▸ hθ))
+    _ = _ := by
+        rw [Finset.sum_apply]
+        simp only [Pi.smul_apply', zeroOneFrame_def, ← map_smul, ← map_sum, Basis.coord_apply]
+        exact congrArg _ (congrArg _ ((finBasis ℝ F).sum_repr _).symm)
+
 /-! ### The formal adjoint in a chart -/
 
-variable [RiemannianBundle V]
+variable [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, ℂ) x)] [RiemannianBundle V]
   [IsContMDiffRiemannianBundle 𝓘(ℝ, ℂ) ∞ ℂ (fun x : M ↦ TangentSpace 𝓘(ℝ, ℂ) x)]
   [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ)] [∀ x, ContinuousSMul ℂ (V x)]
   {D : (Π x : M, V x) → Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x}
@@ -580,38 +593,27 @@ theorem coord_formalAdjoint_eq
 variable {n : ℕ∞ω} [ENat.LEInfty n] [IsContMDiffRiemannianBundle 𝓘(ℝ, ℂ) n F V]
   [_root_.CovariantDerivative.ContMDiffCovariantDerivative cov ∞]
 
-/-- **Regularity of the zeroth-order term of `D*`.** For a smooth connection, a `C^n` fibre metric
-and a `C^n` operator, the zeroth-order coefficient is `C^n` on the overlap of the chart target
-and the inverse image of the base set of the one-form trivialization. This open set contains
-the closure of the chart image. -/
-theorem contDiffOn_chartZeroOneZeroOrder
-    (hDs : ContMDiffCovariantDerivativeOn F n D univ) :
+/-- **Regularity of the zeroth-order term of `D*`.** For a smooth connection and a `C^n` fibre
+metric, the coefficient is `C^n` on the part of the chart overlap lying over any open set `u`
+where the operator is `C^n`. -/
+theorem contDiffOn_chartZeroOneZeroOrder {u : Set M} (hu : IsOpen u)
+    (hDs : ContMDiffCovariantDerivativeOn F n D u) :
     ContDiffOn ℝ n (A.chartZeroOneZeroOrder i (hD.formalAdjoint cov))
-      ((A.chart i).target ∩ (A.chart i).symm ⁻¹' (A.tangentHom.triv i).baseSet) := by
+      ((A.chart i).target ∩ (A.chart i).symm ⁻¹' ((A.tangentHom.triv i).baseSet ∩ u)) := by
   have : IsManifold 𝓘(ℝ, ℂ) ∞ M := IsManifold.restrictScalars ℝ ‹_›
   have := A.t2Space
   have : ContMDiffVectorBundle n F V 𝓘(ℝ, ℂ) := .of_le ENat.LEInfty.out
-  refine ContDiffOn.sum fun k _ ↦ contDiffOn_const.smulRight ?_
-  intro y₀ hy₀
-  -- Extend the frame near the point so the global regularity theorem applies.
-  obtain ⟨η₀, hη₀, -⟩ :=
-    ContMDiffSection.exists_eventuallyEq_isCompact_tsupport_subset isCompact_singleton
-      (by rw [nhdsSet_singleton]; exact (A.tangentHom.triv i).open_baseSet.mem_nhds hy₀.2)
-      (A.contMDiffOn_zeroOneFrame (n := ∞) i k)
-  rw [nhdsSet_singleton] at hη₀
-  have hc := A.contDiffOn_coord
-    (hD.contMDiff_formalAdjoint_of_complex_vectorBundle cov hDs η₀.contMDiff) i
-  have hb : (A.chart i).symm y₀ ∈ (A.triv i).baseSet :=
-    (A.mem_tangentHom_triv_baseSet_iff.1 hy₀.2).2
-  have hU : (A.chart i).target ∩ (A.chart i).symm ⁻¹' (A.triv i).baseSet ∈ 𝓝 y₀ :=
-    ((A.chart i).isOpen_inter_preimage_symm (A.triv i).open_baseSet).mem_nhds ⟨hy₀.1, hb⟩
-  have hsymm := ((A.chart i).continuousAt_symm hy₀.1).tendsto
-  have hev : A.coord i (hD.formalAdjoint cov η₀) =ᶠ[𝓝 y₀]
-      A.coord i (hD.formalAdjoint cov (A.zeroOneFrame i k)) := by
-    filter_upwards [hsymm.eventually hη₀.eventually_nhds] with z hz
-    have h := hD.formalAdjoint_congr_of_eventuallyEq cov (η := η₀) (η' := A.zeroOneFrame i k) hz
-    rw [coord_def, coord_def, h]
-  exact ((hc.contDiffAt hU).congr_of_eventuallyEq hev.symm).contDiffWithinAt
+  have hU := (A.tangentHom.triv i).open_baseSet.inter hu
+  have hDU := hD.contMDiffCovariantDerivativeOn_mono_of_isOpen hDs hU inter_subset_right
+  refine contDiffOn_clm_apply.2 fun v ↦ ?_
+  simp only [chartZeroOneZeroOrder_apply]
+  refine ContDiffOn.sum fun k _ ↦ contDiffOn_const.smul ?_
+  have ha := hD.contMDiffOn_formalAdjoint_of_complex_vectorBundle cov hU hDU
+    ((A.contMDiffOn_zeroOneFrame (n := ∞) i k).mono inter_subset_left)
+  have hc := ((A.triv i).contMDiffOn_section_iff hU fun x hx ↦
+    (A.mem_tangentHom_triv_baseSet_iff.1 hx.1).2).1 ha
+  exact (hc.contDiffOn_comp_symm_of_mem_maximalAtlas
+    (IsManifold.chart_mem_maximalAtlas (A.center i))).congr fun z _ ↦ A.coord_def i _ z
 
 end FiniteBundleAtlas
 

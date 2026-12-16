@@ -238,9 +238,11 @@ private theorem coord_equation (i : Fin A.n) :
     (A.chart i).isOpen_inter_preimage_symm (A.tangentHom.triv i).open_baseSet
   have hr : ContDiffOn ℝ 1 (fun z ↦ A.tangentHom.coord i η z 1) U :=
     (A.tangentHom.contDiffOn_coord hηs i).clm_apply contDiffOn_const
+  have hK := A.contDiffOn_chartZeroOneZeroOrder i hD cov isOpen_univ hDs
+  rw [inter_univ] at hK
   have hC : ContinuousOn (coeff A hD cov i) U :=
     ((A.contDiffOn_chartConformalFactor (n := ∞) i).continuousOn.mono inter_subset_left).smul
-      (A.contDiffOn_chartZeroOneZeroOrder i hD cov hDs).continuousOn |>.neg
+      hK.continuousOn |>.neg
   refine ⟨hU, hr, hC.aestronglyMeasurable hU.measurableSet, fun w hw ↦ ?_, fun w hw ↦ ?_⟩
   · exact (hC.continuousAt (hU.mem_nhds hw)).norm.tendsto.isBoundedUnder_le
   · have h := A.fderiv_coord_apply_one_sub_I_smul_eq_of_formalAdjoint_eq_zero hD cov i hw (hJ _)

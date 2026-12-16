@@ -17,6 +17,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LocalFrame
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Dual
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Inner
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
@@ -71,11 +72,12 @@ is of `∂`-type.
 * `TauCeti.IsRealCauchyRiemannOperator.formalAdjoint_add`, `formalAdjoint_const_smul` and
   their variants: linearity of `D*`.
 * `TauCeti.IsRealCauchyRiemannOperator.formalAdjoint_congr_of_eventuallyEq`: `D*` is local.
-* `TauCeti.IsRealCauchyRiemannOperator.contMDiff_formalAdjoint`: for compatible metrics, `D*`
-  sends smooth `(0,1)`-forms to `C^n` sections when `D` has regularity `C^n`.
-* `TauCeti.IsRealCauchyRiemannOperator.contMDiff_formalAdjoint_of_complex_vectorBundle`: on a
-  complex vector bundle, the same formula sends all smooth one-forms to `C^n` sections without
-  compatibility assumptions on the metrics.
+* `TauCeti.IsRealCauchyRiemannOperator.contMDiffOn_formalAdjoint` and its global version
+  `TauCeti.IsRealCauchyRiemannOperator.contMDiff_formalAdjoint`: on an open set where the metrics
+  are compatible and `D` is `C^n`, `D*` sends smooth `(0,1)`-forms to `C^n` sections.
+* `TauCeti.IsRealCauchyRiemannOperator.contMDiffOn_formalAdjoint_of_complex_vectorBundle`: on a
+  complex vector bundle, the formula sends all smooth one-forms to `C^n` sections on any open
+  set where `D` is `C^n`, without compatibility assumptions on the metrics.
 * `TauCeti.IsRealCauchyRiemannOperator.integral_inner_formalAdjoint`: Green's formula
   `∫ ⟪D* η, ξ⟫ dV = ∫ ⟪η, D ξ⟫_HS dV` for compactly supported `ξ`, and
   `TauCeti.IsRealCauchyRiemannOperator.integral_inner_formalAdjoint_of_compactSpace` on a closed
@@ -346,27 +348,63 @@ section Regularity
 
 variable {n : ℕ∞ω} [ENat.LEInfty n] [IsContMDiffRiemannianBundle I n F V]
 
-/-- It suffices to test `C^n` regularity of the zeroth-order pairing on smooth sections. -/
-private theorem contMDiff_formalAdjoint_of_pairing
-    (hη : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] F)) ∞
-      (fun x ↦ TotalSpace.mk' (E →L[ℝ] F) (E := fun y ↦ TangentSpace I y →L[ℝ] V y) x (η x)))
-    (hpair : ∀ σ : Π x : M, V x, CMDiff ∞ (T% σ) →
-      CMDiff n (fun x ↦ (η x).hilbertSchmidtInner (hD.difference
-        (cov.isCovariantDerivativeOnUniv.isRealCauchyRiemannOperator_zeroOnePart j) x (σ x)))) :
-    CMDiff n (T% (hD.formalAdjoint cov η)) := by
+variable {u : Set M}
+
+/-- To prove `C^n` regularity on an open set, it suffices to test the zeroth-order pairing
+there on smooth sections. -/
+private theorem contMDiffOn_formalAdjoint_of_pairing (hu : IsOpen u)
+    (hη : ContMDiffOn I (I.prod 𝓘(ℝ, E →L[ℝ] F)) ∞
+      (fun x ↦ TotalSpace.mk' (E →L[ℝ] F) (E := fun y ↦ TangentSpace I y →L[ℝ] V y) x (η x)) u)
+    (hpair : ∀ σ : Π x : M, V x, CMDiff ∞ (T% σ) → ∀ x ∈ u,
+      CMDiffAt n (fun y ↦ (η y).hilbertSchmidtInner (hD.difference
+        (cov.isCovariantDerivativeOnUniv.isRealCauchyRiemannOperator_zeroOnePart j) y (σ y))) x) :
+    CMDiff[u] n (T% (hD.formalAdjoint cov η)) := by
   have : ContMDiffVectorBundle n F V I := .of_le ENat.LEInfty.out
   let ψ : Π x : M, V x →L[ℝ] Trivial M ℝ x := fun x ↦ (η x).hilbertSchmidtInnerL.comp
     (hD.difference (cov.isCovariantDerivativeOnUniv.isRealCauchyRiemannOperator_zeroOnePart j) x)
-  have hψ : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) n
-      (fun x ↦ TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun y ↦ V y →L[ℝ] Trivial M ℝ y) x (ψ x)) := by
-    refine contMDiffOn_univ.1 (Manifold.contMDiffOn_hom_of_forall_contMDiff
-      ENat.LEInfty.out le_rfl fun s hs ↦ ContMDiff.contMDiffOn ?_)
-    refine Bundle.Trivial.contMDiff_mk_iff.2 ⟨contMDiff_id, ?_⟩
+  have hψ : ContMDiffOn I (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) n
+      (fun x ↦ TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun y ↦ V y →L[ℝ] Trivial M ℝ y) x (ψ x)) u := by
+    refine Manifold.contMDiffOn_hom_of_forall_contMDiff ENat.LEInfty.out le_rfl
+      fun s hs x hx ↦ ContMDiffAt.contMDiffWithinAt ?_
+    refine Bundle.Trivial.contMDiffAt_mk_iff.2 ⟨contMDiffAt_id, ?_⟩
     simpa only [ψ, ContinuousLinearMap.comp_apply, ContinuousLinearMap.hilbertSchmidtInnerL_apply]
-      using hpair s hs
-  exact ((cov.contMDiff_formalAdjoint (leviCivitaConnection I M) hη).of_le
-    ENat.LEInfty.out).add_section
-    (IsContMDiffRiemannianBundle.contMDiff_innerSL_inverse.clm_bundle_apply hψ)
+      using hpair s hs x hx
+  intro x hx
+  -- Only the connection term needs a global extension. The pairing already uses η on u.
+  obtain ⟨η₀, heq, -⟩ :=
+    ContMDiffSection.exists_eventuallyEq_isCompact_tsupport_subset isCompact_singleton
+      (by rw [nhdsSet_singleton]; exact hu.mem_nhds hx) hη
+  rw [nhdsSet_singleton] at heq
+  have hcov := (cov.contMDiff_formalAdjoint (leviCivitaConnection I M) η₀.contMDiff).of_le
+    (ENat.LEInfty.out (m := n))
+  have hterm :=
+    IsContMDiffRiemannianBundle.contMDiff_innerSL_inverse.contMDiffOn.clm_bundle_apply hψ
+  refine ((hcov.contMDiffOn.add_section hterm).contMDiffAt (hu.mem_nhds hx)
+    |>.congr_of_eventuallyEq ?_).contMDiffWithinAt
+  filter_upwards [heq.eventually_nhds] with y hy
+  rw [← hD.formalAdjoint_congr_of_eventuallyEq cov (η := η₀) (η' := η) hy]
+  simp only [formalAdjoint, Pi.add_apply, ψ, hy.self_of_nhds]
+
+/-- For compatible metrics on an open set `u`, the formal adjoint of a `C^n` operator sends
+smooth `(0,1)`-forms on `u` to `C^n` sections on `u`. -/
+theorem contMDiffOn_formalAdjoint (hu : IsOpen u) (hDs : ContMDiffCovariantDerivativeOn F n D u)
+    (hJ : ∀ x ∈ u, ∀ v w : TangentSpace I x, ⟪j x v, j x w⟫ = ⟪v, w⟫)
+    (hV : ∀ x ∈ u, ∀ v w : V x, ⟪Complex.I • v, Complex.I • w⟫ = ⟪v, w⟫)
+    (hη : ContMDiffOn I (I.prod 𝓘(ℝ, E →L[ℝ] F)) ∞
+      (fun x ↦ TotalSpace.mk' (E →L[ℝ] F) (E := fun y ↦ TangentSpace I y →L[ℝ] V y) x (η x)) u)
+    (hη01 : ∀ x ∈ u, j.IsZeroOneForm (η x)) :
+    CMDiff[u] n (T% (hD.formalAdjoint cov η)) := by
+  have : IsContMDiffRiemannianBundle I n E (fun x : M ↦ TangentSpace I x) :=
+    .of_le ENat.LEInfty.out
+  refine hD.contMDiffOn_formalAdjoint_of_pairing cov hu hη fun s hs x hx ↦ ?_
+  have hDσ := hDs.contMDiff (hs.of_le ENat.LEInfty.out).contMDiffOn
+  have hηx := (hη.of_le (ENat.LEInfty.out (m := n))).contMDiffAt (hu.mem_nhds hx)
+  refine ((hηx.hilbertSchmidtInner_bundle (hDσ.contMDiffAt (hu.mem_nhds hx))).sub
+    (hηx.hilbertSchmidtInner_bundle
+      (((cov.contMDiff_covariantDerivative hs).of_le ENat.LEInfty.out) x))).congr_of_eventuallyEq ?_
+  filter_upwards [hu.mem_nhds hx] with y hy
+  exact hilbertSchmidtInner_difference hD cov (hη01 y hy) (hJ y hy) (hV y hy)
+    ((hs y).mdifferentiableAt (by simp))
 
 /-- The formal adjoint of a `C^n` real Cauchy–Riemann operator sends smooth `(0,1)`-forms to
 `C^n` sections for compatible metrics, a `C^n` fibre metric and a smooth connection. -/
@@ -376,39 +414,35 @@ theorem contMDiff_formalAdjoint (hDs : ContMDiffCovariantDerivativeOn F n D univ
     (hη : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] F)) ∞
       (fun x ↦ TotalSpace.mk' (E →L[ℝ] F) (E := fun y ↦ TangentSpace I y →L[ℝ] V y) x (η x)))
     (hη01 : ∀ x, j.IsZeroOneForm (η x)) :
-    CMDiff n (T% (hD.formalAdjoint cov η)) := by
-  have : IsContMDiffRiemannianBundle I n E (fun x : M ↦ TangentSpace I x) :=
-    .of_le ENat.LEInfty.out
-  refine hD.contMDiff_formalAdjoint_of_pairing cov hη fun s hs ↦ ?_
-  have hDσ := hDs.contMDiff_univ (hs.of_le ENat.LEInfty.out)
-  refine (((hη.of_le ENat.LEInfty.out).hilbertSchmidtInner_bundle hDσ).sub
-    ((hη.of_le ENat.LEInfty.out).hilbertSchmidtInner_bundle
-      ((cov.contMDiff_covariantDerivative hs).of_le ENat.LEInfty.out))).congr fun x ↦ ?_
-  exact hilbertSchmidtInner_difference hD cov (hη01 x) (hJ x) (hV x)
-    ((hs x).mdifferentiableAt (by simp))
+    CMDiff n (T% (hD.formalAdjoint cov η)) :=
+  contMDiffOn_univ.1 (hD.contMDiffOn_formalAdjoint cov isOpen_univ hDs
+    (fun x _ ↦ hJ x) (fun x _ ↦ hV x) hη.contMDiffOn fun x _ ↦ hη01 x)
 
-/-- On a complex vector bundle the adjoint formula for a `C^n` operator `D` sends any smooth
-one-form to a `C^n` section for any `C^n` fibre metric and smooth connection. The difference
-between `D` and the antilinear part of the connection is a `C^n` bundle map. -/
-theorem contMDiff_formalAdjoint_of_complex_vectorBundle
+/-- On a complex vector bundle, the adjoint of a `C^n` operator on an open set `u` sends
+any smooth one-form on `u` to a `C^n` section there. The difference between `D` and the
+antilinear part of the connection is a `C^n` bundle map on `u`. -/
+theorem contMDiffOn_formalAdjoint_of_complex_vectorBundle
     [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F] [VectorBundle ℂ F V]
-    (hDs : ContMDiffCovariantDerivativeOn F n D univ)
-    (hη : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] F)) ∞
-      (fun x ↦ TotalSpace.mk' (E →L[ℝ] F) (E := fun y ↦ TangentSpace I y →L[ℝ] V y) x (η x))) :
-    CMDiff n (T% (hD.formalAdjoint cov η)) := by
+    (hu : IsOpen u) (hDs : ContMDiffCovariantDerivativeOn F n D u)
+    (hη : ContMDiffOn I (I.prod 𝓘(ℝ, E →L[ℝ] F)) ∞
+      (fun x ↦ TotalSpace.mk' (E →L[ℝ] F) (E := fun y ↦ TangentSpace I y →L[ℝ] V y) x (η x)) u) :
+    CMDiff[u] n (T% (hD.formalAdjoint cov η)) := by
   have : IsContMDiffRiemannianBundle I n E (fun x : M ↦ TangentSpace I x) :=
     .of_le ENat.LEInfty.out
-  refine hD.contMDiff_formalAdjoint_of_pairing cov hη fun s hs ↦ ?_
+  refine hD.contMDiffOn_formalAdjoint_of_pairing cov hu hη fun s hs x hx ↦ ?_
   have : ContMDiffVectorBundle n F V I := .of_le ENat.LEInfty.out
   have : ContMDiffVectorBundle n E (TangentSpace I : M → Type _) I := .of_le ENat.LEInfty.out
-  have hcov := ((inferInstance : ContMDiffCovariantDerivative cov ∞).of_le
-    (ENat.LEInfty.out (m := n))).contMDiff.zeroOnePart j ENat.LEInfty.out
+  have : ContMDiffCovariantDerivative cov n :=
+    (inferInstance : ContMDiffCovariantDerivative cov ∞).of_le ENat.LEInfty.out
+  have hcov := (cov.contMDiffCovariantDerivativeOn_of_isOpen (n := n) hu).zeroOnePart j
+    ENat.LEInfty.out
   have ha := hD.contMDiffOn_difference
     (cov.isCovariantDerivativeOnUniv.isRealCauchyRiemannOperator_zeroOnePart j)
     ENat.LEInfty.out hDs hcov
-  exact (hη.of_le ENat.LEInfty.out).hilbertSchmidtInner_bundle
-    (contMDiffOn_univ.1 (ContMDiffOn.clm_bundle_apply (F₂ := E →L[ℝ] F)
-      (E₂ := fun x ↦ TangentSpace I x →L[ℝ] V x) ha (hs.of_le ENat.LEInfty.out).contMDiffOn))
+  have has := ContMDiffOn.clm_bundle_apply (F₂ := E →L[ℝ] F)
+    (E₂ := fun x ↦ TangentSpace I x →L[ℝ] V x) ha (hs.of_le ENat.LEInfty.out).contMDiffOn
+  exact ((hη.of_le ENat.LEInfty.out).contMDiffAt (hu.mem_nhds hx)).hilbertSchmidtInner_bundle
+    (has.contMDiffAt (hu.mem_nhds hx))
 
 end Regularity
 

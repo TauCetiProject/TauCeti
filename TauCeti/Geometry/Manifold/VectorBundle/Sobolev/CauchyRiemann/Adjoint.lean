@@ -116,8 +116,10 @@ include hDs in
 private theorem contDiffOn_adjointZerothOrder (i : Fin A.n) :
     ContDiffOn ℝ ∞
       (fun y ↦ (A.chartZeroOneZeroOrder i (hD.formalAdjoint cov) y).comp (apply ℝ F (1 : ℂ)))
-      ((A.chart i).target ∩ (A.chart i).symm ⁻¹' (A.tangentHom.triv i).baseSet) :=
-  (A.contDiffOn_chartZeroOneZeroOrder i hD cov hDs).clm_comp contDiffOn_const
+      ((A.chart i).target ∩ (A.chart i).symm ⁻¹' (A.tangentHom.triv i).baseSet) := by
+  have hK := A.contDiffOn_chartZeroOneZeroOrder i hD cov isOpen_univ hDs
+  rw [inter_univ] at hK
+  exact hK.clm_comp contDiffOn_const
 
 omit [NormedSpace ℝ F] [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F] [FiniteDimensional ℝ F]
   [∀ x, IsScalarTower ℝ ℂ (V x)] [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
@@ -384,7 +386,8 @@ theorem formalAdjointSobolevL_ofContMDiffSection (hq : q ≠ ⊤)
         (ContMDiffSection.ofLE ENat.LEInfty.out
           ⟨hD.formalAdjoint cov η, by
             have := A.t2Space
-            exact hD.contMDiff_formalAdjoint_of_complex_vectorBundle cov hDs η.contMDiff⟩) := by
+            exact contMDiffOn_univ.1 (hD.contMDiffOn_formalAdjoint_of_complex_vectorBundle
+              cov isOpen_univ hDs η.contMDiff.contMDiffOn)⟩) := by
   have := A.t2Space
   refine SectionChartData.eq_of_chartValueL_ae_eq fun i ↦ ?_
   refine (chartValueL_adjointDataL_ofContMDiffSection_ae A hD cov hDs hJ μ q
@@ -392,7 +395,8 @@ theorem formalAdjointSobolevL_ofContMDiffSection (hq : q ≠ ⊤)
   simpa only [ContMDiffSection.coe_ofLE, ContMDiffSection.coeFn_mk] using
     (SobolevSection.chartValueL_ofContMDiffSection_ae A μ q 0
       (ContMDiffSection.ofLE ENat.LEInfty.out
-        ⟨hD.formalAdjoint cov η, hD.contMDiff_formalAdjoint_of_complex_vectorBundle cov hDs
-          η.contMDiff⟩) i).symm
+        ⟨hD.formalAdjoint cov η, contMDiffOn_univ.1
+          (hD.contMDiffOn_formalAdjoint_of_complex_vectorBundle cov isOpen_univ hDs
+            η.contMDiff.contMDiffOn)⟩) i).symm
 
 end TauCeti.IsRealCauchyRiemannOperator
