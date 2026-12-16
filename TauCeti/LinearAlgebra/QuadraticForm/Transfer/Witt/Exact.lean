@@ -170,10 +170,7 @@ private theorem exists_scharlauTransfer_add_of_oneFoldPfisterClass_mul_eq_zero
     simpa [smul_eq_mul] using (e.map_app x).symm
   obtain ⟨u, hrep⟩ := Q.exists_unit_scharlauTransfer_smul_sq_isRepresentedBy hθ hθ₂ hs hy hxy
   let S := (u : L) • QuadraticMap.sq (R := L) (A := L)
-  have hS : S.Nondegenerate := by
-    apply ((anisotropic_smul_iff u.isUnit _).mpr ?_).nondegenerate
-    intro z hz
-    exact mul_self_eq_zero.mp hz
+  have hS : S.Nondegenerate := QuadraticMap.nondegenerate_smul_sq u.ne_zero
   have hT := (S.nondegenerate_scharlauTransfer_iff_of_ne_zero s hs).mpr hS
   obtain ⟨P, hP, hsplit⟩ := hrep.exists_equivalent_prod hT hQ
   refine ⟨formClass S hS, formClass (Q.restrict P) hP, by simp, ?_⟩

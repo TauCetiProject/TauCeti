@@ -317,11 +317,7 @@ theorem _root_.QuadraticForm.exists_unit_scharlauTransfer_smul_sq_isRepresentedB
     simp only [map_add, map_smul, hf₀, hf₁, ht₀, ht₁, QuadraticMap.map_add Q,
       QuadraticMap.map_smul, polar_smul_left, polar_smul_right, hxy, smul_eq_mul]
     linear_combination -(w * v * polar Q y x) * mul_invOf_self (2 : K)
-  let : Invertible (2 : L) := (Invertible.map (algebraMap K L) 2).copy 2 (map_ofNat _ _).symm
-  have hS : S.Nondegenerate := by
-    apply ((QuadraticMap.anisotropic_smul_iff u.isUnit _).mpr ?_).nondegenerate
-    intro z hz
-    exact mul_self_eq_zero.mp hz
+  have hS : S.Nondegenerate := QuadraticMap.nondegenerate_smul_sq u.ne_zero
   let e : S.scharlauTransfer s →qᵢ Q := ⟨f, hmap⟩
   refine ⟨u, (QuadraticMap.isRepresentedBy_iff _ _).mpr ⟨f, ?_, hmap⟩⟩
   exact e.injective_of_radical_eq_bot

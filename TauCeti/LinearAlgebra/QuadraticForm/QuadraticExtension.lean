@@ -35,17 +35,12 @@ theorem exists_orthogonal_pair_of_not_anisotropic_baseChange
   have hli := (TauCeti.linearIndependent_one_iff_notMem_range_algebraMap K L).mpr hs'
   -- Every vector of `L ⊗ V` is `1 ⊗ x + s ⊗ y`, using the basis `1, s` of `L`.
   have hdecomp (z : L ⊗[K] V) : ∃ x y : V, z = (1 : L) ⊗ₜ x + s ⊗ₜ y := by
-    induction z using TensorProduct.inductionOn with
-    | tmul e v =>
-      obtain ⟨a, b, rfl⟩ :=
-        Algebra.IsQuadraticExtension.exists_eq_algebraMap_add_algebraMap_mul K L hs' e
-      refine ⟨b • v, a • v, ?_⟩
-      simp only [TensorProduct.tmul_smul, TensorProduct.smul_tmul', Algebra.smul_def, mul_one,
-        TensorProduct.add_tmul]
-    | add z z' hz hz' =>
-      obtain ⟨x, y, rfl⟩ := hz
-      obtain ⟨x', y', rfl⟩ := hz'
-      exact ⟨x + x', y + y', by simp only [TensorProduct.tmul_add]; abel⟩
+    obtain ⟨c, hc⟩ := TensorProduct.eq_repr_basis_left
+      (TauCeti.quadraticExtensionBasis K L hs' (Algebra.IsQuadraticExtension.finrank_eq_two K L)) z
+    refine ⟨c 0, c 1, ?_⟩
+    rw [Finsupp.sum_fintype _ _ (by simp), Fin.sum_univ_two,
+      TauCeti.quadraticExtensionBasis_zero, TauCeti.quadraticExtensionBasis_one] at hc
+    exact hc.symm
   rw [QuadraticMap.not_anisotropic_iff_exists] at hL
   obtain ⟨z, hz0, hz⟩ := hL
   obtain ⟨x, y, rfl⟩ := hdecomp z
