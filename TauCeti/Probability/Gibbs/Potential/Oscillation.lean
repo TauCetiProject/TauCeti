@@ -32,13 +32,14 @@ most `2δ` moves the mass of every event by at most `tanh (δ / 2) ≤ δ / 2`
 Since `c_{ii} = 0`, summing over `j` counts each set `B ∋ i` once for each of its other `|B| - 1`
 sites: `∑_j c_{ij} ≤ ½ ∑_{B ∋ i} (|B| - 1) δ(Φ_B)`. In `ℝ≥0∞` no summability is needed, and an
 unbounded self-potential contributes `0 · ∞ = 0`. This is the coefficient half of Georgii's
-criterion: when the right side is below `1/2` at every site, uniformly, Dobrushin's condition
-`sup_i ∑_j c_{ij} < 1` holds.
+criterion: when `sup_i ∑_{B ∋ i} (|B| - 1) δ(Φ_B) < 2`, so that the right side is uniformly below
+`1`, Dobrushin's condition `sup_i ∑_j c_{ij} < 1` holds.
 
 ## Main results
 
 * `TauCeti.Potential.abs_toReal_singleSiteLaw_sub_le_tanh`: the single-site laws at `i` for two
-  boundary conditions differing only at `j` are within `tanh (½ ∑_{B ∋ i, j} δ(Φ_B))`.
+  boundary conditions differing only at `j` are within `tanh (½ ∑_{B ∋ i, j} δ(Φ_B))` when the
+  sum is finite.
 * `TauCeti.Potential.dobrushinCoeff_gibbsKernelWith_le_tanh`: the sharp form
   `c_{ij} ≤ tanh (½ ∑_{B ∋ i, j} δ(Φ_B))` when the sum is finite.
 * `TauCeti.Potential.dobrushinCoeff_gibbsKernelWith_le`: `c_{ij} ≤ ½ ∑_{B ∋ i, j} δ(Φ_B)`.
@@ -52,7 +53,11 @@ criterion: when the right side is below `1/2` at every site, uniformly, Dobrushi
 
 The argument follows the finite-spin bound `TauCeti.Potential.dobrushinCoeff_gibbsKernel_le` of
 `TauCeti.Probability.Gibbs.Potential.Dobrushin`, with the finite Boltzmann sums replaced by
-integrals against the a priori measure.
+integrals against the a priori measure. That bound adapts B. Braams, `lean-MSSS`
+(<https://github.com/bjbraams/lean-MSSS>), `MSSS/Lattice/Gibbs/Dobrushin.lean`
+(`dobrushinCoeff_gibbsKernel_le`, `gibbsSet_subsingleton_of_oscillation`). M. Cipollina's
+GibbsMeasure (<https://github.com/or4nge19/GibbsMeasure>) proves a variant,
+`interdep_gibbsSpecificationOfSigmaFiniteAdmissible_le`; no code from that project is used.
 -/
 
 public section
@@ -65,14 +70,6 @@ open scoped ENNReal
 namespace TauCeti.Potential
 
 variable {I E : Type*} [MeasurableSpace E] [DecidableEq I] {Φ : Potential I E} {ρ : Measure E}
-
-omit [MeasurableSpace E] [DecidableEq I] in
-/-- The sets meeting `{i}` and containing `j` are the sets containing both `i` and `j`. -/
-private theorem tsum_oscENNReal_not_disjoint_singleton (Φ : Potential I E) (i j : I) :
-    ∑' B : {B : Finset I // ¬Disjoint B {i} ∧ j ∈ B}, Φ.oscENNReal B =
-      ∑' B : {B : Finset I // i ∈ B ∧ j ∈ B}, Φ.oscENNReal B :=
-  (Equiv.subtypeEquivRight fun B ↦ by simp [Finset.disjoint_singleton_right]).tsum_eq
-    fun B : {B : Finset I // i ∈ B ∧ j ∈ B} ↦ Φ.oscENNReal B
 
 /-- **Single-site laws under a change of the boundary at one site.** For two boundary conditions
 `ω, ω'` that agree off `j`, the single-site laws at `i` give every measurable set masses within
@@ -94,7 +91,7 @@ theorem abs_toReal_singleSiteLaw_sub_le_tanh (Φ : Potential I E) (ρ : Measure 
   -- The two energies differ by at most `δ` at every spin `y`.
   have hH (y : E) : |Φ.hamiltonian {i} (update ω' i y) - Φ.hamiltonian {i} (update ω i y)| ≤ δ := by
     refine (ENNReal.ofReal_le_iff_le_toReal hfin).1 ?_
-    rw [← tsum_oscENNReal_not_disjoint_singleton Φ i j]
+    rw [← tsum_not_disjoint_singleton_and_mem Φ.oscENNReal i j]
     refine Φ.ofReal_abs_hamiltonian_sub_le_tsum_oscENNReal {i} fun k hk ↦ ?_
     by_cases hki : k = i
     · simp [hki]
@@ -148,39 +145,15 @@ theorem tsum_dobrushinCoeff_gibbsKernelWith_le (hΦ : Φ.IsAdmissible ρ) (i : I
     ∑' j, dobrushinCoeff (fun Λ ↦ ⇑(gibbsKernelWith Γ hΦ Λ)) i j ≤
       (∑' B : {B : Finset I // i ∈ B},
         (((B : Finset I).card - 1 : ℕ) : ℝ≥0∞) * Φ.oscENNReal B) / 2 := by
-  set e : Finset I → ℝ≥0∞ := fun B ↦ Φ.oscENNReal B / 2
-  -- The coefficient `c_{ij}` is at most the sum of `e B` over the sets `B ∋ i` with `j ∈ B \ {i}`.
-  have hj (j : I) : dobrushinCoeff (fun Λ ↦ ⇑(gibbsKernelWith Γ hΦ Λ)) i j ≤
-      ∑' B : {B : Finset I // i ∈ B}, if j ∈ (B : Finset I).erase i then e B else 0 := by
-    obtain rfl | hij := eq_or_ne j i
-    · -- `c_{jj} = 0`: the single-site law at `j` does not see the spin at `j`.
-      refine (dobrushinCoeff_le fun ω ω' h A hA ↦ ?_).trans bot_le
-      rw [gibbsKernelWith_singleton_apply_setOf_mem Γ hΦ j ω hA,
-        gibbsKernelWith_singleton_apply_setOf_mem Γ hΦ j ω' hA, Φ.singleSiteLaw_congr ρ j h]
-      simp
-    refine (dobrushinCoeff_gibbsKernelWith_le Γ hΦ i j).trans (le_of_eq ?_)
-    rw [div_eq_mul_inv, ← ENNReal.tsum_mul_right]
-    calc
-      _ = ∑' B, {B : Finset I | i ∈ B ∧ j ∈ B}.indicator e B :=
-        tsum_subtype {B : Finset I | i ∈ B ∧ j ∈ B} e
-      _ = ∑' B, {B : Finset I | i ∈ B}.indicator
-          (fun B ↦ if j ∈ B.erase i then e B else 0) B := by
-        refine tsum_congr fun B ↦ ?_
-        by_cases hi : i ∈ B <;> by_cases hjB : j ∈ B <;> simp [hi, hjB, hij]
-      _ = _ := (tsum_subtype {B : Finset I | i ∈ B}
-        (fun B ↦ if j ∈ B.erase i then e B else 0)).symm
-  calc ∑' j, dobrushinCoeff (fun Λ ↦ ⇑(gibbsKernelWith Γ hΦ Λ)) i j
-      ≤ ∑' j, ∑' B : {B : Finset I // i ∈ B}, if j ∈ (B : Finset I).erase i then e B else 0 :=
-        tsum_le_tsum hj
-    _ = ∑' B : {B : Finset I // i ∈ B}, ((B : Finset I).erase i).card * e B := by
-        rw [tsum_comm]
-        refine tsum_congr fun B ↦ ?_
-        rw [tsum_eq_sum (s := (B : Finset I).erase i) fun j hj ↦ ite_eq_right hj,
-          Finset.sum_ite_of_true fun j hj ↦ hj, Finset.sum_const, nsmul_eq_mul]
-    _ = _ := by
-        rw [div_eq_mul_inv, ← ENNReal.tsum_mul_right]
-        refine tsum_congr fun B ↦ ?_
-        rw [Finset.card_erase_of_mem B.property]
-        simp only [e, div_eq_mul_inv, mul_assoc]
+  rw [div_eq_mul_inv, ← ENNReal.tsum_mul_right]
+  simp only [mul_assoc]
+  refine tsum_le_tsum_card_sub_one_mul (e := fun B ↦ Φ.oscENNReal B * 2⁻¹) ?_ fun j _ ↦ ?_
+  · -- `c_{ii} = 0`: the single-site law at `i` does not see the spin at `i`.
+    refine le_antisymm (dobrushinCoeff_le fun ω ω' h A hA ↦ ?_) bot_le
+    rw [gibbsKernelWith_singleton_apply_setOf_mem Γ hΦ i ω hA,
+      gibbsKernelWith_singleton_apply_setOf_mem Γ hΦ i ω' hA, Φ.singleSiteLaw_congr ρ i h]
+    simp
+  · rw [ENNReal.tsum_mul_right, ← div_eq_mul_inv]
+    exact dobrushinCoeff_gibbsKernelWith_le Γ hΦ i j
 
 end TauCeti.Potential

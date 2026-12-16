@@ -9,7 +9,6 @@ public import TauCeti.Probability.Gibbs.Dobrushin
 public import TauCeti.Probability.Gibbs.Potential.Specification
 import TauCeti.Analysis.SpecialFunctions.Artanh
 import TauCeti.Analysis.SpecialFunctions.Softmax.Lipschitz
-import Mathlib.Data.Finset.CastCard
 
 /-!
 # Dobrushin's condition for the specification of a potential
@@ -101,9 +100,7 @@ theorem dobrushinCoeff_gibbsKernel_le_tanh (hΦ : Φ.IsAbsSummable) (i j : I) :
   -- The singleton `{i}` meets exactly the sets containing `i`.
   have hT : ∑' B : {B : Finset I // ¬Disjoint B {i} ∧ j ∈ B}, Φ.osc B =
       ∑' B : {B : Finset I // i ∈ B ∧ j ∈ B}, Φ.osc B :=
-    (Equiv.subtypeEquivRight (p := fun B : Finset I ↦ ¬Disjoint B {i} ∧ j ∈ B)
-      (q := fun B ↦ i ∈ B ∧ j ∈ B) fun B ↦ by simp [Finset.disjoint_singleton_right]).tsum_eq
-      fun B : {B : Finset I // i ∈ B ∧ j ∈ B} ↦ Φ.osc B
+    tsum_not_disjoint_singleton_and_mem Φ.osc i j
   have hH (s : S) : |-Φ.hamiltonian {i} (update ω.val i s) -
       -Φ.hamiltonian {i} (update ω'.val i s)| ≤
         ∑' B : {B : Finset I // i ∈ B ∧ j ∈ B}, Φ.osc B := by
@@ -140,17 +137,11 @@ theorem tsum_dobrushinCoeff_gibbsKernel_le (hΦ : Φ.IsAbsSummable) (i : I)
     ∑' j, dobrushinCoeff (fun Λ ↦ ⇑(gibbsKernel Γ hΦ Λ)) i j ≤
       ENNReal.ofReal
         ((1 / 2) * ∑' B : {B : Finset I // i ∈ B}, (((B : Finset I).card : ℝ) - 1) * Φ.osc B) := by
-  classical
   set e : Finset I → ℝ≥0∞ := fun B ↦ ENNReal.ofReal ((1 / 2) * Φ.osc B)
-  -- The coefficient `c_{ij}` is at most the sum of `e B` over the sets `B ∋ i` with `j ∈ B \ {i}`.
-  have hj (j : I) : dobrushinCoeff (fun Λ ↦ ⇑(gibbsKernel Γ hΦ Λ)) i j ≤
-      ∑' B : {B : Finset I // i ∈ B}, if j ∈ (B : Finset I).erase i then e B else 0 := by
-    obtain rfl | hij := eq_or_ne j i
-    · have hdiag := Specification.dobrushinCoeff_self (gibbsSpecification Γ hΦ) j
-      simp only [gibbsSpecification_kernel] at hdiag
-      rw [hdiag]
-      exact bot_le
-    refine (dobrushinCoeff_gibbsKernel_le Γ hΦ i j).trans (le_of_eq ?_)
+  have hdiag := Specification.dobrushinCoeff_self (gibbsSpecification Γ hΦ) i
+  simp only [gibbsSpecification_kernel] at hdiag
+  refine (tsum_le_tsum_card_sub_one_mul (e := e) hdiag fun j _ ↦ ?_).trans (le_of_eq ?_)
+  · refine (dobrushinCoeff_gibbsKernel_le Γ hΦ i j).trans (le_of_eq ?_)
     have hs : Summable fun B : {B : Finset I // i ∈ B ∧ j ∈ B} ↦ (1 / 2) * Φ.osc B :=
       Summable.of_nonneg_of_le (fun _ ↦ mul_nonneg (by norm_num) (Φ.osc_nonneg _))
         (fun B ↦ (by linarith [Φ.osc_le_two_mul_supNorm B] : (1 / 2) * Φ.osc B ≤ Φ.supNorm B))
@@ -158,34 +149,16 @@ theorem tsum_dobrushinCoeff_gibbsKernel_le (hΦ : Φ.IsAbsSummable) (i : I)
           (s := {B : Finset I | i ∈ B ∧ j ∈ B}) (t := {B : Finset I | i ∈ B}) fun _ hB ↦ hB.1))
     rw [← tsum_mul_left,
       ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ mul_nonneg (by norm_num) (Φ.osc_nonneg _)) hs]
-    calc
-      _ = ∑' B, {B : Finset I | i ∈ B ∧ j ∈ B}.indicator e B :=
-        tsum_subtype {B : Finset I | i ∈ B ∧ j ∈ B} e
-      _ = ∑' B, {B : Finset I | i ∈ B}.indicator
-          (fun B ↦ if j ∈ B.erase i then e B else 0) B := by
-        refine tsum_congr fun B ↦ ?_
-        by_cases hi : i ∈ B <;> by_cases hjB : j ∈ B <;> simp [hi, hjB, hij]
-      _ = _ := (tsum_subtype {B : Finset I | i ∈ B}
-        (fun B ↦ if j ∈ B.erase i then e B else 0)).symm
-  calc ∑' j, dobrushinCoeff (fun Λ ↦ ⇑(gibbsKernel Γ hΦ Λ)) i j
-      ≤ ∑' j, ∑' B : {B : Finset I // i ∈ B}, if j ∈ (B : Finset I).erase i then e B else 0 :=
-        tsum_le_tsum hj
-    _ = ∑' B : {B : Finset I // i ∈ B}, ((B : Finset I).erase i).card * e B := by
-        rw [tsum_comm]
-        refine tsum_congr fun B ↦ ?_
-        have hcount (F : Finset I) : (∑' j, if j ∈ F then e B else 0) = F.card * e B := by
-          rw [tsum_eq_sum (s := F) fun j hj ↦ ite_eq_right hj]
-          simp
-        exact hcount _
-    _ = _ := by
-        rw [← tsum_mul_left, ENNReal.ofReal_tsum_of_nonneg _ (hsum.mul_left _)]
-        · refine tsum_congr fun B ↦ ?_
-          have hc := (Finset.cast_card_erase_of_mem (R := ℝ) B.property).symm
-          rw [hc, mul_left_comm, ENNReal.ofReal_mul (Nat.cast_nonneg _), ENNReal.ofReal_natCast]
-        · intro B
-          exact mul_nonneg (by norm_num) (mul_nonneg
-            (sub_nonneg.mpr (Nat.one_le_cast.mpr (Finset.one_le_card.mpr ⟨i, B.property⟩)))
-            (Φ.osc_nonneg _))
+  · rw [← tsum_mul_left, ENNReal.ofReal_tsum_of_nonneg _ (hsum.mul_left _)]
+    · refine tsum_congr fun B ↦ ?_
+      rw [← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (Nat.cast_nonneg _),
+        Nat.cast_sub (Finset.one_le_card.2 ⟨i, B.property⟩), Nat.cast_one]
+      congr 1
+      ring
+    · intro B
+      exact mul_nonneg (by norm_num) (mul_nonneg
+        (sub_nonneg.mpr (Nat.one_le_cast.mpr (Finset.one_le_card.mpr ⟨i, B.property⟩)))
+        (Φ.osc_nonneg _))
 
 end Dobrushin
 

@@ -41,8 +41,12 @@ self-energy are stated with.
 * `TauCeti.Potential.abs_hamiltonian_sub_le_tsum_osc`: changing only the spin at `j` changes
   `H_Λ` by at most the summed oscillations of the sets meeting `Λ` and containing `j`, assuming
   summable sup norms and bounded energies for the sets meeting `Λ`;
-  `TauCeti.Potential.ofReal_abs_hamiltonian_sub_le_tsum_oscENNReal` is the same bound in `ℝ≥0∞`
-  with extended oscillations, with no hypothesis.
+  it is derived from `TauCeti.Potential.ofReal_abs_hamiltonian_sub_le_tsum_oscENNReal`, the same
+  bound in `ℝ≥0∞` with extended oscillations and no hypothesis.
+* `TauCeti.tsum_le_tsum_card_sub_one_mul`: if `c i = 0` and each `c j` is at most the sum of
+  `e B` over the sets `B ∋ i, j`, then `∑_j c j ≤ ∑_{B ∋ i} (|B| - 1) e B`, the counting step
+  behind Dobrushin's row sums; `TauCeti.tsum_not_disjoint_singleton_and_mem` identifies the sets
+  meeting `{i}` and containing `j` with the sets containing `i` and `j`.
 * `TauCeti.Potential.oscENNReal_eq_ofReal_osc`, `TauCeti.Potential.oscENNReal_eq_top_iff`: the
   extended oscillation is the real one for a bounded energy, and `∞` exactly for an unbounded one.
 * `TauCeti.Potential.hamiltonian_eq_hamiltonian_add_tsum`: for `Λ ⊆ Δ`, `H_Δ` is `H_Λ` plus the
@@ -318,6 +322,62 @@ theorem oscENNReal_smul (β : ℝ) (B : Finset I) :
     congr 1
     ring
 
+end Potential
+
+/-! ### Sums over the sets containing given sites -/
+
+section SetsOfSites
+
+variable {I : Type*}
+
+/-- The sets meeting `{i}` and containing `j` are the sets containing both `i` and `j`. -/
+theorem tsum_not_disjoint_singleton_and_mem {α : Type*} [AddCommMonoid α] [TopologicalSpace α]
+    (f : Finset I → α) (i j : I) :
+    ∑' B : {B : Finset I // ¬Disjoint B {i} ∧ j ∈ B}, f B =
+      ∑' B : {B : Finset I // i ∈ B ∧ j ∈ B}, f B :=
+  (Equiv.subtypeEquivRight fun B ↦ by simp [Finset.disjoint_singleton_right]).tsum_eq
+    fun B : {B : Finset I // i ∈ B ∧ j ∈ B} ↦ f B
+
+/-- **Row sums from bounds by the sets containing a pair of sites.** If `c i = 0` and, for every
+`j ≠ i`, `c j` is at most the sum of `e B` over the sets `B` containing both `i` and `j`, then
+`∑_j c j ≤ ∑_{B ∋ i} (|B| - 1) e B`: each set `B ∋ i` is counted once for each of its other
+`|B| - 1` sites. This is how Dobrushin's row sums are bounded by oscillations of a potential. -/
+theorem tsum_le_tsum_card_sub_one_mul {c : I → ℝ≥0∞} {e : Finset I → ℝ≥0∞} {i : I}
+    (hi : c i = 0) (hc : ∀ j, j ≠ i → c j ≤ ∑' B : {B : Finset I // i ∈ B ∧ j ∈ B}, e B) :
+    ∑' j, c j ≤ ∑' B : {B : Finset I // i ∈ B}, (((B : Finset I).card - 1 : ℕ) : ℝ≥0∞) * e B := by
+  classical
+  -- The bound on `c j` is the sum of `e B` over the sets `B ∋ i` with `j ∈ B \ {i}`.
+  have hj (j : I) :
+      c j ≤ ∑' B : {B : Finset I // i ∈ B}, if j ∈ (B : Finset I).erase i then e B else 0 := by
+    obtain rfl | hij := eq_or_ne j i
+    · rw [hi]
+      exact bot_le
+    refine (hc j hij).trans (le_of_eq ?_)
+    calc
+      _ = ∑' B, {B : Finset I | i ∈ B ∧ j ∈ B}.indicator e B :=
+        tsum_subtype {B : Finset I | i ∈ B ∧ j ∈ B} e
+      _ = ∑' B, {B : Finset I | i ∈ B}.indicator
+          (fun B ↦ if j ∈ B.erase i then e B else 0) B := by
+        refine tsum_congr fun B ↦ ?_
+        by_cases hi : i ∈ B <;> by_cases hjB : j ∈ B <;> simp [hi, hjB, hij]
+      _ = _ := (tsum_subtype {B : Finset I | i ∈ B}
+        (fun B ↦ if j ∈ B.erase i then e B else 0)).symm
+  calc ∑' j, c j
+      ≤ ∑' j, ∑' B : {B : Finset I // i ∈ B}, if j ∈ (B : Finset I).erase i then e B else 0 :=
+        tsum_le_tsum hj
+    _ = _ := by
+        rw [tsum_comm]
+        refine tsum_congr fun B ↦ ?_
+        rw [tsum_eq_sum (s := (B : Finset I).erase i) fun j hj ↦ ite_eq_right hj,
+          Finset.sum_ite_of_true fun j hj ↦ hj, Finset.sum_const, nsmul_eq_mul,
+          Finset.card_erase_of_mem B.property]
+
+end SetsOfSites
+
+namespace Potential
+
+variable {I S : Type*} (Φ : Potential I S)
+
 /-! ### The Hamiltonian -/
 
 /-- The Hamiltonian `H_Λ(ω) = ∑_{B ∩ Λ ≠ ∅} Φ_B(ω)` in the finite volume `Λ`: the energy of all
@@ -402,39 +462,11 @@ theorem IsAbsSummable.abs_hamiltonian_le (hΦ : Φ.IsAbsSummable)
         simp_rw [tsum_subtype]
 
 /-- Changing a configuration only at the site `j` changes the Hamiltonian in `Λ` by at most the
-summed oscillations of the energies of the sets that meet `Λ` and contain `j`, assuming bounded
-energies and summable sup norms only for sets meeting `Λ`.
-Generalizes B. Braams's `abs_singleton_hamiltonian_sub_le` in `lean-MSSS`,
-`MSSS/Lattice/Gibbs/Dobrushin.lean` (<https://github.com/bjbraams/lean-MSSS>). -/
-theorem abs_hamiltonian_sub_le_tsum_osc
-    (Λ : Finset I) (hs : Summable fun B : {B : Finset I | ¬Disjoint B Λ} ↦ Φ.supNorm B)
-    (hb : ∀ B, ¬Disjoint B Λ → BddAbove (range fun ω ↦ |Φ B ω|))
-    {j : I} {ω η : I → S}
-    (h : ∀ k, k ≠ j → ω k = η k) :
-    |Φ.hamiltonian Λ ω - Φ.hamiltonian Λ η| ≤
-      ∑' B : {B : Finset I // ¬Disjoint B Λ ∧ j ∈ B}, Φ.osc B := by
-  set T := {B : Finset I | ¬Disjoint B Λ}
-  have hg : Summable fun B : T ↦ {B : Finset I | j ∈ B}.indicator Φ.osc B :=
-    Summable.of_nonneg_of_le (fun _ ↦ indicator_nonneg (fun _ _ ↦ Φ.osc_nonneg _) _)
-      (fun B ↦ (indicator_le_self' (fun _ _ ↦ Φ.osc_nonneg _) (B : Finset I)).trans
-        (Φ.osc_le_two_mul_supNorm _)) (hs.mul_left 2)
-  calc |Φ.hamiltonian Λ ω - Φ.hamiltonian Λ η|
-      ≤ ∑' B : T, {B : Finset I | j ∈ B}.indicator Φ.osc B := by
-        refine ((hasSum_hamiltonian Λ hs hb ω).sub
-          (hasSum_hamiltonian Λ hs hb η)).norm_le_of_bounded hg.hasSum fun B ↦ ?_
-        by_cases hjB : j ∈ (B : Finset I)
-        · rw [indicator_of_mem (s := {B : Finset I | j ∈ B}) hjB]
-          exact Φ.abs_sub_le_osc (hb B B.property) ω η
-        · rw [Φ.dependsOn B fun k hk ↦ h k (ne_of_mem_of_not_mem hk hjB), sub_self]
-          exact (norm_zero (E := ℝ)).le.trans (indicator_nonneg (fun _ _ ↦ Φ.osc_nonneg _) _)
-    _ = ∑' B : {B : Finset I // ¬Disjoint B Λ ∧ j ∈ B}, Φ.osc B := by
-        rw [tsum_subtype T, indicator_indicator]
-        exact (tsum_subtype (T ∩ {B : Finset I | j ∈ B}) Φ.osc).symm
-
-/-- Changing a configuration only at the site `j` changes the Hamiltonian in `Λ` by at most the
 summed extended oscillations of the energies of the sets that meet `Λ` and contain `j`. No energy
 needs to be bounded, since an unbounded one has oscillation `∞`, and no series needs to converge:
-when the right side is finite, the two Hamiltonian series converge or diverge together. -/
+when the right side is finite, the two Hamiltonian series converge or diverge together.
+Generalizes B. Braams's `abs_singleton_hamiltonian_sub_le` in `lean-MSSS`,
+`MSSS/Lattice/Gibbs/Dobrushin.lean` (<https://github.com/bjbraams/lean-MSSS>). -/
 theorem ofReal_abs_hamiltonian_sub_le_tsum_oscENNReal (Λ : Finset I) {j : I} {ω η : I → S}
     (h : ∀ k, k ≠ j → ω k = η k) :
     ENNReal.ofReal |Φ.hamiltonian Λ ω - Φ.hamiltonian Λ η| ≤
@@ -470,6 +502,31 @@ theorem ofReal_abs_hamiltonian_sub_le_tsum_oscENNReal (Λ : Finset I) {j : I} {�
     rw [hamiltonian_def, hamiltonian_def, tsum_eq_zero_of_not_summable hω,
       tsum_eq_zero_of_not_summable hη, sub_self, abs_zero, ENNReal.ofReal_zero]
     exact bot_le
+
+/-- Changing a configuration only at the site `j` changes the Hamiltonian in `Λ` by at most the
+summed oscillations of the energies of the sets that meet `Λ` and contain `j`, assuming bounded
+energies and summable sup norms only for sets meeting `Λ`.
+Generalizes B. Braams's `abs_singleton_hamiltonian_sub_le` in `lean-MSSS`,
+`MSSS/Lattice/Gibbs/Dobrushin.lean` (<https://github.com/bjbraams/lean-MSSS>). -/
+theorem abs_hamiltonian_sub_le_tsum_osc
+    (Λ : Finset I) (hs : Summable fun B : {B : Finset I | ¬Disjoint B Λ} ↦ Φ.supNorm B)
+    (hb : ∀ B, ¬Disjoint B Λ → BddAbove (range fun ω ↦ |Φ B ω|))
+    {j : I} {ω η : I → S}
+    (h : ∀ k, k ≠ j → ω k = η k) :
+    |Φ.hamiltonian Λ ω - Φ.hamiltonian Λ η| ≤
+      ∑' B : {B : Finset I // ¬Disjoint B Λ ∧ j ∈ B}, Φ.osc B := by
+  -- Under these hypotheses every extended oscillation is the real one, and their sum is finite.
+  have hs' : Summable fun B : {B : Finset I // ¬Disjoint B Λ ∧ j ∈ B} ↦ Φ.supNorm B :=
+    hs.comp_injective (i := fun B : {B : Finset I // ¬Disjoint B Λ ∧ j ∈ B} ↦
+      (⟨B.val, B.property.1⟩ : {B : Finset I | ¬Disjoint B Λ})) fun _ _ hB ↦
+        Subtype.ext (congrArg Subtype.val hB :)
+  have hsum : Summable fun B : {B : Finset I // ¬Disjoint B Λ ∧ j ∈ B} ↦ Φ.osc B :=
+    (hs'.mul_left 2).of_nonneg_of_le (fun _ ↦ Φ.osc_nonneg _)
+      fun B ↦ Φ.osc_le_two_mul_supNorm B
+  refine (ENNReal.ofReal_le_ofReal_iff (tsum_nonneg fun _ ↦ Φ.osc_nonneg _)).1 ?_
+  refine (Φ.ofReal_abs_hamiltonian_sub_le_tsum_oscENNReal Λ h).trans_eq ?_
+  rw [ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ Φ.osc_nonneg _) hsum]
+  exact tsum_congr fun B ↦ Φ.oscENNReal_eq_ofReal_osc (hb B B.property.1)
 
 variable (Φ)
 

@@ -55,7 +55,8 @@ coefficients, as for option prices of linear growth in the spot `exp x`.
 * `Real.abs_sigmoid_sub_sigmoid_le_tanh` — the sharp modulus of continuity
   `|sigmoid x - sigmoid y| ≤ tanh (|x - y| / 4)`;
 * `TauCeti.abs_div_add_sub_div_add_le_tanh` — changing two weights by factors in
-  `[exp l, exp u]` moves the proportion of the first by at most `tanh ((u - l) / 4)`;
+  `[exp l, exp u]` moves the proportion of the first by at most `tanh ((u - l) / 4)`, and
+  `TauCeti.abs_toReal_div_add_sub_div_add_le_tanh` is the same bound for weights in `ℝ≥0∞`;
 * `Real.holderWith_sigmoid`, `Real.exists_abs_iteratedDeriv_sigmoid_le`,
   `Real.memHolder_iteratedDeriv_sigmoid` — `sigmoid` is `1`-Hölder of every exponent `α ≤ 1`, and
   every derivative of the sigmoid is bounded and Hölder continuous of every exponent `α ≤ 1`;
@@ -326,6 +327,44 @@ theorem abs_div_add_sub_div_add_le_tanh {a b c d l u : ℝ} (hab : 0 < a + b)
   have h₁ := hlog ha' hc
   have h₂ := hlog hb' hd
   refine div_le_div_of_nonneg_right ((abs_le.2 ⟨?_, ?_⟩)) (by norm_num) <;> linarith
+
+open scoped ENNReal in
+/-- The comparison `TauCeti.abs_div_add_sub_div_add_le_tanh` for weights in `ℝ≥0∞`, where a zero or
+infinite total weight makes both proportions `0`. -/
+theorem abs_toReal_div_add_sub_div_add_le_tanh {a b c d : ℝ≥0∞} {l u : ℝ} (hlu : l ≤ u)
+    (hc : ENNReal.ofReal (exp l) * a ≤ c ∧ c ≤ ENNReal.ofReal (exp u) * a)
+    (hd : ENNReal.ofReal (exp l) * b ≤ d ∧ d ≤ ENNReal.ofReal (exp u) * b) :
+    |(c / (c + d)).toReal - (a / (a + b)).toReal| ≤ tanh ((u - l) / 4) := by
+  have h₀ : 0 ≤ tanh ((u - l) / 4) := tanh_nonneg_iff.2 (by linarith)
+  have hl : ENNReal.ofReal (exp l) ≠ 0 := (ENNReal.ofReal_pos.2 (exp_pos l)).ne'
+  -- A degenerate total weight `a + b` is one of `c + d`, and both proportions vanish.
+  rcases eq_or_ne (a + b) 0 with hab | hab
+  · obtain ⟨rfl, rfl⟩ := add_eq_zero.1 hab
+    obtain rfl : c = 0 := nonpos_iff_eq_zero.1 (by simpa using hc.2)
+    simpa using h₀
+  rcases eq_or_ne (a + b) ∞ with habt | habt
+  · have hcd : c + d = ∞ := by
+      rcases ENNReal.add_eq_top.1 habt with rfl | rfl
+      · exact ENNReal.add_eq_top.2 (.inl (top_le_iff.1 (by simpa [hl] using hc.1)))
+      · exact ENNReal.add_eq_top.2 (.inr (top_le_iff.1 (by simpa [hl] using hd.1)))
+    simpa [hcd, habt] using h₀
+  -- Otherwise all four weights are finite, and the real comparison applies.
+  obtain ⟨ha, hb⟩ := ENNReal.add_ne_top.1 habt
+  have hreal {x y : ℝ≥0∞} (hy : y ≠ ∞)
+      (hxy : ENNReal.ofReal (exp l) * y ≤ x ∧ x ≤ ENNReal.ofReal (exp u) * y) :
+      x ≠ ∞ ∧ exp l * y.toReal ≤ x.toReal ∧ x.toReal ≤ exp u * y.toReal := by
+    have hx : x ≠ ∞ := ne_top_of_le_ne_top (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hy) hxy.2
+    refine ⟨hx, ?_, ?_⟩
+    · simpa [ENNReal.toReal_mul, (exp_pos _).le] using ENNReal.toReal_mono hx hxy.1
+    · simpa [ENNReal.toReal_mul, (exp_pos _).le] using
+        ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hy) hxy.2
+  obtain ⟨hct, hc'⟩ := hreal ha hc
+  obtain ⟨hdt, hd'⟩ := hreal hb hd
+  rw [ENNReal.toReal_div, ENNReal.toReal_div, ENNReal.toReal_add hct hdt,
+    ENNReal.toReal_add ha hb]
+  refine abs_div_add_sub_div_add_le_tanh ?_ hc' hd'
+  rw [← ENNReal.toReal_add ha hb]
+  exact ENNReal.toReal_pos hab habt
 
 end TauCeti
 
