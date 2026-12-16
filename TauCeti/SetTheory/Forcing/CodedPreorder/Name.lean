@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.ModelTheory.SetTheory.Recursion
+public import TauCeti.ModelTheory.SetTheory.Rank
 public import TauCeti.SetTheory.Forcing.CodedPreorder
 public import TauCeti.SetTheory.Forcing.PName
 public import TauCeti.SetTheory.ZFC.Basic
@@ -68,9 +68,10 @@ does valuation, so the valuation at any set of conditions of the name coded by `
 the rank of `x`. Hence the valuations of the ground names, the sets of the generic extension, all
 have rank smaller than the rank of `M` (`TauCeti.Forcing.CodedPreorder.rank_mk_val_lt_rank`). In
 particular the ordinals of the extension are smaller than the rank of `M`
-(`TauCeti.Forcing.CodedPreorder.mk_val_mem_toZFSet_rank`). This is the inclusion of the ordinals of
-the extension in those of the ground once the ordinals of the ground are known to be exactly the
-ordinals smaller than its rank, as they are for a transitive model of ZF.
+(`TauCeti.Forcing.CodedPreorder.mk_val_mem_toZFSet_rank`). For a transitive model of ZF these are
+exactly the ordinals of `M` (`ZFSet.IsTransitive.mem_iff_mem_toZFSet_rank`), and every element of
+`M` is the valuation of a ground name, so the extension and the ground have the same ordinals
+(`TauCeti.Forcing.CodedPreorder.exists_mem_groundNames_mk_val_eq_iff`).
 
 ## Main declarations
 
@@ -99,6 +100,8 @@ ordinals smaller than its rank, as they are for a transitive model of ZF.
   `TauCeti.Forcing.CodedPreorder.exists_mem_groundNames_forall_mem_mk_val_iff`: the elements of a
   transitive model of ZF, and the set of codes of the generic filter, are valuations of ground
   names.
+* `TauCeti.Forcing.CodedPreorder.exists_mem_groundNames_mk_val_eq_iff`: over a transitive model of
+  ZF, the extension has the same ordinals as the ground.
 
 ## References
 
@@ -489,6 +492,15 @@ theorem exists_mem_groundNames_forall_mem_mk_val_iff {G : Set P.Cond} (hG : G.No
   obtain ⟨o, ho⟩ := hG
   exact ⟨_, decodeName_genericCode_mem_groundNames hM o.mem_carrier,
     fun _ ↦ mem_mk_val_decodeName_genericCode_iff ho⟩
+
+/-- **The extension has the same ordinals as the ground.** Over a transitive model `M` of ZF, at a
+nonempty set `G` of conditions, such as a filter, a von Neumann ordinal is the valuation of a
+ground name exactly when it belongs to `M`. -/
+theorem exists_mem_groundNames_mk_val_eq_iff {G : Set P.Cond} (hG : G.Nonempty) {x : ZFSet.{u}}
+    (hx : x.IsOrdinal) : (∃ τ ∈ P.groundNames, ZFSet.mk (τ.val G) = x) ↔ x ∈ M := by
+  refine ⟨?_, P.exists_mem_groundNames_mk_val_eq hM hG⟩
+  rintro ⟨τ, hτ, rfl⟩
+  exact (hM.mem_iff_mem_toZFSet_rank hx).2 (P.mk_val_mem_toZFSet_rank hτ hx)
 
 end Ground
 

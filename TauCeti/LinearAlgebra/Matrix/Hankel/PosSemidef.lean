@@ -255,7 +255,7 @@ example :
       ∀ q, rieszFunctional (fun k => if k = 0 then (1 : ℝ) else 0) (X * q) = 0 := by
   have hL : rieszFunctional (fun k => if k = 0 then (1 : ℝ) else 0) = lcoeff ℝ 0 := by
     ext k
-    simp [coeff_monomial, Finsupp.single_apply]
+    simp [coeff_monomial, Finsupp.single_apply, eq_comm]
   have hm : (Matrix.of fun i j : ℕ => if i + j = 0 then (1 : ℝ) else 0).PosSemidef :=
     (posSemidef_hankel_iff _).mpr fun p => by
       rw [hL, lcoeff_apply, mul_coeff_zero]

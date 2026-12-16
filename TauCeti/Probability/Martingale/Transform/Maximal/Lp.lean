@@ -116,7 +116,7 @@ private theorem ae_iSup_enorm_le_mul {L : ℝ≥0} {a b : ℤ} {f : ℤ → Ω �
 end Pointwise
 
 /-- The maximal function of `g` on `[a, b]`, as an extended real, is measurable. -/
-private theorem measurable_iSup_enorm {a b : ℤ} {g : ℤ → Ω → Y}
+theorem measurable_iSup_enorm {a b : ℤ} {g : ℤ → Ω → Y}
     (hg : ∀ j ∈ Icc a b, StronglyMeasurable[ℱ j] (g j)) :
     Measurable fun ω ↦ ⨆ j ∈ Icc a b, ‖g j ω‖ₑ :=
   Measurable.biSup _ (Icc a b).countable_toSet fun j hj ↦

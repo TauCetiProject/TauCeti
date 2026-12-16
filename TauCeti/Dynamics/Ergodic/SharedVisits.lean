@@ -58,7 +58,9 @@ theorem birkhoffAverage_compl_le_of_notMem_maximalMissSet
     birkhoffAverage ℝ T (Aᶜ.indicator (fun _ ↦ (1 : ℝ))) n x ≤ a :=
   le_of_not_gt fun h ↦ hx (mem_maximalMissSet_iff.mpr ⟨n, h⟩)
 
-private theorem birkhoffSum_le_of_le {g f : X → ℝ} (h : g ≤ f) (n : ℕ) (x : X) :
+/-- Pointwise order of the observables gives the same order of their Birkhoff sums. -/
+theorem _root_.birkhoffSum_mono {M : Type*} [AddCommMonoid M] [PartialOrder M]
+    [IsOrderedAddMonoid M] {g f : X → M} (h : g ≤ f) (n : ℕ) (x : X) :
     birkhoffSum T g n x ≤ birkhoffSum T f n x := by
   unfold birkhoffSum
   exact Finset.sum_le_sum fun i _ ↦ h (T^[i] x)
@@ -69,7 +71,7 @@ theorem maximalMissSet_antitone (T : X → X) (a : ℝ) : Antitone (maximalMissS
   obtain ⟨n, hn⟩ := mem_maximalMissSet_iff.mp hx
   refine mem_maximalMissSet_iff.mpr ⟨n, hn.trans_le ?_⟩
   simp only [birkhoffAverage, smul_eq_mul]
-  refine mul_le_mul_of_nonneg_left (birkhoffSum_le_of_le ?_ n x) (by positivity)
+  refine mul_le_mul_of_nonneg_left (birkhoffSum_mono ?_ n x) (by positivity)
   exact fun _ ↦ indicator_le_indicator_apply_of_subset (compl_subset_compl.mpr h) zero_le_one
 
 /-- Two points with small maximal averages of the complement return together. -/
@@ -132,7 +134,7 @@ private theorem measure_maximalMissSet_inter_le (ht : MeasurePreserving T μ μ)
     simp only [E, mem_ofPred_eq]
     apply hx.trans_le
     unfold birkhoffSumSup
-    refine iSup_mono fun n ↦ EReal.coe_le_coe_iff.mpr (birkhoffSum_le_of_le ?_ n x)
+    refine iSup_mono fun n ↦ EReal.coe_le_coe_iff.mpr (birkhoffSum_mono ?_ n x)
     intro y
     rw [Pi.sub_apply, Pi.sub_apply]
     exact sub_le_sub_left (indicator_le_self' (fun _ _ ↦ ha₀.le) y) _

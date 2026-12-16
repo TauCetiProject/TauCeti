@@ -46,7 +46,7 @@ private theorem isGeneratedInDegree_one_of_isRightKoszul (G : InternalGrading k 
     (kernelObj (oppositeHeadMap G)).grading.IsGeneratedInDegree Aᵐᵒᵖ 1 := by
   obtain ⟨r, hr⟩ := h.exists_isLinear
   exact hr.isGeneratedInDegree_one_kernelObj
-    (fun p hp => (G.opposite_piece_eq_bot_iff p).2 (h.piece_eq_bot_of_neg p hp))
+    (G.opposite_piece_eq_bot_of_neg h.piece_eq_bot_of_neg)
 
 /-- For a right Koszul algebra, the opposite algebra's augmentation ideal is the left ideal
 spanned by the opposite degree-one piece. Equivalently the positive right ideal is generated
