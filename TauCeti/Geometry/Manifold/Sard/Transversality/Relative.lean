@@ -60,13 +60,92 @@ variable {EQ HQ Q EP HP P EZ HZ Z V : Type*}
   [TopologicalSpace Q] [ChartedSpace HQ Q] [TopologicalSpace P] [ChartedSpace HP P]
   [TopologicalSpace Z] [ChartedSpace HZ Z]
 
-/-- **The retracted relative family is transverse.** Let `r : V → P` be a retraction of an
-embedding `e : P → V` (`r ∘ e = id`), let `h : Q → P` and `β : Q → ℝ`, and consider the family
+section Pointwise
+
+variable {e : P → V} {r : V → P} {h : Q → P} {β : Q → ℝ} {U : Opens V} {q : Q} {s : U}
+
+/-- Where `β q = 0` and `dβ_q = 0`, the slice of the family through `q` has the derivative of `h`,
+so the tangent image of the family contains that of `h`. -/
+private theorem range_mfderiv_le_range_mfderiv_retractFamily (hre : ∀ y, r (e y) = y)
+    (hr : MDifferentiableAt 𝓘(ℝ, V) IP r (e (h q) + β q • (s : V)))
+    (he : MDifferentiableAt IP 𝓘(ℝ, V) e (h q)) (hh : MDifferentiableAt IQ IP h q)
+    (hβ : MDifferentiableAt IQ 𝓘(ℝ) β q) (hβq : β q = 0) (hdβ : mfderiv IQ 𝓘(ℝ) β q = 0)
+    (hF : MDifferentiableAt (IQ.prod 𝓘(ℝ, V)) IP
+      (fun p : Q × U ↦ r (e (h p.1) + β p.1 • (p.2 : V))) (q, s)) (w : EP)
+    (hw : w ∈ (mfderiv IQ IP h q).range) :
+    w ∈ (mfderiv (IQ.prod 𝓘(ℝ, V)) IP
+      (fun p : Q × U ↦ r (e (h p.1) + β p.1 • (p.2 : V))) (q, s)).range := by
+  set F : Q × U → P := fun p ↦ r (e (h p.1) + β p.1 • (p.2 : V))
+  have hle : (mfderiv IQ IP (F ∘ fun q' : Q ↦ (q', s)) q).range ≤
+      (mfderiv (IQ.prod 𝓘(ℝ, V)) IP F (q, s)).range := by
+    have hslice : MDifferentiableAt IQ (IQ.prod 𝓘(ℝ, V)) (fun q' : Q ↦ (q', s)) q :=
+      mdifferentiableAt_id.prodMk mdifferentiableAt_const
+    rw [mfderiv_comp q hF hslice]
+    exact LinearMap.range_comp_le_range _ _
+  let L : ℝ →L[ℝ] V := ContinuousLinearMap.toSpanSingleton ℝ (s : V)
+  let D : TangentSpace IQ q →L[ℝ] V := mfderiv IQ 𝓘(ℝ, V) (e ∘ h) q
+  let Dβ : TangentSpace IQ q →L[ℝ] ℝ := mfderiv IQ 𝓘(ℝ) β q
+  have hG : HasMFDerivAt IQ 𝓘(ℝ, V) (fun q' ↦ e (h q') + β q' • (s : V)) q (D + L.comp Dβ) :=
+    (he.comp q hh).hasMFDerivAt.add (L.hasMFDerivAt.comp q hβ.hasMFDerivAt)
+  have hDβ : D + L.comp Dβ = D := by
+    rw [show Dβ = 0 from hdβ, ContinuousLinearMap.comp_zero, add_zero]
+  replace hG := hDβ ▸ hG
+  have hGq : e (h q) + β q • (s : V) = e (h q) := by rw [hβq, zero_smul, add_zero]
+  -- The derivative of `r` at `e (h q)` undoes that of `e`, since `r ∘ e = id`.
+  have hdr : ∀ y, y = e (h q) → ∀ w : V,
+      (mfderiv 𝓘(ℝ, V) IP r y w : EP) = mfderiv 𝓘(ℝ, V) IP r (e (h q)) w := by
+    rintro _ rfl w; rfl
+  obtain ⟨v, rfl⟩ := hw
+  refine hle ⟨v, ?_⟩
+  change (mfderiv IQ IP (r ∘ fun q' ↦ e (h q') + β q' • (s : V)) q v : EP) = _
+  rw [(hr.hasMFDerivAt.comp q hG).mfderiv]
+  change (mfderiv 𝓘(ℝ, V) IP r (e (h q) + β q • (s : V)) (D v) : EP) = _
+  have := mfderiv_comp_apply q (hGq ▸ hr : MDifferentiableAt 𝓘(ℝ, V) IP r (e (h q)))
+    (he.comp q hh) v
+  rw [show r ∘ (e ∘ h) = h from funext fun q' ↦ hre (h q')] at this
+  rw [hdr _ hGq]
+  exact this.symm
+
+/-- Where `β q ≠ 0` and `r` has surjective derivative, the slice of the family through `q`, the
+map `t ↦ r (e (h q) + β q • t)`, has surjective derivative, hence so does the family. -/
+private theorem range_mfderiv_retractFamily_eq_top
+    (hr : MDifferentiableAt 𝓘(ℝ, V) IP r (e (h q) + β q • (s : V)))
+    (hrs : Surjective (mfderiv 𝓘(ℝ, V) IP r (e (h q) + β q • (s : V)))) (hβq : β q ≠ 0)
+    (hF : MDifferentiableAt (IQ.prod 𝓘(ℝ, V)) IP
+      (fun p : Q × U ↦ r (e (h p.1) + β p.1 • (p.2 : V))) (q, s)) :
+    (mfderiv (IQ.prod 𝓘(ℝ, V)) IP
+      (fun p : Q × U ↦ r (e (h p.1) + β p.1 • (p.2 : V))) (q, s)).range = ⊤ := by
+  set F : Q × U → P := fun p ↦ r (e (h p.1) + β p.1 • (p.2 : V))
+  have hle : (mfderiv 𝓘(ℝ, V) IP (F ∘ fun t : U ↦ (q, t)) s).range ≤
+      (mfderiv (IQ.prod 𝓘(ℝ, V)) IP F (q, s)).range := by
+    have hslice : MDifferentiableAt 𝓘(ℝ, V) (IQ.prod 𝓘(ℝ, V)) (fun t : U ↦ (q, t)) s :=
+      mdifferentiableAt_const.prodMk mdifferentiableAt_id
+    rw [mfderiv_comp s hF hslice]
+    exact LinearMap.range_comp_le_range _ _
+  let A : V → V := fun v ↦ e (h q) + β q • v
+  have hA : HasMFDerivAt 𝓘(ℝ, V) 𝓘(ℝ, V) A (s : V) (β q • ContinuousLinearMap.id ℝ V) :=
+    hasMFDerivAt_iff_hasFDerivAt.2
+      (((hasFDerivAt_id (𝕜 := ℝ) (s : V)).const_smul (β q)).const_add (e (h q)))
+  refine top_unique (le_trans (le_of_eq ?_) hle)
+  have hcomp : F ∘ (fun t : U ↦ (q, t)) = (r ∘ A) ∘ (Subtype.val : U → V) := rfl
+  rw [hcomp, Manifold.range_mfderiv_comp_subtype_val,
+    (hr.hasMFDerivAt.comp (s : V) hA).mfderiv, eq_comm, LinearMap.range_eq_top]
+  intro w
+  obtain ⟨u, hu⟩ := hrs w
+  have hu' : (β q • ContinuousLinearMap.id ℝ V) ((β q)⁻¹ • (u : V)) = u := by
+    change β q • (β q)⁻¹ • (u : V) = u
+    rw [smul_smul, mul_inv_cancel₀ hβq, one_smul]
+  refine ⟨(β q)⁻¹ • u, ?_⟩
+  change mfderiv 𝓘(ℝ, V) IP r (e (h q) + β q • (s : V))
+    ((β q • ContinuousLinearMap.id ℝ V) ((β q)⁻¹ • (u : V))) = w
+  rw [hu', hu]
+
+/-- **The retracted relative family is transverse.** Let `r : V → P` be a retraction of a map
+`e : P → V` (`r ∘ e = id`), let `h : Q → P` and `β : Q → ℝ`, and consider the family
 `(q, s) ↦ r (e (h q) + β q • s)` parametrized by an open subset `U` of `V`. At a point `(q, s)`
 where `r` has surjective derivative, the family is transverse to any map `g : Z → P` at `z`,
 provided that, if `β q = 0`, also `dβ_q = 0` and `h` is transverse to `g` at `q` and `z`. -/
-theorem range_mfderiv_retractFamily_sup_eq_top {e : P → V} {r : V → P} (hre : ∀ y, r (e y) = y)
-    {h : Q → P} {β : Q → ℝ} {U : Opens V} {g : Z → P} {q : Q} {s : U} {z : Z}
+theorem range_mfderiv_retractFamily_sup_eq_top (hre : ∀ y, r (e y) = y) {g : Z → P} {z : Z}
     (hr : MDifferentiableAt 𝓘(ℝ, V) IP r (e (h q) + β q • (s : V)))
     (hrs : Surjective (mfderiv 𝓘(ℝ, V) IP r (e (h q) + β q • (s : V))))
     (he : MDifferentiableAt IP 𝓘(ℝ, V) e (h q)) (hh : MDifferentiableAt IQ IP h q)
@@ -79,79 +158,20 @@ theorem range_mfderiv_retractFamily_sup_eq_top {e : P → V} {r : V → P} (hre 
         (q, s)).range ⊔
       (((tangentSpaceCast IP (g z) (r (e (h q) + β q • (s : V)))).toContinuousLinearMap).comp
         (mfderiv IZ IP g z)).range = ⊤ := by
-  set F : Q × U → P := fun p ↦ r (e (h p.1) + β p.1 • (p.2 : V))
-  have hF : MDifferentiableAt (IQ.prod 𝓘(ℝ, V)) IP F (q, s) :=
+  have hF : MDifferentiableAt (IQ.prod 𝓘(ℝ, V)) IP
+      (fun p : Q × U ↦ r (e (h p.1) + β p.1 • (p.2 : V))) (q, s) :=
     hr.comp (q, s) ((((he.comp q hh).comp (q, s) mdifferentiableAt_fst).add
       ((hβ.comp (q, s) mdifferentiableAt_fst).smul
         (((contMDiff_subtypeVal (n := 1)).mdifferentiableAt one_ne_zero).comp (q, s)
           mdifferentiableAt_snd))))
   by_cases hβq : β q = 0
-  · -- Along `Q`, the slice `q' ↦ r (e (h q') + β q' • s)` has the derivative of `h` at `q`.
-    obtain ⟨hdβ, htr⟩ := hzero hβq
-    have hslice : MDifferentiableAt IQ (IQ.prod 𝓘(ℝ, V)) (fun q' : Q ↦ (q', s)) q :=
-      mdifferentiableAt_id.prodMk mdifferentiableAt_const
-    have hle : (mfderiv IQ IP (F ∘ fun q' : Q ↦ (q', s)) q).range ≤
-        (mfderiv (IQ.prod 𝓘(ℝ, V)) IP F (q, s)).range := by
-      rw [mfderiv_comp q hF hslice]
-      exact LinearMap.range_comp_le_range _ _
-    let L : ℝ →L[ℝ] V := ContinuousLinearMap.toSpanSingleton ℝ (s : V)
-    let D : TangentSpace IQ q →L[ℝ] V := mfderiv IQ 𝓘(ℝ, V) (e ∘ h) q
-    let Dβ : TangentSpace IQ q →L[ℝ] ℝ := mfderiv IQ 𝓘(ℝ) β q
-    have hG : HasMFDerivAt IQ 𝓘(ℝ, V) (fun q' ↦ e (h q') + β q' • (s : V)) q (D + L.comp Dβ) :=
-      (he.comp q hh).hasMFDerivAt.add (L.hasMFDerivAt.comp q hβ.hasMFDerivAt)
-    have hDβ : D + L.comp Dβ = D := by
-      rw [show Dβ = 0 from hdβ, ContinuousLinearMap.comp_zero, add_zero]
-    replace hG := hDβ ▸ hG
-    have hGq : e (h q) + β q • (s : V) = e (h q) := by rw [hβq, zero_smul, add_zero]
-    have hslice_eq := (hr.hasMFDerivAt.comp q hG).mfderiv
-    -- The derivative of `r` at `e (h q)` undoes that of `e`, since `r ∘ e = id`.
-    have hdr : ∀ y, y = e (h q) → ∀ w : V,
-        (mfderiv 𝓘(ℝ, V) IP r y w : EP) = mfderiv 𝓘(ℝ, V) IP r (e (h q)) w := by
-      rintro _ rfl w; rfl
-    have hreh : r ∘ (e ∘ h) = h := funext fun q' ↦ hre (h q')
-    have hmem : ∀ v, (mfderiv IQ IP (F ∘ fun q' : Q ↦ (q', s)) q v : EP) = mfderiv IQ IP h q v := by
-      intro v
-      change (mfderiv IQ IP (r ∘ fun q' ↦ e (h q') + β q' • (s : V)) q v : EP) = _
-      rw [hslice_eq]
-      change (mfderiv 𝓘(ℝ, V) IP r (e (h q) + β q • (s : V)) (D v) : EP) = _
-      have hrd : MDifferentiableAt 𝓘(ℝ, V) IP r (e (h q)) := hGq ▸ hr
-      have := mfderiv_comp_apply q hrd (he.comp q hh) v
-      rw [hreh] at this
-      rw [hdr _ hGq]
-      exact this.symm
-    have hle' : ∀ w : EP, w ∈ (mfderiv IQ IP h q).range →
-        w ∈ (mfderiv (IQ.prod 𝓘(ℝ, V)) IP F (q, s)).range := by
-      rintro w ⟨v, rfl⟩
-      exact hle ⟨v, hmem v⟩
+  · obtain ⟨hdβ, htr⟩ := hzero hβq
     refine top_unique fun w _ ↦ ?_
     obtain ⟨y, hy, t, ht, rfl⟩ := Submodule.mem_sup.1 (htr ▸ Submodule.mem_top : w ∈ _)
-    exact Submodule.mem_sup.2 ⟨y, hle' y hy, t, ht, rfl⟩
-  · -- Along `U`, the slice `t ↦ r (e (h q) + β q • t)` is a submersion.
-    have hslice : MDifferentiableAt 𝓘(ℝ, V) (IQ.prod 𝓘(ℝ, V)) (fun t : U ↦ (q, t)) s :=
-      mdifferentiableAt_const.prodMk mdifferentiableAt_id
-    have hle : (mfderiv 𝓘(ℝ, V) IP (F ∘ fun t : U ↦ (q, t)) s).range ≤
-        (mfderiv (IQ.prod 𝓘(ℝ, V)) IP F (q, s)).range := by
-      rw [mfderiv_comp s hF hslice]
-      exact LinearMap.range_comp_le_range _ _
-    let A : V → V := fun v ↦ e (h q) + β q • v
-    have hA : HasMFDerivAt 𝓘(ℝ, V) 𝓘(ℝ, V) A (s : V) (β q • ContinuousLinearMap.id ℝ V) := by
-      exact hasMFDerivAt_iff_hasFDerivAt.2
-        (((hasFDerivAt_id (𝕜 := ℝ) (s : V)).const_smul (β q)).const_add (e (h q)))
-    have hrange : (mfderiv 𝓘(ℝ, V) IP (F ∘ fun t : U ↦ (q, t)) s).range = ⊤ := by
-      have hcomp : F ∘ (fun t : U ↦ (q, t)) = (r ∘ A) ∘ (Subtype.val : U → V) := rfl
-      rw [hcomp, Manifold.range_mfderiv_comp_subtype_val, (hr.hasMFDerivAt.comp (s : V) hA).mfderiv,
-        LinearMap.range_eq_top]
-      intro w
-      obtain ⟨u, hu⟩ := hrs w
-      have hu' : (β q • ContinuousLinearMap.id ℝ V) ((β q)⁻¹ • (u : V)) = u := by
-        change β q • (β q)⁻¹ • (u : V) = u
-        rw [smul_smul, mul_inv_cancel₀ hβq, one_smul]
-      refine ⟨(β q)⁻¹ • u, ?_⟩
-      change mfderiv 𝓘(ℝ, V) IP r (e (h q) + β q • (s : V))
-        ((β q • ContinuousLinearMap.id ℝ V) ((β q)⁻¹ • (u : V))) = w
-      rw [hu', hu]
-    rw [hrange] at hle
-    exact top_unique (le_sup_of_le_left hle)
+    exact Submodule.mem_sup.2 ⟨y, range_mfderiv_le_range_mfderiv_retractFamily hre hr he hh hβ hβq
+      hdβ hF y hy, t, ht, rfl⟩
+  · rw [range_mfderiv_retractFamily_eq_top hr hrs hβq hF]
+    exact top_sup_eq _
 
 /-- At a zero of a nonnegative function on a manifold without boundary, its derivative vanishes:
 the zero is a minimum. -/
@@ -160,6 +180,8 @@ private theorem mfderiv_eq_zero_of_nonneg_of_eq_zero [BoundarylessManifold IQ Q]
   mem_criticalPoints_iff_mfderiv_eq_zero.1 <|
     IsLocalMin.mem_criticalPoints (Filter.Eventually.of_forall fun q' ↦ hq ▸ hβ0 q')
       BoundarylessManifold.isInteriorPoint
+
+end Pointwise
 
 section Boundaryless
 
