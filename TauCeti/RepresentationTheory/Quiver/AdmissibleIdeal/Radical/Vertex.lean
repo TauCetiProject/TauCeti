@@ -98,8 +98,9 @@ theorem jacobson_smul_span_vertexIdempotent_op (h : IsAdmissibleIdeal I)
     rw [hf]
     exact Ring.mem_jacobson_mulOpposite_iff.mp hy
   · intro a b p hp
-    rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, coe_opLinearEquiv,
-      AlgHom.toLinearMap_apply, Ideal.Quotient.mkₐ_eq_mk, ← op_mul, ← map_mul]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, coe_opLinearEquiv,
+      AlgHom.toLinearMap_apply, Ideal.Quotient.mkₐ_eq_mk]
+    rw [← op_mul, ← map_mul]
     by_cases hb : i = b
     · subst b
       rw [vertexIdempotent_mul_ofPath]
