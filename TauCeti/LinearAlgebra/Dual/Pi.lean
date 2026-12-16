@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.Pi
 public import Mathlib.LinearAlgebra.Dual.Defs
+import Mathlib.Data.Fintype.BigOperators
 import Mathlib.LinearAlgebra.Pi
 
 /-!
