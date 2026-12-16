@@ -88,6 +88,7 @@ theorem weightedEval_eq_tsum_prod_pow_smul
 omit [TopologicalSpace B] in
 /-- Mapping the coefficients of a series before evaluating each term
 composes the two coefficient maps. -/
+@[simp]
 theorem weightedEvalTerm_map {C : Type*} [CommSemiring C] (φ : A →+* B) (ψ : B →+* C)
     (b : Fin k → C) (f : MvPowerSeries (Fin k) A) :
     weightedEvalTerm ψ b (MvPowerSeries.map φ f) = weightedEvalTerm (ψ.comp φ) b f := by
@@ -97,6 +98,7 @@ theorem weightedEvalTerm_map {C : Type*} [CommSemiring C] (φ : A →+* B) (ψ :
 omit [TopologicalSpace B] in
 /-- Evaluation after mapping coefficients agrees with evaluation along the composite,
 including for a series whose terms are not summable. -/
+@[simp]
 theorem weightedEval_map {C : Type*} [CommSemiring C] [TopologicalSpace C]
     (φ : A →+* B) (ψ : B →+* C) (b : Fin k → C) (f : MvPowerSeries (Fin k) A) :
     weightedEval ψ b (MvPowerSeries.map φ f) = weightedEval (ψ.comp φ) b f := by

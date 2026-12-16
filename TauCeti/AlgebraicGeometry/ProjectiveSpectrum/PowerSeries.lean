@@ -46,9 +46,7 @@ theorem closure_range_projectivePoint_weightedEval :
       zeroLocus (homogeneousSubmodule σ 𝕜)
         ((homogeneousRelations K B).toIdeal.map (map (algebraMap K 𝕜))) := by
   rw [← zeroLocus_vanishingIdeal_eq_closure, vanishingIdeal_range_projectivePoint,
-    map_homogeneousRelations_weightedEval hU B hs]
-  -- Both coercions to a set use the carrier of the same homogeneous ideal.
-  rfl
+    map_homogeneousRelations_weightedEval hU B hs, coe_toIdeal]
 
 include hU hs in
 /-- The image of the analytic family of projective points is irreducible. -/

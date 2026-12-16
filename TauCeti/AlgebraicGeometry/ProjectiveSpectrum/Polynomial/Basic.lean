@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Basic
 public import TauCeti.RingTheory.MvPolynomial.HomogeneousLocalization
 public import TauCeti.RingTheory.MvPolynomial.SymmetricPresentation
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Proper
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.BaseChange
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ChartEquality
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 
@@ -18,8 +18,6 @@ import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 The projective spectrum of a polynomial ring with finitely many degree-one variables is
 projective over its coefficient ring. Its graded symmetric-algebra presentation gives the
 closed immersion into the ambient scheme used by `Scheme.IsProjectiveOver`.
-For a finite variable type, `AlgebraicGeometry.Proj.locallyOfFiniteType_toSpecCoeff` applies
-to the polynomial grading because the polynomial algebra is of finite type.
 
 For a singleton variable type the unique standard chart is the whole scheme, and its
 coefficient morphism is an isomorphism. This supplies the empty finite product of projective
