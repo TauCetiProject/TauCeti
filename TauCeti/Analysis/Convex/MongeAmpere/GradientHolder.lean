@@ -16,9 +16,10 @@ Let `Ω` be an open set and `u : E → ℝ` satisfy two-sided Aleksandrov Monge�
 `λ μ ≤ MA_u ≤ Λ μ`, `0 < λ` (which forces `u` to be convex on `Ω`), and let `H > 0` be a common
 height of sections, centred at points of an open `U ⊆ Ω` with any supporting slope, that are
 bounded with closure inside `Ω`. Then `u` is differentiable on every compact `K ⊆ U` and its
-gradient is Hölder there, with an exponent that depends only on the space, the Haar measure and
-`Λ / λ`. Neither differentiability of `u` nor a Lipschitz bound outside `Ω` is assumed: the
-supporting slopes near `K` are bounded because `u` is bounded on a compact neighbourhood of `K`.
+gradient is Hölder there with the exponent `(1 + C Λ / λ)⁻¹`, where the engulfing constant `C`
+depends only on the space and the Haar measure. Neither differentiability of `u` nor a Lipschitz
+bound outside `Ω` is assumed: the supporting slopes near `K` are bounded because `u` is bounded on
+a compact neighbourhood of `K`.
 Engulfing gives a comparison of tangent errors for all supporting slopes, and the tangent-growth
 estimate converts this comparison into differentiability and the standard `HolderOnWith`
 conclusion.
@@ -117,16 +118,18 @@ private lemma convexOn_of_smul_restrict_le_mongeAmpereMeasure_ite (μ : Measure 
   simpa [hlam.ne', (hΩ.measure_pos μ hne).ne'] using Measure.le_iff'.1 hlo Ω
 
 /-- **Hölder gradients from contained sections and Monge–Ampère bounds.** For an additive Haar
-measure `μ` and `0 < λ`, there is an exponent `α ∈ (0, 1]`, depending only on `E`, `μ` and `Λ / λ`,
-with the following property. Let `Ω` be an open set and `u : E → ℝ` satisfy `λ μ ≤ MA_u ≤ Λ μ` on
-`Ω` for the Monge–Ampère measure of `u` extended by `⊤` off `Ω` (which forces `u` to be convex on
-`Ω`), let `U ⊆ Ω` be open, and let `H > 0` be a height such that every section of `u` of height `H`
+measure `μ` there is a constant `C`, depending only on `E` and `μ`, with the following property.
+Let `0 < λ`, let `Ω` be an open set and let `u : E → ℝ` satisfy `λ μ ≤ MA_u ≤ Λ μ` on `Ω` for
+the Monge–Ampère measure of `u` extended by `⊤` off `Ω` (which forces `u` to be convex on `Ω`), let
+`U ⊆ Ω` be open, and let `H > 0` be a height such that every section of `u` of height `H`
 centred at a point of `U`, with any slope supporting `u` there relative to `Ω`, is bounded with
 closure in `Ω`. Then `u` is differentiable at every point of each compact `K ⊆ U`, and its
-gradient is `α`-Hölder on `K`. -/
+gradient is `α`-Hölder on `K` for `α = (1 + C Λ / λ)⁻¹ ∈ (0, 1]`, which depends only on `E`, `μ`
+and `Λ / λ`. -/
 theorem exists_holderOnWith_gradient_of_mongeAmpereMeasure_bounds
-    (μ : Measure E) [μ.IsAddHaarMeasure] {lam Lam : ℝ≥0} (hlam : 0 < lam) :
-    ∃ α : ℝ≥0, 0 < α ∧ α ≤ 1 ∧ ∀ (Ω U K : Set E) [DecidablePred (· ∈ Ω)] (u : E → ℝ) (H : ℝ),
+    (μ : Measure E) [μ.IsAddHaarMeasure] :
+    ∃ C : ℝ≥0, ∀ (lam Lam : ℝ≥0), 0 < lam →
+      ∀ (Ω U K : Set E) [DecidablePred (· ∈ Ω)] (u : E → ℝ) (H : ℝ),
       IsOpen Ω → IsOpen U → U ⊆ Ω → IsCompact K → K ⊆ U → 0 < H →
       (∀ x ∈ U, ∀ p : E, (∀ y ∈ Ω, u x + ⟪y - x, p⟫ ≤ u y) →
         Bornology.IsBounded (convexSection Ω u x (innerₗ E p) H) ∧
@@ -135,12 +138,12 @@ theorem exists_holderOnWith_gradient_of_mongeAmpereMeasure_bounds
         mongeAmpereMeasure μ (fun y ↦ if y ∈ Ω then (u y : EReal) else ⊤) →
       mongeAmpereMeasure μ (fun y ↦ if y ∈ Ω then (u y : EReal) else ⊤) ≤
         (Lam : ℝ≥0∞) • μ.restrict Ω →
-      (∀ x ∈ K, DifferentiableAt ℝ u x) ∧ ∃ C : ℝ≥0, HolderOnWith C α (gradient u) K := by
+      (∀ x ∈ K, DifferentiableAt ℝ u x) ∧
+        ∃ A : ℝ≥0, HolderOnWith A (1 + C * Lam / lam)⁻¹ (gradient u) K := by
   obtain ⟨C, heng⟩ := exists_convexSection_subset_convexSection μ (E := E)
+  refine ⟨C, fun lam Lam hlam Ω U K _ u H hΩ hU hUΩ hK hKU hH hsections hlo hhi => ?_⟩
   set θ : ℝ≥0 := 1 + C * Lam / lam
   have hθ : 1 ≤ θ := le_add_of_nonneg_right zero_le
-  refine ⟨θ⁻¹, inv_pos.2 (zero_lt_one.trans_le hθ), inv_le_one_of_one_le₀ hθ,
-    fun Ω U K _ u H hΩ hU hUΩ hK hKU hH hsections hlo hhi => ?_⟩
   have hu := convexOn_of_smul_restrict_le_mongeAmpereMeasure_ite μ hΩ hlam hlo
   obtain ⟨ρ, hρ, hρU, L, hL⟩ := exists_cthickening_subset_and_norm_le hΩ hU hUΩ hK hKU hu
   -- The radius `r` keeps the tangent errors below `H / 2` and the balls inside `U`.
