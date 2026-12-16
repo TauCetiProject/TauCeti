@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.Embedding.ExtendHomology
-public import TauCeti.Algebra.Homology.Embedding.HomEquiv
 public import TauCeti.Geometry.Manifold.Morse.Boundary.ChainComplex
 public import TauCeti.Geometry.Manifold.Morse.DG.TrivialFibration
 
@@ -150,81 +149,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
     manifoldMorseIndex 𝓘(ℝ, E) f x = manifoldMorseIndex 𝓘(ℝ, E) f y + 1 →
       ∀ w, NormalizedCubicalChain.zeroEquiv _ (ZMod 2) (S.chain x y 0) w = 1)
 
-/-- The critical points of cohomological degree `-n` are those of Morse index `n`. -/
-private def degreeEquiv (n : ℕ) :
-    {x : criticalPoints 𝓘(ℝ, E) f //
-        -(manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) = (ComplexShape.embeddingUpIntLE 0).f n} ≃
-      {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = n} :=
-  Equiv.subtypeEquivRight fun x ↦ by simp
-
-/-- The term of degree `n` of the restriction of the augmented complex along `n ↦ -n` is the term of
-degree `n` of the Morse complex, matching the generators. -/
-private def augmentedRestrictionXIso (n : ℕ) :
-    (((hX.barraudCorneaCocycle hf hdense hθ hc S).augmentedCochainComplex
-        (loopChainAugmentation Y y₀ (ZMod 2))).restriction (ComplexShape.embeddingUpIntLE 0)).X n ≅
-      (h.morseComplex hf).X n :=
-  ((gradedMatrixComplexBasis _ _ _ _ _).equiv Finsupp.basisSingleOne (degreeEquiv n)).toModuleIso
-
-/-- The comparison `augmentedRestrictionXIso` sends each generator to the same critical point. -/
-private theorem augmentedRestrictionXIso_hom_basis (n : ℕ) (x) :
-    (augmentedRestrictionXIso h hf hdense hθ hc S n).hom.hom
-        (gradedMatrixComplexBasis _ _ _ _ _ x) = Finsupp.single (degreeEquiv n x) 1 := by
-  -- The morphism of `ModuleCat` underlying `LinearEquiv.toModuleIso` is the linear equivalence.
-  exact (Module.Basis.equiv_apply _ _ _ _).trans (congrFun Finsupp.coe_basisSingleOne _)
-
-include hS in
-/-- The restriction of the augmented complex along `n ↦ -n` is the Morse complex. -/
-private def augmentedRestrictionIso :
-    ((hX.barraudCorneaCocycle hf hdense hθ hc S).augmentedCochainComplex
-        (loopChainAugmentation Y y₀ (ZMod 2))).restriction (ComplexShape.embeddingUpIntLE 0) ≅
-      h.morseComplex hf :=
-  HomologicalComplex.Hom.isoOfComponents (augmentedRestrictionXIso h hf hdense hθ hc S)
-    fun i j hij ↦ by
-      obtain rfl : j + 1 = i := hij
-      refine ModuleCat.hom_ext <| (gradedMatrixComplexBasis _ _ _ _ _).ext fun x ↦ ?_
-      simp only [ModuleCat.hom_comp, LinearMap.comp_apply, HomologicalComplex.restriction_d]
-      rw [augmentedRestrictionXIso_hom_basis, gradedMatrixComplex_d_basis, map_sum,
-        morseComplex_d_apply]
-      simp_rw [map_smul, augmentedRestrictionXIso_hom_basis,
-        h.augmentedMatrix_barraudCorneaCocycle hf hdense hθ hc S hS, Matrix.of_apply]
-      rw [← (degreeEquiv j).symm.sum_comp]
-      -- The sum is taken in the term of the Morse complex, whose module structure is that of the
-      -- finitely supported functions only after unfolding `ModuleCat.of`.
-      change (_ : {q : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f q = j} →₀ ZMod 2) =
-        ∑ q, h.morseBoundaryCoeff hf x ((degreeEquiv j).symm q) •
-          Finsupp.single (degreeEquiv j ((degreeEquiv j).symm q)) 1
-      ext q
-      simp only [degreeEquiv, Equiv.subtypeEquivRight_apply_coe,
-        Equiv.subtypeEquivRight_symm_apply_coe, morseBoundaryAt_single_apply, one_mul,
-        Equiv.apply_symm_apply, Finsupp.smul_single_one]
-      rw [Finsupp.finsetSum_apply, Finset.sum_eq_single_of_mem q (Finset.mem_univ q)
-        fun r _ hr ↦ Finsupp.single_eq_of_ne hr.symm, Finsupp.single_eq_same]
-
-include hS in
-/-- The comparison of the restriction along `n ↦ -n`, extended to a morphism from the augmented
-complex to the extension of the Morse complex. -/
-private def augmentedToExtend :
-    (hX.barraudCorneaCocycle hf hdense hθ hc S).augmentedCochainComplex
-        (loopChainAugmentation Y y₀ (ZMod 2)) ⟶
-      (h.morseComplex hf).extend (ComplexShape.embeddingUpIntLE 0) :=
-  (ComplexShape.embeddingUpIntLE 0).liftExtend (augmentedRestrictionIso h hf hdense hθ hc S hS).hom
-    (ComplexShape.Embedding.hasLift_of_isTruncLE _ _)
-
-/-- The morphism `augmentedToExtend` is an isomorphism: in degree `-n` it is the comparison with the
-Morse complex, and in positive degrees both complexes vanish. -/
-private theorem isIso_augmentedToExtend : IsIso (augmentedToExtend h hf hdense hθ hc S hS) := by
-  have (a : ℤ) : IsIso ((augmentedToExtend h hf hdense hθ hc S hS).f a) := by
-    by_cases ha : ∃ n, (ComplexShape.embeddingUpIntLE 0).f n = a
-    · obtain ⟨n, rfl⟩ := ha
-      exact (ComplexShape.Embedding.isIso_liftExtend_f_iff _ _ _ rfl).2 inferInstance
-    · -- Off the image of `n ↦ -n`, both terms vanish: there are no critical points of positive
-      -- cohomological degree.
-      have ha' : 0 < a := (ComplexShape.notMem_range_embeddingUpIntLE_iff 0 a).1 (by simpa using ha)
-      exact Limits.isIso_of_source_target_iso_zero _
-        (isZero_gradedMatrixComplex_X fun x ↦ by dsimp only; omega).isoZero
-        (((h.morseComplex hf).isZero_extend_X _ a (by simpa using ha))).isoZero
-  exact HomologicalComplex.Hom.isIso_of_components _
-
 include hS in
 /-- **The augmented Barraud–Cornea complex is the mod-two Morse complex.** If the chain system `S`
 gives every trajectory between critical points of consecutive index the coefficient `1`, the
@@ -234,30 +158,32 @@ itself (`extendXIso_hom_augmentedCochainComplexIsoMorseComplex_hom_f_basis`). -/
 def augmentedCochainComplexIsoMorseComplex :
     (hX.barraudCorneaCocycle hf hdense hθ hc S).augmentedCochainComplex
         (loopChainAugmentation Y y₀ (ZMod 2)) ≅
-      (h.morseComplex hf).extend (ComplexShape.embeddingUpIntLE 0) :=
-  haveI := isIso_augmentedToExtend h hf hdense hθ hc S hS
-  asIso (augmentedToExtend h hf hdense hθ hc S hS)
+      (h.morseComplex hf).extend ComplexShape.embeddingDownNat :=
+  gradedMatrixComplexIsoExtendOfBasis (fun x : criticalPoints 𝓘(ℝ, E) f ↦
+      manifoldMorseIndex 𝓘(ℝ, E) f x) _ _ _ (fun _ ↦ Finsupp.basisSingleOne) fun n x q ↦ by
+    rw [h.augmentedMatrix_barraudCorneaCocycle hf hdense hθ hc S hS, Matrix.of_apply,
+      ← one_mul (h.morseBoundaryCoeff hf x q), ← morseBoundaryAt_single_apply,
+      ← morseComplex_d_apply]
+    -- The basis vectors are the single functions, with coordinates their values, in the terms of
+    -- the Morse complex, which are the modules of finitely supported functions only after unfolding
+    -- `ModuleCat.of`.
+    rfl
 
 /-- The isomorphism `augmentedCochainComplexIsoMorseComplex` sends each critical point `x` of Morse
 index `n`, a generator of the augmented complex in degree `j = -n`, to the critical point `x` of the
 Morse complex in degree `n`. -/
 @[simp]
 theorem extendXIso_hom_augmentedCochainComplexIsoMorseComplex_hom_f_basis {n : ℕ} {j : ℤ}
-    (hj : (ComplexShape.embeddingUpIntLE 0).f n = j)
+    (hj : ComplexShape.embeddingDownNat.f n = j)
     (x : {x : criticalPoints 𝓘(ℝ, E) f // -(manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) = j}) :
-    ((h.morseComplex hf).extendXIso (ComplexShape.embeddingUpIntLE 0) hj).hom.hom
+    ((h.morseComplex hf).extendXIso ComplexShape.embeddingDownNat hj).hom.hom
         (((h.augmentedCochainComplexIsoMorseComplex hf hdense hθ hc S hS).hom.f j).hom
           (gradedMatrixComplexBasis _ _ _ _ j x)) =
       Finsupp.single (⟨x, by simpa [← hj] using x.property⟩ :
         {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = n}) 1 := by
-  subst hj
-  rw [augmentedCochainComplexIsoMorseComplex, asIso_hom, augmentedToExtend,
-    ComplexShape.Embedding.liftExtend_f _ _ _ rfl]
-  simp only [HomologicalComplex.restrictionXIso, augmentedRestrictionIso, eqToIso_refl,
-    Iso.refl_inv, ModuleCat.hom_comp, LinearMap.comp_apply,
-    Iso.inv_hom_id_apply, HomologicalComplex.Hom.isoOfComponents_hom_f]
-  -- `degreeEquiv n x` is `x` with the same underlying critical point.
-  exact augmentedRestrictionXIso_hom_basis h hf hdense hθ hc S n x
+  rw [augmentedCochainComplexIsoMorseComplex]
+  exact (extendXIso_hom_gradedMatrixComplexIsoExtendOfBasis_hom_f_basis _ _ _ _ _ _ hj x).trans
+    (congrFun Finsupp.coe_basisSingleOne _)
 
 /-- **The cohomology of the augmented Barraud–Cornea complex is mod-two Morse homology.** If the
 chain system `S` gives every trajectory between critical points of consecutive index the coefficient
@@ -269,7 +195,7 @@ def augmentedHomologyIsoMorseHomology (n : ℕ) :
       (h.morseComplex hf).homology n :=
   HomologicalComplex.homologyMapIso (h.augmentedCochainComplexIsoMorseComplex hf hdense hθ hc S hS)
       (-(n : ℤ)) ≪≫
-    (h.morseComplex hf).extendHomologyIso (ComplexShape.embeddingUpIntLE 0) (by simp)
+    (h.morseComplex hf).extendHomologyIso ComplexShape.embeddingDownNat rfl
 
 /-- The isomorphism `augmentedHomologyIsoMorseHomology` sends the class of a cocycle of the
 augmented complex in degree `-n` to the class of its image in the Morse complex under
@@ -281,7 +207,7 @@ theorem homologyπ_augmentedHomologyIsoMorseHomology_hom (n : ℕ) :
         (h.augmentedHomologyIsoMorseHomology hf hdense hθ hc S hS n).hom =
       HomologicalComplex.cyclesMap
           (h.augmentedCochainComplexIsoMorseComplex hf hdense hθ hc S hS).hom (-(n : ℤ)) ≫
-        ((h.morseComplex hf).extendCyclesIso (ComplexShape.embeddingUpIntLE 0) (by simp)).hom ≫
+        ((h.morseComplex hf).extendCyclesIso ComplexShape.embeddingDownNat rfl).hom ≫
           (h.morseComplex hf).homologyπ n := by
   simp [augmentedHomologyIsoMorseHomology]
 
@@ -300,7 +226,7 @@ def dgMorseHomologyTrivialActionMorseKunnethIso (𝓕 : DGLocalSystem.{0} Y y₀
     (n : ℤ) :
     (hX.dgMorseComplex hf hdense hθ hc S 𝓕).homology n ≅
       GradedObject.Monoidal.tensorObj (fun p ↦ 𝓕.toCochainComplex.homology p)
-        (fun q ↦ ((h.morseComplex hf).extend (ComplexShape.embeddingUpIntLE 0)).homology q) n :=
+        (fun q ↦ ((h.morseComplex hf).extend ComplexShape.embeddingDownNat).homology q) n :=
   hX.dgMorseHomologyTrivialActionKunnethIso hf hdense hθ hc S 𝓕 h𝓕 n ≪≫
     Pi.isoApp (GradedObject.Monoidal.tensorIso (Iso.refl _)
       ((HomologicalComplex.gradedHomologyFunctor _ _).mapIso
@@ -316,7 +242,7 @@ theorem ι_dgMorseHomologyTrivialActionMorseKunnethIso_inv (𝓕 : DGLocalSystem
       op a • α = loopChainAugmentation Y y₀ (ZMod 2) a • α)
     (p q n : ℤ) (hpq : p + q = n) :
     GradedObject.Monoidal.ιTensorObj (fun p ↦ 𝓕.toCochainComplex.homology p)
-        (fun q ↦ ((h.morseComplex hf).extend (ComplexShape.embeddingUpIntLE 0)).homology q)
+        (fun q ↦ ((h.morseComplex hf).extend ComplexShape.embeddingDownNat).homology q)
         p q n hpq ≫
         (h.dgMorseHomologyTrivialActionMorseKunnethIso hf hdense hθ hc S hS 𝓕 h𝓕 n).inv =
       MonoidalCategory.whiskerLeft (𝓕.toCochainComplex.homology p) (HomologicalComplex.homologyMap
@@ -351,7 +277,7 @@ def dgMorseHomologyFstMorseKunnethIso (F : Type) [TopologicalSpace F] (n : ℤ) 
       GradedObject.Monoidal.tensorObj
         (fun p ↦ (liftingLocalSystem (R := ZMod 2) (MooreLiftingFunction.isTransitive_fst (F := F))
           y₀).toCochainComplex.homology p)
-        (fun q ↦ ((h.morseComplex hf).extend (ComplexShape.embeddingUpIntLE 0)).homology q) n :=
+        (fun q ↦ ((h.morseComplex hf).extend ComplexShape.embeddingDownNat).homology q) n :=
   hX.dgMorseHomologyFstKunnethIso hf hdense hθ hc S F n ≪≫
     Pi.isoApp (GradedObject.Monoidal.tensorIso (Iso.refl _)
       ((HomologicalComplex.gradedHomologyFunctor _ _).mapIso

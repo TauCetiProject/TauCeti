@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.Semisimple
 public import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
 public import TauCeti.Analysis.InnerProductSpace.Spectrum
 public import TauCeti.Analysis.InnerProductSpace.Symmetric.FunctionalCalculus
+public import TauCeti.LinearAlgebra.Eigenspace.Nonneg
 import TauCeti.LinearAlgebra.Dimension.DirectSum
 
 /-!
@@ -516,6 +517,13 @@ theorem finrank_pointSpectralSubspace_Iio_eq_add [FiniteDimensional 𝕜 E] {a b
         Module.finrank 𝕜 (A.pointSpectralSubspace (Set.Ico a b)) := by
   rw [← finrank_pointSpectralSubspace_union, Set.Iio_union_Ico_eq_Iio hab]
   exact Set.disjoint_left.mpr fun _ hx hx' ↦ (Set.mem_Iio.mp hx).not_ge hx'.1
+
+/-- Over `ℝ`, the point-spectral subspace selected by `[0, ∞)` is the sum
+`Module.End.nonnegEigenspaces` of the eigenspaces with non-negative eigenvalue, which is defined
+over any ordered ring. -/
+theorem pointSpectralSubspace_Ici_zero {M : Type*} [AddCommGroup M] [Module ℝ M]
+    (f : Module.End ℝ M) : f.pointSpectralSubspace (Set.Ici 0) = nonnegEigenspaces f := by
+  simp [pointSpectralSubspace_eq_iSup, nonnegEigenspaces_def]
 
 end Module.End
 
