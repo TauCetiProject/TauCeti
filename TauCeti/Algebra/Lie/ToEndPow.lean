@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Lie.OfAssociative
 import Mathlib.Tactic.Module
 -- Non-public: the associative commutator identities that the formulas below are images of.
 import TauCeti.Algebra.Lie.Sl2.Associative
-import TauCeti.Algebra.Ring.Commutator
 
 /-!
 # Moving a bracket past the powers of an action

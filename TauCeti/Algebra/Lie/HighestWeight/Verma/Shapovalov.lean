@@ -13,13 +13,13 @@ public import Mathlib.RingTheory.Polynomial.Pochhammer
 -- Non-public: the remaining imports are used only in proofs.
 import TauCeti.Algebra.Lie.Presentation.Serre.Killing
 import TauCeti.Algebra.Lie.ToEndPow
-import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Domain
 import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Pow
 import TauCeti.Algebra.Lie.Weights.Eigenvector
 import TauCeti.Algebra.Lie.Weights.Killing
 import TauCeti.Algebra.Lie.Weights.Sl2System
 import TauCeti.LinearAlgebra.RootSystem.Basic.Pairing
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.Basic
+import TauCeti.RingTheory.Polynomial.Pochhammer.Choose
 
 /-!
 # Verma's theorem along a root of height two
@@ -145,6 +145,26 @@ theorem shapovalovVector_smul (f₁ f₂ : L) (c t : R) (n : ℕ) (v : M) :
     shapovalovVector f₁ f₂ c n (t • v) = t • shapovalovVector f₁ f₂ c n v := by
   simp only [shapovalovVector, map_smul, smul_sum, smul_comm t]
 
+/-- **The Shapovalov vector is homogeneous of degree `n` in the first operator**: rescaling `f₁`
+by `t` rescales the Shapovalov vector of length `n` by `t ^ n`. -/
+@[simp]
+theorem shapovalovVector_smul_left (t : R) (f₁ f₂ : L) (c : R) (n : ℕ) (v : M) :
+    shapovalovVector (t • f₁) f₂ c n v = t ^ n • shapovalovVector f₁ f₂ c n v := by
+  simp only [shapovalovVector, smul_lie, map_smul, smul_pow, LinearMap.smul_apply, smul_sum]
+  refine sum_congr rfl fun p hp ↦ ?_
+  rw [← mem_antidiagonal.mp hp, pow_add]
+  module
+
+/-- **The Shapovalov vector is homogeneous of degree `n` in the second operator**: rescaling `f₂`
+by `t` rescales the Shapovalov vector of length `n` by `t ^ n`. -/
+@[simp]
+theorem shapovalovVector_smul_right (t : R) (f₁ f₂ : L) (c : R) (n : ℕ) (v : M) :
+    shapovalovVector f₁ (t • f₂) c n v = t ^ n • shapovalovVector f₁ f₂ c n v := by
+  simp only [shapovalovVector, lie_smul, map_smul, smul_pow, LinearMap.smul_apply, smul_sum]
+  refine sum_congr rfl fun p hp ↦ ?_
+  rw [← mem_antidiagonal.mp hp, pow_add]
+  module
+
 /-- The Shapovalov vector of positive length vanishes when one of the two operators is zero. -/
 private theorem shapovalovVector_succ_eq_zero {f₁ f₂ : L} (h : f₁ = 0 ∨ f₂ = 0) (c : R) (n : ℕ)
     (v : M) : shapovalovVector f₁ f₂ c (n + 1) v = 0 := by
@@ -175,21 +195,6 @@ theorem _root_.LieModuleHom.map_shapovalovVector {N : Type*} [AddCommGroup N] [M
     [LieRingModule L N] [LieModule R L N] (φ : M →ₗ⁅R,L⁆ N) (f₁ f₂ : L) (c : R) (n : ℕ)
     (v : M) : φ (shapovalovVector f₁ f₂ c n v) = shapovalovVector f₁ f₂ c n (φ v) := by
   simp only [shapovalovVector, map_sum, map_smul, ← toEnd_pow_apply_map]
-
-/-- The recursion of the coefficients: for `a + k = m`,
-`C(m + 1, k + 1) (c + 1)_{k + 1} (k + 1) = C(m + 1, k) (c + 1)_k (a + 1) (c - k + 1)`. -/
-private theorem choose_mul_descPochhammer_succ (c : R) {a k m : ℕ} (h : a + k = m) :
-    ((m + 1).choose (k + 1) : R) * (descPochhammer R (k + 1)).eval (c + 1) * ((k : R) + 1) =
-      ((m + 1).choose k : R) * (descPochhammer R k).eval (c + 1) *
-        (((a : R) + 1) * (c - k + 1)) := by
-  -- `Nat.choose_succ_right_eq` is stated with `m + 1 - k`, which is `a + 1` here
-  have hsub : m + 1 - k = a + 1 := by omega
-  have h₁ := Nat.choose_succ_right_eq (m + 1) k
-  rw [hsub] at h₁
-  have h₂ := congrArg (Nat.cast : ℕ → R) h₁
-  push_cast at h₂
-  rw [descPochhammer_succ_eval]
-  linear_combination (descPochhammer R k).eval (c + 1) * (c + 1 - k) * h₂
 
 /-- **The weight of the Shapovalov vector.** If an element `h` acts on `f₁`, `f₂` and `v` by the
 scalars `s₁`, `s₂` and `μ`, then it acts on the Shapovalov vector by `μ + n (s₁ + s₂)`. -/
@@ -277,9 +282,12 @@ private theorem lie_shapovalovVector_eq_zero_fst {e₁ f₁ f₂ h₁ : L} {v : 
   rw [mem_antidiagonal] at hp
   rw [smul_smul, smul_smul, ← add_smul]
   convert zero_smul R _
-  have h₃ := choose_mul_descPochhammer_succ c₂ hp
+  -- the recurrence is stated with `m + 1 - k`, which is `a + 1` here
+  have hsub : m + 1 - p.2 = p.1 + 1 := by omega
+  have h₃ := choose_succ_mul_descPochhammer_succ_eval (m + 1) p.2 (c₂ + 1)
+  rw [hsub] at h₃
   have hp' := congrArg (Nat.cast : ℕ → R) hp
-  push_cast at hn hp' ⊢
+  push_cast at h₃ hn hp' ⊢
   linear_combination h₃ - ((m + 1).choose p.2 : R) * (descPochhammer R p.2).eval (c₂ + 1) *
     ((p.1 : R) + 1) * (hn + hp')
 
@@ -300,43 +308,14 @@ private theorem lie_shapovalovVector_eq_zero_snd {e₂ f₁ f₂ h₂ : L} {v : 
   rw [mem_antidiagonal] at hp
   rw [smul_smul, smul_smul, ← sub_smul]
   convert zero_smul R _
-  have h₃ := choose_mul_descPochhammer_succ c₂ hp
-  push_cast
+  -- the recurrence is stated with `m + 1 - k`, which is `a + 1` here
+  have hsub : m + 1 - p.2 = p.1 + 1 := by omega
+  have h₃ := choose_succ_mul_descPochhammer_succ_eval (m + 1) p.2 (c₂ + 1)
+  rw [hsub] at h₃
+  push_cast at h₃ ⊢
   linear_combination -h₃
 
 end Generic
-
-/-! ### Leading terms in the enveloping algebra -/
-
-section PBW
-
-variable {K : Type u} [Field K] {A : Type v} [LieRing A] [LieAlgebra K A]
-
-/-- A sum `∑_{a + k = m + 1} g k • y^a z^k x^a` in `U(A)` with `g 0 = 1` and `x`, `y` nonzero is
-nonzero: its term `y^(m+1) x^(m+1)` has PBW degree `2m + 2` and the others have smaller degree. -/
-private theorem sum_antidiagonal_ne_zero {x y : A} (hx : x ≠ 0) (hy : y ≠ 0) (z : A)
-    {g : ℕ → K} (hg : g 0 = 1) (m : ℕ) :
-    ∑ p ∈ antidiagonal (m + 1), g p.2 • (_root_.UniversalEnvelopingAlgebra.ι K y ^ p.1 *
-      (_root_.UniversalEnvelopingAlgebra.ι K z ^ p.2 *
-        (_root_.UniversalEnvelopingAlgebra.ι K x ^ p.1 * 1))) ≠ 0 := by
-  rw [Nat.sum_antidiagonal_succ']
-  simp only [hg, one_smul, pow_zero, one_mul, mul_one]
-  refine UniversalEnvelopingAlgebra.ι_pow_mul_ι_pow_add_ne_zero hy hx ?_
-  -- the top degree `2m + 2`, written as a successor to peel off the step below it
-  have hdeg : m + 1 + (m + 1) = 2 * m + 1 + 1 := by ring
-  rw [hdeg, UniversalEnvelopingAlgebra.pbwFiltrationPrevious_succ]
-  refine sum_mem fun p hp ↦ Submodule.smul_mem _ _ ?_
-  rw [mem_antidiagonal] at hp
-  -- the term `y^a z^(k+1) x^a` with `a + k = m` has degree `2a + k + 1 ≤ 2m + 1`
-  have hle : p.1 + (p.2 + 1 + p.1) ≤ 2 * m + 1 := by omega
-  refine UniversalEnvelopingAlgebra.pbwFiltration_mono K A hle ?_
-  exact UniversalEnvelopingAlgebra.mul_mem_pbwFiltration K A
-    (UniversalEnvelopingAlgebra.ι_pow_mem_pbwFiltration K A y p.1)
-    (UniversalEnvelopingAlgebra.mul_mem_pbwFiltration K A
-      (UniversalEnvelopingAlgebra.ι_pow_mem_pbwFiltration K A z (p.2 + 1))
-      (UniversalEnvelopingAlgebra.ι_pow_mem_pbwFiltration K A x p.1))
-
-end PBW
 
 /-! ### Root systems -/
 
@@ -472,11 +451,9 @@ theorem _root_.RootPairing.Base.shapovalovVector_vermaGenerator_ne_zero
     (hx : x ∈ negativeNilradical H b) (hy : y ∈ negativeNilradical H b) (hx0 : x ≠ 0)
     (hy0 : y ≠ 0) (c : K) (n : ℕ) :
     shapovalovVector x y c n (vermaGenerator b lam) ≠ 0 := by
-  rcases n with _ | m
-  · simp [vermaGenerator_ne_zero b lam]
-  have key : shapovalovVector x y c (m + 1) (vermaGenerator b lam) =
-      universalEnvelopingEquivVermaModule b lam (∑ p ∈ antidiagonal (m + 1),
-        (((m + 1).choose p.2 : K) * (descPochhammer K p.2).eval (c + 1)) •
+  have key : shapovalovVector x y c n (vermaGenerator b lam) =
+      universalEnvelopingEquivVermaModule b lam (∑ p ∈ antidiagonal n,
+        ((n.choose p.2 : K) * (descPochhammer K p.2).eval (c + 1)) •
           (_root_.UniversalEnvelopingAlgebra.ι K (⟨y, hy⟩ : negativeNilradical H b) ^ p.1 *
             (_root_.UniversalEnvelopingAlgebra.ι K
                 ⁅(⟨x, hx⟩ : negativeNilradical H b), ⟨y, hy⟩⁆ ^ p.2 *
@@ -488,10 +465,11 @@ theorem _root_.RootPairing.Base.shapovalovVector_vermaGenerator_ne_zero
       universalEnvelopingEquivVermaModule_ι_pow_mul, universalEnvelopingEquivVermaModule_ι_pow_mul,
       universalEnvelopingEquivVermaModule_one, LieSubalgebra.coe_bracket]
   rw [key, LinearEquiv.map_ne_zero_iff]
+  simp only [mul_one]
   have hx' : (⟨x, hx⟩ : negativeNilradical H b) ≠ 0 := ne_of_apply_ne Subtype.val hx0
   have hy' : (⟨y, hy⟩ : negativeNilradical H b) ≠ 0 := ne_of_apply_ne Subtype.val hy0
-  exact sum_antidiagonal_ne_zero hx' hy' _
-    (g := fun k ↦ ((m + 1).choose k : K) * (descPochhammer K k).eval (c + 1)) (by simp) m
+  exact UniversalEnvelopingAlgebra.sum_antidiagonal_smul_ι_pow_mul_ne_zero hx' hy' _
+    (g := fun k ↦ (n.choose k : K) * (descPochhammer K k).eval (c + 1)) (by simp) n
 
 variable {b lam}
 
