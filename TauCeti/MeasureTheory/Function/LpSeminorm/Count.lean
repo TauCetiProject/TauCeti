@@ -18,10 +18,11 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.DiscreteCount
 On a countable type with measurable singletons, the `L^p` seminorm `eLpNorm f p count` of a
 function `f` for the counting measure is its `ℓ^p` norm: the sum `(∑' i, ‖f i‖ ^ p) ^ (1 / p)` for
 finite `p` and the supremum `⨆ i, ‖f i‖` for `p = ∞`. This file records these formulas and the
-resulting comparison with Mathlib's sequence spaces `lp`: `f` lies in `ℓ^p` exactly when its
-counting-measure seminorm is finite, and for `f ∈ lp` the seminorm is the `lp` norm. The
-membership comparison is the countable case of `MeasureTheory.memLp_count_iff`, which over an
-uncountable type also asks for a separable range.
+resulting comparison with Mathlib's sequence spaces `lp`: for `p ≠ 0`, `f` lies in `ℓ^p` exactly
+when its counting-measure seminorm is finite, and for `1 ≤ p` and `f ∈ lp` the seminorm is the `lp`
+norm. The membership comparison is the countable case of
+`MeasureTheory.AEStronglyMeasurable.memLp_count_iff`, since on a countable type every function is
+strongly measurable.
 
 This lets estimates proved with the measure-theoretic `L^p` machinery, such as Schur's test for
 integral kernels, be read as estimates in `lp`.
@@ -34,7 +35,8 @@ integral kernels, be read as estimates in `lp`.
 * `MeasureTheory.eLpNorm_comp_equiv_count`, `MeasureTheory.eLpNorm_comp_neg_count`,
   `MeasureTheory.eLpNorm_equivMapDomain_count`: reindexing by an equivalence, such as the
   reflection `i ↦ -i`, preserves these seminorms, also for finitely supported functions.
-* `MeasureTheory.memℓp_iff_eLpNorm_count_lt_top`: `Memℓp f p ↔ eLpNorm f p count < ∞`.
+* `MeasureTheory.memℓp_iff_eLpNorm_count_lt_top`: `Memℓp f p ↔ eLpNorm f p count < ∞` for
+  `p ≠ 0`.
 * `MeasureTheory.eLpNorm_count_indicator_singleton_le`: a function supported on one point `a`
   has `ℓ^p` norm at most the extended norm of its value at `a`.
 * `MeasureTheory.eLpNorm_count_le_LpAddConst_mul_add_eLpNorm_succ`: a sequence on `ℕ` is
@@ -44,7 +46,7 @@ integral kernels, be read as estimates in `lp`.
   `L^p` seminorm on their union at most `M ^ (1 / p)` times the `ℓ^p` norm of `g`.
 * `TauCeti.tsum_eNorm_rpow_eq_ofReal`: for summable `‖h ·‖ ^ s`, the extended sum
   `∑' x, ‖h x‖ₑ ^ s` is the real sum; it transfers `ℓ^p` bounds in `ℝ≥0∞` to real sums.
-* `lp.eLpNorm_count`: `eLpNorm f p count = ‖f‖ₑ` for `f ∈ lp`.
+* `lp.eLpNorm_count`: `eLpNorm f p count = ‖f‖ₑ` for `1 ≤ p` and `f ∈ lp`.
 -/
 
 public section
@@ -99,12 +101,11 @@ theorem eLpNorm_equivMapDomain_count {β : Type*} [MeasurableSpace β] [Measurab
     eLpNorm (c.equivMapDomain e) p count = eLpNorm c p count := by
   simpa only [← Finsupp.equivMapDomain_apply] using eLpNorm_comp_equiv_count e.symm c
 
-/-- A function lies in `ℓ^p` exactly when its `L^p` seminorm for the counting measure is
-finite. -/
+/-- For `p ≠ 0`, a function lies in `ℓ^p` exactly when its `L^p` seminorm for the counting
+measure is finite. -/
 theorem memℓp_iff_eLpNorm_count_lt_top {f : α → E} (hp : p ≠ 0) :
     Memℓp f p ↔ eLpNorm f p count < ∞ := by
-  rw [← memLp_iff_eLpNorm_of_ne_zero hp, memLp_count_iff,
-    and_iff_left (countable_range f).isSeparable]
+  rw [← memLp_iff_eLpNorm_of_ne_zero hp, AEStronglyMeasurable.of_discrete.memLp_count_iff]
 
 /-- The `ℓ^p` norm of a function supported on a single point `a` is at most the extended norm of
 its value at `a`. -/
