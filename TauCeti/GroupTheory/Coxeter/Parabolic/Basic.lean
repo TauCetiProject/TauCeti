@@ -423,6 +423,19 @@ theorem isMinimalCosetRep_iff {J : Set B} {u : W} :
   rw [mul_assoc, cs.length_mul_of_isMinimalCosetRep hm (mul_mem hy (cs.simple_mem_parabolic hiJ)),
     cs.length_mul_of_isMinimalCosetRep hm hy, ← cs.isRightDescent_iff.mp hdesc, add_assoc]
 
+/-- **No generators**: the standard parabolic subgroup of `∅` is trivial, so every element is the
+minimal representative of its coset. -/
+theorem isMinimalCosetRep_empty (w : W) : cs.IsMinimalCosetRep ∅ w :=
+  cs.isMinimalCosetRep_iff.mpr fun _ h ↦ (Set.notMem_empty _ h).elim
+
+/-- **All generators**: the standard parabolic subgroup of `Set.univ` is `W`, so the identity is
+the only minimal coset representative. -/
+@[simp high]
+theorem isMinimalCosetRep_univ_iff {w : W} : cs.IsMinimalCosetRep Set.univ w ↔ w = 1 := by
+  refine ⟨fun h ↦ by_contra fun hw ↦ ?_, fun h ↦ h ▸ cs.isMinimalCosetRep_one _⟩
+  obtain ⟨i, hi⟩ := cs.exists_rightDescent_of_ne_one hw
+  exact cs.isMinimalCosetRep_iff.mp h i (Set.mem_univ i) hi
+
 /-- Let `w` be a minimal coset representative for `cs.parabolic I`. Factoring `w = (w * y) * y⁻¹`
 along another standard parabolic subgroup `cs.parabolic J`, with `w * y` minimal for `J`, the
 parabolic factor `y⁻¹` is again minimal for `I`: a right descent `k ∈ I` of `y⁻¹` would be one of
