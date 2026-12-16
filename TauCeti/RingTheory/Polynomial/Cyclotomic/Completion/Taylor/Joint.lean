@@ -46,6 +46,8 @@ for any polynomial `g` representing `x` modulo `P_N`. The map is natural in the 
 * `TauCeti.CycloCompletion.iota_fromPoly`, `TauCeti.CycloCompletion.iota_fromPoly_X`,
   `TauCeti.CycloCompletion.coeff_iota_fromPoly`: on polynomials `ι(g)_m = g(z_m (1 - u))`, so
   `ι(q)_m = z_m - z_m u`, with coefficients `(-z_m) ^ k D_k g(z_m)`.
+* `TauCeti.CycloCompletion.coord_iota_fromPoly`: the reduced coordinates of `ι(g)` are the
+  coefficients of the remainders of the `(-q) ^ k D_k g` modulo the `Φ_m`.
 * `TauCeti.CycloCompletion.coeff_iota_of_proj_factorialIndex_eq_mk`: compatibility with the
   factorial projections.
 * `TauCeti.CycloCompletion.iota_map`: naturality in the coefficient ring.
@@ -122,6 +124,13 @@ theorem coeff_iota_fromPoly (g : R[X]) (m : ℕ+) (k : ℕ) :
         AdjoinRoot.mk (cyclotomic (m : ℕ) R) (hasseDeriv k g) :=
   coeff_iota_of_proj_eq_mk (f := ⟨_, cyclotomic_pow_mem_cycloIndex m.pos (k + 1)⟩) dvd_rfl
     (proj_fromPoly _ g)
+
+/-- On a polynomial `g`, the reduced coordinates of the coefficient of `u ^ k` in the order-`m`
+component of `ι(g)` are the coefficients of the remainder of `(-q) ^ k D_k g` modulo `Φ_m`. -/
+theorem coord_iota_fromPoly (g : R[X]) (m : ℕ+) (k j : ℕ) :
+    TaylorProduct.coord m k j (iota R (fromPoly R _ g)) =
+      (((-X) ^ k * hasseDeriv k g) %ₘ cyclotomic (m : ℕ) R).coeff j :=
+  TaylorProduct.coord_eq_coeff_modByMonic (by rw [coeff_iota_fromPoly]; simp) j
 
 /-- **Compatibility with the factorial projections.** If `g` represents `x` modulo `P_N`, the
 coefficients of `ι(x)` and `ι(g)` of weight `m (k + 1) ≤ N` agree. -/
