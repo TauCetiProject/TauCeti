@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.Monoidal.KoszulBraiding
-public import TauCeti.AlgebraicTopology.Cohomology.CrossProduct
+public import TauCeti.AlgebraicTopology.Cohomology.Cross.Product
 public import TauCeti.AlgebraicTopology.Cohomology.Cup.Ring
 public import TauCeti.AlgebraicTopology.Cohomology.MayerVietoris.Pair
 public import TauCeti.AlgebraicTopology.Singular.AlexanderWhitney.RelativeCup

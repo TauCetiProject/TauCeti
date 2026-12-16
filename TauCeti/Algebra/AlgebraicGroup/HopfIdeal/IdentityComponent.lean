@@ -11,7 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.LieAlgebra
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Basic
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Dimension
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.RationalPoint
-import TauCeti.Algebra.AlgebraicGroup.Smooth.AlgebraicallyClosed
+import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
 import TauCeti.Algebra.AlgebraicGroup.Smooth.IdentityComponent
 import TauCeti.RingTheory.Smooth.GeometricallyReduced
 
@@ -138,7 +138,7 @@ theorem IsNormal.identityComponent [IsAlgClosed k] {I : HopfIdeal k H} (hI : I.I
     I.identityComponent.IsNormal := by
   let _ : Algebra.Smooth k (FiniteTypeCommHopfAlgCat.quotient H I) :=
     (smoothCommHopfAlgProperty_iff _).mp
-      (smoothCommHopfAlgProperty_of_isAlgClosed_of_isReduced k _)
+      (smoothCommHopfAlgProperty_of_perfectField_of_isReduced k _)
   let _ := I.smooth_identityComponent
   let _ : IsReduced (H ⧸ I.identityComponent.toIdeal) := isReduced_of_smooth k _
   let C := HopfAlgebra.identityComponentHopfIdeal
