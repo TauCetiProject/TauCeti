@@ -208,12 +208,12 @@ theorem presentedForm_pfisterForm_snoc_equivalent_quadraticPfister [Invertible (
 /-- **Quadratic Pfister forms are round** (Elman--Karpenko--Merkurjev, Corollary 9.9): every unit
 `c` represented by `TauCeti.quadraticPfister a a₀` is a similarity factor of it, that is
 `c • ρ ≅ ρ`. This holds in every characteristic and with no hypothesis on `a₀`, so also for
-singular forms. The proof applies the roundness step
-`TauCeti.smul_prod_neg_smul_equivalent_of_represents` once for each slot to the roundness of the
-binary block `[1, a₀]`, `TauCeti.binaryQuadraticForm_one_smul_equivalent_iff`. -/
+singular forms. -/
 theorem quadraticPfister_smul_equivalent_of_represents (a : Fin m → Kˣ) (a₀ : K) {c : Kˣ}
     (hc : (quadraticPfister a a₀).Represents (c : K)) :
     ((c : K) • quadraticPfister a a₀).Equivalent (quadraticPfister a a₀) := by
+  -- Induct on the slots: the base case is the roundness of the binary block `[1, a₀]`, and each
+  -- step applies the roundness step `smul_prod_neg_smul_equivalent_of_represents`.
   induction m generalizing c with
   | zero =>
     have e := quadraticPfister_zero_equivalent_binaryQuadraticForm a a₀
