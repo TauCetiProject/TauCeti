@@ -116,6 +116,7 @@ noncomputable def glBlockWordProjection (ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ Mod
     (orthogonalProjectionOnto (glBlockSpan ρ ε x)).toLinearMap.comp (matrixWordAction ρ w.val)
 
 /-- Each coordinate is the projection of the corresponding word action. -/
+@[simp]
 theorem glBlockWordProjection_apply
     [(glBlockSpan ρ ε x).HasOrthogonalProjection] (t : ℕ) (y : H)
     (w : {w : List (n × n) // w.length = t}) :

@@ -37,7 +37,7 @@ variable {L : Type*} [LieRing L] [LieAlgebra R L] {V M : ModuleCat.{max r u} R}
   [LieRingModule L V] [LieModule R L V] [LieRingModule L M] [LieModule R L M]
 
 /-- A Lie ring action and its compatibility with scalar multiplication. -/
-structure DualTensorTowerLieAction (L : Type*) [LieRing L] [LieAlgebra R L]
+private structure DualTensorTowerLieAction (L : Type*) [LieRing L] [LieAlgebra R L]
     (M : ModuleCat R) where
   /-- The bracket action on the underlying additive group. -/
   [ringModule : LieRingModule L M]
@@ -45,7 +45,7 @@ structure DualTensorTowerLieAction (L : Type*) [LieRing L] [LieAlgebra R L]
   linearAction : LieModule R L M
 
 /-- The recursive diagonal Lie module structure of the dual tensor tower. -/
-noncomputable def dualTensorTowerLieAction :
+private noncomputable def dualTensorTowerLieAction :
     (t : ℕ) → DualTensorTowerLieAction L (dualTensorTower V M t)
   | 0 => { ringModule := ‹LieRingModule L M›, linearAction := ‹LieModule R L M› }
   | t + 1 =>
@@ -56,6 +56,7 @@ noncomputable def dualTensorTowerLieAction :
       linearAction := TensorProduct.LieModule.lieModule }
 
 /-- Each higher degree uses the ordinary diagonal action on a binary tensor product. -/
+@[no_expose]
 noncomputable instance dualTensorTowerLieRingModule (t : ℕ) :
     LieRingModule L (dualTensorTower V M t) :=
   (dualTensorTowerLieAction t (L := L) (V := V) (M := M)).ringModule

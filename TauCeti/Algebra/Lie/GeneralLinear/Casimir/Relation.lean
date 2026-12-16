@@ -229,11 +229,12 @@ theorem glBlockCasimirEigenvalue_intCast {R : Type*} [CommRing R] {α : Type*}
       (glBlockCasimirEigenvalue (R := ℤ) l ε ν : R) := by
   simp only [glBlockCasimirEigenvalue_def, Int.cast_sum, Int.cast_mul, Int.cast_add, Int.cast_id]
 
-/-- The compact Casimir eigenvalue difference under an integral root shift. -/
-theorem glBlockCasimirEigenvalue_add_root_sub_glBlockCasimirEigenvalue (l : n → ℤ) (e : n → Bool)
-    (Λ : n → ℤ) [DecidableEq n] (a b : n) (hne : a ≠ b) :
-    let μ : n → ℤ := Pi.single a 1 - Pi.single b 1
-    let r := twoRhoOn l (fun i j ↦ e i = e j)
+/-- The compact Casimir eigenvalue difference under a root shift. -/
+theorem glBlockCasimirEigenvalue_add_root_sub_glBlockCasimirEigenvalue
+    {R : Type*} [CommRing R] (l : n → ℤ) (e : n → Bool) (Λ : n → R)
+    [DecidableEq n] (a b : n) (hne : a ≠ b) :
+    let μ : n → R := Pi.single a 1 - Pi.single b 1
+    let r : n → R := fun i ↦ (twoRhoOn l (fun j k ↦ e j = e k) i : R)
     glBlockCasimirEigenvalue l e (Λ + μ) - glBlockCasimirEigenvalue l e Λ =
       2 + (2 * Λ a + r a) - (2 * Λ b + r b) := by
   intro μ r

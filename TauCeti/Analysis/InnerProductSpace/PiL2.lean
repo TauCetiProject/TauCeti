@@ -1400,6 +1400,7 @@ def scalarComponent {κ : Type*} [Fintype κ] (b : OrthonormalBasis κ 𝕜 S) (
     simp only [WithLp.ofLp_smul, Pi.smul_apply, map_smul, RingHom.id_apply]
 
 /-- A scalar component evaluates the basis coordinate at the constant tuple. -/
+@[simp]
 theorem scalarComponent_apply {κ : Type*} [Fintype κ] (b : OrthonormalBasis κ 𝕜 S)
     (k : κ) (z : PiLp 2 (fun _ : Fin 1 → J ↦ S)) (p : J) :
     scalarComponent b k z p = b.repr (z (fun _ ↦ p)) k := (rfl)

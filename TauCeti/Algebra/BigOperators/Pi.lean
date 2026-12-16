@@ -98,9 +98,9 @@ theorem Fintype.prod_pow_pi_single [Fintype ι] [DecidableEq ι] {M : Type*} [Co
 
 /-- Sum the product of the difference of two unit vectors with its translate. -/
 theorem Fintype.sum_pi_single_sub_pi_single_mul_add [Fintype ι] [DecidableEq ι]
-    (a b : ι) (hne : a ≠ b) (u : ι → ℤ) :
-    ∑ i, ((Pi.single a 1 - Pi.single b 1 : ι → ℤ) i) *
-        (((Pi.single a 1 - Pi.single b 1 : ι → ℤ) i) + u i) = 2 + u a - u b := by
+    {R : Type*} [CommRing R] (a b : ι) (hne : a ≠ b) (u : ι → R) :
+    ∑ i, ((Pi.single a 1 - Pi.single b 1 : ι → R) i) *
+        (((Pi.single a 1 - Pi.single b 1 : ι → R) i) + u i) = 2 + u a - u b := by
   rw [sum_eq_add a b hne (fun i _ hi ↦ by
     simp [Pi.sub_apply, Pi.single_eq_of_ne hi.1, Pi.single_eq_of_ne hi.2]) (by simp) (by simp)]
   simp [Pi.sub_apply, hne, hne.symm]; ring
