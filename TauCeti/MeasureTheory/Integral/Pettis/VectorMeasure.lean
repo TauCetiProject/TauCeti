@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Normed.Module.OrliczPettis
 public import TauCeti.MeasureTheory.Function.Lp.ScalarEvaluation
 public import TauCeti.MeasureTheory.Integral.Pettis.Basic
 import TauCeti.Analysis.RCLike.Basic
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.Pettis.Convex
 
 /-!
@@ -178,15 +179,13 @@ theorem pettisVectorMeasure_apply_singleton [MeasurableSingletonClass S] (s : S)
 theorem eNorm_pettisVectorMeasure_apply_singleton [MeasurableSingletonClass S] (s : S) :
     ‖pettisVectorMeasure f μ hf {s}‖ₑ = ‖f s‖ₑ * μ {s} := by
   by_cases hμ : μ {s} = ∞
-  · have hfs : f s = 0 := SeparatingDual.eq_zero_of_forall_dual_eq_zero (R := 𝕜) fun x' ↦ by
-      have h := (hf.weaklyIntegrable.integrable_apply x').integrableOn (s := {s})
-      rw [integrableOn_singleton_iff] at h
-      simpa [hμ] using h
+  · have hfs : f s = 0 := SeparatingDual.eq_zero_of_forall_dual_eq_zero (R := 𝕜) fun x' ↦
+      by_contra fun h ↦ not_integrable_of_measure_singleton_eq_top hμ h
+        (hf.weaklyIntegrable.integrable_apply x')
     simp [pettisVectorMeasure_apply_singleton, hfs]
   · rw [pettisVectorMeasure_apply_singleton, eNorm_smul, mul_comm]
     congr 1
-    rw [← ofReal_norm, RCLike.norm_ofReal, abs_of_nonneg measureReal_nonneg, measureReal_def,
-      ENNReal.ofReal_toReal hμ]
+    rw [← ofReal_norm, RCLike.norm_ofReal, abs_of_nonneg measureReal_nonneg, ofReal_measureReal hμ]
 
 /-- A vector measure is the Pettis vector measure of `f` exactly when its scalar tests on every
 measurable set are the set integrals of the scalar tests of `f`. -/

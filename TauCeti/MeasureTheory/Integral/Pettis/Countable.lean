@@ -92,8 +92,7 @@ variable {𝕜 ι X : Type*} [RCLike 𝕜] [NormedAddCommGroup X] [NormedSpace �
   [MeasurableSpace ι] [MeasurableSingletonClass ι] {f : ι → X}
 
 /-- An unconditionally summable function with values in a Banach space is Pettis integrable for
-counting measure. Its scalar tests are summable in `𝕜`, hence absolutely summable, and its set
-integral over a measurable set `A` is the subseries `∑' i, A.indicator f i`. -/
+counting measure: its scalar tests are summable in `𝕜`, hence absolutely summable. -/
 theorem Summable.pettisIntegrable_count (hf : Summable f) :
     TauCeti.PettisIntegrable 𝕜 f Measure.count := by
   have hw : TauCeti.WeaklyIntegrable 𝕜 f Measure.count := TauCeti.weaklyIntegrable_iff.2 fun x' ↦
