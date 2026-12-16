@@ -53,14 +53,6 @@ noncomputable section
 open MeasureTheory Metric Set Function
 open Matrix.UnitaryGroup (toLinearIsometryEquiv)
 
-/-- The image of a fixed vector under a unitary matrix depends continuously on the matrix. -/
-theorem Matrix.UnitaryGroup.continuous_toLinearIsometryEquiv_apply
-    {ι 𝕜 : Type*} [Fintype ι] [DecidableEq ι] [RCLike 𝕜] (x : EuclideanSpace 𝕜 ι) :
-    Continuous fun g : Matrix.unitaryGroup ι 𝕜 ↦ toLinearIsometryEquiv g x := by
-  simpa only [ContinuousLinearEquiv.coe_coe, LinearIsometryEquiv.coe_toContinuousLinearEquiv]
-    using (Matrix.UnitaryGroup.continuous_toLinearIsometryEquiv (ι := ι) (𝕜 := 𝕜)).clm_apply
-      (continuous_const (y := x))
-
 namespace TauCeti
 
 variable {d : ℕ}
