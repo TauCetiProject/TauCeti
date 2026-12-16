@@ -35,11 +35,6 @@ comultiplication does not make `n → R` a bialgebra. Both counital maps and the
   `TauCeti.WeakHopfAlgebra.antipode_fun_apply`: both counital maps and the antipode of `n → R`
   are the identity.
 
-## Implementation notes
-
-Instance search does not find the distributivity laws of the triple tensor power of `Π i, A i`,
-so the proofs computing products there first record its semiring structure as a local instance.
-
 ## References
 
 * [G. Böhm, F. Nill and K. Szlachányi, *Weak Hopf algebras I: Integral theory and
@@ -57,103 +52,6 @@ variable {R ι : Type*} [CommSemiring R] [DecidableEq ι] {A : ι → Type*}
 
 namespace WeakBialgebra
 
-section Algebra
-
-variable [Π i, Algebra R (A i)]
-
-/-- The `j`-th part of the triple product `(Δ(1) ⊗ 1)(1 ⊗ Δ(1))`, for one summand of `Δ(1)`. -/
-private theorem assoc_map_single_tmul_one_mul (i j : ι) (u : A i ⊗[R] A i)
-    (v : A j ⊗[R] A j) :
-    TensorProduct.assoc R _ _ _
-        (map (LinearMap.single R A i) (LinearMap.single R A i) u ⊗ₜ (1 : Π i, A i)) *
-        ((1 : Π i, A i) ⊗ₜ map (LinearMap.single R A j) (LinearMap.single R A j) v) =
-      map (LinearMap.single R A j) (map (LinearMap.single R A j) (LinearMap.single R A j))
-        (TensorProduct.assoc R _ _ _ (map (LinearMap.proj j) (LinearMap.proj j)
-          (map (LinearMap.single R A i) (LinearMap.single R A i) u) ⊗ₜ (1 : A j)) *
-          ((1 : A j) ⊗ₜ v)) := by
-  let _ : Semiring ((Π i, A i) ⊗[R] ((Π i, A i) ⊗[R] (Π i, A i))) := inferInstance
-  induction u using TensorProduct.inductionOn with
-  | add u u' hu hu' => simp only [map_add, add_tmul, add_mul, hu, hu']
-  | tmul a b =>
-    induction v using TensorProduct.inductionOn with
-    | add v v' hv hv' => simp only [map_add, tmul_add, mul_add, hv, hv']
-    | tmul c d =>
-      rcases eq_or_ne j i with rfl | h
-      · simp [← Pi.single_mul_right]
-      · simp [← Pi.single_mul_right, Pi.single_eq_of_ne h]
-
-/-- The `j`-th part of the triple product `(1 ⊗ Δ(1))(Δ(1) ⊗ 1)`, for one summand of `Δ(1)`. -/
-private theorem one_tmul_map_single_mul_assoc (i j : ι) (u : A i ⊗[R] A i)
-    (v : A j ⊗[R] A j) :
-    ((1 : Π i, A i) ⊗ₜ map (LinearMap.single R A j) (LinearMap.single R A j) v) *
-        TensorProduct.assoc R _ _ _
-          (map (LinearMap.single R A i) (LinearMap.single R A i) u ⊗ₜ (1 : Π i, A i)) =
-      map (LinearMap.single R A j) (map (LinearMap.single R A j) (LinearMap.single R A j))
-        (((1 : A j) ⊗ₜ v) * TensorProduct.assoc R _ _ _ (map (LinearMap.proj j) (LinearMap.proj j)
-          (map (LinearMap.single R A i) (LinearMap.single R A i) u) ⊗ₜ (1 : A j))) := by
-  let _ : Semiring ((Π i, A i) ⊗[R] ((Π i, A i) ⊗[R] (Π i, A i))) := inferInstance
-  induction u using TensorProduct.inductionOn with
-  | add u u' hu hu' => simp only [map_add, add_tmul, mul_add, hu, hu']
-  | tmul a b =>
-    induction v using TensorProduct.inductionOn with
-    | add v v' hv hv' => simp only [map_add, tmul_add, add_mul, hv, hv']
-    | tmul c d =>
-      rcases eq_or_ne j i with rfl | h
-      · simp [← Pi.single_mul_left]
-      · simp [← Pi.single_mul_left, Pi.single_eq_of_ne h]
-
-variable [Fintype ι] [Π i, CoalgebraStruct R (A i)]
-
-/-- `(Δ(f) ⊗ 1)(1 ⊗ Δ(g))` in a finite product, computed componentwise. -/
-private theorem assoc_comul_tmul_one_mul (f g : Π i, A i) :
-    TensorProduct.assoc R _ _ _ (comul (R := R) f ⊗ₜ (1 : Π i, A i)) * (1 ⊗ₜ comul g) =
-      ∑ j, map (LinearMap.single R A j) (map (LinearMap.single R A j) (LinearMap.single R A j))
-        (TensorProduct.assoc R _ _ _ (comul (R := R) (f j) ⊗ₜ (1 : A j)) *
-          (1 ⊗ₜ comul (g j))) := by
-  let _ : Semiring ((Π i, A i) ⊗[R] ((Π i, A i) ⊗[R] (Π i, A i))) := inferInstance
-  rw [Pi.comul_eq_sum g, tmul_sum, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [Pi.comul_apply_eq_map_proj (R := R) f j, Pi.comul_eq_sum f]
-  simp only [map_sum, sum_tmul, Finset.sum_mul, assoc_map_single_tmul_one_mul]
-
-/-- `(1 ⊗ Δ(g))(Δ(f) ⊗ 1)` in a finite product, computed componentwise. -/
-private theorem one_tmul_comul_mul_assoc (f g : Π i, A i) :
-    (1 ⊗ₜ comul g) * TensorProduct.assoc R _ _ _ (comul (R := R) f ⊗ₜ (1 : Π i, A i)) =
-      ∑ j, map (LinearMap.single R A j) (map (LinearMap.single R A j) (LinearMap.single R A j))
-        ((1 ⊗ₜ comul (g j)) *
-          TensorProduct.assoc R _ _ _ (comul (R := R) (f j) ⊗ₜ (1 : A j))) := by
-  let _ : Semiring ((Π i, A i) ⊗[R] ((Π i, A i) ⊗[R] (Π i, A i))) := inferInstance
-  rw [Pi.comul_eq_sum g, tmul_sum, Finset.sum_mul]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [Pi.comul_apply_eq_map_proj (R := R) f j, Pi.comul_eq_sum f]
-  simp only [map_sum, sum_tmul, Finset.mul_sum, one_tmul_map_single_mul_assoc]
-
-/-- `x ↦ ε(a x)` on the `i`-th component of a finite product only sees `a i`. -/
-private theorem counit_comp_mulLeft_comp_single (a : Π i, A i) (i : ι) :
-    (counit ∘ₗ LinearMap.mulLeft R a) ∘ₗ LinearMap.single R A i =
-      counit ∘ₗ LinearMap.mulLeft R (a i) :=
-  LinearMap.ext fun x ↦ by simp [← Pi.single_mul_right]
-
-/-- `x ↦ ε(x c)` on the `i`-th component of a finite product only sees `c i`. -/
-private theorem counit_comp_mulRight_comp_single (c : Π i, A i) (i : ι) :
-    (counit ∘ₗ LinearMap.mulRight R c) ∘ₗ LinearMap.single R A i =
-      counit ∘ₗ LinearMap.mulRight R (c i) :=
-  LinearMap.ext fun x ↦ by simp [← Pi.single_mul_left]
-
-/-- The `j`-th component of `x₁ y₂`, where `x` and `y` are obtained from `f` by componentwise
-linear maps, depends only on the `j`-th component of `f`. -/
-private theorem mul'_map_comul_apply {F G : (Π i, A i) →ₗ[R] (Π i, A i)} {j : ι}
-    {F' G' : A j →ₗ[R] A j} (hF : ∀ f, F f j = F' (f j)) (hG : ∀ f, G f j = G' (f j))
-    (f : Π i, A i) :
-    LinearMap.mul' R (Π i, A i) (map F G (comul f)) j =
-      LinearMap.mul' R (A j) (map F' G' (comul (f j))) := by
-  rw [Pi.comul_apply_eq_map_proj (R := R) f j]
-  induction comul (R := R) f using TensorProduct.inductionOn with
-  | add x y hx hy => simp only [map_add, Pi.add_apply, hx, hy]
-  | tmul a b => simp [hF, hG]
-
-end Algebra
-
 section Pi
 
 variable [Fintype ι] [Π i, WeakBialgebra R (A i)]
@@ -169,17 +67,17 @@ instance instPi : WeakBialgebra R (Π i, A i) where
       comul_mul]
   counit_mul_mul a b c := by
     simp only [Pi.counit_eq_sum, Pi.comul_eq_sum b, map_sum, map_map,
-      counit_comp_mulLeft_comp_single, counit_comp_mulRight_comp_single, Pi.mul_apply,
+      Pi.counit_comp_mulLeft_comp_single, Pi.counit_comp_mulRight_comp_single, Pi.mul_apply,
       counit_mul_mul]
   counit_mul_mul_swap a b c := by
     simp only [Pi.counit_eq_sum, Pi.comul_eq_sum b, map_sum, map_map,
-      counit_comp_mulLeft_comp_single, counit_comp_mulRight_comp_single, Pi.mul_apply,
+      Pi.counit_comp_mulLeft_comp_single, Pi.counit_comp_mulRight_comp_single, Pi.mul_apply,
       counit_mul_mul_swap]
   lTensor_comul_comul_one := by
-    simp only [Pi.lTensor_comul_comul_eq_sum, assoc_comul_tmul_one_mul, Pi.one_apply,
+    simp only [Pi.lTensor_comul_comul_eq_sum, Pi.assoc_comul_tmul_one_mul, Pi.one_apply,
       lTensor_comul_comul_one]
   lTensor_comul_comul_one_swap := by
-    simp only [Pi.lTensor_comul_comul_eq_sum, one_tmul_comul_mul_assoc, Pi.one_apply,
+    simp only [Pi.lTensor_comul_comul_eq_sum, Pi.one_tmul_comul_mul_assoc, Pi.one_apply,
       lTensor_comul_comul_one_swap]
 
 /-- The target counital map of a finite product of weak bialgebras is computed componentwise. -/
@@ -233,21 +131,16 @@ componentwise. -/
 instance instPi : WeakHopfAlgebra R (Π i, A i) where
   antipode := LinearMap.piMap fun i ↦ antipode R
   mul_antipode_lTensor_comul := LinearMap.ext fun f ↦ funext fun j ↦ by
-    rw [targetCounit_pi_apply, ← mul_antipode_lTensor_comul_apply, LinearMap.comp_apply,
-      LinearMap.comp_apply, LinearMap.lTensor_def, LinearMap.lTensor_def]
-    exact mul'_map_comul_apply (fun _ ↦ rfl) (fun _ ↦ rfl) f
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, Pi.mul'_lTensor_piMap_comul_apply,
+      mul_antipode_lTensor_comul_apply, targetCounit_pi_apply]
   mul_antipode_rTensor_comul := LinearMap.ext fun f ↦ funext fun j ↦ by
-    rw [sourceCounit_pi_apply, ← mul_antipode_rTensor_comul_apply, LinearMap.comp_apply,
-      LinearMap.comp_apply, LinearMap.rTensor_def, LinearMap.rTensor_def]
-    exact mul'_map_comul_apply (fun _ ↦ rfl) (fun _ ↦ rfl) f
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, Pi.mul'_rTensor_piMap_comul_apply,
+      mul_antipode_rTensor_comul_apply, sourceCounit_pi_apply]
   antipode_mul_mul_antipode := LinearMap.ext fun f ↦ funext fun j ↦ by
-    have h (g : Π i, A i) : (LinearMap.mul' R (Π i, A i) ∘ₗ
-        (LinearMap.piMap fun i ↦ antipode R).rTensor _ ∘ₗ comul) g j =
-        (LinearMap.mul' R (A j) ∘ₗ (antipode R).rTensor (A j) ∘ₗ comul) (g j) := by
-      simp only [LinearMap.comp_apply, LinearMap.rTensor_def]
-      exact mul'_map_comul_apply (fun _ ↦ rfl) (fun _ ↦ rfl) g
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, mul'_map_comul_apply h (fun _ ↦ rfl) f]
-    exact antipode_mul_mul_antipode_apply (f j)
+    rw [LinearMap.comp_apply, LinearMap.comp_apply,
+      Pi.mul'_map_comul_apply (F' := LinearMap.mul' R (A j) ∘ₗ (antipode R).rTensor _ ∘ₗ comul)
+        (G' := antipode R) (fun g ↦ Pi.mul'_rTensor_piMap_comul_apply _ g j) (by simp) f]
+    simpa using antipode_mul_mul_antipode_apply (f j)
 
 /-- The antipode of a finite product of weak Hopf algebras is computed componentwise. -/
 @[simp]

@@ -26,6 +26,8 @@ The same holds after a linear map `g` is applied to one leg: `(id ⊗ g) (Δ a) 
 * `Coalgebra.ext`: equality of coalgebras from equality of comultiplication and counit.
 * `Coalgebra.sum_smul_counit`: the right counit identity in a finite coproduct representation.
 * `Coalgebra.mul'_map_counit_counit_comul`: `ε(a₁) ε(a₂) = ε(a)`.
+* `Coalgebra.mul'_map_counit_comp_comul`: `(ε ∘ f)(a₁) (ε ∘ g)(a₂) = s t ε(a)` when
+  `ε ∘ f = s ε` and `ε ∘ g = t ε`.
 * `Coalgebra.comul_eq_lTensor_lift_lTensor_comul`: `a₁ ⊗ a₂ = a₁ ⊗ ε(a₂) a₃`.
 * `Coalgebra.map_comul_sub_counit`: the coproduct after subtracting the counit term in each factor.
 * `TauCeti.Coalgebra.eq_counit_smul_of_comul_eq_tmul`: `Δ a = b ⊗ c` implies `a = ε(b) • c`.
@@ -75,6 +77,15 @@ theorem mul'_map_counit_counit_comul (a : A) :
     LinearMap.mul' R R (TensorProduct.map counit counit (comul (R := R) a)) = counit a := by
   rw [← LinearMap.rTensor_comp_lTensor, LinearMap.comp_apply, lTensor_counit_comul]
   simp
+
+/-- If the functionals `ε ∘ f` and `ε ∘ g` are the multiples `s ε` and `t ε` of the counit, then
+`(ε ∘ f)(a₁) (ε ∘ g)(a₂) = s t ε(a)`. -/
+theorem mul'_map_counit_comp_comul {f g : A →ₗ[R] A} {s t : R}
+    (hf : counit ∘ₗ f = s • counit) (hg : counit ∘ₗ g = t • counit) (a : A) :
+    LinearMap.mul' R R (TensorProduct.map (counit ∘ₗ f) (counit ∘ₗ g) (comul a)) =
+      s * t * counit (R := R) a := by
+  simp [hf, hg, TensorProduct.map_smul_left, TensorProduct.map_smul_right,
+    mul'_map_counit_counit_comul, mul_assoc, mul_left_comm]
 
 /-- The comultiplication is recovered from the iterated comultiplication `(id ⊗ Δ) ∘ Δ` by
 contracting its middle leg with the counit: `a₁ ⊗ a₂ = a₁ ⊗ ε(a₂) a₃`. -/
