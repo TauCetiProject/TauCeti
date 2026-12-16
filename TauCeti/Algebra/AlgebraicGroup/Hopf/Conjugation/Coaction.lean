@@ -91,7 +91,6 @@ open Algebra.TensorProduct
 
 variable {R P B : Type*} [CommSemiring R] [CommSemiring P] [CommSemiring B]
   [HopfAlgebra R P] [Bialgebra R B]
-
 variable (φ₁ φ₂ : P →ₐc[R] B)
 
 /-- Two-sided translation as the convolution product formed from the tensor inclusions. -/
@@ -176,8 +175,8 @@ theorem assoc_comp_map_twoSidedTranslationCoactAlgHom :
     assoc_comp_includeLeft_comp_includeLeft, assoc_comp_includeLeft_comp_includeRight,
     map_comp_includeLeft, AlgHom.comp_id, map_comp_includeRight,
     AlgHom.toConv_comp_comulAlgHom]
-  rw [map_mul, map_mul, mul_inv_rev]
-  simp only [mul_assoc]
+  simp only [map_mul, mul_inv_rev (G := WithConv (P →ₐ[R] P ⊗[R] (B ⊗[R] B))),
+    @mul_assoc (WithConv (P →ₐ[R] P ⊗[R] (B ⊗[R] B))) _]
 
 end BialgHom
 
@@ -277,7 +276,7 @@ noncomputable def conjugationComoduleAlgebra : ComoduleAlgebra R H H where
     refine LinearMap.ext fun a ↦ ?_
     have ha :=
       AlgHom.congr_fun (map_counitAlgHom_comp_conjugationCoactAlgHom (R := R) (H := H)) a
-    rw [AlgHom.comp_apply, Algebra.TensorProduct.map_apply_eq_map, AlgHom.id_toLinearMap] at ha
+    rw [AlgHom.comp_apply, Algebra.TensorProduct.map_apply_eq_map, AlgHom.toLinearMap_id] at ha
     rw [Bialgebra.toLinearMap_counitAlgHom, ← LinearMap.lTensor_def] at ha
     exact ha
   coact_one := map_one (conjugationCoactAlgHom R H)
@@ -338,8 +337,8 @@ theorem conjugationInvariants_apply_conj {f : H} (hf : f ∈ conjugationInvarian
   rw [AlgHom.comp_apply, mem_conjugationInvariants.mp hf, inv_inv] at h
   simpa using h.symm
 
-/-- **The quotient map is conjugation invariant on points.** Restricting an `A`-point of `G` to
-the conjugation-invariant functions, the `A`-point of the quotient `G // G` it defines, is constant
+/-- **The quotient map is conjugation invariant on points.** Restricting an `A`-point of `G` to the
+conjugation-invariant functions, the `A`-point of the quotient `G // G` it defines, is constant
 on `G(A)`-conjugacy classes. -/
 theorem comp_val_conjugationInvariants_conj
     {A : Type w} [CommSemiring A] [Algebra R A] (g x : WithConv (H →ₐ[R] A)) :
