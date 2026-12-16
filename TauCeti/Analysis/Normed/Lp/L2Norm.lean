@@ -26,6 +26,8 @@ norm properties and the Cauchy–Schwarz inequality for the pairing `∑' x, f x
 * `TauCeti.l2Norm_neg`, `TauCeti.l2Norm_smul`: `‖-f‖₂ = ‖f‖₂` and `‖c • f‖₂ = |c| ‖f‖₂`.
 * `TauCeti.l2Norm_eq_zero_iff`, `TauCeti.l2Norm_pos_iff`: for square-summable `f`, `‖f‖₂ = 0`
   exactly when `f = 0`.
+* `TauCeti.summable_mul_of_summable_sq`: the pairing `∑' x, f x * h x` of square-summable
+  functions is over a summable family.
 * `TauCeti.abs_tsum_mul_le_l2Norm_mul_l2Norm`: the Cauchy–Schwarz inequality
   `|∑' x, f x * h x| ≤ ‖f‖₂ ‖h‖₂`.
 * `TauCeti.l2Norm_add_le`: the triangle inequality `‖f + h‖₂ ≤ ‖f‖₂ + ‖h‖₂`.
@@ -92,6 +94,14 @@ theorem l2Norm_eq_zero_iff {f : α → ℝ} (hf : Summable fun x ↦ f x ^ 2) :
 theorem l2Norm_pos_iff {f : α → ℝ} (hf : Summable fun x ↦ f x ^ 2) :
     0 < l2Norm f ↔ f ≠ 0 := by
   rw [(l2Norm_nonneg f).lt_iff_ne', Ne, l2Norm_eq_zero_iff hf]
+
+/-- The pointwise product of two square-summable real functions is summable, since
+`|f x * h x| ≤ f x ^ 2 + h x ^ 2`. -/
+theorem summable_mul_of_summable_sq {f h : α → ℝ} (hf : Summable fun x ↦ f x ^ 2)
+    (hh : Summable fun x ↦ h x ^ 2) : Summable fun x ↦ f x * h x :=
+  (hf.add hh).of_norm_bounded fun x ↦ by
+    rw [Real.norm_eq_abs, abs_mul]
+    nlinarith [sq_nonneg (|f x| - |h x|), sq_abs (f x), sq_abs (h x)]
 
 /-- **Cauchy–Schwarz inequality** for the `ℓ²` pairing of square-summable real functions:
 `|∑' x, f x * h x| ≤ ‖f‖₂ ‖h‖₂`. -/
