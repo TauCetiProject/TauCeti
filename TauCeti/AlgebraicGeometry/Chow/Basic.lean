@@ -239,6 +239,18 @@ def single {W : Scheme.{u}} [IsIntegral W] (i : W ⟶ X) [IsClosedImmersion i]
   r _ := r
   locallyFinite := locallyFinite_of_finite _
 
+/-- The only summand of the family with the single member `(W, r)` is the pushforward
+`i_* div r`. -/
+@[simp]
+lemma component_single {W : Scheme.{u}} [IsIntegral W] [IsLocallyNoetherian W] (i : W ⟶ X)
+    [IsClosedImmersion i] (hW : genericPoint W ∈ pointsOfDimension W (k + 1))
+    (r : W.functionFieldˣ) (j : (single i hW r).ι) :
+    (single i hW r).component j =
+      AlgebraicCycle.map i height height (AlgebraicCycle.div r) := by
+  rw [component_def]
+  -- The fields `i` and `r` of `single i hW r` are by definition the constant families `i` and `r`.
+  rfl
+
 /-- The cycle of the family with the single member `(W, r)` is the pushforward `i_* div r`. -/
 @[simp]
 lemma cycle_single {W : Scheme.{u}} [IsIntegral W] [IsLocallyNoetherian W] (i : W ⟶ X)
@@ -246,8 +258,9 @@ lemma cycle_single {W : Scheme.{u}} [IsIntegral W] [IsLocallyNoetherian W] (i : 
     (r : W.functionFieldˣ) :
     (single i hW r).cycle = AlgebraicCycle.map i height height (AlgebraicCycle.div r) := by
   ext x
-  -- The index type of `single i hW r` is `PUnit`, so the only summand is `i_* div r`.
-  exact (cycle_apply _ x).trans (finsum_unique (α := PUnit) _)
+  simp only [cycle_apply, component_single]
+  -- The index type of `single i hW r` is `PUnit`, so the sum has one term.
+  exact finsum_unique (α := PUnit) _
 
 /-- The empty family, whose cycle is zero. -/
 private def empty (X : Scheme.{u}) (k : ℤ) : RatEquivFamily X k where
