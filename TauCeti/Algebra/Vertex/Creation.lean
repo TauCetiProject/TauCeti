@@ -41,7 +41,6 @@ theorem factorial_smul_ncoeff_apply_of_state_derivative
       show -(-(k : ℤ) - 1) = ((k + 1 : ℕ) : ℤ) by omega,
       show (-(k : ℤ) - 1) - 1 = -((k + 1 : ℕ) : ℤ) - 1 by omega,
       natCast_zsmul] at h
-    rw [smul_comm] at h
     simpa only [Nat.factorial_succ, mul_nsmul,
       pow_succ, mul_apply_eq_comp] using h
 
