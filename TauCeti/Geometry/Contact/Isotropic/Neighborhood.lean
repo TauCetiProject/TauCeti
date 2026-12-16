@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Contact.Flat
 public import TauCeti.Geometry.Manifold.Distribution.Horizontal
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.Riemannian
 import TauCeti.Geometry.Contact.Pullback
+import TauCeti.Geometry.Contact.PrescribedDerivative.Isotropic
 import TauCeti.Geometry.Contact.Reeb
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Existence
 import TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.VectorBundle.Representative
@@ -44,6 +45,18 @@ is such a `C`; the factor `c` is the identification of the contact lines `TM ⧸
 `TN ⧸ ker β` read in the trivializations given by `α` and `β`, and `φ` induces exactly this
 identification of the contact lines along `Q`. Neither `Q` nor `M` need be compact. The theorem does
 not claim that `φ` induces the map of `C` on conformal symplectic normal spaces.
+
+**The conformal symplectic normal map.** When `i(Q)` is closed in `M` and `C` maps the tangent
+image `di_q(T_q Q) ⊆ L_q` into `dj_q(T_q Q)`, as a lift of a map of conformal symplectic normal
+bundles does, `φ` can moreover be chosen so that `dφ_(i q) v - C q v` lies in `dj_q(T_q Q)` for
+every `v ∈ L_q`: it induces exactly the map `L_q ⧸ di_q(T_q Q) → L'_q ⧸ dj_q(T_q Q)` of `C q`
+(`exists_partialDiffeomorph_comp_eq_mpullback_eq_smul_mfderiv_apply_eq_add_of_isHorizontalMap`,
+in the namespace `TauCeti.SmoothEmbedding`). For this, the neighbourhood theorem with prescribed
+first-order data is replaced by its version along closed isotropic embeddings, whose germ has the
+prescribed differential on the contact hyperplanes
+(`TauCeti.SmoothEmbedding.exists_partialDiffeomorph_comp_eq_mpullback_eq_smul_mfderiv_apply_eq`).
+On `L_q` that differential is the value `C s + dj (P l - P' (C s))` of the ambient extension below,
+where `s = l - di_q (P l)`, so it differs from `C l` by a vector of `dj_q(T_q Q)`.
 
 **The ambient extension.** By the neighbourhood theorem with prescribed first-order data
 (`TauCeti.SmoothEmbedding.exists_partialDiffeomorph_comp_eq_mpullback_eq_smul`) it suffices to
@@ -87,6 +100,9 @@ global contact form requires (`TauCeti.Geometry.Contact.Isotropic.Distribution`)
   isotropic embeddings whose Levi orthogonals are related by a smooth conformal map have
   neighbourhood germs related by a partial diffeomorphism pulling `β` back to a
   positive multiple of `α`, which induces the conformal factor on the contact lines.
+* `exists_partialDiffeomorph_comp_eq_mpullback_eq_smul_mfderiv_apply_eq_add_of_isHorizontalMap`:
+  in the namespace `TauCeti.SmoothEmbedding`, for a closed isotropic embedding, the germ can be
+  chosen to induce the map of conformal symplectic normal spaces given by `C` as well.
 
 ## References
 
@@ -878,6 +894,45 @@ variable {F G N : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimen
   [T2Space M] [T2Space N] [SecondCountableTopology M] [SecondCountableTopology N] [Nonempty Q]
   {α : SmoothForm I M ℝ 1} {β : SmoothForm K N ℝ 1}
 
+omit [I.Boundaryless] [K.Boundaryless] [J.Boundaryless] [Nonempty Q] in
+/-- Auxiliary smooth Riemannian metrics `gM` and `gN` on `M` and `N`, for which the ambient
+extension of `C` is smooth in tangent coordinates and invertible. -/
+private theorem exists_contMDiffAt_isInvertible_isotropicExtension
+    (i : SmoothEmbedding J I ∞ Q M) (j : SmoothEmbedding J K ∞ Q N)
+    (hi : IsHorizontalMap J α.kerDistribution i) (hj : IsHorizontalMap J β.kerDistribution j)
+    (hα : ∀ q, IsContactFormAt α.val (i q)) (hβ : ∀ q, IsContactFormAt β.val (j q))
+    (hdim : finrank ℝ E = finrank ℝ F) {c : Q → ℝ} (hc : ContMDiff J 𝓘(ℝ) ∞ c)
+    (hc₀ : ∀ q, 0 < c q) {C : ∀ q, TangentSpace I (i q) →L[ℝ] TangentSpace K (j q)}
+    (hC : ContMDiff (J.prod 𝓘(ℝ, E)) (K.prod 𝓘(ℝ, F)) ∞
+      (fun p : TotalSpace E ((i : Q → M) *ᵖ (TangentSpace I)) ↦
+        (⟨j p.proj, C p.proj p.snd⟩ : TangentBundle K N)))
+    (hCL : ∀ q v, α.val (i q) ![v] = 0 →
+      (∀ t, mextDeriv α.val (i q) ![mfderiv J I i q t, v] = 0) →
+        β.val (j q) ![C q v] = 0 ∧ ∀ t, mextDeriv β.val (j q) ![mfderiv J K j q t, C q v] = 0)
+    (hCω : ∀ q v w, α.val (i q) ![v] = 0 →
+      (∀ t, mextDeriv α.val (i q) ![mfderiv J I i q t, v] = 0) → α.val (i q) ![w] = 0 →
+      (∀ t, mextDeriv α.val (i q) ![mfderiv J I i q t, w] = 0) →
+        mextDeriv β.val (j q) ![C q v, C q w] = c q * mextDeriv α.val (i q) ![v, w]) :
+    ∃ (gM : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x))
+      (gN : ContMDiffRiemannianMetric K ∞ F (fun y : N ↦ TangentSpace K y)),
+      (∀ q, ContMDiffAt J 𝓘(ℝ, E →L[ℝ] F) ∞
+        (inTangentCoordinates I K i j (isotropicExtension gM gN i j α β c C) q) q) ∧
+      ∀ q, (isotropicExtension gM gN i j α β c C q).IsInvertible := by
+  have : LocallyCompactSpace H := I.locallyCompactSpace
+  have : LocallyCompactSpace G := K.locallyCompactSpace
+  have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace H M
+  have : LocallyCompactSpace N := ChartedSpace.locallyCompactSpace G N
+  obtain ⟨gM⟩ := nonempty_contMDiffRiemannianMetric (IB := I) (n := ⊤) (F := E)
+    (E := fun x : M ↦ TangentSpace I x)
+  obtain ⟨gN⟩ := nonempty_contMDiffRiemannianMetric (IB := K) (n := ⊤) (F := F)
+    (E := fun y : N ↦ TangentSpace K y)
+  refine ⟨gM, gN, fun q ↦ ?_, fun q ↦ ?_⟩
+  · exact Bundle.Pullback.contMDiffAt_inCoordinates_of_contMDiffAt i
+      (⟨j, j.contMDiff.continuous⟩ : C(Q, N)) (j.contMDiff q) _
+      fun _ ↦ contMDiff_isotropicExtension hα hβ hc hC _
+  · exact (ContinuousLinearMap.isInvertible_iff_injective_of_finrank_eq hdim).2
+      (injective_isotropicExtension hi hj hα hβ hCL hCω hc₀ q)
+
 /-- **Contact neighbourhood germs of isotropic submanifolds.** Let `i : Q → M` and `j : Q → N` be
 smooth embeddings of a nonempty manifold which are isotropic, `i^* α = 0` and `j^* β = 0`, with
 the one-forms `α` contact along `i(Q)` and `β` contact along `j(Q)`, where `M` and `N` are
@@ -910,29 +965,72 @@ theorem exists_partialDiffeomorph_comp_eq_mpullback_eq_smul_of_isHorizontalMap
     ∃ φ : PartialDiffeomorph I K M N ∞, range i ⊆ φ.source ∧ ⇑φ ∘ i = j ∧
       (∀ x ∈ φ.source, ∃ h : ℝ, 0 < h ∧ TauCeti.mpullback I K φ β.val x = h • α.val x) ∧
       ∀ q, TauCeti.mpullback I K φ β.val (i q) = c q • α.val (i q) := by
-  -- Auxiliary smooth Riemannian metrics on `M` and `N`.
-  have : LocallyCompactSpace H := I.locallyCompactSpace
-  have : LocallyCompactSpace G := K.locallyCompactSpace
-  have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace H M
-  have : LocallyCompactSpace N := ChartedSpace.locallyCompactSpace G N
-  obtain ⟨gM⟩ := nonempty_contMDiffRiemannianMetric (IB := I) (n := ⊤) (F := E)
-    (E := fun x : M ↦ TangentSpace I x)
-  obtain ⟨gN⟩ := nonempty_contMDiffRiemannianMetric (IB := K) (n := ⊤) (F := F)
-    (E := fun y : N ↦ TangentSpace K y)
-  set A := isotropicExtension gM gN i j α β c C
-  have hA (q : Q) : ContMDiffAt J 𝓘(ℝ, E →L[ℝ] F) ∞ (inTangentCoordinates I K i j A q) q :=
-    Bundle.Pullback.contMDiffAt_inCoordinates_of_contMDiffAt i
-      (⟨j, j.contMDiff.continuous⟩ : C(Q, N)) (j.contMDiff q) A
-      fun _ ↦ contMDiff_isotropicExtension hα hβ hc hC _
-  have hAinv (q : Q) : (A q).IsInvertible :=
-    (ContinuousLinearMap.isInvertible_iff_injective_of_finrank_eq hdim).2
-      (injective_isotropicExtension hi hj hα hβ hCL hCω hc₀ q)
-  have hAi (q : Q) : (A q).comp (mfderiv J I i q) = mfderiv J K j q :=
-    ContinuousLinearMap.ext (isotropicExtension_mfderiv hi q)
+  obtain ⟨gM, gN, hA, hAinv⟩ :=
+    exists_contMDiffAt_isInvertible_isotropicExtension i j hi hj hα hβ hdim hc hc₀ hC hCL hCω
   refine i.exists_partialDiffeomorph_comp_eq_mpullback_eq_smul j.contMDiff j.isEmbedding.isInducing
-    hA hAinv hAi hα hc₀ (apply_isotropicExtension hi hj hα hβ hCL) fun q v hv w hw ↦ ?_
+    hA hAinv (fun q ↦ ContinuousLinearMap.ext (isotropicExtension_mfderiv hi q)) hα hc₀
+    (apply_isotropicExtension hi hj hα hβ hCL) fun q v hv w hw ↦ ?_
   rw [RoughForm.mem_ker] at hv hw
   rw [← twoFormL_apply, ← twoFormL_apply]
   exact twoFormL_isotropicExtension hi hj hα hβ hCL hCω hv hw
+
+/-- **Contact neighbourhood germs of closed isotropic submanifolds realizing a conformal
+symplectic normal map.** Let `i : Q → M` and `j : Q → N` be smooth embeddings of a nonempty
+manifold which are isotropic, `i^* α = 0` and `j^* β = 0`, with the one-forms `α` contact along
+`i(Q)` and `β` contact along `j(Q)`, where `M` and `N` are finite-dimensional of the same
+dimension, boundaryless, Hausdorff and second countable, and where `i(Q)` is closed in `M`. Let
+`C q : T_(i q) M → T_(j q) N` be linear maps, smooth on the pulled-back tangent bundle, which map
+the Levi orthogonal `L_q = {v | α(v) = 0, dα(di_q ·, v) = 0}` of the tangent image of `i` into that
+of `j`, conformally for a smooth positive function `c`: `dβ(C q v, C q w) = c q dα(v, w)` there,
+and which map the tangent image `di_q(T_q Q) ⊆ L_q` into `dj_q(T_q Q)`. A lift of a smooth
+conformally symplectic isomorphism of conformal symplectic normal bundles over the identity of `Q`
+is such a `C`. Then there is a partial diffeomorphism `φ` from `M` to `N` whose source contains
+`i(Q)`, with `φ ∘ i = j`, which pulls `β` back to a positive multiple of `α` at every point of its
+source and to exactly `c q • α` at `i q`, and with `dφ_(i q) v = C q v + dj_q t` for some `t`,
+for every `v ∈ L_q`. So `φ` induces the factor `c` on the contact lines and the map
+`L_q ⧸ di_q(T_q Q) → L'_q ⧸ dj_q(T_q Q)` induced by `C q` on the conformal symplectic normal
+spaces. The condition on the tangent image is necessary, since `φ ∘ i = j` forces
+`dφ_(i q) (di_q t) = dj_q t`. Neither `Q` nor `M` need be compact. -/
+theorem exists_partialDiffeomorph_comp_eq_mpullback_eq_smul_mfderiv_apply_eq_add_of_isHorizontalMap
+    (i : SmoothEmbedding J I ∞ Q M) (j : SmoothEmbedding J K ∞ Q N) (hic : IsClosed (range i))
+    (hi : IsHorizontalMap J α.kerDistribution i) (hj : IsHorizontalMap J β.kerDistribution j)
+    (hα : ∀ q, IsContactFormAt α.val (i q)) (hβ : ∀ q, IsContactFormAt β.val (j q))
+    (hdim : finrank ℝ E = finrank ℝ F) {c : Q → ℝ} (hc : ContMDiff J 𝓘(ℝ) ∞ c)
+    (hc₀ : ∀ q, 0 < c q) {C : ∀ q, TangentSpace I (i q) →L[ℝ] TangentSpace K (j q)}
+    (hC : ContMDiff (J.prod 𝓘(ℝ, E)) (K.prod 𝓘(ℝ, F)) ∞
+      (fun p : TotalSpace E ((i : Q → M) *ᵖ (TangentSpace I)) ↦
+        (⟨j p.proj, C p.proj p.snd⟩ : TangentBundle K N)))
+    (hCL : ∀ q v, α.val (i q) ![v] = 0 →
+      (∀ t, mextDeriv α.val (i q) ![mfderiv J I i q t, v] = 0) →
+        β.val (j q) ![C q v] = 0 ∧ ∀ t, mextDeriv β.val (j q) ![mfderiv J K j q t, C q v] = 0)
+    (hCω : ∀ q v w, α.val (i q) ![v] = 0 →
+      (∀ t, mextDeriv α.val (i q) ![mfderiv J I i q t, v] = 0) → α.val (i q) ![w] = 0 →
+      (∀ t, mextDeriv α.val (i q) ![mfderiv J I i q t, w] = 0) →
+        mextDeriv β.val (j q) ![C q v, C q w] = c q * mextDeriv α.val (i q) ![v, w])
+    (hCi : ∀ q t, ∃ t', C q (mfderiv J I i q t) = mfderiv J K j q t') :
+    ∃ φ : PartialDiffeomorph I K M N ∞, range i ⊆ φ.source ∧ ⇑φ ∘ i = j ∧
+      (∀ x ∈ φ.source, ∃ h : ℝ, 0 < h ∧ TauCeti.mpullback I K φ β.val x = h • α.val x) ∧
+      (∀ q, TauCeti.mpullback I K φ β.val (i q) = c q • α.val (i q)) ∧
+      ∀ q v, α.val (i q) ![v] = 0 → (∀ t, mextDeriv α.val (i q) ![mfderiv J I i q t, v] = 0) →
+        ∃ t, mfderiv I K φ (i q) v = C q v + mfderiv J K j q t := by
+  obtain ⟨gM, gN, hA, hAinv⟩ :=
+    exists_contMDiffAt_isInvertible_isotropicExtension i j hi hj hα hβ hdim hc hc₀ hC hCL hCω
+  -- The germ has the differential of the ambient extension on the contact hyperplanes.
+  obtain ⟨φ, hsrc, hφi, hφ, hφc, hφd⟩ :=
+    i.exists_partialDiffeomorph_comp_eq_mpullback_eq_smul_mfderiv_apply_eq hic
+      (SmoothForm.apply_mfderiv_of_isHorizontalMap hi) j.contMDiff j.isEmbedding.isInducing hA
+      hAinv (fun q ↦ ContinuousLinearMap.ext (isotropicExtension_mfderiv hi q)) hα hc₀
+      (apply_isotropicExtension hi hj hα hβ hCL) fun q v hv w hw ↦ by
+        rw [RoughForm.mem_ker] at hv hw
+        rw [← twoFormL_apply, ← twoFormL_apply]
+        exact twoFormL_isotropicExtension hi hj hα hβ hCL hCω hv hw
+  refine ⟨φ, hsrc, hφi, hφ, hφc, fun q v hv hv' ↦ ?_⟩
+  -- On the Levi orthogonal, the ambient extension is `C` up to the tangent image of `j`.
+  obtain ⟨t, ht⟩ := hCi q (i.tangentialPart gM q v)
+  refine ⟨i.tangentialPart gM q v - j.tangentialPart gN q (C q (i.normalPart gM q v)) - t, ?_⟩
+  rw [hφd q v (RoughForm.mem_ker.2 hv), isotropicExtension_apply_of_mem hi hv hv',
+    leviExtension_apply, SmoothEmbedding.normalPart_apply, map_sub (C q), ht]
+  simp only [map_sub]
+  abel
 
 end TauCeti.SmoothEmbedding
