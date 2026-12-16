@@ -619,17 +619,6 @@ theorem finrank_quotient_range_sobolevL_eq_finrank_kerFormalAdjoint :
     ContinuousLinearMap.finrank_ker_precomp_eq_finrank_quotient_range
       (hD.sobolevL A hDs volume p) (isClosed_range_sobolevL A hD hDs hp hp_top)]
 
-/-- Every class in the cokernel of `D` contains exactly one smooth solution of `D* η = 0`. -/
-private theorem bijective_mkQ_comp_kerFormalAdjointToZeroOne :
-    Function.Bijective
-      ((hD.sobolevL A hDs volume p).range.mkQ ∘ₗ hD.kerFormalAdjointToZeroOne A p cov) := by
-  have := finiteDimensional_quotient_range_sobolevL A hD hDs hp hp_top
-  have hinj := injective_mkQ_comp_kerFormalAdjointToZeroOne A hD hDs cov hp_top hcov hJ hV
-  have := FiniteDimensional.of_injective _ hinj
-  exact ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
-    (finrank_quotient_range_sobolevL_eq_finrank_kerFormalAdjoint A hD hDs cov hp hp_top hcov hJ
-      hV).symm).1 hinj⟩
-
 /-- **The cokernel of `D` is the kernel of `D*`** (McDuff–Salamon, (C.1.3), on a closed surface).
 For compatible metrics, a smooth metric connection, the Riemannian volume and `1 < p < ∞`, every
 class in the cokernel of `D : W^{1,p}(M, V) → Lᵖ(M, Λ^{0,1} ⊗ V)` contains exactly one smooth
@@ -637,8 +626,11 @@ class in the cokernel of `D : W^{1,p}(M, V) → Lᵖ(M, Λ^{0,1} ⊗ V)` contain
 def kerFormalAdjointEquivQuotientRange :
     hD.kerFormalAdjoint cov ≃ₗ[ℝ]
       zeroOneSobolevSections A volume p 0 ⧸ (hD.sobolevL A hDs volume p).range :=
-  LinearEquiv.ofBijective _
-    (bijective_mkQ_comp_kerFormalAdjointToZeroOne A hD hDs cov hp hp_top hcov hJ hV)
+  have := finiteDimensional_quotient_range_sobolevL A hD hDs hp hp_top
+  have hinj := injective_mkQ_comp_kerFormalAdjointToZeroOne A hD hDs cov hp_top hcov hJ hV
+  have hdim := finrank_quotient_range_sobolevL_eq_finrank_kerFormalAdjoint A hD hDs cov hp hp_top
+    hcov hJ hV
+  LinearEquiv.ofInjectiveOfFinrankEq _ hinj hdim.symm
 
 /-- `TauCeti.IsRealCauchyRiemannOperator.kerFormalAdjointEquivQuotientRange` sends `η` to the
 class of its `Lᵖ` form. -/
@@ -647,8 +639,9 @@ theorem kerFormalAdjointEquivQuotientRange_apply
     (η : hD.kerFormalAdjoint cov) :
     kerFormalAdjointEquivQuotientRange A hD hDs cov hp hp_top hcov hJ hV η =
       Submodule.Quotient.mk (hD.kerFormalAdjointToZeroOne A p cov η) := by
-  rw [kerFormalAdjointEquivQuotientRange, LinearEquiv.ofBijective_apply, LinearMap.comp_apply,
-    Submodule.mkQ_apply]
+  have := finiteDimensional_quotient_range_sobolevL A hD hDs hp hp_top
+  rw [kerFormalAdjointEquivQuotientRange, ← LinearEquiv.coe_toLinearMap,
+    LinearEquiv.coe_ofInjectiveOfFinrankEq, LinearMap.comp_apply, Submodule.mkQ_apply]
 
 /-- **The index is `dim ker D - dim ker D*`** (McDuff–Salamon, Theorem C.1.10 (i), on a closed
 surface). For compatible metrics, a smooth metric connection, the Riemannian volume and
