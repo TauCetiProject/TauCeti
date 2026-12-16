@@ -25,7 +25,9 @@ This is how Atiyah and Singer compute the `O(n)`-equivariant index of the Bott c
 external product theorem gives its value on each block subgroup from the cases of `O(1)` acting
 on `ℝ` and `SO(2)` acting on `ℝ²`, and detection then gives it on `O(n)`. Neither family alone
 suffices: the maximal torus `SO(2)^r` of `SO(n)` misses the elements of determinant `-1`, and the
-determinant of `O(2)` is trivial on `SO(2)` but restricts to `sgn ⊠ sgn` on `O(1) × O(1)`
+finite group `O(1)^n` of diagonal sign matrices misses the plane rotations by irrational angles, so
+it cannot detect `R(O(2))`. Together the block subgroups separate the determinant from the trivial
+representation, since the determinant of a block matrix is the product of its `O(1)` signs
 (`TauCeti.det_orthogonalBlockHom`).
 
 ## Main results
