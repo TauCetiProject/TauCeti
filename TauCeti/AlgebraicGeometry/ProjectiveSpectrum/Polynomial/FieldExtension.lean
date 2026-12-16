@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.ZeroLocus
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.BaseChange
 public import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
-import Mathlib.RingTheory.TensorProduct.MvPolynomial
+import TauCeti.RingTheory.TensorProduct.MvPolynomial
 
 /-!
 # Scalar extension of projective zero loci
@@ -49,17 +49,11 @@ theorem gradedCoeffMap_commutes (r : K) :
     gradedCoeffMap σ K L (algebraMap K _ r) = algebraMap K (MvPolynomial σ L) r :=
   map_C (algebraMap K L) r
 
-/-- The graded coefficient map realizes the tensor product of polynomial rings. -/
-theorem isBaseChange_gradedCoeffMap :
-    IsBaseChange L (mapAlgHom (σ := σ) (Algebra.ofId K L)).toLinearMap := by
-  refine IsBaseChange.of_equiv (algebraTensorAlgEquiv K L).toLinearEquiv fun x ↦ ?_
-  exact (algebraTensorAlgEquiv_tmul K L 1 x).trans (one_smul L _)
-
 /-- The projection on projective spaces from scalar extension. -/
 noncomputable def projectiveCoeffMap :
     Proj (homogeneousSubmodule σ L) ⟶ Proj (homogeneousSubmodule σ K) :=
   Proj.map (gradedCoeffMap σ K L) (HomogeneousIdeal.irrelevant_le_map_of_isBaseChange _
-    _ (gradedCoeffMap_commutes σ K L) (isBaseChange_gradedCoeffMap σ K L))
+    _ (gradedCoeffMap_commutes σ K L) (isBaseChange_mapAlgHom σ K L))
 
 /-- Polynomial projective space commutes with scalar extension. -/
 theorem isPullback_projectiveCoeffMap :
@@ -67,7 +61,7 @@ theorem isPullback_projectiveCoeffMap :
       (Proj.toSpecCoeff (homogeneousSubmodule σ K))
       (Spec.map (CommRingCat.ofHom (algebraMap K L))) :=
   Proj.isPullback_map_of_isBaseChange _ _ (gradedCoeffMap_commutes σ K L)
-    (isBaseChange_gradedCoeffMap σ K L)
+    (isBaseChange_mapAlgHom σ K L)
 
 /-- The preimage of a zero locus is cut out by the extended equations. -/
 theorem preimage_projectiveCoeffMap (I : Ideal (MvPolynomial σ K)) :
@@ -104,9 +98,6 @@ theorem topologicalKrullDim_projectiveVanishingIdeal_map [PerfectField K] [Finit
       (I.map (map (algebraMap K L)))).subscheme =
       topologicalKrullDim (projectiveVanishingIdeal (homogeneousSubmodule σ K) I).subscheme := by
   rw [← comap_projectiveVanishingIdeal]
-  have : LocallyOfFiniteType (Proj.toSpecCoeff (homogeneousSubmodule σ K)) := by
-    rw [← Proj.over_polynomial]
-    infer_instance
   exact topologicalKrullDim_eq_of_isPullback_Spec_map_of_field
     ((projectiveVanishingIdeal (homogeneousSubmodule σ K) I).isPullback_subschemeMap_comap
       _ (isPullback_projectiveCoeffMap σ K L))

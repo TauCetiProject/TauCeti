@@ -19,7 +19,7 @@ and the corresponding reduced closed subscheme is integral.
 For a homogeneous ideal `I`, the quotient map induces a closed immersion
 `I.projι`. When the quotient ring is reduced, `HomogeneousIdeal.ker_projι`
 identifies its kernel with the vanishing ideal of the projective zero locus.
-The description of the image uses `AlgebraicGeometry.Proj.range_map_of_surjective`.
+`HomogeneousIdeal.range_projι` describes its image for every homogeneous ideal.
 -/
 
 public section
@@ -92,6 +92,12 @@ noncomputable def projι : Proj I.quotientGrading ⟶ Proj 𝒜 :=
 instance : IsClosedImmersion I.projι :=
   Proj.isClosedImmersion_map I.quotientGradingMk _ I.quotientGradingMk_surjective
 
+/-- The image of the projective spectrum of a homogeneous quotient is the
+zero locus of the defining ideal, even if the quotient is nonreduced. -/
+theorem range_projι : Set.range I.projι = zeroLocus 𝒜 I.toIdeal := by
+  rw [projι, Proj.range_map_of_surjective I.quotientGradingMk I.quotientGradingMk_surjective,
+    toRingHom_quotientGradingMk, Ideal.mk_ker]
+
 /-- For a reduced homogeneous quotient, the kernel of the quotient embedding
 is the vanishing ideal sheaf of its projective zero locus. -/
 theorem ker_projι [_root_.IsReduced (A ⧸ I.toIdeal)] :
@@ -99,8 +105,6 @@ theorem ker_projι [_root_.IsReduced (A ⧸ I.toIdeal)] :
   rw [Scheme.Hom.ker_eq_vanishingIdeal_closure_range, projectiveVanishingIdeal_def]
   refine congrArg _ (TopologicalSpace.Closeds.ext ?_)
   rw [TopologicalSpace.Closeds.coe_closure, coe_projectiveZeroLocus,
-    I.projι.isClosedEmbedding.isClosed_range.closure_eq, projι,
-    Proj.range_map_of_surjective I.quotientGradingMk I.quotientGradingMk_surjective,
-    toRingHom_quotientGradingMk, Ideal.mk_ker]
+    I.projι.isClosedEmbedding.isClosed_range.closure_eq, I.range_projι]
 
 end HomogeneousIdeal

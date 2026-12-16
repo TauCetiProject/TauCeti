@@ -75,6 +75,16 @@ noncomputable def weightedEval (φ : A →+* B) (b : Fin k → B) (f : MvPowerSe
 theorem weightedEval_def (φ : A →+* B) (b : Fin k → B) (f : MvPowerSeries (Fin k) A) :
     weightedEval φ b f = ∑' ν, weightedEvalTerm φ b f ν := (rfl)
 
+/-- Write weighted evaluation as the sum over all multi-indices on the finite
+set of variables, with the monomial acting on the mapped coefficient. -/
+theorem weightedEval_eq_tsum_prod_pow_smul
+    (φ : A →+* B) (z : Fin k → B) (f : MvPowerSeries (Fin k) A) :
+    weightedEval φ z f = ∑' a : Fin k → ℕ,
+      (∏ i, z i ^ a i) • φ (MvPowerSeries.coeff (Finsupp.equivFunOnFinite.symm a) f) := by
+  rw [weightedEval_def, ← (Finsupp.equivFunOnFinite (α := Fin k) (M := ℕ)).symm.tsum_eq]
+  refine tsum_congr fun a ↦ ?_
+  rw [weightedEvalTerm_def, Finsupp.coe_equivFunOnFinite_symm, smul_eq_mul, mul_comm]
+
 omit [TopologicalSpace B] in
 /-- Mapping the coefficients of a series before evaluating each term
 composes the two coefficient maps. -/
