@@ -31,7 +31,9 @@ and the method of moments, as `TauCeti.Probability.freePoissonReal` is compactly
   `TauCeti.IsFreelyIndependentElements.tendsto_law_sum_freePoissonReal_of_isStarProjection` for
   free projections of trace `r / N`.
 * `TauCeti.Probability.tendsto_freeConvPow_freePoissonReal`: the same limit theorem for the free
-  convolution powers `μ_N^{⊞N}` of laws with the Bernoulli moments `r / N * c ^ k`.
+  convolution powers `μ_N^{⊞N}` of laws with the Bernoulli moments `r / N * c ^ k`, and
+  `TauCeti.Probability.tendsto_integral_pow_freeConvPow_freePoissonReal`: the convergence of
+  their moments.
 
 ## References
 
@@ -111,5 +113,35 @@ theorem tendsto_freeConvPow_freePoissonReal {μ : ℕ → Measure ℝ} [∀ N, I
     rw [← PositiveLinearMap.ofReal_integral_pow_law _ (hb N j), hlaw N j, hN k hk]
     simp
   · simpa using (hfree N).law_sum (hφ N) (T := univ) (fun j _ => hb N j) fun j _ => hlaw N j
+
+/-- **Moment convergence in the free Poisson limit theorem for free convolution powers.** Let
+`μ N` be compactly supported probability measures with, for all large `N`, the Bernoulli moments
+`∫ x ^ k dμ_N = r / N * c ^ k` for `k ≥ 1`. Then every moment of the free convolution power
+`μ_N^{⊞N}` converges to the corresponding moment of the free Poisson law `π_{r,c}`. -/
+theorem tendsto_integral_pow_freeConvPow_freePoissonReal {μ : ℕ → Measure ℝ}
+    [∀ N, IsProbabilityMeasure (μ N)] (hμ : ∀ N, IsCompact (μ N).support) {r : ℝ≥0} {c : ℝ}
+    (hmom : ∀ᶠ N in atTop, ∀ k, k ≠ 0 → ∫ x, x ^ k ∂μ N = r / N * c ^ k) (n : ℕ) :
+    Tendsto (fun N => ∫ x, x ^ n ∂(μ N).freeConvPow N) atTop
+      (𝓝 (∫ x, x ^ n ∂freePoissonReal r c)) := by
+  -- Realize `μ_N^{⊞N}` as the law of a sum of `N` free copies of `μ N`.
+  choose A _ _ _ φ b hφ hb hfree hlaw _ using fun N =>
+    exists_isFreelyIndependentElements_law_eq (fun _ : Fin N => μ N) fun _ => hμ N
+  have hsum (N : ℕ) : (φ N).law (∑ j, b N j) = (μ N).freeConvPow N := by
+    simpa using (hfree N).law_sum (hφ N) (T := univ) (fun j _ => hb N j) fun j _ => hlaw N j
+  have h := tendsto_apply_sum_pow_of_apply_pow_eq_div_mul_pow (φ := fun N => (φ N).toLinearMap)
+    (Eventually.of_forall hfree) (Eventually.of_forall hφ) (r := ((r : ℝ) : ℂ)) (c := (c : ℂ))
+    ?_ n
+  · have hre := (Complex.continuous_re.tendsto _).comp h
+    simp_rw [← hsum]
+    convert hre using 2 with N
+    · rw [Function.comp_apply, PositiveLinearMap.coe_toLinearMap,
+        ← PositiveLinearMap.ofReal_integral_pow_law _ (isSelfAdjoint_sum _ fun j _ => hb N j),
+        Complex.ofReal_re]
+    · rw [integral_pow_freePoissonReal]
+      norm_cast
+  · filter_upwards [hmom] with N hN j k hk
+    rw [PositiveLinearMap.coe_toLinearMap,
+      ← PositiveLinearMap.ofReal_integral_pow_law _ (hb N j), hlaw N j, hN k hk]
+    simp
 
 end TauCeti.Probability

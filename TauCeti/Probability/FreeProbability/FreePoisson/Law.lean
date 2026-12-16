@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Distributions.FreePoisson
 public import TauCeti.Probability.FreeProbability.FreePoisson.Basic
 public import TauCeti.Probability.FreeProbability.Law.Cumulant
+import TauCeti.Algebra.GroupWithZero.Units.PowSubOne
 
 /-!
 # Free cumulants of the free Poisson law
@@ -22,8 +23,9 @@ geometric series `∑ y ^ n w ^ n = 1 / (1 - y w)`.
 
 Since free cumulants linearize free additive convolution, free Poisson laws with a common jump size
 form a semigroup, `π_{r,c} ⊞ π_{s,c} = π_{r+s,c}`. The law itself, its density, support and
-moments are in `TauCeti.Probability.Distributions.FreePoisson`; the weak free Poisson limit
-theorems are in `TauCeti.Probability.FreeProbability.Law.PoissonLimit`.
+moments, and the fact that the square of a semicircular variable is free Poisson, are in
+`TauCeti.Probability.Distributions.FreePoisson`; the weak free Poisson limit theorems are in
+`TauCeti.Probability.FreeProbability.Law.PoissonLimit`.
 
 ## Main results
 
@@ -33,8 +35,6 @@ theorems are in `TauCeti.Probability.FreeProbability.Law.PoissonLimit`.
 * `TauCeti.Probability.rSeries_freePoissonReal`: the R-series of `π_{r,c}` is `r c / (1 - c w)`.
 * `PositiveLinearMap.law_eq_freePoissonReal_iff`: a selfadjoint element has the law `π_{r,c}`
   exactly when it is a free Poisson element of rate `r` and jump size `c`.
-* `TauCeti.Probability.map_sq_semicircleReal`: the square of a centred semicircular variable of
-  variance `v` has the free Poisson law of rate `1` and jump size `v`.
 * `TauCeti.Probability.freePoissonReal_freeConv_freePoissonReal` and
   `TauCeti.Probability.freeConvPow_freePoissonReal`: the semigroup property.
 
@@ -74,8 +74,7 @@ theorem freeCumulant_marchenkoPastur (y : ℝ≥0) (n : ℕ) :
 theorem freeCumulant_freePoissonReal (r : ℝ≥0) (c : ℝ) {n : ℕ} (hn : n ≠ 0) :
     (freePoissonReal r c).freeCumulant n = r * c ^ n := by
   rw [freePoissonReal_def, Measure.freeCumulant_map_const_mul, freeCumulant_marchenkoPastur,
-    NNReal.coe_inv, mul_pow, inv_pow, mul_right_comm, ← pow_sub_of_lt _ (show n - 1 < n by omega),
-    show n - (n - 1) = 1 by omega, pow_one]
+    NNReal.coe_inv, mul_pow_mul_inv_pow_sub_one₀ _ _ hn]
 
 /-- The formal **R-series of the Marchenko–Pastur law** is the geometric series
 `∑_{n ≥ 0} y ^ n w ^ n = 1 / (1 - y w)`. -/
@@ -142,22 +141,3 @@ theorem law_eq_freePoissonReal_iff (ha : IsSelfAdjoint a) (r : ℝ≥0) (c : ℝ
   simp
 
 end PositiveLinearMap
-
-namespace TauCeti.Probability
-
-/-- **The square of a semicircular variable is free Poisson.** The image of the centred semicircle
-law of variance `v` under `x ↦ x ²` is the free Poisson law of rate `1` and jump size `v`. -/
-@[simp]
-theorem map_sq_semicircleReal (v : ℝ≥0) :
-    (semicircleReal 0 v).map (· ^ 2) = freePoissonReal 1 v := by
-  obtain ⟨A, _, _, _, φ, a, -, ha, -, hlaw, -⟩ :=
-    exists_isFreelyIndependentElements_law_eq (fun _ : Unit => semicircleReal 0 v)
-      fun _ => isCompact_support_semicircleReal 0 v
-  have hs : IsSemicircular φ.toLinearMap (a ()) ((v : ℝ) : ℂ) := by
-    simpa using (PositiveLinearMap.law_eq_semicircleReal_iff_isSemicircular_sub φ (ha ()) 0 v).1
-      (hlaw ())
-  rw [← hlaw (), ← PositiveLinearMap.law_cfc φ (ha ()) (· ^ 2), cfc_pow_id (a ()) 2 (ha ()),
-    PositiveLinearMap.law_eq_freePoissonReal_iff φ ((ha ()).pow 2)]
-  simpa using hs.isFreePoisson_sq
-
-end TauCeti.Probability

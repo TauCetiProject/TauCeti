@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.MarchenkoPastur.Moments
-import TauCeti.Probability.Distributions.Affine
+public import TauCeti.Probability.Distributions.Semicircle.LocationScale
+import TauCeti.Algebra.GroupWithZero.Units.PowSubOne
+import TauCeti.Probability.Distributions.QuarterCircle
 
 /-!
 # The free Poisson law
@@ -41,6 +43,8 @@ the laws of free Poisson elements are in `TauCeti.Probability.FreeProbability.Fr
   `TauCeti.Probability.integral_sq_freePoissonReal`: its mean `r c` and second moment
   `r c ² + (r c) ²`.
 * `TauCeti.Probability.marchenkoPastur_eq_freePoissonReal`: `MP_y = π_{y⁻¹,y}` for `y ≠ 0`.
+* `TauCeti.Probability.map_sq_semicircleReal`: the square of a centred semicircular variable of
+  variance `v` has the free Poisson law of rate `1` and jump size `v`.
 
 ## References
 
@@ -176,13 +180,6 @@ theorem map_const_mul_freePoissonReal (r : ℝ≥0) (c d : ℝ) :
   simp only [zero_add, mul_zero] at h
   rw [freePoissonReal_def, freePoissonReal_def, h, mul_left_comm d]
 
-/-- A block of size `k ≥ 1` of a noncrossing partition contributes the same weight to the moments
-of `marchenkoPastur r⁻¹` dilated by `r c` as the free cumulant `r c ^ k`. -/
-private theorem mul_pow_mul_inv_pow_sub_one (r : ℝ≥0) (c : ℝ) {k : ℕ} (hk : k ≠ 0) :
-    ((r : ℝ) * c) ^ k * ((r⁻¹ : ℝ≥0) : ℝ) ^ (k - 1) = r * c ^ k := by
-  rw [NNReal.coe_inv, mul_pow, inv_pow, mul_right_comm, ← pow_sub_of_lt _ (show k - 1 < k by omega),
-    show k - (k - 1) = 1 by omega, pow_one]
-
 /-- **Moment–cumulant formula for the free Poisson law.** For any finite set `s` in a linear
 order, `∫ x ^ |s| dπ_{r,c}` is the sum over noncrossing partitions `π` of `s` of
 `∏_{B ∈ π} r c ^ |B|`. -/
@@ -194,9 +191,9 @@ theorem integral_pow_card_freePoissonReal {α : Type*} [LinearOrder α] (r : ℝ
   simp_rw [mul_pow ((r : ℝ) * c)]
   rw [integral_const_mul, integral_pow_card_marchenkoPastur_eq_sum_prod, mul_sum]
   refine sum_congr rfl fun π _ => ?_
-  rw [← π.val.sum_card_parts, ← prod_pow_eq_pow_sum, ← prod_mul_distrib]
+  rw [← π.val.sum_card_parts, ← prod_pow_eq_pow_sum, ← prod_mul_distrib, NNReal.coe_inv]
   exact prod_congr rfl fun B hB =>
-    mul_pow_mul_inv_pow_sub_one r c (π.val.nonempty_of_mem_parts hB).card_ne_zero
+    mul_pow_mul_inv_pow_sub_one₀ _ _ (π.val.nonempty_of_mem_parts hB).card_ne_zero
 
 /-- **The moments of the free Poisson law**:
 `∫ x ^ n dπ_{r,c} = c ^ n ∑_{π ∈ NC(n)} r ^ |π|`. -/
@@ -220,12 +217,8 @@ theorem integral_sq_freePoissonReal (r : ℝ≥0) (c : ℝ) :
     ∫ x, x ^ 2 ∂freePoissonReal r c = r * c ^ 2 + (r * c) ^ 2 := by
   rw [freePoissonReal_def, integral_map (measurable_const_mul _).aemeasurable (by fun_prop)]
   simp_rw [mul_pow ((r : ℝ) * c)]
-  rw [integral_const_mul, integral_sq_marchenkoPastur]
-  rcases eq_or_ne r 0 with rfl | hr
-  · simp
-  · rw [NNReal.coe_inv]
-    field_simp
-    ring
+  rw [integral_const_mul, integral_sq_marchenkoPastur, NNReal.coe_inv, mul_add, mul_one, add_comm]
+  simpa using mul_pow_mul_inv_pow_sub_one₀ (r : ℝ) c two_ne_zero
 
 /-- For a positive aspect ratio `y`, the Marchenko–Pastur law `MP_y` is the free Poisson law of
 rate `y⁻¹` and jump size `y`. -/
@@ -233,5 +226,23 @@ theorem marchenkoPastur_eq_freePoissonReal {y : ℝ≥0} (hy : y ≠ 0) :
     marchenkoPastur y = freePoissonReal y⁻¹ y := by
   rw [freePoissonReal_def, inv_inv, NNReal.coe_inv, inv_mul_cancel₀ (NNReal.coe_ne_zero.2 hy)]
   simp
+
+/-- **The square of a semicircular variable is free Poisson.** The image of the centred semicircle
+law of variance `v` under `x ↦ x ²` is the free Poisson law of rate `1` and jump size `v`. -/
+@[simp]
+theorem map_sq_semicircleReal (v : ℝ≥0) :
+    (semicircleReal 0 v).map (· ^ 2) = freePoissonReal 1 v := by
+  -- Scale the standard semicircle, whose square is `marchenkoPastur 1` via the quarter circle.
+  have hv : semicircleReal 0 v = (semicircleReal 0 1).map (fun x ↦ 0 + √(v : ℝ) * x) := by
+    rw [map_affine_semicircleReal]
+    simp [Real.sq_sqrt v.coe_nonneg]
+  have h1 : (semicircleReal 0 1).map (· ^ 2) = marchenkoPastur 1 := by
+    rw [← map_sq_quarterCircle, quarterCircle_def, Measure.map_map (by fun_prop) (by fun_prop)]
+    simp [Function.comp_def]
+  rw [hv, Measure.map_map (by fun_prop) (by fun_prop), freePoissonReal_def, inv_one, ← h1,
+    Measure.map_map (by fun_prop) (by fun_prop)]
+  congr 1
+  funext x
+  simp [mul_pow, Real.sq_sqrt v.coe_nonneg]
 
 end TauCeti.Probability
