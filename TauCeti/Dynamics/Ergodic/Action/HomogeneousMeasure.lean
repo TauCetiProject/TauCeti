@@ -233,20 +233,18 @@ theorem HasClosedHomogeneousOrbit.of_measure_singleton_ne_zero [T1Space X]
     MeasureTheory.ae_mem_of_forall_preimage_smul_ae_eq_of_measure_ne_zero
       (measurableSet_singleton x).nullMeasurableSet hi hx
   have hcl : U.topologicalClosure ≤ stabilizer G x :=
-    U.topologicalClosure_minimal (fun g hg ↦ mem_stabilizer_iff.mpr (by
+    Subgroup.topologicalClosure_le_stabilizer (fun g hg ↦ mem_stabilizer_iff.mpr (by
       simpa only [Subgroup.mk_smul] using hf ⟨g, hg⟩))
-      (TauCeti.isClosed_stabilizer (continuous_id.smul continuous_const))
+      (continuous_id.smul continuous_const)
   have he (g : U.topologicalClosure) : g • x = x := by
     rw [Subgroup.smul_def]
     exact mem_stabilizer_iff.mp (hcl g.property)
   have ho : orbit U.topologicalClosure x = {x} :=
     (subsingleton_orbit_iff_mem_fixedPoints.mpr (mem_fixedPoints.mpr he)).eq_singleton_of_mem
       (mem_orbit_self x)
-  have hU : IsConnected (U : Set G) := isConnected_iff_connectedSpace.mpr inferInstance
   refine Measure.hasClosedHomogeneousOrbit_def.mpr ⟨U.topologicalClosure, x,
     U.le_topologicalClosure, U.isClosed_topologicalClosure,
-    isConnected_iff_connectedSpace.mp (by rw [Subgroup.topologicalClosure_coe]; exact hU.closure),
-    ?_, ?_, ?_⟩
+    inferInstance, ?_, ?_, ?_⟩
   · rw [ho]
     exact isClosed_singleton
   · rw [ho]

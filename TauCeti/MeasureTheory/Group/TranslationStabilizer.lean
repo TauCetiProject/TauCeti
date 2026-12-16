@@ -138,6 +138,7 @@ variable [MeasurableConstSMul G X]
 
 variable (G μ) in
 /-- The subgroup of elements whose action preserves the measure. -/
+@[to_additive /-- The additive subgroup of elements whose action preserves the measure. -/]
 def smulStabilizer : Subgroup G where
   carrier := {g | MeasurePreserving (g • ·) μ μ}
   one_mem' := by
@@ -159,23 +160,26 @@ def smulStabilizer : Subgroup G where
         simp [Function.comp_def]
 
 /-- An element stabilizes a measure exactly when its action preserves that measure. -/
-@[simp]
+@[to_additive (attr := simp)]
 theorem mem_smulStabilizer {g : G} :
     g ∈ μ.smulStabilizer G ↔ MeasurePreserving (g • ·) μ μ :=
   Iff.rfl
 
 /-- Membership in the stabilizer in terms of the pushforward by the action. -/
+@[to_additive]
 theorem mem_smulStabilizer_iff_map_eq {g : G} :
     g ∈ μ.smulStabilizer G ↔ μ.map (g • ·) = μ := by
   rw [mem_smulStabilizer]
   exact ⟨fun hg ↦ hg.map_eq, fun hg ↦ ⟨measurable_const_smul g, hg⟩⟩
 
 /-- The carrier of the stabilizer consists of the elements that fix the pushforward. -/
+@[to_additive]
 theorem coe_smulStabilizer : (μ.smulStabilizer G : Set G) = {g : G | μ.map (g • ·) = μ} := by
   ext g
   exact mem_smulStabilizer_iff_map_eq
 
 /-- A subgroup lies in the stabilizer exactly when it preserves the measure. -/
+@[to_additive]
 theorem le_smulStabilizer_iff {U : Subgroup G} :
     U ≤ μ.smulStabilizer G ↔ SMulInvariantMeasure U X μ := by
   constructor
@@ -187,6 +191,7 @@ theorem le_smulStabilizer_iff {U : Subgroup G} :
     apply mem_smulStabilizer.mpr
     simpa only [Subgroup.mk_smul] using measurePreserving_smul (⟨g, hg⟩ : U) μ
 
+@[to_additive]
 instance : SMulInvariantMeasure (μ.smulStabilizer G) X μ :=
   le_smulStabilizer_iff.mp le_rfl
 
@@ -194,32 +199,38 @@ variable [TopologicalSpace G] [IsTopologicalGroup G]
 
 variable (G μ) in
 /-- The connected component of the identity in the stabilizer of the measure. -/
+@[to_additive /-- The connected component of zero in the additive stabilizer of the measure. -/]
 noncomputable def connectedSmulStabilizer : Subgroup G :=
   (μ.smulStabilizer G).ambientConnectedComponentOfOne
 
 /-- The connected stabilizer is the ambient identity component of the stabilizer. -/
+@[to_additive]
 theorem connectedSmulStabilizer_def :
     μ.connectedSmulStabilizer G = (μ.smulStabilizer G).ambientConnectedComponentOfOne := (rfl)
 
 /-- Membership in the connected stabilizer is membership in the component of the identity. -/
-@[simp]
+@[to_additive (attr := simp)]
 theorem mem_connectedSmulStabilizer {g : G} :
     g ∈ μ.connectedSmulStabilizer G ↔
       g ∈ connectedComponentIn (μ.smulStabilizer G : Set G) 1 := by
   rw [connectedSmulStabilizer_def, ← SetLike.mem_coe, Subgroup.coe_ambientConnectedComponentOfOne]
 
 /-- The identity component of the stabilizer preserves the measure. -/
+@[to_additive]
 theorem connectedSmulStabilizer_le_smulStabilizer :
     μ.connectedSmulStabilizer G ≤ μ.smulStabilizer G :=
   (μ.smulStabilizer G).ambientConnectedComponentOfOne_le
 
+@[to_additive]
 instance : SMulInvariantMeasure (μ.connectedSmulStabilizer G) X μ :=
   le_smulStabilizer_iff.mp connectedSmulStabilizer_le_smulStabilizer
 
+@[to_additive]
 instance : ConnectedSpace (μ.connectedSmulStabilizer G) :=
   inferInstanceAs (ConnectedSpace (μ.smulStabilizer G).ambientConnectedComponentOfOne)
 
 /-- A connected subgroup that preserves the measure lies in its connected stabilizer. -/
+@[to_additive]
 theorem le_connectedSmulStabilizer {U : Subgroup G} [ConnectedSpace U]
     [SMulInvariantMeasure U X μ] : U ≤ μ.connectedSmulStabilizer G :=
   Subgroup.le_ambientConnectedComponentOfOne (le_smulStabilizer_iff.mpr inferInstance)
@@ -228,6 +239,7 @@ end Stabilizer
 
 variable (G μ) in
 /-- The stabilizer of a finite measure is closed for a continuous action. -/
+@[to_additive]
 theorem isClosed_smulStabilizer [TopologicalSpace G] [FirstCountableTopology G]
     [TopologicalSpace X] [BorelSpace X] [ContinuousSMul G X] [HasOuterApproxClosed X]
     [IsFiniteMeasure μ] : IsClosed (μ.smulStabilizer G : Set G) := by
@@ -236,6 +248,7 @@ theorem isClosed_smulStabilizer [TopologicalSpace G] [FirstCountableTopology G]
 
 variable (G μ) in
 /-- The identity component of the stabilizer of a finite measure is closed. -/
+@[to_additive]
 theorem isClosed_connectedSmulStabilizer [TopologicalSpace G] [IsTopologicalGroup G]
     [FirstCountableTopology G] [TopologicalSpace X] [BorelSpace X] [ContinuousSMul G X]
     [HasOuterApproxClosed X] [IsFiniteMeasure μ] :
