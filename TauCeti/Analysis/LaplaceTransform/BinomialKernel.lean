@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.RingTheory.Binomial
 import TauCeti.Analysis.Analytic.Binomial
+import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
+import TauCeti.MeasureTheory.Integral.Exp.Decay
 
 /-!
 # Laplace integrals of a binomial kernel
@@ -28,9 +30,9 @@ uniformly in the sector. Watson's lemma would give this only in sectors `|arg w|
 the kernel has polynomial growth in the larger sector, because `1 + w t` stays away from `0` there.
 The series itself diverges for `w ≠ 0` unless `c` is a natural number.
 
-The binomial series of `(1 + u)^c` converges only for `|u| < 1`, so the termwise integration rests
-on a bound of its remainder for all `u` in the sector, `O(|u|^N (1 + |u|)^{max 0 (Re c)})`
-(`Complex.exists_norm_one_add_cpow_sub_sum_le_of_abs_arg_le`).
+The binomial series of `(1 + u)^c` converges for `|u| < 1`, but in general not throughout the
+sector, so the termwise integration rests on a bound of its remainder for all `u` in the sector,
+`O(|u|^N (1 + |u|)^{max 0 (Re c)})` (`Complex.exists_norm_one_add_cpow_sub_sum_le_of_abs_arg_le`).
 
 ## Main results
 
@@ -49,30 +51,6 @@ open Filter MeasureTheory Set Topology
 open scoped Real
 
 namespace Complex
-
-/-- The dominating function `e^{-t} t^{s - 1} (1 + t)^m` is integrable on `(0, ∞)` for `s > 0`
-and `m ≥ 0`. -/
-private theorem integrableOn_exp_neg_mul_rpow_mul_one_add_rpow {s m : ℝ} (hs : 0 < s)
-    (hm : 0 ≤ m) :
-    IntegrableOn (fun t : ℝ ↦ Real.exp (-t) * t ^ (s - 1) * (1 + t) ^ m) (Ioi 0) := by
-  have h := ((Real.GammaIntegral_convergent hs).add
-    (Real.GammaIntegral_convergent (add_pos_of_pos_of_nonneg hs hm))).const_mul (2 ^ m)
-  refine h.mono' (Measurable.aestronglyMeasurable (by fun_prop)) ?_
-  filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : 0 < t)
-  have hle : (1 + t) ^ m ≤ 2 ^ m * (1 + t ^ m) := by
-    have h2 : (0 : ℝ) < 2 ^ m := by positivity
-    have htm := Real.rpow_nonneg ht.le m
-    rcases le_total t 1 with ht1 | ht1
-    · have : (1 + t) ^ m ≤ 2 ^ m := Real.rpow_le_rpow (by positivity) (by linarith) hm
-      nlinarith
-    · have : (1 + t) ^ m ≤ (2 * t) ^ m := Real.rpow_le_rpow (by positivity) (by linarith) hm
-      rw [Real.mul_rpow zero_le_two ht.le] at this
-      nlinarith
-  rw [Real.norm_of_nonneg (by positivity), Pi.add_apply, add_sub_right_comm,
-    Real.rpow_add ht]
-  calc Real.exp (-t) * t ^ (s - 1) * (1 + t) ^ m
-      ≤ Real.exp (-t) * t ^ (s - 1) * (2 ^ m * (1 + t ^ m)) := by gcongr
-    _ = _ := by ring
 
 /-- On the sector `|arg w| ≤ π - δ` and for `|w| ≤ 1`, the integrand of the remainder is at most
 `C |w|^N` times the dominating function. -/
@@ -110,33 +88,14 @@ theorem integrableOn_exp_neg_mul_cpow_mul_one_add_mul_cpow {a : ℂ} (ha : 0 < a
   have harg : |arg w| < π := abs_lt.2 ⟨neg_pi_lt_arg w, (arg_le_pi w).lt_of_ne hw⟩
   obtain ⟨C, hC, hbound⟩ :=
     exists_norm_one_add_cpow_sub_sum_le_of_abs_arg_le c 0 (sub_pos.2 harg)
-  refine ((integrableOn_exp_neg_mul_rpow_mul_one_add_rpow ha (le_max_left 0 c.re)).const_mul
-    (C * (1 + ‖w‖) ^ max 0 c.re)).mono' (Measurable.aestronglyMeasurable (by fun_prop)) ?_
+  have hG := TauCeti.integrableOn_exp_neg_mul_mul_rpow_mul_one_add_rpow one_pos
+    (by linarith : -1 < a.re - 1) (max 0 c.re)
+  simp only [one_mul] at hG
+  refine (hG.const_mul (C * (1 + ‖w‖) ^ max 0 c.re)).mono'
+    (Measurable.aestronglyMeasurable (by fun_prop)) ?_
   filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : 0 < t)
   simpa using norm_exp_neg_mul_cpow_mul_remainder_le (a := a) hC hbound (by simp)
     (by simp : 1 ≤ 1 + ‖w‖) (by simp) ht
-
-/-- The `k`-th term of the expansion:
-`∫₀^∞ e^{-t} t^{a - 1} b (w t)^k dt = b Γ(a + k) w^k`, with its convergence. -/
-private theorem integral_exp_neg_mul_cpow_mul_pow {a : ℂ} (ha : 0 < a.re) (b w : ℂ) (k : ℕ) :
-    IntegrableOn (fun t : ℝ ↦ (Real.exp (-t) : ℂ) * (t : ℂ) ^ (a - 1) * (b * (w * t) ^ k))
-        (Ioi 0) ∧
-      ∫ t in Ioi (0 : ℝ), (Real.exp (-t) : ℂ) * (t : ℂ) ^ (a - 1) * (b * (w * t) ^ k) =
-        b * Gamma (a + k) * w ^ k := by
-  have hak : 0 < (a + k).re := by
-    rw [add_re, natCast_re]
-    positivity
-  have heq : EqOn (fun t : ℝ ↦ b * w ^ k * ((Real.exp (-t) : ℂ) * (t : ℂ) ^ (a + k - 1)))
-      (fun t : ℝ ↦ (Real.exp (-t) : ℂ) * (t : ℂ) ^ (a - 1) * (b * (w * t) ^ k)) (Ioi 0) := by
-    intro t (ht : 0 < t)
-    simp only
-    rw [add_sub_right_comm, cpow_add _ _ (ofReal_ne_zero.2 ht.ne'), cpow_natCast, mul_pow]
-    ring
-  refine ⟨IntegrableOn.congr_fun ((GammaIntegral_convergent hak).const_mul (b * w ^ k)) heq
-    measurableSet_Ioi, ?_⟩
-  rw [← setIntegral_congr_fun measurableSet_Ioi heq, integral_const_mul, Gamma_eq_integral hak,
-    GammaIntegral]
-  ring
 
 /-- **The Laplace integral of a binomial kernel near `w = 0`.** For `Re a > 0` and `δ > 0`,
 `∫₀^∞ e^{-t} t^{a - 1} (1 + w t)^c dt = ∑_{k < N} (c choose k) Γ(a + k) w^k + O(|w|^N)` as
@@ -148,8 +107,9 @@ theorem isBigO_integral_exp_neg_mul_cpow_mul_one_add_mul_cpow_sub_sum {a : ℂ} 
       ∑ k ∈ Finset.range N, Ring.choose c k * Gamma (a + k) * w ^ k)
       =O[𝓝 0 ⊓ 𝓟 {w | |arg w| ≤ π - δ}] fun w ↦ w ^ N := by
   obtain ⟨C, hC, hbound⟩ := exists_norm_one_add_cpow_sub_sum_le_of_abs_arg_le c N hδ
-  have hG := integrableOn_exp_neg_mul_rpow_mul_one_add_rpow
-    (add_pos_of_pos_of_nonneg ha N.cast_nonneg) (le_max_left 0 c.re)
+  have hG := TauCeti.integrableOn_exp_neg_mul_mul_rpow_mul_one_add_rpow one_pos
+    (by linarith [N.cast_nonneg (α := ℝ)] : -1 < a.re + N - 1) (max 0 c.re)
+  simp only [one_mul] at hG
   refine Asymptotics.IsBigO.of_bound (C * ∫ t in Ioi (0 : ℝ),
     Real.exp (-t) * t ^ (a.re + N - 1) * (1 + t) ^ max 0 c.re) ?_
   filter_upwards [mem_inf_of_left (Metric.closedBall_mem_nhds (0 : ℂ) one_pos),
@@ -157,7 +117,24 @@ theorem isBigO_integral_exp_neg_mul_cpow_mul_one_add_mul_cpow_sub_sum {a : ℂ} 
   have hwπ : arg w ≠ π := fun h ↦ by
     rw [h, abs_of_pos Real.pi_pos] at hw
     linarith
-  have hterm (k : ℕ) := integral_exp_neg_mul_cpow_mul_pow ha (Ring.choose c k) w k
+  -- the terms of the expansion are multiples of moments of the Gamma integral
+  have hterm (k : ℕ) :
+      IntegrableOn (fun t : ℝ ↦ (Real.exp (-t) : ℂ) * (t : ℂ) ^ (a - 1) *
+        (Ring.choose c k * (w * t) ^ k)) (Ioi 0) ∧
+      ∫ t in Ioi (0 : ℝ), (Real.exp (-t) : ℂ) * (t : ℂ) ^ (a - 1) *
+        (Ring.choose c k * (w * t) ^ k) = Ring.choose c k * Gamma (a + k) * w ^ k := by
+    have hak : 0 < (a + k).re := by
+      rw [add_re, natCast_re]
+      positivity
+    have heq : (fun t : ℝ ↦ (Real.exp (-t) : ℂ) * (t : ℂ) ^ (a - 1) *
+        (Ring.choose c k * (w * t) ^ k)) = fun t : ℝ ↦
+          Ring.choose c k * w ^ k * ((t : ℂ) ^ (a - 1) * (t : ℂ) ^ k * cexp (-(1 * t))) := by
+      ext t
+      rw [ofReal_exp, ofReal_neg, one_mul, mul_pow]
+      ring
+    have hone : 0 < (1 : ℂ).re := by simp
+    rw [heq, integral_const_mul, integral_cpow_mul_pow_mul_exp_neg_mul_Ioi hak hone, one_cpow]
+    exact ⟨(integrableOn_cpow_mul_pow_mul_exp_neg_mul_Ioi hak hone).const_mul _, by ring⟩
   rw [← Finset.sum_congr rfl fun k _ ↦ (hterm k).2,
     ← integral_finsetSum _ fun k _ ↦ (hterm k).1,
     ← integral_sub (integrableOn_exp_neg_mul_cpow_mul_one_add_mul_cpow ha c hwπ)

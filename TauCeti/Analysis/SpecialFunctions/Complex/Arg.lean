@@ -63,8 +63,8 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
 * `Complex.arg_neg_div_sub_ofReal`: under the same hypotheses,
   `arg (-(z / (z - r))) = π + arg z - arg (z - r)`.
 * `Complex.arg_neg_inv_of_im_pos`: if `0 < z.im`, then `arg (-z⁻¹) = π - arg z`.
-* `Complex.arg_I_mul`, `Complex.arg_neg_I_mul`: multiplication by `±I` shifts the argument by
-  `±π / 2`, when the result is still in `(-π, π]`.
+* `Complex.arg_I_mul`, `Complex.arg_neg_I_mul`: multiplication by `±I` shifts the argument of
+  `z ≠ 0` by `±π / 2`, when the result is still in `(-π, π]`.
 * `Complex.arg_div_of_im_neg`: if `x.im < 0` and `y.im < 0`, then `arg (x / y) = arg x - arg y`.
 * `Complex.arg_div_of_re_pos`: if `0 < x.re` and `0 < y.re`, then `arg (x / y) = arg x - arg y`.
 * `Complex.arg_add_arg_mem_Ioo_of_im_mul_nonpos`: two points of the slit plane whose imaginary
@@ -242,12 +242,12 @@ theorem arg_neg_inv_of_im_pos {z : ℂ} (hz : 0 < z.im) :
   rw [arg_neg_eq_arg_add_pi_of_im_neg him, arg_inv]
   simp [hπ, sub_eq_add_neg, add_comm]
 
-/-- If `arg z ≤ π / 2`, then `arg (I * z) = arg z + π / 2`. -/
+/-- If `z ≠ 0` and `arg z ≤ π / 2`, then `arg (I * z) = arg z + π / 2`. -/
 theorem arg_I_mul {z : ℂ} (hz₀ : z ≠ 0) (hz : arg z ≤ π / 2) : arg (I * z) = arg z + π / 2 := by
   rw [arg_mul I_ne_zero hz₀ (by rw [arg_I]; constructor <;> linarith [neg_pi_lt_arg z]), arg_I]
   ring
 
-/-- If `-(π / 2) < arg z`, then `arg (-I * z) = arg z - π / 2`. -/
+/-- If `z ≠ 0` and `-(π / 2) < arg z`, then `arg (-I * z) = arg z - π / 2`. -/
 theorem arg_neg_I_mul {z : ℂ} (hz₀ : z ≠ 0) (hz : -(π / 2) < arg z) :
     arg (-I * z) = arg z - π / 2 := by
   rw [arg_mul (neg_ne_zero.2 I_ne_zero) hz₀

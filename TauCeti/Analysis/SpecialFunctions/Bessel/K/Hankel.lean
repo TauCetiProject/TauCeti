@@ -182,32 +182,17 @@ theorem hankelH2_eq_besselK (ν : ℂ) {z : ℂ} (hz : z ≠ 0) (h : arg z ≤ �
     (by rw [arg_I_mul hz h]; linarith [neg_pi_lt_arg z]), hI, exp_neg]
   field_simp
 
-/-- The values `K_ν(−iz)` and `K_ν(iz)` through `H⁽¹⁾_ν(z)` and `H⁽²⁾_ν(z)`, for `z ≠ 0` with
-`−π/2 < arg z ≤ π/2`. -/
-private theorem besselK_neg_I_mul_and_I_mul (ν : ℂ) {z : ℂ} (hz : z ≠ 0) (h₁ : -(π / 2) < arg z)
-    (h₂ : arg z ≤ π / 2) :
-    besselK ν (-I * z) = π * I / 2 * cexp (ν * π * I / 2) * hankelH1 ν z ∧
-      besselK ν (I * z) = -(π * I / 2) * cexp (-(ν * π * I / 2)) * hankelH2 ν z := by
-  have hI : I * (-I * z) = z := by rw [← mul_assoc, mul_neg, I_mul_I, neg_neg, one_mul]
-  have hI' : -I * (I * z) = z := by rw [← mul_assoc, neg_mul, I_mul_I, neg_neg, one_mul]
-  constructor
-  · rw [besselK_eq_hankelH1 ν (mul_ne_zero (neg_ne_zero.2 I_ne_zero) hz)
-      (by rw [arg_neg_I_mul hz h₁]; linarith [Real.pi_pos]), hI]
-  · rw [besselK_eq_hankelH2 ν (mul_ne_zero I_ne_zero hz)
-      (by rw [arg_I_mul hz h₂]; linarith [neg_pi_lt_arg z]), hI']
-
 /-- DLMF 10.27.9: `πi J_ν(z) = e^{−νπi/2} K_ν(−iz) − e^{νπi/2} K_ν(iz)` for `z ≠ 0` with
 `−π/2 < arg z ≤ π/2`. -/
 theorem pi_mul_I_mul_besselJ_eq_besselK (ν : ℂ) {z : ℂ} (hz : z ≠ 0) (h₁ : -(π / 2) < arg z)
     (h₂ : arg z ≤ π / 2) :
     π * I * besselJ ν z = cexp (-(ν * π * I / 2)) * besselK ν (-I * z) -
       cexp (ν * π * I / 2) * besselK ν (I * z) := by
-  obtain ⟨hK₁, hK₂⟩ := besselK_neg_I_mul_and_I_mul ν hz h₁ h₂
-  have hE : cexp (-(ν * π * I / 2)) * cexp (ν * π * I / 2) = 1 := by
-    rw [← exp_add, neg_add_cancel, exp_zero]
-  rw [hK₁, hK₂, ← mul_right_inj' (two_ne_zero' ℂ), ← mul_assoc, mul_comm (2 : ℂ),
-    mul_assoc, ← hankelH1_add_hankelH2]
-  linear_combination (-(π * I) * (hankelH1 ν z + hankelH2 ν z)) * hE
+  have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
+  have hJ := hankelH1_add_hankelH2 ν z
+  rw [hankelH1_eq_besselK ν hz h₁, hankelH2_eq_besselK ν hz h₂] at hJ
+  field_simp at hJ ⊢
+  linear_combination -hJ
 
 /-- DLMF 10.27.10: `−π Y_ν(z) = e^{−νπi/2} K_ν(−iz) + e^{νπi/2} K_ν(iz)` for `z ≠ 0` with
 `−π/2 < arg z ≤ π/2`. -/
@@ -215,12 +200,10 @@ theorem neg_pi_mul_besselY_eq_besselK (ν : ℂ) {z : ℂ} (hz : z ≠ 0) (h₁ 
     (h₂ : arg z ≤ π / 2) :
     -π * besselY ν z = cexp (-(ν * π * I / 2)) * besselK ν (-I * z) +
       cexp (ν * π * I / 2) * besselK ν (I * z) := by
-  obtain ⟨hK₁, hK₂⟩ := besselK_neg_I_mul_and_I_mul ν hz h₁ h₂
-  have hE : cexp (-(ν * π * I / 2)) * cexp (ν * π * I / 2) = 1 := by
-    rw [← exp_add, neg_add_cancel, exp_zero]
+  have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
   have hY := hankelH1_sub_hankelH2 ν z
-  rw [hK₁, hK₂]
-  linear_combination (-(π * I / 2) * (hankelH1 ν z - hankelH2 ν z)) * hE +
-    (-(π * I / 2)) * hY - (π * besselY ν z) * I_sq
+  rw [hankelH1_eq_besselK ν hz h₁, hankelH2_eq_besselK ν hz h₂] at hY
+  field_simp at hY ⊢
+  linear_combination -hY - π * besselY ν z * I_sq
 
 end Complex

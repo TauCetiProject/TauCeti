@@ -11,6 +11,8 @@ import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Bessel.K.Equation
 import TauCeti.Analysis.SpecialFunctions.Bessel.K.Schlafli
 import TauCeti.Analysis.SpecialFunctions.MacdonaldIntegral
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.Analysis.SpecialFunctions.Pow.TwoDivPi
 
 /-!
 # The Laplace integral of `K_ν` on the cut plane
@@ -66,22 +68,17 @@ the Laplace form on the positive axis. -/
 private theorem cpow_constants (ν : ℂ) {x : ℝ} (hx : 0 < x) :
     ((x : ℂ) / 2) ^ (-ν) / 2 * (2 ^ (1 - 2 * ν) * √π * (x : ℂ) ^ (ν - 1 / 2) * 2 ^ (ν - 1 / 2)) =
       (π / (2 * x)) ^ (1 / 2 : ℂ) := by
-  have hc {y : ℝ} (hy : 0 < y) (w : ℂ) : (y : ℂ) ^ w = cexp (Real.log y * w) := by
-    rw [cpow_def_of_ne_zero (ofReal_ne_zero.2 hy.ne'), ofReal_log hy.le]
-  have h2 (w : ℂ) : (2 : ℂ) ^ w = cexp (Real.log 2 * w) := by simpa using hc two_pos w
-  have hhalf : (2 : ℂ)⁻¹ = cexp (-(Real.log 2 : ℂ)) := by
-    rw [exp_neg, ← ofReal_exp, Real.exp_log two_pos, ofReal_ofNat]
-  have hsqrt : (√π : ℂ) = cexp (Real.log π * (1 / 2)) := by
-    rw [← hc Real.pi_pos, Real.sqrt_eq_rpow, ofReal_cpow Real.pi_pos.le]
-    norm_num
-  rw [show (x : ℂ) / 2 = ((x / 2 : ℝ) : ℂ) by push_cast; rfl,
-    show (π : ℂ) / (2 * x) = ((π / (2 * x) : ℝ) : ℂ) by push_cast; rfl, div_eq_mul_inv _ (2 : ℂ),
-    hc (by positivity), hc hx, hc (by positivity), h2, h2, hhalf, hsqrt,
-    Real.log_div hx.ne' two_ne_zero, Real.log_div Real.pi_ne_zero (by positivity),
-    Real.log_mul two_ne_zero hx.ne']
-  simp only [← exp_add]
-  congr 1
-  push_cast
+  have hne : ((x : ℂ) / 2) ^ ν ≠ 0 :=
+    cpow_ne_zero_iff.2 (Or.inl (div_ne_zero (ofReal_ne_zero.2 hx.ne') two_ne_zero))
+  have h := pi_div_two_mul_cpow_one_half_mul_cpow (ofReal_mem_slitPlane.2 hx) (ν - 1 / 2)
+  have hdiv : ((x : ℂ) / 2) ^ (ν - 1 / 2) =
+      (x : ℂ) ^ (ν - 1 / 2) * (2 ^ (1 - 2 * ν) * 2 ^ (ν - 1 / 2)) := by
+    rw [← ofReal_ofNat, TauCeti.div_ofReal_cpow zero_le_two, ofReal_ofNat,
+      ← cpow_add _ _ two_ne_zero, div_eq_mul_inv, ← cpow_neg]
+    congr 2
+    ring
+  rw [sub_add_cancel, hdiv] at h
+  rw [← mul_div_cancel_right₀ (((π : ℂ) / (2 * x)) ^ (1 / 2 : ℂ)) hne, h, cpow_neg]
   ring
 
 /-- **The Laplace integral of `K_ν`** (DLMF 10.32.8, after the substitution `r = 1 + t/z`). For

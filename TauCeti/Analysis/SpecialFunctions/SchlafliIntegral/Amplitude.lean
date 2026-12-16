@@ -12,11 +12,13 @@ public import Mathlib.Analysis.SpecialFunctions.Arcosh
 public import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Basic
+public import Mathlib.RingTheory.Binomial
 
 import TauCeti.Analysis.Calculus.IteratedDeriv.Leibniz
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.RingTheory.Binomial
 import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Calculus.Deriv.Pow
 
@@ -63,6 +65,9 @@ of `hankelCoeff p k`.
 * `TauCeti.hasFPowerSeriesOnBall_schlafliAmplitude`, `TauCeti.hasSum_schlafliAmplitude`, and
   `TauCeti.Gamma_add_half_mul_schlafliAmplitudeCoeff`: the Maclaurin expansion of
   `schlafliAmplitude p` on `Metric.ball 0 2` and its Gamma–Pochhammer relation to `hankelCoeff`.
+* `Complex.hankelCoeff_eq_ascPochhammer`, `Complex.hankelCoeff_conj`, and
+  `Complex.ringChoose_sub_half_mul_Gamma_add_half_add`: Hankel's coefficients through Pochhammer
+  symbols, at the conjugate order, and through binomial coefficients and Gamma values.
 
 ## References
 
@@ -759,6 +764,12 @@ theorem hankelCoeff_succ (p : ℂ) (k : ℕ) :
 theorem hankelCoeff_neg (p : ℂ) (k : ℕ) : hankelCoeff (-p) k = hankelCoeff p k := by
   simp [hankelCoeff_def]
 
+end TauCeti
+
+namespace Complex
+
+open TauCeti
+
 /-- Hankel's coefficients in terms of Pochhammer symbols:
 `a_k(p) = (1/2 - p)_k (1/2 + p)_k / ((-2)^k k!)` (DLMF 10.17.1). -/
 theorem hankelCoeff_eq_ascPochhammer (p : ℂ) (k : ℕ) :
@@ -779,6 +790,24 @@ theorem hankelCoeff_eq_ascPochhammer (p : ℂ) (k : ℕ) :
 theorem hankelCoeff_conj (p : ℂ) (k : ℕ) :
     hankelCoeff (starRingEnd ℂ p) k = starRingEnd ℂ (hankelCoeff p k) := by
   simp [hankelCoeff_def, map_prod, map_ofNat]
+
+/-- The Gamma–binomial form of Hankel's coefficients, for `Re ν > -1/2`:
+`(ν - 1/2 choose k) Γ(ν + 1/2 + k) = 2^k a_k(ν) Γ(ν + 1/2)`. -/
+theorem ringChoose_sub_half_mul_Gamma_add_half_add {ν : ℂ} (hν : -(1 / 2) < ν.re) (k : ℕ) :
+    Ring.choose (ν - 1 / 2) k * Gamma (ν + 1 / 2 + k) =
+      2 ^ k * hankelCoeff ν k * Gamma (ν + 1 / 2) := by
+  have hre : 0 < (ν + 1 / 2).re := by simp; linarith
+  have hf : (k ! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 k.factorial_ne_zero
+  have hchoose := TauCeti.Ring.factorial_mul_choose_mul_neg_one_pow (ν - 1 / 2) k
+  rw [neg_sub] at hchoose
+  rw [Gamma_add_natCast_eq_ascPochhammer_eval_mul (ne_neg_natCast_of_re_pos hre),
+    hankelCoeff_eq_ascPochhammer, ← hchoose, add_comm ν,
+    show (-2 : ℂ) = -1 * 2 by norm_num, mul_pow]
+  field_simp
+
+end Complex
+
+namespace TauCeti
 
 /-- At positive half-integer orders `m + 2⁻¹`, Hankel's coefficients `hankelCoeff (m + 2⁻¹) k`
 vanish for all `k > m`, reflecting the finite termination of Hankel's expansion for half-integer
