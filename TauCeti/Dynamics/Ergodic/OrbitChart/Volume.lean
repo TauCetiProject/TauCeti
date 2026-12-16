@@ -37,7 +37,7 @@ open scoped ENNReal NNReal
 namespace MeasureTheory
 
 variable {k : ℕ} {G X : Type*} [Group G] [TopologicalSpace G]
-  [TopologicalSpace X] [MeasurableSpace X] [BorelSpace X]
+  [TopologicalSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
   [MulAction G X] [ContinuousSMul G X] {μ : Measure X}
 
 variable [SFinite μ] {f : (Fin k → ℝ) → G}
@@ -77,7 +77,8 @@ private lemma expand {s : ℝ} (hs : 0 ≤ s) : s ≤ K * s :=
   le_mul_of_one_le_left hs (by exact_mod_cast h.one_le)
 
 include h in
-omit [T2Space X] [TopologicalSpace X] [MeasurableSpace X] [BorelSpace X] [ContinuousSMul G X] in
+omit [T2Space X] [TopologicalSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
+  [ContinuousSMul G X] in
 /-- A product of two points in a smaller ball lies in the ball scaled by `K`. -/
 theorem prod_mem_closedBall {s : ℝ} (hs : s ≤ K * r) {v w : Fin k → ℝ}
     (hv : v ∈ closedBall 0 s) (hw : w ∈ closedBall 0 s) :
@@ -87,7 +88,7 @@ theorem prod_mem_closedBall {s : ℝ} (hs : s ≤ K * r) {v w : Fin k → ℝ}
     (mul_le_mul_of_nonneg_left (max_le hv hw) K.coe_nonneg)
 
 include h in
-omit [TopologicalSpace X] [MeasurableSpace X] [BorelSpace X] [ContinuousSMul G X]
+omit [TopologicalSpace X] [MeasurableSpace X] [OpensMeasurableSpace X] [ContinuousSMul G X]
   [T2Space X] in
 /-- Right multiplication by the inverse coordinate cancels the second action. -/
 theorem smul_smul_prod_neg {a v : Fin k → ℝ} (ha : ‖a‖ ≤ K * r) (hv : ‖v‖ ≤ K * r)
@@ -110,7 +111,7 @@ private theorem outer_subset :
   h.closedBall_subset_mul (h.pos.le.trans (h.expand h.pos.le))
 
 include h hi in
-omit [TopologicalSpace X] [MeasurableSpace X] [BorelSpace X] [ContinuousSMul G X]
+omit [TopologicalSpace X] [MeasurableSpace X] [OpensMeasurableSpace X] [ContinuousSMul G X]
   [T2Space X] in
 private theorem prod_eq_of_smul_eq {z v a : Fin k → ℝ}
     (hz : z ∈ closedBall 0 (K * r)) (hv : v ∈ closedBall 0 (K * r))
@@ -120,7 +121,7 @@ private theorem prod_eq_of_smul_eq {z v a : Fin k → ℝ}
   rw [h.prod (mem_closedBall_zero_iff.mp hz) (mem_closedBall_zero_iff.mp hv), mul_smul, he]
 
 include h hi in
-omit [TopologicalSpace X] [MeasurableSpace X] [BorelSpace X] [ContinuousSMul G X]
+omit [TopologicalSpace X] [MeasurableSpace X] [OpensMeasurableSpace X] [ContinuousSMul G X]
   [T2Space X] in
 private theorem prod_neg_eq_of_smul_eq {z v a : Fin k → ℝ}
     (hz : z ∈ closedBall 0 (K * r)) (hv : v ∈ closedBall 0 (K * r))
@@ -131,18 +132,23 @@ private theorem prod_neg_eq_of_smul_eq {z v a : Fin k → ℝ}
   rw [← hza, h.prod (mem_closedBall_zero_iff.mp hz) hv', h.inv hv', mul_smul, smul_inv_smul]
 
 include h hi in
+omit [MeasurableSpace X] [OpensMeasurableSpace X] in
 private theorem measurableSet_image {A : Set (Fin k → ℝ)}
     (ha : MeasurableSet A) (had : A ⊆ closedBall 0 r) :
-    MeasurableSet ((fun z ↦ f z • y) '' A) := by
+    MeasurableSet[borel X] ((fun z ↦ f z • y) '' A) := by
+  let _ : MeasurableSpace X := borel X
+  have : BorelSpace X := ⟨rfl⟩
   have hc : Continuous (fun z ↦ f z • y) := h.cont.smul continuous_const
   exact ha.image_of_continuousOn_injOn hc.continuousOn
     (hi.mono ((had.trans h.inner_subset).trans h.outer_subset))
 
 include h in
 omit [T2Space X] in
-private theorem measurable_uncurry_smul :
-    Measurable (Function.uncurry fun z (x : X) ↦ f z • x) :=
-  ((h.cont.comp continuous_fst).smul continuous_snd).measurable
+private theorem measurableSet_smul_mem {S : Set X} (hs : MeasurableSet[borel X] S) :
+    MeasurableSet {u : (Fin k → ℝ) × X | f u.1 • u.2 ∈ S} := by
+  have hc : Continuous (fun u : (Fin k → ℝ) × X ↦ f u.1 • u.2) :=
+    (h.cont.comp continuous_fst).smul continuous_snd
+  exact OpensMeasurableSpace.borel_le _ (hc.borel_measurable hs)
 
 include h hi hμ in
 /-- The mass of a measurable part of an orbit chart has a lower bound in terms
@@ -158,7 +164,8 @@ theorem volume_mul_measure_image_closedBall_le {A : Set (Fin k → ℝ)}
   let T (x : X) := {z ∈ E | f z • x ∈ S}
   have hc : Continuous (fun z ↦ f z • y) := h.cont.smul continuous_const
   have hS := h.measurableSet_image hi ha had
-  refine measure_mul_le_of_fiber_lower_bound volume h.measurable_uncurry_smul hμ hS
+  refine measure_mul_le_of_fiber_lower_bound volume (h.measurableSet_smul_mem hS) hμ
+    (OpensMeasurableSpace.borel_le _ hS)
     measurableSet_closedBall ((isCompact_closedBall _ _).image hc).measurableSet
     (by finiteness) ?_
   · rintro _ ⟨v, hv, rfl⟩
@@ -176,7 +183,7 @@ theorem volume_mul_measure_image_closedBall_le {A : Set (Fin k → ℝ)}
       h.prod_eq_of_smul_eq hi hz (h.inner_subset hv) (h.inner_subset hav) he⟩
 
 include h in
-omit [TopologicalSpace X] [MeasurableSpace X] [BorelSpace X] [ContinuousSMul G X]
+omit [TopologicalSpace X] [MeasurableSpace X] [OpensMeasurableSpace X] [ContinuousSMul G X]
   [T2Space X] in
 /-- If `z` lies in the radius-`r` ball and `f z • x` lies in the patch over `A`, then `x`
 lies in the patch over the radius-`K * r` ball. -/
@@ -204,7 +211,8 @@ theorem measure_image_mul_volume_closedBall_le {A : Set (Fin k → ℝ)}
       (K : ℝ≥0∞) ^ k * volume A * μ ((fun z ↦ f z • y) '' closedBall 0 (K * r)) := by
   have hc : Continuous (fun z ↦ f z • y) := h.cont.smul continuous_const
   have hS := h.measurableSet_image hi ha had
-  refine measure_mul_le_of_fiber_bound volume h.measurable_uncurry_smul hμ hS
+  refine measure_mul_le_of_fiber_bound volume (h.measurableSet_smul_mem hS) hμ
+    (OpensMeasurableSpace.borel_le _ hS)
     measurableSet_closedBall ((isCompact_closedBall _ _).image hc).measurableSet ?_
     (fun _ _ hz hzx ↦ h.mem_image_of_smul_mem had hz hzx)
   · rintro _ ⟨v, hv, rfl⟩

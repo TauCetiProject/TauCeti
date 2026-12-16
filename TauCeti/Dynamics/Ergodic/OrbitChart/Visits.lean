@@ -77,7 +77,7 @@ theorem exists_pos_measure_set_simultaneous_visits
     have h := lintegral_mono_ae he
     rw [lintegral_const, measure_univ, mul_one] at h
     have he' : (∫⁻ x, volume (E x) ∂μ) = μ Qᶜ * volume K :=
-      lintegral_measure_smul_mem volume hg hμ hq.compl hK.measurableSet
+      lintegral_measure_smul_mem volume (hg hq.compl) hμ hq.compl hK.measurableSet
     exact hscale.not_ge (h.trans (he'.le.trans (mul_le_mul_left hq'.le _)))
   refine ⟨A, measurableSet_lt hm measurable_const, hA, ?_⟩
   intro x hx y hy θ ht hb p hp

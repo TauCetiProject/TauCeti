@@ -12,8 +12,7 @@ public import Mathlib.MeasureTheory.Measure.Prod
 
 Integrate the measure of the parameters that send each point into a fixed set.
 A uniform bound on those fibers gives a bound for the product of two measures.
-The family of maps need only be jointly measurable and preserve the measure at
-each parameter.
+Only the set of pairs that enter the fixed set needs to be measurable.
 -/
 
 public section
@@ -27,23 +26,27 @@ namespace MeasureTheory
 equals `μ S * ν D` if each parameter preserves `μ`. -/
 theorem lintegral_measure_smul_mem {Z G X : Type*} [MeasurableSpace Z] [MeasurableSpace X]
     [SMul G X] (ν : Measure Z) [SFinite ν] {μ : Measure X} [SFinite μ] {f : Z → G}
-    (hg : Measurable (Function.uncurry fun z (x : X) ↦ f z • x))
+    {S : Set X} (hg : MeasurableSet {u : Z × X | f u.1 • u.2 ∈ S})
     (hμ : ∀ z, MeasurePreserving (f z • ·) μ μ)
-    {S : Set X} (hs : MeasurableSet S) {D : Set Z} (hd : MeasurableSet D) :
+    (hs : MeasurableSet S) {D : Set Z} (hd : MeasurableSet D) :
     (∫⁻ x, ν {z ∈ D | f z • x ∈ S} ∂μ) = μ S * ν D := by
-  have h := (MeasurePreserving.id ν).skew_product (μc := μ) (μd := μ) hg
-    (Filter.Eventually.of_forall fun z ↦ (hμ z).map_eq)
-  have hp := h.measure_preimage (hd.prod hs).nullMeasurableSet
-  rw [Measure.prod_apply_symm (h.measurable (hd.prod hs)), Measure.prod_prod, mul_comm] at hp
-  exact hp
+  have h : MeasurableSet {u : Z × X | u.1 ∈ D ∧ f u.1 • u.2 ∈ S} :=
+    (measurable_fst hd).inter hg
+  refine (Measure.prod_apply_symm (μ := ν) (ν := μ) h).symm.trans ?_
+  rw [Measure.prod_apply h, ← setLIntegral_const, ← lintegral_indicator hd]
+  refine lintegral_congr fun z ↦ ?_
+  by_cases hz : z ∈ D
+  · simpa [hz, Set.preimage] using (hμ z).measure_preimage hs.nullMeasurableSet
+  · simp [hz]
 
 /-- An upper bound on the fiber measure over `B` gives an upper bound on
 the product measure when the fibers outside `B` are empty. -/
 theorem measure_mul_le_of_fiber_bound {Z G X : Type*} [MeasurableSpace Z]
     [MeasurableSpace X] [SMul G X] (ν : Measure Z) [SFinite ν] {μ : Measure X} [SFinite μ]
-    {f : Z → G} (hg : Measurable (Function.uncurry fun z (x : X) ↦ f z • x))
+    {f : Z → G}
+    {S B : Set X} (hg : MeasurableSet {u : Z × X | f u.1 • u.2 ∈ S})
     (hμ : ∀ z, MeasurePreserving (f z • ·) μ μ)
-    {S B : Set X} (hs : MeasurableSet S) {D : Set Z} (hd : MeasurableSet D)
+    (hs : MeasurableSet S) {D : Set Z} (hd : MeasurableSet D)
     (hb : MeasurableSet B) {c : ℝ≥0∞}
     (hbound : ∀ x ∈ B, ν {z ∈ D | f z • x ∈ S} ≤ c)
     (hsupp : ∀ x, ∀ z ∈ D, f z • x ∈ S → x ∈ B) :
@@ -64,9 +67,10 @@ theorem measure_mul_le_of_fiber_bound {Z G X : Type*} [MeasurableSpace Z]
 gives a lower bound on the scaled product measure. -/
 theorem measure_mul_le_of_fiber_lower_bound {Z G X : Type*} [MeasurableSpace Z]
     [MeasurableSpace X] [SMul G X] (ν : Measure Z) [SFinite ν] {μ : Measure X} [SFinite μ]
-    {f : Z → G} (hg : Measurable (Function.uncurry fun z (x : X) ↦ f z • x))
+    {f : Z → G}
+    {S B : Set X} (hg : MeasurableSet {u : Z × X | f u.1 • u.2 ∈ S})
     (hμ : ∀ z, MeasurePreserving (f z • ·) μ μ)
-    {S B : Set X} (hs : MeasurableSet S) {D : Set Z} (hd : MeasurableSet D)
+    (hs : MeasurableSet S) {D : Set Z} (hd : MeasurableSet D)
     (hb : MeasurableSet B) {a c : ℝ≥0∞} (hc : c ≠ ∞)
     (hbound : ∀ x ∈ B, a ≤ c * ν {z ∈ D | f z • x ∈ S}) :
     a * μ B ≤ c * (μ S * ν D) := by
