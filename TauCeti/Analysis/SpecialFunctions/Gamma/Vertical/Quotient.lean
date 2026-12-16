@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Deligne
-import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Analysis.Complex.PhragmenLindelof.ProductEdge
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Vertical
@@ -30,7 +29,8 @@ numerator is `Γ(conj w)`, so the quotient has modulus `1` by `Γ(conj w) = conj
 `σ = -1/2` the numerator is `Γ(conj w + 1) = conj w · Γ(conj w)`, so the quotient has modulus
 `|w|`, which is `|(1 + s)/2|` for `a ∈ {0, 1}` and at most that for `0 ≤ a ≤ 1`. The quotient is
 holomorphic on a neighbourhood of the closed strip and grows at most polynomially in `|t|` there
-(by Stirling's formula on vertical strips, `TauCeti.exists_norm_Gamma_le_of_pos` and
+for `|t| ≥ 1` (by Stirling's formula on vertical strips,
+`TauCeti.exists_norm_Gamma_vertical_strip_le` and
 `TauCeti.exists_norm_inv_Gamma_vertical_strip_le`), and `σ ↦ |(1 + s)/2|` increases on
 `[-1/2, 1/2]`. The Phragmén–Lindelöf principle with products of powers on the edges
 (`TauCeti.PhragmenLindelof.norm_le_prod_rpow_interp`), applied with the single factor
@@ -99,27 +99,29 @@ theorem norm_Gamma_one_sub_add_div_two_div_Gamma_add_div_two_of_re_eq_neg_one_ha
   rw [hconj, Gamma_add_one _ ((map_ne_zero _).2 h0), Gamma_conj, norm_div, norm_mul,
     RCLike.norm_conj, RCLike.norm_conj, mul_div_assoc, div_self (norm_ne_zero_iff.2 hne), mul_one]
 
-/-- Polynomial growth of the gamma quotient on the strip `-1/2 ≤ Re s ≤ 1/2`, for `0 ≤ a ≤ 1`:
-the exponential factors of Stirling's formula for the numerator and the denominator cancel. -/
-private theorem exists_norm_Gamma_one_sub_div_Gamma_le {a : ℝ} (ha₀ : 0 ≤ a) (ha₁ : a ≤ 1) :
-    ∃ C, ∀ s : ℂ, s.re ∈ Icc (-1 / 2) (1 / 2) →
+/-- Polynomial growth of the gamma quotient on the strip `-1/2 ≤ Re s ≤ 1/2` away from the real
+axis: the exponential factors of Stirling's formula for the numerator and the denominator
+cancel. -/
+private theorem exists_norm_Gamma_one_sub_div_Gamma_le (a : ℝ) :
+    ∃ C, ∀ s : ℂ, s.re ∈ Icc (-1 / 2) (1 / 2) → 1 ≤ |s.im| →
       ‖Gamma ((1 - s + a) / 2) / Gamma ((s + a) / 2)‖ ≤ C * (1 + |s.im|) := by
   obtain ⟨C₁, hC₁, h₁⟩ :=
-    TauCeti.exists_norm_Gamma_le_of_pos (u := 1 / 4) (v := 5 / 4) (by norm_num)
-  obtain ⟨C₂, hC₂, h₂⟩ := TauCeti.exists_norm_inv_Gamma_vertical_strip_le (-1 / 4) (3 / 4)
-  refine ⟨C₁ * C₂, fun s ⟨hσ₁, hσ₂⟩ ↦ ?_⟩
+    exists_norm_Gamma_vertical_strip_le ((a + 1 / 2) / 2) ((a + 3 / 2) / 2) one_half_pos
+  obtain ⟨C₂, hC₂, h₂⟩ :=
+    exists_norm_inv_Gamma_vertical_strip_le ((a - 1 / 2) / 2) ((a + 1 / 2) / 2)
+  refine ⟨C₁ * C₂, fun s ⟨hσ₁, hσ₂⟩ ht ↦ ?_⟩
   set σ := s.re
   set t := s.im
-  have hnum : (1 - s + a) / 2 = (((1 - σ + a) / 2 : ℝ) : ℂ) + ((-t / 2 : ℝ) : ℂ) * I := by
-    apply Complex.ext <;> simp [σ, t]
+  have hnum_re : ((1 - s + a) / 2).re = (1 - σ + a) / 2 := by simp [σ]
+  have hnum_im : |((1 - s + a) / 2).im| = |t| / 2 := by
+    simp [t, abs_div, neg_div, abs_neg]
   have hden_re : ((s + a) / 2).re = (σ + a) / 2 := by simp [σ]
   have hden_im : |((s + a) / 2).im| = |t| / 2 := by simp [t, abs_div]
-  have hA := h₁ ((1 - σ + a) / 2) (-t / 2) (by linarith) (by linarith)
-  rw [← hnum] at hA
+  have hA := h₁ ((1 - s + a) / 2) (by rw [hnum_re]; constructor <;> linarith)
+    (by rw [hnum_im]; linarith)
+  rw [hnum_re, hnum_im] at hA
   have hB := h₂ ((s + a) / 2) (by rw [hden_re]; constructor <;> linarith)
   rw [hden_re, hden_im] at hB
-  have habs : |(-t / 2)| = |t| / 2 := by rw [neg_div, abs_neg, abs_div, abs_two]
-  rw [habs] at hA
   have hbase : 1 ≤ 1 + |t| / 2 := by have := abs_nonneg t; linarith
   -- The powers of `1 + |t|/2` combine to `(1 + |t|/2) ^ (1/2 - σ) ≤ 1 + |t|/2`, and the
   -- exponentials cancel.
@@ -161,16 +163,16 @@ private theorem diffContOnCl_Gamma_one_sub_div_Gamma {a : ℝ} (ha₀ : 0 ≤ a)
 
 /-- The growth hypothesis of the Phragmén–Lindelöf principle for the gamma quotient, from its
 polynomial growth `exists_norm_Gamma_one_sub_div_Gamma_le`. -/
-private theorem isBigO_Gamma_one_sub_div_Gamma {a : ℝ} (ha₀ : 0 ≤ a) (ha₁ : a ≤ 1) :
+private theorem isBigO_Gamma_one_sub_div_Gamma (a : ℝ) :
     (fun z ↦ Gamma ((1 - z + a) / 2) / Gamma ((z + a) / 2)) =O[comap (_root_.abs ∘ im) atTop ⊓
       𝓟 (re ⁻¹' Ioo (-1 / 2) (1 / 2))] fun z ↦ Real.exp (1 * Real.exp (1 * |z.im|)) := by
-  obtain ⟨C, hC⟩ := exists_norm_Gamma_one_sub_div_Gamma_le ha₀ ha₁
+  obtain ⟨C, hC⟩ := exists_norm_Gamma_one_sub_div_Gamma_le a
   refine Asymptotics.IsBigO.of_bound |C| (eventually_inf_principal.2
-    (Eventually.of_forall fun z hz ↦ ?_))
+    (((eventually_ge_atTop 1).comap _).mono fun z (ht : 1 ≤ |z.im|) hz ↦ ?_))
   have h1 : 1 + |z.im| ≤ Real.exp |z.im| := by linarith [Real.add_one_le_exp |z.im|]
   have h2 : |z.im| ≤ Real.exp |z.im| := by linarith
   calc ‖Gamma ((1 - z + a) / 2) / Gamma ((z + a) / 2)‖ ≤ C * (1 + |z.im|) :=
-        hC z (Ioo_subset_Icc_self hz)
+        hC z (Ioo_subset_Icc_self hz) ht
     _ ≤ |C| * ‖Real.exp (1 * Real.exp (1 * |z.im|))‖ := by
       rw [Real.norm_eq_abs, Real.abs_exp, one_mul, one_mul]
       exact mul_le_mul (le_abs_self C) (h1.trans (Real.exp_le_exp.2 h2)) (by positivity)
@@ -220,7 +222,7 @@ theorem norm_Gamma_one_sub_add_div_two_div_Gamma_add_div_two_le {s : ℂ} {a : �
   have key := TauCeti.PhragmenLindelof.norm_le_prod_rpow_interp (s := ({()} : Finset Unit))
     (G := fun _ z ↦ (1 + z) / 2) (α := fun _ ↦ 1) (β := fun _ ↦ 0) (by norm_num)
     (diffContOnCl_Gamma_one_sub_div_Gamma ha₀)
-    ⟨1, by norm_num; linarith [Real.two_le_pi], 1, isBigO_Gamma_one_sub_div_Gamma ha₀ ha₁⟩
+    ⟨1, by norm_num; linarith [Real.two_le_pi], 1, isBigO_Gamma_one_sub_div_Gamma a⟩
     (fun _ _ ↦ (by fun_prop : Differentiable ℂ fun z : ℂ ↦ (1 + z) / 2).diffContOnCl)
     (fun _ _ z hz ↦ one_add_div_two_ne_zero hz.1)
     (fun _ _ _ ↦ ⟨0, by positivity, 0, isBigO_inv_one_add_div_two⟩)
