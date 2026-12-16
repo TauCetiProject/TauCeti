@@ -42,6 +42,7 @@ theorem kronecker_mulVec_uncurry {R i j k l : Type*} [NonUnitalCommSemiring R]
     (A ⊗ₖ C) *ᵥ Function.uncurry X = Function.uncurry (A * X * Cᵀ) := by
   have h := kronecker_mulVec_vec C Xᵀ A
   rw [vec_eq_uncurry, vec_eq_uncurry] at h
+  -- Refold the transpose so transpose_apply reads both vectorizations in row-major order.
   rw [show C * Xᵀ * Aᵀ = (A * X * Cᵀ)ᵀ by
     rw [transpose_mul, transpose_mul, transpose_transpose, Matrix.mul_assoc]] at h
   simpa only [transpose_apply] using h

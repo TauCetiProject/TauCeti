@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Kronecker
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.KroneckerTarget
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.Hom
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting
@@ -74,27 +75,6 @@ def homTarget : IsotropicSplitting (T.hom V).gram (T.hom V₀).gram (p × m) :=
   rw [ιCoord_def, homTarget_ι, T.gram_hom, T.gram_hom,
     ← kroneckerTarget_ι D T.isHermitian_gram T.isUnit_gram, ← ιCoord_def, kroneckerTarget_ιCoord]
 
-section
-
-variable {R S a b c : Type*} [CommSemiring R] [CommSemiring S]
-  [Fintype a] [Fintype c] (f : R →+* S)
-
-private theorem mappedFrame (P : Matrix a a S) (X : Matrix a b R)
-    (Q : Matrix c c S) (Y : Matrix c c R) :
-    (P ⊗ₖ Qᵀ) * (X ⊗ₖ Y).map f = (P * X.map f) ⊗ₖ (Yᵀ.map f * Q)ᵀ := by
-  rw [map_kronecker, ← mul_kronecker_mul, transpose_map, transpose_mul, transpose_transpose]
-
-private theorem mappedCore [Fintype b] [DecidableEq c]
-    (P : Matrix a a S) (X : Matrix a b R) (Q : GL c S) (Z : Matrix b b S) :
-    (P ⊗ₖ (Q : Matrix c c S)ᵀ) *
-      ((X ⊗ₖ (1 : Matrix c c R)).map f * (Z ⊗ₖ (Q⁻¹ : GL c S).valᵀ)) =
-      (P * (X.map f * Z)) ⊗ₖ 1 := by
-  rw [← Matrix.mul_assoc, mappedFrame, transpose_one, Matrix.map_one _ (map_zero _) (map_one _),
-    Matrix.one_mul, ← mul_kronecker_mul, ← transpose_mul, Units.inv_mul, transpose_one,
-    Matrix.mul_assoc]
-
-end
-
 -- The general adelic-frame rules already simplify these projections. The explicit formulas
 -- below expose their Kronecker factors for rewrites before expanding the frames.
 /-- The first frame at the infinite places, with the factor `J_T x_T` on the right. -/
@@ -103,7 +83,7 @@ theorem homTarget_infiniteSplitting_k :
       (T.gram.map (algebraMap E (InfiniteAdeleRing E)) * (T.frame.1 : Matrix m m _))ᵀ := by
   rw [infiniteSplitting_k, homTarget_k, ← GeneralLinearGroup.coe_inv (T.hom V).frame.1,
     T.coe_inv_frame_fst_hom, GeneralLinearGroup.coe_inv V.frame.1,
-    mappedFrame, transpose_transpose, infiniteSplitting_k]
+    kronecker_transpose_mul_map_kronecker, transpose_transpose, infiniteSplitting_k]
 
 /-- The first frame at the finite places, with the factor `J_T x_T` on the right. -/
 theorem homTarget_finiteSplitting_k :
@@ -111,7 +91,7 @@ theorem homTarget_finiteSplitting_k :
       (T.gram.map (algebraMap E 𝔸ᶠ[E]) * (T.frame.2 : Matrix m m _))ᵀ := by
   rw [finiteSplitting_k, homTarget_k, ← GeneralLinearGroup.coe_inv (T.hom V).frame.2,
     T.coe_inv_frame_snd_hom, GeneralLinearGroup.coe_inv V.frame.2,
-    mappedFrame, transpose_transpose, finiteSplitting_k]
+    kronecker_transpose_mul_map_kronecker, transpose_transpose, finiteSplitting_k]
 
 /-- The opposite frame at the infinite places lifts a slice index `Z` to `l_∞ Z x_{T,∞}`. -/
 theorem homTarget_infiniteSplitting_l :
@@ -119,7 +99,7 @@ theorem homTarget_infiniteSplitting_l :
       D.infiniteSplitting.l ⊗ₖ (T.frame.1 : Matrix m m (InfiniteAdeleRing E))ᵀ := by
   rw [infiniteSplitting_l, homTarget_l, ← GeneralLinearGroup.coe_inv (T.hom V).frame.1,
     T.coe_inv_frame_fst_hom, GeneralLinearGroup.coe_inv V.frame.1,
-    mappedFrame, transpose_one, Matrix.map_one _ (map_zero _) (map_one _),
+    kronecker_transpose_mul_map_kronecker, transpose_one, Matrix.map_one _ (map_zero _) (map_one _),
     Matrix.one_mul, infiniteSplitting_l]
 
 /-- The opposite frame at the finite places lifts a slice index `Z` to `l_f Z x_{T,f}`. -/
@@ -128,7 +108,7 @@ theorem homTarget_finiteSplitting_l :
       D.finiteSplitting.l ⊗ₖ (T.frame.2 : Matrix m m 𝔸ᶠ[E])ᵀ := by
   rw [finiteSplitting_l, homTarget_l, ← GeneralLinearGroup.coe_inv (T.hom V).frame.2,
     T.coe_inv_frame_snd_hom, GeneralLinearGroup.coe_inv V.frame.2,
-    mappedFrame, transpose_one, Matrix.map_one _ (map_zero _) (map_one _),
+    kronecker_transpose_mul_map_kronecker, transpose_one, Matrix.map_one _ (map_zero _) (map_one _),
     Matrix.one_mul, finiteSplitting_l]
 
 /-- At the infinite places the core embedding acts on columns by the core embedding of `D`. -/
@@ -136,13 +116,17 @@ theorem homTarget_infiniteSplitting_ι :
     (D.homTarget T).infiniteSplitting.ι = D.infiniteSplitting.ι ⊗ₖ 1 := by
   rw [infiniteSplitting_ι, homTarget_ι, ← GeneralLinearGroup.coe_inv (T.hom V).frame.1,
     T.coe_inv_frame_fst_hom, GeneralLinearGroup.coe_inv V.frame.1,
-    T.coe_frame_fst_hom, mappedCore, infiniteSplitting_ι]
+    T.coe_frame_fst_hom,
+    GeneralLinearGroup.kronecker_transpose_mul_map_kronecker_one_mul_inv_transpose,
+    infiniteSplitting_ι]
 
 /-- At the finite places the core embedding acts on columns by the core embedding of `D`. -/
 theorem homTarget_finiteSplitting_ι :
     (D.homTarget T).finiteSplitting.ι = D.finiteSplitting.ι ⊗ₖ 1 := by
   rw [finiteSplitting_ι, homTarget_ι, ← GeneralLinearGroup.coe_inv (T.hom V).frame.2,
     T.coe_inv_frame_snd_hom, GeneralLinearGroup.coe_inv V.frame.2,
-    T.coe_frame_snd_hom, mappedCore, finiteSplitting_ι]
+    T.coe_frame_snd_hom,
+    GeneralLinearGroup.kronecker_transpose_mul_map_kronecker_one_mul_inv_transpose,
+    finiteSplitting_ι]
 
 end TauCeti.IsotropicSplitting

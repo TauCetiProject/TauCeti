@@ -175,6 +175,19 @@ theorem commute_kronecker_one_one_kronecker {V W R : Type*} [DecidableEq V] [Dec
     Commute (A ⊗ₖ (1 : Matrix W W R)) ((1 : Matrix V V R) ⊗ₖ B) := by
   simp only [Commute, SemiconjBy, ← mul_kronecker_mul, mul_one, one_mul]
 
+section
+
+variable {R S a b c d e g : Type*} [CommSemiring R] [CommSemiring S]
+  [Fintype a] [Fintype c] (f : R →+* S)
+
+/-- Multiply a mapped Kronecker product with a transposed right factor on the left. -/
+theorem kronecker_transpose_mul_map_kronecker (P : Matrix d a S) (X : Matrix a b R)
+    (Q : Matrix c e S) (Y : Matrix c g R) :
+    (P ⊗ₖ Qᵀ) * (X ⊗ₖ Y).map f = (P * X.map f) ⊗ₖ (Yᵀ.map f * Q)ᵀ := by
+  rw [map_kronecker, ← mul_kronecker_mul, transpose_map, transpose_mul, transpose_transpose]
+
+end
+
 end Matrix
 
 namespace TauCeti
