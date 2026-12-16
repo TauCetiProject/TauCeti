@@ -10,10 +10,9 @@ public import TauCeti.Geometry.Manifold.Complex.Stein.Basic
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Vanishing
 public import TauCeti.RingTheory.Ideal.CodimensionOne
 import Mathlib.Analysis.Calculus.DSlope
-import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Complex
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Deriv
-import TauCeti.Geometry.Manifold.ContMDiff.Analytic
+import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Character
 import TauCeti.RingTheory.Ideal.IsAugmentation
 import TauCeti.RingTheory.Ideal.Primitive
 
@@ -117,17 +116,9 @@ theorem bijective_algebraMap_quotient_globalVanishingIdeal (x : X) :
     Function.Bijective
       (algebraMap ℂ ((holomorphicStructureSheaf I X).obj.obj (op ⊤) ⧸
         globalVanishingIdeal I X x)) := by
-  have hne : globalVanishingIdeal I X x ≠ ⊤ := by
-    rw [Ideal.ne_top_iff_one, mem_globalVanishingIdeal_iff, one_apply]
-    exact one_ne_zero
-  have : Nontrivial
-      ((holomorphicStructureSheaf I X).obj.obj (op ⊤) ⧸ globalVanishingIdeal I X x) :=
-    Submodule.Quotient.nontrivial_iff.mpr hne
-  refine ⟨(algebraMap ℂ _).injective, fun q ↦ ?_⟩
-  obtain ⟨s, rfl⟩ := Ideal.Quotient.mk_surjective q
-  refine ⟨s ⟨x, trivial⟩, ?_⟩
-  rw [← Ideal.Quotient.mk_algebraMap, Ideal.Quotient.eq, mem_globalVanishingIdeal_iff,
-    sub_apply, algebraMap_apply, sub_self]
+  unfold globalVanishingIdeal
+  exact Algebra.finrank_eq_one_iff_bijective_algebraMap.mp
+    (evalTopAlgHom I X x).finrank_quotient_ker
 
 /-- The quotient of `𝒪_X(⊤)` by the ideal of sections vanishing at `x` has complex dimension
 one. -/
@@ -231,19 +222,8 @@ section Separation
 /-- On any complex normed space `E`, point-vanishing ideals of `𝒪_E(⊤)` separate points. -/
 theorem globalVanishingIdeal_modelSpace_injective (E : Type) [NormedAddCommGroup E]
     [NormedSpace ℂ E] :
-    Function.Injective (globalVanishingIdeal 𝓘(ℂ, E) E) := by
-  intro x y hxy
-  by_contra hne
-  obtain ⟨ℓ, hℓ⟩ := SeparatingDual.exists_separating_of_ne (R := ℂ) hne
-  let s : (holomorphicStructureSheaf 𝓘(ℂ, E) E).obj.obj (op ⊤) :=
-    ofContMDiff (fun z : (⊤ : Opens E) ↦ ℓ z.val - ℓ y)
-      ((ℓ.contMDiff.comp contMDiff_subtypeVal).sub contMDiff_const)
-  have hy : s ∈ globalVanishingIdeal 𝓘(ℂ, E) E y := by
-    rw [mem_globalVanishingIdeal_iff]
-    exact (ofContMDiff_apply _ _ ⟨y, trivial⟩).trans (sub_self (ℓ y))
-  have hx : s ∈ globalVanishingIdeal 𝓘(ℂ, E) E x := hxy.symm ▸ hy
-  rw [mem_globalVanishingIdeal_iff] at hx
-  exact hℓ (sub_eq_zero.mp ((ofContMDiff_apply _ _ ⟨x, trivial⟩).symm.trans hx))
+    Function.Injective (globalVanishingIdeal 𝓘(ℂ, E) E) :=
+  (AlgHom.ker_injective _ _).comp evalTopAlgHom_injective
 
 /-- On a finite-dimensional boundaryless Stein manifold `X`, the map sending `x` to
 `globalVanishingIdeal I X x` is injective. -/
@@ -268,20 +248,6 @@ theorem globalVanishingIdeal_injective {E : Type*} [NormedAddCommGroup E] [Norme
 end Separation
 
 section ComplexPlane
-
-/-- Bundle an entire function `f : ℂ → ℂ` analytic at every point as a global section of
-`holomorphicStructureSheaf 𝓘(ℂ) ℂ`. -/
-private def entireSection (f : ℂ → ℂ) (hf : ∀ z, AnalyticAt ℂ f z) :
-    (holomorphicStructureSheaf 𝓘(ℂ) ℂ).obj.obj (op ⊤) :=
-  ofContMDiff (fun z : (⊤ : Opens ℂ) ↦ f z.val) fun z ↦
-    (contMDiffAt_modelSpace_omega_iff_analyticAt.mpr (hf z.val)).comp z
-      contMDiff_subtypeVal.contMDiffAt
-
-@[simp]
-private theorem entireSection_apply (f : ℂ → ℂ) (hf : ∀ z, AnalyticAt ℂ f z)
-    (z : (⊤ : Opens ℂ)) :
-    entireSection f hf z = f z.val :=
-  ofContMDiff_apply _ _ z
 
 /-- The ideal of entire functions in `𝒪(ℂ)` vanishing at all but finitely many integers. -/
 def cofiniteIntGlobalIdeal :
@@ -321,28 +287,30 @@ theorem not_cofiniteIntGlobalIdeal_le_globalVanishingIdeal (a : ℂ) :
   intro hle
   by_cases ha : a ∈ range (Int.cast : ℤ → ℂ)
   · obtain ⟨n, rfl⟩ := ha
-    let s := entireSection (dslope g (n : ℂ)) fun z ↦ (hg z).dslope (n : ℂ)
+    let s := ofAnalyticOnNhd (U := ⊤) (dslope g (n : ℂ)) fun z _ ↦ (hg z).dslope (n : ℂ)
+    have hsz (z : ℂ) : s ⟨z, trivial⟩ = dslope g n z := ofAnalyticOnNhd_apply _ _ _
     have hs : s ∈ cofiniteIntGlobalIdeal := by
       rw [mem_cofiniteIntGlobalIdeal_iff]
       refine (finite_singleton n).subset fun m hm ↦ mem_singleton_iff.mpr ?_
       by_contra hmn
       refine hm ?_
-      rw [entireSection_apply, dslope_of_ne g (Int.cast_injective.ne hmn), slope_def_module]
+      rw [hsz, dslope_of_ne g (Int.cast_injective.ne hmn), slope_def_module]
       simp [g, Complex.sin_int_mul_pi]
     have hsa := (mem_globalVanishingIdeal_iff 𝓘(ℂ) ℂ (n : ℂ) s).mp (hle hs)
-    rw [entireSection_apply, dslope_same] at hsa
+    rw [hsz, dslope_same] at hsa
     have hd : HasDerivAt g ((Real.pi : ℂ) * (-1) ^ n) (n : ℂ) := by
       simpa only [g, mul_comm] using Complex.hasDerivAt_sin_pi_mul_intCast n
     exact mul_ne_zero (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero)
       (zpow_ne_zero n (neg_ne_zero.mpr one_ne_zero)) (hd.deriv.symm.trans hsa)
-  · let s := entireSection g hg
+  · let s := ofAnalyticOnNhd (U := ⊤) g fun z _ ↦ hg z
+    have hsz (z : ℂ) : s ⟨z, trivial⟩ = g z := ofAnalyticOnNhd_apply _ _ _
     have hs : s ∈ cofiniteIntGlobalIdeal := by
       rw [mem_cofiniteIntGlobalIdeal_iff]
       refine finite_empty.subset fun m hm ↦ False.elim (hm ?_)
-      rw [entireSection_apply]
+      rw [hsz]
       exact Complex.sin_int_mul_pi m
     have hsa := (mem_globalVanishingIdeal_iff 𝓘(ℂ) ℂ a s).mp (hle hs)
-    rw [entireSection_apply] at hsa
+    rw [hsz] at hsa
     obtain ⟨k, hk⟩ := Complex.sin_eq_zero_iff.mp hsa
     exact ha ⟨k, (mul_right_cancel₀ (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero) hk).symm⟩
 
