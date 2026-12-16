@@ -310,7 +310,7 @@ theorem equivMartingaleMeasures_subset_martingaleMeasures :
 
 /-- The reference measure is absolutely continuous with respect to an equivalent martingale
 measure. -/
-theorem absolutelyContinuous_of_mem_equivMartingaleMeasures
+theorem absolutelyContinuous_rev_of_mem_equivMartingaleMeasures
     (hQ : Q ∈ equivMartingaleMeasures P ℱ X T) : P ≪ Q :=
   hQ.2
 
@@ -359,9 +359,9 @@ section Pricing
 variable [Finite Ω] {mΩ : MeasurableSpace Ω} {P Q : Measure Ω} {ℱ : Filtration ℕ mΩ}
   {X H : ℕ → Ω → Fin d → ℝ} {T : ℕ}
 
-/-- If the prices stopped at the horizon form a martingale under a finite measure `Q`, the gains
-of adapted holdings form a martingale up to the horizon: their conditional expectation given
-`ℱ t` is the gains up to `t`. -/
+/-- On a finite sample space, if the prices stopped at the horizon form a martingale under a
+finite measure `Q`, the gains of adapted holdings form a martingale up to the horizon: their
+conditional expectation given `ℱ t` is the gains up to `t`. -/
 theorem condExp_gains_of_martingale [IsFiniteMeasure Q]
     (hM : Martingale (fun t ↦ X (min t T)) ℱ Q) (hH : StronglyAdapted ℱ H) {t : ℕ} (ht : t ≤ T) :
     Q[gains X H T | ℱ t] =ᵐ[Q] gains X H t := by
@@ -428,7 +428,7 @@ theorem noArbitrage_of_mem_equivMartingaleMeasures (hQ : Q ∈ equivMartingaleMe
   obtain ⟨h₀, -⟩ := integral_eq_and_condExp_eq_of_attainable hQm hH
     (f := gains X H T) (a := 0) (by simp)
   have harbQ := (isArbitrage_iff_of_absolutelyContinuous
-    (absolutelyContinuous_of_mem_equivMartingaleMeasures hQ)
+    (absolutelyContinuous_rev_of_mem_equivMartingaleMeasures hQ)
     (absolutelyContinuous_of_mem_martingaleMeasures hQm)).1 harb
   have hint := integrable_gains (Q := Q)
     (fun s hs ↦ stronglyMeasurable_of_martingale (martingale_of_mem_martingaleMeasures hQm) hs) hH
