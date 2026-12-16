@@ -17,8 +17,9 @@ finite-length module supported in this sense, maps to the costandard detect the 
 simple. The containment test only needs simple envelopes at excluded labels. The detection
 test also uses a simple envelope at i.
 
-The costandard Hom criterion is dual to the projective-side result
-`TauCeti.StratifiedAlgebras.jordanHolderMultiplicity_ne_zero_iff_exists_standardQuotient_hom`.
+Dually, for projective covers of the listed simples, a supported finite-length module
+has the i-th simple as a composition factor exactly when it receives a nonzero map
+from the i-th standard quotient.
 
 ## References
 

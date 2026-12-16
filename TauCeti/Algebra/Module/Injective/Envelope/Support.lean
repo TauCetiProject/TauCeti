@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Simple
-public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import TauCeti.Algebra.Module.Cotrace.Support
 public import TauCeti.Algebra.Module.Injective.Envelope.CompositionFactor
 public import TauCeti.Algebra.Module.Injective.Envelope.ModuleCat

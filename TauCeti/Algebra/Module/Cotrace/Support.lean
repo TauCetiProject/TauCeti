@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import TauCeti.Algebra.Module.Cotrace.Coreflection
 public import TauCeti.CategoryTheory.Abelian.SerreClass.Injective
 

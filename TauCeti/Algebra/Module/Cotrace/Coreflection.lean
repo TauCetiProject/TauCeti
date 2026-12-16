@@ -165,6 +165,15 @@ def cotraceLift (g : N ⟶ M) (h : LinearMap.range g.hom ≤ cotraceFamily R (fu
     N ⟶ cotraceSubmodule E M :=
   ModuleCat.ofHom (g.hom.codRestrict _ fun x ↦ h (LinearMap.mem_range_self g.hom x))
 
+/-- The underlying linear map of the lift is the codomain restriction to the cotrace. -/
+@[simp]
+theorem cotraceLift_hom (g : N ⟶ M)
+    (h : LinearMap.range g.hom ≤ cotraceFamily R (fun j ↦ ↥(E j)) M) :
+    (cotraceLift E M N g h).hom =
+      g.hom.codRestrict (cotraceFamily R (fun j ↦ ↥(E j)) M)
+        (fun x ↦ h (LinearMap.mem_range_self g.hom x)) := by
+  rfl
+
 /-- Postcomposition with the inclusion recovers the morphism lifted to the cotrace. -/
 @[reassoc (attr := simp)]
 theorem cotraceLift_ι (g : N ⟶ M)

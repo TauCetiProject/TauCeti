@@ -47,7 +47,6 @@ def costandardι : costandard E i ⟶ E i :=
   Module.cotraceι (fun j : {j // ¬j ≤ i} ↦ E j) (E i)
 
 /-- The cotrace inclusion for the excluded labels is the costandard inclusion. -/
-@[simp]
 theorem cotraceι_eq_costandardι :
     Module.cotraceι (fun j : {j // ¬j ≤ i} ↦ E j) (E i) = costandardι E i :=
   (rfl)
@@ -95,6 +94,17 @@ def costandardLift {M : ModuleCat.{v} R} (g : M ⟶ E i)
     (hg : ∀ j, ¬j ≤ i → ∀ f : E i ⟶ E j, g ≫ f = 0) : M ⟶ costandard E i :=
   Module.cotraceLift (fun j : {j // ¬j ≤ i} ↦ E j) (E i) M g
     ((Module.range_le_cotraceFamily_iff_comp_eq_zero _ _ _ g).2 fun j ↦ hg j j.property)
+
+/-- The underlying linear map of the lift is the codomain restriction to the costandard. -/
+@[simp]
+theorem costandardLift_hom {M : ModuleCat.{v} R} (g : M ⟶ E i)
+    (hg : ∀ j, ¬j ≤ i → ∀ f : E i ⟶ E j, g ≫ f = 0) :
+    (costandardLift E i g hg).hom =
+      g.hom.codRestrict (Module.cotraceFamily R (fun j : {j // ¬j ≤ i} ↦ ↥(E j)) (E i))
+        (fun x ↦ ((Module.range_le_cotraceFamily_iff_comp_eq_zero
+          (fun j : {j // ¬j ≤ i} ↦ E j) (E i) M g).2 fun j ↦ hg j j.property)
+            (LinearMap.mem_range_self g.hom x)) := by
+  rw [costandardLift, Module.cotraceLift_hom]
 
 /-- Postcomposition with the costandard inclusion recovers the original map. -/
 @[reassoc (attr := simp)]
