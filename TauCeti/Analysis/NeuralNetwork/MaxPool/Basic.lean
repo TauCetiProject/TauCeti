@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Order.Lattice
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import TauCeti.Algebra.BigOperators.Finset.Filter
 
 /-!
 # Max pooling and its Lipschitz constants
@@ -210,8 +211,8 @@ theorem sum_sq_maxPool_sub_maxPool_le [Ring R] [LinearOrder R] [IsOrderedRing R]
   calc ∑ k, (maxPool S x k - maxPool S y k) ^ 2 ≤ ∑ k, ∑ i ∈ S k, (x i - y i) ^ 2 :=
         sum_le_sum fun k _ => sq_maxPool_sub_maxPool_le_sum S x y k
     _ = ∑ i, (#{k | i ∈ S k} : R) * (x i - y i) ^ 2 := by
-        rw [sum_comm' (t' := univ) (s' := fun i => ({k | i ∈ S k} : Finset κ)) (by simp)]
-        simp [nsmul_eq_mul]
+        simpa [nsmul_eq_mul] using
+          sum_sum_filter_eq_sum_card_nsmul univ univ (fun i => (x i - y i) ^ 2) (fun i k => i ∈ S k)
     _ ≤ ∑ i, (windowOverlap S : R) * (x i - y i) ^ 2 :=
         sum_le_sum fun i _ => mul_le_mul_of_nonneg_right
           (Nat.mono_cast (card_filter_mem_le_windowOverlap S i)) (sq_nonneg _)
