@@ -315,12 +315,6 @@ theorem exists_int_eventually_eq_mul_of_discFamily {ι : Type*} {l : Filter ι}
   have hconv := tendsto_sum_discFamilyMollification_of_forall_eq (hF := hF) (hFΩ := hFΩ)
     (hsurj := hsurj) (Module.finBasis ℝ E) hΘ (fun φ m ↦ tendsto_nhds_limUnder (hlim φ m)) hUO ρ
     ψ hρ₁ hc
-  rcases lt_trichotomy a 0 with ha | rfl | ha
-  · -- For `a < 0` the multiples of `a` are those of `-a`.
-    obtain ⟨n, hn⟩ := hconv.exists_eventually_eq_mul_intCast (neg_pos.2 ha)
-      (hint.mono fun k ⟨n, hn⟩ ↦ ⟨-n, by rw [hn]; push_cast; ring⟩)
-    exact ⟨-n, hn.mono fun k hk ↦ by rw [hk]; push_cast; ring⟩
-  · exact ⟨0, hint.mono fun k ⟨n, hn⟩ ↦ by rw [hn, zero_mul, zero_mul]⟩
-  · exact hconv.exists_eventually_eq_mul_intCast ha hint
+  exact hconv.exists_eventually_eq_mul_intCast hint
 
 end TauCeti

@@ -9,6 +9,8 @@ public import TauCeti.Analysis.Calculus.DifferentialForm.DiscMollification.Subme
 public import TauCeti.Geometry.Manifold.DifferentialForm.Continuity
 public import TauCeti.Geometry.Manifold.Flow.SpanningFamily
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
+import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Chart
+import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 import Mathlib.Analysis.Calculus.BumpFunction.Normed
 import TauCeti.Geometry.Manifold.Submersion.Basic
 import TauCeti.Analysis.Distribution.TestFunction.Integral
@@ -111,16 +113,8 @@ theorem inChartAt_apply_fderiv_extChartAt_comp [IsManifold I 1 Y] (φ : RoughFor
     (hx : f x ∈ (extChartAt I α).source) (v : Fin k → V) :
     φ.inChartAt α (extChartAt I α (f x)) (fun i ↦ fderiv ℝ (extChartAt I α ∘ f) x (v i)) =
       φ (f x) (fun i ↦ mfderiv 𝓘(ℝ, V) I f x (v i)) := by
-  -- The derivative of the inverse chart undoes the derivative of the chart.
-  have hinv (w : TangentSpace I (f x)) :
-      mfderivWithin 𝓘(ℝ, E) I (extChartAt I α).symm (range I) (extChartAt I α (f x))
-        (mfderiv I 𝓘(ℝ, E) (extChartAt I α) (f x) w) = w :=
-    DFunLike.congr_fun (mfderivWithin_extChartAt_symm_comp_mfderiv_extChartAt' hx) w
-  rw [inChartAt_apply, (extChartAt I α).left_inv hx]
-  congr 1
-  funext i
-  rw [hf.fderiv_extChartAt_comp_apply hx]
-  exact hinv _
+  rw [funext fun i ↦ hf.fderiv_extChartAt_comp_apply hx (v i)]
+  exact (φ.apply_eq_inChartAt_mvfderiv hx _).symm
 
 end RoughForm
 
@@ -162,32 +156,6 @@ private theorem surjective_fderiv_extChartAt_comp (hF : ContMDiffOn 𝓘(ℝ, X 
   obtain ⟨w, rfl⟩ := hsurj x hx.1 w'
   exact ⟨w, ((hF.continuousOn.continuousAt (Ω.isOpen.mem_nhds hx.1)).fderiv_extChartAt_comp_apply
     hFx w).trans hw'⟩
-
-/-- The pairing of a continuous form with the tangent discs of a smooth family is continuous on
-`Ω`. -/
-private theorem continuousOn_apply_mfderiv (hF : ContMDiffOn 𝓘(ℝ, X × ℂ) I ∞ F Ω)
-    {Θ : RoughForm I Y ℝ 2} (hΘ : IsSmoothForm I 0 Θ) :
-    ContinuousOn (fun x ↦ Θ (F x)
-      ![mfderiv 𝓘(ℝ, X × ℂ) I F x (0, 1), mfderiv 𝓘(ℝ, X × ℂ) I F x (0, Complex.I)]) Ω := by
-  refine continuousOn_of_locally_continuousOn fun x hx ↦ ⟨_,
-    hF.continuousOn.isOpen_inter_preimage Ω.isOpen (isOpen_extChartAt_source (I := I) (F x)),
-    ⟨hx, mem_extChartAt_source (I := I) (F x)⟩, ?_⟩
-  set Ωy := (Ω : Set (X × ℂ)) ∩ F ⁻¹' (extChartAt I (F x)).source
-  have hG := contDiffOn_extChartAt_comp hF (F x)
-  -- In the chart at `F x` the pairing is that of the flat family `e ∘ F`.
-  have hD := (hG.fderiv_of_isOpen
-    (hF.continuousOn.isOpen_inter_preimage Ω.isOpen (isOpen_extChartAt_source (F x)))
-    (m := 0) (by simp)).continuousOn
-  have hc : ContinuousOn (fun x' ↦ Θ.inChartAt (F x) ((extChartAt I (F x) ∘ F) x')
-      ![fderiv ℝ (extChartAt I (F x) ∘ F) x' (0, 1),
-        fderiv ℝ (extChartAt I (F x) ∘ F) x' (0, Complex.I)]) Ωy :=
-    continuous_eval.comp_continuousOn (((hΘ.continuousOn_inChartAt (F x)).comp hG.continuousOn
-      fun x' hx' ↦ (extChartAt I (F x)).map_source hx'.2).prodMk
-      ((hD.clm_apply continuousOn_const).matrixVecCons
-        ((hD.clm_apply continuousOn_const).matrixVecCons continuousOn_const)))
-  refine (hc.mono inter_subset_right).congr fun x' hx' ↦ ?_
-  exact apply_mfderiv_eq_inChartAt Θ (F x) (hF.continuousOn.continuousAt (Ω.isOpen.mem_nhds hx'.1))
-    hx'.2.2
 
 variable [I.Boundaryless] [FiniteDimensional ℝ X] [MeasurableSpace X] [BorelSpace X]
   [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
@@ -233,7 +201,7 @@ theorem exists_forall_integral_mul_apply_mfderiv_eq_sum_integral_mul_inChartAt
       (hGs y) (φc y) s
   refine ⟨t, fun y s ↦ ξ y s, fun y s ↦ ⟨(ξ y s).contDiff, (ξ y s).hasCompactSupport,
     (ξ y s).tsupport_subset⟩, fun Θ hΘ ↦ ?_⟩
-  have hc := continuousOn_apply_mfderiv hF hΘ
+  have hc := hΘ.continuousOn_apply_mfderiv Ω.isOpen (hF.of_le (by simp)) (0, 1) (0, Complex.I)
   -- Each piece is the averaged pairing of the flat family `e_y ∘ F` with `Θ` read in the chart.
   have hpiece (y : t) : ∫ x, φs y x * Θ (F x)
       ![mfderiv 𝓘(ℝ, X × ℂ) I F x (0, 1), mfderiv 𝓘(ℝ, X × ℂ) I F x (0, Complex.I)] ∂μ =
@@ -290,7 +258,8 @@ theorem exists_int_eventually_eq_mul_of_contMDiffOn_of_surjective_mfderiv {ι : 
     filter_upwards [hc] with k hk
     rw [← hav (Θ k) (hΘ k)]
     have hint := (prodSMulCLM ψ hUO ρ).integrable_smul_of_continuousOn
-      (μ := μX.prod volume) (continuousOn_apply_mfderiv hF (hΘ k))
+      (μ := μX.prod volume)
+      ((hΘ k).continuousOn_apply_mfderiv Ω.isOpen (hF.of_le (by simp)) (0, 1) (0, Complex.I))
       (prodSMulCLM ψ hUO ρ).tsupport_subset
     simp only [prodSMulCLM_apply, smul_eq_mul] at hint ⊢
     rw [integral_prod _ hint]
@@ -308,13 +277,7 @@ theorem exists_int_eventually_eq_mul_of_contMDiffOn_of_surjective_mfderiv {ι : 
       (Θ k).inChartAt y v (fun i ↦ Module.finBasis ℝ E (s i)) ∂ν)) :=
     (tendsto_finsetSum _ fun y _ ↦ tendsto_finsetSum _ fun s _ ↦ tendsto_nhds_limUnder
       (hlim y.val (ξ y s) (hξ y s).1 (hξ y s).2.1 (hξ y s).2.2 _)).congr' hck
-  rcases lt_trichotomy a 0 with ha | rfl | ha
-  · -- For `a < 0` the multiples of `a` are those of `-a`.
-    obtain ⟨n, hn⟩ := hconv.exists_eventually_eq_mul_intCast (neg_pos.2 ha)
-      (hint.mono fun k ⟨n, hn⟩ ↦ ⟨-n, by rw [hn]; push_cast; ring⟩)
-    exact ⟨-n, hn.mono fun k hk ↦ by rw [hk]; push_cast; ring⟩
-  · exact ⟨0, hint.mono fun k ⟨n, hn⟩ ↦ by rw [hn, zero_mul, zero_mul]⟩
-  · exact hconv.exists_eventually_eq_mul_intCast ha hint
+  exact hconv.exists_eventually_eq_mul_intCast hint
 
 omit [FiniteDimensional ℝ X] [MeasurableSpace X] [BorelSpace X] in
 /-- **Stabilization of quantized pairings of a disc moved by flows.** Let `σ` be a smooth disc in a

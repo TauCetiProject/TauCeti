@@ -649,7 +649,7 @@ theorem exists_int_eventually_integral_cutoffCurrent_comp_closedBall_eq {ι E : 
     obtain ⟨n, -, hn⟩ := exists_int_integral_cutoffCurrent_comp_closedBall hr (hα k) (hb k) hχ
       hχ₀ hσ fun θ ↦ by simpa using hk 0 (Metric.mem_closedBall_self hδ.le) θ
     exact ⟨n, hn⟩
-  exact hc.exists_eventually_eq_mul_intCast (by positivity) hint
+  exact hc.exists_eventually_eq_mul_intCast hint
 
 /-- **Vanishing of the disc charges of a vanishing family.** Under the hypotheses of
 `exists_int_eventually_integral_cutoffCurrent_comp_closedBall_eq`, suppose that the coefficients of
