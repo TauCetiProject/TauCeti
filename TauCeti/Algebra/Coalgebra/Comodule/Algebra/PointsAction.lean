@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Coalgebra.Comodule.Algebra
+public import TauCeti.Algebra.Coalgebra.Comodule.Algebra.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.PointsAction
 public import TauCeti.RingTheory.TensorProduct.Maps
 
