@@ -36,10 +36,7 @@ of series `q` and `f_i` in the integral lattice at scale `M` whose products `f_i
 Cauchy bounds `B P^k / r^n` with `r ≤ M`, `1 ≤ P` and `1 ≤ B`, the factor `w e = M ^ (degree e)`
 makes the coefficients of degree `< α` integers of absolute value at most
 `(M / r)^α P^{dD} B^d`, where `d = card σ`
-(`TauCeti.exists_ne_zero_le_order_sum_zsmul_prod_toMvPowerSeries`). Finally, if the composites of
-the factors with a series `χ` without constant term are integral, so is the pullback of any integer
-combination of such products along `χ(X_1), …, χ(X_d)`
-(`MvPowerSeries.coeff_subst_sum_zsmul_prod_mem_range`).
+(`TauCeti.exists_ne_zero_le_order_sum_zsmul_prod_toMvPowerSeries`).
 
 ## Main results
 
@@ -47,8 +44,6 @@ combination of such products along `χ(X_1), …, χ(X_d)`
   of order at least `α`, with Siegel's bound on its coefficients.
 * `TauCeti.exists_ne_zero_le_order_sum_zsmul_prod_toMvPowerSeries`: the auxiliary function for
   series in a common integral lattice with geometric coefficient bounds.
-* `MvPowerSeries.coeff_subst_sum_zsmul_prod_mem_range`: integer combinations of separate-variable
-  products of series with integral composites have integral pullbacks.
 
 ## References
 
@@ -195,27 +190,3 @@ theorem exists_ne_zero_le_order_sum_zsmul_prod_toMvPowerSeries {σ : Type*} [Fin
   exact_mod_cast hbound j
 
 end TauCeti
-
-namespace MvPowerSeries
-
-open scoped PowerSeries
-
-/-- An integer combination of separate-variable products of series `g j s` whose composites with
-`χ` are integral has an integral pullback `F(χ(X_1), χ(X_2), …)`. -/
-theorem coeff_subst_sum_zsmul_prod_mem_range {σ J : Type*} [Fintype σ] [Fintype J]
-    {χ : ℚ⟦X⟧} (hχ : PowerSeries.constantCoeff χ = 0) {g : J → σ → ℚ⟦X⟧}
-    (hg : ∀ j s, TauCeti.IntegralSeries ℤ ((g j s).subst χ)) (a : J → ℤ) (e : σ →₀ ℕ) :
-    coeff e ((∑ j, a j • ∏ s, (g j s).toMvPowerSeries s).subst
-      fun s ↦ χ.toMvPowerSeries s) ∈ (algebraMap ℤ ℚ).range := by
-  have hS : ((∑ j, a j • ∏ s, (g j s).toMvPowerSeries s).subst
-      fun s ↦ χ.toMvPowerSeries s) ∈ (map (algebraMap ℤ ℚ)).range := by
-    rw [← coe_substAlgHom (HasSubst.toMvPowerSeries hχ)]
-    simp only [map_sum, map_zsmul, map_prod, coe_substAlgHom
-      (HasSubst.toMvPowerSeries hχ), PowerSeries.subst_toMvPowerSeries_toMvPowerSeries hχ]
-    refine sum_mem fun j _ ↦ zsmul_mem (prod_mem fun s _ ↦ ?_) _
-    obtain ⟨h, hh⟩ := TauCeti.integralSeries_iff_mem_range_map.mp (hg j s)
-    exact ⟨h.toMvPowerSeries s, by rw [PowerSeries.map_toMvPowerSeries, hh]⟩
-  obtain ⟨G, hG⟩ := hS
-  exact ⟨coeff e G, by rw [← hG, coeff_map]⟩
-
-end MvPowerSeries

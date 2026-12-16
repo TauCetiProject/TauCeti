@@ -15,6 +15,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Pow
 import TauCeti.Analysis.Complex.PowerSeries.Uniformizes
 import TauCeti.Data.Finsupp.Weight
 import TauCeti.RingTheory.LaurentSeries.RatFunc
+import TauCeti.RingTheory.MvPowerSeries.LowestJet
 import TauCeti.RingTheory.MvPowerSeries.SiegelsLemma
 import TauCeti.RingTheory.PowerSeries.TangentCoordinate
 
