@@ -95,12 +95,15 @@ private theorem vecMul_coe_rootSubgroupPoints (k : Fin 4 ⊕ Fin 4) (v : Fin 26 
     simp [Matrix.vecMul, dotProduct, Matrix.add_apply, Matrix.one_apply, Matrix.map_apply,
       loweringMatrix_apply, loweringDividedSquareMatrix_apply, mul_add, Finset.sum_add_distrib]
 
-/-- Multiplying a row vector over `𝔽₂` by a simple Weyl representative permutes its coordinates
-by the integral table `weylTarget`, and adds the coordinate `13` in the two columns of the
-zero-weight block in which the representatives of the two short nodes are not monomial. This is
-the integral rule `TauCeti.F4ShortRoot.vecMul_coe_simpleWeylPoint`, whose signs disappear in
-characteristic two. The vector occurs once on the right, so that rewriting a long word with this
-rule does not duplicate it. -/
+/-- Multiplying a row vector `v` over `𝔽₂` by the simple Weyl representative `nᵢ`: the coordinate
+`b` of the product is `v (weylTarget i b)`, read from the integral table `weylTarget`, plus
+`v 13` in the two exceptional cases `i = 2`, `b = 13` and `i = 3`, `b = 12`. These are the two
+columns of the zero-weight block in which the representatives of the two short nodes are not
+monomial. The lookup is not a permutation of the coordinates for `i = 2`, where `weylTarget 2`
+takes the value `12` at both `12` and `13`. This is the integral rule
+`TauCeti.F4ShortRoot.vecMul_coe_simpleWeylPoint`, whose signs disappear in characteristic two.
+The vector occurs once on the right, so that rewriting a long word with this rule does not
+duplicate it. -/
 private theorem vecMul_coe_simpleWeylPoint (i : Fin 4) (v : Fin 26 → ZMod 2) :
     v ᵥ* ((simpleWeylPoint i (ZMod 2) : Matrix.GeneralLinearGroup (Fin 26) (ZMod 2)) :
         Matrix (Fin 26) (Fin 26) (ZMod 2)) =
