@@ -19,6 +19,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Integral
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import Mathlib.MeasureTheory.Group.LIntegral
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+import TauCeti.MeasureTheory.Integral.NormRpow
 
 /-!
 # Riesz functions on Minkowski space
@@ -280,7 +281,7 @@ theorem continuous_rieszFunction {α : ℂ} (hα : (finrank ℝ E : ℝ) + 1 < �
     (hf0 p (by rw [hp]; nlinarith [norm_nonneg p.2])).symm
 
 /-- The Riesz function is measurable for every `α`. -/
-theorem measurable_rieszFunction [MeasurableSpace E] [BorelSpace E] (α : ℂ) :
+theorem measurable_rieszFunction [MeasurableSpace E] [OpensMeasurableSpace E] (α : ℂ) :
     Measurable (rieszFunction (E := E) α) := by
   rw [rieszFunction_eq_indicator]
   exact Measurable.indicator (by fun_prop) (measurableSet_lt (by fun_prop) (by fun_prop))
@@ -388,12 +389,10 @@ private theorem integrableOn_slab_rpow [Nontrivial E] {μ : Measure E} [μ.IsAdd
   -- `a` is integrable on the ball `‖x‖ < T`, since `β > -1 ≥ -n`.
   have ha : IntegrableOn a (Metric.ball 0 T) μ := by
     have h1 : IntegrableOn (fun x : E ↦ (2 * ‖x‖) ^ β) (Metric.ball 0 T) μ := by
-      refine integrableOn_ball_of_norm_le_rpow (C := 2 ^ β) (α := -β) finrank_pos ?_
-        (Filter.Eventually.of_forall fun x ↦ ?_)
-        (by fun_prop : Measurable fun x : E ↦ (2 * ‖x‖) ^ β).aestronglyMeasurable
-      · linarith [show (1 : ℝ) ≤ finrank ℝ E from Nat.one_le_cast.mpr finrank_pos]
-      · rw [neg_neg, Real.norm_of_nonneg (Real.rpow_nonneg (by positivity) _),
-          Real.mul_rpow zero_le_two (norm_nonneg _)]
+      simp_rw [Real.mul_rpow zero_le_two (norm_nonneg _)]
+      exact (integrableOn_norm_rpow_ball (mu := μ)
+        (by linarith [show (1 : ℝ) ≤ finrank ℝ E from Nat.one_le_cast.mpr finrank_pos])).const_mul
+        (2 ^ β)
     exact h1.add (integrableOn_const (measure_ball_lt_top (μ := μ)).ne)
   set K := ∫⁻ s in Ioo 0 T, ENNReal.ofReal (s ^ β)
   have hK : K < ∞ := ((intervalIntegral.integrableOn_Ioo_rpow_iff hT).mpr hβ).setLIntegral_lt_top
