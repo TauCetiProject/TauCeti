@@ -45,41 +45,32 @@ namespace TauCeti.DeligneTorus
 noncomputable def sqrtTwoVector : ℝ ⊗[ℚ] (Fin 2 → ℚ) :=
   (1 : ℝ) ⊗ₜ Pi.single 0 1 + (√2 : ℝ) ⊗ₜ Pi.single 1 1
 
-/-- The `i`-th coordinate of `ℝ ⊗[ℚ] ℚ²`, real-linearly: `a ⊗ u ↦ a * u i`. -/
-private noncomputable def coord (i : Fin 2) : ℝ ⊗[ℚ] (Fin 2 → ℚ) →ₗ[ℝ] ℝ :=
-  (TensorProduct.AlgebraTensorModule.rid ℚ ℝ ℝ).toLinearMap ∘ₗ
-    (LinearMap.proj (R := ℚ) (φ := fun _ : Fin 2 ↦ ℚ) i).baseChange ℝ
-
-private theorem coord_tmul (i : Fin 2) (a : ℝ) (u : Fin 2 → ℚ) :
-    coord i (a ⊗ₜ u) = a * u i := by
-  simp [coord, Rat.smul_def, mul_comm]
-
-private theorem coord_sqrtTwoVector_zero : coord 0 sqrtTwoVector = 1 := by
-  simp [sqrtTwoVector, map_add, coord_tmul]
-
-private theorem coord_sqrtTwoVector_one : coord 1 sqrtTwoVector = √2 := by
-  simp [sqrtTwoVector, map_add, coord_tmul]
-
 /-- **The line `ℝ · (1, √2)` is not defined over `ℚ`**: it is not the scalar extension of any
 `ℚ`-subspace of `ℚ²`, since it contains no nonzero rational vector. -/
 theorem not_exists_baseChange_eq_span_singleton_sqrtTwoVector :
     ¬ ∃ U : Submodule ℚ (Fin 2 → ℚ), U.baseChange ℝ = Submodule.span ℝ {sqrtTwoVector} := by
   rintro ⟨U, hU⟩
+  -- the coordinates of `(1, √2)`, through `ℝ ⊗[ℚ] ℚ² → ℝ²`
+  have hcoord : TensorProduct.piScalarRightHom ℚ ℝ ℝ (Fin 2) sqrtTwoVector = ![1, √2] := by
+    ext i
+    fin_cases i <;> simp [sqrtTwoVector]
   -- `U` is not zero, because the line is not
   have hU0 : U ≠ ⊥ := by
     rintro rfl
     have h := Submodule.mem_span_singleton_self (R := ℝ) sqrtTwoVector
     rw [← hU, Submodule.baseChange_bot, Submodule.mem_bot] at h
-    simpa [h, coord_tmul] using coord_sqrtTwoVector_zero
+    simpa [h] using congrFun hcoord 0
   obtain ⟨u, hu, hu0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hU0
   -- a nonzero rational vector `u` of `U` lies on the line: `u = t • (1, √2)`
   have hmem : (1 : ℝ) ⊗ₜ[ℚ] u ∈ Submodule.span ℝ {sqrtTwoVector} :=
     hU ▸ Submodule.tmul_mem_baseChange_of_mem 1 hu
   obtain ⟨t, ht⟩ := Submodule.mem_span_singleton.mp hmem
-  have h0 := congrArg (coord 0) ht
-  have h1 := congrArg (coord 1) ht
-  rw [map_smul, coord_sqrtTwoVector_zero, coord_tmul, smul_eq_mul, mul_one, one_mul] at h0
-  rw [map_smul, coord_sqrtTwoVector_one, coord_tmul, smul_eq_mul, one_mul] at h1
+  have h := congrArg (TensorProduct.piScalarRightHom ℚ ℝ ℝ (Fin 2)) ht
+  rw [map_smul, hcoord, TensorProduct.piScalarRightHom_tmul] at h
+  have h0 := congrFun h 0
+  have h1 := congrFun h 1
+  simp only [Pi.smul_apply, Matrix.cons_val_zero, Matrix.cons_val_one, smul_eq_mul, mul_one,
+    Rat.smul_def] at h0 h1
   -- so `√2 = u₁ / u₀` would be rational
   have ht0 : t ≠ 0 := by
     intro ht0

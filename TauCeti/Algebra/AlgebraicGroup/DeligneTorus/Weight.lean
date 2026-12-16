@@ -101,10 +101,11 @@ theorem pointsHom_diagonalCocharacter (r : Rˣ) :
     Cocharacter.pointsHom R diagonalCocharacter r = diagonal R r := by
   apply (pointsMulEquiv R).injective
   ext
-  rw [coe_pointsMulEquiv, pointsMulEquiv_diagonal, Cocharacter.pointsHom_apply,
-    BialgHom.mapDomain_apply, ofConv_toConv, diagonalCocharacter, BialgHom.comp_toAlgHom,
-    ← AlgHom.comp_assoc, WeilRestriction.mapBialgHom_toAlgHom,
-    WeilRestriction.homEquiv_comp_map, WeilRestriction.homEquiv_comp_diagonal]
+  simp only [coe_pointsMulEquiv, pointsMulEquiv_diagonal, Cocharacter.pointsHom_apply,
+    BialgHom.mapDomain_apply, diagonalCocharacter, BialgHom.comp_toAlgHom,
+    WeilRestriction.mapBialgHom_toAlgHom]
+  rw [← AlgHom.comp_assoc, WeilRestriction.homEquiv_comp_map,
+    WeilRestriction.homEquiv_comp_diagonal]
   simp [scalarTensorBialgEquiv_symm_T, laurentEval_T]
 
 /-- **The weight cocharacter on points** is the weight `r ↦ 1 ⊗ r⁻¹`. -/
@@ -155,7 +156,7 @@ theorem weightComodule_coact_apply (v : M) :
     Comodule.coact (R := ℝ) (C := ℝ[T;T⁻¹]) (M := M) v =
       TensorProduct.map LinearMap.id weightCocharacter.toCoalgHom.toLinearMap
         ((‹Comodule ℝ S M›).coact v) :=
-  (rfl)
+  Comodule.corestrict_coact_apply weightCocharacter.toCoalgHom v
 
 /-- **The part of weight `n`** of a representation `M` of the Deligne torus: the `n`-weight
 submodule of `w_h = h ∘ w`, on which `w(r)` acts by `rⁿ`
@@ -170,9 +171,10 @@ variable {M} in
 theorem mem_weightComponent_iff {n : ℤ} {v : M} :
     v ∈ weightComponent M n ↔
       TensorProduct.map LinearMap.id weightCocharacter.toCoalgHom.toLinearMap
-          ((‹Comodule ℝ S M›).coact v) = v ⊗ₜ[ℝ] LaurentPolynomial.T n :=
-  letI := weightComodule M
-  Comodule.mem_addWeightSpace
+          ((‹Comodule ℝ S M›).coact v) = v ⊗ₜ[ℝ] LaurentPolynomial.T n := by
+  let := weightComodule M
+  rw [weightComponent, Comodule.mem_addWeightSpace, weightComodule_coact_apply,
+    LaurentPolynomial.single_eq_C_mul_T, map_one, one_mul]
 
 /-- **A representation of `S` is the direct sum of its parts of each weight.** -/
 theorem isInternal_weightComponent : DirectSum.IsInternal (weightComponent M) :=
