@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Moments.Covariance.Observations
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
 # Control variates: the optimal coefficients
@@ -94,20 +95,14 @@ theorem isMinOn_variance_sub_sum_mul_iff (hY : MemLp Y 2 P) (hZ : ∀ j, MemLp (
 
 variable [DecidableEq ι]
 
-omit [IsFiniteMeasure P] in
-/-- For a positive definite `Σ`, the vector `Σ⁻¹c` solves `Σβ = c`. -/
-private theorem obsCov_mulVec_inv_mulVec (hK : (obsCov P Z id).PosDef) (c : ι → ℝ) :
-    obsCov P Z id *ᵥ ((obsCov P Z id)⁻¹ *ᵥ c) = c := by
-  rw [mulVec_mulVec, mul_nonsing_inv _ ((isUnit_iff_isUnit_det _).1 hK.isUnit), one_mulVec]
-
 /-- At `β = Σ⁻¹c`, for a positive definite covariance matrix `Σ` of the controls, the variance of
 `Y − βᵀZ` is `Var Y − cᵀΣ⁻¹c`. -/
 theorem variance_sub_sum_inv_mulVec_mul (hY : MemLp Y 2 P) (hZ : ∀ j, MemLp (Z j) 2 P)
     (hK : (obsCov P Z id).PosDef) :
     Var[fun ω ↦ Y ω - ∑ j, ((obsCov P Z id)⁻¹ *ᵥ fun j ↦ cov[Z j, Y; P]) j * Z j ω; P] =
       Var[Y; P] - (fun j ↦ cov[Z j, Y; P]) ⬝ᵥ ((obsCov P Z id)⁻¹ *ᵥ fun j ↦ cov[Z j, Y; P]) := by
-  rw [variance_sub_sum_mul_of_obsCov_mulVec_eq hY hZ (obsCov_mulVec_inv_mulVec hK _),
-    dotProduct_comm]
+  rw [variance_sub_sum_mul_of_obsCov_mulVec_eq hY hZ
+    (mulVec_nonsing_inv_mulVec ((isUnit_iff_isUnit_det _).1 hK.isUnit) _), dotProduct_comm]
 
 /-- **Optimal control variate coefficients** (Owen, (8.31) and (8.32)): if `Y` and the controls
 `Zⱼ` are square integrable and their covariance matrix `Σ` is positive definite, the least value of
@@ -119,7 +114,8 @@ theorem isLeast_variance_sub_controls (hY : MemLp Y 2 P) (hZ : ∀ j, MemLp (Z j
     IsLeast (Set.range fun β : ι → ℝ ↦ Var[fun ω ↦ Y ω - ∑ j, β j * Z j ω; P])
       (Var[Y; P] - (fun j ↦ cov[Z j, Y; P]) ⬝ᵥ ((obsCov P Z id)⁻¹ *ᵥ fun j ↦ cov[Z j, Y; P])) := by
   rw [dotProduct_comm]
-  exact isLeast_variance_sub_sum_mul_of_obsCov_mulVec_eq hY hZ (obsCov_mulVec_inv_mulVec hK _)
+  exact isLeast_variance_sub_sum_mul_of_obsCov_mulVec_eq hY hZ
+    (mulVec_nonsing_inv_mulVec ((isUnit_iff_isUnit_det _).1 hK.isUnit) _)
 
 end Several
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Function.L2Space.RealQuadratic
 public import TauCeti.MeasureTheory.Integral.Bochner.Finset
 public import TauCeti.Probability.Moments.Covariance.Observations
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
 # Simple kriging: best affine prediction from finitely many observations
@@ -325,7 +326,7 @@ theorem isBestAffinePredictor_simpleKriging [DecidableEq ι] (hZ : IsSecondOrder
         Var[Z x₀; P] - k ⬝ᵥ (K⁻¹ *ᵥ k) ∧
       Var[Z x₀; P] - k ⬝ᵥ (K⁻¹ *ᵥ k) ≤ Var[Z x₀; P] := by
   intro K k
-  have hw : K *ᵥ (K⁻¹ *ᵥ k) = k := by rw [mulVec_mulVec, mul_nonsing_inv _ hK, one_mulVec]
+  have hw : K *ᵥ (K⁻¹ *ᵥ k) = k := mulVec_nonsing_inv_mulVec hK k
   have hmse := affineMSE_eq_sub_of_obsCov_mulVec_eq x x₀ hZ hw
   -- `𝐤ᵀ𝐊⁻¹𝐤 = (𝐊⁻¹𝐤)ᵀ𝐊(𝐊⁻¹𝐤)` is a variance, hence nonnegative.
   have hnonneg : 0 ≤ k ⬝ᵥ (K⁻¹ *ᵥ k) := by
