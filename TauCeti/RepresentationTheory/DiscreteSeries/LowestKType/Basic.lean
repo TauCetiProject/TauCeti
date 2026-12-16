@@ -31,6 +31,9 @@ exact doubled identities `TauCeti.two_mul_paramAddRho`, `TauCeti.two_mul_lowestK
 * `TauCeti.two_mul_paramAddRho`, `TauCeti.two_mul_lowestKType`,
   `TauCeti.DiscreteSeries.HasGap.two_mul_lowestKType`: exact doubled identities for `paramAddRho`
   and `lowestKType` under injectivity and parity (`HasGap`).
+* `TauCeti.twoRhoOn_congr_sign`, `TauCeti.lowestKType_congr_sign`,
+  `TauCeti.lowestKType_comp_of_injective`: `twoRhoOn` and the lowest `K`-type depend on a
+  signature only through its equality pattern, so they are unchanged by a sign relabelling.
 
 ## Provenance
 
@@ -101,5 +104,31 @@ theorem DiscreteSeries.HasGap.two_mul_lowestKType {gap : ℕ} {s : n → ℤˣ} 
     2 * lowestKType s l a =
       l a + twoRhoOn l (fun _ _ ↦ True) a - 2 * twoRhoOn l (fun i j ↦ s i = s j) a :=
   TauCeti.two_mul_lowestKType s hg.injective a (hg.parity a)
+
+/-- `twoRhoOn` depends on a predicate only through the pairs it holds on, so two signatures
+with the same equality pattern give the same `twoRhoOn`. -/
+theorem twoRhoOn_congr_sign {α β : Type*} [DecidableEq α] [DecidableEq β]
+    {s : n → α} {s' : n → β} (h : ∀ i j, s i = s j ↔ s' i = s' j) (l : n → ℤ) (a : n) :
+    twoRhoOn l (fun i j ↦ s i = s j) a = twoRhoOn l (fun i j ↦ s' i = s' j) a := by
+  classical
+  rw [twoRhoOn_def, twoRhoOn_def]
+  congr 1
+  · exact_mod_cast congrArg Finset.card
+      (Finset.filter_congr (fun b _ ↦ and_congr (h a b) Iff.rfl))
+  · exact_mod_cast congrArg Finset.card
+      (Finset.filter_congr (fun b _ ↦ and_congr (h a b) Iff.rfl))
+
+/-- The lowest `K`-type depends on the signs only through their equality pattern. -/
+theorem lowestKType_congr_sign {α β : Type*} [DecidableEq α] [DecidableEq β]
+    {s : n → α} {s' : n → β} (h : ∀ i j, s i = s j ↔ s' i = s' j) (l : n → ℤ) (a : n) :
+    lowestKType s l a = lowestKType s' l a := by
+  rw [lowestKType_def, lowestKType_def, twoRhoOn_congr_sign h]
+
+/-- The lowest `K`-type is unchanged by composing the signature with an injective
+relabelling. -/
+theorem lowestKType_comp_of_injective {α β : Type*} [DecidableEq α] [DecidableEq β]
+    {f : α → β} (hf : Function.Injective f) (s : n → α) (l : n → ℤ) (a : n) :
+    lowestKType (f ∘ s) l a = lowestKType s l a :=
+  lowestKType_congr_sign (fun _i _j ↦ hf.eq_iff) l a
 
 end TauCeti

@@ -51,6 +51,11 @@ counts; they are the summand bounds behind the weight counts of matchings in `Di
   matches the sign of `y`.
 * `Int.units_coe_mul_eq_ite`: the product of two signs, read in `ℤ`, is `1` when they agree and
   `-1` otherwise.
+* `Int.sign_eq_of_units_mul_pos`: a nonzero integer whose product with a sign is positive has
+  that sign.
+* `Int.units_decide_eq_one_iff`: two signs are equal exactly when their Boolean signs
+  (`decide (· = 1)`) are equal.
+* `Int.units_eq_ite_of_decide_eq`: a sign is `1` or `-1` according to its Boolean sign.
 * `Int.units_mul_sign_add_eq_of_pos`, `Int.units_mul_sign_add_eq_zero_of_abs_lt`: identities
   between products of signs and the sign of a difference `b - a` of integers.
 * `Int.units_mul_le_units_mul_sign_add_ite`, `Int.one_le_units_mul_sign_add_ite`: inequalities
@@ -238,6 +243,30 @@ theorem one_le_units_mul_sign_add_ite (s e₁ e₂ : ℤˣ) {k a b : ℤ} (ha : 
     obtain rfl | rfl := units_eq_one_or s <;> obtain rfl | rfl := units_eq_one_or e₁ <;>
     obtain rfl | rfl := units_eq_one_or e₂ <;>
     simp [Units.ext_iff] at ha hgap ⊢ <;> split_ifs <;> omega
+
+/-- An integer `w ≠ 0` with `0 < u * w` for a unit `u = ±1` has sign `u`. -/
+theorem sign_eq_of_units_mul_pos {u : ℤˣ} {w : ℤ}
+    (h : 0 < (u : ℤ) * w) : w.sign = (u : ℤ) := by
+  rcases Int.units_eq_one_or u with h1 | h1
+  · have hu : (u : ℤ) = 1 := by simp [h1]
+    rw [hu] at h ⊢
+    exact Int.sign_eq_one_of_pos (by simpa using h)
+  · have hu : (u : ℤ) = -1 := by simp [h1]
+    rw [hu] at h ⊢
+    exact Int.sign_eq_neg_one_of_neg (by simpa using h)
+
+/-- Two unit signs are equal if and only if their Boolean signs are equal. -/
+@[simp]
+theorem units_decide_eq_one_iff {u v : ℤˣ} :
+    (decide (u = 1) = decide (v = 1)) ↔ u = v := by
+  rcases Int.units_eq_one_or u with rfl | rfl <;>
+    rcases Int.units_eq_one_or v with rfl | rfl <;> decide
+
+/-- A unit sign is `1` or `-1` according to its Boolean sign. -/
+theorem units_eq_ite_of_decide_eq {u : ℤˣ} {b : Bool} (h : decide (u = 1) = b) :
+    u = if b then 1 else -1 := by
+  subst h
+  rcases Int.units_eq_one_or u with rfl | rfl <;> decide
 
 end Int
 
