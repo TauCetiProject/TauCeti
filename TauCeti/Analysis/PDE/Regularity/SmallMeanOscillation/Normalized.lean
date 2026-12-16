@@ -199,7 +199,9 @@ theorem exists_eLpNorm_gradient_le_of_forall_energyFormH1_eq_of_setAverage_le_of
   have := H (ham.const_smul lam⁻¹) (norm_matrixBilinearForm_inv_smul_le hlam hratio hbd)
     (fun c r hr => forall_exists_uniformlyEllipticOn_and_setAverage_inv_smul_le (P := fun _ => True)
       hratio (fun c r hr _ => hosc c r hr) c r hr trivial) u (lam⁻¹ • G)
-    (fun φ => energyFormH1_smul_eq_integral_inner lam⁻¹ (hu φ))
+    (fun φ => by
+      simpa only [smul_zero] using
+        energyFormH1_smul_coefficients_eq_integral_inner_of_eq lam⁻¹ (hu φ))
     hup (hG.const_smul lam⁻¹)
   rwa [eLpNorm_const_smul, Real.eNorm_of_nonneg (inv_nonneg.2 hlam.le)] at this
 
@@ -256,7 +258,10 @@ theorem exists_eLpNorm_gradient_le_of_setAverage_le_of_gradient_eq_zero_of_le_mu
   have hlam := hA.pos
   have := H (ham.const_smul lam⁻¹) (norm_matrixBilinearForm_inv_smul_le hlam hratio hbd)
     (forall_exists_uniformlyEllipticOn_and_setAverage_inv_smul_le hratio hosc) x₀ u (lam⁻¹ • G)
-    h0 (fun φ => energyFormH1_smul_eq_integral_inner lam⁻¹ (hu φ)) hup (hG.const_smul lam⁻¹)
+    h0 (fun φ => by
+      simpa only [smul_zero] using
+        energyFormH1_smul_coefficients_eq_integral_inner_of_eq lam⁻¹ (hu φ))
+    hup (hG.const_smul lam⁻¹)
   rwa [eLpNorm_const_smul, Real.eNorm_of_nonneg (inv_nonneg.2 hlam.le)] at this
 
 /-- **The interior `W^{1,p}` estimate for coefficients of small mean oscillation below a radius,
@@ -309,8 +314,10 @@ theorem exists_eLpNorm_gradient_ball_le_of_setAverage_le_of_le_mul (hn : n ≠ 0
   have hlam := hA.pos
   have := H (ham.const_smul lam⁻¹) (norm_matrixBilinearForm_inv_smul_le hlam hratio hbd)
     (forall_exists_uniformlyEllipticOn_and_setAverage_inv_smul_le hratio hosc) u (lam⁻¹ • G) m x₀
-    hR hRr₀ hball (fun φ => energyFormH1_smul_eq_integral_inner lam⁻¹ (hu φ)) hgrad hval
-    (hG.const_smul lam⁻¹)
+    hR hRr₀ hball (fun φ => by
+      simpa only [smul_zero] using
+        energyFormH1_smul_coefficients_eq_integral_inner_of_eq lam⁻¹ (hu φ))
+    hgrad hval (hG.const_smul lam⁻¹)
   rwa [eLpNorm_const_smul, Real.eNorm_of_nonneg (inv_nonneg.2 hlam.le)] at this
 
 end PDE
