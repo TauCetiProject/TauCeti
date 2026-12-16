@@ -185,6 +185,11 @@ lemma cyclicTruncι_d_succ {p : ℕ} (n m : ℤ) (i : ℕ) (hi : i + 1 < p) :
   dsimp only [cyclicTrunc, cyclicTruncι]
   simp (disch := omega) only [cyclicTruncXι_cyclicTruncIncl_assoc, cyclicι_d_succ_assoc,
     Preadditive.add_comp, Category.assoc, cyclicι_cyclicTruncProj_of_lt]
+  -- Both sides now print identically. They differ only in the instance of the addition of
+  -- morphisms: the statement adds in `_ ⟶ (M.cyclicTrunc p).X m`, the rewritten side in
+  -- `_ ⟶ M.cyclicTruncX p m`. These hom groups agree by unfolding the `X` field of the
+  -- definition `cyclicTrunc`, a default-transparency step that `simp`'s closing check
+  -- (reducible transparency) does not take.
   rfl
 
 /-- The inclusion `F_p CC(M) ⟶ CC(M)` of the first `p` columns. -/
