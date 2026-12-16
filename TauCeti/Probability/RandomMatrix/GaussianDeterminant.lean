@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
 public import Mathlib.Probability.Moments.Covariance
 public import Mathlib.RingTheory.Polynomial.Hermite.Basic
+import TauCeti.LinearAlgebra.Matrix.Determinant.AddSmulOne
 import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess
 import TauCeti.Probability.Distributions.Gaussian.MixedMoments
 import TauCeti.Probability.Distributions.Gaussian.Wick
@@ -39,14 +40,16 @@ is used.
 
 ## Main results
 
-* `TauCeti.integrable_det_sub_smul_one`: the determinant of a matrix with jointly Gaussian
-  entries, shifted by a multiple of the identity, is integrable.
-* `TauCeti.integral_det_sub_smul_one`: `E det (Δ - x I) = (-1)ⁿ Hₙ(x)`.
+* `ProbabilityTheory.IsGaussianProcess.integrable_det_sub_smul_one`: the determinant of a matrix
+  with jointly Gaussian entries, shifted by a multiple of the identity, is integrable.
+* `ProbabilityTheory.IsGaussianProcess.integral_det_sub_smul_one`:
+  `E det (Δ - x I) = (-1)ⁿ Hₙ(x)`.
 
 ## Proof
 
 Expand `det (Δ - x I)` over permutations `σ` and, for each `σ`, the product
-`∏ᵢ (Δ_{σ i, i} - x δ_{σ i, i})` over the set `S` of positions where the entry of `Δ` is taken.
+`∏ᵢ (Δ_{σ i, i} - x δ_{σ i, i})` over the set `S` of positions where the entry of `Δ` is taken
+(`Matrix.det_sub_smul_one_eq_sum`).
 The Wick–Isserlis formula
 (`ProbabilityTheory.HasGaussianLaw.integral_prod_sub_eq_sum_perfectMatching`) writes the mean of
 `∏_{i ∈ S} Δ_{σ i, i}` as a sum over perfect matchings `M` of `S` of products of covariances.
@@ -74,22 +77,6 @@ namespace TauCeti
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 section Combinatorics
-
-omit [Fintype ι] in
-/-- Composing `σ` with the transposition of the two vertices of one edge of a perfect matching
-does not change `σ` on the vertices of any other edge. -/
-private lemma mul_swap_apply_of_mem_edgeFinset {S : Finset ι} (M : PerfectMatching S)
-    (σ : Perm ι) {a : S} {e : Sym2 S} (he : e ∈ M.edgeFinset) (hne : e ≠ s(a, M.val a))
-    {d : S} (hd : d ∈ e) : (σ * swap (a : ι) (M.val a)) d = σ d := by
-  have hda : d ≠ a := by
-    rintro rfl
-    exact hne (M.eq_mk_of_mem_edgeFinset he hd)
-  have hdb : d ≠ M.val a := by
-    rintro rfl
-    rw [M.eq_mk_of_mem_edgeFinset he hd, M.apply_apply, Sym2.eq_swap] at hne
-    exact hne rfl
-  rw [Perm.mul_apply, swap_apply_of_ne_of_ne (Subtype.val_injective.ne hda)
-    (Subtype.val_injective.ne hdb)]
 
 variable {R : Type*} [CommRing R]
 
@@ -132,8 +119,8 @@ private lemma sum_sign_mul_prod_pairWeight_eq_zero {S : Finset ι} (M : PerfectM
     induction e using Sym2.ind with
     | _ b d =>
       simp only [pairWeight, Sym2.lift_mk]
-      rw [mul_swap_apply_of_mem_edgeFinset M σ heM hea (Sym2.mem_mk_left b d),
-        mul_swap_apply_of_mem_edgeFinset M σ heM hea (Sym2.mem_mk_right b d)]
+      rw [M.mul_swap_apply_of_mem_edgeFinset σ heM hea (Sym2.mem_mk_left b d),
+        M.mul_swap_apply_of_mem_edgeFinset σ heM hea (Sym2.mem_mk_right b d)]
   have hA (σ : Perm ι) :
       ∏ e ∈ T, pairWeight E hEs (σ * swap (a : ι) (M.val a)) e = ∏ e ∈ T, pairWeight E hEs σ e := by
     refine prod_congr rfl fun e he ↦ ?_
@@ -161,7 +148,7 @@ sum over all permutations `σ` of `sign σ` times `∏_{i ∉ S} c i δ_{σ i, i
 the edges `{a, b}` of `M` of `K (σ a) a (σ b) b` is `(∏_{i ∉ S} c i) (-1)^{|M|}`, whenever
 `K i j k l = ℰ(i, j, k, l) - δᵢⱼ δₖₗ` with `K` symmetric in its two pairs of indices and `ℰ`
 symmetric in the row indices `i, k`. -/
-private lemma sum_sign_mul_prod_edgeFinset (S : Finset ι) (M : PerfectMatching S)
+private lemma sum_sign_mul_prod_edgeFinset {S : Finset ι} (M : PerfectMatching S)
     {K E : ι → ι → ι → ι → R} (hK : ∀ i j k l, K i j k l = K k l i j)
     (hE : ∀ i j k l, E i j k l = E k j i l)
     (hKE : ∀ i j k l, K i j k l = E i j k l - if i = j ∧ k = l then 1 else 0) (c : ι → R) :
@@ -202,19 +189,14 @@ private lemma sum_sign_mul_prod_edgeFinset (S : Finset ι) (M : PerfectMatching 
 
 end Combinatorics
 
-/-- `det (A - x I)` expanded over permutations `σ` and over the set `S` of positions `i` where
-the factor `A (σ i) i` is taken rather than `-x δ_{σ i, i}`. -/
-private lemma det_sub_smul_one_eq_sum {R : Type*} [CommRing R] (A : Matrix ι ι R) (x : R) :
-    (A - x • 1).det = ∑ σ : Perm ι, ((Perm.sign σ : ℤ) : R) *
-      ∑ S : Finset ι, (∏ i ∈ S, A (σ i) i) * ∏ i ∈ Sᶜ, -x * if σ i = i then 1 else 0 := by
-  rw [Matrix.det_apply']
-  refine sum_congr rfl fun σ _ ↦ congrArg _ ?_
-  simp_rw [Matrix.sub_apply, sub_eq_add_neg]
-  rw [Fintype.prod_add]
-  refine sum_congr rfl fun S _ ↦ congrArg _ (prod_congr rfl fun i _ ↦ ?_)
-  by_cases h : σ i = i <;> simp [h]
+end TauCeti
 
+open TauCeti
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {Δ : Ω → Matrix ι ι ℝ}
+
+namespace ProbabilityTheory.HasGaussianLaw
 
 omit [Fintype ι] [DecidableEq ι] in
 /-- A product of entries `Δ (σ i) i` of a random matrix with jointly Gaussian entries is
@@ -242,12 +224,18 @@ private lemma integral_prod_entries_eq_sum_perfectMatching
   simp only [hc, sub_zero] at h
   exact (integral_congr_ae (.of_forall fun ω ↦ prod_coe_sort S _)).symm.trans h
 
+end ProbabilityTheory.HasGaussianLaw
+
+namespace ProbabilityTheory.IsGaussianProcess
+
+open HasGaussianLaw
+
 /-- The determinant of a random square matrix with jointly Gaussian entries, shifted by a
 multiple of the identity, is integrable. -/
 theorem integrable_det_sub_smul_one
     (hΔ : IsGaussianProcess (fun (p : ι × ι) ω ↦ Δ ω p.1 p.2) P) (x : ℝ) :
     Integrable (fun ω ↦ (Δ ω - x • 1).det) P := by
-  simp_rw [det_sub_smul_one_eq_sum]
+  simp_rw [Matrix.det_sub_smul_one_eq_sum]
   exact integrable_finsetSum _ fun σ _ ↦ (integrable_finsetSum _ fun S _ ↦
     (integrable_prod_entries hΔ.hasGaussianLaw_pi σ S).mul_const _).const_mul _
 
@@ -264,7 +252,7 @@ theorem integral_det_sub_smul_one
     ∫ ω, (Δ ω - x • 1).det ∂P = (-1) ^ Fintype.card ι * aeval x (hermite (Fintype.card ι)) := by
   have hY := hΔ.hasGaussianLaw_pi
   have hint := integrable_prod_entries hY
-  simp_rw [det_sub_smul_one_eq_sum]
+  simp_rw [Matrix.det_sub_smul_one_eq_sum]
   rw [integral_finsetSum _ fun σ _ ↦ (integrable_finsetSum _ fun S _ ↦
     (hint σ S).mul_const _).const_mul _]
   simp_rw [integral_const_mul]
@@ -288,8 +276,8 @@ theorem integral_det_sub_smul_one
         refine sum_congr rfl fun S _ ↦ ?_
         rw [sum_comm]
         refine sum_congr rfl fun M _ ↦ ?_
-        rw [sum_sign_mul_prod_edgeFinset S M
+        rw [sum_sign_mul_prod_edgeFinset M
           (K := fun i j k l ↦ cov[fun ω ↦ Δ ω i j, fun ω ↦ Δ ω k l; P])
           (fun _ _ _ _ ↦ covariance_comm _ _) hE hcov, prod_const, mul_comm]
 
-end TauCeti
+end ProbabilityTheory.IsGaussianProcess
