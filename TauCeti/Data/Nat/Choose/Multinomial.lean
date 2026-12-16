@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Data.Nat.Choose.Multinomial
 public import Mathlib.Data.Nat.Factorization.Defs
 public import Mathlib.Data.Nat.Log
+public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Data.Nat.Choose.Factorization
 import Mathlib.RingTheory.MvPolynomial.Basic
 import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
@@ -26,7 +27,9 @@ import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
   moments it regroups the expansion of a `k`-th power of a sum of independent variables by the
   multiplicity with which each variable occurs. In particular, the number of words of length `k`
   in which each letter `c` occurs `α c` times is `Nat.multinomial univ α` when `∑ c, α c = k`,
-  and `0` otherwise (`Finset.card_filter_forall_card_filter_eq`). Summing `∏ j, f (t j)` over the
+  and `0` otherwise (`Finset.card_filter_forall_card_filter_eq`). Hence the number of lists
+  representing a multiset `s`, its orderings, is `s.countPerms`
+  (`Multiset.natCard_coe_eq_countPerms`). Summing `∏ j, f (t j)` over the
   `k`-tuples with a fixed count vector `α` gives `Nat.multinomial univ α * ∏ i, f i ^ α i` when
   `∑ i, α i = k`, and `0` otherwise (`TauCeti.sum_filter_card_filter_prod_eq`). Splitting the words
   of length `∑ i, D i` into consecutive blocks of lengths `D i` along `finSigmaFinEquiv`, the same
@@ -103,6 +106,103 @@ theorem card_filter_forall_card_filter_eq {ι : Type*} [Fintype ι] [DecidableEq
   simp only [← funext_iff, sum_ite_eq', mem_piAntidiag, mem_univ, implies_true, and_true]
 
 end Finset
+
+namespace Multiset
+
+private def coeEquivLengthCount {α : Type*} [DecidableEq α] (s : Multiset α) :
+    {l : List α // (l : Multiset α) = s} ≃
+      {l : List α // l.length = s.card ∧ ∀ a, l.count a = s.count a} :=
+  Equiv.subtypeEquivRight fun l ↦ ⟨
+    fun h ↦ ⟨by rw [← Multiset.coe_card, h], fun a ↦ by rw [← Multiset.coe_count, h]⟩,
+    fun h ↦ Multiset.ext' fun a ↦ by rw [Multiset.coe_count, h.2 a]⟩
+
+private def lengthCountEquivFin {α : Type*} [DecidableEq α] (s : Multiset α) :
+    {l : List α // l.length = s.card ∧ ∀ a, l.count a = s.count a} ≃
+      {v : Fin s.card → α // ∀ a, (List.ofFn v).count a = s.count a} := by
+  have hlist (v : Fin s.card → α) :
+      ((Equiv.vectorEquivFin α s.card).symm v).val = List.ofFn v := by
+    have hvec : (Equiv.vectorEquivFin α s.card).symm v = List.Vector.ofFn v := rfl
+    rw [hvec]
+    exact List.Vector.toList_ofFn v
+  let toVector := (Equiv.vectorEquivFin α s.card).symm.subtypeEquiv
+    (p := fun v : Fin s.card → α ↦ ∀ a, (List.ofFn v).count a = s.count a)
+    (q := fun v : List.Vector α s.card ↦ ∀ a, v.val.count a = s.count a)
+    (fun v ↦ by rw [hlist])
+  let toList := Equiv.subtypeSubtypeEquivSubtypeInter
+    (fun l : List α ↦ l.length = s.card) (fun l ↦ ∀ a, l.count a = s.count a)
+  exact (toVector.trans toList).symm
+
+private def finCountSupportEquiv {α : Type*} [DecidableEq α] (s : Multiset α) (n : ℕ) :
+    {v : Fin n → s.toFinset // ∀ c, (Finset.univ.filter fun i ↦ v i = c).card = s.count (c : α)} ≃
+      {v : Fin n → α // ∀ a, (List.ofFn v).count a = s.count a} where
+  toFun v := ⟨fun i ↦ (v.val i : α), by
+    intro a
+    rw [List.count_ofFn]
+    by_cases ha : a ∈ s.toFinset
+    · let c : s.toFinset := ⟨a, ha⟩
+      rw [← v.property c]
+      congr 1
+      ext i
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+      exact ⟨fun h ↦ Subtype.ext h, fun h ↦ congrArg Subtype.val h⟩
+    · rw [Multiset.count_eq_zero.mpr (by simpa only [Multiset.mem_toFinset] using ha),
+        Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+      intro i _hi hia
+      exact ha (hia ▸ (v.val i).property)⟩
+  invFun v := ⟨fun i ↦ ⟨v.val i, by
+      rw [Multiset.mem_toFinset, ← Multiset.count_pos, ← v.property]
+      exact List.count_pos_iff.mpr (List.mem_ofFn.mpr ⟨i, rfl⟩)⟩, by
+    intro c
+    have hv := v.property c
+    rw [List.count_ofFn] at hv
+    rw [← hv]
+    congr 1
+    ext i
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    exact ⟨fun h ↦ congrArg Subtype.val h, fun h ↦ Subtype.ext h⟩⟩
+  left_inv v := by
+    apply Subtype.ext
+    funext i
+    apply Subtype.ext
+    rfl
+  right_inv v := by
+    apply Subtype.ext
+    funext i
+    rfl
+
+/-- The number of lists `l` with `(l : Multiset α) = s`, that is, of the orderings of the
+elements of the multiset `s`, is `s.countPerms`, the multinomial coefficient of the multiplicities
+of `s`. -/
+theorem natCard_coe_eq_countPerms {α : Type*} [DecidableEq α] (s : Multiset α) :
+    Nat.card {l : List α // (l : Multiset α) = s} = s.countPerms := by
+  classical
+  have hsum : ∑ c : s.toFinset, s.count (c : α) = s.card := by
+    rw [← Multiset.toFinsupp_sum_eq s, Finsupp.sum, Multiset.toFinsupp_support,
+      Finset.univ_eq_attach]
+    simpa only [Multiset.toFinsupp_apply, id_eq] using
+      Finset.sum_attach s.toFinset (fun a ↦ s.count a)
+  have hmult :
+      s.countPerms = Nat.multinomial Finset.univ (fun c : s.toFinset ↦ s.count (c : α)) := by
+    rw [Multiset.countPerms, Finsupp.multinomial_eq, Nat.multinomial, Nat.multinomial]
+    congr 1
+    · exact congrArg Nat.factorial ((Multiset.toFinsupp_sum_eq s).trans hsum.symm)
+    · rw [Multiset.toFinsupp_support]
+      exact (Finset.prod_attach s.toFinset (fun a ↦ (s.count a).factorial)).symm
+  calc
+    Nat.card {l : List α // (l : Multiset α) = s} =
+        Nat.card {v : Fin s.card → s.toFinset //
+          ∀ c, (Finset.univ.filter fun i ↦ v i = c).card = s.count (c : α)} :=
+      Nat.card_congr ((coeEquivLengthCount s).trans
+        ((lengthCountEquivFin s).trans (finCountSupportEquiv s s.card).symm))
+    _ = (Finset.univ.filter fun v : Fin s.card → s.toFinset ↦
+        ∀ c, (Finset.univ.filter fun i ↦ v i = c).card = s.count (c : α)).card := by
+      rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
+    _ = if ∑ c : s.toFinset, s.count (c : α) = s.card then
+        Nat.multinomial Finset.univ (fun c : s.toFinset ↦ s.count (c : α)) else 0 :=
+      Finset.card_filter_forall_card_filter_eq s.card (fun c : s.toFinset ↦ s.count (c : α))
+    _ = s.countPerms := by rw [ite_eq_left hsum, hmult]
+
+end Multiset
 
 namespace Nat
 

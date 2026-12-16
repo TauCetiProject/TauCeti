@@ -8,8 +8,10 @@ module
 public import TauCeti.Combinatorics.Tree.Plane.Lukasiewicz
 public import Mathlib.Combinatorics.Enumerative.Catalan.Basic
 public import TauCeti.Combinatorics.Enumerative.StarsAndBars
+public import Mathlib.Data.Nat.Choose.Multinomial
 
 import TauCeti.Combinatorics.Tree.Plane.Vervaat
+import TauCeti.Data.Nat.Choose.Multinomial
 import TauCeti.SetTheory.Cardinal.Finite
 import TauCeti.Data.Set.Card
 
@@ -36,6 +38,9 @@ distinct rotated words. Rotating back identifies the pairs with the pairs (fores
 each code is counted `n` times, and codes are the degree words of forests by
 `List.isForestCode_iff_existsUnique`. The double count holds for words restricted by any predicate
 closed under rotation, such as a prescribed number of vertices with each number of children.
+Taking this predicate to be equality of every letter count with a finitely supported degree type
+`m` gives `PlaneForest.mul_card_planeForest_count_degrees`: the words are then the orderings of the
+multiset of degrees, whose number is `m.multinomial` (`Multiset.natCard_coe_eq_countPerms`).
 
 ## Main results
 
@@ -50,6 +55,10 @@ closed under rotation, such as a prescribed number of vertices with each number 
 * `TauCeti.PlaneForest.mul_card_planeForest_size`: for `r ≤ n`, `n` times the number of forests of
   `r` trees with `n` vertices is `r * Nat.choose (2 * n - r - 1) (n - 1)`; for `n ≥ 1`, this gives
   the number of such forests by division.
+* `TauCeti.PlaneForest.mul_card_planeForest_count_degrees`: for a type `m` with `n` vertices and
+  degree sum `n - r`, `n` times the number of forests of `r` trees with `n` vertices having `m k`
+  vertices with `k` children for every `k` is `r * m.multinomial`; for `n ≥ 1`, this gives the
+  number of such forests, `(r / n) * n! / ∏ k, (m k)!`, by division.
 
 ## References
 
@@ -59,7 +68,8 @@ closed under rotation, such as a prescribed number of vertices with each number 
 * J. Pitman, *Combinatorial stochastic processes*, Lecture Notes in Math. 1875, Springer (2006):
   the cycle lemma, Lemma 6.1, and Kemperman's formula, (6.3), p. 123, which Takács derives from it
   by this double count; the coding of forests by walks, Lemma 6.3, p. 128; and the
-  number of plane forests of `k` trees with `n` vertices, (6.27), p. 131.
+  number of plane forests of `k` trees with `n` vertices, (6.27), p. 131; and Exercise 6.2.1,
+  (6.18)–(6.19), p. 129, the enumeration of plane forests by type.
 * I. Kortchemski, *random-trees-lean*, github.com/igor-kortchemski/random-trees-lean, v1.0.1,
   module `BGW.Tree.ForestCycle`, theorem
   `BGW.natCast_mul_forestWeight`: an earlier Lean formalization, in a different encoding of plane
@@ -223,5 +233,47 @@ theorem mul_card_planeForest_size {r n : ℕ} (hrn : r ≤ n) :
     _ = Nat.choose (2 * n - r - 1) (n - 1) := by
       apply Nat.choose_symm_of_eq_add
       omega
+
+/-- The number of plane forests by type, in multiplied form. Let `m : ℕ →₀ ℕ` be a type with `n`
+vertices (`hcard`) and degree sum `n - r` (`hdeg`). Then `n` times the number of plane forests of
+`r` trees with `n` vertices having exactly `m k` vertices with `k` children for every `k` is
+`r * m.multinomial`. For `n ≥ 1` the number of such forests is `r * m.multinomial / n`, that is
+`(r / n) * n! / ∏ k, (m k)!`, the division being exact; at `n = 0` both sides vanish. The conditions
+`f.length = r` and `f.size = n` on the forests follow from the type and the hypotheses. Neither
+hypothesis can be dropped: two leaves with `r = 1`, `n = 2` satisfy `hcard` but not `hdeg`, and
+one leaf with `r = n = 2` satisfies `hdeg` but not `hcard`; in both cases no forest has the type,
+while the right-hand side is positive. -/
+theorem mul_card_planeForest_count_degrees {r n : ℕ} (m : ℕ →₀ ℕ)
+    (hcard : (m.sum fun _ c ↦ c) = n) (hdeg : (m.sum fun k c ↦ k * c) + r = n) :
+    n * Nat.card {f : PlaneForest Unit //
+        f.length = r ∧ f.size = n ∧ ∀ k, f.degrees.count k = m k} =
+      r * m.multinomial := by
+  classical
+  rw [mul_card_planeForest_size_eq_mul_card_length_sum_of_forall_rotate r n
+    (fun w ↦ ∀ k, w.count k = m k)
+    (fun w i hw k ↦ ((List.rotate_perm w i).count_eq k).trans (hw k))]
+  congr 1
+  have hsum (w : List ℕ) (h : (w : Multiset ℕ) = Finsupp.toMultiset m) :
+      w.sum = m.sum (fun k c ↦ k * c) := by
+    rw [← Multiset.sum_coe, h, Finsupp.toMultiset_apply, Finsupp.multiset_sum_sum]
+    apply Finsupp.sum_congr
+    intro k _hk
+    rw [Multiset.sum_nsmul, Multiset.sum_singleton]
+    exact Nat.mul_comm _ _
+  calc
+    Nat.card {w : List ℕ // w.length = n ∧ w.sum + r = n ∧ ∀ k, w.count k = m k} =
+        Nat.card {w : List ℕ // (w : Multiset ℕ) = Finsupp.toMultiset m} :=
+      Nat.card_congr (Equiv.subtypeEquivRight fun w ↦ ⟨
+        fun h ↦ Multiset.ext' fun k ↦ by
+          rw [Multiset.coe_count, Finsupp.count_toMultiset, h.2.2],
+        fun h ↦ by
+          have hc (k : ℕ) : w.count k = m k := by
+            rw [← Multiset.coe_count, h, Finsupp.count_toMultiset]
+          refine ⟨?_, ?_, hc⟩
+          · rw [← Multiset.coe_card, h, Finsupp.card_toMultiset]
+            exact hcard
+          · rw [← hdeg, ← hsum w h]⟩)
+    _ = (Finsupp.toMultiset m).countPerms := Multiset.natCard_coe_eq_countPerms _
+    _ = m.multinomial := by rw [Multiset.countPerms, Finsupp.toMultiset_toFinsupp]
 
 end TauCeti.PlaneForest
