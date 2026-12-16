@@ -44,6 +44,8 @@ such a ring commutes with `δ` exactly when it commutes with the Frobenius lifts
 
 ## Main results
 
+* `TauCeti.DeltaRing.IsFrobeniusLift.mem_span_natCast_self`: a Frobenius lift carries every `x`
+  into the ideal `(p, x)`.
 * `TauCeti.DeltaRing.IsDeltaMap.comp_frobenius`: `δ`-maps intertwine the Frobenius lifts.
 * `TauCeti.DeltaRing.isDeltaMap_iff_comp_frobenius`: if `p` is a nonzerodivisor on the target,
   the converse holds.
@@ -186,6 +188,20 @@ theorem IsFrobeniusLift.mk_prod_pow_apply {f : A →+* A} (hf : IsFrobeniusLift 
     Ideal.Quotient.mk (Ideal.span {(p : A)}) (∏ s ∈ Finset.range r, (f ^ s) x) =
       Ideal.Quotient.mk (Ideal.span {(p : A)}) x ^ ∑ s ∈ Finset.range r, p ^ s := by
   rw [map_prod, Finset.prod_congr rfl fun s _ => hf.mk_pow_apply s x, Finset.prod_pow_eq_pow_sum]
+
+/-- A Frobenius lift `f` carries every `x` into the ideal `(p, x)`: `f x ≡ x ^ p` modulo `p`, and
+`x ^ p` lies in `(x)`. No hypothesis on `p` is needed: a Frobenius lift for `p = 0` exists only on
+the zero ring, since then `0` divides `f 0 - 0 ^ 0 = -1`. -/
+theorem IsFrobeniusLift.mem_span_natCast_self {f : A →+* A} (hf : IsFrobeniusLift p f) (x : A) :
+    f x ∈ Ideal.span {(p : A), x} := by
+  rcases Nat.eq_zero_or_pos p with rfl | hp
+  · have h := hf.dvd_sub_pow 0
+    rw [Nat.cast_zero, zero_dvd_iff, map_zero, pow_zero, zero_sub, neg_eq_zero] at h
+    exact (subsingleton_of_zero_eq_one h.symm).elim 0 (f x) ▸ zero_mem _
+  obtain ⟨y, hy⟩ := hf.dvd_sub_pow x
+  refine Ideal.mem_span_pair.mpr ⟨y, x ^ (p - 1), ?_⟩
+  rw [← pow_succ, Nat.sub_add_cancel hp]
+  linear_combination -hy
 
 /-- A ring endomorphism is a Frobenius lift as soon as it lifts the `p`-th power map modulo `p`
 on a set generating its source as a ring: the elements `x` with `p ∣ f x - x ^ p` form a

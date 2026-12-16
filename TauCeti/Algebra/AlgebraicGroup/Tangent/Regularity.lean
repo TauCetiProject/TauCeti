@@ -6,7 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.KrullDimension
-public import TauCeti.Algebra.AlgebraicGroup.Smooth.AlgebraicallyClosed
+public import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
 import Mathlib.Algebra.Field.ULift
 import Mathlib.RingTheory.HopfAlgebra.TensorProduct
 import Mathlib.RingTheory.LocalProperties.Reduced
@@ -103,7 +103,7 @@ theorem smooth_iff_isRegularLocalRing_augmentationStalk [Algebra.FiniteType k H]
       infer_instance
     let _ := hred
     exact (smoothCommHopfAlgProperty_iff _).mp
-      (smoothCommHopfAlgProperty_of_isAlgClosed_of_isReduced k (_root_.CommHopfAlgCat.of k H))
+      (smoothCommHopfAlgProperty_of_perfectField_of_isReduced k (_root_.CommHopfAlgCat.of k H))
 
 end AlgebraicallyClosed
 

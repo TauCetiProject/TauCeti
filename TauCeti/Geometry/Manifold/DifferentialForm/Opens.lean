@@ -50,10 +50,11 @@ the extension step of its compactly supported variant.
 A partial diffeomorphism `Ψ` between open subsets `U` and `V`, read in the ambient manifolds
 (`PartialDiffeomorph.liftOpens`), pulls a form back as `Ψ` pulls back its restriction to `V`
 (`TauCeti.mpullback_liftOpens_apply_coe`). When `U = V` and `Ψ` fixes the points of a set `K ⊆ U`,
-some partial diffeomorphism of the ambient manifold fixing `K` pulls forms back in the same way,
-also when `U` is empty (`TauCeti.exists_partialDiffeomorph_mpullback_apply_eq_of_opens`). A partial
-diffeomorphism, viewed as a diffeomorphism between its source and target, pulls back the restriction
-of a form to its target as it pulls back the form itself
+some partial diffeomorphism of the ambient manifold fixing `K` pulls forms back in the same way and
+has the same differential, also when `U` is empty
+(`TauCeti.exists_partialDiffeomorph_mpullback_apply_eq_of_opens`). A partial diffeomorphism,
+viewed as a diffeomorphism between its source and target, pulls back the restriction of a form to
+its target as it pulls back the form itself
 (`TauCeti.mpullback_toDiffeomorphSourceTarget_apply`), and the restriction to open subsets of a
 diffeomorphism pulls back restricted forms as the diffeomorphism pulls back the forms themselves
 (`TauCeti.mpullback_subtype_mpullback_subtype_val`). These three comparisons hold even at order zero
@@ -498,16 +499,17 @@ theorem mpullback_liftOpens_apply_coe {E' H' M' : Type*} [NormedAddCommGroup E']
 `Ψ` be a partial diffeomorphism of an open subset `W` of `M`, whose source contains the points of a
 set `K ⊆ W` and which fixes them. Then there is a partial diffeomorphism `Φ` of `M` whose source
 and target contain `K`, which fixes every point of `K`, and which at each point of its source pulls
-every form back as `Ψ` pulls back the restriction of the form to `W`. For nonempty `W` it is
-`Ψ.liftOpens`. -/
+every form back as `Ψ` pulls back the restriction of the form to `W`, and has the differential of
+`Ψ`. For nonempty `W` it is `Ψ.liftOpens`. -/
 theorem exists_partialDiffeomorph_mpullback_apply_eq_of_opens {n : WithTop ℕ∞}
     {W : Opens M} {K : Set M} (hKW : K ⊆ W) (Ψ : PartialDiffeomorph I I W W n)
     (hsrc : Subtype.val ⁻¹' K ⊆ Ψ.source) (hfix : ∀ y ∈ Subtype.val ⁻¹' K, Ψ y = y) :
     ∃ Φ : PartialDiffeomorph I I M M n, K ⊆ Φ.source ∧ K ⊆ Φ.target ∧ (∀ x ∈ K, Φ x = x) ∧
       ∀ x ∈ Φ.source, ∃ y ∈ Ψ.source, (y : M) = x ∧
-        ∀ {G : Type*} [AddCommGroup G] [Module ℝ G] [TopologicalSpace G] [ContinuousAdd G]
+        (∀ {G : Type*} [AddCommGroup G] [Module ℝ G] [TopologicalSpace G] [ContinuousAdd G]
           [ContinuousConstSMul ℝ G] {l : ℕ} (ω : RoughForm I M G l),
-          mpullback I I Φ ω x = mpullback I I Ψ (mpullback I I (Subtype.val : W → M) ω) y := by
+          mpullback I I Φ ω x = mpullback I I Ψ (mpullback I I (Subtype.val : W → M) ω) y) ∧
+        ∀ v : TangentSpace I x, mfderiv I I Φ x v = mfderiv I I Ψ y v := by
   rcases isEmpty_or_nonempty W with hW | hW
   · -- For empty `W`, the set `K` is empty and the partial diffeomorphism with empty source will do.
     obtain rfl : K = ∅ := eq_empty_of_forall_notMem fun x hx ↦ hW.false ⟨x, hKW hx⟩
@@ -522,7 +524,8 @@ theorem exists_partialDiffeomorph_mpullback_apply_eq_of_opens {n : WithTop ℕ�
       (congrArg Subtype.val (hfix ⟨x, hKW hx⟩ hx))
   · rw [PartialDiffeomorph.liftOpens_source] at hx
     obtain ⟨y, hy, rfl⟩ := hx
-    exact ⟨y, hy, rfl, fun ω ↦ mpullback_liftOpens_apply_coe Ψ ω y⟩
+    exact ⟨y, hy, rfl, fun ω ↦ mpullback_liftOpens_apply_coe Ψ ω y,
+      Ψ.mfderiv_liftOpens_apply_coe y⟩
 
 /-- **Pullback along the restriction of a diffeomorphism to open subsets.** Let `g : M → M'` be a
 diffeomorphism carrying an open subset `U` onto an open subset `V`. Pulling the restriction of a
@@ -578,7 +581,7 @@ theorem _root_.PartialDiffeomorph.exists_eqOn_mpullback_apply_eq_of_opens {E' H'
     exact ⟨hΦs hx, by rw [mem_preimage, hΦfix x hx]; exact hK hx⟩
   · rw [PartialDiffeomorph.coe_trans, Function.comp_apply, hΦfix x hx]
   rw [PartialDiffeomorph.trans_source] at hx
-  obtain ⟨y, hy, rfl, hΦy⟩ := hΦ x hx.1
+  obtain ⟨y, hy, rfl, hΦy, -⟩ := hΦ x hx.1
   refine ⟨y, hy, rfl, fun ω ↦ ?_⟩
   rw [PartialDiffeomorph.coe_trans,
     mpullback_comp_at (Φ.mdifferentiableAt hn hx.1) (Ψ.mdifferentiableAt hn hx.2), hΦy]
