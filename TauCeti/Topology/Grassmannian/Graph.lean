@@ -322,6 +322,16 @@ noncomputable def orderedGraph (e : Fin (r + q) ≃ Fin N) (A : Matrix (Fin r) (
     finiteGrassmannian 𝕜 r N :=
   reindex e.symm (graph A)
 
+/-- The plane of `A` in the ordering `e` is the graph of `A` reindexed along `e.symm`, so
+results about `graph` and `graphChart` transfer to the ordered charts through `reindex`. -/
+theorem orderedGraph_def (e : Fin (r + q) ≃ Fin N) (A : Matrix (Fin r) (Fin q) 𝕜) :
+    orderedGraph e A = reindex e.symm (graph A) := (rfl)
+
+/-- Coordinates in a fixed ordering determine their plane uniquely. -/
+theorem orderedGraph_injective (e : Fin (r + q) ≃ Fin N) :
+    Function.Injective (orderedGraph (𝕜 := 𝕜) e) :=
+  (reindex e.symm).injective.comp graph_injective
+
 /-- The span of a frame is the plane of `A` in the ordering `e` exactly when the block of the
 frame in the pivot columns `e (Fin.castAdd q i)` is invertible and normalizing it to the identity
 leaves `A` in the remaining columns `e (Fin.natAdd r j)`. -/
@@ -331,7 +341,7 @@ theorem frameSpan_eq_orderedGraph_iff (e : Fin (r + q) ≃ Fin N) (f : finiteFul
       IsUnit (Matrix.submatrix f.val id (e ∘ Fin.castAdd q)) ∧
         (Matrix.submatrix f.val id (e ∘ Fin.castAdd q))⁻¹ *
           Matrix.submatrix f.val id (e ∘ Fin.natAdd r) = A := by
-  rw [orderedGraph, ← reindex_symm, Homeomorph.eq_symm_apply, reindex_frameSpan,
+  rw [orderedGraph_def, ← reindex_symm, Homeomorph.eq_symm_apply, reindex_frameSpan,
     frameSpan_eq_graph_iff, finiteFullRankFrame.submatrix_map_funCongrLeft,
     finiteFullRankFrame.submatrix_map_funCongrLeft]
 
@@ -341,7 +351,7 @@ theorem orderedGraph_eq_frameSpan (e : Fin (r + q) ≃ Fin N) (A : Matrix (Fin r
     orderedGraph e A = frameSpan (finiteFullRankFrame.map
       (LinearEquiv.funCongrLeft 𝕜 𝕜 e.symm).toLinearMap (LinearEquiv.injective _)
         (graphFrame A)) := by
-  rw [orderedGraph, ← frameSpan_graphFrame, reindex_frameSpan]
+  rw [orderedGraph_def, ← frameSpan_graphFrame, reindex_frameSpan]
 
 variable [IsTopologicalDivisionRing 𝕜] [T1Space 𝕜]
 
