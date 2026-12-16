@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Scheme
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Vanishing
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Kernel
+import TauCeti.Algebra.CharZero.IntCast
 import TauCeti.LinearAlgebra.SymmetricAlgebra.RankOne
 
 /-!
@@ -35,8 +36,7 @@ private theorem eq_zero_of_zpowers {q : WithConv (coordinateHopfAlgebra k →ₐ
   apply e.injective
   rw [map_zero]
   let t (n : ℤ) := (n : k) * (gaPointsMulEquiv q).toAdd
-  have hi : (Set.range t).Infinite :=
-    Set.infinite_range_of_injective fun _ _ h ↦ Int.cast_injective (mul_right_cancel₀ hq h)
+  have hi : (Set.range t).Infinite := Set.infinite_range_intCast_mul hq
   apply Polynomial.eq_of_infinite_eval_eq
   apply hi.mono
   rintro _ ⟨n, rfl⟩

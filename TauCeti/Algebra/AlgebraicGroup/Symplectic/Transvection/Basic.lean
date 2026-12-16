@@ -53,7 +53,9 @@ theorem pointsMulEquiv_transvectionPoints {A : Type w} [CommRing A] [Algebra R A
       symplecticTransvection (algebraMap R A ∘ v) (AdditiveGroup.gaPointsMulEquiv p).toAdd := by
   simp [transvectionPoints, symplecticTransvectionHom_apply]
 
-private theorem mapValue_transvectionPoints {A B : Type*} [CommRing A] [CommRing B]
+/-- Extending the value algebra of a transvection point amounts to extending the
+additive parameter by the same algebra map. -/
+theorem mapValue_transvectionPoints {A B : Type*} [CommRing A] [CommRing B]
     [Algebra R A] [Algebra R B] (φ : A →ₐ[R] B)
     (p : WithConv (AdditiveGroup.coordinateHopfAlgebra R →ₐ[R] A)) :
     AlgHom.mapValue (H := coordinateHopfAlgebra R m) φ (transvectionPoints v p) =
@@ -124,21 +126,19 @@ theorem transvectionCoordinateMap_apply_X (i j : Fin (m + m)) :
         SymmetricAlgebra.ι R R 1 * algebraMap R _ (v i * (v ᵥ* JFin m R) j) := by
   let A := AdditiveGroup.coordinateHopfAlgebra R
   let q : WithConv (A →ₐ[R] A) := toConv (AlgHom.id R A)
-  have h := congrArg (fun p : WithConv (coordinateHopfAlgebra R m →ₐ[R] A) =>
-    (GeneralLinear.pointsMulEquiv (m + m)
-      (CommHopfAlgCat.quotientPointsHom
-        (GeneralLinear.coordinateHopfAlgebra R (m + m)) (definingHopfIdeal R m)
-        (CommAlgCat.of R A) p) : Matrix (Fin (m + m)) (Fin (m + m)) A) i j)
-    (mapPointsFunctor_transvectionCoordinateMap_app v (CommAlgCat.of R A) q)
-  rw [pointsMulEquiv_coe, pointsMulEquiv_transvectionPoints, coe_symplecticTransvection,
-    GeneralLinear.pointsMulEquiv_apply, GeneralLinear.pointToGeneralLinear_apply] at h
-  erw [CommHopfAlgCat.quotientPointsHom_apply_apply,
-    CommHopfAlgCat.Hom.mapPointsFunctor_app_apply_apply] at h
-  rw [coordinateMap_def]
-  refine h.trans ?_
-  rw [Matrix.add_apply, Matrix.one_apply, Matrix.smul_apply, smul_eq_mul, vecMulVec_apply,
-    map_mul, RingHom.map_vecMul, JFin_map, AdditiveGroup.toAdd_gaPointsMulEquiv]
-  rfl
+  -- Unwrap the universal point once, before applying it to either coordinate.
+  have heval (a : A) : q.ofConv a = a :=
+    (congrArg (fun f : A →ₐ[R] A ↦ f a) (ofConv_toConv (AlgHom.id R A))).trans
+      (AlgHom.id_apply a)
+  have hq : (AdditiveGroup.gaPointsMulEquiv q).toAdd = SymmetricAlgebra.ι R R 1 :=
+    (AdditiveGroup.toAdd_gaPointsMulEquiv q).trans (heval _)
+  have he (x : coordinateHopfAlgebra R m) :
+      (transvectionCoordinateMap v).hom x =
+        (BialgHom.mapDomain (transvectionCoordinateMap v).hom q).ofConv x :=
+    ((BialgHom.mapDomain_apply_apply (transvectionCoordinateMap v).hom q x).trans (heval _)).symm
+  rw [he, ← pointsMulEquiv_apply_entry, pointsMulEquiv_mapDomain_transvectionCoordinateMap,
+    hq, coe_symplecticTransvection, Matrix.add_apply, Matrix.one_apply, Matrix.smul_apply,
+    smul_eq_mul, vecMulVec_apply, Function.comp_apply, map_mul, RingHom.map_vecMul, JFin_map]
 
 private theorem smul_ι_mem_range (i j : Fin (m + m)) :
     (v i * (v ᵥ* JFin m R) j) • SymmetricAlgebra.ι R R 1 ∈
@@ -207,8 +207,7 @@ theorem transvectionCoordinateMap_surjective {K : Type*} [Field K]
     apply hv
     apply (nondegenerate_JFin (m := m) (R := K)).toBilin'.1 v
     intro y
-    rw [h]
-    rfl
+    rw [h, LinearMap.zero_apply]
   obtain ⟨u, hu⟩ := LinearMap.range_eq_top.mp (Module.Dual.range_eq_top_of_ne_zero hn) 1
   rw [Matrix.toBilin'_apply'] at hu
   exact transvectionCoordinateMap_surjective_of_pairing_eq_one v hu
