@@ -540,8 +540,7 @@ theorem exists_classicalSymbol_forall_balakrishnanIntegral_eq_sub
   obtain ⟨e, he⟩ := hb.exists_balakrishnanIntegral_sum_eq_sub hR hσ0 hσ1 (by simp)
     (neg_nonpos.2 (Nat.cast_nonneg N)) ht (hB N) (hBt N)
   refine ⟨e, Symbol.ext ?_⟩
-  rw [he, Symbol.coefficient_sub, Symbol.coefficient_sub, Symbol.coefficient_inclusion,
-    Symbol.coefficient_inclusion, hc]
+  simp [he, hc]
 
 /-- **The Balakrishnan integrals of truncated parametrices, cut off in the position.** In the
 setting of `exists_classicalSymbol_forall_balakrishnanIntegral_eq_sub` (namespace
@@ -576,15 +575,12 @@ theorem exists_classicalSymbol_forall_balakrishnanIntegral_ofSpatial_comp_eq_sub
     exists_classicalSymbol_forall_balakrishnanIntegral_eq_sub hR hσ0 hσ1 hp ht htq ht0 hpd hB hBt
   have hψc : ContDiff ℝ ∞ (Complex.ofRealCLM ∘ ψ) := Complex.ofRealCLM.contDiff.comp hψ
   refine ⟨c.smulLeft hψc, fun x ξ hξ hξ0 ↦ ?_, fun x hx ξ ↦ by simp [hx], fun N ↦ ?_⟩
-  · rw [ClassicalSymbol.coefficient_principal_smulLeft, hprin x ξ hξ hξ0, Function.comp_apply,
-      Complex.ofRealCLM_apply, Complex.coe_smul]
+  · simp [ClassicalSymbol.coefficient_principal_smulLeft, hprin x ξ hξ hξ0, Complex.coe_smul]
   -- Multiplying by `ψ` commutes with the integral, so it passes to `c` and to the remainder.
   obtain ⟨e, he⟩ := hc N
   refine ⟨Symbol.smulLeft hψc e, fun x hx ξ ↦ by simp [hx], funext fun q ↦ ?_⟩
-  rw [balakrishnanIntegral_ofSymbol_comp (ha := hB N), Symbol.coefficient_inclusion,
-    Symbol.coefficient_comp, Symbol.coefficient_ofSpatial, he, Symbol.coefficient_sub,
-    Symbol.coefficient_inclusion]
-  simp [Complex.coe_smul]
+  rw [balakrishnanIntegral_ofSymbol_comp (ha := hB N)]
+  simp [he, Complex.coe_smul]
 
 /-- **Seeley's symbol of the negative power is classical (left parametrix).** Let `p` be a symbol
 of order `d` with values in the operators on a complex Hilbert space, parameter-elliptic on a set
