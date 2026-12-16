@@ -9,7 +9,7 @@ public import TauCeti.Dynamics.Ergodic.Action.SubordinatePartition
 public import Mathlib.MeasureTheory.Measure.Haar.Basic
 public import TauCeti.Data.ENNReal.Inv
 public import TauCeti.MeasureTheory.MeasurableSpace.Prod
-import Mathlib.Probability.ConditionalProbability
+public import Mathlib.Probability.ConditionalProbability
 
 /-!
 # Haar measure on a partition atom
@@ -60,15 +60,25 @@ variable [MeasurableSpace X]
 noncomputable def leafMeasure (m : Measure V) (a : X → Y) (x : X) : Measure X :=
   (m.restrict (leafSet V a x)).map (fun v : V ↦ v • x)
 
+theorem leafMeasure_def (m : Measure V) (a : X → Y) (x : X) :
+    leafMeasure m a x = (m.restrict (leafSet V a x)).map (fun v : V ↦ v • x) :=
+  (rfl)
+
 /-- Push forward the conditional measure of the leaf set by the orbit map. -/
 noncomputable def normalizedLeaf (m : Measure V) (a : X → Y) (x : X) : Measure X :=
   (ProbabilityTheory.cond m (leafSet V a x)).map (fun v : V ↦ v • x)
+
+theorem normalizedLeaf_def (m : Measure V) (a : X → Y) (x : X) :
+    normalizedLeaf m a x =
+      (ProbabilityTheory.cond m (leafSet V a x)).map (fun v : V ↦ v • x) :=
+  (rfl)
 
 /-- Conditioning before the pushforward divides the leaf measure by its mass. -/
 theorem normalizedLeaf_eq_inv_smul_leafMeasure [MeasurableSMul V X]
     (m : Measure V) (a : X → Y) (x : X) :
     normalizedLeaf m a x = (leafVolume m a x)⁻¹ • leafMeasure m a x := by
-  rw [normalizedLeaf, ProbabilityTheory.cond, Measure.map_smul, leafVolume_def, leafMeasure]
+  rw [normalizedLeaf_def, ProbabilityTheory.cond, Measure.map_smul, leafVolume_def,
+    leafMeasure_def]
   exact (measurable_smul_const x).aemeasurable
 
 variable [MeasurableSMul V X] (m : Measure V) {a : X → Y} {b : X → Z}
@@ -76,7 +86,7 @@ variable [MeasurableSMul V X] (m : Measure V) {a : X → Y} {b : X → Z}
 theorem leafMeasure_apply (a : X → Y) (x : X) {s : Set X} (hs : MeasurableSet s) :
     leafMeasure m a x s = m {v : V | v • x ∈ s ∧ a (v • x) = a x} := by
   have hv : Measurable (fun v : V ↦ v • x) := measurable_smul_const x
-  rw [leafMeasure, Measure.map_apply hv hs, Measure.restrict_apply (hv hs)]
+  rw [leafMeasure_def, Measure.map_apply hv hs, Measure.restrict_apply (hv hs)]
   -- The preimage intersects the leaf set in precisely these two conditions.
   rfl
 
@@ -84,7 +94,7 @@ theorem normalizedLeaf_apply (a : X → Y) (x : X) {s : Set X} (hs : MeasurableS
     normalizedLeaf m a x s =
       m {v : V | v • x ∈ s ∧ a (v • x) = a x} / leafVolume m a x := by
   have hv : Measurable (fun v : V ↦ v • x) := measurable_smul_const x
-  rw [normalizedLeaf, Measure.map_apply hv hs, cond_apply' (hv hs), inter_comm,
+  rw [normalizedLeaf_def, Measure.map_apply hv hs, cond_apply' (hv hs), inter_comm,
     leafVolume_def, div_eq_mul_inv, mul_comm]
   -- Membership in the preimage and in the leaf set gives the two conditions.
   rfl
@@ -198,8 +208,8 @@ end ChangePoint
 variable [MeasurableSpace Z] {x : X}
 
 /-- The comparison mass of a refined atom is its relative volume. -/
-theorem normalizedLeaf_atom [MeasurableSingletonClass Z] (hb : Measurable b)
-    (h : b ⁻¹' {b x} ⊆ a ⁻¹' {a x}) :
+theorem normalizedLeaf_preimage_singleton [MeasurableSingletonClass Z]
+    (hb : Measurable b) (h : b ⁻¹' {b x} ⊆ a ⁻¹' {a x}) :
     normalizedLeaf m a x (b ⁻¹' {b x}) = leafVolume m b x / leafVolume m a x := by
   rw [normalizedLeaf_apply m a x (hb (measurableSet_singleton (b x)))]
   congr 2
@@ -222,7 +232,7 @@ theorem normalizedLeaf_of_subset [MeasurableSingletonClass Z] (hb : Measurable b
     have h₂ : leafMeasure m b x = 0 :=
       Measure.measure_univ_eq_zero.mp ((leafMeasure_univ m b x).trans hz)
     simp [normalizedLeaf_eq_inv_smul_leafMeasure, h₁, h₂]
-  rw [normalizedLeaf_atom m hb h, normalizedLeaf_apply m b x hs,
+  rw [normalizedLeaf_preimage_singleton m hb h, normalizedLeaf_apply m b x hs,
     normalizedLeaf_apply m a x (hs.inter (hb (measurableSet_singleton (b x)))),
     ENNReal.div_div_div_cancel_right hp hf]
   congr 2
@@ -231,7 +241,8 @@ theorem normalizedLeaf_of_subset [MeasurableSingletonClass Z] (hb : Measurable b
 omit [MeasurableSMul V X] in
 /-- The conditional Haar mass of a second label is measurable.
 This holds without a refinement assumption. -/
-theorem measurable_normalizedLeaf_atom [MeasurableSpace Y] [MeasurableEq Y] [MeasurableEq Z]
+theorem measurable_normalizedLeaf_preimage_singleton
+    [MeasurableSpace Y] [MeasurableEq Y] [MeasurableEq Z]
     [MeasurableSMul₂ V X] [SFinite m] (ha : Measurable a) (hb : Measurable b) :
     Measurable (fun x ↦ normalizedLeaf m a x (b ⁻¹' {b x})) := by
   let c := fun x ↦ (b x, a x)
@@ -242,7 +253,7 @@ theorem measurable_normalizedLeaf_atom [MeasurableSpace Y] [MeasurableEq Y] [Mea
   exact (measurable_leafVolume m (hb.prodMk ha)).div (measurable_leafVolume m ha)
 
 /-- The leaf law gives full mass to the atom through its base point. -/
-theorem ae_mem_atom_normalizedLeaf [MeasurableSpace Y] [MeasurableSingletonClass Y]
+theorem ae_eq_apply_normalizedLeaf [MeasurableSpace Y] [MeasurableSingletonClass Y]
     (ha : Measurable a) (x : X) :
     ∀ᵐ y ∂normalizedLeaf m a x, a y = a x := by
   have hs : MeasurableSet {y | ¬a y = a x} := (ha (measurableSet_singleton _)).compl
@@ -264,7 +275,9 @@ theorem ae_leafVolume_ne_zero :
   filter_upwards [η.ae_isSubordinateAt] with x hx
   obtain ⟨U, hu, hu1, hU⟩ := (isSubordinateAt_iff.mp hx).2
   refine (m.measure_pos_of_mem_nhds (x := 1) (s := leafSet V η.label x) ?_).ne'
-  exact Filter.mem_of_superset (hu.mem_nhds hu1) fun v hv ↦ hU ⟨v, hv, rfl⟩
+  refine Filter.mem_of_superset (hu.mem_nhds hu1) fun v hv ↦ ?_
+  rw [mem_leafSet, Subgroup.smul_def]
+  exact hU ⟨v, hv, rfl⟩
 
 /-- If the action is almost everywhere free, leaf volumes are finite almost everywhere. -/
 theorem ae_leafVolume_ne_top
@@ -274,8 +287,9 @@ theorem ae_leafVolume_ne_top
   obtain ⟨K, hK, h⟩ := (isSubordinateAt_iff.mp hx).1
   have hs : leafSet V η.label x ⊆ K := by
     intro v hv
-    obtain ⟨w, hw, he⟩ := h hv
-    exact (hinj he) ▸ hw
+    have hv' : v • x ∈ η.label ⁻¹' {η.label x} := mem_leafSet.mp hv
+    obtain ⟨w, hw, he⟩ := h hv'
+    exact (hinj ((Subgroup.smul_def w x).trans he)) ▸ hw
   exact ((measure_mono hs).trans_lt hK.measure_lt_top).ne
 
 variable [MeasurableSMul V X]

@@ -65,7 +65,7 @@ theorem leafOrbitLabel_eq_of_mem [MeasurableMul V] [m.IsMulRightInvariant] {x y 
 /-- Assume `m` is right invariant and the orbit is measurable.
 If the leaf volume is positive and finite, the fiber through `x` equals the atom intersected
 with the orbit of `x`. -/
-theorem atom_leafOrbitLabel [MeasurableMul V] [m.IsMulRightInvariant] {x : X}
+theorem preimage_leafOrbitLabel_singleton [MeasurableMul V] [m.IsMulRightInvariant] {x : X}
     (ho : MeasurableSet (orbit V x))
     (hp : leafVolume m a x ≠ 0) (hf : leafVolume m a x ≠ ∞) :
     leafOrbitLabel m a ⁻¹' {leafOrbitLabel m a x} = a ⁻¹' {a x} ∩ orbit V x := by
