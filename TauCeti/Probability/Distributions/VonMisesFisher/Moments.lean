@@ -14,9 +14,10 @@ import TauCeti.Analysis.Normed.MulAction
 /-!
 # Moments and covariance of the von Mises–Fisher law
 
-In dimension `d ≥ 2`, a von Mises–Fisher unit vector of positive concentration `κ` and
-mean direction `m` has expectation `I_{d/2}(κ) / I_{d/2-1}(κ) • m`. At zero concentration
-its expectation vanishes, as for the uniform sphere law. The natural-parameter formulation
+In dimension `d ≥ 2`, a von Mises–Fisher unit vector of concentration `κ ≥ 0` and
+mean direction `m` has expectation `A_d(κ) • m`, where `A_d(κ) = I_{d/2}(κ) / I_{d/2-1}(κ)` is
+the mean resultant length `vmfMeanResultantLength d κ`. At zero concentration `A_d` vanishes
+and so does the expectation, as for the uniform sphere law. The natural-parameter formulation
 uses `κ = ‖η‖` and direction `η / ‖η‖`.
 
 The mean is a Bochner integral of the sphere embedding, whose finite moments and essential
@@ -52,6 +53,23 @@ open MeasureTheory ProbabilityTheory Metric Real Set Filter
 open scoped RealInnerProductSpace Topology
 
 namespace TauCeti.Probability
+
+/-- The mean resultant length `A_d(κ) = I_{d/2}(κ) / I_{d/2-1}(κ)` of the von Mises–Fisher law of
+concentration `κ` on the sphere of a `d`-dimensional space. -/
+def vmfMeanResultantLength (d : ℕ) (κ : ℝ) : ℝ :=
+  besselI ((d : ℝ) / 2) κ / besselI ((d : ℝ) / 2 - 1) κ
+
+/-- The mean resultant length is the ratio of the modified Bessel functions of orders `d / 2` and
+`d / 2 - 1`. -/
+theorem vmfMeanResultantLength_def (d : ℕ) (κ : ℝ) :
+    vmfMeanResultantLength d κ = besselI ((d : ℝ) / 2) κ / besselI ((d : ℝ) / 2 - 1) κ := (rfl)
+
+/-- At zero concentration the mean resultant length vanishes, as for the uniform law. -/
+@[simp]
+theorem vmfMeanResultantLength_zero (d : ℕ) : vmfMeanResultantLength d 0 = 0 := by
+  rcases eq_or_ne d 0 with rfl | hd
+  · simp [vmfMeanResultantLength_def, besselI_zero]
+  · simp [vmfMeanResultantLength_def, besselI_zero, hd]
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
@@ -117,14 +135,15 @@ theorem integral_coe_vonMisesFisherNaturalMeasure (hd : 2 ≤ Module.finrank ℝ
     integral_inner_vonMisesFisherNaturalMeasure hd hη, real_inner_smul_right]
   ring
 
-/-- At positive concentration, the mean is the specified unit direction times the
-Bessel ratio `I_{d/2}(κ) / I_{d/2-1}(κ)`. -/
+/-- In dimension `d ≥ 2`, the von Mises–Fisher law with mean direction `m` and concentration
+`κ ≥ 0` has mean `A_d(κ) • m`, where `A_d = vmfMeanResultantLength d`. -/
 theorem integral_coe_vonMisesFisherMeasure (hd : 2 ≤ Module.finrank ℝ E)
-    (m : sphere (0 : E) 1) {κ : ℝ} (hκ : 0 < κ) :
+    (m : sphere (0 : E) 1) {κ : ℝ} (hκ : 0 ≤ κ) :
     ∫ x : sphere (0 : E) 1, (x : E) ∂vonMisesFisherMeasure m κ =
-      (besselI ((Module.finrank ℝ E : ℝ) / 2) κ /
-        besselI ((Module.finrank ℝ E : ℝ) / 2 - 1) κ) • (m : E) := by
-  rw [vonMisesFisherMeasure_of_nonneg m hκ.le,
+      vmfMeanResultantLength (Module.finrank ℝ E) κ • (m : E) := by
+  rcases hκ.eq_or_lt with rfl | hκ
+  · simp [integral_coe_uniformSphereMeasure]
+  rw [vmfMeanResultantLength_def, vonMisesFisherMeasure_of_nonneg m hκ.le,
     integral_coe_vonMisesFisherNaturalMeasure hd (smul_ne_zero hκ.ne'
       (ne_zero_of_mem_sphere one_ne_zero m))]
   simp only [norm_smul, norm_eq_abs, abs_of_pos hκ, mem_sphere_zero_iff_norm.mp m.property,
@@ -349,18 +368,15 @@ theorem covariance_inner_vonMisesFisherMeasure (hd : 2 ≤ Module.finrank ℝ E)
 
 /-- For a unit direction `m` and positive concentration `κ` in dimension `d ≥ 2`, the variance
 of `⟪u, X⟫` is `A / κ ‖u‖ ^ 2 + (1 - d A / κ - A ^ 2) ⟪m, u⟫ ^ 2`, where
-`A = I_{d/2}(κ) / I_{d/2-1}(κ)`. -/
+`A = vmfMeanResultantLength d κ` is the mean resultant length. -/
 theorem variance_inner_vonMisesFisherMeasure (hd : 2 ≤ Module.finrank ℝ E)
     (m : sphere (0 : E) 1) {κ : ℝ} (hκ : 0 < κ) (u : E) :
     Var[fun x : sphere (0 : E) 1 ↦ ⟪u, (x : E)⟫; vonMisesFisherMeasure m κ] =
-      besselI ((Module.finrank ℝ E : ℝ) / 2) κ /
-          besselI ((Module.finrank ℝ E : ℝ) / 2 - 1) κ / κ * ‖u‖ ^ 2 +
-        (1 - (Module.finrank ℝ E : ℝ) *
-            (besselI ((Module.finrank ℝ E : ℝ) / 2) κ /
-              besselI ((Module.finrank ℝ E : ℝ) / 2 - 1) κ) / κ -
-          (besselI ((Module.finrank ℝ E : ℝ) / 2) κ /
-            besselI ((Module.finrank ℝ E : ℝ) / 2 - 1) κ) ^ 2) * ⟪(m : E), u⟫ ^ 2 := by
-  rw [← covariance_self (by fun_prop), covariance_inner_vonMisesFisherMeasure hd m hκ,
+      vmfMeanResultantLength (Module.finrank ℝ E) κ / κ * ‖u‖ ^ 2 +
+        (1 - (Module.finrank ℝ E : ℝ) * vmfMeanResultantLength (Module.finrank ℝ E) κ / κ -
+          vmfMeanResultantLength (Module.finrank ℝ E) κ ^ 2) * ⟪(m : E), u⟫ ^ 2 := by
+  rw [vmfMeanResultantLength_def, ← covariance_self (by fun_prop),
+    covariance_inner_vonMisesFisherMeasure hd m hκ,
     real_inner_self_eq_norm_sq, mul_assoc, ← pow_two]
 
 /-- At zero concentration, the second-moment tensor is the uniform tensor `I/d`. -/
