@@ -234,8 +234,7 @@ theorem infinitePi_iInter_preimage_reindex_eq_prod_cylinder {ι κ S : Type*} [F
 /-- **Prefix events and shifted events are independent.** Under the product of copies of a
 measure `ρ` indexed by `ℕ`, an event `A` that depends only on the first `s`
 coordinates and the preimage of a null measurable event `B` under the shift by `s` places are
-independent. The proof splits the coordinates at `s` with `MeasurableEquiv.piEquivPiSubtypeProd`
-and reads the shifted coordinates of the second block. -/
+independent. -/
 theorem infinitePi_inter_preimage_shift_eq_mul {ξ : Type*} [MeasurableSpace ξ] {ρ : Measure ξ}
     {s : ℕ} {A B : Set (ℕ → ξ)} (hA : ∀ u v, (∀ k < s, u k = v k) → (u ∈ A ↔ v ∈ A))
     (hB : NullMeasurableSet B (Measure.infinitePi fun _ : ℕ => ρ)) :
