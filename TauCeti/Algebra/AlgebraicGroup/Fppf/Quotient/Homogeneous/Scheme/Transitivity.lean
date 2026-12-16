@@ -47,8 +47,10 @@ private theorem exists_comp_projection_of_map
     (eZ : fppfHomogeneousQuotient (quotient H K) (I.map (mkQuotient H K).hom) ≅
       CommAlgCat.pointsSheaf Z) :
     ∃ j : Z ⟶ X, representedQuotientProjection (quotient H K) _ eZ ≫ j =
-      (quotientSpecι H K).hom.hom ≫ representedQuotientProjection H I eI := by
-  let q := (quotientSpecι H K).hom.hom ≫ representedQuotientProjection H I eI
+      (Spec.map (CommRingCat.ofHom (mkQuotient H K).hom.toAlgHom.toRingHom)).asOver
+        (Spec (.of R)) ≫ representedQuotientProjection H I eI := by
+  let q := (Spec.map (CommRingCat.ofHom (mkQuotient H K).hom.toAlgHom.toRingHom)).asOver
+    (Spec (.of R)) ≫ representedQuotientProjection H I eI
   have hinv (A : CommAlgCat R) (g : HopfAlgebra.points (R := R) (H := quotient H K) A)
       (n : quotientPointsSubgroup (quotient H K) (I.map (mkQuotient H K).hom) A) :
       Spec.mapMulEquiv (g * n.val) ≫ q = Spec.mapMulEquiv g ≫ q := by
@@ -56,26 +58,8 @@ private theorem exists_comp_projection_of_map
     have hn := mapDomain_mem_quotientPointsSubgroup_of_map_le (mkQuotient H K) le_rfl A n.property
     have h := mapMulEquiv_mul_comp_representedQuotientProjection H I eI (φ g) ⟨φ n.val, hn⟩
     rw [← map_mul φ] at h
-    simpa only [φ, mapMulEquiv_mapDomain, Category.assoc, quotientSpecι_hom_hom, q] using! h
+    simpa only [φ, mapMulEquiv_mapDomain, Category.assoc, q] using h
   exact ⟨representedQuotientDesc _ _ eZ q hinv, representedQuotientProjection_comp_desc ..⟩
-
-private theorem specMap_comp_representedQuotientProjection
-    (eJ : fppfHomogeneousQuotient H J ≅ CommAlgCat.pointsSheaf Y) :
-    (Spec.map (CommRingCat.ofHom (mkQuotient H J).hom.toAlgHom.toRingHom)).asOver (Spec (.of R)) ≫
-        representedQuotientProjection H J eJ =
-      toUnit _ ≫ η[(Spec (.of H)).asOver (Spec (.of R))] ≫
-        representedQuotientProjection H J eJ := by
-  let P := (Spec (.of (quotient H J))).asOver (Spec (.of R))
-  let p := lift (1 : P ⟶ (Spec (.of H)).asOver (Spec (.of R))) (𝟙 P)
-  have h := congrArg (p ≫ ·)
-    (representedQuotientRightAction_comp_representedQuotientProjection H J eJ)
-  dsimp only [p] at h
-  rw [lift_comp_representedQuotientRightAction_assoc, Category.id_comp, _root_.one_mul] at h
-  -- `P` is the quotient object of the action, whose coordinate ring `H ⧸ J` is the carrier of
-  -- `quotient H J`; naming it lets `lift_fst_assoc` match.
-  rw [lift_fst_assoc (Y := P)] at h
-  rw [Hom.one_def, Category.assoc] at h
-  exact h
 
 private theorem exists_surjective_pullback_from_torsor (hJI : J ≤ I)
     (eI : fppfHomogeneousQuotient H I ≅ CommAlgCat.pointsSheaf X)
@@ -125,6 +109,9 @@ private theorem exists_lift_to_quotient_pullback
       TauCeti.ModObj.smul_toUnit_comp_one_comp]
   exact ⟨pullback.lift _ _ h, pullback.lift_fst _ _ _, pullback.lift_snd _ _ _⟩
 
+/-- After pullback to `G`, the map `G × P'/B ⟶ G ×_{G/P} G/B` is surjective. In the proof, after
+rewriting with `quotientSpecι_hom_hom`, two `exact` steps identify the object `(quotientSpec H L).X`
+with `(Spec (H ⧸ L)).asOver _`; these agree by the definition of `hopfSpec`. -/
 private theorem exists_surjective_quotient_pullback
     (hJK : J ≤ K) (hKI : K ≤ I)
     (eI : fppfHomogeneousQuotient H I ≅ CommAlgCat.pointsSheaf X)
@@ -146,23 +133,25 @@ private theorem exists_surjective_quotient_pullback
   let inclusion (L : HopfIdeal R H) :=
     (Spec.map (CommRingCat.ofHom (mkQuotient H L).hom.toAlgHom.toRingHom)).asOver (Spec (.of R))
   let f := fppfHomogeneousQuotientSchemeMap H (hJK.trans hKI) eI eJ
-  have hq : qI ≫ f = qJ := by simp [qI, qJ, f]
   obtain ⟨v, hv, hvfst, hvsnd⟩ := exists_surjective_pullback_from_torsor (hJK.trans hKI) eI eJ
-  obtain ⟨j, hj⟩ := exists_comp_projection_of_map eI eZ
+  obtain ⟨j, hj'⟩ : ∃ j : Z ⟶ X, qZ ≫ j = inclusion K ≫ qI := exists_comp_projection_of_map eI eZ
   let : ModObj G X := representedQuotientModObj H I eI
   let : ModObj G Y := representedQuotientModObj H J eJ
   have := isModHom_representedQuotientProjection H I eI
   have := isModHom_representedQuotientProjection H J eJ
   have := isModHom_fppfHomogeneousQuotientSchemeMap eI eJ (hJK.trans hKI)
   have hi : i ≫ inclusion J = inclusion K := by
-    simpa only [Grp.comp_hom_hom, quotientSpecι_hom_hom, i, inclusion] using!
-      congrArg (fun g ↦ g.hom.hom) (quotientSpecMapOfLe_comp_quotientSpecι H hJK)
-  have hj' : qZ ≫ j = inclusion K ≫ qI := by
-    simpa only [quotientSpecι_hom_hom, inclusion] using! hj
+    dsimp only [i, inclusion]
+    rw [← quotientSpecι_hom_hom, ← quotientSpecι_hom_hom]
+    exact congrArg (fun g ↦ g.hom.hom) (quotientSpecMapOfLe_comp_quotientSpecι H hJK)
   have hbase : j ≫ f = toUnit _ ≫ η[G] ≫ qJ := by
     apply (cancel_epi qZ).mp
-    rw [← Category.assoc, hj', Category.assoc, hq, ← hi, Category.assoc]
-    have hP : inclusion J ≫ qJ = toUnit P ≫ η ≫ qJ := specMap_comp_representedQuotientProjection eJ
+    rw [← Category.assoc, hj', Category.assoc,
+      representedQuotientProjection_comp_fppfHomogeneousQuotientSchemeMap, ← hi, Category.assoc]
+    have hP : inclusion J ≫ qJ = toUnit P ≫ η ≫ qJ := by
+      dsimp only [inclusion]
+      rw [← quotientSpecι_hom_hom]
+      exact quotientSpecι_hom_hom_comp_representedQuotientProjection H J eJ
     rw [hP, ← Category.assoc i, toUnit_unique (i ≫ toUnit P) (toUnit P'), ← Category.assoc qZ,
       toUnit_unique (qZ ≫ toUnit Z) (toUnit P')]
   obtain ⟨w, hwfst, hwsnd⟩ := exists_lift_to_quotient_pullback eJ f j hbase
@@ -179,12 +168,10 @@ private theorem exists_surjective_quotient_pullback
         hact, ModObj.comp_smul, whiskerLeft_fst, whiskerLeft_snd_assoc, hj',
         ← Category.assoc (snd G P'), ← IsModHom.map_smul qI,
         TauCeti.ModObj.regular_smul_eq_mul]
-  have hiG : Surjective (G ◁ i).left :=
-    MorphismProperty.of_isPullback (Over.isPullback_whiskerLeft G i)
-      (inferInstanceAs (Surjective (quotientSpecMapOfLe H hJK).hom.hom.left))
   have : Surjective ((G ◁ qZ).left ≫ w.left) := by
     rw [← Over.comp_left, hw, Over.comp_left]
-    exact ⟨hv.surj.comp hiG.surj⟩
+    exact ⟨hv.surj.comp (MorphismProperty.of_isPullback (P := @Surjective)
+      (Over.isPullback_whiskerLeft G i) ‹Surjective i.left›).surj⟩
   exact ⟨w, Surjective.of_comp (G ◁ qZ).left w.left, hwfst⟩
 
 /-- Universal closedness of the map `G/B ⟶ G/P` can be checked on `P'/B` when

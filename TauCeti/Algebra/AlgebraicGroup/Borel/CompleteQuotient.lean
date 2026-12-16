@@ -15,7 +15,6 @@ import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Functoriali
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.ProperDescent
 import TauCeti.Algebra.AlgebraicGroup.Solvable.Basic
 import TauCeti.RingTheory.Smooth.GeometricallyReduced
-import Mathlib.RingTheory.Spectrum.Prime.Topology
 
 /-!
 # Completeness of the quotient by a Borel subgroup
@@ -98,18 +97,8 @@ private theorem exists_reduced_overgroup {P B : HopfIdeal k G}
     rw [← hmap]
     exact comapOfSurjective_mono q.hom hq (reduction_le_of_isReduced_quotient k _ _)
   refine ⟨K, hPK, hKB, (q.isReduced_quotient_comapOfSurjective_iff hq N).mpr inferInstance, ?_⟩
-  rw [quotientSpecMapOfLe_def, hopfSpec_map_hom_hom_left]
-  constructor
-  -- By `Spec.map_apply`, the underlying map of spectra is the prime-ideal comap of the
-  -- coordinate quotient.
-  have hcomap : Function.Surjective
-      (PrimeSpectrum.comap (quotientMapOfLe G.obj hPK).hom.toAlgHom.toRingHom) := by
-    rw [← Set.range_eq_univ, range_comap_of_surjective _ _
-      (quotientMapOfLe_surjective G.obj hPK), quotientMapOfLe_ker G.obj hPK,
-      map_comapOfSurjective N q.hom hq, reduction_toIdeal, PrimeSpectrum.zeroLocus_nilradical]
-  intro x
-  obtain ⟨y, hy⟩ := hcomap x
-  exact ⟨y, (Spec.map_apply (CommRingCat.ofHom _) y).trans hy⟩
+  apply surjective_quotientSpecMapOfLe_of_le_nilradical
+  rw [map_comapOfSurjective N q.hom hq, reduction_toIdeal]
 
 /-- A proper closed stabilizer in a nonsolvable group gives a proper quotient by a closed
 overgroup of a conjugate of the Borel. -/
