@@ -31,6 +31,8 @@ parameters:
   the Rodrigues formula;
 * `Polynomial.X_mul_derivative_derivative_laguerre` is the Laguerre differential equation, valid
   for arbitrary parameter `α`.
+* `Polynomial.mul_coeff_laguerre_succ`: the two-term recurrence
+  `(k + 1) (α + k + 1) c_{k+1} = (k - n) c_k` of the coefficients of `Lₙ^{(α)}`;
 * `Polynomial.coeff_X_mul_derivative_derivative_add_of_natDegree_le`: the Laguerre differential
   operator is triangular in the monomial basis.
 * `Polynomial.eq_C_mul_laguerre_of_ode`: over a field of characteristic zero, every polynomial
@@ -169,6 +171,18 @@ theorem X_mul_derivative_derivative_laguerre (α : R) (n : ℕ) :
     rw [derivative_laguerre, derivative_neg]
     simp only [nsmul_eq_mul, map_natCast] at h ⊢
     linear_combination -h
+
+/-- The two-term recurrence of the coefficients of `Lₙ^{(α)}`:
+`(k + 1) (α + k + 1) c_{k+1} = (k - n) c_k`, where `c_k` is the coefficient of `X ^ k`. It is the
+coefficient of `X ^ k` in the Laguerre differential equation, and it controls the growth of the
+coefficients in `k`. -/
+theorem mul_coeff_laguerre_succ (α : R) (n k : ℕ) :
+    ((k + 1) * (α + k + 1)) * (laguerre α n).coeff (k + 1) =
+      ((k : R) - n) * (laguerre α n).coeff k := by
+  have h := congrArg (fun p : R[X] ↦ p.coeff k) (X_mul_derivative_derivative_laguerre α n)
+  simp only [sub_mul, coeff_add, coeff_sub, coeff_X_mul_derivative, coeff_C_mul,
+    coeff_derivative, coeff_zero] at h
+  linear_combination h
 
 /-! ### Uniqueness of the polynomial solutions -/
 
