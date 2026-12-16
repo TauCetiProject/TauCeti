@@ -52,6 +52,18 @@ open _root_.Algebra.TensorProduct
 
 namespace Module
 
+/-- On finite projective modules, the tensor-product endomorphism action has the same
+underlying linear map as the Hom–tensor equivalence. -/
+theorem endTensorEndAlgHom_toLinearMap
+    {R M N : Type*} [CommSemiring R]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+    [Module.Projective R M] [Module.Finite R M]
+    [Module.Projective R N] [Module.Finite R N] :
+    (endTensorEndAlgHom (R := R) (S := R) (A := R)
+      (M := M) (N := N)).toLinearMap = (homTensorHomEquiv R M N M N).toLinearMap := by
+  ext f g m n
+  simp [endTensorEndAlgHom_apply]
+
 /-- The tensor product of endomorphism algebras acts faithfully on the tensor product of
 finite projective modules. -/
 theorem endTensorEndAlgHom_injective
@@ -61,11 +73,7 @@ theorem endTensorEndAlgHom_injective
     [Module.Projective R N] [Module.Finite R N] :
     Function.Injective (endTensorEndAlgHom (R := R) (S := R) (A := R)
       (M := M) (N := N)) := by
-  have h : (endTensorEndAlgHom (R := R) (S := R) (A := R)
-      (M := M) (N := N)).toLinearMap = (homTensorHomEquiv R M N M N).toLinearMap := by
-    ext f g m n
-    simp [endTensorEndAlgHom_apply]
-  rw [← AlgHom.coe_toLinearMap, h, LinearEquiv.coe_toLinearMap]
+  rw [← AlgHom.coe_toLinearMap, endTensorEndAlgHom_toLinearMap, LinearEquiv.coe_toLinearMap]
   exact (homTensorHomEquiv R M N M N).injective
 
 end Module
