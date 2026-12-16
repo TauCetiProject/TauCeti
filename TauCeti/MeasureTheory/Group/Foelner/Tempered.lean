@@ -25,13 +25,15 @@ See E. Lindenstrauss, *Pointwise theorems for amenable groups*, Definition 1.1.
 open Filter Set
 open scoped ENNReal Pointwise Topology symmDiff
 
-namespace MeasureTheory
+open MeasureTheory
+
+namespace TauCeti.MeasureTheory
 
 variable {H : Type*} [TopologicalSpace H] [MeasurableSpace H] [Inv H]
 
 /-- Compact Følner windows with tempering constant `C`. For a locally compact group
 one takes `m` to be a left Haar measure. The stability results need no invariance. -/
-structure TemperedFolnerSequence [Mul H] [One H] (m : Measure H) (F : ℕ → Set H)
+structure IsTemperedFoelner [Mul H] [One H] (m : Measure H) (F : ℕ → Set H)
     (C : ℝ≥0∞) : Prop where
   compact : ∀ j, IsCompact (F j)
   measurable : ∀ j, MeasurableSet (F j)
@@ -42,15 +44,15 @@ structure TemperedFolnerSequence [Mul H] [One H] (m : Measure H) (F : ℕ → Se
   tendsto : ∀ K : Set H, IsCompact K → 1 ∈ K →
     Tendsto (fun j ↦ m ((K * F j) ∆ F j) / m (F j)) atTop (𝓝 0)
 
-namespace TemperedFolnerSequence
+namespace IsTemperedFoelner
 
 section
 
 variable [Mul H] [One H] {m : Measure H} {F : ℕ → Set H} {C c : ℝ≥0∞}
 
 /-- A subsequence has the same tempering constant. -/
-theorem subseq (h : TemperedFolnerSequence m F C) {φ : ℕ → ℕ} (hφ : StrictMono φ) :
-    TemperedFolnerSequence m (F ∘ φ) C where
+theorem subseq (h : IsTemperedFoelner m F C) {φ : ℕ → ℕ} (hφ : StrictMono φ) :
+    IsTemperedFoelner m (F ∘ φ) C where
   compact j := h.compact (φ j)
   measurable j := h.measurable (φ j)
   pos j := h.pos (φ j)
@@ -63,13 +65,13 @@ theorem subseq (h : TemperedFolnerSequence m F C) {φ : ℕ → ℕ} (hφ : Stri
   tendsto K hK h1 := (h.tendsto K hK h1).comp hφ.tendsto_atTop
 
 /-- Removing any finite initial segment preserves the tempering constant. -/
-theorem tail (h : TemperedFolnerSequence m F C) (n : ℕ) :
-    TemperedFolnerSequence m (fun j ↦ F (j + n)) C :=
+theorem tail (h : IsTemperedFoelner m F C) (n : ℕ) :
+    IsTemperedFoelner m (fun j ↦ F (j + n)) C :=
   h.subseq (φ := fun j ↦ j + n) (fun _ _ hlt ↦ Nat.add_lt_add_right hlt n)
 
 /-- A positive finite change of scale preserves the bound and the Følner ratios. -/
-theorem smul (h : TemperedFolnerSequence m F C) (hc : c ≠ 0) (ht : c ≠ ∞) :
-    TemperedFolnerSequence (c • m) F C where
+theorem smul (h : IsTemperedFoelner m F C) (hc : c ≠ 0) (ht : c ≠ ∞) :
+    IsTemperedFoelner (c • m) F C where
   compact := h.compact
   measurable := h.measurable
   pos j := by
@@ -88,7 +90,7 @@ theorem smul (h : TemperedFolnerSequence m F C) (hc : c ≠ 0) (ht : c ≠ ∞) 
 
 /-- The choice of normalization of Haar measure does not affect this property. -/
 theorem smul_iff (hc : c ≠ 0) (ht : c ≠ ∞) :
-    TemperedFolnerSequence (c • m) F C ↔ TemperedFolnerSequence m F C := by
+    IsTemperedFoelner (c • m) F C ↔ IsTemperedFoelner m F C := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.smul hc ht⟩
   simpa only [smul_smul, ENNReal.inv_mul_cancel hc ht, one_smul] using
     h.smul (ENNReal.inv_ne_zero.mpr ht) (ENNReal.inv_ne_top.mpr hc)
@@ -98,7 +100,7 @@ end
 /-- The whole space works on every compact group with a nonzero finite measure.
 In particular this applies to the counting measure of a finite group. -/
 theorem univ [Monoid H] [CompactSpace H] (m : Measure H) [NeZero m] [IsFiniteMeasure m] :
-    TemperedFolnerSequence m (fun _ ↦ Set.univ) 1 where
+    IsTemperedFoelner m (fun _ ↦ Set.univ) 1 where
   compact _ := isCompact_univ
   measurable _ := MeasurableSet.univ
   pos _ := pos_iff_ne_zero.mpr (Measure.measure_univ_ne_zero.mpr (NeZero.ne m))
@@ -109,6 +111,6 @@ theorem univ [Monoid H] [CompactSpace H] (m : Measure H) [NeZero m] [IsFiniteMea
     simp only [mul_univ_of_one_mem h1, symmDiff_self, bot_eq_empty, measure_empty, ENNReal.zero_div]
     exact tendsto_const_nhds
 
-end TemperedFolnerSequence
+end IsTemperedFoelner
 
-end MeasureTheory
+end TauCeti.MeasureTheory
