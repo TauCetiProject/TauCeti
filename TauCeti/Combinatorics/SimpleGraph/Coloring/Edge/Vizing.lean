@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.SimpleGraph.Coloring.Edge.Basic
 public import Mathlib.Combinatorics.SimpleGraph.Finite
 import TauCeti.Combinatorics.SimpleGraph.Coloring.Edge.Kempe
 import TauCeti.Combinatorics.SimpleGraph.Coloring.Edge.Recolor
+import TauCeti.Combinatorics.SimpleGraph.Coloring.Edge.Rotation
 import Mathlib.GroupTheory.Perm.List
 
 /-!
@@ -42,7 +43,8 @@ The Kempe swaps and single-edge recolourings used here are those of `Edge/Kempe.
 `Edge/Recolor.lean`, adapted there from the Vizing's-theorem stack of Mathlib pull requests
 [#43128](https://github.com/leanprover-community/mathlib4/pull/43128) and
 [#43130](https://github.com/leanprover-community/mathlib4/pull/43130) by Yiyang He and
-Daniel Raggi.
+Daniel Raggi. Shifting the colours along a fan is a rotation of the colours at `x`, from
+`Edge/Rotation.lean`.
 
 ## Main declarations
 
@@ -57,34 +59,11 @@ public section
 
 namespace SimpleGraph
 
-variable {V : Type*} {G : SimpleGraph V} {α β : Type*}
+variable {V : Type*} {G : SimpleGraph V} {α : Type*}
 
 namespace EdgeColoring
 
 /-! ### Edge-colourings with one uncoloured edge -/
-
-/-- An edge-colouring by `Option α` that never uses `none` gives an edge-colouring by `α`. -/
-private theorem edgeColorableWith_of_forall_ne_none (c : G.EdgeColoring (Option α))
-    (h : ∀ e, c e ≠ none) : G.EdgeColorableWith α :=
-  ⟨mk (fun e ↦ (c e).get (Option.isSome_iff_ne_none.2 (h e))) fun _ _ _ hef he hf heq ↦
-    ne_of_mem c hef he hf (by simpa using congrArg some heq)⟩
-
-/-- A vertex with fewer neighbours than there are colours in `α` misses some colour of `α` in an
-edge-colouring by `Option α`. -/
-private theorem exists_some_mem_missingColors [Finite α] (c : G.EdgeColoring (Option α)) {v : V}
-    (h : (G.neighborSet v).ncard < Nat.card α) : ∃ a, some a ∈ missingColors c v := by
-  by_contra hcon
-  push Not at hcon
-  have hsub : Set.range (some : α → Option α) ⊆ incidentColors c v := by
-    rintro _ ⟨a, rfl⟩
-    have ha := hcon a
-    rw [mem_missingColors] at ha
-    push Not at ha
-    exact mem_incidentColors.2 ha
-  have hle := Set.ncard_le_ncard hsub (Set.toFinite _)
-  rw [Set.ncard_range_of_injective (Option.some_injective α), incidentColors_eq_range,
-    Set.ncard_range_of_injective (c.injective_neighborSet v), Nat.card_coe_set_eq] at hle
-  omega
 
 /-- If the only uncoloured edge is `s(x, y)` and a colour of `α` is missing at both `x` and `y`,
 then that colour completes the colouring. -/
@@ -113,166 +92,6 @@ private theorem reachable_kempeGraph_of_not_edgeColorableWith (hcol : ¬ G.EdgeC
   · rwa [kempeSwap_apply_eq_iff_of_ne c y e (Option.some_ne_none b).symm
       (Option.some_ne_none a).symm] at he
   · rwa [missingColors_kempeSwap_of_not_reachable c _ _ hr]
-
-/-! ### Permuting the colours at a vertex -/
-
-/-- Equal ends give equal colours, whatever the proofs of adjacency. -/
-private theorem apply_mk_congr (c : G.EdgeColoring β) {x z z' : V} (h : z = z')
-    (hz : G.Adj x z) (hz' : G.Adj x z') : c ⟨s(x, z), hz⟩ = c ⟨s(x, z'), hz'⟩ := by
-  subst h
-  rfl
-
-/-- Two edges at `x` of the same colour are equal. -/
-private theorem eq_of_apply_mk_eq (c : G.EdgeColoring β) {x z z' : V} (hz : G.Adj x z)
-    (hz' : G.Adj x z') (h : c ⟨s(x, z), hz⟩ = c ⟨s(x, z'), hz'⟩) : z = z' :=
-  congrArg Subtype.val (c.injective_neighborSet x (a₁ := ⟨z, hz⟩) (a₂ := ⟨z', hz'⟩) h)
-
-/-- An edge `e` at `x` joins `x` to its other end. -/
-private theorem adj_other {x : V} {e : Sym2 V} (he : e ∈ G.edgeSet) (h : x ∈ e) :
-    G.Adj x (Sym2.Mem.other h) := by
-  rw [← mem_edgeSet, Sym2.other_spec h]
-  exact he
-
-/-- `d` is obtained from `c` by giving each edge `s(x, z)` the colour of `s(x, σ z)`, where `σ`
-permutes the neighbours of `x`, and keeping every edge away from `x`. -/
-private structure IsRotation (c d : G.EdgeColoring β) (x : V) (σ : Equiv.Perm V) : Prop where
-  adj : ∀ z, G.Adj x z → G.Adj x (σ z)
-  apply_of_notMem : ∀ e : G.edgeSet, x ∉ (e : Sym2 V) → d e = c e
-  apply_mk : ∀ z (h : G.Adj x z) (h' : G.Adj x (σ z)), d ⟨s(x, z), h⟩ = c ⟨s(x, σ z), h'⟩
-
-/-- A rotation at `x` by `σ` is an edge-colouring when each new colour at a neighbour `z` of `x` is
-the old one or is missing at `z`. -/
-private theorem exists_isRotation (c : G.EdgeColoring β) (x : V) (σ : Equiv.Perm V)
-    (hσ : ∀ z, G.Adj x z → G.Adj x (σ z))
-    (hval : ∀ z (h : G.Adj x z), c ⟨s(x, σ z), hσ z h⟩ = c ⟨s(x, z), h⟩ ∨
-      c ⟨s(x, σ z), hσ z h⟩ ∈ missingColors c z) :
-    ∃ d : G.EdgeColoring β, IsRotation c d x σ := by
-  classical
-  let f : G.edgeSet → β := fun e ↦ if h : x ∈ (e : Sym2 V) then
-    c ⟨s(x, σ (Sym2.Mem.other h)), hσ _ (adj_other e.property h)⟩ else c e
-  have hf₁ : ∀ e : G.edgeSet, x ∉ (e : Sym2 V) → f e = c e := fun e h ↦ dite_eq_right h
-  have hf₂ : ∀ z (h : G.Adj x z) (h' : G.Adj x (σ z)), f ⟨s(x, z), h⟩ = c ⟨s(x, σ z), h'⟩ := by
-    intro z h h'
-    have hx : x ∈ s(x, z) := Sym2.mem_mk_left x z
-    refine (dite_eq_left hx).trans (apply_mk_congr c ?_ _ _)
-    rw [Sym2.congr_right.1 (Sym2.other_spec hx)]
-  refine ⟨mk f fun e₁ e₂ y hne hy₁ hy₂ ↦ ?_, ⟨hσ, fun e h ↦ (congrFun (coe_mk f _) e).trans
-    (hf₁ e h), fun z h h' ↦ (congrFun (coe_mk f _) _).trans (hf₂ z h h')⟩⟩
-  obtain ⟨e₁, he₁⟩ := e₁
-  obtain ⟨e₂, he₂⟩ := e₂
-  -- An edge `s(x, y)` at `x` against an edge `e` at `y` away from `x`.
-  have hmixed : ∀ (y : V) (he : G.Adj x y) (e : G.edgeSet), y ∈ (e : Sym2 V) →
-      e ≠ ⟨s(x, y), he⟩ → c ⟨s(x, σ y), hσ y he⟩ ≠ c e := by
-    intro y he e hy hne
-    rcases hval y he with h | h
-    · rw [h]
-      exact ne_of_mem c hne.symm (Sym2.mem_mk_right x y) hy
-    · exact (mem_missingColors.1 h e hy).symm
-  by_cases h₁ : x ∈ e₁ <;> by_cases h₂ : x ∈ e₂
-  · obtain ⟨z₁, rfl⟩ := Sym2.mem_iff_exists.1 h₁
-    obtain ⟨z₂, rfl⟩ := Sym2.mem_iff_exists.1 h₂
-    rw [hf₂ z₁ he₁ (hσ z₁ he₁), hf₂ z₂ he₂ (hσ z₂ he₂)]
-    refine ne_of_mem c (fun h ↦ hne ?_) (Sym2.mem_mk_left x _) (Sym2.mem_mk_left x _)
-    obtain rfl := σ.injective (Sym2.congr_right.1 (congrArg Subtype.val h))
-    rfl
-  · obtain ⟨z₁, rfl⟩ := Sym2.mem_iff_exists.1 h₁
-    obtain rfl : y = z₁ := (Sym2.mem_iff.1 hy₁).resolve_left fun h ↦ h₂ (h ▸ hy₂)
-    rw [hf₂ y he₁ (hσ y he₁), hf₁ ⟨e₂, he₂⟩ h₂]
-    exact hmixed y he₁ _ hy₂ hne.symm
-  · obtain ⟨z₂, rfl⟩ := Sym2.mem_iff_exists.1 h₂
-    obtain rfl : y = z₂ := (Sym2.mem_iff.1 hy₂).resolve_left fun h ↦ h₁ (h ▸ hy₁)
-    rw [hf₂ y he₂ (hσ y he₂), hf₁ ⟨e₁, he₁⟩ h₁]
-    exact (hmixed y he₂ _ hy₁ hne).symm
-  · rw [hf₁ ⟨e₁, he₁⟩ h₁, hf₁ ⟨e₂, he₂⟩ h₂]
-    exact ne_of_mem c hne hy₁ hy₂
-
-namespace IsRotation
-
-variable {c d : G.EdgeColoring β} {x : V} {σ : Equiv.Perm V}
-
-/-- A rotation at `x` keeps every colour missing at `x`. -/
-private theorem mem_missingColors_self (hd : IsRotation c d x σ) {p : β}
-    (hp : p ∈ missingColors c x) : p ∈ missingColors d x := by
-  refine mem_missingColors.2 fun e hxe he ↦ ?_
-  obtain ⟨e, he'⟩ := e
-  obtain ⟨z, rfl⟩ := Sym2.mem_iff_exists.1 hxe
-  rw [hd.apply_mk z he' (hd.adj z he')] at he
-  exact mem_missingColors.1 hp _ (Sym2.mem_mk_left _ _) he
-
-/-- A colour missing at `z ≠ x` stays missing after a rotation at `x`, unless `s(x, z)` takes it. -/
-private theorem mem_missingColors_of_ne (hd : IsRotation c d x σ) {z : V} (hzx : z ≠ x) {p : β}
-    (hp : p ∈ missingColors c z) (hσz : ∀ h : G.Adj x (σ z), c ⟨s(x, σ z), h⟩ ≠ p) :
-    p ∈ missingColors d z := by
-  refine EdgeColoring.mem_missingColors.2 fun e hze he ↦ ?_
-  obtain ⟨e, he'⟩ := e
-  by_cases hx : x ∈ e
-  · obtain ⟨w, rfl⟩ := Sym2.mem_iff_exists.1 hx
-    obtain rfl : z = w := (Sym2.mem_iff.1 hze).resolve_left hzx
-    exact hσz _ ((hd.apply_mk z he' (hd.adj z he')).symm.trans he)
-  · rw [hd.apply_of_notMem _ hx] at he
-    exact EdgeColoring.mem_missingColors.1 hp _ hze he
-
-/-- If `s(x, y₀)` is the only edge of colour `q` and `σ` sends only `z₀` to `y₀`, then `s(x, z₀)` is
-the only edge of colour `q` after the rotation. -/
-private theorem eq_of_apply_eq (hd : IsRotation c d x σ) {q : β} {y₀ z₀ : V}
-    (hq : ∀ e : G.edgeSet, c e = q → (e : Sym2 V) = s(x, y₀)) (hz₀ : ∀ z, σ z = y₀ → z = z₀)
-    (e : G.edgeSet) (he : d e = q) : (e : Sym2 V) = s(x, z₀) := by
-  obtain ⟨e, he'⟩ := e
-  by_cases hx : x ∈ e
-  · obtain ⟨z, rfl⟩ := Sym2.mem_iff_exists.1 hx
-    rw [hd.apply_mk z he' (hd.adj z he')] at he
-    have := hq _ he
-    simp only at this ⊢
-    rw [hz₀ z (Sym2.congr_right.1 this)]
-  · rw [hd.apply_of_notMem _ hx] at he
-    have := hq _ he
-    simp only at this
-    exact absurd (this ▸ Sym2.mem_mk_left x y₀) hx
-
-/-- An edge of the Kempe graph of a rotation at `x` that avoids `x` is an edge of the Kempe graph
-of `c`. -/
-private theorem kempeGraph_adj_of_ne (hd : IsRotation c d x σ) {p q : β} {v w : V}
-    (h : (kempeGraph d p q).Adj v w) (hv : v ≠ x) (hw : w ≠ x) : (kempeGraph c p q).Adj v w := by
-  obtain ⟨hvw, hpq⟩ := EdgeColoring.kempeGraph_adj.1 h
-  refine EdgeColoring.kempeGraph_adj.2 ⟨hvw, ?_⟩
-  rwa [← hd.apply_of_notMem _ fun hx ↦
-    (Sym2.mem_iff.1 hx).elim (fun h ↦ hv h.symm) fun h ↦ hw h.symm]
-
-end IsRotation
-
-/-- If every edge of `H` away from `x` is an edge of `K`, and `u` is the only neighbour of `x` in
-`H`, then a vertex `y ≠ x` joined to `x` in `H` is joined to `u` in `K`. -/
-private theorem reachable_of_reachable_of_adj {H K : SimpleGraph V} {x u y : V}
-    (hHK : ∀ v w, H.Adj v w → v ≠ x → w ≠ x → K.Adj v w) (hx : ∀ v, H.Adj v x → v = u)
-    (hy : y ≠ x) (h : H.Reachable y x) : K.Reachable y u := by
-  suffices H' : ∀ {a b : V}, H.Walk a b → b = x → a ≠ x → K.Reachable a u from
-    H' h.some rfl hy
-  intro a b p
-  induction p with
-  | nil => exact fun h₁ h₂ ↦ absurd h₁ h₂
-  | @cons a b _ hab _ ih =>
-    intro hc ha
-    by_cases hb : b = x
-    · subst hb
-      obtain rfl := hx a hab
-      exact Reachable.refl _
-    · exact (hHK a b hab ha hb).reachable.trans (ih hc hb)
-
-/-- Kempe chains through a rotation. Let `q` be missing at `x` and let `s(x, z₁)` be the edge of
-colour `p` at `x`. If `y ≠ x` is joined to `x` in the Kempe graph of `p` and `q` of a rotation of
-`c` at `x` by `σ`, then `y` is joined to `σ⁻¹ z₁` in the Kempe graph of `c`: the only Kempe edge at
-`x` after the rotation is the one to `σ⁻¹ z₁`, and the other Kempe edges are those of `c`. -/
-private theorem IsRotation.reachable_kempeGraph {c d : G.EdgeColoring β} {x : V}
-    {σ : Equiv.Perm V} (hd : IsRotation c d x σ) {p q : β} (hq : q ∈ missingColors c x)
-    {z₁ : V} (hz₁ : G.Adj x z₁) (hcz₁ : c ⟨s(x, z₁), hz₁⟩ = p) {y : V} (hy : y ≠ x)
-    (h : (kempeGraph d p q).Reachable y x) : (kempeGraph c p q).Reachable y (σ.symm z₁) := by
-  refine reachable_of_reachable_of_adj (fun v w h hv hw ↦ hd.kempeGraph_adj_of_ne h hv hw)
-    (fun v hv ↦ ?_) hy h
-  obtain ⟨hxv, hc⟩ := EdgeColoring.kempeGraph_adj.1 hv.symm
-  rw [hd.apply_mk v hxv (hd.adj v hxv)] at hc
-  rcases hc with hc | hc
-  · exact (Equiv.eq_symm_apply σ).2 (eq_of_apply_mk_eq c _ hz₁ (hc.trans hcz₁.symm))
-  · exact absurd hc (EdgeColoring.mem_missingColors.1 hq _ (Sym2.mem_mk_left _ _))
 
 /-! ### Fans -/
 
@@ -519,7 +338,7 @@ private theorem edgeColorableWith_of_forall_ncard_lt [Finite V] [Finite α] (G :
   | _ n ih =>
   by_cases hG : G.edgeSet = ∅
   · have : IsEmpty G.edgeSet := Set.isEmpty_coe_sort.2 hG
-    exact ⟨EdgeColoring.mk isEmptyElim fun e ↦ isEmptyElim e⟩
+    exact ⟨Coloring.ofIsEmpty⟩
   obtain ⟨e, he⟩ := Set.ne_empty_iff_nonempty.1 hG
   induction e using Sym2.ind with
   | _ x y₀ =>
@@ -529,8 +348,7 @@ private theorem edgeColorableWith_of_forall_ncard_lt [Finite V] [Finite α] (G :
   obtain ⟨c₀⟩ := ih _ hlt (G.deleteEdges {s(x, y₀)})
     (fun v ↦ (Set.ncard_le_ncard (fun w hw ↦ G.deleteEdges_le _ hw)).trans_lt (hdeg v)) rfl
   let c₁ : (G.deleteEdges {s(x, y₀)}).EdgeColoring (Option α) :=
-    EdgeColoring.mk (fun e ↦ some (c₀ e)) fun _ _ _ hef he hf h ↦
-      ne_of_mem c₀ hef he hf (Option.some_injective _ h)
+    (G.deleteEdges {s(x, y₀)}).lineGraph.recolorOfEmbedding ⟨some, Option.some_injective α⟩ c₀
   have hmiss : ∀ v, none ∈ missingColors c₁ v := fun v ↦
     mem_missingColors.2 fun e _ ↦ by simp [c₁]
   refine edgeColorableWith_of_eq_none hdeg (extendOfMissing c₁ (hmiss x) (hmiss y₀)) he

@@ -103,8 +103,8 @@ end Subgraph
 most two vertices with at most one neighbour: if `u ≠ w` are two of them in one component, every
 vertex with at most one neighbour reachable from `u` is `u` or `w`.
 
-Each component of such a graph is a path or a cycle, and only the two ends of a path have fewer
-than two neighbours. -/
+Each component of such a graph is a finite path, a cycle, or a one-way or two-way infinite path,
+and only the ends of a path have fewer than two neighbours. -/
 theorem eq_or_eq_of_reachable_of_encard_neighborSet_le_one
     (hdeg : ∀ x, (G.neighborSet x).encard ≤ 2) {u v w : V} (huw : u ≠ w)
     (hu : (G.neighborSet u).encard ≤ 1) (hw : (G.neighborSet w).encard ≤ 1)
