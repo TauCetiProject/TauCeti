@@ -9,6 +9,7 @@ public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Monster.ShortElements
 import TauCeti.GroupTheory.Automorphism.Outer.Basic
 import TauCeti.GroupTheory.SpecificGroups.Sporadic.Conway.Order
 import TauCeti.GroupTheory.SpecificGroups.Sporadic.Conway.ParkerLoop
+import TauCeti.RepresentationTheory.ToMultiplicative
 
 /-!
 # The automorphisms of Conway's group `Q_x` above `Co₁`
@@ -27,12 +28,14 @@ The element of `Co₁` is unique, which gives a homomorphism `TauCeti.BinaryGola
 kernel consists of the inner automorphisms, a copy of `Q_x` modulo its centre. Hence the group is
 an extension of `Co₁` by an elementary abelian group of order `2 ^ 24`, of order `2 ^ 24 * |Co₁|`.
 
-A noncentral element of `Q_x` is conjugate to the other element with the same image in `Λ / 2Λ`,
-so an automorphism above a given element of `Co₁` can be chosen with a prescribed value at a
-noncentral element (`TauCeti.BinaryGolay.exists_conwayAutHom_eq_and_apply_eq`). Hence the
-stabilizer of a noncentral element `x` maps onto the stabilizer in `Co₁` of the image of `x`
-(`TauCeti.BinaryGolay.map_conwayAutHom_stabilizer`), and the automorphisms in it above the
-identity are the conjugations by the centralizer of `x`
+An automorphism above an element `g` of `Co₁` sends an element `x` of `Q_x` to one of the two
+elements above `g • [x]`, where `[x]` is the image of `x` in `Λ / 2Λ`. A noncentral element of
+`Q_x` is conjugate to the other element with the same image in `Λ / 2Λ`, so for noncentral `x`
+both occur: either element above `g • [x]` is the value at `x` of an automorphism above `g`
+(`TauCeti.BinaryGolay.exists_conwayAutHom_eq_and_apply_eq`). A central element is fixed by every
+automorphism. Hence the stabilizer of an element `x` maps onto the stabilizer in `Co₁` of the
+image of `x` (`TauCeti.BinaryGolay.map_conwayAutHom_stabilizer`), and the automorphisms in it
+above the identity are the conjugations by the centralizer of `x`
 (`TauCeti.BinaryGolay.ker_conwayAutHom_inf_stabilizer`).
 
 The group preserves the short elements of `Q_x`, the elements above the classes of the minimal
@@ -51,31 +54,29 @@ stabilizer of a short element then corresponds to the centralizer of a short inv
 
 ## Main definitions
 
-* `TauCeti.BinaryGolay.leechModTwoAutHom`: the automorphism of `Λ / 2Λ` induced by an
-  automorphism of `Q_x`.
 * `TauCeti.BinaryGolay.conwayAut`: the group of the automorphisms of `Q_x` above `Co₁`.
 * `TauCeti.BinaryGolay.conwayAutHom`: the homomorphism from that group onto `Co₁`.
 
 ## Main results
 
-* `TauCeti.BinaryGolay.ker_leechModTwoAutHom`: the automorphisms of `Q_x` acting trivially on
-  `Λ / 2Λ` are the inner automorphisms.
 * `TauCeti.BinaryGolay.mem_conwayAut_iff`: an automorphism of `Q_x` is above `Co₁` exactly when
   some element of `Co₁` induces the same map of `Λ / 2Λ`.
-* `TauCeti.BinaryGolay.leechModTwoHom_conwayAut_apply`: the homomorphism from `Q_x` onto
-  `Λ / 2Λ` is equivariant for the automorphisms above `Co₁`.
+* `TauCeti.BinaryGolay.leechModTwoAutHom_conwayAut_apply`,
+  `TauCeti.BinaryGolay.leechModTwoHom_conwayAut_apply`: an automorphism above `Co₁` induces on
+  `Λ / 2Λ` the action of the element of `Co₁` below it, so the homomorphism from `Q_x` onto
+  `Λ / 2Λ` is equivariant.
 * `TauCeti.BinaryGolay.conwayAutHom_surjective`, `TauCeti.BinaryGolay.ker_conwayAutHom`: the
   homomorphism to `Co₁` is onto, with kernel the inner automorphisms
   (`TauCeti.BinaryGolay.range_conj_le_conwayAut`, `TauCeti.BinaryGolay.conwayAutHom_eq_one_iff`).
 * `TauCeti.BinaryGolay.natCard_conwayAut`: the group has order `2 ^ 24 * |Co₁|`.
 * `TauCeti.BinaryGolay.toMulAut_mem_conwayAut`, `TauCeti.BinaryGolay.conwayAutHom_toMulAut`: the
   standard automorphisms of the loop are above `Co₁`, over the coordinate permutations.
-* `TauCeti.BinaryGolay.exists_conwayAutHom_eq_and_apply_eq`: an automorphism above a given
-  element of `Co₁` with a prescribed value at a noncentral element.
+* `TauCeti.BinaryGolay.exists_conwayAutHom_eq_and_apply_eq`: for a noncentral element `x` and
+  `g` in `Co₁`, either element above `g • [x]` is the value at `x` of an automorphism above `g`.
 * `TauCeti.BinaryGolay.map_conwayAutHom_stabilizer`,
-  `TauCeti.BinaryGolay.ker_conwayAutHom_inf_stabilizer`: the stabilizer of a noncentral element
-  maps onto the stabilizer of its image in `Co₁`, and its automorphisms above the identity are
-  the conjugations by the centralizer of the element.
+  `TauCeti.BinaryGolay.ker_conwayAutHom_inf_stabilizer`: the stabilizer of an element maps onto
+  the stabilizer of its image in `Co₁`, and its automorphisms above the identity are the
+  conjugations by the centralizer of the element.
 * `TauCeti.BinaryGolay.conwayAut_le_shortAut`: the automorphisms above `Co₁` preserve the short
   elements.
 * `TauCeti.BinaryGolay.exists_conwayAut_apply_eq_of_mem_shortElements`,
@@ -102,73 +103,36 @@ open BinaryCode CodeLoop Sporadic
 
 variable (θ : LoopFactorSet code)
 
-/-! ### The action of the automorphisms of `Q_x` on the Leech lattice modulo two -/
-
-/-- **The automorphism of the Leech lattice modulo two induced by an automorphism of `Q_x`**: an
-automorphism of Conway's group `Q_x` preserves the centre, the kernel of
-`TauCeti.BinaryGolay.leechModTwoHom`, so it induces an automorphism of the quotient `Λ / 2Λ`. -/
-def leechModTwoAutHom : MulAut (DiagonalExtension θ) →*
-    MulAut (Multiplicative (QuotSMulTop (2 : ℤ) leechLattice)) :=
-  (MulAut.congr (centerQuotientEquivLeechModTwo θ)).toMonoidHom.comp
-    (MulAut.mapQuotient (Subgroup.center (DiagonalExtension θ)))
-
-/-- The automorphism of `Λ / 2Λ` induced by an automorphism `α` of `Q_x` sends the image of `x`
-to the image of `α x`. -/
-@[simp]
-theorem leechModTwoAutHom_apply_leechModTwoHom (α : MulAut (DiagonalExtension θ))
-    (x : DiagonalExtension θ) :
-    leechModTwoAutHom θ α (leechModTwoHom θ x) = leechModTwoHom θ (α x) := by
-  simp [leechModTwoAutHom, ← centerQuotientEquivLeechModTwo_mk]
-
-/-- **The automorphisms of `Q_x` acting trivially on the Leech lattice modulo two are the inner
-automorphisms**, because `Q_x` is a finite extraspecial group. -/
-theorem ker_leechModTwoAutHom :
-    (leechModTwoAutHom θ).ker = (MulAut.conj : DiagonalExtension θ →* _).range := by
-  rw [leechModTwoAutHom, MonoidHom.ker_comp_of_injective _ _ (MulAut.congr _).injective,
-    (isExtraspecial_diagonalExtension_codeLoop θ).ker_mapQuotient_center]
-
 /-! ### The automorphisms above `Co₁` -/
-
-/-- The action of `Co₁` on the Leech lattice modulo two, as automorphisms of its multiplicative
-copy, the quotient of `Q_x` by its centre. -/
-private def co1ModTwoAutHom : Co1 →* MulAut (Multiplicative (QuotSMulTop (2 : ℤ) leechLattice)) :=
-  (MulAutMultiplicative (QuotSMulTop (2 : ℤ) leechLattice)).symm.toMonoidHom.comp
-    (DistribMulAction.toAddAut Co1 (QuotSMulTop (2 : ℤ) leechLattice))
-
-private theorem co1ModTwoAutHom_apply (g : Co1)
-    (v : Multiplicative (QuotSMulTop (2 : ℤ) leechLattice)) :
-    co1ModTwoAutHom g v = .ofAdd (g • v.toAdd) := by
-  simp [co1ModTwoAutHom]
-
-private theorem co1ModTwoAutHom_injective : Function.Injective co1ModTwoAutHom := fun g h hgh ↦
-  FaithfulSMul.eq_of_smul_eq_smul fun v : QuotSMulTop (2 : ℤ) leechLattice ↦ by
-    simpa [co1ModTwoAutHom_apply] using DFunLike.congr_fun hgh (.ofAdd v)
 
 variable {θ} in
 /-- The automorphism of `Λ / 2Λ` induced by an automorphism `α` of `Q_x` is the action of the
 element `g` of `Co₁` exactly when the image of `α x` is `g` applied to the image of `x`, for
 every `x`. -/
-private theorem leechModTwoAutHom_eq_co1ModTwoAutHom_iff {α : MulAut (DiagonalExtension θ)}
-    {g : Co1} :
-    leechModTwoAutHom θ α = co1ModTwoAutHom g ↔
+private theorem leechModTwoAutHom_eq_toMulAut_reductionHom_iff
+    {α : MulAut (DiagonalExtension θ)} {g : Co1} :
+    leechModTwoAutHom θ α = Representation.toMulAut Co1.reductionHom g ↔
       ∀ x, leechModTwoHom θ (α x) = .ofAdd (g • (leechModTwoHom θ x).toAdd) := by
   refine ⟨fun h x ↦ ?_, fun h ↦ MulEquiv.ext fun v ↦ ?_⟩
-  · rw [← leechModTwoAutHom_apply_leechModTwoHom, h, co1ModTwoAutHom_apply]
+  · rw [← leechModTwoAutHom_apply_leechModTwoHom, h, Representation.toMulAut_apply,
+      Co1.smul_modTwo_def]
   · obtain ⟨x, rfl⟩ := leechModTwoHom_surjective θ v
-    rw [leechModTwoAutHom_apply_leechModTwoHom, h, co1ModTwoAutHom_apply]
+    rw [leechModTwoAutHom_apply_leechModTwoHom, h, Representation.toMulAut_apply,
+      Co1.smul_modTwo_def]
 
 /-- **The group of the automorphisms of Conway's group `Q_x` above `Co₁`**: the automorphisms of
 `Q_x` that induce on its quotient by the centre, the Leech lattice modulo two, the action of an
 element of the first Conway group. -/
 def conwayAut : Subgroup (MulAut (DiagonalExtension θ)) :=
-  co1ModTwoAutHom.range.comap (leechModTwoAutHom θ)
+  (Representation.toMulAut Co1.reductionHom).range.comap (leechModTwoAutHom θ)
 
 variable {θ}
 
 /-- An automorphism of `Q_x` is above `Co₁` exactly when the automorphism it induces on the Leech
 lattice modulo two is the action of an element of `Co₁`. -/
 private theorem mem_conwayAut_iff_mem_range {α : MulAut (DiagonalExtension θ)} :
-    α ∈ conwayAut θ ↔ leechModTwoAutHom θ α ∈ co1ModTwoAutHom.range :=
+    α ∈ conwayAut θ ↔
+      leechModTwoAutHom θ α ∈ (Representation.toMulAut Co1.reductionHom).range :=
   Iff.rfl
 
 /-- An automorphism `α` of `Q_x` is above `Co₁` exactly when some element `g` of `Co₁` induces the
@@ -178,34 +142,47 @@ theorem mem_conwayAut_iff {α : MulAut (DiagonalExtension θ)} :
     α ∈ conwayAut θ ↔ ∃ g : Co1, ∀ x,
       leechModTwoHom θ (α x) = .ofAdd (g • (leechModTwoHom θ x).toAdd) := by
   rw [mem_conwayAut_iff_mem_range, MonoidHom.mem_range]
-  exact exists_congr fun g ↦ eq_comm.trans leechModTwoAutHom_eq_co1ModTwoAutHom_iff
+  exact exists_congr fun g ↦ eq_comm.trans leechModTwoAutHom_eq_toMulAut_reductionHom_iff
 
 variable (θ) in
 /-- **The homomorphism to `Co₁` from the group of the automorphisms of `Q_x` above `Co₁`**,
 sending an automorphism to the element of the first Conway group that induces the same map of the
 Leech lattice modulo two. That element is unique, because `Co₁` acts faithfully. -/
 def conwayAutHom : conwayAut θ →* Co1 :=
-  (MonoidHom.ofInjective co1ModTwoAutHom_injective).symm.toMonoidHom.comp
-    (((leechModTwoAutHom θ).comp (conwayAut θ).subtype).codRestrict co1ModTwoAutHom.range
-      fun α ↦ mem_conwayAut_iff_mem_range.mp α.property)
+  (MonoidHom.ofInjective
+      (Representation.toMulAut_injective Co1.reductionHom_injective)).symm.toMonoidHom.comp
+    ((leechModTwoAutHom θ).subgroupComap (Representation.toMulAut Co1.reductionHom).range)
 
 /-- The element of `Co₁` below an automorphism of `Q_x` acts on the Leech lattice modulo two as
 the automorphism induced by it. -/
-private theorem co1ModTwoAutHom_conwayAutHom (α : conwayAut θ) :
-    co1ModTwoAutHom (conwayAutHom θ α) = leechModTwoAutHom θ α := by
-  simp [conwayAutHom, ← MonoidHom.ofInjective_apply co1ModTwoAutHom_injective]
+private theorem toMulAut_reductionHom_conwayAutHom (α : conwayAut θ) :
+    Representation.toMulAut Co1.reductionHom (conwayAutHom θ α) = leechModTwoAutHom θ α := by
+  -- By definition, `conwayAutHom θ α` is the preimage of the induced automorphism under the
+  -- isomorphism from `Co₁` onto the range of its action.
+  rw [← MonoidHom.ofInjective_apply (Representation.toMulAut_injective Co1.reductionHom_injective)]
+  exact congrArg Subtype.val (MulEquiv.apply_symm_apply _
+    ((leechModTwoAutHom θ).subgroupComap _ α))
+
+/-- **An automorphism of `Q_x` above `Co₁` induces on the Leech lattice modulo two the action of
+the element of `Co₁` below it**, the element `TauCeti.BinaryGolay.conwayAutHom`. -/
+@[simp]
+theorem leechModTwoAutHom_conwayAut_apply (α : conwayAut θ)
+    (v : Multiplicative (QuotSMulTop (2 : ℤ) leechLattice)) :
+    leechModTwoAutHom θ α v = .ofAdd (conwayAutHom θ α • v.toAdd) := by
+  rw [← toMulAut_reductionHom_conwayAutHom, Representation.toMulAut_apply, Co1.smul_modTwo_def]
 
 /-- The element of `Co₁` below an automorphism `α` of `Q_x` is `g` exactly when `g` induces the
 same map of the Leech lattice modulo two as `α`. -/
 theorem conwayAutHom_eq_iff {α : conwayAut θ} {g : Co1} :
     conwayAutHom θ α = g ↔ ∀ x, leechModTwoHom θ ((α : MulAut (DiagonalExtension θ)) x) =
       .ofAdd (g • (leechModTwoHom θ x).toAdd) := by
-  rw [← leechModTwoAutHom_eq_co1ModTwoAutHom_iff, ← co1ModTwoAutHom_conwayAutHom,
-    co1ModTwoAutHom_injective.eq_iff]
+  rw [← leechModTwoAutHom_eq_toMulAut_reductionHom_iff, ← toMulAut_reductionHom_conwayAutHom,
+    (Representation.toMulAut_injective Co1.reductionHom_injective).eq_iff]
 
 /-- **The homomorphism from `Q_x` onto the Leech lattice modulo two is equivariant for the
 automorphisms above `Co₁`**: the image of `α x` is the element `TauCeti.BinaryGolay.conwayAutHom`
 of `Co₁` below `α` applied to the image of `x`. -/
+@[simp]
 theorem leechModTwoHom_conwayAut_apply (α : conwayAut θ) (x : DiagonalExtension θ) :
     leechModTwoHom θ ((α : MulAut (DiagonalExtension θ)) x) =
       .ofAdd (conwayAutHom θ α • (leechModTwoHom θ x).toAdd) :=
@@ -238,7 +215,8 @@ theorem conwayAutHom_eq_one_iff {α : conwayAut θ} :
     conwayAutHom θ α = 1 ↔ ∃ y, MulAut.conj y = (α : MulAut (DiagonalExtension θ)) := by
   -- Both sides say that `α` induces the identity of the Leech lattice modulo two.
   rw [← MonoidHom.mem_range, ← ker_leechModTwoAutHom, MonoidHom.mem_ker,
-    ← co1ModTwoAutHom_conwayAutHom, map_eq_one_iff _ co1ModTwoAutHom_injective]
+    ← toMulAut_reductionHom_conwayAutHom,
+    map_eq_one_iff _ (Representation.toMulAut_injective Co1.reductionHom_injective)]
 
 /-- The inner automorphisms of `Q_x` are above the identity of `Co₁`. -/
 @[simp]
@@ -267,8 +245,7 @@ theorem natCard_conwayAut : Nat.card (conwayAut θ) = 69755919563168164085760000
       ← Nat.card_congr (MulAut.quotientCenterEquivRangeConj (DiagonalExtension θ)).toEquiv,
       Nat.card_congr (centerQuotientEquivLeechModTwo θ).toEquiv,
       Nat.card_congr Multiplicative.toAdd, natCard_quotSMulTop_two_leechLattice]
-  rw [← Subgroup.card_mul_index (conwayAutHom θ).ker, Subgroup.index_ker,
-    MonoidHom.range_eq_top.mpr (conwayAutHom_surjective θ), Subgroup.card_top, hker, card_Co1]
+  rw [← Subgroup.card_ker_mul_card_of_surjective (conwayAutHom_surjective θ), hker, card_Co1]
   norm_num
 
 /-! ### Standard automorphisms -/
@@ -288,13 +265,13 @@ theorem conwayAutHom_toMulAut (p : standardAut θ) :
         BinaryGolay.code).symm p.val.2) : Co1) :=
   conwayAutHom_eq_iff.mpr (leechModTwoHom_smul θ p)
 
-/-! ### Automorphisms with a prescribed value, and stabilizers -/
+/-! ### The values of the automorphisms above an element of `Co₁`, and stabilizers -/
 
-/-- **An automorphism above a given element of `Co₁` with a prescribed value**: if `x` is a
-noncentral element of `Q_x` and the image of `y` in the Leech lattice modulo two is `g` applied
-to the image of `x`, for `g` in `Co₁`, then some automorphism of `Q_x` above `g` sends `x` to `y`.
-Any automorphism above `g` sends `x` to `y` or to the other element with the same image as `y`,
-and the two are conjugate in `Q_x`, because `Q_x` is extraspecial. -/
+/-- **An automorphism above a given element of `Co₁` with either of the two possible values**: if
+`x` is a noncentral element of `Q_x` and the image of `y` in the Leech lattice modulo two is `g`
+applied to the image of `x`, for `g` in `Co₁`, then some automorphism of `Q_x` above `g` sends `x`
+to `y`. Any automorphism above `g` sends `x` to `y` or to the other element with the same image
+as `y`, and the two are conjugate in `Q_x`, because `Q_x` is extraspecial. -/
 theorem exists_conwayAutHom_eq_and_apply_eq {x y : DiagonalExtension θ}
     (hx : x ∉ Subgroup.center (DiagonalExtension θ)) {g : Co1}
     (h : leechModTwoHom θ y = .ofAdd (g • (leechModTwoHom θ x).toAdd)) :
@@ -313,10 +290,11 @@ theorem exists_conwayAutHom_eq_and_apply_eq {x y : DiagonalExtension θ}
   exact ⟨⟨MulAut.conj c, conj_mem_conwayAut θ c⟩ * α,
     by rw [map_mul, conwayAutHom_conj, one_mul], by simpa using hc⟩
 
-/-- **The stabilizer of a noncentral element of `Q_x` among the automorphisms above `Co₁` maps
-onto the stabilizer in `Co₁` of its image** in the Leech lattice modulo two. -/
-theorem map_conwayAutHom_stabilizer {x : DiagonalExtension θ}
-    (hx : x ∉ Subgroup.center (DiagonalExtension θ)) :
+/-- **The stabilizer of an element of `Q_x` among the automorphisms above `Co₁` maps onto the
+stabilizer in `Co₁` of its image** in the Leech lattice modulo two. For a noncentral element this
+holds because an automorphism above a given element of `Co₁` can be composed with a conjugation,
+and a central element is fixed by every automorphism of `Q_x`. -/
+theorem map_conwayAutHom_stabilizer (x : DiagonalExtension θ) :
     (MulAction.stabilizer (conwayAut θ) x).map (conwayAutHom θ) =
       MulAction.stabilizer Co1 (leechModTwoHom θ x).toAdd := by
   ext g
@@ -326,32 +304,28 @@ theorem map_conwayAutHom_stabilizer {x : DiagonalExtension θ}
     have h := leechModTwoHom_conwayAut_apply α x
     rw [hα] at h
     exact Multiplicative.ofAdd.injective (h.symm.trans (ofAdd_toAdd _).symm)
-  · obtain ⟨α, rfl, hα⟩ := exists_conwayAutHom_eq_and_apply_eq hx (y := x) (g := g)
-      (by rw [hg, ofAdd_toAdd])
-    exact ⟨α, hα, rfl⟩
+  · by_cases hx : x ∈ Subgroup.center (DiagonalExtension θ)
+    · -- A central element is the identity or `x_{-1}`, and every automorphism fixes both.
+      obtain ⟨α, rfl⟩ := conwayAutHom_surjective θ g
+      refine ⟨α, ?_, rfl⟩
+      rcases DiagonalExtension.mem_center_iff_eq_one_or.mp hx with rfl | rfl
+      · exact map_one _
+      · exact DiagonalExtension.map_ofLoop_neg_one _
+    · obtain ⟨α, rfl, hα⟩ := exists_conwayAutHom_eq_and_apply_eq hx (y := x) (g := g)
+        (by rw [hg, ofAdd_toAdd])
+      exact ⟨α, hα, rfl⟩
 
 /-- **The automorphisms above the identity of `Co₁` that fix an element `x` of `Q_x` are the
 conjugations by the elements commuting with `x`.** Together with
-`TauCeti.BinaryGolay.map_conwayAutHom_stabilizer` this describes the stabilizer of a noncentral
-`x` as an extension of the stabilizer of its image in `Co₁` by the centralizer of `x` in `Q_x`
-modulo the centre. -/
+`TauCeti.BinaryGolay.map_conwayAutHom_stabilizer` this describes the stabilizer of `x` as an
+extension of the stabilizer of its image in `Co₁` by the centralizer of `x` in `Q_x` modulo the
+centre. -/
 theorem ker_conwayAutHom_inf_stabilizer (x : DiagonalExtension θ) :
     (conwayAutHom θ).ker ⊓ MulAction.stabilizer (conwayAut θ) x =
       ((Subgroup.centralizer {x}).map MulAut.conj).subgroupOf (conwayAut θ) := by
-  ext α
-  simp only [Subgroup.mem_inf, MonoidHom.mem_ker, conwayAutHom_eq_one_iff,
-    MulAction.mem_stabilizer_iff, Subgroup.smul_def, MulAut.smul_def, Subgroup.mem_subgroupOf,
-    Subgroup.mem_map]
-  have hfix (c : DiagonalExtension θ) :
-      MulAut.conj c x = x ↔ c ∈ Subgroup.centralizer {x} := by
-    rw [Subgroup.mem_centralizer_singleton_iff, commute_iff_eq, MulAut.conj_apply,
-      mul_inv_eq_iff_eq_mul]
-  refine ⟨?_, ?_⟩
-  · rintro ⟨⟨c, hc⟩, hα⟩
-    rw [← hc, hfix] at hα
-    exact ⟨c, hα, hc⟩
-  · rintro ⟨c, hcx, hc⟩
-    exact ⟨⟨c, hc⟩, by rwa [← hc, hfix]⟩
+  rw [ker_conwayAutHom, ← MulAction.stabilizer_comap_conj_eq_centralizer_singleton,
+    Subgroup.map_comap_eq, ← MulAction.stabilizer_subgroupOf]
+  simp only [Subgroup.subgroupOf, Subgroup.comap_inf]
 
 /-! ### The action on the short elements -/
 
