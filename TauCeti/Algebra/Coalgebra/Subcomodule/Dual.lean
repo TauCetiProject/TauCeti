@@ -246,8 +246,7 @@ theorem isSimpleOrder_dual_iff_of_starCoalgebra [StarRing k] [StarRing H]
 
 /-- Over a field, when the antipode is injective, the contravariant dual of a finite-dimensional
 comodule `M` with respect to an injective coalgebra endomorphism `θ` is simple if and only if `M`
-is simple: the contravariant dual is the dual comodule corestricted along `θ`, and corestriction
-along an injective coalgebra morphism over a field does not change the subcomodules.
+is simple.
 
 For a coalgebra endomorphism that is not injective the statement fails: corestricting along
 `a ↦ ε(a) 1` gives the trivial coaction, for which every subspace is a subcomodule. -/
@@ -257,6 +256,8 @@ theorem isSimpleOrder_contravariantDual_iff
     (letI : Comodule k H (Module.Dual k M) := Comodule.contravariantDual M θ
      IsSimpleOrder (Subcomodule k H (Module.Dual k M))) ↔
       IsSimpleOrder (Subcomodule k H M) := by
+  -- The contravariant dual is the dual comodule corestricted along `θ`, and corestriction along
+  -- an injective coalgebra morphism over a field does not change the subcomodules.
   obtain ⟨r, hr⟩ := θ.toLinearMap.exists_leftInverse_of_injective (LinearMap.ker_eq_bot.mpr hθ)
   rw [Comodule.contravariantDual_def]
   exact (corestrictOrderIsoOfSplit (V := Module.Dual k M) θ r hr).isSimpleOrder_iff.symm.trans

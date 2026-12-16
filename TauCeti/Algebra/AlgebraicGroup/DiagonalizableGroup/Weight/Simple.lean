@@ -79,15 +79,14 @@ proportional.** Let `L` be a simple comodule over a field `k` with a nonzero vec
 and let `L'` be a comodule whose `x`-weight space is a line. Then every comodule morphism
 `L → L'` is a multiple of any nonzero one. The field need not be algebraically closed.
 
-Both morphisms map a nonzero vector of weight `x` of `L` into the line of vectors of weight `x` of
-`L'`, and a morphism out of a simple comodule is determined by its value at one nonzero vector.
-
 Flatness of `C` is a hypothesis only because `C` is assumed to be an additive monoid: instance
 search finds it when `C` is an additive group, as every coordinate ring is. -/
 theorem exists_eq_smul_of_finrank_weightSpace_eq_one [IsSimpleOrder (Subcomodule k C L)]
     (hL : weightSpace L π x ≠ ⊥) (hx : Module.finrank k (weightSpace L' π x) = 1)
     {f : Comodule.Hom k C L L'} (hf : f ≠ 0) (g : Comodule.Hom k C L L') :
     ∃ c : k, g = c • f := by
+  -- Both morphisms map a nonzero vector `v` of weight `x` into the line of vectors of weight `x`
+  -- of `L'`, and a morphism out of a simple comodule is determined by its value at `v`.
   obtain ⟨v, hv, hv₀⟩ := (Submodule.ne_bot_iff _).mp hL
   have hfv : (⟨f v, map_mem_weightSpace π f hv⟩ : weightSpace L' π x) ≠ 0 := fun h ↦
     hf (Comodule.Hom.eq_of_apply_eq hv₀ (by simpa using congrArg Subtype.val h))

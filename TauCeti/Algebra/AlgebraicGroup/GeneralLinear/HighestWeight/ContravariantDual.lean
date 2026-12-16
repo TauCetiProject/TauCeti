@@ -88,8 +88,8 @@ variable (L : Type*) [AddCommGroup L] [Module k L] [Comodule k (coordinateHopfAl
   [FiniteDimensional k L] [IsSimpleOrder (Subcomodule k (coordinateHopfAlgebra k n) L)]
 
 /-- **The contravariant dual of a simple representation of `GLₙ` has the same highest weight.**
-The contravariant dual has the same weights for the diagonal torus, and the highest weight of a
-simple representation is determined by its weights. -/
+For a simple representation `L` of `GLₙ` over a field, the highest weight of the contravariant
+dual of `L`, which is again simple, is the highest weight of `L`. -/
 theorem highestWeight_contravariantDual :
     (letI : Comodule k (coordinateHopfAlgebra k n) (Module.Dual k L) := contravariantDual L
      haveI : IsSimpleOrder (Subcomodule k (coordinateHopfAlgebra k n) (Module.Dual k L)) :=
@@ -98,6 +98,8 @@ theorem highestWeight_contravariantDual :
   let _ : Comodule k (coordinateHopfAlgebra k n) (Module.Dual k L) := contravariantDual L
   have : IsSimpleOrder (Subcomodule k (coordinateHopfAlgebra k n) (Module.Dual k L)) :=
     (isSimpleOrder_contravariantDual_iff k n L).mpr ‹_›
+  -- The contravariant dual has the same weights for the diagonal torus, and the highest weight
+  -- of a simple representation is determined by its weights.
   refine highestWeight_eq_of_forall_weightSpace_diagonalTorus_eq_bot_iff fun x ↦ ?_
   rw [← Submodule.finrank_eq_zero, ← Submodule.finrank_eq_zero,
     finrank_weightSpace_diagonalTorus_contravariantDual]

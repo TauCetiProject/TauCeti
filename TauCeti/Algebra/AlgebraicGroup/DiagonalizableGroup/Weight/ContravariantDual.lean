@@ -227,7 +227,7 @@ theorem finrank_weightSpace_contravariantDual (π : H →ₗc[k] MonoidAlgebra k
 /-- **A nonzero functional of weight `x` does not vanish on a one-dimensional `x`-weight space.**
 Over a field, if `π ∘ θ ∘ S = π` and the `x`-weight space of a finite-dimensional comodule `M` is
 the line through `u`, a nonzero functional of weight `x` in the contravariant dual of `M` does
-not vanish at `u`: restriction to the `x`-weight space of `M` is injective on such functionals. -/
+not vanish at `u`. -/
 theorem apply_ne_zero_of_mem_weightSpace_contravariantDual (π : H →ₗc[k] MonoidAlgebra k X)
     (θ : H →ₗc[k] H) (hθ : ∀ a, π (θ (HopfAlgebra.antipode k a)) = π a) {x : X}
     (hx : Module.finrank k (weightSpace M π x) = 1) {φ : Module.Dual k M}
@@ -238,6 +238,7 @@ theorem apply_ne_zero_of_mem_weightSpace_contravariantDual (π : H →ₗc[k] Mo
   intro h
   have hspan := (finrank_eq_one_iff_of_ne_zero' (⟨u, hu⟩ : weightSpace M π x)
     fun h ↦ hu₀ (congrArg Subtype.val h)).mp hx
+  -- Restriction to the `x`-weight space of `M` is injective on functionals of weight `x`.
   refine hφ₀ (congrArg Subtype.val ((weightSpaceContravariantDualEquiv π θ hθ x).injective
     (a₁ := ⟨φ, hφ⟩) (a₂ := 0) (LinearMap.ext fun w ↦ ?_)))
   obtain ⟨c, rfl⟩ := hspan w
@@ -298,13 +299,7 @@ theorem exists_hom_contravariantDual_eq_smul_of_finrank_weightSpace_eq_one
 /-- **Contravariant forms on a simple comodule with a one-dimensional weight space are
 symmetric.** Let `L` be a simple comodule over a field whose `x`-weight space is a line, and
 suppose that `π ∘ θ ∘ S = π` and that `θ ∘ S` is an involution. Then every morphism `φ` from `L`
-to its contravariant dual satisfies `φ v w = φ w v`.
-
-In the group setting, a form `(v, w) ↦ φ v w` with `(g v, w) = (v, τ(g) w)` for an involutive
-anti-automorphism `τ` fixing a torus pointwise is symmetric as soon as some weight of the torus
-has multiplicity one: the transposed form is again contravariant, hence a multiple `c • φ` of
-`φ`, and `c = 1` because `φ` does not vanish at `(u, u)` for a vector `u` spanning the
-`x`-weight space. -/
+to its contravariant dual satisfies `φ v w = φ w v`. -/
 theorem isSymm_hom_contravariantDual_of_finrank_weightSpace_eq_one
     (hπ : ∀ a, π (θ (HopfAlgebra.antipode k a)) = π a)
     (hθ : ∀ a, θ (HopfAlgebra.antipode k (θ (HopfAlgebra.antipode k a))) = a) {x : X}
@@ -320,7 +315,8 @@ theorem isSymm_hom_contravariantDual_of_finrank_weightSpace_eq_one
   · simp [hφ]
   obtain ⟨u, hu, hu₀⟩ := (Submodule.ne_bot_iff _).mp fun h ↦
     zero_ne_one ((Submodule.finrank_eq_zero.mpr h).symm.trans hx)
-  -- The transposed form is a multiple of `φ`; compare the two at `(u, u)`.
+  -- The transposed form is again contravariant, hence a multiple `c • φ` of `φ`, and `c = 1`
+  -- because `φ` does not vanish at `(u, u)` for the vector `u` spanning the `x`-weight space.
   obtain ⟨c, hc⟩ := exists_hom_contravariantDual_eq_smul_of_finrank_weightSpace_eq_one π θ hπ hx
     hφ (φ.contravariantDualFlip hθ)
   have hφu : φ u u ≠ 0 :=

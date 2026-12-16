@@ -190,12 +190,12 @@ theorem weightSpace_highestWeight_ne_bot :
 
 /-- **The highest weight of a simple representation of `GLₙ` is determined by its weights.** Two
 simple representations of `GLₙ` over a field with the same weights for the diagonal torus have the
-same highest weight: each highest weight is a weight of the other representation, so the two
-dominate each other. -/
+same highest weight. -/
 theorem highestWeight_eq_of_forall_weightSpace_diagonalTorus_eq_bot_iff
     (h : ∀ x, weightSpace L (diagonalTorusCoordinateMap (R := k) (N := n)).hom.toCoalgHom x = ⊥ ↔
       weightSpace L' (diagonalTorusCoordinateMap (R := k) (N := n)).hom.toCoalgHom x = ⊥) :
     highestWeight k n L = highestWeight k n L' := by
+  -- Each highest weight is a weight of the other representation, so the two dominate each other.
   have h₁ := dominates_highestWeight (L := L')
     ((h _).not.mp (weightSpace_highestWeight_ne_bot k n L))
   have h₂ := dominates_highestWeight (L := L)
