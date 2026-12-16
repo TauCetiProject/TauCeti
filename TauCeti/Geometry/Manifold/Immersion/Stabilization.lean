@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 public import Mathlib.Geometry.Manifold.Algebra.LieGroup
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 public import Mathlib.Probability.Distributions.Fernique
+import TauCeti.Analysis.Normed.Operator.Rotation
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
@@ -37,8 +38,6 @@ boundary, `h` is the collar coordinate, which the track holds fixed.
 
 ## Main results
 
-* `ContinuousLinearMap.rotation_neg_apply_rotation_apply`: the rotation by `-θ` undoes the
-  rotation by `θ`.
 * `TauCeti.stabilizationTrack_zero`, `TauCeti.stabilizationTrack_pi_div_two`: the endpoints.
 * `TauCeti.stabilizationTrack_of_eq`: the track is constant where `e₀` and `e₁` agree.
 * `Function.Injective.stabilizationTrack_prodMk`: injectivity at every time.
@@ -60,14 +59,6 @@ namespace TauCeti
 section Linear
 
 variable {V W : Type*} [SeminormedAddCommGroup V] [NormedSpace ℝ V]
-
-/-- The rotation by `-θ` undoes the rotation by `θ`. -/
-@[simp]
-theorem _root_.ContinuousLinearMap.rotation_neg_apply_rotation_apply (θ : ℝ) (p : V × V) :
-    ContinuousLinearMap.rotation (-θ) (ContinuousLinearMap.rotation θ p) = p := by
-  ext <;> simp only [ContinuousLinearMap.rotation_apply, cos_neg, sin_neg]
-  · linear_combination (norm := module) (cos_sq_add_sin_sq θ) • p.1
-  · linear_combination (norm := module) (cos_sq_add_sin_sq θ) • p.2
 
 /-! ### The linear map -/
 
