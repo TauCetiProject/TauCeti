@@ -104,8 +104,11 @@ theorem _root_.StarConvex.newtonMap_bounds_of_affineCovariant
       ‖B (f y) - M (y - newtonMap f x)‖ ≤ L / 2 * ‖y - x‖ ^ 2 := by
     have h := hD.norm_apply_sub_sub_le_of_affineCovariant B hf hbound hy
       (B.continuous.continuousAt.comp_continuousWithinAt hc)
-    simpa only [M, comp_apply, ← sub_newtonDir, sub_sub_eq_add_sub, add_sub_right_comm,
-      map_add, hdir, ← sub_sub, sub_right_comm, map_sub] using h
+    have hrem : B (f y - f x - f' x (y - x)) = B (f y) - M (y - newtonMap f x) := by
+      rw [← sub_newtonDir]
+      simp only [M, comp_apply, map_sub, hdir]
+      abel
+    rwa [← hrem]
   refine ⟨?_, fun hn hc ↦ ?_, fun z hz hc hzero ↦ (hl _).trans ?_⟩
   · rw [norm_sub_rev (newtonMap f x), ← sub_newtonDir, sub_sub_cancel]
     simpa only [M, B, comp_apply, hdir, ContinuousLinearEquiv.coe_coe] using hl (newtonDir f x)
