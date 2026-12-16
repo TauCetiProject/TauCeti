@@ -85,7 +85,8 @@ private theorem divisibility_antiInvariant_sub (c : k3Lattice)
 /-- The difference of two orthogonal roots exchanged by the Enriques involution is the
 image of a primitive vector of square `-4` and divisibility `2` in the anti-invariant
 lattice. -/
-theorem exists_antiInvariant_nodalVector_of_orthogonal_root (c : k3Lattice)
+theorem exists_k3EnriquesAntiInvariantMap_eq_sub_involution_and_isPrimitive_of_form_eq_zero
+    (c : k3Lattice)
     (hc : k3Lattice.norm c = -2)
     (horth : k3Lattice.form c (k3EnriquesInvolution c) = 0) :
     ∃ t : hyperbolicPlane.orthogonalSum ((2 : ℤ) • enriquesNumericalLattice),

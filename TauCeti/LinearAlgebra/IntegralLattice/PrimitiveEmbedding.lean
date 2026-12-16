@@ -66,8 +66,7 @@ variable {f : V →ₗ[ℚ] W} {g : W →ₗ[ℚ] X}
 
 /-- A primitive embedding restricts to a linear map between the integral carriers. -/
 def carrierMap (hf : IsPrimitiveEmbedding L M f) : L →ₗ[ℤ] M :=
-  ((f.restrictScalars ℤ).comp L.carrier.subtype).codRestrict M.carrier
-    (fun x ↦ hf.map_carrier ⟨x, x.property, rfl⟩)
+  (f.restrictScalars ℤ).restrict (fun x hx ↦ hf.map_carrier ⟨x, hx, rfl⟩)
 
 /-- The carrier map is the restriction of the ambient linear map. -/
 @[simp]
@@ -127,8 +126,7 @@ theorem carrierMap_id (L : IntegralLattice V) : (id L).carrierMap = LinearMap.id
 For simplification, supply both embedding proofs explicitly to this lemma. -/
 theorem carrierMap_comp (hg : IsPrimitiveEmbedding M N g) (hf : IsPrimitiveEmbedding L M f) :
     (hg.comp hf).carrierMap = hg.carrierMap.comp hf.carrierMap := by
-  ext x
-  simp
+  rfl
 /-- A primitive embedding has torsion-free integral cokernel. The submodule in the quotient
 is its image viewed inside the target carrier. -/
 theorem isTorsionFree_quotient (hf : IsPrimitiveEmbedding L M f) :
