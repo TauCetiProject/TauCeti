@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.HalfAlgebra.Serre.Grading
-public import TauCeti.QuantumGroups.HalfAlgebra.Serre.IntegralForm
+public import TauCeti.QuantumGroups.HalfAlgebra.Serre.Integral.Form
 public import TauCeti.QuantumGroups.HalfAlgebra.Serre.Localized
 
 import TauCeti.Algebra.DirectSum.Internal
