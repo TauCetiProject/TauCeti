@@ -39,12 +39,10 @@ spanned by a family of `r` elements. -/
 theorem exists_fin_span_range_eq_top_of_span_sup_eq_top {κ : Type*} [Finite κ]
     {N : Submodule R M} {y : κ → M} (hy : span R (Set.range y) ⊔ N = ⊤) {r : ℕ}
     (hr : Nat.card κ ≤ r) : ∃ x : Fin r → M ⧸ N, span R (Set.range x) = ⊤ := by
-  have hfin := Set.finite_range y
-  have hcard := Set.ncard_image_le (f := y) (s := Set.univ)
-  rw [Set.image_univ, Set.ncard_univ] at hcard
-  rw [sup_comm, ← span_image_mkQ_eq_top_iff] at hy
-  rw [← hy, ← FG.spanFinrank_le_iff_exists_fin_generating_family (fg_span (hfin.image _))]
-  exact (spanFinrank_span_le_ncard_of_finite (hfin.image _)).trans
-    (((Set.ncard_image_le hfin).trans hcard).trans hr)
+  rw [sup_comm, ← span_image_mkQ_eq_top_iff, ← Set.range_comp] at hy
+  rw [← hy, ← FG.spanFinrank_le_iff_exists_fin_generating_family
+    (fg_span (Set.finite_range (N.mkQ ∘ y)))]
+  exact (spanFinrank_span_le_ncard_of_finite (Set.finite_range _)).trans
+    ((Finite.card_range_le (N.mkQ ∘ y)).trans hr)
 
 end Submodule

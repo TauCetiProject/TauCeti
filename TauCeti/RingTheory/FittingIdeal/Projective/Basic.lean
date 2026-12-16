@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.LocalProperties.Projective
-public import Mathlib.RingTheory.Localization.BaseChange
 public import TauCeti.RingTheory.FittingIdeal.BaseChange
 public import TauCeti.RingTheory.FittingIdeal.LocalRing
 public import TauCeti.RingTheory.FittingIdeal.Matrix
@@ -107,7 +106,7 @@ theorem projective_iff_forall_isIdempotentElem_fittingIdeal [Module.FinitePresen
     refine Ideal.eq_of_localization_maximal fun P _ ↦ ?_
     have : Module.Free (Localization.AtPrime P) (LocalizedModule P.primeCompl M) :=
       Module.free_of_flat_of_isLocalRing
-    rw [Ideal.map_mul, ← fittingIdeal_localizedModule]
+    rw [Ideal.map_mul, ← Submonoid.fittingIdeal_localizedModule]
     rcases fittingIdeal_eq_bot_or_eq_top_of_free
       (R := Localization.AtPrime P) (M := LocalizedModule P.primeCompl M) k with h | h <;>
       simp [h]
@@ -118,7 +117,7 @@ theorem projective_iff_forall_isIdempotentElem_fittingIdeal [Module.FinitePresen
     have hfg (k : ℕ) : (fittingIdeal Rₚ Mₚ k).FG := fittingIdeal_fg k
     have : Module.Free Rₚ Mₚ := free_of_forall_fittingIdeal_eq_bot_or_eq_top fun k ↦ by
       refine or_iff_not_imp_right.2 (Ideal.eq_bot_of_isIdempotentElem_of_ne_top (hfg k) ?_)
-      rw [IsIdempotentElem, fittingIdeal_localizedModule, ← Ideal.map_mul, (h k).eq]
+      rw [IsIdempotentElem, Submonoid.fittingIdeal_localizedModule, ← Ideal.map_mul, (h k).eq]
     infer_instance
 
 end TauCeti

@@ -49,7 +49,7 @@ They are also carried to each other by an isomorphism of `R`-algebras.
 * `TauCeti.fittingIdeal_baseChange`: `Fitt_k(S ⊗[R] M) = Fitt_k(M) S`.
 * `IsBaseChange.fittingIdeal_eq_map`: the same for any base change of `M`, in particular for a
   localization of `M`.
-* `TauCeti.fittingIdeal_localizedModule`: `Fitt_k(S⁻¹M) = S⁻¹ Fitt_k(M)`.
+* `Submonoid.fittingIdeal_localizedModule`: `Fitt_k(S⁻¹M) = S⁻¹ Fitt_k(M)`.
 * `TauCeti.fittingIdeal_map_eq_bot_iff_lt_finrank`: `Fitt_k(M) K = 0` for a field `K` exactly
   when `k < dim_K K ⊗[R] M`.
 * `TauCeti.fittingIdeal_le_iff_lt_finrank`: `Fitt_k(M) ⊆ p` exactly when
@@ -235,11 +235,11 @@ theorem fittingIdeal_eq_map (hg : IsBaseChange S g) (k : ℕ) :
 
 end IsBaseChange
 
-namespace TauCeti
+namespace Submonoid
 
-variable {R F M : Type*} [CommRing R] [AddCommGroup F] [Module R F] [AddCommGroup M]
-  [Module R M] [Module.Finite R M]
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] [Module.Finite R M]
 
+open TauCeti in
 /-- **Fitting ideals commute with localization**: `Fitt_k(S⁻¹M) = S⁻¹ Fitt_k(M)` for a
 submonoid `S` of `R`. -/
 theorem fittingIdeal_localizedModule (S : Submonoid R) (k : ℕ) :
@@ -247,6 +247,13 @@ theorem fittingIdeal_localizedModule (S : Submonoid R) (k : ℕ) :
       (fittingIdeal R M k).map (algebraMap R (Localization S)) :=
   (IsLocalizedModule.isBaseChange S (Localization S)
     (LocalizedModule.mkLinearMap S M)).fittingIdeal_eq_map k
+
+end Submonoid
+
+namespace TauCeti
+
+variable {R F M : Type*} [CommRing R] [AddCommGroup F] [Module R F] [AddCommGroup M]
+  [Module R M] [Module.Finite R M]
 
 /-- The extension of `Fitt_k(M)` to a field `K` vanishes exactly when the fibre `K ⊗[R] M` has
 dimension greater than `k`. -/
