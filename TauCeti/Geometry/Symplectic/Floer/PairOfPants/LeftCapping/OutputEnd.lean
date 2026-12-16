@@ -111,39 +111,35 @@ open StripSobolev
 `φ'_∞` of the pair of pants, moved by `(c, 0)`, as a conformal band chart of the capped surface
 `ℂ ∖ {1}`. Its center is the point `(c, 0)`. -/
 def cappedOutputBandChart (c : ℝ) : ConformalBandChart cappedDomain :=
-  { (positiveEndBandChart inf).translate (c, 0) with
-    ae_mem := ae_mem_thricePuncturedSphereReal.mono fun _ hz ↦
-      thricePuncturedSphereReal_subset_cappedDomain hz }
+  ((positiveEndBandChart inf).translate (c, 0)).ofAEMem
+    (ae_mem_thricePuncturedSphereReal.mono fun _ hz ↦
+      thricePuncturedSphereReal_subset_cappedDomain hz)
 
 variable {c : ℝ}
-
-/-! The structure update of `cappedOutputBandChart` keeps every field but `ae_mem` of the
-translated chart, so unfolding it reduces each field to that of the translated chart. -/
 
 @[simp]
 theorem cappedOutputBandChart_chart (c : ℝ) :
     (cappedOutputBandChart c).chart = fun ζ ↦ positiveEndChart inf ζ + (c, 0) := by
   ext1 ζ
-  dsimp only [cappedOutputBandChart]
-  rw [ConformalBandChart.translate_chart, positiveEndBandChart_chart]
+  rw [cappedOutputBandChart, ConformalBandChart.ofAEMem_chart, ConformalBandChart.translate_chart,
+    positiveEndBandChart_chart]
 
 @[simp]
 theorem cappedOutputBandChart_scale (c : ℝ) :
     (cappedOutputBandChart c).scale = positiveEndChartScale inf := by
-  dsimp only [cappedOutputBandChart]
-  rw [ConformalBandChart.translate_scale, positiveEndBandChart_scale]
+  rw [cappedOutputBandChart, ConformalBandChart.ofAEMem_scale, ConformalBandChart.translate_scale,
+    positiveEndBandChart_scale]
 
 @[simp]
 theorem cappedOutputBandChart_bandCoord (c : ℝ) (z : ℝ × ℝ) :
     (cappedOutputBandChart c).bandCoord z = endBandCoord inf (z - (c, 0)) := by
-  dsimp only [cappedOutputBandChart]
-  rw [ConformalBandChart.translate_bandCoord, positiveEndBandChart_bandCoord]
+  rw [cappedOutputBandChart, ConformalBandChart.ofAEMem_bandCoord,
+    ConformalBandChart.translate_bandCoord, positiveEndBandChart_bandCoord]
 
 @[simp]
 theorem cappedOutputBandChart_center (c : ℝ) : (cappedOutputBandChart c).center = (c, 0) := by
-  dsimp only [cappedOutputBandChart]
-  rw [ConformalBandChart.translate_center, positiveEndBandChart_center, endCenter_inf, map_zero,
-    zero_add]
+  rw [cappedOutputBandChart, ConformalBandChart.ofAEMem_center, ConformalBandChart.translate_center,
+    positiveEndBandChart_center, endCenter_inf, map_zero, zero_add]
 
 /-- The band coordinates of the recentred output end read `C²` sections of the cylinder of period
 one in the angular coordinate as maps that are `C²` away from the center `(c, 0)`. -/

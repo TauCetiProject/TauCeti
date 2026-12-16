@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Sobolev.Conformal.BandChart.Domain
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Sobolev
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Transfer
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.BandChart
@@ -80,27 +81,26 @@ namespace Floer
 of the pair of pants, as a conformal band chart of the capped surface `ℂ ∖ {1}`. Its center is
 the puncture `1`. -/
 def cappedBandChart : ConformalBandChart cappedDomain :=
-  { positiveEndBandChart one with
-    ae_mem := ae_mem_thricePuncturedSphereReal.mono fun _ hz ↦
-      thricePuncturedSphereReal_subset_cappedDomain hz }
+  (positiveEndBandChart one).ofAEMem
+    (ae_mem_thricePuncturedSphereReal.mono fun _ hz ↦
+      thricePuncturedSphereReal_subset_cappedDomain hz)
 
 @[simp]
-theorem cappedBandChart_chart : cappedBandChart.chart = positiveEndChart one :=
-  positiveEndBandChart_chart one
+theorem cappedBandChart_chart : cappedBandChart.chart = positiveEndChart one := by
+  rw [cappedBandChart, ConformalBandChart.ofAEMem_chart, positiveEndBandChart_chart]
 
 @[simp]
-theorem cappedBandChart_scale : cappedBandChart.scale = positiveEndChartScale one :=
-  positiveEndBandChart_scale one
+theorem cappedBandChart_scale : cappedBandChart.scale = positiveEndChartScale one := by
+  rw [cappedBandChart, ConformalBandChart.ofAEMem_scale, positiveEndBandChart_scale]
 
 @[simp]
-theorem cappedBandChart_bandCoord : cappedBandChart.bandCoord = endBandCoord one :=
-  positiveEndBandChart_bandCoord one
+theorem cappedBandChart_bandCoord : cappedBandChart.bandCoord = endBandCoord one := by
+  rw [cappedBandChart, ConformalBandChart.ofAEMem_bandCoord, positiveEndBandChart_bandCoord]
 
 @[simp]
 theorem cappedBandChart_center : cappedBandChart.center = Complex.equivRealProdCLM 1 := by
-  -- The center is inherited from `positiveEndBandChart one` through the structure update.
-  rw [show cappedBandChart.center = (positiveEndBandChart one).center from rfl,
-    positiveEndBandChart_center, endCenter_one]
+  rw [cappedBandChart, ConformalBandChart.ofAEMem_center, positiveEndBandChart_center,
+    endCenter_one]
 
 /-- A point of the plane is not the center of the band chart of the capped surface exactly when
 it lies in the capped surface. -/
@@ -115,8 +115,9 @@ center `1` of the end, so this is
 `TauCeti.Floer.exists_forall_le_abs_positiveEndBandChart_chart_notMem`. -/
 theorem exists_forall_le_abs_cappedBandChart_chart_notMem {K : Set (ℝ × ℝ)}
     (hKU : K ⊆ cappedDomain) (hK : IsCompact K) :
-    ∃ N, ∀ ζ : ℝ × ℝ, N ≤ |ζ.1| → cappedBandChart.chart ζ ∉ K :=
-  exists_forall_le_abs_positiveEndBandChart_chart_notMem one
+    ∃ N, ∀ ζ : ℝ × ℝ, N ≤ |ζ.1| → cappedBandChart.chart ζ ∉ K := by
+  rw [cappedBandChart, ConformalBandChart.ofAEMem_chart]
+  exact exists_forall_le_abs_positiveEndBandChart_chart_notMem one
     (fun _ hz ↦ by rw [endCenter_one]; exact mem_cappedDomain.1 (hKU hz)) hK
 
 /-- Read along the chart of the capped surface, the cylindrical weight `ρ` satisfies
@@ -342,14 +343,17 @@ private theorem isFredholm_iff_and_index_eq_cappedCylindricalWeight :
   have hKt' (ζ : ℝ × ℝ) := hKt _ (cappedBandChart_chart_mem ζ)
   have hu' (ζ : ℝ × ℝ) := hu _ (cappedBandChart_chart_mem ζ)
   have hF' (ζ : ℝ × ℝ) := hF _ (cappedBandChart_chart_mem ζ)
+  have hφ : ContDiff ℝ 2 cappedBandChart.chart := by
+    rw [cappedBandChart_chart]
+    exact contDiff_positiveEndChart one _
   rw [← cappedBandChart_chart]
   exact ⟨ω.isFredholm_floerConformalSobolevOperator_iff_of_conformalBandChart cappedBandChart hψ hU
       memLp_transferCoeff_cappedBandChart measurable_cappedCylindricalWeight
-      (contDiff_positiveEndBandChart_chart one) hend two_pi_pos
+      hφ hend two_pi_pos
       two_pi_le_cappedBandChart_scale_mul_sqrt hM hJm hJB' hKs' hKt' hu' hF',
     ω.index_floerConformalSobolevOperator_eq_of_conformalBandChart cappedBandChart hψ hU
       memLp_transferCoeff_cappedBandChart measurable_cappedCylindricalWeight
-      (contDiff_positiveEndBandChart_chart one) hend two_pi_pos
+      hφ hend two_pi_pos
       two_pi_le_cappedBandChart_scale_mul_sqrt hM hJm hJB' hKs' hKt' hu' hF'⟩
 
 include hM hJ hJB hKs hKt hu hF in
