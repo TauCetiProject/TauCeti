@@ -201,7 +201,8 @@ theorem apply_inr_eq_coord_of_toMatrix_eq_J {ι : Type*} [Fintype ι] [Decidable
     B (b (.inr i)) = b.coord (.inl i) := by
   apply b.ext
   rintro (j | j) <;>
-    simp [← toMatrix_apply, hb, Matrix.J, Matrix.one_apply, Finsupp.single_apply, eq_comm]
+    simp [← toMatrix_apply, hb, Matrix.J, Matrix.one_apply]
+  grind only [= Finsupp.single_apply]
 
 /-- Pairing a vector in the first half of a symplectic basis against an arbitrary
 vector extracts the negative of the corresponding coordinate in the second half. -/
@@ -210,7 +211,8 @@ theorem apply_inl_eq_neg_coord_of_toMatrix_eq_J {ι : Type*} [Fintype ι] [Decid
     B (b (.inl i)) = -b.coord (.inr i) := by
   apply b.ext
   rintro (j | j) <;>
-    simp [← toMatrix_apply, hb, Matrix.J, Matrix.one_apply, Finsupp.single_apply, eq_comm]
+    simp [← toMatrix_apply, hb, Matrix.J, Matrix.one_apply]
+  grind only [= Finsupp.single_apply]
 
 /-- The first half of a symplectic basis is isotropic. Its pairings with the second
 half vanish off the diagonal and are units on the diagonal. -/
