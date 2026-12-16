@@ -75,9 +75,8 @@ noncompact and the transpose of a differential operator is a differential operat
 ## The argument
 
 The coefficients of the transpose come from scalar formal transposes and the fundamental lemma of
-the calculus of variations; local frames enter only through the dual frames of
-`IsCompact.exists_sum_pairing_smul_eq`. For smooth sections `s` of `E` and `t` of `F'`, the scalar
-operator `g ↦ βF (P (g s)) t` on the complex-valued smooth functions is a complex differential
+the calculus of variations. For smooth sections `s` of `E` and `t` of `F'`, the scalar operator
+`g ↦ βF (P (g s)) t` on the complex-valued smooth functions is a complex differential
 operator of order at most `m`, so there is a smooth function `T t s` with
 
 `∫ βF (P (g s)) t dμ = ∫ g · T t s dμ`
@@ -85,8 +84,10 @@ operator of order at most `m`, so there is a smooth function `T t s` with
 for every compactly supported `g`
 (`LinearMap.exists_forall_integral_apply_eq_integral_mul_of_hasSmoothPositiveDensity`). By the
 fundamental lemma (`TauCeti.eq_of_forall_integral_contMDiffMap_mul_eq`), `T t s` is linear over the
-smooth functions in `s`, so its value at `x` depends only on `s x`: it is a smooth field of
-functionals on `E`, which the perfect pairing `βE` represents by a smooth section `Q t` of `E'`,
+smooth functions in `s`. View `T t s` as a section of the trivial complex line.
+Then `TauCeti.apply_eq_apply_of_map_smul` shows that its value at `x` depends only on `s x`.
+Factoring through evaluation at `x` gives a linear functional on `E x`. The perfect pairing
+`βE` represents this field of functionals by a smooth section `Q t` of `E'` with
 `βE (s x) (Q t x) = T t s x`. When either section has compact support, take `g` compactly
 supported and equal to one near the intersection of the two supports. Locality of `P` and the
 support bound for `Q` then give the transpose identity. The fundamental lemma for pairings
@@ -592,18 +593,6 @@ private theorem transposeCoeff_apply_eq_zero_of_notMem_tsupport {t : Cₛ^∞⟮
   simpa only [pairingCoeff_apply] using
     integral_pairingCoeff_eq (βF := βF) (hβF := hβF) hμ hP t s hg
 
-/-- `T t s` vanishes at every point near which `s` vanishes. -/
-private theorem transposeCoeff_apply_eq_zero_of_eventuallyEq (t : Cₛ^∞⟮𝓘(ℝ, EM); W', F'⟯)
-    {s : Cₛ^∞⟮𝓘(ℝ, EM); V, E⟯} {x : M} (hs : ∀ᶠ y in 𝓝 x, s y = 0) :
-    transposeCoeff (βF := βF) (hβF := hβF) hμ hP t s x = 0 := by
-  -- View scalar functions as sections of the trivial complex line to apply locality.
-  let embed := (LinearMap.toSpanSingleton C^∞⟮𝓘(ℝ, EM), M; 𝓘(ℝ, ℂ), ℂ⟯ _
-    (ContMDiffSection.trivialConst 𝓘(ℝ, EM) M ∞ (1 : ℂ))).restrictScalars ℂ
-  have h := apply_eq_zero_of_map_smul
-    (P := embed ∘ₗ transposeCoeff (βF := βF) (hβF := hβF) hμ hP t)
-    (fun f r ↦ by simp [embed, transposeCoeff_smul_function, mul_smul]) hs
-  simpa [embed, ContMDiffSection.smul_apply_of_normedAlgebra, smul_eq_mul] using h
-
 section Linearity
 
 variable [∀ x, Module ℝ (F' x)] [VectorBundle ℝ W' F']
@@ -630,7 +619,36 @@ end Linearity
 /-! #### Representing the transposed coefficients by sections -/
 
 variable [FiniteDimensional ℂ V] [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, EM)]
-  {V' : Type*} [NormedAddCommGroup V'] [NormedSpace ℂ V'] [FiniteDimensional ℂ V']
+
+/-- Linearity over smooth functions makes `T t s x` a linear functional of `s x`. -/
+private theorem exists_transposeFunctional (t : Cₛ^∞⟮𝓘(ℝ, EM); W', F'⟯) (x : M) :
+    ∃ l : E x →ₗ[ℂ] ℂ, ∀ s : Cₛ^∞⟮𝓘(ℝ, EM); V, E⟯,
+      l (s x) = transposeCoeff (βF := βF) (hβF := hβF) hμ hP t s x := by
+  let T := transposeCoeff (βF := βF) (hβF := hβF) hμ hP t
+  let ev : Cₛ^∞⟮𝓘(ℝ, EM); V, E⟯ →ₗ[ℂ] E x :=
+    { toFun s := s x
+      map_add' _ _ := rfl
+      map_smul' _ _ := rfl }
+  have hev : Function.Surjective ev := by
+    simpa [ev, Function.Surjective] using
+      ContMDiffSection.evalLinearMap_surjective (I := 𝓘(ℝ, EM)) (F := V) (V := E) ∞ x
+  let c : Cₛ^∞⟮𝓘(ℝ, EM); V, E⟯ →ₗ[ℂ] ℂ :=
+    { toFun s := T s x
+      map_add' s r := by simp
+      map_smul' a s := by simp [ContMDiffMap.complex_smul_apply] }
+  have hker : LinearMap.ker ev ≤ LinearMap.ker c := by
+    intro s hs
+    -- Regard scalar functions as sections of the trivial complex line.
+    let embed := (LinearMap.toSpanSingleton C^∞⟮𝓘(ℝ, EM), M; 𝓘(ℝ, ℂ), ℂ⟯ _
+      (ContMDiffSection.trivialConst 𝓘(ℝ, EM) M ∞ (1 : ℂ))).restrictScalars ℂ
+    have h := apply_eq_apply_of_map_smul (P := embed ∘ₗ T) (s := s) (s' := 0) (x := x)
+      (fun f r ↦ by simp [embed, T, transposeCoeff_smul_function, mul_smul])
+      (LinearMap.mem_ker.mp hs)
+    simpa [c, embed, ContMDiffSection.smul_apply_of_normedAlgebra, smul_eq_mul] using h
+  exact ⟨ev.liftOfSurjective hev ⟨c, hker⟩, fun s ↦
+    LinearMap.equivOfSurjective_apply hev hker (m := s)⟩
+
+variable {V' : Type*} [NormedAddCommGroup V'] [NormedSpace ℂ V'] [FiniteDimensional ℂ V']
   {E' : M → Type*} [TopologicalSpace (TotalSpace V' E')] [∀ x, AddCommGroup (E' x)]
   [∀ x, Module ℝ (E' x)] [∀ x, Module ℂ (E' x)] [∀ x, TopologicalSpace (E' x)]
   [FiberBundle V' E'] [VectorBundle ℝ V' E'] [VectorBundle ℂ V' E']
@@ -644,32 +662,11 @@ section Representation
 
 include hβE hβEp
 
-/-- Over a compact neighbourhood of `x`, expand `s` in dual frames of `βE`. By linearity over the
-smooth functions, `T t s x` is a linear functional of `s x`. -/
-private theorem exists_transposeFunctional (t : Cₛ^∞⟮𝓘(ℝ, EM); W', F'⟯) (x : M) :
-    ∃ l : E x →ₗ[ℂ] ℂ, ∀ s : Cₛ^∞⟮𝓘(ℝ, EM); V, E⟯,
-      l (s x) = transposeCoeff (βF := βF) (hβF := hβF) hμ hP t s x := by
-  have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace EM M
-  obtain ⟨K, hK, hKx⟩ := exists_compact_mem_nhds x
-  obtain ⟨N, r, e, -, hre⟩ :=
-    hK.exists_sum_pairing_smul_eq hβE fun x ↦ (hβEp x).bijective_left
-  refine ⟨∑ k, transposeCoeff (βF := βF) (hβF := hβF) hμ hP t (r k) x •
-    (βE x).flip (e k x), fun s ↦ ?_⟩
-  set c : Fin N → C^∞⟮𝓘(ℝ, EM), M; 𝓘(ℝ, ℂ), ℂ⟯ := fun k ↦ sectionPairing βE hβE (e k) s
-  have hloc : ∀ᶠ y in 𝓝 x, (s - ∑ k, c k • r k) y = 0 := by
-    filter_upwards [hKx] with y hy
-    simp [c, ContMDiffSection.coe_sum, hre y hy (s y)]
-  have h0 := transposeCoeff_apply_eq_zero_of_eventuallyEq (βF := βF) (hβF := hβF) hμ hP t hloc
-  simp only [map_sub, map_sum, transposeCoeff_smul_function, ContMDiffMap.coe_sub,
-    Pi.sub_apply, ContMDiffMap.coe_sum, Finset.sum_apply, ContMDiffMap.coe_mul, Pi.mul_apply,
-    sub_eq_zero] at h0
-  simp [h0, c, LinearMap.sum_apply, mul_comm]
-
 /-- The perfect pairing `βE` represents the transposed coefficients by a smooth section of `E'`. -/
 private theorem exists_transposeSection (t : Cₛ^∞⟮𝓘(ℝ, EM); W', F'⟯) :
     ∃ q : Cₛ^∞⟮𝓘(ℝ, EM); V', E'⟯, ∀ (s : Cₛ^∞⟮𝓘(ℝ, EM); V, E⟯) (x : M),
       βE x (s x) (q x) = transposeCoeff (βF := βF) (hβF := hβF) hμ hP t s x := by
-  choose l hl using exists_transposeFunctional (hβE := hβE) (βF := βF) (hβF := hβF) hμ hP hβEp t
+  choose l hl using exists_transposeFunctional (βF := βF) (hβF := hβF) hμ hP t
   obtain ⟨q, hq⟩ := exists_section_forall_pairing_eq (β := fun x ↦ (βE x).flip)
     (fun s' s ↦ hβE s s') (fun x ↦ (hβEp x).bijective_right) l fun s ↦
       (transposeCoeff (βF := βF) (hβF := hβF) hμ hP t s).contMDiff.congr fun x ↦ hl x s
