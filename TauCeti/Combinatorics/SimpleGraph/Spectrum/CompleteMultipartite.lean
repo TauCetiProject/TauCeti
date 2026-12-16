@@ -178,8 +178,9 @@ private theorem projections_completeEquipartite {r t : ℕ} (hr : 1 ≤ r) (ht :
     simp [trace]
   set J : Matrix (Fin r × Fin t) (Fin r × Fin t) ℝ := (of fun _ _ ↦ 1) ⊗ₖ of fun _ _ ↦ 1
   set B : Matrix (Fin r × Fin t) (Fin r × Fin t) ℝ := 1 ⊗ₖ of fun _ _ ↦ 1
-  have hJJ : J * J = ((r : ℝ) * t) • J := by
-    rw [← mul_kronecker_mul, hJ, hJ, smul_kronecker, kronecker_smul, smul_smul]
+  have hJ1 : J = of fun _ _ ↦ 1 := by
+    ext
+    simp [J]
   have hJB : J * B = (t : ℝ) • J := by
     rw [← mul_kronecker_mul, Matrix.mul_one, hJ, kronecker_smul]
   have hBJ : B * J = (t : ℝ) • J := by
@@ -187,7 +188,7 @@ private theorem projections_completeEquipartite {r t : ℕ} (hr : 1 ≤ r) (ht :
   have hBB : B * B = (t : ℝ) • B := by
     rw [← mul_kronecker_mul, Matrix.one_mul, hJ, kronecker_smul]
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [IsIdempotentElem, smul_mul_smul_comm, hJJ, smul_smul, inv_mul_cancel_right₀ (by positivity)]
+  · simpa [hJ1] using isIdempotentElem_inv_card_smul_of_one (R := ℝ) (n := Fin r × Fin t)
   · rw [IsIdempotentElem, smul_mul_smul_comm, hBB, smul_smul, inv_mul_cancel_right₀ ht']
   · rw [smul_mul_smul_comm, hBJ, smul_smul, mul_comm, mul_inv_cancel_left₀ ht']
   · rw [smul_mul_smul_comm, hJB, smul_smul, inv_mul_cancel_right₀ ht']

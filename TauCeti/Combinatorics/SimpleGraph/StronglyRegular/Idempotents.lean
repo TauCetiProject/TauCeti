@@ -98,7 +98,7 @@ theorem idempotentR_def (k ℓ μ : ℕ) :
     G.idempotentR k ℓ μ = (srgEigenvalueR k ℓ μ - srgEigenvalueS k ℓ μ)⁻¹ •
       (G.adjMatrix ℝ - srgEigenvalueS k ℓ μ • (1 : Matrix V V ℝ) -
         ((k : ℝ) - srgEigenvalueS k ℓ μ) •
-          ((Fintype.card V : ℝ)⁻¹ • Matrix.of fun _ _ ↦ (1 : ℝ)))  :=
+          ((Fintype.card V : ℝ)⁻¹ • Matrix.of fun _ _ ↦ (1 : ℝ))) :=
   (rfl)
 
 /-- The defining formula of `SimpleGraph.idempotentS`. -/
@@ -106,7 +106,7 @@ theorem idempotentS_def (k ℓ μ : ℕ) :
     G.idempotentS k ℓ μ = (srgEigenvalueR k ℓ μ - srgEigenvalueS k ℓ μ)⁻¹ •
       (srgEigenvalueR k ℓ μ • (1 : Matrix V V ℝ) - G.adjMatrix ℝ +
         ((k : ℝ) - srgEigenvalueR k ℓ μ) •
-          ((Fintype.card V : ℝ)⁻¹ • Matrix.of fun _ _ ↦ (1 : ℝ)))  :=
+          ((Fintype.card V : ℝ)⁻¹ • Matrix.of fun _ _ ↦ (1 : ℝ))) :=
   (rfl)
 
 end Defs
@@ -138,14 +138,12 @@ regular graph with at least one vertex. -/
 private theorem IsSRGWith.adjMatrix_products (h : G.IsSRGWith n k ℓ μ) (hn : 0 < n) :
     let A := G.adjMatrix ℝ
     let J := (Fintype.card V : ℝ)⁻¹ • (of fun _ _ ↦ (1 : ℝ) : Matrix V V ℝ)
-    J * J = J ∧ A * J = (k : ℝ) • J ∧ J * A = (k : ℝ) • J ∧
+    A * J = (k : ℝ) • J ∧ J * A = (k : ℝ) • J ∧
       A * A = ((ℓ : ℝ) - μ) • A + ((k : ℝ) - μ) • 1 + ((μ : ℝ) * n) • J := by
   intro A J
   have hcard : (Fintype.card V : ℝ) = n := by rw [h.card]
   have hn' : (n : ℝ) ≠ 0 := by exact_mod_cast hn.ne'
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · simp only [J, smul_mul_smul_comm, of_one_mul_of_one, smul_smul, hcard]
-    rw [mul_assoc, inv_mul_cancel₀ hn', mul_one]
+  refine ⟨?_, ?_, ?_⟩
   · simp only [J, A, mul_smul_comm, h.regular.adjMatrix_mul_of_one, smul_comm (k : ℝ)]
   · simp only [J, A, smul_mul_assoc, h.regular.of_one_mul_adjMatrix, smul_comm (k : ℝ)]
   · rw [← sq, (isSRGWith_iff_adjMatrix_sq_eq (R := ℝ)).1 h |>.2]
@@ -166,7 +164,8 @@ private theorem IsSRGWith.idempotent_products (h : G.IsSRGWith n k ℓ μ) (hn :
       (A - s • 1 - ((k : ℝ) - s) • J) * (r • 1 - A + ((k : ℝ) - r) • J) = 0 ∧
       (r • 1 - A + ((k : ℝ) - r) • J) * (A - s • 1 - ((k : ℝ) - s) • J) = 0 := by
   intro A J r s
-  obtain ⟨hJJ, hAJ, hJA, hAA⟩ : J * J = J ∧ A * J = (k : ℝ) • J ∧ J * A = (k : ℝ) • J ∧
+  have hJJ : J * J = J := isIdempotentElem_inv_card_smul_of_one.eq
+  obtain ⟨hAJ, hJA, hAA⟩ : A * J = (k : ℝ) • J ∧ J * A = (k : ℝ) • J ∧
       A * A = ((ℓ : ℝ) - μ) • A + ((k : ℝ) - μ) • 1 + ((μ : ℝ) * n) • J :=
     h.adjMatrix_products hn
   have h₁ : r + s = (ℓ : ℝ) - μ := srgEigenvalueR_add_srgEigenvalueS
@@ -193,7 +192,7 @@ private theorem IsSRGWith.adjMatrix_mul_numerators (h : G.IsSRGWith n k ℓ μ) 
       A * (r • 1 - A + ((k : ℝ) - r) • J) = s • (r • 1 - A + ((k : ℝ) - r) • J) ∧
       (r • 1 - A + ((k : ℝ) - r) • J) * A = s • (r • 1 - A + ((k : ℝ) - r) • J) := by
   intro A J r s
-  obtain ⟨-, hAJ, hJA, hAA⟩ : J * J = J ∧ A * J = (k : ℝ) • J ∧ J * A = (k : ℝ) • J ∧
+  obtain ⟨hAJ, hJA, hAA⟩ : A * J = (k : ℝ) • J ∧ J * A = (k : ℝ) • J ∧
       A * A = ((ℓ : ℝ) - μ) • A + ((k : ℝ) - μ) • 1 + ((μ : ℝ) * n) • J :=
     h.adjMatrix_products hn
   have h₁ : r + s = (ℓ : ℝ) - μ := srgEigenvalueR_add_srgEigenvalueS
@@ -271,14 +270,10 @@ theorem IsSRGWith.completeOrthogonalIdempotents (h : G.IsSRGWith n k ℓ μ) (ht
   have hsum : Fr + Fs = (srgEigenvalueR k ℓ μ - srgEigenvalueS k ℓ μ) • (1 - J) := by
     linear_combination (norm := module)
   refine ⟨fun i j hij ↦ ?_, ?_⟩
-  · fin_cases i <;> fin_cases j <;> first
-      | exact absurd rfl hij
-      | simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Matrix.cons_val, mul_smul_comm,
-          smul_mul_assoc, hJR, hRJ, hJS, hSJ, hRS, hSR, smul_zero]
-  · rw [Fin.sum_univ_three]
-    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
-      Matrix.tail_cons, Matrix.head_cons]
-    rw [add_assoc, ← smul_add, hsum, smul_smul, inv_mul_cancel₀ hd, one_smul, add_sub_cancel]
+  · fin_cases i <;> fin_cases j <;> simp_all
+  · suffices J + (srgEigenvalueR k ℓ μ - srgEigenvalueS k ℓ μ)⁻¹ • (Fr + Fs) = 1 by
+      simpa [Fin.sum_univ_three, add_assoc] using this
+    simp [hsum, smul_smul, hd]
 
 /-- For a strongly regular graph that is neither complete nor edgeless, `E_r ≠ 0`: otherwise `A`
 would be a combination of `I` and `J`. -/

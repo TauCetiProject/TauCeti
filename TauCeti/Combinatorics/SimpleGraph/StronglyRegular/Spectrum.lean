@@ -180,14 +180,16 @@ theorem IsSRGWith.srgDiscriminant_nonneg_of_nontrivial [Nontrivial V] (h : G.IsS
     obtain ⟨v⟩ := ‹Nontrivial V›.to_nonempty
     have hk : k = n - 1 := by
       rw [← h.regular v, ← h.card]
+      -- `convert` only identifies the two `DecidableRel` instances on the complete graph
       convert complete_graph_degree v
     have hn : 1 < n := h.card ▸ Fintype.one_lt_card
     have hkn : (n : ℝ) = k + 1 := by exact_mod_cast (by omega : n = k + 1)
     have hk0 : (k : ℝ) ≠ 0 := by exact_mod_cast (by omega : k ≠ 0)
     -- the parameter relation `k (k - ℓ - 1) = (n - k - 1) μ` reduces to `ℓ = k - 1`
     have hp := h.param_eq_cast (R := ℝ) (by omega)
-    rw [hkn, add_sub_cancel_left, sub_self, zero_mul, mul_eq_zero, or_iff_right hk0] at hp
-    rw [srgDiscriminant_def, show (ℓ : ℝ) = k - 1 by linear_combination -hp]
+    have hℓ : (ℓ : ℝ) = k - 1 :=
+      mul_left_cancel₀ hk0 (by linear_combination -hp - (μ : ℝ) * hkn)
+    rw [srgDiscriminant_def, hℓ]
     linarith [sq_nonneg ((k : ℝ) + 1 - μ)]
   · exact TauCeti.srgDiscriminant_nonneg (h.le_of_ne_top htop)
 
