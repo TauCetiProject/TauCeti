@@ -658,10 +658,10 @@ theorem two_mul_natDegree_add_lameTypeDegree_of_lamePolynomialOperator_eq (hk₀
     rw [comp_one_sub_X_comp_one_sub_X, hL, smul_eq_C_mul, mul_comp, C_comp]
   have hR : (P.comp (1 - X)).natDegree = P.natDegree := natDegree_comp_one_sub_X
   have hc := congrArg (fun Q ↦ Q.coeff (P.natDegree + 1)) hE
+  have hR₂ : (P.comp (1 - X)).natDegree < (P.comp (1 - X)).natDegree + 2 := by omega
   simp only [← hR, coeff_lamePolynomialOperator_comp_one_sub_succ, coeff_C_mul,
-    coeff_eq_zero_of_natDegree_lt (lt_add_one _),
-    coeff_eq_zero_of_natDegree_lt (show (P.comp (1 - X)).natDegree <
-      (P.comp (1 - X)).natDegree + 2 by omega), mul_zero, add_zero] at hc
+    coeff_eq_zero_of_natDegree_lt (lt_add_one _), coeff_eq_zero_of_natDegree_lt hR₂, mul_zero,
+    add_zero] at hc
   have hlc : (P.comp (1 - X)).coeff (P.comp (1 - X)).natDegree ≠ 0 := by
     rw [coeff_natDegree, leadingCoeff_ne_zero]
     exact fun h0 ↦ hP (comp_one_sub_X_eq_zero_iff.1 h0)
