@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Complex.Polynomial.ConjugateReflection
 public import TauCeti.Analysis.OrthogonalPolynomials.UnitCircle.Basic
--- Proof-only: `conj (a z) * (a w) = conj z * w` for `a` on the circle, and the values of the
--- conjugate reflection on the circle.
+-- Proof-only: the degree of a difference of monic polynomials of equal degree,
+-- `conj (a z) * (a w) = conj z * w` for `a` on the circle, and the values of the reversed
+-- polynomial on the circle.
+import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
 import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.Analysis.Complex.Polynomial.Circle
 
@@ -15,8 +18,9 @@ import TauCeti.Analysis.Complex.Polynomial.Circle
 # The Szegő recursion
 
 For a polynomial `p` and `n : ℕ`, the reversed polynomial `reversedPoly n p` conjugates the
-coefficients of `p` and reflects them at `n`; for `p.natDegree ≤ n` it is
-`zⁿ conj (p (1 / conj z))`, and on the unit circle it takes the value `zⁿ conj (p z)`. Written
+coefficients of `p` and reflects them at `n` (it is the conjugate reflection
+`reflect n (p.map conj)`); on the unit circle it takes the value
+`zⁿ conj (p z)` when `p.natDegree ≤ n`. Written
 `Φₙ = monicOP μ n` and `Φₙ* = reversedPoly n Φₙ`, the monic orthogonal polynomials of a nontrivial
 measure `μ` on the circle obey Szegő's recursion
 `Φₙ₊₁ = z Φₙ - conj αₙ Φₙ*` and `Φₙ₊₁* = Φₙ* - αₙ z Φₙ`,
@@ -30,7 +34,6 @@ because `|z| = 1` on the circle.
 
 ## Main definitions
 
-* `TauCeti.reversedPoly n p`: the reversed polynomial of degree `n`.
 * `TauCeti.verblunsky μ n`: the Verblunsky coefficient `αₙ = -conj (Φₙ₊₁(0))`.
 * `TauCeti.verblunskyProd μ n`: the product `∏_{j<n} (1 - |αⱼ|²)`.
 
@@ -62,11 +65,6 @@ open MeasureTheory Polynomial ComplexConjugate
 
 namespace TauCeti
 
-/-- The reversed polynomial of degree `n`: the coefficients of `p` are conjugated and reflected
-at `n`, so that `reversedPoly n p = zⁿ conj (p (1 / conj z))` when `p.natDegree ≤ n`. -/
-def reversedPoly (n : ℕ) (p : ℂ[X]) : ℂ[X] :=
-  (p.map (starRingEnd ℂ)).reflect n
-
 /-- The Verblunsky coefficients `αₙ = -conj (Φₙ₊₁(0))` of a measure on the unit circle, with
 `Φₙ = monicOP μ n`. -/
 def verblunsky (μ : Measure Circle) (n : ℕ) : ℂ :=
@@ -75,82 +73,6 @@ def verblunsky (μ : Measure Circle) (n : ℕ) : ℂ :=
 /-- The products `∏_{j<n} (1 - |αⱼ|²)` of the Verblunsky coefficients. -/
 def verblunskyProd (μ : Measure Circle) (n : ℕ) : ℝ :=
   ∏ j ∈ Finset.range n, (1 - ‖verblunsky μ j‖ ^ 2)
-
-/-! ## The reversed polynomial -/
-
-section ReversedPoly
-
-theorem reversedPoly_def (n : ℕ) (p : ℂ[X]) :
-    reversedPoly n p = (p.map (starRingEnd ℂ)).reflect n := (rfl)
-
-@[simp]
-theorem coeff_reversedPoly (n : ℕ) (p : ℂ[X]) (i : ℕ) :
-    (reversedPoly n p).coeff i = conj (p.coeff (revAt n i)) := by
-  rw [reversedPoly_def, coeff_reflect, coeff_map]
-
-/-- The constant coefficient of `reversedPoly n p` is the conjugate of the coefficient of `Xⁿ`
-in `p`. -/
-theorem coeff_zero_reversedPoly (n : ℕ) (p : ℂ[X]) :
-    (reversedPoly n p).coeff 0 = conj (p.coeff n) := by
-  rw [coeff_reversedPoly, revAt_zero]
-
-@[simp]
-theorem reversedPoly_zero (n : ℕ) : reversedPoly n 0 = 0 := by
-  simp [reversedPoly_def]
-
-@[simp]
-theorem reversedPoly_add (n : ℕ) (p q : ℂ[X]) :
-    reversedPoly n (p + q) = reversedPoly n p + reversedPoly n q := by
-  simp [reversedPoly_def]
-
-@[simp]
-theorem reversedPoly_sub (n : ℕ) (p q : ℂ[X]) :
-    reversedPoly n (p - q) = reversedPoly n p - reversedPoly n q := by
-  simp [reversedPoly_def]
-
-@[simp]
-theorem reversedPoly_neg (n : ℕ) (p : ℂ[X]) : reversedPoly n (-p) = -reversedPoly n p := by
-  simp [reversedPoly_def]
-
-@[simp]
-theorem reversedPoly_C_mul (n : ℕ) (c : ℂ) (p : ℂ[X]) :
-    reversedPoly n (C c * p) = C (conj c) * reversedPoly n p := by
-  simp [reversedPoly_def]
-
-/-- The reversal of degree `n` maps `Xᵏ` to `Xⁿ⁻ᵏ` for `k ≤ n`. -/
-@[simp]
-theorem reversedPoly_X_pow {n k : ℕ} (hk : k ≤ n) : reversedPoly n (X ^ k) = X ^ (n - k) := by
-  simp [reversedPoly_def, revAt_le hk]
-
-/-- The reversal of a fixed degree is an involution. -/
-@[simp]
-theorem reversedPoly_reversedPoly (n : ℕ) (p : ℂ[X]) :
-    reversedPoly n (reversedPoly n p) = p := by
-  ext i
-  simp [revAt_invol]
-
-theorem natDegree_reversedPoly_le {n : ℕ} {p : ℂ[X]} (hp : p.natDegree ≤ n) :
-    (reversedPoly n p).natDegree ≤ n :=
-  natDegree_reflect_le.trans (max_le le_rfl (by rwa [natDegree_map]))
-
-/-- Raising the degree index by one absorbs a factor `X`. -/
-theorem reversedPoly_succ_X_mul {n : ℕ} {p : ℂ[X]} (hp : p.natDegree ≤ n) :
-    reversedPoly (n + 1) (X * p) = reversedPoly n p := by
-  rw [reversedPoly_def, reversedPoly_def, Polynomial.map_mul, map_X, add_comm,
-    reflect_mul X _ natDegree_X_le (by rwa [natDegree_map]), reflect_one_X, one_mul]
-
-/-- Reversing at degree `n + 1` a polynomial reversed at degree `n` gives back `X * p`. -/
-theorem reversedPoly_succ_reversedPoly {n : ℕ} {p : ℂ[X]} (hp : p.natDegree ≤ n) :
-    reversedPoly (n + 1) (reversedPoly n p) = X * p := by
-  rw [← reversedPoly_succ_X_mul hp, reversedPoly_reversedPoly]
-
-/-- On the unit circle, `reversedPoly n p` takes the value `zⁿ conj (p z)` when
-`p.natDegree ≤ n`. -/
-theorem eval_reversedPoly {n : ℕ} {p : ℂ[X]} (hp : p.natDegree ≤ n) (z : Circle) :
-    (reversedPoly n p).eval (z : ℂ) = (z : ℂ) ^ n * conj (p.eval (z : ℂ)) := by
-  rw [reversedPoly_def, eval_reflect_map_conj_circle hp]
-
-end ReversedPoly
 
 /-! ## Isometries of `L²(μ)` -/
 
@@ -195,7 +117,7 @@ theorem coeff_zero_reversedPoly_monicOP (μ : Measure Circle) (n : ℕ) :
   rw [coeff_zero_reversedPoly, coeff_monicOP_self, map_one]
 
 /-- `Φₙ*` is orthogonal to `X, X², ..., Xⁿ`. -/
-theorem polyInner_X_pow_reversedPoly_monicOP {n k : ℕ} (hk₀ : 0 < k) (hkn : k ≤ n) :
+theorem polyInner_X_pow_reversedPoly_monicOP_eq_zero {n k : ℕ} (hk₀ : 0 < k) (hkn : k ≤ n) :
     polyInner μ (X ^ k) (reversedPoly n (monicOP μ n)) = 0 := by
   by_cases hfin : IsFiniteMeasure μ
   swap
@@ -220,20 +142,14 @@ private theorem monicOP_succ_of_isFiniteMeasure [IsFiniteMeasure μ] (hμ : IsNo
     rw [hR, coeff_sub, coeff_sub, coeff_C_mul, coeff_X_mul_zero, hΦ,
       coeff_zero_reversedPoly_monicOP, mul_one, sub_zero, sub_self])
   have hRdeg : R.natDegree ≤ n := by
-    have hΨΦ : (Ψ - X * Φ).degree < ↑(n + 1) := by
-      have hXΦ : (X * Φ).Monic := (monic_X.mul (monicOP_monic μ n))
-      have hdeg : (X * Φ).degree = ↑(n + 1) := by
-        rw [degree_eq_natDegree hXΦ.ne_zero, natDegree_X_mul (monicOP_monic μ n).ne_zero,
-          natDegree_monicOP, add_comm]
-      have hΨdeg : Ψ.degree = ↑(n + 1) := degree_monicOP μ _
-      refine hΨdeg ▸ degree_sub_lt_left (by rw [hdeg, hΨdeg]) (monicOP_monic μ _).ne_zero ?_
-      rw [(monicOP_monic μ _).leadingCoeff, hXΦ.leadingCoeff]
+    have hΨΦ : (Ψ - X * Φ).natDegree < n + 1 :=
+      IsMonicOfDegree.natDegree_sub_lt n.succ_ne_zero
+        ⟨natDegree_monicOP μ _, monicOP_monic μ _⟩
+        (mul_comm Φ X ▸ IsMonicOfDegree.mul ⟨natDegree_monicOP μ n, monicOP_monic μ n⟩
+          (isMonicOfDegree_X ℂ))
     rw [hR]
-    refine (natDegree_sub_le _ _).trans (max_le ?_
+    exact (natDegree_sub_le _ _).trans (max_le (Nat.lt_succ_iff.1 hΨΦ)
       ((natDegree_C_mul_le _ _).trans (natDegree_reversedPoly_le (natDegree_monicOP μ n).le)))
-    rcases eq_or_ne (Ψ - X * Φ) 0 with h0 | h0
-    · simp [h0]
-    · exact Nat.lt_succ_iff.1 ((natDegree_lt_iff_degree_lt h0).2 hΨΦ)
   have hSdeg : S.degree < n := by
     rcases eq_or_ne S 0 with rfl | hS0
     · exact degree_zero (R := ℂ) ▸ WithBot.bot_lt_coe n
@@ -242,11 +158,14 @@ private theorem monicOP_succ_of_isFiniteMeasure [IsFiniteMeasure μ] (hμ : IsNo
   -- `S` is orthogonal to `1, X, ..., Xⁿ⁻¹`, hence to itself, so it vanishes.
   have horth : ∀ k < n, polyInner μ (X ^ k) S = 0 := by
     intro k hk
-    rw [← polyInner_X_mul_X_mul, ← pow_succ', ← hS, hR, polyInner_sub_right, polyInner_sub_right,
-      polyInner_C_mul_right, pow_succ', polyInner_X_mul_X_mul,
-      ← pow_succ', (monicOP_monic_and_orthogonal μ (n + 1)).2.2 _ (by omega),
-      (monicOP_monic_and_orthogonal μ n).2.2 _ hk,
-      polyInner_X_pow_reversedPoly_monicOP (Nat.succ_pos k) hk, mul_zero, sub_zero, sub_zero]
+    have hΨ : polyInner μ (X ^ (k + 1)) Ψ = 0 :=
+      (monicOP_monic_and_orthogonal μ (n + 1)).2.2 _ (by omega)
+    have hXΦ : polyInner μ (X ^ (k + 1)) (X * Φ) = 0 := by
+      rw [pow_succ', polyInner_X_mul_X_mul, (monicOP_monic_and_orthogonal μ n).2.2 _ hk]
+    have hΦ' : polyInner μ (X ^ (k + 1)) (reversedPoly n Φ) = 0 :=
+      polyInner_X_pow_reversedPoly_monicOP_eq_zero (Nat.succ_pos k) hk
+    rw [← polyInner_X_mul_X_mul, ← pow_succ', ← hS]
+    simp only [hR, polyInner_sub_right, polyInner_C_mul_right, hΨ, hXΦ, hΦ', mul_zero, sub_zero]
   have hS0 : S = 0 := hμ.polyInner_self_eq_zero_iff.1 (polyInner_eq_zero_of_degree_lt horth hSdeg)
   rw [hS0, mul_zero, hR, sub_sub, sub_eq_zero] at hS
   exact hS
@@ -292,9 +211,9 @@ theorem polyInner_monicOP_succ_self (hμ : IsNontrivial μ) (n : ℕ) :
       (natDegree_reversedPoly_le hn)).trans_lt (by exact_mod_cast n.lt_succ_self)
   have h₂ : polyInner μ Ψ (reversedPoly n Φ) = 0 := by rw [← polyInner_conj_symm, h₁, map_zero]
   have key := polyInner_X_mul_X_mul μ Φ Φ
-  rw [hrec, polyInner_add_left, polyInner_add_right, polyInner_add_right, polyInner_C_mul_left,
-    polyInner_C_mul_left, polyInner_C_mul_right, polyInner_C_mul_right, h₁, h₂,
-    polyInner_reversedPoly_reversedPoly μ hn hn, Complex.conj_conj] at key
+  simp only [hrec, polyInner_add_left, polyInner_add_right, polyInner_C_mul_left,
+    polyInner_C_mul_right, h₁, h₂, polyInner_reversedPoly_reversedPoly μ hn hn,
+    Complex.conj_conj] at key
   have hα : verblunsky μ n * conj (verblunsky μ n) = ((‖verblunsky μ n‖ ^ 2 : ℝ) : ℂ) := by
     rw [Complex.mul_conj', Complex.ofReal_pow]
   push_cast at hα ⊢
