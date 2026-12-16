@@ -14,12 +14,11 @@ public import TauCeti.NumericalAnalysis.FloatingPoint.Spacing
 In a floating-point format with gradual underflow, the difference of two nearby numbers is again
 a number of the format, so that every rounding function computes it without error.
 
-The underlying fact does not need signs: if `x` and `y` are numbers of the format and
-`|x - y| ≤ min |x| |y|`, then `x - y` is a number. Indeed, if `y` is the operand of smaller
-magnitude, then both `x` and `y` are integral multiples of the quantum of `y`, and so is `x - y`,
-whose magnitude is at most `|y|` and so needs no more digits than `y`. Sterbenz's lemma is the
-case `y / 2 ≤ x ≤ 2 * y`, which forces `0 ≤ x`, `0 ≤ y` and `|x - y| ≤ min x y`. Because the
-subnormal numbers are numbers of the format, no hypothesis excluding underflow is needed.
+If the exponent of the difference is at most both input exponents, the two inputs are
+integral multiples of the quantum of the difference. Thus the difference is representable.
+For a nonzero difference this exponent condition follows from `|x - y| ≤ min |x| |y|`.
+Sterbenz's lemma is the case `y / 2 ≤ x ≤ 2 * y`, which forces `0 ≤ x`, `0 ≤ y` and
+`|x - y| ≤ min x y`. Gradual underflow lets the result include subnormal differences.
 
 ## Main results
 
@@ -51,30 +50,29 @@ namespace FloatingPointFormat
 
 variable {F : FloatingPointFormat} {x y : ℝ}
 
+/-- Subtraction is exact if the exponent of the difference does not exceed either input
+exponent. The operands need not have the same sign. -/
+theorem sub_mem_numbers_of_exponent_le {a b : ℝ} (ha : a ∈ F.numbers) (hb : b ∈ F.numbers)
+    (he : F.exponent (a - b) ≤ min (F.exponent a) (F.exponent b)) :
+    a - b ∈ F.numbers := by
+  obtain rfl | ha0 := eq_or_ne a 0
+  · simpa using hb
+  obtain ⟨m, hm⟩ := exists_int_mul_quantum ha (le_min_iff.mp he).1
+  obtain ⟨n, hn⟩ := exists_int_mul_quantum hb (le_min_iff.mp he).2
+  have hemax := exponent_le_emax_of_abs_le_maxFinite ha0 (F.abs_le_maxFinite ha)
+  refine (mem_numbers_iff_exists_int_mul_quantum ((le_min_iff.mp he).1.trans hemax)).2
+    ⟨m - n, ?_⟩
+  rw [Int.cast_sub, sub_mul, ← hm, ← hn]
+
 /-- If the difference of two numbers of the format is at most the smaller of their magnitudes,
 in magnitude, then it is a number of the format. -/
 theorem sub_mem_numbers_of_abs_sub_le_min (hx : x ∈ F.numbers) (hy : y ∈ F.numbers)
     (h : |x - y| ≤ min |x| |y|) : x - y ∈ F.numbers := by
-  wlog hyx : |y| ≤ |x| generalizing x y
-  · rw [← neg_mem_numbers_iff, neg_sub]
-    exact this hy hx (by rwa [abs_sub_comm, min_comm]) (le_of_not_ge hyx)
-  rw [min_eq_right hyx] at h
-  obtain rfl | hy0 := eq_or_ne y 0
-  · rwa [sub_zero]
-  -- `x` and `y` are integral multiples `N * q` and `M * q` of the quantum `q` of `y`
-  obtain ⟨N, hN⟩ := exists_int_mul_quantum (x := y) hx (exponent_mono hy0 hyx)
-  have hv : F.value (N - F.integralSignificand y) (F.exponent y) = x - y := by
-    rw [value_exponent, Int.cast_sub, sub_mul, ← hN, F.integralSignificand_mul_quantum hy]
-  -- `|N - M| * q = |x - y| ≤ |y| < β ^ p * q`
-  have hlt : |((N - F.integralSignificand y : ℤ) : ℝ)| * F.quantum y <
-      (F.radix : ℝ) ^ F.precision * F.quantum y :=
-    calc |((N - F.integralSignificand y : ℤ) : ℝ)| * F.quantum y
-        = |x - y| := by rw [← hv, value_exponent, abs_mul, abs_of_pos (F.quantum_pos y)]
-      _ ≤ |y| := h
-      _ < (F.radix : ℝ) ^ F.precision * F.quantum y := F.abs_lt_radix_pow_mul_quantum y
-  refine F.mem_numbers_iff.2 ⟨_, _, F.valid_iff.2 ⟨?_, ?_⟩, hv⟩
-  · exact_mod_cast lt_of_mul_lt_mul_right hlt (F.quantum_pos y).le
-  · exact ((F.valid_iff).1 (F.valid_integralSignificand hy hy0)).2
+  obtain hz | hz := eq_or_ne (x - y) 0
+  · rw [hz]
+    exact F.zero_mem_numbers
+  exact sub_mem_numbers_of_exponent_le hx hy
+    (le_min (exponent_mono hz (le_min_iff.mp h).1) (exponent_mono hz (le_min_iff.mp h).2))
 
 /-- **Sterbenz's lemma**: if `x` and `y` are numbers of the format with `y / 2 ≤ x ≤ 2 * y`,
 then `x - y` is a number of the format. -/

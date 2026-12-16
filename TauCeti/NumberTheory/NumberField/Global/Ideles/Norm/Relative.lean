@@ -378,4 +378,30 @@ theorem isClosed_normOneIdeles : IsClosed (normOneIdeles K L : Set (IdeleGroup (
 instance instLocallyCompactSpaceNormOneIdeles : LocallyCompactSpace (normOneIdeles K L) :=
   (isClosed_normOneIdeles K L).isClosedEmbedding_subtypeVal.locallyCompactSpace
 
+/-- The relative norm-one ideles are the kernel of the idele norm map. -/
+theorem normOneIdeles_eq_ker :
+    normOneIdeles K L = (ideleNormMap K L : IdeleGroup (𝓞 L) L →* IdeleGroup (𝓞 K) K).ker :=
+  Subgroup.ext fun _ ↦ mem_normOneIdeles_iff.trans MonoidHom.mem_ker.symm
+
+/-- The relative norm-one ideles are isomorphic, as topological groups, to the kernel of the idele
+norm map (`normOneIdeles_eq_ker`): the identity on underlying ideles. -/
+def normOneIdelesEquivKer :
+    normOneIdeles K L ≃ₜ* (ideleNormMap K L : IdeleGroup (𝓞 L) L →* IdeleGroup (𝓞 K) K).ker :=
+  .mk' (.setCongr (congrArg SetLike.coe (normOneIdeles_eq_ker K L))) fun _ _ ↦ Subtype.ext rfl
+
+variable {K L}
+
+/-- `normOneIdelesEquivKer` does not change the underlying idele. -/
+@[simp]
+theorem coe_normOneIdelesEquivKer_apply (x : normOneIdeles K L) :
+    (normOneIdelesEquivKer K L x : IdeleGroup (𝓞 L) L) = x :=
+  (rfl)
+
+/-- The inverse of `normOneIdelesEquivKer` does not change the underlying idele. -/
+@[simp]
+theorem coe_normOneIdelesEquivKer_symm_apply
+    (x : (ideleNormMap K L : IdeleGroup (𝓞 L) L →* IdeleGroup (𝓞 K) K).ker) :
+    ((normOneIdelesEquivKer K L).symm x : IdeleGroup (𝓞 L) L) = x :=
+  (rfl)
+
 end TauCeti.GlobalNumberFields

@@ -93,6 +93,13 @@ theorem val_distRel_of_ediam_ne_top (hG : G.ediam ≠ ⊤) (x y : V) :
     (G.distRel x y : ℕ) = G.dist x y := by
   rw [val_distRel, min_eq_left (dist_le_diam hG)]
 
+/-- On a graph of finite extended diameter, the extended distance from `c` to `x` is at most `e`
+exactly when the distance class `G.distRel c x` is at most `e`. -/
+theorem edist_le_iff_val_distRel_le (hG : G.ediam ≠ ⊤) (c x : V) (e : ℕ) :
+    G.edist c x ≤ e ↔ (G.distRel c x : ℕ) ≤ e := by
+  rw [val_distRel_of_ediam_ne_top hG, ← (preconnected_of_ediam_ne_top hG c x).coe_dist_eq_edist,
+    Nat.cast_le]
+
 /-- On a graph of finite extended diameter, `(x, y)` is in class `i` exactly when
 `dist x y = i`. -/
 theorem distRel_eq_iff (hG : G.ediam ≠ ⊤) {x y : V} {i : Fin (G.diam + 1)} :

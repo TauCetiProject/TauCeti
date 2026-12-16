@@ -60,7 +60,8 @@ None of this needs the pre-λ structure to be special. Specialness enters with t
   `TauCeti.SymmetricFunction.plethysm_zero_apply`, `TauCeti.SymmetricFunction.plethysm_neg_apply`:
   `f[g + h] = ∑ f₁[g] f₂[h]`, `f[0] = ε(f)` and `f[-g] = (S f)[g]`.
 * `TauCeti.SymmetricFunction.plethysm_sum_of_isLine`: plethysm with a sum of line elements is the
-  evaluation at those elements.
+  evaluation at those elements; `TauCeti.SymmetricFunction.plethysm_sum_of_stableHsymm_of_isLine`
+  computes `hₙ[∑ᵢ lᵢ]` for a family of line elements indexed by any finite type.
 * `TauCeti.SymmetricFunction.plethysm_mul_of_isLine`: `f[t g] = tⁿ f[g]` for `f` of degree `n`
   and a line element `t` of a special λ-ring, in particular
   `TauCeti.SymmetricFunction.plethysm_mul_of_stablePsum_of_isLine`, `pₙ[t g] = tⁿ pₙ[g]`.
@@ -216,6 +217,17 @@ theorem plethysm_sum_of_isLine {d : ℕ} (l : Fin d → B) (hl : ∀ i, Λ.IsLin
       (Fin.append_right_eq_snoc _ _).trans (Fin.snoc_init_self l)
     rw [Fin.sum_univ_castSucc, toConv_plethysm_add, ih _ fun i => hl _,
       plethysm_of_isLine (hl _), toConv_eval_mul_toConv_eval, happend]
+
+/-- **Plethysm of `hₙ` with a sum of line elements**: for a family `l` of line elements indexed
+by a finite type `ι`, `hₙ[∑ᵢ lᵢ]` is the complete homogeneous symmetric polynomial `hₙ` in the
+variables `ι`, evaluated at `l`. -/
+theorem plethysm_sum_of_stableHsymm_of_isLine {ι : Type*} [Fintype ι] [DecidableEq ι] (l : ι → B)
+    (hl : ∀ i, Λ.IsLine (l i)) (n : ℕ) :
+    plethysm R Λ (∑ i, l i) (DirectSum.of _ n (stableHsymm R n)) = aeval l (hsymm ι R n) := by
+  let e := Fintype.equivFin ι
+  rw [← e.symm.sum_comp, plethysm_sum_of_isLine _ fun i => hl _, eval_apply, specialization_of,
+    coe_stableSymmetricProj_stableHsymm, ← rename_hsymm (R := R) (n := n) (e := e.symm),
+    aeval_rename, Function.comp_def]
 
 /-! ### Adams operations and scaling -/
 
