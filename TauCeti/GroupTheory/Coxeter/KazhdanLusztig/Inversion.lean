@@ -183,8 +183,8 @@ theorem sum_neg_one_pow_length_eq_zero {u v : W} (huv : u ≠ v) :
   rw [Finset.sum_congr rfl hterm, ← Finset.mul_sum] at h
   exact neg_one_pow_mul_eq_zero_iff.mp h
 
-/-- The alternating sum of lengths measured from the lower endpoint of a nontrivial
-Bruhat interval vanishes. -/
+/-- The alternating sum of the numbers of elements at each rank, measured from the lower
+endpoint of a nontrivial Bruhat interval, vanishes. -/
 theorem sum_neg_one_pow_length_sub_eq_zero {u v : W} (hne : u ≠ v) :
     ∑ a ∈ (cs.interval_finite u v).toFinset,
       (-1 : ℤ) ^ (cs.length a - cs.length u) = 0 := by
