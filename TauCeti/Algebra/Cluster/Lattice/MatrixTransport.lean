@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Cluster.ExchangeData.Basic
 public import TauCeti.Algebra.Cluster.ExchangeMatrix.Symmetrizer
 public import TauCeti.Algebra.Cluster.ExchangeMatrix.Word.Basic
 public import TauCeti.Algebra.Cluster.YSeed.Geometric
+public import TauCeti.Logic.Equiv.Set
 public import Mathlib.Algebra.GCDMonoid.Finset
 
 import TauCeti.Algebra.Cluster.ExchangeMatrix.Factorization
@@ -28,8 +29,7 @@ normalization (`latticeToFZ_divDualSublattice`), and double same-sign mutation
 (`latticeToFZ_mutate_mutate_self`). Along any word of signed mutations, `latticeToFZ` intertwines
 signed adapted-basis mutation with Fomin–Zelevinsky matrix mutation (`latticeToFZ_mutateWord`),
 binary exchange-data mutation (`binary_latticeToFZ_mutateWord`), and geometric tropical
-`YSeed` mutation (`toTropicalYSeed_mutateWord`). Every adapted basis `B` also identifies its fixed
-data with a free lattice model on `I → ℤ` via `AdaptedBasis.equivFreeModel`.
+`YSeed` mutation (`toTropicalYSeed_mutateWord`).
 
 ## References
 
@@ -55,11 +55,6 @@ variable {N N₁ N₂ : Type*}
   [AddCommGroup N₂] [Module.Finite ℤ N₂] [Module.Free ℤ N₂]
   {d : SkewLatticeDatum N} {d₁ : SkewLatticeDatum N₁} {d₂ : SkewLatticeDatum N₂}
   {I I' : Type*}
-
-private theorem subtype_setEquivOfEq {I : Type*} {s t : Set I} (h : s = t) (x : s) :
-    (_root_.Equiv.refl I) ((Function.Embedding.subtype (· ∈ s)) x) =
-      (Function.Embedding.subtype (· ∈ t)) (Set.equivOfEq h x) := by
-  simp [Set.equivOfEq_apply]
 
 /-- The least common multiple `L = lcm(d_k : k ∈ I_uf)` of the unfrozen weights of an adapted
 basis (`1` when `I_uf` is empty). -/
@@ -97,6 +92,32 @@ theorem weightLcm_eq_lcm (B : d.AdaptedBasis I) [Fintype B.unfrozenIndex] :
   simp only [weightLcm]
   congr
   exact Subsingleton.elim _ _
+
+/-- The weight lcm `B.weightLcm` computed along any bijection `K ≃ B.unfrozenIndex`. -/
+theorem weightLcm_eq_lcm_equiv {K : Type*} [Fintype K] (B : d.AdaptedBasis I)
+    (e : K ≃ B.unfrozenIndex) :
+    B.weightLcm = Finset.univ.lcm fun k : K ↦ B.weight (e k).val := by
+  classical
+  have := B.finite_index
+  let := Fintype.ofFinite B.unfrozenIndex
+  rw [B.weightLcm_eq_lcm, ← Finset.image_univ_equiv e, Finset.lcm_image]
+  rfl
+
+/-- Two adapted bases with equivalent unfrozen index sets and matching weights have equal
+`weightLcm`. -/
+theorem weightLcm_congr {N₁ N₂ : Type*}
+    [AddCommGroup N₁] [Module.Finite ℤ N₁] [Module.Free ℤ N₁]
+    [AddCommGroup N₂] [Module.Finite ℤ N₂] [Module.Free ℤ N₂]
+    {d₁ : SkewLatticeDatum N₁} {d₂ : SkewLatticeDatum N₂} {I₁ I₂ : Type*}
+    {B₁ : d₁.AdaptedBasis I₁} {B₂ : d₂.AdaptedBasis I₂}
+    (e : B₁.unfrozenIndex ≃ B₂.unfrozenIndex)
+    (hw : ∀ k : B₁.unfrozenIndex, B₁.weight k.val = B₂.weight (e k).val) :
+    B₁.weightLcm = B₂.weightLcm := by
+  have := B₁.finite_index
+  let := Classical.decPred (· ∈ B₁.unfrozenIndex)
+  let := Fintype.ofFinite B₁.unfrozenIndex
+  rw [B₁.weightLcm_eq_lcm, B₂.weightLcm_eq_lcm_equiv e]
+  exact Finset.lcm_congr rfl fun k _ ↦ hw k
 
 /-- The extended Fomin–Zelevinsky exchange matrix `(B.latticeToFZ)_{ik} = ε_{ki} = {e_k, e_i} d_i`
 attached to an adapted basis `B`, with canonical symmetrizer `s_k = L / d_k`. -/
@@ -140,6 +161,7 @@ theorem latticeToFZ_matrix_eq_neg_directedNormal (B : d.AdaptedBasis I) (i : I)
         (B.dualSublatticeBasis i)) :=
   B.exchangeEntryInt_eq_neg_directedNormal k.property i
 
+@[simp]
 theorem latticeToFZ_symmetrizer (B : d.AdaptedBasis I) (k : B.unfrozenIndex) :
     B.latticeToFZ.symmetrizer k = ((B.weightLcm / B.weight k.val : ℕ) : ℤ) :=
   (rfl)
@@ -176,26 +198,21 @@ theorem exists_forall_connectedComponentMk_eq_symmetrizer_mul_weight (B : d.Adap
 
 @[simp]
 theorem weightLcm_map (B : d₁.AdaptedBasis I) (e : d₁.Equiv d₂) :
-    (B.map e).weightLcm = B.weightLcm := by
-  classical
-  have := B.finite_index
-  let := Fintype.ofFinite B.unfrozenIndex
-  let := Fintype.ofFinite (B.map e).unfrozenIndex
-  rw [weightLcm_eq_lcm, weightLcm_eq_lcm,
-    ← Finset.image_univ_equiv (Set.equivOfEq (B.map_unfrozenIndex e)).symm, Finset.lcm_image]
-  refine Finset.lcm_congr rfl fun k _ ↦ ?_
-  simp
+    (B.map e).weightLcm = B.weightLcm :=
+  weightLcm_congr (Set.equivOfEq (B.map_unfrozenIndex e)) fun _ ↦ by simp
 
 /-- `latticeToFZ` is invariant under equivalences of fixed lattice data. -/
 theorem latticeToFZ_map (B : d₁.AdaptedBasis I) (e : d₁.Equiv d₂) :
     ExchangeMatrix.reindex (_root_.Equiv.refl I)
-        (Set.equivOfEq (B.map_unfrozenIndex e)) (fun _ ↦ by simp) (B.map e).latticeToFZ =
+        (Set.equivOfEq (B.map_unfrozenIndex e))
+        (Function.Embedding.refl_subtype_setEquivOfEq (B.map_unfrozenIndex e))
+        (B.map e).latticeToFZ =
       B.latticeToFZ := by
   ext : 1
   · ext i k
     simp [B.exchangeEntryInt_map e k.val i]
   · ext k
-    simp [latticeToFZ_symmetrizer]
+    simp
 
 theorem weightLcm_divDualSublattice (B : d.AdaptedBasis I) (g : ℕ) (hg : 0 < g)
     (hdvd : ∀ i, g ∣ B.weight i) (hne : B.unfrozenIndex.Nonempty) :
@@ -226,7 +243,8 @@ theorem weightLcm_divDualSublattice (B : d.AdaptedBasis I) (g : ℕ) (hg : 0 < g
 theorem latticeToFZ_divDualSublattice (B : d.AdaptedBasis I) (g : ℕ) (hg : 0 < g)
     (hdvd : ∀ i, g ∣ B.weight i) :
     ExchangeMatrix.reindex (_root_.Equiv.refl I)
-        (Set.equivOfEq (B.divDualSublattice_unfrozenIndex g hg hdvd)) (fun _ ↦ by simp)
+        (Set.equivOfEq (B.divDualSublattice_unfrozenIndex g hg hdvd))
+        (Function.Embedding.refl_subtype_setEquivOfEq (B.divDualSublattice_unfrozenIndex g hg hdvd))
         (B.divDualSublattice g hg hdvd).latticeToFZ =
       B.latticeToFZ := by
   ext : 1
@@ -241,16 +259,8 @@ theorem latticeToFZ_divDualSublattice (B : d.AdaptedBasis I) (g : ℕ) (hg : 0 <
 @[simp]
 theorem weightLcm_mutate [DecidableEq I] (B : d.AdaptedBasis I) (k : I)
     (hk : k ∈ B.unfrozenIndex) (ε : ℤˣ) :
-    (B.mutate k hk ε).weightLcm = B.weightLcm := by
-  classical
-  have := B.finite_index
-  let := Fintype.ofFinite B.unfrozenIndex
-  let := Fintype.ofFinite (B.mutate k hk ε).unfrozenIndex
-  rw [weightLcm_eq_lcm, weightLcm_eq_lcm,
-    ← Finset.image_univ_equiv (Set.equivOfEq (B.mutate_unfrozenIndex k hk ε)).symm,
-    Finset.lcm_image]
-  refine Finset.lcm_congr rfl fun j _ ↦ ?_
-  simp
+    (B.mutate k hk ε).weightLcm = B.weightLcm :=
+  weightLcm_congr (Set.equivOfEq (B.mutate_unfrozenIndex k hk ε)) fun _ ↦ by simp
 
 /-- `latticeToFZ` is invariant under mutating twice with the same sign (`latticeToFZ(μ_k^± μ_k^± s)
 = latticeToFZ(s)`). -/
@@ -258,7 +268,10 @@ theorem latticeToFZ_mutate_mutate_self [DecidableEq I] (B : d.AdaptedBasis I) (k
     (hk : k ∈ B.unfrozenIndex) (ε : ℤˣ) (hk' : k ∈ (B.mutate k hk ε).unfrozenIndex) :
     ExchangeMatrix.reindex (_root_.Equiv.refl I)
         (Set.equivOfEq ((B.mutate k hk ε).mutate_unfrozenIndex k hk' ε |>.trans
-          (B.mutate_unfrozenIndex k hk ε))) (fun _ ↦ by simp)
+          (B.mutate_unfrozenIndex k hk ε)))
+        (Function.Embedding.refl_subtype_setEquivOfEq
+          ((B.mutate k hk ε).mutate_unfrozenIndex k hk' ε |>.trans
+            (B.mutate_unfrozenIndex k hk ε)))
         (((B.mutate k hk ε).mutate k hk' ε).latticeToFZ) =
       B.latticeToFZ := by
   ext : 1
@@ -268,7 +281,14 @@ theorem latticeToFZ_mutate_mutate_self [DecidableEq I] (B : d.AdaptedBasis I) (k
     apply Int.cast_injective (α := ℚ)
     simp [B.mutate_mutate_self k hk ε hk']
   · ext j
-    simp [Set.equivOfEq_symm_apply, latticeToFZ_symmetrizer]
+    simp [Set.equivOfEq_symm_apply]
+
+@[simp]
+theorem weightLcm_reindex (B : d.AdaptedBasis I) (e : I ≃ I') :
+    (B.reindex e).weightLcm = B.weightLcm := by
+  refine (weightLcm_congr (_root_.Equiv.subtypeEquiv e fun i ↦ by
+    rw [B.mem_reindex_unfrozenIndex_iff, e.symm_apply_apply]) fun k ↦ ?_).symm
+  simp
 
 /-- `latticeToFZ` commutes with index relabelling. -/
 theorem latticeToFZ_reindex (B : d.AdaptedBasis I) (e : I ≃ I') :
@@ -277,30 +297,19 @@ theorem latticeToFZ_reindex (B : d.AdaptedBasis I) (e : I ≃ I') :
         (_root_.Equiv.subtypeEquiv e (fun i ↦ by
           rw [B.mem_reindex_unfrozenIndex_iff, e.symm_apply_apply]))
         (fun _ ↦ by simp) B.latticeToFZ := by
-  have hL : (B.reindex e).weightLcm = B.weightLcm := by
-    classical
-    have := B.finite_index
-    have := (B.reindex e).finite_index
-    let := Fintype.ofFinite B.unfrozenIndex
-    let := Fintype.ofFinite (B.reindex e).unfrozenIndex
-    let euf : B.unfrozenIndex ≃ (B.reindex e).unfrozenIndex :=
-      _root_.Equiv.subtypeEquiv e fun i ↦ by
-        rw [B.mem_reindex_unfrozenIndex_iff, e.symm_apply_apply]
-    rw [weightLcm_eq_lcm, weightLcm_eq_lcm, ← Finset.image_univ_equiv euf, Finset.lcm_image]
-    refine Finset.lcm_congr rfl fun k _ ↦ ?_
-    simp [euf]
   ext : 1
   · ext i k
     simp [Matrix.submatrix_apply, exchangeEntryInt_reindex]
   · ext k
-    simp [latticeToFZ_symmetrizer, hL]
+    simp
 
 /-- Signed mutation of an adapted basis sends `latticeToFZ` to Fomin–Zelevinsky matrix mutation
 at the same unfrozen direction, independently of the sign `ε`. -/
 theorem latticeToFZ_mutate [DecidableEq I] (B : d.AdaptedBasis I) (k : I)
     (hk : k ∈ B.unfrozenIndex) (ε : ℤˣ) :
     ExchangeMatrix.reindex (_root_.Equiv.refl I)
-        (Set.equivOfEq (B.mutate_unfrozenIndex k hk ε)) (fun _ ↦ by simp)
+        (Set.equivOfEq (B.mutate_unfrozenIndex k hk ε))
+        (Function.Embedding.refl_subtype_setEquivOfEq (B.mutate_unfrozenIndex k hk ε))
         (B.mutate k hk ε).latticeToFZ =
       B.latticeToFZ.mutation ⟨k, hk⟩ := by
   classical
@@ -340,7 +349,7 @@ theorem latticeToFZ_mutate [DecidableEq I] (B : d.AdaptedBasis I) (k : I)
         rw [B.intCast_exchangeEntryInt j.val k (Or.inl j.property), exchangeEntry_def]
         linear_combination d.form (B.basis j.val) (B.basis k) * hq
   · ext j
-    simp [Set.equivOfEq_symm_apply, latticeToFZ_symmetrizer]
+    simp [Set.equivOfEq_symm_apply]
 
 private theorem latticeToFZ_mutateWord_cons [DecidableEq I] (B : d.AdaptedBasis I) (k : I)
     (hk : k ∈ B.unfrozenIndex) (ε : ℤˣ) (w : List (I × ℤˣ))
@@ -349,16 +358,17 @@ private theorem latticeToFZ_mutateWord_cons [DecidableEq I] (B : d.AdaptedBasis 
     ExchangeMatrix.reindex (row' := Function.Embedding.subtype (· ∈ B.unfrozenIndex))
         (_root_.Equiv.refl I)
         (Set.equivOfEq (B.mutateWord_unfrozenIndex ((k, ε) :: w) hw))
-        (subtype_setEquivOfEq (B.mutateWord_unfrozenIndex ((k, ε) :: w) hw))
+        (Function.Embedding.refl_subtype_setEquivOfEq (B.mutateWord_unfrozenIndex ((k, ε) :: w) hw))
         (B.mutateWord ((k, ε) :: w) hw).latticeToFZ =
       ExchangeMatrix.reindex (row' := Function.Embedding.subtype (· ∈ B.unfrozenIndex))
         (_root_.Equiv.refl I) (Set.equivOfEq (B.mutate_unfrozenIndex k hk ε))
-        (subtype_setEquivOfEq (B.mutate_unfrozenIndex k hk ε))
+        (Function.Embedding.refl_subtype_setEquivOfEq (B.mutate_unfrozenIndex k hk ε))
         (ExchangeMatrix.reindex
           (row' := Function.Embedding.subtype (· ∈ (B.mutate k hk ε).unfrozenIndex))
           (_root_.Equiv.refl I)
           (Set.equivOfEq ((B.mutate k hk ε).mutateWord_unfrozenIndex w hw'))
-          (subtype_setEquivOfEq ((B.mutate k hk ε).mutateWord_unfrozenIndex w hw'))
+          (Function.Embedding.refl_subtype_setEquivOfEq
+            ((B.mutate k hk ε).mutateWord_unfrozenIndex w hw'))
           ((B.mutate k hk ε).mutateWord w hw').latticeToFZ) := by
   ext : 1
   · ext i j
@@ -376,7 +386,8 @@ Fomin–Zelevinsky matrix mutation. -/
 theorem latticeToFZ_mutateWord [DecidableEq I] (B : d.AdaptedBasis I) (w : List (I × ℤˣ))
     (hw : ∀ p ∈ w, p.1 ∈ B.unfrozenIndex) :
     ExchangeMatrix.reindex (_root_.Equiv.refl I)
-        (Set.equivOfEq (B.mutateWord_unfrozenIndex w hw)) (fun _ ↦ by simp)
+        (Set.equivOfEq (B.mutateWord_unfrozenIndex w hw))
+        (Function.Embedding.refl_subtype_setEquivOfEq (B.mutateWord_unfrozenIndex w hw))
         (B.mutateWord w hw).latticeToFZ =
       B.latticeToFZ.mutationWord (w.pmap (fun p hp ↦ ⟨p.1, hp⟩) hw) := by
   classical
@@ -386,7 +397,7 @@ theorem latticeToFZ_mutateWord [DecidableEq I] (B : d.AdaptedBasis I) (w : List 
     · ext i j
       simp [Set.equivOfEq_symm_apply, mutateWord_nil]
     · ext j
-      simp [Set.equivOfEq_symm_apply, latticeToFZ_symmetrizer, mutateWord_nil]
+      simp [Set.equivOfEq_symm_apply, mutateWord_nil]
   | cons p w ih =>
     rcases p with ⟨k, ε⟩
     have hk : k ∈ B.unfrozenIndex := hw (k, ε) (by simp)
@@ -396,7 +407,7 @@ theorem latticeToFZ_mutateWord [DecidableEq I] (B : d.AdaptedBasis I) (w : List 
     have hreidx := ExchangeMatrix.reindex_mutationWord
       (row' := Function.Embedding.subtype (· ∈ B.unfrozenIndex)) (_root_.Equiv.refl I)
       (Set.equivOfEq (B.mutate_unfrozenIndex k hk ε))
-      (subtype_setEquivOfEq (B.mutate_unfrozenIndex k hk ε))
+      (Function.Embedding.refl_subtype_setEquivOfEq (B.mutate_unfrozenIndex k hk ε))
       (B.mutate k hk ε).latticeToFZ (w.pmap (fun q hq ↦ ⟨q.1, hq⟩) hw')
     rw [B.latticeToFZ_mutateWord_cons k hk ε w hw hw', ihB, hreidx, B.latticeToFZ_mutate k hk ε]
     simp only [List.pmap, ExchangeMatrix.mutationWord_cons, List.map_pmap]
@@ -411,7 +422,8 @@ theorem binary_latticeToFZ_mutateWord [DecidableEq I] {𝕂 R : Type*} [CommMono
     [CommSemiring R] {c : CoefficientSystem 𝕂 R} (hc : c.IsNormalized ExchangePolynomial.binary)
     (B : d.AdaptedBasis I) (w : List (I × ℤˣ)) (hw : ∀ p ∈ w, p.1 ∈ B.unfrozenIndex) :
     ExchangeData.reindex (_root_.Equiv.refl I)
-        (Set.equivOfEq (B.mutateWord_unfrozenIndex w hw)) (fun _ ↦ by simp)
+        (Set.equivOfEq (B.mutateWord_unfrozenIndex w hw))
+        (Function.Embedding.refl_subtype_setEquivOfEq (B.mutateWord_unfrozenIndex w hw))
         (ExchangeData.binary (𝕂 := 𝕂) (B.mutateWord w hw).latticeToFZ) =
       (ExchangeData.binary (𝕂 := 𝕂) B.latticeToFZ).mutationWord c
         (w.pmap (fun p hp ↦ ⟨p.1, hp⟩) hw) := by
@@ -473,78 +485,5 @@ theorem toTropicalYSeed_mutateWord [DecidableEq I] (B : d.AdaptedBasis I) (w : L
     simp [Set.equivOfEq_symm_apply]
 
 end LatticeToFZ
-
-section FreeModel
-
-variable {N : Type*} [AddCommGroup N] [Module.Finite ℤ N] [Module.Free ℤ N]
-  {d : SkewLatticeDatum N} {I : Type*} [Fintype I]
-
-/-- The free-lattice `SkewLatticeDatum` on `I → ℤ` induced by an adapted basis `B` via its
-coordinate isomorphism `B.basis.equivFun : N ≃ₗ[ℤ] (I → ℤ)`. -/
-def freeModelDatum (B : d.AdaptedBasis I) : SkewLatticeDatum (I → ℤ) where
-  unfrozen := d.unfrozen.map B.basis.equivFun.toLinearMap
-  unfrozen_saturated := by
-    rw [Submodule.isClosed_saturation_iff]
-    intro c hc x hcx
-    rw [Submodule.mem_map_equiv] at hcx ⊢
-    exact d.mem_unfrozen_of_zsmul_mem (nonZeroDivisors.ne_zero hc)
-      (by simpa only [map_zsmul] using hcx)
-  dualSublattice := d.dualSublattice.map B.basis.equivFun.toLinearMap
-  dualSublattice_finiteIndex := by
-    change (d.dualSublattice.toAddSubgroup.map
-      B.basis.equivFun.toLinearMap.toAddMonoidHom).FiniteIndex
-    exact AddSubgroup.FiniteIndex.map_of_surjective _ B.basis.equivFun.surjective
-  form := d.form.compl₁₂ B.basis.equivFun.symm.toLinearMap B.basis.equivFun.symm.toLinearMap
-  form_skew x y := d.form_skew (B.basis.equivFun.symm x) (B.basis.equivFun.symm y)
-  form_unfrozen_dualSublattice_den_eq_one {x y} hx hy := by
-    rw [Submodule.mem_map_equiv] at hx hy
-    exact d.form_unfrozen_dualSublattice_den_eq_one hx hy
-  form_unfrozen_inf_dualSublattice_den_eq_one x {y} hy :=
-    d.form_unfrozen_inf_dualSublattice_den_eq_one (B.basis.equivFun.symm x)
-      ⟨(Submodule.mem_map_equiv d.unfrozen).mp hy.1,
-        (Submodule.mem_map_equiv d.dualSublattice).mp hy.2⟩
-
-@[simp]
-theorem freeModelDatum_unfrozen (B : d.AdaptedBasis I) :
-    B.freeModelDatum.unfrozen = d.unfrozen.map B.basis.equivFun.toLinearMap :=
-  (rfl)
-
-@[simp]
-theorem freeModelDatum_dualSublattice (B : d.AdaptedBasis I) :
-    B.freeModelDatum.dualSublattice = d.dualSublattice.map B.basis.equivFun.toLinearMap :=
-  (rfl)
-
-@[simp]
-theorem freeModelDatum_form (B : d.AdaptedBasis I) (x y : I → ℤ) :
-    B.freeModelDatum.form x y = d.form (B.basis.equivFun.symm x) (B.basis.equivFun.symm y) :=
-  (rfl)
-
-/-- Every adapted basis `B` identifies its fixed data `d` with the free model `B.freeModelDatum`
-on `I → ℤ`, carrying `B.basis` to the standard basis `Pi.basisFun ℤ I`. -/
-def equivFreeModel (B : d.AdaptedBasis I) : d.Equiv B.freeModelDatum where
-  toLinearEquiv := B.basis.equivFun
-  map_unfrozen_iff x := by simp [Submodule.mem_map_equiv]
-  map_dualSublattice_iff x := by simp [Submodule.mem_map_equiv]
-  map_form x y := by
-    rw [freeModelDatum_form, LinearEquiv.symm_apply_apply, LinearEquiv.symm_apply_apply]
-
-@[simp]
-theorem equivFreeModel_apply (B : d.AdaptedBasis I) (x : N) :
-    B.equivFreeModel x = B.basis.equivFun x :=
-  (rfl)
-
-theorem equivFreeModel_basis (B : d.AdaptedBasis I) (i : I) :
-    B.equivFreeModel (B.basis i) = Pi.basisFun ℤ I i := by
-  classical
-  ext j
-  simp [Pi.single_apply, eq_comm]
-
-theorem map_equivFreeModel_basis (B : d.AdaptedBasis I) :
-    (B.map B.equivFreeModel).basis = Pi.basisFun ℤ I := by
-  classical
-  ext i j
-  simp [Pi.single_apply, eq_comm]
-
-end FreeModel
 
 end TauCeti.SkewLatticeDatum.AdaptedBasis

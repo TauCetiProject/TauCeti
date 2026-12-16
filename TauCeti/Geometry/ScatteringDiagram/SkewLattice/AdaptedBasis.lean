@@ -9,6 +9,8 @@ public import Mathlib.LinearAlgebra.Dual.Basis
 public import TauCeti.Algebra.PositiveDegrees.FinitelyGenerated
 public import TauCeti.Geometry.ScatteringDiagram.SkewLattice.Ray
 
+import Mathlib.LinearAlgebra.StdBasis
+import Mathlib.Tactic.Ring
 import TauCeti.Algebra.PositiveDegrees.Basis
 
 /-!
@@ -20,9 +22,13 @@ An adapted basis for a `TauCeti.SkewLatticeDatum` consists of a `ℤ`-basis `e` 
 (`e_i ∈ N_uf ↔ i ∈ I_uf` and `d_i = κ(e_i)`), giving extensionality on `basis` alone.
 
 An adapted basis induces `ℤ`-bases on `N_uf` and `N°`. The basis of `N°` has a dual basis on
-`M° = Hom(N°, ℤ)`. The vectors `(e_i)_{i ∈ I_uf}` generate the positive monoid `N_B^+`, with its
-`PositiveDegrees` structure. The corresponding lattice-rational cone in `ℝ ⊗[ℤ] N` is in
-`TauCeti.Geometry.ScatteringDiagram.SkewLattice.Cone`.
+`M° = Hom(N°, ℤ)`. Adapted bases support transport along `SkewLatticeDatum.Equiv`
+(`AdaptedBasis.map`), index relabelling (`AdaptedBasis.reindex`), identification with a free
+coordinate model on `I → ℤ` (`AdaptedBasis.freeModelDatum`, `AdaptedBasis.equivFreeModel`), and
+rational/integral exchange pairings `ε_{ij} = {e_i, e_j} d_j` (`AdaptedBasis.exchangeEntry`,
+`AdaptedBasis.exchangeEntryInt`). The vectors `(e_i)_{i ∈ I_uf}` generate the positive monoid
+`N_B^+`, with its `PositiveDegrees` structure. The corresponding lattice-rational cone in
+`ℝ ⊗[ℤ] N` is in `TauCeti.Geometry.ScatteringDiagram.SkewLattice.Cone`.
 
 ## References
 
@@ -365,6 +371,311 @@ theorem positiveDegrees_degree_eq_sum [Fintype I] [DecidablePred (· ∈ B.unfro
     Set.indicator_apply, mul_ite, mul_one, mul_zero, ← Finset.sum_filter]
 
 end PositiveDegrees
+
+section MapAndReindex
+
+variable {N N₁ N₂ N₃ : Type*}
+  [AddCommGroup N] [Module.Finite ℤ N] [Module.Free ℤ N]
+  [AddCommGroup N₁] [Module.Finite ℤ N₁] [Module.Free ℤ N₁]
+  [AddCommGroup N₂] [Module.Finite ℤ N₂] [Module.Free ℤ N₂]
+  [AddCommGroup N₃] [Module.Finite ℤ N₃] [Module.Free ℤ N₃]
+  {d : SkewLatticeDatum N} {d₁ : SkewLatticeDatum N₁} {d₂ : SkewLatticeDatum N₂}
+  {d₃ : SkewLatticeDatum N₃} {I I' I'' : Type*}
+
+/-- Transport an adapted basis along a skew lattice datum equivalence. -/
+def map (B : d₁.AdaptedBasis I) (e : d₁.Equiv d₂) : d₂.AdaptedBasis I where
+  basis := B.basis.map e.toLinearEquiv
+  unfrozenIndex := B.unfrozenIndex
+  span_unfrozen := by
+    have himg : B.basis.map e.toLinearEquiv '' B.unfrozenIndex =
+        (e.toLinearEquiv : N₁ →ₗ[ℤ] N₂) '' (B.basis '' B.unfrozenIndex) := by
+      rw [← Set.image_comp]
+      rfl
+    rw [himg, ← Submodule.map_span, B.span_unfrozen]
+    ext x
+    rw [Submodule.mem_map_equiv, ← e.symm_apply, ← e.apply_mem_unfrozen_iff (e.symm x),
+      e.apply_symm_apply]
+  weight := B.weight
+  weight_pos := B.weight_pos
+  span_dualSublattice := by
+    have hrange : (Set.range fun i ↦ B.weight i • (B.basis.map e.toLinearEquiv) i) =
+        (e.toLinearEquiv : N₁ →ₗ[ℤ] N₂) '' Set.range fun i ↦ B.weight i • B.basis i := by
+      simp_rw [Module.Basis.map_apply, ← LinearEquiv.coe_toLinearMap, ← map_nsmul]
+      exact Set.range_comp' (e.toLinearEquiv : N₁ →ₗ[ℤ] N₂) _
+    rw [hrange, ← Submodule.map_span, B.span_dualSublattice]
+    ext x
+    rw [Submodule.mem_map_equiv, ← e.symm_apply, ← e.apply_mem_dualSublattice_iff (e.symm x),
+      e.apply_symm_apply]
+
+@[simp]
+theorem map_basis (B : d₁.AdaptedBasis I) (e : d₁.Equiv d₂) :
+    (B.map e).basis = B.basis.map e.toLinearEquiv :=
+  (rfl)
+
+theorem map_basis_apply (B : d₁.AdaptedBasis I) (e : d₁.Equiv d₂) (i : I) :
+    (B.map e).basis i = e (B.basis i) :=
+  (rfl)
+
+@[simp]
+theorem map_unfrozenIndex (B : d₁.AdaptedBasis I) (e : d₁.Equiv d₂) :
+    (B.map e).unfrozenIndex = B.unfrozenIndex :=
+  (rfl)
+
+@[simp]
+theorem map_weight (B : d₁.AdaptedBasis I) (e : d₁.Equiv d₂) :
+    (B.map e).weight = B.weight :=
+  (rfl)
+
+@[simp]
+theorem map_refl (B : d.AdaptedBasis I) : B.map (Equiv.refl d) = B := by
+  ext i
+  simp
+
+@[simp]
+theorem map_trans (B : d₁.AdaptedBasis I) (e₁ : d₁.Equiv d₂) (e₂ : d₂.Equiv d₃) :
+    B.map (e₁.trans e₂) = (B.map e₁).map e₂ := by
+  ext i
+  simp
+
+/-- Relabel the index set of an adapted basis along a bijection. -/
+def reindex (B : d.AdaptedBasis I) (e : I ≃ I') : d.AdaptedBasis I' where
+  basis := B.basis.reindex e
+  unfrozenIndex := e '' B.unfrozenIndex
+  span_unfrozen := by
+    have himg : B.basis.reindex e '' (e '' B.unfrozenIndex) = B.basis '' B.unfrozenIndex := by
+      rw [← Set.image_comp]
+      congr 1
+      ext i
+      simp
+    rw [himg, B.span_unfrozen]
+  weight := B.weight ∘ e.symm
+  weight_pos i := B.weight_pos (e.symm i)
+  span_dualSublattice := by
+    have hrange : (Set.range fun i ↦ (B.weight ∘ e.symm) i • (B.basis.reindex e) i) =
+        Set.range fun i ↦ B.weight i • B.basis i := by
+      simpa only [Function.comp_def, Module.Basis.reindex_apply] using
+        EquivLike.range_comp (fun j ↦ B.weight j • B.basis j) e.symm
+    rw [hrange, B.span_dualSublattice]
+
+@[simp]
+theorem reindex_basis (B : d.AdaptedBasis I) (e : I ≃ I') :
+    (B.reindex e).basis = B.basis.reindex e :=
+  (rfl)
+
+theorem reindex_basis_apply (B : d.AdaptedBasis I) (e : I ≃ I') (i : I') :
+    (B.reindex e).basis i = B.basis (e.symm i) := by
+  rw [reindex_basis, Module.Basis.reindex_apply]
+
+@[simp]
+theorem reindex_unfrozenIndex (B : d.AdaptedBasis I) (e : I ≃ I') :
+    (B.reindex e).unfrozenIndex = e '' B.unfrozenIndex :=
+  (rfl)
+
+theorem mem_reindex_unfrozenIndex_iff (B : d.AdaptedBasis I) (e : I ≃ I') (i : I') :
+    i ∈ (B.reindex e).unfrozenIndex ↔ e.symm i ∈ B.unfrozenIndex := by
+  simp [Equiv.image_eq_preimage_symm]
+
+@[simp]
+theorem reindex_weight (B : d.AdaptedBasis I) (e : I ≃ I') (i : I') :
+    (B.reindex e).weight i = B.weight (e.symm i) :=
+  (rfl)
+
+@[simp]
+theorem reindex_refl (B : d.AdaptedBasis I) : B.reindex (_root_.Equiv.refl I) = B := by
+  ext i
+  simp
+
+theorem reindex_trans (B : d.AdaptedBasis I) (e₁ : I ≃ I') (e₂ : I' ≃ I'') :
+    B.reindex (e₁.trans e₂) = (B.reindex e₁).reindex e₂ := by
+  ext i
+  simp
+
+theorem map_reindex (B : d₁.AdaptedBasis I) (f : d₁.Equiv d₂) (e : I ≃ I') :
+    (B.reindex e).map f = (B.map f).reindex e := by
+  ext i
+  simp
+
+end MapAndReindex
+
+section FreeModel
+
+variable {N : Type*} [AddCommGroup N] [Module.Finite ℤ N] [Module.Free ℤ N]
+  {d : SkewLatticeDatum N} {I : Type*} [Fintype I]
+
+/-- The free-lattice `SkewLatticeDatum` on `I → ℤ` induced by an adapted basis `B` via its
+coordinate isomorphism `B.basis.equivFun : N ≃ₗ[ℤ] (I → ℤ)`. -/
+def freeModelDatum (B : d.AdaptedBasis I) : SkewLatticeDatum (I → ℤ) where
+  unfrozen := d.unfrozen.map B.basis.equivFun.toLinearMap
+  unfrozen_saturated := by
+    rw [Submodule.isClosed_saturation_iff]
+    intro c hc x hcx
+    rw [Submodule.mem_map_equiv] at hcx ⊢
+    exact d.mem_unfrozen_of_zsmul_mem (nonZeroDivisors.ne_zero hc)
+      (by simpa only [map_zsmul] using hcx)
+  dualSublattice := d.dualSublattice.map B.basis.equivFun.toLinearMap
+  dualSublattice_finiteIndex := by
+    rw [Submodule.map_toAddSubgroup]
+    exact AddSubgroup.FiniteIndex.map_of_surjective _ B.basis.equivFun.surjective
+  form := d.form.compl₁₂ B.basis.equivFun.symm.toLinearMap B.basis.equivFun.symm.toLinearMap
+  form_skew x y := d.form_skew (B.basis.equivFun.symm x) (B.basis.equivFun.symm y)
+  form_unfrozen_dualSublattice_den_eq_one {x y} hx hy := by
+    rw [Submodule.mem_map_equiv] at hx hy
+    exact d.form_unfrozen_dualSublattice_den_eq_one hx hy
+  form_unfrozen_inf_dualSublattice_den_eq_one x {y} hy :=
+    d.form_unfrozen_inf_dualSublattice_den_eq_one (B.basis.equivFun.symm x)
+      ⟨(Submodule.mem_map_equiv d.unfrozen).mp hy.1,
+        (Submodule.mem_map_equiv d.dualSublattice).mp hy.2⟩
+
+@[simp]
+theorem freeModelDatum_unfrozen (B : d.AdaptedBasis I) :
+    B.freeModelDatum.unfrozen = d.unfrozen.map B.basis.equivFun.toLinearMap :=
+  (rfl)
+
+@[simp]
+theorem freeModelDatum_dualSublattice (B : d.AdaptedBasis I) :
+    B.freeModelDatum.dualSublattice = d.dualSublattice.map B.basis.equivFun.toLinearMap :=
+  (rfl)
+
+@[simp]
+theorem freeModelDatum_form (B : d.AdaptedBasis I) (x y : I → ℤ) :
+    B.freeModelDatum.form x y = d.form (B.basis.equivFun.symm x) (B.basis.equivFun.symm y) :=
+  (rfl)
+
+/-- Every adapted basis `B` identifies its fixed data `d` with the free model `B.freeModelDatum`
+on `I → ℤ`, carrying `B.basis` to the standard basis `Pi.basisFun ℤ I`. -/
+def equivFreeModel (B : d.AdaptedBasis I) : d.Equiv B.freeModelDatum where
+  toLinearEquiv := B.basis.equivFun
+  map_unfrozen_iff x := by simp [Submodule.mem_map_equiv]
+  map_dualSublattice_iff x := by simp [Submodule.mem_map_equiv]
+  map_form x y := by
+    rw [freeModelDatum_form, LinearEquiv.symm_apply_apply, LinearEquiv.symm_apply_apply]
+
+@[simp]
+theorem equivFreeModel_apply (B : d.AdaptedBasis I) (x : N) :
+    B.equivFreeModel x = B.basis.equivFun x :=
+  (rfl)
+
+theorem equivFreeModel_basis (B : d.AdaptedBasis I) (i : I) :
+    B.equivFreeModel (B.basis i) = Pi.basisFun ℤ I i := by
+  classical
+  ext j
+  simp [Pi.single_apply, eq_comm]
+
+theorem map_equivFreeModel_basis (B : d.AdaptedBasis I) :
+    (B.map B.equivFreeModel).basis = Pi.basisFun ℤ I := by
+  classical
+  ext i j
+  simp [Pi.single_apply, eq_comm]
+
+end FreeModel
+
+section ExchangeEntry
+
+variable {N N₁ N₂ : Type*}
+  [AddCommGroup N] [Module.Finite ℤ N] [Module.Free ℤ N]
+  [AddCommGroup N₁] [Module.Finite ℤ N₁] [Module.Free ℤ N₁]
+  [AddCommGroup N₂] [Module.Finite ℤ N₂] [Module.Free ℤ N₂]
+  {d : SkewLatticeDatum N} {d₁ : SkewLatticeDatum N₁} {d₂ : SkewLatticeDatum N₂}
+  {I I' : Type*}
+
+/-- The rational exchange pairing `ε_{ij} = {e_i, e_j} d_j` for an adapted basis. -/
+def exchangeEntry (B : d.AdaptedBasis I) (i j : I) : ℚ :=
+  d.form (B.basis i) (B.basis j) * (B.weight j : ℚ)
+
+theorem exchangeEntry_def (B : d.AdaptedBasis I) (i j : I) :
+    B.exchangeEntry i j = d.form (B.basis i) (B.basis j) * (B.weight j : ℚ) :=
+  (rfl)
+
+@[simp]
+theorem exchangeEntry_self (B : d.AdaptedBasis I) (i : I) : B.exchangeEntry i i = 0 := by
+  simp [exchangeEntry_def]
+
+/-- Weighted skew-symmetry `ε_{ij} d_i = -ε_{ji} d_j`. -/
+theorem exchangeEntry_mul_weight (B : d.AdaptedBasis I) (i j : I) :
+    B.exchangeEntry i j * (B.weight i : ℚ) = -(B.exchangeEntry j i * (B.weight j : ℚ)) := by
+  simp only [exchangeEntry_def, d.form_skew (B.basis j)]
+  ring
+
+@[simp]
+theorem exchangeEntry_map (B : d₁.AdaptedBasis I) (e : d₁.Equiv d₂) (i j : I) :
+    (B.map e).exchangeEntry i j = B.exchangeEntry i j := by
+  simp [exchangeEntry_def]
+
+@[simp]
+theorem exchangeEntry_reindex (B : d.AdaptedBasis I) (e : I ≃ I') (i j : I') :
+    (B.reindex e).exchangeEntry i j = B.exchangeEntry (e.symm i) (e.symm j) := by
+  simp [exchangeEntry_def]
+
+/-- The integer exchange pairing `ε_{ij} = {e_i, e_j} d_j` when at least one of `i, j` is
+unfrozen. -/
+def exchangeEntryInt (B : d.AdaptedBasis I) (i j : I)
+    (h : i ∈ B.unfrozenIndex ∨ j ∈ B.unfrozenIndex) : ℤ :=
+  (⟨(B.exchangeEntry i j).num,
+    Rat.intCast_num_of_den_eq_one (B.form_basis_mul_weight_den_eq_one h)⟩ :
+      {z : ℤ // (z : ℚ) = B.exchangeEntry i j}).val
+
+/-- Casting `B.exchangeEntryInt i j h` to `ℚ` recovers `B.exchangeEntry i j`. -/
+@[simp]
+theorem intCast_exchangeEntryInt (B : d.AdaptedBasis I) (i j : I)
+    (h : i ∈ B.unfrozenIndex ∨ j ∈ B.unfrozenIndex) :
+    (B.exchangeEntryInt i j h : ℚ) = B.exchangeEntry i j :=
+  Rat.intCast_num_of_den_eq_one (B.form_basis_mul_weight_den_eq_one h)
+
+/-- For an unfrozen index `k`, `B.exchangeEntryInt k i` is the pairing of `p₁*(e_k)` with the
+`i`-th rescaled dual-sublattice basis vector. -/
+theorem exchangeEntryInt_eq_skewMap (B : d.AdaptedBasis I) {k : I} (hk : k ∈ B.unfrozenIndex)
+    (i : I) :
+    B.exchangeEntryInt k i (Or.inl hk) =
+      d.skewMap ⟨B.basis k, (B.basis_mem_unfrozen_iff k).mpr hk⟩ (B.dualSublatticeBasis i) := by
+  apply Int.cast_injective (α := ℚ)
+  rw [B.intCast_exchangeEntryInt k i (Or.inl hk), exchangeEntry_def, d.intCast_skewMap_apply,
+    B.dualSublatticeBasis_apply, map_nsmul, nsmul_eq_mul, mul_comm]
+
+/-- For an unfrozen index `k`, `B.exchangeEntryInt k i` is the negative of the directed-normal
+evaluation at the `i`-th rescaled dual-sublattice basis vector. -/
+theorem exchangeEntryInt_eq_neg_directedNormal (B : d.AdaptedBasis I) {k : I}
+    (hk : k ∈ B.unfrozenIndex) (i : I) :
+    B.exchangeEntryInt k i (Or.inl hk) =
+      -(d.directedNormal ⟨B.basis k, (B.basis_mem_unfrozen_iff k).mpr hk⟩
+        (B.dualSublatticeBasis i)) := by
+  rw [B.exchangeEntryInt_eq_skewMap hk i, SkewLatticeDatum.directedNormal_def,
+    LinearMap.neg_apply, neg_neg]
+
+@[simp]
+theorem exchangeEntryInt_self (B : d.AdaptedBasis I) (i : I)
+    (h : i ∈ B.unfrozenIndex ∨ i ∈ B.unfrozenIndex) :
+    B.exchangeEntryInt i i h = 0 := by
+  apply Int.cast_injective (α := ℚ)
+  simp
+
+/-- Weighted skew-symmetry `ε_{ij} d_i = -ε_{ji} d_j` in `ℤ` whenever `i` or `j` is unfrozen. -/
+theorem exchangeEntryInt_mul_weight (B : d.AdaptedBasis I) {i j : I}
+    (h : i ∈ B.unfrozenIndex ∨ j ∈ B.unfrozenIndex) :
+    B.exchangeEntryInt i j h * (B.weight i : ℤ) =
+      -(B.exchangeEntryInt j i h.symm * (B.weight j : ℤ)) := by
+  apply Int.cast_injective (α := ℚ)
+  push_cast
+  simpa using B.exchangeEntry_mul_weight i j
+
+@[simp]
+theorem exchangeEntryInt_map (B : d₁.AdaptedBasis I) (e : d₁.Equiv d₂) (i j : I)
+    (h : i ∈ (B.map e).unfrozenIndex ∨ j ∈ (B.map e).unfrozenIndex) :
+    (B.map e).exchangeEntryInt i j h =
+      B.exchangeEntryInt i j (by simpa only [map_unfrozenIndex] using h) := by
+  apply Int.cast_injective (α := ℚ)
+  simp
+
+@[simp]
+theorem exchangeEntryInt_reindex (B : d.AdaptedBasis I) (e : I ≃ I') (i j : I')
+    (h : i ∈ (B.reindex e).unfrozenIndex ∨ j ∈ (B.reindex e).unfrozenIndex) :
+    (B.reindex e).exchangeEntryInt i j h =
+      B.exchangeEntryInt (e.symm i) (e.symm j)
+        (h.imp (B.mem_reindex_unfrozenIndex_iff e i).mp
+          (B.mem_reindex_unfrozenIndex_iff e j).mp) := by
+  apply Int.cast_injective (α := ℚ)
+  simp
+
+end ExchangeEntry
 
 end AdaptedBasis
 

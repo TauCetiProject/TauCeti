@@ -56,7 +56,8 @@ generated (`AddSubgroup.finite_int`). On a subgroup `H` of any additive group id
   of nonzero determinant is finite.
 * `Module.Basis.card_quotient_span_range_nsmul`: rescaling the vectors of a finite integral basis
   by natural numbers `m k`, the quotient by the span of the `m k • b k` has `Nat.card` equal to
-  `∏ k, m k`.
+  `∏ k, m k`, so the span has finite index when every `m k` is nonzero
+  (`Module.Basis.finiteIndex_span_range_nsmul`).
 * `LinearIndependent.card_quotient_span_range_nsmul`: rescaling a finite linearly independent
   family `v` by natural numbers `m k` multiplies the `Nat.card` of the quotient by its span by
   `∏ k, m k`; both sides are `0` when one of the quotients is infinite.
@@ -186,6 +187,18 @@ theorem card_quotient_span_range_nsmul [Fintype κ] :
   simp_rw [← natCast_zsmul]
   rw [Nat.card_congr (b.quotientSpanSMulEquiv fun k ↦ (m k : ℤ)).toEquiv, Nat.card_pi]
   simp [Nat.card_congr (Int.quotientSpanNatEquivZMod _).toEquiv]
+
+/-- The span of a finite integral basis rescaled by nonzero natural numbers has finite index. -/
+theorem finiteIndex_span_range_nsmul [Finite κ] (hm : ∀ k, m k ≠ 0) :
+    (Submodule.span ℤ (Set.range fun k ↦ m k • b k)).toAddSubgroup.FiniteIndex := by
+  classical
+  let := Fintype.ofFinite κ
+  refine AddSubgroup.finiteIndex_iff.mpr ?_
+  -- the quotient module and the quotient group by the underlying subgroup are the same type
+  rw [AddSubgroup.index_eq_card]
+  change Nat.card (M ⧸ Submodule.span ℤ (Set.range fun k ↦ m k • b k)) ≠ 0
+  rw [b.card_quotient_span_range_nsmul m]
+  exact Finset.prod_ne_zero_iff.mpr fun k _ ↦ hm k
 
 end Module.Basis
 

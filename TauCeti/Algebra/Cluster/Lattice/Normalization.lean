@@ -52,8 +52,9 @@ def divDualSublattice (g : ℕ) : SkewLatticeDatum N where
   unfrozen_saturated := d.unfrozen_saturated
   dualSublattice := d.dualSublattice.comap (DistribSMul.toLinearMap ℤ N g)
   dualSublattice_finiteIndex := by
-    change (d.dualSublattice.toAddSubgroup.comap
-      (DistribSMul.toLinearMap ℤ N g).toAddMonoidHom).FiniteIndex
+    have heq : (d.dualSublattice.comap (DistribSMul.toLinearMap ℤ N g)).toAddSubgroup =
+        d.dualSublattice.toAddSubgroup.comap (DistribSMul.toLinearMap ℤ N g).toAddMonoidHom := rfl
+    rw [heq]
     infer_instance
   form := (g : ℚ) • d.form
   form_skew x y := by simp [d.form_skew x y]
@@ -229,10 +230,9 @@ theorem exchangeEntryInt_divDualSublattice (B : d.AdaptedBasis I) (g : ℕ) (hg 
 /-- Weight-gcd normalization commutes with signed mutation. -/
 theorem mutate_divDualSublattice [DecidableEq I] (B : d.AdaptedBasis I) (g : ℕ) (hg : 0 < g)
     (hdvd : ∀ i, g ∣ B.weight i) (k : I) (hk : k ∈ B.unfrozenIndex) (ε : ℤˣ)
-    (hk' : k ∈ (B.divDualSublattice g hg hdvd).unfrozenIndex)
-    (hdvd' : ∀ i, g ∣ (B.mutate k hk ε).weight i) :
+    (hk' : k ∈ (B.divDualSublattice g hg hdvd).unfrozenIndex) :
     (B.divDualSublattice g hg hdvd).mutate k hk' ε =
-      (B.mutate k hk ε).divDualSublattice g hg hdvd' := by
+      (B.mutate k hk ε).divDualSublattice g hg (B.mutate_weight k hk ε ▸ hdvd) := by
   ext i
   by_cases hi : i = k
   · subst hi; simp

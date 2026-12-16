@@ -7,11 +7,12 @@ module
 
 public import TauCeti.Algebra.Cluster.Lattice.MatrixTransport
 
-import Mathlib.GroupTheory.IndexNSmul
-import Mathlib.LinearAlgebra.Matrix.Notation
-import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.GCDMonoid.Finset
+import TauCeti.LinearAlgebra.Basis.Basic
+import TauCeti.LinearAlgebra.FreeModule.Int
+import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
 
 /-!
 # Reconstructing adapted lattice bases from extended FZ exchange matrices
@@ -71,6 +72,27 @@ theorem symmetrizerLcm_of_isEmpty [IsEmpty K] (M : ExchangeMatrix row) : M.symme
   let := Fintype.ofFinite K
   simp [symmetrizerLcm]
 
+/-- The symmetrizer lcm `M.symmetrizerLcm` computed over `Finset.univ` when `K` is a `Fintype`. -/
+theorem symmetrizerLcm_eq_lcm [Fintype K] (M : ExchangeMatrix row) :
+    M.symmetrizerLcm = Finset.univ.lcm fun k : K ↦ (M.symmetrizer k).natAbs := by
+  simp only [symmetrizerLcm]
+  congr
+  exact Subsingleton.elim _ _
+
+omit [Finite I] in
+private theorem gcd_natAbs_symmetrizer_pos [Fintype K] [Nonempty K] (M : ExchangeMatrix row) :
+    0 < Finset.univ.gcd fun k : K ↦ (M.symmetrizer k).natAbs := by
+  refine Nat.pos_of_ne_zero fun h ↦ ?_
+  obtain ⟨k⟩ := ‹Nonempty K›
+  exact (M.symmetrizer_pos k).ne'
+    (Int.natAbs_eq_zero.mp ((Finset.gcd_eq_zero_iff.mp h) k (Finset.mem_univ k)))
+
+private theorem gcd_natAbs_symmetrizer_dvd_symmetrizerLcm [Fintype K] [Nonempty K]
+    (M : ExchangeMatrix row) :
+    (Finset.univ.gcd fun k : K ↦ (M.symmetrizer k).natAbs) ∣ M.symmetrizerLcm := by
+  obtain ⟨k⟩ := ‹Nonempty K›
+  exact (Finset.gcd_dvd (Finset.mem_univ k)).trans (M.natAbs_symmetrizer_dvd_symmetrizerLcm k)
+
 /-- The weights `d_k = L / s_k` on mutable indices and `d_j = 1` on frozen indices. -/
 def fzToLatticeWeight (M : ExchangeMatrix row) (i : I) : ℕ :=
   open scoped Classical in
@@ -113,39 +135,10 @@ theorem fzToLatticeWeight_dvd_symmetrizerLcm (M : ExchangeMatrix row) (i : I) :
 /-- When `K` is nonempty, the mutable weights `d_k = L / s_k` have greatest common divisor `1`. -/
 theorem gcd_fzToLatticeWeight_row [Fintype K] [Nonempty K] (M : ExchangeMatrix row) :
     Finset.univ.gcd (fun k : K ↦ M.fzToLatticeWeight (row k)) = 1 := by
-  let g := Finset.univ.gcd fun k : K ↦ M.fzToLatticeWeight (row k)
-  refine Nat.dvd_one.mp ?_
-  have hg_pos : 0 < g := by
-    refine Nat.pos_of_ne_zero fun h ↦ ?_
-    obtain ⟨k⟩ := ‹Nonempty K›
-    exact (M.fzToLatticeWeight_pos (row k)).ne'
-      ((Finset.gcd_eq_zero_iff.mp h) k (Finset.mem_univ k))
-  have hdvd : ∀ k : K, (M.symmetrizer k).natAbs ∣ M.symmetrizerLcm / g := fun k ↦ by
-    have hk_dvd : g ∣ M.symmetrizerLcm / (M.symmetrizer k).natAbs := by
-      have hg : g ∣ M.fzToLatticeWeight (row k) :=
-        Finset.gcd_dvd (f := fun j : K ↦ M.fzToLatticeWeight (row j)) (Finset.mem_univ k)
-      simpa only [fzToLatticeWeight_row] using hg
-    have hmul : g * (M.symmetrizer k).natAbs ∣ M.symmetrizerLcm :=
-      (Nat.mul_dvd_mul_right hk_dvd (M.symmetrizer k).natAbs).trans
-        (Nat.div_mul_cancel (M.natAbs_symmetrizer_dvd_symmetrizerLcm k)).dvd
-    obtain ⟨q, hq⟩ := hmul
-    refine ⟨q, Nat.eq_of_mul_eq_mul_left hg_pos ?_⟩
-    have hgL : g ∣ M.symmetrizerLcm :=
-      (Finset.gcd_dvd (f := fun j : K ↦ M.fzToLatticeWeight (row j)) (Finset.mem_univ k)).trans
-        (M.fzToLatticeWeight_dvd_symmetrizerLcm (row k))
-    linarith [Nat.mul_div_cancel' hgL]
-  have hL : M.symmetrizerLcm ∣ M.symmetrizerLcm / g := by
-    have hfin : (Finset.univ.lcm fun k : K ↦ (M.symmetrizer k).natAbs) = M.symmetrizerLcm := by
-      simp only [symmetrizerLcm]; congr; exact Subsingleton.elim _ _
-    conv_lhs => rw [← hfin]
-    exact Finset.lcm_dvd fun k _ ↦ hdvd k
-  obtain ⟨k₀⟩ := ‹Nonempty K›
-  have hgL : g ∣ M.symmetrizerLcm :=
-    (Finset.gcd_dvd (f := fun j : K ↦ M.fzToLatticeWeight (row j)) (Finset.mem_univ k₀)).trans
-      (M.fzToLatticeWeight_dvd_symmetrizerLcm (row k₀))
-  have hmul : M.symmetrizerLcm * g ∣ M.symmetrizerLcm * 1 :=
-    (Nat.mul_dvd_mul_right hL g).trans (by rw [Nat.div_mul_cancel hgL, mul_one])
-  exact Nat.dvd_of_mul_dvd_mul_left M.symmetrizerLcm_pos hmul
+  have hpos : ∀ k ∈ (Finset.univ : Finset K), (M.symmetrizer k).natAbs ≠ 0 := fun k _ ↦
+    Int.natAbs_ne_zero.mpr (M.symmetrizer_pos k).ne'
+  simpa only [fzToLatticeWeight_row, M.symmetrizerLcm_eq_lcm] using
+    Finset.gcd_lcm_div (Finset.univ_nonempty (α := K)) hpos
 
 private def fzToLatticeFormEntry (M : ExchangeMatrix row) (i j : I) : ℚ :=
   open scoped Classical in
@@ -209,15 +202,6 @@ private theorem fzToLatticeFormEntry_skew (M : ExchangeMatrix row) (i j : I) :
       dite_eq_left_of_eq_true (eq_true h'), row.injective h'.choose_spec]
   · simp [fzToLatticeFormEntry, hi, hj]
 
-private theorem mem_span_pi_basisFun_image_iff (s : Set I) (x : I → ℤ) :
-    x ∈ Submodule.span ℤ (Pi.basisFun ℤ I '' s) ↔ ∀ i, x i ≠ 0 → i ∈ s := by
-  classical
-  let := Fintype.ofFinite I
-  rw [(Pi.basisFun ℤ I).mem_span_image]
-  simp only [Finsupp.support_subset_iff, ne_eq, Pi.basisFun_repr]
-  exact ⟨fun h i hi ↦ not_not.mp fun his ↦ hi (h i his),
-    fun h i his ↦ not_not.mp fun hxi ↦ his (h i hxi)⟩
-
 private theorem mem_span_weight_smul_pi_basisFun_iff (M : ExchangeMatrix row) (x : I → ℤ) :
     x ∈ Submodule.span ℤ (Set.range fun i ↦ M.fzToLatticeWeight i • Pi.basisFun ℤ I i) ↔
       ∀ i, (M.fzToLatticeWeight i : ℤ) ∣ x i := by
@@ -241,45 +225,31 @@ private theorem mem_span_weight_smul_pi_basisFun_iff (M : ExchangeMatrix row) (x
     simp only [Pi.basisFun_repr, hq i, mul_comm, ← smul_smul, Nat.cast_smul_eq_nsmul ℤ]
     exact Submodule.smul_mem _ (q i) (Submodule.subset_span ⟨i, rfl⟩)
 
-private theorem fzToLattice_dualSublattice_finiteIndex (M : ExchangeMatrix row) :
-    (Submodule.span ℤ (Set.range fun i ↦
-      M.fzToLatticeWeight i • Pi.basisFun ℤ I i)).toAddSubgroup.FiniteIndex := by
-  let := Fintype.ofFinite I
-  have : (nsmulAddMonoidHom (α := I → ℤ) M.symmetrizerLcm).range.FiniteIndex :=
-    AddSubgroup.finiteIndex_iff.mpr <| by
-      rw [AddSubgroup.index_range_nsmul]
-      exact pow_ne_zero _ M.symmetrizerLcm_pos.ne'
-  refine AddSubgroup.finiteIndex_of_le
-    (H := (nsmulAddMonoidHom (α := I → ℤ) M.symmetrizerLcm).range) ?_
-  rintro _ ⟨y, rfl⟩
-  change M.symmetrizerLcm • y ∈
-    Submodule.span ℤ (Set.range fun i ↦ M.fzToLatticeWeight i • Pi.basisFun ℤ I i)
-  rw [M.mem_span_weight_smul_pi_basisFun_iff]
-  intro i
-  simpa using dvd_mul_of_dvd_left
-    (Int.natCast_dvd_natCast.mpr (M.fzToLatticeWeight_dvd_symmetrizerLcm i)) (y i)
-
 section
 
 variable {I' K' : Type*} [Finite I'] {row' : K' ↪ I'}
 
+@[simp]
+theorem symmetrizerLcm_reindex (eI : I ≃ I') (eK : K ≃ K')
+    (h : ∀ k, eI (row k) = row' (eK k)) (M : ExchangeMatrix row) :
+    (reindex eI eK h M).symmetrizerLcm = M.symmetrizerLcm := by
+  classical
+  have : Finite K := Finite.of_injective row row.injective
+  let := Fintype.ofFinite K
+  have : Finite K' := Finite.of_injective row' row'.injective
+  let := Fintype.ofFinite K'
+  rw [symmetrizerLcm_eq_lcm, symmetrizerLcm_eq_lcm, ← Finset.image_univ_equiv eK, Finset.lcm_image]
+  refine Finset.lcm_congr rfl fun k _ ↦ ?_
+  simp
+
 theorem fzToLatticeWeight_reindex (eI : I ≃ I') (eK : K ≃ K')
     (h : ∀ k, eI (row k) = row' (eK k)) (M : ExchangeMatrix row) (i : I') :
     (reindex eI eK h M).fzToLatticeWeight i = M.fzToLatticeWeight (eI.symm i) := by
-  have hL : (reindex eI eK h M).symmetrizerLcm = M.symmetrizerLcm := by
-    classical
-    have : Finite K := Finite.of_injective row row.injective
-    let := Fintype.ofFinite K
-    have : Finite K' := Finite.of_injective row' row'.injective
-    let := Fintype.ofFinite K'
-    simp only [symmetrizerLcm, reindex_symmetrizer, Function.comp_apply]
-    rw [← Finset.image_univ_equiv eK, Finset.lcm_image]
-    refine Finset.lcm_congr rfl fun k _ ↦ ?_
-    simp
   by_cases hi : eI.symm i ∈ Set.range row
   · obtain ⟨k, hk⟩ := hi
     have hi' : i = row' (eK k) := by rw [← h, hk, eI.apply_symm_apply]
-    rw [hi', fzToLatticeWeight_row, ← h, eI.symm_apply_apply, fzToLatticeWeight_row, hL]
+    rw [hi', fzToLatticeWeight_row, ← h, eI.symm_apply_apply, fzToLatticeWeight_row,
+      M.symmetrizerLcm_reindex eI eK h]
     simp
   · have hi' : i ∉ Set.range row' := by
       rintro ⟨k', rfl⟩
@@ -318,44 +288,11 @@ private theorem fzToLatticeFormEntry_reindex (eI : I ≃ I') (eK : K ≃ K')
 
 end
 
-private theorem dvd_symmetrizerLcm_div_gcd_of_dvd_lcm [Fintype K]
-    (M : ExchangeMatrix row)
-    (hg_pos : 0 < Finset.univ.gcd fun k : K ↦ (M.symmetrizer k).natAbs)
-    (hgL : (Finset.univ.gcd fun k : K ↦ (M.symmetrizer k).natAbs) ∣ M.symmetrizerLcm)
-    (hL : Finset.univ.lcm (fun k : K ↦ M.fzToLatticeWeight (row k)) ∣ M.symmetrizerLcm) :
-    M.symmetrizerLcm / (Finset.univ.gcd fun k : K ↦ (M.symmetrizer k).natAbs) ∣
-      Finset.univ.lcm (fun k : K ↦ M.fzToLatticeWeight (row k)) := by
-  set M' := Finset.univ.lcm fun k : K ↦ M.fzToLatticeWeight (row k)
-  set g := Finset.univ.gcd fun k : K ↦ (M.symmetrizer k).natAbs
-  have hM'_pos : 0 < M' := by
-    refine Nat.pos_of_ne_zero fun h ↦ ?_
-    rw [Finset.lcm_eq_zero_iff] at h
-    obtain ⟨k, -, hk⟩ := h
-    exact (M.fzToLatticeWeight_pos (row k)).ne' hk
-  obtain ⟨c, hc⟩ := hL
-  have hcg : c ∣ g := by
-    refine Finset.dvd_gcd fun k _ ↦ ?_
-    have hk_dvd : M.fzToLatticeWeight (row k) ∣ M' := Finset.dvd_lcm (Finset.mem_univ k)
-    have hL_dvd : M' * c ∣ M' * (M.symmetrizer k).natAbs := by
-      calc
-        M' * c = M.symmetrizerLcm := hc.symm
-        _ = M.fzToLatticeWeight (row k) * (M.symmetrizer k).natAbs := by
-          rw [fzToLatticeWeight_row, Nat.div_mul_cancel (M.natAbs_symmetrizer_dvd_symmetrizerLcm k)]
-        _ ∣ M' * (M.symmetrizer k).natAbs := Nat.mul_dvd_mul_right hk_dvd (M.symmetrizer k).natAbs
-    exact Nat.dvd_of_mul_dvd_mul_left hM'_pos hL_dvd
-  rw [Nat.div_dvd_iff_dvd_mul hgL hg_pos, hc, mul_comm g M']
-  exact Nat.mul_dvd_mul_left M' hcg
-
 end Weights
 
 section FZToLattice
 
 variable {I K : Type*} [Fintype I] {row : K ↪ I}
-
-private theorem toLinearMap₂'_single_rat {n m : Type*} [Fintype n] [Fintype m]
-    [DecidableEq n] [DecidableEq m] (M : Matrix n m ℚ) (i : n) (j : m) :
-    Matrix.toLinearMap₂' ℤ (S₁ := ℤ) (S₂ := ℤ) M (Pi.single i 1) (Pi.single j 1) = M i j :=
-  Matrix.toLinearMap₂'Aux_single (RingHom.id ℤ) (RingHom.id ℤ) M i j
 
 open scoped Classical in
 private theorem fzToLatticeForm_skew (M : ExchangeMatrix row) (x y : I → ℤ) :
@@ -380,7 +317,7 @@ private theorem fzToLatticeForm_den_eq_one_of_unfrozen (M : ExchangeMatrix row) 
       (LinearMap.range (Algebra.linearMap ℤ ℚ)) _ _ _ ?_ x y hx hy
     rintro _ ⟨_, ⟨k, rfl⟩, rfl⟩ _ ⟨j, rfl⟩
     refine ⟨M.matrix j k, ?_⟩
-    rw [map_nsmul, Pi.basisFun_apply, Pi.basisFun_apply, toLinearMap₂'_single_rat,
+    rw [map_nsmul, Pi.basisFun_apply, Pi.basisFun_apply, Matrix.toLinearMap₂'_single',
       Matrix.of_apply, M.fzToLatticeFormEntry_row_left, nsmul_eq_mul, Algebra.linearMap_apply,
       eq_intCast]
     exact (mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr (M.fzToLatticeWeight_pos j).ne')).symm
@@ -398,13 +335,16 @@ private theorem fzToLatticeForm_den_eq_one_of_unfrozen_inf_dual (M : ExchangeMat
     trivial
   have hy_span : y ∈ Submodule.span ℤ
       (Set.range fun k : K ↦ M.fzToLatticeWeight (row k) • Pi.basisFun ℤ I (row k)) := by
-    have hy1 := (mem_span_pi_basisFun_image_iff (Set.range row) y).mp hy.1
+    have hy1 := (Pi.basisFun ℤ I).mem_span_image_iff_repr_eq_zero.mp hy.1
     have hy2 := (M.mem_span_weight_smul_pi_basisFun_iff y).mp hy.2
     rw [← (Pi.basisFun ℤ I).sum_repr y]
     refine Submodule.sum_mem _ fun i _ ↦ ?_
     by_cases hyi : y i = 0
     · simp [hyi]
-    · obtain ⟨k, rfl⟩ := hy1 i hyi
+    · have hi : i ∈ Set.range row := by
+        by_contra hnot
+        exact hyi (by simpa only [Pi.basisFun_repr] using hy1 i hnot)
+      obtain ⟨k, rfl⟩ := hi
       obtain ⟨q, hq⟩ := hy2 (row k)
       rw [Pi.basisFun_repr, hq, mul_comm, ← smul_smul, Nat.cast_smul_eq_nsmul ℤ]
       exact Submodule.smul_mem _ q (Submodule.subset_span ⟨k, rfl⟩)
@@ -416,12 +356,12 @@ private theorem fzToLatticeForm_den_eq_one_of_unfrozen_inf_dual (M : ExchangeMat
     by_cases hi : i ∈ Set.range row
     · obtain ⟨l, rfl⟩ := hi
       refine ⟨M.matrix (row k) l, ?_⟩
-      rw [map_nsmul, Pi.basisFun_apply, Pi.basisFun_apply, toLinearMap₂'_single_rat,
+      rw [map_nsmul, Pi.basisFun_apply, Pi.basisFun_apply, Matrix.toLinearMap₂'_single',
         Matrix.of_apply, M.fzToLatticeFormEntry_row_left, nsmul_eq_mul, Algebra.linearMap_apply,
         eq_intCast]
       exact (mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr (M.fzToLatticeWeight_pos (row k)).ne')).symm
     · refine ⟨-((M.fzToLatticeWeight (row k) : ℤ) * M.matrix i k), ?_⟩
-      rw [map_nsmul, Pi.basisFun_apply, Pi.basisFun_apply, toLinearMap₂'_single_rat,
+      rw [map_nsmul, Pi.basisFun_apply, Pi.basisFun_apply, Matrix.toLinearMap₂'_single',
         Matrix.of_apply, M.fzToLatticeFormEntry_skew i (row k), M.fzToLatticeFormEntry_row_left,
         M.fzToLatticeWeight_of_notMem_range hi, Nat.cast_one, div_one, nsmul_eq_mul, mul_neg,
         Algebra.linearMap_apply, eq_intCast]
@@ -438,11 +378,14 @@ def fzToLatticeDatum (M : ExchangeMatrix row) : SkewLatticeDatum (I → ℤ) whe
   unfrozen_saturated := by
     rw [Submodule.isClosed_saturation_iff]
     intro c hc x hcx
-    rw [mem_span_pi_basisFun_image_iff] at hcx ⊢
+    rw [(Pi.basisFun ℤ I).mem_span_image_iff_repr_eq_zero] at hcx ⊢
+    simp only [Pi.basisFun_repr] at hcx ⊢
     intro i hi
-    exact hcx i (mul_ne_zero (nonZeroDivisors.ne_zero hc) hi)
+    exact (mul_eq_zero.mp (hcx i hi)).resolve_left (nonZeroDivisors.ne_zero hc)
   dualSublattice := Submodule.span ℤ (Set.range fun i ↦ M.fzToLatticeWeight i • Pi.basisFun ℤ I i)
-  dualSublattice_finiteIndex := M.fzToLattice_dualSublattice_finiteIndex
+  dualSublattice_finiteIndex :=
+    (Pi.basisFun ℤ I).finiteIndex_span_range_nsmul M.fzToLatticeWeight
+      fun i ↦ (M.fzToLatticeWeight_pos i).ne'
   form := open scoped Classical in Matrix.toLinearMap₂' ℤ (Matrix.of M.fzToLatticeFormEntry)
   form_skew := M.fzToLatticeForm_skew
   form_unfrozen_dualSublattice_den_eq_one hx hy := M.fzToLatticeForm_den_eq_one_of_unfrozen hx hy
@@ -495,14 +438,14 @@ theorem fzToLatticeDatum_form_basis_row_left (M : ExchangeMatrix row) (k : K) (i
     M.fzToLatticeDatum.form (Pi.basisFun ℤ I (row k)) (Pi.basisFun ℤ I i) =
       (M.matrix i k : ℚ) / (M.fzToLatticeWeight i : ℚ) := by
   open scoped Classical in
-  rw [fzToLatticeDatum_form, Pi.basisFun_apply, Pi.basisFun_apply, toLinearMap₂'_single_rat,
+  rw [fzToLatticeDatum_form, Pi.basisFun_apply, Pi.basisFun_apply, Matrix.toLinearMap₂'_single',
     Matrix.of_apply, M.fzToLatticeFormEntry_row_left]
 
 theorem fzToLatticeDatum_form_basis_frozen (M : ExchangeMatrix row) {i j : I}
     (hi : i ∉ Set.range row) (hj : j ∉ Set.range row) :
     M.fzToLatticeDatum.form (Pi.basisFun ℤ I i) (Pi.basisFun ℤ I j) = 0 := by
   open scoped Classical in
-  rw [fzToLatticeDatum_form, Pi.basisFun_apply, Pi.basisFun_apply, toLinearMap₂'_single_rat,
+  rw [fzToLatticeDatum_form, Pi.basisFun_apply, Pi.basisFun_apply, Matrix.toLinearMap₂'_single',
     Matrix.of_apply]
   simp [fzToLatticeFormEntry, hi, hj]
 
@@ -530,16 +473,36 @@ theorem latticeToFZ_fzToLattice_matrix (M : ExchangeMatrix row) (i : I) (k : K) 
     M.fzToLattice.latticeToFZ.matrix i ⟨row k, by simp⟩ = M.matrix i k := by
   simp
 
+/-- Canonical equivalence between `K` and the unfrozen index set of `M.fzToLattice`. -/
+def fzToLatticeUnfrozenEquiv (M : ExchangeMatrix row) : K ≃ M.fzToLattice.unfrozenIndex :=
+  (_root_.Equiv.ofInjective row row.injective).trans
+    (Set.equivOfEq M.fzToLattice_unfrozenIndex.symm)
+
+@[simp]
+theorem fzToLatticeUnfrozenEquiv_apply (M : ExchangeMatrix row) (k : K) :
+    M.fzToLatticeUnfrozenEquiv k = ⟨row k, by simp⟩ :=
+  Subtype.ext rfl
+
+@[simp]
+theorem row_fzToLatticeUnfrozenEquiv_symm (M : ExchangeMatrix row)
+    (k : M.fzToLattice.unfrozenIndex) :
+    row (M.fzToLatticeUnfrozenEquiv.symm k) = k.val := by
+  simp only [fzToLatticeUnfrozenEquiv, _root_.Equiv.symm_trans_apply, Set.equivOfEq_symm_apply]
+  exact _root_.Equiv.apply_ofInjective_symm row.injective _
+
+/-- Compatibility of `M.fzToLatticeUnfrozenEquiv.symm` with the row embeddings. -/
+theorem fzToLatticeUnfrozenEquiv_symm_compat (M : ExchangeMatrix row)
+    (k : M.fzToLattice.unfrozenIndex) :
+    (_root_.Equiv.refl I)
+        ((Function.Embedding.subtype (· ∈ M.fzToLattice.unfrozenIndex)) k) =
+      row (M.fzToLatticeUnfrozenEquiv.symm k) := by
+  simp
+
 /-- Unconditional matrix recovery `latticeToFZ(fzToLattice M) = M` on underlying extended
 matrices after identifying `M.fzToLattice.unfrozenIndex` with `K`. -/
 theorem reindex_latticeToFZ_fzToLattice_matrix (M : ExchangeMatrix row) :
     (ExchangeMatrix.reindex (row' := row) (_root_.Equiv.refl I)
-        ((_root_.Equiv.ofInjective row row.injective).trans
-          (Set.equivOfEq M.fzToLattice_unfrozenIndex.symm)).symm
-        (fun k ↦ by
-          simp only [_root_.Equiv.refl_apply, Function.Embedding.subtype_apply,
-            _root_.Equiv.symm_trans_apply, Set.equivOfEq_symm_apply]
-          exact (_root_.Equiv.apply_ofInjective_symm row.injective _).symm)
+        M.fzToLatticeUnfrozenEquiv.symm M.fzToLatticeUnfrozenEquiv_symm_compat
         M.fzToLattice.latticeToFZ).matrix =
       M.matrix := by
   ext i k
@@ -549,41 +512,13 @@ private theorem weightLcm_fzToLattice_of_nonempty [Fintype K] [Nonempty K]
     (M : ExchangeMatrix row) :
     M.fzToLattice.weightLcm =
       M.symmetrizerLcm / Finset.univ.gcd (fun k : K ↦ (M.symmetrizer k).natAbs) := by
-  classical
-  let g := Finset.univ.gcd fun k : K ↦ (M.symmetrizer k).natAbs
-  have hg_pos : 0 < g := by
-    refine Nat.pos_of_ne_zero fun h ↦ ?_
-    obtain ⟨k⟩ := ‹Nonempty K›
-    exact (M.symmetrizer_pos k).ne' (Int.natAbs_eq_zero.mp ((Finset.gcd_eq_zero_iff.mp h) k
-      (Finset.mem_univ k)))
-  have hg_dvd : ∀ k : K, g ∣ (M.symmetrizer k).natAbs := fun k ↦
-    Finset.gcd_dvd (Finset.mem_univ k)
-  have hgL : g ∣ M.symmetrizerLcm := by
-    obtain ⟨k⟩ := ‹Nonempty K›
-    exact (hg_dvd k).trans (M.natAbs_symmetrizer_dvd_symmetrizerLcm k)
-  have hweightLcm : M.fzToLattice.weightLcm =
-      Finset.univ.lcm fun k : K ↦ M.fzToLatticeWeight (row k) := by
-    let := Fintype.ofFinite M.fzToLattice.unfrozenIndex
-    let euf : K ≃ M.fzToLattice.unfrozenIndex :=
-      (_root_.Equiv.ofInjective row row.injective).trans
-        (Set.equivOfEq M.fzToLattice_unfrozenIndex.symm)
-    rw [M.fzToLattice.weightLcm_eq_lcm, ← Finset.image_univ_equiv euf, Finset.lcm_image]
-    refine Finset.lcm_congr rfl fun k _ ↦ ?_
-    rfl
-  rw [hweightLcm]
-  refine Nat.dvd_antisymm (Finset.lcm_dvd fun k _ ↦ ?_) (dvd_symmetrizerLcm_div_gcd_of_dvd_lcm
-    M hg_pos hgL (Finset.lcm_dvd fun k _ ↦ M.fzToLatticeWeight_dvd_symmetrizerLcm (row k)))
-  rw [fzToLatticeWeight_row]
-  refine ⟨(M.symmetrizer k).natAbs / g, ?_⟩
-  apply Nat.eq_of_mul_eq_mul_right hg_pos
-  rw [Nat.div_mul_cancel hgL]
-  calc
-    M.symmetrizerLcm = (M.symmetrizerLcm / (M.symmetrizer k).natAbs) * (M.symmetrizer k).natAbs :=
-      (Nat.div_mul_cancel (M.natAbs_symmetrizer_dvd_symmetrizerLcm k)).symm
-    _ = (M.symmetrizerLcm / (M.symmetrizer k).natAbs) * (((M.symmetrizer k).natAbs / g) * g) := by
-      rw [Nat.div_mul_cancel (hg_dvd k)]
-    _ = (M.symmetrizerLcm / (M.symmetrizer k).natAbs) * ((M.symmetrizer k).natAbs / g) * g := by
-      ring
+  rw [M.fzToLattice.weightLcm_eq_lcm_equiv M.fzToLatticeUnfrozenEquiv]
+  have hcongr :
+      (Finset.univ.lcm fun k : K ↦ M.fzToLattice.weight (M.fzToLatticeUnfrozenEquiv k).val) =
+        Finset.univ.lcm fun k : K ↦ M.symmetrizerLcm / (M.symmetrizer k).natAbs :=
+    Finset.lcm_congr rfl fun k _ ↦ by simp
+  have hL := M.symmetrizerLcm_eq_lcm
+  rw [hcongr, hL, Finset.lcm_lcm_div (Finset.univ_nonempty (α := K)), ← hL]
 
 /-- In general, `fzToLattice` divides the symmetrizer of `M` by the gcd of all symmetrizers. -/
 theorem latticeToFZ_fzToLattice_symmetrizer [Fintype K] (M : ExchangeMatrix row) (k : K) :
@@ -592,13 +527,9 @@ theorem latticeToFZ_fzToLattice_symmetrizer [Fintype K] (M : ExchangeMatrix row)
         ((Finset.univ.gcd (fun j : K ↦ (M.symmetrizer j).natAbs) : ℕ) : ℤ) := by
   have : Nonempty K := ⟨k⟩
   let g := Finset.univ.gcd fun j : K ↦ (M.symmetrizer j).natAbs
-  have hg_pos : 0 < g := by
-    refine Nat.pos_of_ne_zero fun h ↦ ?_
-    exact (M.symmetrizer_pos k).ne' (Int.natAbs_eq_zero.mp ((Finset.gcd_eq_zero_iff.mp h) k
-      (Finset.mem_univ k)))
+  have hg_pos : 0 < g := M.gcd_natAbs_symmetrizer_pos
   have hg_dvd : g ∣ (M.symmetrizer k).natAbs := Finset.gcd_dvd (Finset.mem_univ k)
-  have hgL : g ∣ M.symmetrizerLcm :=
-    hg_dvd.trans (M.natAbs_symmetrizer_dvd_symmetrizerLcm k)
+  have hgL : g ∣ M.symmetrizerLcm := M.gcd_natAbs_symmetrizer_dvd_symmetrizerLcm
   rw [SkewLatticeDatum.AdaptedBasis.latticeToFZ_symmetrizer, M.weightLcm_fzToLattice_of_nonempty,
     fzToLattice_weight, fzToLatticeWeight_row]
   have hmul : (M.symmetrizerLcm / (M.symmetrizer k).natAbs) * ((M.symmetrizer k).natAbs / g) =
@@ -622,12 +553,7 @@ theorem latticeToFZ_fzToLattice_symmetrizer [Fintype K] (M : ExchangeMatrix row)
 theorem reindex_latticeToFZ_fzToLattice [Fintype K] (M : ExchangeMatrix row)
     (hgcd : IsEmpty K ∨ Finset.univ.gcd (fun k : K ↦ (M.symmetrizer k).natAbs) = 1) :
     ExchangeMatrix.reindex (row' := row) (_root_.Equiv.refl I)
-        ((_root_.Equiv.ofInjective row row.injective).trans
-          (Set.equivOfEq M.fzToLattice_unfrozenIndex.symm)).symm
-        (fun k ↦ by
-          simp only [_root_.Equiv.refl_apply, Function.Embedding.subtype_apply,
-            _root_.Equiv.symm_trans_apply, Set.equivOfEq_symm_apply]
-          exact (_root_.Equiv.apply_ofInjective_symm row.injective _).symm)
+        M.fzToLatticeUnfrozenEquiv.symm M.fzToLatticeUnfrozenEquiv_symm_compat
         M.fzToLattice.latticeToFZ =
       M := by
   ext : 1
@@ -635,14 +561,9 @@ theorem reindex_latticeToFZ_fzToLattice [Fintype K] (M : ExchangeMatrix row)
   · ext k
     rcases hgcd with hempty | h1
     · exact isEmptyElim k
-    · rw [reindex_symmetrizer, Function.comp_apply, _root_.Equiv.symm_symm]
-      have hk : ((_root_.Equiv.ofInjective row row.injective).trans
-          (Set.equivOfEq M.fzToLattice_unfrozenIndex.symm)) k = ⟨row k, by simp⟩ :=
-        Subtype.ext rfl
-      rw [hk]
-      have hsym := M.latticeToFZ_fzToLattice_symmetrizer k
+    · have hsym := M.latticeToFZ_fzToLattice_symmetrizer k
       simp only [h1, Nat.cast_one, Int.ediv_one] at hsym
-      exact hsym
+      simpa using hsym
 
 section Reindex
 
@@ -655,15 +576,19 @@ def fzToLatticeDatumEquiv [Fintype I'] (eI : I ≃ I') (eK : K ≃ K')
     M.fzToLatticeDatum.Equiv (reindex eI eK h M).fzToLatticeDatum where
   toLinearEquiv := LinearEquiv.piCongrLeft' ℤ (fun _ ↦ ℤ) eI
   map_unfrozen_iff x := by
-    rw [fzToLatticeDatum_unfrozen, fzToLatticeDatum_unfrozen, mem_span_pi_basisFun_image_iff,
-      mem_span_pi_basisFun_image_iff]
+    rw [fzToLatticeDatum_unfrozen, fzToLatticeDatum_unfrozen,
+      (Pi.basisFun ℤ I).mem_span_image_iff_repr_eq_zero,
+      (Pi.basisFun ℤ I').mem_span_image_iff_repr_eq_zero]
+    simp only [Pi.basisFun_repr]
     constructor
-    · intro hx i hxi
-      obtain ⟨k', hk'⟩ := hx (eI i) (by simpa using hxi)
-      exact ⟨eK.symm k', eI.injective (by rw [h, eK.apply_symm_apply, hk'])⟩
+    · intro hx i hi
+      have hnot : eI i ∉ Set.range row' := fun ⟨k', hk'⟩ ↦
+        hi ⟨eK.symm k', eI.injective (by rw [h, eK.apply_symm_apply, hk'])⟩
+      simpa using hx (eI i) hnot
     · intro hx i' hi'
-      obtain ⟨k, hk⟩ := hx (eI.symm i') (by simpa using hi')
-      exact ⟨eK k, by rw [← h, hk, eI.apply_symm_apply]⟩
+      have hnot : eI.symm i' ∉ Set.range row := fun ⟨k, hk⟩ ↦
+        hi' ⟨eK k, by rw [← h, hk, eI.apply_symm_apply]⟩
+      simpa using hx (eI.symm i') hnot
   map_dualSublattice_iff x := by
     rw [fzToLatticeDatum_dualSublattice, fzToLatticeDatum_dualSublattice,
       mem_span_weight_smul_pi_basisFun_iff, mem_span_weight_smul_pi_basisFun_iff]
@@ -692,226 +617,3 @@ end Reindex
 end FZToLattice
 
 end TauCeti.ExchangeMatrix
-
-section Examples
-
-open TauCeti
-
-private theorem fin2AltForm_skew (c : ℚ) (x y : Fin 2 → ℤ) :
-    Matrix.toLinearMap₂' ℤ !![(0 : ℚ), c; -c, 0] x y =
-      -Matrix.toLinearMap₂' ℤ !![(0 : ℚ), c; -c, 0] y x := by
-  rw [Matrix.toLinearMap₂'_apply, Matrix.toLinearMap₂'_apply]
-  simp [Fin.sum_univ_two, zsmul_eq_mul]
-  ring
-
-private theorem fin2UnitDetForm_den_eq_one (x y : Fin 2 → ℤ) :
-    (Matrix.toLinearMap₂' ℤ !![(0 : ℚ), 1; -1, 0] x y).den = 1 := by
-  have heq : Matrix.toLinearMap₂' ℤ !![(0 : ℚ), 1; -1, 0] x y =
-      ((x 0 * y 1 - x 1 * y 0 : ℤ) : ℚ) := by
-    rw [Matrix.toLinearMap₂'_apply]
-    simp [Fin.sum_univ_two, zsmul_eq_mul]
-    ring
-  rw [heq, Rat.den_intCast]
-
-private def fin2UnitDetDatum : SkewLatticeDatum (Fin 2 → ℤ) where
-  unfrozen := ⊤
-  unfrozen_saturated := by simp [Submodule.isClosed_saturation_iff]
-  dualSublattice := ⊤
-  dualSublattice_finiteIndex := by
-    rw [Submodule.top_toAddSubgroup]
-    infer_instance
-  form := Matrix.toLinearMap₂' ℤ !![(0 : ℚ), 1; -1, 0]
-  form_skew := fin2AltForm_skew 1
-  form_unfrozen_dualSublattice_den_eq_one {x y} _ _ := fin2UnitDetForm_den_eq_one x y
-  form_unfrozen_inf_dualSublattice_den_eq_one x {y} _ := fin2UnitDetForm_den_eq_one x y
-
--- Signed mutation check on `Fin 2 → ℤ` with the determinant form and unit weights: positive
--- mutation at `0` fixes `e₁`, and a second positive mutation at `0` sends `e₁` to `e₁ - e₀`.
-example :
-    let B : fin2UnitDetDatum.AdaptedBasis (Fin 2) :=
-      { basis := Pi.basisFun ℤ (Fin 2)
-        unfrozenIndex := Set.univ
-        span_unfrozen := by rw [Set.image_univ, (Pi.basisFun ℤ (Fin 2)).span_eq]; rfl
-        weight := fun _ ↦ 1
-        weight_pos _ := zero_lt_one
-        span_dualSublattice := by
-          rw [show fin2UnitDetDatum.dualSublattice = ⊤ from rfl]
-          simpa only [one_smul] using (Pi.basisFun ℤ (Fin 2)).span_eq }
-    (B.mutate 0 (Set.mem_univ 0) 1).basis 1 = Pi.basisFun ℤ (Fin 2) 1 ∧
-      ((B.mutate 0 (Set.mem_univ 0) 1).mutate 0 (by simp [B]) 1).basis 1 =
-        Pi.basisFun ℤ (Fin 2) 1 - Pi.basisFun ℤ (Fin 2) 0 := by
-  intro B
-  have h10 : B.exchangeEntryInt 1 0 (Or.inr (Set.mem_univ 0)) = -1 := by
-    apply Int.cast_injective (α := ℚ)
-    simp only [SkewLatticeDatum.AdaptedBasis.intCast_exchangeEntryInt,
-      SkewLatticeDatum.AdaptedBasis.exchangeEntry_def, B, fin2UnitDetDatum, Pi.basisFun_apply,
-      ExchangeMatrix.toLinearMap₂'_single_rat]
-    norm_num
-  refine ⟨?_, ?_⟩
-  · rw [B.mutate_basis_of_ne 0 (Set.mem_univ 0) 1 (by decide : (1 : Fin 2) ≠ 0), h10]
-    simp [B]
-  · rw [(B.mutate 0 (Set.mem_univ 0) 1).mutate_basis_of_ne 0 (by simp [B]) 1
-        (by decide : (1 : Fin 2) ≠ 0),
-      B.mutate_basis_of_ne 0 (Set.mem_univ 0) 1 (by decide : (1 : Fin 2) ≠ 0),
-      B.exchangeEntryInt_mutate_self_right 0 (Set.mem_univ 0) 1 1 _,
-      B.mutate_basis_self, h10]
-    simp [B, sub_eq_add_neg]
-
--- Rank-2 nonsymmetric transport check: `B = !![0, 1; -2, 0]` with symmetrizer `![2, 1]` yields
--- weights `![1, 2]`, exchange entries `Bᵀ`, and `latticeToFZ` recovers `B`.
-example :
-    let B : ExchangeMatrix (Function.Embedding.refl (Fin 2)) :=
-      { matrix := !![0, 1; -2, 0]
-        symmetrizer := ![2, 1]
-        isSkewSymmetrizer := ⟨by decide, by decide⟩ }
-    B.fzToLattice.weight 0 = 1 ∧ B.fzToLattice.weight 1 = 2 ∧
-      B.fzToLattice.exchangeEntry 0 1 = -2 ∧ B.fzToLattice.exchangeEntry 1 0 = 1 ∧
-      ExchangeMatrix.reindex (row' := Function.Embedding.refl (Fin 2)) (_root_.Equiv.refl (Fin 2))
-        ((_root_.Equiv.ofInjective (Function.Embedding.refl (Fin 2))
-          (Function.Embedding.refl (Fin 2)).injective).trans
-          (Set.equivOfEq B.fzToLattice_unfrozenIndex.symm)).symm
-        (fun k ↦ by
-          simp only [_root_.Equiv.refl_apply, Function.Embedding.subtype_apply,
-            _root_.Equiv.symm_trans_apply, Set.equivOfEq_symm_apply]
-          exact (_root_.Equiv.apply_ofInjective_symm
-            (Function.Embedding.refl (Fin 2)).injective _).symm)
-        B.fzToLattice.latticeToFZ = B := by
-  intro B
-  have hlcm : B.symmetrizerLcm = 2 := by
-    have hdef : B.symmetrizerLcm = Finset.univ.lcm fun k : Fin 2 ↦ (B.symmetrizer k).natAbs := by
-      simp only [ExchangeMatrix.symmetrizerLcm]; congr; exact Subsingleton.elim _ _
-    rw [hdef]
-    decide
-  have hgcd : Finset.univ.gcd (fun k : Fin 2 ↦ (B.symmetrizer k).natAbs) = 1 := by decide
-  refine ⟨?_, ?_, ?_, ?_, B.reindex_latticeToFZ_fzToLattice (Or.inr hgcd)⟩
-  · rw [ExchangeMatrix.fzToLattice_weight,
-      show (0 : Fin 2) = Function.Embedding.refl (Fin 2) 0 from rfl,
-      B.fzToLatticeWeight_row, hlcm]
-    simp [B]
-  · rw [ExchangeMatrix.fzToLattice_weight,
-      show (1 : Fin 2) = Function.Embedding.refl (Fin 2) 1 from rfl,
-      B.fzToLatticeWeight_row, hlcm]
-    simp [B]
-  · simpa [B] using B.exchangeEntry_fzToLattice_row 0 1
-  · simpa [B] using B.exchangeEntry_fzToLattice_row 1 0
-
--- Weight-gcd normalization check: on `Fin 1 → ℤ`, `N° = 2ℤe`, `d = 2`, zero form, `g = 2`
--- sends `d' = 1`, `N°_2 = ⊤`, and maps `e*/2` to `e*`.
-example :
-    let d : SkewLatticeDatum (Fin 1 → ℤ) :=
-      { unfrozen := ⊤
-        unfrozen_saturated := by simp [Submodule.isClosed_saturation_iff]
-        dualSublattice := Submodule.span ℤ (Set.range fun i : Fin 1 ↦ 2 • Pi.basisFun ℤ (Fin 1) i)
-        dualSublattice_finiteIndex := by
-          have : (nsmulAddMonoidHom (α := Fin 1 → ℤ) 2).range.FiniteIndex :=
-            AddSubgroup.finiteIndex_iff.mpr <| by
-              rw [AddSubgroup.index_range_nsmul]
-              exact pow_ne_zero _ two_ne_zero
-          refine AddSubgroup.finiteIndex_of_le
-            (H := (nsmulAddMonoidHom (α := Fin 1 → ℤ) 2).range) ?_
-          rintro _ ⟨y, rfl⟩
-          change (2 : ℕ) • y ∈
-            Submodule.span ℤ (Set.range fun i : Fin 1 ↦ 2 • Pi.basisFun ℤ (Fin 1) i)
-          rw [← (Pi.basisFun ℤ (Fin 1)).sum_repr y, Finset.smul_sum]
-          refine Submodule.sum_mem _ fun i _ ↦ ?_
-          rw [smul_comm 2, Pi.basisFun_repr]
-          exact Submodule.smul_mem _ (y i) (Submodule.subset_span ⟨i, rfl⟩)
-        form := 0
-        form_skew _ _ := by simp
-        form_unfrozen_dualSublattice_den_eq_one _ _ := by simp
-        form_unfrozen_inf_dualSublattice_den_eq_one _ _ := by simp }
-    let B : d.AdaptedBasis (Fin 1) :=
-      { basis := Pi.basisFun ℤ (Fin 1)
-        unfrozenIndex := Set.univ
-        span_unfrozen := by rw [Set.image_univ, (Pi.basisFun ℤ (Fin 1)).span_eq]
-        weight := fun _ ↦ 2
-        weight_pos _ := by decide
-        span_dualSublattice := rfl }
-    have hdvd : ∀ i : Fin 1, 2 ∣ B.weight i := fun _ ↦ dvd_refl 2
-    (B.divDualSublattice 2 (by decide) hdvd).weight 0 = 1 ∧
-      (d.divDualSublattice 2).dualSublattice = ⊤ ∧
-      (d.divDualSublatticeEquiv 2 (by decide) (B.exists_nsmul_eq_of_dvd_weight hdvd)).dualMap
-        (B.dualSublatticeBasis.dualBasis 0) =
-        (B.divDualSublattice 2 (by decide) hdvd).dualSublatticeBasis.dualBasis 0 := by
-  intro d B hdvd
-  refine ⟨?_, ?_, B.dualMap_divDualSublatticeEquiv_dualBasis 2 (by decide) hdvd 0⟩
-  · rw [SkewLatticeDatum.AdaptedBasis.divDualSublattice_weight]; simp [B]
-  rw [eq_top_iff]
-  intro x _
-  rw [SkewLatticeDatum.mem_divDualSublattice_dualSublattice_iff]
-  change (2 : ℤ) • x ∈ Submodule.span ℤ (Set.range fun i : Fin 1 ↦ 2 • Pi.basisFun ℤ (Fin 1) i)
-  rw [← (Pi.basisFun ℤ (Fin 1)).sum_repr x, Finset.univ_unique, Finset.sum_singleton,
-    Fin.default_eq_zero, smul_smul, mul_comm, ← smul_smul]
-  exact Submodule.smul_mem _ (x 0) (Submodule.subset_span ⟨0, rfl⟩)
-
--- Rank zero (`K = Empty`) has `lcm ∅ = 1` and `latticeToFZ ∘ fzToLattice = id`.
-example (row : Empty ↪ Fin 1) (M : ExchangeMatrix row) :
-    M.symmetrizerLcm = 1 ∧
-      ExchangeMatrix.reindex (row' := row) (_root_.Equiv.refl (Fin 1))
-        ((_root_.Equiv.ofInjective row row.injective).trans
-          (Set.equivOfEq M.fzToLattice_unfrozenIndex.symm)).symm
-        (fun k ↦ by
-          simp only [_root_.Equiv.refl_apply, Function.Embedding.subtype_apply,
-            _root_.Equiv.symm_trans_apply, Set.equivOfEq_symm_apply]
-          exact (_root_.Equiv.apply_ofInjective_symm row.injective _).symm)
-        M.fzToLattice.latticeToFZ = M :=
-  ⟨M.symmetrizerLcm_of_isEmpty, M.reindex_latticeToFZ_fzToLattice (Or.inl inferInstance)⟩
-
--- Frozen–frozen form and frozen weights are lost under `latticeToFZ`: two adapted bases on
--- `Fin 2 → ℤ` with no mutable indices can differ in frozen weights and frozen–frozen form.
-example :
-    ∃ (d₁ d₂ : SkewLatticeDatum (Fin 2 → ℤ))
-      (B₁ : d₁.AdaptedBasis (Fin 2)) (B₂ : d₂.AdaptedBasis (Fin 2)),
-      B₁.unfrozenIndex = ∅ ∧ B₂.unfrozenIndex = ∅ ∧
-        B₁.weight 0 ≠ B₂.weight 0 ∧
-        d₁.form (B₁.basis 0) (B₁.basis 1) ≠ d₂.form (B₂.basis 0) (B₂.basis 1) := by
-  let M₀ : ExchangeMatrix (⟨isEmptyElim, fun x ↦ isEmptyElim x⟩ : Empty ↪ Fin 2) :=
-    { matrix := Matrix.of fun _ (k : Empty) ↦ isEmptyElim k
-      symmetrizer := isEmptyElim
-      isSkewSymmetrizer := ⟨isEmptyElim, isEmptyElim⟩ }
-  let d₂ : SkewLatticeDatum (Fin 2 → ℤ) :=
-    { unfrozen := ⊥
-      unfrozen_saturated := by
-        rw [Submodule.isClosed_saturation_iff]
-        intro r hr x hrx
-        ext i
-        exact (mul_eq_zero.mp (congrFun hrx i)).resolve_left (nonZeroDivisors.ne_zero hr)
-      dualSublattice := Submodule.span ℤ (Set.range fun i : Fin 2 ↦ 2 • Pi.basisFun ℤ (Fin 2) i)
-      dualSublattice_finiteIndex := by
-        have : (nsmulAddMonoidHom (α := Fin 2 → ℤ) 2).range.FiniteIndex :=
-          AddSubgroup.finiteIndex_iff.mpr <| by
-            rw [AddSubgroup.index_range_nsmul]
-            exact pow_ne_zero _ two_ne_zero
-        refine AddSubgroup.finiteIndex_of_le
-          (H := (nsmulAddMonoidHom (α := Fin 2 → ℤ) 2).range) ?_
-        rintro _ ⟨y, rfl⟩
-        change (2 : ℕ) • y ∈
-          Submodule.span ℤ (Set.range fun i : Fin 2 ↦ 2 • Pi.basisFun ℤ (Fin 2) i)
-        rw [← (Pi.basisFun ℤ (Fin 2)).sum_repr y, Finset.smul_sum]
-        refine Submodule.sum_mem _ fun i _ ↦ ?_
-        rw [smul_comm 2, Pi.basisFun_repr]
-        exact Submodule.smul_mem _ (y i) (Submodule.subset_span ⟨i, rfl⟩)
-      form := Matrix.toLinearMap₂' ℤ !![(0 : ℚ), 1 / 2; -(1 / 2), 0]
-      form_skew := fin2AltForm_skew (1 / 2)
-      form_unfrozen_dualSublattice_den_eq_one {x _} hx _ := by
-        rw [Submodule.mem_bot] at hx
-        simp [hx]
-      form_unfrozen_inf_dualSublattice_den_eq_one _ {y} hy := by
-        have hy1 : y ∈ (⊥ : Submodule ℤ (Fin 2 → ℤ)) := hy.1
-        rw [Submodule.mem_bot] at hy1
-        simp [hy1] }
-  let B₂ : d₂.AdaptedBasis (Fin 2) :=
-    { basis := Pi.basisFun ℤ (Fin 2)
-      unfrozenIndex := ∅
-      span_unfrozen := by simp [d₂]
-      weight := fun _ ↦ 2
-      weight_pos _ := by decide
-      span_dualSublattice := rfl }
-  have h0 : M₀.fzToLatticeDatum.form (M₀.fzToLattice.basis 0) (M₀.fzToLattice.basis 1) = 0 :=
-    M₀.fzToLatticeDatum_form_basis_frozen (by simp) (by simp)
-  refine ⟨_, d₂, M₀.fzToLattice, B₂, by ext i; simp, rfl, by simp [B₂], ?_⟩
-  rw [h0]
-  simp only [d₂, B₂, Pi.basisFun_apply, ExchangeMatrix.toLinearMap₂'_single_rat]
-  norm_num
-
-end Examples
