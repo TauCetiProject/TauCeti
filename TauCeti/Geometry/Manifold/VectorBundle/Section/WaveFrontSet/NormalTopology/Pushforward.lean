@@ -114,9 +114,8 @@ theorem covectorPushforward_chartCone_subset_chartCone_covectorPushforward
   have hcx : scalarDensityChart I β x = z := (scalarDensityChart I β).right_inv hzc
   obtain ⟨η, hη⟩ := readCovector_surjective hfz ζ
   -- By the chain rule, `DΦ(z)ᵀ ζ` is the reading of `η ∘ D f(x)` in `c_β`.
-  have hadj := adjoint_fderiv_toDual_symm_comp_mfderiv_symm_chart hx hfz
-    f.contMDiff.continuous.continuousAt η
-  rw [← readCovector_def, ← readCovector_def, hη, hcx] at hadj
+  have hadj := adjoint_fderiv_readCovector hx hfz f.contMDiff.continuous.continuousAt η
+  rw [hη, hcx] at hadj
   refine mem_chartCone_iff.2 ⟨TotalSpace.mk (f x) η, ContMDiffMap.mem_covectorPushforward.2
     ⟨x, hzK, rfl, ?_⟩, hfz,
     Prod.ext (by simpa using hzw) hη⟩
@@ -124,8 +123,7 @@ theorem covectorPushforward_chartCone_subset_chartCone_covectorPushforward
   · -- A covector of `Γ` read as `(c_β x, DΦ(z)ᵀ ζ)` is `η ∘ D f(x)` at `x`.
     left
     rw [hadj, ← hcx] at hΓ
-    obtain ⟨ξ, hξ, he⟩ := exists_of_mem_chartCone_of_mem_source hx hΓ
-    rwa [← readCovector_injective hx he]
+    exact (readCovector_mem_chartCone_iff hx).mp hΓ
   · -- A nonzero `ζ` with `DΦ(z)ᵀ ζ = 0` is the reading of a nonzero `η` with `η ∘ D f(x) = 0`.
     right
     refine ⟨fun hη0 ↦ hζ0 ?_, ?_⟩
