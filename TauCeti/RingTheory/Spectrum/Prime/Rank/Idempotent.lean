@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 public import TauCeti.RingTheory.Idempotents.Module
 public import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant.Basic
+import TauCeti.LinearAlgebra.Dual.Rank
 import TauCeti.RingTheory.Spectrum.Prime.Topology
 
 /-!
@@ -88,6 +89,22 @@ theorem _root_.LinearEquiv.rankIdempotent_eq (f : P ≃ₗ[R] Q) (n : ℕ) :
     rankIdempotent R P n = rankIdempotent R Q n :=
   (eq_rankIdempotent_iff (isIdempotentElem_rankIdempotent n)).2 fun p ↦ by
     rw [rankIdempotent_mem_iff, not_not, congrFun (rankAtStalk_eq_of_equiv f) p]
+
+open scoped TensorProduct in
+/-- Extension of scalars carries each rank idempotent to the idempotent of the same rank. -/
+@[simp]
+theorem algebraMap_rankIdempotent (A : Type*) [CommRing A] [Algebra R A] (n : ℕ) :
+    algebraMap R A (rankIdempotent R P n) = rankIdempotent A (A ⊗[R] P) n := by
+  refine (eq_rankIdempotent_iff ((isIdempotentElem_rankIdempotent n).map _)).2 fun p ↦ ?_
+  rw [← Ideal.mem_comap (f := algebraMap R A), ← comap_asIdeal, rankIdempotent_mem_iff,
+    not_not, rankAtStalk_baseChange]
+
+/-- Duality preserves the idempotents of the rank decomposition. -/
+@[simp]
+theorem rankIdempotent_dual (n : ℕ) :
+    rankIdempotent R (Dual R P) n = rankIdempotent R P n := by
+  refine (eq_rankIdempotent_iff (isIdempotentElem_rankIdempotent n)).2 fun p ↦ ?_
+  rw [rankIdempotent_mem_iff, Module.rankAtStalk_dual, not_not]
 
 /-- Rank idempotents at distinct ranks are orthogonal. -/
 theorem rankIdempotent_mul_rankIdempotent_of_ne {m n : ℕ} (h : m ≠ n) :

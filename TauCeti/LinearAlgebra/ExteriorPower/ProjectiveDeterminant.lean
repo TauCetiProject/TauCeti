@@ -149,20 +149,55 @@ theorem projectiveDeterminant_constantRank {r : ℕ}
   · simp [hn hnr]
 
 /-- The piece `eₙ • x ∈ ⋀ⁿ P` of an element `x` of the determinant. -/
-private noncomputable def toExteriorPower (n : ℕ) : projectiveDeterminant R P →ₗ[R] ⋀[R]^n P :=
+noncomputable def projectiveDeterminantComponent (n : ℕ) :
+    projectiveDeterminant R P →ₗ[R] ⋀[R]^n P :=
   LinearMap.codRestrict _ (rankIdempotent R P n • (projectiveDeterminant R P).subtype)
     fun x ↦ mem_projectiveDeterminant_iff.1 x.property n
 
-private theorem coe_toExteriorPower (n : ℕ) (x : projectiveDeterminant R P) :
-    (toExteriorPower n x : ExteriorAlgebra R P) = rankIdempotent R P n • (x : _) :=
+@[simp]
+theorem coe_projectiveDeterminantComponent (n : ℕ) (x : projectiveDeterminant R P) :
+    (projectiveDeterminantComponent n x : ExteriorAlgebra R P) = rankIdempotent R P n • (x : _) :=
   (rfl)
+
+/-- Project an exterior power onto the part supported on the corresponding rank locus,
+viewed as a submodule of the determinant line. -/
+noncomputable def projectiveDeterminantOfExteriorPower (n : ℕ) :
+    ⋀[R]^n P →ₗ[R] projectiveDeterminant R P :=
+  LinearMap.codRestrict _ (rankIdempotent R P n • (⋀[R]^n P).subtype)
+    fun x ↦ rankIdempotent_smul_mem_projectiveDeterminant x.property
+
+@[simp]
+theorem coe_projectiveDeterminantOfExteriorPower (n : ℕ) (x : ⋀[R]^n P) :
+    (projectiveDeterminantOfExteriorPower n x : ExteriorAlgebra R P) =
+      rankIdempotent R P n • (x : ExteriorAlgebra R P) :=
+  (rfl)
+
+@[simp]
+theorem projectiveDeterminantOfExteriorPower_component (n : ℕ) (x : projectiveDeterminant R P) :
+    projectiveDeterminantOfExteriorPower n (projectiveDeterminantComponent n x) =
+      rankIdempotent R P n • x := by
+  apply Subtype.ext
+  simp [smul_smul, (isIdempotentElem_rankIdempotent n).eq]
+
+@[simp]
+theorem projectiveDeterminantComponent_ofExteriorPower (n : ℕ) (x : ⋀[R]^n P) :
+    projectiveDeterminantComponent n (projectiveDeterminantOfExteriorPower n x) =
+      rankIdempotent R P n • x := by
+  apply Subtype.ext
+  simp [smul_smul, (isIdempotentElem_rankIdempotent n).eq]
+
+theorem projectiveDeterminantComponent_ofExteriorPower_of_ne {m n : ℕ} (h : m ≠ n)
+    (x : ⋀[R]^n P) :
+    projectiveDeterminantComponent m (projectiveDeterminantOfExteriorPower n x) = 0 := by
+  apply Subtype.ext
+  simp [smul_smul, rankIdempotent_mul_rankIdempotent_of_ne h]
 
 /-- The `n`th component of the decomposition of the determinant into rank pieces. -/
 private noncomputable def toPiece (n : ℕ) :
     projectiveDeterminant R P →ₗ[R] ↥(rankIdempotent R P n • (⊤ : Submodule R (⋀[R]^n P))) :=
-  LinearMap.codRestrict _ (toExteriorPower n) fun x ↦
+  LinearMap.codRestrict _ (projectiveDeterminantComponent n) fun x ↦
     (isIdempotentElem_rankIdempotent n).mem_smul_top_iff_smul_eq_self.2 <| Subtype.ext <| by
-      simp [coe_toExteriorPower, smul_smul, (isIdempotentElem_rankIdempotent n).eq]
+      simp [smul_smul, (isIdempotentElem_rankIdempotent n).eq]
 
 private theorem coe_coe_toPiece (n : ℕ) (x : projectiveDeterminant R P) :
     ((toPiece n x : ⋀[R]^n P) : ExteriorAlgebra R P) = rankIdempotent R P n • (x : _) :=
@@ -260,6 +295,33 @@ theorem rankAtStalk_projectiveDeterminant :
 /-- The determinant of a finite projective module is an invertible module. -/
 instance instInvertibleProjectiveDeterminant : Module.Invertible R (projectiveDeterminant R P) :=
   .of_rankAtStalk_eq_one fun p ↦ by simp
+
+/-- A finite ordered basis trivializes the determinant line by its top exterior vector. -/
+noncomputable def _root_.Module.Basis.projectiveDeterminantEquiv
+    {ι : Type*} [LinearOrder ι] [Fintype ι] (b : Module.Basis ι R P) :
+    projectiveDeterminant R P ≃ₗ[R] R :=
+  have := Module.Free.of_basis b
+  LinearEquiv.ofEq _ _ (projectiveDeterminant_constantRank (r := finrank R P)
+    fun p ↦ by simp [rankAtStalk_eq_finrank_of_free]) ≪≫ₗ b.exteriorPowerFinrankEquiv
+
+/-- On the top exterior power the trivialization is the usual basis trivialization. -/
+@[simp]
+theorem _root_.Module.Basis.projectiveDeterminantEquiv_ofExteriorPower
+    {ι : Type*} [LinearOrder ι] [Fintype ι] (b : Module.Basis ι R P) (x : ⋀[R]^(finrank R P) P) :
+    b.projectiveDeterminantEquiv (projectiveDeterminantOfExteriorPower _ x) =
+      b.exteriorPowerFinrankEquiv x := by
+  have := Module.Free.of_basis b
+  have h : rankIdempotent R P (finrank R P) = 1 :=
+    rankIdempotent_eq_one_iff.mpr fun p ↦ by simp [rankAtStalk_eq_finrank_of_free]
+  rw [Module.Basis.projectiveDeterminantEquiv, LinearEquiv.trans_apply]
+  exact congrArg b.exteriorPowerFinrankEquiv (Subtype.ext (by simp [h]))
+
+@[simp]
+theorem _root_.Module.Basis.coe_projectiveDeterminantEquiv_symm_apply
+    {ι : Type*} [LinearOrder ι] [Fintype ι] (b : Module.Basis ι R P) (a : R) :
+    (b.projectiveDeterminantEquiv.symm a : ExteriorAlgebra R P) =
+      (b.exteriorPowerFinrankEquiv.symm a : ExteriorAlgebra R P) := by
+  simp [Module.Basis.projectiveDeterminantEquiv]
 
 end projectiveDeterminant
 
