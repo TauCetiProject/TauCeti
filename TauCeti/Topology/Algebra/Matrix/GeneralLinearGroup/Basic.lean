@@ -56,7 +56,8 @@ version of `Matrix.GeneralLinearGroup.transposeMulEquiv`.
   continuous family `R` of invertible matrices (`Q * P = 1`, `R x * P = P * r x`) is continuous.
 * `Topology.IsOpenEmbedding.generalLinearGroup_map`: `GL n R → GL n S` is an open embedding when
   `f` is.
-* `TauCeti.continuous_prodEquivGL`, `TauCeti.continuous_prodEquivGL_symm`: the isomorphism
+* `TauCeti.continuous_prodEquivGL`, `TauCeti.continuous_prodEquivGL_symm`,
+  `Matrix.GeneralLinearGroup.continuous_prodEquiv`: the isomorphisms
   `GL n (A × B) ≃* GL n A × GL n B` and its inverse are continuous.
 * `Matrix.GeneralLinearGroup.eventually_eq_one_of_retract`: a matrix representation that is a
   retract of one that is eventually trivial on a neighborhood of `1` in `H'` is eventually trivial
@@ -140,6 +141,15 @@ theorem TauCeti.continuous_prodEquivGL {n A B : Type*} [Fintype n] [DecidableEq 
     (Units.continuous_map (f := (RingHom.mapMatrix (m := n) (RingHom.snd A B)).toMonoidHom)
       (continuous_id.matrix_map continuous_snd))).congr fun w ↦
     Prod.ext (prodEquivGL_apply_fst w).symm (prodEquivGL_apply_snd w).symm
+
+/-- Taking the two components of an invertible matrix over a product of commutative rings,
+`Matrix.GeneralLinearGroup.prodEquiv`, is continuous for the units topologies. -/
+theorem Matrix.GeneralLinearGroup.continuous_prodEquiv {n A B : Type*} [Fintype n]
+    [DecidableEq n] [CommRing A] [TopologicalSpace A] [CommRing B] [TopologicalSpace B] :
+    Continuous (Matrix.GeneralLinearGroup.prodEquiv n A B) :=
+  TauCeti.continuous_prodEquivGL.congr fun w ↦
+    Prod.ext (Units.ext (Matrix.ext fun _ _ ↦ by simp))
+      (Units.ext (Matrix.ext fun _ _ ↦ by simp))
 
 /-- **Retracts of continuous families of invertible matrices are continuous.** If `Q * P = 1` and
 `R x * P = P * r x` for every `x`, then `r x = Q * R x * P` and, multiplying by the inverses,

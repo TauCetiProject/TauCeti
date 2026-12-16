@@ -93,23 +93,14 @@ private theorem rationalEmbedding_parabolic_mul_eq {j : Eˣ} (hj : star (j : E) 
   have hδ₀ : V.rationalEmbedding δ₀ =
       D.adelicUnipotent hj 0 (r.map (algebraMap E _), r.map (algebraMap E _)) *
         D.adelicLevi ((yInf, yFin), 1) := by
-    have h0 : ((V₀.frame.1 : Matrix n₀ n₀ (InfiniteAdeleRing E))⁻¹ *
-          (0 : Matrix n₀ p E).map (algebraMap E _),
-        (V₀.frame.2 : Matrix n₀ n₀ 𝔸ᶠ[E])⁻¹ * (0 : Matrix n₀ p E).map (algebraMap E _)) = 0 := by
-      simp [Matrix.map_zero, Matrix.mul_zero, Prod.zero_eq_mk]
-    rw [map_mul, ← D.adelicUnipotent_eq_rationalEmbedding hj 0 r, h0,
-      ← D.adelicLevi_eq_rationalEmbedding y⁻¹ 1, map_one]
+    have hu := D.adelicUnipotent_eq_rationalEmbedding hj (0 : Matrix n₀ p E) r
+    simp only [Matrix.map_zero _ (map_zero _), Matrix.mul_zero, Prod.mk_zero_zero] at hu
+    rw [map_mul, ← hu, ← D.adelicLevi_eq_rationalEmbedding y⁻¹ 1, map_one]
   have hconj : D.adelicLevi ((yInf, yFin), 1) * D.adelicUnipotent hj 0 z =
       D.adelicUnipotent hj 0 w * D.adelicLevi ((yInf, yFin), 1) := by
     have h := D.adelicLevi_mul_adelicUnipotent_mul_inv_adelicLevi hj ((yInf, yFin), 1) 0 z
-    have h0 : ((((1 : adelicUnitaryGroup E s₀) : GL n₀ (InfiniteAdeleRing E) × GL n₀ 𝔸ᶠ[E]).1 :
-          Matrix n₀ n₀ _) * (0 : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E]).1 *
-          (yInf : Matrix p p _)ᴴ,
-        (((1 : adelicUnitaryGroup E s₀) : GL n₀ (InfiniteAdeleRing E) × GL n₀ 𝔸ᶠ[E]).2 :
-          Matrix n₀ n₀ _) * (0 : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E]).2 *
-          (yFin : Matrix p p _)ᴴ) = 0 := by
-      simp [Matrix.mul_zero, Matrix.zero_mul, Prod.zero_eq_mk]
-    rw [h0] at h
+    simp only [Prod.fst_zero, Prod.snd_zero, Matrix.mul_zero, Matrix.zero_mul,
+      Prod.mk_zero_zero] at h
     exact mul_inv_eq_iff_eq_mul.mp h
   have hadd : D.adelicUnipotent hj 0 (r.map (algebraMap E _), r.map (algebraMap E _)) *
       D.adelicUnipotent hj 0 w = D.adelicUnipotent hj 0 ν := by
@@ -128,21 +119,13 @@ private theorem rationalEmbedding_parabolic_mul_eq {j : Eˣ} (hj : star (j : E) 
         rw [hconj, ← mul_assoc, hadd, mul_assoc (D.adelicUnipotent hj 0 ν),
           ← map_mul, Prod.mk_mul_mk, one_mul]
 
-/-- Continuity of the adelic Levi map composed with `GeneralLinearGroup.prodEquiv` on `GL_p(𝔸)`. -/
-private theorem continuous_adelicLevi_prodEquiv :
-    Continuous fun m : GL p 𝔸[E] ↦
-      D.adelicLevi (GeneralLinearGroup.prodEquiv p (InfiniteAdeleRing E) 𝔸ᶠ[E] m, 1) :=
-  D.continuous_adelicLevi.comp <|
-    (TauCeti.continuous_prodEquivGL.congr fun m ↦
-      Prod.ext (Units.ext (Matrix.ext fun _ _ ↦ by simp))
-        (Units.ext (Matrix.ext fun _ _ ↦ by simp))).prodMk continuous_const
-
 /-- **Parabolic normal form for a complete isotropic splitting.** Let `E` contain a primitive fourth
 and a primitive seventh root of unity, let `D` be a complete rational isotropic splitting of `V`
 along `p` (empty core `n₀`), and let `j` be a unit of `E` with `star j = -j`. There is a compact
 set `Ω ⊆ M_p(𝔸) × G(s)` such that for every `g ∈ G(s)` and every rational isometry `γ ∈ U(J)(E⁺)`
 there exist `δ ∈ U(J)(E⁺)`, `x : p → ℤ`, `y ∈ GL_p(E)` and `ν ∈ M_p(𝔸)` with
-`(ν, m(D(x), 1) · n(0, ν)⁻¹ · δ⁻¹ · g) ∈ Ω` and `(δ⁻¹ γ) k = k y`. -/
+`(ν, a_x · n(0, ν)⁻¹ · δ⁻¹ · g) ∈ Ω` and `(δ⁻¹ γ) k = k y`, where
+`a_x = m(diag(2_∞ ^ x i), 1)`. -/
 theorem exists_isCompact_parabolic_normal_form [IsEmpty n₀] {ζ₄ ζ₇ : E}
     (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7) {j : Eˣ} (hj : star (j : E) = -j) :
     ∃ Ω : Set ((Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]) × adelicUnitaryGroup E s),
@@ -164,7 +147,8 @@ theorem exists_isCompact_parabolic_normal_form [IsEmpty n₀] {ζ₄ ζ₇ : E}
     D.adelicLevi (GeneralLinearGroup.prodEquiv p (InfiniteAdeleRing E) 𝔸ᶠ[E] m, 1)
   refine ⟨N ×ˢ ((adelicUnitaryGroup.maxCompact E s : Set (adelicUnitaryGroup E s)) * leviM '' M)⁻¹,
     hN.prod ((adelicUnitaryGroup.isCompact_maxCompact s).mul
-      (hM.image D.continuous_adelicLevi_prodEquiv)).inv, fun g γ ↦ ?_⟩
+      (hM.image (D.continuous_adelicLevi.comp
+        (GeneralLinearGroup.continuous_prodEquiv.prodMk continuous_const)))).inv, fun g γ ↦ ?_⟩
   -- Iwasawa decomposition of `γ⁻¹ g`, `GL_p` reduction of `a`, and additive shift of `y⁻¹ z (y⁻¹)ᴴ`
   obtain ⟨κ, hκ, a, -, -, c, z, g₀, h_iwa⟩ :=
     exists_mem_maxCompact_mul_eq_adelicUnipotent_mul_adelicLevi h₄ h₇ D hj (0 : p → ℕ)
@@ -188,8 +172,17 @@ theorem exists_isCompact_parabolic_normal_form [IsEmpty n₀] {ζ₄ ζ₇ : E}
     have hprod : d * ((yInf, yFin) * a) =
         (GeneralLinearGroup.prodEquiv p (InfiniteAdeleRing E) 𝔸ᶠ[E] m)⁻¹ := by
       have hy : GeneralLinearGroup.prodEquiv p (InfiniteAdeleRing E) 𝔸ᶠ[E]
-          (GeneralLinearGroup.map (algebraMap E 𝔸[E]) y) = _ :=
-        GeneralLinearGroup.prodEquiv_map_algebraMap (A := InfiniteAdeleRing E) (B := 𝔸ᶠ[E]) y
+          (GeneralLinearGroup.map (algebraMap E 𝔸[E]) y) =
+          (GeneralLinearGroup.map (algebraMap E (InfiniteAdeleRing E)) y,
+            GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) y) := by
+        rw [GeneralLinearGroup.prodEquiv_apply]
+        refine Prod.ext ?_ ?_
+        · exact (GeneralLinearGroup.map_comp_apply _ _ y).symm.trans <|
+            congrArg (GeneralLinearGroup.map · y)
+              (RingHom.ext fun _ ↦ AdeleRing.algebraMap_fst_def (𝓞 E) E _)
+        · exact (GeneralLinearGroup.map_comp_apply _ _ y).symm.trans <|
+            congrArg (GeneralLinearGroup.map · y)
+              (RingHom.ext fun _ ↦ AdeleRing.algebraMap_snd_def (𝓞 E) E _)
       simp only [d, m, aA, map_mul, map_inv, MulEquiv.apply_symm_apply, hy, _root_.mul_inv_rev,
         inv_inv, Prod.inv_mk, yInf, yFin, mul_assoc]
     have hlevi : D.adelicLevi (d, 1) * D.adelicLevi ((yInf, yFin) * a, 1) = (leviM m)⁻¹ := by

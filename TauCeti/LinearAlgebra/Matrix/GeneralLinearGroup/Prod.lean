@@ -26,8 +26,6 @@ are arbitrary, possibly noncommutative, semirings.
 * `TauCeti.coe_prodEquivGL_symm_apply`: the matrix over `A × B` with given components.
 * `TauCeti.unitsMap_fst_prodEquivGL_symm`, `TauCeti.unitsMap_snd_prodEquivGL_symm`: the two
   projections recover the components of the matrix over `A × B` with given components.
-* `Matrix.GeneralLinearGroup.prodEquiv_map_algebraMap`: splitting the image of an invertible matrix
-  under `algebraMap R (A × B)` into its `A` and `B` components.
 -/
 
 public section
@@ -80,16 +78,3 @@ theorem unitsMap_snd_prodEquivGL_symm (p : GL n A × GL n B) :
   rw [← RingHom.toMonoidHom_eq_coe, ← prodEquivGL_apply_snd, MulEquiv.apply_symm_apply]
 
 end TauCeti
-
-namespace Matrix.GeneralLinearGroup
-
-/-- Splitting the image of an invertible matrix over `R` in `GL n (A × B)` along
-`algebraMap R (A × B)` into its `A` and `B` components. -/
-theorem prodEquiv_map_algebraMap {n R A B : Type*} [Fintype n] [DecidableEq n]
-    [CommRing R] [CommRing A] [CommRing B] [Algebra R A] [Algebra R B] (y : GL n R) :
-    prodEquiv n A B (map (algebraMap R (A × B)) y) =
-      (map (algebraMap R A) y, map (algebraMap R B) y) :=
-  Prod.ext (Units.ext (Matrix.ext fun _ _ ↦ by simp))
-    (Units.ext (Matrix.ext fun _ _ ↦ by simp))
-
-end Matrix.GeneralLinearGroup
