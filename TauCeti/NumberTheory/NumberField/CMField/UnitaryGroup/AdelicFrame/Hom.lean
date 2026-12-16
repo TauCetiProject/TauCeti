@@ -98,9 +98,8 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
 /-- Over any ring receiving `E`, the image of the Gram matrix of a space times the image of its
 inverse is `1`. -/
 private theorem map_gram_mul_map_inv {R : Type*} [CommRing R] (f : E →+* R)
-    (S : FramedHermitianSpace E s) : S.gram.map f * S.gram⁻¹.map f = 1 := by
-  rw [← Matrix.map_mul, Matrix.mul_nonsing_inv _ ((isUnit_iff_isUnit_det _).1 S.isUnit_gram),
-    Matrix.map_one _ (map_zero f) (map_one f)]
+    (S : FramedHermitianSpace E s) : S.gram.map f * S.gram⁻¹.map f = 1 :=
+  GeneralLinearGroup.coe_map_mul_map_inv f S.isUnit_gram.unit
 
 /-- Over any ring receiving `E`, a matrix times the image of the inverse of the Gram matrix of a
 space times the image of the Gram matrix is the matrix: `M J⁻¹ J = M`. -/

@@ -106,12 +106,9 @@ theorem map_lCoord : (D.map hf).lCoord = D.lCoord.map f := by
 core. -/
 @[simp]
 theorem map_ιCoord : (D.map hf).ιCoord = D.ιCoord.map f := by
-  -- Both are the solution `X` of `A₀ X = ιᴴ A` after base change, and `A₀` is invertible.
-  refine mul_right_injective_of_inv _ _ (nonsing_inv_mul _
-    ((isUnit_iff_isUnit_det _).1 (D.map hf).isUnit_core)) ?_
-  dsimp only
-  rw [← conjTranspose_ι_mul, map_ι, ← conjTranspose_map _ hf, ← Matrix.map_mul,
-    conjTranspose_ι_mul, Matrix.map_mul]
+  rw [ιCoord_def, ιCoord_def, map_ι, ← conjTranspose_map _ hf,
+    (inv_eq_right_inv (GeneralLinearGroup.coe_map_mul_map_inv f D.isUnit_core.unit) :
+      (A₀.map f)⁻¹ = A₀⁻¹.map f), Matrix.map_mul, Matrix.map_mul]
 
 variable [DecidableEq n]
 
@@ -222,16 +219,14 @@ theorem pullback_ι :
 /-- The coordinate along `k` of the pullback is `kCoord x`. -/
 @[simp]
 theorem pullback_kCoord : (D.pullback hx hx₀).kCoord = D.kCoord * (x : Matrix n n R) := by
-  have h := conjTranspose_inv_mul_mul_mul_inv_mul hx D.l (x : Matrix n n R)
-  rw [nonsing_inv_mul _ (isUnits_det_units x), Matrix.mul_one] at h
-  rw [kCoord_def, kCoord_def, pullback_l, h]
+  rw [kCoord_def, kCoord_def, pullback_l, ← conjTranspose_inv_mul_mul_mul_inv_mul hx D.l,
+    nonsing_inv_mul _ (isUnits_det_units x), Matrix.mul_one]
 
 /-- The coordinate along `l` of the pullback is `lCoord x`. -/
 @[simp]
 theorem pullback_lCoord : (D.pullback hx hx₀).lCoord = D.lCoord * (x : Matrix n n R) := by
-  have h := conjTranspose_inv_mul_mul_mul_inv_mul hx D.k (x : Matrix n n R)
-  rw [nonsing_inv_mul _ (isUnits_det_units x), Matrix.mul_one] at h
-  rw [lCoord_def, lCoord_def, pullback_k, h]
+  rw [lCoord_def, lCoord_def, pullback_k, ← conjTranspose_inv_mul_mul_mul_inv_mul hx D.k,
+    nonsing_inv_mul _ (isUnits_det_units x), Matrix.mul_one]
 
 /-- The coordinate along the core of the pullback is `x₀⁻¹ ιCoord x`. -/
 @[simp]

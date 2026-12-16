@@ -39,7 +39,7 @@ components, in the frame coordinates of `Hom(V, T)` (`TauCeti.adelicUncurry`).
   induced splitting at the point `1` scaled by `t = (x_T*)⁻¹ ⊗ 1`
   (`TauCeti.FramedHermitianSpace.homScaling`, a point of `GL_{n′ × p}(𝔸)`) are the Kronecker
   products of the identity with the transposed coordinates of the adelic frames of `D`, except for
-  the archimedean `l` block, which is `diag(s′) ⊗ lCoord_∞ᵀ`.
+  the archimedean `k` block (the `lCoordᵀ` block), which is `diag(s′) ⊗ lCoord_∞ᵀ`.
 * `TauCeti.IsotropicSplitting.isAdapted_homSource`: if `D` is base-adapted, the induced splitting
   is adapted at the point `1` to `t`.
 
@@ -202,31 +202,27 @@ theorem adelicFramesAt_homSource_one_homScaling :
         fromCols (fromCols ((1 : Matrix n' n' 𝔸ᶠ[E]) ⊗ₖ D.finiteSplitting.kCoordᵀ)
           ((1 : Matrix n' n' 𝔸ᶠ[E]) ⊗ₖ D.finiteSplitting.lCoordᵀ))
           ((1 : Matrix n' n' 𝔸ᶠ[E]) ⊗ₖ D.finiteSplitting.ιCoordᵀ)) := by
+  -- `x_T⁻¹ J_T⁻¹ (x_T*)⁻¹` is `diag(s′)` at the infinite places and `1` at the finite places, in
+  -- the form `simp` reaches.
+  have hC_inf := T.inv_frame_fst_mul_inv_gram_map_mul_inv_star
+  have hC_fin := T.inv_frame_snd_mul_inv_gram_map_mul_inv_star
+  rw [Matrix.mul_assoc, star_eq_conjTranspose] at hC_inf hC_fin
   refine Prod.ext ?_ ?_
-  · -- `x_T⁻¹ J_T⁻¹ (x_T*)⁻¹ = diag(s′)`, in the form `simp` reaches.
-    have hC := T.inv_frame_fst_mul_inv_gram_map_mul_inv_star
-    rw [Matrix.mul_assoc, star_eq_conjTranspose] at hC
+  on_goal 1 =>
     rw [adelicFramesAt_fst, adelicFrames_fst, frameScaling_def, coe_inv_homScaling_fst,
       coe_homScaling_fst, coe_inv_frame_fst_hom, coe_frame_fst_hom, homSource_l, homSource_k,
       homSource_ι, infiniteSplitting_kCoord, infiniteSplitting_lCoord, infiniteSplitting_ιCoord]
-    simp only [inv_one, OneMemClass.coe_one, Prod.fst_one, Units.val_one, Matrix.one_mul,
-      fromCols_mul_fromBlocks, Matrix.mul_zero, add_zero, zero_add, Matrix.mul_one,
-      map_kronecker, transpose_map, Matrix.map_one _ (map_zero _) (map_one _),
-      conjTranspose_kronecker, star_eq_conjTranspose, conjTranspose_conjTranspose,
-      conjTranspose_one, ← mul_kronecker_mul, ← transpose_mul, coe_units_inv, Matrix.mul_assoc,
-      nonsing_inv_mul _ (isUnits_det_units T.frame.1), hC]
-  · -- `x_T⁻¹ J_T⁻¹ (x_T*)⁻¹ = 1`, in the form `simp` reaches.
-    have hC := T.inv_frame_snd_mul_inv_gram_map_mul_inv_star
-    rw [Matrix.mul_assoc, star_eq_conjTranspose] at hC
+  on_goal 2 =>
     rw [adelicFramesAt_snd, adelicFrames_snd, frameScaling_def, coe_inv_homScaling_snd,
       coe_homScaling_snd, coe_inv_frame_snd_hom, coe_frame_snd_hom, homSource_l, homSource_k,
       homSource_ι, finiteSplitting_kCoord, finiteSplitting_lCoord, finiteSplitting_ιCoord]
-    simp only [inv_one, OneMemClass.coe_one, Prod.snd_one, Units.val_one, Matrix.one_mul,
-      fromCols_mul_fromBlocks, Matrix.mul_zero, add_zero, zero_add, Matrix.mul_one,
-      map_kronecker, transpose_map, Matrix.map_one _ (map_zero _) (map_one _),
-      conjTranspose_kronecker, star_eq_conjTranspose, conjTranspose_conjTranspose,
-      conjTranspose_one, ← mul_kronecker_mul, ← transpose_mul, coe_units_inv, Matrix.mul_assoc,
-      nonsing_inv_mul _ (isUnits_det_units T.frame.2), hC]
+  -- The same block calculation at both places.
+  all_goals simp only [inv_one, OneMemClass.coe_one, Prod.fst_one, Prod.snd_one, Units.val_one,
+    Matrix.one_mul, fromCols_mul_fromBlocks, Matrix.mul_zero, add_zero, zero_add, Matrix.mul_one,
+    map_kronecker, transpose_map, Matrix.map_one _ (map_zero _) (map_one _),
+    conjTranspose_kronecker, star_eq_conjTranspose, conjTranspose_conjTranspose,
+    conjTranspose_one, ← mul_kronecker_mul, ← transpose_mul, coe_units_inv, Matrix.mul_assoc,
+    nonsing_inv_mul _ (isUnits_det_units _), hC_inf, hC_fin]
 
 /-- **The induced splitting of a base-adapted splitting is adapted**: if `D` is base-adapted, the
 point `1` is adapted to the scaling `t = (x_T*)⁻¹ ⊗ 1` for the induced splitting of `Hom(V, T)`
