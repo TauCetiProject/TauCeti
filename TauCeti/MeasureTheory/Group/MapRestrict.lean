@@ -61,11 +61,11 @@ open MeasureTheory Measure Set
 
 open scoped Pointwise
 
-variable {Z G : Type*} [Group Z]
+variable {Z G : Type*}
 
 namespace MonoidHom
 
-variable [Group G]
+variable [MulOneClass Z] [MulOneClass G]
 
 /-- Every `h : G` has a preimage `g` under `π` whose left and right translations preserve the set
 `O`: `g * x ∈ O ↔ x ∈ O` and `x * g ∈ O ↔ x ∈ O`. -/
@@ -82,6 +82,8 @@ theorem hasStableLifts_iff {π : Z →* G} {O : Set Z} : π.HasStableLifts O ↔
   Iff.rfl
 
 end MonoidHom
+
+variable [Group Z]
 
 namespace MeasureTheory.Measure
 
