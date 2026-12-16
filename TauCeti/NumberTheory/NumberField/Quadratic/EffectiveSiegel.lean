@@ -16,7 +16,7 @@ import TauCeti.NumberTheory.NumberField.Discriminant.Basic
 import TauCeti.NumberTheory.NumberField.Quadratic.DedekindZeta
 
 /-!
-# Siegel's lower bounds for quadratic class numbers without an exceptional field
+# Uniform lower bounds for quadratic class numbers, strengthening Siegel's theorem
 
 There is an absolute constant `c > 0` such that every real quadratic field `K` of discriminant
 `D` satisfies `h R ≥ c √D / log D`, where `h` is its class number and `R` its regulator
@@ -24,15 +24,21 @@ There is an absolute constant `c > 0` such that every real quadratic field `K` o
 field satisfies `h ≥ c √|D| / log |D|`
 (`TauCeti.NumberField.imaginary_classNumber_lower_bound_sqrt_div_log`).
 
+These bounds are stronger than Siegel's classical theorem, which gives only, for each `ε > 0`, a
+constant `c_ε > 0` with `h R ≥ c_ε D ^ (1 / 2 - ε)`, resp. `h ≥ c_ε |D| ^ (1 / 2 - ε)`, and whose
+constant depends on `ε` (and, in Goldfeld's proof, ineffectively). Here one constant `c` serves
+every field, and the loss is only a factor `log |D|`. The extra input is the uniform lower bound
+`L(1, χ_D) ≥ c / log |D|`, which rests on the uniform exclusion of Landau–Siegel zeros
+(`TauCeti.LFunctions.exists_pos_re_le_one_sub_div_log_of_LFunction_eq_zero`).
+
 Both combine the class number formulas `h R = √D L(1, χ_D) / 2` and `h ≥ √|D| L(1, χ_D) / π`
 (`TauCeti.NumberField.classNumber_mul_regulator_eq_LFunction_one`,
-`TauCeti.NumberField.sqrt_mul_LFunction_one_re_div_le_classNumber`) with Siegel's theorem in the
-form `L(1, χ_D) ≥ c / log |D|` for the character `χ_D` of a fundamental discriminant
+`TauCeti.NumberField.sqrt_mul_LFunction_one_re_div_le_classNumber`) with the bound
+`L(1, χ_D) ≥ c / log |D|` for the character `χ_D` of a fundamental discriminant
 (`TauCeti.fundamentalDiscriminantCharCast_LFunction_one_lower_bound`), applied to the discriminant
-of the field. That form of Siegel's theorem rests on the uniform exclusion of Landau–Siegel zeros
-and has no case split on a possible exceptional character, unlike Goldfeld's proof behind
-`TauCeti.NumberField.imaginary_classNumber_lower_bound`. The Lean statements are existential and do
-not record the effectivity of `c`.
+of the field. That bound has no case split on a possible exceptional character, unlike Goldfeld's
+proof of Siegel's theorem behind `TauCeti.NumberField.imaginary_classNumber_lower_bound`. The Lean
+statements are existential and do not record the effectivity of `c`.
 
 Since `log |D| ≤ |D| ^ ε / ε`, the bounds give `h R ≥ c ε D ^ (1 / 2 - ε)` and
 `h ≥ c ε |D| ^ (1 / 2 - ε)` for every `ε > 0`.
@@ -47,8 +53,8 @@ Since `log |D| ≤ |D| ^ ε / ε`, the bounds give `h R ≥ c ε D ^ (1 / 2 - ε
 ## References
 
 * W. Duke, Ö. Imamoglu and Á. Tóth, *Geometric invariants for real quadratic fields*, Ann. of
-  Math. 184 (2016), 949–990, §6 (Siegel's lower bound for real quadratic fields, in the form
-  `h⁺(D) log ε_D = 2 h R ≫ D ^ (1 / 2 - ε)`).
+  Math. 184 (2016), 949–990, §6 (the classical power form of Siegel's lower bound for real
+  quadratic fields, `h⁺(D) log ε_D = 2 h R ≫ D ^ (1 / 2 - ε)`; the bounds here imply it).
 * H. Davenport, *Multiplicative Number Theory*, 3rd ed., Chapters 6 and 21.
 -/
 
@@ -61,9 +67,15 @@ namespace TauCeti.NumberField
 
 universe u
 
-/-- **Siegel's lower bound for real quadratic class numbers and regulators.** There is an absolute
+/-- **A uniform lower bound for real quadratic class numbers and regulators.** There is an absolute
 constant `c > 0` such that every real quadratic field `K` of discriminant `D` satisfies
-`c √D / log D ≤ h R`, where `h` is the class number and `R` the regulator of `K`. -/
+`c √D / log D ≤ h R`, where `h` is the class number and `R` the regulator of `K`.
+
+This strengthens Siegel's classical theorem, which gives for each `ε > 0` a constant `c_ε > 0` with
+`c_ε D ^ (1 / 2 - ε) ≤ h R`; that form follows from this one. The uniform logarithmic bound uses the
+uniform exclusion of Landau–Siegel zeros
+(`TauCeti.LFunctions.exists_pos_re_le_one_sub_div_log_of_LFunction_eq_zero`), through
+`TauCeti.fundamentalDiscriminantCharCast_LFunction_one_lower_bound`. -/
 theorem real_classNumber_mul_regulator_lower_bound :
     ∃ c > 0, ∀ (K : Type u) [Field K] [NumberField K] [IsTotallyReal K], finrank ℚ K = 2 →
       c * √|(discr K : ℝ)| / Real.log |(discr K : ℝ)| ≤
@@ -83,9 +95,15 @@ theorem real_classNumber_mul_regulator_lower_bound :
     _ = classNumber K * NumberField.Units.regulator K := by
         field_simp
 
-/-- **Siegel's lower bound for imaginary quadratic class numbers.** There is an absolute constant
+/-- **A uniform lower bound for imaginary quadratic class numbers.** There is an absolute constant
 `c > 0` such that every imaginary quadratic field `K` of discriminant `D` has class number at least
-`c √|D| / log |D|`. -/
+`c √|D| / log |D|`.
+
+This strengthens Siegel's classical theorem, which gives for each `ε > 0` a constant `c_ε > 0` with
+`c_ε |D| ^ (1 / 2 - ε) ≤ h`; that form follows from this one. The uniform logarithmic bound uses the
+uniform exclusion of Landau–Siegel zeros
+(`TauCeti.LFunctions.exists_pos_re_le_one_sub_div_log_of_LFunction_eq_zero`), through
+`TauCeti.fundamentalDiscriminantCharCast_LFunction_one_lower_bound`. -/
 theorem imaginary_classNumber_lower_bound_sqrt_div_log :
     ∃ c > 0, ∀ (K : Type u) [Field K] [NumberField K] [IsTotallyComplex K], finrank ℚ K = 2 →
       c * √|(discr K : ℝ)| / Real.log |(discr K : ℝ)| ≤ classNumber K := by

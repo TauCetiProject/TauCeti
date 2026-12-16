@@ -26,10 +26,10 @@ controlled by its `K`-method norm. Consequently
 
 `secondMean θ p p x ≤ (1 + e) ‖x‖_{θ,p}`
 
-(`TauCeti.CompatibleCouple.secondMean_le_one_add_exp_one_mul_kMethodENorm`), and every element of
-`(X₀, X₁)_{θ,p}` has finite diagonal second mean
-(`TauCeti.CompatibleCouple.secondMean_lt_top_of_mem_kMethod`). This is one half of the
-equivalence of the diagonal second mean with the `K`-method norm.
+(`TauCeti.CompatibleCouple.secondMean_le_one_add_exp_one_mul_kMethodENorm`), so every element of
+`(X₀, X₁)_{θ,p}` has finite diagonal second mean. This is one half of the equivalence of the
+second mean with the `K`-method norm
+(`TauCeti.CompatibleCouple.secondMean_lt_top_iff_mem_kMethod`).
 
 The representation is piecewise constant on the intervals `[e ^ n, e ^ (n + 1))`, `n ∈ ℤ`, which
 have mass one for `dt / t`. If `x = aₙ + bₙ` is a near-optimal decomposition for `K(e ^ n, x)`,
@@ -45,13 +45,11 @@ The same partition handles the exponents `p₀` and `p₁ = ∞`. Let `1 ≤ p�
 `secondMean θ p₀ ∞ x ≤ 4 e ‖x‖_{θ,p}`
 
 (`TauCeti.CompatibleCouple.secondMean_top_le_four_mul_exp_one_mul_kMethodENorm`), and since
-`4 e < 12` this is the bound `M(x) ≤ 12 K(x)` of Lions and Peetre for these exponents. Every
-element of `(X₀, X₁)_{θ,p}` has finite second mean with the exponents `p₀` and `∞`
-(`TauCeti.CompatibleCouple.secondMean_top_lt_top_of_mem_kMethod`). For `p₀ = ∞` this is the
-diagonal case. For `p₀ < ∞` the decompositions are taken at level points `t n` of the
-antitone function `t ↦ K(t, x) / t`, where it equals `l e ^ (-n (1 - θ))`, rather than at
-`e ^ n`. This makes the second weighted norm, an essential
-supremum, at most `c l (e ^ (1 - θ) + 1)` on every piece. The first weighted norm reduces to
+`4 e < 12` this is the bound `M(x) ≤ 12 K(x)` of Lions and Peetre for these exponents. For
+`p₀ = ∞` this is the diagonal case. For `p₀ < ∞` the decompositions are taken at level points
+`t n` of the antitone function `t ↦ K(t, x) / t`, where it equals `l e ^ (-n (1 - θ))`, rather
+than at `e ^ n`. This makes the second weighted norm, an essential supremum, at most
+`c l (e ^ (1 - θ) + 1)` on every piece. The first weighted norm reduces to
 `∑ₙ (t n e ^ (-n)) ^ p₀`. Writing `t n ^ p₀` as an integral over `(0, t n]` and summing, at
 each `t`, the geometric series of the levels at or below `K(t, x) / t` bounds this sum by
 `2 ^ p₀`, uniformly in `θ`, once `l` is the `K`-method norm
@@ -484,14 +482,6 @@ theorem secondMean_le_one_add_exp_one_mul_kMethodENorm (hθ : θ ∈ Ioo 0 1) (h
   exact ge_of_tendsto hlim (eventually_nhdsWithin_of_forall fun c hc ↦
     secondMean_le_mul_kMethodENorm_of_one_lt hθ hp (lt_top_iff_ne_top.2 hx) hc)
 
-/-- For a compatible couple in a T₁ ambient space with complete sum space, `0 < θ < 1` and
-`1 ≤ p ≤ ∞`, every element of the real interpolation space `(X₀, X₁)_{θ,p}` has finite diagonal
-second mean. -/
-theorem secondMean_lt_top_of_mem_kMethod (hθ : θ ∈ Ioo 0 1) (hp : 1 ≤ p)
-    (hx : x ∈ C.kMethod θ p) : C.secondMean θ p p x < ⊤ :=
-  (secondMean_le_one_add_exp_one_mul_kMethodENorm hθ hp x).trans_lt
-    (ENNReal.mul_lt_top ENNReal.ofReal_lt_top (mem_kMethod_iff.1 hx))
-
 /-! ### An infinite second exponent: the construction -/
 
 section InfiniteExponent
@@ -677,14 +667,6 @@ theorem secondMean_top_le_four_mul_exp_one_mul_kMethodENorm (hθ : θ ∈ Ioo 0 
     simpa using (ENNReal.tendsto_ofReal (hc.tendsto 0)).mono_left nhdsWithin_le_nhds
   exact ge_of_tendsto hlim (eventually_nhdsWithin_of_forall fun κ hκ ↦
     secondMean_top_le_add_mul hθ hp₀ hp₀_top hp hx hκ)
-
-/-- For `0 < θ < 1`, `1 ≤ p₀ ≤ ∞` and `1 / p = (1 - θ) / p₀`, every element of the real
-interpolation space `(X₀, X₁)_{θ,p}` has finite second mean with the exponents `p₀` and `∞`. -/
-theorem secondMean_top_lt_top_of_mem_kMethod (hθ : θ ∈ Ioo 0 1) (hp₀ : 1 ≤ p₀)
-    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹) (hx : x ∈ C.kMethod θ p) :
-    C.secondMean θ p₀ ∞ x < ⊤ :=
-  (secondMean_top_le_four_mul_exp_one_mul_kMethodENorm hθ hp₀ hp x).trans_lt
-    (ENNReal.mul_lt_top ENNReal.ofReal_lt_top (mem_kMethod_iff.1 hx))
 
 end InfiniteExponent
 

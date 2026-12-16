@@ -118,7 +118,7 @@ theorem exists_rootExponentialPolynomialParametrization {ι κ : Type*}
           simp [l, A, Finset.sum_map_toList, map_sum]
         rw [hA]
         refine (LinearMap.toMatrix_mulVec_repr b b _ _).trans ?_
-        simp [v, map_sum]
+        simp [v, map_sum, FunLike.coe_sum]
       · simp [v, c, map_sum]
     obtain ⟨w, hw⟩ : b.equivFun.symm y ∈ LinearMap.range (Fintype.linearCombination K v) := by
       rw [Fintype.range_linearCombination, H.span_rootVectors_eq_top e he he0 h₀ hh₀ bH]

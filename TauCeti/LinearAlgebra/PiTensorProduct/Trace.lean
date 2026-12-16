@@ -268,8 +268,8 @@ theorem trace_reindex [Module.Free R M] [Module.Finite R M] (σ : Equiv.Perm ι)
   have hB : ∀ p : ι → Free.ChooseBasisIndex R M,
       reindex R (fun _ : ι => M) σ (B p) = B (p ∘ σ.symm) := fun p => by
     simp only [B, Basis.piTensorProduct_apply, reindex_tprod, Function.comp_apply]
-  have hfix : ∀ p : ι → Free.ChooseBasisIndex R M, p ∘ σ.symm = p ↔ p ∘ σ = p := fun p =>
-    (σ.comp_symm_eq p p).trans eq_comm
+  have hfix : ∀ p : ι → Free.ChooseBasisIndex R M, p = p ∘ σ.symm ↔ p ∘ σ = p := fun p =>
+    eq_comm.trans ((σ.comp_symm_eq p p).trans eq_comm)
   rw [LinearMap.trace_eq_matrix_trace R B, Matrix.trace]
   simp only [Matrix.diag_apply, LinearMap.toMatrix_apply, LinearEquiv.coe_toLinearMap, hB,
     Basis.repr_self, Finsupp.single_apply, hfix, Finset.sum_boole]

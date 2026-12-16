@@ -219,7 +219,7 @@ theorem divisorialCharIdeal_eq_of_exact [IsNoetherianRing A] [Module.Finite A N]
   refine iInf_congr fun 𝔭 ↦ iInf_congr fun h ↦ ?_
   rw [Ideal.map_mul, map_divisorialCharIdeal_of_height_eq_one h,
     map_divisorialCharIdeal_of_height_eq_one h, ← pow_add,
-    charDivisor_eq_add_of_exact hN hfg hf hg, Finsupp.add_apply]
+    charDivisor_eq_add_of_exact hN hfg hf hg, add_apply]
 
 /-- In a short exact sequence `0 → M → N → P → 0` of finitely generated torsion modules over a
 noetherian ring, `Ch_A(M) Ch_A(P) ≤ Ch_A(N)`. -/

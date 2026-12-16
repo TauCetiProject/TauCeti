@@ -129,7 +129,7 @@ theorem youngSymmetrizer_smul_tabloid_coeff_tabloid (t : YoungTableau μ) :
   classical
   rw [youngSymmetrizer_def, map_mul, mul_apply_eq_comp, ← polytabloid_def,
     rowSymmetrizer_def, map_sum, LinearMap.sum_apply, MonoidAlgebra.coeff_sum,
-    Finsupp.finsetSum_apply]
+    sum_apply]
   simp_rw [Representation.asAlgebraHom_of]
   have hfix (p : rowSubgroup t) :
       (p : Equiv.Perm (Fin μ.card))⁻¹ • tabloid t = tabloid t :=
