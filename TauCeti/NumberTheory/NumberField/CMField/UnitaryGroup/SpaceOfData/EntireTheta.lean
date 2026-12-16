@@ -77,36 +77,47 @@ theorem entireTheta_dataHeisenbergRep_finVec_finImage
   set r := W.realImage γ
   set z := W.finImage γ
   have h_rat : W.coordEquiv (r, z) = (FramedHermitianSpace.standard E n).rationalVectors γ := by
-    rw [coordEquiv_apply, realCoord_realImage, finCoord_apply, smul_finImage]
-    ext i <;> simp [FramedHermitianSpace.rationalVectors_standard]
+    rw [W.coordEquiv_realImage_finImage, FramedHermitianSpace.rationalVectors_standard]
+    simp only [Function.comp_def]
   have h_split : W.coordEquiv (y, z) =
       W.realVec (y - r) + (FramedHermitianSpace.standard E n).rationalVectors γ := by
     rw [← h_rat, realVec_eq_coordEquiv, ← map_add]
     simp [sub_add_cancel]
-  have h_lhs : θ (W.dataHeisenbergRep 1 (W.realVec y)
-      (W.dataHeisenbergRep 1 (W.finVec z) f)) =
-      θ (W.dataHeisenbergRep 1 (W.coordEquiv (y, z)) f) := by
-    rw [HeisenbergDatum.Representation.apply_apply, W.adelicHeisenbergDatum_realVec_finVec,
-      W.realVec_add_finVec, one_smul]
   have h_rhs : θ (W.dataHeisenbergRep 1 (W.coordEquiv (y, z)) f) =
-      (Fock.heisenbergDatum (Fock.blockSign (InfinitePlace E) (1 : n → ℤˣ)) (y - r) r : ℂ) *
+      (Fock.heisenbergDatum (1 : InfinitePlace E × n → ℤˣ) y r : ℂ) *
         θ (W.dataHeisenbergRep 1 (W.realVec (y - r)) f) := by
     rw [dataHeisenbergRep_eq, h_split, hθ.apply_heisenbergRep_add, ← h_rat,
-      realVec_eq_coordEquiv, W.adelicHeisenbergDatum_coordEquiv]
+      realVec_eq_coordEquiv, W.adelicHeisenbergDatum_coordEquiv, Fock.blockSign_one,
+      HeisenbergDatum.map_sub_left, HeisenbergDatum.apply_self]
     simp
-  have h_exp : (Fock.heisenbergDatum (Fock.blockSign (InfinitePlace E) (1 : n → ℤˣ)) (y - r) r :
-      ℂ) * cexp ((∑ p, (‖y p‖ : ℂ) ^ 2) / 2) =
+  have h_exp : (Fock.heisenbergDatum (1 : InfinitePlace E × n → ℤˣ) y r : ℂ) *
+      cexp ((∑ p, (‖y p‖ : ℂ) ^ 2) / 2) =
       cexp (-((W.thetaDatum n).form (-r) y + (W.thetaDatum n).form (-r) (-r) / 2)) *
-        cexp ((∑ p, (‖(y + -r) p‖ : ℂ) ^ 2) / 2) := by
-    rw [Fock.heisenbergDatum_apply, Fock.blockSign_one, Fock.signMatrix_one, one_mulVec,
-      one_mulVec, ← Complex.exp_add, ← Complex.exp_add, form_thetaDatum,
-      Fock.starDotProductForm_apply, Fock.starDotProductForm_apply]
-    congr 1
-    simp only [sub_eq_add_neg, Pi.add_apply, Pi.neg_apply, dotProduct, Pi.star_apply,
-      RCLike.star_def, ← Complex.mul_conj', star_neg, star_add, map_add, map_neg,
-      Finset.sum_div, ← Finset.sum_neg_distrib, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun p _ ↦ by ring
-  rw [entireTheta_apply, AppellHumbertData.twistedTranslate_apply, entireTheta_apply, h_lhs, h_rhs]
+        cexp ((∑ p, (‖(y - r) p‖ : ℂ) ^ 2) / 2) := by
+    have hk := Fock.heisenbergDatum_mul_gaussian (ε := (1 : InfinitePlace E × n → ℤˣ)) r y
+    have hgauss : Fock.gaussian (InfinitePlace E × n) (r - y) =
+        Fock.gaussian (InfinitePlace E × n) (y - r) := by
+      simp only [Fock.gaussian_apply, Pi.sub_apply, norm_sub_rev]
+    have hform : cexp (-((W.thetaDatum n).form (-r) y + (W.thetaDatum n).form (-r) (-r) / 2)) =
+        Fock.gaussian (InfinitePlace E × n) r * cexp (star r ⬝ᵥ y) := by
+      rw [form_thetaDatum, Fock.starDotProductForm_apply, Fock.starDotProductForm_apply,
+        Fock.gaussian_eq_exp_star_dotProduct, ← Complex.exp_add]
+      simp only [star_neg, neg_dotProduct, dotProduct_neg, neg_neg]
+      congr 1
+      ring
+    simp only [hgauss, Fock.holomorphicCoord_apply_of_eq_one (Pi.one_apply _), Complex.conj_conj,
+      mul_comm (y _)] at hk
+    rw [hform, dotProduct]
+    simp only [Pi.star_apply, RCLike.star_def]
+    linear_combination
+      cexp ((∑ p, (‖y p‖ : ℂ) ^ 2) / 2) * cexp ((∑ p, (‖(y - r) p‖ : ℂ) ^ 2) / 2) * hk -
+      (Fock.heisenbergDatum (1 : InfinitePlace E × n → ℤˣ) y r : ℂ) *
+        cexp ((∑ p, (‖y p‖ : ℂ) ^ 2) / 2) * Fock.cexp_mul_gaussian (y - r) +
+      Fock.gaussian (InfinitePlace E × n) r * cexp (∑ p, (starRingEnd ℂ) (r p) * y p) *
+        cexp ((∑ p, (‖(y - r) p‖ : ℂ) ^ 2) / 2) * Fock.cexp_mul_gaussian y
+  rw [entireTheta_apply, AppellHumbertData.twistedTranslate_apply, entireTheta_apply,
+    HeisenbergDatum.Representation.apply_apply, W.adelicHeisenbergDatum_realVec_finVec,
+    W.realVec_add_finVec, one_smul, h_rhs]
   rw [mul_assoc, mul_comm (θ _), ← mul_assoc, h_exp, sub_eq_add_neg]
   ring
 
@@ -179,13 +190,8 @@ theorem mem_thetaSpace_thetaDatum_iff_exists_smul_entireTheta_dataVacuum
     F ∈ (W.thetaDatum n).thetaSpace ↔ ∃ c : ℂ, F = c • W.entireTheta θ (W.dataVacuum 1) := by
   have hvac : W.entireTheta θ (W.dataVacuum 1) ∈ (W.thetaDatum n).thetaSpace :=
     W.entireTheta_dataVacuum_mem_thetaSpace hθ
-  refine ⟨fun hF ↦ ?_, ?_⟩
-  · let v : (W.thetaDatum n).thetaSpace := ⟨W.entireTheta θ (W.dataVacuum 1), hvac⟩
-    have hv : v ≠ 0 := fun h ↦ hne (congrArg Subtype.val h)
-    obtain ⟨c, hc⟩ := (finrank_eq_one_iff_of_ne_zero' v hv).1 W.finrank_thetaSpace_thetaDatum
-      ⟨F, hF⟩
-    exact ⟨c, (congrArg Subtype.val hc).symm⟩
-  · rintro ⟨c, rfl⟩
-    exact Submodule.smul_mem _ c hvac
+  rw [eq_span_singleton_of_mem_of_finrank_eq_one W.finrank_thetaSpace_thetaDatum hvac hne,
+    Submodule.mem_span_singleton]
+  simp only [eq_comm]
 
 end TauCeti.WeilData
