@@ -101,17 +101,25 @@ theorem isPerfect (f : Fin r → A) : DerivedDeRham.IsPerfect A (koszulDerived f
 def isoSingle (f : Fin 0 → A) :
     koszulDerived f ≅ (singleFunctor (ModuleCat.{u} A) 0).obj (ModuleCat.of A A) := by
   letI : CochainComplex.IsStrictlyGE P(f) 0 := by simpa using isStrictlyGE f
-  let h := CochainComplex.exists_iso_single P(f) 0
-  let M := h.choose
-  let a := h.choose_spec.some
+  -- `P(f)` is concentrated in degree `0`; this is the explicit isomorphism behind
+  -- `CochainComplex.exists_iso_single`, kept as data so that it can be unfolded.
+  let a : P(f) ≅ (single _ (.up ℤ) 0).obj (P(f).X 0) :=
+    { hom := mkHomToSingle (𝟙 _) fun i (hi : i + 1 = 0) ↦
+        (CochainComplex.isZero_of_isStrictlyGE P(f) 0 i (by lia)).eq_of_src _ _
+      inv := mkHomFromSingle (𝟙 _) fun i (hi : 0 + 1 = i) ↦
+        (CochainComplex.isZero_of_isStrictlyLE P(f) 0 i (by lia)).eq_of_tgt _ _
+      hom_inv_id := by
+        ext i : 1
+        obtain hi | rfl | hi := lt_trichotomy i 0
+        · exact (CochainComplex.isZero_of_isStrictlyGE P(f) 0 i (by lia)).eq_of_src _ _
+        · simp
+        · exact (CochainComplex.isZero_of_isStrictlyLE P(f) 0 i (by lia)).eq_of_tgt _ _
+      inv_hom_id := by ext; simp }
   let K := koszulComplex (Fintype.linearCombination A f)
   let b : P(f).X 0 ≅ ModuleCat.of A A :=
     K.extendXIso e (i := 0) rfl ≪≫
       eqToIso (koszulComplex_X _ 0) ≪≫ (exteriorPower.zeroEquiv A (Fin 0 → A)).toModuleIso
-  let c := (eval (ModuleCat.{u} A) (.up ℤ) 0).mapIso a ≪≫
-    singleObjXSelf (.up ℤ) 0 M
-  exact Q.mapIso (a ≪≫ (single _ _ 0).mapIso (c.symm ≪≫ b)) ≪≫
-    (singleFunctorIsoCompQ _ 0).symm.app _
+  exact Q.mapIso (a ≪≫ (single _ _ 0).mapIso b) ≪≫ (singleFunctorIsoCompQ _ 0).symm.app _
 
 /-- Every entry of the defining family acts by zero on the Koszul object. -/
 @[simp]
@@ -122,9 +130,8 @@ theorem smul_id (f : Fin r → A) (i : Fin r) :
     simp [φ, Fintype.linearCombination_apply_single]
   have h := Q_map_eq_of_homotopy (ModuleCat A)
     ((koszulComplex.smulHomotopy φ (Pi.single i 1)).extend e)
-  rw [extendMap_smul, extendMap_id, extendMap_zero, Q.map_zero, Q.map_smul, Q.map_id] at h
   rw [koszulDerived_def, ← hφ]
-  exact h
+  simpa [Q.map_smul] using h
 
 /-- If one entry is a unit, the Koszul object vanishes. -/
 theorem isZero_of_isUnit (f : Fin r → A) (i : Fin r) (hi : IsUnit (f i)) :

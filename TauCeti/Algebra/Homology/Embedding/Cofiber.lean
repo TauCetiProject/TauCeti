@@ -76,13 +76,14 @@ private lemma isIso_toExtend_at_image (i : ι) :
     let b : (G.extend e).X (e.f i) ≅ (homotopyCofiber a).X (e.f i) :=
       isoZeroBiprod hzero ≪≫ (XIsoBiprod a (e.f i) j' h').symm
     have hb : b.hom = inrX (extendMap φ e) (e.f i) := by simp [b, a]
-    let z := b.symm ≪≫ G.extendXIso e (i := i) rfl ≪≫ (XIso φ i hi).symm ≪≫ s.symm
+    let r : G.X i ≅ (homotopyCofiber φ).X i :=
+      ⟨inrX φ i, sndX φ i, inrX_sndX φ i, sndX_inrX φ i hi⟩
+    let z := b.symm ≪≫ G.extendXIso e (i := i) rfl ≪≫ r ≪≫ s.symm
     suffices (toExtend φ e).f (e.f i) = z.hom by rw [this]; infer_instance
     apply ext_from_X a j' (e.f i) h'
     · exact hzero.eq_of_src _ _
-    · have hr : inrX φ i = (XIso φ i hi).inv := by rw [inrX, dite_eq_right hi]
-      simpa only [z, s, a, Iso.trans_hom, Iso.symm_hom, Category.assoc, ← hb,
-        Iso.hom_inv_id_assoc, hr] using inrX_toExtend_f φ e i
+    · simpa only [z, s, a, r, Iso.trans_hom, Iso.symm_hom, Category.assoc, ← hb,
+        Iso.hom_inv_id_assoc] using inrX_toExtend_f φ e i
 
 /-- Extension by zero along a predecessor-closed embedding into integer cochain degrees
 commutes with homotopy cofibers. -/
