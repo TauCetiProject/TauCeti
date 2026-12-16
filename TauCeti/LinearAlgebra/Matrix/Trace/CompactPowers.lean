@@ -91,7 +91,7 @@ private theorem unipotent_of_trace (ht : M.trace = (Fintype.card ι : ℝ)) :
   exact h
 
 /-- Compact returns rule out generalized eigenvectors of rank two at one. -/
-theorem sub_one_mul_eq_zero_of_frequently_pow_mem_isCompact_of_sq
+theorem sub_one_mul_eq_zero_of_frequently_pow_mem_isCompact_of_sq_mul_eq_zero
     {B : Matrix ι ι ℝ}
     (hb : (M - 1) ^ 2 * B = 0) : (M - 1) * B = 0 := by
   obtain ⟨K, hk, hx⟩ := h
@@ -133,6 +133,6 @@ theorem eq_one_of_frequently_pow_mem_isCompact_of_trace_eq_card
     apply ih
     rw [pow_succ', pow_succ', ← Matrix.mul_assoc, ← sq] at hz
     rw [pow_succ']
-    exact sub_one_mul_eq_zero_of_frequently_pow_mem_isCompact_of_sq h hz
+    exact sub_one_mul_eq_zero_of_frequently_pow_mem_isCompact_of_sq_mul_eq_zero h hz
 
 end Matrix
