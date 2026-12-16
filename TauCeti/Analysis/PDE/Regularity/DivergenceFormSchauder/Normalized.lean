@@ -128,6 +128,38 @@ private theorem normalized_hypotheses {α : ℝ≥0} {q : ℝ≥0∞} {ratio M �
   · rw [eLpNorm_const_smul, ENNReal.toReal_mul, toReal_eNorm, NNReal.coe_mul, coe_nnNorm, hnorm]
     field_simp
 
+/-- `normalized_hypotheses` with `K_a ≤ M λ` and the data term `K_G + ‖f‖_{L^q(T)}`. -/
+private theorem normalized_hypotheses_one {α : ℝ≥0} {q : ℝ≥0∞} {ratio M Γ lam Lam : ℝ}
+    {K T : Set (EuclideanSpace ℝ (Fin (n + 1)))} {V : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
+    {u : W1p volume V 2}
+    {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+    {c f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}
+    {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))} {Ka KG : ℝ≥0}
+    (h : UniformlyEllipticOn K a lam Lam) (hratio : Lam ≤ ratio * lam)
+    (hKa : HolderOnWith Ka α (fun x => matrixBilinearForm (a x)) K)
+    (hKaM : (Ka : ℝ) ≤ M * lam)
+    (hcΓ : ∀ x ∈ (V : Set (EuclideanSpace ℝ (Fin (n + 1)))), ‖c x‖ ≤ Γ * lam)
+    (hKG : HolderOnWith KG α G K) (hf : MemLp f q (volume.restrict T))
+    (hu : ∀ φ : 𝓓(V, ℝ), energyFormH1 a 0 c u (W1p.ofTestFunctionₗ volume V 2 φ) =
+      (∫ x in V, ⟪G x, ∇ (φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ) +
+        ∫ x in V, f x * φ x) :
+    UniformlyEllipticOn K (lam⁻¹ • a) 1 ratio ∧
+      HolderOnWith (Ka * ‖lam⁻¹‖₊) α (fun x => matrixBilinearForm ((lam⁻¹ • a) x)) K ∧
+      ((Ka * ‖lam⁻¹‖₊ : ℝ≥0) : ℝ) ≤ M ∧
+      (∀ x ∈ (V : Set (EuclideanSpace ℝ (Fin (n + 1)))), ‖(lam⁻¹ • c) x‖ ≤ Γ) ∧
+      HolderOnWith (KG * ‖lam⁻¹‖₊) α (lam⁻¹ • G) K ∧
+      MemLp (lam⁻¹ • f) q (volume.restrict T) ∧
+      (∀ φ : 𝓓(V, ℝ),
+        energyFormH1 (lam⁻¹ • a) 0 (lam⁻¹ • c) u (W1p.ofTestFunctionₗ volume V 2 φ) =
+          (∫ x in V, ⟪(lam⁻¹ • G) x, ∇ (φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ) +
+            ∫ x in V, (lam⁻¹ • f) x * φ x) ∧
+      ((KG * ‖lam⁻¹‖₊ : ℝ≥0) : ℝ) + (eLpNorm (lam⁻¹ • f) q (volume.restrict T)).toReal =
+        ((KG : ℝ) + (eLpNorm f q (volume.restrict T)).toReal) / lam := by
+  obtain ⟨hell, hKa', hKaM', hcΓ', hKG', hf', hu', hQ⟩ :=
+    normalized_hypotheses (t := 1) h hratio hKa (by rwa [mul_one]) hcΓ hKG hf hu
+  refine ⟨hell, hKa', by rwa [mul_one] at hKaM', hcΓ', hKG', hf', hu', ?_⟩
+  simpa only [mul_one, one_mul] using hQ 1 1
+
 /-- **The global Schauder estimate for divergence-form equations, normalized by the ellipticity
 constant.** Let `Ω ⊆ ℝ^{n+1}` be a bounded open set with `C^{1,α}` boundary: for every frontier
 point `x` there are rigid coordinates `e` with `e x = 0` in which, inside a normal cylinder, `Ω` is
@@ -179,12 +211,8 @@ theorem exists_holderOnWith_gradient_closure_of_isBounded_of_le_mul {E : Type*}
     exists_holderOnWith_gradient_closure_of_isBounded hβ hβ1 hβα hq hβq hΩ hchart 1 ratio M
   refine ⟨C, hC, fun {u a G f Ka KG lam Lam} hell hratio hKa hKaM hKG hf hu => ?_⟩
   obtain ⟨hell', hKa', hKaM', -, hKG', hf', hu', hQ⟩ :=
-    normalized_hypotheses (Γ := 0) (t := 1) hell hratio hKa (by rwa [mul_one])
-      (fun _ _ => by simp) hKG hf hu
+    normalized_hypotheses_one (Γ := 0) hell hratio hKa hKaM (fun _ _ => by simp) hKG hf hu
   rw [smul_zero] at hu'
-  rw [mul_one] at hKaM'
-  have hQ := hQ 1 1
-  simp only [mul_one, one_mul] at hQ
   obtain ⟨g, hg, hK, hM⟩ := H hell' hKa' hKaM' hKG' hf' hu'
   rw [hQ] at hK hM
   exact ⟨g, hg, hK, hM⟩
@@ -244,12 +272,8 @@ theorem exists_holderOnWith_gradient_closure_of_sub_mem_w1p0Submodule_of_le_mul 
   refine ⟨C, hC, fun {u g a G Dg f Ka KG Kg Mg lam Lam} hell hratio hKa hKaM hKG hf hug hDg hDgK
     hDgM hu => ?_⟩
   obtain ⟨hell', hKa', hKaM', -, hKG', hf', hu', hQ⟩ :=
-    normalized_hypotheses (Γ := 0) (t := 1) hell hratio hKa (by rwa [mul_one])
-      (fun _ _ => by simp) hKG hf hu
+    normalized_hypotheses_one (Γ := 0) hell hratio hKa hKaM (fun _ _ => by simp) hKG hf hu
   rw [smul_zero] at hu'
-  rw [mul_one] at hKaM'
-  have hQ := hQ 1 1
-  simp only [mul_one, one_mul] at hQ
   obtain ⟨h, hh, hK, hM⟩ := H hell' hKa' hKaM' hKG' hf' hug hDg hDgK hDgM hu'
   rw [hQ] at hK hM
   exact ⟨h, hh, hK, hM⟩
@@ -316,10 +340,7 @@ theorem exists_holderOnWith_gradient_closure_of_sub_mem_w1p0Submodule_of_mass_of
   refine ⟨C, hC, fun {u g a c f G Dg Ka KG Kg Mg lam Lam} hell hratio hKa hKaM hc hcΓ hKG hf hug
     hDg hDgK hDgM huinf hu => ?_⟩
   obtain ⟨hell', hKa', hKaM', hcΓ', hKG', hf', hu', hQ⟩ :=
-    normalized_hypotheses (t := 1) hell hratio hKa (by rwa [mul_one]) hcΓ hKG hf hu
-  rw [mul_one] at hKaM'
-  have hQ := hQ 1 1
-  simp only [mul_one, one_mul] at hQ
+    normalized_hypotheses_one hell hratio hKa hKaM hcΓ hKG hf hu
   obtain ⟨h, hh, hK, hM⟩ :=
     H hell' hKa' hKaM' (hc.const_smul lam⁻¹) hcΓ' hKG' hf' hug hDg hDgK hDgM huinf hu'
   rw [hQ] at hK hM
@@ -437,12 +458,8 @@ theorem exists_holderOnWith_gradient_of_graph_of_le_mul {E : Type*} [NormedAddCo
   refine ⟨ρ, ρ', C, hρ, hρ', hC, fun {W u a G f Ka KG lam Lam} hW hell hratio hKa hKaM hKG hf hu0
     hu => ?_⟩
   obtain ⟨hell', hKa', hKaM', -, hKG', hf', hu', hQ⟩ :=
-    normalized_hypotheses (Γ := 0) (t := 1) hell hratio hKa (by rwa [mul_one])
-      (fun _ _ => by simp) hKG hf hu
+    normalized_hypotheses_one (Γ := 0) hell hratio hKa hKaM (fun _ _ => by simp) hKG hf hu
   rw [smul_zero] at hu'
-  rw [mul_one] at hKaM'
-  have hQ := hQ 1 1
-  simp only [mul_one, one_mul] at hQ
   obtain ⟨g, hg, hK, hM⟩ := H hW hell' hKa' hKaM' hKG' hf' hu0 hu'
   rw [hQ] at hK hM
   exact ⟨g, hg, hK, hM⟩
@@ -494,12 +511,8 @@ theorem exists_holderOnWith_gradient_ball_inter_closure_of_graph_of_le_mul {E : 
     hβq hΩ hex hh₀ hr₀ hγ0 hγ hγK hgraph 1 ratio M
   refine ⟨ρ, hρ, κ, fun {u a G f Ka KG lam Lam} hell hratio hKa hKaM hKG hf hu => ?_⟩
   obtain ⟨hell', hKa', hKaM', -, hKG', hf', hu', hQ⟩ :=
-    normalized_hypotheses (Γ := 0) (t := 1) hell hratio hKa (by rwa [mul_one])
-      (fun _ _ => by simp) hKG hf hu
+    normalized_hypotheses_one (Γ := 0) hell hratio hKa hKaM (fun _ _ => by simp) hKG hf hu
   rw [smul_zero] at hu'
-  rw [mul_one] at hKaM'
-  have hQ := hQ 1 1
-  simp only [mul_one, one_mul] at hQ
   obtain ⟨g, hg, hK, hM⟩ := H hell' hKa' hKaM' hKG' hf' hu'
   rw [hQ] at hK hM
   exact ⟨g, hg, hK, hM⟩
