@@ -69,6 +69,15 @@ charts of `TauCeti.Geometry.Manifold.Instances.Projectivization`.
 * P. Griffiths and J. Harris, *Principles of Algebraic Geometry*, Chapter 1, §5 (the
   Grassmannian and its affine coordinate charts).
 * J. Milnor and J. Stasheff, *Characteristic Classes*, §5 (graph charts of Grassmannians).
+* The atlas `range orderedGraphChart` with `chartAt` chosen through
+  `exists_mem_orderedGraphChart_source`, the proofs of `instIsManifold` (by
+  `isManifold_of_contDiffOn`) and `instIsManifoldReal`, the chart-smoothness lemmas
+  `contMDiffOn_orderedGraphChart` and `contMDiff_orderedGraphChart_symm`, and the frame criterion
+  `contMDiffAt_of_eventually_eq_frameSpan` are adapted from the corresponding declarations of
+  `TauCeti.Geometry.Manifold.Instances.Projectivization` (`Projectivization.instIsManifold`,
+  `Projectivization.instIsManifoldReal`, `Projectivization.contMDiffOn_affineChart`,
+  `Projectivization.contMDiff_affineChart_symm` and
+  `Projectivization.contMDiffAt_of_eventually_eq_mk`).
 -/
 
 public section
