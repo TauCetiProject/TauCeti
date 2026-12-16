@@ -63,8 +63,8 @@ closure of the inverse image of `Z ∖ V(I)` is in
   `AlgebraicGeometry.Scheme.IdealSheafData.isOpenImmersion_blowupMap`: for an open immersion `g`
   it is an open immersion, onto the preimage of the image of `g`
   (`AlgebraicGeometry.Scheme.IdealSheafData.opensRange_blowupMap`).
-* `AlgebraicGeometry.Scheme.IdealSheafData.blowupChartSpec`: the affine blowup chart over a
-  specified open immersion from a spectrum, expressed using its chosen coordinate ring.
+* `AlgebraicGeometry.Scheme.IdealSheafData.blowupChartSpec`: the inclusion of the blowup
+  restricted to an affine open `f : Spec R ⟶ X`, expressed in the coordinates `R`.
 * `AlgebraicGeometry.Scheme.IdealSheafData.isOpenImmersion_blowupLift`: an open immersion `g`
   along which the centre pulls back to an effective Cartier divisor lifts to an open immersion
   into `Bl_I X`, onto the preimage of the image of `g`
@@ -351,8 +351,8 @@ private theorem blowupChartSpecIso_hom_toSpecCoeff {J : Ideal R}
   rw [← Category.assoc]
   exact congrArg (· ≫ Spec.map f.specChartRingHom) (h hmap.symm)
 
-/-- The blowup chart over an affine open immersion `f : Spec R ⟶ X`, expressed in the
-chosen coordinates `R`. The pullback of the centre is defined by the ideal `J` of `R`. -/
+/-- The inclusion of the blowup restricted to the affine open `f : Spec R ⟶ X`, expressed
+in the coordinates `R`. The pullback of the centre is defined by the ideal `J` of `R`. -/
 def blowupChartSpec {J : Ideal R} (hJ : I.comap f = ofIdealSpec J) :
     Proj (reesAlgebra.grade J) ⟶ I.blowup :=
   (blowupChartSpecIso I f hJ).hom ≫ I.blowupChart (isAffineOpen_opensRange f)
@@ -362,7 +362,8 @@ instance {J : Ideal R} (hJ : I.comap f = ofIdealSpec J) :
   rw [blowupChartSpec]
   infer_instance
 
-/-- The affine blowup chart in the coordinates of `f` lies over `f`. -/
+/-- Over the affine open `f : Spec R ⟶ X`, the blowup projection is given by the coefficient map
+from the projective spectrum of the Rees algebra of `J`. -/
 @[reassoc]
 theorem blowupChartSpec_blowupToBase {J : Ideal R} (hJ : I.comap f = ofIdealSpec J) :
     I.blowupChartSpec f hJ ≫ I.blowupToBase = Proj.toSpecCoeff (reesAlgebra.grade J) ≫ f := by

@@ -143,6 +143,7 @@ theorem mem_dualSemigroup_hull_image (hi : IsIntegralLattice i) (s : Set N)
   simp
 
 /-- An integral character lies in the dual semigroup of `rayCone i v` iff `0 ≤ m v`. -/
+@[simp high]
 theorem mem_dualSemigroup_rayCone_iff (hi : IsIntegralLattice i) (v : N) (m : N →+ ℤ) :
     m ∈ dualSemigroup hi (rayCone i v) ↔ 0 ≤ m v := by
   rw [rayCone_def, ← Set.image_singleton, mem_dualSemigroup_hull_image]

@@ -474,6 +474,18 @@ noncomputable def chartH (m : N →+ ℤ) (hmv : m v = 0) (c : Rˣ) (e : N →+ 
     (Ideal.subset_span (Set.mem_insert_of_mem _ rfl)) ≫
     posChartProjToBlowup R hi hv m hmv c e he
 
+/-- The `h`-chart inclusion factors through the restriction of the blowup over `U_+`. -/
+theorem chartH_def (m : N →+ ℤ) (hmv : m v = 0) (c : Rˣ) (e : N →+ ℤ) (he : e v = 1) :
+    chartH R hi hv m hmv c e he =
+      affineBlowupι (I := centerChartIdeal R hi hv m hmv c e he)
+        (Localization.Away (binomial R hi hv m hmv c
+          ⟨rayCone i v, rayCone_mem_oppositeRays hi hv⟩))
+        (Ideal.subset_span (Set.mem_insert_of_mem _ rfl)) ≫
+      (centerIdealPos R hi hv m hmv c).blowupChartSpec
+        ((oppositeRays hi hv).affineChartι R ⟨rayCone i v, rayCone_mem_oppositeRays hi hv⟩)
+        (comap_centerIdealPos_pos R hi hv m hmv c e he) :=
+  (rfl)
+
 instance (m : N →+ ℤ) (hmv : m v = 0) (c : Rˣ) (e : N →+ ℤ) (he : e v = 1) :
     IsOpenImmersion (chartH R hi hv m hmv c e he) := by
   dsimp only [chartH]
@@ -490,8 +502,7 @@ theorem chartH_blowupToBase (m : N →+ ℤ) (hmv : m v = 0) (c : Rˣ) (e : N �
             ⟨rayCone i v, rayCone_mem_oppositeRays hi hv⟩))))) ≫
         (oppositeRays hi hv).affineChartι R
           ⟨rayCone i v, rayCone_mem_oppositeRays hi hv⟩ := by
-  dsimp only [chartH]
-  rw [Category.assoc, Scheme.IdealSheafData.blowupChartSpec_blowupToBase,
+  rw [chartH_def, Category.assoc, Scheme.IdealSheafData.blowupChartSpec_blowupToBase,
     affineBlowupι_toSpecCoeff_assoc]
 
 /-- The affine coordinate ring of the `x`-chart of `X = (centerIdealPos ...).blowup`. -/
@@ -512,6 +523,17 @@ noncomputable def chartX (m : N →+ ℤ) (hmv : m v = 0) (c : Rˣ) (e : N →+ 
     (Ideal.subset_span (Set.mem_insert _ _)) ≫
     posChartProjToBlowup R hi hv m hmv c e he
 
+/-- The `x`-chart inclusion factors through the restriction of the blowup over `U_+`. -/
+theorem chartX_def (m : N →+ ℤ) (hmv : m v = 0) (c : Rˣ) (e : N →+ ℤ) (he : e v = 1) :
+    chartX R hi hv m hmv c e he =
+      affineBlowupι (I := centerChartIdeal R hi hv m hmv c e he)
+        (affineChartRing R hi (⊥ : PointedCone ℝ V))
+        (Ideal.subset_span (Set.mem_insert _ _)) ≫
+      (centerIdealPos R hi hv m hmv c).blowupChartSpec
+        ((oppositeRays hi hv).affineChartι R ⟨rayCone i v, rayCone_mem_oppositeRays hi hv⟩)
+        (comap_centerIdealPos_pos R hi hv m hmv c e he) :=
+  (rfl)
+
 instance (m : N →+ ℤ) (hmv : m v = 0) (c : Rˣ) (e : N →+ ℤ) (he : e v = 1) :
     IsOpenImmersion (chartX R hi hv m hmv c e he) := by
   dsimp only [chartX]
@@ -525,8 +547,7 @@ theorem chartX_blowupToBase (m : N →+ ℤ) (hmv : m v = 0) (c : Rˣ) (e : N �
         (chartXRing R hi hv m hmv c e he))) ≫
         (oppositeRays hi hv).affineChartι R
           ⟨rayCone i v, rayCone_mem_oppositeRays hi hv⟩ := by
-  dsimp only [chartX]
-  rw [Category.assoc, Scheme.IdealSheafData.blowupChartSpec_blowupToBase,
+  rw [chartX_def, Category.assoc, Scheme.IdealSheafData.blowupChartSpec_blowupToBase,
     affineBlowupι_toSpecCoeff_assoc]
 
 /-- The negative-ray chart of `X = (centerIdealPos ...).blowup`, isomorphic to `U_-`. -/
