@@ -89,8 +89,8 @@ across infinity
 concerns annuli of radii comparable to the composed scales: the rest of the domain, which carries
 the energy of the earlier levels, does not enter.
 
-This file does not prove the no-energy-loss estimate on the necks between levels, or assemble the
-levels into a tree.
+This file does not prove the no-energy-loss estimate on the necks between levels. The levels are
+assembled into a tree in `TauCeti.Geometry.Symplectic.Floer.Rescaling.Tree`.
 
 ## References
 
@@ -280,7 +280,7 @@ omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
 `s'ₙ → w₀` be scales and centres of the rescaled plane for which the disc `B_{εₙ ε'ₙ}(sₙ + εₙ s'ₙ)`
 eventually carries energy `a`. Then for every `δ > m - a` and every `R`, the energy of `uₙ` on the
 annulus of radii `εₙ ε'ₙ` and `εₙ ε'ₙ R` about `sₙ + εₙ s'ₙ` is eventually less than `δ`. -/
-private theorem eventually_setIntegral_ball_sdiff_ball_lt (hω : ω.IsNondegenerate) {z₀ : ℝ × ℝ}
+theorem eventually_setIntegral_ball_sdiff_ball_lt (hω : ω.IsNondegenerate) {z₀ : ℝ × ℝ}
     {ρ : ℝ} (hρ : 0 < ρ)
     (hJt : ∀ z ∈ closedBall z₀ ρ, ∀ x, (hω.symplecticFormAt x).Tames (J z x))
     {u : ℕ → ℝ × ℝ → M}

@@ -18,6 +18,9 @@ and `OrderIso.exists_eq_trans_of_tsum_logSlope_ne_top`. They pass frequent log-s
 pointwise limits. The final theorem constructs time changes `μ k` satisfying
 `μ k = (l k).trans (μ (k + 1))`, bounds the log-slope of `μ k` by the corresponding tail sum, and
 proves that these log-slopes tend to zero.
+`OrderIso.tendsto_apply_of_tendsto_logSlope` and
+`OrderIso.tendsto_symm_apply_of_tendsto_logSlope` show that time changes whose log-slopes tend
+to `0`, and their inverses, converge at every fixed time.
 
 ## References
 
@@ -36,6 +39,24 @@ open Filter Set
 open scoped ENNReal NNReal Topology
 
 namespace OrderIso
+
+/-- Time changes whose log-slopes tend to `0` converge at every fixed time. -/
+theorem tendsto_apply_of_tendsto_logSlope {ι : Type*} {l : Filter ι}
+    {clocks : ι → ℝ≥0 ≃o ℝ≥0} (hlog : Tendsto (fun i ↦ (clocks i).logSlope) l (𝓝 0)) (s : ℝ≥0) :
+    Tendsto (fun i ↦ clocks i s) l (𝓝 s) := by
+  rw [tendsto_iff_forall_eventually_mem]
+  intro U hU
+  obtain ⟨c, hc, hcU⟩ := OrderIso.exists_forall_logSlope_lt_apply_mem s hU
+  filter_upwards [hlog.eventually_lt_const hc] with i hi
+  exact hcU (clocks i) hi
+
+/-- The inverses of time changes whose log-slopes tend to `0` converge at every fixed time. -/
+theorem tendsto_symm_apply_of_tendsto_logSlope {ι : Type*} {l : Filter ι}
+    {clocks : ι → ℝ≥0 ≃o ℝ≥0} (hlog : Tendsto (fun i ↦ (clocks i).logSlope) l (𝓝 0)) (s : ℝ≥0) :
+    Tendsto (fun i ↦ (clocks i).symm s) l (𝓝 s) := by
+  have hsymm : Tendsto (fun i ↦ ((clocks i).symm).logSlope) l (𝓝 0) := by
+    simpa only [OrderIso.logSlope_symm] using hlog
+  exact OrderIso.tendsto_apply_of_tendsto_logSlope hsymm s
 
 private theorem secant_bounds_of_logSlope_le_toReal {l : ℝ≥0 ≃o ℝ≥0} {c : ℝ≥0∞}
     (hc : c ≠ ∞) (hl : l.logSlope ≤ c) {s t : ℝ≥0} (hst : s < t) :

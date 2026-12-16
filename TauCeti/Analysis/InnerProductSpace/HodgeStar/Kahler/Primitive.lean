@@ -12,6 +12,7 @@ import TauCeti.Analysis.InnerProductSpace.Orthonormal.Coordinates
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Dimension
 import TauCeti.LinearAlgebra.ExteriorPower.NumberOperator
+import TauCeti.LinearAlgebra.ExteriorPower.WedgePairing
 
 /-!
 # Pointwise hard Lefschetz, primitive `k`-vectors and the Lefschetz decomposition
@@ -108,6 +109,27 @@ theorem coe_lefschetzPow_succ_apply (j k : ℕ) (x : ⋀[ℝ]^k V) :
     (J.lefschetzPow (j + 1) k x : ExteriorAlgebra ℝ V) =
       J.lefschetz (k + 2 * j) (J.lefschetzPow j k x) := by
   simp [pow_succ', mul_assoc]
+
+/-- The `j`-th power `ωʲ` of the Kähler two-vector, as an element of `⋀²ʲ V`. -/
+def kahlerFormPow (j : ℕ) : ⋀[ℝ]^(2 * j) V :=
+  ⟨(J.kahlerForm : ExteriorAlgebra ℝ V) ^ j, by
+    have h := SetLike.pow_mem_graded j J.kahlerForm.property
+    rwa [smul_eq_mul, mul_comm] at h⟩
+
+/-- `ωʲ ∈ ⋀²ʲ V` is the `j`-th power of `ω` in the exterior algebra. -/
+@[simp]
+theorem coe_kahlerFormPow (j : ℕ) :
+    (J.kahlerFormPow j : ExteriorAlgebra ℝ V) = (J.kahlerForm : ExteriorAlgebra ℝ V) ^ j :=
+  (rfl)
+
+/-- The power `L^j` of the Lefschetz operator is also exterior multiplication by `ωʲ` on the
+right, `L^j x = x ∧ ωʲ`, since `ω` is central
+(`TauCeti.AlmostComplexStructure.commute_kahlerForm`). -/
+theorem lefschetzPow_eq_wedge (j k : ℕ) (x : ⋀[ℝ]^k V) :
+    J.lefschetzPow j k x = exteriorPower.wedge ℝ V k (2 * j) x (J.kahlerFormPow j) :=
+  Subtype.ext <| by
+    rw [coe_lefschetzPow_apply, coe_wedge, coe_kahlerFormPow,
+      ((J.commute_kahlerForm x).pow_left j).eq]
 
 /-! ### The `sl₂`-triple on the exterior algebra -/
 
