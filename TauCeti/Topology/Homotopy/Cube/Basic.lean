@@ -60,6 +60,8 @@ at `0` while releasing the first.
   connected.
 * `Cube.boundary_option_iff`, `Cube.boundary_fin_succ_iff`, `Cube.boundary_fin_two_iff`: the
   boundaries of `I^(Option N)`, `I^(Fin (n + 1))`, and `I^(Fin 2)`.
+* `Cube.vecCons_comp_mem_boundary`: a reparametrization `(s, t) ↦ (g s, t)` of the square with
+  `g 0 = 0` and `g 1 = 1` sends the boundary into the boundary.
 * `Cube.append_mem_boundary_iff`, `Cube.preimage_appendHomeomorph_boundary`: the boundary of
   `I^(Fin (m + n))` is `∂Iᵐ × Iⁿ ∪ Iᵐ × ∂Iⁿ`.
 * `Cube.snoc_mem_boundary_iff`: appending a last coordinate lands on the boundary of the cube
@@ -159,6 +161,18 @@ theorem Cube.boundary_fin_two_iff {y : I^(Fin 2)} :
     y ∈ Cube.boundary (Fin 2) ↔ y 0 = 0 ∨ y 0 = 1 ∨ y 1 = 0 ∨ y 1 = 1 := by
   rw [Cube.boundary_fin_succ_iff, Cube.boundary_fin_one_iff]
   simp [Fin.tail, or_assoc]
+
+open scoped unitInterval in
+/-- A reparametrization `(s, t) ↦ (g s, t)` of the square with `g 0 = 0` and `g 1 = 1` sends its
+boundary into its boundary. -/
+theorem Cube.vecCons_comp_mem_boundary {g : I → I} (hg₀ : g 0 = 0) (hg₁ : g 1 = 1)
+    {y : Fin 2 → I} (hy : y ∈ Cube.boundary (Fin 2)) :
+    ![g (y 0), y 1] ∈ Cube.boundary (Fin 2) := by
+  rw [Cube.boundary_fin_two_iff] at hy ⊢
+  rcases hy with hy | hy | hy
+  · simp [hy, hg₀]
+  · simp [hy, hg₁]
+  · simp [hy]
 
 open scoped Topology unitInterval in
 /-- A point `Fin.append x y` of the cube `I^(Fin (m + n))` lies on its boundary exactly when `x`
