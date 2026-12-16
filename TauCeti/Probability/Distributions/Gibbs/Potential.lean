@@ -10,6 +10,7 @@ public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Measure.Tilted
 
+import Mathlib.Probability.Moments.IntegrableExpMul
 import TauCeti.MeasureTheory.Integral.Exp.StrongConvex
 
 /-!
@@ -42,8 +43,6 @@ probability measure (`StrongConvexOn.isProbabilityMeasure_gibbsMeasure`). It has
 public section
 
 open MeasureTheory Set
-
-open scoped Nat
 
 namespace TauCeti
 
@@ -147,16 +146,12 @@ inner product space has moments of every order: it integrates `‖x‖ ^ n` for 
 theorem integrable_norm_pow_gibbsMeasure (hV : StrongConvexOn univ m V) (hm : 0 < m) (n : ℕ) :
     Integrable (fun x ↦ ‖x‖ ^ n) (gibbsMeasure V) := by
   have hc : 0 < m / 4 := by positivity
-  refine ((hV.integrable_exp_mul_sq_norm_gibbsMeasure (c := m / 4) (by linarith)).const_mul
-    (n ! * Real.exp ((m / 4)⁻¹ * (1 / 2) ^ 2))).mono'
-    (by fun_prop : Continuous fun x : E ↦ ‖x‖ ^ n).aestronglyMeasurable (.of_forall fun x ↦ ?_)
-  -- `‖x‖ ^ n ≤ n! exp ‖x‖` and `‖x‖ ≤ (m / 4) ‖x‖ ^ 2 + (m / 4)⁻¹ / 4`.
-  have hpow : ‖x‖ ^ n ≤ n ! * Real.exp ‖x‖ := by
-    have := Real.pow_div_factorial_le_exp _ (norm_nonneg x) n
-    rwa [div_le_iff₀' (by positivity)] at this
-  have hamgm := two_mul_le_add_mul_sq (a := ‖x‖) (b := 1 / 2) hc
-  rw [norm_pow, norm_norm, mul_assoc, ← Real.exp_add]
-  refine hpow.trans (mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) (by positivity))
-  linarith
+  refine (ProbabilityTheory.integrable_rpow_abs_of_integrable_exp_mul (X := fun x ↦ ‖x‖ ^ 2)
+    hc.ne' (hV.integrable_exp_mul_sq_norm_gibbsMeasure (by linarith))
+    (hV.integrable_exp_mul_sq_norm_gibbsMeasure (by linarith))
+    (by positivity : 0 ≤ (n : ℝ) / 2)).congr (.of_forall fun x ↦ ?_)
+  dsimp only
+  rw [abs_of_nonneg (by positivity), ← Real.rpow_natCast, ← Real.rpow_mul (norm_nonneg x),
+    Nat.cast_ofNat, mul_div_cancel₀ _ two_ne_zero, Real.rpow_natCast]
 
 end StrongConvexOn
