@@ -35,23 +35,6 @@ namespace TauCeti.ClassFieldTheory
 
 variable {K : Type} [Field K] [NumberField K]
 
-/-- A representative of the absolute global Artin symbol can be recognized by
-its restrictions to finite abelian extensions, computed over an auxiliary field. -/
-theorem absoluteGlobalArtinMap_eq_mk_of_forall_decompositionRestrict
-    {F : Type*} [Field F] [Algebra K F] [Algebra (AlgebraicClosure K) (AlgebraicClosure F)]
-    [IsScalarTower K (AlgebraicClosure K) (AlgebraicClosure F)]
-    (c : IdeleClassGroup (𝓞 K) K) (σ : Field.absoluteGaloisGroup F)
-    (hσ : ∀ (L : Type) [Field L] [NumberField L] [Algebra K L] [IsAbelianGalois K L],
-      (globalArtinMap K L IsSepClosed.lift (.ofMul c)).toMul =
-        decompositionRestrict K F L (σ : Field.absoluteGaloisGroupAbelianization F)) :
-    absoluteGlobalArtinMap K c =
-      (Field.absoluteGaloisGroup.mapOfAlgebra K F σ :
-        Field.absoluteGaloisGroupAbelianization K) := by
-  refine eq_of_forall_decompositionRestrict_eq fun L _ _ _ _ ↦ ?_
-  have := NumberField.of_module_finite K L
-  rw [decompositionRestrict_mk_mapOfAlgebra,
-    decompositionRestrict_absoluteGlobalArtinMap_apply, hσ]
-
 /-- On an idele concentrated at an infinite place the absolute global Artin symbol is
 represented by the image of any representative of the archimedean local symbol. -/
 theorem absoluteGlobalArtinMap_ofCompletion_eq_of_mk_eq_infiniteArtinAt

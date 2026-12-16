@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.FiniteArtinMap
-public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.Local
+public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.InfiniteLocal
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.Unramified
 public import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Lift
 import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.FiniteLocal
