@@ -51,8 +51,8 @@ how a strict inequality between two ratios is separated by a rational number.
   extended reals, read in `ℝ≥0∞` with coefficients `ENNReal.ofReal c`.
 * `ENNReal.mul_ofReal_mul_add_ofReal_mul_le_ofReal`: conversely, a real upper bound for a finite
   multiple of such a linear combination, read in `ℝ≥0∞`.
-* `ENNReal.add_le_add_one_mul`: if `A` is at most the share `1 / (k + 1)` of a finite `A + B`, and
-  `B ≤ k P`, then `A + B ≤ (k + 1) P`.
+* `ENNReal.add_le_add_one_mul`: if `k ≠ 0`, `A` is at most the share `1 / (k + 1)` of a finite
+  `A + B`, and `B ≤ k P`, then `A + B ≤ (k + 1) P`.
 * `ENNReal.ofReal_mul_add_mul`: `ENNReal.ofReal` distributes over `c * (x + y * z)` for
   nonnegative `x`, `y` and `z`.
 * `ENNReal.mul_sum_choose_mul_mul_ne_top`: a Leibniz-type bound
