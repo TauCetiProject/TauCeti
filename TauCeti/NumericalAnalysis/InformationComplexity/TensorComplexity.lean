@@ -283,7 +283,7 @@ theorem isStronglyPolynomiallyTractable_tensorComplexity_iff (hanti : Antitone l
   refine ⟨exists_rpow_decay_of_isStronglyPolynomiallyTractable hanti, ?_⟩
   rintro ⟨r, hr, C, hC⟩
   obtain ⟨τ, hτ, hS⟩ :=
-    exists_tsum_rpow_le_one (f := lam) (fun j ↦ hanti (Nat.zero_le j)) h₀ hr hC
+    exists_tsum_rpow_le_one (f := lam) h₀ (fun j ↦ hanti (Nat.zero_le j)) hr hC
   exact isStronglyPolynomiallyTractable_tensorComplexity_of_tsum_le_one hlam hτ hS
 
 end TauCeti

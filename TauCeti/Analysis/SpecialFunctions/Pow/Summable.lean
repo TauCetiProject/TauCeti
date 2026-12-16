@@ -27,9 +27,9 @@ probabilities decaying polynomially in a sequence index. A union bound over `N ^
 of `q` events, each with the Markov tail `C / (N ^ a) ^ m`, takes this form through the identity
 `N ^ (q + 1) * (C / (N ^ a) ^ m) ^ q = C ^ q * N ^ (q + 1 - a m q)` for `N > 0`.
 
-A sequence with `f j ≤ f 0 < 1` and polynomial decay `f j ≤ C (j + 1)^{-r}`, `r > 0`, has
-`∑ⱼ f j ^ τ ≤ 1` for a large enough exponent `τ`: by the `p`-series bound the sum is finite at
-`τ₀ = 2 / r`, and each further unit of exponent multiplies it by at most `f 0`.
+A sequence with a uniform bound `f j ≤ a < 1` and polynomial decay `f j ≤ C (j + 1)^{-r}`,
+`r > 0`, has `∑ⱼ f j ^ τ ≤ 1` for a large enough exponent `τ`: by the `p`-series bound the sum is
+finite at `τ₀ = 2 / r`, and each further unit of exponent multiplies it by at most `a`.
 
 ## Main results
 
@@ -39,7 +39,7 @@ A sequence with `f j ≤ f 0 < 1` and polynomial decay `f j ≤ C (j + 1)^{-r}`,
   outside a finite set, so does `∑ (c + a i) ^ r` for every real `c`.
 * `TauCeti.tsum_ofReal_mul_natCast_add_one_rpow_lt_top` —
   `∑' n : ℕ, ENNReal.ofReal (C * (n + 1) ^ e) < ∞` for `e < -1`.
-* `TauCeti.exists_tsum_rpow_le_one` — a sequence with `f j ≤ f 0 < 1` and polynomial decay
+* `TauCeti.exists_tsum_rpow_le_one` — a sequence with `f j ≤ a < 1` and polynomial decay
   `f j ≤ C (j + 1)^{-r}` has `∑ⱼ f j ^ τ ≤ 1` for some `τ ≥ 0`.
 * `TauCeti.pow_add_one_mul_div_rpow_pow_pow` —
   `N ^ (q + 1) * (C / (N ^ a) ^ m) ^ q = C ^ q * N ^ (q + 1 - a m q)` for `N > 0`.
@@ -96,13 +96,13 @@ theorem tsum_ofReal_mul_natCast_add_one_rpow_lt_top (C : ℝ) {e : ℝ} (he : e 
 
 open Filter in
 open scoped ENNReal Topology in
-/-- A real sequence below `f 0 < 1` with polynomial decay `f j ≤ C (j + 1)^{-r}`, `r > 0`, has
+/-- A real sequence below some `a < 1` with polynomial decay `f j ≤ C (j + 1)^{-r}`, `r > 0`, has
 `∑ⱼ f j ^ τ ≤ 1` in `ℝ≥0∞` for some `τ ≥ 0`, counting negative terms as `0`. -/
-theorem exists_tsum_rpow_le_one {f : ℕ → ℝ} (hle : ∀ j, f j ≤ f 0) (h₀ : f 0 < 1) {r C : ℝ}
+theorem exists_tsum_rpow_le_one {f : ℕ → ℝ} {a : ℝ} (ha : a < 1) (hle : ∀ j, f j ≤ a) {r C : ℝ}
     (hr : 0 < r) (hC : ∀ j : ℕ, f j ≤ C * ((j : ℝ) + 1) ^ (-r)) :
     ∃ τ : ℝ, 0 ≤ τ ∧ ∑' j, ENNReal.ofReal (f j) ^ τ ≤ 1 := by
   -- The sum is finite for `τ₀ = 2 / r`, and raising the exponent to `τ₀ + m` multiplies it by
-  -- at most `f 0 ^ m`.
+  -- at most `a ^ m`.
   set τ₀ := 2 / r with hτ₀
   have hτ₀0 : 0 ≤ τ₀ := by positivity
   set C₀ := max C 0
@@ -121,11 +121,11 @@ theorem exists_tsum_rpow_le_one {f : ℕ → ℝ} (hle : ∀ j, f j ≤ f 0) (h�
   have hS₀ : ∑' j, ENNReal.ofReal (f j) ^ τ₀ ≠ ∞ :=
     ne_top_of_le_ne_top (tsum_ofReal_mul_natCast_add_one_rpow_lt_top _ (by norm_num)).ne
       (tsum_le_tsum hdom)
-  -- Choose `m` with `f 0 ^ m ∑ⱼ f j ^ τ₀ ≤ 1`.
+  -- Choose `m` with `a ^ m ∑ⱼ f j ^ τ₀ ≤ 1`.
   have hlim : Tendsto (fun m : ℕ ↦ (∑' j, ENNReal.ofReal (f j) ^ τ₀) *
-      ENNReal.ofReal (f 0) ^ m) atTop (𝓝 0) := by
+      ENNReal.ofReal a ^ m) atTop (𝓝 0) := by
     simpa using ENNReal.Tendsto.const_mul (ENNReal.tendsto_pow_atTop_nhds_zero_of_lt_one
-      (ENNReal.ofReal_lt_one.2 h₀)) (Or.inr hS₀)
+      (ENNReal.ofReal_lt_one.2 ha)) (Or.inr hS₀)
   obtain ⟨m, hm⟩ := (hlim.eventually (eventually_le_nhds zero_lt_one)).exists
   refine ⟨τ₀ + m, by positivity, le_trans ?_ hm⟩
   rw [← ENNReal.tsum_mul_right]
