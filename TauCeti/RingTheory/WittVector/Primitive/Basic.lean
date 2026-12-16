@@ -107,7 +107,7 @@ namespace WittVector
 open Topology
 open scoped nonZeroDivisors
 
-variable {p : ℕ} {S : Type*} [CommRing S]
+variable {p : ℕ} [hp : Fact p.Prime] {S : Type*} [CommRing S]
 
 local notation "𝕎" => WittVector p
 
@@ -170,8 +170,6 @@ theorem isPrimitive_iff [TopologicalSpace S] {ξ : 𝕎 S} :
 theorem isPrimitive_of_subsingleton [TopologicalSpace S] [Subsingleton S] (ξ : 𝕎 S) :
     ξ.IsPrimitive :=
   ⟨Subsingleton.elim 0 (ξ.coeff 0) ▸ .zero, isUnit_of_subsingleton _⟩
-
-variable [hp : Fact p.Prime]
 
 /-- A ring homomorphism carries distinguished Witt vectors to distinguished Witt vectors. -/
 theorem IsDistinguished.map {S' : Type*} [CommRing S'] {ξ : 𝕎 S} (h : ξ.IsDistinguished)

@@ -287,7 +287,7 @@ private theorem exists_lpNorm_smul_iteratedGradient_le (hp : 1 < p) (hp_top : p 
   rw [hsub]
   have h1 := lpNorm_sub_le (g := T) (Lp.memLp (Wkp.iteratedGradient 1 w)) Fact.out
   have h2 := lpNorm_add_le (g := fun x => Matrix.contraction (a x) (T x)) hζf Fact.out
-  have hC : (0 : ℝ) ≤ C := C.property
+  have hC : (0 : ℝ) ≤ C := C.val_nonneg
   calc _ ≤ _ := h1
     _ ≤ C * (lpNorm (fun x => ζ x * f x) p (volume.restrict U) +
           ((n + 1 : ℕ) : ℝ) ^ 2 * Lam * lpNorm T p (volume.restrict U)) +
@@ -455,7 +455,7 @@ theorem exists_mul_lpNorm_iteratedGradient_ball_le_of_vmoModulus_le (hp : 1 < p)
       (volume.restrict (ball x₀ σ))) (h := fun σ => lpNorm (Wkp.iteratedGradient 0
         (Wkp.lowerOrder 1 u)) p (volume.restrict (ball x₀ σ)))
     (y := fun σ => lpNorm (Wkp.value 2 u) p (volume.restrict (ball x₀ σ))) (hr.trans hrR)
-    (mul_nonneg C.property lpNorm_nonneg) hK1 hcA hcB
+    (mul_nonneg C.val_nonneg lpNorm_nonneg) hK1 hcA hcB
     (by positivity : (0 : ℝ) ≤ ((n + 1 : ℕ) : ℝ) ^ 2) (fun _ => lpNorm_nonneg)
     (fun _ => lpNorm_nonneg)
     (fun σ hσ => hmono _ hσ.2.le) (fun σ hσ => hmono _ hσ.2.le) (fun σ hσ => hmono _ hσ.2.le)
@@ -468,7 +468,7 @@ theorem exists_mul_lpNorm_iteratedGradient_ball_le_of_vmoModulus_le (hp : 1 < p)
         hinterp u hs hst ((ball_subset_ball htR).trans hR) hε)
     hr hrR
   rw [hCfin]
-  exact hΦ.trans (add_mul_le_mul_add C.property hC₂ lpNorm_nonneg lpNorm_nonneg)
+  exact hΦ.trans (add_mul_le_mul_add C.val_nonneg hC₂ lpNorm_nonneg lpNorm_nonneg)
 
 /-- **The interior estimate on the half ball, explicit in the VMO modulus.** The case
 `r = R / 2` of `TauCeti.PDE.exists_mul_lpNorm_iteratedGradient_ball_le_of_vmoModulus_le`, divided
@@ -546,7 +546,7 @@ theorem exists_lpNorm_iteratedGradient_ball_le_of_memVMO (hp : 1 < p) (hp_top : 
   refine ⟨r₁ / 32, by positivity, fun {x₀ R} hRr {Omega} hR u f heq => ?_⟩
   rcases le_or_gt R 0 with hR0 | hR0
   · rw [ball_eq_empty.2 (by linarith), Measure.restrict_empty, lpNorm_measure_zero]
-    exact mul_nonneg C.property (add_nonneg lpNorm_nonneg
+    exact mul_nonneg C.val_nonneg (add_nonneg lpNorm_nonneg
       (mul_nonneg (inv_nonneg.2 (sq_nonneg R)) lpNorm_nonneg))
   have hη : vmoModulus (fun x => Matrix.toEuclideanCLM (𝕜 := ℝ) (a x)) volume (16 * R) ≤
       ENNReal.ofReal δ := (hsub ⟨by positivity, by linarith⟩).le

@@ -820,7 +820,7 @@ private theorem erasureCircleSumEquiv_apply_smoothed
   change Sum.map Subtype.val Subtype.val (Equiv.subtypeSum
     (p := Sum.elim (fun d ↦ ¬ W.HasSmoothingEndpoint d false)
       (fun d ↦ ¬ V.HasSmoothingEndpoint d false)) _) = _
-  rwa [Equiv.map_subtypeSum_apply, Equiv.subtypeEquiv_apply]
+  rwa [Equiv.map_subtypeSum_apply, Equiv.toFun_as_coe, Equiv.subtypeEquiv_apply]
 
 private theorem erasureCircleSumEquiv_apply_smoothed_inl
     (c : {c : (W.sum V).SmoothingComponent // ¬ (W.sum V).HasSmoothingEndpoint c false})

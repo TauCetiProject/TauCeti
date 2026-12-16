@@ -224,7 +224,7 @@ theorem stageSeminorm_eq_iSup (μ : LocallyAnalyticDistribution p K) (h : ℕ) :
   rw [linearCombination_self, ContinuousLinearMap.opNorm_comp_linearIsometryEquiv,
     lp.norm_eq_ciSup] at hnorm
   rw [stageSeminorm_apply, hnorm]
-  simp only [stage_comp_amiceEquiv_single, mul_one, norm_mul, mul_comm]
+  simp only [lp.coe_mk, stage_comp_amiceEquiv_single, mul_one, norm_mul, mul_comm]
 
 /-- **A distribution is determined by its moments.** -/
 theorem amiceTransform_injective :
@@ -312,7 +312,7 @@ private noncomputable def stageOfOnOpenDisc (h : ℕ) : AnalyticStage p h K →L
 private theorem stageOfOnOpenDisc_amiceTerm (h n : ℕ) (e : K) :
     stageOfOnOpenDisc p hF h (amiceTerm p h n e) = e * (((n / p ^ h)! : K) * F.coeff n) := by
   rw [stageOfOnOpenDisc, ContinuousLinearMap.comp_apply, LinearIsometryEquiv.coe_coe'',
-    amiceEquiv_symm_amiceTerm, linearCombination_single, smul_eq_mul]
+    amiceEquiv_symm_amiceTerm, linearCombination_single, smul_eq_mul, lp.coe_mk]
 
 /-- The functionals `stageOfOnOpenDisc` are compatible with re-expansion: the diagonal transition
 multiplies the `n`-th Amice coordinate by `⌊n / pʰ⌋! / ⌊n / p^(h+1)⌋!`. -/
