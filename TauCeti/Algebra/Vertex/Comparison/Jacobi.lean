@@ -8,6 +8,7 @@ module
 
 public import TauCeti.Algebra.Vertex.Comparison.Fields
 public import TauCeti.Algebra.Vertex.Module.Hom
+public import Mathlib.Basic.Complex.Basic
 public import Mathlib.RingTheory.Binomial
 
 /-!
@@ -30,23 +31,9 @@ namespace TauCeti.VertexCoefficientComparison
 
 open scoped VertexOperator BigOperators
 
-variable {V M : Type*} [AddCommGroup V] [Module ℂ V]
-  [AddCommGroup M] [Module ℂ M]
-
-/-- Complex binomial scalars act by the corresponding integer coefficients. -/
-theorem signed_choose_smul (n : ℤ) (k : ℕ) (x : M) :
-    (((k : ℤ).negOnePow : ℂ) * Ring.choose (n : ℂ) k) • x =
-      ((-1 : ℤ) ^ k * Ring.choose n k) • x := by
-  have hc : Ring.choose (n : ℂ) k = ((Ring.choose n k : ℤ) : ℂ) :=
-    (Ring.map_choose (Int.castRingHom ℂ) n k).symm
-  rw [Int.cast_negOnePow_natCast, hc]
-  have hs : (((-1 : ℤ) ^ k * Ring.choose n k : ℤ) : ℂ) =
-      (-1 : ℂ) ^ k * ((Ring.choose n k : ℤ) : ℂ) := by
-    simp only [Int.cast_mul, Int.cast_pow, Int.cast_neg, Int.cast_one]
-  rw [← hs, Int.cast_smul_eq_zsmul]
-
 /-- A sum supported on nonnegative integers is exactly its natural-index sum. -/
-private theorem finsum_nonneg_indices (g : ℕ → M) (F : ℤ → M)
+private theorem finsum_nonneg_indices {M : Type*} [AddCommMonoid M]
+    (g : ℕ → M) (F : ℤ → M)
     (hF0 : ∀ p : ℤ, p < 0 → F p = 0)
     (hFg : ∀ j : ℕ, F (j : ℤ) = g j) :
     (∑ᶠ j : ℕ, g j) = ∑ᶠ p : ℤ, F p := by
@@ -67,6 +54,21 @@ private theorem finsum_nonneg_indices (g : ℕ → M) (F : ℤ → M)
       apply finsum_mem_inter_support_eq
       rw [Set.univ_inter, Set.inter_eq_right.mpr hsub]
     _ = ∑ᶠ p : ℤ, F p := finsum_mem_univ F
+
+variable {V M : Type*} [AddCommGroup V] [Module ℂ V]
+  [AddCommGroup M] [Module ℂ M]
+
+/-- Complex binomial scalars act by the corresponding integer coefficients. -/
+theorem signed_choose_smul (n : ℤ) (k : ℕ) (x : M) :
+    (((k : ℤ).negOnePow : ℂ) * Ring.choose (n : ℂ) k) • x =
+      ((-1 : ℤ) ^ k * Ring.choose n k) • x := by
+  have hc : Ring.choose (n : ℂ) k = ((Ring.choose n k : ℤ) : ℂ) :=
+    (Ring.map_choose (Int.castRingHom ℂ) n k).symm
+  rw [Int.cast_negOnePow_natCast, hc]
+  have hs : (((-1 : ℤ) ^ k * Ring.choose n k : ℤ) : ℂ) =
+      (-1 : ℂ) ^ k * ((Ring.choose n k : ℤ) : ℂ) := by
+    simp only [Int.cast_mul, Int.cast_pow, Int.cast_neg, Int.cast_one]
+  rw [← hs, Int.cast_smul_eq_zsmul]
 
 /-- The exact exponent-indexed vacuum condition. -/
 def HasExponentVacuum (A : FormalVertexAxioms ℂ V) (Y : StateCoefficients ℂ V M) : Prop :=
