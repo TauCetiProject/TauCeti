@@ -21,6 +21,8 @@ containing `[0, dist p q]`, with unit speed on that open interval. Every subsegm
 The open extension allows use of the geodesic velocity at both endpoints.
 
 The construction is also available when a tangent ball lies in the exponential domain.
+A compact closed intrinsic ball of radius `R` supplies such a tangent ball, of radius strictly
+larger than `R`.
 
 ## References
 
@@ -94,6 +96,17 @@ theorem exists_isGeodesicCurveOn_Ioo_minimizing_on_Icc_of_ball_subset_expDomain
   · intro t ht
     exact (norm_curveVelocity_maximalGeodesic (hsub ht)).trans hu
 
+/-- If the closed intrinsic ball of radius `R` about `p` is compact, the exponential map at `p` is
+defined on an open tangent ball of radius strictly larger than `R`. -/
+theorem exists_gt_ball_subset_expDomain_of_isCompact_closedBall
+    (hK : IsCompact (closedBall p R)) :
+    ∃ R' > R, ball (0 : TangentSpace I p) R' ⊆ expDomain I M p := by
+  have : IsLengthSpace M := isLengthSpace I
+  have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional I
+  obtain ⟨δ, hδ, hKδ⟩ := IsLengthSpace.exists_isCompact_closedBall_add hK
+  exact ⟨R + δ, lt_add_of_pos_right R hδ, ball_subset_closedBall.trans
+    (closedBall_subset_expDomain_of_isCompact_closedBall hKδ)⟩
+
 /-- A compact intrinsic closed ball supplies a unit initial velocity whose maximal geodesic
 restricts to an isometry on the closed segment from time zero to the chosen endpoint. -/
 theorem exists_unit_maximalGeodesic_minimizing_on_Icc_of_isCompact_closedBall
@@ -102,13 +115,9 @@ theorem exists_unit_maximalGeodesic_minimizing_on_Icc_of_isCompact_closedBall
       Icc (0 : ℝ) (dist p q) ⊆ geodesicInterval I M p u ∧
       maximalGeodesic I M p u (dist p q) = q ∧
       Isometry ((Icc (0 : ℝ) (dist p q)).domRestrict (maximalGeodesic I M p u)) := by
-  have : IsLengthSpace M := isLengthSpace I
-  have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional I
-  obtain ⟨δ, hδ, hKδ⟩ := IsLengthSpace.exists_isCompact_closedBall_add hK
+  obtain ⟨R', hR', hExp⟩ := exists_gt_ball_subset_expDomain_of_isCompact_closedBall (I := I) hK
   exact exists_unit_maximalGeodesic_minimizing_on_Icc_of_ball_subset_expDomain
-    (ball_subset_closedBall.trans
-      (closedBall_subset_expDomain_of_isCompact_closedBall (I := I) hKδ))
-    hpos (hq.trans_lt (lt_add_of_pos_right _ hδ))
+    hExp hpos (hq.trans_lt hR')
 
 /-- Points in a compact intrinsic closed ball, distinct from its centre, can be joined to it by a
 geodesic on an open interval containing `[0, dist p q]`. It has unit speed on the open interval
@@ -119,12 +128,8 @@ theorem exists_isGeodesicCurveOn_Ioo_minimizing_on_Icc_of_isCompact_closedBall
       IsGeodesicCurveOn I γ (Ioo a b) ∧ γ 0 = p ∧ γ (dist p q) = q ∧
       (∀ t ∈ Ioo a b, ‖curveVelocity I γ t‖ = 1) ∧
       Isometry ((Icc (0 : ℝ) (dist p q)).domRestrict γ) := by
-  have : IsLengthSpace M := isLengthSpace I
-  have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional I
-  obtain ⟨δ, hδ, hKδ⟩ := IsLengthSpace.exists_isCompact_closedBall_add hK
+  obtain ⟨R', hR', hExp⟩ := exists_gt_ball_subset_expDomain_of_isCompact_closedBall (I := I) hK
   exact exists_isGeodesicCurveOn_Ioo_minimizing_on_Icc_of_ball_subset_expDomain
-    (ball_subset_closedBall.trans
-      (closedBall_subset_expDomain_of_isCompact_closedBall (I := I) hKδ))
-    hpos (hq.trans_lt (lt_add_of_pos_right _ hδ))
+    hExp hpos (hq.trans_lt hR')
 
 end TauCeti.Manifold
