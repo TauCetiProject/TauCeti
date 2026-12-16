@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Morse.DG.Fibration
 public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Representing
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Count
 import TauCeti.Geometry.Manifold.Morse.DG.DegreeZero
+import TauCeti.Geometry.Manifold.Morse.DG.SignedMorseComplex
 
 /-!
 # The fibration comparison of the DG Morse complex over an aspherical space
@@ -54,6 +55,13 @@ fibration comparison over an aspherical space is a quasi-isomorphism as soon as 
 over the group ring is acyclic away from `q` (in the namespace `TauCeti.IsAdaptedPseudoGradient`,
 `exists_coefficientDifferential_eq_and_morseFibrationComparison_add_eq_of_unique_index_zero`).
 
+Over an arbitrary commutative ring, the same holds with the orientation signs of the trajectories
+in place of `1`, as for the oriented fundamental chains of the trajectory spaces: the two
+trajectories from a critical point of index `1` to `q` carry opposite signs, so the integral Morse
+boundary never reaches `q` and the entries `m x q` again have augmentation zero (in the namespace
+`TauCeti.IsAdaptedPseudoGradient`,
+`exists_coefficientDifferential_eq_and_morseFibrationComparison_add_eq_of_trajectorySign`).
+
 ## Main results
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
@@ -72,6 +80,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   critical point of index `0`, every trajectory into `q` has the coefficient `1` and the cell of `q`
   carries a fundamental chain; only the acyclicity of the twisted complex over the group ring
   remains as a hypothesis.
+* `exists_coefficientDifferential_eq_and_morseFibrationComparison_add_eq_of_trajectorySign`: the
+  same over every commutative ring, when every trajectory into `q` has its orientation sign as
+  coefficient.
 
 ## References
 
@@ -229,6 +240,7 @@ theorem exists_coefficientDifferential_eq_and_morseFibrationComparison_add_eq_of
 
 end Brown
 
+
 section UniqueMinimum
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -244,6 +256,19 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {ind : criticalPoints 𝓘(ℝ, E) f → ℤ}
   {S : TwistingChainSystem ind (hX.morseBrokenTrajectorySpaceComp hc) R}
   (K : Type*) (Γ : CellChainSystem (hX.morseLatourCellComp hc) S) {W : Set Y} [CWComplex W]
+
+omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M]
+  [Fintype (criticalPoints 𝓘(ℝ, E) f)] in
+/-- If the Morse index of a critical point `q` is smaller than that of every other critical point,
+then every critical point of index `0` is `q`. -/
+private theorem eq_of_manifoldMorseIndex_eq_zero {q : criticalPoints 𝓘(ℝ, E) f}
+    (hq : ∀ x, x ≠ q → manifoldMorseIndex 𝓘(ℝ, E) f q < manifoldMorseIndex 𝓘(ℝ, E) f x)
+    (y : M) (hy : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y = 0) (hy0 : manifoldMorseIndex 𝓘(ℝ, E) f y = 0) :
+    y = q := by
+  by_contra hyq
+  have := hq ⟨y, mem_criticalPoints_iff_mfderiv_eq_zero.2 hy⟩ fun h ↦ hyq (congrArg Subtype.val h)
+  rw [hy0] at this
+  omega
 
 /-- **Brown's theorem for the Morse fibration comparison over an aspherical space, at a unique
 minimum and modulo two.** Suppose that `π_(n + 2)(Y, y₀)` vanishes for every `n`, that the index of
@@ -294,12 +319,10 @@ theorem exists_coefficientDifferential_eq_and_morseFibrationComparison_add_eq_of
       hX.morseFibrationComparison h hf hc hdense hθ K Γ p u' +
         cubicalChainModuleDifferential (MooreReplacement p) K R w' = w := by
   -- Every critical point other than `q` has positive index, so `q` is the only one of index `0`.
-  have huniq (y : M) (hy : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y = 0)
-      (hy0 : manifoldMorseIndex 𝓘(ℝ, E) f y = 0) : y = q := by
-    by_contra hyq
-    have := hq ⟨y, mem_criticalPoints_iff_mfderiv_eq_zero.2 hy⟩ fun h ↦ hyq (congrArg Subtype.val h)
-    simp only [hind, hy0, Nat.cast_zero] at this
-    omega
+  have huniq := eq_of_manifoldMorseIndex_eq_zero fun x hx ↦ by
+    have := hq x hx
+    rw [hind, hind] at this
+    exact_mod_cast this
   exact hX.exists_coefficientDifferential_eq_and_morseFibrationComparison_add_eq_of_groupAlgebra h
     hf hc hdense hθ K Γ hY hq
     (h.loopChainAugmentation_barraudCorneaCocycle_m_eq_zero_of_unique_index_zero hf hdense hθ hc
@@ -309,6 +332,88 @@ theorem exists_coefficientDifferential_eq_and_morseFibrationComparison_add_eq_of
     hres τ hW hpW u w hu hw
 
 end UniqueMinimum
+
+section UniqueMinimumSigned
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {M : Type} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
+  [CompactSpace M] [T2Space M]
+  {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x} {ι : Type} [Countable ι]
+  (hX : IsAdaptedPseudoGradient f X) {c : ι → ℝ} (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f)
+  (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
+  (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
+  {Y : Type} [TopologicalSpace Y] [T2Space Y] {θ : C(M, Y)} {y₀ : Y}
+  (hθ : ∀ x : criticalPoints 𝓘(ℝ, E) f, θ x = y₀)
+  {R : Type} [CommRing R] [Fintype (criticalPoints 𝓘(ℝ, E) f)]
+  {S : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f ↦
+    (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ)) (hX.morseBrokenTrajectorySpaceComp hc) R}
+  (𝔬 : MorseOrientation f X)
+  (K : Type*) (Γ : CellChainSystem (hX.morseLatourCellComp hc) S) {W : Set Y} [CWComplex W]
+
+/-- **Brown's theorem for the Morse fibration comparison over an aspherical space, at a unique
+minimum and with signs.** Suppose that `π_(n + 2)(Y, y₀)` vanishes for every `n`, that the
+twisting chain system `S`, with coefficients in any commutative ring `R`, is graded by the Morse
+index, and that `q` is a critical point of smaller Morse index than every other, so that `q` is the
+only critical point of index `0`. Let the chain of `S` give every trajectory into `q` from a
+critical point of index `1` its sign for the orientations `𝔬` of the unstable manifolds, as the
+oriented fundamental chains of the trajectory spaces do, and let the chain of the Latour cell of
+`q` in `Γ` represent a fundamental class `μ` of the cell relative to its boundary. If every cycle of
+the twisted complex over `R[π₁(Y, y₀)]` of the truncated cocycle whose coefficient at `q` has
+augmentation zero is a boundary, then for every map `p : Z → Y` whose Moore-path replacement has
+its end points in a CW complex `W ⊆ Y` containing the path component of `y₀`, the Morse fibration
+comparison of `p` is a quasi-isomorphism: every relative cycle `(u, w)`, with `D u = 0` and
+`Ψ u = ∂ w`, is a relative boundary `(D u', Ψ u' + ∂ w')`. This is the integral form of
+`exists_coefficientDifferential_eq_and_morseFibrationComparison_add_eq_of_unique_index_zero`,
+which weights every trajectory into `q` with `1` and needs `2 = 0` in `R`. -/
+theorem exists_coefficientDifferential_eq_and_morseFibrationComparison_add_eq_of_trajectorySign
+    (hY : ∀ n : ℕ, Subsingleton (π_ (n + 2) Y y₀)) {q : criticalPoints 𝓘(ℝ, E) f}
+    (hq : ∀ x, x ≠ q → manifoldMorseIndex 𝓘(ℝ, E) f q < manifoldMorseIndex 𝓘(ℝ, E) f x)
+    (hS : ∀ (x : criticalPoints 𝓘(ℝ, E) f)
+      (hxq : manifoldMorseIndex 𝓘(ℝ, E) f x = manifoldMorseIndex 𝓘(ℝ, E) f q + 1)
+      (w : hX.morseBrokenTrajectorySpace c x q),
+      NormalizedCubicalChain.zeroEquiv _ R (S.chain x q 0) w =
+        hX.trajectorySign (𝔬.chart x) (𝔬.chart q) (𝔬.orientation x) (𝔬.orientation q) hxq
+          (h.morseBrokenTrajectorySpaceEquivSlice hf (hdense x q) hxq w))
+    {μ : ((TopPair.ofSubset (X := TopCat.of (hX.morseLatourCell c q))
+      (hX.morseLatourCellBoundary c q)).cubicalChainComplex R).homology 0}
+    (hμ : IsFundamentalClassRel μ) (hΓ : IsRepresentingChain (Γ.chain q) μ)
+    (hres : ∀ v : criticalPoints 𝓘(ℝ, E) f → MonoidAlgebra R (FundamentalGroup Y y₀),
+      twistedDifferential
+          ((hX.barraudCorneaCocycle hf hdense hθ hc S).map
+            (loopChainToGroupAlgebraDGAlgHom Y y₀ R)).m
+          (trivialGrading R (MonoidAlgebra R (FundamentalGroup Y y₀))) 0 v = 0 →
+        MonoidAlgebra.augmentation R (FundamentalGroup Y y₀) (v q) = 0 →
+        ∃ w, twistedDifferential
+          ((hX.barraudCorneaCocycle hf hdense hθ hc S).map
+            (loopChainToGroupAlgebraDGAlgHom Y y₀ R)).m
+          (trivialGrading R (MonoidAlgebra R (FundamentalGroup Y y₀))) 0 w = v)
+    (τ : ∀ (n : ℕ) (j : cell W n), MoorePathBetween Y y₀ (map n j 0)) (hW : pathComponent y₀ ⊆ W)
+    {Z : Type} [TopologicalSpace Z] {p : C(Z, Y)}
+    (hpW : range (MooreReplacement.endpoint p) ⊆ W)
+    (u : criticalPoints 𝓘(ℝ, E) f →₀
+      cubicalChainModule (MooreReplacement.Fiber p y₀) (MooreLoopSpace Y y₀) R)
+    (w : cubicalChainModule (MooreReplacement p) K R)
+    (hu : (hX.barraudCorneaCocycle hf hdense hθ hc S).toRowFinite.coefficientDifferential
+      (cubicalChainModule_isDGRightModule (MooreReplacement.Fiber p y₀)
+        (MooreLoopSpace Y y₀) R) u = 0)
+    (hw : hX.morseFibrationComparison h hf hc hdense hθ K Γ p u =
+      cubicalChainModuleDifferential (MooreReplacement p) K R w) :
+    ∃ u' w', (hX.barraudCorneaCocycle hf hdense hθ hc S).toRowFinite.coefficientDifferential
+        (cubicalChainModule_isDGRightModule (MooreReplacement.Fiber p y₀)
+          (MooreLoopSpace Y y₀) R) u' = u ∧
+      hX.morseFibrationComparison h hf hc hdense hθ K Γ p u' +
+        cubicalChainModuleDifferential (MooreReplacement p) K R w' = w := by
+  -- Every critical point other than `q` has positive index, so `q` is the only one of index `0`.
+  have huniq := eq_of_manifoldMorseIndex_eq_zero hq
+  exact hX.exists_coefficientDifferential_eq_and_morseFibrationComparison_add_eq_of_groupAlgebra h
+    hf hc hdense hθ K Γ hY (fun x hx ↦ Nat.cast_lt.2 (hq x hx))
+    (h.loopChainAugmentation_barraudCorneaCocycle_m_eq_zero_of_unique_index_zero_of_trajectorySign
+      hf hdense hθ hc S 𝔬 huniq hS)
+    (h.isUnit_augment_of_isFundamentalClassRel_morseLatourCell hf hc
+      (manifoldMorseIndex_eq_zero_of_unique_index_zero (hf.contMDiff.of_le (by simp)) huniq) hμ hΓ)
+    hres τ hW hpW u w hu hw
+
+end UniqueMinimumSigned
 
 end IsAdaptedPseudoGradient
 
