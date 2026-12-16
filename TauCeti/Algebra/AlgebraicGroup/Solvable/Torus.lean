@@ -5,14 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Derived.PointClosure
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Commutative
-public import TauCeti.Algebra.AlgebraicGroup.Solvable.CharacterKernel
+public import TauCeti.Algebra.AlgebraicGroup.Solvable.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Recognition
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Semisimple
-import TauCeti.Algebra.AlgebraicGroup.CharacterValue
-import TauCeti.Algebra.AlgebraicGroup.GeometricallyReduced.CommHopfAlgCat
 import TauCeti.Algebra.AlgebraicGroup.Representation.UnipotentPoint.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.Solvable.Derived.PointCommutator
+import TauCeti.Algebra.AlgebraicGroup.Solvable.Reduced
 import TauCeti.Algebra.AlgebraicGroup.Torus.AlgebraicallyClosed
 import TauCeti.Algebra.Coalgebra.BaseChange
 
@@ -24,11 +23,11 @@ whose group of rational points is solvable. Then `G` is a torus exactly when its
 rational point is the identity, equivalently when every rational point is semisimple. This holds
 in every characteristic.
 
-Every character of `G` is trivial on a commutator of rational points, and in a connected
-solvable group a point on which every character is trivial is unipotent
-(`TauCeti.HopfAlgebra.isUnipotentPoint_iff_forall_apply_groupLike_eq_one`). So if the identity
-is the only unipotent point, the rational points commute; since they are dense, `G` is
-commutative, and a reduced connected commutative group whose points are semisimple is a torus.
+In a connected solvable group every commutator of rational points is unipotent
+(`TauCeti.HopfAlgebra.isUnipotentPoint_of_mem_commutator`). So if the identity is the only
+unipotent point, the rational points commute; since they are dense, `G` is commutative
+(`TauCeti.HopfAlgebra.isCocomm_of_forall_isUnipotentPoint_eq_one`), and a reduced connected
+commutative group whose points are semisimple is a torus.
 
 Over an arbitrary field this gives a recognition criterion in which solvability replaces
 commutativity: a geometrically reduced, geometrically connected affine group of finite type is a
@@ -39,10 +38,6 @@ of a linearly reductive group in positive characteristic.
 
 ## Main declarations
 
-* `TauCeti.HopfAlgebra.isUnipotentPoint_of_mem_commutator`: a product of commutators of rational
-  points of a connected solvable group is unipotent.
-* `TauCeti.HopfAlgebra.isCocomm_of_forall_isUnipotentPoint_eq_one`: a connected solvable group
-  whose only unipotent rational point is the identity is commutative.
 * `TauCeti.torusCommHopfAlgProperty_iff_forall_isUnipotentPoint_eq_one_of_isSolvable` and
   `TauCeti.torusCommHopfAlgProperty_iff_forall_isSemisimplePoint_of_isSolvable`: **a connected
   solvable group is a torus exactly when it has no nontrivial unipotent rational point**,
@@ -65,39 +60,6 @@ open scoped TensorProduct
 namespace TauCeti
 
 universe u
-
-namespace HopfAlgebra
-
-variable {k H : Type u} [Field k] [IsAlgClosed k] [CommRing H] [_root_.HopfAlgebra k H]
-  [Algebra.FiniteType k H] [IsReduced H]
-  [ConnectedSpace (PrimeSpectrum H)] [Group.IsSolvable (WithConv (H →ₐ[k] k))]
-
-/-- In a reduced connected solvable affine group over an algebraically closed field, every
-element of the commutator subgroup of the group of rational points is unipotent.
-
-This is the statement for the abstract commutator subgroup of the group of points;
-`TauCeti.CommHopfAlgCat.isUnipotentPoint_derived_of_isSolvable` is its counterpart for the points
-of the derived closed subgroup. -/
-theorem isUnipotentPoint_of_mem_commutator {g : WithConv (H →ₐ[k] k)}
-    (hg : g ∈ commutator (WithConv (H →ₐ[k] k))) : IsUnipotentPoint g := by
-  rw [isUnipotentPoint_iff_forall_apply_groupLike_eq_one]
-  intro x
-  -- The value of the character `x` is a homomorphism to the commutative group `kˣ`.
-  have hx : x.characterValue k g = 1 :=
-    MonoidHom.mem_ker.mp (Group.Abelianization.commutator_le_ker (x.characterValue k) hg)
-  simpa only [GroupLike.val_characterValue, Units.val_one] using congrArg Units.val hx
-
-/-- A reduced connected solvable affine group over an algebraically closed field whose only
-unipotent rational point is the identity is commutative. -/
-theorem isCocomm_of_forall_isUnipotentPoint_eq_one
-    (h : ∀ g : WithConv (H →ₐ[k] k), IsUnipotentPoint g → g = 1) :
-    Coalgebra.IsCocomm k H := by
-  rw [← CommHopfAlgCat.derivedDefiningIdeal_eq_augmentation_iff_isCocomm,
-    CommHopfAlgCat.derivedDefiningIdeal_eq_vanishingIdeal_commutator,
-    HopfIdeal.vanishingIdeal_eq_augmentation_iff, eq_bot_iff]
-  exact fun g hg ↦ Subgroup.mem_bot.mpr (h g (isUnipotentPoint_of_mem_commutator hg))
-
-end HopfAlgebra
 
 section AlgClosed
 
@@ -145,11 +107,9 @@ theorem geometricallySolvablePointsCommHopfAlgProperty.isCocomm_of_geometrically
   let G := FiniteTypeCommHopfAlgCat.baseChange (K := K) H
   let _ : IsReduced G := inferInstanceAs (IsReduced (K ⊗[k] H))
   let _ : ConnectedSpace (PrimeSpectrum G) := hconn.connectedSpace_algebraicClosureBaseChange
-  let _ : Group.IsSolvable (WithConv (H →ₐ[k] K)) :=
-    (geometricallySolvablePointsCommHopfAlgProperty_iff k H.obj).mp hsolv
-  let e := AlgHom.baseChangePointsMulEquiv (k := k) (K := K) (A := H) (R := K)
   let _ : Group.IsSolvable (WithConv (G →ₐ[K] K)) :=
-    Group.isSolvable_of_isSolvable_injective (f := e.symm.toMonoidHom) e.symm.injective
+    (geometricallySolvablePointsCommHopfAlgProperty.baseChange (K := K) H.obj hsolv).isSolvable
+  let e := AlgHom.baseChangePointsMulEquiv (k := k) (K := K) (A := H) (R := K)
   -- A unipotent point of the geometric fibre is a unipotent geometric point, which is semisimple.
   have hu (g : WithConv (G →ₐ[K] K)) (hg : HopfAlgebra.IsUnipotentPoint g) : g = 1 := by
     obtain ⟨g, rfl⟩ := e.surjective g
@@ -161,7 +121,7 @@ theorem geometricallySolvablePointsCommHopfAlgProperty.isCocomm_of_geometrically
 
 /-- **A geometrically reduced, geometrically connected affine group of finite type is a torus
 exactly when its geometric points are semisimple and form a solvable group.** In particular this
-holds for smooth groups, over every field and in every characteristic. -/
+holds for smooth, geometrically connected groups, over every field and in every characteristic. -/
 theorem torusCommHopfAlgProperty_iff_geometricallySolvable_and_geometricallySemisimplePoints
     (hconn : geometricallyConnectedCommHopfAlgProperty k H.obj) :
     torusCommHopfAlgProperty k H ↔

@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Borel.Existence
 public import TauCeti.Algebra.AlgebraicGroup.Solvable.Torus
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal
+import TauCeti.Algebra.AlgebraicGroup.Borel.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
 
 /-!
@@ -21,9 +22,12 @@ Over an arbitrary field, a Borel containing a given torus need not descend to th
 The geometric form therefore base-changes both the ambient group and the torus ideal to an
 algebraic closure, then constructs a Borel there.
 
-Conversely, in an affine group all of whose geometric points are semisimple, every smooth,
-geometrically connected, geometrically solvable closed subgroup is a torus. Over an algebraically
-closed field the Borel subgroups of such a group are therefore exactly its maximal tori.
+Conversely, a Borel subgroup that happens to be a torus is a maximal torus, over every field: a
+torus containing it is smooth, geometrically connected and geometrically solvable.
+
+In an affine group all of whose geometric points are semisimple, every smooth, geometrically
+connected, geometrically solvable closed subgroup is a torus. Over an algebraically closed field
+the Borel subgroups of such a group are therefore exactly its maximal tori.
 
 ## Main declarations
 
@@ -33,6 +37,9 @@ closed field the Borel subgroups of such a group are therefore exactly its maxim
   algebraically closed field is contained in a Borel subgroup.
 * `TauCeti.HopfIdeal.exists_geometricBorel_le_baseChangeHopfIdeal_of_torus`: after passage to an
   algebraic closure, every torus is contained in a Borel subgroup of the geometric fibre.
+* `TauCeti.HopfIdeal.IsBorelOverAlgClosed.isMaximalTorus_of_torus` and
+  `TauCeti.HopfIdeal.IsBorel.isMaximalTorus_of_torus`: a Borel subgroup that is a torus is a
+  maximal torus, over an algebraically closed field and over an arbitrary field.
 * `TauCeti.HopfIdeal.IsBorelCandidate.torus_of_geometricallySemisimplePoints`: in a group whose
   geometric points are semisimple, every smooth, geometrically connected, geometrically solvable
   closed subgroup is a torus.
@@ -113,6 +120,36 @@ theorem exists_geometricBorel_le_baseChangeHopfIdeal_of_torus
   exact exists_isBorelOverAlgClosed_le_of_torus H'
     (splitTorusCommHopfAlgProperty.torus K _ hsplit')
 
+/-- **A Borel subgroup over an algebraically closed field that is a torus is a maximal torus.**
+A torus containing it is smooth, connected and solvable, hence equal to it. -/
+theorem IsBorelOverAlgClosed.isMaximalTorus_of_torus
+    {H : FiniteTypeCommHopfAlgCat.{u, u} k} {I : HopfIdeal k H}
+    (hI : IsBorelOverAlgClosed k H I)
+    (hT : torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H I)) :
+    IsMaximalTorus k H.obj I :=
+  (isMaximalTorus_iff k H.obj I).mpr ⟨hT, fun _ hJ hJI ↦
+    ((isBorelOverAlgClosed_iff k H I).mp hI).2.le_of_le
+      (HopfIdeal.torusCommHopfAlgProperty.isBorelCandidate hJ) hJI⟩
+
+/-- **A Borel subgroup over an arbitrary field that is a torus is a maximal torus.**
+
+A torus containing it is a Borel candidate, and remains one over an algebraic closure, where the
+Borel subgroup is maximal among Borel candidates. The resulting containment descends to the
+ground field. -/
+theorem IsBorel.isMaximalTorus_of_torus {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
+    {I : HopfIdeal k H} (hI : IsBorel k H I)
+    (hT : torusCommHopfAlgProperty k
+      (FiniteTypeCommHopfAlgCat.quotient
+        ⟨H, (finiteTypeCommHopfAlgProperty_iff H).2 inferInstance⟩ I)) :
+    IsMaximalTorus k H I := by
+  refine (isMaximalTorus_iff k H I).mpr ⟨hT, fun J hJ hJI ↦ ?_⟩
+  have hIK := ((isBorelOverAlgClosed_iff _ _ _).mp
+    ((isBorel_iff_isBorelOverAlgClosed_baseChange k H I).mp hI)).2
+  exact (CommHopfAlgCat.baseChangeHopfIdeal_le_iff
+    (algebraMap k (AlgebraicClosure k)).injective).mp
+      (hIK.le_of_le (HopfIdeal.torusCommHopfAlgProperty.isBorelCandidate hJ).baseChange
+        (CommHopfAlgCat.baseChangeHopfIdeal_mono hJI))
+
 section SemisimplePoints
 
 variable {H : FiniteTypeCommHopfAlgCat.{u, u} k} {I : HopfIdeal k H}
@@ -147,11 +184,12 @@ semisimple, the Borel subgroups are exactly the maximal tori.** -/
 theorem isBorelOverAlgClosed_iff_isMaximalTorus_of_geometricallySemisimplePoints [IsAlgClosed k]
     (hH : geometricallySemisimplePointsCommHopfAlgProperty k H.obj) :
     IsBorelOverAlgClosed k H I ↔ IsMaximalTorus k H.obj I := by
-  rw [isBorelOverAlgClosed_iff, and_iff_right ‹IsAlgClosed k›, isMaximalTorus_iff]
-  exact ⟨fun hI ↦ ⟨hI.prop.torus_of_geometricallySemisimplePoints hH, fun _ hJ hJI ↦
-      hI.le_of_le (HopfIdeal.torusCommHopfAlgProperty.isBorelCandidate hJ) hJI⟩,
-    fun hI ↦ ⟨HopfIdeal.torusCommHopfAlgProperty.isBorelCandidate hI.1, fun J hJ hJI ↦
-      hI.2 J (hJ.torus_of_geometricallySemisimplePoints hH) hJI⟩⟩
+  -- Borel candidates and tori are the same closed subgroups, so they have the same minimal ones.
+  have hP : IsBorelCandidate k H =
+      fun J ↦ torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H J) :=
+    funext fun _ ↦ propext (isBorelCandidate_iff_torus_of_geometricallySemisimplePoints hH)
+  rw [isBorelOverAlgClosed_iff, and_iff_right ‹IsAlgClosed k›, hP, isMaximalTorus_iff]
+  rfl
 
 end SemisimplePoints
 
