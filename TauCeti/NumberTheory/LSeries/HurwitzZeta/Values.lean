@@ -157,12 +157,13 @@ theorem LFunction_single_neg_one {N : ℕ} [NeZero N] (j : ZMod N) :
   simp only [Pi.single_apply, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq', Finset.mem_univ,
     ↓reduceIte, one_add_one_eq_two, Nat.cast_one, pow_one]
   split_ifs with h0
-  · rw [div_self hN, ← ofReal_one, ← TauCeti.ofReal_bernoulliFun, bernoulliFun_eval_one, h0,
-      ZMod.val_zero, Nat.cast_zero, zero_div]
-    simp only [OfNat.ofNat_ne_one, ↓reduceIte, add_zero]
-    ring
-  · rw [show ((j.val : ℕ) : ℂ) / N = ((j.val / N : ℝ) : ℂ) by push_cast; rfl,
-      ← TauCeti.ofReal_bernoulliFun]
+  · -- `B₂(1) = B₂(0)`
+    subst h0
+    rw [div_self hN, ← ofReal_one, ← TauCeti.ofReal_bernoulliFun, bernoulliFun_eval_one]
+    simp [neg_div]
+  · have hj : ((j.val : ℕ) : ℂ) / N = ((j.val / N : ℝ) : ℂ) := by
+      rw [ofReal_div, ofReal_natCast, ofReal_natCast]
+    rw [hj, ← TauCeti.ofReal_bernoulliFun]
     ring
 
 end ZMod
