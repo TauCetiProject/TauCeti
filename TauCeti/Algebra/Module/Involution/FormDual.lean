@@ -128,14 +128,14 @@ theorem formDualMap_add (u v : P →ₗ[R] Q) :
   ext; simp
 
 @[simp]
-theorem formDualMap_neg {N P Q : Type*} [AddCommGroup N] [Module R N] [AddCommGroup P]
-    [Module R P] [AddCommGroup Q] [Module R Q] (K : ModuleWithInvolution R N) (u : P →ₗ[R] Q) :
+theorem formDualMap_neg {N Q : Type*} [AddCommGroup N] [Module R N] [AddCommGroup Q]
+    [Module R Q] (K : ModuleWithInvolution R N) (u : P →ₗ[R] Q) :
     K.formDualMap (-u) = -K.formDualMap u := by
   ext; simp
 
 @[simp]
-theorem formDualMap_sub {N P Q : Type*} [AddCommGroup N] [Module R N] [AddCommGroup P]
-    [Module R P] [AddCommGroup Q] [Module R Q] (K : ModuleWithInvolution R N) (u v : P →ₗ[R] Q) :
+theorem formDualMap_sub {N Q : Type*} [AddCommGroup N] [Module R N] [AddCommGroup Q]
+    [Module R Q] (K : ModuleWithInvolution R N) (u v : P →ₗ[R] Q) :
     K.formDualMap (u - v) = K.formDualMap u - K.formDualMap v := by
   ext; simp
 

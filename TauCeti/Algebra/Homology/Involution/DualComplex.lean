@@ -31,7 +31,9 @@ ring, which is the case of the coefficient `R` with the identity involution
 triangle identity with the dual of a map, and it is an isomorphism exactly when coefficient
 evaluation `P → DDP` is bijective on every term. This holds for complexes of finitely generated
 projective modules as soon as the second action identifies `R` with `End_R(M)`, as it does for an
-invertible coefficient.
+invertible coefficient. The signed evaluation and its proofs follow the bidual map
+`ChainComplex.bidualHom` of the ordinary dual, in
+`TauCeti/Algebra/Homology/LinearHomComplex/ChainDual.lean`.
 
 The dual of a complex of finitely generated projective modules is again one when `M` is finitely
 generated projective, by the instances `TauCeti.ModuleWithInvolution.FormDual.finite` and
@@ -113,8 +115,8 @@ theorem formDualComplex_d (p q : ℤ) :
 is `d f = (-1)^(p + 1) f ∘ d_C`. -/
 theorem formDualComplex_d_apply (p q : ℤ) (f : (J.formDualComplex K).X p) (x : K.X (-q)) :
     ((J.formDualComplex K).d p q).hom f x = (p + 1).negOnePow • f ((K.d (-q) (-p)).hom x) := by
-  rw [formDualComplex_d, Units.smul_def, ModuleCat.hom_zsmul, LinearMap.smul_apply,
-    ModuleCat.hom_ofHom, IsSMulApply.smul_apply, formDualMap_apply, Units.smul_def]
+  rw [formDualComplex_d]
+  simp [Units.smul_def]
 
 variable (K) in
 /-- Moving a functional of `DC` from degree `p` to degree `q = p` reads it on `C_(-q)` through
@@ -141,9 +143,8 @@ with `φ`. -/
 def formDualComplexMap (φ : K ⟶ L) : J.formDualComplex L ⟶ J.formDualComplex K where
   f p := ModuleCat.ofHom (J.formDualMap (φ.f (-p)).hom)
   comm' p q _ := by
-    rw [formDualComplex_d, formDualComplex_d, Linear.comp_units_smul, Linear.units_smul_comp,
-      ← ModuleCat.ofHom_comp, ← ModuleCat.ofHom_comp, ← formDualMap_comp, ← formDualMap_comp,
-      ← ModuleCat.hom_comp, ← ModuleCat.hom_comp, φ.comm]
+    simp only [Linear.comp_units_smul, Linear.units_smul_comp,
+      ← ModuleCat.ofHom_comp, ← formDualMap_comp, ← ModuleCat.hom_comp, φ.comm]
 
 /-- The component of the dual of `φ` in degree `p` is the dual of `φ` in degree `-p`. -/
 theorem formDualComplexMap_f (φ : K ⟶ L) (p : ℤ) :
@@ -237,9 +238,8 @@ theorem formDualComplexEval_f (p : ℤ) :
 theorem formDualComplexEval_f_apply (p : ℤ) (x : K.X p) (f : (J.formDualComplex K).X (-p)) :
     ((J.formDualComplexEval K).f p).hom x f =
       p.negOnePow • J (f ((K.XIsoOfEq (neg_neg p).symm).hom.hom x)) := by
-  rw [formDualComplexEval_f, Units.smul_def, ModuleCat.hom_zsmul, LinearMap.smul_apply,
-    ModuleCat.hom_ofHom, LinearMap.comp_apply, IsSMulApply.smul_apply, formDualEval_apply,
-    Units.smul_def]
+  rw [formDualComplexEval_f]
+  simp [Units.smul_def]
 
 /-- **Naturality of the bidual map.** For a morphism `φ : K ⟶ L`, the square formed by `φ`, its
 double dual and the two bidual maps commutes. -/
@@ -251,8 +251,8 @@ theorem formDualComplexEval_naturality (φ : K ⟶ L) :
   refine ModuleCat.hom_ext <| LinearMap.ext fun x ↦ FormDual.ext (J := J) fun f ↦ ?_
   simp only [comp_f, ModuleCat.hom_comp, LinearMap.comp_apply]
   rw [formDualComplexEval_f_apply, formDualComplexMap_f_apply, formDualComplexEval_f_apply,
-    formDualComplexMap_f_apply, ← LinearMap.comp_apply (φ.f _).hom, ← ModuleCat.hom_comp,
-    ← XIsoOfEq_hom_naturality, ModuleCat.hom_comp, LinearMap.comp_apply]
+    formDualComplexMap_f_apply]
+  exact congr(p.negOnePow • J (f ($(XIsoOfEq_hom_naturality φ (neg_neg p).symm).hom x)))
 
 /-- **The triangle identity.** The bidual map of the dual complex, followed by the dual of the
 bidual map of `C`, is the identity of `DC`. -/
@@ -266,11 +266,7 @@ theorem formDualComplexEval_comp_formDualComplexMap_formDualComplexEval :
     LinearMap.id_apply]
   rw [formDualComplexMap_f_apply, formDualComplexEval_f_apply, formDualComplexEval_f_apply,
     formDualComplex_XIsoOfEq_hom_apply]
-  simp only [Units.smul_def, map_zsmul, apply_apply, smul_smul, Int.negOnePow_neg,
-    ← Units.val_mul, Int.units_mul_self, Units.val_one, one_smul]
-  congr 1
-  rw [← LinearMap.comp_apply, ← ModuleCat.hom_comp, XIsoOfEq_hom_comp_XIsoOfEq_hom, XIsoOfEq_rfl,
-    Iso.refl_hom, ModuleCat.hom_id, LinearMap.id_apply]
+  simp [Units.smul_def, smul_smul, ← Units.val_mul, ← LinearMap.comp_apply, ← ModuleCat.hom_comp]
 
 /-- The component of the bidual map in degree `p` is bijective exactly when coefficient evaluation
 `C_p → DDC_p` is. -/
@@ -323,11 +319,7 @@ def formDualComplexTrivialIso : (trivial S S).formDualComplex K ≅ K.linearDual
   HomologicalComplex.Hom.isoOfComponents (fun p ↦ (formDualTrivialEquiv (K.X (-p))).toModuleIso)
     fun p q _ ↦ by
       refine ModuleCat.hom_ext (LinearMap.ext fun f ↦ LinearMap.ext fun x ↦ ?_)
-      rw [ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.comp_apply,
-        ChainComplex.linearDual_d_apply, LinearEquiv.toModuleIso_hom, LinearEquiv.toModuleIso_hom,
-        ModuleCat.hom_ofHom, ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap,
-        LinearEquiv.coe_toLinearMap, formDualTrivialEquiv_apply, formDualTrivialEquiv_apply,
-        formDualComplex_d_apply]
+      simp
 
 @[simp]
 theorem formDualComplexTrivialIso_hom_f_apply (p : ℤ) (f : ((trivial S S).formDualComplex K).X p)
