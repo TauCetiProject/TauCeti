@@ -117,7 +117,7 @@ private theorem expansion_norm (i : I) :
   rw [map_inv₀, map_sub, map_one, map_pow]
   have hx : algebraMap (RatFunc ℚ) ℚ⸨X⸩ RatFunc.X = HahnSeries.single 1 1 := RatFunc.coe_X
   rw [hx, ← RatFunc.single_one_eq_pow]
-  exact inv_eq_of_mul_eq_one_right h
+  simpa only [Nat.cast_mul, Nat.cast_two] using inv_eq_of_mul_eq_one_right h
 
 /-- Laurent expansion of the rational form after extending both inputs along Laurent
 evaluation at `RatFunc.X` is the coefficientwise inclusion of the integral diagram form. -/
@@ -136,9 +136,9 @@ theorem algebraMap_rationalDiagramForm_lift_ι (x y : FreeAlgebra ℤ[T;T⁻¹] 
   have he (r : ℤ[T;T⁻¹]) :
       algebraMap (RatFunc ℚ) ℚ⸨X⸩ (algebraMap ℤ[T;T⁻¹] (RatFunc ℚ) r) =
         HahnSeries.mapRingHom (Int.castRingHom ℚ) (algebraMap ℤ[T;T⁻¹] ℤ⸨X⸩ r) := by
-    simp only [RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe,
-      AlgHom.coe_toRingHom]
-    exact LaurentPolynomial.algebraMap_ratFunc_laurentEval r
+    simpa only [RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe,
+      AlgHom.coe_toRingHom, algebraMap_int_eq, algebraMap_eq_toLaurentSeries] using
+      (LaurentPolynomial.algebraMap_ratFunc_laurentEval (K := ℚ) r)
   induction x using FreeAlgebra.induction_ι_mul generalizing y with
   | one =>
     simpa only [map_one, rationalDiagramForm_one_left, algebraMapInv_lift_ι,
