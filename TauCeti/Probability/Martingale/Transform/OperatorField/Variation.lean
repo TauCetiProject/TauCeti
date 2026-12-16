@@ -103,12 +103,10 @@ theorem aestronglyMeasurable_iSup_eNorm_martingaleTransform
     (hz : ∀ x, AEStronglyMeasurable (fun ω ↦ z ω x) μ)
     (hv : ∀ j ∈ Ioc a b, ∀ x, AEStronglyMeasurable (fun ω ↦ v j ω x) μ) :
     AEStronglyMeasurable (fun ω ↦ ⨆ n ∈ Icc a b, ‖martingaleTransform z v a f n ω‖ₑ) μ := by
-  have hf' := forall_mem_Ioc_sub_one (P := fun j ↦ AEStronglyMeasurable (f j) μ) hfa hf
   refine (AEMeasurable.iSup fun n ↦ AEMeasurable.iSup fun hn ↦ ?_).aestronglyMeasurable
   have hsub : Ioc a n ⊆ Ioc a b := Ioc_subset_Ioc_right (mem_Icc.1 hn).2
-  rw [funext (martingaleTransform_apply z v a f n)]
-  exact ((hfa.clm_apply_of_forall hz).add (Finset.aestronglyMeasurable_fun_sum _ fun j hj ↦
-    ((hf j (hsub hj)).sub (hf' j (hsub hj))).clm_apply_of_forall (hv j (hsub hj)))).eNorm
+  exact (aestronglyMeasurable_martingaleTransform hfa (fun j hj ↦ hf j (hsub hj)) hz
+    fun j hj ↦ hv j (hsub hj)).eNorm
 
 /-- **The variation estimate for martingale transforms.** Let the orbits `ω ↦ z ω x` and
 `ω ↦ v j ω x`, `a < j ≤ b`, be almost everywhere strongly measurable and bounded by `L ‖x‖`

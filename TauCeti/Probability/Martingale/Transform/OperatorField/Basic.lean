@@ -39,8 +39,9 @@ The adjoint pairing of the transform with a dual-valued martingale is proved in
 ## Main definitions and results
 
 * `TauCeti.martingaleTransform`: the transform started at `a`, evaluated at time `n`.
-* `TauCeti.stronglyMeasurable_martingaleTransform`, `TauCeti.memLp_martingaleTransform`:
-  measurability at time `n` and membership in `Lᵖ`.
+* `TauCeti.stronglyMeasurable_martingaleTransform`,
+  `TauCeti.aestronglyMeasurable_martingaleTransform`, `TauCeti.memLp_martingaleTransform`:
+  measurability at time `n`, almost everywhere strong measurability and membership in `Lᵖ`.
 * `TauCeti.martingaleTransform_ae_eq`: coefficients with almost everywhere equal orbits give
   almost everywhere equal transforms of an almost everywhere strongly measurable process.
 * `TauCeti.martingaleTransform_congr_ae`: almost everywhere equal process levels give almost
@@ -269,6 +270,20 @@ theorem memLp_martingaleTransform {p : ℝ≥0∞} (hfa : MemLp (f a) p μ)
   refine (hfa.clm_apply_of_forall hz hC).add (memLp_finsetSum _ fun j hj ↦ ?_)
   obtain ⟨Cj, hCj⟩ := hvC j hj
   exact ((hf j hj).sub (hf' j hj)).clm_apply_of_forall (hv j hj) hCj
+
+/-- The transform of a process whose levels used up to time `n` are almost everywhere strongly
+measurable is almost everywhere strongly measurable when the coefficients used up to time `n` have
+almost everywhere strongly measurable orbits, with exceptional null sets that may depend on the
+vector. -/
+theorem aestronglyMeasurable_martingaleTransform (hfa : AEStronglyMeasurable (f a) μ)
+    (hf : ∀ j ∈ Ioc a n, AEStronglyMeasurable (f j) μ)
+    (hz : ∀ x, AEStronglyMeasurable (fun ω ↦ z ω x) μ)
+    (hv : ∀ j ∈ Ioc a n, ∀ x, AEStronglyMeasurable (fun ω ↦ v j ω x) μ) :
+    AEStronglyMeasurable (martingaleTransform z v a f n) μ := by
+  rw [funext (martingaleTransform_apply z v a f n)]
+  have hf' := forall_mem_Ioc_sub_one (P := fun j ↦ AEStronglyMeasurable (f j) μ) hfa hf
+  exact (hfa.clm_apply_of_forall hz).add (Finset.aestronglyMeasurable_fun_sum _ fun j hj ↦
+    ((hf j hj).sub (hf' j hj)).clm_apply_of_forall (hv j hj))
 
 /-- **Changing coefficients on null sets.** If the orbits of the initial coefficients and of each
 difference coefficient used up to time `n` agree almost everywhere, with exceptional null sets that
