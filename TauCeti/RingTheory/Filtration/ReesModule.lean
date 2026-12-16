@@ -73,9 +73,11 @@ module when `N` is finitely generated.
   every element.
 * `Ideal.ReesModuleQuotient.sum_of_coeff_quotientMk`: reconstruction over the support of a Rees
   polynomial representative.
-* `Ideal.ReesModuleQuotient.span_range_mk_zero_eq_top` and
-  `Ideal.ReesModuleQuotient.finite_of_fg`: the degree-zero classes generate the quotient over
-  `R[It] ⧸ I R[It]`, which is a finite module when `N` is finitely generated.
+* `Ideal.ReesModuleQuotient.span_image_mk_zero_eq_top`,
+  `Ideal.ReesModuleQuotient.span_range_mk_zero_eq_top` and
+  `Ideal.ReesModuleQuotient.finite_of_fg`: the degree-zero classes of any generating set of `N`
+  generate the quotient over `R[It] ⧸ I R[It]`, which is a finite module when `N` is finitely
+  generated.
 
 ## Implementation notes
 
@@ -563,19 +565,25 @@ theorem equivAssociatedGradedₛₗ_symm_apply (y : (I.stableFiltration N).Assoc
     (equivAssociatedGradedₛₗ I N).symm y = (equivAssociatedGraded I N).symm y :=
   (rfl)
 
-variable (I N) in
-/-- **Generation in degree zero.** The degree-zero classes, that is, the classes of the constants
-`x ∈ N`, generate the Rees module quotient over the Rees quotient. -/
-theorem span_range_mk_zero_eq_top :
-    Submodule.span I.ReesQuotient (Set.range (mk I N 0)) = ⊤ := by
+/-- **Generation in degree zero.** The degree-zero classes of a generating set of `N` generate
+the Rees module quotient over the Rees quotient. -/
+theorem span_image_mk_zero_eq_top {s : Set ↥((I.stableFiltration N).N 0)}
+    (hs : Submodule.span R s = ⊤) :
+    Submodule.span I.ReesQuotient (mk I N 0 '' s) = ⊤ := by
   -- Transport generation in degree zero of `gr_I(N)` along the semilinear isomorphism.
   have h := congrArg (Submodule.map (equivAssociatedGradedₛₗ I N).symm.toLinearMap)
     (Filtration.AssociatedGraded.span_image_mk_zero_eq_top (F := I.stableFiltration N)
-      (fun k ↦ by simp) Submodule.span_univ)
-  rw [Submodule.map_span, Submodule.map_top, LinearEquiv.range, Set.image_image,
-    Set.image_univ] at h
+      (fun k ↦ by simp) hs)
+  rw [Submodule.map_span, Submodule.map_top, LinearEquiv.range, Set.image_image] at h
   simpa only [LinearEquiv.coe_toLinearMap, equivAssociatedGradedₛₗ_symm_apply,
     equivAssociatedGraded_symm_mk] using h
+
+variable (I N) in
+/-- The degree-zero classes, that is, the classes of the constants `x ∈ N`, generate the Rees
+module quotient over the Rees quotient. -/
+theorem span_range_mk_zero_eq_top :
+    Submodule.span I.ReesQuotient (Set.range (mk I N 0)) = ⊤ := by
+  simpa only [Set.image_univ] using span_image_mk_zero_eq_top Submodule.span_univ
 
 /-- If `N` is finitely generated, the Rees module quotient is a finite module over the Rees
 quotient. -/
