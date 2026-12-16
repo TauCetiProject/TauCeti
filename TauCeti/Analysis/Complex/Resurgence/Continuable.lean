@@ -19,7 +19,9 @@ of resurgence theory: the Borel transforms of `Ω`-resurgent series. The definit
 condition on `Ω`; for a general `Ω`, an `Ω`-continuable germ may have a natural boundary contained
 in `Ω`.
 
-A function holomorphic on an open set containing `ℂ \ Ω` and such a disc is `Ω`-continuable
+Continuability depends only on the germ at `0` (`TauCeti.isOmegaContinuable_congr`). If some disc
+about `0` meets `Ω` at most in `0`, then a function holomorphic on an open set containing `ℂ \ Ω`
+and `0` is `Ω`-continuable
 (`TauCeti.IsOmegaContinuable.of_differentiableOn`); for instance `1/(1 - ξ)` is
 `{1}`-continuable. Enlarging `Ω` keeps a germ continuable, provided the larger set still leaves a
 punctured disc about `0` free (`TauCeti.IsOmegaContinuable.mono`).
@@ -30,8 +32,10 @@ punctured disc about `0` free (`TauCeti.IsOmegaContinuable.mono`).
 
 ## Main results
 
-* `TauCeti.IsOmegaContinuable.of_differentiableOn`: a function holomorphic on an open set
-  containing both `ℂ \ Ω` and a disc about `0` that meets `Ω` at most in `0` is `Ω`-continuable.
+* `TauCeti.IsOmegaContinuable.of_differentiableOn`: if some disc about `0` meets `Ω` at most in `0`,
+  then a function holomorphic on an open set containing both `ℂ \ Ω` and `0` is `Ω`-continuable.
+* `TauCeti.isOmegaContinuable_congr`, `TauCeti.IsOmegaContinuable.congr`: invariance under equality
+  near `0`.
 * `TauCeti.IsOmegaContinuable.mono`: monotonicity in `Ω`.
 
 ## References
@@ -43,6 +47,7 @@ punctured disc about `0` free (`TauCeti.IsOmegaContinuable.mono`).
 public section
 
 open Metric Set unitInterval
+open scoped Topology
 
 namespace TauCeti
 
@@ -64,15 +69,18 @@ theorem isOmegaContinuable_iff {Ω : Set ℂ} {ϕ : ℂ → ℂ} :
 
 namespace IsOmegaContinuable
 
-variable {Ω Ω' U : Set ℂ} {ϕ : ℂ → ℂ}
+variable {Ω Ω' U : Set ℂ} {ϕ ψ : ℂ → ℂ}
 
-/-- A function holomorphic on an open set `U` that contains `ℂ \ Ω` and a disc `|ξ| < r` meeting
-`Ω` at most in `0` is `Ω`-continuable: along a path in `ℂ \ Ω ⊆ U` it continues as itself. -/
+/-- A function holomorphic on an open set `U` that contains `ℂ \ Ω` and `0` is `Ω`-continuable if
+some disc `|ξ| < r` meets `Ω` at most in `0`: along a path in `ℂ \ Ω ⊆ U` it continues as itself. -/
 theorem of_differentiableOn {r : ℝ} (hU : IsOpen U) (hϕ : DifferentiableOn ℂ ϕ U)
-    (hΩU : Ωᶜ ⊆ U) (hr : 0 < r) (hrU : ball 0 r ⊆ U)
-    (hdisj : Disjoint (ball (0 : ℂ) r) (Ω \ {0})) :
-    IsOmegaContinuable Ω ϕ :=
-  ⟨r, hr, hdisj, hϕ.mono hrU, fun _ hc _ hcΩ ↦
+    (hΩU : Ωᶜ ⊆ U) (h0 : (0 : ℂ) ∈ U) (hr : 0 < r)
+    (hdisj : Disjoint (ball (0 : ℂ) r) (Ω \ {0})) : IsOmegaContinuable Ω ϕ := by
+  have hrU : ball 0 r ⊆ U := fun x hx ↦ by
+    by_cases hx0 : x = 0
+    · exact hx0 ▸ h0
+    · exact hΩU fun hxΩ ↦ disjoint_left.1 hdisj hx ⟨hxΩ, hx0⟩
+  exact ⟨r, hr, hdisj, hϕ.mono hrU, fun _ hc _ hcΩ ↦
     ContinuesAlong.of_differentiableOn hU hϕ hc fun t ↦ hΩU (hcΩ t)⟩
 
 /-- **Monotonicity in `Ω`.** An `Ω`-continuable germ is `Ω'`-continuable for every `Ω' ⊇ Ω` that
@@ -95,6 +103,22 @@ theorem analyticAt_zero (h : IsOmegaContinuable Ω ϕ) : AnalyticAt ℂ ϕ 0 :=
   let ⟨_, hr, _, hd, _⟩ := h
   hd.analyticOnNhd isOpen_ball 0 (mem_ball_self hr)
 
+/-- `Ω`-continuability passes to a function with the same germ at `0`. -/
+theorem congr (hϕ : IsOmegaContinuable Ω ϕ) (h : ϕ =ᶠ[𝓝 0] ψ) : IsOmegaContinuable Ω ψ := by
+  obtain ⟨r, hr, hdisj, hd, hc⟩ := hϕ
+  obtain ⟨ε, hε, hball⟩ := eventually_nhds_iff_ball.1 h
+  have hsub : ball (0 : ℂ) (min r ε) ⊆ ball 0 r := ball_subset_ball (min_le_left _ _)
+  have heq : EqOn ϕ ψ (ball 0 (min r ε)) := fun x hx ↦
+    hball x (ball_subset_ball (min_le_right _ _) hx)
+  exact ⟨min r ε, lt_min hr hε, hdisj.mono_left hsub, (hd.mono hsub).congr heq.symm,
+    fun c hcc hc0 hcΩ ↦ (hc c hcc (hsub hc0) hcΩ).congr
+      (heq.eventuallyEq_of_mem (isOpen_ball.mem_nhds hc0))⟩
+
 end IsOmegaContinuable
+
+/-- `Ω`-continuability is a property of the germ at `0`. -/
+theorem isOmegaContinuable_congr {Ω : Set ℂ} {ϕ ψ : ℂ → ℂ} (h : ϕ =ᶠ[𝓝 0] ψ) :
+    IsOmegaContinuable Ω ϕ ↔ IsOmegaContinuable Ω ψ :=
+  ⟨fun hϕ ↦ hϕ.congr h, fun hψ ↦ hψ.congr h.symm⟩
 
 end TauCeti
