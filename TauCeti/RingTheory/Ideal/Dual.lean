@@ -7,12 +7,14 @@ module
 
 public import Mathlib.Algebra.Module.LinearMap.Defs
 public import Mathlib.RingTheory.Ideal.Defs
+public import Mathlib.RingTheory.Ideal.Operations
 
 /-!
 # Module-valued linear maps on an ideal
 
 A linear map from an ideal of a commutative semiring to a module `N` is determined by its
 value at any `N`-regular element of the ideal, even if that element does not generate the ideal.
+A linear functional on an ideal `I` sends `I * J` into `J`, for every ideal `J`.
 -/
 
 public section
@@ -37,5 +39,16 @@ theorem linearMap_ext_of_isSMulRegular (hx : x ∈ I) (hr : IsSMulRegular N x)
     {h k : I →ₗ[R] N} (e : h ⟨x, hx⟩ = k ⟨x, hx⟩) : h = k := by
   refine LinearMap.ext fun j ↦ hr ?_
   simp only [I.smul_linearMap_apply _ hx, e]
+
+/-- A linear functional `f` on an ideal `I` sends `I * J` into `J`, since
+`f (a b) = b f(a)` for `a ∈ I` and `b ∈ J`. -/
+theorem apply_mem_of_mem_mul (f : I →ₗ[R] R) {J : Ideal R} {y : I} (hy : (y : R) ∈ I * J) :
+    f y ∈ J := by
+  have hle : I * J ≤ (J.comap f).map I.subtype := Ideal.mul_le.mpr fun a ha b hb ↦
+    ⟨b • ⟨a, ha⟩, Submodule.mem_comap.mpr (by
+      rw [map_smul, smul_eq_mul]
+      exact J.mul_mem_right _ hb), by simp [mul_comm]⟩
+  obtain ⟨z, hz, hzy⟩ := hle hy
+  rwa [Subtype.ext hzy] at hz
 
 end Ideal

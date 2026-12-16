@@ -21,6 +21,9 @@ import TauCeti.RingTheory.Regular.IsSMulRegular
   of a map of derived `(f)`-complete modules is classically `(f)`-adically complete if `f`
   acts injectively on it. The derived completeness input is
   `TauCeti.IsDerivedComplete.quotient_range`.
+* `TauCeti.IsDerivedComplete.quotient_of_fg`: the quotient of a derived `I`-complete module by
+  a finitely generated submodule is derived `I`-complete when the ring is, as the cokernel of a
+  map from a finite free module.
 * `TauCeti.IsDerivedComplete.quotSMulTop` and
   `TauCeti.IsDerivedComplete.isAdicComplete_quotSMulTop_of_isSMulRegular` give the
   derived and classical completeness results for `N / gN` in Mathlib's `QuotSMulTop` API.
@@ -75,6 +78,15 @@ theorem quotSMulTop {I : Ideal R} (hN : IsDerivedComplete I N) (g : R) :
   suffices h : IsDerivedComplete I (N ⧸ g • (⊤ : Submodule R N)) from h
   rw [Submodule.pointwise_smul_def, ← LinearMap.range_eq_map]
   exact hN.quotient_range hN (DistribSMul.toLinearMap R N g)
+
+/-- If `R` and `M` are derived `I`-complete, so is the quotient of `M` by a finitely generated
+submodule, the cokernel of a map from a finite free module. -/
+theorem quotient_of_fg {I : Ideal R} (hR : IsDerivedComplete I R) (hM : IsDerivedComplete I M)
+    {L : Submodule R M} (hL : L.FG) : IsDerivedComplete I (M ⧸ L) := by
+  obtain ⟨s, rfl⟩ := hL
+  have h := (IsDerivedComplete.pi fun _ : s ↦ hR).quotient_range hM
+    (Fintype.linearCombination R ((↑) : s → M))
+  rwa [Fintype.range_linearCombination, Subtype.range_coe_subtype, Finset.setOfPred_mem] at h
 
 /-- The scalar quotient `N / gN` of a derived `(f)`-complete module is classically
 `(f)`-adically complete if `f` acts injectively on the quotient. See

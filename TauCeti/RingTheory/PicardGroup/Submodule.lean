@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.PicardGroup
+import Mathlib.RingTheory.Ideal.Colon
+import TauCeti.RingTheory.Ideal.Dual
+import TauCeti.RingTheory.PicardGroup.Contraction
 
 /-!
 # Freeness and principality of invertible submodules
@@ -17,6 +20,8 @@ commutative semiring. An invertible ideal is principal near each prime
 nonzerodivisor near that prime
 (`Ideal.algebraMap_mem_nonZeroDivisors_of_mul_mem_span_singleton`). The isomorphism `I ⊗ J ≃ I * J`
 of invertible submodules of an algebra is multiplication (`Submodule.coe_tensorEquivMul_tmul`).
+An invertible ideal cancels from colon ideals, `(I J : I) = J`
+(`Ideal.mul_colon_eq_of_invertible`).
 -/
 
 public section
@@ -77,6 +82,21 @@ theorem exists_mul_mem_span_singleton {B : Type*} [CommSemiring B] (J : Ideal B)
   have h3 := i.1.map_smul x i.2
   rw [h2, map_smul, smul_eq_mul, smul_eq_mul] at h3
   rw [mul_comm (i.1 i.2), ← h3, mul_comm]
+
+/-- An invertible ideal cancels from colon ideals: `(I J : I) = J`. Writing
+`1 = ∑ fᵢ(aᵢ)` with `aᵢ ∈ I` and `fᵢ : I → B`, an element `y` with `y I ⊆ I J` is
+`∑ fᵢ(y aᵢ) ∈ J`. -/
+theorem mul_colon_eq_of_invertible {B : Type*} [CommSemiring B] (I J : Ideal B)
+    [Module.Invertible B I] : (I * J).colon (I : Set B) = J := by
+  refine le_antisymm (fun y hy ↦ ?_) fun y hy ↦ Submodule.mem_colon.mpr fun a ha ↦ ?_
+  · obtain ⟨s, hs⟩ := Module.Invertible.exists_finset_sum_apply_eq_one (R := B) (M := I)
+    have hy' : y = ∑ q ∈ s, q.1 (y • q.2) := by
+      simp only [map_smul, smul_eq_mul, ← Finset.mul_sum, hs, mul_one]
+    rw [hy']
+    exact J.sum_mem fun q _ ↦ I.apply_mem_of_mem_mul q.1
+      (by simpa using Submodule.mem_colon.mp hy _ q.2.property)
+  · rw [smul_eq_mul, mul_comm y a]
+    exact Ideal.mul_mem_mul ha hy
 
 /-- If `J` is a faithful ideal and `t J ⊆ (d)` for some `t ∉ m`, then `d` becomes a nonzerodivisor
 in the localization at the prime `m`. This applies to a local generator `d` of an invertible ideal
