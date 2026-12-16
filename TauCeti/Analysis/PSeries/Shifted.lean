@@ -47,8 +47,6 @@ Its summands use Lean's convention `x / 0 = 0` at the poles `w = -k`.
 * `NNReal.summable_one_div_nat_add_one_rpow_iff` — `∑ n : ℕ, (1 / (n + 1)) ^ r` converges in `ℝ≥0`
   exactly when `1 < r`.
 * `TauCeti.summable_one_add_abs_int_rpow` — `∑ n : ℤ, (1 + |n|) ^ r` converges for `r < -1`.
-* `TauCeti.isBigO_comp_add_mul_rpow_cocompact` — an affine change of variable `x ↦ a + x c`,
-  `c ≠ 0`, preserves growth or decay of order `|x| ^ s` at infinity.
 * `TauCeti.summable_norm_comp_add_int_mul` — a function that is `O(|x| ^ (-b))` at infinity,
   `b > 1`, is absolutely summable along every arithmetic progression `a + n c` with `c ≠ 0`.
 * `TauCeti.tsum_nat_add_le_of_le_rpow` — a nonnegative sequence bounded by `E (m + n₀) ^ (e - s)`
@@ -229,38 +227,15 @@ theorem hasSumUniformlyOn_div_natCast_add_pow (c : ℂ) {p : ℕ} (hp : 2 ≤ p)
   filter_upwards [eventually_ge_atTop ⌈2 * R⌉₊] with k hk w hw
   exact norm_div_natCast_add_pow_le c p (hK w hw) (Nat.ceil_le.1 hk)
 
-open Asymptotics Bornology in
-/-- An affine change of variable `x ↦ a + x c` with `c ≠ 0` preserves growth or decay of order
-`|x| ^ s` at infinity, for every real exponent `s`. -/
-theorem isBigO_comp_add_mul_rpow_cocompact {E : Type*} [Norm E] {g : ℝ → E} {s : ℝ}
-    (hg : g =O[cocompact ℝ] (|·| ^ s)) (a : ℝ) {c : ℝ} (hc : c ≠ 0) :
-    (fun x ↦ g (a + x * c)) =O[cocompact ℝ] (|·| ^ s) := by
-  -- The affine map `x ↦ a + x c` goes off to infinity linearly: `x = O(a + x c)` and
-  -- `a + x c = O(x)`.
-  have hmul : (fun x : ℝ ↦ x) =O[cobounded ℝ] fun x ↦ x * c :=
-    (isBigO_refl (fun x : ℝ ↦ x * c) _).const_mul_left c⁻¹ |>.congr_left
-      fun x ↦ by rw [mul_comm x, inv_mul_cancel_left₀ hc]
-  have hψ : (fun x : ℝ ↦ x) =O[cobounded ℝ] fun x ↦ a + x * c :=
-    hmul.trans ((isLittleO_const_id_cobounded a).trans_isBigO hmul).right_isBigO_add
-  have hψ' : (fun x : ℝ ↦ a + x * c) =O[cobounded ℝ] fun x ↦ x :=
-    (isLittleO_const_id_cobounded a).isBigO.add
-      ((isBigO_const_mul_self c _ _).congr_left fun x ↦ mul_comm c x)
-  -- Hence `|a + x c| ^ s = O(|x| ^ s)`, whatever the sign of `s`.
-  have hcomp : (fun x ↦ |a + x * c| ^ s) =O[cocompact ℝ] (|·| ^ s) := by
-    rw [← Metric.cobounded_eq_cocompact]
-    rcases le_total s 0 with hs | hs
-    · simpa only [Real.norm_eq_abs] using isBigO_norm_comp_rpow_norm_rpow_cobounded hψ hs
-    · exact hψ'.abs_abs.rpow hs (.of_forall fun x ↦ abs_nonneg x)
-  exact (hg.comp_tendsto (Metric.cobounded_eq_cocompact (α := ℝ) ▸
-    tendsto_cobounded_of_isBigO_id hψ)).trans hcomp
-
 open Asymptotics in
 /-- A function on `ℝ` that is `O(|x| ^ (-b))` at infinity, with `1 < b`, is absolutely summable
 along every arithmetic progression `a + n c` with nonzero step `c`. -/
-theorem summable_norm_comp_add_int_mul {E : Type*} [SeminormedAddCommGroup E] {g : ℝ → E}
+theorem summable_norm_comp_add_int_mul {E : Type*} [SeminormedAddGroup E] {g : ℝ → E}
     {b : ℝ} (hb : 1 < b) (hg : g =O[cocompact ℝ] (|·| ^ (-b))) (a : ℝ) {c : ℝ} (hc : c ≠ 0) :
     Summable fun n : ℤ ↦ ‖g (a + n * c)‖ :=
-  summable_of_isBigO (Real.summable_abs_int_rpow hb)
-    ((isBigO_comp_add_mul_rpow_cocompact hg a hc).comp_tendsto Int.tendsto_coe_cofinite).norm_left
+  -- Norms are nonnegative, so `‖‖y‖‖ = ‖y‖` and the norms inherit the decay of `g`.
+  summable_of_isBigO (Real.summable_abs_int_rpow hb) <| isBigO_iff.2 <| by
+    simpa only [Real.norm_of_nonneg (norm_nonneg _), Function.comp_apply] using
+      isBigO_iff.1 ((hg.comp_add_mul_rpow_cocompact a hc).comp_tendsto Int.tendsto_coe_cofinite)
 
 end TauCeti

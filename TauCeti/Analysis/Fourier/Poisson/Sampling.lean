@@ -10,6 +10,7 @@ import Mathlib.MeasureTheory.Integral.Asymptotics
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.PSeries.Shifted
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.MeasureTheory.Integral.NormRpow
 
 /-!
@@ -78,10 +79,10 @@ theorem hasSum_fourier_add_div {f : ℝ → ℂ} (hc : Continuous f) {b : ℝ} (
   have hinv (x : ℝ) : 𝓕 (𝓕 f) x = f (-x) := by
     rw [← congrFun (hc.fourierInv_fourier_eq hfi hFi) (-x), fourierInv_eq_fourier_neg, neg_neg]
   -- Dilating a function preserves decay of order `|x| ^ (-b)`: the case `a = 0` of the affine
-  -- change of variable `TauCeti.isBigO_comp_add_mul_rpow_cocompact`.
+  -- change of variable `Asymptotics.IsBigO.comp_add_mul_rpow_cocompact`.
   have hdil {g : ℝ → ℂ} {c : ℝ} (hc₀ : c ≠ 0) (hg : g =O[cocompact ℝ] (|·| ^ (-b))) :
       (fun x ↦ g (c * x)) =O[cocompact ℝ] (|·| ^ (-b)) :=
-    (TauCeti.isBigO_comp_add_mul_rpow_cocompact hg 0 hc₀).congr_left fun x ↦ by
+    (hg.comp_add_mul_rpow_cocompact 0 hc₀).congr_left fun x ↦ by
       rw [zero_add, mul_comm]
   -- Poisson summation for the dilated spectrum `F u = 𝓕 f (T⁻¹ u)`, with `𝓕 F u = |T| f (-T u)`.
   set F : ℝ → ℂ := fun u ↦ 𝓕 f (T⁻¹ * u) with hF
