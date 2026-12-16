@@ -39,6 +39,8 @@ exhaust the spectrum.
   `2 cos (π / (n + 1))`.
 - `SimpleGraph.largestEigenvalue_pathGraph_four` : the largest eigenvalue of `P₄` is the golden
   ratio.
+- `SimpleGraph.le_two_mul_cos_two_pi_div_of_mem_adjSpectrum` : for `2 ≤ N`, every eigenvalue
+  of `A(P_N)` strictly below `λ₁(P_N)` is at most `2 cos (2π / (N + 1))`.
 
 ## References
 
@@ -183,5 +185,26 @@ theorem largestEigenvalue_pathGraph_four : (pathGraph 4).largestEigenvalue = Rea
   rw [largestEigenvalue_pathGraph, Real.goldenRatio]
   norm_num [cos_pi_div_five]
   ring
+
+/-- For `2 ≤ N`, `2 cos (2π / (N + 1))` is the greatest eigenvalue of `A(P_N)` strictly below
+`λ₁(P_N)`. -/
+theorem le_two_mul_cos_two_pi_div_of_mem_adjSpectrum {N : ℕ} [Nonempty (Fin N)] {μ : ℝ}
+    (hμ : μ ∈ (pathGraph N).adjSpectrum)
+    (hlt : μ < (pathGraph N).largestEigenvalue) :
+    μ ≤ 2 * cos (2 * π / (N + 1)) := by
+  rw [adjSpectrum_pathGraph] at hμ
+  obtain ⟨j, hj, rfl⟩ := Multiset.mem_map.1 hμ
+  have hj_lt : j < N := Multiset.mem_range.1 hj
+  have hn : (0 : ℝ) < N + 1 := by positivity
+  rcases Nat.eq_zero_or_pos j with rfl | hj0
+  · rw [largestEigenvalue_pathGraph] at hlt
+    simp at hlt
+  · have h1 : (2 : ℝ) ≤ (j : ℝ) + 1 := by exact_mod_cast Nat.succ_le_succ hj0
+    have hjn : (j : ℝ) + 1 ≤ N + 1 := by exact_mod_cast Nat.succ_le_succ hj_lt.le
+    have hle : 2 * π / (N + 1) ≤ π * ((j : ℝ) + 1) / (N + 1) :=
+      div_le_div_of_nonneg_right (by nlinarith [pi_pos]) hn.le
+    have hπ : π * ((j : ℝ) + 1) / (N + 1) ≤ π := by
+      rw [div_le_iff₀ hn]; nlinarith [pi_pos]
+    linarith [cos_le_cos_of_nonneg_of_le_pi (by positivity) hπ hle]
 
 end SimpleGraph
