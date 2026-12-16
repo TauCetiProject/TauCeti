@@ -101,6 +101,17 @@ private theorem stirlingSecond_add_eq_aeval_hsymm_of_commRing {S : Type*} [CommR
     (aux _ _ _ _ (Nat.mk_stirlingSecond_mul_prod (R := S) k) h2)
   rwa [PowerSeries.coeff_mk, PowerSeries.coeff_X_pow_mul, PowerSeries.coeff_mk] at hc
 
+/-- Casting `h_n(1, 2, …, k)`, evaluated in `ℕ`, into a commutative semiring `T` gives
+`h_n(1, 2, …, k)` evaluated in `T`. -/
+private theorem natCast_aeval_hsymm (T : Type*) [CommSemiring T] (n k : ℕ) :
+    ((MvPolynomial.aeval (fun i : Fin k => (i : ℕ) + 1)
+      (MvPolynomial.hsymm (Fin k) ℕ n) : ℕ) : T) =
+      MvPolynomial.aeval (fun i : Fin k => ((i : ℕ) : T) + 1)
+        (MvPolynomial.hsymm (Fin k) T n) := by
+  simpa [MvPolynomial.map_hsymm] using
+    MvPolynomial.map_aeval_eq_aeval_map (Nat.castRingHom T) (Nat.castRingHom T)
+      (ext_nat _ _) (MvPolynomial.hsymm (Fin k) ℕ n) (fun i : Fin k => (i : ℕ) + 1)
+
 /-- `S(n + k, k) = h_n(1, 2, …, k)` (Comtet, Theorem 5.2D, [2e]; Charalambides,
 Theorem 8.11). -/
 theorem stirlingSecond_add_eq_aeval_hsymm {R : Type*} [CommSemiring R] (n k : ℕ) :
@@ -109,18 +120,9 @@ theorem stirlingSecond_add_eq_aeval_hsymm {R : Type*} [CommSemiring R] (n k : �
   have hN : Nat.stirlingSecond (n + k) k =
       MvPolynomial.aeval (fun i : Fin k => (i : ℕ) + 1) (MvPolynomial.hsymm (Fin k) ℕ n) := by
     have hZ := stirlingSecond_add_eq_aeval_hsymm_of_commRing (S := ℤ) n k
-    have hc : ((MvPolynomial.aeval (fun i : Fin k => (i : ℕ) + 1)
-        (MvPolynomial.hsymm (Fin k) ℕ n) : ℕ) : ℤ) =
-        MvPolynomial.aeval (fun i : Fin k => ((i : ℕ) : ℤ) + 1)
-          (MvPolynomial.hsymm (Fin k) ℤ n) := by
-      simpa [MvPolynomial.map_hsymm] using
-        MvPolynomial.map_aeval_eq_aeval_map (Nat.castRingHom ℤ) (Nat.castRingHom ℤ)
-          (ext_nat _ _) (MvPolynomial.hsymm (Fin k) ℕ n) (fun i : Fin k => (i : ℕ) + 1)
-    rw [← hc] at hZ
+    rw [← natCast_aeval_hsymm ℤ n k] at hZ
     exact_mod_cast hZ
   rw [hN]
-  simpa [MvPolynomial.map_hsymm] using
-    MvPolynomial.map_aeval_eq_aeval_map (Nat.castRingHom R) (Nat.castRingHom R)
-      (ext_nat _ _) (MvPolynomial.hsymm (Fin k) ℕ n) (fun i : Fin k => (i : ℕ) + 1)
+  exact natCast_aeval_hsymm R n k
 
 end TauCeti
