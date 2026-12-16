@@ -265,9 +265,9 @@ theorem abs_selbergRemainder_le_chebyshev_sub (D : ℝ) :
         2 * |∑ d ∈ Ioc 0 ⌊√D⌋₊, Λ d * (ψ (D / d) - D / d)| := by
   have hγ := Real.one_half_lt_eulerMascheroniConstant
   set X := √D * (∑ n ∈ Ioc 0 ⌊√D⌋₊, Λ n / n - Real.log √D + Real.eulerMascheroniConstant) -
-    (ψ √D - √D)
-  set W := ∑ d ∈ Ioc 0 ⌊√D⌋₊, Λ d * (ψ (D / d) - D / d)
-  set I := ∫ t in (1 : ℝ)..D, (ψ t - t) / t
+    (ψ √D - √D) with hXdef
+  set W := ∑ d ∈ Ioc 0 ⌊√D⌋₊, Λ d * (ψ (D / d) - D / d) with hWdef
+  set I := ∫ t in (1 : ℝ)..D, (ψ t - t) / t with hIdef
   have hX : 0 ≤ 2 * √D * |X| := by positivity
   rcases lt_or_ge D 1 with hD1 | hD1
   · -- Below `1` the remainder vanishes, and `|ψ D - D| log D = |D| log D ≥ -1`.
@@ -280,10 +280,9 @@ theorem abs_selbergRemainder_le_chebyshev_sub (D : ℝ) :
     have hlog : 0 ≤ Real.log D := Real.log_nonneg hD1
     have hfr : 0 ≤ D - ⌊D⌋₊ := sub_nonneg.2 (Nat.floor_le hD.le)
     have hfr1 : D - ⌊D⌋₊ < 1 := by linarith [Nat.lt_floor_add_one D]
-    -- In the abbreviations, `R₂*(D) = 2 √D X - R(√D)² - R(D) log D - 1 - 2γ {D} + 2 W + I`.
-    rw [selbergRemainder_eq_chebyshev hD]
-    change |2 * √D * X - (ψ √D - √D) ^ 2 - (ψ D - D) * Real.log D - 1 -
-      2 * Real.eulerMascheroniConstant * (D - ⌊D⌋₊) + 2 * W + I| ≤ _
+    -- Fold the decomposition into the abbreviations:
+    -- `R₂*(D) = 2 √D X - R(√D)² - R(D) log D - 1 - 2γ {D} + 2 W + I`.
+    rw [selbergRemainder_eq_chebyshev hD, ← hXdef, ← hWdef, ← hIdef]
     -- Bound each signed term by its absolute value.
     have hs : 0 ≤ 2 * √D := by positivity
     have hX₁ := mul_le_mul_of_nonneg_left (le_abs_self X) hs
