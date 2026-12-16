@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.ActionAngle.Fibration
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.ActionAngle.Translate
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.IntegralAffine
-public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.GlobalActionAngle
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 
 /-!
@@ -22,7 +22,8 @@ and let `p > 0`. Action–angle coordinates on `B × Tⁿ` are a local diffeomor
 all of `M`. Over a preconnected base, two such charts differ by an integral affine change of
 the actions and an angle gauge `g`, smooth modulo `p ℤ^ι` and closed in the new actions,
 `(θ, I) ↦ (θ P⁻¹ + g, P I + b₀)` with `P ∈ GL(ι, ℤ)`
-(`IsLagrangianTorusFibration.exists_eq_mulVec_add_and_apply_eq_actionAngleCover_of_actionAngle`).
+by the uniqueness theorem in
+`TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.GlobalActionAngle`.
 This file proves the converse: every such change of a chart is again a chart, so these changes
 preserve both fibrewise and global injectivity. This direction only needs a Lagrangian
 fibration with compact fibres, and it uses the gauge only on the image of the fibration.
@@ -53,10 +54,6 @@ base, once one exists, are exactly the charts obtained from one of them in this 
 
 ## Main results
 
-* `Manifold.IsSubmersion.isLocalDiffeomorph_translateAngles_of_actionAngle` and
-  `Manifold.IsSubmersion.mpullback_translateAngles_symplecticForm_of_actionAngle`: translating
-  the angles by a closed gauge preserves local invertibility and the pullback of the canonical
-  form. For a submersion `π`, the gauge need only be smooth and closed on the image of `π`.
 * `IsLagrangianFibration.injective_translateAngles_of_actionAngle`: translating the angles
   of a global chart preserves injectivity.
 * `IsLagrangianFibration.exists_actionAngle_and_apply_eq_actionAngleCover_of_actionAngle`:
@@ -75,7 +72,6 @@ public section
 
 noncomputable section
 
-open Bundle (TotalSpace)
 open Function Set
 open scoped ContDiff Manifold
 
@@ -102,72 +98,6 @@ variable (h : hσ.IsLagrangianFibration J π) (hc : ∀ b, IsCompact (π ⁻¹' 
     (CotangentBundle.symplecticForm (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (ι → AddCircle p)) =
       σ)
   (hΦa : ∀ y, torusActions p (Φ y) = a (π y))
-
-/-! ### Translating the angles by a closed gauge -/
-
-section Translation
-
-variable (hπ : Manifold.IsSubmersion I J ∞ π)
-  (hΦm : ContMDiff I ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod
-    𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ)) ∞ Φ)
-  (hG : ContMDiffOn J (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) ∞ G (range π))
-  (hGs : ∀ b ∈ range π, ∀ v w,
-    mfderiv J (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) G b v ⬝ᵥ mfderiv J 𝓘(ℝ, ι → ℝ) a b w =
-      mfderiv J (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) G b w ⬝ᵥ mfderiv J 𝓘(ℝ, ι → ℝ) a b v)
-
-omit [IsManifold J ∞ B]
-include hπ hΦa hG hGs
-
-omit [IsManifold I ∞ M] in
-include hΦm in
-/-- A gauge `G` closed in the actions `a` on the image of `π` gives a gauge `G ∘ π` closed in
-the actions `I ∘ Φ = a ∘ π` on `M`. -/
-private theorem mfderiv_comp_dotProduct_comm_of_actionAngle
-    (y : M) (v w : TangentSpace I y) :
-    mfderiv I (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (G ∘ π) y v ⬝ᵥ
-        mfderiv I 𝓘(ℝ, ι → ℝ) (torusActions p ∘ Φ) y w =
-      mfderiv I (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (G ∘ π) y w ⬝ᵥ
-          mfderiv I 𝓘(ℝ, ι → ℝ) (torusActions p ∘ Φ) y v := by
-  have ha := (hπ.contMDiffAt_of_actionAngle p hΦa hΦm (π y)
-    (mem_range_self y)).mdifferentiableAt (by simp)
-  have hy := hπ.isOpenMap.isOpen_range.mem_nhds (mem_range_self y)
-  have hGy := (hG.contMDiffAt hy).mdifferentiableAt (by simp)
-  have hdπ := (hπ.contMDiff y).mdifferentiableAt (n := ∞) (by simp)
-  rw [show torusActions p ∘ Φ = a ∘ π from funext hΦa, mfderiv_comp_apply y hGy hdπ,
-    mfderiv_comp_apply y hGy hdπ, mfderiv_comp_apply y ha hdπ, mfderiv_comp_apply y ha hdπ]
-  exact hGs (π y) (mem_range_self y) _ _
-
-include hΦ in
-/-- **Translating the angles by a closed gauge gives a local diffeomorphism.** If `G : B → Tⁿ` is
-smooth and closed in the actions `a` on the image of `π`, then `x ↦ T(G(π x), Φ x)` is a local
-diffeomorphism. -/
-theorem _root_.Manifold.IsSubmersion.isLocalDiffeomorph_translateAngles_of_actionAngle :
-    IsLocalDiffeomorph I ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod 𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ)) ∞
-      (fun x ↦ translateAngles p (G (π x)) (Φ x)) := by
-  intro x
-  have : FiniteDimensional ℝ E :=
-    ((hΦ x).mfderivToContinuousLinearEquiv (by simp)).symm.toLinearEquiv.finiteDimensional
-  exact isLocalDiffeomorph_translateAngles p (hG.comp_contMDiff hπ.contMDiff mem_range_self) hΦ
-    (mfderiv_comp_dotProduct_comm_of_actionAngle p hΦa hπ hΦ.contMDiff hG hGs) x
-
-include hΦm in
-/-- **Translating the angles by a closed gauge preserves the pullback of the canonical form.**
-If the actions of a smooth map `Φ` descend along `π`, then translating by a gauge smooth and
-closed in those actions on the image of `π` leaves `Φ^* ω` unchanged. -/
-theorem _root_.Manifold.IsSubmersion.mpullback_translateAngles_symplecticForm_of_actionAngle :
-    SmoothForm.mpullback (fun x ↦ translateAngles p (G (π x)) (Φ x))
-        ((contMDiff_translateAngles p).comp
-          ((hG.comp_contMDiff hπ.contMDiff mem_range_self).prodMk hΦm))
-        (CotangentBundle.symplecticForm (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
-          (ι → AddCircle p)) =
-      SmoothForm.mpullback Φ hΦm
-        (CotangentBundle.symplecticForm (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
-          (ι → AddCircle p)) :=
-  (mpullback_translateAngles_symplecticForm_eq_iff p
-    (hG.comp_contMDiff hπ.contMDiff mem_range_self) hΦm).2
-    (mfderiv_comp_dotProduct_comm_of_actionAngle p hΦa hπ hΦm hG hGs)
-
-end Translation
 
 include h hc hΦ hΦa in
 /-- **Translating angles preserves injectivity.** For a Lagrangian fibration with compact fibres,
@@ -220,8 +150,7 @@ point with coordinates
 `Φ' x = κ(θ P⁻¹ + g(π x), a'(π x))`,
 
 that is, `(θ, I) ↦ (P⁻ᵀ θ + g, P I + b₀)` in action–angle coordinates. This is the converse of the
-uniqueness theorem
-`IsLagrangianTorusFibration.exists_eq_mulVec_add_and_apply_eq_actionAngleCover_of_actionAngle`. -/
+uniqueness theorem for a regular Lagrangian torus fibration over a preconnected base. -/
 theorem exists_actionAngle_and_apply_eq_actionAngleCover_of_actionAngle
     (hΦi : ∀ b, InjOn Φ (π ⁻¹' {b}))
     (P : GL ι ℤ) (b₀ : ι → ℝ) {g : B → ι → ℝ}

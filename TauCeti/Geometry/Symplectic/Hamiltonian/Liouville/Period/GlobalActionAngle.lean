@@ -8,15 +8,15 @@ module
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Model
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Monodromy
 import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Compact
+public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.ActionAngle.Fibration
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.ActionAngle.Hamiltonian
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.LatticeQuotient.DevelopingMap
 import Mathlib.Algebra.Group.Subgroup.Finsupp
 import TauCeti.Geometry.Manifold.Flow.Related
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
-import TauCeti.Geometry.Manifold.Submersion.Split
-import TauCeti.Geometry.Symplectic.Cotangent.Bundle.ActionAngle.RegularValue
+import TauCeti.Geometry.Manifold.RegularValue
+import TauCeti.Geometry.Symplectic.Cotangent.Bundle.CoordinateCover
 import TauCeti.Geometry.Manifold.VectorBundle.FrameTrivialization
 import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 import TauCeti.LinearAlgebra.Matrix.TransposeLattice
@@ -55,12 +55,9 @@ and global action–angle coordinates moreover force
 * **injective actions**: the developing map `a` is injective
   (`IsLagrangianFibration.injective_of_actionAngle`).
 
-Smoothness of the actions descends along any submersion with boundaryless source model at
-every point of its image. For a Lagrangian fibration the differential of the actions is
-invertible there, even for noncompact fibres. If `B` is compact and both `B` and `ι` are nonempty,
-the actions of even a continuous open map cannot descend to `B`. The range of `a` would be both
-open and compact in `ℝ^ι`
-(`Topology.IsQuotientMap.not_exists_actionAngle_of_compactSpace`).
+The local product coordinates and their consequences are proved in
+`TauCeti.Geometry.Symplectic.Cotangent.Bundle.ActionAngle.Fibration`. The obstruction over a
+compact base is in `TauCeti.Geometry.Symplectic.Cotangent.Bundle.ActionAngle.Descent`.
 
 Together these are **Duistermaat's criterion**: for a local diffeomorphism `a`, there are
 action–angle coordinates on `B × Tⁿ` with actions `a` exactly when the period lattice is spanned by
@@ -83,15 +80,6 @@ when this translation fixes a point, that is, by injectivity of `Φ` on the fibr
 `c ∈ p ℤ^ι`. Every covector at `b` has this form, because `da_b` is invertible
 (`IsLagrangianFibration.bijective_mfderiv_of_actionAngle`): the actions are a submersion and
 `B` has half the dimension of `M`.
-
-Fibre coverage is independent of symplecticity of `Φ`. The map `y ↦ (π y, θ(Φ y))` is a local
-diffeomorphism, so the angles on each fibre form an open subset of the torus. For a nonempty
-compact fibre this subset is also closed and nonempty, hence the whole torus. Thus two fibres
-with the same actions have images meeting in a point and coincide if `Φ` is injective. Fibrewise
-injectivity suffices for the product map to be a diffeomorphism, because angles and actions
-determine a covector (`TauCeti.CotangentBundle.ext_torusActions`). For a symplectic chart the zero
-angles `(b, 0)` then give the Lagrangian section, since `κ(0, ·)` pulls `ω` back to zero
-(`TauCeti.CotangentBundle.mpullback_actionAngleCover_zero_comp_symplecticForm`).
 
 Coordinates on `B × Tⁿ` are **unique up to integral affine changes and an angle gauge**.
 Assume only that each chart is injective on the fibres of `π`. If `Φ'` is a second chart with
@@ -117,30 +105,6 @@ action differentials (`TauCeti.CotangentBundle.eval₂_symplecticForm_eq_dotProd
 closedness of the gauge.
 
 ## Main results
-
-* `Manifold.IsSubmersion.contMDiffAt_of_actionAngle` and
-  `Manifold.IsSubmersion.contMDiff_of_actionAngle`: when the actions of a `C^n` map factor through
-  a `C^n` submersion, they descend with the same regularity at every point of its image, hence on
-  the whole base for a surjective submersion.
-* `IsLagrangianFibration.bijective_mfderiv_of_actionAngle`: the differential of the actions is
-  invertible on the image of the fibration.
-* `IsLagrangianFibration.exists_apply_eq_actionAngleCover_of_actionAngle`: every nonempty
-  compact fibre attains all angles, even without symplecticity of the local diffeomorphism.
-* `IsLagrangianFibration.injOn_of_actionAngle`: for compact fibres and injective coordinates,
-  the actions distinguish points in the image of the fibration.
-* `Topology.IsQuotientMap.not_exists_actionAngle_of_compactSpace`: over a compact nonempty
-  base, even a continuous open map cannot have a nonempty family of actions on the base.
-
-For surjective Lagrangian fibrations with compact fibres, in the namespace
-`TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianFibration`:
-
-* `exists_diffeomorph_prod_of_actionAngle`: a chart injective on fibres gives a diffeomorphism
-  `M ≃ B × Tⁿ` over `B`.
-* `injective_of_actionAngle` and `isOpenEmbedding_of_actionAngle`: the actions of an injective
-  chart embed the base as an open set.
-* `isOpen_range_and_exists_contMDiffOn_apply_eq_of_actionAngle`: the actions identify the base
-  with the open set `a(B)`, with smooth inverse `c ↦ π(Φ⁻¹(κ(0, c)))`.
-* `exists_lagrangian_section_of_actionAngle`: the zero angles give a smooth Lagrangian section.
 
 In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration`:
 
@@ -201,319 +165,6 @@ variable (h : hσ.IsLagrangianTorusFibration J π) (hσc : σ.IsClosed)
       σ)
   (hΦa : ∀ y, torusActions p (Φ y) = a (π y))
 
-/-! ### Openness and smoothness of the actions -/
-
-section Differential
-
-omit [FiniteDimensional ℝ E] [T2Space M] [BoundarylessManifold I M] [FiniteDimensional ℝ F]
-  [IsManifold J ∞ B] [T2Space B]
-
-omit [I.Boundaryless] [IsManifold I ∞ M] in
-include hΦa in
-/-- If the actions of an open map into the torus cotangent bundle factor through a continuous
-surjection, the induced action map on the base is open. -/
-theorem _root_.TauCeti.CotangentBundle.isOpenMap_of_actionAngle (hπ : Continuous π)
-    (hsurj : Surjective π) (hopen : IsOpenMap Φ) : IsOpenMap a := by
-  refine IsOpenMap.of_comp hπ hsurj ?_
-  rw [show a ∘ π = torusActions p ∘ Φ from (funext hΦa).symm]
-  exact (isSubmersion_torusActions (ι := ι) p).isOpenMap.comp hopen
-
-omit [I.Boundaryless] [IsManifold I ∞ M] in
-/-- **No action–angle coordinates over a compact base.** For a quotient map onto a nonempty
-compact base, the actions of a continuous open map cannot descend to the base if there is at
-least one action. Their range would be both open and compact in a positive-dimensional vector
-space. This applies in particular to every surjective submersion with boundaryless source. -/
-theorem _root_.Topology.IsQuotientMap.not_exists_actionAngle_of_compactSpace [CompactSpace B]
-    [Nonempty B] [Nonempty ι] (hπ : Topology.IsQuotientMap π) :
-    ¬ ∃ (a : B → ι → ℝ)
-      (Φ : M → CotangentBundle (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (ι → AddCircle p)),
-      Continuous Φ ∧ IsOpenMap Φ ∧ ∀ y, torusActions p (Φ y) = a (π y) := by
-  rintro ⟨a, Φ, hΦc, hΦo, hΦa⟩
-  have ha : Continuous a := by
-    rw [hπ.continuous_iff, show a ∘ π = torusActions p ∘ Φ from (funext hΦa).symm]
-    exact (contMDiff_torusActions (ι := ι) p).continuous.comp hΦc
-  have hopen := isOpenMap_of_actionAngle p hΦa hπ.continuous hπ.surjective hΦo
-  have hc := isCompact_range ha
-  exact hc.ne_univ (IsClopen.eq_univ ⟨hc.isClosed, hopen.isOpen_range⟩ (range_nonempty a))
-
-section Descent
-
-variable {n : ℕ∞} (hπ : Manifold.IsSubmersion I J n π) (hsurj : Surjective π)
-  (hΦm : ContMDiff I ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod
-    𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ)) n Φ)
-
-omit [IsManifold I ∞ M]
-include hπ hΦa hΦm
-
-/-- If the actions of a `C^n` map `Φ` factor through a `C^n` submersion `π` with boundaryless
-source model, the induced actions are `C^n` at each point in the image of `π`. -/
-theorem _root_.Manifold.IsSubmersion.contMDiffAt_of_actionAngle (b : B) (hb : b ∈ range π) :
-    ContMDiffAt J 𝓘(ℝ, ι → ℝ) n a b := by
-  obtain ⟨y, rfl⟩ := hb
-  refine ((hπ.isSubmersionAt y).contMDiffAt_comp_iff le_rfl).1 ?_
-  rw [show a ∘ π = torusActions p ∘ Φ from (funext hΦa).symm]
-  exact ((contMDiff_torusActions (ι := ι) p).of_le (show (n : ℕ∞ω) ≤ ∞ by simp)).comp hΦm y
-
-include hsurj in
-/-- The actions of a `C^n` map descend along a surjective `C^n` submersion with boundaryless
-source model. -/
-theorem _root_.Manifold.IsSubmersion.contMDiff_of_actionAngle : ContMDiff J 𝓘(ℝ, ι → ℝ) n a :=
-  fun b ↦ hπ.contMDiffAt_of_actionAngle p hΦa hΦm b (hsurj b)
-
-end Descent
-
-/-! ### The differential of the actions -/
-
-omit [I.Boundaryless] [IsManifold I ∞ M] [DecidableEq ι] in
-include hΦ in
-/-- A chart at a point identifies the model of `M` with a finite-dimensional space.
-The differential of `π` then exhibits the model of `B` as a quotient. -/
-private theorem finiteDimensional_of_actionAngle [Nonempty M]
-    (hπ : Manifold.IsSubmersion I J ∞ π) :
-    FiniteDimensional ℝ E ∧ FiniteDimensional ℝ F := by
-  obtain ⟨x⟩ := ‹Nonempty M›
-  have hE : FiniteDimensional ℝ E :=
-    ((hΦ x).mfderivToContinuousLinearEquiv (by simp)).symm.toLinearEquiv.finiteDimensional
-  exact ⟨hE, FiniteDimensional.of_surjective (mfderiv I J π x).toLinearMap
-    (hπ.surjective_mfderiv (by simp) x)⟩
-
-include hΦ hΦa in
-/-- **The differential of the actions is invertible.** If the actions of a local diffeomorphism
-factor through a Lagrangian fibration, then `da_b` is bijective at every point in its image.
-The action map is a submersion and `B` has half the dimension of `M`. -/
-theorem IsLagrangianFibration.bijective_mfderiv_of_actionAngle (h : hσ.IsLagrangianFibration J π)
-    (b : B) (hb : b ∈ range π) : Bijective (mfderiv J 𝓘(ℝ, ι → ℝ) a b) := by
-  obtain ⟨y, rfl⟩ := hb
-  have : Nonempty M := ⟨y⟩
-  obtain ⟨_, _⟩ := finiteDimensional_of_actionAngle p hΦ h.isSubmersion
-  have hreg : IsRegularPoint J 𝓘(ℝ, ι → ℝ) a (π y) := by
-    rw [← (h.isSubmersion.isSubmersionAt y).isRegularPoint_comp_iff (by simp),
-      show a ∘ π = torusActions p ∘ Φ from (funext hΦa).symm,
-      (hΦ y).isRegularPoint_comp_iff (by simp), isRegularPoint_iff]
-    exact surjective_mfderiv_torusActions p (Φ y)
-  have hE := (hΦ y).finrank_eq (by simp)
-  rw [Module.finrank_prod, ContinuousLinearMap.dual_finrank_eq, ← h.two_mul_finrank] at hE
-  have hF : Module.finrank ℝ F = Module.finrank ℝ (ι → ℝ) := by omega
-  exact ⟨(isRegularPoint_iff_injective_mfderiv hF).1 hreg, isRegularPoint_iff.1 hreg⟩
-
-end Differential
-
-/-! ### Local coordinates given by the base point and the angles -/
-
-section Product
-
-omit [FiniteDimensional ℝ E] [T2Space M] [BoundarylessManifold I M] [FiniteDimensional ℝ F]
-  [T2Space B]
-include hΦ hΦa
-
-omit [IsManifold J ∞ B] [I.Boundaryless] [IsManifold I ∞ M] in
-/-- A tangent vector killed by `dπ` and by the differential of the angles `y ↦ θ(Φ y)` is zero:
-its image under `dΦ` pairs to zero with every vector under the canonical form. -/
-private theorem eq_zero_of_mfderiv_eq_zero_of_actionAngle {y : M} {v : TangentSpace I y}
-    (hπ : MDifferentiableAt I J π y) (ha : MDifferentiableAt J 𝓘(ℝ, ι → ℝ) a (π y))
-    (hv₁ : mfderiv I J π y v = 0)
-    (hv₂ : mfderiv I (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (fun y ↦ (Φ y).proj) y v = 0) :
-    v = 0 := by
-  have hΦy := (hΦ.contMDiff y).mdifferentiableAt (by simp)
-  have hdθ : mfderiv ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod 𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ))
-      (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) TotalSpace.proj (Φ y)
-      (mfderiv I ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod 𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ)) Φ y v) =
-        (0 : ι → ℝ) := by
-    rw [← mfderiv_comp_apply y
-      ((Bundle.contMDiff_proj (n := ∞) _ (Φ y)).mdifferentiableAt (by simp)) hΦy]
-    exact hv₂
-  have hdI : mfderiv ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod 𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ))
-      𝓘(ℝ, ι → ℝ) (torusActions p) (Φ y)
-      (mfderiv I ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod 𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ)) Φ y v) =
-        (0 : ι → ℝ) := by
-    rw [← mfderiv_comp_apply y
-        ((contMDiff_torusActions (ι := ι) p _).mdifferentiableAt (by simp)) hΦy,
-      show torusActions p ∘ Φ = a ∘ π from funext hΦa,
-      mfderiv_comp_apply y ha hπ, hv₁, map_zero]
-    -- The zero tangent vector of `ℝ^ι` is the zero of `ℝ^ι`.
-    rfl
-  refine (injective_iff_map_eq_zero _).1 ((hΦ y).isInvertible_mfderiv (by simp)).injective v ?_
-  refine SmoothTwoForm.isNondegenerate_iff_separatingLeft.1
-    isSymplectic_symplecticForm.isNondegenerate _ _ fun w ↦ ?_
-  rw [eval₂_symplecticForm_eq_dotProduct_sub, hdθ, hdI]
-  simp [dotProduct]
-
-/-- The base point and the angles, `y ↦ (π y, θ(Φ y))`, form a local diffeomorphism
-`M → B × Tⁿ`. -/
-private theorem isLocalDiffeomorph_prodMk_proj_of_actionAngle
-    (h : hσ.IsLagrangianFibration J π) :
-    IsLocalDiffeomorph I (J.prod (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))) ∞
-      fun y ↦ (π y, (Φ y).proj) := by
-  have hθ : ContMDiff I (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) ∞ fun y ↦ (Φ y).proj :=
-    (Bundle.contMDiff_proj _).comp hΦ.contMDiff
-  intro y
-  have : Nonempty M := ⟨y⟩
-  obtain ⟨_, _⟩ := finiteDimensional_of_actionAngle p hΦ h.isSubmersion
-  have hda := h.bijective_mfderiv_of_actionAngle p hΦ hΦa (π y) ⟨y, rfl⟩
-  refine isLocalDiffeomorphAt_of_injective_mfderiv (h.contMDiff.prodMk hθ).contMDiffOn isOpen_univ
-    (mem_univ y) BoundarylessManifold.isInteriorPoint (by simp)
-    ((injective_iff_map_eq_zero _).2 fun v hv ↦ ?_) ?_
-  · rw [mfderiv_prodMk (h.mdifferentiableAt y) ((hθ y).mdifferentiableAt (by simp))] at hv
-    exact eq_zero_of_mfderiv_eq_zero_of_actionAngle p hΦ hΦa (h.mdifferentiableAt y)
-      (isRegularPoint_iff.2 hda.2).mdifferentiableAt (congrArg Prod.fst hv) (congrArg Prod.snd hv)
-  · -- `M` has dimension `2 dim B`, and `dim B = |ι|` since `da` is invertible.
-    have hF := (LinearEquiv.ofBijective _ hda).finrank_eq
-    -- The tangent spaces of `B` and `ℝ^ι` are their model spaces.
-    change Module.finrank ℝ F = Module.finrank ℝ (ι → ℝ) at hF
-    have hE := h.two_mul_finrank
-    rw [Module.finrank_prod]
-    omega
-
-namespace IsLagrangianFibration
-
-variable (hL : hσ.IsLagrangianFibration J π)
-
-include hL
-
-/-- The angles attained over a nonempty compact fibre form a nonempty clopen subset of the
-connected torus. Openness follows by slicing the open image of the local product coordinates. -/
-private theorem image_proj_eq_univ_of_actionAngle (b : B) (hb : b ∈ range π)
-    (hc : IsCompact (π ⁻¹' {b})) :
-    (fun y ↦ (Φ y).proj) '' (π ⁻¹' {b}) = univ := by
-  have hloc := isLocalDiffeomorph_prodMk_proj_of_actionAngle p hΦ hΦa hL
-  have hθ := continuous_snd.comp hloc.contMDiff.continuous
-  refine IsClopen.eq_univ ⟨(hc.image hθ).isClosed, ?_⟩ ?_
-  · have heq : (fun y ↦ (Φ y).proj) '' (π ⁻¹' {b}) =
-        Prod.mk b ⁻¹' range (fun y ↦ (π y, (Φ y).proj)) := by
-      ext θ
-      simp
-    rw [heq]
-    exact hloc.isOpenMap.isOpen_range.preimage (continuous_const.prodMk continuous_id)
-  · obtain ⟨x, hx⟩ := hb
-    exact ⟨_, x, hx, rfl⟩
-
-/-- **The fibre fills the torus of its actions.** If the actions of a local diffeomorphism are
-`a ∘ π`, then every point `κ(θ, a(b))` is attained over `b` whenever its fibre is nonempty and
-compact. No preservation of the symplectic form is required. -/
-theorem exists_apply_eq_actionAngleCover_of_actionAngle (b : B) (hb : b ∈ range π)
-    (hc : IsCompact (π ⁻¹' {b})) (θ : ι → ℝ) :
-    ∃ y, π y = b ∧ Φ y = actionAngleCover p (θ, a b) := by
-  obtain ⟨y, hy, hθ⟩ := Set.eq_univ_iff_forall.1
-    (hL.image_proj_eq_univ_of_actionAngle p hΦ hΦa b hb hc) (actionAngleCover p (θ, a b)).proj
-  refine ⟨y, hy, ext_torusActions p hθ ?_⟩
-  rw [hΦa, show π y = b from hy, torusActions_actionAngleCover]
-
-variable (hsurj : Surjective π) (hc : ∀ b, IsCompact (π ⁻¹' {b}))
-
-include hc
-
-include hsurj in
-/-- **Fibrewise injective coordinates trivialise the fibration.** Suppose that `π` is surjective
-with compact fibres. If the local diffeomorphism `Φ` has actions `a ∘ π` and is injective on each
-fibre, then the base point and the angles give a diffeomorphism `M ≃ B × Tⁿ` over `B`. -/
-theorem exists_diffeomorph_prod_of_actionAngle (hΦi : ∀ b, InjOn Φ (π ⁻¹' {b})) :
-    ∃ Ψ : M ≃ₘ⟮I, J.prod (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))⟯ B × (ι → AddCircle p),
-      ∀ y, Ψ y = (π y, (Φ y).proj) := by
-  have hbij : Bijective fun y ↦ (π y, (Φ y).proj) := by
-    refine ⟨fun y y' hyy' ↦ ?_, fun ⟨b, θ⟩ ↦ ?_⟩
-    · obtain ⟨hπ, hθy⟩ := Prod.mk.inj hyy'
-      exact hΦi (π y') hπ rfl (ext_torusActions p hθy (by rw [hΦa, hΦa, hπ]))
-    · obtain ⟨y, hy, hθ⟩ := Set.eq_univ_iff_forall.1
-        (hL.image_proj_eq_univ_of_actionAngle p hΦ hΦa b (hsurj b) (hc b)) θ
-      exact ⟨y, Prod.ext hy hθ⟩
-  have hloc := isLocalDiffeomorph_prodMk_proj_of_actionAngle p hΦ hΦa hL
-  exact ⟨hloc.diffeomorphOfBijective hbij,
-    fun y ↦ by rw [IsLocalDiffeomorph.coe_diffeomorphOfBijective]⟩
-
-/-! ### Injective actions -/
-
-/-- If the local diffeomorphism `Φ` is injective, its actions separate points in the image of `π`.
-Two nonempty compact fibres with the same actions both attain the same point with zero angles. -/
-theorem injOn_of_actionAngle (hΦi : Injective Φ) : InjOn a (range π) := by
-  intro b hb b' hb' hbb'
-  obtain ⟨y, hy, hθ⟩ :=
-    hL.exists_apply_eq_actionAngleCover_of_actionAngle p hΦ hΦa b hb (hc b) 0
-  obtain ⟨y', hy', hθ'⟩ :=
-    hL.exists_apply_eq_actionAngleCover_of_actionAngle p hΦ hΦa b' hb' (hc b') 0
-  rw [hbb'] at hθ
-  rw [← hy, hΦi (hθ.trans hθ'.symm), hy']
-
-include hsurj
-
-/-- On a surjective Lagrangian fibration with compact fibres, an injective local diffeomorphism
-with actions `a ∘ π` has injective actions on the entire base. -/
-theorem injective_of_actionAngle (hΦi : Injective Φ) : Injective a :=
-  fun _ _ ↦ hL.injOn_of_actionAngle p hΦ hΦa hc hΦi (hsurj _) (hsurj _)
-
-/-- The actions of an injective local diffeomorphism embed the base as an open subset of
-action space. -/
-theorem isOpenEmbedding_of_actionAngle (hΦi : Injective Φ) : Topology.IsOpenEmbedding a :=
-  Topology.IsOpenEmbedding.of_continuous_injective_isOpenMap
-    (hL.isSubmersion.contMDiff_of_actionAngle p hΦa hsurj hΦ.contMDiff).continuous
-    (hL.injective_of_actionAngle p hΦ hΦa hsurj hc hΦi)
-    (isOpenMap_of_actionAngle p hΦa hL.contMDiff.continuous hsurj hΦ.isOpenMap)
-
-/-- **The actions identify the base with an open set of actions.** For an injective local
-diffeomorphism `Φ` with actions `a ∘ π`, the set `a(B)` is open and the map `c ↦ π(Φ⁻¹(κ(0, c)))` is
-smooth on `a(B)` and inverts `a`. -/
-theorem isOpen_range_and_exists_contMDiffOn_apply_eq_of_actionAngle [Nonempty M]
-    (hΦi : Injective Φ) :
-    IsOpen (range a) ∧
-      ∃ e : (ι → ℝ) → B, ContMDiffOn 𝓘(ℝ, ι → ℝ) J ∞ e (range a) ∧ ∀ b, e (a b) = b := by
-  set k : (ι → ℝ) → CotangentBundle (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (ι → AddCircle p) :=
-    fun c ↦ actionAngleCover p ((0 : ι → ℝ), c)
-  have hk : ContMDiff 𝓘(ℝ, ι → ℝ)
-      ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod 𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ)) ∞ k :=
-    (contMDiff_actionAngleCover p).comp (contMDiff_const.prodMk_space contMDiff_id)
-  have hopen := hL.isOpenEmbedding_of_actionAngle p hΦ hΦa hsurj hc hΦi
-  -- The zero angles over every action value lie in the image of `Φ`.
-  refine ⟨hopen.isOpen_range, π ∘ invFunOn Φ univ ∘ k, ?_, fun b ↦ ?_⟩
-  · refine hL.contMDiff.comp_contMDiffOn
-      ((IsLocalDiffeomorphOn.contMDiffOn_invFunOn (hΦ.isLocalDiffeomorphOn univ) isOpen_univ
-        hΦi.injOn).comp hk.contMDiffOn ?_)
-    rintro _ ⟨b, rfl⟩
-    obtain ⟨y, -, hy⟩ :=
-      hL.exists_apply_eq_actionAngleCover_of_actionAngle p hΦ hΦa b (hsurj b) (hc b) 0
-    exact ⟨y, mem_univ _, hy⟩
-  · -- `Φ⁻¹(κ(0, a b))` is the point with zero angles over `b`.
-    obtain ⟨y, hyb, hy⟩ :=
-      hL.exists_apply_eq_actionAngleCover_of_actionAngle p hΦ hΦa b (hsurj b) (hc b) 0
-    have hinv : invFunOn Φ univ (k (a b)) = y :=
-      hΦi ((invFunOn_eq ⟨y, mem_univ _, hy⟩).trans hy.symm)
-    simp only [Function.comp_apply, hinv, hyb]
-
-/-! ### A Lagrangian section -/
-
-include hΦσ in
-/-- **Action–angle coordinates give a Lagrangian section.** For action–angle coordinates `Φ` with
-actions `a ∘ π`, injective on every fibre of `π`, the zero angles `θ = 0` define a smooth section
-`s` of `π`, `Φ(s(b)) = κ(0, a(b))`, and `s^* σ = 0` because `κ(0, ·)` pulls the canonical form back
-to zero. -/
-theorem exists_lagrangian_section_of_actionAngle (hΦi : ∀ b, InjOn Φ (π ⁻¹' {b})) :
-    ∃ (s : B → M) (hsm : ContMDiff J I ∞ s),
-      (∀ b, π (s b) = b ∧ Φ (s b) = actionAngleCover p ((0 : ι → ℝ), a b)) ∧
-      SmoothForm.mpullback s hsm σ = 0 := by
-  have ha := hL.isSubmersion.contMDiff_of_actionAngle p hΦa hsurj hΦ.contMDiff
-  obtain ⟨Ψ, hΨ⟩ := hL.exists_diffeomorph_prod_of_actionAngle p hΦ hΦa hsurj hc hΦi
-  -- The section of zero angles is `s(b) = Ψ⁻¹(b, 0)`, smooth since `Ψ` is a diffeomorphism.
-  set s : B → M := fun b ↦ Ψ.symm (b, 0)
-  have hsm : ContMDiff J I ∞ s := Ψ.symm.contMDiff.comp (contMDiff_id.prodMk contMDiff_const)
-  have hΨs (b : B) : π (s b) = b ∧ (Φ (s b)).proj = 0 := by
-    have hb := hΨ (s b)
-    rw [Diffeomorph.apply_symm_apply] at hb
-    exact ⟨(congrArg Prod.fst hb).symm, (congrArg Prod.snd hb).symm⟩
-  -- The covector `Φ(s(b))` has zero angles and actions `a(b)`.
-  have hΦs (b : B) : Φ (s b) = actionAngleCover p ((0 : ι → ℝ), a b) := by
-    refine ext_torusActions p ?_ (by rw [hΦa, (hΨs b).1, torusActions_actionAngleCover])
-    rw [(hΨs b).2, proj_actionAngleCover]
-    funext
-    simp
-  refine ⟨s, hsm, fun b ↦ ⟨(hΨs b).1, hΦs b⟩, ?_⟩
-  -- `Φ ∘ s = κ(0, a(·))`, so `s^* σ` is the pullback of `ω` along the zero angles.
-  rw [← hΦσ, SmoothForm.mpullback_mpullback_of_comp_eq hsm hΦ.contMDiff
-    (contMDiff_const.prodMk_space ha) (contMDiff_actionAngleCover p) (funext hΦs),
-    SmoothForm.mpullback_mpullback]
-  exact mpullback_actionAngleCover_zero_comp_symplecticForm p ha
-
-end IsLagrangianFibration
-
-end Product
-
 namespace IsLagrangianTorusFibration
 
 /-! ### The fibre action in action–angle coordinates -/
@@ -549,7 +200,7 @@ theorem apply_fiberAction_of_actionAngle (b : B) (c : ι → ℝ) {α : F →L[�
     exact (hα v).symm
   -- On `M`, the function `g ∘ π` is the function `L ∘ I` of the actions read through `Φ`.
   have hcomp : (L ∘ a) ∘ π = (L ∘ torusActions p) ∘ Φ :=
-    funext fun y ↦ by simp only [comp_apply, hΦa]
+    congrArg (L ∘ ·) (torusActions_comp_eq_of_actionAngle p hΦa).symm
   have hX := h.isCompleteVectorField_hamiltonianVectorField_comp h.isProperMap hg
   rw [h.coe_fiberAction_eq_flowOf hσc b hg hgα x]
   rw [hcomp] at hX ⊢
@@ -597,20 +248,19 @@ theorem periodLattice_eq_closure_of_actionAngle (b : B) (hΦi : InjOn Φ (π ⁻
     simp
   refine le_antisymm (fun α hα ↦ ?_) ((AddSubgroup.closure_le _).2 ?_)
   · -- Every covector is `v ↦ c ⬝ᵥ da_b(v)`, since `da_b` is invertible.
-    set D₀ : F →L[ℝ] ι → ℝ := mfderiv J 𝓘(ℝ, ι → ℝ) a b
-    set D := LinearEquiv.ofBijective D₀.toLinearMap
-      (h.bijective_mfderiv_of_actionAngle p hΦ hΦa b (h.surjective b))
-    set c : ι → ℝ := fun j ↦ α (D.symm (Pi.single j 1))
-    have hα' (v : F) : α v = c ⬝ᵥ D₀ v := by
-      calc α v = α (D.symm (∑ j, D₀ v j • Pi.single j (1 : ℝ))) := by
-            rw [← pi_eq_sum_univ' (D₀ v)]
-            exact congrArg α (LinearEquiv.ofBijective_symm_apply_apply D₀.toLinearMap v).symm
-        _ = ∑ j, D₀ v j * c j := by simp only [map_sum, map_smul, smul_eq_mul, c]
-        _ = c ⬝ᵥ D₀ v := by simp only [dotProduct, mul_comm]
+    have hda := h.bijective_mfderiv_of_actionAngle p hΦ hΦa b (h.surjective b)
+    have ha := (isRegularPoint_iff.2 hda.2).mdifferentiableAt
+    obtain ⟨c, hc⟩ := exists_coordinateCover_eq ha hda α
+    have hα' (v : F) : α v = c ⬝ᵥ mfderiv J 𝓘(ℝ, ι → ℝ) a b v := by
+      -- Read off the second component of the bundle equality at the fixed base point.
+      rw [← coordinateCover_snd_apply (q := (c, b)) ha v, hc]
+      rfl
     obtain ⟨m, hm⟩ := (hmem c hα').1 hα
     refine AddSubgroup.mem_closure_range_iff_of_fintype.2 ⟨m, ContinuousLinearMap.ext fun v ↦ ?_⟩
     rw [hα' v, hm]
     simp [dotProduct, zsmul_eq_mul, mul_assoc]
+    -- Composing with the coordinate projection evaluates the tangent vector at that index.
+    rfl
   · rintro _ ⟨j, rfl⟩
     refine (hmem (Pi.single j p) fun v ↦ ?_).2 ⟨Pi.single j 1, funext fun i ↦ ?_⟩
     · exact (single_dotProduct (v := (mfderiv J 𝓘(ℝ, ι → ℝ) a b v : ι → ℝ)) p j).symm
@@ -826,7 +476,9 @@ private theorem mfderiv_proj_dotProduct_comm_of_lagrangian {s : B → M}
   simp only [← hΦ'σ, SmoothForm.mpullback_mpullback, SmoothForm.eval₂_mpullback] at h0
   rw [eval₂_symplecticForm_eq_dotProduct_sub, sub_eq_zero] at h0
   -- The angles and actions of `Φ' ∘ s` are `proj ∘ Φ' ∘ s` and `a'`.
-  have hIΨ : torusActions p ∘ Φ' ∘ s = a' := funext fun b ↦ by simp [hΦ'a, hs]
+  have hIΨ : torusActions p ∘ Φ' ∘ s = a' := by
+    rw [← Function.comp_assoc, torusActions_comp_eq_of_actionAngle p hΦ'a]
+    exact funext fun b ↦ congrArg a' (hs b)
   have hproj (u : TangentSpace J b) :
       mfderiv ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod 𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ))
           (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) TotalSpace.proj (Φ' (s b))
@@ -854,8 +506,8 @@ theorem exists_mfderiv_eq_mulVec_of_actionAngle (b : B) (hΦi : InjOn Φ (π ⁻
     ∃ N : GL ι ℤ, ∀ v, mfderiv J 𝓘(ℝ, ι → ℝ) a' b v =
       (N : Matrix ι ι ℤ).map (↑) *ᵥ mfderiv J 𝓘(ℝ, ι → ℝ) a b v := by
   have hσc := isClosed_of_actionAngle p hΦ hΦσ
-  have : Nonempty M := (h.surjective b).nonempty
-  obtain ⟨_, _⟩ := finiteDimensional_of_actionAngle p hΦ h.isSubmersion
+  obtain ⟨y, _⟩ := h.surjective b
+  obtain ⟨_, _⟩ := (h.isSubmersion.isSubmersionAt y).finiteDimensional_of_actionAngle p (hΦ y)
   -- The period lattice at `b` is spanned both by the `p • da_j(b)` and by the `p • da'_j(b)`;
   -- dividing by `p`, the `da_j(b)` and the `da'_j(b)` span the same subgroup of covectors.
   have hcl (D : F →L[ℝ] ι → ℝ) : AddSubgroup.closure (range fun j ↦
@@ -949,8 +601,8 @@ theorem exists_eq_mulVec_add_and_apply_eq_actionAngleCover_of_actionAngle [Preco
     h.exists_eq_mulVec_add_of_actionAngle p hΦ hΦσ hΦa hΦ' hΦ'σ hΦ'a hΦi hΦ'i
   rcases isEmpty_or_nonempty B with hB | ⟨⟨b₁⟩⟩
   · exact ⟨P, b₀, 0, hP, fun b ↦ isEmptyElim b, isEmptyElim, fun x ↦ isEmptyElim (π x)⟩
-  have : Nonempty M := (h.surjective b₁).nonempty
-  obtain ⟨_, _⟩ := finiteDimensional_of_actionAngle p hΦ h.isSubmersion
+  obtain ⟨y, _⟩ := h.surjective b₁
+  obtain ⟨_, _⟩ := (h.isSubmersion.isSubmersionAt y).finiteDimensional_of_actionAngle p (hΦ y)
   -- The points `s b` with zero angles in `Φ`, and their angles `g b` in `Φ'`.
   obtain ⟨s, hsm, hs, hsσ⟩ :=
     h.exists_lagrangian_section_of_actionAngle p hΦ hΦσ hΦa h.surjective

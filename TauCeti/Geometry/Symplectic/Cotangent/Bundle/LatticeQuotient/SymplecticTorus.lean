@@ -12,9 +12,9 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Lattice
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Monodromy
 public import TauCeti.Geometry.Symplectic.Manifold.Torus.Basic
 import TauCeti.Algebra.AddCircle
+import TauCeti.Geometry.Symplectic.Cotangent.Bundle.ActionAngle.Descent
 import TauCeti.Geometry.Symplectic.Cotangent.Bundle.LatticeQuotient.PeriodLattice
 import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Compact
-import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.GlobalActionAngle
 import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Naturality
 
 /-!
