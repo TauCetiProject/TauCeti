@@ -21,9 +21,7 @@ evaluated by the outer measure.
 ## Main results
 
 * `TauCeti.ghpCost_le_of_isCorrespondence`: the correspondence bound for one explicit metric
-  coupling. Taking the infimum over metric couplings gives the corresponding distance bound. The
-  proof uses `TauCeti.levyProkhorovEDist_map_inl_inr_le_of_isCoupling` for the glued
-  Lévy–Prokhorov term.
+  coupling. Taking the infimum over metric couplings gives the corresponding distance bound.
 
 ## References
 
