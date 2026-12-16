@@ -34,12 +34,18 @@ a quotient. It is contravariantly functorial in `φ` and, over a field with `H` 
 preserves the dimension of a class. Neither `H` nor `k` need be finite for the map itself, and
 `H` need not be a subgroup: `φ` is an arbitrary monoid homomorphism into a finite monoid.
 
+For projective modules there is also restriction along a finite-index subgroup: if `S` is a
+subgroup of a group `G` with `[S.FiniteIndex]`, restriction of scalars along the inclusion of
+`S` in `G` sends finitely generated projective `k[G]`-modules to finitely generated projective
+`k[S]`-modules, and so induces a homomorphism on the projective Grothendieck groups. Here `G`
+itself need not be finite; only the index of `S` in `G` is required to be finite.
+
 ## Main definitions
 
 * `TauCeti.resK0`: restriction along `φ : H →* G` as a homomorphism of exact Grothendieck
   groups of finitely generated group-algebra modules.
-* `TauCeti.projResK0`: restriction along a subgroup inclusion as a homomorphism of exact
-  Grothendieck groups of finitely generated projective modules.
+* `TauCeti.projResK0`: restriction along a finite-index subgroup inclusion as a homomorphism of
+  exact Grothendieck groups of finitely generated projective modules.
 
 ## Main results
 
@@ -48,6 +54,8 @@ preserves the dimension of a class. Neither `H` nor `k` need be finite for the m
   with `φ`; in particular `TauCeti.resK0_of_trivial`, the trivial line goes to the trivial line.
 * `TauCeti.resK0_id` and `TauCeti.resK0_comp`: restriction is contravariantly functorial.
 * `TauCeti.finrankK0_resK0`: restriction preserves the dimension of a class.
+* `TauCeti.projResK0_of`: the class of a projective module goes to the class of its restriction
+  of scalars along a finite-index subgroup inclusion.
 
 ## References
 

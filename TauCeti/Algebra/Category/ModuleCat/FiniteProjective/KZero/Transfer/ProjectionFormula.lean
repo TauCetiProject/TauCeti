@@ -10,21 +10,12 @@ public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Transfer
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.ScalarChange
 
 /-!
-# The transfer on projective `K₀` along a finite projective ring homomorphism
+# The projection formula for the transfer on projective `K₀`
 
-Let `f : R →+* S` be a ring homomorphism of possibly noncommutative rings making `S` a finitely
-generated projective left `R`-module. Restriction of scalars along `f` then sends finitely
-generated projective `S`-modules to finitely generated projective `R`-modules
-(`RingHom.finiteProjectiveModulesRestrictScalars`), and it is additive, so it induces the
-**transfer**
-
-```text
-f_* : K₀(S) →+ K₀(R),   [M] ↦ [M viewed as an R-module through f],
-```
-
-on the split Grothendieck groups of finitely generated projective left modules. No resolution is
-needed here: this is the transfer on projective classes, contravariantly functorial in `f`. It is
-not an inverse of extension of scalars `f^* : K₀(R) → K₀(S)`, `[P] ↦ [S ⊗_R P]`.
+The transfer `f_* : K₀(S) →+ K₀(R)` on projective `K₀` along a ring homomorphism
+`f : R →+* S`, together with its basic properties and functoriality, is developed in
+`TauCeti/Algebra/Category/ModuleCat/FiniteProjective/KZero/Transfer/Basic.lean`. This file
+proves the **projection formula** for that transfer over commutative rings.
 
 For commutative rings `K₀` is a commutative ring under the tensor product, and the transfer
 satisfies the **projection formula** `f_*(y · f^* x) = f_*(y) · x`. This comes from the
@@ -43,15 +34,6 @@ satisfies the **projection formula** `f_*(y · f^* x) = f_*(y) · x`. This comes
 
 ## Main results
 
-* `RingHom.finiteProjectiveModulesK0Restrict_of`: the transfer sends the class of a module to the
-  class of its restriction of scalars, and
-  `RingHom.finiteProjectiveModulesK0Restrict_of_linearEquiv` to the class of any module isomorphic
-  to it.
-* `RingHom.finiteProjectiveModulesK0Restrict_id'` and
-  `RingHom.finiteProjectiveModulesK0Restrict_comp'`: the transfer is contravariantly functorial,
-  with `RingHom.finiteProjectiveModulesK0Restrict_id` and
-  `RingHom.finiteProjectiveModulesK0Restrict_comp` their forms for the literal identity and
-  composite.
 * `RingHom.finiteProjectiveModulesK0Restrict_mul_map_extendScalars` and
   `RingHom.finiteProjectiveModulesK0Restrict_map_extendScalars_mul`: the projection formula for
   commutative rings.
