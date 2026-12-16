@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Polynomial.OfFn
 public import Mathlib.Algebra.Polynomial.Taylor
 
 import Mathlib.Algebra.Polynomial.BigOperators
+import TauCeti.Algebra.Polynomial.AlgebraMap
 
 /-!
 # Coefficient maps, variable swaps, and evaluation of bivariate polynomials
@@ -254,13 +255,6 @@ theorem Bivariate.totalDegree_equivMvPolynomial_le {R : Type*} [CommSemiring R] 
   have hX : ((MvPolynomial.X 1 : MvPolynomial (Fin 2) R) ^ r).totalDegree ≤ r :=
     (MvPolynomial.totalDegree_pow _ r).trans (by simp [MvPolynomial.totalDegree_X])
   exact (Nat.add_le_add hC hX).trans (by omega)
-
-/-- Evaluating `f : R[X]` at a polynomial `g : A[X]` over an `R`-algebra `A` is composing the
-image of `f` in `A[X]` with `g`. -/
-theorem aeval_eq_map_algebraMap_comp {R A : Type*} [CommSemiring R] [CommSemiring A]
-    [Algebra R A] (f : R[X]) (g : A[X]) :
-    aeval g f = (f.map (algebraMap R A)).comp g := by
-  rw [comp_eq_aeval, aeval_def, aeval_def, eval₂_map, IsScalarTower.algebraMap_eq R A A[X]]
 
 /-- The coefficient of `X ^ a * Y ^ b` in `f(X + Y)` is `(a + b).choose b * f_{a+b}`. -/
 @[simp]

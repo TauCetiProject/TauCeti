@@ -45,7 +45,7 @@ homogeneous components shows that the integral closure of `R[It]` in `R[t]` is `
 * `Ideal.le_integralClosure`, `Ideal.integralClosure_le_radical`: `I ≤ I‾ ≤ √I`.
 * `Ideal.integralClosure_idem`: the integral closure of `I‾` is `I‾`.
 * `Ideal.integralClosure_pow_mul_integralClosure_pow_le`, `Ideal.integralClosure_pow_le` and
-  `Ideal.integralClosure_mul_le`: multiplicativity of integral closure.
+  `Ideal.integralClosure_mul_integralClosure_le`: multiplicativity of integral closure.
 * `Ideal.mem_integralClosure_reesAlgebra_iff`: the integral closure of `R[It]` in `R[t]` is
   `⊕ₙ (I ^ n)‾ tⁿ`.
 
@@ -258,7 +258,7 @@ theorem IsIntegralElem.mul_mem {a b : R} (ha : I.IsIntegralElem a) (hb : b ∈ J
 
 /-- The product of the integral closures is contained in the integral closure of the product:
 `I‾ * J‾ ≤ (I * J)‾` (Huneke–Swanson, Remark 1.3.2 (4)). -/
-theorem integralClosure_mul_le (I J : Ideal R) :
+theorem integralClosure_mul_integralClosure_le (I J : Ideal R) :
     I.integralClosure * J.integralClosure ≤ (I * J).integralClosure := by
   -- `I‾ * J ≤ (I * J)‾` for all `I`, `J`
   have key (I J : Ideal R) : I.integralClosure * J ≤ (I * J).integralClosure :=
