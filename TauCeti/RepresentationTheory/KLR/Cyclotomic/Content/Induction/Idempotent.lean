@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.DividedPower.Induction
+public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.Induction.Basic
 public import TauCeti.RepresentationTheory.KLR.Serre.Basic
 public import TauCeti.RingTheory.Morita.Corner.Induction.Decomposition
 
@@ -66,112 +66,11 @@ universe u₁ u₂ v
 variable {I : Type u₁} {k : Type u₂} [Fintype I] [DecidableEq I] [CommRing k]
   {A : SymmetrizableDatum I} (P : Parameters A k) (Λ : I → ℕ) (β ν : I →₀ ℕ) {m : ℕ}
 
-/-! ### Concatenation with a fixed initial content -/
-
-/-- The non-unital algebra map `z ↦ ι(e(β) ⊗ z)` from the quiver Hecke algebra on `m` strands to
-the cyclotomic algebra of total content `β + ν`: the content projection `e(β)` on the first
-`β.degree` strands, `z` on the last `m` strands, cut down by `e(β + ν)`. -/
-def blockConcat :
-    QuiverHeckeAlgebra P m →ₙₐ[k] (isIdempotentElem_mkAlgHom_contentIdempotent
-      (P := P) (n := β.degree + m) (Λ := Λ) (β + ν)).Corner where
-  toFun z := (isIdempotentElem_mkAlgHom_contentIdempotent (β + ν)).compressAlgHom k
-      (isMulCentral_mkAlgHom_contentIdempotent (β + ν))
-      (initialBlockMap P Λ β.degree (β.degree + m) (by omega) (mkAlgHom (contentIdempotent β))) *
-    (isIdempotentElem_mkAlgHom_contentIdempotent (β + ν)).compressAlgHom k
-      (isMulCentral_mkAlgHom_contentIdempotent (β + ν)) (finalBlockMap P Λ β.degree m z)
-  map_smul' c z := by simp [mul_smul_comm]
-  map_zero' := by simp
-  map_add' z w := by simp [mul_add]
-  map_mul' z w := by
-    -- `a = ι(e(β) ⊗ 1)` is idempotent and commutes with the final block, so
-    -- `(a ι(1 ⊗ z)) (a ι(1 ⊗ w)) = a ι(1 ⊗ zw)`.
-    set C := (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := β.degree + m) (Λ := Λ)
-      (β + ν)).compressAlgHom k (isMulCentral_mkAlgHom_contentIdempotent (β + ν))
-    set a := C (initialBlockMap P Λ β.degree (β.degree + m) (by omega)
-      (mkAlgHom (contentIdempotent β)))
-    have hc : Commute (C (finalBlockMap P Λ β.degree m z)) a :=
-      ((commute_initialBlockMap_finalBlockMap P Λ _ _ _ _).map C).symm
-    have hi : IsIdempotentElem a :=
-      (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (Λ := Λ) β).map
-        (C.comp (initialBlockMap P Λ β.degree (β.degree + m) (by omega)))
-    rw [map_mul, map_mul, hc.mul_mul_mul_comm, hi.eq]
-
-/-- `ι(e(β) ⊗ z)` is the compression of the cyclotomic concatenation of `e(β)` and `z`. -/
-theorem blockConcat_apply (z : QuiverHeckeAlgebra P m) :
-    blockConcat P Λ β ν z =
-      (isIdempotentElem_mkAlgHom_contentIdempotent (β + ν)).compressAlgHom k
-        (isMulCentral_mkAlgHom_contentIdempotent (β + ν))
-        (concat P Λ β.degree m (mkAlgHom (contentIdempotent β) ⊗ₜ[k] z)) := by
-  -- After splitting the concatenation, both sides are the defining product of `blockConcat`.
-  rw [concat_tmul, map_mul]
-  rfl
-
-/-- For the content projection `e(ν)` of the final block, `ι(e(β) ⊗ e(ν))` is the block
-projection `e(β, ν)` of cyclotomic induction. -/
-theorem blockConcat_contentIdempotent :
-    blockConcat P Λ β ν (contentIdempotent (P := P) (n := ν.degree) ν) =
-      contentConcatIdempotent P Λ β.degree ν.degree β ν := by
-  rw [blockConcat_apply, contentConcatIdempotent_def, concatIdempotent_eq_concat]
-
-/-- For the divided-power idempotent `e(i^(m))`, `ι(e(β) ⊗ e(i^(m)))` is the divided-power
-block projection `e(β, i^(m))` of divided-power induction. -/
-theorem blockConcat_dividedPowerIdempotent (i : I) (m : ℕ) :
-    blockConcat P Λ β (Finsupp.single i m)
-        (dividedPowerIdempotent P (Finsupp.single i m).degree i) =
-      contentDividedPowerConcatIdempotent P Λ β i m := by
-  rw [blockConcat_apply, ← compressAlgHom_dividedPowerConcatIdempotent,
-    dividedPowerConcatIdempotent_eq_concat]
-
-/-! ### Induction through an idempotent -/
-
 variable {E : QuiverHeckeAlgebra P m} (hE : IsIdempotentElem E)
-
-/-- The unital action of `R^Λ(β)` on the first strands of the corner of `ι(e(β) ⊗ E)`:
-`x ↦ ι(x ⊗ E)`. -/
-def idempotentInductionMap :
-    (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := β.degree) (Λ := Λ) β).Corner →ₐ[k]
-      (hE.map (blockConcat P Λ β ν)).Corner :=
-  (isIdempotentElem_mkAlgHom_contentIdempotent β).cornerAlgHomMul
-    (hE.map (((isIdempotentElem_mkAlgHom_contentIdempotent (β + ν)).compressAlgHom k
-      (isMulCentral_mkAlgHom_contentIdempotent (β + ν))).comp (finalBlockMap P Λ β.degree m)))
-    (((isIdempotentElem_mkAlgHom_contentIdempotent (β + ν)).compressAlgHom k
-      (isMulCentral_mkAlgHom_contentIdempotent (β + ν))).comp
-        (initialBlockMap P Λ β.degree (β.degree + m) (by omega)))
-    (fun x ↦ (commute_initialBlockMap_finalBlockMap P Λ _ _ x E).map
-      ((isIdempotentElem_mkAlgHom_contentIdempotent (β + ν)).compressAlgHom k
-        (isMulCentral_mkAlgHom_contentIdempotent (β + ν))))
-
-/-- The action of `x ∈ R^Λ(β)` is the compression of the concatenation `ι(x ⊗ E)`. -/
-@[simp]
-theorem val_idempotentInductionMap_apply
-    (x : (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := β.degree) (Λ := Λ) β).Corner) :
-    (idempotentInductionMap P Λ β ν hE x).val =
-      (isIdempotentElem_mkAlgHom_contentIdempotent (β + ν)).compressAlgHom k
-        (isMulCentral_mkAlgHom_contentIdempotent (β + ν))
-        (concat P Λ β.degree m (x.val ⊗ₜ[k] E)) := by
-  rw [concat_tmul, map_mul]
-  exact IsIdempotentElem.val_cornerAlgHomMul_apply _ _ _ _ x
-
-/-- For `E = e(ν)` the action is that of ordinary cyclotomic induction. -/
-theorem val_idempotentInductionMap_contentIdempotent
-    (x : (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := β.degree) (Λ := Λ) β).Corner) :
-    (idempotentInductionMap P Λ β ν (isIdempotentElem_contentIdempotent (n := ν.degree) ν) x).val =
-      (contentInductionMap P Λ β.degree ν.degree β ν x).val := by
-  rw [val_idempotentInductionMap_apply, val_contentInductionMap_apply,
-    val_contentInitialBlockMap_apply, concat_tmul]
-
-/-- For `E = e(i^(m))` the action is that of cyclotomic divided-power induction. -/
-theorem val_idempotentInductionMap_dividedPowerIdempotent (i : I) (m : ℕ)
-    (x : (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := β.degree) (Λ := Λ) β).Corner) :
-    (idempotentInductionMap P Λ β (Finsupp.single i m)
-        (isIdempotentElem_dividedPowerIdempotent P (Finsupp.single i m).degree i) x).val =
-      (contentDividedPowerInductionMap P Λ β i m x).val := by
-  rw [val_idempotentInductionMap_apply, val_contentDividedPowerInductionMap_apply,
-    val_dividedPowerInitialBlockMap_apply]
 
 /-- **Cyclotomic induction through an idempotent `E` of the final block**,
 `F_E : N ↦ R^Λ(β + ν) ι(e(β) ⊗ E) ⊗_(R^Λ(β)) N`. This is Kang–Kashiwara's functor `F_P` for the
-projective module `P = RₘE`. -/
+projective module `P = e(ν)RₘE = R(ν)E`. This equals `RₘE` when `e(ν)E = E`. -/
 abbrev idempotentInductionFunctor :
     ModuleCat.{v} (isIdempotentElem_mkAlgHom_contentIdempotent
       (P := P) (n := β.degree) (Λ := Λ) β).Corner ⥤
@@ -180,19 +79,16 @@ abbrev idempotentInductionFunctor :
   IsIdempotentElem.Induction.functor (hE.map (blockConcat P Λ β ν))
     (RingHomClass.toRingHom (idempotentInductionMap P Λ β ν hE))
 
-/-! ### Additivity along split complexes -/
+/-- At the final content idempotent, induction agrees with ordinary cyclotomic induction. -/
+theorem idempotentInductionFunctor_contentIdempotent :
+    idempotentInductionFunctor.{u₁, u₂, v} P Λ β ν
+        (isIdempotentElem_contentIdempotent (n := ν.degree) ν) =
+      inductionFunctor P Λ β ν := by
+  apply IsIdempotentElem.Induction.functor_congr
+    (blockConcat_contentIdempotent P Λ β ν)
+  exact val_idempotentInductionMap_contentIdempotent P Λ β ν
 
-variable {P β ν} in
-/-- Right multiplication by `ι(e(β) ⊗ z)` intertwines the actions of `R^Λ(β)` through `E` and
-`E'` as soon as `E z = z = z E'`. -/
-theorem val_idempotentInductionMap_mul_blockConcat {E' z : QuiverHeckeAlgebra P m}
-    (hE' : IsIdempotentElem E') (hl : E * z = z) (hr : z * E' = z)
-    (x : (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := β.degree) (Λ := Λ) β).Corner) :
-    (idempotentInductionMap P Λ β ν hE x).val * blockConcat P Λ β ν z =
-      blockConcat P Λ β ν z * (idempotentInductionMap P Λ β ν hE' x).val := by
-  simp only [val_idempotentInductionMap_apply, blockConcat_apply, ← map_mul,
-    Algebra.TensorProduct.tmul_mul_tmul, IsIdempotentElem.corner_val_mul,
-    IsIdempotentElem.mul_corner_val, hl, hr]
+/-! ### Additivity along split complexes -/
 
 variable {P β ν} {E₀ E₁ E₂ a₀ b₀ a₁ b₁ : QuiverHeckeAlgebra P m}
   (ha₀ : a₀ * E₁ = a₀) (hb₀ : b₀ * E₀ = b₀) (ha₁ : a₁ * E₂ = a₁) (hb₁ : b₁ * E₁ = b₁)
@@ -221,13 +117,9 @@ def idempotentInductionProdEquiv
     (by rw [← map_mul, h₀]) (by rw [← map_mul, h₂]) (by rw [← map_mul, ← map_mul, ← map_add, h₁])
     (by rw [← map_mul, ha, map_zero]) (by rw [← map_mul, hb, map_zero])
     (val_idempotentInductionMap_mul_blockConcat Λ _ _
-      (mul_left_differential_of_splitting ha₀ h₀ h₁ ha) ha₀)
+      ((mul_left_differential_of_splitting ha₀ h₀ h₁ ha).trans ha₀.symm))
     (val_idempotentInductionMap_mul_blockConcat Λ _ _
-      (mul_left_homotopy_of_splitting hb₀ h₀ h₁ hb) hb₀)
-    (val_idempotentInductionMap_mul_blockConcat Λ _ _
-      (mul_right_differential_of_splitting ha₁ h₂ h₁ ha) ha₁)
-    (val_idempotentInductionMap_mul_blockConcat Λ _ _
-      (mul_right_homotopy_of_splitting hb₁ h₂ h₁ hb) hb₁)
+      ((mul_right_homotopy_of_splitting hb₁ h₂ h₁ hb).trans hb₁.symm))
 
 include ha₀ hb₀ ha₁ hb₁ h₀ h₂ h₁ ha hb in
 /-- The additivity equivalence sends `(b ⊗ n, b' ⊗ n')` to
@@ -242,7 +134,7 @@ theorem idempotentInductionProdEquiv_apply_tmul
         (IsIdempotentElem.Induction.tmul _ _ b n, IsIdempotentElem.Induction.tmul _ _ b' n') =
       IsIdempotentElem.Induction.tmul _ _ (b * blockConcat P Λ β ν a₀) n +
         IsIdempotentElem.Induction.tmul _ _ (b' * blockConcat P Λ β ν b₁) n' :=
-  (IsIdempotentElem.Induction.prodEquiv_apply _ _ _ _ _ _ _ _ _ _).trans
+  (IsIdempotentElem.Induction.prodEquiv_apply _ _ _ _ _ _ _ _).trans
     (congrArg₂ (· + ·) (IsIdempotentElem.Induction.mapCorner_tmul _ _ _ _)
       (IsIdempotentElem.Induction.mapCorner_tmul _ _ _ _))
 
@@ -259,7 +151,7 @@ theorem idempotentInductionProdEquiv_symm_apply_tmul
         (IsIdempotentElem.Induction.tmul _ _ b n) =
       (IsIdempotentElem.Induction.tmul _ _ (b * blockConcat P Λ β ν b₀) n,
         IsIdempotentElem.Induction.tmul _ _ (b * blockConcat P Λ β ν a₁) n) :=
-  (IsIdempotentElem.Induction.prodEquiv_symm_apply _ _ _ _ _ _ _ _ _ _).trans
+  (IsIdempotentElem.Induction.prodEquiv_symm_apply _ _ _ _ _ _ _ _).trans
     (Prod.ext (IsIdempotentElem.Induction.mapCorner_tmul _ _ _ _)
       (IsIdempotentElem.Induction.mapCorner_tmul _ _ _ _))
 
@@ -280,7 +172,7 @@ theorem idempotentInductionFunctor_map_idempotentInductionProdEquiv
             (isIdempotentElem_of_splitting_left ha₀ h₀ h₁ ha)).map u x.1,
           (idempotentInductionFunctor P Λ β ν
             (isIdempotentElem_of_splitting_right hb₁ h₂ h₁ hb)).map u x.2) :=
-  IsIdempotentElem.Induction.map_prodEquiv _ _ _ _ _ _ _ _ _ u.hom x
+  IsIdempotentElem.Induction.map_prodEquiv _ _ _ _ _ _ _ u.hom x
 
 /-! ### The Serre decomposition of cyclotomic induction -/
 
@@ -294,8 +186,8 @@ idempotents `E₀ = e(j i⁽²⁾)`, `E₁ = e(iji)` and `E₂ = e(i⁽²⁾ j)`
 `(x, z) ↦ x ι(e(β) ⊗ d₀) + t_ij⁻¹ z ι(e(β) ⊗ η₁)`, the image under induction of the Serre
 decomposition `P(j i⁽²⁾) ⊕ P(i⁽²⁾ j) ≅ P(iji)` (`TauCeti.KLR.QuiverHeckeAlgebra.serreEquiv`).
 The content `ν` of the final block is arbitrary; all three modules vanish unless
-`ν = 2αᵢ + αⱼ`. Its values are computed by the lemmas about `idempotentInductionProdEquiv`. -/
-abbrev serreInductionEquiv (ha : A.cartan i j = -1)
+`ν = 2αᵢ + αⱼ`. Its tensor values and naturality are recorded below. -/
+def serreInductionEquiv (ha : A.cartan i j = -1)
     (N : ModuleCat.{v} (isIdempotentElem_mkAlgHom_contentIdempotent
       (P := P) (n := β.degree) (Λ := Λ) β).Corner) :
     ((idempotentInductionFunctor P Λ β ν (isIdempotentElem_serreIdempotent (P := P) i j 0)).obj N ×
@@ -308,5 +200,64 @@ abbrev serreInductionEquiv (ha : A.cartan i j = -1)
   let h := serreSplitting (P := P) ha
   idempotentInductionProdEquiv Λ h.1 h.2.1 h.2.2.1 h.2.2.2.1 h.2.2.2.2.1
     h.2.2.2.2.2.1 h.2.2.2.2.2.2.1 h.2.2.2.2.2.2.2.1 h.2.2.2.2.2.2.2.2 N
+
+section Serre
+
+variable {i j : I} (ha : A.cartan i j = -1)
+
+/-- On pure tensors, the Serre equivalence uses the differential and normalized homotopy. -/
+@[simp]
+theorem serreInductionEquiv_apply_tmul
+    {N : ModuleCat.{v} (isIdempotentElem_mkAlgHom_contentIdempotent
+      (P := P) (n := β.degree) (Λ := Λ) β).Corner}
+    (b b' : (isIdempotentElem_mkAlgHom_contentIdempotent
+      (P := P) (n := β.degree + 3) (Λ := Λ) (β + ν)).Corner) (n n' : N) :
+    serreInductionEquiv P Λ β ν ha N
+        (IsIdempotentElem.Induction.tmul _ _ b n, IsIdempotentElem.Induction.tmul _ _ b' n') =
+      IsIdempotentElem.Induction.tmul _ _ (b * blockConcat P Λ β ν (serreDifferential P i j 0)) n +
+        IsIdempotentElem.Induction.tmul _ _ (b' * blockConcat P Λ β ν
+          (serreNormalizedHomotopy (P := P) ha 1)) n' := by
+  have h := serreSplitting (P := P) ha
+  exact idempotentInductionProdEquiv_apply_tmul Λ h.1 h.2.1 h.2.2.1 h.2.2.2.1 h.2.2.2.2.1
+    h.2.2.2.2.2.1 h.2.2.2.2.2.2.1 h.2.2.2.2.2.2.2.1 h.2.2.2.2.2.2.2.2 b b' n n'
+
+/-- The inverse Serre equivalence uses the normalized homotopy and the second differential. -/
+@[simp]
+theorem serreInductionEquiv_symm_apply_tmul
+    {N : ModuleCat.{v} (isIdempotentElem_mkAlgHom_contentIdempotent
+      (P := P) (n := β.degree) (Λ := Λ) β).Corner}
+    (b : (isIdempotentElem_mkAlgHom_contentIdempotent
+      (P := P) (n := β.degree + 3) (Λ := Λ) (β + ν)).Corner) (n : N) :
+    (serreInductionEquiv P Λ β ν ha N).symm (IsIdempotentElem.Induction.tmul _ _ b n) =
+      (IsIdempotentElem.Induction.tmul _ _ (b * blockConcat P Λ β ν
+          (serreNormalizedHomotopy (P := P) ha 0)) n,
+        IsIdempotentElem.Induction.tmul _ _
+          (b * blockConcat P Λ β ν (serreDifferential P i j 1)) n) := by
+  have h := serreSplitting (P := P) ha
+  exact idempotentInductionProdEquiv_symm_apply_tmul Λ h.1 h.2.1 h.2.2.1 h.2.2.2.1 h.2.2.2.2.1
+    h.2.2.2.2.2.1 h.2.2.2.2.2.2.1 h.2.2.2.2.2.2.2.1 h.2.2.2.2.2.2.2.2 b n
+
+/-- The Serre equivalence commutes with induction of module maps. -/
+theorem idempotentInductionFunctor_map_serreInductionEquiv
+    {N N' : ModuleCat.{v} (isIdempotentElem_mkAlgHom_contentIdempotent
+      (P := P) (n := β.degree) (Λ := Λ) β).Corner} (u : N ⟶ N')
+    (x : (idempotentInductionFunctor P Λ β ν
+        (isIdempotentElem_serreIdempotent (P := P) i j 0)).obj N ×
+      (idempotentInductionFunctor P Λ β ν
+        (isIdempotentElem_serreIdempotent (P := P) i j 2)).obj N) :
+    (idempotentInductionFunctor P Λ β ν
+        (isIdempotentElem_serreIdempotent (P := P) i j 1)).map u
+        (serreInductionEquiv P Λ β ν ha N x) =
+      serreInductionEquiv P Λ β ν ha N'
+        ((idempotentInductionFunctor P Λ β ν
+            (isIdempotentElem_serreIdempotent (P := P) i j 0)).map u x.1,
+          (idempotentInductionFunctor P Λ β ν
+            (isIdempotentElem_serreIdempotent (P := P) i j 2)).map u x.2) := by
+  have h := serreSplitting (P := P) ha
+  exact idempotentInductionFunctor_map_idempotentInductionProdEquiv Λ
+    h.1 h.2.1 h.2.2.1 h.2.2.2.1 h.2.2.2.2.1
+    h.2.2.2.2.2.1 h.2.2.2.2.2.2.1 h.2.2.2.2.2.2.2.1 h.2.2.2.2.2.2.2.2 u x
+
+end Serre
 
 end TauCeti.KLR.CyclotomicQuiverHeckeAlgebra

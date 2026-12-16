@@ -430,9 +430,23 @@ theorem serreHomotopy_one_mul_serreIdempotent_one :
 
 /-- The normalized contracting homotopy of the Serre complex: `(-t_ij⁻¹ η₀, t_ij⁻¹ η₁)`.
 Its splitting identities are collected in `serreSplitting`. -/
-abbrev serreNormalizedHomotopy (ha : A.cartan i j = -1) : Fin 2 → QuiverHeckeAlgebra P 3 :=
+def serreNormalizedHomotopy (ha : A.cartan i j = -1) : Fin 2 → QuiverHeckeAlgebra P 3 :=
   ![-((↑(P.t i j (A.ne_of_cartan_eq_neg_one ha))⁻¹ : k) • serreHomotopy P i j 0),
     (↑(P.t i j (A.ne_of_cartan_eq_neg_one ha))⁻¹ : k) • serreHomotopy P i j 1]
+
+/-- The first normalized homotopy is the negative inverse-parameter multiple of η₀. -/
+@[simp]
+theorem serreNormalizedHomotopy_zero (ha : A.cartan i j = -1) :
+    serreNormalizedHomotopy (P := P) ha 0 =
+      -((↑(P.t i j (A.ne_of_cartan_eq_neg_one ha))⁻¹ : k) • serreHomotopy P i j 0) := by
+  simp [serreNormalizedHomotopy]
+
+/-- The second normalized homotopy is the inverse-parameter multiple of η₁. -/
+@[simp]
+theorem serreNormalizedHomotopy_one (ha : A.cartan i j = -1) :
+    serreNormalizedHomotopy (P := P) ha 1 =
+      (↑(P.t i j (A.ne_of_cartan_eq_neg_one ha))⁻¹ : k) • serreHomotopy P i j 1 := by
+  simp [serreNormalizedHomotopy]
 
 /-- The normalized Serre complex satisfies the nine identities of a split complex of
 principal left ideals. These witnesses are shared by the projective-module and induction
