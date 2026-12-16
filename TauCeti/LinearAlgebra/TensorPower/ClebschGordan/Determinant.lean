@@ -195,13 +195,13 @@ theorem _root_.Module.Basis.repr_symmetricDeterminantInsertion_tprod_ιMulti {ι
       ∑ σ : Equiv.Perm (Fin n), ∏ i : Fin n,
         (b.repr u (s i) * b.repr v (t (σ i)) - b.repr v (s i) * b.repr u (t (σ i))) := by
   classical
-  rw [map_subtype_symmetricDeterminantInsertion, map_sum, Finsupp.finsetSum_apply]
+  rw [map_subtype_symmetricDeterminantInsertion, map_sum, sum_apply]
   refine Finset.sum_congr rfl fun σ _ ↦ ?_
   rw [Module.Basis.tensorProduct_repr_lTensor_reindex,
     Module.Basis.tensorProduct_repr_tensorDistribEquiv,
     PiTensorProduct.map_tprod]
   simp only [exteriorPower.antisymmetrizeTwo_ιMulti, Basis.piTensorProduct_repr_tprod_apply,
-    map_sub, Finsupp.sub_apply, Basis.tensorProduct_repr_tmul_apply, smul_eq_mul,
+    map_sub, sub_apply, Basis.tensorProduct_repr_tmul_apply, smul_eq_mul,
     Function.comp_apply, mul_comm]
 
 /-- For distinct basis vectors, the coordinate at the two ordered constant words in the
