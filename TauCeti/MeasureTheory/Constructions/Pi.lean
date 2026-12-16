@@ -192,7 +192,9 @@ product volumes `volume ⊗ volume` on the factors `α i × β i`, combining Mat
   of a set is the integral of the measures of its fibres over the coordinates satisfying a
   predicate;
 * `MeasureTheory.volume_pi_prod_eq_pi` — the volume on a finite product of pairs is the product of
-  the product volumes.
+  the product volumes;
+* `MeasureTheory.volume_preserving_sumFinOne` — combining two scalar coordinates and an `ι`-indexed
+  vector into a function on `Fin 1 ⊕ ι ⊕ Fin 1` preserves `volume`.
 
 ## Implementation
 
@@ -938,5 +940,23 @@ theorem volume_pi_prod_eq_pi {ι : Type*} [Fintype ι] {α β : ι → Type*} [�
       Measure.pi fun i ↦ (volume : Measure (α i)).prod (volume : Measure (β i)) := by
   rw [volume_pi]
   exact congrArg Measure.pi (funext fun _ ↦ Measure.volume_eq_prod _ _)
+
+/-- Combining two scalar coordinates and an `ι`-indexed vector into a function on
+`Fin 1 ⊕ ι ⊕ Fin 1` preserves `volume`. -/
+theorem volume_preserving_sumFinOne {ι : Type*} [Fintype ι] {α : Type*} [MeasureSpace α]
+    [SigmaFinite (volume : Measure α)] :
+    MeasurePreserving
+      (fun r : α × α × (ι → α) ↦
+        (Sum.elim (fun _ : Fin 1 ↦ r.1) (Sum.elim r.2.2 fun _ : Fin 1 ↦ r.2.1) :
+          Fin 1 ⊕ ι ⊕ Fin 1 → α))
+      volume volume := by
+  have h₁ := (volume_preserving_funUnique (Fin 1) α).symm
+  have h₂ := volume_measurePreserving_sumPiEquivProdPi_symm fun _ : ι ⊕ Fin 1 ↦ α
+  have h₃ := volume_measurePreserving_sumPiEquivProdPi_symm fun _ : Fin 1 ⊕ ι ⊕ Fin 1 ↦ α
+  rw [Measure.volume_eq_prod, Measure.volume_eq_prod]
+  convert (h₃.comp (h₁.prod (h₂.comp ((MeasurePreserving.id _).prod h₁)))).comp
+    ((MeasurePreserving.id _).prod Measure.measurePreserving_swap) using 1
+  ext r i
+  rcases i with _ | i | _ <;> simp [MeasurableEquiv.sumPiEquivProdPi, Equiv.sumPiEquivProdPi]
 
 end MeasureTheory
