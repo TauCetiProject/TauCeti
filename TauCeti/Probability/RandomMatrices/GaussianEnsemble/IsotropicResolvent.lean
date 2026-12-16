@@ -94,6 +94,23 @@ private theorem exists_mem_orthogonalGroup_gaussianEnsemble_mulVec (β : ℕ)
   · exact ⟨gueConjMatrix n (orthogonalComplexMatrix O), gueConjMatrix_mem_orthogonalGroup _,
       gaussianEnsemble_gueConjMatrix_mulVec_of_ne_one hβ _⟩
 
+/-- At a non-real `z`, the resolvent of `gaussianEnsemble β n` is integrable under the standard
+Gaussian law of the Euclidean coordinates. -/
+private theorem integrable_inv_gaussianEnsemble_sub_smul_one_stdGaussian (β n : ℕ) {z : ℂ}
+    (hz : z.im ≠ 0) :
+    Integrable (fun x : EuclideanSpace ℝ (Fin n × Fin n) ↦ (gaussianEnsemble β n x.ofLp - z • 1)⁻¹)
+      (stdGaussian (EuclideanSpace ℝ (Fin n × Fin n))) :=
+  (continuous_gaussianEnsemble.comp (PiLp.continuous_ofLp 2 _)).integrable_inv_sub_smul_one
+    (fun x ↦ isHermitian_gaussianEnsemble β n x.ofLp) hz
+
+/-- At a non-real `z`, the resolvent of `gaussianEnsemble β n G` is integrable when the array `G`
+has independent standard Gaussian coordinates. -/
+private theorem integrable_inv_gaussianEnsemble_sub_smul_one {G : Ω → Fin n × Fin n → ℝ}
+    (hG : HasLaw G (Measure.pi fun _ ↦ gaussianReal 0 1) P) {z : ℂ} (hz : z.im ≠ 0) :
+    Integrable (fun ω ↦ (gaussianEnsemble β n (G ω) - z • 1)⁻¹) P :=
+  (HasLaw.comp ⟨by fun_prop, map_pi_eq_stdGaussian⟩ hG).integrable_comp
+    (integrable_inv_gaussianEnsemble_sub_smul_one_stdGaussian β n hz)
+
 /-- The mean resolvent of `gaussianEnsemble β n` under the standard Gaussian law of the
 coordinates is a scalar matrix. -/
 private theorem integral_inv_gaussianEnsemble_sub_smul_one_mem_range_scalar (β n : ℕ) {z : ℂ}
@@ -103,9 +120,7 @@ private theorem integral_inv_gaussianEnsemble_sub_smul_one_mem_range_scalar (β 
   set μ := stdGaussian (EuclideanSpace ℝ (Fin n × Fin n))
   set R : EuclideanSpace ℝ (Fin n × Fin n) → Matrix (Fin n) (Fin n) ℂ :=
     fun x ↦ (gaussianEnsemble β n x.ofLp - z • 1)⁻¹ with hR_def
-  have hR : Integrable R μ :=
-    (continuous_gaussianEnsemble.comp (PiLp.continuous_ofLp 2 _)).integrable_inv_sub_smul_one
-      (fun x ↦ isHermitian_gaussianEnsemble β n x.ofLp) hz
+  have hR : Integrable R μ := integrable_inv_gaussianEnsemble_sub_smul_one_stdGaussian β n hz
   refine mem_range_scalar_of_forall_commute_orthogonalComplexMatrix fun O ↦ ?_
   set U : Matrix (Fin n) (Fin n) ℂ := ↑(orthogonalComplexMatrix O)
   have hU : U * Uᴴ = 1 := mem_unitaryGroup_iff.1 (orthogonalComplexMatrix O).property
@@ -115,18 +130,11 @@ private theorem integral_inv_gaussianEnsemble_sub_smul_one_mem_range_scalar (β 
   -- The coordinate isometry `L` conjugates the resolvent by `U`.
   have hRL (x : EuclideanSpace ℝ (Fin n × Fin n)) : R (L x) = U * R x * Uᴴ := by
     set H := gaussianEnsemble β n x.ofLp
-    have hinv : (H - z • 1) * (H - z • 1)⁻¹ = 1 :=
-      mul_nonsing_inv _ ((isUnit_iff_isUnit_det _).1
-        ((isHermitian_gaussianEnsemble β n x.ofLp).isUnit_sub_smul_one_of_im_ne_zero hz))
     have hsub : U * H * Uᴴ - z • 1 = U * (H - z • 1) * Uᴴ := by
       rw [mul_sub, sub_mul, mul_smul_comm, mul_one, smul_mul_assoc, hU]
     simp only [hR_def, L, UnitaryGroup.toLinearIsometryEquiv_apply, hconj]
-    refine inv_eq_right_inv ?_
-    calc (U * H * Uᴴ - z • 1) * (U * (H - z • 1)⁻¹ * Uᴴ)
-        = U * ((H - z • 1) * (Uᴴ * U) * (H - z • 1)⁻¹) * Uᴴ := by
-          rw [hsub]
-          simp only [mul_assoc]
-      _ = 1 := by rw [hU', mul_one, hinv, mul_one, hU]
+    rw [hsub, Matrix.mul_inv_rev, Matrix.mul_inv_rev, inv_eq_left_inv hU, inv_eq_left_inv hU',
+      mul_assoc]
   -- Averaging over the invariant Gaussian law, the mean resolvent is fixed by conjugation by `U`.
   have hfix : U * (∫ x, R x ∂μ) * Uᴴ = ∫ x, R x ∂μ := by
     calc U * (∫ x, R x ∂μ) * Uᴴ = ∫ x, U * R x * Uᴴ ∂μ := by
@@ -167,7 +175,8 @@ theorem integral_inv_gaussianEnsemble_sub_smul_one
   rcases isEmpty_or_nonempty (Fin n) with hn | hn
   · exact Subsingleton.elim _ _
   simp_rw [normalizedResolventTrace_eq_normalizedTraceCLM]
-  rw [ContinuousLinearMap.integral_comp_comm _ (hc.integrable_inv_sub_smul_one hH hz), ← hcR,
+  rw [ContinuousLinearMap.integral_comp_comm _
+      (integrable_inv_gaussianEnsemble_sub_smul_one_stdGaussian β n hz), ← hcR,
     scalar_apply, ← smul_one_eq_diagonal, map_smul, normalizedTraceCLM_one, smul_eq_mul, mul_one]
 
 /-- The mean of the quadratic form `uᴴ (H - z)⁻¹ u` of the resolvent of the GOE or GUE matrix
@@ -177,11 +186,7 @@ theorem integral_star_dotProduct_inv_gaussianEnsemble_sub_smul_one_mulVec
     {z : ℂ} (hz : z.im ≠ 0) (u : Fin n → ℂ) :
     ∫ ω, star u ⬝ᵥ (gaussianEnsemble β n (G ω) - z • 1)⁻¹ *ᵥ u ∂P =
       (star u ⬝ᵥ u) * ∫ ω, (gaussianEnsemble β n (G ω)).normalizedResolventTrace z ∂P := by
-  have hY := HasLaw.comp ⟨by fun_prop, map_pi_eq_stdGaussian⟩ hG
-  have hR : Integrable (fun ω ↦ (gaussianEnsemble β n (G ω) - z • 1)⁻¹) P :=
-    hY.integrable_comp ((continuous_gaussianEnsemble.comp
-      (PiLp.continuous_ofLp 2 _)).integrable_inv_sub_smul_one
-        (fun x ↦ isHermitian_gaussianEnsemble β n x.ofLp) hz)
+  have hR := integrable_inv_gaussianEnsemble_sub_smul_one (β := β) hG hz
   let q : Matrix (Fin n) (Fin n) ℂ →ₗ[ℂ] ℂ :=
     { toFun := fun A ↦ star u ⬝ᵥ A *ᵥ u
       map_add' := fun A B ↦ by simp [add_mulVec, dotProduct_add]
