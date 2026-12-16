@@ -52,6 +52,8 @@ counterpart of `TauCeti.hasDerivAt_mfderiv_flowOf_of_eq_zero`. The two-time comp
 
 * `TauCeti.hasDerivAt_mfderiv_timeDependentFlowOf_self_of_forall_eq_zero`: the differentials of
   the flow from time `t` at a common rest point have derivative `L_t` at time `t`.
+* `TauCeti.mfderiv_timeDependentFlowOf_eq_comp_of_forall_eq_zero`: the composition law
+  `dφ_{s,u}(p) = dφ_{t,u}(p) ∘ dφ_{s,t}(p)` at a common rest point.
 * `TauCeti.hasDerivAt_mfderiv_timeDependentFlowOf_of_forall_eq_zero`: the variational equation
   `A'(t) = L_t ∘ A(t)` at a common rest point.
 * `TauCeti.mfderiv_timeDependentFlowOf_eq_id_of_forall_eq_zero`: a field with zero first jet at a
@@ -110,6 +112,25 @@ theorem hasDerivAt_mfderiv_timeDependentFlowOf_self_of_forall_eq_zero
     (mem_timeDependentFlowDomain_of_forall_eq_zero hp t u)).mfderiv_eq_fderiv_extChartAt_conj
     (timeDependentFlowOf_eq_self_of_forall_eq_zero hX₁ hp t u)
 
+/-- **The composition law of the linearized flow at a common rest point.** For a jointly `C¹`
+time-dependent vector field `X` vanishing at `p` at all times, the differentials at `p` of the
+flow maps, operators on the single tangent space `T_p M`, satisfy
+`dφ_{s,u}(p) = dφ_{t,u}(p) ∘ dφ_{s,t}(p)`. -/
+theorem mfderiv_timeDependentFlowOf_eq_comp_of_forall_eq_zero
+    (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
+      (fun q : ℝ × M ↦ (⟨q.2, X q.1 q.2⟩ : TangentBundle I M)))
+    (hp : ∀ u, X u p = 0) (s t u : ℝ) :
+    mfderiv I I (timeDependentFlowOf X s u) p =
+      (mfderiv I I (timeDependentFlowOf X t u) p : E →L[ℝ] E).comp
+        (mfderiv I I (timeDependentFlowOf X s t) p) := by
+  -- Both flow maps fix `p`, so the chain rule for the composition law is read at `p`.
+  have hfix := timeDependentFlowOf_eq_self_of_forall_eq_zero hX hp s t
+  have hu := mfderiv_timeDependentFlowOf_trans_of_mem hX
+    (mem_timeDependentFlowDomain_of_forall_eq_zero hp s t)
+    (hfix ▸ mem_timeDependentFlowDomain_of_forall_eq_zero hp t u)
+  rw [hfix] at hu
+  exact hu
+
 /-- **The variational equation at a common rest point.** For a jointly `C²` time-dependent vector
 field `X` vanishing at `p` at all times, the linearized flow `A(u) = dφ_{s,u}(p)`, an operator on
 the tangent space `T_p M`, satisfies `A'(t) = L_t A(t)`, where `L_t` is the derivative of the
@@ -132,15 +153,8 @@ theorem hasDerivAt_mfderiv_timeDependentFlowOf_of_forall_eq_zero
   have h := hBd.clm_comp (hasDerivAt_const t A)
   rw [ContinuousLinearMap.comp_zero, add_zero] at h
   subst hA hB
-  refine h.congr_of_eventuallyEq (Eventually.of_forall fun u ↦ ?_)
-  -- Both flow maps fix `p`, so the chain rule for the composition law is read at `p`.
-  have hX₁ := hX.of_le one_le_two
-  have hfix := timeDependentFlowOf_eq_self_of_forall_eq_zero hX₁ hp s t
-  have hu := mfderiv_timeDependentFlowOf_trans_of_mem hX₁
-    (mem_timeDependentFlowDomain_of_forall_eq_zero hp s t)
-    (hfix ▸ mem_timeDependentFlowDomain_of_forall_eq_zero hp t u)
-  rw [hfix] at hu
-  exact hu
+  exact h.congr_of_eventuallyEq (Eventually.of_forall fun u ↦
+    mfderiv_timeDependentFlowOf_eq_comp_of_forall_eq_zero (hX.of_le one_le_two) hp s t u)
 
 /-- **A field with zero first jet at a common rest point has flow maps fixing it to first order.**
 Let `X` be a jointly `C²` time-dependent vector field vanishing at `p` at all times, whose

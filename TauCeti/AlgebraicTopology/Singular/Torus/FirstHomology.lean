@@ -45,6 +45,8 @@ boundaries of solid tori `D² × S¹`.
 * `TauCeti.free_torusFirstHomology`: `H₁(Tⁱ; ℤ)` is a free `ℤ`-module.
 * `TauCeti.loopClass_eq_loopClass_torusLoop_of_lift`: a loop at `0` lifting to a path in `ι → ℝ`
   from `0` to `fun i ↦ n i * p i` is homologous to the straight loop of `n`.
+* `TauCeti.loopClass_eq_loopClass_torusLoop_of_lift_of_sub_eq`: the same for a loop at any base
+  point, lifting to a path `L` with `L 1 - L 0 = fun i ↦ n i * p i`.
 * `TauCeti.loopClass_trans_symm_eq_loopClass_torusLoop`: the image of the segment from `0` to `u`
   followed by the image of the segment from `0` to `t` run backwards is homologous to the straight
   loop of `k` when `u - t = fun i ↦ k i * p i`.
@@ -139,6 +141,46 @@ theorem loopClass_eq_loopClass_torusLoop_of_lift (R : Type) [Ring R] {n : ι →
     simp [π, S, Path.segment_apply, AffineMap.lineMap_apply_module, zsmul_eq_mul]
   rw [e₁, e₂]
   exact pathChain_sub_mem_boundaries₁_of_homotopy R hhom.some
+
+variable {p} in
+/-- **A loop of the torus is homologous to the straight loop with the same displacement.** A loop
+of the torus `∀ i, AddCircle (p i)`, at any base point, that lifts to a path `L` in `ι → ℝ` with
+`L 1 - L 0 = fun i ↦ n i * p i` is homologous to the straight loop `TauCeti.torusLoop p n`. This is
+`TauCeti.loopClass_eq_loopClass_torusLoop_of_lift` for loops not based at `0`. -/
+theorem loopClass_eq_loopClass_torusLoop_of_lift_of_sub_eq (R : Type) [Ring R] {n : ι → ℤ}
+    {x : ∀ i, AddCircle (p i)} {γ : Path x x} (L : C(unitInterval, ι → ℝ))
+    (hL : ∀ s, γ s = fun i ↦ (L s i : AddCircle (p i)))
+    (hn : L 1 - L 0 = fun i ↦ n i * p i) :
+    loopClass R (X := TopCat.of (∀ i, AddCircle (p i))) γ = loopClass R (torusLoop p n) := by
+  -- Conjugate `γ` by the image `q` of the segment from `0` to `L 0`, a path from `0` to `x`.
+  have hx : x = fun i ↦ (L 0 i : AddCircle (p i)) := by rw [← hL 0, γ.source]
+  let q : Path (0 : ∀ i, AddCircle (p i)) x :=
+    { toFun s i := ((s * L 0 i : ℝ) : AddCircle (p i))
+      continuous_toFun := by fun_prop
+      source' := by ext i; simp
+      target' := by rw [hx]; ext i; simp }
+  -- Conjugation does not change the homology class.
+  rw [← loopClass_trans_trans_symm (X := TopCat.of (∀ i, AddCircle (p i))) q γ]
+  -- The conjugated loop is based at `0` and lifts to the path from `0` to `L 0`, on along `L`,
+  -- and back by `L 0`, ending at `L 1 - L 0`.
+  let Lp : Path (L 0) (L 1) := ⟨L, rfl, rfl⟩
+  refine loopClass_eq_loopClass_torusLoop_of_lift R
+    (((Path.segment 0 (L 0)).trans (Lp.trans (Path.segment (L 1) (L 1 - L 0)))).cast rfl
+      hn.symm) fun s ↦ ?_
+  ext i
+  simp only [Path.cast_coe, Path.trans_apply, Path.symm_apply, Function.comp_apply]
+  split_ifs
+  · simp [q, Path.segment_apply, AffineMap.lineMap_apply_module]
+  · exact congrFun (hL _) i
+  · -- the two points differ by `L 1 - L 0 = p n`
+    simp only [q, Path.coe_mk_mk, Path.segment_apply, AffineMap.lineMap_apply_module,
+      unitInterval.coe_symm_eq, Pi.add_apply, Pi.smul_apply, Pi.sub_apply, smul_eq_mul]
+    rw [← sub_eq_zero, ← AddCircle.coe_sub, AddCircle.coe_eq_zero_iff]
+    refine ⟨-n i, ?_⟩
+    have hni := congrFun hn i
+    rw [Pi.sub_apply] at hni
+    rw [zsmul_eq_mul, Int.cast_neg]
+    linear_combination hni
 
 variable {p} in
 /-- **A loop made of two straight segments.** The loop of the torus `∀ i, AddCircle (p i)` that runs

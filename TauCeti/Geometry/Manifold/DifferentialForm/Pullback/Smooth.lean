@@ -448,6 +448,16 @@ theorem mpullback_snd_apply (φ : SmoothForm I' M' F k) (p : M × M')
   -- `ContinuousLinearMap.snd` is the projection of the product.
   rfl
 
+/-- The coordinate one-form `ds` of `ℝ × M'`, pulled back from the real line along the first
+projection, reads the `ℝ`-component of a tangent vector. -/
+theorem mpullback_fst_realLineCoordForm_apply (p : ℝ × M')
+    (v : TangentSpace (𝓘(ℝ).prod I') p) :
+    (mpullback Prod.fst contMDiff_fst realLineCoordForm :
+      SmoothForm (𝓘(ℝ).prod I') (ℝ × M') ℝ 1).val p ![v] =
+      NormedSpace.fromTangentSpace p.1 (Manifold.tangentSpaceProdEquiv p v).1 := by
+  rw [mpullback_fst_apply, realLineCoordForm_apply]
+  simp [NormedSpace.fromTangentSpace_apply]
+
 /-- The pullback of a two-form along the first projection of a product, evaluated on two tangent
 vectors, reads their first components. -/
 theorem eval₂_mpullback_fst (φ : SmoothForm I M F 2) (p : M × M')

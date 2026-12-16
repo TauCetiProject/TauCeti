@@ -94,7 +94,9 @@ products of the frame with its image under `γ`.
   `TauCeti.apply_inl_row_of_mem_floorFixingSubgroup`,
   `TauCeti.apply_eStar_of_mem_floorFixingSubgroup`: the rows at `e_a` and `e*_a` of an element of
   `H_l` are those of `1` for `a < l`; `TauCeti.apply_row_of_mem_floorFixingSubgroup`: for
-  `l ≤ ϱ`, so are all its rows of floor below `l`.
+  `l ≤ ϱ`, so are all its rows of floor below `l`;
+  `TauCeti.apply_eq_zero_of_mem_floorFixingSubgroup_of_not_le`: the `(i, j)` entry vanishes when
+  `splitFloor i < l ≤ splitFloor j`.
 * `TauCeti.mul_apply_z_eStar_eq_zero_of_mem_frameFixingSubgroup`,
   `TauCeti.apply_z_eStar_eq_zero_of_mem_frameFixingSubgroup`: for `T = diag(1_κ, -N)`, the entry
   at `(z, e*_b)` of a frame-fixing isometry is killed by `N`, and is `0` when `N` is not a zero
@@ -1029,6 +1031,21 @@ theorem apply_row_of_mem_floorFixingSubgroup {l : ℕ} (hl : l ≤ ϱ)
   · simp only [besselFloor_x] at hk; omega
   · simp only [besselFloor_z] at hk; omega
   · exact apply_eStar_of_mem_floorFixingSubgroup hs (by simpa using hk) j
+
+/-- For an element of `H_l`, the `(i, j)` entry vanishes whenever `¬ l ≤ splitFloor i` and
+`l ≤ splitFloor j`. -/
+theorem apply_eq_zero_of_mem_floorFixingSubgroup_of_not_le {l : ℕ}
+    {s : unitaryGroupOf (splitGram ϱ T)} (hs : s ∈ floorFixingSubgroup ϱ T l)
+    {i j : BesselIndex ϱ κ} (hi : ¬ l ≤ splitFloor i) (hj : l ≤ splitFloor j) :
+    ((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) i j = 0 := by
+  have hl : l ≤ ϱ := hj.trans <| by
+    rcases j with a | _ | a
+    · exact a.isLt.le
+    · exact le_rfl
+    · exact a.isLt.le
+  have hbf : besselFloor i < l := (splitFloor_lt_iff_besselFloor_lt hl i).1 (not_le.1 hi)
+  have hne : i ≠ j := fun h ↦ hi (h ▸ hj)
+  rw [apply_row_of_mem_floorFixingSubgroup hl hs hbf j, Matrix.one_apply_ne hne]
 
 end Entries
 

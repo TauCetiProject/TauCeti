@@ -172,12 +172,12 @@ theorem isDefinedOver_iff_of_isInformationSet [DecidableEq ι] {s : Set ι} [Fin
     fun h ↦ ?_⟩
   · rw [TauCeti.IsInformationSet.equiv_symm_apply hs _ ⟨i, hi⟩]
     by_cases h : (⟨i, hi⟩ : s) = j <;> simp [h, F.one_mem]
-  · -- The vectors `w_j` are the image of the standard basis under `hs.equiv.symm`.
-    let b := (Pi.basisFun K s).map hs.equiv.symm
-    refine ⟨range fun j ↦ (b j : ι → K), ?_, ?_⟩
+  · -- The vectors `w_j` form the basis `hs.basis` of `W` dual to the information set `s`.
+    refine ⟨range fun j ↦ (hs.basis j : ι → K), ?_, ?_⟩
     · rintro _ ⟨j, rfl⟩ i -
-      simpa [b] using h j i
-    · rw [range_comp' Subtype.val b, ← W.coe_subtype, span_image, b.span_eq, map_subtype_top]
+      simpa [hs.basis_apply] using h j i
+    · rw [range_comp' Subtype.val hs.basis, ← W.coe_subtype, span_image, hs.basis.span_eq,
+        map_subtype_top]
 
 /-- **Descent through an intersection of subfields.** A finite-dimensional subspace of `ι → K` is
 defined over the intersection of a family of subfields exactly when it is defined over each of
