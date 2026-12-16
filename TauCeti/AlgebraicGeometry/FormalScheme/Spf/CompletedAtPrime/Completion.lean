@@ -46,8 +46,9 @@ completion is `k⟦t⟧`.
 
 ## Main results
 
-* `TauCeti.FormalScheme.Spf.stalkToCompletedAtPrime_localizationToStalk`: the composite
-  `A_𝔭 → 𝒪_{Spf A, p} → Â_𝔭` is the canonical map into the completion.
+* `TauCeti.FormalScheme.Spf.stalkToCompletedAtPrime_comp_localizationToStalk`: the composite
+  `A_𝔭 → 𝒪_{Spf A, p} → Â_𝔭` is the canonical map into the completion; its pointwise form is
+  `TauCeti.FormalScheme.Spf.stalkToCompletedAtPrime_localizationToStalk`.
 * `TauCeti.FormalScheme.Spf.quotientMap_localizationToStalk_bijective`: `A_𝔭 → 𝒪_{Spf A, p}` is
   bijective modulo every ideal of `A_𝔭` containing a power of `I`.
 * `TauCeti.FormalScheme.Spf.quotientMap_stalkToCompletedAtPrime_bijective`: `𝒪_{Spf A, p} → Â_𝔭`
@@ -60,8 +61,6 @@ completion is `k⟦t⟧`.
 
 * A. Grothendieck and J. Dieudonné, *Éléments de géométrie algébrique I*, Ch. 0, 7.6.15–7.6.18,
   and Ch. I, 10.1.5–10.1.6.
-* [Stacks Project, Tag 07NV](https://stacks.math.columbia.edu/tag/07NV), for the completion of a
-  noetherian local ring along an ideal.
 -/
 
 public section
@@ -86,9 +85,11 @@ theorem stalkToCompletedAtPrime_comp_localizationToStalk :
   refine IsLocalization.ringHom_ext (p : PrimeSpectrum A).asIdeal.primeCompl
     (RingHom.ext fun a ↦ ?_)
   let f : BasicNeighbourhood p := ⟨1, (p : PrimeSpectrum A).asIdeal.primeCompl.one_mem⟩
+  -- even `simp only [stalkToCompletedAtPrime_germ]` does not fire on this goal, while `rw` does,
+  -- so the steps up to the germ lemma stay a `rw`
   rw [RingHom.comp_apply, RingHom.comp_apply, localizationToStalk_algebraMap p f a,
-    stalkToCompletedAtPrime_germ, AlgHom.commutes, RingHom.comp_apply,
-    ← IsScalarTower.algebraMap_apply]
+    stalkToCompletedAtPrime_germ]
+  simp [← IsScalarTower.algebraMap_apply]
 
 /-- The map `𝒪_{Spf A, p} → Â_𝔭` sends the image of `x ∈ A_𝔭` in the stalk to the image of `x` in
 the completion `Â_𝔭`. -/
@@ -145,19 +146,8 @@ theorem quotientMap_stalkToCompletedAtPrime_bijective {𝔟 : Ideal ((Spf A).pre
   have h𝔞 : J ^ n ≤ 𝔟.comap φ := by
     rw [← Ideal.map_le_iff_le_comap, Ideal.map_pow]
     exact h
-  have hsurj := (quotientMap_localizationToStalk_bijective p (le_refl (J ^ n))).2
-  have h𝔟 : (𝔟.comap φ).map φ = 𝔟 := by
-    refine le_antisymm Ideal.map_comap_le fun s hs ↦ ?_
-    -- modulo `Jⁿ 𝒪_{Spf A, p}`, the element `s` is the image of some `x ∈ A_𝔭`
-    obtain ⟨y, hy⟩ := hsurj (Ideal.Quotient.mk _ s)
-    obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective y
-    rw [Ideal.quotientMap_mk, Ideal.Quotient.eq] at hy
-    have hJ : (J ^ n).map φ ≤ (𝔟.comap φ).map φ := Ideal.map_mono h𝔞
-    have hx : x ∈ 𝔟.comap φ := by
-      rw [Ideal.mem_comap, ← sub_add_cancel (φ x) s]
-      exact add_mem (by rw [Ideal.map_pow] at hy; exact h hy) hs
-    rw [← sub_sub_cancel (φ x) s]
-    exact sub_mem (Ideal.mem_map_of_mem φ hx) (hJ hy)
+  have h𝔟 : (𝔟.comap φ).map φ = 𝔟 := Ideal.map_comap_of_quotientMap_surjective
+    (quotientMap_localizationToStalk_bijective p (le_refl (J ^ n))).2 (by rwa [Ideal.map_pow])
   rw [← h𝔟]
   exact (bijective_quotientMap_localizationToStalk_and_stalkToCompletedAtPrime p h𝔞).2
 
