@@ -15,9 +15,10 @@ import TauCeti.Data.ENat.Lattice
 # Branch complexes
 
 A **branch complex** `TauCeti.BranchComplex` is a contravariant functor from the category of finite
-sets and injections (`Fin m ↪ Fin n`) to types: it assigns to each `n : ℕ` a type of `n`-tuples
-of branches and to each injection `Fin m ↪ Fin n` the map forgetting the remaining branches. In
-particular, `Equiv.Perm (Fin n)` acts on `n`-cells, with stabilizer `BranchComplex.stabilizer c`.
+sets and injections (`Fin m ↪ Fin n`) to types. In the geometric example, the rank-`n` cells
+index connected components of the space of ordered `n`-tuples of branches. An injection induces
+restriction by forgetting branches. In particular, `Equiv.Perm (Fin n)` acts on rank-`n`
+cells, with stabilizer `BranchComplex.stabilizer c`.
 
 A branch complex is an **augmented symmetric Δ-complex** in the sense of Chan, Galatius, and Payne
 (§3.2). Their indexing category includes `[-1] = ∅`. Their `p`-simplices are `B.cell (p + 1)`
@@ -69,7 +70,7 @@ abbrev BranchComplex.{u} := BranchComplex.FinInjᵒᵖ ⥤ Type u
 
 namespace BranchComplex
 
-/-- The type of `n`-tuples of branches. -/
+/-- The type of rank-`n` cells of a branch complex. -/
 abbrev cell (B : BranchComplex.{u}) (n : ℕ) : Type u := B.obj (op ⟨n⟩)
 
 /-- Restriction along an injection `Fin m ↪ Fin n`. -/
@@ -175,6 +176,17 @@ def comp {B₁ : BranchComplex.{u}} {B₂ : BranchComplex.{v}} {B₃ : BranchCom
 @[simp] theorem comp_toFun {B₁ : BranchComplex.{u}} {B₂ : BranchComplex.{v}}
     {B₃ : BranchComplex.{w}} (ψ : Hom B₂ B₃) (φ : Hom B₁ B₂) {n : ℕ} (c : B₁.cell n) :
     (ψ.comp φ).toFun c = ψ.toFun (φ.toFun c) := by rfl
+
+/-- The identity natural transformation gives the identity branch complex morphism. -/
+@[simp] theorem ofNatTrans_id (B : BranchComplex.{u}) : ofNatTrans (𝟙 B) = id B := by
+  ext
+  rfl
+
+/-- The composite natural transformation gives the composite branch complex morphism. -/
+@[simp] theorem ofNatTrans_comp {B₁ B₂ B₃ : BranchComplex.{u}} (φ : B₁ ⟶ B₂) (ψ : B₂ ⟶ B₃) :
+    ofNatTrans (φ ≫ ψ) = (ofNatTrans ψ).comp (ofNatTrans φ) := by
+  ext
+  rfl
 
 /-- Left identity for branch complex morphisms. -/
 @[simp] theorem id_comp {B₁ : BranchComplex.{u}} {B₂ : BranchComplex.{v}} (φ : Hom B₁ B₂) :

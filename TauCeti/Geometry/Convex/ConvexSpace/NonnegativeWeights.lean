@@ -9,7 +9,6 @@ public import Mathlib.Topology.Instances.NNReal.Lemmas
 public import TauCeti.Geometry.Convex.ConvexSpace.Topology
 import Mathlib.Geometry.Convex.ConvexSpace.CompactSpaceStdSimplex
 import Mathlib.Topology.Maps.Proper.Basic
-import Mathlib.Topology.Maps.Proper.CompactlyGenerated
 import TauCeti.Logic.Function.Extend
 
 /-!
@@ -106,9 +105,11 @@ theorem isQuotientMap_smul_weights {ι : Type*} [Finite ι] [Nonempty ι] :
     funext ⟨w, r⟩
     apply NNReal.eq
     simp [g, ← Finset.mul_sum, Real.coe_toNNReal _ (w.nonneg _), w.total_of_fintype]
+  have hproper : IsProperMap ((fun v : ι → NNReal ↦ ∑ i, v i) ∘ g) := by
+    rw [hcomp]
+    exact isProperMap_snd_of_compactSpace
   have hg_proper : IsProperMap g := isProperMap_of_comp_of_t2 hg_cont
-    (continuous_finsetSum _ fun i _ ↦ continuous_apply i)
-    (hcomp.symm ▸ isProperMap_snd_of_compactSpace)
+    (continuous_finsetSum _ fun i _ ↦ continuous_apply i) hproper
   exact hg_proper.isClosedMap.isQuotientMap hg_cont hg_surj
 
 end Convexity.StdSimplex

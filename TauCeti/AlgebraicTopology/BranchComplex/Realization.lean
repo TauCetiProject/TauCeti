@@ -222,7 +222,7 @@ instance compactSpace_of_finite_pos [Finite (Σ n, B.cell (n + 1))] :
     (continuous_sigma fun ⟨n, c⟩ ↦ Coend.continuous_ι B simplexFunctor (n + 1) c)
 
 /-- A dual complex with finitely many cells is compact. -/
-instance compactSpace [Finite (Σ n, B.cell n)] : CompactSpace (DualComplex B) :=
+instance compactSpace_of_finite [Finite (Σ n, B.cell n)] : CompactSpace (DualComplex B) :=
   haveI : Finite (Σ n, B.cell (n + 1)) :=
     Finite.of_injective (fun x : Σ n, B.cell (n + 1) ↦ (⟨x.1 + 1, x.2⟩ : Σ n, B.cell n))
       fun ⟨n₁, c₁⟩ ⟨n₂, c₂⟩ h ↦ by cases h; rfl

@@ -12,9 +12,10 @@ public import Mathlib.Topology.Algebra.MulAction
 public import Mathlib.Topology.CompactOpen
 public import TauCeti.AlgebraicTopology.BranchComplex.Basic
 import Mathlib.CategoryTheory.Functor.Currying
-import Mathlib.Data.Finset.Sort
+import Mathlib.SetTheory.Cardinal.NatCard
 import Mathlib.Topology.Constructions
 import TauCeti.Logic.Function.Extend
+import TauCeti.Topology.Homeomorph.Sigma
 
 /-!
 # Coends and weighted realizations of branch complexes
@@ -174,6 +175,27 @@ theorem mapCoeff_ι (B : BranchComplex.{u}) {W₁ : FinInj ⥤ Type v} {W₂ : F
     (n : ℕ) (c : B.cell n) (x : W₁.obj ⟨n⟩) :
     mapCoeff B η hη (ι B W₁ n c x) = ι B W₂ n c (η n x) := by
   rfl
+
+/-- The identity family of coefficient maps induces the identity on the coend. -/
+@[simp] theorem mapCoeff_id (B : BranchComplex.{u}) (W : FinInj ⥤ Type v) :
+    mapCoeff B (W₁ := W) (W₂ := W) (fun _ ↦ id) (fun _ _ _ _ ↦ rfl) = id :=
+  hom_ext B W fun _ _ _ ↦ by simp
+
+/-- Successive coefficient changes on a coend compose pointwise. -/
+@[simp] theorem mapCoeff_comp (B : BranchComplex.{u})
+    {W₁ : FinInj ⥤ Type v} {W₂ : FinInj ⥤ Type w} {W₃ : FinInj ⥤ Type w'}
+    (η : ∀ n, W₁.obj ⟨n⟩ → W₂.obj ⟨n⟩)
+    (hη : ∀ ⦃m n : ℕ⦄ (f : Fin m ↪ Fin n) (x : W₁.obj ⟨m⟩),
+      η n (W₁.map (X := ⟨m⟩) (Y := ⟨n⟩) f x) = W₂.map (X := ⟨m⟩) (Y := ⟨n⟩) f (η m x))
+    (θ : ∀ n, W₂.obj ⟨n⟩ → W₃.obj ⟨n⟩)
+    (hθ : ∀ ⦃m n : ℕ⦄ (f : Fin m ↪ Fin n) (x : W₂.obj ⟨m⟩),
+      θ n (W₂.map (X := ⟨m⟩) (Y := ⟨n⟩) f x) = W₃.map (X := ⟨m⟩) (Y := ⟨n⟩) f (θ m x))
+    (p : Coend B W₁) :
+    mapCoeff B θ hθ (mapCoeff B η hη p) =
+      mapCoeff B (fun n ↦ θ n ∘ η n)
+        (fun _ _ f x ↦ (congrArg (θ _) (hη f x)).trans (hθ f _)) p := by
+  obtain ⟨n, c, x, rfl⟩ := ι_jointly_surjective B W₁ p
+  simp
 
 /-- `Coend.map` commutes with `Coend.mapCoeff`. -/
 theorem map_mapCoeff {B₁ : BranchComplex.{u₁}} {B₂ : BranchComplex.{u₂}} (φ : Hom B₁ B₂)
@@ -343,60 +365,29 @@ private def supportSetoid :
       · rw [Equiv.trans_toEmbedding, B.restrict_comp, hc₂, hc₁]
       · ext i; simp [← hw₁, ← hw₂]⟩
 
-private noncomputable def supportFinset {n : ℕ} (w : Fin n → M) : Finset (Fin n) := by
-  classical
-  exact Finset.univ.filter (fun i ↦ w i ≠ 0)
-
-private theorem mem_supportFinset {n : ℕ} (w : Fin n → M) (i : Fin n) :
-    i ∈ supportFinset M w ↔ w i ≠ 0 := by
-  classical
-  simp [supportFinset]
-
-private noncomputable def supportEmb {n : ℕ} (w : Fin n → M) :
-    Fin (supportFinset M w).card ↪ Fin n :=
-  ((supportFinset M w).orderEmbOfFin rfl).toEmbedding
-
-private noncomputable def supportEquiv {n : ℕ} (w : Fin n → M) :
-    Fin (supportFinset M w).card ≃ supportFinset M w :=
-  ((supportFinset M w).orderIsoOfFin rfl).toEquiv
-
-private theorem supportEmb_apply_supportEquiv_symm {n : ℕ} (w : Fin n → M)
-    (x : supportFinset M w) :
-    supportEmb M w ((supportEquiv M w).symm x) = x.val := by
-  -- The order embedding is the order isomorphism followed by subtype inclusion.
-  change ((supportFinset M w).orderIsoOfFin rfl
-    ((supportFinset M w).orderIsoOfFin rfl |>.symm x)).val = _
-  simp
-
 private noncomputable def supportReduce (x : Σ (n : ℕ) (_ : B.cell n), (Fin n → M)) :
     Quot (supportSetoid B M) :=
-  Quot.mk _ ⟨(supportFinset M x.2.2).card, B.restrict (supportEmb M x.2.2) x.2.1,
-    ⟨x.2.2 ∘ supportEmb M x.2.2, fun i ↦
-      (mem_supportFinset M x.2.2 _).mp ((supportFinset M x.2.2).orderEmbOfFin_mem rfl i)⟩⟩
+  let e := (Finite.equivFin (Function.support x.2.2)).symm
+  Quot.mk _ ⟨_, B.restrict e.asEmbedding x.2.1, ⟨x.2.2 ∘ e.asEmbedding, fun i ↦ (e i).property⟩⟩
 
 private theorem supportReduce_rel {m n : ℕ} (f : Fin m ↪ Fin n) (c : B.cell n) (w : Fin m → M) :
     supportReduce B M ⟨m, B.restrict f c, w⟩ = supportReduce B M ⟨n, c, Function.extend f w 0⟩ := by
-  have hS₂ : (↑(supportFinset M (Function.extend f w 0)) : Set (Fin n)) =
-      f '' ↑(supportFinset M w) := by
-    simpa only [supportFinset, Finset.coe_filter_univ, Function.support] using
-      (Function.support_extend_zero (g := w) f.injective)
-  let φ : supportFinset M w ≃ supportFinset M (Function.extend f w 0) :=
-    (Equiv.Set.image f (↑(supportFinset M w)) f.injective).trans (Set.equivOfEq hS₂.symm)
-  let σ : Fin (supportFinset M w).card ≃ Fin (supportFinset M (Function.extend f w 0)).card :=
-    ((supportEquiv M w).trans φ).trans (supportEquiv M (Function.extend f w 0)).symm
-  have hσ : σ.toEmbedding.trans (supportEmb M (Function.extend f w 0)) =
-      (supportEmb M w).trans f := by
+  let e := (Finite.equivFin (Function.support w)).symm
+  let e' := (Finite.equivFin (Function.support (Function.extend f w 0))).symm
+  let φ := (Equiv.Set.image f (Function.support w) f.injective).trans
+    (Set.equivOfEq (Function.support_extend_zero (g := w) f.injective).symm)
+  let σ := (e.trans φ).trans e'.symm
+  have hσ : σ.toEmbedding.trans e'.asEmbedding = e.asEmbedding.trans f := by
     refine DFunLike.ext _ _ fun k ↦ ?_
-    have hφ : ∀ x : supportFinset M w, (φ x).val = f x.val := fun _ ↦ rfl
-    exact (supportEmb_apply_supportEquiv_symm M _ (φ (supportEquiv M w k))).trans
-      ((hφ _).trans (congrArg f (Finset.coe_orderIsoOfFin_apply _ _ k)))
+    simp only [Function.Embedding.trans_apply, Equiv.asEmbedding_apply, Equiv.toEmbedding_apply,
+      σ, Equiv.trans_apply, Equiv.apply_symm_apply, φ, Set.equivOfEq_apply, Equiv.Set.image_apply]
   refine Quot.sound ⟨σ, ?_, ?_⟩
   · dsimp only [supportReduce]
     rw [← B.restrict_comp, hσ, B.restrict_comp]
   · ext k
-    have hk : supportEmb M (Function.extend f w 0) (σ k) = f (supportEmb M w k) :=
+    have hk : e'.asEmbedding (σ k) = f (e.asEmbedding k) :=
       congrFun (congrArg DFunLike.coe hσ) k
-    simp [Function.comp_apply, hk, f.injective.extend_apply]
+    exact (congrArg (Function.extend f w 0) hk).trans (f.injective.extend_apply w 0 _)
 
 private noncomputable def toSupportQuot : WeightedQuot B M → Quot (supportSetoid B M) :=
   Coend.lift B (weightFunctor M) (fun n c w ↦ supportReduce B M ⟨n, c, w⟩)
@@ -410,24 +401,22 @@ private theorem toSupportQuot_ι (n : ℕ) (c : B.cell n) (w : Fin n → M) :
 theorem exists_ne_zero_rep (p : WeightedQuot B M) :
     ∃ n c w, (∀ i, w i ≠ 0) ∧ ι B M n c w = p := by
   obtain ⟨n, c, w, rfl⟩ := ι_jointly_surjective B M p
-  let S := supportFinset M w; let e := supportEmb M w
-  refine ⟨S.card, B.restrict e c, w ∘ e,
-    fun i ↦ (mem_supportFinset M w _).mp (S.orderEmbOfFin_mem rfl i), ?_⟩
+  let e := (Finite.equivFin (Function.support w)).symm
+  refine ⟨_, B.restrict e.asEmbedding c, w ∘ e.asEmbedding, fun i ↦ (e i).property, ?_⟩
   rw [ι_map]
   congr 1
   refine Function.extend_comp_eq_of_forall_notMem_range fun j hj ↦ ?_
-  have hr : Set.range e = (S : Set (Fin n)) := S.range_orderEmbOfFin rfl
-  rw [hr] at hj
-  exact not_not.mp (fun h ↦ hj ((mem_supportFinset M w j).mpr h))
+  rw [Equiv.asEmbedding_range] at hj
+  exact not_not.mp hj
 
 private theorem toSupportQuot_ι_of_ne_zero {n : ℕ} (c : B.cell n) {w : Fin n → M}
     (hw : ∀ i, w i ≠ 0) : toSupportQuot B M (ι B M n c w) = Quot.mk _ ⟨n, c, ⟨w, hw⟩⟩ := by
   rw [toSupportQuot_ι]
-  have hS : supportFinset M w = Finset.univ := by ext i; simp [mem_supportFinset, hw i]
-  let φ : Fin (supportFinset M w).card ≃ Fin n := Equiv.ofBijective (supportEmb M w)
-    ((Fintype.bijective_iff_injective_and_card (supportEmb M w)).mpr
-      ⟨(supportEmb M w).injective, by simp [hS]⟩)
-  have hφ : φ.toEmbedding = supportEmb M w := rfl
+  let e := (Finite.equivFin (Function.support w)).symm
+  have hsurj : Function.Surjective e.asEmbedding := Set.range_eq_univ.mp (by
+    rw [Equiv.asEmbedding_range, Set.ofPred_mem_eq, Function.support_eq_univ hw])
+  let φ := Equiv.ofBijective e.asEmbedding ⟨e.asEmbedding.injective, hsurj⟩
+  have hφ : φ.toEmbedding = e.asEmbedding := rfl
   exact Quot.sound ⟨φ, by rw [hφ], rfl⟩
 
 /-- **Normal form theorem for `WeightedQuot`.** Two strictly nonzero representatives define the
@@ -503,6 +492,21 @@ theorem mapCoeff_ι (B : BranchComplex.{u}) {M₁ : Type v} {M₂ : Type w} [Zer
     (ψ : M₁ → M₂) (h0 : ψ 0 = 0) (n : ℕ) (c : B.cell n) (w : Fin n → M₁) :
     mapCoeff B ψ h0 (ι B M₁ n c w) = ι B M₂ n c (ψ ∘ w) := by
   rfl
+
+/-- The identity coefficient map induces the identity on the weighted quotient. -/
+@[simp] theorem mapCoeff_id (B : BranchComplex.{u}) (M : Type v) [Zero M] :
+    mapCoeff B (id : M → M) rfl = id :=
+  Coend.mapCoeff_id B (weightFunctor M)
+
+/-- Successive coefficient changes on a weighted quotient compose on the coefficient type. -/
+@[simp] theorem mapCoeff_comp (B : BranchComplex.{u})
+    {M₁ : Type v} {M₂ : Type w} {M₃ : Type w'} [Zero M₁] [Zero M₂] [Zero M₃]
+    (ψ : M₁ → M₂) (φ : M₂ → M₃) (hψ : ψ 0 = 0) (hφ : φ 0 = 0)
+    (p : WeightedQuot B M₁) :
+    mapCoeff B φ hφ (mapCoeff B ψ hψ p) =
+      mapCoeff B (φ ∘ ψ) ((congrArg φ hψ).trans hφ) p :=
+  Coend.mapCoeff_comp B (W₁ := weightFunctor M₁) (W₂ := weightFunctor M₂)
+    (W₃ := weightFunctor M₃) (fun _ w ↦ ψ ∘ w) _ (fun _ w ↦ φ ∘ w) _ p
 
 /-- `WeightedQuot.mapCoeff` sends each vertex to the corresponding vertex. -/
 @[simp]
@@ -597,23 +601,13 @@ instance [TopologicalSpace R] [LocallyCompactSpace R] [TopologicalSpace M]
     [SMulZeroClass R M] [ContinuousSMul R M] : ContinuousSMul R (WeightedQuot B M) where
   continuous_smul := by
     refine (Coend.isQuotientMap_sigma B (weightFunctor M)).continuous_lift_prod_right ?_
-    let e₁ : (Σ (n : ℕ) (_ : B.cell n), (Fin n → M)) × R ≃ₜ
-        Σ (n : ℕ), (Σ (_ : B.cell n), (Fin n → M)) × R := Homeomorph.sigmaProdDistrib
-    let F : (Σ (n : ℕ) (_ : B.cell n), (Fin n → M)) × R → WeightedQuot B M :=
-      fun q ↦ ι B M q.1.1 q.1.2.1 (fun i ↦ q.2 • q.1.2.2 i)
-    have hF : Continuous (F ∘ e₁.symm) := by
-      rw [continuous_sigma_iff]
-      intro n
-      let e₂ : (Σ (_ : B.cell n), (Fin n → M)) × R ≃ₜ
-          Σ (_ : B.cell n), (Fin n → M) × R := Homeomorph.sigmaProdDistrib
-      have hFn : Continuous ((fun x : (Σ _ : B.cell n, (Fin n → M)) × R ↦
-          ι B M n x.1.1 (fun i ↦ x.2 • x.1.2 i)) ∘ e₂.symm) := by
-        rw [continuous_sigma_iff]
-        intro c
-        exact (Coend.continuous_ι B (weightFunctor M) n c).comp
-          (continuous_pi fun i ↦ continuous_snd.smul ((continuous_apply i).comp continuous_fst))
-      exact hFn.comp e₂.continuous
-    exact (hF.comp e₁.continuous).comp continuous_swap
+    -- Evaluate the quotient map and the scalar action on the chosen representative.
+    simp only [smul_ι]
+    refine continuous_prod_sigma fun n ↦ continuous_prod_sigma fun c ↦ ?_
+    -- On this chart only the scalar and the weights vary.
+    change Continuous (fun q : R × (Fin n → M) ↦ ι B M n c (fun i ↦ q.1 • q.2 i))
+    exact (Coend.continuous_ι B (weightFunctor M) n c).comp
+      (continuous_pi fun i ↦ continuous_fst.smul ((continuous_apply i).comp continuous_snd))
 
 end SMul
 
