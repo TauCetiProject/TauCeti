@@ -37,9 +37,10 @@ In `L²` no derivative is lost, and neither `T` nor the data need be small: if t
 levels `n` exist on `[0, T]`, are bounded in `Hˢ` uniformly in `n` and have data converging in
 `L²`, they converge in `C([0, T]; L²)`
 (`TauCeti.exists_tendstoUniformlyOn_inclusionLp_of_isTruncatedNavierStokesSolution_of_tendsto`),
-since two of them, at levels `n ≤ n'`, differ in `L²` by their distance at time `0` plus
-`O((1 + n²)^{(1-s)/2})`. This applies to the data `S_n u₀`, the band-limited real solenoidal parts
-of `u₀ ∈ Hˢ` (`TauCeti.exists_tendstoUniformlyOn_inclusionLp_of_isTruncatedNavierStokesSolution`).
+since two of them, at levels `n ≤ n'`, differ in `L²` on `[0, T]` by at most `e^{CRT}` times
+the sum of their distance at time `0` and `O((1 + n²)^{(1-s)/2})`. This applies to the data
+`S_n u₀`, the band-limited real solenoidal parts of `u₀ ∈ Hˢ`
+(`TauCeti.exists_tendstoUniformlyOn_inclusionLp_of_isTruncatedNavierStokesSolution`).
 
 ## Main declarations
 
@@ -458,7 +459,10 @@ theorem exists_norm_inclusion_sub_le_of_isTruncatedNavierStokesSolution_of_le
   have ht0 : 0 ≤ t := ht.1
   have hρ : (1 + n ^ 2) ^ (-s / 2) * (B * R * ((1 + n ^ 2) ^ (1 / 2 : ℝ) * R)) =
       B * R ^ 2 * (1 + n ^ 2) ^ ((1 - s) / 2) := by
-    rw [show (1 - s) / 2 = -s / 2 + 1 / 2 by ring, Real.rpow_add (by positivity)]
+    -- Split the exponent so that the gain `(1 + n²)^{-s/2}` and the cost `(1 + n²)^{1/2}`
+    -- combine.
+    have hexp : (1 - s) / 2 = -s / 2 + 1 / 2 := by ring
+    rw [hexp, Real.rpow_add (by positivity)]
     ring
   have h := hD (ν' := ν) hν hnn hx hy (fun τ hτ ↦ (hR τ hτ).2) (fun τ hτ ↦
     (norm_truncationCLM_sub_truncationCLM_convectiveCLM_le hs hn hnn hR0 (hR τ hτ).1
@@ -514,7 +518,10 @@ theorem exists_tendstoUniformlyOn_inclusionLp_of_isTruncatedNavierStokesSolution
       (fun τ hτ ↦ ⟨hR n τ hτ, hR m τ hτ⟩) t ht).trans ?_
     obtain ⟨ht0, htT⟩ := ht
     have hT0 := ht0.trans htT
-    simp only [c, show (1 - s) / 2 = -((s - 1) / 2) by ring]
+    -- `c` is written with the exponent `-((s - 1) / 2)` of
+    -- `Real.tendsto_one_add_sq_rpow_neg_atTop`, `hD` with `(1 - s) / 2`.
+    have hexp : (1 - s) / 2 = -((s - 1) / 2) := by ring
+    simp only [c, hexp]
     gcongr
   have hdist' {n m : ℕ} {t : ℝ} (ht : t ∈ Icc 0 T) : dist (L (u n t)) (L (u m t)) ≤ δ (n, m) := by
     have hc0 (k : ℕ) : 0 ≤ c k := by
