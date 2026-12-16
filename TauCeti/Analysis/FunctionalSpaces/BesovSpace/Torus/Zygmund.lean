@@ -115,7 +115,7 @@ theorem not_lipschitzWith_of_mul_inv_two_pow_le_norm_mFourierCoeff [DecidableEq 
     have hx1 : (2 : ℝ) ^ j * h ≤ 1 / 2 := by
       rw [h_def, ← div_eq_mul_inv, div_le_iff₀ (by positivity)]
       calc (2 : ℝ) ^ j = 1 / 2 * 2 ^ (j + 1) := by ring
-        _ ≤ 1 / 2 * 2 ^ J := by gcongr <;> norm_num; omega
+        _ ≤ 1 / 2 * 2 ^ J := by gcongr; exacts [one_le_two, hjJ]
     have hmF : mFourier (Pi.single i (2 ^ j)) τ =
         Complex.exp (2 * π * Complex.I * (((2 : ℝ) ^ j * h : ℝ) : ℂ)) := by
       rw [mFourier_coe_apply, Finset.sum_eq_single i (fun k _ hk ↦ by simp [hk]) (by simp)]

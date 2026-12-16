@@ -253,9 +253,11 @@ theorem four_mul_abs_le_norm_exp_two_pi_I_mul_sub_one {x : ℝ} (hx : |x| ≤ 1 
     rw [sub_zero, abs_mul, abs_of_pos two_pi_pos]
   have hj := abs_mul_abs_sub_le_pi_div_two_mul_dist_circleMap 0 1 (θ := 2 * π * x) (θ' := 0)
     (by rw [hθ]; nlinarith [pi_pos])
-  norm_num [hθ, circleMap_zero, dist_eq_norm] at hj
-  rw [show (2 * π * I * x : ℂ) = 2 * π * x * I by ring]
-  nlinarith [pi_pos]
+  -- `hj` reads `|2πx - 0| * |1| ≤ π / 2 * dist (circleMap 0 1 (2πx)) (circleMap 0 1 0)`.
+  have hj' : 2 * π * |x| ≤ π / 2 * ‖cexp (2 * π * I * x) - 1‖ := by
+    simpa [hθ, circleMap_zero, dist_eq_norm, mul_right_comm _ I] using hj
+  rw [← mul_le_mul_iff_of_pos_left (half_pos pi_pos)]
+  linarith
 
 /-- **Integration by parts against a reparametrized monomial.** For a `C¹` lift `F` with
 `F (x + T) = F x + T`,
