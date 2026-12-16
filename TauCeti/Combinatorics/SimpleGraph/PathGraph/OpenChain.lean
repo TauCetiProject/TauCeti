@@ -11,12 +11,12 @@ public import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum
 /-!
 # The finite open tight-binding chain: observables and fundamental mode
 
-This file defines the finite open tight-binding chain on `ℓ²(Fin N)`:
-- `TauCeti.openChainAdj N` : the real adjacency matrix `A(P_N)` of the `N`-vertex path graph.
-- `TauCeti.openHamiltonian t N` : the tight-binding Hamiltonian `H = -t · A(P_N)`.
-- `TauCeti.positionOp a N` : the diagonal position observable `(X ψ)_i = a (i + 1) ψ_i`.
-- `TauCeti.expectation A ψ` and `TauCeti.variance A ψ` : quantum expectation and variance.
-- `TauCeti.modeOneState d` : the normalized fundamental transport mode `pathSinVec d 1`.
+This file defines the finite open tight-binding chain on `ℓ²(Fin N)` under `TauCeti.OpenChain`:
+- `openChainAdj N` : the real adjacency matrix `A(P_N)` of the `N`-vertex path graph.
+- `openHamiltonian t N` : the tight-binding Hamiltonian `H = -t · A(P_N)`.
+- `positionOp a N` : the diagonal position observable `(X ψ)_i = a (i + 1) ψ_i`.
+- `expectation A ψ` and `variance A ψ` : quantum expectation and variance.
+- `modeOneState d` : the normalized fundamental transport mode `pathSinVec d 1`.
 
 It proves symmetry (`IsHermitian`) of `openChainAdj`, `openHamiltonian`, and `positionOp`, and
 the golden-ratio identity `2 * cos (π / 5) = φ` for the `N = 4` chain.
@@ -32,7 +32,7 @@ public section
 open Matrix Real
 open scoped InnerProductSpace
 
-namespace TauCeti
+namespace TauCeti.OpenChain
 
 /-- The real adjacency matrix `A(P_N)` of the open `N`-site chain on `ℓ²(Fin N)`. -/
 noncomputable def openChainAdj (N : ℕ) : Matrix (Fin N) (Fin N) ℝ :=
@@ -102,4 +102,4 @@ theorem two_mul_cos_pi_div_five_eq_goldenRatio :
   norm_num [Real.cos_pi_div_five]
   ring
 
-end TauCeti
+end TauCeti.OpenChain
