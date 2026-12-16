@@ -21,6 +21,8 @@ a left vertex projective come from arrows *leaving* the vertex.
 * Under both uniqueness conditions, any two distinct arrows give left ideals whose
   intersection is zero or simple. Every arrow kills it on the left. Dually the same
   holds on the right. These assertions about the intersection need no radical hypothesis.
+  The annihilation statements also hold over a commutative domain if the quotient is
+  torsion-free as a module over the base.
 
 Here is the argument for the intersection. Given finitely many elements of one branch,
 let `t` be the sum of the arrows occurring in path representatives. Unique continuation
@@ -229,9 +231,10 @@ private theorem total_span (h : HasExpansions k f)
 
 end Total
 
-section Intersection
+section Annihilation
 
-variable {k A ι : Type*} [Semifield k] [Semiring A] [Algebra k A] {f : ι → A}
+variable {k A ι : Type*} [CommSemiring k] [IsCancelMulZero k] [Semiring A] [Algebra k A]
+  [Module.IsTorsionFree k A] {f : ι → A}
 
 -- In the opposite branch, a common element has two expansions with disjoint supports.
 -- If every arrow annihilates that element, it must vanish.
@@ -252,6 +255,12 @@ private theorem eq_zero_of_two_multipliers (h : HasExpansions k f)
     · exact Or.inl hu0
     · by_contra! hne
       exact hab (unique_mul_pow hu T i j a b (hau j hne.1) (hbv j hne.2))
+
+end Annihilation
+
+section Intersection
+
+variable {k A ι : Type*} [Semifield k] [Semiring A] [Algebra k A] {f : ι → A}
 
 private theorem inf_eq_bot_or_isAtom_of_killed (h : HasExpansions k f)
     (i j : ι) (hz : ∀ x ∈ Ideal.span {f i} ⊓ Ideal.span {f j}, ∀ l, f l * x = 0) :
@@ -279,7 +288,8 @@ end Intersection
 
 section Apply
 
-variable {k A B ι : Type*} [Semifield k] [Semiring A] [Semiring B] [Algebra k B] {f : ι → A}
+variable {k A B ι : Type*} [CommSemiring k] [IsCancelMulZero k] [Semiring A] [Semiring B]
+  [Algebra k B] [Module.IsTorsionFree k B] {f : ι → A}
 
 -- On the side of the generators, uniqueness kills the common element immediately.
 private theorem mul_arrow_eq_zero_of_mem_inf
@@ -417,6 +427,8 @@ private theorem arrow_expansions_op
 
 end ArrowExpansion
 
+section Uniserial
+
 variable [Field k] {I : Ideal (pathAlgebra k Q)} [I.IsTwoSided]
 
 /-- If the arrow classes lie in the radical and each arrow has at most one surviving successor,
@@ -445,9 +457,16 @@ theorem submodule_le_total_span_ofArrow_op
   total_span (arrow_expansions_op hp)
     (fun l ↦ Ring.op_mem_jacobson_mulOpposite_iff.mpr (hr l.2.2)) ⟨i, j, a⟩
 
+end Uniserial
+
 namespace HasUniqueContinuation
 
-variable (h : HasUniqueContinuation I) {a b : Σ s t : Q, s ⟶ t}
+variable {a b : Σ s t : Q, s ⟶ t}
+
+section Annihilation
+
+variable [CommRing k] [IsCancelMulZero k] {I : Ideal (pathAlgebra k Q)} [I.IsTwoSided]
+  [Module.IsTorsionFree k (pathAlgebra k Q ⧸ I)] (h : HasUniqueContinuation I)
 
 include h
 
@@ -455,8 +474,10 @@ include h
 theorem ofArrow_mul_eq_zero_of_mem_inf (hab : a ≠ b) {x : pathAlgebra k Q ⧸ I}
     (hx : x ∈ Ideal.span {Ideal.Quotient.mk I (ofArrow a.2.2)} ⊓
       Ideal.span {Ideal.Quotient.mk I (ofArrow b.2.2)}) {i j : Q} (c : i ⟶ j) :
-    Ideal.Quotient.mk I (ofArrow c) * x = 0 :=
-  arrow_mul_eq_zero_of_mem_inf op op_eq_zero_iff op_mul
+    Ideal.Quotient.mk I (ofArrow c) * x = 0 := by
+  have : Module.IsTorsionFree k (pathAlgebra k Q ⧸ I)ᵐᵒᵖ :=
+    unop_injective.moduleIsTorsionFree unop unop_smul
+  exact arrow_mul_eq_zero_of_mem_inf op op_eq_zero_iff op_mul
     (unique_arrow_mul h.successor) (fun _ ↦ rfl) (arrow_expansions_op h.predecessor)
     (unique_arrow_mul_op h.predecessor) hab hx ⟨i, j, c⟩
 
@@ -468,6 +489,12 @@ theorem ofArrow_mul_eq_zero_of_mem_inf_op (hab : a ≠ b) {x : (pathAlgebra k Q 
   arrow_mul_eq_zero_of_mem_inf unop unop_eq_zero_iff unop_mul
     (unique_arrow_mul_op h.predecessor) (fun _ ↦ rfl) (arrow_expansions h.successor)
     (unique_arrow_mul h.successor) hab hx ⟨i, j, c⟩
+
+end Annihilation
+
+variable [Field k] {I : Ideal (pathAlgebra k Q)} [I.IsTwoSided] (h : HasUniqueContinuation I)
+
+include h
 
 /-- The left ideals of distinct arrows meet in zero or a simple module. Unique continuation
 on both sides suffices, even for relations that are not admissible. -/
