@@ -23,8 +23,8 @@ the fundamental theorem of projective geometry (Artin, *Geometric Algebra*, Chap
 * `LinearMap.exists_smul_eq_of_forall_exists_smul`: under the same hypotheses, a single scalar
   `c` satisfies `g v = c • f v` for every `v`.
 
-This generalizes Mathlib's `LinearMap.exists_eq_smul_id_of_forall_notLinearIndependent` from
-endomorphisms to semilinear maps between two spaces.
+Compare Mathlib's `LinearMap.exists_eq_smul_id_of_forall_notLinearIndependent`, which treats
+endomorphisms of free modules over a commutative domain, in any rank.
 -/
 
 public section
