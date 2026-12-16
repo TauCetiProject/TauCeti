@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Idempotents
 public import TauCeti.Algebra.Jordan.PowerAssoc
 public import TauCeti.Algebra.Polynomial.Smeval.Spectral
+import Mathlib.Algebra.Module.Torsion.Field
 import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 import TauCeti.Algebra.BigOperators.Finset.Filter
 import TauCeti.Algebra.Polynomial.Roots
@@ -22,9 +23,9 @@ empty, as it must be in the zero algebra. In an associative semiring a complete 
 complete orthogonal family of nonzero idempotents
 (`TauCeti.Jordan.isCompleteSystem_iff_completeOrthogonalIdempotents`). Combinations of its
 members multiply coordinatewise (`TauCeti.Jordan.IsCompleteSystem.sum_smul_mul_sum_smul`), so
-their span is an image of the product ring. Over a division ring the members are linearly
-independent (`TauCeti.Jordan.IsCompleteSystem.linearIndependent`), so the span is a copy of the
-product ring.
+their span is an image of the product ring. When scalar multiplication cancels nonzero
+coefficients, for instance over a division ring, the members are linearly independent
+(`TauCeti.Jordan.IsCompleteSystem.linearIndependent`), so the span is a copy of the product ring.
 
 A linear combination of a complete system admits a polynomial calculus. Recursive powers
 act on the coefficients separately, so Lagrange interpolation recovers the idempotents
@@ -121,15 +122,15 @@ theorem sum_smul_mul_sum_smul [IsScalarTower R J J] (hp : IsCompleteSystem p) (a
 
 end Multiplication
 
-/-- Over a division ring, the members of a complete system are linearly independent. -/
-theorem linearIndependent {K : Type*} [DivisionRing K] [Module K J] [SMulCommClass K J J]
-    (hp : IsCompleteSystem p) : LinearIndependent K p := by
+/-- Over a ring without zero divisors acting torsion-freely, for instance a division ring, the
+members of a complete system are linearly independent. -/
+theorem linearIndependent {R : Type*} [Ring R] [IsCancelMulZero R] [Module R J]
+    [Module.IsTorsionFree R J] [SMulCommClass R J J] (hp : IsCompleteSystem p) :
+    LinearIndependent R p := by
   refine Fintype.linearIndependent_iffₛ.mpr fun a b h j ↦ ?_
   have h := (hp.mul_sum_smul a j).symm.trans <| (congrArg (p j * ·) h).trans (hp.mul_sum_smul b j)
-  let := Module.addCommMonoidToAddCommGroup K (M := J)
-  rw [← sub_eq_zero, ← sub_smul] at h
-  by_contra hj
-  exact hp.nonzero j <| by rw [← inv_smul_smul₀ (sub_ne_zero.mpr hj) (p j), h, smul_zero]
+  let := Module.addCommMonoidToAddCommGroup R (M := J)
+  exact smul_left_injective R (hp.nonzero j) h
 
 section Map
 
@@ -332,18 +333,20 @@ theorem smevalRingHom_sum_smul (hp : IsCompleteSystem p) (a : ι → R) (g : R[X
 
 end Semiring
 
-variable {K : Type*} [Field K] [Module K J] [SMulCommClass K J J] [IsScalarTower K J J]
-  {e : ι → J}
+variable {e : ι → J}
 
 /-- A polynomial vanishes at a combination of a complete system exactly when it vanishes at every
 coefficient. -/
-theorem smevalRingHom_sum_smul_eq_zero_iff (he : IsCompleteSystem e) (c : ι → K) {f : K[X]} :
-    smevalRingHom K (∑ i, c i • e i) f = 0 ↔ ∀ i, f.eval (c i) = 0 := by
+theorem smevalRingHom_sum_smul_eq_zero_iff {R : Type*} [Ring R] [IsCancelMulZero R] [Module R J]
+    [Module.IsTorsionFree R J] [SMulCommClass R J J] [IsScalarTower R J J]
+    (he : IsCompleteSystem e) (c : ι → R) {f : R[X]} :
+    smevalRingHom R (∑ i, c i • e i) f = 0 ↔ ∀ i, f.eval (c i) = 0 := by
   rw [he.smevalRingHom_sum_smul]
   refine ⟨fun h ↦ ?_, fun h ↦ by simp [h]⟩
   exact Fintype.linearIndependent_iffₛ.mp he.linearIndependent _ 0 (by simpa using h)
 
-variable [DecidableEq K]
+variable {K : Type*} [Field K] [DecidableEq K] [Module K J] [SMulCommClass K J J]
+  [IsScalarTower K J J]
 
 /-- The minimal polynomial of a combination of a complete system is the product of the
 `X - μ` over the distinct coefficients `μ`. -/
