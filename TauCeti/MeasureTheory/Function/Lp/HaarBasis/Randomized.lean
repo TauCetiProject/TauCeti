@@ -14,8 +14,9 @@ import TauCeti.Analysis.Normed.Module.ProjectionFamily.LpSeries
 /-!
 # Randomized Banach-valued Haar expansions
 
-For a Bochner Lᵖ function on the unit interval, the independently signed
-Haar expansion, including its mean component, converges unconditionally in the Bochner
+Assume finite upper and lower randomized martingale bounds at an exponent 1 ≤ p < ∞.
+For a Bochner Lᵖ function on the unit interval, the independently signed Haar expansion,
+including its mean component, converges unconditionally in the Bochner
 Lᵖ space of Lᵖ-valued random variables. Its norm is bounded above by the upper randomized
 martingale constant times the input norm, and bounds the input norm below with the
 lower randomized martingale constant. The two constants are retained separately.
@@ -75,8 +76,8 @@ private theorem haarProjection_prefix_random_bound {upper : Bool} {C : ℝ≥0}
           ENNReal.toReal_mono (by finiteness) hb
 
 /-- The independently signed Haar expansion of a Bochner function, including its mean,
-converges unconditionally. Its norm retains exactly the upper and lower randomized
-martingale bounds, at every finite exponent at least one. -/
+converges unconditionally when finite upper and lower randomized martingale bounds
+are available at the given exponent 1 ≤ p < ∞. Its norm retains both bounds separately. -/
 theorem exists_hasSum_randomized_haarProjection {A B : ℝ≥0}
     (hA : UMD.RandomBound E false p A) (hB : UMD.RandomBound E true p B)
     (hp : p ≠ ∞) (f : Lp E p (volume : Measure I)) :
@@ -86,6 +87,10 @@ theorem exists_hasSum_randomized_haarProjection {A B : ℝ≥0}
         (ContinuousLinearMap.toSpanSingleton ℝ (haarProjection ℝ E p n f)).compLp
           (rademacherCoordinateLp p n)) F ∧
         ‖F‖ ≤ B * ‖f‖ ∧ ‖f‖ ≤ A * ‖F‖ := by
+  have hmoment (n : ℕ) := norm_sum_compLp_rademacherCoordinateLp
+    (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' hp
+    ⟨Fin.val, Fin.val_injective⟩ (fun i : Fin n ↦ haarProjection ℝ E p i f)
+  simp only [Function.Embedding.coeFn_mk] at hmoment
   let ν := Measure.infinitePi fun _ : ℕ ↦ ProbabilityTheory.uniformOn (Set.univ : Set ℤˣ)
   have hD : (haarProjectionFamily ℝ E p).Unconditional := by
     rw [ProjectionFamily.unconditional_iff]
@@ -93,7 +98,8 @@ theorem exists_hasSum_randomized_haarProjection {A B : ℝ≥0}
     simpa only [haarProjectionFamily_component] using
       (hB.cubeBound hA).hasSum_haarProjection hp g
   simp only [← haarProjectionFamily_component (𝕜 := ℝ)]
-  apply hD.exists_hasSum_compLp_toSpanSingleton_of_range (rademacherCoordinateLp p)
+  apply hD.exists_hasSum_compLp_toSpanSingleton Finset.range tendsto_finset_range
+    (rademacherCoordinateLp p)
     (G := Lp.const p ν (1 : ℝ)) (fun n ↦ by
       filter_upwards [norm_rademacherCoordinateLp_ae p n, Lp.coeFn_const p ν (1 : ℝ)]
         with ε hn hG
@@ -101,8 +107,7 @@ theorem exists_hasSum_randomized_haarProjection {A B : ℝ≥0}
       simp) f
   · simp only [haarProjectionFamily_component]
     intro n
-    rw [← Fin.sum_univ_eq_sum_range, norm_sum_compLp_rademacherCoordinateLp
-      (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' hp]
+    rw [← Fin.sum_univ_eq_sum_range, hmoment n]
     have hcontract : ‖∑ i : Fin n, haarProjection ℝ E p i f‖ ≤ ‖f‖ := by
       simpa only [ProjectionFamily.partialSum_apply,
         haarProjectionFamily_component, ← Fin.sum_univ_eq_sum_range] using
@@ -112,8 +117,7 @@ theorem exists_hasSum_randomized_haarProjection {A B : ℝ≥0}
   · simp only [ProjectionFamily.partialSum_apply, haarProjectionFamily_component]
     intro n
     rw [← Fin.sum_univ_eq_sum_range, ← Fin.sum_univ_eq_sum_range,
-      norm_sum_compLp_rademacherCoordinateLp
-      (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' hp]
+      hmoment n]
     exact haarProjection_prefix_random_bound hA hp f n
 
 end TauCeti.unitInterval

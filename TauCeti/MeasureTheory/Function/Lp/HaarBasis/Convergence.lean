@@ -33,16 +33,6 @@ variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
   [NormedSpace ℝ E] [NormedSpace 𝕜 E] [CompleteSpace E]
   {p : ℝ≥0∞} [Fact (1 ≤ p)] {C : ℝ≥0}
 
-/-- Ordered Haar projection sums, including the mean component, are contractive
-in Bochner `Lᵖ` for `p ≥ 1`. -/
-theorem norm_haarProjectionFamily_partialSum_range_le
-    (f : Lp E p (volume : Measure I)) (n : ℕ) :
-    ‖(haarProjectionFamily 𝕜 E p).partialSum (Finset.range n) f‖ ≤ ‖f‖ := by
-  have hb := eLpNorm_sum_range_haarFun_smul_haarCoeff_le Fact.out (Lp.memLp f) n
-  rw [← eLpNorm_congr_ae
-    (haarProjectionFamily_partialSum_ae_eq (𝕜 := 𝕜) (Finset.range n) f)] at hb
-  exact ENNReal.toReal_mono (Lp.eLpNorm_ne_top f) hb
-
 /-- A UMD cube bound controls every finite Haar projection sum, including the mean component,
 in Bochner `Lᵖ`, for finite `p ≥ 1`. -/
 theorem _root_.TauCeti.UMD.CubeBound.norm_haarProjectionFamily_partialSum_le

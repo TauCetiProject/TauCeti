@@ -151,6 +151,16 @@ theorem haarProjectionFamily_partialSum_ae_eq (s : Finset ℕ)
     ae_all_iff.mpr (fun n ↦ haarProjection_ae_eq (𝕜 := 𝕜) n f)] with x hx h
   exact hx.trans (Finset.sum_congr rfl fun n _ ↦ h n)
 
+/-- Ordered Haar projection sums, including the mean component, are contractive
+in Bochner `Lᵖ` for `p ≥ 1`. -/
+theorem norm_haarProjectionFamily_partialSum_range_le
+    (f : Lp E p (volume : Measure I)) (n : ℕ) :
+    ‖(haarProjectionFamily 𝕜 E p).partialSum (Finset.range n) f‖ ≤ ‖f‖ := by
+  have hb := eLpNorm_sum_range_haarFun_smul_haarCoeff_le Fact.out (Lp.memLp f) n
+  rw [← eLpNorm_congr_ae
+    (haarProjectionFamily_partialSum_ae_eq (𝕜 := 𝕜) (Finset.range n) f)] at hb
+  simpa only [Lp.norm_def] using ENNReal.toReal_mono (Lp.eLpNorm_ne_top f) hb
+
 /-- Ordered finite sums of the Haar projections converge strongly to the identity,
 including at exponent one. -/
 theorem tendsto_haarProjectionFamily_partialSum_range (hp : p ≠ ∞)
