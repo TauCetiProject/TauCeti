@@ -27,7 +27,8 @@ over `h : H`. Its dual objective is
 * `TauCeti.svm H λ S`: a minimizer of `svmObjective H λ S` when one exists, chosen by
   `Classical.epsilon` and arbitrary otherwise; for `λ > 0` it is the unique minimizer.
 * `TauCeti.kernelDual H S`: the dual objective.
-* `TauCeti.kernelExpansion H S α`: the kernel expansion `h_α = ∑ⱼ αⱼ yⱼ K(·, xⱼ)` of a dual point.
+* `TauCeti.kernelExpansion H S`: the linear map sending a dual point `α` to its kernel expansion
+  `h_α = ∑ⱼ αⱼ yⱼ K(·, xⱼ)`.
 
 ## Main results
 
@@ -115,13 +116,14 @@ theorem kernelDual_def (S : ι → X × Bool) (α : ι → ℝ) :
       labelSign (S j).2 * RKHS.kernel H (S i).1 (S j).1 1) / 2 := (rfl)
 
 variable (H) in
-/-- The kernel expansion `h_α = ∑ⱼ αⱼ yⱼ K(·, xⱼ)` of a dual point. -/
-noncomputable def kernelExpansion (S : ι → X × Bool) (α : ι → ℝ) : H :=
-  ∑ j, (α j * labelSign (S j).2) • RKHS.kerFun H (S j).1 1
+/-- The kernel expansion `h_α = ∑ⱼ αⱼ yⱼ K(·, xⱼ)` of a dual point `α`, as a linear map in `α`. -/
+noncomputable def kernelExpansion (S : ι → X × Bool) : (ι → ℝ) →ₗ[ℝ] H :=
+  Fintype.linearCombination ℝ fun j ↦ labelSign (S j).2 • RKHS.kerFun H (S j).1 1
 
 /-- Unfolding the kernel expansion. -/
 theorem kernelExpansion_def (S : ι → X × Bool) (α : ι → ℝ) :
-    kernelExpansion H S α = ∑ j, (α j * labelSign (S j).2) • RKHS.kerFun H (S j).1 1 := (rfl)
+    kernelExpansion H S α = ∑ j, (α j * labelSign (S j).2) • RKHS.kerFun H (S j).1 1 := by
+  simp only [kernelExpansion, Fintype.linearCombination_apply, smul_smul]
 
 /-- The inner product with a kernel expansion is the weighted sum of the values at the sample
 points. -/
@@ -138,30 +140,6 @@ theorem kernelExpansion_apply (S : ι → X × Bool) (α : ι → ℝ) (x : X) :
     kernelExpansion H S α x = ∑ j, α j * labelSign (S j).2 * RKHS.kernel H x (S j).1 1 := by
   rw [← RKHS.eval_apply, kernelExpansion_def, map_sum]
   simp only [map_smul, RKHS.eval_apply, RKHS.kerFun_apply, smul_eq_mul]
-
-/-- The kernel expansion of the zero dual point is zero. -/
-@[simp]
-theorem kernelExpansion_zero (S : ι → X × Bool) : kernelExpansion H S 0 = 0 := by
-  simp [kernelExpansion_def]
-
-/-- The kernel expansion of a sum of dual points. -/
-@[simp]
-theorem kernelExpansion_add (S : ι → X × Bool) (α β : ι → ℝ) :
-    kernelExpansion H S (α + β) = kernelExpansion H S α + kernelExpansion H S β := by
-  simp only [kernelExpansion_def, ← Finset.sum_add_distrib, ← add_smul, Pi.add_apply, add_mul]
-
-/-- The kernel expansion of a scalar multiple of a dual point. -/
-@[simp]
-theorem kernelExpansion_smul (S : ι → X × Bool) (c : ℝ) (α : ι → ℝ) :
-    kernelExpansion H S (c • α) = c • kernelExpansion H S α := by
-  simp only [kernelExpansion_def, Finset.smul_sum, smul_smul, Pi.smul_apply, smul_eq_mul,
-    mul_assoc]
-
-/-- The kernel expansion of a difference of dual points. -/
-@[simp]
-theorem kernelExpansion_sub (S : ι → X × Bool) (α β : ι → ℝ) :
-    kernelExpansion H S (α - β) = kernelExpansion H S α - kernelExpansion H S β := by
-  simp only [kernelExpansion_def, ← Finset.sum_sub_distrib, ← sub_smul, Pi.sub_apply, sub_mul]
 
 /-- The dual objective in terms of the kernel expansion: `∑ᵢ αᵢ - ‖h_α‖² / 2`. -/
 theorem kernelDual_eq_sum_sub_norm_sq (S : ι → X × Bool) (α : ι → ℝ) :
@@ -235,7 +213,7 @@ theorem kernelDual_eq_add_sum_sub_norm_sq (S : ι → X × Bool) (α β : ι →
     exact Finset.sum_congr rfl fun i _ ↦ by ring
   rw [real_inner_self_eq_norm_sq] at h2
   rw [real_inner_comm] at h1
-  rw [kernelDual_eq_sum_sub_norm_sq, kernelDual_eq_sum_sub_norm_sq, h3, kernelExpansion_sub,
+  rw [kernelDual_eq_sum_sub_norm_sq, kernelDual_eq_sum_sub_norm_sq, h3, map_sub,
     norm_sub_sq_real]
   linear_combination h2 - h1
 
@@ -243,11 +221,7 @@ theorem kernelDual_eq_add_sum_sub_norm_sq (S : ι → X × Bool) (α β : ι →
 @[simp]
 theorem kernelExpansion_single (S : ι → X × Bool) [DecidableEq ι] (i : ι) (t : ℝ) :
     kernelExpansion H S (Pi.single i t) = (t * labelSign (S i).2) • RKHS.kerFun H (S i).1 1 := by
-  rw [kernelExpansion_def, Finset.sum_eq_single i]
-  · rw [Pi.single_eq_same]
-  · intro j _ hj
-    rw [Pi.single_eq_of_ne hj, zero_mul, zero_smul]
-  · simp
+  rw [kernelExpansion, Fintype.linearCombination_apply_single, smul_smul]
 
 /-- Moving one coordinate of a dual point changes the dual objective by a concave quadratic in
 the step. -/
