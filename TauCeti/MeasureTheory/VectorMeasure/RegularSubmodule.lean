@@ -81,6 +81,7 @@ theorem integralContinuousMap_apply (μ : VectorMeasure X 𝕜) (f : C(X, 𝕜))
 /-- The functional of a scalar measure `μ` on `C(X, 𝕜)` has norm at most `|μ|(X)`. -/
 theorem norm_integralContinuousMap_le (μ : VectorMeasure X 𝕜) :
     ‖μ.integralContinuousMap‖ ≤ μ.variation.real univ := by
+  rw [integralContinuousMap, LinearIsometryEquiv.toContinuousLinearMap_toLinearIsometry]
   exact (ContinuousLinearMap.opNorm_comp_linearIsometryEquiv
     μ.integralBoundedContinuousFunction
     (ContinuousMap.linearIsometryBoundedOfCompact X 𝕜 𝕜)).trans_le
@@ -103,7 +104,7 @@ theorem integralContinuousMap_smul (c : 𝕜) (μ : VectorMeasure X 𝕜) :
 /-- The functional of the Dirac measure `δₓ` with weight `c` is `f ↦ f x * c`. -/
 theorem integralContinuousMap_dirac_apply (x : X) (c : 𝕜) (f : C(X, 𝕜)) :
     (dirac x c).integralContinuousMap f = f x * c := by
-  exact integralBoundedContinuousFunction_dirac_apply x c
+  simpa [integralContinuousMap] using integralBoundedContinuousFunction_dirac_apply x c
     (ContinuousMap.linearIsometryBoundedOfCompact X 𝕜 𝕜 f)
 
 /-- The functional of the Dirac measure `δₓ` with weight `c` is `c` times evaluation at `x`. -/
