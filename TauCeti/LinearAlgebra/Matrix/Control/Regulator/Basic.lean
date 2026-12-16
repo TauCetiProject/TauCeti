@@ -46,6 +46,10 @@ where `P'` is the control Riccati map of `P`, `K` its gain and `M = R + Bᵀ P B
 
 ## Main results
 
+* `Matrix.riccatiMap_eq_mixed_closedLoop` and `Matrix.riccatiMap_sub_eq_closedLoop`
+  express a Riccati step and a difference of two steps in terms of the closed loops.
+  With the same gain on both sides, `Matrix.riccatiMap_eq_closedLoop` also covers
+  singular gain denominators.
 * `Matrix.dotProduct_mulVec_add_eq_riccatiMap_add`: the completion of the square for one step.
 * `TauCeti.lqrCost_eq_add_sum`: the cost is `x₀ᵀ P 0 x₀` plus a sum of squares weighted by the
   `M k`.
@@ -112,6 +116,62 @@ theorem riccatiMap_transpose_eq :
   rw [riccatiMap_def, timeUpdate_def, measurementUpdate_def, kalmanGain_def, innovationCov_def,
     lqrGain_def, transpose_transpose, transpose_transpose, add_comm (Bᵀ * P * B) R]
   simp only [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_neg, Matrix.mul_assoc]
+  abel
+
+omit [DecidableEq m] [Fintype m] in
+/-- A positive definite input weight and a positive semidefinite state weight
+give a positive definite denominator for the regulator gain. -/
+theorem PosSemidef.posDef_add_transpose_mul_mul (hP : P.PosSemidef) (hR : R.PosDef)
+    (B : Matrix n m ℝ) : (R + Bᵀ * P * B).PosDef := by
+  simpa [innovationCov_def, add_comm] using hP.posDef_innovationCov hR Bᵀ
+
+/-- A mixed closed-loop expression: the left gain `F` can be chosen independently.
+Setting it to the optimal gain gives the usual discrete Lyapunov identity. -/
+theorem riccatiMap_eq_mixed_closedLoop (hM : IsUnit (R + Bᵀ * P * B)) (F : Matrix m n ℝ) :
+    riccatiMap Aᵀ Bᵀ Q R P =
+      (A + B * F)ᵀ * P * (A + B * lqrGain A B R P) + Fᵀ * R * lqrGain A B R P + Q := by
+  set K := lqrGain A B R P
+  have hz : Bᵀ * P * (A + B * K) + R * K = 0 := by
+    have h : (R + Bᵀ * P * B) * K = -(Bᵀ * P * A) := mul_lqrGain hM
+    rw [Matrix.add_mul, Matrix.mul_assoc (Bᵀ * P)] at h
+    rw [Matrix.mul_add, add_assoc, add_comm (Bᵀ * P * (B * K)), h, add_neg_cancel]
+  calc
+    _ = Aᵀ * P * (A + B * K) + Fᵀ * (Bᵀ * P * (A + B * K) + R * K) + Q := by
+      rw [hz, Matrix.mul_zero, add_zero, riccatiMap_transpose_eq]
+      simp only [K, Matrix.mul_add, Matrix.mul_assoc]
+    _ = _ := by
+      simp only [transpose_add, transpose_mul, Matrix.add_mul, Matrix.mul_add, Matrix.mul_assoc]
+      abel
+
+/-- Using the regulator gain on both sides of the closed-loop identity requires no
+invertibility: a singular denominator gives the zero gain. -/
+theorem riccatiMap_eq_closedLoop :
+    riccatiMap Aᵀ Bᵀ Q R P =
+      (A + B * lqrGain A B R P)ᵀ * P * (A + B * lqrGain A B R P) +
+        (lqrGain A B R P)ᵀ * R * lqrGain A B R P + Q := by
+  by_cases hu : IsUnit (R + Bᵀ * P * B)
+  · exact riccatiMap_eq_mixed_closedLoop hu _
+  have hn := mt (isUnit_iff_isUnit_det _).mpr hu
+  simp [riccatiMap_transpose_eq, lqrGain_def, nonsing_inv_apply_not_isUnit _ hn]
+
+variable {S : Matrix n n ℝ}
+
+/-- The difference of two Riccati steps is the original difference multiplied on
+opposite sides by the two closed-loop matrices. No definiteness assumption is needed. -/
+theorem riccatiMap_sub_eq_closedLoop (hS : S.IsSymm) (hR : R.IsSymm)
+    (hP' : IsUnit (R + Bᵀ * P * B)) (hS' : IsUnit (R + Bᵀ * S * B)) :
+    riccatiMap Aᵀ Bᵀ Q R P - riccatiMap Aᵀ Bᵀ Q R S =
+      (A + B * lqrGain A B R S)ᵀ * (P - S) * (A + B * lqrGain A B R P) := by
+  have h := congrArg Matrix.transpose
+    (riccatiMap_eq_mixed_closedLoop (A := A) (Q := (0 : Matrix n n ℝ)) hS' (lqrGain A B R P))
+  have hs : (riccatiMap Aᵀ Bᵀ 0 R S).IsSymm := hS.riccatiMap (by simp [IsSymm]) hR _ _
+  simp only [hs.eq, transpose_add, transpose_mul, transpose_transpose,
+    hS.eq, hR.eq, add_zero, Matrix.mul_assoc] at h
+  have hs' : riccatiMap Aᵀ Bᵀ Q R S = riccatiMap Aᵀ Bᵀ 0 R S + Q := by
+    rw [riccatiMap_transpose_eq, riccatiMap_transpose_eq, add_zero]
+  rw [hs', h, riccatiMap_eq_mixed_closedLoop hP' (lqrGain A B R S)]
+  simp only [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_assoc, transpose_add, transpose_mul,
+    Matrix.add_mul, Matrix.mul_add]
   abel
 
 /-- **Completion of the square.** If `P` and `R` are symmetric and `M = R + Bᵀ P B` is
@@ -242,7 +302,7 @@ theorem posDef_add_transpose_mul_valueMatrix_mul (hS : S.PosSemidef)
     (R k + (B k)ᵀ * valueMatrix A B Q R S N (k + 1) * B k).PosDef := by
   have hP : (valueMatrix A B Q R S N (k + 1)).PosSemidef :=
     posSemidef_valueMatrix hS hQ (fun k hk => (hR k hk).posSemidef) (k + 1)
-  simpa [innovationCov_def, add_comm] using hP.posDef_innovationCov (hR k hk) (B k)ᵀ
+  exact hP.posDef_add_transpose_mul_mul (hR k hk) (B k)
 
 /-- For constant coefficients the cost-to-go matrix at time `k` is the `(N - k)`-th iterate of the
 control Riccati map applied to `S`. -/
