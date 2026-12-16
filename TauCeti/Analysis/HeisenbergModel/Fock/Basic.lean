@@ -427,9 +427,9 @@ theorem measure_def :
 /-- Integrability for `μ = π^{-|ι|} dx` is integrability for Lebesgue measure. -/
 theorem integrable_measure_iff {E : Type*} [TopologicalSpace E] [ContinuousENorm E]
     {f : (ι → ℂ) → E} : Integrable f (measure ι) ↔ Integrable f := by
-  rw [measure_def, ← memLp_one_iff_integrable, ← memLp_one_iff_integrable]
-  exact memLp_smul_measure_nnreal_iff (c := Real.toNNReal ((1 / Real.pi) ^ Fintype.card ι))
-    (by positivity)
+  rw [measure_def, ← ENNReal.ofNNReal_toNNReal, Measure.coe_nnreal_smul,
+    ← memLp_one_iff_integrable, ← memLp_one_iff_integrable]
+  exact memLp_smul_measure_nnreal_iff (by positivity)
 
 instance : (measure ι).IsAddHaarMeasure :=
   Measure.IsAddHaarMeasure.smul _ (by simp [Real.pi_pos]) ENNReal.ofReal_ne_top
@@ -443,8 +443,8 @@ theorem integrable_gaussian : Integrable (gaussian ι) (measure ι) := by
   have h := integrable_cexp_neg_sum_mul_norm_sq_add (ι := ι) (a := fun _ ↦ 1 / 2)
     (fun _ ↦ by norm_num) 0 0
   simp only [Pi.zero_apply] at h
-  rw [funext gaussian_eq_exp_sum]
-  exact h.smul_measure ENNReal.ofReal_ne_top
+  rw [integrable_measure_iff, funext gaussian_eq_exp_sum]
+  exact h
 
 end Gaussian
 
