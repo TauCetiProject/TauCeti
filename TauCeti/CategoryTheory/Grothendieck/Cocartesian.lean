@@ -34,9 +34,10 @@ universe v u w z
 variable {C : Type u} [Category.{v} C] {F : C ⥤ Cat.{w, z}}
 
 /-- The base of an arrow lifting a given morphism is that morphism. -/
-lemma base_eq_of_isHomLift {X Y : Grothendieck F} {f : X.base ⟶ Y.base} {φ : X ⟶ Y}
-    (h : (forget F).IsHomLift f φ) : φ.base = f :=
-  (@IsHomLift.eq_of_isHomLift _ _ _ _ (forget F) X Y f φ h).symm
+lemma base_eq_of_isHomLift {X Y : Grothendieck F}
+    {f : (forget F).obj X ⟶ (forget F).obj Y} {φ : X ⟶ Y}
+    (_ : (forget F).IsHomLift f φ) : φ.base = f :=
+  (IsHomLift.eq_of_isHomLift (forget F) f φ).symm
 
 private lemma cast_cycle {D : Type*} [Category* D] {a b c d : D}
     (h : a = b) (k : b = c) (e : c = a) (f : a ⟶ d) :
@@ -105,10 +106,8 @@ lemma toTransport_comp_fiber {X Z : Grothendieck F} {c : C} (f : X.base ⟶ c)
       exact congrArg (fun m ↦ (Cat.Hom.toFunctor m).obj X.fiber) (F.map_comp f k.base)) ≫
         k.fiber := by
   rw [comp_fiber, toTransport_fiber]
-  -- The source of `k.base` is `(X.transport f).base`. Only after reducing it to `c` and
-  -- the transported fiber to `(F.map f).toFunctor.obj X.fiber` does `map_id` match.
-  erw [Functor.map_id, Category.id_comp]
-  rfl
+  exact congrArg (eqToHom _ ≫ ·) ((congrArg (· ≫ k.fiber)
+    ((F.map k.base).toFunctor.map_id (X.transport f).fiber)).trans (Category.id_comp _))
 
 /-- Transport along a base arrow has the universal property of a coCartesian lift. -/
 instance isStronglyCocartesian_toTransport (X : Grothendieck F) {c : C} (f : X.base ⟶ c) :
@@ -134,9 +133,8 @@ instance isStronglyCocartesian_toTransport (X : Grothendieck F) {c : C} (f : X.b
       have hc := Grothendieck.congr hcomp.symm
       rw [toTransport_comp_fiber] at hc
       dsimp only [l]
-      -- In `hc` the base of the composite uses `(X.toTransport f).base` and
-      -- `(X.transport f).base`. Matching the casts in `e` reduces these to `f` and `c`.
-      erw [hc, eqToHom_trans_assoc, eqToHom_trans_assoc]
+      rw [hc]
+      exact ((eqToHom_trans_assoc e _ _).trans (eqToHom_trans_assoc _ _ k.fiber)).symm
 
 /-- The projection detects coCartesian arrows by the isomorphism condition in the target
 fiber. No groupoid hypothesis on the fibers is needed. -/
