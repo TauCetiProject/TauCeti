@@ -33,9 +33,9 @@ namespace Finset
 
 /-- Restricting a family to a relabelled finset gives the range of the reindexed family
 on the original finset. -/
-theorem image_coe_map_equiv {α β γ : Type*} (s : Finset α) (e : α ≃ β) (f : β → γ) :
-    f '' (s.map e.toEmbedding : Set β) = Set.range ((f ∘ e) ∘ (Subtype.val : ↥s → α)) := by
-  rw [coe_map, Equiv.coe_toEmbedding, ← Set.image_comp, Set.range_comp, Subtype.range_coe]
+theorem image_coe_map {α β γ : Type*} (s : Finset α) (e : α ↪ β) (f : β → γ) :
+    f '' (s.map e : Set β) = Set.range ((f ∘ e) ∘ (Subtype.val : ↥s → α)) := by
+  rw [coe_map, ← Set.image_comp, Set.range_comp, Subtype.range_coe]
 
 variable {α : Type*} [DecidableEq α]
 

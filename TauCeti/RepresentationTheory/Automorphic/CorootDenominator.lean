@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.Algebra.Module.ZLattice.Prod.Splitting
 public import TauCeti.LinearAlgebra.Basis.Submodule
+public import TauCeti.LinearAlgebra.Span.Range
 import TauCeti.Data.Finset.Equiv
 import TauCeti.LinearAlgebra.Basis.Block
 import TauCeti.MeasureTheory.Measure.Haar.OfBasis
@@ -326,10 +327,11 @@ theorem arthurNormalization_mul_abs_det
   have hV : V ≤ W := span_le.mpr (Set.range_subset_iff.mpr fun i ↦ (b i).property)
   let a := Basis.span (b.linearIndependent_coe_basis.comp
     (Subtype.val : ↥s → ι) Subtype.val_injective)
-  let a' : Basis s ℝ V := Basis.ofSpanEq (c.linearIndependent_coe_basis.comp
-    (e ∘ (Subtype.val : ↥s → ι)) (e.injective.comp Subtype.val_injective))
-    (b.span_eq_of_mem_span_image c e fun i hi ↦
-      (sub_mem_iff_left _ (smul_mem _ (r i) (subset_span (Set.mem_image_of_mem b hi)))).mp (h i))
+  have hc := c.linearIndependent_coe_basis.comp (e ∘ (Subtype.val : ↥s → ι))
+    (e.injective.comp Subtype.val_injective)
+  let a' : Basis s ℝ V := Basis.ofSpanEq hc (hc.span_range_eq_of_mem_span fun i ↦ by
+    rw [Set.range_comp, Subtype.range_coe, Function.comp_apply, Function.comp_apply]
+    exact W.coe_mem_span_image_of_sub_smul_mem_span_image i.property (h i))
   have ha (i : s) : inclusion hV (a i) = b i := Subtype.ext (Basis.coe_span_apply _ _)
   have ha' (i : s) : inclusion hV (a' i) = c (e i) := by
     ext
@@ -342,7 +344,7 @@ theorem arthurNormalization_mul_abs_det
       (fun i ↦ (c i : E)) '' (s.map e.toEmbedding : Set κ) := by
     have he : V.subtype ∘ a' = ((fun i ↦ (c i : E)) ∘ e) ∘ (Subtype.val : ↥s → ι) :=
       funext fun i ↦ congrArg Subtype.val (ha' i)
-    rw [he, image_coe_map_equiv]
+    rw [he, image_coe_map _ e.toEmbedding, Equiv.coe_toEmbedding]
   -- The determinant on this space is the block shared by the two changes of lattice.
   have hd : b.det (c.reindex e.symm) = a.det a' * ∏ i ∈ sᶜ, r i :=
     b.det_eq_det_mul_prod_of_sub_smul_mem_span_image a (inclusion hV) ha
