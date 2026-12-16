@@ -109,63 +109,52 @@ private def IsAlgebraicPExtension (x : Pair K Ω) : Prop :=
 
 section Chain
 
--- The family `t` and the chain condition `ht` are binders of each declaration rather than
+-- The family `t` and its directedness `ht` are binders of each declaration rather than
 -- `variable`s, since a `variable` cannot mention the private `Pair` and `Prolongs`.
 variable {ι : Type*}
-
-private theorem directed_of_prolongs
-    {t : ι → Pair K Ω} (ht : ∀ i j, Prolongs (t i) (t j) ∨ Prolongs (t j) (t i))
-    {β : Type*} [Preorder β]
-    (f : Pair K Ω → β)
-    (hf : ∀ x y, Prolongs x y → f x ≤ f y) : Directed (· ≤ ·) fun i ↦ f (t i) := fun i j ↦
-  (ht i j).elim (fun h ↦ ⟨j, hf _ _ h, le_rfl⟩) fun h ↦ ⟨i, le_rfl, hf _ _ h⟩
 
 /-- The union of the fields of a family of pairs. -/
 private abbrev supField (t : ι → Pair K Ω) : IntermediateField K Ω :=
   ⨆ i, (t i).1
 
-/-- The union of the valuation subrings of a chain of pairs, a valuation subring of the union of
-their fields. -/
+/-- The union of the valuation subrings of a directed family of pairs, a valuation subring of the
+union of their fields. -/
 private def supValuationSubring
-    {t : ι → Pair K Ω} (ht : ∀ i j, Prolongs (t i) (t j) ∨ Prolongs (t j) (t i)) [Nonempty ι] :
+    {t : ι → Pair K Ω} (ht : Directed Prolongs t) [Nonempty ι] :
     ValuationSubring (supField t) where
   toSubring := (⨆ i, toSubring (t i)).comap ((supField t).val : supField t →+* Ω)
   mem_or_inv_mem' z := by
     obtain ⟨i, hi⟩ :=
-      (mem_iSup_of_directed (directed_of_prolongs ht _ fun _ _ h ↦ h.1)).mp z.property
+      (mem_iSup_of_directed (ht.mono_comp _ (g := Sigma.fst) fun _ _ h ↦ h.1)).mp z.property
     have hle := le_iSup (fun i ↦ toSubring (t i)) i
     refine ((t i).2.mem_or_inv_mem ⟨z, hi⟩).imp (fun h ↦ hle (coe_mem_toSubring.mpr h))
       fun h ↦ hle ?_
     simpa using coe_mem_toSubring.mpr h
 
 private theorem mem_supValuationSubring
-    {t : ι → Pair K Ω} (ht : ∀ i j, Prolongs (t i) (t j) ∨ Prolongs (t j) (t i)) [Nonempty ι]
-    {z : supField t} :
+    {t : ι → Pair K Ω} (ht : Directed Prolongs t) [Nonempty ι] {z : supField t} :
     z ∈ supValuationSubring ht ↔ ∃ i, (z : Ω) ∈ toSubring (t i) :=
-  Subring.mem_iSup_of_directed (directed_of_prolongs ht toSubring fun _ _ h ↦ h.toSubring_le)
+  Subring.mem_iSup_of_directed (ht.mono_comp _ (g := toSubring) fun _ _ h ↦ h.toSubring_le)
 
-/-- The union of a chain of pairs. -/
+/-- The union of a directed family of pairs. -/
 private abbrev supPair
-    {t : ι → Pair K Ω} (ht : ∀ i j, Prolongs (t i) (t j) ∨ Prolongs (t j) (t i)) [Nonempty ι] :
-    Pair K Ω :=
+    {t : ι → Pair K Ω} (ht : Directed Prolongs t) [Nonempty ι] : Pair K Ω :=
   ⟨supField t, supValuationSubring ht⟩
 
 private theorem prolongs_supPair
-    {t : ι → Pair K Ω} (ht : ∀ i j, Prolongs (t i) (t j) ∨ Prolongs (t j) (t i))
-    [Nonempty ι] (i : ι) :
+    {t : ι → Pair K Ω} (ht : Directed Prolongs t) [Nonempty ι] (i : ι) :
     Prolongs (t i) (supPair ht) := by
   refine ⟨le_iSup (fun i ↦ (t i).1) i, ?_⟩
   ext z
   rw [ValuationSubring.mem_comap, mem_supValuationSubring, AlgHom.coe_toRingHom, coe_inclusion]
   refine ⟨fun ⟨j, hj⟩ ↦ ?_, fun hz ↦ ⟨i, coe_mem_toSubring.mpr hz⟩⟩
-  rcases ht i j with h | h
-  · exact h.mem_iff.mpr hj
-  · exact coe_mem_toSubring.mp (h.toSubring_le hj)
+  obtain ⟨k, hik, hjk⟩ := ht i j
+  exact hik.mem_iff.mpr (hjk.toSubring_le hj)
 
-/-- The union of a nonempty chain of algebraic extensions of `(K, V)` carrying p-valuations of
-p-rank `d` is again one. -/
+/-- The union of a nonempty directed family of algebraic extensions of `(K, V)` carrying
+p-valuations of p-rank `d` is again one. -/
 private theorem isAlgebraicPExtension_supPair
-    {t : ι → Pair K Ω} (ht : ∀ i j, Prolongs (t i) (t j) ∨ Prolongs (t j) (t i)) [Nonempty ι]
+    {t : ι → Pair K Ω} (ht : Directed Prolongs t) [Nonempty ι]
     (hv : ∀ i, IsAlgebraicPExtension p d V (t i)) : IsAlgebraicPExtension p d V (supPair ht) := by
   obtain ⟨i₀⟩ := ‹Nonempty ι›
   refine ⟨isAlgebraic_iSup fun i ↦ (hv i).1,
@@ -175,16 +164,15 @@ private theorem isAlgebraicPExtension_supPair
   refine (hv i₀).2.2.of_comap_eq_of_forall_exists_eq_algebraMap_add_mul
     (prolongs_supPair ht i₀).2 fun y hy ↦ ?_
   obtain ⟨j, hj⟩ := (mem_supValuationSubring ht).mp hy
-  rcases ht j i₀ with h | ⟨h, hc⟩
-  · obtain ⟨hy₀, hyW⟩ := mem_toSubring.mp (h.toSubring_le hj)
-    exact ⟨⟨y, hy₀⟩, hyW, 0, zero_mem _, Subtype.ext (by simp [RingHom.algebraMap_toAlgebra])⟩
-  · let := (inclusion h).toRingHom.toAlgebra
-    obtain ⟨hyj, hyW⟩ := mem_toSubring.mp hj
-    obtain ⟨x, hx, z, hz, hyxz⟩ :=
-      (hv i₀).2.2.exists_eq_algebraMap_add_pow_mul_of_comap_eq (hv j).2.2 hc 1 hyW
-    refine ⟨x, hx, inclusion (le_iSup (fun i ↦ (t i).1) j) z,
-      (mem_supValuationSubring ht).mpr ⟨j, coe_mem_toSubring.mpr hz⟩, Subtype.ext ?_⟩
-    simpa [RingHom.algebraMap_toAlgebra] using congrArg Subtype.val hyxz
+  -- A common prolongation `t k` of the `i₀`-th and `j`-th members contains `y`.
+  obtain ⟨k, ⟨h, hc⟩, hjk⟩ := ht i₀ j
+  let := (inclusion h).toRingHom.toAlgebra
+  obtain ⟨hyk, hyW⟩ := mem_toSubring.mp (hjk.toSubring_le hj)
+  obtain ⟨x, hx, z, hz, hyxz⟩ :=
+    (hv i₀).2.2.exists_eq_algebraMap_add_pow_mul_of_comap_eq (hv k).2.2 hc 1 hyW
+  refine ⟨x, hx, inclusion (le_iSup (fun i ↦ (t i).1) k) z,
+    (mem_supValuationSubring ht).mpr ⟨k, coe_mem_toSubring.mpr hz⟩, Subtype.ext ?_⟩
+  simpa [RingHom.algebraMap_toAlgebra] using congrArg Subtype.val hyxz
 
 end Chain
 
@@ -240,10 +228,8 @@ theorem IsPValuation.exists_isPadicallyClosed (hV : IsPValuation p d V) (Ω : Ty
         Prolongs a.val b.val) c) (hne : c.Nonempty) :
       ∃ b : {x : Pair K Ω // IsAlgebraicPExtension p d V x}, ∀ a ∈ c, Prolongs a.val b.val := by
     have : Nonempty c := hne.to_subtype
-    have ht (i j : c) : Prolongs i.val.val j.val.val ∨ Prolongs j.val.val i.val.val := by
-      by_cases hij : i = j
-      · exact .inl (hij ▸ prolongs_refl _)
-      · exact hc i.property j.property (Subtype.coe_injective.ne hij)
+    have : Std.Refl Prolongs (α := Pair K Ω) := ⟨prolongs_refl⟩
+    have ht : Directed Prolongs fun i : c ↦ i.val.val := hc.directed
     exact ⟨⟨_, isAlgebraicPExtension_supPair ht fun i ↦ i.val.property⟩,
       fun a ha ↦ prolongs_supPair ht ⟨a, ha⟩⟩
   obtain ⟨⟨x, hx⟩, hmax⟩ := exists_maximal_of_nonempty_chains_bounded hbound
