@@ -81,6 +81,8 @@ jointly continuous representation `ω_ε` of `U(ε)` on the Fock space `𝓕(ε)
   `‖ω_ε(u)‖ ≤ ‖e‖ ‖u‖^{|ι|}`, and the joint continuity of `ω_ε`.
 * `TauCeti.Fock.weilRep_vacuum_apply_zero`: the overlap of `ω_ε(u) e` with the vacuum is
   `(ω_ε(u) e)(0) = det(u₋₋)⁻¹`.
+* `TauCeti.Fock.mem_blockDiagonalSubalgebra_iff_exists_fromBlocks`: the block diagonal matrices
+  for `ε` are the matrices `diag(a, b)`, with blocks on the indices of sign `1` and `-1`.
 * `Matrix.compactPart_mem_blockDiagonalSubalgebra`,
   `Matrix.compactPart_eq_self_iff_mem_blockDiagonalSubalgebra`: the `ε`-compact part of any matrix
   lies in `blockDiagonalSubalgebra ε`, and a matrix equals its own `ε`-compact part iff it lies
@@ -104,7 +106,8 @@ https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6
 descended from grh-lean).
 The subalgebra `blockDiagonalSubalgebra` and the diagonal torus `diagTorus` below follow
 `New.blockDiagAlg` and `New.diagTorus` in `src/Lib/DiscreteSeries/FlenstedJensen/Defs.lean`
-(grh-lean at 72fead1).
+(grh-lean at 72fead1), and `mem_blockDiagonalSubalgebra_iff_exists_fromBlocks` follows
+`New.exists_eq_signBlocks` in `src/Lib/DiscreteSeries/FlenstedJensen/FlagDensities.lean` there.
 
 ## References
 
@@ -241,6 +244,30 @@ theorem mem_blockDiagonalSubalgebra_iff_apply_eq_zero {ε : ι → ℤˣ} {x : M
     exact h i j (fun hceq ↦ hij (Units.ext (Int.cast_injective hceq)))
   · intro h i j hcast
     exact h i j (fun heq ↦ hcast (by rw [heq]))
+
+/-- A matrix is block diagonal for `ε` if and only if it is `diag(a, b)` for a matrix `a` on the
+indices of sign `1` and a matrix `b` on the other indices, those of sign `-1`. -/
+theorem mem_blockDiagonalSubalgebra_iff_exists_fromBlocks {ε : ι → ℤˣ}
+    {x : Matrix ι ι ℂ} :
+    x ∈ blockDiagonalSubalgebra ε ↔
+      ∃ (a : Matrix {i // ε i = 1} {i // ε i = 1} ℂ) (b : Matrix {i // ¬ε i = 1} {i // ¬ε i = 1} ℂ),
+        reindex (Equiv.sumCompl (ε · = 1)) (Equiv.sumCompl (ε · = 1)) (fromBlocks a 0 0 b) = x := by
+  rw [mem_blockDiagonalSubalgebra_iff_apply_eq_zero]
+  refine ⟨fun hx ↦ ⟨x.toBlock (ε · = 1) (ε · = 1), x.toBlock (¬ε · = 1) (¬ε · = 1), ?_⟩, ?_⟩
+  · rw [← Equiv.eq_symm_apply]
+    ext (i | i) (j | j)
+    · simp
+    · simpa using (hx i j fun h ↦ j.property (h ▸ i.property)).symm
+    · simpa using (hx i j fun h ↦ i.property (h ▸ j.property)).symm
+    · simp
+  · rintro ⟨a, b, rfl⟩ i j hij
+    obtain ⟨i | i, rfl⟩ := (Equiv.sumCompl (ε · = 1)).surjective i <;>
+      obtain ⟨j | j, rfl⟩ := (Equiv.sumCompl (ε · = 1)).surjective j
+    · exact absurd (i.property.trans j.property.symm) hij
+    · simp
+    · simp
+    · exact absurd (((Int.units_eq_one_or _).resolve_left i.property).trans
+        ((Int.units_eq_one_or _).resolve_left j.property).symm) hij
 
 /-- Every diagonal matrix lies in `TauCeti.Fock.blockDiagonalSubalgebra ε`. -/
 @[simp]
