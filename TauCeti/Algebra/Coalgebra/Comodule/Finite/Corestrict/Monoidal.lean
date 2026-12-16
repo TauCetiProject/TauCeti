@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 The TauCeti contributors. All rights reserved.
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
@@ -10,11 +10,10 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Monoidal
 /-!
 # Corestriction along a bialgebra map is monoidal
 
-Corestriction along a bialgebra map `f : C →ₐc[R] D` over a commutative semiring
-keeps the underlying finitely generated module and applies `f` to the coefficients
-of its coaction. The identity maps on the underlying modules give the tensor and
-unit comparisons for restriction of representations along a closed inclusion of
-affine group schemes.
+Corestriction along a bialgebra map over a commutative semiring keeps the underlying
+finitely generated module and applies the map to the coefficients of its coaction.
+The identity maps on the underlying modules give the tensor and unit comparisons for
+restriction of representations along a closed inclusion of affine group schemes.
 
 ## Main results
 
@@ -26,9 +25,10 @@ affine group schemes.
 
 ## References
 
-* `BialgHom.tensorCoact_corestrict` gives the coaction identity for the tensor comparison.
-* The component equations follow `TauCeti.Algebra.Coalgebra.Comodule.Finite.Monoidal`,
-  including its use of explicit rewriting to preserve monoidal cancellation rules.
+* `BialgHom.trivialCoact_corestrict` and `BialgHom.tensorCoact_corestrict` give the
+  coaction identities for the two comparisons.
+* The component equations follow the explicit rewriting convention in
+  `TauCeti.Algebra.Coalgebra.Comodule.Finite.Monoidal`.
 -/
 
 public section
@@ -50,14 +50,18 @@ noncomputable def corestrictUnitIso :
     𝟙_ (FGComoduleCat.{u, w, u} R D) ≅
       (corestrict f.toCoalgHom).obj (𝟙_ (FGComoduleCat.{u, v, u} R C)) :=
   isoOfLinearEquiv (LinearEquiv.refl R R) (by
-    -- The comparison uses `R`, while the compatibility goal uses bundled unit objects.
-    change TensorProduct.map (LinearMap.id (R := R) (M := R)) LinearMap.id ∘ₗ _ = _
-    rw [TensorProduct.map_id]
-    refine LinearMap.ext fun a ↦ ?_
-    -- Expose the trivial coactions to use preservation of the coefficient `1`.
-    change a ⊗ₜ[R] (1 : D) = TensorProduct.map LinearMap.id f.toCoalgHom.toLinearMap
-      (a ⊗ₜ[R] (1 : C))
-    simp only [TensorProduct.map_tmul, LinearMap.id_apply, BialgHom.toCoalgHom_apply, map_one])
+    letI : Comodule R C R := Comodule.trivial
+    let ρ := by
+      letI : Comodule R D R := Comodule.Corestrict f.toCoalgHom
+      exact Comodule.coact (R := R) (C := D) (M := R)
+    letI : Comodule R D R := Comodule.trivial
+    -- The lemma compares coactions on `R`. Restate the goal on `R` to expose
+    -- its two comodule instances without unfolding the formulas for their coactions.
+    change TensorProduct.map (LinearMap.id : R →ₗ[R] R) LinearMap.id ∘ₗ
+        Comodule.coact (R := R) (C := D) (M := R) =
+      ρ ∘ₗ LinearMap.id
+    simpa only [TensorProduct.map_id, LinearMap.id_comp, LinearMap.comp_id] using
+      (f.trivialCoact_corestrict (M := R)).symm)
 
 /-- The tensor comparison of corestriction acts as the identity on the underlying tensor. -/
 noncomputable def corestrictTensorIso (M N : FGComoduleCat.{u, v, u} R C) :
@@ -66,7 +70,7 @@ noncomputable def corestrictTensorIso (M N : FGComoduleCat.{u, v, u} R C) :
   isoOfLinearEquiv (LinearEquiv.refl R (M ⊗[R] N)) (by
     let : Comodule R D M := Comodule.Corestrict f.toCoalgHom
     let : Comodule R D N := Comodule.Corestrict f.toCoalgHom
-    -- Use the unbundled carriers to match the diagonal coaction identity.
+    -- The coaction identity is stated on the tensor of the underlying modules.
     change TensorProduct.map (LinearMap.id : M ⊗[R] N →ₗ[R] M ⊗[R] N) LinearMap.id ∘ₗ
         Comodule.tensorCoact (C := D) (M := M) (N := N) =
       (TensorProduct.map LinearMap.id f.toCoalgHom.toLinearMap ∘ₗ
@@ -102,40 +106,6 @@ theorem corestrictTensorIso_inv_toLinearMap (M N : FGComoduleCat.{u, v, u} R C) 
   unfold corestrictTensorIso
   rw [isoOfLinearEquiv_inv_toLinearMap, LinearEquiv.refl_symm, LinearEquiv.refl_toLinearMap]
 
-/-- Tensoring the forward tensor comparison with an identity on the right acts as identity. -/
-@[local simp]
-private theorem corestrictTensorIso_whiskerRight_toLinearMap
-    (M N : FGComoduleCat.{u, v, u} R C) (P : FGComoduleCat.{u, w, u} R D) :
-    ((corestrictTensorIso f M N).hom ▷ P).hom.toLinearMap = LinearMap.id := by
-  simp only [← tensorHom_id, tensorHom_toLinearMap, corestrictTensorIso_hom_toLinearMap,
-    toLinearMap_id]
-  exact TensorProduct.map_id (R := R) (M := M ⊗[R] N) (N := P)
-
-/-- Tensoring an identity on the left with the forward tensor comparison acts as identity. -/
-@[local simp]
-private theorem corestrictTensorIso_whiskerLeft_toLinearMap
-    (P : FGComoduleCat.{u, w, u} R D) (M N : FGComoduleCat.{u, v, u} R C) :
-    (P ◁ (corestrictTensorIso f M N).hom).hom.toLinearMap = LinearMap.id := by
-  simp only [← id_tensorHom, tensorHom_toLinearMap, corestrictTensorIso_hom_toLinearMap,
-    toLinearMap_id]
-  exact TensorProduct.map_id (R := R) (M := P) (N := M ⊗[R] N)
-
-/-- Tensoring the forward unit comparison with an identity on the right acts as identity. -/
-@[local simp]
-private theorem corestrictUnitIso_whiskerRight_toLinearMap (P : FGComoduleCat.{u, w, u} R D) :
-    ((corestrictUnitIso f).hom ▷ P).hom.toLinearMap = LinearMap.id := by
-  simp only [← tensorHom_id, tensorHom_toLinearMap, corestrictUnitIso_hom_toLinearMap,
-    toLinearMap_id]
-  exact TensorProduct.map_id (R := R) (M := R) (N := P)
-
-/-- Tensoring an identity on the left with the forward unit comparison acts as identity. -/
-@[local simp]
-private theorem corestrictUnitIso_whiskerLeft_toLinearMap (P : FGComoduleCat.{u, w, u} R D) :
-    (P ◁ (corestrictUnitIso f).hom).hom.toLinearMap = LinearMap.id := by
-  simp only [← id_tensorHom, tensorHom_toLinearMap, corestrictUnitIso_hom_toLinearMap,
-    toLinearMap_id]
-  exact TensorProduct.map_id (R := R) (M := P) (N := R)
-
 /-- Corestriction along a bialgebra map is monoidal with identity comparisons on carriers. -/
 noncomputable instance instMonoidalCorestrict :
     (corestrict.{u, v, w, u} (R := R) f.toCoalgHom).Monoidal :=
@@ -143,27 +113,26 @@ noncomputable instance instMonoidalCorestrict :
     { εIso := corestrictUnitIso f
       μIso := corestrictTensorIso f
       μIso_hom_natural_left _ _ := hom_ext_toLinearMap <| LinearMap.ext fun x ↦ by
-        -- Evaluate the composites so each identity simplifies at its own carrier.
-        simp only [← tensorHom_id, toLinearMap_comp, tensorHom_toLinearMap, toLinearMap_id,
-          corestrict_map_toLinearMap, corestrictTensorIso_hom_toLinearMap,
-          LinearMap.comp_apply, LinearMap.id_apply]
+        -- Evaluate the composites so each identity simplifies on its own module.
+        simp only [toLinearMap_comp, whiskerRight_toLinearMap, corestrict_map_toLinearMap,
+          corestrictTensorIso_hom_toLinearMap, LinearMap.comp_apply, LinearMap.id_apply]
       μIso_hom_natural_right _ _ := hom_ext_toLinearMap <| LinearMap.ext fun x ↦ by
-        simp only [← id_tensorHom, toLinearMap_comp, tensorHom_toLinearMap, toLinearMap_id,
-          corestrict_map_toLinearMap, corestrictTensorIso_hom_toLinearMap,
-          LinearMap.comp_apply, LinearMap.id_apply]
+        simp only [toLinearMap_comp, whiskerLeft_toLinearMap, corestrict_map_toLinearMap,
+          corestrictTensorIso_hom_toLinearMap, LinearMap.comp_apply, LinearMap.id_apply]
       associativity X Y Z := hom_ext_toLinearMap <| LinearMap.ext fun x ↦ by
-        simp only [toLinearMap_comp, corestrict_map_toLinearMap,
-          corestrictTensorIso_whiskerRight_toLinearMap,
-          corestrictTensorIso_whiskerLeft_toLinearMap, corestrictTensorIso_hom_toLinearMap,
+        simp only [toLinearMap_comp, corestrict_map_toLinearMap, whiskerRight_toLinearMap,
+          whiskerLeft_toLinearMap, corestrictTensorIso_hom_toLinearMap, TensorProduct.map_id,
           associator_hom_toLinearMap, LinearMap.comp_apply, LinearMap.id_apply]
       left_unitality X := hom_ext_toLinearMap <| LinearMap.ext fun x ↦ by
-        simp only [toLinearMap_comp, corestrict_map_toLinearMap,
-          corestrictUnitIso_whiskerRight_toLinearMap, corestrictTensorIso_hom_toLinearMap,
-          leftUnitor_hom_toLinearMap, LinearMap.comp_apply, LinearMap.id_apply]
+        simp only [toLinearMap_comp, corestrict_map_toLinearMap, whiskerRight_toLinearMap,
+          corestrictUnitIso_hom_toLinearMap, corestrictTensorIso_hom_toLinearMap,
+          TensorProduct.map_id, leftUnitor_hom_toLinearMap, LinearMap.comp_apply,
+          LinearMap.id_apply]
       right_unitality X := hom_ext_toLinearMap <| LinearMap.ext fun x ↦ by
-        simp only [toLinearMap_comp, corestrict_map_toLinearMap,
-          corestrictUnitIso_whiskerLeft_toLinearMap, corestrictTensorIso_hom_toLinearMap,
-          rightUnitor_hom_toLinearMap, LinearMap.comp_apply, LinearMap.id_apply] }
+        simp only [toLinearMap_comp, corestrict_map_toLinearMap, whiskerLeft_toLinearMap,
+          corestrictUnitIso_hom_toLinearMap, corestrictTensorIso_hom_toLinearMap,
+          TensorProduct.map_id, rightUnitor_hom_toLinearMap, LinearMap.comp_apply,
+          LinearMap.id_apply] }
 
 -- Use these equations for explicit rewriting. Keeping the structure maps in simp's
 -- normal form lets the monoidal cancellation lemmas match them.
