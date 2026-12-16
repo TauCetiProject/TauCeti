@@ -40,13 +40,20 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 /-- The signed area homomorphism of a closed two-form on integral second homology, with the
 sign chosen to integrate the form over oriented surfaces. -/
 def classArea (σ : closedForms I X 2) : secondHomology X →+ ℝ :=
-  -(closedFormHomologyPeriod σ).comp
+  -- With coefficients `ℤ`, the homology of `TopCat.toSSet` is definitionally the homology
+  -- of `singularChains ℤ`, the domain of the period.
+  let φ : secondHomology X →+ ((singularChains ℤ).obj (TopCat.of X)).homology 2 :=
     (uliftIntHomologyIso (TopCat.of X) 2).hom.hom.toAddMonoidHom
+  (-(closedFormHomologyPeriod σ).comp φ)
 
 /-- Area in terms of the de Rham period with integer coefficients. -/
 theorem classArea_apply (σ : closedForms I X 2) (A : secondHomology X) :
-    classArea σ A = -closedFormHomologyPeriod σ ((uliftIntHomologyIso (TopCat.of X) 2).hom.hom A) :=
-  (rfl)
+    classArea σ A =
+      -closedFormHomologyPeriod σ ((uliftIntHomologyIso (TopCat.of X) 2).hom.hom A) := by
+  refine (AddMonoidHom.neg_apply _ A).trans ?_
+  refine congrArg Neg.neg ((AddMonoidHom.comp_apply _ _ A).trans ?_)
+  exact congrArg (closedFormHomologyPeriod σ)
+    (congrFun (LinearMap.toAddMonoidHom_coe (uliftIntHomologyIso (TopCat.of X) 2).hom.hom) A)
 
 /-- Adding closed two-forms adds their area homomorphisms. -/
 @[simp]
@@ -98,9 +105,11 @@ theorem classArea_mpullback {F K : Type*} [NormedAddCommGroup F] [NormedSpace �
   refine (closedFormHomologyPeriod_mpullback hf σ _).trans ?_
   apply congrArg (closedFormHomologyPeriod σ)
   -- Transport the naturality square across the chain and functor presentations of homology.
-  rw [ContinuousMap.singularHomologyMap_eq_homologyMap_toSSet_map]
-  exact congrArg (fun g ↦ g.hom A)
-    (homologyMap_comp_uliftIntHomologyIso_hom (TopCat.ofHom ⟨f, hf.continuous⟩) 2).symm
+  rw [ContinuousMap.singularHomologyMap_eq_homologyMap_toSSet_map,
+    singularHomologyFunctor_obj_map]
+  have h := homologyMap_comp_uliftIntHomologyIso_hom (TopCat.ofHom ⟨f, hf.continuous⟩) 2
+  exact (ModuleCat.comp_apply _ _ A).symm.trans
+    ((congrArg (fun g ↦ g A) h.symm).trans (ModuleCat.comp_apply _ _ A))
 
 /-- The area of the class carried by a smooth map from a closed oriented connected surface
 is the oriented integral of the pulled-back form. -/
@@ -112,13 +121,10 @@ theorem classArea_mapFundamentalClass {W K S : Type} [NormedAddCommGroup W] [Nor
     (σ : closedForms I X 2) :
     classArea σ ((o.toHomologicalOrientation hW).mapFundamentalClass hW ⟨u, hu.continuous⟩) =
       integralTopForm o (TauCeti.mpullback J I u σ.val.val) := by
-  rw [HomologicalOrientation.mapFundamentalClass_def]
-  let c := (o.toHomologicalOrientation hW).fundamentalClass hW
-  refine (classArea_mpullback hu σ c).symm.trans ?_
-  refine (classArea_apply (mpullback u hu 2 σ) c).trans ?_
-  have h := closedFormHomologyPeriod_intFundamentalClass_eq_neg_integralTopForm hW o
-    (mpullback u hu 2 σ)
-  rw [← HomologicalOrientation.uliftIntHomologyIso_hom_fundamentalClass] at h
-  exact (congrArg Neg.neg h).trans (by rw [neg_neg, coe_mpullback, SmoothForm.coe_mpullback])
+  rw [classArea_apply, neg_eq_iff_eq_neg,
+    ← closedFormHomologyPeriod_singularHomologyMap_intFundamentalClass_eq_neg_integralTopForm
+      hW o hu σ]
+  rw [uliftIntHomologyIso_hom, ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map]
+  exact congrArg _ (HomologicalOrientation.map_uliftIntIso_mapFundamentalClass _ _ _)
 
 end TauCeti.closedForms
