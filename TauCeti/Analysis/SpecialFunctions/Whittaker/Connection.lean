@@ -219,10 +219,18 @@ theorem whittakerW_eq_whittakerM_add (κ : ℂ) {μ : ℂ} (hμ : ∀ n : ℤ, 2
 
 /-- `𝐌_{κ,−μ}` is the Whittaker prefactor of `𝐌_{κ,μ}` times the second solution
 `z^{1−b} 𝐌(a − b + 1, 2 − b, z)` of Kummer's equation at `a = ½ + μ − κ`, `b = 1 + 2μ`. -/
-private theorem regularizedWhittakerM_neg_eq (κ μ : ℂ) {z : ℂ} (hz : z ≠ 0) :
+private theorem regularizedWhittakerM_neg_eq (κ μ z : ℂ) :
     regularizedWhittakerM κ (-μ) z = cexp (-(z / 2)) * z ^ (1 / 2 + μ) *
       (z ^ (1 - (1 + 2 * μ)) *
         regularizedHGFun {1 / 2 + μ - κ - (1 + 2 * μ) + 1} {2 - (1 + 2 * μ)} z) := by
+  rcases eq_or_ne z 0 with rfl | hz
+  · -- at `z = 0` both sides vanish: `½ + μ` and `1 − (1 + 2μ)` are not both `0`
+    rw [regularizedWhittakerM_zero_right]
+    rcases eq_or_ne (1 / 2 + μ) 0 with h | h
+    · have h' : 1 - (1 + 2 * μ) ≠ 0 := fun h' =>
+        one_ne_zero (α := ℂ) (by linear_combination 2 * h + h')
+      rw [zero_cpow h', zero_mul, mul_zero]
+    · rw [zero_cpow h, mul_zero, zero_mul]
   rw [← regularizedWhittakerMLog_log _ _ hz, regularizedWhittakerMLog_neg_eq, exp_log hz,
     cpow_def_of_ne_zero hz, cpow_def_of_ne_zero hz, mul_comm (log z), mul_comm (log z), neg_div]
 
@@ -265,7 +273,7 @@ theorem wronskian_regularizedWhittakerM_regularizedWhittakerM_neg (κ μ : ℂ) 
   have hG : regularizedWhittakerM κ (-μ) =ᶠ[𝓝 z] fun t => cexp (-(t / 2)) * t ^ (1 / 2 + μ) *
       (fun w => w ^ (1 - (1 + 2 * μ)) *
         regularizedHGFun {1 / 2 + μ - κ - (1 + 2 * μ) + 1} {2 - (1 + 2 * μ)} w) t :=
-    (eventually_ne_nhds (slitPlane_ne_zero hz)).mono fun t ht => regularizedWhittakerM_neg_eq κ μ ht
+    Filter.Eventually.of_forall fun t => regularizedWhittakerM_neg_eq κ μ t
   refine wronskian_regularizedWhittakerM_of_eventuallyEq κ μ hz hG
     ((differentiableOn_cpow_mul_regularizedHGFun_singleton _ _).differentiableAt
       (isOpen_slitPlane.mem_nhds hz)) ?_
