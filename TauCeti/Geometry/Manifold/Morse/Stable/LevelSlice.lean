@@ -665,6 +665,26 @@ theorem exists_flow_eq_of_mem_stableSet {r x : M}
   exact (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hxb hrc
     (hcx.trans (hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hbr hxb).2)).exists
 
+/-- The orbit of a point of `W^u(p)` below the level `c < f p` meets that level, and `f` strictly
+decreases along it. -/
+theorem strictAnti_flow_and_exists_flow_eq_of_mem_unstableSet {p x : M}
+    (hx : x ∈ hX.flow.unstableSet p) {c : ℝ} (hcp : c < f p) (hxc : f x < c) :
+    (StrictAnti fun t ↦ f (hX.flow t x)) ∧ ∃ t, f (hX.flow t x) = c := by
+  obtain ⟨a, hpa, hxa⟩ := hX.exists_mem_unstableSet_inter_stableSet_of_mem_unstableSet hx
+    (ne_of_apply_ne f (hxc.trans hcp).ne)
+  exact ⟨hX.strictAnti_flow_of_mem_unstableSet_inter_stableSet hpa hxa,
+    hX.exists_flow_eq_of_mem_unstableSet hx hcp hxc⟩
+
+/-- The orbit of a point of `W^s(r)` above the level `c > f r` meets that level, and `f` strictly
+decreases along it. -/
+theorem strictAnti_flow_and_exists_flow_eq_of_mem_stableSet {r x : M}
+    (hx : x ∈ hX.flow.stableSet r) {c : ℝ} (hrc : f r < c) (hcx : c < f x) :
+    (StrictAnti fun t ↦ f (hX.flow t x)) ∧ ∃ t, f (hX.flow t x) = c := by
+  obtain ⟨b, hbr, hxb⟩ := hX.exists_mem_unstableSet_inter_stableSet_of_mem_stableSet hx
+    (ne_of_apply_ne f (hrc.trans hcx).ne')
+  exact ⟨hX.strictAnti_flow_of_mem_unstableSet_inter_stableSet hbr hxb,
+    hX.exists_flow_eq_of_mem_stableSet hx hrc hcx⟩
+
 /-- The point of the orbit of `x` on the level `c`, at the crossing time
 `Flow.levelCrossingTime`, when the orbit meets that level, and `x` otherwise. -/
 noncomputable def levelPoint (c : ℝ) (x : M) : M :=
@@ -899,6 +919,28 @@ theorem exists_flow_upperLevelPoint_eq (c : ℝ) (x : M) :
   · exact ⟨0, by rw [hX.upperLevelPoint_of_le hcx, Flow.map_zero_apply]⟩
   · exact ⟨-Flow.levelCrossingTime hX.flow f c x, by
       rw [hX.upperLevelPoint_of_lt hxc, levelPoint_def, Flow.map_neg_apply_map]⟩
+
+/-- **The upper level point of `x` lies on the orbit of `x`.** -/
+theorem exists_upperLevelPoint_eq_flow (c : ℝ) (x : M) :
+    ∃ t, hX.upperLevelPoint c x = hX.flow t x := by
+  obtain ⟨t, ht⟩ := hX.exists_flow_upperLevelPoint_eq c x
+  have hm := congrArg (hX.flow (-t)) ht
+  rw [Flow.map_neg_apply_map] at hm
+  exact ⟨-t, hm⟩
+
+/-- **The upper level point of a point of `W^u(p) ∩ W^s(q)` lies in `W^u(p) ∩ W^s(q)`.** -/
+theorem upperLevelPoint_mem_unstableSet_inter_stableSet {p q x : M}
+    (hx : x ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet q) (c : ℝ) :
+    hX.upperLevelPoint c x ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet q := by
+  obtain ⟨t, ht⟩ := hX.exists_upperLevelPoint_eq_flow c x
+  exact ht ▸ hX.flow.isInvariant_unstableSet_inter_stableSet _ _ t hx
+
+/-- **The upper level point of `x` lies in `W^s(q)` exactly when `x` does.** -/
+theorem upperLevelPoint_mem_stableSet_iff {q : M} (c : ℝ) (x : M) :
+    hX.upperLevelPoint c x ∈ hX.flow.stableSet q ↔ x ∈ hX.flow.stableSet q := by
+  obtain ⟨t, ht⟩ := hX.exists_upperLevelPoint_eq_flow c x
+  rw [ht]
+  exact Flow.apply_mem_stableSet_iff _ _
 
 /-- The orbit of the lower level point of `x` passes through `x`. -/
 theorem exists_flow_lowerLevelPoint_eq (c : ℝ) (x : M) :

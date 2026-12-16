@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.Derivation.Basic
 public import TauCeti.RingTheory.Kaehler.DeRham.Basic
 public import TauCeti.RingTheory.Kaehler.LieDeriv
+import TauCeti.LinearAlgebra.CliffordAlgebra.Contraction
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Derivation.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 
@@ -27,7 +28,7 @@ Whenever `δ` satisfies the Kähler lift condition `∀ r : R, D R S (δ (algebr
 * `δ.deRhamLieDeriv hδ` extends `δ` on `S`, acts through `δ.kaehlerLieDeriv hδ` on `1`-forms, and
   satisfies the even Leibniz rule `L (x * y) = L x * y + x * L y`;
 * `δ.deRhamLieDeriv hδ` preserves each exterior power `⋀[S]^n Ω[S⁄R]` and each integer degree
-  `TauCeti.KaehlerDeRham.grading R S p`;
+  `TauCeti.ExteriorAlgebra.restrictScalarsIntegerGrading R S Ω[S⁄R] p`;
 * `δ.deRhamLieDeriv hδ` commutes with `TauCeti.KaehlerDeRham.extDeriv R S`
   (`Derivation.extDeriv_deRhamLieDeriv`) and is uniquely determined as a `k`-linear derivation of
   `ExteriorAlgebra S Ω[S⁄R]` by its action on `S` and commutation with `extDeriv R S` on `S`
@@ -49,6 +50,9 @@ Whenever `δ` satisfies the Kähler lift condition `∀ r : R, D R S (δ (algebr
 * `Derivation.extDeriv_deRhamLieDeriv`: `extDeriv R S` commutes with `δ.deRhamLieDeriv hδ`.
 * `Derivation.deRhamLieDeriv_unique`: uniqueness of `δ.deRhamLieDeriv hδ` as a `k`-derivation of
   `ExteriorAlgebra S Ω[S⁄R]` extending `δ` on `S` and commuting with `extDeriv R S` on `S`.
+* `Derivation.deRhamLieDeriv_eq_extDeriv_contractLeft_add`: the Cartan homotopy formula
+  `L_δ = d ∘ ι_δ + ι_δ ∘ d` for an `R`-derivation `δ`, where `ι_δ` is contraction with the
+  `S`-linear form on `Ω[S⁄R]` that `δ` induces.
 * `Derivation.deRhamLieDeriv_congr`, `Derivation.deRhamLieDeriv_zero`,
   `Derivation.deRhamLieDeriv_add`, `Derivation.deRhamLieDeriv_neg`,
   `Derivation.deRhamLieDeriv_sub`, `Derivation.deRhamLieDeriv_sum`,
@@ -159,18 +163,22 @@ theorem deRhamLieDeriv_mem_exteriorPower (δ : Derivation k S S)
     (fun ω ↦ by simp)
     hx
 
-/-- `δ.deRhamLieDeriv hδ` preserves each homogeneous piece `grading R S p`. -/
+/-- `δ.deRhamLieDeriv hδ` preserves each homogeneous piece of the integer grading. -/
 theorem deRhamLieDeriv_mem_grading (δ : Derivation k S S)
     (hδ : ∀ r : R, KaehlerDifferential.D R S (δ (algebraMap R S r)) = 0)
-    {p : ℤ} {x : ExteriorAlgebra S Ω[S⁄R]} (hx : x ∈ grading R S p) :
-    δ.deRhamLieDeriv hδ x ∈ grading R S p := by
-  simpa [deRhamLieDeriv] using mem_grading_iff.mpr <|
+    {p : ℤ} {x : ExteriorAlgebra S Ω[S⁄R]}
+    (hx : x ∈ TauCeti.ExteriorAlgebra.restrictScalarsIntegerGrading R S Ω[S⁄R] p) :
+    δ.deRhamLieDeriv hδ x ∈ TauCeti.ExteriorAlgebra.restrictScalarsIntegerGrading R S Ω[S⁄R] p := by
+  simpa [deRhamLieDeriv] using (TauCeti.ExteriorAlgebra.mem_restrictScalarsIntegerGrading_iff
+      (S := R) (R := S) (M := Ω[S⁄R])).mpr <|
     ExteriorAlgebra.liftTwistedDerivation_mem_integerGrading _ _ _ _ _ _ (r := 0)
       (fun ω ↦ by simpa using TauCeti.ExteriorAlgebra.ι_mem_integerGrading_one ω)
-      (fun s ↦ by simpa using mem_grading_iff.mp (algebraMap_mem_grading_zero (R := R) (δ s)))
+      (fun s ↦ by
+        simpa using TauCeti.ExteriorAlgebra.algebraMap_mem_restrictScalarsIntegerGrading_zero
+          (S := R) (M := Ω[S⁄R]) (δ s))
       (fun ω ↦ by
         simpa using TauCeti.ExteriorAlgebra.ι_mem_integerGrading_one (δ.kaehlerLieDeriv hδ ω))
-      (mem_grading_iff.mp hx)
+      (TauCeti.ExteriorAlgebra.mem_restrictScalarsIntegerGrading_iff.mp hx)
 
 /-- `δ.deRhamLieDeriv hδ` commutes with the grade involution on `ExteriorAlgebra S Ω[S⁄R]`. -/
 theorem deRhamLieDeriv_involute (δ : Derivation k S S)
@@ -180,7 +188,8 @@ theorem deRhamLieDeriv_involute (δ : Derivation k S S)
       involute (Q := (0 : QuadraticForm S Ω[S⁄R])) (δ.deRhamLieDeriv hδ x) := by
   simpa using ExteriorAlgebra.map_involute_of_map_mem_integerGrading (δ.deRhamLieDeriv hδ)
     0 (fun hx ↦ by
-      simpa using mem_grading_iff.mp (δ.deRhamLieDeriv_mem_grading hδ (mem_grading_iff.mpr hx))) x
+      simpa using δ.deRhamLieDeriv_mem_grading hδ
+        (TauCeti.ExteriorAlgebra.mem_restrictScalarsIntegerGrading_iff.mpr hx)) x
 
 /-- **The exterior derivative commutes with the Lie derivative** on `ExteriorAlgebra S Ω[S⁄R]`. -/
 theorem extDeriv_deRhamLieDeriv (δ : Derivation k S S)
@@ -218,6 +227,32 @@ theorem deRhamLieDeriv_unique (δ : Derivation k S S)
     simp
   | mul x y ihx ihy => rw [hleib, deRhamLieDeriv_mul, ihx, ihy]
   | add x y ihx ihy => rw [map_add, map_add, ihx, ihy]
+
+/-- **The Cartan homotopy formula.** For an `R`-derivation `δ` of `S`, the Lie derivative along `δ`
+is `d ∘ ι_δ + ι_δ ∘ d`, where `ι_δ` is contraction with the `S`-linear form
+`δ.liftKaehlerDifferential` on `Ω[S⁄R]` induced by `δ`. In particular `L_δ` is null-homotopic on
+the de Rham complex. -/
+theorem deRhamLieDeriv_eq_extDeriv_contractLeft_add (δ : Derivation R S S)
+    (hδ : ∀ r : R, KaehlerDifferential.D R S (δ (algebraMap R S r)) = 0)
+    (x : ExteriorAlgebra S Ω[S⁄R]) :
+    δ.deRhamLieDeriv hδ x =
+      extDeriv R S (contractLeft (Q := (0 : QuadraticForm S Ω[S⁄R]))
+          δ.liftKaehlerDifferential x) +
+        contractLeft (Q := (0 : QuadraticForm S Ω[S⁄R])) δ.liftKaehlerDifferential
+          (extDeriv R S x) := by
+  let κ := (contractLeft (Q := (0 : QuadraticForm S Ω[S⁄R]))
+    δ.liftKaehlerDifferential).restrictScalars R
+  refine LinearMap.congr_fun (δ.deRhamLieDeriv_unique hδ
+    (L := extDeriv R S ∘ₗ κ + κ ∘ₗ extDeriv R S)
+    (TauCeti.mem_derivationLieAlgebra.mpr fun x y ↦ ?_) (fun s ↦ ?_) (fun s ↦ ?_)).symm x
+  · -- `d` and `ι_δ` are both derivations twisted by the grade involution, so their
+    -- anticommutator is an untwisted derivation.
+    simp only [κ, LinearMap.add_apply, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
+      contractLeft_mul, extDeriv_mul, map_add, involute_contractLeft, extDeriv_involute,
+      involute_involute, neg_mul, mul_add, add_mul]
+    abel
+  · simp [κ]
+  · simp [κ]
 
 /-- `deRhamLieDeriv` depends only on the derivation, not on the lift-condition proof. -/
 theorem deRhamLieDeriv_congr {δ₁ δ₂ : Derivation k S S}

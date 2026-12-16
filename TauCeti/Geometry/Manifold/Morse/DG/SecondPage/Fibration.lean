@@ -46,10 +46,12 @@ This is the Morse side of the identification of the second page in the fibration
 singular side the second page of the Serre spectral sequence of `p` is the singular homology
 `H_p(M; H_q(F))`, whose local system is identified with `TauCeti.fiberLocalSystem` by
 `TauCeti.TopCat.serreFiberLocalSystemIsoFiberLocalSystem`; in Tau Ceti this identification of the
-second page is made for the row `q = 0`
-(`TauCeti.TopCat.serreSpectralSequenceSecondPageXIsoTwistedHomology`). The comparison of Morse
-homology with local coefficients and singular homology with local coefficients, and of the two
-spectral sequences from their second pages on, is not made here.
+second page is made in every row and column for a Serre fibration whose base contains a CW complex
+`C` containing the path component of the base point
+(`TauCeti.TopCat.serreSpectralSequenceSecondPageXIsoTwistedHomology`), and for the row `q = 0` over
+a relative CW complex (`TauCeti.TopCat.serreSpectralSequenceSecondPageXRowZeroIsoTwistedHomology`).
+The comparison of Morse homology with local coefficients and singular homology with local
+coefficients, and of the two spectral sequences from their second pages on, is not made here.
 
 ## Main definitions
 
@@ -116,9 +118,8 @@ noncomputable def dgMorseSpectralSequenceSecondPageXIsoFiberLocalSystem {a b : �
     (((hX.barraudCorneaCocycle hf hdense hθ hc S).indexSpectralSequence
         (fibrationLocalSystem R p.hom y₀).differential
         (fibrationLocalSystem R p.hom y₀).isDGRightModule).page 3).X (a, b) ≅
-      (hX.twistedMorseComplex 𝔬 ((LocalCoefficientSystem.pullback (X := TopCat.of M) θ).obj
-        (fiberLocalSystem Λ R n)) hf
-        (h.twistedMorseBoundary_comp_twistedMorseBoundary hf 𝔬 _)).homology (-(b + 1)) :=
+      (h.twistedMorseComplex hf 𝔬 ((LocalCoefficientSystem.pullback (X := TopCat.of M) θ).obj
+        (fiberLocalSystem Λ R n))).homology (-(b + 1)) :=
   dgMorseSpectralSequenceSecondPageXIso hθ (fibrationLocalSystem R p.hom y₀)
     (fiberLocalSystem Λ R n) h hf hdense hc S 𝔬 hS
     (fiberLocalSystemCohomologyRepresentationEquivOfEq R Λ y₀ n hab)
@@ -177,8 +178,7 @@ noncomputable def dgMorseSpectralSequenceSecondPageXIsoFiberLocalSystemOfHomotop
     (((hX.barraudCorneaCocycle hf hdense hθ hc S).indexSpectralSequence
         (fibrationLocalSystem R p.hom y₀).differential
         (fibrationLocalSystem R p.hom y₀).isDGRightModule).page 3).X (a, b) ≅
-      (hX.twistedMorseComplex 𝔬 (fiberLocalSystem Λ R n) hf
-        (h.twistedMorseBoundary_comp_twistedMorseBoundary hf 𝔬 _)).homology (-(b + 1)) :=
+      (h.twistedMorseComplex hf 𝔬 (fiberLocalSystem Λ R n)).homology (-(b + 1)) :=
   dgMorseSpectralSequenceSecondPageXIsoOfHomotopy h hf hdense hθ hc S 𝔬 hS H
     (fibrationLocalSystem R p.hom y₀) (fiberLocalSystem Λ R n)
     (fiberLocalSystemCohomologyRepresentationEquivOfEq R Λ y₀ n hab)

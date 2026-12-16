@@ -227,6 +227,18 @@ theorem aeval_knotCoefficient {S : Type*} [CommSemiring S] [Algebra (ZMod 2) S] 
     minusDomains_withBasepoints]
   simp [Fin.prod_univ_two]
 
+/-- **Exchanging the basepoints exchanges the variables.** The knot coefficient of the diagram
+with the basepoints `z` and `w` in this order is that of `w` and `z` with `U` and `V` exchanged. -/
+theorem rename_swap_knotCoefficient :
+    rename (Equiv.swap (0 : Fin 2) 1) (H.knotCoefficient χ w z x y) =
+      H.knotCoefficient χ z w x y := by
+  by_cases hfin : (H.minusDomains χ x y).Finite
+  · rw [knotCoefficient_eq_sum hfin, knotCoefficient_eq_sum hfin, map_sum]
+    refine Finset.sum_congr rfl fun D _ => ?_
+    simp [mul_comm]
+  · rw [knotCoefficient_eq_zero_of_infinite hfin, knotCoefficient_eq_zero_of_infinite hfin,
+      map_zero]
+
 end Coefficient
 
 section Specialization

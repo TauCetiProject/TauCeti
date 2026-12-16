@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Galois.Infinite
+public import Mathlib.FieldTheory.Galois.IsGaloisGroup
 public import Mathlib.FieldTheory.IsAlgClosed.Classification
 public import TauCeti.RingTheory.AlgebraicIndependent.TranscendenceBasis
 import Mathlib.FieldTheory.IsSepClosed
@@ -51,6 +52,9 @@ unique `p`-th root of `a` in `Ω` is fixed by every automorphism of `Ω` over `K
 * `TauCeti.IsAlgClosed.mem_range_algebraMap_iff_fixed`,
   `TauCeti.IsAlgClosed.fixedField_top_eq_bot`: the fixed field of all automorphisms of `Ω` over
   a perfect field `K` is `K`.
+* `TauCeti.IsAlgClosed.isGaloisGroup`: hence the automorphism group of `Ω` over a perfect field
+  `K` is a Galois group of `Ω / K` in the sense of `IsGaloisGroup`, also when `Ω` is
+  transcendental over `K`.
 * `TauCeti.IsAlgClosed.finsum_apply_mem_range_algebraMap`: in characteristic zero, the sum of the
   values at a point of all ring maps into `Ω` is rational.
 
@@ -195,6 +199,17 @@ theorem fixedField_top_eq_bot :
   ext x
   simpa [IntermediateField.mem_fixedField_iff, IntermediateField.mem_bot] using
     (mem_range_algebraMap_iff_fixed (K := K) x).symm
+
+/-- The automorphism group of an algebraically closed field `Ω` over a perfect field `K` is a
+Galois group of `Ω / K`: it acts faithfully with fixed field `K`. The extension `Ω / K` need not
+be algebraic, so this covers for instance `ℂ` over a subfield, and an algebraically closed field
+over an algebraically closed subfield. Statements about an extension whose automorphism group has
+fixed field the base, such as descent of subspaces of a scalar extension, therefore apply to
+`Ω / K`. -/
+instance isGaloisGroup : IsGaloisGroup (Ω ≃ₐ[K] Ω) K Ω where
+  faithful := inferInstance
+  commutes := inferInstance
+  isInvariant := ⟨fun x hx ↦ (mem_range_algebraMap_iff_fixed x).mpr hx⟩
 
 /-- For a commutative ring `E` and an algebraically closed field `Ω` of characteristic zero, the
 sum `∑ᶠ φ : E →+* Ω, φ a` of the values at `a` of all ring maps `E → Ω` is rational: every

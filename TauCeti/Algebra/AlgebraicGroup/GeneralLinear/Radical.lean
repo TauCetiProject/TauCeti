@@ -5,9 +5,12 @@ Authors: Codex
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Center.Connected
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Center
 public import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.Construction
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Reductive.Basic
+import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.Center
 import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.Isomorphism
 import TauCeti.Algebra.AlgebraicGroup.Center.BaseChange
@@ -27,6 +30,10 @@ closed subgroup acts by scalars on the simple standard representation. Point sep
 then promotes scalar action on rational points to containment in the scheme-theoretic
 center. In positive rank the center is the multiplicative group, hence smooth, connected,
 and solvable, so the universal property of the radical gives equality.
+
+Over a perfect field the radical of a reductive group is its reduced connected center, so the
+reduced connected center of `GLₙ` is its whole center
+(`GeneralLinear.reducedConnectedCenterDefiningIdeal_eq_centerDefiningIdeal`).
 
 The distinction between a subgroup scheme and its rational points matters here: reducedness
 is used explicitly in point separation, and no assertion is made about nonreduced solvable
@@ -148,13 +155,9 @@ theorem isSolvableRadicalCandidate_centerDefiningIdeal
     (DiagonalizableGroup.geometricallyConnected_coordinateRing k G)
   have hr := (geometricallyReducedCommHopfAlgProperty k).prop_of_iso e.symm
     (DiagonalizableGroup.geometricallyReduced_coordinateRing k G)
-  let _ : Coalgebra.IsCocomm k (FiniteTypeCommHopfAlgCat.quotient H I) :=
-    (CommHopfAlgCat.isCentral_centerDefiningIdeal H.obj).isCocomm_quotient
-  exact HopfIdeal.IsSolvableRadicalCandidate.mk
-    (CommHopfAlgCat.isCentral_centerDefiningIdeal H.obj).isNormal hc
+  exact (CommHopfAlgCat.isCentral_centerDefiningIdeal H.obj).isSolvableRadicalCandidate hc
     ((smoothCommHopfAlgProperty_iff _).mp
       (smoothCommHopfAlgProperty_of_geometricallyReduced k _ hr))
-    (geometricallySolvablePointsCommHopfAlgProperty_of_isCocomm k _)
 
 /-- Every connected normal smooth geometrically solvable closed subgroup of `GLₙ` is
 contained in the scalar center. This holds over arbitrary, possibly imperfect, fields. -/
@@ -205,6 +208,17 @@ theorem solvableRadicalDefiningIdeal_eq_centerDefiningIdeal (n : ℕ) :
       (isSolvableRadicalCandidate_centerDefiningIdeal n)
   · exact centerDefiningIdeal_le_of_isSolvableRadicalCandidate n _
       (FiniteTypeCommHopfAlgCat.isSolvableRadicalCandidate_solvableRadicalDefiningIdeal _)
+
+/-- Over a perfect field, the reduced connected center of `GLₙ` is its whole center, in every
+rank and characteristic: both are the radical of `GLₙ`, the group of scalar matrices. -/
+@[simp]
+theorem reducedConnectedCenterDefiningIdeal_eq_centerDefiningIdeal [PerfectField k] (n : ℕ) :
+    FiniteTypeCommHopfAlgCat.reducedConnectedCenterDefiningIdeal
+        (finiteTypeCoordinateHopfAlgebra k n) =
+      CommHopfAlgCat.centerDefiningIdeal (finiteTypeCoordinateHopfAlgebra k n).obj := by
+  rw [← (reductiveCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra k n)
+    |>.solvableRadicalDefiningIdeal_eq_reducedConnectedCenterDefiningIdeal,
+    solvableRadicalDefiningIdeal_eq_centerDefiningIdeal]
 
 end
 

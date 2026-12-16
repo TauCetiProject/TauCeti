@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Inseparable
 public import Mathlib.Topology.NhdsWithin
 public import Mathlib.Topology.Separation.Basic
+import Mathlib.Topology.DiscreteSubset
 import TauCeti.Data.Set.Lattice
 
 /-!
@@ -29,13 +30,18 @@ A set containing a punctured neighbourhood of a non-isolated point `x` has `x` i
 Let a finite family of sets cover an open set `U`, each set of the family lying inside or outside
 `s`, such that a member meeting the closure of another lies in that closure. Then every point of
 `closure s ∩ U` lies in a member contained in the closure of a member contained in `s`. This is how
-the closure of a set is described through a stratification adapted to it.
+the closure of a set is described through a stratification adapted to it. In such a family with
+open union, the members having a given point `x` in their closure still have open union, namely
+the union of all members minus the closures of the others; so a stratification near `x` can be
+shrunk to the strata adherent to `x`.
 
 Membership in a closed set passes to limits, so pointwise limits of maps into a closed set map
 into it.
 
 In a T1 space, when the closure of a set `P` adds only finitely many points, near any point the
-closure adds only that point.
+closure adds only that point. In particular, when `P = R '' S` records the points of a set `S`,
+read back by a map `π`, and the added points are not read back into `S`, the points of the closure
+read back into `S` are records, form an open set, and surround every point of the closure.
 
 ## Main declarations
 
@@ -50,6 +56,8 @@ closure adds only that point.
 * `TauCeti.exists_mem_subset_closure_of_mem_closure_inter`: in a finite cover of an open set `U`
   by sets inside or outside `s` satisfying the frontier condition, a point of `closure s ∩ U` lies
   in a member contained in the closure of a member contained in `s`.
+* `TauCeti.isOpen_sUnion_sep_mem_closure`: in a finite family with open union satisfying the
+  frontier condition, the members having a given point in their closure have open union.
 * `TauCeti.mem_closure_of_mem_nhdsNE`: a set containing a punctured neighbourhood of a
   non-isolated point has that point in its closure.
 * `TauCeti.mapsTo_of_tendsto_of_isClosed`: pointwise limits of maps into a closed set map into
@@ -68,6 +76,9 @@ closure adds only that point.
   are dense in `s`, those lying in an open subset of `s` are dense in it.
 * `TauCeti.nhdsWithin_closure_le_nhdsWithin_insert`: if the closure of `P` adds finitely many
   points, then near any point `w` it contains only `w` and points of `P`.
+* `TauCeti.isOpen_setOf_mem_and_eventually_mem_of_closure_image_subset`: in the closure of the
+  records `R '' S` of the points of `S`, adding only finitely many points not read back into `S`,
+  the points read back into `S` are records, form an open set, and surround every point.
 * `IsOpen.closure_sdiff_of_isClosed`: the closure of an open set with a closed subset removed.
 * `TauCeti.interior_biUnion_of_isClosed_of_pairwiseDisjoint`: the interior of a finite union of
   pairwise-disjoint closed sets is the union of their interiors.
@@ -136,6 +147,25 @@ theorem exists_mem_subset_closure_of_mem_closure_inter {s U : Set X} {𝒞 : Set
   rw [(h𝒞fin.subset (sep_subset _ _)).closure_biUnion] at hyC
   obtain ⟨C, ⟨hC, hCs⟩, hyC⟩ := mem_iUnion₂.1 hyC
   exact ⟨B, hB, hyB, C, hC, hCs, h𝒞front B hB C hC ⟨y, hyB, hyC⟩⟩
+
+/-- Let a finite family `𝒞` have open union, such that a member meeting the closure of another
+member lies in that closure. Then for every point `x`, the members having `x` in their closure have
+open union. -/
+theorem isOpen_sUnion_sep_mem_closure {𝒞 : Set (Set X)} (h𝒞fin : 𝒞.Finite)
+    (h𝒞o : IsOpen (⋃₀ 𝒞))
+    (h𝒞front : ∀ B ∈ 𝒞, ∀ C ∈ 𝒞, (B ∩ closure C).Nonempty → B ⊆ closure C) (x : X) :
+    IsOpen (⋃₀ {C ∈ 𝒞 | x ∈ closure C}) := by
+  -- A member meeting the closure of a member `D` with `x ∉ closure D` has `x ∉ closure` too.
+  have heq : ⋃₀ {C ∈ 𝒞 | x ∈ closure C} =
+      ⋃₀ 𝒞 \ ⋃ D ∈ {D ∈ 𝒞 | x ∉ closure D}, closure D := by
+    ext y
+    simp only [mem_sUnion, mem_sep_iff, mem_sdiff, mem_iUnion₂, not_exists]
+    refine ⟨fun ⟨C, ⟨hC, hxC⟩, hyC⟩ ↦ ⟨⟨C, hC, hyC⟩, fun D ⟨hD, hxD⟩ hyD ↦ hxD ?_⟩,
+      fun ⟨⟨C, hC, hyC⟩, h⟩ ↦ ⟨C, ⟨hC, by_contra fun hxC ↦ h C ⟨hC, hxC⟩ (subset_closure hyC)⟩,
+        hyC⟩⟩
+    exact closure_minimal (h𝒞front C hC D hD ⟨y, hyC, hyD⟩) isClosed_closure hxC
+  rw [heq]
+  exact h𝒞o.sdiff <| (h𝒞fin.subset (sep_subset _ _)).isClosed_biUnion fun _ _ ↦ isClosed_closure
 
 /-- A set containing a punctured neighbourhood of a non-isolated point `x` has `x` in its
 closure. -/
@@ -214,6 +244,39 @@ theorem nhdsWithin_closure_le_nhdsWithin_insert [T1Space X] {P : Set X}
   by_contra hxP
   rw [mem_insert_iff, not_or] at hxP
   exact hx ⟨⟨hxc, hxP.2⟩, hxP.1⟩
+
+/-- **The records in the closure of the records of a set.** Let `R : Y → X` record the points of a
+set `S`, read back by `π : X → Y`, and let the limits of records of points of `S` be such records
+or points of a finite set `B`, none of which `π` sends into `S`. In the closure of the records of
+the points of `S`, the points that `π` sends into `S` form an open set, on which each point is the
+record of its image under `π`; the other points are those of `B`; and near every point the other
+points are sent into `S`. -/
+theorem isOpen_setOf_mem_and_eventually_mem_of_closure_image_subset [T1Space X]
+    {Y : Type*} {R : Y → X} {π : X → Y} {S : Set Y} {B : Set X}
+    (hπR : ∀ y ∈ S, π (R y) = y) (hcl : closure (R '' S) ⊆ R '' S ∪ B)
+    (hBS : ∀ w ∈ B, π w ∉ S) (hB : B.Finite) :
+    IsOpen {w : closure (R '' S) | π w ∈ S} ∧
+      (∀ w : closure (R '' S), π w ∈ S → (w : X) = R (π w)) ∧
+      (∀ w : closure (R '' S), (w : X) ∈ B ↔ π w ∉ S) ∧
+      ∀ x : closure (R '' S), ∀ᶠ w : closure (R '' S) in 𝓝[≠] x, π w ∈ S := by
+  have hB' (w : closure (R '' S)) : (w : X) ∈ B ↔ π w ∉ S :=
+    ⟨hBS w, fun hw ↦ (hcl w.property).resolve_left fun ⟨y, hy, hyw⟩ ↦
+      hw (by rw [← hyw, hπR y hy]; exact hy)⟩
+  have hfin : ((↑) ⁻¹' B : Set (closure (R '' S))).Finite :=
+    hB.preimage Subtype.val_injective.injOn
+  refine ⟨?_, fun w hw ↦ ?_, hB', fun x ↦ ?_⟩
+  · have : {w : closure (R '' S) | π w ∈ S} = ((↑) ⁻¹' B)ᶜ := by
+      ext w
+      exact ((not_congr (hB' w)).trans not_not).symm
+    rw [this]
+    exact hfin.isClosed.isOpen_compl
+  · rcases hcl w.property with ⟨y, hy, hyw⟩ | hw'
+    · rw [← hyw, hπR y hy]
+    · exact absurd hw ((hB' w).1 hw')
+  · -- The points of `B` are finitely many, so they avoid a punctured neighbourhood of `x`.
+    filter_upwards [mem_codiscrete_iff_forall_mem_nhdsNE.1 hfin.compl_mem_codiscrete x] with w hw
+    by_contra hwS
+    exact hw ((hB' w).2 hwS)
 
 section FiniteHoles
 

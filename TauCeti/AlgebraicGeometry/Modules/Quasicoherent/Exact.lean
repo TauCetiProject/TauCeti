@@ -21,8 +21,9 @@ an affine open (`AlgebraicGeometry.Scheme.Modules.Hom.app_surjective_of_epi_of_i
 applied to the map from `M₁` onto that kernel, this gives exactness in the middle. In particular
 sections over an affine open take short exact sequences of module sheaves with quasicoherent end
 terms to short exact sequences of modules
-(`AlgebraicGeometry.Scheme.Modules.shortExact_map_sectionsFunctor`), which split when the
-quotient has projective sections
+(`AlgebraicGeometry.Scheme.Modules.shortExact_map_sectionsFunctor`), so sections of the quotient
+lift to the middle term (`AlgebraicGeometry.Scheme.Modules.exists_comp_eq_of_shortExact`); these
+sequences split when the quotient has projective sections
 (`AlgebraicGeometry.Scheme.Modules.nonempty_linearEquiv_prod_sections`).
 
 This turns resolutions of quasicoherent sheaves into resolutions of their modules of sections over
@@ -87,6 +88,14 @@ theorem shortExact_map_sectionsFunctor {S : ShortComplex X.Modules} (hS : S.Shor
       mono_f := inferInstanceAs (Mono ((sectionsFunctor U).map S.f))
       epi_g := (ModuleCat.epi_iff_surjective _).2
         (Hom.app_surjective_of_epi_of_isAffineOpen S.g U hU) }
+
+/-- Over an affine open, a family of sections of the quotient of a short exact sequence of module
+sheaves with quasicoherent end terms lifts to the middle term. -/
+theorem exists_comp_eq_of_shortExact {A B C : X.Modules} {f : A ⟶ B} {g : B ⟶ C}
+    {hz : f ≫ g = 0} (hS : (ShortComplex.mk f g hz).ShortExact) [A.IsQuasicoherent]
+    [C.IsQuasicoherent] {U : X.Opens} (hU : IsAffineOpen U) {ι : Type*} (w : ι → Γ(C, U)) :
+    ∃ z : ι → Γ(B, U), g.app U ∘ z = w :=
+  (shortExact_map_sectionsFunctor hS hU).moduleCat_surjective_g.comp_left w
 
 /-- Over an affine open, the sections of an extension of quasicoherent sheaves whose quotient has
 projective sections split: `Γ(M₂, U) ≅ Γ(M₁, U) × Γ(M₃, U)`. -/

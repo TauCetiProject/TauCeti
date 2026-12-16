@@ -67,6 +67,9 @@ function transported along a homeomorphism, next to Mathlib's `mulTSupport_comp_
 * `HasCompactSupport.of_tsupport_subset_ball`: in a proper space, a function whose topological
   support lies in a ball is compactly supported, with multiplicative version
   `HasCompactMulSupport.of_mulTSupport_subset_ball`.
+* `HasCompactSupport.of_tsupport_subset_image`: a function whose topological support lies in the
+  image of a compact set under a map continuous on it is compactly supported, with multiplicative
+  version `HasCompactMulSupport.of_mulTSupport_subset_image`.
 * `HasCompactSupport.mono_of_eq_zero`: a function vanishing wherever a compactly supported
   function vanishes is compactly supported, with multiplicative version
   `HasCompactMulSupport.mono_of_eq_one`.
@@ -302,6 +305,15 @@ theorem HasCompactMulSupport.of_mulTSupport_subset_ball {X β : Type*} [PseudoMe
     HasCompactMulSupport g :=
   .of_mulSupport_subset_isCompact (isCompact_closedBall c r)
     ((subset_mulTSupport g).trans (h.trans Metric.ball_subset_closedBall))
+
+/-- A function whose topological multiplicative support lies in the image `g '' K` of a compact
+set `K` under a map `g` continuous on `K` has compact multiplicative support. -/
+@[to_additive /-- A function whose topological support lies in the image `g '' K` of a compact set
+`K` under a map `g` continuous on `K` has compact support. -/]
+theorem HasCompactMulSupport.of_mulTSupport_subset_image {X Y β : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] [One β] {K : Set X} (hK : IsCompact K) {g : X → Y}
+    (hg : ContinuousOn g K) {ψ : Y → β} (h : mulTSupport ψ ⊆ g '' K) : HasCompactMulSupport ψ :=
+  (hK.image_of_continuousOn hg).of_isClosed_subset (isClosed_mulTSupport ψ) h
 
 /-- A function equal to `1` wherever a function with compact multiplicative support is equal to
 `1` has compact multiplicative support. -/

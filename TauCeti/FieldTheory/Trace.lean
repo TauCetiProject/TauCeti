@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.NormalizedTrace
 public import Mathlib.NumberTheory.NumberField.Basic
 public import Mathlib.RingTheory.Discriminant
 public import Mathlib.RingTheory.Trace.Basic
@@ -31,10 +32,14 @@ This file collects reusable trace facts for field extensions.
   `x ∉ F`.
 * `TauCeti.Algebra.exists_trace_mul_ne_zero`: in a finite separable extension, a nonzero `x`
   has some `y` with `Tr (x * y) ≠ 0`.
+* `TauCeti.Algebra.normalizedTrace_normalizedTrace_of_le`: for intermediate fields `E ≤ F` of an
+  algebraic extension, the normalized trace to `E` factors through the normalized trace to `F`.
+* `TauCeti.Algebra.normalizedTrace_eq_self_of_mem`: the normalized trace to an intermediate field
+  `E` is the identity on `E`.
 
 ## Provenance
 
-Migrated from
+The results on the trace `Algebra.trace` were migrated from
 [kim-em/erdos-unit-distance](https://github.com/kim-em/erdos-unit-distance), the
 formalization of L. Alpöge's disproof of the uniform-constant Erdős unit-distance
 conjecture, where these trace facts supported square-root basis computations over number fields.
@@ -132,6 +137,27 @@ theorem exists_trace_mul_ne_zero [FiniteDimensional F L] [Algebra.IsSeparable F 
     (hx : x ≠ 0) : ∃ y, Algebra.trace F L (x * y) ≠ 0 := by
   by_contra! h
   exact hx ((traceForm_nondegenerate F L).1 x fun y ↦ by simpa using h y)
+
+/-- For intermediate fields `E ≤ F` of an algebraic extension `Ω / k` in characteristic zero, the
+normalized trace from `Ω` to `E` factors through the normalized trace from `Ω` to `F`. -/
+theorem normalizedTrace_normalizedTrace_of_le {k Ω : Type*} [Field k] [Field Ω] [Algebra k Ω]
+    [CharZero k] [Algebra.IsIntegral k Ω] {E F : IntermediateField k Ω} (h : E ≤ F) (x : Ω) :
+    Algebra.normalizedTrace E Ω (Algebra.normalizedTrace F Ω x) =
+      Algebra.normalizedTrace E Ω x := by
+  let _ : Algebra E F := (IntermediateField.inclusion h).toAlgebra
+  have : IsScalarTower E F Ω := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+  have : Algebra.IsIntegral E F := Algebra.IsIntegral.tower_bot Ω
+  rw [← Algebra.normalizedTrace_trans_apply E F Ω x,
+    ← Algebra.normalizedTrace_algebraMap_apply E F Ω, IntermediateField.algebraMap_apply]
+
+/-- The normalized trace from an algebraic extension `Ω / k` in characteristic zero to an
+intermediate field `E` is the identity on `E`. -/
+theorem normalizedTrace_eq_self_of_mem {k Ω : Type*} [Field k] [Field Ω] [Algebra k Ω]
+    [CharZero k] [Algebra.IsIntegral k Ω] {E : IntermediateField k Ω} {x : Ω} (hx : x ∈ E) :
+    (Algebra.normalizedTrace E Ω x : Ω) = x := by
+  lift x to E using hx
+  rw [← IntermediateField.algebraMap_apply E x, Algebra.normalizedTrace_algebraMap_apply_eq_self,
+    IntermediateField.algebraMap_apply]
 
 end Algebra
 

@@ -38,7 +38,11 @@ multiplication on an irreducible module. The construction has the following prop
   (`CovariantDerivative.phaseForm_unitSectionConnection`), so `∇'_v u ⊥ J u`
   (`CovariantDerivative.inner_unitSectionConnection_apply_self_apply_eq_zero`); for a metric `∇`
   and `u` of constant length `1` near `x`, also `∇'_v u ⊥ u`
-  (`CovariantDerivative.inner_unitSectionConnection_apply_self_eq_zero`).
+  (`CovariantDerivative.inner_unitSectionConnection_apply_self_eq_zero`). Twisting by a scalar
+  one-form `φ ⊗ J` adds `‖J u‖² φ` to the phase form
+  (`CovariantDerivative.phaseForm_addOneForm_smulRightOneForm`), so the phase form of `u` for
+  `∇' + φ ⊗ J` is `φ`
+  (`CovariantDerivative.phaseForm_addOneForm_smulRightOneForm_unitSectionConnection`).
 * **Rescaling.** Multiplying `u` by a function `g` multiplies its phase form by `g²`, where `J` is
   skew-adjoint (`CovariantDerivative.phaseForm_smul`), since `∇ (g u) - g ∇u` is a multiple of `u`.
 * **Independence of `∇`.** Twisting `∇` by any scalar one-form `φ ⊗ J` before adapting it to `u`
@@ -49,6 +53,11 @@ multiplication on an irreducible module. The construction has the following prop
   (`CovariantDerivative.unitSectionConnection_eq_self_iff`). In particular `∇'` is the unique twist
   `∇ + φ ⊗ J` making `∇u` orthogonal to `J u`
   (`CovariantDerivative.addOneForm_smulRightOneForm_apply_eq_unitSectionConnection_apply`).
+  Where the phase form of `∇` itself vanishes, `∇ + φ ⊗ J` is `∇' + φ ⊗ J` (`CovariantDerivative.`
+  `addOneForm_smulRightOneForm_apply_eq_unitSectionConnection_add_of_phaseForm_eq_zero`).
+* **Adapted metric connections.** If a metric `∇` is adapted to `u` at `x`, then `∇u = (∇P) u`
+  there for the projection `P` onto `ℂ u`, so `‖∇u‖ ≤ ‖∇P‖`
+  (`CovariantDerivative.IsMetricCompatible.norm_le_norm_hom_of_phaseForm_eq_zero`).
 * **Structure.** `∇'` is metric when `∇` is
   (`CovariantDerivative.IsMetricCompatible.unitSectionConnection`), Clifford compatible when `∇`
   is and `J` commutes with Clifford multiplication
@@ -155,12 +164,30 @@ theorem unitSectionConnection_apply_of_phaseForm_eq_zero {x : M}
   simp only [phaseForm_apply, zero_apply] at hv
   simp [hv]
 
+/-- **The phase form of a twisted connection.** Twisting `∇` by a scalar one-form `φ ⊗ J` adds
+`‖J u‖² φ` to the phase form of `u`. -/
+theorem phaseForm_addOneForm_smulRightOneForm [IsManifold I 1 M] (φ : SmoothForm I M ℝ 1)
+    (x : M) (v : TangentSpace I x) :
+    (cov.addOneForm (smulRightOneForm φ J)).phaseForm J u x v =
+      cov.phaseForm J u x v + ‖J x (u x)‖ ^ 2 * φ.val x ![v] := by
+  rw [phaseForm_apply, phaseForm_apply, addOneForm_smulRightOneForm_apply, inner_add_right,
+    real_inner_smul_right, real_inner_self_eq_norm_sq, mul_comm]
+
 /-- **The adapted connection has vanishing phase form**: wherever `‖J u‖ = 1`, the phase form of
 `u` for `∇'` vanishes. -/
 theorem phaseForm_unitSectionConnection {x : M} (hu : ‖J x (u x)‖ = 1) :
     (cov.unitSectionConnection J u).phaseForm J u x = 0 := by
   ext v
   simp [inner_sub_right, inner_smul_right, hu]
+
+/-- **The phase form of a twisted adapted connection.** Wherever `‖J u‖ = 1`, the phase form of
+`u` for the twist `∇' + φ ⊗ J` of the adapted connection by a scalar one-form is `φ`. -/
+theorem phaseForm_addOneForm_smulRightOneForm_unitSectionConnection [IsManifold I 1 M]
+    (φ : SmoothForm I M ℝ 1) {x : M} (hu : ‖J x (u x)‖ = 1) (v : TangentSpace I x) :
+    ((cov.unitSectionConnection J u).addOneForm (smulRightOneForm φ J)).phaseForm J u x v =
+      φ.val x ![v] := by
+  rw [phaseForm_addOneForm_smulRightOneForm, cov.phaseForm_unitSectionConnection J u hu, hu]
+  simp
 
 /-- **`∇'_v u` is orthogonal to `J u`** wherever `‖J u‖ = 1`. -/
 theorem inner_unitSectionConnection_apply_self_apply_eq_zero {x : M} (hu : ‖J x (u x)‖ = 1)
@@ -210,6 +237,17 @@ theorem addOneForm_smulRightOneForm_apply_eq_unitSectionConnection_apply [IsMani
   rw [← unitSectionConnection_apply_of_phaseForm_eq_zero _ J u h σ,
     cov.unitSectionConnection_addOneForm_smulRightOneForm_apply J u φ hu σ]
 
+/-- **A twist of a connection with vanishing phase form.** If the phase form of `u` for `∇`
+vanishes at `x`, then at `x` the twist `∇ + φ ⊗ J` is the same twist of the connection `∇'`
+adapted to `u`: `(∇ + φ ⊗ J)_v σ = ∇'_v σ + φ(v) J σ`. -/
+theorem addOneForm_smulRightOneForm_apply_eq_unitSectionConnection_add_of_phaseForm_eq_zero
+    [IsManifold I 1 M] (φ : SmoothForm I M ℝ 1) {x : M} (h : cov.phaseForm J u x = 0)
+    (σ : Π x : M, V x) (v : TangentSpace I x) :
+    cov.addOneForm (smulRightOneForm φ J) σ x v =
+      cov.unitSectionConnection J u σ x v + SmoothForm.degreeOneEquiv φ x v • J x (σ x) := by
+  rw [unitSectionConnection_apply_of_phaseForm_eq_zero _ J u h,
+    addOneForm_smulRightOneForm_apply, SmoothForm.degreeOneEquiv_apply_apply_vec]
+
 /-! ### Metric, complex and Clifford structure -/
 
 /-- **`∇'` commutes with `J` wherever `∇` does**: if `∇_v (J σ) = J ∇_v σ` at `x`, then
@@ -229,8 +267,7 @@ theorem inner_unitSectionConnection_apply_self_eq_zero [FiniteDimensional ℝ F]
     (hu : MDiffAt (T% u) x) (hu₁ : ∀ᶠ y in 𝓝 x, ‖u y‖ = 1) (v : TangentSpace I x) :
     inner ℝ (cov.unitSectionConnection J u u x v) (u x) = 0 := by
   have h₀ : inner ℝ (cov u x v) (u x) = 0 :=
-    hcov.inner_apply_self_eq_zero_of_eventuallyEq_const hu (c := 1)
-      (hu₁.mono fun y hy ↦ by simp [hy]) v
+    hcov.inner_apply_self_eq_zero_of_eventually_norm_eq_one hu hu₁ v
   have hJu : inner ℝ (J x (u x)) (u x) = 0 := TauCeti.inner_apply_self_eq_zero_of_skew hJ (u x)
   rw [unitSectionConnection_apply, inner_sub_left, inner_smul_left, h₀, hJu]
   simp
@@ -244,6 +281,44 @@ theorem IsMetricCompatible.unitSectionConnection [FiniteDimensional ℝ F] [Vect
     (cov.unitSectionConnection J u).IsMetricCompatible :=
   (hcov.addOneForm_iff _).2 fun x v a b ↦ by
     simp [inner_smul_left, inner_smul_right, hJ]
+
+/-- **The derivative of a unit section is controlled by its projection.** Let `∇` be a metric
+connection, `J` a field of skew-adjoint endomorphisms, `u` a section of unit length differentiable
+at `x`, and `P s = ⟪u, s⟫ u + ⟪J u, s⟫ J u` the projection onto the line `ℂ u`, differentiable at
+`x`. If `∇u` is orthogonal to `J u` at `x`, then `∇u = (∇P) u` there, so `‖∇u‖ ≤ ‖∇P‖` in
+operator norm. -/
+theorem IsMetricCompatible.norm_le_norm_hom_of_phaseForm_eq_zero [IsManifold I 1 M]
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [FiniteDimensional ℝ F]
+    [VectorBundle ℝ F V] [ContMDiffVectorBundle 1 F V I] [IsContMDiffRiemannianBundle I 1 F V]
+    {cov : _root_.CovariantDerivative I F V} (hcov : cov.IsMetricCompatible)
+    (hJ : ∀ x (a b : V x), inner ℝ (J x a) b = -inner ℝ a (J x b)) {x : M}
+    (hu : MDiffAt (T% u) x) (hu₁ : ∀ y, ‖u y‖ = 1) {P : Π y : M, V y →L[ℝ] V y}
+    (hPu : ∀ y s, P y s = inner ℝ (u y) s • u y + inner ℝ (J y (u y)) s • J y (u y))
+    (hP : MDiffAt (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun y ↦ V y →L[ℝ] V y) y (P y)) x)
+    (hphase : cov.phaseForm J u x = 0) :
+    ‖cov u x‖ ≤ ‖cov.hom cov P x‖ := by
+  have hPuu (y : M) : P y (u y) = u y :=
+    TauCeti.apply_eq_self_of_apply_eq_inner_smul_add (hJ y) (hPu y) (hu₁ y)
+  refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg (cov.hom cov P x)) fun w ↦ ?_
+  -- `P (∇_w u) = ⟪u, ∇_w u⟫ u + ⟪J u, ∇_w u⟫ J u = 0`.
+  have h₀ : inner ℝ (u x) (cov u x w) = 0 := by
+    rw [real_inner_comm]
+    exact hcov.inner_apply_self_eq_zero_of_eventuallyEq_const hu (c := 1)
+      (.of_forall fun y ↦ by simp [hu₁ y]) w
+  have h₁ : inner ℝ (J x (u x)) (cov u x w) = 0 := by
+    rw [← phaseForm_apply, hphase, zero_apply]
+  have hPd : P x (cov u x w) = 0 := by rw [hPu, h₀, h₁, zero_smul, zero_smul, add_zero]
+  have hd : cov u x w = cov.hom cov P x w (u x) := by
+    have h := covariantDerivative_clm_apply cov cov hP hu w
+    rw [hPd, add_zero] at h
+    rw [← h]
+    exact congrArg (fun s ↦ cov s x w) (funext hPuu).symm
+  rw [hd]
+  calc ‖cov.hom cov P x w (u x)‖ ≤ ‖cov.hom cov P x w‖ * ‖u x‖ :=
+        (cov.hom cov P x w).le_opNorm _
+    _ ≤ ‖cov.hom cov P x‖ * ‖w‖ * 1 := by
+        rw [hu₁ x]; gcongr; exact (cov.hom cov P x).le_opNorm w
+    _ = ‖cov.hom cov P x‖ * ‖w‖ := mul_one _
 
 section Clifford
 

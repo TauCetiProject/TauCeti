@@ -21,7 +21,9 @@ groupoid structure maps are automatically `C^n` local diffeomorphisms: the unit 
 continuous section of the source, inversion intertwines source and target and hence forms a `C^n`
 diffeomorphism of the arrow space, and pulling arrow charts back along the second projection makes
 the subspace of composable pairs a charted space on which both projections and composition are
-`C^n` local diffeomorphisms.
+`C^n` local diffeomorphisms. When the source is only a local homeomorphism and the arrow space
+carries the charts of the objects pulled back along it, a `C^n` target is already a `C^n` local
+diffeomorphism, since inversion is then a `C^n` involution.
 
 When the groupoid is also proper with Hausdorff arrow space, its local isotropy action is smooth.
 The action is on an open neighbourhood with the restricted charts of the object manifold. Its
@@ -283,6 +285,40 @@ theorem contMDiff_comp
   (isLocalDiffeomorph_comp hs ht).contMDiff
 
 end StructureMaps
+
+section PulledBackCharts
+
+variable {D : Type*} [Category D] [IsGroupoid D] [TopologicalSpace D] [ChartedSpace H D]
+  [TopologicalSpace (Quiver.Total D)] [IsTopologicalGroupoid D]
+
+/-- In a topological groupoid whose source is a local homeomorphism, give the total arrows the
+charts of the objects pulled back along the source. If the target is `C^n` for these charts, it
+is a `C^n` local diffeomorphism: inversion is then a `C^n` involution of the total arrows, and the
+target is the source composed with it. -/
+theorem isLocalDiffeomorph_target_of_contMDiff_target
+    (hs : IsLocalHomeomorph (Quiver.Total.left : Quiver.Total D → D)) :
+    letI := hs.chartedSpaceComap (H := H)
+    ContMDiff I I n (Quiver.Total.right : Quiver.Total D → D) →
+      IsLocalDiffeomorph I I n (Quiver.Total.right : Quiver.Total D → D) := by
+  let := hs.chartedSpaceComap (H := H)
+  intro ht
+  -- Inversion is continuous, and its composite with the source is the `C^n` target.
+  have hι : ContMDiff I I n fun a : Quiver.Total D ↦ (⟨a.right, a.left, inv a.hom⟩ :
+      Quiver.Total D) :=
+    hs.contMDiff_chartedSpaceComap_iff.2 ⟨continuous_inverse, ht⟩
+  let ι : Quiver.Total D ≃ₘ^n⟮I, I⟯ Quiver.Total D :=
+    { toFun a := ⟨a.right, a.left, inv a.hom⟩
+      invFun a := ⟨a.right, a.left, inv a.hom⟩
+      left_inv a := by cases a; simp
+      right_inv a := by cases a; simp
+      contMDiff_toFun := hι
+      contMDiff_invFun := hι }
+  -- `Quiver.Total.left ∘ ⇑ι` is `Quiver.Total.right` by definition, since the coercion of `ι`
+  -- unfolds to its `toFun`, which swaps the endpoints.
+  exact fun a ↦ IsLocalDiffeomorphAt.comp (hf := ι.isLocalDiffeomorph a)
+    (hg := hs.isLocalDiffeomorph_chartedSpaceComap (ι a))
+
+end PulledBackCharts
 
 end IsTopologicalGroupoid
 

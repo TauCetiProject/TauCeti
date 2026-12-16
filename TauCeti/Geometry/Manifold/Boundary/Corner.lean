@@ -108,7 +108,7 @@ noncomputable def quadrantHomeomorphHalfPlane : ℝ≥0 × ℝ≥0 ≃ₜ ℝ≥
     · exact h.2
   continuous_toFun := by fun_prop
   continuous_invFun :=
-    (Continuous.subtype_mk (by fun_prop) _).prodMk (Continuous.subtype_mk (by fun_prop) _)
+    (Continuous.nonnegMk (by fun_prop) _).prodMk (Continuous.nonnegMk (by fun_prop) _)
 
 /-- `TauCeti.quadrantHomeomorphHalfPlane` sends `(a, b)` to `(2ab, a² - b²)`. -/
 @[simp]

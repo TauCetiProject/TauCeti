@@ -238,6 +238,14 @@ private theorem card_pairs_eq_sum (k : Fin (d + 1)) :
     #{p : X × X | rel p.1 p.2 = k} = ∑ x, #{y | rel x y = k} := by
   simp only [card_filter, Fintype.sum_prod_type]
 
+/-- If every `x` has exactly `c` partners `y` with `rel x y = i`, the valency of class `i` is `c`;
+the relation need not be a scheme. -/
+theorem valency_eq_of_forall_card_filter_eq [Nonempty X] {i : Fin (d + 1)} {c : ℕ}
+    (h : ∀ x, #{y | rel x y = i} = c) : valency rel i = c := by
+  rw [← mul_right_inj' (Nat.cast_ne_zero.2 (Fintype.card_ne_zero (α := X))), card_mul_valency,
+    card_pairs_eq_sum]
+  simp [h]
+
 /-- Counting the triples `(x, y, z)` with `(x, y)` in class `k` fibrewise over `(x, y)`. -/
 private theorem card_triples_eq_sum (i j k : Fin (d + 1)) :
     (#{t : X × X × X | rel t.1 t.2.1 = k ∧ rel t.1 t.2.2 = i ∧ rel t.2.2 t.2.1 = j} : ℝ) =
@@ -327,8 +335,8 @@ theorem valency_eq_card (h : IsAssocScheme rel) (i : Fin (d + 1)) (x : X) :
     intro x'
     have hc := h.card_eq i i x' x' x x (by rw [h.rel_self, h.rel_self])
     simpa only [h.rel_comm _ x', h.rel_comm _ x, and_self] using hc
-  rw [← mul_right_inj' (Nat.cast_ne_zero.2 h.card_ne_zero), card_mul_valency, card_pairs_eq_sum]
-  simp [hrow]
+  have : Nonempty X := ⟨x⟩
+  exact valency_eq_of_forall_card_filter_eq rel hrow
 
 /-- On a scheme, the intersection number `p^k_ij` is the number of `z` with `rel x z = i` and
 `rel z y = j`, for every pair `(x, y)` in class `k`. -/
@@ -338,6 +346,14 @@ theorem intersectionNumber_eq_card (h : IsAssocScheme rel) {i j k : Fin (d + 1)}
     exact_mod_cast (card_pos.2 ⟨(x, y), by simp [hxy]⟩).ne'
   rw [← mul_right_inj' hpos, card_mul_intersectionNumber, card_triples_eq_sum,
     sum_adjMat_mul_of_eq rel fun x' y' h' => by rw [h.card_eq i j x' y' x y (h'.trans hxy.symm)]]
+
+/-- On a scheme, `p^k_ij ≠ 0` for the class `k` of `(x, y)` exactly when some `z` satisfies
+`rel x z = i` and `rel z y = j`. -/
+theorem intersectionNumber_ne_zero_iff (h : IsAssocScheme rel) {i j : Fin (d + 1)} {x y : X} :
+    intersectionNumber rel i j (rel x y) ≠ 0 ↔ ∃ z, rel x z = i ∧ rel z y = j := by
+  rw [h.intersectionNumber_eq_card rfl, Nat.cast_ne_zero, ← Nat.pos_iff_ne_zero, card_pos,
+    filter_nonempty_iff]
+  simp
 
 /-- On a scheme, the `(x, y)` entry of `A_i A_j` is `p^k_ij` for the class `k` of `(x, y)`. -/
 theorem adjMat_mul_adjMat_apply (h : IsAssocScheme rel) (i j : Fin (d + 1)) (x y : X) :

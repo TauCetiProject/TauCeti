@@ -20,6 +20,7 @@ import TauCeti.Algebra.Order.GroupWithZero.Basic
 import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
+import TauCeti.LinearAlgebra.Matrix.Triangular.VanishesBelow
 import TauCeti.Logic.Equiv.Basic
 import TauCeti.Order.Preorder.Finite
 
@@ -56,6 +57,9 @@ Lie-algebra theory.
   for an injective ranking is the product of the chosen diagonal entries.
 * `Matrix.BlockTriangular.mul_apply_self` — the diagonal of a product of block triangular
   matrices for an injective ranking is the pointwise product of the diagonals.
+* `Matrix.StrictBlockTriangular.exists_apply_eq_ite` — for `M` strictly block triangular, some
+  `Z` agrees with `1` on and below the diagonal blocks and above them has entries
+  `q ((M * Z.map f) i k)`, by well-founded recursion downward in the level.
 * `Matrix.mul_apply_eq_zero_of_not_le` and `Matrix.mul_apply_self_of_triangular` — products of
   matrices triangular for a partial order are triangular, with the pointwise product of the
   diagonals as diagonal.
@@ -146,11 +150,43 @@ Lie-algebra theory.
   evaluation lemmas `TauCeti.unitDiagonalMatrixOfEntries_apply_of_mem`, `_apply_self` and
   `_apply_of_notMem`, and `TauCeti.isUpperUnitriangular_unitDiagonalMatrixOfEntries` — it is
   upper unitriangular when the pairs satisfying the predicate lie above the diagonal.
+
+## References
+
+`Matrix.StrictBlockTriangular.exists_apply_eq_ite` is adapted from
+`New.Grading.exists_matrix_eq_ite_of_sub_one_lowers` in the Lean project grh-lean, also called
+riemann-hypothesis (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic,
+PBC), file `src/Lib/Weil/Periods/BesselIntegral.lean`, for any strictly block triangular matrix,
+level and entry map.
 -/
 
 public section
 
 namespace Matrix
+
+/-- In a finite triangular system, right-regular diagonal entries force every coefficient
+of a vanishing row combination to be zero. The ranking need not be injective: entries
+between distinct indices of equal rank must also vanish. -/
+theorem forall_eq_zero_of_sum_mul_eq_zero {R ι α : Type*}
+    [NonUnitalNonAssocSemiring R] [Fintype ι] [LinearOrder α]
+    (a : Matrix ι ι R) (rank : ι → α) (ha : ∀ w, IsRightRegular (a w w))
+    (hs : ∀ w v, rank w ≤ rank v → v ≠ w → a w v = 0)
+    (g : ι → R) (hc : ∀ v, ∑ w, g w * a w v = 0) : ∀ w, g w = 0 := by
+  classical
+  intro w
+  by_contra hw
+  obtain ⟨v, hv, hmax⟩ := (Finset.univ.filter (fun v => g v ≠ 0)).exists_max_image
+    rank ⟨w, by simp [hw]⟩
+  have hv' : g v ≠ 0 := (Finset.mem_filter.mp hv).2
+  have hz : ∑ w, g w * a w v = g v * a v v := by
+    apply Finset.sum_eq_single v
+    · intro w _ hwv
+      by_cases hgw : g w = 0
+      · simp [hgw]
+      · rw [hs w v (hmax w (by simp [hgw])) (Ne.symm hwv), mul_zero]
+    · simp
+  have hzero : g v * a v v = 0 := hz.symm.trans (hc v)
+  exact hv' ((ha v).mul_right_eq_zero_iff.mp hzero)
 
 variable {R : Type*} {m : Type*}
 
@@ -418,25 +454,12 @@ theorem pow_apply_eq_zero_of_isUpperTriangular_of_diag_eq_zero
     {M : Matrix (Fin n) (Fin n) S} (htri : M.IsUpperTriangular)
     (hdiag : ∀ i, M i i = 0) (k : ℕ) (i j : Fin n)
     (hji : j.val < i.val + k) : (M ^ k) i j = 0 := by
-  have hstrict : ∀ a b : Fin n, b ≤ a → M a b = 0 := by
-    intro a b hba
-    obtain hba | rfl := hba.lt_or_eq
-    · exact htri hba
-    · exact hdiag b
-  induction k generalizing i j with
-  | zero =>
-      simp only [pow_zero]
-      rw [one_apply_ne]
-      intro hij
-      subst j
-      omega
-  | succ k ih =>
-      rw [pow_succ, Matrix.mul_apply]
-      apply Finset.sum_eq_zero
-      intro l _
-      by_cases hil : i.val + k ≤ l.val
-      · rw [hstrict l j (by omega), mul_zero]
-      · rw [ih (i := i) (j := l) (by omega), zero_mul]
+  have hM : VanishesBelow 1 M := vanishesBelow_iff.2 fun a b hba ↦ by
+    obtain hba | hba := Nat.lt_succ_iff_lt_or_eq.1 hba
+    · exact htri (Fin.lt_def.2 hba)
+    · rw [Fin.ext hba]
+      exact hdiag a
+  exact (hM.pow k).apply_eq_zero (by omega)
 
 /-- Let `M` be strictly block triangular for a ranking `b` of its indices: `M i j = 0` unless
 `b i < b j`. An entry `(M ^ k) i j` is a sum over chains `i = z₀, …, z_k = j` with strictly
@@ -945,7 +968,7 @@ theorem exists_sum_mul_eq_of_isUpperUnitriangular {ι T : Type*} [LinearOrder ι
       ∀ i ∈ S, ∑ l ∈ S, J i l * y l = u i := by
   -- On `S` the vector `y` solves a unitriangular system, a principal submatrix of `J`.
   let M : Matrix S S T := J.submatrix (↑) (↑)
-  have hM : M.IsUpperUnitriangular := hJ.submatrix (Subtype.strictMono_coe _)
+  have hM : M.IsUpperUnitriangular := hJ.submatrix (Subtype.val_strictMono _)
   -- The two `DecidableEq` instances on `S`, from `ι` and from the order of `S`, agree.
   have hN : IsNilpotent (M - 1) := by convert hM.isNilpotent_sub_one
   have hunit : IsUnit M := by simpa using hN.isUnit_one_add
@@ -1142,5 +1165,31 @@ theorem sum_abs_inv_apply_le_two_pow_of_isLowerTriangular {α : Type*} [CommRing
     (i : Fin M) : ∑ j, |B⁻¹ j i| ≤ 2 ^ (M - 1 - (i : ℕ)) :=
   Fin.sum_le_two_pow_of_le i fun n ↦
     abs_inv_apply_le_add_sum_of_isLowerTriangular hlow hdiag hle n i
+
+/-- **Recursion downward in the level.** If `M` is strictly block triangular for the level `lev`,
+then for any `q : S → T` some matrix `Z` over `T` agrees with `1` on and below the diagonal blocks,
+and above them each entry is `q` of the same entry of `M * Z.map f`. -/
+theorem StrictBlockTriangular.exists_apply_eq_ite {n α T S : Type*} [Fintype n] [DecidableEq n]
+    [LinearOrder α] [Zero T] [One T] [NonUnitalNonAssocSemiring S] {lev : n → α} (f : T → S)
+    (q : S → T) {M : Matrix n n S} (hM : M.StrictBlockTriangular lev) :
+    ∃ Z : Matrix n n T, ∀ i k,
+      Z i k = if lev k ≤ lev i then (1 : Matrix n n T) i k else q ((M * Z.map f) i k) := by
+  -- Row `i` only involves the rows `l` with `lev i < lev l`; this is well founded as `n` is finite.
+  have wf : WellFounded fun l i : n ↦ lev i < lev l := by
+    let := Preorder.lift lev
+    exact wellFounded_gt
+  let step (k i : n) (Z : ∀ l, lev i < lev l → T) : T :=
+    if lev k ≤ lev i then (1 : Matrix n n T) i k
+    else q (∑ l, M i l * if h : lev i < lev l then f (Z l h) else 0)
+  refine ⟨Matrix.of fun i k ↦ wf.fix (step k) i, fun i k ↦ ?_⟩
+  have h_sum : (∑ l, M i l * if _ : lev i < lev l then f (wf.fix (step k) l) else 0) =
+      (M * (Matrix.of fun i k ↦ wf.fix (step k) i).map f) i k := by
+    rw [Matrix.mul_apply]
+    refine Finset.sum_congr rfl fun l _ ↦ ?_
+    by_cases h : lev i < lev l
+    · rw [dite_eq_left h, Matrix.map_apply, Matrix.of_apply]
+    · rw [dite_eq_right h, hM (not_lt.1 h), zero_mul, zero_mul]
+  -- Unfold the fixed point once: its value at row `i` is `step k i`.
+  rw [← h_sum, Matrix.of_apply, wf.fix_eq]
 
 end Matrix

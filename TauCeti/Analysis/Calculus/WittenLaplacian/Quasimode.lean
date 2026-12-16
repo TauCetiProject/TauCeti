@@ -432,8 +432,9 @@ theorem exists_forall_integral_sum_euclideanWittenLaplacian_smul_mul_le {f θ : 
 
 /-! ### The low-energy space in each degree -/
 
-/-- The translated ground state is a positive multiple of `dx^{s}` at every point. -/
-private theorem exists_pos_wittenGroundState_eq_smul (a p : ι → ℝ) {t : ℝ} (ht : 0 ≤ t)
+/-- The translated ground state `Ψ_{0,s}(y - p)` is a positive multiple of `dx^{s}` at every
+point. -/
+theorem exists_pos_diagonalQuadraticWittenEigenform_sub_eq_smul (a p : ι → ℝ) {t : ℝ} (ht : 0 ≤ t)
     (s : Finset ι) (y : ι → ℝ) :
     ∃ g : ℝ, 0 < g ∧ diagonalQuadraticWittenEigenform a t 0 s (y - p) =
       g • (Pi.single s 1 : Finset ι → ℝ) :=
@@ -444,7 +445,7 @@ private theorem exists_pos_wittenGroundState_eq_smul (a p : ι → ℝ) {t : ℝ
 private theorem eq_of_smul_wittenGroundState_apply_ne_zero {a p : ι → ℝ} {t : ℝ} (ht : 0 ≤ t)
     {s : Finset ι} (J : (ι → ℝ) → ℝ) {x : ι → ℝ} {s' : Finset ι}
     (h : (J • fun y ↦ diagonalQuadraticWittenEigenform a t 0 s (y - p)) x s' ≠ 0) : s' = s := by
-  obtain ⟨g, -, hg⟩ := exists_pos_wittenGroundState_eq_smul a p ht s x
+  obtain ⟨g, -, hg⟩ := exists_pos_diagonalQuadraticWittenEigenform_sub_eq_smul a p ht s x
   by_contra hs
   simp [hg, hs] at h
 
@@ -535,7 +536,7 @@ theorem exists_forall_exists_finrank_eq_forall_integral_sum_euclideanWittenLapla
         exact hdisj q p hqp _ (mem_closedBall_self (by positivity))
       simp [v, image_eq_zero_of_notMem_tsupport this]) fun q ↦ by
     obtain ⟨gq, hgq, hΨq⟩ : ∃ g : ℝ, 0 < g ∧ Ψ t q q = g • (Pi.single (s₀ q) 1 : Finset ι → ℝ) :=
-      exists_pos_wittenGroundState_eq_smul (a q) q ht₀ (s₀ q) q
+      exists_pos_diagonalQuadraticWittenEigenform_sub_eq_smul (a q) q ht₀ (s₀ q) q
     simpa [v, hΨq, hJ1 q q (mem_ball_self (by positivity))] using hgq.ne'
   rw [← Fintype.card_coe]
   refine exists_finrank_eq_forall_integral_sum_euclideanWittenLaplacian_mul_le hli hvC

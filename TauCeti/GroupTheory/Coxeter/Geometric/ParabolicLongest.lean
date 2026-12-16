@@ -44,6 +44,9 @@ identity.
   length in `W_J` exactly when every `j ∈ J` is a right descent of it.**
 * `CoxeterSystem.eq_iff_of_forall_isRightDescent`: such an element is the unique element of maximal
   length of `W_J`.
+* `CoxeterSystem.forall_length_le_of_forall_isRightDescent_mul`: if every `j ∈ J` is a right
+  descent of `u * x`, with `u` a minimal coset representative for `W_J` and `x ∈ W_J`, then `x` has
+  maximal length in `W_J`.
 
 ## References
 
@@ -145,5 +148,17 @@ theorem eq_iff_of_forall_isRightDescent {w₀ : W} (hw₀ : w₀ ∈ cs.paraboli
   refine ⟨?_, fun ⟨hw, h'⟩ ↦ cs.eq_of_forall_length_le hw₀ hmax hw h'⟩
   rintro rfl
   exact ⟨hw₀, hmax⟩
+
+/-- **An element with every `j ∈ J` as a right descent ends in the element of maximal length of
+`W_J`**: if `u` is a minimal coset representative for `W_J`, `x` lies in `W_J` and every `j ∈ J`
+is a right descent of `u * x`, then `x` has maximal length in `W_J`. -/
+theorem forall_length_le_of_forall_isRightDescent_mul {u x : W} (hu : cs.IsMinimalCosetRep J u)
+    (hx : x ∈ cs.parabolic J) (h : ∀ j ∈ J, cs.IsRightDescent (u * x) j) :
+    ∀ v ∈ cs.parabolic J, ℓ v ≤ ℓ x := by
+  refine (cs.forall_length_le_iff_forall_isRightDescent hx).mpr fun j hj ↦ ?_
+  -- A right descent `j ∈ J` of `u * x` is one of `x`, since `u` is minimal in its coset.
+  by_contra hnd
+  exact cs.not_isRightDescent_mul_of_isMinimalCosetRep hu hx (cs.simple_mem_parabolic hj) hnd
+    (h j hj)
 
 end CoxeterSystem

@@ -146,7 +146,7 @@ theorem homogeneousCochains.eq_d_zero_apply_of_d_eq_zero
   have hd : (d X 1).hom a.val = 0 :=
     (homogeneousCochains.d_apply X 0 a).symm.trans (congrArg Subtype.val ha)
   have h := congrArg (fun F : (resolutionX X 2).V ↦ F 1) hd
-  rw [hom_d_succ_apply_apply, ContinuousMap.zero_apply] at h
+  rw [hom_d_succ_apply_apply, zero_apply] at h
   exact sub_eq_zero.mp h
 
 /-- A homogeneous zero-cochain is determined by its value at `1`: `a g = g • a 1`, by invariance
@@ -170,7 +170,7 @@ theorem homogeneousCochains.d_zero_apply (a : (homogeneousCochains X).X 0) (g₀
       a.val g₁ - a.val g₀ := by
   rw [homogeneousCochains.d_apply]
   simp only [hom_d_succ, d_zero, hom_ofHom, sub_apply,
-    ContRepresentation.coind₁ι_toFun, ContRepresentation.coind₁Map_toFun, ContinuousMap.sub_apply,
+    ContRepresentation.coind₁ι_toFun, ContRepresentation.coind₁Map_toFun,
     ContinuousMap.const_apply, ContinuousMap.comp_apply, ContinuousLinearMap.coe_toContinuousMap,
     ContIntertwiningMap.toContinuousLinearMap_apply]
 
@@ -185,7 +185,7 @@ theorem homogeneousCochains.d_one_apply (a : (homogeneousCochains X).X 1) (g₀ 
       a.val g₁ g₂ - (a.val g₀ g₂ - a.val g₀ g₁) := by
   rw [homogeneousCochains.d_apply]
   simp only [hom_d_succ, d_zero, hom_ofHom, sub_apply,
-    ContRepresentation.coind₁ι_toFun, ContRepresentation.coind₁Map_toFun, ContinuousMap.sub_apply,
+    ContRepresentation.coind₁ι_toFun, ContRepresentation.coind₁Map_toFun, sub_apply,
     ContinuousMap.const_apply, ContinuousMap.comp_apply]
   rfl
 
@@ -210,7 +210,7 @@ theorem homogeneousCochains.d_two_apply (a : (homogeneousCochains X).X 2) (g₀ 
       a.val g₁ g₂ g₃ - (a.val g₀ g₂ g₃ - (a.val g₀ g₁ g₃ - a.val g₀ g₁ g₂)) := by
   rw [homogeneousCochains.d_apply]
   simp only [hom_d_succ, d_zero, hom_ofHom, sub_apply,
-    ContRepresentation.coind₁ι_toFun, ContRepresentation.coind₁Map_toFun, ContinuousMap.sub_apply,
+    ContRepresentation.coind₁ι_toFun, ContRepresentation.coind₁Map_toFun, sub_apply,
     ContinuousMap.const_apply, ContinuousMap.comp_apply]
   rfl
 

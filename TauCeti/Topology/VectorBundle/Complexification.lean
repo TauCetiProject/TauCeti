@@ -257,6 +257,19 @@ theorem continuousLinearMapAt_complexification (𝕜 : Type*) [NontriviallyNorme
     continuousLinearMapAt_apply_of_mem ℝ _ hx, continuousLinearMapAt_apply_of_mem ℝ _ hx]
   ext <;> simp [e.coe_linearMapAt_of_mem hx]
 
+/-- **Complexified frames read conjugation as conjugation of the model fibre.** In the frame
+`e.complexification`, the coordinates of `conj w` are the conjugates of those of `w`. -/
+@[simp]
+theorem continuousLinearMapAt_complexification_tmulConj (x : B) (w : ℂ ⊗[ℝ] E x) :
+    e.complexification.continuousLinearMapAt ℂ x (tmulConj (E x) w) =
+      Complexification.conj F (e.complexification.continuousLinearMapAt ℂ x w) := by
+  by_cases hx : x ∈ e.baseSet
+  · rw [continuousLinearMapAt_complexification e ℂ hx,
+      continuousLinearMapAt_complexification e ℂ hx]
+    ext <;> simp
+  · have hx' : x ∉ e.complexification.baseSet := by simpa using hx
+    simp [continuousLinearMapAt_apply, linearMapAt_def_of_notMem _ hx']
+
 @[simp] theorem coordChangeL_complexification (e' : Trivialization F (π F E))
     [MemTrivializationAtlas e'] {b : B} (hb : b ∈ e.baseSet ∩ e'.baseSet) :
     (e.complexification.coordChangeL ℂ e'.complexification b :

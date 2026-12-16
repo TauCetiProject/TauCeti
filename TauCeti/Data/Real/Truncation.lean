@@ -7,14 +7,27 @@ module
 
 public import Mathlib.Basic.ENNReal.Real
 public import Mathlib.Order.Filter.AtTopBot.Basic
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 import Mathlib.Algebra.Order.Archimedean.Real.Basic
+import Mathlib.Analysis.Normed.Group.Indicator
+import Mathlib.Analysis.Normed.Group.Real
+import Mathlib.Topology.Algebra.Indicator
 
 /-!
-# Truncating real numbers to `[-r, r]`
+# Truncating real numbers
 
 Truncating two reals to `[-r, r]` does not increase the positive part of their sum
 (`ENNReal.ofReal_max_neg_min_add_max_neg_min_le`), and a fixed real number is eventually unchanged
 by truncation to `[-n, n]` as `n → ∞` (`Real.eventually_max_neg_min_eq`).
+
+The closed-interval cutoff `Real.truncate c` is `x` on `[-c, c]` and `0` outside. Its branch
+simp lemmas, absolute-value bounds, measurability and continuity away from `|x| = c` support
+truncated moments, the three-series theorem and (at level one) Lévy–Khintchine triplets.
+
+## References
+
+* O. Kallenberg, *Foundations of Modern Probability*, 3rd ed., Springer, 2021, Corollary 7.6,
+  p. 151, and Theorem 7.14, p. 157 (with `h = 1`).
 -/
 
 public section
@@ -38,3 +51,63 @@ theorem Real.eventually_max_neg_min_eq (a : ℝ) :
   filter_upwards [Filter.eventually_ge_atTop N] with n hn
   have hle : |a| ≤ n := hN.trans (Nat.cast_le.2 hn)
   simp only [min_eq_left (abs_le.1 hle).2, max_eq_right (abs_le.1 hle).1]
+
+noncomputable section
+
+open MeasureTheory Set
+
+namespace Real
+
+/-- Keep `x` when `|x| ≤ c` and return zero otherwise. For `c ≥ 0` this retains both endpoints
+of `[-c, c]`. Mathlib’s `ProbabilityTheory.truncation` uses the half-open interval `(-c, c]`. -/
+def truncate (c : ℝ) : ℝ → ℝ := (Icc (-c) c).indicator id
+
+/-- The closed-interval indicator formula for truncation. -/
+theorem truncate_def (c : ℝ) : truncate c = (Icc (-c) c).indicator id := (rfl)
+
+/-- The value of the closed-interval truncation. -/
+theorem truncate_apply (c x : ℝ) : truncate c x = if |x| ≤ c then x else 0 := by
+  simp [truncate_def, indicator_apply, abs_le]
+
+/-- Values on or inside the boundary survive truncation. -/
+@[simp] theorem truncate_of_abs_le {c x : ℝ} (h : |x| ≤ c) : truncate c x = x := by
+  rw [truncate_apply, ite_eq_left h]
+
+/-- Values strictly outside the boundary are discarded. -/
+@[simp] theorem truncate_of_lt_abs {c x : ℝ} (h : c < |x|) : truncate c x = 0 := by
+  rw [truncate_apply, ite_eq_right h.not_ge]
+
+/-- Every truncation fixes zero. -/
+@[simp] theorem truncate_apply_zero (c : ℝ) : truncate c 0 = 0 := by
+  simp [truncate_apply]
+
+/-- At level zero the truncation vanishes identically. -/
+@[simp] theorem truncate_zero : truncate 0 = 0 := by
+  ext x
+  simp [truncate_apply]
+
+/-- Truncation at a nonnegative level bounds the absolute value by that level. -/
+@[simp]
+theorem abs_truncate_le {c : ℝ} (hc : 0 ≤ c) (x : ℝ) : |truncate c x| ≤ c := by
+  rw [← norm_eq_abs, truncate_def, norm_indicator_eq_indicator_norm]
+  exact indicator_apply_le' (fun hx ↦ by simpa [abs_le] using hx) fun _ ↦ hc
+
+/-- Truncation does not increase the absolute value. -/
+theorem abs_truncate_le_abs (c x : ℝ) : |truncate c x| ≤ |x| := by
+  simpa only [norm_eq_abs, truncate_def, id_eq] using
+    norm_indicator_le_norm_self (s := Icc (-c) c) id x
+
+/-- Truncation is a measurable function of the observation. -/
+@[fun_prop]
+theorem measurable_truncate (c : ℝ) : Measurable (truncate c) :=
+  measurable_id.indicator measurableSet_Icc
+
+/-- Truncation is continuous away from the boundary `|x| = c`. -/
+@[fun_prop]
+theorem continuousAt_truncate {c x : ℝ} (hx : |x| ≠ c) : ContinuousAt (truncate c) x := by
+  have hIcc : Icc (-c) c = {y : ℝ | |y| ≤ c} := by ext; simp [abs_le]
+  rw [truncate_def, hIcc]
+  apply continuous_id.continuousOn.continuousAt_indicator
+  exact fun h ↦ hx (frontier_le_subset_eq continuous_abs continuous_const h)
+
+end Real

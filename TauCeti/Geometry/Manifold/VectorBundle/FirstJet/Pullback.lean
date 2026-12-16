@@ -9,7 +9,10 @@ public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import Mathlib.Geometry.Manifold.VectorBundle.Pullback
 public import TauCeti.Geometry.Manifold.VectorBundle.FirstJet.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
+public import TauCeti.Topology.VectorBundle.Coordinates
 public import TauCeti.Topology.VectorBundle.Pullback
+import TauCeti.Geometry.Manifold.VectorBundle.Pullback
+import TauCeti.Topology.FiberBundle.Pullback
 
 /-!
 # Pullback and restriction of first-jet bundles
@@ -23,6 +26,14 @@ composed with the differential `df_x`. This file constructs the resulting map of
 
 in the charts and trivializations at `f x` and `x` (the trivialization of `f*V` at `x` is the
 pullback of the trivialization of `V` at `f x`), and proves that it is the pullback of first jets.
+
+The pullback of first jets is functorial, and it is a `C^n` section of the bundle
+`Hom(f*J¹V, J¹(f*V))` when `f` is `C^(n+1)`. Read in the first-jet charts at `f x₀` and `x₀`, it is
+`(v, A) ↦ (v, A ∘ D)`, where `D` is the derivative of `f` written in the charts of `M` and `N` at
+`f x₀` and `x₀`; no derivative of the transition maps of `V` enters, since both charts use the
+trivialization of `V` at `f x₀`. So the pullback of a `C^n` section of `J¹V` is a `C^n` section of
+`J¹(f*V)`. For a diffeomorphism `Φ : N ≃ M`, this is the pullback `J¹V → J¹(Φ*V)` of first-jet
+bundles by a base diffeomorphism.
 
 ## Main definitions and results
 
@@ -41,8 +52,16 @@ pullback of the trivialization of `V` at `f x`), and proves that it is the pullb
   pullback along the inclusion `U → M` is the identity in coordinates, since the differential of
   the inclusion is the identity. This is the restriction `J¹V_x ≃ J¹(V|_U)_x` of first jets to `U`;
   by `pullbackMap_jet` it sends the first jet of a section to the first jet of its restriction.
-* `TauCeti.FirstJetBundle.pullbackMap_id_snd`: the pullback along the identity is the identity in
-  coordinates.
+* `TauCeti.FirstJetBundle.pullbackMap_id` and `TauCeti.FirstJetBundle.pullbackMap_comp`:
+  functoriality, `id^* = id` and `(f ∘ g)^* = g^* ∘ f^*`.
+* `TauCeti.FirstJetBundle.inCoordinates_pullbackMap`: in the first-jet charts at `f x₀` and `x₀`,
+  the pullback is `(v, A) ↦ (v, A ∘ D)` with `D` the chart derivative of `f`.
+* `TauCeti.FirstJetBundle.contMDiffAt_pullbackMap` and
+  `TauCeti.FirstJetBundle.contMDiff_pullbackMap`: the pullback along a `C^(n+1)` map is a `C^n`
+  section of `Hom(f*J¹V, J¹(f*V))`.
+* `TauCeti.FirstJetBundle.contMDiffAt_pullbackMap_apply` and
+  `TauCeti.FirstJetBundle.contMDiff_pullbackMap_apply`: the pullback of a `C^n` section of `J¹V`
+  along a `C^(n+1)` map is a `C^n` section of `J¹(f*V)`.
 
 ## References
 
@@ -54,8 +73,8 @@ public section
 
 noncomputable section
 
-open Bundle TopologicalSpace
-open scoped Manifold
+open Bundle Filter Set TopologicalSpace
+open scoped ContDiff Manifold Topology
 
 namespace TauCeti
 
@@ -186,11 +205,35 @@ theorem pullbackEquiv_symm_apply_snd (j : FirstJetBundle J F ((f : N → M) *ᵖ
 
 end LocalDiffeomorph
 
-/-- The pullback of first jets along the identity keeps the derivative coordinate. -/
-theorem pullbackMap_id_snd (x : M) (j : FirstJetBundle I F V x) :
-    (pullbackMap I I F ContMDiffMap.id x j).2 = j.2 :=
-  (pullbackMap_snd ContMDiffMap.id x j).trans
-    (congrArg (fun A : TangentSpace I x →L[𝕜] TangentSpace I x ↦ j.2.comp A) (mfderiv_id (I := I)))
+/-! ### Functoriality -/
+
+/-- **The pullback of first jets along the identity is the identity.** -/
+theorem pullbackMap_id (x : M) (j : FirstJetBundle I F V x) :
+    pullbackMap I I F ContMDiffMap.id x j = j :=
+  Prod.ext (pullbackMap_fst ContMDiffMap.id x j) ((pullbackMap_snd ContMDiffMap.id x j).trans
+    (congrArg (fun A : TangentSpace I x →L[𝕜] TangentSpace I x ↦ j.2.comp A) (mfderiv_id (I := I))))
+
+/-- **The pullback of first jets is functorial**: pulling back along `f ∘ g` is pulling back along
+`f` and then along `g`, since `d(f ∘ g)_z = df_{g z} ∘ dg_z`. The first jets of
+`(f ∘ g)*V = g*(f*V)` are compared in the same coordinates. -/
+theorem pullbackMap_comp {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace 𝕜 E''] {H'' : Type*}
+    [TopologicalSpace H''] {K : ModelWithCorners 𝕜 E'' H''} {P : Type*} [TopologicalSpace P]
+    [ChartedSpace H'' P] [IsManifold K 1 P] (f : C^1⟮J, N; I, M⟯) (g : C^1⟮K, P; J, N⟯) (z : P)
+    (j : FirstJetBundle I F V (f (g z))) :
+    pullbackMap I K F (f.comp g) z j = pullbackMap J K F g z (pullbackMap I J F f (g z) j) := by
+  -- The point `(f.comp g) z` is `f (g z)` only by `ContMDiffMap.comp_apply`, so the coordinate
+  -- lemmas are applied to the jet `j` as terms rather than rewritten.
+  have hfg : (f.comp g : P → M) = f ∘ g := funext (ContMDiffMap.comp_apply f g)
+  refine Prod.ext ((pullbackMap_fst (f.comp g) z j).trans
+    ((pullbackMap_fst g z _).trans (pullbackMap_fst f (g z) j)).symm)
+    ((pullbackMap_snd (f.comp g) z j).trans ?_)
+  have hd : mfderiv K I (f.comp g) z = (mfderiv J I f (g z)).comp (mfderiv K J g z) := by
+    rw [hfg]
+    exact mfderiv_comp z (f.contMDiff.mdifferentiableAt one_ne_zero)
+      (g.contMDiff.mdifferentiableAt one_ne_zero)
+  rw [pullbackMap_snd g z, pullbackMap_snd f (g z)]
+  exact (congrArg (fun A : TangentSpace K z →L[𝕜] TangentSpace I (f (g z)) ↦ j.2.comp A) hd).trans
+    (ContinuousLinearMap.comp_assoc _ _ _).symm
 
 /-- **Restriction of first jets to an open set** `U ⊆ M` is the identity in coordinates: the
 pullback of first jets along the inclusion `U → M` (any `C^1` map `ι` with underlying function
@@ -205,6 +248,182 @@ theorem pullbackMap_snd_of_coe_eq_subtype_val (U : Opens M) {ι : C^1⟮I, U; I,
   -- The canonical identification of the tangent spaces of `U` and `M` is the identity on vectors.
   exact ContinuousLinearMap.ext fun v ↦
     congrArg j.2 (Manifold.tangentSpaceOpenEquiv_apply (I := I) x v)
+
+/-! ### The pullback in first-jet charts -/
+
+section Coordinates
+
+variable {I J F} (f : C^1⟮J, N; I, M⟯)
+
+omit [∀ x, Module 𝕜 (V x)] [VectorBundle 𝕜 F V] [ContMDiffVectorBundle 1 F V I] in
+/-- The chart derivative of the pullback `s ∘ f` of the affine section `s` with coordinates `p` at
+`f y` in the first-jet chart at `f x₀`: near `f y` the section `s` reads as the affine map
+`w ↦ p.1 + p.2 (φ w - φ (f y))` in the chart `φ` at `f x₀`, so `s ∘ f` reads as this map after `f`
+written in charts, whose derivative is `p.2 ∘ D`. -/
+private theorem fderivWithin_localRep_pullback_affineSection {x₀ y : N}
+    (hy : y ∈ (chartAt H' x₀).source) (hfy : f y ∈ baseSet (H := H) F V (f x₀))
+    (p : F × (E →L[𝕜] F)) :
+    fderivWithin 𝕜 (localRep J F (V := (f : N → M) *ᵖ V)
+        (fun z ↦ affineSection I F (V := V) (f x₀) (f y) p.1 p.2 (f z)) x₀) (range J)
+        (extChartAt J x₀ y) =
+      p.2.comp (fderivWithin 𝕜 (writtenInExtChartAt J I x₀ f) (range J) (extChartAt J x₀ y)) := by
+  have hy' : y ∈ (extChartAt J x₀).source := by rwa [extChartAt_source]
+  have hmem : extChartAt J x₀ y ∈ range J :=
+    extChartAt_target_subset_range x₀ ((extChartAt J x₀).map_source hy')
+  have ht : Tendsto (fun z ↦ f ((extChartAt J x₀).symm z)) (𝓝[range J] extChartAt J x₀ y)
+      (𝓝 (f y)) :=
+    (f.contMDiff.continuous.tendsto y).comp (map_extChartAt_symm_nhdsWithin_range' hy').le
+  have hrep : localRep J F (V := (f : N → M) *ᵖ V)
+      (fun z ↦ affineSection I F (V := V) (f x₀) (f y) p.1 p.2 (f z)) x₀ =ᶠ[𝓝[range J]
+      extChartAt J x₀ y] fun z ↦ p.1 + p.2 (writtenInExtChartAt J I x₀ f z -
+        extChartAt I (f x₀) (f y)) := by
+    filter_upwards [ht.eventually (eventually_trivializationAt_affineSection I F hfy (f y) p.1 p.2)]
+      with z hz
+    rw [localRep_pullback, hz]
+    simp only [writtenInExtChartAt, Function.comp_apply]
+  -- The chart derivative of `f` at `y` exists since `f` is differentiable there.
+  have hD : DifferentiableWithinAt 𝕜 (writtenInExtChartAt J I x₀ f) (range J)
+      (extChartAt J x₀ y) := by
+    exact ((mdifferentiableAt_iff_of_mem_source hy ((mem_baseSet_iff F V).1 hfy).2).1
+      (f.contMDiff.mdifferentiableAt one_ne_zero)).2
+  rw [hrep.fderivWithin_eq_of_mem hmem]
+  exact ((p.2.hasFDerivAt.comp_hasFDerivWithinAt (extChartAt J x₀ y)
+    (hD.hasFDerivWithinAt.sub_const (extChartAt I (f x₀) (f y)))).const_add p.1).fderivWithin
+    (J.uniqueDiffOn _ hmem)
+
+/-- **The pullback of first jets in first-jet charts.** Read in the first-jet chart of `V` at
+`f x₀` and the first-jet chart of `f*V` at `x₀`, the pullback of first jets at a point `y` of
+their domains keeps the value coordinate and precomposes the derivative coordinate with the
+derivative `D` of `f` written in the charts at `x₀` and `f x₀`: `(v, A) ↦ (v, A ∘ D)`. -/
+theorem inCoordinates_pullbackMap {x₀ y : N} (hy : y ∈ (chartAt H' x₀).source)
+    (hfy : f y ∈ baseSet (H := H) F V (f x₀)) :
+    ContinuousLinearMap.inCoordinates (F × (E →L[𝕜] F)) ((f : N → M) *ᵖ (FirstJetBundle I F V))
+        (F × (E' →L[𝕜] F)) (FirstJetBundle J F ((f : N → M) *ᵖ V)) x₀ y x₀ y
+        (pullbackMap I J F f y) =
+      (ContinuousLinearMap.id 𝕜 F).firstJetPullback 0
+        (fderivWithin 𝕜 (writtenInExtChartAt J I x₀ f) (range J) (extChartAt J x₀ y)) := by
+  have hfy' := (mem_baseSet_iff F V).1 hfy
+  have hyV : y ∈ baseSet (H := H') F ((f : N → M) *ᵖ V) x₀ :=
+    (mem_baseSet_iff _ _).2 ⟨by
+      simpa only [trivializationAt, FiberBundle.pullback_trivializationAt',
+        Trivialization.pullback_baseSet, mem_preimage] using hfy'.1, hy⟩
+  have hyJ : f y ∈ (trivializationAt (F × (E →L[𝕜] F)) (FirstJetBundle I F V) (f x₀)).baseSet := by
+    rwa [baseSet_trivializationAt]
+  refine ContinuousLinearMap.ext fun p ↦ ?_
+  -- The jet over `f y` with coordinates `p` in the first-jet chart at `f x₀` is the first jet of
+  -- the affine section `s` with these coordinates, and its pullback is the first jet of `s ∘ f`.
+  set s := affineSection I F (V := V) (f x₀) (f y) p.1 p.2
+  have hs :=
+    (contMDiffAt_affineSection (n := 1) I F hfy (f y) p.1 p.2).mdifferentiableAt one_ne_zero
+  have hsym : (trivializationAt (F × (E →L[𝕜] F)) ((f : N → M) *ᵖ (FirstJetBundle I F V)) x₀).symmL
+      𝕜 y p = jet I F s (f y) := by
+    simp only [trivializationAt, FiberBundle.pullback_trivializationAt',
+      Trivialization.pullback_symmL_apply]
+    rw [Trivialization.symmL_apply _ hyJ]
+    have h := jet_affineSection I F hfy
+      ((trivializationAt (F × (E →L[𝕜] F)) (FirstJetBundle I F V) (f x₀)).symm (f y) p)
+    rw [Trivialization.apply_mk_symm _ hyJ] at h
+    exact h.symm
+  have hsf : MDifferentiableAt J (J.prod 𝓘(𝕜, F))
+      (fun z ↦ TotalSpace.mk' F (E := (f : N → M) *ᵖ V) z (s (f z))) y :=
+    ((Pullback.contMDiffAt_iff (n := 1) f f.contMDiff.contMDiffAt).2
+      ⟨contMDiffAt_id, (contMDiffAt_affineSection (n := 1) I F hfy (f y) p.1 p.2).comp y
+        f.contMDiff.contMDiffAt⟩).mdifferentiableAt one_ne_zero
+  have hcoord : ContinuousLinearMap.inCoordinates (F × (E →L[𝕜] F))
+      ((f : N → M) *ᵖ (FirstJetBundle I F V)) (F × (E' →L[𝕜] F))
+      (FirstJetBundle J F ((f : N → M) *ᵖ V)) x₀ y x₀ y (pullbackMap I J F f y) p =
+      (trivializationAt (F × (E' →L[𝕜] F)) (FirstJetBundle J F ((f : N → M) *ᵖ V)) x₀
+        ).continuousLinearMapAt 𝕜 y (pullbackMap I J F f y (jet I F s (f y))) := by
+    rw [← hsym]
+    -- `inCoordinates` is by definition the composite of the two charts with the map; the fibres
+    -- of `f*J¹V` and `J¹V` over `y` and `f y` agree only after unfolding the pullback, so the
+    -- composite cannot be split by `ContinuousLinearMap.comp_apply`.
+    rfl
+  -- The pulled-back section `s ∘ f` is a section of `f*V` only after unfolding the pullback, so
+  -- the chart lemmas for its jet are applied as terms rather than rewritten.
+  rw [hcoord, pullbackMap_jet f hs]
+  have hyJ' : y ∈ (trivializationAt (F × (E' →L[𝕜] F))
+      (FirstJetBundle J F ((f : N → M) *ᵖ V)) x₀).baseSet := by
+    rwa [baseSet_trivializationAt]
+  refine (Trivialization.continuousLinearMapAt_apply_of_mem (R := 𝕜) _ hyJ' _).trans
+    ((trivializationAt_jet J F hsf hyV).trans ?_)
+  -- The value of `s` at `f y` is `p.1`, and the chart derivative of `s ∘ f` is `p.2 ∘ D`.
+  rw [ContinuousLinearMap.firstJetPullback_apply, fderivWithin_localRep_pullback_affineSection f hy
+    hfy, Pullback.trivializationAt_snd, Pullback.lift_mk,
+    (eventually_trivializationAt_affineSection I F hfy (f y) p.1 p.2).self_of_nhds]
+  simp
+
+/-- **The pullback of first jets along a `C^(n+1)` map is a `C^n` bundle morphism**: if `f` is
+`C^(n+1)` at `x₀`, then `y ↦ f^*_y` is a `C^n` section at `x₀` of `Hom(f*J¹V, J¹(f*V))`. In the
+first-jet charts it is `(v, A) ↦ (v, A ∘ D)` with `D` the chart derivative of `f`
+(`TauCeti.FirstJetBundle.inCoordinates_pullbackMap`), which is `C^n`. -/
+theorem contMDiffAt_pullbackMap {n : ℕ∞ω} {x₀ : N} (hf : ContMDiffAt J I (n + 1) f x₀) :
+    ContMDiffAt J (J.prod 𝓘(𝕜, (F × (E →L[𝕜] F)) →L[𝕜] F × (E' →L[𝕜] F))) n
+      (fun y ↦ TotalSpace.mk' ((F × (E →L[𝕜] F)) →L[𝕜] F × (E' →L[𝕜] F))
+        (E := fun y ↦ ((f : N → M) *ᵖ (FirstJetBundle I F V)) y →L[𝕜]
+          FirstJetBundle J F ((f : N → M) *ᵖ V) y) y (pullbackMap I J F f y)) x₀ := by
+  refine (contMDiffAt_hom_bundle _).2 ⟨contMDiffAt_id, ?_⟩
+  have hx₀ : extChartAt J x₀ x₀ ∈ range J :=
+    extChartAt_target_subset_range x₀ (mem_extChartAt_target x₀)
+  -- The chart derivative `D` of `f` is `C^n` within `range J`, so `(v, A) ↦ (v, A ∘ D)` is too.
+  have hg : ContDiffWithinAt 𝕜 (n + 1) (writtenInExtChartAt J I x₀ f) (range J)
+      (extChartAt J x₀ x₀) := (contMDiffAt_iff.1 hf).2
+  have hQ := (contDiffWithinAt_const (c := ContinuousLinearMap.id 𝕜 F)).firstJetPullback
+    (contDiffWithinAt_const (c := (0 : E' →L[𝕜] F →L[𝕜] F)))
+    (hg.fderivWithin_right J.uniqueDiffOn le_rfl hx₀)
+  have hQ' : ContMDiffAt J 𝓘(𝕜, (F × (E →L[𝕜] F)) →L[𝕜] F × (E' →L[𝕜] F)) n
+      (fun y ↦ (ContinuousLinearMap.id 𝕜 F).firstJetPullback 0
+        (fderivWithin 𝕜 (writtenInExtChartAt J I x₀ f) (range J) (extChartAt J x₀ y))) x₀ := by
+    rw [← contMDiffWithinAt_univ]
+    exact (contMDiffWithinAt_iff_contDiffWithinAt.2 hQ).comp x₀
+      contMDiffAt_extChartAt.contMDiffWithinAt fun y _ ↦ by
+        rw [extChartAt_coe]; exact mem_range_self _
+  refine hQ'.congr_of_eventuallyEq ?_
+  filter_upwards [(chartAt H' x₀).open_source.mem_nhds (mem_chart_source H' x₀),
+    hf.continuousAt.preimage_mem_nhds
+      ((isOpen_baseSet (H := H) F V (f x₀)).mem_nhds (mem_baseSet_self F V (f x₀)))] with y hy hfy
+  exact inCoordinates_pullbackMap f hy hfy
+
+/-- **The pullback of first jets along a `C^(n+1)` map is a `C^n` bundle morphism**: if `f` is
+`C^(n+1)`, then `y ↦ f^*_y` is a `C^n` section of `Hom(f*J¹V, J¹(f*V))`. -/
+theorem contMDiff_pullbackMap {n : ℕ∞ω} (hf : ContMDiff J I (n + 1) f) :
+    ContMDiff J (J.prod 𝓘(𝕜, (F × (E →L[𝕜] F)) →L[𝕜] F × (E' →L[𝕜] F))) n
+      fun y ↦ TotalSpace.mk' ((F × (E →L[𝕜] F)) →L[𝕜] F × (E' →L[𝕜] F))
+        (E := fun y ↦ ((f : N → M) *ᵖ (FirstJetBundle I F V)) y →L[𝕜]
+          FirstJetBundle J F ((f : N → M) *ᵖ V) y) y (pullbackMap I J F f y) :=
+  fun x₀ ↦ contMDiffAt_pullbackMap f (hf x₀)
+
+/-- **Pullback of `C^n` sections of first-jet bundles.** If `σ` is a section of `J¹V` which is
+`C^n` at `f x₀`, and `f` is `C^(n+1)` at `x₀`, then its pullback `y ↦ f^*_y (σ (f y))` is a
+section of `J¹(f*V)` which is `C^n` at `x₀`. -/
+theorem contMDiffAt_pullbackMap_apply {n : ℕ∞ω} {σ : ∀ x, FirstJetBundle I F V x} {x₀ : N}
+    (hf : ContMDiffAt J I (n + 1) f x₀)
+    (hσ : ContMDiffAt I (I.prod 𝓘(𝕜, F × (E →L[𝕜] F))) n
+      (fun x ↦ TotalSpace.mk' (F × (E →L[𝕜] F)) x (σ x)) (f x₀)) :
+    ContMDiffAt J (J.prod 𝓘(𝕜, F × (E' →L[𝕜] F))) n
+      (fun y ↦ TotalSpace.mk' (F × (E' →L[𝕜] F)) (E := FirstJetBundle J F ((f : N → M) *ᵖ V)) y
+        (pullbackMap I J F f y (σ (f y)))) x₀ := by
+  have hf' : ContMDiffAt J I n f x₀ := hf.of_le le_self_add
+  -- `y ↦ σ (f y)` is a `C^n` section of `f*J¹V`, to which the `C^n` bundle morphism applies.
+  have hσf : ContMDiffAt J (J.prod 𝓘(𝕜, F × (E →L[𝕜] F))) n
+      (fun y ↦ TotalSpace.mk' (F × (E →L[𝕜] F))
+        (E := (f : N → M) *ᵖ (FirstJetBundle I F V)) y (σ (f y))) x₀ :=
+    (Pullback.contMDiffAt_iff f hf').2 ⟨contMDiffAt_id, hσ.comp x₀ hf'⟩
+  exact ContMDiffAt.clm_bundle_apply (E₁ := (f : N → M) *ᵖ (FirstJetBundle I F V))
+    (E₂ := FirstJetBundle J F ((f : N → M) *ᵖ V)) (contMDiffAt_pullbackMap f hf) hσf
+
+/-- **Pullback of `C^n` sections of first-jet bundles.** If `σ` is a `C^n` section of `J¹V` and
+`f` is `C^(n+1)`, then its pullback `y ↦ f^*_y (σ (f y))` is a `C^n` section of `J¹(f*V)`. -/
+theorem contMDiff_pullbackMap_apply {n : ℕ∞ω} {σ : ∀ x, FirstJetBundle I F V x}
+    (hf : ContMDiff J I (n + 1) f)
+    (hσ : ContMDiff I (I.prod 𝓘(𝕜, F × (E →L[𝕜] F))) n
+      (fun x ↦ TotalSpace.mk' (F × (E →L[𝕜] F)) x (σ x))) :
+    ContMDiff J (J.prod 𝓘(𝕜, F × (E' →L[𝕜] F))) n
+      fun y ↦ TotalSpace.mk' (F × (E' →L[𝕜] F)) (E := FirstJetBundle J F ((f : N → M) *ᵖ V)) y
+        (pullbackMap I J F f y (σ (f y))) :=
+  fun x₀ ↦ contMDiffAt_pullbackMap_apply f (hf x₀) (hσ (f x₀))
+
+end Coordinates
 
 end
 

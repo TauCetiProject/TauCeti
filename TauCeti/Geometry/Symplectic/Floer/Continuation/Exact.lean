@@ -101,14 +101,10 @@ private theorem tendsto_neg_pathIntegral_sub_integral_of_eventually_eq {l : Filt
     Tendsto (fun s ↦ -pathIntegral α.val (fun t ↦ u (s, t)) 0 1 -
       ∫ t in 0..1, G (s, t) (u (s, t))) l
       (𝓝 (-pathIntegral α.val x 0 1 - ∫ t in 0..1, H t (x t))) := by
-  have hH : Continuous (uncurry H) := by
-    have h : uncurry H = fun p : ℝ × M ↦ uncurry G ((c, p.1), p.2) :=
-      funext fun ⟨t, y⟩ ↦ by simp [hc]
-    rw [h]
-    exact hG.continuous.comp (by fun_prop)
   have hloop (s : ℝ) : ContMDiff 𝓘(ℝ, ℝ) I 1 fun t ↦ u (s, t) :=
     hu.comp (contDiff_const.prodMk contDiff_id).contMDiff
-  exact (tendsto_neg_pathIntegral_sub_integral (α.isSmoothForm.of_le (by simp)) hH
+  exact (tendsto_neg_pathIntegral_sub_integral (α.isSmoothForm.of_le (by simp))
+    (Floer.continuous_uncurry_of_eq hG.continuous hc)
     (.of_forall hloop) hlim).congr' (hGH.mono fun s hs ↦ by simp only [hs])
 
 /-- **The energy identity of a continuation cylinder for an exact form.** Let `ω = dα` be a
@@ -245,16 +241,6 @@ theorem IsNondegenerate.neg_pathIntegral_sub_integral_le_add_integral_of_mextDer
     J hJ hfloer hlim₀ hlim₁
   linarith [Floer.neg_setIntegral_fderiv_le_setIntegral hG (hu.of_le one_le_two) hc hGc]
 
-/-- A reparametrization `β` with `β = 0` on `(-∞, a]` and `β = 1` on `[b, ∞)` forces `a ≤ b`, and
-the homotopy `K(β(s), t)` is then `K(0, ·)` for `s ≤ a` and `K(1, ·)` for `s ≥ b`. -/
-private theorem le_and_reparam_eq {X : Type*} {K : ℝ × ℝ → X} {β : ℝ → ℝ} {a b : ℝ}
-    (hβ₀ : ∀ s ≤ a, β s = 0) (hβ₁ : ∀ s ≥ b, β s = 1) :
-    a ≤ b ∧ (∀ s ≤ a, ∀ t, K (β s, t) = K (0, t)) ∧ ∀ s ≥ b, ∀ t, K (β s, t) = K (1, t) := by
-  refine ⟨le_of_not_gt fun hba ↦ ?_, fun s hs t ↦ by rw [hβ₀ s hs],
-    fun s hs t ↦ by rw [hβ₁ s hs]⟩
-  have h := (hβ₀ b hba.le).symm.trans (hβ₁ b le_rfl)
-  norm_num at h
-
 /-- **The action shift of a reparametrized path.** Let `K_w`, `w = (ϑ, t)`, be a `C¹` family of
 Hamiltonians and `β` a monotone `C¹` reparametrization with `β = 0` on `(-∞, a]` and `β = 1` on
 `[b, ∞)`, so that `G(s, t) = K(β(s), t)` is a homotopy from `K(0, ·)` to `K(1, ·)`. Under the
@@ -284,7 +270,7 @@ theorem IsNondegenerate.neg_pathIntegral_sub_integral_le_add_of_reparam_of_mextD
     (hKk : ∀ z ∈ Icc a b ×ˢ Icc 0 1, -deriv (fun θ ↦ K (θ, z.2) (u z)) (β z.1) ≤ k z.2) :
     -pathIntegral α.val x₁ 0 1 - ∫ t in 0..1, K (1, t) (x₁ t) ≤
       (-pathIntegral α.val x₀ 0 1 - ∫ t in 0..1, K (0, t) (x₀ t)) + ∫ t in Icc 0 1, k t := by
-  obtain ⟨hab, hG₀, hG₁⟩ := le_and_reparam_eq (K := K) hβ₀ hβ₁
+  obtain ⟨hab, hG₀, hG₁⟩ := Floer.le_and_reparam_eq (K := K) hβ₀ hβ₁
   have h := hω.neg_pathIntegral_sub_integral_le_sub_integral_of_mextDeriv_eq hα
     (Floer.contMDiff_uncurry_reparam hβ hK) hG₀ hG₁ hu hper J hJ hfloer hlim₀ hlim₁
   have hc := Floer.neg_setIntegral_fderiv_reparam_le hK hβ hβm (hu.of_le one_le_two) hab hk hKk
@@ -322,7 +308,7 @@ theorem
     (hh : ∀ z ∈ Icc a b ×ˢ Icc 0 1, K (0, z.2) (u z) - K (1, z.2) (u z) ≤ h z.2) :
     -pathIntegral α.val x₁ 0 1 - ∫ t in 0..1, K (1, t) (x₁ t) ≤
       (-pathIntegral α.val x₀ 0 1 - ∫ t in 0..1, K (0, t) (x₀ t)) + (∫ t in Icc 0 1, h t) + ε := by
-  obtain ⟨hab, hG₀, hG₁⟩ := le_and_reparam_eq (K := K) hβ₀ hβ₁
+  obtain ⟨hab, hG₀, hG₁⟩ := Floer.le_and_reparam_eq (K := K) hβ₀ hβ₁
   have h' := hω.neg_pathIntegral_sub_integral_le_sub_integral_of_mextDeriv_eq hα
     (Floer.contMDiff_uncurry_reparam hβ hK) hG₀ hG₁ hu hper J hJ hfloer hlim₀ hlim₁
   linarith [Floer.neg_setIntegral_fderiv_reparam_le_integral_add hK hβ hβm (hβ₀ a le_rfl)

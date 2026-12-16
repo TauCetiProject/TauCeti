@@ -60,10 +60,12 @@ every summand `Xᵢ` are homotopic relative to its base point. -/
 theorem homotopicRel_wedgeSum_iff {f g : wedgeSum X ⟶ Y} :
     homotopicRel f g ↔ ∀ i, homotopicRel (wedgeSumι X i ≫ f) (wedgeSumι X i ≫ g) := by
   simp only [homotopicRel_iff, comp_eq_hom_comp, Hom.toContinuousMap_comp,
-    wedgeSumι_toContinuousMap]
+    wedgeSumι_toContinuousMap, wedgeSum_basepoint]
   -- The base point of `wedgeSum X` is the wedge point, and the base points of the summands are
   -- the points at which they are glued.
-  exact WedgeSum.homotopicRel_iff.trans (and_iff_right (f.map_basepoint.trans g.map_basepoint.symm))
+  rw [WedgeSum.homotopicRel_iff (Set.mem_singleton _)]
+  simp only [WedgeSum.preimage_incl_singleton_base]
+  exact and_iff_right (f.map_basepoint.trans g.map_basepoint.symm)
 
 end BasedTopologicalSpace
 

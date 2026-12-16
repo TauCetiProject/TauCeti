@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.Integrals.SqrtQuadratic
+public import TauCeti.Analysis.SpecialFunctions.Integrals.Sqrt.Quadratic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Basic.Sign.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
@@ -42,7 +42,7 @@ whose bounded orbits are all closed. Each turning-point hypothesis is the equati
 
 In both cases the turning-point equations force `2 m (E - U_ℓ(r)) = c (r - r₁) (r₂ - r) / r²`
 (in the variable `r²` for the oscillator), so every quadrature is one of the integrals of
-`TauCeti.Analysis.SpecialFunctions.Integrals.SqrtQuadratic`.
+`TauCeti.Analysis.SpecialFunctions.Integrals.Sqrt.Quadratic`.
 
 ## Main declarations
 

@@ -56,6 +56,11 @@ lemma pi_apply (J : ∀ i, AlmostComplexStructure (V i)) (v : ∀ i, V i) (i : �
     pi J v i = J i (v i) :=
   (rfl)
 
+/-- The product structure acts on a vector supported in one coordinate `i` by `J i`. -/
+lemma pi_single [DecidableEq ι] (J : ∀ i, AlmostComplexStructure (V i)) (i : ι) (v : V i) :
+    pi J (Pi.single i v) = Pi.single i (J i v) :=
+  funext fun j ↦ Pi.apply_single (fun j ↦ J j) (fun _ ↦ map_zero _) i v j
+
 /-- **Coordinatewise maps of complex-linear maps are complex linear.** If every `F i` intertwines
 `J i` and `J' i`, then `LinearMap.piMap F` intertwines the product structures `pi J` and
 `pi J'`. -/

@@ -20,11 +20,13 @@ On a nontrivial metric space, `TauCeti.IFS.IsSimilarity.lipschitzWith_iff` ident
 ratio as the least Lipschitz constant, refining the upper bound `TauCeti.IFS.lipschitz` and
 specializing `TauCeti.lipschitzWith_iff_of_dist_eq_mul`.
 
+Each map `F i` multiplies the extended diameter of every set by `F.ratio i`
+(`TauCeti.IFS.IsSimilarity.ediam_image`).
 The composite `F.wordMap w` of a word multiplies distances by the ratio `F.wordRatio w` of the word
 (`TauCeti.IFS.IsSimilarity.dist_wordMap`), and the `d`-dimensional Hausdorff measure of every set
 by `F.wordRatio w ^ d`, for `d ≥ 0` (`TauCeti.IFS.IsSimilarity.hausdorffMeasure_wordMap_image`).
-The maps of a similarity system are injective, and restricting the system to an invariant set
-gives a similarity system.
+The maps of a similarity system and their composites along words are injective, and restricting
+the system to an invariant set gives a similarity system.
 
 The similarity dimension of a system, which equals the Hausdorff dimension of the attractor of a
 similarity system under the open set condition, is treated in
@@ -75,6 +77,18 @@ theorem nnDist_image (i : ι) (x y : X) : nnDist (F i x) (F i y) = F.ratio i * n
 theorem edist_image (i : ι) (x y : X) : edist (F i x) (F i y) = F.ratio i * edist x y := by
   rw [eDist_nnDist, eDist_nnDist, hF.nnDist_image, ENNReal.coe_mul]
 
+/-- A map of a similarity system multiplies the extended diameter of every set by its ratio. -/
+@[simp]
+theorem ediam_image (i : ι) (s : Set X) :
+    Metric.ediam (F i '' s) = F.ratio i * Metric.ediam s := by
+  have h0 : (F.ratio i : ℝ≥0∞) ≠ 0 := ENNReal.coe_ne_zero.2 (F.ratio_ne_zero i)
+  refine le_antisymm ((F.lipschitz i).ediam_image_le s) ?_
+  rw [mul_comm, ← ENNReal.le_div_iff_mul_le (Or.inl h0) (Or.inl ENNReal.coe_ne_top)]
+  refine Metric.ediam_le fun x hx y hy ↦ ?_
+  rw [ENNReal.le_div_iff_mul_le (Or.inl h0) (Or.inl ENNReal.coe_ne_top), mul_comm,
+    ← hF.edist_image]
+  exact Metric.edist_le_ediam_of_mem (mem_image_of_mem _ hx) (mem_image_of_mem _ hy)
+
 /-- The composite of the maps along a word multiplies all distances by the ratio of the word. -/
 @[simp]
 theorem dist_wordMap (w : List ι) (x y : X) :
@@ -93,6 +107,11 @@ theorem edist_wordMap (w : List ι) (x y : X) :
 /-- The maps of a similarity system are injective, since their ratios are positive. -/
 protected theorem injective (i : ι) : Injective (F i) := fun x y h ↦ by
   simpa [h, F.ratio_ne_zero i] using hF.dist_image i x y
+
+/-- The composite of the maps of a similarity system along a word is injective, since the ratio of
+the word is positive. -/
+theorem injective_wordMap (w : List ι) : Injective (F.wordMap w) := fun x y h ↦ by
+  simpa [h, (F.wordRatio_pos w).ne'] using hF.dist_wordMap w x y
 
 /-- The restriction of a similarity system to an invariant set is a similarity system. -/
 protected theorem restrict (s : Set X) (hs : ∀ i, MapsTo (F i) s s) :

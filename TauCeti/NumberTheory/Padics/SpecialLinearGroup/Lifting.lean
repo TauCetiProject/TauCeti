@@ -449,7 +449,8 @@ private theorem eq_top_of_range_toGL_le (hℓ2 : ℓ ≠ 2) {H : Subgroup (GL (F
     (hmap : H.map (GeneralLinearGroup.map (toZModPow (p := ℓ) 2)) = ⊤)
     (hSL : (SpecialLinearGroup.toGL : SL(2, ℤ_[ℓ]) →* GL (Fin 2) ℤ_[ℓ]).range ≤ H) : H = ⊤ := by
   -- The units `u` with `diag(1, u) ∈ H` form a closed subgroup `D` of `ℤ_ℓˣ`.
-  let δ : ℤ_[ℓ]ˣ →* GL (Fin 2) ℤ_[ℓ] := diagGL.comp (MonoidHom.mulSingle (fun _ ↦ ℤ_[ℓ]ˣ) 1)
+  let δ : ℤ_[ℓ]ˣ →* GL (Fin 2) ℤ_[ℓ] := GeneralLinearGroup.diagonal.comp
+      (MonoidHom.mulSingle (fun _ ↦ ℤ_[ℓ]ˣ) 1)
   have hδ (u : ℤ_[ℓ]ˣ) : GeneralLinearGroup.det (δ u) = u := by simp [δ]
   have hD : IsClosed (H.comap δ : Set ℤ_[ℓ]ˣ) :=
     hH.preimage (continuous_diagGL.comp (continuous_mulSingle (A := fun _ : Fin 2 ↦ ℤ_[ℓ]ˣ) 1))

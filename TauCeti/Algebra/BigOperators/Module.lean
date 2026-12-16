@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Module
+public import Mathlib.Algebra.Module.LinearMap.Defs
 
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
+import Mathlib.Algebra.Module.BigOperators
 
 /-!
-# Summation by parts on positive integer intervals
+# Sums in modules: summation by parts and centring at a weighted mean
 
 Mathlib's `Finset.sum_range_by_parts'` differences the module factor in `∑ i ∈ range n, f i • g i`.
 Arithmetic sums over `Icc 1 (m + 1)` index their partial sums from `1` rather than `0`; reindexing
@@ -26,6 +28,11 @@ sums — expresses `∑ i ∈ Icc 1 (m + 2), f i • g i` in terms of the second
 * `Finset.sum_Icc_add_two_by_parts'_sub` and `Finset.sum_Icc_add_two_by_parts'`: second-order
   summation by parts on `Icc 1 (m + 2)` with and without a constant shift `μ` subtracted from the
   first partial sums.
+* `TauCeti.sum_smul_sub_sum_smul`: weights summing to one centre points at their weighted mean,
+  `∑ j, p_j • (x_j - ∑ l, p_l • x_l) = 0`.
+* `TauCeti.sum_mul_map_sub_smul_sub_sum_smul`: in the sum
+  `∑ j, (p_j f(x_j - c)) • (x_j - μ)` with `μ = ∑ l, p_l • x_l` and `f` linear, the centre `c`
+  can be replaced by `μ`.
 -/
 
 public section
@@ -82,3 +89,30 @@ theorem sum_Icc_add_two_by_parts' {R M : Type*} [Ring R] [AddCommGroup M] [Modul
   simpa using sum_Icc_add_two_by_parts'_sub f g 0 m
 
 end Finset
+
+namespace TauCeti
+
+variable {ι R M : Type*} [Fintype ι] [AddCommGroup M]
+
+/-- Weights summing to one centre points at their weighted mean:
+`∑ j, p_j • (x_j - ∑ l, p_l • x_l) = 0`. -/
+theorem sum_smul_sub_sum_smul [Semiring R] [Module R M] {p : ι → R} (hp : ∑ j, p j = 1)
+    (x : ι → M) :
+    ∑ j, p j • (x j - ∑ l, p l • x l) = 0 := by
+  simp only [smul_sub, Finset.sum_sub_distrib, ← Finset.sum_smul, hp, one_smul, sub_self]
+
+/-- For weights summing to one and a linear form `f`, the centre `c` in
+`∑ j, (p_j f(x_j - c)) • (x_j - μ)` can be replaced by the weighted mean
+`μ = ∑ l, p_l • x_l`: the difference `f(μ - c) • ∑ j, p_j • (x_j - μ)` vanishes. -/
+theorem sum_mul_map_sub_smul_sub_sum_smul [CommSemiring R] [Module R M] {p : ι → R}
+    (hp : ∑ j, p j = 1) (x : ι → M) (f : M →ₗ[R] R) (c : M) :
+    ∑ j, (p j * f (x j - c)) • (x j - ∑ l, p l • x l) =
+      ∑ j, (p j * f (x j - ∑ l, p l • x l)) • (x j - ∑ l, p l • x l) := by
+  have h (j : ι) : (p j * f (x j - c)) • (x j - ∑ l, p l • x l) =
+      (p j * f (x j - ∑ l, p l • x l)) • (x j - ∑ l, p l • x l) +
+        f (∑ l, p l • x l - c) • (p j • (x j - ∑ l, p l • x l)) := by
+    rw [smul_smul, ← add_smul, ← mul_comm (p j), ← mul_add, ← map_add, sub_add_sub_cancel]
+  simp only [h, Finset.sum_add_distrib, ← Finset.smul_sum, sum_smul_sub_sum_smul hp, smul_zero,
+    add_zero]
+
+end TauCeti

@@ -224,7 +224,7 @@ blocks, and the diagonal matrix `diag(1, -1)`. -/
 private noncomputable def gl2FieldThreeNormalForm (u : Eˣ) : Fin 8 → GL (Fin 2) F :=
   ![Matrix.GeneralLinearGroup.scalar (Fin 2) 1, Matrix.GeneralLinearGroup.scalar (Fin 2) (-1),
     GL2NonSplitTorusHom F E (u ^ 2), GL2NonSplitTorusHom F E u, GL2NonSplitTorusHom F E (-u),
-    jordanGL 1 1, jordanGL (-1) 1, diagGL ![1, -1]]
+    jordanGL 1 1, jordanGL (-1) 1, GeneralLinearGroup.diagonal ![1, -1]]
 
 /-- Each column representative is conjugate to its normal form. -/
 private theorem isConj_gl2FieldThreeNormalForm (hF : Fintype.card F = 3) {u : Eˣ}

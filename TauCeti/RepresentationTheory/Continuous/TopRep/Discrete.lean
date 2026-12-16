@@ -31,16 +31,16 @@ universe u v w
 variable (R : Type u) [Ring R] [TopologicalSpace R] [DiscreteTopology R]
   (G : Type v) [Monoid G]
 
-/-- An algebraic representation with the discrete topology on its underlying module.
+/-- An algebraic representation with the discrete topology on its underlying module: the discrete
+module `TauCeti.ofDiscreteModule` for the action of `G` on `A.V` through `A.ρ`.
 The body is exposed so the pointwise action equation can use elements of `A.V` directly. -/
 @[expose] def discreteTopRep (A : Rep.{w} R G) : TopRep.{w} R G :=
   letI : TopologicalSpace A.V := ⊥
   letI : DiscreteTopology A.V := ⟨rfl⟩
   letI : ContinuousSMul R A.V := ⟨continuous_of_discreteTopology⟩
-  TopRep.of <| ContRepresentation.ofMonoidHom
-    { toFun g := ⟨A.ρ g, continuous_of_discreteTopology⟩
-      map_one' := by ext a; simp
-      map_mul' g h := by ext a; exact congrArg (fun f : Module.End R A.V ↦ f a) (A.ρ.map_mul g h) }
+  letI : DistribMulAction G A.V := DistribMulAction.compHom A.V A.ρ
+  letI : SMulCommClass G R A.V := ⟨fun g r a ↦ (A.ρ g).map_smul r a⟩
+  ofDiscreteModule R G A.V
 
 /-- Equipping a representation with the discrete topology preserves its underlying module. -/
 @[simp]
@@ -51,6 +51,9 @@ theorem discreteTopRep_V (A : Rep.{w} R G) : (discreteTopRep R G A).V = A.V :=
 @[simp]
 theorem discreteTopRep_ρ_apply (A : Rep.{w} R G) (g : G) (a : A.V) :
     (discreteTopRep R G A).ρ g a = A.ρ g a :=
+  -- The action of `G` on `A.V` in the body of `discreteTopRep` is `DistribMulAction.compHom`, for
+  -- which `g • a` is `A.ρ g a` by definition (`Module.End.smul_def`), and in `ofDiscreteModule`
+  -- the operator of `g` is `a ↦ g • a` by definition (`ofDiscreteModule_ρ_apply_apply`).
   (rfl)
 
 /-- Discrete topology is part of the output of `discreteTopRep`. -/

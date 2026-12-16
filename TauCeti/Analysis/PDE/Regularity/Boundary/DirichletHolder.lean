@@ -96,21 +96,6 @@ private theorem mul_rpow_mul_add_add_div_le {C Cb Cd R α P Q F lam : ℝ} (hC :
     _ ≤ C * R ^ (-α) * (1 + Cd) * ((1 + Cb) * (P + Q) * (F / lam)) := by gcongr
     _ = C * (1 + Cd) * (1 + Cb) * R ^ (-α) * (P + Q) * F / lam := by ring
 
-/-- For `0 < α < 1` some exponent `q > max 2 n` has Morrey gain `1 - n/q ≥ α`, namely
-`q = (n + 2) / (1 - α)`. -/
-private theorem exists_le_one_sub_div {n α : ℝ} (hn : 0 ≤ n) (hα : 0 < α) (hα1 : α < 1) :
-    ∃ q : ℝ≥0, 2 < (q : ℝ) ∧ n < q ∧ α ≤ 1 - n / q := by
-  have h1α : 0 < 1 - α := sub_pos.2 hα1
-  refine ⟨((n + 2) / (1 - α)).toNNReal, ?_⟩
-  rw [Real.coe_toNNReal _ (by positivity)]
-  refine ⟨?_, ?_, ?_⟩
-  · rw [lt_div_iff₀ h1α]
-    nlinarith
-  · rw [lt_div_iff₀ h1α]
-    nlinarith
-  · rw [div_div_eq_mul_div, le_sub_comm, div_le_iff₀ (by positivity)]
-    nlinarith
-
 /-- **The global Hölder estimate for the Dirichlet problem under an exterior density condition.**
 Let `n ≥ 1` be the dimension and fix a proportion `θ > 0`. There is an exponent `α₀ > 0`,
 depending only on `λ`, `Λ`, `θ`, `n` and the normalization of the additive Haar measure `mu`, with

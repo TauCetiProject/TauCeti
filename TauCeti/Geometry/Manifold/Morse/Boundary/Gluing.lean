@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.Boundary.Collar.Global
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Compactification
 public import TauCeti.Geometry.Manifold.Morse.Gluing.Transverse
 import Mathlib.Topology.Order.IsLocallyClosed
-import TauCeti.Geometry.Manifold.Boundary.Collar.Topological
 import TauCeti.Geometry.Manifold.Boundary.LocalModels
 import TauCeti.Geometry.Manifold.Morse.Bott.LevelCrossing
 import TauCeti.Topology.LocallyClosed
@@ -271,9 +270,8 @@ include h hf in
 hypotheses of `closure_morseTrajectoryPairs`, the points of the closure of the unbroken pairs that
 are not unbroken pairs, which are the broken pairs, have a collar: an open embedding of their set
 times `[0, 1)` into the closure which is the inclusion at depth `0`. The closure is a compact space
-modelled on the half-line whose boundary is the set of broken pairs
-(`TauCeti.exists_chartedSpace_euclideanHalfSpace_one_boundary_eq`), and the boundary of a compact
-manifold is collared (`TauCeti.isCollared_subtypeVal_boundary_of_compactSpace`). -/
+modelled on the half-line whose boundary is the set of broken pairs, so this boundary is collared
+(`TauCeti.isCollared_of_forall_exists_homeomorph_Ico`). -/
 theorem isCollared_closure_diff_morseTrajectoryPairs {p r : M}
     (hind : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f r + 2) {c₁ c₂ : ℝ}
     (hr₂ : f r < c₂) (h₂₁ : c₂ < c₁) (h₁p : c₁ < f p)
@@ -283,20 +281,12 @@ theorem isCollared_closure_diff_morseTrajectoryPairs {p r : M}
         closure (hX.morseTrajectoryPairs p r c₁ c₂)) := by
   have : CompactSpace (closure (hX.morseTrajectoryPairs p r c₁ c₂)) :=
     isCompact_iff_compactSpace.1 isClosed_closure.isCompact
-  obtain ⟨C, hC⟩ := exists_chartedSpace_euclideanHalfSpace_one_boundary_eq (F := ℝ)
-    (Module.finrank_self ℝ) (B := {x : closure (hX.morseTrajectoryPairs p r c₁ c₂) |
-      (x : M × M) ∉ hX.morseTrajectoryPairs p r c₁ c₂})
+  exact isCollared_of_forall_exists_homeomorph_Ico (F := ℝ) (Module.finrank_self ℝ)
     (fun x hx ↦ h.exists_homeomorph_Ico_of_mem_morseBrokenTrajectoryPairs hf x (by
         rw [← h.closure_diff_morseTrajectoryPairs hf hind hr₂ h₂₁ h₁p hgap]
         exact ⟨x.property, hx⟩))
     fun x hx ↦ h.exists_nhds_homeomorph_of_mem_morseTrajectoryPairs hf hind hr₂ h₂₁ h₁p hgap
       x.property (not_not.1 hx)
-  -- Install the charted structure `C`, so that the boundary `(𝓡∂ 1).boundary` below elaborates.
-  let _ := C
-  have hcol : IsCollared ((↑) : (𝓡∂ 1).boundary (closure (hX.morseTrajectoryPairs p r c₁ c₂)) →
-      closure (hX.morseTrajectoryPairs p r c₁ c₂)) :=
-    isCollared_subtypeVal_boundary_of_compactSpace (n := 0)
-  exact hC ▸ hcol
 
 end IsMorseSmale
 

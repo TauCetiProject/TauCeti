@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.IntegralLattice.Dyadic.Symbol.Compartment
+import TauCeti.NumberTheory.LegendreSymbol.ZModChar
 
 /-!
 # Trains, signways and the canonical `2`-adic symbol
@@ -33,11 +34,23 @@ the two symbols have the same ranks, types, signs and compartment oddities
 Corollary 6.4, which corrects the canonical form of Conway and Sloane, who walked signs along whole
 trains.
 
-The proof follows the invariants of `TauCeti.TwoAdicSymbol.eqvGen_move_iff`: at every signway
-break `2 ^ j`, the parity of the number of minus signs at the scales up to `2 ^ j` is an invariant.
-At a train break this is a difference of two partial signed oddities; in the middle of a cut
-compartment it needs in addition that the oddities of its two constituents of rank one are
-determined by their signs up to the compartment oddity.
+The canonical form exists: every symbol with oddities compatible with its signs is related by
+oddity fusion and sign walking to a canonical symbol with the same property
+(`TauCeti.TwoAdicSymbol.exists_isCanonical_eqvGen_move`). So every Jordan splitting over
+`ℤ_[2]` has a canonical symbol
+(`LinearMap.BilinForm.IsJordanSplitting.exists_isCanonical_eqvGen_move`), and two forms are
+isometric exactly when canonical symbols of theirs have the same ranks, types, signs and
+compartment oddities
+(`LinearMap.BilinForm.IsJordanSplitting.equivalent_iff_of_eqvGen_move_of_isCanonical`).
+
+The uniqueness proof follows the invariants of `TauCeti.TwoAdicSymbol.eqvGen_move_iff`: at every
+signway break `2 ^ j`, the parity of the number of minus signs at the scales up to `2 ^ j` is an
+invariant. At a train break this is a difference of two partial signed oddities; in the middle of
+a cut compartment it needs in addition that the oddities of its two constituents of rank one are
+determined by their signs up to the compartment oddity. The existence proof walks the minus signs
+down, the highest misplaced one first, each time to the previous nonempty constituent of its
+signway. Between adjacent constituents of rank one, the walk is completed by oddity fusion, using
+that the compartment oddity is `±2` or that a third constituent of type I lies next to them.
 
 ## Main definitions
 
@@ -53,8 +66,14 @@ determined by their signs up to the compartment oddity.
 * `TauCeti.TwoAdicSymbol.sign_eq_of_eqvGen_move`: related canonical symbols have the same signs.
 * `TauCeti.TwoAdicSymbol.eqvGen_move_iff_of_isCanonical`: canonical symbols are related exactly
   when they have the same ranks, types, signs and compartment oddities.
-* `LinearMap.BilinForm.IsJordanSplitting.equivalent_iff_of_isCanonical`: the canonical symbol is a
-  complete isometry invariant of symmetric bilinear forms over `ℤ_[2]`.
+* `TauCeti.TwoAdicSymbol.exists_isCanonical_eqvGen_move`: every symbol with oddities compatible
+  with its signs is related to a canonical one.
+* `LinearMap.BilinForm.IsJordanSplitting.exists_isCanonical_eqvGen_move`: every Jordan splitting
+  over `ℤ_[2]` has a canonical symbol.
+* `LinearMap.BilinForm.IsJordanSplitting.equivalent_iff_of_eqvGen_move_of_isCanonical`: the
+  canonical symbol is a complete isometry invariant of symmetric bilinear forms over `ℤ_[2]`, and
+  `LinearMap.BilinForm.IsJordanSplitting.equivalent_iff_of_isCanonical` is its case for
+  splittings whose own symbols are canonical.
 
 ## References
 
@@ -393,6 +412,311 @@ theorem eqvGen_move_iff_of_isCanonical (hS : S.IsCanonical) (hT : T.IsCanonical)
   obtain ⟨hp, ho⟩ := (eqvGen_move_iff_of_sign_eq hs).mp h
   exact ⟨hp, hs, ho⟩
 
+/-! ### Existence of the canonical form -/
+
+/-- A sign walk between the nonempty constituents of scales `2 ^ p` and `2 ^ l` that adds `4` to
+the oddities at the scales satisfying `q`, among them every constituent of rank one of the two,
+leads to a symbol with oddities compatible with its signs. -/
+private theorem exists_walk (hS : S.IsRankOneCompatible) {p l : ℕ} (q : ℕ → Prop)
+    [DecidablePred q] (hp : S.ranks p ≠ 0) (hl : S.ranks l ≠ 0) (hqI : ∀ i, q i → i ∈ S.typeI)
+    (hq₁ : ∀ i, i = p ∨ i = l → S.ranks i = 1 → q i) (hq₂ : ∀ i, q i → i = p ∨ i = l)
+    (hmove : ∀ T : TwoAdicSymbol, T.toDyadicJordanProfile = S.toDyadicJordanProfile →
+      (∀ i, T.sign i = if i = p ∨ i = l then !S.sign i else S.sign i) →
+      (∀ i, T.oddity i = S.oddity i + if q i then 4 else 0) → Move S T) :
+    ∃ T, T.IsRankOneCompatible ∧ Relation.EqvGen Move S T ∧
+      ∀ i, T.sign i = if i = p ∨ i = l then !S.sign i else S.sign i := by
+  let u := Finset.filter q {p, l}
+  have hu (i : ℕ) : i ∈ u ↔ q i := by
+    simp only [u, Finset.mem_filter, Finset.mem_insert, Finset.mem_singleton]
+    exact ⟨And.right, fun hi ↦ ⟨hq₂ i hi, hi⟩⟩
+  refine ⟨S.walk p l u hp hl (fun i hi ↦ hqI i ((hu i).mp hi)), fun i hi ↦ ?_,
+    .rel _ _ (hmove _ (walk_toDyadicJordanProfile ..)
+      (fun i ↦ by simp only [walk_sign]) fun i ↦ by simp only [walk_oddity, hu]),
+    fun i ↦ by simp only [walk_sign]⟩
+  simp only [walk_toDyadicJordanProfile] at hi
+  simp only [walk_oddity, walk_sign]
+  by_cases hpl : i = p ∨ i = l
+  · simp only [hpl, hu, hq₁ i hpl hi, ↓reduceIte]
+    rw [χ₈_add_four, hS i hi]
+    cases S.sign i <;> simp
+  · have hq : ¬q i := fun h ↦ hpl (hq₂ i h)
+    simp only [hu, hpl, hq, ↓reduceIte, add_zero]
+    exact hS i hi
+
+/-- A sign walk between adjacent constituents of type I, followed by oddity fusion. Let `s` contain
+`p` and `p + 1`, consist of scales of type I, and not be separated by a scale `2 ^ (j + 1)` not of
+type I. If the oddities `t` differ from those of `S` only on `s`, have a sum on `s` larger by `4`,
+and on the constituents of rank one in `s` have `χ₈` changed exactly at `2 ^ p` and
+`2 ^ (p + 1)`, then they are the oddities of a compatible symbol related to `S` with the signs at
+`2 ^ p` and `2 ^ (p + 1)` changed. -/
+private theorem exists_flip_of_sum (hS : S.IsRankOneCompatible) {p : ℕ} {s : Finset ℕ}
+    (hps : p ∈ s) (hps₁ : p + 1 ∈ s) (hsI : ∀ i ∈ s, i ∈ S.typeI)
+    (hs : ∀ j, j + 1 ∉ S.typeI → (∀ i ∈ s, i ≤ j) ∨ ∀ i ∈ s, j < i) (t : ℕ → ZMod (2 ^ 3))
+    (hout : ∀ i ∉ s, t i = S.oddity i) (hsum : ∑ i ∈ s, t i = ∑ i ∈ s, S.oddity i + 4)
+    (hχ : ∀ i ∈ s, S.ranks i = 1 →
+      χ₈ (t i) = if i = p ∨ i = p + 1 then -χ₈ (S.oddity i) else χ₈ (S.oddity i)) :
+    ∃ T, T.IsRankOneCompatible ∧ Relation.EqvGen Move S T ∧
+      ∀ i, T.sign i = if i = p ∨ i = p + 1 then !S.sign i else S.sign i := by
+  have hpI := hsI p hps
+  have hp := (S.rank_pos_of_mem_typeI hpI).ne'
+  have hp₁ := (S.rank_pos_of_mem_typeI (hsI _ hps₁)).ne'
+  -- The sign walk adds `4` to the oddity at `2 ^ p`; oddity fusion then gives the oddities `t`.
+  let W := S.walk p (p + 1) {p} hp hp₁ (by simpa using hpI)
+  have hsign : ∀ i, S.ranks i = 0 →
+      (if i = p ∨ i = p + 1 then !S.sign i else S.sign i) = false := by
+    intro i hi
+    simpa only [W, walk_toDyadicJordanProfile, walk_sign] using
+      W.sign_eq_false_of_ranks_eq_zero i (by simpa only [W, walk_toDyadicJordanProfile] using hi)
+  let T := S.withSignOddity (fun i ↦ if i = p ∨ i = p + 1 then !S.sign i else S.sign i) t
+    hsign fun i hi ↦ by
+      rw [hout i fun h ↦ hi (hsI i h)]
+      exact S.oddity_eq_zero_of_notMem_typeI i hi
+  have hW : Move S W := .signWalkSucc p p (Or.inl rfl) hpI
+    (walk_toDyadicJordanProfile ..) (fun i ↦ by simp only [W, walk_sign])
+    fun i ↦ by simp only [W, walk_oddity, Finset.mem_singleton]
+  have hWT : Relation.EqvGen Move W T := eqvGen_move_of_sum_oddity_eq
+    (by simp only [W, T, walk_toDyadicJordanProfile, withSignOddity_toDyadicJordanProfile])
+    (by simp only [W, T, walk_sign, withSignOddity_sign])
+    (by simpa only [W, walk_toDyadicJordanProfile] using hs)
+    (fun i hi ↦ by
+      have hip : i ≠ p := by rintro rfl; exact hi hps
+      simp only [W, T, walk_oddity, withSignOddity_oddity, hout i hi, Finset.mem_singleton, hip,
+        ↓reduceIte, add_zero])
+    (by
+      simp only [W, T, walk_oddity, withSignOddity_oddity, Finset.mem_singleton]
+      rw [hsum, Finset.sum_add_distrib, Finset.sum_ite_eq', ite_eq_left hps])
+  refine ⟨T, fun i hi ↦ ?_, .trans _ _ _ (.rel _ _ hW) hWT,
+    fun i ↦ by simp only [T, withSignOddity_sign]⟩
+  simp only [T, withSignOddity_toDyadicJordanProfile] at hi
+  simp only [T, withSignOddity_oddity, withSignOddity_sign]
+  by_cases his : i ∈ s
+  · rw [hχ i his hi, hS i hi]
+    by_cases hpl : i = p ∨ i = p + 1 <;>
+      by_cases hsi : S.sign i = true <;> simp [hpl, hsi]
+  · have hpl : ¬(i = p ∨ i = p + 1) := by rintro (rfl | rfl) <;> contradiction
+    simp only [hout i his, hpl, ↓reduceIte]
+    exact hS i hi
+
+/-- Sign walking between adjacent constituents of rank one, next to a further constituent of type
+I at the scale `2 ^ q`. -/
+private theorem exists_flip_succ_of_mem_typeI (hS : S.IsRankOneCompatible) {p q : ℕ}
+    (hp : S.ranks p = 1) (hp₁ : S.ranks (p + 1) = 1) (hqI : q ∈ S.typeI)
+    (hq : q + 1 = p ∨ q = p + 2) :
+    ∃ T, T.IsRankOneCompatible ∧ Relation.EqvGen Move S T ∧
+      ∀ i, T.sign i = if i = p ∨ i = p + 1 then !S.sign i else S.sign i := by
+  have hχ (i : ℕ) (hi : S.ranks i = 1) : χ₈ (S.oddity i) ≠ 0 := by
+    rw [hS i hi]; split_ifs <;> decide
+  obtain ⟨x, y, z, hx, hy, hz, hxyz⟩ : ∃ x y z : ZMod (2 ^ 3), χ₈ x = -χ₈ (S.oddity p) ∧
+      χ₈ y = -χ₈ (S.oddity (p + 1)) ∧ (S.ranks q = 1 → χ₈ z = χ₈ (S.oddity q)) ∧
+      x + y + z = S.oddity p + S.oddity (p + 1) + S.oddity q + 4 := by
+    by_cases hq₁ : S.ranks q = 1
+    · obtain ⟨u, v, w, h⟩ :=
+        exists_sum_eq_add_four_of_χ₈_ne_zero _ _ _ (hχ p hp) (hχ _ hp₁) (hχ q hq₁)
+      exact ⟨_, _, _, by cases u <;> first | exact χ₈_add_four _ | exact χ₈_four_sub _,
+        by cases v <;> first | exact χ₈_add_four _ | exact χ₈_four_sub _,
+        fun _ ↦ by cases w <;> first | rfl | exact χ₈_neg _, h⟩
+    · refine ⟨_, _, S.oddity q + 4, χ₈_add_four _, χ₈_add_four _, fun h ↦ absurd h hq₁, ?_⟩
+      linear_combination (by decide : (4 : ZMod (2 ^ 3)) + 4 = 0)
+  have hpI : p ∈ S.typeI := S.mem_typeI_of_odd (by rw [hp]; exact odd_one)
+  have hp₁I : p + 1 ∈ S.typeI := S.mem_typeI_of_odd (by rw [hp₁]; exact odd_one)
+  have hpq : q ≠ p := by omega
+  have hp₁q : q ≠ p + 1 := by omega
+  refine exists_flip_of_sum hS (s := {p, p + 1, q}) (by simp) (by simp) ?_ ?_
+    (fun i ↦ if i = p then x else if i = p + 1 then y else if i = q then z else S.oddity i)
+    (fun i hi ↦ ?_) ?_ fun i hi hi₁ ↦ ?_
+  · simp only [Finset.mem_insert, Finset.mem_singleton]
+    rintro i (rfl | rfl | rfl)
+    exacts [hpI, hp₁I, hqI]
+  · intro j hj
+    have h₀ : j + 1 ≠ p := fun h ↦ hj (h ▸ hpI)
+    have h₁ : j + 1 ≠ p + 1 := fun h ↦ hj (h ▸ hp₁I)
+    have h₂ : j + 1 ≠ q := fun h ↦ hj (h ▸ hqI)
+    simp only [Finset.mem_insert, Finset.mem_singleton, forall_eq_or_imp, forall_eq]
+    omega
+  · simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hi
+    simp [hi.1, hi.2.1, hi.2.2]
+  · rw [Finset.sum_insert (by simp; omega), Finset.sum_insert (by simp; omega),
+      Finset.sum_singleton, Finset.sum_insert (by simp; omega), Finset.sum_insert (by simp; omega),
+      Finset.sum_singleton]
+    simp only [Nat.succ_ne_self p, hpq, hp₁q, ↓reduceIte]
+    linear_combination hxyz
+  · simp only [Finset.mem_insert, Finset.mem_singleton] at hi
+    rcases hi with rfl | rfl | rfl
+    · simp [hx]
+    · simp [hy]
+    · simp [hpq, hp₁q, hz hi₁]
+
+/-- Sign walking between adjacent constituents of rank one with no further constituent of type I
+next to them, and not separated by a signway break: they form a compartment of oddity `±2`. -/
+private theorem exists_flip_succ_of_notMem_typeI (hS : S.IsRankOneCompatible) {p : ℕ}
+    (hp : S.ranks p = 1) (hp₁ : S.ranks (p + 1) = 1)
+    (hq : ∀ q, q + 1 = p ∨ q = p + 2 → q ∉ S.typeI) (hbreak : ¬S.IsSignwayBreak p) :
+    ∃ T, T.IsRankOneCompatible ∧ Relation.EqvGen Move S T ∧
+      ∀ i, T.sign i = if i = p ∨ i = p + 1 then !S.sign i else S.sign i := by
+  have hpI : p ∈ S.typeI := S.mem_typeI_of_odd (by rw [hp]; exact odd_one)
+  have hp₁I : p + 1 ∈ S.typeI := S.mem_typeI_of_odd (by rw [hp₁]; exact odd_one)
+  have hc : S.IsCompartment p (p + 1) := by
+    refine (S.isCompartment_iff).mpr ⟨by omega, fun i hi ↦ ?_, ?_, hq (p + 2) (Or.inr rfl)⟩
+    · obtain ⟨hi₁, hi₂⟩ := Finset.mem_Icc.mp hi
+      have hip : i = p ∨ i = p + 1 := by omega
+      rcases hip with rfl | rfl
+      exacts [hpI, hp₁I]
+    · rcases p with _ | p
+      · exact Or.inl rfl
+      · exact Or.inr (hq p (Or.inl rfl))
+  -- As there is no signway break, the compartment oddity is `±2`.
+  have h2 : S.oddity p + S.oddity (p + 1) = 2 ∨ S.oddity p + S.oddity (p + 1) = -2 := by
+    have := hbreak
+    rw [isSignwayBreak_iff, compartmentOddity_def, Finset.sum_Icc_succ_top (by omega),
+      Finset.Icc_self, Finset.sum_singleton] at this
+    tauto
+  refine exists_flip_of_sum hS (s := {p, p + 1}) (by simp) (by simp)
+    (fun i hi ↦ by
+      simp only [Finset.mem_insert, Finset.mem_singleton] at hi
+      rcases hi with rfl | rfl
+      exacts [hpI, hp₁I]) ?_
+    (fun i ↦ if i = p then 4 - S.oddity p else if i = p + 1 then 4 - S.oddity (p + 1)
+      else S.oddity i) (fun i hi ↦ ?_) ?_ fun i hi _ ↦ ?_
+  · intro j hj
+    have h₁ : j + 1 ≠ p + 1 := fun h ↦ hj (h ▸ hp₁I)
+    simp only [Finset.mem_insert, Finset.mem_singleton, forall_eq_or_imp, forall_eq]
+    omega
+  · simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hi
+    simp [hi.1, hi.2]
+  · rw [Finset.sum_pair (by omega), Finset.sum_pair (by omega)]
+    simp only [Nat.succ_ne_self p, ↓reduceIte]
+    exact (by decide : ∀ a b : ZMod (2 ^ 3), a + b = 2 ∨ a + b = -2 →
+      4 - a + (4 - b) = a + b + 4) _ _ h2
+  · simp only [Finset.mem_insert, Finset.mem_singleton] at hi
+    rcases hi with rfl | rfl
+    · simp only [↓reduceIte, true_or]
+      exact χ₈_four_sub _
+    · simp only [Nat.succ_ne_self, ↓reduceIte, or_true]
+      exact χ₈_four_sub _
+
+/-- **Sign walking between adjacent constituents.** If the nonempty constituents of scales `2 ^ p`
+and `2 ^ (p + 1)` are not separated by a signway break, the signs of both can be changed by
+oddity fusion and sign walking, through to a symbol with oddities compatible with its signs. -/
+private theorem exists_flip_succ (hS : S.IsRankOneCompatible) {p : ℕ} (hp : S.ranks p ≠ 0)
+    (hp₁ : S.ranks (p + 1) ≠ 0) (hbreak : ¬S.IsSignwayBreak p) :
+    ∃ T, T.IsRankOneCompatible ∧ Relation.EqvGen Move S T ∧
+      ∀ i, T.sign i = if i = p ∨ i = p + 1 then !S.sign i else S.sign i := by
+  -- A single walk changes the oddity of a constituent of type I if the other has rank other than 1.
+  have hwalk (m : ℕ) (hm : m = p ∨ m = p + 1) (hmI : m ∈ S.typeI)
+      (ho : ∀ i, i = p ∨ i = p + 1 → i ≠ m → S.ranks i ≠ 1) :
+      ∃ T, T.IsRankOneCompatible ∧ Relation.EqvGen Move S T ∧
+        ∀ i, T.sign i = if i = p ∨ i = p + 1 then !S.sign i else S.sign i :=
+    exists_walk hS (· = m) hp hp₁ (fun _ h ↦ h ▸ hmI)
+      (fun i hi h₁ ↦ by by_contra hne; exact ho i hi hne h₁) (fun _ h ↦ h ▸ hm)
+      fun _ h₁ h₂ h₃ ↦ .signWalkSucc p m hm hmI h₁ h₂ h₃
+  by_cases hA : p ∈ S.typeI ∧ S.ranks (p + 1) ≠ 1
+  · exact hwalk p (Or.inl rfl) hA.1 fun i hi hne ↦ by
+      rcases hi with rfl | rfl
+      exacts [absurd rfl hne, hA.2]
+  by_cases hB : p + 1 ∈ S.typeI ∧ S.ranks p ≠ 1
+  · exact hwalk (p + 1) (Or.inr rfl) hB.1 fun i hi hne ↦ by
+      rcases hi with rfl | rfl
+      exacts [hB.2, absurd rfl hne]
+  -- Otherwise both constituents have rank one.
+  have hI : p ∈ S.typeI ∨ p + 1 ∈ S.typeI := by
+    by_contra h
+    exact hbreak (.of_isTrainBreak (not_or.mp h))
+  have hodd (i : ℕ) (h : S.ranks i = 1) : i ∈ S.typeI :=
+    S.mem_typeI_of_odd (by rw [h]; exact odd_one)
+  obtain ⟨h₀, h₁⟩ : S.ranks p = 1 ∧ S.ranks (p + 1) = 1 := by
+    rcases hI with hI | hI
+    · have h₁ : S.ranks (p + 1) = 1 := not_not.mp fun h ↦ hA ⟨hI, h⟩
+      exact ⟨not_not.mp fun h ↦ hB ⟨hodd _ h₁, h⟩, h₁⟩
+    · have h₀ : S.ranks p = 1 := not_not.mp fun h ↦ hB ⟨hI, h⟩
+      exact ⟨h₀, not_not.mp fun h ↦ hA ⟨hodd _ h₀, h⟩⟩
+  by_cases hq : ∃ q, (q + 1 = p ∨ q = p + 2) ∧ q ∈ S.typeI
+  · obtain ⟨q, hq, hqI⟩ := hq
+    exact exists_flip_succ_of_mem_typeI hS h₀ h₁ hqI hq
+  exact exists_flip_succ_of_notMem_typeI hS h₀ h₁ (fun q hq' hqI ↦ hq ⟨q, hq', hqI⟩) hbreak
+
+/-- One step of the normalization: a minus sign at `2 ^ n` sharing its signway with a nonempty
+constituent of smaller scale `2 ^ k` walks to the previous nonempty constituent, keeping the signs
+above `2 ^ n` and the compatibility of oddities with signs. -/
+private theorem exists_walk_down (hS : S.IsRankOneCompatible) {k n : ℕ} (hkn : k < n)
+    (hk : S.ranks k ≠ 0) (hn : S.ranks n ≠ 0)
+    (hbreak : ∀ j, k ≤ j → j < n → ¬S.IsSignwayBreak j) :
+    ∃ T, T.IsRankOneCompatible ∧ Relation.EqvGen Move S T ∧ T.sign n = !S.sign n ∧
+      ∀ i, n < i → T.sign i = S.sign i := by
+  classical
+  -- The previous nonempty constituent, of scale `2 ^ p`.
+  obtain ⟨p, hkp, hp, hpn, hempty⟩ : ∃ p, k ≤ p ∧ S.ranks p ≠ 0 ∧ p < n ∧
+      ∀ l, p < l → l < n → S.ranks l = 0 :=
+    ⟨Nat.findGreatest (fun l ↦ S.ranks l ≠ 0) (n - 1), Nat.le_findGreatest (by omega) hk,
+      Nat.findGreatest_spec (P := fun l ↦ S.ranks l ≠ 0) (by omega) hk,
+      (Nat.findGreatest_le (P := fun l ↦ S.ranks l ≠ 0) (n - 1)).trans_lt (by omega),
+      fun l hpl hln ↦ not_not.mp (Nat.findGreatest_is_greatest hpl (by omega))⟩
+  have htrain (j : ℕ) (hj : p ≤ j) (hjn : j < n) : ¬S.IsTrainBreak j :=
+    fun h ↦ hbreak j (by omega) hjn (.of_isTrainBreak h)
+  have hnotI (l : ℕ) (hpl : p < l) (hln : l < n) : l ∉ S.typeI :=
+    fun h ↦ (S.rank_pos_of_mem_typeI h).ne' (hempty l hpl hln)
+  have hres (T : TwoAdicSymbol) (hT : T.IsRankOneCompatible) (hST : Relation.EqvGen Move S T)
+      (hsign : ∀ i, T.sign i = if i = p ∨ i = n then !S.sign i else S.sign i) :
+      ∃ T, T.IsRankOneCompatible ∧ Relation.EqvGen Move S T ∧ T.sign n = !S.sign n ∧
+        ∀ i, n < i → T.sign i = S.sign i :=
+    ⟨T, hT, hST, by rw [hsign, ite_eq_left (Or.inr rfl)], fun i hi ↦ by
+      rw [hsign, ite_eq_right (by omega)]⟩
+  have hgap : n = p + 1 ∨ n = p + 2 ∨ p + 3 ≤ n := by omega
+  rcases hgap with rfl | rfl | h3
+  · obtain ⟨T, hT, hST, hsign⟩ := exists_flip_succ hS hp hn (hbreak p hkp (by omega))
+    exact hres T hT hST hsign
+  · -- The constituent of scale `2 ^ (p + 1)` is empty, so both neighbours are of type I.
+    have hpI : p ∈ S.typeI := not_not.mp fun h ↦
+      htrain p le_rfl (by omega) ⟨h, hnotI (p + 1) (by omega) (by omega)⟩
+    have hp₂I : p + 2 ∈ S.typeI := not_not.mp fun h ↦
+      htrain (p + 1) (by omega) (by omega) ⟨hnotI (p + 1) (by omega) (by omega), h⟩
+    obtain ⟨T, hT, hST, hsign⟩ := exists_walk hS (fun i ↦ i = p ∨ i = p + 2) hp hn
+      (fun i hi ↦ by rcases hi with rfl | rfl <;> assumption) (fun _ hi _ ↦ hi) (fun _ hi ↦ hi)
+      fun _ h₁ h₂ h₃ ↦ .signWalkAddTwo p hpI hp₂I h₁ h₂ h₃
+    exact hres T hT hST hsign
+  · -- Two consecutive empty constituents would form a train break.
+    exact absurd ⟨hnotI (p + 1) (by omega) (by omega), hnotI (p + 2) (by omega) (by omega)⟩
+      (htrain (p + 1) (by omega) (by omega))
+
+/-- The normalization: a symbol whose minus signs at the scales `2 ^ i` with `n ≤ i` are at the
+start of their signways is related to a canonical symbol, through symbols with oddities compatible
+with their signs. -/
+private theorem exists_isCanonical_of_le (n : ℕ) : ∀ S : TwoAdicSymbol, S.IsRankOneCompatible →
+    (∀ i, n ≤ i → S.sign i = true → ∀ k < i, S.ranks k ≠ 0 →
+      ∃ j, k ≤ j ∧ j < i ∧ S.IsSignwayBreak j) →
+    ∃ T, T.IsCanonical ∧ T.IsRankOneCompatible ∧ Relation.EqvGen Move S T := by
+  induction n with
+  | zero => exact fun S hS h ↦ ⟨S, fun i ↦ h i (Nat.zero_le i), hS, .refl S⟩
+  | succ n ih =>
+    intro S hS h
+    by_cases hn : S.sign n = true → ∀ k < n, S.ranks k ≠ 0 →
+        ∃ j, k ≤ j ∧ j < n ∧ S.IsSignwayBreak j
+    · exact ih S hS fun i hi ↦ (Nat.eq_or_lt_of_le hi).elim (fun h' ↦ h' ▸ hn) (h i)
+    push Not at hn
+    obtain ⟨hsn, k, hkn, hk, hbreak⟩ := hn
+    have hrn : S.ranks n ≠ 0 := fun h0 ↦ by simp [S.sign_eq_false_of_ranks_eq_zero n h0] at hsn
+    obtain ⟨T, hT, hST, hTn, hT'⟩ := exists_walk_down hS hkn hk hrn hbreak
+    -- Above `2 ^ n` the signs, the ranks and the signway breaks of `T` are those of `S`.
+    have hranks := (DyadicJordanProfile.ext_iff.mp (eqvGen_move_iff.mp hST).1).1
+    obtain ⟨U, hU, hU₁, hTU⟩ := ih T hT fun i hi hsi k hk hrk ↦ by
+      rcases Nat.eq_or_lt_of_le hi with rfl | hi
+      · simp [hTn, hsn] at hsi
+      obtain ⟨j, hkj, hji, hj⟩ := h i hi (by rwa [← hT' i hi]) k hk (by rwa [hranks])
+      exact ⟨j, hkj, hji, (isSignwayBreak_iff_of_eqvGen hST j).mp hj⟩
+    exact ⟨U, hU, hU₁, .trans _ _ _ hST hTU⟩
+
+/-- **Existence of the canonical symbol** (Allcock–Gal–Mark, §6). A `2`-adic symbol whose
+constituents of rank one have oddities compatible with their signs is related by oddity fusion and
+sign walking to a canonical symbol with the same property: every minus sign can be walked to the
+start of its signway. -/
+theorem exists_isCanonical_eqvGen_move (hS : S.IsRankOneCompatible) :
+    ∃ T, T.IsCanonical ∧ T.IsRankOneCompatible ∧ Relation.EqvGen Move S T := by
+  refine exists_isCanonical_of_le (S.ranks.support.sup id + 1) S hS fun i hi hsi ↦ absurd hsi ?_
+  have hr : S.ranks i = 0 := Finsupp.notMem_support_iff.mp fun hmem ↦ by
+    have := Finset.le_sup (f := id) hmem
+    simp only [id_eq] at this
+    omega
+  simp [S.sign_eq_false_of_ranks_eq_zero i hr]
+
 end TwoAdicSymbol
 
 end TauCeti
@@ -409,9 +733,42 @@ constituents of rank one. -/
 theorem IsJordanSplitting.isRankOneCompatible_twoAdicSymbol (h : B.IsJordanSplitting 2 N)
     (hB : B.IsSymm) : (h.twoAdicSymbol hB).IsRankOneCompatible := by
   intro i hi
-  rw [twoAdicSymbol_toDyadicJordanProfile, dyadicJordanProfile_ranks_apply] at hi
+  rw [twoAdicSymbol_toDyadicJordanProfile, dyadicJordanProfile_ranks, ranks_apply] at hi
   rw [twoAdicSymbol_oddity, twoAdicSymbol_sign, ← h.constituentSign_eq_χ₈_constituentOddity hB hi]
   rcases h.constituentSign_eq_one_or_neg_one i with h1 | h1 <;> simp [h1]
+
+/-- **Every dyadic Jordan splitting has a canonical symbol** (Allcock–Gal–Mark, §6). The `2`-adic
+symbol of a Jordan splitting with respect to `2` of a symmetric form on a finite free
+`ℤ_[2]`-module is related by oddity fusion and sign walking to a canonical symbol whose
+constituents of rank one have oddities compatible with their signs. -/
+theorem IsJordanSplitting.exists_isCanonical_eqvGen_move (h : B.IsJordanSplitting 2 N)
+    (hB : B.IsSymm) :
+    ∃ T : TauCeti.TwoAdicSymbol, T.IsCanonical ∧ T.IsRankOneCompatible ∧
+      Relation.EqvGen TauCeti.TwoAdicSymbol.Move (h.twoAdicSymbol hB) T :=
+  TauCeti.TwoAdicSymbol.exists_isCanonical_eqvGen_move (h.isRankOneCompatible_twoAdicSymbol hB)
+
+variable {M' : Type*} [AddCommGroup M'] [Module ℤ_[2] M'] [Module.Free ℤ_[2] M']
+  [Module.Finite ℤ_[2] M'] {B' : BilinForm ℤ_[2] M'} {N' : ℕ → Submodule ℤ_[2] M'}
+
+/-- **Isometry is equality of canonical symbols** (Allcock–Gal–Mark, Corollary 6.4). Let `N` and
+`N'` be Jordan splittings with respect to `2` of symmetric forms `B` and `B'` on finite free
+`ℤ_[2]`-modules, and let `T` and `T'` be canonical symbols, with oddities compatible with their
+signs on the constituents of rank one, related by oddity fusion and sign walking to the `2`-adic
+symbols of `N` and `N'` (they exist by `IsJordanSplitting.exists_isCanonical_eqvGen_move`). Then
+`B` and `B'` are isometric if and only if `T` and `T'` have the same ranks, types and signs and the
+same oddity on every compartment. -/
+theorem IsJordanSplitting.equivalent_iff_of_eqvGen_move_of_isCanonical
+    (h : B.IsJordanSplitting 2 N) (h' : B'.IsJordanSplitting 2 N') (hB : B.IsSymm)
+    (hB' : B'.IsSymm) {T T' : TauCeti.TwoAdicSymbol} (hT : T.IsCanonical) (hT' : T'.IsCanonical)
+    (hT₁ : T.IsRankOneCompatible) (hT₁' : T'.IsRankOneCompatible)
+    (hNT : Relation.EqvGen TauCeti.TwoAdicSymbol.Move (h.twoAdicSymbol hB) T)
+    (hNT' : Relation.EqvGen TauCeti.TwoAdicSymbol.Move (h'.twoAdicSymbol hB') T') :
+    B.Equivalent B' ↔ T.toDyadicJordanProfile = T'.toDyadicJordanProfile ∧ T.sign = T'.sign ∧
+      ∀ c d, T.IsCompartment c d → T.compartmentOddity c d = T'.compartmentOddity c d := by
+  rw [h.equivalent_iff_eqvGen_move hB h' hB',
+    ← TauCeti.TwoAdicSymbol.eqvGen_move_iff_of_isCanonical hT hT' hT₁ hT₁']
+  exact ⟨fun e ↦ .trans _ _ _ (.symm _ _ hNT) (.trans _ _ _ e hNT'),
+    fun e ↦ .trans _ _ _ hNT (.trans _ _ _ e (.symm _ _ hNT'))⟩
 
 /-- **The canonical `2`-adic symbol is a complete invariant** (Allcock–Gal–Mark, Corollary 6.4).
 Let `N` and `N'` be Jordan splittings with respect to `2` of symmetric forms `B` and `B'` on finite
@@ -419,8 +776,6 @@ free `ℤ_[2]`-modules, whose `2`-adic symbols are in canonical form. Then `B` a
 if and only if the two splittings have the same ranks, types and constituent signs and, on every
 compartment, the same sum of constituent oddities. -/
 theorem IsJordanSplitting.equivalent_iff_of_isCanonical
-    {M' : Type*} [AddCommGroup M'] [Module ℤ_[2] M'] [Module.Free ℤ_[2] M']
-    [Module.Finite ℤ_[2] M'] {B' : BilinForm ℤ_[2] M'} {N' : ℕ → Submodule ℤ_[2] M'}
     (h : B.IsJordanSplitting 2 N) (h' : B'.IsJordanSplitting 2 N') (hB : B.IsSymm)
     (hB' : B'.IsSymm) (hc : (h.twoAdicSymbol hB).IsCanonical)
     (hc' : (h'.twoAdicSymbol hB').IsCanonical) :
@@ -431,14 +786,10 @@ theorem IsJordanSplitting.equivalent_iff_of_isCanonical
         ∀ c d, (h.dyadicJordanProfile hB two_ne_zero PadicInt.not_isUnit_two).IsCompartment c d →
           ∑ i ∈ Finset.Icc c d, h.constituentOddity hB i =
             ∑ i ∈ Finset.Icc c d, h'.constituentOddity hB' i := by
-  refine ⟨fun he ↦ ?_, fun ⟨hp, hs, ho⟩ ↦
-    (h.equivalent_iff_compartmentOddity_eq h' hB hB' hs).mpr ⟨hp, ho⟩⟩
-  have hsign := TauCeti.TwoAdicSymbol.sign_eq_of_eqvGen_move hc hc'
+  rw [h.equivalent_iff_of_eqvGen_move_of_isCanonical h' hB hB' hc hc'
     (h.isRankOneCompatible_twoAdicSymbol hB) (h'.isRankOneCompatible_twoAdicSymbol hB')
-    ((h.equivalent_iff_eqvGen_move hB h' hB').mp he)
-  have hs (i : ℕ) : h.constituentSign i = h'.constituentSign i :=
-    (h.constituentSign_eq_iff_constituentSignBool_eq h' i).mpr (by simpa using congrFun hsign i)
-  obtain ⟨hp, ho⟩ := (h.equivalent_iff_compartmentOddity_eq h' hB hB' hs).mp he
-  exact ⟨hp, hs, ho⟩
+    (.refl _) (.refl _)]
+  simp [funext_iff, h.constituentSign_eq_iff_constituentSignBool_eq h',
+    TauCeti.TwoAdicSymbol.compartmentOddity_def]
 
 end LinearMap.BilinForm

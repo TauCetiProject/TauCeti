@@ -355,6 +355,33 @@ theorem uncurry_gluedCoeff_of_nonneg (M₁ M₂ : ℝ × ℝ → V × V × V →
   congr 1
   simp
 
+/-- The glued coefficient field is `M₁` translated by `R` on `s < 0` plus `M₂` translated by `-R`
+on `s ≥ 0`. -/
+theorem uncurry_gluedCoeff_eq_indicator_add_indicator {X : Type*} [AddZeroClass X]
+    (M₁ M₂ : ℝ × ℝ → X) (R : ℝ) :
+    Function.uncurry (gluedCoeff (Function.curry M₁) (Function.curry M₂) R) =
+      {z : ℝ × ℝ | z.1 < 0}.indicator (fun z ↦ M₁ (z + (R, 0))) +
+        {z : ℝ × ℝ | z.1 < 0}ᶜ.indicator (fun z ↦ M₂ (z + (-R, 0))) := by
+  funext ⟨s, t⟩
+  by_cases hs : s < 0
+  · rw [Function.uncurry_apply_pair, gluedCoeff_of_neg _ _ _ hs]
+    simp [hs]
+  · rw [Function.uncurry_apply_pair, gluedCoeff_of_nonneg _ _ _ (not_lt.1 hs)]
+    simp [hs, sub_eq_add_neg]
+
+/-- The glued coefficient field of almost everywhere strongly measurable coefficient fields is
+almost everywhere strongly measurable. -/
+theorem aestronglyMeasurable_uncurry_gluedCoeff {M₁ M₂ : ℝ × ℝ → V × V × V →L[ℝ] W}
+    (hM₁ : AEStronglyMeasurable M₁ stripMeasure) (hM₂ : AEStronglyMeasurable M₂ stripMeasure)
+    (R : ℝ) :
+    AEStronglyMeasurable (Function.uncurry (gluedCoeff (Function.curry M₁) (Function.curry M₂) R))
+      stripMeasure := by
+  have hH : MeasurableSet {z : ℝ × ℝ | z.1 < 0} :=
+    measurableSet_lt measurable_fst measurable_const
+  rw [uncurry_gluedCoeff_eq_indicator_add_indicator]
+  exact ((hM₁.comp_measurePreserving (measurePreserving_add_strip R)).indicator hH).add
+    ((hM₂.comp_measurePreserving (measurePreserving_add_strip (-R))).indicator hH.compl)
+
 /-- The glued coefficient field is essentially bounded, by the sum of the bounds of the pieces. -/
 theorem memLp_uncurry_gluedCoeff {M₁ M₂ : ℝ × ℝ → V × V × V →L[ℝ] W}
     (hM₁ : MemLp M₁ ∞ stripMeasure) (hM₂ : MemLp M₂ ∞ stripMeasure) (R : ℝ) :
@@ -363,18 +390,8 @@ theorem memLp_uncurry_gluedCoeff {M₁ M₂ : ℝ × ℝ → V × V × V →L[�
       ∀ᵐ z ∂stripMeasure,
         ‖Function.uncurry (gluedCoeff (Function.curry M₁) (Function.curry M₂) R) z‖ ≤
           lpNorm M₁ ∞ stripMeasure + lpNorm M₂ ∞ stripMeasure := by
-  set H : Set (ℝ × ℝ) := {z | z.1 < 0}
-  have hH : MeasurableSet H := measurableSet_lt measurable_fst measurable_const
-  have heq : Function.uncurry (gluedCoeff (Function.curry M₁) (Function.curry M₂) R) =
-      H.indicator (fun z ↦ M₁ (z + (R, 0))) + Hᶜ.indicator (fun z ↦ M₂ (z + (-R, 0))) := by
-    funext z
-    by_cases hz : z.1 < 0
-    · simp [H, hz, uncurry_gluedCoeff_of_neg M₁ M₂ R hz]
-    · simp [H, hz, uncurry_gluedCoeff_of_nonneg M₁ M₂ R (not_lt.1 hz)]
-  have hN₁ := hM₁.comp_measurePreserving (measurePreserving_add_strip R)
-  have hN₂ := hM₂.comp_measurePreserving (measurePreserving_add_strip (-R))
-  refine ⟨heq ▸ (hN₁.indicator hH.nullMeasurableSet).add
-    (hN₂.indicator hH.compl.nullMeasurableSet), ?_⟩
+  refine (fun hb ↦ ⟨memLp_top_of_bound (aestronglyMeasurable_uncurry_gluedCoeff
+    hM₁.aestronglyMeasurable hM₂.aestronglyMeasurable R) _ hb, hb⟩) ?_
   filter_upwards [(measurePreserving_add_strip R).quasiMeasurePreserving.ae
       (ae_le_lpNorm_exponent_top hM₁),
     (measurePreserving_add_strip (-R)).quasiMeasurePreserving.ae

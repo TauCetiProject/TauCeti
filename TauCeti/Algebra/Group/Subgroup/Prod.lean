@@ -15,7 +15,8 @@ infima and suprema, and `H₁.prod H₂ = K₁.prod K₂` holds componentwise. M
 inclusions `MonoidHom.inl` and `MonoidHom.inr` produces `H.prod ⊥` and `⊥.prod K`, while pulling
 back along the inclusions or pushing forward along `MonoidHom.fst` and `MonoidHom.snd` recovers
 the factors. The ranges of the factor inclusions are `⊤.prod ⊥` and `⊥.prod ⊤`, the kernels of the
-opposite projections. All statements carry `@[to_additive]` for additive subgroups.
+opposite projections. The components of `Subgroup.prodEquiv` are the components of the pair.
+All statements carry `@[to_additive]` for additive subgroups.
 -/
 
 public section
@@ -113,6 +114,20 @@ theorem prod_sup_prod (H₁ K₁ : Subgroup G) (H₂ K₂ : Subgroup G') :
     ← prod_bot_sup_bot_prod (H₁ ⊔ K₁) (H₂ ⊔ K₂)]
   simp only [← map_inl, ← map_inr, map_sup]
   ac_rfl
+
+/-- The first component of `Subgroup.prodEquiv` is the first component of the pair. -/
+@[to_additive (attr := simp) /-- The first component of `AddSubgroup.prodEquiv`. -/]
+theorem prodEquiv_apply_fst (H : Subgroup G) (K : Subgroup G') (p : H.prod K) :
+    (H.prodEquiv K p).1 = ⟨(p : G × G').1, (mem_prod.mp p.property).1⟩ :=
+  -- `prodEquiv` is built from `Equiv.Set.prod`, which splits the pair into its components.
+  (rfl)
+
+/-- The second component of `Subgroup.prodEquiv` is the second component of the pair. -/
+@[to_additive (attr := simp) /-- The second component of `AddSubgroup.prodEquiv`. -/]
+theorem prodEquiv_apply_snd (H : Subgroup G) (K : Subgroup G') (p : H.prod K) :
+    (H.prodEquiv K p).2 = ⟨(p : G × G').2, (mem_prod.mp p.property).2⟩ :=
+  -- By definition, as in `prodEquiv_apply_fst`.
+  (rfl)
 
 end Subgroup
 

@@ -17,6 +17,7 @@ import TauCeti.Geometry.Symplectic.Manifold.Energy
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.MeasureTheory.Integral.Rectangle
+import TauCeti.Order.Monotone.Basic
 
 /-!
 # The energy of Floer cylinders in a manifold and the action of their loops
@@ -174,6 +175,8 @@ the whole cylinder.
 * `TauCeti.Floer.neg_setIntegral_fderiv_linearHomotopy_le`: the integrated curvature of a linear
   homotopy with a monotone profile along a map is bounded below by `-(β(b) - β(a)) ∫₀¹ B` for
   `H₀ - H₁ ≤ B`.
+* `TauCeti.Floer.neg_setIntegral_fderiv_linearHomotopy_le_integral`: the same bound is `∫₀¹ B` for
+  a profile which is `0` for `s ≤ a` and `1` for `s ≥ b`.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_zero_left`: the energy of a
   map over `[a, b] × [0, 1]` for a perturbation `K = G_z dt`.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_cylindrical`: the energy of a
@@ -351,6 +354,23 @@ theorem neg_setIntegral_fderiv_linearHomotopy_le {H₀ H₁ : ℝ → M → ℝ}
     ((hH₁.continuous.comp hp).sub (hH₀.continuous.comp hp)).continuousOn hB
     fun z hz ↦ by linarith [hHB z hz]
   linarith
+
+/-- **The integrated curvature of a linear homotopy from `H₀` to `H₁`.** Under the hypotheses of
+`TauCeti.Floer.neg_setIntegral_fderiv_linearHomotopy_le`, if the profile `β` is `0` for `s ≤ a` and
+`1` for `s ≥ b`, so that the homotopy runs from `H₀` to `H₁` over `[a, b]`, then minus the
+integral of `∂_s H(u)` over `[a, b] × [0, 1]` is at most `∫₀¹ B`. -/
+theorem neg_setIntegral_fderiv_linearHomotopy_le_integral {H₀ H₁ : ℝ → M → ℝ}
+    (hH₀ : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H₀))
+    (hH₁ : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H₁)) {β : ℝ → ℝ} (hβ : ContDiff ℝ 1 β)
+    (hβm : Monotone β) {a b : ℝ} (hβ₀ : ∀ s ≤ a, β s = 0) (hβ₁ : ∀ s ≥ b, β s = 1)
+    {u : ℝ × ℝ → M} (hu : Continuous u) {B : ℝ → ℝ} (hB : IntegrableOn B (Icc 0 1))
+    (hHB : ∀ z ∈ Icc a b ×ˢ Icc 0 1, H₀ z.2 (u z) - H₁ z.2 (u z) ≤ B z.2) :
+    -∫ z in Icc a b ×ˢ Icc 0 1, fderiv ℝ (fun w ↦ linearHomotopy β H₀ H₁ w (u z)) z
+        stdComplexLineReal ≤
+      ∫ t in Icc 0 1, B t := by
+  have h := neg_setIntegral_fderiv_linearHomotopy_le hH₀ hH₁ hβ hβm hu
+    (le_of_forall_le_eq_of_forall_ge_eq hβ₀ hβ₁ zero_ne_one) hB hHB
+  rwa [hβ₀ a le_rfl, hβ₁ b le_rfl, sub_zero, one_mul] at h
 
 end TauCeti.Floer
 

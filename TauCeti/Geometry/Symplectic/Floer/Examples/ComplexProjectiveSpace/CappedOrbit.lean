@@ -23,7 +23,10 @@ the grading by `2 (n + 2) k` (`TauCeti.Floer.CappedOrbit.grading_vadd`). So the
 capped orbits of `ε f`, with all their cap classes, have the gradings `j - (n + 1) + 2 (n + 2) k`,
 and each such grading is attained once: for every integer `i` there is exactly one capped orbit of
 grading `i` when `i + n + 1` is even, and none when it is odd
-(`TauCeti.Floer.exists_pos_forall_encard_grading_momentFunction_eq_ite`).
+(`TauCeti.Floer.exists_pos_forall_encard_grading_momentFunction_eq_ite`). In particular every
+capped orbit has a grading of the parity of `n + 1`
+(`TauCeti.Floer.exists_pos_forall_even_grading_add_momentFunction`), and recapping does not change
+the grading modulo `2 (n + 2)` (`TauCeti.Floer.CappedOrbit.grading_vadd_modEq_projectiveSpace`).
 
 Read modulo `2 (n + 2)`, the gradings of the `n + 2` constant orbits fall in the `n + 2` residue
 classes of the parity of `n + 1`, one in each. The generators match, degree by degree, the
@@ -37,6 +40,10 @@ homology of `CPⁿ⁺¹` is compared: it is `R` exactly when `i + n + 1` is even
 * `TauCeti.Floer.exists_pos_forall_encard_grading_momentFunction_eq_ite`: for small `ε > 0`,
   `ε f` has one capped orbit of grading `i` for every integer `i` with `i + n + 1` even, and none
   of any other grading.
+* `TauCeti.Floer.CappedOrbit.grading_vadd_modEq_projectiveSpace`: on `CPⁿ⁺¹`, recapping does not
+  change the grading modulo `2 (n + 2)`.
+* `TauCeti.Floer.exists_pos_forall_even_grading_add_momentFunction`: for small `ε > 0`, every
+  capped orbit of `ε f` has a grading of the parity of `n + 1`.
 
 ## References
 
@@ -172,5 +179,55 @@ theorem exists_pos_forall_encard_grading_momentFunction_eq_ite (hw : Injective w
     simp [finrank_pi_fintype, Complex.finrank_real_complex]
   rw [h ε hε hεle hX hXH hHam hHamε i, hn]
   exact encard_criticalPoints_prod_eq_ite hc hw i
+
+include hc in
+/-- **Recapping on `CPⁿ⁺¹` keeps the grading modulo `2 (n + 2)`.** When `c` is the first Chern
+number of the Fubini–Study form, gluing a class `B` of the period group to a capped orbit changes
+its grading by the degree `2 c₁(B)` of `B`, a multiple of `2 (n + 2)`. -/
+theorem CappedOrbit.grading_vadd_modEq_projectiveSpace
+    {X : ℝ → (x : ComplexProjectiveSpace (n + 1)) → TangentSpace 𝓘(ℝ, Fin (n + 1) → ℂ) x}
+    (hX : ContMDiff (𝓘(ℝ, ℝ).prod 𝓘(ℝ, Fin (n + 1) → ℂ)) 𝓘(ℝ, Fin (n + 1) → ℂ).tangent
+      ((⊤ : ℕ∞) : WithTop ℕ∞)
+      (fun q : ℝ × ComplexProjectiveSpace (n + 1) ↦
+        (⟨q.2, X q.1 q.2⟩ :
+          TangentBundle 𝓘(ℝ, Fin (n + 1) → ℂ) (ComplexProjectiveSpace (n + 1)))))
+    {Ham : ℝ → ComplexProjectiveSpace (n + 1) → ℝ}
+    (hXH : ∀ t, (fubiniStudyForm (n + 1)).IsHamiltonianVectorField (Ham t) (X t))
+    (hHam : ∀ t, ContMDiff 𝓘(ℝ, Fin (n + 1) → ℂ) 𝓘(ℝ) 2 (Ham t))
+    (x : contractiblePeriodicSolutions X 1) (B : SphericalPeriodGroup ω c)
+    (q : OrbitCapClass ω c x) :
+    CappedOrbit.grading hX isSymplectic_fubiniStudyForm hXH hHam hc ⟨x, B +ᵥ q⟩ ≡
+      CappedOrbit.grading hX isSymplectic_fubiniStudyForm hXH hHam hc ⟨x, q⟩
+        [ZMOD 2 * (n + 2)] := by
+  rw [CappedOrbit.grading_vadd, Int.modEq_iff_dvd, sub_add_cancel_left, dvd_neg]
+  exact (SphericalPeriodGroup.exists_degree_eq_iff_projectiveSpace_of_firstChernHom hc _).1
+    ⟨B, rfl⟩
+
+include hc in
+/-- **The capped orbits of a small Morse Hamiltonian on `CPⁿ⁺¹` have gradings of one parity.**
+For pairwise distinct weights `w`, there is `ε₀ > 0` such that for `0 < ε ≤ ε₀` and Hamiltonian
+vector fields `X t` of the autonomous Hamiltonian `Ham t = ε • momentFunction w`, every capped
+contractible `1`-periodic orbit of `X` has a grading `μ` with `μ + n + 1` even. -/
+theorem exists_pos_forall_even_grading_add_momentFunction (hw : Injective w) :
+    ∃ ε₀ > (0 : ℝ), ∀ ε, 0 < ε → ε ≤ ε₀ →
+      ∀ {X : ℝ → (x : ComplexProjectiveSpace (n + 1)) → TangentSpace 𝓘(ℝ, Fin (n + 1) → ℂ) x}
+        (hX : ContMDiff (𝓘(ℝ, ℝ).prod 𝓘(ℝ, Fin (n + 1) → ℂ)) 𝓘(ℝ, Fin (n + 1) → ℂ).tangent
+          ((⊤ : ℕ∞) : WithTop ℕ∞)
+          (fun q : ℝ × ComplexProjectiveSpace (n + 1) ↦
+            (⟨q.2, X q.1 q.2⟩ :
+              TangentBundle 𝓘(ℝ, Fin (n + 1) → ℂ) (ComplexProjectiveSpace (n + 1)))))
+        {Ham : ℝ → ComplexProjectiveSpace (n + 1) → ℝ}
+        (hXH : ∀ t, (fubiniStudyForm (n + 1)).IsHamiltonianVectorField (Ham t) (X t))
+        (hHam : ∀ t, ContMDiff 𝓘(ℝ, Fin (n + 1) → ℂ) 𝓘(ℝ) 2 (Ham t)),
+        (∀ t, Ham t = ε • momentFunction w) → ∀ p : CappedOrbit ω c X,
+        Even (CappedOrbit.grading hX isSymplectic_fubiniStudyForm hXH hHam hc p + (n + 1)) := by
+  obtain ⟨ε₀, hε₀, h⟩ := exists_pos_forall_encard_grading_momentFunction_eq_ite hc hw
+  refine ⟨ε₀, hε₀, fun ε hε hεle X hX Ham hXH hHam hHamε p ↦ ?_⟩
+  -- A capped orbit of the other parity would lie in an empty set of capped orbits.
+  by_contra hp
+  have h0 := h ε hε hεle hX hXH hHam hHamε
+    (CappedOrbit.grading hX isSymplectic_fubiniStudyForm hXH hHam hc p)
+  simp only [hp, ↓reduceIte, encard_eq_zero, eq_empty_iff_forall_notMem] at h0
+  exact h0 p rfl
 
 end TauCeti.Floer

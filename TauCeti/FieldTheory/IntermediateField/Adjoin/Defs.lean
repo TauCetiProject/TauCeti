@@ -27,6 +27,8 @@ field `F⟮α⟯` itself.
   algebraMap R F⟮α⟯ r` if and only if `α ^ n = algebraMap R E r`.
 * `IntermediateField.adjoin_adjoinSimple_gen_eq_top`: the generator of `F⟮α⟯` generates it over
   `F`.
+* `IntermediateField.adjoin_preimage_val_eq_top`: more generally, a set `S` generates
+  `IntermediateField.adjoin F S` over `F`, read inside that intermediate field.
 -/
 
 public section
@@ -55,5 +57,12 @@ theorem AdjoinSimple.gen_pow_eq_algebraMap_iff {R : Type*} [CommSemiring R] [Alg
 @[simp]
 theorem adjoin_adjoinSimple_gen_eq_top (α : E) : F⟮AdjoinSimple.gen F α⟯ = ⊤ :=
   lift_injective _ (by simp)
+
+/-- A set `S` generates `adjoin F S` over `F`: the elements of `adjoin F S` that lie in `S`
+generate all of it. -/
+@[simp]
+theorem adjoin_preimage_val_eq_top (S : Set E) :
+    adjoin F (Subtype.val ⁻¹' S : Set (adjoin F S)) = ⊤ :=
+  lift_injective _ (by simp [Set.image_preimage_eq_of_subset, subset_adjoin F S])
 
 end IntermediateField

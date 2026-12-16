@@ -32,10 +32,15 @@ factors that can affect it. Over a discrete commutative ring, the coefficientwis
   maps of formal series.
 * `PowerSeries.WithPiTopology.continuous_derivative`: the formal derivative is continuous for the
   coefficientwise topology.
+* `PowerSeries.WithPiTopology.hasProd_of_hasProd_bot`: a product converging for discrete
+  coefficients converges for every coefficient topology.
 * `PowerSeries.WithPiTopology.hasProd_of_X_pow_dvd_sub_one`: convergence and finite-cutoff
   coefficients for products whose factors approach `1` modulo increasing powers of `X`.
 * `PowerSeries.WithPiTopology.isAdic_span_X`: over a discrete commutative ring, the
   coefficientwise topology on `R⟦X⟧` is `(X)`-adic.
+* `PowerSeries.WithPiTopology.one_add_tsum_pow_succ_mul_one_sub_of_constantCoeff_eq_zero`: the
+  geometric series `1 + ∑_{j ≥ 0} f ^ (j + 1)` inverts `1 - f` when `f` has constant coefficient
+  `0`.
 -/
 
 public section
@@ -126,6 +131,21 @@ theorem continuous_derivative {R : Type*} [CommSemiring R] [TopologicalSpace R]
   simpa only [coeff_derivative] using
     ((continuous_coeff R (n + 1)).mul_const _).tendsto f
 
+/-- A product of power series that converges for discrete coefficients converges for every
+coefficient topology, since its coefficients are eventually constant. -/
+theorem hasProd_of_hasProd_bot {R ι : Type*} [CommSemiring R] [TopologicalSpace R]
+    {L : SummationFilter ι} {f : ι → R⟦X⟧} {g : R⟦X⟧}
+    (h : let : TopologicalSpace R := ⊥; HasProd f g L) : HasProd f g L := by
+  have hc : ∀ d, Filter.Tendsto (fun s : Finset ι ↦ coeff d (∏ i ∈ s, f i))
+      L.filter (pure (coeff d g)) := by
+    -- Take the discrete topology `⊥` bound in `h` as the local instance.
+    extract_lets _ at h
+    have : DiscreteTopology R := discreteTopology_bot R
+    have hcoeff := (tendsto_iff_coeff_tendsto R _ _ _).mp h
+    simpa only [nhds_discrete] using hcoeff
+  rw [HasProd, tendsto_iff_coeff_tendsto]
+  exact fun d ↦ (hc d).mono_right (pure_le_nhds _)
+
 variable {R ι : Type*} [CommRing R] [TopologicalSpace R]
 
 /-- **Infinite products through finite cutoffs.** If, for each `n`, every factor `g i` with
@@ -167,5 +187,16 @@ theorem isAdic_span_X [DiscreteTopology R] :
       ⟨max i j, Filter.principal_mono.mpr (hf_anti (le_max_left _ _)),
         Filter.principal_mono.mpr (hf_anti (le_max_right _ _))⟩
     simpa only [Filter.mem_principal] using (Filter.mem_iInf_of_directed hdir s).mp (hle hs)
+
+/-- **The geometric series from its first term**: `1 + ∑_{j ≥ 0} f ^ (j + 1)` inverts `1 - f`
+when `f` has constant coefficient `0`. -/
+theorem one_add_tsum_pow_succ_mul_one_sub_of_constantCoeff_eq_zero {R : Type*} [Ring R]
+    [TopologicalSpace R] [IsTopologicalRing R] [T2Space R] {f : R⟦X⟧}
+    (h : constantCoeff f = 0) :
+    (1 + ∑' j : ℕ, f ^ (j + 1)) * (1 - f) = 1 := by
+  have hs := (summable_pow_of_constantCoeff_eq_zero h).tsum_eq_zero_add
+  rw [pow_zero] at hs
+  rw [← hs]
+  exact tsum_pow_mul_one_sub_of_constantCoeff_eq_zero h
 
 end PowerSeries.WithPiTopology

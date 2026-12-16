@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.FiberBundle.Associated.Basic
+public import TauCeti.Topology.FiberBundle.Associated.Map
 
 /-!
 # Associated bundles of trivial actions
@@ -15,7 +15,9 @@ If `G` acts trivially on `F`, the class `[p, v]` in the associated bundle `P ×_
 `[p, v] ↦ (b, v)` is a well-defined bijection of `P ×_G F` with the product `B × F`, and it is a
 homeomorphism (`TauCeti.AssociatedBundle.prodHomeomorphOfTrivial`), even though `P` itself need
 not be trivial. In every preferred chart the coordinate of `[p, v]` is `v`
-(`TauCeti.AssociatedBundle.trivializationAt_mk_snd_of_trivial`).
+(`TauCeti.AssociatedBundle.trivializationAt_mk_snd_of_trivial`). An equivariant map between two
+spaces with trivial actions induces the product map `id × f` under these homeomorphisms
+(`TauCeti.AssociatedBundle.prodHomeomorphOfTrivial_totalSpaceMap`).
 
 For instance, the Borel construction `ET ×_T F` of a space `F` with trivial action of a group `T`
 is the product `BT × F`.
@@ -101,5 +103,17 @@ theorem prodHomeomorphOfTrivial_symm_apply {b : B} (p : P b) (v : F) :
 theorem fst_prodHomeomorphOfTrivial (z : TotalSpace F (AssociatedBundle G P F)) :
     (prodHomeomorphOfTrivial P hF z).1 = z.proj :=
   (rfl)
+
+/-- **Naturality of the product homeomorphism.** An equivariant map `f : F → F'` between spaces on
+which `G` acts trivially induces, under the homeomorphisms of the associated bundles with the
+products `B × F` and `B × F'`, the product map `(b, v) ↦ (b, f v)`. -/
+theorem prodHomeomorphOfTrivial_totalSpaceMap {F' : Type*} [TopologicalSpace F'] [MulAction G F']
+    [ContinuousSMul G F'] (hF' : ∀ (g : G) (v : F'), g • v = v) (f : F →[G] F')
+    (z : TotalSpace F (AssociatedBundle G P F)) :
+    prodHomeomorphOfTrivial P hF' (totalSpaceMap f z) =
+      Prod.map id f (prodHomeomorphOfTrivial P hF z) := by
+  obtain ⟨b, w⟩ := z
+  obtain ⟨p, v, rfl⟩ := exists_mk w
+  simp [prodHomeomorphOfTrivial_mk]
 
 end TauCeti.AssociatedBundle

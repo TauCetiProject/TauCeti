@@ -78,8 +78,7 @@ private theorem exists_contDiff_sectionValue_eq_pow_succ_mul (hx : ContDiff ℝ 
     (hfac : ∀ᶠ w in 𝓝 z, sectionValue x w = (w - z) ^ n * v w) (hj : j < n) :
     ∃ q : ℂ → ℂ, ContDiff ℝ ∞ q ∧ ∀ w, sectionValue x w = (w - z) ^ (j + 1) * q w := by
   classical
-  have hα : ContDiff ℝ ∞ (sectionValue x) :=
-    contDiff_sectionValue (contDiff_euclidean.1 hx 2) (contDiff_euclidean.1 hx 3)
+  have hα : ContDiff ℝ ∞ (sectionValue x) := contDiff_sectionValue_of_contDiff hx
   have hlin : ContDiff ℝ ∞ fun w : ℂ ↦ w - z := contDiff_id.sub contDiff_const
   set q : ℂ → ℂ := fun w ↦
     if w = z then (w - z) ^ (n - (j + 1)) * v w else sectionValue x w / (w - z) ^ (j + 1)

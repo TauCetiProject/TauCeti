@@ -75,7 +75,8 @@ minimal polynomial of `α` in `f` is the multiplicity of `𝔭` in the character
 `M`. -/
 theorem emultiplicity_minpoly_eq_charDivisor_apply [Module.IsTorsionFree O L]
     (H : g.IsDistinguishedAt (maximalIdeal O)) (hφ : aeval (φ PowerSeries.X) g = 0)
-    (h𝔭 : 𝔭.asIdeal = RingHom.ker φ) {f : O⟦X⟧} (hf : charIdeal O⟦X⟧ M = Ideal.span {f}) :
+    (h𝔭 : 𝔭.asIdeal = RingHom.ker (φ : O⟦X⟧ →+* L)) {f : O⟦X⟧}
+    (hf : charIdeal O⟦X⟧ M = Ideal.span {f}) :
     emultiplicity (minpoly O (φ PowerSeries.X) : O⟦X⟧) f = charDivisor O⟦X⟧ M 𝔭 := by
   have hint : IsIntegral O (φ PowerSeries.X) := H.isIntegral hφ
   have hm := H.isDistinguishedAt_minpoly (maximalIdeal.isMaximal O).isPrime.isRadical hφ
@@ -94,7 +95,7 @@ of the kernel of `φ` in the characteristic divisor of `M` is the order of vanis
 characteristic polynomial `F_M`. -/
 theorem charDivisor_apply_eq_rootMultiplicity (H : g.IsDistinguishedAt (maximalIdeal O))
     (hφ : aeval (φ PowerSeries.X) g = 0) (hsep : IsSeparable K (φ PowerSeries.X))
-    (h𝔭 : 𝔭.asIdeal = RingHom.ker φ) (hM : Module.IsTorsion O⟦X⟧ M) :
+    (h𝔭 : 𝔭.asIdeal = RingHom.ker (φ : O⟦X⟧ →+* L)) (hM : Module.IsTorsion O⟦X⟧ M) :
     charDivisor O⟦X⟧ M 𝔭 =
       ((charPoly O M).map (algebraMap O L)).rootMultiplicity (φ PowerSeries.X) := by
   classical
@@ -151,7 +152,7 @@ multiplicity of `P_ρ` in the characteristic divisor of `M` is the order of vani
 characteristic polynomial `F_M` at `ζ - 1`. -/
 theorem charDivisor_apply_eq_rootMultiplicity_sub_one [CharZero K] {p n : ℕ} (hp : p.Prime)
     (hpO : (p : O) ∈ maximalIdeal O) {ζ : L} (hζ : ζ ^ p ^ n = 1)
-    (hφ : φ PowerSeries.X = ζ - 1) (h𝔭 : 𝔭.asIdeal = RingHom.ker φ)
+    (hφ : φ PowerSeries.X = ζ - 1) (h𝔭 : 𝔭.asIdeal = RingHom.ker (φ : O⟦X⟧ →+* L))
     (hM : Module.IsTorsion O⟦X⟧ M) :
     charDivisor O⟦X⟧ M 𝔭 = ((charPoly O M).map (algebraMap O L)).rootMultiplicity (ζ - 1) := by
   have H := TauCeti.Polynomial.isDistinguishedAt_one_add_X_pow_sub_one (R := O) hp hpO n

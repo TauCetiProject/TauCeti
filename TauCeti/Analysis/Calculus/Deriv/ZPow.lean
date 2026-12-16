@@ -13,7 +13,9 @@ import Mathlib.Analysis.Calculus.Deriv.ZPow
 
 This file extends `Mathlib.Analysis.Calculus.Deriv.ZPow` with the derivative rule
 `HasDerivAt.const_div_pow` for `y ↦ c / f y ^ m`, giving derivative
-`-(m : 𝕜) * c * f' / f x ^ (m + 1)` whenever `f` has derivative `f'` at `x` and `f x ≠ 0`.
+`-(m : 𝕜) * c * f' / f x ^ (m + 1)` whenever `f` has derivative `f'` at `x` and `f x ≠ 0`, and
+with the derivative `TauCeti.hasDerivAt_neg_zpow` of `y ↦ (-y) ^ m`, which is
+`-(m * (-x) ^ (m - 1))` under the hypothesis of Mathlib's `hasDerivAt_zpow`.
 -/
 
 public section
@@ -31,3 +33,13 @@ theorem HasDerivAt.const_div_pow {𝕜' 𝕜 : Type*} [NontriviallyNormedField �
     rw [hexp, smul_eq_mul, zpow_neg, zpow_natCast]
     simp only [Int.cast_neg, Int.cast_natCast]
     ring
+
+namespace TauCeti
+
+/-- The derivative of `y ↦ (-y) ^ m` at `x` is `-(m * (-x) ^ (m - 1))`, when `x ≠ 0` or `0 ≤ m`. -/
+theorem hasDerivAt_neg_zpow {𝕜 : Type*} [NontriviallyNormedField 𝕜] (m : ℤ) {x : 𝕜}
+    (h : x ≠ 0 ∨ 0 ≤ m) : HasDerivAt (fun y : 𝕜 ↦ (-y) ^ m) (-(m * (-x) ^ (m - 1))) x := by
+  have hd := (hasDerivAt_zpow m (-x) (h.imp_left neg_ne_zero.mpr)).comp x (hasDerivAt_neg x)
+  rwa [mul_neg_one] at hd
+
+end TauCeti

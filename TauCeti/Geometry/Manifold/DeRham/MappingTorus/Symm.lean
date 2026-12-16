@@ -28,7 +28,7 @@ the hypothesis on the area transgressions under which reversal of seamed paths l
 reference-cylinder covers (`TauCeti.Floer.referenceCylinderCoverSymm`): the transgressions agree on
 the classes, and a reversed loop of seamed paths sweeps out the torus of the loop with the opposite
 orientation, so its period class is the negative of that of the loop
-(`TauCeti.Floer.seamedPeriodHom_ofMul_map_seamedPathComponentSymm`).
+(`TauCeti.Floer.seamedPeriodHom_ofMul_map_seamedPathComponentCongr_symmHomeomorph`).
 
 ## Main results
 

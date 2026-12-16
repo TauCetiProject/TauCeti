@@ -25,8 +25,10 @@ square has the integrable majorant `2 / (1 + x²)` (`Real.sinc_sq_le_two_div_one
 zero it is quadratically close to one, `|sinc x - 1| ≤ x² / 6`, and it factors the remainder of
 the cosine, `1 - cos x = (x² / 2) sinc (x / 2)²`. Consequently `sinc x` is at least `23 / 24`
 while `|x| ≤ 1 / 2` (`TauCeti.le_sinc_of_abs_le_half`). At the half-integers,
-`|sinc (π (1 / 2 + m))| = (2 / π) |2 m + 1|⁻¹` (`Real.abs_sinc_pi_mul_one_half_add_intCast`), and
-at the nonzero integers `sinc (π m) = 0` (`Real.sinc_pi_mul_intCast`).
+`|sinc (π (1 / 2 + m))| = (2 / π) |2 m + 1|⁻¹` (`Real.abs_sinc_pi_mul_one_half_add_intCast`), so
+`sinc (π (1 / 2 + m)) ^ 2 = (2 / π) ^ 2 / (2 m + 1) ^ 2`
+(`Real.sinc_pi_mul_one_half_add_intCast_sq`), and at the nonzero integers `sinc (π m) = 0`
+(`Real.sinc_pi_mul_intCast`).
 
 Since `cos (π x / 2)` vanishes at `x = ±1`, `sin (π x / 2)² - 1 = -cos (π x / 2)²` is the product
 of `x² - 1` with the continuous function `(π / 2)² sinc (π (1 - x) / 2) sinc (π (1 + x) / 2)`
@@ -40,6 +42,10 @@ degenerate frequency `0`. Together with `t ↦ cos (ω t)` it satisfies the subt
 
 For each frequency `a`, the function `t ↦ sin (a * t) / t` is interval-integrable because
 it agrees almost everywhere with `t ↦ a * sinc (a * t)`.
+
+On `(0, π / 2]`, `1 / sin x ≤ 1 / x + π² / 24` (`Real.inv_sin_le_inv_add`), since
+`1 - sinc x ≤ x² / 6` and `sinc x ≥ 2 / π` there; it bounds the Dirichlet kernel by its sinc
+approximation.
 -/
 
 public section
@@ -72,6 +78,12 @@ theorem hasDerivAt_sinc_of_ne_zero {x : ℝ} (hx : x ≠ 0) :
   refine hd.congr_of_eventuallyEq ?_
   filter_upwards [isOpen_ne.mem_nhds hx] with t ht
   exact sinc_of_ne_zero ht
+
+/-- Away from the origin, `sinc` is strictly less than one. -/
+theorem sinc_lt_one {x : ℝ} (hx : x ≠ 0) : sinc x < 1 := by
+  refine (le_abs_self _).trans_lt ?_
+  rw [sinc_of_ne_zero hx, abs_div, div_lt_one (abs_pos.mpr hx)]
+  exact abs_sin_lt_abs hx
 
 /-- The bound `sinc² x ≤ 2 / (1 + x²)`, from `sinc² ≤ 1` and `x² sinc² x = sin² x ≤ 1`. -/
 theorem sinc_sq_le_two_div_one_add_sq (x : ℝ) : sinc x ^ 2 ≤ 2 / (1 + x ^ 2) := by
@@ -187,10 +199,35 @@ theorem abs_sinc_pi_mul_one_half_add_intCast (m : ℤ) :
     sinc_of_ne_zero (mul_ne_zero (by positivity) h2m), hsin]
   simp [abs_mul, abs_of_pos pi_pos, div_eq_mul_inv, mul_comm]
 
+/-- At the half-integer points, `sinc (π (1 / 2 + m)) ^ 2 = (2 / π) ^ 2 / (2 m + 1) ^ 2`. -/
+theorem sinc_pi_mul_one_half_add_intCast_sq (m : ℤ) :
+    sinc (π * (1 / 2 + m)) ^ 2 = (2 / π) ^ 2 / (2 * (m : ℝ) + 1) ^ 2 := by
+  rw [← sq_abs, abs_sinc_pi_mul_one_half_add_intCast, mul_pow, inv_pow, sq_abs, ← div_eq_mul_inv]
+
 /-- `sinc` vanishes at the nonzero integer multiples of `π`. -/
 theorem sinc_pi_mul_intCast {m : ℤ} (hm : m ≠ 0) : sinc (π * m) = 0 := by
   rw [sinc_of_ne_zero (mul_ne_zero pi_ne_zero (Int.cast_ne_zero.mpr hm)), mul_comm π,
     sin_int_mul_pi, zero_div]
+
+/-- On `(0, π / 2]`, `1 / sin x ≤ 1 / x + π² / 24`: the gap `(1 - sinc x) / (x sinc x)` is at most
+`(x² / 6) / (2 x / π) ≤ π² / 24`. -/
+theorem inv_sin_le_inv_add {x : ℝ} (hx₀ : 0 < x) (hx : x ≤ π / 2) :
+    (sin x)⁻¹ ≤ x⁻¹ + π ^ 2 / 24 := by
+  have hsinc : 2 / π ≤ sinc x := two_div_pi_le_sinc (by rwa [abs_of_pos hx₀])
+  have hsub : 1 - sinc x ≤ x ^ 2 / 6 :=
+    (le_abs_self _).trans ((abs_sub_comm _ _).trans_le (abs_sinc_sub_one_le x))
+  have hsinc₀ : 0 < sinc x := lt_of_lt_of_le (by positivity) hsinc
+  rw [← mul_sinc x, inv_le_iff_one_le_mul₀' (by positivity)]
+  have h₁ : x ^ 2 / 6 ≤ π ^ 2 / 24 * x * (2 / π) := by
+    have : π ^ 2 / 24 * x * (2 / π) = π * x / 12 := by field_simp; ring
+    rw [this]
+    nlinarith [pi_pos]
+  have h₂ : π ^ 2 / 24 * x * (2 / π) ≤ π ^ 2 / 24 * x * sinc x :=
+    mul_le_mul_of_nonneg_left hsinc (by positivity)
+  have h₃ : x * sinc x * (x⁻¹ + π ^ 2 / 24) = sinc x + π ^ 2 / 24 * x * sinc x := by
+    field_simp
+  rw [h₃]
+  linarith
 
 end Real
 

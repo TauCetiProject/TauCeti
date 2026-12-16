@@ -31,7 +31,12 @@ whose constants do not depend on the time, as needed for the Hölder estimates o
   `∫ ‖D^m K_t‖ ≤ C t^(-m / 2)`;
 * for time differences, `∫ ‖D^m K_b(x) - D^m K_a(x)‖ ‖x‖^α dx ≤ C (b - a) a^((α - m - 2) / 2)`
   when `0 < a ≤ b ≤ 2a`, by the mean value theorem in time;
-* `∫ D^m K_t = 0` for `m ≥ 1`.
+* `∫ D^m K_t = 0` for `m ≥ 1`;
+* the weighted `L¹` norms scale exactly, `∫ ‖D^m K_t(x)‖ ‖x‖^α dx = c t^((α - m) / 2)`; for
+  `α ≥ 0`, `c > 0` on a nontrivial space, so they are integrable in time near `t = 0` exactly
+  when `m < α + 2`. In particular `∫₀^T ‖D²K_t‖_{L¹} dt = ∞`: in the second derivatives of heat
+  potentials the absolute values of the kernel are not enough, and the cancellation
+  `∫ D²K_t = 0` has to be combined with the Hölder continuity of the datum.
 
 Between two times, the parabolic scaling `(x, t) ↦ (r x, r² t)`, `r > 0`, multiplies the
 space-time derivatives by `r^(-(n + m + 2j))`: `∂ₛ^j D^m K_s(r x)` at `s = r² t` is
@@ -82,6 +87,15 @@ the constant function `1`.
   on time differences.
 * `TauCeti.integral_iteratedFDeriv_heatKernel_eq_zero`: the derivatives have integral zero.
 * `TauCeti.integral_heatKernel_smul_apply_eq_zero`: the first moment `∫ K_t(y) L y dy` vanishes.
+* `TauCeti.integral_norm_iteratedFDeriv_heatKernel_mul_rpow`: exact parabolic scaling of the
+  weighted `L¹` norms.
+* `TauCeti.exists_iteratedFDeriv_heatKernel_ne_zero`,
+  `TauCeti.integral_norm_iteratedFDeriv_heatKernel_mul_rpow_pos`: on a nontrivial space no
+  derivative vanishes identically, and the weighted `L¹` norms are positive.
+* `TauCeti.integrableOn_integral_norm_iteratedFDeriv_heatKernel_mul_rpow_iff`: the weighted `L¹`
+  norms are integrable on `(0, T]` exactly when `m < α + 2`.
+* `TauCeti.not_integrableOn_integral_norm_iteratedFDeriv_two_heatKernel`: the `L¹` norm of
+  `D²K_t` is not integrable on `(0, T]`.
 
 ## References
 
@@ -642,5 +656,116 @@ linear map `L`, `∫ K_t(y) L y dy = 0`, since `K_t` is even. -/
 theorem integral_heatKernel_smul_apply_eq_zero {F : Type*} [NormedAddCommGroup F]
     [NormedSpace ℝ F] (t : ℝ) (L : E →L[ℝ] F) : ∫ y, heatKernel t y • L y = 0 :=
   integral_eq_zero_of_odd (Filter.Eventually.of_forall fun y ↦ by simp [heatKernel_neg])
+
+/-- **Exact parabolic scaling of the weighted `L¹` norms of the derivatives of the heat kernel.**
+For `t > 0`, every order `m` and every real `α`,
+`∫ ‖D^m K_t(x)‖ ‖x‖^α dx = t^((α - m) / 2) ∫ ‖D^m K_1(x)‖ ‖x‖^α dx`. On a nontrivial space and
+for `α ≥ 0`, where the integral at `t = 1` is positive
+(`TauCeti.integral_norm_iteratedFDeriv_heatKernel_mul_rpow_pos`), the power of `t` in
+`TauCeti.exists_integral_norm_iteratedFDeriv_heatKernel_mul_rpow_le` cannot be improved. When the
+integrand is not integrable both sides are `0`, by the convention for the Bochner integral. -/
+theorem integral_norm_iteratedFDeriv_heatKernel_mul_rpow {t : ℝ} (ht : 0 < t) (m : ℕ) (α : ℝ) :
+    ∫ x : E, ‖iteratedFDeriv ℝ m (heatKernel t) x‖ * ‖x‖ ^ α =
+      t ^ ((α - m) / 2) * ∫ x : E, ‖iteratedFDeriv ℝ m (heatKernel 1) x‖ * ‖x‖ ^ α := by
+  set s : ℝ := t ^ (-1 / 2 : ℝ) with hs_def
+  have hs : 0 < s := rpow_pos_of_pos ht _
+  have hsα : s ^ α = t ^ (-1 / 2 * α) := by rw [hs_def, ← rpow_mul ht.le]
+  have hsn : s ^ finrank ℝ E = t ^ (-(finrank ℝ E : ℝ) / 2) := by
+    rw [hs_def, ← rpow_natCast, ← rpow_mul ht.le]
+    congr 1
+    ring
+  have hpt : ∀ x : E, ‖iteratedFDeriv ℝ m (heatKernel t) x‖ * ‖x‖ ^ α =
+      t ^ ((α - finrank ℝ E - m) / 2) *
+        (‖iteratedFDeriv ℝ m (heatKernel 1) (s • x)‖ * ‖s • x‖ ^ α) := by
+    intro x
+    have hpow : t ^ ((α - finrank ℝ E - m) / 2) * t ^ (-1 / 2 * α) =
+        t ^ (-(finrank ℝ E + m : ℝ) / 2) := by
+      rw [← rpow_add ht]
+      ring_nf
+    rw [iteratedFDeriv_heatKernel_eq_rpow_smul ht.le, ← hs_def, norm_smul,
+      norm_of_nonneg (rpow_pos_of_pos ht _).le, norm_smul, norm_of_nonneg hs.le,
+      mul_rpow hs.le (norm_nonneg x), hsα, ← hpow]
+    ring
+  have hsub : ∫ x : E, ‖iteratedFDeriv ℝ m (heatKernel 1) (s • x)‖ * ‖s • x‖ ^ α =
+      t ^ ((finrank ℝ E : ℝ) / 2) * ∫ x : E, ‖iteratedFDeriv ℝ m (heatKernel 1) x‖ * ‖x‖ ^ α := by
+    rw [Measure.integral_comp_smul_of_nonneg volume
+      (fun y : E => ‖iteratedFDeriv ℝ m (heatKernel 1) y‖ * ‖y‖ ^ α) s (hR := hs.le),
+      smul_eq_mul, hsn, ← rpow_neg ht.le]
+    congr 2
+    ring
+  simp_rw [hpt]
+  rw [integral_const_mul, hsub, ← mul_assoc, ← rpow_add ht]
+  ring_nf
+
+omit [MeasurableSpace E] [BorelSpace E] in
+/-- **The derivatives of the heat kernel do not vanish identically.** On a nontrivial space, for
+`t > 0` and every order `m`, `D^m K_t(x) ≠ 0` at some point `x`. -/
+theorem exists_iteratedFDeriv_heatKernel_ne_zero [Nontrivial E] {t : ℝ} (ht : 0 < t) (m : ℕ) :
+    ∃ x : E, iteratedFDeriv ℝ m (heatKernel t) x ≠ 0 := by
+  borelize E
+  -- A derivative that vanished identically would make the derivative of the order below a
+  -- nonzero integrable constant.
+  induction m with
+  | zero =>
+    refine ⟨0, fun h => (heatKernel_pos ht (0 : E)).ne' ?_⟩
+    simpa using congrArg norm h
+  | succ m ih =>
+    obtain ⟨x₀, hx₀⟩ := ih
+    by_contra! h
+    have hdiff : Differentiable ℝ (iteratedFDeriv ℝ m (heatKernel t : E → ℝ)) :=
+      (contDiff_heatKernel (k := ⊤) t).differentiable_iteratedFDeriv (WithTop.coe_lt_top _)
+    have hconst : iteratedFDeriv ℝ m (heatKernel t : E → ℝ) =
+        fun _ => iteratedFDeriv ℝ m (heatKernel t) x₀ :=
+      funext fun x => is_const_of_fderiv_eq_zero hdiff
+        (fun y => norm_eq_zero.1 (by rw [norm_fderiv_iteratedFDeriv, h y, norm_zero])) x x₀
+    have hint := integrable_iteratedFDeriv_heatKernel (E := E) ht m
+    rw [hconst, integrable_const_iff_isFiniteMeasure hx₀] at hint
+    exact measure_ne_top (volume : Measure E) univ
+      (measure_univ_of_isAddLeftInvariant (volume : Measure E))
+
+/-- On a nontrivial space, for `t > 0`, every order `m` and every `α ≥ 0`, the weighted `L¹` norm
+`∫ ‖D^m K_t(x)‖ ‖x‖^α dx` is positive. -/
+theorem integral_norm_iteratedFDeriv_heatKernel_mul_rpow_pos [Nontrivial E] {t : ℝ} (ht : 0 < t)
+    (m : ℕ) {α : ℝ} (hα : 0 ≤ α) :
+    0 < ∫ x : E, ‖iteratedFDeriv ℝ m (heatKernel t) x‖ * ‖x‖ ^ α := by
+  have hD : Continuous (iteratedFDeriv ℝ m (heatKernel t : E → ℝ)) :=
+    (contDiff_heatKernel (k := ⊤) t).continuous_iteratedFDeriv le_top
+  -- `D^m K_t` is nonzero on a nonempty open set, which contains a point other than `0`.
+  obtain ⟨x, hx, hx0⟩ := (dense_compl_singleton (0 : E)).inter_open_nonempty _
+    (isOpen_ne_fun hD continuous_const) (exists_iteratedFDeriv_heatKernel_ne_zero ht m)
+  exact integral_pos_of_integrable_nonneg_ne_zero
+    (hD.norm.mul (continuous_norm.rpow_const fun _ => Or.inr hα))
+    (integrable_norm_iteratedFDeriv_heatKernel_mul_rpow ht m hα) (fun y => by positivity)
+    (mul_ne_zero (norm_ne_zero_iff.2 hx) (rpow_pos_of_pos (norm_pos_iff.2 hx0) α).ne')
+
+/-- **Time integrability of the weighted `L¹` norms of the derivatives of the heat kernel.** On a
+nontrivial space, for `α ≥ 0` and `T > 0`, the function `t ↦ ∫ ‖D^m K_t(x)‖ ‖x‖^α dx` is
+integrable on `(0, T]` exactly when `m < α + 2`. In heat potentials the weight `‖x‖^α` comes from
+the Hölder seminorm of order `α` of the datum, so for `m = 2` time integrability needs `α > 0`. -/
+theorem integrableOn_integral_norm_iteratedFDeriv_heatKernel_mul_rpow_iff [Nontrivial E] (m : ℕ)
+    {α : ℝ} (hα : 0 ≤ α) {T : ℝ} (hT : 0 < T) :
+    IntegrableOn (fun t => ∫ x : E, ‖iteratedFDeriv ℝ m (heatKernel t) x‖ * ‖x‖ ^ α) (Ioc 0 T) ↔
+      (m : ℝ) < α + 2 := by
+  have hc := integral_norm_iteratedFDeriv_heatKernel_mul_rpow_pos (E := E) one_pos m hα
+  rw [integrableOn_congr_fun (fun t (ht : t ∈ Ioc 0 T) =>
+      integral_norm_iteratedFDeriv_heatKernel_mul_rpow ht.1 m α)
+    measurableSet_Ioc, integrableOn_Ioc_iff_integrableOn_Ioo, IntegrableOn,
+    integrable_mul_const_iff (isUnit_iff_ne_zero.2 hc.ne'), ← IntegrableOn,
+    intervalIntegral.integrableOn_Ioo_rpow_iff hT]
+  constructor <;> intro h <;> linarith
+
+/-- **The second derivatives of the heat kernel are not integrable in space-time near `t = 0`.**
+On a nontrivial space, `∫₀^T ‖D²K_t‖_{L¹} dt = ∞` for every `T > 0`, since
+`‖D²K_t‖_{L¹} = t⁻¹ ‖D²K_1‖_{L¹}`. So the second derivatives of the Duhamel potential
+`∫₀^t K_{t-s} ⋆ f(s) ds` of a bounded datum `f` are not controlled by `‖f‖_∞` through the
+absolute values of the kernel: estimates of them rest on the cancellation `∫ D²K_t = 0`
+(`TauCeti.integral_iteratedFDeriv_heatKernel_eq_zero`) together with the Hölder continuity of
+`f`, for which the weighted norms are time integrable
+(`TauCeti.integrableOn_integral_norm_iteratedFDeriv_heatKernel_mul_rpow_iff`). -/
+theorem not_integrableOn_integral_norm_iteratedFDeriv_two_heatKernel [Nontrivial E] {T : ℝ}
+    (hT : 0 < T) :
+    ¬ IntegrableOn (fun t => ∫ x : E, ‖iteratedFDeriv ℝ 2 (heatKernel t) x‖) (Ioc 0 T) := by
+  simpa using (integrableOn_integral_norm_iteratedFDeriv_heatKernel_mul_rpow_iff (E := E) 2
+    le_rfl hT).not
 
 end TauCeti

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
+public import TauCeti.RingTheory.Valuation.ResidueField
 
 /-!
 # The residue field of a point of the valuation spectrum
@@ -19,7 +20,8 @@ support by construction, so it descends there as `quotientValuation v`; and on t
 trivial support, which is exactly the hypothesis needed to extend it along
 `A ⧸ supp v → κ(v)`, where `κ(v)` is Mathlib's `Ideal.ResidueField` of the prime ideal `supp v`.
 The result, `residueFieldValuation v`, is a valuation on that **residue field**, valued in the same
-`ValuativeRel.ValueGroupWithZero` as `v.valuation`.
+`ValuativeRel.ValueGroupWithZero` as `v.valuation`. Both steps are the general construction
+`Valuation.residueFieldValuation`, applied to `v.valuation` and the ideal `supp v`.
 
 Note that `v` itself is not a function: `Spv A` is a structure, and each of the three valuations
 here has to be named. This is the factorisation the structure presheaf is read through — a section
@@ -93,19 +95,15 @@ noncomputable def quotientValuation (v : Spv A) :
 valuation. This is what passing to `A ⧸ supp v` buys, and it is the hypothesis
 `Valuation.extendToLocalization` needs in order to reach the fraction field. -/
 theorem quotientValuation_ne_zero (v : Spv A) {s : residueRing v} (hs : s ≠ 0) :
-    quotientValuation v s ≠ 0 := by
-  have hsupp : (quotientValuation v).supp = ⊥ := by
-    rw [quotientValuation, Valuation.supp_quot, ← v.supp_eq_valuation_supp,
-      Ideal.map_quotient_self]
-  simpa only [Ne, ← Valuation.mem_supp_iff, hsupp, Ideal.mem_bot] using hs
+    quotientValuation v s ≠ 0 :=
+  v.valuation.onQuot_ne_zero v.supp_eq_valuation_supp hs
 
 /-- The **residue-field valuation** of a point: the quotient valuation extended along
 `A ⧸ supp v → κ(v)`. Its value group is `ValuativeRel.ValueGroupWithZero`, the one `v.valuation`
 already takes values in. -/
 noncomputable def residueFieldValuation (v : Spv A) :
     Valuation (v.supp.ResidueField) (@ValuativeRel.ValueGroupWithZero A _ v.toValuativeRel) :=
-  (quotientValuation v).extendToLocalization
-    (fun _ hs ↦ quotientValuation_ne_zero v (nonZeroDivisors.ne_zero hs)) (v.supp.ResidueField)
+  v.valuation.residueFieldValuation v.supp_eq_valuation_supp
 
 /-- **The residue-ring valuation restricts to the valuation of `v`** along `A → A ⧸ supp v`: the
 descent changes nothing on elements of `A`. This is the characteristic property of
@@ -123,11 +121,8 @@ theorem quotientValuation_comap_quotientMk (v : Spv A) :
 @[simp]
 theorem residueFieldValuation_algebraMap (v : Spv A) (x : residueRing v) :
     residueFieldValuation v (algebraMap (residueRing v) (v.supp.ResidueField) x)
-      = quotientValuation v x := by
-  simpa only [residueFieldValuation] using
-    Valuation.extendToLocalization_apply_map_apply (quotientValuation v)
-      (fun _ hs ↦ quotientValuation_ne_zero v (nonZeroDivisors.ne_zero hs))
-      (v.supp.ResidueField) x
+      = quotientValuation v x :=
+  v.valuation.residueFieldValuation_algebraMap_quotient v.supp_eq_valuation_supp x
 
 /-- **The residue-field valuation on a fraction**:
 `residueFieldValuation v (IsLocalization.mk' _ x s)` is
@@ -139,24 +134,16 @@ every element of `κ(v)`, since every element of a fraction field is such a frac
 theorem residueFieldValuation_mk' (v : Spv A) (x : residueRing v)
     (s : (nonZeroDivisors (residueRing v))) :
     residueFieldValuation v (IsLocalization.mk' (v.supp.ResidueField) x s)
-      = quotientValuation v x / quotientValuation v s := by
-  rw [div_eq_mul_inv]
-  simpa only [residueFieldValuation] using
-    Valuation.extendToLocalization_mk' (quotientValuation v)
-      (fun _ hs ↦ quotientValuation_ne_zero v (nonZeroDivisors.ne_zero hs))
-      (v.supp.ResidueField) x s
+      = quotientValuation v x / quotientValuation v s :=
+  v.valuation.residueFieldValuation_mk' v.supp_eq_valuation_supp x s
 
 /-- **The residue-field valuation restricts to the valuation of `v`** along `A → κ(v)`. With
 `TauCeti.ValuationSpectrum.ofValuation_valuation` this says that a point is the pullback of its
 residue-field valuation. -/
 @[simp]
 theorem residueFieldValuation_comap_algebraMap (v : Spv A) :
-    (residueFieldValuation v).comap (algebraMap A v.supp.ResidueField) = v.valuation := by
-  rw [IsScalarTower.algebraMap_eq A (residueRing v), Valuation.comap_comp,
-    ← quotientValuation_comap_quotientMk]
-  congr 1
-  ext x
-  simp
+    (residueFieldValuation v).comap (algebraMap A v.supp.ResidueField) = v.valuation :=
+  v.valuation.residueFieldValuation_comap_algebraMap v.supp_eq_valuation_supp
 
 /-- **A point is the pullback of its residue-field valuation.** The point of `Spv κ(v)` given by
 `residueFieldValuation v` pulls back to `v` along `A → κ(v)`. -/

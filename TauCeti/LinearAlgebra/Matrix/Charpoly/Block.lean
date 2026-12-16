@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 
+import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
+import TauCeti.LinearAlgebra.Matrix.Determinant.FromBlocks
 
 /-!
 # The characteristic polynomial of a block-diagonal matrix
@@ -16,7 +19,9 @@ import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 The characteristic polynomial of the block-diagonal matrix `Matrix.blockDiagonal' A`, whose blocks
 `A i` may have different sizes, is the product of the characteristic polynomials of the blocks
 (`Matrix.charpoly_blockDiagonal'`). This extends Mathlib's `Matrix.charpoly_fromBlocks_zero₁₂`
-from two blocks to finitely many.
+from two blocks to finitely many. The characteristic polynomial of a block matrix
+`[[A, B], [B, A]]` with square blocks is that of `A + B` times that of `A - B`
+(`Matrix.charpoly_fromBlocks_eq_charpoly_add_mul_charpoly_sub`).
 
 If a square matrix `M` is block triangular for the splitting of the indices along a predicate, its
 characteristic polynomial is the product of those of the two diagonal blocks
@@ -29,6 +34,11 @@ bipartition of its index set (`Matrix.exists_ne_zero_of_irreducible_charpoly`).
 For a constant block map, the only diagonal block is the whole matrix, up to reindexing along
 `{i // a = a} ≃ n`, so it has the same characteristic polynomial
 (`Matrix.charpoly_toSquareBlock_const`).
+
+If the entries of `M` vanish between different fibres of a map `b` from the indices to a finite
+type, then `M` is block diagonal along `b` and its characteristic polynomial is the product of
+those of its diagonal blocks (`Matrix.charpoly_eq_prod_toSquareBlock`); no order on the values of
+`b` enters.
 
 ## Provenance
 
@@ -57,6 +67,20 @@ theorem charpoly_blockDiagonal' (A : ∀ i, Matrix (m i) (m i) R) :
     · simp [charmatrix_apply, blockDiagonal'_apply_eq, diagonal_apply]
     · simp [blockDiagonal'_apply_ne _ _ _ h, h]
   simp only [charpoly, h, det_blockDiagonal']
+
+section FromBlocks
+
+variable {l : Type*} [Fintype l] [DecidableEq l]
+
+/-- The characteristic polynomial of a block matrix `[[A, B], [B, A]]` with square blocks is that
+of `A + B` times that of `A - B`. -/
+theorem charpoly_fromBlocks_eq_charpoly_add_mul_charpoly_sub (A B : Matrix l l R) :
+    (fromBlocks A B B A).charpoly = (A + B).charpoly * (A - B).charpoly := by
+  rw [charpoly, charmatrix_fromBlocks, det_fromBlocks_eq_det_add_mul_det_sub, charpoly, charpoly]
+  congr 2 <;> ext i j : 1 <;> simp only [Matrix.add_apply, Matrix.sub_apply, Matrix.neg_apply,
+    charmatrix_apply, map_apply, map_add, map_sub] <;> abel
+
+end FromBlocks
 
 section ColumnBlock
 
@@ -89,6 +113,14 @@ theorem charpoly_eq_X_sub_C_mul_charpoly_toBlock {M : Matrix n n R} {i : n}
   change (M.toSquareBlock id i).charpoly = _
   rw [charpoly, charmatrix_toSquareBlock, det_toSquareBlock_id, charmatrix_apply_eq]
 
+/-- If column `i` of a matrix vanishes off the diagonal, its characteristic roots consist of
+the diagonal entry `M i i` and the roots of the square block omitting `i`, with multiplicity. -/
+theorem roots_charpoly_eq_cons_of_column [IsDomain R] (M : Matrix n n R) {i : n}
+    (hM : ∀ j ≠ i, M j i = 0) :
+    M.charpoly.roots = M i i ::ₘ (M.toBlock (· ≠ i) (· ≠ i)).charpoly.roots := by
+  have h := charpoly_eq_X_sub_C_mul_charpoly_toBlock hM
+  rw [h, roots_mul (h ▸ (charpoly_monic M).ne_zero), roots_X_sub_C, Multiset.singleton_add]
+
 /-- A matrix over a commutative ring with irreducible characteristic polynomial is not block
 triangular: for every nontrivial bipartition `p` of its index set, some entry in a row satisfying
 `p` and a column not satisfying `p` is nonzero. -/
@@ -119,5 +151,19 @@ theorem charpoly_toSquareBlock_const {n α : Type*} [Fintype n] [DecidableEq n] 
     (M : Matrix n n R) (a : α) : (M.toSquareBlock (fun _ ↦ a) a).charpoly = M.charpoly := by
   rw [← charpoly_reindex (Equiv.subtypeUnivEquiv fun _ ↦ rfl)]
   exact congrArg charpoly (ext fun i j ↦ by simp [toSquareBlock_def])
+
+/-- If the entries of `M` vanish between different fibres of `b`, the characteristic polynomial of
+`M` is the product of the characteristic polynomials of its diagonal blocks. -/
+theorem charpoly_eq_prod_toSquareBlock {n α : Type*} [Fintype n] [DecidableEq n] [Fintype α]
+    [DecidableEq α] (M : Matrix n n R) {b : n → α} (h : ∀ i j, b i ≠ b j → M i j = 0) :
+    M.charpoly = ∏ a, (M.toSquareBlock b a).charpoly := by
+  rw [← charpoly_blockDiagonal', ← charpoly_reindex (Equiv.sigmaFiberEquiv b)]
+  congr 1
+  ext i j
+  by_cases hij : b i = b j
+  · exact apply_eq_of_toSquareBlock_eq
+      (fun a ↦ (toSquareBlock_reindex_blockDiagonal' (fun a ↦ M.toSquareBlock b a) a).symm) hij
+  · rw [h i j hij, reindex_apply, submatrix_apply, blockDiagonal'_apply, dite_eq_right]
+    simpa using hij
 
 end Matrix

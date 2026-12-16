@@ -86,6 +86,8 @@ In the namespace `CochainComplex.SubmoduleFiltration`:
 * `pageSuccEquiv_mk`: the isomorphism of page `r + 1` with the cohomology of page `r` on
   representatives.
 * `pageOneEquiv_mk`: the isomorphism of page `1` with `E₁` on representatives.
+* `δ_toQuotientHomology`: for `a ≤ b ≤ c`, the connecting map `Hⁿ(F^a/F^b) → Hⁿ⁺¹(F^b/F^c)`
+  sends the class of an almost cycle `x` to the class of `dx`.
 * `pageD_pageMap`, `pageSuccEquiv_pageMap`, `pageOneEquiv_pageMap`: the maps of pages of a
   filtered map commute with `d_r`, with `pageSuccEquiv` and with `pageOneEquiv`.
 
@@ -471,6 +473,28 @@ theorem homologyMap_quotientMap_toQuotientHomology {a b c d : ℤ} (hca : c ≤ 
   rw [toQuotientHomology_eq_quotientHomologyClass, toQuotientHomology_eq_quotientHomologyClass,
     homologyMap_quotientMap_quotientHomologyClass _ _ _ _ _ _ _ le_rfl]
   exact congrArg _ (Subtype.ext (Submodule.coe_inclusion le_rfl x))
+
+/-- **The connecting map on almost cycles.** For `a ≤ b ≤ c`, the connecting map
+`Hⁿ(F^a/F^b) → Hⁿ⁺¹(F^b/F^c)` of the short exact sequence `F^b/F^c ⟶ F^a/F^c ⟶ F^a/F^b` sends the
+class of an almost cycle `x` of filtration `s` and depth `r` to the class of `dx`, an almost cycle
+of filtration `s' = s + r`. -/
+theorem δ_toQuotientHomology {s' : ℤ} (hs : s + r = s') {a b c : ℤ} (hab : a ≤ b)
+    (hbc : b ≤ c) (ha : a ≤ s) (hb : b ≤ s') (hc : c ≤ s' + r) (n : ℕ)
+    (x : 𝓕.almostCycles r s n) :
+    ((𝓕.shortExact a b b c hab rfl hbc).δ n (n + 1) rfl).hom
+        (𝓕.toQuotientHomology a b ha (hb.trans hs.ge) n x) =
+      𝓕.toQuotientHomology b c hb hc (n + 1) (𝓕.almostCyclesD r s s' hs n x) := by
+  rw [toQuotientHomology_eq_quotientHomologyClass, quotientHomologyClass_apply,
+    toQuotientHomology_eq_quotientHomologyClass, quotientHomologyClass_apply]
+  -- Lift the class of `x` in `F^a/F^b` to the class of `x` in `F^a/F^c`, whose differential is the
+  -- image of the class of `dx` in `F^b/F^c`.
+  refine (𝓕.shortExact a b b c hab rfl hbc).moduleCat_δ_homologyπ n (n + 1) rfl _
+    (Submodule.Quotient.mk ⟨x, 𝓕.antitone n ha (𝓕.mem_F_of_mem_almostCycles x.property)⟩) ?_ _ ?_
+  · rw [iCycles_moduleCatCyclesMk, toQuotientX_apply, quotientMap_f_mk]
+    exact congrArg _ (Subtype.ext (Submodule.coe_inclusion _ _))
+  · rw [iCycles_moduleCatCyclesMk, toQuotientX_apply, quotientMap_f_mk, quotient_d_mk]
+    exact congrArg _ (Subtype.ext (by
+      rw [Submodule.coe_inclusion, coe_almostCyclesD_apply, coe_restrictD_apply]))
 
 /-- The class in `Hⁿ(F^{s-r+1}/F^{s+1})` of an almost cycle of filtration `s` and depth `r` vanishes
 exactly when the almost cycle vanishes on page `r`. -/

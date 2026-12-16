@@ -26,8 +26,11 @@ without roots or sign conditions, as it is used in energy estimates.
 Against the constant function `1` it gives the set-integral form
 `(∫ x in S, f x ∂μ)² ≤ μ(S) ∫ x in S, f x² ∂μ` on a set of finite measure
 (`TauCeti.sq_setIntegral_le_measureReal_mul_setIntegral_sq`), which needs only `f²`
-to be integrable on `S`. For a measure of total mass at most `1`, such as a probability measure or
-its restriction to an event, this becomes the first-moment bound `|∫ g dμ| ≤ √(∫ g² dμ)` for `g`
+to be integrable on `S`. Applied to `|f|`, it bounds the integral of `|f|` over a measurable set
+`S` of finite measure by `√(∫ f² dμ) √(μ S)` for `f ∈ L²(μ)`
+(`TauCeti.integral_abs_indicator_le_sqrt_mul`). For a measure of total mass at most `1`, such as
+a probability measure or its restriction to an event, the set-integral form becomes the
+first-moment bound `|∫ g dμ| ≤ √(∫ g² dμ)` for `g`
 with `g²` integrable (`MeasureTheory.Integrable.abs_integral_le_sqrt_integral_sq`). Its
 consequence for absolute moments is `∫ ‖f‖ᵏ dμ ≤ √(∫ ‖f‖²ᵏ dμ)` for `f` with `‖f‖²ᵏ` integrable
 (`MeasureTheory.Integrable.integral_norm_pow_le_sqrt_integral_norm_pow_two_mul`).
@@ -74,6 +77,23 @@ theorem sq_setIntegral_le_measureReal_mul_setIntegral_sq {Ω : Type*} [Measurabl
     simpa [mul_comm] using h
   · rw [integral_non_aestronglyMeasurable hf]
     simpa using mul_nonneg measureReal_nonneg (integral_nonneg fun x => sq_nonneg (f x))
+
+/-- Cauchy–Schwarz on a set of finite measure: for `f ∈ L²(μ)` and a measurable set `s` with
+`μ s < ∞`, the integral of `|f|` over `s` is at most `√(∫ f² dμ) √(μ s)`. -/
+theorem integral_abs_indicator_le_sqrt_mul {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    {f : α → ℝ} (hf : MemLp f 2 μ) {s : Set α} (hs : MeasurableSet s) (hμs : μ s ≠ ⊤) :
+    ∫ x, |s.indicator f x| ∂μ ≤ √(∫ x, f x ^ 2 ∂μ) * √(μ.real s) := by
+  have hcs := sq_setIntegral_le_measureReal_mul_setIntegral_sq (μ := μ) (fun x ↦ |f x|) s hμs
+    (by simpa only [sq_abs] using hf.integrable_sq.integrableOn)
+  have hsq : ∫ x in s, |f x| ^ 2 ∂μ ≤ ∫ x, f x ^ 2 ∂μ := by
+    simpa only [sq_abs] using
+      setIntegral_le_integral hf.integrable_sq (ae_of_all _ fun x ↦ sq_nonneg (f x))
+  have heq : ∫ x, |s.indicator f x| ∂μ = ∫ x in s, |f x| ∂μ := by
+    rw [← integral_indicator hs]
+    congr 1 with x
+    by_cases hx : x ∈ s <;> simp [hx]
+  rw [heq, mul_comm, ← Real.sqrt_mul measureReal_nonneg]
+  exact Real.le_sqrt_of_sq_le (hcs.trans (by gcongr))
 
 end TauCeti
 

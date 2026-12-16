@@ -46,9 +46,7 @@ theorem eq_expPointPolynomial_of_aeval_one_comp_eq
     (hd : ∀ x, ∃ n, (leftInvariantDerivation d)^[n] x = 0)
     (h : (aeval (1 : R)).comp γ = expPoint d hd) :
     γ = expPointPolynomial d hd := by
-  let : Algebra ℚ R :=
-    ((_root_.Bialgebra.counitAlgHom R H).toRingHom.comp (algebraMap ℚ H)).toAlgebra
-  have := HasUniqueDiv.of_module_rat R
+  have := hasUniqueDiv_of_algebra_rat R H R
   apply γ.eq_of_aeval_one_comp_eq _ hγ
     (aeval_comp_expPointPolynomial_add d hd)
   exact h.trans (aeval_one_comp_expPointPolynomial d hd).symm

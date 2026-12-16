@@ -8,6 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Degree.Basic
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Degree.One
 public import Mathlib.CategoryTheory.Subfunctor.Image
+import TauCeti.AlgebraicGeometry.Hilbert.Basic
+import TauCeti.CategoryTheory.Yoneda
 
 /-!
 # Relative effective Cartier divisors of degree zero and one are representable
@@ -70,15 +72,10 @@ lemma mem_relativeEffectiveCartierDegreeSubfunctor_zero_obj_iff {T : (Over S)ᵒ
     D ∈ (relativeEffectiveCartierDegreeSubfunctor f 0).obj T ↔
       D.val = (⊤ : (pullback T.unop.hom f).IdealSheafData) := by
   have hD := (mem_relativeEffectiveCartierSubfunctor_obj_iff f).mp D.property
-  have : Flat (D.val.subschemeι ≫ pullback.fst T.unop.hom f) := hD.flat
-  have : IsFinite (D.val.subschemeι ≫ pullback.fst T.unop.hom f) := hD.isFinite
-  -- Both sides say that the closed subscheme of `D` is empty.
-  have h (I : (pullback T.unop.hom f).IdealSheafData) : I = ⊤ ↔ IsEmpty I.subscheme := by
-    rw [← I.subschemeι.ker_eq_top_iff_isEmpty, I.ker_subschemeι]
-  refine Iff.trans ?_ (h D.val).symm
-  simp only [mem_relativeEffectiveCartierDegreeSubfunctor_obj_iff, funext_iff,
-    Scheme.Hom.finrank_eq_zero_iff_notMem_range, Set.mem_range, not_exists]
-  exact ⟨fun H ↦ ⟨fun x ↦ H _ x rfl⟩, fun H _ x ↦ H.elim x⟩
+  rw [mem_relativeEffectiveCartierDegreeSubfunctor_obj_iff,
+    ← Scheme.IdealSheafData.isFiniteLocallyFreeOfDegree_zero_iff,
+    Scheme.IdealSheafData.isFiniteLocallyFreeOfDegree_iff]
+  exact ⟨fun h ↦ ⟨hD.isFinite, hD.flat, h⟩, fun h ↦ h.2.2⟩
 
 /-- On every base change, the empty divisor is the unique divisor of degree zero. -/
 instance (T : (Over S)ᵒᵖ) :
@@ -92,11 +89,8 @@ instance (T : (Over S)ᵒᵖ) :
 /-- **`S` represents `Div⁰_{X/S}`**: the functor of divisors of degree zero is represented by the
 terminal object `S` of the category of `S`-schemes. -/
 instance : (relativeEffectiveCartierDegreeSubfunctor f 0).toFunctor.IsRepresentable :=
-  Functor.RepresentableBy.isRepresentable (Y := Over.mk (𝟙 S))
-    { homEquiv := Equiv.ofBijective (fun _ ↦ default)
-        ⟨fun _ _ _ ↦ Over.mkIdTerminal.hom_ext _ _,
-          fun _ ↦ ⟨Over.mkIdTerminal.from _, Subsingleton.elim _ _⟩⟩
-      homEquiv_comp _ _ := Subsingleton.elim _ _ }
+  (Functor.RepresentableBy.ofIsTerminal
+    (relativeEffectiveCartierDegreeSubfunctor f 0).toFunctor Over.mkIdTerminal).isRepresentable
 
 end DegreeZero
 

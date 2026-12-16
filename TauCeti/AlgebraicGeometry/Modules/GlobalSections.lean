@@ -28,6 +28,8 @@ sheaf over the whole scheme are identified base-linearly with global functions b
 over the base preserves these images
 (`AlgebraicGeometry.Scheme.Modules.app_baseRingToStructurePresheaf`), and so does pullback of
 global functions (`AlgebraicGeometry.Scheme.Hom.appTop_baseRingToGlobalSections`).
+The structure morphism factors through the spectrum of the global functions
+(`AlgebraicGeometry.Scheme.toSpecΓ_SpecMap_baseRingToGlobalSections`).
 
 In a commuting square over `Spec S ⟶ Spec R`,
 `Scheme.Modules.isScalarTower_baseRingToStructurePresheaf_app` gives the compatible base-ring
@@ -267,6 +269,20 @@ lemma baseRingToGlobalSections_apply (r : R) :
     baseRingToGlobalSections R X r =
       (X ↘ Spec (.of R)).appTop ((Scheme.ΓSpecIso (.of R)).inv r) :=
   (rfl)
+
+/-- The structure morphism to an affine base factors through the spectrum of global
+functions. -/
+theorem _root_.AlgebraicGeometry.Scheme.toSpecΓ_SpecMap_baseRingToGlobalSections
+    (X : Scheme.{u}) (R : Type u) [CommRing R] [X.Over (Spec (.of R))] :
+    X.toSpecΓ ≫ Spec.map (CommRingCat.ofHom (baseRingToGlobalSections R X)) =
+      X ↘ Spec (.of R) := by
+  have hring : CommRingCat.ofHom (baseRingToGlobalSections R X) =
+      (Scheme.ΓSpecIso (.of R)).inv ≫ (X ↘ Spec (.of R)).appTop := by
+    ext r
+    exact baseRingToGlobalSections_apply R X r
+  rw [hring, Spec.map_comp, ← Category.assoc, ← Scheme.toSpecΓ_naturality,
+    ← SpecMap_ΓSpecIso_hom, Category.assoc, ← Spec.map_comp, Iso.inv_hom_id,
+    Spec.map_id, Category.comp_id]
 
 /-- Through `f ≫ Y.toSpecΓ`, a global function `r` on `Y` acts on `X` as `f^* r`. -/
 lemma _root_.AlgebraicGeometry.Scheme.Hom.baseRingToGlobalSections_eq_appTop

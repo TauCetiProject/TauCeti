@@ -84,19 +84,7 @@ theorem isCompactOperator_of_isCompactOperator_lowerOrderL_iteratedGradientL
     (hlo : IsCompactOperator ((lowerOrderL k).comp T))
     (hD : IsCompactOperator ((iteratedGradientL k).comp T)) : IsCompactOperator T := by
   let J := (lowerOrderL (mu := mu) (Omega := Omega) (p := p) k).prod (iteratedGradientL k)
-  have hj : AntilipschitzWith 2 J := J.antilipschitz_of_bound fun u => by
-    have h := norm_le_norm_lowerOrder_add_norm_iteratedGradient k u
-    have hJu : J u = (lowerOrder k u, iteratedGradient k u) := by
-      dsimp only [J]
-      rw [ContinuousLinearMap.prod_apply, lowerOrderL_apply k u, iteratedGradientL_apply k u]
-    have h₁ : ‖lowerOrder k u‖ ≤ ‖J u‖ := by
-      rw [hJu, Prod.norm_def]
-      exact le_max_left _ _
-    have h₂ : ‖iteratedGradient k u‖ ≤ ‖J u‖ := by
-      rw [hJu, Prod.norm_def]
-      exact le_max_right _ _
-    norm_num only [NNReal.coe_ofNat]
-    linarith
+  have hj : AntilipschitzWith 2 J := antilipschitzWith_lowerOrderL_prod_iteratedGradientL k
   have hJT : IsCompactOperator (J.comp T) := by
     have heq : J.comp T =
         (ContinuousLinearMap.inl ℝ _ _).comp ((lowerOrderL k).comp T) +

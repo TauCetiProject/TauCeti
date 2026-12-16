@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Fourier.AddCircleMulti
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.Fourier.Torus.FourierCoeff
-import TauCeti.MeasureTheory.Function.AEEqOfIntegralContinuous
+import TauCeti.MeasureTheory.Function.AEEqOfIntegral.Continuous
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 
 /-!
@@ -112,14 +112,9 @@ end Continuous
 namespace TauCeti.UnitAddTorus
 
 -- Mathlib's Fourier basis `mFourierBasis` lives on `L²` for the product of the Haar probability
--- measures on the circle factors, given by this instance; use it here so that the statement
--- applies to elements of that space.
-attribute [local instance 2000] instMeasureSpaceUnitAddCircle
-
--- Mathlib records that this measure is a probability measure only with a file-local instance.
-local instance uniquenessIsProbabilityMeasureVolume :
-    IsProbabilityMeasure (volume : Measure UnitAddCircle) :=
-  inferInstanceAs (IsProbabilityMeasure AddCircle.haarAddCircle)
+-- measures on the circle factors, the volume this scope gives (with the fact that it is a
+-- probability measure); use it here so that the statement applies to elements of that space.
+open scoped TauCeti.UnitAddTorus.Haar
 
 /-- A function in `L²(𝕋ᵈ)` whose Fourier coefficients vanish off a finite set `s` agrees almost
 everywhere with the trigonometric polynomial `∑_{n ∈ s} f̂(n) eₙ`: the form of

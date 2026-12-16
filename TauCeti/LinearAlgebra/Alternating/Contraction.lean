@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Alternating.Conormal
+public import TauCeti.LinearAlgebra.Alternating.Conormal.Basic
 public import TauCeti.LinearAlgebra.Alternating.Curry
 public import TauCeti.LinearAlgebra.Alternating.TopDegree
 

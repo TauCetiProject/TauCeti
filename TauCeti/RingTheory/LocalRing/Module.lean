@@ -18,7 +18,9 @@ public import TauCeti.LinearAlgebra.Unimodular
 public import TauCeti.RingTheory.LocalRing.Residue
 import Mathlib.Algebra.Module.Shrink
 import TauCeti.Algebra.Module.Projective.Schanuel
+import TauCeti.RingTheory.Ideal.IsPrincipal
 import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.RingTheory.LocalRing.ResidueField.Pi
 
 /-!
 # Generators of modules over a local ring
@@ -78,6 +80,8 @@ Splitting off these summands one at a time shows that `M` is free.
   possibly noncommutative local ring is free, for any `AddCommMonoid` module.
 * `Submodule.exists_mem_notMem_maximalIdeal_smul_span`: a set spanning a nonzero finitely
   generated submodule `N` over a local ring has an element outside `𝔪 • N`.
+* `Ideal.FG.isPrincipal_of_flat_of_isLocalRing`: a finitely generated flat ideal of a local ring
+  is principal.
 
 ## References
 
@@ -164,15 +168,13 @@ theorem span_eq_top_iff_span_image_residue_eq_top {ι : Type*} [Finite ι] {s : 
   have := Fintype.ofFinite ι
   -- Coordinatewise reduction is semilinear and onto, and carries `span R s` onto the span of the
   -- reductions (`Submodule.map_span`).
-  let F : (ι → R) →ₛₗ[_root_.IsLocalRing.residue R] (ι → _root_.IsLocalRing.ResidueField R) :=
-    { toFun := (_root_.IsLocalRing.residue R ∘ ·)
-      map_add' := fun _ _ ↦ by ext; simp
-      map_smul' := fun _ _ ↦ by ext; simp }
+  let F := _root_.IsLocalRing.residuePi R ι
   have hF : (Submodule.span R s).map F = Submodule.span (_root_.IsLocalRing.ResidueField R)
-      ((_root_.IsLocalRing.residue R ∘ ·) '' s) := Submodule.map_span F s
+      ((_root_.IsLocalRing.residue R ∘ ·) '' s) := by
+    rw [Submodule.map_span, _root_.IsLocalRing.coe_residuePi]
   refine ⟨fun hs ↦ ?_, fun hs ↦ ?_⟩
   · rw [← hF, hs, Submodule.map_top, LinearMap.range_eq_top]
-    exact _root_.IsLocalRing.residue_surjective.comp_left
+    exact _root_.IsLocalRing.residuePi_surjective
   -- Nakayama (`IsLocalRing.map_mkQ_eq_top`): it suffices to span modulo `𝔪 • (ι → R)`, and a
   -- vector with the same reduction as one of `span R s` differs from it by a vector with
   -- coordinates in `𝔪`.
@@ -187,7 +189,7 @@ theorem span_eq_top_iff_span_image_residue_eq_top {ι : Type*} [Finite ι] {s : 
   intro i
   rw [Pi.basisFun_repr, ← _root_.IsLocalRing.residue_eq_zero_iff, Pi.sub_apply, map_sub,
     sub_eq_zero]
-  exact congrFun huv i
+  simpa only [F, _root_.IsLocalRing.residuePi_apply] using congrFun huv i
 
 variable (R M) in
 /-- **Minimal generators of a finite module over a local ring.** If `M` is a finite module over a
@@ -444,3 +446,14 @@ theorem Submodule.exists_mem_notMem_maximalIdeal_smul_span {R M : Type*} [CommRi
   by_contra! hall
   exact hne (Submodule.eq_bot_of_le_smul_of_le_jacobson _ _ hfg (Submodule.span_le.mpr hall)
     (Ideal.jacobson_bot (R := R) ▸ IsLocalRing.maximalIdeal_le_jacobson ⊥))
+
+/-- A finitely generated flat ideal of a local ring is principal: a finite flat module over a
+local ring is free (`Module.free_of_flat_of_isLocalRing`, Stacks Tag 00NZ), and a free ideal is
+principal (`Ideal.isPrincipal_of_free`). See H. Lombardi and C. Quitté, *Commutative algebra:
+constructive methods. Finite projective modules*,
+[arXiv:1605.04832v4](https://arxiv.org/abs/1605.04832v4), Proposition VIII-4.1 (p. 460). -/
+theorem Ideal.FG.isPrincipal_of_flat_of_isLocalRing {R : Type*} [CommRing R] [IsLocalRing R]
+    {I : Ideal R} (hI : I.FG) [Module.Flat R I] : I.IsPrincipal :=
+  have : Module.Finite R I := Module.Finite.iff_fg.2 hI
+  have : Module.Free R I := Module.free_of_flat_of_isLocalRing
+  I.isPrincipal_of_free

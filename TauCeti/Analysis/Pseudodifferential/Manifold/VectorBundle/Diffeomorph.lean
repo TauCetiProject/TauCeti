@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Diffeomorphism.PushforwardOperator
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Semilinear
 import TauCeti.Analysis.Pseudodifferential.Manifold.Diffeomorph
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
-import TauCeti.Geometry.Manifold.PartitionOfUnity.Square
+import TauCeti.Geometry.Manifold.VectorBundle.Section.CutoffFrame.Square
 
 /-!
 # Pseudodifferential operators between bundles under diffeomorphisms
@@ -183,9 +183,8 @@ private theorem exists_mem_classicalPseudodifferentialOperators_sectionEntry_eq
   obtain ⟨K', hK', hPK', -⟩ := isSectionProperlySupported_iff.1
     (mem_sectionClassicalPseudodifferentialOperators_iff.1 hP).1 (Φ ⁻¹' K)
     (Φ.toHomeomorph.isCompact_preimage.2 hK)
-  obtain ⟨ι, _, c, g, hg, hg1⟩ := hK'.exists_sum_sq_eq_one 𝓘(ℝ, CoordinateSpace n)
-    (U := fun x ↦ (trivializationAt W F x).baseSet) fun x _ ↦
-      (trivializationAt W F x).open_baseSet.mem_nhds (FiberBundle.mem_baseSet_trivializationAt' x)
+  obtain ⟨ι, _, c, g, hg, hg1⟩ :=
+    hK'.exists_sum_sq_eq_one_trivializationAt 𝓘(ℝ, CoordinateSpace n) W F
   set b := Module.finBasis ℂ W
   have hg' (i : ι) : tsupport (g i) ⊆ (trivializationAt W F (c i)).baseSet := (hg i).2
   set σ : ι → Fin (Module.finrank ℂ W) → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ :=
@@ -267,18 +266,10 @@ theorem comp_comp_mem_sectionClassicalPseudodifferentialOperators_iff [FiniteDim
   refine ⟨fun h ↦ ?_, fun hP ↦
     comp_comp_mem_sectionClassicalPseudodifferentialOperators_of_map_smul Φ hP hA hB⟩
   -- The inverses are semilinear over `Φ⁻¹`, and they undo `A` and `B`.
-  have hA' (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) s :
-      A.symm (f • s) = Φ.symm.compRightComplexAlgEquiv f • A.symm s := by
-    refine A.injective ?_
-    rw [A.apply_symm_apply, hA, A.apply_symm_apply, ← Diffeomorph.compRightComplexAlgEquiv_symm,
-      AlgEquiv.apply_symm_apply]
-  have hB' (g : C^∞⟮𝓘(ℝ, CoordinateSpace n), N; 𝓘(ℝ, ℂ), ℂ⟯) h :
-      B.symm (g • h) = Φ.symm.symm.compRightComplexAlgEquiv g • B.symm h := by
-    refine B.injective ?_
-    rw [B.apply_symm_apply, hB, B.apply_symm_apply, Diffeomorph.symm_symm,
-      ← Diffeomorph.compRightComplexAlgEquiv_symm, AlgEquiv.symm_apply_apply]
   have hP := comp_comp_mem_sectionClassicalPseudodifferentialOperators_of_map_smul Φ.symm h
-    (A := A.symm.toLinearMap) (B := B.symm.toLinearMap) hA' hB'
+    (A := A.symm.toLinearMap) (B := B.symm.toLinearMap)
+    (A.symm_map_smul_compRightComplexAlgEquiv hA)
+    (B.symm_map_smul_compRightComplexAlgEquiv (Ψ := Φ.symm) hB)
   convert hP using 1
   ext s x
   simp

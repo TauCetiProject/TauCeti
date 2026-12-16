@@ -27,8 +27,10 @@ the pairwise intersections glues (`TauCeti.Wkp.exists_glue_of_restrictL_eq`). Th
 is unique, since a Sobolev function on `Ω` is determined by its restrictions to the members of any
 open cover (`TauCeti.Wkp.ext_of_restrictL_eq`). Local regularity near every point of a compact
 set containing `Ω` gives global regularity, by gluing along a finite subcover
-(`TauCeti.Wkp.exists_value_ae_eq_of_isCompact`). In the same way, bounds on the top derivative
-near every point of the compact closure of a bounded `Ω` add up to a bound on `Ω`
+(`TauCeti.Wkp.exists_value_ae_eq_of_isCompact`), and local norm bounds give a global one
+(`TauCeti.Wkp.exists_forall_exists_value_ae_eq_and_norm_le_of_isCompact`). In the same way, bounds
+on the top derivative near every point of the compact closure of a bounded `Ω` add up to a bound
+on `Ω`
 (`TauCeti.Wkp.exists_norm_iteratedGradient_le_of_forall_mem_closure`).
 
 These are the statements used to pass between a Sobolev function on a domain and its restrictions
@@ -49,6 +51,8 @@ the plane (`Real.sqrt_sum_sq_add_sum_sq_le_sum_sqrt`).
 * `TauCeti.Wkp.exists_glue_of_restrictL_eq`: gluing compatible families along a finite open cover.
 * `TauCeti.Wkp.exists_value_ae_eq_of_isCompact`: local `W^{k,p}` regularity near every point of a
   compact set containing `Ω` gives `W^{k,p}(Ω)`.
+* `TauCeti.Wkp.exists_forall_exists_value_ae_eq_and_norm_le_of_isCompact`: the same with norm
+  bounds, by a constant that depends only on the local constants.
 * `TauCeti.Wkp.exists_norm_iteratedGradient_le_of_forall_mem_closure`: `Lᵖ` bounds on the top
   derivative near every point of the closure of a bounded `Ω` give one on `Ω`.
 * `TauCeti.Wkp.ext_of_restrictL_eq`: restrictions to an open cover determine a Sobolev function.
@@ -135,6 +139,33 @@ theorem exists_glue [Fintype ι] {V : ι → Opens E} (hle : ∀ i, V i ≤ Omeg
   obtain ⟨v, hv, hvn⟩ := exists_glue_aux hle hcov k w hw
   exact ⟨v, hv, fun i => restrictL_eq_of_value_ae_eq_restrict (hle i) k hv (hw i), hvn⟩
 
+/-- **Local `W^{k,p}` estimates near a compact set glue to an estimate.** Let `K` be a compact set
+containing `Ω`, and give every point `x` of `K` an open neighbourhood `V x` and a constant `C x`.
+There is a constant `C'` such that whenever, for every `x ∈ K`, some `w ∈ W^{k,p}(Ω ∩ V x)` has
+value `u` almost everywhere on `Ω ∩ V x` and `‖w‖ ≤ C x r`, some `v ∈ W^{k,p}(Ω)` has value `u`
+almost everywhere on `Ω` and `‖v‖ ≤ C' r`. The constant `C'` is the sum of the `C x` over a
+finite subcover, so it does not depend on `u` or `r`. -/
+theorem exists_forall_exists_value_ae_eq_and_norm_le_of_isCompact {K : Set E} (hK : IsCompact K)
+    (hΩK : (Omega : Set E) ⊆ K) (k : ℕ) {V : ∀ x ∈ K, Opens E} (hxV : ∀ x hx, x ∈ V x hx)
+    (C : ∀ x ∈ K, ℝ) :
+    ∃ C' : ℝ, ∀ (u : E → ℝ) (r : ℝ),
+      (∀ x (hx : x ∈ K), ∃ w : Wkp mu (Omega ⊓ V x hx) p k,
+        value k w =ᵐ[mu.restrict ((Omega ⊓ V x hx : Opens E) : Set E)] u ∧ ‖w‖ ≤ C x hx * r) →
+      ∃ v : Wkp mu Omega p k, value k v =ᵐ[mu.restrict (Omega : Set E)] u ∧ ‖v‖ ≤ C' * r := by
+  -- Finitely many of the neighbourhoods cover `K`, hence `Ω`.
+  obtain ⟨t, ht⟩ := hK.elim_nhds_subcover' (fun x hx => (V x hx : Set E))
+    fun x hx => (V x hx).isOpen.mem_nhds (hxV x hx)
+  have hcov : Omega ≤ ⨆ i : t, Omega ⊓ V i.val.val i.val.property := fun y hy => by
+    obtain ⟨x, hxt, hyx⟩ := mem_iUnion₂.1 (ht (hΩK hy))
+    exact Opens.mem_iSup.2 ⟨⟨x, hxt⟩, Opens.mem_inf.2 ⟨hy, hyx⟩⟩
+  refine ⟨∑ i : t, C i.val.val i.val.property, fun u r hloc => ?_⟩
+  choose w hw hwn using hloc
+  obtain ⟨v, hv, -, hvn⟩ := exists_glue (fun _ => inf_le_left) hcov k
+    (fun i : t => w i.val.val i.val.property) fun i => hw _ _
+  refine ⟨v, hv, hvn.trans ?_⟩
+  rw [Finset.sum_mul]
+  exact Finset.sum_le_sum fun i _ => hwn _ _
+
 /-- **Local `W^{k,p}` regularity near a compact set glues.** Let `K` be a compact set containing
 `Ω`. If every point of `K` has an open neighbourhood `V` such that some `w ∈ W^{k,p}(Ω ∩ V)` has
 value `u` almost everywhere on `Ω ∩ V`, then some `v ∈ W^{k,p}(Ω)` has value `u` almost
@@ -144,15 +175,10 @@ theorem exists_value_ae_eq_of_isCompact {K : Set E} (hK : IsCompact K)
     (hloc : ∀ x ∈ K, ∃ V : Opens E, x ∈ V ∧ ∃ w : Wkp mu (Omega ⊓ V) p k,
       value k w =ᵐ[mu.restrict ((Omega ⊓ V : Opens E) : Set E)] u) :
     ∃ v : Wkp mu Omega p k, value k v =ᵐ[mu.restrict (Omega : Set E)] u := by
-  -- Finitely many of the neighbourhoods cover `K`, hence `Ω`.
   choose V hxV w hw using hloc
-  obtain ⟨t, ht⟩ := hK.elim_nhds_subcover' (fun x hx => (V x hx : Set E))
-    fun x hx => (V x hx).isOpen.mem_nhds (hxV x hx)
-  have hcov : Omega ≤ ⨆ i : t, Omega ⊓ V i.val.val i.val.property := fun y hy => by
-    obtain ⟨x, hxt, hyx⟩ := mem_iUnion₂.1 (ht (hΩK hy))
-    exact Opens.mem_iSup.2 ⟨⟨x, hxt⟩, Opens.mem_inf.2 ⟨hy, hyx⟩⟩
-  obtain ⟨v, hv, -, -⟩ := exists_glue (fun _ => inf_le_left) hcov k
-    (fun i => w i.val.val i.val.property) fun i => hw _ _
+  obtain ⟨C, hC⟩ := exists_forall_exists_value_ae_eq_and_norm_le_of_isCompact (mu := mu) (p := p)
+    hK hΩK k hxV fun x hx => ‖w x hx‖
+  obtain ⟨v, hv, -⟩ := hC u 1 fun x hx => ⟨w x hx, hw x hx, (mul_one _).ge⟩
   exact ⟨v, hv⟩
 
 /-- **From estimates near each point of the closure to an estimate on `Ω`.** Let `Ω` be bounded,

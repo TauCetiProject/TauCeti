@@ -47,6 +47,13 @@ theorem IsConsistent.wallPathProduct_eq (h : IsConsistent ν label hcomm)
     p.wallPathProduct ν label hcomm = q.wallPathProduct ν label hcomm :=
   h p q
 
+/-- Applying a group homomorphism to the wall labels preserves consistency. -/
+theorem IsConsistent.map {K : Type*} [Group K] (h : IsConsistent ν label hcomm) (f : G →* K) :
+    IsConsistent ν (fun i => f (label i)) (fun i j hij => (hcomm i j hij).map f) := by
+  rw [isConsistent_iff]
+  intro x y p q
+  simpa only [Quiver.Path.map_wallPathProduct] using congrArg f (h.wallPathProduct_eq p q)
+
 /-- A consistent wall transport sends every admissible loop to the identity. -/
 theorem IsConsistent.wallPathProduct_eq_one (h : IsConsistent ν label hcomm)
     {x : WallComplement W} (p : AdmissiblePLPath x x) :
@@ -86,8 +93,6 @@ theorem isConsistent_iff_wallPathProduct_eq_one_at
     (b : WallComplement W) :
     IsConsistent ν label hcomm ↔
       ∀ p : AdmissiblePLPath b b, p.wallPathProduct ν label hcomm = 1 :=
-  isConsistent_iff_wallPathProduct_eq_one_at_of_reachable fun x => by
-    obtain ⟨q, -⟩ := AdmissiblePLPath.exists_length_eq_two hpoly hdim b x
-    exact ⟨q⟩
+  isConsistent_iff_wallPathProduct_eq_one_at_of_reachable (AdmissiblePLPath.nonempty hpoly hdim b)
 
 end TauCeti.WallComplement

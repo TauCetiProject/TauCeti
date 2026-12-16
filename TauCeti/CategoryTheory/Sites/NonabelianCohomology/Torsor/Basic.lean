@@ -65,6 +65,8 @@ relative to a fixed family of objects; here no covering is chosen.
   under `G × H`.
 * `CategoryTheory.Sheaf.NonabelianH1 G`: the pointed set of isomorphism classes of `G`-torsors,
   with `NonabelianH1.mk`, `NonabelianH1.lift` and `NonabelianH1.mk_eq_mk_iff`.
+* `CategoryTheory.Sheaf.NonabelianH1.skeletonEquiv`: torsor classes are the objects of the
+  skeleton of the category of `G`-torsors.
 * `CategoryTheory.Sheaf.NonabelianH1.mk_eq_one_iff`: a torsor is trivial if and only if it has a
   global section.
 * `CategoryTheory.Sheaf.NonabelianH1.subsingleton_of_isTerminal_of_id_mem`: if every covering
@@ -246,8 +248,7 @@ lemma injective_app (f : P ⟶ Q) (U : Cᵒᵖ) : Function.Injective (f.hom.hom.
   injective_app_of_map_smul (𝟙 G) f.hom U Function.injective_id (f.map_smul U)
 
 /-- A morphism of sheaves of sets from a `G`-torsor to an `H`-torsor is locally surjective as
-soon as its image is stable under the action of `H`: over an object where the source has a
-section `p`, every section of the target is a translate of the image of `p`. -/
+soon as its image is stable under the action of `H`. -/
 lemma isLocallySurjective_of_exists_eq_smul {H : Sheaf J GrpCat.{w}} {Q : Torsor H}
     (f : P.sheaf ⟶ Q.sheaf)
     (hf : ∀ (U : Cᵒᵖ) (p : P.sheaf.obj.obj U) (h : H.obj.obj U),
@@ -470,8 +471,7 @@ lemma isIso_of_bijective_app (P : Torsor G) {F F' : Sheaf J (Type w)} (f : F ⟶
     exact (isIso_iff_bijective _).2 (hf V.left ⟨P.sheaf.obj.map V.hom.op i.property.some⟩)
 
 /-- Two morphisms of `G`-torsors are equal as soon as they agree on one section over each object
-of a covering family: by equivariance they then agree on every section over every object with a
-map to the family, and these objects cover the site. -/
+of a covering family. -/
 lemma hom_ext_of_coversTop {P Q : Torsor G} {f g : P ⟶ Q} {I : Type*} {Y : I → C}
     (hY : J.CoversTop Y) (p : ∀ i, P.sheaf.obj.obj (op (Y i)))
     (h : ∀ i, f.hom.hom.app _ (p i) = g.hom.hom.app _ (p i)) : f = g := by

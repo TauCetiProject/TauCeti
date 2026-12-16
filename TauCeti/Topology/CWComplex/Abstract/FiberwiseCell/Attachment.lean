@@ -29,12 +29,13 @@ the comparison map `(P × A) ∪_α ⨆ᵢ (P × D^{k i}) → P × Y` over `P`
 (`TauCeti.fiberwiseCellComparison`). These are the families of cell attachments met when the charts
 of a Morse function at a critical level vary continuously with a parameter.
 
-Left homotopy inverses of comparison maps come from two sources. A left homotopy inverse of `Φ₀`
+Homotopy inverses of comparison maps come from two sources. A left homotopy inverse of `Φ₀`
 transfers to `Φ₁` along a map `X₁ → X₀` over `P` which is a homotopy equivalence relative to
 `P × A` compatible with the comparison maps, such as a fiberwise reattachment map with its inverse
-(`TauCeti.exists_homotopyRel_comp_fiberwiseCellComparison_id`). And when the attaching maps do not
-depend on the parameter, factoring through an attachment `X = Z ∪_a ⨆ᵢ D^{k i}`, the map
-`P × X → (P × A) ∪_α ⨆ᵢ (P × D^{k i})` sending `(p, x)` to the point `x` over `p`
+(`TauCeti.exists_homotopyRel_comp_fiberwiseCellComparison_id`), and so does a right homotopy
+inverse (`TauCeti.exists_homotopyRel_fiberwiseCellComparison_comp_id`). And when the attaching
+maps do not depend on the parameter, factoring through an attachment `X = Z ∪_a ⨆ᵢ D^{k i}`,
+the map `P × X → (P × A) ∪_α ⨆ᵢ (P × D^{k i})` sending `(p, x)` to the point `x` over `p`
 (`TauCeti.fiberwiseCellAttachmentOfProd`, for locally compact `P`) turns a homotopy inverse of a
 map `X → Y` through which the characteristic maps factor into a homotopy inverse over `P` of the
 comparison map: a left one relative to `Z` gives one relative to `P × A`
@@ -333,7 +334,7 @@ end Comparison
 
 end Attachment
 
-section HomotopyLeftInverse
+section HomotopyInverse
 
 variable (α₀ α₁ : ∀ i, C(P × TopCat.diskBoundary.{u} (k i), A))
   (χ₀ χ₁ : ∀ i, C(P × TopCat.disk.{u} (k i), Y))
@@ -388,7 +389,40 @@ theorem exists_homotopyRel_comp_fiberwiseCellComparison_id :
     (S := fun y ↦ fiberwiseCellAttachmentProj α₁ ⁻¹' {fiberwiseCellAttachmentProj α₁ y}) h₁
     (ContinuousMap.Homotopy.trans_apply_mem h₂ hH')⟩
 
-end HomotopyLeftInverse
+variable (hΨ' : ∀ x, Ψ' (fiberwiseCellAttachmentIncl α₀ x) = fiberwiseCellAttachmentIncl α₁ x)
+  (H'' : (Ψ.comp Ψ').HomotopyRel (ContinuousMap.id _) (range (fiberwiseCellAttachmentIncl α₀)))
+  (hH'' : ∀ t y, fiberwiseCellAttachmentProj α₀ (H'' (t, y)) = fiberwiseCellAttachmentProj α₀ y)
+  {T : Set (P × Y)} (hT : MapsTo g₀ T (range (fiberwiseCellAttachmentIncl α₀)))
+  (G₀' : ((fiberwiseCellComparison α₀ χ₀ hχ₀).hom.comp g₀).HomotopyRel (ContinuousMap.id _) T)
+  (hG₀' : ∀ t y, (G₀' (t, y)).1 = y.1)
+
+include hΨ'P hH hg₀P hΨ' hH'' hT hG₀' in
+/-- **Right homotopy inverses of comparison maps transfer along homotopy equivalences.** Let
+`Ψ : X₁ → X₀` and `Ψ' : X₀ → X₁` be maps over `P` between two fiberwise adjunction spaces, with
+`Ψ'` the identity on `P × A`, `Ψ ∘ Ψ'` homotopic to the identity relative to `P × A`, and `Φ₀ ∘ Ψ`
+homotopic to `Φ₁` relative to `P × A`, both through maps over `P`. If `g₀` is a right homotopy
+inverse over `P` of `Φ₀`, with `Φ₀ ∘ g₀` homotopic to the identity relative to a set `T` which `g₀`
+sends into `P × A` through maps over `P`, then `Φ₁ ∘ Ψ' ∘ g₀` is homotopic to the identity relative
+to `T` through maps over `P`: `Ψ' ∘ g₀` is a right homotopy inverse of `Φ₁`. -/
+theorem exists_homotopyRel_fiberwiseCellComparison_comp_id :
+    ∃ G : ((fiberwiseCellComparison α₁ χ₁ hχ₁).hom.comp (Ψ'.comp g₀)).HomotopyRel
+        (ContinuousMap.id _) T,
+      ∀ t y, (G (t, y)).1 = y.1 := by
+  have hmono₁ : T ⊆ Ψ'.comp g₀ ⁻¹' range (fiberwiseCellAttachmentIncl α₁) := fun y hy ↦ by
+    obtain ⟨x, hx⟩ := hT hy
+    exact ⟨x, by rw [ContinuousMap.comp_apply, ← hx, hΨ']⟩
+  -- `Φ₁ ∘ Ψ' ∘ g₀ ≃ Φ₀ ∘ Ψ ∘ Ψ' ∘ g₀ ≃ Φ₀ ∘ g₀ ≃ id`.
+  let F₁ := (H.symm.precomp (Ψ'.comp g₀)).mono hmono₁
+  let F₂ := ((H''.precomp g₀).mono hT.subset_preimage).compContinuousMap
+    (fiberwiseCellComparison α₀ χ₀ hχ₀).hom
+  have h₁ (t y) : (F₁ (t, y)).1 = y.1 := by
+    simp [F₁, hH, hΨ'P, hg₀P]
+  have h₂ (t y) : (F₂ (t, y)).1 = y.1 := by
+    simpa [F₂, hH'', hg₀P] using fst_fiberwiseCellComparison α₀ χ₀ hχ₀ (H'' (t, g₀ y))
+  exact ⟨F₁.trans (F₂.trans G₀'), ContinuousMap.Homotopy.trans_apply_mem
+    (S := fun y : P × Y ↦ Prod.fst ⁻¹' {y.1}) h₁ (ContinuousMap.Homotopy.trans_apply_mem h₂ hG₀')⟩
+
+end HomotopyInverse
 
 section Const
 

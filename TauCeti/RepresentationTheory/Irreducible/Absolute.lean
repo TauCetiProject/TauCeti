@@ -18,7 +18,9 @@ import TauCeti.RepresentationTheory.Irreducible
 
 `Representation.IsAbsolutelyIrreducible` expresses absolute irreducibility by Burnside's
 span criterion, avoiding extension of scalars. In finite dimension, the criterion is equivalent
-to irreducibility after extending scalars to an algebraic closure, an equivalence not proved here.
+to irreducibility after extending scalars to an algebraic closure; for matrix representations this
+is `Representation.isAbsolutelyIrreducible_ofGL_iff_isIrreducible_map`, in
+`TauCeti.RepresentationTheory.Irreducible.Absolute.OfGL`.
 `Representation.isAbsolutelyIrreducible_of_finrank_eq_one` shows that every representation
 on a one-dimensional space is absolutely irreducible. An absolutely irreducible representation is
 finite-dimensional, its monoid algebra maps onto its endomorphisms
@@ -107,6 +109,17 @@ theorem IsIrreducible.isAbsolutelyIrreducible [IsAlgClosed k] [FiniteDimensional
     {ρ : Representation k G V} (h : ρ.IsIrreducible) : ρ.IsAbsolutelyIrreducible :=
   have : Nontrivial V := h.nontrivial
   ⟨Module.finrank_pos, span_range_eq_top_of_isIrreducible h⟩
+
+/-- **An irreducible representation whose equivariant endomorphisms are all scalars is
+absolutely irreducible**: Jacobson density in spanning form
+(`Representation.span_range_eq_top_of_algebraMap_intertwiningMap_surjective`) says the
+operators `ρ g` span `Module.End k V` as soon as every intertwiner is a scalar, i.e. as soon
+as `algebraMap k (IntertwiningMap ρ ρ)` is surjective. -/
+theorem IsIrreducible.isAbsolutelyIrreducible_of_algebraMap_intertwiningMap_surjective
+    [FiniteDimensional k V] {ρ : Representation k G V} (hρ : ρ.IsIrreducible)
+    (h : Function.Surjective (algebraMap k (IntertwiningMap ρ ρ))) :
+    ρ.IsAbsolutelyIrreducible :=
+  ⟨hρ.finrank_pos, span_range_eq_top_of_algebraMap_intertwiningMap_surjective hρ h⟩
 
 /-- The image of an absolutely irreducible representation under an equivalence is absolutely
 irreducible: the operators `σ g` are the conjugates of the `ρ g` by the equivalence. -/

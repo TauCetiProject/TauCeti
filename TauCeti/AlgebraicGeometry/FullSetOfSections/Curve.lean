@@ -87,10 +87,10 @@ private lemma isFullSetOfSections_option_of_ker_span_singleton {Y Z Z' : Scheme.
     sectionAlgHom_top_apply g' (hs' j) c
   have hπ : Function.Surjective π :=
     ι_map.coe_appTopAlgHom hιg ▸ (IsClosedImmersion.isAffine_surjective_of_isAffine ι_map).2
-  have hker_σ0 : RingHom.ker (σ none) = Ideal.span {u} := by
+  have hker_σ0 : RingHom.ker (σ none : Γ(Z, ⊤) →+* Γ(Y, ⊤)) = Ideal.span {u} := by
     ext b; simp [RingHom.mem_ker, hσ, ← hker_s0]
-  have hann' : RingHom.ker π = (Ideal.span {u}).annihilator := by
-    rw [AlgHom.ker_coe, ι_map.toRingHom_appTopAlgHom hιg, hann]
+  have hann' : RingHom.ker (π : Γ(Z, ⊤) →+* Γ(Z', ⊤)) = (Ideal.span {u}).annihilator := by
+    rw [ι_map.toRingHom_appTopAlgHom hιg, hann]
   have ih' : TauCeti.IsFullSetOfSections σ' := (isFullSetOfSections_iff_of_isAffine g' s' hs').1 ih
   have hopt := ih'.optionElim_of_ker_span_singleton hπ hker_σ0 hann'
   have hfull : TauCeti.IsFullSetOfSections σ :=

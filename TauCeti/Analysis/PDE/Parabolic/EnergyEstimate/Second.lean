@@ -88,9 +88,11 @@ theorem apply_self_add_integral_norm_sq_le_add_integral
   have hFi := hf.mono_set (uIcc_subset_uIcc_left (mem_uIcc_of_le ht.1 ht.2))
   have hid := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le ht.1
     (((hAc.clm_apply huc).clm_apply huc).mono hsub)
-    (fun s hs ↦ ((hA s (hsub ⟨hs.1.le, hs.2.le⟩)).clm_apply_self
-      (hu s (hsub ⟨hs.1.le, hs.2.le⟩)) (hsym s (hsub ⟨hs.1.le, hs.2.le⟩))).hasDerivAt
-        (Icc_mem_nhds hs.1 (hs.2.trans_le ht.2)))
+    (fun s hs ↦ by
+      have hd := ((hA s (hsub ⟨hs.1.le, hs.2.le⟩)).clm_apply_self
+        (hu s (hsub ⟨hs.1.le, hs.2.le⟩)) (hsym s (hsub ⟨hs.1.le, hs.2.le⟩) _ _)).hasDerivAt
+          (Icc_mem_nhds hs.1 (hs.2.trans_le ht.2))
+      simpa only [two_nsmul, two_mul] using hd)
     (hEi.add hCi)
   have hpoint (s : ℝ) (hs : s ∈ Icc a t) :
       (A' s (u s) (u s) + 2 * A s (u s) (u' s)) +

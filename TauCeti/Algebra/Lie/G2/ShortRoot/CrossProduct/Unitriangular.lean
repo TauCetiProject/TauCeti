@@ -88,6 +88,16 @@ theorem crossUnipotentMatrix_zero :
   ext i j
   fin_cases i <;> fin_cases j <;> simp [crossUnipotentMatrix_def]
 
+/-- A morphism of rings carries a normal form to the normal form of the images of its
+parameters. -/
+@[simp]
+theorem crossUnipotentMatrix_map {S F : Type*} [CommRing S] [FunLike F R S] [RingHomClass F R S]
+    (φ : F) (a b c d e f : R) :
+    (crossUnipotentMatrix a b c d e f).map φ =
+      crossUnipotentMatrix (φ a) (φ b) (φ c) (φ d) (φ e) (φ f) := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [crossUnipotentMatrix_def, map_ofNat]
+
 /-- **The group law of the normal forms.** The product of two normal forms is the normal form of
 explicit polynomials in their parameters, over every commutative ring. -/
 @[simp]

@@ -205,6 +205,28 @@ def rightDerivedFunctorIsoMapDerivedCategory [PreservesFiniteLimits F]
     isoWhiskerRight (asIso (kInjectiveReplacementAdjunction C).counit) F.mapDerivedCategory ≪≫
     F.mapDerivedCategory.leftUnitor
 
+/-- For an exact functor, the map into its right derived image agrees with the inverse
+localization comparison under `rightDerivedFunctorIsoMapDerivedCategory`. -/
+@[reassoc]
+lemma comp_rightDerivedFunctorIsoMapDerivedCategory_hom_app [PreservesFiniteLimits F]
+    [PreservesFiniteColimits F] (K : HomotopyCategory C (.up ℤ)) :
+    F.rightDerivedFunctorUnith.app K ≫
+        F.rightDerivedFunctorIsoMapDerivedCategory.hom.app (Qh.obj K) =
+      F.mapDerivedCategoryFactorsh.inv.app K := by
+  simp only [rightDerivedFunctorUnith_app, rightDerivedFunctorIsoMapDerivedCategory,
+    Iso.trans_hom, isoWhiskerLeft_hom, isoWhiskerRight_hom, Iso.symm_hom,
+    NatTrans.comp_app, whiskerLeft_app, whiskerRight_app, associator_inv_app,
+    leftUnitor_hom_app, asIso_hom, rightDerivedFunctorIsoKInjectiveReplacement,
+    Iso.refl_inv, NatTrans.id_app, rightDerivedFunctor, Functor.comp_obj,
+    Category.comp_id]
+  have h := F.mapDerivedCategoryFactorsh.inv.naturality
+    ((kInjectiveReplacementAdjunction C).unit.app K)
+  dsimp only [Functor.comp_map] at h
+  rw [reassoc_of% h]
+  simp only [Category.id_comp]
+  rw [← Functor.map_comp_assoc]
+  simp
+
 variable (C) in
 /-- The right derived functor of the identity functor is the identity functor. -/
 def rightDerivedFunctorIdIso : (𝟭 C).rightDerivedFunctor ≅ 𝟭 (DerivedCategory C) :=
@@ -222,5 +244,18 @@ variable {C : Type u} [Category.{v} C] [Abelian C] {D : Type u'} [Category.{v'} 
 def rightDerivedFunctor (e : F ≅ G) : F.rightDerivedFunctor ≅ G.rightDerivedFunctor :=
   isoWhiskerLeft (kInjectiveReplacement C)
     (isoWhiskerRight (NatIso.mapHomotopyCategory e (.up ℤ)) Qh)
+
+/-- The comparison of right derived functors induced by an isomorphism is compatible with the
+maps from complexes into their right derived images. -/
+@[reassoc]
+lemma comp_rightDerivedFunctor_hom_app (e : F ≅ G) (K : HomotopyCategory C (.up ℤ)) :
+    F.rightDerivedFunctorUnith.app K ≫ (rightDerivedFunctor e).hom.app (Qh.obj K) =
+      Qh.map ((NatIso.mapHomotopyCategory e (.up ℤ)).hom.app K) ≫
+        G.rightDerivedFunctorUnith.app K := by
+  simp only [Functor.rightDerivedFunctorUnith_app, rightDerivedFunctor,
+    isoWhiskerLeft_hom, isoWhiskerRight_hom, whiskerLeft_app, whiskerRight_app,
+    Functor.rightDerivedFunctorIsoKInjectiveReplacement, Iso.refl_inv, NatTrans.id_app,
+    Functor.rightDerivedFunctor, Functor.comp_obj, Category.comp_id, ← Functor.map_comp]
+  exact Qh.congr_map ((NatIso.mapHomotopyCategory e (.up ℤ)).hom.naturality _)
 
 end CategoryTheory.NatIso

@@ -10,8 +10,8 @@ public import TauCeti.LinearAlgebra.CliffordAlgebra.MonomialGroup.Basic
 public import TauCeti.RepresentationTheory.Induction.Restriction
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 public import TauCeti.RepresentationTheory.Spin.MonomialGroup.Spinor
--- Non-public: `IsPrimitiveRoot.neg_one_iff` and `rootsOfUnity.isCyclic` supply the
--- square roots of unity of a field in which `2` is invertible.
+-- Non-public: `TauCeti.instHasEnoughRootsOfUnityTwo` supplies the square roots of unity of a
+-- field in which `2` is invertible.
 import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
@@ -142,8 +142,7 @@ theorem natCard_monoidHom_quotient_monomialGroupSign [Fintype I] [Nontrivial R]
   have hortho : ∀ i j, i ≠ j → Q.IsOrtho (b i) (b j) := fun _ _ hij ↦
     QuadraticMap.associated_isOrtho.mp (hb hij)
   have : Finite (monomialGroup Q b) := finite_monomialGroup hb hQ
-  have : HasEnoughRootsOfUnity F 2 :=
-    { prim := ⟨-1, IsPrimitiveRoot.neg_one_iff.2 hF⟩, cyc := inferInstance }
+  have : NeZero (2 : F) := ⟨hF⟩
   have : HasEnoughRootsOfUnity F
       (Monoid.exponent (monomialGroup Q b ⧸ monomialGroupSign Q b)) :=
     HasEnoughRootsOfUnity.of_dvd F (exponent_quotient_monomialGroupSign_dvd_two b hortho hQ)
@@ -207,8 +206,8 @@ private theorem apply_eq_one_or_eq_neg_one_of_apply_monomialGroupEpsilon_eq_one
     ρ g = 1 ∨ ρ g = -1 := by
   -- Signed monomials commute up to `ε`, which acts trivially.
   have hcomm (h : monomialGroup Q b) : ρ g * ρ h = ρ h * ρ g := by
-    rcases (monomialGroup_commuteOrNeg b
-        (fun _ _ hij ↦ QuadraticMap.associated_isOrtho.mp (hb hij)) g h).out with hc | hc
+    rcases TauCeti.commuteOrNeg_iff.mp (monomialGroup_commuteOrNeg b
+        (fun _ _ hij ↦ QuadraticMap.associated_isOrtho.mp (hb hij)) g h) with hc | hc
     · have hgh : g * h = h * g := Subtype.ext hc.eq
       rw [← map_mul, hgh, map_mul]
     · have hgh : g * h = monomialGroupEpsilon Q b * (h * g) :=

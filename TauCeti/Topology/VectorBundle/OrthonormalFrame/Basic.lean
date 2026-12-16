@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.Star.Unitary
 public import TauCeti.Topology.FiberBundle.Proper
 public import TauCeti.Topology.VectorBundle.GramSchmidt
 import Mathlib.Analysis.RCLike.Lemmas
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Coordinates
 import TauCeti.Analysis.CStarAlgebra.Basic
 import TauCeti.Topology.Maps.IsEmpty
 import TauCeti.Topology.Maps.Proper.Basic
@@ -375,10 +376,8 @@ theorem continuousOn_frame_symm_apply [ContinuousFiberNorm F E] [FiniteDimension
   have h (i) : ContinuousOn (fun y ↦ inner 𝕜 ((f y).frame (b i)) (w y) • b i) s :=
     (((continuous_totalSpaceMk_frame (b i)).comp_continuousOn
       hf).inner_bundle_of_continuousFiberNorm hw).smul continuousOn_const
-  refine (continuousOn_finsetSum Finset.univ fun i _ ↦ h i).congr fun y _ ↦ ?_
-  rw [← b.sum_repr' ((f y).frame.symm (w y))]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [← LinearIsometryEquiv.inner_map_map (f y).frame, LinearIsometryEquiv.apply_symm_apply]
+  exact (continuousOn_finsetSum Finset.univ fun i _ ↦ h i).congr fun y _ ↦
+    (f y).frame.symm_apply_eq_sum_inner b (w y)
 
 /-- **The division of continuous families of frames is continuous.** For a bundle with continuous
 fibre norms and two families of frames `φ y`, `ψ y` of `E y`, both continuous on `U`, the unitary

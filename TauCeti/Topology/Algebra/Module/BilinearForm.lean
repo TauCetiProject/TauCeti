@@ -42,6 +42,8 @@ use.
 
 ## Main results
 
+* `Module.Basis.tendsto_bilinForm_apply`: convergence on pairs of basis vectors
+  gives convergence on any pair of vectors.
 * `LinearMap.BilinForm.toBilinForm_toContinuousBilinearMap`: making a finite-dimensional
   bilinear form continuous and then forgetting continuity returns the original form.
 * `ContinuousLinearMap.separatingLeft_toBilinForm_iff_injective`: the bilinear form of a
@@ -103,6 +105,10 @@ use.
   below on the diagonal by one positive multiple of the squared norm.
 * `IsCompact.eventually_forall_mul_norm_sq_le`: coercivity of such a family at a point persists,
   with any smaller constant, on a neighbourhood of the point, uniformly over a compact family.
+* `IsCompact.exists_pos_cthickening_subset_forall_mul_norm_sq_le`: over a proper metric space, a
+  family continuous on an open set and positive on nonzero diagonal vectors at the points of a
+  compact subset is bounded below by one positive multiple of the squared norm on a closed
+  thickening of that subset.
 * `TauCeti.exists_eventually_forall_pos_and_le_mul`: the same persistence for two families of
   functions on `ι → ℝ` that are homogeneous of degree two and jointly continuous in the parameter:
   if the first is positive away from `0` at `x₀`, then near `x₀` it stays positive and bounds the
@@ -133,6 +139,21 @@ open scoped Matrix
 
 namespace TauCeti
 
+open Filter in
+open scoped Topology in
+/-- If bilinear forms converge on every pair of vectors in a basis, they converge
+on every pair of vectors. -/
+theorem _root_.Module.Basis.tendsto_bilinForm_apply
+    {R V A ι : Type*} [CommSemiring R] [TopologicalSpace R] [ContinuousAdd R]
+    [SeparatelyContinuousMul R]
+    [AddCommMonoid V] [Module R V] (b : Module.Basis ι R V)
+    {l : Filter A} {F : A → LinearMap.BilinForm R V} {F₀ : LinearMap.BilinForm R V}
+    (h : ∀ i j, Tendsto (fun t ↦ F t (b i) (b j)) l (𝓝 (F₀ (b i) (b j)))) (u v : V) :
+    Tendsto (fun t ↦ F t u v) l (𝓝 (F₀ u v)) := by
+  simp_rw [← LinearMap.BilinForm.sum_repr_mul_repr_mul (B := _) b u v, Finsupp.sum, smul_eq_mul]
+  exact tendsto_finsetSum _ fun i _ ↦ tendsto_finsetSum _ fun j _ ↦
+    ((h i j).const_mul _).const_mul _
+
 /-- Making a bilinear form on a finite-dimensional topological vector space continuous and
 then forgetting continuity returns the original form. -/
 @[simp]
@@ -142,6 +163,15 @@ theorem _root_.LinearMap.BilinForm.toBilinForm_toContinuousBilinearMap
     [ContinuousSMul 𝕜 V] [FiniteDimensional 𝕜 V] [T2Space V]
     (B : LinearMap.BilinForm 𝕜 V) : B.toContinuousBilinearMap.toBilinForm = B :=
   rfl
+
+/-- Forgetting continuity from the continuous bilinear map recovers the original form. -/
+@[simp]
+theorem _root_.LinearMap.BilinForm.toLinearMap₁₂_toContinuousBilinearMap
+    {𝕜 V : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+    [AddCommGroup V] [Module 𝕜 V] [TopologicalSpace V] [IsTopologicalAddGroup V]
+    [ContinuousSMul 𝕜 V] [FiniteDimensional 𝕜 V] [T2Space V]
+    (B : LinearMap.BilinForm 𝕜 V) : B.toContinuousBilinearMap.toLinearMap₁₂ = B :=
+  (rfl)
 
 section
 
@@ -322,6 +352,37 @@ theorem _root_.ContinuousLinearMap.isInvertible_of_pos
     by_contra hv0
     exact (hpos v hv0).ne' (hv v)
 
+/-- A positive quadratic lower bound makes a continuous bilinear form invertible
+as a map into the dual of a finite-dimensional real normed space. -/
+theorem _root_.ContinuousLinearMap.isInvertible_of_mul_norm_sq_le
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    {B : E →L[ℝ] E →L[ℝ] ℝ} {a : ℝ} (ha : 0 < a)
+    (hB : ∀ v, a * ‖v‖ ^ 2 ≤ B v v) : B.IsInvertible :=
+  ContinuousLinearMap.isInvertible_of_pos fun v hv ↦
+    (mul_pos ha (sq_pos_of_ne_zero (norm_ne_zero_iff.mpr hv))).trans_le (hB v)
+
+/-- A positive quadratic lower bound controls the norm of the inverse map from the dual. -/
+theorem _root_.ContinuousLinearMap.norm_inverse_le_of_mul_norm_sq_le
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    {B : E →L[ℝ] E →L[ℝ] ℝ} {a : ℝ} (ha : 0 < a)
+    (hB : ∀ v, a * ‖v‖ ^ 2 ≤ B v v) : ‖B.inverse‖ ≤ a⁻¹ := by
+  have hInv := ContinuousLinearMap.isInvertible_of_mul_norm_sq_le ha hB
+  apply ContinuousLinearMap.opNorm_le_bound _ (inv_nonneg.mpr ha.le)
+  intro ξ
+  let r := ‖B.inverse ξ‖
+  have hr : 0 ≤ r := norm_nonneg _
+  have h := hB (B.inverse ξ)
+  rw [hInv.self_apply_inverse] at h
+  have hle : a * r ^ 2 ≤ ‖ξ‖ * r := h.trans ((le_abs_self _).trans (ξ.le_opNorm (B.inverse ξ)))
+  rw [inv_mul_eq_div]
+  apply (le_div_iff₀ ha).2
+  by_cases hz : ‖B.inverse ξ‖ = 0
+  · rw [hz, zero_mul]
+    exact norm_nonneg _
+  have hp : 0 < r := lt_of_le_of_ne hr (Ne.symm hz)
+  have hmul : (r * a) * r ≤ ‖ξ‖ * r := by nlinarith only [hle]
+  exact le_of_mul_le_mul_right hmul hp
+
 section Convex
 
 open Bornology Set
@@ -494,6 +555,26 @@ theorem _root_.IsCompact.exists_pos_forall_mul_norm_sq_le
   obtain ⟨c, hc, hle⟩ := (hK.prod (isCompact_sphere 0 1)).exists_forall_le' hcont
     fun p hp ↦ hpos p.1 hp.1 p.2 (ne_zero_of_mem_sphere one_ne_zero ⟨p.2, hp.2⟩)
   exact ⟨c, hc, fun x hx ↦ mul_norm_sq_le_of_forall_mem_sphere fun u hu ↦ hle (x, u) ⟨hx, hu⟩⟩
+
+/-- **Uniform coercivity on a thickening of a compact set.** On a finite-dimensional real normed
+space, let `b x` be a family of continuous bilinear forms, continuous on an open subset `U` of a
+proper metric space, such that `b x v v` is positive for every nonzero `v` at every point `x` of a
+compact set `K ⊆ U`. Then some closed thickening of `K` lies in `U`, and on it one positive constant
+`c` gives `c ‖v‖² ≤ b x v v`. -/
+theorem _root_.IsCompact.exists_pos_cthickening_subset_forall_mul_norm_sq_le
+    {X E : Type*} [PseudoMetricSpace X] [ProperSpace X] [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] {K U : Set X} (hK : IsCompact K) (hU : IsOpen U) (hKU : K ⊆ U)
+    {b : X → E →L[ℝ] E →L[ℝ] ℝ} (hb : ContinuousOn b U)
+    (hpos : ∀ x ∈ K, ∀ v, v ≠ 0 → 0 < b x v v) :
+    ∃ δ > 0, Metric.cthickening δ K ⊆ U ∧
+      ∃ c > 0, ∀ x ∈ Metric.cthickening δ K, ∀ v, c * ‖v‖ ^ 2 ≤ b x v v := by
+  -- Positivity holds on an open neighbourhood of `K`, which contains a closed thickening of `K`.
+  obtain ⟨δ, hδ, hsub⟩ := hK.exists_cthickening_subset_open
+    (hb.isOpen_inter_preimage hU isOpen_setOf_forall_bilinear_apply_self_pos)
+    fun x hx ↦ ⟨hKU hx, hpos x hx⟩
+  obtain ⟨c, hc, hle⟩ := (hK.cthickening (r := δ)).exists_pos_forall_mul_norm_sq_le
+    (hb.mono fun x hx ↦ (hsub hx).1) fun x hx ↦ (hsub hx).2
+  exact ⟨δ, hδ, fun x hx ↦ (hsub hx).1, c, hc, hle⟩
 
 /-- **Coercivity persists near a point, uniformly over a compact family.** On a finite-dimensional
 real normed space, let `b (x, y)` be continuous bilinear forms, continuous on `D × L` for a compact

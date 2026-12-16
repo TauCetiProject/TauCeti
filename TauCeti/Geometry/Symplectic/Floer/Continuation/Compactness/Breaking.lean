@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Continuation
 public import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Breaking
 import TauCeti.Algebra.Ring.Periodic
+import TauCeti.Geometry.Symplectic.Floer.Continuation.Manifold
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Reflection
 
 /-!
@@ -113,10 +114,8 @@ private theorem floer_and_integrableOn_and_setIntegral_le_continuationHomotopy_I
       (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H₁ w.2) u) (Ici 1 ×ˢ Ico 0 1) :=
     fun z hz ↦ ω.floerEnergyDensity_congr_perturbation u rfl (hK z hz.1)
   have hm : MeasurableSet (Ici (1 : ℝ) ×ˢ Ico (0 : ℝ) 1) := measurableSet_Ici.prod measurableSet_Ico
-  refine ⟨fun z hz ↦ ?_, hint'.congr_fun hρ hm, (setIntegral_congr_fun hm hρ).symm.trans_le hE'⟩
-  have h := hfl z
-  rwa [ω.perturbedMFDeriv_congr_perturbation (Kt' := fun w ↦ H₁ w.2) u rfl (hK z hz),
-    show J z = J (1, z.2) from hJ₁ z.1 z.2 hz] at h
+  exact ⟨fun z hz ↦ ω.isComplexLinearMap_continuationHomotopy_of_one_le hJ₁ hz (hfl z),
+    hint'.congr_fun hρ hm, (setIntegral_congr_fun hm hρ).symm.trans_le hE'⟩
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
 /-- **A reflected continuation cylinder is a Floer half-cylinder of `-H₀(-t)` on `s ≥ 0`.** Let `u`

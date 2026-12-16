@@ -23,10 +23,14 @@ These are pointwise forms of Mathlib's
 once. They are used for morphisms that are only controlled over some points of the target,
 such as alterations over the generic points of their target.
 
+Base change of a quasi-compact, locally quasi-finite morphism to a field is finite.
+
 ## Main results
 
 * `AlgebraicGeometry.Scheme.Hom.isFinite_fiberToSpecResidueField_of_comp`:
   finiteness of a composite fibre implies finiteness of the first morphism's fibre.
+* `AlgebraicGeometry.Scheme.Hom.isFinite_pullback_snd_of_field`:
+  base change of a quasi-compact, locally quasi-finite morphism to a field is finite.
 * `AlgebraicGeometry.Scheme.Hom.isArtinianScheme_fiber_of_isFinite_fiberToSpecResidueField`:
   a fibre that is finite over the residue field of its point is an Artinian scheme.
 * `AlgebraicGeometry.Scheme.Hom.isDiscrete_preimage_singleton_of_isFinite_fiberToSpecResidueField`
@@ -87,6 +91,12 @@ theorem isFinite_fiberToSpecResidueField_of_comp (f : X ⟶ Y) (g : Y ⟶ Z) (y 
   have : IsClosedImmersion i := MorphismProperty.of_isPullback hi.flip hs
   have : IsFinite (i ≫ p) := inferInstance
   simpa [i, p] using this
+
+/-- The base change of a quasi-compact, locally quasi-finite morphism to a field is finite. -/
+instance isFinite_pullback_snd_of_field (f : X ⟶ Y) [LocallyQuasiFinite f] [QuasiCompact f]
+    {K : Type u} [Field K] (g : Spec (.of K) ⟶ Y) : IsFinite (pullback.snd f g) := by
+  have : IsLocallyArtinian (Spec (.of K)) := Scheme.isLocallyArtinianScheme_Spec.mpr inferInstance
+  exact IsFinite.of_locallyQuasiFinite _
 
 /-- The scheme-theoretic fibre of `f` at `y` is an Artinian scheme when it is finite over
 `Spec κ(y)`. -/

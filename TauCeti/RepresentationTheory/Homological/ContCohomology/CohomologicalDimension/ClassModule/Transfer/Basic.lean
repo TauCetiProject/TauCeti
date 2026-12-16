@@ -89,13 +89,9 @@ variable [V.Normal]
 theorem abelianizationProPTransfer_apply_of_mem (v : V) :
     abelianizationProPTransfer p G V v =
       ∏ q : G ⧸ V, q • abelianizationProPMk p G V v := by
-  rw [abelianizationProPTransfer, MonoidHom.transfer_eq_prod_mul_out]
-  apply Finset.prod_congr rfl
-  intro q _
-  rw [← QuotientGroup.out_eq' q, abelianizationProPMk_conj]
-  congr 1
-  apply Subtype.ext
-  simp [MulAut.conjNormal_apply, (QuotientGroup.eq_one_iff (v : G)).mpr v.property]
+  rw [abelianizationProPTransfer, MonoidHom.transfer_apply_of_mem]
+  refine Finset.prod_congr rfl fun q _ ↦ ?_
+  rw [← abelianizationProPMk_conj, QuotientGroup.out_eq']
 
 /-- At a quotient representative, transfer is the sum of the factor set in its first variable.
 This is the additive form of the transfer formula used to evaluate the extension class. -/
@@ -112,35 +108,15 @@ theorem smul_abelianizationProPTransfer (q : G ⧸ V) (g : G) :
     q • abelianizationProPTransfer p G V g = abelianizationProPTransfer p G V g := by
   induction q using QuotientGroup.induction_on with
   | H a =>
-    let φ := abelianizationProPMk p G V
-    let ψ := (MulDistribMulAction.toMonoidHom (abelianizationProP p G V)
-      (a : G ⧸ V)).comp φ
-    have he : V.map (MulAut.conj a⁻¹).toMonoidHom = V :=
-      Subgroup.Normal.map_conj_eq V a⁻¹
-    have hφ : ∀ v : V,
-        ψ ⟨(MulAut.conj a⁻¹).toMonoidHom v, by
-          simpa only [he] using
-            Subgroup.mem_map_of_mem (MulAut.conj a⁻¹).toMonoidHom v.property⟩ = φ v := by
-      intro v
-      simp only [ψ, MonoidHom.comp_apply, MulDistribMulAction.toMonoidHom_apply,
-        φ, abelianizationProPMk_conj]
-      congr 1
-      apply Subtype.ext
-      simp [MulAut.conjNormal_apply, mul_assoc]
-    have h := MonoidHom.transfer_apply_of_mulEquiv φ (MulAut.conj a⁻¹) he ψ hφ g
-    rw [MonoidHom.transfer_comp] at h
-    -- Transfer has commutative target, so its value on the inner conjugate of `g` equals its
-    -- value on `g`. Naturality then says that conjugation fixes the transferred value.
-    simpa [φ, ψ, MonoidHom.comp_apply, MulAut.conj_apply, map_mul, map_inv,
-      mul_comm, mul_left_comm, mul_assoc, abelianizationProPTransfer] using h
+    exact MonoidHom.apply_transfer_eq_self_of_conj _ a
+      (MulDistribMulAction.toMonoidHom (abelianizationProP p G V) (a : G ⧸ V))
+      (fun v ↦ abelianizationProPMk_conj p G V a v) g
 
 /-- Transfer from the whole group is the canonical map to its pro-`p` abelianization. -/
 @[simp]
 theorem abelianizationProPTransfer_top (g : G) :
     abelianizationProPTransfer p G ⊤ g =
-      abelianizationProPMk p G ⊤ ⟨g, Subgroup.mem_top g⟩ := by
-  have : Subsingleton (G ⧸ (⊤ : Subgroup G)) := QuotientGroup.subsingleton_quotient_top
-  simpa only [Fintype.prod_subsingleton _ (1 : G ⧸ (⊤ : Subgroup G)), one_smul] using
-    abelianizationProPTransfer_apply_of_mem p G ⊤ ⟨g, Subgroup.mem_top g⟩
+      abelianizationProPMk p G ⊤ ⟨g, Subgroup.mem_top g⟩ :=
+  MonoidHom.transfer_top _ g
 
 end TauCeti

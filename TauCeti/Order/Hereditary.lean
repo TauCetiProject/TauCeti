@@ -49,6 +49,11 @@ theorem IsHereditary.mem_of_le {S α : Type*} [SetLike S α] [Zero α] [LE α] {
     (hs : IsHereditary s) {a b : α} (ha : 0 ≤ a) (hab : a ≤ b) (hb : b ∈ s) : a ∈ s :=
   hs ha hab hb
 
+/-- The full additive submonoid is hereditary. -/
+theorem _root_.AddSubmonoid.isHereditary_top {E : Type*} [AddZeroClass E] [LE E] :
+    IsHereditary (⊤ : AddSubmonoid E) :=
+  fun a _ _ _ _ ↦ AddSubmonoid.mem_top a
+
 theorem isHereditary_congr {S₁ S₂ α : Type*} [SetLike S₁ α] [SetLike S₂ α] [Zero α] [LE α]
     {s₁ : S₁} {s₂ : S₂} (h : (s₁ : Set α) = (s₂ : Set α)) :
     IsHereditary s₁ ↔ IsHereditary s₂ := by

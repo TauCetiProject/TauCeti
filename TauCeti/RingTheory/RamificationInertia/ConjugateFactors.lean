@@ -8,6 +8,8 @@ module
 public import Mathlib.NumberTheory.RamificationInertia.Galois
 public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Valuation
 
+import TauCeti.RingTheory.Ideal.Operations
+
 /-!
 # Selecting primes by a factor of an unramified uniformizer
 
@@ -105,6 +107,20 @@ theorem mem_and_notMem_sq_algebraMap_mul [IsDedekindDomain S] (P : Ideal S)
   · rw [← hw, ← w.intValuation_le_pow_iff_mem, hval, exp_le_exp]
     norm_num
 
+/-- Let `P` be an ideal of ramification index one over `(r)` (hence prime), with
+`algebraMap R S r ≠ 0`. If `x * y` is the image of `r * c` with `c` outside `(r)`, then `P`
+contains exactly one of `x` and `y`. -/
+theorem mem_iff_notMem_of_mul_eq_algebraMap [IsDedekindDomain S] (P : Ideal S)
+    {r c : R} [P.LiesOver (span {r})] {x y : S} (hr : algebraMap R S r ≠ 0)
+    (hc : c ∉ span {r}) (he : P.ramificationIdx R = 1) (hxy : x * y = algebraMap R S (r * c)) :
+    x ∈ P ↔ y ∉ P := by
+  have : P.IsPrime := by
+    by_contra h
+    simp [P.ramificationIdx_of_not_isPrime R h] at he
+  have h := P.mem_and_notMem_sq_algebraMap_mul hr hc he
+  rw [← hxy] at h
+  exact P.mem_iff_notMem_of_mul_mem_of_mul_notMem_sq h.1 h.2
+
 /-- If `a * σ a` belongs to every prime in the fiber but to none of their squares, then the
 fiber is two copies of the primes containing `a`. The second copy is sent to the primes
 containing `σ a` by `σ`. -/
@@ -118,10 +134,9 @@ noncomputable def primesOverEquivSumOfConjugateFactors (p : Ideal R)
     (Equiv.sumCompl (fun P : p.primesOver S ↦ a ∈ P.val))
   intro P
   have hmem : σ a ∈ (σ • P).val ↔ a ∈ P.val := smul_mem_pointwise_smul_iff
-  have hlocal := hmul (σ • P)
-  have hprime : (σ • P).val.IsPrime := inferInstance
-  exact ⟨fun hs ha ↦ hlocal.2 (by simpa [pow_two] using Ideal.mul_mem_mul ha (hmem.2 hs)),
-    fun ha ↦ hmem.1 ((hprime.mul_mem_iff_mem_or_mem.1 hlocal.1).resolve_left ha)⟩
+  have h := (σ • P).val.mem_iff_notMem_of_mul_mem_of_mul_notMem_sq (hmul (σ • P)).1
+    (hmul (σ • P)).2
+  exact ⟨fun ha hs ↦ h.1 hs (hmem.2 ha), fun ha ↦ hmem.1 (not_not.1 (mt h.2 ha))⟩
 
 /-- The first copy of a selected prime is the prime itself. -/
 @[simp]

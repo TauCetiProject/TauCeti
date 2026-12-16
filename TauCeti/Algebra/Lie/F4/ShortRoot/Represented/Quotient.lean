@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.F4.ShortRoot.Modular.Centralizer
 public import TauCeti.Algebra.Lie.F4.ShortRoot.Modular.Action
-public import TauCeti.Algebra.Module.Submodule.Quotient
+public import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 
 /-!
 # The quotient represented by the modular F₄ short-root action

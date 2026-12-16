@@ -76,6 +76,13 @@ theorem ideleClassNormSection_apply (w : InfinitePlace K) (t : ℝ≥0ˣ) :
     ideleClassNormSection K w t = (ideleNormSection K w t : IdeleClassGroup (𝓞 K) K) :=
   (rfl)
 
+/-- The section of the idele class norm at `w` is the class of the idele concentrated at `w`
+with coordinate `completionNormSection w t`. -/
+theorem ideleClassNormSection_eq_ofCompletion (w : InfinitePlace K) (t : ℝ≥0ˣ) :
+    ideleClassNormSection K w t =
+      IdeleClassGroup.ofCompletion (𝓞 K) K w (completionNormSection w t) := by
+  rw [ideleClassNormSection_apply, ideleNormSection_apply, ← IdeleClassGroup.ofCompletion_apply]
+
 /-- **The section is right inverse to the idele class norm.** -/
 @[simp]
 theorem ideleClassNorm_ideleClassNormSection (w : InfinitePlace K) (t : ℝ≥0ˣ) :
@@ -159,6 +166,15 @@ theorem normOneProdEquiv_snd (w : InfinitePlace K) (c : IdeleClassGroup (𝓞 K)
 theorem normOneProdEquiv_symm_apply (w : InfinitePlace K) (p : normOne K × ℝ≥0ˣ) :
     (normOneProdEquiv w).symm p = p.1 * ideleClassNormSection K w p.2 := by
   rw [normOneProdEquiv, ContinuousMulEquiv.kerProdOfRightInverse_symm_apply]
+
+/-- **Every idele class splits at `w`**: it is its norm-one component times the section at `w`
+of its norm. -/
+theorem coe_normOneProdEquiv_fst_mul_ideleClassNormSection (w : InfinitePlace K)
+    (c : IdeleClassGroup (𝓞 K) K) :
+    ((normOneProdEquiv w c).1 : IdeleClassGroup (𝓞 K) K) *
+      ideleClassNormSection K w (ideleClassNorm c) = c := by
+  rw [← normOneProdEquiv_snd w c, ← normOneProdEquiv_symm_apply,
+    ContinuousMulEquiv.symm_apply_apply]
 
 end NormQuotient
 

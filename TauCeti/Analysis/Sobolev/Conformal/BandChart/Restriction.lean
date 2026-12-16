@@ -59,7 +59,9 @@ chart and cut off by a slowly varying cutoff.
   cutoff: it gives `χ(s) v` plus `χ'(s)` times the transfer of the value of the read jet placed in
   the `s`-derivative slot
   (`TauCeti.ConformalBandChart.transferCoeff_one_restrictCoeff_apply`). For `χ = 1` this is the
-  jet itself (`TauCeti.ConformalBandChart.transferCoeff_one_restrictCoeff_one_apply`).
+  jet itself (`TauCeti.ConformalBandChart.transferCoeff_one_restrictCoeff_one_apply`). Hence,
+  where `r √ρ ≥ 1`, an operator on jets has at most twice the norm of its composite with the
+  transfer coefficient (`TauCeti.ConformalBandChart.norm_le_two_mul_norm_comp_transferCoeff_one`).
 
 ## Main definitions
 
@@ -326,6 +328,28 @@ theorem transferCoeff_one_restrictCoeff_one_apply {ρ : ℝ × ℝ → ℝ} {ζ 
     Φ.transferCoeff ρ (fun _ ↦ 1) ζ (Φ.restrictCoeff ρ (fun _ ↦ 1) ζ v) = v := by
   rw [Φ.transferCoeff_one_restrictCoeff_apply _ hk]
   simp
+
+/-- **Operators on jets through the transfer.** Where `r √ρ(w) ≥ 1` at `w = φ(ζ)`, with conformal
+scale `r`, an operator on jets has at most twice the norm of its composite with the jet coefficient
+of the transfer with the cutoff `1`, which has the reading along the chart as a right inverse
+(`TauCeti.ConformalBandChart.transferCoeff_one_restrictCoeff_one_apply`) and loses at most a
+factor `2` (`TauCeti.ConformalBandChart.norm_le_two_mul_norm_transferCoeff_one`). -/
+theorem norm_le_two_mul_norm_comp_transferCoeff_one {W : Type*} [NormedAddCommGroup W]
+    [NormedSpace ℝ W] {ρ : ℝ × ℝ → ℝ} {ζ : ℝ × ℝ} (hρ : 1 ≤ Φ.scale ζ * √(ρ (Φ.chart ζ)))
+    (A : V × V × V →L[ℝ] W) :
+    ‖A‖ ≤ 2 * ‖A.comp (Φ.transferCoeff ρ (fun _ ↦ 1) ζ)‖ := by
+  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
+  set v' := Φ.restrictCoeff ρ (fun _ ↦ 1) ζ v
+  have hv : Φ.transferCoeff ρ (fun _ ↦ 1) ζ v' = v :=
+    Φ.transferCoeff_one_restrictCoeff_one_apply (zero_lt_one.trans_le hρ).ne' v
+  calc ‖A v‖ = ‖A.comp (Φ.transferCoeff ρ (fun _ ↦ 1) ζ) v'‖ := by
+        rw [ContinuousLinearMap.comp_apply, hv]
+    _ ≤ ‖A.comp (Φ.transferCoeff ρ (fun _ ↦ 1) ζ)‖ * ‖v'‖ :=
+        (A.comp (Φ.transferCoeff ρ (fun _ ↦ 1) ζ)).le_opNorm v'
+    _ ≤ ‖A.comp (Φ.transferCoeff ρ (fun _ ↦ 1) ζ)‖ * (2 * ‖v‖) := by
+        gcongr
+        simpa [hv] using Φ.norm_le_two_mul_norm_transferCoeff_one hρ v'
+    _ = _ := by ring
 
 end Coeff
 

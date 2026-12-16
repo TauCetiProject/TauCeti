@@ -195,7 +195,8 @@ theorem memLp_exponentialMartingale (hB : IsPreBrownianReal B P) (θ : ℝ) (t :
     (hp : p ≠ ∞) : MemLp (exponentialMartingale θ B t) p P := by
   have hm := (hB.integrable_exponentialMartingale θ t).aestronglyMeasurable
   rcases eq_or_ne p 0 with rfl | hp0
-  · exact memLp_zero_iff_aestronglyMeasurable.2 hm
+  · have := (hB.hasLaw_eval 0).isProbabilityMeasure
+    exact memLp_zero_iff.2 ⟨hm, measure_lt_top _ _⟩
   refine (integrable_norm_rpow_iff hm hp0 hp).1 ?_
   simp_rw [Real.norm_eq_abs, abs_of_pos (exponentialMartingale_pos θ B t _),
     rpow_exponentialMartingale]
@@ -331,7 +332,7 @@ martingale relative to `ℱ`. -/
 theorem martingale_exponentialMartingale (hW : IsFilteredPreBrownianReal ℱ W P) (θ : ℝ) :
     Martingale (exponentialMartingale θ W) ℱ P := by
   have := hW.isGaussianProcess.isProbabilityMeasure
-  refine ⟨hW.adapted.stronglyAdapted_exponentialMartingale θ, fun s t hst ↦ ?_⟩
+  refine ⟨hW.adapted.stronglyAdapted_exponentialMartingale θ, fun {s t} hst ↦ ?_⟩
   -- The factor carrying `Z` from time `s` to time `t` is the exponential martingale, at time
   -- `t - s`, of the Brownian motion `u ↦ W (s + u) - W s` restarted at time `s`.
   let Y := exponentialMartingale θ (fun u ω ↦ W (s + u) ω - W s ω) (t - s)

@@ -12,6 +12,7 @@ import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 public import Mathlib.Analysis.Normed.Module.Span
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import TauCeti.Analysis.Normed.Operator.LinearIsometry
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Coordinates
 
 /-!
 # Linear isometries, orthogonal complements, and product decompositions
@@ -532,8 +533,7 @@ theorem ContDiff.linearIsometryEquiv_symm_apply {𝕜 F G : Type*} [RCLike 𝕜]
   have hexp : (fun p : G × F => (R p.1).symm p.2) =
       fun p => ∑ i, ⟪R p.1 (b i), p.2⟫_𝕜 • b i := by
     funext p
-    conv_lhs => rw [← b.sum_repr' ((R p.1).symm p.2)]
-    simp only [LinearIsometryEquiv.inner_map_eq_flip]
+    exact (R p.1).symm_apply_eq_sum_inner b p.2
   rw [hexp]
   exact ContDiff.sum fun i _ =>
     ((hR.comp (contDiff_fst.prodMk contDiff_const)).inner 𝕜 contDiff_snd).smul contDiff_const

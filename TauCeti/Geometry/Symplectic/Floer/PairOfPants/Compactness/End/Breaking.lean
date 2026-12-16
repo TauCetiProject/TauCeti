@@ -357,7 +357,7 @@ structures `J_q(t)` in the positive end chart `φ'_q`, tamed by `ω`, with energ
 and beyond the height `max T₀ 2 + 1` it solves the Floer equation of `H'_q(t) dt` and `J_q(t)`,
 with integrable energy density over the half-strip beyond that height and integral at most `E₀`.
 These are the hypotheses of the breaking of Floer half-cylinders. -/
-private theorem halfCylinder_comp_positiveEndChart (hω : ω.IsNondegenerate)
+theorem contMDiffOn_and_floer_and_setIntegral_le_comp_positiveEndChart (hω : ω.IsNondegenerate)
     {K : ℂ → M → ℂ →L[ℝ] ℝ} {T₀ : ℝ}
     (hKH : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
       K w x = H q (q.endCoord w).im x • q.endAngularForm w)
@@ -470,8 +470,8 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_translates_positi
     hJqt hJqp he he_inj
   refine ⟨δ, hδ, fun T₀ K u J R E₀ hKH hJe hR hu hfl hE0 hE ↦ ?_⟩
   -- The readings are half-cylinders of these data beyond `max T₀ 2 + 1`, smooth for `s > 0`.
-  have hk (k : ℕ) := halfCylinder_comp_positiveEndChart hω (hKH k) hH (hHs.of_le (by norm_num))
-    hJqt (hJe k) (hu k) (hfl k) hE0 (hE k)
+  have hk (k : ℕ) := contMDiffOn_and_floer_and_setIntegral_le_comp_positiveEndChart hω (hKH k) hH
+    (hHs.of_le (by norm_num)) hJqt (hJe k) (hu k) (hfl k) hE0 (hE k)
   exact h1 hR (by positivity) (fun k ↦ (hk k).1) (fun k ↦ (hk k).2.1) (fun k ↦ (hk k).2.2.1)
     (fun k ↦ (hk k).2.2.2.1) (fun k ↦ (hk k).2.2.2.2)
 
@@ -549,8 +549,8 @@ theorem exists_pos_forall_exists_mem_periodicSolutions_off_translates_positiveEn
     hJqt hJqp he he_inj hde hnd
   refine ⟨δ, hδ, fun T₀ K u J R E₀ hKH hJe hR hu hfl hE0 hE ↦ ?_⟩
   -- The readings are half-cylinders of these data beyond `max T₀ 2 + 1`, smooth for `s > 0`.
-  have hk (k : ℕ) := halfCylinder_comp_positiveEndChart hω (hKH k) hH (hHs.of_le (by norm_num))
-    hJqt (hJe k) (hu k) (hfl k) hE0 (hE k)
+  have hk (k : ℕ) := contMDiffOn_and_floer_and_setIntegral_le_comp_positiveEndChart hω (hKH k) hH
+    (hHs.of_le (by norm_num)) hJqt (hJe k) (hu k) (hfl k) hE0 (hE k)
   exact h1 hR (by positivity) (fun k ↦ (hk k).1) (fun k ↦ (hk k).2.1) (fun k ↦ (hk k).2.2.1)
     (fun k ↦ (hk k).2.2.2.1) (fun k ↦ (hk k).2.2.2.2)
 

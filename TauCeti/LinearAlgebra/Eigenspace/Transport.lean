@@ -15,20 +15,26 @@ then every generalized eigenspace of `f` is the preimage under `e` of the corres
 eigenspace of `g`. Mathlib's `Module.End.map_genEigenspace_le` gives only the inclusion of the
 image; this file records this preimage description, the resulting description of the image as the
 generalized eigenvectors of `g` in the range of `e`, and the eigenspace form for an intertwining
-linear equivalence.
+linear equivalence, under which `f` and `g` have the same eigenvalues.
 
 Over a domain, a surjective intertwining map into a torsion-free module carries each maximal
 generalized eigenspace of `f` onto the corresponding one of `g`, provided `U` is the sum of the
 maximal generalized eigenspaces of `f` (for instance, when `U` is finite-dimensional over an
 algebraically closed field). In particular, taking maximal generalized eigenspaces commutes with
-passing to quotients.
+passing to quotients. The analogous result for eigenspaces holds for any injectively indexed
+family of eigenvalues whose eigenspaces span the source.
 
 ## Main results
+
+* `TauCeti.map_eigenspace_eq_of_intertwine`: a surjective intertwining map carries a spanning,
+  injectively indexed family of eigenspaces onto the corresponding eigenspaces of the target.
 
 * `TauCeti.genEigenspace_eq_comap_of_intertwine`: each generalized eigenspace of `f` is the
   preimage under an injective intertwining map of the corresponding one of `g`.
 * `TauCeti.eigenspace_eq_comap_of_intertwine`: an intertwining linear equivalence identifies the
   eigenspaces of the two endomorphisms.
+* `TauCeti.hasEigenvalue_iff_of_intertwine`: endomorphisms intertwined by a linear equivalence
+  have the same eigenvalues.
 * `TauCeti.map_genEigenspace_eq_of_intertwine`: an injective intertwining map carries the
   generalized eigenspaces of `f` onto the generalized eigenvectors of `g` in its range.
 * `TauCeti.map_maxGenEigenspace_eq_of_intertwine`: a surjective intertwining map carries the
@@ -64,6 +70,14 @@ theorem eigenspace_eq_comap_of_intertwine {e : U ≃ₗ[R] W} {f : Module.End R 
   -- `Module.End.eigenspace f μ` is the reducible abbreviation of `f.genEigenspace μ 1`.
   genEigenspace_eq_comap_of_intertwine e.injective h μ 1
 
+/-- Endomorphisms intertwined by a linear equivalence have the same eigenvalues. -/
+theorem hasEigenvalue_iff_of_intertwine {e : U ≃ₗ[R] W} {f : Module.End R U}
+    {g : Module.End R W} (h : ∀ x, e (f x) = g (e x)) (μ : R) :
+    f.HasEigenvalue μ ↔ g.HasEigenvalue μ := by
+  rw [Module.End.hasEigenvalue_iff, Module.End.hasEigenvalue_iff,
+    eigenspace_eq_comap_of_intertwine h μ, Submodule.comap_equiv_eq_map_symm, ne_eq, ne_eq,
+    Submodule.map_eq_bot_iff]
+
 /-- An injective linear map intertwining `f` and `g` carries each generalized eigenspace of `f`
 onto the generalized eigenvectors of `g` for the same eigenvalue and exponent that lie in its
 range. -/
@@ -71,6 +85,19 @@ theorem map_genEigenspace_eq_of_intertwine {e : U →ₗ[R] W} (he : Function.In
     {f : Module.End R U} {g : Module.End R W} (h : ∀ x, e (f x) = g (e x)) (μ : R) (k : ℕ∞) :
     (f.genEigenspace μ k).map e = LinearMap.range e ⊓ g.genEigenspace μ k := by
   rw [genEigenspace_eq_comap_of_intertwine he h, Submodule.map_comap_eq]
+
+/-- A surjective intertwining map carries each eigenspace in an injectively indexed family
+onto the corresponding eigenspace of the target, provided the family spans the source. -/
+theorem map_eigenspace_eq_of_intertwine [IsDomain R] [Module.IsTorsionFree R W]
+    {e : U →ₗ[R] W} (he : Function.Surjective e) {f : Module.End R U} {g : Module.End R W}
+    (h : ∀ x, e (f x) = g (e x)) {ι : Type*} {c : ι → R} (hc : Function.Injective c)
+    (hf : ⨆ j, f.eigenspace (c j) = ⊤) (j : ι) :
+    (f.eigenspace (c j)).map e = g.eigenspace (c j) := by
+  have hle : (fun k ↦ (f.eigenspace (c k)).map e) ≤ fun k ↦ g.eigenspace (c k) := fun k ↦
+    Module.End.map_genEigenspace_le e (LinearMap.ext fun x ↦ (h x).symm) (c k) 1
+  have htop : ⨆ k, (f.eigenspace (c k)).map e = ⊤ := by
+    rw [← Submodule.map_iSup, hf, Submodule.map_top, LinearMap.range_eq_top.mpr he]
+  exact congrFun (((g.eigenspaces_iSupIndep.comp hc).le_iff_eq_of_iSup_eq_top htop).mp hle) j
 
 /-- A surjective linear map intertwining `f` and `g` carries each maximal generalized eigenspace
 of `f` onto the maximal generalized eigenspace of `g` for the same eigenvalue, provided the

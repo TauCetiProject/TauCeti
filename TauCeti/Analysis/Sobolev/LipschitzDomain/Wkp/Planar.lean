@@ -8,23 +8,27 @@ module
 public import TauCeti.Analysis.Complex.Euclidean.Plane
 public import TauCeti.Analysis.Complex.ReImTopology
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Ball.Basic
-public import TauCeti.Analysis.Sobolev.LipschitzDomain.HalfDisc.Basic
+public import TauCeti.Analysis.Sobolev.LipschitzDomain.HalfDisc.Complex
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Wkp.ContDiff
 public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
+import TauCeti.Analysis.Sobolev.LipschitzDomain.Wkp.RellichKondrachov
 
 /-!
 # Rellich–Kondrachov and Morrey on planar discs and half-discs
 
-The Lipschitz-domain theorems for `W^{k,p}`, transported to isometric copies of the model space in
-`TauCeti.Analysis.Sobolev.LipschitzDomain.Wkp.LinearIsometry`, specialise to the two planar domains
-of the analysis of pseudoholomorphic curves:
+The Lipschitz-domain theorems for `W^{k,p}`, on Lipschitz domains of a Euclidean space
+(`TauCeti.Analysis.Sobolev.LipschitzDomain.Wkp.RellichKondrachov` and
+`TauCeti.Analysis.Sobolev.LipschitzDomain.Wkp.Morrey`), specialise to the two planar domains of the
+analysis of pseudoholomorphic curves:
 
 * a disc `Metric.ball c r ⊆ ℂ`, whose image under `Complex.equivRealProdL2` is the ball
   `ball (equivRealProdL2 c) r` of the model space `WithLp 2 (ℝ × ℝ)`
-  (`TauCeti.isLipschitzDomainWith_ball`);
+  (`TauCeti.isLipschitzDomainWith_ball`, and `TauCeti.isLipschitzDomain_complexBall` for the disc
+  itself);
 * the half-disc `{z | |z| < r, 0 < Im z}`, the preimage of the model half-disc
   `TauCeti.halfDisc r` under `Complex.equivRealProdL2Swap`, which puts the normal coordinate
-  `Im z` first (`TauCeti.exists_isLipschitzDomainWith_halfDisc`).
+  `Im z` first (`TauCeti.exists_isLipschitzDomainWith_halfDisc`, and
+  `TauCeti.isLipschitzDomain_complexHalfDisc` for the half-disc itself).
 
 On both, forgetting the highest weak derivative is a compact operator `W^{k+1,p} → W^{k,p}` for
 every `k` and every `1 ≤ p ≤ ∞`, and for `2 < k p` every member of `W^{k,p}` has a representative
@@ -75,25 +79,6 @@ open scoped ENNReal NNReal
 
 namespace Wkp
 
-/-- The image of a disc of `ℂ` under `Complex.equivRealProdL2` is a Lipschitz domain. For a
-nonpositive radius the disc is empty. -/
-private theorem isLipschitzDomainWith_image_complexBall (c : ℂ) (r : ℝ) :
-    (Complex.equivRealProdL2 '' ball c r).IsLipschitzDomainWith 1 := by
-  rw [Complex.equivRealProdL2.image_ball]
-  rcases lt_or_ge 0 r with hr | hr
-  · exact isLipschitzDomainWith_ball _ hr one_pos
-  · rw [ball_eq_empty.2 hr]
-    exact (isLipschitzDomainWith_iff _ _).2 ⟨isOpen_empty, by simp⟩
-
-/-- The image of the half-disc `{z | |z| < r, 0 < Im z}` under `Complex.equivRealProdL2Swap` is
-the model half-disc, a Lipschitz domain. -/
-private theorem exists_isLipschitzDomainWith_image_complexHalfDisc (r : ℝ) :
-    ∃ L : ℝ≥0, (Complex.equivRealProdL2Swap ''
-      (Complex.equivRealProdL2Swap ⁻¹' (halfDisc r : Set (WithLp 2 (ℝ × ℝ))))).IsLipschitzDomainWith
-        L := by
-  rw [image_preimage_eq _ Complex.equivRealProdL2Swap.surjective]
-  exact exists_isLipschitzDomainWith_halfDisc r
-
 /-- The half-disc `{z | |z| < r, 0 < Im z}` is bounded. -/
 private theorem isBounded_complexHalfDisc (r : ℝ) :
     IsBounded (Complex.equivRealProdL2Swap ⁻¹' (halfDisc r : Set (WithLp 2 (ℝ × ℝ)))) := by
@@ -118,9 +103,10 @@ weak derivative is a compact operator `W^{k+1,p} → W^{k,p}` for every `k` and 
 `1 ≤ p ≤ ∞`. -/
 theorem isCompactOperator_lowerOrderL_complexBall (c : ℂ) (r : ℝ) (k : ℕ) :
     IsCompactOperator (lowerOrderL (mu := volume) (p := p)
-      (Omega := ⟨ball c r, isOpen_ball⟩) k) :=
-  isCompactOperator_lowerOrderL_of_isLipschitzDomainWith_image Complex.equivRealProdL2
-    (isLipschitzDomainWith_image_complexBall c r) isBounded_ball k
+      (Omega := ⟨ball c r, isOpen_ball⟩) k) := by
+  exact isCompactOperator_lowerOrderL_of_isLipschitzDomain (U := ⟨ball c r, isOpen_ball⟩)
+    ((isLipschitzDomain_image_linearIsometryEquiv_iff _).1
+      (isLipschitzDomainWith_image_complexBall c r).isLipschitzDomain) isBounded_ball k
 
 /-- **Rellich–Kondrachov on the planar half-disc.** On the half-disc
 `{z | |z| < r, 0 < Im z} = Complex.equivRealProdL2Swap ⁻¹' halfDisc r` in `ℂ`, forgetting the
@@ -130,9 +116,12 @@ theorem isCompactOperator_lowerOrderL_complexHalfDisc (r : ℝ) (k : ℕ) :
     IsCompactOperator (lowerOrderL (mu := volume) (p := p)
       (Omega := ⟨Complex.equivRealProdL2Swap ⁻¹' halfDisc r,
         (halfDisc r).isOpen.preimage Complex.equivRealProdL2Swap.continuous⟩) k) := by
-  obtain ⟨L, hL⟩ := exists_isLipschitzDomainWith_image_complexHalfDisc r
-  exact isCompactOperator_lowerOrderL_of_isLipschitzDomainWith_image (L := L)
-    Complex.equivRealProdL2Swap hL (isBounded_complexHalfDisc r) k
+  refine isCompactOperator_lowerOrderL_of_isLipschitzDomain (U := ⟨_, (halfDisc r).isOpen.preimage
+    Complex.equivRealProdL2Swap.continuous⟩)
+    ((isLipschitzDomain_image_linearIsometryEquiv_iff (E := ℝ) Complex.equivRealProdL2Swap).1 ?_)
+    (isBounded_complexHalfDisc r) k
+  rw [Opens.coe_mk, image_preimage_eq _ Complex.equivRealProdL2Swap.surjective]
+  exact isLipschitzDomain_halfDisc r
 
 /-- **Rellich–Kondrachov on a half-disc centred on the real axis.** On the upper half
 `ball x r ∩ {0 < im}` of a disc of `ℂ` centred at a real point `x`, forgetting the highest weak
@@ -140,12 +129,11 @@ derivative is a compact operator `W^{k+1,p} → W^{k,p}` for every `k` and every
 theorem isCompactOperator_lowerOrderL_upperHalf_complexBall (x r : ℝ) (k : ℕ) :
     IsCompactOperator (lowerOrderL (mu := volume) (p := p)
       (Omega := (⟨ball (x : ℂ) r, isOpen_ball⟩ : Opens ℂ).upperHalf) k) := by
-  obtain ⟨L, hL⟩ := exists_isLipschitzDomainWith_halfDisc r
-  refine isCompactOperator_lowerOrderL_of_isLipschitzDomainWith_image (L := L)
-    Complex.equivRealProdL2Swap ?_
+  have h := (isLipschitzDomain_halfDisc r).image
+    (AffineIsometryEquiv.constVAdd ℝ (WithLp 2 (ℝ × ℝ)) (Complex.equivRealProdL2Swap x))
+  rw [← image_upperHalf_complexBall, isLipschitzDomain_image_linearIsometryEquiv_iff] at h
+  exact isCompactOperator_lowerOrderL_of_isLipschitzDomain h
     (isBounded_ball.subset fun _ hz => (Opens.mem_upperHalf.1 hz).1) k
-  rw [image_upperHalf_complexBall]
-  exact hL.image_affineIsometryEquiv _
 
 /-- **Morrey's embedding on a disc.** On a disc `Metric.ball c r` of `ℂ`, if
 `1/p - k/2 ≤ 1/q ≤ 1/p` with `2 < q < ∞`, every `u ∈ W^{k+1,p}` agrees almost everywhere with a
@@ -157,11 +145,10 @@ theorem exists_morreyEmbeddingL_complexBall (c : ℂ) (r : ℝ) (k : ℕ) {q : �
         HolderSpace (1 - 2 / q) (closure (ball c r)) ℝ,
       ∀ u, ∀ᵐ z ∂volume, ∀ hz : z ∈ ball c r,
         T u ⟨z, subset_closure hz⟩ = value (k + 1) u z := by
-  have h := exists_morreyEmbeddingL_of_isLipschitzDomainWith_image (p := p) (q := q)
-    Complex.equivRealProdL2 (Ω := ⟨ball c r, isOpen_ball⟩)
-    (isLipschitzDomainWith_image_complexBall c r) isBounded_ball k
-    (by simpa [Complex.finrank_real_complex] using hq)
-    (by simpa [Complex.finrank_real_complex] using hq₁) hq₂
+  have h := exists_morreyEmbeddingL_of_isLipschitzDomain (mu := volume) (p := p) (q := q)
+    (Ω := ⟨ball c r, isOpen_ball⟩) k (by simpa [Complex.finrank_real_complex] using hq)
+    (by simpa [Complex.finrank_real_complex] using hq₁) hq₂ (isLipschitzDomain_complexBall c r)
+    isBounded_ball
   rw [Complex.finrank_real_complex, Nat.cast_ofNat] at h
   exact h
 
@@ -177,12 +164,11 @@ theorem exists_morreyEmbeddingL_complexHalfDisc (r : ℝ) (k : ℕ) {q : ℝ≥0
         HolderSpace (1 - 2 / q) (closure (Complex.equivRealProdL2Swap ⁻¹' halfDisc r)) ℝ,
       ∀ u, ∀ᵐ z ∂volume, ∀ hz : z ∈ Complex.equivRealProdL2Swap ⁻¹' halfDisc r,
         T u ⟨z, subset_closure hz⟩ = value (k + 1) u z := by
-  obtain ⟨L, hL⟩ := exists_isLipschitzDomainWith_image_complexHalfDisc r
-  have h := exists_morreyEmbeddingL_of_isLipschitzDomainWith_image (p := p) (q := q)
-    Complex.equivRealProdL2Swap (Ω := ⟨_, (halfDisc r).isOpen.preimage
-      Complex.equivRealProdL2Swap.continuous⟩) hL (isBounded_complexHalfDisc r) k
+  have h := exists_morreyEmbeddingL_of_isLipschitzDomain (mu := volume) (p := p) (q := q)
+    (Ω := ⟨_, (halfDisc r).isOpen.preimage Complex.equivRealProdL2Swap.continuous⟩) k
     (by simpa [Complex.finrank_real_complex] using hq)
-    (by simpa [Complex.finrank_real_complex] using hq₁) hq₂
+    (by simpa [Complex.finrank_real_complex] using hq₁) hq₂ (isLipschitzDomain_complexHalfDisc r)
+    (isBounded_complexHalfDisc r)
   rw [Complex.finrank_real_complex, Nat.cast_ofNat] at h
   exact h
 
@@ -195,10 +181,9 @@ theorem exists_holderEmbeddingL_complexBall {p : ℝ≥0} [Fact (1 ≤ (p : ℝ�
     ∃ T : Wkp volume (⟨ball c r, isOpen_ball⟩ : Opens ℂ) p k →L[ℝ]
         HolderSpace (1 - 2 / (k * p)) (closure (ball c r)) ℝ,
       ∀ u, ∀ᵐ z ∂volume, ∀ hz : z ∈ ball c r, T u ⟨z, subset_closure hz⟩ = value k u z := by
-  have h := exists_holderEmbeddingL_of_isLipschitzDomainWith_image (p := p)
-    Complex.equivRealProdL2 (Ω := ⟨ball c r, isOpen_ball⟩)
-    (isLipschitzDomainWith_image_complexBall c r) isBounded_ball (k := k)
-    (by simpa [Complex.finrank_real_complex] using hkp)
+  have h := exists_holderEmbeddingL_of_isLipschitzDomain (mu := volume) (p := p)
+    (Ω := ⟨ball c r, isOpen_ball⟩) (k := k) (by simpa [Complex.finrank_real_complex] using hkp)
+    (isLipschitzDomain_complexBall c r) isBounded_ball
   rw [Complex.finrank_real_complex, Nat.cast_ofNat] at h
   exact h
 
@@ -214,11 +199,10 @@ theorem exists_holderEmbeddingL_complexHalfDisc {p : ℝ≥0} [Fact (1 ≤ (p : 
         HolderSpace (1 - 2 / (k * p)) (closure (Complex.equivRealProdL2Swap ⁻¹' halfDisc r)) ℝ,
       ∀ u, ∀ᵐ z ∂volume, ∀ hz : z ∈ Complex.equivRealProdL2Swap ⁻¹' halfDisc r,
         T u ⟨z, subset_closure hz⟩ = value k u z := by
-  obtain ⟨L, hL⟩ := exists_isLipschitzDomainWith_image_complexHalfDisc r
-  have h := exists_holderEmbeddingL_of_isLipschitzDomainWith_image (p := p)
-    Complex.equivRealProdL2Swap (Ω := ⟨_, (halfDisc r).isOpen.preimage
-      Complex.equivRealProdL2Swap.continuous⟩) hL (isBounded_complexHalfDisc r) (k := k)
-    (by simpa [Complex.finrank_real_complex] using hkp)
+  have h := exists_holderEmbeddingL_of_isLipschitzDomain (mu := volume) (p := p)
+    (Ω := ⟨_, (halfDisc r).isOpen.preimage Complex.equivRealProdL2Swap.continuous⟩) (k := k)
+    (by simpa [Complex.finrank_real_complex] using hkp) (isLipschitzDomain_complexHalfDisc r)
+    (isBounded_complexHalfDisc r)
   rw [Complex.finrank_real_complex, Nat.cast_ofNat] at h
   exact h
 
@@ -234,9 +218,8 @@ theorem exists_contDiffOn_holderOnWith_iteratedFDeriv_complexBall {p : ℝ≥0}
       (value (j + 1) u : ℂ → ℝ) =ᵐ[volume.restrict (ball c r)] g ∧ ∀ i ≤ j,
         (∀ z ∈ ball c r, ‖iteratedFDeriv ℝ i g z‖ ≤ K * ‖u‖) ∧
           HolderOnWith (K * ‖u‖₊) (1 - 2 / p) (iteratedFDeriv ℝ i g) (ball c r) := by
-  have h := exists_contDiffOn_holderOnWith_iteratedFDeriv_of_isLipschitzDomainWith_image
-    (p := p) Complex.equivRealProdL2 (Ω := ⟨ball c r, isOpen_ball⟩)
-    (isLipschitzDomainWith_image_complexBall c r) isBounded_ball
+  have h := exists_contDiffOn_holderOnWith_iteratedFDeriv_of_isLipschitzDomain (p := p)
+    (Ω := ⟨ball c r, isOpen_ball⟩) (isLipschitzDomain_complexBall c r) isBounded_ball
     (by simpa [Complex.finrank_real_complex] using hp) j
   rw [Complex.finrank_real_complex, Nat.cast_ofNat] at h
   exact h
@@ -254,10 +237,12 @@ theorem exists_contDiffOn_holderOnWith_iteratedFDeriv_complexBall_upperHalf {p :
         ∀ i ≤ j, (∀ z ∈ ball (x : ℂ) r ∩ {z | 0 < z.im}, ‖iteratedFDeriv ℝ i g z‖ ≤ K * ‖u‖) ∧
           HolderOnWith (K * ‖u‖₊) (1 - 2 / p) (iteratedFDeriv ℝ i g)
             (ball (x : ℂ) r ∩ {z | 0 < z.im}) := by
-  obtain ⟨L, hL⟩ := exists_isLipschitzDomainWith_halfDisc r
-  have h := exists_contDiffOn_holderOnWith_iteratedFDeriv_of_isLipschitzDomainWith_image
-    (p := p) Complex.equivRealProdL2Swap (Ω := Opens.upperHalf ⟨ball (x : ℂ) r, isOpen_ball⟩)
-    (by rw [image_upperHalf_complexBall]; exact hL.image_affineIsometryEquiv _)
+  have h := exists_contDiffOn_holderOnWith_iteratedFDeriv_of_isLipschitzDomain (p := p)
+    (Ω := Opens.upperHalf ⟨ball (x : ℂ) r, isOpen_ball⟩)
+    ((isLipschitzDomain_image_iff Complex.equivRealProdL2Swap.toAffineIsometryEquiv).1
+      (by
+        rw [LinearIsometryEquiv.coe_toAffineIsometryEquiv, image_upperHalf_complexBall]
+        exact (isLipschitzDomain_image_iff _).2 (isLipschitzDomain_halfDisc r)))
     (isBounded_ball.subset fun _ hz => (Opens.mem_upperHalf.1 hz).1)
     (by simpa [Complex.finrank_real_complex] using hp) j
   rw [Complex.finrank_real_complex, Nat.cast_ofNat] at h

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.FiniteCompression
+import TauCeti.Data.Set.PowersetCard
 
 /-!
 # Block-triangular principal-minor series
@@ -82,12 +83,9 @@ theorem charPowerSeries_fromBlocks_zero₁₂
     rcases i with i | i <;> rcases j with j | j <;> rfl
   have hsum (n : ℕ) : Summable fun s : {s : Finset (κ ⊕ ι) // s.card = n} ↦
       (fromBlocks D C 0 A).principalMinor s := by
-    let E : {s : Finset (κ ⊕ ι) // s.card = n} ≃
-        {s : Finset (ι ⊕ κ) // s.card = n} :=
-      e.finsetCongr.subtypeEquiv fun s ↦ by simp
-    have h := E.summable_iff.mpr (hM n)
+    have h := (e.finsetCardCongr n).summable_iff.mpr (hM n)
     refine h.congr fun s ↦ ?_
-    simp only [Function.comp_apply, E, Equiv.subtypeEquiv_apply, Equiv.finsetCongr_apply]
+    simp only [Function.comp_apply, Equiv.val_finsetCardCongr_apply]
     rw [← principalMinor_submatrix _ e.toEmbedding, Equiv.coe_toEmbedding, hmatrix]
   rw [← charPowerSeries_submatrix_equiv (fromBlocks A 0 C D) e, hmatrix,
     charPowerSeries_fromBlocks_zero₂₁ D C A hD hA hsum, mul_comm]

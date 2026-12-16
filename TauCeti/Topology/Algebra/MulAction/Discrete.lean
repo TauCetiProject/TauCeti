@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Pointwise.Stabilizer
 public import Mathlib.Topology.Algebra.MulAction
 
 /-!
@@ -23,6 +24,8 @@ field containing it, such as a fraction field.
 
 * `TauCeti.continuousSMul_of_discreteTopology`: scalar actions between discrete spaces are
   continuous.
+* `MulAction.isClosed_stabilizer_set`: stabilizers of clopen sets under a continuous action are
+  closed; on a discrete space, all set stabilizers are.
 * `Function.Injective.continuousSMul_of_discreteTopology`: a continuous action on a discrete
   space is continuous on a discrete space mapping injectively and equivariantly into it, and
   `Function.Injective.elim_continuousSMul_discreteTopology` applies results about such discrete
@@ -73,3 +76,27 @@ theorem Function.Injective.elim_continuousSMul_discreteTopology (hf : Function.I
   exact h
 
 end Injective
+
+section Stabilizer
+
+open scoped Pointwise
+
+/-- **Stabilizers of clopen sets are closed.** If `G` acts continuously on a space `X`, the
+stabilizer of any clopen set `s ⊆ X` is closed in `G`; for `X` discrete, every set is clopen
+(`isClopen_discrete`). -/
+theorem MulAction.isClosed_stabilizer_set {G X : Type*} [Group G] [MulAction G X]
+    [TopologicalSpace G] [TopologicalSpace X] [ContinuousSMul G X] {s : Set X}
+    (hs : IsClopen s) : IsClosed (MulAction.stabilizer G s : Set G) := by
+  -- The stabilizer is the intersection over `x` of the preimages of `{y | y ∈ s ↔ x ∈ s}` under
+  -- the orbit maps; that set is `s` or its complement, so closed.
+  have : (MulAction.stabilizer G s : Set G) = ⋂ x : X, (· • x) ⁻¹' {y | y ∈ s ↔ x ∈ s} :=
+    Set.ext fun g ↦ by simpa using MulAction.mem_stabilizer_set (a := g) (s := s)
+  rw [this]
+  refine isClosed_iInter fun x ↦ IsClosed.preimage (by fun_prop) ?_
+  by_cases hx : x ∈ s
+  · rw [show {y | y ∈ s ↔ x ∈ s} = s from Set.ext fun y ↦ by simp [hx]]
+    exact hs.isClosed
+  · rw [show {y | y ∈ s ↔ x ∈ s} = sᶜ from Set.ext fun y ↦ by simp [hx]]
+    exact hs.isOpen.isClosed_compl
+
+end Stabilizer

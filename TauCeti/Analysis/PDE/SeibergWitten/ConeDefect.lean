@@ -60,12 +60,34 @@ and Taubes's coarse estimates are hypotheses; the constant depends only on their
 volume, the bound on the forcing term and the bound on `χ'`, so it is uniform in `r` and in the
 solution.
 
+**The anti-`J`-invariant and negative Hermitian parts.** The same bound holds for every function
+dominated almost everywhere by the distance to the cone
+(`TauCeti.SeibergWitten.integral_le_of_ae_le_infDist_positiveCone`). Conversely to the pointwise
+splitting, the distance controls the anti-`J`-invariant part `-D_J² Θ / 4`,
+`‖D_J² Θ‖ / 4 ≤ dist(Θ, positiveCone)`, and the negative part of the Hermitian density,
+`Θ(v, J v) ≥ -dist(Θ, positiveCone) ‖v‖²`
+(`TauCeti.AlmostComplexStructure.norm_lieMap_lieMap_le_four_mul_infDist`,
+`TauCeti.AlmostComplexStructure.neg_infDist_mul_le_inner_ιMulti`). Hence both have integral
+`O(h)`: `∫ ‖D_J² Θ‖ / 4 = O(h)`
+(`TauCeti.SeibergWitten.integral_norm_lieMap_lieMap_div_four_le`), and
+`∫ Θ(v, J v)⁻ = O(h)` for every field `v` of vectors of norm at most one
+(`TauCeti.SeibergWitten.integral_negPart_inner_ιMulti_le`), although the negative Hermitian
+density may be of size `r^(1/2)` on the region `{|α|² ≤ 1 / 2}`. These are bounds on Bochner
+integrals, which are `0` for functions that are not integrable. They are `L¹` bounds once `Θ` (and
+`v`) are a.e.-strongly measurable: the integrands are then dominated by an integrable majorant of
+the coarse fields, hence integrable.
+
 ## Main results
 
 * `TauCeti.SeibergWitten.infDist_positiveCone_cutoffCurrent_le`: the pointwise bound for the cutoff
   current.
 * `TauCeti.SeibergWitten.integral_infDist_positiveCone_le`: the integrated distance of the cutoff
   current to the positive cone is `O(r^(-1/2))`.
+* `TauCeti.SeibergWitten.integral_le_of_ae_le_infDist_positiveCone`: the same bound for every
+  function dominated by that distance.
+* `TauCeti.SeibergWitten.integral_norm_lieMap_lieMap_div_four_le`,
+  `TauCeti.SeibergWitten.integral_negPart_inner_ιMulti_le`: the anti-`J`-invariant part and the
+  negative Hermitian part of the cutoff current have integral `O(r^(-1/2))`.
 
 ## References
 
@@ -310,6 +332,84 @@ private theorem infDist_positiveCone_le_add_add {Θ F η : ⋀[ℝ]^2 V}
 
 variable {X Fβ : Type*} [MeasurableSpace X] {μ : Measure X} [NormedAddCommGroup Fβ]
 
+/-- **Quantities dominated by the distance of the cutoff current to the positive cone.** Under
+the hypotheses of `TauCeti.SeibergWitten.integral_infDist_positiveCone_le`, every function `f` with
+`0 ≤ f ≤ dist(Θ, positiveCone)` almost everywhere has integral at most the same bound
+`(C + A / 4 + 12 C² + 4 C N + 2 M (A + B)) / √r`, with `A = 2 C (C + Vol X)` and
+`B = C² (√A + 1)²`. This bounds the Bochner integral, so it has content only when `f` is
+a.e.-strongly measurable; then `f` is integrable, being dominated by an integrable function of the
+coarse fields. -/
+theorem integral_le_of_ae_le_infDist_positiveCone [IsFiniteMeasure μ] {F η Θ : X → ⋀[ℝ]^2 V}
+    {f : X → ℝ} {φ β : X → positiveHalfSpinors o ρ} {Dα Dbar : X → V →L[ℝ] ℂ} {Dβ : X → Fβ}
+    (hr : 1 ≤ r) (hC : 0 ≤ C) (hCr : 8 * C ≤ r) (hN : 0 ≤ N)
+    (hχ : ∀ s, χ s ∈ Icc 0 1) (hχ₁ : ∀ s, 1 / 2 < s → χ s = 1) (hχ' : ∀ s, deriv χ s ∈ Icc 0 M)
+    (hφ : ∀ᵐ x ∂μ, cliffordProjection o ρ J.kahlerForm (φ x) = φ x)
+    (hβ : ∀ᵐ x ∂μ, cliffordProjection o ρ J.kahlerForm (β x) = 0)
+    (hF : ∀ᵐ x ∂μ, F x + o.hodgeStar hkl (F x) = (r / 4) • J.kahlerForm -
+      (quadraticTwoForm o ρ hkl (((√r : ℝ) : ℂ) • (φ x + β x)) : ⋀[ℝ]^2 V) - η x)
+    (hη : ∀ᵐ x ∂μ, ‖η x‖ ≤ N)
+    (hFm : ∀ᵐ x ∂μ, ‖(2⁻¹ : ℝ) • (F x - o.hodgeStar hkl (F x))‖ ≤
+      r / (4 * √2) * (1 + C / √r) * max (1 - ‖φ x‖ ^ 2) 0 + C)
+    (hΘ : ∀ᵐ x ∂μ, ∀ u w, ⟪Θ x, ιMulti ℝ 2 ![u, w]⟫ =
+      (1 - χ (‖φ x‖ ^ 2)) * ⟪F x, ιMulti ℝ 2 ![u, w]⟫ +
+        2 * deriv χ (‖φ x‖ ^ 2) * (conj (Dα x u) * Dα x w).im)
+    (hJlin : ∀ᵐ x ∂μ, IsComplexLinear J.toLinearMap (DistribSMul.toLinearMap ℝ ℂ Complex.I)
+      ((Dα x - Dbar x : V →L[ℝ] ℂ) : V →ₗ[ℝ] ℂ))
+    (hDα' : ∀ᵐ x ∂μ, ‖Dα x - Dbar x‖ ≤ ‖Dα x‖)
+    (hδ : Integrable (fun x ↦ 1 - ‖φ x‖ ^ 2 - ‖β x‖ ^ 2) μ)
+    (hβ2 : Integrable (fun x ↦ ‖β x‖ ^ 2) μ) (hDα2 : Integrable (fun x ↦ ‖Dα x‖ ^ 2) μ)
+    (hDbar2 : Integrable (fun x ↦ ‖Dbar x‖ ^ 2) μ)
+    (hL1 : r * ∫ x, |1 - ‖φ x‖ ^ 2 - ‖β x‖ ^ 2| ∂μ ≤ C)
+    (hφβ : ∀ᵐ x ∂μ, ‖φ x‖ ^ 2 + ‖β x‖ ^ 2 ≤ 1 + C / r)
+    (hβK : ∀ᵐ x ∂μ, ‖β x‖ ^ 2 ≤ C / r * max (1 - ‖φ x‖ ^ 2) 0 + C / r ^ 2)
+    (hgrad : ∀ᵐ x ∂μ, ‖Dα x‖ ^ 2 + r * ‖Dβ x‖ ^ 2 ≤ C * r * max (1 - ‖φ x‖ ^ 2) 0 + C)
+    (hDbar : √(∫ x, ‖Dbar x‖ ^ 2 ∂μ) ≤ C / √r * (√(∫ x, ‖Dα x - Dbar x‖ ^ 2 ∂μ) + 1))
+    (hf : ∀ᵐ x ∂μ, 0 ≤ f x ∧ f x ≤ infDist (Θ x) (J.positiveCone : Set (⋀[ℝ]^2 V))) :
+    ∫ x, f x ∂μ ≤
+      (C + 2 * C * (C + μ.real univ) / 4 + 12 * C ^ 2 + 4 * C * N +
+        2 * M * (2 * C * (C + μ.real univ) +
+          C ^ 2 * (√(2 * C * (C + μ.real univ)) + 1) ^ 2)) / √r := by
+  have hr0 : 0 < r := by linarith
+  have hM : 0 ≤ M := (hχ' 0).1.trans (hχ' 0).2
+  -- Dominate the distance by an integrable function and integrate.
+  have hgi : Integrable (fun x ↦ (√r + 4 * (C * √r + 2 * C + N)) * |1 - ‖φ x‖ ^ 2 - ‖β x‖ ^ 2| +
+      r * √r / 4 * ‖β x‖ ^ 2 + 2 * M * (√r * ‖Dbar x‖ ^ 2 + ‖Dα x‖ ^ 2 / √r)) μ :=
+    ((hδ.abs.const_mul _).add (hβ2.const_mul _)).add
+      (((hDbar2.const_mul _).add (hDα2.div_const _)).const_mul _)
+  have hpt : ∀ᵐ x ∂μ, infDist (Θ x) (J.positiveCone : Set (⋀[ℝ]^2 V)) ≤
+      (√r + 4 * (C * √r + 2 * C + N)) * |1 - ‖φ x‖ ^ 2 - ‖β x‖ ^ 2| +
+        r * √r / 4 * ‖β x‖ ^ 2 + 2 * M * (√r * ‖Dbar x‖ ^ 2 + ‖Dα x‖ ^ 2 / √r) := by
+    filter_upwards [hφ, hβ, hF, hη, hFm, hΘ, hJlin, hDα', hφβ, hβK] with x hφx hβx hFx hηx
+      hFmx hΘx hJx hDx hφβx hβKx
+    exact infDist_positiveCone_le_add_add h₀ h₂₃ hQ hkl he hρ h₂ hr hC hCr hχ hχ₁ hχ' hφx hβx
+      hFx hηx hFmx hΘx hJx hDx hφβx hβKx
+  have hI₁ : ∫ x, |1 - ‖φ x‖ ^ 2 - ‖β x‖ ^ 2| ∂μ ≤ C / r := by
+    rw [le_div_iff₀ hr0, mul_comm]
+    exact hL1
+  calc ∫ x, f x ∂μ
+      ≤ ∫ x, ((√r + 4 * (C * √r + 2 * C + N)) * |1 - ‖φ x‖ ^ 2 - ‖β x‖ ^ 2| +
+          r * √r / 4 * ‖β x‖ ^ 2 + 2 * M * (√r * ‖Dbar x‖ ^ 2 + ‖Dα x‖ ^ 2 / √r)) ∂μ :=
+        integral_mono_of_nonneg (hf.mono fun x hx ↦ hx.1) hgi
+          ((hf.and hpt).mono fun x hx ↦ hx.1.2.trans hx.2)
+    _ = (√r + 4 * (C * √r + 2 * C + N)) * ∫ x, |1 - ‖φ x‖ ^ 2 - ‖β x‖ ^ 2| ∂μ +
+          r * √r / 4 * ∫ x, ‖β x‖ ^ 2 ∂μ +
+            2 * M * (√r * ∫ x, ‖Dbar x‖ ^ 2 ∂μ + (∫ x, ‖Dα x‖ ^ 2 ∂μ) / √r) := by
+        rw [integral_add, integral_add, integral_const_mul, integral_const_mul, integral_const_mul,
+          integral_add, integral_const_mul, integral_div]
+        -- The side goals are the integrability of the summands.
+        all_goals first
+          | exact hDbar2.const_mul _
+          | exact hDα2.div_const _
+          | exact hδ.abs.const_mul _
+          | exact hβ2.const_mul _
+          | exact (hδ.abs.const_mul _).add (hβ2.const_mul _)
+          | exact ((hDbar2.const_mul _).add (hDα2.div_const _)).const_mul _
+    _ ≤ _ := add_add_le_div (Real.one_le_sqrt.2 hr) (Real.mul_self_sqrt hr0.le) hC hN hM hI₁
+        (integral_norm_sq_le_div_sq hr0 hC (by linarith) hδ hL1 hβK)
+        (integral_norm_sq_le_div (Dα' := fun x ↦ Dα x - Dbar x) hr0 hC (by linarith) hδ hL1 hβK
+          hgrad hDα' hDbar)
+        (integral_norm_sq_le_of_add_mul_norm_sq_le hr0 hC (by linarith) hδ hL1 hβK hgrad)
+
 /-- **The coarse distance of the cutoff current to the positive cone is `O(r^(-1/2))`.** On a
 finite measure space `X`, consider at each point, written in a unitary frame `e` with
 `J e₀ = e₁`, `J e₂ = e₃`, the fields of a solution of the large-parameter Seiberg–Witten equations:
@@ -359,46 +459,107 @@ theorem integral_infDist_positiveCone_le [IsFiniteMeasure μ] {F η Θ : X → �
     ∫ x, infDist (Θ x) (J.positiveCone : Set (⋀[ℝ]^2 V)) ∂μ ≤
       (C + 2 * C * (C + μ.real univ) / 4 + 12 * C ^ 2 + 4 * C * N +
         2 * M * (2 * C * (C + μ.real univ) +
-          C ^ 2 * (√(2 * C * (C + μ.real univ)) + 1) ^ 2)) / √r := by
-  have hr0 : 0 < r := by linarith
-  have hM : 0 ≤ M := (hχ' 0).1.trans (hχ' 0).2
-  -- Dominate the distance by an integrable function and integrate.
-  have hgi : Integrable (fun x ↦ (√r + 4 * (C * √r + 2 * C + N)) * |1 - ‖φ x‖ ^ 2 - ‖β x‖ ^ 2| +
-      r * √r / 4 * ‖β x‖ ^ 2 + 2 * M * (√r * ‖Dbar x‖ ^ 2 + ‖Dα x‖ ^ 2 / √r)) μ :=
-    ((hδ.abs.const_mul _).add (hβ2.const_mul _)).add
-      (((hDbar2.const_mul _).add (hDα2.div_const _)).const_mul _)
-  have hpt : ∀ᵐ x ∂μ, infDist (Θ x) (J.positiveCone : Set (⋀[ℝ]^2 V)) ≤
-      (√r + 4 * (C * √r + 2 * C + N)) * |1 - ‖φ x‖ ^ 2 - ‖β x‖ ^ 2| +
-        r * √r / 4 * ‖β x‖ ^ 2 + 2 * M * (√r * ‖Dbar x‖ ^ 2 + ‖Dα x‖ ^ 2 / √r) := by
-    filter_upwards [hφ, hβ, hF, hη, hFm, hΘ, hJlin, hDα', hφβ, hβK] with x hφx hβx hFx hηx
-      hFmx hΘx hJx hDx hφβx hβKx
-    exact infDist_positiveCone_le_add_add h₀ h₂₃ hQ hkl he hρ h₂ hr hC hCr hχ hχ₁ hχ' hφx hβx
-      hFx hηx hFmx hΘx hJx hDx hφβx hβKx
-  have hI₁ : ∫ x, |1 - ‖φ x‖ ^ 2 - ‖β x‖ ^ 2| ∂μ ≤ C / r := by
-    rw [le_div_iff₀ hr0, mul_comm]
-    exact hL1
-  calc ∫ x, infDist (Θ x) (J.positiveCone : Set (⋀[ℝ]^2 V)) ∂μ
-      ≤ ∫ x, ((√r + 4 * (C * √r + 2 * C + N)) * |1 - ‖φ x‖ ^ 2 - ‖β x‖ ^ 2| +
-          r * √r / 4 * ‖β x‖ ^ 2 + 2 * M * (√r * ‖Dbar x‖ ^ 2 + ‖Dα x‖ ^ 2 / √r)) ∂μ :=
-        integral_mono_of_nonneg (.of_forall fun x ↦ infDist_nonneg) hgi hpt
-    _ = (√r + 4 * (C * √r + 2 * C + N)) * ∫ x, |1 - ‖φ x‖ ^ 2 - ‖β x‖ ^ 2| ∂μ +
-          r * √r / 4 * ∫ x, ‖β x‖ ^ 2 ∂μ +
-            2 * M * (√r * ∫ x, ‖Dbar x‖ ^ 2 ∂μ + (∫ x, ‖Dα x‖ ^ 2 ∂μ) / √r) := by
-        rw [integral_add, integral_add, integral_const_mul, integral_const_mul, integral_const_mul,
-          integral_add, integral_const_mul, integral_div]
-        -- The side goals are the integrability of the summands.
-        all_goals first
-          | exact hDbar2.const_mul _
-          | exact hDα2.div_const _
-          | exact hδ.abs.const_mul _
-          | exact hβ2.const_mul _
-          | exact (hδ.abs.const_mul _).add (hβ2.const_mul _)
-          | exact ((hDbar2.const_mul _).add (hDα2.div_const _)).const_mul _
-    _ ≤ _ := add_add_le_div (Real.one_le_sqrt.2 hr) (Real.mul_self_sqrt hr0.le) hC hN hM hI₁
-        (integral_norm_sq_le_div_sq hr0 hC (by linarith) hδ hL1 hβK)
-        (integral_norm_sq_le_div (Dα' := fun x ↦ Dα x - Dbar x) hr0 hC (by linarith) hδ hL1 hβK
-          hgrad hDα' hDbar)
-        (integral_norm_sq_le_of_add_mul_norm_sq_le hr0 hC (by linarith) hδ hL1 hβK hgrad)
+          C ^ 2 * (√(2 * C * (C + μ.real univ)) + 1) ^ 2)) / √r :=
+  integral_le_of_ae_le_infDist_positiveCone h₀ h₂₃ hQ hkl he hρ h₂ hr hC hCr hN hχ hχ₁ hχ' hφ hβ
+    hF hη hFm hΘ hJlin hDα' hδ hβ2 hDα2 hDbar2 hL1 hφβ hβK hgrad hDbar
+    (.of_forall fun _ ↦ ⟨infDist_nonneg, le_rfl⟩)
+
+/-- **The anti-`J`-invariant part of the cutoff current has integral `O(h)`.** Under the hypotheses
+of `TauCeti.SeibergWitten.integral_infDist_positiveCone_le`, the anti-`J`-invariant part
+`-D_J² Θ / 4` of the cutoff current satisfies
+
+`∫ ‖D_J² Θ‖ / 4 ≤ (C + A / 4 + 12 C² + 4 C N + 2 M (A + B)) / √r`,
+
+with `A = 2 C (C + Vol X)` and `B = C² (√A + 1)²`, since it is pointwise no longer than the
+distance of `Θ` to the positive cone
+(`TauCeti.AlmostComplexStructure.norm_lieMap_lieMap_le_four_mul_infDist`). With
+`h = (2 r)^(-1/2)` the right side is `O(h)`. This is an `L¹` bound once `Θ` is a.e.-strongly
+measurable, since the integrand is then integrable. -/
+theorem integral_norm_lieMap_lieMap_div_four_le [IsFiniteMeasure μ] {F η Θ : X → ⋀[ℝ]^2 V}
+    {φ β : X → positiveHalfSpinors o ρ} {Dα Dbar : X → V →L[ℝ] ℂ} {Dβ : X → Fβ}
+    (hr : 1 ≤ r) (hC : 0 ≤ C) (hCr : 8 * C ≤ r) (hN : 0 ≤ N)
+    (hχ : ∀ s, χ s ∈ Icc 0 1) (hχ₁ : ∀ s, 1 / 2 < s → χ s = 1) (hχ' : ∀ s, deriv χ s ∈ Icc 0 M)
+    (hφ : ∀ᵐ x ∂μ, cliffordProjection o ρ J.kahlerForm (φ x) = φ x)
+    (hβ : ∀ᵐ x ∂μ, cliffordProjection o ρ J.kahlerForm (β x) = 0)
+    (hF : ∀ᵐ x ∂μ, F x + o.hodgeStar hkl (F x) = (r / 4) • J.kahlerForm -
+      (quadraticTwoForm o ρ hkl (((√r : ℝ) : ℂ) • (φ x + β x)) : ⋀[ℝ]^2 V) - η x)
+    (hη : ∀ᵐ x ∂μ, ‖η x‖ ≤ N)
+    (hFm : ∀ᵐ x ∂μ, ‖(2⁻¹ : ℝ) • (F x - o.hodgeStar hkl (F x))‖ ≤
+      r / (4 * √2) * (1 + C / √r) * max (1 - ‖φ x‖ ^ 2) 0 + C)
+    (hΘ : ∀ᵐ x ∂μ, ∀ u w, ⟪Θ x, ιMulti ℝ 2 ![u, w]⟫ =
+      (1 - χ (‖φ x‖ ^ 2)) * ⟪F x, ιMulti ℝ 2 ![u, w]⟫ +
+        2 * deriv χ (‖φ x‖ ^ 2) * (conj (Dα x u) * Dα x w).im)
+    (hJlin : ∀ᵐ x ∂μ, IsComplexLinear J.toLinearMap (DistribSMul.toLinearMap ℝ ℂ Complex.I)
+      ((Dα x - Dbar x : V →L[ℝ] ℂ) : V →ₗ[ℝ] ℂ))
+    (hDα' : ∀ᵐ x ∂μ, ‖Dα x - Dbar x‖ ≤ ‖Dα x‖)
+    (hδ : Integrable (fun x ↦ 1 - ‖φ x‖ ^ 2 - ‖β x‖ ^ 2) μ)
+    (hβ2 : Integrable (fun x ↦ ‖β x‖ ^ 2) μ) (hDα2 : Integrable (fun x ↦ ‖Dα x‖ ^ 2) μ)
+    (hDbar2 : Integrable (fun x ↦ ‖Dbar x‖ ^ 2) μ)
+    (hL1 : r * ∫ x, |1 - ‖φ x‖ ^ 2 - ‖β x‖ ^ 2| ∂μ ≤ C)
+    (hφβ : ∀ᵐ x ∂μ, ‖φ x‖ ^ 2 + ‖β x‖ ^ 2 ≤ 1 + C / r)
+    (hβK : ∀ᵐ x ∂μ, ‖β x‖ ^ 2 ≤ C / r * max (1 - ‖φ x‖ ^ 2) 0 + C / r ^ 2)
+    (hgrad : ∀ᵐ x ∂μ, ‖Dα x‖ ^ 2 + r * ‖Dβ x‖ ^ 2 ≤ C * r * max (1 - ‖φ x‖ ^ 2) 0 + C)
+    (hDbar : √(∫ x, ‖Dbar x‖ ^ 2 ∂μ) ≤ C / √r * (√(∫ x, ‖Dα x - Dbar x‖ ^ 2 ∂μ) + 1)) :
+    ∫ x, ‖lieMap 2 J.toLinearMap (lieMap 2 J.toLinearMap (Θ x))‖ / 4 ∂μ ≤
+      (C + 2 * C * (C + μ.real univ) / 4 + 12 * C ^ 2 + 4 * C * N +
+        2 * M * (2 * C * (C + μ.real univ) +
+          C ^ 2 * (√(2 * C * (C + μ.real univ)) + 1) ^ 2)) / √r :=
+  integral_le_of_ae_le_infDist_positiveCone h₀ h₂₃ hQ hkl he hρ h₂ hr hC hCr hN hχ hχ₁ hχ' hφ hβ
+    hF hη hFm hΘ hJlin hDα' hδ hβ2 hDα2 hDbar2 hL1 hφβ hβK hgrad hDbar
+    (.of_forall fun x ↦ ⟨by positivity, by
+      linarith [AlmostComplexStructure.norm_lieMap_lieMap_le_four_mul_infDist
+        (AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂₃) (Θ x)]⟩)
+
+/-- **The negative Hermitian part of the cutoff current has integral `O(h)`.** Under the hypotheses
+of `TauCeti.SeibergWitten.integral_infDist_positiveCone_le`, for every field `v` of vectors of norm
+at most one, the negative part of the Hermitian density `Θ(v, J v)` satisfies
+
+`∫ Θ(v, J v)⁻ ≤ (C + A / 4 + 12 C² + 4 C N + 2 M (A + B)) / √r`,
+
+with `A = 2 C (C + Vol X)` and `B = C² (√A + 1)²`, since `Θ(v, J v) ≥ -dist(Θ, positiveCone) ‖v‖²`
+(`TauCeti.AlmostComplexStructure.neg_infDist_mul_le_inner_ιMulti`). The density itself can be of
+size `r^(1/2)` where `|α|` is small, but its integral is `O(h)` with `h = (2 r)^(-1/2)`. This is an
+`L¹` bound once `Θ` and `v` are a.e.-strongly measurable, since the integrand is then
+integrable. -/
+theorem integral_negPart_inner_ιMulti_le [IsFiniteMeasure μ] {F η Θ : X → ⋀[ℝ]^2 V}
+    {v : X → V} {φ β : X → positiveHalfSpinors o ρ} {Dα Dbar : X → V →L[ℝ] ℂ} {Dβ : X → Fβ}
+    (hr : 1 ≤ r) (hC : 0 ≤ C) (hCr : 8 * C ≤ r) (hN : 0 ≤ N)
+    (hχ : ∀ s, χ s ∈ Icc 0 1) (hχ₁ : ∀ s, 1 / 2 < s → χ s = 1) (hχ' : ∀ s, deriv χ s ∈ Icc 0 M)
+    (hφ : ∀ᵐ x ∂μ, cliffordProjection o ρ J.kahlerForm (φ x) = φ x)
+    (hβ : ∀ᵐ x ∂μ, cliffordProjection o ρ J.kahlerForm (β x) = 0)
+    (hF : ∀ᵐ x ∂μ, F x + o.hodgeStar hkl (F x) = (r / 4) • J.kahlerForm -
+      (quadraticTwoForm o ρ hkl (((√r : ℝ) : ℂ) • (φ x + β x)) : ⋀[ℝ]^2 V) - η x)
+    (hη : ∀ᵐ x ∂μ, ‖η x‖ ≤ N)
+    (hFm : ∀ᵐ x ∂μ, ‖(2⁻¹ : ℝ) • (F x - o.hodgeStar hkl (F x))‖ ≤
+      r / (4 * √2) * (1 + C / √r) * max (1 - ‖φ x‖ ^ 2) 0 + C)
+    (hΘ : ∀ᵐ x ∂μ, ∀ u w, ⟪Θ x, ιMulti ℝ 2 ![u, w]⟫ =
+      (1 - χ (‖φ x‖ ^ 2)) * ⟪F x, ιMulti ℝ 2 ![u, w]⟫ +
+        2 * deriv χ (‖φ x‖ ^ 2) * (conj (Dα x u) * Dα x w).im)
+    (hJlin : ∀ᵐ x ∂μ, IsComplexLinear J.toLinearMap (DistribSMul.toLinearMap ℝ ℂ Complex.I)
+      ((Dα x - Dbar x : V →L[ℝ] ℂ) : V →ₗ[ℝ] ℂ))
+    (hDα' : ∀ᵐ x ∂μ, ‖Dα x - Dbar x‖ ≤ ‖Dα x‖)
+    (hδ : Integrable (fun x ↦ 1 - ‖φ x‖ ^ 2 - ‖β x‖ ^ 2) μ)
+    (hβ2 : Integrable (fun x ↦ ‖β x‖ ^ 2) μ) (hDα2 : Integrable (fun x ↦ ‖Dα x‖ ^ 2) μ)
+    (hDbar2 : Integrable (fun x ↦ ‖Dbar x‖ ^ 2) μ)
+    (hL1 : r * ∫ x, |1 - ‖φ x‖ ^ 2 - ‖β x‖ ^ 2| ∂μ ≤ C)
+    (hφβ : ∀ᵐ x ∂μ, ‖φ x‖ ^ 2 + ‖β x‖ ^ 2 ≤ 1 + C / r)
+    (hβK : ∀ᵐ x ∂μ, ‖β x‖ ^ 2 ≤ C / r * max (1 - ‖φ x‖ ^ 2) 0 + C / r ^ 2)
+    (hgrad : ∀ᵐ x ∂μ, ‖Dα x‖ ^ 2 + r * ‖Dβ x‖ ^ 2 ≤ C * r * max (1 - ‖φ x‖ ^ 2) 0 + C)
+    (hDbar : √(∫ x, ‖Dbar x‖ ^ 2 ∂μ) ≤ C / √r * (√(∫ x, ‖Dα x - Dbar x‖ ^ 2 ∂μ) + 1))
+    (hv : ∀ᵐ x ∂μ, ‖v x‖ ≤ 1) :
+    ∫ x, (⟪Θ x, ιMulti ℝ 2 ![v x, J (v x)]⟫)⁻ ∂μ ≤
+      (C + 2 * C * (C + μ.real univ) / 4 + 12 * C ^ 2 + 4 * C * N +
+        2 * M * (2 * C * (C + μ.real univ) +
+          C ^ 2 * (√(2 * C * (C + μ.real univ)) + 1) ^ 2)) / √r :=
+  integral_le_of_ae_le_infDist_positiveCone h₀ h₂₃ hQ hkl he hρ h₂ hr hC hCr hN hχ hχ₁ hχ' hφ hβ
+    hF hη hFm hΘ hJlin hDα' hδ hβ2 hDα2 hDbar2 hL1 hφβ hβK hgrad hDbar
+    (hv.mono fun x hx ↦ ⟨negPart_nonneg _, by
+      have h := AlmostComplexStructure.neg_infDist_mul_le_inner_ιMulti
+        (AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂₃) (Θ x) (v x)
+      have hv1 : ‖v x‖ ^ 2 ≤ 1 := pow_le_one₀ (norm_nonneg _) hx
+      have hd := infDist_nonneg (x := Θ x) (s := (J.positiveCone : Set (⋀[ℝ]^2 V)))
+      rw [negPart_def]
+      exact sup_le (by nlinarith) hd⟩)
 
 end Integrated
 

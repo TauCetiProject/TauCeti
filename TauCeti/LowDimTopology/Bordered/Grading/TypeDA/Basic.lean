@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Matrix.Grading
+public import TauCeti.GroupTheory.GroupAction.BisetProduct
 public import TauCeti.LowDimTopology.Bordered.TypeDA.Identity
 import TauCeti.Algebra.Group.Action.Pow
 import Mathlib.Tactic.Group
@@ -51,9 +52,12 @@ bimodule.
   balanced, `π (u · g) t = π u (g • t)`, equivariant, `π (h • u) t = h • π u t`, and identifies the
   central elements, `π u (l_A • t) = l • π u t`. When the two actions on `U` commute and
   `u · l_A = l • u`, as for the bimodule grading sets of Lipshitz, Ozsváth and Thurston, the
-  quotient of `U × T` by `(u · g, t) ∼ (u, g • t)`, the balanced product `U ×_{G_A} T`, is such a
-  map, through which the others factor. Then the structure map of
-  `P ⊠ N` has degree `l` (`TauCeti.TypeDAStructure.IsGraded.boxCoeff_mem_homogeneousMatrices`):
+  quotient of `U × T` by `(u · g, t) ∼ (u, g • t)`, the balanced product `U ×_{G_A} T`
+  (`TauCeti.BisetProduct`), is such a map, through which the others factor
+  (`TauCeti.BisetProduct.lift`). Then the structure map of
+  `P ⊠ N` has degree `l` (`TauCeti.TypeDAStructure.IsGraded.boxCoeff_mem_homogeneousMatrices`,
+  and `TauCeti.TypeDAStructure.IsGraded.boxCoeff_mem_homogeneousMatrices_bisetProduct` for the
+  balanced product):
   along a path of `k` coefficients of `N`, the degrees multiply to `l_A^k`, and `δ¹_{k+1}` has
   degree `l^{1-k}`. The same count shows that the box of any homogeneous family of degree `c` with
   `N` has degree `c` (`TauCeti.IsHomogeneousFamily.boxMatrix_mem_homogeneousMatrices`). No
@@ -77,6 +81,8 @@ bimodule.
   with a graded type `D` structure is homogeneous of the same degree.
 * `TauCeti.TypeDAStructure.IsGraded.boxCoeff_mem_homogeneousMatrices`: the structure map of the box
   tensor product of a graded type `DA` bimodule with a graded type `D` structure is homogeneous.
+* `TauCeti.TypeDAStructure.IsGraded.boxCoeff_mem_homogeneousMatrices_bisetProduct`: in
+  particular `P ⊠ N` is graded by the balanced product of the grading sets.
 * `TauCeti.TypeDAStructure.boxCoeff_identity_mem_homogeneousMatrices`: `[I] ⊠ N` is graded as `N`.
 
 ## References
@@ -321,6 +327,22 @@ theorem IsGraded.boxCoeff_mem_homogeneousMatrices (hP : P.IsGraded Ag Bg gr l)
       (fun p ↦ π (gr p.1) (grN p.2)) l := by
   rw [boxCoeff_eq_boxMatrix]
   exact (isGraded_iff_isHomogeneousFamily.mp hP).boxMatrix_mem_homogeneousMatrices hN hπA hπB hπl
+
+/-- **The box tensor product `P ⊠ N` is graded by the balanced product of the grading sets.** Let
+`P` be a type `DA` bimodule graded by `gr : Y → U` with differentials of degree `l`, where the
+actions of `G_B` and `G_A` on `U` commute and `u · l_A = l • u`, and let `N` be a type `D`
+structure over `A` whose structure map has central degree `l_A` for the grading `grN : X → T`.
+Then the structure map of `P ⊠ N` has degree `l` for the grading `(y, x) ↦ ⟦gr y, grN x⟧` of its
+generators by the balanced product `U ×_{G_A} T`. -/
+theorem IsGraded.boxCoeff_mem_homogeneousMatrices_bisetProduct [SMulCommClass GB GAᵐᵒᵖ U]
+    (hP : P.IsGraded Ag Bg gr l) {N : TypeDStructure dA ιA X} {lA : Subgroup.center GA}
+    {grN : X → T} (hN : N.coeff ∈ homogeneousMatrices Ag grN grN lA)
+    (hl : ∀ u : U, op (lA : GA) • u = l • u) :
+    P.boxCoeff N ∈ homogeneousMatrices Bg (fun p ↦ BisetProduct.mk GA (gr p.1) (grN p.2))
+      (fun p ↦ BisetProduct.mk GA (gr p.1) (grN p.2)) l :=
+  hP.boxCoeff_mem_homogeneousMatrices hN BisetProduct.mk_op_smul
+    (fun h u t ↦ (BisetProduct.smul_mk h u t).symm)
+    fun u ↦ BisetProduct.mk_smul_of_op_smul_eq (hl u)
 
 end BoxTypeD
 

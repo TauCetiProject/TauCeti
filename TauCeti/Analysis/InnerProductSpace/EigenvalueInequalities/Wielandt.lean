@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import Mathlib.Order.Interval.Finset.Fin
-public import TauCeti.Analysis.InnerProductSpace.CourantFischer
+public import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
 public import TauCeti.Analysis.InnerProductSpace.Orthonormal.Family
 public import TauCeti.Analysis.InnerProductSpace.Trace.Projection
 import TauCeti.Data.Fin.StrictMono
@@ -30,17 +30,28 @@ one vector at a time (`TauCeti.exists_orthonormal_mem_span_eq`). Two orthonormal
 the same span give the same sum `∑ ⟪T x, x⟫` (`Orthonormal.sum_inner_apply_self_eq_of_span_eq`),
 which transfers the eigenvalue bounds from one family to the other.
 
+Wielandt's principle for compressions replaces `∑ⱼ re ⟪T xⱼ, xⱼ⟫` by `Φ (μ₀, …, μ_{k-1})`, where
+`μ₀ ≥ ⋯ ≥ μ_{k-1}` are the eigenvalues of a compression `S` of `T` along a linear isometry
+`ι : G → E` onto the span of the `xⱼ` (so `⟪S y, y⟫ = ⟪T (ι y), ι y⟫`), and `Φ` is monotone on
+the `k`-tuples from an order-connected set `I` that contains the eigenvalues of `T`. The same two
+flags work. For the eigenvector flag, `x₀, …, xⱼ` lie in `Mⱼ`, so `λ_{iⱼ}(T) ≤ μⱼ`; for an
+arbitrary flag, the family `w` of the flag lemma has `wⱼ, …, w_{k-1}` in `Wⱼ`, so
+`μⱼ ≤ λ_{iⱼ}(T)`. Both bounds are compression bounds of `CourantFischer.lean`
+(`LinearMap.IsSymmetric.eigenvalues_le_eigenvalues_of_isometry_of_mem_spanIndices_Iic` and
+`LinearMap.IsSymmetric.eigenvalues_le_eigenvalues_of_isometry_of_mem_spanIndices_Ici`).
+
 ## Main statements
 
 * `TauCeti.exists_orthonormal_span_eq`: the flag lemma.
 * `LinearMap.IsSymmetric.wielandt_minimax`: Wielandt's minimax principle. The eigenvector flag
   attains the value, and every flag carries an orthonormal family at which the sum is at most
   the value.
+* `LinearMap.IsSymmetric.wielandt_minimax_compression`: Wielandt's principle for compressions.
 
 ## References
 
-* R. Bhatia, *Matrix Analysis*, Springer GTM 169 (1997), Thm III.3.2, p. 66, and
-  Thm III.3.5, p. 67.
+* R. Bhatia, *Matrix Analysis*, Springer GTM 169 (1997), Thm III.3.2, p. 66,
+  Thm III.3.5, p. 67, and Ex III.3.7, p. 68.
 -/
 
 public section
@@ -129,5 +140,73 @@ theorem wielandt_minimax {T : E →ₗ[𝕜] E} (hT : T.IsSymmetric) {n k : ℕ}
   have := hT.re_inner_apply_self_le_of_mem_spanIndices hn (c := hT.eigenvalues hn (i j))
     (fun s hs ↦ hT.eigenvalues_antitone hn (by simpa using hs)) (hwW j)
   rwa [hw.1 j, one_pow, mul_one] at this
+
+end LinearMap.IsSymmetric
+
+/-! ### Wielandt's principle for compressions -/
+
+namespace LinearMap.IsSymmetric
+
+universe u
+
+variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+  [FiniteDimensional 𝕜 E] {n k : ℕ} {T : E →ₗ[𝕜] E}
+
+/-- **Wielandt's principle for compressions.** Let `Φ` be monotone on the `k`-tuples from an
+order-connected set `I` that contains the eigenvalues of `T`. For indices `i 0 < ⋯ < i (k-1)`,
+`Φ (λ_{i 0}(T), …, λ_{i (k-1)}(T))` is the maximum over increasing flags `M` with
+`dim M j = i j + 1` of the infimum of `Φ (μ 0, …, μ (k-1))` over orthonormal `xⱼ ∈ M j`, where
+`μ` lists the eigenvalues, in decreasing order, of a compression `S` of `T` along a linear
+isometry `ι` onto the span of the `xⱼ`. The eigenvector flag attains the value: `Φ (μ)` is at
+least it for every linearly independent family `xⱼ ∈ M j`. Every flag carries an orthonormal
+family at which `Φ (μ)` is at most it.
+
+The eigenvalues `μ` are sorted, so `Φ` need not be invariant under permutations. -/
+theorem wielandt_minimax_compression (hT : T.IsSymmetric) (hn : finrank 𝕜 E = n)
+    {i : Fin k → Fin n} (hi : StrictMono i) {I : Set ℝ} [I.OrdConnected]
+    (hI : ∀ l, hT.eigenvalues hn l ∈ I) {Φ : (Fin k → ℝ) → ℝ}
+    (hΦ : MonotoneOn Φ (Set.univ.pi fun _ ↦ I)) :
+    (∃ M : Fin k → Submodule 𝕜 E, Monotone M ∧ (∀ j, finrank 𝕜 (M j) = i j + 1) ∧
+      ∀ x : Fin k → E, LinearIndependent 𝕜 x → (∀ j, x j ∈ M j) →
+        ∀ (G : Type u) [NormedAddCommGroup G] [InnerProductSpace 𝕜 G] [FiniteDimensional 𝕜 G]
+          (S : G →ₗ[𝕜] G) (hS : S.IsSymmetric) (hG : finrank 𝕜 G = k) (ι : G →ₗᵢ[𝕜] E),
+          (∀ y, ⟪S y, y⟫_𝕜 = ⟪T (ι y), ι y⟫_𝕜) → (∀ j, x j ∈ LinearMap.range ι.toLinearMap) →
+          Φ (fun j ↦ hT.eigenvalues hn (i j)) ≤ Φ (hS.eigenvalues hG)) ∧
+    ∀ M : Fin k → Submodule 𝕜 E, Monotone M → (∀ j, finrank 𝕜 (M j) = i j + 1) →
+      ∃ x : Fin k → E, Orthonormal 𝕜 x ∧ (∀ j, x j ∈ M j) ∧
+        ∀ (G : Type u) [NormedAddCommGroup G] [InnerProductSpace 𝕜 G] [FiniteDimensional 𝕜 G]
+          (S : G →ₗ[𝕜] G) (hS : S.IsSymmetric) (hG : finrank 𝕜 G = k) (ι : G →ₗᵢ[𝕜] E),
+          (∀ y, ⟪S y, y⟫_𝕜 = ⟪T (ι y), ι y⟫_𝕜) → (∀ j, x j ∈ LinearMap.range ι.toLinearMap) →
+          Φ (hS.eigenvalues hG) ≤ Φ (fun j ↦ hT.eigenvalues hn (i j)) := by
+  set b := hT.eigenvectorBasis hn
+  have hlam : (fun j ↦ hT.eigenvalues hn (i j)) ∈ Set.univ.pi fun _ ↦ I :=
+    Set.mem_univ_pi.2 fun j ↦ hI (i j)
+  -- The eigenvector flag `M j = span {b s | s ≤ i j}` attains the value.
+  refine ⟨⟨fun j ↦ b.spanIndices ↑(Finset.Iic (i j)), fun j l hjl ↦ b.spanIndices_mono
+    (Finset.coe_subset.2 (Finset.Iic_subset_Iic.2 (hi.monotone hjl))), fun j ↦ by
+      rw [b.finrank_spanIndices, Fin.card_Iic], fun x hx hxM G _ _ _ S hS hG ι hST hxι ↦ ?_⟩,
+    fun M hM hMd ↦ ?_⟩
+  · refine hΦ hlam (Set.mem_univ_pi.2 fun j ↦
+      hT.eigenvalues_mem_of_isometry hS hn hG ι hST hI j) fun j ↦
+      hT.eigenvalues_le_eigenvalues_of_isometry_of_mem_spanIndices_Iic hS hn hG ι hST
+        (hx.comp _ Subtype.val_injective) (fun m _ ↦ hxι m) fun m hmj ↦ b.spanIndices_mono
+          (Finset.coe_subset.2 (Finset.Iic_subset_Iic.2 (hi.monotone hmj))) (hxM m)
+  -- For an arbitrary flag, compare with the flag `W j = span {b s | i j ≤ s}`.
+  obtain ⟨v, w, hv, hw, hvM, hwW, hvw⟩ := TauCeti.exists_orthonormal_span_eq hn hi hM
+    (W := fun j ↦ b.spanIndices ↑(Finset.Ici (i j)))
+    (fun j l hjl ↦ b.spanIndices_mono
+      (Finset.coe_subset.2 (Finset.Ici_subset_Ici.2 (hi.monotone hjl)))) hMd
+    fun j ↦ by rw [b.finrank_spanIndices, Fin.card_Ici]
+  refine ⟨v, hv, hvM, fun G _ _ _ S hS hG ι hST hvι ↦ ?_⟩
+  -- The family `w` spans the same subspace as `v`, so it lies in the range of `ι`.
+  have hwι : Submodule.span 𝕜 (Set.range w) ≤ LinearMap.range ι.toLinearMap :=
+    hvw ▸ Submodule.span_le.2 (by rintro _ ⟨m, rfl⟩; exact hvι m)
+  refine hΦ (Set.mem_univ_pi.2 fun j ↦
+    hT.eigenvalues_mem_of_isometry hS hn hG ι hST hI j) hlam fun j ↦
+    hT.eigenvalues_le_eigenvalues_of_isometry_of_mem_spanIndices_Ici hS hn hG ι hST
+      (hw.linearIndependent.comp _ Subtype.val_injective)
+      (fun m _ ↦ hwι (Submodule.subset_span (Set.mem_range_self m)))
+      fun m hmj ↦ b.spanIndices_mono
+        (Finset.coe_subset.2 (Finset.Ici_subset_Ici.2 (hi.monotone hmj))) (hwW m)
 
 end LinearMap.IsSymmetric

@@ -58,23 +58,7 @@ theorem stalkDepth_congr {F G : X.Modules} (e : F ≅ G) (x : X) :
 theorem stalkDepth_unit (x : X) :
     stalkDepth (SheafOfModules.unit X.ringCatSheaf) x =
       depth (ModuleCat.of (X.presheaf.stalk x) (X.presheaf.stalk x)) := by
-  let F : X.Modules := SheafOfModules.unit X.ringCatSheaf
-  let forgetRing := forget₂ CommRingCat.{u} RingCat.{u} ⋙ forget₂ RingCat.{u} AddCommGrpCat.{u}
-  let diagram := (OpenNhds.inclusion x).op ⋙ X.presheaf
-  let e : AddCommGrpCat.of (X.presheaf.stalk x) ≅ F.presheaf.stalk x :=
-    preservesColimitIso forgetRing diagram
-  have hgerm (U : X.Opens) (hx : x ∈ U) (r : Γ(X, U)) :
-      e.hom (X.presheaf.germ U x hx r) = F.presheaf.germ U x hx r := by
-    -- The unit module's underlying presheaf is the structure presheaf with scalars forgotten.
-    exact ConcreteCategory.congr_hom
-      (ι_preservesColimitIso_hom forgetRing diagram (op (⟨U, hx⟩ : OpenNhds x))) r
-  have hsmul (a m : X.presheaf.stalk x) : e.hom (a • m) = a • e.hom m := by
-    obtain ⟨U, hxU, r, rfl⟩ := X.presheaf.exists_germ_eq a
-    obtain ⟨V, hVU, hxV, s, rfl⟩ := X.presheaf.exists_le_germ_eq m hxU
-    rw [← X.presheaf.germ_res_apply (homOfLE hVU) x hxV r, smul_eq_mul, ← map_mul, hgerm, hgerm]
-    exact F.germ_smul x V hxV (X.presheaf.map (homOfLE hVU).op r) s
-  let he := e.addCommGroupIsoToAddEquiv.toLinearEquiv hsmul
-  exact (stalkDepth_def F x).trans (depth_eq_of_iso he.symm.toModuleIso)
+  exact (stalkDepth_def _ x).trans (depth_eq_of_iso (unitStalkLinearEquiv x).symm.toModuleIso)
 
 /-- On an affine open, the stalk depth of a quasi-coherent module is the depth of the module of
 sections localized at the prime corresponding to the point. -/

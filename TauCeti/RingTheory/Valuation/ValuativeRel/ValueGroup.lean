@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Valuation.DiscreteValuativeRel
 public import Mathlib.Topology.Algebra.Valued.ValuativeRel
 public import TauCeti.RingTheory.Valuation.ValuativeRel.Basic
 public import TauCeti.RingTheory.Valuation.ValuativeRel.Extension
+import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 
 /-!
 # Valued extensions with unchanged value group
@@ -90,8 +91,7 @@ theorem Irreducible.isUniformizer_valuation [IsDiscreteValuationRing 𝒪[K]] {�
 /-- An element of `𝒪[K]` is a uniformizer for `valuation K` if and only if it is irreducible. -/
 theorem TauCeti.isUniformizer_valuation_coe_iff [IsDiscreteValuationRing 𝒪[K]] {ϖ : 𝒪[K]} :
     (valuation K).IsUniformizer (ϖ : K) ↔ Irreducible ϖ :=
-  ⟨fun h ↦ (IsDiscreteValuationRing.irreducible_iff_uniformizer ϖ).2
-    (Valuation.IsUniformizer.is_generator (π := ϖ) h), fun h ↦ h.isUniformizer_valuation⟩
+  ((valuation K).irreducible_iff_isUniformizer ϖ).symm
 
 end SingleField
 

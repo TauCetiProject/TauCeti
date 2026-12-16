@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.Normalize
 public import TauCeti.Geometry.Manifold.RegularValue.Level.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Cotangent
+import Mathlib.Analysis.Normed.Module.HahnBanach
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 import TauCeti.Topology.VectorBundle.Affine
@@ -195,6 +196,20 @@ theorem mk_norm_smul_normalize (q : CotangentBundle I M) :
     simp only [snd_normalize]
     exact congrArg (· v) (NormedSpace.norm_smul_normalize (V := TangentSpace I q.proj →L[ℝ] ℝ)
       q.snd)
+
+/-- **Covectors of every norm.** On a nonempty manifold of positive dimension there is a covector
+of every norm `c ≥ 0`: a nonzero covector, normalized and scaled by `c`. -/
+theorem exists_norm_snd_eq [Nonempty M] [Nontrivial E] {c : ℝ} (hc : 0 ≤ c) :
+    ∃ z : CotangentBundle I M, ‖z.snd‖ = c := by
+  obtain ⟨v, hv⟩ := exists_ne (0 : E)
+  obtain ⟨g, -, hg⟩ := exists_dual_vector ℝ v (norm_ne_zero_iff.2 hv)
+  set z₀ : CotangentBundle I M := ⟨Classical.arbitrary M, g⟩
+  -- The covector `z₀.snd` is `g` by definition of `z₀`, and `g v = ‖v‖ ≠ 0`.
+  have hz₀ : z₀.snd ≠ 0 := fun h ↦ by
+    rw [show g = 0 from h, zero_apply] at hg
+    exact hv (norm_eq_zero.1 (RCLike.ofReal_eq_zero.1 hg.symm))
+  refine ⟨⟨(normalize z₀).proj, c • (normalize z₀).snd⟩, ?_⟩
+  rw [norm_smul_snd, Real.norm_of_nonneg hc, norm_snd_normalize hz₀, mul_one]
 
 /-! ### Codisc bundles centred at a one-form -/
 

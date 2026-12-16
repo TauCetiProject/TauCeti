@@ -73,6 +73,16 @@ namespace TauCeti
 noncomputable def laurentQuantumInteger (r : ℤ) : ℤ[T;T⁻¹] :=
   Polynomial.eval₂ C (T 1 + T (-1)) (S ℤ (r - 1))
 
+/-- The symmetric quantum integer is invariant under inversion of the Laurent variable. -/
+@[simp]
+theorem invert_laurentQuantumInteger (r : ℤ) :
+    invert (laurentQuantumInteger r) = laurentQuantumInteger r := by
+  rw [laurentQuantumInteger, ← AlgEquiv.coe_toAlgHom, ← AlgHom.coe_toRingHom, Polynomial.hom_eval₂]
+  congr 1
+  · ext z
+    simp
+  · simp [add_comm]
+
 /-- `[0]_v = 0`. -/
 @[simp]
 theorem laurentQuantumInteger_zero : laurentQuantumInteger 0 = 0 := by
@@ -111,7 +121,8 @@ theorem laurentEval_one_laurentQuantumInteger {A : Type*} [Ring A] (r : ℤ) :
 
 /-- The value of `[r]_v` at a unit `q` of a ring satisfies
 `(q - q⁻¹) [r]_q = q^r - q^(-r)`. -/
-theorem sub_inv_mul_laurentEval_laurentQuantumInteger {S : Type*} [Ring S] (u : Sˣ) (r : ℤ) :
+theorem sub_inv_mul_laurentEval_laurentQuantumInteger {S : Type*} [Ring S] [Algebra ℤ S]
+    (u : Sˣ) (r : ℤ) :
     ((u : S) - (u⁻¹ : Sˣ)) * laurentEval u (laurentQuantumInteger r) =
       ((u ^ r : Sˣ) : S) - ((u ^ (-r) : Sˣ) : S) := by
   have h := congrArg (laurentEval (R := ℤ) u) (T_sub_T_neg_mul_laurentQuantumInteger r)

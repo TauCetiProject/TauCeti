@@ -42,6 +42,15 @@ reduction work, for every coadjoint-equivariant map, with no smooth or symplecti
   (`exists_mem_openChamber_apply_smul_eq_iff`). So two points `g • y` and `h • y'` with
   `y, y' ∈ Y` agree only when `h⁻¹ g ∈ T` (`inv_mul_mem_torus_of_smul_eq_smul`): the map
   `G ×_T Y → M`, `[g, y] ↦ g • y`, is injective.
+* **The comparison at a wall point.** For `p ∈ t` on a wall of the chamber, the same argument
+  compares with the coadjoint stabilizer `G_p` of `B p`: if `μ y = B q` for `q ∈ C` in the open star
+  of `p`, every root not vanishing at `p` not vanishing at `q`, and `μ (g • y) ∈ B(C)`, then
+  `g ∈ G_p` (`mem_stabilizer_of_apply_smul_eq_of_forall_apply_ne_zero`), since `G_q ≤ G_p`
+  (`TauCeti.IsRootPlaneDecomposition.stabilizer_coadjointRepresentation_apply_le_iff`). So two
+  points `g • y` and `h • y'` agree only when `h⁻¹ g ∈ G_p`
+  (`inv_mul_mem_stabilizer_of_smul_eq_smul`). This is the group-level comparison for the
+  symplectic cross-section at `p` of
+  `TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.CrossSection.Wall`.
 * **The larger cross-section `{x | μ x ∈ 𝔪°}`.** Write `𝔪 = ⨆ i, F_i` for the sum of the root
   planes. If `μ x = B p` with `p ∈ t` regular, then the stabilizer of `x` in `G` lies in `T`
   (`stabilizer_le_of_apply_eq`). Whenever the chamber map sends `x` into the open chamber and
@@ -50,7 +59,9 @@ reduction work, for every coadjoint-equivariant map, with no smooth or symplecti
   on the fibre `μ⁻¹(B p)` of a point `p` of the chamber (`chamberMap_eq_of_apply_eq`), and the
   saturation `G · Y` is the preimage `μ₊⁻¹(C°)` of the open chamber
   (`chamberMap_mem_openChamber_iff`). For continuous `μ` it is open
-  (`isOpen_setOf_chamberMap_mem_openChamber`).
+  (`isOpen_setOf_chamberMap_mem_openChamber`), and so, for any `p ∈ t`, is the set of points over
+  the open star of `p`, where `α_i(μ₊ x) ≠ 0` whenever `α_i(p) ≠ 0`
+  (`isOpen_setOf_forall_apply_chamberMap_ne_zero`).
 
 Together, `G · Y = μ₊⁻¹(C°)` is an open `G`-invariant set on which `[g, y] ↦ g • y` identifies
 `G ×_T Y` with `G · Y`. The smooth and symplectic structure of `Y` is a separate question: it is the
@@ -70,11 +81,15 @@ The remaining results are in the namespace `TauCeti.IsRootPlaneDecomposition`.
 * `mem_torus_of_mem_openChamber_of_apply_smul_eq`, `exists_mem_openChamber_apply_smul_eq_iff`:
   the stabilizer comparison for the principal cross-section.
 * `inv_mul_mem_torus_of_smul_eq_smul`: injectivity of `G ×_T Y → M`.
+* `mem_stabilizer_of_apply_smul_eq_of_forall_apply_ne_zero`,
+  `inv_mul_mem_stabilizer_of_smul_eq_smul`: the stabilizer comparison at a point of a wall.
 * `stabilizer_le_of_apply_eq`, `exists_eq_and_forall_apply_ne_zero_of_chamberMap`: the stabilizer
   comparison on `{x | μ x ∈ 𝔪°}`.
 * `chamberMap_eq_of_apply_eq`, `chamberMap_mem_openChamber_of_apply_eq`,
   `chamberMap_mem_openChamber_iff`, `isOpen_setOf_chamberMap_mem_openChamber`: the saturation of
   `Y` is the open set `μ₊⁻¹(C°)`.
+* `isOpen_setOf_forall_apply_chamberMap_ne_zero`: the points over the open star of `p` form an open
+  set.
 
 ## References
 
@@ -224,6 +239,35 @@ theorem inv_mul_mem_torus_of_smul_eq_smul {g h : G} {y y' : M} {p p' : t}
     (openChamber_subset_closedChamber hp') hy ?_
   rw [mul_smul, hgh, inv_smul_smul, hy']
 
+include hD hT hB hsep hF ht hX hμ in
+/-- **The stabilizer comparison at a wall point.** Let `p ∈ t`, possibly on a wall of the Weyl
+chamber of `X`. If `μ y = B q` for a point `q` of the closed chamber in the open star of `p`, that
+is with `α_i(q) ≠ 0` whenever `α_i(p) ≠ 0`, and `μ (g • y) = B q'` for a point `q'` of the closed
+chamber, then `g` fixes `B p` under the coadjoint action: `g` fixes `B q`, and the stabilizer of
+`B q` lies in that of `B p`
+(`TauCeti.IsRootPlaneDecomposition.stabilizer_coadjointRepresentation_apply_le_iff`). -/
+theorem mem_stabilizer_of_apply_smul_eq_of_forall_apply_ne_zero {g : G} {y : M} {p q q' : t}
+    (hpq : ∀ i, α i p ≠ 0 → α i q ≠ 0) (hq : q ∈ closedChamber α X)
+    (hq' : q' ∈ closedChamber α X) (hy : μ y = B q) (hgy : μ (g • y) = B q') :
+    g ∈ (coadjointRepresentation ℝ I G).stabilizer (B p) := by
+  have hV (i : ι) : F i ≠ ⊥ := Submodule.one_le_finrank_iff.mp (one_le_two.trans (hF i).ge)
+  exact (hD.stabilizer_coadjointRepresentation_apply_le_iff hB hsep hV q p).2
+    (fun i hi ↦ by_contra fun h ↦ hpq i h hi)
+    (hD.mem_stabilizer_of_apply_smul_eq_of_mem_closedChamber hT hB hsep hF ht hX hμ hq hq' hy hgy)
+
+include hD hT hB hsep hF ht hX hμ in
+/-- **Injectivity of `G ×_{G_p} Y → M` at a wall point.** Let `p ∈ t`. If `g • y = h • y'`, where
+`μ y = B q` for a point `q` of the closed Weyl chamber of `X` in the open star of `p` and
+`μ y' = B q'` for a point `q'` of the closed chamber, then `h⁻¹ g` fixes `B p` under the coadjoint
+action. -/
+theorem inv_mul_mem_stabilizer_of_smul_eq_smul {g h : G} {y y' : M} {p q q' : t}
+    (hpq : ∀ i, α i p ≠ 0 → α i q ≠ 0) (hq : q ∈ closedChamber α X)
+    (hq' : q' ∈ closedChamber α X) (hy : μ y = B q) (hy' : μ y' = B q') (hgh : g • y = h • y') :
+    h⁻¹ * g ∈ (coadjointRepresentation ℝ I G).stabilizer (B p) := by
+  refine hD.mem_stabilizer_of_apply_smul_eq_of_forall_apply_ne_zero hT hB hsep hF ht hX hμ hpq hq
+    hq' hy ?_
+  rw [mul_smul, hgh, inv_smul_smul, hy']
+
 end Action
 
 /-! ### The saturation of the cross-section -/
@@ -255,10 +299,8 @@ theorem chamberMap_mem_openChamber_iff [MulAction G M]
   constructor
   · -- `B (μ₊ x)` is a translate `Ad*_g (μ x) = μ (g • x)`.
     intro hx
-    obtain ⟨g, hg⟩ := (Representation.orbitRel_apply _).mp
-      ((coadjointRepresentation ℝ I G).orbitRel.symm
-        (hD.orbitRel_chamberMap hT hB hsep hF ht hX (μ := μ) x))
-    exact ⟨g, _, hx, by rw [hμ, hg]⟩
+    obtain ⟨g, hg⟩ := hD.exists_apply_smul_eq_chamberMap hT hB hsep hF ht hX hμ x
+    exact ⟨g, _, hx, hg⟩
   · rintro ⟨g, q, hq, hgx⟩
     rw [← hD.chamberMap_smul hT hB hsep hF ht hX hμ g x]
     exact hD.chamberMap_mem_openChamber_of_apply_eq hT hB hsep hF ht hX hq hgx
@@ -272,6 +314,25 @@ theorem isOpen_setOf_chamberMap_mem_openChamber [TopologicalSpace M]
     IsOpen {x | ((hD.chamberMap hT hB hsep hF ht hX μ x : closedChamber α X) : t) ∈
       openChamber α X} :=
   (isOpen_openChamber (x₀ := X) fun i ↦ LinearMap.continuous_of_finiteDimensional (α i)).preimage
+    (continuous_subtypeVal.comp (hD.continuous_chamberMap hT hB hsep hF ht hX hμ))
+
+/-- **The points over the open star of `p` form an open set.** For a continuous map `μ` into `𝔤*`
+with its module topology and a point `p ∈ t`, the points `x` with `α_i(μ₊ x) ≠ 0` whenever
+`α_i(p) ≠ 0` form an open set. For regular `p`, at which no root vanishes, this is the open set
+`μ₊⁻¹(C°)` of `isOpen_setOf_chamberMap_mem_openChamber`. -/
+theorem isOpen_setOf_forall_apply_chamberMap_ne_zero [TopologicalSpace M]
+    [TopologicalSpace (Dual ℝ (GroupLieAlgebra I G))]
+    [IsModuleTopology ℝ (Dual ℝ (GroupLieAlgebra I G))] (p : t) (hμ : Continuous μ) :
+    IsOpen {x | ∀ i, α i p ≠ 0 →
+      α i ((hD.chamberMap hT hB hsep hF ht hX μ x : closedChamber α X) : t) ≠ 0} := by
+  have hs : IsOpen {q : t | ∀ i, α i p ≠ 0 → α i q ≠ 0} := by
+    simp only [ofPred_forall]
+    refine isOpen_iInter_of_finite fun i ↦ ?_
+    by_cases hi : α i p = 0
+    · simp [hi]
+    · simpa [hi] using
+        isOpen_ne_fun (LinearMap.continuous_of_finiteDimensional (α i)) continuous_const
+  exact hs.preimage
     (continuous_subtypeVal.comp (hD.continuous_chamberMap hT hB hsep hF ht hX hμ))
 
 /-! ### Regular values over the open chamber -/

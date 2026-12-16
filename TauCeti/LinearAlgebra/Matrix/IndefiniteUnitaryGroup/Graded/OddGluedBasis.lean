@@ -17,11 +17,17 @@ When the original middle string vector has norm `-N` with `N = π * star π`,
 `conjTranspose_oddGluedBasis_mul_mul` computes the glued form `oddGluedGram r N`
 using `TauCeti.splitGram` and `Matrix.fromBlocks`. The normalized definite vector `y′`
 is then isotropic and pairs with the scaled middle string vector to `-1`.
+The glued form is compatible with ring homomorphisms (`oddGluedGram_map`).
 Independently of this normalization, `isUnit_det_oddGluedGram` proves that the block formula
 is unimodular over any commutative ring for arbitrary `N`.
 
 The reindexing `reindex_gradedGram_oddGlued` uses `TauCeti.gradedGram_eq_submatrix_splitGram` to
-express the original form in the split index layout.
+express the original form in the split index layout, and
+`reindex_fromBlocks_oddGluedIndexEquiv` writes the extension of a matrix on `X ⊕ Unit` by the
+identity on the string in the same layout, the first step towards its matrix in the odd glued
+basis. It follows `New.Grading.inclXFin_mem_stdLevel` in
+`grh/src/New/UpperBound/Seesaw/GluedLevel.lean`, as adapted in TauCetiProject/TauCeti#48928 by
+sqrt-of-2.
 The calculation follows `New.gradedLatticeBasis`, `New.Seesaw.gluedGram`,
 `New.Seesaw.gram_gradedLatticeBasis_eq_gluedGram`, `New.Seesaw.gluedGram_mul_eq_one`,
 and `New.Seesaw.isUnimodular_gradedLatticeBasis_gram` in
@@ -122,6 +128,29 @@ theorem reindex_gradedGram_oddGlued [Zero R] [One R] [Neg R] [DecidableEq X]
     simp [gradedSplitEquiv_inr, Matrix.one_apply, Fin.ext_iff] <;>
     split_ifs <;> simp [Matrix.one_apply, Fin.ext_iff] <;> lia
 
+/-- Reindexed into the odd gluing layout, the extension of `H` by the identity on the string
+is the identity on the two outer `Fin r` string blocks. On the middle block `X ⊕ Fin 2` it is
+`H`, with the last definite vector moved to slot `1`, and slot `0` (the middle string vector)
+is a unit coordinate vector. -/
+theorem reindex_fromBlocks_oddGluedIndexEquiv [Zero R] [One R] (r : ℕ)
+    (H : Matrix (X ⊕ Unit) (X ⊕ Unit) R) :
+    reindex (oddGluedIndexEquiv X r) (oddGluedIndexEquiv X r) (fromBlocks H 0 0 1) =
+      fromBlocks (1 : Matrix (Fin r) (Fin r) R) 0 0
+        (fromBlocks (fromBlocks (of fun i j : X ↦ H (.inl i) (.inl j))
+          (of fun i (j : Fin 2) ↦ if j = 0 then 0 else H (.inl i) (.inr ()))
+          (of fun (i : Fin 2) j ↦ if i = 0 then 0 else H (.inr ()) (.inl j))
+          !![1, 0; 0, H (.inr ()) (.inr ())]) 0 0 (1 : Matrix (Fin r) (Fin r) R)) := by
+  ext (a | (x | i) | b) (c | (y | j) | d) <;>
+    (try fin_cases i) <;> (try fin_cases j) <;>
+    simp only [Fin.zero_eta, Fin.isValue, Fin.mk_one, reindex_apply, submatrix_apply,
+      oddGluedIndexEquiv_symm_inl, oddGluedIndexEquiv_symm_inr_inl_inl,
+      oddGluedIndexEquiv_symm_inr_inl_inr_zero, oddGluedIndexEquiv_symm_inr_inl_inr_one,
+      oddGluedIndexEquiv_symm_inr_inr, fromBlocks_apply₁₁, fromBlocks_apply₁₂,
+      fromBlocks_apply₂₁, fromBlocks_apply₂₂, Matrix.zero_apply, Matrix.one_apply, of_apply,
+      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, Fin.ext_iff, ite_true]
+  -- The remaining goals compare positions on the string, which `omega` decides.
+  all_goals split_ifs <;> first | rfl | omega
+
 section
 variable [MonoidWithZero R] [StarMul R] [DecidableEq X]
 
@@ -180,6 +209,19 @@ theorem oddGluedGram_apply [Zero R] [One R] [Neg R] [DecidableEq X]
     oddGluedGram r N i j =
       splitGram r (fromBlocks (1 : Matrix X X R) 0 0 !![-N, -1; -1, 0]) i j := by
   rw [oddGluedGram_def]
+
+/-- The odd glued Gram matrix is compatible with ring homomorphisms. -/
+@[simp]
+theorem oddGluedGram_map {S : Type*} [NonAssocRing R] [NonAssocRing S] [DecidableEq X]
+    (f : R →+* S) (r : ℕ) (N : R) :
+    (oddGluedGram (X := X) r N).map f = oddGluedGram (X := X) r (f N) := by
+  rw [oddGluedGram_def, oddGluedGram_def, map_splitGram]
+  congr 1
+  ext (x | i) (y | j)
+  · simp [Matrix.one_apply, apply_ite f]
+  · simp
+  · simp
+  · fin_cases i <;> fin_cases j <;> simp
 
 /-- For original middle string norm `-(π * star π)`, the normalized definite vector `y′`
 is isotropic and pairs to `-1` with the scaled middle string vector. -/

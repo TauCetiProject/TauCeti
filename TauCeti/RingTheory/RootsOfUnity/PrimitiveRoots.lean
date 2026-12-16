@@ -15,13 +15,16 @@ import Mathlib.FieldTheory.Minpoly.IsConjRoot
 import Mathlib.Algebra.Module.Torsion.Free
 import TauCeti.Algebra.Group.Action.Pow
 import Mathlib.NumberTheory.Cyclotomic.PrimitiveRoots
+import TauCeti.RingTheory.Polynomial.Cyclotomic.RootEvaluation
 
 /-!
 # Maps determined by their value on a primitive root
 
 The cyclotomic character `IsPrimitiveRoot.autToPow` records nothing but the power to which an
 automorphism raises the chosen primitive root, so it kills an automorphism exactly when that
-automorphism fixes the chosen primitive root.
+automorphism fixes the chosen primitive root, and it takes the value `-1` exactly when the
+automorphism inverts it. A multiplicative map inverting one primitive `n`-th root of unity inverts
+all `n`-th roots of unity.
 
 Over a normal extension of a field where `Φ_n` is irreducible, every coprime power of a
 primitive `n`-th root is attained by an automorphism. Indeed the two primitive roots have the
@@ -53,6 +56,16 @@ it factors `1 - ζ ^ (b * n)` into the `n` differences `1 - ζ ^ (b + j * m)`. F
 `p ^ a`, `n = p ^ r` with `r < a` and `b` prime to `p`, this writes a difference whose exponent is
 divisible by `p ^ r` as a product of differences with exponents prime to `p`.
 
+A polynomial over `K` vanishing at all the powers of a primitive `n`-th root of unity in an
+extension field is divisible by `X ^ n - 1`, so it vanishes at every element `σ` of a `K`-algebra
+with `σ ^ n = 1`.
+
+A product over the `n`-th roots of unity is a product over the powers of a primitive one, and
+`∏_{μ ^ n = 1} (μ X - a) = (-1) ^ (n - 1) (X ^ n - a ^ n)` for `0 < n`, the homogeneous form of
+the factorization of `X ^ n - a ^ n`. Applied once per root, it turns the product over the
+`n`-th roots of unity of `∏_{α ∈ s} (X - α)` evaluated at `μ X` into
+`∏_{α ∈ s} (X ^ n - α ^ n)`, up to sign.
+
 ## Main results
 
 * `IsPrimitiveRoot.zpow_intUnits_injective`: the two signs give different powers of a primitive
@@ -63,6 +76,10 @@ divisible by `p ^ r` as a product of differences with exponents prime to `p`.
   maps to `ζ ^ ℓ`, then `η` is a primitive `m`-th root of unity.
 * `IsPrimitiveRoot.autToPow_eq_one_iff`: the cyclotomic character kills an automorphism exactly
   when it fixes the chosen primitive root.
+* `IsPrimitiveRoot.autToPow_eq_neg_one_iff`: it sends an automorphism to `-1` exactly when the
+  automorphism inverts the chosen primitive root.
+* `IsPrimitiveRoot.forall_apply_eq_inv_iff`: a multiplicative map inverts all `n`-th roots of unity
+  as soon as it inverts a primitive one.
 * `IsPrimitiveRoot.coe_autToPow_eq_natCast_iff`: an automorphism has cyclotomic character `k`
   exactly when it raises the primitive root to the `k`-th power.
 * `IsPrimitiveRoot.cast_autToPow_eq_natCast_iff`: modulo a divisor `d` of the level, the
@@ -97,6 +114,16 @@ divisible by `p ^ r` as a product of differences with exponents prime to `p`.
   `∏ i ∈ range n, (1 - ζ ^ i * z) = 1 - z ^ n`.
 * `IsPrimitiveRoot.prod_one_sub_pow_add_mul`: for a primitive `m * n`-th root of unity `ζ`,
   `1 - ζ ^ (b * n)` is the product of the differences `1 - ζ ^ (b + j * m)` over `j < n`.
+* `IsPrimitiveRoot.X_pow_sub_one_dvd_of_forall_aeval_pow_eq_zero`: a polynomial vanishing at all
+  the powers of a primitive `n`-th root of unity is divisible by `X ^ n - 1`;
+  `IsPrimitiveRoot.aeval_eq_zero_of_forall_aeval_pow_eq_zero`: it then vanishes at every `σ` with
+  `σ ^ n = 1` in an algebra.
+* `IsPrimitiveRoot.prod_nthRootsFinset_eq_prod_range`: a product over the `n`-th roots of unity
+  is the product over `ζ ^ i` for `i < n`.
+* `IsPrimitiveRoot.prod_nthRootsFinset_C_mul_X_sub_C`: for `0 < n`,
+  `∏_{μ ^ n = 1} (C μ * X - C a) = (-1) ^ (n - 1) * (X ^ n - C (a ^ n))` in `R[X]`.
+* `IsPrimitiveRoot.prod_nthRootsFinset_multiset_prod_comp`: for `0 < n` and a multiset `s`,
+  `∏_{μ ^ n = 1} (∏_{α ∈ s} (X - α))(μ X) = (-1) ^ ((n - 1) |s|) ∏_{α ∈ s} (X ^ n - α ^ n)`.
 
 ## References
 
@@ -232,6 +259,26 @@ theorem _root_.IsPrimitiveRoot.autToPow_eq_one_iff {K M : Type*} [CommRing K] [C
     (x : M ≃ₐ[K] M) : hζ.autToPow K x = 1 ↔ x ζ = ζ := by
   rw [← Units.val_eq_one, ← Nat.cast_one, hζ.coe_autToPow_eq_natCast_iff, pow_one]
 
+/-- **The cyclotomic character detects inverting `ζ`.** `autToPow` sends `x` to `-1` exactly when
+`x` inverts the chosen primitive root. -/
+@[simp]
+theorem _root_.IsPrimitiveRoot.autToPow_eq_neg_one_iff {K M : Type*} [CommRing K] [Field M]
+    [Algebra K M] {m : ℕ} [NeZero m] {ζ : M} (hζ : IsPrimitiveRoot ζ m) (x : M ≃ₐ[K] M) :
+    hζ.autToPow K x = -1 ↔ x ζ = ζ⁻¹ := by
+  have hinv : ζ ^ (m - 1) = ζ⁻¹ := eq_inv_of_mul_eq_one_left <| by
+    rw [← pow_succ, Nat.sub_add_cancel (NeZero.pos m), hζ.pow_eq_one]
+  rw [Units.ext_iff, Units.val_neg, Units.val_one, ← hinv, ← hζ.coe_autToPow_eq_natCast_iff,
+    Nat.cast_sub (NeZero.pos m), ZMod.natCast_self, Nat.cast_one, zero_sub]
+
+/-- A multiplicative map inverts every `n`-th root of unity as soon as it inverts a primitive
+one. -/
+theorem _root_.IsPrimitiveRoot.forall_apply_eq_inv_iff {n : ℕ} [NeZero n] {M G : Type*} [Field M]
+    [FunLike G M M] [MonoidHomClass G M M] {ζ : M} (hζ : IsPrimitiveRoot ζ n) (σ : G) :
+    (∀ x : M, x ^ n = 1 → σ x = x⁻¹) ↔ σ ζ = ζ⁻¹ := by
+  refine ⟨fun h ↦ h ζ hζ.pow_eq_one, fun h x hx ↦ ?_⟩
+  obtain ⟨k, -, rfl⟩ := hζ.eq_pow_of_pow_eq_one hx
+  rw [map_pow, h, inv_pow]
+
 /-- **The cyclotomic character modulo a divisor.** Let `d ∣ m`. An automorphism has cyclotomic
 character congruent to `k` modulo `d` exactly when it raises the primitive `d`-th root of unity
 `ζ ^ (m / d)` to the `k`-th power. -/
@@ -362,5 +409,82 @@ theorem _root_.IsPrimitiveRoot.prod_one_sub_pow_add_mul {m n : ℕ} {ζ : R}
   rw [← h]
   refine Finset.prod_congr rfl fun j _ ↦ ?_
   rw [← pow_mul, ← pow_add, add_comm, mul_comm m j]
+
+
+open Polynomial in
+/-- **Divisibility by `X ^ n - 1` from the roots of unity.** If `ζ` is a primitive `n`-th root of
+unity in a domain `L` into which `K` embeds (a faithful `K`-algebra) and a polynomial `p` over `K`
+vanishes at every power `ζ ^ r`, `r < n`, then `X ^ n - 1` divides `p`. -/
+theorem _root_.IsPrimitiveRoot.X_pow_sub_one_dvd_of_forall_aeval_pow_eq_zero {K L : Type*}
+    [CommRing K] [CommRing L] [IsDomain L] [Algebra K L] [FaithfulSMul K L] {ζ : L} {n : ℕ}
+    (hζ : IsPrimitiveRoot ζ n) (hn : 0 < n) {p : K[X]} (hp : ∀ r < n, aeval (ζ ^ r) p = 0) :
+    X ^ n - 1 ∣ p := by
+  have : NeZero n := ⟨hn.ne'⟩
+  exact (X_pow_sub_one_dvd_iff_forall_eval₂_eq_zero _ _
+    (FaithfulSMul.algebraMap_injective K L) hn hζ).mpr
+    fun z hz ↦ by
+      obtain ⟨r, hr, rfl⟩ := hζ.eq_pow_of_pow_eq_one hz; simpa only [aeval_def] using hp r hr
+
+open Polynomial in
+/-- **Vanishing at an element of finite order from the roots of unity.** If `ζ` is a primitive
+`n`-th root of unity in a domain `L` into which `K` embeds (a faithful `K`-algebra) and a
+polynomial `p` over `K` vanishes at every power `ζ ^ r`, `r < n`, then `p` vanishes at every `σ`
+with `σ ^ n = 1` in a `K`-algebra. -/
+theorem _root_.IsPrimitiveRoot.aeval_eq_zero_of_forall_aeval_pow_eq_zero {K L A : Type*}
+    [CommRing K] [CommRing L] [IsDomain L] [Algebra K L] [FaithfulSMul K L] [Ring A]
+    [Algebra K A] {ζ : L} {n : ℕ}
+    (hζ : IsPrimitiveRoot ζ n) (hn : 0 < n) {σ : A} (hσ : σ ^ n = 1) {p : K[X]}
+    (hp : ∀ r < n, aeval (ζ ^ r) p = 0) : aeval σ p = 0 := by
+  obtain ⟨q, rfl⟩ := hζ.X_pow_sub_one_dvd_of_forall_aeval_pow_eq_zero hn hp
+  simp [hσ]
+
+open Polynomial in
+/-- **Products over the `n`-th roots of unity.** If `ζ` is a primitive `n`-th root of unity in an
+integral domain `R`, a product over the `n`-th roots of unity in `R` is the product over the
+powers `ζ ^ i` with `i < n`. -/
+theorem _root_.IsPrimitiveRoot.prod_nthRootsFinset_eq_prod_range {M : Type*} [CommMonoid M]
+    {n : ℕ} {ζ : R} (hζ : IsPrimitiveRoot ζ n) (f : R → M) :
+    ∏ μ ∈ nthRootsFinset n (1 : R), f μ = ∏ i ∈ Finset.range n, f (ζ ^ i) := by
+  classical
+  have hval : (nthRootsFinset n (1 : R)).val = nthRoots n 1 := by
+    rw [nthRootsFinset, Multiset.toFinset_val, hζ.nthRoots_one_nodup.dedup]
+  rw [Finset.prod_eq_multiset_prod, hval, hζ.nthRoots_eq (one_pow n), Multiset.map_map,
+    Finset.prod_eq_multiset_prod, Finset.range_val]
+  simp
+
+open Polynomial in
+/-- **Homogeneous factorization of `X ^ n - a ^ n`.** If `ζ` is a primitive `n`-th root of unity
+in an integral domain `R` and `0 < n`, then for every `a : R` the product of the linear
+polynomials `μ X - a` over the `n`-th roots of unity `μ` is `(-1) ^ (n - 1) (X ^ n - a ^ n)`. -/
+theorem _root_.IsPrimitiveRoot.prod_nthRootsFinset_C_mul_X_sub_C {n : ℕ} {ζ : R}
+    (hζ : IsPrimitiveRoot ζ n) (hn : 0 < n) (a : R) :
+    ∏ μ ∈ nthRootsFinset n (1 : R), (C μ * X - C a) = (-1) ^ (n - 1) * (X ^ n - C (a ^ n)) := by
+  -- Factor `Y ^ n - X ^ n` over `R[X]` and evaluate at `Y = a`.
+  have key := congrArg (eval (C a)) <| X_pow_sub_C_eq_prod (R := R[X])
+    (hζ.map_of_injective C_injective) hn (α := X) (a := X ^ n) rfl
+  simp only [eval_sub, eval_pow, eval_X, eval_C, eval_prod, ← map_pow] at key
+  rw [hζ.prod_nthRootsFinset_eq_prod_range]
+  obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
+  have hneg : ∏ i ∈ Finset.range (k + 1), (C (ζ ^ i) * X - C a) =
+      (-1) ^ (k + 1) * ∏ i ∈ Finset.range (k + 1), (C a - C (ζ ^ i) * X) := by
+    simp_rw [← neg_sub (C a), Finset.prod_neg, Finset.card_range]
+  rw [hneg, ← key, map_pow, Nat.add_sub_cancel]
+  ring
+
+open Polynomial in
+/-- **The homogeneous factorization, root by root.** If `ζ` is a primitive `n`-th root of unity
+in an integral domain `R` and `0 < n`, then for every multiset `s` of elements of `R`,
+`∏_{μ ^ n = 1} (∏_{α ∈ s} (X - α))(μ X) = (-1) ^ ((n - 1) |s|) ∏_{α ∈ s} (X ^ n - α ^ n)`. Each
+`α ∈ s` contributes one factor `IsPrimitiveRoot.prod_nthRootsFinset_C_mul_X_sub_C`. -/
+theorem _root_.IsPrimitiveRoot.prod_nthRootsFinset_multiset_prod_comp {n : ℕ} {ζ : R}
+    (hζ : IsPrimitiveRoot ζ n) (hn : 0 < n) (s : Multiset R) :
+    ∏ μ ∈ nthRootsFinset n (1 : R), (s.map fun α ↦ X - C α).prod.comp (C μ * X) =
+      (-1) ^ ((n - 1) * Multiset.card s) * (s.map fun α ↦ X - C (α ^ n)).prod.comp (X ^ n) := by
+  induction s using Multiset.induction_on with
+  | empty => simp
+  | cons α s ih =>
+    simp only [Multiset.map_cons, Multiset.prod_cons, mul_comp, sub_comp, X_comp, C_comp,
+      Finset.prod_mul_distrib, hζ.prod_nthRootsFinset_C_mul_X_sub_C hn, ih, Multiset.card_cons]
+    ring
 
 end TauCeti
