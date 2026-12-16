@@ -24,6 +24,9 @@ event `F`) gives `Z` the scalar-multiple law `P A • ν` (respectively `P (A �
 `ProbabilityTheory.indep_comap_of_forall_hasLaw_restrict` and
 `ProbabilityTheory.indep_comap_of_forall_hasLaw_restrict_inter`.
 
+Two independent random variables almost surely differ when the law of the second one has no
+point masses (`ProbabilityTheory.IndepFun.ae_ne`).
+
 Two independent functions force a finite measure to be zero or a probability measure
 (`ProbabilityTheory.IndepFun.isZeroOrProbabilityMeasure`), and under a measure of infinite total
 mass all their measurable cells and preimages have real mass zero
@@ -285,6 +288,21 @@ theorem IndepFun.measureReal_preimage_eq_zero_of_measure_univ_eq_top {Ω γ : Ty
     (h : IndepFun f g μ) (hμ : μ univ = ∞) {s : Set β} (hs : MeasurableSet s) :
     μ.real (f ⁻¹' s) = 0 := by
   simpa using h.measureReal_inter_preimage_eq_zero_of_measure_univ_eq_top hμ hs .univ
+
+/-- Two independent random variables almost surely differ when the law of the second one gives
+every point mass zero. -/
+theorem IndepFun.ae_ne {Ω β : Type*} {mΩ : MeasurableSpace Ω} [MeasurableSpace β]
+    [MeasurableEq β] {P : Measure Ω} [IsFiniteMeasure P] {X Y : Ω → β} (hXY : IndepFun X Y P)
+    (hX : AEMeasurable X P) (hY : AEMeasurable Y P) [NullSingletonClass (P.map Y)] :
+    ∀ᵐ ω ∂P, X ω ≠ Y ω := by
+  have hsec (x : β) : P.map Y (Prod.mk x ⁻¹' diagonal β) = 0 := by
+    rw [show Prod.mk x ⁻¹' diagonal β = {x} by ext; simp [eq_comm]]
+    exact measure_singleton x
+  have hdiag : {ω | ¬X ω ≠ Y ω} = (fun ω ↦ (X ω, Y ω)) ⁻¹' diagonal β := by
+    ext; simp
+  rw [ae_iff, hdiag, ← Measure.map_apply_of_aemeasurable (hX.prodMk hY) measurableSet_diagonal,
+    hXY.map_prod_eq_prod_map_map hX hY, Measure.prod_apply measurableSet_diagonal]
+  simp [hsec]
 
 end ProbabilityTheory
 

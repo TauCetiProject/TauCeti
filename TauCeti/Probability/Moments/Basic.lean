@@ -70,6 +70,8 @@ This file supplements Mathlib's basic API for moments and moment-generating func
 * `ProbabilityTheory.integrable_exp_mul_sub_const_iff`: shifting a variable by a constant preserves
   integrability of `exp (t * X)`.
 * `ProbabilityTheory.mgf_sub_const`: `mgf (fun ω ↦ X ω - c) μ t = exp (-(t * c)) * mgf X μ t`.
+* `ProbabilityTheory.IndepFun.mgf_sub`: for independent `X` and `Y`,
+  `mgf (fun ω ↦ X ω - Y ω) μ t = mgf X μ t * mgf Y μ (-t)`.
 * `AEMeasurable.lintegral_ofReal_exp_mul_sub_sub_one_le_add_tsum`: Lebesgue-integral exponential
   remainder series bound for `0 ≤ t`.
 * `TauCeti.mgf_sub_integral_le_exp_integral_exp_mul_sub_sub_one`: centred MGF bound by
@@ -326,6 +328,15 @@ theorem mgf_sub_const {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} 
     (c : ℝ) : mgf (fun ω ↦ X ω - c) μ t = Real.exp (-(t * c)) * mgf X μ t := by
   have hsub : (fun ω ↦ X ω - c) = fun ω ↦ X ω + -c := funext fun ω ↦ sub_eq_add_neg _ _
   rw [hsub, mgf_add_const (-c), mul_comm, mul_neg]
+
+/-- The moment-generating function of the difference of two independent variables factors as
+`mgf X μ t * mgf Y μ (-t)`. -/
+theorem IndepFun.mgf_sub {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} {X Y : Ω → ℝ}
+    {t : ℝ} (h : IndepFun X Y μ) (hX : AEStronglyMeasurable X μ)
+    (hY : AEStronglyMeasurable Y μ) :
+    mgf (fun ω ↦ X ω - Y ω) μ t = mgf X μ t * mgf Y μ (-t) := by
+  have hsub : (fun ω ↦ X ω - Y ω) = X + -Y := funext fun ω ↦ sub_eq_add_neg _ _
+  rw [hsub, h.neg_right.mgf_add' hX hY.neg, mgf_neg]
 
 end ProbabilityTheory
 

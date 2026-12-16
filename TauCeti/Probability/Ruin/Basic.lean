@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Martingale.BorelCantelli
 public import Mathlib.Basic.ENNReal.Real
+import TauCeti.Probability.Process.StoppedValue
 
 /-!
 # Ruin of an embedded random walk
@@ -101,17 +102,15 @@ theorem lt_stoppedValue_ruinTime (h : ruinTime Y u ω ≠ ⊤) :
 
 /-- Ruin happens at time `n + 1` exactly when the partial sums up to time `n` are at most the
 initial capital and the partial sum at time `n + 1` exceeds it. -/
-theorem ruinTime_eq_add_one_iff : ruinTime Y u ω = ((n + 1 : ℕ) : WithTop ℕ) ↔
+@[simp]
+theorem ruinTime_eq_add_one_iff : ruinTime Y u ω = n + 1 ↔
     (∀ j ≤ n, ∑ i ∈ Finset.range j, Y i ω ≤ u) ∧ u < ∑ i ∈ Finset.range (n + 1), Y i ω := by
+  rw [← Nat.cast_succ]
   constructor
   · intro h
-    have hle (j : ℕ) (hj : j ≤ n) : ∑ i ∈ Finset.range j, Y i ω ≤ u :=
-      sum_le_of_lt_ruinTime (by rw [h]; exact_mod_cast Nat.lt_succ_of_le hj)
-    obtain ⟨k, hk, hk'⟩ := ruinTime_le_iff.1 h.le
-    refine ⟨hle, ?_⟩
-    rcases Nat.lt_or_ge k (n + 1) with hkn | hkn
-    · exact absurd hk' (not_lt.2 (hle k (Nat.lt_succ_iff.1 hkn)))
-    · rwa [le_antisymm hk hkn] at hk'
+    refine ⟨fun j hj ↦ sum_le_of_lt_ruinTime (by rw [h]; exact_mod_cast Nat.lt_succ_of_le hj), ?_⟩
+    simpa only [stoppedValue_of_eq h, Nat.cast_id] using
+      lt_stoppedValue_ruinTime (h.trans_ne WithTop.coe_ne_top)
   · rintro ⟨hle, hlt⟩
     refine le_antisymm (ruinTime_le_iff.2 ⟨n + 1, le_rfl, hlt⟩) (not_lt.1 fun hτ ↦ ?_)
     obtain ⟨m, hm⟩ := WithTop.ne_top_iff_exists.1 (ne_top_of_lt hτ)

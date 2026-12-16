@@ -475,8 +475,11 @@ theorem map_sub_cond_expMeasure (hr : 0 < r) (hs : 0 ≤ s) :
 /-- The integral form of memorylessness: integrating a function of the excess over a
 nonnegative threshold on the event of exceeding it gives the probability of that event times
 the integral of the function under the original exponential law. -/
-theorem setLIntegral_Ioi_comp_sub_expMeasure (hr : 0 < r) (hs : 0 ≤ s) (g : ℝ → ℝ≥0∞) :
+theorem setLIntegral_Ioi_comp_sub_expMeasure (hs : 0 ≤ s) (g : ℝ → ℝ≥0∞) :
     ∫⁻ x in Ioi s, g (x - s) ∂expMeasure r = expMeasure r (Ioi s) * ∫⁻ x, g x ∂expMeasure r := by
+  -- For a nonpositive rate the law is zero.
+  rcases le_or_gt r 0 with hr | hr
+  · simp [expMeasure_of_nonpos hr]
   have := isProbabilityMeasure_expMeasure hr
   have htail : expMeasure r (Ioi s) ≠ 0 := by
     rw [measure_Ioi_expMeasure hr, ite_eq_left hs]
