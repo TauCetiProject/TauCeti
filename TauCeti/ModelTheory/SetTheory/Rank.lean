@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.SetTheory.ZFC.VonNeumann
 public import TauCeti.ModelTheory.SetTheory.Recursion
 public import TauCeti.SetTheory.ZFC.Rank
 
@@ -33,7 +32,8 @@ The recursion theorem also gives the *rank slices* of `M`: the elements of `M` o
 that of an element `y` of `M` form the set `M ∩ V_(rank y)`, computed by the `∈`-recursion
 `M ∩ V_(rank y) = {x ∈ M | ∃ z ∈ y, x ⊆ M ∩ V_(rank z)}`, whose step is definable over `M` and,
 by Power Set, maps elements of `M` to elements of `M`
-(`ZFSet.IsTransitive.inter_vonNeumann_rank_mem`). These slices bound recursions that run on the
+(`ZFSet.IsTransitive.inter_vonNeumann_rank_eq_sep`,
+`ZFSet.IsTransitive.inter_vonNeumann_rank_mem`). These slices bound recursions that run on the
 ranks of several sets at once, such as the recursion defining forcing for pairs of names.
 
 ## Main declarations
@@ -68,22 +68,6 @@ namespace ZFSet
 
 variable {M : ZFSet.{u}} (hM : M.IsTransitive)
 include hM
-
-/-- The elements of `M` of rank smaller than that of `y` are the elements of `M` included in one of
-the corresponding sets for the elements of `y`: the `∈`-recursion computing the slices `M ∩ V_α`
-of the von Neumann hierarchy cut by `M`. -/
-private theorem inter_vonNeumann_rank_eq_sep (y : ZFSet.{u}) : M ∩ V_ (rank y) =
-      M.sep fun x ↦ ∃ c ∈ range fun z : y ↦ M ∩ V_ (rank z.val), x ⊆ c := by
-  ext x
-  simp only [mem_inter, mem_vonNeumann, mem_sep, mem_range, Subtype.exists, exists_prop,
-    exists_exists_and_eq_and]
-  refine and_congr_right fun hxM ↦ ?_
-  -- An element `x` of `M` is included in `M ∩ V_β` exactly when its rank is at most `β`.
-  have hsub (β : Ordinal.{u}) : x ⊆ M ∩ V_ β ↔ rank x ≤ β := by
-    rw [← subset_vonNeumann]
-    exact ⟨fun h t ht ↦ (mem_inter.1 (h ht)).2,
-      fun h t ht ↦ mem_inter.2 ⟨hM.mem_trans ht hxM, h ht⟩⟩
-  simp only [hsub, lt_rank_iff]
 
 /-- In a transitive set, the graph of the step `C ↦ C ∪ ⋃₀ C` of the recursion computing ranks,
 taken as a function of an ignored argument `v 0` and of `C = v 1`, is definable over the set. -/
@@ -155,7 +139,7 @@ theorem IsTransitive.sep_isOrdinal_eq : M.sep IsOrdinal = (rank M).toZFSet := by
 ZF, the elements of `M` of rank smaller than that of `y` form an element of `M`. -/
 theorem IsTransitive.inter_vonNeumann_rank_mem {y : ZFSet.{u}} (hy : y ∈ M) :
     M ∩ V_ (rank y) ∈ M :=
-  hM.apply_mem_of_recursion (F := fun y ↦ M ∩ V_ (rank y)) (inter_vonNeumann_rank_eq_sep hM)
+  hM.apply_mem_of_recursion (F := fun y ↦ M ∩ V_ (rank y)) hM.inter_vonNeumann_rank_eq_sep
     (by simpa using hM.definable_eq_sep_exists_subset.preimage_comp ![1, 2])
     (fun _ _ _ hC ↦ hM.sep_exists_subset_mem hC) hy
 
@@ -165,7 +149,7 @@ theorem IsTransitive.definable_eq_inter_vonNeumann_rank :
     (Set.univ : Set M).Definable Language.set
       {v : Fin 2 → M | (v 1 : ZFSet.{u}) = M ∩ V_ (rank (v 0 : ZFSet.{u}))} :=
   hM.definable_eq_apply_of_recursion (F := fun y ↦ M ∩ V_ (rank y))
-    (inter_vonNeumann_rank_eq_sep hM)
+    hM.inter_vonNeumann_rank_eq_sep
     (by simpa using hM.definable_eq_sep_exists_subset.preimage_comp ![1, 2])
     (fun _ _ _ hC ↦ hM.sep_exists_subset_mem hC)
 

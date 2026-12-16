@@ -7,9 +7,10 @@ module
 
 public import Mathlib.SetTheory.ZFC.Ordinal
 public import Mathlib.SetTheory.ZFC.Rank
+public import Mathlib.SetTheory.ZFC.VonNeumann
 
 /-!
-# Ranks of ordered pairs, and the rank as a von Neumann ordinal
+# Ranks of ordered pairs, the rank as a von Neumann ordinal, and rank slices
 
 The Kuratowski ordered pair `ZFSet.pair x y = {{x}, {x, y}}` has rank two more than the larger
 rank of its entries, so both entries have rank smaller than the pair. These complement Mathlib's
@@ -22,6 +23,10 @@ The rank of a set `y`, written as the von Neumann ordinal `(rank y).toZFSet`, sa
 `y`, as von Neumann ordinals: the rank of `y` is the supremum of the successors of the ranks of its
 elements. This is the form in which the rank is computed inside a transitive model of set theory.
 
+Likewise, for a transitive set `M`, the *rank slices* `M ∩ V_(rank y)` satisfy the `∈`-recursion
+`M ∩ V_(rank y) = {x ∈ M | ∃ z ∈ y, x ⊆ M ∩ V_(rank z)}`: an element of `M` has rank smaller than
+that of `y` exactly when it is included in the slice of some element of `y`.
+
 ## Main declarations
 
 * `ZFSet.rank_pair_eq_succ_succ_max`: the rank of an ordered pair.
@@ -31,6 +36,8 @@ elements. This is the form in which the rank is computed inside a transitive mod
   smaller than that of `y` both have rank smaller than that of a single element of `y`.
 * `ZFSet.toZFSet_rank_eq_union_sUnion`: the `∈`-recursion computing the rank of a set as a von
   Neumann ordinal.
+* `ZFSet.IsTransitive.inter_vonNeumann_rank_eq_sep`: the `∈`-recursion computing the rank slices
+  of a transitive set.
 -/
 
 public section
@@ -87,5 +94,22 @@ theorem toZFSet_rank_eq_union_sUnion (y : ZFSet.{u}) :
     · exact ⟨_, ⟨z, hz, le_rfl⟩, rfl⟩
     · obtain ⟨a, ha, rfl⟩ := Ordinal.mem_toZFSet_iff.1 hw
       exact ⟨a, ⟨z, hz, ha.le⟩, rfl⟩
+
+/-- **Rank slices of a transitive set, by `∈`-recursion.** For a transitive set `M`, the elements
+of `M` of rank smaller than that of `y` are the elements of `M` included in one of the
+corresponding sets `M ∩ V_ (rank z)` for the elements `z` of `y`. -/
+theorem IsTransitive.inter_vonNeumann_rank_eq_sep {M : ZFSet.{u}} (hM : M.IsTransitive)
+    (y : ZFSet.{u}) : M ∩ V_ (rank y) =
+      M.sep fun x ↦ ∃ c ∈ range fun z : y ↦ M ∩ V_ (rank z.val), x ⊆ c := by
+  ext x
+  simp only [mem_inter, mem_vonNeumann, mem_sep, mem_range, Subtype.exists, exists_prop,
+    exists_exists_and_eq_and]
+  refine and_congr_right fun hxM ↦ ?_
+  -- An element `x` of `M` is included in `M ∩ V_β` exactly when its rank is at most `β`.
+  have hsub (β : Ordinal.{u}) : x ⊆ M ∩ V_ β ↔ rank x ≤ β := by
+    rw [← subset_vonNeumann]
+    exact ⟨fun h t ht ↦ (mem_inter.1 (h ht)).2,
+      fun h t ht ↦ mem_inter.2 ⟨hM.mem_trans ht hxM, h ht⟩⟩
+  simp only [hsub, lt_rank_iff]
 
 end ZFSet
