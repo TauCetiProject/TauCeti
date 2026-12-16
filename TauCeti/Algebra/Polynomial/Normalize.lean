@@ -30,10 +30,9 @@ theorem exists_monic_eq_C_leadingCoeff_mul {R A : Type*} [Field R] [CommRing A] 
     ∃ T' : R[X], T'.Monic ∧ T = C T.leadingCoeff * T' ∧ (T'.map f).roots = (T.map f).roots := by
   rcases eq_or_ne T 0 with rfl | hT
   · exact ⟨1, monic_one, by simp, by simp⟩
-  have hc : T.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.2 hT
-  refine ⟨C T.leadingCoeff⁻¹ * T, monic_C_mul_of_mul_leadingCoeff_eq_one (inv_mul_cancel₀ hc),
-    by rw [← mul_assoc, ← C_mul, mul_inv_cancel₀ hc, C_1, one_mul], ?_⟩
-  rw [Polynomial.map_mul, map_C, roots_C_mul _ ((map_ne_zero_iff f f.injective).2 (inv_ne_zero hc))]
+  classical
+  exact ⟨normalize T, monic_normalize hT, (leadingCoeff_mul_normalize T).symm,
+    (associated_map_map f (normalize_associated T)).roots_eq⟩
 
 variable {R : Type*} [CommRing R] [NoZeroDivisors R] [NormalizationMonoid R]
 

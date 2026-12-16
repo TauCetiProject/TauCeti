@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 public import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.Order.BigOperators.Ring.Multiset
@@ -77,12 +76,6 @@ if `a i = c * b i` on `s` for some `c`. For nonempty `s` the constant is then ne
 `c = (∑ a i) / ∑ b i`, since summing `a i = c * b i` gives `∑ a i = c * ∑ b i` with `∑ b i > 0`.
 Over a field, `Finset.sum_sq_div_sub_sq_sum_div` measures how far the inequality is from equality:
 the deficit is the weighted sum of squared residuals `∑ (a i - c * b i) ^ 2 / b i` for that `c`.
-
-`Finset.sum_mul_sum_sub_sum_mul_sum_nonneg` is the sign form of the Cauchy–Binet formula for
-`2 × 2` minors over a linearly ordered index set: if all minors `A₁(u) A₂(w) - A₁(w) A₂(u)` and
-`B₁(u) B₂(w) - B₁(w) B₂(u)` with `u, w ∈ S` and `u ≤ w` are nonnegative, then so is
-`(∑ A₁ B₁)(∑ A₂ B₂) - (∑ A₁ B₂)(∑ A₂ B₁)`. It shows that products of normal polynomials are
-normal.
 
 ## References
 
@@ -196,40 +189,6 @@ theorem sum_div_sub_lt_sum_div_sub {ι K : Type*} [Field K] [LinearOrder K] [IsS
   rcases (hw i hi).lt_or_eq with h | h
   · exact (key h hi).le
   · simp [← h]
-
-/-- **Cauchy–Binet for `2 × 2` minors, sign form.** If all the minors
-`A₁(u) A₂(w) - A₁(w) A₂(u)` and `B₁(u) B₂(w) - B₁(w) B₂(u)` with `u, w ∈ S` and `u ≤ w`
-are nonnegative, then so is `(∑ A₁ B₁)(∑ A₂ B₂) - (∑ A₁ B₂)(∑ A₂ B₁)`. -/
-theorem sum_mul_sum_sub_sum_mul_sum_nonneg {R ι : Type*} [CommRing R] [PartialOrder R]
-    [IsOrderedRing R] [LinearOrder ι] (S : Finset ι) (A₁ A₂ B₁ B₂ : ι → R)
-    (hA : ∀ u ∈ S, ∀ w ∈ S, u ≤ w → 0 ≤ A₁ u * A₂ w - A₁ w * A₂ u)
-    (hB : ∀ u ∈ S, ∀ w ∈ S, u ≤ w → 0 ≤ B₁ u * B₂ w - B₁ w * B₂ u) :
-    0 ≤ (∑ u ∈ S, A₁ u * B₁ u) * (∑ w ∈ S, A₂ w * B₂ w) -
-        (∑ u ∈ S, A₁ u * B₂ u) * (∑ w ∈ S, A₂ w * B₁ w) := by
-  set F : ι → ι → R := fun u w => A₁ u * A₂ w * (B₁ u * B₂ w - B₁ w * B₂ u)
-  have hD : (∑ u ∈ S, A₁ u * B₁ u) * (∑ w ∈ S, A₂ w * B₂ w) -
-      (∑ u ∈ S, A₁ u * B₂ u) * (∑ w ∈ S, A₂ w * B₁ w) = ∑ u ∈ S, ∑ w ∈ S, F u w := by
-    simp only [sum_mul_sum, ← sum_sub_distrib, F]
-    refine Finset.sum_congr rfl fun u _ => Finset.sum_congr rfl fun w _ => ?_
-    ring
-  -- The diagonal terms vanish; split the others into `u < w` and `w < u`.
-  have hF (u w : ι) : F u w = (if u < w then F u w else 0) + if w < u then F u w else 0 := by
-    rcases lt_trichotomy u w with h | rfl | h
-    · simp [h, h.not_gt]
-    · simp [F]
-    · simp [h, h.not_gt]
-  rw [hD, Finset.sum_congr rfl fun u _ => Finset.sum_congr rfl fun w _ => hF u w]
-  simp only [Finset.sum_add_distrib]
-  rw [Finset.sum_comm (f := fun u w => if w < u then F u w else 0)]
-  simp only [← Finset.sum_add_distrib]
-  refine Finset.sum_nonneg fun u hu => Finset.sum_nonneg fun w hw => ?_
-  split_ifs with h
-  · have e : F u w + F w u = (A₁ u * A₂ w - A₁ w * A₂ u) * (B₁ u * B₂ w - B₁ w * B₂ u) := by
-      simp only [F]
-      ring
-    rw [e]
-    exact mul_nonneg (hA u hu w hw h.le) (hB u hu w hw h.le)
-  · simp
 
 /-- A weighted mean of nonnegative values with nonnegative weights is nonnegative,
 including when the weights sum to zero. -/

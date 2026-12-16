@@ -121,8 +121,14 @@ theorem monic_induction_on_roots {P : R[X] → Prop} {S : Set (QuadraticAlgebra 
   · have hzx : ι z.re = z := QuadraticAlgebra.algebraMap_re_of_im_eq_zero him
     exact descend _ (monic_X_sub_C _) (by simp) (lin _ (hzx ▸ h z hzr))
       (dvd_iff_isRoot.2 (QuadraticAlgebra.isRoot_re_of_isRoot_map hz him))
-  · refine descend _ ?_ ?_ (quad z (h z hzr) him)
-      (QuadraticAlgebra.X_sq_sub_C_mul_X_add_C_dvd_of_isRoot_map hz him)
+  · -- In `R[i]` the trace of `z` is `2 Re z` and its norm is `(Re z)² + (Im z)²`.
+    have htr : QuadraticAlgebra.trace z = 2 * z.re := by simp [QuadraticAlgebra.trace_def]
+    have hnorm : QuadraticAlgebra.norm z = z.re ^ 2 + z.im ^ 2 := by
+      rw [QuadraticAlgebra.norm_def]
+      ring
+    have hdvd := QuadraticAlgebra.X_sq_sub_C_mul_X_add_C_dvd_of_isRoot_map hz him
+    rw [htr, hnorm] at hdvd
+    refine descend _ ?_ ?_ (quad z (h z hzr) him) hdvd
     · monicity!
     · have : (X ^ 2 - C (2 * z.re) * X + C (z.re ^ 2 + z.im ^ 2) : R[X]).natDegree = 2 := by
         compute_degree!
@@ -191,7 +197,7 @@ theorem signVariations_eq_countP_not_mem_sector {T : R[X]}
   rcases Nat.le_one_iff_eq_zero_or_eq_one.1 h with h0 | h1
   · rw [h0]
     exact signVariations_eq_zero_of_forall_mem_sector fun z hz =>
-      by_contra fun hz' => (Multiset.countP_pos.2 ⟨z, hz, hz'⟩).ne' h0
+      not_not.1 (Multiset.countP_eq_zero.1 h0 z hz)
   rw [h1]
   obtain ⟨y, hy, hyB⟩ := Multiset.countP_pos.1 (h1 ▸ Nat.one_pos)
   have hTmap : T.map ι ≠ 0 := (Polynomial.map_ne_zero hT)
@@ -199,16 +205,11 @@ theorem signVariations_eq_countP_not_mem_sector {T : R[X]}
   have him : y.im = 0 := by
     by_contra him
     have hsyB : star y ∉ sector := by simpa [mem_sector] using hyB
-    have hle := Multiset.filter_le_filter (· ∉ sector)
+    have hle := Multiset.countP_le_of_le (· ∉ sector)
       (QuadraticAlgebra.pair_star_le_roots_map hT ((mem_roots hTmap).1 hy) him)
-    rw [Multiset.filter_eq_self.2 (by
-      simp only [Multiset.insert_eq_cons, Multiset.mem_cons, Multiset.mem_singleton,
-        forall_eq_or_imp, forall_eq]
-      exact ⟨hyB, hsyB⟩)] at hle
-    have hcard := Multiset.card_le_card hle
-    rw [← Multiset.countP_eq_card_filter, h1, Multiset.insert_eq_cons, Multiset.card_cons,
-      Multiset.card_singleton] at hcard
-    omega
+    rw [h1, Multiset.insert_eq_cons, Multiset.countP_cons_of_pos (p := fun x => x ∉ sector) _ hyB,
+      add_le_iff_nonpos_left, nonpos_iff_eq_zero, Multiset.countP_eq_zero] at hle
+    exact hle _ (Multiset.mem_singleton_self _) hsyB
   have hyx : ι y.re = y := QuadraticAlgebra.algebraMap_re_of_im_eq_zero him
   have hr : 0 < y.re := by
     by_contra hr
@@ -222,10 +223,10 @@ theorem signVariations_eq_countP_not_mem_sector {T : R[X]}
     rw [← hTA, Polynomial.map_mul, roots_mul (by
       simpa only [← Polynomial.map_mul, hTA] using hTmap)]
     simp only [Polynomial.map_sub, map_X, map_C, roots_X_sub_C, hyx, Multiset.singleton_add]
-  have hAB : ∀ z ∈ (A.map ι).roots, z ∈ sector := fun z hz => by_contra fun hzB => by
-    rw [hrootsT, Multiset.countP_cons_of_pos (p := fun x => x ∉ sector) _ hyB] at h1
-    have : 0 < (A.map ι).roots.countP (· ∉ sector) := Multiset.countP_pos.2 ⟨z, hz, hzB⟩
-    omega
+  have hAB : ∀ z ∈ (A.map ι).roots, z ∈ sector := by
+    rw [hrootsT, Multiset.countP_cons_of_pos (p := fun x => x ∉ sector) _ hyB,
+      Nat.add_eq_right] at h1
+    exact fun z hz => not_not.1 (Multiset.countP_eq_zero.1 h1 z hz)
   obtain ⟨A', hA', hAA', hrootsA⟩ := exists_monic_eq_C_leadingCoeff_mul ι A
   rw [← hTA, hAA', mul_left_comm, signVariations_C_mul _ (leadingCoeff_ne_zero.2 hA)]
   exact (isNormal_of_forall_mem_sector hA' (hrootsA ▸ hAB)).signVariations_X_sub_C_mul hr

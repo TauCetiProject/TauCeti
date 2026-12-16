@@ -49,10 +49,10 @@ public section
 
 namespace Polynomial
 
-/-- The coefficients of the quadratic `X² - 2s X + c`. -/
-theorem coeff_X_sq_sub_C_mul_X_add_C {R : Type*} [Ring R] (s c : R) (i : ℕ) :
-    (X ^ 2 - C (2 * s) * X + C c : R[X]).coeff i =
-      if i = 0 then c else if i = 1 then -(2 * s) else if i = 2 then 1 else 0 := by
+/-- The coefficients of the quadratic `X² - b X + c`. -/
+theorem coeff_X_sq_sub_C_mul_X_add_C {R : Type*} [Ring R] (b c : R) (i : ℕ) :
+    (X ^ 2 - C b * X + C c : R[X]).coeff i =
+      if i = 0 then c else if i = 1 then -b else if i = 2 then 1 else 0 := by
   rw [coeff_add, coeff_sub, coeff_X_pow, coeff_C_mul_X, coeff_C]
   rcases i with _ | _ | _ | i <;> simp
 

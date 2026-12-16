@@ -8,9 +8,11 @@ module
 public import Mathlib.Algebra.Polynomial.RuleOfSigns
 import Mathlib.Data.Int.Interval
 import Mathlib.Tactic.ComputeDegree
+import Mathlib.Tactic.Linarith
 import TauCeti.Algebra.Polynomial.Coeff.Basic
 import TauCeti.Algebra.Polynomial.Coeff.SignVariations
-import TauCeti.Algebra.Order.BigOperators.Ring.Finset
+import TauCeti.Algebra.Polynomial.Laurent.Coeff
+import TauCeti.LinearAlgebra.Matrix.Minor
 
 /-!
 # Normal polynomials over ordered rings
@@ -41,66 +43,6 @@ The file is adapted from B. Braams, `lean-POLY`, <https://github.com/bjbraams/le
 public section
 
 namespace Polynomial
-
-section Coeff
-
-variable {R : Type*} [Semiring R]
-
-/-- The coefficients of `p` extended by zero to negative indices. -/
-private noncomputable def cz (p : R[X]) (n : ℤ) : R := if 0 ≤ n then p.coeff n.toNat else 0
-
-private theorem cz_of_neg (p : R[X]) {n : ℤ} (hn : n < 0) : cz p n = 0 := by
-  simp [cz, not_le.2 hn]
-
-private theorem cz_natCast (p : R[X]) (n : ℕ) : cz p n = p.coeff n := by
-  simp [cz]
-
-private theorem cz_natCast_add_one (p : R[X]) (k : ℕ) :
-    cz p ((k : ℤ) + 1) = p.coeff (k + 1) := by
-  exact_mod_cast cz_natCast p (k + 1)
-
-/-- The coefficients of a product as a convolution over the integers: for any finite set `S`
-containing `[t, k + t]`, `(p q)ₖ = ∑_{u ∈ S} p_{k+t-u} q_{u-t}`. -/
-private theorem cz_mul (p q : R[X]) (k t : ℤ) {S : Finset ℤ} (hS : Finset.Icc t (k + t) ⊆ S) :
-    ∑ u ∈ S, cz p (k + t - u) * cz q (u - t) = cz (p * q) k := by
-  rw [← Finset.sum_subset hS fun u _ hu => by
-    rcases lt_or_ge u t with h | h
-    · rw [cz_of_neg q (by omega), mul_zero]
-    · rw [cz_of_neg p (by simp only [Finset.mem_Icc] at hu; omega), zero_mul]]
-  rcases lt_or_ge k 0 with hk | hk
-  · rw [Finset.Icc_eq_empty (by omega), Finset.sum_empty, cz_of_neg _ hk]
-  lift k to ℕ using hk
-  rw [cz_natCast, coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-  refine Finset.sum_nbij' (fun u => (k + t - u).toNat) (fun i => (k : ℤ) + t - i) ?_ ?_ ?_ ?_ ?_
-  · intro u hu
-    simp only [Finset.mem_Icc] at hu
-    simp only [Finset.mem_range]
-    omega
-  · intro i hi
-    simp only [Finset.mem_range] at hi
-    simp only [Finset.mem_Icc]
-    omega
-  · intro u hu
-    simp only [Finset.mem_Icc] at hu
-    omega
-  · intro i hi
-    simp only [Finset.mem_range] at hi
-    omega
-  · intro u hu
-    simp only [Finset.mem_Icc] at hu
-    have h1 : k + t - u = ((k + t - u).toNat : ℤ) := by omega
-    have h2 : u - t = ((k - (k + t - u).toNat : ℕ) : ℤ) := by omega
-    rw [h1, h2, cz_natCast, cz_natCast]
-    simp only [Int.toNat_natCast]
-
-private theorem coeff_X_sub_C_mul_eq_cz {R : Type*} [Ring R] (y : R) (A : R[X]) (k : ℕ) :
-    ((X - C y) * A).coeff k = cz A ((k : ℤ) - 1) - y * A.coeff k := by
-  rw [sub_mul, coeff_sub, coeff_C_mul]
-  rcases k with _ | k
-  · rw [coeff_X_mul_zero, cz_of_neg A (by norm_num)]
-  · rw [coeff_X_mul, Nat.cast_add, Nat.cast_one, add_sub_cancel_right, cz_natCast]
-
-end Coeff
 
 section PartialOrder
 
@@ -140,7 +82,12 @@ theorem IsNormal.ne_zero {p : R[X]} (hp : IsNormal p) : p ≠ 0 := by
   rintro rfl
   exact hp.1.ne' leadingCoeff_zero
 
+/-- The zero polynomial is not normal. -/
+@[simp]
+theorem not_isNormal_zero : ¬ IsNormal (0 : R[X]) := fun h => h.ne_zero rfl
+
 /-- `1` is normal. -/
+@[simp]
 theorem isNormal_one [ZeroLEOneClass R] [Nontrivial R] : IsNormal (1 : R[X]) := by
   refine ⟨by simp, fun i ↦ ?_, fun k ↦ ?_, fun i j h hij hjh _ hh ↦ ?_⟩
   · rw [coeff_one]
@@ -149,57 +96,21 @@ theorem isNormal_one [ZeroLEOneClass R] [Nontrivial R] : IsNormal (1 : R[X]) := 
   · have hh0 : h ≠ 0 := by omega
     simp [coeff_one, hh0] at hh
 
-/-- Nonnegative coefficients with `aᵢ aⱼ₊₁ ≤ aᵢ₊₁ aⱼ` for `i ≤ j`: normality without the
-condition `p ≠ 0`. -/
-private def MulLe (p : R[X]) : Prop :=
-  (∀ i, 0 ≤ p.coeff i) ∧ ∀ i j, i ≤ j → p.coeff i * p.coeff (j + 1) ≤ p.coeff (i + 1) * p.coeff j
-
-private theorem cz_nonneg {p : R[X]} (hp : MulLe p) (n : ℤ) : 0 ≤ cz p n := by
-  unfold cz
-  split
-  · exact hp.1 _
-  · exact le_rfl
-
-/-- The defining inequality of `MulLe`, for integer indices. -/
-private theorem MulLe.cz_step [IsOrderedRing R] {p : R[X]} (hp : MulLe p) {i j : ℤ}
-    (hij : i ≤ j) :
-    cz p i * cz p (j + 1) ≤ cz p (i + 1) * cz p j := by
-  rcases lt_or_ge i 0 with hi | hi
-  · rw [cz_of_neg p hi, zero_mul]
-    exact mul_nonneg (cz_nonneg hp _) (cz_nonneg hp _)
-  · lift i to ℕ using hi
-    lift j to ℕ using (Int.natCast_nonneg i).trans hij
-    simp only [cz_natCast_add_one, cz_natCast]
-    exact hp.2 i j (by exact_mod_cast hij)
+/-- The coefficients of a normal polynomial, extended by zero to negative exponents, are
+nonnegative. -/
+private theorem IsNormal.coeff_toLaurent_nonneg {p : R[X]} (hp : IsNormal p) (n : ℤ) :
+    0 ≤ p.toLaurent.coeff n := by
+  rcases lt_or_ge n 0 with hn | hn
+  · rw [LaurentPolynomial.coeff_toLaurent_eq_zero_of_neg p hn]
+  · lift n to ℕ using hn
+    rw [LaurentPolynomial.coeff_toLaurent_natCast]
+    exact hp.coeff_nonneg n
 
 end PartialOrder
 
 section CommSemiring
 
 variable {R : Type*} [CommSemiring R]
-
-/-- Under `MulLe`, `a_α a_δ ≤ a_β a_γ` whenever `α ≤ β, γ` and `α + δ = β + γ`. -/
-private theorem MulLe.cz_le [PartialOrder R] [IsOrderedRing R] {p : R[X]} (hp : MulLe p) :
-    ∀ (n : ℕ) {α β γ δ : ℤ}, β - α = n → α ≤ γ → α + δ = β + γ →
-      cz p α * cz p δ ≤ cz p β * cz p γ := by
-  intro n
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-  intro α β γ δ hn hαγ hsum
-  rcases eq_or_lt_of_le (Int.natCast_nonneg n) with h0 | hpos
-  · have hβ : β = α := by omega
-    subst hβ
-    have hδ : δ = γ := by omega
-    rw [hδ]
-  rcases le_or_gt β γ with hβγ | hγβ
-  · have h1 := hp.cz_step (i := α) (j := δ - 1) (by omega)
-    have h2 := ih (n - 1) (by omega) (α := α + 1) (β := β) (γ := γ) (δ := δ - 1) (by omega)
-      (by omega) (by omega)
-    rw [sub_add_cancel] at h1
-    exact h1.trans h2
-  · obtain ⟨m, hm⟩ : ∃ m : ℕ, γ - α = m := ⟨(γ - α).toNat, by omega⟩
-    have := ih m (by omega) (α := α) (β := γ) (γ := β) (δ := δ) hm (by omega) (by omega)
-    rwa [mul_comm (cz p γ)] at this
 
 /-- **Normality by the inequalities `aᵢ aⱼ₊₁ ≤ aᵢ₊₁ aⱼ`**: `p` is normal exactly when `p ≠ 0`, its
 coefficients are nonnegative, and `aᵢ aⱼ₊₁ ≤ aᵢ₊₁ aⱼ` for all `i ≤ j`. -/
@@ -254,16 +165,50 @@ theorem isNormal_iff_mul_le [LinearOrder R] [IsStrictOrderedRing R] {p : R[X]} :
       have := ih (i + 1) (step i (by omega) hi) (by omega) (by omega)
       rwa [add_right_comm i 1 d] at this
 
-private theorem isNormal_iff_ne_zero_and_mulLe [LinearOrder R] [IsStrictOrderedRing R] {p : R[X]} :
-    IsNormal p ↔ p ≠ 0 ∧ MulLe p := by
-  unfold MulLe
-  exact isNormal_iff_mul_le
-
 /-- The coefficients of a normal polynomial satisfy `aᵢ aⱼ₊₁ ≤ aᵢ₊₁ aⱼ` for `i ≤ j`. -/
 theorem IsNormal.coeff_mul_coeff_succ_le [LinearOrder R] [IsStrictOrderedRing R] {p : R[X]}
     (hp : IsNormal p) {i j : ℕ} (hij : i ≤ j) :
     p.coeff i * p.coeff (j + 1) ≤ p.coeff (i + 1) * p.coeff j :=
   (isNormal_iff_mul_le.1 hp).2.2 i j hij
+
+/-- The inequality `aᵢ aⱼ₊₁ ≤ aᵢ₊₁ aⱼ` for `i ≤ j`, for the coefficients of a normal polynomial
+extended by zero to negative exponents. -/
+private theorem IsNormal.coeff_toLaurent_mul_succ_le [LinearOrder R] [IsStrictOrderedRing R]
+    {p : R[X]} (hp : IsNormal p) {i j : ℤ} (hij : i ≤ j) :
+    p.toLaurent.coeff i * p.toLaurent.coeff (j + 1) ≤
+      p.toLaurent.coeff (i + 1) * p.toLaurent.coeff j := by
+  rcases lt_or_ge i 0 with hi | hi
+  · rw [LaurentPolynomial.coeff_toLaurent_eq_zero_of_neg p hi, zero_mul]
+    exact mul_nonneg (hp.coeff_toLaurent_nonneg _) (hp.coeff_toLaurent_nonneg _)
+  · lift i to ℕ using hi
+    lift j to ℕ using (Int.natCast_nonneg i).trans hij
+    simp only [← Nat.cast_succ, LaurentPolynomial.coeff_toLaurent_natCast]
+    exact hp.coeff_mul_coeff_succ_le (by exact_mod_cast hij)
+
+/-- For the coefficients `aₙ` of a normal polynomial, extended by zero to negative exponents,
+`a_α a_δ ≤ a_β a_γ` whenever `α ≤ β, γ` and `α + δ = β + γ`. -/
+private theorem IsNormal.coeff_toLaurent_mul_le [LinearOrder R] [IsStrictOrderedRing R]
+    {p : R[X]} (hp : IsNormal p) :
+    ∀ (n : ℕ) {α β γ δ : ℤ}, β - α = n → α ≤ γ → α + δ = β + γ →
+      p.toLaurent.coeff α * p.toLaurent.coeff δ ≤ p.toLaurent.coeff β * p.toLaurent.coeff γ := by
+  intro n
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+  intro α β γ δ hn hαγ hsum
+  rcases eq_or_lt_of_le (Int.natCast_nonneg n) with h0 | hpos
+  · have hβ : β = α := by omega
+    subst hβ
+    have hδ : δ = γ := by omega
+    rw [hδ]
+  rcases le_or_gt β γ with hβγ | hγβ
+  · have h1 := hp.coeff_toLaurent_mul_succ_le (i := α) (j := δ - 1) (by omega)
+    have h2 := ih (n - 1) (by omega) (α := α + 1) (β := β) (γ := γ) (δ := δ - 1) (by omega)
+      (by omega) (by omega)
+    rw [sub_add_cancel] at h1
+    exact h1.trans h2
+  · obtain ⟨m, hm⟩ : ∃ m : ℕ, γ - α = m := ⟨(γ - α).toNat, by omega⟩
+    have := ih m (by omega) (α := α) (β := γ) (γ := β) (δ := δ) hm (by omega) (by omega)
+    rwa [mul_comm (p.toLaurent.coeff γ)] at this
 
 end CommSemiring
 
@@ -292,7 +237,7 @@ theorem isNormal_X_sub_C [PartialOrder R] [IsOrderedRing R] {r : R} (hr : r ≤ 
 theorem isNormal_X_sq_sub_C_mul_X_add_C [LinearOrder R] [IsOrderedRing R] {s t : R} (hs : s ≤ 0)
     (ht : t ^ 2 ≤ 3 * s ^ 2) :
     IsNormal (X ^ 2 - C (2 * s) * X + C (s ^ 2 + t ^ 2) : R[X]) := by
-  have hc := coeff_X_sq_sub_C_mul_X_add_C s (s ^ 2 + t ^ 2)
+  have hc := coeff_X_sq_sub_C_mul_X_add_C (2 * s) (s ^ 2 + t ^ 2)
   have hm : (X ^ 2 - C (2 * s) * X + C (s ^ 2 + t ^ 2) : R[X]).Monic := by monicity!
   have h2s : 0 ≤ -(2 * s) := neg_nonneg.2 (mul_nonpos_of_nonneg_of_nonpos zero_le_two hs)
   refine ⟨by rw [hm.leadingCoeff]; exact zero_lt_one, fun i ↦ ?_, fun k ↦ ?_,
@@ -323,60 +268,66 @@ theorem isNormal_X_sq_sub_C_mul_X_add_C [LinearOrder R] [IsOrderedRing R] {s t :
 
 end Factors
 
-section CommRing
-
-variable {R : Type*} [CommRing R] [PartialOrder R] [IsOrderedRing R]
-
-/-- The product of two polynomials with `MulLe` has `MulLe` (Basu–Pollack–Roy, Lemma 2.43). -/
-private theorem MulLe.mul {p q : R[X]} (hp : MulLe p) (hq : MulLe q) :
-    MulLe (p * q) := by
-  refine ⟨coeff_mul_nonneg hp.1 hq.1, fun i j hij => ?_⟩
-  set S := Finset.Icc (0 : ℤ) (j + 1)
-  have c1 := cz_mul p q ((i : ℤ) + 1) 0 (S := S) (by intro u; simp only [S, Finset.mem_Icc]; omega)
-  have c2 := cz_mul p q (j : ℤ) 1 (S := S) (by intro u; simp only [S, Finset.mem_Icc]; omega)
-  have c3 := cz_mul p q (i : ℤ) 1 (S := S) (by intro u; simp only [S, Finset.mem_Icc]; omega)
-  have c4 := cz_mul p q ((j : ℤ) + 1) 0 (S := S) (by intro u; simp only [S, Finset.mem_Icc]; omega)
-  rw [cz_natCast_add_one] at c1 c4
-  rw [cz_natCast] at c2 c3
-  have key := Finset.sum_mul_sum_sub_sum_mul_sum_nonneg S (fun u => cz p ((i : ℤ) + 1 - u))
-    (fun w => cz p ((j : ℤ) + 1 - w)) (fun u => cz q u) (fun u => cz q (u - 1))
-    (fun u _ w _ huw => sub_nonneg.2 (hp.cz_le ((w - u).toNat) (α := i + 1 - w) (β := i + 1 - u)
-      (γ := j + 1 - w) (δ := j + 1 - u) (by omega) (by omega) (by ring)))
-    (fun u _ w _ huw => sub_nonneg.2 (by
-      rw [mul_comm (cz q w)]
-      exact hq.cz_le 1 (α := u - 1) (β := u) (γ := w - 1) (δ := w) (by omega) (by omega)
-        (by ring)))
-  simp only [add_zero, sub_zero] at c1 c4
-  simp only [c1, c2, c3, c4] at key
-  exact sub_nonneg.1 key
-
-end CommRing
-
 section LinearOrder
 
 variable {R : Type*} [CommRing R] [LinearOrder R]
 
-/-- If `A` has `MulLe`, then `(X - y) A` has at most one sign variation. -/
-private theorem MulLe.signVariations_X_sub_C_mul_le_one [IsStrictOrderedRing R] {A : R[X]}
-    (hA : MulLe A) (y : R) : ((X - C y) * A).signVariations ≤ 1 := by
+/-- The inequality `cᵢ cⱼ₊₁ ≤ cᵢ₊₁ cⱼ` for `i ≤ j`, for the coefficients of a product of normal
+polynomials. It is a `2 × 2` minor of the product of the matrices `p_{r-u}` and `q_{u-t}`, whose
+minors on increasing pairs `u < w` are nonnegative. -/
+private theorem IsNormal.coeff_mul_mul_coeff_succ_le [IsStrictOrderedRing R] {p q : R[X]}
+    (hp : IsNormal p) (hq : IsNormal q) {i j : ℕ} (hij : i ≤ j) :
+    (p * q).coeff i * (p * q).coeff (j + 1) ≤ (p * q).coeff (i + 1) * (p * q).coeff j := by
+  set S := Finset.Icc (0 : ℤ) (j + 1) with hS
+  let P : Matrix ℤ S R := .of fun r u => p.toLaurent.coeff (r - u)
+  let Q : Matrix S ℤ R := .of fun u t => q.toLaurent.coeff (u - t)
+  have hPQ (r t : ℤ) (hr : r ≤ j + 1) (ht : 0 ≤ t) :
+      (P * Q) r t = (p * q).toLaurent.coeff (r - t) := by
+    rw [Matrix.mul_apply, map_mul, ← LaurentPolynomial.sum_coeff_sub_mul_coeff_sub (S := S)]
+    · exact Finset.sum_coe_sort S fun u => p.toLaurent.coeff (r - u) * q.toLaurent.coeff (u - t)
+    · intro u hu
+      rcases lt_or_ge u 0 with h | h
+      · rw [LaurentPolynomial.coeff_toLaurent_eq_zero_of_neg q (by omega), mul_zero]
+      · rw [LaurentPolynomial.coeff_toLaurent_eq_zero_of_neg p (by
+          simp only [hS, Finset.mem_Icc] at hu; omega), zero_mul]
+  have key := Matrix.pairMinor_mul_nonneg (g := P) (h := Q) (p := ((i : ℤ) + 1, (j : ℤ) + 1))
+    (q := (0, 1))
+    (fun u w huw => by
+      have huw : (u : ℤ) < w := huw
+      simp only [Matrix.pairMinor_eq, P, Matrix.of_apply, sub_nonneg]
+      exact hp.coeff_toLaurent_mul_le (w - u : ℤ).toNat (by omega) (by omega) (by ring))
+    (fun u w huw => by
+      have huw : (u : ℤ) < w := huw
+      simp only [Matrix.pairMinor_eq, Q, Matrix.of_apply, sub_nonneg, sub_zero]
+      exact hq.coeff_toLaurent_mul_le 1 (by ring) (by omega) (by ring))
+  simp only [Matrix.pairMinor_eq] at key
+  rw [hPQ _ _ (by omega) le_rfl, hPQ _ _ le_rfl zero_le_one, hPQ _ _ (by omega) zero_le_one,
+    hPQ _ _ le_rfl le_rfl, sub_nonneg] at key
+  simpa only [← LaurentPolynomial.coeff_toLaurent_natCast, Nat.cast_succ, sub_zero,
+    add_sub_cancel_right] using key
+
+/-- If `A` is normal, then `(X - y) A` has at most one sign variation. -/
+private theorem IsNormal.signVariations_X_sub_C_mul_le_one [IsStrictOrderedRing R] {A : R[X]}
+    (hA : IsNormal A) (y : R) : ((X - C y) * A).signVariations ≤ 1 := by
   refine signVariations_le_one_of_coeff_pos_imp_nonneg fun k m hkm hk => ?_
-  rw [coeff_X_sub_C_mul_eq_cz] at hk ⊢
-  rw [← cz_natCast] at hk ⊢
-  have h1 := hA.cz_le 1 (α := (k : ℤ) - 1) (β := k) (γ := (m : ℤ) - 1) (δ := m) (by ring)
-    (by omega) (by ring)
-  have h2 := cz_nonneg hA (k : ℤ)
-  have h3 := cz_nonneg hA ((m : ℤ) - 1)
+  rw [← LaurentPolynomial.coeff_toLaurent_natCast,
+    LaurentPolynomial.coeff_toLaurent_X_sub_C_mul] at hk ⊢
+  have h1 := hA.coeff_toLaurent_mul_le 1 (α := (k : ℤ) - 1) (β := k) (γ := (m : ℤ) - 1) (δ := m)
+    (by ring) (by omega) (by ring)
+  have h2 := hA.coeff_toLaurent_nonneg (k : ℤ)
+  have h3 := hA.coeff_toLaurent_nonneg ((m : ℤ) - 1)
+  have h4 := hA.coeff_toLaurent_nonneg (m : ℤ)
   rcases le_or_gt y 0 with hy | hy
-  · exact sub_nonneg.2 ((mul_nonpos_of_nonpos_of_nonneg hy (cz_nonneg hA _)).trans h3)
-  have h5 : 0 < cz A ((k : ℤ) - 1) := by nlinarith
-  nlinarith [cz_nonneg hA (m : ℤ)]
+  · exact sub_nonneg.2 ((mul_nonpos_of_nonpos_of_nonneg hy h4).trans h3)
+  have h5 : 0 < A.toLaurent.coeff ((k : ℤ) - 1) := by nlinarith
+  nlinarith
 
 /-- **The product of normal polynomials is normal** (Basu–Pollack–Roy, Lemma 2.43, p. 48). -/
 theorem IsNormal.mul [IsStrictOrderedRing R] {p q : R[X]} (hp : IsNormal p) (hq : IsNormal q) :
-    IsNormal (p * q) := by
-  obtain ⟨hp0, hp'⟩ := isNormal_iff_ne_zero_and_mulLe.1 hp
-  obtain ⟨hq0, hq'⟩ := isNormal_iff_ne_zero_and_mulLe.1 hq
-  exact isNormal_iff_ne_zero_and_mulLe.2 ⟨mul_ne_zero hp0 hq0, MulLe.mul hp' hq'⟩
+    IsNormal (p * q) :=
+  isNormal_iff_mul_le.2 ⟨mul_ne_zero hp.ne_zero hq.ne_zero,
+    coeff_mul_nonneg hp.coeff_nonneg hq.coeff_nonneg,
+    fun _ _ hij => hp.coeff_mul_mul_coeff_succ_le hq hij⟩
 
 /-- A normal polynomial has no sign variation. -/
 theorem IsNormal.signVariations_eq_zero {R : Type*} [Semiring R] [LinearOrder R] {p : R[X]}
@@ -388,11 +339,8 @@ theorem IsNormal.signVariations_eq_zero {R : Type*} [Semiring R] [LinearOrder R]
 variation (Basu–Pollack–Roy, Proposition 2.44, p. 49). -/
 theorem IsNormal.signVariations_X_sub_C_mul [IsStrictOrderedRing R] {A : R[X]} (hA : IsNormal A)
     {x : R} (hx : 0 < x) : ((X - C x) * A).signVariations = 1 := by
-  have hne : (X - C x) * A ≠ 0 := mul_ne_zero (X_sub_C_ne_zero x) hA.ne_zero
-  have hge : 0 < ((X - C x) * A).signVariations :=
-    lt_of_lt_of_le (Multiset.countP_pos.2 ⟨x, (mem_roots hne).2 (by simp), hx⟩)
-      (roots_countP_pos_le_signVariations _)
-  have hle := MulLe.signVariations_X_sub_C_mul_le_one (isNormal_iff_ne_zero_and_mulLe.1 hA).2 x
+  have hge := succ_signVariations_le_X_sub_C_mul hx hA.ne_zero
+  have hle := hA.signVariations_X_sub_C_mul_le_one x
   omega
 
 end LinearOrder
