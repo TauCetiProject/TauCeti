@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.Truncation
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.FiniteRank
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Power
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Spectrum
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.Cutoff
 
 /-!
@@ -24,9 +25,11 @@ coordinate projection
 `Π_Λ = B.projection {k | λₖ ≤ Λ}`
 
 onto the eigenvectors with eigenvalues at most `Λ`. For the finite sum and smooth kernel results
-suppose `B` is represented by smooth eigensections `uₖ` of `P`, as provided for formally
-self-adjoint elliptic operators by `TauCeti.IsSectionClassicalElliptic.exists_hilbertBasis_toLp_eq`.
-The lower bound `c` may be negative, for instance for a Laplacian shifted down by a constant.
+suppose `B` is represented by smooth eigensections `uₖ` of `P`.
+When `m > 0`, the Hermitian metric is smooth and `P` is elliptic and formally self-adjoint,
+`TauCeti.IsSectionClassicalElliptic.exists_hilbertBasis_toLp_eq` supplies such a basis.
+The lower bound on the eigenvalues is a separate hypothesis. It can be negative, for instance
+for a Laplacian shifted down by a constant.
 
 * **Finite rank.** Only finitely many eigenvalues `λₖ` are at most `Λ`, and
   `Π_Λ f = ∑_{λₖ ≤ Λ} ⟪uₖ, f⟫ uₖ` (`TauCeti.exists_finset_projection_setOf_le_apply_eq_sum`).
@@ -43,8 +46,10 @@ The lower bound `c` may be negative, for instance for a Laplacian shifted down b
 
 For the two norm estimates suppose `A` is self-adjoint and strictly positive. They apply to any
 Hilbert eigenbasis, including the one given by
-`IsSelfAdjoint.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent`. A typical example
-is `L = 1 + ∇*∇` for a metric connection `∇`, with `m = 2`.
+`IsSelfAdjoint.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent`.
+For a basis represented by smooth eigensections,
+`TauCeti.exists_mem_domain_sectionChartSobolevRealization_eq_smul` gives the eigenvector
+equations for `A`. A typical example is `L = 1 + ∇*∇` for a metric connection `∇`, with `m = 2`.
 
 * **The tail estimate.** For every real `s ≥ 0` there is a constant `C`, independent of `Λ`, with
 
@@ -67,8 +72,6 @@ functions.
 
 ## Main results
 
-* `TauCeti.exists_mem_domain_sectionChartSobolevRealization_eq_smul` passes from smooth
-  eigensections to the eigenbasis hypothesis of both norm estimates.
 * `TauCeti.exists_finset_projection_setOf_le_apply_eq_sum`: `Π_Λ` is a finite sum of rank-one
   projections onto smooth eigensections.
 * `TauCeti.exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_comp_projection`,
@@ -125,22 +128,8 @@ namespace TauCeti
 
 variable {u : ν → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
   (hB : ∀ k, B k = ContMDiffSection.toLp 2 μ (u k) ∧ P (u k) = (lam k : ℂ) • u k)
-include hB
-
-/-- A Hilbert basis represented by smooth eigensections of `P` is an eigenbasis of its
-realization, as required by the spectral truncation estimates. -/
-theorem exists_mem_domain_sectionChartSobolevRealization_eq_smul
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (k : ν) :
-    ∃ hk : B k ∈
-        (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P hm).domain,
-      sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P hm
-        ⟨B k, hk⟩ = (lam k : ℂ) • B k := by
-  obtain ⟨hBk, hPu⟩ := hB k
-  rw [hBk]
-  exact ⟨_, sectionChartSobolevRealization_toLp_of_eq_smul hμ he ψ t ρ hρ b hψ hρψ hm hP hPu⟩
-
-variable {c : ℝ} (hlam : ∀ k, c ≤ lam k)
-include h hlam
+  {c : ℝ} (hlam : ∀ k, c ≤ lam k)
+include h hB hlam
 
 /-- **The spectral truncation is a finite sum of rank-one maps onto smooth eigensections.** On a
 compact manifold, let `P : Γ(E) → Γ(E)` be a classical pseudodifferential operator of order
