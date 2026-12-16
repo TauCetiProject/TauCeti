@@ -22,10 +22,10 @@ public import TauCeti.Geometry.Symplectic.Wirtinger
 # The standard compatible triple on the complex line
 
 The complex line serves both as the local model for holomorphic-curve domains and as the
-one-dimensional target model for elementary checks. `TauCeti.Geometry.Symplectic.StandardCompatible`
-builds the standard compatible triple on a doubled real inner-product space `V × V`; this file
-transports the case `V = ℝ` across Mathlib's real-linear equivalence
-`Complex.equivRealProdCLM.symm`.
+one-dimensional target model for elementary checks.
+`TauCeti.Geometry.Symplectic.Standard.Compatible` builds the standard compatible triple on a
+doubled real inner-product space `V × V`; this file transports the case `V = ℝ` across Mathlib's
+real-linear equivalence `Complex.equivRealProdCLM.symm`.
 
 The resulting almost complex structure on `ℂ` is multiplication by `Complex.I`, and the
 transported symplectic form is the standard area form
