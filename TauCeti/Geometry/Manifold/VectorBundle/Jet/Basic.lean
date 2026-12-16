@@ -456,6 +456,28 @@ theorem baseSet_trivializationAt (i : M) :
       FirstJetBundle.baseSet (H := H) F V i :=
   (rfl)
 
+/-- **The linear `r`-jet transitions are the nonlinear ones.** At a point of the first-jet chart
+domains at `i` and `j`, the coordinate change of `JᵣV` from `i` to `j` is the coordinate change of
+the fibre-bundle jets `FiberJetBundle` of `V`. -/
+theorem coordChange_apply_eq_fiberJetBundle_coordChange {i j y : M}
+    (hi : y ∈ FirstJetBundle.baseSet (H := H) F V i)
+    (hj : y ∈ FirstJetBundle.baseSet (H := H) F V j) (A : SymmetricJet 𝕜 E F r) :
+    coordChange I F V r i j y A = FiberJetBundle.coordChange I F V r i j y A := by
+  rw [coordChange_def, FiberJetBundle.coordChange_def,
+    ← map_eq_symmetricJetCoordChange (contDiffAt_ext_coord_change_of_mem_baseSet I hi hj)
+      (contDiffAt_fiberCoordChange ((mem_baseSet_iff F V).1 hi).1 hj)]
+  refine map_congr A EventuallyEq.rfl ?_
+  -- Near the base point, the linear coordinate change of `V` is its coordinate change.
+  have hjc := ((mem_baseSet_iff F V).1 hj).2
+  filter_upwards
+    [(FirstJetBundle.eventually_extChartAt_symm_mem_baseSet_nhds I hi hjc).prod_inl_nhds _,
+      (FirstJetBundle.eventually_extChartAt_symm_mem_baseSet_nhds I hj hjc).prod_inl_nhds _]
+    with p hpi hpj
+  rw [FirstJetBundle.fiberCoordChange_apply, FiberJetBundle.fiberCoordChange_apply,
+    ContinuousLinearEquiv.coe_coe]
+  exact Trivialization.coordChangeL_apply' _ _
+    ⟨((mem_baseSet_iff F V).1 hpi).1, ((mem_baseSet_iff F V).1 hpj).1⟩ _
+
 /-- **The `r`-jet in an arbitrary chart.** In the preferred trivialization of `JᵣV` at `i`, the
 `r`-jet of a section that is `C^r` at `y` is the tuple of iterated derivatives at the image of `y`
 of the local representative of the section in the chart and trivialization at `i`. -/
@@ -465,29 +487,16 @@ theorem toJets_trivializationAt_jet {s : ∀ x, V x} {y : M}
     toJets 𝕜 E F r (trivializationAt (SymmetricJet 𝕜 E F r) (JetBundle I F V r) i
         ⟨y, jet I F r s y⟩).2 = fun k : Fin (r + 1) ↦
       iteratedFDeriv 𝕜 k.val (FirstJetBundle.localRep I F s i) (extChartAt I i y) := by
-  have hy := FirstJetBundle.mem_baseSet_self (H := H) F V y
-  have hyi := FirstJetBundle.mem_extChartAt_source_of_mem_baseSet I hi
-  -- The point of the chart at `y` is the change of charts of the point of the chart at `i`.
-  have hx : (extChartAt I y ∘ (extChartAt I i).symm) (extChartAt I i y) = extChartAt I y y := by
-    rw [Function.comp_apply, (extChartAt I i).left_inv hyi]
-  have hrep : ContDiffAt 𝕜 r (FirstJetBundle.localRep I F s y)
-      ((extChartAt I y ∘ (extChartAt I i).symm) (extChartAt I i y)) := by
-    rw [hx]
-    exact contDiffAt_localRep I F hs hy
-  have hjet : jet I F r s y = mk (fun k : Fin (r + 1) ↦ iteratedFDeriv 𝕜 k.val
-      (FirstJetBundle.localRep I F s y) ((extChartAt I y ∘ (extChartAt I i).symm)
-        (extChartAt I i y))) (iteratedFDeriv_mem_symmetricJets hrep (by simp)) := by
-    refine toJets_injective ?_
-    rw [toJets_jet hs, toJets_mk, hx]
-  rw [trivializationAt_apply_snd, coordChange_def, hjet,
-    toJets_symmetricJetCoordChange_iteratedFDeriv hrep (by simp)
-      (contDiffAt_ext_coord_change_of_mem_baseSet I hy hi)
-      (contDiffAt_fiberCoordChange ((mem_baseSet_iff F V).1 hy).1 hi)]
-  -- Near the image of `y`, the local representative at `i` is the transformed local
-  -- representative at `y`.
-  have hloc := FirstJetBundle.localRep_eventuallyEq_fiberCoordChange_nhds I F s hy hi
-  funext k
-  exact ((hloc.iteratedFDeriv 𝕜 k.val).eq_of_nhds).symm
+  -- Both trivializations read the jet through the same coordinate change, and the jet of `s` is
+  -- its jet as a section of a fibre bundle (`jet_def`).
+  have h : (trivializationAt (SymmetricJet 𝕜 E F r) (JetBundle I F V r) i ⟨y, jet I F r s y⟩).2 =
+      (trivializationAt (SymmetricJet 𝕜 E F r) (FiberJetBundle I F V r) i
+        ⟨y, FiberJetBundle.jet I F r s y⟩).2 := by
+    rw [trivializationAt_apply_snd, FiberJetBundle.trivializationAt_mk_snd, ← jet_def]
+    exact coordChange_apply_eq_fiberJetBundle_coordChange
+      (FirstJetBundle.mem_baseSet_self (H := H) F V y) hi _
+  rw [h]
+  exact FiberJetBundle.toJets_trivializationAt_jet hs hi
 
 variable (I F) in
 /-- The section of `V` that reads, in the chart and trivialization at `x`, as the Taylor
