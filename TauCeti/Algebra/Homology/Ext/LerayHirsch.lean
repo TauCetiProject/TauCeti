@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Algebra.Homology.Ext.FiniteLerayHirsch
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Products
-import Mathlib.Algebra.FiveLemma
+public import TauCeti.Logic.Function.BijectiveUpTo
+import TauCeti.Algebra.Homology.Ext.Basic
 import TauCeti.Algebra.Homology.Ext.Coproduct
 import TauCeti.CategoryTheory.Abelian.Devissage
 
@@ -46,17 +47,16 @@ this file studies it degree by degree.
   `lerayHirschDegConnecting_apply_shift` and `lerayHirschDegConnecting_apply_zero`.
 * `CategoryTheory.Abelian.TotalExt.isLerayHirschBasis_iff_forall_bijective_lerayHirschDeg`: the
   `θᵢ` form a Leray–Hirsch basis at `S` exactly when every degree-`n` part is bijective.
-* `CategoryTheory.Abelian.TotalExt.lerayHirschDeg_injective_X₃` and
-  `CategoryTheory.Abelian.TotalExt.lerayHirschDeg_surjective_X₃`: along short exact sequences, the
-  degree-`n` parts satisfy the two halves of the four-lemma step of the dévissage
+* `CategoryTheory.Abelian.TotalExt.bijectiveUpTo_lerayHirschDeg_succ`: along short exact
+  sequences, the degree-`n` parts satisfy the four-lemma step of the dévissage
   `CategoryTheory.Abelian.bijective_of_exists_shortExact`.
 * `CategoryTheory.Abelian.TotalExt.isLerayHirschBasis_of_forall_exists_epi`: if every object is a
   quotient of an object at which the `θᵢ` form a Leray–Hirsch basis, they form one at every object.
 * `CategoryTheory.Abelian.TotalExt.isLerayHirschBasis_of_isColimit`: if `I` is finite and both
   categories have enough injectives, Leray–Hirsch bases pass to coproducts that `Φ` preserves.
 
-The two halves of the step come from the long exact sequences of `Ext(-, L)` and `Ext(Φ -, F)`
-along a short exact sequence, which the degree-`n` parts respect, and the four lemma.
+The step is the four lemma `TauCeti.LongExactSeq.IsHom.four_lemma` for the long exact sequences
+of `Ext(-, L)` and `Ext(Φ -, F)` along a short exact sequence, which the degree-`n` parts respect.
 
 ## References
 
@@ -95,11 +95,30 @@ variable {d : I → ℕ}
 abbrev shift {n : ℕ} (p : LerayHirschIndex d n) : LerayHirschIndex d (n + 1) :=
   ⟨⟨p.val.fst, p.val.snd + 1⟩, by have := p.property; lia⟩
 
-private lemma shift_injective (n : ℕ) : Function.Injective (shift (d := d) (n := n)) := by
+/-- Distinct summands of total degree `n` have distinct shifts. -/
+lemma shift_injective {n : ℕ} :
+    Function.Injective (shift : LerayHirschIndex d n → LerayHirschIndex d (n + 1)) := by
   rintro ⟨⟨i, m⟩, hp⟩ ⟨⟨i', m'⟩, hp'⟩ h
   simp only [shift, Subtype.mk.injEq, Sigma.mk.injEq, heq_eq_eq, Nat.add_right_cancel_iff] at h
   obtain ⟨rfl, rfl⟩ := h
   rfl
+
+/-- Two summands of total degree `n` have the same shift exactly when they are equal. (This is not
+a simp lemma: simp unfolds the abbreviation `shift` and compares the components.) -/
+lemma shift_inj {n : ℕ} {p q : LerayHirschIndex d n} : p.shift = q.shift ↔ p = q :=
+  shift_injective.eq_iff
+
+/-- Cases on a summand of total degree `n + 1`: it is either a summand `(i, 0)` or the shift of a
+summand of total degree `n`. -/
+@[elab_as_elim]
+lemma cases_zero_shift {n : ℕ} {motive : LerayHirschIndex d (n + 1) → Prop}
+    (zero : ∀ (i : I) (h : 0 + d i = n + 1), motive ⟨⟨i, 0⟩, h⟩)
+    (shift : ∀ p : LerayHirschIndex d n, motive p.shift) (q : LerayHirschIndex d (n + 1)) :
+    motive q := by
+  obtain ⟨⟨i, _ | m⟩, hq⟩ := q
+  · exact zero i hq
+  · -- The summand `(i, m + 1)` is the shift of `(i, m)`, by unfolding the abbreviation `shift`.
+    exact shift ⟨⟨i, m⟩, by simp only at hq; lia⟩
 
 /-- For finitely many indices `i`, there are finitely many summands `(i, m)` of total degree `n`:
 the index `i` determines `m = n - dᵢ`. -/
@@ -271,7 +290,7 @@ lemma lerayHirschDegConnecting_apply_shift {S : ShortComplex C} (hS : S.ShortExa
     by_cases h : p' = p
     · subst h
       simp
-    · rw [of_eq_of_ne _ _ _ ((LerayHirschIndex.shift_injective n).ne (Ne.symm h)),
+    · rw [of_eq_of_ne _ _ _ (LerayHirschIndex.shift_injective.ne (Ne.symm h)),
         of_eq_of_ne _ _ _ (Ne.symm h), Ext.comp_zero]
 
 /-- The summands `(i, 0)` of total degree `n + 1` of the connecting map applied to `a` vanish: the
@@ -326,11 +345,11 @@ private lemma exact_degPrecomp_degConnecting {S : ShortComplex C} (hS : S.ShortE
   · have := hy (LerayHirschIndex.shift p)
     rw [lerayHirschDegConnecting_apply_shift] at this
     exact Ext.contravariant_sequence_exact₁ hS L (y p) _ this
-  · obtain ⟨⟨i, _ | m⟩, hp⟩ := p'
-    · exact lerayHirschDegConnecting_apply_zero hS n y i hp
-    · obtain ⟨x, hx⟩ := h ⟨⟨i, m⟩, by simp only at hp; lia⟩
-      exact (lerayHirschDegConnecting_apply_shift hS n y ⟨⟨i, m⟩, _⟩).trans
-        (by rw [← hx, hS.extClass_comp_assoc])
+  · induction p' using LerayHirschIndex.cases_zero_shift with
+    | zero i hp => exact lerayHirschDegConnecting_apply_zero hS n y i hp
+    | shift p =>
+      obtain ⟨x, hx⟩ := h p
+      rw [lerayHirschDegConnecting_apply_shift, ← hx, hS.extClass_comp_assoc]
 
 /-- Exactness of the long exact sequence at `Ext(S.X₃, -)`, on the summands of total degree
 `n + 1`. -/
@@ -343,25 +362,29 @@ private lemma exact_degConnecting_degPrecomp {S : ShortComplex C} (hS : S.ShortE
   refine ⟨fun hy ↦ ?_, ?_⟩
   · -- The components of positive degree of `y` come from the connecting map, and those of
     -- degree `0` vanish.
-    obtain ⟨x, hx⟩ : DFinsupp.comapDomain _ (LerayHirschIndex.shift_injective n) y ∈
+    obtain ⟨x, hx⟩ : DFinsupp.comapDomain _ LerayHirschIndex.shift_injective y ∈
         (DirectSum.map fun p : LerayHirschIndex d n ↦
           hS.extClass.precomp L (add_comm 1 p.val.snd)).range := by
       rw [DirectSum.range_map]
       exact fun p _ ↦
         Ext.contravariant_sequence_exact₃ hS L _ (hy (LerayHirschIndex.shift p)) (add_comm 1 _)
     refine ⟨x, ?_⟩
-    ext ⟨⟨i, _ | m⟩, hp⟩
-    · rw [lerayHirschDegConnecting_apply_zero]
+    ext q
+    induction q using LerayHirschIndex.cases_zero_shift with
+    | zero i hp =>
+      rw [lerayHirschDegConnecting_apply_zero]
       exact (Ext.precomp_mk₀_injective_of_epi L S.g
         ((hy ⟨⟨i, 0⟩, hp⟩).trans (Ext.comp_zero (Ext.mk₀ S.g) L 0 0 (zero_add 0)).symm)).symm
-    · have := DFunLike.congr_fun hx ⟨⟨i, m⟩, by simp only at hp; lia⟩
+    | shift p =>
+      have := DFunLike.congr_fun hx p
       rw [DirectSum.map_apply, DFinsupp.comapDomain_apply, Ext.bilinearComp_apply_apply] at this
-      exact (lerayHirschDegConnecting_apply_shift hS n x _).trans this
-  · rintro ⟨x, rfl⟩ ⟨⟨i, _ | m⟩, hp⟩
-    · rw [lerayHirschDegConnecting_apply_zero]
+      exact (lerayHirschDegConnecting_apply_shift hS n x p).trans this
+  · rintro ⟨x, rfl⟩ q
+    induction q using LerayHirschIndex.cases_zero_shift with
+    | zero i hp =>
+      rw [lerayHirschDegConnecting_apply_zero]
       exact Ext.comp_zero _ _ _ _ (zero_add 0)
-    · rw [lerayHirschDegConnecting_apply_shift hS n x ⟨⟨i, m⟩, by simp only at hp; lia⟩,
-        hS.comp_extClass_assoc]
+    | shift p => rw [lerayHirschDegConnecting_apply_shift, hS.comp_extClass_assoc]
 
 omit [DecidableEq I] in
 /-- In total degree `0`, pull-back along the epimorphism of a short exact sequence is injective. -/
@@ -373,79 +396,38 @@ private lemma degPrecomp_injective_zero {S : ShortComplex C} (hS : S.ShortExact)
   obtain rfl : m = 0 := by simp only at hp; lia
   exact Ext.precomp_mk₀_injective_of_epi L S.g
 
-/-- The injectivity half of the dévissage step for the degree-`n` parts of the Leray–Hirsch map, in
-the form of the hypothesis `hinj` of `TauCeti.bijectiveUpTo_succ_of_injective_of_surjective`: for a
-short exact
-sequence `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0`, if the parts of degree `m < n` are bijective at `X₁` and `X₂` and
-the part of degree `n` is injective at `X₂`, then the part of degree `n` is injective at `X₃`. -/
-lemma lerayHirschDeg_injective_X₃ {S : ShortComplex C} (hS : S.ShortExact) (n : ℕ)
-    (h₁ : ∀ m < n, Bijective (lerayHirschDeg Φ θ S.X₁ m))
-    (h₂ : ∀ m < n, Bijective (lerayHirschDeg Φ θ S.X₂ m))
-    (hi : Function.Injective (lerayHirschDeg Φ θ S.X₂ n)) :
-    Function.Injective (lerayHirschDeg Φ θ S.X₃ n) := by
-  cases n with
-  | zero =>
-    have hc : (Ext.mk₀ (Φ.map S.g)).precomp F (zero_add 0) ∘ lerayHirschDeg Φ θ S.X₃ 0 =
-        lerayHirschDeg Φ θ S.X₂ 0 ∘ lerayHirschDegPrecomp d S.g 0 :=
-      funext fun a ↦ (lerayHirschDeg_lerayHirschDegPrecomp Φ θ S.g 0 a).symm
-    exact Function.Injective.of_comp (hc ▸ hi.comp (degPrecomp_injective_zero hS))
-  | succ n =>
-    exact AddMonoidHom.injective_of_surjective_of_injective_of_injective
-      (lerayHirschDegPrecomp d S.f n) (lerayHirschDegConnecting hS d n)
-      (lerayHirschDegPrecomp d S.g (n + 1))
-      ((Ext.mk₀ (Φ.map S.f)).precomp F (zero_add n))
-      ((hS.map_of_exact Φ).extClass.precomp F (add_comm 1 n))
-      ((Ext.mk₀ (Φ.map S.g)).precomp F (zero_add (n + 1)))
-      (lerayHirschDeg Φ θ S.X₂ n) (lerayHirschDeg Φ θ S.X₁ n) (lerayHirschDeg Φ θ S.X₃ (n + 1))
-      (lerayHirschDeg Φ θ S.X₂ (n + 1))
-      (AddMonoidHom.ext fun a ↦ (lerayHirschDeg_lerayHirschDegPrecomp Φ θ S.f n a).symm)
-      (AddMonoidHom.ext fun a ↦ (lerayHirschDeg_lerayHirschDegConnecting Φ θ hS n a).symm)
-      (AddMonoidHom.ext fun a ↦ (lerayHirschDeg_lerayHirschDegPrecomp Φ θ S.g (n + 1) a).symm)
-      (exact_degPrecomp_degConnecting hS n) (exact_degConnecting_degPrecomp hS n)
-      ((ShortComplex.ab_exact_iff_function_exact _).1
-        (Ext.contravariant_sequence_exact₁' (hS.map_of_exact Φ) F n (n + 1) (add_comm 1 n)))
-      (h₂ n (by lia)).2 (h₁ n (by lia)).1 hi
+/-- The long exact sequence of `Ext(-, L)` along a short exact sequence `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0`, on
+the sources of the degree-`n` parts of the Leray–Hirsch map at `X₃`, `X₂` and `X₁`: the pull-backs
+along `S.g` and `S.f` and the connecting maps, summand by summand. -/
+private noncomputable def degLongExactSeq (L : C) {S : ShortComplex C} (hS : S.ShortExact)
+    (d : I → ℕ) : LongExactSeq where
+  A n := ⨁ p : LerayHirschIndex d n, Ext.{w} S.X₃ L p.val.snd
+  B n := ⨁ p : LerayHirschIndex d n, Ext.{w} S.X₂ L p.val.snd
+  C n := ⨁ p : LerayHirschIndex d n, Ext.{w} S.X₁ L p.val.snd
+  f n := lerayHirschDegPrecomp d S.g n
+  g n := lerayHirschDegPrecomp d S.f n
+  δ n := lerayHirschDegConnecting hS d n
+  injective_f := degPrecomp_injective_zero hS
+  exact_f_g := exact_degPrecomp_degPrecomp hS
+  exact_g_delta := exact_degPrecomp_degConnecting hS
+  exact_delta_f := exact_degConnecting_degPrecomp hS
 
-/-- The surjectivity half of the dévissage step for the degree-`n` parts of the Leray–Hirsch map, in
-the form of the hypothesis `hsurj` of `TauCeti.bijectiveUpTo_succ_of_injective_of_surjective`: for a
-short exact
-sequence `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0`, if the parts of degree `m < n` are bijective at `X₁`, the part of
-degree `n` is injective at `X₁`, and the parts of degree `m ≤ n` are bijective at `X₂`, then the
-part of degree `n` is surjective at `X₃`. -/
-lemma lerayHirschDeg_surjective_X₃ {S : ShortComplex C} (hS : S.ShortExact) (n : ℕ)
-    (h₁ : ∀ m < n, Bijective (lerayHirschDeg Φ θ S.X₁ m))
-    (hi : Function.Injective (lerayHirschDeg Φ θ S.X₁ n))
-    (h₂ : ∀ m ≤ n, Bijective (lerayHirschDeg Φ θ S.X₂ m)) :
-    Surjective (lerayHirschDeg Φ θ S.X₃ n) := by
-  cases n with
-  | zero =>
-    have : Epi (Φ.map S.g) := (hS.map_of_exact Φ).epi_g
-    intro y
-    obtain ⟨a, ha⟩ := (h₂ 0 le_rfl).2 ((Ext.mk₀ (Φ.map S.g)).comp y (zero_add 0))
-    have hf : lerayHirschDegPrecomp d S.f 0 a = 0 := hi (by
-      rw [lerayHirschDeg_lerayHirschDegPrecomp, ha, Ext.mk₀_comp_mk₀_assoc, ← Φ.map_comp, S.zero,
-        Φ.map_zero, Ext.mk₀_zero, Ext.zero_comp, map_zero])
-    obtain ⟨b, rfl⟩ := (exact_degPrecomp_degPrecomp hS 0 a).1 hf
-    exact ⟨b, Ext.precomp_mk₀_injective_of_epi F (Φ.map S.g)
-      ((lerayHirschDeg_lerayHirschDegPrecomp Φ θ S.g 0 b).symm.trans ha)⟩
-  | succ n =>
-    exact AddMonoidHom.surjective_of_surjective_of_surjective_of_injective
-      (lerayHirschDegConnecting hS d n) (lerayHirschDegPrecomp d S.g (n + 1))
-      (lerayHirschDegPrecomp d S.f (n + 1))
-      ((hS.map_of_exact Φ).extClass.precomp F (add_comm 1 n))
-      ((Ext.mk₀ (Φ.map S.g)).precomp F (zero_add (n + 1)))
-      ((Ext.mk₀ (Φ.map S.f)).precomp F (zero_add (n + 1)))
-      (lerayHirschDeg Φ θ S.X₁ n) (lerayHirschDeg Φ θ S.X₃ (n + 1))
-      (lerayHirschDeg Φ θ S.X₂ (n + 1)) (lerayHirschDeg Φ θ S.X₁ (n + 1))
-      (AddMonoidHom.ext fun a ↦ (lerayHirschDeg_lerayHirschDegConnecting Φ θ hS n a).symm)
-      (AddMonoidHom.ext fun a ↦ (lerayHirschDeg_lerayHirschDegPrecomp Φ θ S.g (n + 1) a).symm)
-      (AddMonoidHom.ext fun a ↦ (lerayHirschDeg_lerayHirschDegPrecomp Φ θ S.f (n + 1) a).symm)
-      (exact_degPrecomp_degPrecomp hS (n + 1))
-      ((ShortComplex.ab_exact_iff_function_exact _).1
-        (Ext.contravariant_sequence_exact₃' (hS.map_of_exact Φ) F n (n + 1) (add_comm 1 n)))
-      ((ShortComplex.ab_exact_iff_function_exact _).1
-        (Ext.contravariant_sequence_exact₂' (hS.map_of_exact Φ) F (n + 1)))
-      (h₁ n (by lia)).2 (h₂ (n + 1) le_rfl).2 hi
+/-- **The dévissage step for the degree-`n` parts of the Leray–Hirsch map.** For a short exact
+sequence `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0`, if the degree-`n` parts satisfy the first `r + 1` of the
+conditions of `TauCeti.BijectiveUpTo` at `X₂` and the first `r` at `X₁`, they satisfy the first
+`r + 1` at `X₃`. This is the four lemma for the long exact sequences of `Ext(-, L)` on the sources
+and of `Ext(Φ -, F)` on the targets, and the step hypothesis of the dévissage
+`CategoryTheory.Abelian.bijective_of_exists_shortExact`. -/
+theorem bijectiveUpTo_lerayHirschDeg_succ {S : ShortComplex C} (hS : S.ShortExact) {r : ℕ}
+    (h₂ : BijectiveUpTo (fun n ↦ lerayHirschDeg Φ θ S.X₂ n) (r + 1))
+    (h₁ : BijectiveUpTo (fun n ↦ lerayHirschDeg Φ θ S.X₁ n) r) :
+    BijectiveUpTo (fun n ↦ lerayHirschDeg Φ θ S.X₃ n) (r + 1) :=
+  LongExactSeq.IsHom.four_lemma (L := degLongExactSeq L hS d)
+    (L' := (hS.map_of_exact Φ).extContravariantLongExactSeq F)
+    { comm_f_apply := lerayHirschDeg_lerayHirschDegPrecomp Φ θ S.g
+      comm_g_apply := lerayHirschDeg_lerayHirschDegPrecomp Φ θ S.f
+      comm_delta_apply := lerayHirschDeg_lerayHirschDegConnecting Φ θ hS }
+    (r := r + 1) h₂ h₁
 
 /-- The regrouping of `⨁ᵢ ⨁ₘ Extᵐ(S, L)` by total degree `m + dᵢ`, which is the source of the
 Leray–Hirsch map written as the direct sum over `n` of the sources of its degree-`n` parts. -/
@@ -472,6 +454,26 @@ lemma lerayHirschRegroup_of_of (S : C) (i : I) (m : ℕ) (x : Ext.{w} S L m) :
   exact (congrArg sigmaCurry (equivCongrLeft_of (β := fun q : (_ : I) × ℕ ↦ Ext.{w} S L q.snd)
     (h := (Equiv.sigmaFiberEquiv _).symm) k x)).trans
     (sigmaCurry_of (δ := fun (n : ℕ) (p : LerayHirschIndex d n) ↦ Ext.{w} S L p.val.snd) k x)
+
+/-- The summand `(i, m)` of total degree `n` of the regrouping of `y` is the degree-`m` component
+of the copy of `i` in `y`. -/
+@[simp]
+lemma lerayHirschRegroup_apply (S : C) (y : ⨁ _ : I, TotalExt.{w} S L) (n : ℕ)
+    (p : LerayHirschIndex d n) :
+    lerayHirschRegroup d S y n p = y p.val.fst p.val.snd := by
+  -- As for `DirectSum.sigmaFiberAddEquiv_apply_apply`, the components of the curried and reindexed
+  -- direct sums are those of `y` by definition.
+  rw [lerayHirschRegroup]
+  rfl
+
+/-- The inverse of the regrouping sends the class `x ∈ Extᵐ(S, L)` in the summand `(i, m)` of total
+degree `n` to the class `x` in the copy of `i`. -/
+@[simp]
+lemma lerayHirschRegroup_symm_of_of (S : C) (n : ℕ) (p : LerayHirschIndex d n)
+    (x : Ext.{w} S L p.val.snd) :
+    (lerayHirschRegroup d S).symm (of _ n (of _ p x)) = of _ p.val.fst (of _ p.val.snd x) := by
+  obtain ⟨⟨i, m⟩, rfl⟩ := p
+  exact (AddEquiv.symm_apply_eq _).2 (lerayHirschRegroup_of_of S i m x).symm
 
 /-- The Leray–Hirsch map is the sum of its parts of each total degree. -/
 lemma lerayHirsch_eq_map_lerayHirschDeg (S : C) :
@@ -516,10 +518,7 @@ theorem isLerayHirschBasis_of_forall_exists_epi
   classical
   rw [isLerayHirschBasis_iff_forall_bijective_lerayHirschDeg]
   refine bijective_of_exists_shortExact (f := fun X n ↦ lerayHirschDeg Φ θ X n)
-    (fun hS _ h₂ h₁ ↦ bijectiveUpTo_succ_of_injective_of_surjective
-      (fun n h₁ h₂ hi ↦ lerayHirschDeg_injective_X₃ Φ θ hS n h₁ h₂ hi)
-      (fun n h₁ hi h₂ ↦ lerayHirschDeg_surjective_X₃ Φ θ hS n h₁ hi h₂) h₂ h₁)
-    (fun X ↦ ?_) S
+    (fun hS ↦ bijectiveUpTo_lerayHirschDeg_succ Φ θ hS) (fun X ↦ ?_) S
   obtain ⟨Q, p, hp, hQ⟩ := h X
   exact ⟨ShortComplex.mk (kernel.ι p) p (kernel.condition p),
     { exact := ShortComplex.exact_kernel p }, rfl,
