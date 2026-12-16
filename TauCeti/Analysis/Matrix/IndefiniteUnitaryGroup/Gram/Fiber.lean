@@ -41,6 +41,8 @@ measure of `U(A)` and assemble them column by column.
   made on compact subsets of open sets, where a neighbourhood of the identity in `GL` moves the
   compact set only inside the open set; it extends to all sets because every measure on `U(A)` is
   inner regular for compact subsets of open sets, and the Haar measure `μ^c` is outer regular.
+  For a rectangular tuple `R` with `Rᴴ J R = A`, the same lower bound holds on its column span
+  for the Gram map of `J`, using the image of Lebesgue measure under `X ↦ R * X`.
 * **Appending columns.** If `m` is below the Gram fiber at `E₁` and `m'` fixes the columns of
   `E₁`, while the law of `g E₂` under `m'` is below the fiber measure of `Y ↦ (E₁ᴴ A Y, Yᴴ A Y)`,
   then `m ∗ m'` is below the Gram fiber at every `E` whose columns are those of `E₁` and `E₂` in
@@ -54,6 +56,8 @@ measure of `U(A)` and assemble them column by column.
 * `Matrix.unitaryGroupOf.le_smul_cayleyMeasure_of_isLeFiberMeasure`,
   `Matrix.unitaryGroupOf.isLeFiberMeasure_map_smul_cayleyMeasure`: measures below the Gram fiber
   at `1` and the Cayley measure; `..._inv_two_pow_...` for a Hermitian involution.
+* `Matrix.unitaryGroupOf.isLeFiberMeasure_gram_mul_cayleyMeasure`: the Cayley measure bound
+  on the column span of a tuple with invertible Gram matrix.
 * `Matrix.unitaryGroupOf.isLeFiberMeasure_gramBlocks_mconv`: appending columns, in Gram block
   coordinates.
 * `Matrix.unitaryGroupOf.isLeFiberMeasure_gram_mconv`: appending columns, for the Gram matrix of
@@ -65,7 +69,7 @@ measure of `U(A)` and assemble them column by column.
 ## Provenance
 
 The Gram bound on the span of a tuple adapts `New.RealPlace.leFibreMeasure_definiteCols`
-from [ShortProof] to a rectangular matrix with orthonormal columns.
+from [ShortProof], extending the case of `J`-orthonormal columns to invertible Gram matrices.
 
 ## References
 
@@ -281,27 +285,25 @@ theorem isLeFiberMeasure_map_inv_two_pow_smul_cayleyMeasure (hA : A.IsHermitian)
     isLeFiberMeasure_map_smul_cayleyMeasure hA ⟨⟨A, A, hAA, hAA⟩, rfl⟩
 
 omit [DecidableEq n] in
-/-- The Gram fiber bound on the span of a tuple `R` of orthonormal columns.
+/-- The Gram fiber bound on the span of a tuple `R` with invertible Gram matrix `A = Rᴴ J R`.
 Give tuples in that span the image of Lebesgue measure under `X ↦ R * X`. The orbit of `R`
-under right multiplication by the unitary group, with the Cayley measure scaled by `2 ^ (-r)`,
-lies below the Gram fiber at `R`. -/
+under right multiplication by `U(A)`, with the Cayley measure scaled by
+`(2 ^ r |det A| ^ (2 r))⁻¹`, lies below the Gram fiber at `R`. -/
 theorem isLeFiberMeasure_gram_mul_cayleyMeasure {J : Matrix n n ℂ} (hJ : J.IsHermitian)
-    {R : Matrix n (Fin r) ℂ} (hR : Rᴴ * J * R = 1)
-    [MeasurableSpace (unitaryGroupOf (1 : Matrix (Fin r) (Fin r) ℂ))]
-    [BorelSpace (unitaryGroupOf (1 : Matrix (Fin r) (Fin r) ℂ))] :
+    {R : Matrix n (Fin r) ℂ} (hR : Rᴴ * J * R = A) (hA' : IsUnit A) :
     IsLeFiberMeasure (volume.map fun X : Matrix (Fin r) (Fin r) ℂ ↦ R * X)
       (hermitianLebesgue r) hJ.gram (hJ.gram R)
-      ((((2 : ℝ≥0∞) ^ r)⁻¹ • cayleyMeasure (1 : Matrix (Fin r) (Fin r) ℂ)
-        (skewHermitianLebesgue r)).map fun g ↦ R * (g.val : Matrix (Fin r) (Fin r) ℂ)) := by
-  have hHerm : (1 : Matrix (Fin r) (Fin r) ℂ).IsHermitian := isHermitian_one
+      (((2 ^ r * ‖A.det‖ₑ ^ (2 * r))⁻¹ • cayleyMeasure A (skewHermitianLebesgue r)).map
+        fun g ↦ R * (g.val : Matrix (Fin r) (Fin r) ℂ)) := by
+  have hA : A.IsHermitian := hR ▸ isHermitian_conjTranspose_mul_mul R hJ
   let φ := fun X : Matrix (Fin r) (Fin r) ℂ ↦ R * X
   have hφ : Continuous φ := continuous_const.matrix_mul continuous_id
-  have hgram : hJ.gram ∘ φ = hHerm.gram := by
+  have hgram : hJ.gram ∘ φ = hA.gram := by
     funext X
     apply Subtype.ext
     simp only [Function.comp_apply, φ, IsHermitian.coe_gram, conjTranspose_mul, ← hR,
       Matrix.mul_assoc]
-  have h := isLeFiberMeasure_map_inv_two_pow_smul_cayleyMeasure hHerm (one_mul _)
+  have h := isLeFiberMeasure_map_smul_cayleyMeasure hA hA'
   simp only [← hgram, Function.comp_apply, φ, Matrix.mul_one] at h
   have hmap := h.map hφ.measurable hφ hJ.measurable_gram
   rw [Measure.map_map hφ.measurable continuous_val.measurable] at hmap
