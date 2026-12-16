@@ -7,24 +7,23 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
-public import Mathlib.LinearAlgebra.Matrix.Basis
 
 /-!
-# Products that stay nonzero after a ring homomorphism with a left inverse
+# Nonvanishing of products from left inverses of mapped matrices
 
-Let `K` be a field, `A` a commutative `K`-algebra and `ψ : A → R` a ring homomorphism to a nonzero
-commutative ring. For `X ∈ GL_n(A)` and a nonzero `d ∈ Kⁿ`, the vector `ψ(X d)` is nonzero. Hence
-products `D* U C` with `D = X d` a column, `C` invertible and `ψ(U)ᵀ` left invertible, or with `D`
-invertible, `C = X c` a column and `ψ(U)` left invertible, are nonzero.
+Let `K` be a semifield, `A` a `K`-algebra and `ψ : A → R` a ring homomorphism to a nonzero
+semiring. For `X ∈ GL_n(A)` and a nonzero `d ∈ Kⁿ`, the vector `ψ(X d)` is nonzero. Hence a
+product `D* U (X c)` with `D` invertible, `c ≠ 0` and `ψ(U)` left invertible is nonzero, and, for
+`A` and `R` commutative, so is a product `(X d)* U C` with `d ≠ 0`, `C` invertible and `ψ(U)ᵀ`
+left invertible.
 
 ## Main results
 
-* `Module.Basis.isUnit_toMatrix_map`: a change of basis matrix stays invertible after a ring
-  homomorphism.
-* `Matrix.comp_mulVec_algebraMap_ne_zero`: `ψ ∘ (X *ᵥ d) ≠ 0` for `X` invertible and `d ≠ 0`.
-* `Matrix.conjTranspose_mul_mul_ne_zero_of_transpose`: `(X d)* U C ≠ 0` when `ψ(U)ᵀ` has a left
-  inverse.
-* `Matrix.conjTranspose_mul_mul_ne_zero`: `D* U (X c) ≠ 0` when `ψ(U)` has a left inverse.
+* `RingHom.comp_mulVec_algebraMap_ne_zero`: `ψ ∘ (X *ᵥ d) ≠ 0` for `X` invertible and `d ≠ 0`.
+* `RingHom.conjTranspose_mul_mul_ne_zero`: `D* U (X c) ≠ 0` for `D` invertible and `c ≠ 0`
+  when `ψ(U)` has a left inverse.
+* `RingHom.conjTranspose_mul_mul_ne_zero_of_transpose`: `(X d)* U C ≠ 0` for `d ≠ 0` and `C`
+  invertible when `ψ(U)ᵀ` has a left inverse.
 
 ## Attribution
 
@@ -32,69 +31,46 @@ Ported from `New.Space.coordMatrix_mul_ne_zero` and `New.Space.mul_coordMatrix_n
 `src/Lib/Weil/DualPair/ShortIsotropicVectors.lean` of the community Riemann Hypothesis repository
 (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
 descends from https://github.com/lsernau/grh-lean). There they are stated for coordinates of
-rational vectors in finite adelic frames; here for any commutative algebra over a field.
+rational vectors in finite adelic frames; here for any algebra over a semifield.
 -/
 
 public section
 
-/-- A change of basis matrix stays invertible after any ring homomorphism `f`. -/
-theorem Module.Basis.isUnit_toMatrix_map {R₂ M₂ A ι : Type*} [CommRing R₂] [AddCommGroup M₂]
-    [Module R₂ M₂] [Semiring A] [Fintype ι] [DecidableEq ι] (b b' : Basis ι R₂ M₂) (f : R₂ →+* A) :
-    IsUnit ((b.toMatrix b').map f) :=
-  haveI := b.invertibleToMatrix b'
-  (isUnit_of_invertible _).map f.mapMatrix
+open Matrix
 
-namespace Matrix
+namespace RingHom
 
-variable {K A R : Type*} [Field K] [CommRing A] [Algebra K A] [CommRing R] [Nontrivial R]
-  {n n' : Type*} [Fintype n] [DecidableEq n] [Fintype n'] [DecidableEq n']
+variable {K A R : Type*} [Semifield K] {n n' : Type*} [Fintype n] [DecidableEq n] [Fintype n']
+  [DecidableEq n']
+
+section Semiring
+
+variable [Semiring A] [Algebra K A] [Semiring R] [Nontrivial R]
 
 /-- For `X` invertible over a `K`-algebra `A` and a nonzero `d ∈ Kⁿ`, the vector `X d` stays
-nonzero after any ring homomorphism `ψ` from `A` to a nonzero ring. -/
+nonzero after any ring homomorphism `ψ` from `A` to a nonzero semiring. -/
 theorem comp_mulVec_algebraMap_ne_zero (ψ : A →+* R) (X : GL n A) {d : n → K} (hd : d ≠ 0) :
     ψ ∘ ((X : Matrix n n A) *ᵥ (algebraMap K A ∘ d)) ≠ 0 := by
-  -- Applying `ψ(X⁻¹)` would give `ψ(d) = 0`, but the entries of `d ≠ 0` include a unit of `K`.
-  intro h
+  -- `ψ(X d) = ψ(X) ψ(d)` with `ψ(X)` invertible, and an entry of `ψ(d)` is a unit.
   obtain ⟨k, hk⟩ := Function.ne_iff.1 hd
   have h_unit : IsUnit (ψ (algebraMap K A (d k))) :=
     ((isUnit_iff_ne_zero.2 hk).map (algebraMap K A)).map ψ
-  have h_zero : ψ (algebraMap K A (d k)) = 0 := by
-    have := congrFun (congrArg (((X⁻¹ : GL n A) : Matrix n n A).map ψ *ᵥ ·) h) k
-    rwa [mulVec_zero, Pi.zero_apply, ← RingHom.map_mulVec, mulVec_mulVec, ← Units.val_mul,
-      inv_mul_cancel, Units.val_one, one_mulVec] at this
-  exact h_unit.ne_zero h_zero
+  intro h
+  rw [show ψ ∘ ((X : Matrix n n A) *ᵥ (algebraMap K A ∘ d)) = _ from funext (ψ.map_mulVec _ _),
+    ← mulVec_zero ((X : Matrix n n A).map ψ)] at h
+  exact h_unit.ne_zero (congrFun (mulVec_injective_of_isUnit (X.isUnit.map ψ.mapMatrix) h) k)
 
 variable [StarRing A]
 
-/-- **Products with a column on the left.** Let `X` be invertible over a `K`-algebra `A`,
-`d ∈ Kⁿ′` nonzero, `C` invertible and `U` an `n′ × n` matrix over `A` such that `ψ(U)ᵀ` has a
-left inverse for a ring homomorphism `ψ` from `A` to a nonzero ring. Then `(X d)* U C ≠ 0`. -/
-theorem conjTranspose_mul_mul_ne_zero_of_transpose (ψ : A →+* R) (X : GL n' A) {d : n' → K}
-    (hd : d ≠ 0) {U : Matrix n' n A} (C : GL n A) (hU : ∃ L : Matrix n' n R, L * (U.map ψ)ᵀ = 1) :
-    (of fun k (_ : Unit) ↦ ((X : Matrix n' n' A) *ᵥ (algebraMap K A ∘ d)) k)ᴴ * U *
-      (C : Matrix n n A) ≠ 0 := by
-  -- Cancelling `C` and applying `ψ` gives `ψ((X d)*) ψ(U) = 0`, and `ψ(U)` has a right inverse.
-  intro h
-  obtain ⟨L, hL⟩ := hU
-  set D := of fun k (_ : Unit) ↦ ((X : Matrix n' n' A) *ᵥ (algebraMap K A ∘ d)) k
-  have h₁ : Dᴴ * U = 0 := by
-    simpa [Matrix.mul_assoc] using congrArg (· * ((C⁻¹ : GL n A) : Matrix n n A)) h
-  have hR : U.map ψ * Lᵀ = 1 := by
-    rw [← transpose_transpose (U.map ψ), ← transpose_mul, hL, transpose_one]
-  have h₂ : Dᴴ.map ψ = 0 := by
-    rw [← Matrix.mul_one (Dᴴ.map ψ), ← hR, ← Matrix.mul_assoc, ← Matrix.map_mul, h₁,
-      Matrix.map_zero _ (map_zero ψ), Matrix.zero_mul]
-  refine comp_mulVec_algebraMap_ne_zero (ψ.comp (starRingEnd A)) X hd (funext fun k ↦ ?_)
-  simpa [D, starRingEnd_apply] using congrFun (congrFun h₂ ()) k
-
 /-- **Products with a column on the right.** Let `D` be invertible over a `K`-algebra `A`, `X`
 invertible, `c ∈ Kⁿ` nonzero and `U` an `n′ × n` matrix over `A` such that `ψ(U)` has a left
-inverse for a ring homomorphism `ψ` from `A` to a nonzero ring. Then `D* U (X c) ≠ 0`. -/
+inverse for a ring homomorphism `ψ` from `A` to a nonzero semiring. Then `D* U (X c) ≠ 0`. -/
 theorem conjTranspose_mul_mul_ne_zero (ψ : A →+* R) (D : GL n' A) (X : GL n A) {c : n → K}
     (hc : c ≠ 0) {U : Matrix n' n A} (hU : ∃ L : Matrix n n' R, L * U.map ψ = 1) :
     (D : Matrix n' n' A)ᴴ * U *
       of (fun l (_ : Unit) ↦ ((X : Matrix n n A) *ᵥ (algebraMap K A ∘ c)) l) ≠ 0 := by
-  -- Cancelling `D*` and applying `ψ` gives `ψ(U) ψ(X c) = 0`, and `ψ(U)` has a left inverse.
+  -- Cancelling the unit `D*` and applying `ψ` gives `ψ(U) ψ(X c) = 0`, and `ψ(U)` has a left
+  -- inverse.
   intro h
   obtain ⟨L, hL⟩ := hU
   set C := of fun l (_ : Unit) ↦ ((X : Matrix n n A) *ᵥ (algebraMap K A ∘ c)) l
@@ -106,7 +82,29 @@ theorem conjTranspose_mul_mul_ne_zero (ψ : A →+* R) (D : GL n' A) (X : GL n A
   have h₂ : C.map ψ = 0 := by
     rw [← Matrix.one_mul (C.map ψ), ← hL, Matrix.mul_assoc, ← Matrix.map_mul, h₁,
       Matrix.map_zero _ (map_zero ψ), Matrix.mul_zero]
-  exact comp_mulVec_algebraMap_ne_zero ψ X hc (funext fun k ↦ by
+  exact ψ.comp_mulVec_algebraMap_ne_zero X hc (funext fun k ↦ by
     simpa [C] using congrFun (congrFun h₂ k) ())
 
-end Matrix
+end Semiring
+
+variable [CommSemiring A] [StarRing A] [Algebra K A] [CommSemiring R] [Nontrivial R]
+
+/-- **Products with a column on the left.** Let `X` be invertible over a commutative `K`-algebra
+`A`, `d ∈ Kⁿ′` nonzero, `C` invertible and `U` an `n′ × n` matrix over `A` such that `ψ(U)ᵀ` has
+a left inverse for a ring homomorphism `ψ` from `A` to a nonzero commutative semiring. Then
+`(X d)* U C ≠ 0`. -/
+theorem conjTranspose_mul_mul_ne_zero_of_transpose (ψ : A →+* R) (X : GL n' A) {d : n' → K}
+    (hd : d ≠ 0) {U : Matrix n' n A} (C : GL n A) (hU : ∃ L : Matrix n' n R, L * (U.map ψ)ᵀ = 1) :
+    (of fun k (_ : Unit) ↦ ((X : Matrix n' n' A) *ᵥ (algebraMap K A ∘ d)) k)ᴴ * U *
+      (C : Matrix n n A) ≠ 0 := by
+  -- The conjugate transpose `C* U* (X d)` is nonzero, as `(ψ ∘ star)(U*) = ψ(U)ᵀ`.
+  obtain ⟨L, hL⟩ := hU
+  have h_map : Uᴴ.map (ψ.comp (starRingEnd A)) = (U.map ψ)ᵀ := by
+    ext i j
+    simp [starRingEnd_apply]
+  have h := (ψ.comp (starRingEnd A)).conjTranspose_mul_mul_ne_zero C X hd ⟨L, by rwa [h_map]⟩
+  intro h₀
+  refine h ?_
+  simpa [Matrix.conjTranspose_mul, Matrix.mul_assoc] using congrArg conjTranspose h₀
+
+end RingHom

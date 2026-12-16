@@ -23,10 +23,10 @@ the points `g` of height `ht_V(g) ≤ R` lie in `Γ_V C` for one compact set `C`
 
 If a matrix `Y` in a subgroup `H ≤ GL_n(E)` is a bounded rational frame of the moved space
 `V · g`, the Gram matrices `Y* J Y` take finitely many values, so two such points differ by a
-rational isometry in `H`, up to a compact set. The lattice of `V · g` has a basis of vectors of
-length at most a constant times `ht_V(g)`
-(`TauCeti.FramedHermitianSpace.exists_basis_mem_lattice_vectorLength_le`), and such a basis is a
-bounded rational frame.
+rational isometry in `H`, up to a compact set. The lattice of `V · g` contains a basis of `E^n`
+over `E` of vectors of length at most a constant times `ht_V(g)`
+(`TauCeti.FramedHermitianSpace.exists_basis_mem_lattice_vectorLength_le_mul_height`), and such a
+basis is a bounded rational frame.
 
 ## Main results
 
@@ -34,9 +34,8 @@ bounded rational frame.
   the points `g` with a bounded rational frame from `H` lie in `x⁻¹ (U_J(E) ∩ H) x · C`,
   `C` compact.
 * `TauCeti.FramedHermitianSpace.exists_isCompact_forall_basis_exists_rationalPoints_mul_mem`: the
-  points `g` whose moved lattice has a basis of bounded length lie in `Γ_V C`, `C` compact.
-* `TauCeti.FramedHermitianSpace.exists_basis_mem_lattice_vectorLength_le_mul_height`: the lattice
-  of `V · g` has a basis of vectors of length `O(ht_V(g))`.
+  points `g` whose moved lattice contains a basis of `E^n` over `E` of bounded length lie in
+  `Γ_V C`, `C` compact.
 * `TauCeti.FramedHermitianSpace.exists_isCompact_setOf_height_le_subset_rationalPoints_mul`:
   Mahler's criterion, for any signs.
 
@@ -169,22 +168,6 @@ theorem exists_isCompact_forall_basis_exists_rationalPoints_mul_mem
     rw [GeneralLinearGroup.mul_map_apply, SetLike.mem_coe]
     exact (mem_lattice_iff _).1 (hY j).1 i
   exact ⟨_, by rw [rationalPoints_def]; exact ⟨γ, rfl⟩, hγ⟩
-
-/-- **Short bases of moved lattices.** There is `K ≥ 0` such that, for every `g`, the lattice of
-`V · g` contains a basis of `E^n` over `E` whose vectors have length at most `K ht_V(g)`. -/
-theorem exists_basis_mem_lattice_vectorLength_le_mul_height (V : FramedHermitianSpace E s) :
-    ∃ K : ℝ, 0 ≤ K ∧ ∀ g : adelicUnitaryGroup E s, ∃ b : Basis ι E (ι → E), ∀ j,
-      b j ∈ (MulOpposite.op g • V).lattice ∧
-        (MulOpposite.op g • V).vectorLength (b j) ≤ K * V.height g := by
-  -- `N = |N(𝔇)|` is a positive integer in the different `𝔇`.
-  set N := Ideal.absNorm (differentIdeal ℤ (𝓞 E))
-  have hN : N ≠ 0 := Ideal.absNorm_eq_zero_iff.not.2 differentIdeal_ne_bot
-  refine ⟨finrank ℚ E * Fintype.card ι * N / 2, by positivity, fun g ↦ ?_⟩
-  obtain ⟨b, hb⟩ := (MulOpposite.op g • V).exists_basis_mem_lattice_vectorLength_le hN
-    (Ideal.absNorm_mem _)
-  refine ⟨b, fun j ↦ ⟨(hb j).1, (hb j).2.trans_eq ?_⟩⟩
-  rw [height_def]
-  ring
 
 /-- **Mahler's criterion.** For a space `V` of any signs and every `R` there is a compact set
 `C ⊆ G(s)` such that every `g` of height `ht_V(g) ≤ R` lies in `Γ_V C`. -/

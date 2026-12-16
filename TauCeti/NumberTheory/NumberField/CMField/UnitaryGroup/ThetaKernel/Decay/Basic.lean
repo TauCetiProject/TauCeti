@@ -9,7 +9,8 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.Rational
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.ShortPair
 import TauCeti.LinearAlgebra.Matrix.MapLeftInverse
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.MahlerCriterion
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.RationalVectors.Basis
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ShortBasis.Signed
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ShortIsotropic
 
 /-!
@@ -23,17 +24,24 @@ theta kernel (`TauCeti.WeilData.pairTheta`), for a bounded form `θ` invariant u
 vectors of `Hom(S, T)`, for instance a theta functional of `Hom(S, T)`.
 
 Let `φ : 𝔸_f → R` be a ring homomorphism to a nonzero commutative ring, `P` a set of finite places
-disjoint from its conjugate and `Ψ` Schwartz–Bruhat above `P` on finite adelic `n′ × n` maps. If
-every `y` with `Ψ(y) ≠ 0` becomes onto after `φ` (`φ(y)ᵀ` has a left inverse), the theta kernel of
-`v ⊗ Ψ·vac` decays rapidly in `h`: `|θ_{a,b}(v ⊗ Ψ·vac; g, h)| ht(h)^N ≤ C M_M(v) ht(g)^B`. If
-every such `y` becomes injective after `φ`, it decays rapidly in `g` instead.
+disjoint from its conjugate, `Ψ` Schwartz–Bruhat above `P` on finite adelic `n′ × n` maps and `f₀`
+a finite datum, for instance the vacuum. If every `y` with `Ψ(y) ≠ 0` becomes split surjective
+after `φ` (`φ(y)ᵀ` has a left inverse), the theta kernel of `v ⊗ Ψ·f₀` decays rapidly in `h`:
+`|θ_{a,b}(v ⊗ Ψ·f₀; g, h)| ht(h)^N ≤ C M_M(v) ht(g)^B`. If every such `y` becomes split injective
+after `φ` (`φ(y)` has a left inverse), it decays rapidly in `g` instead.
 
 ## Main results
 
 * `TauCeti.WeilData.exists_norm_pairTheta_mul_height_pow_le_of_onto`: rapid decay in `h` for data
-  supported on maps that are onto after `φ`.
+  supported on maps that are split surjective after `φ`.
 * `TauCeti.WeilData.exists_norm_pairTheta_mul_height_pow_le_of_injective`: rapid decay in `g` for
-  data supported on maps that are injective after `φ`.
+  data supported on maps that are split injective after `φ`.
+
+## References
+
+* S. S. Kudla and S. Rallis, *A regularized Siegel–Weil formula: the first term identity*, Ann. of
+  Math. (2) 140 (1994), 1–80. The decay statements adapt their regularisation of theta integrals
+  to data on the space of data, with short pairs of rational vectors in place of Siegel sets.
 
 ## Attribution
 
@@ -73,23 +81,24 @@ variable [DecidableEq (InfinitePlace E)] {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRo
 variable {S : FramedHermitianSpace E s} {T : FramedHermitianSpace E s'}
   {θ : W.spaceOfData (pairSigns s' s) →L[ℂ] ℂ}
 
-/-- **Rapid decay in `h` for data on maps onto after `φ`.** Let `θ` be a bounded form invariant
-under the rational vectors of `Hom(S, T)`, `φ : 𝔸_f → R` a ring homomorphism to a nonzero
-commutative ring, `P` disjoint from its conjugate and `Ψ` Schwartz–Bruhat above `P` on finite adelic
-`n′ × n` maps such that `φ(y)ᵀ` has a left inverse whenever `Ψ(y) ≠ 0`. For every `N` there are `B`,
-`M`, `C` with `|θ_{a,b}(v ⊗ Ψ·vac; g, h)| ht_T(h)^N ≤ C M_M(v) ht_S(g)^B` for all `g`, `h` and all
-Fock vectors `v` of finite moment `M_M(v)`. -/
+/-- **Rapid decay in `h` for data on maps split surjective after `φ`.** Let `θ` be a bounded
+form invariant under the rational vectors of `Hom(S, T)`, `φ : 𝔸_f → R` a ring homomorphism to a
+nonzero commutative ring, `P` disjoint from its conjugate, `Ψ` Schwartz–Bruhat above `P` on finite
+adelic `n′ × n` maps such that `φ(y)ᵀ` has a left inverse whenever `Ψ(y) ≠ 0`, and `f₀` a finite
+datum. For every `N` there are `B`, `M`, `C` with
+`|θ_{a,b}(v ⊗ Ψ·f₀; g, h)| ht_T(h)^N ≤ C M_M(v) ht_S(g)^B` for all `g`, `h` and all Fock
+vectors `v` of finite moment `M_M(v)`. -/
 theorem exists_norm_pairTheta_mul_height_pow_le_of_onto
     (hθ : IsLatticeInvariant (S.hom T).rationalVectors θ)
     (φ : 𝔸ᶠ[E] →+* R) (hc : indicatorOne (K := E) P * star (indicatorOne (K := E) P) = 0)
     {Ψ : (n' × n → 𝔸ᶠ[E]) → ℂ} (hΨ : IsSchwartzBruhatAbove P Ψ)
     (h_onto : ∀ y, Ψ y ≠ 0 → ∃ L : Matrix n' n R, L * ((of (Function.curry y)).map φ)ᵀ = 1)
-    (N : ℕ) :
+    {f₀ : W.spaceOfData (pairSigns s' s)} (hf₀ : f₀ ∈ W.finitePart (pairSigns s' s)) (N : ℕ) :
     ∃ (B M : ℕ) (C : ℝ), ∀ (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns s' s)))
       (g : adelicUnitaryGroup E s) (h : adelicUnitaryGroup E s'), Fock.moment M v ≠ ⊤ →
       ‖W.pairTheta a b h₄ h₇ θ (W.realIntegrated (pairSigns s' s) v
           (W.schrodingerOp (pairSigns s' s) hc ⟨Ψ, W.mem_range_schrodingerCombination hc hΨ⟩
-            (W.dataVacuum (pairSigns s' s)))) (g, h)‖ * T.height h ^ N ≤
+            f₀)) (g, h)‖ * T.height h ^ N ≤
         C * (Fock.moment M v).toReal * S.height g ^ B := by
   -- The abstract estimate for `ℓ = θ`, `ρ = ht(g)`, `H = ht(h)`, with a short isotropic vector of
   -- `T · h` and a short basis of `S · g`.
@@ -97,7 +106,7 @@ theorem exists_norm_pairTheta_mul_height_pow_le_of_onto
   simp only [pairThetaKernel_omega, pairThetaKernel_theta] at h_growth
   obtain ⟨K, -, h_basis⟩ := S.exists_basis_mem_lattice_vectorLength_le_mul_height
   obtain ⟨C, h_decay⟩ := W.exists_norm_apply_pairWeilRep_mul_pow_le h₄ h₇ a b hc hΨ
-    (W.dataVacuum_mem_finitePart _) N A Y K Unit n
+    hf₀ N A Y K Unit n
   refine ⟨N + 2 * A, N + A, C, fun v g h hv ↦ ?_⟩
   rw [pairTheta_apply]
   refine h_decay S T v g h θ (S.height g) (T.height h) hv (S.one_le_height g) (T.height_pos h)
@@ -120,42 +129,38 @@ theorem exists_norm_pairTheta_mul_height_pow_le_of_onto
     gcongr
     exact one_le_two
   · -- `c′ = (x_S g)_f⁻¹ c` is invertible, as `c` is a basis.
-    have hB := (Pi.basisFun E n).isUnit_toMatrix_map c (algebraMap E 𝔸ᶠ[E])
-    have h_supp := Matrix.conjTranspose_mul_mul_ne_zero_of_transpose φ
-      (MulOpposite.op h • T).frame.2⁻¹ hd_ne ((MulOpposite.op g • S).frame.2⁻¹ * hB.unit)
-      (h_onto y hy)
+    have h_supp := φ.conjTranspose_mul_mul_ne_zero_of_transpose (MulOpposite.op h • T).frame.2⁻¹
+      hd_ne ((MulOpposite.op g • S).isUnit_of_snd_rationalVectors c).unit (h_onto y hy)
+    rw [IsUnit.unit_spec] at h_supp
     convert h_supp using 3
-    · refine Matrix.ext fun k i ↦ ?_
-      simp only [conjTranspose_apply, of_apply, FramedHermitianSpace.rationalVectors_apply]
-    · refine Matrix.ext fun l j ↦ ?_
-      simp only [of_apply, FramedHermitianSpace.rationalVectors_apply,
-        Units.val_mul, IsUnit.unit_spec, Matrix.mul_apply, mulVec, dotProduct, map_apply,
-        Basis.toMatrix_apply, Pi.basisFun_repr, Function.comp_apply]
+    ext k i
+    simp only [conjTranspose_apply, of_apply, FramedHermitianSpace.rationalVectors_apply]
 
-/-- **Rapid decay in `g` for data on maps injective after `φ`.** Let `θ` be a bounded form invariant
-under the rational vectors of `Hom(S, T)`, `φ : 𝔸_f → R` a ring homomorphism to a nonzero
-commutative ring, `P` disjoint from its conjugate and `Ψ` Schwartz–Bruhat above `P` on finite adelic
-`n′ × n` maps such that `φ(y)` has a left inverse whenever `Ψ(y) ≠ 0`. For every `N` there are `B`,
-`M`, `C` with `|θ_{a,b}(v ⊗ Ψ·vac; g, h)| ht_S(g)^N ≤ C M_M(v) ht_T(h)^B` for all `g`, `h` and all
-Fock vectors `v` of finite moment `M_M(v)`. -/
+/-- **Rapid decay in `g` for data on maps split injective after `φ`.** Let `θ` be a bounded
+form invariant under the rational vectors of `Hom(S, T)`, `φ : 𝔸_f → R` a ring homomorphism to a
+nonzero commutative ring, `P` disjoint from its conjugate, `Ψ` Schwartz–Bruhat above `P` on finite
+adelic `n′ × n` maps such that `φ(y)` has a left inverse whenever `Ψ(y) ≠ 0`, and `f₀` a finite
+datum. For every `N` there are `B`, `M`, `C` with
+`|θ_{a,b}(v ⊗ Ψ·f₀; g, h)| ht_S(g)^N ≤ C M_M(v) ht_T(h)^B` for all `g`, `h` and all Fock
+vectors `v` of finite moment `M_M(v)`. -/
 theorem exists_norm_pairTheta_mul_height_pow_le_of_injective
     (hθ : IsLatticeInvariant (S.hom T).rationalVectors θ)
     (φ : 𝔸ᶠ[E] →+* R) (hc : indicatorOne (K := E) P * star (indicatorOne (K := E) P) = 0)
     {Ψ : (n' × n → 𝔸ᶠ[E]) → ℂ} (hΨ : IsSchwartzBruhatAbove P Ψ)
     (h_inj : ∀ y, Ψ y ≠ 0 → ∃ L : Matrix n n' R, L * (of (Function.curry y)).map φ = 1)
-    (N : ℕ) :
+    {f₀ : W.spaceOfData (pairSigns s' s)} (hf₀ : f₀ ∈ W.finitePart (pairSigns s' s)) (N : ℕ) :
     ∃ (B M : ℕ) (C : ℝ), ∀ (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns s' s)))
       (g : adelicUnitaryGroup E s) (h : adelicUnitaryGroup E s'), Fock.moment M v ≠ ⊤ →
       ‖W.pairTheta a b h₄ h₇ θ (W.realIntegrated (pairSigns s' s) v
           (W.schrodingerOp (pairSigns s' s) hc ⟨Ψ, W.mem_range_schrodingerCombination hc hΨ⟩
-            (W.dataVacuum (pairSigns s' s)))) (g, h)‖ * S.height g ^ N ≤
+            f₀)) (g, h)‖ * S.height g ^ N ≤
         C * (Fock.moment M v).toReal * T.height h ^ B := by
   -- The abstract estimate for `ℓ = θ`, `ρ = ht(h)`, `H = ht(g)`, with a short basis of `T · h`
   -- and a short isotropic vector of `S · g`.
   obtain ⟨Y, A, h_growth⟩ := (W.pairThetaKernel a b h₄ h₇ hθ).swap.exists_norm_theta_omega_le
   obtain ⟨K, -, h_basis⟩ := T.exists_basis_mem_lattice_vectorLength_le_mul_height
   obtain ⟨C, h_decay⟩ := W.exists_norm_apply_pairWeilRep_mul_pow_le h₄ h₇ a b hc hΨ
-    (W.dataVacuum_mem_finitePart _) N A Y K n' Unit
+    hf₀ N A Y K n' Unit
   refine ⟨N + 2 * A, N + A, C, fun v g h hv ↦ ?_⟩
   rw [pairTheta_apply]
   refine h_decay S T v g h θ (T.height h) (S.height g) hv (T.one_le_height h) (S.height_pos g)
@@ -179,17 +184,13 @@ theorem exists_norm_pairTheta_mul_height_pow_le_of_injective
     gcongr
     exact one_le_two
   · -- `d′ = (x_T h)_f⁻¹ d` is invertible, as `d` is a basis.
-    have hB := (Pi.basisFun E n').isUnit_toMatrix_map d (algebraMap E 𝔸ᶠ[E])
-    have h_supp := Matrix.conjTranspose_mul_mul_ne_zero φ
-      ((MulOpposite.op h • T).frame.2⁻¹ * hB.unit) (MulOpposite.op g • S).frame.2⁻¹ hc_ne
-      (h_inj y hy)
-    convert h_supp using 3
-    · refine Matrix.ext fun k i ↦ ?_
-      simp only [conjTranspose_apply, of_apply, FramedHermitianSpace.rationalVectors_apply,
-        Units.val_mul, IsUnit.unit_spec, Matrix.mul_apply, mulVec, dotProduct, map_apply,
-        Basis.toMatrix_apply, Pi.basisFun_repr, Function.comp_apply]
-    · refine Matrix.ext fun l _ ↦ ?_
-      simp only [FramedHermitianSpace.rationalVectors_apply]
+    have h_supp := φ.conjTranspose_mul_mul_ne_zero
+      ((MulOpposite.op h • T).isUnit_of_snd_rationalVectors d).unit
+      (MulOpposite.op g • S).frame.2⁻¹ hc_ne (h_inj y hy)
+    rw [IsUnit.unit_spec] at h_supp
+    convert h_supp using 2
+    ext l _
+    simp only [of_apply, FramedHermitianSpace.rationalVectors_apply]
 
 end WeilData
 
