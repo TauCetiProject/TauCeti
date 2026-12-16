@@ -8,6 +8,8 @@ module
 public import TauCeti.Combinatorics.Additive.SumFree.Basic
 public import Mathlib.Data.ZMod.Defs
 public import Mathlib.Order.Interval.Finset.Nat
+import TauCeti.Combinatorics.Additive.SumFree.ZMod
+import TauCeti.Data.ZMod.Icc
 import Mathlib.Combinatorics.Enumerative.DoubleCounting
 import Mathlib.NumberTheory.LSeries.PrimesInAP
 
@@ -19,10 +21,6 @@ Every nonempty finite set `A` of nonzero integers has a sum-free subset `B` with
 
 ## Main results
 
-* `TauCeti.card_image_natCast_Icc`: for `b < p`, the residues of `a, …, b` in `ZMod p` are
-  `b + 1 - a` distinct elements.
-* `TauCeti.isSumFree_image_natCast_Icc_of_lt`: the residues of `a, …, b` form a sum-free subset
-  of `ZMod p` when `b < 2 * a` and `2 * b < p + a`.
 * `TauCeti.isSumFree_image_natCast_Icc`: for `p = 3j + 2`, the residues of `j + 1, …, 2j + 1`
   form a sum-free subset of `ZMod p`.
 * `TauCeti.exists_isSumFree_card_add_one_le`: Erdős's theorem, with the bound `(#A + 1) / 3` that
@@ -39,30 +37,6 @@ public section
 open Finset
 
 namespace TauCeti
-
-/-- For `b < p`, the residues of `a, …, b` in `ZMod p` are `b + 1 - a` distinct elements. -/
-theorem card_image_natCast_Icc {p a b : ℕ} (hb : b < p) :
-    #((Icc a b).image ((↑) : ℕ → ZMod p)) = b + 1 - a := by
-  rw [card_image_of_injOn ((CharP.natCast_injOn_Iio (ZMod p) p).mono fun u hu ↦
-    Set.mem_Iio.2 ((mem_Icc.1 (mem_coe.1 hu)).2.trans_lt hb)), Nat.card_Icc]
-
-/-- The residues of `a, …, b` form a sum-free subset of `ZMod p` when `b < 2 * a` and
-`2 * b < p + a`. -/
-theorem isSumFree_image_natCast_Icc_of_lt {p a b : ℕ} (hba : b < 2 * a) (hb : 2 * b < p + a) :
-    (((Icc a b).image ((↑) : ℕ → ZMod p) : Finset (ZMod p)) : Set (ZMod p)).IsSumFree := by
-  refine Set.isSumFree_iff.mpr fun x hx y hy hxy ↦ ?_
-  simp only [coe_image, coe_Icc, Set.mem_image, Set.mem_Icc] at hx hy hxy
-  obtain ⟨u, hu, rfl⟩ := hx
-  obtain ⟨v, hv, rfl⟩ := hy
-  obtain ⟨w, hw, hwuv⟩ := hxy
-  rw [← Nat.cast_add, ZMod.natCast_eq_natCast_iff', Nat.mod_eq_of_lt (by omega)] at hwuv
-  -- The sum `u + v` lies in `{2a, …, 2b}`; reduced modulo `p` it is either itself, above `b`,
-  -- or `u + v - p ≤ 2b - p`, below `a`.
-  rcases lt_or_ge (u + v) p with h | h
-  · rw [Nat.mod_eq_of_lt h] at hwuv
-    omega
-  · rw [Nat.mod_eq_sub_mod h, Nat.mod_eq_of_lt (by omega)] at hwuv
-    omega
 
 /-- For `p = 3j + 2`, the middle third of `ZMod p`, the residues of `j + 1, …, 2j + 1`, is a
 sum-free set. -/
@@ -84,7 +58,7 @@ theorem exists_isSumFree_card_add_one_le {A : Finset ℤ} (hA : A.Nonempty) (h0 
     ⟨p / 3, by have := (ZMod.natCast_eq_natCast_iff' p 2 3).mp (by simpa using hp3); omega⟩
   set M : Finset (ZMod p) := (Icc (j + 1) (2 * j + 1)).image (↑) with hM_def
   have hM : #M = j + 1 := by
-    rw [hM_def, card_image_natCast_Icc (by omega)]
+    rw [hM_def, ZMod.card_image_natCast_Icc (by omega)]
     omega
   have hMsf : (M : Set (ZMod p)).IsSumFree := by
     rw [hM_def]

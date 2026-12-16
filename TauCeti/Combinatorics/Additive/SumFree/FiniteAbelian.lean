@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Additive.SumFree.Erdos
+public import TauCeti.Combinatorics.Additive.SumFree.Basic
 public import Mathlib.SetTheory.Cardinal.Finite
+import TauCeti.Combinatorics.Additive.SumFree.ZMod
+import TauCeti.Data.ZMod.Icc
 import TauCeti.GroupTheory.Coset.Fiber
 import TauCeti.GroupTheory.Index.PrimeQuotient
 
@@ -69,13 +71,14 @@ theorem exists_isSumFree_two_mul_card_le {G : Type*} [AddCommGroup G] [Nontrivia
   -- group `Multiplicative G`.
   obtain ⟨p, hp, hpG⟩ := Nat.exists_prime_and_dvd (Finite.one_lt_card (α := G)).ne'
   obtain ⟨χ, hχ⟩ := exists_surjective_hom_zmod_of_prime_dvd_card (A := Multiplicative G) hp hpG
-  let f : G →+ ZMod p := MonoidHom.toAdditive χ
-  have hf : Function.Surjective f := hχ
+  let f : G →+ ZMod p := AddMonoidHom.toMultiplicative.symm χ
+  have hf : Function.Surjective f :=
+    Multiplicative.toAdd.surjective.comp (hχ.comp Multiplicative.ofAdd.surjective)
   -- In `ZMod p` the residues of a suitable interval form a sum-free set `S` with `2p ≤ 7 #S`.
   obtain ⟨a, b, hba, hb, hcard⟩ := exists_Icc_of_prime hp
   have hSp : 2 * p ≤ 7 * #((Icc a b).image ((↑) : ℕ → ZMod p)) := by
     have := hp.two_le
-    rwa [card_image_natCast_Icc (by omega)]
+    rwa [ZMod.card_image_natCast_Icc (by omega)]
   set S := (Icc a b).image ((↑) : ℕ → ZMod p)
   have hAc := f.natCard_preimage_of_surjective hf S
   rw [Nat.card_eq_card_toFinset, Nat.card_coe_set_eq, Set.ncard_coe_finset] at hAc
