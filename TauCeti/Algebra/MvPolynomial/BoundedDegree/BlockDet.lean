@@ -11,9 +11,10 @@ public import TauCeti.LinearAlgebra.Determinant.Block
 /-!
 # Degree of a projected determinant
 
-Suppose every matrix coefficient of a family of endomorphisms has degree at most `d`.
-The determinant of its projection to a submodule `D` then has degree at most
-`finrank 𝕜 D * d`. Without a finite basis the determinant is constant by definition.
+For each vector `v ∈ D` and linear functional `l` on `D`, suppose the function
+`g ↦ l (π (A g v))` has degree at most `d`. Then the projected determinant has
+degree at most `finrank 𝕜 D * d`. Without a finite basis of `D` the determinant
+is constant by definition.
 -/
 
 public section
@@ -24,8 +25,8 @@ namespace TauCeti.IsPolynomialDegLE
 
 variable {E G I 𝕜 : Type*} [CommRing 𝕜] [AddCommGroup E] [Module 𝕜 E]
 
-/-- Projection to `D` multiplies the bound on the degrees of the matrix coefficients
-by at most the rank of `D` when taking the determinant. -/
+/-- If all projected coefficients `g ↦ l (π (A g v))` on `D` have degree at most `d`,
+the block determinant has degree at most `finrank 𝕜 D * d`. -/
 theorem blockDet {D : Submodule 𝕜 E} (π : E →ₗ[𝕜] D)
     {c : G → I → 𝕜} {d : ℕ} {A : G → Module.End 𝕜 E}
     (h : ∀ v ∈ D, ∀ l : D →ₗ[𝕜] 𝕜, IsPolynomialDegLE c d (fun g ↦ l (π (A g v)))) :

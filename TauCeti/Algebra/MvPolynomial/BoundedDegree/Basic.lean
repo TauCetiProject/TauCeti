@@ -13,8 +13,10 @@ import TauCeti.Algebra.MvPolynomial.Degrees
 /-!
 # Polynomial tests with a degree bound
 
-The submodule `TauCeti.polynomialsDegLEOn c d` consists of polynomial functions
-of degree at most `d` in the coordinates `c`. The coordinates need not separate points.
+A polynomial test is a scalar function on `G` obtained by evaluating a polynomial
+in the coordinates `c`. For example, one can test whether the determinant of a
+projected linear map vanishes. The submodule `TauCeti.polynomialsDegLEOn c d`
+collects tests of degree at most `d`. The coordinates need not separate points.
 Substitution of coordinates of degree at most `e` gives a bound of `d * e`.
 For `[Finite I]` the tests in coordinates indexed by `I` form a finitely generated
 module over a commutative semiring. Over a commutative ring with `[IsNoetherianRing K]`,
@@ -107,6 +109,20 @@ theorem mul {h : G → 𝕜} (hf : IsPolynomialDegLE c d f) (hh : IsPolynomialDe
     ((mem_restrictTotalDegree _ _ _).mpr hq)
   exact isPolynomialDegLE_iff.mpr ⟨p * q, (mem_restrictTotalDegree _ _ _).mp hm,
     fun g ↦ by rw [map_mul, he, he']⟩
+
+/-- The sum of the individual degree bounds bounds the degree of a finite product. -/
+theorem prod {a : J → G → 𝕜} {b : J → ℕ} (s : Finset J)
+    (h : ∀ i ∈ s, IsPolynomialDegLE c (b i) (a i)) :
+    IsPolynomialDegLE c (∑ i ∈ s, b i) (∏ i ∈ s, a i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty =>
+    rw [Finset.sum_empty, Finset.prod_empty]
+    exact const 1
+  | @insert i s hi ih =>
+    rw [Finset.sum_insert hi, Finset.prod_insert hi]
+    exact (h i (Finset.mem_insert_self ..)).mul
+      (ih fun j hj ↦ h j (Finset.mem_insert_of_mem hj))
 
 theorem pow (hf : IsPolynomialDegLE c d f) (n : ℕ) : IsPolynomialDegLE c (n * d) (f ^ n) := by
   induction n with

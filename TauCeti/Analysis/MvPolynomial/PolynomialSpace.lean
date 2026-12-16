@@ -112,10 +112,14 @@ theorem polynomialEvalₗ_injective : Function.Injective (polynomialEvalₗ ι) 
 def polynomialsDegLE (m : ℕ) : Submodule ℝ (EuclideanSpace ℝ ι → ℝ) :=
   polynomialsDegLEOn (EuclideanSpace.equiv ι ℝ) m
 
+/-- Euclidean polynomials use the standard coordinate map. -/
+theorem polynomialsDegLE_eq_polynomialsDegLEOn (m : ℕ) :
+    polynomialsDegLE ι m = polynomialsDegLEOn (EuclideanSpace.equiv ι ℝ) m := (rfl)
+
 /-- The polynomial function space is the image of formal bounded-degree polynomials. -/
 theorem polynomialsDegLE_def (m : ℕ) :
     polynomialsDegLE ι m = (restrictTotalDegree ι ℝ m).map (polynomialEvalₗ ι) := by
-  rw [polynomialsDegLE, polynomialsDegLEOn_def]
+  rw [polynomialsDegLE_eq_polynomialsDegLEOn, polynomialsDegLEOn_def]
   rfl
 
 /-- Membership is precisely representability by a polynomial of bounded total degree. -/
@@ -256,21 +260,9 @@ theorem finset_prod_mem_polynomialsDegLE {α : Type*} (s : Finset α)
     {d : α → ℕ} {f : α → EuclideanSpace ℝ ι → ℝ}
     (hf : ∀ a ∈ s, f a ∈ polynomialsDegLE ι (d a)) :
     (∏ a ∈ s, f a) ∈ polynomialsDegLE ι (∑ a ∈ s, d a) := by
-  classical
-  have hrep : ∀ a, ∃ p : MvPolynomial ι ℝ,
-      a ∈ s → p.totalDegree ≤ d a ∧ polynomialEvalₗ ι p = f a := fun a ↦ by
-    by_cases ha : a ∈ s
-    · obtain ⟨p, hp, hpe⟩ := (mem_polynomialsDegLE_iff ι).1 (hf a ha)
-      exact ⟨p, fun _ ↦ ⟨hp, hpe⟩⟩
-    · exact ⟨1, fun h ↦ absurd h ha⟩
-  choose p hp using hrep
-  refine (mem_polynomialsDegLE_iff ι).2 ⟨∏ a ∈ s, p a,
-    (MvPolynomial.totalDegree_finsetProd s p).trans
-      (Finset.sum_le_sum fun a ha ↦ (hp a ha).1), ?_⟩
-  ext x
-  simp only [Finset.prod_apply, polynomialEvalₗ_apply, MvPolynomial.eval_prod]
-  exact Finset.prod_congr rfl fun a ha ↦ by
-    simpa [polynomialEvalₗ_apply] using congrFun (hp a ha).2 x
+  exact isPolynomialDegLE_iff_mem.mp
+    (IsPolynomialDegLE.prod (c := EuclideanSpace.equiv ι ℝ) (a := f) (b := d) s
+      (fun i hi ↦ isPolynomialDegLE_iff_mem.mpr (hf i hi)))
 
 /-- A finite product of coordinate projections indexed by `S : Finset α` has total degree at most
 `S.card`. -/
@@ -284,7 +276,9 @@ theorem prod_coord_mem_polynomialsDegLE {α : Type*} (S : Finset α) (I : α →
 /-- The `n`-th power of a polynomial function of degree at most `m` has degree at most `n * m`. -/
 theorem pow_mem_polynomialsDegLE {m : ℕ} {f : EuclideanSpace ℝ ι → ℝ}
     (hf : f ∈ polynomialsDegLE ι m) (n : ℕ) : f ^ n ∈ polynomialsDegLE ι (n * m) := by
-  simpa using finset_prod_mem_polynomialsDegLE (Finset.range n) fun _ _ ↦ hf
+  exact isPolynomialDegLE_iff_mem.mp
+    (IsPolynomialDegLE.pow (c := EuclideanSpace.equiv ι ℝ) (f := f) (d := m)
+      (isPolynomialDegLE_iff_mem.mpr hf) n)
 
 end Operations
 
