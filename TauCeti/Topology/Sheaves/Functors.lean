@@ -66,6 +66,7 @@ preadditive category is the constant sheaf with value a zero object.
   sheaf is constant (`CategoryTheory.Functor.sheafPullbackConstantSheafIso`).
 * `TopCat.Hom.toSheafify_app_top_comp_sheafPullbackConstantSheafIso_inv_hom_app`: this
   identification on global sections is the unit of the adjunction `f⁻¹ ⊣ f_*`.
+* `TopCat.Sheaf.isZero_constantSheaf_obj`: the constant sheaf with value a zero object is zero.
 * `TopCat.Sheaf.nonempty_pullback_iso_constantSheaf_of_isZero`: the inverse image of a zero sheaf
   is constant with value a zero object.
 -/
@@ -256,6 +257,14 @@ namespace TopCat.Sheaf
 
 open Limits
 
+/-- The constant sheaf with value a zero object is a zero sheaf: the constant sheaf functor is a
+left adjoint, so it preserves zero objects. -/
+theorem isZero_constantSheaf_obj {A : Type*} [Category A] [Preadditive A] {X : TopCat.{w}}
+    [HasWeakSheafify (Opens.grothendieckTopology X) A] {Z : A} (hZ : IsZero Z) :
+    IsZero ((constantSheaf (Opens.grothendieckTopology X) A).obj Z) :=
+  haveI := (constantSheafAdj (Opens.grothendieckTopology X) A isTerminalTop).isLeftAdjoint
+  Functor.map_isZero _ hZ
+
 variable {A : Type*} [Category.{w} A] {FA : A → A → Type*} {CA : A → Type w}
 variable [∀ X Y, FunLike (FA X Y) (CA X) (CA Y)] [ConcreteCategory.{w} A FA] [HasColimits A]
 variable [HasLimits A] [PreservesLimits (CategoryTheory.forget A)]
@@ -267,9 +276,7 @@ empty one, is the constant sheaf with value a zero object. -/
 theorem nonempty_pullback_iso_constantSheaf_of_isZero [Preadditive A] {X Y : TopCat.{w}}
     {F : X.Sheaf A} (hF : IsZero F) (f : Y ⟶ X) {Z : A} (hZ : IsZero Z) :
     Nonempty ((pullback A f).obj F ≅ (constantSheaf (Opens.grothendieckTopology Y) A).obj Z) :=
-  -- The constant sheaf functor is a left adjoint, so it preserves zero objects.
-  haveI := (constantSheafAdj (Opens.grothendieckTopology X) A isTerminalTop).isLeftAdjoint
-  ⟨(pullback A f).mapIso (hF.iso (Functor.map_isZero _ hZ)) ≪≫
+  ⟨(pullback A f).mapIso (hF.iso (isZero_constantSheaf_obj hZ)) ≪≫
     (Opens.map f).sheafPullbackConstantSheafIso A _ _ _⟩
 
 end TopCat.Sheaf

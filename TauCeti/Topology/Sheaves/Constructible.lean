@@ -111,11 +111,8 @@ theorem isFiniteConstant_iff_of_iso {F G : X.Sheaf (ModuleCat.{u} Λ)} (e : F �
 /-- A zero sheaf is finite constant, with value the zero module. -/
 theorem isFiniteConstant_of_isZero {F : X.Sheaf (ModuleCat.{u} Λ)} (hF : IsZero F) :
     F.IsFiniteConstant :=
-  -- The constant sheaf functor is a left adjoint, so it preserves zero objects.
-  haveI := (constantSheafAdj (Opens.grothendieckTopology X) (ModuleCat.{u} Λ)
-    isTerminalTop).isLeftAdjoint
   ⟨ModuleCat.of Λ PUnit, inferInstance,
-    ⟨hF.iso (Functor.map_isZero _ (ModuleCat.isZero_of_subsingleton _))⟩⟩
+    ⟨hF.iso (isZero_constantSheaf_obj (ModuleCat.isZero_of_subsingleton _))⟩⟩
 
 /-- The inverse image of a finite constant sheaf is finite constant, with the same value. -/
 theorem IsFiniteConstant.pullback {F : X.Sheaf (ModuleCat.{u} Λ)} (hF : F.IsFiniteConstant)
