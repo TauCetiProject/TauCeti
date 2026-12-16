@@ -9,6 +9,8 @@ public import Mathlib.Algebra.Polynomial.RingDivision
 -- Non-public: `IsCoprime.wronskian_eq_zero_iff` in the proof of
 -- `Polynomial.coeff_one_mul_coeff_zero_sub_ne_zero_of_isCoprime_of_max_natDegree_eq_one` only.
 import Mathlib.RingTheory.Polynomial.Wronskian
+import Mathlib.Algebra.Ring.GeomSum
+import Mathlib.RingTheory.Coprime.Lemmas
 
 /-!
 # Coprime polynomials
@@ -18,7 +20,10 @@ coprime when `a - b` is a unit. Substituting any polynomial `p` for `X` shows th
 `p - C b` are coprime as well (`Polynomial.isCoprime_sub_C_of_isUnit_sub`), for example the
 binomials `X ^ n - C a` and `X ^ n - C b`. More generally, over any commutative ring, `X - C a`
 is coprime to a polynomial `p` exactly when `p.eval a` is a unit
-(`Polynomial.isCoprime_X_sub_C_iff_isUnit_eval`).
+(`Polynomial.isCoprime_X_sub_C_iff_isUnit_eval`). Consequently, if the natural number `r` and the
+common value of `p` and `q` at `a` are units, then `p ^ r` and `q ^ r` are congruent modulo
+`(X - C a) ^ s` only if `p` and `q` are (`Polynomial.X_sub_C_pow_dvd_pow_sub_pow_iff`): an `r`-th
+root modulo `(X - C a) ^ s` is determined by its value at `a`.
 
 Over a ring without zero divisors, if `p = a X + b` and `q = c X + d` are coprime polynomials with
 `max p.natDegree q.natDegree = 1`, then the determinant `a d - b c` of their coefficient matrix is
@@ -47,6 +52,19 @@ theorem isCoprime_X_sub_C_iff_isUnit_eval (p : R[X]) {a : R} :
   · rw [← modByMonic_add_div p (X - C a), IsCoprime.add_mul_left_right_iff,
       modByMonic_X_sub_C_eq_C_eval]
     exact isCoprime_one_right.of_isCoprime_of_dvd_right (isUnit_C.2 h).dvd
+
+/-- **Uniqueness of `r`-th roots modulo `(X - C a) ^ s`**: if `r` is a unit and `p` and `q` have the
+same value at `a`, which is a unit, then `p ^ r` and `q ^ r` are congruent modulo `(X - C a) ^ s`
+exactly when `p` and `q` are. -/
+theorem X_sub_C_pow_dvd_pow_sub_pow_iff {p q : R[X]} {a : R} {r : ℕ} (s : ℕ) (hr : IsUnit (r : R))
+    (hp : IsUnit (p.eval a)) (hpq : p.eval a = q.eval a) :
+    (X - C a) ^ s ∣ p ^ r - q ^ r ↔ (X - C a) ^ s ∣ p - q := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.trans (sub_dvd_pow_sub_pow p q r)⟩
+  rw [← geom_sum₂_mul] at h
+  refine IsCoprime.dvd_of_dvd_mul_left (.pow_left ?_) h
+  rw [isCoprime_X_sub_C_iff_isUnit_eval]
+  simp only [eval_finsetSum, eval_mul, eval_pow, ← hpq, geom_sum₂_self]
+  exact hr.mul (hp.pow _)
 
 /-- Over a ring without zero divisors, if `p` and `q` are coprime and
 `max p.natDegree q.natDegree = 1`, then `p.coeff 1 * q.coeff 0 - p.coeff 0 * q.coeff 1 ≠ 0`; for
