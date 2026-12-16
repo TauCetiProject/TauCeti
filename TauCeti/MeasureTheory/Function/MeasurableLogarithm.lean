@@ -18,6 +18,8 @@ import Mathlib.Topology.Instances.RealVectorSpace
 A measurable function `f` on `(0, 1]` with `f (x * y) = f x + f y` for all `x, y ∈ (0, 1]` is a
 multiple of the natural logarithm there.
 
+* `TauCeti.exists_addMonoidHom_eq_of_map_add_Ici`: a function `g : ℝ → M` to an additive
+  commutative group that is additive on `[0, ∞)` agrees there with an additive map `ℝ →+ M`.
 * `TauCeti.apply_eq_smul_of_map_add_Ici`: a function `g : ℝ → E` to a real normed space that is
   measurable on `[0, ∞)` and additive there satisfies `g x = x • g 1` for `x ≥ 0`.
 * `TauCeti.exists_eq_log_smul_of_map_mul_Ioc`: a function `f : ℝ → E` that is measurable on
@@ -25,9 +27,10 @@ multiple of the natural logarithm there.
 * `TauCeti.exists_eq_mul_log_of_map_mul_Ioc`: the real-valued form, `f x = c * Real.log x`.
 
 The first statement extends `g` to an additive map `G` on `ℝ` with
-`G x = g (max x 0) - g (max (-x) 0)`. This map is measurable, so it is continuous by
-`MeasureTheory.Measure.AddMonoidHom.continuous_of_measurable` and `ℝ`-linear by
-`map_real_smul`. The second statement applies the first one to `u ↦ f (Real.exp (-u))`.
+`G x = g (max x 0) - g (max (-x) 0)`. The second statement shows that this map is measurable,
+so it is continuous by `MeasureTheory.Measure.AddMonoidHom.continuous_of_measurable` and
+`ℝ`-linear by `map_real_smul`. The third statement applies the second one to
+`u ↦ f (Real.exp (-u))`.
 
 ## References
 
@@ -41,30 +44,16 @@ open Set
 
 namespace TauCeti
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
-  [OpensMeasurableSpace E]
-
-/-- Let `g : ℝ → E` take values in a real normed space with a measurable space structure that
-contains the open sets. If the restriction of `g` to `[0, ∞)` is measurable and
-`g (x + y) = g x + g y` for all `x, y ≥ 0`, then `g x = x • g 1` for all `x ≥ 0`. -/
-theorem apply_eq_smul_of_map_add_Ici {g : ℝ → E}
-    (hg : Measurable ((Ici (0 : ℝ)).domRestrict g))
+/-- If `g : ℝ → M` satisfies `g (x + y) = g x + g y` for all `x, y ≥ 0`, then the odd extension
+`x ↦ g (max x 0) - g (max (-x) 0)` of `g` is an additive map `ℝ →+ M` that agrees with `g` on
+`[0, ∞)`. -/
+theorem exists_addMonoidHom_eq_of_map_add_Ici {M : Type*} [AddCommGroup M] {g : ℝ → M}
     (hadd : ∀ x ∈ Ici (0 : ℝ), ∀ y ∈ Ici (0 : ℝ), g (x + y) = g x + g y) :
-    ∀ x ∈ Ici (0 : ℝ), g x = x • g 1 := by
-  -- pass to the Borel σ-algebra of `E`, which is smaller than the given one
-  have hgB : @Measurable _ _ _ (borel E) ((Ici (0 : ℝ)).domRestrict g) :=
-    hg.mono le_rfl OpensMeasurableSpace.borel_le
-  let : MeasurableSpace E := borel E
-  have : BorelSpace E := ⟨rfl⟩
+    ∃ G : ℝ →+ M, (∀ x, G x = g (max x 0) - g (max (-x) 0)) ∧ ∀ x ∈ Ici (0 : ℝ), G x = g x := by
   have hg0 : g 0 = 0 :=
     left_eq_add.mp (by simpa only [add_zero] using hadd 0 self_mem_Ici 0 self_mem_Ici)
   have hp : ∀ z : ℝ, max z 0 ∈ Ici (0 : ℝ) := fun z ↦ le_max_right z 0
-  -- `x ↦ g (max x 0)` is measurable on `ℝ`
-  have hm : Measurable fun x : ℝ ↦ (⟨max x 0, hp x⟩ : Ici (0 : ℝ)) :=
-    (measurable_id.max measurable_const).subtype_mk
-  have hφm : Measurable fun x : ℝ ↦ g (max x 0) := hgB.comp hm
-  -- the odd extension `G` of `g`
-  let G : ℝ → E := fun x ↦ g (max x 0) - g (max (-x) 0)
+  let G : ℝ → M := fun x ↦ g (max x 0) - g (max (-x) 0)
   have hkey : ∀ a ∈ Ici (0 : ℝ), ∀ b ∈ Ici (0 : ℝ), G (a - b) = g a - g b := by
     intro a ha b hb
     have h₁ := hadd a ha _ (hp (-(a - b)))
@@ -81,22 +70,44 @@ theorem apply_eq_smul_of_map_add_Ici {g : ℝ → E}
       hadd _ (hp x) _ (hp y), hadd _ (hp (-x)) _ (hp (-y))]
     dsimp only [G]
     abel
+  refine ⟨AddMonoidHom.mk' G hGadd, fun x ↦ ?_, fun y hy ↦ ?_⟩
+  · simp only [AddMonoidHom.mk'_apply, G]
+  · simpa only [AddMonoidHom.mk'_apply, sub_zero, hg0] using hkey y hy 0 self_mem_Ici
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
+  [OpensMeasurableSpace E]
+
+/-- Let `g : ℝ → E` take values in a real normed space with a measurable space structure that
+contains the open sets. If the restriction of `g` to `[0, ∞)` is measurable and
+`g (x + y) = g x + g y` for all `x, y ≥ 0`, then `g x = x • g 1` for all `x ≥ 0`. -/
+theorem apply_eq_smul_of_map_add_Ici {g : ℝ → E}
+    (hg : Measurable ((Ici (0 : ℝ)).domRestrict g))
+    (hadd : ∀ x ∈ Ici (0 : ℝ), ∀ y ∈ Ici (0 : ℝ), g (x + y) = g x + g y) :
+    ∀ x ∈ Ici (0 : ℝ), g x = x • g 1 := by
+  obtain ⟨G, hGdef, hGg⟩ := exists_addMonoidHom_eq_of_map_add_Ici hadd
+  -- pass to the Borel σ-algebra of `E`, which is smaller than the given one
+  have hgB : @Measurable _ _ _ (borel E) ((Ici (0 : ℝ)).domRestrict g) :=
+    hg.mono le_rfl OpensMeasurableSpace.borel_le
+  let : MeasurableSpace E := borel E
+  have : BorelSpace E := ⟨rfl⟩
+  have hg0 : g 0 = 0 := by rw [← hGg 0 self_mem_Ici, map_zero]
+  -- `x ↦ g (max x 0)` is measurable on `ℝ`
+  have hm : Measurable fun x : ℝ ↦ (⟨max x 0, le_max_right x 0⟩ : Ici (0 : ℝ)) :=
+    (measurable_id.max measurable_const).subtype_mk
+  have hφm : Measurable fun x : ℝ ↦ g (max x 0) := hgB.comp hm
   have hGm : Measurable G := by
-    have hGite : G = fun x ↦ if 0 ≤ x then g (max x 0) else -g (max (-x) 0) := by
+    have hGite : ⇑G = fun x ↦ if 0 ≤ x then g (max x 0) else -g (max (-x) 0) := by
       ext x
-      dsimp only [G]
+      rw [hGdef]
       split_ifs with hx
       · rw [max_eq_right (neg_nonpos.mpr hx), hg0, sub_zero]
       · rw [max_eq_right (le_of_not_ge hx), hg0, zero_sub]
     rw [hGite]
     exact Measurable.ite measurableSet_Ici hφm (hφm.comp measurable_neg).neg
-  have hcont :=
-    MeasureTheory.Measure.AddMonoidHom.continuous_of_measurable (AddMonoidHom.mk' G hGadd) hGm
+  have hcont := MeasureTheory.Measure.AddMonoidHom.continuous_of_measurable G hGm
   intro x hx
-  have hGg : ∀ y ∈ Ici (0 : ℝ), G y = g y := fun y hy ↦ by
-    simpa only [sub_zero, hg0] using hkey y hy 0 self_mem_Ici
-  have hsmul := map_real_smul (AddMonoidHom.mk' G hGadd) hcont x 1
-  rw [AddMonoidHom.mk'_apply, smul_eq_mul, mul_one] at hsmul
+  have hsmul := map_real_smul G hcont x 1
+  rw [smul_eq_mul, mul_one] at hsmul
   rw [← hGg x hx, ← hGg 1 zero_le_one, hsmul]
 
 /-- Let `f : ℝ → E` take values in a real normed space with a measurable space structure that
