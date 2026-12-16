@@ -278,12 +278,18 @@ theorem IsBigO.comp_natFloor_rpow {E : Type*} [Norm E] {u : ℕ → E} {r : ℝ}
 
 /-- For a bounded scalar action, weighting the norm of `ψ • F` by `Q` preserves a growth bound
 on `F`, with comparison function `P * Q * ‖ψ‖`. No sign conditions on the weights are needed. -/
-theorem IsBigO.mul_norm_smul {α R E : Type*} [SeminormedRing R] [SeminormedAddCommGroup E]
-    [Module R E] [IsBoundedSMul R E] {l : Filter α} {F : α → E} {P Q : α → ℝ} {ψ : α → R}
+theorem IsBigO.mul_norm_smul {α R E : Type*} [SeminormedAddGroup R] [SeminormedAddGroup E]
+    [SMulZeroClass R E] [IsBoundedSMul R E] {l : Filter α} {F : α → E} {P Q : α → ℝ} {ψ : α → R}
     (hFP : F =O[l] P) :
     (fun v ↦ Q v * ‖ψ v • F v‖) =O[l] fun v ↦ P v * Q v * ‖ψ v‖ := by
-  simpa only [smul_eq_mul, mul_assoc, mul_comm, mul_left_comm] using
-    (isBigO_refl Q l).mul (((isBigO_refl ψ l).norm_right.smul hFP).norm_left)
+  obtain ⟨C, hC⟩ := hFP.bound
+  refine IsBigO.of_bound C ?_
+  filter_upwards [hC] with v hv
+  simp only [norm_mul, Real.norm_of_nonneg (norm_nonneg _)]
+  calc ‖Q v‖ * ‖ψ v • F v‖ ≤ ‖Q v‖ * (‖ψ v‖ * (C * ‖P v‖)) :=
+        mul_le_mul_of_nonneg_left ((norm_smul_le _ _).trans
+          (mul_le_mul_of_nonneg_left hv (norm_nonneg _))) (norm_nonneg _)
+    _ = _ := by ring
 
 /-- **A big-O bound on a set by a nonnegative real function.** If `g ≥ 0` on `s`, then
 `f = O(g)` on `s` exactly when `‖f x‖ ≤ c * g x` on `s` for some constant `c`. -/

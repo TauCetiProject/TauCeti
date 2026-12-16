@@ -89,7 +89,7 @@ namespace Asymptotics
 open _root_.Filter MeasureTheory Set
 
 variable {α R E : Type*} [MeasurableSpace α] {μ : Measure α}
-  [SeminormedRing R] [SeminormedAddCommGroup E] [Module R E] [IsBoundedSMul R E]
+  [SeminormedAddGroup R] [SeminormedAddGroup E] [SMulZeroClass R E] [IsBoundedSMul R E]
   {ψ : α → R} {P Q : α → ℝ} {F : α → E}
 
 /-- Almost everywhere domination `F = O(P)` and integrability of `P * Q * ‖ψ‖` give integrability
