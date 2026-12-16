@@ -5,7 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.FreeAlgebra.Grading
+public import TauCeti.LinearAlgebra.Matrix.FinsuppBilinForm
 public import TauCeti.QuantumGroups.HalfAlgebra.BaseChange
+public import TauCeti.QuantumGroups.HalfAlgebra.Braiding
+public import TauCeti.QuantumGroups.HalfAlgebra.Coproduct
 public import TauCeti.QuantumGroups.HalfAlgebra.Normalization
 public import TauCeti.QuantumGroups.HalfAlgebra.WordPairing
 public import TauCeti.RepresentationTheory.KLR.CrossingDegree
@@ -42,6 +46,9 @@ Lusztig's normalization `(1 - vᵢ⁻²)⁻¹` at `v = q⁻¹`. It is symmetric,
 length that are not rearrangements of each other are orthogonal, `(1, z)` is the constant term of
 `z` (so `(1, 1) = 1`), and `(θᵢ x, z) = (θᵢ, θᵢ) (x, Lᵢ z)` for the skew derivative `Lᵢ`. These
 last two rules determine the form (`TauCeti.SymmetrizableDatum.eq_diagramForm_iff`).
+Multiplication is adjoint to Lusztig's coproduct `r : ′f → ′f ⊗ ′f`, `r(θᵢ) = θᵢ ⊗ 1 + 1 ⊗ θᵢ`, into
+the tensor square twisted by `(x₁ ⊗ x₂)(x₁′ ⊗ x₂′) = q^(-(|x₂|, |x₁′|)) x₁x₁′ ⊗ x₂x₂′`:
+`(x y, z) = (x ⊗ y, r(z))`, where `(x ⊗ y, a ⊗ b) = (x, a) (y, b)`.
 The form only sees the colours that occur: the inclusion `′f_J → ′f_I` along an embedding of colour
 sets carries the form of the restricted datum to that of `A`, which is what lets the forms for the
 finite subsets of `I` be compared.
@@ -49,6 +56,8 @@ finite subsets of `I` be compared.
 ## Main definitions
 
 * `TauCeti.SymmetrizableDatum.formBicharacter`: `χ(αᵢ, αⱼ) = q^(-(αᵢ, αⱼ))` in `ℤ[q, q⁻¹]`.
+* `TauCeti.SymmetrizableDatum.formDegreeBicharacter`: `χ(μ, ν) = q^(-(μ, ν))` on multidegrees,
+  the twist of the tensor square of `′f`.
 * `TauCeti.SymmetrizableDatum.strandNorm`: `(1 - q^(2dᵢ))⁻¹` in `ℤ((q))`.
 * `TauCeti.SymmetrizableDatum.diagramForm`: the form on `′f` with values in `ℤ((q))`.
 
@@ -67,6 +76,8 @@ finite subsets of `I` be compared.
   that are not rearrangements of each other, the unit and the recursion.
 * `TauCeti.SymmetrizableDatum.eq_diagramForm_iff`: the unit and the recursion determine the form.
 * `TauCeti.SymmetrizableDatum.diagramForm_restrict`: compatibility with restricting the colours.
+* `TauCeti.SymmetrizableDatum.diagramForm_mul_left_eq_tmul_freeBraidedComul`:
+  `(x y, z) = (x ⊗ y, r(z))` for Lusztig's twisted coproduct `r`.
 
 ## References
 
@@ -109,6 +120,43 @@ theorem formBicharacter_comm (i j : I) : A.formBicharacter i j = A.formBicharact
 theorem formBicharacter_restrict {J : Type*} (f : J ↪ I) (a b : J) :
     (A.restrict f).formBicharacter a b = A.formBicharacter (f a) (f b) := by
   simp [formBicharacter_def, crossingDegree_def]
+
+/-- The bicharacter `χ(μ, ν) = q^(-(μ, ν))` on multidegrees in `ℕ^(I)`, for the symmetrized Cartan
+form `(·, ·)`. On simple degrees it is `TauCeti.SymmetrizableDatum.formBicharacter`. It twists the
+multiplication of the tensor square of `′f`:
+`(x₁ ⊗ x₂)(x₁′ ⊗ x₂′) = q^(-(|x₂|, |x₁′|)) x₁x₁′ ⊗ x₂x₂′`. -/
+def formDegreeBicharacter : AddChar (I →₀ ℕ) (AddChar (I →₀ ℕ) ℤ[T;T⁻¹]) :=
+  cartanBicharacter A (unitOfInvertible (T (-1)))
+
+/-- The multidegree bicharacter specializes the Cartan bicharacter at `q⁻¹`. -/
+theorem formDegreeBicharacter_def :
+    A.formDegreeBicharacter = cartanBicharacter A (unitOfInvertible (T (-1))) := (rfl)
+
+/-- The multidegree bicharacter is symmetric. -/
+theorem formDegreeBicharacter_comm (μ ν : I →₀ ℕ) :
+    A.formDegreeBicharacter μ ν = A.formDegreeBicharacter ν μ := by
+  rw [formDegreeBicharacter_def]
+  exact cartanBicharacter_comm A _ μ ν
+
+/-- The exponent of the multidegree bicharacter is minus the symmetrized Cartan form. -/
+theorem formDegreeBicharacter_apply (μ ν : I →₀ ℕ) :
+    A.formDegreeBicharacter μ ν = T (-A.symmetrizedMatrix.finsuppBilinForm
+      (μ.mapRange (↑) Nat.cast_zero) (ν.mapRange (↑) Nat.cast_zero)) := by
+  rw [formDegreeBicharacter_def, cartanBicharacter_apply]
+  have h (n : ℤ) : ((unitOfInvertible (T (-1) : ℤ[T;T⁻¹]) ^ n : ℤ[T;T⁻¹]ˣ) :
+      ℤ[T;T⁻¹]) = T (-n) := by
+    cases n <;> simp [zpow_negSucc, unitOfInvertible, Units.val_pow_eq_pow_val]
+  simpa only [Finsupp.mapRange.addMonoidHom_apply, Nat.coe_castAddMonoidHom] using
+    h (A.symmetrizedMatrix.finsuppBilinForm
+      (μ.mapRange (↑) Nat.cast_zero) (ν.mapRange (↑) Nat.cast_zero))
+
+/-- On simple degrees the bicharacter is `q^(-(αᵢ, αⱼ))`. -/
+@[simp]
+theorem formDegreeBicharacter_single_single (i j : I) :
+    A.formDegreeBicharacter (Finsupp.single i 1) (Finsupp.single j 1) = A.formBicharacter i j := by
+  classical
+  rw [formDegreeBicharacter_apply, formBicharacter_def, crossingDegree_def]
+  simp [SymmetrizableDatum.symmetrizedMatrix_apply]
 
 /-! ### The generator norms -/
 
@@ -345,5 +393,36 @@ theorem diagramForm_ι_mul_ι_mul_ι_ι_mul_ι_mul_ι {i j : I} (hij : i ≠ j) 
     map_smul, mul_zero, smul_zero, add_zero, diagramForm_ι_ι]
   simp only [Algebra.smul_def, algebraMap_eq_toLaurentSeries, toLaurentSeries_T]
   ring
+
+/-! ### Adjunction with the twisted coproduct -/
+
+section Coproduct
+
+open _root_.TauCeti.GradedAlgebra (wordSpan mem_wordSpan_self)
+
+/-- **Multiplication is adjoint to Lusztig's twisted coproduct** for the form by counting
+diagrams: `(x y, z) = (x ⊗ y, r(z))`. Here `r : ′f → ′f ⊗ ′f` is the algebra map into the tensor
+square twisted by `TauCeti.SymmetrizableDatum.formDegreeBicharacter` with `r(θᵢ) = θᵢ ⊗ 1 + 1 ⊗ θᵢ`,
+and the tensor square of the form pairs `x ⊗ y` with `a ⊗ b` to `(x, a) (y, b)`. -/
+theorem diagramForm_mul_left_eq_tmul_freeBraidedComul (x y z : FreeAlgebra ℤ[T;T⁻¹] I) :
+    A.diagramForm (x * y) z =
+      (LinearMap.BilinMap.tmul A.diagramForm A.diagramForm).compr₂
+        (LinearMap.mul' ℤ[T;T⁻¹] ℤ⸨X⸩) (x ⊗ₜ y)
+        (freeBraidedComul (wordSpan ℤ[T;T⁻¹] (ι ℤ[T;T⁻¹]) fun i ↦ Finsupp.single i 1)
+          (mem_wordSpan_self (ι ℤ[T;T⁻¹]) _) A.formDegreeBicharacter z).toTensorProduct := by
+  have hχ : (fun i j : I ↦ A.formDegreeBicharacter (Finsupp.single i 1) (Finsupp.single j 1)) =
+      A.formBicharacter :=
+    funext₂ A.formDegreeBicharacter_single_single
+  refine mul_left_eq_tmul_freeBraidedComul_of_freeRemove _ _ _ (fun i j ↦ ?_) A.strandNorm
+    A.diagramForm_one_left (fun i x w ↦ ?_) x y z
+  · exact A.formDegreeBicharacter_comm _ _
+  · -- `freeRemove χ i` has a type depending on `χ`, so `simp` cannot rewrite `χ` inside it.
+    have hw : freeRemove (fun i j ↦ A.formDegreeBicharacter (Finsupp.single i 1)
+        (Finsupp.single j 1)) i w = freeRemove A.formBicharacter i w :=
+      congrArg (fun c ↦ freeRemove c i w) hχ
+    rw [hw]
+    exact A.diagramForm_ι_mul_left i x w
+
+end Coproduct
 
 end TauCeti.SymmetrizableDatum
