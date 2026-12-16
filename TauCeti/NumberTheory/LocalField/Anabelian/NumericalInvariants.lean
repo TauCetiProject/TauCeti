@@ -52,7 +52,7 @@ open Classical in
 /-- The unique prime `ℓ` at which the torsion-free quotient has at least `ℓ²` power classes,
 or zero if there is no such unique prime. -/
 def residuePrime : ℕ :=
-  if h : ∃! ℓ : ℕ, ℓ.Prime ∧ (ℓ : ℕ∞) ^ 2 ≤ powerClassCardModTorsion A ℓ then h.exists.choose else 0
+  if h : ∃! ℓ : ℕ, ℓ.Prime ∧ (ℓ : ℕ∞) ^ 2 ≤ powerClassCardModTorsion A ℓ then h.choose else 0
 
 /-- The degree counts the extra dimensions beyond the single procyclic factor. -/
 def localDegree : ℕ :=
@@ -79,8 +79,10 @@ prime to the recovered prime. -/
 theorem residueDegree_eq_log_card_coprime :
     residueDegree A = Nat.log (residuePrime A)
       (Nat.card {x : torsion A // (orderOf x).Coprime (residuePrime A)} + 1) := by
-  have ht : IsAddTorsion (Additive (torsion A)) :=
-    CommMonoid.torsion.isMulTorsion (G := A)
+  have ht : IsAddTorsion (Additive (torsion A)) := fun x ↦
+    (isOfFinAddOrder_ofMul_iff (x := x.toMul)).mpr
+      ((torsion A).subtype_injective.isOfFinOrder_iff.mp
+        (CommGroup.isOfFinOrder_coe_torsion x.toMul))
   rw [residueDegree_def, AddSubgroup.index_eq_card, ← Nat.card_eq_of_bijective _
     (ht.mk_primaryComponent_restrict_coprime_bijective (residuePrime A))]
   exact congrArg (fun m ↦ Nat.log (residuePrime A) (m + 1))
@@ -110,7 +112,7 @@ theorem residuePrime_eq_zero_iff :
     residuePrime A = 0 ↔ ¬ ∃! ℓ : ℕ, ℓ.Prime ∧ (ℓ : ℕ∞) ^ 2 ≤ powerClassCardModTorsion A ℓ := by
   unfold residuePrime
   split
-  · next h => exact iff_of_false h.exists.choose_spec.1.ne_zero (not_not.mpr h)
+  · next h => exact iff_of_false h.choose_spec.1.1.ne_zero (not_not.mpr h)
   · next h => exact iff_of_true rfl h
 
 /-- A nonzero answer is characterized by the power-class test at every prime. -/
@@ -123,12 +125,12 @@ theorem residuePrime_eq_iff {p : ℕ} (hp : p ≠ 0) :
     rw [residuePrime, dite_eq_left hu] at h
     intro ℓ
     rw [← h]
-    exact ⟨fun hℓ ↦ hu.unique hℓ hu.exists.choose_spec, fun he ↦ he.symm ▸ hu.exists.choose_spec⟩
+    exact hu.choose_eq_iff.symm.trans eq_comm
   · intro h
     have hu : ∃! ℓ : ℕ, ℓ.Prime ∧ (ℓ : ℕ∞) ^ 2 ≤ powerClassCardModTorsion A ℓ :=
       ⟨p, (h p).mpr rfl, fun ℓ ↦ (h ℓ).mp⟩
     rw [residuePrime, dite_eq_left hu]
-    exact (h _).mp hu.exists.choose_spec
+    exact (h _).mp hu.choose_spec.1
 
 section Congruence
 
