@@ -136,7 +136,7 @@ theorem one_mem_indClassesK0_isElementary_of_isPrimitiveRoot {n : ℕ} [NeZero n
 omit [IsDomain O] [IsDiscreteValuationRing O] [Finite G] in
 /-- The base change of the trivial representation on `O` is the trivial representation:
 `A ⊗_O O` is identified with `A` by `TensorProduct.AlgebraTensorModule.rid`. -/
-private def baseChange_trivial_equiv {A : Type u} [CommRing A] [Algebra O A] :
+def baseChange_trivial_equiv {A : Type u} [CommRing A] [Algebra O A] :
     (Representation.baseChange A (Representation.trivial O G O)).Equiv
       (Representation.trivial A G A) where
   toLinearEquiv := TensorProduct.AlgebraTensorModule.rid O A A
@@ -148,6 +148,7 @@ private def baseChange_trivial_equiv {A : Type u} [CommRing A] [Algebra O A] :
 trivial line, which is the scalar extension of the trivial `O`-representation on `O`; its
 decomposition image is the reduction class of that representation, the class of the trivial
 line over the residue field. -/
+@[simp]
 theorem decompositionMap_one :
     decompositionMap (O := O) (K := K) (G := G) 1 = 1 := by
   have hK : (1 : ExactK0 (finiteModulesExactStructure K[G])) =
@@ -186,8 +187,8 @@ theorem decompositionMap_surjective_of_isElementary {p : ℕ} [Fact p.Prime]
     exact P.not_dvd_index
   exact decompositionMap_surjective_of_isPGroup (K := K) P.isPGroup hquot
 
-/-- In residue characteristic zero, the class of a simple module is a decomposition row:
-the simple-lift mechanism
+/-- In residue characteristic zero, the class of a simple module is in the range of the
+decomposition map: the simple-lift mechanism
 `TauCeti.exists_representation_and_baseChange_isSimpleModule_and_nonempty_linearEquiv_baseChange`
 at `p = 0` supplies a lattice whose scalar extension has that reduction class. -/
 private theorem exists_decompositionMap_eq_of_isSimpleModule_of_charZero
@@ -210,7 +211,8 @@ private theorem exists_decompositionMap_eq_of_isSimpleModule_of_charZero
 
 /-- **Surjectivity of the decomposition map in residue characteristic zero.** If the residue
 field of `O` has characteristic zero, every simple module over it is the reduction of a
-lattice with simple generic fibre, so every class of `G₀(k[G])` is a decomposition row. -/
+lattice with simple generic fibre, so every simple class of `G₀(k[G])` lies in the range of
+the decomposition map, and the map is surjective. -/
 theorem decompositionMap_surjective_of_charZero_residue
     [CharZero (IsLocalRing.ResidueField O)] :
     Function.Surjective (decompositionMap (O := O) (K := K) (G := G)) := by
@@ -408,6 +410,10 @@ private theorem pi_single_mem_span_of_mem_span_reductionK0
       (ι → ℤ) :=
     LinearMap.pi fun i ↦
       (jordanHolderCoordinate (IsLocalRing.ResidueField O)[G] (S i)).toIntLinearMap
+  -- By the definition of `LinearMap.pi` and of `AddMonoidHom.toIntLinearMap`, applying
+  -- `Ψ` to a class and then evaluating at `i` is definitionally the `i`-th
+  -- Jordan–Hölder coordinate of that class; the two `show … from rfl` steps in `hΨj`
+  -- and `hΨc` record exactly this definitional unfolding, nothing more.
   have hΨj : Ψ (exactK0OfFamily S j) = Pi.single j 1 := by
     funext i
     rw [show Ψ (exactK0OfFamily S j) i =
