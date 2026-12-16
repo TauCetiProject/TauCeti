@@ -217,7 +217,7 @@ theorem normalizedLeaf_preimage_singleton [MeasurableSingletonClass Z]
 
 /-- Normalization on a finer atom agrees with restriction and normalization
 of the larger leaf measure, including when the larger atom has zero volume. -/
-theorem normalizedLeaf_of_subset [MeasurableSingletonClass Z] (hb : Measurable b)
+theorem normalizedLeaf_apply_eq_div_of_subset [MeasurableSingletonClass Z] (hb : Measurable b)
     (h : b ⁻¹' {b x} ⊆ a ⁻¹' {a x})
     (hf : leafVolume m a x ≠ ∞) {s : Set X}
     (hs : MeasurableSet s) :
@@ -253,7 +253,7 @@ theorem measurable_normalizedLeaf_preimage_singleton
   exact (measurable_leafVolume m (hb.prodMk ha)).div (measurable_leafVolume m ha)
 
 /-- The leaf law gives full mass to the atom through its base point. -/
-theorem ae_eq_apply_normalizedLeaf [MeasurableSpace Y] [MeasurableSingletonClass Y]
+theorem ae_normalizedLeaf_eq [MeasurableSpace Y] [MeasurableSingletonClass Y]
     (ha : Measurable a) (x : X) :
     ∀ᵐ y ∂normalizedLeaf m a x, a y = a x := by
   have hs : MeasurableSet {y | ¬a y = a x} := (ha (measurableSet_singleton _)).compl
