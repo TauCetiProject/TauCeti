@@ -44,13 +44,13 @@ variable {ι α V X Y : Type*} [Fintype ι] [MeasurableSpace α]
 /-- Integrating a family of finite randomized Fourier estimates preserves its bound.
 The symbols and their integrable frequency majorant may differ between the summands.
 The phase measure may be any s-finite law, including correlated phases. The exponent may be
-infinite. -/
+infinite. Symbol domination is only required almost everywhere in the parameter. -/
 theorem eLpNorm_sum_fourierInv_integral_symbol_apply_le
     {p : ℝ≥0∞} (hp : 1 ≤ p)
     (m : ι → α → V → X →L[ℂ] Y)
     (hm : ∀ i, StronglyMeasurable (Function.uncurry (m i)))
     (B : ι → α → ℝ) (hB : ∀ i, Integrable (B i) μ)
-    (hb : ∀ i t ξ, ‖m i t ξ‖ ≤ B i t)
+    (hb : ∀ i, ∀ᵐ t ∂μ, ∀ ξ, ‖m i t ξ‖ ≤ B i t)
     (g : ι → V → X) (hg : ∀ i, Integrable (g i))
     {K : α → ℝ≥0∞}
     (hbound : ∀ᵐ t ∂μ,

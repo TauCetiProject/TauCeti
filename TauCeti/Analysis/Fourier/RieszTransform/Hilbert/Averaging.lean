@@ -43,7 +43,8 @@ variable {ι α X : Type*} [Fintype ι] [MeasurableSpace α]
 
 /-- Weighted averages of independently varying interval projections obey the same randomized
 Hilbert bound, multiplied by the integral of a common weight majorant. This holds on the
-full inverse Fourier core for `1 ≤ p ≤ ∞`, without a UMD assumption on the Banach fibre. -/
+full inverse Fourier core for `1 ≤ p ≤ ∞`, without a UMD assumption on the Banach fibre.
+The weight bound is only required almost everywhere in the parameter. -/
 theorem FourierMultiplierBound.randomized_integral_intervalProjection_le
     (h : FourierMultiplierBound p
       (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) C)
@@ -51,7 +52,7 @@ theorem FourierMultiplierBound.randomized_integral_intervalProjection_le
     (a b : ι → α → ℝ) (ha : ∀ i, Measurable (a i)) (hb : ∀ i, Measurable (b i))
     (k : ι → α → ℂ) (hk : ∀ i, Measurable (k i))
     (B : α → ℝ≥0) (hB : Integrable (fun t ↦ (B t : ℝ)) μ)
-    (hkB : ∀ i t, ‖k i t‖ ≤ B t)
+    (hkB : ∀ᵐ t ∂μ, ∀ i, ‖k i t‖ ≤ B t)
     (g : ι → ℝ → X) (hg : ∀ i, Integrable (g i))
     (hgp : ∀ i, MemLp (𝓕⁻ (g i)) p volume) :
     eLpNorm (fun z : ℝ × (ι → Circle) ↦
@@ -73,32 +74,34 @@ theorem FourierMultiplierBound.randomized_integral_intervalProjection_le
       (((hk i).comp measurable_fst).stronglyMeasurable.smul
         ((stronglyMeasurable_const (b := ContinuousLinearMap.id ℂ X)).ite hs
           (stronglyMeasurable_const (b := (0 : X →L[ℂ] X)))))
-  have hmB (i : ι) (t : α) (ξ : ℝ) : ‖m i t ξ‖ ≤ B t := by
+  have hmB (i : ι) : ∀ᵐ t ∂μ, ∀ ξ, ‖m i t ξ‖ ≤ B t := by
+    filter_upwards [hkB] with t ht ξ
     simp only [m, norm_smul, intervalProjectionSymbol_apply]
     split_ifs
     · exact (mul_le_mul_of_nonneg_left ContinuousLinearMap.norm_id_le (norm_nonneg _)).trans
-        (by simpa using hkB i t)
+        (by simpa using ht i)
     · simp
-  have hslice (t : α) :
+  have hslice : ∀ᵐ t ∂μ,
       eLpNorm (fun z : ℝ × (ι → Circle) ↦
         ∑ i, (z.2 i : ℂ) • 𝓕⁻ (fun ξ ↦ m i t ξ (g i ξ)) z.1) p
         (volume.prod (Measure.pi fun _ : ι ↦ ν)) ≤
       (B t : ℝ≥0∞) * (C * eLpNorm (fun z : ℝ × (ι → Circle) ↦
         ∑ i, (z.2 i : ℂ) • 𝓕⁻ (g i) z.1) p
         (volume.prod (Measure.pi fun _ : ι ↦ ν))) := by
+    filter_upwards [hkB] with t ht
     have hi (i : ι) :=
       (isFourierSymbol_intervalProjectionSymbol (X := X) (a i t) (b i t)).integrable_apply (hg i)
     simpa only [m, FunLike.coe_smul, Pi.smul_apply, ← Pi.smul_def,
       Real.fourierInv_const_smul, smul_smul, mul_comm] using
       ((independentPhases_pi (ι := ι) ν).eLpNorm_sum_mul_smul_prod_le hp
         (fun i ↦ 𝓕⁻ (fun ξ ↦ intervalProjectionSymbol X (a i t) (b i t) ξ (g i ξ)))
-        (fun i ↦ (hi i).continuous_fourierInv.aestronglyMeasurable) (fun i ↦ hkB i t)).trans
+        (fun i ↦ (hi i).continuous_fourierInv.aestronglyMeasurable) ht).trans
         (mul_le_mul_right (h.randomized_intervalProjection_le hp (fun i ↦ a i t)
           (fun i ↦ b i t) g hg hgp) _)
   have hmeas : AEMeasurable (fun t ↦ (B t : ℝ≥0∞)) μ := by
     simpa only [ENNReal.ofReal_coe_nnreal] using hB.aestronglyMeasurable.aemeasurable.ennreal_ofReal
   refine (eLpNorm_sum_fourierInv_integral_symbol_apply_le hp m hm
-    (fun _ t ↦ B t) (fun _ ↦ hB) hmB g hg (.of_forall hslice)).trans_eq ?_
+    (fun _ t ↦ B t) (fun _ ↦ hB) hmB g hg hslice).trans_eq ?_
   rw [lintegral_mul_const'' _ hmeas]
   ac_rfl
 
