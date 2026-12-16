@@ -50,6 +50,26 @@ public section
 open scoped TensorProduct
 open _root_.Algebra.TensorProduct
 
+namespace Module
+
+/-- The tensor product of endomorphism algebras acts faithfully on the tensor product of
+finite projective modules. -/
+theorem endTensorEndAlgHom_injective
+    {R M N : Type*} [CommSemiring R]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+    [Module.Projective R M] [Module.Finite R M]
+    [Module.Projective R N] [Module.Finite R N] :
+    Function.Injective (endTensorEndAlgHom (R := R) (S := R) (A := R)
+      (M := M) (N := N)) := by
+  have h : (endTensorEndAlgHom (R := R) (S := R) (A := R)
+      (M := M) (N := N)).toLinearMap = (homTensorHomEquiv R M N M N).toLinearMap := by
+    ext f g m n
+    simp [endTensorEndAlgHom_apply]
+  rw [← AlgHom.coe_toLinearMap, h, LinearEquiv.coe_toLinearMap]
+  exact (homTensorHomEquiv R M N M N).injective
+
+end Module
+
 namespace TauCeti.Algebra.TensorProduct
 
 variable {k A B : Type*} [CommSemiring k] [Semiring A] [Semiring B]
@@ -280,20 +300,9 @@ theorem ker_tensorPairAction [Module.Projective R M] [Module.Finite R M]
         (RingHom.ker (Algebra.lsmul R R M : A →ₐ[R] Module.End R M).toRingHom) ⊔
         Ideal.rightTensorIdeal R A
           (RingHom.ker (Algebra.lsmul R R N : B →ₐ[R] Module.End R N).toRingHom) := by
-  have h : (Module.endTensorEndAlgHom (R := R) (S := R) (A := R)
-      (M := M) (N := N)).toLinearMap = (homTensorHomEquiv R M N M N).toLinearMap := by
-    ext f g m n
-    rfl
-  have hinj : Function.Injective (Module.endTensorEndAlgHom (R := R) (S := R) (A := R)
-      (M := M) (N := N)) := by
-    -- Algebra homomorphisms and their underlying linear maps have the same function.
-    change Function.Injective (Module.endTensorEndAlgHom (R := R) (S := R) (A := R)
-      (M := M) (N := N)).toLinearMap
-    rw [h]
-    exact (homTensorHomEquiv R M N M N).injective
   simp only [AlgHom.toRingHom_eq_coe]
   rw [tensorPairAction, AlgHom.comp_toRingHom,
-    RingHom.ker_comp_of_injective _ (by exact hinj),
+    RingHom.ker_comp_of_injective _ Module.endTensorEndAlgHom_injective,
     AlgHom.ker_tensorProduct_map_eq_leftTensorIdeal_sup_rightTensorIdeal _ _ hM hN]
 
 end Kernel
