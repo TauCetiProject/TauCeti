@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.ClassGroup.ExtendedHom
 public import Mathlib.Algebra.Group.Hom.End
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 import TauCeti.Algebra.Algebra.Equiv
+import TauCeti.Algebra.Group.End
 import TauCeti.NumberTheory.ClassGroup.Equiv
 import TauCeti.RingTheory.AdjoinRoot.StandardTameCover.Norm
 
@@ -71,10 +72,10 @@ theorem sum_pow_classGroupMulEquiv_eq_zero [NeZero n] [IsDedekindDomain (Coordin
   have hpow (i : ℕ) :
       ((ClassGroup.mulEquiv σ.toRingEquiv).toAdditive.toIntLinearEquiv.toLinearMap ^ i)
         (Additive.ofMul c) = Additive.ofMul (ClassGroup.mulEquiv (σ ^ i).toRingEquiv c) := by
-    rw [AlgEquiv.toRingEquiv_pow, ClassGroup.mulEquiv_pow]
-    induction i with
-    | zero => simp
-    | succ i ih => rw [pow_succ', mul_apply_eq_comp, ih, pow_succ', MulAut.mul_apply]; simp
+    -- both powers are iterates, and `Additive.ofMul` semiconjugates `σ` to its additive form
+    rw [AlgEquiv.toRingEquiv_pow, ClassGroup.mulEquiv_pow, pow_apply_eq_iterate,
+      pow_apply_eq_iterate]
+    exact (Function.Semiconj.iterate_right (f := Additive.ofMul) (fun _ ↦ by simp) i c).symm
   rw [LinearMap.sum_apply]
   simp only [hpow]
   rw [← ofMul_prod, prod_classGroupMulEquiv_standardTameCover_eq_one

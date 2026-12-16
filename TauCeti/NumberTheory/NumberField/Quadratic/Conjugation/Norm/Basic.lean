@@ -129,6 +129,12 @@ private theorem map_ringOfIntegersQuadraticConjₐ (hmin : minpoly ℤ θ = X ^ 
       Ideal.map (ringOfIntegersQuadraticConj hmin hgen : 𝓞 K →+* 𝓞 K) J :=
   rfl
 
+/-- The `ℤ`-algebra form `ringOfIntegersQuadraticConjₐ` applies as quadratic conjugation. -/
+@[simp] private theorem ringOfIntegersQuadraticConjₐ_apply (hmin : minpoly ℤ θ = X ^ 2 - C d)
+    (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) (x : 𝓞 K) :
+    ringOfIntegersQuadraticConjₐ hmin hgen x = ringOfIntegersQuadraticConj hmin hgen x :=
+  rfl
+
 /-- **The norm-ideal identity.** For quadratic conjugation `σ = ringOfIntegersQuadraticConj`, the
 product `I · σI` is the extension to `𝓞 K` of the relative norm ideal `relNorm ℤ I`. -/
 @[simp] theorem mul_map_ringOfIntegersQuadraticConj_eq_map_relNorm
@@ -141,9 +147,8 @@ product `I · σI` is the extension to `𝓞 K` of the relative norm ideal `relN
     (by rw [Finset.card_univ, Fintype.card_fin, finrank_int_eq_two hmin hgen])
     (fun x ↦ by
       rw [Fin.prod_univ_two, algebraMap_intNorm_eq hmin hgen]
-      simp [ringOfIntegersQuadraticConjₐ]) I
-  rwa [Fin.prod_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one,
-    AlgEquiv.refl_toRingHom, Ideal.map_id, map_ringOfIntegersQuadraticConjₐ] at h
+      simp) I
+  simpa [Fin.prod_univ_two, map_ringOfIntegersQuadraticConjₐ] using h
 
 /-- **Norm-principality (Lemma A).** For quadratic conjugation `σ = ringOfIntegersQuadraticConj`,
 the product `I · σI` is a principal ideal, for every ideal `I` of `𝓞 K`. This is the
