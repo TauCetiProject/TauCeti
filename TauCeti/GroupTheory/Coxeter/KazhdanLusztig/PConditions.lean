@@ -118,17 +118,15 @@ theorem coeff_zero {u v : W} (huv : cs.BruhatLE u v) : (P u v).coeff 0 = 1 := by
         (cs.rPolynomial u a * P a v).coeff 0 =
           (-1 : ℤ) ^ (cs.length a - cs.length u) := by
       intro a ha
-      obtain ⟨hau, ha⟩ := Finset.mem_erase.mp ha
-      rw [Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at ha
-      have hlen := ha.1.length_lt_of_ne (Ne.symm hau)
-      have hle := ha.2.length_le
-      rw [mul_coeff_zero, cs.rConditions_rPolynomial.coeff_zero ha.1,
-        ih (cs.length v - cs.length a) (by omega) a v ha.2 rfl, mul_one]
+      obtain ⟨hua, hav, hlt⟩ := cs.bruhatLE_and_length_sub_lt_of_mem_interval_erase ha
+      rw [mul_coeff_zero, cs.rConditions_rPolynomial.coeff_zero hua,
+        ih (cs.length v - cs.length a) (by omega) a v hav rfl, mul_one]
     rw [Finset.sum_congr rfl hterm]
     rw [cs.sum_neg_one_pow_length_sub_erase_eq_neg_one huv hne, neg_neg]
 
-/-- The reciprocal and strict degree conditions determine at most one family on an arbitrary
-Coxeter group. In particular, no finiteness assumption on the group is needed. -/
+/-- The support, diagonal, strict degree and reciprocal conditions in `PConditions` determine
+at most one family on an arbitrary Coxeter group. In particular, no finiteness assumption on the
+group is needed. -/
 theorem eq (hQ : PConditions cs Q) : P = Q := by
   classical
   suffices heq : ∀ n u v, cs.length v - cs.length u = n → P u v = Q u v by
@@ -146,10 +144,7 @@ theorem eq (hQ : PConditions cs Q) : P = Q := by
         rw [hP.reflect_sub_self_eq_sum huv, hQ.reflect_sub_self_eq_sum huv]
         apply Finset.sum_congr rfl
         intro a ha
-        obtain ⟨hau, ha⟩ := Finset.mem_erase.mp ha
-        rw [Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at ha
-        have hlen := ha.1.length_lt_of_ne (Ne.symm hau)
-        have hle := ha.2.length_le
+        obtain ⟨_, _, hlt⟩ := cs.bruhatLE_and_length_sub_lt_of_mem_interval_erase ha
         rw [ih (cs.length v - cs.length a) (by omega) a v rfl]
     · rw [hP.zero_of_not_bruhatLE u v huv, hQ.zero_of_not_bruhatLE u v huv]
 

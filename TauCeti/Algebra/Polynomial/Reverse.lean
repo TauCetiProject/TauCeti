@@ -646,8 +646,9 @@ theorem Splits.reflect {K : Type*} [Field K] {p : K[X]} (hp : p.Splits) {N : ℕ
   rw [h]
   exact hp.reverse.mul (.X_pow _)
 
-/-- Below half the reflection bound, the coefficient of the reflection minus the polynomial
-is the negative of the original coefficient. -/
+/-- When both the polynomial degree and the coefficient index are strictly below half the
+reflection bound, the coefficient of the reflection minus the polynomial is the negative of
+the original coefficient. -/
 theorem coeff_reflect_sub_self_of_two_mul_lt [Ring R] {p : R[X]} {d k : ℕ}
     (hp : 2 * p.natDegree < d) (hk : 2 * k < d) :
     (p.reflect d - p).coeff k = -p.coeff k := by
@@ -666,7 +667,7 @@ theorem eq_of_reflect_sub_self_eq [Ring R] {p q : R[X]} {d : ℕ}
   · have hc := congrArg (fun f : R[X] => f.coeff k) h
     simpa only [coeff_reflect_sub_self_of_two_mul_lt hp hk,
       coeff_reflect_sub_self_of_two_mul_lt hq hk, neg_inj] using hc
-  · rw [coeff_eq_zero_of_natDegree_lt (show p.natDegree < k by omega),
-      coeff_eq_zero_of_natDegree_lt (show q.natDegree < k by omega)]
+  · rw [coeff_eq_zero_of_natDegree_lt (p := p) (n := k) (by omega),
+      coeff_eq_zero_of_natDegree_lt (p := q) (n := k) (by omega)]
 
 end Polynomial
