@@ -32,22 +32,24 @@ theorem logPeriod_eq_of_lattice_eq {L : PeriodPair} {c : ℂˣ} {τ : ℍ}
     (h : L.lattice = (c • τ.periodPair).lattice) :
     logPeriod τ = Real.log (ZLattice.covolume L.lattice / π) +
       Real.log ‖L.weierstrassCurve.Δ‖ / 6 := by
-  have hη : 0 < ‖ModularForm.eta (τ : ℂ)‖ := norm_pos_iff.2 (ModularForm.eta_ne_zero τ.im_pos)
   have hA := ZLattice.covolume_pos L.lattice
-  -- `‖Δ‖ A⁶` is the homothety invariant of `ℤ τ + ℤ`, with `Δ(τ) = η(τ)²⁴`.
+  have hφ := discriminantPeterssonMetric_pos τ
+  -- `‖Δ‖ A⁶` is the homothety invariant `(2 π)¹² φ(τ)` of `ℤ τ + ℤ`.
   have hΔA : ‖L.weierstrassCurve.Δ‖ * ZLattice.covolume L.lattice ^ 6 =
-      (2 * π) ^ 12 * (‖ModularForm.eta (τ : ℂ)‖ ^ 24 * τ.im ^ 6) := by
-    rw [PeriodPair.weierstrassCurve_eq_of_lattice_eq h]
-    simp only [h, PeriodPair.norm_weierstrassCurve_Δ_smul_mul_covolume_pow,
-      norm_weierstrassCurve_Δ_periodPair_mul_covolume_pow, discriminantPeterssonMetric_def,
-      ModularForm.discriminant, norm_pow]
-  have hΔ : ‖L.weierstrassCurve.Δ‖ =
-      (4 * π * τ.im * ‖ModularForm.eta (τ : ℂ)‖ ^ 4 / (ZLattice.covolume L.lattice / π)) ^ 6 := by
-    field_simp
-    linear_combination hΔA
-  rw [logPeriod_def, hΔ, Real.log_pow,
-    Real.log_div (mul_pos (mul_pos (by positivity) τ.im_pos) (pow_pos hη 4)).ne'
-      (div_pos hA Real.pi_pos).ne']
-  ring
+      (2 * π) ^ 12 * τ.discriminantPeterssonMetric := by
+    rw [PeriodPair.weierstrassCurve_eq_of_lattice_eq h, h,
+      PeriodPair.norm_weierstrassCurve_Δ_smul_mul_covolume_pow,
+      norm_weierstrassCurve_Δ_periodPair_mul_covolume_pow]
+  have hΔ : 0 < ‖L.weierstrassCurve.Δ‖ := by
+    refine pos_of_mul_pos_left (b := ZLattice.covolume L.lattice ^ 6) ?_ (by positivity)
+    rw [hΔA]
+    positivity
+  have hlog := congrArg Real.log hΔA
+  rw [Real.log_mul hΔ.ne' (by positivity), Real.log_mul (by positivity) hφ.ne', Real.log_pow,
+    Real.log_pow, Real.log_mul two_ne_zero Real.pi_pos.ne'] at hlog
+  rw [logPeriod_eq_log_discriminantPeterssonMetric, Real.log_div hA.ne' Real.pi_pos.ne',
+    Real.log_mul four_ne_zero Real.pi_pos.ne', show (4 : ℝ) = 2 ^ 2 by norm_num, Real.log_pow]
+  push_cast at hlog ⊢
+  linarith
 
 end UpperHalfPlane

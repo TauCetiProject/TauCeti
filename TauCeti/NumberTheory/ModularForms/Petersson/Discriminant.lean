@@ -86,9 +86,16 @@ theorem sq_discriminantPeterssonMetric (τ : ℍ) :
 theorem discriminantPeterssonMetric_smul (γ : SL(2, ℤ)) (τ : ℍ) :
     (γ • τ).discriminantPeterssonMetric = τ.discriminantPeterssonMetric := by
   have h : petersson 12 discriminant discriminant (γ • τ) =
-      petersson 12 discriminant discriminant τ :=
-    SlashInvariantFormClass.petersson_smul (f := CuspForm.discriminant)
-      (f' := CuspForm.discriminant) ⟨γ, rfl⟩
+      petersson 12 discriminant discriminant τ := by
+    -- Mathlib's invariance is stated for the cusp form `CuspForm.discriminant` and the action of
+    -- `mapGL ℝ γ ∈ 𝒮ℒ` on `ℍ`. `CuspForm.coe_discriminant` turns the cusp form back into
+    -- `ModularForm.discriminant`. The action of `γ : SL(2, ℤ)` is by definition the action of its
+    -- image `mapGL ℝ γ` (`ModularGroup.sl_moeb` is `rfl`), so the final `exact` uses that defeq.
+    have h' := SlashInvariantFormClass.petersson_smul (k := 12) (τ := τ)
+      (f := CuspForm.discriminant) (f' := CuspForm.discriminant)
+      (MonoidHom.mem_range.mpr ⟨γ, rfl⟩)
+    rw [CuspForm.coe_discriminant] at h'
+    exact h'
   refine (pow_left_inj₀ (discriminantPeterssonMetric_pos _).le
     (discriminantPeterssonMetric_pos τ).le two_ne_zero).mp ?_
   rw [sq_discriminantPeterssonMetric, sq_discriminantPeterssonMetric, h]
