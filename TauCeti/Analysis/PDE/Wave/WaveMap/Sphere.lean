@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.PDE.Wave.WaveMap.Basic
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import TauCeti.Analysis.Calculus.Gradient
+import TauCeti.Analysis.InnerProductSpace.Calculus
 
 /-!
 # Wave maps into the sphere
@@ -42,22 +44,13 @@ theorem isWaveMapOn_sphere_iff {I : Set ℝ} (hI : IsOpen I)
         u t x := by
   -- the sphere is the level set `{g = 0}` of `g z = ‖z‖² - 1`
   obtain ⟨g, hg_def⟩ : ∃ g : EuclideanSpace ℝ (Fin m) → ℝ, g = fun z ↦ ‖z‖ ^ 2 - 1 := ⟨_, rfl⟩
-  have hDg : fderiv ℝ g = fun z ↦ (2 : ℝ) • innerSL ℝ z := by
+  have hDg : fderiv ℝ g = fderiv ℝ fun z ↦ ‖z‖ ^ 2 := by
     ext1 z
-    rw [hg_def, fderiv_sub_const, fderiv_norm_sq_apply]
-    ext v
-    simp
-  have hgrad (z) : ∇ g z = (2 : ℝ) • z := ext_inner_right ℝ fun y ↦ by
-    rw [inner_gradient_left, hDg, real_inner_smul_left]
-    simp
+    rw [hg_def, fderiv_sub_const]
+  have hgrad (z) : ∇ g z = (2 : ℝ) • z := by
+    simpa only [gradient, hDg, sub_zero] using gradient_norm_sq_sub 0 z
   have hD2g (z a b) : fderiv ℝ (fderiv ℝ g) z a b = 2 * ⟪a, b⟫ := by
-    have : HasFDerivAt (fun z ↦ (2 : ℝ) • innerSL ℝ z) ((2 : ℝ) • innerSL ℝ) z :=
-      (innerSL ℝ).hasFDerivAt.const_smul (2 : ℝ)
-    rw [hDg, this.fderiv]
-    simp only [smul_apply, smul_eq_mul]
-    -- `innerSL ℝ` is conjugate-linear, here read as a linear map: over `ℝ` the conjugation is the
-    -- identity by definition. So `innerSL_apply_apply` applies by `exact`, but not by `rw`.
-    exact congrArg (2 * ·) (innerSL_apply_apply ℝ a b)
+    rw [hDg, fderiv_fderiv_norm_sq_apply]
   have hN : {z | g z = 0} = sphere (0 : EuclideanSpace ℝ (Fin m)) 1 := by
     ext z
     simp only [mem_ofPred_eq, mem_sphere_zero_iff_norm, hg_def]
@@ -76,7 +69,7 @@ theorem isWaveMapOn_sphere_iff {I : Set ℝ} (hI : IsOpen I)
   have hu1 : ‖u t x‖ = 1 := mem_sphere_zero_iff_norm.1 (h1 t ht x)
   simp only [hgrad, hD2g, norm_smul, hu1, real_inner_self_eq_norm_sq, smul_smul, ← Finset.mul_sum]
   refine Eq.congr_right (congrArg (· • u t x) ?_)
-  norm_num
+  rw [RCLike.norm_ofNat]
   ring
 
 end TauCeti

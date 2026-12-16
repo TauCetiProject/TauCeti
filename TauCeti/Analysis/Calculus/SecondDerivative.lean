@@ -347,7 +347,7 @@ theorem fderiv_apply_fderiv_fderiv_of_eventually_comp_eq {f : E → G} {φ : F �
       -fderiv 𝕜 (fderiv 𝕜 f) (φ b) (fderiv 𝕜 φ b v) (fderiv 𝕜 φ b w) := by
   have h0 : fderiv 𝕜 (fderiv 𝕜 (f ∘ φ)) b = 0 := by
     have hc : f ∘ φ =ᶠ[𝓝 b] fun _ ↦ c := h
-    rw [hc.fderiv.fderiv_eq, fderiv_fun_const, Pi.zero_def, fderiv_fun_const, Pi.zero_apply]
+    simp [hc.fderiv.fderiv_eq]
   rw [eq_neg_iff_add_eq_zero, add_comm, ← fderiv_fderiv_comp_apply hf hφ, h0]
   simp
 
