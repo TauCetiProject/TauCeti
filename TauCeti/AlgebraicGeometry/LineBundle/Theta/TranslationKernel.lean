@@ -180,13 +180,8 @@ theorem pow_eq_one_of_isSectionLift_leftTranslation (h : IsThetaStructure Lg z L
     {k : ℕ} (hk : ∀ s : H, k • s = 0) :
     y ^ k = 1 := by
   have hmap := h.leftTranslation_pow_comp_projectiveMap h_span hR hyz hΨ hk
-  have htr : (leftTranslation (y ^ k)).hom = 𝟙 G :=
-    Over.OverMorphism.ext
-      ((cancel_mono _).1 (by simpa only [Over.id_left, Category.id_comp] using hmap))
-  have h1 := congrArg ((1 : 𝟙_ (Over (Spec (.of R))) ⟶ G) ≫ ·) htr
-  rw [comp_leftTranslation_hom, mul_one, CartesianMonoidalCategory.toUnit_unit, Category.id_comp,
-    Category.comp_id] at h1
-  exact h1
+  exact leftTranslation_hom_eq_id_iff.mp <| Over.OverMorphism.ext
+    ((cancel_mono _).1 (by simpa only [Over.id_left, Category.id_comp] using hmap))
 
 /-- If every global function on `G` comes from `R`, then `AddMonoid.exponent H` kills every
 `R`-point `y` commuting with `z` whose translation lifts to `L`, where `L` carries a theta
