@@ -54,33 +54,27 @@ section CommRing
 variable (G : Type*) [Group G] {K L : Type u} [CommRing K] [CommRing L] [Algebra K L]
   [MulSemiringAction G L] [SMulCommClass G K L]
 
-private def unitRepMap (g : G) :
-    ((ModuleCat.restrictScalars (algebraMap K L)).obj
-        (𝟙_ (FrobeniusModuleCat (τ : L →+* L))).carrier) →ₗ[K]
-      ((ModuleCat.restrictScalars (algebraMap K L)).obj
-        (𝟙_ (FrobeniusModuleCat (τ : L →+* L))).carrier) where
-  toFun (a : L) := g • a
-  map_add' (a b : L) := smul_add g a b
-  map_smul' c (a : L) := by
-    -- `c • a` in `restrictScalars` is `algebraMap K L c * a`, and `G` fixes `algebraMap K L c`.
-    change g • (algebraMap K L c * a) = algebraMap K L c * (g • a)
-    rw [smul_mul', smul_algebraMap]
-
 /-- The canonical Galois descent data on the unit difference module `(L, τ)` when the Galois
 action commutes with `τ`. -/
 def unit (K : Type u) [CommRing K] [Algebra K L] [SMulCommClass G K L] (τ : L ≃+* L)
     (hτ : ∀ (g : G) (a : L), g • τ a = τ (g • a)) :
-    GaloisDescentData G K (𝟙_ (FrobeniusModuleCat (τ : L →+* L))) where
-  representation :=
-    { toFun := unitRepMap G
-      map_one' := LinearMap.ext fun (x : L) ↦ one_smul G x
-      map_mul' g h := LinearMap.ext fun (x : L) ↦ mul_smul g h x }
-  map_smul g a (v : L) := smul_eq_mul a v ▸ smul_mul' g a v
-  commute_frobenius g v :=
-    let v' : L := v
-    (congrArg (fun x : L ↦ g • x)
-      (tensorUnit_frobenius_apply (σ := (τ : L →+* L)) v')).trans
-      ((hτ g v').trans (tensorUnit_frobenius_apply (σ := (τ : L →+* L)) (g • v')).symm)
+    GaloisDescentData G K (𝟙_ (FrobeniusModuleCat (τ : L →+* L))) :=
+  letI : DistribMulAction G ((ModuleCat.restrictScalars (algebraMap K L)).obj
+      (𝟙_ (FrobeniusModuleCat (τ : L →+* L))).carrier) :=
+    inferInstanceAs (DistribMulAction G L)
+  haveI : SMulCommClass G K ((ModuleCat.restrictScalars (algebraMap K L)).obj
+      (𝟙_ (FrobeniusModuleCat (τ : L →+* L))).carrier) :=
+    ⟨fun g c (a : L) ↦ by
+      -- `c • a` in `restrictScalars` is `algebraMap K L c * a`, and `G` fixes `algebraMap K L c`.
+      change g • (algebraMap K L c * a) = algebraMap K L c * (g • a)
+      rw [smul_mul', smul_algebraMap]⟩
+  { representation := Representation.ofDistribMulAction K G _
+    map_smul := fun g a (v : L) ↦ smul_eq_mul a v ▸ smul_mul' g a v
+    commute_frobenius := fun g v ↦
+      let v' : L := v
+      (congrArg (fun x : L ↦ g • x)
+        (tensorUnit_frobenius_apply (σ := (τ : L →+* L)) v')).trans
+        ((hτ g v').trans (tensorUnit_frobenius_apply (σ := (τ : L →+* L)) (g • v')).symm) }
 
 /-- The descent representation on the unit module acts by the Galois action on `L`. -/
 @[simp]
@@ -203,21 +197,13 @@ private def descendUnitLin (K : Type u) [Field K] [Algebra K L] [IsGaloisGroup G
   map_add' _ _ := Subtype.ext (map_add _ _ _)
   map_smul' r (c : K) := Subtype.ext (map_mul (algebraMap K L) r c)
 
-private theorem descendUnitLin_bijective (K : Type u) [Field K] [Algebra K L]
-    [IsGaloisGroup G K L] (τ : L ≃+* L) (hτ : ∀ (g : G) (a : L), g • τ a = τ (g • a)) :
-    Function.Bijective (descendUnitLin G K τ hτ) := by
-  refine ⟨fun _ _ hc ↦ FaithfulSMul.algebraMap_injective K L (congrArg Subtype.val hc), ?_⟩
-  rintro ⟨(a : L), ha⟩
-  obtain ⟨c, hc⟩ := (inferInstance : IsGaloisGroup G K L).isInvariant.isInvariant a ha
-  exact ⟨c, Subtype.ext hc⟩
-
 private def descendUnitCarrierIso (K : Type u) [Field K] [Algebra K L] [IsGaloisGroup G K L]
     (σ : K ≃+* K) (τ : L ≃+* L)
     (h : (algebraMap K L).comp (σ : K →+* K) = (τ : L →+* L).comp (algebraMap K L))
     (hτ : ∀ (g : G) (a : L), g • τ a = τ (g • a)) :
     (𝟙_ (FrobeniusModuleCat (σ : K →+* K))).carrier ≅ ((unit G K τ hτ).descend h).carrier :=
   (LinearEquiv.ofBijective (descendUnitLin G K τ hτ)
-    (descendUnitLin_bijective G K τ hτ)).toModuleIso
+    (IsGaloisGroup.ringEquivFixedPoints G K L).bijective).toModuleIso
 
 private theorem descendUnitCarrierIso_commutes (K : Type u) [Field K] [Algebra K L]
     [IsGaloisGroup G K L] (σ : K ≃+* K) (τ : L ≃+* L)
@@ -364,20 +350,13 @@ private theorem extendScalars_map_descendTensorHom_comp_descendIso :
     exact congrArg₂ (· + ·) hx₁ hx₂
 
 private instance isIso_descendTensorHom : IsIso (D.descendTensorHom h E) := by
-  have hcomp : IsIso ((extendScalarsμIso (algebraMap K L) h (D.descend h) (E.descend h)).hom ≫
-      (extendScalars (algebraMap K L) h).map (D.descendTensorHom h E) ≫
-        ((D.tensorObj E).descendIso h).hom) := by
-    rw [D.extendScalars_map_descendTensorHom_comp_descendIso h E]
-    infer_instance
-  have h1 : IsIso ((extendScalars (algebraMap K L) h).map (D.descendTensorHom h E) ≫
-      ((D.tensorObj E).descendIso h).hom) :=
-    IsIso.of_isIso_comp_left
-      (extendScalarsμIso (algebraMap K L) h (D.descend h) (E.descend h)).hom _
-  have h2 : IsIso ((extendScalars (algebraMap K L) h).map (D.descendTensorHom h E)) :=
-    IsIso.of_isIso_comp_right _ ((D.tensorObj E).descendIso h).hom
   have := reflectsIsomorphisms_extendScalars_of_faithfullyFlat (algebraMap K L) h
     (RingHom.faithfullyFlat_algebraMap_iff.mpr inferInstance)
-  exact isIso_of_reflects_iso (D.descendTensorHom h E) (extendScalars (algebraMap K L) h)
+  rw [← isIso_iff_of_reflects_iso _ (extendScalars (algebraMap K L) h),
+    ← isIso_comp_right_iff _ ((D.tensorObj E).descendIso h).hom,
+    ← isIso_comp_left_iff (extendScalarsμIso (algebraMap K L) h (D.descend h) (E.descend h)).hom,
+    D.extendScalars_map_descendTensorHom_comp_descendIso h E]
+  infer_instance
 
 /-- Descending a tensor product of Galois descent data is canonically isomorphic to the tensor
 product of the descended modules. -/
@@ -556,18 +535,10 @@ private theorem extendScalars_map_descendMap (f : M ⟶ N) (hf : D.IsEquivariant
 isomorphism. -/
 theorem descendMap_isIso_iff (f : M ⟶ N) (hf : D.IsEquivariant E f) :
     IsIso (D.descendMap h E f hf) ↔ IsIso f := by
-  have hiff : IsIso ((extendScalars (algebraMap K L) h).map (D.descendMap h E f hf)) ↔ IsIso f := by
-    rw [D.extendScalars_map_descendMap h E f hf]
-    refine ⟨fun _ ↦ ?_, fun _ ↦ inferInstance⟩
-    have : IsIso (f ≫ (E.descendIso h).inv) :=
-      IsIso.of_isIso_comp_left (D.descendIso h).hom (f ≫ (E.descendIso h).inv)
-    exact IsIso.of_isIso_comp_right f (E.descendIso h).inv
   have := reflectsIsomorphisms_extendScalars_of_faithfullyFlat (algebraMap K L) h
     (RingHom.faithfullyFlat_algebraMap_iff.mpr inferInstance)
-  exact ⟨fun _ ↦ hiff.mp inferInstance, fun hfiso ↦ by
-    have : IsIso ((extendScalars (algebraMap K L) h).map (D.descendMap h E f hf)) :=
-      hiff.mpr hfiso
-    exact isIso_of_reflects_iso (D.descendMap h E f hf) (extendScalars (algebraMap K L) h)⟩
+  rw [← isIso_iff_of_reflects_iso _ (extendScalars (algebraMap K L) h),
+    D.extendScalars_map_descendMap h E f hf, isIso_comp_left_iff, isIso_comp_right_iff]
 
 /-- An equivariant horizontal map descends to a monomorphism if and only if it is a
 monomorphism. -/
@@ -582,17 +553,8 @@ theorem descendMap_mono_iff (f : M ⟶ N) (hf : D.IsEquivariant E f) :
   have : (extendScalars (algebraMap K L) h).Faithful :=
     faithful_extendScalars_of_faithfullyFlat (algebraMap K L) h
       (RingHom.faithfullyFlat_algebraMap_iff.mpr inferInstance)
-  have hiff : Mono ((extendScalars (algebraMap K L) h).map (D.descendMap h E f hf)) ↔ Mono f := by
-    rw [D.extendScalars_map_descendMap h E f hf]
-    refine ⟨fun _ ↦ ?_, fun _ ↦
-      have : Mono (f ≫ (E.descendIso h).inv) := mono_comp f (E.descendIso h).inv
-      mono_comp (D.descendIso h).hom (f ≫ (E.descendIso h).inv)⟩
-    have hmono : Mono ((D.descendIso h).inv ≫
-        ((D.descendIso h).hom ≫ f ≫ (E.descendIso h).inv)) := mono_comp _ _
-    rw [Iso.inv_hom_id_assoc] at hmono
-    exact mono_of_mono f (E.descendIso h).inv
-  exact ⟨fun _ ↦ hiff.mp (Functor.map_mono _ _),
-    fun _ ↦ (extendScalars (algebraMap K L) h).mono_of_mono_map (hiff.mpr inferInstance)⟩
+  rw [← (extendScalars (algebraMap K L) h).mono_map_iff_mono,
+    D.extendScalars_map_descendMap h E f hf, mono_comp_iff_of_isIso, mono_comp_iff_of_mono]
 
 /-- An equivariant horizontal map descends to an epimorphism if and only if it is an
 epimorphism. -/
@@ -601,17 +563,8 @@ theorem descendMap_epi_iff (f : M ⟶ N) (hf : D.IsEquivariant E f) :
   have : (extendScalars (algebraMap K L) h).Faithful :=
     faithful_extendScalars_of_faithfullyFlat (algebraMap K L) h
       (RingHom.faithfullyFlat_algebraMap_iff.mpr inferInstance)
-  have hiff : Epi ((extendScalars (algebraMap K L) h).map (D.descendMap h E f hf)) ↔ Epi f := by
-    rw [D.extendScalars_map_descendMap h E f hf]
-    refine ⟨fun _ ↦ ?_, fun _ ↦
-      have : Epi (f ≫ (E.descendIso h).inv) := epi_comp f (E.descendIso h).inv
-      epi_comp (D.descendIso h).hom (f ≫ (E.descendIso h).inv)⟩
-    have : Epi (f ≫ (E.descendIso h).inv) :=
-      epi_of_epi (D.descendIso h).hom (f ≫ (E.descendIso h).inv)
-    rw [← Category.comp_id f, ← Iso.inv_hom_id (E.descendIso h), ← Category.assoc]
-    exact epi_comp (f ≫ (E.descendIso h).inv) (E.descendIso h).hom
-  exact ⟨fun _ ↦ hiff.mp (Functor.map_epi _ _),
-    fun _ ↦ (extendScalars (algebraMap K L) h).epi_of_epi_map (hiff.mpr inferInstance)⟩
+  rw [← (extendScalars (algebraMap K L) h).epi_map_iff_epi,
+    D.extendScalars_map_descendMap h E f hf, epi_comp_iff_of_epi, epi_comp_iff_of_isIso]
 
 end Field
 
@@ -629,14 +582,9 @@ semilinear operator is `D_{g₀} ∘ Φ_M`, which is semilinear over `a ↦ g₀
 @[expose]
 def twistModule (g₀ : G) {τ' : L ≃+* L} (hτ' : ∀ a, τ' a = g₀ • τ a) :
     FrobeniusModuleCat (τ' : L →+* L) :=
-  let ϕ : M.carrier →ₛₗ[(τ' : L →+* L)] M.carrier :=
-    { toFun := fun v ↦ D.semilinearMap g₀ (M.frobenius v)
-      map_add' := fun v w ↦ by simp only [map_add]
-      map_smul' := fun a v ↦ by
-        rw [M.frobenius.map_smulₛₗ, (D.semilinearMap g₀).map_smulₛₗ,
-          MulSemiringAction.toRingHom_apply]
-        erw [hτ' a]
-        rfl }
+  haveI : RingHomCompTriple (τ : L →+* L) (MulSemiringAction.toRingHom G L g₀) (τ' : L →+* L) :=
+    ⟨RingHom.ext fun a ↦ (hτ' a).symm⟩
+  let ϕ : M.carrier →ₛₗ[(τ' : L →+* L)] M.carrier := (D.semilinearMap g₀).comp M.frobenius
   let hbij : Function.Bijective ϕ := (D.semilinearMap_bijective g₀).comp M.frobenius_bijective
   letI := (ModuleCat.isIso_extendScalarsHomEquivSemilinearMap_symm_iff τ'
     (M := M.carrier) (N := M.carrier) ϕ).mpr hbij

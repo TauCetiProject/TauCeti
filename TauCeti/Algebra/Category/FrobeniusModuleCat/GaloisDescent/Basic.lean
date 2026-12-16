@@ -105,11 +105,7 @@ theorem semilinearMap_mul (g h : G) (v : M.carrier) :
 
 /-- Each semilinear action operator is bijective, with inverse given by `g⁻¹`. -/
 theorem semilinearMap_bijective (g : G) : Function.Bijective (D.semilinearMap g) :=
-  ⟨fun v w hvw ↦ by
-    have h' := congrArg (D.semilinearMap g⁻¹) hvw
-    rwa [← semilinearMap_mul, ← semilinearMap_mul, inv_mul_cancel, semilinearMap_one,
-      semilinearMap_one] at h',
-   fun v ↦ ⟨D.semilinearMap g⁻¹ v, by rw [← semilinearMap_mul, mul_inv_cancel, semilinearMap_one]⟩⟩
+  D.representation.apply_bijective g
 
 private theorem frobenius_mem_invariants_iff
     (v : (ModuleCat.restrictScalars (algebraMap K L)).obj M.carrier) :

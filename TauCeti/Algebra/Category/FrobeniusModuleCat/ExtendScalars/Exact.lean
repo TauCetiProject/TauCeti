@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Abelian.ShortExact
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Abelian
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.ExtendScalars.Basic
 public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
+import TauCeti.LinearAlgebra.LinearMap.BaseChange
 
 /-!
 # Exactness and faithfully flat descent properties of scalar extension
@@ -59,16 +60,11 @@ noncomputable instance preservesFiniteLimits_extendScalars
 /-- Scalar extension along a faithfully flat ring map reflects isomorphisms on linearized
 Frobenius modules. -/
 theorem reflectsIsomorphisms_extendScalars_of_faithfullyFlat (hf : f.FaithfullyFlat) :
-    (extendScalars f h).ReflectsIsomorphisms where
-  reflects {M N} φ hφ := by
-    have h1 : IsIso ((extendScalars f h ⋙ forget τ).map φ) :=
-      Functor.map_isIso (forget τ) ((extendScalars f h).map φ)
-    have : IsIso ((ModuleCat.extendScalars.{u, u, u} f).map ((forget σ).map φ)) :=
-      (NatIso.isIso_map_iff (extendScalarsCompForgetIso f h) φ).mp h1
-    have := ModuleCat.reflectsIsomorphisms_extendScalars_of_faithfullyFlat hf
-    have h3 : IsIso ((forget σ).map φ) :=
-      isIso_of_reflects_iso ((forget σ).map φ) (F := ModuleCat.extendScalars.{u, u, u} f)
-    exact isIso_of_reflects_iso φ (forget σ)
+    (extendScalars f h).ReflectsIsomorphisms := by
+  have := ModuleCat.reflectsIsomorphisms_extendScalars_of_faithfullyFlat hf
+  have : (extendScalars f h ⋙ forget τ).ReflectsIsomorphisms :=
+    reflectsIsomorphisms_of_iso (extendScalarsCompForgetIso f h).symm
+  exact reflectsIsomorphisms_of_comp (extendScalars f h) (forget τ)
 
 /-- Scalar extension along a faithfully flat ring map is faithful on linearized Frobenius
 modules. -/
@@ -76,15 +72,14 @@ theorem faithful_extendScalars_of_faithfullyFlat (hf : f.FaithfullyFlat) :
     (extendScalars f h).Faithful where
   map_injective {M N} φ ψ hφψ := by
     algebraize [f]
-    let d : M.carrier ⟶ N.carrier := φ.hom.f - ψ.hom.f
-    have hzero : (ModuleCat.extendScalars f).map d = 0 := by
-      rw [Functor.map_sub, ← extendScalars_map_hom_f f h φ, ← extendScalars_map_hom_f f h ψ]
-      exact sub_eq_zero.mpr (congrArg (fun u ↦ u.hom.f) hφψ)
-    have hl : LinearMap.lTensor S d.hom = 0 :=
-      LinearMap.ext fun y ↦ congrArg (fun (u : (ModuleCat.extendScalars f).obj M.carrier ⟶
-        (ModuleCat.extendScalars f).obj N.carrier) ↦ u.hom y) hzero
-    have hd := (Module.FaithfullyFlat.zero_iff_lTensor_zero R S d.hom).mpr hl
-    exact hom_ext (sub_eq_zero.mp (ModuleCat.hom_ext hd))
+    apply hom_ext
+    apply ModuleCat.hom_ext
+    apply LinearMap.baseChange_injective (A := S)
+    have h' : (ModuleCat.extendScalars f).map φ.hom.f =
+        (ModuleCat.extendScalars f).map ψ.hom.f := by
+      rw [← extendScalars_map_hom_f f h φ, ← extendScalars_map_hom_f f h ψ]
+      exact congrArg (fun u ↦ u.hom.f) hφψ
+    exact LinearMap.ext fun y ↦ congrArg (fun u ↦ u.hom y) h'
 
 /-- Scalar extension along a faithfully flat ring map preserves and reflects short exact
 sequences of linearized Frobenius modules when module scalar extension along `σ` and `τ`
