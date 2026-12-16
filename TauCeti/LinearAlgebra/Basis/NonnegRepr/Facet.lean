@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.LinearAlgebra.Basis.Defs
+public import Mathlib.LinearAlgebra.Dual.Defs
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Algebra.Order.Pi
 import TauCeti.LinearAlgebra.Basis.Basic
 
 /-!
@@ -48,6 +50,56 @@ def dualFacet (i : ι) : Set (M →ₗ[R] R) :=
   simp only [mem_dualFacet_iff, reindex_apply, e.symm.surjective.forall]
 
 end Facet
+
+/-- If `f` identifies the basis `d` with a subfamily of `b`, restriction takes the
+corresponding closed facet onto the facet of `d`. The extension in the reverse direction
+sets all omitted coordinates to zero. -/
+theorem image_dualFacet {R M N : Type*} [CommSemiring R] [LE R]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+    (b : Basis ι R M) (d : Basis κ R N) (f : N →ₗ[R] M) (e : κ ↪ ι)
+    (hf : ∀ k, f (d k) = b (e k)) (j : κ) :
+    f.dualMap '' b.dualFacet (e j) = d.dualFacet j := by
+  ext φ
+  constructor
+  · rintro ⟨ψ, hψ, rfl⟩
+    rw [mem_dualFacet_iff] at hψ ⊢
+    simp only [LinearMap.dualMap_apply, hf]
+    exact ⟨hψ.1, fun k ↦ hψ.2 _⟩
+  · intro hφ
+    rw [mem_dualFacet_iff] at hφ
+    let ψ := b.constr R (Function.extend e (φ ∘ d) 0)
+    have he (k : κ) : ψ (b (e k)) = φ (d k) := by
+      simp only [ψ, constr_basis, e.injective.extend_apply, Function.comp_apply]
+    refine ⟨ψ, b.mem_dualFacet_iff.mpr ⟨(he j).trans hφ.1, fun i ↦ ?_⟩, d.ext fun k ↦ ?_⟩
+    · have h₀ : (0 : R) ≤ 0 := by simpa only [hφ.1] using hφ.2 j
+      rw [constr_basis]
+      exact Function.extend_nonneg (g := φ ∘ d) hφ.2 (fun _ ↦ h₀) i
+    · rw [LinearMap.dualMap_apply, hf, he]
+
+section Flags
+
+variable {P : Type*} {J : P → Type*} [LE R] (b : ∀ p, Basis (J p) R M)
+  (τ : Equiv.Perm (Σ p, J p))
+
+/-- Crossing a facet through `η` permutes the flags of the chambers containing `η`
+whose distinguished vector is killed by `η`. A flag is a basis together with one
+of its indices. The permutation `τ` is required to preserve the associated dual facet. -/
+def dualFacetPerm (hf : ∀ u, (b u.1).dualFacet u.2 = (b (τ u).1).dualFacet (τ u).2)
+    (η : M →ₗ[R] R) :
+    Equiv.Perm (Σ p : {p // ∀ i, 0 ≤ η (b p i)}, {i // η (b p.val i) = 0}) :=
+  let e := Equiv.subtypeSigmaEquivSigma (β := J) (p := fun p ↦ ∀ i, 0 ≤ η (b p i))
+    (q := fun p i ↦ η (b p i) = 0)
+  e.permCongr (τ.subtypeEquiv fun u ↦ by
+    simpa only [Basis.mem_dualFacet_iff, and_comm] using Set.ext_iff.mp (hf u) η)
+
+/-- Forgetting the incidence proofs recovers the original crossing of flags. -/
+@[simp] theorem dualFacetPerm_apply
+    (hf : ∀ u, (b u.1).dualFacet u.2 = (b (τ u).1).dualFacet (τ u).2) (η : M →ₗ[R] R)
+    (u : Σ p : {p // ∀ i, 0 ≤ η (b p i)}, {i // η (b p.val i) = 0}) :
+    (⟨(dualFacetPerm b τ hf η u).1.val, (dualFacetPerm b τ hf η u).2.val⟩ : Σ p, J p) =
+      τ ⟨u.1.val, u.2.val⟩ := (rfl)
+
+end Flags
 
 section Coord
 
