@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.Positive
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 import Mathlib.LinearAlgebra.Basis.VectorSpace
+import TauCeti.LinearAlgebra.RootSystem.Dominance
 
 /-!
 # The dominant chamber of a base
@@ -63,6 +64,8 @@ Weyl-invariant.
 * `RootPairing.ofIdx_smul_notMem_dominantChamber` and
   `RootPairing.ofIdx_smul_ne_of_mem_openDominantChamber`: a simple reflection moves every point
   of the open dominant chamber, and moves it out of the closed chamber.
+* `RootPairing.mem_dominantChamber_of_forall_toLinearMap_smul_apply_le`: a weight that maximizes,
+  over its Weyl orbit, the pairing with a coweight positive on the simple roots is dominant.
 * `RootPairing.toLinearMap_sum_smul_coroot_nonpos` and
   `RootPairing.toLinearMap_sum_smul_coroot_nonneg_iff`: an antidominant weight, one whose negative
   is dominant, is nonpositive on every combination of the simple coroots with nonnegative
@@ -89,9 +92,10 @@ Weyl-invariant.
 The chamber definitions use a preorder on the coefficient ring. Each closure lemma assumes
 only the monotonicity of addition or multiplication it needs. Reflection sign changes and
 nonnegative coroot expansions use only ordered addition; strict positivity of the expansions
-also uses a partial order. The orbit-maximization argument needs a linear order compatible with
-addition on an integral domain, which is then of characteristic zero, but no compatibility of the
-order with multiplication.
+also uses a partial order. The criterion that a weight maximizing the pairing with a coweight
+positive on the simple roots is dominant also cancels a positive factor (`MulPosReflectLE`). The
+orbit-maximization argument needs a linear order compatible with addition on an integral domain,
+which is then of characteristic zero, but no compatibility of the order with multiplication.
 
 The maximization argument is proved as `exists_mem_dominantChamber_of_finite_weylGroup`, which
 does not require the roots to span: it assumes `Finite P.weylGroup` directly, together with
@@ -396,6 +400,19 @@ theorem ofIdx_smul_ne_of_mem_openDominantChamber {i : ι} (hi : i ∈ b.support)
     b.linearIndepOn_root.smul_left_injective ⟨i, hi⟩ (by simpa using hsmul)
   exact (hx i hi).ne' hzero
 
+variable [MulPosReflectLE R] in
+/-- **A weight that maximizes, over its Weyl orbit, the pairing with a coweight `c` positive on
+the simple roots is dominant**: if a simple coroot were not nonnegative on `x`, the pairing of the
+reflected weight `sᵢ x = x - ⟨x, αᵢ^∨⟩ αᵢ` with `c` could not be at most that of `x`. -/
+theorem mem_dominantChamber_of_forall_toLinearMap_smul_apply_le {x : M} {c : N}
+    (hc : ∀ i ∈ b.support, 0 < P.root' i c)
+    (hx : ∀ w : P.weylGroup, P.toLinearMap (w • x) c ≤ P.toLinearMap x c) :
+    x ∈ dominantChamber P b := (mem_dominantChamber P b x).mpr fun i hi ↦ by
+  have h := hx (weylGroup.ofIdx P i)
+  simp only [weylGroup.ofIdx_smul, Equiv.reflection_smul, reflection_apply, map_sub,
+    LinearMap.sub_apply, LinearMap.map_smul₂, smul_eq_mul, sub_le_self_iff] at h
+  exact le_of_mul_le_mul_right (by simpa using h) (hc i hi)
+
 end Reflections
 
 section Finite
@@ -625,26 +642,25 @@ end PosRoots
 
 section RootValues
 
-variable [CharZero R] [PartialOrder R] [IsOrderedAddMonoid R] {P b} {x : N}
+variable [CharZero R] [Preorder R] [IsOrderedAddMonoid R] {P b} {x : N}
 
 /-- **A positive root is positive wherever the simple roots are.** This is the root-side
 counterpart of `RootPairing.coroot'_pos_of_mem_posRoots`; it needs no reducedness, as a positive
 root is a nonnegative combination of the simple roots. -/
 theorem root'_pos_of_isPos (hx : ∀ i ∈ b.support, 0 < P.root' i x) {j : ι} (hj : b.IsPos j) :
     0 < P.root' j x := by
-  obtain ⟨f, -, hf⟩ := exists_root_eq_sum_nat_of_mem_posRoots P b ((mem_posRoots P b j).mpr hj)
-  -- some simple root occurs in the expansion, because a root is never zero
-  obtain ⟨k, hk, hfk⟩ : ∃ k ∈ b.support, f k ≠ 0 := by
-    by_contra! H
-    exact P.ne_zero j (hf.trans (Finset.sum_eq_zero fun k hk ↦ by simp [H k hk]))
-  simp only [root', hf, map_sum, map_nsmul, LinearMap.sum_apply, LinearMap.smul_apply]
-  exact Finset.sum_pos' (fun i hi ↦ nsmul_nonneg (hx i hi).le _)
-    ⟨k, hk, nsmul_pos (hx k hk) hfk⟩
+  have h := P.toLinearMap_apply_lt_of_rootLE_of_ne b
+    ((P.rootLE_zero_left_iff b _).mpr
+      (root_mem_posRootCone_of_mem_posRoots P b ((mem_posRoots P b j).mpr hj)))
+    (P.ne_zero j).symm hx
+  rwa [map_zero, LinearMap.zero_apply] at h
 
 /-- **A negative root is negative wherever the simple roots are positive.** -/
 theorem root'_neg_of_not_isPos (hx : ∀ i ∈ b.support, 0 < P.root' i x) {j : ι}
     (hj : ¬ b.IsPos j) : P.root' j x < 0 := by
   let := P.indexNeg
+  -- translation is an order isomorphism, so it is strictly monotone
+  have : AddLeftStrictMono R := ⟨fun a _ _ h ↦ (OrderIso.addLeft a).strictMono h⟩
   simpa [root', root_neg_index] using root'_pos_of_isPos hx ((Base.IsPos.neg_iff_not b j).mpr hj)
 
 end RootValues
