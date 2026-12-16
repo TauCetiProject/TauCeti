@@ -16,9 +16,6 @@ import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocallyCompact
 /-!
 # Complex multiplication for translates of theta functions via finite adeles
 
-A cluster point of finite approximations gives one multiplier for every source translate.
-Congruence modulo a sufficiently divisible ideal makes the match locally constant.
-
 ## Provenance
 
 Adapted from [ShortProof], `New.CMLattice.exists_finAdele_taylorVia_twistedTranslate_theta` and
@@ -32,6 +29,15 @@ open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing
 open scoped nonZeroDivisors Pointwise Real
 
 namespace PeriodPair.IsCMLattice
+
+private theorem exists_nat_mul_mem_leftOrder {K : Type*} [Field K] [NumberField K]
+    (φ : K →+* ℂ) {L : PeriodPair} (hφ : ∀ a : 𝓞 K, φ (a : K) ∈ L.lattice.leftOrder)
+    (x : K) : ∃ m : ℕ, m ≠ 0 ∧ (m : ℂ) * φ x ∈ L.lattice.leftOrder := by
+  have hx := (IsFractionRing.isAlgebraic_iff ℤ ℚ K).mpr (Algebra.IsAlgebraic.isAlgebraic x)
+  obtain ⟨m, a, hm, ha⟩ := hx.exists_nsmul_eq (𝓞 K)
+  refine ⟨m, hm, ?_⟩
+  rw [← map_natCast φ, ← map_mul, ← nsmul_eq_mul, ha]
+  exact hφ a
 
 private theorem exists_nhds_twistedTranslate_eq
     {K : Type*} [Field K] [NumberField K] (φ : K →+* ℂ)
@@ -47,27 +53,24 @@ private theorem exists_nhds_twistedTranslate_eq
           (L.translatedTheta t) := by
   -- Clear the denominator of u⁻¹ to obtain an integral multiple of Ω in the lattice.
   have hu₀ : u ≠ 0 := fun h ↦ L.ω₁_ne_zero (by rw [← hu, h, map_zero, mul_zero])
-  have alg (y : K) : IsAlgebraic ℤ y :=
-    (IsFractionRing.isAlgebraic_iff ℤ ℚ K).mpr (Algebra.IsAlgebraic.isAlgebraic y)
-  obtain ⟨e, r, he, hr⟩ := (alg u⁻¹).exists_nsmul_eq (𝓞 K)
+  obtain ⟨e, he, hr⟩ := exists_nat_mul_mem_leftOrder φ hφ u⁻¹
   have hΩ : Ω * e ∈ L.lattice := by
-    have h := Submodule.mem_leftOrder_iff.mp (hφ r) _ L.ω₁_mem_lattice
-    rw [← hu, RingOfIntegers.coe_eq_algebraMap, ← hr, nsmul_eq_mul] at h
-    rw [map_mul, map_natCast, map_inv₀] at h
+    have h := Submodule.mem_leftOrder_iff.mp hr _ L.ω₁_mem_lattice
+    rw [← hu, map_inv₀] at h
     convert h using 1
     field_simp [(map_ne_zero φ).mpr hu₀]
-  obtain ⟨m, a, hm, ha⟩ := (alg x).exists_nsmul_eq (𝓞 K)
+  obtain ⟨m, hm, ha⟩ := exists_nat_mul_mem_leftOrder φ hφ x
   have hN : ((2 * m * e : ℕ) : K) ≠ 0 := Nat.cast_ne_zero.mpr (by positivity)
-  let I := Units.mk0 (FractionalIdeal.spanSingleton (𝓞 K)⁰ ((2 * m * e : ℕ) : K))
-    (FractionalIdeal.spanSingleton_ne_zero_iff.mpr hN)
-  obtain ⟨U, hU, hsub⟩ := exists_mem_nhds_sub_mem_fractionalIdeal z I
+  obtain ⟨U, hU, hsub⟩ := exists_mem_nhds_sub_mem_fractionalIdeal z
+    (toPrincipalIdeal (𝓞 K) K (Units.mk0 _ hN))
+  rw [coe_toPrincipalIdeal, Units.val_mk0] at hsub
   refine ⟨U, hU, fun b x' hb hx hx' ↦ ?_⟩
   obtain ⟨r, hr⟩ := (FractionalIdeal.mem_spanSingleton (𝓞 K)⁰).mp (hsub _ _ hx' hx)
   rw [Algebra.smul_def, ← RingOfIntegers.coe_eq_algebraMap, mul_comm] at hr
   have hpt : φ (b * x) * Ω = φ x * (Ω * φ b) := by rw [map_mul]; ring
   have htor : (m : ℂ) * (φ (b * x) * Ω) ∈ L.lattice := by
-    rw [hpt, ← mul_assoc, ← map_natCast φ, ← map_mul, ← nsmul_eq_mul, ha]
-    exact Submodule.mem_leftOrder_iff.mp (hφ a) _ hb
+    rw [hpt, ← mul_assoc]
+    exact Submodule.mem_leftOrder_iff.mp ha _ hb
   have hshift : φ x' * Ω - φ (b * x) * Ω = 2 * (m : ℂ) * (φ (r : K) * (Ω * e)) := by
     rw [← sub_mul, ← map_sub, ← hr, map_mul, map_natCast]
     push_cast
@@ -98,12 +101,8 @@ theorem exists_finAdele_taylorSeries_twistedTranslate_eq_map
   choose v hv htr using fun S : Finset K ↦
     hC.exists_taylorSeries_twistedTranslate_eq_map hd σ hσ hC' hΩ₀ (S.image φ) (fun s hs ↦ by
         obtain ⟨x, -, rfl⟩ := Finset.mem_image.mp hs
-        have hx := (IsFractionRing.isAlgebraic_iff ℤ ℚ K).mpr
-          (Algebra.IsAlgebraic.isAlgebraic x)
-        obtain ⟨m, a, hm, ha⟩ := hx.exists_nsmul_eq (𝓞 K)
-        refine ⟨m, Int.natCast_ne_zero.mpr hm, ?_⟩
-        rw [Int.cast_natCast, ← map_natCast φ, ← map_mul, ← nsmul_eq_mul, ha]
-        exact hφ a)
+        obtain ⟨m, hm, ha⟩ := exists_nat_mul_mem_leftOrder φ hφ x
+        exact ⟨m, Int.natCast_ne_zero.mpr hm, by rwa [Int.cast_natCast]⟩)
   choose a ha using fun S ↦ h_le _ (hv S)
   let b (S : Finset K) := (a S : K) / e
   have hb_cpt (S : Finset K) : ι (b S) ∈ ι ((e : K)⁻¹) •

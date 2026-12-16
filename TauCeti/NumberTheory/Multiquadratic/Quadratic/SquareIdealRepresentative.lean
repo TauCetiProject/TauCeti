@@ -139,7 +139,7 @@ theorem exists_normalized_square_of_isPrimeDiscriminant
     have cancel (a : 𝓞 K) : (Ω : ℂ) * φ ((a : K) / J.val.absNorm) = (w : ℂ) * φ (a : K) := by
       rw [map_div₀, map_natCast, Units.val_mul, Units.val_mk0]
       field_simp
-    simp only [cancel]
+    simp only [cancel, FractionalIdeal.mem_coeIdeal]
     exact Set.exists_mem_image (f := algebraMap (𝓞 K) K) (s := (J.val ^ 2 : Ideal (𝓞 K)))
       (p := fun y ↦ (w : ℂ) * φ y = z)
   let 𝔠 := J.val

@@ -12,6 +12,9 @@ public import TauCeti.NumberTheory.QuadraticOrder.Maximal
 /-!
 # Normalized square ideals for CM lattices
 
+Prime discriminant makes every ideal class a square. Scaling the resulting ideal square by
+its inverse norm leaves the same complex factor Ω in the area formula and the period Ω N(𝔠).
+
 ## Provenance
 
 Adapted from [ShortProof], `New.CMLattice.complex_multiplication_theta` in
@@ -50,11 +53,12 @@ theorem exists_cm_square_of_cmOmega_mul_mem {d : ℕ} (hp : Nat.Prime d) {L : Pe
       (hp.odd_of_ne_two (by omega))
   have hfund : Int.IsFundamentalDiscr (-d : ℤ) := hprimeDiscr_neg.isFundamentalDiscr
   have hleft := leftOrder_eq_complexOrder_of_cmOmega_mul_mem hp.squarefree hmul hD
-  refine ⟨fun a ↦ ?_, ?_⟩
-  · rw [hleft, ← map_toSubalgebra_eq_complexOrder hD0 hD φ]
-    exact ⟨(a : K), (toSubalgebra_eq_integralClosure_iff (-d : ℤ) hD).mpr hfund ▸ a.property, rfl⟩
   have hdiscr : NumberField.discr K = (-d : ℤ) :=
     QuadraticAlgebra.discr_eq_iff_isFundamentalDiscr.mpr hfund
+  refine ⟨fun a ↦ ?_, ?_⟩
+  · rw [hleft]
+    simpa only [hdiscr] using apply_coe_mem_complexOrder
+      (QuadraticAlgebra.finrank_eq_two _ _) (hdiscr.le.trans hD0) φ a
   have hprimeDiscr : TauCeti.Multiquadratic.IsPrimeDiscriminant (NumberField.discr K) :=
     hdiscr.symm ▸ hprimeDiscr_neg
   obtain ⟨𝔞, c, -, hc⟩ :=
