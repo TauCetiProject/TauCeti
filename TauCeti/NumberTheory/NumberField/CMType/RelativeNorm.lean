@@ -8,10 +8,10 @@ module
 public import TauCeti.NumberTheory.NumberField.CMType.Basic
 public import TauCeti.NumberTheory.NumberField.CMType.InfinitePlace
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
-import Mathlib.NumberTheory.NumberField.Completion.Ramification
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.NumberTheory.NumberField.CMType.Induced
 import TauCeti.NumberTheory.NumberField.ComplexEmbedding.Extension
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Norm
 
 /-!
 # Relative norms and induced CM types
@@ -106,10 +106,10 @@ theorem completionEmbedding_norm_induced (Φ : CMType K) {v : InfinitePlace K}
     Φ.completionEmbedding v (Algebra.norm v.Completion z) =
       (Φ.induced (algebraMap K L)).completionEmbedding w z := by
   have := nonempty_iff_isTotallyComplex.mp ⟨Φ⟩
-  have hw : w.IsUnramified K := isUnramified_iff.mpr (Or.inr (IsTotallyComplex.isComplex _))
-  obtain ⟨a, rfl⟩ :=
-    (Module.Free.bijective_algebraMap_of_finrank_eq_one (hw.finrank_eq_one v)).surjective z
-  rw [Algebra.norm_algebraMap, hw.finrank_eq_one v, pow_one]
+  have : IsUnramifiedAtInfinitePlaces K L := IsTotallyComplex.isUnramifiedAtInfinitePlaces
+  obtain ⟨a, rfl, ha⟩ :=
+    Completion.exists_algebraMap_eq_and_norm_eq (v := v) (w.isUnramified K) z
+  rw [ha]
   -- `Ψ_w ∘ (K_v → L_w)` is a continuous extension of `Φ_v`, hence `Φ.completionEmbedding v`
   have h := Φ.eq_completionEmbedding (w := v)
     (f := ((Φ.induced (algebraMap K L)).completionEmbedding w).comp
