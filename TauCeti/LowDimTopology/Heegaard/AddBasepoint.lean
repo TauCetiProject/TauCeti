@@ -842,7 +842,7 @@ theorem hatDifferential_comp_addBasepointChainEquiv (hr₀ : r₀ ∈ Set.range 
   ext x k g
   obtain ⟨⟨y, m⟩, rfl⟩ := (H.addBasepointGeneratorEquiv r₀).surjective g
   simp [hatCoefficient_addBasepoint _ _ hr₀, finsuppTensorFinsupp'_apply_apply,
-    Finsupp.single_apply]
+    Finsupp.single_apply, @eq_comm _ k]
 
 /-- The hat differential of the diagram with an added basepoint in a region containing a
 basepoint is the hat differential of the original diagram on each component of the splitting

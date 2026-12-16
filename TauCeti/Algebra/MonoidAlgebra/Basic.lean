@@ -185,10 +185,10 @@ theorem eq_one_of_isOfFinOrder_of_noZeroDivisors {M : Type*} [Monoid M] [Nontriv
   have hsum : ∑ i ∈ Finset.range (orderOf g), MonoidAlgebra.single g (1 : R) ^ i ≠ 0 := fun h ↦ by
     have h1 := congrArg (fun y : MonoidAlgebra R M ↦ y.coeff 1) h
     simp only [MonoidAlgebra.single_pow, one_pow, MonoidAlgebra.coeff_sum,
-      MonoidAlgebra.coeff_single, Finsupp.single_apply, MonoidAlgebra.coeff_zero, Finsupp.coe_zero,
-      Pi.zero_apply, Finset.sum_apply'] at h1
-    rw [Finset.sum_eq_single 0 (fun i hi hi0 ↦ ite_eq_right (pow_ne_one_of_lt_orderOf hi0
-      (Finset.mem_range.mp hi))) (fun h0 ↦ (h0 (Finset.mem_range.mpr hg.orderOf_pos)).elim),
+      MonoidAlgebra.coeff_single, Finsupp.single_apply, MonoidAlgebra.coeff_zero, FunLike.coe_zero,
+      Pi.zero_apply, sum_apply] at h1
+    rw [Finset.sum_eq_single 0 (fun i hi hi0 ↦ ite_eq_right (Ne.symm <| pow_ne_one_of_lt_orderOf
+      hi0 (Finset.mem_range.mp hi))) (fun h0 ↦ (h0 (Finset.mem_range.mpr hg.orderOf_pos)).elim),
       pow_zero, ite_eq_left rfl] at h1
     exact one_ne_zero h1
   have hx : (∑ i ∈ Finset.range (orderOf g), MonoidAlgebra.single g (1 : R) ^ i) *
@@ -506,11 +506,11 @@ theorem single_mem_nonZeroDivisors_iff_of_isRegular {R M : Type*} [Semiring R] [
   · ext t
     refine hrL (f.coeff t) ?_
     rw [← coeff_single_mul_eq_mul_coeff (m₁ := m * t) t fun _ _ ↦ hm.left.eq_iff, hf, coeff_zero,
-      Finsupp.coe_zero, Pi.zero_apply]
+      FunLike.coe_zero, Pi.zero_apply]
   · ext t
     refine hrR (f.coeff t) ?_
     rw [← coeff_mul_single_eq_coeff_mul (m₁ := t * m) t fun _ _ ↦ hm.right.eq_iff, hf, coeff_zero,
-      Finsupp.coe_zero, Pi.zero_apply]
+      FunLike.coe_zero, Pi.zero_apply]
 
 /-- In the monoid algebra of a cancellative monoid, a monomial is a non-zero-divisor of `R[M]`
 exactly when its coefficient is a non-zero-divisor of `R`. This is the `simp` form of
@@ -635,11 +635,11 @@ theorem single_one_add_single_eq_single_inv_add_single_one_iff {R G : Type*} [Se
   have hinv : t ≠ t⁻¹ := fun h ↦ ht (by rw [pow_two, ← mul_inv_cancel t, ← h])
   refine ⟨fun h ↦ ⟨?_, ?_⟩, fun ⟨ha, hb⟩ ↦ by simp only [ha, hb, single_zero]⟩
   · have h' := congrArg (fun z : MonoidAlgebra R G ↦ z.coeff t⁻¹) h
-    simp only [coeff_add, coeff_single, Finsupp.add_apply, Finsupp.single_eq_same,
+    simp only [coeff_add, coeff_single, add_apply, Finsupp.single_eq_same,
       Finsupp.single_eq_of_ne h1', Finsupp.single_eq_of_ne hinv.symm, add_zero] at h'
     exact h'.symm
   · have h' := congrArg (fun z : MonoidAlgebra R G ↦ z.coeff t) h
-    simp only [coeff_add, coeff_single, Finsupp.add_apply, Finsupp.single_eq_same,
+    simp only [coeff_add, coeff_single, add_apply, Finsupp.single_eq_same,
       Finsupp.single_eq_of_ne h1, Finsupp.single_eq_of_ne hinv, zero_add, add_zero] at h'
     exact h'
 

@@ -203,8 +203,8 @@ theorem _root_.Module.Basis.comoduleFormalCharacter_eq_sum {ι : Type*} [Fintype
   classical
   refine MonoidAlgebra.coeff_injective (Finsupp.ext fun g ↦ ?_)
   rw [formalCharacter_coeff, b.finrank_comoduleWeightSpace_eq_card wt hb, MonoidAlgebra.coeff_sum,
-    Finsupp.finsetSum_apply, Nat.card_eq_fintype_card, Fintype.card_subtype]
-  simp [Finsupp.single_apply]
+    sum_apply, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  simp [Finsupp.single_apply, eq_comm]
 
 variable (k G V) in
 /-- **The weight multiplicities add up to the dimension.** -/
@@ -221,7 +221,7 @@ variable (k G V) in
 theorem formalCharacter_eq_zero_iff : formalCharacter k G V = 0 ↔ finrank k V = 0 := by
   refine ⟨fun h ↦ ?_, fun h ↦ MonoidAlgebra.coeff_injective (Finsupp.ext fun g ↦ ?_)⟩
   · simpa [h] using (sum_formalCharacter_coeff_eq_finrank k G V).symm
-  · rw [MonoidAlgebra.coeff_zero, Finsupp.zero_apply, formalCharacter_coeff_eq_zero_iff,
+  · rw [MonoidAlgebra.coeff_zero, zero_apply, formalCharacter_coeff_eq_zero_iff,
       ← Submodule.finrank_eq_zero]
     exact Nat.le_zero.mp (h ▸ Submodule.finrank_le _)
 

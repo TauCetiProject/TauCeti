@@ -77,8 +77,8 @@ theorem latticeDifferentialOnGenerator_apply [DecidableEq (PlumbingCube V)]
           if C.upperFace v.val v.property = D then
             Polynomial.X ^ PlumbingCube.characteristicUpperFaceExponent P k C v.property else 0)
                 := by
-  rw [latticeDifferentialOnGenerator_def, Finsupp.finsetSum_apply]
-  exact Finset.sum_congr rfl fun v _ => by simp [Finsupp.add_apply, Finsupp.single_apply]
+  rw [latticeDifferentialOnGenerator_def, sum_apply]
+  exact Finset.sum_congr rfl fun v _ => by simp [add_apply, Finsupp.single_apply, eq_comm]
 
 /-! ### The cubes that can reach a fixed upper face -/
 
@@ -156,10 +156,10 @@ theorem latticeDifferential_ne_zero_of_directions_eq
   -- Hence the differential has a nonzero coefficient at `F`.
   intro hzero
   have hval : (P.latticeDifferential k c) F = 0 := by rw [hzero]; rfl
-  rw [latticeDifferential_apply, Finsupp.sum, Finsupp.finsetSum_apply,
+  rw [latticeDifferential_apply, Finsupp.sum, sum_apply,
     Finset.sum_eq_single_of_mem C₀ hC₀mem
-      (fun C hCmem hCne => by rw [Finsupp.smul_apply, hother C hCmem hCne, smul_zero]),
-    Finsupp.smul_apply, hself, smul_eq_mul] at hval
+      (fun C hCmem hCne => by rw [smul_apply, hother C hCmem hCne, smul_zero]),
+    smul_apply, hself, smul_eq_mul] at hval
   exact Finsupp.mem_support_iff.mp hC₀mem (Polynomial.mul_X_pow_eq_zero hval)
 
 /-- In the top cubical degree the graded lattice differential is injective: every chain there is

@@ -160,7 +160,7 @@ end AddCommGroup
 comparison estimates below is at least `1 / 2`. -/
 private lemma one_half_le_one_sub_mul {r : ℝ} (hr : C * L * r ≤ 1 / 2) {a b : ℝ} (ha : a ≤ r)
     (hb : b ≤ r) : 1 / 2 ≤ 1 - C * (L / 2 * (a + b)) := by
-  have hCL : (0 : ℝ) ≤ C * L := mul_nonneg C.property L.property
+  have hCL : (0 : ℝ) ≤ C * L := mul_nonneg C.val_nonneg L.val_nonneg
   have := mul_le_mul_of_nonneg_left (add_le_add ha hb) hCL
   nlinarith
 
@@ -396,10 +396,10 @@ theorem eq_of_add_add_eq_zero {r : ℝ} (hrδ : r ≤ δ) (hr : C * L * r < 1) {
   rw [hye, norm_zero, mul_zero] at h
   have hk : (L : ℝ) / 2 * (‖x‖ + ‖y‖) ≤ L * r := by
     have := add_le_add hx hy
-    have hL : (0 : ℝ) ≤ L := L.property
+    have hL : (0 : ℝ) ≤ L := L.val_nonneg
     nlinarith
   have hpos : 0 < 1 - C * (L / 2 * (‖x‖ + ‖y‖)) := by
-    have hC : (0 : ℝ) ≤ C := C.property
+    have hC : (0 : ℝ) ≤ C := C.val_nonneg
     nlinarith [mul_le_mul_of_nonneg_left hk hC]
   have hxy : ‖x - y‖ ≤ 0 := by
     by_contra hxy
@@ -559,8 +559,8 @@ theorem continuousAt_of_eventually_add_add_eq_zero {p₀ : P}
     (hxQ : ∀ᶠ p in 𝓝 p₀, x p ∈ range (Q p))
     (hxe : ∀ᶠ p in 𝓝 p₀, e p + D p (x p) + N p (x p) = 0)
     (hT : ContinuousAt (fun p ↦ Q p (e p + N p (x p₀))) p₀) : ContinuousAt x p₀ := by
-  have hC : (0 : ℝ) ≤ C := C.property
-  have hL : (0 : ℝ) ≤ L := L.property
+  have hC : (0 : ℝ) ≤ C := C.val_nonneg
+  have hL : (0 : ℝ) ≤ L := L.val_nonneg
   have hk : 0 < 1 - C * L * r := by linarith
   have hx₀ := hx.self_of_nhds
   rw [Metric.continuousAt_iff'] at hT ⊢
@@ -617,8 +617,8 @@ theorem exists_continuous_forall_add_add_eq_zero [CompleteSpace E] (hN0 : ∀ p,
     (hT : ∀ z ∈ closedBall (0 : E) r, Continuous fun p ↦ Q p (e p + N p z)) :
     ∃ x : P → E, Continuous x ∧
       ∀ p, x p ∈ range (Q p) ∧ ‖x p‖ ≤ 2 * C * ‖e p‖ ∧ e p + D p (x p) + N p (x p) = 0 := by
-  have hC : (0 : ℝ) ≤ C := C.property
-  have hL : (0 : ℝ) ≤ L := L.property
+  have hC : (0 : ℝ) ≤ C := C.val_nonneg
+  have hL : (0 : ℝ) ≤ L := L.val_nonneg
   have hsol (p : P) : ∃ x ∈ range (Q p), ‖x‖ ≤ 2 * C * ‖e p‖ ∧ e p + D p x + N p x = 0 := by
     refine exists_mem_range_norm_le_add_add_eq_zero (hDQ p) (hQ p) (hN p) (hN0 p)
       ((he p).trans hrδ) ?_
@@ -660,8 +660,8 @@ theorem exists_continuousOn_forall_add_add_add_eq_zero [CompleteSpace E] (hN0 : 
         e p + g p ρ + D p y + N p y = 0 → y = x p ρ) ∧
       ∀ p, ∀ ρ ∈ s, ∀ ρ' ∈ s, ‖x p ρ - x p ρ'‖ ≤ 2 * C * ‖g p ρ - g p ρ'‖ := by
   classical
-  have hC : (0 : ℝ) ≤ C := C.property
-  have hL : (0 : ℝ) ≤ L := L.property
+  have hC : (0 : ℝ) ≤ C := C.val_nonneg
+  have hL : (0 : ℝ) ≤ L := L.val_nonneg
   -- The solutions are constructed in the ball of radius `r = min (2 C (ε + β)) δ`, on which the
   -- contraction constant `C L r` is below `1 / 2`.
   set R : ℝ := 2 * C * (ε + β)

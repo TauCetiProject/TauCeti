@@ -334,7 +334,7 @@ theorem IsModular.ranks_isJordanSplitting [Nontrivial R] [Module.Finite R M] {π
   rw [IsJordanSplitting.ranks_apply]
   by_cases hj : j = i
   · rw [ite_eq_left hj, finrank_top, hj, Finsupp.single_eq_same]
-  · rw [ite_eq_right hj, finrank_bot, Finsupp.single_apply, ite_eq_right (Ne.symm hj)]
+  · rw [ite_eq_right hj, finrank_bot, Finsupp.single_apply, ite_eq_right hj]
 
 /-- **Reversing a Jordan splitting.** Let `N` be an internal direct sum decomposition of `M` with
 `N i = ⊥` for `i > m`, and let `D` be a form for which the `N i` are orthogonal and `N (m - k)` is

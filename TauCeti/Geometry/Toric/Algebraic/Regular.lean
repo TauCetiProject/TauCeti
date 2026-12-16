@@ -309,7 +309,7 @@ theorem isUnit_det_toMatrix_submatrix_inr {ι : Type*} [Fintype ι] [DecidableEq
     -- The ray block is the identity, since the two bases agree at the indices of a ray.
     · rw [Module.Basis.toMatrix_apply, (hB ρ).unique hi (hray ρ) (hB' ρ), Module.Basis.repr_self,
         Matrix.one_apply]
-      simp [Finsupp.single_apply, eq_comm]
+      simp [Finsupp.single_apply]
     -- The nonray-row, ray-column block vanishes, since a nonray index is not a ray index.
     · rw [Module.Basis.toMatrix_apply, (hB ρ).unique hi (hray ρ) (hB' ρ), Module.Basis.repr_self]
       simp
@@ -360,7 +360,6 @@ theorem toMatrix_apply (hi : IsIntegralLattice i) (hb : IsExtendingBasis i b r)
     (hρ : (ρ.toPointedCone : ConvexCone ℝ V).Salient)
     (j : Fin n') : b'.toMatrix b j (r ρ) = if j = r' ρ then 1 else 0 := by
   rw [Module.Basis.toMatrix_apply, hb.repr_basis_apply hi hb' ρ hρ, Finsupp.single_apply]
-  exact if_congr eq_comm rfl rfl
 
 /-- The nonray-row, ray-column block of the transition matrix between two extending bases
 vanishes at a salient ray. -/

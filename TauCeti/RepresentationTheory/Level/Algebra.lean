@@ -378,7 +378,7 @@ theorem _root_.MonoidAlgebra.mapDomain_coeff_mul_apply_of_mem_universalLevelAlge
   | zero => simp
   | add a₁ a₂ h₁ h₂ =>
     rw [add_mul, MonoidAlgebra.coeff_add, MonoidAlgebra.coeff_add, Finsupp.mapDomain_add,
-      Finsupp.mapDomain_add, Finsupp.add_apply, h₁, h₂,
+      Finsupp.mapDomain_add, _root_.add_apply, h₁, h₂,
       Finsupp.sum_add_index' (fun _ ↦ zero_mul _) fun _ _ _ ↦ add_mul _ _ _]
   | single g c =>
     -- the representative of `g K` is `g u` with `u ∈ K`, and `b ⋆ 1_K` is left `K`-invariant
@@ -395,7 +395,7 @@ theorem mul_mem_cosetFunctionKer {k : Type u} {G : Type v} [CommSemiring k] [Gro
     (ha : a ∈ K.toSubmonoid.universalLevelAlgebra k) : j * a ∈ K.cosetFunctionKer k := by
   refine mem_cosetFunctionKer.mpr (Finsupp.ext fun q ↦ QuotientGroup.induction_on q fun x ↦ ?_)
   rw [MonoidAlgebra.mapDomain_coeff_mul_apply_of_mem_universalLevelAlgebra j ha,
-    mem_cosetFunctionKer.mp hj, Finsupp.sum_zero_index, Finsupp.zero_apply]
+    mem_cosetFunctionKer.mp hj, Finsupp.sum_zero_index, _root_.zero_apply]
 
 /-- **The universal level algebra is the idealiser of `𝔍_K`.** Over a commutative ring, `a` maps
 `K`-fixed vectors to `K`-fixed vectors in every representation of `G` if and only if
