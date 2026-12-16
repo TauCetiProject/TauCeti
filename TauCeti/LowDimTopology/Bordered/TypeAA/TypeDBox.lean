@@ -22,7 +22,7 @@ its operations twist the left action of `M` by the coefficient matrix of `Q`, as
 tensor product `M ⊠ N` of `TauCeti.LowDimTopology.Bordered.TypeAA.BoxTypeD`
 (`TauCeti.TypeDStructure.typeAABoxModule`) twist its right action by the coefficient matrix of a
 type `D` structure `N` over `A`. It is built from that construction applied to the opposite
-bimodule `_{Aᵐᵒᵖ} M_{Bᵐᵒᵖ}` (`TauCeti.UngradedAInfinityBimodule.opposite`), whose box tensor product
+bimodule `_{Aᵐᵒᵖ} M_{Bᵐᵒᵖ}` (`TauCeti.UngradedAInfinityBimodule.op`), whose box tensor product
 with `Q` is a module over `Aᵐᵒᵖᵐᵒᵖ`, read over `A` through `AlgEquiv.opOp`
 (`TauCeti.UngradedAInfinityRightModule.restrictScalars`). It needs `Q` to be bounded or, for each
 number of right inputs, the operations of `M` to vanish from some number of left inputs on.
@@ -78,8 +78,8 @@ noncomputable def boxTypeAAModule (Q : TypeDStructure ((opLinearEquiv R).conj dB
     (Mm : UngradedAInfinityBimodule dB dA M)
     (h : Q.IsBounded ∨ ∀ j, ∃ K, ∀ n, K ≤ n → Mm.act n j = 0) :
     UngradedAInfinityRightModule dA (Y → M) :=
-  (Q.typeAABoxModule Mm.opposite (h.imp_right fun h j => (h j).imp fun _ hK n hn =>
-    Mm.opposite_act_eq_zero (hK n hn))).restrictScalars (AlgEquiv.opOp R A).toAlgHom
+  (Q.typeAABoxModule Mm.op (h.imp_right fun h j => (h j).imp fun _ hK n hn =>
+    Mm.op_act_eq_zero (hK n hn))).restrictScalars (AlgEquiv.opOp R A).toAlgHom
       (conj_conj_opOp dA)
 
 /-- The operation `m_{n+1}(·, a₁, …, aₙ)` of `Q ⊠ M` is the operation of the box tensor product of
@@ -89,7 +89,7 @@ theorem boxTypeAAModule_act (Q : TypeDStructure ((opLinearEquiv R).conj dB) ιB 
     (Mm : UngradedAInfinityBimodule dB dA M)
     (h : Q.IsBounded ∨ ∀ j, ∃ K, ∀ n, K ≤ n → Mm.act n j = 0) (n : ℕ) (a : Fin n → A) :
     (Q.boxTypeAAModule Mm h).act n a =
-      Q.typeAABoxAct Mm.opposite n fun l => op (a (Fin.rev l)) := by
+      Q.typeAABoxAct Mm.op n fun l => op (a (Fin.rev l)) := by
   simp only [boxTypeAAModule, UngradedAInfinityRightModule.restrictScalars_act,
     typeAABoxModule_act, AlgEquiv.coe_toAlgHom, AlgEquiv.opOp_apply, unop_op]
 
@@ -101,15 +101,15 @@ of `Q` along the path. -/
 theorem boxTypeAAModule_act_apply_eq_sum (Q : TypeDStructure ((opLinearEquiv R).conj dB) ιB Y)
     (Mm : UngradedAInfinityBimodule dB dA M)
     (h : Q.IsBounded ∨ ∀ j, ∃ K, ∀ n, K ≤ n → Mm.act n j = 0) {n K : ℕ}
-    (hK : ∀ k, K ≤ k → ∀ c : Fin n → Aᵐᵒᵖ, (Mm.opposite.matrixAct Y n k c fun _ => Q.coeff) = 0)
+    (hK : ∀ k, K ≤ k → ∀ c : Fin n → Aᵐᵒᵖ, (Mm.op.matrixAct Y n k c fun _ => Q.coeff) = 0)
     (a : Fin n → A) (φ : Y → M) (z : Y) :
     (Q.boxTypeAAModule Mm h).act n a φ z = ∑ k ∈ range K, ∑ y : Fin (k + 1) → Y,
       if y (Fin.last k) = z then
         Mm.act k n (fun l => unop (Q.coeff (y (Fin.rev l).castSucc) (y (Fin.rev l).succ))) a
           (φ (y 0))
       else 0 := by
-  rw [boxTypeAAModule_act, Q.typeAABoxAct_apply_eq_sum Mm.opposite hK]
-  simp only [UngradedAInfinityBimodule.opposite_act, Fin.rev_rev, unop_op]
+  rw [boxTypeAAModule_act, Q.typeAABoxAct_apply_eq_sum Mm.op hK]
+  simp only [UngradedAInfinityBimodule.op_act, Fin.rev_rev, unop_op]
 
 /-- The box tensor product `Q ⊠ M` has no operation with `n` inputs from `A` when `M` has none
 with `n` right inputs. -/
@@ -118,8 +118,8 @@ theorem boxTypeAAModule_act_eq_zero (Q : TypeDStructure ((opLinearEquiv R).conj 
     (h : Q.IsBounded ∨ ∀ j, ∃ K, ∀ n, K ≤ n → Mm.act n j = 0) {n : ℕ}
     (hn : ∀ k, Mm.act k n = 0) : (Q.boxTypeAAModule Mm h).act n = 0 := by
   refine MultilinearMap.ext fun a => ?_
-  rw [boxTypeAAModule_act, Q.typeAABoxAct_eq_zero Mm.opposite (K := 0) (fun k _ c => by
-    rw [Mm.opposite.matrixAct_eq_zero_of_act_eq_zero Y (Mm.opposite_act_eq_zero (hn k)),
+  rw [boxTypeAAModule_act, Q.typeAABoxAct_eq_zero Mm.op (K := 0) (fun k _ c => by
+    rw [Mm.op.matrixAct_eq_zero_of_act_eq_zero Y (Mm.op_act_eq_zero (hn k)),
       zero_apply, zero_apply]) fun k hk => absurd hk k.not_lt_zero, zero_apply, zero_apply]
 
 end TypeDStructure

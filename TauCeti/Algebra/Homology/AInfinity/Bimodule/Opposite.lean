@@ -21,7 +21,7 @@ inputs on each side gives operations
 
 with left inputs `cₗ ∈ Aᵐᵒᵖ` and right inputs `eₗ ∈ Bᵐᵒᵖ`, and these make `M` an `A∞` bimodule
 `_{Aᵐᵒᵖ} M_{Bᵐᵒᵖ}` over the opposite algebras, with the differentials `op ∘ dA ∘ unop` and
-`op ∘ dB ∘ unop` (`TauCeti.UngradedAInfinityBimodule.opposite`). Each kind of term of the relation
+`op ∘ dB ∘ unop` (`TauCeti.UngradedAInfinityBimodule.op`). Each kind of term of the relation
 of `m^op` with `j` left and `i` right inputs is a term of the relation of `M` with `i` left and `j`
 right inputs on the reversed tuples. The differential and product terms in the left inputs of
 `m^op` are those in the right inputs of `M`, and conversely, by the comparisons of
@@ -41,14 +41,14 @@ compared, in `TauCeti.LowDimTopology.Bordered.TypeAA.Associativity`.
 
 ## Main definitions
 
-* `TauCeti.UngradedAInfinityBimodule.opposite`: the opposite bimodule `_{Aᵐᵒᵖ} M_{Bᵐᵒᵖ}`.
+* `TauCeti.UngradedAInfinityBimodule.op`: the opposite bimodule `_{Aᵐᵒᵖ} M_{Bᵐᵒᵖ}`.
 
 ## Main results
 
 * `TauCeti.UngradedAInfinityBimodule.ungradedBimoduleComp_op`: the composite terms of two
   families read on exchanged, reversed inputs are the composite terms of the families.
-* `TauCeti.UngradedAInfinityBimodule.opposite_act`: the operations of the opposite bimodule.
-* `TauCeti.UngradedAInfinityBimodule.opposite_act_eq_zero`: the opposite bimodule has no
+* `TauCeti.UngradedAInfinityBimodule.op_act`: the operations of the opposite bimodule.
+* `TauCeti.UngradedAInfinityBimodule.op_act_eq_zero`: the opposite bimodule has no
   operation with `j` left and `i` right inputs when `M` has none with `i` left and `j` right
   inputs, so it is bounded on one side when `M` is bounded on the other.
 
@@ -153,7 +153,7 @@ private theorem stasheff_of_act_eq
 operations
 `m^op_{j,1,i}(c₁, …, cⱼ, m, e₁, …, eᵢ) = m_{i,1,j}(unop eᵢ, …, unop e₁, m, unop cⱼ, …, unop c₁)`:
 the two sides are exchanged and the inputs on each side reversed. -/
-noncomputable def opposite :
+noncomputable def op :
     UngradedAInfinityBimodule ((opLinearEquiv R).conj dA) ((opLinearEquiv R).conj dB) M where
   act j i :=
     { toFun c :=
@@ -177,14 +177,14 @@ noncomputable def opposite :
 /-- The operation `m^op_{j,1,i}(c₁, …, cⱼ, ·, e₁, …, eᵢ)` of the opposite bimodule is the operation
 `m_{i,1,j}(unop eᵢ, …, unop e₁, ·, unop cⱼ, …, unop c₁)` of `M`. -/
 @[simp]
-theorem opposite_act (j i : ℕ) (c : Fin j → Aᵐᵒᵖ) (e : Fin i → Bᵐᵒᵖ) :
-    Mm.opposite.act j i c e =
+theorem op_act (j i : ℕ) (c : Fin j → Aᵐᵒᵖ) (e : Fin i → Bᵐᵒᵖ) :
+    Mm.op.act j i c e =
       Mm.act i j (fun l => unop (e (Fin.rev l))) (fun l => unop (c (Fin.rev l))) :=
   (rfl)
 
 /-- The opposite bimodule has no operation with `j` left and `i` right inputs when `M` has none
 with `i` left and `j` right inputs. -/
-theorem opposite_act_eq_zero {i j : ℕ} (h : Mm.act i j = 0) : Mm.opposite.act j i = 0 := by
+theorem op_act_eq_zero {i j : ℕ} (h : Mm.act i j = 0) : Mm.op.act j i = 0 := by
   ext c e m
   simp [h]
 

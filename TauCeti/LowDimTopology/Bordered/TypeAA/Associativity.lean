@@ -116,9 +116,9 @@ private theorem exists_bound_of_uniform_left
     (hQ : Q.IsBounded ∨ ∃ K, ∀ k n, K ≤ k → Mm.act k n = 0) :
     ∃ K, (∀ k, K ≤ k → ((N.typeAABoxModule Mm hN).matrixAct Y k fun _ => Q.coeff) = 0) ∧
       ∀ k, K ≤ k → ∀ j (c : Fin j → Aᵐᵒᵖ),
-        (Mm.opposite.matrixAct Y j k c fun _ => Q.coeff) = 0 := by
-  obtain ⟨K₂, hK₂⟩ := exists_matrixAct_eq_zero_of_uniform Q Mm.opposite
-    (hQ.imp_right fun ⟨K, hK⟩ => ⟨K, fun j k hk => Mm.opposite_act_eq_zero (hK k j hk)⟩)
+        (Mm.op.matrixAct Y j k c fun _ => Q.coeff) = 0 := by
+  obtain ⟨K₂, hK₂⟩ := exists_matrixAct_eq_zero_of_uniform Q Mm.op
+    (hQ.imp_right fun ⟨K, hK⟩ => ⟨K, fun j k hk => Mm.op_act_eq_zero (hK k j hk)⟩)
   rcases hQ with hQ | ⟨K, hK⟩
   · obtain ⟨K, hK⟩ := hQ.exists_matrixAct_eq_zero
     exact ⟨max K K₂, fun k hk => hK _ k (by omega), fun k hk => hK₂ k (by omega)⟩
@@ -136,7 +136,7 @@ private theorem exists_bound_left_of_bound_right
     (hKb : ∀ n, Kb ≤ n → ∀ i (b : Fin i → B), (Mm.matrixAct X i n b fun _ => N.coeff) = 0) :
     ∃ K, (∀ k, K ≤ k → ((N.typeAABoxModule Mm hN).matrixAct Y k fun _ => Q.coeff) = 0) ∧
       ∀ j < Kb, ∀ k, K ≤ k → ∀ c : Fin j → Aᵐᵒᵖ,
-        (Mm.opposite.matrixAct Y j k c fun _ => Q.coeff) = 0 := by
+        (Mm.op.matrixAct Y j k c fun _ => Q.coeff) = 0 := by
   -- One bound for the finitely many numbers `j < Kb` of right inputs.
   obtain ⟨K, hK⟩ := Filter.eventually_atTop.mp
     ((Filter.eventually_all_finset (range Kb)).mpr fun j _ => Filter.eventually_atTop.mpr (hQ j))
@@ -145,8 +145,8 @@ private theorem exists_bound_left_of_bound_right
       (MultilinearMap.ext fun c => ?_), zero_apply]
     rw [typeAABoxModule_act, N.typeAABoxAct_eq_zero Mm (fun n hn b => hKb n hn k b)
       fun n hn => hK k hk n (mem_range.mpr hn), zero_apply, zero_apply]
-  · rw [Mm.opposite.matrixAct_eq_zero_of_act_eq_zero Y
-      (Mm.opposite_act_eq_zero (hK k hk j (mem_range.mpr hj))), zero_apply, zero_apply]
+  · rw [Mm.op.matrixAct_eq_zero_of_act_eq_zero Y
+      (Mm.op_act_eq_zero (hK k hk j (mem_range.mpr hj))), zero_apply, zero_apply]
 
 /-- If the paths of `Q` of length at least `Ka` contribute to no operation of the opposite
 bimodule, and for each number of left inputs the operations of `M` vanish from some number of right
@@ -156,7 +156,7 @@ private theorem exists_bound_right_of_bound_left
     (hQ : Q.IsBounded ∨ ∀ j, ∃ K, ∀ n, K ≤ n → Mm.act n j = 0)
     (hN : ∀ i, ∃ K, ∀ n, K ≤ n → Mm.act i n = 0) {Ka : ℕ}
     (hKa : ∀ k, Ka ≤ k → ∀ j (c : Fin j → Aᵐᵒᵖ),
-      (Mm.opposite.matrixAct Y j k c fun _ => Q.coeff) = 0) :
+      (Mm.op.matrixAct Y j k c fun _ => Q.coeff) = 0) :
     ∃ K, (∀ n, K ≤ n → ((Q.boxTypeAAModule Mm hQ).matrixAct X n fun _ => N.coeff) = 0) ∧
       ∀ i < Ka, ∀ n, K ≤ n → ∀ b : Fin i → B, (Mm.matrixAct X i n b fun _ => N.coeff) = 0 := by
   -- One bound for the finitely many numbers `i < Ka` of left inputs.
@@ -165,8 +165,8 @@ private theorem exists_bound_right_of_bound_left
   refine ⟨K, fun n hn => ?_, fun i hi n hn b => ?_⟩
   · rw [(Q.boxTypeAAModule Mm hQ).matrixAct_eq_zero_of_act_eq_zero X
       (MultilinearMap.ext fun a => ?_), zero_apply]
-    rw [boxTypeAAModule_act, Q.typeAABoxAct_eq_zero Mm.opposite (fun k hk c => hKa k hk n c)
-      fun k hk => Mm.opposite_act_eq_zero (hK n hn k (mem_range.mpr hk)), zero_apply, zero_apply]
+    rw [boxTypeAAModule_act, Q.typeAABoxAct_eq_zero Mm.op (fun k hk c => hKa k hk n c)
+      fun k hk => Mm.op_act_eq_zero (hK n hn k (mem_range.mpr hk)), zero_apply, zero_apply]
   · rw [Mm.matrixAct_eq_zero_of_act_eq_zero X (hK n hn i (mem_range.mpr hi)), zero_apply,
       zero_apply]
 
@@ -183,7 +183,7 @@ private theorem exists_bounds
       (∀ n, Kb ≤ n → ((Q.boxTypeAAModule Mm hQ).matrixAct X n fun _ => N.coeff) = 0) ∧
       (∀ i < Ka, ∀ n, Kb ≤ n → ∀ b : Fin i → B, (Mm.matrixAct X i n b fun _ => N.coeff) = 0) ∧
       ∀ j < Kb, ∀ k, Ka ≤ k → ∀ c : Fin j → Aᵐᵒᵖ,
-        (Mm.opposite.matrixAct Y j k c fun _ => Q.coeff) = 0 := by
+        (Mm.op.matrixAct Y j k c fun _ => Q.coeff) = 0 := by
   rcases hNQ with hNb | hQb | ⟨hNu, hQu⟩
   · obtain ⟨Kb, h₂, h₃⟩ := exists_bound_of_uniform_right N Q Mm hQ (Or.inl hNb)
     rcases id hQ with hQb | hQa
