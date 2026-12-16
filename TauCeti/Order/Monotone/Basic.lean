@@ -12,7 +12,8 @@ public import Mathlib.Logic.Pairwise
 public import Mathlib.Order.Bounds.Basic
 public import Mathlib.Order.Interval.Set.Basic
 public import Mathlib.Order.Monotone.Defs
-import Mathlib.Data.Nat.Find
+import Mathlib.Order.SuccPred.IntervalSucc
+import Mathlib.Order.SuccPred.Nat
 
 /-!
 # Monotonicity on sets: point updates, grids and two-sided minima
@@ -165,15 +166,12 @@ inside one of the intervals `(f l, f (l + 1))` with `i ≤ l < j`. -/
 theorem Monotone.exists_mem_Ioo_of_mem_Ioo {α : Type*} [LinearOrder α] {f : ℕ → α}
     (hf : Monotone f) {i j : ℕ} {x : α} (hx : x ∈ Ioo (f i) (f j)) (hxf : ∀ m, f m ≠ x) :
     ∃ l, i ≤ l ∧ l < j ∧ x ∈ Ioo (f l) (f (l + 1)) := by
-  have hex : ∃ m, x < f m := ⟨j, hx.2⟩
-  -- The first index `Nat.find hex` with `x < f m` lies above `i`, since `f i < x`.
-  have him : i < Nat.find hex :=
-    lt_of_not_ge fun h => (hf h).not_gt (hx.1.trans (Nat.find_spec hex))
-  have hm : x < f (Nat.find hex - 1 + 1) := by
-    rw [Nat.sub_add_cancel (by omega)]
-    exact Nat.find_spec hex
-  refine ⟨Nat.find hex - 1, by omega, by have := Nat.find_min' hex hx.2; omega, ?_, hm⟩
-  exact (not_lt.1 (Nat.find_min hex (Nat.sub_one_lt_of_lt him))).lt_of_ne (hxf _)
+  have hx' : x ∈ ⋃ l ∈ Ico i j, Ioc (f l) (f (Order.succ l)) := by
+    rw [hf.biUnion_Ico_Ioc_map_succ i j]
+    exact Ioo_subset_Ioc_self hx
+  obtain ⟨l, hl, hxl⟩ := mem_iUnion₂.1 hx'
+  rw [Order.succ_eq_add_one] at hxl
+  exact ⟨l, hl.1, hl.2, hxl.1, hxl.2.lt_of_ne (hxf _).symm⟩
 
 /-- An antitone surjection of `[a, b]` onto itself sends `b` to `a`. -/
 theorem Antitone.coe_apply_eq_left_of_surjective {α : Type*} [PartialOrder α] {a b : α}
