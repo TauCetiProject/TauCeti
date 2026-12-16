@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import TauCeti.Algebra.Homology.Linear
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.BoundedTorsion
+import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.RingTheory.AdicCompletion.Basic
 
 /-!
@@ -62,17 +63,18 @@ theorem π_reductionSucc (n : ℕ) :
   simp [reductionSucc]
 
 /-- The homology of the reductions of `K`, with the maps induced by reduction. The
-abbreviation lets each level compute to the homology of the corresponding cokernel. -/
+abbreviation lets `Functor.ofOpSequence_obj` simplify each level to the homology of the
+corresponding cokernel. -/
 abbrev homologyReductionTower (i : ι) : ModuleTower.{v} R :=
   Functor.ofOpSequence (X := fun n ↦ (cokernel (r ^ n • 𝟙 K)).homology i)
     (fun n ↦ homologyMap (K.reductionSucc r n) i)
 
 /-- The transition on homology is induced by `reductionSucc`. -/
+@[simp]
 theorem homologyReductionTower_transition (i : ι) (n : ℕ) :
     (K.homologyReductionTower r i).transition n = (homologyMap (K.reductionSucc r n) i).hom := by
-  simp only [homologyReductionTower, ModuleTower.transition_def,
-    Functor.ofOpSequence_map_homOfLE_succ]
-  rfl
+  rw [ModuleTower.transition_def]
+  exact congrArg ModuleCat.Hom.hom (Functor.ofOpSequence_map_homOfLE_succ _ n)
 
 /-- The comparison from integral homology to the limit of the homology of reductions. -/
 def homologyToLimReduction (i : ι) : K.homology i →ₗ[R] (K.homologyReductionTower r i).lim :=
@@ -86,10 +88,17 @@ def homologyToLimReduction (i : ι) : K.homology i →ₗ[R] (K.homologyReductio
 @[simp]
 theorem coe_homologyToLimReduction_apply (i : ι) (x : K.homology i) (n : ℕ) :
     (K.homologyToLimReduction r i x).val n =
-      (homologyMap (cokernel.π (r ^ n • 𝟙 K)) i).hom x := by
-  rw [homologyToLimReduction]
-  erw [ModuleTower.coe_limLift_apply]
-  rfl
+      (homologyMap (cokernel.π (r ^ n • 𝟙 K)) i).hom x :=
+  (K.homologyReductionTower r i).coe_limLift_apply _ _ x n
+
+/-- Projecting the comparison to level `n` gives reduction modulo `r ^ n` on homology.
+For `simp`, this is already `ModuleTower.limπ_apply` followed by
+`coe_homologyToLimReduction_apply`. -/
+theorem limπ_homologyToLimReduction (i : ι) (n : ℕ) (x : K.homology i) :
+    (K.homologyReductionTower r i).limπ n (K.homologyToLimReduction r i x) =
+      (homologyMap (cokernel.π (r ^ n • 𝟙 K)) i).hom x :=
+  ((K.homologyReductionTower r i).limπ_apply n _).trans
+    (K.coe_homologyToLimReduction_apply r i x n)
 
 variable {r} (h : ∀ i, IsSMulRegular (K.X i) r)
 
@@ -100,7 +109,7 @@ theorem shortExact_smul_id_cokernel :
   have : Mono (r • 𝟙 K) := mono_of_mono_f _ fun i ↦ by
     rw [smul_f_apply, id_f, ModuleCat.mono_iff_injective]
     exact h i
-  exact { exact := ShortComplex.exact_of_g_is_cokernel _ (cokernelIsCokernel _) }
+  exact TauCeti.cokernelSequence_shortExact (r • 𝟙 K)
 
 include h in
 /-- The kernel of reduction on homology is exactly the scalar multiples. -/
@@ -109,8 +118,9 @@ theorem ker_homologyMap_cokernel_π_smul_id (i : ι) :
   have he := ((K.shortExact_smul_id_cokernel h).homology_exact₂ i).moduleCat_range_eq_ker
   simp only [homologyMap_smul, homologyMap_id,
     ModuleCat.hom_smul, ModuleCat.hom_id] at he
-  rw [← he, Submodule.pointwise_smul_def, ← LinearMap.range_eq_map]
-  rfl
+  rw [← he]
+  ext x
+  simp [Submodule.mem_smul_pointwise_iff_exists]
 
 /-- The image of the Bockstein connecting map consists precisely of the `r`-torsion. -/
 theorem range_δ_smul_id_cokernel (i j : ι) (hij : c.Rel i j) :
@@ -122,6 +132,7 @@ theorem range_δ_smul_id_cokernel (i j : ι) (hij : c.Rel i j) :
 
 /-- The transition on the torsion terms of the Bockstein sequences is multiplication by
 `r`, not inclusion. -/
+@[reassoc]
 theorem homologyMap_reductionSucc_δ (i j : ι) (hij : c.Rel i j) (n : ℕ) :
     homologyMap (K.reductionSucc r n) i ≫
         (K.shortExact_smul_id_cokernel fun a ↦ (h a).pow n).δ i j hij =
@@ -143,9 +154,21 @@ include h in
 theorem ker_homologyToLimReduction (i : ι) :
     (K.homologyToLimReduction r i).ker =
       (AdicCompletion.of (Ideal.span {r}) (K.homology i)).ker := by
-  rw [AdicCompletion.ker_of_span_singleton, homologyToLimReduction]
-  erw [ModuleTower.ker_limLift]
+  rw [AdicCompletion.ker_of_span_singleton]
+  refine ((K.homologyReductionTower r i).ker_limLift _ _).trans ?_
   exact iInf_congr fun n ↦ K.ker_homologyMap_cokernel_π_smul_id (fun a ↦ (h a).pow n) i
+
+include h in
+/-- Two classes agree at level `n` of the comparison exactly when they are congruent
+modulo the `n`th power of the principal ideal `(r)`. -/
+theorem limπ_homologyToLimReduction_eq_iff_smodEq (i : ι) (n : ℕ) (u v : K.homology i) :
+    (K.homologyReductionTower r i).limπ n (K.homologyToLimReduction r i u) =
+      (K.homologyReductionTower r i).limπ n (K.homologyToLimReduction r i v) ↔
+    u ≡ v [SMOD (Ideal.span {r} ^ n • ⊤ : Submodule R (K.homology i))] := by
+  rw [limπ_homologyToLimReduction, limπ_homologyToLimReduction, SModEq.sub_mem,
+    Ideal.span_singleton_pow, Submodule.ideal_span_singleton_smul,
+    ← K.ker_homologyMap_cokernel_π_smul_id (fun a ↦ (h a).pow n)]
+  exact LinearMap.sub_mem_ker_iff.symm
 
 variable {i j : ι} (hij : c.Rel i j)
 
@@ -182,23 +205,16 @@ theorem homologyToLimReduction_surjective
     have hx := K.δ_limπ_homologyReductionTower_eq_zero h hij hj x n
     have he := (K.shortExact_smul_id_cokernel fun a ↦ (h a).pow n).homology_exact₃ i j hij
     obtain ⟨z, hz⟩ := (ShortComplex.moduleCat_exact_iff _).mp he _ hx
-    exact ⟨z, (F.limπ_apply n _).trans ((K.coe_homologyToLimReduction_apply r i z n).trans hz)⟩
+    exact ⟨z, (K.limπ_homologyToLimReduction r i n z).trans hz⟩
   choose z hz using hlift
   -- The kernel calculation makes these lifts Cauchy, regardless of the choices.
-  have he (m : ℕ) (u v : K.homology i) :
-      u ≡ v [SMOD (Ideal.span {r} ^ m • ⊤ : Submodule R (K.homology i))] ↔
-        F.limπ m (K.homologyToLimReduction r i u) = F.limπ m (K.homologyToLimReduction r i v) := by
-    rw [SModEq.sub_mem, Ideal.span_singleton_pow, Submodule.ideal_span_singleton_smul,
-      ← K.ker_homologyMap_cokernel_π_smul_id (fun a ↦ (h a).pow m), LinearMap.mem_ker,
-      map_sub, sub_eq_zero]
-    simp only [F, ModuleTower.limπ_apply, coe_homologyToLimReduction_apply]
-    rfl
+  have he := K.limπ_homologyToLimReduction_eq_iff_smodEq h i
   have hz' : AdicCompletion.IsAdicCauchy (Ideal.span {r}) (K.homology i) z := by
     intro m n hmn
-    rw [he, hz]
+    rw [← he, hz]
     rw [← F.transitionOfLE_comp_limπ hmn, LinearMap.comp_apply, LinearMap.comp_apply, hz]
   obtain ⟨y, hy⟩ := hi.prec' z hz'
-  exact ⟨y, F.lim_ext fun n ↦ ((he n _ _).mp (hy n)).symm.trans (hz n)⟩
+  exact ⟨y, F.lim_ext fun n ↦ ((he n _ _).mpr (hy n)).symm.trans (hz n)⟩
 
 /-- The completion of integral homology is the inverse limit of the homology of the
 reductions. Both hypotheses follow from termwise derived completeness by
