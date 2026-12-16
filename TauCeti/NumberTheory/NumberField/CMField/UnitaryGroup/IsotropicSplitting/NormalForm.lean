@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.AdelicIwasawa
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Minkowski.Reduction
 import TauCeti.NumberTheory.NumberField.Global.Adeles.CompactQuotient
-import TauCeti.NumberTheory.NumberField.Global.Adeles.RationalMatrices
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 
 /-!
 # Parabolic normal form for a complete isotropic splitting
@@ -20,7 +20,7 @@ frame `k`). Let `n(ν)` be the adelic unipotent element `D.adelicUnipotent hj 0 
 adelic Levi element of the dyadic diagonal matrix `diag(2_∞ ^ x i)` for `x : p → ℤ`.
 
 There is a compact set `Ω ⊆ M_p(𝔸) × G(s)` such that for every adelic point `g ∈ G(s)` and every
-rational isometry `γ ∈ U(J)(E)` there exist `δ ∈ U(J)(E)`, `x : p → ℤ`, `y ∈ GL_p(E)` and
+rational isometry `γ ∈ U(J)(E⁺)` there exist `δ ∈ U(J)(E⁺)`, `x : p → ℤ`, `y ∈ GL_p(E)` and
 `ν ∈ M_p(𝔸)` such that:
 * `(ν, a_x · n(ν)⁻¹ · δ⁻¹ · g) ∈ Ω` (equivalently `δ⁻¹ g = n(ν) a_x⁻¹ κ` with `(ν, κ) ∈ Ω`);
 * `(δ⁻¹ γ) k = k y`, so `δ k` and `γ k` span the same rational Lagrangian.
@@ -67,8 +67,8 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
 
 /-! ### Parabolic normal form for a complete splitting -/
 
-/-- Algebraic reduction step: conjugating a core-trivial Iwasawa factor `n(0, z) m(a, 1) κ⁻¹` by
-the rational parabolic element `δ₀ = n(0, r) m(y⁻¹, 1)`. -/
+/-- Algebraic reduction step: left-multiplying a core-trivial Iwasawa factor `n(0, z) m(a, 1) κ⁻¹`
+by the rational parabolic element `δ₀ = n(0, r) m(y⁻¹, 1)`. -/
 private theorem rationalEmbedding_parabolic_mul_eq {j : Eˣ} (hj : star (j : E) = -j)
     {g κ : adelicUnitaryGroup E s} {γ : unitaryGroupOf V.gram}
     {a : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]}
@@ -133,18 +133,15 @@ private theorem continuous_adelicLevi_prodEquiv :
     Continuous fun m : GL p 𝔸[E] ↦
       D.adelicLevi (GeneralLinearGroup.prodEquiv p (InfiniteAdeleRing E) 𝔸ᶠ[E] m, 1) :=
   D.continuous_adelicLevi.comp <|
-    (((continuous_fst (X := InfiniteAdeleRing E) (Y := 𝔸ᶠ[E])
-        |>.generalLinearGroup_map (f := RingHom.fst _ _) (n := p)).prodMk
-      (continuous_snd (X := InfiniteAdeleRing E) (Y := 𝔸ᶠ[E])
-        |>.generalLinearGroup_map (f := RingHom.snd _ _) (n := p))).congr fun m ↦
-      (GeneralLinearGroup.prodEquiv_apply p (InfiniteAdeleRing E) 𝔸ᶠ[E] m).symm).prodMk
-      continuous_const
+    (TauCeti.continuous_prodEquivGL.congr fun m ↦
+      Prod.ext (Units.ext (Matrix.ext fun _ _ ↦ by simp))
+        (Units.ext (Matrix.ext fun _ _ ↦ by simp))).prodMk continuous_const
 
 /-- **Parabolic normal form for a complete isotropic splitting.** Let `E` contain a primitive fourth
 and a primitive seventh root of unity, let `D` be a complete rational isotropic splitting of `V`
 along `p` (empty core `n₀`), and let `j` be a unit of `E` with `star j = -j`. There is a compact
-set `Ω ⊆ M_p(𝔸) × G(s)` such that for every `g ∈ G(s)` and every rational isometry `γ ∈ U(J)(E)`
-there exist `δ ∈ U(J)(E)`, `x : p → ℤ`, `y ∈ GL_p(E)` and `ν ∈ M_p(𝔸)` with
+set `Ω ⊆ M_p(𝔸) × G(s)` such that for every `g ∈ G(s)` and every rational isometry `γ ∈ U(J)(E⁺)`
+there exist `δ ∈ U(J)(E⁺)`, `x : p → ℤ`, `y ∈ GL_p(E)` and `ν ∈ M_p(𝔸)` with
 `(ν, m(D(x), 1) · n(0, ν)⁻¹ · δ⁻¹ · g) ∈ Ω` and `(δ⁻¹ γ) k = k y`. -/
 theorem exists_isCompact_parabolic_normal_form [IsEmpty n₀] {ζ₄ ζ₇ : E}
     (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7) {j : Eˣ} (hj : star (j : E) = -j) :
@@ -177,11 +174,10 @@ theorem exists_isCompact_parabolic_normal_form [IsEmpty n₀] {ζ₄ ζ₇ : E}
   obtain ⟨x, y, hm, -⟩ := hM_red aA
   let yInf : GL p (InfiniteAdeleRing E) := GeneralLinearGroup.map (algebraMap E _) y⁻¹
   let yFin : GL p 𝔸ᶠ[E] := GeneralLinearGroup.map (algebraMap E _) y⁻¹
-  obtain ⟨r, hr⟩ := hN_cover ((yInf : Matrix p p _) * z.1 * (yInf : Matrix p p _)ᴴ,
+  let w := ((yInf : Matrix p p _) * z.1 * (yInf : Matrix p p _)ᴴ,
     (yFin : Matrix p p _) * z.2 * (yFin : Matrix p p _)ᴴ)
-  let ν : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E] :=
-    ((yInf : Matrix p p _) * z.1 * (yInf : Matrix p p _)ᴴ + r.map (algebraMap E _),
-      (yFin : Matrix p p _) * z.2 * (yFin : Matrix p p _)ᴴ + r.map (algebraMap E _))
+  obtain ⟨r, hr⟩ := hN_cover w
+  let ν := (w.1 + r.map (algebraMap E _), w.2 + r.map (algebraMap E _))
   let δ₀ : unitaryGroupOf V.gram := D.unipotent hj 0 r * D.levi (y⁻¹, 1)
   refine ⟨γ * δ₀⁻¹, x, y⁻¹, ν, ⟨hr, ?_⟩, ?_⟩
   -- Normal-form membership in `(K_max * leviM '' M)⁻¹`
@@ -191,16 +187,19 @@ theorem exists_isCompact_parabolic_normal_form [IsEmpty n₀] {ζ₄ ζ₇ : E}
       (GeneralLinearGroup.diagonal fun i ↦ GlobalNumberFields.twoInf E ^ x i)⁻¹
     have hprod : d * ((yInf, yFin) * a) =
         (GeneralLinearGroup.prodEquiv p (InfiniteAdeleRing E) 𝔸ᶠ[E] m)⁻¹ := by
-      simp only [d, m, aA, map_mul, map_inv, MulEquiv.apply_symm_apply,
-        GlobalNumberFields.prodEquiv_map_algebraMap_generalLinearGroup, _root_.mul_inv_rev,
+      have hy : GeneralLinearGroup.prodEquiv p (InfiniteAdeleRing E) 𝔸ᶠ[E]
+          (GeneralLinearGroup.map (algebraMap E 𝔸[E]) y) = _ :=
+        GeneralLinearGroup.prodEquiv_map_algebraMap (A := InfiniteAdeleRing E) (B := 𝔸ᶠ[E]) y
+      simp only [d, m, aA, map_mul, map_inv, MulEquiv.apply_symm_apply, hy, _root_.mul_inv_rev,
         inv_inv, Prod.inv_mk, yInf, yFin, mul_assoc]
+    have hlevi : D.adelicLevi (d, 1) * D.adelicLevi ((yInf, yFin) * a, 1) = (leviM m)⁻¹ := by
+      rw [← map_mul, Prod.mk_mul_mk, one_mul, hprod]
+      simp only [leviM, ← map_inv, Prod.inv_mk, inv_one]
     refine Set.mem_inv.mpr ⟨κ, hκ, leviM m, Set.mem_image_of_mem leviM hm, ?_⟩
-    dsimp only; rw [← inv_inv (κ * leviM m), _root_.mul_inv_rev]; congr 1
-    simp only [leviM, ← map_inv, Prod.inv_mk, inv_one, ← hprod]
-    rw [mul_assoc _ _ g, D.rationalEmbedding_parabolic_mul_eq hj h_iwa y r,
-      mul_assoc (D.adelicLevi (d, 1)), mul_assoc (D.adelicUnipotent hj 0 ν),
-      inv_mul_cancel_left, ← mul_assoc (D.adelicLevi (d, 1)), ← map_mul]
-    simp only [Prod.mul_def, one_mul, d, yInf, yFin]
+    dsimp only; refine (inv_eq_iff_eq_inv.mpr ?_).symm
+    rw [_root_.mul_inv_rev κ, ← hlevi, mul_assoc _ _ g,
+      D.rationalEmbedding_parabolic_mul_eq hj h_iwa y r]
+    dsimp only [ν, w, yInf, yFin]; group
   -- Lagrangian preservation: `(δ⁻¹ γ) k = δ₀ k = k y⁻¹`
   · rw [_root_.mul_inv_rev, inv_inv, inv_mul_cancel_right]
     simp only [δ₀, Subgroup.coe_mul, Units.val_mul, Matrix.mul_assoc, D.levi_mul_k]
