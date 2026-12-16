@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.TensorAlgebra.RelativeQuadratic.DoubleOrthogonal
 public import TauCeti.LinearAlgebra.TensorAlgebra.RelativeQuadratic.Grading
+public import TauCeti.LinearAlgebra.TensorAlgebra.RelativeQuadratic.Relations
 import Mathlib.LinearAlgebra.Isomorphisms
 
 /-!
@@ -42,15 +42,6 @@ local notation "Q" => RelativeQuadraticAlgebra R
 local notation "μ" => eval₂ (base R) (ι R) (ι_smul R) (ι_op_smul R)
 
 section Truncation
-
-private def leftRelations : Submodule S T where
-  carrier := R
-  zero_mem' := R.zero_mem
-  add_mem' := R.add_mem
-  smul_mem' s x hx := by
-    rw [SetLike.mem_coe]
-    simpa only [TensorProduct.Algebra.smul_def, one_smul] using
-      R.smul_mem (s ⊗ₜ[k] (1 : Sᵐᵒᵖ)) hx
 
 local notation "M" => S × V × (T ⧸ leftRelations R)
 local notation "j" => (Algebra.lsmul k k M : S →ₐ[k] Module.End k M)
@@ -89,10 +80,10 @@ private def truncatedAction : Q →ₐ[k] Module.End k M := by
   apply LinearMap.ext
   intro p
   rw [eval₂_prepend_apply]
-  have h : (Submodule.Quotient.mk (op p.1 • z) : T ⧸ leftRelations R) = 0 :=
-    (Submodule.Quotient.mk_eq_zero (leftRelations R)).mpr <|
-      (mem_rightRelations_iff R _).mp <| (rightRelations R).smul_mem (op p.1)
-        ((mem_rightRelations_iff R z).mpr hz)
+  have h : (Submodule.Quotient.mk (op p.1 • z) : T ⧸ leftRelations R) = 0 := by
+    rw [Submodule.Quotient.mk_eq_zero, mem_leftRelations_iff]
+    simpa only [mem_rightRelations_iff] using
+      (rightRelations R).smul_mem (op p.1) ((mem_rightRelations_iff R z).mpr hz)
   rw [h]
   rfl
 
@@ -111,6 +102,7 @@ theorem ker_eval₂_base_ι :
   refine ⟨fun hz ↦ ?_, eval₂_base_ι_eq_zero R⟩
   have h := truncatedAction_eval₂ R z
   rw [hz, map_zero, LinearMap.zero_apply] at h
+  apply (mem_leftRelations_iff R z).mp
   exact (Submodule.Quotient.mk_eq_zero (leftRelations R)).mp
     (congrArg (fun p : M ↦ p.2.2) h.symm)
 
@@ -155,13 +147,7 @@ private theorem mem_lowDegreeRange {n : ℕ} {a : Q} (ha : HasLength R n a) :
 theorem range_eval₂_base_ι : LinearMap.range μ = lengthPiece R 2 := by
   apply le_antisymm
   · rintro _ ⟨z, rfl⟩
-    induction z using BalancedTensorProduct.induction_on with
-    | ht x y =>
-      rw [eval₂_tmul, mem_lengthPiece]
-      exact HasLength.mul (HasLength.gen (R := R) x) (HasLength.gen (R := R) y)
-    | ha x y hx hy =>
-      rw [map_add]
-      exact (lengthPiece R 2).add_mem hx hy
+    exact eval₂_base_ι_mem_lengthPiece_two R z
   · exact fun _ h ↦ mem_lowDegreeRange R ((mem_lengthPiece R 2 _).mp h)
 
 /-- Ordered multiplication identifies the balanced square modulo the relation bimodule

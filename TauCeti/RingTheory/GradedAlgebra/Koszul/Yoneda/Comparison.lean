@@ -13,11 +13,12 @@ import Mathlib.LinearAlgebra.Isomorphisms
 # The degree-two component of the right quadratic dual
 
 Suppose the grading is nonnegative and the letters generate the positive right ideal.
-If the letters are finite projective on the right over a right self-injective degree-zero
-algebra, every diagonal two-extension is a sum of Yoneda products. The balanced square modulo the
-quadratic orthogonal therefore identifies the second length component of the right
-quadratic dual with the second diagonal graded Ext group. We transport the target by
-the canonical isomorphism from two successive internal shifts to a single shift by two.
+Whenever Yoneda multiplication is surjective, the balanced square modulo the quadratic
+orthogonal identifies the second length component of the right quadratic dual with the
+second diagonal graded Ext group. The theorem `rightYonedaSquare_surjective` supplies
+this hypothesis for finite projective right modules of letters over a right self-injective
+degree-zero algebra. We transport the target by the canonical isomorphism from two
+successive internal shifts to a single shift by two.
 
 Adapted from an unpublished formalization by The Tau Ceti contributors, following the
 degree-two part of Beilinson, Ginzburg and Soergel, *Koszul duality patterns in
@@ -53,33 +54,25 @@ local notation "σ" => Iso.app (shiftFunctorAddIso G.opposite.piece 1 1) H
 
 variable (hn : ∀ p < 0, G.piece p = ⊥)
     [HasExt.{w} (GradedModuleCat.{u} G.opposite.piece)] [Epi G.firstPresentationMap]
-    [Module.Finite (G.piece 0)ᵐᵒᵖ (G.piece 1)] [Module.Projective (G.piece 0)ᵐᵒᵖ (G.piece 1)]
-    [Module.Injective (G.piece 0)ᵐᵒᵖ (G.piece 0)]
-
-/-- Every second diagonal class is a sum of ordered products of first extensions. -/
-theorem rightYonedaSquare_surjective : Function.Surjective (G.rightYonedaSquare hn) := by
-  intro x
-  obtain ⟨z, hz⟩ := dualTensorRestriction_surjective G.degreeTwoRelations
-    ((G.relationDualEquivExt hn).symm x)
-  exact ⟨z, (G.relationDualEquivExt hn).symm.injective
-    ((G.relationDualEquivExt_symm_rightYonedaSquare hn z).trans hz)⟩
+    (hs : Function.Surjective (G.rightYonedaSquare hn))
 
 /-- Presentation of the second diagonal Ext group by the orthogonal relations, keeping
 the two successive shifts so that the image of a tensor is a composition. -/
 def rightYonedaSquareQuotientEquiv :
     (U ⧸ (rightRelations P).restrictScalars k) ≃ₗ[k] Ext.{w} H Y 2 :=
   (Submodule.quotEquivOfEq _ _ (G.ker_rightYonedaSquare hn).symm).trans
-    ((G.rightYonedaSquare hn).quotKerEquivOfSurjective (G.rightYonedaSquare_surjective hn))
+    ((G.rightYonedaSquare hn).quotKerEquivOfSurjective hs)
 
 /-- Passing to the quotient preserves the class of every tensor. -/
 @[simp↓] theorem rightYonedaSquareQuotientEquiv_mk (z : U) :
-    G.rightYonedaSquareQuotientEquiv hn (Submodule.Quotient.mk z) = G.rightYonedaSquare hn z := by
+    G.rightYonedaSquareQuotientEquiv hn hs (Submodule.Quotient.mk z) =
+      G.rightYonedaSquare hn z := by
   rw [rightYonedaSquareQuotientEquiv, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
     LinearMap.quotKerEquivOfSurjective_apply_mk]
 
 /-- The inverse comparison takes the class of a sum of products to the class of the tensor. -/
 @[simp↓] theorem rightYonedaSquareQuotientEquiv_symm_rightYonedaSquare (z : U) :
-    (G.rightYonedaSquareQuotientEquiv hn).symm (G.rightYonedaSquare hn z) =
+    (G.rightYonedaSquareQuotientEquiv hn hs).symm (G.rightYonedaSquare hn z) =
       Submodule.Quotient.mk z := by
   rw [LinearEquiv.symm_apply_eq, G.rightYonedaSquareQuotientEquiv_mk]
 
@@ -87,13 +80,13 @@ def rightYonedaSquareQuotientEquiv :
 graded two-extensions of the right augmentation module. -/
 def rightQuadraticDualTwoEquivExt :
     lengthPiece P 2 ≃ₗ[k] Ext.{w} H (G.rightAugmentationModule.shiftObj 2) 2 :=
-  (squareQuotientEquiv P).symm.trans <| (G.rightYonedaSquareQuotientEquiv hn).trans
+  (squareQuotientEquiv P).symm.trans <| (G.rightYonedaSquareQuotientEquiv hn hs).trans
     (extLinearEquivOfIso k (Iso.refl _) σ 2)
 
 /-- On the class of any tensor, the comparison transports the entire sum of products
 along the canonical isomorphism of shifts. -/
 @[simp] theorem rightQuadraticDualTwoEquivExt_squareQuotientEquiv_mk (z : U) :
-    G.rightQuadraticDualTwoEquivExt hn (squareQuotientEquiv P (Submodule.Quotient.mk z)) =
+    G.rightQuadraticDualTwoEquivExt hn hs (squareQuotientEquiv P (Submodule.Quotient.mk z)) =
       (G.rightYonedaSquare hn z).comp (Ext.mk₀ (σ).hom) (add_zero 2) := by
   rw [rightQuadraticDualTwoEquivExt, LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply]
   -- The shift isomorphism uses the composite shift functor on the source and shift by 1 + 1
@@ -106,7 +99,7 @@ along the canonical isomorphism of shifts. -/
 multiplication order, followed by the canonical identification of the target shifts. -/
 @[simp] theorem rightQuadraticDualTwoEquivExt_mul (ψ φ : D₁)
     (h : ι P ψ * ι P φ ∈ lengthPiece P 2) :
-    G.rightQuadraticDualTwoEquivExt hn ⟨ι P ψ * ι P φ, h⟩ =
+    G.rightQuadraticDualTwoEquivExt hn hs ⟨ι P ψ * ι P φ, h⟩ =
       ((G.degreeOneRightDualEquivExt hn φ).comp
         ((G.degreeOneRightDualEquivExt hn ψ).mapExactFunctor F) rfl).comp
           (Ext.mk₀ (σ).hom) (add_zero 2) := by

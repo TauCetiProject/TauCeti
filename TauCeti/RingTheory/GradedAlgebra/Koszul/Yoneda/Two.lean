@@ -116,6 +116,19 @@ theorem rightYonedaSquare_eq_zero_iff (z : U) :
   rw [← LinearMap.mem_ker, G.ker_rightYonedaSquare hn, Submodule.restrictScalars_mem,
     mem_rightRelations_iff]
 
+/-- The actual Yoneda product vanishes exactly when the ordered pair annihilates every
+balanced quadratic relation. The letters must generate the positive ideal; no finite
+generation or semisimplicity is required. -/
+theorem degreeOne_comp_shift_eq_zero_iff (φ ψ : D₁) :
+    (G.degreeOneRightDualEquivExt hn φ).comp
+      ((G.degreeOneRightDualEquivExt hn ψ).mapExactFunctor F) rfl = 0 ↔
+      ∀ r : LinearMap.ker (G.firstLetterMul 1),
+        BimoduleRightDual.tensorMap k S₀ V₁ V₁
+          (BalancedTensorProduct.tmul k S₀ ψ φ) r.val = 0 := by
+  rw [← G.rightYonedaSquare_tmul hn, G.rightYonedaSquare_eq_zero_iff hn,
+    mem_orthogonal_iff, BimoduleRightDual.tensorBimoduleMap_apply]
+  simp only [G.mem_degreeTwoRelations_iff, Subtype.forall, LinearMap.mem_ker]
+
 /-- For finite projective letters the decomposable classes are exactly those whose relation
 functional extends to the whole balanced square. -/
 theorem mem_range_rightYonedaSquare_iff [Module.Finite S₀ᵐᵒᵖ V₁] [Module.Projective S₀ᵐᵒᵖ V₁]
@@ -123,12 +136,14 @@ theorem mem_range_rightYonedaSquare_iff [Module.Finite S₀ᵐᵒᵖ V₁] [Modu
     x ∈ LinearMap.range (G.rightYonedaSquare hn) ↔
       ∃ g : BimoduleRightDual S₀ (G.firstLetterStrand 1),
         g.comp (R).subtype = (G.relationDualEquivExt hn).symm x := by
-  rw [← mem_range_dualTensorRestriction_iff]
-  constructor
-  · rintro ⟨z, rfl⟩
-    exact ⟨z, (G.relationDualEquivExt_symm_rightYonedaSquare hn z).symm⟩
-  · rintro ⟨z, hz⟩
-    exact ⟨z, (G.relationDualEquivExt hn).symm.injective
-      ((G.relationDualEquivExt_symm_rightYonedaSquare hn z).trans hz)⟩
+  rw [rightYonedaSquare, LinearMap.range_comp, Submodule.mem_map_equiv,
+    mem_range_dualTensorRestriction_iff]
+
+/-- Over a right self-injective base, every second diagonal class is a sum of ordered
+products when the letters are finite projective on the right. -/
+theorem rightYonedaSquare_surjective [Module.Finite S₀ᵐᵒᵖ V₁] [Module.Projective S₀ᵐᵒᵖ V₁]
+    [Module.Injective S₀ᵐᵒᵖ S₀] : Function.Surjective (G.rightYonedaSquare hn) :=
+  (G.relationDualEquivExt hn).surjective.comp
+    (dualTensorRestriction_surjective G.degreeTwoRelations)
 
 end TauCeti.InternalGrading

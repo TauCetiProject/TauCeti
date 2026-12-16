@@ -115,6 +115,12 @@ private theorem eval₂_tag (z : BalancedTensorProduct k S V V) :
     rw [map_add, ex, ey, ← map_add]
     exact congrArg (DirectSum.of L 2) (Subtype.ext (map_add _ _ _).symm)
 
+/-- Evaluation of the balanced tensor square lies in length two. -/
+theorem eval₂_base_ι_mem_lengthPiece_two (z : BalancedTensorProduct k S V V) :
+    eval₂ (base R) (ι R) (ι_smul R) (ι_op_smul R) z ∈ lengthPiece R 2 := by
+  obtain ⟨h, _⟩ := eval₂_tag R z
+  exact h
+
 /-- Decompose an element of the relative quadratic quotient into its tensor-length components. -/
 private def decomposeLength : Q →ₐ[k] G := by
   refine lift (A := G) R (baseTag R) (genTag R) (tagLeft R) (tagRight R) fun z hz ↦ ?_

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.TensorAlgebra.RelativeQuadratic.DoubleOrthogonal
+public import TauCeti.LinearAlgebra.TensorAlgebra.RelativeQuadratic.Relations
 public import TauCeti.RingTheory.GradedAlgebra.Koszul.HomogeneousRelations
 public import TauCeti.RingTheory.GradedAlgebra.Koszul.Yoneda.Quadratic
 public import TauCeti.RingTheory.GradedAlgebra.Koszul.Yoneda.RightDual
@@ -95,26 +95,12 @@ private theorem relationInclusion_relationPart (x : L) :
 variable (hn : ∀ p < 0, G.piece p = ⊥)
 
 include hn in
-/-- Over a nonnegatively graded algebra, the presentation kernel vanishes below degree two. -/
-theorem firstSyzygySequence_X₁_piece_eq_bot_of_lt {p : ℤ} (hp : p < 2) :
-    (L).grading.piece p = ⊥ := by
-  by_cases h : p = 1
-  · subst p
-    refine (Submodule.eq_bot_iff _).2 fun x hx => Subtype.ext ?_
-    exact G.firstPresentationMap_injOn
-      ((mem_ker_piece G.firstLetterModule.grading G.firstPresentationMap.isHomogeneous).1 hx)
-      (Submodule.zero_mem _) (x.prop.trans (map_zero _).symm)
-  · let _ := G.firstLetterModule.gradedSMul
-    exact G.firstLetterModule.grading.ker_piece_eq_bot G.firstPresentationMap.isHomogeneous
-      (G.isGeneratedInDegree_one_firstLetterModule.piece_eq_bot_of_lt G.opposite.piece
-        (G.opposite_piece_eq_bot_of_neg hn) (by omega : p < 1))
-
-include hn in
 private theorem relationPart_smul (a : Aᵐᵒᵖ) (x : L) :
     relationPart G (a • x) = op (decompose G.piece a.unop 0) • relationPart G x := by
   let _ := (L).gradedSMul
   have h := homogeneousComponent_smul_of_bottom G.opposite.piece (L).grading
-    (G.opposite_piece_eq_bot_of_neg hn) (fun _ => G.firstSyzygySequence_X₁_piece_eq_bot_of_lt hn)
+    (G.opposite_piece_eq_bot_of_neg hn)
+    (fun _ => G.kernelObj_firstPresentationMap_piece_eq_bot_of_lt hn)
   apply relationInclusion_injective G
   rw [map_smul, relationInclusion_relationPart, relationInclusion_relationPart,
     h, FirstLetter.rightBaseModule_smul, unop_op]

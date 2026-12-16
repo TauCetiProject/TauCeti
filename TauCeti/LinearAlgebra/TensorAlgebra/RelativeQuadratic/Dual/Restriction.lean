@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.TensorAlgebra.RelativeQuadratic.DoubleOrthogonal
+public import Mathlib.Algebra.Module.Injective
+public import TauCeti.LinearAlgebra.TensorAlgebra.RelativeQuadratic.Dual.Basic
+public import TauCeti.LinearAlgebra.TensorAlgebra.RelativeQuadratic.Relations
 
 /-!
 # Restricting ordered tensors of right duals to quadratic relations
@@ -56,15 +58,10 @@ theorem ker_dualTensorRestriction :
     LinearMap.ker (dualTensorRestriction R) =
       (rightRelations (orthogonal R)).restrictScalars k := by
   ext z
-  rw [LinearMap.mem_ker, Submodule.restrictScalars_mem, mem_rightRelations_iff,
-    mem_orthogonal_iff, BimoduleRightDual.tensorBimoduleMap_apply]
-  constructor
-  · intro h r hr
-    simpa only [dualTensorRestriction_apply, LinearMap.zero_apply] using
-      LinearMap.congr_fun h (⟨r, (mem_rightRelations_iff R r).2 hr⟩ : rightRelations R)
-  · intro h
-    exact LinearMap.ext fun r ↦ (dualTensorRestriction_apply R z r).trans
-      (h r.val ((mem_rightRelations_iff R r.val).1 r.prop))
+  rw [LinearMap.mem_ker, dualTensorRestriction, LinearMap.comp_apply, LinearMap.lcomp_apply',
+    ← LinearMap.le_ker_iff_comp_subtype_eq_zero, Submodule.restrictScalars_mem,
+    mem_rightRelations_iff, mem_orthogonal_iff, BimoduleRightDual.tensorBimoduleMap_apply]
+  simp only [le_iff_mem_imp_mem, mem_rightRelations_iff, LinearMap.mem_ker]
 
 /-- For finite projective letters, a functional on the relations is represented by a dual
 tensor precisely when it extends to the balanced square. -/
@@ -72,15 +69,12 @@ theorem mem_range_dualTensorRestriction_iff [Module.Finite Sᵐᵒᵖ V] [Module
     (f : D (rightRelations R)) :
     f ∈ LinearMap.range (dualTensorRestriction R) ↔
       ∃ g : D (BalancedTensorProduct k S V V), g.comp (rightRelations R).subtype = f := by
-  constructor
-  · rintro ⟨z, rfl⟩
-    exact ⟨BimoduleRightDual.tensorMap k S V V z,
-      LinearMap.ext fun r ↦ (dualTensorRestriction_apply R z r).symm⟩
-  · rintro ⟨g, rfl⟩
-    obtain ⟨z, rfl⟩ := (BimoduleRightDual.tensorEquiv k S V V).surjective g
-    refine ⟨z, LinearMap.ext fun r ↦ ?_⟩
-    rw [dualTensorRestriction_apply, BimoduleRightDual.tensorEquiv_apply,
-      LinearMap.comp_apply, Submodule.subtype_apply]
+  have hr : LinearMap.range (BimoduleRightDual.tensorMap k S V V) = ⊤ := by
+    apply LinearMap.range_eq_top.mpr
+    simpa only [Function.Surjective, BimoduleRightDual.tensorEquiv_apply] using
+      (BimoduleRightDual.tensorEquiv k S V V).surjective
+  rw [dualTensorRestriction, LinearMap.range_comp_of_range_eq_top _ hr]
+  simp only [LinearMap.mem_range, LinearMap.lcomp_apply']
 
 /-- Right self-injectivity suffices to represent every functional on the relations by an
 ordered tensor of duals of finite projective letters. -/
