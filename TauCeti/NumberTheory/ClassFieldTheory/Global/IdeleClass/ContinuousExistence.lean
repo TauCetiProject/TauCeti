@@ -98,7 +98,7 @@ theorem ker_finiteIdeleArtinMap_le_closure_range_unitEmbedding :
   obtain ⟨μ, -, hμ⟩ := exists_comp_finiteIdeleArtinMap_eq_of_isOpen_ker q hq_triv hq_ker
   have haH : a ∈ H := by
     rw [← QuotientGroup.ker_mk' H, ← hq_def, MonoidHom.mem_ker, ← hμ, MonoidHom.comp_apply,
-      SetLike.mem_coe.mp ha, map_one]
+      MonoidHom.mem_ker.mp (SetLike.mem_coe.mp ha), map_one]
   obtain ⟨p, hp, u, hu, hpu⟩ := Subgroup.mem_sup.mp haH
   refine ⟨p, ?_, hp⟩
   have hpu_inv : p = a * u⁻¹ := eq_mul_inv_of_mul_eq hpu
@@ -125,7 +125,7 @@ theorem existsUnique_continuous_comp_finiteIdeleArtinMap_eq
     have hP : ((FiniteAdeleRing.unitEmbedding (𝓞 K) K).range :
         Set (FiniteAdeleRing (𝓞 K) K)ˣ) ⊆ (θ.ker : Set (FiniteAdeleRing (𝓞 K) K)ˣ) := by
       rintro _ ⟨x, rfl⟩
-      exact hθ x
+      exact SetLike.mem_coe.mpr (MonoidHom.mem_ker.mpr (hθ x))
     exact closure_minimal hP hker_closed (ker_finiteIdeleArtinMap_le_closure_range_unitEmbedding ha)
   let μ : Field.absoluteGaloisGroupAbelianization K →* C :=
     (finiteIdeleArtinMap K).liftOfSurjective hsurj ⟨θ, hker⟩
