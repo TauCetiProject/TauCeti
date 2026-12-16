@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.TypeAHeckeAlgebra.GroupAlgebra
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Young.Seminormal
+public import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal.Split
+public import TauCeti.RepresentationTheory.Symmetric.Specht.Module
 import TauCeti.Algebra.TypeAHeckeAlgebra.ReducedWord
 import TauCeti.RepresentationTheory.Irreducible
 
@@ -33,6 +35,8 @@ uses the existing Hecke-module construction over every field of characteristic z
 * `TauCeti.TypeAHeckeAlgebra.youngSeminormalRep`: Young's seminormal form of `Sₙ`.
 * `TauCeti.TypeAHeckeAlgebra.isIrreducible_youngSeminormalRep`: irreducibility.
 * `TauCeti.TypeAHeckeAlgebra.spechtEquivYoungSeminormal`: the equivalence with the Specht module.
+* `TauCeti.TypeAHeckeAlgebra.spechtEquivSeminormalBlock`: the partition-labelled comparison
+  with the blocks of the split Hecke algebra at parameter one.
 
 ## References
 
@@ -166,5 +170,38 @@ theorem spechtEquivYoungSeminormal_apply
       youngPolytabloidSeminormalEquiv (q := (1 : Kˣ))
         (by exact fun _ hd _ => additiveContent_one_sq_ne_zero K hd)
         ((youngPolytabloidSubmoduleEquiv μ).symm v) := (rfl)
+
+/-- At parameter one the partition-labelled seminormal block is the Specht module of the
+same partition. The equivalence uses Young's polytabloid comparison, with the cardinality
+transport matching the partition-labelled Specht representation. -/
+noncomputable def spechtEquivSeminormalBlock {n : ℕ} (ν : n.Partition)
+    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent (((1 : Kˣ) : K) ^ 2) d ≠ 0) :
+    _root_.Representation.Equiv (spechtModule (R := K) ν).ρ
+      (groupRepresentationEquiv (permCoxeterSystem n) inv_one.symm (seminormalBlockRep hn ν)) where
+  toLinearEquiv := (spechtEquivYoungSeminormal K (YoungDiagram.ofPartition ν)).toLinearEquiv
+  isIntertwining' σ := by
+    -- The two actions use the same permutation after transporting the strand count.
+    have hcast : ∀ {a b : ℕ} (h : a = b) (g : Equiv.Perm (Fin a)),
+        (AlgEquiv.cast h : TypeAHeckeAlgebra K 1 a ≃ₐ[K] TypeAHeckeAlgebra K 1 b)
+          (Tw 1 (permCoxeterSystem a) g) =
+            Tw 1 (permCoxeterSystem b) ((finCongr h).permCongr g) := by
+      rintro a b rfl g
+      rfl
+    apply LinearMap.ext
+    intro v
+    have h := (spechtEquivYoungSeminormal K (YoungDiagram.ofPartition ν)).toIntertwiningMap
+      |>.isIntertwining _ _ ((finCongr (YoungDiagram.card_ofPartition ν).symm).permCongr σ) v
+    rw [youngSeminormalRep_apply] at h
+    simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, FDRep.of_ρ',
+      MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, groupRepresentationEquiv_apply,
+      seminormalBlockRep_apply_eq_seminormalRep, hcast] using! h
+
+/-- The partition-labelled comparison has the same tableau coordinates as Young's comparison. -/
+@[simp]
+theorem spechtEquivSeminormalBlock_apply {n : ℕ} (ν : n.Partition)
+    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent (((1 : Kˣ) : K) ^ 2) d ≠ 0)
+    (v : spechtModule (R := K) ν) :
+    spechtEquivSeminormalBlock K ν hn v =
+      spechtEquivYoungSeminormal K (YoungDiagram.ofPartition ν) v := (rfl)
 
 end TauCeti.TypeAHeckeAlgebra
