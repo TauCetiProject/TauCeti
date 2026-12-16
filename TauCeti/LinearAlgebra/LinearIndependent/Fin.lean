@@ -9,7 +9,6 @@ public import Mathlib.LinearAlgebra.LinearIndependent.Basic
 public import Mathlib.Data.Fin.Tuple.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.LinearAlgebra.Pi
-import TauCeti.LinearAlgebra.Dual.Lemmas
 
 /-!
 # Concatenating independent finite families
@@ -83,20 +82,23 @@ end TauCeti
 
 namespace LinearIndependent
 
-/-- Eliminate the first vector using a linear form that is nonzero on it. -/
-theorem fin_succ_smul_sub_smul {K E : Type*} [Field K] [AddCommGroup E]
+/-- Eliminate the first vector when right multiplication by its pivot is injective. -/
+theorem fin_succ_smul_sub_smul {K E : Type*} [Ring K] [AddCommGroup E]
     [Module K E] {d : ℕ} {f : Fin (d + 1) → E} (hf : LinearIndependent K f)
-    (l : E →ₗ[K] K) (h : l (f 0) ≠ 0) :
+    (l : E →ₗ[K] K) (h : IsRightRegular (l (f 0))) :
     LinearIndependent K (fun i : Fin d ↦ l (f 0) • f i.succ - l (f i.succ) • f 0) := by
-  let e : Fin d → {i : Fin (d + 1) // i ≠ 0} := fun i ↦ ⟨i.succ, i.succ_ne_zero⟩
-  have he : Function.Injective e := fun _ _ h ↦ Fin.succ_injective _ (congrArg Subtype.val h)
-  have hi := (Module.Dual.linearIndependent_sub_div_smul l hf 0).comp e he
-  have hs := hi.units_smul (fun _ ↦ Units.mk0 (l (f 0)) h)
-  convert hs using 1
+  let w : Fin (d + 1) → K := Fin.cons 1 fun _ ↦ l (f 0)
+  have hw : ∀ i, IsRightRegular (w i) := by
+    intro i
+    cases i using Fin.cases with
+    | zero => exact isRegular_one.right
+    | succ i => exact h
+  let c : Fin (d + 1) → K := Fin.cons 0 fun i ↦ -l (f i.succ)
+  have hi := (linearIndependent_add_smul_iff (c := c) (i := 0) (by simp [c])).2
+    (hf.smul_of_isRightRegular hw)
+  convert hi.comp Fin.succ (Fin.succ_injective d) using 1
   funext i
-  -- Pointwise multiplication by the constant unit acts by its value at each successor.
-  change _ = l (f 0) • (f i.succ - (l (f i.succ) / l (f 0)) • f 0)
-  rw [smul_sub, smul_smul, mul_div_cancel₀ _ h]
+  simp [w, c, sub_eq_add_neg]
 
 open TauCeti
 
