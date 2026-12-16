@@ -257,12 +257,7 @@ private theorem nonneg_and_ker_eq_bot_of_forall_toL2_mem_domain_posPow {σ : ℝ
       refine hσd.induction_on f (isClosed_eq continuous_id continuous_const) fun g ↦ ?_
       rw [hz, zero_apply]
     exact hG (le_of_eq (ContinuousLinearMap.ext fun f ↦ (hall _).symm))
-  have hpos (u : (𝒜).domain) : 0 ≤ RCLike.re ⟪(𝒜) u, (u : Lp ℂ 2 μ)⟫_ℂ := by
-    have := h.hasOrthogonalProjection_ker
-    have hu := (ContinuousLinearMap.nonneg_iff_isPositive.mp hG).re_inner_nonneg_right ((𝒜) u)
-    rwa [LinearPMap.greenOperator_apply_apply, inner_sub_right,
-      Submodule.inner_left_of_mem_orthogonal ((𝒜).ker.starProjection_apply_mem _)
-        (hA.isFormalAdjoint.apply_mem_orthogonal_ker u), sub_zero] at hu
+  have hpos := (LinearPMap.greenOperator_nonneg_iff hA h).mp hG
   refine ⟨hpos, fun hσ ↦ ?_⟩
   have hnd (n : ℕ) : DenseRange ((𝒜).negPow hA h (n * σ)) := by
     induction n with
