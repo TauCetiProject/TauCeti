@@ -8,9 +8,8 @@ module
 public import Mathlib.Algebra.Order.Group.Int
 public import Mathlib.Data.Fin.VecNotation
 public import Mathlib.Tactic.Linarith
+public import TauCeti.Combinatorics.Network.Potential
 public import TauCeti.Combinatorics.Network.WeightedDistance.Dijkstra
-
-import TauCeti.Combinatorics.Quiver.Path.Weight
 
 /-!
 # The invariant behind Dijkstra's method on small arrow families
@@ -51,16 +50,12 @@ def dist : Fin 3 → WithTop ℤ :=
 /-- Every walk from `0` to `v` weighs at least `0`, `1` or `3`, for `v = 0`, `1` or `2`. -/
 private theorem le_walkWeight {v : Fin 3} (p : ArrowWalk Hom 0 v) :
     ![0, 1, 3] v ≤ walkWeight weight p := by
-  induction p with
-  | nil => simp
-  | @cons x y p e ih =>
-    have key : ∀ x y : Fin 3, (x = 0 ∧ y ≠ 0 ∨ x = 2 ∧ y = 1) →
-        ![(0 : ℤ), 1, 3] y ≤ ![0, 1, 3] x + if x = 2 then -2 else if y = 1 then 2 else 3 := by
-      decide
-    rw [walkWeight_cons]
-    have := key x y e.down
-    simp only [weight] at *
-    linarith
+  have key : ∀ x y : Fin 3, (x = 0 ∧ y ≠ 0 ∨ x = 2 ∧ y = 1) →
+      ![(0 : ℤ), 1, 3] y ≤ ![0, 1, 3] x + if x = 2 then -2 else if y = 1 then 2 else 3 := by
+    decide
+  have hy : IsPotential weight ![0, 1, 3] :=
+    isPotential_def.2 fun x y e ↦ by simpa [weight] using key x y e.down
+  simpa using hy.le_add_walkWeight p
 
 /-- The walk `0 → 2 → 1` of weight `1`. -/
 private def viaTwo : ArrowWalk Hom 0 1 :=
@@ -129,8 +124,7 @@ example : IsDist weight 0 2 ⊤ := by
   · simpa using h
   · rintro x (rfl | rfl)
     · refine isDist_self_iff.2 ⟨rfl, fun c ↦ ?_⟩
-      exact @Quiver.Path.addWeight_nonneg _ ⟨Hom⟩ ℤ _ _ _ (fun {_ _} e ↦ weight e)
-        (fun _ ↦ zero_le_one) _ _ c
+      exact walkWeight_nonneg (fun _ _ _ ↦ zero_le_one) c
     · exact isDist_top_iff.2 ⟨fun p ↦ absurd (eq_zero_of_arrowWalk p) (by decide)⟩
   · simp
 
@@ -151,16 +145,12 @@ def weight : Assignment Hom ℤ :=
 /-- Every walk from `0` to `v` weighs at least `0`, `1` or `5`, for `v = 0`, `1` or `2`. -/
 private theorem le_walkWeight {v : Fin 3} (p : ArrowWalk Hom 0 v) :
     ![0, 1, 5] v ≤ walkWeight weight p := by
-  induction p with
-  | nil => simp
-  | @cons x y p e ih =>
-    have key : ∀ x y : Fin 3, (x = 0 ∧ y ≠ 0 ∨ x = 2 ∧ y = 1) →
-        ![(0 : ℤ), 1, 5] y ≤ ![0, 1, 5] x + if x = 0 ∧ y = 1 then 1 else 5 := by
-      decide
-    rw [walkWeight_cons]
-    have := key x y e.down
-    simp only [weight] at *
-    linarith
+  have key : ∀ x y : Fin 3, (x = 0 ∧ y ≠ 0 ∨ x = 2 ∧ y = 1) →
+      ![(0 : ℤ), 1, 5] y ≤ ![0, 1, 5] x + if x = 0 ∧ y = 1 then 1 else 5 := by
+    decide
+  have hy : IsPotential weight ![0, 1, 5] :=
+    isPotential_def.2 fun x y e ↦ by simpa [weight] using key x y e.down
+  simpa using hy.le_add_walkWeight p
 
 /-- The arrow `0 → 2`, a shortest walk of weight `5`. -/
 private def toTwo : ArrowWalk Hom 0 2 :=

@@ -109,8 +109,13 @@ variable [AddMonoid R] {w : Assignment Q R} {s : V}
 No finiteness is assumed. -/
 theorem isBellman_of_isDist [PartialOrder R] [AddLeftReflectLE R] [AddRightMono R]
     {d : V → WithTop R} (hd : ∀ v, IsDist w s v (d v)) : IsBellman w s d := by
-  have hle ⦃u v : V⦄ (e : Q u v) : d v ≤ d u + (w e : WithTop R) :=
-    (hd v).le_add_arrow (hd u) e
+  have hle ⦃u v : V⦄ (e : Q u v) : d v ≤ d u + (w e : WithTop R) := by
+    induction hdu : d u using WithTop.recTopCoe with
+    | top => rw [WithTop.top_add]; exact le_top
+    | coe a =>
+      obtain ⟨p, -, rfl⟩ := isDist_coe_iff.1 (hdu ▸ hd u)
+      rw [← WithTop.coe_add, ← walkWeight_cons]
+      exact (hd v).le_walkWeight (p.cons e)
   refine ⟨(isDist_self_iff.1 (hd s)).1, fun v hv ↦ ⟨fun u e ↦ hle e, ?_⟩⟩
   induction hdv : d v using WithTop.recTopCoe with
   | top => exact Or.inl rfl

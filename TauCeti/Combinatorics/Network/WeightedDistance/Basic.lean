@@ -42,6 +42,8 @@ repeated. No infimum is taken, so no junk value appears in that case.
 
 ## Main results
 
+* `TauCeti.walkWeight_toPath`: the walk along a single arrow has the weight of that arrow.
+* `TauCeti.walkWeight_nonneg`: if every arrow has nonnegative weight, so does every walk.
 * `TauCeti.walkWeight_eq_sum_arrows`: the weight of a walk is the sum of `w` over the list of
   arrows that it traverses.
 * `TauCeti.eq_add_walkWeight_of_forall_mem_arrows`: along a walk whose arrows `e` from `a` to
@@ -54,8 +56,6 @@ repeated. No infimum is taken, so no junk value appears in that case.
 * `TauCeti.isDist_self_iff`: the distance from a vertex to itself exists exactly when the closed
   walks there have nonnegative weight, and it is then `0`.
 * `TauCeti.IsDist.le_add`: the triangle inequality.
-* `TauCeti.IsDist.le_add_arrow`: the distance to the target of an arrow is at most the distance to
-  its source plus its weight.
 * `TauCeti.IsShortest.of_comp_left` and `TauCeti.IsShortest.of_comp_right`: the two parts of a
   shortest walk are shortest walks.
 * `TauCeti.IsShortest.walkWeight_nonneg`: a closed walk at a vertex of a shortest walk has
@@ -111,6 +111,17 @@ lemma, since simp already rewrites its left-hand side by `Quiver.Path.addWeight_
 theorem walkWeight_comp (w : Assignment Q R) {s t x : V} (p : ArrowWalk Q s t)
     (q : ArrowWalk Q t x) : walkWeight w (p.comp q) = walkWeight w p + walkWeight w q :=
   @Quiver.Path.addWeight_comp V ⟨Q⟩ R _ (fun {_ _} e ↦ w e) s t x p q
+
+/-- The walk along a single arrow `e` has the weight of `e`. -/
+theorem walkWeight_toPath (w : Assignment Q R) {s t : V} (e : Q s t) :
+    walkWeight w (@Quiver.Hom.toPath V ⟨Q⟩ s t e) = w e :=
+  @Quiver.Path.addWeight_toPath V ⟨Q⟩ R _ (fun {_ _} e ↦ w e) s t e
+
+/-- If every arrow has nonnegative weight, so does every walk. -/
+theorem walkWeight_nonneg [Preorder R] [AddLeftMono R] {w : Assignment Q R}
+    (hw : ∀ ⦃x y : V⦄ (e : Q x y), 0 ≤ w e) {s t : V} (p : ArrowWalk Q s t) :
+    0 ≤ walkWeight w p :=
+  @Quiver.Path.addWeight_nonneg V ⟨Q⟩ R _ _ _ (fun {_ _} e ↦ w e) (fun e ↦ hw e) s t p
 
 /-- The weight of a walk is the sum of the weights of the arrows that it traverses, in order. -/
 theorem walkWeight_eq_sum_arrows (w : Assignment Q R) {s t : V} (p : ArrowWalk Q s t) :
@@ -244,17 +255,6 @@ theorem IsDist.le_add {x y z : WithTop R} (hst : IsDist w s t x) (htu : IsDist w
       obtain ⟨q, -, rfl⟩ := isDist_coe_iff.1 htu
       rw [← WithTop.coe_add, ← walkWeight_comp]
       exact hsu.le_walkWeight (p.comp q)
-
-/-- The distance to the target of an arrow `e` from `u` to `v` is at most the distance to `u`
-plus the weight of `e`. -/
-theorem IsDist.le_add_arrow {v : V} {x y : WithTop R} (hv : IsDist w s v y) (hu : IsDist w s u x)
-    (e : Q u v) : y ≤ x + (w e : WithTop R) := by
-  induction x using WithTop.recTopCoe with
-  | top => rw [WithTop.top_add]; exact le_top
-  | coe a =>
-    obtain ⟨p, -, rfl⟩ := isDist_coe_iff.1 hu
-    rw [← WithTop.coe_add, ← walkWeight_cons]
-    exact hv.le_walkWeight (p.cons e)
 
 /-- **Optimal substructure**: an initial segment of a shortest walk is a shortest walk. -/
 theorem IsShortest.of_comp_left [AddRightReflectLE R] {p : ArrowWalk Q s t}

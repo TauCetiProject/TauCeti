@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Combinatorics.Network.WeightedDistance.Basic
 
-import TauCeti.Combinatorics.Quiver.Path.Weight
-
 /-!
 # The invariant behind Dijkstra's method
 
@@ -67,18 +65,14 @@ theorem le_walkWeight_of_forall_le_add (hw : ∀ ⦃x y : V⦄ (e : Q x y), 0 �
   -- Split `p` at the first arrow `e'` along which it leaves `S`.
   obtain ⟨x, hx, y, hy, e', p₁, p₂, rfl⟩ :=
     @Quiver.Path.exists_mem_notMem_hom_path_path_of_notMem_mem V ⟨Q⟩ s t p S hs ht
-  have hp₂ : 0 ≤ walkWeight w p₂ :=
-    @Quiver.Path.addWeight_nonneg V ⟨Q⟩ R _ _ _ (fun {_ _} e ↦ w e) (fun e ↦ hw e) y t p₂
-  have he' : walkWeight w (@Quiver.Hom.toPath V ⟨Q⟩ x y e') = w e' :=
-    @Quiver.Path.addWeight_toPath V ⟨Q⟩ R _ (fun {_ _} e ↦ w e) x y e'
   calc m ≤ d x + (w e' : WithTop R) := hm x hx y hy e'
     _ ≤ ((walkWeight w p₁ + w e' : R) : WithTop R) := by
       rw [WithTop.coe_add]
       exact add_le_add_left ((hd x hx).le_walkWeight p₁) _
     _ ≤ ((walkWeight w p₁ + w e' + walkWeight w p₂ : R) : WithTop R) :=
-      WithTop.coe_le_coe.2 (le_add_of_nonneg_right hp₂)
+      WithTop.coe_le_coe.2 (le_add_of_nonneg_right (walkWeight_nonneg hw p₂))
     _ = _ := by
-      rw [walkWeight_comp, walkWeight_comp, he', add_assoc]
+      rw [walkWeight_comp, walkWeight_comp, walkWeight_toPath, add_assoc]
 
 /-- Under the hypotheses of `TauCeti.le_walkWeight_of_forall_le_add`, the distance from `s` to a
 vertex outside `S` is at least `m`. -/
