@@ -446,6 +446,20 @@ theorem MeasurePreserving.withDensity_comp {α β : Type*} [MeasurableSpace α] 
   ⟨hf.measurable, by
     rw [Measure.map_withDensity_comp hf.aemeasurable (hf.map_eq ▸ hg), hf.map_eq]⟩
 
+/-- An almost everywhere measurable map remains so after weighting the source measure. -/
+theorem _root_.AEMeasurable.withDensity {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    {μ : Measure α} {f : α → β} (hf : AEMeasurable f μ) (w : α → ℝ≥0∞) :
+    AEMeasurable f (μ.withDensity w) :=
+  hf.mono_ac (withDensity_absolutelyContinuous _ _)
+
+/-- Weighting by a fixed density preserves domination of measures. -/
+@[gcongr]
+theorem withDensity_mono_measure {α : Type*} [MeasurableSpace α] {μ ν : Measure α}
+    {f : α → ℝ≥0∞} (h : μ ≤ ν) : μ.withDensity f ≤ ν.withDensity f := by
+  refine Measure.le_iff.2 fun t ht ↦ ?_
+  rw [withDensity_apply _ ht, withDensity_apply _ ht]
+  exact lintegral_mono' (Measure.restrict_mono_measure h t) le_rfl
+
 /-- A weight equal to one on a measurable set `s` does not change the mass of `s`. -/
 theorem withDensity_apply_eq_self_of_eqOn_one {α : Type*} [MeasurableSpace α] {μ : Measure α}
     {f : α → ℝ≥0∞} {s : Set α} (hs : MeasurableSet s) (hf : Set.EqOn f 1 s) :

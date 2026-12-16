@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
 public import TauCeti.Algebra.AlgebraicGroup.Frobenius.Points
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Naturality
 public import TauCeti.Algebra.CharP.Frobenius.Bialgebra
 public import TauCeti.FieldTheory.Finite.Frobenius
 public import TauCeti.FieldTheory.Finite.FrobeniusFixed
@@ -75,6 +76,11 @@ to the inclusion of a closed subgroup scheme, whose coordinate algebra is again 
   base change identifies the geometric Frobenius with the `q`-Frobenius on points.
 * `BialgHom.map_fixedSubgroup_frobeniusPoints_of_surjective`: the fixed points of a closed
   subgroup scheme are its points that are fixed in the ambient group.
+* `TauCeti.FiniteField.quotientPointsSubgroup_inf_fixedSubgroup_frobeniusPoints` and
+  `TauCeti.FiniteField.quotientPointsSubgroup_inf_fixedSubgroup_frobeniusPoints_one`: the
+  Frobenius-fixed points of the closed subgroup cut out by a Hopf ideal are its points over the
+  Frobenius-fixed subalgebra, and over a domain those fixed by the `q`-Frobenius are its
+  `K`-rational points.
 * `BialgHom.tensorProductMap_comp_geometricFrobeniusBialgHom`: the geometric Frobenius commutes
   with the base change of every morphism of monoid schemes over `K`.
 * `BialgHom.map_fixedSubgroup_mapDomain_geometricFrobeniusBialgHom_of_surjective`: the same
@@ -109,6 +115,13 @@ finite field `K` with `q` elements. It post-composes a point with the `K`-algebr
 `x ↦ x ^ q ^ n` of `A`. -/
 noncomputable def frobeniusPoints (n : ℕ) : WithConv (H →ₐ[K] A) →* WithConv (H →ₐ[K] A) :=
   AlgHom.mapValue (_root_.FiniteField.frobeniusAlgHom K A ^ n)
+
+/-- The `q ^ n`-Frobenius on points is change of value algebra along the `n`-th iterate of the
+Frobenius endomorphism of `A`. -/
+theorem frobeniusPoints_eq_mapValue (n : ℕ) :
+    frobeniusPoints K n (H := H) (A := A) =
+      AlgHom.mapValue (_root_.FiniteField.frobeniusAlgHom K A ^ n) :=
+  (rfl)
 
 variable {K}
 
@@ -344,6 +357,44 @@ theorem _root_.BialgHom.map_fixedSubgroup_frobeniusPoints_of_surjective {H₁ : 
     (BialgHom.mapDomain_injective_of_surjective ψ hψ)
 
 end HopfAlgebra
+
+/-! ### Frobenius-fixed points of the closed subgroup cut out by a Hopf ideal -/
+
+section HopfIdeal
+
+universe v
+
+variable {K}
+variable (H : _root_.CommHopfAlgCat.{v} K) (I : HopfIdeal K H)
+
+/-- **The Frobenius-fixed points of a closed subgroup are its points over the Frobenius-fixed
+subalgebra.** For the closed subgroup of `Spec H` cut out by a Hopf ideal `I`, the `A`-points
+fixed by the `q ^ n`-Frobenius are the images of its points valued in the Frobenius-fixed
+subalgebra of `A`. -/
+theorem quotientPointsSubgroup_inf_fixedSubgroup_frobeniusPoints (A : Type*) [CommRing A]
+    [Algebra K A] (n : ℕ) :
+    CommHopfAlgCat.quotientPointsSubgroup H I (CommAlgCat.of K A) ⊓
+        fixedSubgroup (frobeniusPoints K n) =
+      (CommHopfAlgCat.quotientPointsSubgroup H I
+        (CommAlgCat.of K (frobeniusFixedSubalgebra K A n))).map
+        (AlgHom.mapValue (R := K) (H := H) (frobeniusFixedSubalgebra K A n).val) := by
+  rw [H.map_mapValue_quotientPointsSubgroup I Subtype.val_injective,
+    range_mapValue_val_frobeniusFixedSubalgebra]
+
+/-- **Over a domain, the points of a closed subgroup fixed by the `q`-Frobenius are its
+`K`-rational points.** For the closed subgroup of `Spec H` cut out by a Hopf ideal `I` and a
+domain `L` over `K`, the `L`-points fixed by the `q`-Frobenius are the images of its
+`K`-points. -/
+theorem quotientPointsSubgroup_inf_fixedSubgroup_frobeniusPoints_one (L : Type*) [CommRing L]
+    [IsDomain L] [Algebra K L] :
+    CommHopfAlgCat.quotientPointsSubgroup H I (CommAlgCat.of K L) ⊓
+        fixedSubgroup (frobeniusPoints K 1) =
+      (CommHopfAlgCat.quotientPointsSubgroup H I (CommAlgCat.of K K)).map
+        (AlgHom.mapValue (R := K) (H := H) (Algebra.ofId K L)) := by
+  rw [H.map_mapValue_quotientPointsSubgroup I (χ := Algebra.ofId K L)
+    (algebraMap K L).injective, range_mapValue_ofId]
+
+end HopfIdeal
 
 /-! ### The geometric Frobenius of a base change -/
 
