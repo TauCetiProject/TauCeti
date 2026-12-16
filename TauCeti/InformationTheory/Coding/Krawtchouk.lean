@@ -79,6 +79,26 @@ theorem krawtchouk_eq_zero_of_lt (q n w j : ℕ) (hj : j ≤ n) (hw : n < w) :
   · have hnj : n - j < w - a := by omega
     simp [Nat.choose_eq_zero_of_lt hnj]
 
+/-- The Krawtchouk value at the distance of two words is a sum over `k`-subsets of
+coordinates. Each agreement in the subset contributes a factor `q - 1`, each disagreement
+a factor `-1`. This gives the coordinate decomposition of the kernel in Delsarte's bound. -/
+theorem krawtchouk_hammingDist_eq_sum {ι : Type*} {β : ι → Type*} [Fintype ι]
+    [∀ i, DecidableEq (β i)] (x y : ∀ i, β i) (q k : ℕ) :
+    krawtchouk q (Fintype.card ι) k (hammingDist x y) =
+      ∑ s ∈ (univ : Finset ι).powersetCard k, ∏ i ∈ s, if x i = y i then (q : ℤ) - 1 else -1 := by
+  let a : ι → ℤ := fun i ↦ if x i = y i then (q : ℤ) - 1 else -1
+  have hprod : ∏ i, (1 + C (a i) * X) =
+      (1 + (q - 1 : Polynomial ℤ) * X) ^ (Fintype.card ι - hammingDist x y) *
+        (1 - X) ^ hammingDist x y := by
+    rw [← Nat.eq_sub_of_add_eq (card_filter_eq_add_hammingDist x y), hammingDist,
+      ← prod_const, ← prod_const, ← prod_ite]
+    refine prod_congr rfl fun i _ ↦ ?_
+    split <;> simp [a, *, sub_eq_add_neg]
+  rw [← coeff_krawtchouk_generating, ← hprod, prod_one_add, finsetSum_coeff,
+    powersetCard_eq_filter, sum_filter]
+  refine sum_congr rfl fun s _ ↦ ?_
+  simp only [prod_mul_distrib, ← map_prod, prod_const, coeff_C_mul_X_pow, eq_comm (a := k), a]
+
 variable {ι F : Type*} [Fintype ι] [Field F] [Finite F] [DecidableEq F]
 
 /-- The coefficient form of the MacWilliams identity, without division. -/
