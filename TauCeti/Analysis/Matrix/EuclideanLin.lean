@@ -91,8 +91,10 @@ diagonal matrix `diag(w)` the quadratic form `x ↦ ⟪x, diag(w) x⟫` is `x �
 * `Matrix.UnitaryGroup.toLinearIsometryEquiv` — the group isomorphism from the unitary group to
   the linear isometry group of Euclidean space, acting as the matrix does
   (`Matrix.UnitaryGroup.toLinearIsometryEquiv_apply`); it preserves determinants
-  (`Matrix.UnitaryGroup.det_toLinearIsometryEquiv`) and is continuous for the operator-norm
-  topology (`Matrix.UnitaryGroup.continuous_toLinearIsometryEquiv`), and its action on the unit
+  (`Matrix.UnitaryGroup.det_toLinearIsometryEquiv`) and is continuous, with continuous inverse
+  isometries, for the operator-norm topology
+  (`Matrix.UnitaryGroup.continuous_toLinearIsometryEquiv`,
+  `Matrix.UnitaryGroup.continuous_toLinearIsometryEquiv_symm`), and its action on the unit
   sphere is jointly continuous
   (`Matrix.UnitaryGroup.continuous_toLinearIsometryEquiv_smul_unitSphere`);
 * `Matrix.UnitaryGroup.ofLinearIsometryEquiv` — the inverse group isomorphism, taking a linear
@@ -671,6 +673,19 @@ theorem UnitaryGroup.continuous_toLinearIsometryEquiv :
   refine (continuous_toEuclideanCLM.comp continuous_subtypeVal).congr fun A ↦ ?_
   ext x
   simp
+
+/-- The inverse of the linear isometry of a unitary matrix depends continuously on the matrix, for
+the subspace topology on the unitary group and the operator-norm topology. -/
+theorem UnitaryGroup.continuous_toLinearIsometryEquiv_symm :
+    Continuous fun A : unitaryGroup ι 𝕜 ↦
+      ((UnitaryGroup.toLinearIsometryEquiv A).symm.toContinuousLinearEquiv :
+        EuclideanSpace 𝕜 ι →L[𝕜] EuclideanSpace 𝕜 ι) := by
+  -- The inverse of a unitary matrix is its conjugate transpose.
+  refine (continuous_toEuclideanCLM.comp continuous_subtypeVal.star).congr fun A ↦ ?_
+  ext1 x
+  rw [LinearIsometryEquiv.coe_coe'', ← UnitaryGroup.toLinearIsometryEquiv_inv_apply,
+    UnitaryGroup.toLinearIsometryEquiv_apply, UnitaryGroup.inv_val]
+  simp [toLpLin_apply]
 
 /-- The action of the unitary group on the unit sphere of Euclidean space, through the linear
 isometries of unitary matrices, is jointly continuous. -/

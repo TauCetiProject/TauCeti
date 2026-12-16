@@ -278,6 +278,13 @@ def incMatrix (R : Type*) [Zero R] [One R] (inc : P → L → Prop) [DecidableRe
 theorem incMatrix_apply [Zero R] [One R] [DecidableRel inc] (p : P) (l : L) :
     incMatrix R inc p l = if inc p l then 1 else 0 := (rfl)
 
+/-- At each point, a weighted sum of incidence columns gives the total weight of the blocks
+through that point. -/
+theorem sum_smul_incMatrix_col_apply [Fintype L] [DecidableRel inc] {R : Type*}
+    [NonAssocSemiring R] (w : L → R) (p : P) :
+    (∑ l, w l • (incMatrix R inc).col l) p = ∑ l with inc p l, w l := by
+  simp [mul_ite, sum_filter]
+
 /-- Mapping entrywise preserves the incidence matrix. -/
 @[simp]
 theorem incMatrix_map {R S F : Type*} [Zero R] [One R] [Zero S] [One S]

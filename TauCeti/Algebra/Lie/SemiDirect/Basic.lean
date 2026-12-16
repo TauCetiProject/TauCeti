@@ -69,6 +69,8 @@ product, and solvable when both factors are, because it is an extension of `L` b
   sum is internally presented by the kernel of `projr` and the range of `inr`, with
   `LieAlgebra.SemiDirectSum.exists_lieEquiv_semiDirectSum_ker_projr` the resulting
   reconstruction.
+* `LieIdeal.projection_lie` and `LieIdeal.projectionOnto_lie`: the projection onto the ideal
+  along the complementary subalgebra is a map of modules over that subalgebra.
 * Instances `Module.Finite R (K ⋊⁅ψ⁆ L)` and `IsSolvable (K ⋊⁅ψ⁆ L)`: an external semidirect
   sum of module-finite, resp. solvable, Lie algebras is module-finite, resp. solvable.
 
@@ -246,6 +248,30 @@ which a Levi-style decomposition theorem delivers its conclusion. -/
 theorem exists_lieEquiv_semiDirectSum (h : IsCompl S.toSubmodule H.toSubmodule) :
     ∃ ψ : ↥H →ₗ⁅R⁆ LieDerivation R S S, Nonempty (L ≃ₗ⁅R⁆ (↥S ⋊⁅ψ⁆ ↥H)) :=
   ⟨_, nonempty_lieEquiv_semiDirectSum S H h⟩
+
+variable {S H}
+
+/-- The projection of `L` onto an ideal `S` along a complementary Lie subalgebra `H` commutes with
+the adjoint action of `H`: it is a map of `H`-modules. -/
+theorem projection_lie (h : IsCompl S.toSubmodule H.toSubmodule) (y : H) (x : L) :
+    S.toSubmodule.projection H.toSubmodule h ⁅(y : L), x⁆ =
+      ⁅(y : L), S.toSubmodule.projection H.toSubmodule h x⁆ := by
+  have hS : ⁅(y : L), S.toSubmodule.projection H.toSubmodule h x⁆ ∈ S.toSubmodule :=
+    S.lie_mem (Submodule.projection_apply_mem h x)
+  have hH : ⁅(y : L), H.toSubmodule.projection S.toSubmodule h.symm x⁆ ∈ H.toSubmodule :=
+    H.lie_mem y.property (Submodule.projection_apply_mem h.symm x)
+  conv_lhs => rw [← Submodule.projection_add_projection_eq_self h x, lie_add, map_add,
+    Submodule.projection_apply_of_mem_left h hS, Submodule.projection_apply_of_mem_right h hH,
+    add_zero]
+
+/-- The projection of `L` onto an ideal `S` along a complementary Lie subalgebra `H`, as a map
+`L → S`, commutes with the actions of `H`: it is a map of `H`-modules. -/
+theorem projectionOnto_lie (h : IsCompl S.toSubmodule H.toSubmodule) (y : H) (x : L) :
+    S.toSubmodule.projectionOnto H.toSubmodule h ⁅(y : L), x⁆ =
+      (⁅y, S.toSubmodule.projectionOnto H.toSubmodule h x⁆ : S) :=
+  Subtype.ext <| by
+    simpa only [Submodule.coe_projectionOnto_apply, LieSubalgebra.coe_bracket_of_module,
+      LieSubmodule.coe_bracket] using projection_lie h y x
 
 end Internal
 
