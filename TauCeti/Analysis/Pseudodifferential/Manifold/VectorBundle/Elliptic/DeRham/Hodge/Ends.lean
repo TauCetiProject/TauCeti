@@ -77,6 +77,39 @@ local notation "I₀" => 𝓘(ℝ, CoordinateSpace n)
 
 open DeRhamHodge
 
+/-- Puts the complexified de Rham complex of `M` (written `M` and `n` in the arguments) into the
+setting of the elliptic theory of complex bundles: gives `M` its Borel σ-algebra, and the fibres of
+every `ℂ ⊗ Λʲ T*M` the Hermitian metric of the complexified Gram metric. The elliptic theory reads
+the real structure of a fibre off its complex structure. That is the real structure of
+`ℂ ⊗[ℝ] Λʲ T*ₓM` definitionally, but instance search does not see this, so the real module
+structure and the bundle structures that depend on it are installed again in that form. Each
+application of the elliptic theory below runs in its own declaration, as the definitional
+unfolding it triggers is expensive. -/
+local macro "complexified_gram_metrics " n:term:max M:term:max : tactic => `(tactic| (
+  let _ : MeasurableSpace $M := borel $M
+  have _ : BorelSpace $M := ⟨rfl⟩
+  have _ := ChartedSpace.secondCountable_of_sigmaCompact (CoordinateSpace $n) $M
+  have _ := (hasSmoothPositiveDensity_riemannianVolume (E := CoordinateSpace $n)
+    (M := $M)).isPositiveDensityMeasure.isOpenPosMeasure
+  have hCM (j : ℕ) :
+      ContMDiffVectorBundle ∞ (Complexification (CoordinateSpace $n [⋀^Fin j]→L[ℝ] ℝ))
+        (fun x : $M ↦ ℂ ⊗[ℝ] (TangentSpace 𝓘(ℝ, CoordinateSpace $n) x [⋀^Fin j]→L[ℝ] ℝ))
+        𝓘(ℝ, CoordinateSpace $n) := inferInstance
+  let _ := fun j x ↦ (gramMetric (n := $n) $M j).complexificationNormedAddCommGroup x
+  let _ := fun j x ↦ (gramMetric (n := $n) $M j).complexificationInnerProductSpace x
+  let _ : ∀ j (x : $M),
+      Module ℝ (ℂ ⊗[ℝ] (TangentSpace 𝓘(ℝ, CoordinateSpace $n) x [⋀^Fin j]→L[ℝ] ℝ)) :=
+    fun j x ↦ (NormedSpace.complexToReal
+      (E := ℂ ⊗[ℝ] (TangentSpace 𝓘(ℝ, CoordinateSpace $n) x [⋀^Fin j]→L[ℝ] ℝ))).toModule
+  have _ (j : ℕ) : VectorBundle ℝ (Complexification (CoordinateSpace $n [⋀^Fin j]→L[ℝ] ℝ))
+      (fun x : $M ↦ ℂ ⊗[ℝ] (TangentSpace 𝓘(ℝ, CoordinateSpace $n) x [⋀^Fin j]→L[ℝ] ℝ)) :=
+    VectorBundle.restrictScalars ℝ ℂ _ _
+  have _ (j : ℕ) :
+      ContMDiffVectorBundle ∞ (Complexification (CoordinateSpace $n [⋀^Fin j]→L[ℝ] ℝ))
+        (fun x : $M ↦ ℂ ⊗[ℝ] (TangentSpace 𝓘(ℝ, CoordinateSpace $n) x [⋀^Fin j]→L[ℝ] ℝ))
+        𝓘(ℝ, CoordinateSpace $n) := hCM j
+  have _ (j : ℕ) := (gramMetric (n := $n) $M j).continuousFiberNorm_complexification))
+
 section Ends
 
 /-- The elliptic-complex form of
