@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Algebra.Order.AsymptoticSpectrum.Extension
 public import TauCeti.Algebra.Order.AsymptoticSpectrum.Spectrum
-import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
-import Mathlib.Order.Zorn
+import Mathlib.Analysis.SpecificLimits.Basic
+import TauCeti.Analysis.SpecificLimits.NatPowLe
 
 /-!
 # Strassen's duality theorem
@@ -45,74 +45,7 @@ namespace TauCeti
 
 variable {R : Type*} [Zero R] [One R] [Add R] [Mul R] {le : R → R → Prop}
 
-/-! ### Maximal extensions -/
-
 namespace IsStrassenPreorder
-
-/-- A nonempty directed union of Strassen preorders is a Strassen preorder. -/
-theorem sSup_of_directedOn {s : Set (R → R → Prop)} (hs : s.Nonempty)
-    (hd : DirectedOn (· ≤ ·) s) (h : ∀ r ∈ s, IsStrassenPreorder r) :
-    IsStrassenPreorder (sSup s) := by
-  obtain ⟨r, hr⟩ := hs
-  have hr' := h r hr
-  have inc := le_sSup hr
-  have equiv {a b} (hab : AntisymmRel r a b) : AntisymmRel (sSup s) a b :=
-    ⟨inc _ _ hab.1, inc _ _ hab.2⟩
-  have mem {a b} : sSup s a b ↔ ∃ t ∈ s, t a b := by
-    simp only [sSup_eq_iSup, iSup_apply, iSup_Prop_eq, exists_prop]
-  refine {
-    refl_le := fun a => inc _ _ (hr'.refl_le a)
-    trans_le := ?_
-    add_comm_le := fun a b => inc _ _ (hr'.add_comm_le a b)
-    add_assoc_equiv := fun a b c => equiv (hr'.add_assoc_equiv a b c)
-    zero_add_equiv := fun a => equiv (hr'.zero_add_equiv a)
-    mul_comm_le := fun a b => inc _ _ (hr'.mul_comm_le a b)
-    mul_assoc_equiv := fun a b c => equiv (hr'.mul_assoc_equiv a b c)
-    one_mul_equiv := fun a => equiv (hr'.one_mul_equiv a)
-    zero_mul_equiv := fun a => equiv (hr'.zero_mul_equiv a)
-    mul_add_equiv := fun a b c => equiv (hr'.mul_add_equiv a b c)
-    add_right_mono := ?_
-    mul_right_mono := ?_
-    unaryCast_le_iff := ?_
-    exists_le_unaryCast_mul := ?_ }
-  · intro a b c hab hbc
-    obtain ⟨t, ht, ht'⟩ := mem.mp hab
-    obtain ⟨u, hu, hu'⟩ := mem.mp hbc
-    obtain ⟨v, hv, htv, huv⟩ := hd t ht u hu
-    exact le_sSup hv _ _ ((h v hv).trans_le a b c (htv _ _ ht') (huv _ _ hu'))
-  · intro a b c hab
-    obtain ⟨t, ht, ht'⟩ := mem.mp hab
-    exact le_sSup ht _ _ ((h t ht).add_right_mono a b c ht')
-  · intro a b c hab
-    obtain ⟨t, ht, ht'⟩ := mem.mp hab
-    exact le_sSup ht _ _ ((h t ht).mul_right_mono a b c ht')
-  · intro m n
-    refine ⟨fun hmn => ?_, fun hmn => inc _ _ ((hr'.unaryCast_le_iff m n).2 hmn)⟩
-    obtain ⟨t, ht, ht'⟩ := mem.mp hmn
-    exact ((h t ht).unaryCast_le_iff m n).1 ht'
-  · intro a b hb
-    obtain ⟨n, hn⟩ := hr'.exists_le_unaryCast_mul a b fun h₀ => hb (inc _ _ h₀)
-    exact ⟨n, inc _ _ hn⟩
-
-/-- Every Strassen preorder is contained in a maximal one. -/
-theorem exists_maximal (hP : IsStrassenPreorder le) :
-    ∃ r, le ≤ r ∧ Maximal IsStrassenPreorder r := by
-  refine zorn_le_nonempty₀ {r | IsStrassenPreorder r} ?_ le hP
-  intro s hs hc r hr
-  exact ⟨sSup s, sSup_of_directedOn ⟨r, hr⟩ hc.directedOn (fun _ ht => hs ht),
-    fun _ ht => le_sSup ht⟩
-
-/-- A maximal Strassen preorder equals its asymptotic preorder. -/
-theorem asympLE_eq_of_maximal (hm : Maximal IsStrassenPreorder le) : asympLE le = le :=
-  hm.eq_of_ge (isStrassenPreorder_asympLE hm.1) (fun _ _ => asympLE_of_le hm.1)
-
-/-- A maximal Strassen preorder compares every pair of elements. -/
-theorem total_of_maximal (hm : Maximal IsStrassenPreorder le) : Std.Total le := by
-  constructor
-  intro a b
-  refine or_iff_not_imp_right.mpr fun hba => ?_
-  have he := isStrassenPreorder_extendLE hm.1 (asympLE_eq_of_maximal hm).le hba
-  exact hm.2 he (fun _ _ => extendLE_of_le hm.1) a b (extendLE_self hm.1)
 
 /-! ### Rational approximation in a total preorder -/
 
@@ -235,20 +168,11 @@ end IsStrassenPreorder
 
 /-- A spectral point preserves asymptotic comparison. -/
 theorem AsymptoticSpectrum.mono_asympLE {φ : R → ℝ} (hφ : φ ∈ asymptoticSpectrum le)
-    (hP : IsStrassenPreorder le) {a b : R} (hab : asympLE le a b) : φ a ≤ φ b := by
+    (hzero : AntisymmRel le (0 + 0) 0) {a b : R} (hab : asympLE le a b) : φ a ≤ φ b := by
   obtain ⟨f, hf, h⟩ := asympLE_iff.mp hab
-  have hb : 0 ≤ φ b := AsymptoticSpectrum.nonneg hφ (hP.zero_add_equiv 0)
-    (hP.toClasses_le_toClasses.mp (by rw [hP.toClasses_zero]; exact hP.zero_le _))
-  have hlim : Tendsto (fun n : ℕ => (2 : ℝ) ^ ((f n : ℝ) / n) * φ b)
-      atTop (𝓝 (φ b)) := by
-    simpa using ((Real.continuousAt_const_rpow (a := 2)).tendsto.comp hf).mul_const (φ b)
-  refine ge_of_tendsto hlim ?_
-  filter_upwards [eventually_gt_atTop 0] with n hn
-  apply le_of_pow_le_pow_left₀ hn.ne' (by positivity)
-  rw [mul_pow, ← Real.rpow_mul_natCast (by norm_num), div_mul_cancel₀ _ (by positivity),
-    Real.rpow_natCast]
+  refine Real.le_of_forall_pow_le_two_pow_mul hf fun n => ?_
   simpa only [AsymptoticSpectrum.map_npowRec hφ, AsymptoticSpectrum.map_mul hφ,
-    AsymptoticSpectrum.map_unaryCast hφ (hP.zero_add_equiv 0), Nat.cast_pow, Nat.cast_ofNat]
+    AsymptoticSpectrum.map_unaryCast hφ hzero, Nat.cast_pow, Nat.cast_ofNat]
     using AsymptoticSpectrum.mono hφ (h n)
 
 variable (hP : IsStrassenPreorder le)
@@ -276,7 +200,8 @@ theorem exists_mem_asymptoticSpectrum_lt {a b : R} (hab : ¬ asympLE le a b) :
 comparison on the entire asymptotic spectrum. -/
 theorem asympLE_iff_forall_mem_asymptoticSpectrum (a b : R) :
     asympLE le a b ↔ ∀ φ ∈ asymptoticSpectrum le, φ a ≤ φ b := by
-  refine ⟨fun hab _ hφ => AsymptoticSpectrum.mono_asympLE hφ hP hab, fun h => ?_⟩
+  refine ⟨fun hab _ hφ => AsymptoticSpectrum.mono_asympLE hφ (hP.zero_add_equiv 0) hab,
+    fun h => ?_⟩
   by_contra hab
   obtain ⟨φ, hφ, hlt⟩ := exists_mem_asymptoticSpectrum_lt hP hab
   exact hlt.not_ge (h φ hφ)
