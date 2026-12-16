@@ -66,7 +66,7 @@ theorem map_frobeniusAlgHom_eq_self_iff
     clear hx hmem hy hx'
     induction y with
     | tmul s r =>
-      obtain ⟨c, hc⟩ := hR r.1 ((AlgHom.mem_equalizer _ _ _).1 r.2)
+      obtain ⟨c, hc⟩ := hR r.val ((AlgHom.mem_equalizer _ _ _).1 r.property)
       exact ⟨c • s, by simp [← hc, Algebra.algebraMap_eq_smul_one, TensorProduct.smul_tmul]⟩
     | add y z hy hz =>
       obtain ⟨a, ha⟩ := hy
