@@ -96,7 +96,7 @@ These bounds control the growth of hypergeometric coefficients.
   `(Γ(s - n))⁻¹ = (s - 1) ⋯ (s - n) (Γ s)⁻¹`.
 * `Complex.ne_neg_natCast_of_neg_one_lt_re_of_ne_zero`,
   `Real.ne_neg_natCast_of_neg_one_lt_of_ne_zero` — a nonzero parameter strictly to the right of
-  `-1` avoids `−ℕ`.
+  `-1` avoids `−ℕ`, with the positive case `Real.ne_neg_natCast_of_pos`.
 * `Real.sub_natCast_ne_neg_natCast` — a real number strictly between `0` and `1`, shifted left by
   a natural number, avoids `−ℕ`.
 * `Complex.neg_one_pow_div_factorial_mul_Gamma_sub_natCast` and
