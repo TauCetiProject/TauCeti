@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Distributions.Gaussian.Real
+public import TauCeti.Analysis.Bochner.CharFun.Inversion
 import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 
 /-!
@@ -30,6 +31,11 @@ local probabilities or densities of normalized sums.
   Gaussian law with nonzero variance is integrable.
 * `TauCeti.Probability.gaussianPDFReal_eq_integral_cexp_mul_charFun`: the Gaussian density is the
   Fourier inversion integral of the characteristic function.
+* `TauCeti.Probability.charFunDensity_gaussianReal`: the inversion density of a Gaussian law is
+  its density.
+* `TauCeti.Probability.abs_charFunDensity_sub_gaussianPDFReal_le`: the distance between the
+  inversion density of a measure and the normal density is at most `(2π)⁻¹` times the `L¹`
+  distance between their characteristic functions.
 -/
 
 public section
@@ -96,5 +102,25 @@ theorem gaussianPDFReal_eq_integral_cexp_mul_charFun (μ : ℝ) (v : ℝ≥0) (x
   push_cast
   field_simp
   ring_nf
+
+/-- The inversion density of a real Gaussian law is its density. For `v = 0` both sides are
+`0`. -/
+theorem charFunDensity_gaussianReal (m : ℝ) (v : ℝ≥0) :
+    (gaussianReal m v).charFunDensity = gaussianPDFReal m v := by
+  funext x
+  have h := congrArg Complex.re (gaussianPDFReal_eq_integral_cexp_mul_charFun m v x)
+  have h2π : (2 * π : ℂ)⁻¹ = (((2 * π)⁻¹ : ℝ) : ℂ) := by push_cast; ring
+  rw [Complex.ofReal_re, h2π, Complex.re_ofReal_mul] at h
+  rw [Measure.charFunDensity_def, h]
+
+/-- The distance between the inversion density of a finite measure with integrable characteristic
+function and the normal density is at most `(2π)⁻¹` times the `L¹` distance between their
+characteristic functions. -/
+theorem abs_charFunDensity_sub_gaussianPDFReal_le {μ : Measure ℝ}
+    (hμ : Integrable (charFun μ)) {m : ℝ} {v : ℝ≥0} (hv : v ≠ 0) (x : ℝ) :
+    |μ.charFunDensity x - gaussianPDFReal m v x| ≤
+      (2 * π)⁻¹ * ∫ t, ‖charFun μ t - charFun (gaussianReal m v) t‖ := by
+  rw [← charFunDensity_gaussianReal]
+  exact Measure.abs_charFunDensity_sub_le hμ (integrable_charFun_gaussianReal m hv) x
 
 end TauCeti.Probability
