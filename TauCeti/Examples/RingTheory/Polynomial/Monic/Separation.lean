@@ -8,6 +8,8 @@ module
 public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import TauCeti.RingTheory.Polynomial.Monic.Separation
 
+import TauCeti.Algebra.Group.Pow
+
 /-!
 # Monic separation and the one-step theorem: checks
 
@@ -37,10 +39,6 @@ theorem X_sub_one_mem_span_X_add_one_sup {R : Type*} [CommRing R] {I : Ideal R}
   rw [h]
   exact Submodule.sub_mem_sup (Ideal.mem_span_singleton_self _) (Ideal.mem_map_of_mem C h2)
 
-/-- The maximal ideal of `ℤ₂` contains `2`. -/
-private theorem two_mem_maximalIdeal_padicInt : 2 ∈ maximalIdeal ℤ_[2] := by
-  simp [PadicInt.maximalIdeal_eq_span_p]
-
 /-- `(q - 1) ^ 3 ∈ (q + 1) + 4ℤ[q]`, as `q - 1 ∈ (q + 1) + 2ℤ[q]`. -/
 example : (X - 1 : ℤ[X]) ^ 3 ∈ Ideal.span {X + 1} ⊔ (Ideal.span {(4 : ℤ)}).map C := by
   have h : (X - 1 : ℤ[X]) ^ 1 ∈ Ideal.span {X + 1} ⊔ (Ideal.span {(2 : ℤ)}).map C := by
@@ -55,16 +53,15 @@ example : ∃ L : ℤ_[2][X], ∀ b, C (∑ n ∈ Finset.range b, 2 ^ n) - L ∈
   rw [← map_sub, Finset.sum_range_sub_sum_range hbc]
   refine Ideal.mem_sup_right (Ideal.mem_map_of_mem C (Ideal.sum_mem _ fun n hn ↦ ?_))
   exact Ideal.pow_le_pow_right (Finset.mem_filter.1 hn).2
-    (Ideal.pow_mem_pow two_mem_maximalIdeal_padicInt n)
+    (Ideal.pow_mem_pow ((mem_maximalIdeal _).2 PadicInt.p_nonunit) n)
 
 /-- The `(q ^ 2 - 1)`-adic completion of `ℤ₂[q]` is isomorphic to its `(q - 1)`-adic one. -/
 example : Function.Bijective (reduce (g := fun k : ℕ ↦ ((X - 1) * (X + 1) : ℤ_[2][X]) ^ k)
-    (h := fun k : ℕ ↦ (X - 1 : ℤ_[2][X]) ^ k)
-    (fun a b ↦ ⟨max a b, pow_dvd_pow _ (le_max_left a b), pow_dvd_pow _ (le_max_right a b)⟩)
+    (h := fun k : ℕ ↦ (X - 1 : ℤ_[2][X]) ^ k) (directed_dvd_pow _)
     fun k ↦ ⟨k, pow_dvd_pow_of_dvd (dvd_mul_right _ _) k⟩) := by
   have hm : ((X - 1) * (X + 1) : ℤ_[2][X]).Monic := by
     simpa using (monic_X_sub_C (1 : ℤ_[2])).mul (monic_X_add_C 1)
-  exact reduce_mul_pow_bijective hm
-    (Ideal.le_radical (X_sub_one_mem_span_X_add_one_sup two_mem_maximalIdeal_padicInt)) _ _
+  exact reduce_mul_pow_bijective hm (Ideal.le_radical
+    (X_sub_one_mem_span_X_add_one_sup ((mem_maximalIdeal _).2 PadicInt.p_nonunit))) _ _
 
 end TauCeti.Examples
