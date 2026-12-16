@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Integral
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
+import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 
 /-!
 # Compressing a projection-valued measure to a commuting subspace
@@ -25,8 +26,6 @@ the reduced part of `A` (`IsSelfAdjoint.spectralPVM_restrict`).
 
 ## Main declarations
 
-* `TauCeti.ProjValMeasure.proj_apply_mem_of_commute`: a projection `P(B)` commuting with the
-  orthogonal projection onto `U` maps `U` into itself.
 * `TauCeti.ProjValMeasure.compress`: the compression of `P` to `U`.
 * `TauCeti.ProjValMeasure.coe_compress_proj_apply`, `TauCeti.ProjValMeasure.compress_diag`: its
   projections and diagonal measures.
@@ -51,16 +50,6 @@ namespace TauCeti.ProjValMeasure
 variable {X : Type*} [MeasurableSpace X]
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
 
-/-- A projection of `P` commuting with the orthogonal projection onto a subspace `U` maps `U`
-into itself. -/
-theorem proj_apply_mem_of_commute (P : ProjValMeasure X H) {U : Submodule ℂ H}
-    [U.HasOrthogonalProjection] {B : Set X} (hB : MeasurableSet B)
-    (hU : Commute (P.proj B hB) U.starProjection) {x : H} (hx : x ∈ U) :
-    P.proj B hB x ∈ U := by
-  rw [← Submodule.starProjection_eq_self_iff.2 hx, ← mul_apply_eq_comp, hU.eq,
-    mul_apply_eq_comp]
-  exact U.starProjection_apply_mem _
-
 variable (P : ProjValMeasure X H) (U : Submodule ℂ H) [CompleteSpace U]
   (hU : ∀ B hB, Commute (P.proj B hB) U.starProjection)
 
@@ -68,7 +57,8 @@ variable (P : ProjValMeasure X H) (U : Submodule ℂ H) [CompleteSpace U]
 orthogonal projection commutes with every projection of `P`: the projection-valued measure on `U`
 whose projection on `B` is the restriction of `P(B)` to `U`. -/
 noncomputable def compress : ProjValMeasure X U where
-  proj B hB := (P.proj B hB).restrict fun _ hx ↦ P.proj_apply_mem_of_commute hB (hU B hB) hx
+  proj B hB := (P.proj B hB).restrict fun _ hx ↦
+    Submodule.apply_mem_of_commute_starProjection (hU B hB).symm hx
   diag u := P.diag u
   diag_finite u := P.diag_finite u
   inner_proj B hB u := by
