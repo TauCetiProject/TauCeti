@@ -8,8 +8,8 @@ module
 public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Measure.Count
-import Mathlib.MeasureTheory.Function.L1Space.Integrable
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Basic
+import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
 import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Count
 
@@ -23,8 +23,8 @@ contains strongly measurable functions, and a function on a discrete measurable 
 measurable exactly when its range is separable, which bounded families over an uncountable index
 type need not be.
 
-For an a.e. strongly measurable `f` on a type with measurable singletons, membership in
-`Lᵖ(count; E)` is membership in `ℓᵖ` (`MeasureTheory.AEStronglyMeasurable.memLp_count_iff`). On a
+For an a.e. strongly measurable `f`, membership in `Lᵖ(count; E)` is membership in `ℓᵖ`, whatever
+the σ-algebra (`MeasureTheory.AEStronglyMeasurable.memLp_count_iff`). On a
 discrete measurable space, a function therefore lies in `Lᵖ(count; E)` exactly when it lies in
 `ℓᵖ` and has separable range (`MeasureTheory.memLp_count_iff`). For finite `p` a sequence in `ℓᵖ`
 vanishes outside a countable set, so it is strongly measurable as soon as singletons are
@@ -37,13 +37,14 @@ separable (`MeasureTheory.exists_memℓp_infty_not_memLp_count`).
 ## Main results
 
 * `MeasureTheory.AEStronglyMeasurable.memLp_count_iff`: `MemLp f p count ↔ Memℓp f p` for an
-  a.e. strongly measurable `f` on a type with measurable singletons.
+  a.e. strongly measurable `f`.
 * `MeasureTheory.memLp_count_iff`: `MemLp f p count ↔ Memℓp f p ∧ IsSeparable (range f)` on a
   discrete measurable space.
-* `MeasureTheory.memLp_count_iff_memℓp`: `MemLp f p count ↔ Memℓp f p` for `p < ∞`.
-* `MeasureTheory.exists_memℓp_infty_not_memLp_count`: over an uncountable index type `α`, the
-  sequence space `ℓ^∞` with values in `ℓ^∞(α; F)` contains a function that is not in Bochner
-  `L^∞` of the counting measure.
+* `MeasureTheory.memLp_count_iff_memℓp`: `MemLp f p count ↔ Memℓp f p` for `p < ∞` on a type
+  with measurable singletons (`MeasurableSingletonClass α`).
+* `MeasureTheory.exists_memℓp_infty_not_memLp_count`: over an uncountable index type `α` and for a
+  nontrivial normed group `F`, the sequence space `ℓ^∞` with values in `ℓ^∞(α; F)` contains a
+  function that is not in Bochner `L^∞` of the counting measure.
 
 ## References
 
@@ -61,19 +62,24 @@ namespace MeasureTheory
 
 variable {α E : Type*} [MeasurableSpace α] [NormedAddCommGroup E] {p : ℝ≥0∞} {f : α → E}
 
-/-- On a type with measurable singletons, an a.e. strongly measurable function lies in `Lᵖ` of the
-counting measure exactly when it lies in `ℓᵖ`, for every exponent `p`. -/
-theorem AEStronglyMeasurable.memLp_count_iff [MeasurableSingletonClass α]
+/-- An a.e. strongly measurable function lies in `Lᵖ` of the counting measure exactly when it lies
+in `ℓᵖ`, for every exponent `p` and with no assumption on the σ-algebra: strong measurability makes
+the support and the functions `‖f ·‖ₑ ^ p` measurable, which is all the comparison uses. -/
+theorem AEStronglyMeasurable.memLp_count_iff
     (hf : AEStronglyMeasurable f Measure.count) : MemLp f p Measure.count ↔ Memℓp f p := by
+  have hf' := aestronglyMeasurable_count_iff.1 hf
   rcases eq_or_ne p 0 with rfl | hp
-  · rw [memLp_exponent_zero hf, Measure.count_apply_lt_top, memℓp_zero_iff, Function.support]
+  · rw [memLp_exponent_zero hf, Measure.count_apply_lt_top' hf'.measurableSet_support,
+      memℓp_zero_iff, Function.support]
   rcases eq_or_ne p ∞ with rfl | hp_top
   · simp only [memℓp_infty_iff, memLp_exponent_top hf, eLpNormEssSup_count, ← ofReal_norm,
       ← coe_nnNorm, ENNReal.ofReal_coe_nnreal, ENNReal.iSup_coe_lt_top, ← NNReal.bddAbove_coe,
       ← range_comp']
-  rw [← integrable_norm_rpow_iff hf hp hp_top, integrable_count_iff,
-    memℓp_gen_iff (ENNReal.toReal_pos hp hp_top)]
-  simp only [Real.norm_rpow_of_nonneg (norm_nonneg _), norm_norm]
+  have hr := ENNReal.toReal_pos hp hp_top
+  rw [memLp_iff_lintegral_rpow_eNorm_lt_top hp hp_top hf,
+    lintegral_count' (hf'.eNorm.pow_const _), memℓp_gen_iff hr]
+  simp only [eNorm_eq_nnNorm, ← ENNReal.coe_rpow_of_nonneg _ hr.le, lt_top_iff_ne_top,
+    ENNReal.tsum_coe_ne_top_iff_summable_coe, NNReal.coe_rpow, coe_nnNorm]
 
 /-- On a discrete measurable space, a function lies in `Lᵖ` of the counting measure exactly when it
 lies in `ℓᵖ` and has separable range. For finite `p` the second condition follows from the first

@@ -14,15 +14,15 @@ import Mathlib.MeasureTheory.Function.StronglyMeasurable.Basic
 
 Only the empty set is null for the counting measure, so almost-everywhere strong measurability is
 strong measurability (`MeasureTheory.aestronglyMeasurable_count_iff`). On a discrete measurable
-space every function is measurable, so this is separability of the range
-(`MeasureTheory.aestronglyMeasurable_count_iff_isSeparable_range`).
+space every function is measurable, so for a pseudo-metrizable codomain this is separability of the
+range (`MeasureTheory.aestronglyMeasurable_count_iff_isSeparable_range`).
 
 ## Main results
 
 * `MeasureTheory.aestronglyMeasurable_count_iff`: for the counting measure, a.e. strong
   measurability is strong measurability.
-* `MeasureTheory.aestronglyMeasurable_count_iff_isSeparable_range`: on a discrete measurable space,
-  it is separability of the range.
+* `MeasureTheory.aestronglyMeasurable_count_iff_isSeparable_range`: on a discrete measurable space
+  and for a pseudo-metrizable codomain, it is separability of the range.
 
 ## References
 
