@@ -41,8 +41,8 @@ family into a rescaled power series is substituting the rescaled family: `f(a X)
 `f(a v)`; in particular, `s • g = f(s X)` gives `s • g(v) = f(s v)`.
 
 Rescaling preserves the constant term (`MvPowerSeries.constantCoeff_rescale`). If a product of
-rescalings of `F` is the image of `U` under an injective coefficient map and the constant term of
-`F` is the image of a unit, then the constant term of `U` is a unit
+rescaled series is the image of `U` under an injective coefficient map and each constant term
+is the image of a unit, then the constant term of `U` is a unit
 (`MvPowerSeries.isUnit_constantCoeff_of_prod_rescale_eq_map`). Differentiating a rescaled series
 in variable `i` introduces the scalar at `i` (`MvPowerSeries.pderiv_rescale`). Over a commutative
 semiring without zero divisors, suppose a rescaling kills `H` and has nonzero scalars on the
@@ -133,19 +133,19 @@ theorem constantCoeff_rescale [CommSemiring R] (a : σ → R) (f : MvPowerSeries
   rw [← coeff_zero_eq_constantCoeff_apply, coeff_rescale, Finsupp.prod_zero_index, one_mul,
     coeff_zero_eq_constantCoeff_apply]
 
-/-- Suppose a product of rescalings of `F` is the image of `U` under an injective coefficient
-map. If the constant coefficient of `F` is the image of a unit, then the constant coefficient of
-`U` is a unit. -/
+/-- Suppose an indexed product of rescaled series is the image of `U` under an injective
+coefficient map. If each constant term is the image of a unit, then `U` has unit constant term. -/
 theorem isUnit_constantCoeff_of_prod_rescale_eq_map {S I : Type*} [CommSemiring R]
-    [CommSemiring S] [Fintype I] (f : R →+* S) (hf : Function.Injective f) {a : R}
-    (U : MvPowerSeries σ R) (F : MvPowerSeries σ S) (δ : I → σ → S)
-    (ha : IsUnit a) (hz : constantCoeff F = f a)
-    (hU : ∏ i, rescale (δ i) F = U.map f) : IsUnit (constantCoeff U) := by
-  have heq : a ^ Fintype.card I = constantCoeff U := by
+    [CommSemiring S] [Fintype I] (f : R →+* S) (hf : Function.Injective f) {a : I → R}
+    (U : MvPowerSeries σ R) (F : I → MvPowerSeries σ S) (δ : I → σ → S)
+    (ha : ∀ i, IsUnit (a i)) (hz : ∀ i, constantCoeff (F i) = f (a i))
+    (hU : ∏ i, rescale (δ i) (F i) = U.map f) : IsUnit (constantCoeff U) := by
+  have heq : ∏ i, a i = constantCoeff U := by
     apply hf
-    simpa only [map_prod, constantCoeff_map, constantCoeff_rescale, hz, Finset.prod_const,
-      Finset.card_univ, map_pow] using congrArg constantCoeff hU
-  exact heq ▸ ha.pow _
+    simpa only [map_prod, constantCoeff_map, constantCoeff_rescale, hz] using
+      congrArg constantCoeff hU
+  rw [← heq]
+  exact IsUnit.prod_univ_iff.mpr ha
 
 /-- Differentiating a rescaled series in the variable `i` contributes the factor `a i`. -/
 @[simp]

@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.Padics.Coupling.SelectedCoefficient
 public import TauCeti.NumberTheory.Padics.Coupling.Substitution
 public import TauCeti.RingTheory.PowerSeries.Exp.Ultra.Coefficient
 import TauCeti.Data.Fin.VecNotation
-import TauCeti.Data.Finsupp.Weight
 import TauCeti.RingTheory.MvPowerSeries.Rescale
 
 /-!
@@ -83,25 +82,23 @@ theorem norm_prod_factorial_mul_norm_coeff_prod_copySubst_couplingSubst
   have hz : constantCoeff F = f (constantCoeff W) := by
     rw [hF, map_mul, constantCoeff_map, PowerSeries.constantCoeff_subst_of_constantCoeff_zero hΞK]
     simp [f]
-  have hU0 := isUnit_constantCoeff_of_prod_rescale_eq_map f A.subtype_injective U F
-    (fun i _ ↦ δ i) (hW.map constantCoeff) hz hU
+  have hU0 := isUnit_constantCoeff_of_prod_rescale_eq_map (a := fun _ : I ↦ constantCoeff W)
+    f A.subtype_injective U (fun _ ↦ F) (fun i _ ↦ δ i) (fun _ ↦ hW.map constantCoeff)
+    (fun _ ↦ hz) hU
   have hvec (m n : A) : (fun k ↦ f (![m, n] k)) = ![f m, f n] :=
     Matrix.comp_vec2 (fun x : A ↦ f x) m n
   have hfu : f (u : A) = δ i₀ := congrArg f ha.unit_spec
   have hG : ∏ i : I, copySubst (couplingSubst δ i₀ i) F =
       V.map f * (PowerSeries.exp K).subst (κ • H.map f) := by
     simpa only [V, H, map_mul, map_sub, map_copySubst, hvec, hfu, map_one, map_zero] using
-      F.prod_copySubst_couplingSubst_factor (U.map f) (W.map f) (Wi.map f) (Ξ.map f) κ δ i₀
+      prod_copySubst_couplingSubst_factor (fun _ : I ↦ F) (U.map f) (W.map f) (Wi.map f)
+        (Ξ.map f) κ δ i₀
         (by simp [hΞ]) (by rw [← map_mul, hWI, map_one]) hF hU
   -- Setting the entire partner block to zero kills the translated difference.
   let σ₀ : Fin 2 → K := ![1, 0]
   have hmask (m n : K) : (fun k ↦ ![m, n] k * σ₀ k) = ![m, 0] := by
-    have hs (x : K) : ![x, 0] = Pi.single (0 : Fin 2) x := by
-      simpa only [Pi.single, Matrix.vec_single_eq_const, ← Pi.zero_def, Matrix.cons_zero_zero] using
-        (Matrix.update_vec2_zero (0 : K) 0 x).symm
-    -- View the mask as pointwise multiplication by a singleton to read entry zero.
-    change ![m, n] * ![1, (0 : K)] = ![m, 0]
-    rw [hs, hs, ← Pi.single_mul_right, mul_one, Matrix.cons_val_zero]
+    funext k
+    fin_cases k <;> simp [σ₀]
   have hzero : rescale (fun x : (Φ × B) × Fin 2 ↦ σ₀ x.2) (H.map f) = 0 := by
     simp only [H, map_sub, map_copySubst, hvec, rescale_copySubst_copies, hmask, sub_self]
   let S₀ := rescale (fun _ : Φ × B ↦ (↑u⁻¹ : A)) U

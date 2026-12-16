@@ -23,6 +23,10 @@ multidegree bounds each multiplicity independently. For a near pair of long plac
 available degrees lie between `b` and `2b`, so the source alone limits the multiplicity
 of a coupling with exponent `q = p^e ≥ 2`.
 
+The three selected multidegrees generalize `New.powerDegree`, `New.partnerDegree` and
+`New.pairExponent` in `grh/src/New/Derivatives/Sharpness/Couplings.lean` of lsernau/grh-lean
+at `72fead1` to arbitrary source and partner maps and natural number weights.
+
 The near-pair allocation is from `New.Data.powerDegree_add_partnerDegree_le_of_isNearPair` in
 `grh/src/New/Derivatives/Sharpness/Cases.lean` of lsernau/grh-lean at `72fead1`.
 -/

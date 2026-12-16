@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.PowerSeries.Exp
 public import TauCeti.RingTheory.MvPowerSeries.CopySubst
-public import TauCeti.RingTheory.MvPowerSeries.Rescale
 import TauCeti.RingTheory.Derivation.Basic
 import TauCeti.RingTheory.MvPowerSeries.Substitution
 import TauCeti.RingTheory.PowerSeries.Exp.Subst
@@ -42,8 +41,8 @@ the variable raised to a power of `p` from the one that occurs linearly.
   differentiates the factor `c₀` alone.
 * `TauCeti.pderiv_prod_copySubst_couplingSubst_of_pderiv_eq_mul`: if `∂_x F_(c₀) = L F_(c₀)`, the
   derivative is `L(δ_(c₀) z' + z'')` times the product.
-* `MvPowerSeries.prod_copySubst_couplingSubst_factor` factors the product for a series
-  `F = W exp(c Z)` into three prefactors and the exponential of a translated difference.
+* `MvPowerSeries.prod_copySubst_couplingSubst_factor` factors an indexed product when
+  its distinguished factor has the form `F i₀ = W exp(c Z)`.
 
 ## References
 
@@ -163,36 +162,37 @@ namespace MvPowerSeries
 
 open Finset TauCeti
 
-/-- The product over `I` of the coupling substitutions of `F = W exp(c Z)`, with `W` a unit with
-inverse `W⁻¹` and `Z` without constant term, is the exponential of `c` times the difference of the
-two translated copies of `Z`, times three explicit factors: the copy `![1, 0]` of the product `U` of
-the rescalings of `F`, the translated copy `![δ i₀, 1]` of `W`, and the copy `![δ i₀, 0]` of its
-inverse. -/
+/-- Suppose the distinguished factor has the form `F i₀ = W exp(c Z)`, where `W` has inverse
+`Winv` and `Z` has zero constant term. The product of the coupling substitutions factors as
+the exponential of `c` times the difference of the two translated copies of `Z`, times three
+factors. These are the copy `![1, 0]` of the product `U` of the rescaled series, the translated
+copy `![δ i₀, 1]` of `W`, and the copy `![δ i₀, 0]` of `Winv`. -/
 theorem prod_copySubst_couplingSubst_factor {X K I : Type*} [CommRing K] [Algebra ℚ K]
     [Fintype I] [DecidableEq I]
-    (F U W Winv Z : MvPowerSeries X K) (c : K) (δ : I → K) (i₀ : I)
+    (F : I → MvPowerSeries X K) (U W Winv Z : MvPowerSeries X K) (c : K) (δ : I → K) (i₀ : I)
     (hZ : constantCoeff Z = 0) (hWI : W * Winv = 1)
-    (hF : F = W * (PowerSeries.exp K).subst (c • Z))
-    (hU : ∏ i : I, rescale (fun _ : X ↦ δ i) F = U) :
-    ∏ i : I, copySubst (couplingSubst δ i₀ i) F =
+    (hF : F i₀ = W * (PowerSeries.exp K).subst (c • Z))
+    (hU : ∏ i : I, rescale (fun _ : X ↦ δ i) (F i) = U) :
+    ∏ i : I, copySubst (couplingSubst δ i₀ i) (F i) =
       copySubst ![1, 0] U * copySubst ![δ i₀, 1] W * copySubst ![δ i₀, 0] Winv *
         (PowerSeries.exp K).subst (c • (copySubst ![δ i₀, 1] Z - copySubst ![δ i₀, 0] Z)) := by
   classical
   let d := δ i₀
-  let B := (univ.erase i₀).prod fun i ↦ copySubst ![δ i, 0] F
-  have hG : ∏ i : I, copySubst (couplingSubst δ i₀ i) F = copySubst ![d, 1] F * B := by
+  let B := (univ.erase i₀).prod fun i ↦ copySubst ![δ i, 0] (F i)
+  have hG : ∏ i : I, copySubst (couplingSubst δ i₀ i) (F i) =
+      copySubst ![d, 1] (F i₀) * B := by
     -- The distinguished factor has the weights `![d, 1]`, and the others `![δ i, 0]`.
     have hc₀ : couplingSubst δ i₀ i₀ = ![d, 1] := by simp [couplingSubst_def, d]
     rw [← mul_prod_erase _ _ (mem_univ i₀), hc₀]
     exact congrArg (_ * ·) (prod_congr rfl fun i hi ↦ by
       rw [couplingSubst_def, ite_eq_right (ne_of_mem_erase hi)])
-  have hB : copySubst ![1, 0] U = copySubst ![d, 0] F * B := by
+  have hB : copySubst ![1, 0] U = copySubst ![d, 0] (F i₀) * B := by
     rw [← hU, map_prod, ← mul_prod_erase _ _ (mem_univ i₀)]
     have hsource (r : K) : (fun k ↦ ![1, (0 : K)] k * r) = ![r, 0] := by
       simpa [Pi.smul_def, mul_comm r] using Matrix.smul_vec2 r (1 : K) 0
-    have hr (r : K) : (rescale fun _ : X × Fin 2 ↦ r) (copySubst ![1, 0] F) =
-        copySubst ![r, 0] F :=
-      (rescale_copySubst_copies ![1, 0] (fun _ ↦ r) F).trans (by rw [hsource])
+    have hr (r : K) (P : MvPowerSeries X K) :
+        (rescale fun _ : X × Fin 2 ↦ r) (copySubst ![1, 0] P) = copySubst ![r, 0] P :=
+      (rescale_copySubst_copies ![1, 0] (fun _ ↦ r) P).trans (by rw [hsource])
     simp only [← rescale_copySubst, hr, B, d]
   let Z₀ := copySubst ![d, 0] Z
   let Z₁ := copySubst ![d, 1] Z
