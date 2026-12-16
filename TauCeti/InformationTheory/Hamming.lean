@@ -577,7 +577,7 @@ nonzero letter `a`. -/
 theorem hammingNorm_eq_one_iff_exists_eq_single [∀ i, Zero (β i)] {x : ∀ i, β i} :
     hammingNorm x = 1 ↔ ∃ i, ∃ a : β i, a ≠ 0 ∧ x = Pi.single i a := by
   -- `Pi.single i a` is `Function.update 0 i a` by definition. Mathlib has no lemma for this.
-  have hs (i : ι) (a : β i) : Pi.single i a = Function.update 0 i a := rfl
+  have hs (i : ι) (a : β i) : Pi.single i a = Function.update (0 : ∀ i, β i) i a := rfl
   rw [← hammingDist_zero_left, hammingDist_eq_one_iff]
   exact ⟨fun ⟨i, hi, hx⟩ ↦ ⟨i, x i, hi.symm, by rw [hs]; exact hx⟩,
     fun ⟨i, a, ha, hx⟩ ↦ ⟨i, by simp [hx, ha.symm], by rw [hx, Pi.single_eq_same, hs]⟩⟩
