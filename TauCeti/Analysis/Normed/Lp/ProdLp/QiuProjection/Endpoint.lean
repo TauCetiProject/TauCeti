@@ -42,14 +42,12 @@ private theorem qiuEndpoint_row_le (hq : 1 < q.toReal)
     ‖toLp q ((u.fst + v.fst) / 2, u.snd)‖ ≤
       (1 + (2 ^ (q.toReal / (q.toReal - 1)) - 1) ^ (1 - q.toReal)) ^ (1 / q.toReal) := by
   have hr : 0 < q.toReal := by linarith
-  have huq := Real.rpow_le_rpow (norm_nonneg u) hu hr.le
-  rw [prod_norm_eq_add hr, one_div, Real.rpow_inv_rpow (by positivity) hr.ne',
-    Real.one_rpow] at huq
-  have hvq := Real.rpow_le_rpow (norm_nonneg v.fst) ((WithLp.norm_fst_le _ v).trans hv) hr.le
-  rw [Real.one_rpow] at hvq
+  have huq := Real.rpow_le_one (norm_nonneg u) hu hr.le
+  rw [prod_norm_eq_add hr, one_div, Real.rpow_inv_rpow (by positivity) hr.ne'] at huq
+  have hvq := Real.rpow_le_one (norm_nonneg v.fst) ((WithLp.norm_fst_le _ v).trans hv) hr.le
   have hK : 0 ≤ (2 ^ (q.toReal / (q.toReal - 1)) - 1 : ℝ) ^ (1 - q.toReal) := by
     apply Real.rpow_nonneg
-    linarith [two_lt_two_rpow_div_sub_one hq]
+    linarith [self_lt_rpow_div_sub_one (by norm_num : (1 : ℝ) < 2) hq]
   rw [prod_norm_eq_add hr]
   apply Real.rpow_le_rpow (by positivity) ?_ (by positivity)
   simp only [toLp_fst, toLp_snd]
@@ -64,7 +62,7 @@ private theorem norm_qiuProjection_top_le (hq : 1 < q.toReal) :
     ‖qiuProjection ∞ q 𝕜‖ ≤
       (1 + (2 ^ (q.toReal / (q.toReal - 1)) - 1) ^ (1 - q.toReal)) ^ (1 / q.toReal) := by
   have hbase : 0 < (2 ^ (q.toReal / (q.toReal - 1)) - 1 : ℝ) := by
-    linarith [two_lt_two_rpow_div_sub_one hq]
+    linarith [self_lt_rpow_div_sub_one (by norm_num : (1 : ℝ) < 2) hq]
   refine ContinuousLinearMap.opNorm_le_of_unit_norm (by positivity) fun x hx ↦ ?_
   have hu : ‖x.fst‖ ≤ 1 := by simpa only [hx] using WithLp.norm_fst_le _ x
   have hv : ‖x.snd‖ ≤ 1 := by simpa only [hx] using WithLp.norm_snd_le _ x
@@ -79,9 +77,7 @@ private theorem qiuEndpoint_test_le (hq : 1 < q.toReal) {t : ℝ}
     (((t + 1) / 2) ^ q.toReal + 1 - t ^ q.toReal) ^ (1 / q.toReal) ≤
       ‖qiuProjection ∞ q 𝕜‖ := by
   have hr : 0 < q.toReal := by linarith
-  have hb : 0 ≤ 1 - t ^ q.toReal := by
-    have := Real.rpow_le_rpow ht0 ht1 hr.le
-    simpa only [Real.one_rpow, sub_nonneg] using this
+  have hb : 0 ≤ 1 - t ^ q.toReal := sub_nonneg.mpr (Real.rpow_le_one ht0 ht1 hr.le)
   let b : ℝ := (1 - t ^ q.toReal) ^ (1 / q.toReal)
   have hb0 : 0 ≤ b := Real.rpow_nonneg hb _
   have hbr : b ^ q.toReal = 1 - t ^ q.toReal := by
@@ -116,7 +112,7 @@ theorem norm_qiuProjection_top (hq1 : 1 < q) (hq : q ≠ ∞) :
     simpa only [ENNReal.toReal_one] using
       (ENNReal.toReal_lt_toReal ENNReal.one_ne_top hq).mpr hq1
   refine le_antisymm (norm_qiuProjection_top_le hr) ?_
-  have hA := two_lt_two_rpow_div_sub_one hr
+  have hA := self_lt_rpow_div_sub_one (by norm_num : (1 : ℝ) < 2) hr
   have ht0 : 0 ≤ (2 ^ (q.toReal / (q.toReal - 1)) - 1 : ℝ)⁻¹ :=
     inv_nonneg.mpr (by linarith)
   have ht1 : (2 ^ (q.toReal / (q.toReal - 1)) - 1 : ℝ)⁻¹ ≤ 1 :=
