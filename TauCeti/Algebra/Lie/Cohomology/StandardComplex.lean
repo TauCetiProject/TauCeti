@@ -26,13 +26,13 @@ holds for every `L`: the image of `U ⊗ L → U` is the augmentation ideal. Exa
 degrees, which rests on the Poincaré–Birkhoff–Witt theorem, is not proved here.
 
 A `U`-linear map out of `U ⊗ ⋀ᵏ L` is determined by its values on the generators
-`1 ⊗ x₁ ∧ ⋯ ∧ xₖ`, which form an alternating map: the `U`-linear maps to a `U`-module `M` are the
-Chevalley–Eilenberg `k`-cochains of `L` with coefficients in `M`
-(`TauCeti.LieAlgebra.standardComplex.homEquiv`). The differential is defined through this
-dictionary: it is the `U`-linear map whose cochain is the Chevalley–Eilenberg differential of the
-cochain of generators `x₁, …, xₖ ↦ 1 ⊗ x₁ ∧ ⋯ ∧ xₖ`, for the action of `L` on `U ⊗ ⋀ᵏ L` by left
-multiplication. By the naturality of the Chevalley–Eilenberg differential, composing with the
-differential is then the Chevalley–Eilenberg differential on cochains
+`1 ⊗ x₁ ∧ ⋯ ∧ xₖ` (`TauCeti.LieAlgebra.standardComplex.hom_ext`), which form an alternating map:
+the `U`-linear maps to a `U`-module `M` are the Chevalley–Eilenberg `k`-cochains of `L` with
+coefficients in `M` (`TauCeti.LieAlgebra.standardComplex.homEquiv`). The differential is defined
+through this dictionary: it is the `U`-linear map whose cochain is the Chevalley–Eilenberg
+differential of the cochain of generators `x₁, …, xₖ ↦ 1 ⊗ x₁ ∧ ⋯ ∧ xₖ`, for the action of `L` on
+`U ⊗ ⋀ᵏ L` by left multiplication. By the naturality of the Chevalley–Eilenberg differential,
+composing with the differential is then the Chevalley–Eilenberg differential on cochains
 (`TauCeti.LieAlgebra.standardComplex.homEquiv_comp_d`), so `Hom_U(-, M)` turns the standard
 complex into the Chevalley–Eilenberg complex of `M`, and `d ∘ d = 0` follows from
 `TauCeti.LieModule.Cohomology.d_d`.
@@ -115,18 +115,22 @@ variable {R L M}
 @[simp]
 theorem homEquiv_apply {k : ℕ} (f : U ⊗[R] ⋀[R]^k L →ₗ[U] M) (v : Fin k → L) :
     homEquiv R L M k f v = f (1 ⊗ₜ exteriorPower.ιMulti R k v) := by
-  simp only [homEquiv, LinearEquiv.trans_apply, exteriorPower.alternatingMapLinearEquiv_symm_apply,
-    LinearMap.compAlternatingMap_apply, LinearMap.ringLmapEquivSelf_apply]
-  rfl
+  simp [homEquiv, AlgebraTensorModule.lift.equiv]
 
 /-- The `U(L)`-linear map of a cochain `ω` sends `u ⊗ x₁ ∧ ⋯ ∧ xₖ` to `u • ω (x₁, …, xₖ)`. -/
 @[simp]
 theorem homEquiv_symm_apply_tmul {k : ℕ} (ω : L [⋀^Fin k]→ₗ[R] M) (u : U) (v : Fin k → L) :
     (homEquiv R L M k).symm ω (u ⊗ₜ exteriorPower.ιMulti R k v) = u • ω v := by
-  simp only [homEquiv, LinearEquiv.trans_symm, LinearEquiv.symm_symm, LinearEquiv.trans_apply,
-    LinearMap.ringLmapEquivSelf_symm_apply]
-  change LinearMap.smulRight (1 : U →ₗ[U] U) (exteriorPower.alternatingMapLinearEquiv ω) u _ = _
-  simp
+  simp [homEquiv, AlgebraTensorModule.lift.equiv]
+
+/-- **`U(L)`-linear maps out of `U(L) ⊗ ⋀ᵏ L` are determined by their values on the generators**
+`1 ⊗ x₁ ∧ ⋯ ∧ xₖ`. -/
+@[ext high + 1]
+theorem hom_ext {k : ℕ} {f g : U ⊗[R] ⋀[R]^k L →ₗ[U] M}
+    (h : ∀ v, f (1 ⊗ₜ exteriorPower.ιMulti R k v) = g (1 ⊗ₜ exteriorPower.ιMulti R k v)) :
+    f = g :=
+  (homEquiv R L M k).injective <| AlternatingMap.ext fun v ↦ by
+    rw [homEquiv_apply, homEquiv_apply, h]
 
 /-- `homEquiv` is natural in the target. -/
 theorem homEquiv_comp {M' : Type*} [AddCommGroup M'] [Module R M'] [Module U M']
@@ -181,13 +185,20 @@ theorem d_comp_d (k : ℕ) : d R L k ∘ₗ d R L (k + 1) = 0 := by
   rw [homEquiv_comp_d fun x m ↦ (UniversalEnvelopingAlgebra.asLieRingModule_bracket R L _ x m).symm,
     d, LinearEquiv.apply_symm_apply, LieModule.Cohomology.d_d, map_zero]
 
+/-- The action of `L` on `U(L) ⊗ ⋀ᵏ L` by left multiplication, used to define `d`:
+`⁅x, u ⊗ y⁆ = x u ⊗ y`. -/
+@[simp]
+theorem lie_tmul {k : ℕ} (x : L) (u : U) (y : ⋀[R]^k L) :
+    letI := UniversalEnvelopingAlgebra.asLieRingModule R L (U ⊗[R] ⋀[R]^k L)
+    ⁅x, u ⊗ₜ[R] y⁆ = (_root_.UniversalEnvelopingAlgebra.ι R x * u) ⊗ₜ y := by
+  rw [UniversalEnvelopingAlgebra.asLieRingModule_bracket, smul_tmul', smul_eq_mul]
+
 /-- The differential `U(L) ⊗ L → U(L) ⊗ ⋀⁰ L` in degree one: `d(u ⊗ x) = u x ⊗ 1`. -/
+@[simp]
 theorem d_zero_tmul_ιMulti (u : U) (v : Fin 1 → L) :
     d R L 0 (u ⊗ₜ exteriorPower.ιMulti R 1 v) =
       (u * _root_.UniversalEnvelopingAlgebra.ι R (v 0)) ⊗ₜ exteriorPower.ιMulti R 0 ![] := by
-  simp only [d, homEquiv_symm_apply_tmul, LieModule.Cohomology.d_zero_apply, ιMulti_apply]
-  rw [UniversalEnvelopingAlgebra.asLieRingModule_bracket, smul_tmul', smul_tmul', smul_eq_mul,
-    smul_eq_mul, mul_one]
+  simp [d, smul_tmul']
 
 /-- **The formula for the differential of the standard complex** in positive degree:
 `d(u ⊗ x₀ ∧ ⋯ ∧ xₖ₊₁) = ∑ i, (-1)^i u xᵢ ⊗ ⋯ x̂ᵢ ⋯ + ∑_{i < j} (-1)^(i + j) u ⊗ ⁅xᵢ, xⱼ⁆ ∧ ⋯`, where
@@ -200,14 +211,7 @@ theorem d_succ_tmul_ιMulti {k : ℕ} (u : U) (v : Fin (k + 2) → L) :
         ∑ i : Fin (k + 1), ∑ j ≥ i, (-1 : ℤ) ^ (i + j + 1 : ℕ) •
           u ⊗ₜ exteriorPower.ιMulti R (k + 1)
             (Matrix.vecCons ⁅v i.castSucc, v j.succ⁆ (j.removeNth (i.castSucc.removeNth v))) := by
-  simp only [d, homEquiv_symm_apply_tmul, LieModule.Cohomology.d_succ_apply, ιMulti_apply,
-    smul_add, Finset.smul_sum]
-  congr 1
-  · refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [UniversalEnvelopingAlgebra.asLieRingModule_bracket, smul_comm u, smul_tmul', smul_tmul',
-      smul_eq_mul, smul_eq_mul, mul_one]
-  · refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [smul_comm u, smul_tmul', smul_eq_mul, mul_one]
+  simp [d, LieModule.Cohomology.d_succ_apply, Finset.smul_sum, smul_comm u, smul_tmul' (R' := U)]
 
 /-- The differential `U(L) ⊗ ⋀² L → U(L) ⊗ L` in degree two:
 `d(u ⊗ x ∧ y) = u x ⊗ y - u y ⊗ x - u ⊗ ⁅x, y⁆`. -/
@@ -276,7 +280,7 @@ theorem ε_d (w : U ⊗[R] ⋀[R]^1 L) : ε R L (d R L 0 w) = 0 := by
   induction w using TensorProduct.inductionOn with
   | tmul u y =>
     obtain ⟨x, rfl⟩ := (exteriorPower.oneEquiv R L).symm.surjective y
-    simp [exteriorPower.oneEquiv_symm_apply, d_zero_tmul_ιMulti, Bialgebra.counit_mul]
+    simp [exteriorPower.oneEquiv_symm_apply, Bialgebra.counit_mul]
   | add w w' hw hw' => rw [map_add, map_add, hw, hw', add_zero]
 
 variable (R L)
@@ -305,7 +309,7 @@ theorem exact_d_zero_ε : Function.Exact (d R L 0) (ε R L) := by
       (LinearMap.range (d R L 0)).comap (LinearMap.toSpanSingleton U _ (1 ⊗ₜ g)) := by
     rw [Ideal.span_le]
     rintro _ ⟨x, rfl⟩
-    exact ⟨1 ⊗ₜ exteriorPower.ιMulti R 1 ![x], by simp [d_zero_tmul_ιMulti, g, smul_tmul']⟩
+    exact ⟨1 ⊗ₜ exteriorPower.ιMulti R 1 ![x], by simp [g, smul_tmul']⟩
   intro z
   obtain ⟨u, rfl⟩ := hg z
   refine ⟨fun hu ↦ ?_, fun ⟨w, hw⟩ ↦ hw ▸ ε_d w⟩
