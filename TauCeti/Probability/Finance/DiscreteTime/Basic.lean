@@ -308,6 +308,12 @@ theorem equivMartingaleMeasures_subset_martingaleMeasures :
     equivMartingaleMeasures P ℱ X T ⊆ martingaleMeasures P ℱ X T :=
   fun _ hQ ↦ hQ.1
 
+/-- The reference measure is absolutely continuous with respect to an equivalent martingale
+measure. -/
+theorem absolutelyContinuous_of_mem_equivMartingaleMeasures
+    (hQ : Q ∈ equivMartingaleMeasures P ℱ X T) : P ≪ Q :=
+  hQ.2
+
 /-- A martingale measure is a probability measure. -/
 theorem isProbabilityMeasure_of_mem_martingaleMeasures (hQ : Q ∈ martingaleMeasures P ℱ X T) :
     IsProbabilityMeasure Q :=
@@ -326,18 +332,19 @@ theorem martingale_of_mem_martingaleMeasures (hQ : Q ∈ martingaleMeasures P �
 /-- Under a martingale measure each price is known at its date, up to the horizon. -/
 theorem stronglyMeasurable_of_mem_martingaleMeasures (hQ : Q ∈ martingaleMeasures P ℱ X T)
     {t : ℕ} (ht : t ≤ T) : StronglyMeasurable[ℱ t] (X t) := by
-  simpa [min_eq_left ht] using hQ.2.2.stronglyAdapted t
+  simpa [min_eq_left ht] using (martingale_of_mem_martingaleMeasures hQ).stronglyAdapted t
 
 /-- Under a martingale measure each asset's price has, before the horizon, conditional mean
 increment zero over the next period. -/
 theorem condExp_apply_succ_of_mem_martingaleMeasures (hQ : Q ∈ martingaleMeasures P ℱ X T)
     {t : ℕ} (ht : t < T) (i : Fin d) :
     Q[fun ω ↦ X (t + 1) ω i | ℱ t] =ᵐ[Q] fun ω ↦ X t ω i := by
+  have hM := martingale_of_mem_martingaleMeasures hQ
   have hint : Integrable (X (t + 1)) Q := by
-    simpa only [min_eq_left (Nat.add_one_le_of_lt ht)] using hQ.2.2.integrable (t + 1)
+    simpa only [min_eq_left (Nat.add_one_le_of_lt ht)] using hM.integrable (t + 1)
   have hX : Q[X (t + 1) | ℱ t] =ᵐ[Q] X t := by
     simpa only [min_eq_left (Nat.add_one_le_of_lt ht), min_eq_left ht.le] using
-      hQ.2.2.condExp_ae_eq (Nat.le_succ t)
+      hM.condExp_ae_eq (Nat.le_succ t)
   have hi := (ContinuousLinearMap.proj i : (Fin d → ℝ) →L[ℝ] ℝ).comp_condExp_comm hint (m := ℱ t)
   simp only [Function.comp_def, ContinuousLinearMap.proj_apply] at hi
   filter_upwards [hi, hX] with ω h₁ h₂
@@ -357,7 +364,7 @@ horizon: their conditional expectation given `ℱ t` is the gains up to `t`. -/
 theorem condExp_gains_of_mem_martingaleMeasures (hQ : Q ∈ martingaleMeasures P ℱ X T)
     (hH : StronglyAdapted ℱ H) {t : ℕ} (ht : t ≤ T) :
     Q[gains X H T | ℱ t] =ᵐ[Q] gains X H t := by
-  have := hQ.1
+  have := isProbabilityMeasure_of_mem_martingaleMeasures hQ
   -- Each asset's elementary integral is a martingale along the dates `0, 1, …, T`.
   have hXm : ∀ i, ∀ j ≤ T, StronglyMeasurable[ℱ j] fun ω ↦ X j ω i := fun i j hj ↦
     (continuous_apply i).comp_stronglyMeasurable
@@ -396,8 +403,9 @@ measurability of `f` is assumed. -/
 theorem integral_eq_and_condExp_eq_of_attainable (hQ : Q ∈ martingaleMeasures P ℱ X T)
     {f : Ω → ℝ} {a : ℝ} (hH : StronglyAdapted ℱ H) (hf : f =ᵐ[P] fun ω ↦ a + gains X H T ω) :
     ∫ ω, f ω ∂Q = a ∧ ∀ t ≤ T, Q[f | ℱ t] =ᵐ[Q] fun ω ↦ a + gains X H t ω := by
-  have := hQ.1
-  have hfQ : f =ᵐ[Q] (fun _ ↦ a) + gains X H T := hQ.2.1.ae_eq hf
+  have := isProbabilityMeasure_of_mem_martingaleMeasures hQ
+  have hfQ : f =ᵐ[Q] (fun _ ↦ a) + gains X H T :=
+    (absolutelyContinuous_of_mem_martingaleMeasures hQ).ae_eq hf
   have hG := integrable_gains (Q := Q)
     (fun s hs ↦ stronglyMeasurable_of_mem_martingaleMeasures hQ hs) hH
   have hcond : ∀ t ≤ T, Q[f | ℱ t] =ᵐ[Q] fun ω ↦ a + gains X H t ω := fun t ht ↦ by
@@ -415,12 +423,15 @@ arbitrage. -/
 theorem noArbitrage_of_mem_equivMartingaleMeasures (hQ : Q ∈ equivMartingaleMeasures P ℱ X T) :
     NoArbitrage P ℱ X T := by
   intro H hH harb
-  have := hQ.1.1
-  obtain ⟨h₀, -⟩ := integral_eq_and_condExp_eq_of_attainable hQ.1 hH
+  have hQm := equivMartingaleMeasures_subset_martingaleMeasures hQ
+  have := isProbabilityMeasure_of_mem_martingaleMeasures hQm
+  obtain ⟨h₀, -⟩ := integral_eq_and_condExp_eq_of_attainable hQm hH
     (f := gains X H T) (a := 0) (by simp)
-  have harbQ := (isArbitrage_iff_of_absolutelyContinuous hQ.2 hQ.1.2.1).1 harb
+  have harbQ := (isArbitrage_iff_of_absolutelyContinuous
+    (absolutelyContinuous_of_mem_equivMartingaleMeasures hQ)
+    (absolutelyContinuous_of_mem_martingaleMeasures hQm)).1 harb
   have hint := integrable_gains (Q := Q)
-    (fun s hs ↦ stronglyMeasurable_of_mem_martingaleMeasures hQ.1 hs) hH
+    (fun s hs ↦ stronglyMeasurable_of_mem_martingaleMeasures hQm hs) hH
   exact (harbQ.integral_pos hint).ne' h₀
 
 end Pricing

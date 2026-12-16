@@ -41,6 +41,6 @@ theorem integrable_apply_of_finite {𝕜 V W : Type*} [NontriviallyNormedField �
     [NormedAddCommGroup V] [NormedSpace 𝕜 V] [NormedAddCommGroup W] [NormedSpace 𝕜 W]
     {f : α → V →L[𝕜] W} {g : α → V} (hf : AEStronglyMeasurable f μ)
     (hg : AEStronglyMeasurable g μ) : Integrable (fun x ↦ f x (g x)) μ :=
-  ⟨(ContinuousLinearMap.id 𝕜 (V →L[𝕜] W)).aestronglyMeasurable_comp₂ hf hg, .of_finite⟩
+  ((ContinuousLinearMap.id 𝕜 (V →L[𝕜] W)).aestronglyMeasurable_comp₂ hf hg).integrable_of_finite
 
 end MeasureTheory.AEStronglyMeasurable
