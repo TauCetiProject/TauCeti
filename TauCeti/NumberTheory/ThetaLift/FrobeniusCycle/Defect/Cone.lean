@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Data.ZMod.Basic
 public import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.FlagVolume
+
+import TauCeti.Data.ZMod.Periodic
 
 /-!
 # The cone of Pieri's inequalities in defect coordinates
@@ -82,10 +83,11 @@ theorem mem_defectCone {a : Fin k} {h : ℝ} {β : Fin k × ZMod N → ℝ} :
   Iff.rfl
 
 /-- The contribution of one letter `s` to the defect of a step image, at the letter `i` along
-`(a, a')`. Only the two weighted variables contribute; at `s ≠ i` their weights agree, so the
-contribution is a difference of two consecutive terms of the telescoping family
-`s ↦ P ^ (1 + (s - i).val) * (ν (a, s + 1) - ν (a', s + 1)) / (q - 1)`, and the letter `i`
-contributes the entry of the image at the root variable in addition. The indices must differ: for
+`(a, a')`. Only the two weighted variables contribute. At every letter the contribution contains
+the difference of two consecutive terms of the telescoping family
+`s ↦ P ^ (1 + (s - i).val) * (ν (a, s + 1) - ν (a', s + 1)) / (q - 1)`. At `s ≠ i`, where the two
+weights have equal magnitude and opposite signs, that is all; at `s = i` there is in addition the
+entry of the image at the root variable minus `ν (a, i) - ν (a', i)`. The indices must differ: for
 `a = a'` the variable carries only the positive weight (`defectWeight`), and the two terms no
 longer cancel. -/
 private theorem sum_defectWeight_mul_pieriStepMap {a a' : Fin k} (hne : a ≠ a') (i s : ZMod N)
@@ -104,16 +106,12 @@ private theorem sum_defectWeight_mul_pieriStepMap {a a' : Fin k} (hne : a ≠ a'
         T.defectWeight a a' i (T.posIndex a a' s, s) *
             pieriStepMap T.isEven (T.P : ℝ) 1 ν (T.posIndex a a' s, s) +
           T.defectWeight a a' i (T.negIndex a a' s, s) *
-            pieriStepMap T.isEven (T.P : ℝ) 1 ν (T.negIndex a a' s, s) := by
-    rw [← Finset.sum_subset (Finset.subset_univ {T.posIndex a a' s, T.negIndex a a' s}),
-      Finset.sum_pair hidx]
-    intro b _ hb
-    simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hb
-    simp [T.defectWeight_of_ne hb.1 hb.2]
-  have hqP : (T.q : ℝ) = (T.P : ℝ) ^ N := by rw [T.q_def]; push_cast; ring
-  rw [hqP] at hq
+            pieriStepMap T.isEven (T.P : ℝ) 1 ν (T.negIndex a a' s, s) :=
+    Fintype.sum_eq_add _ _ hidx fun b hb ↦ by simp [T.defectWeight_of_ne hb.1 hb.2]
+  rw [T.natCast_q] at hq
   rw [hreduce, T.defectWeight_posIndex, T.defectWeight_negIndex hne,
-    ZMod.one_add_val_sub_one_sub s i, hqP]
+    sub_right_comm s 1 i, ZMod.one_add_val_sub_one, T.natCast_q]
+  simp only [sub_eq_zero]
   rcases eq_or_ne s i with rfl | hs
   · by_cases hev : T.isEven s = true <;>
       simp only [pieriStepMap_apply, T.posIndex_of_isEven, T.posIndex_of_not_isEven,
@@ -144,9 +142,9 @@ theorem defectWeight_dotProduct_pieriStepMap {a a' : Fin k} (hne : a ≠ a') (i 
     (T.P : ℝ) ^ (1 + (s - i).val) * (ν (a, s + 1) - ν (a', s + 1)) / (T.q - 1) with htel
   have h_prev (s : ZMod N) : tel (s - 1) =
       (T.P : ℝ) ^ (if s = i then N else (s - i).val) * (ν (a, s) - ν (a', s)) / (T.q - 1) := by
-    simp only [htel, sub_add_cancel, ZMod.one_add_val_sub_one_sub]
+    simp only [htel, sub_add_cancel, sub_right_comm s 1 i, ZMod.one_add_val_sub_one, sub_eq_zero]
   have h_circle : ∑ s : ZMod N, tel (s - 1) = ∑ s : ZMod N, tel s :=
-    Fintype.sum_equiv (Equiv.subRight (1 : ZMod N)) _ _ fun _ ↦ rfl
+    (Equiv.subRight (1 : ZMod N)).sum_comp tel
   simp only [dotProduct]
   rw [Fintype.sum_prod_type_right,
     Finset.sum_congr rfl fun s _ ↦ T.sum_defectWeight_mul_pieriStepMap hne i s ν]
@@ -177,14 +175,15 @@ it is bijective, and that cone is the preimage of this one. -/
 theorem image_pieriCone_eq_defectCone (a : Fin k) :
     pieriStepMap T.isEven (T.P : ℝ) 1 '' pieriCone T.isEven (T.P : ℝ) = T.defectCone a 0 := by
   have := T.neZero
-  have hP : (1 : ℝ) < (T.P : ℝ) := mod_cast lt_of_lt_of_le (by decide) T.five_le_P
-  have hPabs : |(T.P : ℝ)| ≠ 1 := by simpa only [abs_of_pos (zero_lt_one.trans hP)] using hP.ne'
+  have hPabs : |(T.P : ℝ)| ≠ 1 := by
+    rw [Nat.abs_cast]
+    exact mod_cast (T.five_le_P.trans_lt' (by decide)).ne'
   have hsurj : Function.Surjective (pieriStepMap (k := k) T.isEven (T.P : ℝ) 1) :=
-    (bijective_pieriStepMap T.isEven hPabs 1).surjective
-  rw [show pieriCone (k := k) T.isEven (T.P : ℝ) =
-      pieriStepMap T.isEven (T.P : ℝ) 1 ⁻¹' T.defectCone a 0 from
-        Set.ext fun ν ↦ (T.pieriStepMap_mem_defectCone_iff a ν).symm,
-    Set.image_preimage_eq _ hsurj]
+    (pieriStepMap_bijective T.isEven hPabs 1).surjective
+  have hpre : pieriCone T.isEven (T.P : ℝ) =
+      pieriStepMap T.isEven (T.P : ℝ) 1 ⁻¹' T.defectCone a 0 :=
+    Set.ext fun ν ↦ (T.pieriStepMap_mem_defectCone_iff a ν).symm
+  rw [hpre, Set.image_preimage_eq _ hsurj]
 
 /-- Multiplying the volume of the defect cone with bound `0` in a degree slab by the index of the
 lower-triangular Iwahori subgroup, the number of complete flags, recovers the volume of the full

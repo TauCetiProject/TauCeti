@@ -52,7 +52,7 @@ theorem index_iwahori_mul_volume_real_inter_degreeSlab
   have hPabs : |(T.P : ℝ)| ≠ 1 := by
     simpa only [abs_of_pos (zero_lt_one.trans hP)] using hP.ne'
   have hinj : Function.Injective (pieriStepMap (k := k) T.isEven (T.P : ℝ) 1) :=
-    (bijective_pieriStepMap T.isEven hPabs 1).injective
+    (pieriStepMap_bijective T.isEven hPabs 1).injective
   rw [hindex]
   exact prod_mul_volume_real_inter_degreeSlab hP D (hinj.preimage_image _)
 
