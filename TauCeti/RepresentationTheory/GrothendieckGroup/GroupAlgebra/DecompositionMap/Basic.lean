@@ -77,7 +77,7 @@ namespace TauCeti
 universe u
 
 variable {O : Type u} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
-  {K : Type u} [Field K] [Algebra O K] [IsFractionRing O K] [CharZero K]
+  {K : Type u} [Field K] [Algebra O K] [IsFractionRing O K]
   {k : Type u} [CommRing k] [Algebra O k]
 
 /-! ### The `O`-module structure on a representation over `K`
@@ -105,7 +105,6 @@ noncomputable def _root_.FDRep.reductionK0 (V : FDRep K G) :
   TauCeti.reductionK0 k
     (Representation.stableLattice (O := O) (K := K) (G := G) V.ρ).toRepresentation
 
-omit [CharZero K] in
 /-- **The reduction class of a representation is the reduction class of any stable full
 lattice in it.** For a finite-dimensional representation `V` of `G` over `K` and any
 `G`-stable full `O`-lattice `L` in `V.ρ` — taken with respect to the
@@ -126,7 +125,6 @@ theorem _root_.FDRep.reductionK0_eq_of_isFullLattice (V : FDRep K G) :
     (Representation.stableLattice (O := O) (K := K) (G := G) V.ρ) L
     (Representation.Equiv.refl _)
 
-omit [CharZero K] in
 /-- **The reduction class of a representation is the reduction of any lattice recovering
 it, at a general residue ring.** Let `k` be a commutative `O`-algebra whose structure map
 `O → k` is surjective with kernel the maximal ideal of `O` (for instance the residue field
@@ -160,7 +158,6 @@ theorem _root_.FDRep.reductionK0_eq_of_equiv
     (h := ⟨(Representation.stableLattice (O := O) (K := K) (G := G)
       V.ρ).rationalizationEquiv.trans e.symm⟩)
 
-omit [CharZero K] in
 /-- Isomorphic finite-dimensional representations have the same reduction class at a
 general residue ring `k` whose structure map `O → k` is surjective with kernel the
 maximal ideal of `O`: the reduction of the chosen stable lattice does not depend on
@@ -198,7 +195,6 @@ ring `k`, ported from PaperLib:
 google-deepmind/formal-papers (commit `642cfe616ff9cac7357068d0bb3f4043ef4a7be6`),
 licensed under the Apache License 2.0. -/
 
-omit [CharZero K] in
 /-- Additivity of the reduction class at `k` along a short exact sequence, given lattices
 in the outer terms and intertwining maps from the chosen lattice in the middle term that
 are exact over `O`. -/
@@ -253,13 +249,14 @@ private theorem fdRepReductionK0_shortExact_of_latticeMaps
     Module.Finite.of_restrictScalars_finite k k[G] _
   let _ : Module.Finite k[G] (Representation.baseChange k L₃.toRepresentation).asModule :=
     Module.Finite.of_restrictScalars_finite k k[G] _
-  have hX₂ : FDRep.reductionK0 (k := k) (O := O) (K := K) (G := G) S.X₂ =
-      TauCeti.reductionK0 k L₂.toRepresentation := rfl
+  have : Module.Free O L₂.toSubmodule := Submodule.IsLattice.free K _
+  have hX₂ := FDRep.reductionK0_eq_of_equiv hπ_surj hπ_ker S.X₂ L₂.toRepresentation
+    L₂.rationalizationEquiv
   -- First rewrite all three reduction classes to the classes of the base-changed lattices.
   rw [FDRep.reductionK0_eq_of_equiv hπ_surj hπ_ker S.X₁ L₁.toRepresentation e₁,
     FDRep.reductionK0_eq_of_equiv hπ_surj hπ_ker S.X₃ L₃.toRepresentation e₃,
     hX₂, exactK0_of_asModuleFG_baseChange, exactK0_of_asModuleFG_baseChange,
-    reductionK0_def, reductionK0_def, reductionK0_def]
+    exactK0_of_asModuleFG_baseChange, reductionK0_def, reductionK0_def, reductionK0_def]
   -- Then split the class of the middle lattice along the exact reduced sequence. The module
   -- types `M`, `N` and `P` must be given explicitly in these three steps: they are the
   -- base-changed lattice modules, and the `ExactK0.of` classes in the goal do not determine
@@ -275,7 +272,7 @@ private theorem fdRepReductionK0_shortExact_of_latticeMaps
       (M := (Representation.baseChange k L₂.toRepresentation).asModule)
       (N := (Representation.baseChange k L₃.toRepresentation).asModule) hψk_surj]
 
-omit [CharZero K] [IsDomain O] [IsDiscreteValuationRing O] [IsFractionRing O K]
+omit [IsDomain O] [IsDiscreteValuationRing O] [IsFractionRing O K]
     [Finite G] in
 /-- The intertwining maps over `O` induced by a short exact sequence of
 finite-dimensional representations over `K`: the maps of the sequence, read over `O`
@@ -341,7 +338,6 @@ private theorem fdRepReductionK0_intertwiningMaps_of_shortExact
     exact hfg_ex x
   exact ⟨fI, gI, hfI_toLinearMap, hgI_toLinearMap, hf_inj', hfg_ex', hf_inj, hg_surj⟩
 
-omit [CharZero K] in
 /-- The lattice data for additivity along a short exact sequence: pulling the chosen
 stable lattice in the middle term back along `S.f` and pushing it forward along `S.g`
 gives lattices in the outer terms joined to it by an exact pair of intertwining maps. -/
@@ -399,7 +395,6 @@ private theorem fdRepReductionK0_exists_latticeMaps {S : ShortComplex (FDRep K G
     inferInstance, inferInstance, inferInstance, hφ_inj, hφψ_ex, hψ_surj, ⟨L₁.rationalizationEquiv⟩,
     ⟨L₃.rationalizationEquiv⟩⟩
 
-omit [CharZero K] in
 /-- **The reduction class at `k` is additive along short exact sequences** of
 finite-dimensional representations over `K`: if the structure map `O → k` is surjective
 with kernel the maximal ideal of `O`, the reduction class of the middle term of a short
@@ -432,7 +427,6 @@ variable {G : Type u} [Monoid G] [Finite G]
 
 /-! ### The decomposition map -/
 
-omit [CharZero K] in
 /-- Reduction of stable lattices is additive on conflations of finite-dimensional
 representations over `K`, at a general residue ring `k` whose structure map from `O` is
 surjective with kernel the maximal ideal of `O`: the reduction class of the middle term
@@ -462,7 +456,6 @@ noncomputable def decompositionMap :
       IsLocalRing.residue_surjective IsLocalRing.ker_residue
       ((ExactStructure.abelian_conflation S).mpr hS))
 
-omit [CharZero K] in
 /-- **The decomposition map on the class of a representation, in simp normal form.** The
 decomposition map sends the class of a finite-dimensional representation `V` to the
 reduction class of `V`, with the class of `V` written as the class of its associated
@@ -475,7 +468,6 @@ theorem decompositionMap_of_fdRep (V : FDRep K G) :
       FDRep.reductionK0 (O := O) (K := K) (G := G) V :=
   liftFDRepK0_of _ _ V
 
-omit [CharZero K] in
 /-- **The decomposition map on a representation class.** For a finite-dimensional
 representation `ρ` of `G` over `K` and any `G`-stable full `O`-lattice `L` in it, the
 decomposition map sends the class of `ρ` to the reduction class of `L`. The representation

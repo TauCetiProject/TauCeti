@@ -87,10 +87,9 @@ theorem reductionK0_ind_subtype (k : Type u) [CommRing k] [Algebra O k]
 end InductionOverGeneralRing
 
 variable {O : Type u} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
-  {K : Type u} [Field K] [Algebra O K] [IsFractionRing O K] [CharZero K]
+  {K : Type u} [Field K] [Algebra O K] [IsFractionRing O K]
   {G : Type u} [Group G] [Finite G] (S : Subgroup G)
 
-omit [CharZero K] in
 /-- **The reduction class of an induced representation.** For a finite-dimensional
 representation `V` of a subgroup `S` of `G` over `K`, the reduction class of the induced
 representation `Ind_S^G V` is the induction, from `S` to `G`, of the reduction class of
@@ -149,7 +148,6 @@ theorem _root_.FDRep.reductionK0_indFDRep (V : FDRep K S) :
           (FDRep.reductionK0 (O := O) (K := K) (G := S) V) := by
         rw [FDRep.reductionK0_eq_of_isFullLattice V L]
 
-omit [CharZero K] in
 /-- **The decomposition map commutes with induction**, as a composite of homomorphisms:
 inducing a class from `S` to `G` over `K` and then applying the decomposition map for `G`
 is applying the decomposition map for `S` and then inducing over the residue field. -/
@@ -164,7 +162,6 @@ theorem decompositionMap_comp_indK0 :
     decompositionMap_of_fdRep, fdRepK0RingEquiv_of, decompositionMap_of_fdRep,
     FDRep.reductionK0_indFDRep]
 
-omit [CharZero K] in
 /-- **The decomposition map commutes with induction**, on classes:
 `TauCeti.decompositionMap_comp_indK0` evaluated at a class `x`. -/
 @[simp]
