@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RepresentationTheory.Invariants
 public import TauCeti.RepresentationTheory.Smooth.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.Basic
-import TauCeti.RepresentationTheory.Subrepresentation
-import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
+import TauCeti.RepresentationTheory.AsAlgebraHom
+import TauCeti.RepresentationTheory.Intertwining
 
 /-!
 # Smooth representations as modules over the completed group algebra
@@ -35,7 +34,8 @@ This is `Representation.completedAsAlgebraHom ρ N`. For `N ≤ N'` the actions 
 agree, because the projections of `R[[Γ]]` are compatible.
 
 **The assembled action.** When `ρ` is smooth and `Γ` compact, every vector `v` lies in some
-`V^N`: its stabilizer is open, hence of finite index, and its normal core is open. Then
+`V^N`: its stabilizer is open, hence of finite index, and its normal core is open
+(`Representation.exists_openNormalSubgroup_mem_invariants`). Then
 `x • v` is the level action of `x` on `v` in `V^N`, independent of `N`. Each element of `R[[Γ]]`
 acts on each vector through a finite quotient `R[Γ ⧸ N]`, and this property together with the
 action of the group elements characterises the module structure
@@ -66,7 +66,7 @@ The module structure is a definition depending on `ρ` rather than an instance, 
   `R`-linear in the algebra variable, extends `ρ`, and acts on each vector through a finite level
   is `completedSMul`.
 * `Representation.IntertwiningMap.map_completedSMul`: intertwining maps between smooth
-  representations are `R[[Γ]]`-linear, and `Representation.completedSMul_mem` shows that
+  representations are `R[[Γ]]`-linear, and `Subrepresentation.completedSMul_mem` shows that
   subrepresentations are `R[[Γ]]`-submodules.
 * `Representation.completedSMul_of_isTrivial`: on a trivial representation, `R[[Γ]]` acts
   through the augmentation.
@@ -121,17 +121,17 @@ theorem coe_completedAsAlgebraHom_of_le {N N' : OpenNormalSubgroup Γ} (h : N �
     (x : completedGroupAlgebra R Γ) (v : invariants (ρ.comp N'.toSubgroup.subtype)) :
     (ρ.completedAsAlgebraHom N x ⟨v, invariants_comp_subtype_antitone (ρ := ρ) h v.property⟩ : V) =
       ρ.completedAsAlgebraHom N' x v := by
+  -- The inclusion `V^{N'} ⊆ V^N` intertwines the actions of `Γ ⧸ N`, where `Γ ⧸ N` acts on
+  -- `V^{N'}` through `Γ ⧸ N → Γ ⧸ N'`.
+  let i : IntertwiningMap ((quotientToInvariants ρ N'.toSubgroup).comp (QuotientGroup.mapOfLE h))
+      (quotientToInvariants ρ N.toSubgroup) :=
+    LinearMap.intertwiningMap_of_isIntertwiningMap _ _
+      (Submodule.inclusion (invariants_comp_subtype_antitone (ρ := ρ) h)) fun q w ↦ by
+        obtain ⟨γ, rfl⟩ := QuotientGroup.mk_surjective q
+        exact Subtype.ext (by simp)
   rw [completedAsAlgebraHom_apply, completedAsAlgebraHom_apply,
-    ← completedGroupAlgebra.mapDomain_mapOfLE_proj h x]
-  generalize completedGroupAlgebra.proj R Γ N x = f
-  induction f using MonoidAlgebra.induction_on with
-  | of m =>
-    obtain ⟨γ, rfl⟩ := QuotientGroup.mk_surjective m
-    simp
-  | add f g hf hg => simp only [MonoidAlgebra.mapDomain_add, map_add, LinearMap.add_apply,
-      Submodule.coe_add, hf, hg]
-  | smul r f hf => simp only [MonoidAlgebra.mapDomain_smul, map_smul, LinearMap.smul_apply,
-      Submodule.coe_smul, hf]
+    ← completedGroupAlgebra.mapDomain_mapOfLE_proj h x, asAlgebraHom_mapDomain]
+  exact congrArg Subtype.val (i.apply_asAlgebraHom (completedGroupAlgebra.proj R Γ N x) v).symm
 
 /-- **Independence of the level.** Two open normal subgroups fixing a vector give the same level
 action on it. -/
@@ -149,14 +149,17 @@ theorem IntertwiningMap.map_coe_completedAsAlgebraHom (f : ρ.IntertwiningMap σ
     f (ρ.completedAsAlgebraHom N x v : V) =
       σ.completedAsAlgebraHom N x ⟨f v, mem_invariants_comp_subtype_iff.2
         ((mem_invariants_comp_subtype_iff.1 v.property).trans (f.stabilizer_le v))⟩ := by
+  -- `f` restricts to an intertwining map between the representations of `Γ ⧸ N` on `V^N` and
+  -- on `W^N`.
+  let g : (quotientToInvariants ρ N.toSubgroup).IntertwiningMap
+      (quotientToInvariants σ N.toSubgroup) :=
+    LinearMap.intertwiningMap_of_isIntertwiningMap _ _
+      (f.toLinearMap.restrict fun w hw ↦ mem_invariants_comp_subtype_iff.2
+        ((mem_invariants_comp_subtype_iff.1 hw).trans (f.stabilizer_le w))) fun q w ↦ by
+        obtain ⟨γ, rfl⟩ := QuotientGroup.mk_surjective q
+        exact Subtype.ext (by simp [f.isIntertwining])
   rw [completedAsAlgebraHom_apply, completedAsAlgebraHom_apply]
-  generalize completedGroupAlgebra.proj R Γ N x = a
-  induction a using MonoidAlgebra.induction_on with
-  | of m =>
-    obtain ⟨γ, rfl⟩ := QuotientGroup.mk_surjective m
-    simp [f.isIntertwining]
-  | add a b ha hb => simp only [map_add, LinearMap.add_apply, Submodule.coe_add, ha, hb]
-  | smul r a ha => simp only [map_smul, LinearMap.smul_apply, Submodule.coe_smul, ha]
+  exact congrArg Subtype.val (g.apply_asAlgebraHom (completedGroupAlgebra.proj R Γ N x) v)
 
 end Level
 
@@ -165,15 +168,6 @@ end Level
 section Smooth
 
 variable [CompactSpace Γ] [SeparatelyContinuousMul Γ] [IsSmooth ρ]
-
-/-- Every vector of a smooth representation of a compact group is fixed by an open normal
-subgroup, the normal core of its stabilizer. -/
-theorem exists_openNormalSubgroup_mem_invariants (v : V) :
-    ∃ N : OpenNormalSubgroup Γ, v ∈ invariants (ρ.comp N.toSubgroup.subtype) := by
-  let U : OpenSubgroup Γ := ⟨ρ.stabilizer v, IsSmooth.isOpen_stabilizer v⟩
-  have : U.toSubgroup.FiniteIndex := IsSmooth.finiteIndex_stabilizer v
-  obtain ⟨N, hN, -⟩ := U.exists_openNormalSubgroup_le
-  exact ⟨N, fun g ↦ mem_stabilizer.1 (hN g.property)⟩
 
 /-- **The scalar action of the completed group algebra** on a smooth representation of a compact
 group: `ρ.completedSMul x v` is the level action of `x` on `v`, computed in `V^N` for any open
@@ -360,8 +354,8 @@ theorem IntertwiningMap.map_completedSMul [IsSmooth σ] (f : ρ.IntertwiningMap 
 
 /-- **Subrepresentations are `R[[Γ]]`-submodules.** A subrepresentation of a smooth
 representation of a compact group is stable under the action of the completed group algebra. -/
-theorem completedSMul_mem (S : Subrepresentation ρ) (x : completedGroupAlgebra R Γ) {v : V}
-    (hv : v ∈ S) : ρ.completedSMul x v ∈ S := by
+theorem _root_.Subrepresentation.completedSMul_mem (S : Subrepresentation ρ)
+    (x : completedGroupAlgebra R Γ) {v : V} (hv : v ∈ S) : ρ.completedSMul x v ∈ S := by
   have h := S.subtype.map_completedSMul x ⟨v, hv⟩
   simp only [Subrepresentation.coe_subtype] at h
   exact h ▸ Submodule.coe_mem _
