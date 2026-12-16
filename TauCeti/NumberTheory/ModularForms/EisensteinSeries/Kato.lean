@@ -877,8 +877,10 @@ private lemma katoFactorE2_mul_tsum_row_zero (a : Fin 2 → ZMod N) :
     split_ifs
     · field_simp
     · simp
-  rw [hL1, hL2, ZMod.LFunction_const_mul, ZMod.LFunction_const_mul,
-    ZMod.LFunction_single_neg_one, ZMod.val_zero, Nat.cast_zero, zero_div, bernoulliFun_two]
+  have hL := ZMod.LFunction_single_neg_nat (N := N) one_ne_zero (0 : ZMod N)
+  norm_num only at hL
+  rw [hL1, hL2, ZMod.LFunction_const_mul, ZMod.LFunction_const_mul, hL, ZMod.val_zero,
+    Nat.cast_zero, zero_div, bernoulliFun_two]
   split_ifs <;> (push_cast; field_simp; ring)
 
 /-- The discrete Fourier coefficients of the rows `c` and `-c` of the weight `δ_a - N⁻²`, folded
@@ -983,7 +985,9 @@ exponent `B₂(α) / 2` of `q` in the product formula for the Siegel function `g
 theorem qExpansion_katoEisensteinF2_coeff_zero {a : Fin 2 → ZMod N} (ha : a ≠ 0) :
     (qExpansion N (katoEisensteinF2 a)).coeff 0 = -(bernoulliFun 2 ((a 0).val / N) : ℂ) / 2 := by
   have hN : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne N)
-  rw [qExpansion_katoEisensteinF2_coeff ha, ite_eq_left rfl, ZMod.LFunction_single_neg_one]
+  have hL := ZMod.LFunction_single_neg_nat (N := N) one_ne_zero (a 0)
+  norm_num only at hL
+  rw [qExpansion_katoEisensteinF2_coeff ha, ite_eq_left rfl, hL]
   field_simp
 
 end TauCeti.EisensteinSeries

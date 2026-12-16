@@ -42,7 +42,8 @@ is taken in `{1, …, N}`, so that `r(0) = N`.
   natural `k` and `x ∈ (0, 1]`.
 * `ZMod.LFunction_neg_nat`: `L(Φ, -k) = -Nᵏ / (k + 1) ∑ⱼ Φ(j) Bₖ₊₁(r(j) / N)` for every
   `Φ : ZMod N → ℂ` and natural `k`, with representatives `r(j) ∈ {1, …, N}`.
-* `ZMod.LFunction_single_neg_one`: `L(δ_j, -1) = -(N / 2) B₂(j / N)` with `0 ≤ j < N`.
+* `ZMod.LFunction_single_neg_nat`: `L(δ_j, -k) = -(Nᵏ / (k + 1)) Bₖ₊₁(j / N)` for `k ≠ 0`, with
+  `0 ≤ j < N`.
 -/
 
 public section
@@ -147,21 +148,22 @@ theorem LFunction_neg_nat {N : ℕ} [NeZero N] (Φ : ZMod N → ℂ) (k : ℕ) :
   push_cast
   ring
 
-/-- **The `L`-function of a single residue class at `-1`.** `L(δ_j, -1) = -(N / 2) B₂(j / N)`,
-where `0 ≤ j < N` represents `j`. The representative `N` of the zero class used by
-`LFunction_neg_nat` may be replaced by `0`, since `B₂(1) = B₂(0)`. -/
-theorem LFunction_single_neg_one {N : ℕ} [NeZero N] (j : ZMod N) :
-    LFunction (Pi.single j 1) (-1) = -((N : ℂ) / 2) * (bernoulliFun 2 (j.val / N) : ℝ) := by
+/-- **The `L`-function of a single residue class at a negative integer.** For `k ≠ 0`,
+`L(δ_j, -k) = -(Nᵏ / (k + 1)) Bₖ₊₁(j / N)`, where `0 ≤ j < N` represents `j`. The representative
+`N` of the zero class used by `LFunction_neg_nat` may be replaced by `0`, since
+`Bₖ₊₁(1) = Bₖ₊₁(0)` for `k + 1 ≠ 1`. -/
+theorem LFunction_single_neg_nat {N : ℕ} [NeZero N] {k : ℕ} (hk : k ≠ 0) (j : ZMod N) :
+    LFunction (Pi.single j 1) (-k) =
+      -((N : ℂ) ^ k / (k + 1)) * (bernoulliFun (k + 1) (j.val / N) : ℝ) := by
   have hN : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne N)
-  have h := LFunction_neg_nat (Pi.single j 1) 1
-  rw [Nat.cast_one] at h
-  rw [h]
+  rw [LFunction_neg_nat]
   simp only [Pi.single_apply, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq', Finset.mem_univ,
-    ↓reduceIte, one_add_one_eq_two, pow_one]
+    ↓reduceIte]
   split_ifs with h0
-  · -- `B₂(1) = B₂(0)`
+  · -- `Bₖ₊₁(1) = Bₖ₊₁(0)`
     subst h0
-    rw [div_self hN, ← ofReal_one, ← TauCeti.ofReal_bernoulliFun, bernoulliFun_eval_one]
+    rw [div_self hN, ← ofReal_one, ← TauCeti.ofReal_bernoulliFun,
+      bernoulliFun_endpoints_eq_of_ne_one (by omega)]
     simp [neg_div]
   · have hj : ((j.val : ℕ) : ℂ) / N = ((j.val / N : ℝ) : ℂ) := by
       rw [ofReal_div, ofReal_natCast, ofReal_natCast]
