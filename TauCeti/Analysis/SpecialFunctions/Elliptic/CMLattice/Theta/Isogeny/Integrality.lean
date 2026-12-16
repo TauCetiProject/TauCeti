@@ -190,13 +190,13 @@ theorem exists_rescale_map_taylorSeries_twistedTranslate_translatedTheta_eq_pow_
       (L.translatedTheta_mem_thetaSpace t)) fun _ _ hn hnu ↦ by
       have h1 := PeriodPair.norm_map_torsionValue_comp_mul_le_one (k := 1) hiso ι
         (fun _ _ hn' hnu' ↦ by
-          simpa only [one_nsmul] using
-            L.norm_map_torsionValue_twistedTranslate_le_one (k := 1) ι
-              (fun _ _ hn'' hnu'' ↦ by
-                rw [one_nsmul, AppellHumbertData.torsionValue_def]
-                exact h.isNormalizedPointed.norm_twistedTranslate_translatedTheta_zero_le_one
-                  ι hdisc hn'' hnu'')
-              hN_ne hNv hn' hnu') hn hnu
+          rw [one_nsmul]
+          exact (ZLattice.sigmaSignData L.lattice).norm_map_torsionValue_twistedTranslate_le_one ι
+            (fun _ _ hn'' hnu'' ↦ by
+              rw [AppellHumbertData.torsionValue_def]
+              exact h.isNormalizedPointed.norm_twistedTranslate_translatedTheta_zero_le_one
+                ι hdisc hn'' (by rwa [nsmul_eq_mul] at hnu''))
+            hN_ne (by rwa [nsmul_eq_mul]) hn' (by rwa [nsmul_eq_mul])) hn hnu
       simpa only [one_mul] using h1
   simpa only [taylorSeries_comp_mul_left_zero
     (((ZLattice.sigmaSignData L.lattice).differentiable_twistedTranslate v
