@@ -35,11 +35,13 @@ is the saturation of the ideal of `H`, not the reduction of a chosen set of equa
 Over an integral base whose stalks are valuation rings, for instance a Dedekind scheme, the
 closure is flat, and good reduction at `s` has two equivalent local forms: the special fibre of
 the closure over `s` is smooth over `κ(s)`, and, when `p` is universally closed (as it is for an
-abelian scheme), the base change of the closure to `Spec 𝒪_{S,s}` is smooth. A subscheme with good
-reduction at one point is smooth over the function field. Good reduction over `S` is good
-reduction at every point, and at every closed point when `p` is universally closed and `S` is
-quasi-compact. Finally, good reduction over `S` is the existence of a closed subscheme of `X`,
-smooth over `S`, with generic fibre `H`; such an extension is necessarily the closure.
+abelian scheme), the base change of the closure to `Spec 𝒪_{S,s}` is smooth. When `p` is
+universally closed, a subscheme with good reduction at one point is smooth over the function
+field. Good reduction over `S` is good reduction at every point, and at every closed point when
+`p` is universally closed and `S` is quasi-compact. Finally, good reduction over `S` is the
+existence of a closed subscheme of `X`, smooth over `S`, with generic fibre `H`; such an extension,
+being flat, is necessarily the closure
+(`AlgebraicGeometry.Scheme.IdealSheafData.eq_map_iff_comap_eq_of_isPullback`).
 
 ## Main definitions
 
@@ -52,8 +54,8 @@ smooth over `S`, with generic fibre `H`; such an extension is necessarily the cl
   good reduction at `s` is smoothness of the fibre of the closure over `s`.
 * `AlgebraicGeometry.Scheme.IdealSheafData.hasGoodReductionAt_iff_smooth_pullback_fromSpecStalk`:
   good reduction at `s` is smoothness of the closure over the local ring at `s`.
-* `AlgebraicGeometry.Scheme.IdealSheafData.HasGoodReductionAt.smooth_subschemeι_comp`: a subscheme
-  with good reduction somewhere is smooth over the function field.
+* `AlgebraicGeometry.Scheme.IdealSheafData.HasGoodReductionAt.smooth_subschemeι_comp`: when `p` is
+  universally closed, a subscheme with good reduction somewhere is smooth over the function field.
 * `AlgebraicGeometry.Scheme.IdealSheafData.hasGoodReduction_iff_forall_hasGoodReductionAt` and
   `AlgebraicGeometry.Scheme.IdealSheafData.hasGoodReduction_iff_forall_isClosed_hasGoodReductionAt`:
   good reduction over `S` is good reduction at every point, and at every closed point.
@@ -129,7 +131,8 @@ variable {η : Scheme.{u}} {j : η ⟶ S} {q : Xη ⟶ η}
 a flat, quasi-compact, scheme-theoretically dominant monomorphism `j : η ⟶ S`, such as the generic
 point of an integral scheme, along `p : X ⟶ S`. A closed subscheme `V(J)` of `X_η` has good
 reduction over `S` exactly when it extends to a closed subscheme of `X` that is smooth over `S`;
-such an extension is then the closure of `V(J)`. -/
+such an extension, being flat over `S`, is then the closure of `V(J)` by
+`eq_map_iff_comap_eq_of_isPullback`. -/
 theorem hasGoodReduction_iff_exists_smooth (h : IsPullback ι q p j) [Flat j] [Mono j]
     [IsSchemeTheoreticallyDominant j] [QuasiCompact j] :
     J.HasGoodReduction p ι ↔
