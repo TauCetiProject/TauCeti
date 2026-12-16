@@ -42,6 +42,9 @@ namespace TauCeti.IsotropicSplitting
 
 open GlobalNumberFields
 
+section Levi
+
+-- `ideleDivConj` is stated for number fields in `Type`.
 variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n n₀ p : Type*} [Fintype n]
   [DecidableEq n] [Fintype n₀] [DecidableEq n₀] [Fintype p] [DecidableEq p]
   {s : n → ℤˣ} {s₀ : n₀ → ℤˣ} {V : FramedHermitianSpace E s} {V₀ : FramedHermitianSpace E s₀}
@@ -73,7 +76,14 @@ theorem det_adelicLevi
     map_mul, map_inv, ofInfiniteIdele_star, ofFiniteIdele_star, smul_inv', div_eq_mul_inv]
   ac_rfl
 
-variable {j : Eˣ} (hj : star (j : E) = -j)
+end Levi
+
+section Unipotent
+
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {n n₀ p : Type*} [Fintype n]
+  [DecidableEq n] [Fintype n₀] [DecidableEq n₀] [Fintype p] [DecidableEq p]
+  {s : n → ℤˣ} {s₀ : n₀ → ℤˣ} {V : FramedHermitianSpace E s} {V₀ : FramedHermitianSpace E s₀}
+  (D : IsotropicSplitting V.gram V₀.gram p) {j : Eˣ} (hj : star (j : E) = -j)
 
 /-- **The adelic unipotent elements have determinant one**: `det n(c, b) = 1`. -/
 @[simp]
@@ -83,13 +93,15 @@ theorem det_adelicUnipotent (c : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n
   have h₁ : GeneralLinearGroup.det
       (D.adelicUnipotent hj c b : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).1 = 1 := by
     ext1
-    simp [det_unipotent]
+    simp
   have h₂ : GeneralLinearGroup.det
       (D.adelicUnipotent hj c b : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).2 = 1 := by
     ext1
-    simp [det_unipotent]
+    simp
   apply Subtype.ext
   rw [adelicUnitaryGroup.coe_det, h₁, h₂]
   simp
+
+end Unipotent
 
 end TauCeti.IsotropicSplitting
