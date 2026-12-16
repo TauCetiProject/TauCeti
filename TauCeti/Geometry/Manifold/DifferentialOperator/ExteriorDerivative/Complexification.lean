@@ -60,7 +60,7 @@ metric:
 
 On a compact oriented Riemannian manifold modelled on `ℝⁿ`, this identifies the cohomology which
 the Hodge theory of the elliptic complex `d_ℂ` represents by harmonic sections
-(`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.DeRham.Hodge`) with the
+(`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.DeRham.Hodge.Basic`) with the
 de Rham cohomology of `M`.
 
 ## References
