@@ -22,8 +22,8 @@ increase this probability.
 For a real sample the bootstrap law of `b (X₍ₙ₎ - X*₍ₘ₎)` therefore has an atom of mass at least
 `1 - (1 - 1/n)ᵐ` at zero. By the jump bound its Kolmogorov distance from every law whose
 distribution function is continuous at zero is at least `(1 - (1 - 1/n)ᵐ)/2`. For `m = n` this is
-at least `(1 - e⁻¹)/2`, and `1 - (1 - 1/n)ⁿ` tends to `1 - e⁻¹` (see
-`TauCeti.Analysis.SpecificLimits.OneSubOneDivPow`).
+at least `(1 - e⁻¹)/2`, and `1 - (1 - 1/n)ⁿ` decreases to `1 - e⁻¹` (see
+`TauCeti.Analysis.SpecificLimits.OneSubDivPow`).
 
 ## Main results
 
@@ -66,6 +66,7 @@ private theorem uniformOn_iSup_comp_eq_one_sub_pow {n m : ℕ} [NeZero n] [NeZer
   rw [hpre, measureReal_compl A.measurableSet, probReal_univ, Finset.uniformOn_univ_real_finset A]
   simp [A, div_pow]
 
+/-- All but one of the `n` indices make up the proportion `1 - 1/n`. -/
 private theorem card_erase_div_eq {n : ℕ} (i : Fin n) :
     ((Finset.univ.erase i).card : ℝ) / n = 1 - 1 / (n : ℝ) := by
   rw [Finset.cast_card_erase_of_mem (R := ℝ) (Finset.mem_univ i), Finset.card_univ,
@@ -97,9 +98,10 @@ theorem bootstrapKernel_iSup_eq [MeasurableSingletonClass E] {n m : ℕ} [NeZero
     exact Finset.filter_congr fun _ _ ↦ not_congr huniq.choose_eq_iff.symm
   rw [bootstrapKernel_iSup_eq_one_sub_pow, hs, card_erase_div_eq]
 
-/-- Drawing any fixed maximizing index suffices to attain the sample maximum, even with ties. If
-`E` does not have measurable singletons, the left side bounds the outer measure of the event. For
-`n = 0` or `m = 0` the bound is `0`. -/
+/-- For every sample, ties allowed, the resample maximum equals the sample maximum with probability
+at least `1 - (1 - 1/n)ᵐ`, the probability of drawing a fixed maximizing index. If `E` does not have
+measurable singletons, the bound is for the outer measure of the event. For `n = 0` or `m = 0` it is
+`0`. -/
 theorem le_bootstrapKernel_iSup {n m : ℕ} (x : Fin n → E) :
     1 - (1 - 1 / (n : ℝ)) ^ m ≤ (bootstrapKernel n m x).real {y | ⨆ j, y j = ⨆ j, x j} := by
   obtain rfl | hn := eq_or_ne n 0
