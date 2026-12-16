@@ -224,10 +224,6 @@ private theorem transverseCoeff_eq_zero_iff (q : Q) (v : TangentSpace I (f q)) :
     ContinuousLinearEquiv.coe_coe, e.symm.map_eq_zero_iff, ContinuousLinearMap.ext_iff]
   simp only [ContinuousLinearMap.comp_apply, contactFlat_mfderiv hf, zero_apply]
 
-private theorem transverseCoeff_mfderiv (q : Q) (t : TangentSpace J q) :
-    transverseCoeff g f α q (mfderiv J I f q t) = 0 :=
-  (transverseCoeff_eq_zero_iff hf q _).2 fun t' ↦ twoFormL_mfderiv_mfderiv hf q t t'
-
 variable [FiniteDimensional ℝ E] (hα : ∀ q, IsContactFormAt α.val (f q))
 
 include hα
@@ -475,18 +471,6 @@ section LeviOrthogonal
 omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F]
 include hi
 
-private theorem leviPart_mfderiv (q : Q) (t : TangentSpace J q) :
-    leviPart gM i α q (mfderiv J I i q t) = mfderiv J I i q t := by
-  rw [leviPart, sub_apply, ContinuousLinearMap.comp_apply, transverseCoeff_mfderiv hi q t, map_zero,
-    sub_zero,
-    SmoothForm.reebProj_of_apply_eq_zero (SmoothForm.apply_mfderiv_of_isHorizontalMap hi q t)]
-
-/-- **The ambient extension extends `dj_q ∘ di_q⁻¹`.** -/
-private theorem isotropicExtension_mfderiv (q : Q) (t : TangentSpace J q) :
-    isotropicExtension gM gN i j α β c C q (mfderiv J I i q t) = mfderiv J K j q t := by
-  simp [isotropicExtension_apply, SmoothForm.apply_mfderiv_of_isHorizontalMap hi,
-    leviPart_mfderiv hi, transverseCoeff_mfderiv hi, leviExtension_apply]
-
 /-- On the Levi orthogonal of the tangent image, the ambient extension is the Levi extension. -/
 private theorem isotropicExtension_apply_of_mem {q : Q} {v : TangentSpace I (i q)}
     (hv : α.val (i q) ![v] = 0) (hv' : ∀ t, mextDeriv α.val (i q) ![mfderiv J I i q t, v] = 0) :
@@ -495,6 +479,13 @@ private theorem isotropicExtension_apply_of_mem {q : Q} {v : TangentSpace I (i q
     rw [twoFormL_swap, twoFormL_apply, hv', neg_zero]
   rw [isotropicExtension_apply, leviPart_apply]
   simp [hv, ht]
+
+/-- On the tangent image of `i`, the ambient extension identifies `di_q t` with `dj_q t`. -/
+private theorem isotropicExtension_mfderiv (q : Q) (t : TangentSpace J q) :
+    isotropicExtension gM gN i j α β c C q (mfderiv J I i q t) = mfderiv J K j q t := by
+  rw [isotropicExtension_apply_of_mem hi (SmoothForm.apply_mfderiv_of_isHorizontalMap hi q t)
+    (fun u ↦ SmoothForm.mextDeriv_mfderiv_mfderiv_of_isHorizontalMap i.contMDiff hi q u t)]
+  simp [leviExtension_apply]
 
 /-- Taking the normal part preserves the Levi orthogonal. -/
 private theorem normalPart_mem_leviOrthogonal {q : Q} {l : TangentSpace I (i q)}
