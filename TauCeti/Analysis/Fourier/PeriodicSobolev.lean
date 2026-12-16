@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Analysis.Fourier.AddCircle
 public import TauCeti.Analysis.Sobolev.Circle.Basic
+import TauCeti.Algebra.Ring.Basic
 import TauCeti.Analysis.Fourier.FourierCoeffOn
+import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
@@ -20,7 +22,7 @@ For `u : ℝ → ℂ` with Fourier coefficients `cₖ(u) = (2π)⁻¹ ∫₀^{2�
 `ℝ≥0∞`.
 
 For a `2π`-periodic `u` of class `C^m`, `|u|_m² = (2π)⁻¹ ∫₀^{2π} |u⁽ᵐ⁾|²`: the coefficients of
-`u⁽ᵐ⁾` are `(i k)^m cₖ(u)` (`TauCeti.fourierCoeffOn_iteratedDeriv`), and Parseval's identity
+`u⁽ᵐ⁾` are `(i k)^m cₖ(u)` (`TauCeti.fourierCoeffOn_iteratedDeriv_two_pi`), and Parseval's identity
 (`AddCircle.hasSum_sq_fourierCoeffOn`) applies to `u⁽ᵐ⁾`.
 
 The norm `‖u‖_l` is finite exactly when the coefficients form an element `a` of the Sobolev space
@@ -77,12 +79,6 @@ theorem fourierSobolevNorm_sq (l : ℕ) (u : ℝ → ℂ) :
   unfold fourierSobolevNorm
   simpa [one_div] using ENNReal.rpow_inv_natCast_pow two_ne_zero _
 
-/-- A weighted squared norm in `ℝ≥0∞` is the embedding of the real weighted squared norm. -/
-private theorem coe_mul_nnnorm_sq (a : ℝ≥0) (z : ℂ) :
-    (a : ℝ≥0∞) * (‖z‖₊ : ℝ≥0∞) ^ 2 = ENNReal.ofReal ((a : ℝ) * ‖z‖ ^ 2) := by
-  rw [← ENNReal.coe_pow, ← ENNReal.coe_mul, ENNReal.coe_nnreal_eq, NNReal.coe_mul, NNReal.coe_pow,
-    coe_nnNorm]
-
 /-- The periodic Sobolev seminorm with real summands embedded in `ℝ≥0∞`. -/
 theorem fourierSobolevSeminorm_eq_rpow_tsum (m : ℕ) (u : ℝ → ℂ) :
     fourierSobolevSeminorm m u = (∑' k : ℤ, ENNReal.ofReal (|(k : ℝ)| ^ (2 * m) *
@@ -105,19 +101,6 @@ theorem fourierSobolevNorm_eq_rpow_tsum (l : ℕ) (u : ℝ → ℂ) :
   push_cast
   rw [Complex.norm_intCast]
 
-/-- For a `2π`-periodic `u` of class `C^m`, `cₖ(u⁽ᵐ⁾) = (i k)^m cₖ(u)`. -/
-private theorem fourierCoeffOn_iteratedDeriv_two_pi {m : ℕ} {u : ℝ → ℂ} (hu : ContDiff ℝ m u)
-    (hper : Periodic u (2 * π)) (k : ℤ) :
-    AddCircle.fourierCoeffOn Real.two_pi_pos (iteratedDeriv m u) k =
-      (I * k) ^ m * AddCircle.fourierCoeffOn Real.two_pi_pos u k := by
-  have : Fact (0 < 2 * π) := ⟨Real.two_pi_pos⟩
-  have h := fourierCoeffOn_iteratedDeriv hu hper 0 k le_rfl
-  simp only [zero_add] at h
-  rw [h]
-  congr 2
-  push_cast
-  field_simp
-
 /-- **The seminorm on the physical side.** For a `2π`-periodic `u` of class `C^m`,
 `|u|_m² = (2π)⁻¹ ∫₀^{2π} |u⁽ᵐ⁾|²`. -/
 theorem fourierSobolevSeminorm_sq_eq_integral (m : ℕ) (u : ℝ → ℂ) (hu : ContDiff ℝ m u)
@@ -136,11 +119,6 @@ theorem fourierSobolevSeminorm_sq_eq_integral (m : ℕ) (u : ℝ → ℂ) (hu : 
   push_cast
   congr 1
   simp [norm_pow, mul_pow, ← pow_mul, mul_comm m]
-
-/-- The constant of the comparison with the circle norm: `4^l = 2^{2l}`. -/
-private theorem four_pow_eq_two_pow_two_mul (l : ℕ) : (4 : ℝ) ^ l = 2 ^ (2 * l) := by
-  rw [pow_mul]
-  norm_num
 
 /-- `(1 + |k|^{2l}) |z|² ≤ 2 ((1 + |k|)^l |z|)²`. -/
 private theorem fourierTerm_le_circleTerm (l : ℕ) (k : ℤ) (z : ℂ) :
