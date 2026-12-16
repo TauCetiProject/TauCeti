@@ -205,10 +205,9 @@ theorem stronglyMeasurable_haarShiftGeneration {k : ℝ → ℝ} {f : ℝ → X}
       StronglyMeasurable.tsum fun n ↦
         ((hk.comp (measurable_snd.sub (measurable_fst.add_const (n : ℝ)))).stronglyMeasurable).smul
           (hcoeff.comp_measurable (measurable_fst.add_const (n : ℝ)))
-    convert h using 1
-    ext z
-    rw [haarShiftGeneration_congr_ae k hf.ae_eq_mk, haarShiftGeneration_def]
-    rfl
+    simp_rw [haarShiftGeneration_congr_ae k hf.ae_eq_mk, haarShiftGeneration_def,
+      haarShiftTerm_def]
+    exact h
   · simpa only [haarShiftGeneration_def, haarShiftTerm_def,
       integral_of_not_completeSpace hX, smul_zero, tsum_zero] using
         (stronglyMeasurable_const : StronglyMeasurable (fun _ : ℝ × ℝ ↦ (0 : X)))

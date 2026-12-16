@@ -132,6 +132,7 @@ theorem integral_randomHaarShiftGeneration {k : ℝ → ℝ} {f : ℝ → X} {M 
   have hi : IntegrableOn g (Ico 0 1) := by
     simpa only [zero_add, smul_eq_mul] using
       integrableOn_haarShiftGeneration hk hM hks (hf.comp_smul hs.ne') 0 (x / s)
+  simp_rw [randomHaarShiftGeneration_def]
   refine ((measurePreserving_normalized_randomDyadicOffset j).hasLaw.integral_comp
     hi.aestronglyMeasurable).trans ?_
   have hchange := intervalIntegral.inv_smul_integral_comp_div (a := 0) (b := s) g s
