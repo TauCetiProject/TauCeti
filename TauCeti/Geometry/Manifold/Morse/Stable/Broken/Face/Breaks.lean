@@ -261,12 +261,8 @@ theorem eventually_forall_mem_range_imp_mem_range_morseBrokenTrajectorySpaceComp
       w' ∈ range (hX.morseBrokenTrajectorySpaceComp hc x q y) →
         w ∈ range (hX.morseBrokenTrajectorySpaceComp hc x q y) := by
   have := hf.finite_criticalPoints.to_subtype
-  refine Filter.eventually_all.2 fun q ↦ ?_
-  by_cases hq : w ∈ range (hX.morseBrokenTrajectorySpaceComp hc x q y)
-  · exact .of_forall fun _ _ ↦ hq
-  · filter_upwards [(h.isClosed_range_morseBrokenTrajectorySpaceComp hc hf x q y).isOpen_compl
-      |>.mem_nhds hq] with w' hw' hw'q
-    exact absurd hw'q hw'
+  exact (locallyFinite_of_finite fun q ↦ range (hX.morseBrokenTrajectorySpaceComp hc x q y))
+    |>.eventually_subset (fun q ↦ h.isClosed_range_morseBrokenTrajectorySpaceComp hc hf x q y) w
 
 include h hf hc hdense in
 /-- **Near a broken trajectory, reading levels meeting its gaps is injective.** Let `w` be a point

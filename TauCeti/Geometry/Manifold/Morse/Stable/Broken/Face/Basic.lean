@@ -291,7 +291,7 @@ theorem mem_morseBrokenTrajectorySpaceFaceInterior {x y : criticalPoints 𝓘(�
 /-! ### The breaks of a concatenation -/
 
 /-- **A break of the first factor is a break of the concatenation.** If `a` breaks at `q`, then so
-does the concatenation `a ⋆ b` at `z`. -/
+does the concatenation `a ⋆ b` at `q`. -/
 theorem mem_range_morseBrokenTrajectorySpaceComp_of_fst {x z y q : criticalPoints 𝓘(ℝ, E) f}
     {a : hX.morseBrokenTrajectorySpace c x z} {b : hX.morseBrokenTrajectorySpace c z y}
     (ha : a ∈ range (hX.morseBrokenTrajectorySpaceComp hc x q z)) :
@@ -302,7 +302,7 @@ theorem mem_range_morseBrokenTrajectorySpaceComp_of_fst {x z y q : criticalPoint
     (hX.morseBrokenTrajectorySpaceComp_assoc hc x q z y a₁ a₂ b).symm⟩
 
 /-- **A break of the second factor is a break of the concatenation.** If `b` breaks at `q`, then so
-does the concatenation `a ⋆ b` at `z`. -/
+does the concatenation `a ⋆ b` at `q`. -/
 theorem mem_range_morseBrokenTrajectorySpaceComp_of_snd {x z y q : criticalPoints 𝓘(ℝ, E) f}
     {a : hX.morseBrokenTrajectorySpace c x z} {b : hX.morseBrokenTrajectorySpace c z y}
     (hb : b ∈ range (hX.morseBrokenTrajectorySpaceComp hc z q y)) :
