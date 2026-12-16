@@ -194,7 +194,10 @@ theorem reluNetRealizes_sub_tent_div_tent (c : ℝ) :
     exact max_zero_sub_max_neg_zero_eq_self (z 0)
   funext i
   fin_cases i
-  · simp [hV, mulVec, dotProduct, Fin.sum_univ_five, tent_def]
+  · simp only [Nat.succ_eq_add_one, Nat.reduceAdd, Fin.isValue, tent_def, one_div, Fin.zero_eta,
+      cons_val_zero, hV, mulVec, dotProduct, of_apply, cons_val', cons_val_fin_one,
+      Fin.sum_univ_two, cons_val_one, cons_mulVec, Fin.sum_univ_five, one_mul, zero_mul, add_zero,
+      neg_mul, cons_val, zero_add, empty_mulVec, Pi.add_apply, Pi.zero_apply]
     linear_combination -h
   · simp [hV, Matrix.mulVec, dotProduct, Fin.sum_univ_five, tent_def, sub_eq_add_neg]
 
