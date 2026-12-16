@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Algebra.Opposite
 public import TauCeti.Algebra.Module.LinearMap.Scalars
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.RightDual
 
@@ -39,7 +40,7 @@ variable (k V : Type*) [CommSemiring k] [AddCommMonoid V] [Module k V] [Module k
 def scalarDualEquiv : BimoduleRightDual k V ≃ₗ[k] Module.Dual k V :=
   (LinearMap.extendScalarsOfSurjectiveEquiv
     (R := k) (S := kᵐᵒᵖ) (M := V) (N := k)
-    (bijective_algebraMap_of_linearEquiv (opLinearEquiv k)).2).symm
+    (MulOpposite.surjective_algebraMap k)).symm
 
 /-- A right-linear functional gives a linear form by restriction of scalars. -/
 @[simp]
@@ -52,7 +53,7 @@ theorem scalarDualEquiv_apply (f : BimoduleRightDual k V) :
 theorem scalarDualEquiv_symm_apply (f : Module.Dual k V) :
     (scalarDualEquiv k V).symm f =
       f.extendScalarsOfSurjective (S := kᵐᵒᵖ)
-        (bijective_algebraMap_of_linearEquiv (opLinearEquiv k)).2 := by
+        (MulOpposite.surjective_algebraMap k) := by
   rw [LinearEquiv.symm_apply_eq, scalarDualEquiv_apply,
     LinearMap.restrictScalars_extendScalarsOfSurjective]
 
@@ -70,7 +71,8 @@ local notation "P" => tensorBimoduleMap k k V W
 theorem tensorBimoduleMap_scalar_tmul (f : D W) (g : D V) (x : V) (y : W) :
     P (tm f g) (tm x y) = g x * f y := by
   rw [tensorBimoduleMap_tmul_tmul]
-  exact (f.restrictScalars k).map_smul (g x) y
+  simpa only [LinearMap.restrictScalars_apply, smul_eq_mul] using
+    (f.restrictScalars k).map_smul (g x) y
 
 /-- Dual families on both factors reconstruct an ordered tensor from its values on pairs.
 The summand in position `(i, j)` uses the reversed tensor `e j ⊗ c i`. -/

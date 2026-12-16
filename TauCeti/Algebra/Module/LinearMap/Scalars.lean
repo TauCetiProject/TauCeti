@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Algebra.Opposite
+public import Mathlib.Algebra.Algebra.Hom
+public import TauCeti.Algebra.Group.Action.Opposite
 
 /-!
 # Scalar actions and extension of scalars for linear maps
@@ -34,10 +35,10 @@ theorem map_smul_eq_ofId_mul (s : k) (x : V) :
   rw [map_smul, Algebra.smul_def, Algebra.ofId_apply]
 
 /-- The opposite scalar action maps to right multiplication by a scalar. -/
-theorem map_op_smul_eq_mul_ofId [Module kᵐᵒᵖ V] [IsScalarTower k kᵐᵒᵖ V] (s : k) (x : V) :
+theorem map_op_smul_eq_mul_ofId [MulAction kᵐᵒᵖ V] [IsScalarTower k kᵐᵒᵖ V] (s : k) (x : V) :
     g (op s • x) = g x * Algebra.ofId k A s := by
-  have hs : op s • x = s • x := algebraMap_smul kᵐᵒᵖ s x
-  rw [hs, map_smul_eq_ofId_mul, Algebra.ofId_apply, Algebra.commutes]
+  rw [IsScalarTower.op_smul_eq_smul, map_smul_eq_ofId_mul, Algebra.ofId_apply,
+    Algebra.commutes]
 
 end Action
 
