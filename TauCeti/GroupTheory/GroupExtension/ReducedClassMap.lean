@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.GroupExtension.ClassMap
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.ReducedSchurMultiplier
+import TauCeti.Algebra.Module.Submodule.Lattice
 
 /-!
 # The class map of a central extension on the reduced multiplier
@@ -74,12 +75,10 @@ theorem map_classMap_commutatorSpan (c : Set G) :
     have hle : commutatorSpan ℤ c ≤
         ((S.liftCommutatorClosure c).toAddSubgroup.toIntSubmodule).comap (S.classMap ℤ hS) :=
       commutatorSpan_le.2 fun x hx y h ↦ by
-        rw [Submodule.mem_comap, ← SetLike.mem_coe, AddSubgroup.coe_toIntSubmodule,
-          SetLike.mem_coe, classMap_homologicalCommutator, Additive.mem_toAddSubgroup,
-          toMul_ofMul]
+        rw [Submodule.mem_comap, AddSubgroup.mem_toIntSubmodule, classMap_homologicalCommutator,
+          Additive.mem_toAddSubgroup, toMul_ofMul]
         exact S.liftCommutator_mem_liftCommutatorClosure hx h
-    have hz' := Submodule.mem_comap.1 (hle hz)
-    rwa [← SetLike.mem_coe, AddSubgroup.coe_toIntSubmodule, SetLike.mem_coe] at hz'
+    exact (AddSubgroup.mem_toIntSubmodule _ _).1 (hle hz)
   · -- `R_c` lies in the subgroup of `A` corresponding to `τ_E(Q_c)`
     have hle : S.liftCommutatorClosure c ≤
         AddSubgroup.toSubgroup' ((commutatorSpan ℤ c).map (S.classMap ℤ hS)).toAddSubgroup :=

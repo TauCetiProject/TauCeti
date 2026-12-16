@@ -320,21 +320,18 @@ theorem liftCommutatorClosure_eq_closure (hS : S.inl.range ≤ Subgroup.center E
   · obtain ⟨i, hi⟩ := hr x hx
     obtain ⟨y', h', hy'⟩ := S.exists_liftCommutator_eq_of_isConj hS hi h
     rw [← hy']
-    have hcomm (t : G) (ht : t ∈ Subgroup.closure (T i)) : Commute (r i) t :=
-      (Subgroup.mem_centralizer_singleton_iff.1 (hT i ▸ ht)).symm
-    -- induct over the closure of `T i`, which is the centralizer of `r i`
-    refine Subgroup.closure_induction
-      (p := fun t _ ↦ ∀ h : Commute (r i) t, S.liftCommutator h ∈
-        Subgroup.closure {a | ∃ i, ∃ t ∈ T i, ∃ h : Commute (r i) t, S.liftCommutator h = a})
-      (fun t ht h ↦ Subgroup.subset_closure ⟨i, t, ht, h, rfl⟩)
-      (fun _ ↦ by rw [S.liftCommutator_one_right hS]; exact one_mem _)
-      (fun a b ha hb hma hmb _ ↦ by
-        rw [S.liftCommutator_mul_right hS (hcomm a ha) (hcomm b hb)]
-        exact mul_mem (hma _) (hmb _))
-      (fun a ha hma _ ↦ by
-        rw [S.liftCommutator_inv_right hS (hcomm a ha)]
-        exact inv_mem (hma _))
-      ((hT i).symm ▸ Subgroup.mem_centralizer_singleton_iff.2 h'.symm) h'
+    -- `t ↦ κ_E(r i, t)` is a homomorphism on the centralizer `closure (T i)` of `r i`
+    have hle : Subgroup.closure (T i) ≤
+        ((Subgroup.closure {a | ∃ i, ∃ t ∈ T i, ∃ h : Commute (r i) t,
+          S.liftCommutator h = a}).comap (S.liftCommutatorCentralizerHom hS (r i))).map
+          (Subgroup.centralizer {r i}).subtype :=
+      (Subgroup.closure_le _).2 fun t ht ↦ by
+        have htc : t ∈ Subgroup.centralizer {r i} := hT i ▸ Subgroup.subset_closure ht
+        exact ⟨⟨t, htc⟩, Subgroup.subset_closure
+          ⟨i, t, ht, (Subgroup.mem_centralizer_singleton_iff.1 htc).symm, rfl⟩, rfl⟩
+    obtain ⟨t, ht, rfl⟩ :=
+      hle ((hT i).symm ▸ Subgroup.mem_centralizer_singleton_iff.2 h'.symm)
+    exact ht
   · rintro _ ⟨i, t, -, h, rfl⟩
     exact S.liftCommutator_mem_liftCommutatorClosure (hrc i) h
 
