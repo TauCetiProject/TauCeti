@@ -11,20 +11,22 @@ public import Mathlib.Data.Fin.Tuple.Sort
 public import Mathlib.Topology.Algebra.Monoid
 public import Mathlib.Topology.Maps.Proper.CompactlyGenerated
 public import Mathlib.Topology.TietzeExtension
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.PowerSum.Tuple
 import Mathlib.Analysis.Normed.Group.Basic
 import Mathlib.Analysis.Normed.Ring.Lemmas
-import Mathlib.GroupTheory.Perm.Fin
 import Mathlib.Topology.Algebra.Order.Field
 import Mathlib.Topology.Order.OrderClosed
-import TauCeti.RingTheory.Polynomial.PrescribedPowerSums
+import TauCeti.GroupTheory.Perm.Fin
 
 /-!
 # The power-sum map and continuous symmetric functions of real tuples
 
 The *power-sum map* `TauCeti.powerSum M` sends a tuple `x : Fin M → R` to its first `M` power
-sums, `(∑ i, x i, ∑ i, x i ^ 2, …, ∑ i, x i ^ M)`. It is invariant under permuting the
-coordinates of `x`, and in characteristic zero it separates the orbits: two tuples have the same
-power sums exactly when they have the same multiset of coordinates, by Newton's identities.
+sums, `(∑ i, x i, ∑ i, x i ^ 2, …, ∑ i, x i ^ M)`. Its algebra is in
+`TauCeti.RingTheory.MvPolynomial.Symmetric.PowerSum.Tuple`: it is invariant under permuting the
+coordinates of `x`, and in characteristic zero it separates the orbits
+(`TauCeti.powerSum_eq_powerSum_iff`), so it is injective on nondecreasing tuples
+(`TauCeti.injOn_powerSum_monotone`). This file adds its topology.
 
 Over `ℝ` the power-sum map is moreover proper, since its second coordinate `∑ i, x i ^ 2` (its
 only coordinate `x 0` when `M = 1`) bounds every `|x i|`. Restricted to the closed cone of
@@ -44,16 +46,9 @@ the `0`-th output of `F` at the tuple with `0`-th coordinate `t` followed by `s 
 recovers every output from the `0`-th one, which does not depend on the order of the other
 coordinates.
 
-## Main definitions
-
-* `TauCeti.powerSum M x`: the power sums `∑ i, x i ^ (q + 1)` of `x : Fin M → R`, `q : Fin M`.
-
 ## Main results
 
-* `TauCeti.powerSum_comp_perm`: the power sums are invariant under permuting the coordinates.
-* `TauCeti.powerSum_eq_powerSum_iff`: over a domain of characteristic zero, two tuples have the
-  same power sums if and only if they have the same multiset of coordinates.
-* `TauCeti.injOn_powerSum_monotone`: hence the power-sum map is injective on nondecreasing tuples.
+* `TauCeti.continuous_powerSum`: the power-sum map is continuous.
 * `TauCeti.isProperMap_powerSum`: the real power-sum map is proper.
 * `TauCeti.isClosedEmbedding_powerSum_monotone`: on the cone of nondecreasing real tuples it is a
   closed embedding into `ℝ^M`.
@@ -91,59 +86,13 @@ section CommSemiring
 
 variable {R : Type*} [CommSemiring R] {M : ℕ}
 
-/-- The **power-sum map** on `M`-tuples: coordinate `q : Fin M` of `powerSum M x` is the power sum
-`∑ i, x i ^ (q + 1)`, so `powerSum M x = (∑ i, x i, ∑ i, x i ^ 2, …, ∑ i, x i ^ M)`. -/
-def powerSum (M : ℕ) (x : Fin M → R) : Fin M → R :=
-  fun q => ∑ i, x i ^ ((q : ℕ) + 1)
-
-@[simp]
-theorem powerSum_apply (x : Fin M → R) (q : Fin M) :
-    powerSum M x q = ∑ i, x i ^ ((q : ℕ) + 1) :=
-  (rfl)
-
-/-- Each power sum of a tuple is the power sum of its multiset of coordinates. -/
-theorem powerSum_apply_eq_sum_map (x : Fin M → R) (q : Fin M) :
-    powerSum M x q = ((Finset.univ.val.map x).map (· ^ ((q : ℕ) + 1))).sum := by
-  simp only [powerSum_apply, Finset.sum_eq_multiset_sum, Multiset.map_map, Function.comp_def]
-
-/-- The power sums of a tuple are invariant under permuting its coordinates. -/
-@[simp]
-theorem powerSum_comp_perm (x : Fin M → R) (σ : Equiv.Perm (Fin M)) :
-    powerSum M (x ∘ σ) = powerSum M x :=
-  funext fun q => Equiv.sum_comp σ fun i => x i ^ ((q : ℕ) + 1)
-
 /-- The power-sum map is continuous. -/
 @[fun_prop]
 theorem continuous_powerSum [TopologicalSpace R] [IsTopologicalSemiring R] :
-    Continuous (powerSum (R := R) M) := by
-  unfold powerSum
-  fun_prop
+    Continuous (powerSum (R := R) M) :=
+  continuous_pi fun q => by simp only [powerSum_apply]; fun_prop
 
 end CommSemiring
-
-section Domain
-
-variable {K : Type*} [CommRing K] [IsDomain K] [CharZero K] {M : ℕ}
-
-/-- Over a domain of characteristic zero, two `M`-tuples have the same power sums if and only if
-they have the same multiset of coordinates. -/
-theorem powerSum_eq_powerSum_iff {x y : Fin M → K} :
-    powerSum M x = powerSum M y ↔ Finset.univ.val.map x = Finset.univ.val.map y := by
-  refine ⟨fun h => Multiset.eq_of_sum_map_pow_eq (by simp) fun k hk hkM => ?_,
-    fun h => funext fun q => by rw [powerSum_apply_eq_sum_map, powerSum_apply_eq_sum_map, h]⟩
-  simp only [Multiset.card_map, Finset.card_val, Finset.card_univ, Fintype.card_fin] at hkM
-  have hq := congrFun h ⟨k - 1, by omega⟩
-  rwa [powerSum_apply_eq_sum_map, powerSum_apply_eq_sum_map, Nat.sub_add_cancel hk] at hq
-
-/-- Over a domain of characteristic zero with any partial order, the power-sum map is injective
-on the nondecreasing tuples. -/
-theorem injOn_powerSum_monotone [PartialOrder K] :
-    Set.InjOn (powerSum M) {x : Fin M → K | Monotone x} := by
-  intro x hx y hy h
-  rw [powerSum_eq_powerSum_iff, Fin.univ_val_map, Fin.univ_val_map, Multiset.coe_eq_coe] at h
-  exact List.ofFn_injective (h.eq_of_sortedLE hx.sortedLE_ofFn hy.sortedLE_ofFn)
-
-end Domain
 
 section Real
 
@@ -240,16 +189,6 @@ private theorem powerSum_tail_comp_swap {m : ℕ} (x : Fin (m + 1) → ℝ) (i :
   simp only [powerSum_apply, Finset.sum_apply, Fin.tail, Function.comp_apply]
   linarith
 
-/-- Prepending a coordinate commutes with permuting the others, through the permutation of
-`Fin (m + 1)` that fixes `0` and acts on the successors by `τ`. -/
-private theorem cons_comp_perm {m : ℕ} (t : ℝ) (y : Fin m → ℝ) (τ : Equiv.Perm (Fin m)) :
-    (Fin.cons t (y ∘ τ) : Fin (m + 1) → ℝ) =
-      (Fin.cons t y : Fin (m + 1) → ℝ) ∘ Equiv.Perm.decomposeFin.symm (0, τ) := by
-  funext k
-  cases k using Fin.cases with
-  | zero => simp [Equiv.Perm.decomposeFin_symm_apply_zero]
-  | succ k => simp [Equiv.Perm.decomposeFin_symm_apply_succ]
-
 /-- **Continuous permutation-equivariant maps.** A continuous `F : ℝ^n → Y^n` commutes with
 permutations of the coordinates if and only if there is one continuous
 `ρ : ℝ × ℝ^(n - 1) → Y` with `F x i = ρ (x i, ∑ j ≠ i, (x j, x j ^ 2, …, x j ^ (n - 1)))` for all
@@ -277,7 +216,7 @@ theorem equivariant_iff_exists_continuous {Y : Type*} [TopologicalSpace Y] [None
       -- The order of the coordinates other than the `0`-th does not matter.
       rw [← powerSum_tail_comp_swap]
       dsimp only
-      rw [hsx, cons_comp_perm, hequiv, Function.comp_apply,
+      rw [hsx, Fin.cons_comp_perm, hequiv, Function.comp_apply,
         Equiv.Perm.decomposeFin_symm_apply_zero, hx, hi]
   · rintro ⟨ρ, -, hρ⟩ σ x
     funext i
