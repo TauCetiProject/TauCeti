@@ -44,6 +44,8 @@ filtration keeps the refinement inside that level.
   type with `2 ^ k` elements.
 * `TauCeti.DyadicLevel.isProbabilityMeasure`: a dyadic level of `μ` contained in the ambient
   σ-algebra forces `μ` to be a probability measure.
+* `TauCeti.DyadicLevel.exists_finset_univ_ae_subset`: up to a null set, a countable cover by sets
+  of a dyadic level has a finite subcover.
 * `TauCeti.dyadicLevel_bot`: the trivial σ-algebra is a dyadic level of a probability measure.
 * `TauCeti.DyadicLevel.exists_refinement_measure_biUnion_diff_lt`: a dyadic level refines to a
   dyadic level in which finitely many given sets are approximated from inside.
@@ -112,6 +114,32 @@ theorem DyadicLevel.isProbabilityMeasure (ha : a ≤ m) (h : DyadicLevel μ a) :
   rw [← hcover, measure_iUnion hdisj fun i => ha _ (hD i).1, tsum_fintype]
   simp only [fun i => (hD i).2]
   rw [sum_fin_two_pow_const, two_pow_mul_inv_two_pow]
+
+/-- Up to a null set, a countable cover of the space by sets of a dyadic level has a finite
+subcover: each cell has positive mass, so it lies almost everywhere in one set of the cover. -/
+theorem DyadicLevel.exists_finset_univ_ae_subset (h : DyadicLevel μ a) {A : ℕ → Set Ω}
+    (hA : ∀ l, MeasurableSet[a] (A l)) (hAU : ⋃ l, A l = univ) :
+    ∃ s : Finset ℕ, univ ≤ᵐ[μ] ⋃ l ∈ s, A l := by
+  obtain ⟨k, D, hD, hdisj, hcover, hae⟩ := dyadicLevel_iff.1 h
+  have hcell (i : Fin (2 ^ k)) : ∃ l, D i ≤ᵐ[μ] A l := by
+    obtain ⟨l, hl⟩ : ∃ l, μ (A l ∩ D i) ≠ 0 := by
+      by_contra! h
+      have h0 : μ (D i) = 0 := by
+        simpa [← iUnion_inter, hAU] using measure_iUnion_null h
+      simp [(hD i).2] at h0
+    obtain ⟨I, hI⟩ := hae (A l) (hA l)
+    have hiI : i ∈ I := by
+      by_contra hiI
+      refine hl (measure_congr (hI.inter .rfl) |>.trans ?_)
+      rw [iUnion₂_inter, measure_biUnion_null_iff (to_countable I)]
+      intro i' hi'
+      rw [(hdisj (ne_of_mem_of_not_mem hi' hiI)).inter_eq, measure_empty]
+    exact ⟨l, (subset_biUnion_of_mem (u := D) hiI).eventuallySubset.trans hI.superset⟩
+  choose l hl using hcell
+  refine ⟨Finset.univ.image l, ?_⟩
+  filter_upwards [ae_all_iff.2 hl] with ω hω _
+  obtain ⟨i, hi⟩ := mem_iUnion.1 (hcover.symm ▸ mem_univ ω)
+  exact mem_iUnion₂.2 ⟨l i, Finset.mem_image_of_mem l (Finset.mem_univ i), hω i hi⟩
 
 /-- The trivial σ-algebra is a dyadic level of a probability measure, with the single cell
 `univ`. -/
