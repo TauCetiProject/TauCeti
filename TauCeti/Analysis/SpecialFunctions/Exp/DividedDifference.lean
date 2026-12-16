@@ -8,10 +8,10 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.Analysis.Calculus.DSlope
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
-import Mathlib.Analysis.SpecialFunctions.Complex.Log
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import TauCeti.Analysis.Normed.Algebra.OneSubExpNegDivSelf.Basic
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.EqOne
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 
 /-!
@@ -170,13 +170,6 @@ theorem dslope_exp_zero_ne_zero {w : ℂ} (hw : ‖w‖ < 2 * Real.pi) : dslope 
   rcases eq_or_ne w 0 with rfl | hw0
   · simp [dslope_same]
   rw [dslope_of_ne _ hw0, slope_def_field, exp_zero, sub_zero]
-  refine div_ne_zero (sub_ne_zero.2 fun h ↦ ?_) hw0
-  obtain ⟨n, rfl⟩ := exp_eq_one_iff.1 h
-  have hn : n ≠ 0 := by rintro rfl; simp at hw0
-  have h1 : (1 : ℝ) ≤ |(n : ℝ)| := by exact_mod_cast Int.one_le_abs hn
-  have hnorm : ‖(n : ℂ) * (2 * Real.pi * I)‖ = |(n : ℝ)| * (2 * Real.pi) := by
-    simp [abs_of_pos Real.pi_pos]
-  rw [hnorm] at hw
-  nlinarith [Real.pi_pos]
+  exact div_ne_zero (sub_ne_zero.2 fun h ↦ hw0 (eq_zero_of_exp_eq_one_of_norm_lt h hw)) hw0
 
 end Complex

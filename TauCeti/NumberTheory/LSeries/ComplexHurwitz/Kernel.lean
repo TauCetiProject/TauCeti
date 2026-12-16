@@ -19,12 +19,12 @@ import TauCeti.Analysis.SpecialFunctions.Exp.DividedDifference
 # The Hurwitz kernel and its Bernoulli Taylor expansion
 
 For complex `c` the **Hurwitz kernel** is `F_c(t) = t e^{-ct} / (1 - e^{-t})`, with its removable
-value `F_c(0) = 1`. On `t > 0` it is `t` times the integrand of the Gamma-integral representation
-`ζ_H(s, c) = Γ(s)⁻¹ ∫₀^∞ t ^ (s - 1) e^{-ct} / (1 - e^{-t}) dt` of the Hurwitz series
-(`TauCeti.complexHurwitzSeries_eq_integral`). Subtracting the Taylor polynomial of `F_c` at
-`t = 0` from that integrand continues the Hurwitz function to the left of `re s = 1`, so the
-coefficients of this Taylor polynomial and the size of the remainder are the inputs of the
-continuation.
+value `F_c(0) = 1`. On `t > 0` it is `t` times the factor `e^{-ct} / (1 - e^{-t})` of the
+Gamma-integral representation `ζ_H(s, c) = Γ(s)⁻¹ ∫₀^∞ t ^ (s - 1) e^{-ct} / (1 - e^{-t}) dt` of
+the Hurwitz series (`TauCeti.complexHurwitzSeries_eq_integral`), so the integrand is
+`t ^ (s - 2) F_c(t)`. Subtracting the Taylor polynomial of `F_c` at `t = 0` from `F_c` inside this
+integrand continues the Hurwitz function to the left of `re s = 1`, so the coefficients of this
+Taylor polynomial and the size of the remainder are the inputs of the continuation.
 
 The kernel is holomorphic in `(c, t)` on `‖t‖ < 2π`, entire in `c`, and its Taylor coefficients
 at `t = 0` are `b_k(c) = (-1) ^ k B_k(c) / k!`, where `B_k` is the Bernoulli polynomial: indeed
