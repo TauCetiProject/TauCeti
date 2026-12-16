@@ -11,6 +11,7 @@ public import Mathlib.Topology.Connected.TotallyDisconnected
 public import TauCeti.Topology.ClusterSet
 import Mathlib.Analysis.Normed.Ring.Lemmas
 import TauCeti.Analysis.Polynomial.CauchyBound
+import TauCeti.Topology.Algebra.Polynomial.Root.Limit
 
 /-!
 # Continuous extension of polynomial root sections
@@ -69,16 +70,10 @@ theorem eval_eq_zero_of_mem_clusterSetOn_of_tendsto_coeff
     (Filter.map_neBot_iff f).mp (by
       rw [Filter.push_pull']
       exact (mem_clusterSetOn_iff.mp ht).clusterPt)
-  have hsum : Tendsto (fun y ↦ ∑ i ∈ Finset.range (d + 1), (p y).coeff i * f y ^ i)
-      l (𝓝 (∑ i ∈ Finset.range (d + 1), (p x).coeff i * t ^ i)) :=
-    tendsto_finsetSum _ fun i hi ↦
-      ((hcoeff i (Finset.mem_range_succ_iff.1 hi)).mono_left inf_le_right).mul
-        ((tendsto_comap.mono_left inf_le_left).pow i)
-  have heq : (fun y ↦ ∑ i ∈ Finset.range (d + 1), (p y).coeff i * f y ^ i) =ᶠ[l] 0 := by
-    filter_upwards [hdeg.filter_mono inf_le_right, hf.filter_mono inf_le_right] with y hyd hy0
-    rw [← Polynomial.eval_eq_sum_range' (Nat.lt_succ_of_le hyd), hy0, Pi.zero_apply]
-  rw [Polynomial.eval_eq_sum_range' (Nat.lt_succ_of_le hdeg₀)]
-  exact tendsto_nhds_unique hsum (tendsto_const_nhds.congr' heq.symm)
+  exact eval_eq_zero_of_tendsto_coeff (l := l)
+    (fun i hi ↦ (hcoeff i hi).mono_left inf_le_right)
+    (hdeg.filter_mono inf_le_right) hdeg₀ (hf.filter_mono inf_le_right)
+    (tendsto_comap.mono_left inf_le_left)
 
 section NormedField
 
