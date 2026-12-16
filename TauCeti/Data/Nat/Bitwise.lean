@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Nat.Bitwise
+public import Mathlib.Data.Set.Operations
+public import Mathlib.Order.Interval.Set.Defs
 
 /-!
 # Bits of a bitwise operation accumulated over a list
@@ -18,6 +20,11 @@ value or in one of the terms.
 `Nat.setBits?` accumulates the mask of the bits named by a list of natural numbers and fails when
 a bit is named twice, so that evaluating it tests in one pass whether the list has a repeated
 entry (`Nat.setBits?_eq_some_iff`, `Nat.testBit_of_setBits?_eq_some`).
+
+A map `f : ℕ → ℕ` that commutes with exclusive or is determined by its values at the powers of
+two. If it sends `2 ^ i` to `2 ^ σ i` for every `i < n`, with `σ` injective on these `i`, then it
+moves bit `i` of every `x < 2 ^ n` to bit `σ i` (`Nat.testBit_apply_eq_true_iff_of_map_xor`,
+`Nat.testBit_apply_of_map_xor`).
 
 A single bit can be tested by a shift and a mask applied without notation, which costs the kernel
 fewer reduction steps than `Nat.testBit`; `Nat.land_one_shiftRight` and
@@ -100,6 +107,84 @@ theorem testBit_of_setBits?_eq_some {m m' : ℕ} {l : List ℕ} (h : m.setBits? 
     (p : ℕ) : m'.testBit p = (m.testBit p || decide (p ∈ l)) := by
   rw [(setBits?_eq_some_iff.mp h).2.2, testBit_foldl_or]
   simp [one_shiftLeft, testBit_two_pow, List.any_eq]
+
+/-! ### Maps that commute with exclusive or -/
+
+/-- A map that commutes with exclusive or sends `0` to `0`. -/
+theorem map_zero_of_map_xor {f : ℕ → ℕ} (hf : ∀ x y, f (x ^^^ y) = f x ^^^ f y) : f 0 = 0 := by
+  simpa using hf 0 0
+
+/-- The remainder modulo `2 ^ (n + 1)` is the remainder modulo `2 ^ n` with the bit `n` added. -/
+theorem mod_two_pow_succ_eq_xor (x n : ℕ) :
+    x % 2 ^ (n + 1) = x % 2 ^ n ^^^ bif x.testBit n then 2 ^ n else 0 := by
+  refine eq_of_testBit_eq fun k ↦ ?_
+  rw [testBit_xor, testBit_mod_two_pow, testBit_mod_two_pow]
+  obtain hk | rfl | hk := Nat.lt_trichotomy k n
+  · have hne : n ≠ k := by omega
+    cases x.testBit n <;> simp [hk, Nat.lt_succ_of_lt hk, hne]
+  · cases hn : x.testBit k <;> simp
+  · have hne : n ≠ k := by omega
+    have hk' : ¬k < n + 1 := by omega
+    cases x.testBit n <;> simp [Nat.lt_asymm hk, hk', hne]
+
+/-- **The bits of the value of a map that commutes with exclusive or.** If `f` sends `2 ^ i` to
+`2 ^ σ i` for every `i < n`, with `σ` injective on these `i`, then for `x < 2 ^ n` the bits set in
+`f x` are the images under `σ` of the bits set in `x`. -/
+theorem testBit_apply_eq_true_iff_of_map_xor {f : ℕ → ℕ}
+    (hf : ∀ x y, f (x ^^^ y) = f x ^^^ f y) {σ : ℕ → ℕ} {n : ℕ} (hσ : Set.InjOn σ (Set.Iio n))
+    (h : ∀ i < n, f (2 ^ i) = 2 ^ σ i) {x : ℕ} (hx : x < 2 ^ n) (j : ℕ) :
+    (f x).testBit j = true ↔ ∃ i < n, σ i = j ∧ x.testBit i = true := by
+  induction n generalizing x with
+  | zero =>
+    obtain rfl : x = 0 := by simpa using hx
+    simp [map_zero_of_map_xor hf]
+  | succ n ih =>
+    have ih' := @ih (fun i hi k hk ↦ hσ (Nat.lt_succ_of_lt hi) (Nat.lt_succ_of_lt hk))
+      (fun i hi ↦ h i (Nat.lt_succ_of_lt hi))
+    have hmod := Nat.mod_lt x (Nat.two_pow_pos n)
+    have hxn := mod_two_pow_succ_eq_xor x n
+    rw [Nat.mod_eq_of_lt hx] at hxn
+    cases hn : x.testBit n with
+    | false =>
+      -- the highest bit is not set, so the statement for `n` applies
+      rw [hn, Bool.cond_false, Nat.xor_zero] at hxn
+      rw [ih' (hxn ▸ hmod)]
+      refine exists_congr fun i ↦ ⟨fun hi ↦ ⟨Nat.lt_succ_of_lt hi.1, hi.2⟩, ?_⟩
+      rintro ⟨hi, hij, hxi⟩
+      have hne : i ≠ n := fun e ↦ by simp [e, hn] at hxi
+      exact ⟨by omega, hij, hxi⟩
+    | true =>
+      -- split off the highest bit
+      rw [hn, Bool.cond_true] at hxn
+      have hy := ih' hmod
+      simp only [testBit_mod_two_pow, Bool.and_eq_true, decide_eq_true_eq] at hy
+      have key : (f x).testBit j = ((f (x % 2 ^ n)).testBit j ^^ decide (σ n = j)) := by
+        rw [← testBit_two_pow, ← testBit_xor, ← h n n.lt_succ_self, ← hf, ← hxn]
+      rw [key]
+      by_cases hjn : σ n = j
+      · have hfalse : (f (x % 2 ^ n)).testBit j = false := by
+          rw [Bool.eq_false_iff, Ne, hy]
+          rintro ⟨k, hk, hkj, -, -⟩
+          have := hσ (Nat.lt_succ_of_lt hk) n.lt_succ_self (hkj.trans hjn.symm)
+          omega
+        simpa [hfalse, hjn] using ⟨n, n.lt_succ_self, hjn, hn⟩
+      · rw [decide_eq_false hjn, Bool.xor_false, hy]
+        refine exists_congr fun i ↦ ⟨fun hi ↦ ⟨Nat.lt_succ_of_lt hi.1, hi.2.1, hi.2.2.2⟩, ?_⟩
+        rintro ⟨hi, hij, hxi⟩
+        have hne : i ≠ n := fun e ↦ hjn (e ▸ hij)
+        exact ⟨by omega, hij, by omega, hxi⟩
+
+/-- **A map that commutes with exclusive or permutes bits as it permutes powers of two.** If `f`
+sends `2 ^ i` to `2 ^ σ i` for every `i < n`, with `σ` injective on these `i`, then bit `σ i` of
+`f x` is bit `i` of `x`, for `x < 2 ^ n` and `i < n`. -/
+theorem testBit_apply_of_map_xor {f : ℕ → ℕ} (hf : ∀ x y, f (x ^^^ y) = f x ^^^ f y) {σ : ℕ → ℕ}
+    {n : ℕ} (hσ : Set.InjOn σ (Set.Iio n)) (h : ∀ i < n, f (2 ^ i) = 2 ^ σ i) {x : ℕ}
+    (hx : x < 2 ^ n) {i : ℕ} (hi : i < n) : (f x).testBit (σ i) = x.testBit i := by
+  rw [Bool.eq_iff_iff, testBit_apply_eq_true_iff_of_map_xor hf hσ h hx]
+  constructor
+  · rintro ⟨k, hk, hki, hxk⟩
+    rwa [← hσ hk hi hki]
+  · exact fun hxi ↦ ⟨i, hi, rfl, hxi⟩
 
 /-! ### Bit tests evaluated by the kernel -/
 
