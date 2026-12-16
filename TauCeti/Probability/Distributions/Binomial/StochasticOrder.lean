@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Probability.Distributions.Binomial.Basic
 public import TauCeti.Probability.StochasticOrder.Basic
+public import TauCeti.Probability.StochasticOrder.LikelihoodRatio
+import TauCeti.Data.Nat.Choose.Ratio
 import TauCeti.Probability.Distributions.PoissonBinomial.Count
 import TauCeti.Probability.Distributions.Uniform.Basic
 
@@ -22,6 +24,9 @@ are included.
 The success-probability comparison uses the same independent uniform trials at both
 thresholds. The trial-count comparison adds independent Bernoulli trials, using the native
 binomial convolution identity. The resulting joint comparison allows both parameters to vary.
+
+`TauCeti.likelihoodRatioLE_map_cast_binomial` gives the stronger likelihood ratio comparison
+when both parameters increase.
 
 ## References
 
@@ -103,3 +108,47 @@ theorem ae_fst_le_snd_quantileCoupling_map_cast_binomial {n m : ℕ} {p q : I} (
   Measure.ae_fst_le_snd_quantileCoupling _ _ (cdf_map_cast_binomial_le hnm hpq)
 
 end TauCeti.Probability
+
+namespace TauCeti
+
+open unitInterval
+
+/-- **Binomial laws increase in the likelihood ratio order** with the number of trials and the
+success probability: `Bin(n, p) ≤lr Bin(m, q)` for `n ≤ m` and `p ≤ q`, boundaries included. -/
+theorem likelihoodRatioLE_map_cast_binomial {n m : ℕ} {p q : I} (hnm : n ≤ m) (hpq : p ≤ q) :
+    LikelihoodRatioLE ((binomial n p).map (Nat.cast : ℕ → ℝ))
+      ((binomial m q).map (Nat.cast : ℕ → ℝ)) := by
+  refine likelihoodRatioLE_map_natCast_of_forall fun k j hkj ↦ ?_
+  simp only [binomial_singleton]
+  rw [← ENNReal.ofReal_mul binomial_nonneg, ← ENNReal.ofReal_mul binomial_nonneg]
+  refine ENNReal.ofReal_le_ofReal ?_
+  rcases lt_or_ge n j with hnj | hjn
+  · rw [Nat.choose_eq_zero_of_lt hnj, Nat.cast_zero, zero_mul, zero_mul, zero_mul]
+    exact mul_nonneg binomial_nonneg binomial_nonneg
+  -- With `j = k + d`, the comparison is `(p (1 - q)) ^ d ≤ ((1 - p) q) ^ d` together with the
+  -- monotonicity of `C(m, j) / C(n, j)` in `j`.
+  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hkj
+  have hc : (n.choose (k + d) * m.choose k : ℝ) ≤ n.choose k * m.choose (k + d) := by
+    exact_mod_cast Nat.choose_mul_choose_le_choose_mul_choose hnm hkj
+  have hpq' : (p : ℝ) ^ d * (1 - q) ^ d ≤ (1 - p) ^ d * q ^ d := by
+    rw [← mul_pow, ← mul_pow]
+    exact pow_le_pow_left₀ (mul_nonneg (nonneg p) (one_sub_nonneg q))
+      (by nlinarith [Subtype.coe_le_coe.2 hpq]) d
+  have hn : n - k = n - (k + d) + d := by omega
+  have hm : m - k = m - (k + d) + d := by omega
+  rw [hn, hm]
+  calc (n.choose (k + d) : ℝ) * p ^ (k + d) * (1 - p) ^ (n - (k + d)) *
+        (m.choose k * q ^ k * (1 - q) ^ (m - (k + d) + d))
+      = (n.choose (k + d) * m.choose k) * (p ^ k * (1 - p) ^ (n - (k + d)) * q ^ k *
+          (1 - q) ^ (m - (k + d))) * (p ^ d * (1 - q) ^ d) := by ring
+    _ ≤ (n.choose k * m.choose (k + d)) * (p ^ k * (1 - p) ^ (n - (k + d)) * q ^ k *
+          (1 - q) ^ (m - (k + d))) * ((1 - p) ^ d * q ^ d) := by
+        have := nonneg p
+        have := one_sub_nonneg p
+        have := nonneg q
+        have := one_sub_nonneg q
+        gcongr
+    _ = n.choose k * p ^ k * (1 - p) ^ (n - (k + d) + d) *
+          (m.choose (k + d) * q ^ (k + d) * (1 - q) ^ (m - (k + d))) := by ring
+
+end TauCeti

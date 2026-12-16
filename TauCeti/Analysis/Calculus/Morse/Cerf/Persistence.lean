@@ -75,6 +75,8 @@ and `TauCeti.Analysis.Calculus.Morse.Cerf.Cubic`.
   points satisfy it.
 * `HasBirthDeathCriticalPointsOn.finite_setOf_fderiv_eq_zero_and_not_isNondegenerateCriticalPoint`:
   finitely many degenerate critical points in a compact set.
+* `TauCeti.HasBirthDeathCriticalPointsOn.eventually_isNondegenerateCriticalPoint`: near a point
+  with only birth–death degeneracies, every other critical point is nondegenerate.
 * `TauCeti.HasBirthDeathCriticalPointsOn.exists_ker_eq_span_singleton_and_mul_ne_zero`: a
   degenerate critical point is a birth–death point, in the form used by Cerf's normal form.
 * `TauCeti.HasBirthDeathCriticalPointsOn.exists_pos_forall_hasBirthDeathCriticalPointsOn`:
@@ -194,6 +196,23 @@ theorem finite_setOf_fderiv_eq_zero_and_not_isNondegenerateCriticalPoint [Finite
     {z ∈ K | fderiv ℝ (f z.1) z.2 = 0 ∧ ¬ IsNondegenerateCriticalPoint (f z.1) z.2}.Finite :=
   TauCeti.finite_setOf_fderiv_eq_zero_and_not_isNondegenerateCriticalPoint hK hf
     (fun _ hz hz₀ ↦ (h hz hz₀).1) fun _ hz hz₀ ↦ (h hz hz₀).2
+
+/-- **Degeneracies are isolated at a point where only birth–death degeneracies occur.** If `f` has
+only birth–death degeneracies at `z` and is jointly `C³` there, then every critical point of the
+family near `z`, other than `z` itself, is nondegenerate. At a critical point `z` this is
+`TauCeti.eventually_isNondegenerateCriticalPoint_of_fderiv_eq_zero`; otherwise the family has no
+critical point near `z` at all. -/
+theorem eventually_isNondegenerateCriticalPoint [FiniteDimensional ℝ E] {f : ℝ → E → ℝ}
+    {z : ℝ × E} (h : HasBirthDeathCriticalPointsOn f {z})
+    (hf : ContDiffAt ℝ 3 (uncurry f) z) :
+    ∀ᶠ w in 𝓝[≠] z, fderiv ℝ (f w.1) w.2 = 0 → IsNondegenerateCriticalPoint (f w.1) w.2 := by
+  by_cases hz : fderiv ℝ (f z.1) z.2 = 0
+  · obtain ⟨hs, h3⟩ := h (mem_singleton z) hz
+    exact TauCeti.eventually_isNondegenerateCriticalPoint_of_fderiv_eq_zero hf hs h3
+  · have hG : ContinuousAt (fun w : ℝ × E ↦ fderiv ℝ (f w.1) w.2) z :=
+      (hf.fderiv_slice (m := 2) le_rfl).continuousAt
+    filter_upwards [nhdsWithin_le_nhds (hG.eventually_ne hz)] with w hw hw₀
+    exact absurd hw₀ hw
 
 /-- **A degenerate critical point of a family with only birth–death degeneracies is a birth–death
 point.** Let `f` have only birth–death degeneracies at `(t, x)` and be jointly `C²` there, and let

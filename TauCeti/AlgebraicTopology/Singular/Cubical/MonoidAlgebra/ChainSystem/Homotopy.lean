@@ -430,7 +430,7 @@ variable {S S' : TwistingChainSystem ind ι k}
 
 /-- The continuation sum of a family of chains, for composition maps with values in the subspaces
 `A x y`, is the push-forward of a chain of `A x y` of the same cohomological degree. -/
-private theorem exists_continuationChainSum_eq_cubicalChainSumMap
+theorem exists_continuationChainSum_eq_cubicalChainSumMap
     (hA : ∀ x z y p, ι x z y p ∈ A x y) {h : ∀ x y, normalizedCubicalChainAlgebra (M x y) k}
     (hh : ∀ x y, h x y ∈ cubicalChainGrading (M x y) k (ind y - ind x)) (x y : P) :
     ∃ b : normalizedCubicalChainAlgebra (A x y) k,

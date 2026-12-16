@@ -13,11 +13,13 @@ import TauCeti.Analysis.Calculus.FDeriv.Integrable.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.MeasureTheory.Function.AEEqOfIntegral.Basic
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
+import TauCeti.MeasureTheory.Function.ConditionalExpectation.L2
+import TauCeti.MeasureTheory.Integral.Lebesgue.Norm
 import TauCeti.MeasureTheory.Integral.Measurable
 import TauCeti.Probability.Kernel.Finite
 
 /-!
-# Mixtures of solutions of the continuity equation and marginal velocities
+# Mixtures of solutions of the continuity equation, marginal velocities and flow matching
 
 Let `ρ` be a measure on a parameter space `Z`, and for each `z : Z` let `μ z : ℝ → Measure E` be a
 curve of measures moving with its own velocity field `u z : ℝ → E → E`. The *mixture* of the
@@ -42,8 +44,18 @@ integrable against `ρ ⊗ dt` on `Z × (a, b)`.
 At a fixed time `t`, on the finite measure `Λ = ρ ⊗ μ (·) t` on `Z × E`, the defining identity
 says that `w t` evaluated at the position is the conditional expectation of the conditional
 velocity given the position. This is what drives the results below: Jensen's inequality for the
-conditional expectation bounds the action of `w`, and the space derivative of a test function,
-being a bounded function of the position, comes out of the conditional expectation.
+conditional expectation bounds the action of `w`, the space derivative of a test function,
+being a bounded function of the position, comes out of the conditional expectation, and
+Pythagoras for the conditional expectation splits the mean squared distance from a field `v` to
+the conditional velocities. The last is the *conditional flow-matching identity*: in an inner
+product space, for every measurable `v`,
+`∫ ∫_a^b ∫ ‖v t - u z t‖² d(μ z t) dt dρ(z)
+  = ∫_a^b ∫ ‖v t - w t‖² d(mixture ρ μ t) dt + ∫ ∫_a^b ∫ ‖w t - u z t‖² d(μ z t) dt dρ(z)`
+in `[0, ∞]`. The left side is the conditional flow-matching objective of `v`, which involves only
+the conditional paths and their velocities; the first term on the right is the flow-matching
+objective of `v`, its mean squared distance to the marginal velocity; the last term does not
+depend on `v`. So the marginal velocity minimizes the conditional objective and, when its objective
+is finite, the minimizers are the fields equal to it almost everywhere.
 
 ## Main definitions
 
@@ -67,11 +79,18 @@ being a bounded function of the position, comes out of the conditional expectati
   every curve `μ z` solves the continuity equation with its field `u z`, then the mixture solves
   the continuity equation with every marginal velocity.
 * `TauCeti.isMarginalVelocity_dirac`: for a single curve, its own field is a marginal velocity.
+* `TauCeti.IsMarginalVelocity.lintegral_eNorm_sub_sq`: **the conditional flow-matching
+  identity**.
+* `TauCeti.IsMarginalVelocity.lintegral_eNorm_sub_sq_le` and
+  `TauCeti.IsMarginalVelocity.lintegral_eNorm_sub_sq_eq_iff`: a marginal velocity minimizes the
+  conditional flow-matching objective and, when its objective is finite, the minimizers are the
+  fields that agree with it almost everywhere for the mixture, at almost every time.
 
 ## References
 
 * Y. Lipman, R. T. Q. Chen, H. Ben-Hamu, M. Nickel and M. Le, *Flow Matching for Generative
-  Modeling*, ICLR 2023, Theorem 1 with equations (6) and (8), for everywhere positive densities.
+  Modeling*, ICLR 2023, Theorem 1 with equations (6) and (8), and Theorem 2 with equation (9),
+  for everywhere positive densities.
 * L. Ambrosio, N. Gigli and G. Savaré, *Gradient Flows in Metric Spaces and in the Space of
   Probability Measures*, Birkhäuser, 2nd ed. 2008, §8.1.
 -/
@@ -311,18 +330,8 @@ private lemma slice {κ : Z → Measure E} (hκ : Measurable κ) (hmass : ∫⁻
       ∀ ⦃φ : ℝ × E → ℝ⦄, ContDiff ℝ 1 φ → HasCompactSupport φ →
         ∫ x, fderiv ℝ φ (t, x) (1, w x) ∂ρ.bind κ =
           ∫ z, ∫ x, fderiv ℝ φ (t, x) (1, U z x) ∂κ z ∂ρ := by
-  have hκu : Measurable fun z ↦ κ z univ := (Measure.measurable_coe .univ).comp hκ
-  have hS : MeasurableSet {z | κ z univ < ∞} := measurableSet_lt hκu measurable_const
-  set η : Kernel Z E := Kernel.piecewise hS ⟨κ, hκ⟩ 0
-  have hη (z : Z) : η z = if κ z univ < ∞ then κ z else 0 := by
-    simp [η, Kernel.piecewise_apply]
-  have : ∀ z, IsFiniteMeasure (η z) := fun z ↦ by
-    rw [hη]
-    split_ifs with hz
-    exacts [⟨hz⟩, inferInstance]
-  have hηκ : ∀ᵐ z ∂ρ, η z = κ z := by
-    filter_upwards [ae_lt_top hκu hmass.ne] with z hz
-    simp [hη, hz]
+  obtain ⟨η, _, hηκ⟩ := ProbabilityTheory.Kernel.exists_isFiniteMeasure_ae_eq hκ
+    (ae_lt_top ((Measure.measurable_coe .univ).comp hκ) hmass.ne)
   have hbind : ρ.bind η = ρ.bind κ := Measure.bind_congr_right hηκ
   obtain ⟨h₁, h₂, h₃⟩ := slice_of_kernel η
     ((lintegral_congr_ae (hηκ.mono fun z hz ↦ by simp only [hz])).trans_lt hmass) hU
@@ -507,5 +516,163 @@ theorem IsMarginalVelocity.isContinuityEquation_mixture (hμ : Measurable (uncur
           (hce.mono fun z hz ↦ hz.integral_integral_fderiv_eq_zero hφ hφc hφs)
 
 end MarginalVelocity
+
+section FlowMatching
+
+variable {Z E : Type*} [MeasurableSpace Z] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+  [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {ρ : Measure Z} [SFinite ρ]
+  {μ : Z → ℝ → Measure E} {u : Z → ℝ → E → E} {v w : ℝ → E → E} {a b : ℝ}
+
+/-! ### The conditional flow-matching identity
+
+At a fixed time, the marginal velocity read at the position is the conditional expectation of the
+conditional velocity given the position, for the finite measure `ρ ⊗ κ` on `Z × E`. The mean
+squared distance from a field `v` to the conditional velocities therefore splits, by Pythagoras for
+the conditional expectation, into the mean squared distance from `v` to the marginal velocity and
+the mean squared distance from the marginal velocity to the conditional velocities. -/
+
+/-- At a fixed time, for a kernel `η` with finite values: if `w` has the fluxes of the conditional
+velocities `U`, then for every measurable `v`,
+`∫∫ ‖v - U‖ₑ² = ∫ ‖v - w‖ₑ² d(ρ.bind η) + ∫∫ ‖w - U‖ₑ²`. -/
+private lemma lintegral_eNorm_sub_sq_of_kernel (η : Kernel Z E) [∀ z, IsFiniteMeasure (η z)]
+    (hmass : ∫⁻ z, η z univ ∂ρ < ∞) {U : Z → E → E} (hU : Measurable (uncurry U))
+    (hint : ∫⁻ z, ∫⁻ x, ‖U z x‖ₑ ∂η z ∂ρ < ∞) {w : E → E} (hw : Measurable w)
+    (hset : ∀ s, MeasurableSet s → ∫ x in s, w x ∂ρ.bind η = ∫ z, ∫ x in s, U z x ∂η z ∂ρ)
+    {v : E → E} (hv : Measurable v) :
+    ∫⁻ z, ∫⁻ x, ‖v x - U z x‖ₑ ^ 2 ∂η z ∂ρ =
+      ∫⁻ x, ‖v x - w x‖ₑ ^ 2 ∂ρ.bind η + ∫⁻ z, ∫⁻ x, ‖w x - U z x‖ₑ ^ 2 ∂η z ∂ρ := by
+  have : IsSFiniteKernel η := η.isSFiniteKernel_of_isFiniteMeasure
+  set Λ := ρ ⊗ₘ η
+  have : IsFiniteMeasure Λ := ⟨by rw [Measure.compProd_apply .univ]; simpa using hmass⟩
+  have hν : ρ.bind η = Λ.map Prod.snd := (Measure.snd_compProd ρ η).symm
+  set G : Z × E → ℝ × E := fun q ↦ (0, q.2)
+  have hG : Measurable G := measurable_const.prodMk measurable_snd
+  obtain ⟨c, -, hcv, -, hae⟩ := exists_condExp_eq_comp η hU hint hw hset 0
+  -- the conditional expectation of `U` given the position is `w`, read at the position
+  have hce : Λ[uncurry U | MeasurableSpace.comap G inferInstance] =ᵐ[Λ] fun q ↦ w q.2 := by
+    rw [hcv]
+    exact (ae_of_ae_map measurable_snd.aemeasurable (hν ▸ hae)).mono fun q hq ↦ hq.symm
+  have hvG : AEStronglyMeasurable[MeasurableSpace.comap G inferInstance] (fun q ↦ v q.2) Λ :=
+    ((hv.comp measurable_snd).comp (comap_measurable G)).aestronglyMeasurable
+  have h := MeasureTheory.lintegral_eNorm_sub_sq_eq_add_condExp hG.comap_le hvG
+    (integrable_uncurry_compProd η hU hint)
+  have h₁ : ∫⁻ q, ‖v q.2 - Λ[uncurry U | MeasurableSpace.comap G inferInstance] q‖ₑ ^ 2 ∂Λ =
+      ∫⁻ q, ‖v q.2 - w q.2‖ₑ ^ 2 ∂Λ :=
+    lintegral_congr_ae (hce.mono fun q hq ↦ by simp only [hq])
+  have h₂ : ∫⁻ q, ‖Λ[uncurry U | MeasurableSpace.comap G inferInstance] q - uncurry U q‖ₑ ^ 2 ∂Λ =
+      ∫⁻ q, ‖w q.2 - uncurry U q‖ₑ ^ 2 ∂Λ :=
+    lintegral_congr_ae (hce.mono fun q hq ↦ by simp only [hq])
+  rw [h₁, h₂, Measure.lintegral_compProd (f := fun q ↦ ‖v q.2 - uncurry U q‖ₑ ^ 2)
+      (((hv.comp measurable_snd).sub hU).eNorm.pow_const 2),
+    Measure.lintegral_compProd (f := fun q ↦ ‖w q.2 - uncurry U q‖ₑ ^ 2)
+      (((hw.comp measurable_snd).sub hU).eNorm.pow_const 2)] at h
+  rw [hν, lintegral_map (f := fun x ↦ ‖v x - w x‖ₑ ^ 2) ((hv.sub hw).eNorm.pow_const 2)
+    measurable_snd]
+  exact h
+
+/-- At a fixed time, for a measurable family `κ` of measures of finite total mass: if `w` has the
+fluxes of the conditional velocities `U`, then for every measurable `v`,
+`∫∫ ‖v - U‖ₑ² = ∫ ‖v - w‖ₑ² d(ρ.bind κ) + ∫∫ ‖w - U‖ₑ²`. -/
+private lemma lintegral_eNorm_sub_sq_slice {κ : Z → Measure E} (hκ : Measurable κ)
+    (hmass : ∫⁻ z, κ z univ ∂ρ < ∞) {U : Z → E → E} (hU : Measurable (uncurry U))
+    (hint : ∫⁻ z, ∫⁻ x, ‖U z x‖ₑ ∂κ z ∂ρ < ∞) {w : E → E} (hw : Measurable w)
+    (hset : ∀ s, MeasurableSet s → ∫ x in s, w x ∂ρ.bind κ = ∫ z, ∫ x in s, U z x ∂κ z ∂ρ)
+    {v : E → E} (hv : Measurable v) :
+    ∫⁻ z, ∫⁻ x, ‖v x - U z x‖ₑ ^ 2 ∂κ z ∂ρ =
+      ∫⁻ x, ‖v x - w x‖ₑ ^ 2 ∂ρ.bind κ + ∫⁻ z, ∫⁻ x, ‖w x - U z x‖ₑ ^ 2 ∂κ z ∂ρ := by
+  obtain ⟨η, _, hηκ⟩ := ProbabilityTheory.Kernel.exists_isFiniteMeasure_ae_eq hκ
+    (ae_lt_top ((Measure.measurable_coe .univ).comp hκ) hmass.ne)
+  have hbind : ρ.bind η = ρ.bind κ := Measure.bind_congr_right hηκ
+  have hL (F : Z → E → ℝ≥0∞) : ∫⁻ z, ∫⁻ x, F z x ∂η z ∂ρ = ∫⁻ z, ∫⁻ x, F z x ∂κ z ∂ρ :=
+    lintegral_congr_ae (hηκ.mono fun z hz ↦ by simp only [hz])
+  have h := lintegral_eNorm_sub_sq_of_kernel η
+    ((lintegral_congr_ae (hηκ.mono fun z hz ↦ by simp only [hz])).trans_lt hmass) hU
+    ((hL _).trans_lt hint) hw (fun s hs ↦ by
+      rw [hbind, hset s hs]
+      exact integral_congr_ae (hηκ.mono fun z hz ↦ by simp only [hz])) hv
+  rwa [hbind, hL, hL] at h
+
+/-- **The conditional flow-matching identity.** Under the standing hypotheses, for a marginal
+velocity `w` and every jointly measurable field `v`, in `[0, ∞]`,
+`∫ ∫_a^b ∫ ‖v t - u z t‖ₑ² d(μ z t) dt dρ(z)
+  = ∫_a^b ∫ ‖v t - w t‖ₑ² d(mixture ρ μ t) dt + ∫ ∫_a^b ∫ ‖w t - u z t‖ₑ² d(μ z t) dt dρ(z)`.
+The left side is the conditional flow-matching objective of `v`, the first term on the right is its
+flow-matching objective, and the last term does not depend on `v`. No square integrability is
+assumed: both sides may be infinite. -/
+theorem IsMarginalVelocity.lintegral_eNorm_sub_sq (hμ : Measurable (uncurry μ))
+    (hu : Measurable fun q : Z × ℝ × E ↦ u q.1 q.2.1 q.2.2)
+    (hmass : ∫⁻ z, (∫⁻ t in Ioo a b, μ z t univ) ∂ρ < ∞)
+    (hint : ∫⁻ z, (∫⁻ t in Ioo a b, ∫⁻ x, ‖u z t x‖ₑ ∂μ z t) ∂ρ < ∞)
+    (hw : IsMarginalVelocity ρ μ u w a b) (hv : Measurable (uncurry v)) :
+    ∫⁻ z, (∫⁻ t in Ioo a b, ∫⁻ x, ‖v t x - u z t x‖ₑ ^ 2 ∂μ z t) ∂ρ =
+      (∫⁻ t in Ioo a b, ∫⁻ x, ‖v t x - w t x‖ₑ ^ 2 ∂mixture ρ μ t) +
+        ∫⁻ z, (∫⁻ t in Ioo a b, ∫⁻ x, ‖w t x - u z t x‖ₑ ^ 2 ∂μ z t) ∂ρ := by
+  have hd {f : ℝ → E → E} (hf : Measurable (uncurry f)) :
+      AEMeasurable (fun q : Z × ℝ ↦ ∫⁻ x, ‖f q.2 x - u q.1 q.2 x‖ₑ ^ 2 ∂μ q.1 q.2)
+        (ρ.prod (volume.restrict (Ioo a b))) :=
+    aemeasurable_lintegral_slice hμ hmass (g := fun q ↦ ‖f q.2.1 q.2.2 - u q.1 q.2.1 q.2.2‖ₑ ^ 2)
+      (((hf.comp (measurable_snd.fst.prodMk measurable_snd.snd)).sub hu).eNorm.pow_const 2)
+  rw [lintegral_lintegral_swap (f := fun z t ↦ ∫⁻ x, ‖v t x - u z t x‖ₑ ^ 2 ∂μ z t) (hd hv),
+    lintegral_lintegral_swap (f := fun z t ↦ ∫⁻ x, ‖w t x - u z t x‖ₑ ^ 2 ∂μ z t)
+      (hd hw.measurable)]
+  refine (lintegral_congr_ae ?_).trans
+    (lintegral_add_right' _ (hd hw.measurable).lintegral_prod_left')
+  -- at almost every time, this is the identity for a single time
+  filter_upwards [ae_lintegral_lt_top hμ hu hmass hint, hw.setIntegral_eq] with t ⟨h₁, h₂⟩ hset
+  simp only [mixture_def] at hset ⊢
+  exact lintegral_eNorm_sub_sq_slice (hμ.comp measurable_prodMk_right) h₁
+    (U := fun z x ↦ u z t x) (hu.comp (measurable_fst.prodMk (measurable_const.prodMk
+      measurable_snd))) h₂ (hw.measurable.comp measurable_prodMk_left) hset
+    (hv.comp measurable_prodMk_left)
+
+/-- **The marginal velocity minimizes the conditional flow-matching objective.** Under the standing
+hypotheses, the conditional flow-matching objective
+`∫ ∫_a^b ∫ ‖v t - u z t‖ₑ² d(μ z t) dt dρ(z)` of a marginal velocity is at most that of every
+jointly measurable field `v`. -/
+theorem IsMarginalVelocity.lintegral_eNorm_sub_sq_le (hμ : Measurable (uncurry μ))
+    (hu : Measurable fun q : Z × ℝ × E ↦ u q.1 q.2.1 q.2.2)
+    (hmass : ∫⁻ z, (∫⁻ t in Ioo a b, μ z t univ) ∂ρ < ∞)
+    (hint : ∫⁻ z, (∫⁻ t in Ioo a b, ∫⁻ x, ‖u z t x‖ₑ ∂μ z t) ∂ρ < ∞)
+    (hw : IsMarginalVelocity ρ μ u w a b) (hv : Measurable (uncurry v)) :
+    ∫⁻ z, (∫⁻ t in Ioo a b, ∫⁻ x, ‖w t x - u z t x‖ₑ ^ 2 ∂μ z t) ∂ρ ≤
+      ∫⁻ z, (∫⁻ t in Ioo a b, ∫⁻ x, ‖v t x - u z t x‖ₑ ^ 2 ∂μ z t) ∂ρ := by
+  rw [hw.lintegral_eNorm_sub_sq hμ hu hmass hint hv]
+  exact le_add_self
+
+/-- **The minimizers of the conditional flow-matching objective.** Under the standing hypotheses,
+if the conditional flow-matching objective of a marginal velocity `w` is finite, then a jointly
+measurable field `v` attains it if and only if `v t = w t` almost everywhere for the mixture
+`mixture ρ μ t`, for almost every time `t ∈ (a, b)`. -/
+theorem IsMarginalVelocity.lintegral_eNorm_sub_sq_eq_iff (hμ : Measurable (uncurry μ))
+    (hu : Measurable fun q : Z × ℝ × E ↦ u q.1 q.2.1 q.2.2)
+    (hmass : ∫⁻ z, (∫⁻ t in Ioo a b, μ z t univ) ∂ρ < ∞)
+    (hint : ∫⁻ z, (∫⁻ t in Ioo a b, ∫⁻ x, ‖u z t x‖ₑ ∂μ z t) ∂ρ < ∞)
+    (hw : IsMarginalVelocity ρ μ u w a b)
+    (hfin : ∫⁻ z, (∫⁻ t in Ioo a b, ∫⁻ x, ‖w t x - u z t x‖ₑ ^ 2 ∂μ z t) ∂ρ ≠ ∞)
+    (hv : Measurable (uncurry v)) :
+    ∫⁻ z, (∫⁻ t in Ioo a b, ∫⁻ x, ‖v t x - u z t x‖ₑ ^ 2 ∂μ z t) ∂ρ =
+        ∫⁻ z, (∫⁻ t in Ioo a b, ∫⁻ x, ‖w t x - u z t x‖ₑ ^ 2 ∂μ z t) ∂ρ ↔
+      ∀ᵐ t ∂volume.restrict (Ioo a b), v t =ᵐ[mixture ρ μ t] w t := by
+  have hvw : Measurable fun q : ℝ × E ↦ ‖v q.1 q.2 - w q.1 q.2‖ₑ ^ 2 :=
+    (hv.sub hw.measurable).eNorm.pow_const 2
+  -- the flow-matching objective of `v` at time `t` is a measurable function of `t`
+  have hA : AEMeasurable (fun t ↦ ∫⁻ x, ‖v t x - w t x‖ₑ ^ 2 ∂mixture ρ μ t)
+      (volume.restrict (Ioo a b)) := by
+    have h (t : ℝ) : ∫⁻ x, ‖v t x - w t x‖ₑ ^ 2 ∂mixture ρ μ t =
+        ∫⁻ z, ∫⁻ x, ‖v t x - w t x‖ₑ ^ 2 ∂μ z t ∂ρ :=
+      lintegral_mixture (hμ.comp measurable_prodMk_right).aemeasurable
+        (hvw.comp measurable_prodMk_left).aemeasurable
+    simp_rw [h]
+    exact (aemeasurable_lintegral_slice hμ hmass
+      (g := fun q ↦ ‖v q.2.1 q.2.2 - w q.2.1 q.2.2‖ₑ ^ 2)
+      (hvw.comp measurable_snd)).lintegral_prod_left'
+  rw [hw.lintegral_eNorm_sub_sq hμ hu hmass hint hv]
+  conv_lhs => rhs; rw [← zero_add (∫⁻ z, _ ∂ρ)]
+  rw [ENNReal.add_left_inj hfin, lintegral_eq_zero_iff' hA]
+  refine Filter.eventually_congr (.of_forall fun t ↦ ?_)
+  rw [Pi.zero_apply, ae_eq_iff_lintegral_enorm_sub_sq_eq_zero
+    (hvw.comp measurable_prodMk_left).aemeasurable]
+
+end FlowMatching
 
 end TauCeti
