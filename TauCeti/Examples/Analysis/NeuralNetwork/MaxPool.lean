@@ -35,15 +35,10 @@ theorem window_apply (k : Unit) : window k = univ :=
 /-- Along the first coordinate axis, the pool of the window `{0, 1}` is `max t 0`. -/
 theorem maxPool_window_smul_single (t : ℝ) :
     maxPool window (t • Pi.single 0 1) () = max t 0 := by
-  have h1 : (t • Pi.single 0 1 : Fin 2 → ℝ) 1 = 0 := by simp
-  rcases le_total 0 t with ht | ht
-  · rw [max_eq_left ht]
-    refine (maxPool_eq_of_forall_le (S := window) (i := 0) (mem_univ _) fun j _ => ?_).trans ?_
-    · fin_cases j <;> simp [ht]
-    · simp
-  · rw [max_eq_right ht]
-    refine (maxPool_eq_of_forall_le (S := window) (i := 1) (mem_univ _) fun j _ => ?_).trans h1
-    fin_cases j <;> simp [ht]
+  rw [maxPool_of_nonempty (S := window) univ_nonempty]
+  simp only [window_apply, univ_fin2]
+  rw [sup'_insert (H := singleton_nonempty _), sup'_singleton]
+  simp
 
 /-- **Max pooling is not differentiable at a tie.** -/
 theorem not_differentiableAt_maxPool_window : ¬DifferentiableAt ℝ (maxPool window) 0 := by

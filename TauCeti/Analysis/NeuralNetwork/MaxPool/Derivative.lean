@@ -21,32 +21,37 @@ its window, a position where the window attains its maximum; an empty window, wh
 constant `0`, sends nothing. This file justifies that rule.
 
 The forward derivative is a selection map. If each nonempty window `S k` has a unique largest
-entry, at the position `σ k`, then near `x` the pool of every nonempty window is the entry at
-`σ k` and the pool of every empty window is `0`. So max pooling agrees with the continuous linear
-map `poolSelection S σ : y ↦ (k ↦ y (σ k))` (`0` on the empty windows) and has it as its Fréchet
-derivative at `x`. Backpropagation applies the transpose of this map: the gradient at position
-`i` is the sum of the output gradients of the windows that select `i`, so a position selected by
-several overlapping windows collects all their contributions. At a tie the pool need not be
-differentiable (with one window `{0, 1}`, the pool of `(t, 0)` is `max t 0`).
+entry, at the position `σ k`, then each output agrees near `x` with its selected entry: the pool
+of a nonempty window `S k` is the entry at `σ k`, and the pool of an empty window is `0`, on a
+neighborhood of `x` that may depend on `k` (one neighborhood serves all outputs when there are
+finitely many). Since the product topology is checked one output at a time, max pooling has the
+continuous linear map `poolSelection S σ : y ↦ (k ↦ y (σ k))` (`0` on the empty windows) as its
+Fréchet derivative at `x`. For finitely many outputs, backpropagation applies the transpose of
+this map: the gradient at position `i` is the sum of the output gradients of the windows that
+select `i`, so a position selected by several overlapping windows collects all their
+contributions. At a tie the pool need not be differentiable (with one window `{0, 1}`, the pool
+of `(t, 0)` is `max t 0`).
 
-Ties are rare, and the rule is correct almost everywhere whatever the tie-breaking: for any choice
-`σ x k` of a largest entry of `x` on each nonempty window, with no measurability assumed,
-`poolSelection S (σ x)` is the derivative of max pooling at Lebesgue-almost every `x`. This is
-because almost every `x : ι → ℝ` has pairwise distinct entries, and then every maximizer is
-strict.
+Ties are rare, and for finitely many input positions the rule is correct almost everywhere
+whatever the tie-breaking: for any choice `σ x k` of a largest entry of `x` on each nonempty
+window, with no measurability assumed, `poolSelection S (σ x)` is the derivative of max pooling
+at Lebesgue-almost every `x : ι → ℝ`. This is because almost every such `x` has pairwise
+distinct entries, and then every maximizer is strict.
 
 ## Main definitions
 
 * `TauCeti.poolSelection S σ`: the continuous linear map `y ↦ (k ↦ y (σ k))` on nonempty windows,
-  `0` on empty ones; its matrix is the `0/1` forward Jacobian of max pooling off ties, and
-  backpropagation applies its transpose.
+  `0` on empty ones. When `σ k` is the unique maximizer of `x` on every nonempty window `S k`,
+  its `0/1` matrix is the forward Jacobian of max pooling at `x`, and backpropagation applies its
+  transpose.
 
 ## Main results
 
 * `TauCeti.hasFDerivAt_maxPool`: if `σ k` is the unique maximizer of `x` on each nonempty window
   `S k`, then `maxPool S` has derivative `poolSelection S σ` at `x`.
-* `TauCeti.ae_hasFDerivAt_maxPool`: for every rule `σ` picking a maximizer in each nonempty
-  window, `maxPool S` has derivative `poolSelection S (σ x)` at almost every `x`.
+* `TauCeti.ae_hasFDerivAt_maxPool`: for a finite input index type `ι` and every rule `σ` picking
+  a maximizer in each nonempty window, `maxPool S` has derivative `poolSelection S (σ x)` at
+  Lebesgue-almost every `x`.
 
 ## References
 
