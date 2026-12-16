@@ -34,9 +34,13 @@ any ring; spectrality enters only through the stability of constructible subsets
 (`TopCat.Sheaf.IsConstructible.pullback`).
 
 Finite constancy is invariant under isomorphism and stable under inverse images, so a sheaf finite
-constant on `Z` is finite constant on every subset of `Z`. Since the stalks of a constant sheaf are
-its value, the stalks of a constructible sheaf are finitely generated. Thus over a nontrivial ring
-the constant sheaf on a nonempty space with value the free module `ℕ →₀ Λ` of countable rank is
+constant on `Z` is finite constant on every subset of `Z`. Restriction keeps the value: on a
+nonempty subset the restriction of the constant sheaf with value `M` has value `M` and no other
+(`TopCat.Sheaf.nonempty_pullback_constantSheaf_iso_iff`), and the restriction of a zero sheaf to any
+subset, including the empty one, has value the zero module
+(`TopCat.Sheaf.nonempty_pullback_iso_constantSheaf_of_isZero`). Since the stalks of a constant sheaf
+are its value, the stalks of a constructible sheaf are finitely generated. Thus over a nontrivial
+ring the constant sheaf on a nonempty space with value the free module `ℕ →₀ Λ` of countable rank is
 constant but not constructible.
 
 ## Main declarations
@@ -48,10 +52,6 @@ constant but not constructible.
   on which the sheaf is finite constant.
 * `TopCat.Sheaf.IsFiniteConstant.pullback`, `TopCat.Sheaf.IsFiniteConstantOn.pullback`: stability
   under inverse images.
-* `TopCat.Sheaf.nonempty_pullback_constantSheaf_iso_iff`: on a nonempty space, the inverse image of
-  a constant sheaf has the same value and no other.
-* `TopCat.Sheaf.nonempty_pullback_iso_constantSheaf_of_isZero`: the inverse image of a zero sheaf
-  is constant with value the zero module.
 * `TopCat.Sheaf.IsFiniteConstantOn.mono`: finite constancy passes to smaller subsets.
 * `TopCat.Sheaf.isFiniteConstantOn_univ_iff`: finite constancy on the whole space.
 * `TopCat.Sheaf.isConstructible_constantSheaf`: the constant sheaf with finitely generated value is
@@ -124,34 +124,6 @@ theorem IsFiniteConstant.pullback {F : X.Sheaf (ModuleCat.{u} Λ)} (hF : F.IsFin
   -- `TopCat.Sheaf.pullback _ f` is by definition the sheaf pullback along `Opens.map f`.
   ⟨M, hM, ⟨(TopCat.Sheaf.pullback (ModuleCat.{u} Λ) f).mapIso e ≪≫
     (Opens.map f).sheafPullbackConstantSheafIso (ModuleCat.{u} Λ) _ _ M⟩⟩
-
-/-- On a nonempty space, the inverse image of the constant sheaf with value `M` is the constant
-sheaf with value `N` exactly when `M ≅ N`. Thus the restriction of a constant sheaf to a nonempty
-subset has the same value, and no other. -/
-theorem nonempty_pullback_constantSheaf_iso_iff (f : Y ⟶ X) [Nonempty Y] (M N : ModuleCat.{u} Λ) :
-    Nonempty ((TopCat.Sheaf.pullback (ModuleCat.{u} Λ) f).obj
-        ((constantSheaf (Opens.grothendieckTopology X) (ModuleCat.{u} Λ)).obj M) ≅
-      (constantSheaf (Opens.grothendieckTopology Y) (ModuleCat.{u} Λ)).obj N) ↔
-      Nonempty (M ≅ N) :=
-  -- `TopCat.Sheaf.pullback _ f` is by definition the sheaf pullback along `Opens.map f`.
-  ⟨fun ⟨e⟩ ↦ nonempty_iso_of_constantSheaf_iso
-      (((Opens.map f).sheafPullbackConstantSheafIso (ModuleCat.{u} Λ) _ _ M).symm ≪≫ e),
-    fun ⟨e⟩ ↦ ⟨(Opens.map f).sheafPullbackConstantSheafIso (ModuleCat.{u} Λ) _ _ M ≪≫
-      (constantSheaf _ _).mapIso e⟩⟩
-
-/-- The inverse image of a zero sheaf, for instance its restriction to any subset including the
-empty one, is the constant sheaf with value the zero module. -/
-theorem nonempty_pullback_iso_constantSheaf_of_isZero {F : X.Sheaf (ModuleCat.{u} Λ)}
-    (hF : IsZero F) (f : Y ⟶ X) :
-    Nonempty ((TopCat.Sheaf.pullback (ModuleCat.{u} Λ) f).obj F ≅
-      (constantSheaf (Opens.grothendieckTopology Y) (ModuleCat.{u} Λ)).obj
-        (ModuleCat.of Λ PUnit)) :=
-  -- The constant sheaf functor is a left adjoint, so it preserves zero objects.
-  haveI := (constantSheafAdj (Opens.grothendieckTopology X) (ModuleCat.{u} Λ)
-    isTerminalTop).isLeftAdjoint
-  ⟨(TopCat.Sheaf.pullback (ModuleCat.{u} Λ) f).mapIso
-      (hF.iso (Functor.map_isZero _ (ModuleCat.isZero_of_subsingleton (ModuleCat.of Λ PUnit)))) ≪≫
-    (Opens.map f).sheafPullbackConstantSheafIso (ModuleCat.{u} Λ) _ _ _⟩
 
 /-- The stalks of a finite constant sheaf are finitely generated. -/
 theorem IsFiniteConstant.finite_stalk {F : X.Sheaf (ModuleCat.{u} Λ)} (hF : F.IsFiniteConstant)

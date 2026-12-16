@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Filtered.Connected
 public import Mathlib.CategoryTheory.Limits.Connected
 public import Mathlib.CategoryTheory.Sites.ConstantSheaf
+public import TauCeti.Topology.Sheaves.Functors
 public import TauCeti.Topology.Sheaves.Stalks
 
 /-!
@@ -20,7 +21,11 @@ stalks, the stalk at `x` of the constant sheaf with value `M` is also `M`
 (`TopCat.Sheaf.stalkConstantSheafIso`). Thus a constant sheaf determines its value, which is how
 finiteness conditions on the value of a constant sheaf are read off from its stalks, and why on a
 nonempty space isomorphic constant sheaves have isomorphic values
-(`TopCat.Sheaf.nonempty_iso_of_constantSheaf_iso`).
+(`TopCat.Sheaf.nonempty_iso_of_constantSheaf_iso`). Since the inverse image of a constant sheaf is
+constant with the same value, the inverse image of the constant sheaf with value `M` on a nonempty
+space is the constant sheaf with value `N` exactly when `M ≅ N`
+(`TopCat.Sheaf.nonempty_pullback_constantSheaf_iso_iff`): restriction to a nonempty subset keeps
+the value of a constant sheaf.
 -/
 
 public section
@@ -83,5 +88,28 @@ theorem nonempty_iso_of_constantSheaf_iso [Nonempty X] {M N : C}
       (constantSheaf (Opens.grothendieckTopology X) C).obj N) : Nonempty (M ≅ N) :=
   ⟨(stalkConstantSheafIso M (Classical.arbitrary X)).symm ≪≫
     (stalkFunctor C _).mapIso ((sheafToPresheaf _ _).mapIso e) ≪≫ stalkConstantSheafIso N _⟩
+
+end TopCat.Sheaf
+
+namespace TopCat.Sheaf
+
+variable {A : Type*} [Category.{u} A] {FA : A → A → Type*} {CA : A → Type u}
+variable [∀ X Y, FunLike (FA X Y) (CA X) (CA Y)] [ConcreteCategory.{u} A FA] [HasColimits A]
+variable [HasLimits A] [PreservesLimits (CategoryTheory.forget A)]
+variable [PreservesFilteredColimits (CategoryTheory.forget A)]
+variable [(CategoryTheory.forget A).ReflectsIsomorphisms]
+
+/-- On a nonempty space, the inverse image of the constant sheaf with value `M` is the constant
+sheaf with value `N` exactly when `M ≅ N`. Thus the restriction of a constant sheaf to a nonempty
+subset has the same value, and no other. -/
+theorem nonempty_pullback_constantSheaf_iso_iff {X Y : TopCat.{u}} (f : Y ⟶ X) [Nonempty Y]
+    (M N : A) :
+    Nonempty ((pullback A f).obj ((constantSheaf (Opens.grothendieckTopology X) A).obj M) ≅
+      (constantSheaf (Opens.grothendieckTopology Y) A).obj N) ↔ Nonempty (M ≅ N) :=
+  -- `TopCat.Sheaf.pullback _ f` is by definition the sheaf pullback along `Opens.map f`.
+  ⟨fun ⟨e⟩ ↦ nonempty_iso_of_constantSheaf_iso
+      (((Opens.map f).sheafPullbackConstantSheafIso A _ _ M).symm ≪≫ e),
+    fun ⟨e⟩ ↦ ⟨(Opens.map f).sheafPullbackConstantSheafIso A _ _ M ≪≫
+      (constantSheaf _ _).mapIso e⟩⟩
 
 end TopCat.Sheaf

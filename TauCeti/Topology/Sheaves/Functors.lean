@@ -40,6 +40,8 @@ Since `Opens.map f` is final, `f⁻¹` carries constant sheaves to constant shea
 (`CategoryTheory.Functor.sheafPullbackConstantSheafIso`), and on global sections this
 identification is the unit of `f⁻¹ ⊣ f_*`. Its right exactness and additivity hold for the
 pullback along any continuous functor of sites (`TauCeti/CategoryTheory/Sites/Pullback.lean`).
+Since constant sheaves of zero objects are zero, the inverse image of a zero sheaf with values in a
+preadditive category is the constant sheaf with value a zero object.
 
 ## Main results
 
@@ -64,6 +66,8 @@ pullback along any continuous functor of sites (`TauCeti/CategoryTheory/Sites/Pu
   sheaf is constant (`CategoryTheory.Functor.sheafPullbackConstantSheafIso`).
 * `TopCat.Hom.toSheafify_app_top_comp_sheafPullbackConstantSheafIso_inv_hom_app`: this
   identification on global sections is the unit of the adjunction `f⁻¹ ⊣ f_*`.
+* `TopCat.Sheaf.nonempty_pullback_iso_constantSheaf_of_isZero`: the inverse image of a zero sheaf
+  is constant with value a zero object.
 -/
 
 public section
@@ -247,3 +251,25 @@ lemma toSheafify_app_top_comp_sheafPullbackConstantSheafIso_inv_hom_app (A : C) 
 end
 
 end TopCat.Hom
+
+namespace TopCat.Sheaf
+
+open Limits
+
+variable {A : Type*} [Category.{w} A] {FA : A → A → Type*} {CA : A → Type w}
+variable [∀ X Y, FunLike (FA X Y) (CA X) (CA Y)] [ConcreteCategory.{w} A FA] [HasColimits A]
+variable [HasLimits A] [PreservesLimits (CategoryTheory.forget A)]
+variable [PreservesFilteredColimits (CategoryTheory.forget A)]
+variable [(CategoryTheory.forget A).ReflectsIsomorphisms]
+
+/-- The inverse image of a zero sheaf, for instance its restriction to any subset including the
+empty one, is the constant sheaf with value a zero object. -/
+theorem nonempty_pullback_iso_constantSheaf_of_isZero [Preadditive A] {X Y : TopCat.{w}}
+    {F : X.Sheaf A} (hF : IsZero F) (f : Y ⟶ X) {Z : A} (hZ : IsZero Z) :
+    Nonempty ((pullback A f).obj F ≅ (constantSheaf (Opens.grothendieckTopology Y) A).obj Z) :=
+  -- The constant sheaf functor is a left adjoint, so it preserves zero objects.
+  haveI := (constantSheafAdj (Opens.grothendieckTopology X) A isTerminalTop).isLeftAdjoint
+  ⟨(pullback A f).mapIso (hF.iso (Functor.map_isZero _ hZ)) ≪≫
+    (Opens.map f).sheafPullbackConstantSheafIso A _ _ _⟩
+
+end TopCat.Sheaf
