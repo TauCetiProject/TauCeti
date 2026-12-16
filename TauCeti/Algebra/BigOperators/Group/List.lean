@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.BigOperators.Group.List.Basic
 public import Mathlib.Data.Fin.Tuple.Basic
+public import Mathlib.Data.List.Sort
 import Mathlib.Data.List.OfFn
 import TauCeti.Data.Fin.Basic
 import TauCeti.Data.List.TakeDrop
@@ -37,7 +38,10 @@ In a commutative monoid (and additively in an `AddCommMonoid`), products indexed
 `i : Fin l.length` of a list split across concatenation (`List.prod_get_append`), reduce on a
 replicated list to a `Finset.range` product (`List.prod_get_replicate`), and decompose a `flatMap`
 of replicated blocks along `List.range n` by block offsets
-(`List.prod_get_flatMap_replicate_range`).
+(`List.prod_get_flatMap_replicate_range`). Along a weakly decreasing list, a product over the
+positions `k` of terms depending on the entry `l[k]` and on the rank `#{j | l[k] ≤ l[j]} - k` of
+`k` from the end of its block of equal entries regroups by distinct entries
+(`List.SortedGE.prod_countP_sub_eq_prod_count`).
 
 In a commutative group, the quotients of consecutive entries of a list `a :: l` closed up by an
 end point `b` telescope: their product is `b / a` (`List.prod_zipWith_div_append_singleton_cons`).
@@ -82,6 +86,9 @@ Original copyright (c) 2026 Mei contributors. Original author: Codex.
 * `List.prod_get_append`, `List.prod_get_replicate`, `List.prod_get_flatMap_replicate_range` (and
   their additive counterparts): position-indexed products over appended, replicated, and
   block-replicated lists.
+* `List.SortedGE.prod_countP_sub_eq_prod_count`: along a weakly decreasing list `l`, the position
+  `k` in a block of `m` equal entries `a` contributes the factor `g a (m - i)`, where `i` is the
+  offset of `k` in its block, so the product regroups as `∏_a ∏_{s < m} g a (s + 1)`.
 * `List.prod_zipWith_div_append_singleton_cons`, `List.sum_zipWith_sub_append_singleton_cons`:
   the quotients (differences) of consecutive entries of `a :: l`, closed up by `b`, have product
   `b / a` (sum `b - a`).
@@ -264,6 +271,50 @@ theorem prod_get_flatMap_replicate_range (n : ℕ) (d : ℕ → ℕ) (val : ℕ 
     congr 1
     simpa [xs, List.length_flatMap, ← List.sum_toFinset _ List.nodup_range, List.toFinset_range]
       using prod_get_replicate (d m) (val m) fun x r ↦ f x (xs.length + r)
+
+/-- **Regrouping a position-indexed product along a weakly decreasing list by its entries.** If
+`l` is weakly decreasing, the entries `j` with `l[k] ≤ l[j]` are those up to the end of the block
+of entries equal to `l[k]`, so `#{j | l[k] ≤ l[j]} - k` runs through `m, m - 1, …, 1` along a
+block of `m` entries equal to `a`. Hence the product of the `g l[k] (#{j | l[k] ≤ l[j]} - k)` is
+`∏_a ∏_{s < m_a} g a (s + 1)`, where `m_a` is the multiplicity of `a` in `l`. -/
+@[to_additive /-- **Regrouping a position-indexed sum along a weakly decreasing list by its
+entries.** Along a weakly decreasing list `l`, the sum of the
+`g l[k] (#{j | l[k] ≤ l[j]} - k)` is `∑_a ∑_{s < m_a} g a (s + 1)`, where `m_a` is the
+multiplicity of `a` in `l`. -/]
+theorem SortedGE.prod_countP_sub_eq_prod_count [LinearOrder α] {l : List α}
+    (hl : l.SortedGE) (g : α → ℕ → N) :
+    ∏ k : Fin l.length, g l[k] (l.countP (l[k] ≤ ·) - k) =
+      ∏ a ∈ l.toFinset, ∏ s ∈ Finset.range (l.count a), g a (s + 1) := by
+  induction l with
+  | nil => simp
+  | cons x t ih =>
+    rw [sortedGE_cons] at hl
+    -- The entries of `t` that are at least `x` are the copies of `x`.
+    have hx : t.countP (x ≤ ·) = t.count x := by
+      rw [count_eq_countP]
+      refine countP_congr fun y hy ↦ ?_
+      simp only [decide_eq_true_eq, beq_iff_eq]
+      exact ⟨fun h ↦ le_antisymm (hl.1 y hy) h, fun h ↦ h ▸ le_rfl⟩
+    -- Every later position also counts the new first entry `x`, which is at least its entry.
+    have hstep (k : Fin t.length) :
+        g (x :: t)[k.succ] ((x :: t).countP ((x :: t)[k.succ] ≤ ·) - k.succ) =
+          g t[k] (t.countP (t[k] ≤ ·) - k) := by
+      have hk : t[(k : ℕ)] ≤ x := hl.1 _ (getElem_mem _)
+      simp only [Fin.getElem_fin, Fin.val_succ, getElem_cons_succ, countP_cons, hk, decide_true,
+        ite_true, Nat.add_sub_add_right]
+    refine (Fin.prod_univ_succ (n := t.length) _).trans ?_
+    have h0 : (x :: t)[(0 : Fin (t.length + 1))] = x := getElem_cons_zero ..
+    rw [Finset.prod_congr rfl fun k _ ↦ hstep k, ih hl.2, h0, countP_cons, hx]
+    simp only [le_refl, decide_true, ite_true, Fin.val_zero, Nat.sub_zero]
+    -- On the right, the copy of `x` added at the front contributes the last factor of its block.
+    simp_rw [toFinset_cons, count_cons, Finset.prod_range_add, Finset.prod_mul_distrib]
+    rw [Finset.prod_subset (Finset.subset_insert x t.toFinset) fun a _ ha ↦ by
+      rw [count_eq_zero_of_not_mem (mt mem_toFinset.2 ha), Finset.prod_range_zero], mul_comm]
+    congr 1
+    have h (a : α) : ∏ s ∈ Finset.range (if x = a then 1 else 0), g a (t.count a + s + 1) =
+        if x = a then g a (t.count a + 1) else 1 := by
+      split_ifs <;> simp
+    simp [h]
 
 end Indexed
 
