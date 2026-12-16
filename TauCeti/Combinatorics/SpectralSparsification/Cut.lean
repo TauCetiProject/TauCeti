@@ -13,8 +13,9 @@ public import TauCeti.Combinatorics.SpectralSparsification.Network
 For a set `S` of vertices of an electrical network, the weight of the cut between `S` and its
 complement is `∑ x ∈ S, ∑ y ∉ S, c x y`. It is the Dirichlet energy of the indicator of `S`
 (`TauCeti.ElectricalNetwork.dirichletEnergy_indicator`): the term `c x y (𝟙_S x - 𝟙_S y) ^ 2` is
-`c x y` exactly when one of `x`, `y` lies in `S`, and each such pair appears twice in the double
-sum of the energy. The cut weight is `TauCeti.WeightedGraph.cutWeight` of the conductance matrix.
+`c x y` exactly when exactly one of `x`, `y` lies in `S` (and `0` otherwise), and each such pair
+appears twice in the double sum of the energy. The cut weight is
+`TauCeti.WeightedGraph.cutWeight` of the conductance matrix.
 
 Evaluating the energy bounds of an `ε`-approximation at this indicator shows that every cut of an
 `ε`-approximation `H` of `N` weighs between `1 - ε` and `1 + ε` times the same cut of `N`
