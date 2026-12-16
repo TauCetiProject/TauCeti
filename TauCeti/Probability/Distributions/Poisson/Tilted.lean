@@ -8,6 +8,8 @@ module
 public import TauCeti.MeasureTheory.Measure.Tilted
 public import Mathlib.Probability.Distributions.Poisson.Basic
 
+import TauCeti.Probability.Distributions.Poisson.Basic
+
 /-!
 # Poisson laws as tilted laws of weight sequences
 
@@ -20,8 +22,10 @@ are closed under tilting, which multiplies the rate by `t`.
 * `TauCeti.Probability.tiltedLaw_inv_factorial`: the weights `1/k!` tilted at `r` give the
   Poisson law of rate `r`.
 * `TauCeti.Probability.tiltedLaw_poissonMeasure`: the Poisson law of rate `r` tilted at `t` is the
-  Poisson law of rate `r t`. `TauCeti.Probability.poissonMeasure_tilted_mul` is the corresponding
-  statement for Mathlib's exponential tilt `Measure.tilted`.
+  Poisson law of rate `r t`.
+* `TauCeti.Probability.poissonMeasure_tilted_mul`: the corresponding statement for Mathlib's
+  exponential tilt `Measure.tilted`: tilting the Poisson law of rate `r` by `exp (t * n)` gives
+  the Poisson law of rate `r * exp t`.
 -/
 
 public section
@@ -33,6 +37,7 @@ namespace TauCeti.Probability
 
 /-- The weights `1/k!` tilted at `r` give the Poisson law of rate `r`, since `Φ(r) = e^r`. At
 `r = 0` both sides are the point mass at `0`. -/
+@[simp]
 theorem tiltedLaw_inv_factorial (r : ℝ≥0) :
     tiltedLaw (fun k ↦ ((k ! : ℝ≥0∞))⁻¹) r = poissonMeasure r := by
   have hterm (k : ℕ) : ((k ! : ℝ≥0∞))⁻¹ * (r : ℝ≥0∞) ^ k =
@@ -61,6 +66,7 @@ theorem tiltedLaw_inv_factorial (r : ℝ≥0) :
 
 /-- **Tilting a Poisson law scales its rate.** The masses of the Poisson law of rate `r` tilted at
 `t` give the Poisson law of rate `r t`. At `t = 0` both sides are the point mass at `0`. -/
+@[simp]
 theorem tiltedLaw_poissonMeasure (r t : ℝ≥0) :
     tiltedLaw (fun k ↦ poissonMeasure r {k}) t = poissonMeasure (r * t) := by
   -- the weights are `e^(-r)` times those of `tiltedLaw_inv_factorial` at `r t`
@@ -74,5 +80,22 @@ theorem tiltedLaw_poissonMeasure (r t : ℝ≥0) :
   refine Measure.ext_of_singleton fun k ↦ ?_
   simp only [tiltedLaw_singleton, hterm, ENNReal.tsum_mul_left]
   exact ENNReal.mul_div_mul_left _ _ (by simpa using Real.exp_pos _) ENNReal.ofReal_ne_top
+
+open Real in
+/-- **Exponential tilting of a Poisson law scales its rate.** Tilting the native Poisson law of
+rate `r` by `exp (t * n)` gives the Poisson law of rate `r * exp t`; at rate zero both sides are the
+point mass at `0`. -/
+@[simp]
+theorem poissonMeasure_tilted_mul (r : ℝ≥0) (t : ℝ) :
+    (poissonMeasure r).tilted (fun n ↦ t * n) = poissonMeasure (r * (exp t).toNNReal) := by
+  have hZ : ∫ n, exp (t * n) ∂poissonMeasure r = exp (r * (exp t - 1)) := by
+    simp [← pgf_poissonMeasure, pgf_exp, mgf]
+  refine Measure.ext_of_singleton fun n ↦ ?_
+  rw [tilted_singleton, hZ, poissonMeasure_singleton, poissonMeasure_singleton,
+    ← ENNReal.ofReal_mul (by positivity)]
+  congr 1
+  rw [NNReal.coe_mul, Real.coe_toNNReal _ (exp_pos t).le, mul_pow, ← exp_natCast_mul]
+  rw [show -(r * exp t : ℝ) = -r - r * (exp t - 1) by ring, exp_sub, mul_comm (n : ℝ) t]
+  field_simp
 
 end TauCeti.Probability

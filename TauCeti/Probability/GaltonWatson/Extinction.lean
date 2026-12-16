@@ -8,7 +8,6 @@ module
 public import TauCeti.Probability.GaltonWatson.FixedPoint
 public import TauCeti.Probability.GaltonWatson.Process
 import TauCeti.Probability.MarkovChain.ClosedClass
-import TauCeti.Probability.MarkovChain.MarkovProperty
 
 /-!
 # The extinction probability of a Galton–Watson process
@@ -56,7 +55,8 @@ individuals, the chain dies out with probability `q ^ j`, where `q` is the extin
   `P(Z n = 0) = f^[n] 0` and `P(Z n > 0) = 1 - f^[n] 0`.
 * `MeasureTheory.Measure.IsGaltonWatson.measureReal_pos_pos`: if `m ≠ 0`, then
   `P(Z n > 0) > 0` for every `n`.
-* `MeasureTheory.Measure.IsGaltonWatson.measureReal_exists_eq_zero`: `P(∃ n, Z n = 0) = q`.
+* `MeasureTheory.Measure.IsGaltonWatson.measureReal_exists_eq_zero`: `P(∃ n, Z n = 0) = q`;
+  `MeasureTheory.Measure.IsGaltonWatson.measure_exists_eq_zero` is its `ℝ≥0∞` form.
 
 ## References
 
@@ -88,7 +88,7 @@ extinction by generation `n` converge to the measure of the event of extinction.
 theorem tendsto_markovChainLaw_gwKernel_setOf_eq_zero (ρ : Measure ℕ) :
     Tendsto (fun n => markovChainLaw ρ ν.gwKernel {x | x n = 0}) atTop
       (𝓝 (markovChainLaw ρ ν.gwKernel {x | ∃ n, x n = 0})) :=
-  Kernel.tendsto_markovChainLaw_setOf_eq_of_absorbing gwKernel_zero ρ
+  Kernel.tendsto_markovChainLaw_setOf_eq_of_absorbing (measurableSet_singleton 0) gwKernel_zero ρ
 
 /-- The **extinction probability** of the Galton–Watson process with offspring law `ν`: the
 probability that the chain with kernel `ν.gwKernel` started from one individual reaches `0`. -/
@@ -188,8 +188,10 @@ theorem markovChainLaw_gwKernel_setOf_forall_eq_inter_exists_eq_zero (ρ : Measu
         ENNReal.ofReal ν.extinctionProb ^ w (Fin.last n) := by
   -- since `0` is absorbing, a path dies out exactly when its future after time `n` does
   rw [measure_congr (EventuallyEqSet.rfl.inter
-      (ν.gwKernel.setOf_exists_eq_ae_eq_preimage_shift_iterate gwKernel_zero ρ n)),
-    markovChainLaw_setOf_forall_eq_inter_preimage_shift_iterate _ _ n w (by measurability),
+      (ν.gwKernel.setOf_exists_eq_ae_eq_preimage_shift_iterate (measurableSet_singleton 0)
+        gwKernel_zero ρ n)),
+    markovChainLaw_setOf_forall_eq_inter_preimage_shift_iterate _ _ n w (measurableSet_singleton w)
+      (by measurability),
     markovChainLaw_dirac_gwKernel_exists_eq_zero]
 
 /-- **Criterion for extinction.** The extinction probability is `1` if and only if the mean
@@ -269,6 +271,13 @@ theorem IsGaltonWatson.measureReal_exists_eq_zero (h : IsGaltonWatson ν Z μ) :
     exact .iUnion fun n => measurableSet_eq_fun (measurable_pi_apply n) measurable_const
   rw [isGaltonWatson_iff.1 h |>.measureReal_eq (p := fun x => ∃ n, x n = 0)
     measurableSet_exists_apply_eq_zero, extinctionProb_def]
+
+/-- A Galton–Watson process dies out with probability `ν.extinctionProb`, as an extended
+nonnegative real. -/
+theorem IsGaltonWatson.measure_exists_eq_zero (h : IsGaltonWatson ν Z μ) :
+    μ {ω | ∃ n, Z n ω = 0} = ENNReal.ofReal ν.extinctionProb := by
+  have := h.isProbabilityMeasure
+  rw [← h.measureReal_exists_eq_zero, ofReal_measureReal]
 
 /-- The probabilities that a Galton–Watson process has died out by generation `n` converge to its
 extinction probability. -/

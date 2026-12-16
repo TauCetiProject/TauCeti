@@ -54,6 +54,8 @@ entry on the right by `e` multiplies the ordered product on the right by `e`. A 
 entries all equal `c` has ordered product `g₀ cⁿ gₙ₊₁`. In a group, the powers `z ^ mᵢ` of an
 element commuting with the `xᵢ` collect in front of the ordered product of the `z ^ mᵢ * xᵢ`,
 and the ordered product of conjugating factors `uᵢ hᵢ uᵢ₊₁⁻¹` telescopes to `u₀ h₀ ⋯ hₙ₋₁ uₙ⁻¹`.
+Without inverses, weights with `uᵢ aᵢ = bᵢ uᵢ₊₁` pass through an ordered product:
+`u₀ (a₀ ⋯ aₙ₋₁) = (b₀ ⋯ bₙ₋₁) uₙ`.
 
 If the two routes through each cell of a rectangular grid give the same product,
 then the two routes along its boundary also give the same product, with labels
@@ -96,6 +98,8 @@ Original copyright (c) 2026 Mei contributors. Original author: Codex.
 * `List.prod_ofFn_eq_mul_pow_mul`: the ordered product of `(g₀, c, …, c, gₙ₊₁)` is `g₀ cⁿ gₙ₊₁`.
 * `List.prod_ofFn_zpow_mul`: `∏ (z ^ mᵢ * xᵢ) = z ^ (∑ mᵢ) * ∏ xᵢ` when `z` commutes with the `xᵢ`.
 * `List.prod_ofFn_mul_mul_inv`: `∏ (uᵢ hᵢ uᵢ₊₁⁻¹) = u₀ (∏ hᵢ) uₙ⁻¹` in a group.
+* `List.mul_prod_ofFn_eq_prod_ofFn_mul`: if `uᵢ aᵢ = bᵢ uᵢ₊₁` for every `i`, then
+  `u₀ (a₀ ⋯ aₙ₋₁) = (b₀ ⋯ bₙ₋₁) uₙ` in any monoid.
 * `List.prod_reverse_ofFn_grid_eq`: local equality of edge products implies equality of the two
   boundary products of a rectangular grid.
 * `List.sum_comp_prod_ofFn`: summing `f (g₀ ⋯ gₘ)` over all tuples in a finite group gives
@@ -457,6 +461,34 @@ theorem sum_comp_prod_ofFn {G A : Type*} [Group G] [Fintype G] [AddCommMonoid A]
       (Fin.consEquiv fun _ ↦ G)
   rw [← e.sum_comp]
   simp [e, Fintype.sum_prod_type_right]
+
+/-- **Telescoping through intertwining weights, for ordered products.** If
+`u i.castSucc * a i = b i * u i.succ` for every `i : Fin n`, then the weight `u` passes through the
+whole product: `u 0 * (a 0 * ⋯ * a (n - 1)) = (b 0 * ⋯ * b (n - 1)) * u (Fin.last n)`. Neither
+commutativity nor cancellation is needed. -/
+@[to_additive /-- **Telescoping through intertwining weights, for ordered sums.** If
+`u i.castSucc + a i = b i + u i.succ` for every `i : Fin n`, then the weight `u` passes through the
+whole sum: `u 0 + (a 0 + ⋯ + a (n - 1)) = (b 0 + ⋯ + b (n - 1)) + u (Fin.last n)`. Neither
+commutativity nor cancellation is needed. -/]
+theorem mul_prod_ofFn_eq_prod_ofFn_mul {n : ℕ}
+    {u : Fin (n + 1) → M} {a b : Fin n → M} (h : ∀ i, u i.castSucc * a i = b i * u i.succ) :
+    u 0 * (ofFn a).prod = (ofFn b).prod * u (Fin.last n) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    -- the intertwining relation at the first factor, and the identity for the remaining ones
+    have hhead : u 0 * a 0 = b 0 * u (Fin.succ 0) := by
+      simpa only [Fin.castSucc_zero] using h 0
+    have htail : u (Fin.succ 0) * (ofFn fun i ↦ a i.succ).prod =
+        (ofFn fun i ↦ b i.succ).prod * u (Fin.last (n + 1)) := by
+      simpa only [Fin.succ_last] using
+        ih (u := fun i ↦ u i.succ) fun i ↦ by simpa only [Fin.succ_castSucc] using h i.succ
+    simp only [ofFn_succ, prod_cons]
+    calc u 0 * (a 0 * (ofFn fun i ↦ a i.succ).prod)
+        = b 0 * (u (Fin.succ 0) * (ofFn fun i ↦ a i.succ).prod) := by
+          rw [← mul_assoc, hhead, mul_assoc]
+      _ = b 0 * (ofFn fun i ↦ b i.succ).prod * u (Fin.last (n + 1)) := by
+          rw [htail, mul_assoc]
 
 end OfFn
 

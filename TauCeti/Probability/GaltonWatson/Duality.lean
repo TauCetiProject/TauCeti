@@ -193,8 +193,9 @@ offspring law `Poisson(c)`, the dual offspring law is `Poisson(c q)`. -/
 theorem tiltedLaw_extinctionProb_poissonMeasure (c : ℝ≥0) :
     tiltedLaw (fun k => poissonMeasure c {k})
         (ENNReal.ofReal (poissonMeasure c).extinctionProb) =
-      poissonMeasure (c * (poissonMeasure c).extinctionProb.toNNReal) :=
-  tiltedLaw_poissonMeasure c _
+      poissonMeasure (c * (poissonMeasure c).extinctionProb.toNNReal) := by
+  simpa only [ENNReal.ofNNReal_toNNReal] using
+    tiltedLaw_poissonMeasure c (poissonMeasure c).extinctionProb.toNNReal
 
 /-- **The dual of a supercritical Poisson law is subcritical.** If `c > 1` and `q` is the
 extinction probability for the offspring law `Poisson(c)`, the rate `c q` of the dual law lies

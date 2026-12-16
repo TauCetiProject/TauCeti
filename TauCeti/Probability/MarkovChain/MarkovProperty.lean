@@ -279,14 +279,14 @@ theorem _root_.MeasureTheory.Measure.markovChainLaw_map_prefix_shift_iterate_eq_
 `w` times the probability `ℙ_{w n}(B)` for the chain started at `w n`. This holds for every
 initial measure `ν`. -/
 theorem _root_.MeasureTheory.Measure.markovChainLaw_setOf_forall_eq_inter_preimage_shift_iterate
-    [MeasurableSingletonClass α] (n : ℕ) (w : Fin (n + 1) → α) {B : Set (ℕ → α)}
-    (hB : MeasurableSet B) :
+    (n : ℕ) (w : Fin (n + 1) → α) (hw : MeasurableSet ({w} : Set (Fin (n + 1) → α)))
+    {B : Set (ℕ → α)} (hB : MeasurableSet B) :
     markovChainLaw ν κ ({x | ∀ i : Fin (n + 1), x i = w i} ∩ (shift α)^[n] ⁻¹' B) =
       markovChainLaw ν κ {x | ∀ i : Fin (n + 1), x i = w i} *
         markovChainLaw (Measure.dirac (w (Fin.last n))) κ B := by
   have hC : MeasurableSet[Filtration.piLE n] {x : ℕ → α | ∀ i : Fin (n + 1), x i = w i} := by
     rw [Filtration.piLE_eq_comap_prefix]
-    exact ⟨{w}, measurableSet_singleton w, by ext x; simp [funext_iff]⟩
+    exact ⟨{w}, hw, by ext x; simp [funext_iff]⟩
   -- on the cylinder the integrand is the constant `ℙ_{w n}(B)`
   rw [Measure.markovChainLaw_inter_preimage_shift_iterate ν κ n hC hB,
     setLIntegral_congr_fun (g := fun _ => κ.markovChainKernel (w (Fin.last n)) B)
@@ -517,18 +517,19 @@ theorem _root_.ProbabilityTheory.HasLaw.prefix_processShift_markovChainLaw [SFin
 /-- On an event determined by the history through `n`, the future of a realization has the
 chain law started from its time-`n` distribution restricted to that event. -/
 theorem _root_.ProbabilityTheory.HasLaw.markovChainLaw_restrict_map_processShift
-    (hX : HasLaw (fun ω n => X n ω) (markovChainLaw ν κ) μ)
-    (hXm : ∀ n, Measurable (X n)) (n : ℕ) {A : Set Ω}
+    (hX : HasLaw (fun ω n => X n ω) (markovChainLaw ν κ) μ) (n : ℕ) {A : Set Ω}
     (hA : MeasurableSet[MeasurableSpace.comap
       (fun ω (i : Fin (n + 1)) => X i ω) inferInstance] A) :
     (μ.restrict A).map (processShift X n) =
       markovChainLaw ((μ.restrict A).map (X n)) κ := by
   obtain ⟨B, hB, rfl⟩ := hA
-  have hpath : Measurable (fun ω n => X n ω) := Measurable.of_eval hXm
+  have hpath : AEMeasurable (fun ω n => X n ω) μ := hX.aemeasurable
   have hcan := Measure.markovChainLaw_restrict_map_shift_iterate ν κ n hB
-  rw [← hX.map_eq, Measure.restrict_map hpath (hB.preimage (by fun_prop)),
-    Measure.map_map (measurable_shift_iterate n) hpath,
-    Measure.map_map (measurable_pi_apply n) hpath] at hcan
+  rw [← hX.map_eq, Measure.restrict_map_of_aemeasurable hpath (hB.preimage (by fun_prop)),
+    AEMeasurable.map_map_of_aemeasurable (measurable_shift_iterate n).aemeasurable
+      hpath.restrict,
+    AEMeasurable.map_map_of_aemeasurable (measurable_pi_apply n).aemeasurable
+      hpath.restrict] at hcan
   rw [processShift_eq_shift_iterate]
   simpa only [Set.preimage_preimage, Function.comp_def] using hcan
 

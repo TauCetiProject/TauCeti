@@ -12,7 +12,6 @@ public import TauCeti.Probability.MarkovChain.MarkovProperty
 public import TauCeti.Probability.MarkovChain.Recurrence
 import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 import TauCeti.Probability.Process.HittingTime.Basic
-import TauCeti.Probability.Process.PathLaw.Shift
 
 /-!
 # Entrance into closed communicating classes and restriction of path laws
@@ -31,7 +30,7 @@ Almost every path that has entered a measurable closed set stays there, so the m
 events of being in that set at time `n` converge to the measure of the event of ever entering it,
 and almost every path enters it exactly when the path seen from any later time does. These
 statements hold on every state space. For an absorbing state they are the case of a closed
-singleton, and need measurable singletons.
+singleton, and need only that singleton to be measurable.
 
 Restricting a Markov kernel to a measurable closed set preserves the entire trajectory law
 under the inclusion of paths, not just its finite-time transition probabilities. In particular,
@@ -190,29 +189,29 @@ theorem IsClosedSet.tendsto_markovChainLaw_setOf_mem (hclosed : κ.IsClosedSet s
 
 /-- Absorption is permanent: if one step of `κ` keeps the state `a` fixed, almost every chain path
 that is at `a` at some time stays at `a` at every later time. -/
-theorem ae_markovChainLaw_eq_of_le [MeasurableSingletonClass S] {a : S}
+theorem ae_markovChainLaw_eq_of_le {a : S} (haMeas : MeasurableSet ({a} : Set S))
     (ha : κ a = Measure.dirac a) (ν : Measure S) :
-    ∀ᵐ w ∂markovChainLaw ν κ, ∀ m n, m ≤ n → w m = a → w n = a :=
-  (isClosedSet_singleton_of_apply_eq_dirac ha).ae_markovChainLaw_mem_of_le
-    (measurableSet_singleton a) ν
+    ∀ᵐ w ∂markovChainLaw ν κ, ∀ m n, m ≤ n → w m = a → w n = a := by
+  simpa only [Set.mem_singleton_iff] using
+    (isClosedSet_singleton_of_apply_eq_dirac haMeas ha).ae_markovChainLaw_mem_of_le haMeas ν
 
 /-- If one step of `κ` keeps the state `a` fixed, almost every chain path reaches `a` exactly when
 the path seen from time `n` does. -/
-theorem setOf_exists_eq_ae_eq_preimage_shift_iterate (κ : Kernel S S) [IsMarkovKernel κ]
-    [MeasurableSingletonClass S] {a : S}
-    (ha : κ a = Measure.dirac a) (ν : Measure S) (n : ℕ) :
-    {w : ℕ → S | ∃ m, w m = a} =ᵐ[markovChainLaw ν κ] (shift S)^[n] ⁻¹' {w | ∃ m, w m = a} :=
-  (isClosedSet_singleton_of_apply_eq_dirac ha).setOf_exists_mem_ae_eq_preimage_shift_iterate
-    (measurableSet_singleton a) ν n
+theorem setOf_exists_eq_ae_eq_preimage_shift_iterate (κ : Kernel S S) [IsMarkovKernel κ] {a : S}
+    (haMeas : MeasurableSet ({a} : Set S)) (ha : κ a = Measure.dirac a) (ν : Measure S) (n : ℕ) :
+    {w : ℕ → S | ∃ m, w m = a} =ᵐ[markovChainLaw ν κ] (shift S)^[n] ⁻¹' {w | ∃ m, w m = a} := by
+  simpa only [Set.mem_singleton_iff] using
+    IsClosedSet.setOf_exists_mem_ae_eq_preimage_shift_iterate
+      (isClosedSet_singleton_of_apply_eq_dirac haMeas ha) haMeas ν n
 
 /-- If one step of `κ` keeps the state `a` fixed, the measures of the events of being at `a` at
 time `n` converge to the measure of the event of ever reaching `a`, for every initial measure. -/
-theorem tendsto_markovChainLaw_setOf_eq_of_absorbing [MeasurableSingletonClass S] {a : S}
-    (ha : κ a = Measure.dirac a) (ν : Measure S) :
+theorem tendsto_markovChainLaw_setOf_eq_of_absorbing {a : S}
+    (haMeas : MeasurableSet ({a} : Set S)) (ha : κ a = Measure.dirac a) (ν : Measure S) :
     Tendsto (fun n => markovChainLaw ν κ {w | w n = a}) atTop
-      (𝓝 (markovChainLaw ν κ {w | ∃ n, w n = a})) :=
-  (isClosedSet_singleton_of_apply_eq_dirac ha).tendsto_markovChainLaw_setOf_mem
-    (measurableSet_singleton a) ν
+      (𝓝 (markovChainLaw ν κ {w | ∃ n, w n = a})) := by
+  simpa only [Set.mem_singleton_iff] using
+    (isClosedSet_singleton_of_apply_eq_dirac haMeas ha).tendsto_markovChainLaw_setOf_mem haMeas ν
 
 end ProbabilityTheory.Kernel
 

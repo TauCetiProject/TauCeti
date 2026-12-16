@@ -8,21 +8,19 @@ module
 public import Mathlib.Probability.Distributions.Binomial
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.Distributions.Gamma
-public import Mathlib.Probability.Distributions.Poisson.Basic
 public import Mathlib.MeasureTheory.Measure.Tilted
 
 import TauCeti.MeasureTheory.Measure.Tilted
 import TauCeti.Probability.Distributions.Binomial.Basic
 import TauCeti.Probability.Distributions.Gamma.Basic
 import TauCeti.Probability.Distributions.Gaussian.Basic
-import TauCeti.Probability.Distributions.Poisson.Basic
 
 /-!
-# Exponential tilts of the Gaussian, gamma, Poisson, and binomial laws
+# Exponential tilts of the Gaussian, gamma, and binomial laws
 
 When `exp (t * x)` is `μ`-integrable, tilting a law `μ` on `ℝ` or `ℕ` by `exp (t * x)` gives the
 probability law with density `exp (t * x) / ∫ exp (t * y) ∂μ` with respect to `μ`; otherwise
-`Measure.tilted` returns the zero measure. Each of the four families below is closed under this
+`Measure.tilted` returns the zero measure. Each of the three families below is closed under this
 operation, and the tilt acts on the parameters as follows.
 
 * `TauCeti.Probability.gaussianReal_tilted_mul`: the Gaussian `N(m, v)` tilts to
@@ -35,8 +33,6 @@ operation, and the tilt acts on the parameters as follows.
   (`TauCeti.Probability.lintegral_ofReal_exp_mul_comp_sub_gaussianReal`);
 * `TauCeti.Probability.gammaMeasure_tilted_mul`: the gamma law of shape `a` and rate `r` tilts
   to rate `r - t`, for `t < r`, which is exactly the range where the tilt is a probability law;
-* `TauCeti.Probability.poissonMeasure_tilted_mul`: the native Poisson law of rate `r` tilts to
-  rate `r * exp t`, including the point mass at rate zero;
 * `TauCeti.Probability.binomial_tilted_mul`: the native binomial law with success probability `p`
   tilts to success probability `p * exp t / (1 - p + p * exp t)`, including the point masses at
   `p = 0` and `p = 1`.
@@ -147,22 +143,6 @@ theorem gammaMeasure_tilted_mul {a r t : ℝ} (ha : 0 < a) (hr : 0 < r) (ht : t 
   rw [rpow_neg h1.le, div_inv_eq_mul, ← hrt, mul_rpow hr.le h1.le]
   rw [show -((r * (1 - t / r)) * x) = -(r * x) + t * x by field_simp; ring, exp_add]
   ring
-
-/-- **Exponential tilting of a Poisson law scales its rate.** Tilting the native Poisson law of
-rate `r` by `exp (t * n)` gives the Poisson law of rate `r * exp t`; at rate zero both sides are the
-point mass at `0`. -/
-@[simp]
-theorem poissonMeasure_tilted_mul (r : ℝ≥0) (t : ℝ) :
-    (poissonMeasure r).tilted (fun n ↦ t * n) = poissonMeasure (r * (exp t).toNNReal) := by
-  have hZ : ∫ n, exp (t * n) ∂poissonMeasure r = exp (r * (exp t - 1)) := by
-    simp [← pgf_poissonMeasure, pgf_exp, mgf]
-  refine Measure.ext_of_singleton fun n ↦ ?_
-  rw [tilted_singleton, hZ, poissonMeasure_singleton, poissonMeasure_singleton,
-    ← ENNReal.ofReal_mul (by positivity)]
-  congr 1
-  rw [NNReal.coe_mul, Real.coe_toNNReal _ (exp_pos t).le, mul_pow, ← exp_natCast_mul]
-  rw [show -(r * exp t : ℝ) = -r - r * (exp t - 1) by ring, exp_sub, mul_comm (n : ℝ) t]
-  field_simp
 
 /-- **Exponential tilting of a binomial law.** Tilting the native binomial law with `n` trials and
 success probability `p` by `exp (t * k)` gives the binomial law with `n` trials and success

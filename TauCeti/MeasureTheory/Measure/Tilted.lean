@@ -52,6 +52,9 @@ the zero measure when `Φ(t)` is `0` or `∞`.
 * `TauCeti.Probability.tiltedLaw_singleton`: the mass of the law at a singleton.
 * `TauCeti.Probability.isProbabilityMeasure_tiltedLaw`: for `0 < Φ(t) < ∞` it is a probability
   measure.
+* `TauCeti.Probability.tiltedLaw_eq_zero_iff`: it is the zero measure exactly when `Φ(t)` is `0`
+  or `∞`, so it is always a zero or probability measure
+  (`TauCeti.Probability.isZeroOrProbabilityMeasure_tiltedLaw`).
 * `TauCeti.Probability.tiltedLaw_eq_tilted`: for finite weights and `t > 0`, it is the
   exponential tilt `Measure.tilted` of the weight measure `∑ w_k δ_k` by `k ↦ k log t`.
 
@@ -273,6 +276,29 @@ theorem isProbabilityMeasure_tiltedLaw (w : ℕ → ℝ≥0∞) {t : ℝ≥0∞}
   apply CompleteLattice.summable.hasSum_iff.2
   simp only [div_eq_mul_inv]
   rw [ENNReal.tsum_mul_right, ENNReal.mul_inv_cancel hΦ hΦ']
+
+/-- The tilted law is the zero measure exactly when `Φ(t)` is `0` or `∞`. -/
+theorem tiltedLaw_eq_zero_iff (w : ℕ → ℝ≥0∞) (t : ℝ≥0∞) :
+    tiltedLaw w t = 0 ↔ ∑' k, w k * t ^ k = 0 ∨ ∑' k, w k * t ^ k = ∞ := by
+  refine ⟨fun h ↦ ?_, fun h ↦ Measure.ext_of_singleton fun k ↦ ?_⟩
+  · by_contra hΦ
+    push Not at hΦ
+    have := isProbabilityMeasure_tiltedLaw w hΦ.1 hΦ.2
+    exact IsProbabilityMeasure.ne_zero _ h
+  · rw [tiltedLaw_singleton, FunLike.coe_zero, Pi.zero_apply]
+    rcases h with h | h
+    · rw [tsum_eq_zero_iff.1 h k, ENNReal.zero_div]
+    · rw [h, ENNReal.div_top]
+
+/-- Every tilted law is either the zero measure or a probability measure. -/
+instance isZeroOrProbabilityMeasure_tiltedLaw (w : ℕ → ℝ≥0∞) (t : ℝ≥0∞) :
+    IsZeroOrProbabilityMeasure (tiltedLaw w t) := by
+  by_cases hΦ : ∑' k, w k * t ^ k = 0 ∨ ∑' k, w k * t ^ k = ∞
+  · rw [(tiltedLaw_eq_zero_iff w t).2 hΦ]
+    infer_instance
+  · push Not at hΦ
+    have := isProbabilityMeasure_tiltedLaw w hΦ.1 hΦ.2
+    infer_instance
 
 /-- For finite weights and `t > 0`, the tilted law is Mathlib's exponential tilt of the weight
 measure `∑ w_k δ_k` by `k ↦ k log t`. When `Φ(t) = ∞` both sides are the zero measure. -/

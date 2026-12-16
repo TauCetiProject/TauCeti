@@ -87,7 +87,7 @@ theorem markovChainLaw_restrict_map_stoppedValue_processShift
       simp only [stoppedValue, hω, WithTop.untopD_coe])
   -- On the slice `τ = n`, its stopped-history event belongs to the time-`n` history.
   rw [hθn, hYn, ← Measure.markovChainLaw_eq_comp]
-  exact hX.markovChainLaw_restrict_map_processShift hXm n (hℱ n _ (hEn n))
+  exact hX.markovChainLaw_restrict_map_processShift n (hℱ n _ (hEn n))
 
 /-- **Strong Markov event identity on an arbitrary sample space.** Conditional on a
 stopped-history event and a finite stopping time, future events are evaluated by the chain law
