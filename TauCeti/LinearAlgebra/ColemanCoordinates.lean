@@ -159,7 +159,8 @@ theorem logarithmicMatrix_add (e : Module.Basis κ R W) (b : Module.Basis κ' A 
 /-- A linear map into `Y` is determined by its logarithmic matrix. -/
 theorem logarithmicMatrix_injective (e : Module.Basis κ R W) (b : Module.Basis κ' A Y) :
     Function.Injective (logarithmicMatrix e b) := fun _ _ h =>
-  e.ext fun i => b.repr.injective <| Finsupp.ext fun k => congrFun (congrFun h i) k
+  e.ext fun i => b.repr.injective <| Finsupp.ext fun k => by
+    simpa only [logarithmicMatrix_apply] using congrFun (congrFun h i) k
 
 /-- With respect to a basis of an `R`-module, the logarithmic matrix of the identity is the
 identity matrix. -/
@@ -268,8 +269,10 @@ theorem logarithmicMatrix_restrictScalars_comp [Fintype κ'] [DecidableEq κ'] [
     logarithmicMatrix e c (h.restrictScalars R ∘ₗ j) =
       logarithmicMatrix e b j * (LinearMap.toMatrix b c h)ᵀ := by
   ext i k
-  rw [mul_apply_eq_vecMul, vecMul_transpose]
-  exact (congrFun (LinearMap.toMatrix_mulVec_repr b c h (j (e i))) k).symm
+  have hrow : logarithmicMatrix e b j i = ⇑(b.repr (j (e i))) :=
+    funext (logarithmicMatrix_apply e b j i)
+  rw [mul_apply_eq_vecMul, vecMul_transpose, hrow, LinearMap.toMatrix_mulVec_repr,
+    logarithmicMatrix_apply, LinearMap.comp_apply, LinearMap.restrictScalars_apply]
 
 /-- Constant change of both bases. Let `e'` and `b'` be new bases of `W` and `Y`, with
 `e' = U e` and `b' = B b` for the transposes `U` of `e.toMatrix e'` and `B` of `b.toMatrix b'`. Then
