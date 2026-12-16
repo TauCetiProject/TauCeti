@@ -172,11 +172,8 @@ theorem matrixGauge_constantCoeff_bijective [DecidableEq n] (A B : Matrix n n R�
       (Derivation.matrixGauge_eq_iff _ |>.mp hh) ?_
     simpa [GeneralLinearGroup.val_map_apply] using congrArg Units.val hgh
   · obtain ⟨Y, hY, hY₀⟩ := exists_map_derivative_eq_mul_sub_mul A B (g₀ : Matrix n n R)
-    have hunit : IsUnit Y := by
-      rw [Matrix.isUnit_iff_isUnit_det, isUnit_iff_constantCoeff, RingHom.map_det,
-        RingHom.mapMatrix_apply, hY₀, ← Matrix.isUnit_iff_isUnit_det]
-      exact g₀.isUnit
-    refine ⟨⟨hunit.unit, Derivation.matrixGauge_eq_iff _ |>.mpr hY⟩, Units.ext ?_⟩
+    refine ⟨⟨glOfMapConstantCoeff Y (hY₀ ▸ g₀.isUnit),
+      Derivation.matrixGauge_eq_iff _ |>.mpr (by simpa using hY)⟩, Units.ext ?_⟩
     simpa [GeneralLinearGroup.val_map_apply] using hY₀
 
 end CommRing

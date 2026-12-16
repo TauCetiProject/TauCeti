@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.KrullSchmidt.Indecomposable
 public import TauCeti.RingTheory.Uniserial.Basic
 import Mathlib.RingTheory.Finiteness.Small
 import TauCeti.RingTheory.Jacobson.Module

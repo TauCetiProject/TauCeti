@@ -14,6 +14,7 @@ public import Mathlib.Analysis.Normed.Lp.lpHolder
 import Mathlib.Analysis.Real.Cardinality
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import TauCeti.Analysis.Normed.Operator.Dense
+import TauCeti.LinearAlgebra.LinearIndependent.Sequence
 
 /-!
 # Coordinates on `lp`
@@ -265,7 +266,7 @@ theorem holderL_apply_apply_coe {𝕜 : Type*} [RCLike 𝕜] {F G : ι → Type*
     [p.HolderTriple q r] [Fact (1 ≤ p)] [Fact (1 ≤ q)] [Fact (1 ≤ r)]
     (B : (i : ι) → E i →L[𝕜] F i →L[𝕜] G i) {K : ℝ≥0} (hBK : ∀ i, ‖B i‖ ≤ K) (e : lp E p)
     (f : lp F q) (i : ι) : holderL r B hBK e f i = B i (e i) (f i) := by
-  rw [holderL, LinearMap.mkContinuous₂_apply, holderₗ_apply_apply_coe]
+  rw [holderL, LinearMap.mkContinuous₂_apply, coe_holderₗ_apply_apply]
 
 /-- **Hölder's inequality in `ℓᵖ`, for finite sums.** For Hölder conjugate exponents `p` and `q`,
 every finite sum of `‖f i‖ ‖g i‖` is at most `‖f‖ ‖g‖`. Unlike `lp.tsum_mul_le_mul_norm`, this
@@ -296,8 +297,8 @@ variable [DecidableEq ι]
 /-- The scalar coordinate vectors in `lp` are linearly independent. -/
 theorem linearIndependent_single_one :
     LinearIndependent 𝕜 (fun i : ι ↦ lp.single p i (1 : 𝕜)) := by
-  apply LinearIndependent.of_comp (lpSubmodule 𝕜 (fun _ : ι ↦ 𝕜) p).subtype
-  have hcoe : (lpSubmodule 𝕜 (fun _ : ι ↦ 𝕜) p).subtype ∘
+  apply LinearIndependent.of_comp (FunLike.coeLinearMap 𝕜 (lp (fun _ : ι ↦ 𝕜) p))
+  have hcoe : FunLike.coeLinearMap 𝕜 (lp (fun _ : ι ↦ 𝕜) p) ∘
       (fun i : ι ↦ lp.single p i (1 : 𝕜)) = fun i ↦ Pi.single i (1 : 𝕜) := by
     funext i
     exact lp.coeFn_single p i 1
@@ -322,7 +323,7 @@ theorem apply_eq_zero_of_mem_span_single {κ : Type*} (f : κ → ι) {v : ∀ j
 theorem sum_single_apply_of_injOn_of_mem {κ : Type*} {s : Finset κ} {g : κ → ι}
     {v : ∀ i, E (g i)} {j : κ} (hg : Set.InjOn g s) (hj : j ∈ s) :
     (∑ i ∈ s, lp.single p (g i) (v i)) (g j) = v j := by
-  rw [lp.coeFn_sum, Finset.sum_apply, Finset.sum_eq_single j
+  rw [FunLike.coe_sum, Finset.sum_apply, Finset.sum_eq_single j
     (fun i hi hne ↦ lp.single_apply_ne p (g i) (v i) fun h ↦ hne (hg hi hj h.symm))
     (fun h ↦ absurd hj h), lp.single_apply_self]
 
@@ -331,7 +332,7 @@ coordinate `k` not equal to `g i` for any `i ∈ s` returns `0`. -/
 theorem sum_single_apply_eq_zero_of_forall_ne {κ : Type*} {s : Finset κ} {g : κ → ι}
     {v : ∀ i, E (g i)} {k : ι} (hk : ∀ i ∈ s, k ≠ g i) :
     (∑ i ∈ s, lp.single p (g i) (v i)) k = 0 := by
-  rw [lp.coeFn_sum, Finset.sum_apply]
+  rw [FunLike.coe_sum, Finset.sum_apply]
   exact Finset.sum_eq_zero fun i hi ↦ lp.single_apply_ne p (g i) (v i) (hk i hi)
 
 /-- The norm of a finite sum of coordinate vectors at distinct indices is the `ℓᵖ` norm of
@@ -456,7 +457,7 @@ theorem enorm_sum_single [DecidableEq ι] (f : ∀ i, E i) (s : Finset ι) :
 outside `s`. -/
 theorem sub_sum_single_apply [DecidableEq ι] (v : lp E p) (s : Finset ι) (j : ι) :
     (v - ∑ i ∈ s, lp.single p i (v i)) j = if j ∈ s then 0 else v j := by
-  simp only [lp.coeFn_sub, lp.coeFn_sum, lp.coeFn_single, Pi.sub_apply, Finset.sum_apply,
+  simp only [FunLike.coe_sub, FunLike.coe_sum, lp.coeFn_single, Pi.sub_apply, Finset.sum_apply,
     Finset.sum_pi_single]
   split_ifs <;> simp
 
@@ -816,11 +817,7 @@ theorem lp.exists_linearIndependent {𝕜 E : Type*} [NontriviallyNormedField �
     [NormedAddCommGroup E] [NormedSpace 𝕜 E] {p : ℝ≥0∞} (hp : p ≠ 0)
     (hE : ¬ FiniteDimensional 𝕜 E) : ∃ ξ : ℓ^p(ℕ, E), LinearIndependent 𝕜 fun n ↦ ξ n := by
   -- An infinite linearly independent sequence `v`, taken from a basis of `E`.
-  let b := Module.Basis.ofVectorSpace 𝕜 E
-  have : Infinite (Module.Basis.ofVectorSpaceIndex 𝕜 E) :=
-    not_finite_iff_infinite.1 fun _ ↦ hE (.of_basis b)
-  obtain ⟨v, hv⟩ : ∃ v : ℕ → E, LinearIndependent 𝕜 v :=
-    ⟨_, b.linearIndependent.comp _ (Infinite.natEmbedding _).injective⟩
+  obtain ⟨v, hv⟩ := Module.exists_linearIndependent_nat_of_not_finite hE
   -- Rescaled to norms below `2⁻ⁿ`, it lies in `ℓᵖ`.
   choose c hc0 hc using fun n ↦ NormedField.exists_norm_lt 𝕜
     (div_pos (pow_pos (by norm_num : (0 : ℝ) < 2⁻¹) n) (norm_pos_iff.2 (hv.ne_zero n)))

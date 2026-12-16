@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.DividedPower.Induction
-public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.Induction
+public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.Induction.Basic
 
 /-!
 # The divided-power decomposition of cyclotomic induction

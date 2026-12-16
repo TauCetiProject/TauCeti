@@ -55,7 +55,7 @@ number of `1 ≤ j < K` with `n ≤ K N / j` and swapping the sums gives
 For `0 < n ≤ H`, each distance `k = |n - n'|` with `0 < n' ≤ H` lies in `[0, H)` and is taken
 by at most two `n'`, so `∑_{0 < n' ≤ H} w(|n - n'|) ≤ 2 w(0) + 2 ∑_{1 ≤ k ≤ H} w(k)` for `w ≥ 0`.
 A sum over `U < m ≤ 2 ^ J U` is the sum of its dyadic blocks `2 ^ j U < m ≤ 2 · 2 ^ j U`,
-`j < J`.
+`j < J`. The dyadic block `[2^k, 2^{k+1})` has `2^k` elements.
 For `x : ℤ → G` in an additive commutative group, the backward differences `x j - x (j - 1)`
 over `a < j ≤ b` telescope to `x b - x a`; cut off after time `k`, they telescope to
 `x m - x a` with `m` the clamp of `k` to `[a, b]`.
@@ -67,6 +67,7 @@ monoid.
 
 * `Finset.sum_Ioc_two_pow_mul_eq_sum_range`: the dyadic decomposition of a sum over
   `U < m ≤ 2 ^ J U`.
+* `Nat.card_Ico_two_pow`: the dyadic block `[2^k, 2^{k+1})` has `2^k` elements.
 * `Finset.sum_Ioc_eq_sum_range`: the sum over a natural interval `(m, n]` is a sum over
   `range (n - m)` shifted by `m + 1`, via `Finset.sum_Ico_eq_sum_range`.
 
@@ -780,5 +781,10 @@ theorem sum_Icc_one_two_mul_sub_one (z : ℕ) :
     _ = ∑ j ∈ Finset.range z, (0 + 2 * j + 1) :=
       Finset.sum_congr rfl fun j _ ↦ by omega
     _ = z ^ 2 := by simpa only [zero_add, pow_two] using Finset.sum_range_add_two_mul 0 z
+
+/-- The dyadic block `[2^k, 2^{k+1})` has `2^k` elements. -/
+theorem card_Ico_two_pow (k : ℕ) : (Finset.Ico (2 ^ k) (2 ^ (k + 1))).card = 2 ^ k := by
+  rw [Nat.card_Ico, pow_succ]
+  omega
 
 end Nat

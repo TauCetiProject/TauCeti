@@ -54,6 +54,9 @@ quadratic exponential correction used to construct the reduced sigma function in
 * `PeriodPair.quasiPeriod_legendre`: `η(ω₁) ω₂ - η(ω₂) ω₁ = 2π i` when `Im(ω₂ / ω₁) > 0`.
 * `PeriodPair.quasiPeriod_legendre_of_im_neg`: `η(ω₁) ω₂ - η(ω₂) ω₁ = -2π i` when
   `Im(ω₂ / ω₁) < 0`.
+* `PeriodPair.quasiPeriod_mul_sub_quasiPeriod_mul`: the Legendre form `η(l) m - η(m) l` is
+  `a d - b c` times the Legendre determinant, and
+  `PeriodPair.exp_quasiPeriod_mul_sub_quasiPeriod_mul`: its exponential is `1`.
 * `PeriodPair.sigmaCorrection`: the complex-linear coefficient `s₂` of the quasi-period map.
 * `PeriodPair.quasiPeriod_sub_sigmaCorrection_mul`: `η(l) - s₂ l = (π/A) conj(l)`.
 * `PeriodPair.weierstrassZeta_eq_of_two_mul_mem`: `ζ(t) = s₂ t + (π/A) conj(t)` when `2 t ∈ Λ`.
@@ -183,6 +186,27 @@ theorem quasiPeriod_legendre (L : PeriodPair) (h : 0 < (L.ω₂ / L.ω₁).im) :
     Subtype.ext hω₁.symm
   rw [e₁, e₂, ← hω₁, ← hω₂]
   linear_combination -key
+
+/-- **The Legendre form in coordinates**: if `l = a ω₁ + b ω₂` and `m = c ω₁ + d ω₂`, then
+`η(l) m - η(m) l = (a d - b c) (η(ω₁) ω₂ - η(ω₂) ω₁)`. -/
+theorem quasiPeriod_mul_sub_quasiPeriod_mul (L : PeriodPair) (l m : L.lattice) {a b c d : ℤ}
+    (hl : a * L.ω₁ + b * L.ω₂ = l) (hm : c * L.ω₁ + d * L.ω₂ = m) :
+    L.quasiPeriod l * m - L.quasiPeriod m * l =
+      (a * d - b * c) * (L.quasiPeriod ⟨_, L.ω₁_mem_lattice⟩ * L.ω₂ -
+        L.quasiPeriod ⟨_, L.ω₂_mem_lattice⟩ * L.ω₁) := by
+  rw [L.quasiPeriod_eq_intCast_mul_add l hl, L.quasiPeriod_eq_intCast_mul_add m hm, ← hl, ← hm]
+  ring
+
+/-- **The Legendre form takes values in `2π i ℤ`**: `exp(η(l) m - η(m) l) = 1` for all
+`l, m ∈ Λ`. -/
+theorem exp_quasiPeriod_mul_sub_quasiPeriod_mul (L : PeriodPair) (l m : L.lattice) :
+    cexp (L.quasiPeriod l * m - L.quasiPeriod m * l) = 1 := by
+  obtain ⟨a, b, hl⟩ := mem_lattice.mp l.property
+  obtain ⟨c, d, hm⟩ := mem_lattice.mp m.property
+  rw [L.quasiPeriod_mul_sub_quasiPeriod_mul l m hl hm, exp_eq_one_iff]
+  rcases L.im_ω₂_div_ω₁_ne_zero.lt_or_gt with h | h
+  · exact ⟨-(a * d - b * c), by rw [L.quasiPeriod_legendre_of_im_neg h]; push_cast; ring⟩
+  · exact ⟨a * d - b * c, by rw [L.quasiPeriod_legendre h]; push_cast; ring⟩
 
 open scoped ComplexConjugate
 

@@ -11,10 +11,10 @@ public import Mathlib.Analysis.Normed.Group.Ultra
 public import Mathlib.RingTheory.PowerSeries.GaussNorm
 public import Mathlib.RingTheory.PowerSeries.Restricted
 public import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
+public import TauCeti.Analysis.Normed.Algebra.Basic
 public import TauCeti.RingTheory.PowerSeries.HasseDeriv.Basic
 import Mathlib.Topology.Algebra.InfiniteSum.Module
 import TauCeti.Algebra.Polynomial.Taylor
-import TauCeti.Analysis.Normed.Algebra.Basic
 import TauCeti.RingTheory.PowerSeries.GaussNorm
 import TauCeti.RingTheory.PowerSeries.Restricted
 
@@ -41,7 +41,8 @@ In a complete ultrametric normed algebra, a series restricted at a radius `c` ca
 every `b` with `‖b‖ ≤ c`: the terms `aₙ • bⁿ` tend to zero, so they are summable, and the Cauchy
 product formula makes evaluation at `b` a ring homomorphism on the restricted series. The algebra
 need not be commutative, so this evaluates restricted series at bounded operators as well as at
-points of complete normed field extensions.
+points of complete normed field extensions. Only a bound `‖algebraMap R A a‖ ≤ C * ‖a‖` on the
+structure map is needed, not a bounded scalar action or `‖1‖ = 1`.
 
 A power series `F = ∑ Fₙ Xⁿ` whose coefficients lie in a ring `A` acted on by `R`, such as a series
 of operators, is instead evaluated at a scalar `a : R`: `PowerSeries.evalScalar F a` is the
@@ -92,8 +93,15 @@ coefficient rings here may have nilpotents.
   restricted at `c` converges at every `b` with `‖b‖ ≤ c` in a complete ultrametric algebra,
   additively and multiplicatively in the series; `PowerSeries.IsRestricted.evalAt_smul` and
   `PowerSeries.IsRestricted.evalAt_sum` record the compatibility with scalars and finite sums.
-* `PowerSeries.IsRestricted.evalAtHom`: evaluation at such `b` as a ring homomorphism on the
-  restricted series, so that `PowerSeries.IsRestricted.evalAt_pow` evaluates powers.
+* `PowerSeries.IsRestricted.hasSum_evalAt_of_norm_algebraMap_le`,
+  `PowerSeries.IsRestricted.evalAt_add_of_norm_algebraMap_le` and
+  `PowerSeries.IsRestricted.evalAt_mul_of_norm_algebraMap_le`: the same holds when only the
+  structure map is bounded, `‖algebraMap R A a‖ ≤ C * ‖a‖`, without a bounded scalar action.
+* `PowerSeries.IsRestricted.evalAtHomOfBound`: evaluation at such `b` along a structure map
+  bounded by `C` as a ring homomorphism on the restricted series; its special case
+  `PowerSeries.IsRestricted.evalAtHom` for a bounded scalar action, where `C = ‖1‖`
+  (`PowerSeries.IsRestricted.evalAtHom_eq_evalAtHomOfBound`), and
+  `PowerSeries.IsRestricted.evalAt_pow`, which evaluates powers.
 * `PowerSeries.evalAt_eq_zero_iff_of_isUnit_X_pow_mul_finprod_eq`: zeros in the closed disc of a
   series factored as `u * (X ^ a * ∏ᶠ m, g m)` with `u` a restricted unit.
 * `PowerSeries.evalScalar_monomial`, `PowerSeries.evalScalar_at_zero`,
@@ -592,15 +600,99 @@ theorem IsRestricted.summable_smul_pow {R A : Type*} [NormedRing R] [SeminormedR
     Summable fun n ↦ coeff n f • b ^ n :=
   NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero (hf.tendsto_smul_pow hb)
 
+section BoundedAlgebraMap
+
+variable {R A : Type*} [NormedCommRing R] {c C : ℝ} {f g : R⟦X⟧} {b : A}
+
+section Seminormed
+
+variable [SeminormedRing A] [Algebra R A]
+
+/-- If the structure map is bounded by `C`, then at a point `b` with `‖b‖ ≤ c` the terms
+`aₙ • bⁿ` of a series restricted at `c` tend to zero. Neither a bounded scalar action nor a
+norm-one identity is required. -/
+theorem IsRestricted.tendsto_smul_pow_of_norm_algebraMap_le (hf : f.IsRestricted c)
+    (hφ : ∀ a, ‖algebraMap R A a‖ ≤ C * ‖a‖) (hb : ‖b‖ ≤ c) :
+    Tendsto (fun n ↦ coeff n f • b ^ n) cofinite (𝓝 0) := by
+  refine squeeze_zero_norm' ?_
+    (by simpa only [mul_zero] using ((isRestricted_iff c f).mp hf).const_mul C)
+  -- `‖bⁿ‖ ≤ ‖b‖ⁿ` only holds for `n ≥ 1`, so the term of index `0` is set aside
+  filter_upwards [(Set.finite_singleton 0).compl_mem_cofinite] with n hn
+  have hpow : ‖b ^ n‖ ≤ c ^ n :=
+    (norm_pow_le' b (Nat.pos_of_ne_zero (Set.mem_compl_singleton_iff.mp hn))).trans
+      (pow_le_pow_left₀ (norm_nonneg b) hb n)
+  rw [Algebra.smul_def, ← mul_assoc]
+  exact (norm_mul_le _ _).trans
+    (mul_le_mul (hφ _) hpow (norm_nonneg _) ((norm_nonneg _).trans (hφ _)))
+
+/-- **Evaluation along a bounded structure map.** In a complete ultrametric seminormed algebra,
+which may be noncommutative, whose structure map is bounded by `C`, a series `f = ∑ aₙ Xⁿ`
+restricted at `c` converges at every point `b` with `‖b‖ ≤ c`: the series `∑ aₙ • bⁿ` sums to
+`f(b)`. -/
+theorem IsRestricted.hasSum_evalAt_of_norm_algebraMap_le [IsUltrametricDist A] [CompleteSpace A]
+    (hf : f.IsRestricted c) (hφ : ∀ a, ‖algebraMap R A a‖ ≤ C * ‖a‖) (hb : ‖b‖ ≤ c) :
+    HasSum (fun n ↦ coeff n f • b ^ n) (f.evalAt b) := by
+  rw [evalAt_def]
+  exact (NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero
+    (hf.tendsto_smul_pow_of_norm_algebraMap_le hφ hb)).hasSum
+
 /-- **Evaluation of restricted series.** In a complete ultrametric seminormed algebra, for a series
 `f = ∑ aₙ Xⁿ` restricted at the radius `c` and a point `b` with `‖b‖ ≤ c`, the series
 `∑ aₙ • bⁿ` converges to `f(b)`. -/
-theorem IsRestricted.hasSum_evalAt {R A : Type*} [NormedCommRing R] [SeminormedRing A]
-    [Algebra R A] [IsBoundedSMul R A] [IsUltrametricDist A] [CompleteSpace A] {c : ℝ} {f : R⟦X⟧}
-    {b : A} (hf : f.IsRestricted c) (hb : ‖b‖ ≤ c) :
-    HasSum (fun n ↦ coeff n f • b ^ n) (f.evalAt b) := by
-  rw [evalAt_def]
-  exact (hf.summable_smul_pow hb).hasSum
+theorem IsRestricted.hasSum_evalAt [IsBoundedSMul R A] [IsUltrametricDist A] [CompleteSpace A]
+    (hf : f.IsRestricted c) (hb : ‖b‖ ≤ c) :
+    HasSum (fun n ↦ coeff n f • b ^ n) (f.evalAt b) :=
+  hf.hasSum_evalAt_of_norm_algebraMap_le TauCeti.norm_algebraMap_le_norm_one_mul hb
+
+end Seminormed
+
+variable [NormedRing A] [Algebra R A] [IsUltrametricDist A] [CompleteSpace A]
+
+/-- Evaluation along a structure map bounded by `C`, at a point of norm at most `c`, is additive
+on series restricted at `c`. -/
+theorem IsRestricted.evalAt_add_of_norm_algebraMap_le (hf : f.IsRestricted c)
+    (hg : g.IsRestricted c) (hφ : ∀ a, ‖algebraMap R A a‖ ≤ C * ‖a‖) (hb : ‖b‖ ≤ c) :
+    (f + g).evalAt b = f.evalAt b + g.evalAt b :=
+  evalAt_add_of_summable (hf.hasSum_evalAt_of_norm_algebraMap_le hφ hb).summable
+    (hg.hasSum_evalAt_of_norm_algebraMap_le hφ hb).summable
+
+/-- Evaluation along a structure map bounded by `C`, at a point of norm at most `c`, is
+multiplicative on series restricted at `c`: this is the Cauchy product formula, which holds in a
+complete ultrametric ring as soon as the terms of both series tend to zero. -/
+theorem IsRestricted.evalAt_mul_of_norm_algebraMap_le (hf : f.IsRestricted c)
+    (hg : g.IsRestricted c) (hφ : ∀ a, ‖algebraMap R A a‖ ≤ C * ‖a‖) (hb : ‖b‖ ≤ c) :
+    (f * g).evalAt b = f.evalAt b * g.evalAt b := by
+  have hf₀ := hf.tendsto_smul_pow_of_norm_algebraMap_le hφ hb
+  have hg₀ := hg.tendsto_smul_pow_of_norm_algebraMap_le hφ hb
+  rw [evalAt_def, evalAt_def, evalAt_def,
+    (hf.hasSum_evalAt_of_norm_algebraMap_le hφ hb).summable.tsum_mul_tsum_eq_tsum_sum_antidiagonal
+      (hg.hasSum_evalAt_of_norm_algebraMap_le hφ hb).summable
+      (NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero
+        (tendsto_mul_cofinite_nhds_zero hf₀ hg₀))]
+  exact tsum_congr (coeff_mul_smul_pow f g b)
+
+variable [IsUltrametricDist R]
+
+/-- **Evaluation of restricted series along a bounded structure map** as a ring homomorphism from
+the series restricted at `c` to a complete ultrametric normed algebra, which may be
+noncommutative, whose structure map is bounded by `C`, at a point `b` with `‖b‖ ≤ c`. -/
+noncomputable def IsRestricted.evalAtHomOfBound (hφ : ∀ a : R, ‖algebraMap R A a‖ ≤ C * ‖a‖)
+    (hb : ‖b‖ ≤ c) : IsRestricted.subring (R := R) c →+* A where
+  toFun f := (f : R⟦X⟧).evalAt b
+  map_one' := evalAt_one b
+  map_mul' f g := IsRestricted.evalAt_mul_of_norm_algebraMap_le f.property g.property hφ hb
+  map_zero' := evalAt_zero b
+  map_add' f g := IsRestricted.evalAt_add_of_norm_algebraMap_le f.property g.property hφ hb
+
+/-- The evaluation homomorphism along a bounded structure map sends a restricted series `f` to
+`f(b)`. -/
+@[simp]
+theorem IsRestricted.evalAtHomOfBound_apply (hφ : ∀ a : R, ‖algebraMap R A a‖ ≤ C * ‖a‖)
+    (hb : ‖b‖ ≤ c) (f : IsRestricted.subring (R := R) c) :
+    IsRestricted.evalAtHomOfBound hφ hb f = (f : R⟦X⟧).evalAt b :=
+  (rfl)
+
+end BoundedAlgebraMap
 
 variable {R A : Type*} [NormedCommRing R] [NormedRing A] [Algebra R A] [IsBoundedSMul R A]
   {c : ℝ} {f g : R⟦X⟧} {b : A}
@@ -617,7 +709,7 @@ variable [IsUltrametricDist A] [CompleteSpace A]
 /-- Evaluation at a point of norm at most `c` is additive on series restricted at `c`. -/
 theorem IsRestricted.evalAt_add (hf : f.IsRestricted c) (hg : g.IsRestricted c) (hb : ‖b‖ ≤ c) :
     (f + g).evalAt b = f.evalAt b + g.evalAt b :=
-  evalAt_add_of_summable (hf.summable_smul_pow hb) (hg.summable_smul_pow hb)
+  hf.evalAt_add_of_norm_algebraMap_le hg TauCeti.norm_algebraMap_le_norm_one_mul hb
 
 /-- Evaluation at a point of norm at most `c` commutes with scalar multiplication of a series
 restricted at `c`. -/
@@ -636,28 +728,26 @@ theorem IsRestricted.evalAt_sum {ι : Type*} (s : Finset ι) {f : ι → R⟦X�
 is the Cauchy product formula, which holds in a complete ultrametric ring as soon as the terms of
 both series tend to zero. -/
 theorem IsRestricted.evalAt_mul (hf : f.IsRestricted c) (hg : g.IsRestricted c) (hb : ‖b‖ ≤ c) :
-    (f * g).evalAt b = f.evalAt b * g.evalAt b := by
-  rw [evalAt_def, evalAt_def, evalAt_def,
-    (hf.hasSum_evalAt hb).summable.tsum_mul_tsum_eq_tsum_sum_antidiagonal
-      (hg.hasSum_evalAt hb).summable (NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero
-        (tendsto_mul_cofinite_nhds_zero (hf.tendsto_smul_pow hb) (hg.tendsto_smul_pow hb)))]
-  refine tsum_congr fun n ↦ ?_
-  rw [coeff_mul, Finset.sum_smul]
-  refine Finset.sum_congr rfl fun p hp ↦ ?_
-  rw [← Finset.mem_antidiagonal.mp hp, pow_add, smul_mul_smul_comm]
+    (f * g).evalAt b = f.evalAt b * g.evalAt b :=
+  hf.evalAt_mul_of_norm_algebraMap_le hg TauCeti.norm_algebraMap_le_norm_one_mul hb
 
 variable [IsUltrametricDist R]
 
 variable (R) in
 /-- **Evaluation of restricted series at `b`** as a ring homomorphism from the series restricted at
-`c` to a complete ultrametric normed algebra, for a point `b` with `‖b‖ ≤ c`. -/
+`c` to a complete ultrametric normed algebra, for a point `b` with `‖b‖ ≤ c`. A bounded scalar
+action bounds the structure map by `‖1‖`, so this is `PowerSeries.IsRestricted.evalAtHomOfBound`
+with `C = ‖1‖`. -/
 noncomputable def IsRestricted.evalAtHom (hb : ‖b‖ ≤ c) :
-    IsRestricted.subring (R := R) c →+* A where
-  toFun f := (f : R⟦X⟧).evalAt b
-  map_one' := evalAt_one b
-  map_mul' f g := IsRestricted.evalAt_mul f.property g.property hb
-  map_zero' := evalAt_zero b
-  map_add' f g := IsRestricted.evalAt_add f.property g.property hb
+    IsRestricted.subring (R := R) c →+* A :=
+  IsRestricted.evalAtHomOfBound TauCeti.norm_algebraMap_le_norm_one_mul hb
+
+/-- The evaluation homomorphism of a bounded scalar action is evaluation along the structure map,
+bounded by `‖1‖`. -/
+theorem IsRestricted.evalAtHom_eq_evalAtHomOfBound (hb : ‖b‖ ≤ c) :
+    IsRestricted.evalAtHom R hb =
+      IsRestricted.evalAtHomOfBound TauCeti.norm_algebraMap_le_norm_one_mul hb :=
+  (rfl)
 
 /-- The evaluation homomorphism at `b` sends a restricted series `f` to `f(b)`. -/
 @[simp]

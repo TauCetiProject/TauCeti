@@ -58,7 +58,7 @@ theorem IsFullyInvariant.eq_colon_univ_smul_top [Module.Projective S M] {N : Sub
   rw [hv']
   refine Submodule.finsuppSum_mem _ _ _ _ fun p _ ↦ Submodule.smul_mem_smul ?_ mem_top
   refine Submodule.mem_colon.2 fun w _ ↦ ?_
-  have := hN (((Finsupp.lapply p).comp σ).smulRight w) hv
+  have := hN (((FunLike.evalLinearMap _ _ p).comp σ).smulRight w) hv
   simpa using this
 
 /-- The fully invariant submodules of a projective module over a commutative semiring are

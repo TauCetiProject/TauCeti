@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Module.RademacherSum.Moment
 public import TauCeti.MeasureTheory.Function.LpSeminorm.Rademacher
 import TauCeti.MeasureTheory.Function.LpSeminorm.Norm
+import TauCeti.Statistics.Learning.Risk.Basic
 
 /-!
 # Rademacher moments as probability seminorms
@@ -36,5 +37,22 @@ theorem eLpNorm_sum_units_smul_eq_ofReal_rademacherMoment
       MemLp.of_discrete, ENNReal.toReal_ofReal hp.le]
   simp only [norm_norm, Probability.integral_uniformOn_univ_eq_expect,
     rademacherMoment_def, one_div]
+
+/-- The Boolean sign-cube seminorm is the Rademacher moment. The bit `true` chooses
+the vector and `false` its negative. -/
+theorem eLpNorm_sum_ite_eq_ofReal_rademacherMoment
+    {ι E : Type*} [Fintype ι] [DecidableEq ι] [SeminormedAddCommGroup E]
+    {p : ℝ} (hp : 0 < p) (x : ι → E) :
+    eLpNorm (fun ε : ι → Bool ↦ ∑ i, if ε i then x i else -x i)
+      (.ofReal p) (uniformOn Set.univ) = ENNReal.ofReal (rademacherMoment p x) := by
+  let w : (ι → Bool) ≃ (ι → ℤˣ) := Equiv.piCongrRight fun _ ↦ labelUnit
+  have he (b : Bool) (z : E) : labelUnit b • z = if b then z else -z := by
+    cases b <;> simp
+  have h := eLpNorm_comp_measurePreserving
+    (.of_discrete : AEStronglyMeasurable
+      (fun ε : ι → ℤˣ ↦ ∑ i, ε i • x i) (uniformOn Set.univ))
+    (w.measurePreserving_uniformOn_univ .of_discrete) (p := .ofReal p)
+  simpa only [Function.comp_def, w, Equiv.piCongrRight_apply, Pi.map_apply, he,
+    eLpNorm_sum_units_smul_eq_ofReal_rademacherMoment hp] using h
 
 end TauCeti

@@ -16,7 +16,6 @@ import TauCeti.NumberTheory.ModularForms.DedekindEta.Basic
 import TauCeti.NumberTheory.ModularForms.DedekindEta.Galois
 import TauCeti.NumberTheory.ModularForms.LevelOne.QExpansion
 import TauCeti.NumberTheory.ModularForms.CuspComplementDescent
-import TauCeti.NumberTheory.ModularForms.QExpansion.Order
 import TauCeti.FieldTheory.IsAlgClosed.Automorphism
 import Mathlib.FieldTheory.AlgebraicClosure
 import Mathlib.RingTheory.RootsOfUnity.Minpoly
@@ -747,15 +746,6 @@ variable {N : ℕ} {k : ℤ}
 
 variable [NeZero N]
 
-/-- For a cusp form on `Γ₁(N)`, the `q`-expansion at period `N` is the expansion at period `1`
-in the variable `q ^ N`. -/
-private theorem qExpansion_natCast_eq_expand (f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k) :
-    qExpansion N f = PowerSeries.expand N (NeZero.ne N) (qExpansion 1 f) := by
-  have h := TauCeti.qExpansion_nat_mul one_ne_zero (NeZero.pos N)
-    (SlashInvariantFormClass.periodic_comp_ofComplex f (one_mem_strictPeriods_Gamma1_map N))
-    (ModularFormClass.analyticAt_cuspFunction_zero f one_pos (one_mem_strictPeriods_Gamma1_map N))
-  rwa [mul_one] at h
-
 /-- **Galois conjugates of cusp forms on `Γ₁(N)`, with the diamond operators.** For a cusp form
 `f` of weight `k` on `Γ₁(N)` and an automorphism `σ` of `ℂ`, which need not be continuous, there
 is a cusp form `g` of weight `k` on `Γ₁(N)` such that for every unit `e` modulo `N` the
@@ -804,7 +794,10 @@ theorem exists_qExpansion_diamondOpCusp_eq_map (f : CuspForm ((Gamma1 N).map (ma
       PowerSeries.map (σ : ℂ →+* ℂ) (qExpansion N (diamondOpCusp k e f)) := by
     rw [coe_diamondOpCusp k e γ hγ, coe_diamondOpCusp k e γ' hγ', coe_ofSlashInvariant, ← hF]
     exact hG γ γ' h
-  rw [qExpansion_natCast_eq_expand, qExpansion_natCast_eq_expand, PowerSeries.map_expand] at hexp
+  have hper := one_mem_strictPeriods_Gamma1_map N
+  rw [ModularFormClass.qExpansion_natCast_eq_expand (m := N) (diamondOpCusp k e g) hper,
+    ModularFormClass.qExpansion_natCast_eq_expand (m := N) (diamondOpCusp k e f) hper,
+    PowerSeries.map_expand] at hexp
   ext n
   simpa only [PowerSeries.coeff_expand_mul] using congrArg (PowerSeries.coeff (N * n)) hexp
 
