@@ -207,9 +207,10 @@ theorem exists_eq_mulVec_add_and_apply_eq_actionAngleCover_fderiv_of_actionAngle
     have hd : DifferentiableAt ℝ (g ∘ e) (a' b) :=
       (hge.differentiableOn (by simp) (a' b) ⟨b, rfl⟩).differentiableAt
         (hVo.mem_nhds ⟨b, rfl⟩)
-    change fderiv ℝ (g ∘ e) (a' b) (mvfderiv J a' b v) = mvfderiv J g b v
-    rw [← mvfderiv_comp_apply_of_differentiableAt hd ((ha' b).mdifferentiableAt (by simp)),
-      hgea']
+    have hcomp := mvfderiv_comp_apply_of_differentiableAt hd ((ha' b).mdifferentiableAt (by simp)) v
+    rw [hgea'] at hcomp
+    simpa only [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+      NormedSpace.fromTangentSpace_apply] using hcomp.symm
   have hsym' : ∀ c ∈ range a', ∀ v w,
       fderiv ℝ (g ∘ e) c v ⬝ᵥ w = fderiv ℝ (g ∘ e) c w ⬝ᵥ v := by
     rintro _ ⟨b, rfl⟩ v w

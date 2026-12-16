@@ -237,16 +237,6 @@ variable (hπ : Manifold.IsSubmersion I J ∞ π)
 
 include hπ
 
-omit [I.Boundaryless] [IsManifold I ∞ M] in
-/-- Each base point is the image of an interior point under the submersion `π`. -/
-private theorem boundarylessManifold_base [BoundarylessManifold I M] (hsurj : Surjective π) :
-    BoundarylessManifold J B := by
-  constructor
-  intro b
-  obtain ⟨x, rfl⟩ := hsurj b
-  exact (hπ.contMDiff.mdifferentiableAt (by simp)).isInteriorPoint_of_surjective_mfderiv
-    (hπ.surjective_mfderiv (by simp) x) BoundarylessManifold.isInteriorPoint
-
 omit [I.Boundaryless] [IsManifold I ∞ M] [DecidableEq ι] in
 include hΦ in
 /-- A chart at a point identifies the model of `M` with a finite-dimensional space.
@@ -540,7 +530,8 @@ theorem apply_fiberAction_of_actionAngle (b : B) (c : ι → ℝ) {α : F →L[�
   have hL (v : ι → ℝ) : L v = c ⬝ᵥ v := dotProductCLM_apply c v
   have hg : ContMDiff J 𝓘(ℝ) 2 (L ∘ a) := (L.contMDiff.comp ha).of_le (by simp)
   have hgα : mvfderiv J (L ∘ a) b = α := ContinuousLinearMap.ext fun v ↦ by
-    rw [L.mvfderiv_comp_apply ((ha b).mdifferentiableAt (by simp)), hL]
+    rw [L.mvfderiv_comp_apply ((ha b).mdifferentiableAt (by simp)), hL,
+      mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
     exact (hα v).symm
   -- On `M`, the function `g ∘ π` is the function `L ∘ I` of the actions read through `Φ`.
   have hcomp : (L ∘ a) ∘ π = (L ∘ torusActions p) ∘ Φ :=
@@ -683,7 +674,8 @@ private theorem exists_actionAngle_of_periodLattice_eq (hσc : σ.IsClosed)
             (CotangentBundle.symplecticForm (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
               (ι → AddCircle p)) = σ ∧
         ∀ y, torusActions p (Φ y) = a (π y) := by
-  have : BoundarylessManifold J B := boundarylessManifold_base h.isSubmersion h.surjective
+  have : BoundarylessManifold J B :=
+    h.isSubmersion.boundarylessManifold_of_surjective (by simp) h.surjective
   -- The exact frame `α_j = p • da_j` of the developing map spans the period lattice.
   set a' : C^∞⟮J, B; 𝓘(ℝ, ι → ℝ), ι → ℝ⟯ := ⟨a, ha.contMDiff⟩
   have hα := isLocalFrameOn_developingForm (Fact.out : 0 < p).ne' (a := a') fun b ↦
@@ -764,7 +756,8 @@ theorem exists_injective_actionAngle_iff (hι : Fintype.card ι = Module.finrank
       fun b ↦ h.periodLattice_eq_closure_of_actionAngle p hσc hΦ hΦσ hΦa b hΦi.injOn, s, hsm,
       fun b ↦ (hs b).1, hsσ⟩
   · rintro ⟨ha, hinj, hΛ, s, hsm, hs, hsσ⟩
-    have : BoundarylessManifold J B := boundarylessManifold_base h.isSubmersion h.surjective
+    have : BoundarylessManifold J B :=
+      h.isSubmersion.boundarylessManifold_of_surjective (by simp) h.surjective
     -- The exact frame `α_j = p • da_j` spans the period lattice.
     let α : ι → SmoothForm J B ℝ 1 := CotangentBundle.developingForm p ⟨a, ha⟩
     have hα (j : ι) (b : B) (v : TangentSpace J b) :
@@ -889,7 +882,8 @@ theorem exists_eq_mulVec_add_of_actionAngle [PreconnectedSpace B] :
   have hda (b : B) := h.bijective_mfderiv_of_actionAngle p hΦ hΦa b (h.surjective b)
   have : FiniteDimensional ℝ F :=
     (LinearEquiv.ofBijective _ (hda b₁)).symm.finiteDimensional
-  have : BoundarylessManifold J B := boundarylessManifold_base h.isSubmersion h.surjective
+  have : BoundarylessManifold J B :=
+    h.isSubmersion.boundarylessManifold_of_surjective (by simp) h.surjective
   choose N hN using fun b ↦
     h.exists_mfderiv_eq_mulVec_of_actionAngle p hΦ hΦσ hΦa hΦ' hΦ'σ hΦ'a b (hΦi b) (hΦ'i b)
   obtain ⟨A, b₀, hA⟩ := exists_eq_mulVec_add_of_forall_exists_mfderiv_eq
@@ -900,7 +894,8 @@ theorem exists_eq_mulVec_add_of_actionAngle [PreconnectedSpace B] :
     let L := (A.map (Int.cast : ℤ → ℝ)).mulVecCLM
     have heq : a' = fun x ↦ (L ∘ a) x + b₀ := funext fun x ↦ by
       simp only [Function.comp_apply, L, mulVecCLM_apply, hA]
-    change mvfderiv J a' b v = A.map (↑) *ᵥ mvfderiv J a b v
+    simp only [mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply,
+      NormedSpace.fromTangentSpace_symm_apply]
     rw [heq, mvfderiv_add_const, L.mvfderiv_comp_apply (ha.mdifferentiableAt (by simp)),
       mulVecCLM_apply]
   have hAN : A = N b₁ := by
