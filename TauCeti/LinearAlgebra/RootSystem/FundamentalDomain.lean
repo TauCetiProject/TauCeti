@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.Chamber
 public import TauCeti.LinearAlgebra.RootSystem.Inversions.StrongExchange
 import TauCeti.LinearAlgebra.RootSystem.Inversions.Length
+import TauCeti.LinearAlgebra.RootSystem.Reduced
 
 /-!
 # The closed dominant chamber is a strict fundamental domain
@@ -60,9 +61,11 @@ that `⟨αᵢ^∨, x⟩ • αᵢ` vanishes.
 
 Only the existence half needs a finite Weyl group, so it alone carries `[Finite P.weylGroup]`; the
 uniqueness statements hold for a crystallographic reduced pairing with finitely many roots and no
-further hypothesis. The halves differ in their order assumptions too: generation and uniqueness
-need only a partial order compatible with addition on a domain of characteristic zero, while
-existence maximizes over the Weyl group and needs a linear order. The strict maximum property is a
+further hypothesis; the coroots are then reduced as well (`RootPairing.flip_isReduced`), which
+the comparison with a negative coroot uses. The halves differ in their order assumptions too:
+generation and uniqueness need only a partial order compatible with addition on a domain of
+characteristic zero, while existence maximizes over the Weyl group and needs that order to be
+linear, which on a domain already forces characteristic zero. The strict maximum property is a
 second induction on the number of inversions and needs an ordered domain, in which a product of
 positive elements is positive. As in `RootPairing.exists_mem_dominantChamber`, the root-system form
 of the fundamental-domain statement is a corollary of the finite-Weyl-group one.
@@ -148,7 +151,7 @@ theorem wallReflections_eq_empty_of_mem_openDominantChamber {x : M}
 section PartialOrder
 
 variable [CharZero R] [IsDomain R] [PartialOrder R] [IsOrderedAddMonoid R] [Finite ι]
-  [P.IsCrystallographic] [P.IsReduced] [P.flip.IsReduced]
+  [P.IsCrystallographic] [P.IsReduced]
 
 /-- The inductive step, isolated: a Weyl-group element carrying a dominant weight to a dominant
 weight and inverting the simple root `αᵢ` is killed by `αᵢ`, so the wall `αᵢ` passes through the
@@ -156,6 +159,7 @@ weight. -/
 private theorem coroot'_eq_zero_of_mem_inversions {w : P.weylGroup} {x : M}
     (hx : x ∈ dominantChamber P b) (hw : w • x ∈ dominantChamber P b) {i : ι}
     (hiw : i ∈ inversions P b w) (hi : i ∈ b.support) : P.coroot' i x = 0 := by
+  have := P.flip_isReduced
   have hneg : P.weylGroupToPerm w i ∈ negRoots P b :=
     (mem_negRoots P b _).mpr ((mem_inversions P b w i).mp hiw).2
   have hle := coroot'_nonpos_of_mem_negRoots P b hw hneg
@@ -240,14 +244,17 @@ end PartialOrder
 
 section LinearOrder
 
-variable [LinearOrder R] [IsStrictOrderedRing R] [Finite ι] [P.IsCrystallographic] [P.IsReduced]
-  [P.flip.IsReduced]
+variable [IsDomain R] [LinearOrder R] [IsOrderedAddMonoid R] [Finite ι] [P.IsCrystallographic]
+  [P.IsReduced]
 
 /-- **The closed dominant chamber is a strict fundamental domain for the Weyl group**: every weight
 has exactly one dominant weight in its Weyl orbit. Only the existence of the representative needs
 the Weyl group to be finite. -/
 theorem existsUnique_mem_orbit_inter_dominantChamber_of_finite_weylGroup [Finite P.weylGroup]
     (x : M) : ∃! y, y ∈ MulAction.orbit P.weylGroup x ∩ dominantChamber P b := by
+  -- A nontrivial linearly ordered additive group is torsion free, so the ring has characteristic
+  -- zero.
+  have : CharZero R := CharZero.of_hasUniqueDiv R R
   obtain ⟨w, hw⟩ := exists_mem_dominantChamber_of_finite_weylGroup P b x
   exact ⟨w • x, ⟨MulAction.mem_orbit x w, hw⟩, fun _ hy ↦
     subsingleton_orbit_inter_dominantChamber P b x hy ⟨MulAction.mem_orbit x w, hw⟩⟩

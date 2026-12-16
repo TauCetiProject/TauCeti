@@ -71,14 +71,13 @@ theorem stratumTorusWeight_eq_stratumTorusWeight_iff {w' : P.weylGroup}
     (hw : -((w⁻¹ * w₀) • (κ + weylVector P b)) ∈ dominantChamber P b) :
     stratumTorusWeight P b w₀ w' κ = stratumTorusWeight P b w₀ w κ ↔
       -((w'⁻¹ * w₀) • (κ + weylVector P b)) ∈ dominantChamber P b := by
-  have := P.flip_isReduced
   rw [← add_left_inj (weylVector P b), stratumTorusWeight_add_weylVector,
     stratumTorusWeight_add_weylVector]
   refine ⟨fun h ↦ h ▸ hw, fun hw' ↦ eq_of_mem_orbit_of_mem_dominantChamber P b ?_ hw hw'⟩
   rw [← smul_neg, ← smul_neg]
   exact MulAction.smul_mem_orbit_smul _ _ _
 
-variable [IsOrderedRing R] in
+variable [CharZero R] [IsOrderedAddMonoid R] [ZeroLEOneClass R] in
 /-- **The torus weight of a compatible stratum is the largest.** If `κ` is integral and
 `x = -w⁻¹ w₀ (κ + ρ)` is dominant, then `ν_w(κ) - ν_{w'}(κ) = x - w'⁻¹ w x` is a natural sum of
 simple roots for every `w'`, because `x` is dominant integral. -/
