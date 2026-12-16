@@ -203,11 +203,8 @@ theorem sum_neg_one_pow_length_sub_erase_eq_neg_one {u v : W}
     (huv : cs.BruhatLE u v) (hne : u ≠ v) :
     ∑ a ∈ (cs.interval_finite u v).toFinset.erase u,
       (-1 : ℤ) ^ (cs.length a - cs.length u) = -1 := by
-  have hsum := Finset.sum_erase_add (s := (cs.interval_finite u v).toFinset)
-    (f := fun a => (-1 : ℤ) ^ (cs.length a - cs.length u))
-    (cs.left_mem_interval_toFinset huv)
-  simp only [Nat.sub_self, pow_zero, cs.sum_neg_one_pow_length_sub_eq_zero hne] at hsum
-  omega
+  rw [Finset.sum_erase_eq_sub (cs.left_mem_interval_toFinset huv),
+    cs.sum_neg_one_pow_length_sub_eq_zero hne, Nat.sub_self, pow_zero, zero_sub]
 
 variable [DecidableEq W] in
 /-- The Möbius function of Bruhat order with integer coefficients. -/

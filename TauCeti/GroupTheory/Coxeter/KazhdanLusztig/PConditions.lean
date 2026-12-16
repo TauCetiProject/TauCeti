@@ -78,10 +78,8 @@ theorem reflect_sub_self_eq_sum {u v : W} (huv : cs.BruhatLE u v) :
     reflect (cs.length v - cs.length u) (P u v) - P u v =
       ∑ a ∈ (cs.interval_finite u v).toFinset.erase u, cs.rPolynomial u a * P a v := by
   classical
-  have hs := Finset.sum_erase_add (s := (cs.interval_finite u v).toFinset)
-    (f := fun a => cs.rPolynomial u a * P a v) (cs.left_mem_interval_toFinset huv)
-  rw [cs.rConditions_rPolynomial.diagonal, one_mul] at hs
-  rw [hP.reciprocal u v huv, ← hs, add_sub_cancel_right]
+  rw [Finset.sum_erase_eq_sub (cs.left_mem_interval_toFinset huv),
+    cs.rConditions_rPolynomial.diagonal, one_mul, hP.reciprocal u v huv]
 
 variable [DecidableEq W] in
 /-- Each coefficient below half the length difference is minus the sum of the product

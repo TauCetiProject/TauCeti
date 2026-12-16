@@ -662,12 +662,10 @@ characterizations such as that of Kazhdan–Lusztig polynomials. -/
 theorem eq_of_reflect_sub_self_eq [Ring R] {p q : R[X]} {d : ℕ}
     (hp : 2 * p.natDegree < d) (hq : 2 * q.natDegree < d)
     (h : p.reflect d - p = q.reflect d - q) : p = q := by
-  ext k
-  by_cases hk : 2 * k < d
-  · have hc := congrArg (fun f : R[X] => f.coeff k) h
-    simpa only [coeff_reflect_sub_self_of_two_mul_lt hp hk,
-      coeff_reflect_sub_self_of_two_mul_lt hq hk, neg_inj] using hc
-  · rw [coeff_eq_zero_of_natDegree_lt (p := p) (n := k) (by omega),
-      coeff_eq_zero_of_natDegree_lt (p := q) (n := k) (by omega)]
+  refine (ext_iff_natDegree_le (le_max_left _ _) (le_max_right _ _)).2 fun k hk => ?_
+  have hk' : 2 * k < d := by omega
+  have hc := congrArg (fun f : R[X] => f.coeff k) h
+  simpa only [coeff_reflect_sub_self_of_two_mul_lt hp hk',
+    coeff_reflect_sub_self_of_two_mul_lt hq hk', neg_inj] using hc
 
 end Polynomial
