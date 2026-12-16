@@ -76,7 +76,7 @@ theorem RingHom.map_trace_symmetricPower_map {R S M N κ : Type*} [CommSemiring 
       LinearMap.trace S (Sym[S]^n N) (SymmetricPower.map (ι := Fin n) f') := by
   rw [LinearMap.trace_eq_matrix_trace R (b.symmetricPower n),
     LinearMap.trace_eq_matrix_trace S (b'.symmetricPower n),
-    ← g.map_toMatrix_symmetricPower_map b b' f f' h n, AddMonoidHom.map_trace]
+    ← g.map_linearMap_toMatrix_symmetricPower_map b b' f f' h n, AddMonoidHom.map_trace]
 
 namespace SymmetricPower
 

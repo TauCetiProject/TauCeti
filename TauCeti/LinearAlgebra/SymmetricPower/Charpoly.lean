@@ -28,7 +28,7 @@ Over `K`, Schur triangularization (`LinearMap.exists_basis_apply_sub_smul_mem_fl
 is upper triangular in the monomial basis `e₀^{n-j} e₁^j`: by the binomial theorem in the
 symmetric algebra, `f(e₀)^{n-j} f(e₁)^j = α^{n-j} β^j e₀^{n-j} e₁^j` plus monomials with a larger
 power of `e₀`. The matrix of `Sym^n f` is moved between `R` and `K`, and between the two bases, by
-`RingHom.map_toMatrix_symmetricPower_map`.
+`RingHom.map_linearMap_toMatrix_symmetricPower_map`.
 
 ## Main results
 
@@ -125,7 +125,7 @@ theorem LinearMap.map_charpoly_symmetricPower_map {R K M : Type*} [CommRing R] [
   have hbase : (SymmetricPower.map (ι := Fin n) f).charpoly.map (algebraMap R K) =
       (SymmetricPower.map (ι := Fin n) A.mulVecLin).charpoly := by
     rw [← LinearMap.charpoly_toMatrix _ (b.symmetricPower n), ← Matrix.charpoly_map,
-      (algebraMap R K).map_toMatrix_symmetricPower_map b (Pi.basisFun K (Fin 2)) f
+      (algebraMap R K).map_linearMap_toMatrix_symmetricPower_map b (Pi.basisFun K (Fin 2)) f
         A.mulVecLin (by simp [A, LinearMap.toMatrix_eq_toMatrix']),
       LinearMap.charpoly_toMatrix]
   -- Schur triangularization: a basis `c` in which `A` becomes the triangular `B`, diagonal `α, β`
@@ -141,8 +141,9 @@ theorem LinearMap.map_charpoly_symmetricPower_map {R K M : Type*} [CommRing R] [
   have hB11 : B 1 1 = β := c.linearMap_toMatrix_apply_self_of_sub_smul_mem_flag hc 1
   have hchange : (SymmetricPower.map (ι := Fin n) A.mulVecLin).charpoly =
       (SymmetricPower.map (ι := Fin n) B.mulVecLin).charpoly := by
-    have hmat := (RingHom.id K).map_toMatrix_symmetricPower_map c (Pi.basisFun K (Fin 2))
-      A.mulVecLin B.mulVecLin (by simp [B, LinearMap.toMatrix_eq_toMatrix']) n
+    have hmat := (RingHom.id K).map_linearMap_toMatrix_symmetricPower_map c
+      (Pi.basisFun K (Fin 2)) A.mulVecLin B.mulVecLin
+      (by simp [B, LinearMap.toMatrix_eq_toMatrix']) n
     rw [RingHom.coe_id, Matrix.map_id] at hmat
     rw [← LinearMap.charpoly_toMatrix _ (c.symmetricPower n), hmat, LinearMap.charpoly_toMatrix]
   rw [hbase, hchange, TauCeti.charpoly_symmetricPower_map_mulVecLin_of_apply_one_zero B hB10, hB00,

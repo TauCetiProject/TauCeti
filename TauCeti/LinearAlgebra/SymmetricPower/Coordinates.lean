@@ -49,10 +49,11 @@ symmetric power is moved along an extension of scalars or a change of basis.
   tuple is a single product.
 * `Module.Basis.symmetricPower_repr_tprod_const_apply_ne_zero`: a pure power has a nonzero
   coordinate at any unordered tuple of indices where the original vector has nonzero coordinates.
-* `Module.Basis.toMatrix_symmetricPower_map_apply`: the entries of the matrix of `Sym^n f` in the
-  induced basis, as sums over orderings of products of entries of the matrix of `f`.
-* `RingHom.map_toMatrix_symmetricPower_map`: a ring homomorphism carrying the matrix of `f` to the
-  matrix of `f'` carries the matrix of `Sym^n f` to the matrix of `Sym^n f'`.
+* `Module.Basis.linearMap_toMatrix_symmetricPower_map_apply`: the entries of the matrix of
+  `Sym^n f` in the induced basis, as sums over orderings of products of entries of the matrix of
+  `f`.
+* `RingHom.map_linearMap_toMatrix_symmetricPower_map`: a ring homomorphism carrying the matrix of
+  `f` to the matrix of `f'` carries the matrix of `Sym^n f` to the matrix of `Sym^n f'`.
 
 ## References
 
@@ -189,7 +190,7 @@ variable [CommSemiring R] [AddCommMonoid M] [Module R M] [Fintype κ] [Decidable
 basis induced by `b` is the sum, over the orderings `p` of `s`, of the products of the entries of
 the matrix of `f` at `p i` and at the `i`-th member of a fixed ordering of `t`. The ordering of
 `t` is `Function.surjInv Sym.ofFn_surjective t`; any other ordering gives the same entry. -/
-theorem _root_.Module.Basis.toMatrix_symmetricPower_map_apply (b : Basis κ R M)
+theorem _root_.Module.Basis.linearMap_toMatrix_symmetricPower_map_apply (b : Basis κ R M)
     (f : M →ₗ[R] M) (s t : Sym κ n) :
     LinearMap.toMatrix (b.symmetricPower n) (b.symmetricPower n) (map (ι := Fin n) f) s t =
       ∑ p ∈ univ.filter (fun p : Fin n → κ ↦ Sym.ofFn p = s),
@@ -211,7 +212,7 @@ be endomorphisms of modules with finite bases `b` and `b'` indexed by the same t
 commutative semirings `R` and `S`. If `g : R →+* S` carries the matrix of `f` in `b` to the matrix
 of `f'` in `b'`, then it carries the matrix of `Sym^n f` in the basis induced by `b` to the matrix
 of `Sym^n f'` in the basis induced by `b'`. -/
-theorem RingHom.map_toMatrix_symmetricPower_map {R S M N κ : Type*} [CommSemiring R]
+theorem RingHom.map_linearMap_toMatrix_symmetricPower_map {R S M N κ : Type*} [CommSemiring R]
     [CommSemiring S] [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module S N] [Fintype κ]
     [DecidableEq κ] (g : R →+* S) (b : Basis κ R M) (b' : Basis κ S N) (f : M →ₗ[R] M)
     (f' : N →ₗ[S] N) (h : (LinearMap.toMatrix b b f).map g = LinearMap.toMatrix b' b' f')
@@ -221,5 +222,5 @@ theorem RingHom.map_toMatrix_symmetricPower_map {R S M N κ : Type*} [CommSemiri
       LinearMap.toMatrix (b'.symmetricPower n) (b'.symmetricPower n)
         (SymmetricPower.map (ι := Fin n) f') := by
   ext s t
-  simp only [Matrix.map_apply, b.toMatrix_symmetricPower_map_apply,
-    b'.toMatrix_symmetricPower_map_apply, map_sum, map_prod, ← h]
+  simp only [Matrix.map_apply, b.linearMap_toMatrix_symmetricPower_map_apply,
+    b'.linearMap_toMatrix_symmetricPower_map_apply, map_sum, map_prod, ← h]
