@@ -46,8 +46,12 @@ This file decides when the conjugate measure can be normalized.
 
 ## Main results
 
+* `TauCeti.continuousOn_conjugateDensity`: the conjugate density is continuous on the interior of
+  the natural parameter space.
 * `TauCeti.aemeasurable_conjugateDensity`: the conjugate density is almost everywhere measurable
   with respect to `volume`.
+* `TauCeti.conjugatePriorMeasure_compl_naturalParameterSpace`: the conjugate measure gives zero
+  mass to the complement of the natural parameter space.
 * `TauCeti.conjugatePriorMeasure_eq_zero_iff`: the conjugate measure vanishes exactly when the
   natural parameter space has empty interior.
 * `TauCeti.exists_conjugateDensity_le_exp_neg_mul_norm`: for `n₀ > 0` and `x₀ ∈ 𝒳`, the conjugate
@@ -167,7 +171,7 @@ theorem exists_conjugateDensity_le_exp_neg_mul_norm [FiniteDimensional ℝ E]
     exact zero_le
 
 /-- The conjugate density is continuous on the interior of the natural parameter space. -/
-private theorem continuousOn_conjugateDensity [FiniteDimensional ℝ E] (ν : Measure E) (n₀ : ℝ)
+theorem continuousOn_conjugateDensity [FiniteDimensional ℝ E] (ν : Measure E) (n₀ : ℝ)
     (x₀ : E) :
     ContinuousOn (conjugateDensity ν n₀ x₀) (interior (naturalParameterSpace ν id)) := by
   have hM : ContinuousOn (logPartition ν id) (interior (naturalParameterSpace ν id)) :=
@@ -192,6 +196,14 @@ theorem aemeasurable_conjugateDensity (ν : Measure E) (n₀ : ℝ) (x₀ : E) :
   refine (indicator_ae_eq_of_ae_eq_set (interior_ae_eq_of_null_frontier
     ((convex_naturalParameterSpace ν id).addHaar_frontier volume))).trans (.of_eq ?_)
   rw [conjugateDensity_def, indicator_indicator, inter_self]
+
+/-- The conjugate measure is concentrated on the natural parameter space: its complement is
+null. -/
+theorem conjugatePriorMeasure_compl_naturalParameterSpace (ν : Measure E) (n₀ : ℝ) (x₀ : E) :
+    conjugatePriorMeasure ν n₀ x₀ (naturalParameterSpace ν id)ᶜ = 0 := by
+  rw [conjugatePriorMeasure_def,
+    withDensity_apply_eq_zero' (aemeasurable_conjugateDensity ν n₀ x₀)]
+  exact measure_mono_null (fun θ hθ ↦ hθ.1 (conjugateDensity_of_notMem hθ.2)) measure_empty
 
 /-- On a ball inside the interior of the natural parameter space, the conjugate density has
 positive integral. -/
