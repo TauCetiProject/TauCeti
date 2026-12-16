@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.PiTensorProduct.Flat
 public import TauCeti.LinearAlgebra.TensorPower.Symmetric.Basic
 import Mathlib.Data.Fintype.Perm
+import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 
 /-!
@@ -51,16 +52,16 @@ theorem mem_range_lTensor_symmetricTensors_subtype_iff [Module.Flat R A]
     x ∈ range ((symmetricTensors R M n).subtype.lTensor A) ↔
       ∀ σ : Equiv.Perm (Fin n),
         (reindex R (fun _ ↦ M) σ).toLinearMap.lTensor A x = x := by
-  classical
   let f : Equiv.Perm (Fin n) → (⨂[R]^n M) →ₗ[R] (⨂[R]^n M) :=
     fun σ ↦ (reindex R (fun _ ↦ M) σ).toLinearMap - LinearMap.id
   have heq : symmetricTensors R M n = ker (LinearMap.pi f) := by
     ext y
-    simp [f, mem_ker, funext_iff, sub_eq_zero]
+    simp only [mem_symmetricTensors, LinearMap.ker_pi, Submodule.mem_iInf, f,
+      ← LinearMap.fixedSubmodule_eq_ker, LinearMap.mem_fixedSubmodule_iff,
+      LinearEquiv.coe_toLinearMap]
   have hex := Module.Flat.lTensor_exact A (LinearMap.exact_subtype_ker_map (LinearMap.pi f))
   rw [heq, ← LinearMap.exact_iff.mp hex, mem_ker]
-  rw [← (TensorProduct.piRight R R A (fun _ : Equiv.Perm (Fin n) ↦ ⨂[R]^n M)).map_eq_zero_iff]
-  simp [TensorProduct.piRightHom_lTensor_pi, f, funext_iff, sub_eq_zero]
+  simpa [f, sub_eq_zero] using TensorProduct.lTensor_pi_eq_tmul_iff f x (0 : A) 0
 
 /-- A tensor is in the image of the tensor product of the symmetric submodules if and only if
 it is fixed by independent permutations of the two blocks. -/
@@ -77,7 +78,7 @@ theorem mem_range_map_symmetricTensors_subtype_iff {m n : ℕ}
   constructor
   · rintro ⟨z, rfl⟩
     constructor <;> intro σ <;>
-      simp only [rTensor_def, lTensor_def, TensorProduct.map_map, LinearMap.id_comp] <;>
+      simp only [LinearMap.rTensor_map, LinearMap.lTensor_map] <;>
       congr 2 <;> exact LinearMap.ext fun y ↦ mem_symmetricTensors.mp y.property σ
   · rintro ⟨hl, hr⟩
     obtain ⟨y, rfl⟩ := (mem_range_lTensor_symmetricTensors_subtype_iff x).2 hr
@@ -88,8 +89,7 @@ theorem mem_range_map_symmetricTensors_subtype_iff {m n : ℕ}
       rw [LinearMap.lTensor_comm]
       apply congrArg c
       apply Module.Flat.lTensor_preserves_injective_linearMap j (Submodule.subtype_injective _)
-      simpa only [rTensor_def, lTensor_def, TensorProduct.map_map, LinearMap.id_comp,
-        LinearMap.comp_id] using hl σ
+      rw [LinearMap.lTensor_rTensor_comm, hl σ]
     obtain ⟨z, hz⟩ := (mem_range_lTensor_symmetricTensors_subtype_iff (c y)).2 hy
     refine ⟨TensorProduct.comm R _ _ z, ?_⟩
     rw [← LinearMap.lTensor_comp_rTensor, LinearMap.comp_apply]

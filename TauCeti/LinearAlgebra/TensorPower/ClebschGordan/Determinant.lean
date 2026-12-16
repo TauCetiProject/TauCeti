@@ -176,7 +176,7 @@ theorem symmetricDeterminantInsertion_map
     TensorProduct.map_map, hsub, TensorProduct.map_comp, LinearMap.comp_apply,
     determinantInsertionAmbient_apply, regroupAntisymmetrization_map, map_sum]
   refine Finset.sum_congr rfl fun σ _ ↦ ?_
-  simp only [lTensor_def, TensorProduct.map_map, LinearMap.id_comp, LinearMap.comp_id,
+  rw [LinearMap.lTensor_map, LinearMap.map_lTensor,
     ← PiTensorProduct.map_comp_reindex_eq (fun _ : Fin n ↦ f)]
 
 /-- The word coordinate of determinant insertion on a pure power of a wedge is the
