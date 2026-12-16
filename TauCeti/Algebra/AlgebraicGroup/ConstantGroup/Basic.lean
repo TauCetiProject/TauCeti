@@ -92,6 +92,15 @@ theorem functionAlgEquiv_apply (f : coordinateRing R G) (g : G) :
     functionAlgEquiv R G f g = f.ofConv (MonoidAlgebra.single g 1) := by
   simp [functionAlgEquiv, functionLinearEquiv_apply]
 
+/-- The coordinate ring of the constant group of a finite group `G` has rank the order of `G`
+over `R`. -/
+@[simp]
+theorem finrank_coordinateRing [Nontrivial R] :
+    Module.finrank R (coordinateRing R G) = Nat.card G := by
+  have := Fintype.ofFinite G
+  rw [(functionLinearEquiv R G).finrank_eq, Module.finrank_fintype_fun_eq_card,
+    Nat.card_eq_fintype_card]
+
 /-- The coordinate ring of a finite constant group is finite étale over the base ring. -/
 noncomputable instance instEtale : Algebra.Etale R (coordinateRing R G) :=
   Algebra.Etale.of_equiv (functionAlgEquiv R G).symm

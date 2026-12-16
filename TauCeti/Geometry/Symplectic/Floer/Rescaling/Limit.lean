@@ -718,8 +718,8 @@ theorem IsNondegenerate.exists_rescale_tendstoLocallyUniformly_fderiv_extChartAt
   -- The energy densities of the rescaled maps converge to the area density of `v`.
   have hXc {H : P → ℝ × ℝ → M → ℝ} (hH : ∀ x ∈ K, ContDiffOn ℝ 1
       (ω.hamiltonianVectorFieldInChartAt x (uncurry H)) (W ×ˢ (extChartAt I x).target))
-      (w : ℝ × ℝ) := ω.continuousAt_hamiltonianVectorField_of_continuousOn_inChartAt hW hpz₀
-    (hH _ (hvK w)).continuousOn
+      (w : ℝ × ℝ) := ω.continuousAt_hamiltonianVectorField_of_continuousOn_inChartAt
+    (hW.mem_nhds hpz₀) (hH _ (hvK w)).continuousOn
   have hdens (w : ℝ × ℝ) := ω.tendsto_floerEnergyDensity_rescale_parametric
     (u := fun n ↦ u (φ n)) (p := fun n ↦ p (φ n)) hp' hc' hε' (hdv w) (hXc hXs w) (hXc hXt w)
   have hρ0 : ∀ᶠ n in atTop, ε₁ (φ n) ^ 2 * ω.floerEnergyDensity (Ks (p (φ n))) (Kt (p (φ n)))
