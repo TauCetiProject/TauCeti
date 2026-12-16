@@ -98,17 +98,15 @@ symmetric `T` one can take for `-μ` the smallest eigenvalue of `T` when it is n
 theorem exists_mul_le_inner_map_self_of_two_nonneg {T : E →ₗ[ℝ] E}
     (h2 : ∀ x y, Orthonormal ℝ ![x, y] → 0 ≤ ⟪T x, x⟫ + ⟪T y, y⟫) :
     ∃ μ : ℝ, 0 ≤ μ ∧ ∃ v : E, ‖v‖ ≤ 1 ∧ ∀ x, μ * (‖x‖ ^ 2 - 2 * ⟪v, x⟫ ^ 2) ≤ ⟪T x, x⟫ := by
-  -- The quadratic form of `T` is that of its symmetric part `S = (T + T†) / 2`.
-  obtain ⟨S, hSdef⟩ : ∃ S : E →ₗ[ℝ] E, S = (2⁻¹ : ℝ) • (T + adjoint T) := ⟨_, rfl⟩
-  have hS (x : E) : ⟪S x, x⟫ = ⟪T x, x⟫ := by
-    rw [hSdef, LinearMap.smul_apply, LinearMap.add_apply, real_inner_smul_left, inner_add_left,
-      adjoint_inner_left, real_inner_comm x]
+  -- The quadratic form of `T` is that of its symmetric part `S = (T + T†) / 2`, which is
+  -- Mathlib's `selfAdjointPart`.
+  obtain ⟨S, hSdef⟩ : ∃ S : selfAdjoint (E →ₗ[ℝ] E), S = selfAdjointPart ℝ T := ⟨_, rfl⟩
+  have hS (x : E) : ⟪(S : E →ₗ[ℝ] E) x, x⟫ = ⟪T x, x⟫ := by
+    rw [hSdef, selfAdjointPart_apply_coe, invOf_eq_inv, LinearMap.smul_apply, LinearMap.add_apply,
+      real_inner_smul_left, inner_add_left, LinearMap.star_eq_adjoint, adjoint_inner_left,
+      real_inner_comm x]
     ring
-  have hSsymm : S.IsSymmetric := fun x y ↦ by
-    rw [hSdef, LinearMap.smul_apply, LinearMap.smul_apply, LinearMap.add_apply,
-      LinearMap.add_apply, real_inner_smul_left, real_inner_smul_right, inner_add_left,
-      inner_add_right, adjoint_inner_left, adjoint_inner_right]
-    ring
+  have hSsymm : (S : E →ₗ[ℝ] E).IsSymmetric := isSymmetric_iff_isSelfAdjoint _ |>.mpr S.property
   simp only [← hS] at h2 ⊢
   exact hSsymm.exists_mul_le_inner_map_self_of_two_nonneg h2
 
