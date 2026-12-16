@@ -410,18 +410,6 @@ section Tail
 variable [MeasurableSpace ξ] [MeasurableSpace Ω] {f : S → ξ → S}
   {U : ℕ → Ω → ξ} {P : Measure Ω} {ρ : Measure ξ}
 
-/-- The probability that the noise lies in a set `A` is the measure of `A` under the product of
-copies of the noise law, for a set `A` that is null measurable for that product. -/
-private theorem measure_preimage_eq_infinitePi (hindep : iIndepFun U P)
-    (hlaw : ∀ i, HasLaw (U i) ρ P) {A : Set (ℕ → ξ)}
-    (hA : NullMeasurableSet A (Measure.infinitePi fun _ : ℕ => ρ)) :
-    P ((fun ω i => U i ω) ⁻¹' A) = Measure.infinitePi (fun _ : ℕ => ρ) A := by
-  have := hindep.isProbabilityMeasure
-  have hU : AEMeasurable (fun ω i => U i ω) P :=
-    aemeasurable_pi_iff.mpr fun i => (hlaw i).aemeasurable
-  have hlawU := hindep.hasLaw_infinitePi hlaw hU
-  rw [← hlawU.map_eq, Measure.map_apply₀ hU (by rwa [hlawU.map_eq])]
-
 omit [MeasurableSpace ξ] in
 /-- The event `n < T` depends only on the first `n` noise coordinates. -/
 private theorem lt_backwardCoalescenceTime_congr {n : ℕ} (u v : ℕ → ξ)
@@ -453,11 +441,11 @@ theorem measure_lt_backwardCoalescenceTime_add_le (hindep : iIndepFun U P)
         measure_mono fun ω hω => ⟨(ENat.natCast_le_natCast.2 (Nat.le_add_right s t)).trans_lt hω,
           lt_backwardCoalescenceTime_shift_of_add_lt (u := fun i => U i ω) hω⟩
     _ = _ := by
-      rw [measure_preimage_eq_infinitePi hindep hlaw
+      rw [hindep.measure_preimage_eq_infinitePi hlaw
           (hs.inter (ht.preimage hshift.quasiMeasurePreserving)),
         infinitePi_inter_preimage_shift_eq_mul (lt_backwardCoalescenceTime_congr (f := f)) ht,
-        ← measure_preimage_eq_infinitePi hindep hlaw hs,
-        ← measure_preimage_eq_infinitePi hindep hlaw ht, Set.preimage_ofPred_eq,
+        ← hindep.measure_preimage_eq_infinitePi hlaw hs,
+        ← hindep.measure_preimage_eq_infinitePi hlaw ht, Set.preimage_ofPred_eq,
         Set.preimage_ofPred_eq]
 
 /-- **The tail of the backward coalescence time is submultiplicative**, in real form:
@@ -536,11 +524,11 @@ theorem measureReal_natCast_mul_lt_backwardCoalescenceTime_le_pow (hindep : iInd
         measureReal_mono fun ω hω => hsub (a := fun i => U i ω) hω
     _ = (Measure.infinitePi fun _ : ℕ => ρ).real
         {u | (t : ℕ∞) < backwardCoalescenceTime f u} ^ m := by
-      rw [measureReal_def P, measure_preimage_eq_infinitePi hindep hlaw hB, hμB, ENNReal.toReal_pow,
+      rw [measureReal_def P, hindep.measure_preimage_eq_infinitePi hlaw hB, hμB, ENNReal.toReal_pow,
         ← measureReal_def]
     _ = _ := by
       rw [hcompl, measureReal_def (Measure.infinitePi fun _ : ℕ => ρ),
-        ← measure_preimage_eq_infinitePi hindep hlaw ht, Set.preimage_ofPred_eq, measureReal_def P]
+        ← hindep.measure_preimage_eq_infinitePi hlaw ht, Set.preimage_ofPred_eq, measureReal_def P]
 
 /-- **Almost sure coalescence.** For an update whose backward coalescence time is almost
 everywhere measurable for the product of copies of the noise law, driven by independent noise with
