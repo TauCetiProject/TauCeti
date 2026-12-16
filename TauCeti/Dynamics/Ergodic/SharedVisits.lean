@@ -58,14 +58,19 @@ theorem birkhoffAverage_compl_le_of_notMem_maximalMissSet
     birkhoffAverage ℝ T (Aᶜ.indicator (fun _ ↦ (1 : ℝ))) n x ≤ a :=
   le_of_not_gt fun h ↦ hx (mem_maximalMissSet_iff.mpr ⟨n, h⟩)
 
+private theorem birkhoffSum_le_of_le {g f : X → ℝ} (h : g ≤ f) (n : ℕ) (x : X) :
+    birkhoffSum T g n x ≤ birkhoffSum T f n x := by
+  unfold birkhoffSum
+  exact Finset.sum_le_sum fun i _ ↦ h (T^[i] x)
+
 /-- Enlarging the test set shrinks the exceptional set. -/
 theorem maximalMissSet_antitone (T : X → X) (a : ℝ) : Antitone (maximalMissSet T a) := by
   intro B C h x hx
   obtain ⟨n, hn⟩ := mem_maximalMissSet_iff.mp hx
   refine mem_maximalMissSet_iff.mpr ⟨n, hn.trans_le ?_⟩
-  simp only [birkhoffAverage, birkhoffSum, smul_eq_mul]
-  refine mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun i _ ↦ ?_) (by positivity)
-  exact indicator_le_indicator_apply_of_subset (compl_subset_compl.mpr h) zero_le_one
+  simp only [birkhoffAverage, smul_eq_mul]
+  refine mul_le_mul_of_nonneg_left (birkhoffSum_le_of_le ?_ n x) (by positivity)
+  exact fun _ ↦ indicator_le_indicator_apply_of_subset (compl_subset_compl.mpr h) zero_le_one
 
 /-- Two points with small maximal averages of the complement return together. -/
 theorem frequently_iterate_mem_and_mem_of_notMem_maximalMissSet
@@ -124,20 +129,24 @@ private theorem measure_maximalMissSet_inter_le (ht : MeasurePreserving T μ μ)
     intro x hx
     rw [maximalMissSet_def, mem_ofPred_eq,
       lt_birkhoffAverageSup_iff_lt_birkhoffSumSup ha₀.le] at hx
-    refine hx.trans_le (iSup_mono fun n ↦ EReal.coe_le_coe_iff.mpr ?_)
-    refine Finset.sum_le_sum fun i _ ↦ sub_le_sub_left ?_ _
-    exact indicator_le_self' (fun _ _ ↦ ha₀.le) _
+    change 0 < birkhoffSumSup T (f - b) x
+    apply hx.trans_le
+    unfold birkhoffSumSup
+    refine iSup_mono fun n ↦ EReal.coe_le_coe_iff.mpr (birkhoffSum_le_of_le ?_ n x)
+    intro y
+    rw [Pi.sub_apply, Pi.sub_apply]
+    exact sub_le_sub_left (indicator_le_self' (fun _ _ ↦ ha₀.le) y) _
   have h := setIntegral_birkhoffSumSup_nonneg μ ht (hi.sub hj)
   rw [integral_sub' hi.integrableOn hj.integrableOn, sub_nonneg] at h
   have hle : ∫ x in E, b x ∂μ ≤ ∫ x, f x ∂μ :=
     h.trans (setIntegral_le_integral hi (ae_of_all _ (indicator_nonneg fun _ _ ↦ zero_le_one)))
-  have hmass : (μ (B ∩ E)).toReal * a ≤ (μ Aᶜ).toReal := by
-    simpa [b, f, hb, ha, measureReal_def] using hle
+  unfold b f at hle
+  rw [setIntegral_indicator hb, setIntegral_const, integral_indicator_const _ ha,
+    smul_eq_mul, smul_eq_mul, mul_one, measureReal_def, measureReal_def] at hle
   refine (measure_mono (inter_subset_inter_left B hsub)).trans ?_
   apply (ENNReal.toReal_le_toReal (ne_top_of_le_ne_top hb' (measure_mono inter_subset_right))
     (ENNReal.div_ne_top ha' (ENNReal.ofReal_pos.mpr ha₀).ne')).mp
-  rw [Set.inter_comm B E] at hmass
-  simpa only [ENNReal.toReal_div, ENNReal.toReal_ofReal ha₀.le, le_div_iff₀ ha₀] using hmass
+  simpa only [ENNReal.toReal_div, ENNReal.toReal_ofReal ha₀.le, le_div_iff₀ ha₀] using hle
 
 -- Every exceptional orbit meets the complement. Finite unions of its preimages
 -- give a countable cover by sets of finite measure.
