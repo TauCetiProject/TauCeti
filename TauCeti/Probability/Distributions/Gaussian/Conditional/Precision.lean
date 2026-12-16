@@ -63,6 +63,9 @@ independent given the others exactly when `Q_{ij} = 0`.
   coordinate given the others (Rue–Held, Theorem 2.3).
 * `TauCeti.Probability.condIndepFun_iff_precision_eq_zero`: zero precision entries are
   conditional independence (Rue–Held, Theorem 2.2).
+* `TauCeti.Probability.condIndepFun_gaussianLaw_blocks_iff`: two blocks are conditionally
+  independent given a third exactly when the corresponding entries of the inverse of the
+  precision block off the third vanish.
 
 The route follows `MSSS/Lattice/GaussianMarkov.lean` of
 <https://github.com/bjbraams/lean-MSSS>, with blocks indexed by finite sets.
@@ -464,5 +467,22 @@ theorem condIndepFun_iff_precision_eq_zero (μ : ι → ℝ) (hQ : Q.PosDef) (i 
   rw [condIndepFun_gaussianLaw_restrict_coord_iff μ hQ A a b]
   exact (hQ.submatrix Subtype.val_injective).inv_apply_eq_zero_iff_of_eq_or_eq a b
     Finset.eq_or_eq_of_mem_pair
+
+/-- **Conditional independence of two blocks given a third.** For `x ~ N(μ, Q⁻¹)` with `Q`
+positive definite and finite sets `A` and `B` disjoint from `S`, the blocks `x_A` and `x_B` are
+conditionally independent given `x_S` exactly when the entries from `A` to `B` of `(Q_{DD})⁻¹`,
+`D = Sᶜ`, vanish: given `x_S`, the coordinates off `S` have covariance `(Q_{DD})⁻¹`. -/
+theorem condIndepFun_gaussianLaw_blocks_iff (μ : ι → ℝ) (hQ : Q.PosDef) {A B S : Finset ι}
+    (hA : Disjoint A S) (hB : Disjoint B S) :
+    A.restrict ⟂ᵢ[S.restrict, Finset.measurable_restrict _; gaussianLaw μ Q⁻¹] B.restrict ↔
+      ∀ a (ha : a ∈ A) b (hb : b ∈ B),
+        (Q.submatrix ((↑) : ↥Sᶜ → ι) ((↑) : ↥Sᶜ → ι))⁻¹ ⟨a, mem_compl.2 (disjoint_left.1 hA ha)⟩
+          ⟨b, mem_compl.2 (disjoint_left.1 hB hb)⟩ = 0 := by
+  have h := condIndepFun_gaussianLaw_restrict_iff μ hQ Sᶜ
+    (fun k : A ↦ ⟨k, mem_compl.2 (disjoint_left.1 hA k.property)⟩)
+    (fun t : B ↦ ⟨t, mem_compl.2 (disjoint_left.1 hB t.property)⟩)
+  rw [← Finset.compl_eq_univ_sdiff Sᶜ, compl_compl] at h
+  -- the selections `fun x k ↦ x ⟨k, _⟩` are `A.restrict` and `B.restrict` by definition
+  exact h.trans (by simp only [Subtype.forall])
 
 end TauCeti.Probability

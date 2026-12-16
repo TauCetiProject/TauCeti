@@ -14,6 +14,7 @@ public import Mathlib.Analysis.Normed.Lp.lpHolder
 import Mathlib.Analysis.Real.Cardinality
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import TauCeti.Analysis.Normed.Operator.Dense
+import TauCeti.LinearAlgebra.LinearIndependent.Sequence
 
 /-!
 # Coordinates on `lp`
@@ -816,11 +817,7 @@ theorem lp.exists_linearIndependent {𝕜 E : Type*} [NontriviallyNormedField �
     [NormedAddCommGroup E] [NormedSpace 𝕜 E] {p : ℝ≥0∞} (hp : p ≠ 0)
     (hE : ¬ FiniteDimensional 𝕜 E) : ∃ ξ : ℓ^p(ℕ, E), LinearIndependent 𝕜 fun n ↦ ξ n := by
   -- An infinite linearly independent sequence `v`, taken from a basis of `E`.
-  let b := Module.Basis.ofVectorSpace 𝕜 E
-  have : Infinite (Module.Basis.ofVectorSpaceIndex 𝕜 E) :=
-    not_finite_iff_infinite.1 fun _ ↦ hE (.of_basis b)
-  obtain ⟨v, hv⟩ : ∃ v : ℕ → E, LinearIndependent 𝕜 v :=
-    ⟨_, b.linearIndependent.comp _ (Infinite.natEmbedding _).injective⟩
+  obtain ⟨v, hv⟩ := Module.exists_linearIndependent_nat_of_not_finite hE
   -- Rescaled to norms below `2⁻ⁿ`, it lies in `ℓᵖ`.
   choose c hc0 hc using fun n ↦ NormedField.exists_norm_lt 𝕜
     (div_pos (pow_pos (by norm_num : (0 : ℝ) < 2⁻¹) n) (norm_pos_iff.2 (hv.ne_zero n)))
