@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Algebra.Exponential
-public import Mathlib.Analysis.Normed.Ring.Units
 public import TauCeti.Analysis.Normed.Algebra.Logarithm.Basic
 
 import Mathlib.Analysis.Analytic.Uniqueness
@@ -31,10 +30,6 @@ the inverse of a unit near one to the negative of its logarithm.
 * `NormedSpace.eventually_exp_log`: near one, `exp (log x) = x`.
 * `NormedSpace.range_exp_mem_nhds_one`: the range of the exponential is a neighbourhood of one.
 * `NormedSpace.exists_mem_nhds_injOn_exp`: the exponential is injective on a neighbourhood of zero.
-* `NormedSpace.exists_mem_nhds_injOn_exp_and_commute_of_commute_exp` gives a local converse to
-  `Commute.exp_left`. An element near zero has the same centralizer as its exponential.
-* `NormedSpace.image_exp_mem_nhds_one` sends neighborhoods of zero to neighborhoods of one.
-  The inducing map lemma gives a smaller neighborhood in the representation space.
 * `NormedSpace.exp_log_of_norm_sub_one_lt_one`: `exp (log x) = x` on `‖x - 1‖ < 1` in a complete
   real normed algebra.
 * `NormedSpace.log_exp_of_norm_lt_log_two`: `log (exp x) = x` on `‖x‖ < Real.log 2` in a complete
@@ -187,41 +182,10 @@ neighbourhood of one. -/
 theorem range_exp_mem_nhds_one : Set.range (exp : A → A) ∈ 𝓝 (1 : A) :=
   (eventually_exp_log A).mono fun x hx ↦ ⟨log x, hx⟩
 
-/-- Near zero, the exponential is injective and the converse of `Commute.exp_left` holds. -/
-theorem exists_mem_nhds_injOn_exp_and_commute_of_commute_exp :
-    ∃ U ∈ 𝓝 (0 : A), Set.InjOn exp U ∧ ∀ x ∈ U, ∀ y : A, Commute (exp x) y → Commute x y := by
-  have h : Set.LeftInvOn log exp {x : A | log (exp x) = x} := fun _ hx ↦ hx
-  refine ⟨_, eventually_log_exp A, h.injOn, ?_⟩
-  intro x hx y hc
-  simpa only [h.eq hx] using hc.log_left
-
 /-- The exponential is injective on a neighbourhood of zero, on which `log` inverts it. -/
-theorem exists_mem_nhds_injOn_exp : ∃ s ∈ 𝓝 (0 : A), Set.InjOn (exp : A → A) s := by
-  obtain ⟨s, hs, hi, -⟩ := exists_mem_nhds_injOn_exp_and_commute_of_commute_exp A
-  exact ⟨s, hs, hi⟩
-
-section Neighborhoods
-
-variable {A} {G : Type*} [MulOne G] [TopologicalSpace G] {ρ : G →* Aˣ}
-
-/-- The exponential sends every neighborhood of zero to a neighborhood of one. -/
-theorem image_exp_mem_nhds_one {U : Set A} (hu : U ∈ 𝓝 0) : exp '' U ∈ 𝓝 1 := by
-  have ht := (analyticAt_log_one ℚ A).continuousAt.tendsto
-  rw [log_one] at ht
-  exact (le_map_of_right_inverse (mab := exp) (eventually_exp_log A) ht) (image_mem_map hu)
-
-/-- If the representation induces the topology on the source, a small logarithm
-places the corresponding element in any prescribed neighborhood of one. -/
-theorem _root_.Topology.IsInducing.exists_mem_nhds_preimage_image_exp_subset
-    (hρ : Topology.IsInducing ρ) {V : Set G} (hV : V ∈ 𝓝 1) :
-    ∃ U ∈ 𝓝 (0 : A), (fun g ↦ (ρ g : A)) ⁻¹' (exp '' U) ⊆ V := by
-  have h := Units.isOpenEmbedding_val.isInducing.comp hρ
-  rw [h.nhds_eq_comap, Function.comp_apply, map_one, Units.val_one] at hV
-  obtain ⟨W, hw, hs⟩ := mem_comap.mp hV
-  have ht := tendsto_exp_nhds_zero_nhds_one ℚ (A := A)
-  exact ⟨exp ⁻¹' W, ht hw, (Set.preimage_mono (Set.image_preimage_subset exp W)).trans hs⟩
-
-end Neighborhoods
+theorem exists_mem_nhds_injOn_exp : ∃ s ∈ 𝓝 (0 : A), Set.InjOn (exp : A → A) s :=
+  ⟨_, eventually_log_exp A, fun x (hx : log (exp x) = x) y (hy : log (exp y) = y) hxy ↦ by
+    rw [← hx, hxy, hy]⟩
 
 section Real
 

@@ -44,8 +44,8 @@ translates `g · 𝔤 = 𝔤 · g`.
   line of `x : R` is the Banach-algebra exponential line.
 * `TauCeti.Lie.unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_iff`: for a closed
   subgroup, membership in its Lie algebra is that exponential line staying inside the subgroup.
-* `Subgroup.eventually_exists_expUnit_of_isClosed` gives local exponential coordinates for
-  every closed subgroup.
+* `Subgroup.eventually_exists_expUnit_of_isClosed` shows that each element of a closed
+  subgroup near one is the exponential of an element of its linear Lie algebra.
 * `Subgroup.star_mem_linearLieAlgebra`: the exponential-line set of a subgroup is invariant under
   a star that preserves the subgroup.
 * `Subgroup.star_mem_linearLieSubalgebra`: the same for the Lie algebra of a closed subgroup.
