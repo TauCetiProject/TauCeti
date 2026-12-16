@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Conway.MinimalVectors
+public import TauCeti.LinearAlgebra.BilinearForm.TracelessSelfAdjoint
+import TauCeti.LinearAlgebra.BilinearForm.SkewAdjoint
+import TauCeti.LinearAlgebra.Matrix.Trace.LinearMap
 
 /-!
-# The commutant of the stabilizer of a minimal vector in `Co₀`
+# The stabilizer of a minimal vector in `Co₀`: commutant and symmetric square
 
 Let `Λ ⊆ ℚ²⁴` be the Leech lattice, with its form `B`, and let `v` be a minimal vector of `Λ`,
 a vector of norm `4`. The stabilizer `H` of `v` in `Co₀ = Aut(Λ)` is classically the second
@@ -31,6 +34,19 @@ consequences.
   `{v, -v}`, which contains `H`.
 * The subspaces of `ℚ²⁴` invariant under `H` are `0`, the line `ℚ v`, its orthogonal complement
   and `ℚ²⁴`. So `ℚ²⁴ = ℚ v ⊕ v^⊥` with `H` acting irreducibly on `v^⊥`, of dimension `23`.
+
+The file then turns to the largest constituent of `300_x`. Through `A ↦ B(A ·, ·)` the symmetric
+bilinear forms on `ℚ²⁴` are the endomorphisms self-adjoint for `B`, on which `H` acts by
+conjugation. Those annihilating `v` are the symmetric forms on `v^⊥`, and those of trace zero
+among them make up a space `T(v)`, classically of dimension `275 = 23 · 24 / 2 - 1`.
+
+* The space `T(v)` is not zero and `H` acts irreducibly on it: a subspace of `T(v)` preserved by
+  conjugation with `H` is `0` or `T(v)`. This is the constituent `275` of the restriction of
+  `300_x` to `H` in Lemma 2.1 of Höhn and Seysen.
+
+The dimension of `T(v)` is not computed here, and the decomposition of the self-adjoint
+endomorphisms into the span of `1` and `B(·, v) v`, the endomorphisms `B(·, v) w + B(·, w) v`
+with `w` in `v^⊥`, and `T(v)` is not stated.
 
 The stabilizer is not introduced as a subgroup: the statements quantify over the isometries `g`
 of `Λ` with `g v = v`. Its identification with the model `TauCeti.Sporadic.Co2` is not proved
@@ -56,6 +72,28 @@ being nondegenerate and invariant. For an invariant subspace `W`, the form `B` b
 definite, the projection onto `W` along its orthogonal complement lies in the commutant, and an
 idempotent `a + b B(·, v) v` is one of `0`, `B(·, v) v / 4`, `1 - B(·, v) v / 4` and `1`.
 
+## The argument for the symmetric square
+
+Take `v = 2 (e₀ + e₁)` again, let `W ⊆ T(v)` be preserved by conjugation with `H`, and write
+`aᵢⱼ` for the entries of the matrix of `A` in `W`, a symmetric matrix whose columns `0` and `1`
+are opposite.
+
+* Conjugation by the sign change at a Golay codeword `c` negates the entries `aᵢⱼ` with
+  `cᵢ ≠ cⱼ`. Averaging over the sign changes at the rows `2, …, 11` of the generator matrix,
+  which vanish at `0` and `1`, with suitable signs, shows that `W` contains `a₂₃ S`, where `S`
+  exchanges `e₂` and `e₃` and annihilates the other coordinate vectors.
+* If `a₂₃ = 0` for every `A` in `W`, then `W = 0`. The Golay automorphisms fixing `0` and `1`
+  give `aⱼₖ = 0` for distinct `j, k ≠ 0, 1`. The conjugate of `A` by `π_σ ξ` has the entry
+  `(a₂₂ + a₃₃ + 2 a₂₃ - 4 a₀₀) / 4` at `(2, 3)`, so `aⱼⱼ + aₖₖ = 4 a₀₀` for distinct
+  `j, k ≠ 0, 1`; hence `aⱼⱼ = 2 a₀₀` for `j ≠ 0, 1`, the trace is `46 a₀₀`, and the diagonal
+  vanishes. That conjugate has the entry `(a₂₂ + a₃₃ + 2 a₂₃ + 4 a₀₀ - 4 a₀₂ - 4 a₀₃) / 4` at
+  `(2, 2)`, so `a₀ⱼ + a₀ₖ = 0` for distinct `j, k ≠ 0, 1` and the row `0` vanishes. The rest
+  follows from the symmetry of the matrix and from `A v = 0`.
+* So a nonzero `W` contains `S`. The form `(A, C) ↦ tr(A C)` is invariant under conjugation and
+  definite on the self-adjoint endomorphisms, so `T(v)` is the sum of `W` and of its orthogonal
+  complement `W'` in `T(v)`, which is preserved by `H` too. Were `W` and `W'` both nonzero, `S`
+  would lie in both, although `tr(S²) ≠ 0`.
+
 ## Main declarations
 
 * `TauCeti.Sporadic.Co0.forall_apply_comm_iff_of_mem_vectorsOfNorm_four`: the commutant of the
@@ -64,6 +102,12 @@ idempotent `a + b B(·, v) v` is one of `0`, `B(·, v) v / 4`, `1 - B(·, v) v /
   invariant under the stabilizer of a minimal vector.
 * `TauCeti.Sporadic.Co0.eq_bot_or_eq_span_singleton_or_eq_orthogonal_or_eq_top_of_forall_apply_mem`:
   the subspaces invariant under the stabilizer of a minimal vector.
+* `TauCeti.Sporadic.Co0.conj_mem_tracelessSelfAdjointSubmodule_iff`: conjugation by an isometry
+  `g` carries the traceless self-adjoint endomorphisms annihilating `v`
+  (`LinearMap.BilinForm.tracelessSelfAdjointSubmodule`) to those annihilating `g v`.
+* `TauCeti.Sporadic.Co0.eq_bot_or_eq_tracelessSelfAdjointSubmodule_of_forall_conj_mem`: the
+  stabilizer of a minimal vector acts irreducibly on them.
+* `TauCeti.Sporadic.Co0.tracelessSelfAdjointSubmodule_ne_bot`: they are not all zero.
 
 ## References
 
@@ -79,6 +123,7 @@ public section
 namespace TauCeti.Sporadic
 
 open IntegralLattice BinaryGolay MulAction Matrix
+open LinearMap.BilinForm (mem_tracelessSelfAdjointSubmodule_iff)
 
 namespace Co0
 
@@ -272,37 +317,62 @@ private theorem sextetIsometry_standardSextet_single {i : Fin 24} (hi : standard
     simp [Pi.single_eq_of_ne hli, Pi.single_eq_of_ne hl'.1, Pi.single_eq_of_ne hl'.2.1,
       Pi.single_eq_of_ne hl'.2.2.1, Pi.single_eq_of_ne hl'.2.2.2]
 
-/-- Conway's isometry ties the diagonal entry `d` of `A` away from `0` and `1` to its entries `α`
-and `β` at `0` and `1`. -/
-private theorem sub_eq_of_apply_single (hA : CommutesWithStabilizer A) {α β d : ℚ}
-    (h0 : A (Pi.single 0 1) = α • Pi.single 0 1 + β • Pi.single 1 1)
-    (h1 : A (Pi.single 1 1) = β • Pi.single 0 1 + α • Pi.single 1 1)
-    (hi : ∀ i : Fin 24, i ≠ 0 → i ≠ 1 → A (Pi.single i 1) = d • Pi.single i 1) : α - β = d := by
+/-- An isometry of the Leech lattice fixing `(4, 4, 0, …, 0) / 2` that is not monomial: the
+product `π_σ ξ` of Conway's isometry `ξ` of the standard sextet, negated on the tetrad
+`{0, 1, 2, 3}`, and of the coordinate permutation of a Golay automorphism `σ` carrying
+`(0, 1, 2, 3)` to `(2, 3, 0, 1)`. It carries `eᵢ` to `(e₀ + e₁ + e₂ + e₃) / 2 - e_{σ i}` for `i`
+in the tetrad. -/
+private theorem exists_isometry_apply_single :
+    ∃ g : Co0,
+      g ((2 : ℚ) • (Pi.single 0 1 + Pi.single 1 1)) = (2 : ℚ) • (Pi.single 0 1 + Pi.single 1 1) ∧
+      g (Pi.single 0 1) =
+        (1 / 2 : ℚ) • (Pi.single 0 1 + Pi.single 1 1 + Pi.single 2 1 + Pi.single 3 1) -
+          Pi.single 2 1 ∧
+      g (Pi.single 1 1) =
+        (1 / 2 : ℚ) • (Pi.single 0 1 + Pi.single 1 1 + Pi.single 2 1 + Pi.single 3 1) -
+          Pi.single 3 1 ∧
+      g (Pi.single 2 1) =
+        (1 / 2 : ℚ) • (Pi.single 0 1 + Pi.single 1 1 + Pi.single 2 1 + Pi.single 3 1) -
+          Pi.single 0 1 ∧
+      g (Pi.single 3 1) =
+        (1 / 2 : ℚ) • (Pi.single 0 1 + Pi.single 1 1 + Pi.single 2 1 + Pi.single 3 1) -
+          Pi.single 1 1 := by
   obtain ⟨σ, hσ⟩ := exists_permutationAut_apply_eq (n := 4) (by norm_num)
     ⟨![0, 1, 2, 3], by decide⟩ ⟨![2, 3, 0, 1], by decide⟩
   have hσ0 : (σ : Equiv.Perm (Fin 24)) 0 = 2 := by simpa using hσ 0
   have hσ1 : (σ : Equiv.Perm (Fin 24)) 1 = 3 := by simpa using hσ 1
   have hσ2 : (σ : Equiv.Perm (Fin 24)) 2 = 0 := by simpa using hσ 2
   have hσ3 : (σ : Equiv.Perm (Fin 24)) 3 = 1 := by simpa using hσ 3
-  have hτ : standardSextet 0 = 0 ∧ standardSextet 1 = 0 ∧ standardSextet 2 = 0 := by
+  have hτ : ∀ i : Fin 4, standardSextet (![0, 1, 2, 3] i) = 0 := by
     rw [standardSextet_def]
     decide
-  -- The isometry `π_σ ξ` fixes `(4, 4, 0, …, 0) / 2`.
-  have hg : (coordPermHom σ * sextetIsometry isSextet_standardSextet 0)
-      ((2 : ℚ) • (Pi.single 0 1 + Pi.single 1 1)) = (2 : ℚ) • (Pi.single 0 1 + Pi.single 1 1) := by
-    rw [Isometry.mul_apply, map_smul, map_add, sextetIsometry_standardSextet_single hτ.1,
-      sextetIsometry_standardSextet_single hτ.2.1]
+  -- The value of `π_σ ξ` at a coordinate vector of the tetrad.
+  have he (i : Fin 4) : (coordPermHom σ * sextetIsometry isSextet_standardSextet 0)
+      (Pi.single (![0, 1, 2, 3] i) 1) =
+        (1 / 2 : ℚ) • (Pi.single 0 1 + Pi.single 1 1 + Pi.single 2 1 + Pi.single 3 1) -
+          Pi.single ((σ : Equiv.Perm (Fin 24)) (![0, 1, 2, 3] i)) 1 := by
+    rw [Isometry.mul_apply, sextetIsometry_standardSextet_single (hτ i)]
     simp only [map_smul, map_add, map_sub, coordPermHom_single, hσ0, hσ1, hσ2, hσ3]
     module
-  -- It carries `e₂` to `(e₀ + e₁ + e₂ + e₃) / 2 - e₀`.
-  have he : (coordPermHom σ * sextetIsometry isSextet_standardSextet 0) (Pi.single 2 1) =
-      (1 / 2 : ℚ) • (Pi.single 0 1 + Pi.single 1 1 + Pi.single 2 1 + Pi.single 3 1) -
-        Pi.single 0 1 := by
-    rw [Isometry.mul_apply, sextetIsometry_standardSextet_single hτ.2.2]
-    simp only [map_smul, map_add, map_sub, coordPermHom_single, hσ0, hσ1, hσ2, hσ3]
-    module
+  have he0 := he 0
+  have he1 := he 1
+  have he2 := he 2
+  have he3 := he 3
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, hσ0, hσ1, hσ2, hσ3]
+    at he0 he1 he2 he3
+  refine ⟨_, ?_, he0, he1, he2, he3⟩
+  rw [map_smul, map_add, he0, he1]
+  module
+
+/-- Conway's isometry ties the diagonal entry `d` of `A` away from `0` and `1` to its entries `α`
+and `β` at `0` and `1`. -/
+private theorem sub_eq_of_apply_single (hA : CommutesWithStabilizer A) {α β d : ℚ}
+    (h0 : A (Pi.single 0 1) = α • Pi.single 0 1 + β • Pi.single 1 1)
+    (h1 : A (Pi.single 1 1) = β • Pi.single 0 1 + α • Pi.single 1 1)
+    (hi : ∀ i : Fin 24, i ≠ 0 → i ≠ 1 → A (Pi.single i 1) = d • Pi.single i 1) : α - β = d := by
+  obtain ⟨g, hg, -, -, he, -⟩ := exists_isometry_apply_single
   -- Compare the two sides of the commutation relation at `e₂`, at the coordinate `1`.
-  have h := congrFun (hA _ hg (Pi.single 2 1)) 1
+  have h := congrFun (hA g hg (Pi.single 2 1)) 1
   rw [he, hi 2 (by decide) (by decide), map_smul, he] at h
   simp [h0, h1, hi 2 (by decide) (by decide), hi 3 (by decide) (by decide)] at h
   linarith
@@ -367,6 +437,15 @@ private theorem exists_mem_vectorsOfNorm_four_coe_eq :
   refine ⟨v, hv, hve.trans (funext fun k ↦ ?_)⟩
   by_cases hk : k = 0 <;> by_cases hk' : k = 1 <;> norm_num [leechPairVector_apply, hk, hk']
 
+/-- The inverse of an isometry fixing a vector fixes it. -/
+private theorem inv_apply_eq_self {g : Co0} {v : Fin 24 → ℚ} (h : g v = v) : g⁻¹ v = v :=
+  EquivLike.injective g ((g.apply_symm_apply v).trans h.symm)
+
+/-- The conjugate `h g h⁻¹` of an isometry `g` fixing `v` fixes `h v`. -/
+private theorem mul_mul_inv_apply_apply {g : Co0} {v : Fin 24 → ℚ} (hg : g v = v) (h : Co0) :
+    (h * g * h⁻¹) (h v) = h v := by
+  simp only [Isometry.mul_apply, Isometry.inv_apply, Isometry.symm_apply_apply, hg]
+
 /-- **The commutant of the stabilizer of a minimal vector in `Co₀`.** A rational endomorphism
 `A` of the ambient space of the Leech lattice commutes with every isometry of the lattice fixing
 a minimal vector `v` exactly when it is a combination `a + b B(·, v) v` of the identity and the
@@ -384,10 +463,7 @@ theorem forall_apply_comm_iff_of_mem_vectorsOfNorm_four {v : leechLattice}
         ((((h⁻¹ : Co0) : (Fin 24 → ℚ) ≃ₗ[ℚ] (Fin 24 → ℚ)) : Module.End ℚ (Fin 24 → ℚ)) ∘ₗ A ∘ₗ
           ((h : (Fin 24 → ℚ) ≃ₗ[ℚ] (Fin 24 → ℚ)) : Module.End ℚ (Fin 24 → ℚ))) := by
       intro g hg x
-      have hgv : (h * g * h⁻¹) (v : Fin 24 → ℚ) = v := by
-        rw [← hh]
-        simp only [Isometry.mul_apply, Isometry.inv_apply, Isometry.symm_apply_apply, hv₀e, hg]
-      have h' := hA _ hgv (h x)
+      have h' := hA _ (hh ▸ mul_mul_inv_apply_apply (hv₀e ▸ hg) h) (h x)
       simp only [Isometry.mul_apply, Isometry.inv_apply, Isometry.symm_apply_apply] at h'
       simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Isometry.coe_toLinearEquiv]
       rw [h']
@@ -490,16 +566,13 @@ private theorem exists_projection_apply_eq {v : leechLattice}
         by_contra h0
         exact (leechLattice.isPosDef_iff.mp isPosDef_leechLattice x h0).ne' (hx' x hx))
   refine ⟨hc, (forall_apply_comm_iff_of_mem_vectorsOfNorm_four hv).mp fun g hg x ↦ ?_⟩
-  have hg' : g⁻¹ (v : Fin 24 → ℚ) = v := by
-    have h := g.symm_apply_apply (v : Fin 24 → ℚ)
-    rwa [hg] at h
   have hcomm : Commute (W.projection _ hc)
       ((g : (Fin 24 → ℚ) ≃ₗ[ℚ] (Fin 24 → ℚ)) : Module.End ℚ (Fin 24 → ℚ)) :=
     (LinearMap.IsIdempotentElem.commute_iff (Submodule.isIdempotentElem_projection hc)).mpr
       ⟨by rw [Submodule.range_projection]; exact fun x hx ↦ hW g hg x hx, by
         rw [Submodule.ker_projection]
         intro u hu w hw
-        have h := hu _ (hW g⁻¹ hg' w hw)
+        have h := hu _ (hW g⁻¹ (inv_apply_eq_self hg) w hw)
         rwa [← Isometry.map_app g, Isometry.inv_apply, Isometry.apply_symm_apply] at h⟩
   exact LinearMap.congr_fun hcomm.eq x
 
@@ -549,6 +622,534 @@ theorem eq_bot_or_eq_span_singleton_or_eq_orthogonal_or_eq_top_of_forall_apply_m
     exact .inr (.inr (.inr (eq_top_iff.mpr fun x _ ↦ (hmem x).mpr (by
       rw [hab]
       simp))))
+
+/-! ### The traceless self-adjoint endomorphisms annihilating a vector -/
+
+/-- The conjugate `g A g⁻¹` of an endomorphism by an isometry of the Leech lattice. -/
+private theorem conj_apply (g : Co0) (A : Module.End ℚ (Fin 24 → ℚ)) (x : Fin 24 → ℚ) :
+    (g : (Fin 24 → ℚ) ≃ₗ[ℚ] (Fin 24 → ℚ)).conj A x = g (A (g.symm x)) := by
+  rw [LinearEquiv.conj_apply_apply, Isometry.coe_symm, Isometry.coe_toLinearEquiv]
+
+/-- Conjugation by an isometry `g` of the Leech lattice carries the traceless self-adjoint
+endomorphisms annihilating `v` to those annihilating `g v`. -/
+theorem conj_mem_tracelessSelfAdjointSubmodule_iff (g : Co0) {v : Fin 24 → ℚ} :
+    (g : (Fin 24 → ℚ) ≃ₗ[ℚ] (Fin 24 → ℚ)).conj A ∈
+        leechLattice.form.tracelessSelfAdjointSubmodule (g v) ↔
+      A ∈ leechLattice.form.tracelessSelfAdjointSubmodule v := by
+  have hg : leechLattice.form.IsOrthogonal (g : (Fin 24 → ℚ) ≃ₗ[ℚ] (Fin 24 → ℚ)) := fun x y ↦ by
+    rw [Isometry.coe_toLinearEquiv, g.map_app]
+  simpa only [Isometry.coe_toLinearEquiv] using
+    hg.conj_mem_tracelessSelfAdjointSubmodule_iff (A := A) (v := v)
+
+/-- Pairing with the coordinate vector `eᵢ` reads off half the coordinate `i`. -/
+private theorem leechLattice_form_single (x : Fin 24 → ℚ) (i : Fin 24) :
+    leechLattice.form x (Pi.single i 1) = x i / 2 := by
+  rw [leechLattice_form, ConstructionA.form_apply, dotProduct_single, mul_one, Nat.cast_ofNat]
+
+/-- The matrix of an endomorphism self-adjoint for the form of the Leech lattice is symmetric. -/
+private theorem apply_single_comm (hA : leechLattice.form.IsSelfAdjoint A) (i j : Fin 24) :
+    A (Pi.single j 1) i = A (Pi.single i 1) j := by
+  have h := hA (Pi.single j 1) (Pi.single i 1)
+  rw [leechLattice_form_single, leechLattice.isSymm.eq, leechLattice_form_single] at h
+  linarith
+
+/-! ### Conjugation by the monomial part of the stabilizer -/
+
+/-- The matrix of the conjugate of `A` by the inverse of a coordinate permutation `π_σ` is the
+matrix of `A` with its rows and columns permuted by `σ`. -/
+private theorem conj_coordPermHom_inv_apply_single
+    (σ : AdditiveCode.permutationAut BinaryGolay.code.toAddSubgroup)
+    (A : Module.End ℚ (Fin 24 → ℚ)) (i j : Fin 24) :
+    (((coordPermHom σ)⁻¹ : Co0) : (Fin 24 → ℚ) ≃ₗ[ℚ] (Fin 24 → ℚ)).conj A (Pi.single j 1) i =
+      A (Pi.single ((σ : Equiv.Perm (Fin 24)) j) 1) ((σ : Equiv.Perm (Fin 24)) i) := by
+  rw [conj_apply, ← Isometry.inv_apply, inv_inv, coordPermHom_single, ← map_inv,
+    coordPermHom_apply]
+  simp
+
+/-- The matrix of the conjugate of `A` by a sign change `ε_c` is the matrix of `A` with the
+entries negated at which `c` takes different values on the row and the column. -/
+private theorem conj_signChangeHom_apply_single
+    (c : Multiplicative BinaryGolay.code.toAddSubgroup) (A : Module.End ℚ (Fin 24 → ℚ))
+    (i j : Fin 24) :
+    (signChangeHom c : (Fin 24 → ℚ) ≃ₗ[ℚ] (Fin 24 → ℚ)).conj A (Pi.single j 1) i =
+      if (c.toAdd : Fin 24 → ZMod 2) i = (c.toAdd : Fin 24 → ZMod 2) j then A (Pi.single j 1) i
+      else -A (Pi.single j 1) i := by
+  -- The sign change is an involution, so its inverse multiplies `eⱼ` by the sign of `c` at `j`.
+  have hsymm : (signChangeHom c).symm (Pi.single j 1) =
+      (if (c.toAdd : Fin 24 → ZMod 2) j = 0 then (1 : ℚ) else -1) • Pi.single j 1 := by
+    apply EquivLike.injective (signChangeHom c)
+    rw [Isometry.apply_symm_apply, map_smul, signChangeHom_single]
+    split_ifs <;> simp [Pi.single_neg]
+  rw [conj_apply, hsymm, map_smul, signChangeHom_apply, Pi.smul_apply, smul_eq_mul]
+  rcases ((c.toAdd : Fin 24 → ZMod 2) i).eq_zero_or_eq_one with hi | hi <;>
+    rcases ((c.toAdd : Fin 24 → ZMod 2) j).eq_zero_or_eq_one with hj | hj <;> simp [hi, hj]
+
+/-- **Isolating matrix entries by sign changes.** Let `W` be a space of endomorphisms preserved
+by conjugation with the sign changes at the codewords of a list, each codeword `c` coming with a
+value `t`. Then, for `A` in `W`, the space `W` contains the endomorphism whose matrix keeps the
+entries of `A` at the positions `(i, j)` with `c i + c j = t` for every pair `(c, t)` of the
+list, and vanishes elsewhere. -/
+private theorem exists_mem_forall_apply_single_eq_ite
+    {W : Submodule ℚ (Module.End ℚ (Fin 24 → ℚ))} (hA : A ∈ W)
+    (l : List (Multiplicative BinaryGolay.code.toAddSubgroup × ZMod 2))
+    (hl : ∀ p ∈ l, ∀ B ∈ W,
+      (signChangeHom p.1 : (Fin 24 → ℚ) ≃ₗ[ℚ] (Fin 24 → ℚ)).conj B ∈ W) :
+    ∃ B ∈ W, ∀ i j, B (Pi.single j 1) i =
+      if ∀ p ∈ l, (p.1.toAdd : Fin 24 → ZMod 2) i + (p.1.toAdd : Fin 24 → ZMod 2) j = p.2
+      then A (Pi.single j 1) i else 0 := by
+  induction l with
+  | nil => exact ⟨A, hA, by simp⟩
+  | cons p l ih =>
+    obtain ⟨B, hB, hBe⟩ := ih fun q hq ↦ hl q (List.mem_cons_of_mem p hq)
+    -- Half the sum or the difference of `B` and its conjugate by the sign change at `p.1`.
+    refine ⟨(1 / 2 : ℚ) • (B + (if p.2 = 0 then (1 : ℚ) else -1) •
+      (signChangeHom p.1 : (Fin 24 → ℚ) ≃ₗ[ℚ] (Fin 24 → ℚ)).conj B),
+      W.smul_mem _ (W.add_mem hB (W.smul_mem _ (hl p List.mem_cons_self B hB))), fun i j ↦ ?_⟩
+    have h11 : (1 : ZMod 2) + 1 = 0 := by decide
+    simp only [LinearMap.smul_apply, LinearMap.add_apply, Pi.smul_apply, Pi.add_apply,
+      smul_eq_mul, conj_signChangeHom_apply_single, hBe, List.forall_mem_cons]
+    by_cases h : ∀ q ∈ l, (q.1.toAdd : Fin 24 → ZMod 2) i +
+        (q.1.toAdd : Fin 24 → ZMod 2) j = q.2
+    · simp only [eq_true h, and_true, ite_true]
+      rcases ((p.1.toAdd : Fin 24 → ZMod 2) i).eq_zero_or_eq_one with hi | hi <;>
+        rcases ((p.1.toAdd : Fin 24 → ZMod 2) j).eq_zero_or_eq_one with hj | hj <;>
+        rcases p.2.eq_zero_or_eq_one with ht | ht <;>
+        simp [hi, hj, ht, h11, ← two_mul]
+    · simp only [eq_false h, and_false, ite_false]
+      simp
+
+/-- The rows `2, …, 11` of the generator matrix of the Golay code vanish at the coordinates `0`
+and `1`. -/
+private theorem generator_apply_zero_one (i : Fin 12) (hi : 2 ≤ i) :
+    generator i 0 = 0 ∧ generator i 1 = 0 := by
+  revert i
+  rw [generator_def, funext₂ block_apply]
+  decide +kernel
+
+/-- The rows `2, …, 11` of the generator matrix of the Golay code separate the pair of
+coordinates `{2, 3}` from every other pair: the sum of the entries of a row at `k` and `l` is the
+sum of its entries at `2` and `3`, for each of these rows, only when `{k, l} = {2, 3}`. -/
+private theorem forall_generator_apply_add_eq_iff (k l : Fin 24) :
+    (∀ i : Fin 12, 2 ≤ i → generator i k + generator i l = if i = 2 ∨ i = 3 then 1 else 0) ↔
+      (k = 2 ∧ l = 3) ∨ (k = 3 ∧ l = 2) := by
+  revert k l
+  rw [generator_def, funext₂ block_apply]
+  decide +kernel
+
+/-- The self-adjoint endomorphism exchanging the coordinate vectors `e₂` and `e₃` and
+annihilating the others. -/
+private noncomputable abbrev swapUnit : Module.End ℚ (Fin 24 → ℚ) :=
+  (LinearMap.proj 3 : (Fin 24 → ℚ) →ₗ[ℚ] ℚ).smulRight (Pi.single 2 1 : Fin 24 → ℚ) +
+    (LinearMap.proj 2 : (Fin 24 → ℚ) →ₗ[ℚ] ℚ).smulRight (Pi.single 3 1 : Fin 24 → ℚ)
+
+/-- A space of self-adjoint endomorphisms preserved by conjugation with the sign changes at the
+Golay codewords vanishing at `0` and `1` contains, with `A`, the part of `A` at the positions
+`(2, 3)` and `(3, 2)`. -/
+private theorem apply_single_smul_swapUnit_mem {W : Submodule ℚ (Module.End ℚ (Fin 24 → ℚ))}
+    (hW : ∀ c : Multiplicative BinaryGolay.code.toAddSubgroup,
+      (c.toAdd : Fin 24 → ZMod 2) 0 = 0 → (c.toAdd : Fin 24 → ZMod 2) 1 = 0 → ∀ B ∈ W,
+        (signChangeHom c : (Fin 24 → ℚ) ≃ₗ[ℚ] (Fin 24 → ℚ)).conj B ∈ W)
+    (hA : A ∈ W) (hsa : leechLattice.form.IsSelfAdjoint A) :
+    A (Pi.single 3 1) 2 • swapUnit ∈ W := by
+  -- The codewords of the rows `2, …, 11` of the generator matrix, with the values to isolate.
+  let row (i : Fin 12) : Multiplicative BinaryGolay.code.toAddSubgroup :=
+    Multiplicative.ofAdd ⟨generator.row i, code_def ▸ Matrix.row_mem_generatedBy generator i⟩
+  obtain ⟨B, hB, hBe⟩ := exists_mem_forall_apply_single_eq_ite hA
+    (((List.finRange 12).filter (2 ≤ ·)).map fun i ↦ (row i, if i = 2 ∨ i = 3 then 1 else 0))
+    fun p hp ↦ by
+      obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hp
+      have hi2 : 2 ≤ i := by simpa using hi
+      exact hW _ (generator_apply_zero_one i hi2).1 (generator_apply_zero_one i hi2).2
+  have hrow (a : Fin 12) (k : Fin 24) : ((row a).toAdd : Fin 24 → ZMod 2) k = generator a k := by
+    simp only [row, toAdd_ofAdd, Matrix.row_apply]
+  have hB' : B = A (Pi.single 3 1) 2 • swapUnit := by
+    refine LinearMap.pi_ext' fun j ↦ LinearMap.ext_ring (funext fun i ↦ ?_)
+    simp only [LinearMap.comp_apply, LinearMap.coe_single, hBe, List.forall_mem_map,
+      List.mem_filter, List.mem_finRange, true_and, decide_eq_true_eq, hrow,
+      forall_generator_apply_add_eq_iff]
+    by_cases h23 : i = 2 ∧ j = 3
+    · simp [h23.1, h23.2]
+    by_cases h32 : i = 3 ∧ j = 2
+    · simp [h32.1, h32.2, apply_single_comm hsa 3 2]
+    · rw [ite_eq_right (not_or.mpr ⟨h23, h32⟩)]
+      rw [not_and_or] at h23 h32
+      by_cases hj3 : j = 3
+      · have hi2 : i ≠ 2 := fun h ↦ h23.elim (· h) (· hj3)
+        simp [hj3, hi2]
+      by_cases hj2 : j = 2
+      · have hi3 : i ≠ 3 := fun h ↦ h32.elim (· h) (· hj2)
+        simp [hj2, hi3]
+      · simp [Ne.symm hj3, Ne.symm hj2]
+  exact hB' ▸ hB
+
+/-! ### The stabilizer of `(4, 4, 0, …, 0) / 2` -/
+
+/-- The space `W` of endomorphisms is preserved by conjugation with the isometries of the Leech
+lattice fixing `v`. -/
+private abbrev StableUnderStabilizer (v : Fin 24 → ℚ)
+    (W : Submodule ℚ (Module.End ℚ (Fin 24 → ℚ))) : Prop :=
+  ∀ g : Co0, g v = v → ∀ B ∈ W, (g : (Fin 24 → ℚ) ≃ₗ[ℚ] (Fin 24 → ℚ)).conj B ∈ W
+
+/-- The columns `0` and `1` of the matrix of an endomorphism annihilating `(4, 4, 0, …, 0) / 2`
+are opposite. -/
+private theorem apply_single_zero_add_apply_single_one
+    (hA : A ((2 : ℚ) • (Pi.single 0 1 + Pi.single 1 1)) = 0) (k : Fin 24) :
+    A (Pi.single 0 1) k + A (Pi.single 1 1) k = 0 := by
+  have h := congrFun hA k
+  rw [map_smul, map_add] at h
+  simpa using h
+
+variable {W : Submodule ℚ (Module.End ℚ (Fin 24 → ℚ))}
+
+/-- A space of endomorphisms stable under the stabilizer of `(4, 4, 0, …, 0) / 2` contains, with
+`A`, the endomorphism whose matrix is that of `A` with its rows and columns permuted by a
+permutation fixing `0` and `1` and carrying `2` and `3` to two given distinct coordinates other
+than `0` and `1`. -/
+private theorem exists_mem_forall_apply_single_eq
+    (hW : StableUnderStabilizer ((2 : ℚ) • (Pi.single 0 1 + Pi.single 1 1)) W) (hA : A ∈ W)
+    {j k : Fin 24} (hj0 : j ≠ 0) (hj1 : j ≠ 1) (hk0 : k ≠ 0) (hk1 : k ≠ 1) (hkj : k ≠ j) :
+    ∃ σ : Equiv.Perm (Fin 24), σ 0 = 0 ∧ σ 1 = 1 ∧ σ 2 = j ∧ σ 3 = k ∧
+      ∃ B ∈ W, ∀ i l, B (Pi.single l 1) i = A (Pi.single (σ l) 1) (σ i) := by
+  obtain ⟨σ, h0, h1, h2, h3⟩ :=
+    exists_permutationAut_apply_two_eq_apply_three_eq hj0 hj1 hk0 hk1 hkj
+  refine ⟨σ, h0, h1, h2, h3, _, hW (coordPermHom σ)⁻¹ (inv_apply_eq_self ?_) A hA,
+    fun i l ↦ conj_coordPermHom_inv_apply_single σ A i l⟩
+  simp only [map_smul, map_add, coordPermHom_single, h0, h1]
+
+/-- The entries at `(2, 3)` and at `(2, 2)` of the conjugate of a self-adjoint endomorphism
+annihilating `(4, 4, 0, …, 0) / 2` by the isometry `π_σ ξ` of
+`TauCeti.Sporadic.Co0.exists_isometry_apply_single`, which fixes that vector. -/
+private theorem exists_isometry_conj_apply_single :
+    ∃ g : Co0,
+      g ((2 : ℚ) • (Pi.single 0 1 + Pi.single 1 1)) = (2 : ℚ) • (Pi.single 0 1 + Pi.single 1 1) ∧
+      ∀ A : Module.End ℚ (Fin 24 → ℚ), leechLattice.form.IsSelfAdjoint A →
+        A ((2 : ℚ) • (Pi.single 0 1 + Pi.single 1 1)) = 0 →
+        (g : (Fin 24 → ℚ) ≃ₗ[ℚ] (Fin 24 → ℚ)).conj A (Pi.single 3 1) 2 =
+          (A (Pi.single 2 1) 2 + A (Pi.single 3 1) 3 + 2 * A (Pi.single 3 1) 2 -
+            4 * A (Pi.single 0 1) 0) / 4 ∧
+        (g : (Fin 24 → ℚ) ≃ₗ[ℚ] (Fin 24 → ℚ)).conj A (Pi.single 2 1) 2 =
+          (A (Pi.single 2 1) 2 + A (Pi.single 3 1) 3 + 2 * A (Pi.single 3 1) 2 +
+            4 * A (Pi.single 0 1) 0 - 4 * A (Pi.single 2 1) 0 - 4 * A (Pi.single 3 1) 0) / 4 := by
+  obtain ⟨g, hg, he0, he1, he2, he3⟩ := exists_isometry_apply_single
+  refine ⟨g, hg, fun A hsa hA ↦ ?_⟩
+  -- The preimages of `e₂` and `e₃`.
+  have hu2 : g ((1 / 2 : ℚ) • (-Pi.single 0 1 + Pi.single 1 1 + Pi.single 2 1 + Pi.single 3 1)) =
+      Pi.single 2 1 := by
+    simp only [map_smul, map_add, map_neg, he0, he1, he2, he3]
+    module
+  have hu3 : g ((1 / 2 : ℚ) • (Pi.single 0 1 - Pi.single 1 1 + Pi.single 2 1 + Pi.single 3 1)) =
+      Pi.single 3 1 := by
+    simp only [map_smul, map_add, map_sub, he0, he1, he2, he3]
+    module
+  have hs2 := EquivLike.injective g ((g.apply_symm_apply _).trans hu2.symm)
+  have hs3 := EquivLike.injective g ((g.apply_symm_apply _).trans hu3.symm)
+  -- The coordinate `2` of `g y` is twice the pairing of `y` with the preimage of `e₂`.
+  have hc (y : Fin 24 → ℚ) : g y 2 = (-y 0 + y 1 + y 2 + y 3) / 2 := by
+    have h := g.map_app y
+      ((1 / 2 : ℚ) • (-Pi.single 0 1 + Pi.single 1 1 + Pi.single 2 1 + Pi.single 3 1))
+    rw [hu2] at h
+    simp only [map_smul, map_add, map_neg, leechLattice_form_single, smul_eq_mul] at h
+    linarith
+  have hcol := apply_single_zero_add_apply_single_one hA
+  have hs := apply_single_comm hsa
+  constructor
+  · rw [conj_apply, hs3, hc]
+    simp only [map_smul, map_add, map_sub, Pi.smul_apply, Pi.add_apply, Pi.sub_apply,
+      smul_eq_mul]
+    linarith [hcol 0, hcol 1, hcol 2, hcol 3, hs 0 1, hs 0 2, hs 0 3, hs 1 2, hs 1 3, hs 2 3]
+  · rw [conj_apply, hs2, hc]
+    simp only [map_smul, map_add, map_neg, Pi.smul_apply, Pi.add_apply, Pi.neg_apply,
+      smul_eq_mul]
+    linarith [hcol 0, hcol 1, hcol 2, hcol 3, hs 0 1, hs 0 2, hs 0 3, hs 1 2, hs 1 3, hs 2 3]
+
+/-- A function on the coordinates whose sums over the pairs of distinct coordinates other than
+`0` and `1` all equal `c` takes the value `c / 2` away from `0` and `1`. -/
+private theorem apply_eq_half_of_forall_add_eq {f : Fin 24 → ℚ} {c : ℚ}
+    (h : ∀ j k : Fin 24, j ≠ 0 → j ≠ 1 → k ≠ 0 → k ≠ 1 → k ≠ j → f j + f k = c) {j : Fin 24}
+    (hj0 : j ≠ 0) (hj1 : j ≠ 1) : f j = c / 2 := by
+  have h23 := h 2 3 (by decide) (by decide) (by decide) (by decide) (by decide)
+  have h24 := h 2 4 (by decide) (by decide) (by decide) (by decide) (by decide)
+  have h34 := h 3 4 (by decide) (by decide) (by decide) (by decide) (by decide)
+  by_cases hj : j = 2
+  · rw [hj]
+    linarith
+  · linarith [h 2 j (by decide) (by decide) hj0 hj1 hj]
+
+/-! ### Stable subspaces with vanishing entry at `(2, 3)`
+
+In this section `W` is a space of traceless self-adjoint endomorphisms annihilating
+`(4, 4, 0, …, 0) / 2`, stable under the stabilizer of that vector, in which every endomorphism
+has the entry `0` at `(2, 3)`. Such a space is zero. -/
+
+/-- The entries away from the diagonal and from the rows and columns `0` and `1` vanish. -/
+private theorem apply_single_eq_zero_of_ne
+    (hW : StableUnderStabilizer ((2 : ℚ) • (Pi.single 0 1 + Pi.single 1 1)) W)
+    (h23 : ∀ B ∈ W, B (Pi.single 3 1) 2 = 0) (hA : A ∈ W)
+    {j k : Fin 24} (hj0 : j ≠ 0) (hj1 : j ≠ 1) (hk0 : k ≠ 0) (hk1 : k ≠ 1) (hkj : k ≠ j) :
+    A (Pi.single k 1) j = 0 := by
+  obtain ⟨σ, -, -, h2, h3, B, hB, hBe⟩ :=
+    exists_mem_forall_apply_single_eq hW hA hj0 hj1 hk0 hk1 hkj
+  have h := h23 B hB
+  rwa [hBe, h2, h3] at h
+
+/-- Two diagonal entries away from `0` and `1` add up to four times the entry at `(0, 0)`. -/
+private theorem apply_single_add_apply_single
+    (hW : StableUnderStabilizer ((2 : ℚ) • (Pi.single 0 1 + Pi.single 1 1)) W)
+    (hWT : W ≤ leechLattice.form.tracelessSelfAdjointSubmodule
+      ((2 : ℚ) • (Pi.single 0 1 + Pi.single 1 1)))
+    (h23 : ∀ B ∈ W, B (Pi.single 3 1) 2 = 0) (hA : A ∈ W)
+    {j k : Fin 24} (hj0 : j ≠ 0) (hj1 : j ≠ 1) (hk0 : k ≠ 0) (hk1 : k ≠ 1) (hkj : k ≠ j) :
+    A (Pi.single j 1) j + A (Pi.single k 1) k = 4 * A (Pi.single 0 1) 0 := by
+  obtain ⟨σ, h0, -, h2, h3, B, hB, hBe⟩ :=
+    exists_mem_forall_apply_single_eq hW hA hj0 hj1 hk0 hk1 hkj
+  obtain ⟨g, hg, hge⟩ := exists_isometry_conj_apply_single
+  obtain ⟨hsa, -, hBv⟩ := mem_tracelessSelfAdjointSubmodule_iff.mp (hWT hB)
+  -- The entry at `(2, 3)` of the conjugate of `B` by `g` vanishes, as does that of `B`.
+  have h := h23 _ (hW g hg B hB)
+  rw [(hge B hsa hBv).1, h23 B hB] at h
+  simp only [hBe, h0, h2, h3] at h
+  linarith
+
+/-- The diagonal entries vanish: those away from `0` and `1` are all twice the entry at
+`(0, 0)`, which is also the entry at `(1, 1)`, and the trace is zero. -/
+private theorem apply_single_self_eq_zero
+    (hW : StableUnderStabilizer ((2 : ℚ) • (Pi.single 0 1 + Pi.single 1 1)) W)
+    (hWT : W ≤ leechLattice.form.tracelessSelfAdjointSubmodule
+      ((2 : ℚ) • (Pi.single 0 1 + Pi.single 1 1)))
+    (h23 : ∀ B ∈ W, B (Pi.single 3 1) 2 = 0) (hA : A ∈ W) (j : Fin 24) :
+    A (Pi.single j 1) j = 0 := by
+  obtain ⟨hsa, htr, hAv⟩ := mem_tracelessSelfAdjointSubmodule_iff.mp (hWT hA)
+  have hcol := apply_single_zero_add_apply_single_one hAv
+  have h11 : A (Pi.single 1 1) 1 = A (Pi.single 0 1) 0 := by
+    linarith [hcol 0, hcol 1, apply_single_comm hsa 0 1]
+  have hd (i : Fin 24) : A (Pi.single i 1) i = 2 * A (Pi.single 0 1) 0 -
+      (if i = 0 then A (Pi.single 0 1) 0 else 0) - (if i = 1 then A (Pi.single 0 1) 0 else 0) := by
+    by_cases hi0 : i = 0
+    · rw [hi0, ite_eq_left rfl, ite_eq_right (show ¬(0 : Fin 24) = 1 by decide)]
+      ring
+    by_cases hi1 : i = 1
+    · rw [hi1, ite_eq_right (show ¬(1 : Fin 24) = 0 by decide), ite_eq_left rfl, h11]
+      ring
+    · have h := apply_eq_half_of_forall_add_eq (f := fun i ↦ A (Pi.single i 1) i)
+        (fun j k ↦ apply_single_add_apply_single hW hWT h23 hA) hi0 hi1
+      simp only [hi0, hi1, ite_false]
+      linarith
+  have h00 : A (Pi.single 0 1) 0 = 0 := by
+    rw [LinearMap.trace_eq_sum_apply_single, Finset.sum_congr rfl fun i _ ↦ hd i] at htr
+    simp only [Finset.sum_sub_distrib, Finset.sum_const, Finset.sum_ite_eq', Finset.mem_univ,
+      ite_true, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, Nat.cast_ofNat] at htr
+    linarith
+  rw [hd, h00]
+  simp
+
+/-- Two entries of the row `0` away from the columns `0` and `1` are opposite. -/
+private theorem apply_single_zero_add_apply_single_zero
+    (hW : StableUnderStabilizer ((2 : ℚ) • (Pi.single 0 1 + Pi.single 1 1)) W)
+    (hWT : W ≤ leechLattice.form.tracelessSelfAdjointSubmodule
+      ((2 : ℚ) • (Pi.single 0 1 + Pi.single 1 1)))
+    (h23 : ∀ B ∈ W, B (Pi.single 3 1) 2 = 0) (hA : A ∈ W)
+    {j k : Fin 24} (hj0 : j ≠ 0) (hj1 : j ≠ 1) (hk0 : k ≠ 0) (hk1 : k ≠ 1) (hkj : k ≠ j) :
+    A (Pi.single j 1) 0 + A (Pi.single k 1) 0 = 0 := by
+  obtain ⟨σ, h0, -, h2, h3, B, hB, hBe⟩ :=
+    exists_mem_forall_apply_single_eq hW hA hj0 hj1 hk0 hk1 hkj
+  obtain ⟨g, hg, hge⟩ := exists_isometry_conj_apply_single
+  obtain ⟨hsa, -, hBv⟩ := mem_tracelessSelfAdjointSubmodule_iff.mp (hWT hB)
+  -- The entry at `(2, 2)` of the conjugate of `B` by `g` vanishes, as do the diagonal entries
+  -- of `B` and its entry at `(2, 3)`.
+  have h := apply_single_self_eq_zero hW hWT h23 (hW g hg B hB) 2
+  rw [(hge B hsa hBv).2, h23 B hB, apply_single_self_eq_zero hW hWT h23 hB 2,
+    apply_single_self_eq_zero hW hWT h23 hB 3, apply_single_self_eq_zero hW hWT h23 hB 0] at h
+  simp only [hBe, h0, h2, h3] at h
+  linarith
+
+/-- A space of traceless self-adjoint endomorphisms annihilating `(4, 4, 0, …, 0) / 2`, stable
+under the stabilizer of that vector, in which every endomorphism has the entry `0` at `(2, 3)`,
+is zero. -/
+private theorem eq_bot_of_forall_apply_single_eq_zero
+    (hW : StableUnderStabilizer ((2 : ℚ) • (Pi.single 0 1 + Pi.single 1 1)) W)
+    (hWT : W ≤ leechLattice.form.tracelessSelfAdjointSubmodule
+      ((2 : ℚ) • (Pi.single 0 1 + Pi.single 1 1)))
+    (h23 : ∀ B ∈ W, B (Pi.single 3 1) 2 = 0) : W = ⊥ := by
+  refine (Submodule.eq_bot_iff W).mpr fun A hA ↦ ?_
+  obtain ⟨hsa, -, hAv⟩ := mem_tracelessSelfAdjointSubmodule_iff.mp (hWT hA)
+  have hcol := apply_single_zero_add_apply_single_one hAv
+  have hs := apply_single_comm hsa
+  have hd := apply_single_self_eq_zero hW hWT h23 hA
+  -- The rows `0` and `1` vanish.
+  have h0 (j : Fin 24) : A (Pi.single j 1) 0 = 0 := by
+    by_cases hj0 : j = 0
+    · rw [hj0, hd]
+    by_cases hj1 : j = 1
+    · rw [hj1]
+      linarith [hcol 0, hd 0]
+    · have h := apply_eq_half_of_forall_add_eq (f := fun j ↦ A (Pi.single j 1) 0)
+        (fun j k ↦ apply_single_zero_add_apply_single_zero hW hWT h23 hA) hj0 hj1
+      simpa using h
+  have h1 (j : Fin 24) : A (Pi.single j 1) 1 = 0 := by
+    linarith [hcol j, hs 0 j, hs 1 j, h0 j]
+  refine LinearMap.pi_ext' fun j ↦ LinearMap.ext_ring (funext fun i ↦ ?_)
+  simp only [LinearMap.comp_apply, LinearMap.coe_single, LinearMap.zero_apply, Pi.zero_apply]
+  by_cases hi0 : i = 0
+  · rw [hi0, h0]
+  by_cases hi1 : i = 1
+  · rw [hi1, h1]
+  by_cases hj0 : j = 0
+  · rw [hj0, hs, h0]
+  by_cases hj1 : j = 1
+  · rw [hj1, hs, h1]
+  by_cases hji : j = i
+  · rw [hji, hd]
+  · exact apply_single_eq_zero_of_ne hW h23 hA hi0 hi1 hj0 hj1 hji
+
+/-- A nonzero space of traceless self-adjoint endomorphisms annihilating `(4, 4, 0, …, 0) / 2`,
+stable under the stabilizer of that vector, contains the endomorphism exchanging `e₂` and
+`e₃`. -/
+private theorem swapUnit_mem
+    (hW : StableUnderStabilizer ((2 : ℚ) • (Pi.single 0 1 + Pi.single 1 1)) W)
+    (hWT : W ≤ leechLattice.form.tracelessSelfAdjointSubmodule
+      ((2 : ℚ) • (Pi.single 0 1 + Pi.single 1 1)))
+    (hne : W ≠ ⊥) : swapUnit ∈ W := by
+  by_contra hS
+  refine hne (eq_bot_of_forall_apply_single_eq_zero hW hWT fun B hB ↦ ?_)
+  by_contra h
+  -- The sign changes at the Golay codewords vanishing at `0` and `1` fix `(4, 4, 0, …, 0) / 2`.
+  have hmem := apply_single_smul_swapUnit_mem (fun c h0 h1 ↦ hW _ (by
+    simp only [map_smul, map_add, signChangeHom_single, h0, h1, ite_true])) hB
+    (mem_tracelessSelfAdjointSubmodule_iff.mp (hWT hB)).1
+  exact hS ((W.smul_mem_iff h).mp hmem)
+
+/-- The endomorphism exchanging `e₂` and `e₃` is a nonzero traceless self-adjoint endomorphism
+annihilating `(4, 4, 0, …, 0) / 2`. -/
+private theorem swapUnit_mem_tracelessSelfAdjointSubmodule :
+    swapUnit ∈ leechLattice.form.tracelessSelfAdjointSubmodule
+        ((2 : ℚ) • (Pi.single 0 1 + Pi.single 1 1)) ∧
+      swapUnit ≠ 0 := by
+  refine ⟨mem_tracelessSelfAdjointSubmodule_iff.mpr ⟨fun x y ↦ ?_, ?_, ?_⟩, fun h ↦ ?_⟩
+  · simp only [LinearMap.add_apply, LinearMap.smulRight_apply, LinearMap.proj_apply,
+      leechLattice_form, ConstructionA.form_apply, add_dotProduct, dotProduct_add,
+      smul_dotProduct, dotProduct_smul, single_dotProduct, dotProduct_single, smul_eq_mul,
+      one_mul, mul_one]
+    ring
+  · rw [LinearMap.trace_eq_sum_apply_single]
+    refine Finset.sum_eq_zero fun i _ ↦ ?_
+    by_cases h2 : i = 2 <;> by_cases h3 : i = 3 <;> simp_all
+  · simp
+  · simpa using congrFun (LinearMap.congr_fun h (Pi.single 2 1)) 3
+
+/-! ### Irreducibility -/
+
+/-- For a minimal vector `v` of the Leech lattice, a nonzero traceless self-adjoint
+endomorphism annihilating `v` that lies in every nonzero space of such endomorphisms stable
+under the stabilizer of `v`: a conjugate of the endomorphism exchanging `e₂` and `e₃`. -/
+private theorem exists_ne_zero_forall_mem {v : leechLattice}
+    (hv : v ∈ leechLattice.vectorsOfNorm 4) :
+    ∃ L ∈ leechLattice.form.tracelessSelfAdjointSubmodule (v : Fin 24 → ℚ), L ≠ 0 ∧
+      ∀ W : Submodule ℚ (Module.End ℚ (Fin 24 → ℚ)),
+        StableUnderStabilizer (v : Fin 24 → ℚ) W →
+        W ≤ leechLattice.form.tracelessSelfAdjointSubmodule (v : Fin 24 → ℚ) → W ≠ ⊥ → L ∈ W := by
+  obtain ⟨v₀, hv₀, hv₀e⟩ := exists_mem_vectorsOfNorm_four_coe_eq
+  obtain ⟨h, hh⟩ := exists_apply_eq_of_mem_vectorsOfNorm_four hv₀ hv
+  rw [hv₀e] at hh
+  refine ⟨(h : (Fin 24 → ℚ) ≃ₗ[ℚ] (Fin 24 → ℚ)).conj swapUnit, ?_, ?_, fun W hW hWT hne ↦ ?_⟩
+  · rw [← hh, conj_mem_tracelessSelfAdjointSubmodule_iff]
+    exact swapUnit_mem_tracelessSelfAdjointSubmodule.1
+  · exact fun h0 ↦ swapUnit_mem_tracelessSelfAdjointSubmodule.2
+      ((LinearEquiv.map_eq_zero_iff _).mp h0)
+  -- The endomorphisms whose conjugates by `h` lie in `W` make up a nonzero space of traceless
+  -- self-adjoint endomorphisms annihilating `(4, 4, 0, …, 0) / 2`, stable under its stabilizer.
+  refine swapUnit_mem (W := W.comap
+    ((h : (Fin 24 → ℚ) ≃ₗ[ℚ] (Fin 24 → ℚ)).conj :
+      Module.End ℚ (Fin 24 → ℚ) →ₗ[ℚ] Module.End ℚ (Fin 24 → ℚ))) (fun g hg B hB ↦ ?_)
+    (fun B hB ↦ ?_) ?_
+  · have hB' := hW (h * g * h⁻¹) (hh ▸ mul_mul_inv_apply_apply hg h) _ hB
+    simpa [Isometry.toLinearEquiv_mul, Isometry.toLinearEquiv_inv, ← LinearEquiv.conj_trans]
+      using hB'
+  · have hB' := hWT hB
+    rwa [← hh, LinearEquiv.coe_toLinearMap, conj_mem_tracelessSelfAdjointSubmodule_iff] at hB'
+  · obtain ⟨C, hC, hC0⟩ := (Submodule.ne_bot_iff W).mp hne
+    refine (Submodule.ne_bot_iff _).mpr
+      ⟨(h : (Fin 24 → ℚ) ≃ₗ[ℚ] (Fin 24 → ℚ)).symm.conj C, ?_,
+        (LinearEquiv.map_ne_zero_iff _).mpr hC0⟩
+    rw [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, LinearEquiv.conj_conj_symm]
+    exact hC
+
+/-- The trace form `(A, B) ↦ tr(A B)` on the endomorphisms of the ambient space of the Leech
+lattice. -/
+private noncomputable abbrev traceForm : LinearMap.BilinForm ℚ (Module.End ℚ (Fin 24 → ℚ)) :=
+  (LinearMap.mul ℚ (Module.End ℚ (Fin 24 → ℚ))).compr₂ (LinearMap.trace ℚ (Fin 24 → ℚ))
+
+/-- The value of the trace form. -/
+private theorem traceForm_apply (A B : Module.End ℚ (Fin 24 → ℚ)) :
+    traceForm A B = LinearMap.trace ℚ (Fin 24 → ℚ) (A * B) :=
+  rfl
+
+/-- The trace form is symmetric, so reflexive. -/
+private theorem traceForm_isRefl : traceForm.IsRefl :=
+  LinearMap.IsSymm.isRefl ⟨fun A B ↦ LinearMap.trace_mul_comm ℚ A B⟩
+
+/-- The trace form is definite on the self-adjoint endomorphisms, the form of the Leech lattice
+being positive definite. -/
+private theorem eq_zero_of_trace_mul_self_eq_zero (hA : leechLattice.form.IsSelfAdjoint A)
+    (h : LinearMap.trace ℚ (Fin 24 → ℚ) (A * A) = 0) : A = 0 :=
+  (LinearMap.BilinForm.trace_mul_eq_zero_iff_of_isAdjointPair leechLattice.form
+    leechLattice.isSymm (fun x hx ↦ leechLattice.isPosDef_iff.mp isPosDef_leechLattice x hx)
+    hA).mp h
+
+/-- The orthogonal complement for the trace form, inside the traceless self-adjoint
+endomorphisms annihilating `v`, of a space stable under the stabilizer of `v` is stable. -/
+private theorem stableUnderStabilizer_orthogonal_inf {v : Fin 24 → ℚ}
+    (hW : StableUnderStabilizer v W) :
+    StableUnderStabilizer v
+      (traceForm.orthogonal W ⊓ leechLattice.form.tracelessSelfAdjointSubmodule v) := by
+  intro g hg C hC
+  refine Submodule.mem_inf.mpr ⟨fun D hD ↦ ?_, ?_⟩
+  · -- Conjugation preserves the trace form, and `g⁻¹ D g` lies in `W`.
+    have h := hC.1 _ (hW g⁻¹ (inv_apply_eq_self hg) D hD)
+    rw [traceForm_apply, ← LinearMap.trace_conj' _ (g : (Fin 24 → ℚ) ≃ₗ[ℚ] (Fin 24 → ℚ))] at h
+    simpa [Isometry.toLinearEquiv_inv, Module.End.mul_eq_comp, LinearEquiv.conj_comp] using h
+  · have h := (conj_mem_tracelessSelfAdjointSubmodule_iff g).mpr hC.2
+    rwa [hg] at h
+
+/-- **Irreducibility of the traceless symmetric square of the complement of a minimal vector.**
+Let `v` be a minimal vector of the Leech lattice. A space of traceless self-adjoint
+endomorphisms annihilating `v` that is preserved by conjugation with every isometry of the
+lattice fixing `v` is zero or consists of all of these endomorphisms. -/
+theorem eq_bot_or_eq_tracelessSelfAdjointSubmodule_of_forall_conj_mem {v : leechLattice}
+    (hv : v ∈ leechLattice.vectorsOfNorm 4)
+    (hWT : W ≤ leechLattice.form.tracelessSelfAdjointSubmodule (v : Fin 24 → ℚ))
+    (hW : ∀ g : Co0, g (v : Fin 24 → ℚ) = v → ∀ A ∈ W,
+      (g : (Fin 24 → ℚ) ≃ₗ[ℚ] (Fin 24 → ℚ)).conj A ∈ W) :
+    W = ⊥ ∨ W = leechLattice.form.tracelessSelfAdjointSubmodule (v : Fin 24 → ℚ) := by
+  obtain ⟨L, hLT, hL0, hL⟩ := exists_ne_zero_forall_mem hv
+  -- The trace form is definite on `W`, so `W` and its orthogonal complement are complementary.
+  have hcompl := (LinearMap.BilinForm.isCompl_orthogonal_iff_disjoint (W := W)
+    traceForm_isRefl).mpr (Submodule.disjoint_def.mpr fun C hC hC' ↦
+      eq_zero_of_trace_mul_self_eq_zero (mem_tracelessSelfAdjointSubmodule_iff.mp (hWT hC)).1
+        (hC' C hC))
+  have hsup : W ⊔ traceForm.orthogonal W ⊓
+        leechLattice.form.tracelessSelfAdjointSubmodule (v : Fin 24 → ℚ) =
+      leechLattice.form.tracelessSelfAdjointSubmodule (v : Fin 24 → ℚ) := by
+    rw [← sup_inf_assoc_of_le _ hWT, hcompl.sup_eq_top, top_inf_eq]
+  by_cases hne : W = ⊥
+  · exact Or.inl hne
+  -- Otherwise the complement of `W` is zero: it is stable, and were it nonzero, the
+  -- endomorphism `L` would lie in `W` and be orthogonal to `W`.
+  have hbot : traceForm.orthogonal W ⊓
+      leechLattice.form.tracelessSelfAdjointSubmodule (v : Fin 24 → ℚ) = ⊥ := by
+    by_contra hne'
+    have hLW' := hL _ (stableUnderStabilizer_orthogonal_inf hW) inf_le_right hne'
+    exact hL0 (eq_zero_of_trace_mul_self_eq_zero (mem_tracelessSelfAdjointSubmodule_iff.mp hLT).1
+      (hLW'.1 L (hL W hW hWT hne)))
+  rw [hbot, sup_bot_eq] at hsup
+  exact Or.inr hsup
+
+/-- The space of traceless self-adjoint endomorphisms annihilating a minimal vector of the Leech
+lattice is not zero. -/
+theorem tracelessSelfAdjointSubmodule_ne_bot {v : leechLattice}
+    (hv : v ∈ leechLattice.vectorsOfNorm 4) :
+    leechLattice.form.tracelessSelfAdjointSubmodule (v : Fin 24 → ℚ) ≠ ⊥ := by
+  obtain ⟨L, hLT, hL0, -⟩ := exists_ne_zero_forall_mem hv
+  exact (Submodule.ne_bot_iff _).mpr ⟨L, hLT, hL0⟩
 
 end Co0
 

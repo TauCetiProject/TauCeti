@@ -24,6 +24,10 @@ the new value lies strictly between the values at the points of `s` on either si
 (`StrictMonoOn.update`). For instance, a crossing time may be moved along a parameter interval
 containing no other crossing time without changing the order of the crossings.
 
+Likewise, redefining a monotone (antitone) function at a single point keeps it monotone (antitone)
+as long as the new value lies between its values on either side (`Monotone.update`,
+`Antitone.update`).
+
 A function strictly monotone on `s` maps the part of `s` above `a ∈ s` onto the part of `f '' s`
 above `f a` (`StrictMonoOn.image_Ioi_inter`).
 
@@ -45,6 +49,10 @@ it maps the box `Set.Icc l u` into `Set.Icc (f ∘ l) (f ∘ u)`, attaining both
 A monotone map sending every point to a nonzero element sends two points with a common lower
 bound to elements that meet (`Monotone.inf_ne_bot_of_exists_le_le`).
 
+A monotone map on an order with a least and a greatest element is constant as soon as it takes
+the same value at both, since every value lies between those two
+(`Monotone.forall_apply_eq_iff_apply_bot_eq_apply_top`).
+
 A function on a linearly ordered domain that decreases on `s ∩ (-∞, a]` and increases
 on `s ∩ [a, ∞)` attains its global minimum on `s` at `a` (`TauCeti.le_of_antitoneOn_monotoneOn`),
 strictly so away from `a` when both halves are strict (`TauCeti.lt_of_strictAntiOn_strictMonoOn`).
@@ -59,6 +67,8 @@ A function on a linearly ordered domain that takes one value on `(-∞, a]` and 
   strictly antitone on a set with two points.
 * `StrictMonoOn.update`: a function strictly monotone on `s \ {a}`, updated at `a` to a value
   above its values before `a` and below its values after `a`, is strictly monotone on `s`.
+* `Monotone.update`, `Antitone.update`: a monotone (antitone) function updated at `a` to a value
+  between its values before and after `a` stays monotone (antitone).
 * `StrictMonoOn.image_Ioi_inter`: `f '' ((a, ∞) ∩ s) = (f a, ∞) ∩ f '' s` for `f` strictly
   monotone on `s` and `a ∈ s`.
 * `MonotoneOn.pairwise_succ_le_or_succ_le`: distinct consecutive intervals of a monotone grid
@@ -73,6 +83,8 @@ A function on a linearly ordered domain that takes one value on `(-∞, a]` and 
 * `Monotone.comp_left`: a monotone map applied coordinatewise, `g ↦ f ∘ g`, is monotone.
 * `Monotone.inf_ne_bot_of_exists_le_le`: a monotone map into nonzero elements sends two points
   with a common lower bound to elements whose infimum is nonzero.
+* `Monotone.forall_apply_eq_iff_apply_bot_eq_apply_top`: a monotone map on an order with `⊥` and
+  `⊤` is constant exactly when `f ⊥ = f ⊤`.
 * `TauCeti.le_of_antitoneOn_monotoneOn`: if `f` is antitone on `s ∩ Iic a` and monotone on
   `s ∩ Ici a` with `a ∈ s`, then `f a ≤ f x` for all `x ∈ s`.
 * `TauCeti.lt_of_strictAntiOn_strictMonoOn`: if `f` is strictly antitone on `s ∩ Iic a` and
@@ -119,6 +131,32 @@ theorem StrictMonoOn.update {α β : Type*} [Preorder α] [Preorder β] [Decidab
     exact hlt x hx hxy
   rw [update_of_ne hxa, update_of_ne hya]
   exact hf ⟨hx, hxa⟩ ⟨hy, hya⟩ hxy
+
+/-- Updating a monotone function at `a` keeps it monotone, provided the new value `b` lies above
+the values at points before `a` and below those at points after `a`. -/
+theorem Monotone.update {α β : Type*} [PartialOrder α] [Preorder β] [DecidableEq α] {f : α → β}
+    (hf : Monotone f) {a : α} {b : β} (hlt : ∀ t < a, f t ≤ b) (hgt : ∀ t, a < t → b ≤ f t) :
+    Monotone (update f a b) := by
+  intro x y hxy
+  by_cases hxa : x = a <;> by_cases hya : y = a
+  · subst hxa hya
+    exact le_rfl
+  · subst hxa
+    rw [update_self, update_of_ne hya]
+    exact hgt y (lt_of_le_of_ne hxy (Ne.symm hya))
+  · subst hya
+    rw [update_self, update_of_ne hxa]
+    exact hlt x (lt_of_le_of_ne hxy hxa)
+  · rw [update_of_ne hxa, update_of_ne hya]
+    exact hf hxy
+
+/-- Updating an antitone function at `a` keeps it antitone, provided the new value `b` lies below
+the values at points before `a` and above those at points after `a`. -/
+theorem Antitone.update {α β : Type*} [PartialOrder α] [Preorder β] [DecidableEq α] {f : α → β}
+    (hf : Antitone f) {a : α} {b : β} (hlt : ∀ t < a, b ≤ f t) (hgt : ∀ t, a < t → f t ≤ b) :
+    Antitone (update f a b) :=
+  -- `Antitone f` is by definition `Monotone f` with `f` valued in the order dual `βᵒᵈ`.
+  Monotone.update (β := βᵒᵈ) hf hlt hgt
 
 /-- A function strictly monotone on `s` maps `(a, ∞) ∩ s` onto `(f a, ∞) ∩ f '' s`, for
 `a ∈ s`. -/
@@ -192,6 +230,15 @@ theorem Monotone.inf_ne_bot_of_exists_le_le {α β : Type*} [Preorder α] [Semil
     (h : ∃ c, c ≤ a ∧ c ≤ b) : f a ⊓ f b ≠ ⊥ := by
   obtain ⟨c, hca, hcb⟩ := h
   exact fun h' ↦ hf₀ c (le_bot_iff.1 (h' ▸ le_inf (hf hca) (hf hcb)))
+
+/-- A monotone map on an order with a least and a greatest element is constant exactly when it
+takes the same value at `⊥` and at `⊤`. -/
+theorem Monotone.forall_apply_eq_iff_apply_bot_eq_apply_top {α β : Type*} [Preorder α]
+    [OrderBot α] [OrderTop α] [PartialOrder β] {f : α → β} (hf : Monotone f) :
+    (∀ a b, f a = f b) ↔ f ⊥ = f ⊤ := by
+  refine ⟨fun h ↦ h ⊥ ⊤, fun h a b ↦ ?_⟩
+  have key (c : α) : f c = f ⊥ := hf.eq_of_ge_of_le h bot_le le_top
+  rw [key a, key b]
 
 namespace TauCeti
 
