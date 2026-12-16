@@ -10,7 +10,6 @@ public import Mathlib.Analysis.Normed.Group.Ultra
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.CubicSection
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.OrderTwoDoubling
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.KleinForm
-public import TauCeti.Analysis.Complex.AppellHumbert.Torsion.Value
 import Mathlib.Analysis.Normed.Ring.Ultra
 import Mathlib.Data.ZMod.Basic
 import Mathlib.Topology.Algebra.Valued.NormedValued
@@ -39,7 +38,8 @@ Through the Klein form `𝔨` (`PeriodPair.kleinForm`), the torsion values of `�
 (`norm_torsionValue_translatedTheta`, `norm_map_torsionValue_translatedTheta`); both use that
 `𝔨(t; Λ)` is a fourth root of unity (`kleinForm_pow_four`). Finally, ultrametric integrality of
 degree-`k` torsion values is preserved by twisted translation by any torsion point
-(`PeriodPair.norm_map_torsionValue_twistedTranslate_le_one`).
+(`PeriodPair.norm_map_torsionValue_twistedTranslate_le_one`) and by pullback along any degree-`N`
+isogeny (`PeriodPair.norm_map_torsionValue_comp_mul_le_one`).
 
 ## Provenance
 
@@ -494,5 +494,23 @@ theorem norm_map_torsionValue_twistedTranslate_le_one {L : PeriodPair} {k : ℕ}
       hf_int (u + v) r hr (by simpa [nsmul_eq_mul, mul_add] using hruv)
   simpa only [val, Valuation.comap_apply, NormedField.valuation_apply, ← NNReal.coe_le_coe,
     NNReal.coe_one, coe_nnNorm] using hsz.le.trans hle
+
+/-- Pulling back a function `g` with integral degree-`k` torsion values along a degree-`N`
+isogeny `z ↦ a * z` yields a function with integral degree-`(k * N)` torsion values. -/
+theorem norm_map_torsionValue_comp_mul_le_one {L L' : PeriodPair} {a : ℂ} {N k : ℕ}
+    (hiso : ZLattice.IsIsogeny L.lattice L'.lattice a N)
+    {K : Type*} [SeminormedRing K] (ι : ℂ →+* K) {g : ℂ → ℂ}
+    (hg_int : ∀ u : ℂ, ∀ n : ℕ, n ≠ 0 → (n : ℂ) * u ∈ L'.lattice →
+      ‖ι ((k • ZLattice.sigmaSignData L'.lattice).torsionValue g u)‖ ≤ 1)
+    {u : ℂ} {n : ℕ} (hn : n ≠ 0) (hnu : (n : ℂ) * u ∈ L.lattice) :
+    ‖ι (((k * N) • ZLattice.sigmaSignData L.lattice).torsionValue (fun z ↦ g (a * z)) u)‖ ≤ 1 := by
+  rw [AppellHumbertData.torsionValue_def, ZLattice.sigmaSignData_def,
+    ZLattice.twistedTranslate_nsmul_appellHumbertData_comp_mul_of_covolume_eq
+      (ZLattice.isAppellHumbertMultiplier_sigmaSign (Λ := L.lattice))
+      (ZLattice.isAppellHumbertMultiplier_sigmaSign (Λ := L'.lattice))
+      hiso.norm_sq_mul_covolume]
+  dsimp only
+  rw [mul_zero, ← ZLattice.sigmaSignData_def, ← AppellHumbertData.torsionValue_def]
+  exact hg_int (a * u) n hn (by rw [mul_left_comm]; exact hiso.mul_mem hnu)
 
 end PeriodPair

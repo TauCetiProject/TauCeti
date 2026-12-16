@@ -18,9 +18,6 @@ Let `(L, t, a₁)` be a CM lattice for a squarefree `d ≡ 7 mod 8` (`PeriodPair
 `𝒪 = Subring.unitClosedBall K`). Write `θ = L.translatedTheta t`, `y = L.translatedY t a₁`, and
 `𝒪⟦y⟧` for `PowerSeries.substSubring 𝒪 ((taylorSeries y 0).map ι)`.
 
-* `PeriodPair.norm_map_torsionValue_comp_mul_le_one`: pulling back a function with integral
-  degree-`k` torsion values along a degree-`N` isogeny `z ↦ a * z` preserves torsion-value
-  integrality in degree `k * N`.
 * `PeriodPair.IsCMLattice.exists_rescale_map_taylorSeries_eq_translatedTheta_pow_mul`: under a
   degree-`N` isogeny `z ↦ a * z` from `L` to a lattice `L'` with CM point `t'`, a degree-`k`
   section `g` with integral torsion values has rescaled series in `(θ ^ N) ^ k · 𝒪⟦y⟧`.
@@ -54,28 +51,6 @@ public section
 
 open Complex PowerSeries TauCeti
 open scoped ComplexConjugate NNReal Pointwise Real
-
-namespace PeriodPair
-
-/-- Pulling back a function `g` with integral degree-`k` torsion values along a degree-`N`
-isogeny `z ↦ a * z` yields a function with integral degree-`(k * N)` torsion values. -/
-theorem norm_map_torsionValue_comp_mul_le_one {L L' : PeriodPair} {a : ℂ} {N k : ℕ}
-    (hiso : ZLattice.IsIsogeny L.lattice L'.lattice a N)
-    {K : Type*} [SeminormedRing K] (ι : ℂ →+* K) {g : ℂ → ℂ}
-    (hg_int : ∀ u : ℂ, ∀ n : ℕ, n ≠ 0 → (n : ℂ) * u ∈ L'.lattice →
-      ‖ι ((k • ZLattice.sigmaSignData L'.lattice).torsionValue g u)‖ ≤ 1)
-    {u : ℂ} {n : ℕ} (hn : n ≠ 0) (hnu : (n : ℂ) * u ∈ L.lattice) :
-    ‖ι (((k * N) • ZLattice.sigmaSignData L.lattice).torsionValue (fun z ↦ g (a * z)) u)‖ ≤ 1 := by
-  rw [AppellHumbertData.torsionValue_def, ZLattice.sigmaSignData_def,
-    ZLattice.twistedTranslate_nsmul_appellHumbertData_comp_mul_of_covolume_eq
-      (ZLattice.isAppellHumbertMultiplier_sigmaSign (Λ := L.lattice))
-      (ZLattice.isAppellHumbertMultiplier_sigmaSign (Λ := L'.lattice))
-      hiso.norm_sq_mul_covolume]
-  dsimp only
-  rw [mul_zero, ← ZLattice.sigmaSignData_def, ← AppellHumbertData.torsionValue_def]
-  exact hg_int (a * u) n hn (by rw [mul_left_comm]; exact hiso.mul_mem hnu)
-
-end PeriodPair
 
 namespace PeriodPair.IsCMLattice
 
