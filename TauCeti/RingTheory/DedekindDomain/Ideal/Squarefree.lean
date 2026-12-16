@@ -43,6 +43,15 @@ theorem asIdeal_dvd_prod_asIdeal_iff {s : Finset (HeightOneSpectrum R)} :
     v.asIdeal ∣ ∏ w ∈ s, w.asIdeal ↔ v ∈ s := by
   simp [v.prime.dvd_finsetProd_iff]
 
+/-- A prime from a set divides the indexed product exactly when it occurs
+in the index. -/
+@[simp] theorem asIdeal_dvd_prod_subtype_iff {P : Set (HeightOneSpectrum R)}
+    {s : Finset P} {q : P} :
+    q.val.asIdeal ∣ ∏ p ∈ s, p.val.asIdeal ↔ q ∈ s := by
+  simpa only [Finset.prod_map, Function.Embedding.subtype_apply, Finset.mem_map,
+    Subtype.val_inj, exists_eq_right] using
+    (asIdeal_dvd_prod_asIdeal_iff (v := q.val) (s := s.map (Function.Embedding.subtype _)))
+
 /-- A product of height-one primes over a finite set `s` is contained in a height-one prime exactly
 when that prime belongs to `s`. -/
 @[simp]

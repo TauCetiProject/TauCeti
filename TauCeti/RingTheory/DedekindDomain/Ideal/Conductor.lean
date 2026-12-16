@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.DedekindDomain.Factorization
+public import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 public import TauCeti.RingTheory.DedekindDomain.Ideal.Squarefree
 public import Mathlib.Data.Finset.Grade
 
@@ -66,21 +67,25 @@ theorem not_dvd_of_mem_squarefreeConductors (hI : I ∈ P.squarefreeConductors)
   rw [sq]
   exact fun h ↦ v.isPrime.ne_top (Ideal.isUnit_iff.mp (h.1 _ dvd_rfl))
 
+/-- A squarefree conductor is prime to every prime outside the allowed set. -/
+theorem mem_squarefreeConductors_iff_isPrimeTo [Nontrivial R] :
+    I ∈ P.squarefreeConductors ↔ Squarefree I ∧ Ideal.IsPrimeTo I Pᶜ := by
+  refine ⟨fun h ↦ ⟨h.1, Ideal.isPrimeTo_iff.mpr
+    ⟨h.1.ne_zero, fun v hv hd ↦ hv (h.2 v hd)⟩⟩, ?_⟩
+  exact fun h ↦ ⟨h.1, fun _ hd ↦ Classical.byContradiction fun hv ↦ h.2.not_dvd hv hd⟩
+
 variable [IsDedekindDomain R]
 
 @[simp] theorem asIdeal_mem_squarefreeConductors_iff :
     v.asIdeal ∈ P.squarefreeConductors ↔ v ∈ P := by
-  simp [mem_squarefreeConductors_iff, v.prime.squarefree]
+  simp [mem_squarefreeConductors_iff_isPrimeTo, v.prime.squarefree]
 
 /-- A product is allowed precisely when its factors are allowed and relatively prime. -/
 theorem mul_mem_squarefreeConductors_iff :
     I * J ∈ P.squarefreeConductors ↔
       I ∈ P.squarefreeConductors ∧ J ∈ P.squarefreeConductors ∧ IsRelPrime I J := by
-  refine ⟨fun h ↦ ⟨mem_squarefreeConductors_of_dvd h (dvd_mul_right ..),
-    mem_squarefreeConductors_of_dvd h (dvd_mul_left ..), .of_squarefree_mul h.1⟩, ?_⟩
-  rintro ⟨hI, hJ, h⟩
-  exact ⟨squarefree_mul_iff.mpr ⟨h, hI.1, hJ.1⟩,
-    fun v hv ↦ (v.prime.dvd_or_dvd hv).elim (hI.2 v) (hJ.2 v)⟩
+  simp only [mem_squarefreeConductors_iff_isPrimeTo, squarefree_mul_iff, Ideal.isPrimeTo_mul_iff]
+  tauto
 
 /-- A step by one prime must use a new prime from the auxiliary set. -/
 @[simp] theorem mul_asIdeal_mem_squarefreeConductors_iff :
@@ -104,14 +109,19 @@ theorem mem_squarefreeConductors_iff_exists_finset :
 @[simp] theorem squarefreeConductors_empty :
     squarefreeConductors (∅ : Set (HeightOneSpectrum R)) = {1} := by
   ext I
-  rw [mem_squarefreeConductors_iff_exists_finset, mem_singleton_iff]
-  simp only [← Finset.coe_empty, Finset.coe_subset, Finset.subset_empty, exists_eq_left,
-    Finset.prod_empty, eq_comm (a := I)]
+  rw [mem_squarefreeConductors_iff_isPrimeTo, compl_empty, Ideal.isPrimeTo_univ_iff,
+    ← Ideal.one_eq_top, mem_singleton_iff]
+  exact and_iff_right_of_imp (by rintro rfl; exact squarefree_one)
 
 /-- Adjoining a new prime adds exactly the multiples of the old conductors by that prime. -/
 theorem squarefreeConductors_insert (hv : v ∉ P) :
     squarefreeConductors (insert v P) =
       P.squarefreeConductors ∪ (· * v.asIdeal) '' P.squarefreeConductors := by
+  have restrict {J : Ideal R} (h : J ∈ (insert v P).squarefreeConductors)
+      (hd : ¬ v.asIdeal ∣ J) : J ∈ P.squarefreeConductors := by
+    rw [mem_squarefreeConductors_iff_isPrimeTo] at h ⊢
+    rw [show Pᶜ = insert v (insert v P)ᶜ by ext; simp; grind, Ideal.isPrimeTo_insert_iff]
+    exact ⟨h.1, h.2, hd⟩
   ext I
   constructor
   · intro h
@@ -119,9 +129,8 @@ theorem squarefreeConductors_insert (hv : v ∉ P) :
     · obtain ⟨J, rfl⟩ := hd
       rw [mul_comm] at h ⊢
       obtain ⟨hJ, -, hn⟩ := mul_asIdeal_mem_squarefreeConductors_iff.mp h
-      exact Or.inr ⟨J, ⟨hJ.1, fun w hw ↦
-        (hJ.2 w hw).resolve_left fun he ↦ hn (he ▸ hw)⟩, rfl⟩
-    · exact Or.inl ⟨h.1, fun w hw ↦ (h.2 w hw).resolve_left fun he ↦ hd (he ▸ hw)⟩
+      exact Or.inr ⟨J, restrict hJ hn, rfl⟩
+    · exact Or.inl (restrict h hd)
   · rintro (h | ⟨J, hJ, rfl⟩)
     · exact squarefreeConductors_mono (subset_insert _ _) h
     · exact mul_asIdeal_mem_squarefreeConductors_iff.mpr
@@ -137,14 +146,6 @@ theorem squarefreeConductors_pair (h : v ≠ w) :
   tauto
 
 open OrderDual
-
-/-- A prime from the auxiliary set divides the indexed product exactly when it occurs
-in the index. -/
-@[simp] theorem asIdeal_dvd_prod_subtype_iff {s : Finset P} {q : P} :
-    q.val.asIdeal ∣ ∏ p ∈ s, p.val.asIdeal ↔ q ∈ s := by
-  simpa only [Finset.prod_map, Function.Embedding.subtype_apply, Finset.mem_map,
-    Subtype.val_inj, exists_eq_right] using
-    (asIdeal_dvd_prod_asIdeal_iff (v := q.val) (s := s.map (Function.Embedding.subtype _)))
 
 /-- Finite subsets of the auxiliary primes, ordered by inclusion, correspond to
 squarefree conductors ordered by divisibility. -/
@@ -177,7 +178,7 @@ noncomputable def squarefreeConductorOrderIso (P : Set (HeightOneSpectrum R)) :
   simp
 
 /-- Covers of indices are precisely the single-prime steps of the Selmer graph. -/
-theorem covBy_iff_exists_mul_asIdeal {s t : Finset P} :
+theorem _root_.Finset.covBy_iff_exists_mul_asIdeal {s t : Finset P} :
     s ⋖ t ↔ ∃ q : P, (∏ p ∈ s, p.val.asIdeal) * q.val.asIdeal = ∏ p ∈ t, p.val.asIdeal := by
   classical
   rw [Finset.covBy_iff_exists_insert]
