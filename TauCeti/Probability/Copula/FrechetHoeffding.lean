@@ -220,17 +220,13 @@ reflection `t ↦ 1 - t` preserves the uniform law on the open unit interval. -/
 @[simp]
 theorem countermonotoneLaw_map_eval_one (μ₁ μ₂ : Measure ℝ) [IsProbabilityMeasure μ₂] :
     (countermonotoneLaw μ₁ μ₂).map (fun y ↦ y 1) = μ₂ := by
+  have hrefl := volume.measurePreserving_sub_left_restrict (1 : ℝ) (s := Ioo 0 1) fun t ↦ by
+    simp only [mem_Ioo, sub_pos, sub_lt_self_iff, and_comm]
+  conv_rhs => rw [← Measure.map_quantile_volume_Ioo μ₂, ← hrefl.map_eq,
+    Measure.map_map (Measure.measurable_quantile μ₂) hrefl.measurable]
   rw [countermonotoneLaw, Measure.map_map (measurable_pi_apply 1)
     (measurable_countermonotoneLaw_map μ₁ μ₂)]
-  calc (volume.restrict (Ioo (0 : ℝ) 1)).map ((fun y : Fin 2 → ℝ ↦ y 1) ∘
-        fun t ↦ ![μ₁.quantile t, μ₂.quantile (1 - t)])
-      = ((volume.restrict (Ioo (0 : ℝ) 1)).map (fun t ↦ 1 - t)).map μ₂.quantile := by
-        rw [Measure.map_map (Measure.measurable_quantile μ₂) (measurable_const_sub 1)]
-        simp only [Function.comp_def, Matrix.cons_val_one, Matrix.cons_val_fin_one]
-    _ = μ₂ := by
-        rw [(volume.measurePreserving_sub_left_restrict (1 : ℝ) (s := Ioo 0 1) fun t ↦ by
-          simp only [mem_Ioo]; constructor <;> rintro ⟨h0, h1⟩ <;> constructor <;> linarith).map_eq,
-          Measure.map_quantile_volume_Ioo]
+  simp only [Function.comp_def, Matrix.cons_val_one, Matrix.cons_val_fin_one]
 
 /-- **The countermonotone law attains the lower Fréchet–Hoeffding bound.** The joint
 distribution function of the countermonotone law with margins `μ₁` and `μ₂` is
