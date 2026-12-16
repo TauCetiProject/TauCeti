@@ -16,8 +16,9 @@ import TauCeti.Probability.Martingale.TypeCotype.OnCover
 /-!
 # Real interpolation of martingale type and cotype
 
-Let `(X₀, X₁)` be a compatible couple of real Banach spaces, `0 < θ < 1`, `1 ≤ p₀, p₁ < ∞` and
-`1 / p = (1 - θ) / p₀ + θ / p₁`, and let `S(X₀, X₁)` be the Lions–Peetre second mean space
+Let `(X₀, X₁)` be a compatible couple of Banach spaces over a normed `ℝ`-algebra `𝕜`, such as
+`ℝ` or `ℂ`, let `0 < θ < 1`, `1 ≤ p₀, p₁ < ∞` and `1 / p = (1 - θ) / p₀ + θ / p₁`, and let
+`S(X₀, X₁)` be the Lions–Peetre second mean space
 `TauCeti.CompatibleCouple.MeanSpace θ p₀ p₁`, Lions and Peetre's description, up to equivalent
 norms, of the real interpolation space `(X₀, X₁)_{θ,p}`. Martingale type and cotype interpolate:
 
@@ -45,6 +46,10 @@ The second mean space is isomorphic to the real interpolation space `(X₀, X₁
 of the second mean space transfers to `(X₀, X₁)_{θ,p}` with this factor
 (`TauCeti.martingaleTypeBound_kMethodSpace_of_meanSpace`,
 `TauCeti.martingaleCotypeBound_kMethodSpace_of_meanSpace`).
+
+Martingale type and cotype concern the underlying real Banach spaces, so the statements take real
+normed space structures on `S(X₀, X₁)` and on `(X₀, X₁)_{θ,p}`, compatible with the scalar action
+of `𝕜`, as instance arguments; for `𝕜 = ℝ` and `𝕜 = ℂ` they are found automatically.
 
 Both bounds are tested on finite probability spaces, and it suffices to test them on `Fin N` with
 its discrete σ-algebra (`TauCeti.martingaleTypeBound_iff_fin`). There the conditional expectations
@@ -83,11 +88,15 @@ namespace TauCeti
 
 section Interpolation
 
-variable {X₀ X₁ V : Type*} [NormedAddCommGroup X₀] [NormedSpace ℝ X₀] [CompleteSpace X₀]
-  [NormedAddCommGroup X₁] [NormedSpace ℝ X₁] [CompleteSpace X₁]
-  [AddCommGroup V] [Module ℝ V] [TopologicalSpace V] [ContinuousAdd V] [T1Space V]
-  {C : CompatibleCouple ℝ X₀ X₁ V} {θ : ℝ} {p₀ p₁ p : ℝ≥0∞}
+variable {𝕜 X₀ X₁ V : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜]
+  [NormedAddCommGroup X₀] [NormedSpace 𝕜 X₀] [NormedSpace ℝ X₀] [IsScalarTower ℝ 𝕜 X₀]
+  [CompleteSpace X₀]
+  [NormedAddCommGroup X₁] [NormedSpace 𝕜 X₁] [NormedSpace ℝ X₁] [IsScalarTower ℝ 𝕜 X₁]
+  [CompleteSpace X₁]
+  [AddCommGroup V] [Module 𝕜 V] [TopologicalSpace V] [ContinuousAdd V] [T1Space V]
+  {C : CompatibleCouple 𝕜 X₀ X₁ V} {θ : ℝ} {p₀ p₁ p : ℝ≥0∞}
   [hp₀ : Fact (1 ≤ p₀)] [hp₁ : Fact (1 ≤ p₁)] [hθ : Fact (θ ∈ Set.Ioo 0 1)]
+  [NormedSpace ℝ (C.MeanSpace θ p₀ p₁)] [IsScalarTower ℝ 𝕜 (C.MeanSpace θ p₀ p₁)]
   {K : Type} [Finite K] {mK : MeasurableSpace K} [DiscreteMeasurableSpace K]
   {ν : Measure K} [IsProbabilityMeasure ν] {F : Filtration ℕ mK}
 
@@ -115,7 +124,8 @@ private theorem eLpNorm_sum_diffCoeff_smul_le_of_cotype [Fintype K] {X : Type*}
   simpa only [ENNReal.ofReal_toReal hr] using
     h.eLpNorm_sum_diffCoeff_smul_le ((ENNReal.dichotomy r).resolve_left hr) n u
 
-omit [CompleteSpace X₀] [CompleteSpace X₁] [IsProbabilityMeasure ν] in
+omit [CompleteSpace X₀] [CompleteSpace X₁] [IsProbabilityMeasure ν]
+  [NormedSpace ℝ (C.MeanSpace θ p₀ p₁)] [IsScalarTower ℝ 𝕜 (C.MeanSpace θ p₀ p₁)] in
 /-- At a finite interpolated exponent `p`, the `Lᵖ` seminorm of the jump norm is the
 `Lᵖ(ν ⊗ count)` seminorm of the differences. -/
 private theorem eLpNorm_jumpNorm_eq_of_inv_eq (hp_top : p ≠ ∞)
@@ -139,9 +149,11 @@ private theorem eLpNorm_le_jumpNorm_of_meanSpace (hp₀' : p₀ ≠ ∞) (hp₁'
   classical
   -- The synthesis matrix applied to the differences, interpolated between the endpoints.
   have key := CompatibleCouple.MeanSpace.eLpNorm_sum_smul_le (ρ := ν.prod Measure.count)
-    (σ := ν) hp (fun x (z : K × Fin (n + 1)) ↦ diffCoeff ν F z.2 x z.1)
-    (eLpNorm_sum_diffCoeff_smul_le_of_type hp₀' h₀ n)
-    (eLpNorm_sum_diffCoeff_smul_le_of_type hp₁' h₁ n) (fun z ↦ jumpDiff f z.2 z.1)
+    (σ := ν) hp (fun x (z : K × Fin (n + 1)) ↦ algebraMap ℝ 𝕜 (diffCoeff ν F z.2 x z.1))
+    (by simpa only [algebraMap_smul] using eLpNorm_sum_diffCoeff_smul_le_of_type hp₀' h₀ n)
+    (by simpa only [algebraMap_smul] using eLpNorm_sum_diffCoeff_smul_le_of_type hp₁' h₁ n)
+    (fun z ↦ jumpDiff f z.2 z.1)
+  simp only [algebraMap_smul] at key
   -- It sends the differences of the martingale to its terminal value.
   have hL : (fun x ↦ ∑ z : K × Fin (n + 1), diffCoeff ν F z.2 x z.1 • jumpDiff f z.2 z.1) =ᵐ[ν]
       f n := by
@@ -173,8 +185,10 @@ private theorem eLpNorm_jumpNorm_le_of_meanSpace [Fintype K] (hp_top : p ≠ ∞
     eLpNorm (jumpNorm f n p.toReal) p ν ≤ ↑(C₀ ^ (1 - θ) * C₁ ^ θ) * eLpNorm (f n) p ν := by
   -- The difference matrix applied to the terminal value, interpolated between the endpoints.
   have key := CompatibleCouple.MeanSpace.eLpNorm_sum_smul_le (ρ := ν)
-    (σ := ν.prod Measure.count) hp (fun (z : K × Fin (n + 1)) y ↦ diffCoeff ν F z.2 z.1 y) h₀ h₁
-    (f n)
+    (σ := ν.prod Measure.count) hp
+    (fun (z : K × Fin (n + 1)) y ↦ algebraMap ℝ 𝕜 (diffCoeff ν F z.2 z.1 y))
+    (by simpa only [algebraMap_smul] using h₀) (by simpa only [algebraMap_smul] using h₁) (f n)
+  simp only [algebraMap_smul] at key
   -- It sends the terminal value of the martingale to its differences.
   have hL : (fun z : K × Fin (n + 1) ↦ ∑ y, diffCoeff ν F z.2 z.1 y • f n y) =ᵐ[ν.prod
       Measure.count] fun z ↦ jumpDiff f z.2 z.1 := by
@@ -189,9 +203,12 @@ private theorem eLpNorm_jumpNorm_le_of_meanSpace [Fintype K] (hp_top : p ≠ ∞
 
 end Interpolation
 
-variable {X₀ X₁ V : Type*} [NormedAddCommGroup X₀] [NormedSpace ℝ X₀] [CompleteSpace X₀]
-  [NormedAddCommGroup X₁] [NormedSpace ℝ X₁] [CompleteSpace X₁]
-  [AddCommGroup V] [Module ℝ V] [TopologicalSpace V] [ContinuousAdd V] [T1Space V]
+variable {𝕜 X₀ X₁ V : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜]
+  [NormedAddCommGroup X₀] [NormedSpace 𝕜 X₀] [NormedSpace ℝ X₀] [IsScalarTower ℝ 𝕜 X₀]
+  [CompleteSpace X₀]
+  [NormedAddCommGroup X₁] [NormedSpace 𝕜 X₁] [NormedSpace ℝ X₁] [IsScalarTower ℝ 𝕜 X₁]
+  [CompleteSpace X₁]
+  [AddCommGroup V] [Module 𝕜 V] [TopologicalSpace V] [ContinuousAdd V] [T1Space V]
   {θ : ℝ} {p₀ p₁ p : ℝ≥0∞} [Fact (1 ≤ p₀)] [Fact (1 ≤ p₁)] [Fact (θ ∈ Set.Ioo 0 1)]
 
 /-- **Martingale type interpolates under the real method.** Let `0 < θ < 1`,
@@ -199,7 +216,8 @@ variable {X₀ X₁ V : Type*} [NormedAddCommGroup X₀] [NormedSpace ℝ X₀] 
 has martingale type `p₁`, with equal inner and outer exponents and constants `C₀` and `C₁`, then
 the Lions–Peetre second mean space `S(X₀, X₁) = C.MeanSpace θ p₀ p₁` has martingale type `p` with
 constant `2 C₀ ^ (1 - θ) C₁ ^ θ`. -/
-theorem martingaleTypeBound_meanSpace (C : CompatibleCouple ℝ X₀ X₁ V) (hp₀ : p₀ ≠ ∞)
+theorem martingaleTypeBound_meanSpace (C : CompatibleCouple 𝕜 X₀ X₁ V)
+    [NormedSpace ℝ (C.MeanSpace θ p₀ p₁)] [IsScalarTower ℝ 𝕜 (C.MeanSpace θ p₀ p₁)] (hp₀ : p₀ ≠ ∞)
     (hp₁ : p₁ ≠ ∞) (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
     {C₀ C₁ : ℝ≥0} (h₀ : MartingaleTypeBound X₀ p₀.toReal p₀.toReal C₀)
     (h₁ : MartingaleTypeBound X₁ p₁.toReal p₁.toReal C₁) :
@@ -213,7 +231,8 @@ theorem martingaleTypeBound_meanSpace (C : CompatibleCouple ℝ X₀ X₁ V) (hp
 has martingale cotype `p₁`, with equal inner and outer exponents and constants `C₀` and `C₁`,
 then the Lions–Peetre second mean space `S(X₀, X₁) = C.MeanSpace θ p₀ p₁` has martingale cotype
 `p` with constant `C₀ ^ (1 - θ) C₁ ^ θ`. -/
-theorem martingaleCotypeBound_meanSpace (C : CompatibleCouple ℝ X₀ X₁ V) (hp₀ : p₀ ≠ ∞)
+theorem martingaleCotypeBound_meanSpace (C : CompatibleCouple 𝕜 X₀ X₁ V)
+    [NormedSpace ℝ (C.MeanSpace θ p₀ p₁)] [IsScalarTower ℝ 𝕜 (C.MeanSpace θ p₀ p₁)] (hp₀ : p₀ ≠ ∞)
     (hp₁ : p₁ ≠ ∞) (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
     {C₀ C₁ : ℝ≥0} (h₀ : MartingaleCotypeBound X₀ p₀.toReal p₀.toReal C₀)
     (h₁ : MartingaleCotypeBound X₁ p₁.toReal p₁.toReal C₁) :
@@ -230,7 +249,8 @@ with equal inner and outer exponents and constant `C₀`, then for every Banach 
 Lions–Peetre second mean space `S(X₀, X₁) = C.MeanSpace θ p₀ ∞` has martingale cotype `p` with
 constant `C₀ ^ (1 - θ) 2 ^ θ`. No hypothesis on `X₁` is needed: every Banach space has martingale
 cotype `∞`, with constant `2` for the outer exponent `∞`. -/
-theorem martingaleCotypeBound_meanSpace_top_right (C : CompatibleCouple ℝ X₀ X₁ V)
+theorem martingaleCotypeBound_meanSpace_top_right (C : CompatibleCouple 𝕜 X₀ X₁ V)
+    [NormedSpace ℝ (C.MeanSpace θ p₀ ∞)] [IsScalarTower ℝ 𝕜 (C.MeanSpace θ p₀ ∞)]
     (hp₀ : p₀ ≠ ∞) (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹) {C₀ : ℝ≥0}
     (h₀ : MartingaleCotypeBound X₀ p₀.toReal p₀.toReal C₀) :
     MartingaleCotypeBound (C.MeanSpace θ p₀ ∞) p.toReal p.toReal (C₀ ^ (1 - θ) * 2 ^ θ) := by
@@ -249,7 +269,8 @@ equal inner and outer exponents and constant `C₁`, then for every Banach space
 Lions–Peetre second mean space `S(X₀, X₁) = C.MeanSpace θ ∞ p₁` has martingale cotype `p` with
 constant `2 ^ (1 - θ) C₁ ^ θ`. No hypothesis on `X₀` is needed: every Banach space has martingale
 cotype `∞`, with constant `2` for the outer exponent `∞`. -/
-theorem martingaleCotypeBound_meanSpace_top_left (C : CompatibleCouple ℝ X₀ X₁ V)
+theorem martingaleCotypeBound_meanSpace_top_left (C : CompatibleCouple 𝕜 X₀ X₁ V)
+    [NormedSpace ℝ (C.MeanSpace θ ∞ p₁)] [IsScalarTower ℝ 𝕜 (C.MeanSpace θ ∞ p₁)]
     (hp₁ : p₁ ≠ ∞) (hp : p⁻¹ = ENNReal.ofReal θ * p₁⁻¹) {C₁ : ℝ≥0}
     (h₁ : MartingaleCotypeBound X₁ p₁.toReal p₁.toReal C₁) :
     MartingaleCotypeBound (C.MeanSpace θ ∞ p₁) p.toReal p.toReal (2 ^ (1 - θ) * C₁ ^ θ) := by
@@ -275,11 +296,13 @@ variable [Fact (1 ≤ p)]
 /-- The distortion of the transfer from the second mean space to the `K`-method: the
 antilipschitz constant `4 max(1 / θ, 1 / (1 - θ))` of the inverse isomorphism, times its norm,
 which is at most `12`. -/
-private theorem distortion_kMethodSpace_le (C : CompatibleCouple ℝ X₀ X₁ V)
+private theorem distortion_kMethodSpace_le (C : CompatibleCouple 𝕜 X₀ X₁ V)
+    [NormedSpace ℝ (C.MeanSpace θ p₀ p₁)] [IsScalarTower ℝ 𝕜 (C.MeanSpace θ p₀ p₁)]
+    [NormedSpace ℝ (C.KMethodSpace θ p)] [IsScalarTower ℝ 𝕜 (C.KMethodSpace θ p)]
     (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) (D : ℝ≥0) :
     4 * (max θ⁻¹ (1 - θ)⁻¹).toNNReal * D *
-        ‖((CompatibleCouple.MeanSpace.equivKMethodSpace C θ hp).symm :
-          C.KMethodSpace θ p →L[ℝ] C.MeanSpace θ p₀ p₁)‖₊ ≤
+        ‖(((CompatibleCouple.MeanSpace.equivKMethodSpace C θ hp).symm :
+          C.KMethodSpace θ p →L[𝕜] C.MeanSpace θ p₀ p₁).restrictScalars ℝ)‖₊ ≤
       48 * (max θ⁻¹ (1 - θ)⁻¹).toNNReal * D :=
   calc _ ≤ 4 * (max θ⁻¹ (1 - θ)⁻¹).toNNReal * D * 12 := by
         gcongr
@@ -292,12 +315,15 @@ private theorem distortion_kMethodSpace_le (C : CompatibleCouple ℝ X₀ X₁ V
 `1 / p = (1 - θ) / p₀ + θ / p₁`, a martingale type bound with constant `D` on the second mean
 space `S(X₀, X₁) = C.MeanSpace θ p₀ p₁` gives the bound with constant
 `48 max(1 / θ, 1 / (1 - θ)) D` on the real interpolation space `(X₀, X₁)_{θ,p}`. -/
-theorem martingaleTypeBound_kMethodSpace_of_meanSpace (C : CompatibleCouple ℝ X₀ X₁ V)
+theorem martingaleTypeBound_kMethodSpace_of_meanSpace (C : CompatibleCouple 𝕜 X₀ X₁ V)
+    [NormedSpace ℝ (C.MeanSpace θ p₀ p₁)] [IsScalarTower ℝ 𝕜 (C.MeanSpace θ p₀ p₁)]
+    [NormedSpace ℝ (C.KMethodSpace θ p)] [IsScalarTower ℝ 𝕜 (C.KMethodSpace θ p)]
     (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) {s r : ℝ} (hs : 0 < s)
     {D : ℝ≥0} (h : MartingaleTypeBound (C.MeanSpace θ p₀ p₁) s r D) :
     MartingaleTypeBound (C.KMethodSpace θ p) s r (48 * (max θ⁻¹ (1 - θ)⁻¹).toNNReal * D) := by
   let L : C.KMethodSpace θ p →L[ℝ] C.MeanSpace θ p₀ p₁ :=
-    (CompatibleCouple.MeanSpace.equivKMethodSpace C θ hp).symm
+    ((CompatibleCouple.MeanSpace.equivKMethodSpace C θ hp).symm :
+      C.KMethodSpace θ p →L[𝕜] C.MeanSpace θ p₀ p₁).restrictScalars ℝ
   exact (h.of_antilipschitz hs L
     (CompatibleCouple.MeanSpace.antilipschitz_equivKMethodSpace_symm hp)).mono hs le_rfl
     (distortion_kMethodSpace_le C hp D)
@@ -306,12 +332,15 @@ theorem martingaleTypeBound_kMethodSpace_of_meanSpace (C : CompatibleCouple ℝ 
 `1 / p = (1 - θ) / p₀ + θ / p₁`, a martingale cotype bound with constant `D` on the second mean
 space `S(X₀, X₁) = C.MeanSpace θ p₀ p₁` gives the bound with constant
 `48 max(1 / θ, 1 / (1 - θ)) D` on the real interpolation space `(X₀, X₁)_{θ,p}`. -/
-theorem martingaleCotypeBound_kMethodSpace_of_meanSpace (C : CompatibleCouple ℝ X₀ X₁ V)
+theorem martingaleCotypeBound_kMethodSpace_of_meanSpace (C : CompatibleCouple 𝕜 X₀ X₁ V)
+    [NormedSpace ℝ (C.MeanSpace θ p₀ p₁)] [IsScalarTower ℝ 𝕜 (C.MeanSpace θ p₀ p₁)]
+    [NormedSpace ℝ (C.KMethodSpace θ p)] [IsScalarTower ℝ 𝕜 (C.KMethodSpace θ p)]
     (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) {s r : ℝ} (hs : 0 < s)
     {D : ℝ≥0} (h : MartingaleCotypeBound (C.MeanSpace θ p₀ p₁) s r D) :
     MartingaleCotypeBound (C.KMethodSpace θ p) s r (48 * (max θ⁻¹ (1 - θ)⁻¹).toNNReal * D) := by
   let L : C.KMethodSpace θ p →L[ℝ] C.MeanSpace θ p₀ p₁ :=
-    (CompatibleCouple.MeanSpace.equivKMethodSpace C θ hp).symm
+    ((CompatibleCouple.MeanSpace.equivKMethodSpace C θ hp).symm :
+      C.KMethodSpace θ p →L[𝕜] C.MeanSpace θ p₀ p₁).restrictScalars ℝ
   exact (h.of_antilipschitz hs L
     (CompatibleCouple.MeanSpace.antilipschitz_equivKMethodSpace_symm hp)).mono hs le_rfl
     (distortion_kMethodSpace_le C hp D)
@@ -321,7 +350,9 @@ theorem martingaleCotypeBound_kMethodSpace_of_meanSpace (C : CompatibleCouple �
 `p₁`, with equal inner and outer exponents and constants `C₀` and `C₁`, then the real
 interpolation space `(X₀, X₁)_{θ,p}` has martingale type `p` with constant
 `96 max(1 / θ, 1 / (1 - θ)) C₀ ^ (1 - θ) C₁ ^ θ`. -/
-theorem martingaleTypeBound_kMethodSpace (C : CompatibleCouple ℝ X₀ X₁ V) (hp₀ : p₀ ≠ ∞)
+theorem martingaleTypeBound_kMethodSpace (C : CompatibleCouple 𝕜 X₀ X₁ V)
+    [NormedSpace ℝ (C.MeanSpace θ p₀ p₁)] [IsScalarTower ℝ 𝕜 (C.MeanSpace θ p₀ p₁)]
+    [NormedSpace ℝ (C.KMethodSpace θ p)] [IsScalarTower ℝ 𝕜 (C.KMethodSpace θ p)] (hp₀ : p₀ ≠ ∞)
     (hp₁ : p₁ ≠ ∞) (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
     {C₀ C₁ : ℝ≥0} (h₀ : MartingaleTypeBound X₀ p₀.toReal p₀.toReal C₀)
     (h₁ : MartingaleTypeBound X₁ p₁.toReal p₁.toReal C₁) :
@@ -337,7 +368,9 @@ and `1 / p = (1 - θ) / p₀ + θ / p₁`. If `X₀` has martingale cotype `p₀
 cotype `p₁`, with equal inner and outer exponents and constants `C₀` and `C₁`, then the real
 interpolation space `(X₀, X₁)_{θ,p}` has martingale cotype `p` with constant
 `48 max(1 / θ, 1 / (1 - θ)) C₀ ^ (1 - θ) C₁ ^ θ`. -/
-theorem martingaleCotypeBound_kMethodSpace (C : CompatibleCouple ℝ X₀ X₁ V) (hp₀ : p₀ ≠ ∞)
+theorem martingaleCotypeBound_kMethodSpace (C : CompatibleCouple 𝕜 X₀ X₁ V)
+    [NormedSpace ℝ (C.MeanSpace θ p₀ p₁)] [IsScalarTower ℝ 𝕜 (C.MeanSpace θ p₀ p₁)]
+    [NormedSpace ℝ (C.KMethodSpace θ p)] [IsScalarTower ℝ 𝕜 (C.KMethodSpace θ p)] (hp₀ : p₀ ≠ ∞)
     (hp₁ : p₁ ≠ ∞) (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
     {C₀ C₁ : ℝ≥0} (h₀ : MartingaleCotypeBound X₀ p₀.toReal p₀.toReal C₀)
     (h₁ : MartingaleCotypeBound X₁ p₁.toReal p₁.toReal C₁) :
@@ -352,7 +385,9 @@ Let `0 < θ < 1`, `1 ≤ p₀ < ∞` and `1 / p = (1 - θ) / p₀`. If `X₀` ha
 with equal inner and outer exponents and constant `C₀`, then for every Banach space `X₁` the real
 interpolation space `(X₀, X₁)_{θ,p}` has martingale cotype `p` with constant
 `48 max(1 / θ, 1 / (1 - θ)) C₀ ^ (1 - θ) 2 ^ θ`. -/
-theorem martingaleCotypeBound_kMethodSpace_top_right (C : CompatibleCouple ℝ X₀ X₁ V)
+theorem martingaleCotypeBound_kMethodSpace_top_right (C : CompatibleCouple 𝕜 X₀ X₁ V)
+    [NormedSpace ℝ (C.MeanSpace θ p₀ ∞)] [IsScalarTower ℝ 𝕜 (C.MeanSpace θ p₀ ∞)]
+    [NormedSpace ℝ (C.KMethodSpace θ p)] [IsScalarTower ℝ 𝕜 (C.KMethodSpace θ p)]
     (hp₀ : p₀ ≠ ∞) (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹) {C₀ : ℝ≥0}
     (h₀ : MartingaleCotypeBound X₀ p₀.toReal p₀.toReal C₀) :
     MartingaleCotypeBound (C.KMethodSpace θ p) p.toReal p.toReal
@@ -368,7 +403,9 @@ Let `0 < θ < 1`, `1 ≤ p₁ < ∞` and `1 / p = θ / p₁`. If `X₁` has mart
 equal inner and outer exponents and constant `C₁`, then for every Banach space `X₀` the real
 interpolation space `(X₀, X₁)_{θ,p}` has martingale cotype `p` with constant
 `48 max(1 / θ, 1 / (1 - θ)) 2 ^ (1 - θ) C₁ ^ θ`. -/
-theorem martingaleCotypeBound_kMethodSpace_top_left (C : CompatibleCouple ℝ X₀ X₁ V)
+theorem martingaleCotypeBound_kMethodSpace_top_left (C : CompatibleCouple 𝕜 X₀ X₁ V)
+    [NormedSpace ℝ (C.MeanSpace θ ∞ p₁)] [IsScalarTower ℝ 𝕜 (C.MeanSpace θ ∞ p₁)]
+    [NormedSpace ℝ (C.KMethodSpace θ p)] [IsScalarTower ℝ 𝕜 (C.KMethodSpace θ p)]
     (hp₁ : p₁ ≠ ∞) (hp : p⁻¹ = ENNReal.ofReal θ * p₁⁻¹) {C₁ : ℝ≥0}
     (h₁ : MartingaleCotypeBound X₁ p₁.toReal p₁.toReal C₁) :
     MartingaleCotypeBound (C.KMethodSpace θ p) p.toReal p.toReal
