@@ -106,13 +106,6 @@ theorem RepresentableDiagonal.yoneda_obj (X : Scheme.{u}) :
   representableDiagonal_iff.2 fun _ g ↦ by
     simpa using Functor.relativelyRepresentable.map yoneda (yoneda.preimage g)
 
-/-- Having representable diagonal is invariant under isomorphism of presheaves. -/
-theorem RepresentableDiagonal.of_iso {F G : SchemePresheaf.{u}} (e : F ≅ G)
-    (hF : RepresentableDiagonal F) : RepresentableDiagonal G :=
-  representableDiagonal_iff.2 fun _ g ↦ by
-    simpa using MorphismProperty.comp_mem _ _ e.hom (hF.relativelyRepresentable (g ≫ e.inv))
-      (Functor.relativelyRepresentable.of_isIso _ e.hom)
-
 /-- A presheaf `G` with a monomorphism to a presheaf `F` with representable diagonal has
 representable diagonal: a pullback of `h_U ⟶ G` and `h_V ⟶ G` is one of their composites with the
 monomorphism `G ⟶ F`. -/
@@ -122,6 +115,11 @@ theorem RepresentableDiagonal.of_mono {F G : SchemePresheaf.{u}} (hF : Represent
   obtain ⟨W, snd, fst', hW⟩ := hF.relativelyRepresentable (g ≫ ι) (h ≫ ι)
   exact ⟨W, snd, fst', IsPullback.of_isLimit (PullbackCone.isLimitOfFactors (g ≫ ι) (h ≫ ι) ι g h
     rfl rfl _ hW.isLimit)⟩
+
+/-- Having representable diagonal is invariant under isomorphism of presheaves. -/
+theorem RepresentableDiagonal.of_iso {F G : SchemePresheaf.{u}} (e : F ≅ G)
+    (hF : RepresentableDiagonal F) : RepresentableDiagonal G :=
+  hF.of_mono e.inv
 
 /-- A representable diagonal is representable by monomorphisms of schemes. -/
 theorem RepresentableDiagonal.monomorphisms_diag {F : SchemePresheaf.{u}}
