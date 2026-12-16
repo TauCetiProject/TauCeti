@@ -5,7 +5,6 @@ Authors: Codex
 -/
 module
 
-public import Mathlib.Algebra.Group.Action.TypeTags
 public import TauCeti.GroupTheory.SpecificGroups.MotionGroup.Polar
 public import TauCeti.LinearAlgebra.Matrix.SpecialOrthogonalGroup.FinTwo.Circle
 public import TauCeti.RepresentationTheory.Multiplier.Basic

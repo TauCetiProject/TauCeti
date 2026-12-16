@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.MotionGroup.Realization
 import TauCeti.Analysis.Fourier.Monomial
-import Mathlib.Analysis.SpecialFunctions.Exponential
 
 /-!
 # Infinitesimal translations of the circle model

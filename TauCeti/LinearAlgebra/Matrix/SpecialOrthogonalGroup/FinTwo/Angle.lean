@@ -6,7 +6,6 @@ Authors: Codex
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
-public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.SpecialOrthogonalGroup.FinTwo.RealRotation
 import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.FinTwo
 
