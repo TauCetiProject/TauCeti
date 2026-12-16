@@ -388,10 +388,7 @@ theorem l2Norm_ringConvolution_le_of_nonneg {m : ℝ} (h0 : ∀ g, 0 ≤ μ g) (
   simpa only [habs, hμ.tsum_eq] using l2Norm_ringConvolution_le hμ.summable hf
 
 /-- **Young's inequality** in the other orientation, `‖f ⋆ μ‖₂ ≤ ‖μ‖₁ ‖f‖₂`, for real families on
-a group: for square-summable `f` and summable `μ`, `‖f ⋆ᵣ μ‖₂ ≤ (∑' s, |μ s|) ‖f‖₂`. On a
-noncommutative group it is not a direct instance of
-`DiscreteConvolution.l2Norm_ringConvolution_le`; it follows from it only after reflecting through
-`g ↦ g⁻¹`, which preserves both norms. -/
+a group: for square-summable `f` and summable `μ`, `‖f ⋆ᵣ μ‖₂ ≤ (∑' s, |μ s|) ‖f‖₂`. -/
 theorem l2Norm_ringConvolution_le' (hf : Summable fun x ↦ f x ^ 2) (hμ : Summable μ) :
     l2Norm (f ⋆ᵣ μ) ≤ (∑' s, |μ s|) * l2Norm f :=
   l2Norm_le_of_tsum_ofReal_le <|
@@ -401,8 +398,7 @@ theorem l2Norm_ringConvolution_le' (hf : Summable fun x ↦ f x ^ 2) (hμ : Summ
       _ ≤ (∑' s, ‖μ s‖ₑ) ^ 2 * ∑' x, ‖f x‖ₑ ^ 2 := tsum_ringConvolution_sq_le _ _
       _ = _ := tsum_enorm_sq_mul_tsum_enorm_sq hμ hf
 
-/-- A bound `‖μ ⋆ᵣ f‖₂ ≤ r ‖f‖₂` for every finitely supported `f` forces `0 ≤ r`: take for `f` the
-point mass at `1`. -/
+/-- A bound `‖μ ⋆ᵣ f‖₂ ≤ r ‖f‖₂` for every finitely supported `f` forces `0 ≤ r`. -/
 theorem nonneg_of_forall_l2Norm_ringConvolution_le {M : Type*} [Monoid M] {μ : M → ℝ} {r : ℝ}
     (hr : ∀ f : M →₀ ℝ, l2Norm (μ ⋆ᵣ ⇑f) ≤ r * l2Norm ⇑f) : 0 ≤ r := by
   classical
