@@ -88,17 +88,6 @@ private theorem sum_inv_smul_mul_eq (lam : ℝ) (a : X → Matrix ι ι ℝ) (x 
 
 end Rescaling
 
-omit [Fact (1 ≤ p)] in
-/-- An equation `P = f` holding almost everywhere on `ℝ^{n+1}` for some `f ∈ Lᵖ(ℝ^{n+1})` gives
-`c P = c • f` almost everywhere. -/
-private theorem ae_mul_eq_coeFn_smul {P : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}
-    {f : Lp ℝ p ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
-      (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))))} (c : ℝ) (heq : ∀ᵐ x, P x = f x) :
-    ∀ᵐ x, c * P x = (c • f) x := by
-  filter_upwards [heq, (Lp.coeFn_smul c f).filter_mono Measure.ae_le_ae_restrict_coe_opens_top]
-    with x hx h
-  rw [h, Pi.smul_apply, smul_eq_mul, hx]
-
 /-- From the normalized shifted estimate for `λ⁻¹ μ`, `λ⁻¹ • f` and `λ > 0`, the estimate
 `μ ‖u‖ + √(λ μ) ‖∇u‖ + λ ‖D²u‖ ≤ C ‖f‖`. -/
 private theorem mul_add_sqrt_mul_add_mul_le_of_le {lam μ U V D C F : ℝ} (hlam : 0 < lam)
@@ -135,11 +124,8 @@ private theorem ae_mul_norm_inv_smul_le {b : X → E} {lam r B : ℝ} (hlam : 0 
 
 /-- A potential bound `r |c| ≤ G λ` becomes `r |λ⁻¹ c| ≤ G` once `c` is divided by `λ > 0`. -/
 private theorem ae_mul_abs_inv_mul_le {c : X → ℝ} {lam r G : ℝ} (hlam : 0 < lam)
-    (h : ∀ᵐ x ∂μ, r * |c x| ≤ G * lam) : ∀ᵐ x ∂μ, r * |lam⁻¹ * c x| ≤ G := by
-  have hlam' : 0 ≤ lam⁻¹ := inv_nonneg.2 hlam.le
-  filter_upwards [h] with x hx
-  rw [abs_mul, abs_of_nonneg hlam', mul_left_comm]
-  exact (mul_le_mul_of_nonneg_left hx hlam').trans_eq (by field_simp)
+    (h : ∀ᵐ x ∂μ, r * |c x| ≤ G * lam) : ∀ᵐ x ∂μ, r * |lam⁻¹ * c x| ≤ G :=
+  ae_mul_norm_inv_smul_le (b := c) hlam h
 
 end LowerOrder
 
@@ -263,8 +249,10 @@ theorem exists_norm_iteratedGradient_le_of_sum_mul_inner_eq_of_vmoModulus_le_of_
   have hlam : 0 < lam := hell.pos
   have h := H (a := lam⁻¹ • a) (locallyIntegrable_toEuclideanCLM_smul hloc lam⁻¹)
     (hell.inv_smul_of_le_mul hratio) hr₀ (vmoModulus_toEuclideanCLM_inv_smul_le hlam hη) u
-    (lam⁻¹ • f) ((ae_mul_eq_coeFn_smul lam⁻¹ heq).mono fun x hx => by
-      rw [sum_inv_smul_mul_eq, hx])
+    (lam⁻¹ • f) (by
+      filter_upwards [heq, (Lp.coeFn_smul lam⁻¹ f).filter_mono
+        Measure.ae_le_ae_restrict_coe_opens_top] with x hx (h : (lam⁻¹ • f) x = lam⁻¹ * f x)
+      rw [h, ← hx, sum_inv_smul_mul_eq])
   rwa [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hlam.le), inv_mul_eq_div] at h
 
 /-- **The Calderón–Zygmund estimate in `W^{2,p}(ℝ^{n+1})` for coefficients of vanishing mean
@@ -349,8 +337,10 @@ theorem exists_norm_iteratedGradient_le_of_add_inner_add_mul_eq_of_vmoModulus_le
     (locallyIntegrable_toEuclideanCLM_smul hloc lam⁻¹) (hell.inv_smul_of_le_mul hratio) hr₀
     (vmoModulus_toEuclideanCLM_inv_smul_le hlam hη) (hb.const_smul _)
     (ae_mul_norm_inv_smul_le hlam hbB) (hc.const_mul _) (ae_mul_abs_inv_mul_le hlam hcG)
-    u (lam⁻¹ • f) ((ae_mul_eq_coeFn_smul lam⁻¹ heq).mono fun x hx => by
-      rw [← hx, sum_inv_smul_mul_eq, Pi.smul_apply, real_inner_smul_left]
+    u (lam⁻¹ • f) (by
+      filter_upwards [heq, (Lp.coeFn_smul lam⁻¹ f).filter_mono
+        Measure.ae_le_ae_restrict_coe_opens_top] with x hx (h : (lam⁻¹ • f) x = lam⁻¹ * f x)
+      rw [h, ← hx, sum_inv_smul_mul_eq, Pi.smul_apply, real_inner_smul_left]
       ring)
   rwa [norm_smul, Real.norm_of_nonneg hlam', inv_mul_eq_div] at h
 
@@ -441,8 +431,10 @@ theorem
   have h := H (a := lam⁻¹ • a) (locallyIntegrable_toEuclideanCLM_smul hloc lam⁻¹)
     (hell.inv_smul_of_le_mul hratio) hr₀ (vmoModulus_toEuclideanCLM_inv_smul_le hlam hη)
     (lam⁻¹ * μ) (mul_le_inv_mul_of_mul_mul_le hlam hμ)
-    u (lam⁻¹ • f) ((ae_mul_eq_coeFn_smul lam⁻¹ heq).mono fun x hx => by
-      rw [← hx, sum_inv_smul_mul_eq]
+    u (lam⁻¹ • f) (by
+      filter_upwards [heq, (Lp.coeFn_smul lam⁻¹ f).filter_mono
+        Measure.ae_le_ae_restrict_coe_opens_top] with x hx (h : (lam⁻¹ • f) x = lam⁻¹ * f x)
+      rw [h, ← hx, sum_inv_smul_mul_eq]
       ring)
   rw [norm_smul, Real.norm_of_nonneg hlam'] at h
   exact mul_add_sqrt_mul_add_mul_le_of_le hlam h
@@ -499,8 +491,10 @@ theorem exists_mul_norm_add_sqrt_mul_norm_add_mul_norm_le_of_add_inner_add_mul_s
     (vmoModulus_toEuclideanCLM_inv_smul_le hlam hη) (hb.const_smul _)
     (ae_mul_norm_inv_smul_le hlam hbB) (hc.const_mul _) (ae_mul_abs_inv_mul_le hlam hcG)
     (lam⁻¹ * μ) (mul_le_inv_mul_of_mul_mul_le hlam hμ)
-    u (lam⁻¹ • f) ((ae_mul_eq_coeFn_smul lam⁻¹ heq).mono fun x hx => by
-      rw [← hx, sum_inv_smul_mul_eq, Pi.smul_apply, real_inner_smul_left]
+    u (lam⁻¹ • f) (by
+      filter_upwards [heq, (Lp.coeFn_smul lam⁻¹ f).filter_mono
+        Measure.ae_le_ae_restrict_coe_opens_top] with x hx (h : (lam⁻¹ • f) x = lam⁻¹ * f x)
+      rw [h, ← hx, sum_inv_smul_mul_eq, Pi.smul_apply, real_inner_smul_left]
       ring)
   rw [norm_smul, Real.norm_of_nonneg hlam'] at h
   exact mul_add_sqrt_mul_add_mul_le_of_le hlam h
