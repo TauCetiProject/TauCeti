@@ -183,6 +183,14 @@ private noncomputable def starOpAlgEquiv : TLAlg R δ n ≃ₐ[R] (TLAlg R δ n)
     rw [starRingEquiv_apply, Algebra.algebraMap_eq_smul_one, TLCat.star_smul_end, star_one,
       MulOpposite.op_smul, MulOpposite.op_one, ← Algebra.algebraMap_eq_smul_one]
 
+/-- Leaving the opposite algebra after `starOpAlgEquiv` is the star of `TL_n`, as an element of
+the endomorphism algebra `End (TLCat.of n)`. This holds by `rfl`: `TLAlg R δ n` is reducible to
+`End (TLCat.of n)`, and the star reached through `starRingEquiv` unfolds to the star that
+`End (TLCat.of n)` inherits from the dagger, although the two are different instance terms. -/
+private theorem unop_starOpAlgEquiv_apply (x : TLAlg R δ n) :
+    (starOpAlgEquiv R δ n x).unop = (star (x : End (TLCat.of n : TLCat R δ)) : End _) :=
+  rfl
+
 /-- **The cellular basis of the Temperley–Lieb diagram algebra.** The cells are the
 through-strand counts `k ≤ n`, and the basis vector at a cell `k` and half-diagrams `s` and `t`
 with `k` defects is the diagram with bottom half `t` and top half `s`. The anti-involution turns
@@ -192,9 +200,8 @@ noncomputable def cellularBasis :
   basis := diagCellBasis R δ n
   antiInvolution := starOpAlgEquiv R δ n
   unop_antiInvolution_basis k s t := by
-    simp only [starOpAlgEquiv, AlgEquiv.ofCommutes_apply, starRingEquiv_apply, MulOpposite.unop_op,
-      diagCellBasis_apply, cellIndexEquiv_apply]
-    exact TLCat.star_of_diagBasis_glue t s
+    rw [unop_starOpAlgEquiv_apply, diagCellBasis_apply, diagCellBasis_apply, cellIndexEquiv_apply,
+      cellIndexEquiv_apply, TLCat.star_of_diagBasis_glue]
   exists_mul_basis a k s := by
     obtain ⟨a⟩ := a
     induction a using TLCat.hom_induction with
