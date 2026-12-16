@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.MvPolynomial.Equiv
 public import Mathlib.RingTheory.Nullstellensatz
+public import TauCeti.RingTheory.MvPolynomial.LinearSubst
 
 /-!
-# Zero loci of families of polynomials as level sets
+# Zero loci as level sets and roots in one variable
 
 The common zero set of a family of polynomials `p : ι → R[X_σ]` is presented as the level set
 `TauCeti.affineZeroLocus p` of the evaluation map `x ↦ (pᵢ(x))ᵢ` at `0`, the form on which
@@ -18,6 +20,9 @@ Let `k` be a field and `K` a field that is a `k`-algebra. The level-set zero loc
 family of polynomials over `k` is Mathlib's `MvPolynomial.zeroLocus` of the ideal the family
 generates, so the two presentations of an affine algebraic set agree. The points of an ideal `I`
 of `MvPolynomial σ k` over `K` are the `k`-algebra maps from the quotient by `I` to `K`.
+
+In one variable, the points of a principal ideal `(f)` over an extension `L` are the roots of
+the univariate polynomial `uniqueAlgEquiv K σ f`.
 
 ## Main definitions
 
@@ -33,11 +38,45 @@ of `MvPolynomial σ k` over `K` are the `k`-algebra maps from the quotient by `I
 * `TauCeti.affineZeroLocus_map_eq_zeroLocus`: the level-set zero locus in `K^σ` of a family of
   polynomials over `k` is the zero locus of the ideal it generates.
 * `Ideal.finite_zeroLocus`: an ideal with finite-dimensional quotient has finitely many points.
+* `MvPolynomial.zeroLocus_span_singleton`: in one variable, the points of `(f)` over an
+  extension `L` are the roots of `uniqueAlgEquiv K σ f`.
+* `Ideal.zeroLocus_comap_linearSubst`, `Ideal.card_zeroLocus_comap_linearSubst`: after an
+  invertible linear change of variables `M`, the points of the pulled-back ideal are the images
+  under `M` of the points of the original ideal, and there are as many of them.
 -/
 
 public section
 
 open MvPolynomial Set
+
+namespace MvPolynomial
+
+variable {σ K L : Type*} [Unique σ] [Field K] [Field L] [Algebra K L]
+
+/-- Evaluation at a point kills the whole principal ideal exactly when its coordinate is a root
+of the corresponding univariate polynomial. -/
+@[simp]
+theorem forall_mem_span_singleton_aeval_eq_zero (f : MvPolynomial σ K) (a : σ → L) :
+    (∀ p ∈ Ideal.span {f}, aeval a p = 0) ↔
+      Polynomial.aeval (a default) (uniqueAlgEquiv K σ f) = 0 := by
+  rw [← mem_zeroLocus_iff, zeroLocus_span, Polynomial.aeval_def, eval₂_uniqueAlgEquiv]
+  simp [aeval_def]
+
+/-- In one variable, a point belongs to the zero locus of `(f)` exactly when its coordinate
+is a root of the corresponding univariate polynomial. -/
+theorem mem_zeroLocus_span_singleton (f : MvPolynomial σ K) (a : σ → L) :
+    a ∈ zeroLocus L (Ideal.span {f}) ↔
+      Polynomial.aeval (a default) (uniqueAlgEquiv K σ f) = 0 :=
+  mem_zeroLocus_iff.trans (forall_mem_span_singleton_aeval_eq_zero f a)
+
+/-- In one variable, the points of `(f)` over an extension `L` are the roots of the
+corresponding univariate polynomial. -/
+theorem zeroLocus_span_singleton (f : MvPolynomial σ K) (L : Type*) [Field L] [Algebra K L] :
+    zeroLocus L (Ideal.span {f}) =
+      {a | Polynomial.aeval (a default) (uniqueAlgEquiv K σ f) = 0} :=
+  Set.ext (mem_zeroLocus_span_singleton f)
+
+end MvPolynomial
 
 namespace TauCeti
 
@@ -121,5 +160,40 @@ finitely many (`Finite.algHom`). -/
 theorem finite_zeroLocus (I : Ideal (MvPolynomial σ k))
     [Module.Finite k (MvPolynomial σ k ⧸ I)] : (zeroLocus K I).Finite :=
   Set.finite_coe_iff.mp (Finite.of_equiv _ (zeroLocusEquivAlgHom I).symm)
+
+section LinearSubst
+
+variable [Fintype σ] [DecidableEq σ]
+
+open Matrix
+
+/-- The points over `K` of the pullback of an ideal `I` along the linear change of variables by
+an invertible matrix `M` are the images under `M` of the points of `I`. -/
+theorem zeroLocus_comap_linearSubst (I : Ideal (MvPolynomial σ k)) (M : GL σ k) :
+    zeroLocus K (I.comap (linearSubst M.val : MvPolynomial σ k →+* MvPolynomial σ k)) =
+      (M.val.map (algebraMap k K)).mulVec '' zeroLocus K I := by
+  have hinv : M.val.map (algebraMap k K) * M⁻¹.val.map (algebraMap k K) = 1 := by
+    rw [← Matrix.map_mul, Units.mul_inv, Matrix.map_one _ (map_zero _) (map_one _)]
+  ext y
+  constructor
+  · intro hy
+    refine ⟨M⁻¹.val.map (algebraMap k K) *ᵥ y, mem_zeroLocus_iff.mpr fun p hp ↦ ?_, ?_⟩
+    · obtain ⟨q, rfl⟩ := linearSubst_surjective M p
+      rw [aeval_linearSubst, mulVec_mulVec, hinv, one_mulVec]
+      exact mem_zeroLocus_iff.mp hy q (Ideal.mem_comap.mpr hp)
+    · rw [mulVec_mulVec, hinv, one_mulVec]
+  · rintro ⟨z, hz, rfl⟩
+    exact mem_zeroLocus_iff.mpr fun p hp ↦
+      (aeval_linearSubst M.val z p).symm.trans (mem_zeroLocus_iff.mp hz _ (Ideal.mem_comap.mp hp))
+
+/-- An invertible linear change of variables preserves the number of points of an ideal. -/
+theorem card_zeroLocus_comap_linearSubst (I : Ideal (MvPolynomial σ k)) (M : GL σ k) :
+    Nat.card (zeroLocus K (I.comap (linearSubst M.val : MvPolynomial σ k →+* MvPolynomial σ k))) =
+      Nat.card (zeroLocus K I) := by
+  rw [zeroLocus_comap_linearSubst]
+  exact Nat.card_image_of_injective
+    (mulVec_injective_iff_isUnit.mpr (M.isUnit.map (RingHom.mapMatrix (algebraMap k K)))) _
+
+end LinearSubst
 
 end Ideal

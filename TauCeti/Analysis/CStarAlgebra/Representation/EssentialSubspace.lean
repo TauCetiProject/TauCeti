@@ -187,7 +187,7 @@ theorem range_restrictEssentialSubspace :
     NonUnitalStarAlgHom.range π.restrictEssentialSubspace =
       (NonUnitalStarAlgHom.range π).comap π.essentialSubspace.extendByZero := by
   ext S
-  simp [NonUnitalStarAlgHom.mem_range, ← π.essentialSubspace.extendByZero_injective.eq_iff]
+  simp [← π.essentialSubspace.extendByZero_injective.eq_iff]
 
 /-- The compression of any representation to its essential subspace is nondegenerate. -/
 theorem isNondegenerate_restrictEssentialSubspace :

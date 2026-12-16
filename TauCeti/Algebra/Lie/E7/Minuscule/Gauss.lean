@@ -66,7 +66,7 @@ private theorem coroot_mulVec_single (i : Fin 7) (u : Aˣ) (c : A) (w : Fin 56) 
         Matrix (Fin 56) (Fin 56) A) *ᵥ Pi.single w c =
       Pi.single w ((u ^ e7MinusculeWeight w i : Aˣ) * c) := by
   rw [coe_weightTorusPoints, UniversalEnvelopingAlgebra.kostantTorusMatrix_apply,
-    diagGL_coe, diagonal_mulVec_single]
+    Matrix.GeneralLinearGroup.coe_diagonal_apply, diagonal_mulVec_single]
   simp
 
 /-- Opposite simple-root points factor in negative–coroot–positive order on the open set

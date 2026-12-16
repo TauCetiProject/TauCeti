@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Cluster.ExchangeData.Basic
+public import TauCeti.Algebra.Cluster.ExponentLattice
 public import TauCeti.Algebra.Cluster.ExchangeMatrix.Factorization
-public import TauCeti.Algebra.MvPolynomial.Laurent.Basic
+public import TauCeti.Algebra.MvPolynomial.Laurent.Polynomial
 
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Tactic.LinearCombination
@@ -82,6 +83,29 @@ theorem exchangeExponent_nonneg_of_ne [Finite I] (d : ExchangeData 𝕂 row)
   rw [d.exchangeExponent_apply_of_ne k l hi]
   exact add_nonneg (mul_nonneg (Int.natCast_nonneg _) (posPart_nonneg _))
     (mul_nonneg (Int.natCast_nonneg _) (negPart_nonneg _))
+
+/-- Below the leading degree, the exchange exponent is at least one at every row where
+the selected divided column is negative. -/
+theorem one_le_exchangeExponent_apply_of_dividedColumn_neg [Finite I]
+    (d : ExchangeData 𝕂 row) {k : K} {i : I} (hi : d.dividedColumn k i < 0)
+    {l : ℕ} (hl : l < (d.polynomial k).degree) :
+    1 ≤ d.exchangeExponent k l i := by
+  have hne : i ≠ row k := fun he ↦ hi.ne (he ▸ d.dividedColumn_row_self k)
+  rw [d.exchangeExponent_apply_of_ne k l hne, posPart_eq_zero.mpr hi.le, mul_zero, zero_add,
+    negPart_eq_neg.mpr hi.le]
+  exact Int.add_one_le_of_lt (mul_pos (Int.natCast_pos.mpr (Nat.sub_pos_of_lt hl)) (neg_pos.mpr hi))
+
+/-- At a negative divided-column entry, a below-leading exchange exponent stays in the
+pair halfspace after clearing its mutable denominator and subtracting one from that entry. -/
+theorem neg_single_add_exchangeExponent_add_single_mem_pairHalfspace [Finite I]
+    (d : ExchangeData 𝕂 row) {k j : K} (h : d.dividedColumn k (row j) < 0)
+    {l : ℕ} (hl : l < (d.polynomial k).degree) :
+    -Finsupp.single (row j) 1 + (d.exchangeExponent k l + Finsupp.single (row k) 1) ∈
+      pairHalfspace (row k) (row j) := by
+  have hjk : row j ≠ row k := fun he ↦ h.ne (he ▸ d.dividedColumn_row_self k)
+  refine mem_pairHalfspace.mpr ⟨by simp [hjk.symm], ?_⟩
+  simpa [hjk, neg_add_eq_sub, sub_nonneg] using
+    d.one_le_exchangeExponent_apply_of_dividedColumn_neg h hl
 
 /-- Adding the selected coordinate's unit exponent makes every entry of an exchange exponent
 nonnegative. -/
@@ -310,6 +334,13 @@ theorem exchangeExponent_map [Finite I] (ψ : 𝕂 →*₀ 𝕂')
   ext i
   by_cases hi : i = row k <;> simp [hi, exchangeExponent_apply_of_ne]
 
+/-- Equality of mapped exchange data identifies their original exchange exponents. -/
+theorem exchangeExponent_eq_of_map_eq [Finite I] {L : Type*} [CommMonoidWithZero L]
+    {φ : 𝕂 →*₀ L} {ψ : 𝕂' →*₀ L} {d : ExchangeData 𝕂 row} {d' : ExchangeData 𝕂' row}
+    (h : d.map φ = d'.map ψ) (k : K) (l : ℕ) :
+    d.exchangeExponent k l = d'.exchangeExponent k l := by
+  simpa only [exchangeExponent_map] using congrArg (fun e ↦ e.exchangeExponent k l) h
+
 @[simp]
 theorem exchangeExponent_reindex {I' K' : Type*} {row' : K' ↪ I'} [Finite I] [Finite I']
     (eI : I ≃ I') (eK : K ≃ K') (h : ∀ k, eI (row k) = row' (eK k))
@@ -496,6 +527,58 @@ theorem rename_exchangeNumerator_mul_inv_unitX {R : Type*} [CommSemiring R] [Fin
   refine Finset.sum_congr rfl fun l _ ↦ ?_
   rw [LaurentRing.rename_single, LaurentRing.val_inv_unitX, AddMonoidAlgebra.single_mul_single,
     mul_one, mapDomain_posExponent_add_negExponent]
+
+/-- The formal exchange numerator as an ordinary polynomial in the chart variables. -/
+noncomputable def exchangeNumeratorPolynomial {R : Type*} [CommSemiring R] [Finite I]
+    (c : CoefficientSystem 𝕂 R) (d : ExchangeData 𝕂 row) (k : K) : MvPolynomial I R :=
+  ∑ l ∈ Finset.range ((d.polynomial k).degree + 1),
+    MvPolynomial.monomial
+      ((d.exchangeExponent k l + Finsupp.single (row k) 1).mapRange Int.toNat rfl)
+      (c.toScalar ((d.polynomial k).coeff l))
+
+/-- The ordinary exchange numerator is the sum of the monomials with the mutable denominator
+cleared. -/
+theorem exchangeNumeratorPolynomial_def {R : Type*} [CommSemiring R] [Finite I]
+    (c : CoefficientSystem 𝕂 R) (d : ExchangeData 𝕂 row) (k : K) :
+    d.exchangeNumeratorPolynomial c k =
+      ∑ l ∈ Finset.range ((d.polynomial k).degree + 1),
+        MvPolynomial.monomial
+          ((d.exchangeExponent k l + Finsupp.single (row k) 1).mapRange Int.toNat rfl)
+          (c.toScalar ((d.polynomial k).coeff l)) :=
+  (rfl)
+
+/-- The ordinary exchange numerator embeds as the formal Laurent numerator. -/
+@[simp]
+theorem toLaurent_exchangeNumeratorPolynomial {R : Type*} [CommSemiring R] [Finite I]
+    (c : CoefficientSystem 𝕂 R) (d : ExchangeData 𝕂 row) (k : K) :
+    MvPolynomial.toLaurent (d.exchangeNumeratorPolynomial c k) =
+      LaurentRing.rename Subtype.val (d.exchangeNumerator c k) := by
+  have h := congrArg (· * LaurentRing.X (R := R) (row k))
+    (d.rename_exchangeNumerator_mul_inv_unitX c k)
+  rw [← LaurentRing.val_unitX, mul_assoc, Units.inv_mul, mul_one, Finset.sum_mul] at h
+  rw [h, exchangeNumeratorPolynomial_def, map_sum]
+  refine Finset.sum_congr rfl fun l _ ↦ ?_
+  rw [MvPolynomial.toLaurent_monomial, LaurentRing.val_unitX, LaurentRing.X_def,
+    AddMonoidAlgebra.single_mul_single, mul_one]
+  congr 1
+  ext i
+  simpa only [Finsupp.mapRange_apply] using
+    Int.toNat_of_nonneg (d.exchangeExponent_add_single_nonneg k l i)
+
+/-- Mapping the coefficients of an ordinary exchange numerator agrees with mapping the exchange
+data when the scalar maps commute. -/
+theorem map_exchangeNumeratorPolynomial {R R' : Type*} [CommSemiring R] [CommSemiring R']
+    [Finite I] {c : CoefficientSystem 𝕂 R} {c' : CoefficientSystem 𝕂' R'}
+    {ψ : 𝕂 →*₀ 𝕂'} (φ : R →+* R')
+    (hψ : φ.toMonoidWithZeroHom.comp c.toScalar = c'.toScalar.comp ψ)
+    (d : ExchangeData 𝕂 row) (k : K) :
+    MvPolynomial.map φ (d.exchangeNumeratorPolynomial c k) =
+      (d.map ψ).exchangeNumeratorPolynomial c' k := by
+  simp only [exchangeNumeratorPolynomial_def, map_sum, map_polynomial,
+    ExchangePolynomial.degree_map, ExchangePolynomial.coeff_map, exchangeExponent_map,
+    MvPolynomial.map_monomial]
+  refine Finset.sum_congr rfl fun l _ ↦ ?_
+  exact congrArg (MvPolynomial.monomial _) (DFunLike.congr_fun hψ ((d.polynomial k).coeff l))
 
 /-- When column `k` is nonzero, the `l`-th coefficient of the formal exchange right-hand side at
 `d.exchangeExponent k l` is `φ(h_{k,l})` with no cancellation between terms. -/

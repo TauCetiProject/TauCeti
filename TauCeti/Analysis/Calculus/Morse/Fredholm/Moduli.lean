@@ -1,0 +1,189 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Calculus.Morse.Basic
+public import TauCeti.Analysis.Calculus.Morse.FlowExistence
+public import TauCeti.Analysis.Sobolev.GraphStep.ZeroAtInfty
+import TauCeti.Analysis.Calculus.Morse.Energy
+import TauCeti.Analysis.ODE.TrajectoryOperator.Kernel
+
+/-!
+# The Sobolev moduli of connecting trajectories and the stable–unstable intersection
+
+Let `f` be a function on a real Hilbert space `E` and `γ` a negative gradient trajectory,
+`γ' = -∇f(γ)`, from a nondegenerate critical point `p` at `-∞` to a nondegenerate critical point
+`q` at `+∞`. Morse homology describes the trajectories from `p` to `q` in two ways.
+
+* In the finite-dimensional flow model they are the points of `W^u(p) ∩ W^s(q)`, the points whose
+  orbit under the negative gradient flow tends to `p` in backward and to `q` in forward time.
+* In Schwarz's functional-analytic model they are the paths `ξ ∈ W^{1,2}(ℝ, E)` for which
+  `γ + ξ` is again a negative gradient trajectory. Here `ξ` is read through its continuous
+  representative `TauCeti.WeakDerivStep.toZeroAtInfty`. When `E` is proper and `∇f` is locally
+  Lipschitz, this set is the zero set of the trajectory section
+  `TauCeti.WeakDerivStep.boundedTrajectorySection` of `-∇f` around `γ`
+  (`TauCeti.WeakDerivStep.boundedTrajectorySection_eq_zero_iff`). For `C²` functions `f` the
+  linearization of this section at `ξ = 0` is the operator `ξ ↦ ξ' + Hess f(γ) ξ`, which Schwarz
+  shows is Fredholm when `E` is finite-dimensional. This file uses none of these hypotheses.
+
+This file identifies the two sets, through the evaluation `ξ ↦ γ 0 + ξ 0` of the trajectory
+`γ + ξ` at time `0`.
+
+**Connecting trajectories differ by a `W^{1,2}` path.** If `δ` is another negative gradient
+trajectory from `p` to `q`, then `δ - γ` is the continuous representative of a unique element of
+`W^{1,2}(ℝ, E)` (`IsIntegralCurve.existsUnique_toZeroAtInfty_eq_sub`). Since the energy
+`f p - f q` of a trajectory is finite, `δ - γ` lies in `L²` (`IsIntegralCurve.memLp_two_sub`) and
+so does its derivative `∇f(γ) - ∇f(δ)` (`IsIntegralCurve.memLp_two_gradient_of_tendsto`); both
+estimates are in `Morse.Energy`. No Lipschitz bound on the gradient is used.
+
+**Evaluation is a bijection.** When the gradient is globally Lipschitz, so that the negative
+gradient flow `φ` exists, the evaluation at time `0` maps the set of `ξ ∈ W^{1,2}(ℝ, E)` for which
+`γ + ξ` is a negative gradient trajectory bijectively onto `W^u(p) ∩ W^s(q)`
+(`IsIntegralCurve.bijOn_add_toZeroAtInfty_zero`). It lands there because `ξ` vanishes at `±∞`, and
+it is injective because a trajectory is the orbit of its value at time `0`
+(`IsIntegralCurve.toZeroAtInfty_eq_negativeGradientFlow_sub`, which also describes the inverse);
+the orbit of a point of `W^u(p) ∩ W^s(q)` is a trajectory from `p` to `q`, so by the first part it
+is `γ + ξ` for some `ξ ∈ W^{1,2}(ℝ, E)`. The evaluation is the restriction of a continuous map on
+`W^{1,2}(ℝ, E)`, since the continuous representative is bounded by the Sobolev norm.
+
+## Main results
+
+* `IsIntegralCurve.existsUnique_toZeroAtInfty_eq_sub`: two negative gradient trajectories from
+  `p` to `q` differ by a unique element of `W^{1,2}(ℝ, E)`.
+* `IsIntegralCurve.toZeroAtInfty_eq_negativeGradientFlow_sub`: if `γ + ξ` is a negative gradient
+  trajectory, then `ξ` is the orbit of `γ 0 + ξ 0` minus `γ`.
+* `IsIntegralCurve.bijOn_add_toZeroAtInfty_zero`: the evaluation at time `0` is a bijection from
+  the Sobolev moduli onto `W^u(p) ∩ W^s(q)`.
+
+## References
+
+* M. Schwarz, *Morse Homology*, Progress in Mathematics **111**, Birkhäuser, 1993, Chapter 2
+  (the trajectories between two critical points as the zero set of a section over a Sobolev
+  space of paths).
+* M. Audin and M. Damian, *Morse Theory and Floer Homology*, Springer Universitext, 2014,
+  Chapter 10 (the space of paths `γ + W^{1,2}(ℝ, E)` and its trajectories).
+-/
+
+public section
+
+open Filter MeasureTheory Set TopologicalSpace
+open scoped ENNReal Gradient NNReal Topology
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
+  {f : E → ℝ} {γ δ : ℝ → E} {p q : E}
+
+namespace IsIntegralCurve
+
+open TauCeti TauCeti.WeakDerivStep
+
+/-- **Two trajectories between nondegenerate critical points differ by a `W^{1,2}` path.** Let
+`δ` and `γ` be negative gradient trajectories of a function differentiable along both, from a
+nondegenerate critical point `p` at `-∞` to a nondegenerate critical point `q` at `+∞`. Then
+`δ - γ` is the continuous representative of a unique element of `W^{1,2}(ℝ, E)`: both the
+difference and its derivative `∇f(γ) - ∇f(δ)` are square integrable. The gradient need not be
+Lipschitz. -/
+theorem existsUnique_toZeroAtInfty_eq_sub (hδ : IsIntegralCurve δ fun _ x ↦ -∇ f x)
+    (hγ : IsIntegralCurve γ fun _ x ↦ -∇ f x) (hδf : ∀ t, DifferentiableAt ℝ f (δ t))
+    (hγf : ∀ t, DifferentiableAt ℝ f (γ t))
+    (hp : IsNondegenerateCriticalPoint f p) (hq : IsNondegenerateCriticalPoint f q)
+    (hδp : Tendsto δ atBot (𝓝 p)) (hδq : Tendsto δ atTop (𝓝 q))
+    (hγp : Tendsto γ atBot (𝓝 p)) (hγq : Tendsto γ atTop (𝓝 q)) :
+    ∃! ξ : WeakDerivStep volume ⊤ 2
+        (ContinuousLinearMap.id ℝ (Lp E 2 (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))),
+      ⇑(toZeroAtInfty (F := E) ENNReal.ofNat_ne_top ξ) = δ - γ := by
+  -- `δ - γ` solves `v' = g` with `g = -∇f(δ) + ∇f(γ)`, which is the trajectory equation for
+  -- the zero coefficient.
+  obtain ⟨ξ, -, hξ⟩ := exists_trajectoryOperator_ae_eq_of_hasDerivAt (p := 2)
+    (A := fun _ ↦ 0) (AL := 0) (Lp.coeFn_zero _ _ _)
+    (g := fun t ↦ -∇ f (δ t) - -∇ f (γ t)) (fun s ↦ by simpa using (hδ s).sub (hγ s))
+    (hδ.memLp_two_sub hγ hδf hγf hp hq hδp hδq hγp hγq)
+    ((hδ.memLp_two_gradient_of_tendsto hδf hp.contDiffAt.continuousAt hq.contDiffAt.continuousAt
+      hδp hδq).neg.sub
+      (hγ.memLp_two_gradient_of_tendsto hγf hp.contDiffAt.continuousAt hq.contDiffAt.continuousAt
+        hγp hγq).neg)
+  have hξv : ⇑(toZeroAtInfty (F := E) ENNReal.ofNat_ne_top ξ) = δ - γ :=
+    coe_toZeroAtInfty_eq_of_ae_eq _ (hδ.continuous.sub hγ.continuous) (by simpa using hξ)
+  exact ⟨ξ, hξv, fun η hη ↦ toZeroAtInfty_injective ENNReal.ofNat_ne_top
+    (DFunLike.coe_injective (hη.trans hξv.symm))⟩
+
+/-- Adding a `W^{1,2}` path to a path tending to `r` along a filter `l` at infinity gives a path
+tending to `r` along `l`. -/
+private theorem tendsto_add_toZeroAtInfty {l : Filter ℝ} {r : E} (hl : l ≤ cocompact ℝ)
+    (hγr : Tendsto γ l (𝓝 r))
+    (ξ : WeakDerivStep volume ⊤ 2
+      (ContinuousLinearMap.id ℝ (Lp E 2 (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))))) :
+    Tendsto (γ + ⇑(toZeroAtInfty (F := E) ENNReal.ofNat_ne_top ξ)) l (𝓝 r) := by
+  have h := hγr.add ((zero_at_infty (toZeroAtInfty (F := E) ENNReal.ofNat_ne_top ξ)).mono_left hl)
+  rwa [add_zero] at h
+
+variable {K : ℝ≥0}
+
+/-- **A point of the Sobolev moduli is an orbit minus the reference path.** For a function with
+globally Lipschitz gradient, if `γ + ξ` is a negative gradient trajectory, then
+`ξ = φ(·, γ 0 + ξ 0) - γ`, where `φ` is the negative gradient flow: the path `ξ` is determined
+by the value of `γ + ξ` at time `0`. -/
+theorem toZeroAtInfty_eq_negativeGradientFlow_sub (hL : LipschitzWith K (∇ f))
+    {ξ : WeakDerivStep volume ⊤ 2
+      (ContinuousLinearMap.id ℝ (Lp E 2 (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))))}
+    (hξ : IsIntegralCurve (γ + ⇑(toZeroAtInfty (F := E) ENNReal.ofNat_ne_top ξ))
+      fun _ x ↦ -∇ f x) :
+    ⇑(toZeroAtInfty (F := E) ENNReal.ofNat_ne_top ξ) =
+      (fun t ↦ negativeGradientFlow f hL t
+        (γ 0 + toZeroAtInfty (F := E) (p := 2) ENNReal.ofNat_ne_top ξ 0)) -
+        γ := by
+  ext t
+  have h := eq_negativeGradientFlow f hL hξ t
+  simp only [Pi.add_apply] at h
+  simp only [Pi.sub_apply, ← h, add_sub_cancel_left]
+
+/-- **The Sobolev moduli of trajectories is the stable–unstable intersection.** Let `f` be a
+differentiable function with globally Lipschitz gradient, with negative gradient flow `φ`, and let
+`γ` be a negative gradient trajectory from a nondegenerate critical point `p` at `-∞` to a
+nondegenerate critical point `q` at `+∞`. Then evaluation at time `0`, `ξ ↦ γ 0 + ξ 0`, maps the
+set of `ξ ∈ W^{1,2}(ℝ, E)` for which `γ + ξ` is again a negative gradient trajectory bijectively
+onto `W^u(p) ∩ W^s(q)`. -/
+theorem bijOn_add_toZeroAtInfty_zero (hγ : IsIntegralCurve γ fun _ x ↦ -∇ f x)
+    (hf : Differentiable ℝ f) (hL : LipschitzWith K (∇ f))
+    (hp : IsNondegenerateCriticalPoint f p) (hq : IsNondegenerateCriticalPoint f q)
+    (hγp : Tendsto γ atBot (𝓝 p)) (hγq : Tendsto γ atTop (𝓝 q)) :
+    BijOn (fun ξ ↦ γ 0 + toZeroAtInfty (F := E) (p := 2) ENNReal.ofNat_ne_top ξ 0)
+      {ξ : WeakDerivStep volume ⊤ 2
+          (ContinuousLinearMap.id ℝ (Lp E 2 (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))) |
+        IsIntegralCurve (γ + ⇑(toZeroAtInfty (F := E) ENNReal.ofNat_ne_top ξ))
+          fun _ x ↦ -∇ f x}
+      (_root_.Flow.unstableSet (negativeGradientFlow f hL) p ∩
+        _root_.Flow.stableSet (negativeGradientFlow f hL) q) := by
+  refine ⟨fun ξ hξ ↦ ?_, fun ξ₁ hξ₁ ξ₂ hξ₂ h ↦ ?_, fun x hx ↦ ?_⟩
+  · -- The orbit of the value at time `0` is the trajectory `γ + ξ`, which keeps the limits.
+    have horbit : (fun t ↦ negativeGradientFlow f hL t
+        (γ 0 + toZeroAtInfty (F := E) ENNReal.ofNat_ne_top ξ 0)) =
+        γ + ⇑(toZeroAtInfty (F := E) ENNReal.ofNat_ne_top ξ) :=
+      funext fun t ↦ (eq_negativeGradientFlow f hL hξ t).symm
+    exact ⟨by simpa only [_root_.Flow.mem_unstableSet, horbit] using
+        tendsto_add_toZeroAtInfty atBot_le_cocompact hγp ξ,
+      by simpa only [_root_.Flow.mem_stableSet, horbit] using
+        tendsto_add_toZeroAtInfty atTop_le_cocompact hγq ξ⟩
+  · -- Paths with the same value at time `0` are the same orbit minus `γ`.
+    refine toZeroAtInfty_injective ENNReal.ofNat_ne_top (DFunLike.coe_injective ?_)
+    rw [toZeroAtInfty_eq_negativeGradientFlow_sub hL hξ₁,
+      toZeroAtInfty_eq_negativeGradientFlow_sub hL hξ₂]
+    exact congrArg (fun x ↦ (fun t ↦ negativeGradientFlow f hL t x) - γ) h
+  · -- The orbit of `x` is a trajectory from `p` to `q`, hence `γ` plus a `W^{1,2}` path.
+    have hδ : IsIntegralCurve (fun t ↦ negativeGradientFlow f hL t x) fun _ y ↦ -∇ f y :=
+      (isNegativeGradient_negativeGradientFlow f hL).isIntegralCurve x
+    obtain ⟨ξ, hξ, -⟩ := hδ.existsUnique_toZeroAtInfty_eq_sub hγ (fun _ ↦ hf _) (fun _ ↦ hf _) hp hq
+      (_root_.Flow.mem_unstableSet.1 hx.1) (_root_.Flow.mem_stableSet.1 hx.2) hγp hγq
+    have hξ' : γ + ⇑(toZeroAtInfty (F := E) ENNReal.ofNat_ne_top ξ) =
+        fun t ↦ negativeGradientFlow f hL t x := by
+      rw [hξ, add_sub_cancel]
+    refine ⟨ξ, ?_, ?_⟩
+    · rw [mem_ofPred_eq, hξ']
+      exact hδ
+    · have h0 := congrFun hξ' 0
+      rw [Pi.add_apply, _root_.Flow.map_zero_apply] at h0
+      exact h0
+
+end IsIntegralCurve

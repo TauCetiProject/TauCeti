@@ -171,7 +171,7 @@ theorem integratedOperator_star_character_eq_zero
     integrable_continuousMap G ⟨fun g ↦ (star (character π' hπ')) g • ρ g v,
       (star (character π' hπ')).continuous.smul (hρ.clm_apply continuous_const)⟩
   rw [integratedOperator_apply, ← ℓ.integral_comp_comm hint]
-  simp only [map_smul, smul_eq_mul, star_character π' hπ' b, ContinuousMap.coe_sum,
+  simp only [map_smul, smul_eq_mul, star_character π' hπ' b, FunLike.coe_sum,
     Finset.sum_apply, Finset.sum_mul]
   rw [integral_finsetSum _ fun i _ ↦ ?_]
   · exact Finset.sum_eq_zero fun i _ ↦ hterm i

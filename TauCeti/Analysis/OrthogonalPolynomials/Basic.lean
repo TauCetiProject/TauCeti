@@ -174,6 +174,11 @@ theorem integrable_eval_mul_eval (p q : ℝ[X]) :
   simpa only [eval_mul, id] using
     TauCeti.integrable_eval_of_forall_integrable_pow (g := id) hint (p * q)
 
+/-- With finite moments, every polynomial lies in `Lᵖ(μ)` for every finite exponent `p`. -/
+theorem memLp_eval {p : ENNReal} (hp : p ≠ ⊤) (q : ℝ[X]) : MemLp (fun x => q.eval x) p μ :=
+  TauCeti.memLp_eval_of_forall_integrable_pow (g := id) (fun x _ _ => norm_pow x _)
+    hp hint q
+
 theorem pairing_add_left (p q r : ℝ[X]) :
     pairing μ (p + q) r = pairing μ p r + pairing μ q r := by
   simp only [pairing_def, eval_add, add_mul]
@@ -241,6 +246,15 @@ theorem pairing_self_eq_zero_iff : pairing μ q q = 0 ↔ ∀ x ∈ μ.support, 
       continuous_zero]
   simp [Set.EqOn]
 
+/-- With finite moments, a polynomial `q` with `⟨q, q⟩ = 0` vanishes `μ`-almost everywhere, so
+`∫ f q dμ = 0` for every function `f`. -/
+theorem integral_mul_eval_eq_zero_of_pairing_self_eq_zero
+    (h : pairing μ q q = 0) (f : ℝ → ℝ) :
+    ∫ x, f x * q.eval x ∂μ = 0 := by
+  refine integral_eq_zero_of_ae ?_
+  filter_upwards [Measure.support_mem_ae] with x hx
+  simp [(pairing_self_eq_zero_iff hint).1 h x hx]
+
 /-- **Positivity of the pairing.** For finite moments, `⟨q, q⟩ > 0` for every nonzero `q` whose
 degree is less than the number of points of the support of `μ`. -/
 theorem pairing_self_pos_of_natDegree_lt (hq : q ≠ 0)
@@ -280,8 +294,7 @@ theorem integrable_eval (q : ℝ[X]) : Integrable (fun x => q.eval x) μ :=
 /-- Every polynomial lies in `Lᵖ` of an orthogonality measure, for every finite exponent `p`; in
 particular in `L²`. -/
 theorem memLp_eval {p : ENNReal} (hp : p ≠ ⊤) (q : ℝ[X]) : MemLp (fun x => q.eval x) p μ :=
-  TauCeti.memLp_eval_of_forall_integrable_pow (g := id) (fun x _ _ => norm_pow x _)
-    hp hμ.integrable_pow q
+  OrthogonalPolynomials.memLp_eval hμ.integrable_pow hp q
 
 /-- For an orthogonality measure, the product of two polynomials is integrable. -/
 theorem integrable_eval_mul_eval (p q : ℝ[X]) :

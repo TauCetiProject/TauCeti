@@ -153,7 +153,8 @@ private theorem contDiff_smul_continuousLinearMapAt [FiniteDimensional ℂ V]
     (ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (hψ : e.symm '' tsupport ψ ⊆ t.baseSet)
     (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
     ContDiff ℝ ∞ fun y ↦ ψ y • t.continuousLinearMapAt ℂ (e.symm y) (s (e.symm y)) := by
-  obtain ⟨ρ, hρ, hρψ⟩ := e.exists_tsupport_subset_eq_one he ψ t.open_baseSet hψ
+  obtain ⟨ρ, hρ, hρψ⟩ := e.exists_tsupport_subset_eq_one he ψ
+    (t.open_baseSet.mem_nhdsSet.2 hψ)
   set b := Module.finBasis ℂ V
   have h : (fun y ↦ ψ y • t.continuousLinearMapAt ℂ (e.symm y) (s (e.symm y))) = fun y ↦
       ∑ i, e.cutoffPushforwardSchwartz he ψ
@@ -254,7 +255,8 @@ private theorem contMDiff_symmL_cutoffPullback_smul [FiniteDimensional ℂ W]
     {g : CoordinateSpace n → W} (hg : ContDiff ℝ ∞ g) :
     ContMDiff 𝓘(ℝ, CoordinateSpace n) (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, W)) ∞ fun x ↦
       TotalSpace.mk' W x (t'.symmL ℂ x (e.cutoffPullback he φ 1 x • g (e x))) := by
-  obtain ⟨ρ, hρ, hρφ⟩ := e.exists_tsupport_subset_eq_one he φ t'.open_baseSet hφ
+  obtain ⟨ρ, hρ, hρφ⟩ := e.exists_tsupport_subset_eq_one he φ
+    (t'.open_baseSet.mem_nhdsSet.2 hφ)
   set b := Module.finBasis ℂ W
   set S := ∑ j, e.complexCutoffPullback he φ (ContMDiffMap.ofContDiff (fun y ↦ b.coord j (g y))
       (((b.coord j).toContinuousLinearMap.restrictScalars ℝ).contDiff.comp hg)) •
@@ -357,6 +359,39 @@ theorem sectionChartQuantization_eq_add {m₁ m₂ : ℝ} {b : ClassicalSymbol n
   rw [LinearMap.add_apply, ContMDiffSection.coe_add, Pi.add_apply, sectionChartQuantization_apply,
     sectionChartQuantization_apply, sectionChartQuantization_apply, h,
     Symbol.quantizeSchwartzValue_coefficient_add, smul_add, map_add]
+
+/-- The chart quantization is homogeneous in the full symbol, also for classical symbols of
+different orders: if the full symbol of `a` is `c` times that of `b`, then
+`Op_e(a) = c • Op_e(b)`. -/
+theorem sectionChartQuantization_eq_smul {m₁ : ℝ} {b : ClassicalSymbol n V W m₁} (c : ℂ)
+    (h : a.toSymbol.coefficient = c • b.toSymbol.coefficient) :
+    e.sectionChartQuantization he t t' φ ψ hφ hψ a =
+      c • e.sectionChartQuantization he t t' φ ψ hφ hψ b := by
+  ext s x
+  rw [LinearMap.smul_apply, ContMDiffSection.coe_smul_of_normedAlgebra, Pi.smul_apply,
+    sectionChartQuantization_apply, sectionChartQuantization_apply, h,
+    quantizeSchwartzValue_smul_left, smul_comm (e.cutoffPullback he φ 1 x) c, map_smul]
+
+/-- The chart quantization is additive in the symbol: `Op_e(a + b) = Op_e(a) + Op_e(b)`. -/
+theorem sectionChartQuantization_add (b : ClassicalSymbol n V W m) :
+    e.sectionChartQuantization he t t' φ ψ hφ hψ (a + b) =
+      e.sectionChartQuantization he t t' φ ψ hφ hψ a +
+        e.sectionChartQuantization he t t' φ ψ hφ hψ b :=
+  sectionChartQuantization_eq_add he t t' φ ψ hφ hψ (a + b)
+    (by rw [ClassicalSymbol.toSymbol_add, Symbol.coefficient_add])
+
+/-- The chart quantization is homogeneous in the symbol: `Op_e(c • a) = c • Op_e(a)`. -/
+theorem sectionChartQuantization_smul (c : ℂ) :
+    e.sectionChartQuantization he t t' φ ψ hφ hψ (c • a) =
+      c • e.sectionChartQuantization he t t' φ ψ hφ hψ a :=
+  sectionChartQuantization_eq_smul he t t' φ ψ hφ hψ (c • a) c
+    (by rw [ClassicalSymbol.toSymbol_smul, Symbol.coefficient_smul])
+
+/-- The chart quantization of the zero symbol is the zero operator. -/
+@[simp]
+theorem sectionChartQuantization_zero :
+    e.sectionChartQuantization he t t' φ ψ hφ hψ (0 : ClassicalSymbol n V W m) = 0 := by
+  rw [← zero_smul ℂ (0 : ClassicalSymbol n V W m), sectionChartQuantization_smul, zero_smul]
 
 /-- A smooth factor `θ` equal to `1` on the support of `φ` can be dropped from the symbol:
 `θ(x) a(x, ξ)` and `a` have the same chart quantization by `φ` and `ψ`. -/
@@ -523,8 +558,10 @@ of `F`. -/
 theorem sectionChartQuantization_mem_sectionClassicalPseudodifferentialOperators :
     e.sectionChartQuantization he t t' φ ψ hφ hψ a ∈
       sectionClassicalPseudodifferentialOperators m := by
-  obtain ⟨ρ, hρ, hρψ⟩ := e.exists_tsupport_subset_eq_one he ψ t.open_baseSet hψ
-  obtain ⟨ρ', hρ', hρ'φ⟩ := e.exists_tsupport_subset_eq_one he φ t'.open_baseSet hφ
+  obtain ⟨ρ, hρ, hρψ⟩ := e.exists_tsupport_subset_eq_one he ψ
+    (t.open_baseSet.mem_nhdsSet.2 hψ)
+  obtain ⟨ρ', hρ', hρ'φ⟩ := e.exists_tsupport_subset_eq_one he φ
+    (t'.open_baseSet.mem_nhdsSet.2 hφ)
   rw [sectionChartQuantization_eq_sum he t t' φ ψ hφ hψ a (Module.finBasis ℂ V)
     (Module.finBasis ℂ W) hρ hρψ hρ' hρ'φ]
   exact Submodule.sum_mem _ fun i _ ↦ Submodule.sum_mem _ fun j _ ↦
@@ -651,12 +688,9 @@ theorem exists_sectionChartQuantization_eq_smul_comp_comp_smul
         e.complexCutoffPullback he φ 1 •
           (P ∘ₗ (e.complexCutoffPullback he ψ 1 • LinearMap.id)) := by
   obtain ⟨a, ha⟩ := exists_quantizeSchwartzValue_eq_apply_chartCutoffSection he t hE hP t' hF φ ψ
-  obtain ⟨φ₁, hφ₁, -⟩ := TestFunction.exists_eventually_eq_one (Ω := ⟨e.target, e.open_target⟩)
-    (n := ⊤) φ.hasCompactSupport.isCompact φ.tsupport_subset
-  obtain ⟨ψ₁, hψ₁, -⟩ := TestFunction.exists_eventually_eq_one (Ω := ⟨e.target, e.open_target⟩)
-    (n := ⊤) ψ.hasCompactSupport.isCompact ψ.tsupport_subset
-  exact ⟨φ₁, ψ₁, a, sectionChartQuantization_eq_smul_comp_comp_smul he t t' hE hF ha
-    (fun y hy ↦ hφ₁.self_of_nhdsSet y hy) fun y hy ↦ hψ₁.self_of_nhdsSet y hy⟩
+  obtain ⟨χ, hχ⟩ := φ.exists_eventually_eq_one_nhdsSet_tsupport_union (n := ⊤) ψ
+  exact ⟨χ, χ, a, sectionChartQuantization_eq_smul_comp_comp_smul he t t' hE hF ha
+    (fun y hy ↦ hχ.self_of_nhdsSet y (Or.inl hy)) fun y hy ↦ hχ.self_of_nhdsSet y (Or.inr hy)⟩
 
 end Localization
 

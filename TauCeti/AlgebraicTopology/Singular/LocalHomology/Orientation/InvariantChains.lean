@@ -80,16 +80,11 @@ every degree `i`. -/
 theorem homologyMap_complZeroPairChains_map_eq_id (g : G) (i : ℕ) :
     HomologicalComplex.homologyMap ((σ.complZeroPairChains k).map
       (X := SingleObj.star _) (Y := SingleObj.star _) g) i = 𝟙 _ := by
-  set ε : ℤ := (SignType.sign (LinearMap.det (σ g)) : ℤ) with hε_def
+  set ε : ℤ := (SignType.sign (LinearMap.det (σ g)) : ℤ)
   have hε : ε * ε = 1 := σ.sign_det_mul_self g
   have hg : (σ.dualOrientationLine k).map (X := SingleObj.star _) (Y := SingleObj.star _) g =
-      ε • 𝟙 _ := ModuleCat.hom_ext <| by
-    rw [dualOrientationLine_map, dual_baseChange_orientation_eq_sign_det_smul,
-      ModuleCat.hom_zsmul, ModuleCat.hom_id, ← hε_def]
-    -- The sides differ only in the module they act on: the value `(σ.dualOrientationLine k).obj _`
-    -- is `ModuleCat.of k (Dual k _)`, whose carrier and module structure are by definition those
-    -- of the dual line, so the two identities `LinearMap.id` and the two `ℤ`-actions agree.
-    rfl
+      ε • 𝟙 _ :=
+    dualOrientationLine_map_eq_sign_det_smul k σ g
   have hP : HomologicalComplex.homologyMap (TopPair.singularChainComplexMap
       (σ.complZeroPairAction.map (X := SingleObj.star _) (Y := SingleObj.star _) g)
         ((σ.dualOrientationLine k).obj (SingleObj.star _))) i = ε • 𝟙 _ :=

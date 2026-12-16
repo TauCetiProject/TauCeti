@@ -277,7 +277,7 @@ omit [FiniteDimensional ℝ E] in
 /-- On an annulus `s₁ ≤ |w - w₀| ≤ s₂` in its domain, the Floer energy density of a `C³` solution
 for structures tamed by `ω` is integrable, and the energy of every smaller annulus
 `r₁ ≤ |w - w₀| ≤ r₂` is nonnegative and at most that of the larger one. -/
-private theorem IsNondegenerate.integrableOn_and_setIntegral_le_of_floer (hω : ω.IsNondegenerate)
+theorem IsNondegenerate.integrableOn_and_setIntegral_le_of_floer (hω : ω.IsNondegenerate)
     {V : Set (ℝ × ℝ)}
     (hXs : ∀ α, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α Ks)
       (V ×ˢ (extChartAt I α).target))

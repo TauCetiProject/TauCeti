@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Monoidal.Cartesian.FunctorCategory
+public import Mathlib.CategoryTheory.Monoidal.Types.Basic
 public import Mathlib.CategoryTheory.Subfunctor.Basic
 public import Mathlib.Tactic.DSimpPercent
 
@@ -12,10 +14,15 @@ public import Mathlib.Tactic.DSimpPercent
 # The distributive lattice of subfunctors, and restriction along a functor
 
 The subfunctors of a functor `F : C ⥤ Type w` form a distributive lattice, since their suprema
-and infima are computed objectwise as unions and intersections of sets.
+and infima are computed objectwise as unions and intersections of sets. The inclusions of nested
+subfunctors compose (`CategoryTheory.Subfunctor.homOfLe_comp_homOfLe`).
 
 A subfunctor `U` of `F` restricts along a functor `φ : C' ⥤ C` to the subfunctor
 `CategoryTheory.Subfunctor.whiskerLeft φ U` of `φ ⋙ F`, with values `U(φ c')`.
+
+Given a natural transformation `q : L ⟶ E` of `Type`-valued functors,
+`CategoryTheory.Subfunctor.graph q` is the graph subfunctor of `E ⊗ L` consisting of pairs
+`(e, l)` with `q.app A l = e`, used as a witness relation for `CategoryTheory.Witnessed`.
 
 ## References
 
@@ -35,6 +42,12 @@ objectwise as unions and intersections. -/
 instance instDistribLattice : DistribLattice (Subfunctor F) :=
   DistribLattice.ofInfSupLe fun _ _ _ _ ↦ (inf_sup_left (α := Set _) _ _ _).le
 
+/-- The inclusions `A ⟶ B ⟶ D` of nested subfunctors compose to the inclusion `A ⟶ D`. -/
+@[reassoc]
+lemma homOfLe_comp_homOfLe {A B D : Subfunctor F} (h : A ≤ B) (h' : B ≤ D) :
+    homOfLe h ≫ homOfLe h' = homOfLe (h.trans h') :=
+  rfl
+
 /-- The restriction of a subfunctor `U` of `F` along `φ : C' ⥤ C`, as a subfunctor of `φ ⋙ F`. -/
 def whiskerLeft {C' : Type*} [Category* C'] (φ : C' ⥤ C) (U : Subfunctor F) :
     Subfunctor (φ ⋙ F) where
@@ -51,6 +64,18 @@ lemma whiskerLeft_obj {C' : Type*} [Category* C'] (φ : C' ⥤ C) (U : Subfuncto
 lemma mem_whiskerLeft_obj_iff {C' : Type*} [Category* C'] (φ : C' ⥤ C) (U : Subfunctor F)
     {A : C'} (x : F.obj (φ.obj A)) : x ∈ (U.whiskerLeft φ).obj A ↔ x ∈ U.obj (φ.obj A) :=
   Iff.rfl
+
+/-- Restricting a supremum of subfunctors is the supremum of the restrictions. -/
+lemma whiskerLeft_iSup {C' : Type*} [Category* C'] (φ : C' ⥤ C) {ι : Sort*}
+    (U : ι → Subfunctor F) : (⨆ i, U i).whiskerLeft φ = ⨆ i, (U i).whiskerLeft φ := by
+  ext A : 2
+  simp only [whiskerLeft_obj, iSup_obj]
+
+/-- An element lies in the restriction of `⨆ i, U i` iff it lies in some `U i`. -/
+lemma mem_whiskerLeft_iSup_obj_iff {C' : Type*} [Category* C'] (φ : C' ⥤ C) {ι : Sort*}
+    (U : ι → Subfunctor F) {A : C'} (x : F.obj (φ.obj A)) :
+    x ∈ ((⨆ i, U i).whiskerLeft φ).obj A ↔ ∃ i, x ∈ (U i).obj (φ.obj A) := by
+  rw [mem_whiskerLeft_obj_iff, iSup_obj, Set.mem_iUnion]
 
 /-- Restricting `U.toFunctor` along `φ` is naturally isomorphic to `(U.whiskerLeft φ).toFunctor`.
 Use this to transport between the two functors in modules where they are not definitionally
@@ -74,5 +99,40 @@ lemma whiskerLeftToFunctorIso_inv_app_val {C' : Type*} [Category* C'] (φ : C' �
     dsimp% only [Functor.comp_obj, toFunctor_obj]
       ((U.whiskerLeftToFunctorIso φ).inv.app A x).val = x.val :=
   (rfl)
+
+
+section Graph
+
+universe w
+
+open MonoidalCategory
+
+/-- The graph subfunctor of `q : L ⟶ E` inside `E ⊗ L`, consisting of pairs `(e, l)` with
+`q.app B l = e`. -/
+def graph {E L : C ⥤ Type w} (q : L ⟶ E) : Subfunctor (E ⊗ L) where
+  obj B := { p : E.obj B × L.obj B | q.app B p.snd = p.fst }
+  map g p hp := by
+    simp only [Set.mem_preimage] at hp ⊢
+    exact (NatTrans.naturality_apply q g p.snd).trans (congrArg (E.map g) hp)
+
+/-- Membership in `(Subfunctor.graph q).obj B` holds iff `q.app B p.snd = p.fst`. -/
+@[simp]
+lemma mem_graph_obj {E L : C ⥤ Type w} (q : L ⟶ E) {B : C} (p : E.obj B × L.obj B) :
+    p ∈ (graph q).obj B ↔ q.app B p.snd = p.fst :=
+  Iff.rfl
+
+end Graph
+
+/-- A commuting square `v₁ ≫ φ.whiskerLeft q = q' ≫ v` sends sections of `Subfunctor.graph q'`
+into `Subfunctor.graph q`. -/
+lemma mem_graph_of_comm {C' : Type*} [Category* C'] (φ : C' ⥤ C)
+    {E L : C ⥤ Type w} {E' L' : C' ⥤ Type w}
+    {v : E' ⟶ φ ⋙ E} {q : L ⟶ E} {q' : L' ⟶ E'} {v₁ : L' ⟶ φ ⋙ L}
+    (hw : v₁ ≫ φ.whiskerLeft q = q' ≫ v) (D : C') (e' : E'.obj D) (l' : L'.obj D)
+    (hl' : (e', l') ∈ (graph q').obj D) :
+    (v.app D e', v₁.app D l') ∈ (graph q).obj (φ.obj D) :=
+  (mem_graph_obj q _).mpr <|
+    (ConcreteCategory.congr_hom (NatTrans.congr_app hw D) l').trans
+      (congrArg (v.app D) ((mem_graph_obj q' _).mp hl'))
 
 end CategoryTheory.Subfunctor

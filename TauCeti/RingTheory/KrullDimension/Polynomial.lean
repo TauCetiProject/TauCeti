@@ -43,11 +43,12 @@ theorem _root_.MvPolynomial.height_eq_height_add_natCard (p : Ideal R) [p.IsMaxi
   let e : MvPolynomial σ (R ⧸ p) ≃+*
       (MvPolynomial σ R ⧸ p.map (algebraMap R (MvPolynomial σ R))) :=
     (quotientEquivQuotientMvPolynomial (σ := σ) p).toRingEquiv
-  have : (Q.comap e).IsMaximal := Ideal.comap_isMaximal_of_surjective _ e.surjective
+  have : (Q.comap (e : MvPolynomial σ (R ⧸ p) →+* _)).IsMaximal :=
+    Ideal.comap_isMaximal_of_surjective _ e.surjective
   let : Field (R ⧸ p) := Ideal.Quotient.field p
   have hQ : Q.height = Nat.card σ := by
     rw [← e.height_comap Q]
-    exact height_eq_natCard_of_isMaximal (k := R ⧸ p) (Q.comap e)
+    exact height_eq_natCard_of_isMaximal (k := R ⧸ p) (Q.comap (e : MvPolynomial σ (R ⧸ p) →+* _))
   calc
     _ = p.height + Q.height := Ideal.height_eq_height_add_of_liesOver_of_hasGoingDown p P
     _ = _ := by rw [hQ]

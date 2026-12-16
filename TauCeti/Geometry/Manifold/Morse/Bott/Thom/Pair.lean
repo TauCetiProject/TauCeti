@@ -216,7 +216,6 @@ theorem negativeDiscThomPairMap_fst_apply_of_eq (hε : 0 < ε)
   obtain rfl := eq_of_heq hw
   exact h.negativeDiscThomPairMap_fst_apply hn P g r hε _
 
-@[simp]
 theorem negativeDiscThomPairMap_snd_apply (hε : 0 < ε)
     (x : ↥(h.negativeDiscBundle hn P g ε ∩
       {x | -(2⁻¹ * h.normalHessian hn x.proj x.snd x.snd) = ε})) :

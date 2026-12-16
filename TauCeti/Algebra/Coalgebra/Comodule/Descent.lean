@@ -87,6 +87,19 @@ theorem comoduleOfFactor_coact (f : C →ₗc[R] D) (ρ : M →ₗ[R] M ⊗[R] C
     (hρ : f.toLinearMap.lTensor M ∘ₗ ρ = coact (R := R) (C := D)) :
     (comoduleOfFactor f ρ hi hρ).coact = ρ := (rfl)
 
+/-- Over a flat module, a coaction descends through an injective coalgebra map in at most one
+way. -/
+theorem comoduleFactor_unique [Module.Flat R M] (f : C →ₗc[R] D) (hf : Function.Injective f)
+    {σ τ : Comodule R C M}
+    (hσ : f.toLinearMap.lTensor M ∘ₗ σ.coact = coact (R := R) (C := D))
+    (hτ : f.toLinearMap.lTensor M ∘ₗ τ.coact = coact (R := R) (C := D)) :
+    σ = τ := by
+  have hi := Module.Flat.lTensor_preserves_injective_linearMap (M := M) f.toLinearMap hf
+  apply Comodule.ext
+  ext m
+  apply hi
+  exact (LinearMap.congr_fun hσ m).trans (LinearMap.congr_fun hτ m).symm
+
 /-- Over flat modules, a coaction descends uniquely through a coalgebra inclusion
 exactly when it takes values in the tensor product with that coalgebra.
 In particular, no finiteness assumptions are needed over a field. -/
@@ -106,12 +119,7 @@ theorem existsUnique_comoduleFactor_iff [Module.Flat R M] [Module.Flat R C]
       LinearMap.codRestrictOfInjective_comp _ _ _ _
     have hi₂ := TensorProduct.map_injective_of_flat_flat _ _ hf hf
     have hi₃ := Module.Flat.lTensor_preserves_injective_linearMap (M := M) _ hi₂
-    refine ⟨comoduleOfFactor f ρ hi₃ hρ, hρ, ?_⟩
-    intro σ hσ
-    apply Comodule.ext
-    ext m
-    apply hi
-    exact (LinearMap.congr_fun hσ m).trans (LinearMap.congr_fun hρ m).symm
+    exact ⟨comoduleOfFactor f ρ hi₃ hρ, hρ, fun σ hσ ↦ comoduleFactor_unique f hf hσ hρ⟩
 
 /-- A coaction factoring through a coalgebra map corestricts to the original
 comodule structure. The tensor map in corestriction is `f.toLinearMap.lTensor M`. -/

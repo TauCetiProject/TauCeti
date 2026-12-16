@@ -191,7 +191,7 @@ theorem isManifold_torusFamily :
   have := properlyDiscontinuousVAdd_periodAddAction P (fun l ↦ (hP l).continuous) hinj
   have := isCancelVAdd_periodAddAction P hinj
   have := contMDiffConstVAdd_periodAddAction P hP
-  exact instIsManifoldAddQuotient
+  exact inferInstance
 
 /-- **The orbit map is a local diffeomorphism.** For a `C^n` family of full lattices, the orbit map
 `Y × E → (Y × E)/Λ` is a `C^n` local diffeomorphism for the quotient atlas. For holomorphic

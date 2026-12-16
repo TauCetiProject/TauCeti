@@ -64,7 +64,7 @@ variable {R : Type u} [CommRing R] {m : ℕ}
 /-- **A coordinate diagonal Levi element is a product of six long-root elements.** This is the
 usual rank-one `SL₂` identity, embedded in the two symplectic coordinates indexed by `i`. -/
 theorem leviHom_diagGL_mulSingle (i : Fin m) (a : Rˣ) :
-    leviHom (diagGL (Pi.mulSingle i a)) =
+    leviHom (GeneralLinearGroup.diagonal (Pi.mulSingle i a)) =
       positiveLongRootTransvectionUnit i (a : R) *
         negativeLongRootTransvectionUnit i (-((a⁻¹ : Rˣ) : R)) *
         positiveLongRootTransvectionUnit i (a : R) *
@@ -75,14 +75,16 @@ theorem leviHom_diagGL_mulSingle (i : Fin m) (a : Rˣ) :
   apply Subtype.ext
   have hpq : (Sum.inl i : Fin m ⊕ Fin m) ≠ Sum.inr i := Sum.inl_ne_inr
   have hinv :
-      (((diagGL (Pi.mulSingle i a))⁻¹ : GL (Fin m) R) : Matrix (Fin m) (Fin m) R) =
+      (((GeneralLinearGroup.diagonal (Pi.mulSingle i a))⁻¹ : GL (Fin m) R) : Matrix (Fin m)
+          (Fin m) R) =
         Matrix.diagonal fun j =>
           ((((Pi.mulSingle i a : Fin m → Rˣ) j)⁻¹ : Rˣ) : R) := by
-    rw [← map_inv diagGL, diagGL_coe]
+    rw [← map_inv GeneralLinearGroup.diagonal, GeneralLinearGroup.coe_diagonal_apply]
     ext r s
     simp [Matrix.diagonal_apply, Pi.mulSingle_apply]
   have hdiag :
-      ((GLSymplectic.leviHom (diagGL (Pi.mulSingle i a)) : GLSymplectic (Fin m) R) :
+      ((GLSymplectic.leviHom (GeneralLinearGroup.diagonal (Pi.mulSingle i a)) : GLSymplectic
+          (Fin m) R) :
           GL (Fin m ⊕ Fin m) R) =
         (Matrix.SpecialLinearGroup.diag2nUnit hpq a).toGL := by
     apply Matrix.GeneralLinearGroup.ext
@@ -112,7 +114,7 @@ theorem leviHom_diagGL_mulSingle (i : Fin m) (a : Rˣ) :
   -- elements rewrite through their coercion lemmas.
   change
     ((mulEquivGLSymplectic m R
-        (leviHom (diagGL (Pi.mulSingle i a))) : GLSymplectic (Fin m) R) :
+        (leviHom (GeneralLinearGroup.diagonal (Pi.mulSingle i a))) : GLSymplectic (Fin m) R) :
       GL (Fin m ⊕ Fin m) R) = _
   rw [mulEquivGLSymplectic_leviHom]
   rw [hdiag]
@@ -128,8 +130,8 @@ theorem leviHom_diagGL_mem_of_long
     (H : Subgroup (GLSymplecticFin m R))
     (hpositive : ∀ (i : Fin m) (c : R), positiveLongRootTransvectionUnit i c ∈ H)
     (hnegative : ∀ (i : Fin m) (c : R), negativeLongRootTransvectionUnit i c ∈ H)
-    (s : Fin m → Rˣ) : leviHom (diagGL s) ∈ H := by
-  let P : Subgroup (Fin m → Rˣ) := H.comap (leviHom.comp diagGL)
+    (s : Fin m → Rˣ) : leviHom (GeneralLinearGroup.diagonal s) ∈ H := by
+  let P : Subgroup (Fin m → Rˣ) := H.comap (leviHom.comp GeneralLinearGroup.diagonal)
   have hsingle (i : Fin m) : Pi.mulSingle i (s i) ∈ P := by
     rw [Subgroup.mem_comap, MonoidHom.comp_apply, leviHom_diagGL_mulSingle]
     exact H.mul_mem
@@ -153,7 +155,7 @@ theorem eq_top_of_root_subgroups
     (H : Subgroup (GLSymplecticFin m K))
     (hroot : ∀ (root : RootSubgroupIndex m) (c : Multiplicative K), root.hom c ∈ H) :
     H = ⊤ := by
-  have hdiagonal (s : Fin m → Kˣ) : leviHom (diagGL s) ∈ H := by
+  have hdiagonal (s : Fin m → Kˣ) : leviHom (GeneralLinearGroup.diagonal s) ∈ H := by
     apply leviHom_diagGL_mem_of_long H
     · intro i c
       simpa only [RootSubgroupIndex.hom_positiveLong,

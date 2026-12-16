@@ -23,12 +23,15 @@ For an empty source the operator norm is zero by subsingleton elimination, and
 `spectrum.of_subsingleton` gives the empty Gram spectrum. Conversely, a positive operator norm
 forces a nonempty source.
 
-For a Hermitian matrix, each ordered eigenvalue is bounded in absolute value by the operator
-norm, and the `2 * k`-th power of the operator norm is bounded by the real trace of the
-`2 * k`-th matrix power, provided the matrix is nonempty when `k = 0`. This is the trace bound
-behind moment estimates for the operator norm of random matrices. For a positive-semidefinite
-matrix, every power of the operator norm, that is of the largest eigenvalue, is bounded by the
-real trace of the same matrix power, again provided the matrix is nonempty for the zeroth power.
+For a Hermitian matrix, each ordered eigenvalue, and the largest eigenvalue, is bounded in
+absolute value by the operator norm, and the `2 * k`-th power of the operator norm is bounded by
+the real trace of the `2 * k`-th matrix power, provided the matrix is nonempty when `k = 0`. This
+is the trace bound behind moment estimates for the operator norm of random matrices. For a
+positive-semidefinite matrix, every power of the operator norm, that is of the largest eigenvalue,
+is bounded by the real trace of the same matrix power, again provided the matrix is nonempty for
+the zeroth power.
+A Hermitian matrix whose operator norm is at least `t > 0` has an eigenvalue at least `t`, or its
+negative has one.
 
 All matrix norms here use `Matrix.Norms.L2Operator`, hence agree with the norms of the
 native maps on `EuclideanSpace`. The proof uses Mathlib's
@@ -163,6 +166,17 @@ theorem IsHermitian.norm_eigenvalues₀_le_l2_opNorm {A : Matrix n n 𝕜}
   simpa only [hA.eigenvalues_apply_equivOfCardEq] using
     norm_le_pi_norm hA.eigenvalues (Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card n)) j)
 
+/-- The largest eigenvalue of a Hermitian matrix is bounded in absolute value by the Euclidean
+operator norm. On an empty index type both sides are `0`. -/
+theorem IsHermitian.abs_iSup_eigenvalues_le_l2_opNorm {A : Matrix n n 𝕜}
+    (hA : A.IsHermitian) : |⨆ i, hA.eigenvalues i| ≤ ‖A‖ := by
+  rcases isEmpty_or_nonempty n with hn | hn
+  · rw [Real.iSup_of_isEmpty, abs_zero]
+    exact norm_nonneg _
+  obtain ⟨i, hi⟩ := Finite.ciSup_mem hA.eigenvalues
+  rw [← hi, ← Real.norm_eq_abs, hA.l2_opNorm_eq_norm_eigenvalues]
+  exact norm_le_pi_norm _ i
+
 /-- For a Hermitian matrix, the `2*k`-th power of the Euclidean operator norm is bounded by the
 real trace of its `2*k`-th power. The dimension must be nonempty only for `k = 0`, where the
 power of the norm is `1` and the trace is the dimension. -/
@@ -176,5 +190,22 @@ theorem IsHermitian.l2_opNorm_pow_two_mul_le_re_trace_pow_two_mul {A : Matrix n 
     simpa using (Nat.one_le_cast.mpr Fintype.card_pos : (1 : ℝ) ≤ Fintype.card n)
   · simpa only [Real.norm_eq_abs, pow_abs_two_mul] using
       Pi.norm_pow_le_sum_norm_pow hA.eigenvalues (mul_ne_zero two_ne_zero hk)
+
+/-- A Hermitian matrix `A` with Euclidean operator norm at least `t > 0` has an eigenvalue at
+least `t`, or `-A` has one: the operator norm of `A` is the largest absolute value of an
+eigenvalue. -/
+theorem IsHermitian.exists_le_mem_spectrum_or_of_le_norm {A : Matrix n n 𝕜} (hA : A.IsHermitian)
+    {t : ℝ} (ht : 0 < t) (h : t ≤ ‖A‖) :
+    (∃ x ∈ spectrum ℝ A, t ≤ x) ∨ ∃ x ∈ spectrum ℝ (-A), t ≤ x := by
+  rw [hA.l2_opNorm_eq_norm_eigenvalues] at h
+  obtain ⟨i, hi⟩ : ∃ i, t ≤ ‖hA.eigenvalues i‖ := by
+    by_contra hcon
+    push Not at hcon
+    exact h.not_gt ((pi_norm_lt_iff ht).2 hcon)
+  have hmem : hA.eigenvalues i ∈ spectrum ℝ A :=
+    hA.spectrum_real_eq_range_eigenvalues ▸ Set.mem_range_self i
+  rcases le_abs.1 (Real.norm_eq_abs _ ▸ hi) with h1 | h1
+  · exact Or.inl ⟨_, hmem, h1⟩
+  · exact Or.inr ⟨_, by rw [← spectrum.neg_eq]; exact Set.neg_mem_neg.2 hmem, h1⟩
 
 end Matrix
