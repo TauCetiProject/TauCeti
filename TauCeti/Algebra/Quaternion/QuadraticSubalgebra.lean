@@ -97,7 +97,8 @@ theorem star_ofQuadraticAlgebra (z : QuadraticAlgebra R a b) :
 @[simp]
 theorem normForm_ofQuadraticAlgebra (z : QuadraticAlgebra R a b) :
     normForm a b c (ofQuadraticAlgebra c z) = z.norm := by
-  simp [normForm_apply_coordinates, QuadraticAlgebra.norm_def]
+  simp only [normForm_apply_coordinates, QuadraticAlgebra.norm_def, re_ofQuadraticAlgebra,
+    imI_ofQuadraticAlgebra, imJ_ofQuadraticAlgebra, imK_ofQuadraticAlgebra]
   ring
 
 /-- `j α = σ(α) j` for `α` in the quadratic subalgebra. -/
@@ -112,11 +113,13 @@ theorem ofQuadraticAlgebra_mul_comm_of_star_eq {z : QuadraticAlgebra R a b} (hz 
   have h1 := congrArg QuadraticAlgebra.re hz
   have h2 := congrArg QuadraticAlgebra.im hz
   simp only [QuadraticAlgebra.re_star, QuadraticAlgebra.im_star] at h1 h2
-  ext
-  · simp; ring
-  · simp; ring
-  · simp; linear_combination (-x.imJ) * h1 - a * x.imK * h2
-  · simp; linear_combination x.imK * h1 - x.imJ * h2
+  ext <;>
+    simp only [re_mul, imI_mul, imJ_mul, imK_mul, re_ofQuadraticAlgebra, imI_ofQuadraticAlgebra,
+      imJ_ofQuadraticAlgebra, imK_ofQuadraticAlgebra]
+  · ring
+  · ring
+  · linear_combination (-x.imJ) * h1 - a * x.imK * h2
+  · linear_combination x.imK * h1 - x.imJ * h2
 
 /-- The images of a unit of `R[ω]` and of its inverse cancel in `ℍ[R,a,b,c]`. -/
 @[simp]

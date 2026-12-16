@@ -177,12 +177,10 @@ noncomputable def hermitianForm : U →ₗ⋆[E] U →ₗ[E] E :=
     (fun x y => component c (star ((ofU).symm x) * (ofU).symm y))
     (fun x x' y => by rw [map_add, star_add, add_mul, component_add])
     (fun z x y => by
-      rw [ofU_symm_smul, star_mul, star_ofQuadraticAlgebra, mul_assoc,
-        component_ofQuadraticAlgebra_mul, starRingEnd_apply, smul_eq_mul])
+      simp [ofU_symm_smul, component_ofQuadraticAlgebra_mul, mul_assoc, starRingEnd_apply])
     (fun x y y' => by rw [map_add, mul_add, component_add])
     (fun z x y => by
-      rw [ofU_symm_smul, ← mul_assoc, component_mul_ofQuadraticAlgebra, RingHom.id_apply,
-        smul_eq_mul, mul_comm])
+      simp [ofU_symm_smul, ← mul_assoc, component_mul_ofQuadraticAlgebra, mul_comm])
 
 /-- `H(x, y)` is the `R[ω]`-component of `star x * y`. -/
 @[simp]
@@ -230,8 +228,8 @@ theorem hermitianForm_mul_mul (β x y : ℍ[R,a,b,c]) :
 private theorem hermitianForm_mul_ofQuadraticAlgebra (x y : ℍ[R,a,b,c]) (z w : E) :
     hermitianForm a b c (ofU (x * ofQuadraticAlgebra c z)) (ofU (y * ofQuadraticAlgebra c w)) =
       star z * w * hermitianForm a b c (ofU x) (ofU y) := by
-  rw [← BaseChangeModule.lsmul_of, ← BaseChangeModule.lsmul_of, LinearMap.map_smulₛₗ₂,
-    LinearMap.map_smul, starRingEnd_apply, smul_eq_mul, smul_eq_mul, mul_assoc]
+  rw [← BaseChangeModule.lsmul_of, ← BaseChangeModule.lsmul_of]
+  simp only [LinearMap.map_smulₛₗ₂, LinearMap.map_smul, starRingEnd_apply, smul_eq_mul, mul_assoc]
 
 /-! ### The action of `Bˣ × Eˣ` -/
 
@@ -371,7 +369,7 @@ theorem planeSimilitude_eq_one_iff (g : ℍ[R,a,b,c]ˣ × Eˣ) :
   refine LinearMap.similitudeGroup_ext _ _ (by simpa using h) ?_
   rw [similitudeMultiplier_planeSimilitude, map_one, mul_inv_eq_one]
   ext
-  rw [Units.coe_map, Units.coe_map, normFormMonoidHom_apply, hβ, normForm_ofQuadraticAlgebra]
+  simp [hβ]
 
 /-- **The kernel of the action.** If `2` is regular in `R`, the pair `(β, α)` acts trivially on
 the plane exactly when `β = α = t` for a unit `t` of `R`. -/
