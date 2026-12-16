@@ -98,7 +98,8 @@ theorem perimeter_eq_euclideanHausdorffMeasure_frontier_inter (hn : 2 ≤ finran
     (hK : Convex ℝ K) (hKi : (interior K).Nonempty) (Ω : Opens E) :
     perimeter volume Ω K = μHE[finrank ℝ E - 1] (frontier K ∩ Ω) := by
   have hu := hK.locallyIntegrableOn_indicator (μ := volume) Ω
-  have hfin := hK.forall_isCompact_exists_totalVariationOn_ne_top (μ := volume) Ω
+  have hfin := fun (C : Set E) (hC : IsCompact C) (_ : C ⊆ (Ω : Set E)) =>
+    hK.exists_opens_totalVariationOn_indicator_ne_top (μ := volume) hC.isBounded
   rw [perimeter_eq_euclideanHausdorffMeasure_reducedBoundary hn hu hfin,
     ← measure_congr (essentialBoundary_inter_ae_eq_reducedBoundary hn hu hfin),
     hK.essentialBoundary_eq_frontier hKi]
@@ -112,7 +113,7 @@ theorem frontier_inter_ae_eq_reducedBoundary (hn : 2 ≤ finrank ℝ E) (hK : Co
   simpa only [hK.essentialBoundary_eq_frontier hKi] using
     essentialBoundary_inter_ae_eq_reducedBoundary hn
       (hK.locallyIntegrableOn_indicator (μ := volume) Ω)
-      (hK.forall_isCompact_exists_totalVariationOn_ne_top (μ := volume) Ω)
+      (fun _ hC _ => hK.exists_opens_totalVariationOn_indicator_ne_top hC.isBounded)
 
 /-- **The divergence theorem on a convex set.** In dimension `n ≥ 2`, let `K` be a convex set with
 nonempty interior. For every `C¹` vector field `φ` with compact support in an open set `Ω`,
@@ -133,7 +134,7 @@ theorem setIntegral_trace_fderiv_eq_setIntegral_inner_outerNormal (hn : 2 ≤ fi
   rw [← integral_indicator₀ (hK.nullMeasurableSet volume), ← hind,
     integral_trace_fderiv_mul_indicator_eq_setIntegral_inner_outerNormal hn
       (hK.locallyIntegrableOn_indicator (μ := volume) Ω)
-      (hK.forall_isCompact_exists_totalVariationOn_ne_top (μ := volume) Ω)
+      (fun _ hC _ => hK.exists_opens_totalVariationOn_indicator_ne_top hC.isBounded)
       hφ hc hs,
     setIntegral_congr_set (hK.frontier_inter_ae_eq_reducedBoundary hn hKi Ω).symm]
 
