@@ -11,8 +11,9 @@ import Mathlib.Tactic.Linarith
 /-!
 # Volume estimates on real intervals
 
-Positive volume gives separated samples. Bisection extends a volume estimate
-from short subintervals to the starting interval.
+A set of volume greater than `ENNReal.ofReal (2 * d * r)` contains `d + 1` points
+at pairwise distance at least `r`. Bisection extends a volume estimate from short
+subintervals to the starting interval.
 -/
 
 public section

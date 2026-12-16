@@ -28,9 +28,10 @@ namespace TauCeti.Polynomial
 
 variable {ε r ρ : ℝ}
 
-/-- A subset of relative measure greater than `ε` contains a finite sample
-that controls every polynomial path of degree at most `d`. The sample can be
-chosen before the path is known. -/
+/-- There is a `δ ∈ (0, r)` that depends only on `d`, `ε` and `r`.
+Each subset `s` of `[a, b]` with volume greater than `ε (b - a)` contains a nonempty
+finite sample `S` with the following property. If a polynomial path `Q` of degree
+at most `d` satisfies `‖Q t‖ ≤ δ` on `S`, then `‖Q t‖ < r` on `[a, b]`. -/
 theorem exists_interpolation_scale (d : ℕ) (hε : 0 < ε) (hr : 0 < r) :
     ∃ δ ∈ Ioo 0 r, ∀ {a b : ℝ}, ∀ s ⊆ Icc a b,
       ENNReal.ofReal (ε * (b - a)) < volume s →

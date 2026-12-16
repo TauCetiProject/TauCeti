@@ -24,22 +24,30 @@ namespace TauCeti.Polynomial
 variable {ι : Type*} {d : ℕ} {P : ℝ → ι → ℝ}
 
 /-- A path with polynomial coordinates, each of degree at most `d`. -/
-@[expose] def IsPolynomialPath (d : ℕ) (Q : ℝ → ι → ℝ) : Prop :=
-  ∀ i, ∃ p : ℝ[X], p.natDegree ≤ d ∧ ∀ t, p.eval t = Q t i
+structure IsPolynomialPath (d : ℕ) (Q : ℝ → ι → ℝ) : Prop where
+  /-- Each coordinate agrees with a polynomial of degree at most `d`. -/
+  exists_polynomial (i : ι) : ∃ p : ℝ[X], p.natDegree ≤ d ∧ ∀ t, p.eval t = Q t i
+
+/-- A polynomial path also satisfies any larger degree bound. -/
+theorem IsPolynomialPath.mono {d' : ℕ} (hp : IsPolynomialPath d P) (h : d ≤ d') :
+    IsPolynomialPath d' P := by
+  refine ⟨fun i ↦ ?_⟩
+  obtain ⟨p, hd, he⟩ := hp.exists_polynomial i
+  exact ⟨p, hd.trans h, he⟩
 
 /-- A polynomial path is continuous in the product topology. -/
 theorem IsPolynomialPath.continuous {f : ℝ → ι → ℝ} (h : IsPolynomialPath d f) :
     Continuous f := by
   apply continuous_pi
   intro i
-  obtain ⟨p, _, he⟩ := h i
+  obtain ⟨p, _, he⟩ := h.exists_polynomial i
   exact p.continuous.congr he
 
 /-- Rescaling time does not increase the degree. -/
 theorem IsPolynomialPath.rescale (hp : IsPolynomialPath d P) (a : ℝ) :
     IsPolynomialPath d (fun t ↦ P (a * t)) := by
-  intro j
-  obtain ⟨p, hdeg, h⟩ := hp j
+  refine ⟨fun j ↦ ?_⟩
+  obtain ⟨p, hdeg, h⟩ := hp.exists_polynomial j
   refine ⟨p.comp (C a * X), ?_, fun t ↦ by simp [h]⟩
   exact (natDegree_comp_C_mul_X_le a p).trans hdeg
 

@@ -38,7 +38,7 @@ private theorem inj_nat :
 
 private theorem eval_interpolate (hp : IsPolynomialPath d P) (j : J) (t : ℝ) :
     (interpolate d (fun i ↦ P i.val) j).eval t = P t j := by
-  obtain ⟨p, hdeg, he⟩ := hp j
+  obtain ⟨p, hdeg, he⟩ := hp.exists_polynomial j
   have h : p.degree < ↑(Finset.univ : Finset (Fin (d + 1))).card :=
     degree_le_natDegree.trans_lt (by
       rw [Finset.card_univ, Fintype.card_fin]
@@ -69,7 +69,7 @@ theorem exists_tendsto_subseq_of_isPolynomialPath [Countable J] {P : ℕ → ℝ
       (Lagrange.degree_interpolate_le (fun i ↦ g i j) inj_nat)).trans
       (by rw [Finset.card_univ, Fintype.card_fin, Nat.add_sub_cancel])
   refine ⟨φ, fun t j ↦ (interpolate d g j).eval t, hφ,
-    fun j ↦ ⟨_, hd j, fun _ ↦ rfl⟩, ?_⟩
+    ⟨fun j ↦ ⟨_, hd j, fun _ ↦ rfl⟩⟩, ?_⟩
   intro t u ht
   refine tendsto_pi_nhds.mpr fun j ↦ ?_
   have hf : Tendsto (fun n i ↦ f (φ n) i j) atTop (𝓝 (fun i ↦ g i j)) :=

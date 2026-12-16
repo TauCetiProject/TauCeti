@@ -38,10 +38,13 @@ namespace TauCeti.Polynomial
 
 variable {ι J : Type*} [Fintype ι] {d : ℕ} {a b r ρ δ ε : ℝ}
   {Q : J → ℝ → ι → ℝ}
+
 /-- When two paths are small at a common time, one is a fixed multiple
 of the other for all time. -/
-def ProportionalWhenSmall (Q : J → ℝ → ι → ℝ) (ρ : ℝ) : Prop :=
-  ∀ i j t, ‖Q i t‖ < ρ → ‖Q j t‖ < ρ → ∃ c : ℝ, ∀ u, Q j u = c • Q i u
+structure ProportionalWhenSmall (Q : J → ℝ → ι → ℝ) (ρ : ℝ) : Prop where
+  /-- The same scalar relates the two paths at every time `u`. -/
+  exists_eq_smul (i j : J) (t : ℝ) :
+    ‖Q i t‖ < ρ → ‖Q j t‖ < ρ → ∃ c : ℝ, ∀ u, Q j u = c • Q i u
 
 private theorem common_witness_of_le
     (h : ProportionalWhenSmall Q ρ) (hδ : δ ≤ ρ) {S : Finset ℝ} (hne : S.Nonempty)
@@ -49,7 +52,7 @@ private theorem common_witness_of_le
     ∃ j, ∀ t ∈ S, ‖Q j t‖ ≤ δ := by
   choose j hj using fun t : S ↦ hS t t.property
   choose c hc using fun t : S ↦
-    h i (j t) t (hi t t.property) ((hj t).trans_le hδ)
+    h.exists_eq_smul i (j t) t (hi t t.property) ((hj t).trans_le hδ)
   obtain ⟨u, _, hu⟩ := S.attach.exists_min_image (fun t ↦ ‖c t‖) hne.attach
   refine ⟨j u, fun t ht ↦ ?_⟩
   let v : S := ⟨t, ht⟩

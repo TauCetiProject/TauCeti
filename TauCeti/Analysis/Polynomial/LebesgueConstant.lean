@@ -45,7 +45,7 @@ values at most `M` at the nodes has absolute value at most `(d + 1) M η⁻¹ ^ 
 
 ## Main declarations
 
-* `TauCeti.abs_eval_basis_le` bounds each basis polynomial for separated nodes.
+* `TauCeti.abs_eval_basis_le_of_separated` bounds each basis polynomial for separated nodes.
 * `TauCeti.lebesgueFunction_le_of_separated` bounds the sum of their absolute values.
 * `TauCeti.abs_eval_le_of_separated` extends the bound at the nodes to the interval.
 
@@ -372,7 +372,7 @@ variable {d : ℕ} {a b η M : ℝ} {s : Finset ℝ}
 
 /-- A Lagrange basis polynomial is bounded on an interval when its nodes are separated
 by a positive fraction of the length of the interval. -/
-theorem abs_eval_basis_le (hη : 0 < η)
+theorem abs_eval_basis_le_of_separated (hη : 0 < η)
     (hs : ∀ x ∈ s, x ∈ Icc a b)
     (hsep : (s : Set ℝ).Pairwise fun x y ↦ η * (b - a) ≤ |x - y|)
     (hcard : s.card = d + 1) {x t : ℝ} (hx : x ∈ s) (ht : t ∈ Icc a b) :
@@ -391,7 +391,7 @@ theorem abs_eval_basis_le (hη : 0 < η)
   have hty := Real.dist_le_of_mem_Icc ht hy'
   rw [Real.dist_eq] at hty
   simp only [Lagrange.basisDivisor, eval_mul, eval_C, eval_sub, eval_X, id, abs_mul, abs_inv]
-  rw [← div_eq_inv_mul, ← one_div, div_le_div_iff₀ hpos hη, one_mul, mul_comm]
+  rw [inv_mul_le_iff₀ hpos, le_mul_inv_iff₀' hη]
   exact (mul_le_mul_of_nonneg_left hty hη.le).trans hd
 
 /-- The Lebesgue function for `d + 1` separated nodes is bounded on the interval.
@@ -403,7 +403,7 @@ theorem lebesgueFunction_le_of_separated (hη : 0 < η)
     TauCeti.lebesgueFunction s id t ≤ (d + 1 : ℝ) * η⁻¹ ^ d := by
   rw [TauCeti.lebesgueFunction_def]
   apply (Finset.sum_le_card_nsmul _ _ _ fun _ hx ↦
-    abs_eval_basis_le hη hs hsep hcard hx ht).trans
+    abs_eval_basis_le_of_separated hη hs hsep hcard hx ht).trans
   simp [hcard, nsmul_eq_mul]
 
 /-- A bound for the whole interval from `d + 1` values separated by a fraction
