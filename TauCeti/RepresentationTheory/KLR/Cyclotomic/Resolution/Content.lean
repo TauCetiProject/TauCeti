@@ -48,6 +48,15 @@ def blockContentProjection (a n m : ℕ) (h : a + n ≤ m) (β : I →₀ ℕ)
     (CyclotomicQuiverHeckeAlgebra.mkAlgHom (contentIdempotent β)))) *
       disjointBlockRight P Λ a n m h h' hab (contentIdempotent ν)
 
+/-- The content projection is the product of the cyclotomic-block right action and the
+disjoint-block right action of their respective content idempotents. -/
+theorem blockContentProjection_def (a n m : ℕ) (h : a + n ≤ m) (β : I →₀ ℕ)
+    {b l : ℕ} (h' : b + l ≤ m) (hab : a + n ≤ b ∨ b + l ≤ a) (ν : I →₀ ℕ) :
+    blockContentProjection P Λ a n m h β h' hab ν =
+      rightAction P Λ a n m h (MulOpposite.op
+        (CyclotomicQuiverHeckeAlgebra.mkAlgHom (contentIdempotent β))) *
+          disjointBlockRight P Λ a n m h h' hab (contentIdempotent ν) := (rfl)
+
 /-- On representatives, the content projection multiplies by the two placed content
 idempotents on the right. -/
 @[simp]
@@ -111,7 +120,7 @@ theorem resolutionDifferential_blockContentProjection (n : ℕ) (β ν : I →�
       blockContentProjection P Λ 0 n (n + 1) (by omega) β
         (b := n) (l := 1) (by omega) (.inl (by omega)) ν
         (resolutionDifferential P Λ n x) := by
-  simp only [blockContentProjection, mul_apply_eq_comp]
+  simp only [blockContentProjection_def, mul_apply_eq_comp]
   rw [← resolutionDifferential_disjointBlockRight]
   rw [rightAction_apply, rightAction_apply]
   exact resolutionDifferential_op_smul P Λ n _ _
@@ -126,7 +135,7 @@ theorem toCyclotomic_blockContentProjection (n l : ℕ) (β ν : I →₀ ℕ)
           (b := n) (l := l) (by omega) (.inl (by omega)) ν x) =
       toCyclotomic P Λ (by omega) x *
         CyclotomicQuiverHeckeAlgebra.concatIdempotent P Λ n l β ν := by
-  simp only [blockContentProjection, mul_apply_eq_comp, rightAction_apply,
+  simp only [blockContentProjection_def, mul_apply_eq_comp, rightAction_apply,
     CyclotomicQuiverHeckeAlgebra.concatIdempotent_def]
   rw [toCyclotomic_op_smul P Λ (n := n) (m := n + l) (by omega)]
   have hx : toCyclotomic P Λ (by omega)
