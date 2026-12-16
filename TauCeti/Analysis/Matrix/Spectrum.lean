@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Adjugate
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 import Mathlib.Analysis.InnerProductSpace.Positive
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Coordinates
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Sum
 import TauCeti.Analysis.InnerProductSpace.Spectral.Commuting
 import TauCeti.Analysis.Matrix.LDL
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
@@ -22,8 +23,10 @@ Let `B` be a Hermitian matrix over an `RCLike` field with orthonormal eigenvecto
 `hB.eigenvectorBasis` and real eigenvalues `hB.eigenvalues`. Writing `U` for the eigenvector
 unitary `hB.eigenvectorUnitary`, whose columns are the eigenvectors, the spectral theorem
 `B = U * diagonal λ * Uᴴ` reads entrywise as `B i j = ∑ k, λ k * U i k * conj (U j k)`.
-This file also reads four quantities off the eigen-coordinates: the quadratic form
-`x ↦ ⟪x, B x⟫`, which becomes a weighted sum of squared moduli, the diagonalization and the
+This file also reads five quantities off the eigen-coordinates: the quadratic form
+`x ↦ ⟪x, B x⟫`, which becomes a weighted sum of squared moduli, the bilinear form
+`x ⬝ T y` over `ℝ`, which becomes the corresponding weighted sum of coordinate products, the
+diagonalization and the
 determinant of the pencil `1 - c • B`, which are read off the scalars `1 - c * hB.eigenvalues j`,
 and the traces of natural powers of `B`, which are sums of powers of the eigenvalues. The
 pencil is diagonal in the eigenbasis for any scalar `c`; only its positive definiteness asks
@@ -66,6 +69,8 @@ symmetric matrix by an orthogonal one: `X = O * diagonal d * O⁻¹` with `O⁻�
   `B i j = ∑ k, λ k * U i k * conj (U j k)`;
 * `Matrix.IsHermitian.inner_toEuclideanLin_sum_smul_eigenvectorBasis` — the quadratic form of
   `B` at `∑ j, c j • b j` is `∑ j, hB.eigenvalues j * ‖c j‖ ^ 2`;
+* `Matrix.IsHermitian.dotProduct_mulVec_eq_sum` — over `ℝ`, the bilinear form splits in
+  eigen-coordinates: `x ⬝ T y = ∑ j, μ j * (c j x * c j y)`;
 * `Matrix.IsHermitian.posDef_one_sub_smul_iff` — `1 - c • B` is positive definite exactly when
   `c * hB.eigenvalues j < 1` for every `j`;
 * `Matrix.IsHermitian.eventually_posDef_one_sub_smul` — `1 - c • B` is positive definite for all
@@ -75,6 +80,10 @@ symmetric matrix by an orthogonal one: `X = O * diagonal d * O⁻¹` with `O⁻�
   determinant is `∏ j, (1 - c * hB.eigenvalues j)`;
 * `Matrix.IsHermitian.trace_pow_eq_sum_eigenvalues_pow` — the trace of `B ^ k` is
   `∑ j, hB.eigenvalues j ^ k` for every natural `k`;
+* `Matrix.PosSemidef.eigenvalues_le_re_trace` — each eigenvalue of a positive-semidefinite `B` is
+  at most `re (tr B)`;
+* `Matrix.PosSemidef.mul_eigenvalues_lt_one` — for a positive-semidefinite `B` and a real `c`
+  with `c * re (tr B) < 1`, every eigenvalue `λ j` satisfies `c * λ j < 1`;
 * `Matrix.IsHermitian.map_eigenvalues_of_charpoly_eq_X_pow_mul` — if
   `A.charpoly = X ^ k * B.charpoly`, the eigenvalue multiset of `A` is that of `B` plus `k`
   zeros;
@@ -227,6 +236,42 @@ theorem trace_pow_eq_sum_eigenvalues_pow (k : ℕ) :
   rw [conjStarAlgAut_apply, trace_mul_cycle, star_mul_self_of_mem hB.eigenvectorUnitary.property,
     one_mul, diagonal_pow, trace_diagonal]
   simp
+
+end Matrix.IsHermitian
+
+namespace Matrix.IsHermitian
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {T : Matrix ι ι ℝ}
+
+/-- **Bilinear expansion of a Hermitian form.** For a real Hermitian matrix `T`,
+`x ⬝ T y = ∑_j μ_j c_j(x) c_j(y)`, where `μ_j` are the eigenvalues and
+`c_j` the eigen-coordinates. -/
+theorem dotProduct_mulVec_eq_sum (hT : T.IsHermitian) (x y : ι → ℝ) :
+    x ⬝ᵥ (T *ᵥ y) =
+      ∑ j, hT.eigenvalues j *
+        (hT.eigenvectorBasis.repr (WithLp.toLp 2 x) j *
+          hT.eigenvectorBasis.repr (WithLp.toLp 2 y) j) := by
+  have hb : ∀ i, T.toEuclideanLin (hT.eigenvectorBasis i) =
+      hT.eigenvalues i • hT.eigenvectorBasis i := fun i ↦ by
+    simpa only [RCLike.ofReal_real_eq_id, id_eq] using
+      hT.toEuclideanLin_eigenvectorBasis i
+  have hcoord : ∀ j, hT.eigenvectorBasis.repr
+        (T.toEuclideanLin (WithLp.toLp 2 y)) j =
+      hT.eigenvalues j * hT.eigenvectorBasis.repr (WithLp.toLp 2 y) j :=
+    fun j ↦ hT.eigenvectorBasis.repr_apply_of_eigenbasis T.toEuclideanLin hb
+      (WithLp.toLp 2 y) j
+  calc x ⬝ᵥ (T *ᵥ y) =
+        ⟪WithLp.toLp 2 x, T.toEuclideanLin (WithLp.toLp 2 y)⟫_ℝ := by
+        simp only [Matrix.toLpLin_apply,
+          EuclideanSpace.inner_toLp_toLp, star_trivial, dotProduct_comm]
+    _ = ∑ j, hT.eigenvalues j *
+          (hT.eigenvectorBasis.repr (WithLp.toLp 2 x) j *
+            hT.eigenvectorBasis.repr (WithLp.toLp 2 y) j) := by
+        rw [hT.eigenvectorBasis.inner_eq_sum_repr]
+        refine Finset.sum_congr rfl fun j _ ↦ ?_
+        rw [hcoord j]
+        simp only [conj_trivial]
+        ring
 
 end Matrix.IsHermitian
 
@@ -680,6 +725,28 @@ theorem det_scalar_eigenvalues₀_sub_eq_zero (hA : A.IsHermitian)
 
 end Matrix.IsHermitian
 
+namespace Matrix
+
+open scoped ComplexOrder
+
+variable {𝕜 : Type*} [RCLike 𝕜] {ι : Type*} [Fintype ι] [DecidableEq ι] {B : Matrix ι ι 𝕜}
+
+/-- Each eigenvalue of a positive-semidefinite matrix is at most the real part of its trace. -/
+theorem PosSemidef.eigenvalues_le_re_trace (hB : B.PosSemidef) (j : ι) :
+    hB.isHermitian.eigenvalues j ≤ RCLike.re B.trace := by
+  rw [hB.isHermitian.re_trace_eq_sum_eigenvalues]
+  exact Finset.single_le_sum (fun i _ ↦ hB.eigenvalues_nonneg i) (Finset.mem_univ j)
+
+/-- For a positive-semidefinite matrix `B` and a real `c` with `c * re (tr B) < 1`, every
+eigenvalue `λ j` of `B` satisfies `c * λ j < 1`. -/
+theorem PosSemidef.mul_eigenvalues_lt_one (hB : B.PosSemidef) {c : ℝ}
+    (hc : c * RCLike.re B.trace < 1) (j : ι) : c * hB.isHermitian.eigenvalues j < 1 := by
+  rcases le_or_gt 0 c with hc₀ | hc₀
+  · exact (mul_le_mul_of_nonneg_left (hB.eigenvalues_le_re_trace j) hc₀).trans_lt hc
+  · exact (mul_nonpos_of_nonpos_of_nonneg hc₀.le (hB.eigenvalues_nonneg j)).trans_lt one_pos
+
+end Matrix
+
 namespace Matrix.PosDef
 
 /-- Simultaneous diagonalization of a real positive-definite matrix `A` and a real Hermitian
@@ -691,13 +758,8 @@ theorem exists_simultaneous_diagonal_real {ι : Type*} [Fintype ι] [DecidableEq
     ∃ (P : GL ι ℝ) (lam : ι → ℝ),
       (P : Matrix ι ι ℝ)ᵀ * A * (P : Matrix ι ι ℝ) = 1 ∧
       (P : Matrix ι ι ℝ)ᵀ * C * (P : Matrix ι ι ℝ) = Matrix.diagonal lam := by
-  let e := Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card ι))
-  let lo : LinearOrder ι := LinearOrder.lift' e.symm e.symm.injective
-  obtain ⟨P₁, -, hP₁_lo⟩ := letI := lo; hA.exists_isUpperTriangular_conjTranspose_mul_mul_eq_one
-  rw [Matrix.conjTranspose_eq_transpose_of_trivial] at hP₁_lo
-  -- The LDL lemma's `1` uses the `DecidableEq ι` derived from `lo`, not the ambient instance;
-  -- the two instances agree since `DecidableEq ι` is a subsingleton.
-  have hP₁ : P₁ᵀ * A * P₁ = 1 := by convert hP₁_lo
+  obtain ⟨P₁, hP₁⟩ := hA.exists_conjTranspose_mul_mul_eq_one
+  rw [Matrix.conjTranspose_eq_transpose_of_trivial] at hP₁
   let uP₁ : GL ι ℝ := ⟨P₁, P₁ᵀ * A, mul_eq_one_comm.mp hP₁, hP₁⟩
   set M := P₁ᵀ * C * P₁
   have hM : M.IsHermitian := by

@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.Finiteness
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Diagonal.Basic
 import Mathlib.LinearAlgebra.Matrix.FixedDetMatrices
+import TauCeti.Algebra.Group.Subgroup.Closure
 
 /-!
 # The modular-group generators in special linear groups
@@ -33,6 +34,8 @@ of that action are in `TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic`.
   `T = (T S) S⁻¹`. In particular `SL₂(ℤ)` is finitely generated (`Group.FG`).
 * `TauCeti.Matrix.SpecialLinearGroup.apply_smul_eq_of_S_smul_of_T_smul`: a function on an
   `SL₂(ℤ)`-set that is invariant under `S` and `T` is invariant under all of `SL₂(ℤ)`.
+* `MonoidHom.range_le_iff_S_T`: a homomorphism out of `SL₂(ℤ)` takes values in a subgroup `K`
+  exactly when it sends `S` and `T` into `K`.
 * `TauCeti.Matrix.SpecialLinearGroup.eq_of_le_of_perm_S_T`: a subgroup `H ≤ K ≤ SL₂(ℤ)` equals `K`
   when a family `R i` (with `R 0 = 1` and meeting `K` only at `0`) has its left cosets `R i · H`
   permuted under left multiplication by `S` and `T`.
@@ -184,6 +187,15 @@ theorem apply_smul_eq_of_S_smul_of_T_smul {X α : Type*} [MulAction SL(2, ℤ) X
     · exact hT x
   | mul g h _ _ hg hh => rw [mul_smul, hg, hh]
   | inv g _ hg => rw [← hg, smul_inv_smul]
+
+open ModularGroup in
+/-- **The subgroup test on `S` and `T`.** A homomorphism out of `SL₂(ℤ)` takes values in a
+subgroup `K` exactly when it sends `S` and `T` into `K`. With `K = Matrix.unitaryGroupOf Q`, a
+matrix representation preserves the form of the Gram matrix `Q` exactly when `ρ S` and `ρ T` do. -/
+theorem _root_.MonoidHom.range_le_iff_S_T {G : Type*} [Group G] (ρ : SL(2, ℤ) →* G)
+    (K : Subgroup G) : ρ.range ≤ K ↔ ρ S ∈ K ∧ ρ T ∈ K := by
+  rw [MonoidHom.range_le_iff_of_closure_eq_top SpecialLinearGroup.SL2Z_generators]
+  simp only [Set.mem_insert_iff, Set.mem_singleton_iff, forall_eq_or_imp, forall_eq]
 
 open ModularGroup in
 /-- If `H ≤ K ≤ SL(2, ℤ)` and `R : Fin n → SL(2, ℤ)` with `R 0 = 1` meets `K` only at `0` while

@@ -350,13 +350,13 @@ theorem IsLocallyCkHolderAt.isLocallyMemBesovAt (φ : ContDiffBump (0 : E))
     (h : T.IsLocallyCkHolderAt k α x) : T.IsLocallyMemBesovAt φ (k + α) ∞ ∞ x := by
   obtain ⟨U, hU, hUΩ, f, hT⟩ := h
   -- For `χ` supported in `U` and equal to one near `x`, `χ T = χ f ∈ 𝒞^{k+α}`.
-  obtain ⟨χ, hχ1, hχU⟩ := TestFunction.exists_complex_cutoff_tsupport_subset (n := ⊤)
-    isCompact_singleton isOpen_interior
-    (singleton_subset_iff.2 (mem_interior_iff_mem_nhds.2 hU)) (interior_subset.trans hUΩ)
+  obtain ⟨χ, hχ1, hχU⟩ := TestFunction.exists_eventually_eq_one_tsupport_subset (n := ⊤) (𝕜 := ℂ)
+    isCompact_singleton (by rwa [nhdsSet_singleton])
+    (singleton_subset_iff.2 (hUΩ (mem_of_mem_nhds hU)))
   rw [nhdsSet_singleton] at hχ1
   refine isLocallyMemBesovAt_iff_exists_memBesov_cutoffTempered.2 ⟨χ, hχ1, ?_⟩
   have hχS : (TestFunction.toSchwartzMapCLM ℂ χ : E → ℂ) = χ := TestFunction.coe_toSchwartzMapCLM χ
-  rw [cutoffTempered_eq_smulLeftCLM_toLpTop hT (hχU.trans interior_subset), ← hχS,
+  rw [cutoffTempered_eq_smulLeftCLM_toLpTop hT hχU, ← hχS,
     ← BesovSpace.toDistr_ofCkHolderSpace φ k f]
   exact (BesovSpace.ofCkHolderSpace ℂ φ k α f).memBesov_toDistr.smulLeftCLM
     fun n _ ↦ ⟨_, SchwartzMap.norm_iteratedFDeriv_le_seminorm ℝ _ n⟩

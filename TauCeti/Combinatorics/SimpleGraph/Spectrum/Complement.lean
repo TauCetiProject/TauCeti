@@ -35,12 +35,17 @@ for its two smaller eigenvalues `θ` gives `-1` and `-1 + √2`, which are not t
 * `SimpleGraph.IsRegularOfDegree.adjSpectrum_compl`: the adjacency spectrum of the complement of
   a `k`-regular graph is `n - k - 1` together with `-1 - θ` for the other eigenvalues `θ` of `G`.
 
+* `SimpleGraph.adjSpectrum_top`: the complete graph on `n ≥ 1` vertices has spectrum
+  `n - 1` together with `n - 1` copies of `-1`.
+
 ## References
 
 * A. E. Brouwer and W. H. Haemers, *Spectra of Graphs*, Springer Universitext (2012), §1.3.2,
-  p. 4.
+  p. 4, and §1.4.1, p. 8.
 * N. Biggs, *Algebraic Graph Theory*, 2nd ed., Cambridge University Press (1993), Additional
   result 3a, p. 20.
+* The complete graph result is adapted from B. Braams, lean-ASGT,
+  `ASGT/GraphSpectra/Families.lean`.
 -/
 
 public section
@@ -104,5 +109,18 @@ theorem IsRegularOfDegree.adjSpectrum_compl [Nonempty V] {k : ℕ} (hG : G.IsReg
       Fin.ext (by dsimp only; omega)⟩
   · rw [hmem] at hp
     exact hG.adjEigenvalues_compl (by dsimp only; omega)
+
+/-- **The complete graph.** On `n ≥ 1` vertices, the complete graph `Kₙ` has adjacency spectrum
+`n - 1` together with `-1` with multiplicity `n - 1` (Brouwer–Haemers, §1.4.1). -/
+@[simp]
+theorem adjSpectrum_top [Nonempty V] :
+    (⊤ : SimpleGraph V).adjSpectrum =
+      ((Fintype.card V : ℝ) - 1) ::ₘ Multiset.replicate (Fintype.card V - 1) (-1) := by
+  have h := IsRegularOfDegree.bot.adjSpectrum_compl (G := (⊥ : SimpleGraph V))
+  simp only [compl_bot, adjSpectrum_bot] at h
+  obtain ⟨m, hm⟩ := Nat.exists_eq_succ_of_ne_zero (Fintype.card_ne_zero (α := V))
+  rw [h, hm, Multiset.replicate_succ, Nat.cast_zero, Multiset.erase_cons_head,
+    Multiset.map_replicate]
+  simp
 
 end SimpleGraph

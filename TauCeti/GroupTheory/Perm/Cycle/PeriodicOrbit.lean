@@ -28,9 +28,13 @@ by the iterates of `a` below its minimal period.
   list underlying the periodic orbit.
 * `Equiv.Perm.mem_map_iterate_range_minimalPeriod_iff`: for a permutation `σ` of a finite type,
   the members of the list `[a, σ a, …, σ^(k - 1) a]` are the points on the cycle of `a`.
-* `Equiv.Perm.SameCycle.mem_range_pow_of_pow_eq` and `Equiv.Perm.finite_sameCycle_of_pow_eq`:
-  on an arbitrary type, the cycle of a periodic point is contained in the finite range of its
-  first `m` powers.
+* `Equiv.Perm.SameCycle.mem_range_pow_of_pow_eq`, `Equiv.Perm.finite_sameCycle_of_pow_eq`, and
+  `Equiv.Perm.exists_pos_pow_apply_eq`: on an arbitrary type, the cycle of a periodic point is
+  contained in the finite range of its first `m` powers, and on a finite type every point has a
+  positive period.
+* `Equiv.Perm.exists_minimalPeriod_eq_succ`,
+  `Equiv.Perm.pow_apply_ne_self_of_pos_of_lt_minimalPeriod`: under a permutation of a finite
+  type every point has positive minimal period, and does not return to itself before it.
 -/
 
 public section
@@ -78,6 +82,24 @@ theorem finite_sameCycle_of_pow_eq {D : Type*} {f : Perm D} {d : D} {m : ℕ}
     (hm : 0 < m) (hfm : (f ^ m) d = d) :
     {x | f.SameCycle d x}.Finite :=
   (Set.finite_range _).subset fun _ hx ↦ hx.mem_range_pow_of_pow_eq hm hfm
+
+/-- Every point has a positive period under a permutation of a finite type. -/
+theorem exists_pos_pow_apply_eq {D : Type*} [Finite D] (f : Perm D) (d : D) :
+    ∃ k, 0 < k ∧ (f ^ k) d = d := by
+  obtain ⟨k, hk, hkd⟩ := f.injective.mem_periodicPts d
+  exact ⟨k, hk, by rwa [← iterate_eq_pow]⟩
+
+/-- The minimal period of a point under a permutation of a finite type is a successor. -/
+theorem exists_minimalPeriod_eq_succ {α : Type*} [Finite α] (σ : Perm α) (i : α) :
+    ∃ p, minimalPeriod σ i = p + 1 :=
+  Nat.exists_eq_add_one_of_ne_zero
+    (minimalPeriod_pos_of_mem_periodicPts (σ.injective.mem_periodicPts i)).ne'
+
+/-- Under a permutation, a point does not return to itself before its minimal period. -/
+theorem pow_apply_ne_self_of_pos_of_lt_minimalPeriod {α : Type*} {σ : Perm α} {i : α}
+    {j : ℕ} (hj : j ≠ 0) (hjp : j < minimalPeriod σ i) : (σ ^ j) i ≠ i := fun h ↦
+  not_isPeriodicPt_of_pos_of_lt_minimalPeriod hj hjp <| by
+    rwa [IsPeriodicPt, IsFixedPt, iterate_eq_pow]
 
 variable {α : Type*} [Finite α] {σ : Perm α} {a x : α}
 

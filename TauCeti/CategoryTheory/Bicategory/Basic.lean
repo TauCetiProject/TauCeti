@@ -200,6 +200,15 @@ theorem whiskerLeft_whiskerRight_heq {a b c d : B}
   obtain rfl := eq_of_heq hα
   rfl
 
+/-- Transporting the unitor comparison for `u` to a comparison from `v ≫ 𝟙 b` to `𝟙 a ≫ w`
+inserts the isomorphism induced by `v = w` between the two unitors. -/
+lemma cast_rightUnitor_trans_leftUnitor_symm {a b : B} {u v w : a ⟶ b}
+    (hv : u = v) (hw : u = w) :
+    cast (by subst hv hw; rfl) (ρ_ u ≪≫ (λ_ u).symm) =
+      ρ_ v ≪≫ eqToIso (hv.symm.trans hw) ≪≫ (λ_ w).symm := by
+  subst hv hw
+  simp
+
 /-- The isomorphisms `ρ_ X ≪≫ (λ_ X).symm : X ≫ 𝟙 b ≅ 𝟙 a ≫ X` are natural in `X`. -/
 lemma rightUnitor_trans_leftUnitor_symm_naturality {a b : B} {X Y : a ⟶ b} (Θ : X ⟶ Y) :
     Θ ▷ 𝟙 b ≫ (ρ_ Y ≪≫ (λ_ Y).symm).hom = (ρ_ X ≪≫ (λ_ X).symm).hom ≫ 𝟙 a ◁ Θ := by

@@ -51,6 +51,7 @@ universe u v w
 /-- A combinatorial map on an arbitrary dart type `D`: a vertex rotation `σ`, a fixed-point-free
 edge involution `α`, and finite vertex cycles (`σ_periodic`). Faces are the cycles of
 `φ = σ * α` and may be infinite. -/
+@[ext]
 structure LocallyFiniteMap (D : Type u) where
   /-- The rotation around vertices. -/
   σ : Perm D

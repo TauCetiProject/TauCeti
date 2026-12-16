@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import Mathlib.CategoryTheory.Preadditive.Biproducts
 public import TauCeti.AlgebraicGeometry.Modules.DisjointGlue
 import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
+import TauCeti.CategoryTheory.Discrete.Basic
 
 /-!
 # Modules on a disjoint open cover
@@ -82,6 +83,46 @@ def TauCeti.AlgebraicGeometry.Scheme.Modules.clopenCoverCoefficientIso
     M ≅ ⨁ fun j ↦ (pushforward (U j).ι).obj ((restrictFunctor (U j).ι).obj M) :=
   clopenCoverProductIso U hcover hdisj M ≪≫
     (disjointGlue.isLimit U _).conePointUniqueUpToIso (biproduct.isLimit _)
+
+/-- A morphism of modules is equivalent to a family of morphisms on a disjoint open cover. -/
+def TauCeti.AlgebraicGeometry.Scheme.Modules.clopenCoverHomEquiv
+    (hcover : ⨆ j, U j = ⊤) (hdisj : Pairwise (Disjoint on U)) (F G : X.Modules) :
+    (F ⟶ G) ≃ ∀ j, (restrictFunctor (U j).ι).obj F ⟶ (restrictFunctor (U j).ι).obj G :=
+  (clopenCoverProductIso U hcover hdisj G).homToEquiv.trans <|
+    ((disjointGlue.isLimit U (fun j ↦ (restrictFunctor (U j).ι).obj G)).homEquiv.trans
+      ((piEquivalenceFunctorDiscrete J X.Modules).fullyFaithfulFunctor.homEquiv
+        (X := fun _ ↦ F)
+        (Y := fun j ↦ (pushforward (U j).ι).obj ((restrictFunctor (U j).ι).obj G))).symm).trans <|
+    Equiv.piCongrRight fun j ↦
+      ((restrictAdjunction (U j).ι).homEquiv F ((restrictFunctor (U j).ι).obj G)).symm
+
+/-- The forward map of the morphism equivalence restricts to each open. -/
+@[simp]
+theorem TauCeti.AlgebraicGeometry.Scheme.Modules.clopenCoverHomEquiv_apply
+    (hcover : ⨆ j, U j = ⊤) (hdisj : Pairwise (Disjoint on U)) {F G : X.Modules}
+    (φ : F ⟶ G) (j : J) :
+    clopenCoverHomEquiv U hcover hdisj F G φ j = (restrictFunctor (U j).ι).map φ := by
+  let adj := (restrictAdjunction (U j).ι).homEquiv F ((restrictFunctor (U j).ι).obj G)
+  have hc := disjointGlue.isLimit U (fun i ↦ (restrictFunctor (U i).ι).obj G)
+  have hcomponent := hc.piEquivalenceFunctorDiscrete_homEquiv_apply
+    (φ ≫ (clopenCoverProductIso U hcover hdisj G).hom) j
+  rw [Fan.mk_π_app, Category.assoc, clopenCoverProductIso_hom_π] at hcomponent
+  calc
+    _ = adj.symm (φ ≫ (restrictAdjunction (U j).ι).unit.app G) :=
+      congrArg adj.symm hcomponent
+    _ = _ := by
+      apply adj.injective
+      rw [Equiv.apply_symm_apply]
+      simpa only [adj, Category.comp_id, Adjunction.homEquiv_id] using
+        ((restrictAdjunction (U j).ι).homEquiv_naturality_left φ (𝟙 _)).symm
+
+/-- Restricting a glued morphism recovers the supplied morphism on each open. -/
+@[simp]
+theorem TauCeti.AlgebraicGeometry.Scheme.Modules.clopenCoverHomEquiv_symm_restrict
+    (hcover : ⨆ j, U j = ⊤) (hdisj : Pairwise (Disjoint on U)) {F G : X.Modules}
+    (f : ∀ j, (restrictFunctor (U j).ι).obj F ⟶ (restrictFunctor (U j).ι).obj G) (j : J) :
+    (restrictFunctor (U j).ι).map ((clopenCoverHomEquiv U hcover hdisj F G).symm f) = f j := by
+  rw [← clopenCoverHomEquiv_apply U hcover hdisj, Equiv.apply_symm_apply]
 
 /-- Each projection of the coefficient decomposition is the restriction unit. -/
 @[reassoc (attr := simp)]

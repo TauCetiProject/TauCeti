@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.HeisenbergModel.Fock.CompactAction
 public import TauCeti.Analysis.HeisenbergModel.Fock.DualPair.Basic
 public import TauCeti.Analysis.HeisenbergModel.Fock.Tensor
 
@@ -15,7 +16,8 @@ For a finite type `T` of places, a pair `(h, g)` of families `h_τ ∈ U(ε)`, `
 the Fock space of the signs `(τ, r, c) ↦ ε r * ε' c` by the determinant character
 `∏_τ det(h_τ)^{γ_τ} det(g_τ)^{γ'_τ}` times the Weil operator of the block diagonal element
 `(x_τ ↦ h_τ x_τ g_τ⁻¹)_τ`. On external products it is the external product of the actions
-`TauCeti.Fock.pairWeil` at the single places.
+`TauCeti.Fock.pairWeil` at the single places. If no `h_τ` and no `g_τ` mixes its signs, the action
+sends polynomial vectors to multiples of polynomial vectors.
 
 ## Main definitions
 
@@ -27,6 +29,9 @@ the Fock space of the signs `(τ, r, c) ↦ ε r * ε' c` by the determinant cha
 
 * `TauCeti.Fock.continuous_piPairWeil`: the action is jointly continuous.
 * `TauCeti.Fock.piPairWeil_piTensor`: it acts on external products factor by factor.
+* `TauCeti.Fock.piPairWeil_polyVector_of_signBlocks`: if no `h_τ` and no `g_τ` mixes its signs,
+  the action sends the polynomial vector `v_P` to `c • v_{P′}`, for an explicit scalar `c` and an
+  explicit linear substitution `P′` of `P` that keeps the places apart.
 
 ## Attribution
 
@@ -37,6 +42,11 @@ https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d97720
 The source fixes `T` to the infinite places of a number field; here `T` is any finite type. The
 sign and order conventions differ: the source acts by `(x, y) ↦ det y^γ det x^(-γ')` times
 `z ↦ y z x⁻¹`, which is `piPairWeil` at `(y, x)` with weights `(γ, -γ')`.
+
+`TauCeti.Fock.piPairWeil_polyVector_of_signBlocks` is adapted from `New.realPairWeil_polyVector`
+in `src/Lib/Weil/DualPair/WeilAction.lean` of the community Riemann Hypothesis repository
+(https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
+descends from `grh-lean` above), stated here for any finite type `T` of places.
 -/
 
 public noncomputable section
@@ -119,5 +129,86 @@ theorem piPairWeil_piTensor (p : (T → unitaryGroup ε) × (T → unitaryGroup 
   simp only [piPairWeil_def, piPairHom_apply, FunLike.coe_smul, Pi.smul_apply,
     weilRep_piTensor, pairWeil_apply, ContinuousMultilinearMap.map_smul_univ,
     piPairCharacter_apply, Units.coe_prod]
+
+/-! ### Polynomial vectors under families that do not mix the signs -/
+
+section PolyVector
+
+open MvPolynomial
+open scoped MatrixGroups
+
+variable {ε ε'}
+
+/-- If no `p.1 τ ∈ U(ε)` and no `p.2 τ ∈ U(ε')` mixes its signs, the block diagonal element
+`(x_τ ↦ p.1 τ x_τ (p.2 τ)⁻¹)_τ` does not mix the signs `(τ, r, c) ↦ ε r * ε' c`. -/
+theorem piPairHom_apply_eq_zero_of_signBlocks (p : (T → unitaryGroup ε) × (T → unitaryGroup ε'))
+    (hg : ∀ τ i j, ε i ≠ ε j → ((p.1 τ : GL R ℂ) : Matrix R R ℂ) i j = 0)
+    (hh : ∀ τ i j, ε' i ≠ ε' j → ((p.2 τ : GL C ℂ) : Matrix C C ℂ) i j = 0) (a i : T × R × C)
+    (hai : blockSign T (pairSigns ε ε') a ≠ blockSign T (pairSigns ε ε') i) :
+    ((piPairHom ε ε' T p : GL (T × R × C) ℂ) : Matrix (T × R × C) (T × R × C) ℂ) a i = 0 := by
+  rw [piPairHom_apply, val_blockDiagonalHom, reindex_apply, submatrix_apply]
+  by_cases h_eq : a.1 = i.1
+  · simpa [blockDiagonal_apply, h_eq] using
+      pairHom_apply_eq_zero_of_signBlocks _ _ (hg i.1) (hh i.1) _ _ hai
+  · simp [blockDiagonal_apply, h_eq]
+
+/-- If no `p.1 τ ∈ U(ε)` and no `p.2 τ ∈ U(ε')` mixes its signs, the matrix of the linear
+substitution by which `(x_τ ↦ p.1 τ x_τ (p.2 τ)⁻¹)_τ` acts on polynomial vectors is zero between
+different places, and at the place `τ` it is the matrix of
+`TauCeti.Fock.complexLinearPart_pairHom_inv_of_signBlocks` for `(p.1 τ, p.2 τ)`. -/
+theorem complexLinearPart_piPairHom_inv_of_signBlocks
+    (p : (T → unitaryGroup ε) × (T → unitaryGroup ε'))
+    (hg : ∀ τ i j, ε i ≠ ε j → ((p.1 τ : GL R ℂ) : Matrix R R ℂ) i j = 0)
+    (hh : ∀ τ i j, ε' i ≠ ε' j → ((p.2 τ : GL C ℂ) : Matrix C C ℂ) i j = 0) :
+    complexLinearPart (blockSign T (pairSigns ε ε'))
+        (((((piPairHom ε ε' T p)⁻¹ : unitaryGroup _) : GL (T × R × C) ℂ) :
+          Matrix (T × R × C) (T × R × C) ℂ).map (starRingEnd ℂ)) =
+      Matrix.of fun a i : T × R × C ↦ if a.1 = i.1 then
+          if ε a.2.1 = ε' a.2.2 then ((p.1 a.1 : GL R ℂ) : Matrix R R ℂ) i.2.1 a.2.1 *
+            (((p.2 a.1 : GL C ℂ)⁻¹ : GL C ℂ) : Matrix C C ℂ) a.2.2 i.2.2
+          else (((p.1 a.1 : GL R ℂ)⁻¹ : GL R ℂ) : Matrix R R ℂ) a.2.1 i.2.1 *
+            ((p.2 a.1 : GL C ℂ) : Matrix C C ℂ) i.2.2 a.2.2
+        else 0 := by
+  ext ⟨τ, a⟩ ⟨τ', i⟩
+  rw [← map_inv, piPairHom_apply, val_blockDiagonalHom]
+  by_cases h_eq : τ = τ'
+  · subst h_eq
+    -- Reduce to the single place `τ`.
+    have h_place := congrFun (congrFun (complexLinearPart_pairHom_inv_of_signBlocks (p.1 τ)
+      (p.2 τ) (hg τ) (hh τ)) a) i
+    rw [← map_inv, Prod.inv_mk, of_apply] at h_place
+    simp only [of_apply, ↓reduceIte]
+    rw [← h_place]
+    simp [complexLinearPart_apply, blockSign, blockDiagonal_apply_eq]
+  · simp [complexLinearPart_apply, blockDiagonal_apply, h_eq]
+
+/-- **The action of block diagonal families on polynomial vectors.** If no `p.1 τ ∈ U(ε)` and no
+`p.2 τ ∈ U(ε')` mixes its signs, the action of the pair of families `p` over the finite type `T`
+sends the Fock vector `v_P` of a polynomial `P` to `c • v_{P′}`: `c` is the product over `τ` of
+the scalars of `TauCeti.Fock.pairWeil_polyVector_of_signBlocks`, and `P′` substitutes the
+variables at each `τ` as there, by combinations of the variables at the same `τ`. -/
+theorem piPairWeil_polyVector_of_signBlocks (p : (T → unitaryGroup ε) × (T → unitaryGroup ε'))
+    (hg : ∀ τ i j, ε i ≠ ε j → ((p.1 τ : GL R ℂ) : Matrix R R ℂ) i j = 0)
+    (hh : ∀ τ i j, ε' i ≠ ε' j → ((p.2 τ : GL C ℂ) : Matrix C C ℂ) i j = 0)
+    (P : MvPolynomial (T × R × C) ℂ) :
+    piPairWeil ε ε' T γ γ' p (polyVector (blockSign T (pairSigns ε ε')) P) =
+      (∏ τ, ∏ σ : ℤˣ, (((p.1 τ : GL R ℂ) : Matrix R R ℂ).toSquareBlock ε σ).det ^
+          (γ τ - Fintype.card {c // ε' c = -σ}) *
+        (((p.2 τ : GL C ℂ) : Matrix C C ℂ).toSquareBlock ε' σ).det ^
+          (γ' τ + Fintype.card {r // ε r = -σ})) •
+      polyVector (blockSign T (pairSigns ε ε')) (linearSubst (Matrix.of fun a i : T × R × C ↦
+        if a.1 = i.1 then
+          if ε a.2.1 = ε' a.2.2 then ((p.1 a.1 : GL R ℂ) : Matrix R R ℂ) i.2.1 a.2.1 *
+            (((p.2 a.1 : GL C ℂ)⁻¹ : GL C ℂ) : Matrix C C ℂ) a.2.2 i.2.2
+          else (((p.1 a.1 : GL R ℂ)⁻¹ : GL R ℂ) : Matrix R R ℂ) a.2.1 i.2.1 *
+            ((p.2 a.1 : GL C ℂ) : Matrix C C ℂ) i.2.2 a.2.2
+        else 0) P) := by
+  rw [piPairWeil_def, FunLike.coe_smul, Pi.smul_apply, weilRep_polyVector_of_signBlocks _ ?_,
+    complexLinearPart_piPairHom_inv_of_signBlocks T p hg hh, map_smul, smul_smul, piPairHom_apply,
+    multiplier_blockDiagonalHom, piPairCharacter_apply, Units.coe_prod, ← Finset.prod_mul_distrib]
+  · simp only [pairCharacter_mul_multiplier_pairHom_of_signBlocks _ _ _ _ (hg _) (hh _)]
+  · exact piPairHom_apply_eq_zero_of_signBlocks T p hg hh
+
+end PolyVector
 
 end TauCeti.Fock

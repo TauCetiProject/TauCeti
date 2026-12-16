@@ -56,6 +56,8 @@ representative, in degrees `< n`.
 * `Polynomial.Monic.mul_dvd_of_C_mem_span_pair`: if `(f, g)` contains a constant that is not a
   zero divisor and `f` divides a monic polynomial, then `f * g` divides every common multiple of
   `f` and `g`.
+* `Polynomial.natDegree_modByMonic_X_pow_sub_X_lt`: the remainder of `f` modulo `X ^ n - X` has
+  degree below `n` for `1 < n`.
 -/
 
 public section
@@ -158,6 +160,20 @@ theorem coeff_divByMonic_X_sub_C_eq_sum_range (p : R[X]) (a : R) (n : ℕ) :
   · rw [Nat.add_sub_cancel_left, add_right_comm]
   · rw [Finset.mem_range, not_lt] at hk
     rw [coeff_eq_zero_of_natDegree_lt (by omega), mul_zero]
+
+/-- For `1 < n`, the remainder of `f` modulo `X ^ n - X` has degree below `n`. -/
+theorem natDegree_modByMonic_X_pow_sub_X_lt (f : R[X]) {n : ℕ} (hn : 1 < n) :
+    (f %ₘ (X ^ n - X)).natDegree < n := by
+  rcases subsingleton_or_nontrivial R with hR | hR
+  · rw [natDegree_of_subsingleton]
+    omega
+  have hm : (X ^ n - X : R[X]).Monic := monic_X_pow_sub (by rw [degree_X]; exact_mod_cast hn)
+  have h1 : (X ^ n - X : R[X]) ≠ 1 := by
+    intro h1
+    have := natDegree_X_pow_sub_X (R := R) hn
+    rw [h1, natDegree_one] at this
+    omega
+  simpa only [natDegree_X_pow_sub_X hn] using natDegree_modByMonic_lt f hm h1
 
 end Ring
 

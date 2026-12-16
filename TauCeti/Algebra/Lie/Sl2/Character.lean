@@ -75,6 +75,21 @@ theorem formalCharacter_coeff_slTwoWeight (t : K) :
         (SpecialLinear.singleSubSingle (0 : Fin 2) 1 1)).eigenspace t) : ℤ) := by
   rw [formalCharacter_coeff, ← genWeightSpace_slTwoWeight, LieSubmodule.finrank_toSubmodule]
 
+/-- Multiplying an `sl₂` formal character by the Weyl denominator takes the difference
+of the eigenspace dimensions at `t` and `t + 2`. -/
+theorem coeff_formalCharacter_mul_weylDenominator_slTwoWeight (t : K) :
+    (formalCharacter K (slTwoDiagonalCartan K) M *
+        weylDenominator (IsKilling.rootSystem (slTwoDiagonalCartan K))
+          (slTwoPositiveBase K)).coeff (slTwoWeight t) =
+      (finrank K ((toEnd K (SpecialLinear.sl (Fin 2) K) M
+        (SpecialLinear.singleSubSingle (0 : Fin 2) 1 1)).eigenspace t) : ℤ) -
+      (finrank K ((toEnd K (SpecialLinear.sl (Fin 2) K) M
+        (SpecialLinear.singleSubSingle (0 : Fin 2) 1 1)).eigenspace (t + 2)) : ℤ) := by
+  rw [weylDenominator_slTwoPositiveBase, mul_sub, mul_one, AddMonoidAlgebra.coeff_sub,
+    Finsupp.sub_apply, AddMonoidAlgebra.coeff_mul_single_apply, ← sub_eq_add_neg,
+    ← slTwoWeight_sub, sub_neg_eq_add, formalCharacter_coeff_slTwoWeight,
+    formalCharacter_coeff_slTwoWeight, mul_one]
+
 /-- **An `sl₂`-module is determined by the eigenspaces of `h`.** Two finite-dimensional
 `sl (Fin 2) K`-modules over an algebraically closed field of characteristic zero are equivalent
 exactly when, for every scalar `t`, the eigenspaces of `h = E₀₀ - E₁₁` at `t` have the same

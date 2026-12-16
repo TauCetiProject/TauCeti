@@ -54,7 +54,7 @@ over its sides (`TauCeti.PDE.setIntegral_boxDomain_eq_intervalIntegral`).
 
 The passage from classical to weak eigenfunctions uses
 `TauCeti.PDE.exists_value_ae_eq_and_energyFormH1_eq_of_laplacian_eq`.
-The coordinate calculation uses `TauCeti.fderiv_fderiv_prod_comp_eval_apply_single_single`.
+The coordinate calculation uses `TauCeti.fderiv_fderiv_prod_comp_eval_apply_single_single_self`.
 
 ## References
 
@@ -285,7 +285,7 @@ theorem laplacian_boxSineMode (a b : ι → ℝ) (k : ι → ℕ) (x : Euclidean
       rw [EuclideanSpace.basisFun_apply, PiLp.coe_continuousLinearEquiv]
       exact PiLp.ofLp_single 2 i 1
     simp only [iteratedFDeriv_two_apply, hb, Matrix.cons_val_zero, Matrix.cons_val_one]
-    rw [fderiv_fderiv_prod_comp_eval_apply_single_single
+    rw [fderiv_fderiv_prod_comp_eval_apply_single_single_self
       (φ := fun j t ↦ Real.sin ((k j * Real.pi / (b j - a j)) * (t - a j)))
       (fun j ↦ by fun_prop) i]
     rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ i), Function.update_self]

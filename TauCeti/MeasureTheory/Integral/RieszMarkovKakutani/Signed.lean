@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Algebra.Order.Group.PositivePartHom
 public import Mathlib.MeasureTheory.Integral.RieszMarkovKakutani.Real
 public import TauCeti.Topology.ContinuousMap.CompactlySupported
 
@@ -66,52 +67,33 @@ section Construction
 /-- The positive part of `Λ` on a nonnegative function `f`, the supremum of `Λ` over the
 functions between `0` and `f`. -/
 private def posPartAux (Λ : C_c(X, ℝ) →ₗ[ℝ] ℝ) (f : C_c(X, ℝ≥0)) : ℝ :=
-  ⨆ g : Iic f, Λ (g : C_c(X, ℝ≥0)).toReal
+  Λ.toAddMonoidHom.posPartSupOn ⊤ f.toReal
 
 variable (hΛ : ∀ f : C_c(X, ℝ), BddAbove (Λ '' Icc 0 f))
 include hΛ
 
-private lemma bddAbove_range_posPartAux (f : C_c(X, ℝ≥0)) :
-    BddAbove (range fun g : Iic f => Λ (g : C_c(X, ℝ≥0)).toReal) :=
-  (hΛ f.toReal).mono <| by
-    rintro _ ⟨⟨g, hg⟩, rfl⟩
-    exact ⟨g.toReal, ⟨toReal_nonneg, toReal_le_toReal_iff.2 hg⟩, rfl⟩
-
 private lemma apply_le_posPartAux {f g : C_c(X, ℝ≥0)} (hg : g ≤ f) :
-    Λ g.toReal ≤ posPartAux Λ f :=
-  le_ciSup (f := fun g : Iic f => Λ (g : C_c(X, ℝ≥0)).toReal) (bddAbove_range_posPartAux hΛ f)
-    ⟨g, hg⟩
+    Λ g.toReal ≤ posPartAux Λ f := by
+  apply AddMonoidHom.le_posPartSupOn (φ := Λ.toAddMonoidHom) hΛ
+    toReal_nonneg (toReal_le_toReal_iff.2 hg) (AddSubmonoid.mem_top _)
 
 omit hΛ in
 private lemma posPartAux_le {f : C_c(X, ℝ≥0)} {c : ℝ} (h : ∀ g ≤ f, Λ g.toReal ≤ c) :
-    posPartAux Λ f ≤ c :=
-  have : Nonempty (Iic f) := ⟨⟨f, mem_Iic.2 le_rfl⟩⟩
-  ciSup_le fun g => h g g.property
+    posPartAux Λ f ≤ c := by
+  apply AddMonoidHom.posPartSupOn_le (φ := Λ.toAddMonoidHom) toReal_nonneg
+  intro g hg hgf _
+  have he := toReal_nnrealPart_of_nonneg hg
+  rw [← he] at hgf ⊢
+  exact h _ (toReal_le_toReal_iff.1 hgf)
 
-private lemma posPartAux_nonneg (f : C_c(X, ℝ≥0)) : 0 ≤ posPartAux Λ f := by
-  simpa using apply_le_posPartAux hΛ (le_def.2 fun x => by simp : 0 ≤ f)
+private lemma posPartAux_nonneg (f : C_c(X, ℝ≥0)) : 0 ≤ posPartAux Λ f :=
+  AddMonoidHom.posPartSupOn_nonneg (φ := Λ.toAddMonoidHom) hΛ toReal_nonneg
 
 private lemma posPartAux_add (f₁ f₂ : C_c(X, ℝ≥0)) :
     posPartAux Λ (f₁ + f₂) = posPartAux Λ f₁ + posPartAux Λ f₂ := by
-  refine le_antisymm (posPartAux_le fun g hg => ?_) ?_
-  · -- Riesz decomposition: `g = g ⊓ f₁ + g₂` with `g₂ ≤ f₂`.
-    obtain ⟨g₂, hg₂⟩ := CompactlySupportedContinuousMap.exists_add_of_le (inf_le_left : g ⊓ f₁ ≤ g)
-    have hg₂f₂ : g₂ ≤ f₂ := le_def.2 fun x => by
-      have hx : min (g x) (f₁ x) + g₂ x = g x := by simpa using congr($hg₂ x)
-      have hgx : g x ≤ f₁ x + f₂ x := by simpa using le_def.1 hg x
-      rcases le_total (g x) (f₁ x) with h | h
-      · rw [min_eq_left h, add_eq_left] at hx
-        simp [hx]
-      · rw [min_eq_right h] at hx
-        exact le_of_add_le_add_left (hx ▸ hgx)
-    rw [← hg₂, toReal_add, map_add]
-    exact add_le_add (apply_le_posPartAux hΛ inf_le_right) (apply_le_posPartAux hΛ hg₂f₂)
-  · rw [← le_sub_iff_add_le]
-    refine posPartAux_le fun g₁ hg₁ => ?_
-    rw [le_sub_comm]
-    refine posPartAux_le fun g₂ hg₂ => ?_
-    rw [le_sub_iff_add_le', ← map_add, ← toReal_add]
-    exact apply_le_posPartAux hΛ (add_le_add hg₁ hg₂)
+  simpa only [posPartAux, toReal_add] using
+    AddMonoidHom.posPartSupOn_add (φ := Λ.toAddMonoidHom) (I := ⊤) hΛ
+      (toReal_nonneg (f := f₁)) (toReal_nonneg (f := f₂)) AddSubmonoid.isHereditary_top
 
 omit hΛ in
 private lemma apply_toReal_smul (c : ℝ≥0) (g : C_c(X, ℝ≥0)) :

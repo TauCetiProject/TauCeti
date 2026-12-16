@@ -282,11 +282,6 @@ theorem firstReturnPerm_periodic {D : Type*} (f : Perm D) (S : Set D)
     | succ n ih => simp [pow_succ', Function.iterate_succ_apply', ih]
   rw [hval k, hkx]
 
-/-- Every point has a positive period under a permutation of a finite type. -/
-theorem exists_pos_pow_apply_eq {D : Type*} [Finite D] (f : Perm D) (d : D) :
-    ∃ k, 0 < k ∧ (f ^ k) d = d :=
-  ⟨orderOf f, orderOf_pos f, by simp [pow_orderOf_eq_one]⟩
-
 /-! ### First return to the left summand of a finite sum -/
 
 variable {α β : Type*} [Finite α] [Finite β] (σ : Perm (α ⊕ β))

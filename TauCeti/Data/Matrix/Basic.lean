@@ -21,6 +21,8 @@ This file complements the `RingHom.mapMatrix`, `Matrix.prodEquiv`, `Matrix.piEqu
   `A.map φ - φ c • 1`.
 * `Matrix.map_fst_prodEquiv_symm`, `Matrix.map_snd_prodEquiv_symm`: the components of the matrix
   over `α × β` built from a pair of matrices are the two matrices of the pair.
+* `Matrix.map_fst_mul_map_prod`, `Matrix.map_snd_mul_map_prod`: the components of
+  `P * Q.map (f.prod g)` are `P.map Prod.fst * Q.map f` and `P.map Prod.snd * Q.map g`.
 * `Matrix.mul_eq_of_map_fst_of_map_snd`: a product of matrices over `A × B` is determined by its
   two components.
 * `Matrix.mul_eq_of_forall_map_apply`: a product of matrices over `Π j, A j` is determined by its
@@ -89,6 +91,17 @@ theorem mul_eq_of_map_fst_of_map_snd {A B ν : Type*} [NonUnitalNonAssocSemiring
   refine (prodEquiv m n A B).injective (Prod.ext ?_ ?_)
   · simpa only [prodEquiv_apply, ← NonUnitalRingHom.coe_fst, ← Matrix.map_mul] using hfst
   · simpa only [prodEquiv_apply, ← NonUnitalRingHom.coe_snd, ← Matrix.map_mul] using hsnd
+
+variable {R A B ν : Type*} [NonAssocSemiring R] [NonAssocSemiring A] [NonAssocSemiring B]
+  [Fintype ν] (P : Matrix m ν (A × B)) (f : R →+* A) (g : R →+* B) (Q : Matrix ν n R)
+
+/-- The first component of `P * Q.map (f.prod g)` is `P.map Prod.fst * Q.map f`. -/
+theorem map_fst_mul_map_prod : (P * Q.map (f.prod g)).map Prod.fst = P.map Prod.fst * Q.map f := by
+  rw [← RingHom.coe_fst, Matrix.map_mul, Matrix.map_map, ← RingHom.coe_comp, RingHom.fst_comp_prod]
+
+/-- The second component of `P * Q.map (f.prod g)` is `P.map Prod.snd * Q.map g`. -/
+theorem map_snd_mul_map_prod : (P * Q.map (f.prod g)).map Prod.snd = P.map Prod.snd * Q.map g := by
+  rw [← RingHom.coe_snd, Matrix.map_mul, Matrix.map_map, ← RingHom.coe_comp, RingHom.snd_comp_prod]
 
 end Prod
 

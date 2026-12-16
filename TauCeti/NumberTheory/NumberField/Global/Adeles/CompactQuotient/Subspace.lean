@@ -41,6 +41,9 @@ compactness holds for all subspaces of `K^ι`.
   over `K` that vanishes on `Z` vanishes, after mapping the matrix to `R`, on the images of
   `Z(𝔸)` under a ring homomorphism `F : 𝔸[K] →+* R` whose composite
   `F.comp (algebraMap K 𝔸[K])` with the embedding of `K` commutes with `star`.
+* `Submodule.adelicPoints_span`, `Submodule.mem_adelicPoints_span_range_iff`: the adelic points
+  of the span of a set of vectors are the `𝔸[K]`-span of their images, and for finitely many vectors
+  their adelic combinations.
 * `Submodule.mem_adelicPoints_iff_exists_sum_smul`: the adelic points of `Z` are the
   `𝔸[K]`-combinations of the images of a basis of `Z`.
 * `Submodule.exists_isCompact_forall_exists_sub_mem_rationalPoints`: a compact set of
@@ -55,6 +58,16 @@ compactness holds for all subspaces of `K^ι`.
   `New.Space.compactSpace_adelicPoints_quotient`).
 * It extends `TauCeti.GlobalNumberFields.compactSpace_quotient_principalSubgroup`, the case of
   the line.
+
+## Provenance
+
+`Submodule.adelicPoints_span` and `Submodule.mem_adelicPoints_span_range_iff` are ported from the
+community Riemann Hypothesis repository
+(https://github.com/leanprover-community/riemann-hypothesis, revision `bc0e48a9c6`, Apache 2.0,
+descended from https://github.com/lsernau/grh-lean), file
+`src/Lib/Weil/DualPair/ShortIsotropicVectors.lean`, lines 263-273
+(`New.Space.mem_adelicPoints_span_range_iff`). There the span identity is an intermediate step of
+the membership criterion; here it is stated separately for any set of vectors.
 -/
 
 public section
@@ -136,27 +149,34 @@ theorem mem_rationalPoints_iff {Z : Submodule K (ι → K)} {x : Z.adelicPoints}
     x ∈ Z.rationalPoints ↔ ∃ z ∈ Z, (fun i ↦ algebraMap K 𝔸[K] (z i)) = (x : ι → 𝔸[K]) :=
   Iff.rfl
 
+/-- The adelic points of the span of a set `S` of vectors are the `𝔸[K]`-span of the
+coordinatewise images of the vectors of `S`. -/
+theorem adelicPoints_span {S : Set (ι → K)} :
+    (span K S).adelicPoints = span 𝔸[K] ((fun z i ↦ algebraMap K 𝔸[K] (z i)) '' S) := by
+  have h_map : ⇑((Algebra.linearMap K 𝔸[K]).compLeft ι) = fun z i ↦ algebraMap K 𝔸[K] (z i) := by
+    ext z i
+    simp only [LinearMap.compLeft_apply, Function.comp_apply, Algebra.linearMap_apply]
+  rw [adelicPoints, map_span, span_span_of_tower, h_map]
+
+/-- The adelic points of the span of finitely many vectors `z i` are the adelic combinations
+`∑ i, c i • z i` of the `z i`. -/
+theorem mem_adelicPoints_span_range_iff {κ : Type*} [Fintype κ] {z : κ → ι → K}
+    {a : ι → 𝔸[K]} :
+    a ∈ (span K (Set.range z)).adelicPoints ↔
+      ∃ c : κ → 𝔸[K], ∑ i, c i • (fun k ↦ algebraMap K 𝔸[K] (z i k)) = a := by
+  rw [adelicPoints_span, ← Set.range_comp, mem_span_range_iff_exists_fun]
+  rfl
+
 /-- The adelic points of `Z` are the `𝔸[K]`-combinations of the coordinatewise images of a
 basis `b` of `Z`. -/
 theorem mem_adelicPoints_iff_exists_sum_smul {Z : Submodule K (ι → K)} {d : Type*}
     [Fintype d] (b : Module.Basis d K Z) {x : ι → 𝔸[K]} :
     x ∈ Z.adelicPoints ↔
       ∃ a : d → 𝔸[K], ∑ j, a j • (fun i ↦ algebraMap K 𝔸[K] ((b j : ι → K) i)) = x := by
-  classical
-  refine ⟨fun hx ↦ ?_, ?_⟩
-  · refine (mem_span_range_iff_exists_fun 𝔸[K]).mp ?_
-    refine span_le.mpr ?_ hx
-    rintro _ ⟨z, hz, rfl⟩
-    -- Expand `z` in the basis `b`; the coordinatewise image is `K`-linear.
-    have hsum : z = ∑ j, b.repr ⟨z, hz⟩ j • (b j : ι → K) := by
-      simpa only [coe_sum, coe_smul] using congrArg Subtype.val (b.sum_repr ⟨z, hz⟩).symm
-    rw [hsum, map_sum]
-    exact Submodule.sum_mem _ fun j _ ↦ by
-      rw [map_smul]
-      exact smul_of_tower_mem _ _ (subset_span ⟨j, rfl⟩)
-  · rintro ⟨a, rfl⟩
-    exact Submodule.sum_mem _ fun j _ ↦
-      Submodule.smul_mem _ _ (algebraMap_comp_mem_adelicPoints (b j).property)
+  have h_span : span K (Set.range (Z.subtype ∘ b)) = Z := by
+    rw [Set.range_comp, span_image, b.span_eq, map_subtype_top]
+  simpa only [h_span, Function.comp_apply, Submodule.subtype_apply] using
+    mem_adelicPoints_span_range_iff (z := Z.subtype ∘ b) (a := x)
 
 /-- **A compact set of representatives for `Z(𝔸) / Z(K)`.** For a finite-dimensional subspace `Z`
 of `ι → K` there is a compact set `C` of adelic points of `Z` such that every adelic point of `Z`

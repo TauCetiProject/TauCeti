@@ -32,7 +32,10 @@ homomorphism `R[C₂] → R × R`, `a + bσ ↦ (a + b, a - b)`.
 
 ## Main declarations
 
-* `TauCeti.cyclicTwoSign`: the sign character `Multiplicative (ZMod 2) →* R`.
+* `TauCeti.cyclicTwoSign`: the sign character `Multiplicative (ZMod 2) →* R`, nontrivial when
+  `-1 ≠ 1` (`TauCeti.cyclicTwoSign_ne_one`) and of square one (`TauCeti.cyclicTwoSign_sq`).
+* `TauCeti.cyclicTwoSignPowEquiv`: over a commutative ring without zero divisors in which `2 ≠ 0`,
+  the isomorphism `C₂ ≃* (C₂ →* Rˣ)` sending the generator to the sign character.
 * `MonoidAlgebra.cyclicTwoToProd`: the algebra homomorphism `R[C₂] →ₐ[R] R × R`.
 * `MonoidAlgebra.cyclicTwoEquivProd`: the isomorphism `R[C₂] ≃ₐ[R] R × R` when `2` is
   invertible in `R`.
@@ -74,7 +77,96 @@ theorem cyclicTwoSign_apply (g : Multiplicative (ZMod 2)) :
 theorem cyclicTwoSign_ofAdd_one : cyclicTwoSign R (Multiplicative.ofAdd 1) = -1 := by
   rw [cyclicTwoSign_apply, toAdd_ofAdd, ZMod.val_one, pow_one]
 
+variable {R} in
+/-- The sign character is nontrivial as soon as `-1 ≠ 1`. -/
+theorem cyclicTwoSign_ne_one (h : (-1 : R) ≠ 1) : cyclicTwoSign R ≠ 1 := fun he =>
+  h (by simpa using DFunLike.congr_fun he (Multiplicative.ofAdd 1))
+
 end Sign
+
+/-- The sign character squares to the trivial character. -/
+theorem cyclicTwoSign_sq (R : Type*) [CommMonoid R] [HasDistribNeg R] :
+    cyclicTwoSign R ^ 2 = 1 := by
+  ext g
+  simp [cyclicTwoSign_apply, ← pow_mul, pow_mul']
+
+section SignPow
+
+variable (M : Type*) [CommMonoid M] [HasDistribNeg M]
+
+/-- The homomorphism from `C₂` to its character group with values in `M` sending the generator
+`Multiplicative.ofAdd 1` to the sign character, `g ↦ cyclicTwoSign M ^ g.toAdd.val`. -/
+def cyclicTwoSignPowHom : Multiplicative (ZMod 2) →* (Multiplicative (ZMod 2) →* M) where
+  toFun g := cyclicTwoSign M ^ g.toAdd.val
+  map_one' := by rw [toAdd_one, ZMod.val_zero, pow_zero]
+  map_mul' x y := by
+    rw [toAdd_mul, ZMod.val_add, ← pow_eq_pow_mod _ (cyclicTwoSign_sq M), pow_add]
+
+theorem cyclicTwoSignPowHom_apply (g : Multiplicative (ZMod 2)) :
+    cyclicTwoSignPowHom M g = cyclicTwoSign M ^ g.toAdd.val := (rfl)
+
+@[simp]
+theorem cyclicTwoSignPowHom_ofAdd_one :
+    cyclicTwoSignPowHom M (Multiplicative.ofAdd 1) = cyclicTwoSign M := by
+  rw [cyclicTwoSignPowHom_apply, toAdd_ofAdd, ZMod.val_one, pow_one]
+
+variable {M} in
+/-- The homomorphism `g ↦ cyclicTwoSign M ^ g.toAdd.val` is injective as soon as `-1 ≠ 1`. -/
+theorem cyclicTwoSignPowHom_injective (h : (-1 : M) ≠ 1) :
+    Function.Injective (cyclicTwoSignPowHom M) := by
+  refine (injective_iff_map_eq_one _).2 fun g hg => ?_
+  rcases g.eq_one_or_eq_ofAdd_one with rfl | rfl
+  · rfl
+  · rw [cyclicTwoSignPowHom_ofAdd_one] at hg
+    exact absurd hg (cyclicTwoSign_ne_one h)
+
+end SignPow
+
+section SignPowEquiv
+
+variable (R : Type*) [CommRing R] [NoZeroDivisors R] [NeZero (2 : R)]
+
+/-- Over a commutative ring without zero divisors in which `2 ≠ 0`, every character of `C₂` is a
+power of the sign character, and the two powers are distinct. -/
+theorem cyclicTwoSignPowHom_bijective : Function.Bijective (cyclicTwoSignPowHom Rˣ) := by
+  refine ⟨cyclicTwoSignPowHom_injective fun h => two_ne_zero (α := R) ?_, fun χ => ?_⟩
+  · rw [← one_add_one_eq_two]
+    exact neg_eq_iff_add_eq_zero.1 (by simpa using congr_arg Units.val h)
+  -- The value of `χ` at the generator squares to `1`, so it is `1` or `-1`.
+  have hsq : (χ (Multiplicative.ofAdd 1) : R) * χ (Multiplicative.ofAdd 1) = 1 := by
+    rw [← Units.val_mul, ← map_mul, ofAdd_one_mul_ofAdd_one, map_one, Units.val_one]
+  rcases mul_self_eq_one_iff.1 hsq with h | h
+  · refine ⟨1, MonoidHom.ext fun g => ?_⟩
+    rcases g.eq_one_or_eq_ofAdd_one with rfl | rfl
+    · simp
+    · simp [Units.ext_iff, h]
+  · refine ⟨Multiplicative.ofAdd 1, MonoidHom.ext fun g => ?_⟩
+    rcases g.eq_one_or_eq_ofAdd_one with rfl | rfl
+    · simp
+    · simp [Units.ext_iff, h]
+
+/-- **`C₂` is isomorphic to its character group** with values in the units of a commutative ring
+without zero divisors in which `2 ≠ 0`, the generator `Multiplicative.ofAdd 1` corresponding to the
+sign character `TauCeti.cyclicTwoSign Rˣ`. -/
+noncomputable def cyclicTwoSignPowEquiv :
+    Multiplicative (ZMod 2) ≃* (Multiplicative (ZMod 2) →* Rˣ) :=
+  MulEquiv.ofBijective (cyclicTwoSignPowHom Rˣ) (cyclicTwoSignPowHom_bijective R)
+
+theorem cyclicTwoSignPowEquiv_apply (g : Multiplicative (ZMod 2)) :
+    cyclicTwoSignPowEquiv R g = cyclicTwoSign Rˣ ^ g.toAdd.val := (rfl)
+
+@[simp]
+theorem cyclicTwoSignPowEquiv_ofAdd_one :
+    cyclicTwoSignPowEquiv R (Multiplicative.ofAdd 1) = cyclicTwoSign Rˣ :=
+  cyclicTwoSignPowHom_ofAdd_one Rˣ
+
+/-- The inverse of `TauCeti.cyclicTwoSignPowEquiv` sends the sign character to the generator. -/
+@[simp]
+theorem cyclicTwoSignPowEquiv_symm_cyclicTwoSign :
+    (cyclicTwoSignPowEquiv R).symm (cyclicTwoSign Rˣ) = Multiplicative.ofAdd 1 := by
+  rw [MulEquiv.symm_apply_eq, cyclicTwoSignPowEquiv_ofAdd_one]
+
+end SignPowEquiv
 
 end TauCeti
 
