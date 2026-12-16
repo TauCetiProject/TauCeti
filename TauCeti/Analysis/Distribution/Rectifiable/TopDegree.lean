@@ -5,8 +5,8 @@ Authors: Riccardo Brasca
 -/
 module
 
-public import TauCeti.Analysis.Distribution.Rectifiable.Perimeter
-public import TauCeti.Analysis.Distribution.Rectifiable.IntegerRectifiable
+public import TauCeti.Analysis.Distribution.Rectifiable.Perimeter.Basic
+public import TauCeti.Analysis.Distribution.Rectifiable.Integer.Basic
 public import TauCeti.Analysis.Distribution.Rectifiable.Mass
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Family
