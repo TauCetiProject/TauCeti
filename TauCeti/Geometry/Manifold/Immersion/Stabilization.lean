@@ -38,8 +38,8 @@ boundary, `h` is the collar coordinate, which the track holds fixed.
 
 * `TauCeti.stabilizationTrack_zero`, `TauCeti.stabilizationTrack_pi_div_two`: the endpoints.
 * `TauCeti.stabilizationTrack_of_eq`: the track is constant where `e₀` and `e₁` agree.
-* `TauCeti.injective_stabilizationTrack_prodMk`: injectivity at every time.
-* `TauCeti.injective_mfderiv_stabilizationTrack_prodMk`: injective derivative at every time.
+* `TauCeti.stabilizationTrack_prodMk_injective`: injectivity at every time.
+* `TauCeti.mfderiv_stabilizationTrack_prodMk_injective`: injective derivative at every time.
 * `TauCeti.contMDiff_stabilizationTrack`: joint smoothness in time and the source point.
 -/
 
@@ -100,22 +100,21 @@ theorem stabilizationTrack_def (e₀ e₁ : M → V) (θ : ℝ) (x : M) :
     stabilizationTrack e₀ e₁ θ x = stabilizationMap θ (e₀ x, e₁ x) :=
   (rfl)
 
+@[simp]
 theorem stabilizationTrack_apply (e₀ e₁ : M → V) (θ : ℝ) (x : M) :
     stabilizationTrack e₀ e₁ θ x =
       (cos θ ^ 2 • e₀ x + sin θ ^ 2 • e₁ x, (sin θ * cos θ) • (e₁ x - e₀ x)) :=
   (rfl)
 
 /-- The stabilization track starts at `(e₀, 0)`. -/
-@[simp]
 theorem stabilizationTrack_zero (e₀ e₁ : M → V) (x : M) :
     stabilizationTrack e₀ e₁ 0 x = (e₀ x, 0) := by
-  simp [stabilizationTrack_apply]
+  simp
 
 /-- The stabilization track ends at `(e₁, 0)`. -/
-@[simp]
 theorem stabilizationTrack_pi_div_two (e₀ e₁ : M → V) (x : M) :
     stabilizationTrack e₀ e₁ (π / 2) x = (e₁ x, 0) := by
-  simp [stabilizationTrack_apply]
+  simp
 
 /-- The stabilization track stays at `(e₀ x, 0)` at a point `x` where `e₀` and `e₁` agree. -/
 theorem stabilizationTrack_of_eq {e₀ e₁ : M → V} {x : M} (h : e₀ x = e₁ x) (θ : ℝ) :
@@ -125,7 +124,7 @@ theorem stabilizationTrack_of_eq {e₀ e₁ : M → V} {x : M} (h : e₀ x = e�
 
 /-- Carrying a coordinate `h` along, the stabilization track is injective at every time when
 `e₀` and `e₁` are, jointly with `h`. -/
-theorem injective_stabilizationTrack_prodMk {e₀ e₁ : M → V} {h : M → W}
+theorem stabilizationTrack_prodMk_injective {e₀ e₁ : M → V} {h : M → W}
     (h₀ : Injective fun x ↦ (e₀ x, h x)) (h₁ : Injective fun x ↦ (e₁ x, h x)) (θ : ℝ) :
     Injective fun x ↦ (stabilizationTrack e₀ e₁ θ x, h x) := by
   intro x y hxy
@@ -141,7 +140,7 @@ variable [NormedAddCommGroup W] [NormedSpace ℝ W]
 
 /-- Carrying a coordinate `h` along, the stabilization track has injective derivative at every time
 where `e₀` and `e₁` do, jointly with `h`. -/
-theorem injective_mfderiv_stabilizationTrack_prodMk {e₀ e₁ : M → V} {h : M → W} {x : M}
+theorem mfderiv_stabilizationTrack_prodMk_injective {e₀ e₁ : M → V} {h : M → W} {x : M}
     (h₀ : Injective (mfderiv I 𝓘(ℝ, V × W) (fun x ↦ (e₀ x, h x)) x))
     (h₁ : Injective (mfderiv I 𝓘(ℝ, V × W) (fun x ↦ (e₁ x, h x)) x)) (θ : ℝ) :
     Injective (mfderiv I 𝓘(ℝ, (V × V) × W) (fun x ↦ (stabilizationTrack e₀ e₁ θ x, h x)) x) := by
@@ -167,10 +166,7 @@ theorem injective_mfderiv_stabilizationTrack_prodMk {e₀ e₁ : M → V} {h : M
     funext fun z ↦ stabilizationTrack_def e₀ e₁ θ z
   have hTd : MDifferentiableAt I 𝓘(ℝ, V × V) (stabilizationTrack e₀ e₁ θ) x :=
     hT ▸ (stabilizationMap θ).mdifferentiableAt.comp x hp
-  -- On normed spaces, `mfderiv` and `mvfderiv` agree on tangent vectors.
-  change Injective (mvfderiv I (fun x ↦ (stabilizationTrack e₀ e₁ θ x, h x)) x)
-  change Injective (mvfderiv I (fun x ↦ (e₀ x, h x)) x) at h₀
-  change Injective (mvfderiv I (fun x ↦ (e₁ x, h x)) x) at h₁
+  rw [← injective_mvfderiv_iff] at h₀ h₁ ⊢
   rw [injective_iff_map_eq_zero] at h₀ h₁ ⊢
   intro v hv
   rw [MDifferentiableAt.mvfderiv_prodMk_apply hTd hh, Prod.mk_eq_zero, hT,
