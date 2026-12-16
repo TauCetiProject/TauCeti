@@ -22,7 +22,7 @@ densities `φ_{s²}` are uniformly bounded, so the integrand is bounded by a con
 a finite nonzero `μ₀` the smoothed density is continuous and positive, so its inverse is
 continuous. The zero measure is treated separately: there `p = 0` and the totalized denoiser is
 the constant `0`. The same holds for a measure of infinite mass with a finite first moment
-(`TauCeti.Probability.smoothedDensity_eq_zero_of_lintegral_enorm_lt_top`).
+(`smoothedDensity_eq_zero_of_not_isFiniteMeasure_of_lintegral_enorm_lt_top`).
 
 ## Main results
 
@@ -58,24 +58,9 @@ first moment, `(c, s, y) ↦ ∫ φ_{s²}(y - c • x) x dμ₀(x)` is jointly c
 theorem continuousOn_integral_multivariateGaussianPDFReal_smul (hμ₀ : ∫⁻ x, ‖x‖ₑ ∂μ₀ < ∞) :
     ContinuousOn (fun p : ℝ × ℝ × EuclideanSpace ℝ ι ↦
       ∫ x, multivariateGaussianPDFReal 0 (p.2.1 ^ 2 • 1) (p.2.2 - p.1 • x) • x ∂μ₀)
-      {p | p.2.1 ≠ 0} := by
-  refine fun p₀ hp₀ ↦ ContinuousAt.continuousWithinAt ?_
-  obtain ⟨C, hC⟩ := exists_eventually_norm_multivariateGaussianPDFReal_sq_smul_one_le (ι := ι) hp₀
-  have hs : ContinuousAt (fun p : ℝ × ℝ × EuclideanSpace ℝ ι ↦ p.2.1) p₀ := by fun_prop
-  have hint : Integrable (fun x : EuclideanSpace ℝ ι ↦ ‖x‖) μ₀ :=
-    (integrable_norm_iff aestronglyMeasurable_id).2
-      ⟨aestronglyMeasurable_id, by simpa [HasFiniteIntegral] using hμ₀⟩
-  exact continuousAt_of_dominated
-    (.of_forall fun p ↦ (((continuous_multivariateGaussianPDFReal _ _).comp
-      (by fun_prop)).smul continuous_id).aestronglyMeasurable)
-    ((hs.eventually hC).mono fun p hp ↦ .of_forall fun x ↦ by
-      rw [norm_smul]
-      exact mul_le_mul_of_nonneg_right (hp _) (norm_nonneg x))
-    (hint.const_mul C)
-    (.of_forall fun x ↦ ((continuousAt_multivariateGaussianPDFReal_sq_smul_one
-      (q := (p₀.2.1, p₀.2.2 - p₀.1 • x)) hp₀).comp
-        (f := fun p : ℝ × ℝ × EuclideanSpace ℝ ι ↦ (p.2.1, p.2.2 - p.1 • x))
-        (by fun_prop)).smul continuousAt_const)
+      {p | p.2.1 ≠ 0} :=
+  continuousOn_integral_multivariateGaussianPDFReal_smul_of_integrable
+    ⟨aestronglyMeasurable_id, hμ₀⟩
 
 /-- **Joint continuity of the denoiser.** For a data measure with a finite first moment, the
 denoiser `m(c, s, y)` is jointly continuous in `(c, s, y)` on `{s ≠ 0}`; this includes the signal
@@ -91,7 +76,7 @@ theorem continuousOn_denoiser (hμ₀ : ∫⁻ x, ‖x‖ₑ ∂μ₀ < ∞) :
     exact (continuousOn_smoothedDensity.inv₀ fun p hp ↦ (smoothedDensity_pos hp _).ne').smul
       (continuousOn_integral_multivariateGaussianPDFReal_smul hμ₀)
   · exact continuousOn_const.congr fun p _ ↦ denoiser_eq_zero_of_smoothedDensity_eq_zero
-      (smoothedDensity_eq_zero_of_lintegral_enorm_lt_top hμ₀ hμ _)
+      (smoothedDensity_eq_zero_of_not_isFiniteMeasure_of_lintegral_enorm_lt_top hμ hμ₀ _)
 
 end TauCeti.Probability
 

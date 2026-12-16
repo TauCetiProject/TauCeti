@@ -38,7 +38,9 @@ so the score of `N(m, v • 1)` is `-(y - m) / v`.
 * `TauCeti.Probability.exists_eventually_norm_multivariateGaussianPDFReal_sq_smul_one_le` and
   `TauCeti.Probability.continuousAt_multivariateGaussianPDFReal_sq_smul_one`: near a noise level
   `s₀ ≠ 0` the densities `φ_{s²}` of `N(0, s² • 1)` are uniformly bounded, and
-  `(s, z) ↦ φ_{s²}(z)` is jointly continuous there.
+  `(s, z) ↦ φ_{s²}(z)` is jointly continuous there. The Gaussian weight
+  `(c, s, y) ↦ φ_{s²}(y - c • x)` of a data point `x` is then jointly continuous where `s ≠ 0`
+  (`TauCeti.Probability.continuousAt_multivariateGaussianPDFReal_sq_smul_one_sub_smul`).
 * `TauCeti.Probability.exists_one_add_norm_pow_mul_multivariateGaussianPDFReal_smul_one_le`: the
   density of `N(0, v • 1)` absorbs every polynomial weight `(1 + ‖z‖)^k`.
 * `TauCeti.Probability.integrable_multivariateGaussianPDFReal_sub_smul` and
@@ -139,6 +141,16 @@ theorem continuousAt_multivariateGaussianPDFReal_sq_smul_one {q : ℝ × Euclide
   refine hcont.congr ?_
   filter_upwards [continuousAt_fst.eventually_ne hq] with r hr
   rw [multivariateGaussianPDFReal_zero_smul_one (by positivity)]
+
+/-- The Gaussian weight `φ_{s²}(y - c • x)` of a fixed data point `x` is jointly continuous in the
+signal level `c`, the noise level `s` and the observation `y` at every point with `s ≠ 0`. -/
+theorem continuousAt_multivariateGaussianPDFReal_sq_smul_one_sub_smul (x : EuclideanSpace ℝ ι)
+    {p : ℝ × ℝ × EuclideanSpace ℝ ι} (hp : p.2.1 ≠ 0) :
+    ContinuousAt (fun p : ℝ × ℝ × EuclideanSpace ℝ ι ↦
+      multivariateGaussianPDFReal 0 (p.2.1 ^ 2 • 1) (p.2.2 - p.1 • x)) p :=
+  (continuousAt_multivariateGaussianPDFReal_sq_smul_one
+    (q := (p.2.1, p.2.2 - p.1 • x)) hp).comp
+      (f := fun p : ℝ × ℝ × EuclideanSpace ℝ ι ↦ (p.2.1, p.2.2 - p.1 • x)) (by fun_prop)
 
 /-- For `v > 0`, the density of the centred isotropic Gaussian law `N(0, v • 1)` decays fast enough
 to absorb every polynomial weight: `(1 + ‖z‖)^k φ(z)` is bounded. -/
