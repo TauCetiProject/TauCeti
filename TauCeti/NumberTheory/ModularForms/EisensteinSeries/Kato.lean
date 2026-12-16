@@ -874,19 +874,14 @@ private lemma katoFactorE2_mul_tsum_row_zero (a : Fin 2 → ZMod N) :
       fun j ↦ (N : ℂ)⁻¹ * (Pi.single 0 1 : ZMod N → ℂ) j := by
     ext j
     simp only [ZMod.dft_const, neg_eq_zero, Pi.single_apply, smul_eq_mul]
-    split_ifs <;> simp
-    field_simp
+    split_ifs
+    · field_simp
+    · simp
   rw [hL1, hL2, ZMod.LFunction_const_mul, ZMod.LFunction_const_mul,
     show (1 : ℂ) - 2 = -1 by norm_num, ZMod.LFunction_single_neg_one, ZMod.val_zero,
     Nat.cast_zero, zero_div, bernoulliFun_two]
   simp only [Nat.add_one_sub_one, Nat.factorial_one, Nat.cast_one]
-  split_ifs
-  · push_cast
-    field_simp
-    ring
-  · push_cast
-    field_simp
-    ring
+  split_ifs <;> (push_cast; field_simp; ring)
 
 /-- The discrete Fourier coefficients of the rows `c` and `-c` of the weight `δ_a - N⁻²`, folded
 together as in `qExpansion_weightedG2MF_coeff`: those of `dft_singleRow_fold` at `k = 2`, less the

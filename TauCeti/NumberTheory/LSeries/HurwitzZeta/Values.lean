@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.LSeries.HurwitzZetaValues
 public import Mathlib.NumberTheory.LSeries.ZMod
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.UnitCircle
 import TauCeti.NumberTheory.LSeries.BoundaryConvergence.Basic
+import TauCeti.NumberTheory.ZetaValues
 
 /-!
 # Values of Hurwitz zeta functions at `s = 0`, and periodic L-functions at nonpositive integers
@@ -152,21 +153,16 @@ where `0 ≤ j < N` represents `j`. The representative `N` of the zero class use
 theorem LFunction_single_neg_one {N : ℕ} [NeZero N] (j : ZMod N) :
     LFunction (Pi.single j 1) (-1) = -((N : ℂ) / 2) * (bernoulliFun 2 (j.val / N) : ℝ) := by
   have hN : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne N)
-  -- the complex Bernoulli polynomial at a real point is the real Bernoulli function
-  have hB (x : ℝ) : ((Polynomial.bernoulli 2).map (algebraMap ℚ ℂ)).eval (x : ℂ) =
-      (bernoulliFun 2 x : ℂ) := by
-    have h := Polynomial.hom_eval₂ (Polynomial.bernoulli 2) (algebraMap ℚ ℝ) ofRealHom x
-    rw [Subsingleton.elim (ofRealHom.comp (algebraMap ℚ ℝ)) (algebraMap ℚ ℂ)] at h
-    rw [bernoulliFun, Polynomial.eval_map, Polynomial.eval_map]
-    exact h.symm
   rw [show (-1 : ℂ) = -((1 : ℕ) : ℂ) by simp, LFunction_neg_nat]
   simp only [Pi.single_apply, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq', Finset.mem_univ,
     ↓reduceIte, one_add_one_eq_two, Nat.cast_one, pow_one]
   split_ifs with h0
-  · rw [div_self hN, ← ofReal_one, hB, bernoulliFun_eval_one, h0, ZMod.val_zero]
-    simp
+  · rw [div_self hN, ← ofReal_one, ← TauCeti.ofReal_bernoulliFun, bernoulliFun_eval_one, h0,
+      ZMod.val_zero, Nat.cast_zero, zero_div]
+    simp only [OfNat.ofNat_ne_one, ↓reduceIte, add_zero]
     ring
-  · rw [show ((j.val : ℕ) : ℂ) / N = ((j.val / N : ℝ) : ℂ) by push_cast; rfl, hB]
+  · rw [show ((j.val : ℕ) : ℂ) / N = ((j.val / N : ℝ) : ℂ) by push_cast; rfl,
+      ← TauCeti.ofReal_bernoulliFun]
     ring
 
 end ZMod
