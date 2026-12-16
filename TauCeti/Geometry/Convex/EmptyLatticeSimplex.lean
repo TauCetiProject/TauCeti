@@ -9,9 +9,10 @@ public import Mathlib.Analysis.Convex.Hull
 public import TauCeti.Geometry.Convex.LatticeIndex
 import Mathlib.Algebra.Order.Archimedean.Real.Basic
 import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Basic
+import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Module
-import TauCeti.Analysis.Convex.Triangle
+import TauCeti.Analysis.Convex.Join
 
 /-!
 # Empty lattice segments and triangles are unimodular
@@ -23,12 +24,6 @@ independent.
 
 ## Main statements
 
-* `Submodule.smul_sub_add_smul_sub_mem_edgeLattice_of_add_le_one`: for points `a, b, c` of `s`
-  with `a ∈ L`, a lattice vector `x • (b - a) + y • (c - a)` with `x, y ≥ 0` and `x + y ≤ 1` lies
-  in the edge lattice of `s` when each point of `L` in the convex hull of `s` is a point of `s`.
-* `Submodule.smul_sub_add_smul_sub_mem_edgeLattice`: for points `a, b, c` of `s`, each lattice
-  vector `α • (b - a) + β • (c - a)` lies in the edge lattice of `s` when the convex hull of `s`
-  meets `L` exactly in `s`.
 * `Submodule.edgeLattice_eq_directionLattice_of_card_le_three`: a set of at most three points
   whose convex hull meets `L` exactly in these points has equal edge and direction lattices.
 * `Submodule.latticeIndex_eq_one_of_card_le_three`: a set of at most three points whose convex
@@ -59,7 +54,7 @@ variable {E : Type*} [AddCommGroup E] [Module ℝ E] (L : Submodule ℤ E)
 /-- Let `a`, `b`, `c` be points of a finite set `s` with `a ∈ L`, such that each point of `L` in
 the convex hull of `s` is a point of `s`. A vector `x • (b - a) + y • (c - a)` of `L` with
 `0 ≤ x`, `0 ≤ y` and `x + y ≤ 1` lies in the edge lattice of `s`. -/
-theorem smul_sub_add_smul_sub_mem_edgeLattice_of_add_le_one {s : Finset E} {a b c : E}
+private theorem smul_sub_add_smul_sub_mem_edgeLattice_of_add_le_one {s : Finset E} {a b c : E}
     (ha : a ∈ s) (hb : b ∈ s) (hc : c ∈ s) (haL : a ∈ L)
     (hempty : convexHull ℝ (s : Set E) ∩ L ⊆ s)
     {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) (hxy : x + y ≤ 1)
@@ -71,14 +66,17 @@ theorem smul_sub_add_smul_sub_mem_edgeLattice_of_add_le_one {s : Finset E} {a b 
   have hpL : a + x • (b - a) + y • (c - a) ∈ L := by
     rw [add_assoc]
     exact L.add_mem haL hL
-  have hp : a + x • (b - a) + y • (c - a) ∈ s :=
-    hempty ⟨convexHull_mono hsub (add_smul_sub_add_smul_sub_mem_convexHull hx hy hxy), hpL⟩
+  have hT : a + x • (b - a) + y • (c - a) ∈ convexHull ℝ ({a, b, c} : Set E) := by
+    rw [convexHull_insert (Set.insert_nonempty _ _), convexHull_pair,
+      TauCeti.convexJoin_singleton_segment_eq_image]
+    exact ⟨![x, y], ⟨fun k ↦ by fin_cases k <;> simpa, by simpa⟩, by simp⟩
+  have hp : a + x • (b - a) + y • (c - a) ∈ s := hempty ⟨convexHull_mono hsub hT, hpL⟩
   have h := L.sub_mem_edgeLattice s hp ha (L.sub_mem hpL haL)
   rwa [add_assoc, add_sub_cancel_left] at h
 
 /-- Let `a`, `b`, `c` be points of a finite set `s` whose convex hull meets `L` exactly in `s`.
 Each vector `α • (b - a) + β • (c - a)` of `L` lies in the edge lattice of `s`. -/
-theorem smul_sub_add_smul_sub_mem_edgeLattice {s : Finset E} {a b c : E} (ha : a ∈ s)
+private theorem smul_sub_add_smul_sub_mem_edgeLattice {s : Finset E} {a b c : E} (ha : a ∈ s)
     (hb : b ∈ s) (hc : c ∈ s) (hempty : convexHull ℝ (s : Set E) ∩ L = s) {α β : ℝ}
     (hz : α • (b - a) + β • (c - a) ∈ L) :
     α • (b - a) + β • (c - a) ∈ L.edgeLattice s := by
