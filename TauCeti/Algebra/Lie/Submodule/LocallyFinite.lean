@@ -46,6 +46,8 @@ annihilated by a power of each simple root vector; see
 * `TauCeti.exists_pow_toEnd_eq_zero_of_isIrreducible`: on an irreducible module, an element whose
   adjoint action is locally nilpotent and which is locally nilpotent at one nonzero vector is
   locally nilpotent everywhere.
+* `TauCeti.exists_pow_toEnd_eq_zero_of_lieSpan_eq_top`: the same on a cyclic module, from a power
+  of the element annihilating the generator.
 * `TauCeti.locallyFiniteSubmodule_span`: only the span of `S` matters, so the condition may be
   stated against a generating set and consumed against the subalgebra it generates.
 * `TauCeti.locallyFiniteSubmodule_eq_top_of_isIrreducible`: on an irreducible module, a set that
@@ -121,6 +123,19 @@ theorem exists_pow_toEnd_eq_zero_of_isIrreducible [LieModule.IsIrreducible R L M
     ∃ k : ℕ, ((toEnd R L M x) ^ k) m = 0 :=
   exists_pow_toEnd_eq_zero_of_lieSpan_singleton_eq_top hx
     (lieSpan_singleton_eq_top_of_ne_zero hm₀) hk₀ m
+
+/-- **Local nilpotence spreads from a generator.** If `ad x` is locally nilpotent and a power of
+`x` annihilates a vector generating `M`, then every vector of `M` is annihilated by a power of `x`:
+those vectors form a Lie submodule (`TauCeti.locallyNilpotentSubmodule`) containing the
+generator. This is the counterpart, for a cyclic module, of
+`TauCeti.exists_pow_toEnd_eq_zero_of_isIrreducible`. -/
+theorem exists_pow_toEnd_eq_zero_of_lieSpan_eq_top {x : L}
+    (hx : ∀ y : L, ∃ k : ℕ, ((ad R L x) ^ k) y = 0) {v : M}
+    (hgen : LieSubmodule.lieSpan R L {v} = ⊤) {k₀ : ℕ} (hk₀ : ((toEnd R L M x) ^ k₀) v = 0)
+    (m : M) : ∃ k : ℕ, ((toEnd R L M x) ^ k) m = 0 := by
+  have htop : locallyNilpotentSubmodule R M x hx = ⊤ :=
+    eq_top_of_mem_of_lieSpan_singleton_eq_top (mem_locallyNilpotentSubmodule.mpr ⟨k₀, hk₀⟩) hgen
+  exact mem_locallyNilpotentSubmodule.mp (htop ▸ LieSubmodule.mem_top m)
 
 /-! ### Locally finite vectors -/
 
