@@ -782,8 +782,7 @@ theorem integral_floerEnergyDensity_cappedExchangePerturbation_cappedExchangeTru
       v).contDiffWithinAt
   have hK' (v : ℂ) : ContDiffOn ℝ 1
       (uncurry fun z x ↦ exchangePerturbation (update H zero 0) c (e.symm z) x v) (S ×ˢ univ) :=
-    fun p hp ↦ (contDiffAt_uncurry_exchangePerturbation hH' hHs' c
-      (mem_thricePuncturedSphereReal_iff.2 hp.1) p.2 v).contDiffWithinAt
+    hS ▸ contDiffOn_uncurry_exchangePerturbation hH' hHs' c v
   -- The two data agree on `S` outside the truncation `T`.
   have hagree (v : ℂ) : EqOn (fun z x ↦ cappedExchangePerturbation H L c (e.symm z) x v)
       (fun z x ↦ exchangePerturbation (update H zero 0) c (e.symm z) x v) (S \ T) :=

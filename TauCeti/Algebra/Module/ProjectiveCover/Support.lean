@@ -1,0 +1,121 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Category.ModuleCat.Abelian
+public import TauCeti.Algebra.Module.ProjectiveCover.CompositionFactor
+public import TauCeti.Algebra.Module.ProjectiveCover.LabelledCovers
+public import TauCeti.CategoryTheory.Abelian.SerreClass.Orthogonal
+
+/-!
+# Support on a set of simple labels
+
+For a family of labelled projective covers, the modules supported on a set of labels form
+a Serre class. Membership excludes simple subquotients with labels outside the set. On modules
+of finite length this says exactly that the Jordan–Hölder multiplicities outside the set vanish.
+-/
+
+public section
+
+open CategoryTheory
+
+namespace TauCeti
+
+universe u v w
+
+variable {R : Type u} [Ring R] {I : Type w} (D : LabelledCovers.{u, v} R I)
+
+namespace LabelledCovers
+
+/-- The Serre class of modules supported on `s`, tested by maps from the projective covers
+outside `s`. This definition also applies to modules without a composition series. -/
+abbrev supportedOn (s : Set I) : ObjectProperty (ModuleCat.{v} R) :=
+  (ObjectProperty.ofObj fun j : {j // j ∉ s} ↦ D.P j).rightOrthogonal
+
+/-- A module is supported on `s` if and only if the excluded projectives have no nonzero
+maps to it. -/
+theorem supportedOn_iff (s : Set I) (M : ModuleCat.{v} R) :
+    D.supportedOn s M ↔ ∀ j, j ∉ s → ∀ f : D.P j ⟶ M, f = 0 := by
+  rw [supportedOn, rightOrthogonal_ofObj_iff]
+  exact ⟨fun h j hj ↦ h ⟨j, hj⟩, fun h j ↦ h j j.property⟩
+
+/-- Every module is supported on the full set of labels. -/
+@[simp]
+theorem supportedOn_univ : D.supportedOn Set.univ = ⊤ := by
+  ext M
+  simp [D.supportedOn_iff]
+
+/-- The support test detects precisely the excluded simple subquotients, with no length bound. -/
+theorem supportedOn_iff_forall_simple_subquotient (s : Set I) (M : ModuleCat.{v} R) :
+    D.supportedOn s M ↔
+      ∀ j, (∃ (N : Submodule R M) (q : N →ₗ[R] D.L j), Function.Surjective q) → j ∈ s := by
+  rw [D.supportedOn_iff]
+  apply forall_congr'
+  intro j
+  rw [(D.cover j).exists_surjective_from_submodule_iff_exists_ne_zero]
+  constructor
+  · rintro h ⟨f, hf⟩
+    by_contra hj
+    exact hf (congrArg ModuleCat.Hom.hom (h hj (ModuleCat.ofHom f)))
+  · intro h hj f
+    by_contra hf
+    exact hj (h ⟨f.hom, fun e ↦ hf (ModuleCat.hom_ext e)⟩)
+
+/-- Only zero modules are supported on the empty set, even without a length bound. -/
+@[simp]
+theorem supportedOn_empty : D.supportedOn ∅ = Limits.IsZero := by
+  ext M
+  constructor
+  · intro h
+    rw [ModuleCat.isZero_iff_subsingleton]
+    by_contra! hM
+    obtain ⟨i, g, hg⟩ := D.exists_range_not_le (⊥ : Submodule R M) bot_ne_top
+    have hz : g = 0 := congrArg ModuleCat.Hom.hom
+      ((D.supportedOn_iff ∅ M).1 h i (Set.notMem_empty i) (ModuleCat.ofHom g))
+    exact hg (by simp [hz])
+  · exact fun h ↦ (D.supportedOn_iff ∅ M).2 fun _ _ f ↦ h.eq_of_tgt f 0
+
+/-- The support test on finite-length modules is a composition-factor criterion. -/
+theorem supportedOn_iff_jordanHolderMultiplicity (s : Set I) (M : ModuleCat.{v} R)
+    [IsNoetherian R M] [IsArtinian R M] :
+    D.supportedOn s M ↔
+      ∀ j, jordanHolderMultiplicity R M (D.L j) ≠ 0 → j ∈ s := by
+  rw [D.supportedOn_iff_forall_simple_subquotient]
+  apply forall_congr'
+  intro j
+  rw [jordanHolderMultiplicity_ne_zero_iff_exists_surjective_from_submodule]
+
+/-- The simple objects selected by the support condition recover the given set of labels. -/
+@[simp]
+theorem supportedOn_simple_iff (s : Set I) (i : I) : D.supportedOn s (D.L i) ↔ i ∈ s := by
+  rw [D.supportedOn_iff]
+  refine ⟨fun h ↦ Classical.byContradiction fun hi ↦ D.projection_ne_zero i (h i hi _), ?_⟩
+  intro hi j hj f
+  by_contra hf
+  have hji := D.distinct j i ((D.nonempty_iso_simple_iff_exists_ne_zero j _).2 ⟨f, hf⟩)
+  exact hj (hji.symm ▸ hi)
+
+/-- The ordering of the support subcategories recovers inclusion of sets of labels. -/
+@[simp]
+theorem supportedOn_le_supportedOn_iff (s t : Set I) :
+    D.supportedOn s ≤ D.supportedOn t ↔ s ⊆ t := by
+  constructor
+  · exact fun h i hi ↦ (D.supportedOn_simple_iff t i).1
+      (h _ ((D.supportedOn_simple_iff s i).2 hi))
+  · intro h M hM
+    exact (D.supportedOn_iff t M).2 fun j hj ↦
+      (D.supportedOn_iff s M).1 hM j (mt (@h j) hj)
+
+/-- Intersecting allowed sets imposes both support conditions. -/
+theorem supportedOn_inter (s t : Set I) :
+    D.supportedOn (s ∩ t) = D.supportedOn s ⊓ D.supportedOn t := by
+  ext M
+  simp only [ObjectProperty.prop_inf_iff, D.supportedOn_iff_forall_simple_subquotient,
+    Set.mem_inter_iff, forall_and]
+
+end LabelledCovers
+
+end TauCeti

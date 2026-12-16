@@ -29,6 +29,7 @@ and `TauCeti.WeightedGraph.normalizedCut W S = cut(S) (1 / vol S + 1 / vol Sᶜ)
 * `TauCeti.WeightedGraph.cutWeight_le_graphVolume`: for nonnegative weights the cut weight of a
   set is at most its volume.
 * `TauCeti.WeightedGraph.cutWeight_le_min_graphVolume`: `cut(S) ≤ min (vol S) (vol Sᶜ)`.
+* `TauCeti.WeightedGraph.cutWeight_add_diagonal`: loops do not contribute to cut weights.
 
 ## References
 
@@ -147,6 +148,15 @@ theorem cutWeight_le_min_graphVolume {W : Matrix V V ℝ} (hW : IsWeightedGraph 
     cutWeight W S ≤ min (graphVolume W S) (graphVolume W Sᶜ) :=
   le_min (cutWeight_le_graphVolume hW.nonneg S)
     ((cutWeight_compl hW.symm S).symm.trans_le (cutWeight_le_graphVolume hW.nonneg Sᶜ))
+
+/-- Loops do not contribute to cut weights: adding `diagonal c` leaves every cut weight
+unchanged. -/
+@[simp] theorem cutWeight_add_diagonal (W : Matrix V V ℝ) (c : V → ℝ) (S : Finset V) :
+    cutWeight (W + diagonal c) S = cutWeight W S := by
+  rw [cutWeight_def, cutWeight_def]
+  refine sum_congr rfl fun i hi ↦ sum_congr rfl fun j hj ↦ ?_
+  have hij : i ≠ j := fun h ↦ mem_compl.1 hj (h ▸ hi)
+  rw [Matrix.add_apply, diagonal_apply_ne _ hij, add_zero]
 
 /-- The normalized cut `cut(S) (1 / vol S + 1 / vol Sᶜ)` of a set of vertices. -/
 noncomputable def normalizedCut (W : Matrix V V ℝ) (S : Finset V) : ℝ :=
