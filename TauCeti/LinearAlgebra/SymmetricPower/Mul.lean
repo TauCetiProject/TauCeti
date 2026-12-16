@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.TensorPower.Basic
 public import TauCeti.LinearAlgebra.SymmetricPower.Algebra
 public import TauCeti.LinearAlgebra.SymmetricPower.TensorProduct
 import Mathlib.LinearAlgebra.TensorProduct.Basis
+import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.LinearAlgebra.PiTensorProduct.SumSplit
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Grading
 
@@ -50,7 +51,7 @@ theorem toSymmetricAlgebra_mul (x : Sym[R]^a M) (y : Sym[R]^b M) :
     TensorProduct.map_tmul, TensorProduct.lift.tmul, LinearEquiv.coe_toLinearMap,
     LinearEquiv.apply_symm_apply]
   rw [← coe_equivHomogeneous_apply, ← coe_equivHomogeneous_apply (M := M) b]
-  rfl
+  simp only [DirectSum.gMulLHom_apply_apply, SetLike.coe_gMul, LinearEquiv.coe_toLinearMap]
 
 /-- Multiplication concatenates pure symmetric tensors. -/
 @[simp]
@@ -75,6 +76,7 @@ theorem mul_mk_tmul_mk (x : ⨂[R]^a M) (y : ⨂[R]^b M) :
     LinearMap.congr_fun h (x ⊗ₜ y)
 
 /-- A linear map acts multiplicatively on the symmetric powers. -/
+@[simp]
 theorem map_mul (f : M →ₗ[R] N) (x : Sym[R]^a M) (y : Sym[R]^b M) :
     map f (mul R M a b (x ⊗ₜ y)) = mul R N a b (map f x ⊗ₜ map f y) := by
   apply toSymmetricAlgebra_injective
@@ -123,8 +125,7 @@ theorem mul_bijective_of_equiv (e : M ≃ₗ[R] R) (a b : ℕ) :
     simp only [B, Module.Basis.tensorProduct_apply, Module.Basis.symmetricPower_apply,
       tprodOfSym_ofFn, mul_tprod_tmul_tprod]
     congr 1
-    funext i
-    cases i using Fin.addCases <;> simp
+    exact (Fin.comp_append c u v).symm
   rw [h, LinearEquiv.coe_toLinearMap]
   exact LinearEquiv.bijective _
 
