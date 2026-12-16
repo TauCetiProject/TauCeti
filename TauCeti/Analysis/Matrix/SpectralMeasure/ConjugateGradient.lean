@@ -38,7 +38,8 @@ therefore `0`.
 ## References
 
 * J. Liesen, P. Tichý, *Convergence analysis of Krylov subspace methods*, GAMM-Mitteilungen
-  27 (2004), 153–173, §2 (p. 8: the error decreases strictly up to the grade of `r₀`).
+  27 (2004), 153–173, §2: (14) and the remarks after it, the error decreases strictly up to the
+  grade of `r₀` (p. 8 of the preprint available from J. Liesen's web page).
 * J. Liesen, Z. Strakoš, *Krylov Subspace Methods: Principles and Analysis*, Oxford University
   Press, 2013, §2.5 and §3.5.
 -/
